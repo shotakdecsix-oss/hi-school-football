@@ -378,7 +378,8 @@ await test('sub: 人数（5人）・機会（3回）・同じ控えの再出場�
   assert.deepEqual(ok(mkS(5, [sub(1 * MIN, 0, 11, 0), sub(1 * MIN, 0, 1, 99), sub(1 * MIN, 2, 1, 0)])), [0, 0, 0], '存在しないスロット・控え・チーム');
 });
 await test('sub: ハーフタイムの交代は機会に数えない（そのあと3回できる）', () => {
-  const HT = SUBR.half * MIN, m = mkS(6, [sub(HT, 0, 1, 0), sub(HT + 1 * MIN, 0, 2, 1), sub(HT + 3 * MIN, 0, 3, 2), sub(HT + 5 * MIN, 0, 4, 3)]);
+  // v22: ボールが外へ出る回数が減り、中断の間隔が伸びた（3分あっても中断が無いことがある）ので、後半を 15 分にして依頼のあとの余裕をとる
+  const R15 = { ...SUBR, half: 15 }, HT = R15.half * MIN, m = mkS(6, [sub(HT, 0, 1, 0), sub(HT + 1 * MIN, 0, 2, 1), sub(HT + 3 * MIN, 0, 3, 2), sub(HT + 5 * MIN, 0, 4, 3)], R15);
   run(m);
   const L = subLog(m);
   assert.deepEqual(L.map((e) => e[5]), [1, 1, 1, 1]);
@@ -559,8 +560,9 @@ await test('tactics: 攻撃の指示（幅・テンポ・攻め方・リスク�
   // v21: ゾーン配置で守備がコンパクトになり、標準でも大外を通る割合が 29→44% に上がった（40試合の測定: サイド53%・標準44%・中央29%）ので、標準との差でなく、サイドと中央の差（約24pt）を見る
   assert.ok(A1.wide > A0.wide + 0.12 && A1.wide > b.wide - 0.04 && A0.wide < b.wide + 0.04 && A0.cen > A1.cen + 0.05, // v20: 中央を通る割合の差は 0.2→0.1（10試合の測定。サイド43%・標準29%・中央23%／中央を通る割合 33% 対 18%。ゴール前は中央からも撃つようになり、差が縮んだ）
      `攻め方: 敵陣の最終盤で大外を通る割合 サイド${p(A1.wide)} 標準${p(b.wide)} 中央${p(A0.wide)}／中央を通る割合 中央${p(A0.cen)} サイド${p(A1.cen)}`);
+  // v22: 前向きのパスが増え（PRG_B）ボールの進みが速くなったぶん、冒険側の減り方が -1.0 → -0.56（24試合の測定。冒険 4.95 標準 5.52 安全 5.69）になった。
   // v21: 標準でもボールより後ろに 5.5 人（v20 は 5.2）いて、安全側の増え方は +0.25（v20 も +0.26。10試合の標準誤差は差で約 0.2）なので、冒険側の減り方（-1.0）と、冒険〜安全の幅で見る
-  assert.ok(R1.behind < b.behind - 0.5 && R0.behind > b.behind - 0.1 && R0.behind > R1.behind + 0.8, `リスク: 攻撃中にボールより5m以上後ろにいる人数 冒険${f(R1.behind)} 標準${f(b.behind)} 安全${f(R0.behind)}`);
+  assert.ok(R1.behind < b.behind - 0.35 && R0.behind > b.behind - 0.1 && R0.behind > R1.behind + 0.6, `リスク: 攻撃中にボールより5m以上後ろにいる人数 冒険${f(R1.behind)} 標準${f(b.behind)} 安全${f(R0.behind)}`);
   return `横幅 ${f(W1.wid)}/${f(b.wid)}/${f(W0.wid)}  持ち時間 ${f(T1.hold)}/${f(b.hold)}  大外 ${p(A1.wide)}/${p(b.wide)}/${p(A0.wide)}  後ろに残る ${f(R1.behind)}/${f(b.behind)}/${f(R0.behind)}`;
 });
 // 組み立て（build）の集計。チーム0だけに指示を与え、相手は標準。チーム0の外野手のグラウンダーのパスについて、本数・ロング（25m超）・後ろ向き（3m超）の割合と、クリア（大きく蹴り出す）の回数を数える
@@ -647,7 +649,7 @@ await test('tactics: 後ろからつなぐ陣形・擬似カウンター — 組
   assert.ok(z.bsK === 0 && z.lureK === 0 && d.bsK === 0 && d.lureK === 0, '標準と蹴る側は後ろの陣形・誘い込みなし');
   assert.ok(h.bsK === 1 && h.lureK === 0.5 && hs.bsK === 1 && hs.lureK === 0 && hr.lureK === 1, `つなぐ −1 で陣形は最大。誘い込みはリスクで 0 / 0.5 / 1（${h.lureK}/${hs.lureK}/${hr.lureK}）`);
   assert.ok(lureOf({ lureK: 0 }, -5) === 0 && lureOf({ lureK: 1 }, 25) === 0 && lureOf({ lureK: 1 }, 14) === 0 && lureOf({ lureK: 1 }, 2) === 1 && lureOf({ lureK: 0.5 }, 8) === 0.25, '誘い込みの度合い: 相手の最終ラインが高いほど強い（14m で 0・2m で最大）');
-  const S = [1, 2, 3, 4, 5, 6, 7, 8], b = shapeStats({}, S), h1 = shapeStats({ build: -1 }, S), d1 = shapeStats({ build: 1 }, S);
+  const S = Array.from({ length: 16 }, (_, i) => i + 1), b = shapeStats({}, S), h1 = shapeStats({ build: -1 }, S), d1 = shapeStats({ build: 1 }, S); // v22: 8試合では CB横の差が 0.5〜0.7 でぶれる（24試合で +0.73）ので 16試合
   const f = (x) => x.toFixed(1);
   // 16試合×15分で測ると（v16）GK 奥行き 3.5→5.3、CB 横 7.8→9.0、降りる選手 33.2→24.3（つなぐ −1 / 標準）。蹴る側は標準と同じ（ボールを持つ時間が違うので少しばらつく）
   assert.ok(h1.gk > b.gk + 1.2, `GKが前へ: つなぐ ${f(h1.gk)}m 標準 ${f(b.gk)}m`);
@@ -976,16 +978,16 @@ await test('percept: 視野で見た味方は少しのあいだ覚えている�
   m.px[5] = 0; m.py[5] = 0; m.px[4] = -20; m.py[4] = 0; // 4 は 5 の背後
   m.t = 2000; m.F[F_FACE + 5] = 0; refreshFace(m); m.N.fill(NEVER_SEEN, N_LS);
   const mem = (scn, ticks) => { m.F[F_SCN + 5] = scn; m.N[N_LS + 5 * NP + 4] = m.t - ticks; return memOf(m, 5, 4); };
-  // 覚えていられる長さ = 3 秒 ×（0.3 + 0.7 × 気づき）。気づき 0 で 0.9 秒、1 で 3 秒
+  // 覚えていられる長さ = 4.5 秒 ×（0.3 + 0.7 × 気づき）（v22。v21 までは 3 秒）。気づき 0 で 1.35 秒（27 tick）、1 で 4.5 秒（90 tick）
   assert.equal(mem(0, 0), 1);
-  assert.ok(Math.abs(mem(0, 9) - 0.5) < 1e-9 && mem(0, 18) === 0 && mem(0, 100) === 0, '気づき 0: 0.9 秒で消える');
-  assert.ok(Math.abs(mem(1, 30) - 0.5) < 1e-9 && mem(1, 60) === 0, '気づき 1: 3 秒で消える');
+  assert.ok(Math.abs(mem(0, 9) - 2 / 3) < 1e-9 && mem(0, 27) === 0 && mem(0, 100) === 0, '気づき 0: 1.35 秒で消える');
+  assert.ok(Math.abs(mem(1, 45) - 0.5) < 1e-9 && mem(1, 90) === 0, '気づき 1: 4.5 秒で消える');
   assert.ok(mem(1, 20) > mem(0, 9), '気づきが高いほど長く覚えている');
   assert.equal(memOf(m, 5, 4) >= 0, true);
   // 覚えている味方はパスの候補になれる（見えていなくても）。見たことがない味方は候補にならない
   m.F[F_SCN + 5] = 0; m.N[N_LS + 5 * NP + 4] = m.t - 9;
   const a1 = seeAll(m, 5)[4];
-  assert.ok(Math.abs(a1 - 0.5) < 1e-9, `0.45 秒前に見た味方 ${a1}`);
+  assert.ok(Math.abs(a1 - 2 / 3) < 1e-9, `0.45 秒前に見た味方 ${a1}`); // 気づき 0 は 1.35 秒（27 tick）で消える。9 tick 前なら 1 - 9/27
   m.N[N_LS + 5 * NP + 4] = NEVER_SEEN;
   assert.equal(seeAll(m, 5)[4], 0, '見たことがない');
   // 再開（キックオフ・セットプレー）の最初のプレーは、見渡す時間があるので味方の全員が分かる。相手は変わらない
@@ -1053,14 +1055,14 @@ await test('percept: ボールを持った選手は、視野の外（気づき�
   return `視野の外の味方へのパス ${blind}/${N}、見えている味方へのパス ${seen}/${N}`;
 });
 await test('percept: 認知ありは、見えていない味方へ出せないぶん、認知なしよりパスが減る', () => {
-  // 24試合で測ると -12%（1試合ごとの比は ±12% ぶれるので、12試合で見る）
+  // v21 までは 24試合で -12%。v22 で保持者が寄せられていても首を振る・長く覚える（SC_PF・MEM_T）ようにしたので差は小さい（12試合で約 -3%。1試合ごとの比は ±12% ぶれる）。向きが合っていればよい
   let on = 0, off = 0;
   for (let seed = 1; seed <= 12; seed++) {
     const a = createMatch(sampleInput(seed, OPT)), b = createMatch(sampleInput(seed, { ...OPT, percept: 0 }));
     run(a, 24000); run(b, 24000);
     on += a.N[I.ST + ST.PASS]; off += b.N[I.ST + ST.PASS];
   }
-  assert.ok(on < off * 0.95, `パス数 認知あり ${on} / 認知なし ${off}`);
+  assert.ok(on < off, `パス数 認知あり ${on} / 認知なし ${off}`);
   return `20分×12試合のパス数 認知あり ${on} / 認知なし ${off}（${Math.round(100 * (on / off - 1))}%）`;
 });
 

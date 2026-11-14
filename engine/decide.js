@@ -12,6 +12,9 @@ import { markTouch } from './touchlog.js';
 
 const LOSS_W = 0.75; // ボールを失ったとき、相手がそこから得る価値の重み
 const KEEP = 0.008; // ボールを持ち続けること自体の価値（失うと同じ分を失う）
+// 前進するパスの加点（v22）: 自陣〜中盤では xt の差が小さく（10m 進んで +0.003）、失う損（自陣ほど大きい）に負けて、前に出せる味方がいても横・後ろのパスが選ばれていた。
+// 前進量が PRG_G0 を超えた分（PRG_GW m で最大）× 成功の見込み × 受け手の圧力による割引 prsF(pd) × PRG_B × (2wv−1)（指示「奪った直後」の窓: 標準 1・「縦に速く」2・「キープ」0。1倍の wv のままだと、キープの効き（奪って4秒後のボールの前進 標準との差）が -1.8 → -0.05m に消えた）。prsF を掛けない版は、寄せられている受け手へも前へ出して奪われ、全部入り高プレス 対 標準が 65→75%（掛けると 71%。首振りだけなら 67%。標準誤差 約6pt）。パスを出す位置が PRG_Z0 より前では薄くなり PRG_Z1 でなくなる（ゴール前は zoneCap・gainCap が決める）。
+const PRG_B = 0.008, PRG_G0 = 4, PRG_GW = 14, PRG_Z0 = 10, PRG_Z1 = 30;
 const K_DRIB = 0.85, K_PASS = 1.0; // 調整用の倍率（一括実行の数値を見て合わせる）
 // シュートの価値の倍率: 位置と能力だけの見込み(xG)が低いほど控えめ(SHOT_LO)、高いほど積極的(SHOT_HI)。撃てる位置ほど撃つ意識が強く、遠いシュートは控えめ。
 // SHOT_B: 撃つこと自体の価値（こぼれ球・コーナー）。見込みが SHOT_BX 以上の位置でだけ全部つく（遠くの苦し紛れのシュートを減らす）
@@ -354,7 +357,7 @@ export function decide(m, i) {
     }
     let xtv = xt(dfx, dfy), lp = D > 26 ? ap.longPen - ap.longBon : 0;
     if (lu > 0) { const sb = lu * clamp((dfx - line + 8) / 8, 0, 1); xtv *= 1 + LURE_X * sb; lp *= 1 - sb; } // 擬似カウンター: ライン裏への行き先を高く、長いパスの減点を外す
-    const V = K_PASS * (p * (gainCap(zoneCap(m, k, dir, dfx, dfy, pd, xtv * prsF(pd) * wv * latM(ap, dfx, dfy), 0.4 + 0.06 * ab[B + AB.SHT], aw, wv * latM(ap, dfx, dfy)), vh0, HL - fx, GAIN_KP) + KEEP) - (1 - p) * (lw * xt(-dfx, dfy) + KEEP)) + 0.012 * ap.reliefK * press * p - lp + (D < 14 ? ap.shortB : 0) + (dfx < fx - 3 ? ap.backB : 0) - ap.passCost;
+    const V = K_PASS * (p * (gainCap(zoneCap(m, k, dir, dfx, dfy, pd, xtv * prsF(pd) * wv * latM(ap, dfx, dfy), 0.4 + 0.06 * ab[B + AB.SHT], aw, wv * latM(ap, dfx, dfy)), vh0, HL - fx, GAIN_KP) + KEEP) - (1 - p) * (lw * xt(-dfx, dfy) + KEEP)) + 0.012 * ap.reliefK * press * p - lp + (D < 14 ? ap.shortB : 0) + (dfx < fx - 3 ? ap.backB : 0) - ap.passCost + PRG_B * Math.max(0, 2 * wv - 1) * p * prsF(pd) * clamp((dfx - fx - PRG_G0) / PRG_GW, 0, 1) * clamp(1 - (fx - PRG_Z0) / (PRG_Z1 - PRG_Z0), 0, 1);
     consider(V, D <= 26 && !air ? 2 : 3, j, dx, dy);
   };
   for (let j = j0; j < j0 + 11; j++) {

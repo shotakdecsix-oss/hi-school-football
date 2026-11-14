@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>選手</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#ffcf33}a:hover{color:#ffe28a}
+</style>
+</helmet>
+<div style="position: relative; width: 844px; height: 390px; box-sizing: border-box; display: flex; overflow: hidden; background: #0a1712; color: #e8f2e2; font-family: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Yu Gothic', sans-serif; font-size: 13px; line-height: 1.4">
+<nav aria-label="メインメニュー" style="width: 64px; flex: none; box-sizing: border-box; padding: 8px 6px; display: flex; flex-direction: column; gap: 4px; background: #06100c; border-right: 1px solid rgba(232,242,226,0.08)">
+<a href="Main.dc.html" style="height: 56px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; font-size: 11px; font-weight: 700; color: #9fb3a6"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5.5 9v11h13V9"></path><path d="M10 20v-5h4v5"></path></svg><span>ホーム</span></a>
+<a href="Players.dc.html" aria-current="page" style="height: 56px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; font-size: 11px; font-weight: 700; color: {{accent}}; background: rgba(232,242,226,0.08)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"></path></svg><span>選手</span></a>
+<button type="button" style="height: 56px; border: 0; padding: 0; border-radius: 10px; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: inherit; font-size: 11px; font-weight: 700; color: #9fb3a6; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="1.5"></rect><path d="M12 5v14"></path><circle cx="12" cy="12" r="2.6"></circle></svg><span>試合</span></button>
+<button type="button" style="height: 56px; border: 0; padding: 0; border-radius: 10px; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: inherit; font-size: 11px; font-weight: 700; color: #9fb3a6; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 6.5 19h11L12 3z"></path><path d="M8.6 13h6.8"></path><path d="M4 21h16"></path></svg><span>練習</span></button>
+<button type="button" style="height: 56px; border: 0; padding: 0; border-radius: 10px; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: inherit; font-size: 11px; font-weight: 700; color: #9fb3a6; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.3 7.5 9.5 4.4-1.2 7.5-4.9 7.5-9.5V6L12 3z"></path></svg><span>部</span></button>
+</nav>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<header style="height: 34px; flex: none; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid rgba(232,242,226,0.08); font-size: 12px; white-space: nowrap">
+<strong style="font-size: 13px">県立丹沢台高校</strong>
+<span style="padding: 2px 8px; border-radius: 999px; background: rgba(232,242,226,0.08)">2027年5月 第2週</span>
+<span style="color: #9fb3a6">次の試合：土曜 インハイ予選2回戦</span>
+<span style="margin-left: auto; color: #9fb3a6">予算 <b style="color: #e8f2e2">32万円</b></span>
+<span style="color: #9fb3a6">積立 <b style="color: #e8f2e2">120万円</b></span>
+</header>
+<div style="flex: 1; min-height: 0; box-sizing: border-box; padding: 10px 12px 12px; display: flex; gap: 12px">
+<section aria-label="選手一覧" style="width: 340px; flex: none; display: flex; flex-direction: column; background: #102219; border: 1px solid rgba(232,242,226,0.08); border-radius: 12px; overflow: hidden">
+<div style="height: 44px; flex: none; box-sizing: border-box; display: flex; align-items: stretch; padding: 0 4px 0 12px; border-bottom: 1px solid rgba(232,242,226,0.08)">
+<h2 style="margin: 0 8px 0 0; align-self: center; font-size: 14px; font-weight: 700">部員 46人</h2>
+<button type="button" aria-pressed="false" style="border: 0; background: transparent; padding: 0 9px; font-family: inherit; font-size: 12px; font-weight: 700; color: #9fb3a6; cursor: pointer">A</button>
+<button type="button" aria-pressed="false" style="border: 0; background: transparent; padding: 0 9px; font-family: inherit; font-size: 12px; font-weight: 700; color: #9fb3a6; cursor: pointer">B</button>
+<button type="button" aria-pressed="true" style="border: 0; background: transparent; padding: 0 9px; font-family: inherit; font-size: 12px; font-weight: 700; color: #e8f2e2; box-shadow: inset 0 -2px 0 {{accent}}; cursor: pointer">全員</button>
+<button type="button" style="margin-left: auto; border: 0; background: transparent; padding: 0 8px; display: flex; align-items: center; gap: 4px; font-family: inherit; font-size: 12px; font-weight: 700; color: #e8f2e2; cursor: pointer">表示：状態<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+</div>
+<div style="height: 24px; flex: none; box-sizing: border-box; display: grid; grid-template-columns: 30px 64px 24px 26px minmax(0, 1fr) 22px 34px; gap: 4px; align-items: center; padding: 0 12px; font-size: 11px; color: #9fb3a6; border-bottom: 1px solid rgba(232,242,226,0.06)">
+<span></span><span>名前</span><span>学年</span><span>位置</span><span>タイプ</span><span>調子</span><span>疲労</span>
+</div>
+<sc-for list="{{players}}" as="p" hint-placeholder-count="7">
+<button type="button" aria-label="{{p.aria}}" style="flex: none; width: 100%; height: 44px; box-sizing: border-box; border: 0; border-bottom: 1px solid rgba(232,242,226,0.06); background: {{p.bg}}; padding: 0 12px; display: grid; grid-template-columns: 30px 64px 24px 26px minmax(0, 1fr) 22px 34px; gap: 4px; align-items: center; text-align: left; font-family: inherit; font-size: 12px; color: #e8f2e2; cursor: pointer">
+<span style="position: relative; display: block; width: 30px; height: 30px"><dc-import name="Face" seed="{{p.seed}}" age="{{p.age}}" mood="{{p.mood}}" size="30" radius="50%" crop="face" hint-size="30px,30px"></dc-import><span style="position: absolute; right: -4px; bottom: -3px; min-width: 14px; height: 14px; padding: 0 2px; box-sizing: border-box; border-radius: 7px; background: #0a1712; color: #e8f2e2; font-size: 9px; font-weight: 700; line-height: 14px; text-align: center">{{p.no}}</span></span>
+<span style="font-size: 13px; font-weight: 700; color: {{p.nameColor}}; white-space: nowrap; overflow: hidden">{{p.name}}</span>
+<span>{{p.grade}}</span>
+<span>{{p.pos}}</span>
+<span style="display: flex; align-items: center; gap: 4px; min-width: 0"><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.type}}</span><span style="flex: none; padding: 0 4px; border-radius: 4px; border: 1px solid rgba(232,242,226,0.3); font-size: 11px; font-weight: 700">{{p.rank}}</span></span>
+<span style="font-size: 14px; font-weight: 700; color: {{p.formColor}}">{{p.formGlyph}}</span>
+<span style="display: block; height: 6px; border-radius: 3px; background: rgba(232,242,226,0.12); overflow: hidden"><span style="display: block; height: 6px; width: {{p.fatW}}; background: {{p.fatColor}}"></span></span>
+</button>
+</sc-for>
+</section>
+<section aria-label="選手詳細" style="flex: 1; min-width: 0; box-sizing: border-box; background: #102219; border: 1px solid rgba(232,242,226,0.08); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px">
+<div style="height: 70px; flex: none; display: flex; gap: 10px">
+<dc-import name="Face" seed="takahashi" age="15" mood="smile" size="70" radius="12px" label="高橋 悠斗の顔" hint-size="70px,70px"></dc-import>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<div style="height: 22px; flex: none; display: flex; align-items: center; gap: 8px">
+<span style="font-size: 17px; font-weight: 700; color: #9fb3a6">17</span>
+<h2 style="margin: 0; font-size: 17px; font-weight: 700">高橋 悠斗</h2>
+<span style="margin-left: auto; font-size: 12px; font-weight: 700; padding: 1px 10px; border-radius: 999px; border: 1px solid {{accent}}; color: {{accent}}">司令塔系 C〜B</span>
+</div>
+<div style="height: 20px; flex: none; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #9fb3a6; white-space: nowrap">
+<span>1年 ・ AM ・ 右利き ・ 168cm</span>
+<span style="margin-left: auto; font-size: 11px; padding: 0 8px; border-radius: 999px; background: rgba(232,242,226,0.1); color: #e8f2e2">ワンタッチ</span>
+<span style="font-size: 11px; padding: 0 8px; border-radius: 999px; border: 1px dashed rgba(232,242,226,0.35); color: #9fb3a6">特性 ?</span>
+</div>
+<div style="height: 20px; flex: none; display: flex; align-items: center; gap: 8px; font-size: 12px">
+<span style="flex: none; font-size: 11px; font-weight: 700; color: #9fb3a6">コーチ</span>
+<span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">視野とパスは1年生離れ。線が細く、当たりに弱い。</span>
+</div>
+</div>
+</div>
+<div style="height: 44px; flex: none; display: flex; border-bottom: 1px solid rgba(232,242,226,0.08)">
+<button type="button" aria-pressed="true" style="border: 0; background: transparent; padding: 0 12px; font-family: inherit; font-size: 12px; font-weight: 700; color: #e8f2e2; box-shadow: inset 0 -2px 0 {{accent}}; cursor: pointer">能力</button>
+<button type="button" aria-pressed="false" style="border: 0; background: transparent; padding: 0 12px; font-family: inherit; font-size: 12px; font-weight: 700; color: #9fb3a6; cursor: pointer">成長</button>
+<button type="button" aria-pressed="false" style="border: 0; background: transparent; padding: 0 12px; font-family: inherit; font-size: 12px; font-weight: 700; color: #9fb3a6; cursor: pointer">試合記録</button>
+<button type="button" aria-pressed="false" style="border: 0; background: transparent; padding: 0 12px; font-family: inherit; font-size: 12px; font-weight: 700; color: #9fb3a6; cursor: pointer">人物</button>
+<button type="button" aria-pressed="false" style="border: 0; background: transparent; padding: 0 12px; font-family: inherit; font-size: 12px; font-weight: 700; color: #9fb3a6; cursor: pointer">理解度</button>
+</div>
+<div style="flex: 1; min-height: 0; padding-top: 2px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 12px; align-content: start">
+<div style="display: flex; flex-direction: column">
+<h3 style="margin: 0 0 1px; height: 15px; font-size: 11px; font-weight: 700; color: #9fb3a6">技術</h3>
+<sc-for list="{{tech}}" as="a" hint-placeholder-count="10">
+<div style="height: 17px; display: flex; align-items: center; justify-content: space-between; gap: 4px"><span style="font-size: 11px; color: #c9d6cd; white-space: nowrap">{{a.label}}</span><span style="font-size: 12px; font-weight: {{a.weight}}; color: {{a.color}}; white-space: nowrap">{{a.v}}</span></div>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column">
+<h3 style="margin: 0 0 1px; height: 15px; font-size: 11px; font-weight: 700; color: #9fb3a6">メンタル</h3>
+<sc-for list="{{mental}}" as="a" hint-placeholder-count="10">
+<div style="height: 17px; display: flex; align-items: center; justify-content: space-between; gap: 4px"><span style="font-size: 11px; color: #c9d6cd; white-space: nowrap">{{a.label}}</span><span style="font-size: 12px; font-weight: {{a.weight}}; color: {{a.color}}; white-space: nowrap">{{a.v}}</span></div>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column">
+<h3 style="margin: 0 0 1px; height: 15px; font-size: 11px; font-weight: 700; color: #9fb3a6">フィジカル</h3>
+<sc-for list="{{phys}}" as="a" hint-placeholder-count="7">
+<div style="height: 17px; display: flex; align-items: center; justify-content: space-between; gap: 4px"><span style="font-size: 11px; color: #c9d6cd; white-space: nowrap">{{a.label}}</span><span style="font-size: 12px; font-weight: {{a.weight}}; color: {{a.color}}; white-space: nowrap">{{a.v}}</span></div>
+</sc-for>
+</div>
+</div>
+</section>
+</div>
+</div>
+<button type="button" aria-label="週を進める（要対応2件）" style="position: absolute; right: 24px; bottom: 22px; height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: {{accent}}; color: #0a1712; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.35)">週を進める<span aria-hidden="true" style="position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; border-radius: 10px; background: #ff5a36; color: #0a1712; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #0a1712">2</span></button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#ffcf33","options":["#ffcf33","#8fd3ff","#c4f25a"]},"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+renderVals() {
+const accent = this.props.accent ?? '#ffcf33';
+const form = { up: ['↑', '#9be36b', '上向き'], flat: ['→', '#e8f2e2', '普通'], down: ['↓', '#ff8a6e', '下向き'] };
+const players = [
+['10', '森田 翔', '3年', 'FW', '裏抜け系', 'B', 'up', 30, 'morita'],
+['4', '中村 拓海', '2年', 'CB', '壁系', 'C', 'flat', 20, 'nakamura'],
+['7', '佐藤 蓮', '2年', 'RW', '突破系', 'C', 'down', 55, 'sato'],
+['17', '高橋 悠斗', '1年', 'AM', '司令塔系', 'C〜B', 'up', 15, 'takahashi'],
+['6', '小林 颯太', '3年', 'DM', '潰し屋系', 'B', 'flat', 40, 'kobayashi'],
+['1', '石井 大和', '3年', 'GK', '飛び出し系', 'C', 'up', 10, 'ishii'],
+['3', '加藤 陸', '3年', 'LB', '攻撃参加系', 'C', 'down', 65, 'kato']
+].map(([no, name, grade, pos, type, rank, f, fat, seed]) => {
+const sel = no === '17';
+return {
+no, name, grade, pos, type, rank, seed,
+age: String(14 + parseInt(grade, 10)),
+mood: f === 'up' ? 'smile' : f === 'down' ? 'sad' : 'normal',
+formGlyph: form[f][0], formColor: form[f][1],
+fatW: fat + '%', fatColor: fat >= 50 ? '#ff5a36' : '#c9d6cd',
+bg: sel ? 'rgba(255,207,51,0.12)' : 'transparent',
+nameColor: sel ? accent : '#e8f2e2',
+aria: no + ' ' + name + ' ' + grade + ' ' + pos + ' ' + type + ' ' + rank + ' 調子' + form[f][2] + ' 疲労' + fat + '%'
+};
+});
+const band = (n) => n <= 5 ? '#8a9c92' : n <= 10 ? '#e8f2e2' : n <= 15 ? '#9be36b' : accent;
+const row = ([label, lo, hi]) => hi === undefined
+? { label, v: String(lo), color: band(lo), weight: 700 }
+: { label, v: lo + '〜' + hi, color: '#9fb3a6', weight: 500 };
+const tech = [['パス', 11], ['ロングキック', 6, 9], ['トラップ', 10], ['ドリブル', 7, 10], ['シュート', 5, 8], ['クロス', 6, 9], ['ヘディング', 3, 6], ['タックル', 4, 7], ['マーク', 3, 6], ['セットプレー', 7, 10]].map(row);
+const mental = [['判断力', 8, 11], ['視野', 12], ['オフザボール', 7, 10], ['ポジショニング', 5, 8], ['予測', 7, 10], ['冷静さ', 6, 9], ['集中力', 6, 9], ['運動量', 8, 11], ['闘争心', 5, 8], ['統率力', 3, 6]].map(row);
+const phys = [['スピード', 9], ['加速', 10], ['敏捷性', 11], ['スタミナ', 7, 10], ['筋力', 4], ['ジャンプ', 5, 8], ['バランス', 6, 9]].map(row);
+return { accent, players, tech, mental, phys };
+}
+}
+</script>
+</body>
+</html>

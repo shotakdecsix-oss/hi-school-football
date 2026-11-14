@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>試合</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#ffcf33}a:hover{color:#ffe28a}
+</style>
+</helmet>
+<div style="position: relative; width: 844px; height: 390px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: #0a1712; color: #e8f2e2; font-family: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Yu Gothic', sans-serif; font-size: 13px; line-height: 1.4">
+<header style="height: 44px; flex: none; box-sizing: border-box; padding: 0 8px 0 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; border-bottom: 1px solid rgba(232,242,226,0.08); white-space: nowrap">
+<span style="font-size: 12px; color: #9fb3a6">インハイ予選 2回戦</span>
+<div style="display: flex; align-items: center; gap: 10px">
+<span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 5px; background: #8fc1ff"></span>
+<strong style="font-size: 14px">丹沢台</strong>
+<span style="font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums">1 - 1</span>
+<strong style="font-size: 14px">湘洋学院</strong>
+<span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 5px; background: #b8322a; box-shadow: 0 0 0 1px #f4f6f2"></span>
+<span style="margin-left: 6px; padding: 2px 8px; border-radius: 6px; background: rgba(232,242,226,0.08); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums">63:12</span>
+</div>
+<div style="justify-self: end; align-self: stretch; display: flex">
+<button type="button" aria-pressed="false" style="border: 0; background: transparent; padding: 0 10px; font-family: inherit; font-size: 12px; font-weight: 700; color: #9fb3a6; cursor: pointer">×1</button>
+<button type="button" aria-pressed="true" style="border: 0; background: transparent; padding: 0 10px; font-family: inherit; font-size: 12px; font-weight: 700; color: #e8f2e2; box-shadow: inset 0 -2px 0 {{accent}}; cursor: pointer">×2</button>
+<button type="button" aria-pressed="false" style="border: 0; background: transparent; padding: 0 10px; font-family: inherit; font-size: 12px; font-weight: 700; color: #9fb3a6; cursor: pointer">×4</button>
+</div>
+</header>
+<div style="flex: 1; min-height: 0; box-sizing: border-box; padding: 8px; display: flex; gap: 8px">
+<div style="position: relative; flex: 1; min-width: 0; border-radius: 12px; overflow: hidden; background: #145530">
+<svg width="100%" height="100%" viewBox="-3 -3 111 74" preserveAspectRatio="xMidYMid meet" role="img" aria-label="ピッチ上の両チームの位置。丹沢台の10番がボールを持ち、相手の最終ラインの裏に抜け出している" style="display: block">
+<rect x="0" y="0" width="105" height="68" fill="#1c6a3c"></rect>
+<path d="M10.5 0 h10.5 v68 h-10.5 Z M31.5 0 h10.5 v68 h-10.5 Z M52.5 0 h10.5 v68 h-10.5 Z M73.5 0 h10.5 v68 h-10.5 Z M94.5 0 h10.5 v68 h-10.5 Z" fill="#18623a"></path>
+<path d="M0 0 H105 V68 H0 Z M52.5 0 V68 M43.35 34 A9.15 9.15 0 1 0 61.65 34 A9.15 9.15 0 1 0 43.35 34 M0 13.85 H16.5 V54.15 H0 M105 13.85 H88.5 V54.15 H105 M0 24.84 H5.5 V43.16 H0 M105 24.84 H99.5 V43.16 H105 M0 30.34 H-2 V37.66 H0 M105 30.34 H107 V37.66 H105 M16.5 26.69 A9.15 9.15 0 0 1 16.5 41.31 M88.5 26.69 A9.15 9.15 0 0 0 88.5 41.31" fill="none" stroke="#e8f2e2" stroke-opacity="0.75" stroke-width="0.35"></path>
+<path d="M52.1 34 a0.4 0.4 0 1 0 0.8 0 a0.4 0.4 0 1 0 -0.8 0 M10.6 34 a0.4 0.4 0 1 0 0.8 0 a0.4 0.4 0 1 0 -0.8 0 M93.6 34 a0.4 0.4 0 1 0 0.8 0 a0.4 0.4 0 1 0 -0.8 0" fill="#e8f2e2" fill-opacity="0.75"></path>
+<path d="M64 33 L86.6 41.5" fill="none" stroke="{{accent}}" stroke-opacity="0.7" stroke-width="0.45" stroke-dasharray="1.2 1"></path>
+<path d="{{awayDots}}" fill="#b8322a" stroke="#f4f6f2" stroke-width="0.35"></path>
+<path d="{{homeDots}}" fill="#8fc1ff" stroke="#0a1712" stroke-width="0.35"></path>
+<circle cx="88" cy="42" r="2.7" fill="none" stroke="{{accent}}" stroke-width="0.5"></circle>
+<circle cx="89.6" cy="42.8" r="0.75" fill="#ffffff" stroke="#0a1712" stroke-width="0.2"></circle>
+<rect x="82.3" y="34.4" width="11.4" height="3.8" rx="1" fill="{{accent}}"></rect>
+<text x="88" y="37.2" text-anchor="middle" font-size="2.4" font-weight="700" fill="#0a1712" font-family="'Zen Kaku Gothic New', sans-serif">10 森田</text>
+</svg>
+<div style="position: absolute; top: 8px; left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 999px; background: {{accent}}; color: #0a1712; font-size: 12px; font-weight: 700; white-space: nowrap">チャンス！ まもなく3Dで再生</div>
+<div style="position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border-radius: 14px; background: rgba(6,16,12,0.88); border: 1px solid rgba(232,242,226,0.12)">
+<dc-import name="Face" seed="morita" age="17" mood="serious" size="56" radius="12px" crop="face" label="森田 翔の顔" hint-size="56px,56px"></dc-import>
+<div style="display: flex; flex-direction: column; gap: 1px; white-space: nowrap">
+<span style="font-size: 11px; color: #9fb3a6">ボール保持</span>
+<span style="font-size: 16px; font-weight: 700">10 森田 翔</span>
+<span style="font-size: 12px; color: #c9d6cd">FW ・ 裏抜け系 B</span>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #9fb3a6">体力<span style="display: block; width: 70px; height: 5px; border-radius: 3px; background: rgba(232,242,226,0.15); overflow: hidden"><span style="display: block; width: 68%; height: 5px; background: #9be36b"></span></span></span>
+</div>
+</div>
+</div>
+<section aria-label="実況" style="width: 250px; flex: none; display: flex; flex-direction: column; background: #102219; border: 1px solid rgba(232,242,226,0.08); border-radius: 12px; overflow: hidden">
+<div style="height: 44px; flex: none; box-sizing: border-box; display: flex; padding: 0 4px; border-bottom: 1px solid rgba(232,242,226,0.08)">
+<button type="button" aria-pressed="true" style="border: 0; background: transparent; padding: 0 12px; font-family: inherit; font-size: 12px; font-weight: 700; color: #e8f2e2; box-shadow: inset 0 -2px 0 {{accent}}; cursor: pointer">実況</button>
+<button type="button" aria-pressed="false" style="border: 0; background: transparent; padding: 0 12px; font-family: inherit; font-size: 12px; font-weight: 700; color: #9fb3a6; cursor: pointer">スタッツ</button>
+<button type="button" aria-pressed="false" style="border: 0; background: transparent; padding: 0 12px; font-family: inherit; font-size: 12px; font-weight: 700; color: #9fb3a6; cursor: pointer">選手</button>
+</div>
+<div style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column">
+<sc-for list="{{log}}" as="l" hint-placeholder-count="6">
+<div style="flex: none; display: flex; gap: 8px; padding: 6px 12px; border-bottom: 1px solid rgba(232,242,226,0.05); font-size: 12px; white-space: nowrap">
+<span style="flex: none; width: 24px; color: #9fb3a6; font-weight: 700; font-variant-numeric: tabular-nums">{{l.min}}'</span>
+<span style="overflow: hidden; text-overflow: ellipsis; color: {{l.color}}; font-weight: {{l.weight}}">{{l.text}}</span>
+</div>
+</sc-for>
+</div>
+<div style="flex: none; padding: 6px 12px; border-top: 1px solid rgba(232,242,226,0.08); display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #9fb3a6">
+<div style="display: flex; justify-content: space-between"><span>支配率 42%</span><span>シュート 6 - 11</span><span>58%</span></div>
+<div style="display: flex; height: 5px; border-radius: 3px; overflow: hidden"><span style="display: block; width: 42%; background: #8fc1ff"></span><span style="display: block; flex: 1; background: #b8322a"></span></div>
+</div>
+<div style="flex: none; padding: 4px 8px 8px; display: flex; gap: 8px; justify-content: flex-end">
+<button type="button" style="height: 44px; padding: 0 14px; border: 1px solid rgba(232,242,226,0.25); border-radius: 10px; background: transparent; font-family: inherit; font-size: 13px; font-weight: 700; color: #e8f2e2; cursor: pointer">交代</button>
+<button type="button" style="height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: {{accent}}; font-family: inherit; font-size: 14px; font-weight: 700; color: #0a1712; cursor: pointer">止めて指示</button>
+</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#ffcf33","options":["#ffcf33","#8fd3ff","#c4f25a"]},"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+renderVals() {
+const accent = this.props.accent ?? '#ffcf33';
+const dot = ([x, y]) => `M${x - 1.6} ${y} a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0 `;
+const home = [[5, 34], [40, 60], [32, 42], [32, 26], [42, 9], [50, 40], [50, 27], [74, 57], [64, 33], [76, 13], [88, 42]];
+const away = [[97, 37], [86, 55], [85, 41], [86, 29], [84, 14], [74, 44], [75, 26], [62, 26], [66, 52], [64, 12], [54, 38]];
+const log = [
+['63', '森田が裏へ抜け出した！', 'hot'],
+['62', '高橋のスルーパスが通る', ''],
+['60', '中村が相手のクロスをクリア', ''],
+['57', '湘洋学院 #14→#19 交代', ''],
+['48', 'ゴール！森田の同点弾（1-1）', 'goal'],
+['31', '失点 湘洋学院 #9（0-1）', '']
+].map(([min, text, kind]) => ({ min, text, color: kind === 'hot' ? accent : kind === 'goal' ? '#9be36b' : '#e8f2e2', weight: kind ? 700 : 500 }));
+return { accent, homeDots: home.map(dot).join(''), awayDots: away.map(dot).join(''), log };
+}
+}
+</script>
+</body>
+</html>

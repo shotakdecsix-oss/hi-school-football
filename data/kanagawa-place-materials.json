@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "prefecture": "神奈川県",
+  "source": {
+    "title": "神奈川県内の市町村（神奈川県）",
+    "url": "https://www.pref.kanagawa.jp/docs/ie2/cnt/f530001/p780102.html",
+    "checkedAt": "2026-11-15"
+  },
+  "description": "市町村の名称と校名用の地名素材。地域区分・人口・学校数・出現率は持たない。kanaは編集した読み。",
+  "municipalities": [
+    {
+      "name": "横浜市",
+      "kana": "よこはまし",
+      "schoolPrefix": "横浜",
+      "schoolPrefixKana": "よこはま"
+    },
+    {
+      "name": "川崎市",
+      "kana": "かわさきし",
+      "schoolPrefix": "川崎",
+      "schoolPrefixKana": "かわさき"
+    },
+    {
+      "name": "相模原市",
+      "kana": "さがみはらし",
+      "schoolPrefix": "相模原",
+      "schoolPrefixKana": "さがみはら"
+    },
+    {
+      "name": "横須賀市",
+      "kana": "よこすかし",
+      "schoolPrefix": "横須賀",
+      "schoolPrefixKana": "よこすか"
+    },
+    {
+      "name": "平塚市",
+      "kana": "ひらつかし",
+      "schoolPrefix": "平塚",
+      "schoolPrefixKana": "ひらつか"
+    },
+    {
+      "name": "鎌倉市",
+      "kana": "かまくらし",
+      "schoolPrefix": "鎌倉",
+      "schoolPrefixKana": "かまくら"
+    },
+    {
+      "name": "藤沢市",
+      "kana": "ふじさわし",
+      "schoolPrefix": "藤沢",
+      "schoolPrefixKana": "ふじさわ"
+    },
+    {
+      "name": "小田原市",
+      "kana": "おだわらし",
+      "schoolPrefix": "小田原",
+      "schoolPrefixKana": "おだわら"
+    },
+    {
+      "name": "茅ヶ崎市",
+      "kana": "ちがさきし",
+      "schoolPrefix": "茅ヶ崎",
+      "schoolPrefixKana": "ちがさき"
+    },
+    {
+      "name": "逗子市",
+      "kana": "ずしし",
+      "schoolPrefix": "逗子",
+      "schoolPrefixKana": "ずし"
+    },
+    {
+      "name": "三浦市",
+      "kana": "みうらし",
+      "schoolPrefix": "三浦",
+      "schoolPrefixKana": "みうら"
+    },
+    {
+      "name": "秦野市",
+      "kana": "はだのし",
+      "schoolPrefix": "秦野",
+      "schoolPrefixKana": "はだの"
+    },
+    {
+      "name": "厚木市",
+      "kana": "あつぎし",
+      "schoolPrefix": "厚木",
+      "schoolPrefixKana": "あつぎ"
+    },
+    {
+      "name": "大和市",
+      "kana": "やまとし",
+      "schoolPrefix": "大和",
+      "schoolPrefixKana": "やまと"
+    },
+    {
+      "name": "伊勢原市",
+      "kana": "いせはらし",
+      "schoolPrefix": "伊勢原",
+      "schoolPrefixKana": "いせはら"
+    },
+    {
+      "name": "海老名市",
+      "kana": "えびなし",
+      "schoolPrefix": "海老名",
+      "schoolPrefixKana": "えびな"
+    },
+    {
+      "name": "座間市",
+      "kana": "ざまし",
+      "schoolPrefix": "座間",
+      "schoolPrefixKana": "ざま"
+    },
+    {
+      "name": "南足柄市",
+      "kana": "みなみあしがらし",
+      "schoolPrefix": "南足柄",
+      "schoolPrefixKana": "みなみあしがら"
+    },
+    {
+      "name": "綾瀬市",
+      "kana": "あやせし",
+      "schoolPrefix": "綾瀬",
+      "schoolPrefixKana": "あやせ"
+    },
+    {
+      "name": "葉山町",
+      "kana": "はやままち",
+      "schoolPrefix": "葉山",
+      "schoolPrefixKana": "はやま"
+    },
+    {
+      "name": "寒川町",
+      "kana": "さむかわまち",
+      "schoolPrefix": "寒川",
+      "schoolPrefixKana": "さむかわ"
+    },
+    {
+      "name": "大磯町",
+      "kana": "おおいそまち",
+      "schoolPrefix": "大磯",
+      "schoolPrefixKana": "おおいそ"
+    },
+    {
+      "name": "二宮町",
+      "kana": "にのみやまち",
+      "schoolPrefix": "二宮",
+      "schoolPrefixKana": "にのみや"
+    },
+    {
+      "name": "中井町",
+      "kana": "なかいまち",
+      "schoolPrefix": "中井",
+      "schoolPrefixKana": "なかい"
+    },
+    {
+      "name": "大井町",
+      "kana": "おおいまち",
+      "schoolPrefix": "大井",
+      "schoolPrefixKana": "おおい"
+    },
+    {
+      "name": "松田町",
+      "kana": "まつだまち",
+      "schoolPrefix": "松田",
+      "schoolPrefixKana": "まつだ"
+    },
+    {
+      "name": "山北町",
+      "kana": "やまきたまち",
+      "schoolPrefix": "山北",
+      "schoolPrefixKana": "やまきた"
+    },
+    {
+      "name": "開成町",
+      "kana": "かいせいまち",
+      "schoolPrefix": "開成",
+      "schoolPrefixKana": "かいせい"
+    },
+    {
+      "name": "箱根町",
+      "kana": "はこねまち",
+      "schoolPrefix": "箱根",
+      "schoolPrefixKana": "はこね"
+    },
+    {
+      "name": "真鶴町",
+      "kana": "まなづるまち",
+      "schoolPrefix": "真鶴",
+      "schoolPrefixKana": "まなづる"
+    },
+    {
+      "name": "湯河原町",
+      "kana": "ゆがわらまち",
+      "schoolPrefix": "湯河原",
+      "schoolPrefixKana": "ゆがわら"
+    },
+    {
+      "name": "愛川町",
+      "kana": "あいかわまち",
+      "schoolPrefix": "愛川",
+      "schoolPrefixKana": "あいかわ"
+    },
+    {
+      "name": "清川村",
+      "kana": "きよかわむら",
+      "schoolPrefix": "清川",
+      "schoolPrefixKana": "きよかわ"
+    }
+  ]
+}

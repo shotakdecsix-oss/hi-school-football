@@ -1,0 +1,16 @@
+import { SCHEMA_VERSION } from './state.js';
+// n→n+1。公開済みの移行は消さない。v1は最初の形式なのでまだ空。
+export const migrations = {};
+export function migrate(state, target = SCHEMA_VERSION, steps = migrations) {
+  let next = structuredClone(state);
+  const version = next?.meta?.schemaVersion;
+  if (!Number.isSafeInteger(version) || version < 1) throw new Error('セーブの版が不正です');
+  if (version > target) throw new Error('新しい版のセーブです。アプリを更新してください');
+  while (next.meta.schemaVersion < target) {
+    const from = next.meta.schemaVersion;
+    if (typeof steps[from] !== 'function') throw new Error(`版${from}の移行がありません`);
+    next = steps[from](next);
+    if (next?.meta?.schemaVersion !== from + 1) throw new Error('移行の版が不正です');
+  }
+  return next;
+}

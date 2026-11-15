@@ -4,6 +4,7 @@ import { validateTraining } from './training.js';
 import {validPeriodSummary} from './seasonReview.js';
 import {validGenerationNotice} from './generation.js';
 import {validateRecruiting} from './recruiting.js';
+import {validateCoach} from './coach.js';
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 export function checkState(s) {
   const errors = [];
@@ -100,6 +101,7 @@ export function checkState(s) {
       !object(s.archive.records) || !object(s.archive.numbers) || !object(s.archive.growth) || !object(s.archive.replays)) errors.push('未使用の入れ物が不正です');
   if(s.meta.schemaVersion>=4 && !validateTraining(s)) errors.push('練習・成長の記録が不正です');
   if(s.meta.schemaVersion>=6&&!validateRecruiting(s))errors.push('視察・勧誘の記録が不正です');
+  if(s.meta.schemaVersion>=8&&!validateCoach(s))errors.push('監督の設定・目標が不正です');
   if(s.meta.schemaVersion>=5){
     const roster=s.schools[s.ownSchool]?.roster||[];
     if(roster.some(id=>s.persons[id]?.status!=='student')||new Set(roster.map(id=>s.persons[id]?.play?.no)).size!==roster.length)errors.push('現役名簿・背番号が不正です');

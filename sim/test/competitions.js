@@ -98,7 +98,7 @@ assert.ok(young.selection.every(id => rookieState.persons[id].grade < 3));
 assert.ok(prepareOfficial(rookieState,young,rookie.id));
 const legacy = unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v2.json',import.meta.url),'utf8')));
 legacy.clock.day = 120; const migrated = migrate(legacy);
-assert.equal(migrated.meta.schemaVersion,7); assert.equal(migrated.clock.day,120); assert.deepEqual(migrated.persons,legacy.persons);
+assert.equal(migrated.meta.schemaVersion,8); assert.equal(migrated.clock.day,120); assert.deepEqual(migrated.persons,legacy.persons);
 assert.deepEqual(migrated.matches,legacy.matches); assert.equal(seasonCompetitions(migrated).length,0);
 assert.deepEqual(checkState(migrated),[]); assert.equal(legacy.meta.schemaVersion,2);
 const corrupt = structuredClone(saved); corrupt.matches[fixture.id].day++;
@@ -107,9 +107,8 @@ assert.deepEqual(simpleResult(before,before.matches[fixture.id]),simpleResult(be
 console.log('OK 新人戦の学年制限・v2移行は日付/部員を保持し過去日程を追加しない・破損検出');
 
 // 延長/PKも公開APIで終了まで進むことを固定入力で確認する。
-const pkInput = prepareFriendly(newGame(12),baseSetup(newGame(12))).input;
-pkInput.rules = {...RULES.sensyuken};
-pkInput.seed=5;
+// コーチの自動選出方針と、延長/PKの固定入力を分離する。
+const pkInput = JSON.parse(await readFile(new URL('../fixtures/pk-v22.json',import.meta.url),'utf8'));
 const pkGame = new MatchSession(pkInput); pkGame.advance(Infinity); const pkResult=pkGame.result();
 assert.equal(pkResult.frame.half,5,'固定入力で延長・PK戦になる');
 assert.ok(pkResult.events.some(e => e[1] === 7)); assert.ok(pkResult.events.some(e => e[1] === 8));

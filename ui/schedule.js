@@ -1,31 +1,16 @@
-import { html, useState } from './vendor/preact-htm.js';
-import { dateLabel } from '../sim/clock.js';
-import { seasonCompetitions, isOwnMatch, opponentId } from '../sim/competitions.js';
+import {html,useState} from './vendor/preact-htm.js';
+import {dateLabel,calendar} from '../sim/clock.js';
+import {seasonCompetitions,opponentId} from '../sim/competitions.js';
+import {ownFixtures,shortComp,changeFriendlyFrequency} from '../sim/coach.js';
+import {Pager} from './coachParts.js';
 
-export function SchedulePanel({ state, busy, onPrepare, onReplay }) {
-  const comps = seasonCompetitions(state);
-  const [selected, setSelected] = useState(comps[0]?.id || ''), [mode, setMode] = useState('自校の日程');
-  const comp = state.comps[selected];
-  const own = Object.values(state.matches).filter(m => isOwnMatch(state, m) && comps.some(c=>c.id===m.comp))
-    .sort((a,b) => a.day-b.day || a.id.localeCompare(b.id));
-  const result = m => m.res ? `${m.res.h} - ${m.res.a}${m.res.pk ? `（PK ${m.res.pk.join('-')}）` : ''}` : '未消化';
-  const name = id => state.schools[id]?.name || '未定';
-  const action = m => html`<button disabled=${busy || (m.res ? !m.own : m.day > state.clock.day)} onClick=${() => m.res ? onReplay(m) : onPrepare(m)}>${m.res ? m.own ? '結果・再生' : '結果のみ' : '対戦準備'}</button>`;
-  if (!comps.length) return html`<p>このセーブは練習試合版です。既存の日付・部員・履歴は保持しています。</p><p>年間日程の動作確認は「新しく始める」から行ってください。</p>`;
-  return html`<section class="schedule-panel"><p class="notice">${comps[0].plan.profileLabel || '大会の動作確認版'} · 日程・方式・規定は仮</p>
-    <div class="match-tabs">${['自校の日程','大会表'].map(t => html`<button aria-pressed=${mode === t} onClick=${() => setMode(t)}>${t}</button>`)}</div>
-    ${mode === '自校の日程' ? html`${own.map(m => html`<section class=${`fixture-row ${m.day <= state.clock.day && !m.res ? 'due' : ''}`}>
-      <div><strong>${state.comps[m.comp].name} · ${m.round}回戦／節</strong><p>${dateLabel(m.day)} · ${m.home === state.ownSchool ? 'H' : 'A'} ${name(opponentId(state,m))}</p><p>${m.res ? `${name(m.home)} ${result(m)} ${name(m.away)}` : m.day <= state.clock.day ? '対戦できます' : '予定'}</p></div>${action(m)}</section>`)}` : html`
-      <label>大会<select aria-label="大会" value=${selected} onChange=${e => setSelected(e.currentTarget.value)}>${comps.map(c => html`<option value=${c.id}>${c.name}</option>`)}</select></label>
-      ${comp ? html`<p>${comp.teams.length}校 · ${comp.kind === 'league' ? 'リーグ' : 'トーナメント'} · ${comp.status === 'complete' ? '終了' : '進行中'}</p><p class="muted">${comp.plan.note}</p>
-        ${comp.kind === 'league' ? html`<div class="standings-scroll"><table class="standings"><caption>勝点 → 得失点差 → 得点 → 固定順（試験用）</caption><thead><tr>${['順位','学校','試','勝','分','敗','得','失','点'].map(v => html`<th>${v}</th>`)}</tr></thead><tbody>${comp.table.map((row,i) => html`<tr class=${row[0] === state.ownSchool ? 'own-row' : ''}><td>${i+1}</td><th>${name(row[0])}</th>${row.slice(1).map(n => html`<td>${n}</td>`)}</tr>`)}</tbody></table></div>` : html`
-          ${comp.champion ? html`<p class="notice">優勝：${name(comp.champion)}</p>` : null}
-          ${comp.plan.days.map((day,r) => html`<section class="cup-round"><h3>${r+1}回戦 · ${dateLabel(day)}</h3>
-            ${comp.bracket[r] ? comp.bracket[r].map(node => node.bye ? html`<p>${name(node.bye)}：不戦勝</p>` : (() => {
-              const m = state.matches[node.match];
-              return html`<div class="cup-match"><span>${name(m.home)} <strong>${result(m)}</strong> ${name(m.away)}</span>${isOwnMatch(state,m) ? action(m) : null}</div>`;
-            })()) : html`<p class="muted">前の回戦の終了後に対戦が決まります。</p>`}
-          </section>`)}`}
-        <p class="muted">開催時期の参考：<a href=${comp.plan.source} target="_blank" rel="noreferrer">2026年度の大会資料</a>。翌年度以降も同じ月日を使う試験日程です。曜日・休日の調整は未実施。この年度の公式要項・組合せではありません。</p>` : null}`}
-  </section>`;
+export function SchedulePanel({state,busy,onPrepare,onReplay,onChange}) {
+  const [mode,setMode]=useState('予定'),[page,setPage]=useState(0),[selected,setSelected]=useState(''),[round,setRound]=useState(0);
+  const comps=seasonCompetitions(state),comp=comps.find(c=>c.id===selected)||comps[0];
+  const fixtures=ownFixtures(state).filter(m=>calendar(m.day).season===calendar(state.clock.day).season&&!!m.res===(mode==='結果')).sort((a,b)=>(a.day-b.day)*(mode==='結果'?-1:1));
+  const result=m=>`${m.res.h} - ${m.res.a}${m.res.pk?` PK ${m.res.pk.join('-')}`:''}`;
+  return html`<main class="coach-screen schedule-screen"><header class="screen-tabs"><div class="match-tabs">${['予定','結果','大会表','練習試合'].map(t=>html`<button aria-pressed=${mode===t} onClick=${()=>{setMode(t);setPage(0);}}>${t}</button>`)}</div><small>今季の自校 · ${mode==='結果'?'新しい順':'近い順'}</small></header><div class="screen-body">
+    ${['予定','結果'].includes(mode)?html`<div class="fixture-pages">${fixtures.slice(page*3,page*3+3).map(m=>html`<article class="compact-fixture"><time>${dateLabel(m.day).slice(5)}</time><span class="match-badge">${shortComp(state.comps[m.comp])}</span><strong>${state.schools[opponentId(state,m)].name}</strong><span>${m.res?result(m):m.day<=state.clock.day?'本日':'予定'}</span><button disabled=${busy||(m.res?!m.own:m.day>state.clock.day)} onClick=${()=>m.res?onReplay(m):onPrepare(m)}>${m.res?'結果・再生':'対戦準備'}</button></article>`)}${!fixtures.length?html`<p class="empty-state">${mode==='結果'?'まだ試合結果はありません':'予定はありません'}</p>`:null}</div><${Pager} page=${page} pages=${Math.ceil(fixtures.length/3)} onChange=${setPage}/>`:mode==='練習試合'?html`<section class="friendly-settings"><h2>公式戦のない週に自動設定</h2><label>頻度<select aria-label="練習試合の頻度" value=${state.club.coach.friendly} disabled=${busy} onChange=${e=>onChange(s=>changeFriendlyFrequency(s,e.currentTarget.value))}><option value="monthly">月1回</option><option value="weekly">毎週</option><option value="none">なし</option></select></label><p>空いている週の土曜日に設定します。公式戦が入った週は公式戦を優先します。</p><p>試合は当日「試合」から開始します。</p></section>`:comp?html`<div class="competition-controls"><select aria-label="大会" value=${comp.id} onChange=${e=>{setSelected(e.currentTarget.value);setPage(0);setRound(0);}}>${comps.map(c=>html`<option value=${c.id}>${c.name}</option>`)}</select><span>${comp.status==='complete'?'終了':'進行中'}</span>${comp.kind==='cup'?html`<select aria-label="回戦" value=${round} onChange=${e=>{setRound(+e.currentTarget.value);setPage(0);}}>${comp.plan.days.map((d,i)=>html`<option value=${i}>${i+1}回戦</option>`)}</select>`:null}</div>
+      ${comp.kind==='league'?html`<table class="compact-standings"><thead><tr><th>順位</th><th>学校</th><th>試</th><th>勝</th><th>分</th><th>敗</th><th>得</th><th>失</th><th>点</th></tr></thead><tbody>${comp.table.slice(page*5,page*5+5).map((r,i)=>html`<tr class=${r[0]===state.ownSchool?'own-row':''}><td>${page*5+i+1}</td><th>${state.schools[r[0]].name}</th>${r.slice(1).map(n=>html`<td>${n}</td>`)}</tr>`)}</tbody></table><${Pager} page=${page} pages=${Math.ceil(comp.table.length/5)} onChange=${setPage}/>`:html`${comp.bracket[round]?comp.bracket[round].slice(page*3,page*3+3).map(node=>{const m=state.matches[node.match];return html`<div class="compact-fixture"><span>${node.bye?`${state.schools[node.bye].name}：不戦勝`:`${state.schools[m.home].name} ／ ${state.schools[m.away].name}`}</span><b>${m?.res?result(m):'未消化'}</b></div>`;}):html`<p>前の回戦の終了後に対戦が決まります。</p>`}<${Pager} page=${page} pages=${Math.ceil((comp.bracket[round]?.length||0)/3)} onChange=${setPage}/>`}
+    `:html`<p>大会日程のない旧セーブです。</p>`}</div></main>`;
 }

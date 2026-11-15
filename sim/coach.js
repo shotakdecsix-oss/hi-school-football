@@ -1,0 +1,88 @@
+import {calendar,dayFromDate} from './clock.js';
+import {ownPlayers,roleScore,isActivePlayer,primaryPosition,POSITIONS} from './players.js';
+import {baseSetup} from './friendly.js';
+import {seasonCompetitions,isOwnMatch,powerOf,winnerOf} from './competitions.js';
+import {RULES} from '../data/rules.js';
+
+export const coachDefaults=()=>({friendly:'monthly',goal:null});
+export const shortComp=c=>({league:'県L',interhigh:'総体',championship:'選手権',rookie:'新人戦',friendly:'練習試合'}[c?.code]||c?.name||'試合');
+export function orderedPlayers(players,order='学年') {
+  const pos=p=>POSITIONS.indexOf(primaryPosition(p));
+  return players.slice().sort((a,b)=>(order==='位置'?pos(a)-pos(b)||b.grade-a.grade:b.grade-a.grade||pos(a)-pos(b))||a.play.no-b.play.no);
+}
+export const growthMark=delta=>delta>=10?'飛躍的に成長 ↑↑↑':delta>=3?'かなり成長 ↑↑':delta>0?'少し成長 ↑':'練習を積み重ねています';
+export function firstTeamCondition(state) {
+  const ids=baseSetup(state).selection.slice(0,11),players=ids.map(id=>state.persons[id]);
+  return {fatigue:Math.round(players.reduce((s,p)=>s+p.play.cond.fatigue,0)/11),tired:players.filter(p=>p.play.cond.fatigue>=50).length,
+    form:players.reduce((s,p)=>s+p.play.cond.form,0)/11};
+}
+export function ownStrength(state) {return baseSetup(state).selection.slice(1,11).reduce((s,id)=>s+roleScore(state.persons[id])/10,0)/10;}
+export function comparison(state,opponent) {
+  const own=Math.round(ownStrength(state)),other=Math.round(powerOf(state,opponent));
+  return {own,other,label:own===other?'力は近い':own>other?'自校が優勢の目安':'相手が優勢の目安'};
+}
+export const ownFixtures=state=>Object.values(state.matches).filter(m=>isOwnMatch(state,m));
+export const nextOfficial=state=>ownFixtures(state).filter(m=>!m.res&&state.comps[m.comp]?.profile).sort((a,b)=>a.day-b.day)[0]||null;
+const monday=day=>day-(calendar(day).weekday+6)%7;
+const alloc=(s,k)=>`${k}${(s.meta.nextId[k]++).toString(36)}`;
+
+// 画面の進行/再開/試合完了時に呼ぶ純粋な同期処理。通常の大会モデルは変更しない。
+export function syncCoach(initial) {
+  const s=structuredClone(initial),year=calendar(s.clock.day).season;
+  s.club.coach??=coachDefaults();
+  const settings=s.club.coach;
+  if(settings.goal&&settings.goal.year!==year){s.archive.records[`goal:${settings.goal.year}`]=settings.goal;settings.goal=null;}
+  const fixtures=ownFixtures(s),officials=fixtures.filter(m=>s.comps[m.comp]?.profile);
+  const potential=seasonCompetitions(s).filter(c=>c.kind==='cup'&&c.status!=='complete'&&c.teams.includes(s.ownSchool)&&!officials.some(m=>m.comp===c.id&&m.res&&winnerOf(m)!==s.ownSchool)).flatMap(c=>c.plan.days);
+  const busyWeek=day=>officials.some(o=>monday(o.day)===monday(day))||potential.some(d=>monday(d)===monday(day));
+  for(const m of fixtures.filter(m=>m.autoPractice)) {
+    if(m.res){s.comps[m.comp].status='complete';continue;}
+    const olderFriendly=fixtures.some(o=>o.id!==m.id&&s.comps[o.comp]?.code==='friendly'&&o.day<m.day&&calendar(o.day).year===calendar(m.day).year&&calendar(o.day).month===calendar(m.day).month);
+    if(m.day>=s.clock.day&&(settings.friendly==='none'||settings.friendly==='monthly'&&olderFriendly||busyWeek(m.day))) {
+      delete s.comps[m.comp];delete s.matches[m.id];
+    }
+  }
+  if(settings.friendly==='none'||!seasonCompetitions(s).length)return s;
+  const week=monday(s.clock.day),day=week+5,date=calendar(day);
+  if(day<s.clock.day||day>=dayFromDate(year+1,3,31)||date.season!==year)return s;
+  if(busyWeek(day)||ownFixtures(s).some(m=>monday(m.day)===week))return s;
+  if(settings.friendly==='monthly'&&ownFixtures(s).some(m=>s.comps[m.comp]?.code==='friendly'&&calendar(m.day).year===date.year&&calendar(m.day).month===date.month))return s;
+  const others=Object.values(s.schools).filter(p=>p.id!==s.ownSchool&&Number.isFinite(p.power));
+  others.sort((a,b)=>Math.abs(a.power-ownStrength(s))-Math.abs(b.power-ownStrength(s))||a.id.localeCompare(b.id));
+  if(!others.length)return s;
+  const away=others[0].id,comp=alloc(s,'c'),id=alloc(s,'m');
+  s.comps[comp]={id:comp,code:'friendly',name:'練習試合',kind:'league',season:year,level:0,teams:[s.ownSchool,away],rounds:[[id]],table:[],status:'active'};
+  s.matches[id]={id,comp,round:1,day,home:s.ownSchool,away,venue:'練習場',res:null,own:null,rules:{...RULES.league},autoPractice:true};
+  return s;
+}
+export function changeFriendlyFrequency(state,frequency) {
+  if(!['monthly','weekly','none'].includes(frequency))throw new Error('練習試合の頻度が不正です');
+  const next=structuredClone(state);next.club.coach.friendly=frequency;return syncCoach(next);
+}
+export function goalOptions(state) {
+  const power=ownStrength(state),comps=seasonCompetitions(state);
+  return ['着実','標準','挑戦'].map((label,i)=>({label,level:i,year:calendar(state.clock.day).season,
+    targets:comps.map(c=>{
+      if(c.kind==='league'){
+        const expected=1+c.teams.filter(id=>id!==state.ownSchool&&powerOf(state,id)>power).length;
+        return {comp:c.id,kind:'rank',value:Math.max(1,Math.min(c.teams.length,expected+2-i*2))};
+      }
+      const stronger=c.teams.filter(id=>id!==state.ownSchool&&powerOf(state,id)>power).length;
+      return {comp:c.id,kind:'wins',value:Math.min(c.plan.days.length,Math.max(1,Math.floor(Math.log2(c.teams.length/(stronger+1)))+i))};
+    })}));
+}
+export function chooseGoal(state,level) {
+  const goal=goalOptions(state).find(o=>o.level===level);if(!goal)throw new Error('目標を選んでください');
+  const next=structuredClone(state);next.club.coach.goal=goal;return next;
+}
+export function goalProgress(state,target) {
+  const c=state.comps[target.comp];
+  if(target.kind==='rank'){const rank=c.table.findIndex(r=>r[0]===state.ownSchool)+1;return `現在${rank}位 ／ 目標${target.value}位以内${c.status==='complete'?(rank<=target.value?' · 達成':' · 未達'):''}`;}
+  const wins=ownFixtures(state).filter(m=>m.comp===c.id&&m.res&&(m.home===state.ownSchool?m.res.h>m.res.a||m.res.pk&&m.res.pk[0]>m.res.pk[1]:m.res.a>m.res.h||m.res.pk&&m.res.pk[1]>m.res.pk[0])).length;
+  return `現在${wins}勝 ／ 目標${target.value}勝${wins>=target.value?' · 達成':''}`;
+}
+export function validateCoach(state) {
+  const c=state.club.coach,g=c?.goal;
+  return !!c&&['monthly','weekly','none'].includes(c.friendly)&&(g===null||!!g&&Number.isInteger(g.year)&&g.year===calendar(state.clock.day).season&&[0,1,2].includes(g.level)&&
+    Array.isArray(g.targets)&&g.targets.every(t=>state.comps[t.comp]?.season===g.year&&['rank','wins'].includes(t.kind)&&Number.isInteger(t.value)&&t.value>0));
+}

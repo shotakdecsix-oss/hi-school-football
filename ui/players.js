@@ -1,3 +1,7 @@
+import {Portrait} from './portrait.js';
+import {Pager} from './coachParts.js';
+import {orderedPlayers} from '../sim/coach.js';
+import {baseSetup} from '../sim/friendly.js';
 import { html, useState } from './vendor/preact-htm.js';
 import { AB } from '../engine/abil.js';
 import { ownPlayers, primaryPosition, POSITIONS,isActivePlayer } from '../sim/players.js';
@@ -25,7 +29,7 @@ const points = scale => axes.map(([x, y]) => `${100 + x * 62 * scale},${88 + y *
 export function Radar({ player }) {
   const values = radarValues(player);
   const shape = values.map(({ value }, i) => `${100 + axes[i][0] * 62 * value / 20},${88 + axes[i][1] * 62 * value / 20}`).join(' ');
-  return html`<figure class="radar"><svg viewBox="0 0 200 178" role="img" aria-label=${values.map(v => `${v.label}${v.value.toFixed(1)}`).join('、')}>
+  return html`<figure class="radar"><svg viewBox="0 0 200 178" role="img" aria-label=${values.map(v => `${v.label}${Math.round(v.value)}`).join('、')}>
     ${[.25, .5, .75, 1].map(s => html`<polygon points=${points(s)} fill="none" stroke="#e8f2e220" />`)}
     ${axes.map(([x, y]) => html`<line x1="100" y1="88" x2=${100 + x * 62} y2=${88 + y * 62} stroke="#e8f2e220" />`)}
     <polygon points=${shape} fill="#ffcf3340" stroke="#ffcf33" stroke-width="2" />
@@ -35,38 +39,13 @@ export function Radar({ player }) {
 function Bar({ label, n, text = n }) {
   return html`<div class="ability-bar"><span>${label}</span><span class="bar-track"><span style=${{ width: `${n * 5}%` }} /></span><b>${text}</b></div>`;
 }
-export function PlayersScreen({ state }) {
-  const [squad, setSquad] = useState('全員'), [grade, setGrade] = useState('全学年');
-  const [mode, setMode] = useState('状態'), [selected, setSelected] = useState(null);
-  const all = ownPlayers(state);
-  const filtered = all.filter(p => (squad === '全員' || p.play.squad === squad) && (grade === '全学年' || p.grade === Number(grade)));
-  const player = filtered.find(p => p.id === selected) || filtered[0];
-  return html`<section class="players-layout" aria-label="選手画面">
-    <section class="player-list" aria-label="選手一覧">
-      <div class="player-toolbar"><h2>部員 ${all.length}人</h2>${['A', 'B', '全員'].map(s => html`<button aria-pressed=${squad === s} onClick=${() => setSquad(s)}>${s}</button>`)}</div>
-      <div class="player-filters"><label>学年 <select aria-label="学年で絞り込む" value=${grade} onChange=${e => setGrade(e.currentTarget.value)}><option value="全学年">全学年</option>${[1, 2, 3].map(n => html`<option value=${n}>${n}年</option>`)}</select></label>
-        <button onClick=${() => setMode(mode === '状態' ? '能力' : '状態')}>表示：${mode}</button><span>${filtered.length}人</span></div>
-      <div class="player-head" aria-hidden="true"><span>番号</span><span>名前</span><span>年</span><span>位置</span><span>${mode === '状態' ? '調子' : '速'}</span><span>${mode === '状態' ? '疲労' : '技／守'}</span></div>
-      <div class="player-rows">${filtered.map(p => html`
-        <button class=${`player-row ${player?.id === p.id ? 'selected' : ''}`} aria-pressed=${player?.id === p.id}
-          aria-label=${`${p.play.no} ${p.name.join(' ')} ${p.grade}年 ${primaryPosition(p)} ${p.play.squad}チーム`} onClick=${() => setSelected(p.id)}>
-          <span class="shirt-number">${p.play.no}</span><span class="player-name">${p.name.join(' ')}${!isActivePlayer(p)?'（引退）':''}</span><span>${p.grade}</span><span>${primaryPosition(p)}</span>
-          ${mode === '状態' ? html`<span class="form" aria-label=${`調子${form(p)}`}>${form(p)}</span><span class="fatigue" aria-label=${`疲労${p.play.cond.fatigue}%`}><span style=${{ width: `${p.play.cond.fatigue}%` }} /></span>` :
-            html`<span>${value(p, 'SPD')}</span><span class="compact-values">${value(p, 'PAS')}／${value(p, 'TCK')}</span>`}
-        </button>`)}
-        ${!filtered.length ? html`<p class="empty">この条件の部員はいません。</p>` : null}
-      </div>
-    </section>
-    <section class="player-detail" aria-label="選手詳細">
-      ${player ? html`
-        <header class="player-profile"><span class="shirt-number large">${player.play.no}</span><div><p class="muted name-kana">${player.kana.join(' ')}</p><h2>${player.name.join(' ')}</h2><p>${player.grade}年 · ${primaryPosition(player)} · ${player.play.squad}チーム</p><p class="muted">${player.play.body.foot === 'left' ? '左' : '右'}利き · ${player.play.body.h}cm · ${player.play.body.w}kg</p></div></header>
-        ${!isActivePlayer(player)?html`<p class="notice">引退済み：試合への出場と練習による成長は終了。卒業までは在学中です。</p>`:null}
-        <p class="muted">疲労 ${player.play.cond.fatigue}/100 · 調子 ${form(player)} · 出場 ${player.play.season.apps}試合／${player.play.season.min}分</p>
-        <div class="player-section-title">能力 <span>20段階</span></div>
-        <div class="player-overview"><${Radar} player=${player} /><div class="mental-bars">${radarValues(player).map(v => html`<${Bar} label=${v.label} n=${v.value} text=${v.value.toFixed(1)} />`)}</div></div>
-        <section class="position-section"><h3>ポジション適性</h3><div class="position-bars">${POSITIONS.map(p => html`<${Bar} label=${p} n=${player.play.pos[p]} />`)}</div></section>
-        <details class="all-abilities"><summary>能力32項目をすべて見る</summary><div class="all-ability-grid">${Object.keys(AB).map(k => html`<div><span>${ABILITY_LABELS[k]}</span><b>${value(player, k)}</b></div>`)}</div></details>
-      ` : html`<p class="empty">部員を選ぶと詳細が表示されます。</p>`}
-    </section>
-  </section>`;
+export function PlayersScreen({state}) {
+  const [mode,setMode]=useState('状態'),[order,setOrder]=useState('学年'),[filter,setFilter]=useState('全員'),[query,setQuery]=useState(''),[page,setPage]=useState(0),[selected,setSelected]=useState(null),[detail,setDetail]=useState('能力');
+  const setup=baseSetup(state),all=ownPlayers(state),status=p=>!isActivePlayer(p)?'引退':setup.selection.slice(0,11).includes(p.id)?'先発':setup.selection.slice(11).includes(p.id)?'控え':'メンバー外';
+  const players=orderedPlayers(all.filter(p=>(filter==='全員'||status(p)===filter)&&p.name.join('').includes(query.replaceAll(' ',''))),order),player=all.find(p=>p.id===selected);
+  const columns=mode==='能力'?['攻撃','技術','守備','速度','パワー','持久力']:mode==='スタッツ'?['試合','時間','評価','得点','補助']:['選考','調子','疲労'];
+  return html`<main class="coach-screen squad-screen">${player?html`<header class="screen-tabs"><button onClick=${()=>setSelected(null)}>‹ 選手一覧</button><strong>${player.name.join(' ')} · ${player.grade}年 ${primaryPosition(player)}</strong><div class="match-tabs">${['能力','適性','スタッツ','人物'].map(t=>html`<button aria-pressed=${detail===t} onClick=${()=>setDetail(t)}>${t}</button>`)}</div></header><div class="screen-body player-focus">
+    <header><${Portrait} player=${player} size=${64}/><div><strong>${player.play.no} ${player.name.join(' ')}</strong><small>${player.kana.join(' ')} · ${status(player)}</small><span>疲労${Math.round(player.play.cond.fatigue)} / 100 · 調子 ${form(player)}</span></div></header>
+    ${detail==='能力'?html`<div class="focus-abilities"><${Radar} player=${player}/><div>${radarValues(player).map(v=>html`<${Bar} label=${v.label} n=${v.value} text=${Math.round(v.value)}/>`)}</div></div>`:detail==='適性'?html`<div class="focus-positions">${POSITIONS.map(pos=>html`<${Bar} label=${pos} n=${player.play.pos[pos]}/>`)}</div>`:detail==='スタッツ'?html`<div class="stat-tiles">${[['出場試合',player.play.season.apps],['出場時間',`${player.play.season.min}分`],['平均評価','未集計'],['得点',player.play.season.g],['アシスト',player.play.season.a]].map(([label,n])=>html`<article><span>${label}</span><strong>${n}</strong></article>`)}</div>`:html`<div class="person-profile"><${Portrait} player=${player} size=${120}/><div><h2>${player.name.join(' ')}</h2><p>${player.grade}年 · ${primaryPosition(player)} · ${status(player)}</p><p>${player.play.body.h}cm / ${player.play.body.w}kg · ${player.play.body.foot==='left'?'左':'右'}利き</p><p>${isActivePlayer(player)?'現役の部員':'引退済み・在学中'}</p></div></div>`}
+  </div>`:html`<header class="screen-tabs"><div class="match-tabs">${['状態','能力','スタッツ'].map(t=>html`<button aria-pressed=${mode===t} onClick=${()=>setMode(t)}>${t}</button>`)}</div><span>部員${all.length}人</span><input aria-label="選手を名前で検索" value=${query} placeholder="名前で検索" onInput=${e=>{setQuery(e.currentTarget.value);setPage(0);}}/></header><div class="screen-body"><div class="squad-filters"><label>並び順<select aria-label="部員の並び順" value=${order} onChange=${e=>{setOrder(e.currentTarget.value);setPage(0);}}><option value="学年">上級生から</option><option value="位置">GK → FW</option></select></label><label>選考<select aria-label="選考で絞り込む" value=${filter} onChange=${e=>{setFilter(e.currentTarget.value);setPage(0);}}>${['全員','先発','控え','メンバー外','引退'].map(v=>html`<option>${v}</option>`)}</select></label></div><div class=${`squad-table mode-${mode}`}><div class="squad-table-head"><span>選手</span>${columns.map(c=>html`<span>${c}</span>`)}</div>${players.slice(page*3,page*3+3).map(p=>html`<button onClick=${()=>{setSelected(p.id);setDetail('能力');}}><span class="squad-identity"><${Portrait} player=${p}/><span><b>${p.play.no} ${p.name.join(' ')}</b><small>${p.grade}年 ${primaryPosition(p)}</small></span></span>${mode==='能力'?radarValues(p).map(v=>html`<b>${Math.round(v.value)}</b>`):mode==='スタッツ'?[p.play.season.apps,p.play.season.min,'—',p.play.season.g,p.play.season.a].map(n=>html`<b>${n}</b>`):html`<span>${status(p)}</span><span>${form(p)}</span><span><meter min="0" max="100" value=${p.play.cond.fatigue}/>${Math.round(p.play.cond.fatigue)}</span>`}</button>`)}</div><${Pager} page=${page} pages=${Math.ceil(players.length/3)} onChange=${setPage}/>${mode==='スタッツ'?html`<small>時間＝分、評価は未集計、補助＝アシスト</small>`:null}</div>`}</main>`;
 }

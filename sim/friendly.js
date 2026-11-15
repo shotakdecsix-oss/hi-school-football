@@ -4,7 +4,7 @@ import { RULES } from '../data/rules.js';
 import { AB, NAB } from '../engine/abil.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
-import { ownPlayers, roleScore, isActivePlayer } from './players.js';
+import { ownPlayers, roleScore, positionScore, primaryPosition, isActivePlayer } from './players.js';
 import { PURPOSE } from './rng.js';
 import { calendar } from './clock.js';
 import { conditionFactor, recordTrainingMatch } from './training.js';
@@ -25,15 +25,18 @@ export function automaticLineup(state, formation = '4-4-2', eligible = () => tru
   const pool = ownPlayers(state).filter(isActivePlayer).filter(eligible), selected = [];
   if (pool.length < 18) throw new Error('出場可能な選手が18人未満です');
   for (const pos of slotPositions(formation)) {
-    const candidates = pool.filter(p => !selected.includes(p.id));
-    candidates.sort((a, b) => (b.play.pos[pos] - a.play.pos[pos]) || roleScore(b) - roleScore(a) || a.id.localeCompare(b.id));
+    const available=pool.filter(p=>!selected.includes(p.id));
+    const specialized=available.filter(p=>pos==='GK'?primaryPosition(p)==='GK':primaryPosition(p)!=='GK');
+    const candidates=specialized.length?specialized:available;
+    candidates.sort((a, b) => selectionScore(b,pos)-selectionScore(a,pos)||a.id.localeCompare(b.id));
     selected.push(candidates[0].id);
   }
   const rest = pool.filter(p => !selected.includes(p.id)).sort((a, b) =>
-    (b.play.pos.GK === 20 ? 1 : 0) - (a.play.pos.GK === 20 ? 1 : 0) || roleScore(b) - roleScore(a));
+    (b.play.pos.GK === 20 ? 1 : 0) - (a.play.pos.GK === 20 ? 1 : 0) || selectionScore(b,primaryPosition(b))-selectionScore(a,primaryPosition(a)));
   const reserveGK = rest.find(p => p.play.pos.GK === 20);
   return [...selected, ...(reserveGK ? [reserveGK.id] : []), ...rest.filter(p => p.play.pos.GK !== 20).map(p => p.id)].slice(0, 18);
 }
+export const selectionScore=(p,pos)=>positionScore(p,pos)*positionFactor(p,pos)*(1-p.play.cond.fatigue/150)*(1+p.play.cond.form*.03);
 export function baseSetup(state, eligible = () => true) {
   const tactic = state.club.tactics.find(t => t.id === state.club.lineup.tactic);
   const formation = tactic?.shape?.def || '4-4-2';

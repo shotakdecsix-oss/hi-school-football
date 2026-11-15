@@ -1,3 +1,5 @@
+import {SchedulePanel} from './schedule.js';
+import {syncCoach} from '../sim/coach.js';
 import {Dashboard} from './dashboard.js';
 import {TacticsScreen} from './tactics.js';
 import {TrainingAnimation} from './trainingPicture.js';
@@ -27,8 +29,8 @@ const trialValue=new URLSearchParams(location.search).get('trial');
 const TRIAL=['recruiting','year-end'].includes(trialValue)?trialValue:null;
 const store = TRIAL?createStore({open:(_name,version)=>indexedDB.open(`hsf-trial-${TRIAL}`,version)}):createStore();
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
-const NAV = ['ホーム', '選手', '戦術', '試合', '練習', '部'];
-const ICONS = ['M3 10 12 3l9 7 M5 9v12h14V9 M10 21v-6h4v6', 'M5 21c0-8 14-8 14 0 M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0', 'M4 4h16v16H4z M4 12h16 M12 4v16', 'M3 5h18v14H3z M12 5v14 M9 12h6', 'M12 3 5 20h14z M8 13h8', 'M12 3 4 6v6c0 4 4 8 8 9 4-1 8-5 8-9V6z'];
+const NAV = ['ホーム', '選手', '戦術', '試合', '大会', '練習', '部'];
+const ICONS = ['M3 10 12 3l9 7 M5 9v12h14V9 M10 21v-6h4v6', 'M5 21c0-8 14-8 14 0 M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0', 'M4 4h16v16H4z M4 12h16 M12 4v16', 'M3 5h18v14H3z M12 5v14 M9 12h6', 'M5 3h14v8l-7 5-7-5z M12 16v5 M8 21h8','M12 3 5 20h14z M8 13h8', 'M12 3 4 6v6c0 4 4 8 8 9 4-1 8-5 8-9V6z'];
 
 function App() {
   const [game, setGame] = useState(null), current = useRef(null);
@@ -40,7 +42,8 @@ function App() {
   const fileInput = useRef(), dialog = useRef();
   const confirmDialog = useRef(), [question, setQuestion] = useState(null);
   const settings=useRef(),[animation,setAnimation]=useState(null);
-  const [reviewOpen,setReviewOpen]=useState(false);
+  const [reviewOpen,setReviewOpen]=useState(false),[newsId,setNewsId]=useState(null),[chosenFixture,setChosenFixture]=useState(null);
+  const animationContinue=useRef(null);
   const measuredAt=useRef(performance.now());
   const visible=useRef(!document.hidden);
   function measure() {
@@ -93,7 +96,7 @@ function App() {
     await perform(async () => {
       if(TRIAL)setMessage('動作確認用のデータを準備中…');
       const seed=crypto.getRandomValues(new Uint32Array(1))[0];
-      const state = TRIAL?await makeDemo(TRIAL,seed,()=>new Promise(resolve=>setTimeout(resolve,0))):createSeason(newGame(seed));
+      const state = syncCoach(TRIAL?await makeDemo(TRIAL,seed,()=>new Promise(resolve=>setTimeout(resolve,0))):createSeason(newGame(seed)));
       state.meta.createdAt = Date.now();
       await save(state); display(state); setPage('ホーム'); setMessage('新しいシーズンを始めました');
     });
@@ -103,19 +106,23 @@ function App() {
     await perform(async () => {
       const result = id ? { state: await store.load(id), recovered: false } : await store.latest();
       // 手動枠を開いたあとも「続きから」はこの状態を指す。
-      if (id) await save(result.state);
+      result.state=syncCoach(result.state);
+      await save(result.state);
       display(result.state); setPage('ホーム'); dialog.current?.close(); settings.current?.close();
       setMessage(result.recovered ? '最新の自動セーブを読めなかったため、もう一方から復旧しました' : '保存した日から再開しました');
     });
   }
   async function advance(force = false) {
+    setNewsId(null);
     return perform(async()=>{
-      const before=current.current, result=advanceDay(before,{force});
+      const before=syncCoach(current.current), result=advanceDay(before,{force});
       if(!result.advanced){setError(result.reason);return;}
+      result.state=syncCoach(result.state);
       await save(result.state);
       if(!force){
-        setAnimation({day:before.clock.day,plan:menuForDay(before,before.clock.day)});
-        await new Promise(resolve=>setTimeout(resolve,1000));
+        setAnimation({day:before.clock.day,plan:menuForDay(before,before.clock.day),changes:result.state.inbox.filter(e=>e.kind==='growth'&&e.day===result.state.clock.day).flatMap(e=>e.params.changes)});
+        await new Promise(resolve=>{const timer=setTimeout(resolve,3200);animationContinue.current=()=>{clearTimeout(timer);resolve();};});
+        animationContinue.current=null;
       }
       display(result.state);setAnimation(null);
       if(seasonEnded(result.state))setReviewOpen(true);
@@ -149,13 +156,13 @@ function App() {
     return perform(async () => { const state = saveBaseSetup(current.current, setup); await save(state); display(state); });
   }
   async function changeTraining(action) {
-     return perform(async()=>{const state=action(current.current);await save(state);display(state);});
+     return perform(async()=>{const state=syncCoach(action(current.current));await save(state);display(state);});
   }
   async function nextSeason() {
 
     if(!await ask('今季の記録を残し、3年生の卒業・在校生の進級・新入生12人の入部を行って翌年度へ進みます。進めますか？'))return;
     await perform(async()=>{
-      const next=startNextSeason(current.current);
+      const next=syncCoach(startNextSeason(current.current));
       await save(next);display(next);setReviewOpen(false);setPage('ホーム');setMessage('卒業・入部を保存して翌年度を始めました');
     });
   }
@@ -171,7 +178,7 @@ function App() {
   }
   async function startMatch(session, setup) {
 
-    if (await saveSetup(setup)) setMatch({ session, record: null });
+    if(await perform(async()=>{await save(current.current);}))setMatch({session,record:null});
   }
   function replayMatch(record) {
      setMatch({ record, session: { id: record.id, input: replayInput(record), home: record.home,
@@ -182,7 +189,7 @@ function App() {
     lock.current=true;setBusy(true);
     try {
       measure();
-      const state = match.session.official ? completeOfficial(current.current, match.session, result) : completeFriendly(current.current, match.session, result);
+      const state = syncCoach(match.session.official ? completeOfficial(current.current, match.session, result) : completeFriendly(current.current, match.session, result));
       await save(state); display(state); setMessage(match.session.official ? '公式戦の結果を保存し、大会へ反映しました' : '練習試合の結果を保存しました');
     }finally{lock.current=false;setBusy(false);}
   }
@@ -190,7 +197,7 @@ function App() {
     if (!saved && !await ask('試合を中止します。途中の経過は保存されません。戻りますか？')) return;
     setMatch(null); setPage('試合');
   }
-  function openOfficial(){setMatchEntry(v=>v+1);setPage(NAV[3]);}
+  function openOfficial(id=null){setChosenFixture(typeof id==='string'?id:null);setMatchEntry(v=>v+1);setPage('試合');}
   const day = game?.clock.day;
   const season = game ? calendar(day).season : null;
   const today = game ? dueMatch(game) : null;
@@ -210,12 +217,12 @@ function App() {
         </section>
       </main>` : html`
       <div class="shell" data-report=${!!pending}>
-        <header class="bar"><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day)}</strong></div><button class="settings-button" aria-label="設定" onClick=${()=>settings.current.showModal()}>⚙</button><button class="primary advance-button" disabled=${busy} onClick=${()=>pending?changeTraining(s=>acknowledgeReport(s,pending.id)):today?openOfficial('試合'):ended?reviewOpen?nextSeason():setReviewOpen(true):needsResponse(game)?setError('要対応の通知を確認してください'):advance()}>${busy?'処理中…':pending?'確認して続ける':today?'公式戦へ →':ended?reviewOpen?'翌年度へ →':'年度末を確認':needsResponse(game)?'要対応を確認':'1日進める →'}</button></header>
+        <header class="bar"><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day)}</strong></div><button class="settings-button" aria-label="設定" onClick=${()=>settings.current.showModal()}>⚙</button><button class="primary advance-button" disabled=${busy} onClick=${()=>pending?changeTraining(s=>acknowledgeReport(s,pending.id)):today?openOfficial():ended?reviewOpen?nextSeason():setReviewOpen(true):needsResponse(game)?setError('要対応の通知を確認してください'):advance()}>${busy?'処理中…':pending?'確認して続ける':today?(game.comps[today.comp].code==='friendly'?'練習試合へ →':'公式戦へ →'):ended?reviewOpen?'翌年度へ →':'年度末を確認':needsResponse(game)?'要対応を確認':'1日進める →'}</button></header>
         <nav class="nav" aria-label="画面切り替え">${NAV.map((n,i)=>html`<button class=${page===n?'active':''} aria-current=${page===n?'page':null} onClick=${()=>setPage(n)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]}/></svg>${n}</button>`)}</nav>
         ${error?html`<div class="app-error" role="alert">${error}<button aria-label="エラーを閉じる" onClick=${()=>setError('')}>閉じる</button></div>`:null}
-        ${pending?html`<${ReportScreen} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='選手'?html`<${PlayersScreen} state=${game}/>`:page==='戦術'?html`<${TacticsScreen} state=${game} busy=${busy} onSave=${saveSetup}/>`:page==='試合'?html`<${MatchesHub} key=${day+":"+matchEntry} state=${game} busy=${busy} onBaseSave=${saveSetup} onStart=${startMatch} onReplay=${replayMatch}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onReview=${()=>setReviewOpen(true)} ended=${ended}/>`}
+        ${pending?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} state=${game}/>`:page==='戦術'?html`<${TacticsScreen} state=${game} busy=${busy} onSave=${saveSetup}/>`:page==='試合'?html`<${MatchesHub} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId} onChange=${changeTraining} onReview=${()=>setReviewOpen(true)} ended=${ended}/>`}
       </div>`}
-    ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan}/>`:null}
+    ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} state=${game} changes=${animation.changes} onContinue=${()=>animationContinue.current?.()}/>`:null}
     <dialog ref=${settings} aria-label="設定"><div class="dialog-heading"><h2>設定</h2><button onClick=${()=>settings.current.close()}>閉じる</button></div>
       ${game?html`<p>プレイ時間：${playTimeLabel(game.meta.playSec)}</p><div class="actions"><button disabled=${busy} onClick=${saves}>保存・読み込み</button><button disabled=${busy} onClick=${title}>タイトルへ戻る</button></div>`:null}
       <${PwaStatus} busy=${busy} playing=${!!match} onSave=${()=>perform(async()=>{if(current.current)await save(current.current);})}/>

@@ -35,6 +35,11 @@ export const migrations = {
     upgradeTrainingPlans(state);
     state.meta.schemaVersion=7;
     return state;
+  },
+  7: state => {
+    state.club.coach={friendly:'monthly',goal:null};
+    state.meta.schemaVersion=8;
+    return state;
   }
 };
 export function migrate(state, target = SCHEMA_VERSION, steps = migrations) {

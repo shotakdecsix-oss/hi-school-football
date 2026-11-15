@@ -19,6 +19,9 @@ export function roleScore(player) {
   const keys = IMPORTANT[primaryPosition(player)];
   return keys.reduce((sum, k) => sum + player.play.ab[AB[k]], 0) / keys.length;
 }
+export function positionScore(player,pos) {
+  return IMPORTANT[pos].reduce((sum,k)=>sum+player.play.ab[AB[k]],0)/IMPORTANT[pos].length;
+}
 
 export function addOwnSquad(state, materials) {
   // 3-0で空だった自校だけを作る。既存の人物・所属・名簿を上書きしない。

@@ -1,3 +1,4 @@
+import {nameSchool} from './schoolNames.js';
 import { AB, NAB } from '../engine/abil.js';
 import { randomInt, PURPOSE as P } from './rng.js';
 import { dayFromDate } from './clock.js';
@@ -37,6 +38,7 @@ export function addOwnSquad(state, materials) {
     rep: { pref: 0, nat: 0 }, money: { level: 0 }, fac: {}, trad: {}, mgr: null, staff: [], roster,
     league: null, rivals: {}, kit: { main: '#ffcf33', alt: '#8fd3ff' }
   };
+  nameSchool(state,state.schools[schoolId]);
   return state;
 }
 export function addPlayers(state,materials,schoolId,grades,year,roles=null) {

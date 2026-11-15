@@ -17,7 +17,7 @@ const old=unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v6.json',impo
 old.club.training.overrides[3]={menu:'shoot',intensity:'hard'};
 old.club.training.patterns=[{name:'旧予定',week:structuredClone(old.club.training.week)}];
 const next=migrate(old);
-assert.equal(next.meta.schemaVersion,8);
+assert.equal(next.meta.schemaVersion,9);
 assert.deepEqual(next.persons,old.persons);assert.deepEqual(next.matches,old.matches);
 for(const e of [...next.club.training.week,...Object.values(next.club.training.overrides),...next.club.training.patterns[0].week])assert.deepEqual(e.pm,{menu:e.menu,intensity:e.intensity});
 assert.deepEqual(next.club.training.progress,old.club.training.progress);assert.deepEqual(next.club.training.baseline,old.club.training.baseline);
@@ -40,17 +40,17 @@ assert.equal(deserialize(serialize(planned)).club.training.patterns[0].week[0].p
 const bad=structuredClone(planned);bad.club.training.week[0].pm.menu='broken';assert.throws(()=>deserialize(serialize(bad)));
 console.log('OK v6→v7で旧予定・日別・パターンを午前午後へ移行、能力/蓄積不変・半日分の成長/疲労・午後の破損拒否');
 
-const setup=baseSetup(initial);setup.zones=structuredClone(ZONES[setup.formation]);setup.zones.att[1][0]='7a 8a';
+const setup=baseSetup(initial);setup.zones=structuredClone(ZONES[setup.formation]);setup.zones.att[1][0]='4a 5a';
 const saved=saveBaseSetup(initial,setup),loaded=deserialize(serialize(saved));
 assert.deepEqual(baseSetup(loaded),setup);assert.equal(initial.club.tactics.length,0);
 const session=prepareFriendly(loaded,baseSetup(loaded));
 assert.deepEqual(session.input.teams[0].zones,setup.zones);assert.equal(session.input.teams[1].zones,undefined);
 // 公開APIだけで同じ区間を比較。カスタム配置を記録し、後からベースを変えても再生入力を保つ。
 const m=createMatch(session.input);run(m,2400);const digest=digestMatch(m);
-const result={input:session.input,engine:22,check:digest,events:[],shots:[0,0]};
+const result={input:session.input,engine:23,check:digest,events:[],shots:[0,0]};
 const record={own:matchRecord(result)};setup.zones.att[1][0]='0a';
 const restored=replayInput(record), replay=createMatch(restored);run(replay,2400);
-assert.equal(digestMatch(replay),digest);assert.deepEqual(restored.teams[0].zones.att[1][0],'7a 8a');
+assert.equal(digestMatch(replay),digest);assert.deepEqual(restored.teams[0].zones.att[1][0],'4a 5a');
 const standard=createMatch(prepareFriendly(initial,baseSetup(initial)).input);run(standard,2400);assert.notEqual(digestMatch(standard),digest);
 assert.equal(validMatchInput(restored),true);restored.teams[0].zones.att[1][0]='99z';assert.equal(validMatchInput(restored),false);
 const invalid=structuredClone(loaded);invalid.club.tactics[0].zones.att[0][0]='bad';assert.ok(checkState(invalid).length);

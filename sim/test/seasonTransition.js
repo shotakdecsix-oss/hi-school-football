@@ -38,7 +38,7 @@ export function finishYear(initial,{lose=false}={}){
   return readReports(s);
 }
 const legacy=unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v4.json',import.meta.url),'utf8'))),old=structuredClone(legacy);
-const migrated=migrate(legacy);assert.equal(migrated.meta.schemaVersion,8);const expected=structuredClone(legacy);expected.meta.schemaVersion=8;expected.recruit.year=2026;expected.club.coach={friendly:"monthly",goal:null};expected.club.training.week=expected.club.training.week.map(e=>({...e,pm:{menu:e.menu,intensity:e.intensity}}));assert.deepEqual(migrated,expected);assert.deepEqual(legacy,old);
+const migrated=migrate(legacy);assert.equal(migrated.meta.schemaVersion,9);const expected=structuredClone(legacy);expected.meta.schemaVersion=9;expected.recruit.year=2026;expected.club.coach={friendly:"monthly",goal:null};expected.club.training.week=expected.club.training.week.map(e=>({...e,pm:{menu:e.menu,intensity:e.intensity}}));assert.deepEqual(migrated,expected);assert.deepEqual(legacy,old);
 assert.deepEqual(migrated.persons,newGame(40001).persons);assert.deepEqual(checkState(migrated),[]);
 console.log('OK v4→v5は日付・人物・練習・過去試合を保持し過去の引退/卒業を捏造しない');
 

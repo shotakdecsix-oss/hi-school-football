@@ -3,6 +3,7 @@ import { NAME_MATERIALS } from './materials.js';
 import { addOwnSquad } from './players.js';
 import { initializeTraining, upgradeTrainingPlans } from './training.js';
 import {initializeRecruiting,ensureCandidates} from './recruiting.js';
+import {tabTo6} from '../render/zoneedit.js';
 // n→n+1。既存のv1セーブは日付・種・通知などを保って部員を追加する。
 export const migrations = {
   1: state => {
@@ -39,6 +40,12 @@ export const migrations = {
   7: state => {
     state.club.coach={friendly:'monthly',goal:null};
     state.meta.schemaVersion=8;
+    return state;
+  },
+  8: state => {
+    // v23の公開変換を使い、現役の基本戦術だけを6行へ移す。過去試合の入力は触らない。
+    for(const tactic of state.club.tactics)if(tactic.zones)tactic.zones=tabTo6(tactic.zones);
+    state.meta.schemaVersion=9;
     return state;
   }
 };

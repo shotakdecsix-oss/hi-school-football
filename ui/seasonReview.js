@@ -30,16 +30,7 @@ export function ReportScreen({state,report,busy,onAcknowledge,readOnly=false}) {
 }
 
 export function SeasonReviewScreen({state,onClose,onExport,onNext,busy,record=null}) {
-  const review=record||seasonReview(state),reason=onNext?transitionReason(state):'';
-  return html`<section class="period-report" aria-label="年度末の振り返り"><header><h2>${review.year}年度の振り返り</h2>
-    <p>${record?'保存した年度の記録です。':'3月31日で今季は終了です。確認後に卒業・入部して翌年度へ進めます。'}</p></header><div class="report-body">
-    <${Summary} summary=${review.summary}/><p>${record?'当時までの':'ここまでの'}累計プレイ時間：${playTimeLabel(record?record.playSec:state.meta.playSec)}</p>
-    <p class="muted">この版から計測。画面を開いている時間（タイトル・非表示中を除く）。</p>
-    <h3>大会成績</h3>${review.competitions.map(c=>html`<p>${c.name}：${c.rank?`${c.rank}位`:c.champion?'優勝':`${c.played}試合を消化`} ${c.status==='complete'?'':'（大会未完了）'}</p>`)}
-    <h3>成長の振り返り</h3>${review.growth.slice(0,5).map(p=>html`<p>${state.persons[p.id].name.join(' ')}：${growthMark(p.gain*10)}</p>`)}
-    ${record?html`<h3>当時の部員</h3>${state.archive.seasons.find(s=>s.year===record.year)?.squad.map(([id,no,pos,grade])=>html`<p>${no} ${state.persons[id].name.join(' ')} · ${grade}年 · ${pos}</p>`)}`:null}
-    <p class="muted">成長計測開始時からの能力合計の差。32校・仮規定の試験版です。現実規模の整備は今後行います。</p>
-    <p>セーブを書き出して一年を残せます。</p>
-    ${reason?html`<p class="notice">${reason}</p>`:null}
-    </div><footer class="actions"><button onClick=${onClose}>${record?'年度一覧に戻る':'ホームに戻る'}</button><button disabled=${busy} onClick=${onExport}>セーブを書き出す</button>${onNext?html`<button class="primary" disabled=${busy||!!reason} onClick=${onNext}>卒業・入部して翌年度へ</button>`:null}</footer></section>`;
+  const [tab,setTab]=useState('成績'),[page,setPage]=useState(0),review=record||seasonReview(state),reason=onNext?transitionReason(state):'';
+  const squad=state.archive.seasons.find(s=>s.year===review.year)?.squad||[];
+  return html`<section class="period-report coach-report" aria-label="年度末の振り返り"><header><h2>${review.year}年度の振り返り</h2><small>${record?'記録した年度の結果です':'確認後に卒業・入部して翌年度へ進めます'}</small></header><div class="match-tabs">${['成績','成長',...(record?['当時の部員']:[])].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>{setTab(t);setPage(0);}}>${t}</button>`)}</div><div class="report-body">${tab==='成績'?html`<${Summary} summary=${review.summary}/><div class="report-menu-grid">${review.competitions.map(c=>html`<article><b>${c.name}</b><span>${c.rank?`${c.rank}位`:c.champion?'優勝':`${c.played}試合`}</span></article>`)}</div>`:tab==='成長'?html`<div class="growth-chips">${review.growth.slice(page*4,page*4+4).map(p=>html`<span><b>${state.persons[p.id].name.join(' ')}</b>${growthMark(p.gain*10)}</span>`)}</div><${Pager} page=${page} pages=${Math.ceil(review.growth.length/4)} onChange=${setPage}/>`:html`<div class="report-member-grid">${squad.slice(page*6,page*6+6).map(([id,no,pos,grade])=>html`<div><${Portrait} player=${state.persons[id]}/><span><b>${no} ${state.persons[id].name.join(' ')}</b><small>${grade}年 · ${pos}</small></span></div>`)}</div><${Pager} page=${page} pages=${Math.ceil(squad.length/6)} onChange=${setPage}/>`}${reason?html`<p class="notice">${reason}</p>`:null}</div><footer class="actions"><button onClick=${onClose}>${record?'年度一覧へ':'ホームへ'}</button><button disabled=${busy} onClick=${onExport}>セーブを書き出す</button>${onNext?html`<button class="primary" disabled=${busy||!!reason} onClick=${onNext}>卒業・入部して翌年度へ</button>`:null}</footer></section>`;
 }

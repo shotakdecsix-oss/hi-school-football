@@ -8,6 +8,7 @@ import { ownPlayers, roleScore, positionScore, primaryPosition, isActivePlayer }
 import { PURPOSE } from './rng.js';
 import { calendar } from './clock.js';
 import { conditionFactor, recordTrainingMatch } from './training.js';
+import {ZONE_ROWS} from './zoneLayout.js';
 
 // FORMATIONSの役割・左右から、保存済みplay.posの位置へ変換する。
 export function slotPositions(formation) {
@@ -47,7 +48,7 @@ export function baseSetup(state, eligible = () => true) {
 }
 export function validateSetup(state, setup) {
   slotPositions(setup.formation);
-  if(!validZones(setup.zones))throw new Error('ゾーン配置が不正です');
+  if(!validZones(setup.zones,state.meta.schemaVersion<9?10:ZONE_ROWS))throw new Error('ゾーン配置が不正です');
   if (!Array.isArray(setup.selection) || setup.selection.length !== 18 || new Set(setup.selection).size !== 18 ||
       setup.selection.some(id => state.persons[id]?.school !== state.ownSchool || !state.persons[id]?.play || !isActivePlayer(state.persons[id]))) throw new Error('出場可能な先発11人・控え7人を重複なく選んでください');
 }
@@ -126,9 +127,9 @@ export function validMatchSummary(sum, input) {
     Array.isArray(sum.st?.shots) && sum.st.shots.length === 2 && sum.st.shots.every(n => Number.isInteger(n) && n >= 0);
 }
 // 読込時の検査。過去版の入力も同じ基本形式を使う。engine版が違う記録は要約だけ表示する。
-export function validMatchInput(input) {
+export function validMatchInput(input,engine=ENGINE_VERSION) {
   return !!input && Number.isInteger(input.seed) && Array.isArray(input.teams) && input.teams.length === 2 &&
-    input.teams.every(t => Object.hasOwn(FORMATIONS, t?.formation) && validZones(t.zones) && Array.isArray(t.players) && t.players.length === 11 &&
+    input.teams.every(t => Object.hasOwn(FORMATIONS, t?.formation) && validZones(t.zones,engine<23?10:ZONE_ROWS) && Array.isArray(t.players) && t.players.length === 11 &&
       Array.isArray(t.bench) && t.bench.length <= 7 && [...t.players, ...t.bench].every(p =>
         typeof p?.id === 'string' && typeof p.name === 'string' && Number.isInteger(p.no) && p.no > 0 &&
         Array.isArray(p.ab) && p.ab.length === NAB && p.ab.every(a => Number.isFinite(a) && a >= 0 && a <= 20))) &&
@@ -137,7 +138,7 @@ export function validMatchInput(input) {
       (c.type === 'tac' || c.type === 'sub' && Number.isInteger(c.slot) && c.slot >= 0 && c.slot < 11 &&
         Number.isInteger(c.bench) && c.bench >= 0 && c.bench < input.teams[c.k].bench.length));
 }
-export function validZones(zones) {
+export function validZones(zones,rows=ZONE_ROWS) {
   return zones===undefined || !!zones && ['att','def'].every(key=>Array.isArray(zones[key])&&zones[key].length===3&&
-    zones[key].every(phase=>Array.isArray(phase)&&phase.length===10&&phase.every(s=>typeof s==='string'&&/^[0-9][a-e]( [0-9][a-e]){0,2}$/.test(s)&&new Set(s.split(' ')).size===s.split(' ').length)));
+    zones[key].every(phase=>Array.isArray(phase)&&phase.length===10&&phase.every(s=>typeof s==='string'&&/^[0-9][a-e]( [0-9][a-e]){0,2}$/.test(s)&&s.split(' ').every(c=>+c[0]<rows)&&new Set(s.split(' ')).size===s.split(' ').length)));
 }

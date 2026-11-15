@@ -97,7 +97,7 @@ export function addPlayers(state,materials,schoolId,grades,year,roles=null) {
 export const isActivePlayer=p=>p?.status==='student'&&p.life?.now?.role!=='retired-player';
 export function assignSquads(state,roster=state.schools[state.ownSchool].roster) {
   roster.forEach(id=>{state.persons[id].play.squad='B';});
-  // 初期AはGK2人＋外野手16人。現在の役割の能力平均で選び、同点は背番号順。
+  // 初期AはGK2人＋フィールドプレイヤー16人。現在の役割の能力平均で選び、同点は背番号順。
   const ranked = roster.map(id => state.persons[id]).filter(isActivePlayer).sort((a, b) => roleScore(b) - roleScore(a) || a.play.no - b.play.no);
   const first = [...ranked.filter(p => primaryPosition(p) === 'GK').slice(0, 2),
     ...ranked.filter(p => primaryPosition(p) !== 'GK').slice(0, 16)];

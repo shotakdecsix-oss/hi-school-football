@@ -164,6 +164,12 @@ button,select {font-size:11px;}
 .stat-tiles strong {font-size:23px;color:#ffcf33;}
 .person-profile {display:flex;align-items:center;justify-content:center;gap:25px;padding:10px;}
 .person-profile h2 {font-size:18px;}
+.axis-cell {display:grid;gap:1px;}
+.axis-cell small {font-size:8px;color:#9fb3a6;}
+.axis-cell b {font-size:12px;}
+.individual-abilities {display:grid;grid-template-columns:1fr 1fr;gap:5px 22px;padding:12px;}
+.detail-ability-button {margin-top:5px;min-height:32px;padding:3px 12px;font-size:10px;}
+.report-member-grid small {display:block;font-size:9px;color:#9fb3a6;margin-top:3px;}
 .training-days button {min-height:38px;}
 .training-plan-title {display:flex;align-items:center;gap:10px;min-height:38px;}
 .training-plan-title button {margin-left:auto;min-height:36px;font-size:10px;}

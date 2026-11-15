@@ -19,6 +19,7 @@ export function transitionReason(state) {
 export function startNextSeason(state) {
   const reason=transitionReason(state);if(reason)throw new Error(reason);
   const next=structuredClone(state),year=calendar(state.clock.day).season;
+  if(next.club.coach?.goal){next.archive.records[`goal:${year}`]=structuredClone(next.club.coach.goal);next.club.coach.goal=null;}
   ensureCandidates(next);
   // 3月31日の練習も一度だけ終える。旧年度の人員・学年で処理する。
   next.clock.day=dayFromDate(year+1,4,1);

@@ -83,7 +83,7 @@ export function checkState(s) {
           m.rules?.ko && m.res.h === m.res.a && (!m.res.pk || m.res.pk[0] === m.res.pk[1]))) errors.push('公式戦の結果が不正です');
       if (m.own && m.own.selfAway !== (m.away === s.ownSchool)) errors.push('自校のホーム・アウェイ記録が不正です');
     }
-    if (m.own && (!validMatchInput(replayInput(m)) || !Number.isInteger(m.own.engine) || typeof m.own.check !== 'string' ||
+    if (m.own && (!validMatchInput(replayInput(m),m.own.engine) || !Number.isInteger(m.own.engine) || typeof m.own.check !== 'string' ||
         !validMatchSummary(m.own.sum, replayInput(m)) ||
         !object(m.res) || !Number.isInteger(m.res.h) || !Number.isInteger(m.res.a) || m.res.h < 0 || m.res.a < 0)) errors.push('試合記録が不正です');
   }

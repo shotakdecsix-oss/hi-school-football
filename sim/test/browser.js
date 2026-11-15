@@ -4,6 +4,7 @@ import { advanceDay } from '../advance.js';
 import { pack, exportSave, readSaveFile } from '../save.js';
 import { ownPlayers } from '../players.js';
 import {readReports} from './reportHelpers.js';
+import {tabTo6} from '../../render/zoneedit.js';
 
 const output = document.getElementById('result');
 const lines = [];
@@ -110,7 +111,7 @@ try {
   await reconnectStore.save(migrated);
   assert(equal((await reconnectStore.latest()).state, migrated), '接続障害後も次の保存を実行できる');
   const legacy4=await(await fetch('../fixtures/v4.json')).json(),v5=await store.importData(legacy4);
-  assert(v5.meta.schemaVersion===8&&equal(v5.persons,legacy4.world.persons)&&equal(v5.matches,legacy4.world.matches)&&v5.clock.day===legacy4.world.clock.day,'v4からv6へ人物・過去試合・日付を保持して移行');
+  assert(v5.meta.schemaVersion===9&&equal(v5.persons,legacy4.world.persons)&&equal(v5.matches,legacy4.world.matches)&&v5.clock.day===legacy4.world.clock.day,'v4からv6へ人物・過去試合・日付を保持して移行');
   const backupRequest=indexedDB.open(dbName,1);
   const v4Backup=await new Promise((resolve,reject)=>{
     backupRequest.onerror=()=>reject(backupRequest.error);
@@ -121,7 +122,7 @@ try {
   });
   assert(v4Backup.schemaVersion===4&&equal(v4Backup.world.persons,legacy4.world.persons),'v4の移行前原本をbackupに保持');
   const legacy5=await(await fetch('../fixtures/v5.json')).json(),v6=await store.importData(legacy5);
-  assert(v6.meta.schemaVersion===8&&equal(v6.persons,legacy5.world.persons)&&v6.recruit.year===2026,'v5からv6へ既存人物を保って勧誘年度を追加');
+  assert(v6.meta.schemaVersion===9&&equal(v6.persons,legacy5.world.persons)&&v6.recruit.year===2026,'v5からv6へ既存人物を保って勧誘年度を追加');
   const request5=indexedDB.open(dbName,1);
   const backup5=await new Promise((resolve,reject)=>{
     request5.onerror=()=>reject(request5.error);
@@ -130,12 +131,15 @@ try {
   });
   assert(backup5.schemaVersion===5&&equal(backup5.world.persons,legacy5.world.persons),'v5の移行前原本をbackupに保持');
   const legacy6=await(await fetch('../fixtures/v6.json')).json(),v7=await store.importData(legacy6);
-  assert(v7.meta.schemaVersion===8&&equal(v7.persons,legacy6.world.persons)&&equal(v7.matches,legacy6.world.matches),'v6→v7で人物と履歴を保持');
+  assert(v7.meta.schemaVersion===9&&equal(v7.persons,legacy6.world.persons)&&equal(v7.matches,legacy6.world.matches),'v6→v7で人物と履歴を保持');
   assert(v7.club.training.week.every(e=>equal(e.pm,{menu:e.menu,intensity:e.intensity})),'旧1日予定を同じ午前午後へ変換');
   await store.save(v7);assert(equal(await store.load((await store.list()).find(s=>s.id.startsWith('auto')).id),v7),'午前午後をIndexedDB保存/読込');
   const legacy7=await(await fetch('../fixtures/v7.json')).json(),v8=await store.importData(legacy7);
-  assert(v8.meta.schemaVersion===8&&equal(v8.persons,legacy7.world.persons)&&equal(v8.club.training,legacy7.world.club.training),'v7→v8は人物・午前午後の練習を保持');
+  assert(v8.meta.schemaVersion===9&&equal(v8.persons,legacy7.world.persons)&&equal(v8.club.training,legacy7.world.club.training),'v7→v8は人物・午前午後の練習を保持');
   assert(v8.club.coach.friendly==='monthly'&&v8.club.coach.goal===null,'月1回の設定と未選択の目標を初期化');
+  const legacy8=await(await fetch('../fixtures/v8.json')).json(),v9=await store.importData(legacy8);
+  assert(v9.meta.schemaVersion===9&&equal(v9.club.tactics[0].zones,tabTo6(legacy8.world.club.tactics[0].zones)),'v8の10行配置を公開変換で6行へ移行');
+  assert(equal(v9.matches,legacy8.world.matches)&&equal(v9.persons,legacy8.world.persons),'5×6への移行で人物・過去試合を保持');
   lines.push(`保存量 ${new TextEncoder().encode(JSON.stringify(pack(migrated))).length} bytes`);
   const times = [];
   for (let i = 0; i < 10; i++) {

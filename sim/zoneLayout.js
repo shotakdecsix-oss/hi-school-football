@@ -1,5 +1,6 @@
-// 現在配布中の公開入力は10行。エンジンの5×6反映時はここを更新し、旧配置の移行を追加する。
-export const ZONE_ROWS=10,ZONE_COLUMNS=5;
+// エンジンが公開する行数を描画と検査で共有する。v23は5レーン×6行。
+import {ZNR} from '../engine/zones.js';
+export const ZONE_ROWS=ZNR,ZONE_COLUMNS=5;
 export function region(cells) {
   const points=cells.split(' ').map(c=>[+c[0],c.charCodeAt(1)-97]);
   return {r:points.reduce((s,p)=>s+p[0],0)/points.length,l:points.reduce((s,p)=>s+p[1],0)/points.length,

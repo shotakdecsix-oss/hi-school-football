@@ -77,7 +77,7 @@ export function chooseGoal(state,level) {
 }
 export function goalProgress(state,target) {
   const c=state.comps[target.comp];
-  if(target.kind==='rank'){const rank=c.table.findIndex(r=>r[0]===state.ownSchool)+1;return `現在${rank}位 ／ 目標${target.value}位以内${c.status==='complete'?(rank<=target.value?' · 達成':' · 未達'):''}`;}
+  if(target.kind==='rank'){if(c.table.every(r=>r[1]===0))return `未開幕 ／ 目標${target.value}位以内`;const rank=c.table.findIndex(r=>r[0]===state.ownSchool)+1;return `現在${rank}位 ／ 目標${target.value}位以内${c.status==='complete'?(rank<=target.value?' · 達成':' · 未達'):''}`;}
   const wins=ownFixtures(state).filter(m=>m.comp===c.id&&m.res&&(m.home===state.ownSchool?m.res.h>m.res.a||m.res.pk&&m.res.pk[0]>m.res.pk[1]:m.res.a>m.res.h||m.res.pk&&m.res.pk[1]>m.res.pk[0])).length;
   return `現在${wins}勝 ／ 目標${target.value}勝${wins>=target.value?' · 達成':''}`;
 }

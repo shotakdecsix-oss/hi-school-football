@@ -52,7 +52,7 @@ assert.deepEqual(deserialize(serialize(enrolled)),enrolled);
 console.log('OK 10月解禁・候補12人・1日1行動・視察後の声かけ・確約なし・本人の選択・翌春12人へ反映・同じ人物/能力を保持');
 
 const legacy=unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v5.json',import.meta.url),'utf8'))),before=structuredClone(legacy),upgraded=migrate(legacy);
-assert.equal(upgraded.meta.schemaVersion,8);assert.deepEqual(upgraded.persons,legacy.persons);assert.equal(upgraded.recruit.year,2026);assert.deepEqual(legacy,before);
+assert.equal(upgraded.meta.schemaVersion,9);assert.deepEqual(upgraded.persons,legacy.persons);assert.equal(upgraded.recruit.year,2026);assert.deepEqual(legacy,before);
 const broken=structuredClone(untouched);broken.recruit.obs[accept]=200;assert.ok(checkState(broken).includes('視察・勧誘の記録が不正です'));
 assert.deepEqual(openRecruiting(upgraded),upgraded);
 const yearEndDemo=await makeDemo('year-end',100030);assert.equal(yearEndDemo.clock.day,364);assert.deepEqual(checkState(yearEndDemo),[]);

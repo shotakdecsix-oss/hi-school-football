@@ -10,9 +10,10 @@ import { serialize,deserialize,unpackRaw } from '../save.js';
 import { migrate } from '../migrate.js';
 import { changeWeek,changeDay,savePattern,loadPattern,menuForDay,processTrainingDay,recordTrainingMatch,markGrowthRead } from '../training.js';
 import { engineAbilities,prepareFriendly,baseSetup } from '../friendly.js';
+import {readReports} from './reportHelpers.js';
 
 const week = (menu,intensity='normal') => Array.from({length:7},(_,i)=>({menu:i<5?menu:'rest',intensity}));
-const days = (s,n) => {for(let i=0;i<n;i++)s=advanceDay(s).state;return s;};
+const days = (s,n) => {for(let i=0;i<n;i++)s=advanceDay(readReports(s)).state;return s;};
 const initial=newGame(123);
 let planned=changeWeek(initial,week('pass'));
 planned=changeDay(planned,0,{menu:'shoot',intensity:'hard'});

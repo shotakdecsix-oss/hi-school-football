@@ -10,12 +10,13 @@ import { ownPlayers, primaryPosition, addOwnSquad } from '../players.js';
 import { NAME_MATERIALS } from '../materials.js';
 import { dayFromDate } from '../clock.js';
 import { radarValues } from '../../ui/players.js';
+import {readReports} from './reportHelpers.js';
 
 let passed = 0;
 async function test(name, fn) { await fn(); console.log(`OK ${name}`); passed++; }
 await test('400日の決定性・元の状態を変更しない', () => {
   const initial = newGame(123);
-  const run = () => { let s = initial; for (let i = 0; i < 400; i++) s = advanceDay(s).state; return s; };
+  const run = () => { let s = initial; for (let i = 0; i < 400; i++) s = advanceDay(readReports(s)).state; return s; };
   assert.deepEqual(run(), run()); assert.equal(initial.clock.day, 0);
   assert.equal(run().clock.day, 400); assert.deepEqual(checkState(run()), []);
 });
@@ -41,7 +42,7 @@ await test('要対応・イベント停止と毎日/7日/月次処理', () => {
   assert.equal(nextEventDay(s), 2);
   assert.equal(advanceDay(advanceDay(s).state).stop, true);
   let daily = 0, weekly = 0, monthly = 0, state = newGame(2);
-  for (let i = 0; i < 35; i++) state = advanceDay(state, { hooks: {
+  for (let i = 0; i < 35; i++) state = advanceDay(readReports(state), { hooks: {
     daily: () => daily++, weekly: () => weekly++, monthly: () => monthly++
   } }).state;
   assert.deepEqual([daily, weekly, monthly], [35, 5, 1]);
@@ -49,7 +50,7 @@ await test('要対応・イベント停止と毎日/7日/月次処理', () => {
 });
 await test('保存形式と復元、JSONとgzipファイル読み込み', async () => {
   let state = newGame(500);
-  for (let i = 0; i < 400; i++) state = advanceDay(state).state;
+  for (let i = 0; i < 400; i++) state = advanceDay(readReports(state)).state;
   assert.deepEqual(deserialize(serialize(state)), state);
   const data = pack(state); assert.equal(data.world.meta, undefined); assert.equal(data.world.archive, undefined);
   data.world.clock.day = 0; assert.equal(state.clock.day, 400);
@@ -114,4 +115,7 @@ await test('未来版・壊れた形式・参照・日付を拒否', () => {
 await import('./friendly.js');
 await import('./competitions.js');
 await import('./training.js');
+await import('./reports.js');
+await import('./pwa.js');
+await import('./refreshPwa.js');
 console.log(`PASS ${passed} core groups + friendly/competition/training integration`);

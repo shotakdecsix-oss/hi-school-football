@@ -12,6 +12,8 @@ import { baseSetup, replayInput, prepareFriendly } from '../friendly.js';
 import { MatchSession } from '../matchSession.js';
 import { RULES } from '../../data/rules.js';
 import { ENGINE_VERSION } from '../../engine/consts.js';
+import {readReports} from './reportHelpers.js';
+import {SEASON_END,seasonReview} from '../seasonReview.js';
 
 const initial = newGame(32026), world = createSeason(initial), before = structuredClone(world);
 assert.deepEqual(createSeason(initial), world); assert.equal(Object.keys(initial.schools).length,1);
@@ -30,7 +32,8 @@ console.log('OK 32校・18節・全校ホーム/アウェイ各9試合・同日�
 // 大会進行は確定結果をテスト入力として与える。実エンジン接続は下で別に検証。
 function seasonRun() {
   let s = createSeason(newGame(32026)), stops = 0;
-  while (s.clock.day < 365) {
+  while (s.clock.day < SEASON_END) {
+    s=readReports(s);
     const game = dueMatch(s);
     if (game) {
       assert.equal(advanceDay(s).advanced,false);
@@ -39,7 +42,7 @@ function seasonRun() {
       resolveOtherMatches(next); s = next;
     } else {
       const result = advanceDay(s); assert.equal(result.advanced,true);
-      if (result.stop) { if(dueMatch(result.state))stops++;else assert.ok(result.state.inbox.some(e=>e.kind==='growth'&&e.day===result.state.clock.day)); }
+      if (result.stop && dueMatch(result.state))stops++;
       s = result.state;
     }
   }
@@ -53,7 +56,9 @@ assert.ok(seasonCompetitions(annual.s).filter(c => c.kind === 'cup').every(c => 
 const finalLeague = annual.s.comps[league.id];
 assert.deepEqual(finalLeague.table[0].slice(1),[18,18,0,0,54,0,54]);
 assert.deepEqual(checkState(annual.s),[]); assert.deepEqual(deserialize(serialize(annual.s)),annual.s);
-console.log('OK 365日の公式戦停止31回・未消化で進行拒否・勝ち上がり・最終順位・保存読込');
+assert.equal(annual.s.clock.day,364);assert.equal(advanceDay(annual.s,{force:true}).advanced,false);
+assert.equal(seasonReview(annual.s).summary.tally.win,31);
+console.log('OK 3月31日まで公式戦停止31回・年度末は強制でも停止・勝ち上がり・最終順位・保存読込');
 
 const scaled = structuredClone(TEST_PROFILE); scaled.schoolCount = 24;
 for (const cup of scaled.cups) cup.size = Math.min(cup.size,24);

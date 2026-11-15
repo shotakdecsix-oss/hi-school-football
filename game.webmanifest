@@ -1,0 +1,16 @@
+{
+  "id": "./game.html",
+  "name": "高校サッカー監督",
+  "short_name": "高校サッカー監督",
+  "lang": "ja",
+  "start_url": "./game.html",
+  "scope": "./game.html",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0a1712",
+  "theme_color": "#102219",
+  "icons": [
+    {"src":"ui/icons/game-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"ui/icons/game-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}

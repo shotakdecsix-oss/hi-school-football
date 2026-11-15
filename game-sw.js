@@ -1,0 +1,111 @@
+// オフライン資産を変更したら node sim/test/refreshPwa.js を実行する。
+// BEGIN ASSETS
+const VERSION='c555301b326bed22';
+const ASSETS=[
+  "data/formations.js",
+  "data/person-name-materials.json",
+  "data/rules.js",
+  "data/selfcheck.js",
+  "data/styles.js",
+  "data/tactics.js",
+  "data/zones.js",
+  "engine/abil.js",
+  "engine/ball.js",
+  "engine/brain.js",
+  "engine/consts.js",
+  "engine/core/digest.js",
+  "engine/core/math.js",
+  "engine/core/rng.js",
+  "engine/decide.js",
+  "engine/geom.js",
+  "engine/match.js",
+  "engine/percept.js",
+  "engine/pk.js",
+  "engine/sample.js",
+  "engine/selfcheck.js",
+  "engine/stamina.js",
+  "engine/tactic.js",
+  "engine/touchlog.js",
+  "engine/zones.js",
+  "game.html",
+  "game.webmanifest",
+  "render/view2d.js",
+  "sim/advance.js",
+  "sim/check.js",
+  "sim/clock.js",
+  "sim/competitions.js",
+  "sim/friendly.js",
+  "sim/matchSession.js",
+  "sim/matchWorker.js",
+  "sim/materials.js",
+  "sim/migrate.js",
+  "sim/players.js",
+  "sim/rng.js",
+  "sim/save.js",
+  "sim/seasonProfile.js",
+  "sim/seasonReview.js",
+  "sim/state.js",
+  "sim/store.js",
+  "sim/training.js",
+  "ui/app.js",
+  "ui/game.css",
+  "ui/icons/game-192.png",
+  "ui/icons/game-512.png",
+  "ui/matches.css",
+  "ui/matches.js",
+  "ui/players.css",
+  "ui/players.js",
+  "ui/pwa.js",
+  "ui/schedule.js",
+  "ui/seasonReview.js",
+  "ui/start.js",
+  "ui/training.css",
+  "ui/training.js",
+  "ui/vendor/hooks.module.js",
+  "ui/vendor/htm.module.js",
+  "ui/vendor/preact-htm.js",
+  "ui/vendor/preact.module.js"
+];
+// END ASSETS
+const CACHE=`hsf-game-${VERSION}`;
+const urls=ASSETS.map(path=>new URL(path,self.location.href).href);
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+  const cache=await caches.open(CACHE);
+  // 途中失敗ではactivateしない。旧版のキャッシュ・セーブには触らない。
+  await cache.addAll(urls.map(url=>new Request(url,{cache:'reload'})));
+})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+  // 更新時はゲーム画面が1枚であることを確認済み。通常の初回/全画面終了後も安全。
+  for(const name of await caches.keys()) if(name.startsWith('hsf-game-')&&name!==CACHE)await caches.delete(name);
+  // claimしない。読み込み中の旧版ページに新しい資産を混ぜない。
+})()));
+self.addEventListener('message',event=>{
+  if(event.data!=='activate')return;
+  event.waitUntil((async()=>{
+    const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const games=clients.filter(client=>new URL(client.url).pathname===new URL('./game.html',self.location.href).pathname);
+    if(games.length>1){event.ports[0]?.postMessage('busy');return;}
+    await self.skipWaiting();
+    // 待機Workerのstateがactivatedになるまでページ側が待つ。
+    event.ports[0]?.postMessage('ready');
+  })());
+});
+self.addEventListener('fetch',event=>{
+  const url=new URL(event.request.url);
+  if(event.request.method!=='GET'||url.origin!==self.location.origin)return;
+  const canonical=new URL(url.pathname,self.location.origin).href;
+  // game.htmlのdebugクエリと既存store.js?v=2のみ同じ配布資産に正規化。
+  if(!urls.includes(canonical))return;
+  event.respondWith((async()=>{
+    const gameURL=new URL('./game.html',self.location.href).pathname;
+    const workerURL=new URL('./sim/matchWorker.js',self.location.href).pathname;
+    const client=event.clientId?await self.clients.get(event.clientId):null;
+    const owner=client?new URL(client.url).pathname:'';
+    // Workerの依存も配信するためscopeはルート。ツール・資料の要求は常に通常通信へ渡す。
+    const gameNavigation=event.request.mode==='navigate'&&url.pathname===gameURL;
+    const gameWorker=url.pathname===workerURL&&event.request.destination==='worker';
+    if(!gameNavigation&&!gameWorker&&owner!==gameURL&&owner!==workerURL)return fetch(event.request);
+    const cache=await caches.open(CACHE),cached=await cache.match(canonical);
+    return cached||fetch(event.request);
+  })());
+});

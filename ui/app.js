@@ -12,6 +12,9 @@ import { createSeason, nextOwnMatch, dueMatch, opponentId, completeOfficial, sea
 import { TEST_PROFILE } from '../sim/seasonProfile.js';
 import { TrainingScreen } from './training.js';
 import { menuForDay, menuLabel, growthReports } from '../sim/training.js';
+import {pendingReports,acknowledgeReport,seasonEnded} from '../sim/seasonReview.js';
+import {ReportScreen,SeasonReviewScreen,playTimeLabel} from './seasonReview.js';
+import {PwaStatus} from './pwa.js';
 
 const store = createStore();
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
@@ -28,6 +31,14 @@ function App() {
   const fileInput = useRef(), dialog = useRef();
   const confirmDialog = useRef(), [question, setQuestion] = useState(null);
   const held = useRef(false), timer = useRef(null);
+  const [reviewOpen,setReviewOpen]=useState(false);
+  const measuredAt=useRef(performance.now());
+  const visible=useRef(!document.hidden);
+  function measure() {
+    const now=performance.now(), elapsed=(now-measuredAt.current)/1000;
+    measuredAt.current=now;
+    if(current.current && visible.current) current.current.meta.playSec+=elapsed;
+  }
 
   function stop() { held.current = false; clearTimeout(timer.current); }
   function ask(text) {
@@ -38,7 +49,7 @@ function App() {
     question?.resolve(value); setQuestion(null); confirmDialog.current.close();
   }
   useEffect(() => { if (question) confirmDialog.current.showModal(); }, [question]);
-  function display(state) { current.current = state; setGame(state); }
+  function display(state) { current.current = state; measuredAt.current=performance.now(); setGame(state); }
   async function refresh() {
     const entries = await store.list();
     setSlots(entries); setCanContinue(entries.some(s => s.id.startsWith('auto')));
@@ -46,7 +57,7 @@ function App() {
   async function perform(action) {
     if (lock.current) return false;
     lock.current = true; setBusy(true); setError('');
-    try { await action(); return true; }
+    try { measure(); await action(); return true; }
     catch (e) { stop(); setError(e.message || '操作に失敗しました'); return false; }
     finally { lock.current = false; setBusy(false); }
   }
@@ -59,9 +70,13 @@ function App() {
   useEffect(() => {
     refresh().catch(e => setError(`保存領域を開けません：${e.message}`)).finally(() => setReady(true));
     if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
-    const visibility = () => { if (document.hidden) stop(); };
+    const visibility = () => { measure(); visible.current=!document.hidden; if (document.hidden) {stop(); flushTime();} };
+    async function flushTime() {
+      if(current.current&&!lock.current) await perform(async()=>{await save(current.current);});
+    }
+    const playTimer=setInterval(flushTime,15000);
     window.addEventListener('blur', stop); document.addEventListener('visibilitychange', visibility);
-    return () => { stop(); window.removeEventListener('blur', stop); document.removeEventListener('visibilitychange', visibility); };
+    return () => { stop(); clearInterval(playTimer); window.removeEventListener('blur', stop); document.removeEventListener('visibilitychange', visibility); };
   }, []);
 
   async function startNew() {
@@ -90,6 +105,7 @@ function App() {
       if (!result.advanced) { setMessage(result.reason); stop(); return; }
       // 保存が成功してから日付を確定。失敗した日を飛ばさない。
       await save(result.state); display(result.state);
+      if(seasonEnded(result.state))setReviewOpen(true);
       continueHolding = !result.stop;
       setMessage(result.stop ? '今日の予定があります。連続進行を停止しました' : '自動保存済み');
       if (result.stop) stop();
@@ -135,7 +151,7 @@ function App() {
       display(state); await refresh(); setPage('ホーム'); dialog.current?.close(); setMessage('ファイルから再開しました');
     });
   }
-  function title() { stop(); display(null); setMessage(''); setError(''); }
+  async function title() { stop(); await perform(async()=>{await save(current.current);display(null);setMessage('');setError('');}); }
   function saves() { stop(); refresh().catch(e => setError(e.message)); dialog.current.showModal(); }
   async function saveSetup(setup) {
     return perform(async () => { const state = saveBaseSetup(current.current, setup); await save(state); display(state); });
@@ -152,8 +168,13 @@ function App() {
       day: record.day, title: game.comps[record.comp].name, homeName: game.schools[game.ownSchool].name, awayName: game.schools[opponentId(game,record)].name } });
   }
   async function finishMatch(result) {
-    const state = match.session.official ? completeOfficial(current.current, match.session, result) : completeFriendly(current.current, match.session, result);
-    await save(state); display(state); setMessage(match.session.official ? '公式戦の結果を保存し、大会へ反映しました' : '練習試合の結果を保存しました');
+    if(lock.current)throw new Error('保存中です。少し待って再試行してください');
+    lock.current=true;setBusy(true);
+    try {
+      measure();
+      const state = match.session.official ? completeOfficial(current.current, match.session, result) : completeFriendly(current.current, match.session, result);
+      await save(state); display(state); setMessage(match.session.official ? '公式戦の結果を保存し、大会へ反映しました' : '練習試合の結果を保存しました');
+    }finally{lock.current=false;setBusy(false);}
   }
   async function closeMatch(saved) {
     if (!saved && !await ask('試合を中止します。途中の経過は保存されません。戻りますか？')) return;
@@ -165,7 +186,9 @@ function App() {
   const upcoming = game ? nextOwnMatch(game) : null, today = game ? dueMatch(game) : null;
   const scaleLabel = game ? seasonCompetitions(game).length ? seasonCompetitions(game)[0].plan.profileLabel || '大会の動作確認版' : '練習試合版' : TEST_PROFILE.label;
   const reports=game ? growthReports(game) : [], unread=reports.filter(r=>!r.done).length;
+  const pending=game?pendingReports(game)[0]:null, ended=game?seasonEnded(game):false;
   return html`
+    <${PwaStatus} busy=${busy} playing=${!!match} onSave=${()=>perform(async()=>{if(current.current)await save(current.current);})}/>
     <input ref=${fileInput} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${importFile} />
     ${match ? html`<${MatchScreen} session=${match.session} record=${match.record} onFinish=${finishMatch} onClose=${closeMatch} />` : !game ? html`
       <main class="title-screen">
@@ -181,14 +204,15 @@ function App() {
       <div class="shell">
         <header class="bar"><strong>${season}年度 · ${dateLabel(day)}</strong><span>${upcoming ? `次戦：${dateLabel(upcoming.day).slice(5)}` : '次の試合：未定'}</span><span>資金：準備中</span></header>
         <nav class="nav" aria-label="画面切り替え">${NAV.map((n, i) => html`<button class=${page === n ? 'active' : ''} aria-current=${page === n ? 'page' : null} onClick=${() => { stop(); setPage(n); }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]} /></svg>${n}</button>`)}</nav>
-        ${page === '選手' ? html`<${PlayersScreen} state=${game} />` : page === '試合' ? html`<${MatchesHub} state=${game} busy=${busy} onBaseSave=${saveSetup} onStart=${startMatch} onReplay=${replayMatch} />` : page === '練習' ? html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining} />` : html`<main class="main">
+        ${pending?html`<${ReportScreen} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download}/>`:page === '選手' ? html`<${PlayersScreen} state=${game} />` : page === '試合' ? html`<${MatchesHub} state=${game} busy=${busy} onBaseSave=${saveSetup} onStart=${startMatch} onReplay=${replayMatch} />` : page === '練習' ? html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining} />` : html`<main class="main">
           ${page === 'ホーム' ? html`
             <section class="card inbox" aria-label="受信箱"><div class="inbox-head"><h2>受信箱</h2><span>すべて ${game.inbox.length}</span></div>
               <div class="empty"><strong>${today ? '今日の公式戦があります' : needsResponse(game) ? '要対応の通知があります' : unread ? `成長報告が${unread}件届いています` : '新しいお知らせはありません'}</strong><p>神奈川 · 公立 · 弱小</p><p>通算 ${day} 日</p><p>今日の練習：${menuLabel(menuForDay(game,day))}</p><button onClick=${() => setPage('試合')}>${today ? '今日の試合へ' : '日程・試合を見る'}</button><button onClick=${()=>setPage('練習')}>練習・成長報告を見る</button><p>${scaleLabel}。</p></div>
             </section>
           ` : html`<h2>${page}</h2><section class="card"><h3>準備中</h3><p>この画面は、これから追加します。</p></section>`}
         </main>
-        <aside class="details"><section class="card"><h3>${today ? '今日の試合' : '次の試合'}</h3><p>${upcoming ? dateLabel(upcoming.day) : next === null ? 'まだ予定はありません' : dateLabel(next)}</p>${upcoming ? html`<p>${game.comps[upcoming.comp].name}</p><p>${game.schools[opponentId(game,upcoming)].name}</p><p class="muted">試験用日程・仮規定</p><button onClick=${() => setPage('試合')}>対戦・日程へ</button>` : html`<p class="muted">年間日程の動作確認は新しく始めたゲームで。</p>`}</section>
+        ${pending||ended&&reviewOpen?null:html`<aside class="details"><section class="card"><h3>${today ? '今日の試合' : '次の試合'}</h3><p>${upcoming ? dateLabel(upcoming.day) : next === null ? 'まだ予定はありません' : dateLabel(next)}</p>${upcoming ? html`<p>${game.comps[upcoming.comp].name}</p><p>${game.schools[opponentId(game,upcoming)].name}</p><p class="muted">試験用日程・仮規定</p><button onClick=${() => setPage('試合')}>対戦・日程へ</button>` : html`<p class="muted">${ended?'今季は終了しました。':'年間日程の動作確認は新しく始めたゲームで。'}</p>`}</section>
+          <p>プレイ時間：${playTimeLabel(game.meta.playSec)}</p>${ended?html`<button onClick=${()=>setReviewOpen(true)}>年度末の振り返り</button>`:null}
           <section class="card"><h3>今日の行動</h3><p class="muted">準備中 · 1日1枠</p></section>
           <p class="muted">「進行」で翌日へ。長押しで連続進行。<br />毎日、自動で保存します。</p>
           <div class="actions"><button disabled=${busy} onClick=${saves}>保存・読込</button><button disabled=${busy} onClick=${title}>タイトル</button></div>
@@ -197,9 +221,9 @@ function App() {
             <button disabled=${busy} onClick=${() => advance(true)}>強制進行</button>
             <button disabled=${busy} onClick=${download}>書き出し</button><button disabled=${busy} onClick=${() => fileInput.current.click()}>読み込み</button>
           </section>` : null}
-        </aside>`}
+        </aside>`}`}
         <footer class="footer"><div role="status" class=${`status ${error ? 'error' : ''}`}>${error || (busy ? '保存中…' : message)}</div>
-          <button class="primary" disabled=${needsResponse(game)} aria-label="1日進行（長押しで連続）"
+          <button class="primary" disabled=${needsResponse(game)||ended} aria-label="1日進行（長押しで連続）"
             onPointerDown=${beginHold} onPointerUp=${endHold} onPointerCancel=${stop} onLostPointerCapture=${stop}
             onContextMenu=${e => e.preventDefault()} onClick=${e => { if (e.detail === 0) advance(); }}>進行 →</button>
         </footer>

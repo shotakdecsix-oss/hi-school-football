@@ -19,7 +19,7 @@ import {startNextSeason} from '../sim/seasonTransition.js';
 import {ClubScreen} from './club.js';
 import {RecruitingScreen} from './recruiting.js';
 import {actionUsed} from '../sim/recruiting.js';
-import {makeDemo} from '../sim/demo.js';
+import {makeDemo,finishDemoYear} from '../sim/demo.js';
 
 const trialValue=new URLSearchParams(location.search).get('trial');
 const TRIAL=['recruiting','year-end'].includes(trialValue)?trialValue:null;
@@ -176,6 +176,16 @@ function App() {
       await save(next);display(next);setReviewOpen(false);setPage('ホーム');setMessage('卒業・入部を保存して翌年度を始めました');
     });
   }
+  async function trialYearEnd(){
+    if(TRIAL!=='recruiting')return;
+    stop();
+    if(!await ask('この確認用データの視察・声かけを残して年度末へ進めます。以降の試合結果は仮の計算です。通常のゲームは変わりません。進めますか？'))return;
+    await perform(async()=>{
+      setMessage('確認用データを年度末まで進めています…');
+      const next=await finishDemoYear(current.current,()=>new Promise(resolve=>setTimeout(resolve,0)));
+      await save(next);display(next);setReviewOpen(true);setPage('ホーム');setMessage('声かけを残して確認用データを年度末へ進めました');
+    });
+  }
   async function startMatch(session, setup) {
     stop();
     if (await saveSetup(setup)) setMatch({ session, record: null });
@@ -221,7 +231,7 @@ function App() {
       <div class="shell">
         <header class="bar"><strong>${TRIAL?'確認用 · ':''}${season}年度 · ${dateLabel(day)}</strong><span>${upcoming ? `次戦：${dateLabel(upcoming.day).slice(5)}` : '次の試合：未定'}</span>${TRIAL?null:html`<span>資金：準備中</span>`}</header>
         <nav class="nav" aria-label="画面切り替え">${NAV.map((n, i) => html`<button class=${page === n ? 'active' : ''} aria-current=${page === n ? 'page' : null} onClick=${() => { stop(); setPage(n); }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]} /></svg>${n}</button>`)}</nav>
-        ${pending?html`<${ReportScreen} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:page === '部'?html`<${ClubScreen} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page === '選手' ? html`<${PlayersScreen} state=${game} />` : page === '試合' ? html`<${MatchesHub} state=${game} busy=${busy} onBaseSave=${saveSetup} onStart=${startMatch} onReplay=${replayMatch} />` : page === '練習' ? html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining} />` : html`<main class="main">
+        ${pending?html`<${ReportScreen} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page === '部'?html`<${ClubScreen} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page === '選手' ? html`<${PlayersScreen} state=${game} />` : page === '試合' ? html`<${MatchesHub} state=${game} busy=${busy} onBaseSave=${saveSetup} onStart=${startMatch} onReplay=${replayMatch} />` : page === '練習' ? html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining} />` : html`<main class="main">
           ${page === 'ホーム' ? html`
             <section class="card inbox" aria-label="受信箱"><div class="inbox-head"><h2>受信箱</h2><span>すべて ${game.inbox.length}</span></div>
               <div class="empty"><strong>${today ? '今日の公式戦があります' : needsResponse(game) ? '要対応の通知があります' : unread ? `成長報告が${unread}件届いています` : '新しいお知らせはありません'}</strong><p>神奈川 · 公立 · 弱小</p><p>通算 ${day} 日</p><p>今日の練習：${menuLabel(menuForDay(game,day))}</p><button onClick=${() => setPage('試合')}>${today ? '今日の試合へ' : '日程・試合を見る'}</button><button onClick=${()=>setPage('練習')}>練習・成長報告を見る</button><button onClick=${()=>setPage('勧誘')}>視察・勧誘へ</button><p>${scaleLabel}。</p></div>

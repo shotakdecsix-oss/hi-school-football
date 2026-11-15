@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {newGame} from '../state.js';
-import {makeDemo} from '../demo.js';
+import {makeDemo,finishDemoYear} from '../demo.js';
 import {recruitmentAction,scoutingNotes,choosesOwnSchool,actionUsed,openRecruiting} from '../recruiting.js';
 import {advanceDay} from '../advance.js';
 import {readReports} from './reportHelpers.js';
@@ -38,6 +38,8 @@ const nextFree=state=>{
 };
 demo=recruitmentAction(nextFree(demo),reject,'scout');demo=recruitmentAction(nextFree(demo),reject,'invite');
 const voice=structuredClone(demo);
+const quickEnd=await finishDemoYear(voice);assert.equal(quickEnd.clock.day,364);assert.deepEqual(quickEnd.recruit.offers,voice.recruit.offers);assert.deepEqual(demo,voice);
+const quickAdmission=startNextSeason(quickEnd);assert.ok(quickAdmission.schools[quickAdmission.ownSchool].roster.includes(accept));assert.ok(!quickAdmission.schools[quickAdmission.ownSchool].roster.includes(reject));
 const end=finishYear(demo),enrolled=startNextSeason(end),again=startNextSeason(deserialize(serialize(end)));
 assert.deepEqual(again,enrolled);assert.equal(ownPlayers(enrolled).length,36);
 assert.equal(ownPlayers(enrolled).filter(p=>p.grade===1).length,12);

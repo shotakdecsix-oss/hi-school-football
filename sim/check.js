@@ -2,6 +2,7 @@ import { calendar } from './clock.js';
 import { validMatchInput, validMatchSummary, validateSetup, replayInput, validRules } from './friendly.js';
 import { validateTraining } from './training.js';
 import {validPeriodSummary} from './seasonReview.js';
+import {validGenerationNotice} from './generation.js';
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 export function checkState(s) {
   const errors = [];
@@ -40,7 +41,8 @@ export function checkState(s) {
       const play = p.play;
       if (!Array.isArray(play.ab) || play.ab.length !== 32 || play.ab.some(x => !Number.isInteger(x) || x < 0 || x > 200)) errors.push('能力が不正です');
       if (!object(play.pos) || Object.values(play.pos).some(x => !Number.isInteger(x) || x < 0 || x > 20)) errors.push('位置適性が不正です');
-      if (!Number.isInteger(p.grade) || p.grade < 1 || p.grade > 3 || !Number.isInteger(play.no) || play.no < 1 || !['A', 'B'].includes(play.squad)) errors.push('部員情報が不正です');
+      const graduate=s.meta.schemaVersion>=5&&p.status==='graduate';
+      if ((graduate ? p.grade!==null||p.school!==null : !Number.isInteger(p.grade)||p.grade<1||p.grade>3) || !Number.isInteger(play.no) || play.no < 1 || !['A', 'B'].includes(play.squad)) errors.push('部員情報が不正です');
       if (!object(play.body) || !Number.isFinite(play.body.h) || !Number.isFinite(play.body.w) || !['left', 'right'].includes(play.body.foot)) errors.push('身体情報が不正です');
       if (!object(play.cond) || !Number.isFinite(play.cond.form) || !Number.isFinite(play.cond.fatigue) || play.cond.fatigue < 0 || play.cond.fatigue > 100) errors.push('状態が不正です');
     }
@@ -96,8 +98,25 @@ export function checkState(s) {
   if (!Array.isArray(s.recruit.pool) || !Array.isArray(s.archive.seasons) ||
       !object(s.archive.records) || !object(s.archive.numbers) || !object(s.archive.growth) || !object(s.archive.replays)) errors.push('未使用の入れ物が不正です');
   if(s.meta.schemaVersion>=4 && !validateTraining(s)) errors.push('練習・成長の記録が不正です');
+  if(s.meta.schemaVersion>=5){
+    const roster=s.schools[s.ownSchool]?.roster||[];
+    if(roster.some(id=>s.persons[id]?.status!=='student')||new Set(roster.map(id=>s.persons[id]?.play?.no)).size!==roster.length)errors.push('現役名簿・背番号が不正です');
+    if(Array.isArray(s.archive.seasons)&&object(s.archive.records)){
+      const valid=a=>{
+        if(!a||!Number.isSafeInteger(a.year)||a.year<2026||!Array.isArray(a.squad)||!Array.isArray(a.results))return false;
+        const r=s.archive.records[`season:${a.year}`];
+        return a.squad.every(row=>Array.isArray(row)&&row.length===4&&s.persons[row[0]]&&Number.isSafeInteger(row[1])&&row[1]>0&&Number.isInteger(row[3])&&row[3]>=1&&row[3]<=3)&&
+          new Set(a.squad.map(row=>row[0])).size===a.squad.length&&a.results.every(result=>s.comps[result?.comp]?.season===a.year)&&
+          r?.year===a.year&&validPeriodSummary(r.summary,s.persons)&&Number.isFinite(r.playSec)&&r.playSec>=0&&
+          Array.isArray(r.growth)&&r.growth.every(p=>s.persons[p?.id]&&Number.isFinite(p.gain)&&p.gain>=0)&&
+          Array.isArray(r.competitions)&&r.competitions.every(c=>s.comps[c?.id]?.season===a.year&&typeof c.name==='string');
+      };
+      if(new Set(s.archive.seasons.map(a=>a?.year)).size!==s.archive.seasons.length||!s.archive.seasons.every(valid))errors.push('年度記録が不正です');
+    }
+  }
   for (const item of s.inbox) {
     if (!object(item) || !Number.isSafeInteger(item.day) || item.day < 0 || typeof item.need !== 'boolean' || typeof item.done !== 'boolean') errors.push('通知が不正です');
+    if(['generation','retirement'].includes(item?.kind)&&!validGenerationNotice(item,s))errors.push('世代交代の報告が不正です');
     if(item?.kind==='monthly'&&!validPeriodSummary(item.params,s.persons)||item?.kind==='growth'&&item.params?.summary&&!validPeriodSummary(item.params.summary,s.persons))errors.push('定期報告が不正です');
     if(item?.kind==='growth' && (!object(item.params)||!object(item.params.menus)||!Array.isArray(item.params.changes)||
       item.params.changes.some(c=>!Array.isArray(c)||c.length!==4||!s.persons[c[0]]||!Number.isInteger(c[1])||c[1]<0||c[1]>31||

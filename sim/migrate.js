@@ -18,6 +18,12 @@ export const migrations = {
     initializeTraining(state);
     state.meta.schemaVersion = 4;
     return state;
+  },
+  4: state => {
+    // 既存のPerson/Archiveの入れ物で卒業生・年度記録を扱う版へ。
+    // 過去の引退・入部・年度更新は捏造しない。既存の能力・試合・日付を保持する。
+    state.meta.schemaVersion=5;
+    return state;
   }
 };
 export function migrate(state, target = SCHEMA_VERSION, steps = migrations) {

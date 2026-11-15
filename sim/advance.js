@@ -1,5 +1,5 @@
 import { calendar } from './clock.js';
-import { dueMatch, isOwnMatch, resolveOtherMatches } from './competitions.js';
+import { dueMatch, isOwnMatch, resolveOtherMatches,processRetirement } from './competitions.js';
 import { processTrainingDay } from './training.js';
 import { processReports, seasonEnded } from './seasonReview.js';
 
@@ -15,7 +15,7 @@ export function eventsToday(state) {
 }
 // 純粋な更新。将来の毎日・成長・月次処理はhooksを通して足す。
 export function advanceDay(state, { force = false, hooks = {} } = {}) {
-  if (seasonEnded(state)) return {state,advanced:false,stop:true,reason:'年度末です。振り返りを確認してください。翌年度は段階4で追加します'};
+  if (seasonEnded(state)) return {state,advanced:false,stop:true,reason:'年度末です。振り返りから「卒業・入部して翌年度へ」を選んでください'};
   if (!force && needsResponse(state)) return { state, advanced: false, stop: true, reason: '要対応の通知があります' };
   if (!force && dueMatch(state)) return { state, advanced: false, stop: true, reason: '未消化の公式戦があります。「試合」から対戦してください' };
   const next = structuredClone(state);
@@ -24,6 +24,7 @@ export function advanceDay(state, { force = false, hooks = {} } = {}) {
   next.club.actions = { day: next.clock.day, slots: [] };
   processTrainingDay(next,state.clock.day);
   resolveOtherMatches(next);
+  processRetirement(next);
   processReports(next,state.clock.day);
   hooks.daily?.(next);
   if (next.clock.day % 7 === 0) hooks.weekly?.(next);

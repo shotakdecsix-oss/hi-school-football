@@ -6,7 +6,7 @@ export function SchedulePanel({ state, busy, onPrepare, onReplay }) {
   const comps = seasonCompetitions(state);
   const [selected, setSelected] = useState(comps[0]?.id || ''), [mode, setMode] = useState('自校の日程');
   const comp = state.comps[selected];
-  const own = Object.values(state.matches).filter(m => isOwnMatch(state, m) && state.comps[m.comp]?.profile)
+  const own = Object.values(state.matches).filter(m => isOwnMatch(state, m) && comps.some(c=>c.id===m.comp))
     .sort((a,b) => a.day-b.day || a.id.localeCompare(b.id));
   const result = m => m.res ? `${m.res.h} - ${m.res.a}${m.res.pk ? `（PK ${m.res.pk.join('-')}）` : ''}` : '未消化';
   const name = id => state.schools[id]?.name || '未定';
@@ -26,6 +26,6 @@ export function SchedulePanel({ state, busy, onPrepare, onReplay }) {
               return html`<div class="cup-match"><span>${name(m.home)} <strong>${result(m)}</strong> ${name(m.away)}</span>${isOwnMatch(state,m) ? action(m) : null}</div>`;
             })()) : html`<p class="muted">前の回戦の終了後に対戦が決まります。</p>`}
           </section>`)}`}
-        <p class="muted">開催時期の参考：<a href=${comp.plan.source} target="_blank" rel="noreferrer">公式大会ページ</a>。上記は実際の組合せではありません。</p>` : null}`}
+        <p class="muted">開催時期の参考：<a href=${comp.plan.source} target="_blank" rel="noreferrer">2026年度の大会資料</a>。翌年度以降も同じ月日を使う試験日程です。曜日・休日の調整は未実施。この年度の公式要項・組合せではありません。</p>` : null}`}
   </section>`;
 }

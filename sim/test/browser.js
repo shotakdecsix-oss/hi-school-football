@@ -109,6 +109,17 @@ try {
   assert(equal(await reconnectStore.list(), beforeFailure), '開始できなかった保存で枠を変更しない');
   await reconnectStore.save(migrated);
   assert(equal((await reconnectStore.latest()).state, migrated), '接続障害後も次の保存を実行できる');
+  const legacy4=await(await fetch('../fixtures/v4.json')).json(),v5=await store.importData(legacy4);
+  assert(v5.meta.schemaVersion===5&&equal(v5.persons,legacy4.world.persons)&&equal(v5.matches,legacy4.world.matches)&&v5.clock.day===legacy4.world.clock.day,'v4からv5へ人物・過去試合・日付を保持して移行');
+  const backupRequest=indexedDB.open(dbName,1);
+  const v4Backup=await new Promise((resolve,reject)=>{
+    backupRequest.onerror=()=>reject(backupRequest.error);
+    backupRequest.onsuccess=()=>{
+      const db=backupRequest.result,tx=db.transaction('chunks'),row=tx.objectStore('chunks').get(['backup','world']);
+      tx.oncomplete=()=>{db.close();resolve(row.result.value);};tx.onabort=()=>reject(tx.error);
+    };
+  });
+  assert(v4Backup.schemaVersion===4&&equal(v4Backup.world.persons,legacy4.world.persons),'v4の移行前原本をbackupに保持');
   lines.push(`保存量 ${new TextEncoder().encode(JSON.stringify(pack(migrated))).length} bytes`);
   const times = [];
   for (let i = 0; i < 10; i++) {

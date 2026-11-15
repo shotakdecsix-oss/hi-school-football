@@ -1,6 +1,6 @@
 import { html, useState } from './vendor/preact-htm.js';
 import { AB } from '../engine/abil.js';
-import { ownPlayers, primaryPosition, POSITIONS } from '../sim/players.js';
+import { ownPlayers, primaryPosition, POSITIONS,isActivePlayer } from '../sim/players.js';
 
 export const ABILITY_LABELS = {
   PAS: 'パス', LNG: 'ロングキック', TRP: 'トラップ', DRI: 'ドリブル', SHT: 'シュート', CRS: 'クロス', HED: 'ヘディング', TCK: 'タックル', MRK: 'マーク', SET: 'セットプレー',
@@ -50,7 +50,7 @@ export function PlayersScreen({ state }) {
       <div class="player-rows">${filtered.map(p => html`
         <button class=${`player-row ${player?.id === p.id ? 'selected' : ''}`} aria-pressed=${player?.id === p.id}
           aria-label=${`${p.play.no} ${p.name.join(' ')} ${p.grade}年 ${primaryPosition(p)} ${p.play.squad}チーム`} onClick=${() => setSelected(p.id)}>
-          <span class="shirt-number">${p.play.no}</span><span class="player-name">${p.name.join(' ')}</span><span>${p.grade}</span><span>${primaryPosition(p)}</span>
+          <span class="shirt-number">${p.play.no}</span><span class="player-name">${p.name.join(' ')}${!isActivePlayer(p)?'（引退）':''}</span><span>${p.grade}</span><span>${primaryPosition(p)}</span>
           ${mode === '状態' ? html`<span class="form" aria-label=${`調子${form(p)}`}>${form(p)}</span><span class="fatigue" aria-label=${`疲労${p.play.cond.fatigue}%`}><span style=${{ width: `${p.play.cond.fatigue}%` }} /></span>` :
             html`<span>${value(p, 'SPD')}</span><span class="compact-values">${value(p, 'PAS')}／${value(p, 'TCK')}</span>`}
         </button>`)}
@@ -60,6 +60,7 @@ export function PlayersScreen({ state }) {
     <section class="player-detail" aria-label="選手詳細">
       ${player ? html`
         <header class="player-profile"><span class="shirt-number large">${player.play.no}</span><div><p class="muted name-kana">${player.kana.join(' ')}</p><h2>${player.name.join(' ')}</h2><p>${player.grade}年 · ${primaryPosition(player)} · ${player.play.squad}チーム</p><p class="muted">${player.play.body.foot === 'left' ? '左' : '右'}利き · ${player.play.body.h}cm · ${player.play.body.w}kg</p></div></header>
+        ${!isActivePlayer(player)?html`<p class="notice">引退済み：試合への出場と練習による成長は終了。卒業までは在学中です。</p>`:null}
         <p class="muted">疲労 ${player.play.cond.fatigue}/100 · 調子 ${form(player)} · 出場 ${player.play.season.apps}試合／${player.play.season.min}分</p>
         <div class="player-section-title">能力 <span>20段階</span></div>
         <div class="player-overview"><${Radar} player=${player} /><div class="mental-bars">${['DEC', 'VIS', 'CMP', 'CON'].map(k => html`<${Bar} label=${ABILITY_LABELS[k]} n=${value(player, k)} />`)}</div></div>

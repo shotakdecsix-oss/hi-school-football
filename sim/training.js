@@ -1,6 +1,6 @@
 import { AB, NAB } from '../engine/abil.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
-import { ownPlayers, primaryPosition } from './players.js';
+import { ownPlayers, primaryPosition,isActivePlayer } from './players.js';
 import { calendar } from './clock.js';
 import { PURPOSE } from './rng.js';
 
@@ -29,12 +29,16 @@ export function initializeTraining(state) {
   Object.assign(t,{week:defaults.map(menu=>({menu,intensity:'normal'})),overrides:{},patterns:[],
     startedDay:state.clock.day,lastDay:state.clock.day-1,progress:{},baseline:{},weekLog:{}});
   for (const p of ownPlayers(state)) {
+    initializePlayerTraining(state,p);
+  }
+  return state;
+}
+export function initializePlayerTraining(state,p) {
+  const t=state.club.training;
     // 表示0.1刻みの丸め時期を種・人物・能力から分ける。初期能力は変更しない。
     const bank=Array.from({length:NAB},(_,k)=>hash4(state.meta.seed,PURPOSE.growthRound,hashStr(p.id),k)%1000000);
     t.progress[p.id] = { points:zeroes(), bank, weekMinutes:0, matchDay:-1, dayMinutes:0 };
     t.baseline[p.id] = p.play.ab.slice();
-  }
-  return state;
 }
 export function isMatchDay(state,day) {
   return Object.values(state.matches).some(m=>m.day===day && (m.home===state.ownSchool || m.away===state.ownSchool));
@@ -89,6 +93,7 @@ export function processTrainingDay(state,day) {
   t.weekLog[entry.menu]=(t.weekLog[entry.menu]||0)+1;
   for (const p of ownPlayers(state)) {
     const progress=t.progress[p.id], cond=p.play.cond;
+    if(!isActivePlayer(p)){cond.fatigue=clamp(cond.fatigue-18,0,100);continue;}
     if (entry.menu==='match') cond.fatigue=clamp(cond.fatigue-(progress.matchDay===day ? 5 : 8),0,100);
     else if (entry.menu==='rest') cond.fatigue=clamp(cond.fatigue-18,0,100);
     else {
@@ -111,6 +116,7 @@ function growWeek(state) {
   const t=state.club.training, changes=[];
   for(const p of ownPlayers(state)) {
     const progress=t.progress[p.id];
+    if(!isActivePlayer(p)){progress.points=zeroes();progress.weekMinutes=0;continue;}
     for(let k=0;k<NAB;k++) {
       progress.bank[k]+=progress.points[k]*6; // 1,000,000で保存能力の1（表示0.1）
       const increase=Math.floor(progress.bank[k]/1000000), before=p.play.ab[k];

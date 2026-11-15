@@ -4,7 +4,7 @@ import { RULES } from '../data/rules.js';
 import { AB, NAB } from '../engine/abil.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
-import { ownPlayers, roleScore } from './players.js';
+import { ownPlayers, roleScore, isActivePlayer } from './players.js';
 import { PURPOSE } from './rng.js';
 import { calendar } from './clock.js';
 import { conditionFactor, recordTrainingMatch } from './training.js';
@@ -22,7 +22,7 @@ export function engineAbilities(player, pos) {
   return player.play.ab.map((value, i) => Math.min(20,Math.max(0,value / 10 * (i <= AB.CON ? factor : 1) * conditionFactor(player,i))));
 }
 export function automaticLineup(state, formation = '4-4-2', eligible = () => true) {
-  const pool = ownPlayers(state).filter(eligible), selected = [];
+  const pool = ownPlayers(state).filter(isActivePlayer).filter(eligible), selected = [];
   if (pool.length < 18) throw new Error('出場可能な選手が18人未満です');
   for (const pos of slotPositions(formation)) {
     const candidates = pool.filter(p => !selected.includes(p.id));
@@ -39,13 +39,13 @@ export function baseSetup(state, eligible = () => true) {
   const formation = tactic?.shape?.def || '4-4-2';
   const saved = [...Array.from({ length: 11 }, (_, i) => state.club.lineup.starters[i]), ...state.club.lineup.subs];
   return { formation, tactics: normTactics(tactic?.team),
-    selection: saved.length === 18 && new Set(saved).size === 18 && saved.every(id => state.persons[id]?.school === state.ownSchool && eligible(state.persons[id]))
+    selection: saved.length === 18 && new Set(saved).size === 18 && saved.every(id => state.persons[id]?.school === state.ownSchool && isActivePlayer(state.persons[id]) && eligible(state.persons[id]))
       ? saved : automaticLineup(state, formation, eligible) };
 }
 export function validateSetup(state, setup) {
   slotPositions(setup.formation);
   if (!Array.isArray(setup.selection) || setup.selection.length !== 18 || new Set(setup.selection).size !== 18 ||
-      setup.selection.some(id => state.persons[id]?.school !== state.ownSchool || !state.persons[id]?.play)) throw new Error('先発11人・控え7人を重複なく選んでください');
+      setup.selection.some(id => state.persons[id]?.school !== state.ownSchool || !state.persons[id]?.play || !isActivePlayer(state.persons[id]))) throw new Error('出場可能な先発11人・控え7人を重複なく選んでください');
 }
 export function saveBaseSetup(state, setup) {
   validateSetup(state, setup);

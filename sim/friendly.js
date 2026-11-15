@@ -38,12 +38,13 @@ export function baseSetup(state, eligible = () => true) {
   const tactic = state.club.tactics.find(t => t.id === state.club.lineup.tactic);
   const formation = tactic?.shape?.def || '4-4-2';
   const saved = [...Array.from({ length: 11 }, (_, i) => state.club.lineup.starters[i]), ...state.club.lineup.subs];
-  return { formation, tactics: normTactics(tactic?.team),
+  return { formation, tactics: normTactics(tactic?.team), ...(tactic?.zones?{zones:structuredClone(tactic.zones)}:{}),
     selection: saved.length === 18 && new Set(saved).size === 18 && saved.every(id => state.persons[id]?.school === state.ownSchool && isActivePlayer(state.persons[id]) && eligible(state.persons[id]))
       ? saved : automaticLineup(state, formation, eligible) };
 }
 export function validateSetup(state, setup) {
   slotPositions(setup.formation);
+  if(!validZones(setup.zones))throw new Error('ゾーン配置が不正です');
   if (!Array.isArray(setup.selection) || setup.selection.length !== 18 || new Set(setup.selection).size !== 18 ||
       setup.selection.some(id => state.persons[id]?.school !== state.ownSchool || !state.persons[id]?.play || !isActivePlayer(state.persons[id]))) throw new Error('出場可能な先発11人・控え7人を重複なく選んでください');
 }
@@ -51,7 +52,7 @@ export function saveBaseSetup(state, setup) {
   validateSetup(state, setup);
   const next = structuredClone(state), id = 'base';
   const tactic = { id, name: '基本戦術', shape: { atk: setup.formation, def: setup.formation }, roles: {},
-    team: normTactics(setup.tactics), setp: {}, plan: [] };
+    team: normTactics(setup.tactics), ...(setup.zones?{zones:structuredClone(setup.zones)}:{}), setp: {}, plan: [] };
   next.club.tactics = [tactic, ...next.club.tactics.filter(t => t.id !== id)].slice(0, 3);
   next.club.lineup = { tactic: id, starters: Object.fromEntries(setup.selection.slice(0, 11).map((p, i) => [i, p])), subs: setup.selection.slice(11) };
   return next;
@@ -67,7 +68,7 @@ export function prepareFriendly(state, setup) {
       // 控えをどの位置へ投入しても、その位置の適性を反映できる。元の能力は保存状態で不変。
       bySlot: positions.map(pos => engineAbilities(p, pos)), pos: { ...p.play.pos } };
   };
-  const home = { formation: setup.formation, tactics: normTactics(setup.tactics),
+  const home = { formation: setup.formation, tactics: normTactics(setup.tactics), ...(setup.zones?{zones:structuredClone(setup.zones)}:{}),
     players: setup.selection.slice(0, 11).map((id, i) => person(id, positions[i])),
     bench: setup.selection.slice(11).map(id => person(id, 'CM')) };
   // 仮相手。こちらの各位置の能力を土台にした固定の揺らぎ。実在校や未照合の校名は作らない。
@@ -124,7 +125,7 @@ export function validMatchSummary(sum, input) {
 // 読込時の検査。過去版の入力も同じ基本形式を使う。engine版が違う記録は要約だけ表示する。
 export function validMatchInput(input) {
   return !!input && Number.isInteger(input.seed) && Array.isArray(input.teams) && input.teams.length === 2 &&
-    input.teams.every(t => Object.hasOwn(FORMATIONS, t?.formation) && Array.isArray(t.players) && t.players.length === 11 &&
+    input.teams.every(t => Object.hasOwn(FORMATIONS, t?.formation) && validZones(t.zones) && Array.isArray(t.players) && t.players.length === 11 &&
       Array.isArray(t.bench) && t.bench.length <= 7 && [...t.players, ...t.bench].every(p =>
         typeof p?.id === 'string' && typeof p.name === 'string' && Number.isInteger(p.no) && p.no > 0 &&
         Array.isArray(p.ab) && p.ab.length === NAB && p.ab.every(a => Number.isFinite(a) && a >= 0 && a <= 20))) &&
@@ -132,4 +133,8 @@ export function validMatchInput(input) {
     input.changes.every(c => Number.isSafeInteger(c.t) && c.t >= 0 && (c.k === 0 || c.k === 1) &&
       (c.type === 'tac' || c.type === 'sub' && Number.isInteger(c.slot) && c.slot >= 0 && c.slot < 11 &&
         Number.isInteger(c.bench) && c.bench >= 0 && c.bench < input.teams[c.k].bench.length));
+}
+export function validZones(zones) {
+  return zones===undefined || !!zones && ['att','def'].every(key=>Array.isArray(zones[key])&&zones[key].length===3&&
+    zones[key].every(phase=>Array.isArray(phase)&&phase.length===10&&phase.every(s=>typeof s==='string'&&/^[0-9][a-e]( [0-9][a-e]){0,2}$/.test(s)&&new Set(s.split(' ')).size===s.split(' ').length)));
 }

@@ -1,10 +1,8 @@
+import {TacticControls,LineupEditor,ZoneEditor} from './tactics.js';
 import { html, useState, useEffect, useRef } from './vendor/preact-htm.js';
-import { FORMATIONS } from '../data/formations.js';
-import { TACTICS, normTactics } from '../data/tactics.js';
-import { STYLES } from '../data/styles.js';
+import { normTactics } from '../data/tactics.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
-import { ownPlayers, primaryPosition } from '../sim/players.js';
-import { automaticLineup, baseSetup, slotPositions, positionFactor, prepareFriendly } from '../sim/friendly.js';
+import { baseSetup, slotPositions, prepareFriendly } from '../sim/friendly.js';
 import { commentary, HZ, EVENT } from '../sim/matchSession.js';
 import { dateLabel } from '../sim/clock.js';
 import { pitchSvg, actorsSvg, VIEWBOX } from '../render/view2d.js';
@@ -12,35 +10,16 @@ import { SchedulePanel } from './schedule.js';
 import { dueMatch, nextOwnMatch, eligibleFor, prepareOfficial, opponentId } from '../sim/competitions.js';
 
 const timeLabel = tick => `${Math.floor(tick / HZ / 60)}:${String(Math.floor(tick / HZ) % 60).padStart(2, '0')}`;
-export function TacticControls({ value, onChange, disabled = false }) {
-  return html`<div class="tactic-controls"><div class="actions">${Object.values(STYLES).map(style => html`<button disabled=${disabled} onClick=${() => onChange(normTactics(style.tac))}>${style.name}</button>`)}</div>
-    ${TACTICS.map(t => html`<label class="tactic-row"><span>${t.name}${!t.on ? '（未実装）' : ''}</span>
-      <select aria-label=${t.name} disabled=${disabled || !t.on} value=${value[t.key]} onChange=${e => onChange({ ...value, [t.key]: +e.currentTarget.value })}>
-        ${[-1, -.5, 0, .5, 1].map(v => html`<option value=${v}>${v === 0 ? '標準' : `${v < 0 ? t.lo : t.hi}${Math.abs(v) === .5 ? '（少し）' : ''}`}</option>`)}
-      </select></label>`)}</div>`;
-}
 export function MatchesHub({ state, busy, onBaseSave, onStart, onReplay }) {
   const [fixtureId, setFixtureId] = useState(() => dueMatch(state)?.id || null);
   const fixture = fixtureId && !state.matches[fixtureId]?.res ? state.matches[fixtureId] : null;
   const eligible = eligibleFor(state, fixture);
-  const [setup, setSetup] = useState(() => baseSetup(state, eligibleFor(state, dueMatch(state)))), [tab, setTab] = useState('先発・控え'), [notice, setNotice] = useState('');
-  const players = ownPlayers(state).filter(eligible), positions = slotPositions(setup.formation);
+  const [setup, setSetup] = useState(() => baseSetup(state, eligibleFor(state, dueMatch(state)))), [tab, setTab] = useState(dueMatch(state)?'先発・控え':'日程・大会'), [notice, setNotice] = useState('');
   const nextFixture = nextOwnMatch(state);
   const history = Object.values(state.matches).filter(m => m.own && m.res).reverse();
-  function select(index, id) {
-    const selection = setup.selection.slice(), other = selection.indexOf(id);
-    if (other >= 0) selection[other] = selection[index];
-    selection[index] = id; setSetup({ ...setup, selection });
-  }
   return html`<main class="match-hub"><section class="setup-list card">
-    <div class="match-tabs">${['先発・控え', 'チーム指示', '日程・大会', '試合履歴'].map(t => html`<button aria-pressed=${tab === t} onClick=${() => setTab(t)}>${t}</button>`)}</div>
-    ${tab === '先発・控え' ? html`<div class="setup-heading"><label>陣形 <select aria-label="陣形" value=${setup.formation} onChange=${e => setSetup({ ...setup, formation: e.currentTarget.value })}>${Object.keys(FORMATIONS).map(f => html`<option>${f}</option>`)}</select></label><button disabled=${busy} onClick=${() => setSetup({ ...setup, selection: automaticLineup(state, setup.formation, eligible) })}>適性から自動選出</button></div>
-      ${setup.selection.map((id, i) => {
-        const p = state.persons[id], pos = positions[i];
-        return html`<label class="lineup-row"><span>${i < 11 ? `${i + 1} ${pos}` : `控え ${i - 10}`}</span>
-          <select aria-label=${i < 11 ? `先発${i + 1} ${pos}` : `控え${i - 10}`} value=${id} onChange=${e => select(i, e.currentTarget.value)}>${players.map(p => html`<option value=${p.id}>${p.play.no} ${p.name.join(' ')} · ${primaryPosition(p)} · ${p.grade}年</option>`)}</select>
-          <small class=${i < 11 && p.play.pos[pos] < 10 ? 'error' : 'muted'}>${i < 11 ? `適性${p.play.pos[pos]}/20 · ${Math.round(positionFactor(p, pos) * 100)}%` : primaryPosition(p)}<br/>疲労${p.play.cond.fatigue} ${p.play.cond.form>0?'↑':p.play.cond.form<0?'↓':'→'}</small></label>`;
-      })}` : tab === 'チーム指示' ? html`<${TacticControls} value=${setup.tactics} onChange=${tactics => setSetup({ ...setup, tactics })} />` : tab === '日程・大会' ? html`
+    <div class="match-tabs">${['先発・控え', 'チーム指示', 'ゾーン配置', '日程・大会', '試合履歴'].map(t => html`<button aria-pressed=${tab === t} onClick=${() => setTab(t)}>${t}</button>`)}</div>
+    ${tab === '先発・控え' ? html`<p class="muted">この試合のメンバーを確認します。普段の設定は「戦術」で保存できます。</p><${LineupEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} eligible=${eligible}/>` : tab === 'チーム指示' ? html`<${TacticControls} value=${setup.tactics} onChange=${tactics => setSetup({ ...setup, tactics })} disabled=${busy}/>` : tab === 'ゾーン配置' ? html`<${ZoneEditor} setup=${setup} onChange=${setSetup} busy=${busy}/>` : tab === '日程・大会' ? html`
         <${SchedulePanel} state=${state} busy=${busy} onReplay=${onReplay} onPrepare=${m => { setFixtureId(m.id); setSetup(baseSetup(state, eligibleFor(state,m))); setTab('先発・控え'); setNotice('公式戦の先発を確認してください'); }} />` : html`
         ${history.length ? history.map(m => html`<section class="history-row"><div><strong>${m.res.h} - ${m.res.a}${m.res.pk ? ` PK ${m.res.pk.join('-')}` : ''}</strong> ${state.schools[opponentId(state,m)].name}<p class="muted">${dateLabel(m.day)} · ${state.comps[m.comp].name || '練習試合'}</p></div><button disabled=${busy} onClick=${() => onReplay(m)}>結果・再生</button></section>`) : html`<p>まだ試合の記録はありません。</p>`}`}
     </section><aside class="setup-details card"><h2>${fixture ? '公式戦の準備' : '練習試合'}</h2><p>相手：${fixture ? state.schools[opponentId(state,fixture)].name : '練習相手（仮）'}</p>

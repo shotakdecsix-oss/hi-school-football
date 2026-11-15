@@ -22,7 +22,7 @@ const value = (p, key) => Math.max(1, Math.round(p.play.ab[AB[key]] / 10));
 const form = p => p.play.cond.form > 0 ? '↑' : p.play.cond.form < 0 ? '↓' : '→';
 const axes = [[0, -1], [.8660254, -.5], [.8660254, .5], [0, 1], [-.8660254, .5], [-.8660254, -.5]];
 const points = scale => axes.map(([x, y]) => `${100 + x * 62 * scale},${88 + y * 62 * scale}`).join(' ');
-function Radar({ player }) {
+export function Radar({ player }) {
   const values = radarValues(player);
   const shape = values.map(({ value }, i) => `${100 + axes[i][0] * 62 * value / 20},${88 + axes[i][1] * 62 * value / 20}`).join(' ');
   return html`<figure class="radar"><svg viewBox="0 0 200 178" role="img" aria-label=${values.map(v => `${v.label}${v.value.toFixed(1)}`).join('、')}>
@@ -63,7 +63,7 @@ export function PlayersScreen({ state }) {
         ${!isActivePlayer(player)?html`<p class="notice">引退済み：試合への出場と練習による成長は終了。卒業までは在学中です。</p>`:null}
         <p class="muted">疲労 ${player.play.cond.fatigue}/100 · 調子 ${form(player)} · 出場 ${player.play.season.apps}試合／${player.play.season.min}分</p>
         <div class="player-section-title">能力 <span>20段階</span></div>
-        <div class="player-overview"><${Radar} player=${player} /><div class="mental-bars">${['DEC', 'VIS', 'CMP', 'CON'].map(k => html`<${Bar} label=${ABILITY_LABELS[k]} n=${value(player, k)} />`)}</div></div>
+        <div class="player-overview"><${Radar} player=${player} /><div class="mental-bars">${radarValues(player).map(v => html`<${Bar} label=${v.label} n=${v.value} text=${v.value.toFixed(1)} />`)}</div></div>
         <section class="position-section"><h3>ポジション適性</h3><div class="position-bars">${POSITIONS.map(p => html`<${Bar} label=${p} n=${player.play.pos[p]} />`)}</div></section>
         <details class="all-abilities"><summary>能力32項目をすべて見る</summary><div class="all-ability-grid">${Object.keys(AB).map(k => html`<div><span>${ABILITY_LABELS[k]}</span><b>${value(player, k)}</b></div>`)}</div></details>
       ` : html`<p class="empty">部員を選ぶと詳細が表示されます。</p>`}

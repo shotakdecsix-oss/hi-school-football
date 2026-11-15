@@ -21,6 +21,17 @@ export const INTENSITIES = { light: { name:'軽め', gain:.65, load:.65 }, norma
 const clamp = (v,lo,hi) => Math.max(lo,Math.min(hi,v));
 const defaults = ['basic','pass','rest','defense','tactics','scrimmage','rest']; // 月〜日
 const validEntry = e => !!e && Object.hasOwn(MENUS,e.menu) && Object.hasOwn(INTENSITIES,e.intensity);
+// menu/intensity は午前。午後を pm に持ち、旧版の1日指定は同じ2コマへ移す。
+export const dayPlan = e => ({menu:e.menu,intensity:e.intensity,pm:{...(e.pm||{menu:e.menu,intensity:e.intensity})}});
+const validPlan = e => validEntry(e) && (!e.pm || validEntry(e.pm));
+export const sessions = e => [{menu:e.menu,intensity:e.intensity},e.pm||{menu:e.menu,intensity:e.intensity}];
+export function upgradeTrainingPlans(state) {
+  const t=state.club.training;
+  t.week=t.week.map(dayPlan);
+  t.overrides=Object.fromEntries(Object.entries(t.overrides).map(([d,e])=>[d,dayPlan(e)]));
+  t.patterns=t.patterns.map(p=>({...p,week:p.week.map(dayPlan)}));
+  return state;
+}
 const zeroes = () => Array(NAB).fill(0);
 
 export function initializeTraining(state) {
@@ -31,7 +42,7 @@ export function initializeTraining(state) {
   for (const p of ownPlayers(state)) {
     initializePlayerTraining(state,p);
   }
-  return state;
+  return upgradeTrainingPlans(state);
 }
 export function initializePlayerTraining(state,p) {
   const t=state.club.training;
@@ -47,18 +58,19 @@ export function menuForDay(state,day) {
   if (isMatchDay(state,day)) return { menu:'match',intensity:'normal',automatic:true };
   return state.club.training.overrides?.[day] || state.club.training.week[(calendar(day).weekday+6)%7];
 }
-export const menuLabel = entry => entry.menu === 'match' ? '試合（自動）' : MENUS[entry.menu].name;
+export const sessionLabel = entry => entry.menu === 'match' ? '試合（自動）' : MENUS[entry.menu].name;
+export const menuLabel = entry => entry.pm ? `午前 ${sessionLabel(entry)} ／ 午後 ${sessionLabel(entry.pm)}` : sessionLabel(entry);
 export function changeWeek(state,week) {
-  if (!Array.isArray(week) || week.length!==7 || !week.every(validEntry)) throw new Error('1週間のメニューが不正です');
-  const next=structuredClone(state); next.club.training.week=structuredClone(week); return next;
+  if (!Array.isArray(week) || week.length!==7 || !week.every(validPlan)) throw new Error('1週間のメニューが不正です');
+  const next=structuredClone(state); next.club.training.week=week.map(dayPlan); return next;
 }
 export function changeDay(state,day,entry) {
   if (!Number.isSafeInteger(day) || day<state.clock.day || day>state.clock.day+365) throw new Error('過去の日の練習は変更できません');
   if (isMatchDay(state,day)) throw new Error('試合日の練習は「試合」で固定です');
-  if (entry!==null && !validEntry(entry)) throw new Error('日別メニューが不正です');
+  if (entry!==null && !validPlan(entry)) throw new Error('日別メニューが不正です');
   const next=structuredClone(state);
   if (entry===null) delete next.club.training.overrides[day];
-  else next.club.training.overrides[day]=structuredClone(entry);
+  else next.club.training.overrides[day]=dayPlan(entry);
   return next;
 }
 export function savePattern(state,name) {
@@ -90,21 +102,22 @@ export function processTrainingDay(state,day) {
   if (!t.week || day<=t.lastDay) return;
   if (day!==t.lastDay+1) throw new Error('練習日の連続性が崩れました');
   const entry=menuForDay(state,day);
-  t.weekLog[entry.menu]=(t.weekLog[entry.menu]||0)+1;
+  const parts=sessions(entry);
+  for(const part of parts)t.weekLog[part.menu]=(t.weekLog[part.menu]||0)+.5;
   for (const p of ownPlayers(state)) {
     const progress=t.progress[p.id], cond=p.play.cond;
     if(!isActivePlayer(p)){cond.fatigue=clamp(cond.fatigue-18,0,100);continue;}
     if (entry.menu==='match') cond.fatigue=clamp(cond.fatigue-(progress.matchDay===day ? 5 : 8),0,100);
-    else if (entry.menu==='rest') cond.fatigue=clamp(cond.fatigue-18,0,100);
     else {
-      const effort=INTENSITIES[entry.intensity];
       const quality=clamp(1-cond.fatigue/130,.25,1), work=.5+p.pers.work/100;
       const timing=p.growth==='early' ? [1.2,1,.8][p.grade-1] : p.growth==='late' ? [.8,1,1.2][p.grade-1] : 1;
       for(let k=0;k<NAB;k++) {
         const cap=Math.max(t.baseline[p.id][k],p.pot), room=clamp((cap-p.play.ab[k])/30,0,1.25);
-        progress.points[k]+=Math.round(weightFor(p,entry,k)*100*effort.gain*quality*work*timing*room);
+        const weight=parts.reduce((sum,e)=>sum+weightFor(p,e,k)*INTENSITIES[e.intensity].gain/2,0);
+        progress.points[k]+=Math.round(weight*100*quality*work*timing*room);
       }
-      cond.fatigue=clamp(cond.fatigue+Math.round(MENUS[entry.menu].load*effort.load)-6,0,100);
+      const load=parts.reduce((sum,e)=>sum+(e.menu==='rest'?-18:Math.round(MENUS[e.menu].load*INTENSITIES[e.intensity].load)-6)/2,0);
+      cond.fatigue=clamp(cond.fatigue+load,0,100);
     }
     const target=hash4(state.meta.seed,PURPOSE.form,hashStr(p.id),day)%7-3;
     cond.form=clamp(Math.trunc((cond.form*2+target)/3),-3,3)||0;
@@ -176,11 +189,12 @@ export function markGrowthRead(state) {
 }
 export function validateTraining(state) {
   const t=state.club.training, integer=n=>Number.isSafeInteger(n)&&n>=0;
-  if (!Array.isArray(t.week)||t.week.length!==7||!t.week.every(validEntry)||!t.overrides||Array.isArray(t.overrides)||
-      !Array.isArray(t.patterns)||t.patterns.length>5||t.patterns.some(p=>!p||typeof p.name!=='string'||!p.name.trim()||p.name.length>20||!Array.isArray(p.week)||p.week.length!==7||!p.week.every(validEntry))||
+  const valid=e=>validPlan(e)&&(state.meta.schemaVersion<7||validEntry(e.pm));
+  if (!Array.isArray(t.week)||t.week.length!==7||!t.week.every(valid)||!t.overrides||Array.isArray(t.overrides)||
+      !Array.isArray(t.patterns)||t.patterns.length>5||t.patterns.some(p=>!p||typeof p.name!=='string'||!p.name.trim()||p.name.length>20||!Array.isArray(p.week)||p.week.length!==7||!p.week.every(valid))||
       !integer(t.startedDay)||t.startedDay>state.clock.day||!Number.isSafeInteger(t.lastDay)||t.lastDay<t.startedDay-1||t.lastDay>=state.clock.day||!t.progress||!t.baseline||!t.weekLog) return false;
-  if(new Set(t.patterns.map(p=>p.name)).size!==t.patterns.length || Object.entries(t.weekLog).some(([key,n])=>(!Object.hasOwn(MENUS,key)&&key!=='match')||!integer(n)||n>7)) return false;
-  if(Object.entries(t.overrides).some(([day,e])=>!integer(+day)||+day<state.clock.day||!validEntry(e))) return false;
+  if(new Set(t.patterns.map(p=>p.name)).size!==t.patterns.length || Object.entries(t.weekLog).some(([key,n])=>(!Object.hasOwn(MENUS,key)&&key!=='match')||!Number.isSafeInteger(n*2)||n<0||n>7)) return false;
+  if(Object.entries(t.overrides).some(([day,e])=>!integer(+day)||+day<state.clock.day||!valid(e))) return false;
   for(const p of ownPlayers(state)) {
     const b=t.baseline[p.id], a=t.progress[p.id];
     if(!Array.isArray(b)||b.length!==NAB||b.some(v=>!integer(v)||v>200)||!a||

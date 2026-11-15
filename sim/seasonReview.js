@@ -55,7 +55,7 @@ export function validPeriodSummary(s,persons) {
   return !!s&&integer(s.from)&&integer(s.to)&&s.to>=s.from&&!!s.tally&&
     ['played','win','draw','loss','gf','ga','pkWin','pkLoss'].every(k=>integer(s.tally[k]))&&
     s.tally.played===s.tally.win+s.tally.draw+s.tally.loss&&
-    s.menus&&typeof s.menus==='object'&&!Array.isArray(s.menus)&&Object.values(s.menus).every(integer)&&
+    s.menus&&typeof s.menus==='object'&&!Array.isArray(s.menus)&&Object.values(s.menus).every(n=>Number.isSafeInteger(n*2)&&n>=0)&&
     Array.isArray(s.changes)&&s.changes.every(c=>Array.isArray(c)&&c.length===4&&persons[c[0]]&&
       integer(c[1])&&c[1]<32&&integer(c[2])&&integer(c[3])&&c[2]<=c[3]&&c[3]<=200);
 }

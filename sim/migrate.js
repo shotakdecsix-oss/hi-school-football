@@ -1,7 +1,7 @@
 import { SCHEMA_VERSION } from './state.js';
 import { NAME_MATERIALS } from './materials.js';
 import { addOwnSquad } from './players.js';
-import { initializeTraining } from './training.js';
+import { initializeTraining, upgradeTrainingPlans } from './training.js';
 import {initializeRecruiting,ensureCandidates} from './recruiting.js';
 // n→n+1。既存のv1セーブは日付・種・通知などを保って部員を追加する。
 export const migrations = {
@@ -29,6 +29,11 @@ export const migrations = {
   5: state => {
     initializeRecruiting(state);ensureCandidates(state);
     state.meta.schemaVersion=6;
+    return state;
+  },
+  6: state => {
+    upgradeTrainingPlans(state);
+    state.meta.schemaVersion=7;
     return state;
   }
 };

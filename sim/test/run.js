@@ -120,6 +120,7 @@ await import('./seasonTransition.js');
 await import('./recruiting.js');
 await import('./dashboardTraining.js');
 await import('./coach.js');
+await import('./coachFeedback.js');
 await import('./pwa.js');
 await import('./refreshPwa.js');
 console.log(`PASS ${passed} core groups + friendly/competition/training integration`);

@@ -44,7 +44,6 @@ function App() {
   const confirmDialog = useRef(), [question, setQuestion] = useState(null);
   const settings=useRef(),[animation,setAnimation]=useState(null);
   const [reviewOpen,setReviewOpen]=useState(false),[newsId,setNewsId]=useState(null),[chosenFixture,setChosenFixture]=useState(null);
-  const animationContinue=useRef(null);
   const measuredAt=useRef(performance.now());
   const visible=useRef(!document.hidden);
   function measure() {
@@ -122,8 +121,7 @@ function App() {
       await save(result.state);
       if(!force){
         setAnimation({day:before.clock.day,plan:menuForDay(before,before.clock.day),changes:result.state.inbox.filter(e=>e.kind==='growth'&&e.day===result.state.clock.day).flatMap(e=>e.params.changes)});
-        await new Promise(resolve=>{const timer=setTimeout(resolve,3200);animationContinue.current=()=>{clearTimeout(timer);resolve();};});
-        animationContinue.current=null;
+        await new Promise(resolve=>setTimeout(resolve,3200));
       }
       display(result.state);setAnimation(null);
       if(seasonEnded(result.state))setReviewOpen(true);
@@ -154,7 +152,7 @@ function App() {
   async function title() {  await perform(async()=>{await save(current.current);display(null);settings.current?.close();setMessage('');setError('');}); }
   function saves() {  refresh().catch(e => setError(e.message)); dialog.current.showModal(); }
   async function saveSetup(setup) {
-    return perform(async () => { const state = saveBaseSetup(current.current, setup); await save(state); display(state); });
+    return perform(async () => { const state = saveBaseSetup(current.current, setup); state.archive.records[`setup:${calendar(state.clock.day).season}`]={day:state.clock.day}; await save(state); display(state); });
   }
   async function changeTraining(action) {
      return perform(async()=>{const state=syncCoach(action(current.current));await save(state);display(state);});
@@ -223,7 +221,7 @@ function App() {
         ${error?html`<div class="app-error" role="alert">${error}<button aria-label="エラーを閉じる" onClick=${()=>setError('')}>閉じる</button></div>`:null}
         ${pending?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} state=${game}/>`:page==='戦術'?html`<${TacticsScreen} state=${game} busy=${busy} onSave=${saveSetup}/>`:page==='試合'?html`<${MatchesHub} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId} onChange=${changeTraining} onReview=${()=>setReviewOpen(true)} ended=${ended}/>`}
       </div>`}
-    ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} state=${game} changes=${animation.changes} onContinue=${()=>animationContinue.current?.()}/>`:null}
+    ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} state=${game} changes=${animation.changes}/>`:null}
     <dialog ref=${settings} aria-label="設定"><div class="dialog-heading"><h2>設定</h2><button onClick=${()=>settings.current.close()}>閉じる</button></div>
       ${game?html`<p>プレイ時間：${playTimeLabel(game.meta.playSec)}</p><div class="actions"><button disabled=${busy} onClick=${saves}>保存・読み込み</button><button disabled=${busy} onClick=${title}>タイトルへ戻る</button></div>`:null}
       <${PwaStatus} busy=${busy} playing=${!!match} onSave=${()=>perform(async()=>{if(current.current)await save(current.current);})}/>

@@ -47,6 +47,7 @@ export function MatchScreen({ session, record, onFinish, onClose }) {
   const [view, setView] = useState(null), [running, setRunning] = useState(false), [busy, setBusy] = useState(true);
   const [error, setError] = useState(''), [status, setStatus] = useState(replay ? '記録を照合中…' : 'キックオフの準備中…');
   const [speed, setSpeed] = useState(60), [stops, setStops] = useState({ [EVENT.GOAL]: true, [EVENT.HALF]: true });
+  const [autoWatch,setAutoWatch]=useState(true),[chanceSpeed,setChanceSpeed]=useState(2);
   const [minute, setMinute] = useState(''), [panel, setPanel] = useState('実況');
   const [tactics, setTactics] = useState(normTactics(session.input.teams[0].tactics));
   const [subSlot, setSubSlot] = useState(0), [subBench, setSubBench] = useState(0), [saved, setSaved] = useState(replay);
@@ -84,14 +85,14 @@ export function MatchScreen({ session, record, onFinish, onClose }) {
     const timer = setTimeout(async () => {
       const t = view.frame.t, target = minute !== '' ? +minute * 60 * HZ : Infinity;
       const until = Math.min(t + Math.max(1, Math.round(speed * HZ / 20)), target > t ? target : Infinity);
-      const v = await request('advance', { until, stops });
+      const v = autoWatch?await request('watch',{speed,chanceSpeed,target,stops}):await request('advance', { until, stops });
       if (v && (v.stopped || v.finished || v.frame.t === target)) {
         setRunning(false); setStatus(v.finished ? '試合終了' : v.stopped === EVENT.HALF ? 'ハーフタイム。交代・指示を変更できます。' : '区切りで停止しました。');
         if (v.frame.t === target) setMinute('');
       }
     }, 50);
     return () => clearTimeout(timer);
-  }, [running, view?.frame.t, speed, stops, minute]);
+  }, [running, view?.frame.t, speed, stops, minute,autoWatch,chanceSpeed]);
   useEffect(() => {
     const pause = () => { setRunning(false); };
     document.addEventListener('visibilitychange', pause); window.addEventListener('blur', pause);
@@ -121,8 +122,8 @@ export function MatchScreen({ session, record, onFinish, onClose }) {
   let pitch = f ? actorsSvg(f) : '';
   if (f) { let i = 0; pitch = pitch.replace(/(<text\b[^>]*>)[^<]*(<\/text>)/g, (_, a, b) => a + view.players[Math.floor(i / 11)][i++ % 11].no + b); }
   return html`<main class="match-screen">
-    <header class="match-score"><span class="match-title" title=${session.title || '練習試合'}>${replay ? '記録再生' : session.title || '練習試合'}${rules.ko ? '（仮規定）' : ''}</span><strong><span class="home-dot">●</span> 自校 ${score[0]} - ${score[1]} 相手 <span class="away-dot">●</span></strong><span class="match-clock">${f ? f.half === 5 ? 'PK戦' : timeLabel(f.t) : '―'} ${f?.half === 5 ? `${f.pk.join('-')} ` : ''}${view?.finished ? '終了' : running ? '進行中' : '停止'}</span>
-      <select aria-label="再生速度" value=${speed} onChange=${e => setSpeed(+e.currentTarget.value)}>${[1, 10, 30, 60, 180, 600].map(n => html`<option value=${n}>×${n}</option>`)}</select></header>
+    <header class="match-score"><span class="match-title" title=${session.title || '練習試合'}>${replay ? '記録再生' : session.title || '練習試合'}${rules.ko ? '（仮規定）' : ''}</span><strong><span class="home-dot">●</span> 自校 ${score[0]} - ${score[1]} 相手 <span class="away-dot">●</span></strong><span class="match-clock">${f ? f.half === 5 ? 'PK戦' : timeLabel(f.t) : '―'} ${f?.half === 5 ? `${f.pk.join('-')} ` : ''}${view?.finished ? '終了' : running ? view?.chance?'チャンス ×'+view.watchSpeed:'進行中' : '停止'}</span>
+      <select aria-label="再生速度" value=${speed} onChange=${e => setSpeed(+e.currentTarget.value)}>${[1, 2, 5, 10, 30, 60, 180, 600].map(n => html`<option value=${n}>×${n}</option>`)}</select></header>
     <section class="match-pitch"><svg viewBox=${VIEWBOX} role="img" aria-label="試合の2Dピッチ" preserveAspectRatio="xMidYMid meet"><g dangerouslySetInnerHTML=${{ __html: pitchSvg() + pitch }} /></svg>
       ${f?.own >= 0 ? html`<div class="ball-holder">ボール保持：${view.players[Math.floor(f.own / 11)][f.own % 11].no} ${view.players[Math.floor(f.own / 11)][f.own % 11].name}</div>` : null}
       ${!f && record ? html`<div class="summary-overlay"><h2>${score.join(' - ')}</h2><p>${record.res.pk ? `PK ${record.res.pk.join('-')}（ホーム・アウェイ順）` : ''}</p><p>保存された試合結果</p></div>` : null}
@@ -137,7 +138,7 @@ export function MatchScreen({ session, record, onFinish, onClose }) {
           <label>入れる控え<select aria-label="入れる控え" value=${subBench} disabled=${!canIntervene} onChange=${e => setSubBench(+e.currentTarget.value)}>${session.input.teams[0].bench.map((p, i) => html`<option value=${i} disabled=${reserved.some(c => c.bench === i)}>${p.no} ${p.name}${reserved.some(c => c.bench === i) ? '（予約・出場済）' : ''}</option>`)}</select></label>
           <button class="primary" disabled=${!canIntervene} onClick=${() => request('sub', { slot: subSlot, bench: subBench }, '交代を予約しました。次の中断で入ります。')}>交代を予約</button>
           ${reserved.map(c => html`<p class="muted">${timeLabel(c.t)} ${session.input.teams[0].bench[c.bench].name}：${view.events.some(e => e[1] === EVENT.SUB && e[2] === 0 && e[3] === c.slot && e[4] === c.bench) ? '処理済（実況を確認）' : '次の中断待ち'}</p>`)}` : html`
-          <p>自動停止する場面</p>${[[EVENT.GOAL, 'ゴール'], [EVENT.SHOT, 'シュート'], [EVENT.HALF, 'ハーフタイム']].map(([id, text]) => html`<label class="stop-row"><input type="checkbox" checked=${!!stops[id]} onChange=${e => setStops({ ...stops, [id]: e.currentTarget.checked })} />${text}</label>`)}
+          <label class="stop-row"><input type="checkbox" checked=${autoWatch} onChange=${e=>setAutoWatch(e.currentTarget.checked)}/>チャンスだけ低速</label><label>チャンス速度<select aria-label="チャンス速度" value=${chanceSpeed} onChange=${e=>setChanceSpeed(+e.currentTarget.value)}><option value="1">×1</option><option value="2">×2</option></select></label><p class="muted">シュート・PKの3秒前から2秒後を低速で観戦します。通常の速さは上の倍率で設定。</p><p>自動停止する場面</p>${[[EVENT.GOAL, 'ゴール'], [EVENT.SHOT, 'シュート'], [EVENT.HALF, 'ハーフタイム']].map(([id, text]) => html`<label class="stop-row"><input type="checkbox" checked=${!!stops[id]} onChange=${e => setStops({ ...stops, [id]: e.currentTarget.checked })} />${text}</label>`)}
           <label>指定時間（分）<input aria-label="指定時間（分）" type="number" min="1" max=${maxMinute} step="1" value=${minute} onInput=${e => { const n = +e.currentTarget.value; setMinute(e.currentTarget.value === '' ? '' : String(Math.max(1, Math.min(maxMinute, Math.round(n || 1))))); }} /></label><p class="muted">現在より先の時刻で停止します。</p>`}
       </div>
     </aside>

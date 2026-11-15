@@ -2,6 +2,7 @@ import { createStore } from '../store.js';
 import { newGame } from '../state.js';
 import { advanceDay } from '../advance.js';
 import { pack, exportSave, readSaveFile } from '../save.js';
+import { ownPlayers } from '../players.js';
 
 const output = document.getElementById('result');
 const lines = [];
@@ -55,5 +56,28 @@ try {
   const batch = [advanceDay(state).state]; batch.push(advanceDay(batch[0]).state);
   await Promise.all(batch.map(s => store.save(s)));
   assert(equal((await store.latest()).state, batch[1]), '連続書き込みの順序を維持');
+  const legacy = await (await fetch('../fixtures/v1.json')).json();
+  legacy.world.clock.day = 120;
+  const migrated = await store.importData(legacy);
+  assert(migrated.clock.day === 120 && ownPlayers(migrated).length === 36, 'v1から日付を保ち36人を追加');
+  const req = indexedDB.open(dbName, 1);
+  const backup = await new Promise((resolve, reject) => {
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result, tx = db.transaction('chunks');
+      const row = tx.objectStore('chunks').get(['backup', 'world']);
+      tx.oncomplete = () => { db.close(); resolve(row.result.value); };
+      tx.onabort = () => reject(tx.error);
+    };
+  });
+  assert(backup.schemaVersion === 1 && backup.world.clock.day === 120 && Object.keys(backup.world.persons).length === 0, '移行前の原本をbackupへ退避');
+  assert(equal((await store.latest()).state, migrated), '移行後の部員と日付を再読込');
+  lines.push(`保存量 ${new TextEncoder().encode(JSON.stringify(pack(migrated))).length} bytes`);
+  const times = [];
+  for (let i = 0; i < 10; i++) {
+    const start = performance.now(); await store.save(migrated); times.push(performance.now() - start);
+  }
+  times.sort((a, b) => a - b);
+  lines.push(`ブラウザ保存10回 中央値 ${((times[4] + times[5]) / 2).toFixed(1)}ms 最大 ${times[9].toFixed(1)}ms（この端末のみ）`);
   lines.push('PASS browser storage'); output.textContent = lines.join('\n');
 } catch (e) { output.textContent = `${lines.join('\n')}\nFAIL ${e.message}\n${e.stack}`; }

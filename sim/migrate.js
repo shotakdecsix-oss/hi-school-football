@@ -1,6 +1,14 @@
 import { SCHEMA_VERSION } from './state.js';
-// n→n+1。公開済みの移行は消さない。v1は最初の形式なのでまだ空。
-export const migrations = {};
+import { NAME_MATERIALS } from './materials.js';
+import { addOwnSquad } from './players.js';
+// n→n+1。既存のv1セーブは日付・種・通知などを保って部員を追加する。
+export const migrations = {
+  1: state => {
+    addOwnSquad(state, NAME_MATERIALS);
+    state.meta.schemaVersion = 2;
+    return state;
+  }
+};
 export function migrate(state, target = SCHEMA_VERSION, steps = migrations) {
   let next = structuredClone(state);
   const version = next?.meta?.schemaVersion;

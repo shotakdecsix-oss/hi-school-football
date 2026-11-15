@@ -19,15 +19,28 @@ export function checkState(s) {
     if (typeof id !== 'string' || !Object.hasOwn(table, id)) errors.push(`${label}の参照先がありません`);
   };
   ref(s.schools, s.ownSchool, '自校', true);
+  if (s.meta.schemaVersion >= 2 && s.ownSchool === null) errors.push('自校がありません');
   ref(s.persons, s.manager.person, '監督', true);
   for (const [id, school] of Object.entries(s.schools)) {
     if (!object(school) || school.id !== id || !Array.isArray(school.roster)) { errors.push(`学校${id}が不正です`); continue; }
     for (const p of school.roster) ref(s.persons, p, '部員');
+    if (new Set(school.roster).size !== school.roster.length) errors.push('部員名簿が重複しています');
+    for (const p of school.roster) if (s.persons[p]?.school !== id) errors.push('名簿と所属が一致しません');
     if (school.mgr != null) ref(s.persons, school.mgr, '学校監督');
   }
   for (const [id, p] of Object.entries(s.persons)) {
     if (!object(p) || p.id !== id) { errors.push(`人物${id}が不正です`); continue; }
     if (p.school != null) ref(s.schools, p.school, '所属学校');
+    if (!Array.isArray(p.name) || p.name.length !== 2 || p.name.some(x => typeof x !== 'string' || !x) ||
+        !Array.isArray(p.kana) || p.kana.length !== 2 || p.kana.some(x => typeof x !== 'string' || !x)) errors.push('人物名が不正です');
+    if (p.play) {
+      const play = p.play;
+      if (!Array.isArray(play.ab) || play.ab.length !== 32 || play.ab.some(x => !Number.isInteger(x) || x < 0 || x > 200)) errors.push('能力が不正です');
+      if (!object(play.pos) || Object.values(play.pos).some(x => !Number.isInteger(x) || x < 0 || x > 20)) errors.push('位置適性が不正です');
+      if (!Number.isInteger(p.grade) || p.grade < 1 || p.grade > 3 || !Number.isInteger(play.no) || play.no < 1 || !['A', 'B'].includes(play.squad)) errors.push('部員情報が不正です');
+      if (!object(play.body) || !Number.isFinite(play.body.h) || !Number.isFinite(play.body.w) || !['left', 'right'].includes(play.body.foot)) errors.push('身体情報が不正です');
+      if (!object(play.cond) || !Number.isFinite(play.cond.form) || !Number.isFinite(play.cond.fatigue) || play.cond.fatigue < 0 || play.cond.fatigue > 100) errors.push('状態が不正です');
+    }
   }
   for (const [id, c] of Object.entries(s.comps)) {
     if (!object(c) || c.id !== id || !Array.isArray(c.teams) || !Array.isArray(c.rounds)) { errors.push(`大会${id}が不正です`); continue; }

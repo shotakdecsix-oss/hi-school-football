@@ -4,8 +4,12 @@ import { newGame } from '../state.js';
 import { calendar, isLeapYear } from '../clock.js';
 import { advanceDay, nextEventDay } from '../advance.js';
 import { checkState } from '../check.js';
-import { pack, unpack, serialize, deserialize, exportSave, readSaveFile } from '../save.js';
+import { pack, unpack, unpackRaw, serialize, deserialize, exportSave, readSaveFile } from '../save.js';
 import { migrate } from '../migrate.js';
+import { ownPlayers, primaryPosition, addOwnSquad } from '../players.js';
+import { NAME_MATERIALS } from '../materials.js';
+import { dayFromDate } from '../clock.js';
+import { radarValues } from '../../ui/players.js';
 
 let passed = 0;
 async function test(name, fn) { await fn(); console.log(`OK ${name}`); passed++; }
@@ -54,13 +58,47 @@ await test('保存形式と復元、JSONとgzipファイル読み込み', async 
   assert.deepEqual(unpack(await readSaveFile(new Blob([serialize(state)]))), state);
   await assert.rejects(readSaveFile(new Blob(['not json'])));
 });
-await test('実際のv1サンプルを復元し、テスト用v2へ移行（公開版はv1のまま）', async () => {
+await test('v1セーブを原本・日付を保ってv2へ移行し、同じ部員を復元', async () => {
   const fixture = JSON.parse(await readFile(new URL('../fixtures/v1.json', import.meta.url), 'utf8'));
-  const before = unpack(fixture);
-  const upgraded = migrate(before, 2, { 1: s => { s.meta.schemaVersion = 2; return s; } });
+  const before = unpackRaw(fixture); before.clock.day = 120;
+  const upgraded = migrate(before);
   assert.equal(upgraded.meta.schemaVersion, 2); assert.equal(before.meta.schemaVersion, 1);
-  assert.throws(() => migrate(before, 2));
+  assert.equal(upgraded.clock.day, 120); assert.deepEqual(checkState(upgraded), []);
+  assert.deepEqual(upgraded.persons, newGame(before.meta.seed).persons);
+  assert.equal(fixture.meta.schemaVersion, 1); assert.deepEqual(fixture.world.persons, {});
+  assert.deepEqual(migrate(upgraded), upgraded);
+  assert.throws(() => migrate(before, 2, {}));
   assert.throws(() => migrate(before, 2, { 1: s => s }));
+});
+await test('36人・学年別12人・A/B・位置と能力の保存形式', () => {
+  const state = newGame(12345), players = ownPlayers(state);
+  assert.equal(players.length, 36); assert.deepEqual(newGame(12345), state);
+  assert.notDeepEqual(newGame(54321).persons, state.persons);
+  assert.deepEqual([1, 2, 3].map(g => players.filter(p => p.grade === g).length), [12, 12, 12]);
+  assert.deepEqual(['A', 'B'].map(s => players.filter(p => p.play.squad === s).length), [18, 18]);
+  assert.equal(players.filter(p => primaryPosition(p) === 'GK').length, 3);
+  assert.equal(players.filter(p => primaryPosition(p) === 'GK' && p.play.squad === 'A').length, 2);
+  assert.equal(new Set(players.map(p => p.name.join('|'))).size, 36);
+  assert.equal(new Set(players.map(p => p.play.no)).size, 36);
+  for (const p of players) {
+    assert.equal(p.play.ab.length, 32); assert.ok(p.play.ab.every(v => Number.isInteger(v) && v >= 10 && v <= 105));
+    assert.equal(p.play.pos[primaryPosition(p)], 20);
+    assert.ok(p.born >= dayFromDate(2011 - p.grade, 4, 2));
+    assert.ok(p.born < dayFromDate(2012 - p.grade, 4, 2));
+    assert.ok(p.play.ab[0] !== p.play.ab[1] || p.play.ab[1] !== p.play.ab[2]);
+    assert.equal(radarValues(p).length, 6);
+    assert.ok(radarValues(p).every(v => v.value >= 1 && v.value <= 20));
+  }
+  assert.equal(radarValues(players[0])[0].label, '反応');
+  assert.equal(radarValues(players[1])[0].label, '攻撃');
+  const old = structuredClone(state); addOwnSquad(state, NAME_MATERIALS); assert.deepEqual(state, old);
+});
+await test('部員の破損（配列・適性・所属）を拒否', () => {
+  const state = newGame(3), id = state.schools[state.ownSchool].roster[0];
+  state.persons[id].play.ab[0] = NaN; assert.ok(checkState(state).includes('能力が不正です'));
+  state.persons[id].play.ab[0] = 50; state.persons[id].play.pos.GK = 21;
+  assert.ok(checkState(state).includes('位置適性が不正です'));
+  state.persons[id].school = 's404'; assert.ok(checkState(state).includes('名簿と所属が一致しません'));
 });
 await test('未来版・壊れた形式・参照・日付を拒否', () => {
   const future = pack(newGame(3)); future.schemaVersion = future.meta.schemaVersion = 99;

@@ -5,6 +5,7 @@ import { calendar, dateLabel } from '../sim/clock.js';
 import { checkState } from '../sim/check.js';
 import { createStore } from '../sim/store.js';
 import { exportSave, readSaveFile, serialize } from '../sim/save.js';
+import { PlayersScreen } from './players.js';
 
 const store = createStore();
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
@@ -136,7 +137,7 @@ function App() {
     <input ref=${fileInput} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${importFile} />
     ${!game ? html`
       <main class="title-screen">
-        <section><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>高校サッカー監督</h1><p>春から始まる、監督の一年。</p><p class="muted">神奈川 · 公立 · 弱小<br />2026年4月1日から</p><p class="muted">開発中：日進行と保存まで遊べます。</p></section>
+        <section><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>高校サッカー監督</h1><p>春から始まる、監督の一年。</p><p class="muted">神奈川 · 公立 · 弱小<br />2026年4月1日から</p><p class="muted">開発中：部員・能力と日進行を確認できます。</p></section>
         <section class="title-actions" aria-label="ゲーム開始">
           <button class="primary" disabled=${busy || !ready} onClick=${startNew}>新しく始める</button>
           <button disabled=${busy || !canContinue} onClick=${() => resume()}>続きから</button>
@@ -148,10 +149,10 @@ function App() {
       <div class="shell">
         <header class="bar"><strong>${season}年度 · ${dateLabel(day)}</strong><span>次の試合：未定</span><span>資金：準備中</span></header>
         <nav class="nav" aria-label="画面切り替え">${NAV.map((n, i) => html`<button class=${page === n ? 'active' : ''} aria-current=${page === n ? 'page' : null} onClick=${() => { stop(); setPage(n); }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]} /></svg>${n}</button>`)}</nav>
-        <main class="main">
+        ${page === '選手' ? html`<${PlayersScreen} state=${game} />` : html`<main class="main">
           ${page === 'ホーム' ? html`
             <section class="card inbox" aria-label="受信箱"><div class="inbox-head"><h2>受信箱</h2><span>すべて ${game.inbox.length}</span></div>
-              <div class="empty"><strong>${needsResponse(game) ? '要対応の通知があります' : '新しいお知らせはありません'}</strong><p>神奈川 · 公立 · 弱小</p><p>通算 ${day} 日</p><p>部員・試合・練習は、次の段階で加わります。</p></div>
+              <div class="empty"><strong>${needsResponse(game) ? '要対応の通知があります' : '新しいお知らせはありません'}</strong><p>神奈川 · 公立 · 弱小</p><p>通算 ${day} 日</p><p>部員36人。「選手」で確認できます。</p><p>試合・練習は、次の段階で加わります。</p></div>
             </section>
           ` : html`<h2>${page}</h2><section class="card"><h3>準備中</h3><p>この画面は、これから追加します。</p></section>`}
         </main>
@@ -164,7 +165,7 @@ function App() {
             <button disabled=${busy} onClick=${() => advance(true)}>強制進行</button>
             <button disabled=${busy} onClick=${download}>書き出し</button><button disabled=${busy} onClick=${() => fileInput.current.click()}>読み込み</button>
           </section>` : null}
-        </aside>
+        </aside>`}
         <footer class="footer"><div role="status" class=${`status ${error ? 'error' : ''}`}>${error || (busy ? '保存中…' : message)}</div>
           <button class="primary" disabled=${needsResponse(game)} aria-label="1日進行（長押しで連続）"
             onPointerDown=${beginHold} onPointerUp=${endHold} onPointerCancel=${stop} onLostPointerCapture=${stop}
@@ -173,6 +174,7 @@ function App() {
       </div>`}
     <dialog ref=${dialog} onClose=${stop}>
       <div class="dialog-heading"><h2>保存・読み込み</h2><button onClick=${() => dialog.current.close()}>閉じる</button></div>
+      ${game ? html`<p class="muted">保存量 ${new TextEncoder().encode(serialize(game)).length.toLocaleString()} bytes ／ 直近の保存 ${saveMs === null ? '未計測' : `${saveMs.toFixed(1)} ms`}</p>` : null}
       ${[1, 2, 3].map(n => {
         const id = `manual${n}`, slot = slots.find(s => s.id === id);
         return html`<section class="slot"><strong>手動 ${n}</strong><p>${slot ? dateLabel(slot.day) : '空の保存枠'}</p><div class="actions">

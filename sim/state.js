@@ -1,8 +1,10 @@
-export const SCHEMA_VERSION = 1;
+import { NAME_MATERIALS } from './materials.js';
+import { addOwnSquad } from './players.js';
+export const SCHEMA_VERSION = 2;
 export function newGame(seed, start = { pref: 'kanagawa', schoolKind: 'public', level: 'weak' }) {
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('種が不正です');
   if (start.pref !== 'kanagawa' || start.schoolKind !== 'public' || start.level !== 'weak') throw new Error('開始条件は神奈川・公立・弱小です');
-  return {
+  return addOwnSquad({
     meta: { schemaVersion: SCHEMA_VERSION, engineVersion: 0, dataVersion: 1, createdAt: null, playSec: 0,
       start: { ...start }, seed, nextId: { p: 1, s: 1, c: 1, m: 1, e: 1 } },
     clock: { day: 0 }, ownSchool: null,
@@ -12,5 +14,5 @@ export function newGame(seed, start = { pref: 'kanagawa', schoolKind: 'public', 
       actions: { day: 0, slots: [] }, delegate: {}, equipment: [] },
     comps: {}, matches: {}, recruit: { pool: [], obs: {}, offers: {}, pipes: {} }, inbox: [], arcs: [],
     archive: { seasons: [], records: {}, numbers: {}, growth: {}, replays: {} }
-  };
+  }, NAME_MATERIALS);
 }

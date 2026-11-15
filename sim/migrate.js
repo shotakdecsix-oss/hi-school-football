@@ -1,7 +1,9 @@
 import { SCHEMA_VERSION } from './state.js';
 import { NAME_MATERIALS } from './materials.js';
 import { addOwnSquad } from './players.js';
-import { initializeTraining } from './training.js';
+import { initializeTraining, upgradeTrainingPlans } from './training.js';
+import {initializeRecruiting,ensureCandidates} from './recruiting.js';
+import {tabTo6} from '../render/zoneedit.js';
 // n→n+1。既存のv1セーブは日付・種・通知などを保って部員を追加する。
 export const migrations = {
   1: state => {
@@ -17,6 +19,33 @@ export const migrations = {
   3: state => {
     initializeTraining(state);
     state.meta.schemaVersion = 4;
+    return state;
+  },
+  4: state => {
+    // 既存のPerson/Archiveの入れ物で卒業生・年度記録を扱う版へ。
+    // 過去の引退・入部・年度更新は捏造しない。既存の能力・試合・日付を保持する。
+    state.meta.schemaVersion=5;
+    return state;
+  },
+  5: state => {
+    initializeRecruiting(state);ensureCandidates(state);
+    state.meta.schemaVersion=6;
+    return state;
+  },
+  6: state => {
+    upgradeTrainingPlans(state);
+    state.meta.schemaVersion=7;
+    return state;
+  },
+  7: state => {
+    state.club.coach={friendly:'monthly',goal:null};
+    state.meta.schemaVersion=8;
+    return state;
+  },
+  8: state => {
+    // v23の公開変換を使い、現役の基本戦術だけを6行へ移す。過去試合の入力は触らない。
+    for(const tactic of state.club.tactics)if(tactic.zones)tactic.zones=tabTo6(tactic.zones);
+    state.meta.schemaVersion=9;
     return state;
   }
 };

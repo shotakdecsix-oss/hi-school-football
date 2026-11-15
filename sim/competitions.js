@@ -1,16 +1,17 @@
 import { calendar, dayFromDate } from './clock.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
 import { PURPOSE } from './rng.js';
-import { ownPlayers, roleScore } from './players.js';
+import { ownPlayers, roleScore, isActivePlayer } from './players.js';
 import { TEST_PROFILE } from './seasonProfile.js';
-import { prepareFriendly, matchRecord } from './friendly.js';
+import { prepareFriendly, matchRecord, baseSetup, saveBaseSetup } from './friendly.js';
+import {retireSeniors} from './generation.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { recordTrainingMatch } from './training.js';
 
 const alloc = (s, type) => `${type}${(s.meta.nextId[type]++).toString(36)}`;
 export const isOwnMatch = (s, m) => m.home === s.ownSchool || m.away === s.ownSchool;
 export const opponentId = (s, m) => m.home === s.ownSchool ? m.away : m.home;
-export const seasonCompetitions = s => Object.values(s.comps).filter(c => c.profile);
+export const seasonCompetitions = (s,year=calendar(s.clock.day).season) => Object.values(s.comps).filter(c => c.profile&&c.season===year);
 export function dueMatch(state) {
   return Object.values(state.matches).filter(m => isOwnMatch(state, m) && m.res === null && m.day <= state.clock.day)
     .sort((a, b) => a.day - b.day || a.id.localeCompare(b.id))[0] || null;
@@ -21,7 +22,7 @@ export function nextOwnMatch(state) {
 }
 export function powerOf(state, id) {
   if (id !== state.ownSchool) return state.schools[id].power;
-  const players = ownPlayers(state);
+  const players = ownPlayers(state).filter(isActivePlayer);
   return players.reduce((n, p) => n + roleScore(p) / 10, 0) / players.length;
 }
 function draw(state, teams, target) {
@@ -77,14 +78,16 @@ export function settleCompetitions(state) {
   }
 }
 export function createSeason(initial, profile = TEST_PROFILE) {
-  if (initial.clock.day !== 0 || seasonCompetitions(initial).length) throw new Error('年間日程は新しく始めたゲームで作成します');
+  const date=calendar(initial.clock.day);
+  if (date.month!==4||date.date!==1||seasonCompetitions(initial).length) throw new Error('年間日程は年度初日に一度だけ作成します');
   if (!Number.isInteger(profile.schoolCount) || profile.schoolCount < profile.leagueSize || profile.leagueSize < 2 || profile.leagueSize % 2 ||
       profile.leagueDates.length !== (profile.leagueSize - 1) * 2) throw new Error('リーグ構成が不正です');
   const state = structuredClone(initial), year = calendar(state.clock.day).season;
   const toDay = ([m, d]) => dayFromDate(m < 4 ? year + 1 : year, m, d);
-  const teams = [state.ownSchool], areas = ['横浜','川崎','横須賀','藤沢','相模原','小田原'];
-  state.schools[state.ownSchool].name = '横浜・試験01高校（自校・仮）';
-  for (let i = 1; i < profile.schoolCount; i++) {
+  const known=[...new Set(Object.values(state.comps).filter(c=>c.profile===profile.id).flatMap(c=>c.teams))].filter(id=>id!==state.ownSchool);
+  const teams = [state.ownSchool,...known.slice(0,profile.schoolCount-1)], areas = ['横浜','川崎','横須賀','藤沢','相模原','小田原'];
+  if(!known.length)state.schools[state.ownSchool].name = '横浜・試験01高校（自校・仮）';
+  for (let i = teams.length; i < profile.schoolCount; i++) {
     const id = alloc(state, 's'); teams.push(id);
     state.schools[id] = { id, name: `${areas[(i-1)%areas.length]}・試験${String(i+1).padStart(2,'0')}高校（仮）`,
       area: areas[(i-1)%areas.length], kind: i % 4 ? 'public' : 'private', detail: 'lazy', roster: [],
@@ -93,7 +96,7 @@ export function createSeason(initial, profile = TEST_PROFILE) {
   const leagueTeams = [state.ownSchool, ...draw(state, teams.slice(1), 'league').slice(0, profile.leagueSize - 1)];
   const league = { id: alloc(state, 'c'), code: 'league', name: '県リーグ・試験組（仮）', kind: 'league', season: year, level: 0,
     teams: leagueTeams, rounds: [], table: [], status: 'active', profile: profile.id,
-    plan: { days: profile.leagueDates.map(toDay), rules: structuredClone(profile.leagueRules), source: profile.leagueSource, note: profile.note, profileLabel: profile.label } };
+    plan: { days: profile.leagueDates.map(toDay), rules: structuredClone(profile.leagueRules), source: profile.leagueSource, note: profile.note, profileLabel: profile.label,sourceYear:2026 } };
   state.comps[league.id] = league; state.schools[state.ownSchool].league = league.id;
   const rotation = leagueTeams.slice(), first = [];
   for (let r = 0; r < rotation.length - 1; r++) {
@@ -109,7 +112,7 @@ export function createSeason(initial, profile = TEST_PROFILE) {
     const comp = { id: alloc(state, 'c'), code: def.code, name: def.name, kind: 'cup', season: year, level: 0,
       teams: participants, rounds: [], bracket: [], table: [], status: 'active', champion: null, profile: profile.id,
       plan: { days: def.dates.map(toDay), rules: structuredClone(def.rules), finalRules: structuredClone(def.finalRules || def.rules),
-        maxGrade: def.maxGrade || 3, source: def.source, note: profile.note, profileLabel: profile.label } };
+        maxGrade: def.maxGrade || 3, source: def.source, note: profile.note, profileLabel: profile.label,sourceYear:2026 } };
     state.comps[comp.id] = comp;
     const shuffled = draw(state, participants, comp.id);
     const size = 2 ** Math.ceil(Math.log2(shuffled.length));
@@ -148,9 +151,18 @@ export function resolveOtherMatches(state) {
     again = Object.values(state.matches).some(m => !m.res && !isOwnMatch(state,m) && m.day <= state.clock.day);
   }
 }
+export function processRetirement(state) {
+  const cup=seasonCompetitions(state).find(c=>c.code==='championship');
+  if(!cup)return false;
+  const own=Object.values(state.matches).filter(m=>m.comp===cup.id&&isOwnMatch(state,m));
+  const ended=own.some(m=>m.res&&winnerOf(m)!==state.ownSchool);
+  if(!ended||!retireSeniors(state))return false;
+  const repaired=saveBaseSetup(state,baseSetup(state));state.club.lineup=repaired.club.lineup;state.club.tactics=repaired.club.tactics;
+  return true;
+}
 export function eligibleFor(state, fixture) {
   const max = state.comps[fixture?.comp]?.plan?.maxGrade || 3;
-  return p => p.grade <= max;
+  return p => isActivePlayer(p)&&p.grade <= max;
 }
 export function prepareOfficial(state, setup, fixtureId) {
   const fixture = state.matches[fixtureId];
@@ -184,5 +196,6 @@ export function completeOfficial(state, session, result) {
   next.meta.engineVersion = result.engine;
   recordTrainingMatch(next,result);
   resolveOtherMatches(next);
+  processRetirement(next);
   return next;
 }

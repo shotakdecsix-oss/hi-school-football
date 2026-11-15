@@ -1,0 +1,56 @@
+import {calendar,dayFromDate} from './clock.js';
+import {createSeason,seasonCompetitions} from './competitions.js';
+import {seasonEnded,seasonReview,processReports} from './seasonReview.js';
+import {ownPlayers,addPlayers,assignSquads,primaryPosition} from './players.js';
+import {processTrainingDay,initializePlayerTraining} from './training.js';
+import {addGenerationNotice} from './generation.js';
+import {baseSetup,saveBaseSetup} from './friendly.js';
+import {NAME_MATERIALS} from './materials.js';
+import {ensureCandidates,enrollRecruits} from './recruiting.js';
+
+export function transitionReason(state) {
+  if(!seasonEnded(state))return '年度末の3月31日だけ更新できます';
+  if(state.inbox.some(e=>e.need&&!e.done))return '先に届いている報告を確認してください';
+  const comps=seasonCompetitions(state);
+  if(comps.some(c=>c.status!=='complete')||Object.values(state.matches).some(m=>!m.res&&state.comps[m.comp]?.season===calendar(state.clock.day).season))return '今季の未消化試合・未完了大会があります';
+  if(state.archive.seasons.some(s=>s.year===calendar(state.clock.day).season))return 'この年度は更新済みです';
+  return '';
+}
+export function startNextSeason(state) {
+  const reason=transitionReason(state);if(reason)throw new Error(reason);
+  const next=structuredClone(state),year=calendar(state.clock.day).season;
+  if(next.club.coach?.goal){next.archive.records[`goal:${year}`]=structuredClone(next.club.coach.goal);next.club.coach.goal=null;}
+  ensureCandidates(next);
+  // 3月31日の練習も一度だけ終える。旧年度の人員・学年で処理する。
+  next.clock.day=dayFromDate(year+1,4,1);
+  processTrainingDay(next,state.clock.day);
+  processReports(next,state.clock.day);
+  const review=seasonReview(next,year),squad=ownPlayers(next).map(p=>[p.id,p.play.no,primaryPosition(p),p.grade]);
+  next.archive.seasons.push({year,results:review.competitions.map(c=>({comp:c.id,...(c.rank?{rank:c.rank}:{round:c.played})})),squad,captain:null,awards:[],notes:[]});
+  next.archive.records[`season:${year}`]={...structuredClone(review),playSec:next.meta.playSec};
+  const graduates=ownPlayers(next).filter(p=>p.grade===3).map(p=>p.id);
+  for(const id of graduates){
+    const p=next.persons[id];p.status='graduate';p.school=null;p.grade=null;
+    p.life.now={kind:'graduate',org:null,role:'undecided'};
+    p.life.log.push([year,'graduation',{day:state.clock.day,school:state.ownSchool}]);
+    delete next.club.training.progress[id];delete next.club.training.baseline[id];
+  }
+  next.schools[next.ownSchool].roster=next.schools[next.ownSchool].roster.filter(id=>!graduates.includes(id));
+  for(const p of ownPlayers(next)){
+    p.grade++;p.play.season={apps:0,min:0,g:0,a:0};
+    p.life.log.push([year+1,'promotion',{day:next.clock.day,grade:p.grade}]);
+    next.club.training.baseline[p.id]=p.play.ab.slice();
+  }
+  const recruited=enrollRecruits(next,year+1);
+  const general=addPlayers(next,NAME_MATERIALS,next.ownSchool,Array(recruited.roles.length).fill(1),year+1,recruited.roles);
+  const entrants=[...recruited.joined,...general];
+  next.schools[next.ownSchool].roster.push(...general);
+  for(const id of entrants)initializePlayerTraining(next,next.persons[id]);
+  assignSquads(next);
+  next.club.actions={day:next.clock.day,slots:[]};
+  // 週予定・パターン・端数・未決済の練習ポイントは保持。過去の試合入力も変更しない。
+  let prepared=createSeason(next);
+  prepared=saveBaseSetup(prepared,baseSetup(prepared));
+  addGenerationNotice(prepared,'generation',{year:year+1,graduates,entrants,recruited:recruited.joined});
+  return prepared;
+}

@@ -2,13 +2,14 @@ import { calendar, dayFromDate } from './clock.js';
 import { seasonCompetitions, isOwnMatch } from './competitions.js';
 
 export const SEASON_END = dayFromDate(2027,3,31);
-export function seasonEnded(state) { return seasonCompetitions(state).length>0 && state.clock.day>=SEASON_END; }
+export const seasonEndDay=state=>dayFromDate(calendar(state.clock.day).season+1,3,31);
+export function seasonEnded(state) { return seasonCompetitions(state).length>0 && state.clock.day>=seasonEndDay(state); }
 export function pendingReports(state) {
-  return state.inbox.filter(e=>['growth','monthly'].includes(e.kind)&&e.need&&!e.done);
+  return state.inbox.filter(e=>['growth','monthly','retirement','generation','recruiting'].includes(e.kind)&&e.need&&!e.done);
 }
 export function acknowledgeReport(state,id) {
   const next=structuredClone(state), item=next.inbox.find(e=>e.id===id);
-  if (!item || !['growth','monthly'].includes(item.kind)) throw new Error('報告がありません');
+  if (!item || !['growth','monthly','retirement','generation','recruiting'].includes(item.kind)) throw new Error('報告がありません');
   item.done=true; return next;
 }
 // 期間は開始日を含み終了日を含まない。試合は実際に確定した結果のみ集計。
@@ -39,22 +40,22 @@ export function processReports(state,beforeDay) {
     state.inbox.push({id,day:to,kind:'monthly',params:periodSummary(state,from,to),need:true,done:false});
   }
 }
-export function seasonReview(state) {
-  const summary=periodSummary(state,0,Math.min(state.clock.day+1,SEASON_END+1));
-  const competitions=seasonCompetitions(state).map(c=>({name:c.name,status:c.status,
+export function seasonReview(state,year=calendar(state.clock.day).season) {
+  const summary=periodSummary(state,dayFromDate(year,4,1),Math.min(state.clock.day+1,dayFromDate(year+1,3,31)+1));
+  const competitions=seasonCompetitions(state,year).map(c=>({id:c.id,name:c.name,status:c.status,
     rank:c.kind==='league'?c.table.findIndex(r=>r[0]===state.ownSchool)+1:null,
     champion:c.champion===state.ownSchool,
     played:Object.values(state.matches).filter(m=>m.comp===c.id&&isOwnMatch(state,m)&&m.res).length}));
   const growth=Object.entries(state.club.training.baseline).map(([id,ab])=>({id,
     gain:state.persons[id].play.ab.reduce((sum,n,k)=>sum+n-ab[k],0)/10})).sort((a,b)=>b.gain-a.gain);
-  return {summary,competitions,growth};
+  return {year,summary,competitions,growth};
 }
 export function validPeriodSummary(s,persons) {
   const integer=n=>Number.isSafeInteger(n)&&n>=0;
   return !!s&&integer(s.from)&&integer(s.to)&&s.to>=s.from&&!!s.tally&&
     ['played','win','draw','loss','gf','ga','pkWin','pkLoss'].every(k=>integer(s.tally[k]))&&
     s.tally.played===s.tally.win+s.tally.draw+s.tally.loss&&
-    s.menus&&typeof s.menus==='object'&&!Array.isArray(s.menus)&&Object.values(s.menus).every(integer)&&
+    s.menus&&typeof s.menus==='object'&&!Array.isArray(s.menus)&&Object.values(s.menus).every(n=>Number.isSafeInteger(n*2)&&n>=0)&&
     Array.isArray(s.changes)&&s.changes.every(c=>Array.isArray(c)&&c.length===4&&persons[c[0]]&&
       integer(c[1])&&c[1]<32&&integer(c[2])&&integer(c[3])&&c[2]<=c[3]&&c[3]<=200);
 }

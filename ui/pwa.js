@@ -42,13 +42,13 @@ export function PwaStatus({busy,playing,onSave}) {
       worker.postMessage('activate',[channel.port2]);
     }catch(e){setNotice(`更新前の保存に失敗しました：${e.message}`);}
   }
-  return html`<div class="pwa-status" role="status" hidden=${playing}>
-    ${waiting?html`<button disabled=${busy||playing} onClick=${update}>保存して最新版に更新</button>`:null}
-    <details><summary>ホーム画面に追加・オフライン</summary><p>${notice||'オフライン準備中…'}</p>
+  return html`<section class="pwa-settings" aria-label="ホーム画面に追加・オフライン">
+    <h3>ホーム画面に追加・オフライン ${waiting?'／ 更新あり':''}</h3>
+      <p>ホーム画面からアプリとして起動し、準備完了後は通信なしでも遊べます。追加は任意です。</p>
+      ${waiting?html`<button disabled=${busy||playing} onClick=${update}>保存して最新版に更新</button>`:null}<p>${notice||'オフライン準備中…'}</p>
       <p>iPhone：Safariの共有から「ホーム画面に追加」。Android：ブラウザのメニューから「アプリをインストール」。</p>
       <p>初回は通信のある場所で「オフライン準備ができました」を確認してください。</p>
       ${install?html`<button onClick=${async()=>{await install.prompt();setInstall(null);}}>ホーム画面に追加</button>`:null}
       <button disabled=${busy} onClick=${()=>registration?.update().catch(()=>setNotice('更新の確認に失敗しました'))}>更新を確認</button>
-    </details>
-  </div>`;
+  </section>`;
 }

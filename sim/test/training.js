@@ -22,7 +22,7 @@ assert.equal(menuForDay(changeDay(planned,0,null),0).menu,'pass');
 let patterned=savePattern(planned,'パス強化');
 patterned=changeWeek(patterned,week('running'));
 patterned=loadPattern(patterned,'パス強化');
-assert.deepEqual(patterned.club.training.week,week('pass'));
+assert.deepEqual(patterned.club.training.week,week('pass').map(e=>({...e,pm:{...e}})));
 assert.deepEqual(deserialize(serialize(patterned)),patterned);
 assert.equal(initial.club.training.overrides[0],undefined);
 assert.throws(()=>changeDay(days(initial,1),0,{menu:'rest',intensity:'normal'}));
@@ -69,7 +69,7 @@ console.log('OK 交代前後の出場分・得点/アシスト・出場者の疲
 const fixture=JSON.parse(await readFile(new URL('../fixtures/v3.json',import.meta.url),'utf8'));
 const old=unpackRaw(fixture);old.clock.day=120;
 const migrated=migrate(old);
-assert.equal(migrated.meta.schemaVersion,4);assert.equal(old.meta.schemaVersion,3);
+assert.equal(migrated.meta.schemaVersion,9);assert.equal(old.meta.schemaVersion,3);
 assert.equal(migrated.clock.day,120);assert.equal(migrated.club.training.startedDay,120);
 assert.deepEqual(migrated.persons,old.persons);assert.deepEqual(migrated.matches,old.matches);assert.deepEqual(migrated.comps,old.comps);
 assert.deepEqual(checkState(migrated),[]);assert.deepEqual(migrate(migrated),migrated);
@@ -93,4 +93,4 @@ for(let seed=1;seed<=10;seed++) {
 }
 const average=gains.reduce((a,b)=>a+b)/gains.length;
 assert.ok(average>=1&&average<=2);
-console.log(`OK 365日・10種/外野手${gains.length}人のパス重点：平均+${average.toFixed(2)}、範囲+${Math.min(...gains).toFixed(1)}〜${Math.max(...gains).toFixed(1)}（ゲーム内試験、週5通常＋2休養・試合なし）`);
+console.log(`OK 365日・10種/フィールドプレイヤー${gains.length}人のパス重点：平均+${average.toFixed(2)}、範囲+${Math.min(...gains).toFixed(1)}〜${Math.max(...gains).toFixed(1)}（ゲーム内試験、週5通常＋2休養・試合なし）`);

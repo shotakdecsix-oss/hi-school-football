@@ -4,10 +4,11 @@ import { RULES } from '../data/rules.js';
 import { AB, NAB } from '../engine/abil.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
-import { ownPlayers, roleScore } from './players.js';
+import { ownPlayers, roleScore, positionScore, primaryPosition, isActivePlayer } from './players.js';
 import { PURPOSE } from './rng.js';
 import { calendar } from './clock.js';
 import { conditionFactor, recordTrainingMatch } from './training.js';
+import {ZONE_ROWS} from './zoneLayout.js';
 
 // FORMATIONSの役割・左右から、保存済みplay.posの位置へ変換する。
 export function slotPositions(formation) {
@@ -22,36 +23,40 @@ export function engineAbilities(player, pos) {
   return player.play.ab.map((value, i) => Math.min(20,Math.max(0,value / 10 * (i <= AB.CON ? factor : 1) * conditionFactor(player,i))));
 }
 export function automaticLineup(state, formation = '4-4-2', eligible = () => true) {
-  const pool = ownPlayers(state).filter(eligible), selected = [];
+  const pool = ownPlayers(state).filter(isActivePlayer).filter(eligible), selected = [];
   if (pool.length < 18) throw new Error('出場可能な選手が18人未満です');
   for (const pos of slotPositions(formation)) {
-    const candidates = pool.filter(p => !selected.includes(p.id));
-    candidates.sort((a, b) => (b.play.pos[pos] - a.play.pos[pos]) || roleScore(b) - roleScore(a) || a.id.localeCompare(b.id));
+    const available=pool.filter(p=>!selected.includes(p.id));
+    const specialized=available.filter(p=>pos==='GK'?primaryPosition(p)==='GK':primaryPosition(p)!=='GK');
+    const candidates=specialized.length?specialized:available;
+    candidates.sort((a, b) => selectionScore(b,pos)-selectionScore(a,pos)||a.id.localeCompare(b.id));
     selected.push(candidates[0].id);
   }
   const rest = pool.filter(p => !selected.includes(p.id)).sort((a, b) =>
-    (b.play.pos.GK === 20 ? 1 : 0) - (a.play.pos.GK === 20 ? 1 : 0) || roleScore(b) - roleScore(a));
+    (b.play.pos.GK === 20 ? 1 : 0) - (a.play.pos.GK === 20 ? 1 : 0) || selectionScore(b,primaryPosition(b))-selectionScore(a,primaryPosition(a)));
   const reserveGK = rest.find(p => p.play.pos.GK === 20);
   return [...selected, ...(reserveGK ? [reserveGK.id] : []), ...rest.filter(p => p.play.pos.GK !== 20).map(p => p.id)].slice(0, 18);
 }
+export const selectionScore=(p,pos)=>positionScore(p,pos)*positionFactor(p,pos)*(1-p.play.cond.fatigue/150)*(1+p.play.cond.form*.03);
 export function baseSetup(state, eligible = () => true) {
   const tactic = state.club.tactics.find(t => t.id === state.club.lineup.tactic);
   const formation = tactic?.shape?.def || '4-4-2';
   const saved = [...Array.from({ length: 11 }, (_, i) => state.club.lineup.starters[i]), ...state.club.lineup.subs];
-  return { formation, tactics: normTactics(tactic?.team),
-    selection: saved.length === 18 && new Set(saved).size === 18 && saved.every(id => state.persons[id]?.school === state.ownSchool && eligible(state.persons[id]))
+  return { formation, tactics: normTactics(tactic?.team), ...(tactic?.zones?{zones:structuredClone(tactic.zones)}:{}),
+    selection: saved.length === 18 && new Set(saved).size === 18 && saved.every(id => state.persons[id]?.school === state.ownSchool && isActivePlayer(state.persons[id]) && eligible(state.persons[id]))
       ? saved : automaticLineup(state, formation, eligible) };
 }
 export function validateSetup(state, setup) {
   slotPositions(setup.formation);
+  if(!validZones(setup.zones,state.meta.schemaVersion<9?10:ZONE_ROWS))throw new Error('ゾーン配置が不正です');
   if (!Array.isArray(setup.selection) || setup.selection.length !== 18 || new Set(setup.selection).size !== 18 ||
-      setup.selection.some(id => state.persons[id]?.school !== state.ownSchool || !state.persons[id]?.play)) throw new Error('先発11人・控え7人を重複なく選んでください');
+      setup.selection.some(id => state.persons[id]?.school !== state.ownSchool || !state.persons[id]?.play || !isActivePlayer(state.persons[id]))) throw new Error('出場可能な先発11人・控え7人を重複なく選んでください');
 }
 export function saveBaseSetup(state, setup) {
   validateSetup(state, setup);
   const next = structuredClone(state), id = 'base';
   const tactic = { id, name: '基本戦術', shape: { atk: setup.formation, def: setup.formation }, roles: {},
-    team: normTactics(setup.tactics), setp: {}, plan: [] };
+    team: normTactics(setup.tactics), ...(setup.zones?{zones:structuredClone(setup.zones)}:{}), setp: {}, plan: [] };
   next.club.tactics = [tactic, ...next.club.tactics.filter(t => t.id !== id)].slice(0, 3);
   next.club.lineup = { tactic: id, starters: Object.fromEntries(setup.selection.slice(0, 11).map((p, i) => [i, p])), subs: setup.selection.slice(11) };
   return next;
@@ -67,7 +72,7 @@ export function prepareFriendly(state, setup) {
       // 控えをどの位置へ投入しても、その位置の適性を反映できる。元の能力は保存状態で不変。
       bySlot: positions.map(pos => engineAbilities(p, pos)), pos: { ...p.play.pos } };
   };
-  const home = { formation: setup.formation, tactics: normTactics(setup.tactics),
+  const home = { formation: setup.formation, tactics: normTactics(setup.tactics), ...(setup.zones?{zones:structuredClone(setup.zones)}:{}),
     players: setup.selection.slice(0, 11).map((id, i) => person(id, positions[i])),
     bench: setup.selection.slice(11).map(id => person(id, 'CM')) };
   // 仮相手。こちらの各位置の能力を土台にした固定の揺らぎ。実在校や未照合の校名は作らない。
@@ -122,9 +127,9 @@ export function validMatchSummary(sum, input) {
     Array.isArray(sum.st?.shots) && sum.st.shots.length === 2 && sum.st.shots.every(n => Number.isInteger(n) && n >= 0);
 }
 // 読込時の検査。過去版の入力も同じ基本形式を使う。engine版が違う記録は要約だけ表示する。
-export function validMatchInput(input) {
+export function validMatchInput(input,engine=ENGINE_VERSION) {
   return !!input && Number.isInteger(input.seed) && Array.isArray(input.teams) && input.teams.length === 2 &&
-    input.teams.every(t => Object.hasOwn(FORMATIONS, t?.formation) && Array.isArray(t.players) && t.players.length === 11 &&
+    input.teams.every(t => Object.hasOwn(FORMATIONS, t?.formation) && validZones(t.zones,engine<23?10:ZONE_ROWS) && Array.isArray(t.players) && t.players.length === 11 &&
       Array.isArray(t.bench) && t.bench.length <= 7 && [...t.players, ...t.bench].every(p =>
         typeof p?.id === 'string' && typeof p.name === 'string' && Number.isInteger(p.no) && p.no > 0 &&
         Array.isArray(p.ab) && p.ab.length === NAB && p.ab.every(a => Number.isFinite(a) && a >= 0 && a <= 20))) &&
@@ -132,4 +137,8 @@ export function validMatchInput(input) {
     input.changes.every(c => Number.isSafeInteger(c.t) && c.t >= 0 && (c.k === 0 || c.k === 1) &&
       (c.type === 'tac' || c.type === 'sub' && Number.isInteger(c.slot) && c.slot >= 0 && c.slot < 11 &&
         Number.isInteger(c.bench) && c.bench >= 0 && c.bench < input.teams[c.k].bench.length));
+}
+export function validZones(zones,rows=ZONE_ROWS) {
+  return zones===undefined || !!zones && ['att','def'].every(key=>Array.isArray(zones[key])&&zones[key].length===3&&
+    zones[key].every(phase=>Array.isArray(phase)&&phase.length===10&&phase.every(s=>typeof s==='string'&&/^[0-9][a-e]( [0-9][a-e]){0,2}$/.test(s)&&s.split(' ').every(c=>+c[0]<rows)&&new Set(s.split(' ')).size===s.split(' ').length)));
 }

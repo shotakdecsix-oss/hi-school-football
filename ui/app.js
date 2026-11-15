@@ -3,7 +3,7 @@ import { newGame } from '../sim/state.js';
 import { advanceDay, needsResponse, nextEventDay } from '../sim/advance.js';
 import { calendar, dateLabel } from '../sim/clock.js';
 import { checkState } from '../sim/check.js';
-import { createStore } from '../sim/store.js';
+import { createStore } from '../sim/store.js?v=2';
 import { exportSave, readSaveFile, serialize } from '../sim/save.js';
 import { PlayersScreen } from './players.js';
 

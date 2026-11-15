@@ -1,4 +1,4 @@
-import { createStore } from '../store.js';
+import { createStore } from '../store.js?v=2';
 import { newGame } from '../state.js';
 import { advanceDay } from '../advance.js';
 import { pack, exportSave, readSaveFile } from '../save.js';
@@ -72,6 +72,42 @@ try {
   });
   assert(backup.schemaVersion === 1 && backup.world.clock.day === 120 && Object.keys(backup.world.persons).length === 0, '移行前の原本をbackupへ退避');
   assert(equal((await store.latest()).state, migrated), '移行後の部員と日付を再読込');
+  let connection, opens = 0, rejectConnections = false;
+  const reconnectStore = createStore({ open: (_name, version) => {
+    const request = indexedDB.open('hsf-stage3-reconnect-test', version);
+    request.addEventListener('success', () => {
+      connection = request.result; opens++;
+      if (rejectConnections) {
+        const nativeTransaction = connection.transaction.bind(connection), db = connection;
+        connection.transaction = (...args) => { db.close(); return nativeTransaction(...args); };
+      }
+    });
+    return request;
+  } });
+  await reconnectStore.save(migrated);
+  let count = opens;
+  connection.close(); // 明示closeはcloseイベントを出さない。実際のInvalidStateErrorを再現。
+  assert((await reconnectStore.list()).length > 0 && opens === count + 1, 'close通知なしでも保存一覧を再接続');
+  count = opens; connection.close();
+  assert(equal(await reconnectStore.load((await reconnectStore.list()).find(s => s.id.startsWith('auto')).id), migrated) && opens === count + 1, '閉じた接続から読込を復旧');
+  count = opens; connection.close();
+  await reconnectStore.save(migrated);
+  assert(opens === count + 1 && equal((await reconnectStore.latest()).state, migrated), '閉じた接続から保存を復旧');
+  connection.close(); connection.dispatchEvent(new Event('close'));
+  count = opens; await reconnectStore.list();
+  assert(opens === count + 1, 'closeイベントで接続キャッシュを破棄');
+  connection.dispatchEvent(new Event('versionchange'));
+  count = opens; await reconnectStore.list();
+  assert(opens === count + 1, 'versionchangeで接続キャッシュを破棄');
+  const beforeFailure = await reconnectStore.list();
+  connection.close(); connection.dispatchEvent(new Event('close')); rejectConnections = true; count = opens;
+  let connectionRejected = false;
+  try { await reconnectStore.save(migrated); } catch (e) { connectionRejected = e.message.includes('接続を再開できません'); }
+  assert(connectionRejected && opens === count + 2, '再接続も失敗したら1回で打ち切る');
+  rejectConnections = false;
+  assert(equal(await reconnectStore.list(), beforeFailure), '開始できなかった保存で枠を変更しない');
+  await reconnectStore.save(migrated);
+  assert(equal((await reconnectStore.latest()).state, migrated), '接続障害後も次の保存を実行できる');
   lines.push(`保存量 ${new TextEncoder().encode(JSON.stringify(pack(migrated))).length} bytes`);
   const times = [];
   for (let i = 0; i < 10; i++) {

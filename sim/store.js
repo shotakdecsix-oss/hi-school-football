@@ -5,29 +5,52 @@ import { assertState } from './check.js';
 const AUTO = ['auto0', 'auto1'];
 const MANUAL = ['manual1', 'manual2', 'manual3'];
 export function createStore(factory = globalThis.indexedDB) {
-  let opening;
+  let opening, connected;
+  function invalidate(db) {
+    // 古い接続のcloseイベントで、新しい接続を破棄しない。
+    if (connected === db) { connected = null; opening = null; }
+  }
   function open() {
     if (!factory) return Promise.reject(new Error('このブラウザでは端末への保存が使えません'));
     if (!opening) opening = new Promise((resolve, reject) => {
       const req = factory.open('hsf-game', 1);
+      let abandoned = false;
       req.onupgradeneeded = () => {
         req.result.createObjectStore('slots', { keyPath: 'id' });
         req.result.createObjectStore('chunks', { keyPath: 'key' });
       };
       req.onsuccess = () => {
         const db = req.result;
-        db.onversionchange = () => { db.close(); opening = null; };
+        if (abandoned) { db.close(); return; }
+        connected = db;
+        db.onclose = () => invalidate(db);
+        db.onversionchange = () => { invalidate(db); db.close(); };
         resolve(db);
       };
       req.onerror = () => { opening = null; reject(req.error); };
-      req.onblocked = () => { opening = null; reject(new Error('別の画面を閉じてから保存を再試行してください')); };
+      req.onblocked = () => { abandoned = true; opening = null; reject(new Error('別の画面を閉じてから保存を再試行してください')); };
     });
     return opening;
   }
-  async function list() {
-    const db = await open();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction('slots');
+  async function transact(names, mode, work) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const db = await open();
+      let tx;
+      try { tx = db.transaction(names, mode); }
+      catch (error) {
+        // close通知より先に、閉じかけた接続へのtransactionが失敗する場合もある。
+        // リクエストをまだ発行していないため、この時点だけ安全に再試行できる。
+        if (error.name !== 'InvalidStateError') throw error;
+        invalidate(db); db.close();
+        if (attempt === 1) throw new Error('保存用の接続を再開できません。画面を開き直して、もう一度お試しください');
+        continue;
+      }
+      // transaction作成と最初のrequestは同じ同期スタックで発行する。
+      return new Promise((resolve, reject) => work(tx, resolve, reject));
+    }
+  }
+  function list() {
+    return transact('slots', 'readonly', (tx, resolve, reject) => {
       const req = tx.objectStore('slots').getAll();
       tx.oncomplete = () => resolve(req.result.sort((a, b) => b.revision - a.revision));
       tx.onabort = () => reject(tx.error || new Error('保存一覧を読めません'));
@@ -37,10 +60,7 @@ export function createStore(factory = globalThis.indexedDB) {
   let queue = Promise.resolve();
   function write(data, requested) {
     const frozen = structuredClone(data);
-    const task = queue.then(async () => {
-      const db = await open();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(['slots', 'chunks'], 'readwrite');
+    const task = queue.then(() => transact(['slots', 'chunks'], 'readwrite', (tx, resolve, reject) => {
         const slots = tx.objectStore('slots'), chunks = tx.objectStore('chunks');
         const req = slots.getAll();
         let saved;
@@ -56,15 +76,12 @@ export function createStore(factory = globalThis.indexedDB) {
         };
         tx.oncomplete = () => resolve(saved);
         tx.onabort = () => reject(tx.error || new Error('保存できませんでした。空き容量・ブラウザ設定を確認してください'));
-      });
-    });
+    }));
     queue = task.catch(() => {});
     return task;
   }
-  async function readRaw(id) {
-    const db = await open();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction('chunks');
+  function readRaw(id) {
+    return transact('chunks', 'readonly', (tx, resolve, reject) => {
       const chunks = tx.objectStore('chunks');
       const world = chunks.get([id, 'world']), archive = chunks.get([id, 'archive']);
       tx.oncomplete = () => {

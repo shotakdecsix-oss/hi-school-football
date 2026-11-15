@@ -3,6 +3,7 @@ import { newGame } from '../state.js';
 import { advanceDay } from '../advance.js';
 import { pack, exportSave, readSaveFile } from '../save.js';
 import { ownPlayers } from '../players.js';
+import {readReports} from './reportHelpers.js';
 
 const output = document.getElementById('result');
 const lines = [];
@@ -36,7 +37,7 @@ try {
   await store.save(state, 'manual1'); await store.save(state, 'manual2'); await store.save(state, 'manual3');
   assert(equal(await store.load('manual2'), state), '手動3枠の保存・読み込み');
   const original = structuredClone(state);
-  for (let i = 0; i < 364; i++) { state = advanceDay(state).state; await store.save(state); }
+  for (let i = 0; i < 364; i++) { state = advanceDay(readReports(state)).state; await store.save(state); }
   assert((await store.latest()).state.clock.day === 365, '365日進行と毎日の実保存');
   assert(equal(await store.load('manual1'), original), '自動保存で手動枠を変えない');
   await corruptLatest();

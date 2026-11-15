@@ -49,5 +49,14 @@ dialog::backdrop { background: #0009; }
 .debug { margin-top: 16px; padding-top: 12px; border-top: 1px dashed #61745d; font-size: 12px; }
 .debug button { margin: 4px; }
 .portrait { display: none; }
+.period-report {grid-column:2/-1;min-height:0;display:flex;flex-direction:column;padding:12px 20px;background:#102219;overflow:hidden;}
+.period-report header {flex:none;border-bottom:1px solid #344b42;}
+.period-report h2 {margin:4px 0;}
+.report-body {overflow:auto;min-height:0;padding:12px 0;}
+.period-report footer {flex:none;padding-top:8px;border-top:1px solid #344b42;}
+.pwa-status {position:fixed;right:8px;bottom:70px;z-index:5;max-width:min(380px,85vw);font-size:11px;}
+.pwa-status details {background:#102219;border:1px solid #49615a;border-radius:8px;padding:4px 8px;}
+.pwa-status summary {cursor:pointer;min-height:24px;display:flex;align-items:center;color:#9fb3a6;}
+.pwa-status details[open] {max-height:65dvh;overflow:auto;}
 @media (max-width: 750px) { .bar { padding-inline: 10px; font-size: 11px; } .title-screen { gap: 24px; } }
 @media (orientation: portrait) { #app { display: none; } .portrait { height: 100dvh; display: flex; flex-direction: column; justify-content: center; align-items: center; } }

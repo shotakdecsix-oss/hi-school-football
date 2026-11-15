@@ -1,0 +1,11 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><title>PWA確認</title>
+<h1>PWA確認（ゲームの保存は変更しません）</h1><button id="check">状態を確認</button><pre id="result"></pre>
+<script type="module">
+async function inspect(){
+  const registration=await navigator.serviceWorker.getRegistration(new URL('../../game.html',location.href));
+  const keys=await caches.keys(), rows=[];
+  for(const key of keys.filter(k=>k.startsWith('hsf-game-'))){const cache=await caches.open(key);rows.push([key,(await cache.keys()).length]);}
+  document.querySelector('#result').textContent=JSON.stringify({active:registration?.active?.state,waiting:registration?.waiting?.state,installing:registration?.installing?.state,cache:rows},null,2);
+}
+document.querySelector('#check').onclick=inspect;inspect();
+</script></html>

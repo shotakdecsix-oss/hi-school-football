@@ -1,0 +1,60 @@
+import { calendar, dayFromDate } from './clock.js';
+import { seasonCompetitions, isOwnMatch } from './competitions.js';
+
+export const SEASON_END = dayFromDate(2027,3,31);
+export function seasonEnded(state) { return seasonCompetitions(state).length>0 && state.clock.day>=SEASON_END; }
+export function pendingReports(state) {
+  return state.inbox.filter(e=>['growth','monthly'].includes(e.kind)&&e.need&&!e.done);
+}
+export function acknowledgeReport(state,id) {
+  const next=structuredClone(state), item=next.inbox.find(e=>e.id===id);
+  if (!item || !['growth','monthly'].includes(item.kind)) throw new Error('報告がありません');
+  item.done=true; return next;
+}
+// 期間は開始日を含み終了日を含まない。試合は実際に確定した結果のみ集計。
+export function periodSummary(state,from,to) {
+  const games=Object.values(state.matches).filter(m=>isOwnMatch(state,m)&&m.res&&m.day>=from&&m.day<to);
+  const tally={played:games.length,win:0,draw:0,loss:0,gf:0,ga:0,pkWin:0,pkLoss:0};
+  for(const m of games) {
+    const k=m.home===state.ownSchool?0:1, goals=[m.res.h,m.res.a], gf=goals[k],ga=goals[1-k];
+    tally.gf+=gf;tally.ga+=ga;
+    tally[gf>ga?'win':gf<ga?'loss':'draw']++;
+    if(m.res.pk) tally[m.res.pk[k]>m.res.pk[1-k]?'pkWin':'pkLoss']++;
+  }
+  const changes=state.inbox.filter(e=>e.kind==='growth'&&e.day>from&&e.day<=to).flatMap(e=>e.params.changes);
+  const menus={};
+  for(const e of state.inbox.filter(e=>e.kind==='growth'&&e.day>from&&e.day<=to))
+    for(const [key,n] of Object.entries(e.params.menus)) menus[key]=(menus[key]||0)+n;
+  return {from,to,tally,changes,menus};
+}
+export function processReports(state,beforeDay) {
+  const before=calendar(beforeDay), after=calendar(state.clock.day);
+  for(const e of state.inbox) if(e.kind==='growth'&&e.day===state.clock.day) {
+    e.need=true;
+    e.params.summary=periodSummary(state,Math.max(state.club.training.startedDay,e.day-7),e.day);
+  }
+  if(before.month!==after.month) {
+    const from=dayFromDate(before.year,before.month,1), to=state.clock.day;
+    let id; do{id=`e${(state.meta.nextId.e++).toString(36)}`;}while(state.inbox.some(e=>e.id===id));
+    state.inbox.push({id,day:to,kind:'monthly',params:periodSummary(state,from,to),need:true,done:false});
+  }
+}
+export function seasonReview(state) {
+  const summary=periodSummary(state,0,Math.min(state.clock.day+1,SEASON_END+1));
+  const competitions=seasonCompetitions(state).map(c=>({name:c.name,status:c.status,
+    rank:c.kind==='league'?c.table.findIndex(r=>r[0]===state.ownSchool)+1:null,
+    champion:c.champion===state.ownSchool,
+    played:Object.values(state.matches).filter(m=>m.comp===c.id&&isOwnMatch(state,m)&&m.res).length}));
+  const growth=Object.entries(state.club.training.baseline).map(([id,ab])=>({id,
+    gain:state.persons[id].play.ab.reduce((sum,n,k)=>sum+n-ab[k],0)/10})).sort((a,b)=>b.gain-a.gain);
+  return {summary,competitions,growth};
+}
+export function validPeriodSummary(s,persons) {
+  const integer=n=>Number.isSafeInteger(n)&&n>=0;
+  return !!s&&integer(s.from)&&integer(s.to)&&s.to>=s.from&&!!s.tally&&
+    ['played','win','draw','loss','gf','ga','pkWin','pkLoss'].every(k=>integer(s.tally[k]))&&
+    s.tally.played===s.tally.win+s.tally.draw+s.tally.loss&&
+    s.menus&&typeof s.menus==='object'&&!Array.isArray(s.menus)&&Object.values(s.menus).every(integer)&&
+    Array.isArray(s.changes)&&s.changes.every(c=>Array.isArray(c)&&c.length===4&&persons[c[0]]&&
+      integer(c[1])&&c[1]<32&&integer(c[2])&&integer(c[3])&&c[2]<=c[3]&&c[3]<=200);
+}

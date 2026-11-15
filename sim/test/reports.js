@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {newGame} from '../state.js';
+import {advanceDay} from '../advance.js';
+import {pendingReports,acknowledgeReport,periodSummary} from '../seasonReview.js';
+import {readReports} from './reportHelpers.js';
+import {serialize,deserialize} from '../save.js';
+let state=newGame(100010);
+while(state.clock.day<7)state=advanceDay(state).state;
+assert.equal(pendingReports(state).length,1);assert.equal(advanceDay(state).advanced,false);
+const restored=deserialize(serialize(state));assert.deepEqual(pendingReports(restored),pendingReports(state));
+const acknowledged=acknowledgeReport(restored,pendingReports(restored)[0].id);
+assert.equal(advanceDay(acknowledged).advanced,true);assert.equal(state.inbox[0].done,false);
+state=acknowledged;
+while(state.clock.day<30)state=advanceDay(readReports(state)).state;
+assert.equal(pendingReports(state)[0].kind,'monthly');
+assert.deepEqual(pendingReports(state)[0].params.tally,{played:0,win:0,draw:0,loss:0,gf:0,ga:0,pkWin:0,pkLoss:0});
+assert.equal(pendingReports(state)[0].params.from,0);assert.equal(pendingReports(state)[0].params.to,30);
+assert.equal(advanceDay(deserialize(serialize(state))).advanced,false);
+const bad=structuredClone(state);bad.inbox.find(e=>e.kind==='monthly').params.tally.played=-1;
+assert.throws(()=>deserialize(serialize(bad)),/定期報告/);
+while(state.clock.day<91)state=advanceDay(readReports(state)).state;
+// 7月1日は週・月の両方。片方を確認してももう一方で停止する。
+assert.equal(pendingReports(state).length,2);
+const half=acknowledgeReport(state,pendingReports(state)[0].id);
+assert.equal(advanceDay(half).advanced,false);assert.equal(advanceDay(readReports(half)).advanced,true);
+const doubled=structuredClone(state);doubled.matches={m1:{id:'m1',home:state.ownSchool,away:'other',day:3,res:{h:1,a:1,pk:[5,4]}}};
+assert.equal(periodSummary(doubled,0,30).tally.pkWin,1);assert.equal(periodSummary(doubled,4,30).tally.played,0);
+console.log('OK 週次/月次停止・確認保存再開・同日2報告・期間/PK集計・元state不変');

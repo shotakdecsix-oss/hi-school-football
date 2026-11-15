@@ -1,6 +1,7 @@
 import { calendar } from './clock.js';
 import { dueMatch, isOwnMatch, resolveOtherMatches } from './competitions.js';
 import { processTrainingDay } from './training.js';
+import { processReports, seasonEnded } from './seasonReview.js';
 
 export function needsResponse(state) { return state.inbox.some(item => item.need && !item.done); }
 export function nextEventDay(state) {
@@ -14,6 +15,7 @@ export function eventsToday(state) {
 }
 // 純粋な更新。将来の毎日・成長・月次処理はhooksを通して足す。
 export function advanceDay(state, { force = false, hooks = {} } = {}) {
+  if (seasonEnded(state)) return {state,advanced:false,stop:true,reason:'年度末です。振り返りを確認してください。翌年度は段階4で追加します'};
   if (!force && needsResponse(state)) return { state, advanced: false, stop: true, reason: '要対応の通知があります' };
   if (!force && dueMatch(state)) return { state, advanced: false, stop: true, reason: '未消化の公式戦があります。「試合」から対戦してください' };
   const next = structuredClone(state);
@@ -22,8 +24,9 @@ export function advanceDay(state, { force = false, hooks = {} } = {}) {
   next.club.actions = { day: next.clock.day, slots: [] };
   processTrainingDay(next,state.clock.day);
   resolveOtherMatches(next);
+  processReports(next,state.clock.day);
   hooks.daily?.(next);
   if (next.clock.day % 7 === 0) hooks.weekly?.(next);
   if (before.month !== after.month) hooks.monthly?.(next);
-  return { state: next, advanced: true, stop: eventsToday(next) || needsResponse(next), reason: '' };
+  return { state: next, advanced: true, stop: seasonEnded(next) || eventsToday(next) || needsResponse(next), reason: '' };
 }

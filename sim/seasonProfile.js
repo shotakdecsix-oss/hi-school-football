@@ -1,0 +1,22 @@
+import { RULES } from '../data/rules.js';
+
+// 動作確認用。実際の校数・地区配分・K1〜K6を表す設定ではない。
+// 実規模化ではここを公式資料に基づく学校・チーム・大会定義へ置き換える。
+export const TEST_PROFILE = {
+  id: 'kanagawa-test32-v1', label: '32校の動作確認版', schoolCount: 32, leagueSize: 10,
+  leagueDates: [[4,11],[4,25],[5,9],[5,23],[6,6],[6,20],[7,4],[7,18],[8,1],
+    [8,15],[8,29],[9,12],[9,19],[10,3],[10,17],[11,14],[11,28],[12,19]],
+  cups: [
+    { code: 'interhigh', name: '総体県予選（試験版）', size: 32,
+      dates: [[4,29],[5,10],[5,30],[6,14],[6,17]], rules: RULES.interhigh, finalRules: RULES.interhighFinal,
+      source: 'https://www.kanagawa-fa.gr.jp/cms/h-school/2026/inter-high/' },
+    { code: 'championship', name: '選手権県予選（試験版）', size: 32,
+      dates: [[6,13],[6,27],[9,27],[10,24],[11,8]], rules: RULES.sensyuken,
+      source: 'https://www.kanagawa-fa.gr.jp/cms/h-school/2026/alljpn-hs/' },
+    { code: 'rookie', name: '新人戦・地区（試験版）', size: 8,
+      dates: [[10,31],[11,21],[12,6]], rules: { ...RULES.interhigh }, maxGrade: 2,
+      source: 'https://www.kanagawa-fa.gr.jp/cms/h-school/2026/rookie/' }
+  ],
+  leagueRules: RULES.league, leagueSource: 'https://kanagawa-fa.gr.jp/u18_league/',
+  note: '試験用の日程・参加数・方式です。県の実際の組合せではありません。試合時間・延長・PKは仮の規定です。'
+};

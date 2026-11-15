@@ -8,6 +8,8 @@ import { exportSave, readSaveFile, serialize } from '../sim/save.js';
 import { PlayersScreen } from './players.js';
 import { MatchesHub, MatchScreen } from './matches.js';
 import { saveBaseSetup, completeFriendly, replayInput } from '../sim/friendly.js';
+import { createSeason, nextOwnMatch, dueMatch, opponentId, completeOfficial, seasonCompetitions } from '../sim/competitions.js';
+import { TEST_PROFILE } from '../sim/seasonProfile.js';
 
 const store = createStore();
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
@@ -64,7 +66,7 @@ function App() {
     stop();
     if (canContinue && !await ask('自動セーブを新しいゲームで更新します。残したいゲームは先に手動保存か書き出しをしてください。始めますか？')) return;
     await perform(async () => {
-      const state = newGame(crypto.getRandomValues(new Uint32Array(1))[0]);
+      const state = createSeason(newGame(crypto.getRandomValues(new Uint32Array(1))[0]));
       state.meta.createdAt = Date.now();
       await save(state); display(state); setPage('ホーム'); setMessage('新しいシーズンを始めました');
     });
@@ -142,11 +144,11 @@ function App() {
   }
   function replayMatch(record) {
     stop(); setMatch({ record, session: { id: record.id, input: replayInput(record), home: record.home,
-      day: record.day, homeName: game.schools[record.home].name, awayName: game.schools[record.away].name } });
+      day: record.day, title: game.comps[record.comp].name, homeName: game.schools[game.ownSchool].name, awayName: game.schools[opponentId(game,record)].name } });
   }
   async function finishMatch(result) {
-    const state = completeFriendly(current.current, match.session, result);
-    await save(state); display(state); setMessage('練習試合の結果を保存しました');
+    const state = match.session.official ? completeOfficial(current.current, match.session, result) : completeFriendly(current.current, match.session, result);
+    await save(state); display(state); setMessage(match.session.official ? '公式戦の結果を保存し、大会へ反映しました' : '練習試合の結果を保存しました');
   }
   async function closeMatch(saved) {
     if (!saved && !await ask('試合を中止します。途中の経過は保存されません。戻りますか？')) return;
@@ -155,11 +157,13 @@ function App() {
   const day = game?.clock.day;
   const season = game ? calendar(day).season : null;
   const next = game ? nextEventDay(game) : null;
+  const upcoming = game ? nextOwnMatch(game) : null, today = game ? dueMatch(game) : null;
+  const scaleLabel = game ? seasonCompetitions(game).length ? seasonCompetitions(game)[0].plan.profileLabel || '大会の動作確認版' : '練習試合版' : TEST_PROFILE.label;
   return html`
     <input ref=${fileInput} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${importFile} />
     ${match ? html`<${MatchScreen} session=${match.session} record=${match.record} onFinish=${finishMatch} onClose=${closeMatch} />` : !game ? html`
       <main class="title-screen">
-        <section><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>高校サッカー監督</h1><p>春から始まる、監督の一年。</p><p class="muted">神奈川 · 公立 · 弱小<br />2026年4月1日から</p><p class="muted">開発中：部員・日進行・練習試合を確認できます。</p></section>
+        <section><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>高校サッカー監督</h1><p>春から始まる、監督の一年。</p><p class="muted">神奈川 · 公立 · 弱小<br />2026年4月1日から</p><p class="muted">開発中：${TEST_PROFILE.label}です。最終的には実際の規模・構成へ近づけます。</p></section>
         <section class="title-actions" aria-label="ゲーム開始">
           <button class="primary" disabled=${busy || !ready} onClick=${startNew}>新しく始める</button>
           <button disabled=${busy || !canContinue} onClick=${() => resume()}>続きから</button>
@@ -169,16 +173,16 @@ function App() {
         </section>
       </main>` : html`
       <div class="shell">
-        <header class="bar"><strong>${season}年度 · ${dateLabel(day)}</strong><span>次の試合：未定</span><span>資金：準備中</span></header>
+        <header class="bar"><strong>${season}年度 · ${dateLabel(day)}</strong><span>${upcoming ? `次戦：${dateLabel(upcoming.day).slice(5)}` : '次の試合：未定'}</span><span>資金：準備中</span></header>
         <nav class="nav" aria-label="画面切り替え">${NAV.map((n, i) => html`<button class=${page === n ? 'active' : ''} aria-current=${page === n ? 'page' : null} onClick=${() => { stop(); setPage(n); }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]} /></svg>${n}</button>`)}</nav>
         ${page === '選手' ? html`<${PlayersScreen} state=${game} />` : page === '試合' ? html`<${MatchesHub} state=${game} busy=${busy} onBaseSave=${saveSetup} onStart=${startMatch} onReplay=${replayMatch} />` : html`<main class="main">
           ${page === 'ホーム' ? html`
             <section class="card inbox" aria-label="受信箱"><div class="inbox-head"><h2>受信箱</h2><span>すべて ${game.inbox.length}</span></div>
-              <div class="empty"><strong>${needsResponse(game) ? '要対応の通知があります' : '新しいお知らせはありません'}</strong><p>神奈川 · 公立 · 弱小</p><p>通算 ${day} 日</p><p>部員36人。「選手」で確認できます。</p><button onClick=${() => setPage('試合')}>練習試合を組む</button><p>日程・大会・練習は、次の段階で加わります。</p></div>
+              <div class="empty"><strong>${today ? '今日の公式戦があります' : needsResponse(game) ? '要対応の通知があります' : '新しいお知らせはありません'}</strong><p>神奈川 · 公立 · 弱小</p><p>通算 ${day} 日</p><p>部員36人。「選手」で確認できます。</p><button onClick=${() => setPage('試合')}>${today ? '今日の試合へ' : '日程・試合を見る'}</button><p>${scaleLabel}。練習・成長は次の段階で加わります。</p></div>
             </section>
           ` : html`<h2>${page}</h2><section class="card"><h3>準備中</h3><p>この画面は、これから追加します。</p></section>`}
         </main>
-        <aside class="details"><section class="card"><h3>次の試合</h3><p>${next === null ? 'まだ予定はありません' : dateLabel(next)}</p><p class="muted">日程と大会は準備中です。</p></section>
+        <aside class="details"><section class="card"><h3>${today ? '今日の試合' : '次の試合'}</h3><p>${upcoming ? dateLabel(upcoming.day) : next === null ? 'まだ予定はありません' : dateLabel(next)}</p>${upcoming ? html`<p>${game.comps[upcoming.comp].name}</p><p>${game.schools[opponentId(game,upcoming)].name}</p><p class="muted">試験用日程・仮規定</p><button onClick=${() => setPage('試合')}>対戦・日程へ</button>` : html`<p class="muted">年間日程の動作確認は新しく始めたゲームで。</p>`}</section>
           <section class="card"><h3>今日の行動</h3><p class="muted">準備中 · 1日1枠</p></section>
           <p class="muted">「進行」で翌日へ。長押しで連続進行。<br />毎日、自動で保存します。</p>
           <div class="actions"><button disabled=${busy} onClick=${saves}>保存・読込</button><button disabled=${busy} onClick=${title}>タイトル</button></div>

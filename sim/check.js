@@ -1,5 +1,5 @@
 import { calendar } from './clock.js';
-import { validMatchInput, validMatchSummary, validateSetup, replayInput } from './friendly.js';
+import { validMatchInput, validMatchSummary, validateSetup, replayInput, validRules } from './friendly.js';
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 export function checkState(s) {
   const errors = [];
@@ -46,6 +46,19 @@ export function checkState(s) {
   for (const [id, c] of Object.entries(s.comps)) {
     if (!object(c) || c.id !== id || !Array.isArray(c.teams) || !Array.isArray(c.rounds)) { errors.push(`大会${id}が不正です`); continue; }
     for (const team of c.teams) ref(s.schools, team, '大会参加校');
+    if (c.profile) {
+      if (new Set(c.teams).size !== c.teams.length || !['league','cup'].includes(c.kind) ||
+          !['active','complete'].includes(c.status) || !object(c.plan) || !Array.isArray(c.plan.days) ||
+          c.plan.days.some((d,i) => !Number.isSafeInteger(d) || d < 0 || i > 0 && d <= c.plan.days[i-1]) ||
+          !validRules(c.plan.rules) || c.rounds.length > c.plan.days.length) errors.push('大会の計画が不正です');
+      if (c.kind === 'cup' && (!validRules(c.plan?.finalRules) || !Array.isArray(c.bracket) || c.bracket.length !== c.rounds.length ||
+          c.bracket.some(round => !Array.isArray(round) || round.some(node => !object(node) ||
+            (node.bye ? !c.teams.includes(node.bye) : !Object.hasOwn(s.matches,node.match)))))) errors.push('勝ち上がり表が不正です');
+      if (c.kind === 'league' && (!Array.isArray(c.table) || c.table.length !== c.teams.length ||
+          new Set(c.table.map(row => row?.[0])).size !== c.teams.length ||
+          c.table.some(row => !Array.isArray(row) || row.length !== 8 || !c.teams.includes(row[0]) || row.slice(1).some(n => !Number.isSafeInteger(n) || n < 0)))) errors.push('順位表が不正です');
+      if (c.champion && !c.teams.includes(c.champion)) errors.push('優勝校が不正です');
+    }
     for (const round of c.rounds) {
       if (!Array.isArray(round)) errors.push('大会の回戦が不正です');
       else for (const m of round) ref(s.matches, m, '大会の試合');
@@ -55,6 +68,15 @@ export function checkState(s) {
     if (!object(m) || m.id !== id || !Number.isSafeInteger(m.day) || m.day < 0) { errors.push(`試合${id}が不正です`); continue; }
     ref(s.comps, m.comp, '試合の大会');
     ref(s.schools, m.home, 'ホーム校'); ref(s.schools, m.away, 'アウェイ校');
+    const comp = s.comps[m.comp];
+    if (comp?.profile) {
+      if (!validRules(m.rules) || m.home === m.away || !comp.teams.includes(m.home) || !comp.teams.includes(m.away) ||
+          !Number.isInteger(m.round) || m.round < 1 || !comp.rounds[m.round-1]?.includes(id) || m.day !== comp.plan?.days?.[m.round-1]) errors.push('公式戦の日程が不正です');
+      if (m.res && (!Number.isSafeInteger(m.res.h) || !Number.isSafeInteger(m.res.a) || m.res.h < 0 || m.res.a < 0 ||
+          m.res.pk !== null && (!Array.isArray(m.res.pk) || m.res.pk.length !== 2 || m.res.pk.some(n => !Number.isSafeInteger(n) || n < 0)) ||
+          m.rules?.ko && m.res.h === m.res.a && (!m.res.pk || m.res.pk[0] === m.res.pk[1]))) errors.push('公式戦の結果が不正です');
+      if (m.own && m.own.selfAway !== (m.away === s.ownSchool)) errors.push('自校のホーム・アウェイ記録が不正です');
+    }
     if (m.own && (!validMatchInput(replayInput(m)) || !Number.isInteger(m.own.engine) || typeof m.own.check !== 'string' ||
         !validMatchSummary(m.own.sum, replayInput(m)) ||
         !object(m.res) || !Number.isInteger(m.res.h) || !Number.isInteger(m.res.a) || m.res.h < 0 || m.res.a < 0)) errors.push('試合記録が不正です');

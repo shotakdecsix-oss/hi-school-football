@@ -1,6 +1,6 @@
 import { NAME_MATERIALS } from './materials.js';
 import { addOwnSquad } from './players.js';
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 export function newGame(seed, start = { pref: 'kanagawa', schoolKind: 'public', level: 'weak' }) {
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('種が不正です');
   if (start.pref !== 'kanagawa' || start.schoolKind !== 'public' || start.level !== 'weak') throw new Error('開始条件は神奈川・公立・弱小です');

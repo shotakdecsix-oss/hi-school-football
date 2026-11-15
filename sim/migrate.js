@@ -7,6 +7,11 @@ export const migrations = {
     addOwnSquad(state, NAME_MATERIALS);
     state.meta.schemaVersion = 2;
     return state;
+  },
+  2: state => {
+    // 公式戦の規定・日程・勝ち上がりを読める版へ。過去日程の後付けはしない。
+    state.meta.schemaVersion = 3;
+    return state;
   }
 };
 export function migrate(state, target = SCHEMA_VERSION, steps = migrations) {

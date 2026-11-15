@@ -1,0 +1,186 @@
+import { calendar, dayFromDate } from './clock.js';
+import { hash4, hashStr } from '../engine/core/rng.js';
+import { PURPOSE } from './rng.js';
+import { ownPlayers, roleScore } from './players.js';
+import { TEST_PROFILE } from './seasonProfile.js';
+import { prepareFriendly, matchRecord } from './friendly.js';
+import { ENGINE_VERSION } from '../engine/consts.js';
+
+const alloc = (s, type) => `${type}${(s.meta.nextId[type]++).toString(36)}`;
+export const isOwnMatch = (s, m) => m.home === s.ownSchool || m.away === s.ownSchool;
+export const opponentId = (s, m) => m.home === s.ownSchool ? m.away : m.home;
+export const seasonCompetitions = s => Object.values(s.comps).filter(c => c.profile);
+export function dueMatch(state) {
+  return Object.values(state.matches).filter(m => isOwnMatch(state, m) && m.res === null && m.day <= state.clock.day)
+    .sort((a, b) => a.day - b.day || a.id.localeCompare(b.id))[0] || null;
+}
+export function nextOwnMatch(state) {
+  return Object.values(state.matches).filter(m => isOwnMatch(state, m) && m.res === null)
+    .sort((a, b) => a.day - b.day || a.id.localeCompare(b.id))[0] || null;
+}
+export function powerOf(state, id) {
+  if (id !== state.ownSchool) return state.schools[id].power;
+  const players = ownPlayers(state);
+  return players.reduce((n, p) => n + roleScore(p) / 10, 0) / players.length;
+}
+function draw(state, teams, target) {
+  return teams.slice().sort((a, b) => {
+    const key = hashStr(target);
+    return hash4(state.meta.seed, PURPOSE.draw, key, hashStr(a)) - hash4(state.meta.seed, PURPOSE.draw, key, hashStr(b)) || a.localeCompare(b);
+  });
+}
+function addMatch(state, comp, round, day, home, away, rules) {
+  const id = alloc(state, 'm');
+  state.matches[id] = { id, comp: comp.id, round, day, home, away, venue: '試験用会場', res: null, own: null,
+    rules: structuredClone(rules), provisional: true };
+  return id;
+}
+function cupRound(state, comp, teams) {
+  const index = comp.rounds.length, matches = [], nodes = [];
+  const rules = index === comp.plan.days.length - 1 ? comp.plan.finalRules : comp.plan.rules;
+  for (let i = 0; i < teams.length; i += 2) {
+    const home = teams[i], away = teams[i + 1];
+    if (!home || !away) { nodes.push({ bye: home || away }); continue; }
+    const id = addMatch(state, comp, index + 1, comp.plan.days[index], home, away, rules);
+    matches.push(id); nodes.push({ match: id });
+  }
+  comp.rounds.push(matches); comp.bracket.push(nodes);
+}
+export function winnerOf(match) {
+  if (!match.res) return null;
+  const { h, a, pk } = match.res;
+  if (h !== a) return h > a ? match.home : match.away;
+  if (pk && pk[0] !== pk[1]) return pk[0] > pk[1] ? match.home : match.away;
+  return null;
+}
+export function settleCompetitions(state) {
+  for (const comp of seasonCompetitions(state)) {
+    if (comp.kind === 'league') {
+      const rows = Object.fromEntries(comp.teams.map(id => [id, [id,0,0,0,0,0,0,0]]));
+      for (const id of comp.rounds.flat()) {
+        const m = state.matches[id]; if (!m.res) continue;
+        const h = rows[m.home], a = rows[m.away]; h[1]++; a[1]++;
+        h[5] += m.res.h; h[6] += m.res.a; a[5] += m.res.a; a[6] += m.res.h;
+        if (m.res.h === m.res.a) { h[3]++; a[3]++; h[7]++; a[7]++; }
+        else { const w = m.res.h > m.res.a ? h : a, l = w === h ? a : h; w[2]++; w[7] += 3; l[4]++; }
+      }
+      comp.table = Object.values(rows).sort((a, b) => b[7] - a[7] || (b[5]-b[6]) - (a[5]-a[6]) || b[5]-a[5] || a[0].localeCompare(b[0]));
+      if (comp.rounds.flat().every(id => state.matches[id].res)) comp.status = 'complete';
+    } else if (comp.status !== 'complete') {
+      const nodes = comp.bracket.at(-1);
+      const winners = nodes.map(n => n.bye || winnerOf(state.matches[n.match]));
+      if (winners.some(id => !id)) continue;
+      if (winners.length === 1) { comp.status = 'complete'; comp.champion = winners[0]; }
+      else cupRound(state, comp, winners);
+    }
+  }
+}
+export function createSeason(initial, profile = TEST_PROFILE) {
+  if (initial.clock.day !== 0 || seasonCompetitions(initial).length) throw new Error('年間日程は新しく始めたゲームで作成します');
+  if (!Number.isInteger(profile.schoolCount) || profile.schoolCount < profile.leagueSize || profile.leagueSize < 2 || profile.leagueSize % 2 ||
+      profile.leagueDates.length !== (profile.leagueSize - 1) * 2) throw new Error('リーグ構成が不正です');
+  const state = structuredClone(initial), year = calendar(state.clock.day).season;
+  const toDay = ([m, d]) => dayFromDate(m < 4 ? year + 1 : year, m, d);
+  const teams = [state.ownSchool], areas = ['横浜','川崎','横須賀','藤沢','相模原','小田原'];
+  state.schools[state.ownSchool].name = '横浜・試験01高校（自校・仮）';
+  for (let i = 1; i < profile.schoolCount; i++) {
+    const id = alloc(state, 's'); teams.push(id);
+    state.schools[id] = { id, name: `${areas[(i-1)%areas.length]}・試験${String(i+1).padStart(2,'0')}高校（仮）`,
+      area: areas[(i-1)%areas.length], kind: i % 4 ? 'public' : 'private', detail: 'lazy', roster: [],
+      power: (40 + hash4(state.meta.seed, PURPOSE.school, hashStr(id), 0) % 61) / 10 };
+  }
+  const leagueTeams = [state.ownSchool, ...draw(state, teams.slice(1), 'league').slice(0, profile.leagueSize - 1)];
+  const league = { id: alloc(state, 'c'), code: 'league', name: '県リーグ・試験組（仮）', kind: 'league', season: year, level: 0,
+    teams: leagueTeams, rounds: [], table: [], status: 'active', profile: profile.id,
+    plan: { days: profile.leagueDates.map(toDay), rules: structuredClone(profile.leagueRules), source: profile.leagueSource, note: profile.note, profileLabel: profile.label } };
+  state.comps[league.id] = league; state.schools[state.ownSchool].league = league.id;
+  const rotation = leagueTeams.slice(), first = [];
+  for (let r = 0; r < rotation.length - 1; r++) {
+    first.push(Array.from({ length: rotation.length / 2 }, (_, i) => r % 2 ? [rotation[rotation.length-1-i], rotation[i]] : [rotation[i],rotation[rotation.length-1-i]]));
+    rotation.splice(1, 0, rotation.pop());
+  }
+  [...first, ...first.map(pairs => pairs.map(([a,b]) => [b,a]))].forEach((pairs, r) => {
+    league.rounds.push(pairs.map(([a,b]) => addMatch(state, league, r+1, league.plan.days[r], a, b, league.plan.rules)));
+  });
+  for (const def of profile.cups) {
+    if (def.size > teams.length || def.size < 2 || def.dates.length !== Math.ceil(Math.log2(def.size))) throw new Error('カップ構成が不正です');
+    const participants = [state.ownSchool, ...draw(state, teams.slice(1), def.code).slice(0, def.size-1)];
+    const comp = { id: alloc(state, 'c'), code: def.code, name: def.name, kind: 'cup', season: year, level: 0,
+      teams: participants, rounds: [], bracket: [], table: [], status: 'active', champion: null, profile: profile.id,
+      plan: { days: def.dates.map(toDay), rules: structuredClone(def.rules), finalRules: structuredClone(def.finalRules || def.rules),
+        maxGrade: def.maxGrade || 3, source: def.source, note: profile.note, profileLabel: profile.label } };
+    state.comps[comp.id] = comp;
+    const shuffled = draw(state, participants, comp.id);
+    const size = 2 ** Math.ceil(Math.log2(shuffled.length));
+    const byes = size - shuffled.length, slots = [];
+    for (let i = 0; i < byes; i++) slots.push(shuffled.shift(), null);
+    slots.push(...shuffled); cupRound(state, comp, slots);
+  }
+  settleCompetitions(state);
+  return state;
+}
+
+// 仮の簡易モデル。実エンジンとの較正は未実施。用途・試合・チームで乱数を分ける。
+export function simpleResult(state, match) {
+  const seed = hash4(state.meta.seed, PURPOSE.simpleMatch, hashStr(match.id), 0);
+  const hPower = powerOf(state, match.home), aPower = powerOf(state, match.away);
+  const goals = (power, other, team) => {
+    const lambda = Math.max(.15, Math.min(4.5, 1.3 * 2 ** ((power - other) / 4)));
+    const u = hash4(seed, 0, team, 0) / 4294967296;
+    let p = Math.exp(-lambda), cumulative = p, n = 0;
+    while (u > cumulative && n < 15) { p *= lambda / ++n; cumulative += p; }
+    return n;
+  };
+  const h = goals(hPower, aPower, 0), a = goals(aPower, hPower, 1);
+  const pk = match.rules.ko && h === a ? ((hash4(seed, 0, 0, 1) & 1) ? [5,4] : [4,5]) : null;
+  return { h, a, pk, et: false };
+}
+export function resolveOtherMatches(state) {
+  // 途中の同日ラウンドがあっても、日付が未来へ飛ばない範囲だけ処理。
+  let again = true;
+  while (again) {
+    again = false;
+    for (const m of Object.values(state.matches)) if (!m.res && !isOwnMatch(state, m) && m.day <= state.clock.day) {
+      m.res = simpleResult(state, m); again = true;
+    }
+    settleCompetitions(state);
+    again = Object.values(state.matches).some(m => !m.res && !isOwnMatch(state,m) && m.day <= state.clock.day);
+  }
+}
+export function eligibleFor(state, fixture) {
+  const max = state.comps[fixture?.comp]?.plan?.maxGrade || 3;
+  return p => p.grade <= max;
+}
+export function prepareOfficial(state, setup, fixtureId) {
+  const fixture = state.matches[fixtureId];
+  if (!fixture || fixture.res || !isOwnMatch(state, fixture) || fixture.day > state.clock.day) throw new Error('今日までの未消化試合を選んでください');
+  if (setup.selection.some(id => !eligibleFor(state, fixture)(state.persons[id]))) throw new Error('新人戦の試験規定では1・2年生だけを選んでください');
+  const session = prepareFriendly(state, setup);
+  session.id = fixture.id; session.day = state.clock.day; session.fixtureDay = fixture.day;
+  session.official = true; session.selfAway = fixture.away === state.ownSchool;
+  session.title = state.comps[fixture.comp].name;
+  const opp = opponentId(state, fixture); session.awayName = state.schools[opp].name;
+  session.input.seed = hash4(state.meta.seed, PURPOSE.match, hashStr(fixture.id), fixture.day);
+  session.input.rules = structuredClone(fixture.rules);
+  const power = powerOf(state, opp);
+  for (const [i, p] of [...session.input.teams[1].players, ...session.input.teams[1].bench].entries()) {
+    p.id = `${opp}-${i}`; p.name = `相手 ${p.no}番`;
+    p.ab = Array.from({ length: 32 }, (_, k) => Math.max(1, Math.min(20, power +
+      (hash4(session.input.seed, PURPOSE.opponent, i, k) % 31 - 15) / 10 + (i === 0 && k >= 27 ? 3 : 0))));
+  }
+  return session;
+}
+export function completeOfficial(state, session, result) {
+  const fixture = state.matches[session.id];
+  if (!fixture || fixture.res || !isOwnMatch(state, fixture) || fixture.day !== session.fixtureDay || state.clock.day !== session.day) throw new Error('試合は保存済みか、日付が変わりました');
+  if (!result.finished || result.engine !== ENGINE_VERSION || result.input.seed !== session.input.seed) throw new Error('試合結果が未確定です');
+  if (fixture.rules.ko && result.score[0] === result.score[1] && result.frame.pk[0] === result.frame.pk[1]) throw new Error('勝者が決まっていません');
+  const next = structuredClone(state), own = matchRecord(result);
+  const scores = session.selfAway ? result.score.slice().reverse() : result.score;
+  const penalties = fixture.rules.ko && result.score[0] === result.score[1] ? result.frame.pk.slice() : null;
+  next.matches[fixture.id].res = { h: scores[0], a: scores[1], pk: penalties && (session.selfAway ? penalties.reverse() : penalties), et: result.events.some(e => e[1] === 7) };
+  next.matches[fixture.id].own = { ...own, selfAway: session.selfAway };
+  next.meta.engineVersion = result.engine;
+  resolveOtherMatches(next);
+  return next;
+}

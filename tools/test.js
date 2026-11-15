@@ -21,8 +21,8 @@ import { TACTICS, normTactics } from '../data/tactics.js';
 import { STYLES } from '../data/styles.js';
 import { ROLE, FORMATIONS } from '../data/formations.js';
 import { ZONES } from '../data/zones.js';
-import { buildZones, phaseW, ZC } from '../engine/zones.js';
-import { ZMAX, tabOk, tabDefault, toggleCell, regionOf, tabText, gridSvg, slotLabel, slotColor, coverage, coverCount, coverLegend } from '../render/zoneedit.js';
+import { buildZones, phaseW, ZC, ZNR } from '../engine/zones.js';
+import { ZMAX, tabOk, tabOk10, tabTo6, cellsTo6, tabDefault, toggleCell, regionOf, tabText, gridSvg, slotLabel, slotColor, coverage, coverCount, coverLegend } from '../render/zoneedit.js';
 import { tacParams } from '../engine/tactic.js';
 import { RULES, normRules } from '../data/rules.js';
 import { computeGolden } from './golden-core.js';
@@ -1283,7 +1283,7 @@ await test('zones-custom: teams[k].zones で領域の表を差し込める。陣
   // 4) 不正な表は createMatch が例外にする（試合の途中で壊れない）
   const bad = (f) => { const z = JSON.parse(JSON.stringify(ZONES['4-4-2'])); f(z); const i = sampleInput(1, OPT); i.teams[0].zones = z; return () => createMatch(i); };
   assert.throws(bad((z) => { z.att[0][0] = '9z'; }), /升の書き方/, 'レーンが範囲外');
-  assert.throws(bad((z) => { z.att[1][3] = '10a'; }), /升の書き方/, '行が範囲外');
+  assert.throws(bad((z) => { z.att[1][3] = '6a'; }), /升の書き方/, '行が範囲外（5×6 の行は 0〜5）');
   assert.throws(bad((z) => { z.def[2][5] = ''; }), /升の書き方/, '空の領域');
   assert.throws(bad((z) => { z.att[0].pop(); }), /10人分/, '人数が足りない');
   assert.throws(bad((z) => { z.def.pop(); }), /3つ/, '局面が足りない');
@@ -1315,15 +1315,15 @@ await test('zoneedit: 升の足し外し・表の検査と書式・編集の図'
     assert.deepEqual(Array.from(buildZones(f, back)), Array.from(buildZones(f)), `${f}: 読み戻した表はエンジンでも標準と同じ数値`);
     for (const [side, q, sel] of [[0, 1, 0], [1, 2, 9], [0, 0, 5], [1, 1, 3]]) {
       const svg = gridSvg(f, t, side, q, sel);
-      assert.equal((svg.match(/data-z="c:/g) || []).length, 50, '升は50個');
+      assert.equal((svg.match(/data-z="c:/g) || []).length, ZNR * 5, '升は 5×6 = 30個');
       const on = t[side ? 'def' : 'att'][q][sel].split(' ').length; cells += on;
       assert.equal((svg.match(/data-sel="1"/g) || []).length, on, '選んだ選手の升に枠がつく');
       const k = coverCount(coverage(t[side ? 'def' : 'att'][q]));
-      assert.equal(k.none + k.one + k.multi, 50);
+      assert.equal(k.none + k.one + k.multi, ZNR * 5);
       assert.equal((svg.match(/fill="url\(#znHatch\)"/g) || []).length, k.none, '誰もいない升は斜線');
       assert.equal((svg.match(/font-size="10" fill="#ffe9b0"/g) || []).length, k.multi, '重なる升には人数の数字');
       const plain = gridSvg(f, t, side, q, sel, { cover: false });
-      assert.ok(!plain.includes('znHatch') && !plain.includes('#ffe9b0') && (plain.match(/data-z="c:/g) || []).length === 50, 'カバー表示を切ると一色（升は50個のまま）');
+      assert.ok(!plain.includes('znHatch') && !plain.includes('#ffe9b0') && (plain.match(/data-z="c:/g) || []).length === ZNR * 5, 'カバー表示を切ると一色（升は30個のまま）');
       assert.ok(coverLegend(t[side ? 'def' : 'att'][q]).includes(`${k.none}升`) && coverLegend(t[side ? 'def' : 'att'][q]).includes(`重なり ${k.multi}升`), '凡例に升の数');
       assert.equal((svg.match(/<circle/g) || []).length, 10, '丸は10人');
       assert.ok(svg.startsWith('<svg') && svg.endsWith('</svg>'));
@@ -1334,19 +1334,48 @@ await test('zoneedit: 升の足し外し・表の検査と書式・編集の図'
   const bad = tabDefault('4-4-2');
   bad.att[0][0] = '3a 4a 4b 5a'; assert.ok(!tabOk(bad), '4升は不可（上限3）');
   bad.att[0][0] = '3f'; assert.ok(!tabOk(bad), 'レーン f は不可');
-  bad.att[0][0] = '10a'; assert.ok(!tabOk(bad), '行10は不可');
+  bad.att[0][0] = '6a'; assert.ok(!tabOk(bad), '行6は不可（5×6 の行は 0〜5）');
   assert.equal(slotLabel('4-4-2', 0), 'SB左'); assert.equal(slotLabel('4-4-2', 3), 'SB右'); assert.equal(slotLabel('4-3-3', 5), '守MF');
   // カバー人数: 領域 = 選んだ升の外側の四角。同じ升に9人 + 縦に伸びた1人 → 中央の升は10人
-  const cvC = coverage(['5c', '5c', '5c', '5c', '5c', '5c', '5c', '5c', '5c', '4c 6c']);
-  assert.equal(cvC[5 * 5 + 2], 10); assert.equal(cvC[4 * 5 + 2], 1); assert.equal(cvC[6 * 5 + 2], 1); assert.equal(cvC.reduce((a, b) => a + b, 0), 12);
-  assert.deepEqual(coverCount(cvC), { none: 47, one: 2, multi: 1 });
+  const cvC = coverage(['4c', '4c', '4c', '4c', '4c', '4c', '4c', '4c', '4c', '3c 5c']);
+  assert.equal(cvC[4 * 5 + 2], 10); assert.equal(cvC[3 * 5 + 2], 1); assert.equal(cvC[5 * 5 + 2], 1); assert.equal(cvC.reduce((a, b) => a + b, 0), 12);
+  assert.deepEqual(coverCount(cvC), { none: 27, one: 2, multi: 1 });
   const cvD = coverage(['3a 4b', ...Array(9).fill('0e')]); // 斜めの2升 = 外側の四角の4升（3a・3b・4a・4b）
   assert.ok([3 * 5, 3 * 5 + 1, 4 * 5, 4 * 5 + 1].every((i) => cvD[i] === 1) && cvD[3 * 5 + 2] === 0 && cvD[0 * 5 + 4] === 9, '斜めの2升は外側の四角で数える');
   // 編集した表がそのままエンジンに入る（升を足す → 領域の範囲が広がる）
-  const t = tabDefault('4-4-2'); t.att[1][0] = toggleCell(t.att[1][0], '8e');
+  const t = tabDefault('4-4-2'); t.att[1][0] = toggleCell(t.att[1][0], '5e');
   const z0 = buildZones('4-4-2'), z1 = buildZones('4-4-2', t), o = ((0 * 3 + 1) * 10 + 0) * ZC;
   assert.ok(z1[o + 3] > z0[o + 3] && z1[o + 5] > z0[o + 5], '升を足すと、領域の上限（奥行・横）が広がる');
   return `4陣形の表と図 OK（塗った升 ${cells}）`;
+});
+
+// 5×10 → 5×6（v23）の変換: ブラウザに保存した v22 までの表を、5×6 の表に直す（render/zoneedit.js の tabTo6）
+await test('zones6: 5×10 の表を 5×6 に直す変換。中心がほぼ保たれ、できた表は正しい形でエンジンでも使える', () => {
+  const LW = 2 * HW / 5, L = 'abcde', gm = (str, rw) => { let a = 0, b = 0, n = 0; for (const c of str.split(' ')) { a += (+c[0] + 0.5) * rw; b += (L.indexOf(c[1]) + 0.5) * LW; n++; } return [a / n, b / n]; };
+  const all = []; for (let r = 0; r < 10; r++) for (let l = 0; l < 5; l++) all.push([r, l]);
+  const adj = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1, sets = [];
+  for (let i = 0; i < all.length; i++) {
+    sets.push([all[i]]);
+    for (let j = i + 1; j < all.length; j++) {
+      if (adj(all[i], all[j])) sets.push([all[i], all[j]]);
+      for (let k = j + 1; k < all.length; k++) { const a = all[i], b = all[j], c = all[k]; if ((adj(a, b) && (adj(b, c) || adj(a, c))) || (adj(a, c) && adj(b, c))) sets.push([a, b, c]); }
+    }
+  }
+  let md = 0, mg = 0;
+  for (const S of sets) { // つながった1〜3升のすべて（349通り）
+    const str = S.map(([r, l]) => r + L[l]).join(' '), out = cellsTo6(str);
+    assert.ok(tabOk({ att: Array(3).fill(Array(10).fill(out)), def: Array(3).fill(Array(10).fill(out)) }), `変換の結果は 5×6 の正しい升（${str} → ${out}）`);
+    const a = gm(str, 2 * HL / 10), b = gm(out, 2 * HL / ZNR);
+    md = Math.max(md, Math.abs(a[0] - b[0])); mg = Math.max(mg, Math.abs(a[1] - b[1]));
+  }
+  assert.ok(md <= 3.6 && mg <= 2.4, `持ち場の中心のずれは 奥行 3.6m・横 2.4m 以内（奥行 ${md.toFixed(2)}m・横 ${mg.toFixed(2)}m）`);
+  assert.equal(cellsTo6('9c'), '5c'); assert.equal(cellsTo6('0c'), '0c');
+  const old10 = { att: [0, 1, 2].map(() => Array.from({ length: 10 }, (_, s) => `${9 - s}${L[s % 5]}`)), def: [0, 1, 2].map(() => Array.from({ length: 10 }, (_, s) => `${s}${L[4 - (s % 5)]} ${s}${L[3 - (s % 4)]}`)) };
+  assert.ok(tabOk10(old10) && !tabOk(old10), '5×10 の表は 5×10 としてだけ正しい（行 6〜9 がある）');
+  const nw = tabTo6(old10);
+  assert.ok(tabOk(nw), '直した表は 5×6 として正しい');
+  assert.ok(buildZones('4-4-2', nw), '直した表はエンジンの表になる');
+  return `349通りの領域: 中心のずれ 最大 奥行 ${md.toFixed(2)}m・横 ${mg.toFixed(2)}m`;
 });
 
 await test('digest: チェック値は全ビット（小さな差も見える。-0 と 0・NaN は同じ扱い）', () => {

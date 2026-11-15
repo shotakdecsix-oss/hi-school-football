@@ -1,3 +1,4 @@
+import {upgradeSchoolNames} from './schoolNames.js';
 import { SCHEMA_VERSION } from './state.js';
 import { NAME_MATERIALS } from './materials.js';
 import { addOwnSquad } from './players.js';
@@ -46,6 +47,11 @@ export const migrations = {
     // v23の公開変換を使い、現役の基本戦術だけを6行へ移す。過去試合の入力は触らない。
     for(const tactic of state.club.tactics)if(tactic.zones)tactic.zones=tabTo6(tactic.zones);
     state.meta.schemaVersion=9;
+    return state;
+  },
+  9: state => {
+    upgradeSchoolNames(state);
+    state.meta.schemaVersion=10;
     return state;
   }
 };

@@ -2,6 +2,7 @@ import {calendar,dayFromDate} from './clock.js';
 import {ownPlayers,roleScore,isActivePlayer,primaryPosition,POSITIONS} from './players.js';
 import {baseSetup} from './friendly.js';
 import {seasonCompetitions,isOwnMatch,powerOf,winnerOf} from './competitions.js';
+import {trainingFatigueFactor,abilityFatigueFactor} from './training.js';
 import {RULES} from '../data/rules.js';
 
 export const coachDefaults=()=>({friendly:'monthly',goal:null});
@@ -85,4 +86,10 @@ export function validateCoach(state) {
   const c=state.club.coach,g=c?.goal;
   return !!c&&['monthly','weekly','none'].includes(c.friendly)&&(g===null||!!g&&Number.isInteger(g.year)&&g.year===calendar(state.clock.day).season&&[0,1,2].includes(g.level)&&
     Array.isArray(g.targets)&&g.targets.every(t=>state.comps[t.comp]?.season===g.year&&['rank','wins'].includes(t.kind)&&Number.isInteger(t.value)&&t.value>0));
+}
+
+export function teamFatigueImpact(state) {
+  const players=ownPlayers(state).filter(isActivePlayer),n=players.length;
+  const mean=fn=>n?players.reduce((s,p)=>s+fn(p.play.cond.fatigue),0)/n:0;
+  return {count:n,fatigue:Math.round(mean(f=>f)),abilityLoss:Math.round(mean(f=>(1-abilityFatigueFactor(f))*100)),trainingLoss:Math.round(mean(f=>(1-trainingFatigueFactor(f))*100))};
 }

@@ -15,9 +15,6 @@ button,select {font-size:11px;}
 .screen-tabs>span[role=status] {color:#bdd9a7;font-size:10px;}
 .screen-body {flex:1;min-height:0;min-width:0;overflow:auto;position:relative;}
 .screen-tabs input {max-width:140px;min-width:70px;width:25%;min-height:36px;background:#142c20;border:1px solid #49615a;color:inherit;border-radius:6px;padding:6px;}
-.pager {display:flex;justify-content:center;align-items:center;gap:14px;min-height:44px;flex:none;}
-.pager button {min-height:36px;padding:5px 12px;}
-.pager span {color:#9fb3a6;font-size:10px;}
 .face {flex:none;display:block;}
 .lineup-workspace {height:100%;min-height:0;display:flex;flex-direction:column;position:relative;}
 .lineup-toolbar {display:flex;align-items:center;gap:6px;flex:none;min-height:44px;}
@@ -215,3 +212,76 @@ button,select {font-size:11px;}
 .inline-notice {position:absolute;bottom:0;font-size:10px;color:#ffcf33;pointer-events:none;margin:0;}
 .empty-state {padding:25px;text-align:center;color:#acc3b1;}
 @media(max-width:750px){.coach-screen{padding:5px 7px;gap:4px;}.screen-tabs{gap:5px;}.screen-tabs .match-tabs button{padding:5px 9px;font-size:10px;}.screen-tabs>strong{font-size:11px;}.style-grid{gap:5px;}.style-grid button{padding:7px;}.style-grid b{font-size:12px;}.style-grid small{font-size:9px;}.compact-candidates>button{gap:5px;}.mini-values{grid-template-columns:repeat(3,42px);font-size:8px;gap:2px;}.daily-menu-cards{gap:6px;}.daily-menu-cards h2{font-size:14px;}.week-summary{gap:5px;font-size:10px;}.week-summary meter{width:45px;}.squad-table-head,.squad-table>button{grid-template-columns:minmax(160px,1fr) 85px 40px 80px;gap:3px;}.squad-table.mode-能力 .squad-table-head,.squad-table.mode-能力>button{grid-template-columns:minmax(165px,1fr) repeat(6,minmax(28px,45px));}.squad-table.mode-スタッツ .squad-table-head,.squad-table.mode-スタッツ>button{grid-template-columns:minmax(165px,1fr) repeat(5,minmax(28px,50px));}.squad-identity{gap:5px;}.squad-identity b{font-size:11px;}.opponent-preview{padding:8px;gap:10px;}.opponent-preview h2{font-size:17px;}.compact-fixture{gap:5px;}.compact-fixture time{min-width:90px;font-size:9px;}.compact-fixture strong{font-size:10px;}.news-pages time{min-width:90px;font-size:9px;}.news-pages strong{font-size:11px;}.report-menu-grid{grid-template-columns:repeat(2,1fr);}.goal-options p{font-size:10px;}}
+
+/* 全件を同じ領域でスクロール。候補の顔を大きく、見出しは残す。 */
+.compact-candidates {display:flex;flex-direction:column;overflow:auto;}
+.compact-candidates>button {flex:none;min-height:64px;}
+.squad-table>button {min-height:64px;}
+.squad-table-head {position:sticky;top:0;background:#102219;z-index:1;}
+.player-pin {width:64px;min-height:52px;}
+.player-pin .face {width:34px;height:34px;}
+.bench-grid .face,.report-member-grid .face {width:52px;height:52px;}
+.zone-legend .zone-selected-legend {color:#8fddff;display:block;width:100%;}
+.week-strip .official-day {border:2px solid #ffcf33;background:#443c16;box-shadow:inset 0 3px #ffcf33;}
+.week-strip .official-day strong {color:#ffe879;font-size:14px;}
+.week-strip .official-day span {font-weight:bold;color:#ffe879;}
+.week-strip span {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:12px;}
+.home-match-summary {padding:7px 0;}
+.next-official {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:12px;padding:7px 10px;background:#142e21;border-radius:9px;}
+.next-official h2 {font-size:17px;margin:4px 0;}
+.next-official p {font-size:10px;margin:4px 0;}
+.next-official .eyebrow {font-size:11px;color:#ffcf33;}
+.next-official .strength {padding:6px;}
+.next-official .strength>b {font-size:12px;}
+.next-official .strength>div {margin:5px 0;}
+.selected-day-plan summary,.weekly-patterns summary {cursor:pointer;min-height:44px;display:flex;align-items:center;border-block:1px solid #a8c5aa30;}
+.selected-day-plan summary:before,.weekly-patterns summary:before {content:'▸';margin-right:6px;color:#ffcf33;}
+.season-setup-prompt {display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:10px;padding:4px 0;}
+.growth-chips>article {background:#183725;padding:8px;color:#bce694;border-radius:7px;}
+.growth-chips article>header {display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+.growth-chips article>span {display:block;font-size:11px;line-height:20px;}
+.growth-chips b {margin:0;}
+.training-picture.intensity-hard {filter:saturate(1.25);outline:2px solid #ea9853;outline-offset:-2px;}
+.training-picture.intensity-light {opacity:.8;}
+.animated.intensity-hard .exercise-player {animation-duration:.65s;}
+.animated.intensity-light .exercise-player {animation-duration:2.4s;}
+.training-animation>section>small {display:block;color:#b7c6b7;margin-top:5px;}
+.match-training-notice {background:#38361c;color:#ffe398;border-radius:5px;padding:8px;}
+
+.training-picture.animated.intensity-normal .exercise-player {animation-duration:1.2s;}
+.training-picture.animated.intensity-hard .exercise-ball {animation-duration:.5s;}
+.training-picture.animated.intensity-light .exercise-ball {animation-duration:1.5s;}
+
+/* ピッチは高さを潰さず、一覧と同じように領域内でスクロールする。 */
+.lineup-workspace {height:auto;min-height:100%;}
+.team-pitch {flex:none;height:360px;min-height:360px;}
+.roster-picker {position:fixed;inset:100px 12px 12px 76px;}
+.compact-candidates {overflow:auto;}
+.mini-values {grid-template-columns:repeat(4,minmax(40px,1fr));}
+.squad-table.mode-能力 .squad-table-head,.squad-table.mode-能力>button {grid-template-columns:minmax(178px,1fr) repeat(8,minmax(42px,1fr));}
+.squad-table.mode-能力 {min-width:550px;}
+.squad-table-head>button {background:transparent;border:0;border-radius:0;padding:2px;font-size:9px;min-height:38px;}
+.squad-table-head {height:40px;}
+.focus-abilities .radar {width:220px;}
+.focus-abilities {grid-template-columns:230px minmax(0,350px);}
+.home-screen .week-strip button {justify-content:flex-start;min-height:85px;cursor:default;}
+.week-strip span {display:block;overflow:visible;}
+.week-strip .week-menu {display:block;margin:3px 0 0;font-size:9px;font-weight:400;white-space:normal;line-height:1.3;}
+.week-strip strong {margin-bottom:3px;}
+.fatigue-impact {display:flex;gap:4px 12px;flex-wrap:wrap;background:#243322;padding:6px 8px;font-size:10px;margin-bottom:5px;border-radius:6px;}
+.fatigue-impact small {flex-basis:100%;color:#a7bcaa;font-size:9px;}
+.advice-theme {display:flex;align-items:center;gap:6px;font-size:10px;}
+.advice-theme select {flex:1;}
+.training-edit h2 {white-space:normal;font-size:15px;}
+.training-edit article>small {font-size:10px;}
+
+.focus-abilities .ability-bar {grid-template-columns:70px minmax(24px,1fr) 20px;min-height:20px;}
+
+.home-screen .week-day {display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:4px;min-width:0;min-height:85px;border:1px solid #41614d;border-radius:9px;background:#142e22;text-align:center;}
+
+.advice-bulk {display:flex;align-items:center;gap:10px;margin:4px 0 6px;}
+.advice-bulk label {display:flex;align-items:center;gap:8px;font-size:11px;}
+
+.auto-intensity {display:flex;align-items:center;justify-content:center;width:35%;font-size:10px;color:#b7d5b0;background:#1b3527;border-radius:5px;}
+
+.advice-preview-note {display:block;font-size:9px;color:#a6bda9;margin:4px 0;}

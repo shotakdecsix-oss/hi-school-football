@@ -1,3 +1,4 @@
+import {upgradeSchoolNames} from './schoolNames.js';
 import { calendar, dayFromDate } from './clock.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
 import { PURPOSE } from './rng.js';
@@ -86,13 +87,13 @@ export function createSeason(initial, profile = TEST_PROFILE) {
   const toDay = ([m, d]) => dayFromDate(m < 4 ? year + 1 : year, m, d);
   const known=[...new Set(Object.values(state.comps).filter(c=>c.profile===profile.id).flatMap(c=>c.teams))].filter(id=>id!==state.ownSchool);
   const teams = [state.ownSchool,...known.slice(0,profile.schoolCount-1)], areas = ['横浜','川崎','横須賀','藤沢','相模原','小田原'];
-  if(!known.length)state.schools[state.ownSchool].name = '横浜・試験01高校（自校・仮）';
   for (let i = teams.length; i < profile.schoolCount; i++) {
     const id = alloc(state, 's'); teams.push(id);
     state.schools[id] = { id, name: `${areas[(i-1)%areas.length]}・試験${String(i+1).padStart(2,'0')}高校（仮）`,
       area: areas[(i-1)%areas.length], kind: i % 4 ? 'public' : 'private', detail: 'lazy', roster: [],
       power: (40 + hash4(state.meta.seed, PURPOSE.school, hashStr(id), 0) % 61) / 10 };
   }
+  upgradeSchoolNames(state);
   const leagueTeams = [state.ownSchool, ...draw(state, teams.slice(1), 'league').slice(0, profile.leagueSize - 1)];
   const league = { id: alloc(state, 'c'), code: 'league', name: '県リーグ・試験組（仮）', kind: 'league', season: year, level: 0,
     teams: leagueTeams, rounds: [], table: [], status: 'active', profile: profile.id,

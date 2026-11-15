@@ -52,7 +52,27 @@ export class MatchSession {
     this.computeMs += performance.now() - before;
     return { ...this.view(), stopped: stop?.[1] || null };
   }
+  // 公開スナップショットを使う先読み。表示中の試合には未来のイベントを混ぜない。
+  watch(speed, chanceSpeed, target = Infinity, stops = {}) {
+    if (![1,2].includes(chanceSpeed) || ![1,2,5,10,30,60,180,600].includes(speed)) throw new Error('観戦速度が不正です');
+    const t=frame(this.match).t, step=Math.max(1,Math.round(speed*HZ/20)), lead=3*HZ;
+    if(!this.preview){this.preview=createMatch(this.input);restore(this.preview,snapshot(this.match));this.chance=null;}
+    const before=performance.now();
+    while(!this.chance || this.chance+2*HZ<=t) {
+      this.chance=null;
+      const event=run(this.preview,t+step+lead,{[EVENT.SHOT]:true,[EVENT.PKK]:true});
+      if(!event)break;
+      this.chance=event[0];
+    }
+    this.computeMs+=performance.now()-before;
+    const slow=this.chance!==null && t>=this.chance-lead && t<this.chance+2*HZ;
+    let until=t+(slow?Math.min(speed,chanceSpeed):step);
+    if(!slow && this.chance!==null && this.chance-lead>t)until=Math.min(until,this.chance-lead);
+    const v=this.advance(Math.min(until,target>t?target:Infinity),stops);
+    return {...v,chance:slow,watchSpeed:slow?Math.min(speed,chanceSpeed):speed};
+  }
   tactics(tactics) {
+    this.preview=null;this.chance=null;
     const normalized = normTactics(tactics), t = frame(this.match).t;
     setTactics(this.match, 0, normalized);
     this.input.changes.push({ t, k: 0, type: 'tac', tactics: normalized });
@@ -73,6 +93,7 @@ export class MatchSession {
     // 必ず次tick以降の中断を対象にして、観戦中と最初からの再生を揃える。
     next.changes.push({ t: s.t + 1, k: 0, type: 'sub', slot, bench });
     this.match = createMatch(next); restore(this.match, s); this.input = next;
+    this.preview=null;this.chance=null;
     return this.view();
   }
   result() {

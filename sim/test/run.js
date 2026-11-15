@@ -63,7 +63,7 @@ await test('v1セーブを原本・日付を保ってv6へ移行し、同じ部�
   const fixture = JSON.parse(await readFile(new URL('../fixtures/v1.json', import.meta.url), 'utf8'));
   const before = unpackRaw(fixture); before.clock.day = 120;
   const upgraded = migrate(before);
-  assert.equal(upgraded.meta.schemaVersion, 9); assert.equal(before.meta.schemaVersion, 1);
+  assert.equal(upgraded.meta.schemaVersion, 10); assert.equal(before.meta.schemaVersion, 1);
   assert.equal(upgraded.clock.day, 120); assert.deepEqual(checkState(upgraded), []);
   assert.deepEqual(upgraded.persons, newGame(before.meta.seed).persons);
   assert.equal(fixture.meta.schemaVersion, 1); assert.deepEqual(fixture.world.persons, {});
@@ -87,7 +87,7 @@ await test('36人・学年別12人・A/B・位置と能力の保存形式', () =
     assert.ok(p.born >= dayFromDate(2011 - p.grade, 4, 2));
     assert.ok(p.born < dayFromDate(2012 - p.grade, 4, 2));
     assert.ok(p.play.ab[0] !== p.play.ab[1] || p.play.ab[1] !== p.play.ab[2]);
-    assert.equal(radarValues(p).length, 6);
+    assert.equal(radarValues(p).length, 8);
     assert.ok(radarValues(p).every(v => v.value >= 1 && v.value <= 20));
   }
   assert.equal(radarValues(players[0])[0].label, '反応');
@@ -120,6 +120,8 @@ await import('./seasonTransition.js');
 await import('./recruiting.js');
 await import('./dashboardTraining.js');
 await import('./coach.js');
+await import('./coachFeedback.js');
+await import('./productionPolish.js');
 await import('./pwa.js');
 await import('./refreshPwa.js');
 console.log(`PASS ${passed} core groups + friendly/competition/training integration`);

@@ -1,5 +1,6 @@
 import { calendar } from './clock.js';
 import { validMatchInput, validMatchSummary, validateSetup, replayInput, validRules } from './friendly.js';
+import { validateTraining } from './training.js';
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 export function checkState(s) {
   const errors = [];
@@ -93,8 +94,12 @@ export function checkState(s) {
   }
   if (!Array.isArray(s.recruit.pool) || !Array.isArray(s.archive.seasons) ||
       !object(s.archive.records) || !object(s.archive.numbers) || !object(s.archive.growth) || !object(s.archive.replays)) errors.push('未使用の入れ物が不正です');
+  if(s.meta.schemaVersion>=4 && !validateTraining(s)) errors.push('練習・成長の記録が不正です');
   for (const item of s.inbox) {
     if (!object(item) || !Number.isSafeInteger(item.day) || item.day < 0 || typeof item.need !== 'boolean' || typeof item.done !== 'boolean') errors.push('通知が不正です');
+    if(item?.kind==='growth' && (!object(item.params)||!object(item.params.menus)||!Array.isArray(item.params.changes)||
+      item.params.changes.some(c=>!Array.isArray(c)||c.length!==4||!s.persons[c[0]]||!Number.isInteger(c[1])||c[1]<0||c[1]>31||
+        !Number.isInteger(c[2])||!Number.isInteger(c[3])||c[2]<0||c[3]>200||c[3]<c[2]))) errors.push('成長報告が不正です');
   }
   return errors;
 }

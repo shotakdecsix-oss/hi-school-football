@@ -7,6 +7,7 @@ import { hash4, hashStr } from '../engine/core/rng.js';
 import { ownPlayers, roleScore } from './players.js';
 import { PURPOSE } from './rng.js';
 import { calendar } from './clock.js';
+import { conditionFactor, recordTrainingMatch } from './training.js';
 
 // FORMATIONSの役割・左右から、保存済みplay.posの位置へ変換する。
 export function slotPositions(formation) {
@@ -18,7 +19,7 @@ export function positionFactor(player, pos) { return .8 + (player.play.pos[pos] 
 export function engineAbilities(player, pos) {
   const factor = positionFactor(player, pos);
   // 技術10項目と判断DEC/VIS/OFF/POS/ANT/CMP/CONのみ。運動量・気質・GK・身体は維持。
-  return player.play.ab.map((value, i) => value / 10 * (i <= AB.CON ? factor : 1));
+  return player.play.ab.map((value, i) => Math.min(20,Math.max(0,value / 10 * (i <= AB.CON ? factor : 1) * conditionFactor(player,i))));
 }
 export function automaticLineup(state, formation = '4-4-2', eligible = () => true) {
   const pool = ownPlayers(state).filter(eligible), selected = [];
@@ -90,6 +91,7 @@ export function completeFriendly(state, session, result) {
   next.matches[session.id] = { id: session.id, comp, round: 1, day: session.day, home: session.home, away, venue: '練習場',
     res: { h: result.score[0], a: result.score[1], pk: null, et: false },
     own: matchRecord(result) };
+  recordTrainingMatch(next,result);
   return next;
 }
 export function matchRecord(result) {

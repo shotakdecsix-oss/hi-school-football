@@ -58,11 +58,11 @@ await test('保存形式と復元、JSONとgzipファイル読み込み', async 
   assert.deepEqual(unpack(await readSaveFile(new Blob([serialize(state)]))), state);
   await assert.rejects(readSaveFile(new Blob(['not json'])));
 });
-await test('v1セーブを原本・日付を保ってv2→v3へ移行し、同じ部員を復元', async () => {
+await test('v1セーブを原本・日付を保ってv4へ移行し、同じ部員を復元', async () => {
   const fixture = JSON.parse(await readFile(new URL('../fixtures/v1.json', import.meta.url), 'utf8'));
   const before = unpackRaw(fixture); before.clock.day = 120;
   const upgraded = migrate(before);
-  assert.equal(upgraded.meta.schemaVersion, 3); assert.equal(before.meta.schemaVersion, 1);
+  assert.equal(upgraded.meta.schemaVersion, 4); assert.equal(before.meta.schemaVersion, 1);
   assert.equal(upgraded.clock.day, 120); assert.deepEqual(checkState(upgraded), []);
   assert.deepEqual(upgraded.persons, newGame(before.meta.seed).persons);
   assert.equal(fixture.meta.schemaVersion, 1); assert.deepEqual(fixture.world.persons, {});
@@ -113,4 +113,5 @@ await test('未来版・壊れた形式・参照・日付を拒否', () => {
 });
 await import('./friendly.js');
 await import('./competitions.js');
-console.log(`PASS ${passed} core groups + friendly/competition integration`);
+await import('./training.js');
+console.log(`PASS ${passed} core groups + friendly/competition/training integration`);

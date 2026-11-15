@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { newGame } from '../state.js';
+import { advanceDay } from '../advance.js';
+import { createSeason } from '../competitions.js';
+import { ownPlayers } from '../players.js';
+import { AB } from '../../engine/abil.js';
+import { checkState } from '../check.js';
+import { serialize,deserialize,unpackRaw } from '../save.js';
+import { migrate } from '../migrate.js';
+import { changeWeek,changeDay,savePattern,loadPattern,menuForDay,processTrainingDay,recordTrainingMatch,markGrowthRead } from '../training.js';
+import { engineAbilities,prepareFriendly,baseSetup } from '../friendly.js';
+
+const week = (menu,intensity='normal') => Array.from({length:7},(_,i)=>({menu:i<5?menu:'rest',intensity}));
+const days = (s,n) => {for(let i=0;i<n;i++)s=advanceDay(s).state;return s;};
+const initial=newGame(123);
+let planned=changeWeek(initial,week('pass'));
+planned=changeDay(planned,0,{menu:'shoot',intensity:'hard'});
+assert.equal(menuForDay(planned,0).menu,'shoot'); assert.equal(menuForDay(planned,1).menu,'pass');
+assert.equal(menuForDay(changeDay(planned,0,null),0).menu,'pass');
+let patterned=savePattern(planned,'パス強化');
+patterned=changeWeek(patterned,week('running'));
+patterned=loadPattern(patterned,'パス強化');
+assert.deepEqual(patterned.club.training.week,week('pass'));
+assert.deepEqual(deserialize(serialize(patterned)),patterned);
+assert.equal(initial.club.training.overrides[0],undefined);
+assert.throws(()=>changeDay(days(initial,1),0,{menu:'rest',intensity:'normal'}));
+const official=createSeason(initial); assert.equal(menuForDay(official,10).menu,'match');
+assert.throws(()=>changeDay(official,10,{menu:'rest',intensity:'normal'}));
+console.log('OK 週間予定・当日/翌日の日別指定・解除・パターン保存読込・過去/試合日の変更拒否');
+
+const first=days(changeWeek(initial,week('pass')),7);
+assert.equal(first.inbox.at(-1).day,7); assert.equal(first.inbox.at(-1).kind,'growth');
+assert.ok(first.inbox.at(-1).params.changes.length>0);
+assert.ok(first.inbox.at(-1).params.changes.every(([,k,a,b])=>k>=0&&k<32&&a<=b&&b<=200));
+const once=structuredClone(first);processTrainingDay(once,6);assert.deepEqual(once,first);
+const read=markGrowthRead(first);assert.ok(read.inbox.filter(e=>e.kind==='growth').every(e=>e.done));
+assert.ok(first.inbox.some(e=>e.done===false));
+const halfway=days(planned,21), restored=deserialize(serialize(halfway));
+assert.deepEqual(days(restored,21),days(halfway,21));
+assert.deepEqual(checkState(days(restored,21)),[]);
+console.log('OK 7日ごとの成長報告・二重処理防止・既読・途中保存から同じ成長/疲労/調子を再現');
+
+const hard=days(changeWeek(initial,Array.from({length:7},()=>({menu:'running',intensity:'hard'}))),10);
+assert.ok(ownPlayers(hard).every(p=>p.play.cond.fatigue>=80));
+const rested=days(changeWeek(hard,Array.from({length:7},()=>({menu:'rest',intensity:'normal'}))),6);
+assert.ok(ownPlayers(rested).every(p=>p.play.cond.fatigue===0));
+const person=ownPlayers(initial)[1], tired=structuredClone(person);tired.play.cond.fatigue=100;
+assert.ok(engineAbilities(tired,'CB')[AB.SPD]<engineAbilities(person,'CB')[AB.SPD]);
+assert.equal(tired.play.ab[AB.SPD],person.play.ab[AB.SPD]);
+const idle=days(changeWeek(initial,Array.from({length:7},()=>({menu:'rest',intensity:'normal'}))),35);
+assert.deepEqual(ownPlayers(idle).map(p=>p.play.ab),ownPlayers(initial).map(p=>p.play.ab));
+console.log('OK 強い練習で疲労・休養で回復・試合入力へ反映・元の能力は不変・休養だけでは成長しない');
+
+// 交代/出場分数の単体検証用イベント。実エンジンとの統合はfriendly/competitionテストが別に行う。
+const setup=baseSetup(initial), input=prepareFriendly(initial,setup).input;
+const matchResult={input,events:[[36000,10,0,1,0,1],[40000,1,0,1,2,0],[108000,5,1,0]]};
+const played=structuredClone(initial);recordTrainingMatch(played,matchResult);
+const out=played.persons[input.teams[0].players[1].id], sub=played.persons[input.teams[0].bench[0].id];
+assert.equal(out.play.season.min,30);assert.equal(sub.play.season.min,60);assert.equal(out.play.season.apps,1);assert.equal(sub.play.season.g,1);
+assert.equal(played.persons[input.teams[0].bench[1].id].play.season.apps,0);
+assert.ok(out.play.cond.fatigue>0);assert.ok(played.club.training.progress[sub.id].points[AB.DEC]>0);
+recordTrainingMatch(played,matchResult);recordTrainingMatch(played,matchResult);
+assert.ok(Object.values(played.club.training.progress).every(p=>p.dayMinutes<=90&&p.weekMinutes<=180));
+assert.deepEqual(checkState(played),[]);
+console.log('OK 交代前後の出場分・得点/アシスト・出場者の疲労/経験・未出場は加算せず・経験上限');
+
+const fixture=JSON.parse(await readFile(new URL('../fixtures/v3.json',import.meta.url),'utf8'));
+const old=unpackRaw(fixture);old.clock.day=120;
+const migrated=migrate(old);
+assert.equal(migrated.meta.schemaVersion,4);assert.equal(old.meta.schemaVersion,3);
+assert.equal(migrated.clock.day,120);assert.equal(migrated.club.training.startedDay,120);
+assert.deepEqual(migrated.persons,old.persons);assert.deepEqual(migrated.matches,old.matches);assert.deepEqual(migrated.comps,old.comps);
+assert.deepEqual(checkState(migrated),[]);assert.deepEqual(migrate(migrated),migrated);
+const corrupt=structuredClone(first);corrupt.club.training.week[0].menu='unknown';
+assert.throws(()=>deserialize(serialize(corrupt)));
+const badReport=structuredClone(first);badReport.inbox[0].params.changes=null;
+assert.ok(checkState(badReport).includes('成長報告が不正です'));
+console.log('OK v3→v4は過去の成長・経験を捏造せず日付/部員/大会/履歴を保持・壊れた練習/報告を拒否');
+
+const gains=[];
+for(let seed=1;seed<=10;seed++) {
+  const before=newGame(seed), trained=days(changeWeek(before,week('pass')),365);
+  for(const p of ownPlayers(trained).filter(p=>p.play.pos.GK!==20))gains.push((p.play.ab[AB.PAS]-before.persons[p.id].play.ab[AB.PAS])/10);
+  assert.deepEqual(checkState(trained),[]);
+  if(seed===1) {
+    const shooting=days(changeWeek(before,week('shoot')),365);
+    assert.ok(ownPlayers(shooting).filter(p=>p.play.pos.GK!==20).every(p=>p.play.ab[AB.PAS]===before.persons[p.id].play.ab[AB.PAS]));
+    assert.ok(ownPlayers(shooting).some(p=>p.play.ab[AB.SHT]>before.persons[p.id].play.ab[AB.SHT]));
+    assert.deepEqual(days(changeWeek(before,week('pass')),365),trained);
+  }
+}
+const average=gains.reduce((a,b)=>a+b)/gains.length;
+assert.ok(average>=1&&average<=2);
+console.log(`OK 365日・10種/外野手${gains.length}人のパス重点：平均+${average.toFixed(2)}、範囲+${Math.min(...gains).toFixed(1)}〜${Math.max(...gains).toFixed(1)}（ゲーム内試験、週5通常＋2休養・試合なし）`);

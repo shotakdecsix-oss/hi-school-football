@@ -10,6 +10,8 @@ import { MatchesHub, MatchScreen } from './matches.js';
 import { saveBaseSetup, completeFriendly, replayInput } from '../sim/friendly.js';
 import { createSeason, nextOwnMatch, dueMatch, opponentId, completeOfficial, seasonCompetitions } from '../sim/competitions.js';
 import { TEST_PROFILE } from '../sim/seasonProfile.js';
+import { TrainingScreen } from './training.js';
+import { menuForDay, menuLabel, growthReports } from '../sim/training.js';
 
 const store = createStore();
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
@@ -138,6 +140,9 @@ function App() {
   async function saveSetup(setup) {
     return perform(async () => { const state = saveBaseSetup(current.current, setup); await save(state); display(state); });
   }
+  async function changeTraining(action) {
+    stop(); return perform(async()=>{const state=action(current.current);await save(state);display(state);});
+  }
   async function startMatch(session, setup) {
     stop();
     if (await saveSetup(setup)) setMatch({ session, record: null });
@@ -159,6 +164,7 @@ function App() {
   const next = game ? nextEventDay(game) : null;
   const upcoming = game ? nextOwnMatch(game) : null, today = game ? dueMatch(game) : null;
   const scaleLabel = game ? seasonCompetitions(game).length ? seasonCompetitions(game)[0].plan.profileLabel || '大会の動作確認版' : '練習試合版' : TEST_PROFILE.label;
+  const reports=game ? growthReports(game) : [], unread=reports.filter(r=>!r.done).length;
   return html`
     <input ref=${fileInput} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${importFile} />
     ${match ? html`<${MatchScreen} session=${match.session} record=${match.record} onFinish=${finishMatch} onClose=${closeMatch} />` : !game ? html`
@@ -175,10 +181,10 @@ function App() {
       <div class="shell">
         <header class="bar"><strong>${season}年度 · ${dateLabel(day)}</strong><span>${upcoming ? `次戦：${dateLabel(upcoming.day).slice(5)}` : '次の試合：未定'}</span><span>資金：準備中</span></header>
         <nav class="nav" aria-label="画面切り替え">${NAV.map((n, i) => html`<button class=${page === n ? 'active' : ''} aria-current=${page === n ? 'page' : null} onClick=${() => { stop(); setPage(n); }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]} /></svg>${n}</button>`)}</nav>
-        ${page === '選手' ? html`<${PlayersScreen} state=${game} />` : page === '試合' ? html`<${MatchesHub} state=${game} busy=${busy} onBaseSave=${saveSetup} onStart=${startMatch} onReplay=${replayMatch} />` : html`<main class="main">
+        ${page === '選手' ? html`<${PlayersScreen} state=${game} />` : page === '試合' ? html`<${MatchesHub} state=${game} busy=${busy} onBaseSave=${saveSetup} onStart=${startMatch} onReplay=${replayMatch} />` : page === '練習' ? html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining} />` : html`<main class="main">
           ${page === 'ホーム' ? html`
             <section class="card inbox" aria-label="受信箱"><div class="inbox-head"><h2>受信箱</h2><span>すべて ${game.inbox.length}</span></div>
-              <div class="empty"><strong>${today ? '今日の公式戦があります' : needsResponse(game) ? '要対応の通知があります' : '新しいお知らせはありません'}</strong><p>神奈川 · 公立 · 弱小</p><p>通算 ${day} 日</p><p>部員36人。「選手」で確認できます。</p><button onClick=${() => setPage('試合')}>${today ? '今日の試合へ' : '日程・試合を見る'}</button><p>${scaleLabel}。練習・成長は次の段階で加わります。</p></div>
+              <div class="empty"><strong>${today ? '今日の公式戦があります' : needsResponse(game) ? '要対応の通知があります' : unread ? `成長報告が${unread}件届いています` : '新しいお知らせはありません'}</strong><p>神奈川 · 公立 · 弱小</p><p>通算 ${day} 日</p><p>今日の練習：${menuLabel(menuForDay(game,day))}</p><button onClick=${() => setPage('試合')}>${today ? '今日の試合へ' : '日程・試合を見る'}</button><button onClick=${()=>setPage('練習')}>練習・成長報告を見る</button><p>${scaleLabel}。</p></div>
             </section>
           ` : html`<h2>${page}</h2><section class="card"><h3>準備中</h3><p>この画面は、これから追加します。</p></section>`}
         </main>

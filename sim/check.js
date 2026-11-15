@@ -1,0 +1,105 @@
+import { calendar } from './clock.js';
+import { validMatchInput, validMatchSummary, validateSetup, replayInput, validRules } from './friendly.js';
+const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+export function checkState(s) {
+  const errors = [];
+  if (!object(s)) return ['状態がオブジェクトではありません'];
+  for (const key of ['meta', 'clock', 'manager', 'persons', 'schools', 'ext', 'jhs', 'club', 'comps', 'matches', 'recruit', 'archive']) {
+    if (!object(s[key])) errors.push(`${key}がありません`);
+  }
+  for (const key of ['inbox', 'arcs']) if (!Array.isArray(s[key])) errors.push(`${key}が配列ではありません`);
+  if (errors.length) return errors;
+  if (!Number.isInteger(s.meta.schemaVersion) || s.meta.schemaVersion < 1) errors.push('版が不正です');
+  if (!Number.isInteger(s.meta.seed) || s.meta.seed < 0 || s.meta.seed > 0xffffffff) errors.push('種が不正です');
+  if (!Number.isFinite(s.meta.playSec) || s.meta.playSec < 0) errors.push('プレイ時間が不正です');
+  if (!object(s.meta.nextId) || ['p', 's', 'c', 'm', 'e'].some(k => !Number.isSafeInteger(s.meta.nextId[k]) || s.meta.nextId[k] < 1)) errors.push('採番が不正です');
+  if (s.meta.start?.pref !== 'kanagawa' || s.meta.start?.schoolKind !== 'public' || s.meta.start?.level !== 'weak') errors.push('開始条件が不正です');
+  try { calendar(s.clock.day); } catch { errors.push('日数が不正です'); }
+  const ref = (table, id, label, nullable = false) => {
+    if (nullable && id === null) return;
+    if (typeof id !== 'string' || !Object.hasOwn(table, id)) errors.push(`${label}の参照先がありません`);
+  };
+  ref(s.schools, s.ownSchool, '自校', true);
+  if (s.meta.schemaVersion >= 2 && s.ownSchool === null) errors.push('自校がありません');
+  ref(s.persons, s.manager.person, '監督', true);
+  for (const [id, school] of Object.entries(s.schools)) {
+    if (!object(school) || school.id !== id || !Array.isArray(school.roster)) { errors.push(`学校${id}が不正です`); continue; }
+    for (const p of school.roster) ref(s.persons, p, '部員');
+    if (new Set(school.roster).size !== school.roster.length) errors.push('部員名簿が重複しています');
+    for (const p of school.roster) if (s.persons[p]?.school !== id) errors.push('名簿と所属が一致しません');
+    if (school.mgr != null) ref(s.persons, school.mgr, '学校監督');
+  }
+  for (const [id, p] of Object.entries(s.persons)) {
+    if (!object(p) || p.id !== id) { errors.push(`人物${id}が不正です`); continue; }
+    if (p.school != null) ref(s.schools, p.school, '所属学校');
+    if (!Array.isArray(p.name) || p.name.length !== 2 || p.name.some(x => typeof x !== 'string' || !x) ||
+        !Array.isArray(p.kana) || p.kana.length !== 2 || p.kana.some(x => typeof x !== 'string' || !x)) errors.push('人物名が不正です');
+    if (p.play) {
+      const play = p.play;
+      if (!Array.isArray(play.ab) || play.ab.length !== 32 || play.ab.some(x => !Number.isInteger(x) || x < 0 || x > 200)) errors.push('能力が不正です');
+      if (!object(play.pos) || Object.values(play.pos).some(x => !Number.isInteger(x) || x < 0 || x > 20)) errors.push('位置適性が不正です');
+      if (!Number.isInteger(p.grade) || p.grade < 1 || p.grade > 3 || !Number.isInteger(play.no) || play.no < 1 || !['A', 'B'].includes(play.squad)) errors.push('部員情報が不正です');
+      if (!object(play.body) || !Number.isFinite(play.body.h) || !Number.isFinite(play.body.w) || !['left', 'right'].includes(play.body.foot)) errors.push('身体情報が不正です');
+      if (!object(play.cond) || !Number.isFinite(play.cond.form) || !Number.isFinite(play.cond.fatigue) || play.cond.fatigue < 0 || play.cond.fatigue > 100) errors.push('状態が不正です');
+    }
+  }
+  for (const [id, c] of Object.entries(s.comps)) {
+    if (!object(c) || c.id !== id || !Array.isArray(c.teams) || !Array.isArray(c.rounds)) { errors.push(`大会${id}が不正です`); continue; }
+    for (const team of c.teams) ref(s.schools, team, '大会参加校');
+    if (c.profile) {
+      if (new Set(c.teams).size !== c.teams.length || !['league','cup'].includes(c.kind) ||
+          !['active','complete'].includes(c.status) || !object(c.plan) || !Array.isArray(c.plan.days) ||
+          c.plan.days.some((d,i) => !Number.isSafeInteger(d) || d < 0 || i > 0 && d <= c.plan.days[i-1]) ||
+          !validRules(c.plan.rules) || c.rounds.length > c.plan.days.length) errors.push('大会の計画が不正です');
+      if (c.kind === 'cup' && (!validRules(c.plan?.finalRules) || !Array.isArray(c.bracket) || c.bracket.length !== c.rounds.length ||
+          c.bracket.some(round => !Array.isArray(round) || round.some(node => !object(node) ||
+            (node.bye ? !c.teams.includes(node.bye) : !Object.hasOwn(s.matches,node.match)))))) errors.push('勝ち上がり表が不正です');
+      if (c.kind === 'league' && (!Array.isArray(c.table) || c.table.length !== c.teams.length ||
+          new Set(c.table.map(row => row?.[0])).size !== c.teams.length ||
+          c.table.some(row => !Array.isArray(row) || row.length !== 8 || !c.teams.includes(row[0]) || row.slice(1).some(n => !Number.isSafeInteger(n) || n < 0)))) errors.push('順位表が不正です');
+      if (c.champion && !c.teams.includes(c.champion)) errors.push('優勝校が不正です');
+    }
+    for (const round of c.rounds) {
+      if (!Array.isArray(round)) errors.push('大会の回戦が不正です');
+      else for (const m of round) ref(s.matches, m, '大会の試合');
+    }
+  }
+  for (const [id, m] of Object.entries(s.matches)) {
+    if (!object(m) || m.id !== id || !Number.isSafeInteger(m.day) || m.day < 0) { errors.push(`試合${id}が不正です`); continue; }
+    ref(s.comps, m.comp, '試合の大会');
+    ref(s.schools, m.home, 'ホーム校'); ref(s.schools, m.away, 'アウェイ校');
+    const comp = s.comps[m.comp];
+    if (comp?.profile) {
+      if (!validRules(m.rules) || m.home === m.away || !comp.teams.includes(m.home) || !comp.teams.includes(m.away) ||
+          !Number.isInteger(m.round) || m.round < 1 || !comp.rounds[m.round-1]?.includes(id) || m.day !== comp.plan?.days?.[m.round-1]) errors.push('公式戦の日程が不正です');
+      if (m.res && (!Number.isSafeInteger(m.res.h) || !Number.isSafeInteger(m.res.a) || m.res.h < 0 || m.res.a < 0 ||
+          m.res.pk !== null && (!Array.isArray(m.res.pk) || m.res.pk.length !== 2 || m.res.pk.some(n => !Number.isSafeInteger(n) || n < 0)) ||
+          m.rules?.ko && m.res.h === m.res.a && (!m.res.pk || m.res.pk[0] === m.res.pk[1]))) errors.push('公式戦の結果が不正です');
+      if (m.own && m.own.selfAway !== (m.away === s.ownSchool)) errors.push('自校のホーム・アウェイ記録が不正です');
+    }
+    if (m.own && (!validMatchInput(replayInput(m)) || !Number.isInteger(m.own.engine) || typeof m.own.check !== 'string' ||
+        !validMatchSummary(m.own.sum, replayInput(m)) ||
+        !object(m.res) || !Number.isInteger(m.res.h) || !Number.isInteger(m.res.a) || m.res.h < 0 || m.res.a < 0)) errors.push('試合記録が不正です');
+  }
+  if (!object(s.club.lineup) || !object(s.club.lineup.starters) || !Array.isArray(s.club.lineup.subs) ||
+      !Array.isArray(s.club.tactics) || !object(s.club.training) || !object(s.club.actions)) errors.push('部の構造が不正です');
+  else {
+    for (const id of [...Object.values(s.club.lineup.starters), ...s.club.lineup.subs]) ref(s.persons, id, '出場選手');
+    if (s.club.lineup.tactic !== null) {
+      const tactic = s.club.tactics.find(t => t?.id === s.club.lineup.tactic);
+      try { validateSetup(s, { formation: tactic?.shape?.def, selection: [...Object.values(s.club.lineup.starters), ...s.club.lineup.subs] }); }
+      catch { errors.push('基本スタメンが不正です'); }
+    }
+  }
+  if (!Array.isArray(s.recruit.pool) || !Array.isArray(s.archive.seasons) ||
+      !object(s.archive.records) || !object(s.archive.numbers) || !object(s.archive.growth) || !object(s.archive.replays)) errors.push('未使用の入れ物が不正です');
+  for (const item of s.inbox) {
+    if (!object(item) || !Number.isSafeInteger(item.day) || item.day < 0 || typeof item.need !== 'boolean' || typeof item.done !== 'boolean') errors.push('通知が不正です');
+  }
+  return errors;
+}
+export function assertState(state) {
+  const errors = checkState(state);
+  if (errors.length) throw new Error(`セーブの整合性エラー：${errors.join('、')}`);
+  return state;
+}

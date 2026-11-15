@@ -1,0 +1,96 @@
+import { AB, NAB } from '../engine/abil.js';
+import { randomInt, PURPOSE as P } from './rng.js';
+import { dayFromDate } from './clock.js';
+
+export const POSITIONS = ['GK', 'CB', 'LB', 'RB', 'DM', 'CM', 'AM', 'LW', 'RW', 'FW'];
+const GRADE_ROLES = ['GK', 'CB', 'CB', 'LB', 'RB', 'DM', 'CM', 'CM', 'AM', 'LW', 'RW', 'FW'];
+const IMPORTANT = {
+  GK: ['GKR', 'GKC', 'GK1', 'GKH', 'GKD'], CB: ['TCK', 'MRK', 'POS', 'HED', 'STR'],
+  LB: ['SPD', 'STM', 'TCK', 'CRS'], RB: ['SPD', 'STM', 'TCK', 'CRS'],
+  DM: ['PAS', 'TCK', 'POS', 'ANT'], CM: ['PAS', 'TRP', 'DEC', 'STM'],
+  AM: ['PAS', 'VIS', 'TRP', 'OFF'], LW: ['SPD', 'DRI', 'CRS', 'ACC'],
+  RW: ['SPD', 'DRI', 'CRS', 'ACC'], FW: ['SHT', 'OFF', 'ACC', 'HED']
+};
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+export function primaryPosition(player) {
+  return POSITIONS.reduce((best, pos) => player.play.pos[pos] > player.play.pos[best] ? pos : best, 'GK');
+}
+export function roleScore(player) {
+  const keys = IMPORTANT[primaryPosition(player)];
+  return keys.reduce((sum, k) => sum + player.play.ab[AB[k]], 0) / keys.length;
+}
+
+export function addOwnSquad(state, materials) {
+  // 3-0で空だった自校だけを作る。既存の人物・所属・名簿を上書きしない。
+  if (state.ownSchool !== null) return state;
+  const seed = state.meta.seed;
+  while (Object.hasOwn(state.schools, `s${state.meta.nextId.s.toString(36)}`)) state.meta.nextId.s++;
+  const schoolId = `s${state.meta.nextId.s.toString(36)}`;
+  state.meta.nextId.s++;
+  const roster = [], usedNames = new Set(Object.values(state.persons).map(p => p.name?.join('|')));
+  for (let i = 0; i < 36; i++) {
+    while (Object.hasOwn(state.persons, `p${state.meta.nextId.p.toString(36)}`)) state.meta.nextId.p++;
+    const id = `p${state.meta.nextId.p.toString(36)}`;
+    state.meta.nextId.p++;
+    const grade = Math.floor(i / 12) + 1, role = GRADE_ROLES[i % 12];
+    const random = (purpose, field, lo, hi) => randomInt(seed, purpose, id, field, lo, hi);
+    const surnameIndex = random(P.surname, 0, 0, materials.surnames.length - 1);
+    const givenIndex = random(P.given, 0, 0, materials.givenNames.length - 1);
+    let surname, given, found = false;
+    // 名前の衝突だけを順に解決。他の乱数へ影響させない。
+    for (let offset = 0; offset < materials.surnames.length * materials.givenNames.length; offset++) {
+      surname = materials.surnames[(surnameIndex + Math.floor(offset / materials.givenNames.length)) % materials.surnames.length];
+      given = materials.givenNames[(givenIndex + offset) % materials.givenNames.length];
+      const key = `${surname.name}|${given.name}`;
+      if (!usedNames.has(key)) { usedNames.add(key); found = true; break; }
+    }
+    if (!found) throw new Error('名前の候補が足りません');
+    const strengths = IMPORTANT[role].map(k => AB[k]);
+    const best = strengths[random(P.strength, 0, 0, strengths.length - 1)];
+    const weak = random(P.weakness, 0, 0, 26);
+    const base = random(P.ability, 100, 40, 55) + (grade - 2) * 4;
+    const ab = Array.from({ length: NAB }, (_, k) => {
+      if (k >= AB.GKR && role !== 'GK') return random(P.ability, k, 10, 25);
+      let value = base + random(P.ability, k, -18, 18) + (strengths.includes(k) ? 12 : 0);
+      if (k === best) value += 20;
+      if (k === weak) value -= 20;
+      return clamp(value, 10, 105);
+    });
+    const pos = Object.fromEntries(POSITIONS.map((p, k) => [p, p === role ? 20 :
+      p === 'GK' || role === 'GK' ? 0 : random(P.position, k, 1, 7)]));
+    const adjacent = { CB: ['DM'], LB: ['RB', 'LW'], RB: ['LB', 'RW'], DM: ['CM', 'CB'],
+      CM: ['DM', 'AM'], AM: ['CM', 'FW'], LW: ['RW', 'AM'], RW: ['LW', 'AM'], FW: ['AM'] };
+    for (const p of adjacent[role] || []) pos[p] = random(P.position, POSITIONS.indexOf(p) + 100, 10, 15);
+    const h = random(P.body, 0, role === 'GK' ? 173 : 160, role === 'GK' ? 189 : 185);
+    state.persons[id] = {
+      id, name: [surname.name, given.name], kana: [surname.kana, given.kana], sex: 'male',
+      born: dayFromDate(2011 - grade, 4, 2) + random(P.birth, 0, 0, 364), from: 'kanagawa',
+      face: { seed: random(P.face, 0, 0, 0xffffffff), inherit: null },
+      pers: Object.fromEntries(['amb', 'coop', 'local', 'acad', 'work', 'clutch', 'stab', 'inj'].map((k, n) => [k, random(P.personality, n, 30, 70)])),
+      pot: random(P.potential, 0, 80, 140), growth: 'normal', fam: { parents: [], children: [] },
+      status: 'student', school: schoolId, grade,
+      play: { no: i + 1, squad: 'B', pos, ab, traits: [], tu: {},
+        cond: { form: 0, fatigue: 0, morale: 50, injury: null },
+        body: { h, w: Math.round((h - 100) * 0.82), foot: random(P.body, 1, 0, 3) === 0 ? 'left' : 'right', weak: random(P.body, 2, 2, 8) },
+        mentor: null, obs: 100, season: { apps: 0, min: 0, g: 0, a: 0 } },
+      life: { now: { kind: 'student', org: schoolId, role: 'player' }, log: [] }, tags: []
+    };
+    roster.push(id);
+  }
+  // 初期AはGK2人＋外野手16人。現在の役割の能力平均で選び、同点は背番号順。
+  const ranked = roster.map(id => state.persons[id]).sort((a, b) => roleScore(b) - roleScore(a) || a.play.no - b.play.no);
+  const first = [...ranked.filter(p => primaryPosition(p) === 'GK').slice(0, 2),
+    ...ranked.filter(p => primaryPosition(p) !== 'GK').slice(0, 16)];
+  first.forEach(p => { p.play.squad = 'A'; });
+  state.ownSchool = schoolId;
+  state.schools[schoolId] = {
+    id: schoolId, name: '自校（校名未設定）', area: 'kanagawa', kind: 'public', detail: 'full',
+    rep: { pref: 0, nat: 0 }, money: { level: 0 }, fac: {}, trad: {}, mgr: null, staff: [], roster,
+    league: null, rivals: {}, kit: { main: '#ffcf33', alt: '#8fd3ff' }
+  };
+  return state;
+}
+
+export function ownPlayers(state) {
+  return (state.schools[state.ownSchool]?.roster || []).map(id => state.persons[id]);
+}

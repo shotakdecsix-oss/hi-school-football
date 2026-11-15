@@ -1,0 +1,133 @@
+import { FORMATIONS } from '../data/formations.js';
+import { normTactics } from '../data/tactics.js';
+import { RULES } from '../data/rules.js';
+import { AB, NAB } from '../engine/abil.js';
+import { ENGINE_VERSION } from '../engine/consts.js';
+import { hash4, hashStr } from '../engine/core/rng.js';
+import { ownPlayers, roleScore } from './players.js';
+import { PURPOSE } from './rng.js';
+import { calendar } from './clock.js';
+
+// FORMATIONSの役割・左右から、保存済みplay.posの位置へ変換する。
+export function slotPositions(formation) {
+  if (!Object.hasOwn(FORMATIONS, formation)) throw new Error('陣形が不正です');
+  return FORMATIONS[formation].map(([, side, role]) =>
+    ['GK', 'CB', side < 0 ? 'LB' : 'RB', 'DM', 'CM', side < 0 ? 'LW' : 'RW', 'AM', 'FW'][role]);
+}
+export function positionFactor(player, pos) { return .8 + (player.play.pos[pos] || 0) / 100; }
+export function engineAbilities(player, pos) {
+  const factor = positionFactor(player, pos);
+  // 技術10項目と判断DEC/VIS/OFF/POS/ANT/CMP/CONのみ。運動量・気質・GK・身体は維持。
+  return player.play.ab.map((value, i) => value / 10 * (i <= AB.CON ? factor : 1));
+}
+export function automaticLineup(state, formation = '4-4-2', eligible = () => true) {
+  const pool = ownPlayers(state).filter(eligible), selected = [];
+  if (pool.length < 18) throw new Error('出場可能な選手が18人未満です');
+  for (const pos of slotPositions(formation)) {
+    const candidates = pool.filter(p => !selected.includes(p.id));
+    candidates.sort((a, b) => (b.play.pos[pos] - a.play.pos[pos]) || roleScore(b) - roleScore(a) || a.id.localeCompare(b.id));
+    selected.push(candidates[0].id);
+  }
+  const rest = pool.filter(p => !selected.includes(p.id)).sort((a, b) =>
+    (b.play.pos.GK === 20 ? 1 : 0) - (a.play.pos.GK === 20 ? 1 : 0) || roleScore(b) - roleScore(a));
+  const reserveGK = rest.find(p => p.play.pos.GK === 20);
+  return [...selected, ...(reserveGK ? [reserveGK.id] : []), ...rest.filter(p => p.play.pos.GK !== 20).map(p => p.id)].slice(0, 18);
+}
+export function baseSetup(state, eligible = () => true) {
+  const tactic = state.club.tactics.find(t => t.id === state.club.lineup.tactic);
+  const formation = tactic?.shape?.def || '4-4-2';
+  const saved = [...Array.from({ length: 11 }, (_, i) => state.club.lineup.starters[i]), ...state.club.lineup.subs];
+  return { formation, tactics: normTactics(tactic?.team),
+    selection: saved.length === 18 && new Set(saved).size === 18 && saved.every(id => state.persons[id]?.school === state.ownSchool && eligible(state.persons[id]))
+      ? saved : automaticLineup(state, formation, eligible) };
+}
+export function validateSetup(state, setup) {
+  slotPositions(setup.formation);
+  if (!Array.isArray(setup.selection) || setup.selection.length !== 18 || new Set(setup.selection).size !== 18 ||
+      setup.selection.some(id => state.persons[id]?.school !== state.ownSchool || !state.persons[id]?.play)) throw new Error('先発11人・控え7人を重複なく選んでください');
+}
+export function saveBaseSetup(state, setup) {
+  validateSetup(state, setup);
+  const next = structuredClone(state), id = 'base';
+  const tactic = { id, name: '基本戦術', shape: { atk: setup.formation, def: setup.formation }, roles: {},
+    team: normTactics(setup.tactics), setp: {}, plan: [] };
+  next.club.tactics = [tactic, ...next.club.tactics.filter(t => t.id !== id)].slice(0, 3);
+  next.club.lineup = { tactic: id, starters: Object.fromEntries(setup.selection.slice(0, 11).map((p, i) => [i, p])), subs: setup.selection.slice(11) };
+  return next;
+}
+export function prepareFriendly(state, setup) {
+  validateSetup(state, setup);
+  const id = `m${state.meta.nextId.m.toString(36)}`;
+  const seed = hash4(state.meta.seed, PURPOSE.match, hashStr(id), state.clock.day);
+  const positions = slotPositions(setup.formation);
+  const person = (id, pos) => {
+    const p = state.persons[id];
+    return { id, name: p.name.join(' '), no: p.play.no, ab: engineAbilities(p, pos),
+      // 控えをどの位置へ投入しても、その位置の適性を反映できる。元の能力は保存状態で不変。
+      bySlot: positions.map(pos => engineAbilities(p, pos)), pos: { ...p.play.pos } };
+  };
+  const home = { formation: setup.formation, tactics: normTactics(setup.tactics),
+    players: setup.selection.slice(0, 11).map((id, i) => person(id, positions[i])),
+    bench: setup.selection.slice(11).map(id => person(id, 'CM')) };
+  // 仮相手。こちらの各位置の能力を土台にした固定の揺らぎ。実在校や未照合の校名は作らない。
+  const opponent = (p, index) => ({ id: `op${index}`, name: `相手 ${index + 1}番`, no: index + 1,
+    ab: p.ab.map((a, k) => Math.max(1, Math.min(20, a + (hash4(seed, PURPOSE.opponent, index, k) % 11 - 5) / 10))) });
+  const away = { formation: setup.formation, tactics: normTactics(),
+    players: home.players.map(opponent), bench: home.bench.map((p, i) => opponent(p, i + 11)) };
+  return { id, day: state.clock.day, home: state.ownSchool, homeName: state.schools[state.ownSchool].name,
+    awayName: '練習相手（仮）', input: { seed, teams: [home, away], changes: [], rules: { ...RULES.league } } };
+}
+export function completeFriendly(state, session, result) {
+  if (session.day !== state.clock.day || session.home !== state.ownSchool || session.id !== `m${state.meta.nextId.m.toString(36)}` || state.matches[session.id]) throw new Error('試合の保存先が変わりました');
+  if (!result.finished || result.engine !== ENGINE_VERSION || typeof result.check !== 'string') throw new Error('試合結果が未確定です');
+  const next = structuredClone(state);
+  const away = `s${next.meta.nextId.s.toString(36)}`, comp = `c${next.meta.nextId.c.toString(36)}`;
+  next.meta.nextId.s++; next.meta.nextId.c++; next.meta.nextId.m++;
+  next.meta.engineVersion = result.engine;
+  next.schools[away] = { id: away, name: session.awayName, area: 'kanagawa', kind: 'public', detail: 'lazy', roster: [], power: 0 };
+  next.comps[comp] = { id: comp, kind: 'league', code: 'friendly', season: calendar(session.day).season, level: 0,
+    teams: [next.ownSchool, away], rounds: [[session.id]], table: [], status: 'complete' };
+  next.matches[session.id] = { id: session.id, comp, round: 1, day: session.day, home: session.home, away, venue: '練習場',
+    res: { h: result.score[0], a: result.score[1], pk: null, et: false },
+    own: matchRecord(result) };
+  return next;
+}
+export function matchRecord(result) {
+  const input = structuredClone(result.input);
+  for (const t of input.teams) for (const p of [...t.players, ...t.bench]) { delete p.bySlot; delete p.pos; }
+  return { seed: input.seed, engine: result.engine, check: result.check,
+    input: { lineups: input.teams.map(({ tactics, ...team }) => team), tactics: input.teams.map(t => t.tactics),
+      changes: input.changes.map(({ t, ...action }) => [t, action]), rules: input.rules },
+    sum: { ev: result.events.map(e => e.slice()), st: { shots: result.shots, passes: null, possession: null }, pl: [] } };
+}
+export function validRules(rules) {
+  return !!rules && Object.values(RULES).some(r => ['half','et','pk','ko','subs','subTimes'].every(k => r[k] === rules[k]));
+}
+export function replayInput(record) {
+  const input = record?.own?.input;
+  // 初期のローカル検証用記録も読める。配布済みv2セーブのmatchesは空。
+  if (input?.teams) return input;
+  if (!Array.isArray(input?.lineups) || !Array.isArray(input.tactics) || !Array.isArray(input.changes) ||
+      input.changes.some(c => !Array.isArray(c) || c.length !== 2 || !c[1] || typeof c[1] !== 'object')) return null;
+  return { seed: record.own.seed, teams: input.lineups.map((t, i) => ({ ...t, tactics: input.tactics[i] })),
+    changes: input.changes.map(([t, action]) => ({ ...action, t })), rules: input.rules };
+}
+export function validMatchSummary(sum, input) {
+  return !!sum && Array.isArray(sum.ev) && sum.ev.every(e => Array.isArray(e) && e.length >= 2 &&
+    e.every(Number.isFinite) && Number.isInteger(e[0]) && e[0] >= 0 &&
+    (e[1] !== 10 || e.length === 6 && [0, 1].includes(e[2]) && Number.isInteger(e[3]) && e[3] >= 0 && e[3] < 11 &&
+      Number.isInteger(e[4]) && e[4] >= 0 && e[4] < input.teams[e[2]].bench.length && [0, 1].includes(e[5]))) &&
+    Array.isArray(sum.st?.shots) && sum.st.shots.length === 2 && sum.st.shots.every(n => Number.isInteger(n) && n >= 0);
+}
+// 読込時の検査。過去版の入力も同じ基本形式を使う。engine版が違う記録は要約だけ表示する。
+export function validMatchInput(input) {
+  return !!input && Number.isInteger(input.seed) && Array.isArray(input.teams) && input.teams.length === 2 &&
+    input.teams.every(t => Object.hasOwn(FORMATIONS, t?.formation) && Array.isArray(t.players) && t.players.length === 11 &&
+      Array.isArray(t.bench) && t.bench.length <= 7 && [...t.players, ...t.bench].every(p =>
+        typeof p?.id === 'string' && typeof p.name === 'string' && Number.isInteger(p.no) && p.no > 0 &&
+        Array.isArray(p.ab) && p.ab.length === NAB && p.ab.every(a => Number.isFinite(a) && a >= 0 && a <= 20))) &&
+    validRules(input.rules) && Array.isArray(input.changes) &&
+    input.changes.every(c => Number.isSafeInteger(c.t) && c.t >= 0 && (c.k === 0 || c.k === 1) &&
+      (c.type === 'tac' || c.type === 'sub' && Number.isInteger(c.slot) && c.slot >= 0 && c.slot < 11 &&
+        Number.isInteger(c.bench) && c.bench >= 0 && c.bench < input.teams[c.k].bench.length));
+}

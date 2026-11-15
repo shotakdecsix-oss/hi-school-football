@@ -16,7 +16,7 @@ for(const path of assets){
   // WindowsのCRLF/配布先のLFで同じ版にする。PNGはバイナリのまま。
   hash.update(path);hash.update(path.endsWith('.png')?data:data.toString('utf8').replaceAll('\r\n','\n'));
 }
-const version=hash.digest('hex').slice(0,16), url=new URL('game-sw.js',root), old=await readFile(url,'utf8');
+const version=hash.digest('hex').slice(0,16), url=new URL('game-sw.js',root), old=(await readFile(url,'utf8')).replaceAll('\r\n','\n');
 const content=old.replace(/\/\/ BEGIN ASSETS[\s\S]*?\/\/ END ASSETS/,`// BEGIN ASSETS\nconst VERSION='${version}';\nconst ASSETS=${JSON.stringify(assets,null,2)};\n// END ASSETS`);
 if(process.argv.includes('--check')||!process.argv[1]?.replaceAll('\\','/').endsWith('/refreshPwa.js')) {
   if(content!==old)throw new Error('オフライン資産が古いです。node sim/test/refreshPwa.js を実行してください');

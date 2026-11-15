@@ -1,9 +1,10 @@
-// ゾーン配置（v21）: data/zones.js の升の表を、エンジンが使う数値（領域の中心・範囲）にする。入力から決まる値（状態ではない）。
-// 升は 5レーン × 10行（1行 10.5m・1レーン 13.6m）。領域 = 選手の升の集まりの外側の四角、中心 = 升の中心の平均。
+// ゾーン配置（v21。v23 で 5×10 → 5×6）: data/zones.js の升の表を、エンジンが使う数値（領域の中心・範囲）にする。入力から決まる値（状態ではない）。
+// 升は 5レーン × 6行（1行 17.5m・1レーン 13.6m）。2行ずつで自陣・中盤・敵陣の3分の1。領域 = 選手の升の集まりの外側の四角、中心 = 升の中心の平均。
 import { ZONES } from '../data/zones.js';
 import { HL, HW } from './consts.js';
 
-export const ZR = 2 * HL / 10, ZL = 2 * HW / 5; // 升の大きさ（奥行 10.5m・横 13.6m）
+export const ZNR = 6; // 行の数（自陣ゴールライン側が 0）
+export const ZR = 2 * HL / ZNR, ZL = 2 * HW / 5; // 升の大きさ（奥行 17.5m・横 13.6m）
 export const ZK = 35; // 局面のキーフレーム: ボールが自チームの向きで -ZK / 0 / +ZK にあるとき、自陣1/3・中盤・敵陣1/3の局面そのもの（間は直線で混ぜる）
 export const ZC = 6; // 1人1局面の数値の数: [中心の奥行, 中心の横, 奥行の下限, 上限, 横の下限, 上限]（奥行は自陣ゴールライン=-HL から +HL、横は選手の向きでの横）
 const LANES = 'abcde';
@@ -13,7 +14,7 @@ function region(str) {
   let sf = 0, sg = 0, n = 0, f0 = 1e9, f1 = -1e9, g0 = 1e9, g1 = -1e9;
   for (const c of str.trim().split(/\s+/)) {
     const r = c.charCodeAt(0) - 48, l = LANES.indexOf(c[1]);
-    if (!(r >= 0 && r < 10 && l >= 0 && c.length === 2)) throw new Error('升の書き方が違います: ' + c);
+    if (!(r >= 0 && r < ZNR && l >= 0 && c.length === 2)) throw new Error('升の書き方が違います: ' + c);
     const a = -HL + r * ZR, b = a + ZR, p = -HW + l * ZL, q = p + ZL;
     sf += (a + b) / 2; sg += (p + q) / 2; n++;
     if (a < f0) f0 = a; if (b > f1) f1 = b; if (p < g0) g0 = p; if (q > g1) g1 = q;

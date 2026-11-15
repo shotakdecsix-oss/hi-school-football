@@ -39,13 +39,14 @@ export function MatchesHub({ state, busy, onBaseSave, onStart, onReplay }) {
         const p = state.persons[id], pos = positions[i];
         return html`<label class="lineup-row"><span>${i < 11 ? `${i + 1} ${pos}` : `控え ${i - 10}`}</span>
           <select aria-label=${i < 11 ? `先発${i + 1} ${pos}` : `控え${i - 10}`} value=${id} onChange=${e => select(i, e.currentTarget.value)}>${players.map(p => html`<option value=${p.id}>${p.play.no} ${p.name.join(' ')} · ${primaryPosition(p)} · ${p.grade}年</option>`)}</select>
-          <small class=${i < 11 && p.play.pos[pos] < 10 ? 'error' : 'muted'}>${i < 11 ? `適性${p.play.pos[pos]}/20 · ${Math.round(positionFactor(p, pos) * 100)}%` : primaryPosition(p)}</small></label>`;
+          <small class=${i < 11 && p.play.pos[pos] < 10 ? 'error' : 'muted'}>${i < 11 ? `適性${p.play.pos[pos]}/20 · ${Math.round(positionFactor(p, pos) * 100)}%` : primaryPosition(p)}<br/>疲労${p.play.cond.fatigue} ${p.play.cond.form>0?'↑':p.play.cond.form<0?'↓':'→'}</small></label>`;
       })}` : tab === 'チーム指示' ? html`<${TacticControls} value=${setup.tactics} onChange=${tactics => setSetup({ ...setup, tactics })} />` : tab === '日程・大会' ? html`
         <${SchedulePanel} state=${state} busy=${busy} onReplay=${onReplay} onPrepare=${m => { setFixtureId(m.id); setSetup(baseSetup(state, eligibleFor(state,m))); setTab('先発・控え'); setNotice('公式戦の先発を確認してください'); }} />` : html`
         ${history.length ? history.map(m => html`<section class="history-row"><div><strong>${m.res.h} - ${m.res.a}${m.res.pk ? ` PK ${m.res.pk.join('-')}` : ''}</strong> ${state.schools[opponentId(state,m)].name}<p class="muted">${dateLabel(m.day)} · ${state.comps[m.comp].name || '練習試合'}</p></div><button disabled=${busy} onClick=${() => onReplay(m)}>結果・再生</button></section>`) : html`<p>まだ試合の記録はありません。</p>`}`}
     </section><aside class="setup-details card"><h2>${fixture ? '公式戦の準備' : '練習試合'}</h2><p>相手：${fixture ? state.schools[opponentId(state,fixture)].name : '練習相手（仮）'}</p>
       ${fixture ? html`<p>${state.comps[fixture.comp].name}</p><p class="notice">試験用の仮規定：${fixture.rules.half}分ハーフ${fixture.rules.ko ? `・${fixture.rules.et ? `延長${fixture.rules.et}分ハーフ` : '延長なし'}・PKあり` : '・引き分けあり'}</p>${state.comps[fixture.comp].code === 'rookie' ? html`<p>新人戦：1・2年生のみ（試験規定）</p>` : null}` : html`<p>自校の各位置と同程度の能力から生成します。</p><p class="muted">前後半45分 · 延長・PKなし</p>`}<p class="muted">交代5人／3機会（ハーフタイムを除く）</p>
       <p class="muted">適性が低い位置では技術・判断が最大20%下がります。元の能力は変わりません。</p>
+      <p class="muted">疲労・調子も試合に反映されます。疲れた選手を休ませるか、控えと交代できます。</p>
       <p class="muted">${nextFixture ? `次の公式戦：${dateLabel(nextFixture.day)}` : '公式戦の予定はありません'}</p><p role="status">${notice}</p>
       <div class="actions"><button disabled=${busy} onClick=${async () => { if (await onBaseSave(setup)) setNotice('基本スタメンと戦術を保存しました'); }}>基本設定を保存</button><button class="primary" disabled=${busy} onClick=${() => {
         try { onStart(fixture ? prepareOfficial(state, setup, fixture.id) : prepareFriendly(state, setup), setup); } catch(e) { setNotice(e.message); }

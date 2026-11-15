@@ -5,6 +5,7 @@ import { ownPlayers, roleScore } from './players.js';
 import { TEST_PROFILE } from './seasonProfile.js';
 import { prepareFriendly, matchRecord } from './friendly.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
+import { recordTrainingMatch } from './training.js';
 
 const alloc = (s, type) => `${type}${(s.meta.nextId[type]++).toString(36)}`;
 export const isOwnMatch = (s, m) => m.home === s.ownSchool || m.away === s.ownSchool;
@@ -181,6 +182,7 @@ export function completeOfficial(state, session, result) {
   next.matches[fixture.id].res = { h: scores[0], a: scores[1], pk: penalties && (session.selfAway ? penalties.reverse() : penalties), et: result.events.some(e => e[1] === 7) };
   next.matches[fixture.id].own = { ...own, selfAway: session.selfAway };
   next.meta.engineVersion = result.engine;
+  recordTrainingMatch(next,result);
   resolveOtherMatches(next);
   return next;
 }

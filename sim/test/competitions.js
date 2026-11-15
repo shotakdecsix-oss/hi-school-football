@@ -39,7 +39,7 @@ function seasonRun() {
       resolveOtherMatches(next); s = next;
     } else {
       const result = advanceDay(s); assert.equal(result.advanced,true);
-      if (result.stop) { stops++; assert.ok(dueMatch(result.state)); }
+      if (result.stop) { if(dueMatch(result.state))stops++;else assert.ok(result.state.inbox.some(e=>e.kind==='growth'&&e.day===result.state.clock.day)); }
       s = result.state;
     }
   }
@@ -93,7 +93,7 @@ assert.ok(young.selection.every(id => rookieState.persons[id].grade < 3));
 assert.ok(prepareOfficial(rookieState,young,rookie.id));
 const legacy = unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v2.json',import.meta.url),'utf8')));
 legacy.clock.day = 120; const migrated = migrate(legacy);
-assert.equal(migrated.meta.schemaVersion,3); assert.equal(migrated.clock.day,120); assert.deepEqual(migrated.persons,legacy.persons);
+assert.equal(migrated.meta.schemaVersion,4); assert.equal(migrated.clock.day,120); assert.deepEqual(migrated.persons,legacy.persons);
 assert.deepEqual(migrated.matches,legacy.matches); assert.equal(seasonCompetitions(migrated).length,0);
 assert.deepEqual(checkState(migrated),[]); assert.equal(legacy.meta.schemaVersion,2);
 const corrupt = structuredClone(saved); corrupt.matches[fixture.id].day++;

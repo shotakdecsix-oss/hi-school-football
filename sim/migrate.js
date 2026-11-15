@@ -1,6 +1,7 @@
 import { SCHEMA_VERSION } from './state.js';
 import { NAME_MATERIALS } from './materials.js';
 import { addOwnSquad } from './players.js';
+import { initializeTraining } from './training.js';
 // n→n+1。既存のv1セーブは日付・種・通知などを保って部員を追加する。
 export const migrations = {
   1: state => {
@@ -11,6 +12,11 @@ export const migrations = {
   2: state => {
     // 公式戦の規定・日程・勝ち上がりを読める版へ。過去日程の後付けはしない。
     state.meta.schemaVersion = 3;
+    return state;
+  },
+  3: state => {
+    initializeTraining(state);
+    state.meta.schemaVersion = 4;
     return state;
   }
 };

@@ -60,6 +60,7 @@ export function PlayersScreen({ state }) {
     <section class="player-detail" aria-label="選手詳細">
       ${player ? html`
         <header class="player-profile"><span class="shirt-number large">${player.play.no}</span><div><p class="muted name-kana">${player.kana.join(' ')}</p><h2>${player.name.join(' ')}</h2><p>${player.grade}年 · ${primaryPosition(player)} · ${player.play.squad}チーム</p><p class="muted">${player.play.body.foot === 'left' ? '左' : '右'}利き · ${player.play.body.h}cm · ${player.play.body.w}kg</p></div></header>
+        <p class="muted">疲労 ${player.play.cond.fatigue}/100 · 調子 ${form(player)} · 出場 ${player.play.season.apps}試合／${player.play.season.min}分</p>
         <div class="player-section-title">能力 <span>20段階</span></div>
         <div class="player-overview"><${Radar} player=${player} /><div class="mental-bars">${['DEC', 'VIS', 'CMP', 'CON'].map(k => html`<${Bar} label=${ABILITY_LABELS[k]} n=${value(player, k)} />`)}</div></div>
         <section class="position-section"><h3>ポジション適性</h3><div class="position-bars">${POSITIONS.map(p => html`<${Bar} label=${p} n=${player.play.pos[p]} />`)}</div></section>

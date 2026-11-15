@@ -5,11 +5,11 @@ export const SEASON_END = dayFromDate(2027,3,31);
 export const seasonEndDay=state=>dayFromDate(calendar(state.clock.day).season+1,3,31);
 export function seasonEnded(state) { return seasonCompetitions(state).length>0 && state.clock.day>=seasonEndDay(state); }
 export function pendingReports(state) {
-  return state.inbox.filter(e=>['growth','monthly','retirement','generation'].includes(e.kind)&&e.need&&!e.done);
+  return state.inbox.filter(e=>['growth','monthly','retirement','generation','recruiting'].includes(e.kind)&&e.need&&!e.done);
 }
 export function acknowledgeReport(state,id) {
   const next=structuredClone(state), item=next.inbox.find(e=>e.id===id);
-  if (!item || !['growth','monthly','retirement','generation'].includes(item.kind)) throw new Error('報告がありません');
+  if (!item || !['growth','monthly','retirement','generation','recruiting'].includes(item.kind)) throw new Error('報告がありません');
   item.done=true; return next;
 }
 // 期間は開始日を含み終了日を含まない。試合は実際に確定した結果のみ集計。

@@ -6,6 +6,7 @@ import {processTrainingDay,initializePlayerTraining} from './training.js';
 import {addGenerationNotice} from './generation.js';
 import {baseSetup,saveBaseSetup} from './friendly.js';
 import {NAME_MATERIALS} from './materials.js';
+import {ensureCandidates,enrollRecruits} from './recruiting.js';
 
 export function transitionReason(state) {
   if(!seasonEnded(state))return '年度末の3月31日だけ更新できます';
@@ -18,6 +19,7 @@ export function transitionReason(state) {
 export function startNextSeason(state) {
   const reason=transitionReason(state);if(reason)throw new Error(reason);
   const next=structuredClone(state),year=calendar(state.clock.day).season;
+  ensureCandidates(next);
   // 3月31日の練習も一度だけ終える。旧年度の人員・学年で処理する。
   next.clock.day=dayFromDate(year+1,4,1);
   processTrainingDay(next,state.clock.day);
@@ -38,14 +40,16 @@ export function startNextSeason(state) {
     p.life.log.push([year+1,'promotion',{day:next.clock.day,grade:p.grade}]);
     next.club.training.baseline[p.id]=p.play.ab.slice();
   }
-  const entrants=addPlayers(next,NAME_MATERIALS,next.ownSchool,Array(12).fill(1),year+1);
-  next.schools[next.ownSchool].roster.push(...entrants);
+  const recruited=enrollRecruits(next,year+1);
+  const general=addPlayers(next,NAME_MATERIALS,next.ownSchool,Array(recruited.roles.length).fill(1),year+1,recruited.roles);
+  const entrants=[...recruited.joined,...general];
+  next.schools[next.ownSchool].roster.push(...general);
   for(const id of entrants)initializePlayerTraining(next,next.persons[id]);
   assignSquads(next);
   next.club.actions={day:next.clock.day,slots:[]};
   // 週予定・パターン・端数・未決済の練習ポイントは保持。過去の試合入力も変更しない。
   let prepared=createSeason(next);
   prepared=saveBaseSetup(prepared,baseSetup(prepared));
-  addGenerationNotice(prepared,'generation',{year:year+1,graduates,entrants});
+  addGenerationNotice(prepared,'generation',{year:year+1,graduates,entrants,recruited:recruited.joined});
   return prepared;
 }

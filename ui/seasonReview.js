@@ -13,14 +13,15 @@ function Summary({summary}) {
     <p class="muted">PK戦は引き分けに含む（PK勝ち ${t.pkWin}・負け ${t.pkLoss}）。練習試合を含む。</p>`;
 }
 export function ReportScreen({state,report,busy,onAcknowledge}) {
+  if(report.kind==='recruiting')return html`<section class="period-report" aria-label="視察・勧誘の開始"><header><h2>視察・勧誘ができる時期になりました</h2><p>${dateLabel(report.day)}</p></header><div class="report-body"><p>ホームや「部」から「視察・勧誘へ」を開けます。今日の行動を使って候補を視察し、入部の声をかけられます。</p><p>公立の推薦枠はありません。声かけは確約ではなく、本人が進学先を選びます。</p><p class="muted">途中セーブから始めた場合も、候補はこの日から確認できます。過去に視察した扱いにはしません。</p></div><footer><button class="primary" disabled=${busy} onClick=${()=>onAcknowledge(report.id)}>確認して続ける</button></footer></section>`;
   if(['retirement','generation'].includes(report.kind)){
     const retiring=report.kind==='retirement', p=report.params;
     return html`<section class="period-report" aria-label="世代交代の報告"><header><h2>${retiring?'3年生の引退':'卒業・新入生の入部'}</h2><p>${dateLabel(report.day)}</p></header>
       <div class="report-body">${retiring?html`<p>選手権を終え、3年生${p.players.length}人が引退しました。試合への出場と練習による成長を終えます。卒業までは選手一覧に残ります。</p>
         <p>${p.players.map(id=>state.persons[id].name.join(' ')).join(' ／ ')}</p><p>先発・控えは出場可能な部員から組み直しました。試合前に確認してください。</p>`:html`
         <h3>3月31日卒業：${p.graduates.length}人</h3><p>${p.graduates.map(id=>state.persons[id].name.join(' ')).join(' ／ ')}</p>
-        <h3>4月1日入部：${p.entrants.length}人</h3><p>${p.entrants.map(id=>state.persons[id].name.join(' ')).join(' ／ ')}</p>
-        <p>在校生は進級しました。先発・控えは引き継ぎ、卒業生が含まれる場合は組み直しています。新入生も選べます。練習予定と戦術は引き継いでいます。</p><p>卒業生と過去の戦績は「部」、過去試合の再生は「試合履歴」で見られます。</p><p class="muted">一般入部は当面12人固定。人数の変動・勧誘・個人の早期引退は今後追加します。</p>`}
+        <h3>4月1日入部：${p.entrants.length}人</h3><p>${p.entrants.map(id=>state.persons[id].name.join(' ')).join(' ／ ')}</p><p>声かけからの入部：${p.recruited?.length||0}人 ／ 残りは一般入部</p>
+        <p>在校生は進級しました。先発・控えは引き継ぎ、卒業生が含まれる場合は組み直しています。新入生も選べます。練習予定と戦術は引き継いでいます。</p><p>卒業生と過去の戦績、声かけの結果は「部」、過去試合の再生は「試合履歴」で見られます。</p><p class="muted">入部は当面、声かけと一般入部を合わせて12人固定。人数の変動・個人の早期引退は今後追加します。</p>`}
       </div><footer><button class="primary" disabled=${busy} onClick=${()=>onAcknowledge(report.id)}>確認して続ける</button></footer></section>`;
   }
   const weekly=report.kind==='growth', summary=weekly?report.params.summary:report.params;

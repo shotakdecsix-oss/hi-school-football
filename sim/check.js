@@ -3,6 +3,7 @@ import { validMatchInput, validMatchSummary, validateSetup, replayInput, validRu
 import { validateTraining } from './training.js';
 import {validPeriodSummary} from './seasonReview.js';
 import {validGenerationNotice} from './generation.js';
+import {validateRecruiting} from './recruiting.js';
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 export function checkState(s) {
   const errors = [];
@@ -41,8 +42,8 @@ export function checkState(s) {
       const play = p.play;
       if (!Array.isArray(play.ab) || play.ab.length !== 32 || play.ab.some(x => !Number.isInteger(x) || x < 0 || x > 200)) errors.push('能力が不正です');
       if (!object(play.pos) || Object.values(play.pos).some(x => !Number.isInteger(x) || x < 0 || x > 20)) errors.push('位置適性が不正です');
-      const graduate=s.meta.schemaVersion>=5&&p.status==='graduate';
-      if ((graduate ? p.grade!==null||p.school!==null : !Number.isInteger(p.grade)||p.grade<1||p.grade>3) || !Number.isInteger(play.no) || play.no < 1 || !['A', 'B'].includes(play.squad)) errors.push('部員情報が不正です');
+      const outside=p.status==='graduate'&&s.meta.schemaVersion>=5||p.status==='prospect'&&s.meta.schemaVersion>=6;
+      if ((outside ? p.grade!==null||p.school!==null : !Number.isInteger(p.grade)||p.grade<1||p.grade>3) || !Number.isInteger(play.no) || play.no < 1 || !['A', 'B'].includes(play.squad)) errors.push('部員情報が不正です');
       if (!object(play.body) || !Number.isFinite(play.body.h) || !Number.isFinite(play.body.w) || !['left', 'right'].includes(play.body.foot)) errors.push('身体情報が不正です');
       if (!object(play.cond) || !Number.isFinite(play.cond.form) || !Number.isFinite(play.cond.fatigue) || play.cond.fatigue < 0 || play.cond.fatigue > 100) errors.push('状態が不正です');
     }
@@ -98,6 +99,7 @@ export function checkState(s) {
   if (!Array.isArray(s.recruit.pool) || !Array.isArray(s.archive.seasons) ||
       !object(s.archive.records) || !object(s.archive.numbers) || !object(s.archive.growth) || !object(s.archive.replays)) errors.push('未使用の入れ物が不正です');
   if(s.meta.schemaVersion>=4 && !validateTraining(s)) errors.push('練習・成長の記録が不正です');
+  if(s.meta.schemaVersion>=6&&!validateRecruiting(s))errors.push('視察・勧誘の記録が不正です');
   if(s.meta.schemaVersion>=5){
     const roster=s.schools[s.ownSchool]?.roster||[];
     if(roster.some(id=>s.persons[id]?.status!=='student')||new Set(roster.map(id=>s.persons[id]?.play?.no)).size!==roster.length)errors.push('現役名簿・背番号が不正です');

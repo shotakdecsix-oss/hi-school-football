@@ -56,6 +56,7 @@ dialog::backdrop { background: #0009; }
 .period-report footer {flex:none;padding-top:8px;border-top:1px solid #344b42;}
 .pwa-status {position:fixed;left:8px;bottom:8px;z-index:5;width:48px;font-size:11px;}
 .pwa-status details {background:#102219;border:1px solid #49615a;border-radius:8px;padding:4px 8px;}
+.pwa-status details:not([open]) {padding:0;}
 .pwa-status summary {cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;color:#9fb3a6;}
 .pwa-status details[open] {position:fixed;left:72px;bottom:70px;width:min(380px,calc(100vw - 84px));padding:12px;max-height:65dvh;overflow:auto;}
 .nav {padding-bottom:68px;}

@@ -38,7 +38,7 @@ export function finishYear(initial,{lose=false}={}){
   return readReports(s);
 }
 const legacy=unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v4.json',import.meta.url),'utf8'))),old=structuredClone(legacy);
-const migrated=migrate(legacy);assert.equal(migrated.meta.schemaVersion,5);legacy.meta.schemaVersion=5;assert.deepEqual(migrated,legacy);legacy.meta.schemaVersion=4;assert.deepEqual(legacy,old);
+const migrated=migrate(legacy);assert.equal(migrated.meta.schemaVersion,6);const expected=structuredClone(legacy);expected.meta.schemaVersion=6;expected.recruit.year=2026;assert.deepEqual(migrated,expected);assert.deepEqual(legacy,old);
 assert.deepEqual(migrated.persons,newGame(40001).persons);assert.deepEqual(checkState(migrated),[]);
 console.log('OK v4→v5は日付・人物・練習・過去試合を保持し過去の引退/卒業を捏造しない');
 
@@ -80,7 +80,7 @@ for(const year of [2027,2028]){
 }
 assert.equal(calendar(state.clock.day).season,2029);assert.equal(ownPlayers(state).length,36);
 assert.ok(originalIds.every(id=>state.persons[id].status==='graduate'));
-assert.equal(state.archive.seasons.length,3);assert.equal(new Set(Object.keys(state.persons)).size,72);
+assert.equal(state.archive.seasons.length,3);assert.equal(new Set(Object.keys(state.persons)).size,108);
 assert.deepEqual(state.matches[past.id],past);
 const replay=new MatchSession(replayInput(state.matches[past.id]));replay.advance(Infinity);assert.equal(replay.result().check,past.own.check);
 assert.equal(seasonCompetitions(state).length,4);assert.equal(Object.keys(state.comps).length,17);

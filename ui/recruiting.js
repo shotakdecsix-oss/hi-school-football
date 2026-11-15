@@ -1,0 +1,19 @@
+import {html,useState} from './vendor/preact-htm.js';
+import {primaryPosition} from '../sim/players.js';
+import {recruitingOpen,actionUsed,recruitmentAction,openRecruiting,scoutingNotes} from '../sim/recruiting.js';
+export function RecruitingScreen({state,busy,onChange}){
+  const [selected,setSelected]=useState(null),[message,setMessage]=useState('');
+  const ids=state.recruit.pool,p=state.persons[ids.includes(selected)?selected:ids[0]],open=recruitingOpen(state),used=actionUsed(state);
+  async function act(kind){if(await onChange(s=>recruitmentAction(s,p.id,kind)))setMessage(kind==='scout'?'視察しました。今日の行動を使いました。':'入部の声をかけました。本人の希望を尊重し、入部の確約はしません。');}
+  return html`<section class="recruit-layout" aria-label="視察・勧誘"><main class="recruit-list card"><h2>視察・勧誘</h2><p>${state.recruit.year}年度 · 今日の行動：${used?'使用済み':'未使用'}</p>
+    <p class="muted">10月〜翌3月。1日1回、視察か声かけを行えます。</p>
+    ${!open?html`<p class="notice">今は準備期間です。10月から候補を確認できます。</p>`:!ids.length?html`<button disabled=${busy} onClick=${()=>onChange(openRecruiting)}>候補を確認する</button>`:ids.map(id=>{
+      const q=state.persons[id],obs=state.recruit.obs[id];
+      return html`<button class="recruit-candidate" aria-pressed=${q.id===p?.id} onClick=${()=>{setSelected(id);setMessage('');}}><strong>${q.name.join(' ')} · ${primaryPosition(q)}</strong><span>${state.recruit.offers[id]?'声かけ済み':obs?`視察 ${obs/25}回`:'未視察'}</span></button>`;})}
+    <p class="muted">まず1学年12人分の試験候補です。県内の全中学生ではありません。</p></main>
+    <aside class="recruit-detail card">${p?html`<h2>${p.name.join(' ')}</h2><p>${state.jhs[p.life.now.org].name} · 中学3年 · ${primaryPosition(p)}</p>
+      <h3>コーチの見立て</h3>${scoutingNotes(state,p.id).map(note=>html`<p>${note}</p>`)}
+      <div class="actions"><button disabled=${busy||used||!open||state.recruit.obs[p.id]>=100} onClick=${()=>act('scout')}>視察する</button><button disabled=${busy||used||!open||!state.recruit.obs[p.id]||!!state.recruit.offers[p.id]} onClick=${()=>act('invite')}>入部の声をかける</button></div>
+      <p class="notice" role="status">${message|| (used?'今日の行動は使用済みです。翌日また行動できます。':'')}</p>
+      <p class="muted">公立の推薦枠はありません。声かけ後も本人が進学先を選び、入部した選手を翌春の12人に含めます。残りは一般入部です。</p><p class="muted">今回は本人の志向をもとに進学先を選ぶ試験版です。学校間の本格的な競争は今後追加します。</p>`:html`<h2>翌春の戦力を考える</h2><p>候補から選手を選ぶと、視察の記録や声かけ状況を見られます。</p>`}</aside></section>`;
+}

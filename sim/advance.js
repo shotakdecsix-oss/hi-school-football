@@ -2,6 +2,7 @@ import { calendar } from './clock.js';
 import { dueMatch, isOwnMatch, resolveOtherMatches,processRetirement } from './competitions.js';
 import { processTrainingDay } from './training.js';
 import { processReports, seasonEnded } from './seasonReview.js';
+import {ensureCandidates} from './recruiting.js';
 
 export function needsResponse(state) { return state.inbox.some(item => item.need && !item.done); }
 export function nextEventDay(state) {
@@ -22,6 +23,7 @@ export function advanceDay(state, { force = false, hooks = {} } = {}) {
   next.clock.day++;
   const before = calendar(state.clock.day), after = calendar(next.clock.day);
   next.club.actions = { day: next.clock.day, slots: [] };
+  ensureCandidates(next);
   processTrainingDay(next,state.clock.day);
   resolveOtherMatches(next);
   processRetirement(next);

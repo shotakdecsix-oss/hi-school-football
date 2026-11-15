@@ -36,14 +36,14 @@ export function addOwnSquad(state, materials) {
   };
   return state;
 }
-export function addPlayers(state,materials,schoolId,grades,year) {
+export function addPlayers(state,materials,schoolId,grades,year,roles=null) {
   const seed=state.meta.seed,roster=[],usedNames=new Set(Object.values(state.persons).map(p=>p.name?.join('|')));
   const usedNumbers=new Set((state.schools[schoolId]?.roster||[]).map(id=>state.persons[id].play.no));
   for (let i = 0; i < grades.length; i++) {
     while (Object.hasOwn(state.persons, `p${state.meta.nextId.p.toString(36)}`)) state.meta.nextId.p++;
     const id = `p${state.meta.nextId.p.toString(36)}`;
     state.meta.nextId.p++;
-    const grade = grades[i], role = GRADE_ROLES[i % 12];
+    const grade = grades[i], role = roles?.[i] || GRADE_ROLES[i % 12];
     const random = (purpose, field, lo, hi) => randomInt(seed, purpose, id, field, lo, hi);
     const surnameIndex = random(P.surname, 0, 0, materials.surnames.length - 1);
     const givenIndex = random(P.given, 0, 0, materials.givenNames.length - 1);

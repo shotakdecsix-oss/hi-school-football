@@ -2,6 +2,7 @@ import { SCHEMA_VERSION } from './state.js';
 import { NAME_MATERIALS } from './materials.js';
 import { addOwnSquad } from './players.js';
 import { initializeTraining } from './training.js';
+import {initializeRecruiting,ensureCandidates} from './recruiting.js';
 // n→n+1。既存のv1セーブは日付・種・通知などを保って部員を追加する。
 export const migrations = {
   1: state => {
@@ -23,6 +24,11 @@ export const migrations = {
     // 既存のPerson/Archiveの入れ物で卒業生・年度記録を扱う版へ。
     // 過去の引退・入部・年度更新は捏造しない。既存の能力・試合・日付を保持する。
     state.meta.schemaVersion=5;
+    return state;
+  },
+  5: state => {
+    initializeRecruiting(state);ensureCandidates(state);
+    state.meta.schemaVersion=6;
     return state;
   }
 };

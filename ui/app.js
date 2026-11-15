@@ -6,6 +6,8 @@ import { checkState } from '../sim/check.js';
 import { createStore } from '../sim/store.js?v=2';
 import { exportSave, readSaveFile, serialize } from '../sim/save.js';
 import { PlayersScreen } from './players.js';
+import { MatchesHub, MatchScreen } from './matches.js';
+import { saveBaseSetup, completeFriendly, replayInput } from '../sim/friendly.js';
 
 const store = createStore();
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
@@ -14,6 +16,7 @@ const ICONS = ['M3 10 12 3l9 7 M5 9v12h14V9 M10 21v-6h4v6', 'M5 21c0-8 14-8 14 0
 
 function App() {
   const [game, setGame] = useState(null), current = useRef(null);
+  const [match, setMatch] = useState(null);
   const [page, setPage] = useState('ホーム'), [message, setMessage] = useState(''), [error, setError] = useState('');
   const [busy, setBusy] = useState(false), lock = useRef(false);
   const [slots, setSlots] = useState([]), [saveMs, setSaveMs] = useState(null);
@@ -130,14 +133,33 @@ function App() {
   }
   function title() { stop(); display(null); setMessage(''); setError(''); }
   function saves() { stop(); refresh().catch(e => setError(e.message)); dialog.current.showModal(); }
+  async function saveSetup(setup) {
+    return perform(async () => { const state = saveBaseSetup(current.current, setup); await save(state); display(state); });
+  }
+  async function startMatch(session, setup) {
+    stop();
+    if (await saveSetup(setup)) setMatch({ session, record: null });
+  }
+  function replayMatch(record) {
+    stop(); setMatch({ record, session: { id: record.id, input: replayInput(record), home: record.home,
+      day: record.day, homeName: game.schools[record.home].name, awayName: game.schools[record.away].name } });
+  }
+  async function finishMatch(result) {
+    const state = completeFriendly(current.current, match.session, result);
+    await save(state); display(state); setMessage('練習試合の結果を保存しました');
+  }
+  async function closeMatch(saved) {
+    if (!saved && !await ask('試合を中止します。途中の経過は保存されません。戻りますか？')) return;
+    setMatch(null); setPage('試合');
+  }
   const day = game?.clock.day;
   const season = game ? calendar(day).season : null;
   const next = game ? nextEventDay(game) : null;
   return html`
     <input ref=${fileInput} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${importFile} />
-    ${!game ? html`
+    ${match ? html`<${MatchScreen} session=${match.session} record=${match.record} onFinish=${finishMatch} onClose=${closeMatch} />` : !game ? html`
       <main class="title-screen">
-        <section><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>高校サッカー監督</h1><p>春から始まる、監督の一年。</p><p class="muted">神奈川 · 公立 · 弱小<br />2026年4月1日から</p><p class="muted">開発中：部員・能力と日進行を確認できます。</p></section>
+        <section><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>高校サッカー監督</h1><p>春から始まる、監督の一年。</p><p class="muted">神奈川 · 公立 · 弱小<br />2026年4月1日から</p><p class="muted">開発中：部員・日進行・練習試合を確認できます。</p></section>
         <section class="title-actions" aria-label="ゲーム開始">
           <button class="primary" disabled=${busy || !ready} onClick=${startNew}>新しく始める</button>
           <button disabled=${busy || !canContinue} onClick=${() => resume()}>続きから</button>
@@ -149,10 +171,10 @@ function App() {
       <div class="shell">
         <header class="bar"><strong>${season}年度 · ${dateLabel(day)}</strong><span>次の試合：未定</span><span>資金：準備中</span></header>
         <nav class="nav" aria-label="画面切り替え">${NAV.map((n, i) => html`<button class=${page === n ? 'active' : ''} aria-current=${page === n ? 'page' : null} onClick=${() => { stop(); setPage(n); }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]} /></svg>${n}</button>`)}</nav>
-        ${page === '選手' ? html`<${PlayersScreen} state=${game} />` : html`<main class="main">
+        ${page === '選手' ? html`<${PlayersScreen} state=${game} />` : page === '試合' ? html`<${MatchesHub} state=${game} busy=${busy} onBaseSave=${saveSetup} onStart=${startMatch} onReplay=${replayMatch} />` : html`<main class="main">
           ${page === 'ホーム' ? html`
             <section class="card inbox" aria-label="受信箱"><div class="inbox-head"><h2>受信箱</h2><span>すべて ${game.inbox.length}</span></div>
-              <div class="empty"><strong>${needsResponse(game) ? '要対応の通知があります' : '新しいお知らせはありません'}</strong><p>神奈川 · 公立 · 弱小</p><p>通算 ${day} 日</p><p>部員36人。「選手」で確認できます。</p><p>試合・練習は、次の段階で加わります。</p></div>
+              <div class="empty"><strong>${needsResponse(game) ? '要対応の通知があります' : '新しいお知らせはありません'}</strong><p>神奈川 · 公立 · 弱小</p><p>通算 ${day} 日</p><p>部員36人。「選手」で確認できます。</p><button onClick=${() => setPage('試合')}>練習試合を組む</button><p>日程・大会・練習は、次の段階で加わります。</p></div>
             </section>
           ` : html`<h2>${page}</h2><section class="card"><h3>準備中</h3><p>この画面は、これから追加します。</p></section>`}
         </main>

@@ -111,4 +111,5 @@ await test('未来版・壊れた形式・参照・日付を拒否', () => {
   bad.clock.day = 1.5; assert.throws(() => unpack(pack(bad)));
   assert.throws(() => newGame(-1));
 });
-console.log(`PASS ${passed} groups`);
+await import('./friendly.js');
+console.log(`PASS ${passed} core groups + friendly integration`);

@@ -1,0 +1,77 @@
+import { createMatch, frame, snapshot, restore, run, setTactics, digestMatch } from '../engine/match.js';
+import { ENGINE_VERSION } from '../engine/consts.js';
+import { normTactics } from '../data/tactics.js';
+import { validMatchInput } from './friendly.js';
+
+// 公開イベントの番号（engine/consts.jsの記録形式）。内部のF/Nは読まない。
+export const EVENT = { GOAL: 1, SHOT: 2, HALF: 4, FULL: 5, SAVE: 6, SUB: 10 };
+export const HZ = 20;
+export function participants(input, events) {
+  const teams = input.teams.map(t => t.players.slice());
+  for (const e of events) if (e[1] === EVENT.SUB && e[5] === 1) teams[e[2]][e[3]] = input.teams[e[2]].bench[e[4]];
+  return teams;
+}
+export function commentary(input, events) {
+  const teams = input.teams.map(t => t.players.slice());
+  return events.map(e => {
+    const [t, type, k, slot, bench, ok] = e;
+    const name = index => index >= 0 ? teams[Math.floor(index / 11)]?.[index % 11]?.name || '選手' : '選手';
+    let text = '';
+    if (type === EVENT.GOAL) text = `${k === 0 ? '自校' : '相手'}のゴール！ ${name(e[3])}${e[5] ? '（オウンゴール）' : ''}`;
+    if (type === EVENT.SHOT) text = `${name(e[3])}がシュート`;
+    if (type === EVENT.SAVE) text = 'GKがシュートを防いだ';
+    if (type === EVENT.HALF) text = '前半終了。ハーフタイム';
+    if (type === EVENT.FULL) text = '試合終了';
+    if (type === EVENT.SUB) {
+      const outgoing = teams[k][slot], incoming = input.teams[k].bench[bench];
+      text = ok ? `${outgoing.name} → ${incoming.name} 交代` : '交代できませんでした（人数・機会・出場済みを確認）';
+      if (ok) teams[k][slot] = incoming;
+    }
+    return { t, type, text };
+  }).filter(e => e.text);
+}
+export class MatchSession {
+  constructor(input) {
+    if (!validMatchInput(input)) throw new Error('試合入力が不正です');
+    this.input = structuredClone(input); this.match = createMatch(this.input); this.computeMs = 0;
+  }
+  view() {
+    const f = frame(this.match), events = snapshot(this.match).log;
+    const shots = [0, 0];
+    for (const e of events) if (e[1] === EVENT.SHOT) shots[e[2]]++;
+    return { frame: f, events, shots, finished: events.some(e => e[1] === EVENT.FULL),
+      input: structuredClone(this.input), engine: ENGINE_VERSION, computeMs: this.computeMs,
+      players: participants(this.input, events) };
+  }
+  advance(until, stops = {}) {
+    const before = performance.now();
+    const stop = run(this.match, until, stops);
+    this.computeMs += performance.now() - before;
+    return { ...this.view(), stopped: stop?.[1] || null };
+  }
+  tactics(tactics) {
+    const normalized = normTactics(tactics), t = frame(this.match).t;
+    setTactics(this.match, 0, normalized);
+    this.input.changes.push({ t, k: 0, type: 'tac', tactics: normalized });
+    return this.view();
+  }
+  substitute(slot, bench) {
+    if (!Number.isInteger(slot) || slot < 0 || slot > 10 || !Number.isInteger(bench) || bench < 0 || bench >= this.input.teams[0].bench.length) throw new Error('交代の指定が不正です');
+    const s = snapshot(this.match), used = this.input.changes.filter(c => c.type === 'sub' && c.k === 0);
+    if (used.some(c => c.bench === bench)) throw new Error('その控えは交代済み、または交代予約中です');
+    if (used.length >= this.input.rules.subs) throw new Error('交代予約を含め5人までです');
+    if (used.some(c => c.slot === slot && !s.log.some(e => e[1] === EVENT.SUB && e[2] === 0 && e[3] === slot && e[4] === c.bench))) throw new Error('この位置は交代予約中です');
+    const next = structuredClone(this.input), p = next.teams[0].bench[bench];
+    if (p.bySlot) p.ab = p.bySlot[slot].slice();
+    // HT終了のtickと同じ時刻に予約すると、通し再生では過去のHTに遡って実行される。
+    // 必ず次tick以降の中断を対象にして、観戦中と最初からの再生を揃える。
+    next.changes.push({ t: s.t + 1, k: 0, type: 'sub', slot, bench });
+    this.match = createMatch(next); restore(this.match, s); this.input = next;
+    return this.view();
+  }
+  result() {
+    const v = this.view();
+    if (!v.finished) throw new Error('まだ試合は終わっていません');
+    return { ...v, score: v.frame.score, check: digestMatch(this.match) };
+  }
+}

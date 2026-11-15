@@ -1,4 +1,5 @@
 import { calendar } from './clock.js';
+import { validMatchInput, validMatchSummary, validateSetup, replayInput } from './friendly.js';
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 export function checkState(s) {
   const errors = [];
@@ -54,11 +55,19 @@ export function checkState(s) {
     if (!object(m) || m.id !== id || !Number.isSafeInteger(m.day) || m.day < 0) { errors.push(`試合${id}が不正です`); continue; }
     ref(s.comps, m.comp, '試合の大会');
     ref(s.schools, m.home, 'ホーム校'); ref(s.schools, m.away, 'アウェイ校');
+    if (m.own && (!validMatchInput(replayInput(m)) || !Number.isInteger(m.own.engine) || typeof m.own.check !== 'string' ||
+        !validMatchSummary(m.own.sum, replayInput(m)) ||
+        !object(m.res) || !Number.isInteger(m.res.h) || !Number.isInteger(m.res.a) || m.res.h < 0 || m.res.a < 0)) errors.push('試合記録が不正です');
   }
   if (!object(s.club.lineup) || !object(s.club.lineup.starters) || !Array.isArray(s.club.lineup.subs) ||
       !Array.isArray(s.club.tactics) || !object(s.club.training) || !object(s.club.actions)) errors.push('部の構造が不正です');
   else {
     for (const id of [...Object.values(s.club.lineup.starters), ...s.club.lineup.subs]) ref(s.persons, id, '出場選手');
+    if (s.club.lineup.tactic !== null) {
+      const tactic = s.club.tactics.find(t => t?.id === s.club.lineup.tactic);
+      try { validateSetup(s, { formation: tactic?.shape?.def, selection: [...Object.values(s.club.lineup.starters), ...s.club.lineup.subs] }); }
+      catch { errors.push('基本スタメンが不正です'); }
+    }
   }
   if (!Array.isArray(s.recruit.pool) || !Array.isArray(s.archive.seasons) ||
       !object(s.archive.records) || !object(s.archive.numbers) || !object(s.archive.growth) || !object(s.archive.replays)) errors.push('未使用の入れ物が不正です');

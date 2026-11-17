@@ -13,7 +13,7 @@ import {serialize,deserialize,unpack} from '../save.js';
 
 const legacy=JSON.parse(await readFile(new URL('../fixtures/v14.json',import.meta.url),'utf8'));
 const migrated=unpack(legacy);
-assert.equal(migrated.meta.schemaVersion,15);
+assert.equal(migrated.meta.schemaVersion,16);
 assert.deepEqual(migrated.persons,legacy.world.persons);
 
 const weak=newGame(4),strong=newGame(4,{pref:'kanagawa',schoolKind:'private',level:'strong',schoolName:'川崎帆風'});

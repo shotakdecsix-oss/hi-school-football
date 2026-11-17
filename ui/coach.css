@@ -11,6 +11,15 @@
 .mood-actions { display: grid; gap: 6px; margin: 8px 0; }
 .mood-actions>div { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
 .mood-actions small { font-size: 11px; }
+.player-actions {margin:8px 0;}
+.instruction-actions {display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-block:8px;}
+.player-actions>small {color:#b4cbbb;}
+.breakthrough-players {list-style:none;display:grid;gap:8px;padding:0;margin:12px 0 0;}
+.breakthrough-players li {display:flex;align-items:center;gap:10px;padding:8px;background:#19392b;border-radius:6px;}
+.breakthrough-players p {margin:2px 0;}
+.breakthrough-players small {color:#b4cbbb;}
+.team-growth h2 {font-size:17px;}
+.team-growth>p {font-size:11px;color:#b4cbbb;}
 .squad-table.mode-気持ち .squad-table-head,.squad-table.mode-気持ち>button { grid-template-columns: minmax(150px,1fr) 110px 52px minmax(125px,1fr); }
 .action-panel { display: grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap: 10px; }
 .action-panel section { padding: 10px; background: #153124; border-radius: 8px; }

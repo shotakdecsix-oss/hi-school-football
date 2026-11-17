@@ -21,20 +21,32 @@ export function moodActionReason(player,kind,day) {
   if(kind==='challenge'&&playerMood(player,day).driveDays)return 'すでに奮起しています';
   return '';
 }
-export function applyMoodAction(player,kind,day) {
+const trait=(player,key)=>player.pers?.[key]??50;
+export const motivationGain=(player,amount)=>Math.round(amount*(.65+(trait(player,'coop')+trait(player,'work'))/300));
+export const challengeChance=player=>20+Math.round((trait(player,'clutch')+trait(player,'work'))/8);
+export function instructionReason(player,day) {
+  return player?.play.cond.instruction?.until>day?'個別指導中です':'';
+}
+export function applyMoodAction(player,kind,day,roll=100) {
   const reason=moodActionReason(player,kind,day);
   if(reason)throw new Error(reason);
   const cond=player.play.cond;
   if(kind==='meeting'){
-    cond.morale=clamp(cond.morale+20);
+    cond.morale=clamp(cond.morale+motivationGain(player,20));
     cond.form=Math.min(3,cond.form+2);
   }else if(kind==='listen'){
     const [{key}]=playerMood(player,day).concerns;
-    cond.concerns[key]=clamp(cond.concerns[key]-30);
-    cond.morale=clamp(cond.morale+5);
+    cond.concerns[key]=clamp(cond.concerns[key]-Math.round(15+trait(player,'coop')*.3));
+    cond.morale=clamp(cond.morale+motivationGain(player,5));
   }else if(kind==='challenge'){
+    const reverses=playerMood(player,day).dissatisfied>0&&roll<challengeChance(player);
     cond.driveUntil=day+7;
-    cond.morale=clamp(cond.morale+5);
+    cond.morale=reverses?Math.max(cond.morale,90):clamp(cond.morale+motivationGain(player,5));
+    if(reverses){
+      cond.concerns.playingTime=Math.floor(cond.concerns.playingTime/2);
+      cond.concerns.workload=Math.floor(cond.concerns.workload/2);
+    }
+    return reverses;
   }
 }
 export function reviewPlayerMood(player,day,{teamPlayed,minutes}) {
@@ -44,16 +56,16 @@ export function reviewPlayerMood(player,day,{teamPlayed,minutes}) {
     const required=player.grade===1&&player.pers.amb<60?15:25;
     if(minutes>=required){
       concerns.missedWeeks=0;
-      concerns.playingTime=clamp(concerns.playingTime-12);
+      concerns.playingTime=clamp(concerns.playingTime-Math.round(6+trait(player,'coop')*.12));
     }else{
       concerns.missedWeeks=Math.min(2,concerns.missedWeeks+1);
-      if(concerns.missedWeeks===2)concerns.playingTime=clamp(concerns.playingTime+(player.pers.amb>=60?10:7));
+      if(concerns.missedWeeks===2)concerns.playingTime=clamp(concerns.playingTime+Math.round(2+trait(player,'amb')*.12));
     }
   }else concerns.missedWeeks=0;
-  concerns.workload=clamp(concerns.workload+(cond.fatigue>=70?12:cond.fatigue<=35?-12:cond.fatigue<55?-5:0));
+  concerns.workload=clamp(concerns.workload+(cond.fatigue>=70?Math.round(20-trait(player,'stab')*.16):cond.fatigue<=35?-Math.round(6+trait(player,'stab')*.12):cond.fatigue<55?-5:0));
   const {dissatisfied,motivation}=playerMood(player,day);
-  const drift=Math.sign(50-motivation)*Math.min(2,Math.abs(50-motivation));
-  cond.morale=clamp(motivation+drift-Math.floor(dissatisfied/25));
+  const drift=Math.sign(50-motivation)*Math.min(trait(player,'stab')>=60?1:trait(player,'stab')<40?3:2,Math.abs(50-motivation));
+  cond.morale=clamp(motivation+drift-Math.floor(dissatisfied/(15+trait(player,'stab')/5)));
 }
 export function moodTrainingFactor(player,day) {
   const {motivation,dissatisfied,driveDays}=playerMood(player,day);
@@ -70,5 +82,6 @@ export function validPlayerMood(cond) {
   const concerns=cond?.concerns;
   return !!cond&&valid(cond.morale)&&(concerns===undefined||!!concerns&&valid(concerns.playingTime)&&valid(concerns.workload)&&
     Number.isInteger(concerns.missedWeeks)&&concerns.missedWeeks>=0&&concerns.missedWeeks<=2)&&
+    (cond.instruction===undefined||!!cond.instruction&&Number.isInteger(cond.instruction.ability)&&cond.instruction.ability>=0&&cond.instruction.ability<32&&Number.isSafeInteger(cond.instruction.until)&&cond.instruction.until>=0)&&
     (cond.driveUntil===undefined||Number.isSafeInteger(cond.driveUntil)&&cond.driveUntil>=0);
 }

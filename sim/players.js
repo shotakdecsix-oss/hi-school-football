@@ -17,6 +17,7 @@ const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 export function primaryPosition(player) {
   return POSITIONS.reduce((best, pos) => player.play.pos[pos] > player.play.pos[best] ? pos : best, player.play.mainPosition||'GK');
 }
+export const roleAbilityKeys=pos=>IMPORTANT[pos];
 export function roleScore(player) {
   const keys = IMPORTANT[primaryPosition(player)];
   return keys.reduce((sum, k) => sum + player.play.ab[AB[k]], 0) / keys.length;

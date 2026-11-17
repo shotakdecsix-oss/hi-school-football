@@ -1,5 +1,5 @@
 import {calendar} from './clock.js';
-import {addPlayers,primaryPosition} from './players.js';
+import {addPlayers,primaryPosition,ownPlayers,isActivePlayer,roleScore} from './players.js';
 import {NAME_MATERIALS} from './materials.js';
 import {addGenerationNotice} from './generation.js';
 import {abilityValues} from './playerPresentation.js';
@@ -19,33 +19,74 @@ export function ensureCandidates(state){
   // 大会のない旧練習試合版でも暦は進む。過去候補を翌学年の候補として流用しない。
   if(state.recruit.year!==year)state.recruit={pool:[],obs:{},offers:{},pipes:{...state.recruit.pipes},year};
   if(!recruitingOpen(state)||state.recruit.pool.length)return state;
-  const ids=addPlayers(state,NAME_MATERIALS,state.ownSchool,Array(12).fill(1),year+1);
+  addCandidates(state,year,INTAKE_ROLES);
+  addGenerationNotice(state,'recruiting',{year});
+  return state;
+}
+function addCandidates(state,year,roles) {
+  const offset=state.recruit.pool.length;
+  const ids=addPlayers(state,NAME_MATERIALS,state.ownSchool,roles.map(()=>1),year+1,roles);
   ids.forEach((id,i)=>{
-    const p=state.persons[id],jhs=`j${year}-${i+1}`;
-    state.jhs[jhs]={name:`県内・試験中学${String(i+1).padStart(2,'0')}（仮）`,area:'kanagawa'};
+    const number=offset+i+1,p=state.persons[id],jhs=`j${year}-${number}`;
+    state.jhs[jhs]={name:`県内・試験中学${String(number).padStart(2,'0')}（仮）`,area:'kanagawa'};
     p.status='prospect';p.school=null;p.grade=null;p.play.obs=0;
     p.life.now={kind:'jhs',org:jhs,role:'player'};
     state.recruit.obs[id]=0;
   });
-  state.recruit.pool=ids;
-  addGenerationNotice(state,'recruiting',{year});
-  return state;
+  state.recruit.pool.push(...ids);
+  return ids;
 }
 export function openRecruiting(state){return ensureCandidates(structuredClone(state));}
 export function actionUsed(state){return state.club.actions.day===state.clock.day&&state.club.actions.slots.length>0;}
-export function recruitmentAction(state,id,kind){
+function checkRecruitAction(state){
   if(!recruitingOpen(state))throw new Error('視察・声かけは10月から翌年3月までです');
   if(state.inbox.some(e=>e.need&&!e.done))throw new Error('先に届いた報告を確認してください');
   if(actionUsed(state))throw new Error('今日の行動は使用済みです。翌日また行動できます');
-  if(!state.recruit.pool.includes(id)||!['scout','invite'].includes(kind))throw new Error('候補と行動を選んでください');
+}
+export function recruitmentAction(state,id,kind){
+  checkRecruitAction(state);
+  if(!state.recruit.pool.includes(id)||state.recruit.hidden?.includes(id)||!['scout','invite'].includes(kind))throw new Error('候補と行動を選んでください');
   if(kind==='invite'&&state.recruit.obs[id]===0)throw new Error('声をかける前に、一度視察してください');
   if(kind==='invite'&&state.recruit.offers[id])throw new Error('この選手には既に声をかけています');
+  if(kind==='invite'&&Object.keys(state.recruit.offers).length>=12)throw new Error('今季の声かけは12人までです');
   if(kind==='scout'&&state.recruit.obs[id]>=100)throw new Error('この候補の視察は十分にできています');
   const next=structuredClone(state);
   if(kind==='scout')next.recruit.obs[id]=Math.min(100,next.recruit.obs[id]+25);
   else next.recruit.offers[id]='invited';
   next.club.actions={day:next.clock.day,slots:[{kind,target:id}]};
   return next;
+}
+export const RECRUIT_LIMIT=24;
+export function discoverRecruit(state){
+  checkRecruitAction(state);
+  if(state.recruit.pool.length>=RECRUIT_LIMIT)throw new Error('今季の候補は上限に達しています');
+  const next=ensureCandidates(structuredClone(state)),day=next.clock.day;
+  const year=next.recruit.year,seed=next.meta.seed;
+  const found=randomInt(seed,PURPOSE.discoverRecruit,next.ownSchool,day,0,99)<35;
+  const roles=[INTAKE_ROLES[randomInt(seed,PURPOSE.discoverRecruit,next.ownSchool,day+4000000,0,INTAKE_ROLES.length-1)]];
+  const id=found?addCandidates(next,year,roles)[0]:null;
+  next.club.actions={day,slots:[{kind:'discover',target:id}]};
+  next.recruit.lastSearch={day,id};
+  return next;
+}
+export function setRecruitHidden(state,id,hidden){
+  if(!state.recruit.pool.includes(id))throw new Error('候補を選んでください');
+  const next=structuredClone(state),ids=new Set(next.recruit.hidden);
+  if(hidden)ids.add(id);else ids.delete(id);
+  next.recruit.hidden=[...ids];
+  return next;
+}
+export function recruitRecommendation(state,id){
+  const observation=state.recruit.obs[id]||0;
+  if(!observation)return {label:'視察してから判断',reason:'まだプレーを確認していません。'};
+  const p=state.persons[id],position=primaryPosition(p);
+  const peers=ownPlayers(state).filter(q=>isActivePlayer(q)&&q.grade<=2&&primaryPosition(q)===position);
+  const target=peers.length?peers.reduce((sum,q)=>sum+roleScore(q),0)/peers.length:55;
+  const estimate=roleScore(p)+randomInt(state.meta.seed,PURPOSE.scoutBand,id,100, -12,12)*(1-observation/100);
+  const fit=estimate-target+(peers.length<=1?8:0);
+  const chance=admissionChance(state,id),score=fit+(chance-50)*.3;
+  return {label:score>=10?'強くおすすめ':score>=0?'おすすめ':'見送りも検討',
+    reason:`${peers.length<=1?position+'の補強候補。':fit>=0?'来季の戦力として期待。':'今の部員も含めて比較したい候補。'}${chance>=60?' 入部の見込みも高めです。':chance<35?' 入部の見込みは低めです。':''}`};
 }
 export function scoutingNotes(state,id){
   const p=state.persons[id],obs=state.recruit.obs[id]||0;
@@ -105,10 +146,12 @@ export function enrollRecruits(state,year){
 export function validateRecruiting(state){
   const r=state.recruit,object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
   let year;try{year=calendar(state.clock.day).season;}catch{return false;}
-  return object(r.obs)&&object(r.offers)&&object(state.archive.records)&&Number.isSafeInteger(r.year)&&r.year===year&&Array.isArray(r.pool)&&r.pool.length<=12&&new Set(r.pool).size===r.pool.length&&
+  return object(r.obs)&&object(r.offers)&&object(state.archive.records)&&Number.isSafeInteger(r.year)&&r.year===year&&Array.isArray(r.pool)&&r.pool.length<=(state.meta.schemaVersion>=16?RECRUIT_LIMIT:12)&&new Set(r.pool).size===r.pool.length&&
     r.pool.every(id=>state.persons[id]?.status==='prospect'&&state.persons[id].school===null&&state.persons[id].grade===null&&
       Number.isInteger(r.obs[id])&&r.obs[id]>=0&&r.obs[id]<=100&&!!state.jhs[state.persons[id].life?.now?.org])&&
-    Object.keys(r.obs).every(id=>r.pool.includes(id))&&Object.entries(r.offers).every(([id,v])=>r.pool.includes(id)&&v==='invited')&&
+    (r.hidden===undefined||Array.isArray(r.hidden)&&new Set(r.hidden).size===r.hidden.length&&r.hidden.every(id=>r.pool.includes(id)))&&
+    (r.lastSearch===undefined||object(r.lastSearch)&&Number.isInteger(r.lastSearch.day)&&r.lastSearch.day>=0&&r.lastSearch.day<=state.clock.day&&(r.lastSearch.id===null||r.pool.includes(r.lastSearch.id)))&&
+    Object.keys(r.obs).every(id=>r.pool.includes(id))&&Object.keys(r.offers).length<=12&&Object.entries(r.offers).every(([id,v])=>r.pool.includes(id)&&v==='invited')&&
     (r.legacyOffers===undefined||Array.isArray(r.legacyOffers)&&new Set(r.legacyOffers).size===r.legacyOffers.length&&r.legacyOffers.every(id=>r.offers[id]==='invited'))&&
     Number.isSafeInteger(state.club.actions.day)&&state.club.actions.day<=state.clock.day&&Array.isArray(state.club.actions.slots)&&state.club.actions.slots.length<=1&&
     Object.entries(state.archive.records).filter(([key])=>key.startsWith('recruit:')).every(([key,result])=>result&&Number.isSafeInteger(result.year)&&key===`recruit:${result.year}`&&

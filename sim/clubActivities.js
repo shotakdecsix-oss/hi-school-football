@@ -3,7 +3,7 @@ import {ownPlayers,isActivePlayer,primaryPosition} from './players.js';
 import {injured} from './injuries.js';
 import {randomInt,PURPOSE} from './rng.js';
 import {addGenerationNotice} from './generation.js';
-import {applyMoodAction,playerMood} from './playerMood.js';
+import {applyMoodAction,playerMood,motivationGain,instructionReason} from './playerMood.js';
 import {isBirthday} from './birthdays.js';
 
 export const CAMP_DAYS=3;
@@ -39,15 +39,17 @@ export function coachAction(state,kind,id,key) {
     const p=next.persons[id];
     if(!isActivePlayer(p)||p.school!==next.ownSchool)throw new Error('現役の部員を選んでください');
     const said=playerVoice(p,day);
+    let reversal=false;
     if(kind==='instruction'){
       if(injured(p,day))throw new Error('離脱中は個別指導を行えません');
       if(!Number.isInteger(key)||key<0||key>=p.play.ab.length)throw new Error('指導する能力を選んでください');
-      next.club.training.progress[id].points[key]+=32000;
+      const reason=instructionReason(p,day);if(reason)throw new Error(reason);
+      p.play.cond.instruction={ability:key,until:day+7};
     }else if(kind==='birthday'){
       if(!isBirthday(p,day))throw new Error('誕生日当日の選手を選んでください');
-      p.play.cond.morale=Math.min(100,p.play.cond.morale+15);
-    }else applyMoodAction(p,kind,day);
-    (p.play.interactions??=[]).push({day,kind,said,...(kind==='instruction'?{ability:key}:{})});
+      p.play.cond.morale=Math.min(100,p.play.cond.morale+motivationGain(p,15));
+    }else reversal=applyMoodAction(p,kind,day,randomInt(next.meta.seed,PURPOSE.motivationTurn,id,day,0,99));
+    (p.play.interactions??=[]).push({day,kind,said,...(kind==='instruction'?{ability:key}:{}),...(reversal?{reversal:true}:{})});
   }
   next.club.actions={day,slots:[{kind,target:kind==='camp'?null:id}]};
   return next;

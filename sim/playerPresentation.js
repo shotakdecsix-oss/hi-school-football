@@ -26,12 +26,14 @@ export function highSchoolRank(score) {
 export const starsLabel=stars=>stars?'★'.repeat(stars):'—';
 export function squadRatings(players) {
   const active=players.filter(isActivePlayer);
-  const scores=active.map(p=>roleScore(p));
+  const scores=active.map(roleScore),n=scores.length;
+  const mean=scores.reduce((sum,x)=>sum+x,0)/(n||1);
+  const spread=Math.sqrt(scores.reduce((sum,x)=>sum+(x-mean)**2,0)/(n||1));
   return Object.fromEntries(players.map(p=>{
     const score=roleScore(p),rank=highSchoolRank(score);
     if(!isActivePlayer(p)) return [p.id,{score,rank,stars:null}];
-    const below=scores.filter(n=>n<score).length, tied=scores.filter(n=>n===score).length;
-    const stars=Math.min(5,1+Math.floor(5*(below+tied/2)/scores.length));
+    const z=spread>1e-9?(score-mean)/spread:0;
+    const stars=z>=1.25?5:z>=.5?4:z>-.5?3:z>-1.25?2:1;
     return [p.id,{score,rank,stars}];
   }));
 }

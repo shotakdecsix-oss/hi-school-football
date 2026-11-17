@@ -4,7 +4,10 @@ import {playerMood,moodTrainingFactor,moodMatchFactor} from '../sim/playerMood.j
 export const motivationLabel=n=>n>=80?'とても意欲的':n>=60?'意欲的':n>=40?'落ち着いている':n>=20?'意欲が低い':'意欲を失っている';
 export const dissatisfactionLabel=n=>n===0?'なし':n<25?'少し気になっている':n<60?'不満がある':'強い不満';
 export const fatigueLabel=n=>n>=70?'疲労が大きい':n>=50?'疲れ気味':n>=25?'少し疲れている':'余裕あり';
-export const effectArrow=factor=>factor>=1.15?'⬆️⬆️':factor>=1.01?'⬆️':factor<=.8?'⤵️⤵️':factor<=.99?'⬇️':'→';
+export const effectArrow=factor=>{
+  const amount=Math.abs(Math.round((factor-1)*100));
+  return amount<1?'→':(factor>1?'⬆️':'⬇️').repeat(amount>=25?3:amount>=10?2:1);
+};
 export function MoodReadout({player,day}) {
   const mood=playerMood(player,day);
   return html`<div class="player-mood"><p>モチベーション <b>${motivationLabel(mood.motivation)}</b></p>

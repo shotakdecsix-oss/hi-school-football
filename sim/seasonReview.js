@@ -9,7 +9,7 @@ export function pendingReports(state) {
 }
 export function acknowledgeReport(state,id) {
   const next=structuredClone(state), item=next.inbox.find(e=>e.id===id);
-  if (!item || !['growth','monthly','retirement','generation','recruiting'].includes(item.kind)) throw new Error('報告がありません');
+  if (!item || !['growth','monthly','retirement','generation','recruiting','birthday'].includes(item.kind)) throw new Error('報告がありません');
   item.done=true; return next;
 }
 // 期間は開始日を含み終了日を含まない。試合は実際に確定した結果のみ集計。

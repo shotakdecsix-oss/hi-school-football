@@ -2,7 +2,7 @@ import {TacticControls,LineupEditor} from './tactics.js';
 import {html,useState,useEffect,useRef} from './vendor/preact-htm.js';
 import {normTactics} from '../data/tactics.js';
 import {ENGINE_VERSION} from '../engine/consts.js';
-import {baseSetup,slotPositions,replayInput} from '../sim/friendly.js';
+import {baseSetup,slotPositions,replayInput,hasStartingEleven} from '../sim/friendly.js';
 import {commentary,HZ,EVENT,manOfTheMatch} from '../sim/matchSession.js';
 import {starsLabel} from '../sim/playerPresentation.js';
 import {hashStr} from '../engine/core/rng.js';
@@ -38,9 +38,10 @@ export function MatchesHub({state,busy,onStart,onSchedule,fixtureId:chosen}) {
   const fixture=state.matches[chosen]&&!state.matches[chosen].res?state.matches[chosen]:dueMatch(state)||nextOwnMatch(state);
   const eligible=eligibleFor(state,fixture),[setup,setSetup]=useState(()=>baseSetup(state,eligible)),[tab,setTab]=useState(fixture?.day<=state.clock.day?'スタメン':'相手'),[notice,setNotice]=useState('');
   const practice=fixture&&state.comps[fixture.comp].code==='friendly',ready=fixture&&fixture.day<=state.clock.day;
-  return html`<main class="coach-screen match-preparation"><header class="screen-tabs"><div class="match-tabs">${['相手','スタメン','当日指示'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}>${t}</button>`)}</div><button class="primary" disabled=${busy||!ready} onClick=${()=>{try{const session=prepareOfficial(state,setup,fixture.id);session.practice=!!practice;onStart(session,setup);}catch(e){setNotice(e.message);}}}>${practice?'練習試合を始める':'公式戦を始める'}</button></header><div class="screen-body">
+  const complete=hasStartingEleven(setup.selection);
+  return html`<main class="coach-screen match-preparation"><header class="screen-tabs"><div class="match-tabs">${['相手','スタメン','当日指示'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}>${t}</button>`)}</div><button class="primary" disabled=${busy||!ready||!complete} onClick=${()=>{try{const confirmed={...setup,selection:setup.selection.filter(Boolean)};const session=prepareOfficial(state,confirmed,fixture.id);session.practice=!!practice;onStart(session,confirmed);}catch(e){setNotice(e.message);}}}>${practice?'練習試合を始める':'公式戦を始める'}</button></header><div class="screen-body">
     ${tab==='スタメン'?html`<${LineupEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} eligible=${eligible} matchDay=${true}/>`:tab==='当日指示'?html`<${TacticControls} value=${setup.tactics} disabled=${busy} onChange=${tactics=>setSetup({...setup,tactics})}/>`:fixture?html`<section class="opponent-preview"><div><span class="eyebrow">${practice?'PRACTICE MATCH':'OFFICIAL MATCH'}</span><h2>${schoolDisplayName(state,opponentId(state,fixture))}</h2><p>${dateLabel(fixture.day)} · ${state.comps[fixture.comp].name}</p><strong>${ready?'今日の試合':`あと${fixture.day-state.clock.day}日`}</strong><p>${fixture.rules.half}分ハーフ ${fixture.rules.ko?'延長・PKは大会規定による':'引き分けあり'}</p><small>当日の変更はこの試合だけ。ベース設定は「戦術」で保存します。</small></div><${MatchStrength} state=${state} fixture=${fixture} setup=${setup}/></section>`:html`<section class="empty-state"><h2>次の試合は未定です</h2><p>大会・日程で予定と練習試合の頻度を確認できます。</p><button onClick=${onSchedule}>大会・日程へ</button></section>`}
-    <p class="inline-notice" role="status">${notice}</p></div></main>`;
+    <p class="inline-notice" role="status">${complete?notice:'試合を始めるにはスタメン11人を選んでください'}</p></div></main>`;
 }
 
 class MatchClient {

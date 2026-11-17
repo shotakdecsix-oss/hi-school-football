@@ -4,7 +4,7 @@ import { hash4, hashStr } from '../engine/core/rng.js';
 import { PURPOSE } from './rng.js';
 import { ownPlayers, roleScore, isActivePlayer } from './players.js';
 import { TEST_PROFILE,WINTER_CUPS } from './seasonProfile.js';
-import { prepareFriendly, matchRecord, baseSetup, saveBaseSetup, slotPositions,engineAbilities } from './friendly.js';
+import { prepareFriendly, matchRecord, baseSetup, saveBaseSetup, slotPositions,engineAbilities,hasStartingEleven } from './friendly.js';
 import {retireSeniors} from './generation.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { recordTrainingMatch } from './training.js';
@@ -242,7 +242,7 @@ function opponentAbilities(state,fixture,slot) {
 }
 
 export function previewLineups(state,fixture,setup=baseSetup(state,eligibleFor(state,fixture))) {
-  if(setup.selection.length<11)return null;
+  if(!hasStartingEleven(setup.selection))return null;
   const positions=slotPositions(setup.formation);
   return {
     positions,

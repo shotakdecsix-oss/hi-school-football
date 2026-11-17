@@ -24,6 +24,9 @@ assert.deepEqual(deserialize(serialize(strong)),strong);
 
 const world=createSeason(strong),fixture=nextOwnMatch(world),setup=baseSetup(world);
 const preview=previewLineups(world,fixture,setup);
+const vacant={...setup,selection:setup.selection.map((id,i)=>i===0?null:id)};
+assert.equal(previewLineups(world,fixture,vacant),null);
+assert.deepEqual(previewLineups(world,fixture,{...setup,selection:setup.selection.slice(0,11)}),preview);
 const matchDay=structuredClone(world);matchDay.clock.day=fixture.day;
 const session=prepareOfficial(matchDay,setup,fixture.id);
 assert.deepEqual(preview.own,session.input.teams[0].players.map(p=>p.ab));

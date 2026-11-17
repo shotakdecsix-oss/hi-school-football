@@ -13,7 +13,7 @@ function fieldAverages(lineup) {
 }
 export function MatchStrength({state,fixture,setup,compact=false}) {
   const lineups=previewLineups(state,fixture,setup);
-  if(!lineups)return html`<p>出場できる選手が11人そろうと比較できます。</p>`;
+  if(!lineups)return html`<p>スタメン11人がそろうと比較できます。</p>`;
   const total=rows=>rows.reduce((sum,ab,i)=>sum+roleAbilityAverage(ab,lineups.positions[i]),0);
   const own=total(lineups.own)/11,other=total(lineups.other)/11;
   const ratio=own+other>0?100*own/(own+other):50;

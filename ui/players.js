@@ -21,16 +21,18 @@ export const radarValues=abilityValues;
 const form = p => p.play.cond.form > 0 ? '↑' : p.play.cond.form < 0 ? '↓' : '→';
 const axes=[[0,-1],[.7071,-.7071],[1,0],[.7071,.7071],[0,1],[-.7071,.7071],[-1,0],[-.7071,-.7071]];
 const points = scale => axes.map(([x, y]) => `${100 + x * 62 * scale},${88 + y * 62 * scale}`).join(' ');
-export function Radar({player,values=radarValues(player),comparison}) {
+export function Radar({player,values=radarValues(player),comparison,compact=false,label}) {
   const shape = series=>series.map(({ value }, i) => `${100 + axes[i][0] * 62 * value / 20},${88 + axes[i][1] * 62 * value / 20}`).join(' ');
-  const label=comparison?'両校のフィールド選手10人の平均能力':values.map(v=>`${v.label}${Math.round(v.value)}`).join('、');
-  return html`<figure class="radar"><svg viewBox="-16 -8 232 200" role="img" aria-label=${label}>
+  const description=label??(comparison?'両校のフィールド選手10人の平均能力':values.map(v=>`${v.label}${Math.round(v.value)}`).join('、'));
+  const plot=html`<svg class=${compact?'candidate-radar':null} viewBox="-16 -8 232 200" role="img" aria-label=${description}>
     ${[[1,'#198b4b'],[.8,'#71a62f'],[.6,'#c4b22b'],[.4,'#b77c21'],[.2,'#963629']].map(([n,color])=>html`<polygon points=${points(n)} fill=${color} stroke="#e8f2e220"/>`)}
     ${axes.map(([x, y]) => html`<line x1="100" y1="88" x2=${100 + x * 62} y2=${88 + y * 62} stroke="#e8f2e220" />`)}
     <polygon points=${shape(values)} fill=${comparison?'#67ead344':'#fff1'} stroke=${comparison?'#67ead3':'#fff'} stroke-width="2" />
     ${comparison?html`<polygon points=${shape(comparison)} fill="#ffbc6633" stroke="#ffbc66" stroke-width="2" stroke-dasharray="4 2"/>`:null}
     ${values.map((v, i) => html`<text x=${100 + axes[i][0] * 88} y=${92 + axes[i][1] * 78} text-anchor="middle" fill="#e8f2e2" font-size="10">${v.label}</text>`)}
-    </svg><figcaption>20段階 · ${comparison?'フィールド選手10人の平均':primaryPosition(player) === 'GK' ? 'GK専用の8軸' : '8軸・能力群の平均'}</figcaption></figure>`;
+    </svg>`;
+  if(compact)return plot;
+  return html`<figure class="radar">${plot}<figcaption>20段階 · ${comparison?'フィールド選手10人の平均':primaryPosition(player) === 'GK' ? 'GK専用の8軸' : '8軸・能力群の平均'}</figcaption></figure>`;
 }
 function Bar({ label, n, text = n, growth }) {
   return html`<div class="ability-bar"><span>${label}</span><span class="bar-track"><span style=${{ width: `${n * 5}%` }} /></span><b>${text}${growth===undefined?null:html` <${GrowthDelta} value=${growth}/>`}</b></div>`;

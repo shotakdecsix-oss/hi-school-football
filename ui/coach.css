@@ -34,7 +34,7 @@ button,select {font-size:11px;}
 .screen-tabs input {max-width:140px;min-width:70px;width:25%;min-height:36px;background:#142c20;border:1px solid #49615a;color:inherit;border-radius:6px;padding:6px;}
 .face {flex:none;display:block;}
 .lineup-workspace {height:100%;min-height:0;display:flex;flex-direction:column;position:relative;}
-.lineup-toolbar {display:flex;align-items:center;gap:6px;flex:none;min-height:44px;}
+.lineup-toolbar {display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex:none;min-height:44px;}
 .lineup-toolbar label {display:flex;align-items:center;gap:5px;white-space:nowrap;}
 .lineup-toolbar select {min-height:38px;}
 .lineup-toolbar button {padding:5px 9px;}
@@ -49,6 +49,7 @@ button,select {font-size:11px;}
 .player-pin small {font-size:9px;line-height:11px;max-width:100%;white-space:nowrap;}
 .player-pin b {color:#dfebce;font-size:11px;}
 .player-pin.selected {border-color:#ffcf33;}
+.player-pin.vacant {justify-content:center;border:1px dashed #c0dabb99;}
 .player-pin.tired {border-color:#ff9672;}
 .pin-fatigue {display:block;background:#abc89633;width:90%;height:3px;border-radius:2px;}
 .pin-fatigue>i {display:block;height:100%;background:#ed9a5a;}
@@ -57,16 +58,19 @@ button,select {font-size:11px;}
 .bench-grid button {display:flex;align-items:center;gap:6px;padding:5px;text-align:left;}
 .bench-grid small {display:block;font-size:9px;color:#aac1b2;}
 .roster-picker {position:absolute;inset:0;z-index:5;background:#102219;display:flex;flex-direction:column;gap:3px;border:1px solid #718e70;border-radius:8px;padding:4px;}
-.roster-picker>header {display:flex;align-items:center;gap:8px;min-height:42px;flex:none;}
-.roster-picker header>button {margin-left:auto;}
+.roster-picker>header {display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:42px;flex:none;}
+.roster-picker header>button:last-child {margin-left:auto;}
 .roster-picker header select {min-height:36px;}
 .compact-candidates {flex:1;min-height:0;display:grid;grid-template-rows:repeat(3,minmax(44px,1fr));gap:4px;}
 .compact-candidates>button {display:flex;align-items:center;gap:8px;text-align:left;min-height:44px;padding:3px 6px;}
 .compact-candidates>button[aria-pressed=true] {border-color:#ffcf33;}
 .compact-candidates b {font-size:11px;}
 .compact-candidates small {display:block;font-size:9px;color:#a9c3b2;}
-.mini-values {margin-left:auto;display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:2px 6px;font-size:9px;}
-.mini-values b {margin-left:3px;font-size:10px;}
+.candidate-details {flex:1;min-width:0;}
+.candidate-radar {width:132px;height:104px;flex:none;display:block;}
+.candidate-legend {display:flex;flex-wrap:wrap;gap:4px 14px;padding:2px 6px;font-size:11px;}
+.candidate-legend span:first-child {color:#67ead3;}
+.candidate-legend span:last-child {color:#ffbc66;}
 .compact-tactics {height:100%;display:flex;flex-direction:column;}
 .style-grid {flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 0;}
 .style-grid button {text-align:left;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:10px;}
@@ -250,7 +254,7 @@ button,select {font-size:11px;}
 .training-animation>section>button {min-width:120px;}
 .inline-notice {position:absolute;bottom:0;font-size:10px;color:#ffcf33;pointer-events:none;margin:0;}
 .empty-state {padding:25px;text-align:center;color:#acc3b1;}
-@media(max-width:750px){.coach-screen{padding:5px 7px;gap:4px;}.screen-tabs{gap:5px;}.screen-tabs .match-tabs button{padding:5px 9px;font-size:10px;}.screen-tabs>strong{font-size:11px;}.style-grid{gap:5px;}.style-grid button{padding:7px;}.style-grid b{font-size:12px;}.style-grid small{font-size:9px;}.compact-candidates>button{gap:5px;}.mini-values{grid-template-columns:repeat(3,42px);font-size:8px;gap:2px;}.daily-menu-cards{gap:6px;}.daily-menu-cards h2{font-size:14px;}.week-summary{gap:5px;font-size:10px;}.week-summary meter{width:45px;}.squad-table-head,.squad-table>button{grid-template-columns:minmax(160px,1fr) 85px 40px 80px;gap:3px;}.squad-table.mode-能力 .squad-table-head,.squad-table.mode-能力>button{grid-template-columns:minmax(165px,1fr) repeat(6,minmax(28px,45px));}.squad-table.mode-スタッツ .squad-table-head,.squad-table.mode-スタッツ>button{grid-template-columns:minmax(165px,1fr) repeat(5,minmax(28px,50px));}.squad-identity{gap:5px;}.squad-identity b{font-size:11px;}.opponent-preview{padding:8px;gap:10px;}.opponent-preview h2{font-size:17px;}.compact-fixture{gap:5px;}.compact-fixture time{min-width:90px;font-size:9px;}.compact-fixture strong{font-size:10px;}.news-pages time{min-width:90px;font-size:9px;}.news-pages strong{font-size:11px;}.report-menu-grid{grid-template-columns:repeat(2,1fr);}.goal-options p{font-size:10px;}}
+@media(max-width:750px){.coach-screen{padding:5px 7px;gap:4px;}.screen-tabs{gap:5px;}.screen-tabs .match-tabs button{padding:5px 9px;font-size:10px;}.screen-tabs>strong{font-size:11px;}.style-grid{gap:5px;}.style-grid button{padding:7px;}.style-grid b{font-size:12px;}.style-grid small{font-size:9px;}.compact-candidates>button{gap:5px;}.daily-menu-cards{gap:6px;}.daily-menu-cards h2{font-size:14px;}.week-summary{gap:5px;font-size:10px;}.week-summary meter{width:45px;}.squad-table-head,.squad-table>button{grid-template-columns:minmax(160px,1fr) 85px 40px 80px;gap:3px;}.squad-table.mode-能力 .squad-table-head,.squad-table.mode-能力>button{grid-template-columns:minmax(165px,1fr) repeat(6,minmax(28px,45px));}.squad-table.mode-スタッツ .squad-table-head,.squad-table.mode-スタッツ>button{grid-template-columns:minmax(165px,1fr) repeat(5,minmax(28px,50px));}.squad-identity{gap:5px;}.squad-identity b{font-size:11px;}.opponent-preview{padding:8px;gap:10px;}.opponent-preview h2{font-size:17px;}.compact-fixture{gap:5px;}.compact-fixture time{min-width:90px;font-size:9px;}.compact-fixture strong{font-size:10px;}.news-pages time{min-width:90px;font-size:9px;}.news-pages strong{font-size:11px;}.report-menu-grid{grid-template-columns:repeat(2,1fr);}.goal-options p{font-size:10px;}}
 
 /* 全件を同じ領域でスクロール。候補の顔を大きく、見出しは残す。 */
 .compact-candidates {display:flex;flex-direction:column;overflow:auto;}
@@ -294,7 +298,6 @@ button,select {font-size:11px;}
 .team-pitch {flex:none;height:360px;min-height:360px;}
 .roster-picker {position:fixed;inset:100px 12px 12px 76px;}
 .compact-candidates {overflow:auto;}
-.mini-values {grid-template-columns:repeat(4,minmax(40px,1fr));}
 .squad-table.mode-能力 .squad-table-head,.squad-table.mode-能力>button {grid-template-columns:minmax(178px,1fr) repeat(8,minmax(42px,1fr));}
 .squad-table.mode-能力 {min-width:550px;}
 .squad-table-head>button {background:transparent;border:0;border-radius:0;padding:2px;font-size:9px;min-height:38px;}

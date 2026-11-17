@@ -9,8 +9,9 @@ import { newGame } from '../sim/state.js';
 import { advanceDay, needsResponse } from '../sim/advance.js';
 import { calendar, dateLabel } from '../sim/clock.js';
 import { checkState } from '../sim/check.js';
-import { createStore } from '../sim/store.js?v=2';
-import { exportSave, readSaveFile, serialize } from '../sim/save.js';
+import { createStore, GAME_SLOTS, slotLabel } from '../sim/store.js';
+import {GameSlots} from './startGame.js';
+import { exportSave, readSaveFile } from '../sim/save.js';
 import {squadRatings} from '../sim/playerPresentation.js';
 import {ownPlayers} from '../sim/players.js';
 import { PlayersScreen } from './players.js';
@@ -44,7 +45,9 @@ function App() {
   const [page, setPage] = useState('ホーム'), [message, setMessage] = useState(''), [error, setError] = useState('');
   const [busy, setBusy] = useState(false), lock = useRef(false);
   const [slots, setSlots] = useState([]), [saveMs, setSaveMs] = useState(null);
-  const [canContinue, setCanContinue] = useState(false), [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(false),[saveMode,setSaveMode]=useState('load'),[saveDialogVersion,setSaveDialogVersion]=useState(0);
+  const activeSlot=useRef(null),importedFile=useRef(null);
+  const legacy=slots.some(s=>/^auto[01]$/.test(s.id));
   const fileInput = useRef(), dialog = useRef();
   const confirmDialog = useRef(), [question, setQuestion] = useState(null);
   const settings=useRef(),[animation,setAnimation]=useState(null);
@@ -68,7 +71,7 @@ function App() {
   function display(state) { current.current = state; measuredAt.current=performance.now(); setGame(state); }
   async function refresh() {
     const entries = await store.list();
-    setSlots(entries); setCanContinue(entries.some(s => s.id.startsWith('auto')));
+    setSlots(entries);
   }
   async function perform(action) {
     if (lock.current) return false;
@@ -77,9 +80,9 @@ function App() {
     catch (e) {  setError(e.message || '操作に失敗しました'); return false; }
     finally { lock.current = false; setBusy(false); }
   }
-  async function save(state, id = 'auto') {
+  async function save(state, target=activeSlot.current) {
     const start = performance.now();
-    await store.save(state, id);
+    activeSlot.current=await store.save(state,target.id,target.revision??null);
     setSaveMs(performance.now() - start);
     await refresh();
   }
@@ -94,26 +97,34 @@ function App() {
     return () => document.removeEventListener('visibilitychange', visibility);
   }, []);
 
-  async function startNew() {
-
-    if (canContinue && !await ask('自動セーブを新しいゲームで更新します。残したいゲームは先に手動保存か書き出しをしてください。始めますか？')) return;
+  async function startNew(target, start) {
     await perform(async () => {
       if(TRIAL)setMessage('動作確認用のデータを準備中…');
       const seed=crypto.getRandomValues(new Uint32Array(1))[0];
-      const state = syncCoach(TRIAL?await makeDemo(TRIAL,seed,()=>new Promise(resolve=>setTimeout(resolve,0))):createSeason(newGame(seed)));
+      const state = TRIAL?await makeDemo(TRIAL,seed,()=>new Promise(resolve=>setTimeout(resolve,0))):createSeason(newGame(seed,start));
       state.meta.createdAt = Date.now();
-      await save(state); display(state); setPage('ホーム'); setMessage('新しいシーズンを始めました');
+      await openGame(state,target,'新しいシーズンを始めました');
     });
   }
-  async function resume(id) {
-
-    await perform(async () => {
-      const result = id ? { state: await store.load(id), recovered: false } : await store.latest();
-      // 手動枠を開いたあとも「続きから」はこの状態を指す。
-      result.state=syncCoach(result.state);
-      await save(result.state);
-      display(result.state); setPage('ホーム'); dialog.current?.close(); settings.current?.close();
-      setMessage(result.recovered ? '最新の自動セーブを読めなかったため、もう一方から復旧しました' : '保存した日から再開しました');
+  async function openGame(state,target,notice) {
+    const synced=syncCoach(state);
+    await save(synced,target);
+    display(synced);setPage('ホーム');setActionPlayer(null);setNewsId(null);setSummaryId(null);setChosenFixture(null);setReviewOpen(false);
+    dialog.current.close();settings.current.close();setMessage(notice);
+  }
+  async function selectSlot(target,start) {
+    if(saveMode!=='load'&&target.revision!==undefined&&!await ask(`${slotLabel(target.id)}の保存データを上書きしますか？`))return;
+    if(saveMode==='new')return startNew(target,start);
+    await perform(async()=>{
+      if(saveMode==='import'){
+        const state=await store.loadData(await readSaveFile(importedFile.current));
+        await openGame(state,target,'ファイルから再開しました');
+      }else if(saveMode==='legacy'){
+        const result=await store.latest();
+        await openGame(result.state,target,result.recovered?'旧自動セーブの予備から復旧しました':'旧自動セーブを引き継ぎました');
+      }else{
+        await openGame(await store.load(target.id),target,'保存した日から再開しました');
+      }
     });
   }
   async function advance(force = false) {
@@ -147,15 +158,11 @@ function App() {
 
     const file = e.currentTarget.files[0]; e.currentTarget.value = '';
     if (!file) return;
-    if (current.current && !await ask('読み込んだゲームに切り替えます。続けますか？')) return;
-    await perform(async () => {
-      const data = await readSaveFile(file);
-      const state = await store.importData(data);
-      display(state); await refresh(); setPage('ホーム'); dialog.current?.close(); setMessage('ファイルから再開しました');
-    });
+    importedFile.current=file;
+    saves('import');
   }
-  async function title() {  await perform(async()=>{await save(current.current);display(null);settings.current?.close();setMessage('');setError('');}); }
-  function saves() {  refresh().catch(e => setError(e.message)); dialog.current.showModal(); }
+  async function title() {  await perform(async()=>{await save(current.current);display(null);activeSlot.current=null;settings.current?.close();setMessage('');setError('');}); }
+  function saves(mode='load') { setSaveMode(mode);setSaveDialogVersion(n=>n+1);setError('');setMessage('');refresh().catch(e=>setError(e.message));if(!dialog.current.open)dialog.current.showModal(); }
   async function saveSetup(setup) {
     return perform(async () => { const state = saveBaseSetup(current.current, setup); state.archive.records[`setup:${calendar(state.clock.day).season}`]={day:state.clock.day}; await save(state); display(state); });
   }
@@ -215,11 +222,10 @@ function App() {
     <input ref=${fileInput} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${importFile} />
     ${match ? html`<${MatchScreen} ratings=${squadRatings(ownPlayers(game))} session=${match.session} record=${match.record} persons=${game.persons} stats=${match.stats} onFinish=${finishMatch} onClose=${closeMatch} />` : !game ? html`
       <main class="title-screen"><button class="title-settings" onClick=${()=>settings.current.showModal()}>設定</button>
-        <section><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>高校サッカー監督</h1><p>${TRIAL?'動作確認専用・通常のセーブとは別保存です。':'春から始まる、監督の一年。'}</p><p class="muted">神奈川 · 公立 · 弱小<br />${TRIAL?TRIAL==='recruiting'?'10月1日から視察・勧誘を試します。':'3月31日から年度更新を試します。':'2026年4月1日から'}</p><p class="muted">${TRIAL?'過去の試合結果は仮の試験データです。':`開発中：${TEST_PROFILE.label}です。最終的には実際の規模・構成へ近づけます。`}</p><div class="trial-links">${TRIAL?html`<a href="./game.html">通常のゲームへ戻る</a>`:html`<a href="./game.html?trial=recruiting">10月の勧誘をすぐ試す</a><a href="./game.html?trial=year-end">年度末をすぐ試す</a>`}</div></section>
+        <section><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>高校サッカー監督</h1><p>${TRIAL?'動作確認専用・通常のセーブとは別保存です。':'春から始まる、監督の一年。'}</p><p class="muted">神奈川<br />${TRIAL?TRIAL==='recruiting'?'10月1日から視察・勧誘を試します。':'3月31日から年度更新を試します。':'2026年4月1日から'}</p><p class="muted">${TRIAL?'過去の試合結果は仮の試験データです。':`開発中：${TEST_PROFILE.label}です。最終的には実際の規模・構成へ近づけます。`}</p><div class="trial-links">${TRIAL?html`<a href="./game.html">通常のゲームへ戻る</a>`:html`<a href="./game.html?trial=recruiting">10月の勧誘をすぐ試す</a><a href="./game.html?trial=year-end">年度末をすぐ試す</a>`}</div></section>
         <section class="title-actions" aria-label="ゲーム開始">
-          <button class="primary" disabled=${busy || !ready} onClick=${startNew}>${TRIAL?'試験データで始める':'新しく始める'}</button>
-          <button disabled=${busy || !canContinue} onClick=${() => resume()}>続きから</button>
-          <button disabled=${busy} onClick=${saves}>手動セーブから</button>
+          <button class="primary" disabled=${busy || !ready} onClick=${()=>saves('new')}>${TRIAL?'試験データで始める':'新しく始める'}</button>
+          <button disabled=${busy || !ready || !(legacy||slots.some(s=>GAME_SLOTS.includes(s.id)))} onClick=${()=>saves()}>続きから</button>
           <button disabled=${busy} onClick=${() => fileInput.current.click()}>ファイルを読み込む</button>
           <p role="status" class=${error ? 'error' : 'notice'}>${error || message || (!ready ? '保存データを確認中…' : '')}</p>
         </section>
@@ -233,23 +239,16 @@ function App() {
     ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} restCount=${animation.restCount} nextOfficial=${nextOfficialLabel} state=${game} changes=${animation.changes}/>`:null}
     ${summaryId&&game?.matches[summaryId]?.res?html`<${MatchSummary} state=${game} record=${game.matches[summaryId]} onClose=${()=>setSummaryId(null)}/>`:null}
     <dialog ref=${settings} aria-label="設定"><div class="dialog-heading"><h2>設定</h2><button onClick=${()=>settings.current.close()}>閉じる</button></div>
-      ${game?html`<p>プレイ時間：${playTimeLabel(game.meta.playSec)}</p><div class="actions"><button disabled=${busy} onClick=${saves}>保存・読み込み</button><button disabled=${busy} onClick=${title}>タイトルへ戻る</button></div>`:null}
+      ${game?html`<p>${slotLabel(activeSlot.current.id)}に自動保存 · プレイ時間 ${playTimeLabel(game.meta.playSec)}</p><div class="actions"><button disabled=${busy} onClick=${()=>saves()}>セーブスロット</button><button disabled=${busy} onClick=${title}>タイトルへ戻る</button></div>`:null}
       <${PwaStatus} busy=${busy} playing=${!!match} onSave=${()=>perform(async()=>{if(current.current)await save(current.current);})}/>
       <small class="muted">配信版の更新：${DEPLOY_TIME}</small>
       ${DEBUG&&game?html`<section class="debug"><h3>開発用</h3><p>保存：${saveMs?.toFixed(1)||'未計測'} ms</p><button disabled=${busy} onClick=${()=>setMessage(checkState(game).join('、')||'整合性チェック：問題なし')}>整合性チェック</button><button disabled=${busy} onClick=${()=>advance(true)}>強制進行</button><p>${message}</p></section>`:null}
     </dialog>
-    <dialog ref=${dialog}>
-      <div class="dialog-heading"><h2>保存・読み込み</h2><button onClick=${() => dialog.current.close()}>閉じる</button></div>
-      ${game ? html`<p class="muted">保存量 ${new TextEncoder().encode(serialize(game)).length.toLocaleString()} bytes ／ 直近の保存 ${saveMs === null ? '未計測' : `${saveMs.toFixed(1)} ms`}</p>` : null}
-      ${[1, 2, 3].map(n => {
-        const id = `manual${n}`, slot = slots.find(s => s.id === id);
-        return html`<section class="slot"><strong>手動 ${n}</strong><p>${slot ? dateLabel(slot.day) : '空の保存枠'}</p><div class="actions">
-          <button disabled=${busy || !game} onClick=${async () => { if (!slot || await ask(`手動${n}を上書きしますか？`)) perform(async () => { await save(current.current, id); setMessage(`手動${n}に保存しました`); }); }}>保存</button>
-          <button disabled=${busy || !slot} onClick=${async () => { if (!game || await ask('この手動セーブから再開しますか？')) resume(id); }}>読み込む</button>
-        </div></section>`;
-      })}
-      <div class="actions"><button disabled=${busy || !game} onClick=${download}>ファイルへ書き出す</button><button disabled=${busy} onClick=${() => fileInput.current.click()}>ファイルを読み込む</button></div>
-      <p role="status" class=${error ? 'error' : 'notice'}>${error || message}</p>
+    <dialog ref=${dialog} aria-label="セーブスロット">
+      <div class="dialog-heading"><h2>${{new:'新しく始める',load:'セーブスロット',legacy:'旧自動セーブを引き継ぐ',import:'セーブファイルを取り込む'}[saveMode]}</h2><button onClick=${()=>dialog.current.close()}>閉じる</button></div>
+      <${GameSlots} key=${saveDialogVersion} entries=${slots} mode=${saveMode} active=${activeSlot.current?.id} busy=${busy} trial=${TRIAL} onChoose=${selectSlot}/>
+      ${saveMode==='load'?html`<div class="actions">${legacy?html`<button disabled=${busy} onClick=${()=>saves('legacy')}>旧自動セーブを引き継ぐ</button>`:null}<button disabled=${busy||!game} onClick=${download}>ファイルへ書き出す</button><button disabled=${busy} onClick=${()=>fileInput.current.click()}>ファイルを読み込む</button></div>`:null}
+      <p role="status" class=${error?'error':'notice'}>${error||message}</p>
     </dialog>
     <dialog ref=${confirmDialog} aria-label="操作の確認" onCancel=${e => { e.preventDefault(); answer(false); }}>
       <h2>操作の確認</h2><p>${question?.text}</p><div class="actions"><button onClick=${() => answer(false)}>キャンセル</button><button class="primary" onClick=${() => answer(true)}>続ける</button></div>

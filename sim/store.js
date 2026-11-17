@@ -3,7 +3,8 @@ import { SCHEMA_VERSION } from './state.js';
 import { assertState } from './check.js';
 
 const AUTO = ['auto0', 'auto1'];
-const MANUAL = ['manual1', 'manual2', 'manual3'];
+export const GAME_SLOTS = ['manual1', 'manual2', 'manual3', 'manual4', 'manual5'];
+export const slotLabel = id => `スロット ${GAME_SLOTS.indexOf(id) + 1}`;
 export function createStore(factory = globalThis.indexedDB) {
   let opening, connected;
   function invalidate(db) {
@@ -58,7 +59,7 @@ export function createStore(factory = globalThis.indexedDB) {
   }
   // 書き込みの衝突を避ける。worldとarchiveと一覧は1トランザクション。
   let queue = Promise.resolve();
-  function write(data, requested) {
+  function write(data, requested, expectedRevision) {
     const frozen = structuredClone(data);
     const task = queue.then(() => transact(['slots', 'chunks'], 'readwrite', (tx, resolve, reject) => {
         const slots = tx.objectStore('slots'), chunks = tx.objectStore('chunks');
@@ -68,7 +69,14 @@ export function createStore(factory = globalThis.indexedDB) {
           const all = req.result.sort((a, b) => b.revision - a.revision);
           const last = all.find(s => AUTO.includes(s.id));
           const id = requested === 'auto' ? (last?.id === 'auto0' ? 'auto1' : 'auto0') : requested;
-          saved = { id, revision: (all[0]?.revision || 0) + 1, savedAt: Date.now(), day: frozen.world.clock.day };
+          const previous=all.find(s=>s.id===id);
+          if(expectedRevision!==undefined&&(previous?.revision??null)!==expectedRevision){
+            reject(new Error('このスロットは別の操作で更新されました。保存一覧から開き直してください'));
+            tx.abort();
+            return;
+          }
+          saved = { id, revision: (all[0]?.revision || 0) + 1, savedAt: Date.now(), day: frozen.world.clock.day,
+            school: frozen.world.schools[frozen.world.ownSchool]?.name };
           slots.put(saved);
           const { archive, ...world } = frozen;
           chunks.put({ key: [id, 'world'], value: world });
@@ -114,10 +122,10 @@ export function createStore(factory = globalThis.indexedDB) {
     throw lastError || new Error('自動セーブがありません。「新しく始める」を選んでください');
   }
   return {
-    list, latest, load,
-    save(state, id = 'auto') {
-      if (id !== 'auto' && !MANUAL.includes(id)) throw new Error('保存枠が不正です');
-      return write(pack(state), id);
+    list, latest, load, loadData,
+    save(state, id = 'auto', expectedRevision) {
+      if (id !== 'auto' && !GAME_SLOTS.includes(id)) throw new Error('保存枠が不正です');
+      return write(pack(state), id, expectedRevision);
     },
     async importData(data) {
       const state = await loadData(data);

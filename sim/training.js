@@ -10,6 +10,7 @@ import {injured,recordInjuries} from './injuries.js';
 import {isCampDay,recordCampDay} from './clubActivities.js';
 import {moodTrainingFactor,moodMatchFactor,moodAffectsAbility,reviewPlayerMood} from './playerMood.js';
 import {focusKeys} from './trainingFocus.js';
+import {slotPositions} from './friendly.js';
 
 const menu = (name, load, weights, gk = {}) => ({ name, load, weights, gk });
 export const MENUS = {
@@ -157,7 +158,7 @@ export function processTrainingDay(state,day) {
     else if(restIds.has(p.id)||injured(p,day))cond.fatigue=clamp(cond.fatigue-32,0,100);
     else {
       const quality=trainingFatigueFactor(cond.fatigue)*moodTrainingFactor(p,day), work=.5+p.pers.work/100;
-      const focus=focusKeys(p.play.focus).map(key=>AB[key]);
+      const focus=focusKeys(p.play.focus,p).map(key=>AB[key]);
       const timing=p.growth==='early' ? [1.2,1,.8][p.grade-1] : p.growth==='late' ? [.8,1,1.2][p.grade-1] : 1;
       for(let k=0;k<NAB;k++) {
         const cap=Math.max(t.baseline[p.id][k],p.pot), room=clamp((cap-p.play.ab[k])/30,0,1.25);
@@ -222,11 +223,11 @@ function growWeek(state) {
 }
 // 保存済み入力を変えず、出場実績・試合による疲労・成長用の経験だけを世界へ加える。
 export const emptyMatchStats=()=>({apps:0,min:0,g:0,a:0});
-export function matchPlayerStats(input,events) {
+export function matchPlayerStats(input,events,onAppearance) {
   const lineup=input.teams[0].players.map(p=>p.id), starts=Array(11).fill(0), played=new Map();
   const et=events.some(e=>e[1]===7), end=2*(input.rules.half+(et?input.rules.et:0))*60*20;
   const row=id=>{if(!played.has(id))played.set(id,{...emptyMatchStats(),ticks:0});return played.get(id);};
-  const add=(id,ticks)=>{if(id)row(id).ticks+=Math.max(0,ticks);};
+  const add=(id,ticks,slot)=>{if(id){row(id).ticks+=Math.max(0,ticks);if(ticks>0)onAppearance?.(id,slot,ticks);}};
   for(const e of events) {
     if(e[1]===1 && e[2]===0 && !e[5]) {
       const scorer=lineup[e[3]], assist=lineup[e[4]];
@@ -234,20 +235,33 @@ export function matchPlayerStats(input,events) {
       if(assist) row(assist).a++;
     }
     if(e[1]===10 && e[2]===0 && e[5]===1) {
-      const slot=e[3], tick=Math.min(end,e[0]); add(lineup[slot],tick-starts[slot]);
+      const slot=e[3], tick=Math.min(end,e[0]); add(lineup[slot],tick-starts[slot],slot);
       lineup[slot]=input.teams[0].bench[e[4]].id; starts[slot]=tick;
     }
   }
-  lineup.forEach((id,i)=>add(id,end-starts[i]));
+  lineup.forEach((id,i)=>add(id,end-starts[i],i));
   for(const stats of played.values()) {
     stats.apps=Number(stats.ticks>0); stats.min=Math.round(stats.ticks/1200);
   }
   return played;
 }
+export const POSITION_TICKS_PER_LEVEL=180*1200;
+function addPositionExperience(player,pos,ticks) {
+  if(!player||player.play.pos[pos]>=20)return;
+  const play=player.play;
+  play.mainPosition??=primaryPosition(player);
+  const experience=play.positionExperience??={};
+  const total=(experience[pos]||0)+ticks;
+  play.pos[pos]=Math.min(20,play.pos[pos]+Math.floor(total/POSITION_TICKS_PER_LEVEL));
+  if(play.pos[pos]===20)delete experience[pos];
+  else experience[pos]=total%POSITION_TICKS_PER_LEVEL;
+}
 export function recordTrainingMatch(state,result) {
   const t=state.club.training;
   if(!t.week) return;
-  const appearances=matchPlayerStats(result.input,result.events);
+  const positions=slotPositions(result.input.teams[0].formation);
+  const appearances=matchPlayerStats(result.input,result.events,state.meta.schemaVersion>=15?
+    (id,slot,ticks)=>addPositionExperience(state.persons[id],positions[slot],ticks):undefined);
   for(const [id,stats] of appearances) {
     const p=state.persons[id], progress=t.progress[id], minutes=stats.ticks/1200;
     if(!p)continue;

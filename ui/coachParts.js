@@ -2,12 +2,7 @@ import {html,useState} from './vendor/preact-htm.js';
 import {AB} from '../engine/abil.js';
 import {ABILITY_LABELS} from './abilityLabels.js';
 import {Portrait} from './portrait.js';
-import {comparison} from '../sim/coach.js';
 import {calendar,dayFromDate,daysInMonth,dateLabel} from '../sim/clock.js';
-export function Strength({state,opponent}) {
-  const c=comparison(state,opponent);
-  return html`<div class="strength"><b>${c.label}</b><div><span>自校先発</span><meter min="0" max="20" value=${c.own}/><meter min="0" max="20" value=${c.other}/><span>相手</span></div></div>`;
-}
 export const growthDescription=delta=>delta>=10?'大きく成長した':delta>=4?'着実に成長した':delta>0?'少し成長した':'練習を積み重ねた';
 export function GrowthList({state,changes}) {
   const labels=Object.keys(AB),map=new Map();

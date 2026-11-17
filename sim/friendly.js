@@ -62,7 +62,7 @@ export function validateSetup(state, setup, match=false) {
   const min=match?11:18;
   if (!Array.isArray(setup.selection) || setup.selection.length<min || setup.selection.length>18 || new Set(setup.selection).size!==setup.selection.length ||
       setup.selection.some(id=>state.persons[id]?.school!==state.ownSchool||!state.persons[id]?.play||!isActivePlayer(state.persons[id])||
-        match&&!matchAvailable(state.persons[id],state.clock.day))) throw new Error(match?'出場可能な先発11人と控えを重複なく選んでください':'出場可能な先発11人・控え7人を重複なく選んでください');
+        match&&!matchAvailable(state.persons[id],state.clock.day))) throw new Error(match?'出場可能なスタメン11人と控えを重複なく選んでください':'出場可能なスタメン11人・控え7人を重複なく選んでください');
 }
 export function saveBaseSetup(state, setup) {
   validateSetup(state, setup);

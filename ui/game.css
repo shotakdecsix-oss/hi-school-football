@@ -44,6 +44,16 @@ p { margin: 8px 0; }
 .slot p { font-size: 12px; }
 .slot .actions button { flex: 1; padding-inline: 8px; }
 dialog { width: min(560px, 92vw); max-height: 90dvh; padding: 20px; background: #142720; color: inherit; border: 1px solid #61745d; border-radius: 12px; }
+.save-setup { display:grid;gap:10px;margin:10px 0; }
+.save-setup fieldset { display:grid;gap:5px;margin:0;padding:7px;border:1px solid #61745d;border-radius:7px; }
+.save-setup fieldset:first-of-type:has(input:not([type=radio])) { grid-template-columns:minmax(0,2fr) 1fr 1fr; }
+.save-setup label:not(.save-slot) { display:grid;gap:4px;font-size:12px; }
+.save-setup input:not([type=radio]),.save-setup select { min-width:0;width:100%;padding:6px;border:1px solid #61745d;border-radius:5px;background:#0d2218;color:inherit; }
+.save-slot { display:grid;grid-template-columns:20px max-content 1fr;gap:8px;align-items:center;padding:6px;border:1px solid #61745d55;border-radius:5px;cursor:pointer;font-size:12px; }
+.save-slot:has(:checked) { border-color:#ffcf33;background:#394027; }
+.save-slot:has(:disabled) { opacity:.55;cursor:default; }
+.save-slot input { accent-color:#ffcf33; }
+.save-setup>button { justify-self:end; }
 dialog::backdrop { background: #0009; }
 .dialog-heading { display: flex; justify-content: space-between; align-items: center; }
 .dialog-heading h2 { margin: 0; }

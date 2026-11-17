@@ -17,5 +17,5 @@ export function RecruitingScreen({state,busy,onChange,onTrialEnd}){
       ${state.recruit.obs[p.id]?html`<p><strong>声かけ後の入部見込み ${state.recruit.legacyOffers?.includes(p.id)?'旧方式で判定':admissionChance(state,p.id)+'%'}</strong></p><div class="scouting-ranges">${scoutingRanges(state,p.id).map(r=>html`<span>${r.label} <b>${r.low===r.high?r.low:r.low+'〜'+r.high}</b></span>`)}</div>`:null}
       <div class="actions"><button disabled=${busy||used||!open||state.recruit.obs[p.id]>=100} onClick=${()=>act('scout')}>視察する</button><button disabled=${busy||used||!open||!state.recruit.obs[p.id]||!!state.recruit.offers[p.id]} onClick=${()=>act('invite')}>入部の声をかける</button></div>
       <p class="notice" role="status">${message|| (used?'今日の行動は使用済みです。翌日また行動できます。':'')}</p>
-      <p class="muted">公立の推薦枠はありません。声かけ後も本人が進学先を選び、入部した選手を翌春の12人に含めます。残りは一般入部です。</p><p class="muted">視察を重ねると能力の幅が狭まり、声かけ後の入部見込みが上がります。</p>`:html`<h2>翌春の戦力を考える</h2><p>候補から選手を選ぶと、視察の記録や声かけ状況を見られます。</p>`}</aside></section>`;
+      <p class="muted">声かけで本人の関心を高めます。声かけ後も本人が進学先を選び、入部した選手を翌春の12人に含めます。残りは一般入部です。</p><p class="muted">視察を重ねると能力の幅が狭まり、声かけ後の入部見込みが上がります。</p>`:html`<h2>翌春の戦力を考える</h2><p>候補から選手を選ぶと、視察の記録や声かけ状況を見られます。</p>`}</aside></section>`;
 }

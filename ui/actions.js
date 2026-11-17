@@ -1,5 +1,5 @@
 import {html,useState} from './vendor/preact-htm.js';
-import {ACTIONS,campReason,coachAction,isCampDay} from '../sim/clubActivities.js';
+import {ACTIONS,campReason,coachAction,isCampDay,playerVoice} from '../sim/clubActivities.js';
 import {actionUsed,recruitingOpen} from '../sim/recruiting.js';
 import {ownPlayers,isActivePlayer,primaryPosition} from '../sim/players.js';
 import {squadRatings,starsLabel} from '../sim/playerPresentation.js';
@@ -10,6 +10,7 @@ import {AB} from '../engine/abil.js';
 import {ABILITY_LABELS} from './abilityLabels.js';
 import {playerMood,moodActionReason} from '../sim/playerMood.js';
 import {MoodReadout,fatigueLabel,dissatisfactionLabel} from './playerMood.js';
+import {InteractionHistory} from './interactionHistory.js';
 import {Portrait} from './portrait.js';
 
 export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
@@ -38,9 +39,7 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
         <strong>${player.name.join(' ')} · ${starsLabel(ratings[player.id].stars)}</strong>
         <p>${player.grade}年 · ${primaryPosition(player)} · ${injured(player,day)?'離脱中':fatigueLabel(player.play.cond.fatigue)}</p>
         <small>生年月日 ${birthdayLabel(player.born)}</small>
-        <p class="player-voice">${isBirthday(player,day)?'今日は僕の誕生日です。':
-          playerMood(player,day).concerns[0]?.key==='playingTime'?'もう少し試合に出たいです。':
-          playerMood(player,day).concerns[0]?.key==='workload'?'少し疲れがたまっています。':'今日も練習を頑張ります。'}</p>
+        <p class="player-voice">${playerVoice(player,day)}</p>
       </div></div><${MoodReadout} player=${player} day=${day}/>`:null}
       <div class="mood-actions">
         ${[['meeting','意欲と調子を上げる'],['listen','一番大きな不満を和らげる'],['challenge','7日間、練習の効果を高める']].map(([kind,help])=>{
@@ -54,6 +53,7 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
       </select></label>
       <button disabled=${busy||used||!player||injured(player,state.clock.day)} onClick=${()=>act('instruction')}>個別指導</button>
       <p>選んだ能力の練習ポイントを加えます。</p>
+      ${player?html`<details><summary>やり取りの履歴</summary><${InteractionHistory} player=${player}/></details>`:null}
     </section><section><h3>夏合宿</h3>
       <p>3日間の集中練習。全日参加した選手に成長の飛躍の機会があります。</p>
       <button disabled=${busy||used||!!reason} onClick=${()=>act('camp')}>夏合宿を始める</button>

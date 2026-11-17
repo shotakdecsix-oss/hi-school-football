@@ -4,7 +4,7 @@ import { hash4, hashStr } from '../engine/core/rng.js';
 import { PURPOSE } from './rng.js';
 import { ownPlayers, roleScore, isActivePlayer } from './players.js';
 import { TEST_PROFILE,WINTER_CUPS } from './seasonProfile.js';
-import { prepareFriendly, matchRecord, baseSetup, saveBaseSetup } from './friendly.js';
+import { prepareFriendly, matchRecord, baseSetup, saveBaseSetup, slotPositions,engineAbilities } from './friendly.js';
 import {retireSeniors} from './generation.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { recordTrainingMatch } from './training.js';
@@ -223,7 +223,6 @@ export function prepareOfficial(state, setup, fixtureId) {
   const opp = opponentId(state, fixture); session.awayName = state.schools[opp].name;
   session.input.seed = hash4(state.meta.seed, PURPOSE.match, hashStr(fixture.id), fixture.day);
   session.input.rules = structuredClone(fixture.rules);
-  const power = powerOf(state, opp);
   for (const [i, p] of [...session.input.teams[1].players, ...session.input.teams[1].bench].entries()) {
     const key=hashStr(opp),{surnames,givenNames}=NAME_MATERIALS;
     p.id = `${opp}-${i}`;
@@ -231,11 +230,27 @@ export function prepareOfficial(state, setup, fixtureId) {
       surnames[hash4(state.meta.seed,PURPOSE.surname,key,i)%surnames.length].name,
       givenNames[hash4(state.meta.seed,PURPOSE.given,key,i)%givenNames.length].name
     ].join(' ');
-    p.ab = Array.from({ length: 32 }, (_, k) => Math.max(1, Math.min(20, power +
-      (hash4(session.input.seed, PURPOSE.opponent, i, k) % 31 - 15) / 10 + (i === 0 && k >= 27 ? 3 : 0))));
+    p.ab = opponentAbilities(state,fixture,i);
   }
   return session;
 }
+function opponentAbilities(state,fixture,slot) {
+  const power=powerOf(state,opponentId(state,fixture));
+  const seed=hash4(state.meta.seed,PURPOSE.match,hashStr(fixture.id),fixture.day);
+  return Array.from({length:32},(_,k)=>Math.max(1,Math.min(20,power+
+    (hash4(seed,PURPOSE.opponent,slot,k)%31-15)/10+(slot===0&&k>=27?3:0))));
+}
+
+export function previewLineups(state,fixture,setup=baseSetup(state,eligibleFor(state,fixture))) {
+  if(setup.selection.length<11)return null;
+  const positions=slotPositions(setup.formation);
+  return {
+    positions,
+    own:positions.map((pos,i)=>engineAbilities(state.persons[setup.selection[i]],pos)),
+    other:positions.map((_,i)=>opponentAbilities(state,fixture,i))
+  };
+}
+
 export function completeOfficial(state, session, result) {
   const fixture = state.matches[session.id];
   if (!fixture || fixture.res || !isOwnMatch(state, fixture) || fixture.day !== session.fixtureDay || state.clock.day !== session.day) throw new Error('試合は保存済みか、日付が変わりました');

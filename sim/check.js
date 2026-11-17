@@ -7,7 +7,11 @@ import {validateRecruiting} from './recruiting.js';
 import {validateCoach} from './coach.js';
 import {validateInjury,INJURIES} from './injuries.js';
 import {validPlayerMood} from './playerMood.js';
-import {focusKeys} from './trainingFocus.js';
+import {validFocus} from './trainingFocus.js';
+import {POSITIONS} from './players.js';
+import {POSITION_TICKS_PER_LEVEL} from './training.js';
+import {validStart} from './startConditions.js';
+import {ACTIONS} from './clubActivities.js';
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 export function checkState(s) {
   const errors = [];
@@ -21,7 +25,7 @@ export function checkState(s) {
   if (!Number.isInteger(s.meta.seed) || s.meta.seed < 0 || s.meta.seed > 0xffffffff) errors.push('種が不正です');
   if (!Number.isFinite(s.meta.playSec) || s.meta.playSec < 0) errors.push('プレイ時間が不正です');
   if (!object(s.meta.nextId) || ['p', 's', 'c', 'm', 'e'].some(k => !Number.isSafeInteger(s.meta.nextId[k]) || s.meta.nextId[k] < 1)) errors.push('採番が不正です');
-  if (s.meta.start?.pref !== 'kanagawa' || s.meta.start?.schoolKind !== 'public' || s.meta.start?.level !== 'weak') errors.push('開始条件が不正です');
+  if (!validStart(s.meta.start)) errors.push('開始条件が不正です');
   try { calendar(s.clock.day); } catch { errors.push('日数が不正です'); }
   const ref = (table, id, label, nullable = false) => {
     if (nullable && id === null) return;
@@ -46,13 +50,19 @@ export function checkState(s) {
       const play = p.play;
       if (!Array.isArray(play.ab) || play.ab.length !== 32 || play.ab.some(x => !Number.isInteger(x) || x < 0 || x > 200)) errors.push('能力が不正です');
       if (!object(play.pos) || Object.values(play.pos).some(x => !Number.isInteger(x) || x < 0 || x > 20)) errors.push('位置適性が不正です');
+      if(play.mainPosition!==undefined&&!POSITIONS.includes(play.mainPosition)||play.positionExperience!==undefined&&
+        (!object(play.positionExperience)||Object.entries(play.positionExperience).some(([pos,ticks])=>!POSITIONS.includes(pos)||!Number.isInteger(ticks)||ticks<0||ticks>=POSITION_TICKS_PER_LEVEL)))errors.push('位置の出場経験が不正です');
       const outside=p.status==='graduate'&&s.meta.schemaVersion>=5||p.status==='prospect'&&s.meta.schemaVersion>=6;
       if ((outside ? p.grade!==null||p.school!==null : !Number.isInteger(p.grade)||p.grade<1||p.grade>3) || !Number.isInteger(play.no) || play.no < 1 || !['A', 'B'].includes(play.squad)) errors.push('部員情報が不正です');
       if (!object(play.body) || !Number.isFinite(play.body.h) || !Number.isFinite(play.body.w) || !['left', 'right'].includes(play.body.foot)) errors.push('身体情報が不正です');
       if (!object(play.cond) || !Number.isFinite(play.cond.form) || !Number.isFinite(play.cond.fatigue) || play.cond.fatigue < 0 || play.cond.fatigue > 100) errors.push('状態が不正です');
       if(s.meta.schemaVersion>=12&&!validateInjury(play.cond?.injury))errors.push('怪我の記録が不正です');
       if(s.meta.schemaVersion>=13&&!validPlayerMood(play.cond))errors.push('意欲・不満の記録が不正です');
-      if(play.focus!==undefined&&!focusKeys(play.focus).length)errors.push('個人の重点テーマが不正です');
+      if(play.focus!==undefined&&!validFocus(play.focus))errors.push('個人の重点テーマが不正です');
+      if(play.interactions!==undefined&&(!Array.isArray(play.interactions)||play.interactions.some((e,i,list)=>!object(e)||
+        !Number.isInteger(e.day)||e.day<0||e.day>s.clock.day||i>0&&e.day<=list[i-1]?.day||
+        !Object.hasOwn(ACTIONS,e.kind)||e.kind==='camp'||typeof e.said!=='string'||e.said.length>100||
+        (e.kind==='instruction'? !Number.isInteger(e.ability)||e.ability<0||e.ability>=32 : e.ability!==undefined))))errors.push('やり取りの履歴が不正です');
     }
   }
   for (const [id, c] of Object.entries(s.comps)) {

@@ -25,7 +25,7 @@ assert.equal(choosesOwnSchool(demo.persons[accept]),true);assert.equal(choosesOw
 const untouched=structuredClone(demo);
 assert.throws(()=>recruitmentAction(demo,accept,'invite'),/一度視察/);
 demo=recruitmentAction(demo,accept,'scout');assert.equal(demo.recruit.obs[accept],25);assert.equal(actionUsed(demo),true);
-assert.equal(untouched.recruit.obs[accept],0);assert.equal(scoutingNotes(demo,accept).length,2);
+assert.equal(untouched.recruit.obs[accept],0);assert.ok(scoutingNotes(demo,accept).some(note=>note.includes('持ち味')));
 assert.throws(()=>recruitmentAction(demo,reject,'scout'),/使用済み/);
 demo=advanceDay(demo).state;assert.equal(actionUsed(demo),false);
 demo=recruitmentAction(demo,accept,'invite');assert.equal(demo.recruit.offers[accept],'invited');
@@ -52,7 +52,7 @@ assert.deepEqual(deserialize(serialize(enrolled)),enrolled);
 console.log('OK 10月解禁・候補12人・1日1行動・視察後の声かけ・確約なし・本人の選択・翌春12人へ反映・同じ人物/能力を保持');
 
 const legacy=unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v5.json',import.meta.url),'utf8'))),before=structuredClone(legacy),upgraded=migrate(legacy);
-assert.equal(upgraded.meta.schemaVersion,10);assert.deepEqual(upgraded.persons,legacy.persons);assert.equal(upgraded.recruit.year,2026);assert.deepEqual(legacy,before);
+assert.equal(upgraded.meta.schemaVersion,13);assert.deepEqual(upgraded.persons,legacy.persons);assert.equal(upgraded.recruit.year,2026);assert.deepEqual(legacy,before);
 const broken=structuredClone(untouched);broken.recruit.obs[accept]=200;assert.ok(checkState(broken).includes('視察・勧誘の記録が不正です'));
 assert.deepEqual(openRecruiting(upgraded),upgraded);
 const yearEndDemo=await makeDemo('year-end',100030);assert.equal(yearEndDemo.clock.day,364);assert.deepEqual(checkState(yearEndDemo),[]);

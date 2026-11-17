@@ -2,7 +2,8 @@ import { hash4, hashStr } from '../engine/core/rng.js';
 // 用途は追加するだけ。番号の再利用・変更は既存の生成結果を変える。
 export const PURPOSE = { surname: 100, given: 101, ability: 102, strength: 103, weakness: 104,
   position: 105, body: 106, birth: 107, face: 108, personality: 109, potential: 110, match: 111, opponent: 112,
-  school: 113, draw: 114, simpleMatch: 115, form: 116, growthRound: 117 };
+  school: 113, draw: 114, simpleMatch: 115, form: 116, growthRound: 117,
+  recruitRoll:118, scoutBand:119, injury:120, camp:121 };
 export function randomInt(seed, purpose, target, field, min, max) {
   return min + hash4(seed, purpose, hashStr(String(target)), field) % (max - min + 1);
 }

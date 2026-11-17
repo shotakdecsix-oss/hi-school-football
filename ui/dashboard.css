@@ -1,3 +1,5 @@
+.home-competition-progress { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 5px 0; font-size: 12px; }
+.home-school-name { margin: 0; font-size: clamp(16px, 3vw, 27px); line-height: 1.15; }
 /* 公式戦を中心に置く共通レイアウト。図はすべて端末内のSVG/CSS。 */
 .shell {grid-template:56px minmax(0,1fr)/64px minmax(0,1fr);position:relative;}
 .bar {grid-column:2;grid-row:1;padding:5px 12px;gap:8px;background:#0c1d15;}

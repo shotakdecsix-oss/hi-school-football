@@ -17,7 +17,7 @@ const old=unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v6.json',impo
 old.club.training.overrides[3]={menu:'shoot',intensity:'hard'};
 old.club.training.patterns=[{name:'旧予定',week:structuredClone(old.club.training.week)}];
 const next=migrate(old);
-assert.equal(next.meta.schemaVersion,10);
+assert.equal(next.meta.schemaVersion,13);
 assert.deepEqual(next.persons,old.persons);assert.deepEqual(next.matches,old.matches);
 for(const e of [...next.club.training.week,...Object.values(next.club.training.overrides),...next.club.training.patterns[0].week])assert.deepEqual(e.pm,{menu:e.menu,intensity:e.intensity});
 assert.deepEqual(next.club.training.progress,old.club.training.progress);assert.deepEqual(next.club.training.baseline,old.club.training.baseline);

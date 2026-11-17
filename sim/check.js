@@ -5,6 +5,8 @@ import {validPeriodSummary} from './seasonReview.js';
 import {validGenerationNotice} from './generation.js';
 import {validateRecruiting} from './recruiting.js';
 import {validateCoach} from './coach.js';
+import {validateInjury,INJURIES} from './injuries.js';
+import {validPlayerMood} from './playerMood.js';
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 export function checkState(s) {
   const errors = [];
@@ -47,6 +49,8 @@ export function checkState(s) {
       if ((outside ? p.grade!==null||p.school!==null : !Number.isInteger(p.grade)||p.grade<1||p.grade>3) || !Number.isInteger(play.no) || play.no < 1 || !['A', 'B'].includes(play.squad)) errors.push('部員情報が不正です');
       if (!object(play.body) || !Number.isFinite(play.body.h) || !Number.isFinite(play.body.w) || !['left', 'right'].includes(play.body.foot)) errors.push('身体情報が不正です');
       if (!object(play.cond) || !Number.isFinite(play.cond.form) || !Number.isFinite(play.cond.fatigue) || play.cond.fatigue < 0 || play.cond.fatigue > 100) errors.push('状態が不正です');
+      if(s.meta.schemaVersion>=12&&!validateInjury(play.cond?.injury))errors.push('怪我の記録が不正です');
+      if(s.meta.schemaVersion>=13&&!validPlayerMood(play.cond))errors.push('意欲・不満の記録が不正です');
     }
   }
   for (const [id, c] of Object.entries(s.comps)) {
@@ -60,6 +64,8 @@ export function checkState(s) {
       if (c.kind === 'cup' && (!validRules(c.plan?.finalRules) || !Array.isArray(c.bracket) || c.bracket.length !== c.rounds.length ||
           c.bracket.some(round => !Array.isArray(round) || round.some(node => !object(node) ||
             (node.bye ? !c.teams.includes(node.bye) : !Object.hasOwn(s.matches,node.match)))))) errors.push('勝ち上がり表が不正です');
+      if(c.plan?.roundRules!==undefined&&(!Array.isArray(c.plan.roundRules)||c.plan.roundRules.length!==c.plan.days?.length||
+        !c.plan.roundRules.every(validRules)))errors.push('回戦ごとの試合規定が不正です');
       if (c.kind === 'league' && (!Array.isArray(c.table) || c.table.length !== c.teams.length ||
           new Set(c.table.map(row => row?.[0])).size !== c.teams.length ||
           c.table.some(row => !Array.isArray(row) || row.length !== 8 || !c.teams.includes(row[0]) || row.slice(1).some(n => !Number.isSafeInteger(n) || n < 0)))) errors.push('順位表が不正です');
@@ -121,6 +127,15 @@ export function checkState(s) {
   for (const item of s.inbox) {
     if (!object(item) || !Number.isSafeInteger(item.day) || item.day < 0 || typeof item.need !== 'boolean' || typeof item.done !== 'boolean') errors.push('通知が不正です');
     if(['generation','retirement'].includes(item?.kind)&&!validGenerationNotice(item,s))errors.push('世代交代の報告が不正です');
+    if(item?.kind==='injury'&&(!s.persons[item.params?.id]||!Object.hasOwn(INJURIES,item.params?.kind)||
+      (item.params.recovered!==true&&(!Number.isInteger(item.params.until)||item.params.until<=item.day))))errors.push('怪我の報告が不正です');
+    if(item?.kind==='camp'&&(!Array.isArray(item.params?.players)||!item.params.players.every(id=>s.persons[id])||
+      !Number.isInteger(item.params.attended)||item.params.attended<item.params.players.length))errors.push('合宿の報告が不正です');
+    if(item?.kind==='growth'&&item.params?.ratings!==undefined){
+      const valid=pair=>Array.isArray(pair)&&pair.length===2&&(pair[0]===null||Number.isInteger(pair[0])&&pair[0]>=1&&pair[0]<=5)&&
+        typeof pair[1]==='string'&&/^[SABCDEFG]$/.test(pair[1]);
+      if(!Array.isArray(item.params.ratings)||!item.params.ratings.every(r=>s.persons[r?.id]&&valid(r.from)&&valid(r.to)))errors.push('評価変動の報告が不正です');
+    }
     if(item?.kind==='monthly'&&!validPeriodSummary(item.params,s.persons)||item?.kind==='growth'&&item.params?.summary&&!validPeriodSummary(item.params.summary,s.persons))errors.push('定期報告が不正です');
     if(item?.kind==='growth' && (!object(item.params)||!object(item.params.menus)||!Array.isArray(item.params.changes)||
       item.params.changes.some(c=>!Array.isArray(c)||c.length!==4||!s.persons[c[0]]||!Number.isInteger(c[1])||c[1]<0||c[1]>31||

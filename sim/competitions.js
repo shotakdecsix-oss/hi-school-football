@@ -3,11 +3,13 @@ import { calendar, dayFromDate } from './clock.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
 import { PURPOSE } from './rng.js';
 import { ownPlayers, roleScore, isActivePlayer } from './players.js';
-import { TEST_PROFILE } from './seasonProfile.js';
+import { TEST_PROFILE,WINTER_CUPS } from './seasonProfile.js';
 import { prepareFriendly, matchRecord, baseSetup, saveBaseSetup } from './friendly.js';
 import {retireSeniors} from './generation.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { recordTrainingMatch } from './training.js';
+import {matchAvailable} from './injuries.js';
+import {NAME_MATERIALS} from './materials.js';
 
 const alloc = (s, type) => `${type}${(s.meta.nextId[type]++).toString(36)}`;
 export const isOwnMatch = (s, m) => m.home === s.ownSchool || m.away === s.ownSchool;
@@ -40,7 +42,7 @@ function addMatch(state, comp, round, day, home, away, rules) {
 }
 function cupRound(state, comp, teams) {
   const index = comp.rounds.length, matches = [], nodes = [];
-  const rules = index === comp.plan.days.length - 1 ? comp.plan.finalRules : comp.plan.rules;
+  const rules = comp.plan.roundRules?.[index]??(index === comp.plan.days.length - 1 ? comp.plan.finalRules : comp.plan.rules);
   for (let i = 0; i < teams.length; i += 2) {
     const home = teams[i], away = teams[i + 1];
     if (!home || !away) { nodes.push({ bye: home || away }); continue; }
@@ -77,6 +79,49 @@ export function settleCompetitions(state) {
       else cupRound(state, comp, winners);
     }
   }
+  ensureWinterCompetitions(state);
+}
+const nationalSchools=[
+  ['北海道','札幌星見台高校'],['宮城','仙台青嶺台高校'],['東京','東京みずき野高校'],
+  ['新潟','新潟雪代野高校'],['愛知','名古屋千種野高校'],['大阪','大阪緑川台高校'],['福岡','福岡白波台高校']
+];
+function addWinterCup(state,qualifier,code,teams,days) {
+  const def=WINTER_CUPS[code],id=alloc(state,'c');
+  const comp={id,code,name:def.name,kind:'cup',season:qualifier.season,level:0,teams,
+    rounds:[],bracket:[],table:[],status:'active',champion:null,profile:qualifier.profile,
+    plan:{days,rules:structuredClone(def.rules),finalRules:structuredClone(def.roundRules?.at(-1)||def.rules),
+      ...(def.roundRules?{roundRules:structuredClone(def.roundRules)}:{}),maxGrade:def.maxGrade||3,source:def.source,
+      note:'8校に縮めた試験版です。日付の参考は2026年度のみ。',profileLabel:TEST_PROFILE.label,sourceYear:2026}};
+  state.comps[id]=comp;
+  cupRound(state,comp,draw(state,teams,id));
+}
+export function ensureWinterCompetitions(state) {
+  if(state.meta.schemaVersion<12)return;
+  const comps=seasonCompetitions(state).filter(c=>c.profile===TEST_PROFILE.id);
+  for(const [qualifierCode,code] of [['championship','national'],['rookie','winterKanto']]){
+    const q=comps.find(c=>c.code===qualifierCode);
+    if(!q?.champion||comps.some(c=>c.code===code))continue;
+    const days=WINTER_CUPS[code].dates.map(([m,d])=>dayFromDate(q.season+1,m,d));
+    if(state.clock.day>days[0])continue;
+    let teams;
+    if(code==='national'){
+      const others=nationalSchools.map(([area,name],i)=>{
+        const existing=Object.values(state.schools).find(s=>s.name===name);
+        if(existing)return existing.id;
+        const id=alloc(state,'s');
+        state.schools[id]={id,name,area,kind:'public',detail:'lazy',roster:[],nationalGuest:true,
+          power:(85+hash4(state.meta.seed,PURPOSE.school,i,1)%31)/10};
+        return id;
+      });
+      teams=[q.champion,...others];
+    }else{
+      const semifinalists=q.rounds.at(-2).flatMap(id=>[state.matches[id].home,state.matches[id].away]);
+      const pool=comps.find(c=>c.code==='championship')?.teams||[];
+      teams=[...semifinalists,...draw(state,pool.filter(id=>!q.teams.includes(id)),code).slice(0,4)];
+      if(teams.length!==8)continue;
+    }
+    addWinterCup(state,q,code,teams,days);
+  }
 }
 export function createSeason(initial, profile = TEST_PROFILE) {
   const date=calendar(initial.clock.day);
@@ -85,7 +130,7 @@ export function createSeason(initial, profile = TEST_PROFILE) {
       profile.leagueDates.length !== (profile.leagueSize - 1) * 2) throw new Error('リーグ構成が不正です');
   const state = structuredClone(initial), year = calendar(state.clock.day).season;
   const toDay = ([m, d]) => dayFromDate(m < 4 ? year + 1 : year, m, d);
-  const known=[...new Set(Object.values(state.comps).filter(c=>c.profile===profile.id).flatMap(c=>c.teams))].filter(id=>id!==state.ownSchool);
+  const known=[...new Set(Object.values(state.comps).filter(c=>c.profile===profile.id&&c.code!=='national').flatMap(c=>c.teams))].filter(id=>id!==state.ownSchool);
   const teams = [state.ownSchool,...known.slice(0,profile.schoolCount-1)], areas = ['横浜','川崎','横須賀','藤沢','相模原','小田原'];
   for (let i = teams.length; i < profile.schoolCount; i++) {
     const id = alloc(state, 's'); teams.push(id);
@@ -156,19 +201,21 @@ export function processRetirement(state) {
   const cup=seasonCompetitions(state).find(c=>c.code==='championship');
   if(!cup)return false;
   const own=Object.values(state.matches).filter(m=>m.comp===cup.id&&isOwnMatch(state,m));
-  const ended=own.some(m=>m.res&&winnerOf(m)!==state.ownSchool);
+  const national=seasonCompetitions(state).find(c=>c.code==='national'&&c.teams.includes(state.ownSchool));
+  const ended=own.some(m=>m.res&&winnerOf(m)!==state.ownSchool)||!!national&&
+    (national.champion===state.ownSchool||Object.values(state.matches).some(m=>m.comp===national.id&&isOwnMatch(state,m)&&m.res&&winnerOf(m)!==state.ownSchool));
   if(!ended||!retireSeniors(state))return false;
   const repaired=saveBaseSetup(state,baseSetup(state));state.club.lineup=repaired.club.lineup;state.club.tactics=repaired.club.tactics;
   return true;
 }
 export function eligibleFor(state, fixture) {
   const max = state.comps[fixture?.comp]?.plan?.maxGrade || 3;
-  return p => isActivePlayer(p)&&p.grade <= max;
+  return p => matchAvailable(p,Math.max(state.clock.day,fixture?.day??state.clock.day))&&p.grade <= max;
 }
 export function prepareOfficial(state, setup, fixtureId) {
   const fixture = state.matches[fixtureId];
   if (!fixture || fixture.res || !isOwnMatch(state, fixture) || fixture.day > state.clock.day) throw new Error('今日までの未消化試合を選んでください');
-  if (setup.selection.some(id => !eligibleFor(state, fixture)(state.persons[id]))) throw new Error('新人戦の試験規定では1・2年生だけを選んでください');
+  if (setup.selection.some(id => !eligibleFor(state, fixture)(state.persons[id]))) throw new Error(fixture&&state.comps[fixture.comp].plan?.maxGrade===2?'離脱中を除く、新人戦の対象となる1・2年生から選んでください':'離脱中の選手は出場できません');
   const session = prepareFriendly(state, setup);
   session.id = fixture.id; session.day = state.clock.day; session.fixtureDay = fixture.day;
   session.official = true; session.selfAway = fixture.away === state.ownSchool;
@@ -178,7 +225,12 @@ export function prepareOfficial(state, setup, fixtureId) {
   session.input.rules = structuredClone(fixture.rules);
   const power = powerOf(state, opp);
   for (const [i, p] of [...session.input.teams[1].players, ...session.input.teams[1].bench].entries()) {
-    p.id = `${opp}-${i}`; p.name = `相手 ${p.no}番`;
+    const key=hashStr(opp),{surnames,givenNames}=NAME_MATERIALS;
+    p.id = `${opp}-${i}`;
+    p.name = [
+      surnames[hash4(state.meta.seed,PURPOSE.surname,key,i)%surnames.length].name,
+      givenNames[hash4(state.meta.seed,PURPOSE.given,key,i)%givenNames.length].name
+    ].join(' ');
     p.ab = Array.from({ length: 32 }, (_, k) => Math.max(1, Math.min(20, power +
       (hash4(session.input.seed, PURPOSE.opponent, i, k) % 31 - 15) / 10 + (i === 0 && k >= 27 ? 3 : 0))));
   }

@@ -53,6 +53,22 @@ export const migrations = {
     upgradeSchoolNames(state);
     state.meta.schemaVersion=10;
     return state;
+  },
+  10: state => {
+    state.club.training.restThreshold=null;
+    state.meta.schemaVersion=11;
+    return state;
+  },
+  11: state => {
+    const invited=Object.keys(state.recruit.offers);
+    if(invited.length)state.recruit.legacyOffers=invited;
+    state.meta.schemaVersion=12;
+    return state;
+  },
+  12: state => {
+    for(const player of Object.values(state.persons))if(player.play?.cond&&player.play.cond.morale===undefined)player.play.cond.morale=50;
+    state.meta.schemaVersion=13;
+    return state;
   }
 };
 export function migrate(state, target = SCHEMA_VERSION, steps = migrations) {

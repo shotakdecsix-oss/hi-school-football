@@ -1,3 +1,7 @@
+.growth-history { max-width: 600px; }
+.growth-history label { display: block; margin-top: 8px; }
+.growth-history svg { display: block; width: 100%; max-height: 220px; }
+.growth-range { display: flex; justify-content: space-between; }
 .players-layout { grid-column: 2 / -1; display: grid; grid-template-columns: minmax(250px, .95fr) minmax(280px, 1.05fr); gap: 12px; padding: 10px 12px; min-height: 0; }
 .player-list, .player-detail { background: #102219; border: 1px solid #e8f2e214; border-radius: 12px; min-width: 0; min-height: 0; }
 .player-list { display: flex; flex-direction: column; overflow: hidden; }

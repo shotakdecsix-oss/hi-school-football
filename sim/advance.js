@@ -3,6 +3,7 @@ import { dueMatch, isOwnMatch, resolveOtherMatches,processRetirement } from './c
 import { processTrainingDay } from './training.js';
 import { processReports, seasonEnded } from './seasonReview.js';
 import {ensureCandidates} from './recruiting.js';
+import {recoverInjuries} from './injuries.js';
 
 export function needsResponse(state) { return state.inbox.some(item => item.need && !item.done); }
 export function nextEventDay(state) {
@@ -25,11 +26,12 @@ export function advanceDay(state, { force = false, hooks = {} } = {}) {
   next.club.actions = { day: next.clock.day, slots: [] };
   ensureCandidates(next);
   processTrainingDay(next,state.clock.day);
+  recoverInjuries(next);
   resolveOtherMatches(next);
   processRetirement(next);
   processReports(next,state.clock.day);
   hooks.daily?.(next);
-  if (next.clock.day % 7 === 0) hooks.weekly?.(next);
+  if (after.weekday === 1) hooks.weekly?.(next);
   if (before.month !== after.month) hooks.monthly?.(next);
   return { state: next, advanced: true, stop: seasonEnded(next) || eventsToday(next) || needsResponse(next), reason: '' };
 }

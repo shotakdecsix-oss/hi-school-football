@@ -1,3 +1,16 @@
+.player-mood { display: grid; gap: 6px; padding: 8px; background: #10291e; border-radius: 8px; }
+.player-mood label { display: grid; grid-template-columns: minmax(80px,auto) 1fr auto; align-items: center; gap: 6px; margin: 0; }
+.action-panel .player-mood label { display: grid; margin: 0; }
+.player-mood meter { width: 100%; }
+.player-mood p,.player-mood ul { margin: 0; }
+.player-mood ul { padding-left: 20px; }
+.mood-actions { display: grid; gap: 6px; margin: 8px 0; }
+.mood-actions>div { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.mood-actions small { font-size: 11px; }
+.squad-table.mode-気持ち .squad-table-head,.squad-table.mode-気持ち>button { grid-template-columns: minmax(150px,1fr) 110px 52px minmax(125px,1fr); }
+.action-panel { display: grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap: 10px; }
+.action-panel section { padding: 10px; background: #153124; border-radius: 8px; }
+.action-panel section label { display: block; margin-bottom: 6px; }
 :root {font-size:12px;}
 .shell {grid-template-rows:48px minmax(0,1fr);}
 .nav {gap:2px;padding:6px;}
@@ -126,6 +139,11 @@ button,select {font-size:11px;}
 .compact-fixture strong {flex:1;min-width:0;font-size:11px;}
 .compact-fixture>span {font-size:10px;}
 .compact-fixture>button {flex:none;padding:4px 8px;}
+.league-matrix td span {display:block;white-space:nowrap;}
+.league-matrix th {min-width:7em;}
+.cup-bracket {display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;}
+.cup-bracket section {flex:0 0 190px;}
+.cup-bracket .compact-fixture {justify-content:space-between;margin-bottom:5px;}
 .competition-controls {display:flex;align-items:center;gap:8px;height:44px;}
 .compact-standings {width:100%;border-collapse:collapse;font-size:10px;}
 .compact-standings th,.compact-standings td {padding:6px;border-bottom:1px solid #9fb3a622;text-align:right;}

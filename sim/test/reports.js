@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
+import {dayFromDate} from '../clock.js';
 import {newGame} from '../state.js';
 import {advanceDay} from '../advance.js';
 import {pendingReports,acknowledgeReport,periodSummary} from '../seasonReview.js';
 import {readReports} from './reportHelpers.js';
 import {serialize,deserialize} from '../save.js';
 let state=newGame(100010);
-while(state.clock.day<7)state=advanceDay(state).state;
+while(state.clock.day<5)state=advanceDay(state).state;
 assert.equal(pendingReports(state).length,1);assert.equal(advanceDay(state).advanced,false);
 const restored=deserialize(serialize(state));assert.deepEqual(pendingReports(restored),pendingReports(state));
 const acknowledged=acknowledgeReport(restored,pendingReports(restored)[0].id);
@@ -18,8 +19,8 @@ assert.equal(pendingReports(state)[0].params.from,0);assert.equal(pendingReports
 assert.equal(advanceDay(deserialize(serialize(state))).advanced,false);
 const bad=structuredClone(state);bad.inbox.find(e=>e.kind==='monthly').params.tally.played=-1;
 assert.throws(()=>deserialize(serialize(bad)),/定期報告/);
-while(state.clock.day<91)state=advanceDay(readReports(state)).state;
-// 7月1日は週・月の両方。片方を確認してももう一方で停止する。
+while(state.clock.day<dayFromDate(2027,11,1))state=advanceDay(readReports(state)).state;
+// 2027年11月1日は週・月の両方。片方を確認してももう一方で停止する。
 assert.equal(pendingReports(state).length,2);
 const half=acknowledgeReport(state,pendingReports(state)[0].id);
 assert.equal(advanceDay(half).advanced,false);assert.equal(advanceDay(readReports(half)).advanced,true);

@@ -5,6 +5,10 @@ import { calendar } from './clock.js';
 import {THEMES,recommendSession} from './trainingAdvice.js';
 export {THEMES} from './trainingAdvice.js';
 import { PURPOSE } from './rng.js';
+import {squadRatings} from './playerPresentation.js';
+import {injured,recordInjuries} from './injuries.js';
+import {isCampDay,recordCampDay} from './clubActivities.js';
+import {moodTrainingFactor,moodMatchFactor,moodAffectsAbility,reviewPlayerMood} from './playerMood.js';
 
 const menu = (name, load, weights, gk = {}) => ({ name, load, weights, gk });
 export const MENUS = {
@@ -18,17 +22,30 @@ export const MENUS = {
   setplay: menu('セットプレー',3,{SET:100,CRS:100,HED:70,CMP:50},{GKH:100,GKC:80}),
   tactics: menu('戦術練習',3,{DEC:100,VIS:80,OFF:80,POS:80,ANT:70,LDR:50},{GKD:80,ANT:80,DEC:100}),
   scrimmage: menu('紅白戦',10,Object.fromEntries(Object.keys(AB).filter(k=>AB[k]<27).map(k=>[k,40])),{GKR:100,GKC:100,GK1:100,GKH:100,GKD:100}),
+  camp: menu('夏合宿',8,{TRP:100,PAS:90,CON:90,DEC:80,STM:100,WRK:80},{GKC:100,GKR:90,GKD:80}),
   rest: menu('休養',0,{})
 };
 export const INTENSITIES = { light: { name:'軽め', gain:.65, load:.65 }, normal:{ name:'通常',gain:1,load:1 }, hard:{ name:'強め',gain:1.15,load:1.8 } };
 const clamp = (v,lo,hi) => Math.max(lo,Math.min(hi,v));
 const defaults = ['basic','pass','rest','defense','tactics','scrimmage','rest']; // 月〜日
-const validEntry = e => !!e && Object.hasOwn(MENUS,e.menu) && Object.hasOwn(INTENSITIES,e.intensity) && (e.menu!=='manager'||Object.hasOwn(THEMES,e.theme));
+const validEntry = e => !!e && Object.hasOwn(MENUS,e.menu) && Object.hasOwn(INTENSITIES,e.intensity) &&
+  e.menu!=='camp' &&
+  (e.menu!=='manager'||Object.hasOwn(THEMES,e.theme)) &&
+  (e.fixedIntensity===undefined||e.menu==='manager'&&Object.hasOwn(INTENSITIES,e.fixedIntensity));
 // menu/intensity は午前。午後を pm に持ち、旧版の1日指定は同じ2コマへ移す。
-export const sessionPlan=e=>({menu:e.menu,intensity:e.intensity,...(e.menu==='manager'?{theme:e.theme}:{})});
+export const sessionPlan=e=>({menu:e.menu,intensity:e.intensity,...(e.menu==='manager'?{
+  theme:e.theme,...(e.fixedIntensity===undefined?{}:{fixedIntensity:e.fixedIntensity})
+}:{})});
 export const dayPlan=e=>({...sessionPlan(e),pm:sessionPlan(e.pm||e)});
 const validPlan=e=>validEntry(e)&&(!e.pm||validEntry(e.pm));
 export const sessions=e=>[sessionPlan(e),sessionPlan(e.pm||e)];
+const validRestThreshold=value=>value===null||Number.isInteger(value)&&value>=0&&value<=100;
+export function changeRestThreshold(state,value) {
+  if(!validRestThreshold(value))throw new Error('疲労度は0〜100の整数で指定してください');
+  const next=structuredClone(state);
+  next.club.training.restThreshold=value;
+  return next;
+}
 export function upgradeTrainingPlans(state) {
   const t=state.club.training;
   t.week=t.week.map(dayPlan);
@@ -43,6 +60,7 @@ export function initializeTraining(state) {
   if (Array.isArray(t.week)) return state;
   Object.assign(t,{week:defaults.map(menu=>({menu,intensity:'normal'})),overrides:{},patterns:[],
     startedDay:state.clock.day,lastDay:state.clock.day-1,progress:{},baseline:{},weekLog:{}});
+  if(state.meta.schemaVersion>=11)t.restThreshold=null;
   for (const p of ownPlayers(state)) {
     initializePlayerTraining(state,p);
   }
@@ -58,16 +76,27 @@ export function initializePlayerTraining(state,p) {
 export function isMatchDay(state,day) {
   return Object.values(state.matches).some(m=>m.day===day && (m.home===state.ownSchool || m.away===state.ownSchool));
 }
+export function isWinterBreak(day) {
+  const {month,date}=calendar(day);
+  return month===12&&date>=29 || month===1&&date<=3;
+}
 export function planForDay(state,day) {
   if (isMatchDay(state,day)) return { menu:'match',intensity:'normal',automatic:true };
+  if (isWinterBreak(day)) return { menu:'rest',intensity:'normal',automatic:true,winterBreak:true };
+  if (isCampDay(state,day)) return { menu:'camp',intensity:'normal',automatic:true,camp:true };
   return state.club.training.overrides?.[day] || state.club.training.week[(calendar(day).weekday+6)%7];
 }
 export function menuForDay(state,day) {
   const plan=planForDay(state,day);if(plan.automatic)return plan;
-  const parts=sessions(plan).map((e,i)=>e.menu==='manager'?recommendSession(state,day,i,e.theme):e);
+  const parts=sessions(plan).map((e,i)=>e.menu==='manager'?recommendSession(state,day,i,e.theme,e.fixedIntensity):e);
   return {...parts[0],pm:parts[1]};
 }
-export const trainingFatigueFactor=fatigue=>clamp(1-fatigue/110,.1,1);
+export function individualRestPlayers(state,plan,day=state.clock.day) {
+  const threshold=state.club.training.restThreshold;
+  if(threshold==null||plan.menu==='match'||sessions(plan).every(e=>e.menu==='rest'))return [];
+  return ownPlayers(state).filter(p=>isActivePlayer(p)&&!injured(p,day)&&p.play.cond.fatigue>=threshold);
+}
+export const trainingFatigueFactor=fatigue=>clamp(1-fatigue/220,.1,1);
 export const abilityFatigueFactor=fatigue=>1-fatigue/300;
 export const sessionLabel = entry => entry.menu === 'match' ? '試合（自動）' : entry.menu==='manager'?`おすすめ・${THEMES[entry.theme]}`:MENUS[entry.menu].name;
 export const menuLabel = entry => entry.pm ? `午前 ${sessionLabel(entry)} ／ 午後 ${sessionLabel(entry.pm)}` : sessionLabel(entry);
@@ -78,6 +107,8 @@ export function changeWeek(state,week) {
 export function changeDay(state,day,entry) {
   if (!Number.isSafeInteger(day) || day<state.clock.day || day>state.clock.day+365) throw new Error('過去の日の練習は変更できません');
   if (isMatchDay(state,day)) throw new Error('試合日の練習は「試合」で固定です');
+  if (isWinterBreak(day)) throw new Error('年末年始は部活動の休養日です');
+  if (isCampDay(state,day)) throw new Error('夏合宿の日程です');
   if (entry!==null && !validPlan(entry)) throw new Error('日別メニューが不正です');
   const next=structuredClone(state);
   if (entry===null) delete next.club.training.overrides[day];
@@ -113,14 +144,18 @@ export function processTrainingDay(state,day) {
   if (!t.week || day<=t.lastDay) return;
   if (day!==t.lastDay+1) throw new Error('練習日の連続性が崩れました');
   const entry=menuForDay(state,day);
+  if(state.meta.schemaVersion>=12)t.ratingSnapshot??=squadRatings(ownPlayers(state));
   const parts=sessions(entry);
+  const restIds=new Set(individualRestPlayers(state,entry,day).map(p=>p.id));
+  const participants=[];
   for(const part of parts)t.weekLog[part.menu]=(t.weekLog[part.menu]||0)+.5;
   for (const p of ownPlayers(state)) {
     const progress=t.progress[p.id], cond=p.play.cond;
     if(!isActivePlayer(p)){cond.fatigue=clamp(cond.fatigue-32,0,100);continue;}
     if (entry.menu==='match') cond.fatigue=clamp(cond.fatigue-(progress.matchDay===day ? 4 : 16),0,100);
+    else if(restIds.has(p.id)||injured(p,day))cond.fatigue=clamp(cond.fatigue-32,0,100);
     else {
-      const quality=trainingFatigueFactor(cond.fatigue), work=.5+p.pers.work/100;
+      const quality=trainingFatigueFactor(cond.fatigue)*moodTrainingFactor(p,day), work=.5+p.pers.work/100;
       const timing=p.growth==='early' ? [1.2,1,.8][p.grade-1] : p.growth==='late' ? [.8,1,1.2][p.grade-1] : 1;
       for(let k=0;k<NAB;k++) {
         const cap=Math.max(t.baseline[p.id][k],p.pot), room=clamp((cap-p.play.ab[k])/30,0,1.25);
@@ -129,15 +164,26 @@ export function processTrainingDay(state,day) {
       }
       const load=parts.reduce((sum,e)=>sum+(e.menu==='rest'?-32:Math.round(MENUS[e.menu].load*INTENSITIES[e.intensity].load*2)-4)/2,0);
       cond.fatigue=clamp(cond.fatigue+load,0,100);
+      const effort=parts.reduce((sum,e)=>sum+(e.menu==='rest'?0:INTENSITIES[e.intensity].load/2),0);
+      if(effort>0)participants.push([p.id,effort]);
     }
     const target=hash4(state.meta.seed,PURPOSE.form,hashStr(p.id),day)%7-3;
     cond.form=clamp(Math.trunc((cond.form*2+target)/3),-3,3)||0;
   }
+  recordCampDay(state,day,entry.camp?participants.map(([id])=>id):[]);
+  recordInjuries(state,day,participants);
   delete t.overrides[day]; t.lastDay=day;
-  if ((state.clock.day-t.startedDay)%7===0) growWeek(state);
+  const loggedDays=Object.values(t.weekLog).reduce((sum,n)=>sum+n,0);
+  // 旧セーブは途中の7日集計を一度締め、以降は月曜日に締める。
+  if (calendar(state.clock.day).weekday===1 || loggedDays>=7) growWeek(state);
 }
 function growWeek(state) {
   const t=state.club.training, changes=[];
+  const day=state.clock.day;
+  const from=day-Object.values(t.weekLog).reduce((a,b)=>a+b,0);
+  const games=Object.values(state.matches).filter(m=>m.own&&m.res&&m.day>=from&&m.day<day&&
+    (m.home===state.ownSchool||m.away===state.ownSchool));
+  const absences=games.length?state.inbox.filter(e=>e.kind==='injury'&&e.params.until>from&&e.day<day):[];
   for(const p of ownPlayers(state)) {
     const progress=t.progress[p.id];
     if(!isActivePlayer(p)){progress.points=zeroes();progress.weekMinutes=0;continue;}
@@ -149,26 +195,38 @@ function growWeek(state) {
       progress.bank[k]%=1000000; progress.points[k]=0;
       if (p.play.ab[k]!==before) changes.push([p.id,k,before,p.play.ab[k]]);
     }
+    if(state.meta.schemaVersion>=13){
+      const teamPlayed=games.length>0&&(progress.weekMinutes>0||games.some(m=>
+        p.grade<=(state.comps[m.comp]?.plan?.maxGrade??3)&&
+        !absences.some(e=>e.params.id===p.id&&m.day>=e.day&&m.day<e.params.until)));
+      reviewPlayerMood(p,day,{teamPlayed,minutes:progress.weekMinutes});
+    }
     progress.weekMinutes=0;
   }
   let id;
   do { id=`e${(state.meta.nextId.e++).toString(36)}`; } while(state.inbox.some(e=>e.id===id));
-  state.inbox.push({id,day:state.clock.day,kind:'growth',params:{changes,menus:{...t.weekLog}},need:false,done:false});
+  const previous=t.ratingSnapshot, current=previous?squadRatings(ownPlayers(state)):null;
+  const ratings=current?Object.entries(current).flatMap(([pid,after])=>{
+    const before=previous[pid];
+    return before&&after.stars!==null&&(after.rank!==before.rank||after.stars!==before.stars)
+      ?[{id:pid,from:[before.stars,before.rank],to:[after.stars,after.rank]}]:[];
+  }):[];
+  if(current)t.ratingSnapshot=current;
+  state.inbox.push({id,day:state.clock.day,kind:'growth',params:{changes,menus:{...t.weekLog},...(ratings.length?{ratings}:{})},need:false,done:false});
   t.weekLog={};
 }
 // 保存済み入力を変えず、出場実績・試合による疲労・成長用の経験だけを世界へ加える。
-export function recordTrainingMatch(state,result) {
-  const t=state.club.training;
-  if (!t.week) return;
-  const input=result.input, lineup=input.teams[0].players.map(p=>p.id), starts=Array(11).fill(0), played=new Map();
-  const et=result.events.some(e=>e[1]===7), end=2*(input.rules.half+(et?input.rules.et:0))*60*20;
-  const add=(id,ticks)=>{if(state.persons[id]) played.set(id,(played.get(id)||0)+Math.max(0,ticks));};
-  for(const e of result.events) {
+export const emptyMatchStats=()=>({apps:0,min:0,g:0,a:0});
+export function matchPlayerStats(input,events) {
+  const lineup=input.teams[0].players.map(p=>p.id), starts=Array(11).fill(0), played=new Map();
+  const et=events.some(e=>e[1]===7), end=2*(input.rules.half+(et?input.rules.et:0))*60*20;
+  const row=id=>{if(!played.has(id))played.set(id,{...emptyMatchStats(),ticks:0});return played.get(id);};
+  const add=(id,ticks)=>{if(id)row(id).ticks+=Math.max(0,ticks);};
+  for(const e of events) {
     if(e[1]===1 && e[2]===0 && !e[5]) {
-      const scorer=e[3]>=0 && e[3]<11 ? state.persons[lineup[e[3]]] : null;
-      const assist=e[4]>=0 && e[4]<11 ? state.persons[lineup[e[4]]] : null;
-      if(scorer) scorer.play.season.g++;
-      if(assist) assist.play.season.a++;
+      const scorer=lineup[e[3]], assist=lineup[e[4]];
+      if(scorer) row(scorer).g++;
+      if(assist) row(assist).a++;
     }
     if(e[1]===10 && e[2]===0 && e[5]===1) {
       const slot=e[3], tick=Math.min(end,e[0]); add(lineup[slot],tick-starts[slot]);
@@ -176,21 +234,32 @@ export function recordTrainingMatch(state,result) {
     }
   }
   lineup.forEach((id,i)=>add(id,end-starts[i]));
-  for(const [id,ticks] of played) {
-    if(ticks<=0) continue;
-    const p=state.persons[id], progress=t.progress[id], minutes=ticks/1200;
-    p.play.season.apps++; p.play.season.min+=Math.round(minutes);
+  for(const stats of played.values()) {
+    stats.apps=Number(stats.ticks>0); stats.min=Math.round(stats.ticks/1200);
+  }
+  return played;
+}
+export function recordTrainingMatch(state,result) {
+  const t=state.club.training;
+  if(!t.week) return;
+  const appearances=matchPlayerStats(result.input,result.events);
+  for(const [id,stats] of appearances) {
+    const p=state.persons[id], progress=t.progress[id], minutes=stats.ticks/1200;
+    if(!p)continue;
+    for(const key of Object.keys(emptyMatchStats()))p.play.season[key]+=stats[key];
+    if(!stats.apps)continue;
     p.play.cond.fatigue=clamp(p.play.cond.fatigue+Math.round(44*minutes/90),0,100);
     if(progress.matchDay!==state.clock.day) {progress.matchDay=state.clock.day;progress.dayMinutes=0;}
     const credit=Math.max(0,Math.min(minutes,90-progress.dayMinutes,180-progress.weekMinutes));
     progress.dayMinutes+=credit; progress.weekMinutes+=credit;
     for(const k of [AB.DEC,AB.ANT,AB.CMP,AB.CON]) progress.points[k]+=Math.round(credit/90*30000);
   }
+  recordInjuries(state,state.clock.day,[...appearances].map(([id,stats])=>[id,Math.min(1.34,stats.ticks/108000)]),true);
 }
 export function conditionFactor(player,k) {
   const {fatigue,form}=player.play.cond;
   const tired=[AB.SPD,AB.ACC,AB.AGI,AB.STM,AB.WRK,AB.DEC,AB.CON,AB.GKR,AB.GKC,AB.GK1,AB.GKH,AB.GKD].includes(k);
-  return (tired ? abilityFatigueFactor(fatigue) : 1)*(1+form*.01);
+  return (tired ? abilityFatigueFactor(fatigue) : 1)*(1+form*.01)*(moodAffectsAbility(k)?moodMatchFactor(player):1);
 }
 export function growthReports(state) {return state.inbox.filter(e=>e.kind==='growth').slice().reverse();}
 export function markGrowthRead(state) {
@@ -200,7 +269,16 @@ export function markGrowthRead(state) {
 }
 export function validateTraining(state) {
   const t=state.club.training, integer=n=>Number.isSafeInteger(n)&&n>=0;
-  const valid=e=>validPlan(e)&&(state.meta.schemaVersion<7||validEntry(e.pm))&&(state.meta.schemaVersion>=10||sessions(e).every(p=>p.menu!=='manager'));
+  const valid=e=>validPlan(e)&&(state.meta.schemaVersion<7||validEntry(e.pm))&&
+    sessions(e).every(p=>(state.meta.schemaVersion>=10||p.menu!=='manager')&&(state.meta.schemaVersion>=11||p.fixedIntensity===undefined));
+  if(state.meta.schemaVersion>=11&&!validRestThreshold(t.restThreshold))return false;
+  if(t.camp!==undefined&&(!t.camp||!Number.isInteger(t.camp.start)||t.camp.start<0||t.camp.start>state.clock.day||
+    !t.camp.attendance||Array.isArray(t.camp.attendance)||typeof t.camp.attendance!=='object'||
+    Object.entries(t.camp.attendance).some(([id,n])=>!state.persons[id]||!Number.isInteger(n)||n<1||n>3)))return false;
+  if(t.ratingSnapshot!==undefined&&(!t.ratingSnapshot||Array.isArray(t.ratingSnapshot)||typeof t.ratingSnapshot!=='object'||
+    Object.entries(t.ratingSnapshot).some(([id,r])=>!state.persons[id]||!r||!Number.isFinite(r.score)||r.score<0||r.score>200||
+      typeof r.rank!=='string'||!(/^[SABCDEFG]$/).test(r.rank)||
+      r.stars!==null&&(!Number.isInteger(r.stars)||r.stars<1||r.stars>5))))return false;
   if (!Array.isArray(t.week)||t.week.length!==7||!t.week.every(valid)||!t.overrides||Array.isArray(t.overrides)||
       !Array.isArray(t.patterns)||t.patterns.length>5||t.patterns.some(p=>!p||typeof p.name!=='string'||!p.name.trim()||p.name.length>20||!Array.isArray(p.week)||p.week.length!==7||!p.week.every(valid))||
       !integer(t.startedDay)||t.startedDay>state.clock.day||!Number.isSafeInteger(t.lastDay)||t.lastDay<t.startedDay-1||t.lastDay>=state.clock.day||!t.progress||!t.baseline||!t.weekLog) return false;

@@ -1,12 +1,13 @@
 import {calendar,dayFromDate} from './clock.js';
 import {ownPlayers,roleScore,isActivePlayer,primaryPosition,POSITIONS} from './players.js';
 import {baseSetup} from './friendly.js';
-import {seasonCompetitions,isOwnMatch,powerOf,winnerOf} from './competitions.js';
-import {trainingFatigueFactor,abilityFatigueFactor} from './training.js';
+import {seasonCompetitions,isOwnMatch,powerOf,winnerOf,ensureWinterCompetitions} from './competitions.js';
+import {trainingFatigueFactor,abilityFatigueFactor,isWinterBreak} from './training.js';
 import {RULES} from '../data/rules.js';
+import {isCampDay} from './clubActivities.js';
 
 export const coachDefaults=()=>({friendly:'monthly',goal:null});
-export const shortComp=c=>({league:'県L',interhigh:'総体',championship:'選手権',rookie:'新人戦',friendly:'練習試合'}[c?.code]||c?.name||'試合');
+export const shortComp=c=>({league:'県L',interhigh:'総体',championship:'選手権',rookie:'新人戦',friendly:'練習試合',national:'全国選手権',winterKanto:'冬の関東予選'}[c?.code]||c?.name||'試合');
 export function orderedPlayers(players,order='学年') {
   const pos=p=>POSITIONS.indexOf(primaryPosition(p));
   return players.slice().sort((a,b)=>(order==='位置'?pos(a)-pos(b)||b.grade-a.grade:b.grade-a.grade||pos(a)-pos(b))||a.play.no-b.play.no);
@@ -24,12 +25,26 @@ export function comparison(state,opponent) {
 }
 export const ownFixtures=state=>Object.values(state.matches).filter(m=>isOwnMatch(state,m));
 export const nextOfficial=state=>ownFixtures(state).filter(m=>!m.res&&state.comps[m.comp]?.profile).sort((a,b)=>a.day-b.day)[0]||null;
+export function competitionProgress(state,comp) {
+  if(!comp.teams.includes(state.ownSchool))return '出場なし';
+  if(comp.kind==='league') {
+    const index=comp.table.findIndex(row=>row[0]===state.ownSchool);
+    return index>=0&&comp.table[index][1]>0?`${index+1}位`:'未開幕';
+  }
+  if(comp.champion===state.ownSchool)return '優勝';
+  const latest=ownFixtures(state).filter(m=>m.comp===comp.id).sort((a,b)=>b.round-a.round)[0];
+  if(!latest)return '対戦未定';
+  const left=comp.plan.days.length-latest.round;
+  const stage=left===0?'決勝':left===1?'準決勝':left===2?'準々決勝':`${latest.round}回戦`;
+  return `${stage}${latest.res&&winnerOf(latest)!==state.ownSchool?'敗退':'進出'}`;
+}
 const monday=day=>day-(calendar(day).weekday+6)%7;
 const alloc=(s,k)=>`${k}${(s.meta.nextId[k]++).toString(36)}`;
 
 // 画面の進行/再開/試合完了時に呼ぶ純粋な同期処理。通常の大会モデルは変更しない。
 export function syncCoach(initial) {
   const s=structuredClone(initial),year=calendar(s.clock.day).season;
+  ensureWinterCompetitions(s);
   s.club.coach??=coachDefaults();
   const settings=s.club.coach;
   if(settings.goal&&settings.goal.year!==year){s.archive.records[`goal:${settings.goal.year}`]=settings.goal;settings.goal=null;}
@@ -39,16 +54,16 @@ export function syncCoach(initial) {
   for(const m of fixtures.filter(m=>m.autoPractice)) {
     if(m.res){s.comps[m.comp].status='complete';continue;}
     const olderFriendly=fixtures.some(o=>o.id!==m.id&&s.comps[o.comp]?.code==='friendly'&&o.day<m.day&&calendar(o.day).year===calendar(m.day).year&&calendar(o.day).month===calendar(m.day).month);
-    if(m.day>=s.clock.day&&(settings.friendly==='none'||settings.friendly==='monthly'&&olderFriendly||busyWeek(m.day))) {
+    if(m.day>=s.clock.day&&(isWinterBreak(m.day)||isCampDay(s,m.day)||settings.friendly==='none'||settings.friendly==='monthly'&&olderFriendly||busyWeek(m.day))) {
       delete s.comps[m.comp];delete s.matches[m.id];
     }
   }
   if(settings.friendly==='none'||!seasonCompetitions(s).length)return s;
   const week=monday(s.clock.day),day=week+5,date=calendar(day);
-  if(day<s.clock.day||day>=dayFromDate(year+1,3,31)||date.season!==year)return s;
+  if(day<s.clock.day||day>=dayFromDate(year+1,3,31)||date.season!==year||isWinterBreak(day)||isCampDay(s,day))return s;
   if(busyWeek(day)||ownFixtures(s).some(m=>monday(m.day)===week))return s;
   if(settings.friendly==='monthly'&&ownFixtures(s).some(m=>s.comps[m.comp]?.code==='friendly'&&calendar(m.day).year===date.year&&calendar(m.day).month===date.month))return s;
-  const others=Object.values(s.schools).filter(p=>p.id!==s.ownSchool&&Number.isFinite(p.power));
+  const others=Object.values(s.schools).filter(p=>p.id!==s.ownSchool&&!p.nationalGuest&&Number.isFinite(p.power));
   others.sort((a,b)=>Math.abs(a.power-ownStrength(s))-Math.abs(b.power-ownStrength(s))||a.id.localeCompare(b.id));
   if(!others.length)return s;
   const away=others[0].id,comp=alloc(s,'c'),id=alloc(s,'m');
@@ -61,7 +76,7 @@ export function changeFriendlyFrequency(state,frequency) {
   const next=structuredClone(state);next.club.coach.friendly=frequency;return syncCoach(next);
 }
 export function goalOptions(state) {
-  const power=ownStrength(state),comps=seasonCompetitions(state);
+  const power=ownStrength(state),comps=seasonCompetitions(state).filter(c=>c.teams.includes(state.ownSchool));
   return ['着実','標準','挑戦'].map((label,i)=>({label,level:i,year:calendar(state.clock.day).season,
     targets:comps.map(c=>{
       if(c.kind==='league'){

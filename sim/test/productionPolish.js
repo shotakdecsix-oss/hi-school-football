@@ -12,7 +12,7 @@ import {abilityValues,sortPlayers} from '../playerPresentation.js';
 import {faceFeatures} from '../../ui/portrait.js';
 import {isPlaceholderSchool} from '../schoolNames.js';
 const raw=unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v9.json',import.meta.url),'utf8'))),before=structuredClone(raw),up=migrate(raw);
-assert.equal(up.meta.schemaVersion,10);assert.deepEqual(raw,before);assert.deepEqual(up.persons,raw.persons);assert.deepEqual(up.matches,raw.matches);assert.deepEqual(up.club,raw.club);
+assert.equal(up.meta.schemaVersion,13);assert.deepEqual(raw,before);assert.deepEqual(up.persons,raw.persons);assert.deepEqual(up.matches,raw.matches);assert.deepEqual(up.club,{...raw.club,training:{...raw.club.training,restThreshold:null}});
 assert.deepEqual(Object.keys(up.schools),Object.keys(raw.schools));assert.equal(new Set(Object.values(up.schools).map(s=>s.name)).size,32);assert.ok(Object.values(up.schools).every(s=>!isPlaceholderSchool(s.name)));
 assert.deepEqual(checkState(up),[]);assert.deepEqual(deserialize(serialize(up)),up);
 const named=structuredClone(raw);named.schools[named.ownSchool].name='独自の校名';assert.equal(migrate(named).schools[named.ownSchool].name,'独自の校名');
@@ -28,7 +28,8 @@ const ready=changeDay(tomorrow,0,automatic);assert.equal(menuForDay(ready,0).int
 assert.throws(()=>changeDay(ready,1,automatic));
 const after=structuredClone(s);after.clock.day=2;after.matches={m1:{home:s.ownSchool,away:'other',day:1}};assert.equal(menuForDay(changeDay(after,2,automatic),2).menu,'rest');
 let routine=changeWeek(newGame(62),Array(7).fill(automatic));const preset=structuredClone(routine.club.training.week);
-for(let i=0;i<7;i++){routine.clock.day++;processTrainingDay(routine,i);}
+for(let i=0;i<12;i++){routine.clock.day++;processTrainingDay(routine,i);}
+assert.equal(routine.inbox[0].day,5);assert.equal(routine.inbox.at(-1).day,12);
 assert.deepEqual(routine.club.training.week,preset);assert.equal(routine.inbox.at(-1).params.menus.manager,undefined);assert.equal(Object.values(routine.inbox.at(-1).params.menus).reduce((a,b)=>a+b)*2,14);
 assert.deepEqual(checkState(routine),[]);assert.deepEqual(deserialize(serialize(routine)),routine);
 console.log('OK おすすめ/重点/手動混在の保存・当日疲労で回復・前日軽め/当日試合/翌日回復・実行14コマ記録と原ルーチン維持');

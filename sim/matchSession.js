@@ -6,6 +6,27 @@ import { validMatchInput } from './friendly.js';
 // 公開イベントの番号（engine/consts.jsの記録形式）。内部のF/Nは読まない。
 export const EVENT = { GOAL: 1, SHOT: 2, HALF: 4, FULL: 5, SAVE: 6, ET: 7, PK: 8, PKK: 9, SUB: 10 };
 export const HZ = 20;
+export function manOfTheMatch(input,events) {
+  const lineups=input.teams.map(t=>t.players.slice()), contributions=new Map();
+  function add(team,slot,key) {
+    const player=lineups[team]?.[slot];
+    if(!player)return;
+    const row=contributions.get(player.id)||{player,team,goals:0,assists:0,saves:0,shots:0};
+    row[key]++;
+    contributions.set(player.id,row);
+  }
+  for(const [,type,team,player,other,flag] of events){
+    if(type===EVENT.SUB&&flag===1){lineups[team][player]=input.teams[team].bench[other];continue;}
+    const slot=player-team*11;
+    if(type===EVENT.GOAL&&!flag){
+      add(team,slot,'goals');add(team,other-team*11,'assists');
+    }else if(type===EVENT.SAVE)add(team,slot,'saves');
+    else if(type===EVENT.SHOT)add(team,slot,'shots');
+  }
+  const score=r=>r.goals*5+r.assists*3+r.saves*1.3+r.shots*.2;
+  return [...contributions.values()].sort((a,b)=>score(b)-score(a)||b.goals-a.goals||b.assists-a.assists||b.saves-a.saves||
+    a.player.id.localeCompare(b.player.id))[0]||null;
+}
 export function participants(input, events) {
   const teams = input.teams.map(t => t.players.slice());
   for (const e of events) if (e[1] === EVENT.SUB && e[5] === 1) teams[e[2]][e[3]] = input.teams[e[2]].bench[e[4]];

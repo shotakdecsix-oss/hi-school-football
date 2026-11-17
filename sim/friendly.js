@@ -7,8 +7,11 @@ import { hash4, hashStr } from '../engine/core/rng.js';
 import { ownPlayers, roleScore, positionScore, primaryPosition, isActivePlayer } from './players.js';
 import { PURPOSE } from './rng.js';
 import { calendar } from './clock.js';
-import { conditionFactor, recordTrainingMatch } from './training.js';
+import { conditionFactor, recordTrainingMatch, matchPlayerStats, emptyMatchStats } from './training.js';
 import {ZONE_ROWS} from './zoneLayout.js';
+import {matchAvailable} from './injuries.js';
+import {NATIONAL_RULES} from './seasonProfile.js';
+import {moodMatchFactor} from './playerMood.js';
 
 // FORMATIONSの役割・左右から、保存済みplay.posの位置へ変換する。
 export function slotPositions(formation) {
@@ -22,22 +25,29 @@ export function engineAbilities(player, pos) {
   // 技術10項目と判断DEC/VIS/OFF/POS/ANT/CMP/CONのみ。運動量・気質・GK・身体は維持。
   return player.play.ab.map((value, i) => Math.min(20,Math.max(0,value / 10 * (i <= AB.CON ? factor : 1) * conditionFactor(player,i))));
 }
-export function automaticLineup(state, formation = '4-4-2', eligible = () => true) {
+export function automaticLineup(state, formation = '4-4-2', eligible = () => true, mode = 'base') {
+  const score = (p,pos) => {
+    const ability = positionScore(p,pos)*positionFactor(p,pos);
+    if (mode==='base') return ability;
+    const {fatigue}=p.play.cond;
+    if (mode==='experience') return (1-fatigue/120)*(1+p.play.pos[pos]/20)/(1+p.play.season.min/180);
+    return selectionScore(p,pos);
+  };
   const pool = ownPlayers(state).filter(isActivePlayer).filter(eligible), selected = [];
-  if (pool.length < 18) throw new Error('出場可能な選手が18人未満です');
+  if (pool.length < 11) throw new Error('出場可能な選手が11人未満です');
   for (const pos of slotPositions(formation)) {
     const available=pool.filter(p=>!selected.includes(p.id));
     const specialized=available.filter(p=>pos==='GK'?primaryPosition(p)==='GK':primaryPosition(p)!=='GK');
     const candidates=specialized.length?specialized:available;
-    candidates.sort((a, b) => selectionScore(b,pos)-selectionScore(a,pos)||a.id.localeCompare(b.id));
+    candidates.sort((a, b) => score(b,pos)-score(a,pos)||a.id.localeCompare(b.id));
     selected.push(candidates[0].id);
   }
   const rest = pool.filter(p => !selected.includes(p.id)).sort((a, b) =>
-    (b.play.pos.GK === 20 ? 1 : 0) - (a.play.pos.GK === 20 ? 1 : 0) || selectionScore(b,primaryPosition(b))-selectionScore(a,primaryPosition(a)));
+    (b.play.pos.GK === 20 ? 1 : 0) - (a.play.pos.GK === 20 ? 1 : 0) || score(b,primaryPosition(b))-score(a,primaryPosition(a)));
   const reserveGK = rest.find(p => p.play.pos.GK === 20);
   return [...selected, ...(reserveGK ? [reserveGK.id] : []), ...rest.filter(p => p.play.pos.GK !== 20).map(p => p.id)].slice(0, 18);
 }
-export const selectionScore=(p,pos)=>positionScore(p,pos)*positionFactor(p,pos)*(1-p.play.cond.fatigue/150)*(1+p.play.cond.form*.03);
+export const selectionScore=(p,pos)=>positionScore(p,pos)*positionFactor(p,pos)*(1-p.play.cond.fatigue/150)*(1+p.play.cond.form*.03)*moodMatchFactor(p);
 export function baseSetup(state, eligible = () => true) {
   const tactic = state.club.tactics.find(t => t.id === state.club.lineup.tactic);
   const formation = tactic?.shape?.def || '4-4-2';
@@ -46,11 +56,13 @@ export function baseSetup(state, eligible = () => true) {
     selection: saved.length === 18 && new Set(saved).size === 18 && saved.every(id => state.persons[id]?.school === state.ownSchool && isActivePlayer(state.persons[id]) && eligible(state.persons[id]))
       ? saved : automaticLineup(state, formation, eligible) };
 }
-export function validateSetup(state, setup) {
+export function validateSetup(state, setup, match=false) {
   slotPositions(setup.formation);
   if(!validZones(setup.zones,state.meta.schemaVersion<9?10:ZONE_ROWS))throw new Error('ゾーン配置が不正です');
-  if (!Array.isArray(setup.selection) || setup.selection.length !== 18 || new Set(setup.selection).size !== 18 ||
-      setup.selection.some(id => state.persons[id]?.school !== state.ownSchool || !state.persons[id]?.play || !isActivePlayer(state.persons[id]))) throw new Error('出場可能な先発11人・控え7人を重複なく選んでください');
+  const min=match?11:18;
+  if (!Array.isArray(setup.selection) || setup.selection.length<min || setup.selection.length>18 || new Set(setup.selection).size!==setup.selection.length ||
+      setup.selection.some(id=>state.persons[id]?.school!==state.ownSchool||!state.persons[id]?.play||!isActivePlayer(state.persons[id])||
+        match&&!matchAvailable(state.persons[id],state.clock.day))) throw new Error(match?'出場可能な先発11人と控えを重複なく選んでください':'出場可能な先発11人・控え7人を重複なく選んでください');
 }
 export function saveBaseSetup(state, setup) {
   validateSetup(state, setup);
@@ -62,7 +74,7 @@ export function saveBaseSetup(state, setup) {
   return next;
 }
 export function prepareFriendly(state, setup) {
-  validateSetup(state, setup);
+  validateSetup(state, setup,true);
   const id = `m${state.meta.nextId.m.toString(36)}`;
   const seed = hash4(state.meta.seed, PURPOSE.match, hashStr(id), state.clock.day);
   const positions = slotPositions(setup.formation);
@@ -108,7 +120,7 @@ export function matchRecord(result) {
     sum: { ev: result.events.map(e => e.slice()), st: { shots: result.shots, passes: null, possession: null }, pl: [] } };
 }
 export function validRules(rules) {
-  return !!rules && Object.values(RULES).some(r => ['half','et','pk','ko','subs','subTimes'].every(k => r[k] === rules[k]));
+  return !!rules && [...Object.values(RULES),...NATIONAL_RULES].some(r => ['half','et','pk','ko','subs','subTimes'].every(k => r[k] === rules[k]));
 }
 export function replayInput(record) {
   const input = record?.own?.input;
@@ -118,6 +130,21 @@ export function replayInput(record) {
       input.changes.some(c => !Array.isArray(c) || c.length !== 2 || !c[1] || typeof c[1] !== 'object')) return null;
   return { seed: record.own.seed, teams: input.lineups.map((t, i) => ({ ...t, tactics: input.tactics[i] })),
     changes: input.changes.map(([t, action]) => ({ ...action, t })), rules: input.rules };
+}
+export function officialPlayerStats(state,year=null) {
+  const totals=new Map();
+  for(const record of Object.values(state.matches)) {
+    const comp=state.comps[record.comp];
+    if(!comp?.profile||!record.res||!record.own?.sum?.ev||(year!==null&&comp.season!==year))continue;
+    const input=replayInput(record);
+    if(!input?.rules)continue;
+    for(const [id,stats] of matchPlayerStats(input,record.own.sum.ev)) {
+      const sum=totals.get(id)||emptyMatchStats();
+      for(const key of Object.keys(sum))sum[key]+=stats[key];
+      totals.set(id,sum);
+    }
+  }
+  return totals;
 }
 export function validMatchSummary(sum, input) {
   return !!sum && Array.isArray(sum.ev) && sum.ev.every(e => Array.isArray(e) && e.length >= 2 &&

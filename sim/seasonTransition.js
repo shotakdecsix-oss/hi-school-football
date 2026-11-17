@@ -3,7 +3,7 @@ import {createSeason,seasonCompetitions} from './competitions.js';
 import {seasonEnded,seasonReview,processReports} from './seasonReview.js';
 import {ownPlayers,addPlayers,assignSquads,primaryPosition} from './players.js';
 import {processTrainingDay,initializePlayerTraining} from './training.js';
-import {addGenerationNotice} from './generation.js';
+import {addGenerationNotice,graduateCareer} from './generation.js';
 import {baseSetup,saveBaseSetup} from './friendly.js';
 import {NAME_MATERIALS} from './materials.js';
 import {ensureCandidates,enrollRecruits} from './recruiting.js';
@@ -31,7 +31,7 @@ export function startNextSeason(state) {
   const graduates=ownPlayers(next).filter(p=>p.grade===3).map(p=>p.id);
   for(const id of graduates){
     const p=next.persons[id];p.status='graduate';p.school=null;p.grade=null;
-    p.life.now={kind:'graduate',org:null,role:'undecided'};
+    p.life.now=graduateCareer(p);
     p.life.log.push([year,'graduation',{day:state.clock.day,school:state.ownSchool}]);
     delete next.club.training.progress[id];delete next.club.training.baseline[id];
   }

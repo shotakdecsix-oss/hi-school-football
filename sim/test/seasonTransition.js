@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {newGame} from '../state.js';
 import {calendar,dayFromDate} from '../clock.js';
-import {createSeason,dueMatch,resolveOtherMatches,seasonCompetitions,processRetirement,prepareOfficial,completeOfficial} from '../competitions.js';
+import {createSeason,dueMatch,resolveOtherMatches,seasonCompetitions,processRetirement,prepareOfficial,completeOfficial,eligibleFor} from '../competitions.js';
 import {advanceDay} from '../advance.js';
 import {seasonEnded} from '../seasonReview.js';
 import {readReports} from './reportHelpers.js';
@@ -39,8 +39,8 @@ export function finishYear(initial,{lose=false}={}){
   return readReports(s);
 }
 const legacy=unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v4.json',import.meta.url),'utf8'))),old=structuredClone(legacy);
-const migrated=migrate(legacy);assert.equal(migrated.meta.schemaVersion,10);const expected=structuredClone(legacy);expected.meta.schemaVersion=10;expected.recruit.year=2026;expected.club.coach={friendly:"monthly",goal:null};expected.club.training.week=expected.club.training.week.map(e=>({...e,pm:{menu:e.menu,intensity:e.intensity}}));upgradeSchoolNames(expected);assert.deepEqual(migrated,expected);assert.deepEqual(legacy,old);
-assert.deepEqual(migrated.persons,newGame(40001).persons);assert.deepEqual(checkState(migrated),[]);
+const migrated=migrate(legacy);assert.equal(migrated.meta.schemaVersion,13);const expected=structuredClone(legacy);expected.meta.schemaVersion=13;expected.club.training.restThreshold=null;expected.recruit.year=2026;expected.club.coach={friendly:"monthly",goal:null};expected.club.training.week=expected.club.training.week.map(e=>({...e,pm:{menu:e.menu,intensity:e.intensity}}));upgradeSchoolNames(expected);assert.deepEqual(migrated,expected);assert.deepEqual(legacy,old);
+assert.deepEqual(migrated.persons,legacy.persons);assert.deepEqual(checkState(migrated),[]);
 console.log('OK v4→v5は日付・人物・練習・過去試合を保持し過去の引退/卒業を捏造しない');
 
 let state=createSeason(newGame(100021));const initial=structuredClone(state), originalIds=ownPlayers(state).map(p=>p.id);
@@ -84,14 +84,15 @@ assert.ok(originalIds.every(id=>state.persons[id].status==='graduate'));
 assert.equal(state.archive.seasons.length,3);assert.equal(new Set(Object.keys(state.persons)).size,108);
 assert.deepEqual(state.matches[past.id],past);
 const replay=new MatchSession(replayInput(state.matches[past.id]));replay.advance(Infinity);assert.equal(replay.result().check,past.own.check);
-assert.equal(seasonCompetitions(state).length,4);assert.equal(Object.keys(state.comps).length,17);
+assert.equal(seasonCompetitions(state).length,4);assert.equal(Object.keys(state.comps).length,23);
 console.log('OK 3回の年度更新・うるう年・全初期世代の卒業・過去の実エンジン試合の再生一致・今季と過年度の分離');
 
 // 翌年度最初の公式戦も本物のエンジンへ接続する。
 let playable=readReports(next);
 while(!dueMatch(playable))playable=advanceDay(readReports(playable)).state;
-const setup=baseSetup(playable),freshman=ownPlayers(playable).find(p=>p.grade===1);
-if(!setup.selection.includes(freshman.id))setup.selection[17]=freshman.id;
+const fixture=dueMatch(playable),eligible=eligibleFor(playable,fixture);
+const setup=baseSetup(playable,eligible),freshman=ownPlayers(playable).find(p=>p.grade===1&&eligible(p));
+if(!setup.selection.includes(freshman.id))setup.selection[setup.selection.length-1]=freshman.id;
 const official=prepareOfficial(playable,setup,dueMatch(playable).id),match=new MatchSession(official.input);
 match.advance(Infinity);const finished=completeOfficial(playable,official,match.result());assert.deepEqual(checkState(finished),[]);
 assert.equal(finished.comps[finished.matches[official.id].comp].season,2027);

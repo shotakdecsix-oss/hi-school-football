@@ -18,6 +18,7 @@ p { margin: 8px 0; }
 .title-actions { display: grid; gap: 12px; }
 .title-actions button { width: 100%; }
 .shell { height: 100dvh; display: grid; grid-template: 34px minmax(0, 1fr) 64px / 64px minmax(260px, .95fr) minmax(300px, 1.05fr); padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+.bar-next { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .bar { grid-column: 2 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 14px; border-bottom: 1px solid #e8f2e214; font-size: 12px; white-space: nowrap; }
 .nav { grid-row: 1 / 4; padding: 8px 6px; border-right: 1px solid #e8f2e214; background: #06100c; display: flex; flex-direction: column; gap: 4px; overflow: auto; }
 .nav button { padding: 4px; min-height: 52px; flex: none; background: transparent; border-color: transparent; color: #9fb3a6; font-size: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }

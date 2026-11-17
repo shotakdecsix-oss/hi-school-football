@@ -13,8 +13,8 @@ export function acknowledgeReport(state,id) {
   item.done=true; return next;
 }
 // 期間は開始日を含み終了日を含まない。試合は実際に確定した結果のみ集計。
-export function periodSummary(state,from,to) {
-  const games=Object.values(state.matches).filter(m=>isOwnMatch(state,m)&&m.res&&m.day>=from&&m.day<to);
+export function periodSummary(state,from,to,officialOnly=false) {
+  const games=Object.values(state.matches).filter(m=>isOwnMatch(state,m)&&m.res&&m.day>=from&&m.day<to&&(!officialOnly||state.comps[m.comp]?.profile));
   const tally={played:games.length,win:0,draw:0,loss:0,gf:0,ga:0,pkWin:0,pkLoss:0};
   for(const m of games) {
     const k=m.home===state.ownSchool?0:1, goals=[m.res.h,m.res.a], gf=goals[k],ga=goals[1-k];
@@ -32,7 +32,8 @@ export function processReports(state,beforeDay) {
   const before=calendar(beforeDay), after=calendar(state.clock.day);
   for(const e of state.inbox) if(e.kind==='growth'&&e.day===state.clock.day) {
     e.need=true;
-    e.params.summary=periodSummary(state,Math.max(state.club.training.startedDay,e.day-7),e.day);
+    const days=Object.values(e.params.menus).reduce((sum,n)=>sum+n,0);
+    e.params.summary=periodSummary(state,Math.max(state.club.training.startedDay,e.day-days),e.day);
   }
   if(before.month!==after.month) {
     const from=dayFromDate(before.year,before.month,1), to=state.clock.day;
@@ -41,7 +42,7 @@ export function processReports(state,beforeDay) {
   }
 }
 export function seasonReview(state,year=calendar(state.clock.day).season) {
-  const summary=periodSummary(state,dayFromDate(year,4,1),Math.min(state.clock.day+1,dayFromDate(year+1,3,31)+1));
+  const summary=periodSummary(state,dayFromDate(year,4,1),Math.min(state.clock.day+1,dayFromDate(year+1,3,31)+1),true);
   const competitions=seasonCompetitions(state,year).map(c=>({id:c.id,name:c.name,status:c.status,
     rank:c.kind==='league'?c.table.findIndex(r=>r[0]===state.ownSchool)+1:null,
     champion:c.champion===state.ownSchool,

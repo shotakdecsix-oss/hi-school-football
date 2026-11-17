@@ -1,5 +1,17 @@
 import { RULES } from '../data/rules.js';
 
+export const NATIONAL_RULES=[
+  {...RULES.sensyuken,et:0},
+  {...RULES.sensyuken,half:45,et:0},
+  {...RULES.sensyuken,half:45}
+];
+export const WINTER_CUPS={
+  national:{name:'全国選手権（試験版）',dates:[[1,4],[1,9],[1,11]],rules:NATIONAL_RULES[0],
+    roundRules:NATIONAL_RULES, source:'https://www.jfa.jp/news/00036941/'},
+  winterKanto:{name:'冬の関東大会県予選（試験版）',dates:[[1,16],[1,30],[2,7]],rules:RULES.interhigh,maxGrade:2,
+    source:'https://kanagawa-fa.gr.jp/wp-content/uploads/2026/04/r08_keikaku.pdf?20260406='}
+};
+
 // 動作確認用。実際の校数・地区配分・K1〜K6を表す設定ではない。
 // 実規模化ではここを公式資料に基づく学校・チーム・大会定義へ置き換える。
 export const TEST_PROFILE = {

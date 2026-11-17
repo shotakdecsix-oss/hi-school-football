@@ -64,13 +64,23 @@ export function addPlayers(state,materials,schoolId,grades,year,roles=null) {
     const strengths = IMPORTANT[role].map(k => AB[k]);
     const best = strengths[random(P.strength, 0, 0, strengths.length - 1)];
     const weak = random(P.weakness, 0, 0, 26);
-    const base = random(P.ability, 100, 40, 55) + (grade - 2) * 4;
+    const varied=state.meta.schemaVersion>=12;
+    const base = random(P.ability, 100, varied?33:40, varied?63:55) + (grade - 2) * 4;
+    const profile=varied?random(P.strength,1,0,4):-1;
+    const signatures=[
+      ['SHT','OFF','CRS','SET'],['PAS','LNG','TRP','DRI','VIS'],['TCK','MRK','POS','ANT'],
+      ['SPD','ACC','AGI','STR','JMP'],['STM','WRK','CMP','CON','LDR']
+    ];
     const ab = Array.from({ length: NAB }, (_, k) => {
       if (k >= AB.GKR && role !== 'GK') return random(P.ability, k, 10, 25);
       let value = base + random(P.ability, k, -18, 18) + (strengths.includes(k) ? 12 : 0);
+      if(varied){
+        if(signatures[profile].some(key=>AB[key]===k))value+=16;
+        if(signatures[(profile+2)%signatures.length].some(key=>AB[key]===k))value-=10;
+      }
       if (k === best) value += 20;
       if (k === weak) value -= 20;
-      return clamp(value, 10, 105);
+      return clamp(value, 10, varied?125:105);
     });
     const pos = Object.fromEntries(POSITIONS.map((p, k) => [p, p === role ? 20 :
       p === 'GK' || role === 'GK' ? 0 : random(P.position, k, 1, 7)]));

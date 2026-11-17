@@ -1,3 +1,5 @@
+.match-award { display: flex; align-items: center; gap: 12px; padding: 10px; background: #1d392a; border-radius: 8px; }
+.match-award p { margin: 4px 0 0; }
 select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8px; font: inherit; color: inherit; background: #163026; border: 1px solid #49615a; border-radius: 8px; }
 .match-hub { grid-column: 2 / -1; grid-row: 2; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(220px, 1fr); gap: 10px; padding: 10px; min-height: 0; }
 .setup-list, .setup-details { margin: 0; min-width: 0; overflow: auto; }

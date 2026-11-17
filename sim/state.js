@@ -2,7 +2,7 @@ import { NAME_MATERIALS } from './materials.js';
 import { addOwnSquad } from './players.js';
 import { initializeTraining } from './training.js';
 import {initializeRecruiting} from './recruiting.js';
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 13;
 export function newGame(seed, start = { pref: 'kanagawa', schoolKind: 'public', level: 'weak' }) {
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('種が不正です');
   if (start.pref !== 'kanagawa' || start.schoolKind !== 'public' || start.level !== 'weak') throw new Error('開始条件は神奈川・公立・弱小です');

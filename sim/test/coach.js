@@ -11,13 +11,13 @@ import {baseSetup,selectionScore} from '../friendly.js';
 import {ownPlayers} from '../players.js';
 import {readReports} from './reportHelpers.js';
 import {MatchSession} from '../matchSession.js';
-import {calendar} from '../clock.js';
+import {calendar,dayFromDate} from '../clock.js';
 import {zoneCoverage,region} from '../zoneLayout.js';
 import {tabTo6} from '../../render/zoneedit.js';
 import {startNextSeason} from '../seasonTransition.js';
 
 const old=unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v7.json',import.meta.url),'utf8'))),before=structuredClone(old),up=migrate(old);
-assert.equal(up.meta.schemaVersion,10);assert.deepEqual(up.persons,old.persons);assert.deepEqual(up.matches,old.matches);assert.deepEqual(up.club.training,old.club.training);assert.deepEqual(old,before);
+assert.equal(up.meta.schemaVersion,13);assert.deepEqual(up.persons,old.persons);assert.deepEqual(up.matches,old.matches);assert.deepEqual(up.club.training,{...old.club.training,restThreshold:null});assert.deepEqual(old,before);
 assert.deepEqual(up.club.coach,{friendly:'monthly',goal:null});assert.deepEqual(deserialize(serialize(up)),up);
 const initial=createSeason(newGame(81)),original=structuredClone(initial),planned=syncCoach(initial);
 assert.deepEqual(initial,original);assert.deepEqual(syncCoach(planned),planned);assert.deepEqual(checkState(planned),[]);
@@ -25,6 +25,15 @@ const practice=ownFixtures(planned).find(m=>m.autoPractice);assert.ok(practice);
 const none=changeFriendlyFrequency(planned,'none');assert.ok(!none.matches[practice.id]);assert.ok(!none.comps[practice.comp]);assert.ok(planned.matches[practice.id]);
 const conflict=structuredClone(planned),official=ownFixtures(conflict).find(m=>conflict.comps[m.comp].profile);official.day=practice.day+1;
 assert.ok(!syncCoach(conflict).matches[practice.id]); // 勝ち上がり等で同じ週へ追加された場合もキャンセル。
+const holiday=structuredClone(planned);
+holiday.clock.day=dayFromDate(2026,12,29);
+holiday.club.coach.friendly='weekly';
+holiday.matches[practice.id].day=dayFromDate(2027,1,2);
+assert.ok(!ownFixtures(syncCoach(holiday)).some(m=>m.autoPractice&&m.day>=holiday.clock.day));
+holiday.clock.day=dayFromDate(2027,1,4);
+delete holiday.matches[practice.id];
+delete holiday.comps[practice.comp];
+assert.ok(ownFixtures(syncCoach(holiday)).some(m=>m.autoPractice&&m.day===dayFromDate(2027,1,9)));
 const person=ownPlayers(initial)[1],fresh=structuredClone(person),tired=structuredClone(person);fresh.play.cond.fatigue=0;tired.play.cond.fatigue=90;
 assert.ok(selectionScore(fresh,'CB')>selectionScore(tired,'CB'));tired.play.cond.fatigue=0;tired.play.cond.form=-3;fresh.play.cond.form=3;assert.ok(selectionScore(fresh,'CB')>selectionScore(tired,'CB'));
 assert.ok(orderedPlayers(ownPlayers(initial)).slice(0,12).every(p=>p.grade===3));assert.equal(orderedPlayers(ownPlayers(initial),'位置')[0].play.pos.GK,20);
@@ -36,8 +45,8 @@ assert.ok(growthMark(1).includes('↑'));assert.ok(growthMark(3).includes('↑�
 console.log('OK v7→v8・月1の予約/重複防止/頻度なし/公式戦優先・目標選択・能力/適性/疲労/調子の選出・カバー四角と5×6の計算');
 const old8=unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v8.json',import.meta.url),'utf8'))),old8copy=structuredClone(old8),next9=migrate(old8);
 assert.deepEqual(checkState(old8),[]); // IndexedDBは移行前の形式も検査してからbackupする。
-assert.equal(next9.meta.schemaVersion,10);assert.deepEqual(next9.club.tactics[0].zones,tabTo6(old8.club.tactics[0].zones));
-assert.deepEqual(next9.persons,old8.persons);assert.deepEqual(next9.matches,old8.matches);assert.deepEqual(next9.club.training,old8.club.training);assert.deepEqual(old8,old8copy);
+assert.equal(next9.meta.schemaVersion,13);assert.deepEqual(next9.club.tactics[0].zones,tabTo6(old8.club.tactics[0].zones));
+assert.deepEqual(next9.persons,old8.persons);assert.deepEqual(next9.matches,old8.matches);assert.deepEqual(next9.club.training,{...old8.club.training,restThreshold:null});assert.deepEqual(old8,old8copy);
 assert.deepEqual(checkState(next9),[]);assert.deepEqual(deserialize(serialize(next9)),next9);
 console.log('OK v8→v9は公開変換で基本戦術だけを5×6へ移行、既存能力/練習/試合は保持');
 

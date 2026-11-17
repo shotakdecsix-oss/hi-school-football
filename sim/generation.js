@@ -1,9 +1,18 @@
 import {calendar} from './clock.js';
-import {ownPlayers,isActivePlayer,assignSquads} from './players.js';
+import {ownPlayers,isActivePlayer,assignSquads,roleScore} from './players.js';
 
-export function addGenerationNotice(state,kind,params) {
+export const careerLabel=player=>({universityFootball:'大学サッカー',communityFootball:'社会人サッカー',
+  university:'大学進学',vocational:'専門学校進学',employment:'就職',undecided:'未定'}[player.life?.now?.role]||'未定');
+export function graduateCareer(player) {
+  const ability=roleScore(player),{amb,acad}=player.pers;
+  if(ability>=83&&amb>=50)return {kind:'graduate',org:null,role:'universityFootball'};
+  if(ability>=72&&amb>=55)return {kind:'graduate',org:null,role:'communityFootball'};
+  return {kind:'graduate',org:null,role:acad>=57?'university':acad>=44?'vocational':'employment'};
+}
+
+export function addGenerationNotice(state,kind,params,need=true) {
   let id;do{id=`e${(state.meta.nextId.e++).toString(36)}`;}while(state.inbox.some(e=>e.id===id));
-  state.inbox.push({id,day:state.clock.day,kind,params,need:true,done:false});
+  state.inbox.push({id,day:state.clock.day,kind,params,need,done:false});
 }
 // 人物は在学のまま残し、出場資格だけを終了する。総体後の個別早期引退は後続。
 export function retireSeniors(state) {

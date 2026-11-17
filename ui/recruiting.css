@@ -1,3 +1,4 @@
+.scouting-ranges { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px 10px; margin: 8px 0; font-size: 12px; }
 .recruit-layout {grid-column:2/-1;display:grid;grid-template-columns:minmax(240px,.9fr) minmax(280px,1.1fr);min-height:0;gap:10px;padding:10px 12px;}
 .recruit-list,.recruit-detail {min-width:0;overflow:auto;margin:0;}
 .recruit-candidate {display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;text-align:left;margin:5px 0;padding:8px;}

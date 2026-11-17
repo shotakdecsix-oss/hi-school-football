@@ -10,6 +10,7 @@ import {injured,recordInjuries} from './injuries.js';
 import {isCampDay,recordCampDay} from './clubActivities.js';
 import {moodTrainingFactor,moodMatchFactor,moodAffectsAbility,reviewPlayerMood} from './playerMood.js';
 import {focusKeys} from './trainingFocus.js';
+import {recordTeamGrowth,playerBreakthrough} from './growthTracking.js';
 import {slotPositions} from './friendly.js';
 
 const menu = (name, load, weights, gk = {}) => ({ name, load, weights, gk });
@@ -133,12 +134,14 @@ export function loadPattern(state,name) {
   if (!p) throw new Error('保存パターンがありません');
   return changeWeek(state,p.week);
 }
-function weightFor(p,entry,k) {
-  const m=MENUS[entry.menu], isGK=primaryPosition(p)==='GK', key=Object.keys(AB)[k];
-  if (!isGK && k>=AB.GKR) return 0;
-  if (isGK && Object.hasOwn(m.gk,key)) return m.gk[key];
-  if (isGK && k<AB.SPD && !['PAS','LNG','TRP','DEC','VIS','POS','ANT','CMP','CON','WRK','AGG','LDR'].includes(key)) return 0;
-  return m.weights[key] || 0;
+const abilityKeys=Object.keys(AB),keeperFieldKeys=new Set(['PAS','LNG','TRP','DEC','VIS','POS','ANT','CMP','CON','WRK','AGG','LDR']);
+function applicableAbility(keeper,k) {
+  return keeper?k>=AB.SPD||keeperFieldKeys.has(abilityKeys[k]):k<AB.GKR;
+}
+function weightFor(keeper,entry,k) {
+  const m=MENUS[entry.menu],key=abilityKeys[k];
+  if(keeper&&Object.hasOwn(m.gk,key))return m.gk[key];
+  return applicableAbility(keeper,k)?m.weights[key]||0:0;
 }
 // 1日分を終えて翌日に進むときに呼ぶ。時刻や乱数の呼出順には依存しない。
 export function processTrainingDay(state,day) {
@@ -146,7 +149,11 @@ export function processTrainingDay(state,day) {
   if (!t.week || day<=t.lastDay) return;
   if (day!==t.lastDay+1) throw new Error('練習日の連続性が崩れました');
   const entry=menuForDay(state,day);
-  if(state.meta.schemaVersion>=12)t.ratingSnapshot??=squadRatings(ownPlayers(state));
+  if(!state.archive.growth.team?.length)recordTeamGrowth(state,day);
+  if(state.meta.schemaVersion>=12&&(t.ratingSnapshot===undefined||state.meta.schemaVersion>=16&&t.ratingModel!==16)){
+    t.ratingSnapshot=squadRatings(ownPlayers(state));
+    if(state.meta.schemaVersion>=16)t.ratingModel=16;
+  }
   const parts=sessions(entry);
   const restIds=new Set(individualRestPlayers(state,entry,day).map(p=>p.id));
   const participants=[];
@@ -159,12 +166,17 @@ export function processTrainingDay(state,day) {
     else {
       const quality=trainingFatigueFactor(cond.fatigue)*moodTrainingFactor(p,day), work=.5+p.pers.work/100;
       const focus=focusKeys(p.play.focus,p).map(key=>AB[key]);
+      const keeper=primaryPosition(p)==='GK',instruction=cond.instruction?.until>day?cond.instruction.ability:-1;
       const timing=p.growth==='early' ? [1.2,1,.8][p.grade-1] : p.growth==='late' ? [.8,1,1.2][p.grade-1] : 1;
       for(let k=0;k<NAB;k++) {
         const cap=Math.max(t.baseline[p.id][k],p.pot), room=clamp((cap-p.play.ab[k])/30,0,1.25);
         const weight=parts.reduce((sum,e)=>{
           const extra=focus.includes(k)&&e.menu!=='rest'&&e.menu!=='camp'?48/focus.length:0;
-          return sum+(weightFor(p,e,k)+extra)*INTENSITIES[e.intensity].gain/2;
+          const training=e.menu!=='rest';
+          const foundation=state.meta.schemaVersion>=16&&training&&applicableAbility(keeper,k)?42:0;
+          const individual=training&&k===instruction?65:0;
+          const specific=weightFor(keeper,e,k)*(state.meta.schemaVersion>=16?1.12:1);
+          return sum+(specific+foundation+extra+individual)*INTENSITIES[e.intensity].gain/2;
         },0);
         progress.points[k]+=Math.round(weight*100*quality*work*timing*room);
       }
@@ -184,7 +196,7 @@ export function processTrainingDay(state,day) {
   if (calendar(state.clock.day).weekday===1 || loggedDays>=7) growWeek(state);
 }
 function growWeek(state) {
-  const t=state.club.training, changes=[];
+  const t=state.club.training, changes=[],breakthroughs=[];
   const day=state.clock.day;
   const from=day-Object.values(t.weekLog).reduce((a,b)=>a+b,0);
   const games=Object.values(state.matches).filter(m=>m.own&&m.res&&m.day>=from&&m.day<day&&
@@ -193,11 +205,13 @@ function growWeek(state) {
   for(const p of ownPlayers(state)) {
     const progress=t.progress[p.id];
     if(!isActivePlayer(p)){progress.points=zeroes();progress.weekMinutes=0;continue;}
+    const breakthrough=playerBreakthrough(state,p,progress,day);
+    if(breakthrough)breakthroughs.push({id:p.id,trigger:breakthrough.trigger});
     for(let k=0;k<NAB;k++) {
       progress.bank[k]+=progress.points[k]*6; // 1,000,000で保存能力の1（表示0.1）
       const increase=Math.floor(progress.bank[k]/1000000), before=p.play.ab[k];
       const cap=clamp(Math.max(before,t.baseline[p.id][k],p.pot),0,200);
-      p.play.ab[k]=Math.min(cap,before+increase);
+      p.play.ab[k]=Math.min(cap,before+increase+(breakthrough?.gains.get(k)??0));
       progress.bank[k]%=1000000; progress.points[k]=0;
       if (p.play.ab[k]!==before) changes.push([p.id,k,before,p.play.ab[k]]);
     }
@@ -219,6 +233,8 @@ function growWeek(state) {
   }):[];
   if(current)t.ratingSnapshot=current;
   state.inbox.push({id,day:state.clock.day,kind:'growth',params:{changes,menus:{...t.weekLog},...(ratings.length?{ratings}:{})},need:false,done:false});
+  if(breakthroughs.length)state.inbox.at(-1).params.breakthroughs=breakthroughs;
+  recordTeamGrowth(state,day);
   t.weekLog={};
 }
 // 保存済み入力を変えず、出場実績・試合による疲労・成長用の経験だけを世界へ加える。

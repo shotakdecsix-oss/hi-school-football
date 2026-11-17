@@ -63,7 +63,7 @@ await test('v1セーブを原本・日付を保って移行し、旧版と同じ
   const fixture = JSON.parse(await readFile(new URL('../fixtures/v1.json', import.meta.url), 'utf8'));
   const before = unpackRaw(fixture); before.clock.day = 120;
   const upgraded = migrate(before);
-  assert.equal(upgraded.meta.schemaVersion, 15); assert.equal(before.meta.schemaVersion, 1);
+  assert.equal(upgraded.meta.schemaVersion, 16); assert.equal(before.meta.schemaVersion, 1);
   assert.equal(upgraded.clock.day, 120); assert.deepEqual(checkState(upgraded), []);
   assert.deepEqual(upgraded.persons, migrate(before,11).persons);
   assert.equal(fixture.meta.schemaVersion, 1); assert.deepEqual(fixture.world.persons, {});
@@ -126,6 +126,7 @@ await import('./playtestFollowup.js');
 await import('./playerMood.js');
 await import('./playtestPolish.js');
 await import('./saveAndPlayerExperience.js');
+await import('./growthAndScouting.js');
 await import('./pwa.js');
 await import('./refreshPwa.js');
 console.log(`PASS ${passed} core groups + friendly/competition/training integration`);

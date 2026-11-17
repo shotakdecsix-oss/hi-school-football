@@ -30,7 +30,7 @@ export function automaticLineup(state, formation = '4-4-2', eligible = () => tru
     const ability = positionScore(p,pos)*positionFactor(p,pos);
     if (mode==='base') return ability;
     const {fatigue}=p.play.cond;
-    if (mode==='experience') return (1-fatigue/120)*(1+p.play.pos[pos]/20)/(1+p.play.season.min/180);
+    if (mode==='experience') return (1-fatigue/120)*(1+p.play.pos[pos]/20)/(1+p.play.season.min/180)*(1+(p.play.cond.concerns?.playingTime??0)/40);
     return selectionScore(p,pos);
   };
   const pool = ownPlayers(state).filter(isActivePlayer).filter(eligible), selected = [];

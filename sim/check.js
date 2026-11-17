@@ -5,6 +5,7 @@ import {validPeriodSummary} from './seasonReview.js';
 import {validGenerationNotice} from './generation.js';
 import {validateRecruiting} from './recruiting.js';
 import {validateCoach} from './coach.js';
+import {validTeamGrowth} from './growthTracking.js';
 import {validateInjury,INJURIES} from './injuries.js';
 import {validPlayerMood} from './playerMood.js';
 import {validFocus} from './trainingFocus.js';
@@ -58,10 +59,11 @@ export function checkState(s) {
       if (!object(play.cond) || !Number.isFinite(play.cond.form) || !Number.isFinite(play.cond.fatigue) || play.cond.fatigue < 0 || play.cond.fatigue > 100) errors.push('状態が不正です');
       if(s.meta.schemaVersion>=12&&!validateInjury(play.cond?.injury))errors.push('怪我の記録が不正です');
       if(s.meta.schemaVersion>=13&&!validPlayerMood(play.cond))errors.push('意欲・不満の記録が不正です');
+      if(play.breakthroughDay!==undefined&&(!Number.isInteger(play.breakthroughDay)||play.breakthroughDay<0||play.breakthroughDay>s.clock.day))errors.push('飛躍の記録が不正です');
       if(play.focus!==undefined&&!validFocus(play.focus))errors.push('個人の重点テーマが不正です');
       if(play.interactions!==undefined&&(!Array.isArray(play.interactions)||play.interactions.some((e,i,list)=>!object(e)||
         !Number.isInteger(e.day)||e.day<0||e.day>s.clock.day||i>0&&e.day<=list[i-1]?.day||
-        !Object.hasOwn(ACTIONS,e.kind)||e.kind==='camp'||typeof e.said!=='string'||e.said.length>100||
+        !Object.hasOwn(ACTIONS,e.kind)||e.kind==='camp'||typeof e.said!=='string'||e.said.length>100||e.reversal!==undefined&&(e.kind!=='challenge'||e.reversal!==true)||
         (e.kind==='instruction'? !Number.isInteger(e.ability)||e.ability<0||e.ability>=32 : e.ability!==undefined))))errors.push('やり取りの履歴が不正です');
     }
   }
@@ -116,7 +118,7 @@ export function checkState(s) {
     }
   }
   if (!Array.isArray(s.recruit.pool) || !Array.isArray(s.archive.seasons) ||
-      !object(s.archive.records) || !object(s.archive.numbers) || !object(s.archive.growth) || !object(s.archive.replays)) errors.push('未使用の入れ物が不正です');
+      !object(s.archive.records) || !object(s.archive.numbers) || !object(s.archive.growth) || !validTeamGrowth(s.archive.growth?.team,s.clock.day) || !object(s.archive.replays)) errors.push('未使用の入れ物が不正です');
   if(s.meta.schemaVersion>=4 && !validateTraining(s)) errors.push('練習・成長の記録が不正です');
   if(s.meta.schemaVersion>=6&&!validateRecruiting(s))errors.push('視察・勧誘の記録が不正です');
   if(s.meta.schemaVersion>=8&&!validateCoach(s))errors.push('監督の設定・目標が不正です');
@@ -145,6 +147,9 @@ export function checkState(s) {
       !Number.isInteger(item.params.attended)||item.params.attended<item.params.players.length))errors.push('合宿の報告が不正です');
     if(item?.kind==='birthday'&&(!Array.isArray(item.params?.players)||!item.params.players.length||
       !item.params.players.every(id=>s.persons[id])))errors.push('誕生日の報告が不正です');
+    if(item?.kind==='growth'&&item.params?.breakthroughs!==undefined&&(!Array.isArray(item.params.breakthroughs)||item.params.breakthroughs.some(b=>!s.persons[b?.id]||!['training','match','challenge','spontaneous'].includes(b.trigger))))errors.push('飛躍報告が不正です');
+    if(item?.kind==='growth'&&item.params?.breakthroughSeen!==undefined&&
+      (item.params.breakthroughSeen!==true||!item.params.breakthroughs?.length))errors.push('飛躍通知の確認状態が不正です');
     if(item?.kind==='growth'&&item.params?.ratings!==undefined){
       const valid=pair=>Array.isArray(pair)&&pair.length===2&&(pair[0]===null||Number.isInteger(pair[0])&&pair[0]>=1&&pair[0]<=5)&&
         typeof pair[1]==='string'&&/^[SABCDEFG]$/.test(pair[1]);

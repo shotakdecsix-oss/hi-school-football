@@ -128,7 +128,7 @@ console.log('OK 交代前後の出場分・得点/アシスト・出場者の疲
 const fixture=JSON.parse(await readFile(new URL('../fixtures/v3.json',import.meta.url),'utf8'));
 const old=unpackRaw(fixture);old.clock.day=120;
 const migrated=migrate(old);
-assert.equal(migrated.meta.schemaVersion,15);assert.equal(old.meta.schemaVersion,3);
+assert.equal(migrated.meta.schemaVersion,16);assert.equal(old.meta.schemaVersion,3);
 assert.equal(migrated.clock.day,120);assert.equal(migrated.club.training.startedDay,120);
 assert.deepEqual(migrated.persons,old.persons);assert.deepEqual(migrated.matches,old.matches);assert.deepEqual(migrated.comps,old.comps);
 assert.deepEqual(checkState(migrated),[]);assert.deepEqual(migrate(migrated),migrated);
@@ -145,11 +145,12 @@ for(let seed=1;seed<=10;seed++) {
   assert.deepEqual(checkState(trained),[]);
   if(seed===1) {
     const shooting=days(changeWeek(before,week('shoot')),365);
-    assert.ok(ownPlayers(shooting).filter(p=>p.play.pos.GK!==20).every(p=>p.play.ab[AB.PAS]===before.persons[p.id].play.ab[AB.PAS]));
+    const passGain=state=>ownPlayers(state).filter(p=>p.play.pos.GK!==20).reduce((total,p)=>total+p.play.ab[AB.PAS]-before.persons[p.id].play.ab[AB.PAS],0);
+    assert.ok(passGain(trained)>passGain(shooting));
     assert.ok(ownPlayers(shooting).some(p=>p.play.ab[AB.SHT]>before.persons[p.id].play.ab[AB.SHT]));
     assert.deepEqual(days(changeWeek(before,week('pass')),365),trained);
   }
 }
 const average=gains.reduce((a,b)=>a+b)/gains.length;
-assert.ok(average>=1&&average<=2);
+assert.ok(average>=1.5&&average<=3);
 console.log(`OK 365日・10種/フィールドプレイヤー${gains.length}人のパス重点：平均+${average.toFixed(2)}、範囲+${Math.min(...gains).toFixed(1)}〜${Math.max(...gains).toFixed(1)}（ゲーム内試験、週5通常＋2休養・試合なし）`);

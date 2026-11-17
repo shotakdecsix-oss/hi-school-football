@@ -56,6 +56,8 @@ export function baseSetup(state, eligible = () => true) {
     selection: saved.length === 18 && new Set(saved).size === 18 && saved.every(id => state.persons[id]?.school === state.ownSchool && isActivePlayer(state.persons[id]) && eligible(state.persons[id]))
       ? saved : automaticLineup(state, formation, eligible) };
 }
+export const hasStartingEleven=selection=>selection.length>=11&&selection.slice(0,11).every(Boolean);
+
 export function validateSetup(state, setup, match=false) {
   slotPositions(setup.formation);
   if(!validZones(setup.zones,state.meta.schemaVersion<9?10:ZONE_ROWS))throw new Error('ゾーン配置が不正です');

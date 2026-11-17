@@ -9,6 +9,7 @@ import {squadRatings} from './playerPresentation.js';
 import {injured,recordInjuries} from './injuries.js';
 import {isCampDay,recordCampDay} from './clubActivities.js';
 import {moodTrainingFactor,moodMatchFactor,moodAffectsAbility,reviewPlayerMood} from './playerMood.js';
+import {focusKeys} from './trainingFocus.js';
 
 const menu = (name, load, weights, gk = {}) => ({ name, load, weights, gk });
 export const MENUS = {
@@ -156,10 +157,14 @@ export function processTrainingDay(state,day) {
     else if(restIds.has(p.id)||injured(p,day))cond.fatigue=clamp(cond.fatigue-32,0,100);
     else {
       const quality=trainingFatigueFactor(cond.fatigue)*moodTrainingFactor(p,day), work=.5+p.pers.work/100;
+      const focus=focusKeys(p.play.focus).map(key=>AB[key]);
       const timing=p.growth==='early' ? [1.2,1,.8][p.grade-1] : p.growth==='late' ? [.8,1,1.2][p.grade-1] : 1;
       for(let k=0;k<NAB;k++) {
         const cap=Math.max(t.baseline[p.id][k],p.pot), room=clamp((cap-p.play.ab[k])/30,0,1.25);
-        const weight=parts.reduce((sum,e)=>sum+weightFor(p,e,k)*INTENSITIES[e.intensity].gain/2,0);
+        const weight=parts.reduce((sum,e)=>{
+          const extra=focus.includes(k)&&e.menu!=='rest'&&e.menu!=='camp'?48/focus.length:0;
+          return sum+(weightFor(p,e,k)+extra)*INTENSITIES[e.intensity].gain/2;
+        },0);
         progress.points[k]+=Math.round(weight*100*quality*work*timing*room);
       }
       const load=parts.reduce((sum,e)=>sum+(e.menu==='rest'?-32:Math.round(MENUS[e.menu].load*INTENSITIES[e.intensity].load*2)-4)/2,0);

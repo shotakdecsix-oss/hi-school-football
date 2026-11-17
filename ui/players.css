@@ -1,3 +1,7 @@
+.growth-legend { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.growth-legend button { min-height: 32px; font-size: 11px; padding: 3px 7px; }
+.growth-legend i { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; }
+.player-focus-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
 .growth-history { max-width: 600px; }
 .growth-history label { display: block; margin-top: 8px; }
 .growth-history svg { display: block; width: 100%; max-height: 220px; }

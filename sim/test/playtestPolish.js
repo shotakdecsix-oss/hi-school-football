@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {AB} from '../../engine/abil.js';
+import {newGame} from '../state.js';
+import {ownPlayers} from '../players.js';
+import {competitionProgress,schoolDisplayName,syncCoach} from '../coach.js';
+import {createSeason,seasonCompetitions} from '../competitions.js';
+import {dayFromDate} from '../clock.js';
+import {birthParts,isBirthday} from '../birthdays.js';
+import {coachAction} from '../clubActivities.js';
+import {setPlayerFocus,focusKeys,focusOptions} from '../trainingFocus.js';
+import {changeDay,changeWeek,menuForDay} from '../training.js';
+import {advanceDay} from '../advance.js';
+import {starsLabel} from '../playerPresentation.js';
+import {unpack,deserialize,serialize} from '../save.js';
+
+const world=createSeason(newGame(321));
+assert.ok(seasonCompetitions(world).every(c=>competitionProgress(world,c)==='未開幕'));
+const cup=seasonCompetitions(world).find(c=>c.code==='rookie');
+const other=cup.rounds.flat().map(id=>world.matches[id]).find(m=>m.home!==world.ownSchool&&m.away!==world.ownSchool);
+other.res={h:1,a:0,pk:null,et:false};
+assert.equal(competitionProgress(world,cup),'初戦待ち');
+assert.match(schoolDisplayName(world,world.ownSchool),/（[SABCDEFG]）$/);
+assert.equal(starsLabel(3),'★★★');
+
+const base=changeWeek(newGame(10),Array(7).fill({menu:'pass',intensity:'normal'})),p=ownPlayers(base).find(p=>p.play.pos.GK===0);
+const focused=setPlayerFocus(base,p.id,'ability:TRP');
+assert.ok(focusOptions(p).some(o=>o.label==='攻撃'&&focusKeys(o.id).includes('SHT')));
+assert.deepEqual(deserialize(serialize(focused)),focused);
+assert.equal(focused.club.actions.slots.length,0);
+const normal=advanceDay(base).state,trained=advanceDay(focused).state;
+assert.ok(trained.club.training.progress[p.id].points[AB.TRP]>normal.club.training.progress[p.id].points[AB.TRP]);
+assert.equal(trained.club.training.progress[p.id].points[AB.PAS],normal.club.training.progress[p.id].points[AB.PAS]);
+const rest=changeDay(focused,0,{menu:'rest',intensity:'normal'});
+assert.equal(menuForDay(rest,0).pm.menu,'rest');
+assert.equal(advanceDay(rest).state.club.training.progress[p.id].points[AB.TRP],0);
+assert.equal(menuForDay(rest,1).menu,'pass');
+assert.throws(()=>setPlayerFocus(base,p.id,'ability:bogus'),/重点/);
+
+const born=dayFromDate(2008,2,29),bday=newGame(5),birthdayPlayer=ownPlayers(bday)[0];
+birthdayPlayer.born=born;
+bday.clock.day=dayFromDate(2027,2,28);
+assert.deepEqual(birthParts(born),{year:2008,month:2,date:29});
+assert.equal(isBirthday(birthdayPlayer,bday.clock.day),true);
+const announced=syncCoach(bday);
+assert.equal(syncCoach(announced).inbox.filter(e=>e.kind==='birthday').length,1);
+const celebrated=coachAction(announced,'birthday',birthdayPlayer.id);
+assert.equal(celebrated.persons[birthdayPlayer.id].play.cond.morale,65);
+assert.throws(()=>coachAction(celebrated,'birthday',birthdayPlayer.id),/使用済み/);
+assert.throws(()=>coachAction({...bday,clock:{day:bday.clock.day+1}},'birthday',birthdayPlayer.id),/誕生日当日/);
+
+const legacy=JSON.parse(await readFile(new URL('../fixtures/v13.json',import.meta.url),'utf8')),migrated=unpack(legacy);
+assert.equal(migrated.meta.schemaVersion,14);
+assert.deepEqual(migrated.persons,legacy.world.persons);
+console.log('OK 開幕前・初戦待ち・学校ランク・星表記・重点の効果と保存・今日だけ休養・誕生日・v13移行');

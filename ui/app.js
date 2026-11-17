@@ -1,5 +1,5 @@
 import {SchedulePanel} from './schedule.js';
-import {syncCoach,nextOfficial,shortComp} from '../sim/coach.js';
+import {syncCoach,nextOfficial,shortComp,schoolDisplayName} from '../sim/coach.js';
 import {DEPLOY_TIME} from './deployInfo.js';
 import {Dashboard} from './dashboard.js';
 import {TacticsScreen} from './tactics.js';
@@ -11,6 +11,8 @@ import { calendar, dateLabel } from '../sim/clock.js';
 import { checkState } from '../sim/check.js';
 import { createStore } from '../sim/store.js?v=2';
 import { exportSave, readSaveFile, serialize } from '../sim/save.js';
+import {squadRatings} from '../sim/playerPresentation.js';
+import {ownPlayers} from '../sim/players.js';
 import { PlayersScreen } from './players.js';
 import { MatchesHub, MatchScreen, MatchSummary } from './matches.js';
 import { saveBaseSetup, completeFriendly, replayInput, officialPlayerStats } from '../sim/friendly.js';
@@ -184,7 +186,7 @@ function App() {
   }
   function replayMatch(record) {
      setMatch({ record, from:page, session: { id: record.id, input: replayInput(record), home: record.home,
-      day: record.day, title: game.comps[record.comp].name, homeName: game.schools[game.ownSchool].name, awayName: game.schools[opponentId(game,record)].name } });
+      day: record.day, title: game.comps[record.comp].name, homeName: schoolDisplayName(game,game.ownSchool), awayName: schoolDisplayName(game,opponentId(game,record)) } });
   }
   async function finishMatch(result) {
     if(lock.current)throw new Error('保存中です。少し待って再試行してください');
@@ -200,17 +202,18 @@ function App() {
     if (saved && !match.record) setSummaryId(match.session.id);
     setMatch(null); setPage(match.from || '試合');
   }
+  function openPlayerAction(id){setNewsId(null);setActionPlayer(id);setPage('行動');}
   function openOfficial(id=null){setChosenFixture(typeof id==='string'?id:null);setMatchEntry(v=>v+1);setPage('試合');}
   const day = game?.clock.day;
   const season = game ? calendar(day).season : null;
   const today = game ? dueMatch(game) : null;
   const official = game ? nextOfficial(game) : null;
-  const nextOfficialLabel = official ? `${dateLabel(official.day)} · ${shortComp(game.comps[official.comp])} · ${game.schools[opponentId(game,official)].name}` : '未定';
+  const nextOfficialLabel = official ? `${official.day<=day?'今日':`${official.day-day}日後`} · ${shortComp(game.comps[official.comp])} · ${schoolDisplayName(game,opponentId(game,official))}` : '未定';
   const pending=game?pendingReports(game)[0]:null, ended=game?seasonEnded(game):false;
   return html`
 
     <input ref=${fileInput} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${importFile} />
-    ${match ? html`<${MatchScreen} session=${match.session} record=${match.record} persons=${game.persons} stats=${match.stats} onFinish=${finishMatch} onClose=${closeMatch} />` : !game ? html`
+    ${match ? html`<${MatchScreen} ratings=${squadRatings(ownPlayers(game))} session=${match.session} record=${match.record} persons=${game.persons} stats=${match.stats} onFinish=${finishMatch} onClose=${closeMatch} />` : !game ? html`
       <main class="title-screen"><button class="title-settings" onClick=${()=>settings.current.showModal()}>設定</button>
         <section><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>高校サッカー監督</h1><p>${TRIAL?'動作確認専用・通常のセーブとは別保存です。':'春から始まる、監督の一年。'}</p><p class="muted">神奈川 · 公立 · 弱小<br />${TRIAL?TRIAL==='recruiting'?'10月1日から視察・勧誘を試します。':'3月31日から年度更新を試します。':'2026年4月1日から'}</p><p class="muted">${TRIAL?'過去の試合結果は仮の試験データです。':`開発中：${TEST_PROFILE.label}です。最終的には実際の規模・構成へ近づけます。`}</p><div class="trial-links">${TRIAL?html`<a href="./game.html">通常のゲームへ戻る</a>`:html`<a href="./game.html?trial=recruiting">10月の勧誘をすぐ試す</a><a href="./game.html?trial=year-end">年度末をすぐ試す</a>`}</div></section>
         <section class="title-actions" aria-label="ゲーム開始">
@@ -225,7 +228,7 @@ function App() {
         <header class="bar"><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day)}</strong></div><span class="bar-next" title=${nextOfficialLabel}>次の公式戦 ${nextOfficialLabel}</span><button class="settings-button" aria-label="設定" onClick=${()=>settings.current.showModal()}>⚙</button><button class="primary advance-button" disabled=${busy} onClick=${()=>pending?changeTraining(s=>acknowledgeReport(s,pending.id)):today?openOfficial():ended?reviewOpen?nextSeason():setReviewOpen(true):needsResponse(game)?setError('要対応の通知を確認してください'):advance()}>${busy?'処理中…':pending?'確認して続ける':today?(game.comps[today.comp].code==='friendly'?'練習試合へ →':'公式戦へ →'):ended?reviewOpen?'翌年度へ →':'年度末を確認':needsResponse(game)?'要対応を確認':'1日進める →'}</button></header>
         <nav class="nav" aria-label="画面切り替え">${NAV.map((n,i)=>html`<button class=${page===n?'active':''} aria-current=${page===n?'page':null} onClick=${()=>{setNewsId(null);setPage(n);}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]}/></svg>${n}</button>`)}</nav>
         ${error?html`<div class="app-error" role="alert">${error}<button aria-label="エラーを閉じる" onClick=${()=>setError('')}>閉じる</button></div>`:null}
-        ${pending?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='行動'?html`<${ActionsScreen} initialPlayerId=${actionPlayer} state=${game} busy=${busy} onChange=${changeTraining} onRecruit=${()=>setPage('勧誘')}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onSummary=${m=>setSummaryId(m.id)} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} state=${game} onAct=${id=>{setActionPlayer(id);setPage('行動');}}/>`:page==='戦術'?html`<${TacticsScreen} state=${game} busy=${busy} onSave=${saveSetup}/>`:page==='試合'?html`<${MatchesHub} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId} onChange=${changeTraining} onReview=${()=>setReviewOpen(true)} ended=${ended}/>`}
+        ${pending?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} onAct=${openPlayerAction} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='行動'?html`<${ActionsScreen} initialPlayerId=${actionPlayer} state=${game} busy=${busy} onChange=${changeTraining} onRecruit=${()=>setPage('勧誘')}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} onChange=${changeTraining} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onSummary=${m=>setSummaryId(m.id)} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} busy=${busy} onChange=${changeTraining} state=${game} onAct=${openPlayerAction}/>`:page==='戦術'?html`<${TacticsScreen} state=${game} busy=${busy} onSave=${saveSetup}/>`:page==='試合'?html`<${MatchesHub} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId}/>`}
       </div>`}
     ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} restCount=${animation.restCount} nextOfficial=${nextOfficialLabel} state=${game} changes=${animation.changes}/>`:null}
     ${summaryId&&game?.matches[summaryId]?.res?html`<${MatchSummary} state=${game} record=${game.matches[summaryId]} onClose=${()=>setSummaryId(null)}/>`:null}

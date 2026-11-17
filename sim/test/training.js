@@ -128,7 +128,7 @@ console.log('OK 交代前後の出場分・得点/アシスト・出場者の疲
 const fixture=JSON.parse(await readFile(new URL('../fixtures/v3.json',import.meta.url),'utf8'));
 const old=unpackRaw(fixture);old.clock.day=120;
 const migrated=migrate(old);
-assert.equal(migrated.meta.schemaVersion,13);assert.equal(old.meta.schemaVersion,3);
+assert.equal(migrated.meta.schemaVersion,14);assert.equal(old.meta.schemaVersion,3);
 assert.equal(migrated.clock.day,120);assert.equal(migrated.club.training.startedDay,120);
 assert.deepEqual(migrated.persons,old.persons);assert.deepEqual(migrated.matches,old.matches);assert.deepEqual(migrated.comps,old.comps);
 assert.deepEqual(checkState(migrated),[]);assert.deepEqual(migrate(migrated),migrated);

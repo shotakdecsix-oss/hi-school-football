@@ -1,3 +1,7 @@
+.pin-stars { color: #ffcf33; font-size: 8px !important; line-height: 1; }
+.action-conversation { display: flex; gap: 10px; align-items: start; margin: 8px 0; }
+.action-conversation p { margin: 3px 0; }
+.player-voice { padding: 5px 8px; background: #10291e; border-radius: 8px; }
 .player-mood { display: grid; gap: 6px; padding: 8px; background: #10291e; border-radius: 8px; }
 .player-mood label { display: grid; grid-template-columns: minmax(80px,auto) 1fr auto; align-items: center; gap: 6px; margin: 0; }
 .action-panel .player-mood label { display: grid; margin: 0; }
@@ -119,7 +123,8 @@ button,select {font-size:11px;}
 .news-pages {display:grid;gap:6px;padding:8px 0;}
 .news-pages>button {display:flex;align-items:center;gap:10px;text-align:left;min-height:52px;}
 .news-pages time {font-size:10px;color:#9fb3a6;min-width:100px;}
-.news-pages span {font-size:10px;color:#9fb3a6;margin-left:auto;}
+.news-pages>button>span {font-size:10px;color:#9fb3a6;margin-left:auto;}
+.news-person {display:flex;align-items:center;gap:6px;min-width:0;}
 .goal-options>h2 {font-size:16px;margin:8px 0 4px;}
 .goal-options>p {font-size:10px;color:#9fb3a6;margin:4px 0 8px;}
 .goal-options>div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}

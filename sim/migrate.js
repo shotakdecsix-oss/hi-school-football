@@ -69,6 +69,10 @@ export const migrations = {
     for(const player of Object.values(state.persons))if(player.play?.cond&&player.play.cond.morale===undefined)player.play.cond.morale=50;
     state.meta.schemaVersion=13;
     return state;
+  },
+  13: state => {
+    state.meta.schemaVersion=14;
+    return state;
   }
 };
 export function migrate(state, target = SCHEMA_VERSION, steps = migrations) {

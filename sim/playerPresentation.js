@@ -1,9 +1,23 @@
+import {calendar,dayFromDate,daysInMonth} from './clock.js';
 import {AB} from '../engine/abil.js';
 import {primaryPosition,roleScore,isActivePlayer} from './players.js';
 // 上から時計回り。集計用の表示で、保存能力や試合入力は変更しない。
 export const FIELD_AXES=[['攻撃',['SHT','OFF','CRS','SET']],['視野・判断',['VIS','DEC','ANT']],['スピード',['SPD','ACC','AGI']],['身体',['STM','STR','BAL','WRK']],['守備',['TCK','MRK','POS']],['精神',['CMP','CON','AGG','LDR']],['空中戦',['HED','JMP']],['技術',['PAS','LNG','TRP','DRI']]];
 export const GK_AXES=[['反応',['GKR']],['判断',['DEC','ANT','VIS']],['俊敏',['SPD','ACC','AGI']],['体力',['STM','STR','BAL']],['1対1',['GK1']],['高い球',['GKH','JMP']],['捕球',['GKC']],['配球',['GKD','PAS','LNG']]];
 export const abilityValues=(player,gk=primaryPosition(player)==='GK')=>(gk?GK_AXES:FIELD_AXES).map(([label,keys])=>({label,value:keys.reduce((n,k)=>n+player.play.ab[AB[k]],0)/keys.length/10}));
+export function annualGrowth(state) {
+  const {year,month,date}=calendar(state.clock.day);
+  const from=Math.max(0,dayFromDate(year-1,month,Math.min(date,daysInMonth(year-1,month))));
+  const totals=new Map();
+  for(const report of state.inbox){
+    if(report.kind!=='growth'||report.day<=from||report.day>state.clock.day)continue;
+    for(const [id,k,before,after] of report.params.changes){
+      if(!totals.has(id))totals.set(id,Array(32).fill(0));
+      totals.get(id)[k]+=after-before;
+    }
+  }
+  return totals;
+}
 const rankLimits=[150,130,110,90,70,50,30];
 export function highSchoolRank(score) {
   const at=rankLimits.findIndex(min=>score>=min);

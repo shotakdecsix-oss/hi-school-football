@@ -1,3 +1,4 @@
+import {startingAbility} from './startConditions.js';
 import {nameSchool} from './schoolNames.js';
 import { AB, NAB } from '../engine/abil.js';
 import { randomInt, PURPOSE as P } from './rng.js';
@@ -14,34 +15,39 @@ const IMPORTANT = {
 };
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 export function primaryPosition(player) {
-  return POSITIONS.reduce((best, pos) => player.play.pos[pos] > player.play.pos[best] ? pos : best, 'GK');
+  return POSITIONS.reduce((best, pos) => player.play.pos[pos] > player.play.pos[best] ? pos : best, player.play.mainPosition||'GK');
 }
 export function roleScore(player) {
   const keys = IMPORTANT[primaryPosition(player)];
   return keys.reduce((sum, k) => sum + player.play.ab[AB[k]], 0) / keys.length;
 }
 export function positionScore(player,pos) {
-  return IMPORTANT[pos].reduce((sum,k)=>sum+player.play.ab[AB[k]],0)/IMPORTANT[pos].length;
+  return roleAbilityAverage(player.play.ab,pos);
+}
+export function roleAbilityAverage(abilities,pos) {
+  const keys=IMPORTANT[pos];
+  return keys.reduce((sum,key)=>sum+abilities[AB[key]],0)/keys.length;
 }
 
-export function addOwnSquad(state, materials) {
+export function addOwnSquad(state, materials, schoolName='') {
   // 3-0で空だった自校だけを作る。既存の人物・所属・名簿を上書きしない。
   if (state.ownSchool !== null) return state;
   while (Object.hasOwn(state.schools, `s${state.meta.nextId.s.toString(36)}`)) state.meta.nextId.s++;
   const schoolId = `s${state.meta.nextId.s.toString(36)}`;
   state.meta.nextId.s++;
-  const roster = addPlayers(state,materials,schoolId,Array.from({length:36},(_,i)=>Math.floor(i/12)+1),2026);
+  const roster = addPlayers(state,materials,schoolId,Array.from({length:36},(_,i)=>Math.floor(i/12)+1),2026,null,startingAbility[state.meta.start.level]??0);
   assignSquads(state,roster);
   state.ownSchool = schoolId;
   state.schools[schoolId] = {
-    id: schoolId, name: '自校（校名未設定）', area: 'kanagawa', kind: 'public', detail: 'full',
+    id: schoolId, name: '自校（校名未設定）', area: 'kanagawa', kind: state.meta.start.schoolKind, detail: 'full',
     rep: { pref: 0, nat: 0 }, money: { level: 0 }, fac: {}, trad: {}, mgr: null, staff: [], roster,
     league: null, rivals: {}, kit: { main: '#ffcf33', alt: '#8fd3ff' }
   };
-  nameSchool(state,state.schools[schoolId]);
+  if(schoolName)state.schools[schoolId].name=schoolName;
+  else nameSchool(state,state.schools[schoolId]);
   return state;
 }
-export function addPlayers(state,materials,schoolId,grades,year,roles=null) {
+export function addPlayers(state,materials,schoolId,grades,year,roles=null,abilityBonus=0) {
   const seed=state.meta.seed,roster=[],usedNames=new Set(Object.values(state.persons).map(p=>p.name?.join('|')));
   const usedNumbers=new Set((state.schools[schoolId]?.roster||[]).map(id=>state.persons[id].play.no));
   for (let i = 0; i < grades.length; i++) {
@@ -80,7 +86,7 @@ export function addPlayers(state,materials,schoolId,grades,year,roles=null) {
       }
       if (k === best) value += 20;
       if (k === weak) value -= 20;
-      return clamp(value, 10, varied?125:105);
+      return clamp(value+abilityBonus, 10, varied?125+abilityBonus:105);
     });
     const pos = Object.fromEntries(POSITIONS.map((p, k) => [p, p === role ? 20 :
       p === 'GK' || role === 'GK' ? 0 : random(P.position, k, 1, 7)]));

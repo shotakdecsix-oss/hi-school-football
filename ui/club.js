@@ -2,6 +2,7 @@ import {html,useState} from './vendor/preact-htm.js';
 import {SeasonReviewScreen} from './seasonReview.js';
 import {careerLabel} from '../sim/generation.js';
 import {Portrait} from './portrait.js';
+import {InteractionHistory} from './interactionHistory.js';
 import {Radar} from './players.js';
 import {primaryPosition} from '../sim/players.js';
 import {birthdayLabel} from '../sim/birthdays.js';
@@ -27,7 +28,7 @@ function GraduateDetail({state,player,onClose}) {
     <div class="screen-body"><div class="person-profile"><${Portrait} player=${player} size=${96}/><div>
       <p>${primaryPosition(player)} · ${careerLabel(player)}</p><p>生年月日 ${birthdayLabel(player.born)}</p><p>${body.h}cm ／ ${body.foot==='left'?'左':'右'}利き</p>
       <p>高校での公式戦通算 ${stats.apps}試合 · ${stats.min}分 · ${stats.g}得点 · ${stats.a}アシスト</p>
-    </div></div><${Radar} player=${player}/></div></section>`;
+    </div></div><${Radar} player=${player}/><${InteractionHistory} player=${player}/></div></section>`;
 }
 export function ClubScreen({state,onExport,busy,onRecruit,onChange}) {
   const [selected,setSelected]=useState(null),[tab,setTab]=useState('年度'),[graduate,setGraduate]=useState(null);

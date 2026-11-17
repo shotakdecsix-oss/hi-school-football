@@ -73,6 +73,10 @@ export const migrations = {
   13: state => {
     state.meta.schemaVersion=14;
     return state;
+  },
+  14: state => {
+    state.meta.schemaVersion=15;
+    return state;
   }
 };
 export function migrate(state, target = SCHEMA_VERSION, steps = migrations) {

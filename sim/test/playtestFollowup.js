@@ -19,7 +19,7 @@ import {randomInt,PURPOSE} from '../rng.js';
 
 const legacy=JSON.parse(await readFile(new URL('../fixtures/v11.json',import.meta.url),'utf8'));
 const restored=unpack(legacy);
-assert.equal(restored.meta.schemaVersion,13);
+assert.equal(restored.meta.schemaVersion,14);
 assert.deepEqual(restored.persons,legacy.world.persons);
 assert.deepEqual(restored.club.training,legacy.world.club.training);
 assert.ok(Math.abs((1-trainingFatigueFactor(50))*100-22.73)<.02);
@@ -39,6 +39,7 @@ const teams=[0,1].map(k=>({players:Array.from({length:11},(_,i)=>({id:`p${k}-${i
 const mom=manOfTheMatch({teams},[[10,10,1,3,0,1],[12,1,1,14,13,0],[16,1,1,14,-1,0],[22,6,0,0]]);
 assert.equal(mom.player.id,'r1');
 assert.equal(mom.goals,2);
+assert.equal(mom.slot,3);
 
 let scout=newGame(346);
 scout.clock.day=dayFromDate(2026,10,1);

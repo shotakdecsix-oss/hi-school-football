@@ -7,6 +7,7 @@ import {validateRecruiting} from './recruiting.js';
 import {validateCoach} from './coach.js';
 import {validateInjury,INJURIES} from './injuries.js';
 import {validPlayerMood} from './playerMood.js';
+import {focusKeys} from './trainingFocus.js';
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 export function checkState(s) {
   const errors = [];
@@ -51,6 +52,7 @@ export function checkState(s) {
       if (!object(play.cond) || !Number.isFinite(play.cond.form) || !Number.isFinite(play.cond.fatigue) || play.cond.fatigue < 0 || play.cond.fatigue > 100) errors.push('状態が不正です');
       if(s.meta.schemaVersion>=12&&!validateInjury(play.cond?.injury))errors.push('怪我の記録が不正です');
       if(s.meta.schemaVersion>=13&&!validPlayerMood(play.cond))errors.push('意欲・不満の記録が不正です');
+      if(play.focus!==undefined&&!focusKeys(play.focus).length)errors.push('個人の重点テーマが不正です');
     }
   }
   for (const [id, c] of Object.entries(s.comps)) {
@@ -131,6 +133,8 @@ export function checkState(s) {
       (item.params.recovered!==true&&(!Number.isInteger(item.params.until)||item.params.until<=item.day))))errors.push('怪我の報告が不正です');
     if(item?.kind==='camp'&&(!Array.isArray(item.params?.players)||!item.params.players.every(id=>s.persons[id])||
       !Number.isInteger(item.params.attended)||item.params.attended<item.params.players.length))errors.push('合宿の報告が不正です');
+    if(item?.kind==='birthday'&&(!Array.isArray(item.params?.players)||!item.params.players.length||
+      !item.params.players.every(id=>s.persons[id])))errors.push('誕生日の報告が不正です');
     if(item?.kind==='growth'&&item.params?.ratings!==undefined){
       const valid=pair=>Array.isArray(pair)&&pair.length===2&&(pair[0]===null||Number.isInteger(pair[0])&&pair[0]>=1&&pair[0]<=5)&&
         typeof pair[1]==='string'&&/^[SABCDEFG]$/.test(pair[1]);

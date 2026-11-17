@@ -9,6 +9,7 @@ export function highSchoolRank(score) {
   const at=rankLimits.findIndex(min=>score>=min);
   return 'SABCDEFG'[at<0?7:at];
 }
+export const starsLabel=stars=>stars?'★'.repeat(stars):'—';
 export function squadRatings(players) {
   const active=players.filter(isActivePlayer);
   const scores=active.map(p=>roleScore(p));

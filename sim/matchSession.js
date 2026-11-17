@@ -11,7 +11,7 @@ export function manOfTheMatch(input,events) {
   function add(team,slot,key) {
     const player=lineups[team]?.[slot];
     if(!player)return;
-    const row=contributions.get(player.id)||{player,team,goals:0,assists:0,saves:0,shots:0};
+    const row=contributions.get(player.id)||{player,team,slot,goals:0,assists:0,saves:0,shots:0};
     row[key]++;
     contributions.set(player.id,row);
   }

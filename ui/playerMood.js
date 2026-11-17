@@ -1,16 +1,16 @@
 import {html} from './vendor/preact-htm.js';
 import {playerMood,moodTrainingFactor,moodMatchFactor} from '../sim/playerMood.js';
 
-const percent=factor=>{
-  const value=Math.round((factor-1)*100);
-  return value===0?'±0%':`${value>0?'+':''}${value}%`;
-};
+export const motivationLabel=n=>n>=80?'とても意欲的':n>=60?'意欲的':n>=40?'落ち着いている':n>=20?'意欲が低い':'意欲を失っている';
+export const dissatisfactionLabel=n=>n===0?'なし':n<25?'少し気になっている':n<60?'不満がある':'強い不満';
+export const fatigueLabel=n=>n>=70?'疲労が大きい':n>=50?'疲れ気味':n>=25?'少し疲れている':'余裕あり';
+export const effectArrow=factor=>factor>=1.15?'⬆️⬆️':factor>=1.01?'⬆️':factor<=.8?'⤵️⤵️':factor<=.99?'⬇️':'→';
 export function MoodReadout({player,day}) {
   const mood=playerMood(player,day);
-  return html`<div class="player-mood"><label>モチベーション <meter min="0" max="100" value=${mood.motivation}/><b>${mood.motivation}/100</b></label>
-    <label>不満 <meter min="0" max="100" value=${mood.dissatisfied}/><b>${mood.dissatisfied}/100</b></label>
+  return html`<div class="player-mood"><p>モチベーション <b>${motivationLabel(mood.motivation)}</b></p>
+    <p>不満 <b>${dissatisfactionLabel(mood.dissatisfied)}</b></p>
     ${mood.concerns.length?html`<ul>${mood.concerns.map(c=>html`<li>${c.label}</li>`)}</ul>`:html`<p>不満はありません。</p>`}
     ${mood.driveDays?html`<p><strong>奮起中 · 残り${mood.driveDays}日</strong></p>`:null}
-    <small>気持ちによる練習効率 ${percent(moodTrainingFactor(player,day))} ／ 試合の判断・集中など ${percent(moodMatchFactor(player))}</small>
+    <small>気持ちによる練習効率 ${effectArrow(moodTrainingFactor(player,day))} ／ 試合の判断・集中など ${effectArrow(moodMatchFactor(player))}</small>
   </div>`;
 }

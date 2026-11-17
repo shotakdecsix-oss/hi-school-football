@@ -5,6 +5,8 @@ import {seasonCompetitions,isOwnMatch,powerOf,winnerOf,ensureWinterCompetitions}
 import {trainingFatigueFactor,abilityFatigueFactor,isWinterBreak} from './training.js';
 import {RULES} from '../data/rules.js';
 import {isCampDay} from './clubActivities.js';
+import {recordBirthdays} from './birthdays.js';
+import {highSchoolRank} from './playerPresentation.js';
 
 export const coachDefaults=()=>({friendly:'monthly',goal:null});
 export const shortComp=c=>({league:'県L',interhigh:'総体',championship:'選手権',rookie:'新人戦',friendly:'練習試合',national:'全国選手権',winterKanto:'冬の関東予選'}[c?.code]||c?.name||'試合');
@@ -24,6 +26,12 @@ export function comparison(state,opponent) {
   return {own,other,label:own===other?'力は近い':own>other?'自校が優勢の目安':'相手が優勢の目安'};
 }
 export const ownFixtures=state=>Object.values(state.matches).filter(m=>isOwnMatch(state,m));
+export function schoolDisplayName(state,id) {
+  const school=state.schools[id];
+  if(!school)return '未定';
+  const power=powerOf(state,id);
+  return `${school.name}（${highSchoolRank(Number.isFinite(power)?power*10:0)}）`;
+}
 export const nextOfficial=state=>ownFixtures(state).filter(m=>!m.res&&state.comps[m.comp]?.profile).sort((a,b)=>a.day-b.day)[0]||null;
 export function competitionProgress(state,comp) {
   if(!comp.teams.includes(state.ownSchool))return '出場なし';
@@ -32,7 +40,9 @@ export function competitionProgress(state,comp) {
     return index>=0&&comp.table[index][1]>0?`${index+1}位`:'未開幕';
   }
   if(comp.champion===state.ownSchool)return '優勝';
-  const latest=ownFixtures(state).filter(m=>m.comp===comp.id).sort((a,b)=>b.round-a.round)[0];
+  const own=ownFixtures(state).filter(m=>m.comp===comp.id);
+  if(!own.some(m=>m.res))return comp.rounds.some(round=>round.some(id=>state.matches[id]?.res))?'初戦待ち':'未開幕';
+  const latest=own.sort((a,b)=>b.round-a.round)[0];
   if(!latest)return '対戦未定';
   const left=comp.plan.days.length-latest.round;
   const stage=left===0?'決勝':left===1?'準決勝':left===2?'準々決勝':`${latest.round}回戦`;
@@ -45,6 +55,7 @@ const alloc=(s,k)=>`${k}${(s.meta.nextId[k]++).toString(36)}`;
 export function syncCoach(initial) {
   const s=structuredClone(initial),year=calendar(s.clock.day).season;
   ensureWinterCompetitions(s);
+  recordBirthdays(s);
   s.club.coach??=coachDefaults();
   const settings=s.club.coach;
   if(settings.goal&&settings.goal.year!==year){s.archive.records[`goal:${settings.goal.year}`]=settings.goal;settings.goal=null;}

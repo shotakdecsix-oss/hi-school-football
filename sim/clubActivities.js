@@ -4,9 +4,10 @@ import {injured} from './injuries.js';
 import {randomInt,PURPOSE} from './rng.js';
 import {addGenerationNotice} from './generation.js';
 import {applyMoodAction} from './playerMood.js';
+import {isBirthday} from './birthdays.js';
 
 export const CAMP_DAYS=3;
-export const ACTIONS={meeting:'励ます',listen:'不満を聞く',challenge:'奮起を促す',instruction:'個別指導',camp:'夏合宿を始める'};
+export const ACTIONS={meeting:'励ます',listen:'不満を聞く',challenge:'奮起を促す',birthday:'誕生日を祝う',instruction:'個別指導',camp:'夏合宿を始める'};
 export const isCampDay=(state,day)=>{
   const camp=state.club.training.camp;
   return !!camp&&day>=camp.start&&day<camp.start+CAMP_DAYS;
@@ -34,6 +35,9 @@ export function coachAction(state,kind,id,key) {
       if(injured(p,day))throw new Error('離脱中は個別指導を行えません');
       if(!Number.isInteger(key)||key<0||key>=p.play.ab.length)throw new Error('指導する能力を選んでください');
       next.club.training.progress[id].points[key]+=32000;
+    }else if(kind==='birthday'){
+      if(!isBirthday(p,day))throw new Error('誕生日当日の選手を選んでください');
+      p.play.cond.morale=Math.min(100,p.play.cond.morale+15);
     }else applyMoodAction(p,kind,day);
   }
   next.club.actions={day,slots:[{kind,target:kind==='camp'?null:id}]};

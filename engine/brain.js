@@ -539,6 +539,7 @@ export function standSpot(sp, rx, ry) {
   const sx = rx > 0 ? 1 : -1, sy = ry > 0 ? 1 : -1;
   if (sp === SP.THROW) return [rx, ry + sy * 0.5];
   if (sp === SP.GKICK) return [rx + sx * 0.8, ry];
+  if (sp === SP.FK) return [rx + sx * 0.9, ry]; // フリーキック: ボールの後ろ（自陣ゴール側）
   return [rx - sx * 0.9, ry - sy * 0.5];
 }
 export function takerReady(m) {
@@ -561,6 +562,12 @@ export function keepOut(sp, x, y, rx, ry) {
     let ox = rx + (dx / d) * R, oy = ry + (dy / d) * R;
     if (ox > HL || ox < -HL) { ox = clamp(ox, -HL, HL); const h = Math.sqrt(Math.max(0, R * R - (ox - rx) * (ox - rx))); oy = ry + (dy >= 0 ? h : -h); } // ゴールライン際のスローイン: ラインに沿って R の距離へ
     return [ox, clamp(oy, -HW, HW)];
+  }
+  if (sp === SP.FK) { // フリーキック: 相手は 9.15m（少し余裕を見て 9.4）離れる。ピッチの外へは出さない
+    const R = 9.4, dx = x - rx, dy = y - ry, d2 = dx * dx + dy * dy;
+    if (d2 >= R * R) return null;
+    const sx = rx > 0 ? 1 : -1, d = Math.sqrt(d2), ux = d < 1e-3 ? -sx : dx / d, uy = d < 1e-3 ? 0 : dy / d;
+    return [clamp(rx + ux * R, -HL, HL), clamp(ry + uy * R, -HW, HW)];
   }
   if (sp === SP.GKICK) {
     const sx = rx > 0 ? 1 : -1;

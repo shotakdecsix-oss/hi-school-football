@@ -7,6 +7,10 @@ import { I, ST, ST_N } from './consts.js';
 export function markTouch(m, p, t) {
   const { N, team } = m, k = team[p], o = 1 - k;
   N[I.LAST] = p;
+  if (N[I.OFFM] !== 0) { // オフサイド（v28）: 蹴られたパスに最初に触れたのが、そのときオフサイドの位置にいた味方なら反則
+    if ((N[I.OFFM] >> p) & 1) N[I.OFFP] = p + 1;
+    N[I.OFFM] = 0;
+  }
   const broken = N[I.T1T + o] > N[I.T1T + k]; // 前に触れてから、相手が触れた
   if (N[I.T1 + k] !== p) {
     if (broken) N[I.T2 + k] = -1;

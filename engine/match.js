@@ -228,7 +228,7 @@ function pause(m, ticks, next, rteam) {
   const N = m.N;
   N[I.PHASE] = PHASE.PAUSE; N[I.TIMER] = ticks; N[I.NEXT] = next; N[I.RTEAM] = rteam;
   N[I.OWN] = -1; N[I.RECV] = -1; N[I.PASSK] = -1; N[I.SHOTK] = -1; N[I.POSS] = rteam; N[I.SETP] = SP.NONE;
-  N[I.PAUSET] = m.t; N[I.CHGT] = NO_CHG; N[I.POSST] = -1;
+  N[I.PAUSET] = m.t; N[I.CHGT] = NO_CHG; N[I.POSST] = -1; N[I.OFFM] = 0; N[I.OFFP] = 0;
   applySubs(m, false);
 }
 
@@ -265,6 +265,18 @@ function pickTaker(m, type, rteam, rx, ry) {
     if (sc > bs) { bs = sc; best = i; }
   }
   return best;
+}
+
+// オフサイドの反則（v28）: 蹴られた瞬間にオフサイドの位置にいた選手が最初に触れた。相手の間接フリーキックを、その選手がいた場所から
+function callOffside(m) {
+  const { N, F } = m, p = N[I.OFFP] - 1, k = m.team[p], rteam = 1 - k;
+  N[I.OFFP] = 0;
+  const rx = clamp(N[I.OFFX + p] / 100, -HL + 0.3, HL - 0.3), ry = clamp(N[I.OFFY + p] / 100, -HW + 0.3, HW - 0.3);
+  m.log.push([m.t, EV.OFFSIDE, k, p, Math.round(rx * 10) / 10, Math.round(ry * 10) / 10]);
+  F[F_R] = rx; F[F_R + 1] = ry;
+  pause(m, SP_WAIT[SP.FK], NEXT.RESTART, rteam);
+  N[I.SETP] = SP.FK; N[I.TAKER] = pickTaker(m, SP.FK, rteam, rx, ry);
+  N[I.ST + k * ST_N + ST.OFFS]++; N[I.ST + rteam * ST_N + ST.FK]++;
 }
 
 // ボールがゴールラインやタッチラインを越えた
@@ -308,7 +320,7 @@ export function stepMatch(m) {
     let ev;
     if (N[I.OWN] >= 0) ev = carryBall(m);
     else { F[F_B + 6] = F[F_B]; F[F_B + 7] = F[F_B + 1]; ev = stepBall(F, F_B, DT); }
-    if (ev !== BALL_EV.NONE) onBallEvent(m, ev); else touches(m);
+    if (ev !== BALL_EV.NONE) onBallEvent(m, ev); else { touches(m); if (N[I.OFFP]) callOffside(m); }
     for (let i = 0; i < NP; i++) {
       if (N[N_CD + i] > 0) N[N_CD + i]--;
       if (N[N_TMR + i] > 0) N[N_TMR + i]--;

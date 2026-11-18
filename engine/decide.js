@@ -184,6 +184,19 @@ export function offsideLine(m, k) {
   return l2;
 }
 
+// オフサイド（v28）: 味方 i（チーム k）がパスを蹴った瞬間に、相手ゴール側で、ボールと相手の後ろから2人目の両方より前にいる味方を記録する。
+// 最初にボールに触れたのがその選手なら反則（touchlog.js の markTouch が OFFP に立てる）。位置は蹴った瞬間のもの（再開の場所）。
+export const OFF_TOL = 0.15; // 少し前にいるだけ（0.15m）までは数えない（同じ位置＝オンサイド）
+export function setOffsideMask(m, i, k) {
+  const { N, px, py } = m, dir = dirOf(N, k), line = offsideLine(m, k), kf = px[i] * dir, lim = Math.max(line, kf, 0) + OFF_TOL, k0 = k * 11;
+  let mask = 0;
+  for (let j = k0; j < k0 + 11; j++) {
+    if (j === i || px[j] * dir <= lim) continue;
+    mask |= 1 << j; N[I.OFFX + j] = Math.round(px[j] * 100); N[I.OFFY + j] = Math.round(py[j] * 100);
+  }
+  N[I.OFFM] = mask;
+}
+
 // ボールが (x0,y0)→(x1,y1) を初速 v0 で転がる間に、相手に触られずに済む確率。
 // 相手は①今の位置（すぐ近くを通るなら動かなくても触れる）と、②反応するまで走り続けた先の位置から、走って間に合うかで見積もる。
 export function laneSafe(m, k, x0, y0, x1, y1, v0, aw) { // aw: 認知（見えていない相手は、パスコースの危険に入らない）。省略は全員が見えている
@@ -482,6 +495,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
   }
   if (bj >= 0) {
     N[I.RECV] = bj; N[I.PASSK] = k; F[F_PASS] = bdx; F[F_PASS + 1] = bdy;
+    if (sp === SP.NONE || sp === SP.FK) setOffsideMask(m, i, k); // 再開（スローイン・ゴールキック・コーナー）から直接はオフサイドにならない
     N[I.ST + k * ST_N + ST.PASS]++;
     const r = role[i];
     if (r === ROLE.S || r >= ROLE.M) { m.act[i] = ACT.FOLLOW; m.tmr[i] = 40; } // 出したあとも前へ関わる

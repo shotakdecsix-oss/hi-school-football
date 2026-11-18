@@ -15,7 +15,7 @@ import { AB, NAB, abVec, effVec } from '../engine/abil.js';
 import { sampleInput } from '../engine/sample.js';
 import { stepBall } from '../engine/ball.js';
 import { FULL_TICKS, HALF_TICKS, HL, HW, NP, I, PHASE, EV, F_B, F_R, F_STA, F_PASS, F_LEN, F_LEN_P, F_FACE, F_SCN, N_LS, N_LEN, NEVER_SEEN, BALL_R, PRED_N, PRED_TICKS, DT, PA_D, PA_HW, SP, ST, ST_N, ACT, dirOf } from '../engine/consts.js';
-import { decide, lureOf, offsideLine, lobSafe, aerialP } from '../engine/decide.js';
+import { decide, lureOf, offsideLine, lobSafe, aerialP, setOffsideMask } from '../engine/decide.js';
 import { seeAt, seeAll, senseAt, memOf, blindOf, fovOf, lagOf, look, refreshFace } from '../engine/percept.js';
 import { TACTICS, normTactics } from '../data/tactics.js';
 import { STYLES } from '../data/styles.js';
@@ -550,7 +550,7 @@ await test('tactics: 攻撃の指示（幅・テンポ・攻め方・リスク�
   const S30 = Array.from({ length: 40 }, (_, i) => i + 1); // v20: 30試合では遅のパス本数の差がぶれる（40試合で -10%、30試合の測定で -4% が出た）ので40試合（名前は S30 のまま）。v14: テンポは前向きのパスの割合の差が小さい（30試合の測定で 遅33%・標準36%・速39%）ので、30試合で見る
   const b = atkStats({}, S), W1 = atkStats({ width: 1 }, S), W0 = atkStats({ width: -1 }, S), b3 = atkStats({}, S30), T1 = atkStats({ tempo: 1 }, S30), T0 = atkStats({ tempo: -1 }, S30);
   const S16 = Array.from({ length: 16 }, (_, i) => i + 1); // v21: ボールが大外を通る割合は、1試合ごとのぶれが大きく（10試合の標準誤差 約5pt。40試合の測定で 標準44%・サイド53%・中央29%）、サイドと中央は16試合で見る
-  const A1 = atkStats({ attack: 1 }, S16), A0 = atkStats({ attack: -1 }, S16), R1 = atkStats({ risk: 1 }, S), R0 = atkStats({ risk: -1 }, S);
+  const A1 = atkStats({ attack: 1 }, S16), A0 = atkStats({ attack: -1 }, S16), R1 = atkStats({ risk: 1 }, S30), R0 = atkStats({ risk: -1 }, S30); // v28: リスクの「後ろに残る人数」は10試合の標準誤差が差で約0.2 でぶれたので、40試合（b3 と比べる）
   const f = (x) => x.toFixed(1), p = (x) => Math.round(100 * x) + '%';
   assert.ok(W1.wid > b.wid + 2.5 && W0.wid < b.wid - 4, `幅: 攻撃中のチームの横幅 広${f(W1.wid)} 標準${f(b.wid)} 狭${f(W0.wid)} m`);
   assert.ok(W1.far > b.far + 1.2 && W0.far < b.far - 1, `幅: 逆サイドの選手の幅 広${f(W1.far)} 標準${f(b.far)} 狭${f(W0.far)} m`);
@@ -563,8 +563,8 @@ await test('tactics: 攻撃の指示（幅・テンポ・攻め方・リスク�
      `攻め方: 敵陣の最終盤で大外を通る割合 サイド${p(A1.wide)} 標準${p(b.wide)} 中央${p(A0.wide)}／中央を通る割合 中央${p(A0.cen)} サイド${p(A1.cen)}`);
   // v22: 前向きのパスが増え（PRG_B）ボールの進みが速くなったぶん、冒険側の減り方が -1.0 → -0.56（24試合の測定。冒険 4.95 標準 5.52 安全 5.69）になった。
   // v21: 標準でもボールより後ろに 5.5 人（v20 は 5.2）いて、安全側の増え方は +0.25（v20 も +0.26。10試合の標準誤差は差で約 0.2）なので、冒険側の減り方（-1.0）と、冒険〜安全の幅で見る
-  assert.ok(R1.behind < b.behind - 0.35 && R0.behind > b.behind - 0.1 && R0.behind > R1.behind + 0.6, `リスク: 攻撃中にボールより5m以上後ろにいる人数 冒険${f(R1.behind)} 標準${f(b.behind)} 安全${f(R0.behind)}`);
-  return `横幅 ${f(W1.wid)}/${f(b.wid)}/${f(W0.wid)}  持ち時間 ${f(T1.hold)}/${f(b.hold)}  大外 ${p(A1.wide)}/${p(b.wide)}/${p(A0.wide)}  後ろに残る ${f(R1.behind)}/${f(b.behind)}/${f(R0.behind)}`;
+  assert.ok(R1.behind < b3.behind - 0.35 && R0.behind > b3.behind - 0.1 && R0.behind > R1.behind + 0.6, `リスク: 攻撃中にボールより5m以上後ろにいる人数 冒険${f(R1.behind)} 標準${f(b3.behind)} 安全${f(R0.behind)}`);
+  return `横幅 ${f(W1.wid)}/${f(b.wid)}/${f(W0.wid)}  持ち時間 ${f(T1.hold)}/${f(b.hold)}  大外 ${p(A1.wide)}/${p(b.wide)}/${p(A0.wide)}  後ろに残る ${f(R1.behind)}/${f(b3.behind)}/${f(R0.behind)}`;
 });
 // 組み立て（build）の集計。チーム0だけに指示を与え、相手は標準。チーム0の外野手のグラウンダーのパスについて、本数・ロング（25m超）・後ろ向き（3m超）の割合と、クリア（大きく蹴り出す）の回数を数える
 function buildStats(tac, seeds, minutes = 15) {
@@ -1500,6 +1500,41 @@ await test('freeze: 試合が固まらない — ボールが止まって誰も�
     assert.ok(mx * DT < 20, `種 ${seed}: ボールが ${(mx * DT).toFixed(0)} 秒止まったまま誰も取りに行かない`);
   }
   return `6試合の最長 ${worst.toFixed(1)} 秒`;
+});
+await test('offside: オフサイド — 蹴られた瞬間にボールと後ろから2人目より前にいた味方が最初に触れたら反則（相手の間接フリーキック）。相手・オンサイドの味方が先に触れたら無し（v28）', () => {
+  const m = mk(5, OPT), { N, px, py } = m;
+  while (m.t < 400) stepMatch(m);
+  const dir = dirOf(N, 0), line = offsideLine(m, 0);
+  px[3] = (line + 3) * dir; py[3] = 5; // オフサイドの位置の味方
+  px[4] = (line - 2) * dir; py[4] = -5; // オンサイドの味方
+  px[2] = (line - 10) * dir; py[2] = 0; // 蹴る人
+  setOffsideMask(m, 2, 0);
+  assert.equal((N[I.OFFM] >> 3) & 1, 1, '最終ラインより前の味方が記録される');
+  assert.equal((N[I.OFFM] >> 4) & 1, 0, 'ライン手前の味方は記録されない');
+  markTouch(m, 4, m.t); // オンサイドの味方が先に触れた → 以後オフサイドにならない
+  assert.equal(N[I.OFFP], 0); assert.equal(N[I.OFFM], 0);
+  setOffsideMask(m, 2, 0); markTouch(m, 14, m.t); // 相手が先に触れた
+  assert.equal(N[I.OFFP], 0); assert.equal(N[I.OFFM], 0);
+  setOffsideMask(m, 2, 0); markTouch(m, 3, m.t);
+  assert.equal(N[I.OFFP], 4, '先に触れたのがオフサイドの位置の味方 → 反則（選手番号 + 1）');
+  N[I.OFFP] = 0;
+  // 試合を通して: 反則のあとの再開は、相手チームの間接フリーキックで、反則の位置から
+  let cnt = 0, ok = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const mm = mk(seed, OPT);
+    while (stepMatch(mm)) { /* 最後まで */ }
+    const lg = mm.log;
+    for (let q = 0; q < lg.length; q++) {
+      if (lg[q][1] !== EV.OFFSIDE) continue;
+      cnt++;
+      const rs = lg.slice(q + 1).find((e) => e[1] === EV.RESTART);
+      if (rs && rs[2] === SP.FK && mm.team[rs[3]] === 1 - lg[q][2]) ok++;
+      assert.ok(Math.abs(lg[q][4]) <= HL && Math.abs(lg[q][5]) <= HW, '反則の位置はピッチの中');
+    }
+  }
+  assert.ok(cnt >= 6 && cnt <= 12 * 10, `反則の数が妥当（12試合で ${cnt}）`);
+  assert.ok(ok >= cnt - 1, `反則のあとの再開は相手のフリーキック（${ok}/${cnt}）`);
+  return `12試合でオフサイド ${cnt} 回（1試合 ${(cnt / 12).toFixed(1)}）`;
 });
 await test('digest: チェック値は全ビット（小さな差も見える。-0 と 0・NaN は同じ扱い）', () => {
   const h = (v) => new Digest().num(v).hex();

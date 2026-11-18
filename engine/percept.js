@@ -18,6 +18,7 @@ import { NP, DT, F_B, F_FACE, F_SCN, N_LS, I, ACT, PHASE } from './consts.js';
 import { AB, NAB } from './abil.js';
 import { atan2, cos, sin, wrapAngle, clamp, PI } from './core/math.js';
 import { f4 } from './core/rng.js';
+import { K_LD_V, K_LD_B } from './geom.js';
 
 const D2R = PI / 180;
 export const NEAR_T1 = 10; // 味方は、この距離（m）まで気配で分かる（声・足音）。相手は NEAR1
@@ -98,7 +99,7 @@ export function coneAt(m, i, x, y) {
 // ボールを持っている選手 o が、相手 j に気づいていない度合い（0〜1）。扇の外から寄せられても、首を振って確認していれば（気づき）備えられる
 export function blindOf(m, o, j) {
   const c = coneAt(m, o, m.px[j], m.py[j]), s = m.F[F_SCN + o];
-  return 1 - (c > s ? c : s);
+  return (1 - (c > s ? c : s)) * clamp(1 - K_LD_B * m.ldv[o], 0.4, 1.6); // 声かけ: 近くの統率が高いと、背後の相手を教えてもらえる
 }
 
 // 選手 i の視野の半角（rad）。ボールを持っているときは狭い（表示用）
@@ -134,7 +135,7 @@ export function seeAll(m, i, full) {
 
 // 選手 i が相手 j の動きに気づくまでの遅れ（秒）。見えていれば 0、見えていないほど長い
 export function lagOf(m, i, j) {
-  return m.tLag[i] * m.mkL[i] * m.ofL[j] * (1 - senseAt(m, i, m.px[j], m.py[j])); // マークが上手いほど見失いにくく、相手の動き出しが上手いほど見失いやすい
+  return m.tLag[i] * m.mkL[i] * clamp(1 - K_LD_V * m.ldv[i], 0.35, 1.8) * m.ofL[j] * (1 - senseAt(m, i, m.px[j], m.py[j])); // マークが上手いほど見失いにくく、相手の動き出しが上手いほど見失いやすい
 }
 
 // 選手 i の周りの相手の圧力（decide.js の pressureAt と同じ式。循環 import を避けて持つ）

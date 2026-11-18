@@ -558,7 +558,8 @@ await test('tactics: 攻撃の指示（幅・テンポ・攻め方・リスク�
   // v29: 「幅が広い → ハーフスペースを通る割合が増える」は、v23（升 5×6）以降は成り立たない（40試合で 広41〜43% 標準45〜46%。v28 でも同じ）。広いと外のレーンへ出る＝大外の割合が増えるので、そちらで見る
   assert.ok(W1h.wide > b3.wide + 0.02, `幅が広い: 敵陣の最終盤で大外を通る割合 ${p(W1h.wide)}（標準 ${p(b3.wide)}。ハーフスペース ${p(W1h.hs)}／${p(b3.hs)}）`);
   // テンポ: 40試合で測ると、持ち時間 -0.39 秒（速）、パス本数 速 +27%・遅 -11%（v20 は 100試合で 持ち時間 遅 +0.35 秒、パス本数 遅 -9%。40試合の測定は ±4% ぶれるので、持ち時間（速・遅）と、パス本数の向きだけ見る）
-  assert.ok(T1.hold < b3.hold - 0.2 && T0.hold > b3.hold + 0.1 && T0.pass < b3.pass, `テンポ: 持ち時間 速${f(T1.hold)} 標準${f(b3.hold)} 秒／パス本数 遅${f(T0.pass)} 標準${f(b3.pass)}（10分あたり）`);
+  // v30: 遅のパス本数の差は小さく（v29 は 220試合で 標準75.0・遅72.2 の約 -4%。統率が入った v30 は 72.8・72.5 で、標準側が下がって差が見えなくなった。40試合の標準誤差は約±4%）ので、遅の効きは持ち時間（強く出る）で、本数は速＞遅の向きだけ見る（v30 の40試合: 速75.8・標準72.5・遅73.7）
+  assert.ok(T1.hold < b3.hold - 0.2 && T0.hold > b3.hold + 0.1 && T1.pass > T0.pass, `テンポ: 持ち時間 速${f(T1.hold)} 標準${f(b3.hold)} 遅${f(T0.hold)} 秒／パス本数 速${f(T1.pass)} 標準${f(b3.pass)} 遅${f(T0.pass)}（10分あたり）`);
   assert.ok(T1.fwd > T0.fwd + 0.04, `テンポ: 前向きのパスの割合 速${p(T1.fwd)} 遅${p(T0.fwd)}`);
   // v21: ゾーン配置で守備がコンパクトになり、標準でも大外を通る割合が 29→44% に上がった（40試合の測定: サイド53%・標準44%・中央29%）ので、標準との差でなく、サイドと中央の差（約24pt）を見る
   assert.ok(A1.wide > A0.wide + 0.12 && A1.wide > b.wide - 0.04 && A0.wide < b.wide + 0.04 && A0.cen > A1.cen + 0.05, // v20: 中央を通る割合の差は 0.2→0.1（10試合の測定。サイド43%・標準29%・中央23%／中央を通る割合 33% 対 18%。ゴール前は中央からも撃つようになり、差が縮んだ）
@@ -1598,6 +1599,38 @@ await test('速度の目安（1試合を最後まで）', () => {
   run(m);
   const s = (performance.now() - t0) / 1000;
   return `${s.toFixed(2)} 秒（${Math.round(FULL_TICKS / s / 1000)}k tick/秒）`;
+});
+
+await test('ldr: 統率（v30）— 近くの統率が高い選手ほど相手を見失いにくく、ボールを持つ選手は背後の相手に気づきやすい。基準（10）では何も変わらない', () => {
+  const inp = (a, b) => { const x = sampleInput(5, { home: '4-4-2', away: '4-4-2', abilHome: 10, abilAway: 10 }); for (const [k, v] of [[0, a], [1, b]]) for (const p of [...x.teams[k].players, ...x.teams[k].bench]) p.ab[AB.LDR] = v; return x; };
+  const run12 = (x) => { const m = createMatch(x); for (let i = 0; i < 600; i++) stepMatch(m); return m; };
+  const lo = run12(inp(4, 10)), base = run12(inp(10, 10)), hi = run12(inp(18, 10));
+  // 同じ位置・向きで比べたいので、作業用の ldv を直接見る: 高い側は正・低い側は負・基準は 0
+  const avg = (m, k) => { let s = 0; for (let i = k * 11; i < k * 11 + 11; i++) s += m.ldv[i]; return s / 11; };
+  assert.ok(avg(hi, 0) > 0.5 && avg(lo, 0) < -0.5 && Math.abs(avg(base, 0)) < 1e-9, `ldv: 高 ${avg(hi, 0).toFixed(2)}・低 ${avg(lo, 0).toFixed(2)}・基準 ${avg(base, 0).toFixed(2)}`);
+  assert.ok(Math.abs(avg(hi, 1)) < 1e-9, '相手（基準）の ldv は 0');
+  // 見失う遅れ（lagOf）は、統率が高いほど短く、低いほど長い（同じ位置の相手 j を、味方のある選手 i が見失う遅れ）
+  m_lag: { const m = base; m.tLag[3] = 1; const j = 14; const l0 = lagOf(m, 3, j); m.ldv[3] = 3; const l1 = lagOf(m, 3, j); m.ldv[3] = -3; const l2 = lagOf(m, 3, j); assert.ok(l1 <= l0 && l2 >= l0, `lagOf: 高 ${l1.toFixed(3)}・基準 ${l0.toFixed(3)}・低 ${l2.toFixed(3)}`); }
+});
+
+await test('ldr: ライン統率 — 守るとき、最終ラインの統率が高いほど前後が揃い、低いと乱れる（持ち場の奥行のばらつき）。（v30）', () => {
+  const sd = (L) => {
+    let tot = 0, n = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const x = sampleInput(seed, { home: '4-4-2', away: '4-4-2', abilHome: 10, abilAway: 10 });
+      for (const p of [...x.teams[0].players, ...x.teams[0].bench]) p.ab[AB.LDR] = L;
+      const m = createMatch(x);
+      for (let t = 0; t < 4800; t++) {
+        stepMatch(m);
+        if (t % 20 || m.N[I.POSS] !== 1 || m.N[I.PHASE] !== PHASE.LIVE) continue; // 相手が持っているとき（チーム0が守る）の最終ライン
+        const xs = []; for (let i = 1; i < 11; i++) if (m.role[i] <= ROLE.D) xs.push(m.hx[i] * (m.hx[0] < 0 ? 1 : -1));
+        const mu = xs.reduce((a, b) => a + b, 0) / xs.length; tot += xs.reduce((a, b) => a + (b - mu) ** 2, 0) / xs.length; n++;
+      }
+    }
+    return Math.sqrt(tot / n);
+  };
+  const lo = sd(4), base = sd(10), hi = sd(18);
+  assert.ok(hi < base && base < lo, `ラインの前後のばらつき（m）: 統率 高 ${hi.toFixed(2)}・基準 ${base.toFixed(2)}・低 ${lo.toFixed(2)}`);
 });
 
 console.log(fails ? `\n${fails} 件失敗` : '\n全部通った');

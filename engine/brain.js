@@ -9,7 +9,7 @@ import { ROLE } from '../data/formations.js';
 import { BALL_EV, stepBall } from './ball.js';
 import { normal4, f4 } from './core/rng.js';
 import { atan2, cos, sin, exp, clamp } from './core/math.js';
-import { xt, passV0, rollRoom, timeToCover, touchMean, touchPf, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CT, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK } from './geom.js';
+import { xt, passV0, rollRoom, timeToCover, touchMean, touchPf, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CT, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
 import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide } from './decide.js';
 import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
@@ -373,7 +373,7 @@ function applyTargets(m, k, dir, att, own, bx, by, bfx, bfy) {
         if (tc.recPc > 0 && d2 > 25 && pc[i] < tc.recPc) pc[i] = tc.recPc;
       }
     }
-    if (pc[i] < 1 && act[i] !== ACT.CHASE && act[i] !== ACT.RECV) pc[i] = Math.min(1, pc[i] * m.wrkK[i]); // 運動量: ボールを持たない動きの走りの強さ
+    if (pc[i] < 1 && act[i] !== ACT.CHASE && act[i] !== ACT.RECV) pc[i] = Math.min(1, pc[i] * m.wrkK[i] * morale(m, k)); // 運動量: ボールを持たない動きの走りの強さ（負けているときは統率で変わる）
   }
   followNeighbors(m, k, dir, att, bx, by);
 }
@@ -418,6 +418,12 @@ function followNeighbors(m, k, dir, att, bx, by) {
     }
     done[i] = 1;
   }
+}
+
+// 士気（v30）: 負けているとき（1点差で 1・2点差以上で 2）、チームの統率に応じて走りの強さが変わる（同点・勝ちでは 1）
+function morale(m, k) {
+  const def = m.N[I.SCORE + 1 - k] - m.N[I.SCORE + k];
+  return def > 0 ? clamp(1 + K_LD_M * m.ldm[k] * (def > 2 ? 2 : def), 0.8, 1.2) : 1;
 }
 
 function planTeam(m, k, P, own, live) {
@@ -502,6 +508,21 @@ function planTeam(m, k, P, own, live) {
     hx[i] = f * dir; hy[i] = g * dir;
   }
 
+  if (!att) { // ライン統率（v30）: 最終ライン（GKの統率も数える）の統率が高いほど前後が揃い、低いと乱れる
+    let n = 0, sm = 0, ld = 0;
+    for (let s = 0; s < 11; s++) {
+      const i = j0 + s;
+      if (role[i] > ROLE.D) continue;
+      const d = m.ab[i * NAB + AB.LDR] - 10;
+      if (Math.abs(d) > Math.abs(ld)) ld = d;
+      if (role[i] !== ROLE.G) { n++; sm += hx[i] * dir; }
+    }
+    if (n > 1 && ld !== 0) {
+      const c = clamp(K_LD_L * ld, -0.5, 0.6), mean = sm / n;
+      for (let s = 1; s < 11; s++) { const i = j0 + s; if (role[i] <= ROLE.D) hx[i] = (hx[i] * dir + c * (mean - hx[i] * dir)) * dir; }
+    }
+  }
+
   // 役割の割り当て（8tickごと。ボールの状況が変わったときはすぐ）
   const key = (P + 1) + 4 * (loose ? 1 : 0) + 8 * (recv >= 0 ? 1 : 0) + 16 * (N[I.LOCK] > 0 ? 1 : 0) + 32 * (live ? 1 : 0);
   const replan = (m.t + (loose ? k : 4 * k)) % (loose ? 2 : REPLAN) === 0 || N[I.PLANK + k] !== key;
@@ -525,7 +546,29 @@ function planTeam(m, k, P, own, live) {
 }
 
 // 全員の役割と目標を更新する
+// 統率（v30）: 選手ごとの「近くのいちばん声の大きい統率」m.ldv（基準 10 からの差。±）と、チームの統率 m.ldm を作る（毎tick。状態ではない）
+function leadership(m) {
+  const { px, py, ab, ldv } = m;
+  for (let k = 0; k < 2; k++) {
+    const a = k * 11; let sum = 0, mx = 0;
+    for (let i = a; i < a + 11; i++) { const d = ab[i * NAB + AB.LDR] - 10; sum += d; if (Math.abs(d) > Math.abs(mx)) mx = d; }
+    m.ldm[k] = 0.5 * (sum / 11 + mx);
+    for (let i = a; i < a + 11; i++) {
+      let best = (ab[i * NAB + AB.LDR] - 10) * LD_S;
+      for (let j = a; j < a + 11; j++) {
+        if (j === i) continue;
+        const dx = px[j] - px[i], dy = py[j] - py[i], d2 = dx * dx + dy * dy;
+        if (d2 >= LD_R * LD_R) continue;
+        const v = (ab[j * NAB + AB.LDR] - 10) * (1 - Math.sqrt(d2) / LD_R);
+        if (Math.abs(v) > Math.abs(best)) best = v;
+      }
+      ldv[i] = best;
+    }
+  }
+}
+
 export function think(m) {
+  leadership(m);
   const N = m.N, live = N[I.PHASE] === PHASE.LIVE, own = live ? N[I.OWN] : -1;
   const P = own >= 0 ? m.team[own] : N[I.POSS];
   if (live && own < 0) predictBall(m);

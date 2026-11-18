@@ -1,3 +1,4 @@
+import {generateYouthAbility} from './youthAbility.js';
 import {startingAbility} from './startConditions.js';
 import {nameSchool} from './schoolNames.js';
 import { AB, NAB } from '../engine/abil.js';
@@ -48,7 +49,7 @@ export function addOwnSquad(state, materials, schoolName='') {
   else nameSchool(state,state.schools[schoolId]);
   return state;
 }
-export function addPlayers(state,materials,schoolId,grades,year,roles=null,abilityBonus=0) {
+export function addPlayers(state,materials,schoolId,grades,year,roles=null,abilityBonus=0,cohort=null) {
   const seed=state.meta.seed,roster=[],usedNames=new Set(Object.values(state.persons).map(p=>p.name?.join('|')));
   const usedNumbers=new Set((state.schools[schoolId]?.roster||[]).map(id=>state.persons[id].play.no));
   for (let i = 0; i < grades.length; i++) {
@@ -78,7 +79,7 @@ export function addPlayers(state,materials,schoolId,grades,year,roles=null,abili
       ['SHT','OFF','CRS','SET'],['PAS','LNG','TRP','DRI','VIS'],['TCK','MRK','POS','ANT'],
       ['SPD','ACC','AGI','STR','JMP'],['STM','WRK','CMP','CON','LDR']
     ];
-    const ab = Array.from({ length: NAB }, (_, k) => {
+    let ab = Array.from({ length: NAB }, (_, k) => {
       if (k >= AB.GKR && role !== 'GK') return random(P.ability, k, 10, 25);
       let value = base + random(P.ability, k, -18, 18) + (strengths.includes(k) ? 12 : 0);
       if(varied){
@@ -89,6 +90,9 @@ export function addPlayers(state,materials,schoolId,grades,year,roles=null,abili
       if (k === weak) value -= 20;
       return clamp(value+abilityBonus, 10, varied?125+abilityBonus:105);
     });
+    const level=cohort??(abilityBonus>=36?'strong':abilityBonus>=18?'standard':state.meta.start.level);
+    const youth=state.meta.schemaVersion>=17?generateYouthAbility(seed,id,role,grade,IMPORTANT[role],level):null;
+    if(youth)ab=youth.ab;
     const pos = Object.fromEntries(POSITIONS.map((p, k) => [p, p === role ? 20 :
       p === 'GK' || role === 'GK' ? 0 : random(P.position, k, 1, 7)]));
     const adjacent = { CB: ['DM'], LB: ['RB', 'LW'], RB: ['LB', 'RW'], DM: ['CM', 'CB'],
@@ -101,9 +105,9 @@ export function addPlayers(state,materials,schoolId,grades,year,roles=null,abili
       born: dayFromDate(year - 15 - grade, 4, 2) + random(P.birth, 0, 0, 364), from: 'kanagawa',
       face: { seed: random(P.face, 0, 0, 0xffffffff), inherit: null },
       pers: Object.fromEntries(['amb', 'coop', 'local', 'acad', 'work', 'clutch', 'stab', 'inj'].map((k, n) => [k, random(P.personality, n, 30, 70)])),
-      pot: random(P.potential, 0, 80, 140), growth: 'normal', fam: { parents: [], children: [] },
+      pot: youth?.pot??random(P.potential, 0, 80, 140), growth: youth?.growth??'normal', fam: { parents: [], children: [] },
       status: 'student', school: schoolId, grade,
-      play: { no, squad: 'B', pos, ab, traits: [], tu: {},
+      play: { no, squad: 'B', pos, ab, ...(youth?{development:youth.development}:{}),traits: [], tu: {},
         cond: { form: 0, fatigue: 0, morale: 50, injury: null },
         body: { h, w: Math.round((h - 100) * 0.82), foot: random(P.body, 1, 0, 3) === 0 ? 'left' : 'right', weak: random(P.body, 2, 2, 8) },
         mentor: null, obs: 100, season: { apps: 0, min: 0, g: 0, a: 0 } },

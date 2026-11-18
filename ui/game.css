@@ -53,6 +53,7 @@ dialog { width: min(560px, 92vw); max-height: 90dvh; padding: 20px; background: 
 .save-slot:has(:checked) { border-color:#ffcf33;background:#394027; }
 .save-slot:has(:disabled) { opacity:.55;cursor:default; }
 .save-slot input { accent-color:#ffcf33; }
+.school-strength-note {grid-column:1/-1;color:#b4cbbb;font-size:10px;}
 .save-setup>button { justify-self:end; }
 dialog::backdrop { background: #0009; }
 .dialog-heading { display: flex; justify-content: space-between; align-items: center; }

@@ -1,10 +1,21 @@
+import {AB} from '../engine/abil.js';
+import {abilityCeiling} from './youthAbility.js';
+import {roleAbilityKeys,primaryPosition} from './players.js';
 import {calendar} from './clock.js';
 import {ownPlayers,isActivePlayer,assignSquads,roleScore} from './players.js';
 
-export const careerLabel=player=>({universityFootball:'大学サッカー',communityFootball:'社会人サッカー',
+export const careerLabel=player=>({professionalFootball:'プロサッカー',universityFootball:'大学サッカー',communityFootball:'社会人サッカー',
   university:'大学進学',vocational:'専門学校進学',employment:'就職',undecided:'未定'}[player.life?.now?.role]||'未定');
 export function graduateCareer(player) {
   const ability=roleScore(player),{amb,acad}=player.pers;
+  const relevant=roleAbilityKeys(primaryPosition(player));
+  const ceiling=relevant.reduce((sum,key)=>sum+abilityCeiling(player,AB[key]),0)/relevant.length;
+  if(player.play.development){
+    if(ability>=102&&ceiling>=120&&amb>=55)return {kind:'graduate',org:null,role:'professionalFootball'};
+    if(ability>=68||ability>=52&&ceiling>=110&&amb>=55)return {kind:'graduate',org:null,role:'universityFootball'};
+    if(ability>=57&&amb>=55)return {kind:'graduate',org:null,role:'communityFootball'};
+    return {kind:'graduate',org:null,role:acad>=57?'university':acad>=44?'vocational':'employment'};
+  }
   if(ability>=83&&amb>=50)return {kind:'graduate',org:null,role:'universityFootball'};
   if(ability>=72&&amb>=55)return {kind:'graduate',org:null,role:'communityFootball'};
   return {kind:'graduate',org:null,role:acad>=57?'university':acad>=44?'vocational':'employment'};

@@ -1,3 +1,5 @@
+import {generateYouthAbility} from './youthAbility.js';
+import {roleAbilityKeys} from './players.js';
 import {upgradeSchoolNames} from './schoolNames.js';
 import { calendar, dayFromDate } from './clock.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
@@ -230,12 +232,19 @@ export function prepareOfficial(state, setup, fixtureId) {
       surnames[hash4(state.meta.seed,PURPOSE.surname,key,i)%surnames.length].name,
       givenNames[hash4(state.meta.seed,PURPOSE.given,key,i)%givenNames.length].name
     ].join(' ');
-    p.ab = opponentAbilities(state,fixture,i);
+    p.ab = opponentAbilities(state,fixture,i,session.input.teams[1].formation);
   }
   return session;
 }
-function opponentAbilities(state,fixture,slot) {
-  const power=powerOf(state,opponentId(state,fixture));
+function opponentAbilities(state,fixture,slot,formation='4-4-2') {
+  const school=opponentId(state,fixture),power=state.schools[school].power;
+  if(state.meta.schemaVersion>=17){
+    const positions=slotPositions(formation),pos=slot<11?positions[slot]:slot===11?'GK':positions[(slot-11)%10+1];
+    const grade=Math.min(3,state.comps[fixture.comp]?.plan?.maxGrade??3);
+    const level=power>=8?'strong':power>=6?'standard':'weak';
+    const profile=generateYouthAbility(state.meta.seed,`${school}:${calendar(fixture.day).season}:${slot}`,pos,grade,roleAbilityKeys(pos),level);
+    return profile.ab.map(n=>n/10);
+  }
   const seed=hash4(state.meta.seed,PURPOSE.match,hashStr(fixture.id),fixture.day);
   return Array.from({length:32},(_,k)=>Math.max(1,Math.min(20,power+
     (hash4(seed,PURPOSE.opponent,slot,k)%31-15)/10+(slot===0&&k>=27?3:0))));
@@ -247,7 +256,7 @@ export function previewLineups(state,fixture,setup=baseSetup(state,eligibleFor(s
   return {
     positions,
     own:positions.map((pos,i)=>engineAbilities(state.persons[setup.selection[i]],pos)),
-    other:positions.map((_,i)=>opponentAbilities(state,fixture,i))
+    other:positions.map((_,i)=>opponentAbilities(state,fixture,i,setup.formation))
   };
 }
 

@@ -1,3 +1,4 @@
+import {abilityCeiling} from './youthAbility.js';
 import {AB,NAB} from '../engine/abil.js';
 import {ownPlayers,isActivePlayer,primaryPosition,roleAbilityKeys,roleScore} from './players.js';
 import {randomInt,PURPOSE} from './rng.js';
@@ -37,11 +38,13 @@ export function playerBreakthrough(state,p,progress,day) {
   const trigger=p.play.cond.driveUntil>day?'challenge':progress.weekMinutes>=60?'match':
     progress.points.reduce((sum,n)=>sum+n,0)>=65000?'training':'spontaneous';
   // 活動した週は飛躍しやすく、きっかけが見えない飛躍も低確率で起こる。
+  const available=roleAbilityKeys(primaryPosition(p)).filter(key=>abilityCeiling(p,AB[key])-p.play.ab[AB[key]]>=10);
+  if(available.length<2)return null;
   const chance={challenge:35,match:21,training:17,spontaneous:5}[trigger];
   if(randomInt(state.meta.seed,PURPOSE.playerBreakthrough,p.id,day,0,9999)>=chance)return null;
   p.play.breakthroughDay=day;
-  const gains=new Map(roleAbilityKeys(primaryPosition(p)).map(key=>[AB[key],
-    randomInt(state.meta.seed,PURPOSE.breakthroughGain,p.id,day*32+AB[key],15,26)]));
-  p.pot=Math.max(p.pot,...[...gains].map(([i,gain])=>Math.min(200,p.play.ab[i]+gain)));
+  const gains=new Map(available.map(key=>[AB[key],Math.min(abilityCeiling(p,AB[key])-p.play.ab[AB[key]],
+    randomInt(state.meta.seed,PURPOSE.breakthroughGain,p.id,day*32+AB[key],15,26))]));
+  if(!p.play.development)p.pot=Math.max(p.pot,...[...gains].map(([i,gain])=>Math.min(200,p.play.ab[i]+gain)));
   return {gains,trigger};
 }

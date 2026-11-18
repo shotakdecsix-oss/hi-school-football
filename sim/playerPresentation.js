@@ -18,7 +18,8 @@ export function annualGrowth(state) {
   }
   return totals;
 }
-const rankLimits=[150,130,110,90,70,50,30];
+// 日本の高校年代の総合値に対するゲーム用の固定評価基準。
+const rankLimits=[105,92,80,68,56,44,32];
 export function highSchoolRank(score) {
   const at=rankLimits.findIndex(min=>score>=min);
   return 'SABCDEFG'[at<0?7:at];

@@ -19,7 +19,7 @@ import {serialize,deserialize,unpack} from '../save.js';
 
 const legacy=JSON.parse(await readFile(new URL('../fixtures/v15.json',import.meta.url),'utf8'));
 const migrated=unpack(legacy);
-assert.equal(migrated.meta.schemaVersion,16);
+assert.equal(migrated.meta.schemaVersion,17);
 assert.deepEqual(migrated.persons,legacy.world.persons);
 
 const squad=structuredClone(ownPlayers(newGame(44))).slice(0,5);

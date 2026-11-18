@@ -63,7 +63,7 @@ await test('v1セーブを原本・日付を保って移行し、旧版と同じ
   const fixture = JSON.parse(await readFile(new URL('../fixtures/v1.json', import.meta.url), 'utf8'));
   const before = unpackRaw(fixture); before.clock.day = 120;
   const upgraded = migrate(before);
-  assert.equal(upgraded.meta.schemaVersion, 16); assert.equal(before.meta.schemaVersion, 1);
+  assert.equal(upgraded.meta.schemaVersion, 17); assert.equal(before.meta.schemaVersion, 1);
   assert.equal(upgraded.clock.day, 120); assert.deepEqual(checkState(upgraded), []);
   assert.deepEqual(upgraded.persons, migrate(before,11).persons);
   assert.equal(fixture.meta.schemaVersion, 1); assert.deepEqual(fixture.world.persons, {});
@@ -82,7 +82,7 @@ await test('36人・学年別12人・A/B・位置と能力の保存形式', () =
   assert.equal(new Set(players.map(p => p.name.join('|'))).size, 36);
   assert.equal(new Set(players.map(p => p.play.no)).size, 36);
   for (const p of players) {
-    assert.equal(p.play.ab.length, 32); assert.ok(p.play.ab.every(v => Number.isInteger(v) && v >= 10 && v <= 125));
+    assert.equal(p.play.ab.length, 32); assert.ok(p.play.ab.every(v => Number.isInteger(v) && v >= 10 && v <= 200));
     assert.equal(p.play.pos[primaryPosition(p)], 20);
     assert.ok(p.born >= dayFromDate(2011 - p.grade, 4, 2));
     assert.ok(p.born < dayFromDate(2012 - p.grade, 4, 2));
@@ -127,6 +127,7 @@ await import('./playerMood.js');
 await import('./playtestPolish.js');
 await import('./saveAndPlayerExperience.js');
 await import('./growthAndScouting.js');
+await import('./worldAbility.js');
 await import('./pwa.js');
 await import('./refreshPwa.js');
 console.log(`PASS ${passed} core groups + friendly/competition/training integration`);

@@ -5,6 +5,7 @@ import {validPeriodSummary} from './seasonReview.js';
 import {validGenerationNotice} from './generation.js';
 import {validateRecruiting} from './recruiting.js';
 import {validateCoach} from './coach.js';
+import {validDevelopment} from './youthAbility.js';
 import {validTeamGrowth} from './growthTracking.js';
 import {validateInjury,INJURIES} from './injuries.js';
 import {validPlayerMood} from './playerMood.js';
@@ -50,6 +51,7 @@ export function checkState(s) {
     if (p.play) {
       const play = p.play;
       if (!Array.isArray(play.ab) || play.ab.length !== 32 || play.ab.some(x => !Number.isInteger(x) || x < 0 || x > 200)) errors.push('能力が不正です');
+      if(!validDevelopment(play.development,play.ab))errors.push('能力別の到達点が不正です');
       if (!object(play.pos) || Object.values(play.pos).some(x => !Number.isInteger(x) || x < 0 || x > 20)) errors.push('位置適性が不正です');
       if(play.mainPosition!==undefined&&!POSITIONS.includes(play.mainPosition)||play.positionExperience!==undefined&&
         (!object(play.positionExperience)||Object.entries(play.positionExperience).some(([pos,ticks])=>!POSITIONS.includes(pos)||!Number.isInteger(ticks)||ticks<0||ticks>=POSITION_TICKS_PER_LEVEL)))errors.push('位置の出場経験が不正です');

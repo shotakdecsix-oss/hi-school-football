@@ -19,7 +19,7 @@ import {randomInt,PURPOSE} from '../rng.js';
 
 const legacy=JSON.parse(await readFile(new URL('../fixtures/v11.json',import.meta.url),'utf8'));
 const restored=unpack(legacy);
-assert.equal(restored.meta.schemaVersion,16);
+assert.equal(restored.meta.schemaVersion,17);
 assert.deepEqual(restored.persons,legacy.world.persons);
 assert.deepEqual(restored.club.training,legacy.world.club.training);
 assert.ok(Math.abs((1-trainingFatigueFactor(50))*100-22.73)<.02);

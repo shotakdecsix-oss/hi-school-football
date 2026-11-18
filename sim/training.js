@@ -11,6 +11,7 @@ import {isCampDay,recordCampDay} from './clubActivities.js';
 import {moodTrainingFactor,moodMatchFactor,moodAffectsAbility,reviewPlayerMood} from './playerMood.js';
 import {focusKeys} from './trainingFocus.js';
 import {recordTeamGrowth,playerBreakthrough} from './growthTracking.js';
+import {ensureDevelopment,abilityCeiling,developmentRate} from './youthAbility.js';
 import {slotPositions} from './friendly.js';
 
 const menu = (name, load, weights, gk = {}) => ({ name, load, weights, gk });
@@ -150,9 +151,9 @@ export function processTrainingDay(state,day) {
   if (day!==t.lastDay+1) throw new Error('練習日の連続性が崩れました');
   const entry=menuForDay(state,day);
   if(!state.archive.growth.team?.length)recordTeamGrowth(state,day);
-  if(state.meta.schemaVersion>=12&&(t.ratingSnapshot===undefined||state.meta.schemaVersion>=16&&t.ratingModel!==16)){
+  if(state.meta.schemaVersion>=12&&(t.ratingSnapshot===undefined||state.meta.schemaVersion>=16&&t.ratingModel!==state.meta.schemaVersion)){
     t.ratingSnapshot=squadRatings(ownPlayers(state));
-    if(state.meta.schemaVersion>=16)t.ratingModel=16;
+    if(state.meta.schemaVersion>=16)t.ratingModel=state.meta.schemaVersion;
   }
   const parts=sessions(entry);
   const restIds=new Set(individualRestPlayers(state,entry,day).map(p=>p.id));
@@ -160,6 +161,7 @@ export function processTrainingDay(state,day) {
   for(const part of parts)t.weekLog[part.menu]=(t.weekLog[part.menu]||0)+.5;
   for (const p of ownPlayers(state)) {
     const progress=t.progress[p.id], cond=p.play.cond;
+    if(isActivePlayer(p))ensureDevelopment(state,p);
     if(!isActivePlayer(p)){cond.fatigue=clamp(cond.fatigue-32,0,100);continue;}
     if (entry.menu==='match') cond.fatigue=clamp(cond.fatigue-(progress.matchDay===day ? 4 : 16),0,100);
     else if(restIds.has(p.id)||injured(p,day))cond.fatigue=clamp(cond.fatigue-32,0,100);
@@ -167,9 +169,9 @@ export function processTrainingDay(state,day) {
       const quality=trainingFatigueFactor(cond.fatigue)*moodTrainingFactor(p,day), work=.5+p.pers.work/100;
       const focus=focusKeys(p.play.focus,p).map(key=>AB[key]);
       const keeper=primaryPosition(p)==='GK',instruction=cond.instruction?.until>day?cond.instruction.ability:-1;
-      const timing=p.growth==='early' ? [1.2,1,.8][p.grade-1] : p.growth==='late' ? [.8,1,1.2][p.grade-1] : 1;
       for(let k=0;k<NAB;k++) {
-        const cap=Math.max(t.baseline[p.id][k],p.pot), room=clamp((cap-p.play.ab[k])/30,0,1.25);
+        const cap=Math.max(t.baseline[p.id][k],abilityCeiling(p,k)),room=clamp((cap-p.play.ab[k])/(p.play.development?45:30),0,1.25);
+        const timing=developmentRate(p,k);
         const weight=parts.reduce((sum,e)=>{
           const extra=focus.includes(k)&&e.menu!=='rest'&&e.menu!=='camp'?48/focus.length:0;
           const training=e.menu!=='rest';
@@ -178,7 +180,7 @@ export function processTrainingDay(state,day) {
           const specific=weightFor(keeper,e,k)*(state.meta.schemaVersion>=16?1.12:1);
           return sum+(specific+foundation+extra+individual)*INTENSITIES[e.intensity].gain/2;
         },0);
-        progress.points[k]+=Math.round(weight*100*quality*work*timing*room);
+        progress.points[k]+=Math.round(weight*100*quality*work*timing*room*(p.play.development?1.65:1));
       }
       const load=parts.reduce((sum,e)=>sum+(e.menu==='rest'?-32:Math.round(MENUS[e.menu].load*INTENSITIES[e.intensity].load*2)-4)/2,0);
       cond.fatigue=clamp(cond.fatigue+load,0,100);
@@ -205,12 +207,13 @@ function growWeek(state) {
   for(const p of ownPlayers(state)) {
     const progress=t.progress[p.id];
     if(!isActivePlayer(p)){progress.points=zeroes();progress.weekMinutes=0;continue;}
+    ensureDevelopment(state,p);
     const breakthrough=playerBreakthrough(state,p,progress,day);
     if(breakthrough)breakthroughs.push({id:p.id,trigger:breakthrough.trigger});
     for(let k=0;k<NAB;k++) {
       progress.bank[k]+=progress.points[k]*6; // 1,000,000で保存能力の1（表示0.1）
       const increase=Math.floor(progress.bank[k]/1000000), before=p.play.ab[k];
-      const cap=clamp(Math.max(before,t.baseline[p.id][k],p.pot),0,200);
+      const cap=clamp(Math.max(before,t.baseline[p.id][k],abilityCeiling(p,k)),0,200);
       p.play.ab[k]=Math.min(cap,before+increase+(breakthrough?.gains.get(k)??0));
       progress.bank[k]%=1000000; progress.points[k]=0;
       if (p.play.ab[k]!==before) changes.push([p.id,k,before,p.play.ab[k]]);

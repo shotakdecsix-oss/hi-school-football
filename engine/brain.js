@@ -9,13 +9,14 @@ import { ROLE } from '../data/formations.js';
 import { BALL_EV, stepBall } from './ball.js';
 import { normal4, f4 } from './core/rng.js';
 import { atan2, cos, sin, exp, clamp } from './core/math.js';
-import { xt, passV0, rollRoom, timeToCover, touchMean, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CT, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK } from './geom.js';
-import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf } from './decide.js';
+import { xt, passV0, rollRoom, timeToCover, touchMean, touchPf, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CT, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK } from './geom.js';
+import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide } from './decide.js';
 import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
-import { markTouch } from './touchlog.js';
+import { markTouch, receiveBook } from './touchlog.js';
 import { phaseW, ZC } from './zones.js';
 
+const OT_MEAN = 4.4, OT_ZONE = 30; // ワンタッチを比べるのは、ファーストタッチの平均がこれ未満（失敗確率 約4%以上）のときと、ゴールから OT_ZONE m 以内のとき
 const BLIND = 3.5; // 認知: 気づいていない相手のタックルは、能力の差にこれだけ（能力の点数で）上乗せされる
 
 // 守備のライン（CB・SB・守備的MF）の持ち場の最低の深さ（自陣ゴールラインから m）は、指示（ライン高さ）から決まる m.tac[k].floorD（標準 13）。6ヤードボックスに張り付いて壁になるのを防ぐ
@@ -660,11 +661,8 @@ export function carryBall(m) {
 // 選手 p がボールをコントロールした
 export function takeControl(m, p) {
   const { F, N, team, slot, px, py, vx, vy, tx, ty, pc, act, tgt, tmr } = m;
-  const k = team[p], pk = N[I.PASSK];
-  if (pk >= 0) N[I.ST + k * ST_N + (pk === k ? ST.PASSOK : ST.ICPT)]++; // パス成功か、相手に奪われたか
-  if (N[I.POSS] !== k) N[I.CHGT] = m.t; // ボールを持つチームが入れ替わった（切り替えの窓の起点）
-  if (N[I.POSS] !== k || N[I.POSST] < 0) N[I.POSST] = m.t; // 保持の連なりの始まり（入れ替わったときと、中断・クリアのあとの最初のコントロール）
-  N[I.PASSK] = -1; N[I.OWN] = p; N[I.POSS] = k; markTouch(m, p, m.t); N[I.RECV] = -1; N[I.SHOTK] = -1; N[I.GOT] = m.t;
+  const k = team[p];
+  receiveBook(m, p);
   act[p] = ACT.CARRY; tgt[p] = -1;
   if (N[I.SETP] > 0) { tmr[p] = 14; tx[p] = px[p]; ty[p] = py[p]; pc[p] = 0; } // 再開: その場で少し周りを見てから蹴る
   else {
@@ -700,7 +698,10 @@ function onTouch(m, p, bonus = 0) { // bonus: 空中の競り合いに大きく�
   const bz = F[F_B + 2], air = bz > 0.9 ? 1.5 * (bz - 0.9) + (bz > 1.4 ? 1 : 0) : 0; // 浮いたボールは難しい（ヘディング・胸）
   let pq = 0; // 味方のパスを受けるとき: 蹴った人のパスの質（浮き球は LNG・GKは配球 GKD、地面のパスは PAS）
   if (N[I.PASSK] === k) { const ps = N[I.LAST]; if (ps >= 0 && ps !== p && team[ps] === k) pq = bz > 0.5 ? K_LQ * (slot[ps] === 0 ? ab[ps * NAB + AB.GKD] - GK_ANCHOR.GKD : ab[ps * NAB + AB.LNG] - 10) : K_PQ * (ab[ps * NAB + AB.PAS] - 10); }
-  const q = touchMean(ab[A + AB.TRP], ab[A + AB.CMP], vb, press, N[I.PASSK] >= 0, pq + K_CT * (ab[A + AB.CON] - 10) * (1 + 2 * (1 - F[F_STA + p]))) + (bz > 1.4 ? 0.2 * ab[A + AB.HED] : 0) - air + bonus + 2.5 * normal4(seed, t, p, 60);
+  const mean = touchMean(ab[A + AB.TRP], ab[A + AB.CMP], vb, press, N[I.PASSK] >= 0, pq + K_CT * (ab[A + AB.CON] - 10) * (1 + 2 * (1 - F[F_STA + p]))) + (bz > 1.4 ? 0.2 * ab[A + AB.HED] : 0) - air + bonus; // ファーストタッチの出来の平均（decide.js のパスの見込みと同じ式）
+  // ワンタッチ（v25）: 味方のパスを受けるとき・空中のボール（ヘディング・ボレー）は、止める前に、止めずに蹴るほうが良いか比べる（decide.js）。止められる見込みが高く、ゴールからも遠いときは比べない（止めるのが決まっている）
+  if (m.otOn && slot[p] !== 0 && (rcv || bz > Z_AIR) && (mean < OT_MEAN || HL - px[p] * dirOf(N, k) < OT_ZONE) && decide(m, p, { pf: touchPf(mean), vb, bz })) return;
+  const q = mean + 2.5 * normal4(seed, t, p, 60);
   if (q >= 0) { takeControl(m, p); return; }
   const a = atan2(F[F_B + 4], F[F_B + 3]) + normal4(seed, t, p, 61), v = Math.max(2, vb * 0.45);
   F[F_B + 3] = cos(a) * v; F[F_B + 4] = sin(a) * v; F[F_B + 5] = 1.5;

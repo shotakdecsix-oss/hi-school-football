@@ -6,9 +6,9 @@ import { AB, NAB, GK_ANCHOR } from './abil.js';
 import { ROLE } from '../data/formations.js';
 import { normal4, f4 } from './core/rng.js';
 import { atan2, cos, sin, log, exp, clamp } from './core/math.js';
-import { xt, xtA, xgAt, groundPass, lobPlan, rollRoom, timeToCover, timeToCoverV, touchMean, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CS, R_AIR, SG_AIR, airScore, airScoreGK } from './geom.js';
+import { xt, xtA, xgAt, groundPass, lobPlan, rollRoom, timeToCover, timeToCoverV, touchMean, otErr, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CS, R_AIR, SG_AIR, airScore, airScoreGK } from './geom.js';
 import { seeAll } from './percept.js';
-import { markTouch } from './touchlog.js';
+import { markTouch, receiveBook } from './touchlog.js';
 
 const LOSS_W = 0.75; // ボールを失ったとき、相手がそこから得る価値の重み
 const KEEP = 0.008; // ボールを持ち続けること自体の価値（失うと同じ分を失う）
@@ -41,6 +41,10 @@ const PA0 = 0.5, PA1 = 0.52;
 const GK_VIS = 70, GKL_B = 0.004, GKL_S = 0.008, GKL_P = 0.010, GKL_C = 0.012, GKL_A = 0.004, GKL_T = 0.010; // GKの配球（v24）: 見える範囲(m)と、長いキックの加点（基本・ゴールキック・寄せられている・短い出口の乏しさ・GKD。GKL_* を 0 にすると加点なし）
 // スルーパス（受け手の前のスペースへ）: 前 SP_L0・SP_L1 m。見込みは、受け手が着く時間（走り込んでいれば勢いから）と、相手が先に着く競走で見る。SP_K=受けるときの難しさ、SP_LAG=受け手が遅れたときの割引、SP_RACE=競走の重み
 const SP_L0 = 8, SP_L1 = 16, SP_K = 0.97, SP_LAG = 0.6, SP_RACE = 1.0;
+// ワンタッチ（v25）: 受け手が触る瞬間に、止めて（コントロールして）から決めるか、止めずにそのまま蹴るか（パス・シュート・クリア。ヘディング・ボレーも同じ）を同じ式で比べる。
+// 止める価値 = 止められる確率 × (止めたあとの最良の選択 − 止めている間に寄せられる分 OT_DL×圧力) + 失敗する確率 × 失敗の価値（失ったボールの価値 × OT_LAM。失敗のあとも味方が約半分は持つ）。
+// 止めない価値 = 最良の選択（蹴りの誤差が otErr 倍。シュートの見込みも otSq で割り引く）+ OT_B。誤差が大きいぶん成功の見込みが下がるので、圧力が強いとき・空中のとき・シュートのときに選ばれる。
+const OT_B = 0.002, OT_DL = 0.004, OT_LAM = 0.6, OT_SQ = 0.4;
 const K_PRS = 0.5; // 行き先の圧力による価値の割引（圧力1.5で 1-1.5*K_PRS）。人でごった返すゴール前へ突っ込まない
 const prsF = (pd) => { const f = 1 - K_PRS * (pd > 1.5 ? 1.5 : pd); return f > 0.25 ? f : 0.25; };
 
@@ -222,14 +226,14 @@ export function reactTicks(m, p, press) {
 
 // 保持者 i が運ぶ先の候補を全部採点して、cb(価値, 目標x, 目標y, 走る強さ, 距離) に渡す。
 // 価値 = 運んだ先のxt + 相手の圧力が減る分 + 今の勢いを続ける分 − 途中で奪われる危険。hold=true のときは「その場でボールを守る」も候補に入れる。
-export function carryOptions(m, i, press, hold, cb, aw) { // aw: 認知（見えている度合い。省略は全員が見えている）
+export function carryOptions(m, i, press, hold, cb, aw, fresh) { // aw: 認知（見えている度合い。省略は全員が見えている）
   const { px, py, vx, vy, team, ab, N } = m;
   const k = team[i], dir = dirOf(N, k), A = i * NAB, o0 = (1 - k) * 11;
   const x = px[i], y = py[i], fx = x * dir, fy = y * dir, dri = ab[A + AB.DRI], shtF = 0.4 + 0.06 * ab[A + AB.SHT];
   const ap = m.tac[k], wa = winMode(m, k), wv = 1 + WIN_K * wa; // 奪った直後: 前へ進める価値の倍率（wv）。失う危険の重みは LOSS_W × (1 - WIN_K×wa) × lossK（指示 リスク）
   const vh = zoneCap(m, k, dir, fx, fy, press, xt(fx, fy) * prsF(press) * wv * latM(ap, fx, fy), shtF, aw, wv * latM(ap, fx, fy)); // いまの位置の価値（運ぶ先の価値の割引の基準）
   const sp = Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]), lossV = LOSS_W * (1 - WIN_K * wa) * ap.lossK * xt(-fx, fy) + KEEP, pr = press > 1 ? 1 : press;
-  const held = (m.t - N[I.GOT]) * 0.05, tired = held > ap.hold0 ? HOLD_W * (held - ap.hold0) : 0; // 持ち続けた時間によるぶん
+  const held = fresh ? 0 : (m.t - N[I.GOT]) * 0.05, tired = held > ap.hold0 ? HOLD_W * (held - ap.hold0) : 0; // 持ち続けた時間によるぶん
   for (let li = hold ? -1 : 0; li < 2; li++) {
     for (let u = 0; u < (li < 0 ? 1 : 7); u++) {
       const L = li < 0 ? 0 : CL[li], ux = li < 0 ? 0 : CD[u][0], uy = li < 0 ? 0 : CD[u][1];
@@ -287,9 +291,11 @@ function kick(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg) {
 }
 
 // ボールを持っている選手 i が次の行動を決めて実行する
-export function decide(m, i) {
+export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouch から {pf, vb, bz}）があるときは、止めずに蹴るほうが良ければ蹴って true を返す（ボールの扱いの記録も済ませる）。そうでなければ false（このあと onTouch が止める）
   const { px, py, vx, vy, team, slot, role, ab, vmax, acc, F, N, t, seed } = m;
   const k = team[i], dir = dirOf(N, k), A = i * NAB, gk = slot[i] === 0, j0 = k * 11, o0 = (1 - k) * 11;
+  if (ot && gk) return false;
+  const oE = ot ? otErr(ab[A + AB.TRP], ab[A + AB.CMP], ab[A + AB.HED], ot.vb, ot.bz) : 1; // 止めずに蹴るときの、蹴りの誤差の倍率
   const sp = N[I.SETP]; // 再開（スローイン・ゴールキック・コーナー）の最初のプレーか。蹴るだけで、運ぶ・撃つ・クリアはしない
   const x = px[i], y = py[i], fx = x * dir, fy = y * dir;
   const aw = m.pOn ? seeAll(m, i, sp !== SP.NONE) : null; // 認知: 自分から見て、周りの選手がどれだけ分かっているか（オフなら全員が分かっている）。再開の最初のプレーは、周りを見渡せる
@@ -297,14 +303,15 @@ export function decide(m, i) {
   const sig = 0.04 + 0.008 * (20 - (ab[A + AB.DEC] + ab[A + AB.VIS]) / 2); // 見え方の誤差（点数に対する割合）
   const vis = gk ? GK_VIS : 10 + 2.5 * ab[A + AB.VIS]; // 見える範囲 (m)。GKは後ろからピッチ全体を見渡せる（v24。前線の味方へのロングキックの候補に入る）
   const pas = ab[A + AB.PAS], lng = gk ? ab[A + AB.GKD] : ab[A + AB.LNG];
-  const pe = 1 + 0.5 * press * (1 - 0.03 * ab[A + AB.CMP]); // 圧力による蹴りの乱れ
+  const pe0 = 1 + 0.5 * press * (1 - 0.03 * ab[A + AB.CMP]); // 圧力による蹴りの乱れ
+  let pe = pe0; // 候補を作る gen(e) が pe0×e にする（e=ワンタッチの誤差の倍率。標準は 1）
   const ap = m.tac[k], wa = winMode(m, k), wv = 1 + WIN_K * wa, lw = LOSS_W * (1 - WIN_K * wa) * ap.lossK; // 奪った直後の窓・リスクの指示（標準は、倍率はすべて 1）
   const vh0 = zoneCap(m, k, dir, fx, fy, press, xt(fx, fy) * prsF(press) * wv * latM(ap, fx, fy), 0.4 + 0.06 * ab[A + AB.SHT], aw, wv * latM(ap, fx, fy)); // いまの位置の価値（パスの行き先の価値の割引の基準）
   const lu = lureOf(ap, line); // 擬似カウンター: 相手を誘い込めた度合い（指示がなければ 0）
 
-  let bV = -1e9, bt = 0, bj = -1, bdx = 0, bdy = 0, bpc = 0.5, bdist = 0, tag = 0;
+  let bV = -1e9, bt = 0, bj = -1, bdx = 0, bdy = 0, bpc = 0.5, bdist = 0, tag = 0, ob = 0; // ob: ワンタッチの加点 OT_B
   const consider = (V, type, j, dx, dy, pace, dist) => {
-    const w = V * (1 + sig * normal4(seed, t, i, 100 + tag)) + 0.002 * normal4(seed, t, i, 200 + tag);
+    const w = V * (1 + sig * normal4(seed, t, i, 100 + tag)) + 0.002 * normal4(seed, t, i, 200 + tag) + ob;
     tag++;
     if (w > bV) { bV = w; bt = type; bj = j; bdx = dx; bdy = dy; bpc = pace; bdist = dist; }
   };
@@ -364,55 +371,69 @@ export function decide(m, i) {
     else if (V > gkL[0]) { gkL[0] = V; gkL[1] = j; gkL[2] = dx; gkL[3] = dy; } // GK: 短いパスの最良と、長いキックの最良を取っておく（下で、確率で選ぶ）
   };
   let gkShortP = 0; const gkS = [-1e9, -1, 0, 0], gkL = [-1e9, -1, 0, 0];
-  for (let j = j0; j < j0 + 11; j++) {
-    if (j === i) continue;
-    const jx = px[j], jy = py[j], ddx = jx - x, ddy = jy - y, dd = Math.sqrt(ddx * ddx + ddy * ddy);
-    if (dd < 4 || dd > vis) continue;
-    if (aw && aw[j] <= f4(seed, t, i, 400 + j)) continue; // 認知: 見えている度合いが、そのときの候補に入る確率（見えていない味方には出せない。見えていれば必ず入る）
-    if (slot[j] === 0 && fx > ap.gkFx) continue; // GKへ戻すのは自陣深くだけ（組み立てがショートなら、自陣の半分ほどまで）
-    if (jx * dir > line + 0.3) continue; // すでにオフサイドの位置の味方には出さない
-    evalPass(j, false);
-    if (sp !== SP.CORNER && ddx * dir > -3 && (role[j] >= ROLE.M || role[j] === ROLE.S)) { evalPass(j, true, SP_L0); evalPass(j, true, SP_L1); }
-  }
-
-  // GKの配球（v24）: 短いパスと長いキックを、状況と能力で使い分ける。長いキックの加点 = 基本 + ゴールキック + 寄せられている + 短い出口の乏しさ（最良の短いパスの成功見込みが低いほど）+ 配球の能力（GKD）。
-  // v23 までは、味方が見える範囲（10+2.5×VIS＝約35m）に入る近い味方への短いパスばかりで（1チーム1試合 約42本中 浮き球は1.4本）、ロングキックがほぼ無かった。
-  if (gk && (gkS[1] >= 0 || gkL[1] >= 0)) {
-    let c = gkS; // 短いか長いかは、価値の差（長いほうに加点）に応じた確率で選ぶ。同じ状況でも、ときどき違う選び方になる
-    if (gkS[1] < 0) c = gkL;
-    else if (gkL[1] >= 0) {
-      const bonus = GKL_B + (sp === SP.GKICK ? GKL_S : 0) + GKL_P * clamp(press / 0.6, 0, 1) + GKL_C * (1 - gkShortP) + GKL_A * (lng - GK_ANCHOR.GKD) / 10;
-      if (f4(seed, t, i, 91) < 1 / (1 + exp(-(gkL[0] + bonus - gkS[0]) / GKL_T))) c = gkL;
+  const otSq = ot ? clamp(1 - OT_SQ * (oE - 1), 0.4, 1) : 1; // 止めずに撃つときの、シュートの見込みの割引（誤差が大きいぶん）
+  let tagCarry = 0;
+  const gen = (e, isOT) => { // 選択肢を全部採点する。e=蹴りの誤差の倍率（標準 1）。isOT=止めずに蹴る場合（運ぶ候補は無く、加点 OT_B）
+    pe = pe0 * e; tag = 0; ob = isOT ? OT_B : 0; gkShortP = 0; gkS[0] = -1e9; gkS[1] = -1; gkL[0] = -1e9; gkL[1] = -1;
+    for (let j = j0; j < j0 + 11; j++) {
+      if (j === i) continue;
+      const jx = px[j], jy = py[j], ddx = jx - x, ddy = jy - y, dd = Math.sqrt(ddx * ddx + ddy * ddy);
+      if (dd < 4 || dd > vis) continue;
+      if (aw && aw[j] <= f4(seed, t, i, 400 + j)) continue; // 認知: 見えている度合いが、そのときの候補に入る確率（見えていない味方には出せない。見えていれば必ず入る）
+      if (slot[j] === 0 && fx > ap.gkFx) continue; // GKへ戻すのは自陣深くだけ（組み立てがショートなら、自陣の半分ほどまで）
+      if (jx * dir > line + 0.3) continue; // すでにオフサイドの位置の味方には出さない
+      evalPass(j, false);
+      if (sp !== SP.CORNER && ddx * dir > -3 && (role[j] >= ROLE.M || role[j] === ROLE.S)) { evalPass(j, true, SP_L0); evalPass(j, true, SP_L1); }
     }
-    consider(c[0], c === gkS ? 2 : 3, c[1], c[2], c[3]);
-  }
 
-  // --- シュート ---
-  if (!gk && sp === SP.NONE) {
-    const dgx = HL - fx;
-    if (dgx > 0.3 && dgx < 32) {
-      const shtF = 0.4 + 0.06 * ab[A + AB.SHT], raw = xgAt(dgx, fy) * shtF; // raw = 位置と能力だけの見込み
-      const xg0 = shotQ(m, k, dir, fx, fy, aw ? pressureAt(m, x, y, k, aw) : press, shtF, aw); // 相手・圧力を織り込んだ見込み
-      const xg = xg0 * (SHOT_LO + (SHOT_HI - SHOT_LO) * clamp((raw - SHOT_X0) / SHOT_XW, 0, 1));
-      consider(xg * ap.shtK + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
+    // GKの配球（v24）: 短いパスと長いキックを、状況と能力で使い分ける。長いキックの加点 = 基本 + ゴールキック + 寄せられている + 短い出口の乏しさ（最良の短いパスの成功見込みが低いほど）+ 配球の能力（GKD）。
+    // v23 までは、味方が見える範囲（10+2.5×VIS＝約35m）に入る近い味方への短いパスばかりで（1チーム1試合 約42本中 浮き球は1.4本）、ロングキックがほぼ無かった。
+    if (gk && (gkS[1] >= 0 || gkL[1] >= 0)) {
+      let c = gkS; // 短いか長いかは、価値の差（長いほうに加点）に応じた確率で選ぶ。同じ状況でも、ときどき違う選び方になる
+      if (gkS[1] < 0) c = gkL;
+      else if (gkL[1] >= 0) {
+        const bonus = GKL_B + (sp === SP.GKICK ? GKL_S : 0) + GKL_P * clamp(press / 0.6, 0, 1) + GKL_C * (1 - gkShortP) + GKL_A * (lng - GK_ANCHOR.GKD) / 10;
+        if (f4(seed, t, i, 91) < 1 / (1 + exp(-(gkL[0] + bonus - gkS[0]) / GKL_T))) c = gkL;
+      }
+      consider(c[0], c === gkS ? 2 : 3, c[1], c[2], c[3]);
     }
-  }
 
-  // --- ドリブル（運ぶ）---
-  if (!gk && sp === SP.NONE) carryOptions(m, i, press, false, (V, dx, dy, pace, dist) => consider(V, 4, -1, dx, dy, pace, dist), aw);
+    // --- シュート ---
+    if (!gk && sp === SP.NONE) {
+      const dgx = HL - fx;
+      if (dgx > 0.3 && dgx < 32) {
+        const shtF = 0.4 + 0.06 * ab[A + AB.SHT], raw = xgAt(dgx, fy) * shtF; // raw = 位置と能力だけの見込み
+        const xg0 = shotQ(m, k, dir, fx, fy, aw ? pressureAt(m, x, y, k, aw) : press, shtF, aw) * (isOT ? otSq : 1); // 相手・圧力を織り込んだ見込み
+        const xg = xg0 * (SHOT_LO + (SHOT_HI - SHOT_LO) * clamp((raw - SHOT_X0) / SHOT_XW, 0, 1));
+        consider(xg * ap.shtK + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
+      }
+    }
 
-  // --- クリア（自陣で強く寄せられているとき）---
-  // 最後の手段。蹴り出しても、相手のボールになることが多い（取り返せるのは3割強）ので、価値は低い（CLR_B）。圧力が強いほど高くなる（CLR_P）。
-  // v19 までは 0.010+0.025×圧力 と、パス・運ぶ（自陣では失う危険で負になる）より常に高く、圧力が 0.4 を超えた自陣では100%クリアしていた（1チーム1試合110本。半分はタッチへ蹴り出し）。
-  // v20: 持ち続けて圧力が続くほど、クリアの価値が上がる（CLR_S。保持の連なりが CLR_TS0 秒を過ぎ、さらに CLR_TS1 秒かけて最大）。
-  // 受けた直後は首を振り・運んで味方の出口を作り、それでも10〜20秒詰まったときに蹴り出す（実際の守備陣の動き）。連なりの長さは N[I.POSST]（クリアで終わり）。
-  // 組み立ての指示は、標準を 0 とした差で効く（clrK・clrLoss）
-  if (!gk && sp === SP.NONE && fx < -28 && press > 0.4) {
-    const c1y = clamp(y * 0.4, -20, 20), c2y = y > 0 ? HW + 4 : -HW - 4, cb = CLR_B + CLR_P * press + CLR_K * (ap.clrK - 1) - ap.clrLoss + CLR_S * clamp(((N[I.POSST] >= 0 ? (m.t - N[I.POSST]) * 0.05 : 0) - CLR_TS0) / CLR_TS1, 0, 1);
-    consider(cb - LB_C * (1 - lobSafe(m, o0, x, y, x + dir * 36, c1y, aw)), 3, -1, x + dir * 36, c1y);
-    consider(cb - CLR_T - LB_C * (1 - lobSafe(m, o0, x, y, x + dir * 12, c2y, aw)), 3, -1, x + dir * 12, c2y); // 外（タッチライン）へ蹴り出す。相手ボールのスローインになる（ロングより低い）
-  }
-  if (bt === 0) { bt = 3; bj = -1; bdx = clamp(x + dir * 40, -HL + 3, HL - 3); bdy = clamp(y * 0.3, -25, 25); } // 選択肢が無いとき
+    // --- ドリブル（運ぶ）---
+    if (isOT) tag = tagCarry; // ワンタッチでは運ばない。次の候補（クリア）の乱数の番号は、標準の候補と同じにそろえる
+    else if (!gk && sp === SP.NONE) { carryOptions(m, i, press, false, (V, dx, dy, pace, dist) => consider(V, 4, -1, dx, dy, pace, dist), aw, !!ot); tagCarry = tag; }
+
+    // --- クリア（自陣で強く寄せられているとき）---
+    // 最後の手段。蹴り出しても、相手のボールになることが多い（取り返せるのは3割強）ので、価値は低い（CLR_B）。圧力が強いほど高くなる（CLR_P）。
+    // v19 までは 0.010+0.025×圧力 と、パス・運ぶ（自陣では失う危険で負になる）より常に高く、圧力が 0.4 を超えた自陣では100%クリアしていた（1チーム1試合110本。半分はタッチへ蹴り出し）。
+    // v20: 持ち続けて圧力が続くほど、クリアの価値が上がる（CLR_S。保持の連なりが CLR_TS0 秒を過ぎ、さらに CLR_TS1 秒かけて最大）。
+    // 受けた直後は首を振り・運んで味方の出口を作り、それでも10〜20秒詰まったときに蹴り出す（実際の守備陣の動き）。連なりの長さは N[I.POSST]（クリアで終わり）。
+    // 組み立ての指示は、標準を 0 とした差で効く（clrK・clrLoss）
+    if (!gk && sp === SP.NONE && fx < -28 && press > 0.4) {
+      const c1y = clamp(y * 0.4, -20, 20), c2y = y > 0 ? HW + 4 : -HW - 4, cb = CLR_B + CLR_P * press + CLR_K * (ap.clrK - 1) - ap.clrLoss + CLR_S * clamp(((N[I.POSST] >= 0 ? (m.t - N[I.POSST]) * 0.05 : 0) - CLR_TS0) / CLR_TS1, 0, 1);
+      consider(cb - LB_C * (1 - lobSafe(m, o0, x, y, x + dir * 36, c1y, aw)), 3, -1, x + dir * 36, c1y);
+      consider(cb - CLR_T - LB_C * (1 - lobSafe(m, o0, x, y, x + dir * 12, c2y, aw)), 3, -1, x + dir * 12, c2y); // 外（タッチライン）へ蹴り出す。相手ボールのスローインになる（ロングより低い）
+    }
+  };
+  gen(1, false);
+  if (ot) { // ワンタッチ: 止める価値と、止めずに蹴る価値を比べる
+    const nV = bt === 0 ? -0.05 : bV; // 止めたあとの最良の選択（選択肢が無ければ低い値）
+    bV = -1e9; bt = 0; bj = -1; bdx = 0; bdy = 0; bpc = 0.5; bdist = 0;
+    gen(oE, true);
+    const vf = -(lw * xt(-fx, fy) + KEEP) * OT_LAM; // 止め損なったときの価値（失ったボールの価値 × 相手が持つ割合）
+    if (bt === 0 || bV <= (1 - ot.pf) * (nV - OT_DL * press) + ot.pf * vf) return false;
+    receiveBook(m, i); N[I.ST + k * ST_N + ST.OT]++;
+  } else if (bt === 0) { bt = 3; bj = -1; bdx = clamp(x + dir * 40, -HL + 3, HL - 3); bdy = clamp(y * 0.3, -25, 25); } // 選択肢が無いとき
 
   // --- 実行 ---
   N[I.SETP] = SP.NONE; // 再開のプレーはこれで終わり
@@ -431,7 +452,7 @@ export function decide(m, i) {
     const v0 = clamp(16 + sht, 18, 32), te = D / (v0 * 0.9);
     let vz = clamp((0.9 + 4.9 * te * te - BALL_R) / te, 0.5, 9) + normal4(seed, t, i, 34) * 1.8;
     if (vz < 0) vz = 0;
-    kick(m, i, ax, ay, v0, vz, Math.max(0.045, 0.45 - 0.018 * sht) * (1 + 0.35 * press) * clamp(D / 18, 0.6, 1.4), 0.06, 36);
+    kick(m, i, ax, ay, v0, vz, Math.max(0.045, 0.45 - 0.018 * sht) * (1 + 0.35 * press) * clamp(D / 18, 0.6, 1.4) * oE, 0.06, 36);
     N[I.SHOTS + k]++; N[I.SHOTK] = k; N[I.SHOTT] = t;
     m.log.push([t, EV.SHOT, k, i]);
     const vxb = F[F_B + 3], vyb = F[F_B + 4]; // 枠内かどうか（直進で見積もる。統計用）
@@ -439,7 +460,7 @@ export function decide(m, i) {
       const tc = (HL * dir - F[F_B]) / vxb, yc = F[F_B + 1] + vyb * tc, zc = BALL_R + vz * tc - 4.9 * tc * tc;
       if (Math.abs(yc) < GOAL_HW && zc > 0 && zc < GOAL_H) N[I.ST + k * ST_N + ST.SOT]++;
     }
-    return;
+    return true;
   }
   const dd = Math.sqrt((bdx - x) * (bdx - x) + (bdy - y) * (bdy - y));
   if (bt === 2) kick(m, i, bdx, bdy, groundPass(dd, rollRoom(bdx, bdy, (bdx - x) / dd, (bdy - y) / dd)).v0, 0, Math.max(0.02, 0.1 - 0.0045 * pas) * pe, 0.05, 30);
@@ -455,4 +476,5 @@ export function decide(m, i) {
     const r = role[i];
     if (r === ROLE.S || r >= ROLE.M) { m.act[i] = ACT.FOLLOW; m.tmr[i] = 40; } // 出したあとも前へ関わる
   } else { N[I.RECV] = -1; N[I.PASSK] = -1; }
+  return true;
 }

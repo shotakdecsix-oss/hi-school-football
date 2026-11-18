@@ -649,7 +649,7 @@ await test('tactics: 後ろからつなぐ陣形・擬似カウンター — 組
   assert.ok(z.bsK === 0 && z.lureK === 0 && d.bsK === 0 && d.lureK === 0, '標準と蹴る側は後ろの陣形・誘い込みなし');
   assert.ok(h.bsK === 1 && h.lureK === 0.5 && hs.bsK === 1 && hs.lureK === 0 && hr.lureK === 1, `つなぐ −1 で陣形は最大。誘い込みはリスクで 0 / 0.5 / 1（${h.lureK}/${hs.lureK}/${hr.lureK}）`);
   assert.ok(lureOf({ lureK: 0 }, -5) === 0 && lureOf({ lureK: 1 }, 25) === 0 && lureOf({ lureK: 1 }, 14) === 0 && lureOf({ lureK: 1 }, 2) === 1 && lureOf({ lureK: 0.5 }, 8) === 0.25, '誘い込みの度合い: 相手の最終ラインが高いほど強い（14m で 0・2m で最大）');
-  const S = Array.from({ length: 16 }, (_, i) => i + 1), b = shapeStats({}, S), h1 = shapeStats({ build: -1 }, S), d1 = shapeStats({ build: 1 }, S); // v22: 8試合では CB横の差が 0.5〜0.7 でぶれる（24試合で +0.73）ので 16試合
+  const S = Array.from({ length: 32 }, (_, i) => i + 1), b = shapeStats({}, S), h1 = shapeStats({ build: -1 }, S), d1 = shapeStats({ build: 1 }, S); // v22: 8試合では CB横の差が 0.5〜0.7 でぶれる（24試合で +0.73）ので 16試合
   const f = (x) => x.toFixed(1);
   // 16試合×15分で測ると（v16）GK 奥行き 3.5→5.3、CB 横 7.8→9.0、降りる選手 33.2→24.3（つなぐ −1 / 標準）。蹴る側は標準と同じ（ボールを持つ時間が違うので少しばらつく）
   assert.ok(h1.gk > b.gk + 1.2, `GKが前へ: つなぐ ${f(h1.gk)}m 標準 ${f(b.gk)}m`);
@@ -1432,6 +1432,42 @@ await test('gk: 配球 — 短いパスとロングキックを混ぜる（ロ�
   assert.ok(c.sh / n / 2 > 12, `短いパスも使う（1チーム1試合 ${(c.sh / n / 2).toFixed(1)}本）`);
   assert.ok(gshare > oshare, `ゴールキックはプレー中よりロングが多い（${gshare.toFixed(2)} 対 ${oshare.toFixed(2)}）`);
   return `ロング ${(100 * share).toFixed(0)}%（ゴールキック ${(100 * gshare).toFixed(0)}%・プレー中 ${(100 * oshare).toFixed(0)}%）／1チーム1試合 短 ${(c.sh / n / 2).toFixed(1)}・ロング ${(c.lob / n / 2).toFixed(1)}`;
+});
+await test('onetouch: 圧力の強い受け手・空中のボール・ゴール近くでは止めずに蹴る。圧力が無く遠いときは止める。oneTouch:0 なら使わない', () => {
+  const dir0 = 1; // 試合開始時、チーム0は +x へ攻める
+  const trial = (kind, q, off) => {
+    const m = mk(1, { home: '4-4-2', away: '4-4-2', abilHome: 10, abilAway: 10 }); if (off) { m.otOn = 0; }
+    for (let p = 0; p < NP; p++) { m.px[p] = -80 + 3 * p; m.py[p] = 40; m.vx[p] = 0; m.vy[p] = 0; } // 全員を遠くへ
+    const set = (p, x, y) => { m.px[p] = x; m.py[p] = y; };
+    const gx = kind === 'goal' ? 38 : -12; // ゴール近く（敵ゴールまで 約 14m）か、自陣
+    set(5, gx, 0); set(3, gx - 12, -3); set(6, gx + 9, 9); set(7, gx + 3, -11); set(8, gx - 6, 12); // 受け手 5・出し手 3・味方
+    if (kind === 'press') { set(14, gx + 0.9, 0.7); set(15, gx - 1.1, -1.2); set(16, gx + 2, 2.4); }
+    if (kind === 'goal' || kind === 'air') { set(14, gx + 3, 1.5); set(15, gx - 2.5, -2.5); } // 相手が 3m ほどに2人
+    m.t = 5000 + q * 7; m.cd.fill(0);
+    const bz = kind === 'air' ? 1.3 : 0.3;
+    m.F[F_B] = gx - 0.4; m.F[F_B + 1] = 0; m.F[F_B + 2] = bz; m.F[F_B + 3] = kind === 'air' ? 6 : 8.5; m.F[F_B + 4] = 0; m.F[F_B + 5] = 0; m.F[F_B + 6] = gx - 0.8; m.F[F_B + 7] = 0;
+    m.N[I.OWN] = -1; m.N[I.LAST] = 3; m.N[I.PASSK] = 0; m.N[I.RECV] = 5; m.N[I.LOCK] = 0; m.N[I.SHOTK] = -1; m.N[I.POSS] = 0;
+    touches(m);
+    return { ot: m.N[I.ST + ST.OT], shot: m.N[I.SHOTS], own: m.N[I.OWN] };
+  };
+  const rate = (kind, off) => { let c = 0, sh = 0; for (let q = 0; q < 40; q++) { const r = trial(kind, q, off); c += r.ot; sh += r.shot; } return { ot: c / 40, shot: sh / 40 }; };
+  const press = rate('press'), free = rate('free'), air = rate('air'), goal = rate('goal'), pressOff = rate('press', true);
+  assert.ok(press.ot > 0.5, `圧力の強い受け手は、止めずに蹴ることが多い（${press.ot}）`);
+  assert.equal(free.ot, 0, `圧力が無く、ゴールから遠いときは止める（${free.ot}）`);
+  assert.equal(pressOff.ot, 0, 'oneTouch:0（m.otOn=0）では使わない');
+  assert.ok(goal.ot > 0, `ゴール近くでは、止めずに蹴る（打つ・出す）ことがある（${goal.ot}）`);
+  assert.ok(air.ot > 0, `空中のボールは、止めずに蹴る（ヘディング・ボレー）ことがある（${air.ot}）`);
+  return `圧力あり ${press.ot.toFixed(2)}（シュート ${press.shot.toFixed(2)}）・圧力なし ${free.ot.toFixed(2)}・ゴール近く ${goal.ot.toFixed(2)}（シュート ${goal.shot.toFixed(2)}）・空中 ${air.ot.toFixed(2)}（シュート ${air.shot.toFixed(2)}）`;
+});
+await test('onetouch: 試合全体 — 1チーム1試合 40〜120回（パスの 5〜20%）で、ファーストタッチの失敗が減り、パスの成功率が上がる。oneTouch:0 は ST.OT が 0', () => {
+  const sum = (o) => { let ot = 0, ps = 0, ok = 0, mi = 0, n = 0; for (let seed = 1; seed <= 3; seed++) { const m = mk(seed, { ...OPT, ...o }); run(m); for (let k = 0; k < 2; k++) { const b = I.ST + k * ST_N; ot += m.N[b + ST.OT]; ps += m.N[b + ST.PASS]; ok += m.N[b + ST.PASSOK]; mi += m.N[b + ST.MISC]; } n++; } return { ot: ot / n / 2, ps: ps / n / 2, ok, mi: mi / n / 2, rate: ok / ps / 1 }; };
+  const on = sum({}), off = sum({ oneTouch: 0 });
+  assert.equal(off.ot, 0, 'oneTouch:0 では使わない');
+  assert.ok(on.ot > 40 && on.ot < 120, `1チーム1試合のワンタッチ ${on.ot.toFixed(1)}`);
+  assert.ok(on.ot / on.ps > 0.05 && on.ot / on.ps < 0.2, `パスに対する割合 ${(on.ot / on.ps).toFixed(3)}`);
+  assert.ok(on.mi < 0.75 * off.mi, `ファーストタッチの失敗が減る（${on.mi.toFixed(1)} 対 ${off.mi.toFixed(1)}）`);
+  assert.ok(on.rate > off.rate + 0.01, `パス成功率が上がる（${on.rate.toFixed(3)} 対 ${off.rate.toFixed(3)}）`);
+  return `1チーム1試合: ワンタッチ ${on.ot.toFixed(1)}（パスの ${(100 * on.ot / on.ps).toFixed(0)}%）・タッチ失敗 ${on.mi.toFixed(1)}（なし ${off.mi.toFixed(1)}）・パス成功率 ${(100 * on.rate).toFixed(1)}%（なし ${(100 * off.rate).toFixed(1)}%）`;
 });
 await test('digest: チェック値は全ビット（小さな差も見える。-0 と 0・NaN は同じ扱い）', () => {
   const h = (v) => new Digest().num(v).hex();

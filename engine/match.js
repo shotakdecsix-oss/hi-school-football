@@ -50,12 +50,13 @@ export function createMatch(inp) {
   const input = cloneInput(inp);
   if (!input.changes) input.changes = [];
   const pOn = input.percept === undefined || input.percept ? 1 : 0; // 認知（向き・視野・気づき。engine/percept.js）。既定はあり。input.percept = 0 のときだけ、全員が全部見えている従来の動き
+  const otOn = input.oneTouch === undefined || input.oneTouch ? 1 : 0; // ワンタッチ（v25。止めずに蹴る）。input.oneTouch = 0 のときだけ外す（比較用）
   const F = new Float64Array(pOn ? F_LEN_P : F_LEN), N = new Int32Array(pOn ? N_LEN_P : N_LEN);
   if (pOn) N.fill(NEVER_SEEN, N_LS);
   const sub = (a, o) => a.subarray(o, o + NP);
   const rules = normRules(input.rules), h = rules.half * 60 * TICK_HZ, e = rules.et * 60 * TICK_HZ;
   const m = {
-    input, seed: input.seed | 0, t: 0, log: [], F, N, pOn,
+    input, seed: input.seed | 0, t: 0, log: [], F, N, pOn, otOn,
     rules, pEnd: [h, 2 * h, 2 * h + e, 2 * h + 2 * e], // 規定と、各区間（前半・後半・延長前半・延長後半）が終わる tick（入力から決まる値）
     px: sub(F, F_PX), py: sub(F, F_PY), vx: sub(F, F_VX), vy: sub(F, F_VY), tx: sub(F, F_TX), ty: sub(F, F_TY), pc: sub(F, F_PC),
     cd: sub(N, N_CD), act: sub(N, N_ACT), tgt: sub(N, N_TGT), tmr: sub(N, N_TMR),

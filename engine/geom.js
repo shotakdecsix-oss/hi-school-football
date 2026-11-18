@@ -1,6 +1,6 @@
 // 幾何と「価値」の関数（純粋関数）。fx, fy は攻める向きを +x に揃えた座標。
 import { HL, HW, GOAL_HW, BALL_R } from './consts.js';
-import { atan2, log } from './core/math.js';
+import { atan2, log, exp } from './core/math.js';
 
 const c01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 // ファーストタッチの出来の目安（大きいほど良い。σ=2.5 のばらつきが乗って、負ならタッチが乱れる）。
@@ -18,6 +18,12 @@ export const Z_AIR = 0.9, R_AIR = 1.8, SG_AIR = 1.0;
 export const K_AJ = 0.5, K_AH = 0.35, K_AS = 0.15, K_AC = 0.8, K_GB = 1.5, K_AGH = 0.4, K_AM = 1.0;
 export const airScore = (hed, jmp, str, d) => K_AJ * (jmp - 10) + K_AH * (hed - 10) + K_AS * (str - 10) + K_AC * (1 - d / R_AIR);
 export const airScoreGK = (jmp, gkh, d, rr) => K_AJ * (jmp - 10) + K_AGH * (gkh - 13) + K_GB + K_AC * (1 - d / rr);
+// ワンタッチ（v25）。止めずにそのまま蹴るときの、蹴りの誤差の倍率: 1 + OT_E×(ボールの速さ/9)×(1 − OT_EQ×(触る力−10)) + OT_EA×(高さ−0.3)×(1 − 0.04×(HED−10))。
+// 触る力 = 0.8 TRP + 0.2 CMP。速いボール・高いボール（ヘディング・ボレー）ほど誤差が大きい。範囲 1.1〜3.5。decide.js が止める価値と比べる（brain.js の onTouch から呼ばれる）。
+export const OT_E = 0.8, OT_EQ = 0.04, OT_EA = 0.5;
+export const otErr = (trp, cmp, hed, vb, bz) => { const e = 1 + OT_E * (vb / 9) * (1 - OT_EQ * (0.8 * trp + 0.2 * cmp - 10)) + OT_EA * (bz > 0.3 ? bz - 0.3 : 0) * (1 - 0.04 * (hed - 10)); return e < 1.1 ? 1.1 : e > 3.5 ? 3.5 : e; };
+// ファーストタッチの失敗確率（平均 mean は touchMean の値。onTouch は σ=2.5 の乱数を足して、負なら失敗）
+export const touchPf = (mean) => 1 - 1 / (1 + exp(-0.681 * mean));
 export const K_ROLL = 0.5; // ball.js の転がり抵抗と同じ
 export const R_CTRL = 0.8; // 足元のボールに触れられる距離 (m)
 export const REACT_BASE = 0.4; // ボールの動きを見て動き出すまでの基本の遅れ (秒)。反応(ANT)が低いと +0.02秒/点

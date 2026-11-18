@@ -2,7 +2,7 @@
 // 状態は2つの型付き配列（F=小数、N=整数）と出来事の記録（log）だけ。保存・復元・比較が簡単になる。
 // 時間は固定刻み（20Hz）の整数 tick。乱数は (試合の種, tick, 選手, 用途) から作るので、状態を持たない。
 import {
-  ENGINE_VERSION, DT, TICK_HZ, NP, HL, HW, BALL_R, PRED_N,
+  ENGINE_VERSION, DT, TICK_HZ, NP, HL, HW, BALL_R, PRED_N, PA_D, PA_HW, PEN_X,
   F_PX, F_PY, F_VX, F_VY, F_TX, F_TY, F_PC, F_B, F_R, F_STA, F_LEN, F_LEN_P, F_FACE, F_SCN,
   I, N_CD, N_ACT, N_TGT, N_TMR, N_LEN, N_LEN_P, N_LS, NEVER_SEEN, PHASE, NEXT, EV, ACT, SP, SP_WAIT, GOAL_WAIT, ST, ST_N, dirOf,
 } from './consts.js';
@@ -228,7 +228,7 @@ function pause(m, ticks, next, rteam) {
   const N = m.N;
   N[I.PHASE] = PHASE.PAUSE; N[I.TIMER] = ticks; N[I.NEXT] = next; N[I.RTEAM] = rteam;
   N[I.OWN] = -1; N[I.RECV] = -1; N[I.PASSK] = -1; N[I.SHOTK] = -1; N[I.POSS] = rteam; N[I.SETP] = SP.NONE;
-  N[I.PAUSET] = m.t; N[I.CHGT] = NO_CHG; N[I.POSST] = -1; N[I.OFFM] = 0; N[I.OFFP] = 0;
+  N[I.PAUSET] = m.t; N[I.CHGT] = NO_CHG; N[I.POSST] = -1; N[I.OFFM] = 0; N[I.OFFP] = 0; N[I.FOULP] = 0; N[I.FOULV] = 0;
   applySubs(m, false);
 }
 
@@ -243,12 +243,13 @@ function resume(m) {
   const sp = N[I.SETP];
   if (sp > 0) { // 再開: 相手を規定の距離の外へ出し、蹴る選手がボールを持つ（蹴るまでボールは動かない）
     const { px, py, vx, vy, team } = m, tk = N[I.TAKER], rx = F[F_R], ry = F[F_R + 1];
+    const gkD = (1 - team[tk]) * 11;
     for (let i = 0; i < NP; i++) {
-      if (team[i] === team[tk]) continue;
+      if (sp === SP.PEN ? (i === tk || i === gkD) : team[i] === team[tk]) continue; // ペナルティは、蹴る人と守るGK以外の全員が離れる
       const o = keepOut(sp, px[i], py[i], rx, ry);
       if (o) { px[i] = o[0]; py[i] = o[1]; vx[i] = vy[i] = 0; }
     }
-    if (!takerReady(m)) { const st = standSpot(sp, rx, ry); px[tk] = st[0]; py[tk] = st[1]; vx[tk] = vy[tk] = 0; }
+    if (!takerReady(m)) { const st = standSpot(sp, rx, ry, dirOf(N, team[tk])); px[tk] = st[0]; py[tk] = st[1]; vx[tk] = vy[tk] = 0; }
     m.log.push([m.t, EV.RESTART, sp, tk]);
     takeControl(m, tk);
   }
@@ -261,7 +262,11 @@ function pickTaker(m, type, rteam, rx, ry) {
   let best = j0 + 1, bs = -1e9;
   for (let s = 1; s < 11; s++) {
     const i = j0 + s, dx = px[i] - rx, dy = py[i] - ry, d = Math.sqrt(dx * dx + dy * dy);
-    const sc = type === SP.CORNER ? ab[i * NAB + AB.CRS] + 0.5 * ab[i * NAB + AB.SET] - 0.08 * d : -d;
+    const A = i * NAB;
+    const sc = type === SP.CORNER ? ab[A + AB.CRS] + 0.5 * ab[A + AB.SET] - 0.08 * d
+      : type === SP.DFK ? ab[A + AB.SET] + 0.5 * ab[A + AB.SHT] + 0.3 * ab[A + AB.PAS] - 0.04 * d // 直接フリーキック: セットプレー・シュート・パスの能力が高い選手（遠すぎない）
+      : type === SP.PEN ? ab[A + AB.SHT] + 0.3 * ab[A + AB.SET] + 0.2 * ab[A + AB.CMP] // ペナルティ: 決める力
+      : -d;
     if (sc > bs) { bs = sc; best = i; }
   }
   return best;
@@ -277,6 +282,21 @@ function callOffside(m) {
   pause(m, SP_WAIT[SP.FK], NEXT.RESTART, rteam);
   N[I.SETP] = SP.FK; N[I.TAKER] = pickTaker(m, SP.FK, rteam, rx, ry);
   N[I.ST + k * ST_N + ST.OFFS]++; N[I.ST + rteam * ST_N + ST.FK]++;
+}
+
+// ファウル（v29）: 奪いに行った選手が相手を倒した。相手の直接フリーキック（受けた選手の位置から）。守るゴール前なら ペナルティキック
+function callFoul(m) {
+  const { N, F, px, py } = m, j = N[I.FOULP] - 1, o = N[I.FOULV] - 1, kj = m.team[j], rteam = 1 - kj, dr = dirOf(N, rteam);
+  N[I.FOULP] = 0; N[I.FOULV] = 0;
+  let rx = clamp(px[o], -HL + 0.3, HL - 0.3), ry = clamp(py[o], -HW + 0.3, HW - 0.3), type = SP.DFK;
+  const pk = rx * dr > HL - PA_D && Math.abs(ry) < PA_HW;
+  if (pk) { type = SP.PEN; rx = dr * (HL - PEN_X); ry = 0; }
+  m.log.push([m.t, EV.FOUL, kj, j, o, Math.round(rx * 10) / 10, Math.round(ry * 10) / 10, pk ? 1 : 0]);
+  F[F_R] = rx; F[F_R + 1] = ry;
+  pause(m, SP_WAIT[type], NEXT.RESTART, rteam);
+  N[I.SETP] = type; N[I.TAKER] = pickTaker(m, type, rteam, rx, ry);
+  N[I.ST + kj * ST_N + ST.FOUL]++; N[I.ST + rteam * ST_N + ST.FK]++;
+  if (pk) N[I.ST + rteam * ST_N + ST.PEN]++;
 }
 
 // ボールがゴールラインやタッチラインを越えた
@@ -320,7 +340,7 @@ export function stepMatch(m) {
     let ev;
     if (N[I.OWN] >= 0) ev = carryBall(m);
     else { F[F_B + 6] = F[F_B]; F[F_B + 7] = F[F_B + 1]; ev = stepBall(F, F_B, DT); }
-    if (ev !== BALL_EV.NONE) onBallEvent(m, ev); else { touches(m); if (N[I.OFFP]) callOffside(m); }
+    if (ev !== BALL_EV.NONE) onBallEvent(m, ev); else { touches(m); if (N[I.OFFP]) callOffside(m); else if (N[I.FOULP]) callFoul(m); }
     for (let i = 0; i < NP; i++) {
       if (N[N_CD + i] > 0) N[N_CD + i]--;
       if (N[N_TMR + i] > 0) N[N_TMR + i]--;

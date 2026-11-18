@@ -554,7 +554,9 @@ await test('tactics: 攻撃の指示（幅・テンポ・攻め方・リスク�
   const f = (x) => x.toFixed(1), p = (x) => Math.round(100 * x) + '%';
   assert.ok(W1.wid > b.wid + 2.5 && W0.wid < b.wid - 4, `幅: 攻撃中のチームの横幅 広${f(W1.wid)} 標準${f(b.wid)} 狭${f(W0.wid)} m`);
   assert.ok(W1.far > b.far + 1.2 && W0.far < b.far - 1, `幅: 逆サイドの選手の幅 広${f(W1.far)} 標準${f(b.far)} 狭${f(W0.far)} m`);
-  assert.ok(W1.hs > b.hs + 0.01, `幅が広い: 敵陣の最終盤でハーフスペースを通る割合 ${p(W1.hs)}（標準 ${p(b.hs)}）`); // 30試合で測ると +4〜5pt（認知なしは +6pt）。10試合ではばらつくので、向きだけ見る
+  const W1h = atkStats({ width: 1 }, S30);
+  // v29: 「幅が広い → ハーフスペースを通る割合が増える」は、v23（升 5×6）以降は成り立たない（40試合で 広41〜43% 標準45〜46%。v28 でも同じ）。広いと外のレーンへ出る＝大外の割合が増えるので、そちらで見る
+  assert.ok(W1h.wide > b3.wide + 0.02, `幅が広い: 敵陣の最終盤で大外を通る割合 ${p(W1h.wide)}（標準 ${p(b3.wide)}。ハーフスペース ${p(W1h.hs)}／${p(b3.hs)}）`);
   // テンポ: 40試合で測ると、持ち時間 -0.39 秒（速）、パス本数 速 +27%・遅 -11%（v20 は 100試合で 持ち時間 遅 +0.35 秒、パス本数 遅 -9%。40試合の測定は ±4% ぶれるので、持ち時間（速・遅）と、パス本数の向きだけ見る）
   assert.ok(T1.hold < b3.hold - 0.2 && T0.hold > b3.hold + 0.1 && T0.pass < b3.pass, `テンポ: 持ち時間 速${f(T1.hold)} 標準${f(b3.hold)} 秒／パス本数 遅${f(T0.pass)} 標準${f(b3.pass)}（10分あたり）`);
   assert.ok(T1.fwd > T0.fwd + 0.04, `テンポ: 前向きのパスの割合 速${p(T1.fwd)} 遅${p(T0.fwd)}`);
@@ -1535,6 +1537,38 @@ await test('offside: オフサイド — 蹴られた瞬間にボールと後ろ
   assert.ok(cnt >= 6 && cnt <= 12 * 10, `反則の数が妥当（12試合で ${cnt}）`);
   assert.ok(ok >= cnt - 1, `反則のあとの再開は相手のフリーキック（${ok}/${cnt}）`);
   return `12試合でオフサイド ${cnt} 回（1試合 ${(cnt / 12).toFixed(1)}）`;
+});
+await test('foul: ファウル — 奪いに行って倒すと相手の直接フリーキック（受けた選手の位置から）、守るゴール前ならペナルティキック（蹴る人は必ず撃ち、ほかは エリアの外・9.15m 以上離れる）（v29）', () => {
+  let fouls = 0, pens = 0, checked = 0, shots = 0, tot = 0;
+  for (let seed = 1; seed <= 36; seed++) {
+    const m = mk(seed, OPT), { N, px, py } = m; let seenPen = false;
+    while (stepMatch(m)) {
+      if (N[I.SETP] === SP.PEN && N[I.PHASE] === PHASE.LIVE && !seenPen) { // 再開の直後: 蹴る人と守るGK以外は、エリアの外でマークから離れている
+        seenPen = true; checked++;
+        const tk = N[I.TAKER], gkD = (1 - m.team[tk]) * 11, sx = m.F[F_R] > 0 ? 1 : -1;
+        for (let i = 0; i < NP; i++) {
+          if (i === tk || i === gkD) continue;
+          const inBox = px[i] * sx > HL - PA_D && Math.abs(py[i]) < PA_HW, d = Math.hypot(px[i] - m.F[F_R], py[i] - m.F[F_R + 1]);
+          assert.ok(!inBox && d > 9.1, `種 ${seed}: ペナルティのとき選手 ${i} がエリア内か近すぎる（${d.toFixed(1)}m）`);
+        }
+      }
+    }
+    const lg = m.log;
+    for (let q = 0; q < lg.length; q++) {
+      const e = lg[q]; if (e[1] !== EV.FOUL) continue;
+      fouls++; if (e[7]) pens++;
+      assert.ok(m.team[e[3]] !== m.team[e[4]], '反則した選手と受けた選手は別のチーム');
+      const rs = lg.slice(q + 1).find((x) => x[1] === EV.RESTART || x[1] === EV.HALF || x[1] === EV.FULL || x[1] === EV.ET || x[1] === EV.PK);
+      if (!rs || rs[1] !== EV.RESTART) continue; // 反則の直後に前半・後半が終わった（再開なし）
+      assert.ok(rs[2] === (e[7] ? SP.PEN : SP.DFK) && m.team[rs[3]] === m.team[e[4]], '反則のあとの再開は、受けたチームの直接フリーキック（ゴール前ならペナルティ）');
+      if (e[7]) { const sh = lg.slice(q + 1).find((x) => x[1] === EV.SHOT); if (sh && sh[0] - rs[0] <= 20) shots++; }
+    }
+    tot++;
+  }
+  assert.ok(fouls >= 36 * 10 && fouls <= 36 * 30, `ファウルの数が妥当（36試合で ${fouls}。1試合 ${(fouls / 36).toFixed(1)}）`);
+  assert.ok(pens >= 1 && checked >= 1, `ペナルティが起きる（${pens}本）`);
+  assert.ok(shots >= pens - 1, `ペナルティは蹴る人が必ず撃つ（${shots}/${pens}）`);
+  return `36試合でファウル ${fouls}（1試合 ${(fouls / tot).toFixed(1)}）・ペナルティ ${pens}`;
 });
 await test('digest: チェック値は全ビット（小さな差も見える。-0 と 0・NaN は同じ扱い）', () => {
   const h = (v) => new Digest().num(v).hex();

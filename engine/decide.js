@@ -311,15 +311,16 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
   const k = team[i], dir = dirOf(N, k), A = i * NAB, gk = slot[i] === 0, j0 = k * 11, o0 = (1 - k) * 11;
   if (ot && gk) return false;
   const oE = ot ? otErr(ab[A + AB.TRP], ab[A + AB.CMP], ab[A + AB.HED], ot.vb, ot.bz) : 1; // 止めずに蹴るときの、蹴りの誤差の倍率
-  const sp = N[I.SETP]; // 再開（スローイン・ゴールキック・コーナー）の最初のプレーか。蹴るだけで、運ぶ・撃つ・クリアはしない
+  const sp = N[I.SETP]; // 再開（スローイン・ゴールキック・コーナー・フリーキック）の最初のプレーか。蹴るだけで、運ぶ・クリアはしない（直接フリーキックは撃てる。ペナルティは必ず撃つ）
+  const shtA = sp === SP.DFK ? 0.5 * (ab[A + AB.SHT] + ab[A + AB.SET]) : ab[A + AB.SHT]; // シュートの能力（直接フリーキックは SHT と セットプレー SET の平均）
   const x = px[i], y = py[i], fx = x * dir, fy = y * dir;
   const aw = m.pOn ? seeAll(m, i, sp !== SP.NONE) : null; // 認知: 自分から見て、周りの選手がどれだけ分かっているか（オフなら全員が分かっている）。再開の最初のプレーは、周りを見渡せる
   const press = pressureAt(m, x, y, k), line = offsideLine(m, k);
   const sig = 0.04 + 0.008 * (20 - (ab[A + AB.DEC] + ab[A + AB.VIS]) / 2); // 見え方の誤差（点数に対する割合）
   const vis = gk ? GK_VIS : 10 + 2.5 * ab[A + AB.VIS]; // 見える範囲 (m)。GKは後ろからピッチ全体を見渡せる（v24。前線の味方へのロングキックの候補に入る）
   const pas = ab[A + AB.PAS], lng = gk ? ab[A + AB.GKD] : ab[A + AB.LNG];
-  const crsQ = sp === SP.CORNER ? (ab[A + AB.CRS] + 0.5 * ab[A + AB.SET]) / 1.5 : ab[A + AB.CRS]; // クロス・コーナーの蹴りの能力（コーナーは CRS と セットプレー SET）
-  const crossOK = !gk && sp === SP.NONE && fx > HL - CRX_X && Math.abs(fy) > CRX_Y; // サイドからゴール前へ上げられる位置
+  const crsQ = sp === SP.CORNER || sp === SP.DFK ? (ab[A + AB.CRS] + 0.5 * ab[A + AB.SET]) / 1.5 : ab[A + AB.CRS]; // クロス・コーナーの蹴りの能力（コーナーは CRS と セットプレー SET）
+  const crossOK = !gk && (sp === SP.NONE || sp === SP.DFK) && fx > HL - CRX_X && Math.abs(fy) > CRX_Y; // サイドからゴール前へ上げられる位置
   const pe0 = 1 + 0.5 * press * (1 - 0.03 * ab[A + AB.CMP]); // 圧力による蹴りの乱れ
   let pe = pe0; // 候補を作る gen(e) が pe0×e にする（e=ワンタッチの誤差の倍率。標準は 1）
   const ap = m.tac[k], wa = winMode(m, k), wv = 1 + WIN_K * wa, lw = LOSS_W * (1 - WIN_K * wa) * ap.lossK; // 奪った直後の窓・リスクの指示（標準は、倍率はすべて 1）
@@ -420,10 +421,10 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
     }
 
     // --- シュート ---
-    if (!gk && sp === SP.NONE) {
+    if (!gk && (sp === SP.NONE || sp === SP.DFK)) { // 直接フリーキックからは撃てる
       const dgx = HL - fx;
       if (dgx > 0.3 && dgx < 32) {
-        const shtF = 0.4 + 0.06 * ab[A + AB.SHT], raw = xgAt(dgx, fy) * shtF; // raw = 位置と能力だけの見込み
+        const shtF = 0.4 + 0.06 * shtA, raw = xgAt(dgx, fy) * shtF; // raw = 位置と能力だけの見込み
         const xg0 = shotQ(m, k, dir, fx, fy, aw ? pressureAt(m, x, y, k, aw) : press, shtF, aw) * (isOT ? otSq : 1); // 相手・圧力を織り込んだ見込み
         const xg = xg0 * (SHOT_LO + (SHOT_HI - SHOT_LO) * clamp((raw - SHOT_X0) / SHOT_XW, 0, 1));
         consider(xg * ap.shtK + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
@@ -457,6 +458,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
     receiveBook(m, i); N[I.ST + k * ST_N + ST.OT]++;
   } else if (bt === 0) { bt = 3; bj = -1; bdx = clamp(x + dir * 40, -HL + 3, HL - 3); bdy = clamp(y * 0.3, -25, 25); } // 選択肢が無いとき
 
+  if (sp === SP.PEN) { bt = 1; bj = -1; } // ペナルティキック: 必ず撃つ
   // --- 実行 ---
   N[I.SETP] = SP.NONE; // 再開のプレーはこれで終わり
   if (bt === 4) { // 運ぶ: 進む先と速さを決めて、半分ほど進んだらまた考える
@@ -468,7 +470,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
   if (bt === 1) { // シュート: GKと反対側の隅を狙う
     const gyf = py[o0] * dir;
     const side = gyf > 0.3 ? -1 : gyf < -0.3 ? 1 : (normal4(seed, t, i, 30) > 0 ? 1 : -1);
-    const sht = ab[A + AB.SHT];
+    const sht = shtA;
     const ay = side * (GOAL_HW - Math.max(0.35, 1.7 - 0.08 * sht)) * dir, ax = HL * dir;
     const D = Math.sqrt((ax - x) * (ax - x) + (ay - y) * (ay - y));
     const v0 = clamp(16 + sht, 18, 32), te = D / (v0 * 0.9);
@@ -495,7 +497,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
   }
   if (bj >= 0) {
     N[I.RECV] = bj; N[I.PASSK] = k; F[F_PASS] = bdx; F[F_PASS + 1] = bdy;
-    if (sp === SP.NONE || sp === SP.FK) setOffsideMask(m, i, k); // 再開（スローイン・ゴールキック・コーナー）から直接はオフサイドにならない
+    if (sp === SP.NONE || sp === SP.FK || sp === SP.DFK) setOffsideMask(m, i, k); // 再開（スローイン・ゴールキック・コーナー）から直接はオフサイドにならない
     N[I.ST + k * ST_N + ST.PASS]++;
     const r = role[i];
     if (r === ROLE.S || r >= ROLE.M) { m.act[i] = ACT.FOLLOW; m.tmr[i] = 40; } // 出したあとも前へ関わる

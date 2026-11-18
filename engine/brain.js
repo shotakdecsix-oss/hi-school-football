@@ -535,15 +535,16 @@ export function think(m) {
 
 // ── 再開（スローイン・ゴールキック・コーナー）──
 // 蹴る選手が立つ位置（ボールの脇）。スローインは線の外、ゴールキックはボールの後ろ、コーナーはフィールド側の脇
-export function standSpot(sp, rx, ry) {
+const FOUL_F = 0.55, FOUL_A = 0.02, FOUL_T = 0.015, FOUL_M = 0.04, FOUL_W = 0.12, FOUL_C = 0.03, FOUL_BOX = 0.08; // ファウルの確率（tackles を見る）
+export function standSpot(sp, rx, ry, ad = 1) { // ad: 蹴るチームの攻める向き（x の符号）
   const sx = rx > 0 ? 1 : -1, sy = ry > 0 ? 1 : -1;
   if (sp === SP.THROW) return [rx, ry + sy * 0.5];
   if (sp === SP.GKICK) return [rx + sx * 0.8, ry];
-  if (sp === SP.FK) return [rx + sx * 0.9, ry]; // フリーキック: ボールの後ろ（自陣ゴール側）
+  if (sp === SP.FK || sp === SP.DFK || sp === SP.PEN) return [rx - ad * (sp === SP.PEN ? 1.0 : 0.9), ry]; // フリーキック・ペナルティ: ボールの後ろ（攻める向きの反対側）
   return [rx - sx * 0.9, ry - sy * 0.5];
 }
 export function takerReady(m) {
-  const tk = m.N[I.TAKER], st = standSpot(m.N[I.SETP], m.F[F_R], m.F[F_R + 1]);
+  const tk = m.N[I.TAKER], st = standSpot(m.N[I.SETP], m.F[F_R], m.F[F_R + 1], dirOf(m.N, m.team[tk]));
   return (m.px[tk] - st[0]) * (m.px[tk] - st[0]) + (m.py[tk] - st[1]) * (m.py[tk] - st[1]) < 1.44;
 }
 // 相手の選手が (x,y) にいてはいけない再開のとき、出てよい最寄りの点を返す（問題なければ null）。
@@ -563,7 +564,19 @@ export function keepOut(sp, x, y, rx, ry) {
     if (ox > HL || ox < -HL) { ox = clamp(ox, -HL, HL); const h = Math.sqrt(Math.max(0, R * R - (ox - rx) * (ox - rx))); oy = ry + (dy >= 0 ? h : -h); } // ゴールライン際のスローイン: ラインに沿って R の距離へ
     return [ox, clamp(oy, -HW, HW)];
   }
-  if (sp === SP.FK) { // フリーキック: 相手は 9.15m（少し余裕を見て 9.4）離れる。ピッチの外へは出さない
+  if (sp === SP.PEN) { // ペナルティ: 蹴る人とGK以外は、エリアの外で、ペナルティマークから 9.15m（余裕を見て 9.4）離れる
+    const sx = rx > 0 ? 1 : -1, ex = (x * sx > HL - PA_D - 0.1 && Math.abs(y) < PA_HW + 0.1), dx0 = x - rx, dy0 = y - ry, in0 = dx0 * dx0 + dy0 * dy0 < 9.4 * 9.4;
+    if (!ex && !in0) return null;
+    let ux = dx0, uy = dy0, d = Math.sqrt(dx0 * dx0 + dy0 * dy0);
+    if (d < 1e-3) { ux = -sx; uy = 0; d = 1; }
+    ux /= d; uy /= d;
+    for (let r = 9.4; r < 40; r += 0.5) {
+      const ox = clamp(rx + ux * r, -HL, HL), oy = clamp(ry + uy * r, -HW, HW);
+      if (!(ox * sx > HL - PA_D - 0.1 && Math.abs(oy) < PA_HW + 0.1)) return [ox, oy];
+    }
+    return [sx * (HL - PA_D - 1), y];
+  }
+  if (sp === SP.FK || sp === SP.DFK) { // フリーキック: 相手は 9.15m（少し余裕を見て 9.4）離れる。ピッチの外へは出さない
     const R = 9.4, dx = x - rx, dy = y - ry, d2 = dx * dx + dy * dy;
     if (d2 >= R * R) return null;
     const sx = rx > 0 ? 1 : -1, d = Math.sqrt(d2), ux = d < 1e-3 ? -sx : dx / d, uy = d < 1e-3 ? 0 : dy / d;
@@ -580,8 +593,10 @@ const CORNER_SPOTS = [[5, 2.5], [9, 0.5], [6.5, -5], [14, -3]];
 function setPieceTargets(m) {
   const { F, N, px, tx, ty, pc, team, ab, usedO } = m;
   const sp = N[I.SETP], tk = N[I.TAKER], rt = team[tk], rx = F[F_R], ry = F[F_R + 1];
-  const st = standSpot(sp, rx, ry);
+  const st = standSpot(sp, rx, ry, dirOf(N, rt));
   tx[tk] = st[0]; ty[tk] = st[1]; pc[tk] = 0.8;
+  const gkD = (1 - rt) * 11;
+  if (sp === SP.PEN) { const sx = rx > 0 ? 1 : -1; tx[gkD] = sx * (HL - 0.5); ty[gkD] = 0; pc[gkD] = 0.8; } // ペナルティ: 守るGKはゴールライン上
   if (sp === SP.CORNER) { // 攻撃側: ヘディングに強い4人がゴール前の決まった位置へ
     const sx = rx > 0 ? 1 : -1, sy = ry > 0 ? 1 : -1;
     usedO.fill(0);
@@ -598,8 +613,8 @@ function setPieceTargets(m) {
       tx[a] = sx * (HL - CORNER_SPOTS[n][0]); ty[a] = sy * CORNER_SPOTS[n][1]; pc[a] = 0.85;
     }
   }
-  for (let i = 0; i < NP; i++) { // 相手は規定の距離の外へ
-    if (team[i] === rt) continue;
+  for (let i = 0; i < NP; i++) { // 相手は規定の距離の外へ（ペナルティは、蹴る人と守るGK以外の全員）
+    if (sp === SP.PEN ? (i === tk || i === gkD) : team[i] === rt) continue;
     const o = keepOut(sp, tx[i], ty[i], rx, ry);
     if (o) { tx[i] = o[0]; ty[i] = o[1]; pc[i] = 0.9; }
   }
@@ -791,6 +806,13 @@ function tackles(m, o) {
   if (f4(seed, t, j, 66) >= (0.05 + 0.004 * ab[B + AB.AGG]) * tcOf(m, kj).tklK) return; // 間合いに入っても、毎tick足を出すわけではない（プレス強度が高いほど出しやすい）
   const mg = qd - qc + 2.2 * normal4(seed, t, j, 64) - 0.5;
   N[I.ST + kj * ST_N + ST.TKL]++;
+  { // ファウル（v29）: 取れなかった（遅れて入る・足にかかる）ときに多く、取れたときも少し。荒い選手（AGG）ほど多く、うまい選手（TCK）ほど少ない。守るゴール前では少し減る
+    const agg = ab[B + AB.AGG] - 10, tck = ab[B + AB.TCK] - 10;
+    let pf = mg < 0 ? FOUL_F + FOUL_A * agg - FOUL_T * tck + FOUL_M * clamp(-mg, 0, 4) : mg < 3 ? FOUL_W + 0.5 * FOUL_A * agg - 0.5 * FOUL_T * tck : FOUL_C;
+    const dk = dirOf(N, k);
+    if (px[o] * dk > HL - PA_D && Math.abs(py[o]) < PA_HW) pf *= FOUL_BOX;
+    if (f4(seed, t, j, 93) < pf) { N[I.FOULP] = j + 1; N[I.FOULV] = o + 1; cd[j] = 40; return; }
+  }
   if (mg < 0) { cd[j] = mg < -4 ? 40 : 30; return; } // 取れない（大きく外すとかわされて遅れる）
   N[I.ST + kj * ST_N + ST.TKLW]++;
   cd[o] = 10;

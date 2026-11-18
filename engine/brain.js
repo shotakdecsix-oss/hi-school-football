@@ -147,7 +147,7 @@ function runSpot(m, k, i, dir, cpx, cpy, line) {
 
 // 自由なボール（パスの途中・こぼれ球）: 受け手、または触れるのが早い選手が追う
 function assignChase(m, k, att, recv, bfx, bfy) {
-  const { N, team, act, icT } = m, j0 = k * 11;
+  const { F, N, team, act, icT } = m, j0 = k * 11;
   if (att && recv >= 0 && team[recv] === k) { act[recv] = ACT.RECV; return; }
   if (N[I.LOCK] > 0 && N[I.LOCKT] !== k) return; // 再開の直後は、ボールを蹴る側だけが取りに行く
   const inBox = bfx < -HL + 17 && Math.abs(bfy) < 20.5;
@@ -156,11 +156,12 @@ function assignChase(m, k, att, recv, bfx, bfy) {
     if (s === 0 && !inBox) continue;
     const i = j0 + s;
     if (act[i] !== ACT.HOME) continue;
-    const tt = icT[i];
+    // 予測の範囲（icT が 99）で誰も追いつけないボール（遠くで止まったボール）は、距離でいちばん近い選手を選ぶ（v26。誰も取りに行かず試合が固まるのを防ぐ）
+    const tt = icT[i] < 99 ? icT[i] : 99 + Math.sqrt((m.px[i] - F[F_B]) * (m.px[i] - F[F_B]) + (m.py[i] - F[F_B + 1]) * (m.py[i] - F[F_B + 1])) * 0.01;
     if (tt < ta) { b = a; tb = ta; a = i; ta = tt; } else if (tt < tb) { b = i; tb = tt; }
   }
   const lim = !att && recv >= 0 ? Math.min(3.5, icT[recv] + 0.3) : 3.5; // パスを狙う側は、受け手より先に触れるときだけ
-  if (a >= 0 && ta < lim) act[a] = ACT.CHASE;
+  if (a >= 0 && (ta < lim || (ta >= 99 && F[F_B + 3] * F[F_B + 3] + F[F_B + 4] * F[F_B + 4] < 9))) act[a] = ACT.CHASE; // 誰も追いつけない遅いボールは、いちばん近い選手が取りに行く
   if (b >= 0 && tb < lim) act[b] = ACT.CHASE;
 }
 
@@ -422,7 +423,11 @@ function followNeighbors(m, k, dir, att, bx, by) {
 function planTeam(m, k, P, own, live) {
   const { F, N, px, py, team, role, fd, fl, act, tgt, tmr, hx, hy, pa } = m;
   const dir = dirOf(N, k), att = P === k, j0 = k * 11, tc = tcOf(m, k), ap = m.tac[k], wa = att ? winMode(m, k) : 0;
-  const loose = live && own < 0, recv = loose ? N[I.RECV] : -1;
+  const loose = live && own < 0;
+  // パスが止まったのに誰も触れない（行き先がずれたクロス・浮き球が、受け手から遠い所で止まる）とき、「受け手が受ける」の指定を外す。
+  // 外さないと、攻撃側は受け手だけがそのボールを待ち（assignChase）、ボールは止まったまま誰も取りに行かず試合が固まる（v26 で見つかった。種2・OPTで 20〜45 分）
+  if (loose && N[I.RECV] >= 0 && (m.t - N[I.KICKT]) * DT > RECV_STALE && F[F_B + 2] < 0.4 && F[F_B + 3] * F[F_B + 3] + F[F_B + 4] * F[F_B + 4] < 0.64) N[I.RECV] = -1;
+  const recv = loose ? N[I.RECV] : -1;
   let bx = F[F_B], by = F[F_B + 1];
   if (!live) {
     if (N[I.NEXT] === NEXT.RESTART) { bx = F[F_R]; by = F[F_R + 1]; } else { bx = 0; by = 0; }
@@ -675,6 +680,8 @@ export function takeControl(m, p) {
   F[F_B + 3] = vx[p]; F[F_B + 4] = vy[p]; F[F_B + 5] = 0;
 }
 
+const RECV_STALE = 2.0; // 止まったパスの「受け手」指定を外すまでの秒数（蹴ってから）
+const GKP_C = 0.3; // GKがシュートをはじくとき、コーナーへ押し出す確率
 // GKがボールに触れた: 遅い・低いボールはキャッチ、速いボールははじく
 function keeperTouch(m, p, vb) {
   const { F, N, team, ab, t, seed } = m, k = team[p], dir = dirOf(N, k);
@@ -685,6 +692,11 @@ function keeperTouch(m, p, vb) {
   if (vb <= lim && F[F_B + 2] < 2.4) { takeControl(m, p); return; }
   const a = atan2(0, dir) + normal4(seed, t, p, 63) * clamp(0.9 - 0.05 * gh, 0.4, 1.4), v = (2 + 0.4 * vb) * clamp(1 - 0.03 * gh, 0.7, 1.3); // フィールドの側へ、ばらつきながらはじく
   F[F_B + 3] = cos(a) * v; F[F_B + 4] = sin(a) * v; F[F_B + 5] = 1.5;
+  if (shotOn && f4(seed, t, p, 92) < GKP_C) { // はじくだけでなく、ゴールラインの外（ポストの横）へ押し出す: コーナーになる（v26。シュートをはじいたとき GKP_C の確率）
+    const sy = F[F_B + 1] > 0.3 ? 1 : F[F_B + 1] < -0.3 ? -1 : (f4(seed, t, p, 93) < 0.5 ? 1 : -1);
+    const ex = -dir * HL - F[F_B], ey = sy * (GOAL_HW + 2.5) - F[F_B + 1], D = Math.sqrt(ex * ex + ey * ey) + 1e-6;
+    const vo = clamp(D / 0.4, 6, 14); F[F_B + 3] = ex / D * vo; F[F_B + 4] = ey / D * vo; F[F_B + 5] = 1.0; // 0.4秒ほどでラインを越える速さ（遅いと、GKが拾い直す）
+  }
   markTouch(m, p, t); N[I.KICKT] = t; m.cd[p] = 8; N[I.PASSK] = -1; N[I.RECV] = -1;
 }
 

@@ -1,0 +1,19 @@
+// 試合が固まっていないかの検査（v26）。  node tools/freeze.js [試合数=40] [最初の種=1]
+//   ボールが動いていない・誰も持っていない・試合中（再開待ちでない）が続いた最長の秒数と、固まった（20秒超）試合を出す。
+const R = process.env.R || new URL('../', import.meta.url).href;
+const { createMatch, stepMatch } = await import(R + 'engine/match.js');
+const { sampleInput } = await import(R + 'engine/sample.js');
+const { I, F_B, DT } = await import(R + 'engine/consts.js');
+const n = +process.argv[2] || 40, seed0 = +process.argv[3] || 1;
+const OPTS = [{ home: '4-4-2', away: '4-4-2', abilHome: 10, abilAway: 10 }, { home: '4-4-2', away: '4-3-3', abilHome: 11, abilAway: 9 }, { home: '4-4-2', away: '4-4-2', abilHome: 10, abilAway: 10, homeTac: { line: 1, pressZone: 1, pressPower: 1, onLose: 1 } }];
+let worst = 0, bad = 0;
+for (let s = 0; s < n; s++) {
+  const m = createMatch(sampleInput(seed0 + s, OPTS[s % 3])); const { F, N } = m;
+  let run = 0, mx = 0;
+  while (stepMatch(m)) {
+    const still = F[F_B + 3] * F[F_B + 3] + F[F_B + 4] * F[F_B + 4] < 0.01 && N[I.OWN] < 0 && N[I.SETP] === 0 && F[F_B + 2] < 0.4;
+    run = still ? run + 1 : 0; if (run > mx) mx = run;
+  }
+  const sec = mx * DT; if (sec > worst) worst = sec; if (sec > 20) { bad++; console.log('固まった 種', seed0 + s, sec.toFixed(0), '秒'); }
+}
+console.log(`試合${n}: ボールが止まって誰も持たない最長 ${worst.toFixed(1)} 秒・20秒超の試合 ${bad}`);

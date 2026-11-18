@@ -264,7 +264,8 @@ await test('restart: 再開は正しいチームの選手がボールを持っ�
         for (let i = 0; i < NP; i++) {
           if (m.team[i] === m.team[tk]) continue;
           const d = Math.hypot(m.px[i] - rx, m.py[i] - ry);
-          if (sp === SP.THROW) assert.ok(d >= 2.0, `スローインで相手が近すぎる ${d.toFixed(2)}m seed ${seed} t ${e[0]}`); // 規則は2m（エンジンは余裕を見て 2.2 へ出す）。角（ゴールラインの内側 2m 以内で出たスローイン）では、2.2 の輪がフィールドの外へかかり、角の旗の位置までしか出せないので 2.04m などになる（v21 の seed 1 で出会った）
+          const corner = Math.abs(rx) > HL - 2.5 && Math.abs(ry) > HW - 2.5; // 旗の近く: 2m の輪がフィールドの外へかかり、相手は角の旗の位置までしか離れられない
+          if (sp === SP.THROW) assert.ok(d >= (corner ? 1.0 : 2.0), `スローインで相手が近すぎる ${d.toFixed(2)}m seed ${seed} t ${e[0]}`); // 規則は2m（エンジンは余裕を見て 2.2 へ出す）。角（ゴールラインの内側 2m 以内で出たスローイン）では、2.2 の輪がフィールドの外へかかり、角の旗の位置までしか出せないので 2.04m などになる（v21 の seed 1 で出会った）
           if (sp === SP.CORNER) assert.ok(d >= 9.3, `コーナーで相手が近すぎる ${d.toFixed(2)}m seed ${seed} t ${e[0]}`);
           if (sp === SP.GKICK) assert.ok(!(m.px[i] * sx > HL - PA_D && Math.abs(m.py[i]) < PA_HW), `ゴールキックで相手がエリア内 seed ${seed} t ${e[0]}`);
         }
@@ -372,7 +373,7 @@ await test('sub: 時刻のあとの最初の中断で交代し、控えの能力
 await test('sub: 人数（5人）・機会（3回）・同じ控えの再出場に上限があり、超えた交代は実行されない（記録の最後が0）', () => {
   const ok = (m) => { run(m); return subLog(m).map((e) => e[5]); };
   // 中断の間隔は展開しだい（数分あくこともある）。依頼を5分ずつ離して、どの依頼も別々の中断になるようにする（エンジンを変えても崩れにくい）
-  assert.deepEqual(ok(mkS(5, [sub(1 * MIN, 0, 1, 0), sub(6 * MIN, 0, 2, 1), sub(11 * MIN, 0, 3, 2), sub(16 * MIN, 0, 4, 3)], { ...SUBR, half: 20 })), [1, 1, 1, 0], '機会は3回まで');
+  assert.deepEqual(ok(mkS(5, [sub(1 * MIN, 0, 1, 0), sub(9 * MIN, 0, 2, 1), sub(17 * MIN, 0, 3, 2), sub(25 * MIN, 0, 4, 3)], { ...SUBR, half: 20 })), [1, 1, 1, 0], '機会は3回まで'); // 8分ずつ離す（ボールが出る間隔が5分あくことがある。v26 で seed 5 が当たった）
   assert.deepEqual(ok(mkS(5, [1, 2, 3, 4, 5, 6].map((s, n) => sub(2 * MIN, 1, s, n)))), [1, 1, 1, 1, 1, 0], '人数は5人まで（同じ機会に6人）');
   assert.deepEqual(ok(mkS(5, [sub(1 * MIN, 0, 1, 0), sub(3 * MIN, 0, 2, 0)])), [1, 0], '同じ控えは1度だけ');
   assert.deepEqual(ok(mkS(5, [sub(1 * MIN, 0, 11, 0), sub(1 * MIN, 0, 1, 99), sub(1 * MIN, 2, 1, 0)])), [0, 0, 0], '存在しないスロット・控え・チーム');
@@ -829,7 +830,7 @@ function nearGoalChoice(seed, sc) {
   for (let i = 0; i < NP; i++) { const s = i % 11; m.px[i] = (-10 - 1.5 * s) * dir; m.py[i] = (-24 + 4.8 * s) * (i < 11 ? 1 : -1); m.vx[i] = 0; m.vy[i] = 0; }
   m.px[11] = 51.5 * dir; m.py[11] = 0;
   const put = (i, p) => { m.px[i] = p[0] * dir; m.py[i] = p[1] * dir; };
-  put(me, sc.me); put(mate, sc.mate); sc.opp.forEach((p, n) => put(12 + n, p));
+  put(me, sc.me); put(mate, sc.mate); (sc.more || []).forEach((p, n) => put(7 - n, p)); sc.opp.forEach((p, n) => put(12 + n, p));
   m.F[F_B] = m.px[me]; m.F[F_B + 1] = m.py[me]; m.F[F_B + 2] = BALL_R; m.F[F_B + 3] = 0; m.F[F_B + 4] = 0; m.F[F_B + 5] = 0;
   m.N[I.OWN] = me; m.N[I.POSS] = 0; m.N[I.SETP] = SP.NONE; m.N[I.RECV] = -1; m.N[I.GOT] = 0;
   m.t = 800 + 53 * seed;
@@ -838,9 +839,10 @@ function nearGoalChoice(seed, sc) {
     if (sc.scn !== undefined) m.F[F_SCN + me] = sc.scn;
     refreshFace(m);
   }
-  const s0 = m.N[I.SHOTS];
+  const s0 = m.N[I.SHOTS], cr0 = m.N[I.ST + ST.CRS];
   decide(m, me);
   if (m.N[I.SHOTS] > s0) return 'shot';
+  if (m.N[I.ST + ST.CRS] > cr0) return 'cross';
   if (m.N[I.RECV] >= 0) return HL - m.F[F_PASS] * dir > 15 ? 'far' : 'pass'; // far = ゴールから15m超の味方へのパス
   return 'carry';
 }
@@ -1468,6 +1470,36 @@ await test('onetouch: 試合全体 — 1チーム1試合 40〜120回（パスの
   assert.ok(on.mi < 0.75 * off.mi, `ファーストタッチの失敗が減る（${on.mi.toFixed(1)} 対 ${off.mi.toFixed(1)}）`);
   assert.ok(on.rate > off.rate + 0.01, `パス成功率が上がる（${on.rate.toFixed(3)} 対 ${off.rate.toFixed(3)}）`);
   return `1チーム1試合: ワンタッチ ${on.ot.toFixed(1)}（パスの ${(100 * on.ot / on.ps).toFixed(0)}%）・タッチ失敗 ${on.mi.toFixed(1)}（なし ${off.mi.toFixed(1)}）・パス成功率 ${(100 * on.rate).toFixed(1)}%（なし ${(100 * off.rate).toFixed(1)}%）`;
+});
+await test('cross: サイドの深い位置からゴール前の味方へ、浮き球のクロスを上げる。中央・ゴールから遠いときは上げない', () => {
+  const N = 40, tally = (sc) => { const c = { shot: 0, far: 0, pass: 0, carry: 0, cross: 0 }; for (let s = 1; s <= N; s++) c[nearGoalChoice(s, sc)]++; return c; };
+  const mates = { mate: [44, 3], more: [[43, -6], [41, 9]], look: 'mate', opp: [[44.3, 19], [44.3, 15], [44.3, 11], [44.3, 7], [48, -3]] }; // 味方3人がゴール前、守備4人が壁になって地面のパスのコースを塞ぐ
+  const wide = tally({ me: [45, 25], ...mates }), centre = tally({ me: [38, 3], ...mates }), far = tally({ me: [4, 24], ...mates });
+  assert.ok(wide.cross >= 0.15 * N, `サイドの深い位置からはクロスを上げる（${wide.cross}/${N}）`);
+  assert.equal(centre.cross, 0, `中央からはクロスを上げない（${centre.cross}）`);
+  assert.equal(far.cross, 0, `ゴールから遠い位置からは上げない（${far.cross}）`);
+  return `サイド ${JSON.stringify(wide)}・中央 ${centre.cross}・遠い ${far.cross}`;
+});
+await test('cross: 試合全体 — クロス 1チーム1試合 3〜20本・コーナー 両チーム合計 4〜14・得点 両チーム合計 2.2〜4.4（8試合。1試合ごとのぶれが大きい）', () => {
+  let cr = 0, ck = 0, go = 0, n = 0;
+  for (let seed = 1; seed <= 8; seed++) { const m = mk(seed, OPT); run(m); for (let k = 0; k < 2; k++) { cr += m.N[I.ST + k * ST_N + ST.CRS]; ck += m.N[I.ST + k * ST_N + ST.CORNER]; go += m.N[I.SCORE + k]; } n++; }
+  assert.ok(cr / n / 2 >= 3 && cr / n / 2 <= 20, `クロス ${(cr / n / 2).toFixed(1)}`);
+  assert.ok(ck / n >= 4 && ck / n <= 14, `コーナー ${(ck / n).toFixed(1)}`);
+  assert.ok(go / n >= 2.2 && go / n <= 4.4, `得点 ${(go / n).toFixed(2)}`);
+  return `クロス ${(cr / n / 2).toFixed(1)}・コーナー ${(ck / n).toFixed(1)}・得点 ${(go / n).toFixed(2)}（両チーム合計）`;
+});
+await test('freeze: 試合が固まらない — ボールが止まって誰も持たない・再開待ちでない時間が 20 秒を超えない（v26で見つかった不具合。遠くで止まったパスの受け手だけが待ち続け、誰も取りに行かなかった）', () => {
+  let worst = 0;
+  for (const seed of [2, 104, 106, 109, 112, 113]) {
+    const m = mk(seed, OPT), { F, N } = m; let still = 0, mx = 0;
+    while (stepMatch(m)) {
+      const s = F[F_B + 3] * F[F_B + 3] + F[F_B + 4] * F[F_B + 4] < 0.01 && N[I.OWN] < 0 && N[I.SETP] === 0 && F[F_B + 2] < 0.4;
+      still = s ? still + 1 : 0; if (still > mx) mx = still;
+    }
+    worst = Math.max(worst, mx * DT);
+    assert.ok(mx * DT < 20, `種 ${seed}: ボールが ${(mx * DT).toFixed(0)} 秒止まったまま誰も取りに行かない`);
+  }
+  return `6試合の最長 ${worst.toFixed(1)} 秒`;
 });
 await test('digest: チェック値は全ビット（小さな差も見える。-0 と 0・NaN は同じ扱い）', () => {
   const h = (v) => new Digest().num(v).hex();

@@ -20,7 +20,7 @@ export const airScore = (hed, jmp, str, d) => K_AJ * (jmp - 10) + K_AH * (hed - 
 export const airScoreGK = (jmp, gkh, d, rr) => K_AJ * (jmp - 10) + K_AGH * (gkh - 13) + K_GB + K_AC * (1 - d / rr);
 // ワンタッチ（v25）。止めずにそのまま蹴るときの、蹴りの誤差の倍率: 1 + OT_E×(ボールの速さ/9)×(1 − OT_EQ×(触る力−10)) + OT_EA×(高さ−0.3)×(1 − 0.04×(HED−10))。
 // 触る力 = 0.8 TRP + 0.2 CMP。速いボール・高いボール（ヘディング・ボレー）ほど誤差が大きい。範囲 1.1〜3.5。decide.js が止める価値と比べる（brain.js の onTouch から呼ばれる）。
-export const OT_E = 0.8, OT_EQ = 0.04, OT_EA = 0.5;
+export const OT_E = 0.8, OT_EQ = 0.04, OT_EA = 0.8;
 export const otErr = (trp, cmp, hed, vb, bz) => { const e = 1 + OT_E * (vb / 9) * (1 - OT_EQ * (0.8 * trp + 0.2 * cmp - 10)) + OT_EA * (bz > 0.3 ? bz - 0.3 : 0) * (1 - 0.04 * (hed - 10)); return e < 1.1 ? 1.1 : e > 3.5 ? 3.5 : e; };
 // ファーストタッチの失敗確率（平均 mean は touchMean の値。onTouch は σ=2.5 の乱数を足して、負なら失敗）
 export const touchPf = (mean) => 1 - 1 / (1 + exp(-0.681 * mean));

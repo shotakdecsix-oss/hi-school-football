@@ -38,6 +38,7 @@ const WIN_K = 0.5; // 奪った直後の窓での、前へ進める価値・リ�
 // 実測（v15・地面パス約10万本。受け手10・到着の速さ10）で、予測圧力 pd ごとの実際の受け成功率を再現する実効の圧力は 0.50（pd=0）〜0.77（pd=0.56）〜0.85（pd=0.69）だった。
 // 実効の圧力 ≒ PA0 + PA1×pd（pd=0 でも到着時に4.7%は圧力下で受けに失敗する）。判断の p が実際より楽観的だった（p=0.65 で実際 0.35 など）主な原因。
 const PA0 = 0.5, PA1 = 0.52;
+const GK_VIS = 70, GKL_B = 0.004, GKL_S = 0.008, GKL_P = 0.010, GKL_C = 0.012, GKL_A = 0.004, GKL_T = 0.010; // GKの配球（v24）: 見える範囲(m)と、長いキックの加点（基本・ゴールキック・寄せられている・短い出口の乏しさ・GKD。GKL_* を 0 にすると加点なし）
 // スルーパス（受け手の前のスペースへ）: 前 SP_L0・SP_L1 m。見込みは、受け手が着く時間（走り込んでいれば勢いから）と、相手が先に着く競走で見る。SP_K=受けるときの難しさ、SP_LAG=受け手が遅れたときの割引、SP_RACE=競走の重み
 const SP_L0 = 8, SP_L1 = 16, SP_K = 0.97, SP_LAG = 0.6, SP_RACE = 1.0;
 const K_PRS = 0.5; // 行き先の圧力による価値の割引（圧力1.5で 1-1.5*K_PRS）。人でごった返すゴール前へ突っ込まない
@@ -294,7 +295,7 @@ export function decide(m, i) {
   const aw = m.pOn ? seeAll(m, i, sp !== SP.NONE) : null; // 認知: 自分から見て、周りの選手がどれだけ分かっているか（オフなら全員が分かっている）。再開の最初のプレーは、周りを見渡せる
   const press = pressureAt(m, x, y, k), line = offsideLine(m, k);
   const sig = 0.04 + 0.008 * (20 - (ab[A + AB.DEC] + ab[A + AB.VIS]) / 2); // 見え方の誤差（点数に対する割合）
-  const vis = 10 + 2.5 * ab[A + AB.VIS]; // 見える範囲 (m)
+  const vis = gk ? GK_VIS : 10 + 2.5 * ab[A + AB.VIS]; // 見える範囲 (m)。GKは後ろからピッチ全体を見渡せる（v24。前線の味方へのロングキックの候補に入る）
   const pas = ab[A + AB.PAS], lng = gk ? ab[A + AB.GKD] : ab[A + AB.LNG];
   const pe = 1 + 0.5 * press * (1 - 0.03 * ab[A + AB.CMP]); // 圧力による蹴りの乱れ
   const ap = m.tac[k], wa = winMode(m, k), wv = 1 + WIN_K * wa, lw = LOSS_W * (1 - WIN_K * wa) * ap.lossK; // 奪った直後の窓・リスクの指示（標準は、倍率はすべて 1）
@@ -358,8 +359,11 @@ export function decide(m, i) {
     let xtv = xt(dfx, dfy), lp = D > 26 ? ap.longPen - ap.longBon : 0;
     if (lu > 0) { const sb = lu * clamp((dfx - line + 8) / 8, 0, 1); xtv *= 1 + LURE_X * sb; lp *= 1 - sb; } // 擬似カウンター: ライン裏への行き先を高く、長いパスの減点を外す
     const V = K_PASS * (p * (gainCap(zoneCap(m, k, dir, dfx, dfy, pd, xtv * prsF(pd) * wv * latM(ap, dfx, dfy), 0.4 + 0.06 * ab[B + AB.SHT], aw, wv * latM(ap, dfx, dfy)), vh0, HL - fx, GAIN_KP) + KEEP) - (1 - p) * (lw * xt(-dfx, dfy) + KEEP)) + 0.012 * ap.reliefK * press * p - lp + (D < 14 ? ap.shortB : 0) + (dfx < fx - 3 ? ap.backB : 0) - ap.passCost + PRG_B * Math.max(0, 2 * wv - 1) * p * prsF(pd) * clamp((dfx - fx - PRG_G0) / PRG_GW, 0, 1) * clamp(1 - (fx - PRG_Z0) / (PRG_Z1 - PRG_Z0), 0, 1);
-    consider(V, D <= 26 && !air ? 2 : 3, j, dx, dy);
+    if (!gk) consider(V, D <= 26 && !air ? 2 : 3, j, dx, dy);
+    else if (D <= 26 && !air) { if (V > gkS[0]) { gkS[0] = V; gkS[1] = j; gkS[2] = dx; gkS[3] = dy; } if (p > gkShortP) gkShortP = p; }
+    else if (V > gkL[0]) { gkL[0] = V; gkL[1] = j; gkL[2] = dx; gkL[3] = dy; } // GK: 短いパスの最良と、長いキックの最良を取っておく（下で、確率で選ぶ）
   };
+  let gkShortP = 0; const gkS = [-1e9, -1, 0, 0], gkL = [-1e9, -1, 0, 0];
   for (let j = j0; j < j0 + 11; j++) {
     if (j === i) continue;
     const jx = px[j], jy = py[j], ddx = jx - x, ddy = jy - y, dd = Math.sqrt(ddx * ddx + ddy * ddy);
@@ -369,6 +373,18 @@ export function decide(m, i) {
     if (jx * dir > line + 0.3) continue; // すでにオフサイドの位置の味方には出さない
     evalPass(j, false);
     if (sp !== SP.CORNER && ddx * dir > -3 && (role[j] >= ROLE.M || role[j] === ROLE.S)) { evalPass(j, true, SP_L0); evalPass(j, true, SP_L1); }
+  }
+
+  // GKの配球（v24）: 短いパスと長いキックを、状況と能力で使い分ける。長いキックの加点 = 基本 + ゴールキック + 寄せられている + 短い出口の乏しさ（最良の短いパスの成功見込みが低いほど）+ 配球の能力（GKD）。
+  // v23 までは、味方が見える範囲（10+2.5×VIS＝約35m）に入る近い味方への短いパスばかりで（1チーム1試合 約42本中 浮き球は1.4本）、ロングキックがほぼ無かった。
+  if (gk && (gkS[1] >= 0 || gkL[1] >= 0)) {
+    let c = gkS; // 短いか長いかは、価値の差（長いほうに加点）に応じた確率で選ぶ。同じ状況でも、ときどき違う選び方になる
+    if (gkS[1] < 0) c = gkL;
+    else if (gkL[1] >= 0) {
+      const bonus = GKL_B + (sp === SP.GKICK ? GKL_S : 0) + GKL_P * clamp(press / 0.6, 0, 1) + GKL_C * (1 - gkShortP) + GKL_A * (lng - GK_ANCHOR.GKD) / 10;
+      if (f4(seed, t, i, 91) < 1 / (1 + exp(-(gkL[0] + bonus - gkS[0]) / GKL_T))) c = gkL;
+    }
+    consider(c[0], c === gkS ? 2 : 3, c[1], c[2], c[3]);
   }
 
   // --- シュート ---

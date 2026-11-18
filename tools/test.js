@@ -1378,6 +1378,61 @@ await test('zones6: 5×10 の表を 5×6 に直す変換。中心がほぼ保た
   return `349通りの領域: 中心のずれ 最大 奥行 ${md.toFixed(2)}m・横 ${mg.toFixed(2)}m`;
 });
 
+// ── GK（v24）──
+await test('gk: 味方のパスは手で捕れない（足の届く範囲だけ・ファーストタッチ）。相手のパスやシュートは手で捕る', () => {
+  const m = mk(1);
+  const set = (gy, pk, recv, shot = false) => { // GK（0番）が (0,gy)、ボールは (0,0) をゆっくり通る
+    for (let p = 0; p < NP; p++) { m.px[p] = 80 + p; m.py[p] = 40; m.vx[p] = 0; m.vy[p] = 0; }
+    m.px[0] = 0; m.py[0] = gy; m.t = 5000; m.cd.fill(0);
+    m.F[F_B] = 0; m.F[F_B + 1] = 0; m.F[F_B + 2] = 0.3; m.F[F_B + 3] = 4; m.F[F_B + 4] = 0; m.F[F_B + 5] = 0; m.F[F_B + 6] = -0.3; m.F[F_B + 7] = 0;
+    m.N[I.OWN] = -1; m.N[I.LAST] = -1; m.N[I.PASSK] = pk; m.N[I.RECV] = recv; m.N[I.LOCK] = 0; m.N[I.SHOTK] = shot ? 1 : -1; m.N[I.SHOTT] = shot ? 4990 : -1000;
+    touches(m);
+    return m.N[I.OWN];
+  };
+  assert.equal(set(1.4, 0, 5), -1, '味方のパスは、横 1.4m ならGKは触れない（手の届く範囲では取れない）');
+  assert.equal(set(1.4, 1, 16), 0, '相手のパスは、横 1.4m でも手で捕る');
+  assert.equal(set(1.4, -1, -1, true), 0, '相手のシュートは、横 1.4m でも手で捕る');
+  const sv0 = m.N[I.ST + ST.SAVE];
+  set(0.4, 0, 5); // 足の届く範囲（0.8m）の味方のパスは、外野手と同じファーストタッチ
+  assert.equal(m.N[I.ST + ST.SAVE], sv0, '味方のパスを受けても、セーブには数えない');
+  assert.ok(m.N[I.OWN] === 0 || m.N[I.LAST] === 0, '足の届く範囲なら触る');
+  return '味方のパス: 横1.4mは触れない／相手のパス・シュート: 手で捕る';
+});
+await test('gk: 相手のGKが持っているときは寄せに行かない（プレス・カバー・追う役が付かない）', () => {
+  let samples = 0, bad = 0;
+  for (const seed of [1, 2, 3]) {
+    const m = createMatch(sampleInput(seed, { ...OPT, homeTac: { line: 1, pressZone: 1, pressPower: 1, onLose: 1 }, awayTac: {} }));
+    while (stepMatch(m) && m.t < 25 * 60 * 20) {
+      const own = m.N[I.OWN];
+      if (own < 11 || m.slot[own] !== 0 || m.t - m.N[I.GOT] < 12) continue; // 相手（チーム1）のGKが持って 0.6秒たったあと
+      samples++;
+      for (let p = 1; p < 11; p++) { const a = m.act[p]; if (a === ACT.PRESS || a === ACT.COVER || a === ACT.CHASE) bad++; }
+    }
+  }
+  assert.ok(samples > 200, `相手GKが持っている場面が十分ある（${samples}）`);
+  assert.equal(bad, 0, '相手のGKが持っているとき、寄せる役は付かない');
+  return `相手GKが持っている ${samples} tick で、寄せる役 0`;
+});
+await test('gk: 配球 — 短いパスとロングキックを混ぜる（ロングは2〜5割）。ゴールキックはプレー中よりロングが多い', () => {
+  const c = { sh: 0, lob: 0, gsh: 0, glob: 0 }, n = 6;
+  for (let seed = 1; seed <= n; seed++) {
+    const m = mk(seed); let pOwn = -1, pSetp = 0, pKT = -1;
+    while (stepMatch(m)) {
+      const own = m.N[I.OWN], kt = m.N[I.KICKT], last = m.N[I.LAST];
+      if (kt !== pKT && last >= 0 && m.slot[last] === 0 && own < 0 && pOwn === last && m.N[I.PASSK] >= 0) {
+        const lob = m.F[F_B + 5] > 2, gk = pSetp === SP.GKICK;
+        if (lob) { c.lob++; if (gk) c.glob++; } else { c.sh++; if (gk) c.gsh++; }
+      }
+      pOwn = own; pSetp = m.N[I.SETP]; pKT = kt;
+    }
+  }
+  const tot = c.sh + c.lob, share = c.lob / tot, gshare = c.glob / Math.max(1, c.glob + c.gsh), oshare = (c.lob - c.glob) / Math.max(1, tot - c.glob - c.gsh);
+  assert.ok(tot / n / 2 > 20, `GKはよく配球する（1チーム1試合 ${(tot / n / 2).toFixed(1)}本）`);
+  assert.ok(share > 0.2 && share < 0.55, `ロングキックの割合が 2〜5割（${share.toFixed(2)}）`);
+  assert.ok(c.sh / n / 2 > 12, `短いパスも使う（1チーム1試合 ${(c.sh / n / 2).toFixed(1)}本）`);
+  assert.ok(gshare > oshare, `ゴールキックはプレー中よりロングが多い（${gshare.toFixed(2)} 対 ${oshare.toFixed(2)}）`);
+  return `ロング ${(100 * share).toFixed(0)}%（ゴールキック ${(100 * gshare).toFixed(0)}%・プレー中 ${(100 * oshare).toFixed(0)}%）／1チーム1試合 短 ${(c.sh / n / 2).toFixed(1)}・ロング ${(c.lob / n / 2).toFixed(1)}`;
+});
 await test('digest: チェック値は全ビット（小さな差も見える。-0 と 0・NaN は同じ扱い）', () => {
   const h = (v) => new Digest().num(v).hex();
   assert.notEqual(h(1), h(1 + 1e-12), '1e-12 の差も別の値になる（v13は 1/1024 に丸めていた）');

@@ -230,7 +230,7 @@ function assignDefense(m, k, dir, bx, by, own) {
   const { px, py, vmax, role, act, tgt, pa, hx, hy, mpi, mpo, mpd, usedO } = m;
   const j0 = k * 11, o0 = (1 - k) * 11, tc = tcOf(m, k);
   let a = -1, b = -1, c3 = -1, ta = 1e9, tb = 1e9, tc3 = 1e9;
-  const press = bx * dir <= tc.zMax; // プレス開始位置: ボールがこれより敵陣側にあるうちは、寄せずに形を保つ
+  const press = bx * dir <= tc.zMax && !(own >= 0 && m.slot[own] === 0); // プレス開始位置: ボールがこれより敵陣側にあるうちは、寄せずに形を保つ。相手のGKが持っているときは寄せない（v24）
   for (let s = 1; s < 11 && press; s++) {
     const i = j0 + s;
     if (act[i] !== ACT.HOME) continue;
@@ -694,8 +694,8 @@ function keeperTouch(m, p, vb) {
 function onTouch(m, p, bonus = 0) { // bonus: 空中の競り合いに大きく勝ったときの、触り方の良さ（点数の差 × K_AM）
   const { F, N, team, slot, ab, px, py, t, seed } = m, k = team[p], A = p * NAB;
   const vb = Math.sqrt(F[F_B + 3] * F[F_B + 3] + F[F_B + 4] * F[F_B + 4]);
-  if (slot[p] === 0) { keeperTouch(m, p, vb); return; }
   const rcv = N[I.PASSK] === k; // 味方のパスを受けるところか
+  if (slot[p] === 0 && !rcv) { keeperTouch(m, p, vb); return; } // GK は、味方のパス（バックパス）を手で捕れない。足で受ける（下の、外野手と同じファーストタッチ）
   const press = pressureAt(m, px[p], py[p], k) * (rcv ? m.sepK[p] : 1); // 動き出しが上手い選手は、相手から離れて受ける
   const bz = F[F_B + 2], air = bz > 0.9 ? 1.5 * (bz - 0.9) + (bz > 1.4 ? 1 : 0) : 0; // 浮いたボールは難しい（ヘディング・胸）
   let pq = 0; // 味方のパスを受けるとき: 蹴った人のパスの質（浮き球は LNG・GKは配球 GKD、地面のパスは PAS）
@@ -721,7 +721,7 @@ function looseTouch(m) {
   let best = -1, bd = 1e18, nc = 0, nt = 0;
   for (let i = 0; i < NP; i++) {
     if (cd[i] > 0 || (lock >= 0 && team[i] !== lock)) continue;
-    const gk = slot[i] === 0;
+    const gk = slot[i] === 0 && team[i] !== pk; // 味方のパスのときは、GK も外野手と同じ（足・頭で扱う。手は使えない）
     if (bz > (gk ? 2.5 : 2.0)) continue; // 頭・胸で受けられる高さまで
     let s = ee > 1e-9 ? ((px[i] - ax) * ex + (py[i] - ay) * ey) / ee : 1;
     s = s < 0 ? 0 : s > 1 ? 1 : s;
@@ -741,7 +741,7 @@ function aerialDuel(m, nc) {
   let w = -1, ws = -1e9, w2 = -1e9;
   for (let c = 0; c < nc; c++) {
     const i = CND[c], A = i * NAB, d = Math.sqrt(CDS[c]);
-    const sc = (slot[i] === 0 ? airScoreGK(ab[A + AB.JMP], ab[A + AB.GKH], d, rgk[i]) : airScore(ab[A + AB.HED], ab[A + AB.JMP], ab[A + AB.STR], d)) + SG_AIR * normal4(seed, t, i, 71);
+    const sc = (slot[i] === 0 && N[I.PASSK] !== team[i] ? airScoreGK(ab[A + AB.JMP], ab[A + AB.GKH], d, rgk[i]) : airScore(ab[A + AB.HED], ab[A + AB.JMP], ab[A + AB.STR], d)) + SG_AIR * normal4(seed, t, i, 71);
     if (sc > ws) { w2 = ws; ws = sc; w = i; } else if (sc > w2) w2 = sc;
   }
   N[I.ST + ST.AIRD]++; N[I.ST + ST_N + ST.AIRD]++; // 両チームが加わった競り合い
@@ -783,5 +783,6 @@ function tackles(m, o) {
 
 export function touches(m) {
   const own = m.N[I.OWN];
-  if (own >= 0) tackles(m, own); else looseTouch(m);
+  if (own >= 0) { if (!(m.slot[own] === 0 && Math.abs(m.px[own]) > HL - PA_D && Math.abs(m.py[own]) < PA_HW)) tackles(m, own); } // GK がエリア内で持っているときは、奪いに行かない（v24）
+  else looseTouch(m);
 }

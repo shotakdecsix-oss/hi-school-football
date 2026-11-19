@@ -1404,7 +1404,7 @@ await test('gk: 味方のパスは手で捕れない（足の届く範囲だけ�
   assert.ok(m.N[I.OWN] === 0 || m.N[I.LAST] === 0, '足の届く範囲なら触る');
   return '味方のパス: 横1.4mは触れない／相手のパス・シュート: 手で捕る';
 });
-await test('gk: 相手のGKが持っているときは寄せに行かない（プレス・カバー・追う役が付かない）', () => {
+await test('gk: 相手のGKが持っているときは1人だけ寄せる（プレスは最大1人・カバー・追う役は付かない。v33）', () => {
   let samples = 0, bad = 0;
   for (const seed of [1, 2, 3]) {
     const m = createMatch(sampleInput(seed, { ...OPT, homeTac: { line: 1, pressZone: 1, pressPower: 1, onLose: 1 }, awayTac: {} }));
@@ -1412,14 +1412,16 @@ await test('gk: 相手のGKが持っているときは寄せに行かない（�
       const own = m.N[I.OWN];
       if (own < 11 || m.slot[own] !== 0 || m.t - m.N[I.GOT] < 12) continue; // 相手（チーム1）のGKが持って 0.6秒たったあと
       samples++;
-      for (let p = 1; p < 11; p++) { const a = m.act[p]; if (a === ACT.PRESS || a === ACT.COVER || a === ACT.CHASE) bad++; }
+      let np = 0;
+      for (let p = 1; p < 11; p++) { const a = m.act[p]; if (a === ACT.PRESS) np++; else if (a === ACT.COVER || a === ACT.CHASE) bad++; }
+      if (np > 1) bad++;
     }
   }
   assert.ok(samples > 200, `相手GKが持っている場面が十分ある（${samples}）`);
-  assert.equal(bad, 0, '相手のGKが持っているとき、寄せる役は付かない');
-  return `相手GKが持っている ${samples} tick で、寄せる役 0`;
+  assert.equal(bad, 0, '相手のGKが持っているとき、プレスは最大1人・カバー・追う役は付かない');
+  return `相手GKが持っている ${samples} tick で、プレス最大1人・カバー/追う役 0`;
 });
-await test('gk: 配球 — 短いパスとロングキックを混ぜる（ロングは2〜5割）。ゴールキックはプレー中よりロングが多い', () => {
+await test('gk: 配球 — 短いパスとロングキックを混ぜる（ロングは1.2〜5.5割。v33 で寄せられたGKは確実な短いパスを選ぶので v24 の約37%より減る）。ゴールキックはプレー中よりロングが多い', () => {
   const c = { sh: 0, lob: 0, gsh: 0, glob: 0 }, n = 6;
   for (let seed = 1; seed <= n; seed++) {
     const m = mk(seed); let pOwn = -1, pSetp = 0, pKT = -1;
@@ -1434,7 +1436,7 @@ await test('gk: 配球 — 短いパスとロングキックを混ぜる（ロ�
   }
   const tot = c.sh + c.lob, share = c.lob / tot, gshare = c.glob / Math.max(1, c.glob + c.gsh), oshare = (c.lob - c.glob) / Math.max(1, tot - c.glob - c.gsh);
   assert.ok(tot / n / 2 > 20, `GKはよく配球する（1チーム1試合 ${(tot / n / 2).toFixed(1)}本）`);
-  assert.ok(share > 0.2 && share < 0.55, `ロングキックの割合が 2〜5割（${share.toFixed(2)}）`);
+  assert.ok(share > 0.12 && share < 0.55, `ロングキックの割合が 1.2〜5.5割（${share.toFixed(2)}）`);
   assert.ok(c.sh / n / 2 > 12, `短いパスも使う（1チーム1試合 ${(c.sh / n / 2).toFixed(1)}本）`);
   assert.ok(gshare > oshare, `ゴールキックはプレー中よりロングが多い（${gshare.toFixed(2)} 対 ${oshare.toFixed(2)}）`);
   return `ロング ${(100 * share).toFixed(0)}%（ゴールキック ${(100 * gshare).toFixed(0)}%・プレー中 ${(100 * oshare).toFixed(0)}%）／1チーム1試合 短 ${(c.sh / n / 2).toFixed(1)}・ロング ${(c.lob / n / 2).toFixed(1)}`;

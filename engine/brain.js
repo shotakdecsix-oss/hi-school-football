@@ -232,7 +232,8 @@ function assignDefense(m, k, dir, bx, by, own) {
   const { px, py, vmax, role, act, tgt, pa, hx, hy, mpi, mpo, mpd, usedO } = m;
   const j0 = k * 11, o0 = (1 - k) * 11, tc = tcOf(m, k);
   let a = -1, b = -1, c3 = -1, ta = 1e9, tb = 1e9, tc3 = 1e9;
-  const press = bx * dir <= tc.zMax && !(own >= 0 && m.slot[own] === 0); // プレス開始位置: ボールがこれより敵陣側にあるうちは、寄せずに形を保つ。相手のGKが持っているときは寄せない（v24）
+  const gkHold = own >= 0 && m.slot[own] === 0; // 相手のGKが持っている（v33: v24 は寄せなかったが、緊張感が無いので1人だけ寄せる。GKは安全第一で出す）
+  const press = bx * dir <= tc.zMax; // プレス開始位置: ボールがこれより敵陣側にあるうちは、寄せずに形を保つ
   for (let s = 1; s < 11 && press; s++) {
     const i = j0 + s;
     if (act[i] !== ACT.HOME) continue;
@@ -244,9 +245,10 @@ function assignDefense(m, k, dir, bx, by, own) {
   }
   if (a >= 0) act[a] = ACT.PRESS;
   // 標準はカバー1人。ゲーゲンプレスの窓（nPress 2〜3）では、近い2番目・3番目も寄せる（tgt = 主役。別の角度から保持者を囲む）
-  if (tc.nPress >= 2 && b >= 0 && tb < 2.6) { act[b] = ACT.PRESS; tgt[b] = a; }
+  if (gkHold) { /* GKには1人だけ寄せる（v33） */ }
+  else if (tc.nPress >= 2 && b >= 0 && tb < 2.6) { act[b] = ACT.PRESS; tgt[b] = a; }
   else if (b >= 0 && tb < 5) { act[b] = ACT.COVER; tgt[b] = a; }
-  if (tc.nPress >= 3 && c3 >= 0 && tc3 < 2.8) { act[c3] = ACT.PRESS; tgt[c3] = a; }
+  if (!gkHold && tc.nPress >= 3 && c3 >= 0 && tc3 < 2.8) { act[c3] = ACT.PRESS; tgt[c3] = a; }
   let n = 0;
   for (let s = 1; s < 11; s++) {
     const i = j0 + s;

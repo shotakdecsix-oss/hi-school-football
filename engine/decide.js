@@ -19,7 +19,7 @@ const K_DRIB = 0.85, K_PASS = 1.0; // 調整用の倍率（一括実行の数値
 // シュートの価値の倍率: 位置と能力だけの見込み(xG)が低いほど控えめ(SHOT_LO)、高いほど積極的(SHOT_HI)。撃てる位置ほど撃つ意識が強く、遠いシュートは控えめ。
 // SHOT_B: 撃つこと自体の価値（こぼれ球・コーナー）。見込みが SHOT_BX 以上の位置でだけ全部つく（遠くの苦し紛れのシュートを減らす）
 // v20: 撃てる場面（ゴール11〜25m・見込み2〜6%）で、撃たずに回す・運ぶ・パスするほうが価値が高く、撃つのが1%以下だった（SHO のビューアでの指摘）。撃つ価値を上げた（0.3/1.05/0.03/0.07 → 下の値）
-const SHOT_LO = 0.7, SHOT_HI = 1.2, SHOT_X0 = 0.02, SHOT_XW = 0.05, SHOT_B = 0.004, SHOT_BX = 0.03;
+const SHOT_LO = 0.7, SHOT_HI = 1.2, SHOT_X0 = 0.02, SHOT_XW = 0.05, SHOT_B = 0.004, SHOT_BX = 0.06;
 // ゴール前の価値の整合。撃つ見込みは「コースに立つ相手（1人ごとに BLK 倍）× 圧力（PRS_S）」で割り引く（強制シュートの実測に合わせた）。
 // パスの行き先・運ぶ先の「ボールを持つ価値(xt)」も、同じ式で見積もった「そこで撃てる見込み」の CONT 倍を上限にする。
 // 上限が効くのはゴールから ZN m 以内。これが無いと、ゴール前で撃てる場面でも、後ろの味方へのパスや運ぶほうが得に見えて撃たなくなる。
@@ -28,7 +28,11 @@ const SHOT_LO = 0.7, SHOT_HI = 1.2, SHOT_X0 = 0.02, SHOT_XW = 0.05, SHOT_B = 0.0
 // そこで、上限を ZN=36 m まで広げ、上限は「前へ進んでいるぶんの価値 xtA ＋ 撃てる見込み×CONT」にした（段差がなく、ゴールに近いほど高い傾きは残る）。
 const BLK = 0.75, PRS_S = 0.3, ZN = 36, CONT = 1.0;
 // 撃つとき（v20）: まともな見込みの（SHOT_A0〜SHOT_A0+SHOT_AW）シュートは、その位置の価値 xtA を手放さずに済む（撃つのはチャンスを生かすこと）。見込みが低いシュートは手放す（撃たない）
-const SHOT_A0 = 0.012, SHOT_AW = 0.03;
+const SHOT_A0 = 0.06, SHOT_AW = 0.05;
+// 撃った球の精度（v32。SHOの指摘: ドフリーでも大きく枠を外す）: 寄せられていない（圧力 0.35 未満）ほど角度の誤差を最大 SHT_FREE(0.5) 減らす。SHT_SG・SHT_V は全体の倍率・初速の上乗せ（1・0 で従来と同じ）
+const SHT_SG = 1.0, SHT_V = -3, SHT_FREE = 0.5;
+// 見込み（位置と能力だけ）が SHOT_MIN 未満の位置からは撃たない（コーナーフラッグ際・遠すぎる位置。SHOの指摘: 絶対に入らない所から撃つ）。ペナルティキックを除く
+const SHOT_MIN = 0.03;
 // 運ぶ・パスで「いまの位置より良くなる分」は、そのあいだに守備が寄せてコースが塞がれるので割り引く（撃てる位置に近いほど。GAIN_Z0→GAIN_Z1 m で全面的に）。割り引かないと、
 // 撃てる場面でも「もう少し運んでから」「あの味方へ」のほうが得に見えて、撃たずにゴールに近づき続ける（運ぶ=GAIN_KC、パス=GAIN_KP。1 で割り引きなし）
 const GAIN_KC = 0.75, GAIN_KP = 0.9, GAIN_Z0 = 36, GAIN_Z1 = 26;
@@ -427,7 +431,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
         const shtF = 0.4 + 0.06 * shtA, raw = xgAt(dgx, fy) * shtF; // raw = 位置と能力だけの見込み
         const xg0 = shotQ(m, k, dir, fx, fy, aw ? pressureAt(m, x, y, k, aw) : press, shtF, aw) * (isOT ? otSq : 1); // 相手・圧力を織り込んだ見込み
         const xg = xg0 * (SHOT_LO + (SHOT_HI - SHOT_LO) * clamp((raw - SHOT_X0) / SHOT_XW, 0, 1));
-        consider(xg * ap.shtK + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
+        if (raw >= SHOT_MIN || sp === SP.PEN) consider(xg * ap.shtK + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
       }
     }
 
@@ -473,10 +477,10 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
     const sht = shtA;
     const ay = side * (GOAL_HW - Math.max(0.35, 1.7 - 0.08 * sht)) * dir, ax = HL * dir;
     const D = Math.sqrt((ax - x) * (ax - x) + (ay - y) * (ay - y));
-    const v0 = clamp(16 + sht, 18, 32), te = D / (v0 * 0.9);
+    const v0 = clamp(16 + SHT_V + sht, 18 + SHT_V, 32 + SHT_V), te = D / (v0 * 0.9);
     let vz = clamp((0.9 + 4.9 * te * te - BALL_R) / te, 0.5, 9) + normal4(seed, t, i, 34) * 1.8;
     if (vz < 0) vz = 0;
-    kick(m, i, ax, ay, v0, vz, Math.max(0.045, 0.45 - 0.018 * sht) * (1 + 0.35 * press) * clamp(D / 18, 0.6, 1.4) * oE, 0.06, 36);
+    kick(m, i, ax, ay, v0, vz, SHT_SG * Math.max(0.045, 0.45 - 0.018 * sht) * (1 + 0.35 * press) * (1 - SHT_FREE * clamp(1 - press / 0.35, 0, 1)) * clamp(D / 18, 0.6, 1.4) * oE, 0.06, 36);
     N[I.SHOTS + k]++; N[I.SHOTK] = k; N[I.SHOTT] = t;
     m.log.push([t, EV.SHOT, k, i]);
     const vxb = F[F_B + 3], vyb = F[F_B + 4]; // 枠内かどうか（直進で見積もる。統計用）

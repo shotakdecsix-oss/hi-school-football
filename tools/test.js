@@ -21,7 +21,7 @@ import { TACTICS, normTactics } from '../data/tactics.js';
 import { STYLES } from '../data/styles.js';
 import { ROLE, FORMATIONS } from '../data/formations.js';
 import { ZONES } from '../data/zones.js';
-import { buildZones, phaseW, ZC, ZNR } from '../engine/zones.js';
+import { buildZones, phaseW, ZC, ZNR, zonesMinus } from '../engine/zones.js';
 import { ZMAX, tabOk, tabOk10, tabTo6, cellsTo6, tabDefault, toggleCell, regionOf, tabText, gridSvg, slotLabel, slotColor, coverage, coverCount, coverLegend } from '../render/zoneedit.js';
 import { tacParams } from '../engine/tactic.js';
 import { RULES, normRules } from '../data/rules.js';
@@ -1613,6 +1613,53 @@ await test('card: カード（v31）— 警告・一発退場・2枚目の警告
   assert.ok(r >= 1 && r <= n * 0.6, `退場が起きる・多すぎない（${n}試合で ${r}）`);
   assert.ok(tested >= 1, '退場のあとの復元を確かめた');
   return `${n}試合で警告 ${y}・退場 ${r}（2枚目 ${r3}）・退場ありの試合 ${withRed}・ファウル ${fouls}`;
+});
+await test('setp: セットプレーの設定（v34）— 指名したキッカーが蹴る・不正な設定は例外・コーナーのやり方（短く／クロス）が効く・設定なしは従来と同じ・保存復元で同じ', () => {
+  const withSetp = (seed, setp) => { const inp = sampleInput(seed, OPT); inp.teams[0].setp = setp; return createMatch(inp); };
+  for (const bad of [{ ck: 11 }, { fk: -1 }, { pk: 1.5 }, { ckStyle: 'x' }, { fkStyle: 'shoot2' }]) assert.throws(() => withSetp(1, bad), `不正な設定は例外: ${JSON.stringify(bad)}`);
+  { const x = withSetp(2, {}), y = mk(2); run(x, 30 * 20); run(y, 30 * 20); assert.equal(digestMatch(x), digestMatch(y), '空の設定は設定なしと同じ'); }
+  // 指名したキッカー（コーナー・直接FK・PK）。コーナーの短い・クロス
+  const probe = (setp, n) => {
+    const c = { ck: 0, ckS: 0, ckL: 0, tk: {}, ok: true };
+    for (let seed = 1; seed <= n; seed++) {
+      const m = withSetp(seed, setp); let ll = 0, mode = 0, kt = -1;
+      while (stepMatch(m)) {
+        for (; ll < m.log.length; ll++) { const e = m.log[ll]; if (e[1] === EV.RESTART && (e[2] === SP.CORNER || e[2] === SP.DFK || e[2] === SP.PEN) && m.team[m.N[I.TAKER]] === 0) { mode = e[2]; kt = m.N[I.KICKT]; const key = e[2] + ':' + m.slot[m.N[I.TAKER]]; c.tk[key] = (c.tk[key] || 0) + 1; } }
+        if (mode && m.N[I.KICKT] !== kt) { if (mode === SP.CORNER) { c.ck++; if (m.F[F_B + 5] > 1.5) c.ckL++; else c.ckS++; } mode = 0; }
+      }
+    }
+    return c;
+  };
+  const sh = probe({ ck: 7, fk: 9, pk: 10, ckStyle: 'short' }, 12), cr = probe({ ckStyle: 'cross' }, 12), au = probe({}, 12);
+  for (const key of Object.keys(sh.tk)) { const [ty, sl] = key.split(':').map(Number); assert.equal(sl, ty === SP.CORNER ? 7 : ty === SP.DFK ? 9 : 10, `指名したキッカーが蹴る（${key}）`); }
+  assert.ok(sh.ck >= 10 && sh.ckS / sh.ck > 0.6, `短く: コーナーの多くが地面のパス（${sh.ckS}/${sh.ck}）`);
+  assert.ok(cr.ck >= 10 && cr.ckL / cr.ck > 0.9, `クロス: コーナーはほぼ浮き球（${cr.ckL}/${cr.ck}）`);
+  assert.ok(au.ck >= 10 && au.ckS / au.ck < 0.3, `自動: ゴール前への浮き球が中心（地面 ${au.ckS}/${au.ck}）`);
+  const s0 = withSetp(4, { ck: 3, ckStyle: 'short', fkStyle: 'cross' }); run(s0, 8 * 60 * 20); const sn = snapshot(s0); run(s0, 12 * 60 * 20); const da = digestMatch(s0);
+  restore(s0, sn); run(s0, 12 * 60 * 20); assert.equal(digestMatch(s0), da, '途中の保存→復元→再開が通しと一致');
+  return `指名OK・短く ${sh.ckS}/${sh.ck}・クロス ${cr.ckL}/${cr.ck}・自動 地面 ${au.ckS}/${au.ck}`;
+});
+await test('ten: 退場時の領域（v34）— 退場者の領域は近い味方2人が引き継ぐ・指定した表（zones10）が使われる・復元で同じ', () => {
+  const Z = buildZones('4-4-2'), r = 9, Zg = zonesMinus(Z, 1 << r);
+  assert.equal(Zg.length, Z.length); assert.deepEqual(Array.from(zonesMinus(Z, 0)), Array.from(Z), '退場者なしは同じ');
+  let moved = 0, wider = 0;
+  for (let ph = 0; ph < 6; ph++) for (let q = 1; q < 11; q++) {
+    if (q === r) continue; const o = (ph * 10 + q - 1) * ZC;
+    if (Zg[o] !== Z[o] || Zg[o + 1] !== Z[o + 1]) moved++;
+    if (Zg[o + 3] - Zg[o + 2] > Z[o + 3] - Z[o + 2] + 1e-9 || Zg[o + 5] - Zg[o + 4] > Z[o + 5] - Z[o + 4] + 1e-9) wider++;
+    assert.ok(Zg[o + 2] <= Z[o + 2] + 1e-9 && Zg[o + 3] >= Z[o + 3] - 1e-9 && Zg[o + 4] <= Z[o + 4] + 1e-9 && Zg[o + 5] >= Z[o + 5] - 1e-9, '範囲は狭まらない');
+  }
+  assert.ok(moved > 0 && moved <= 6 * 2, `引き継ぐのは各局面で近い2人まで（動いた ${moved}）`); assert.ok(wider > 0, '引き継いだ側の範囲が広がる');
+  // 試合: 1人退場のあと、入力 zones10 の表（全員を同じ升にした極端な表）が使われると、10人時の持ち場が変わる
+  const mkRed = (z10) => { const inp = sampleInput(5, OPT); if (z10) inp.teams[0].zones10 = z10; const m = createMatch(inp); while (m.t < 3000) stepMatch(m); m.N[I.CARD + r] = 2; return m; };
+  const A = mkRed(null), Bm = mkRed({ [r]: ZONES['4-4-2'] }), C = mkRed({ [r]: { att: ZONES['4-4-2'].att.map((row) => row.map(() => '2c')), def: ZONES['4-4-2'].def.map((row) => row.map(() => '2c')) } });
+  for (let q = 0; q < 200; q++) { stepMatch(A); stepMatch(Bm); stepMatch(C); }
+  assert.ok(Array.from(A.hx).some((v, i) => v !== Bm.hx[i]), '指定した表（元の表）は、自動の引き継ぎと違う動き');
+  assert.ok(Array.from(Bm.hx).some((v, i) => v !== C.hx[i]), '指定した表が変わると動きも変わる');
+  assert.throws(() => { const inp = sampleInput(5, OPT); inp.teams[0].zones10 = { 11: ZONES['4-4-2'] }; createMatch(inp); }, 'zones10 のキーが不正なら例外');
+  const sn = snapshot(A); for (let q = 0; q < 300; q++) stepMatch(A); const d1 = digestMatch(A); restore(A, sn); for (let q = 0; q < 300; q++) stepMatch(A);
+  assert.equal(digestMatch(A), d1, '退場後の途中の保存→復元→再開が通しと一致');
+  return `引き継ぎ: 動いた ${moved}・広がった ${wider}`;
 });
 await test('card: 退場者の枠へは交代できない（記録は ok=0）。ほかの枠への交代は通る（v31）', () => {
   const rules = RULES.league; let done = 0;

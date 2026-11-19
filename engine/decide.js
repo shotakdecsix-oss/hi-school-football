@@ -110,6 +110,7 @@ const landIn = (dx, dy, ux, uy, sp, sr) => {
 };
 const lobC = []; // 浮き球の計画（着地までの時間・水平の初速）は距離だけで決まるので、0.5m刻みで覚えておく
 const lobMemo = (D) => { const i = Math.round(D * 2); return lobC[i] || (lobC[i] = lobPlan(i / 2)); };
+const CK_LOB_MIN = 16, SPS_B = 1; // セットプレー（v34）。コーナーの浮き球は落下点まで CK_LOB_MIN m 以上（近い味方への短い浮き球をやめる。v33 までは約4割が15m未満）。SPS_B=設定したやり方（短く・クロス・直接）の加点（価値は 0.1 前後なので、設定どおりになる）
 const CRX_X = 38, CRX_Y = 13, CRX_BX = 22, CRX_BY = 17, CRX_D0 = 8, CRX_D1 = 40, CRX_H = 0.85, CRX_T = 0.75, CRX_B = 0.008; // CRX_B: クロスを上げること自体の価値（こぼれ球・コーナー。シュートの SHOT_B と同じ） // クロス（v26）: 蹴る位置（ゴールから 38m 以内・横 13m 以上外）・受け手の落下点（ゴールから 22m 以内・横 17m 以内）・距離の範囲・ヘディングの見込みの倍率
 const LOB_K = 1.0, AIR_H = 1.9; // 浮き球の見込みの調整・接触の高さ 1.5m での空中の難しさ（brain.js の onTouch: 1.5×(1.5-0.9)+1）
 
@@ -325,7 +326,15 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
   const vis = gk ? GK_VIS : 10 + 2.5 * ab[A + AB.VIS]; // 見える範囲 (m)。GKは後ろからピッチ全体を見渡せる（v24。前線の味方へのロングキックの候補に入る）
   const pas = ab[A + AB.PAS], lng = gk ? ab[A + AB.GKD] : ab[A + AB.LNG];
   const crsQ = sp === SP.CORNER || sp === SP.DFK ? (ab[A + AB.CRS] + 0.5 * ab[A + AB.SET]) / 1.5 : ab[A + AB.CRS]; // クロス・コーナーの蹴りの能力（コーナーは CRS と セットプレー SET）
-  const crossOK = !gk && (sp === SP.NONE || sp === SP.DFK) && fx > HL - CRX_X && Math.abs(fy) > CRX_Y; // サイドからゴール前へ上げられる位置
+  const st = gk ? 0 : sp === SP.CORNER ? m.spk[k * 5 + 3] : sp === SP.DFK || sp === SP.FK ? m.spk[k * 5 + 4] : 0; // 設定したやり方（v34）。コーナー 1=短く・2=クロス／フリーキック 1=短く・2=クロス・3=直接（直接フリーキックだけ）
+  const stBon = (lob, shot) => { // 設定したやり方に合う候補に加点・合わない候補に減点（lob=浮き球・クロス、shot=シュート）
+    if (st === 0) return 0;
+    if (sp === SP.CORNER) return (st === 1) === !lob ? SPS_B : -SPS_B;
+    if (st === 1) return !lob && !shot ? SPS_B : -SPS_B;
+    if (st === 2) return lob ? SPS_B : -SPS_B;
+    return shot ? SPS_B : -SPS_B;
+  };
+  const crossOK = !gk && (sp === SP.NONE || sp === SP.DFK) && ((fx > HL - CRX_X && Math.abs(fy) > CRX_Y) || (st === 2 && sp === SP.DFK && fx > HL - 45)); // サイドからゴール前へ上げられる位置（設定がクロスの直接フリーキックは、中央からも）
   const pe0 = 1 + 0.5 * press * (1 - 0.03 * ab[A + AB.CMP]); // 圧力による蹴りの乱れ
   let pe = pe0; // 候補を作る gen(e) が pe0×e にする（e=ワンタッチの誤差の倍率。標準は 1）
   const ap = m.tac[k], wa = winMode(m, k), wv = 1 + WIN_K * wa, lw = LOSS_W * (1 - WIN_K * wa) * ap.lossK; // 奪った直後の窓・リスクの指示（標準は、倍率はすべて 1）
@@ -334,7 +343,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
 
   let bV = -1e9, bt = 0, bj = -1, bdx = 0, bdy = 0, bpc = 0.5, bdist = 0, tag = 0, ob = 0, crossing = false, bcr = false; // ob: ワンタッチの加点 OT_B
   const consider = (V, type, j, dx, dy, pace, dist) => {
-    const w = V * (1 + sig * normal4(seed, t, i, 100 + tag)) + 0.002 * normal4(seed, t, i, 200 + tag) + ob;
+    const w = V * (1 + sig * normal4(seed, t, i, 100 + tag)) + 0.002 * normal4(seed, t, i, 200 + tag) + ob + sb;
     tag++;
     if (w > bV) { bV = w; bt = type; bj = j; bdx = dx; bdy = dy; bpc = pace; bdist = dist; bcr = crossing; }
   };
@@ -353,9 +362,10 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
     dx = clamp(dx, -HL + 1.5, HL - 1.5); dy = clamp(dy, -HW + 1.5, HW - 1.5);
     const ex = dx - x, ey = dy - y, D = Math.sqrt(ex * ex + ey * ey);
     if (D < 3 || D > 55 || (sp === SP.THROW && D > 24)) return;
+    if (sp === SP.CORNER && D > 8 && D < CK_LOB_MIN && !(D <= 26 && st === 1)) return; // コーナー: 近い味方への浮き球はしない（短いコーナーは地面のパス）
     if (cross && (D < CRX_D0 || D > CRX_D1 || HL - dx * dir > CRX_BX || Math.abs(dy) > CRX_BY)) return; // クロス: 落下点はゴール前
     const dfx = dx * dir, dfy = dy * dir, pd = pressureAt(m, dx, dy, k, aw) * m.sepK[j]; // 受け手が動き出しで離れられる分を見込む
-    const air = cross || (sp === SP.CORNER && D > 8); // コーナーは浮き球でゴール前へ
+    const air = cross || (sp === SP.CORNER && D > 8 && !(st === 1 && D <= 26)); // 設定が「短く」のコーナーは、26m までは地面のパス // コーナーは浮き球でゴール前へ
     let p;
     if (D <= 26 && !air) {
       const g = groundPass(D, rollRoom(dx, dy, ex / D, ey / D));
@@ -391,13 +401,13 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
     let xtv = xt(dfx, dfy), lp = D > 26 ? ap.longPen - ap.longBon : 0;
     if (lu > 0) { const sb = lu * clamp((dfx - line + 8) / 8, 0, 1); xtv *= 1 + LURE_X * sb; lp *= 1 - sb; } // 擬似カウンター: ライン裏への行き先を高く、長いパスの減点を外す
     const V = K_PASS * (p * (gainCap(zoneCap(m, k, dir, dfx, dfy, pd, xtv * prsF(pd) * wv * latM(ap, dfx, dfy), cross ? CRX_H * (0.4 + 0.06 * (0.6 * ab[B + AB.HED] + 0.4 * ab[B + AB.SHT])) : 0.4 + 0.06 * ab[B + AB.SHT], aw, wv * latM(ap, dfx, dfy)), vh0, HL - fx, GAIN_KP) + KEEP) - (1 - p) * (lw * xt(-dfx, dfy) + KEEP)) + 0.012 * ap.reliefK * press * p - lp + (cross ? CRX_B : 0) + (D < 14 ? ap.shortB : 0) + (dfx < fx - 3 ? ap.backB : 0) - ap.passCost + PRG_B * Math.max(0, 2 * wv - 1) * p * prsF(pd) * clamp((dfx - fx - PRG_G0) / PRG_GW, 0, 1) * clamp(1 - (fx - PRG_Z0) / (PRG_Z1 - PRG_Z0), 0, 1);
-    if (!gk) consider(V, D <= 26 && !air ? 2 : 3, j, dx, dy);
+    if (!gk) { sb = stBon(!(D <= 26 && !air), false); consider(V, D <= 26 && !air ? 2 : 3, j, dx, dy); sb = 0; }
     else if (D <= 26 && !air) { if (V > gkS[0]) { gkS[0] = V; gkS[1] = j; gkS[2] = dx; gkS[3] = dy; } if (p > gkShortP) gkShortP = p; if (p > gkSP[0] + 1e-9 || (p > gkSP[0] - 1e-9 && V > gkSP[1])) { gkSP[0] = p; gkSP[1] = V; gkSP[2] = j; gkSP[3] = dx; gkSP[4] = dy; } }
     else if (V > gkL[0]) { gkL[0] = V; gkL[1] = j; gkL[2] = dx; gkL[3] = dy; } // GK: 短いパスの最良と、長いキックの最良を取っておく（下で、確率で選ぶ）
   };
   let gkShortP = 0; const gkS = [-1e9, -1, 0, 0], gkL = [-1e9, -1, 0, 0], gkSP = [-1, -1e9, -1, 0, 0];
   const otSq = ot ? clamp(1 - OT_SQ * (oE - 1), 0.4, 1) : 1; // 止めずに撃つときの、シュートの見込みの割引（誤差が大きいぶん）
-  let tagCarry = 0;
+  let tagCarry = 0, sb = 0; // sb: 設定したやり方の加点（候補ごとに、consider の前に入れる）
   const gen = (e, isOT) => { // 選択肢を全部採点する。e=蹴りの誤差の倍率（標準 1）。isOT=止めずに蹴る場合（運ぶ候補は無く、加点 OT_B）
     pe = pe0 * e; tag = 0; ob = isOT ? OT_B : 0; gkShortP = 0; gkSP[0] = -1; gkS[0] = -1e9; gkS[1] = -1; gkL[0] = -1e9; gkL[1] = -1;
     for (let j = j0; j < j0 + 11; j++) {
@@ -434,7 +444,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
         const shtF = 0.4 + 0.06 * shtA, raw = xgAt(dgx, fy) * shtF; // raw = 位置と能力だけの見込み
         const xg0 = shotQ(m, k, dir, fx, fy, aw ? pressureAt(m, x, y, k, aw) : press, shtF, aw) * (isOT ? otSq : 1); // 相手・圧力を織り込んだ見込み
         const xg = xg0 * (SHOT_LO + (SHOT_HI - SHOT_LO) * clamp((raw - SHOT_X0) / SHOT_XW, 0, 1));
-        if (raw >= SHOT_MIN || sp === SP.PEN) consider(xg * ap.shtK + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
+        if (raw >= SHOT_MIN || sp === SP.PEN) { sb = stBon(false, true); consider(xg * ap.shtK + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); sb = 0; } // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
       }
     }
 

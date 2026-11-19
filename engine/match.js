@@ -32,13 +32,30 @@ import { buildZones } from './zones.js';
 // チームkのスロット slot の選手を bench 番目の控えに替える。規定の人数・回数を超える交代、出場済みの控えは実行されない（記録の最後が 0）。
 //   { t, k, type: 'tac', tactics }: t(tick)からチームkのチーム指示を tactics に替える（試合中の指示変更）。setTactics が、いまの tick で m.input.changes に足す。
 // teams[k].zones = { att: [3局面][10人の升], def: [...] }: そのチームの領域の表を、陣形の表（data/zones.js）の代わりに使う（ゾーン編集用。省略 = 陣形の表）。入力 zones: 0 は従来の持ち場の式。
+// teams[k].zones10 = { 持ち場番号: {att, zones と同じ形} }（v34）: その持ち場の選手が退場して10人になったときの領域の表（省略 = 陣形の表を、近い味方2人が引き継ぐ形に自動で組み替える）
 // 入力は createMatch で複製する（呼び出し側があとで書き換えても、この試合には影響しない）。試合の記録 = 最初の入力 + m.input.changes（指示変更が足されていく）。
+// teams[k].setp = { ck, fk, pk: キッカーの持ち場番号（1〜10。省略・0=自動）, ckStyle: 'auto'|'short'|'cross', fkStyle: 'auto'|'short'|'cross'|'shoot' }（v34。セットプレーの設定。省略 = 自動）
 // 種類 type の変更を、t の順（同じ t は入力の順）に並べる
 function sortedChanges(changes, type) {
   return changes.filter((c) => c.type === type).map((c, n) => [c, n]).sort((a, b) => a[0].t - b[0].t || a[1] - b[1]).map((a) => a[0]);
 }
 
 // 入力の複製（配列・数値配列・オブジェクト。あとから呼び出し側が書き換えても、復元で能力が変わったりしないように）
+const CK_STYLES = ['auto', 'short', 'cross'], FK_STYLES = ['auto', 'short', 'cross', 'shoot'];
+function setpInput(sp) { // セットプレーの設定を数値にする。不正な値は例外
+  const o = [0, 0, 0, 0, 0];
+  if (sp === undefined || sp === null) return o;
+  const key = ['ck', 'fk', 'pk'];
+  for (let q = 0; q < 3; q++) {
+    const v = sp[key[q]] === undefined ? 0 : sp[key[q]];
+    if (!Number.isInteger(v) || v < 0 || v > 10) throw new Error('setp.' + key[q] + ' は 0（自動）〜10（持ち場番号）');
+    o[q] = v;
+  }
+  const c = CK_STYLES.indexOf(sp.ckStyle === undefined ? 'auto' : sp.ckStyle), f = FK_STYLES.indexOf(sp.fkStyle === undefined ? 'auto' : sp.fkStyle);
+  if (c < 0 || f < 0) throw new Error('setp.ckStyle は ' + CK_STYLES.join('/') + '・fkStyle は ' + FK_STYLES.join('/'));
+  o[3] = c; o[4] = f;
+  return o;
+}
 function cloneInput(v) {
   if (Array.isArray(v)) return v.map(cloneInput);
   if (ArrayBuffer.isView(v)) return Array.from(v);
@@ -65,6 +82,8 @@ export function createMatch(inp) {
     fd: new Float64Array(NP), fl: new Float64Array(NP), // 持ち場（奥行・横）
     ab: new Float64Array(NP * NAB), vmax: new Float64Array(NP), acc: new Float64Array(NP), rgk: new Float64Array(NP),
     vmax0: new Float64Array(NP), acc0: new Float64Array(NP), sdr: new Float64Array(NP), srec: new Float64Array(NP), // 能力から決まる本来の最高速度・加速度と、スタミナの消耗・回復の倍率（vmax・acc は、そこから疲れ分を引いた今の値）
+    zc: [new Map(), new Map()], zn10: [{}, {}], // 退場者がいるときの領域の表（v34。入力から決まる値）: zc=作った表のしまい場所（退場した持ち場のビットごと）・zn10=入力 zones10 の表（1人退場のとき）
+    spk: new Int8Array(10), // セットプレーの設定（v34。チームごとに [コーナーのキッカー, FKのキッカー, PKのキッカー, コーナーのやり方, FKのやり方]。キッカーは持ち場番号 1〜10・0=自動。入力 teams[k].setp から決まる値）
     cx0: new Float64Array(2), ldv: new Float64Array(NP), ldm: new Float64Array(2), // 統率（毎tick作り直す作業用）
      kick: new Uint8Array(2),
     cIn: new Float64Array(NP), cOut: new Float64Array(NP), cInH: new Float64Array(NP), cOutH: new Float64Array(NP), wTurn: new Float64Array(NP), tLag: new Float64Array(NP), sepK: new Float64Array(NP), rdK: new Float64Array(NP), mkL: new Float64Array(NP), ofL: new Float64Array(NP), wrkK: new Float64Array(NP), rScan: new Float64Array(NP), fov: new Float64Array(NP), // 認知: 視野の内側・外側の cos、向きを変える速さ、気づくまでの遅れ、気づきの上がる速さ、視野の半角（rad）（能力から決まる）
@@ -85,6 +104,12 @@ export function createMatch(inp) {
   for (let k = 0; k < 2; k++) {
     const T = input.teams[k], form = FORMATIONS[T.formation];
     m.zn[k] = input.zones === 0 ? null : buildZones(T.formation, T.zones);
+    m.spk.set(setpInput(T.setp), k * 5);
+    if (T.zones10 && m.zn[k]) for (const key of Object.keys(T.zones10)) { // 1人退場（持ち場 key の選手）のときの領域の表（teams[k].zones10 = { '5': {att, def}, ... }。形は zones と同じ。退場者の行は使われない）
+      const r = Number(key);
+      if (!Number.isInteger(r) || r < 1 || r > 10) throw new Error('zones10 のキーは退場する持ち場番号（1〜10）: ' + key);
+      m.zn10[k][1 << r] = buildZones(T.formation, T.zones10[key]);
+    }
     let sx = 0, deepest = -1;
     for (let s = 0; s < 11; s++) {
       const i = k * 11 + s;
@@ -260,6 +285,8 @@ function resume(m) {
 function pickTaker(m, type, rteam, rx, ry) {
   const { px, py, ab } = m, j0 = rteam * 11;
   if (type === SP.GKICK) return j0;
+  const pre = m.spk[rteam * 5 + (type === SP.CORNER ? 0 : type === SP.PEN ? 2 : 1)]; // 設定したキッカー（v34。コーナー・PK・フリーキック〔直接・間接〕。スローインは対象外）
+  if (pre > 0 && type !== SP.THROW && m.N[I.CARD + j0 + pre] !== 2) return j0 + pre; // 退場した選手なら自動
   let best = j0 + 1, bs = -1e9;
   for (let s = 1; s < 11; s++) {
     const i = j0 + s, dx = px[i] - rx, dy = py[i] - ry, d = Math.sqrt(dx * dx + dy * dy);

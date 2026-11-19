@@ -41,6 +41,32 @@ export function buildZones(name, custom) {
   return out;
 }
 
+// 退場者が出たときの領域の表（v34）: 退場した選手（持ち場番号 1〜10 のビット mask）の領域を、中心が近い味方2人（0.5・0.3）が引き継ぐ。
+// 受け継ぐ側は、中心が退場者の中心へ寄り（係数 0.4×重み）、範囲が退場者の範囲を含む方向へ広がる（重みの分だけ）。局面・攻守ごとに計算する。Z は変えず、新しい表を返す
+export function zonesMinus(Z, mask) {
+  const out = Float64Array.from(Z), W = [0.5, 0.3];
+  for (let r = 1; r < 11; r++) {
+    if (!(mask & (1 << r))) continue;
+    for (let ph = 0; ph < 6; ph++) { // 攻守×3局面
+      const base = ph * 10 * ZC, ro = base + (r - 1) * ZC;
+      const cand = [];
+      for (let q = 1; q < 11; q++) {
+        if (q === r || (mask & (1 << q))) continue;
+        const o = base + (q - 1) * ZC, dx = out[o] - out[ro], dy = out[o + 1] - out[ro + 1];
+        cand.push([dx * dx + dy * dy, o]);
+      }
+      cand.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      for (let u = 0; u < 2 && u < cand.length; u++) {
+        const o = cand[u][1], w = W[u];
+        out[o] += 0.4 * w * (out[ro] - out[o]); out[o + 1] += 0.4 * w * (out[ro + 1] - out[o + 1]);
+        out[o + 2] += w * (Math.min(out[o + 2], out[ro + 2]) - out[o + 2]); out[o + 3] += w * (Math.max(out[o + 3], out[ro + 3]) - out[o + 3]);
+        out[o + 4] += w * (Math.min(out[o + 4], out[ro + 4]) - out[o + 4]); out[o + 5] += w * (Math.max(out[o + 5], out[ro + 5]) - out[o + 5]);
+      }
+    }
+  }
+  return out;
+}
+
 // ボールの位置 sfx（自チームの向きで m）から、3つの局面の混ぜ具合 w[0..2]（低い・中間・高い）
 export function phaseW(sfx, w) {
   const t = sfx < -ZK ? -1 : sfx > ZK ? 1 : sfx / ZK;

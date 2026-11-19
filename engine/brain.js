@@ -14,7 +14,7 @@ import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard,
 import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
 import { markTouch, receiveBook } from './touchlog.js';
-import { phaseW, ZC } from './zones.js';
+import { phaseW, ZC, zonesMinus } from './zones.js';
 
 const OT_MEAN = 4.4, OT_ZONE = 30; // ワンタッチを比べるのは、ファーストタッチの平均がこれ未満（失敗確率 約4%以上）のときと、ゴールから OT_ZONE m 以内のとき
 const BLIND = 3.5; // 認知: 気づいていない相手のタックルは、能力の差にこれだけ（能力の点数で）上乗せされる
@@ -460,12 +460,22 @@ function planTeam(m, k, P, own, live) {
   const shiftA = clamp(0.6 * (sfx - cx0) + 8, -8, 24), shiftD = clamp(0.55 * (sfx - cx0) - 2, -22, 8);
   // ゾーン配置（v21）: 陣形の表（data/zones.js）があるときは、持ち場の土台を「局面ごとの領域の中心」にする（局面はボールの位置で連続的に混ぜる）。
   // 領域は、指示を足す前の動き（ボール側への寄り）の限界にも、サポート・走り込みの行き先の範囲にもなる（m.zr）。表がない・input.zones=0 のときは従来の式
-  const Z = m.zn[k], zw = m.zw, zr = m.zr, sd = att ? 0 : 1;
+  // 退場者がいるとき（v34）: 入力 zones10[退場した持ち場] があれば（1人退場のとき）その表、なければ陣形の表を、退場者の領域を近い味方が引き継ぐ形（zonesMinus）にして使う。表は入力から決まる値で、mask ごとに作ってしまっておく（状態ではない）
+  let Z = m.zn[k], gm = 0, ng = 0;
+  if (Z) {
+    for (let s = 1; s < 11; s++) if (m.N[I.CARD + j0 + s] === 2) { gm |= 1 << s; ng++; }
+    if (gm) {
+      let Zg = m.zc[k].get(gm);
+      if (!Zg) { Zg = (ng === 1 && m.zn10[k][gm]) || zonesMinus(Z, gm); m.zc[k].set(gm, Zg); }
+      Z = Zg;
+    }
+  }
+  const zw = m.zw, zr = m.zr, sd = att ? 0 : 1;
   let zcF = 0;
   if (Z) {
     phaseW(sfx, zw);
-    for (let s = 1; s < 11; s++) zcF += zv(Z, sd, s, 0, zw);
-    zcF /= 10; // 外野手の領域の中心の奥行の平均（守備: 指示 コンパクトさ はこれを中心に縦の間隔を縮める）
+    for (let s = 1; s < 11; s++) if (!(gm & (1 << s))) zcF += zv(Z, sd, s, 0, zw);
+    zcF /= 10 - ng; // 外野手の領域の中心の奥行の平均（守備: 指示 コンパクトさ はこれを中心に縦の間隔を縮める）
   }
   for (let s = 1; s < 11; s++) {
     const i = j0 + s, r = role[i];

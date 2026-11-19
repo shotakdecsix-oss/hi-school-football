@@ -578,6 +578,7 @@ export function think(m) {
 
 // ── 再開（スローイン・ゴールキック・コーナー）──
 // 蹴る選手が立つ位置（ボールの脇）。スローインは線の外、ゴールキックはボールの後ろ、コーナーはフィールド側の脇
+export const CARD_CAUT = 0.75; // 警告を受けた選手は、そのあと慎重になる（ファウルの確率の倍率）
 const FOUL_F = 0.55, FOUL_A = 0.02, FOUL_T = 0.015, FOUL_M = 0.04, FOUL_W = 0.12, FOUL_C = 0.03, FOUL_BOX = 0.08; // ファウルの確率（tackles を見る）
 export function standSpot(sp, rx, ry, ad = 1) { // ad: 蹴るチームの攻める向き（x の符号）
   const sx = rx > 0 ? 1 : -1, sy = ry > 0 ? 1 : -1;
@@ -854,7 +855,8 @@ function tackles(m, o) {
     let pf = mg < 0 ? FOUL_F + FOUL_A * agg - FOUL_T * tck + FOUL_M * clamp(-mg, 0, 4) : mg < 3 ? FOUL_W + 0.5 * FOUL_A * agg - 0.5 * FOUL_T * tck : FOUL_C;
     const dk = dirOf(N, k);
     if (px[o] * dk > HL - PA_D && Math.abs(py[o]) < PA_HW) pf *= FOUL_BOX;
-    if (f4(seed, t, j, 93) < pf) { N[I.FOULP] = j + 1; N[I.FOULV] = o + 1; cd[j] = 40; return; }
+    if (N[I.CARD + j] === 1) pf *= CARD_CAUT; // 警告を受けた選手は慎重になる（v31）
+    if (f4(seed, t, j, 93) < pf) { N[I.FOULP] = j + 1; N[I.FOULV] = o + 1; N[I.FOULS] = mg < 0 ? Math.round(100 * clamp(-mg, 0, 4)) : 0; cd[j] = 40; return; }
   }
   if (mg < 0) { cd[j] = mg < -4 ? 40 : 30; return; } // 取れない（大きく外すとかわされて遅れる）
   N[I.ST + kj * ST_N + ST.TKLW]++;

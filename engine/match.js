@@ -8,7 +8,7 @@ import {
 } from './consts.js';
 import { FORMATIONS, ROLE } from '../data/formations.js';
 import { normRules } from '../data/rules.js';
-import { hash4 } from './core/rng.js';
+import { hash4, f4 } from './core/rng.js';
 import { AB, NAB, effVec } from './abil.js';
 import { stepBall, BALL_EV } from './ball.js';
 import { think, movePlayers, carryBall, touches, takeControl, takerReady, standSpot, keepOut } from './brain.js';
@@ -189,13 +189,13 @@ function applySubs(m, brk) {
   while (N[I.SUBI] < changes.length && changes[N[I.SUBI]].t <= m.t) {
     const ch = changes[N[I.SUBI]++], k = ch.k, s = ch.slot, b = ch.bench, bench = (m.input.teams[k] || {}).bench;
     let ok = 0;
-    if ((k === 0 || k === 1) && bench && b >= 0 && b < bench.length && s >= 0 && s < 11 && !((N[I.BUSED + k] >> b) & 1)) {
+    if ((k === 0 || k === 1) && bench && b >= 0 && b < bench.length && s >= 0 && s < 11 && !((N[I.BUSED + k] >> b) & 1) && N[I.CARD + k * 11 + s] !== 2) { // 退場した選手の席には入れない（v31）
       const newOcc = !brk && N[I.SUBT + k] !== N[I.PAUSET];
       if (N[I.SUBN + k] < rules.subs + (inEt ? 1 : 0) && (!newOcc || N[I.SUBO + k] < rules.subTimes + (inEt ? 1 : 0))) {
         ok = 1;
         N[I.SUBN + k]++;
         if (newOcc) { N[I.SUBO + k]++; N[I.SUBT + k] = N[I.PAUSET]; }
-        N[I.BUSED + k] |= 1 << b; N[I.OCC + k * 11 + s] = b;
+        N[I.BUSED + k] |= 1 << b; N[I.OCC + k * 11 + s] = b; N[I.CARD + k * 11 + s] = 0; // 交代で入った選手は警告なし
         m.F[F_STA + k * 11 + s] = 1; // 控えの選手は万全
         setPlayerAb(m, k * 11 + s, bench[b].ab);
       }
@@ -263,6 +263,7 @@ function pickTaker(m, type, rteam, rx, ry) {
   let best = j0 + 1, bs = -1e9;
   for (let s = 1; s < 11; s++) {
     const i = j0 + s, dx = px[i] - rx, dy = py[i] - ry, d = Math.sqrt(dx * dx + dy * dy);
+    if (m.N[I.CARD + i] === 2) continue; // 退場した選手は蹴れない（v31）
     const A = i * NAB;
     const sc = type === SP.CORNER ? ab[A + AB.CRS] + 0.5 * ab[A + AB.SET] - 0.08 * d
       : type === SP.DFK ? ab[A + AB.SET] + 0.5 * ab[A + AB.SHT] + 0.3 * ab[A + AB.PAS] - 0.04 * d // 直接フリーキック: セットプレー・シュート・パスの能力が高い選手（遠すぎない）
@@ -298,6 +299,43 @@ function callFoul(m) {
   N[I.SETP] = type; N[I.TAKER] = pickTaker(m, type, rteam, rx, ry);
   N[I.ST + kj * ST_N + ST.FOUL]++; N[I.ST + rteam * ST_N + ST.FK]++;
   if (pk) N[I.ST + rteam * ST_N + ST.PEN]++;
+  giveCard(m, j, o, kj, pk);
+}
+
+// カード（v31）。反則のあとに審判が決める: 決定機の阻止（DOGSO。相手ゴールまで 32m 以内で、ゴール側に守備の外野手がいない）は退場になりやすい（ペナルティエリア内は、ボールを狙っていたことが多く警告）。
+// そのほかは、かわされた幅（反則の重さ）・荒さ（AGG）・カウンターを止めた反則で警告。2枚目の警告は退場。ゴールキーパーは退場にしない（代わりのGKがいないため。警告まで）。
+// 退場した選手は N[I.CARD+i]=2。stepMatch の最後に parkGone が場外へ置き続け、判断の候補・交代・PK戦のキッカーから外れる（10人で戦う）
+const CARD_Y0 = 0.04, CARD_YS = 0.04, CARD_YA = 0.02, CARD_YC = 0.04, CARD_RS = 0.0004, CARD_DOGSO = 0.05, CARD_DOGSO_PK = 0.03, CARD_Y2 = 0.5, CARD_DZ = 26, CARD_DY = 22, CARD_DS = 2.5;
+function giveCard(m, j, o, kj, pk) {
+  const { N, px, py, ab, seed, t } = m, da = dirOf(N, 1 - kj), sev = N[I.FOULS] / 100, j0 = kj * 11;
+  const agg = ab[j * NAB + AB.AGG] - 10, ox = px[o] * da, oy = py[o];
+  let n = 0; // ゴール側にいる守備の外野手（反則者を除く）
+  for (let q = 1; q < 11; q++) { const d = j0 + q; if (d !== j && N[I.CARD + d] !== 2 && px[d] * da > ox && Math.abs(py[d] - oy) < 15) n++; }
+  const dogso = HL - ox < CARD_DZ && Math.abs(oy) < CARD_DY && n === 0 && sev >= CARD_DS; // 決定機: ゴールに近く・中央寄りで、かわされて（反則者が遅れた）、ゴール側に守備の外野手がいない
+  const counter = ox < -5 ? 0 : 1; // 自陣深くで止めたのではない（カウンターや前進を止めた）
+  let red = f4(seed, t, j, 94) < (dogso ? (pk ? CARD_DOGSO_PK : CARD_DOGSO) : CARD_RS * (1 + sev));
+  const st = N[I.CARD + j];
+  if (st === 2) return;
+  // 2枚目の警告は審判がためらう（CARD_Y2）
+  const yel = dogso || f4(seed, t, j, 95) < clamp(CARD_Y0 + CARD_YS * sev + CARD_YA * agg + CARD_YC * counter * (sev > 0 ? 1 : 0), 0, 0.9) * (st === 1 ? CARD_Y2 : 1);
+  let type = 0; // 1=警告 2=一発退場 3=2枚目の警告で退場
+  if (red && j !== j0) type = 2;
+  else if (yel) type = st === 1 ? (j !== j0 ? 3 : 0) : 1;
+  if (type === 0) return;
+  N[I.CARD + j] = type === 1 ? 1 : 2;
+  N[I.ST + kj * ST_N + (type === 1 ? ST.YEL : ST.RED)]++;
+  m.log.push([m.t, EV.CARD, kj, j, type]);
+}
+
+// 退場した選手は、攻める向きのずっと先（相手ゴールの後ろ・タッチラインの外）に置いておく（相手の最終ライン・距離の計算に入らない。位置は毎tick作り直す＝状態ではない）
+function parkGone(m) {
+  const { N, px, py, vx, vy, tx, ty } = m;
+  for (let i = 0; i < NP; i++) {
+    if (N[I.CARD + i] !== 2) continue;
+    const dr = dirOf(N, m.team[i]);
+    px[i] = dr * (HL + 8); py[i] = (m.slot[i] & 1 ? 1 : -1) * (HW + 12);
+    vx[i] = 0; vy[i] = 0; tx[i] = px[i]; ty[i] = py[i];
+  }
 }
 
 // ボールがゴールラインやタッチラインを越えた
@@ -331,7 +369,7 @@ function onBallEvent(m, ev) {
 export function stepMatch(m) {
   const { F, N } = m, ph = N[I.PHASE];
   if (ph === PHASE.END) return false;
-  if (ph === PHASE.PK) { stepPK(m); m.t++; return true; }
+  if (ph === PHASE.PK) { stepPK(m); parkGone(m); m.t++; return true; }
   applyTactics(m);
   think(m);
   movePlayers(m);
@@ -350,6 +388,7 @@ export function stepMatch(m) {
     const o = N[I.OWN];
     if (o >= 0 && N[N_TMR + o] <= 0) decide(m, o); // 保持者が次の行動を決める
   } else if (--N[I.TIMER] <= 0 && (N[I.SETP] === SP.NONE || N[I.TIMER] <= -240 || takerReady(m))) resume(m); // 再開は、蹴る選手がボールの脇に着くまで待つ（最大12秒）
+  parkGone(m);
   m.t++;
   if (m.t === m.pEnd[N[I.HALF] - 1]) endPeriod(m);
   return true;

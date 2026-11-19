@@ -160,7 +160,7 @@ await test('match: 90分で終わり、値が壊れず、選手とボールが�
       stepMatch(m);
       if (m.t % 97 === 0) {
         for (let j = 0; j < m.F.length; j++) assert.ok(Number.isFinite(m.F[j]), `seed${seed} t${m.t} F[${j}]`);
-        for (let i = 0; i < NP; i++) assert.ok(Math.abs(m.px[i]) <= HL + 2.01 && Math.abs(m.py[i]) <= HW + 2.01, `選手${i}が範囲外`);
+        for (let i = 0; i < NP; i++) if (m.N[I.CARD + i] !== 2) assert.ok(Math.abs(m.px[i]) <= HL + 2.01 && Math.abs(m.py[i]) <= HW + 2.01, `選手${i}が範囲外`);
         assert.ok(Math.abs(m.F[F_B]) <= HL + 1 && Math.abs(m.F[F_B + 1]) <= HW + 1, `ボールが範囲外 t${m.t}`);
       }
     }
@@ -1570,6 +1570,64 @@ await test('foul: ファウル — 奪いに行って倒すと相手の直接フ
   assert.ok(pens >= 1 && checked >= 1, `ペナルティが起きる（${pens}本）`);
   assert.ok(shots >= pens - 1, `ペナルティは蹴る人が必ず撃つ（${shots}/${pens}）`);
   return `36試合でファウル ${fouls}（1試合 ${(fouls / tot).toFixed(1)}）・ペナルティ ${pens}`;
+});
+await test('card: カード（v31）— 警告・一発退場・2枚目の警告で退場。GKは退場にならない・退場者は場外へ置かれ、途中の保存・復元でも同じ', () => {
+  let y = 0, r = 0, r3 = 0, fouls = 0, withRed = 0, tested = 0, n = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const m = mk(seed), { N } = m; let snap = null, snapT = -1;
+    while (stepMatch(m)) {
+      if (!snap && m.log.some((e) => e[1] === EV.CARD && e[4] !== 1)) { snap = snapshot(m); snapT = m.t; } // 最初の退場の直後
+    }
+    n++;
+    const yel = new Set(), gone = new Set();
+    for (const e of m.log) {
+      if (e[1] === EV.FOUL) fouls++;
+      if (e[1] !== EV.CARD) continue;
+      const [, , k, j, type] = e;
+      assert.equal(m.team[j], k, 'カードを受けた選手のチーム');
+      assert.ok(!gone.has(j), '退場した選手がもう一度カードを受けた');
+      if (type === 1) { assert.ok(!yel.has(j), '警告が2回（2回目は退場のはず）'); yel.add(j); y++; }
+      else {
+        assert.ok(type === 2 || type === 3, 'カードの種類');
+        assert.notEqual(j, k * 11, 'GKは退場にならない（v31）');
+        if (type === 3) { assert.ok(yel.has(j), '2枚目の警告は、先に警告を受けた選手だけ'); r3++; }
+        gone.add(j); r++;
+      }
+    }
+    for (let i = 0; i < NP; i++) assert.equal(N[I.CARD + i] === 2, gone.has(i), '退場の状態と記録が合う');
+    if (gone.size) {
+      withRed++;
+      for (const i of gone) assert.ok(Math.abs(m.py[i]) > HW + 5, `退場者 ${i} が場外へ置かれている（y=${m.py[i].toFixed(1)}）`);
+    }
+    if (snap && tested < 2) { // 退場の直後に保存した試合は、復元して最後まで進めても同じ
+      const D = digestMatch(m), fresh = mk(seed);
+      restore(fresh, snap); run(fresh);
+      assert.equal(digestMatch(fresh), D, `退場の直後（tick ${snapT}）からの復元`);
+      tested++;
+    }
+  }
+  assert.ok(y >= n * 0.8 && y <= n * 6, `警告の数が妥当（${n}試合で ${y}。1試合 ${(y / n).toFixed(2)}）`);
+  assert.ok(r >= 1 && r <= n * 0.6, `退場が起きる・多すぎない（${n}試合で ${r}）`);
+  assert.ok(tested >= 1, '退場のあとの復元を確かめた');
+  return `${n}試合で警告 ${y}・退場 ${r}（2枚目 ${r3}）・退場ありの試合 ${withRed}・ファウル ${fouls}`;
+});
+await test('card: 退場者の枠へは交代できない（記録は ok=0）。ほかの枠への交代は通る（v31）', () => {
+  const rules = RULES.league; let done = 0;
+  for (let seed = 1; seed <= 40 && done < 1; seed++) {
+    const m0 = mk(seed); let red = null;
+    while (!red && stepMatch(m0)) { const e = m0.log.find((x) => x[1] === EV.CARD && x[4] !== 1); if (e) red = e; }
+    if (!red || red[0] > 70 * 60 * 20) continue;
+    const [t0, , k, j] = red, slot = j - k * 11, other = slot === 1 ? 2 : 1;
+    const m = createMatch(sampleInput(seed, { ...OPT, rules, changes: [sub(t0 + 2 * MIN, k, slot, 0), sub(t0 + 2 * MIN + 1, k, other, 1)] }));
+    run(m);
+    const L = subLog(m);
+    assert.equal(L.length, 2, '交代の記録が2件');
+    assert.equal(L[0][5], 0, '退場者の枠への交代は行われない');
+    assert.equal(L[1][5], 1, 'ほかの枠への交代は通る');
+    assert.equal(m.N[I.CARD + j], 2, '退場者は退場のまま');
+    done++;
+  }
+  assert.equal(done, 1, '退場のある試合が見つからない');
 });
 await test('digest: チェック値は全ビット（小さな差も見える。-0 と 0・NaN は同じ扱い）', () => {
   const h = (v) => new Digest().num(v).hex();

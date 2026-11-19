@@ -396,7 +396,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
   const gen = (e, isOT) => { // 選択肢を全部採点する。e=蹴りの誤差の倍率（標準 1）。isOT=止めずに蹴る場合（運ぶ候補は無く、加点 OT_B）
     pe = pe0 * e; tag = 0; ob = isOT ? OT_B : 0; gkShortP = 0; gkS[0] = -1e9; gkS[1] = -1; gkL[0] = -1e9; gkL[1] = -1;
     for (let j = j0; j < j0 + 11; j++) {
-      if (j === i) continue;
+      if (j === i || m.N[I.CARD + j] === 2) continue; // 退場した味方には出せない（v31）
       const jx = px[j], jy = py[j], ddx = jx - x, ddy = jy - y, dd = Math.sqrt(ddx * ddx + ddy * ddy);
       if (dd < 4 || dd > vis) continue;
       if (aw && aw[j] <= f4(seed, t, i, 400 + j)) continue; // 認知: 見えている度合いが、そのときの候補に入る確率（見えていない味方には出せない。見えていれば必ず入る）

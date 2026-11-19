@@ -25,7 +25,7 @@ export function pkOrder(m) {
   for (let k = 0; k < 2; k++) {
     const s = [], sc = (q) => m.ab[(k * 11 + q) * NAB + AB.SHT] + 0.5 * m.ab[(k * 11 + q) * NAB + AB.CMP];
     for (let q = 1; q < 11; q++) s.push(q);
-    s.sort((a, b) => sc(b) - sc(a) || a - b);
+    s.sort((a, b) => (m.N[I.CARD + k * 11 + b] === 2 ? -1e9 : sc(b)) - (m.N[I.CARD + k * 11 + a] === 2 ? -1e9 : sc(a)) || a - b); // 退場した選手は最後（v31）
     s.push(0);
     for (let q = 0; q < 11; q++) o[k * 11 + q] = s[q];
   }

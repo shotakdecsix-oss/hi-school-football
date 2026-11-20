@@ -239,6 +239,7 @@ export function createView3D(canvas, opt = {}) {
     P: new T.Vector3(), Lk: new T.Vector3(), fov: 40,
     bv: [0, 0], lastT: -1, lastBV: [0, 0], lastOwn: -1, evq: [], evN: 0, thr: null, auto: null, curT: 0, rec: [], recT: -1, rp: null, rpWait: 0, lastGoal: -1, w: 0, h: 0, lost: false,
   };
+  const GUARD_X = 0.8, GUARD_Y = 0.72, gB = new T.Vector3(), gL = new T.Vector3(); // 画面の端から 20%・28% の内側にボールを収める
   const camCfg = () => { // 自動カメラ: 基本は中継、シュートでゴール裏、得点で得点者の追従（演出の間だけ）
     let id = st.cam;
     if (st.rp) id = st.rp.tr < st.rp.goalT - 50 ? 'diag' : 'goal'; // リプレイ: 流れを斜めから、ゴール前はゴール裏から
@@ -477,8 +478,17 @@ export function createView3D(canvas, opt = {}) {
     st.fov += (fov - st.fov) * kp;
     st.snap = false;
     cam.position.copy(st.P);
-    cam.lookAt(st.Lk);
     if (Math.abs(cam.fov - st.fov) > 0.01) { cam.fov = st.fov; cam.updateProjectionMatrix(); }
+    cam.lookAt(st.Lk);
+    // ボールを画面から外さない: 外れそうなら、カメラの位置は変えずに、向きだけをボールの側へ必要な分だけ振る（選手視点・追従は選手を見るので対象外）
+    if (cfg.id !== 'player' && cfg.id !== 'chase') {
+      const out = (L) => { cam.lookAt(L); cam.updateMatrixWorld(); gB.set(bx, bh, bz).project(cam); return Math.max(Math.abs(gB.x) / GUARD_X, Math.abs(gB.y) / GUARD_Y); };
+      if (out(st.Lk) > 1 && gB.z < 1) {
+        let lo = 0, hi = 1;
+        for (let k = 0; k < 7; k++) { const mid = (lo + hi) / 2; gL.set(lerp(st.Lk.x, bx, mid), lerp(st.Lk.y, bh, mid), lerp(st.Lk.z, bz, mid)); if (out(gL) > 1) lo = mid; else hi = mid; }
+        gL.set(lerp(st.Lk.x, bx, hi), lerp(st.Lk.y, bh, hi), lerp(st.Lk.z, bz, hi)); cam.lookAt(gL);
+      } else cam.lookAt(st.Lk);
+    }
     for (let i = 0; i < 22; i++) pl[i].root.visible = !(cfg.id === 'player' && i === st.focus); // 一人称では自分の体を消す
     if (!st.lost) renderer.render(scene, cam);
   }

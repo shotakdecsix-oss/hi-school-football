@@ -91,6 +91,14 @@ const armGeo = (kit, skin) => merge([
   [cyl(0.055, 0.05, 0.24), kit.shirt, 0, -0.12, 0],
   [cyl(0.045, 0.04, 0.3), skin, 0, -0.39, 0],
 ]);
+// 関節あり（膝・肘で2節）の部品。画質「中」は膝、「高」は膝と肘。「低」は上の1本ものを使う
+const legUp = (kit, skin) => merge([[cyl(0.075, 0.07, 0.33), skin, 0, -0.165, 0]]);
+const legLow = (kit) => merge([
+  [cyl(0.065, 0.06, 0.41), kit.socks, 0, -0.205, 0],
+  [new T.BoxGeometry(0.26, 0.07, 0.12), '#111111', 0.06, -0.435, 0],
+]);
+const armUp = (kit) => merge([[cyl(0.055, 0.05, 0.24), kit.shirt, 0, -0.12, 0]]);
+const armLow = (skin) => merge([[cyl(0.045, 0.04, 0.3), skin, 0, -0.15, 0]]);
 
 // 観客席（斜面）。地面の2点 p0,p1 から out 方向へ run m 進みながら rise m 上がる
 function bank(p0, p1, out, run, rise, mat) {
@@ -175,19 +183,27 @@ export function createView3D(canvas, opt = {}) {
   // 選手
   const bodyM = own(new T.MeshLambertMaterial({ vertexColors: true }));
   const blobG = own(new T.CircleGeometry(0.6, 12)), blobM = own(new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false }));
+  const JT = q.joints | 0; // 0=関節なし 1=膝 2=膝と肘
   const mkFigure = (kit, skin, hair, ph) => { // 人形1体（選手・審判共通）
     const root = new T.Group(), body = new T.Group();
     root.add(body);
-    const bg = own(bodyGeo(kit, skin, hair)), lg = own(legGeo(kit, skin)), ag = own(armGeo(kit, skin));
-    body.add(new T.Mesh(bg, bodyM));
-    const legL = new T.Mesh(lg, bodyM), legR = new T.Mesh(lg, bodyM), armL = new T.Mesh(ag, bodyM), armR = new T.Mesh(ag, bodyM);
-    legL.position.set(0, 0.78, -0.11); legR.position.set(0, 0.78, 0.11);
-    armL.position.set(0, 1.46, -0.3); armR.position.set(0, 1.46, 0.3);
-    body.add(legL, legR, armL, armR);
+    body.add(new T.Mesh(own(bodyGeo(kit, skin, hair)), bodyM));
+    const limb = (x, y, z, full, up, low, kneeY, joint) => { // 付け根の Group と、その先の関節の Group（関節なしのときは空）
+      const g = new T.Group(), j = new T.Group();
+      g.position.set(x, y, z);
+      if (joint) { g.add(new T.Mesh(own(up()), bodyM)); j.position.set(0, kneeY, 0); g.add(j); j.add(new T.Mesh(own(low()), bodyM)); }
+      else g.add(new T.Mesh(own(full()), bodyM));
+      body.add(g);
+      return [g, j];
+    };
+    const lf = () => legGeo(kit, skin), lu = () => legUp(kit, skin), ll = () => legLow(kit);
+    const af = () => armGeo(kit, skin), au = () => armUp(kit), al = () => armLow(skin);
+    const [legL, kneeL] = limb(0, 0.78, -0.11, lf, lu, ll, -0.33, JT >= 1), [legR, kneeR] = limb(0, 0.78, 0.11, lf, lu, ll, -0.33, JT >= 1);
+    const [armL, elbL] = limb(0, 1.46, -0.3, af, au, al, -0.24, JT >= 2), [armR, elbR] = limb(0, 1.46, 0.3, af, au, al, -0.24, JT >= 2);
     const blob = new T.Mesh(blobG, blobM); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03;
     root.add(blob);
     scene.add(root);
-    return { root, body, legL, legR, armL, armR, ph, h: 0, kick: 0, pose: null, cool: 0, x: 0, z: 0, hSet: false };
+    return { root, body, legL, legR, armL, armR, kneeL, kneeR, elbL, elbR, ph, h: 0, om: 0, kick: 0, pose: null, cool: 0, x: 0, z: 0, hSet: false };
   };
   const pl = [];
   for (let i = 0; i < 22; i++) {
@@ -304,28 +320,41 @@ export function createView3D(canvas, opt = {}) {
     p.pose = { type, t: 0, dur, s };
   }
   const ease = (k, a, b) => (k < a ? k / a : k < b ? 1 : Math.max(0, 1 - (k - b) / (1 - b))); // 立ち上がり a・保持 b・戻り
-  function runPose(p, spd, sdt, sp, cardUp) {
-    const run = Math.min(1, spd / 6);
-    p.ph += sdt * Math.min(sp, 4) * (5 + spd * 1.3);
-    const sw = Math.sin(p.ph) * (0.15 + 0.85 * run) * 0.85 * (spd > 0.25 ? 1 : 0);
-    p.legL.rotation.z = sw; p.legR.rotation.z = -sw;
-    p.armL.rotation.z = -sw * 0.8; p.armR.rotation.z = sw * 0.8;
-    p.body.rotation.set(0, 0, -Math.min(0.28, spd * 0.035));
-    p.root.position.y = 0;
+  function runPose(p, spd, sdt, sp, cardUp, vf = spd, vs = 0) {
+    // vf=体の向きへの速さ（負=後ろ向きに走る）、vs=横への速さ
+    const g = Math.min(sp, 4), run = Math.min(1, spd / 6), moving = spd > 0.3;
+    p.ph += sdt * g * (moving ? 6.5 + spd * 1.1 : 0); // 速いほど歩調も速い
+    const sA = Math.sin(p.ph), cA = Math.cos(p.ph), dir = vf >= -0.3 ? 1 : -1;
+    const amp = moving ? clamp(0.28 + 0.075 * Math.abs(vf) + 0.04 * Math.abs(vs), 0, 0.95) : 0; // 脚の振り幅
+    const sw = sA * amp * dir, kmax = moving ? clamp(0.35 + 0.11 * spd, 0, 1.45) : 0; // 膝は、前へ振り出す脚ほど曲げる
+    const lat = clamp(vs * 0.07, -0.45, 0.45) * (0.7 + 0.3 * sA); // 横へ動くとき、脚を動く側へ開く
+    p.legL.rotation.set(-lat, 0, sw); p.legR.rotation.set(-lat, 0, -sw);
+    p.kneeL.rotation.set(0, 0, -(0.06 + kmax * Math.max(0, cA * dir))); p.kneeR.rotation.set(0, 0, -(0.06 + kmax * Math.max(0, -cA * dir)));
+    const el = moving ? clamp(0.3 + 0.06 * spd, 0, 1.2) : 0.12; // 肘は走るほど曲げる
+    p.armL.rotation.set(0, 0, -sw * 0.8); p.armR.rotation.set(0, 0, sw * 0.8);
+    p.elbL.rotation.set(0, 0, el); p.elbR.rotation.set(0, 0, el);
+    // 体: 前へ傾く（後ろ向きは反る）・曲がる向き／横へ動く向きへ傾く・走ると上下に弾む
+    p.body.rotation.set(clamp(p.om * spd * 0.012 + vs * 0.03, -0.35, 0.35), 0, -clamp(vf * 0.034, -0.15, 0.3));
+    p.root.position.y = moving ? Math.abs(sA) * 0.05 * run : 0;
     if (p.cool > 0) p.cool -= sdt;
-    if (p.kick > 0) { p.kick -= sdt * Math.min(sp, 4); const k = Math.max(0, p.kick) / 0.3; p.legR.rotation.z = 1.3 * Math.sin(k * Math.PI); p.legL.rotation.z = -0.3 * Math.sin(k * Math.PI); }
+    if (p.kick > 0) { // 蹴る: 振りかぶる → 振り抜く。軸足は軽く曲げ、腕でバランスをとる
+      p.kick -= sdt * g; const kq = 1 - Math.max(0, p.kick) / 0.3, back = 0.35, sp1 = Math.sin(kq * Math.PI);
+      const hip = kq < back ? -0.8 * (kq / back) : -0.8 + (kq - back) / (1 - back) * 2.3, flex = kq < back ? 1.3 * (kq / back) : 1.3 * (1 - (kq - back) / (1 - back));
+      p.legR.rotation.z = hip; p.kneeR.rotation.z = -flex; p.legL.rotation.z = 0.15 * sp1; p.kneeL.rotation.z = -0.35 * sp1;
+      p.armL.rotation.z = 0.8 * sp1; p.armR.rotation.z = -0.5 * sp1;
+    }
     const q = p.pose;
     if (q) {
       q.t += sdt;
       const k = q.t / q.dur;
       if (k >= 1) p.pose = null;
-      else if (q.type === 'fall') { const a = ease(k, 0.12, 0.7); p.body.rotation.x = a * 1.45 * q.s; p.root.position.y = a * 0.22; p.legL.rotation.z = p.legR.rotation.z = 0; p.armL.rotation.z = a * 0.7; p.armR.rotation.z = a * 0.5; }
-      else if (q.type === 'celebrate') { p.root.position.y = Math.abs(Math.sin(q.t * 6)) * 0.28 * ease(k, 0.05, 0.85); p.armL.rotation.z = p.armR.rotation.z = 2.8 * ease(k, 0.1, 0.9); p.body.rotation.z = 0.1; }
-      else if (q.type === 'dive') { const a = ease(k, 0.25, 0.75); p.body.rotation.x = a * 1.3 * q.s; p.root.position.y = a * 0.5; p.armL.rotation.z = p.armR.rotation.z = 2.8 * a; p.legL.rotation.z = p.legR.rotation.z = 0.4 * a; }
-      else if (q.type === 'header') { const a = Math.sin(k * Math.PI); p.root.position.y = a * 0.45; p.body.rotation.z = 0.4 * a; p.armL.rotation.z = p.armR.rotation.z = 0.9 * a; }
-      else if (q.type === 'tackle') { const a = Math.sin(k * Math.PI); p.body.rotation.z = 1.0 * a; p.root.position.y = 0.12 * a; p.legR.rotation.z = 1.3 * a; p.legL.rotation.z = -0.3 * a; p.armL.rotation.z = 1.0 * a; p.armR.rotation.z = -0.6 * a; }
+      else if (q.type === 'fall') { const a = ease(k, 0.12, 0.7); p.body.rotation.x = a * 1.45 * q.s; p.root.position.y = a * 0.22; p.legL.rotation.z = p.legR.rotation.z = 0; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.9 * a; p.armL.rotation.z = a * 0.7; p.armR.rotation.z = a * 0.5; }
+      else if (q.type === 'celebrate') { p.root.position.y = Math.abs(Math.sin(q.t * 6)) * 0.28 * ease(k, 0.05, 0.85); p.armL.rotation.z = p.armR.rotation.z = 2.8 * ease(k, 0.1, 0.9); p.elbL.rotation.z = p.elbR.rotation.z = 0.5 * ease(k, 0.1, 0.9); p.body.rotation.z = 0.1; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.4 * Math.abs(Math.sin(q.t * 6)); }
+      else if (q.type === 'dive') { const a = ease(k, 0.25, 0.75); p.body.rotation.x = a * 1.3 * q.s; p.root.position.y = a * 0.5; p.armL.rotation.z = p.armR.rotation.z = 2.8 * a; p.elbL.rotation.z = p.elbR.rotation.z = 0; p.legL.rotation.z = p.legR.rotation.z = 0.4 * a; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.5 * a; }
+      else if (q.type === 'header') { const a = Math.sin(k * Math.PI); p.root.position.y = a * 0.45; p.body.rotation.z = 0.4 * a; p.armL.rotation.z = p.armR.rotation.z = 0.9 * a; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.9 * a; }
+      else if (q.type === 'tackle') { const a = Math.sin(k * Math.PI); p.body.rotation.z = 1.0 * a; p.root.position.y = 0.12 * a; p.legR.rotation.z = 1.3 * a; p.kneeR.rotation.z = -0.1 * a; p.legL.rotation.z = -0.3 * a; p.kneeL.rotation.z = -1.5 * a; p.armL.rotation.z = 1.0 * a; p.armR.rotation.z = -0.6 * a; }
     }
-    if (cardUp) p.armR.rotation.z = 3.0; // 審判がカードを掲げる
+    if (cardUp) { p.armR.rotation.z = 3.0; p.elbR.rotation.z = 0; } // 審判がカードを掲げる
   }
 
   // 1コマ描く。prev・cur = 20Hz の試合のコマ（frame()）、u = その間の割合（0〜1）、dt = 実時間の秒、sp = 再生の速さの倍率
@@ -339,10 +368,12 @@ export function createView3D(canvas, opt = {}) {
       p.x = x; p.z = z;
       let ht = p.h;
       if (cur.face && prev.face) { const d = wrap(cur.face[i] - prev.face[i]); ht = prev.face[i] + d * u; } else if (spd > 0.6) ht = Math.atan2(vz, vx);
+      const h0 = p.h;
       if (!p.hSet) { p.h = ht; p.hSet = true; } else p.h += wrap(ht - p.h) * (1 - Math.exp(-Math.min(8, sdt * sp * 14)));
+      p.om += (clamp(wrap(p.h - h0) / Math.max(1e-3, sdt * sp), -8, 8) - p.om) * 0.3; // 向きを変える速さ（rad/s）。曲がるとき体を内側へ傾ける
       p.root.position.set(x, 0, z);
       p.root.rotation.y = -p.h;
-      runPose(p, spd, sdt, sp);
+      runPose(p, spd, sdt, sp, false, vx * Math.cos(p.h) + vz * Math.sin(p.h), -vx * Math.sin(p.h) + vz * Math.cos(p.h));
     }
     // ボール
     const bx = lerp(prev.ball[0], cur.ball[0], u), bz = lerp(prev.ball[1], cur.ball[1], u), bh = Math.max(0, lerp(prev.ball[2], cur.ball[2], u));
@@ -353,7 +384,7 @@ export function createView3D(canvas, opt = {}) {
     if (!rp && st.thr) { // 投げ入れ: ボールが動き出すまで、両手を上げてボールを頭の上に構える
       const q = pl[st.thr.who];
       if (cur.t >= st.thr.until || bs > 2.5) st.thr = null;
-      else { q.armL.rotation.z = q.armR.rotation.z = 2.9; q.legL.rotation.z = q.legR.rotation.z = 0; ball.position.set(q.x + Math.cos(q.h) * 0.12, 2.1, q.z + Math.sin(q.h) * 0.12); }
+      else { q.armL.rotation.z = q.armR.rotation.z = 2.9; q.elbL.rotation.z = q.elbR.rotation.z = 0.3; q.legL.rotation.z = q.legR.rotation.z = 0; q.kneeL.rotation.z = q.kneeR.rotation.z = -0.1; ball.position.set(q.x + Math.cos(q.h) * 0.12, 2.1, q.z + Math.sin(q.h) * 0.12); }
     }
     ballBlob.position.set(bx, 0.035, bz);
     ballBlob.scale.setScalar(0.35 * (1 + bh * 0.12));

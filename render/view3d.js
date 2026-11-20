@@ -221,9 +221,13 @@ export function createView3D(canvas, opt = {}) {
     cam: opt.camera || 'tv', sel: -1, focus: 0, // sel=選んだ選手（-1=ボールを持つ選手に付く）・focus=いま目線の選手
     Ts: { x: 0, z: 0 }, end: 1, uYaw: 0, uPitch: 0, uZoom: 1, snap: true,
     P: new T.Vector3(), Lk: new T.Vector3(), fov: 40,
-    bv: [0, 0], lastT: -1, lastBV: [0, 0], lastOwn: -1, evq: [], evN: 0, w: 0, h: 0, lost: false,
+    bv: [0, 0], lastT: -1, lastBV: [0, 0], lastOwn: -1, evq: [], evN: 0, auto: null, curT: 0, w: 0, h: 0, lost: false,
   };
-  const camCfg = () => CAMERAS.find((c) => c.id === st.cam) || CAMERAS[0];
+  const camCfg = () => { // 自動カメラ: 基本は中継、シュートでゴール裏、得点で得点者の追従（演出の間だけ）
+    let id = st.cam;
+    if (id === 'auto') id = st.auto && st.curT < st.auto.until ? st.auto.id : 'tv';
+    return CAMERAS.find((c) => c.id === id) || CAMERAS[0];
+  };
   const resetUser = () => { st.uYaw = 0; st.uPitch = 0; st.uZoom = 1; };
 
   const ptr = new Map();
@@ -374,6 +378,8 @@ export function createView3D(canvas, opt = {}) {
     while (st.evq.length && st.evq[0][0] <= cur.t) {
       const e = st.evq.shift();
       if (cur.t - e[0] > 40) continue; // 古いイベント（途中から3Dにしたとき・早送りで過ぎたもの）は出さない
+      if (e[1] === EV.SHOT) st.auto = { id: 'goal', until: cur.t + 50, who: -1 };
+      if (e[1] === EV.GOAL && e[3] >= 0) st.auto = { id: 'chase', until: cur.t + 90, who: e[3] };
       if (e[1] === EV.GOAL && !e[5] && e[3] >= 0) pose(pl[e[3]], 'celebrate', 3.6);
       else if (e[1] === EV.SAVE) pose(pl[e[3]], 'dive', 1.2, { bx, bz });
       else if (e[1] === EV.FOUL) { pose(pl[e[4]], 'fall', 2.2); ref.tx = e[5] + 1.5; ref.tz = e[6] + 3; ref.hold = 4; }
@@ -390,7 +396,9 @@ export function createView3D(canvas, opt = {}) {
       runPose(ref, rv, sdt, sp, ref.card !== 0);
     }
     // 目線の選手
+    st.curT = cur.t;
     st.focus = st.sel >= 0 ? st.sel : cur.own >= 0 ? cur.own : st.focus;
+    if (st.cam === 'auto' && st.auto && st.auto.who >= 0 && cur.t < st.auto.until) st.focus = st.auto.who;
     markR.visible = cur.own >= 0;
     if (markR.visible) markR.position.set(pl[cur.own].x, 0.05, pl[cur.own].z);
     pickR.visible = st.sel >= 0;

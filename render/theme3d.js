@@ -40,6 +40,7 @@ export const QUALITY = [
 // 返す値: 位置(px,py,pz)・見る点(lx,ly,lz)・縦の画角 fov（度）。単位はm。
 // fp:true は一人称（指のドラッグで首を振る・ピンチで画角）。false は見る点を中心に回る（ドラッグで回る・ピンチで寄る）。
 export const CAMERAS = [
+  { id: 'auto', name: '自動（演出）', rig: (T) => ({ px: T.x, py: 30, pz: HW + 24, lx: T.x, ly: 0, lz: T.z * 0.6, fov: 40 }) }, // 基本は中継。シュートでゴール裏・得点で得点者の追従に切り替わる（view3d.js の auto）
   { id: 'tv', name: '中継', rig: (T) => ({ px: T.x, py: 30, pz: HW + 24, lx: T.x, ly: 0, lz: T.z * 0.6, fov: 40 }) },
   { id: 'high', name: '俯瞰', rig: (T) => ({ px: T.x, py: 56, pz: T.z * 0.3 + 16, lx: T.x, ly: 0, lz: T.z * 0.3, fov: 40 }) },
   { id: 'low', name: 'サイド低', rig: (T) => ({ px: T.x, py: 3.2, pz: HW + 3, lx: T.x, ly: 1, lz: T.z * 0.5, fov: 62 }) },

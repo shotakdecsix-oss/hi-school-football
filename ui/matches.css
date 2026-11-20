@@ -49,3 +49,12 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .match-bottom > div { flex: 1; min-width: 0; max-height: 54px; overflow: auto; font-size: 11px; }
 .match-bottom > button { flex: none; padding-inline: 10px; }
 @media (max-width: 750px) { .match-screen { grid-template-columns: minmax(0, 1fr) 224px; } .match-score strong { font-size: 17px; } .match-score { font-size: 11px; } .match-hub { gap: 6px; padding: 6px; grid-template-columns: minmax(0, 1.5fr) minmax(200px, 1fr); } .setup-list, .setup-details { padding: 8px; } }
+
+/* 3D表示（試合画面）。canvas は render/view3d.js が作る */
+.pitch3d { position: absolute; inset: 0; }
+.pitch3d-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.pitch-mode { position: absolute; right: 8px; top: 8px; z-index: 3; min-height: 36px; min-width: 52px; padding: 4px 12px; font: inherit; font-weight: 700; color: inherit; background: #06100cdd; border: 1px solid #49615a; border-radius: 8px; }
+.pitch3d-tools { position: absolute; left: 8px; top: 8px; z-index: 3; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 84px); }
+.pitch3d-tools select, .pitch3d-tools button { min-height: 36px; padding: 2px 8px; font-size: 13px; background: #06100cdd; color: inherit; border: 1px solid #49615a; border-radius: 8px; }
+.pitch3d-hint { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 2; padding: 4px 10px; font-size: 11px; white-space: nowrap; background: #06100cdd; border-radius: 8px; pointer-events: none; }
+.pitch3d-error { position: absolute; inset: auto 8px 8px 8px; z-index: 3; padding: 8px 10px; font-size: 12px; background: #3a1510ee; border-radius: 8px; }

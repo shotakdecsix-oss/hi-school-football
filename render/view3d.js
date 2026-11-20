@@ -284,11 +284,11 @@ export function createView3D(canvas, opt = {}) {
   // 1コマ描く。prev・cur = 20Hz の試合のコマ（frame()）、u = その間の割合（0〜1）、dt = 実時間の秒、sp = 再生の速さの倍率
   function update(prev, cur, u, dt, sp = 1) {
     resize();
-    const sdt = Math.min(dt, 0.1);
+    const sdt = Math.min(dt, 0.1), span = Math.max(1, cur.t - prev.t) * DT; // 2つのコマの間の秒（ビューアは1tick・ゲーム本体は数tick〜早送りで大きく飛ぶ）
     // 選手
     for (let i = 0; i < 22; i++) {
       const p = pl[i], x0 = prev.xy[2 * i], y0 = prev.xy[2 * i + 1], x1 = cur.xy[2 * i], y1 = cur.xy[2 * i + 1];
-      const x = lerp(x0, x1, u), z = lerp(y0, y1, u), vx = (x1 - x0) / DT, vz = (y1 - y0) / DT, spd = Math.hypot(vx, vz);
+      const x = lerp(x0, x1, u), z = lerp(y0, y1, u), vx = (x1 - x0) / span, vz = (y1 - y0) / span, spd = Math.hypot(vx, vz);
       p.x = x; p.z = z;
       let ht = p.h;
       if (cur.face && prev.face) { const d = wrap(cur.face[i] - prev.face[i]); ht = prev.face[i] + d * u; } else if (spd > 0.6) ht = Math.atan2(vz, vx);
@@ -305,7 +305,7 @@ export function createView3D(canvas, opt = {}) {
     }
     // ボール
     const bx = lerp(prev.ball[0], cur.ball[0], u), bz = lerp(prev.ball[1], cur.ball[1], u), bh = Math.max(0, lerp(prev.ball[2], cur.ball[2], u));
-    const bvx = (cur.ball[0] - prev.ball[0]) / DT, bvz = (cur.ball[1] - prev.ball[1]) / DT;
+    const bvx = (cur.ball[0] - prev.ball[0]) / span, bvz = (cur.ball[1] - prev.ball[1]) / span;
     ball.position.set(bx, bh + BR, bz);
     const bs = Math.hypot(bvx, bvz);
     if (bs > 0.05) { v3.set(bvz, 0, -bvx).normalize(); ball.rotateOnWorldAxis(v3, bs * sdt * Math.min(sp, 4) / BR); }
@@ -313,7 +313,7 @@ export function createView3D(canvas, opt = {}) {
     ballBlob.scale.setScalar(0.35 * (1 + bh * 0.12));
     if (cur.t !== st.lastT) { // 1ティックごと: ボールの速さが急に変わった = 蹴られた → 近い選手に蹴る動き
       const dv = Math.hypot(bvx - st.lastBV[0], bvz - st.lastBV[1]);
-      if (st.lastT >= 0 && dv > 3.5) {
+      if (st.lastT >= 0 && dv > 3.5 && span < 0.2) { // 蹴った動き（細かく進めているときだけ。早送りの飛びでは出さない）
         let bi = -1, bd = 1.6 * 1.6;
         for (let i = 0; i < 22; i++) { const d = (pl[i].x - bx) ** 2 + (pl[i].z - bz) ** 2; if (d < bd) { bd = d; bi = i; } }
         if (bi >= 0) pl[bi].kick = 0.3;

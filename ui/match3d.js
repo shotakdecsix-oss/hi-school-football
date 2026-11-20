@@ -5,17 +5,19 @@ const KEY = 'fb3d';
 export function load3d(k, d) { try { return localStorage.getItem(`${KEY}:${k}`) ?? d; } catch (_) { return d; } }
 export function save3d(k, v) { try { localStorage.setItem(`${KEY}:${k}`, String(v)); } catch (_) { /* 保存できなくても動く */ } }
 
-// frame = 試合画面が受け取った最新のコマ。前のコマとの間を、届いた間隔に合わせて滑らかにつなぐ。
-export function Pitch3D({ frame, players }) {
-  const box = useRef(null), feed = useRef({ prev: frame, cur: frame, at: 0, gap: 0.1 }), api = useRef(null);
+// frame = 試合画面が受け取った最新のコマ。trail = その手前までの途中のコマ（早送りでもなめらかに見せる）。
+// 届いたコマを、次の返事が来るまでの時間（実測の平均）をかけて順に再生する。
+export function Pitch3D({ frame, trail, events, players }) {
+  const box = useRef(null), api = useRef(null);
+  const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
   const [cam, setCam] = useState(() => load3d('cam', 'tv')), [q, setQ] = useState(() => +load3d('q', '0') || 0);
   const camRef = useRef(cam);
   const [opts, setOpts] = useState(null), [err, setErr] = useState(''), [sel, setSel] = useState(-1), [hint, setHint] = useState(true);
   useEffect(() => {
     const r = feed.current, now = performance.now();
-    if (frame === r.cur) return;
+    if (frame === r.last) return;
     if (r.at) r.gap = Math.min(0.6, Math.max(0.03, (now - r.at) / 1000)) * 0.5 + r.gap * 0.5;
-    r.prev = r.cur; r.cur = frame; r.at = now;
+    r.seq = [r.last, ...(trail || []), frame]; r.last = frame; r.at = now;
   }, [frame]);
   useEffect(() => { const t = setTimeout(() => setHint(false), 7000); return () => clearTimeout(t); }, []);
   useEffect(() => { // 画質を変えると canvas ごと作り直す（アンチエイリアスは作るときにしか決められない）
@@ -28,12 +30,12 @@ export function Pitch3D({ frame, players }) {
         const [{ createView3D }, { CAMERAS, QUALITY }] = await Promise.all([import('../render/view3d.js'), import('../render/theme3d.js')]);
         if (dead) return;
         view = createView3D(cv, { quality: q, camera: camRef.current, onPick: setSel, onLost: () => setErr('3Dの描画が中断されました。2Dに切り替えてください') });
-        api.current = view;
+        api.current = view; window.view3d = view; // 確認用
         setOpts({ cams: CAMERAS.map(c => [c.id, c.name]), quals: QUALITY.map(x => x.name) });
         let last = performance.now();
         const loop = now => {
-          const r = feed.current, u = r.cur === r.prev ? 1 : Math.min(1, (now - r.at) / 1000 / r.gap);
-          view.update(r.prev, r.cur, u, (now - last) / 1000, 1);
+          const r = feed.current, n = r.seq.length - 1, p = r.at ? Math.max(0, Math.min(1, (now - r.at) / 1000 / r.gap)) * n : n, i = Math.min(n - 1, Math.floor(p));
+          view.update(r.seq[i], r.seq[i + 1], p - i, (now - last) / 1000, 1);
           last = now; raf = requestAnimationFrame(loop);
         };
         raf = requestAnimationFrame(loop);

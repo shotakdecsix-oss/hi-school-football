@@ -525,3 +525,13 @@ export function frame(m, vp = -1) {
     seeBy, see, vis,
   };
 }
+
+// 3D表示などの細かいコマ用の軽い版（位置・ボール・向き・保持者だけ。frame() の見え方や役割は計算しない）
+export function frameLite(m) {
+  const xy = new Float32Array(2 * NP);
+  for (let i = 0; i < NP; i++) { xy[2 * i] = m.px[i]; xy[2 * i + 1] = m.py[i]; }
+  return {
+    t: m.t, xy, ball: new Float32Array([m.F[F_B], m.F[F_B + 1], m.F[F_B + 2]]), own: m.N[I.OWN],
+    face: m.pOn ? Float32Array.from(m.F.subarray(F_FACE, F_FACE + NP)) : null,
+  };
+}

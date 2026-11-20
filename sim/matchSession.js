@@ -1,4 +1,4 @@
-import { createMatch, frame, snapshot, restore, run, setTactics, digestMatch } from '../engine/match.js';
+import { createMatch, frame, frameLite, snapshot, restore, run, setTactics, digestMatch } from '../engine/match.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { normTactics } from '../data/tactics.js';
 import { validMatchInput } from './friendly.js';
@@ -70,14 +70,20 @@ export class MatchSession {
       input: structuredClone(this.input), engine: ENGINE_VERSION, computeMs: this.computeMs,
       players: participants(this.input, events) };
   }
-  advance(until, stops = {}) {
-    const before = performance.now();
-    const stop = run(this.match, until, stops);
+  // trail>0: 途中のコマ（最大 trail 枚。軽い版）も返す。3D表示が早送りでもなめらかに動くため。エンジンの状態は変わらない
+  advance(until, stops = {}, trail = 0) {
+    const before = performance.now(), frames = [], n = until - this.match.t;
+    let stop = null;
+    if (trail > 0 && Number.isFinite(until) && n >= 4) {
+      const k = Math.ceil(n / trail);
+      for (let t = this.match.t + k; t < until; t += k) { stop = run(this.match, t, stops); frames.push(frameLite(this.match)); if (stop) break; }
+    }
+    if (!stop) stop = run(this.match, until, stops);
     this.computeMs += performance.now() - before;
-    return { ...this.view(), stopped: stop?.[1] || null };
+    return { ...this.view(), stopped: stop?.[1] || null, ...(trail > 0 ? { trail: frames } : {}) };
   }
   // 公開スナップショットを使う先読み。表示中の試合には未来のイベントを混ぜない。
-  watch(speed, chanceSpeed, target = Infinity, stops = {}) {
+  watch(speed, chanceSpeed, target = Infinity, stops = {}, trail = 0) {
     if (![1,2].includes(chanceSpeed) || ![1,2,5,10,30,60,180,600].includes(speed)) throw new Error('観戦速度が不正です');
     const t=frame(this.match).t, step=Math.max(1,Math.round(speed*HZ/20)), lead=3*HZ;
     if(!this.preview){this.preview=createMatch(this.input);restore(this.preview,snapshot(this.match));this.chance=null;}
@@ -92,7 +98,7 @@ export class MatchSession {
     const slow=this.chance!==null && t>=this.chance-lead && t<this.chance+2*HZ;
     let until=t+(slow?Math.min(speed,chanceSpeed):step);
     if(!slow && this.chance!==null && this.chance-lead>t)until=Math.min(until,this.chance-lead);
-    const v=this.advance(Math.min(until,target>t?target:Infinity),stops);
+    const v=this.advance(Math.min(until,target>t?target:Infinity),stops,trail);
     return {...v,chance:slow,watchSpeed:slow?Math.min(speed,chanceSpeed):speed};
   }
   tactics(tactics) {

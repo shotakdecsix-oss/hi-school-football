@@ -122,6 +122,7 @@ function loop(now) {
     if (n) { engMs += performance.now() - e0; engN += n; }
     if (now >= holdUntil && banner && !ended) banner = '';
   }
+  view.setEvents(m.log);
   view.update(prev, cur, Math.min(1, acc / DT), dtReal, speed);
   const sec = Math.floor(cur.t / TICK_HZ);
   $('score').textContent = `赤 ${cur.score[0]} - ${cur.score[1]} 青  ${PERIOD[cur.half] || ''} ${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;

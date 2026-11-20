@@ -16,6 +16,7 @@ export const THEME = {
     { shirt: '#ffd60a', shorts: '#222222', socks: '#ffd60a' },
     { shirt: '#6fdc4a', shorts: '#222222', socks: '#6fdc4a' },
   ],
+  referee: { shirt: '#1c1c1c', shorts: '#1c1c1c', socks: '#1c1c1c' }, // 審判（見た目だけ）
   skin: ['#f1c9a5', '#d9a577', '#b57d54'], // 選手ごとに番号で割り当て
   hair: ['#2a2018', '#4b3321', '#111111', '#7a5a2a'],
   ball: '#ffffff', ballSpot: '#222222',

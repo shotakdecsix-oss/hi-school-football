@@ -63,7 +63,7 @@ function mount() { // 画質を変えるときは canvas ごと作り直す（�
     throw e;
   }
   for (const b of $('qual').children) b.classList.toggle('on', +b.dataset.q === quality);
-  window.view3d = view; // 確認用
+  window.view3d = view; Object.defineProperty(window, 'mm', { get: () => m, configurable: true }); // 確認用
 }
 function start() {
   m = createMatch(sampleInput(+$('seed').value || 1, {}));

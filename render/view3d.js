@@ -2,7 +2,7 @@
 // 見た目の設定は theme3d.js。エンジンの状態は読むだけで書き換えない（試合の結果に影響しない）。
 // 座標: エンジンの (x, y, z高さ) → three の (x, z, y)。体の前は +x 方向（向き h は (cos h, sin h) が (x, z)）。
 import * as T from './vendor/three.min.js';
-import { HL, HW, GOAL_HW, GOAL_H, PA_D, PA_HW, GA_D, GA_HW, PEN_X, CIRCLE_R, DT, EV } from '../engine/consts.js';
+import { HL, HW, GOAL_HW, GOAL_H, PA_D, PA_HW, GA_D, GA_HW, PEN_X, CIRCLE_R, DT, EV, SP } from '../engine/consts.js';
 import { THEME, QUALITY, CAMERAS } from './theme3d.js';
 
 const MG = 4; // ピッチの外の余白（m）
@@ -221,7 +221,7 @@ export function createView3D(canvas, opt = {}) {
     cam: opt.camera || 'tv', sel: -1, focus: 0, // sel=選んだ選手（-1=ボールを持つ選手に付く）・focus=いま目線の選手
     Ts: { x: 0, z: 0 }, end: 1, uYaw: 0, uPitch: 0, uZoom: 1, snap: true,
     P: new T.Vector3(), Lk: new T.Vector3(), fov: 40,
-    bv: [0, 0], lastT: -1, lastBV: [0, 0], lastOwn: -1, evq: [], evN: 0, auto: null, curT: 0, rec: [], recT: -1, rp: null, rpWait: 0, lastGoal: -1, w: 0, h: 0, lost: false,
+    bv: [0, 0], lastT: -1, lastBV: [0, 0], lastOwn: -1, evq: [], evN: 0, thr: null, auto: null, curT: 0, rec: [], recT: -1, rp: null, rpWait: 0, lastGoal: -1, w: 0, h: 0, lost: false,
   };
   const camCfg = () => { // 自動カメラ: 基本は中継、シュートでゴール裏、得点で得点者の追従（演出の間だけ）
     let id = st.cam;
@@ -350,6 +350,11 @@ export function createView3D(canvas, opt = {}) {
     ball.position.set(bx, bh + BR, bz);
     const bs = Math.hypot(bvx, bvz);
     if (bs > 0.05) { v3.set(bvz, 0, -bvx).normalize(); ball.rotateOnWorldAxis(v3, bs * sdt * Math.min(sp, 4) / BR); }
+    if (!rp && st.thr) { // 投げ入れ: ボールが動き出すまで、両手を上げてボールを頭の上に構える
+      const q = pl[st.thr.who];
+      if (cur.t >= st.thr.until || bs > 2.5) st.thr = null;
+      else { q.armL.rotation.z = q.armR.rotation.z = 2.9; q.legL.rotation.z = q.legR.rotation.z = 0; ball.position.set(q.x + Math.cos(q.h) * 0.12, 2.1, q.z + Math.sin(q.h) * 0.12); }
+    }
     ballBlob.position.set(bx, 0.035, bz);
     ballBlob.scale.setScalar(0.35 * (1 + bh * 0.12));
     if (!rp && cur.t !== st.lastT) { // 1ティックごと
@@ -379,6 +384,12 @@ export function createView3D(canvas, opt = {}) {
     while (!rp && st.evq.length && st.evq[0][0] <= cur.t) {
       const e = st.evq.shift();
       if (cur.t - e[0] > 40) continue; // 古いイベント（途中から3Dにしたとき・早送りで過ぎたもの）は出さない
+      if (e[1] === EV.RESTART) { // 再開（e[2]=種類・e[3]=蹴る人）。投げ入れは両手で頭の上、コーナー・フリーキック・PKはゴール裏のカメラ、審判は近くへ
+        if (e[2] === SP.THROW) st.thr = { who: e[3], until: cur.t + 170 };
+        else if (e[2] === SP.CORNER) st.auto = { id: 'goal', until: cur.t + 150, who: -1 };
+        else if (e[2] === SP.PEN || e[2] === SP.DFK) st.auto = { id: 'goal', until: cur.t + 200, who: -1 };
+        ref.tx = clamp(bx + 4, -HL + 2, HL - 2); ref.tz = clamp(bz + (bz > 0 ? -4 : 4), -HW - 1, HW + 1); ref.hold = 3;
+      }
       if (e[1] === EV.SHOT) st.auto = { id: 'goal', until: cur.t + 50, who: -1 };
       if (e[1] === EV.GOAL) { st.lastGoal = e[0]; st.rpWait = 2.8; if (opt.onGoal) opt.onGoal(e[0]); }
       if (e[1] === EV.GOAL && e[3] >= 0) st.auto = { id: 'chase', until: cur.t + 90, who: e[3] };

@@ -444,6 +444,7 @@ export function createView3D(canvas, opt = {}) {
     setEvents(log) { if (!log) return; if (log.length < st.evN) { st.evN = 0; st.evq.length = 0; } for (let i = st.evN; i < log.length; i++) st.evq.push(log[i]); st.evN = log.length; }, // エンジンのイベント記録（追記されるだけの配列）。新しい分を動きに使う
     setCamera(id) { if (CAMERAS.some((c) => c.id === id) && id !== st.cam) { st.cam = id; resetUser(); st.snap = true; } },
     getCamera: () => st.cam,
+    getAuto: () => ({ auto: st.auto, t: st.curT, evN: st.evN, q: st.evq.length }), // 確認用
     setSelected(i) { st.sel = i; },
     getSelected: () => st.sel,
     getFocus: () => st.focus,

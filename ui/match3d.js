@@ -12,6 +12,7 @@ export function Pitch3D({ frame, trail, events, players }) {
   const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
   const [cam, setCam] = useState(() => load3d('cam', 'tv')), [q, setQ] = useState(() => +load3d('q', '0') || 0);
   const camRef = useRef(cam);
+  useEffect(() => { api.current?.setEvents(events); }, [events, frame]); // エンジンのイベント記録を動き・自動カメラへ
   const [opts, setOpts] = useState(null), [err, setErr] = useState(''), [sel, setSel] = useState(-1), [hint, setHint] = useState(true);
   useEffect(() => {
     const r = feed.current, now = performance.now();

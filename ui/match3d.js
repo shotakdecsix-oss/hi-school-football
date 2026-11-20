@@ -10,7 +10,7 @@ export function save3d(k, v) { try { localStorage.setItem(`${KEY}:${k}`, String(
 export function Pitch3D({ frame, trail, events, players, onReplay }) {
   const box = useRef(null), api = useRef(null);
   const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
-  const [cam, setCam] = useState(() => load3d('cam', 'tv')), [q, setQ] = useState(() => +load3d('q', '0') || 0);
+  const [cam, setCam] = useState(() => load3d('cam', 'tv')), [q, setQ] = useState(() => +load3d('q', '1') || 0);
   const camRef = useRef(cam), cb = useRef(onReplay), [rp, setRp] = useState(false), [goal, setGoal] = useState(false);
   cb.current = onReplay; // 親の関数は描画のたびに替わるので、最新のものを ref から呼ぶ
   useEffect(() => { api.current?.setEvents(events); }, [events, frame]); // エンジンのイベント記録を動き・自動カメラへ

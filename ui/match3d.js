@@ -7,11 +7,12 @@ export function save3d(k, v) { try { localStorage.setItem(`${KEY}:${k}`, String(
 
 // frame = 試合画面が受け取った最新のコマ。trail = その手前までの途中のコマ（早送りでもなめらかに見せる）。
 // 届いたコマを、次の返事が来るまでの時間（実測の平均）をかけて順に再生する。
-export function Pitch3D({ frame, trail, events, players }) {
+export function Pitch3D({ frame, trail, events, players, onReplay }) {
   const box = useRef(null), api = useRef(null);
   const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
   const [cam, setCam] = useState(() => load3d('cam', 'tv')), [q, setQ] = useState(() => +load3d('q', '0') || 0);
-  const camRef = useRef(cam);
+  const camRef = useRef(cam), cb = useRef(onReplay), [rp, setRp] = useState(false), [goal, setGoal] = useState(false);
+  cb.current = onReplay; // 親の関数は描画のたびに替わるので、最新のものを ref から呼ぶ
   useEffect(() => { api.current?.setEvents(events); }, [events, frame]); // エンジンのイベント記録を動き・自動カメラへ
   const [opts, setOpts] = useState(null), [err, setErr] = useState(''), [sel, setSel] = useState(-1), [hint, setHint] = useState(true);
   useEffect(() => {
@@ -30,7 +31,7 @@ export function Pitch3D({ frame, trail, events, players }) {
       try {
         const [{ createView3D }, { CAMERAS, QUALITY }] = await Promise.all([import('../render/view3d.js'), import('../render/theme3d.js')]);
         if (dead) return;
-        view = createView3D(cv, { quality: q, camera: camRef.current, onPick: setSel, onLost: () => setErr('3Dの描画が中断されました。2Dに切り替えてください') });
+        view = createView3D(cv, { quality: q, camera: camRef.current, onPick: setSel, onGoal: () => setGoal(true), onReplay: on => { setRp(on); cb.current?.(on); }, onLost: () => setErr('3Dの描画が中断されました。2Dに切り替えてください') });
         api.current = view; window.view3d = view; // 確認用
         setOpts({ cams: CAMERAS.map(c => [c.id, c.name]), quals: QUALITY.map(x => x.name) });
         let last = performance.now();
@@ -49,6 +50,7 @@ export function Pitch3D({ frame, trail, events, players }) {
     <div class="pitch3d-tools">${opts ? html`
       <select aria-label="カメラ" value=${cam} onChange=${e => { const v = e.currentTarget.value; camRef.current = v; setCam(v); save3d('cam', v); api.current?.setCamera(v); }}>${opts.cams.map(([id, name]) => html`<option value=${id}>${name}</option>`)}</select>
       <select aria-label="画質" value=${q} onChange=${e => { const v = +e.currentTarget.value; setQ(v); save3d('q', v); }}>${opts.quals.map((n, i) => html`<option value=${i}>画質${n}</option>`)}</select>
+      ${rp ? html`<button onClick=${() => api.current?.stopReplay()}>リプレイ中 ▶| スキップ</button>` : goal ? html`<button onClick=${() => api.current?.startReplay()}>⏪ ゴールをもう一度</button>` : null}
       ${sel >= 0 ? html`<button onClick=${() => { api.current?.setSelected(-1); setSel(-1); }}>目線: ${who(sel)} ✕</button>` : null}` : null}</div>
     ${hint && !err ? html`<div class="pitch3d-hint">指で回転・2本でズーム・ダブルタップで戻す・選手タップで目線</div>` : null}
     ${err ? html`<div class="pitch3d-error" role="alert">${err}</div>` : null}`;

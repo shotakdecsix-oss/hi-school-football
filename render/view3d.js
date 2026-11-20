@@ -221,11 +221,12 @@ export function createView3D(canvas, opt = {}) {
     cam: opt.camera || 'tv', sel: -1, focus: 0, // sel=選んだ選手（-1=ボールを持つ選手に付く）・focus=いま目線の選手
     Ts: { x: 0, z: 0 }, end: 1, uYaw: 0, uPitch: 0, uZoom: 1, snap: true,
     P: new T.Vector3(), Lk: new T.Vector3(), fov: 40,
-    bv: [0, 0], lastT: -1, lastBV: [0, 0], lastOwn: -1, evq: [], evN: 0, auto: null, curT: 0, w: 0, h: 0, lost: false,
+    bv: [0, 0], lastT: -1, lastBV: [0, 0], lastOwn: -1, evq: [], evN: 0, auto: null, curT: 0, rec: [], recT: -1, rp: null, rpWait: 0, lastGoal: -1, w: 0, h: 0, lost: false,
   };
   const camCfg = () => { // 自動カメラ: 基本は中継、シュートでゴール裏、得点で得点者の追従（演出の間だけ）
     let id = st.cam;
-    if (id === 'auto') id = st.auto && st.curT < st.auto.until ? st.auto.id : 'tv';
+    if (st.rp) id = st.rp.tr < st.rp.goalT - 50 ? 'diag' : 'goal'; // リプレイ: 流れを斜めから、ゴール前はゴール裏から
+    else if (id === 'auto') id = st.auto && st.curT < st.auto.until ? st.auto.id : 'tv';
     return CAMERAS.find((c) => c.id === id) || CAMERAS[0];
   };
   const resetUser = () => { st.uYaw = 0; st.uPitch = 0; st.uZoom = 1; };
@@ -328,7 +329,7 @@ export function createView3D(canvas, opt = {}) {
   }
 
   // 1コマ描く。prev・cur = 20Hz の試合のコマ（frame()）、u = その間の割合（0〜1）、dt = 実時間の秒、sp = 再生の速さの倍率
-  function update(prev, cur, u, dt, sp = 1) {
+  function draw(prev, cur, u, dt, sp, rp) { // rp: リプレイ中（イベント・検出・記録は使わない）
     resize();
     const sdt = Math.min(dt, 0.1), span = Math.max(1, cur.t - prev.t) * DT; // 2つのコマの間の秒（ビューアは1tick・ゲーム本体は数tick〜早送りで大きく飛ぶ）
     // 選手
@@ -351,7 +352,7 @@ export function createView3D(canvas, opt = {}) {
     if (bs > 0.05) { v3.set(bvz, 0, -bvx).normalize(); ball.rotateOnWorldAxis(v3, bs * sdt * Math.min(sp, 4) / BR); }
     ballBlob.position.set(bx, 0.035, bz);
     ballBlob.scale.setScalar(0.35 * (1 + bh * 0.12));
-    if (cur.t !== st.lastT) { // 1ティックごと
+    if (!rp && cur.t !== st.lastT) { // 1ティックごと
       const fine = span < 0.2; // 細かく進めているときだけ動きを付ける（早送りの飛びでは出さない）
       const dv = Math.hypot(bvx - st.lastBV[0], bvz - st.lastBV[1]);
       if (fine && st.lastT >= 0) {
@@ -375,10 +376,11 @@ export function createView3D(canvas, opt = {}) {
       st.lastT = cur.t; st.lastBV = [bvx, bvz];
     }
     // エンジンのイベント（ゴール・セーブ・ファウル・カード）に合わせた動き。再生のコマの時刻に達したら出す
-    while (st.evq.length && st.evq[0][0] <= cur.t) {
+    while (!rp && st.evq.length && st.evq[0][0] <= cur.t) {
       const e = st.evq.shift();
       if (cur.t - e[0] > 40) continue; // 古いイベント（途中から3Dにしたとき・早送りで過ぎたもの）は出さない
       if (e[1] === EV.SHOT) st.auto = { id: 'goal', until: cur.t + 50, who: -1 };
+      if (e[1] === EV.GOAL) { st.lastGoal = e[0]; st.rpWait = 2.8; if (opt.onGoal) opt.onGoal(e[0]); }
       if (e[1] === EV.GOAL && e[3] >= 0) st.auto = { id: 'chase', until: cur.t + 90, who: e[3] };
       if (e[1] === EV.GOAL && !e[5] && e[3] >= 0) pose(pl[e[3]], 'celebrate', 3.6);
       else if (e[1] === EV.SAVE) pose(pl[e[3]], 'dive', 1.2, { bx, bz });
@@ -396,7 +398,7 @@ export function createView3D(canvas, opt = {}) {
       runPose(ref, rv, sdt, sp, ref.card !== 0);
     }
     // 目線の選手
-    st.curT = cur.t;
+    if (!rp) st.curT = cur.t;
     st.focus = st.sel >= 0 ? st.sel : cur.own >= 0 ? cur.own : st.focus;
     if (st.cam === 'auto' && st.auto && st.auto.who >= 0 && cur.t < st.auto.until) st.focus = st.auto.who;
     markR.visible = cur.own >= 0;
@@ -439,8 +441,38 @@ export function createView3D(canvas, opt = {}) {
     if (!st.lost) renderer.render(scene, cam);
   }
 
+  // リプレイ: 見たコマを直近 約30秒ぶん持っておき、得点の少しあと（2.8秒）に、直前の8秒〜直後2秒をゆっくり再生する
+  const RP_BEFORE = 160, RP_AFTER = 40, RP_RATE = 0.9, RP_SLOW = 0.4;
+  const clearPoses = () => { for (const p of pl) { p.pose = null; p.kick = 0; } };
+  function stopReplay() { if (!st.rp) return; st.rp = null; st.lastT = -1; st.snap = true; clearPoses(); if (opt.onReplay) opt.onReplay(false); }
+  function startReplay(goalT = st.lastGoal) {
+    if (goalT < 0 || st.rp) return false;
+    const fr = st.rec.filter((f) => f.t >= goalT - RP_BEFORE && f.t <= goalT + RP_AFTER);
+    if (fr.length < 3) return false;
+    st.rp = { fr, tr: fr[0].t, goalT, i: 0 }; st.rpWait = 0; st.snap = true; clearPoses();
+    if (opt.onReplay) opt.onReplay(true);
+    return true;
+  }
+  function update(prev, cur, u, dt, sp = 1) {
+    const sdt = Math.min(dt, 0.1);
+    if (st.rp) {
+      const r = st.rp, fr = r.fr, last = fr[fr.length - 1];
+      const rate = r.tr > r.goalT - 50 && r.tr < r.goalT + 10 ? RP_SLOW : RP_RATE;
+      r.tr += sdt * 20 * rate;
+      if (r.tr >= last.t) { stopReplay(); } else {
+        while (r.i < fr.length - 2 && fr[r.i + 1].t <= r.tr) r.i++;
+        const a = fr[r.i], b = fr[r.i + 1];
+        draw(a, b, clamp((r.tr - a.t) / Math.max(1, b.t - a.t), 0, 1), dt, rate, true);
+        return;
+      }
+    }
+    if (st.recT !== cur.t) { st.rec.push(cur); st.recT = cur.t; while (st.rec.length > 2 && st.rec[0].t < cur.t - 700) st.rec.shift(); }
+    if (st.rpWait > 0 && (st.rpWait -= sdt) <= 0 && opt.replay !== false) startReplay();
+    draw(prev, cur, u, dt, sp, false);
+  }
   return {
-    update, resize,
+    update, resize, startReplay, stopReplay,
+    isReplay: () => !!st.rp, hasGoal: () => st.lastGoal >= 0,
     setEvents(log) { if (!log) return; if (log.length < st.evN) { st.evN = 0; st.evq.length = 0; } for (let i = st.evN; i < log.length; i++) st.evq.push(log[i]); st.evN = log.length; }, // エンジンのイベント記録（追記されるだけの配列）。新しい分を動きに使う
     setCamera(id) { if (CAMERAS.some((c) => c.id === id) && id !== st.cam) { st.cam = id; resetUser(); st.snap = true; } },
     getCamera: () => st.cam,

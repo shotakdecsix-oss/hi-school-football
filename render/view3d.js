@@ -217,7 +217,7 @@ export function createView3D(canvas, opt = {}) {
     const blob = new T.Mesh(blobG, blobM); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03;
     root.add(blob);
     scene.add(root);
-    return { root, body, head, legL, legR, armL, armR, kneeL, kneeR, elbL, elbR, ph, ph0: ph * 2.1, h: 0, om: 0, hy: 0, kick: 0, pose: null, cool: 0, x: 0, z: 0, hSet: false };
+    return { root, body, head, legL, legR, armL, armR, kneeL, kneeR, elbL, elbR, ph, ph0: ph * 2.1, h: 0, om: 0, hy: 0, kick: 0, kickD: 0.3, kickS: 1, kickR: 1, loft: 0, touch: 0, touchR: 1, pose: null, cool: 0, x: 0, z: 0, hSet: false };
   };
   const pl = [];
   for (let i = 0; i < 22; i++) {
@@ -362,11 +362,19 @@ export function createView3D(canvas, opt = {}) {
     p.body.rotation.set(clamp(p.om * spd * 0.012 + vs * 0.03, -0.35, 0.35), 0, -clamp(vf * 0.034, -0.15, 0.3));
     p.root.position.y = moving ? Math.abs(sA) * 0.05 * run : 0;
     if (p.cool > 0) p.cool -= sdt;
-    if (p.kick > 0) { // 蹴る: 振りかぶる → 振り抜く。軸足は軽く曲げ、腕でバランスをとる
-      p.kick -= sdt * g; const kq = 1 - Math.max(0, p.kick) / 0.3, back = 0.35, sp1 = Math.sin(kq * Math.PI);
-      const hip = kq < back ? -0.8 * (kq / back) : -0.8 + (kq - back) / (1 - back) * 2.3, flex = kq < back ? 1.3 * (kq / back) : 1.3 * (1 - (kq - back) / (1 - back));
-      p.legR.rotation.z = hip; p.kneeR.rotation.z = -flex; p.legL.rotation.z = 0.15 * sp1; p.kneeL.rotation.z = -0.35 * sp1;
-      p.armL.rotation.z = 0.8 * sp1; p.armR.rotation.z = -0.5 * sp1;
+    if (p.touch > 0) { // ドリブルのタッチ: 足先でボールを前へ小さく押し出す（ボール側の脚）
+      p.touch -= sdt * g; const ts = Math.sin((1 - Math.max(0, p.touch) / 0.2) * Math.PI);
+      const lg = p.touchR > 0 ? p.legR : p.legL, kn = p.touchR > 0 ? p.kneeR : p.kneeL;
+      lg.rotation.z = lg.rotation.z * (1 - ts) + 0.7 * ts; kn.rotation.z = kn.rotation.z * (1 - ts) - 0.25 * ts;
+    }
+    if (p.kick > 0) { // 蹴る: 振りかぶる → 振り抜く。強さ kickS・蹴る脚 kickR（+1=右）・浮かせる kick は後傾して足を下から入れる
+      p.kick -= sdt * g; const S = p.kickS, kq = 1 - Math.max(0, p.kick) / p.kickD, back = 0.35, sp1 = Math.sin(kq * Math.PI);
+      const hw = -0.35 - 0.45 * S, hf = 0.6 + 0.9 * S + 0.3 * p.loft;
+      const hip = kq < back ? hw * (kq / back) : hw + (kq - back) / (1 - back) * (hf - hw), flex = (1.0 + 0.3 * S) * (kq < back ? kq / back : 1 - (kq - back) / (1 - back));
+      const R = p.kickR > 0, kl = R ? p.legR : p.legL, kk = R ? p.kneeR : p.kneeL, sl = R ? p.legL : p.legR, sk = R ? p.kneeL : p.kneeR, ka = R ? p.armR : p.armL, oa = R ? p.armL : p.armR;
+      kl.rotation.z = hip; kk.rotation.z = -flex; sl.rotation.z = 0.15 * sp1; sk.rotation.z = -0.35 * sp1;
+      oa.rotation.z = 0.8 * sp1; ka.rotation.z = -0.5 * sp1;
+      p.body.rotation.z += (0.1 * S + 0.22 * p.loft) * sp1; // 後ろへ反る（正=後傾）
     }
     const q = p.pose;
     if (q) {
@@ -378,6 +386,12 @@ export function createView3D(canvas, opt = {}) {
       else if (q.type === 'dive') { const a = ease(k, 0.25, 0.75); p.body.rotation.x = a * 1.3 * q.s; p.root.position.y = a * 0.5; p.armL.rotation.z = p.armR.rotation.z = 2.8 * a; p.elbL.rotation.z = p.elbR.rotation.z = 0; p.legL.rotation.z = p.legR.rotation.z = 0.4 * a; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.5 * a; }
       else if (q.type === 'header') { const a = Math.sin(k * Math.PI); p.root.position.y = a * 0.45; p.body.rotation.z = 0.4 * a; p.armL.rotation.z = p.armR.rotation.z = 0.9 * a; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.9 * a; }
       else if (q.type === 'tackle') { const a = Math.sin(k * Math.PI); p.body.rotation.z = 1.0 * a; p.root.position.y = 0.12 * a; p.legR.rotation.z = 1.3 * a; p.kneeR.rotation.z = -0.1 * a; p.legL.rotation.z = -0.3 * a; p.kneeL.rotation.z = -1.5 * a; p.armL.rotation.z = 1.0 * a; p.armR.rotation.z = -0.6 * a; }
+      else if (q.type === 'trapF' || q.type === 'trapT' || q.type === 'trapC') { // トラップ: 足の甲・太もも・胸でボールの勢いを殺す
+        const a = Math.sin(k * Math.PI), R = q.s > 0, lg = R ? p.legR : p.legL, kn = R ? p.kneeR : p.kneeL;
+        if (q.type === 'trapF') { lg.rotation.z = 0.55 * a; kn.rotation.z = -0.5 * a; p.body.rotation.z += 0.06 * a; p.armL.rotation.x = 0.35 * a; p.armR.rotation.x = -0.35 * a; }
+        else if (q.type === 'trapT') { lg.rotation.z = 1.25 * a; kn.rotation.z = -1.4 * a; p.body.rotation.z += 0.12 * a; p.armL.rotation.x = 0.7 * a; p.armR.rotation.x = -0.7 * a; }
+        else { p.body.rotation.z += 0.38 * a; p.root.position.y += 0.06 * a; p.armL.rotation.x = 0.9 * a; p.armR.rotation.x = -0.9 * a; p.kneeL.rotation.z -= 0.2 * a; p.kneeR.rotation.z -= 0.2 * a; }
+      }
     }
     if (cardUp) { p.armR.rotation.z = 3.0; p.elbR.rotation.z = 0; } // 審判がカードを掲げる
   }
@@ -405,7 +419,7 @@ export function createView3D(canvas, opt = {}) {
     // ボール
     const bx = lerp(prev.ball[0], cur.ball[0], u), bz = lerp(prev.ball[1], cur.ball[1], u), bh = Math.max(0, lerp(prev.ball[2], cur.ball[2], u));
     st.bx = bx; st.bz = bz; st.bh = bh;
-    const bvx = (cur.ball[0] - prev.ball[0]) / span, bvz = (cur.ball[1] - prev.ball[1]) / span;
+    const bvx = (cur.ball[0] - prev.ball[0]) / span, bvz = (cur.ball[1] - prev.ball[1]) / span, bvh = (cur.ball[2] - prev.ball[2]) / span;
     ball.position.set(bx, bh + BR, bz);
     const bs = Math.hypot(bvx, bvz);
     if (bs > 0.05) { v3.set(bvz, 0, -bvx).normalize(); ball.rotateOnWorldAxis(v3, bs * sdt * Math.min(sp, 4) / BR); }
@@ -423,7 +437,18 @@ export function createView3D(canvas, opt = {}) {
         if (dv > 3.5) { // ボールの速さが急に変わった = 蹴られた → 近い選手に蹴る動き
           let bi = -1, bd = 1.6 * 1.6;
           for (let i = 0; i < 22; i++) { const d = (pl[i].x - bx) ** 2 + (pl[i].z - bz) ** 2; if (d < bd) { bd = d; bi = i; } }
-          if (bi >= 0 && !pl[bi].pose) pl[bi].kick = 0.3;
+          if (bi >= 0 && !pl[bi].pose) {
+            const k = pl[bi], bsn = Math.hypot(bvx, bvz), lat = -bvx * Math.sin(k.h) + bvz * Math.cos(k.h);
+            k.kickS = clamp(dv / 14, 0.55, 1.35); k.kickD = k.kickS > 1 ? 0.26 : 0.3; k.kickR = lat >= 0 ? 1 : -1; k.loft = clamp((bvh - 3) / 5, 0, 1) * (bsn > 1 ? 1 : 0);
+            k.kick = k.kickD; k.touch = 0;
+          }
+        } else if (dv > 0.9 && cur.own >= 0 && !pl[cur.own].pose && pl[cur.own].kick <= 0 && pl[cur.own].touch <= 0 && Math.hypot(pl[cur.own].x - bx, pl[cur.own].z - bz) < 1.3) { // ドリブルのタッチ
+          const k = pl[cur.own], lat = (bz - k.z) * Math.cos(k.h) - (bx - k.x) * Math.sin(k.h);
+          k.touch = 0.2; k.touchR = lat >= 0 ? 1 : -1;
+        }
+        if (cur.own >= 0 && cur.own !== st.lastOwn && Math.hypot(st.lastBV[0], st.lastBV[1]) > 3 && !pl[cur.own].pose) { // 飛んできたボールを受けた → ボールの高さでトラップを変える
+          const k = pl[cur.own], hh = Math.max(prev.ball[2], cur.ball[2]), lat = (bz - k.z) * Math.cos(k.h) - (bx - k.x) * Math.sin(k.h);
+          if (!(cur.own === 0 || cur.own === 11)) { pose(k, hh > 0.9 ? 'trapC' : hh > 0.3 ? 'trapT' : 'trapF', 0.4); k.pose.s = lat >= 0 ? 1 : -1; k.kick = 0; k.touch = 0; }
         }
         if (bh > 1.1 && bs > 2) { // 頭の高さのボール → 近い選手がヘディング
           for (let i = 1; i < 22; i++) {

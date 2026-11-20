@@ -533,5 +533,6 @@ export function frameLite(m) {
   return {
     t: m.t, xy, ball: new Float32Array([m.F[F_B], m.F[F_B + 1], m.F[F_B + 2]]), own: m.N[I.OWN],
     face: m.pOn ? Float32Array.from(m.F.subarray(F_FACE, F_FACE + NP)) : null,
+    scn: m.pOn ? Float32Array.from(m.F.subarray(F_SCN, F_SCN + NP)) : null, // 首を振った度合い（3Dの首振り用）
   };
 }

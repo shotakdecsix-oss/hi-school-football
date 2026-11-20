@@ -45,7 +45,8 @@ export const CAMERAS = [
   { id: 'tv', name: '中継', rig: (T) => ({ px: T.x, py: 30, pz: HW + 24, lx: T.x, ly: 0, lz: T.z * 0.6, fov: 40 }) },
   { id: 'high', name: '俯瞰', rig: (T) => ({ px: T.x, py: 56, pz: T.z * 0.3 + 16, lx: T.x, ly: 0, lz: T.z * 0.3, fov: 40 }) },
   { id: 'low', name: 'サイド低', rig: (T) => ({ px: T.x, py: 3.2, pz: HW + 3, lx: T.x, ly: 1, lz: T.z * 0.5, fov: 62 }) },
-  { id: 'goal', name: 'ゴール裏', rig: (T, s) => ({ px: s.end * (HL + 7), py: 7, pz: T.z * 0.25, lx: T.x * 0.7, ly: 0.5, lz: T.z * 0.8, fov: 46 }) },
+  // ゴール裏: ゴールの後ろ 13m・高さ 9m から、ボールとゴールの間（ボール寄り）を見る。近すぎるとゴール脇のボールが端に寄りゴール枠に隠れるので少し引く
+  { id: 'goal', name: 'ゴール裏', rig: (T, s) => ({ px: s.end * (HL + 13), py: 9, pz: T.z * 0.3, lx: T.x + (s.end * HL - T.x) * 0.3, ly: 0.8, lz: T.z * 0.65, fov: 48 }) },
   { id: 'diag', name: '斜め', rig: (T) => ({ px: T.x + 30, py: 20, pz: T.z * 0.5 + 34, lx: T.x - 4, ly: 0, lz: T.z * 0.6, fov: 40 }) },
   { id: 'full', name: '全景', rig: () => ({ px: 0, py: 40, pz: 50, lx: 0, ly: 0, lz: 0, fov: 56 }) },
   // 監督目線: 赤（チーム0）のベンチ前（タッチライン際・中央付近）から、ボールを見る

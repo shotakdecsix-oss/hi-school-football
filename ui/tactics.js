@@ -13,6 +13,7 @@ import {Radar,radarValues} from './players.js';
 import {squadRatings,starsLabel} from '../sim/playerPresentation.js';
 import {fatigueLabel} from './playerMood.js';
 import {Portrait} from './portrait.js';
+import {PersonalInstructions} from './personalInstr.js';
 
 const STYLES=[
   ['ポジショナル','つないで押し上げ、失ったら奪い返す',{build:-1,width:.5,tempo:-.5,onWin:-.5,onLose:.5,compact:.5}],
@@ -125,5 +126,5 @@ export function ZoneEditor({state,setup,onChange,busy}) {
 export function TacticsScreen({state,busy,onSave}) {
   const [setup,setSetup]=useState(()=>baseSetup(state)),[tab,setTab]=useState('スタメン'),[notice,setNotice]=useState('');
   const complete=setup.selection.length===18&&setup.selection.every(Boolean);
-  return html`<main class="coach-screen tactics-screen"><header class="screen-tabs"><div class="match-tabs">${['スタメン','スタイル','ポジショニング'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}>${t}</button>`)}</div><span role="status">${complete?notice:'保存するにはスタメン11人・控え7人を選んでください'}</span><button class="primary" disabled=${busy||!complete} onClick=${async()=>{if(await onSave(setup))setNotice('保存しました');}}>設定を保存</button></header><div class="screen-body">${tab==='スタメン'?html`<${LineupEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`}</div></main>`;
+  return html`<main class="coach-screen tactics-screen"><header class="screen-tabs"><div class="match-tabs">${['スタメン','スタイル','ポジショニング','個人指示'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}>${t}</button>`)}</div><span role="status">${complete?notice:'保存するにはスタメン11人・控え7人を選んでください'}</span><button class="primary" disabled=${busy||!complete} onClick=${async()=>{if(await onSave(setup))setNotice('保存しました');}}>設定を保存</button></header><div class="screen-body">${tab==='スタメン'?html`<${LineupEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} base=${true} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`}</div></main>`;
 }

@@ -54,9 +54,11 @@ export function baseSetup(state, eligible = () => true) {
   const tactic = state.club.tactics.find(t => t.id === state.club.lineup.tactic);
   const formation = tactic?.shape?.def || '4-4-2';
   const saved = [...Array.from({ length: 11 }, (_, i) => state.club.lineup.starters[i]), ...state.club.lineup.subs];
-  return { formation, tactics: normTactics(tactic?.team), ...(tactic?.zones?{zones:structuredClone(tactic.zones)}:{}),
+  const out = { formation, tactics: normTactics(tactic?.team), ...(tactic?.zones?{zones:structuredClone(tactic.zones)}:{}),
     selection: saved.length === 18 && new Set(saved).size === 18 && saved.every(id => state.persons[id]?.school === state.ownSchool && isActivePlayer(state.persons[id]) && eligible(state.persons[id]))
       ? saved : automaticLineup(state, formation, eligible) };
+  const instr = instrOf({ selection: out.selection, instr: tactic?.instr });
+  return instr ? { ...out, instr } : out;
 }
 export const hasStartingEleven=selection=>selection.length>=11&&selection.slice(0,11).every(Boolean);
 
@@ -75,8 +77,14 @@ function validInstr(i) {
   return !!i && typeof i === 'object' && INSTR_KEYS.every(k => i[k] === undefined || (Number.isFinite(i[k]) && i[k] >= -1 && i[k] <= 1)) &&
     (i.mark === undefined || (Number.isInteger(i.mark) && i.mark >= 0 && i.mark <= 10));
 }
+// 選ばれている選手の分だけの個人指示（なければ undefined）
+export function instrOf(setup) {
+  const o = {};
+  for (const id of setup.selection || []) { const i = normInstr(setup.instr?.[id]); if (i) o[id] = i; }
+  return Object.keys(o).length ? o : undefined;
+}
 export function validateSetup(state, setup, match=false) {
-  if (setup.instr !== undefined && (!setup.instr || typeof setup.instr !== 'object' || Object.entries(setup.instr).some(([id, i]) => !setup.selection?.includes(id) || !validInstr(i)))) throw new Error('個人指示が不正です');
+  if (setup.instr !== undefined && (!setup.instr || typeof setup.instr !== 'object' || Object.entries(setup.instr).some(([id, i]) => !state.persons[id] || !validInstr(i)))) throw new Error('個人指示が不正です');
   slotPositions(setup.formation);
   if(!validZones(setup.zones,state.meta.schemaVersion<9?10:ZONE_ROWS))throw new Error('ゾーン配置が不正です');
   const min=match?11:18;
@@ -88,7 +96,7 @@ export function saveBaseSetup(state, setup) {
   validateSetup(state, setup);
   const next = structuredClone(state), id = 'base';
   const tactic = { id, name: '基本戦術', shape: { atk: setup.formation, def: setup.formation }, roles: {},
-    team: normTactics(setup.tactics), ...(setup.zones?{zones:structuredClone(setup.zones)}:{}), setp: {}, plan: [] };
+    team: normTactics(setup.tactics), ...(setup.zones?{zones:structuredClone(setup.zones)}:{}), ...(instrOf(setup)?{instr:instrOf(setup)}:{}), setp: {}, plan: [] };
   next.club.tactics = [tactic, ...next.club.tactics.filter(t => t.id !== id)].slice(0, 3);
   next.club.lineup = { tactic: id, starters: Object.fromEntries(setup.selection.slice(0, 11).map((p, i) => [i, p])), subs: setup.selection.slice(11) };
   return next;

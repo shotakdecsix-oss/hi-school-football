@@ -32,7 +32,7 @@ SHO の依頼で、エンジン担当が `sim/`・`ui/` に最小限の変更を
 |---|---|---|
 | `teams[k].setp`（CK・FK・PK のキッカーとやり方） | 未接続 | `docs/UI要望_2026-11-19_観戦画面.md` の追記が仕様 |
 | `teams[k].zones10`（退場時の10人配置） | 未接続 | 同上（ゾーン編集の部品 `render/zoneedit.js` を使える） |
-| 選手の `traits`・`instr` | 接続済み | 特性は `person.play.traits`（`data/traits.js` の id、0〜4）を `sim/friendly.js` の `prepareFriendly` が入力へ。個人指示は `setup.instr={選手id:{stay,shoot,free,mark}}`（当日だけ。試合準備の「個人指示」タブ、`ui/personalInstr.js`）。**特性の付与（生成・成長・発現）は未設計＝いまは誰も持たない**（ChatGPT／sim 側）。個人指示を基本設定に保存する案も未対応 |
+| 選手の `traits`・`instr` | 接続済み | 特性は `person.play.traits`（`data/traits.js` の id、0〜4）を `sim/friendly.js` の `prepareFriendly` が入力へ。個人指示は `setup.instr={選手id:{stay,shoot,free,mark}}`（基本設定 `tactic.instr` に保存・試合準備で当日変更。試合準備の「個人指示」タブ、`ui/personalInstr.js`）。**特性の付与（生成・成長・発現）は未設計＝いまは誰も持たない**（ChatGPT／sim 側）。|
 | 選手の `fam`（戦術浸透）・`teams[k].link`（連携） | 未接続 | 値の育て方（同学年は速い・練習と試合で伸びる・時間で下がる）は sim 側の設計 |
 | `input.importance`（試合の重さ 0〜1） | 接続済み | `sim/competitions.js` の `matchImportance`（大会・ラウンドで決まる）。練習試合は未設定（エンジンは 0 扱い） |
 | 吹き出しの `enableCues` | 接続済み | `MatchSession` が常にオン（オフにしたい場合は `sim/matchSession.js` の1行） |

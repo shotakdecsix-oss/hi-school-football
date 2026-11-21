@@ -115,7 +115,7 @@ export function checkState(s) {
     for (const id of [...Object.values(s.club.lineup.starters), ...s.club.lineup.subs]) ref(s.persons, id, '出場選手');
     if (s.club.lineup.tactic !== null) {
       const tactic = s.club.tactics.find(t => t?.id === s.club.lineup.tactic);
-      try { validateSetup(s, { formation: tactic?.shape?.def, zones:tactic?.zones, selection: [...Object.values(s.club.lineup.starters), ...s.club.lineup.subs] }); }
+      try { validateSetup(s, { formation: tactic?.shape?.def, zones:tactic?.zones, instr:tactic?.instr, selection: [...Object.values(s.club.lineup.starters), ...s.club.lineup.subs] }); }
       catch { errors.push('基本スタメンが不正です'); }
     }
   }

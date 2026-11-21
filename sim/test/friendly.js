@@ -110,3 +110,19 @@ console.log('OK 結果の保存/読込/再生・壊れた入力拒否・二重�
   assert.deepEqual(prepareFriendly(st, withI), prepareFriendly(st, withI)); // 決定的
   console.log('OK 特性・個人指示の入力変換');
 }
+
+// 個人指示を基本設定に保存
+{
+  const st = structuredClone(state), s0 = baseSetup(st), a = s0.selection[9], gone = s0.selection[17];
+  const saved = saveBaseSetup(st, { ...s0, instr: { [a]: { shoot: 1 }, [gone]: { mark: 3 } } });
+  assert.deepEqual(saved.club.tactics[0].instr, { [a]: { shoot: 1 }, [gone]: { mark: 3 } });
+  assert.deepEqual(checkState(saved), []);
+  assert.deepEqual(baseSetup(saved).instr, { [a]: { shoot: 1 }, [gone]: { mark: 3 } });
+  assert.equal(baseSetup(st).instr, undefined); // 指示なしは従来どおり（キーなし）
+  assert.deepEqual(prepareFriendly(saved, baseSetup(saved)).input.teams[0].players[9].instr, { shoot: 1 });
+  // 控えから外した選手の指示は、保存・読み込みで消える
+  const sel = baseSetup(saved).selection.slice(); sel[17] = Object.keys(saved.persons).find(id => saved.persons[id].school === saved.ownSchool && !sel.includes(id) && saved.persons[id].play) ;
+  if (sel[17]) { const again = saveBaseSetup(saved, { ...baseSetup(saved), selection: sel }); assert.equal(again.club.tactics[0].instr[gone], undefined); }
+  assert.throws(() => saveBaseSetup(st, { ...s0, instr: { [a]: { shoot: 5 } } }), /個人指示/);
+  console.log('OK 個人指示の基本設定への保存');
+}

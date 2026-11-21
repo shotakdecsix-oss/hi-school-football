@@ -59,6 +59,7 @@ function mount() { // 画質を変えるときは canvas ごと作り直す（�
   $('stage').append(cv);
   try {
     view = createView3D(cv, { quality, camera: camId, venue: venueId, sky: { time: skyT, weather: skyW }, onPick: whoRender, onLost: () => { banner = '描画が中断されました（再読み込みしてください）'; } });
+    { const bq = new URLSearchParams(location.search).get('bub'); if (bq) view.setBubbleLevel(bq); } // ?bub=all|few|none
     { const kq = new URLSearchParams(location.search).get('kits'); if (kq) { const [a, b] = kq.split(',').map((x) => '#' + x); import('../data/kits.js').then(({ matchKits }) => view.setKits(matchKits([{ main: a, alt: '#ffffff', ...(new URLSearchParams(location.search).get('pat') ? { mainPat: 'v', mainSub: '#ffffff' } : {}) }, { main: b, alt: '#1d1d1d', ...(new URLSearchParams(location.search).get('pat') ? { mainPat: new URLSearchParams(location.search).get('pat'), mainSub: '#ffd60a' } : {}) }], 0))); } } // 例: ?kits=ffcf33,f2c200（近い色→相手がアウェー色に）
     if (new URLSearchParams(location.search).get('names')) { const NM = ['山田','佐藤','鈴木','高橋','田中','伊藤','渡辺','中村','小林','加藤','吉田']; view.setNames(Array.from({ length: 22 }, (_, k) => ({ no: (k % 11) + 1, name: NM[k % 11] + ' 太郎' }))); }
   } catch (e) {

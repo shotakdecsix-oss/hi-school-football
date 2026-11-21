@@ -15,10 +15,11 @@ export function Pitch3D({ frame, trail, events, cues, colors, players, onReplay 
   cb.current = onReplay; // 親の関数は描画のたびに替わるので、最新のものを ref から呼ぶ
   useEffect(() => { api.current?.setEvents(events); }, [events, frame]); // エンジンのイベント記録を動き・自動カメラへ
   useEffect(() => { if (cues && cues.length) api.current?.addCues(cues); }, [cues]); // 選手の吹き出し（エンジンの演出キュー）
-  const [nm, setNm] = useState(() => load3d('names', 'all'));
+  const [nm, setNm] = useState(() => load3d('names', 'all')), [bl, setBl] = useState(() => load3d('bub', 'all'));
   const nameList = (players || []).flat().map(p => p ? { no: p.no, name: p.name } : null), nameKey = JSON.stringify(nameList);
   const [opts, setOpts] = useState(null), [err, setErr] = useState(''), [sel, setSel] = useState(-1), [hint, setHint] = useState(true);
   useEffect(() => { api.current?.setNames(nameList); api.current?.setNameMode(nm); }, [nameKey, nm, opts]); // 選手名（交代で替わる）
+  useEffect(() => { api.current?.setBubbleLevel(bl); }, [bl, opts]); // 吹き出しの量
   useEffect(() => { if (colors) api.current?.setKits(colors); }, [colors, opts]); // ユニフォームの色（学校ごと）
   useEffect(() => {
     const r = feed.current, now = performance.now();
@@ -55,6 +56,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, players, onReplay 
     <div class="pitch3d-tools">${opts ? html`
       <select aria-label="カメラ" value=${cam} onChange=${e => { const v = e.currentTarget.value; camRef.current = v; setCam(v); save3d('cam', v); api.current?.setCamera(v); }}>${opts.cams.map(([id, name]) => html`<option value=${id}>${name}</option>`)}</select>
       <select aria-label="選手名" value=${nm} onChange=${e => { const v = e.currentTarget.value; setNm(v); save3d('names', v); }}><option value="all">名前:全員</option><option value="own">名前:自校</option><option value="none">名前:なし</option></select>
+      <select aria-label="吹き出し" value=${bl} onChange=${e => { const v = e.currentTarget.value; setBl(v); save3d('bub', v); }}><option value="all">吹き出し:すべて</option><option value="few">吹き出し:少なめ</option><option value="none">吹き出し:なし</option></select>
       <select aria-label="画質" value=${q} onChange=${e => { const v = +e.currentTarget.value; setQ(v); save3d('q', v); }}>${opts.quals.map((n, i) => html`<option value=${i}>画質${n}</option>`)}</select>
       ${rp ? html`<button onClick=${() => api.current?.stopReplay()}>リプレイ中 ▶| スキップ</button>` : goal ? html`<button onClick=${() => api.current?.startReplay()}>⏪ ゴールをもう一度</button>` : null}
       ${sel >= 0 ? html`<button onClick=${() => { api.current?.setSelected(-1); setSel(-1); }}>目線: ${who(sel)} ✕</button>` : null}` : null}</div>

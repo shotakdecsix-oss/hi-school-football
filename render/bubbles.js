@@ -7,6 +7,7 @@ const MAX_LIVE = 3, LIFE = 1.7, LATE_T = 60; // 同時に出す数・表示の�
 const FONT = '700 34px "Hiragino Sans","Yu Gothic","Noto Sans JP","Meiryo",sans-serif';
 
 export function makeBubbles(T, scene, cam) {
+  let level = 'all'; // 'all' すべて・'few' 少なめ（重要度 2 以上＝シュート・スルーパス・クロス・特性・気質・結果）・'none' なし
   const q = [], live = [], cache = new Map(), geoCache = new Map();
   function tex(text, style) {
     const key = style + '|' + text; let e = cache.get(key); if (e) return e;
@@ -30,7 +31,8 @@ export function makeBubbles(T, scene, cam) {
   }
   const drop = (L) => { scene.remove(L.mesh); L.m.dispose(); };
   return {
-    push(list) { for (const c of list) { const b = bubbleOf(c); if (b) q.push({ t: c[0], p: c[3], ...b }); } },
+    push(list) { if (level === 'none') return; for (const c of list) { const b = bubbleOf(c); if (b && (level === 'all' || b.pri >= 2)) q.push({ t: c[0], p: c[3], ...b }); } },
+    setLevel(v) { level = v === 'few' || v === 'none' ? v : 'all'; if (level === 'none') this.clear(); else if (level === 'few') { for (let i = q.length - 1; i >= 0; i--) if (q[i].pri < 2) q.splice(i, 1); for (let k = live.length - 1; k >= 0; k--) if (live[k].pri < 2) { drop(live[k]); live.splice(k, 1); } } },
     clear() { q.length = 0; for (const L of live) drop(L); live.length = 0; },
     // curT: 表示中のコマの tick。pos(i) → {x, z}（three の座標）。headY: 頭の上の高さ（m）
     update(curT, dt, pos, headY = 2.7) {

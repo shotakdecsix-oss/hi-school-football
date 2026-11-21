@@ -597,6 +597,7 @@ export function createView3D(canvas, opt = {}) {
     setNameMode(v) { nmt.setMode(v); }, // 'all'|'own'|'none'
     addCues(list) { if (list && list.length) bub.push(list); }, // 演出キュー（engine/cue.js の drainCues の結果）を吹き出しに。試合の結果には影響しない
     clearCues() { bub.clear(); },
+    setBubbleLevel(v) { bub.setLevel(v); }, // 'all'|'few'|'none'
     setEvents(log) { if (!log) return; if (log.length < st.evN) { st.evN = 0; st.evq.length = 0; } for (let i = st.evN; i < log.length; i++) st.evq.push(log[i]); st.evN = log.length; }, // エンジンのイベント記録（追記されるだけの配列）。新しい分を動きに使う
     setCamera(id) { if (CAMERAS.some((c) => c.id === id) && id !== st.cam) { st.cam = id; resetUser(); st.snap = true; } },
     getCamera: () => st.cam,

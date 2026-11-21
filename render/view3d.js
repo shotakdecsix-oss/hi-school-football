@@ -9,7 +9,7 @@ import { buildSky, normSky } from './sky.js';
 import { makeNameTags } from './nametags.js';
 import { makeBubbles } from './bubbles.js';
 import { makeSweat } from './sweat.js';
-import { motionClock, strideLength } from './motion.js';
+import { motionClock, strideLength, appendFrames } from './motion.js';
 import { createFootwork } from './footwork.js';
 import { HEAD_K, DIM, loft, bake, torsoGeo, pelvisGeo, thighGeo, shankGeo, bootGeo, armUpGeo, armLowGeo, headGeo, hairParts, headBits, faceTex, setExpression, numberTex, lookOf } from './looks.js';
 
@@ -586,13 +586,13 @@ export function createView3D(canvas, opt = {}) {
         return;
       }
     }
-    if (st.recT !== cur.t) { st.rec.push(cur); st.recT = cur.t; while (st.rec.length > 2 && st.rec[0].t < cur.t - 700) st.rec.shift(); }
     if (st.rpWait > 0 && (st.rpWait -= sdt) <= 0 && opt.replay !== false) startReplay();
     // 先読み用に、表示を約0.3秒（LA tick）遅らせる。細かく進めているときだけ。早送りでは遅らせない
     const B = st.buf, Tn = prev.t + u * (cur.t - prev.t), fine = (cur.t - prev.t) * DT < 0.2;
-    if (!B.length || cur.t < B[B.length - 1].t) { B.length = 0; st.dispT = -1; st.lastTn = -1; }
-    if (!B.length) B.push(prev);
-    if (B[B.length - 1].t < cur.t) { B.push(cur); if (B.length > 60) B.shift(); }
+    if (!B.length || (st.lastTn >= 0 && Tn < st.lastTn)) { B.length = 0; st.dispT = -1; st.lastTn = -1; }
+    appendFrames(B, [prev, cur]);
+    for (const f of B) if (f.t > st.recT && f.t <= cur.t) { st.rec.push(f); st.recT = f.t; }
+    while (st.rec.length > 2 && st.rec[0].t < cur.t - 700) st.rec.shift();
     const dT = st.lastTn >= 0 ? Tn - st.lastTn : 0; st.lastTn = Tn;
     if (!fine || st.dispT < 0 || dT < 0) { st.dispT = Tn; st.stall = 0; }
     else if (dT > 0) { const lag = Tn - st.dispT; st.dispT += dT * (lag < LA - 0.5 ? 0.75 : lag > LA + 1 ? 1.4 : 1); st.stall = 0; } // 遅れが足りなければゆっくり、多ければ速く
@@ -605,6 +605,7 @@ export function createView3D(canvas, opt = {}) {
   }
   return {
     update, resize, startReplay, stopReplay, setVenue, setSky,
+    addFrames(frames) { appendFrames(st.buf, frames); }, // UIが受け取った20Hzの途中コマ（読み取りのみ）
     setLooks(list) { if (!Array.isArray(list)) return; for (let i = 0; i < 22; i++) { const d = list[i]; if (d) dress(pl[i], lookOf(d.seed >>> 0, d.h || 175, d.w || 0, d.no | 0)); } }, // 選手ごとの見た目 [{seed:顔の種, h:身長cm, w:体重kg, no:背番号} ×22]（エンジンの選手番号の順）
     setExpression(smile, open) { for (const p of pl) face(p, smile, open); }, // 全員の表情（確認用。smile -1〜1・open 0〜1）
     isReplay: () => !!st.rp, hasGoal: () => st.lastGoal >= 0,

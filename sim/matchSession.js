@@ -75,7 +75,7 @@ export class MatchSession {
   advance(until, stops = {}, trail = 0) {
     const before = performance.now(), frames = [], n = until - this.match.t;
     let stop = null;
-    if (trail > 0 && Number.isFinite(until) && n >= 4) {
+    if (trail > 0 && Number.isFinite(until) && n >= 2) {
       const k = Math.ceil(n / trail);
       for (let t = this.match.t + k; t < until; t += k) { stop = run(this.match, t, stops); frames.push(frameLite(this.match)); if (stop) break; }
     }

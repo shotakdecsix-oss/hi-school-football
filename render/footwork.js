@@ -41,9 +41,10 @@ export function createFootwork() {
     for (let i = 0; i < 2; i++) {
       const right = i === 1, step = p.steps[i], side = (right ? 1 : -1) * DIM.hipZ * sx;
       const phase = ((p.ph / TAU + i * 0.5) % 1 + 1) % 1;
-      // キック中の軸足は歩調の周期をまたいでも同じ位置に保つ。
-      const cycle = strikeNow && right !== strike.right ? `kick:${strike.time}` : Math.floor(p.ph / TAU + i * 0.5);
-      const support = !moving || phase < stance || !!(strikeNow && right !== strike.right);
+      // 接触の前後だけ軸足を固定。走りながらの振りかぶり全体を固定すると脚が届かない。
+      const plantStrike = strikeNow && right !== strike.right && Math.abs(time - strike.time) <= Math.min(0.055, 0.28 / Math.max(1, speed));
+      const cycle = plantStrike ? `kick:${strike.time}` : Math.floor(p.ph / TAU + i * 0.5);
+      const support = !moving || phase < stance || !!plantStrike;
       const cx = p.x - s * side, cz = p.z + c * side, sole = 0.086 * sy;
       if (support) {
         if (!step.locked || step.cycle !== cycle) { step.x = cx + (moving ? dx * ahead : 0); step.z = cz + (moving ? dz * ahead : 0); step.yaw = p.h; step.cycle = cycle; }

@@ -28,6 +28,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, players, onReplay 
     if (frame === r.last) return;
     if (r.at) r.gap = Math.min(0.6, Math.max(0.03, (now - r.at) / 1000)) * 0.5 + r.gap * 0.5;
     r.seq = [r.last, ...(trail || []), frame]; r.last = frame; r.at = now;
+    api.current?.addFrames(r.seq); // 描画が遅く、次のRAFより先に別の返事が届いても保持する
   }, [frame]);
   useEffect(() => { const t = setTimeout(() => setHint(false), 7000); return () => clearTimeout(t); }, []);
   useEffect(() => { // 画質を変えると canvas ごと作り直す（アンチエイリアスは作るときにしか決められない）
@@ -42,9 +43,11 @@ export function Pitch3D({ frame, trail, events, cues, colors, players, onReplay 
         view = createView3D(cv, { quality: q, camera: camRef.current, onPick: setSel, onGoal: () => setGoal(true), onReplay: on => { setRp(on); cb.current?.(on); }, onLost: () => setErr('3Dの描画が中断されました。2Dに切り替えてください') });
         api.current = view; window.view3d = view; // 確認用
         setOpts({ cams: CAMERAS.map(c => [c.id, c.name]), quals: QUALITY.map(x => x.name) });
-        let last = performance.now();
+        let last = performance.now(), buffered = null;
         const loop = now => {
-          const r = feed.current, { a, b, u } = sampleFrames(r.seq, r.at ? (now - r.at) / 1000 / r.gap : 1);
+          const r = feed.current;
+          if (buffered !== r.seq) { view.addFrames(r.seq); buffered = r.seq; }
+          const { a, b, u } = sampleFrames(r.seq, r.at ? (now - r.at) / 1000 / r.gap : 1);
           // 動作も表示中の試合時刻から進める。通信待ち・停止中は足踏みしない。
           view.update(a, b, u, (now - last) / 1000);
           last = now; raf = requestAnimationFrame(loop);

@@ -2,6 +2,16 @@
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const TAU = Math.PI * 2;
 
+// 描画で間引かれても、先読みとリプレイには受信した途中コマを残す。
+export function appendFrames(buffer, frames, limit = 120) {
+  for (const f of frames) {
+    const last = buffer[buffer.length - 1];
+    if (!last || f.t > last.t) buffer.push(f);
+    else if (f.t === last.t) buffer[buffer.length - 1] = f;
+  }
+  if (buffer.length > limit) buffer.splice(0, buffer.length - limit);
+}
+
 // コマの枚数ではなく、試合のtickに比例して補間する（間引いたtrailにも対応）。
 export function sampleFrames(seq, progress) {
   const first = seq[0], last = seq[seq.length - 1];
@@ -25,7 +35,8 @@ export function motionClock() {
       const dt = last === null ? 0 : (t - last) / 20;
       const reset = last === null || dt < 0 || dt > 5;
       last = t;
-      return { dt: reset ? 0 : dt, reset };
+      // 大きな前進でも歩調は進める（×180/×600や描画落ち）。姿勢・接地点だけをリセット。
+      return { dt: Math.max(0, dt), reset };
     },
   };
 }

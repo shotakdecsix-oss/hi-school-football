@@ -17,18 +17,30 @@ try {
       ball: mode === 'run' ? [0, 1, 0] : [.45 + after * .55, .13, 0], scn: Array(22).fill(0), sta: Array(22).fill(1) };
   };
   let prev = frame(0), cur;
-  for (let t = 1; t <= (mode === 'run' ? 40 : 34); t++) {
-    cur = frame(t); view.update(prev, cur, 1, .05, 1); prev = cur;
+  const packet = +(args.get('packet') ?? 2);
+  for (let t = packet; t <= (mode === 'run' ? 40 : 34); t += packet) {
+    cur = frame(t);
+    view.addFrames(Array.from({ length: packet }, (_, i) => frame(t - packet + i + 1)));
+    view.update(prev, cur, 1, packet / 20, packet); prev = cur;
   }
   // 走行は停止位置へ追い付いてから検査。キックは接触直前のコマを撮る。
   if (mode === 'run') for (let i = 0; i < 15; i++) view.update(frame(cur.t - 1), cur, 1, .05, 1);
   const before = view.motionInfo(1).phase;
   if (mode === 'run') for (let i = 0; i < 10; i++) view.update(frame(cur.t - 1), cur, 1, .05, 1);
   if (view.motionInfo(1).phase !== before) throw new Error('停止中に歩調が進んだ');
+  let replayStrike = false;
+  if (mode === 'kick' && +(args.get('q') ?? 1) > 0) {
+    if (!view.motionInfo(1).strike) throw new Error('×2の先読みキックが出ない');
+    if (!view.startReplay(29)) throw new Error('リプレイ用コマがない');
+    for (let n = 0; n < 100 && !replayStrike; n++) {
+      view.update(cur, cur, 1, .05, 1); replayStrike = !!view.motionInfo(1).strike;
+    }
+    if (!replayStrike) throw new Error('リプレイのキックが出ない');
+  }
   const info = view.motionInfo(1), planted = info.feet?.filter(f => f.planted) || [];
   if (+(args.get('q') ?? 1) > 0 && mode === 'run' && !info.feet) throw new Error('接地処理が動いていない');
   if (planted.some(f => !Number.isFinite(f.error))) throw new Error('接地座標が不正');
-  window.motionReview = { mode, info, stats: view.stats(), paused: true };
+  window.motionReview = { mode, packet, replayStrike, info, stats: view.stats(), paused: mode === 'run' };
   output.textContent = 'PASS ' + JSON.stringify(window.motionReview);
 } catch (e) { output.textContent = 'FAIL ' + e.stack; }
 </script></html>

@@ -1,20 +1,36 @@
 import assert from 'node:assert/strict';
 import * as T from '../../render/vendor/three.min.js';
 import { DIM } from '../../render/looks.js';
-import { sampleFrames, motionClock, strideLength, TAU, legAngles, strikePose } from '../../render/motion.js';
+import { sampleFrames, appendFrames, motionClock, strideLength, TAU, legAngles, strikePose } from '../../render/motion.js';
 import { createFootwork } from '../../render/footwork.js';
+import { MatchSession } from '../matchSession.js';
+import { newGame } from '../state.js';
+import { baseSetup, prepareFriendly } from '../friendly.js';
+
+// ×2でも中間tickが届き、描画の間引きで消えない。分割実行で試合結果を変えない。
+const state = newGame(100006), input = prepareFriendly(state, baseSetup(state)).input;
+const detailed = new MatchSession(input), plain = new MatchSession(input), buffer = [];
+for (let t = 2; t <= 40; t += 2) {
+  const v = detailed.advance(t, {}, 16); plain.advance(t);
+  assert.ok(v.trail.some(f => f.t === t - 1));
+  appendFrames(buffer, [...v.trail, v.frame]);
+}
+assert.deepEqual(buffer.map(f => f.t), Array.from({ length: 40 }, (_, i) => i + 1));
+const { digestMatch } = await import('../../engine/match.js');
+assert.equal(digestMatch(detailed.match), digestMatch(plain.match));
 
 // 同じ試合秒へ到達した時点の歩調は、描画FPS・再生倍率によらない。停止中は進まない。
 function travel(rate, fps) {
   const clock = motionClock(); let phase = 0;
-  for (let n = 0; n <= fps * 2 / rate; n++) phase += clock.step(n / fps * rate * 20).dt * 6 / strideLength(6) * TAU;
+  for (let n = 0; n <= Math.floor(fps * 20 / rate); n++) phase += clock.step(n / fps * rate * 20).dt * 6 / strideLength(6) * TAU;
+  phase += clock.step(400).dt * 6 / strideLength(6) * TAU;
   const before = phase;
-  for (let n = 0; n < 100; n++) phase += clock.step(40).dt * 6 / strideLength(6) * TAU;
+  for (let n = 0; n < 100; n++) phase += clock.step(400).dt * 6 / strideLength(6) * TAU;
   assert.ok(Math.abs(phase - before) < 1e-10);
   return phase;
 }
-for (const [rate, fps] of [[1, 30], [2, 60], [10, 60], [60, 60]]) assert.ok(Math.abs(travel(rate, fps) - travel(1, 60)) < 1e-9);
-const c = motionClock(); c.step(200); assert.equal(c.step(100).reset, true); assert.equal(c.step(100000).dt, 0);
+for (const [rate, fps] of [[1, 30], [2, 60], [5, 60], [10, 60], [30, 60], [60, 60], [180, 60], [600, 60]]) assert.ok(Math.abs(travel(rate, fps) - travel(1, 60)) < 1e-9);
+const c = motionClock(); c.step(200); assert.equal(c.step(100).reset, true); assert.ok(c.step(100000).dt > 0);
 
 // 不均等な途中コマ・重複コマでも試合時刻に比例する。
 const seq = [{ t: 0 }, { t: 1 }, { t: 5 }, { t: 20 }, { t: 20 }];
@@ -72,6 +88,20 @@ for (const right of [false, true]) for (const heading of [0, .8, Math.PI]) for (
 }
 assert.equal(strikePose({ time: 1 }, 1).weight, 1);
 assert.equal(strikePose({ time: 1 }, 2), null);
+// 走りながらの接触でも、軸足を長く固定して届かなくしない。
+for (const speed of [3, 6, 8]) {
+  const p = figure(), feet = createFootwork(), positions = [];
+  p.strike = { time: 1, bx: .45, bz: .13, bh: 0, right: true, dx: 1, dz: 0 };
+  const window = Math.min(.05, .27 / speed);
+  for (let n = 0; n <= 10; n++) {
+    const time = 1 - window + window * 2 * n / 10;
+    p.x = (time - 1) * speed; p.ph = time * speed / strideLength(speed) * TAU;
+    prepare(p); feet.update(p, { vx: speed, vz: 0, speed, time });
+    const f = p.footDebug[0]; assert.ok(f.planted && !f.limited);
+    positions.push([f.x, f.y, f.z]);
+  }
+  for (const xyz of positions) assert.ok(Math.hypot(...xyz.map((v, k) => v - positions[0][k])) < .001);
+}
 for (const target of [[100, -1, 2], [0, 0, 0], [.3, -.6, -.2]]) {
   const a = legAngles(...target, DIM.thigh, DIM.shank);
   assert.ok([a.hip, a.side, a.knee].every(Number.isFinite));

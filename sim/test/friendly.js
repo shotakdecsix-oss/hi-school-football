@@ -74,7 +74,7 @@ console.log('OK 結果の保存/読込/再生・壊れた入力拒否・二重�
   assert.deepEqual(schoolKit(null, 's9'), schoolKit(null, 's9'));
   const part = matchKits([{ main: '#ffcf33', alt: '#8fd3ff', mainShorts: '#1d1d1d', mainSocks: '#ffffff' }, { main: '#2a2a9a', alt: '#fff' }], 0);
   assert.equal(part[0].shorts, '#1d1d1d'); assert.equal(part[0].socks, '#ffffff'); assert.equal(schoolKit({ kit: { main: '#ffffff', alt: '#000000', mainShorts: 'zzz' } }).mainShorts, undefined);
-  const pt = matchKits([{ main: '#e8453c', alt: '#fff', mainPat: 'v', mainSub: '#ffffff' }, { main: '#1f2d6b', alt: '#fff' }], 0)[0];
+  const pt = matchKits([{ main: '#e8453c', alt: '#ffffff', mainPat: 'v', mainSub: '#ffffff' }, { main: '#1f2d6b', alt: '#ffffff' }], 0)[0];
   assert.equal(pt.pat, 'v'); assert.equal(pt.sub, '#ffffff'); assert.equal(schoolKit({ kit: { main: '#ffffff', alt: '#000000', mainPat: 'zz' } }).mainPat, undefined);
   const { actorsSvg } = await import('../../render/view2d.js'); const { frame, createMatch } = await import('../../engine/match.js');
   assert.ok(actorsSvg(frame(createMatch(session.input)), false, { colors: near }).includes('fill="#ffcf33"'), '2Dにもチームの色が出る');

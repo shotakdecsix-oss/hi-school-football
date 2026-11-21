@@ -3,6 +3,8 @@
 // 全員が同じゴール（+x）へ蹴る。蹴らない選手はセンターサークルで待つ。
 import { NP, HL, GOAL_HW, BALL_R, PEN_X, DT, F_B, I, PHASE, EV, ACT } from './consts.js';
 import { AB, NAB } from './abil.js';
+import { K_TR_PK } from './geom.js';
+import { TRAIT_BIT } from '../data/traits.js';
 import { stepBall, BALL_EV } from './ball.js';
 import { movePlayers, touches } from './brain.js';
 import { f4, normal4, hash4 } from './core/rng.js';
@@ -23,7 +25,7 @@ const ANG0 = 0.15; // キックの向きのばらつき（rad）= ANG0 − 0.006
 export function pkOrder(m) {
   const o = new Uint8Array(NP);
   for (let k = 0; k < 2; k++) {
-    const s = [], sc = (q) => m.ab[(k * 11 + q) * NAB + AB.SHT] + 0.5 * m.ab[(k * 11 + q) * NAB + AB.CMP];
+    const s = [], sc = (q) => m.ab[(k * 11 + q) * NAB + AB.SHT] + 0.5 * m.ab[(k * 11 + q) * NAB + AB.CMP] + ((m.trt[k * 11 + q] & TRAIT_BIT.pk_master) ? K_TR_PK : 0);
     for (let q = 1; q < 11; q++) s.push(q);
     s.sort((a, b) => (m.N[I.CARD + k * 11 + b] === 2 ? -1e9 : sc(b)) - (m.N[I.CARD + k * 11 + a] === 2 ? -1e9 : sc(a)) || a - b); // 退場した選手は最後（v31）
     s.push(0);
@@ -120,7 +122,7 @@ export function stepPK(m) {
 function takeKick(m) {
   const { N, F, ab, seed, t, tx, ty, pc } = m;
   const i = N[I.TAKER], kk = N[I.PKK], g = (1 - kk) * 11, A = i * NAB, B = g * NAB, n = N[I.PKN], first = N[I.PKF];
-  const sht = ab[A + AB.SHT], cmp = ab[A + AB.CMP];
+  const sht = ab[A + AB.SHT] + ((m.trt[i] & TRAIT_BIT.pk_master) ? K_TR_PK : 0), cmp = ab[A + AB.CMP]; // PK職人は精度が上がる（v38）
   const na = taken(n + 1, first, 0), nb = taken(n + 1, first, 1), g0 = N[I.PKG], g1 = N[I.PKG + 1];
   const tense = pkDecided(na, nb, g0 + (kk === 0 ? 1 : 0), g1 + (kk === 1 ? 1 : 0)) >= 0 || pkDecided(na, nb, g0, g1) >= 0 ? 1 : 0; // 決めても外しても決着
   const nerv = (0.25 + 0.5 * tense) * (1 - cmp / 25); // 緊張によるばらつきの増え方（落ち着きで減る）

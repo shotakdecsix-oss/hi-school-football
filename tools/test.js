@@ -15,6 +15,7 @@ import { AB, NAB, abVec, effVec } from '../engine/abil.js';
 import { sampleInput } from '../engine/sample.js';
 import { stepBall } from '../engine/ball.js';
 import { FULL_TICKS, HALF_TICKS, HL, HW, NP, I, PHASE, EV, F_B, F_R, F_STA, F_PASS, F_LEN, F_LEN_P, F_FACE, F_SCN, N_LS, N_LEN, NEVER_SEEN, BALL_R, PRED_N, PRED_TICKS, DT, PA_D, PA_HW, SP, ST, ST_N, ACT, dirOf } from '../engine/consts.js';
+import { K_TR_LF, K_TR_FK } from '../engine/geom.js';
 import { decide, lureOf, offsideLine, lobSafe, aerialP, setOffsideMask } from '../engine/decide.js';
 import { seeAt, seeAll, senseAt, memOf, blindOf, fovOf, lagOf, look, refreshFace } from '../engine/percept.js';
 import { TACTICS, normTactics } from '../data/tactics.js';
@@ -1660,6 +1661,32 @@ await test('famlink: 戦術浸透・連携（v38）— 不正な入力は例外�
   run(sub, 8 * 60 * 20); const sn = snapshot(sub); run(sub, 12 * 60 * 20); const da = digestMatch(sub);
   restore(sub, sn); run(sub, 12 * 60 * 20); assert.equal(digestMatch(sub), da, '交代のあとの保存→復元→再開が通しと一致');
   return '入力・効き・交代・復元OK';
+});
+await test('traits: プレー特性・個人指示（v38）— 不正な入力は例外・空は従来と同じ・能力の上乗せ・残る/マーク指定/ロングスローが働く・交代と保存復元で同じ', () => {
+  const withP = (seed, f) => { const inp = sampleInput(seed, OPT); f(inp.teams[0]); return createMatch(inp); };
+  for (const bad of [(T) => { T.players[3].traits = ['nope']; }, (T) => { T.players[3].traits = ['long_shot', 'one_touch', 'cut_in', 'hold_ball', 'long_feed']; }, (T) => { T.players[3].instr = { stay: 2 }; }, (T) => { T.players[3].instr = { mark: 11 }; }, (T) => { T.players[3].instr = { mark: 1.5 }; }]) assert.throws(() => withP(1, bad), '不正な特性・個人指示は例外');
+  assert.throws(() => createMatch(Object.assign(sampleInput(1, OPT), { importance: 2 })), 'importance は 0〜1');
+  { const x = withP(2, (T) => { for (const p of T.players) { p.traits = []; p.instr = {}; } }), y = mk(2); run(x, 60 * 20); run(y, 60 * 20); assert.equal(digestMatch(x), digestMatch(y), '空の特性・個人指示は従来と同じ'); }
+  { const a = withP(3, (T) => { T.players[5].traits = ['long_feed', 'free_kick']; }), b = mk(3);
+    assert.equal(a.ab[5 * NAB + AB.LNG] - b.ab[5 * NAB + AB.LNG], K_TR_LF, 'ロングフィード: ロングキック +3'); assert.equal(a.ab[5 * NAB + AB.SET] - b.ab[5 * NAB + AB.SET], K_TR_FK, '無回転FK: セットプレー +4'); assert.ok(a.trt[5] !== 0 && b.trt[5] === 0); }
+  // 残る: 後ろに残る選手は、走る役（RUN）にならない
+  const runTicks = (setup) => { const m = withP(4, setup); let n = 0; while (m.t < 4 * 60 * 20 && stepMatch(m)) for (let q = 1; q < 11; q++) if (m.act[q] === ACT.RUN) n++; return n; };
+  const r0 = runTicks(() => {}), rS = runTicks((T) => { for (let q = 1; q < 11; q++) T.players[q].instr = { stay: -1 }; });
+  assert.ok(r0 > 50 && rS === 0, `残る: 走る役にならない（${rS} 対 ${r0}）`);
+  // マーク指定: 相手がボールを持つとき、指名した相手を付いて守る
+  { const m = withP(5, (T) => { T.players[2].instr = { mark: 9 }; }); let def = 0, on = 0;
+    while (m.t < 6 * 60 * 20 && stepMatch(m)) if (m.N[I.OWN] >= 11 && m.act[2] !== ACT.PRESS && m.act[2] !== ACT.COVER && m.act[2] !== ACT.CHASE && m.act[2] !== ACT.RECV) { def++; if (m.act[2] === ACT.MARK && m.tgt[2] === 11 + 9) on++; }
+    assert.ok(def > 200 && on / def > 0.6, `マーク指定: 指名した相手を付いて守る（${on}/${def}）`); }
+  // ロングスロー: 敵陣のスローインは、この特性の選手が投げる
+  { let att = 0, byT = 0;
+    for (let seed = 1; seed <= 10; seed++) { const m = withP(seed, (T) => { T.players[5].traits = ['long_throw']; }); let ll = 0;
+      while (m.t < 30 * 60 * 20 && stepMatch(m)) for (; ll < m.log.length; ll++) { const e = m.log[ll]; if (e[1] === EV.RESTART && e[2] === SP.THROW && m.team[m.N[I.TAKER]] === 0 && m.F[F_R] * dirOf(m.N, 0) > HL - 38) { att++; if (m.N[I.TAKER] === 5) byT++; } } }
+    assert.ok(att >= 6 && byT >= att * 0.7, `ロングスロー: 敵陣のスローインはこの選手が投げる（${byT}/${att}）`); }
+  // 交代（控えが特性・個人指示付き）と保存復元
+  const sbInp = sampleInput(6, OPT); sbInp.teams[0].players[9].traits = ['one_touch']; sbInp.teams[0].bench[6].traits = ['long_shot', 'hold_ball']; sbInp.teams[0].bench[6].instr = { shoot: 0.5, free: 1 }; sbInp.changes = (sbInp.changes || []).concat([{ t: 4 * 60 * 20, k: 0, type: 'sub', slot: 9, bench: 6 }]); const sb = createMatch(sbInp);
+  run(sb, 7 * 60 * 20); assert.ok(sb.trt[9] !== 0 && sb.ins[9 * 4 + 1] === 0.5, '交代で入った選手の特性・個人指示に替わる'); const sn = snapshot(sb); run(sb, 11 * 60 * 20); const da = digestMatch(sb);
+  restore(sb, sn); run(sb, 11 * 60 * 20); assert.equal(digestMatch(sb), da, '交代のあとの保存→復元→再開が通しと一致');
+  return '入力・上乗せ・残る・マーク・ロングスロー・交代復元OK';
 });
 await test('ten: 退場時の領域（v34）— 退場者の領域は近い味方2人が引き継ぐ・指定した表（zones10）が使われる・復元で同じ', () => {
   const Z = buildZones('4-4-2'), r = 9, Zg = zonesMinus(Z, 1 << r);

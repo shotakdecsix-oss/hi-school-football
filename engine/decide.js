@@ -6,9 +6,10 @@ import { AB, NAB, GK_ANCHOR } from './abil.js';
 import { ROLE } from '../data/formations.js';
 import { normal4, f4 } from './core/rng.js';
 import { atan2, cos, sin, log, exp, clamp } from './core/math.js';
-import { xt, xtA, xgAt, groundPass, lobPlan, rollRoom, timeToCover, timeToCoverV, touchMean, otErr, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CS, K_LK_Q, K_LK_S, R_AIR, SG_AIR, airScore, airScoreGK } from './geom.js';
+import { xt, xtA, xgAt, groundPass, lobPlan, rollRoom, timeToCover, timeToCoverV, touchMean, otErr, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CS, K_LK_Q, K_LK_S, K_IN_SH, K_IN_PB, K_TR_LS, K_TR_OT, K_TR_HB, K_TR_CI, R_AIR, SG_AIR, airScore, airScoreGK } from './geom.js';
 import { seeAll } from './percept.js';
 import { markTouch, receiveBook } from './touchlog.js';
+import { TRAIT_BIT } from '../data/traits.js';
 
 const LOSS_W = 0.75; // ボールを失ったとき、相手がそこから得る価値の重み
 const KEEP = 0.008; // ボールを持ち続けること自体の価値（失うと同じ分を失う）
@@ -317,7 +318,8 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
   const { px, py, vx, vy, team, slot, role, ab, vmax, acc, F, N, t, seed } = m;
   const k = team[i], dir = dirOf(N, k), A = i * NAB, gk = slot[i] === 0, j0 = k * 11, o0 = (1 - k) * 11;
   if (ot && gk) return false;
-  const oE = ot ? otErr(ab[A + AB.TRP], ab[A + AB.CMP], ab[A + AB.HED], ot.vb, ot.bz) : 1; // 止めずに蹴るときの、蹴りの誤差の倍率
+  const trI = m.trt[i], inS = m.ins[i * 4 + 1]; // 特性のビット・個人指示 シュート(+)/パス(-)優先（v38）
+  const oE = (ot ? otErr(ab[A + AB.TRP], ab[A + AB.CMP], ab[A + AB.HED], ot.vb, ot.bz) : 1) * ((trI & TRAIT_BIT.one_touch) ? 0.97 : 1); // 止めずに蹴るときの、蹴りの誤差の倍率
   const sp = N[I.SETP]; // 再開（スローイン・ゴールキック・コーナー・フリーキック）の最初のプレーか。蹴るだけで、運ぶ・クリアはしない（直接フリーキックは撃てる。ペナルティは必ず撃つ）
   const shtA = sp === SP.DFK ? 0.5 * (ab[A + AB.SHT] + ab[A + AB.SET]) : ab[A + AB.SHT]; // シュートの能力（直接フリーキックは SHT と セットプレー SET の平均）
   const x = px[i], y = py[i], fx = x * dir, fy = y * dir;
@@ -343,8 +345,9 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
   const lu = lureOf(ap, line); // 擬似カウンター: 相手を誘い込めた度合い（指示がなければ 0）
 
   let bV = -1e9, bt = 0, bj = -1, bdx = 0, bdy = 0, bpc = 0.5, bdist = 0, tag = 0, ob = 0, crossing = false, bcr = false; // ob: ワンタッチの加点 OT_B
+  const pBon = -K_IN_PB * inS - ((trI & TRAIT_BIT.hold_ball) ? 0.75 * K_TR_HB : 0), cBon = (trI & TRAIT_BIT.hold_ball) ? K_TR_HB : 0; // パスの加点（パス優先・持ちすぎる）・運ぶ加点（持ちすぎる）
   const consider = (V, type, j, dx, dy, pace, dist) => {
-    const w = V * (1 + sig * normal4(seed, t, i, 100 + tag)) + 0.002 * normal4(seed, t, i, 200 + tag) + ob + sb;
+    const w = V * (1 + sig * normal4(seed, t, i, 100 + tag)) + 0.002 * normal4(seed, t, i, 200 + tag) + ob + sb + (j >= 0 ? pBon : type === 4 ? cBon : 0);
     tag++;
     if (w > bV) { bV = w; bt = type; bj = j; bdx = dx; bdy = dy; bpc = pace; bdist = dist; bcr = crossing; }
   };
@@ -362,7 +365,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
     }
     dx = clamp(dx, -HL + 1.5, HL - 1.5); dy = clamp(dy, -HW + 1.5, HW - 1.5);
     const ex = dx - x, ey = dy - y, D = Math.sqrt(ex * ex + ey * ey);
-    if (D < 3 || D > 55 || (sp === SP.THROW && D > 24)) return;
+    if (D < 3 || D > 55 || (sp === SP.THROW && D > ((trI & TRAIT_BIT.long_throw) ? 36 : 24))) return; // ロングスロー: 最大約36m
     if (sp === SP.CORNER && D > 8 && D < CK_LOB_MIN && !(D <= 26 && st === 1)) return; // コーナー: 近い味方への浮き球はしない（短いコーナーは地面のパス）
     if (cross && (D < CRX_D0 || D > CRX_D1 || HL - dx * dir > CRX_BX || Math.abs(dy) > CRX_BY)) return; // クロス: 落下点はゴール前
     const dfx = dx * dir, dfy = dy * dir, lkv = m.lk[i * NP + j], pd = pressureAt(m, dx, dy, k, aw) * m.sepK[j] * (1 - K_LK_S * lkv); // 受け手が動き出しで離れられる分を見込む（連携が深いと、離れて受けやすい）
@@ -410,7 +413,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
   const otSq = ot ? clamp(1 - OT_SQ * (oE - 1), 0.4, 1) : 1; // 止めずに撃つときの、シュートの見込みの割引（誤差が大きいぶん）
   let tagCarry = 0, sb = 0; // sb: 設定したやり方の加点（候補ごとに、consider の前に入れる）
   const gen = (e, isOT) => { // 選択肢を全部採点する。e=蹴りの誤差の倍率（標準 1）。isOT=止めずに蹴る場合（運ぶ候補は無く、加点 OT_B）
-    pe = pe0 * e; tag = 0; ob = isOT ? OT_B + OT_TB * ap.otK : 0; gkShortP = 0; gkSP[0] = -1; gkS[0] = -1e9; gkS[1] = -1; gkL[0] = -1e9; gkL[1] = -1;
+    pe = pe0 * e; tag = 0; ob = isOT ? OT_B + OT_TB * ap.otK + ((trI & TRAIT_BIT.one_touch) ? K_TR_OT : 0) : 0; gkShortP = 0; gkSP[0] = -1; gkS[0] = -1e9; gkS[1] = -1; gkL[0] = -1e9; gkL[1] = -1;
     for (let j = j0; j < j0 + 11; j++) {
       if (j === i || m.N[I.CARD + j] === 2) continue; // 退場した味方には出せない（v31）
       const jx = px[j], jy = py[j], ddx = jx - x, ddy = jy - y, dd = Math.sqrt(ddx * ddx + ddy * ddy);
@@ -440,18 +443,18 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
 
     // --- シュート ---
     if (!gk && (sp === SP.NONE || sp === SP.DFK)) { // 直接フリーキックからは撃てる
-      const dgx = HL - fx;
+      const dgx = HL - fx, shMin = SHOT_MIN * (inS > 0 ? 1 - 0.4 * inS : 1) * ((trI & TRAIT_BIT.long_shot) ? 0.5 : 1); // 撃つ位置の下限（シュート優先・ミドルを狙うは遠くから撃つ）
       if (dgx > 0.3 && dgx < 32) {
         const shtF = 0.4 + 0.06 * shtA, raw = xgAt(dgx, fy) * shtF; // raw = 位置と能力だけの見込み
         const xg0 = shotQ(m, k, dir, fx, fy, aw ? pressureAt(m, x, y, k, aw) : press, shtF, aw) * (isOT ? otSq : 1); // 相手・圧力を織り込んだ見込み
         const xg = xg0 * (SHOT_LO + (SHOT_HI - SHOT_LO) * clamp((raw - SHOT_X0) / SHOT_XW, 0, 1));
-        if (raw >= SHOT_MIN || sp === SP.PEN) { sb = stBon(false, true); consider(xg * ap.shtK + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); sb = 0; } // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
+        if (raw >= shMin || sp === SP.PEN) { sb = stBon(false, true); consider(xg * ap.shtK * (1 + K_IN_SH * inS) + ((trI & TRAIT_BIT.long_shot) ? K_TR_LS * clamp((dgx - 16) / 10, 0, 1) : 0) + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); sb = 0; } // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
       }
     }
 
     // --- ドリブル（運ぶ）---
     if (isOT) tag = tagCarry; // ワンタッチでは運ばない。次の候補（クリア）の乱数の番号は、標準の候補と同じにそろえる
-    else if (!gk && sp === SP.NONE) { carryOptions(m, i, press, false, (V, dx, dy, pace, dist) => consider(V, 4, -1, dx, dy, pace, dist), aw, !!ot); tagCarry = tag; }
+    else if (!gk && sp === SP.NONE) { carryOptions(m, i, press, false, (V, dx, dy, pace, dist) => consider((trI & TRAIT_BIT.cut_in) && Math.abs(y) > 12 && (dx - x) * dir > 1 ? V + K_TR_CI * clamp((Math.abs(y) - Math.abs(dy)) / 6, 0, 1) : V, 4, -1, dx, dy, pace, dist), aw, !!ot); tagCarry = tag; } // カットイン: 外から中へ運ぶ
 
     // --- クリア（自陣で強く寄せられているとき）---
     // 最後の手段。蹴り出しても、相手のボールになることが多い（取り返せるのは3割強）ので、価値は低い（CLR_B）。圧力が強いほど高くなる（CLR_P）。

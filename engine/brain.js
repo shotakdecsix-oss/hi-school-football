@@ -8,8 +8,9 @@ import { AB, NAB, GK_ANCHOR } from './abil.js';
 import { ROLE } from '../data/formations.js';
 import { BALL_EV, stepBall } from './ball.js';
 import { normal4, f4, hash4 } from './core/rng.js';
+import { TRAIT_BIT } from '../data/traits.js';
 import { atan2, cos, sin, exp, clamp } from './core/math.js';
-import { xt, passV0, rollRoom, timeToCover, touchMean, touchPf, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_LK_S, K_FM_P, K_FM_PR, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
+import { xt, passV0, rollRoom, timeToCover, touchMean, touchPf, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
 import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide } from './decide.js';
 import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
@@ -130,7 +131,7 @@ function runSpot(m, k, i, dir, cpx, cpy, line) {
       let dm = 1e9;
       for (let q = o0; q < o0 + 11; q++) { const dx = px[q] - wx, dy = py[q] - wy, d2 = dx * dx + dy * dy; if (d2 < dm) dm = d2; }
       const open = clamp((Math.sqrt(dm) - 1.5) / 5, 0, 1);
-      let sc = safe * (0.3 + 0.7 * open) * (0.02 + xt(f, g) * latM(ap, f, g)) * 10 + (di === 0 ? 0.12 : 0);
+      let sc = safe * (0.3 + 0.7 * open) * (0.02 + xt(f, g) * latM(ap, f, g)) * 10 + (di === 0 ? 0.12 + ((m.trt[i] & TRAIT_BIT.run_behind) ? K_TR_RB * 4 : 0) : 0);
       const hdx = wx - hx[i], hdy = wy - hy[i], cdx = wx - tx[i], cdy = wy - ty[i];
       sc -= 0.015 * Math.sqrt(hdx * hdx + hdy * hdy) + 0.015 * Math.sqrt(cdx * cdx + cdy * cdy);
       if (zr) sc -= ZR_OUT * Math.max(0, zr[i * 4 + 2] - g, g - zr[i * 4 + 3]); // ゾーン配置（v21）: 走り込む横位置は、自分の領域のレーンの中から（2人が同じレーンへ走らない）
@@ -176,7 +177,7 @@ function assignAttack(m, k, dir, c, cpx, cpy, bfx, line) {
     fs.sort((a, b) => b - a);
     bl1 = (fs[0] + fs[1] + fs[2] + fs[3]) / 4; bl0 = (fs[4] + fs[5] + fs[6] + fs[7]) / 4;
   } // rn: 後ろに残す追加の人数（リスク）、wa: 奪った直後の窓の指示値
-  const held = (i) => rest[i] >= 0 && rest[i] < rn;
+  const held = (i) => (rest[i] >= 0 && rest[i] < rn) || m.ins[i * 4] < -0.5; // 個人指示「残る」は、後ろに残す選手
   if (c >= 0 && bfx > 5) { // SBのオーバーラップ: ボールが自分の側の敵陣にあるとき、保持者の外側・前へ走り込む（1人）
     let a = -1, bd = 1e9;
     for (let s = 1; s < 11; s++) {
@@ -217,7 +218,7 @@ function assignAttack(m, k, dir, c, cpx, cpy, bfx, line) {
         if (px[i] * dir < bfx - 6) continue; // ボールよりだいぶ後ろの選手は走らない
         const dx = px[i] - cpx, dy = py[i] - cpy, d = Math.sqrt(dx * dx + dy * dy);
         if (d > 45) continue;
-        const sc = ab[i * NAB + AB.OFF] + 0.5 * ab[i * NAB + AB.SPD] - 0.12 * d;
+        const sc = ab[i * NAB + AB.OFF] + 0.5 * ab[i * NAB + AB.SPD] - 0.12 * d + ((m.trt[i] & TRAIT_BIT.run_behind) ? 6 : 0) + 3 * m.ins[i * 4]; // 特性「裏へ抜けたがる」・個人指示「上がる」は、走る役に選ばれやすい
         if (sc > ba) { ba = sc; a = i; }
       }
       if (a < 0) break;
@@ -268,6 +269,10 @@ function assignDefense(m, k, dir, bx, by, own) {
     mpi[w + 1] = ci; mpo[w + 1] = co; mpd[w + 1] = cd;
   }
   usedO.fill(0);
+  for (let s = 1; s < 11; s++) { // 個人指示 マーク指定: 指名された相手を、距離に関係なく付いて守る
+    const i = k * 11 + s, mk = m.ins[i * 4 + 3];
+    if (mk > 0 && act[i] === ACT.HOME) { const q = (1 - k) * 11 + mk; if (m.N[I.CARD + q] !== 2 && !usedO[q]) { act[i] = ACT.MARK; m.tgt[i] = q; usedO[q] = 1; } }
+  }
   for (let u = 0; u < n; u++) {
     const i = mpi[u], q = mpo[u];
     if (act[i] !== ACT.HOME || usedO[q]) continue;
@@ -344,20 +349,20 @@ function applyTargets(m, k, dir, att, own, bx, by, bfx, bfy) {
         break;
       }
       case ACT.MARK: {
-        const q = tgt[i];
+        const q = tgt[i], des = m.ins[i * 4 + 3] > 0 && q === (1 - k) * 11 + m.ins[i * 4 + 3]; // マーク指定された相手は、持ち場から離れても付いていく
         let ox = px[q], oy = py[q];
         if (m.pOn) { const lg = lagOf(m, i, q); ox -= m.vx[q] * lg; oy -= m.vy[q] * lg; } // 認知: 見えていない相手は、少し前の位置にいるつもりで守る（背後の走り込みに遅れる）
         const ux = gx - ox, uy = -oy, L = Math.sqrt(ux * ux + uy * uy) || 1;
         const wx = bx - ox, wy = by - oy, L2 = Math.sqrt(wx * wx + wy * wy) || 1;
         const gs = (L2 < 12 ? 2 : L2 < 25 ? 3.5 : 5) * tc.gsK * m.mkL[i]; // ボールから遠い相手ほど、ゆるく（深めに）見る。マークが上手いほど寄せる
         let mx = ox + (ux / L) * gs + (wx / L2) * tc.laneCut, my = oy + (uy / L) * gs + (wy / L2) * tc.laneCut; // 相手のゴール側に立つ（強度が高いほどボール側へ寄ってパスコースを切る）
-        if (tc.hold > 0 && role[i] <= ROLE.D) { // ラインを守る選手は、持ち場（ライン）から前後に離れすぎない
+        if (tc.hold > 0 && role[i] <= ROLE.D && !des) { // ラインを守る選手は、持ち場（ライン）から前後に離れすぎない
           const hf = hx[i] * dir, mf = mx * dir;
           if (mf < hf - tc.hold) mx = (hf - tc.hold) * dir; else if (mf > hf + tc.hold) mx = (hf + tc.hold) * dir;
         }
-        if (tc.zoneBlend > 0) { mx += (hx[i] - mx) * tc.zoneBlend; my += (hy[i] - my) * tc.zoneBlend; } // ゾーン: 持ち場の側へ戻る
+        if (tc.zoneBlend > 0 && !des) { mx += (hx[i] - mx) * tc.zoneBlend; my += (hy[i] - my) * tc.zoneBlend; } // ゾーン: 持ち場の側へ戻る
         const ddx = mx - hx[i], ddy = my - hy[i];
-        if (ddx * ddx + ddy * ddy > tc.leash2) { mx = hx[i]; my = hy[i]; } // 持ち場から離れすぎるときは持ち場へ
+        if (!des && ddx * ddx + ddy * ddy > tc.leash2) { mx = hx[i]; my = hy[i]; } // 持ち場から離れすぎるときは持ち場へ
         tx[i] = clamp(mx, -HL, HL); ty[i] = clamp(my, -HW, HW); pc[i] = tc.markPc;
         if (tc.recPc > 0) { const rx = tx[i] - px[i], ry = ty[i] - py[i]; if (rx * rx + ry * ry > 25 && pc[i] < tc.recPc) pc[i] = tc.recPc; } // 失った直後に戻る: 遠い持ち場へ全力で
         break;
@@ -497,13 +502,15 @@ function planTeam(m, k, P, own, live) {
       f = cf; g = cg;
       fx = att ? cf : zcF + (cf - zcF) * (tc.comprD / ZD0); // 守備: 指示 コンパクトさ（縦の詰め）
       gx = cg * (att ? ap.wideK * (r === ROLE.W ? ap.wingK : 1) : tc.widthD / ZW0); // 攻撃: 指示 幅（全体の広がり）・攻め方（ウイングの内外）／守備: 指示 コンパクトさ（横幅）
-      zr[i * 4] = zv(Z, sd, s, 2, zw) - ZM; zr[i * 4 + 1] = zv(Z, sd, s, 3, zw) + ZM; zr[i * 4 + 2] = zv(Z, sd, s, 4, zw) - ZM; zr[i * 4 + 3] = zv(Z, sd, s, 5, zw) + ZM;
+      const zm = ZM + K_IN_FREE * m.ins[i * 4 + 2]; // 個人指示 自由(+)/位置を守る(-): 領域の外へ出てよい余白
+      zr[i * 4] = zv(Z, sd, s, 2, zw) - zm; zr[i * 4 + 1] = zv(Z, sd, s, 3, zw) + zm; zr[i * 4 + 2] = zv(Z, sd, s, 4, zw) - zm; zr[i * 4 + 3] = zv(Z, sd, s, 5, zw) + zm;
     } else {
       f = cx0 + (-HL + fd[i] * 2 * HL - cx0) * compr + (att ? shiftA * KX_ATT[r] : shiftD * KX_DEF[r]);
       g = fl[i] * HW * 0.9 * (att ? (r === ROLE.W || r === ROLE.S ? 1.05 : 0.96) * ap.wideK * (r === ROLE.W ? ap.wingK : 1) : tc.widthD); // 攻撃: 指示 幅（全体の広がり）・攻め方（ウイングの内外）
     }
     if (!att) fo += tc.lineOff * LINE_W[r] + tc.frontOff * FRONT_W[r]; // 守備: ライン高さ（ブロック全体）とプレス開始位置（前線の押し上げ）
     else if (wa !== 0 && r >= ROLE.M) fo += 5 * wa; // 奪った直後: 縦に速く(+)は前線が前へ、キープ(-)は少し下がって寄る
+    if (att) fo += K_IN_STAY * m.ins[i * 4]; // 個人指示 上がる(+)/残る(-)
     if (att && r === ROLE.S) { // SBはボール側で高く上がる。逆サイドは絞って最終ラインに残る（カウンターへの備え）
       const w = clamp((sfx + 15) / 45, 0, 1), near = clamp(0.5 + (fl[i] > 0 ? sfy : -sfy) / 20, 0, 1);
       fo += SB_UP * ap.sbUpK * w * (0.35 + 0.65 * near);

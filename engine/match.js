@@ -20,7 +20,8 @@ import { setLook, initLook, look, refreshFace, seeAt, senseAt, memOf, fovOf, NEA
 export { staminaOf } from './stamina.js';
 import { Digest } from './core/digest.js';
 import { clamp } from './core/math.js';
-import { K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W } from './geom.js';
+import { K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W, K_TR_LF, K_TR_FK, K_TR_PK } from './geom.js';
+import { TRAIT_BIT, MAX_TRAITS } from '../data/traits.js';
 import { goalCredit } from './touchlog.js';
 import { buildZones } from './zones.js';
 
@@ -82,6 +83,7 @@ export function createMatch(inp) {
     fd: new Float64Array(NP), fl: new Float64Array(NP), // 持ち場（奥行・横）
     ab: new Float64Array(NP * NAB), vmax: new Float64Array(NP), acc: new Float64Array(NP), rgk: new Float64Array(NP),
     vmax0: new Float64Array(NP), acc0: new Float64Array(NP), sdr: new Float64Array(NP), srec: new Float64Array(NP), // 能力から決まる本来の最高速度・加速度と、スタミナの消耗・回復の倍率（vmax・acc は、そこから疲れ分を引いた今の値）
+    trt: new Int32Array(NP), ins: new Float64Array(NP * 4), imp: 0, // 特性のビット・個人指示（stay・shoot・free・mark）・試合の重さ（入力から決まる値。v38）
     fam: new Float64Array(NP).fill(1), lk: new Float64Array(NP * NP), lkN: new Float64Array(NP), // 戦術浸透（選手ごと 0〜1。1=従来と同じ）・連携（2人の組ごと -1〜+1。0=従来と同じ）・近くの味方との連携の平均（入力と出場者から決まる値。v38）
     zc: [new Map(), new Map()], zn10: [{}, {}], // 退場者がいるときの領域の表（v34。入力から決まる値）: zc=作った表のしまい場所（退場した持ち場のビットごと）・zn10=入力 zones10 の表（1人退場のとき）
     spk: new Int8Array(10), // セットプレーの設定（v34。チームごとに [コーナーのキッカー, FKのキッカー, PKのキッカー, コーナーのやり方, FKのやり方]。キッカーは持ち場番号 1〜10・0=自動。入力 teams[k].setp から決まる値）
@@ -117,7 +119,7 @@ export function createMatch(inp) {
       const i = k * 11 + s;
       m.team[i] = k; m.slot[i] = s; m.role[i] = form[s][2];
       m.fd[i] = form[s][0]; m.fl[i] = form[s][1];
-      setPlayerAb(m, i, T.players[s].ab, famOf(T.players[s]));
+      applyPlayerInput(m, i, T.players[s]);
       if (s > 0) {
         sx += -HL + form[s][0] * 2 * HL;
         if (form[s][0] > deepest) { deepest = form[s][0]; m.kick[k] = s; } // キックオフで使う、最前線の選手
@@ -146,6 +148,7 @@ export function createMatch(inp) {
   N[I.SUBT] = N[I.SUBT + 1] = -1; N[I.PAUSET] = -1;
   for (let i = 0; i < NP; i++) N[I.OCC + i] = -1; // 全員が先発
   buildLinks(m);
+  if (input.importance !== undefined) { if (!(input.importance >= 0 && input.importance <= 1)) throw new Error('importance（試合の重さ）は 0〜1'); m.imp = input.importance; } // 気質の特性（大舞台に弱い等）が使う予定の入力。いまは持つだけ
   N[I.LAST] = -1;
   N[I.CHGT] = NO_CHG; N[I.POSST] = -1;
   resetTouches(N);
@@ -201,6 +204,29 @@ function setPlayerAb(m, i, ab, fam = 1) {
   if (m.pOn) setLook(m, i); // 視野・向きを変える速さなど（認知）
 }
 
+// 選手1人の入力（能力・戦術浸透・特性・個人指示）を作業用の値にする。出場者が替わるたびに呼ぶ（v38）
+// players[s].traits = [特性id…]（data/traits.js。0〜4個）／.instr = { stay: 残る-1〜上がる+1, shoot: パス優先-1〜シュート優先+1, free: 位置を守る-1〜自由+1, mark: 相手の持ち場番号 1〜10（0・省略 = 指定なし） }
+function applyPlayerInput(m, i, pl) {
+  setPlayerAb(m, i, pl.ab, famOf(pl));
+  let bits = 0;
+  if (pl.traits !== undefined) {
+    if (!Array.isArray(pl.traits) || pl.traits.length > MAX_TRAITS) throw new Error('traits は 特性id の配列（最大 ' + MAX_TRAITS + ' 個）');
+    for (const id of pl.traits) { if (!TRAIT_BIT[id]) throw new Error('未知の特性: ' + id); bits |= TRAIT_BIT[id]; }
+  }
+  m.trt[i] = bits;
+  const o = m.ins, q = i * 4; o[q] = o[q + 1] = o[q + 2] = o[q + 3] = 0;
+  if (pl.instr !== undefined) {
+    const s = pl.instr, key = ['stay', 'shoot', 'free'];
+    for (let u = 0; u < 3; u++) { const v = s[key[u]] === undefined ? 0 : s[key[u]]; if (!(v >= -1 && v <= 1)) throw new Error('instr.' + key[u] + ' は -1〜+1: ' + v); o[q + u] = v; }
+    const mk = s.mark === undefined ? 0 : s.mark;
+    if (!Number.isInteger(mk) || mk < 0 || mk > 10) throw new Error('instr.mark は 0（なし）〜10（相手の持ち場番号）: ' + mk);
+    o[q + 3] = mk;
+  }
+  const A = i * NAB; // 特性による能力の上乗せ（実効値に足す。判断の見込みと実行が同じ値を使う）
+  if (bits & TRAIT_BIT.long_feed) { m.ab[A + AB.LNG] += K_TR_LF; if (m.slot[i] === 0) m.ab[A + AB.GKD] += K_TR_LF; }
+  if (bits & TRAIT_BIT.free_kick) m.ab[A + AB.SET] += K_TR_FK;
+}
+
 // 戦術浸透（v38）: players[s].fam・bench[b].fam（0〜1。省略 = 1 = 身についている = 従来と同じ）
 function famOf(p) {
   const f = p.fam === undefined ? 1 : p.fam;
@@ -236,7 +262,7 @@ function refreshOccupants(m) {
   for (let i = 0; i < NP; i++) {
     const occ = m.N[I.OCC + i], k = m.team[i], s = m.slot[i];
     const pl = occ < 0 ? T[k].players[s] : T[k].bench[occ];
-    setPlayerAb(m, i, pl.ab, famOf(pl));
+    applyPlayerInput(m, i, pl);
   }
   buildLinks(m);
   m.pkOrder = pkOrder(m);
@@ -257,7 +283,7 @@ function applySubs(m, brk) {
         if (newOcc) { N[I.SUBO + k]++; N[I.SUBT + k] = N[I.PAUSET]; }
         N[I.BUSED + k] |= 1 << b; N[I.OCC + k * 11 + s] = b; N[I.CARD + k * 11 + s] = 0; // 交代で入った選手は警告なし
         m.F[F_STA + k * 11 + s] = 1; // 控えの選手は万全
-        setPlayerAb(m, k * 11 + s, bench[b].ab, famOf(bench[b]));
+        applyPlayerInput(m, k * 11 + s, bench[b]);
         buildLinks(m); // 出場者が替わると、組の値も替わる
       }
     }
@@ -330,7 +356,8 @@ function pickTaker(m, type, rteam, rx, ry) {
     const A = i * NAB;
     const sc = type === SP.CORNER ? ab[A + AB.CRS] + 0.5 * ab[A + AB.SET] - 0.08 * d
       : type === SP.DFK ? ab[A + AB.SET] + 0.5 * ab[A + AB.SHT] + 0.3 * ab[A + AB.PAS] - 0.04 * d // 直接フリーキック: セットプレー・シュート・パスの能力が高い選手（遠すぎない）
-      : type === SP.PEN ? ab[A + AB.SHT] + 0.3 * ab[A + AB.SET] + 0.2 * ab[A + AB.CMP] // ペナルティ: 決める力
+      : type === SP.PEN ? ab[A + AB.SHT] + 0.3 * ab[A + AB.SET] + 0.2 * ab[A + AB.CMP] + ((m.trt[i] & TRAIT_BIT.pk_master) ? K_TR_PK : 0) // ペナルティ: 決める力（PK職人は優先）
+      : (type === SP.THROW && (m.trt[i] & TRAIT_BIT.long_throw) && d < 45 && rx * dirOf(m.N, rteam) > HL - 38) ? 1e3 - d // ロングスロー: 敵陣では、この特性の選手が投げる
       : -d;
     if (sc > bs) { bs = sc; best = i; }
   }

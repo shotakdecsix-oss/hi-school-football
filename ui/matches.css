@@ -61,3 +61,12 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .pitch3d-panel select, .pitch3d-panel button { min-height: 40px; padding: 2px 8px; font-size: 14px; background: #0b1a13; color: inherit; border: 1px solid #49615a; border-radius: 8px; }
 .pitch3d-hint { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 2; padding: 4px 10px; font-size: 11px; white-space: nowrap; background: #06100cdd; border-radius: 8px; pointer-events: none; }
 .pitch3d-error { position: absolute; inset: auto 8px 8px 8px; z-index: 3; padding: 8px 10px; font-size: 12px; background: #3a1510ee; border-radius: 8px; }
+
+/* ピッチを画面最大に（試合画面）。操作は下のバーだけ残す */
+.pitch-full { position: absolute; right: 68px; top: 8px; z-index: 3; min-height: 36px; min-width: 44px; padding: 4px 10px; font: inherit; font-weight: 700; color: inherit; background: #06100cdd; border: 1px solid #49615a; border-radius: 8px; }
+.match-screen.pitch-max .match-score, .match-screen.pitch-max .match-side, .match-screen.pitch-max .match-bottom { display: none; }
+.match-screen.pitch-max .match-pitch { position: fixed; inset: 0; z-index: 50; margin: 0; border-radius: 0; }
+.pitch-max-bar { position: absolute; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #06100ce6; border: 1px solid #49615a; border-radius: 12px; white-space: nowrap; }
+.pitch-max-bar strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.pitch-max-bar select, .pitch-max-bar button { min-height: 40px; padding: 2px 10px; font: inherit; font-size: 14px; }
+.match-screen.pitch-max .pitch3d-hint { bottom: 64px; }

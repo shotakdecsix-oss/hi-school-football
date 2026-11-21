@@ -78,6 +78,9 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const [speed, setSpeed] = useState(60), [stops, setStops] = useState({ [EVENT.GOAL]: true, [EVENT.HALF]: true });
   const [autoWatch,setAutoWatch]=useState(true),[chanceSpeed,setChanceSpeed]=useState(2),[mode3d,setMode3d]=useState(()=>load3d('on','0')==='1');
   const [minute, setMinute] = useState(''), [panel, setPanel] = useState('実況');
+  const [max, setMax] = useState(false);
+  const toggleMax = on => { setMax(on); try { const d = document, el = d.documentElement; if (on) el.requestFullscreen?.().catch(() => {}); else if (d.fullscreenElement) d.exitFullscreen?.().catch(() => {}); } catch {} };
+  useEffect(() => { const h = () => { if (!document.fullscreenElement) setMax(false); }; document.addEventListener('fullscreenchange', h); return () => document.removeEventListener('fullscreenchange', h); }, []);
   const [tactics, setTactics] = useState(normTactics(session.input.teams[0].tactics));
   const [subSlot, setSubSlot] = useState(0), [subBench, setSubBench] = useState(0), [saved, setSaved] = useState(replay);
   const client = useRef(null), mounted = useRef(false), locked = useRef(true), latest = useRef(null);
@@ -152,11 +155,13 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   // 既存actorsSvgはスロット番号表示。図の数字をSVGのtextContentとして重ねる。
   let pitch = f ? actorsSvg(f, false, { colors: session.colors }) : '';
   if (f) { let i = 0; pitch = pitch.replace(/(<text\b[^>]*>)[^<]*(<\/text>)/g, (_, a, b) => a + view.players[Math.floor(i / 11)][i++ % 11].no + b); }
-  return html`<main class="match-screen">
+  return html`<main class=${`match-screen${max?' pitch-max':''}`}>
     <header class="match-score"><span class="match-title" title=${session.title || '練習試合'}>${replay ? '記録再生' : session.title || '練習試合'}${rules.ko ? '（仮規定）' : ''}</span><strong><span class="home-dot" style=${session.colors?`color:${session.colors[0].shirt}`:null}>●</span> 自校 ${score[0]} - ${score[1]} 相手 <span class="away-dot" style=${session.colors?`color:${session.colors[1].shirt}`:null}>●</span></strong><span class="match-clock">${f ? f.half === 5 ? 'PK戦' : timeLabel(f.t) : '―'} ${f?.half === 5 ? `${f.pk.join('-')} ` : ''}${view?.finished ? '終了' : running ? view?.chance?'チャンス ×'+view.watchSpeed:'進行中' : '停止'}</span>
       <select aria-label="再生速度" value=${speed} onChange=${e => setSpeed(+e.currentTarget.value)}>${[1, 2, 5, 10, 30, 60, 180, 600].map(n => html`<option value=${n}>×${n}</option>`)}</select></header>
     <section class="match-pitch">${mode3d&&f?html`<${Pitch3D} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${session.colors} players=${view.players} onReplay=${onReplay}/>`:html`<svg viewBox=${VIEWBOX} role="img" aria-label="試合の2Dピッチ" preserveAspectRatio="xMidYMid meet"><g dangerouslySetInnerHTML=${{ __html: pitchSvg() + pitch }} /></svg>`}
       ${f?html`<button class="pitch-mode" aria-label=${mode3d?'2D表示に切り替え':'3D表示に切り替え'} onClick=${()=>{const n=!mode3d;setMode3d(n);save3d('on',n?'1':'0');}}>${mode3d?'2D':'3D'}</button>`:null}
+      ${f?html`<button class="pitch-full" aria-label=${max?'画面最大を終了':'ピッチを画面最大にする'} onClick=${()=>toggleMax(!max)}>${max?'縮小':'⛶'}</button>`:null}
+      ${max&&f?html`<div class="pitch-max-bar"><strong>${score[0]} - ${score[1]}</strong><small>${timeLabel(f.t)}</small>${view&&!view.finished?html`<select aria-label="再生速度" value=${speed} onChange=${e => setSpeed(+e.currentTarget.value)}>${[1, 2, 5, 10, 30, 60, 180, 600].map(n => html`<option value=${n}>×${n}</option>`)}</select><button class="primary" disabled=${busy&&!running} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running?'⏸ 止める':'▶ 再開'}</button>`:null}</div>`:null}
       ${f?.own >= 0 ? html`<div class="ball-holder">ボール保持：${view.players[Math.floor(f.own / 11)][f.own % 11].no} ${view.players[Math.floor(f.own / 11)][f.own % 11].name}</div>` : null}
       ${!f && record ? html`<div class="summary-overlay"><h2>${score.join(' - ')}</h2><p>${record.res.pk ? `PK ${record.res.pk.join('-')}（ホーム・アウェイ順）` : ''}</p><p>保存された試合結果</p></div>` : null}
     </section>

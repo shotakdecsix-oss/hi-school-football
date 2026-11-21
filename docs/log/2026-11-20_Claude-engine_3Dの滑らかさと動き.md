@@ -81,3 +81,11 @@ SHO要望: 設備レベル・大会に応じてグラウンドと観客席を変
 - 部品: pitch = `dirt`|`grass`|`pro`、stands = `school`|`basic`|`grand`|`pro`。
 - 会場は画質（高中低）と無関係。画質はピッチ絵の解像度などの細かさだけ。低でもスタンド・校舎・木・照明塔は出る。
 - 設備レベル・大会→ID の対応づけは UI/データ側（ChatGPT）で決める。全カメラ（tv/goal/low/coach/diag）でスタンドに遮られないことを確認済み。
+
+## 時間帯・天候（2026-11-21）
+`render/sky.js`（新規）。会場・画質とは独立。`createView3D(..., { sky: 'night-rain' })`（'時間帯-天候' か `{ time, weather }`。省略は `day-clear`＝従来の見た目）、実行中は `view.setSky(...)`。
+- time: `day`（昼）／`dusk`（夕方）／`night`（夜。ピッチはナイター照明で明るく、外と観客席は暗い。晴れだけ星）
+- weather: `clear`／`cloudy`（灰色の空・薄い霧）／`rain`（雨筋・霧・暗め）／`snow`（雪・外の地面は白・ピッチはうっすら）
+- 画質は雨・雪の粒の数だけに効く（低でも出る）。空は半球で、カメラについていく。背景はこれまでの暗い色から空の色に変わった。
+- three の同梱（render/vendor）に Fog・Points・PointsMaterial・LineSegments・LineBasicMaterial・BufferAttribute・BackSide を追加して作り直した（r187）。
+- 設備レベル・大会・試合の時刻・天気のどれで決めるかは UI/データ側。`tools/viewer3d.html` に会場・時間帯・天候の選択を追加。

@@ -140,10 +140,11 @@ export function buildVenue(T, def, q, renderer, THEME) {
 
   // 地面とピッチ
   const ground = add(new T.Mesh(own(new T.PlaneGeometry(420, 320)), own(new T.MeshBasicMaterial({ color: P.ground || THEME.ground }))));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.04;
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.04; ground.userData.kind = 'ground';
   const pt = own(pitchTexture(T, ps, q.tex, renderer, THEME));
   const pitch = add(new T.Mesh(own(new T.PlaneGeometry(2 * HL + 2 * MG, 2 * HW + 2 * MG)), own(new T.MeshBasicMaterial({ map: pt }))));
   pitch.rotation.x = -Math.PI / 2;
+  pitch.userData.kind = 'pitch';
 
   const X0 = HL + MG, Z0 = HW + MG; // ピッチの外の縁（観客席・フェンスの起点）
   const BX = HL + 3.6, BZ = HW + 3.6; // 広告板・フェンスの位置（監督目線・サイド低のカメラ（z=HW+3）より外）
@@ -214,14 +215,15 @@ export function buildVenue(T, def, q, renderer, THEME) {
     add(slope(T, [-X0 - EXL - 6, -Z0], [X0 + EXL + 6, -Z0], [0, -1], 9, 17, 21, 19.5, roofMat, 20));
     for (const e of [-1, 1]) add(slope(T, [e * X0, -Z0 - EXL - 6], [e * X0, Z0 + EXL + 6], [e, 0], 13, 15, 21, 19.5, roofMat, 20));
     // 照明塔（4隅）
-    const tw = [], lamp = '#fff6c8';
+    const tw = [], lw = [], lamp = '#fff6c8';
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       const x = sx * (X0 + 20), z = sz * (Z0 + 16);
       tw.push([new T.CylinderGeometry(0.35, 0.5, 28, 6), '#7b858c', x, 14, z]);
       tw.push([new T.BoxGeometry(2.2, 3.2, 5), '#3a434a', x, 29, z]);
-      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) tw.push([new T.BoxGeometry(0.3, 0.7, 0.9), lamp, x - sx * 1.2, 27.8 + j * 0.9, z - 1.6 + i * 1.6]);
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) lw.push([new T.BoxGeometry(0.3, 0.7, 0.9), lamp, x - sx * 1.2, 27.8 + j * 0.9, z - 1.6 + i * 1.6]);
     }
     add(new T.Mesh(own(merge(T, tw)), own(new T.MeshBasicMaterial({ vertexColors: true }))));
+    add(new T.Mesh(own(merge(T, lw)), own(new T.MeshBasicMaterial({ vertexColors: true })))).userData.noTint = true; // ランプは夜も光らせる（天候・時間帯の色づけから外す）
   } else if (ss === 'school') { // 校庭: 奥に校舎、まわりに木
     const winTex = own(canvasTex(T, 64, 64, (g, w, h) => { g.fillStyle = '#d9d2c0'; g.fillRect(0, 0, w, h); g.fillStyle = '#5d7f96'; for (let i = 0; i < 4; i++) g.fillRect(4 + i * 16, 10, 11, 18), g.fillRect(4 + i * 16, 38, 11, 18); }, true));
     winTex.repeat.set(1, 1);

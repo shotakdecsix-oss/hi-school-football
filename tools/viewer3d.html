@@ -32,21 +32,22 @@
   <div class="row" id="cams"></div>
   <div class="row"><span id="who"></span><button id="whoBack">保持者に戻す</button></div>
   <div class="row"><span id="spd" class="row"></span><span>画質</span><span id="qual" class="row"></span><button id="pz">一時停止</button><span>シード</span><input id="seed" type="number" value="1"><button id="go">最初から</button></div>
+  <div class="row"><span>会場</span><select id="venue"></select><span>時間帯</span><select id="stime"></select><span>天候</span><select id="swea"></select></div>
 </div>
 <script type="module">
 let mods;
 try {
-  mods = await Promise.all([import('../engine/match.js'), import('../engine/sample.js'), import('../engine/consts.js'), import('../render/view3d.js'), import('../render/theme3d.js')]);
+  mods = await Promise.all([import('../engine/match.js'), import('../engine/sample.js'), import('../engine/consts.js'), import('../render/view3d.js'), import('../render/theme3d.js'), import('../render/venue.js'), import('../render/sky.js')]);
 } catch (e) {
   document.body.insertAdjacentHTML('beforeend', '<pre style="position:fixed;inset:0;z-index:9;background:#000;color:#f85149;padding:12px;white-space:pre-wrap">読み込みエラー: ' + e + '\n' + (e.stack || '') + '</pre>');
   throw e;
 }
-const [{ createMatch, stepMatch, frame }, { sampleInput }, { DT, TICK_HZ }, { createView3D }, { CAMERAS, QUALITY }] = mods;
+const [{ createMatch, stepMatch, frame }, { sampleInput }, { DT, TICK_HZ }, { createView3D }, { CAMERAS, QUALITY }, { VENUES }, { TIMES, WEATHERS, TIME_NAMES, WEATHER_NAMES }] = mods;
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const PERIOD = ['', '前半', '後半', '延長前半', '延長後半', 'PK戦'], BREAK = ['', 'ハーフタイム', '延長へ', '延長ハーフタイム', 'PK戦へ'];
 
-let view = null, m = null, prev, cur, acc = 0, speed = 1, paused = false, quality = +(qs.get('q') ?? 0), camId = qs.get('cam') || 'tv', holdUntil = 0, banner = '', ended = false;
+let view = null, m = null, prev, cur, acc = 0, speed = 1, paused = false, quality = +(qs.get('q') ?? 0), camId = qs.get('cam') || 'tv', venueId = qs.get('venue') || 'turf', skyT = qs.get('time') || 'day', skyW = qs.get('weather') || 'clear', holdUntil = 0, banner = '', ended = false;
 $('seed').value = qs.get('seed') || 1;
 if (qs.get('ui') === '0') document.body.classList.add('hide');
 
@@ -57,7 +58,7 @@ function mount() { // 画質を変えるときは canvas ごと作り直す（�
   const cv = document.createElement('canvas');
   $('stage').append(cv);
   try {
-    view = createView3D(cv, { quality, camera: camId, onPick: whoRender, onLost: () => { banner = '描画が中断されました（再読み込みしてください）'; } });
+    view = createView3D(cv, { quality, camera: camId, venue: venueId, sky: { time: skyT, weather: skyW }, onPick: whoRender, onLost: () => { banner = '描画が中断されました（再読み込みしてください）'; } });
   } catch (e) {
     document.body.insertAdjacentHTML('beforeend', '<pre style="position:fixed;inset:0;z-index:9;background:#000;color:#f85149;padding:12px;white-space:pre-wrap">3Dを開始できません: ' + e + '</pre>');
     throw e;
@@ -96,6 +97,11 @@ QUALITY.forEach((q, i) => {
   b.textContent = q.name; b.dataset.q = i; b.onclick = () => { quality = i; mount(); };
   $('qual').append(b);
 });
+const VN = { yard: '校庭（土・校舎）', dirt: '土＋簡易席', turf: '芝＋簡易席', turf2: '芝＋立派な席', pro: 'プロ仕様' };
+const fill = (id, list, names, cur, fn) => { const el = $(id); for (const k of list) el.append(new Option(names[k], k)); el.value = cur; el.onchange = () => fn(el.value); };
+fill('venue', Object.keys(VENUES), VN, venueId, (v) => { venueId = v; view.setVenue(v); });
+fill('stime', TIMES, TIME_NAMES, skyT, (v) => { skyT = v; view.setSky({ time: skyT, weather: skyW }); });
+fill('swea', WEATHERS, WEATHER_NAMES, skyW, (v) => { skyW = v; view.setSky({ time: skyT, weather: skyW }); });
 $('pz').onclick = () => { paused = !paused; $('pz').textContent = paused ? '再開' : '一時停止'; };
 $('go').onclick = start;
 $('whoBack').onclick = () => { view.setSelected(-1); whoRender(); };

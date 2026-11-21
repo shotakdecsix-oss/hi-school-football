@@ -5,6 +5,7 @@ import * as T from './vendor/three.min.js';
 import { HL, HW, GOAL_HW, GOAL_H, PA_D, PA_HW, GA_D, GA_HW, PEN_X, CIRCLE_R, DT, EV, SP } from '../engine/consts.js';
 import { THEME, QUALITY, CAMERAS } from './theme3d.js';
 import { buildVenue, normVenue } from './venue.js';
+import { buildSky, normSky } from './sky.js';
 
 const MG = 4; // ピッチの外の余白（m）
 const TAU = Math.PI * 2;
@@ -91,7 +92,8 @@ export function createView3D(canvas, opt = {}) {
   scene.background = new T.Color(THEME.bg);
   const cam = new T.PerspectiveCamera(40, 1.6, 0.15, 500);
   const L = THEME.light;
-  scene.add(new T.HemisphereLight(L.sky, L.ground, L.hemi));
+  const hemi = new T.HemisphereLight(L.sky, L.ground, L.hemi);
+  scene.add(hemi);
   const sun = new T.DirectionalLight(L.sun, L.sunI);
   sun.position.set(...L.sunPos);
   scene.add(sun);
@@ -105,8 +107,18 @@ export function createView3D(canvas, opt = {}) {
     if (venue) { scene.remove(venue.group); venue.dispose(); }
     venue = buildVenue(T, normVenue(v), q, renderer, THEME);
     scene.add(venue.group);
+    if (sky) sky.tintVenue(venue.group);
+  };
+  // 時間帯・天候（render/sky.js。会場・画質とは独立）
+  let sky = null;
+  const setSky = (d) => {
+    if (sky) { scene.remove(sky.group); sky.dispose(); }
+    sky = buildSky(T, normSky(d), { scene, hemi, sun, q, THEME });
+    scene.add(sky.group);
+    if (venue) sky.tintVenue(venue.group);
   };
   setVenue(opt.venue);
+  setSky(opt.sky);
 
   // ゴール・コーナーフラッグ
   const postM = own(new T.MeshLambertMaterial({ color: THEME.post }));
@@ -521,6 +533,7 @@ export function createView3D(canvas, opt = {}) {
       } else cam.lookAt(st.Lk);
     }
     for (let i = 0; i < 22; i++) pl[i].root.visible = !(cfg.id === 'player' && i === st.focus); // 一人称では自分の体を消す
+    if (sky) sky.update(Math.min(dt, 0.1), cam.position, st.Lk);
     if (!st.lost) renderer.render(scene, cam);
   }
 
@@ -567,7 +580,7 @@ export function createView3D(canvas, opt = {}) {
     draw(a, b, b === a ? 1 : clamp((st.dispT - a.t) / Math.max(1, b.t - a.t), 0, 1), dt, sp, false);
   }
   return {
-    update, resize, startReplay, stopReplay, setVenue,
+    update, resize, startReplay, stopReplay, setVenue, setSky,
     isReplay: () => !!st.rp, hasGoal: () => st.lastGoal >= 0,
     setEvents(log) { if (!log) return; if (log.length < st.evN) { st.evN = 0; st.evq.length = 0; } for (let i = st.evN; i < log.length; i++) st.evq.push(log[i]); st.evN = log.length; }, // エンジンのイベント記録（追記されるだけの配列）。新しい分を動きに使う
     setCamera(id) { if (CAMERAS.some((c) => c.id === id) && id !== st.cam) { st.cam = id; resetUser(); st.snap = true; } },
@@ -590,6 +603,7 @@ export function createView3D(canvas, opt = {}) {
       clearTimeout(tapTimer);
       for (const o of owned) o.dispose?.();
       if (venue) venue.dispose();
+      if (sky) sky.dispose();
       renderer.dispose();
     },
   };

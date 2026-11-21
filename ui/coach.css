@@ -355,3 +355,7 @@ button,select {font-size:11px;}
 .trait-chips {display:inline-flex;flex-wrap:wrap;gap:4px;}
 .trait-chip {border-radius:999px;padding:1px 7px;background:#22473a;font-size:10px;}
 .trait-weapon {background:#5a4a1c;} .trait-mind {background:#3b2f5e;}
+.personal-body {display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;align-items:start;}
+.personal-radar .candidate-radar {width:120px;height:auto;}
+.personal-side {display:grid;gap:3px;min-width:0;}
+.trait-desc {font-size:10px;color:#9fb3a6;}

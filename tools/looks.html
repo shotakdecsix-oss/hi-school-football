@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>選手の見た目（3D）の確認</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d1117; color: #c9d1d9; font: 13px/1.4 system-ui, sans-serif; overflow: hidden; }
+  canvas { width: 100vw; height: 100vh; display: block; touch-action: none; }
+  #bar { position: fixed; left: 8px; top: 8px; background: rgba(13,17,23,.85); padding: 6px 8px; border-radius: 6px; max-width: 94vw; }
+  #bar button, #bar input { font: inherit; background: #21262d; color: inherit; border: 1px solid #30363d; border-radius: 4px; padding: 2px 8px; }
+  #bar button.on { background: #1f6feb; }
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="bar">
+  <b>選手の見た目</b>　画質 <span id="q"></span>　視点 <span id="v"></span><br>
+  速さ <input id="sp" type="range" min="0" max="8" step="0.1" value="0"> <span id="spv">0.0</span> m/s　顔の種 <input id="seed" type="number" value="1" style="width:64px"> 　<button id="re">顔を変える</button> <button id="smile">笑う</button>
+  <div style="opacity:.7">ドラッグで向き・ホイール/ピンチで寄る。URL: ?q=画質(0〜2)&cam=player|tv|low|chase</div>
+</div>
+<script type="module">
+import { createView3D } from '../render/view3d.js';
+import { QUALITY } from '../render/theme3d.js';
+const $ = (id) => document.getElementById(id), qs = new URLSearchParams(location.search);
+let quality = +(qs.get('q') ?? 2), cam = qs.get('cam') || 'player', view = null, seed0 = +(qs.get('seed') || 1), speed = +(qs.get('v') || 0), OZ = +(qs.get('d') || 9); // d=観察者までの距離（m）
+const N = 5, X0 = -1.9, DX = 0.95; // 手前に並ぶ5人（赤2・青3）。観察者は21番
+function looks() { // 選手ごとの顔の種・身長・体重・背番号
+  const L = [];
+  for (let i = 0; i < 22; i++) { const s = (seed0 * 7919 + i * 104729) >>> 0, h = 162 + (s % 24); L.push({ seed: s * 2654435761 >>> 0, h, w: Math.round((h - 100) * 0.82), no: (i % 11) + 1 }); }
+  return L;
+}
+function mount() {
+  if (view) view.dispose();
+  const old = $('cv'), cv = old.cloneNode(); old.replaceWith(cv); cv.id = 'cv';
+  view = createView3D(cv, { quality, camera: cam });
+  view.setLooks(looks()); view.setSelected(21);
+  for (const b of $('q').children) b.classList.toggle('on', +b.dataset.q === quality);
+  for (const b of $('v').children) b.classList.toggle('on', b.dataset.c === cam);
+}
+QUALITY.forEach((q, i) => { const b = document.createElement('button'); b.textContent = q.name; b.dataset.q = i; b.onclick = () => { quality = i; mount(); }; $('q').append(b); });
+['player', 'tv', 'low', 'chase', 'high'].forEach((c) => { const b = document.createElement('button'); b.textContent = c; b.dataset.c = c; b.onclick = () => { cam = c; view.setCamera(c); mount(); }; $('v').append(b); });
+$('sp').value = speed; $('spv').textContent = speed.toFixed(1);
+$('sp').oninput = () => { speed = +$('sp').value; $('spv').textContent = speed.toFixed(1); };
+$('re').onclick = () => { seed0 = (seed0 * 31 + 7) >>> 0; $('seed').value = seed0; view.setLooks(looks()); };
+$('seed').onchange = () => { seed0 = +$('seed').value; view.setLooks(looks()); };
+let smile = 0; $('smile').onclick = () => { smile ^= 1; view.setExpression?.(smile ? 1 : 0, smile ? 1 : 0); };
+mount();
+
+// 合成コマ: 5人が観察者（z=+9 で -z を向く）のほうへ走ってくる。端まで来たら戻す
+const DTT = 0.05; let t = 0, zr = 0, last = performance.now();
+const pos = (z) => { const xy = new Float32Array(44); xy.fill(40); for (let i = 0; i < N; i++) { xy[2 * (i < 2 ? i : 11 + i - 2)] = X0 + DX * i; xy[2 * (i < 2 ? i : 11 + i - 2) + 1] = z; } xy[42] = 0; xy[43] = OZ; return xy; };
+const faceA = () => { const f = new Float32Array(22); for (let i = 0; i < N; i++) f[i < 2 ? i : 11 + i - 2] = Math.PI / 2; f[21] = -Math.PI / 2; return f; };
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const z0 = zr; zr += speed * dt; if (zr > 4.5) zr = -2; if (z0 > zr) { requestAnimationFrame(loop); return; }
+  const a = { t, xy: pos(z0), ball: [0, 0, 0], face: faceA(), own: -1 }, b = { t: t + Math.max(1, Math.round(dt / DTT)), xy: pos(zr), ball: [0, 0, 0], face: faceA(), own: -1 };
+  t = b.t;
+  view.resize(); view.update(a, b, 1, dt, 1);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.view3d = () => view;
+</script></body></html>

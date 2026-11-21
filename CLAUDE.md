@@ -14,6 +14,7 @@
 ## 構成
 engine/（試合エンジン・純粋JS）/ sim/（週進行など）/ data/ / ui/ / render/ / tools/。
 ビルドなし・素のESモジュール。Preact+htm・Three.js は同梱予定。デプロイは GitHub → Vercel。
+3D（`render/view3d.js`＝試合画面・動き、`render/looks.js`＝人形の形・顔・髪・背番号、`data/faceparts.js`＝2D/3D 共通の顔の特徴、確認は `tools/looks.html`・`tools/viewer3d.html`）。同梱の three には Torus・Capsule・Lathe・Quaternion が無い。人形の骨組みは 骨盤・胸・頭・腕・脚（画質の関節数 JT 0/1/2）。実データの顔・体格は `view.setLooks([{seed,h,w,no}×22])`。確認はヘッドレス Chrome（Playwright。ソフトウェア描画で約5FPS＝速さでなく姿勢を見る）。記録は docs/log/2026-11-21_Claude-engine_選手の人形の作り直し.md。
 
 ## engine/ の決まり
 - Math の sin/cos/tan/atan/atan2/exp/log/pow/hypot/random、`**`、Date、performance は禁止。

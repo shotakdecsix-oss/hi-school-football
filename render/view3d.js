@@ -6,6 +6,7 @@ import { HL, HW, GOAL_HW, GOAL_H, PA_D, PA_HW, GA_D, GA_HW, PEN_X, CIRCLE_R, DT,
 import { THEME, QUALITY, CAMERAS } from './theme3d.js';
 import { buildVenue, normVenue } from './venue.js';
 import { buildSky, normSky } from './sky.js';
+import { DIM, loft, bake, torsoGeo, pelvisGeo, thighGeo, shankGeo, bootGeo, armUpGeo, armLowGeo, headGeo, hairParts, headBits, faceTex, setExpression, numberTex, lookOf } from './looks.js';
 
 const MG = 4; // ピッチの外の余白（m）
 const TAU = Math.PI * 2;
@@ -22,66 +23,6 @@ function canvasTex(w, h, draw, repeat) {
   if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;
   return t;
 }
-
-// ---- 頂点色つきのパーツを1つにまとめる（選手1人の描画を少なくする）----
-function merge(parts) {
-  const pos = [], nor = [], col = [], c = new T.Color();
-  for (const [geo, hex, x, y, z] of parts) {
-    const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, n = g.attributes.normal;
-    c.set(hex);
-    for (let i = 0; i < p.count; i++) {
-      pos.push(p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z);
-      nor.push(n.getX(i), n.getY(i), n.getZ(i));
-      col.push(c.r, c.g, c.b);
-    }
-    geo.dispose(); if (g !== geo) g.dispose();
-  }
-  const out = new T.BufferGeometry();
-  out.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-  out.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
-  out.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-  return out;
-}
-const cyl = (rt, rb, h) => new T.CylinderGeometry(rt, rb, h, 8);
-const shade = (hex, f) => '#' + new T.Color(hex).multiplyScalar(f).getHexString();
-// 顔（鼻と目）: 前（+x）を向いていることが分かるように。頭の中心を (0,y0,0) として足す
-const face = (skin, y0) => [
-  [new T.BoxGeometry(0.05, 0.05, 0.05), shade(skin, 0.8), 0.125, y0 - 0.01, 0],
-  [new T.BoxGeometry(0.02, 0.03, 0.07), '#222222', 0.1, y0 + 0.03, -0.05],
-  [new T.BoxGeometry(0.02, 0.03, 0.07), '#222222', 0.1, y0 + 0.03, 0.05],
-];
-
-// 選手の部品（足の付け根・肩を原点にして垂らす）
-function bodyGeo(kit, skin, hair, noHead) { // noHead: 頭を別の部品にする（首振り用）
-  const parts = [
-    [cyl(0.21, 0.2, 0.28), kit.shorts, 0, 0.86, 0],
-    [cyl(0.24, 0.21, 0.56), kit.shirt, 0, 1.26, 0],
-  ];
-  if (!noHead) parts.push([new T.SphereGeometry(0.125, 8, 6), skin, 0, 1.66, 0], [new T.SphereGeometry(0.135, 8, 5, 0, TAU, 0, Math.PI * 0.55), hair, 0, 1.68, 0], ...face(skin, 1.66));
-  return merge(parts);
-}
-const headGeo = (skin, hair) => merge([ // 首の付け根を原点に
-  [new T.SphereGeometry(0.125, 8, 6), skin, 0, 0.10, 0],
-  [new T.SphereGeometry(0.135, 8, 5, 0, TAU, 0, Math.PI * 0.55), hair, 0, 0.12, 0],
-  ...face(skin, 0.10),
-]);
-const legGeo = (kit, skin) => merge([
-  [cyl(0.075, 0.07, 0.33), skin, 0, -0.165, 0],
-  [cyl(0.065, 0.06, 0.41), kit.socks, 0, -0.535, 0],
-  [new T.BoxGeometry(0.26, 0.07, 0.12), '#111111', 0.06, -0.765, 0],
-]);
-const armGeo = (kit, skin) => merge([
-  [cyl(0.055, 0.05, 0.24), kit.shirt, 0, -0.12, 0],
-  [cyl(0.045, 0.04, 0.3), skin, 0, -0.39, 0],
-]);
-// 関節あり（膝・肘で2節）の部品。画質「中」は膝、「高」は膝と肘。「低」は上の1本ものを使う
-const legUp = (kit, skin) => merge([[cyl(0.075, 0.07, 0.33), skin, 0, -0.165, 0]]);
-const legLow = (kit) => merge([
-  [cyl(0.065, 0.06, 0.41), kit.socks, 0, -0.205, 0],
-  [new T.BoxGeometry(0.26, 0.07, 0.12), '#111111', 0.06, -0.435, 0],
-]);
-const armUp = (kit) => merge([[cyl(0.055, 0.05, 0.24), kit.shirt, 0, -0.12, 0]]);
-const armLow = (skin) => merge([[cyl(0.045, 0.04, 0.3), skin, 0, -0.15, 0]]);
 
 // 観客席（斜面）。地面の2点 p0,p1 から out 方向へ run m 進みながら rise m 上がる
 export function createView3D(canvas, opt = {}) {
@@ -151,38 +92,65 @@ export function createView3D(canvas, opt = {}) {
   const bodyM = own(new T.MeshLambertMaterial({ vertexColors: true }));
   const blobG = own(new T.CircleGeometry(0.6, 12)), blobM = own(new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false }));
   const JT = q.joints | 0; // 0=関節なし 1=膝 2=膝と肘
-  const mkFigure = (kit, skin, hair, ph) => { // 人形1体（選手・審判共通）
-    const root = new T.Group(), body = new T.Group();
+  const SEG = JT >= 2 ? 14 : JT === 1 ? 10 : 8;
+  const defSeed = (i) => (Math.imul(i + 1, 0x9e3779b1) ^ 0x5bd1e995) >>> 0;
+  const mkFigure = (kit, ph) => { // 人形1体（選手・審判共通）。関節の Group だけ作り、形（Mesh）は dress が付ける
+    const root = new T.Group(), body = new T.Group(), mk = (parent, x, y, z) => { const g = new T.Group(); g.position.set(x, y, z); parent.add(g); return g; };
     root.add(body);
-    body.add(new T.Mesh(own(bodyGeo(kit, skin, hair, JT >= 1)), bodyM));
-    const head = new T.Group(); head.position.set(0, 1.56, 0); body.add(head); // 画質「中」以上は頭が別で、首を振れる
-    if (JT >= 1) head.add(new T.Mesh(own(headGeo(skin, hair)), bodyM));
-    const limb = (x, y, z, full, up, low, kneeY, joint) => { // 付け根の Group と、その先の関節の Group（関節なしのときは空）
-      const g = new T.Group(), j = new T.Group();
-      g.position.set(x, y, z);
-      if (joint) { g.add(new T.Mesh(own(up()), bodyM)); j.position.set(0, kneeY, 0); g.add(j); j.add(new T.Mesh(own(low()), bodyM)); }
-      else g.add(new T.Mesh(own(full()), bodyM));
-      body.add(g);
-      return [g, j];
-    };
-    const lf = () => legGeo(kit, skin), lu = () => legUp(kit, skin), ll = () => legLow(kit);
-    const af = () => armGeo(kit, skin), au = () => armUp(kit), al = () => armLow(skin);
-    const [legL, kneeL] = limb(0, 0.78, -0.11, lf, lu, ll, -0.33, JT >= 1), [legR, kneeR] = limb(0, 0.78, 0.11, lf, lu, ll, -0.33, JT >= 1);
-    const [armL, elbL] = limb(0, 1.46, -0.3, af, au, al, -0.24, JT >= 2), [armR, elbR] = limb(0, 1.46, 0.3, af, au, al, -0.24, JT >= 2);
+    const pelvis = mk(body, 0, DIM.hip, 0), chest = mk(body, 0, DIM.hip + DIM.waist, 0), head = mk(chest, 0, DIM.neck, 0); // 画質「中」以上は頭が別で、首を振れる
+    const legL = mk(pelvis, 0, 0, -DIM.hipZ), legR = mk(pelvis, 0, 0, DIM.hipZ);
+    const kneeL = mk(legL, 0, -DIM.thigh, 0), kneeR = mk(legR, 0, -DIM.thigh, 0), footL = mk(kneeL, 0, -DIM.shank, 0), footR = mk(kneeR, 0, -DIM.shank, 0);
+    const armL = mk(chest, 0, DIM.shoulder, -DIM.shZ), armR = mk(chest, 0, DIM.shoulder, DIM.shZ), elbL = mk(armL, 0, -DIM.upArm, 0), elbR = mk(armR, 0, -DIM.upArm, 0);
     const blob = new T.Mesh(blobG, blobM); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03;
     root.add(blob);
     scene.add(root);
-    return { root, body, head, legL, legR, armL, armR, kneeL, kneeR, elbL, elbR, ph, ph0: ph * 2.1, h: 0, om: 0, hy: 0, kick: 0, kickD: 0.3, kickS: 1, kickR: 1, loft: 0, touch: 0, touchR: 1, pose: null, cool: 0, x: 0, z: 0, hSet: false };
+    return { root, body, pelvis, chest, head, legL, legR, armL, armR, kneeL, kneeR, elbL, elbR, footL, footR, kit, meshes: [], faceT: null, ph, ph0: ph * 2.1, sv: 0, ac: 0, lean: 0, h: 0, om: 0, hy: 0, kick: 0, kickD: 0.3, kickS: 1, kickR: 1, loft: 0, touch: 0, touchR: 1, pose: null, cool: 0, x: 0, z: 0, hSet: false };
   };
+  // 形を付ける（顔の種・身長・体重・背番号から）。もう一度呼べば付け替える
+  function dress(p, L) {
+    for (const m of p.meshes) { m.parent.remove(m); m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); if (m.material !== bodyM) m.material.dispose(); }
+    p.meshes.length = 0;
+    const add = (parent, geo, mat = bodyM) => { const m = new T.Mesh(geo, mat); parent.add(m); p.meshes.push(m); return m; };
+    const kit = p.kit, W = L.W, hairP = hairParts(L.f.hair, L.band), bits = headBits(L.skin, L.earBig);
+    p.look = L; p.body.scale.set(L.sx, L.sy, L.sx);
+    // 脚
+    for (const [leg, knee, foot] of [[p.legL, p.kneeL, p.footL], [p.legR, p.kneeR, p.footR]]) {
+      if (JT >= 1) { add(leg, thighGeo(kit, L.skin, W, SEG)); add(knee, shankGeo(kit, L.skin, W, SEG)); add(foot, bootGeo(L.boot, SEG)); }
+      else add(leg, bake([[thighGeo(kit, L.skin, W, SEG), null], [shankGeo(kit, L.skin, W, SEG), null, 0, -DIM.thigh, 0], [bootGeo(L.boot, SEG), null, 0, -DIM.thigh - DIM.shank, 0]]));
+    }
+    // 腕
+    for (const [arm, elb] of [[p.armL, p.elbL], [p.armR, p.elbR]]) {
+      if (JT >= 2) { add(arm, armUpGeo(kit, L.skin, W, SEG)); add(elb, armLowGeo(L.skin, W, SEG)); }
+      else add(arm, bake([[armUpGeo(kit, L.skin, W, SEG), null], [armLowGeo(L.skin, W, SEG), null, 0, -DIM.upArm, 0]]));
+    }
+    add(p.pelvis, pelvisGeo(kit, W, SEG));
+    if (JT >= 1) { // 胴・頭（顔のテクスチャ）・髪・背番号
+      add(p.chest, torsoGeo(kit, L.skin, W, SEG));
+      if (p.faceT) p.faceT.dispose();
+      p.faceT = faceTex(L.seed, JT >= 2 ? 128 : 96); p.smile = 0;
+      add(p.head, headGeo(SEG), new T.MeshLambertMaterial({ map: p.faceT }));
+      add(p.head, bake([...hairP, ...bits]));
+      if (L.no) {
+        const m = add(p.chest, new T.PlaneGeometry(0.2, 0.2), new T.MeshLambertMaterial({ map: numberTex(L.no, kit.shirt), transparent: true, alphaTest: 0.2 }));
+        m.position.set(-0.13 * W.t, 0.3, 0); m.rotation.y = -Math.PI / 2;
+      }
+    } else { // 低画質: 胴と頭を1つにまとめる（頭は首を振れない）
+      const ny = DIM.neck, eye = (z) => [new T.BoxGeometry(0.01, 0.014, 0.022), '#1c1c1c', 0.103, ny + DIM.headY + 0.012, z];
+      add(p.chest, bake([[torsoGeo(kit, L.skin, W, SEG), null], [headGeo(SEG), L.skin, 0, ny, 0], ...[...hairP, ...bits].map(([g, c, x, y, z]) => [g, c, x, (y || 0) + ny, z]), eye(-0.036), eye(0.036)]));
+    }
+    return p;
+  }
   const pl = [];
   for (let i = 0; i < 22; i++) {
     const k = i < 11 ? 0 : 1, gk = i % 11 === 0, kit = gk ? THEME.gk[k] : THEME.kit[k];
-    const f = mkFigure(kit, THEME.skin[(i * 7 + 3) % THEME.skin.length], THEME.hair[(i * 5 + 1) % THEME.hair.length], i * 1.3);
+    const f = mkFigure(kit, i * 1.3);
+    dress(f, lookOf(defSeed(i), 160 + (defSeed(i) % 27), 0, (i % 11) + 1));
     f.h = k ? Math.PI : 0;
     pl.push(f);
   }
   // 審判（エンジンにはいない。見た目だけ。ボールの少し後ろを追い、ファウル・カードの場所へ寄る）
-  const ref = mkFigure(THEME.referee, THEME.skin[0], THEME.hair[2], 0);
+  const ref = mkFigure(THEME.referee, 0);
+  dress(ref, lookOf(defSeed(99), 178, 0, 0));
   ref.px = 0; ref.pz = 8; ref.card = 0; ref.sig = 0; ref.tx = 0; ref.tz = 8; ref.hold = 0;
   const cardM = own(new T.MeshBasicMaterial({ color: '#ffd60a', side: T.DoubleSide }));
   const cardMesh = new T.Mesh(own(new T.BoxGeometry(0.02, 0.3, 0.2)), cardM);
@@ -292,6 +260,7 @@ export function createView3D(canvas, opt = {}) {
   }
   const ease = (k, a, b) => (k < a ? k / a : k < b ? 1 : Math.max(0, 1 - (k - b) / (1 - b))); // 立ち上がり a・保持 b・戻り
   // 首振り: 普段はボールのほうを向く（体の向きから ±63° まで）。ボールを持つ選手・周りを確認している選手（scn が高い）は、左右へ首を振って味方を探す。ボールが足元にあるときは少し下を向く
+  function face(p, smile, open) { if (!p.faceT) return; setExpression(p.faceT, smile, open); p.faceT.needsUpdate = true; p.smile = smile; } // 顔の表情（喜ぶ・口を開ける）。低画質は顔のテクスチャが無い
   function lookHead(p, bx, bz, bh, scn, holder, sdt, sp, t) {
     const dx = bx - p.x, dz = bz - p.z, dist = Math.hypot(dx, dz);
     let tgt = dist > 0.5 ? clamp(wrap(Math.atan2(dz, dx) - p.h), -1.1, 1.1) : 0;
@@ -300,36 +269,50 @@ export function createView3D(canvas, opt = {}) {
     p.hy += (tgt - p.hy) * (1 - Math.exp(-Math.min(8, sdt * sp * 9)));
     const nod = (dist < 3.5 && bh < 0.6 ? 0.32 * (1 - dist / 3.5) : 0.05) + 0.55 * (p.sadK || 0);
     p.sadK = 0; // 落ち込む姿勢（sad）の間だけ、毎コマ pose が立て直す
-    p.head.rotation.set(0, -p.hy, -nod);
+    p.head.rotation.set(0, -p.hy - p.chest.rotation.y * 0.8, -nod + 0.5 * p.lean);
   }
   function runPose(p, spd, sdt, sp, cardUp, vf = spd, vs = 0) {
-    // vf=体の向きへの速さ（負=後ろ向きに走る）、vs=横への速さ
-    const g = Math.min(sp, 4), run = Math.min(1, spd / 6), moving = spd > 0.3;
-    p.ph += sdt * g * (moving ? 6.5 + spd * 1.1 : 0); // 速いほど歩調も速い
+    // vf=体の向きへの速さ（負=後ろ向きに走る）、vs=横への速さ。足運びは位相 ph（左脚の股関節 = sin、右脚は逆位相）
+    const g = Math.min(sp, 4), run = Math.min(1, spd / 6.5), moving = spd > 0.3;
+    p.ph += sdt * g * (moving ? 6.3 + spd * 1.15 : 0); // 速いほど歩調も速い
     const sA = Math.sin(p.ph), cA = Math.cos(p.ph), dir = vf >= -0.3 ? 1 : -1;
-    const amp = moving ? clamp(0.28 + 0.075 * Math.abs(vf) + 0.04 * Math.abs(vs), 0, 0.95) : 0; // 脚の振り幅
-    const sw = sA * amp * dir, kmax = moving ? clamp(0.35 + 0.11 * spd, 0, 1.45) : 0; // 膝は、前へ振り出す脚ほど曲げる
+    if (sdt > 0) { const a = (spd - p.sv) / Math.max(sdt * sp, 1e-3); p.ac += (clamp(a, -10, 10) - p.ac) * 0.2; p.sv = spd; } // 加速度（出だしは前のめり）
+    const amp = moving ? clamp(0.30 + 0.08 * Math.abs(vf) + 0.04 * Math.abs(vs), 0, 0.95) : 0; // 脚の振り幅
+    const sw = sA * amp * dir; // 左脚の股関節（前が正）。右脚は逆
     const lat = clamp(vs * 0.07, -0.45, 0.45) * (0.7 + 0.3 * sA); // 横へ動くとき、脚を動く側へ開く
+    const kSw = moving ? clamp(0.45 + 0.13 * spd, 0, 1.55) : 0, kSt = moving ? 0.1 + 0.3 * run : 0; // 膝: 振り出す脚は深く・体重を受ける脚も少し曲げる
+    const knee = (c) => 0.06 + kSw * Math.max(0, c * dir) + kSt * Math.max(0, -c * dir), kL = -knee(cA), kR = -knee(-cA);
     p.legL.rotation.set(-lat, 0, sw); p.legR.rotation.set(-lat, 0, -sw);
-    p.kneeL.rotation.set(0, 0, -(0.06 + kmax * Math.max(0, cA * dir))); p.kneeR.rotation.set(0, 0, -(0.06 + kmax * Math.max(0, -cA * dir)));
-    const el = moving ? clamp(0.3 + 0.06 * spd, 0, 1.2) : 0.12; // 肘は走るほど曲げる
-    p.armL.rotation.set(0, 0, -sw * 0.8); p.armR.rotation.set(0, 0, sw * 0.8);
-    p.elbL.rotation.set(0, 0, el); p.elbR.rotation.set(0, 0, el);
-    // 体: 前へ傾く（後ろ向きは反る）・曲がる向き／横へ動く向きへ傾く・走ると上下に弾む
-    p.body.rotation.set(clamp(p.om * spd * 0.012 + vs * 0.03, -0.35, 0.35), 0, -clamp(vf * 0.034, -0.15, 0.3));
-    p.root.position.y = moving ? Math.abs(sA) * 0.05 * run : 0;
+    p.kneeL.rotation.set(0, 0, kL); p.kneeR.rotation.set(0, 0, kR);
+    // 足首: 立っている脚は地面に平ら（着地でつま先が上がり、蹴り出しでかかとが上がる）・遊脚は力を抜いて垂らす
+    const ankle = (c, s, hz, kz) => {
+      const st = clamp((-c * dir + 0.4) / 0.8, 0, 1), late = st * clamp(-s * dir, 0, 1), early = st * clamp(s * dir, 0, 1);
+      return st * (run * (0.28 * early - 0.75 * late) - (hz + kz)) + (1 - st) * (0.12 - 0.3 * clamp(-s * dir, 0, 1));
+    };
+    p.footL.rotation.set(0, 0, moving ? ankle(cA, sA, sw, kL) : -kL); p.footR.rotation.set(0, 0, moving ? ankle(-cA, -sA, -sw, kR) : -kR);
+    // 腕: 脚と逆に大きく振り、前へ振るほど肘を曲げる（走るほど曲げる）
+    const aL = -sw * 0.9, aR = sw * 0.9, el = moving ? clamp(0.4 + 0.07 * spd, 0, 1.3) : 0.12;
+    p.armL.rotation.set(0.08, 0, aL); p.armR.rotation.set(-0.08, 0, aR);
+    p.elbL.rotation.set(0, 0, el + 0.28 * run * Math.max(0, aL)); p.elbR.rotation.set(0, 0, el + 0.28 * run * Math.max(0, aR));
+    // 体: 前へ傾く（走るほど・加速するほど。後ろ向きは反る）・曲がる向き／横へ動く向きへ傾く・腰と胸が逆にひねれる・支える脚の側へ腰が寄る
+    const fwd = clamp(vf * 0.032 + p.ac * 0.016, -0.15, 0.42), tw = moving ? 0.3 * run : 0;
+    p.lean = fwd;
+    p.body.rotation.set(clamp(p.om * spd * 0.012 + vs * 0.03, -0.35, 0.35), 0, -fwd);
+    p.body.position.set(0, 0, 0.02 * run * cA);
+    p.pelvis.rotation.set(0, -0.5 * tw * sA * dir, 0); p.chest.rotation.set(0, tw * sA * dir, -0.05 * run);
+    p.root.position.y = moving ? run * (0.055 * (0.5 - 0.5 * Math.cos(2 * p.ph)) - 0.015) : 0; // 空中で高く・体重を受けるとき低く（一歩に1回）
     if (p.cool > 0) p.cool -= sdt;
     if (p.touch > 0) { // ドリブルのタッチ: 足先でボールを前へ小さく押し出す（ボール側の脚）
       p.touch -= sdt * g; const ts = Math.sin((1 - Math.max(0, p.touch) / 0.2) * Math.PI);
       const lg = p.touchR > 0 ? p.legR : p.legL, kn = p.touchR > 0 ? p.kneeR : p.kneeL;
-      lg.rotation.z = lg.rotation.z * (1 - ts) + 0.7 * ts; kn.rotation.z = kn.rotation.z * (1 - ts) - 0.25 * ts;
+      lg.rotation.z = lg.rotation.z * (1 - ts) + 0.7 * ts; kn.rotation.z = kn.rotation.z * (1 - ts) - 0.25 * ts; (p.touchR > 0 ? p.footR : p.footL).rotation.z = -0.35 * ts;
     }
     if (p.kick > 0) { // 蹴る: 振りかぶる → 振り抜く。強さ kickS・蹴る脚 kickR（+1=右）・浮かせる kick は後傾して足を下から入れる
       p.kick -= sdt * g; const S = p.kickS, kq = 1 - Math.max(0, p.kick) / p.kickD, back = 0.35, sp1 = Math.sin(kq * Math.PI);
       const hw = -0.35 - 0.45 * S, hf = 0.6 + 0.9 * S + 0.3 * p.loft;
       const hip = kq < back ? hw * (kq / back) : hw + (kq - back) / (1 - back) * (hf - hw), flex = (1.0 + 0.3 * S) * (kq < back ? kq / back : 1 - (kq - back) / (1 - back));
       const R = p.kickR > 0, kl = R ? p.legR : p.legL, kk = R ? p.kneeR : p.kneeL, sl = R ? p.legL : p.legR, sk = R ? p.kneeL : p.kneeR, ka = R ? p.armR : p.armL, oa = R ? p.armL : p.armR;
-      kl.rotation.z = hip; kk.rotation.z = -flex; sl.rotation.z = 0.15 * sp1; sk.rotation.z = -0.35 * sp1;
+      kl.rotation.z = hip; kk.rotation.z = -flex; (R ? p.footR : p.footL).rotation.z = -0.55 * sp1; sl.rotation.z = 0.15 * sp1; sk.rotation.z = -0.35 * sp1;
       oa.rotation.z = 0.8 * sp1; ka.rotation.z = -0.5 * sp1;
       p.body.rotation.z += (0.1 * S + 0.22 * p.loft) * sp1; // 後ろへ反る（正=後傾）
     }
@@ -337,9 +320,9 @@ export function createView3D(canvas, opt = {}) {
     if (q) {
       q.t += sdt * g;
       const k = q.t / q.dur;
-      if (k >= 1) p.pose = null;
+      if (k >= 1) { p.pose = null; if (p.smile) face(p, 0, 0); }
       else if (q.type === 'fall') { const a = ease(k, 0.12, 0.7); p.body.rotation.x = a * 1.45 * q.s; p.root.position.y = a * 0.22; p.legL.rotation.z = p.legR.rotation.z = 0; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.9 * a; p.armL.rotation.z = a * 0.7; p.armR.rotation.z = a * 0.5; }
-      else if (q.type === 'celebrate') { p.root.position.y = Math.abs(Math.sin(q.t * 6)) * 0.28 * ease(k, 0.05, 0.85); p.armL.rotation.z = p.armR.rotation.z = 2.8 * ease(k, 0.1, 0.9); p.elbL.rotation.z = p.elbR.rotation.z = 0.5 * ease(k, 0.1, 0.9); p.body.rotation.z = 0.1; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.4 * Math.abs(Math.sin(q.t * 6)); }
+      else if (q.type === 'celebrate') { if (!p.smile) face(p, 1, 1); p.root.position.y = Math.abs(Math.sin(q.t * 6)) * 0.28 * ease(k, 0.05, 0.85); p.armL.rotation.z = p.armR.rotation.z = 2.8 * ease(k, 0.1, 0.9); p.elbL.rotation.z = p.elbR.rotation.z = 0.5 * ease(k, 0.1, 0.9); p.body.rotation.z = 0.1; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.4 * Math.abs(Math.sin(q.t * 6)); }
       else if (q.type === 'sad') { const a = ease(k, 0.2, 0.8); p.sadK = a; p.body.rotation.z -= 0.42 * a; p.armL.rotation.z = p.armR.rotation.z = 0.35 * a; p.elbL.rotation.z = p.elbR.rotation.z = 1.2 * a; p.root.position.y -= 0.03 * a; } // 手を腰に・うつむく
       else if (q.type === 'sorry') { const a = ease(k, 0.2, 0.7); p.armL.rotation.z = p.armR.rotation.z = 1.15 * a; p.elbL.rotation.z = p.elbR.rotation.z = 0.25 * a; p.body.rotation.z += 0.08 * a; } // 両手を広げる（わざとじゃない）
       else if (q.type === 'dive') { const a = ease(k, 0.25, 0.75); p.body.rotation.x = a * 1.3 * q.s; p.root.position.y = a * 0.5; p.armL.rotation.z = p.armR.rotation.z = 2.8 * a; p.elbL.rotation.z = p.elbR.rotation.z = 0; p.legL.rotation.z = p.legR.rotation.z = 0.4 * a; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.5 * a; }
@@ -595,6 +578,8 @@ export function createView3D(canvas, opt = {}) {
   }
   return {
     update, resize, startReplay, stopReplay, setVenue, setSky,
+    setLooks(list) { if (!Array.isArray(list)) return; for (let i = 0; i < 22; i++) { const d = list[i]; if (d) dress(pl[i], lookOf(d.seed >>> 0, d.h || 175, d.w || 0, d.no | 0)); } }, // 選手ごとの見た目 [{seed:顔の種, h:身長cm, w:体重kg, no:背番号} ×22]（エンジンの選手番号の順）
+    setExpression(smile, open) { for (const p of pl) face(p, smile, open); }, // 全員の表情（確認用。smile -1〜1・open 0〜1）
     isReplay: () => !!st.rp, hasGoal: () => st.lastGoal >= 0,
     setEvents(log) { if (!log) return; if (log.length < st.evN) { st.evN = 0; st.evq.length = 0; } for (let i = st.evN; i < log.length; i++) st.evq.push(log[i]); st.evN = log.length; }, // エンジンのイベント記録（追記されるだけの配列）。新しい分を動きに使う
     setCamera(id) { if (CAMERAS.some((c) => c.id === id) && id !== st.cam) { st.cam = id; resetUser(); st.snap = true; } },

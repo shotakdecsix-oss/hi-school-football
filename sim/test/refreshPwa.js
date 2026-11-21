@@ -1,7 +1,7 @@
 // 開発時だけ使う。実行時のビルド・依存追加はない。
 import {readdir,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-const root=new URL('../../',import.meta.url), assets=['game.html','game.webmanifest','render/view2d.js','render/zoneedit.js','render/view3d.js','render/theme3d.js','render/venue.js','render/sky.js','render/vendor/three.min.js','data/person-name-materials.json'];
+const root=new URL('../../',import.meta.url), assets=['game.html','game.webmanifest','render/view2d.js','render/zoneedit.js','render/view3d.js','render/looks.js','render/theme3d.js','render/venue.js','render/sky.js','render/vendor/three.min.js','data/person-name-materials.json'];
 async function collect(dir,recursive=false) {
   for(const e of await readdir(new URL(dir,root),{withFileTypes:true})) {
     const name=`${dir}/${e.name}`;

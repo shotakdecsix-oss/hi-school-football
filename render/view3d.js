@@ -282,6 +282,7 @@ export function createView3D(canvas, opt = {}) {
     cam.updateProjectionMatrix();
   }
 
+  const gone = (p) => Math.abs(p.x) > HL + 6 && Math.abs(p.z) > HW + 9; // 退場者の待機位置（エンジンの parkGone）
   // 動き（姿勢）。type: fall=倒れる・celebrate=喜ぶ・dive=GKの飛びつき・header=ヘディング・tackle=スライディング
   function pose(p, type, dur, o) {
     let s = 1;
@@ -475,7 +476,7 @@ export function createView3D(canvas, opt = {}) {
         st.cheer = 5;
         if (!e[5] && e[3] >= 0) pose(pl[e[3]], 'celebrate', 3.6);
         const gp = e[3] >= 0 ? pl[e[3]] : { x: bx, z: bz }, mates = [], opp = [];
-        for (let i = 0; i < 22; i++) { if (i === e[3] || Math.abs(pl[i].x) > 200) continue; const d = Math.hypot(pl[i].x - gp.x, pl[i].z - gp.z); ((i < 11 ? 0 : 1) === e[2] && !e[5] ? mates : opp).push([d, i]); }
+        for (let i = 0; i < 22; i++) { if (i === e[3] || gone(pl[i])) continue; const d = Math.hypot(pl[i].x - gp.x, pl[i].z - gp.z); ((i < 11 ? 0 : 1) === e[2] && !e[5] ? mates : opp).push([d, i]); }
         mates.sort((a, b) => a[0] - b[0]); for (const [d, i] of mates.slice(0, 4)) if (d < 35 && !pl[i].pose) pose(pl[i], 'celebrate', 2.6 + (i % 3) * 0.4);
         for (const [d, i] of opp) if (d < 32 && !pl[i].pose) pose(pl[i], 'sad', 3.0 + (i % 3) * 0.3);
       }
@@ -544,7 +545,7 @@ export function createView3D(canvas, opt = {}) {
         gL.set(lerp(st.Lk.x, bx, hi), lerp(st.Lk.y, bh, hi), lerp(st.Lk.z, bz, hi)); cam.lookAt(gL);
       } else cam.lookAt(st.Lk);
     }
-    for (let i = 0; i < 22; i++) pl[i].root.visible = !(cfg.id === 'player' && i === st.focus); // 一人称では自分の体を消す
+    for (let i = 0; i < 22; i++) pl[i].root.visible = !(cfg.id === 'player' && i === st.focus) && !gone(pl[i]); // 一人称では自分の体を消す・退場者（エンジンが場外の隅へ置く）は描かない
     if (st.cheer > 0) { st.cheer -= Math.min(dt, 0.1); if (venue.cheer) venue.cheer(clamp(st.cheer / 1.5, 0, 1), performance.now() / 1000); if (st.cheer <= 0 && venue.cheer) venue.cheer(0, 0); }
     if (sky) sky.update(Math.min(dt, 0.1), cam.position, st.Lk);
     if (!st.lost) renderer.render(scene, cam);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import * as T from '../../render/vendor/three.min.js';
 import { DIM } from '../../render/looks.js';
-import { sampleFrames, appendFrames, motionClock, strideLength, TAU, legAngles, strikePose } from '../../render/motion.js';
+import { sampleFrames, appendFrames, motionClock, strideLength, TAU, legAngles, strikePose, advancePose } from '../../render/motion.js';
 import { createFootwork } from '../../render/footwork.js';
 import { MatchSession } from '../matchSession.js';
 import { newGame } from '../state.js';
@@ -31,6 +31,13 @@ function travel(rate, fps) {
 }
 for (const [rate, fps] of [[1, 30], [2, 60], [5, 60], [10, 60], [30, 60], [60, 60], [180, 60], [600, 60]]) assert.ok(Math.abs(travel(rate, fps) - travel(1, 60)) < 1e-9);
 const c = motionClock(); c.step(200); assert.equal(c.step(100).reset, true); assert.ok(c.step(100000).dt > 0);
+{
+  // ゴールで自動停止しても喜ぶ演出は終わる。キック等のプレー動作は停止位置を保つ。
+  const goal = { type: 'celebrate', t: 0, dur: 3.6 }, dive = { type: 'dive', t: 0, dur: 1.2 };
+  for (let n = 0; n < 240; n++) { advancePose(goal, 0, 1 / 60); advancePose(dive, 0, 1 / 60); }
+  assert.ok(goal.t > goal.dur); assert.equal(dive.t, 0);
+  advancePose(dive, 1.2, 0); assert.equal(dive.t, dive.dur);
+}
 
 // 不均等な途中コマ・重複コマでも試合時刻に比例する。
 const seq = [{ t: 0 }, { t: 1 }, { t: 5 }, { t: 20 }, { t: 20 }];

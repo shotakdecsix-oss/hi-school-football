@@ -9,7 +9,7 @@ import { buildSky, normSky } from './sky.js';
 import { makeNameTags } from './nametags.js';
 import { makeBubbles } from './bubbles.js';
 import { makeSweat } from './sweat.js';
-import { motionClock, strideLength, appendFrames } from './motion.js';
+import { motionClock, strideLength, appendFrames, advancePose } from './motion.js';
 import { createFootwork } from './footwork.js';
 import { HEAD_K, DIM, loft, bake, torsoGeo, pelvisGeo, thighGeo, shankGeo, bootGeo, armUpGeo, armLowGeo, headGeo, hairParts, headBits, faceTex, setExpression, numberTex, lookOf } from './looks.js';
 
@@ -282,7 +282,7 @@ export function createView3D(canvas, opt = {}) {
     p.sadK = 0; // 落ち込む姿勢（sad）の間だけ、毎コマ pose が立て直す
     p.head.rotation.set(0, -p.hy - p.chest.rotation.y * 0.8, -nod + 0.5 * p.lean);
   }
-  function runPose(p, spd, sdt, sp, cardUp, vf = spd, vs = 0) {
+  function runPose(p, spd, sdt, sp, cardUp, vf = spd, vs = 0, realDt = sdt) {
     // vf=体の向きへの速さ（負=後ろ向きに走る）、vs=横への速さ。足運びは位相 ph（左脚の股関節 = sin、右脚は逆位相）
     const g = Math.min(sp, 4), run = Math.min(1, spd / 6.5), moving = spd > 0.3;
     p.ph += sdt * g * (moving ? spd / strideLength(spd) * TAU : 0); // 移動距離に合わせた歩幅。停止中は進まない
@@ -329,8 +329,7 @@ export function createView3D(canvas, opt = {}) {
     }
     const q = p.pose;
     if (q) {
-      q.t += sdt * g;
-      const k = q.t / q.dur;
+      const k = advancePose(q, sdt * g, realDt);
       if (k >= 1) { p.pose = null; if (p.smile) face(p, 0, 0); }
       else if (q.type === 'fall') { const a = ease(k, 0.12, 0.7); p.body.rotation.x = a * 1.45 * q.s; p.root.position.y = a * 0.22; p.legL.rotation.z = p.legR.rotation.z = 0; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.9 * a; p.armL.rotation.z = a * 0.7; p.armR.rotation.z = a * 0.5; }
       else if (q.type === 'celebrate') { if (!p.smile) face(p, 1, 1); p.root.position.y = Math.abs(Math.sin(q.t * 6)) * 0.28 * ease(k, 0.05, 0.85); p.armL.rotation.z = p.armR.rotation.z = 2.8 * ease(k, 0.1, 0.9); p.elbL.rotation.z = p.elbR.rotation.z = 0.5 * ease(k, 0.1, 0.9); p.body.rotation.z = 0.1; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.4 * Math.abs(Math.sin(q.t * 6)); }
@@ -448,7 +447,7 @@ export function createView3D(canvas, opt = {}) {
       if (adt > 0) p.om += (clamp(wrap(p.h - h0) / adt, -8, 8) - p.om) * (1 - Math.exp(-adt * 12)); // 曲がるとき体を内側へ傾ける
       p.root.position.set(x, 0, z);
       p.root.rotation.y = -p.h;
-      runPose(p, spd, adt, 1, false, vx * Math.cos(p.h) + vz * Math.sin(p.h), -vx * Math.sin(p.h) + vz * Math.cos(p.h));
+      runPose(p, spd, adt, 1, false, vx * Math.cos(p.h) + vz * Math.sin(p.h), -vx * Math.sin(p.h) + vz * Math.cos(p.h), sdt);
       lookHead(p, bx0, bz0, bh0, cur.scn ? cur.scn[i] : 0, i === cur.own, adt, 1, tick);
       if (JT >= 1) feet.update(p, { vx, vz, speed: spd, time: tick * DT, radius: BR });
     }

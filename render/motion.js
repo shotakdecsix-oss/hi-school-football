@@ -43,6 +43,12 @@ export function motionClock() {
 
 export const strideLength = speed => 1.05 + 0.24 * Math.min(10, Math.max(0, speed));
 
+// プレー動作は試合時刻で止める。得点後などの演出は従来どおり、停止中も再生する。
+export function advancePose(pose, gameDt, realDt) {
+  pose.t += ['celebrate', 'sad', 'sorry'].includes(pose.type) ? Math.max(0, Math.min(realDt, 0.1)) : gameDt;
+  return pose.t / pose.dur;
+}
+
 // 2本の骨を、足首の目標へ向ける。膝は前へ曲がり、長さ以上には伸ばさない。
 export function legAngles(x, y, z, thigh, shin) {
   const d = Math.hypot(x, y, z), reach = clamp(d, Math.abs(thigh - shin) + 0.001, thigh + shin - 0.001);

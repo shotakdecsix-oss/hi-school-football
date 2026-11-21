@@ -56,5 +56,8 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .pitch-mode { position: absolute; right: 8px; top: 8px; z-index: 3; min-height: 36px; min-width: 52px; padding: 4px 12px; font: inherit; font-weight: 700; color: inherit; background: #06100cdd; border: 1px solid #49615a; border-radius: 8px; }
 .pitch3d-tools { position: absolute; left: 8px; top: 8px; z-index: 3; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 84px); }
 .pitch3d-tools select, .pitch3d-tools button { min-height: 36px; padding: 2px 8px; font-size: 13px; background: #06100cdd; color: inherit; border: 1px solid #49615a; border-radius: 8px; }
+.pitch3d-panel { position: absolute; left: 8px; top: 52px; z-index: 4; display: grid; gap: 8px; padding: 10px; min-width: 220px; background: #06100cf0; border: 1px solid #49615a; border-radius: 10px; }
+.pitch3d-panel label { display: grid; grid-template-columns: 5.5em 1fr; align-items: center; gap: 8px; }
+.pitch3d-panel select, .pitch3d-panel button { min-height: 40px; padding: 2px 8px; font-size: 14px; background: #0b1a13; color: inherit; border: 1px solid #49615a; border-radius: 8px; }
 .pitch3d-hint { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 2; padding: 4px 10px; font-size: 11px; white-space: nowrap; background: #06100cdd; border-radius: 8px; pointer-events: none; }
 .pitch3d-error { position: absolute; inset: auto 8px 8px 8px; z-index: 3; padding: 8px 10px; font-size: 12px; background: #3a1510ee; border-radius: 8px; }

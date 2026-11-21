@@ -60,6 +60,15 @@ export function bake(parts) {
 }
 
 // ---- 体（kit=ユニフォーム、skin=肌、W=体格 {t 胴の太さ, l 手足の太さ}。seg=輪の分割数）----
+// 縦縞・左右半分: 輪の頂点を角度で塗り分ける（base の色の頂点だけ。step 個ずつで色を切り替える）
+function paintAround(g, nRings, sg, base, sub, pat, step) {
+  const col = g.attributes.color, a = new T.Color(base), b = new T.Color(sub), n = nRings * sg;
+  for (let i = 0; i < n; i++) {
+    if (Math.abs(col.getX(i) - a.r) + Math.abs(col.getY(i) - a.g) + Math.abs(col.getZ(i) - a.b) > 0.01) continue;
+    const j = i % sg, on = pat === 'v' ? Math.floor(j / step) % 2 : (j > 0 && j < sg / 2 ? 1 : 0);
+    if (on) col.setXYZ(i, b.r, b.g, b.b);
+  }
+}
 export function torsoGeo(kit, skin, W, seg) { // 原点=腰（胸の回る軸）。肩の高さ 0.5・首の上 0.58。kit.pat（'v' 縦縞・'h' 横縞・'half' 左右半分）と kit.sub（もう1色）で柄
   const s = kit.shirt, tr = shade(s, 0.78), t = W.t, pat = kit.sub ? kit.pat : null;
   let rings = [
@@ -75,14 +84,7 @@ export function torsoGeo(kit, skin, W, seg) { // 原点=腰（胸の回る軸）
     rings = [...out, ...rings.slice(6)];
   }
   const sg = pat === 'v' || pat === 'half' ? Math.max(seg, 36) : seg, g = loft(rings, sg, true);
-  if (pat === 'v' || pat === 'half') { // 縦縞・左右半分: 胴の輪の頂点を角度で塗り分ける（シャツの色の頂点だけ）
-    const col = g.attributes.color, a = new T.Color(s), b = new T.Color(kit.sub), n = rings.length * sg;
-    for (let i = 0; i < n; i++) {
-      if (Math.abs(col.getX(i) - a.r) + Math.abs(col.getY(i) - a.g) + Math.abs(col.getZ(i) - a.b) > 0.01) continue;
-      const j = i % sg, on = pat === 'v' ? Math.floor(j / 3) % 2 : (j > 0 && j < sg / 2 ? 1 : 0);
-      if (on) col.setXYZ(i, b.r, b.g, b.b);
-    }
-  }
+  if (pat === 'v' || pat === 'half') paintAround(g, rings.length, sg, s, kit.sub, pat, 3); // 縦縞・左右半分: 胴の輪の頂点を角度で塗り分ける
   return g;
 }
 export function pelvisGeo(kit, W, seg) { // 原点=股関節の高さ。上の帯はシャツの裾（胴は腰でねじれるので、裾は骨盤側に持たせて交差のギザギザを避ける）
@@ -109,12 +111,17 @@ export function bootGeo(color, seg) { // 足首の下。つま先は +x
   const a = new T.SphereGeometry(0.044, seg, 5), sole = new T.BoxGeometry(0.255, 0.014, 0.086);
   return bake([[e, color, 0.045, -0.046, 0], [a, color, 0, -0.01, 0], [sole, '#1b1b1b', 0.04, -0.079, 0]]);
 }
-export function armUpGeo(kit, skin, W, seg) { // 肩から肘まで（下へ）。上の約半分は袖
-  const l = W.l, s = kit.shirt;
-  return bake([[loft([
-    { y: -0.29, rx: 0.040 * l, rz: 0.040 * l, c: skin }, { y: -0.2, rx: 0.045 * l, rz: 0.045 * l, c: skin }, { y: -0.17, rx: 0.052 * l, rz: 0.052 * l, c: s },
-    { y: -0.02, rx: 0.056 * l, rz: 0.056 * l, c: s },
-  ], seg, true, false), null, 0, 0, 0], [new T.SphereGeometry(0.054 * l, seg, 6), s, 0, 0.005, 0], [new T.SphereGeometry(0.041 * l, seg, 5), skin, 0, -0.29, 0]]);
+export function armUpGeo(kit, skin, W, seg) { // 肩から肘まで（下へ）。上の約半分は袖。柄（kit.pat・kit.sub）は袖にも
+  const l = W.l, s = kit.shirt, pat = kit.sub ? kit.pat : null;
+  let rings = [{ y: -0.29, rx: 0.040 * l, rz: 0.040 * l, c: skin }, { y: -0.2, rx: 0.045 * l, rz: 0.045 * l, c: skin }, { y: -0.17, rx: 0.052 * l, rz: 0.052 * l, c: s }, { y: -0.02, rx: 0.056 * l, rz: 0.056 * l, c: s }];
+  if (pat === 'h') { // 横縞: 袖口から肩へ 色を4つの帯に
+    const out = [], N = 4, y0 = -0.17, dy = 0.15 / N;
+    for (let k = 0; k < N; k++) for (const y of [y0 + k * dy + 0.002, y0 + (k + 1) * dy - 0.002]) { const r = (0.052 + 0.004 * (y - y0) / 0.15) * l; out.push({ y, rx: r, rz: r, c: k % 2 ? kit.sub : s }); }
+    rings = [...rings.slice(0, 2), ...out];
+  }
+  const sg = pat === 'v' || pat === 'half' ? Math.max(seg, 12) : seg, g = loft(rings, sg, true, false);
+  if (pat === 'v' || pat === 'half') paintAround(g, rings.length, sg, s, kit.sub, pat, 2);
+  return bake([[g, null, 0, 0, 0], [new T.SphereGeometry(0.054 * l, seg, 6), s, 0, 0.005, 0], [new T.SphereGeometry(0.041 * l, seg, 5), skin, 0, -0.29, 0]]);
 }
 export function armLowGeo(skin, W, seg) { // 肘から手首・手（下へ）
   const l = W.l, h = new T.SphereGeometry(1, seg, 5); h.scale(0.032, 0.05, 0.024);

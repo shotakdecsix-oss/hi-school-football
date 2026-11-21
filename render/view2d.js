@@ -5,6 +5,14 @@ import { HL, HW, GOAL_HW, PA_D, PA_HW, GA_D, GA_HW, PEN_X, CIRCLE_R } from '../e
 const COL = ['#e8453c', '#3b7bf0'];
 export const VIEWBOX = `${-HL - 4} ${-HW - 4} ${2 * HL + 8} ${2 * HW + 8}`;
 
+// 選手の丸に柄を重ねる（半径 1）。縦縞＝中央の帯・横縞＝中央の帯（横）・左右半分＝右半分。GKは無地
+function patSvg(x, y, k, gk) {
+  if (!k || gk || !k.pat || !k.sub) return '';
+  const w = 0.34, h = Math.sqrt(1 - w * w), f = (n) => n.toFixed(2);
+  if (k.pat === 'v') return `<path d="M${f(x - w)} ${f(y - h)}A1 1 0 0 1 ${f(x + w)} ${f(y - h)}L${f(x + w)} ${f(y + h)}A1 1 0 0 1 ${f(x - w)} ${f(y + h)}Z" fill="${k.sub}"/>`;
+  if (k.pat === 'h') return `<path d="M${f(x - h)} ${f(y - w)}L${f(x + h)} ${f(y - w)}A1 1 0 0 1 ${f(x + h)} ${f(y + w)}L${f(x - h)} ${f(y + w)}A1 1 0 0 1 ${f(x - h)} ${f(y - w)}Z" fill="${k.sub}"/>`;
+  return `<path d="M${f(x)} ${f(y - 1)}A1 1 0 0 1 ${f(x)} ${f(y + 1)}Z" fill="${k.sub}"/>`;
+}
 let pitch = '';
 export function pitchSvg() {
   if (pitch) return pitch;
@@ -61,7 +69,8 @@ export function actorsSvg(f, roles = false, opt = {}) {
       s += `<circle cx="${x}" cy="${y}" r="2.4" fill="none" stroke="#ffe600" stroke-width="0.22" stroke-dasharray="0.35 0.35" opacity="0.9"/>`;
     }
     s += `<g opacity="${dim.toFixed(2)}"><circle cx="${x}" cy="${y}" r="1" fill="${shirtOf(i)}" stroke="${!roles && lum(shirtOf(i)) > 0.85 && !gk ? '#555' : rc}" stroke-width="${roles ? 0.4 : 0.2}"/>`
-      + `<text x="${x}" y="${y}" dy="0.5" font-size="1.3" fill="${lum(shirtOf(i)) > 0.6 ? '#111' : '#fff'}" text-anchor="middle" font-family="sans-serif">${(i % 11) + 1}</text>`;
+ + patSvg(+x, +y, kc?.[i < 11 ? 0 : 1], gk)
+      + `<text x="${x}" y="${y}" dy="0.5" font-size="1.3" fill="${lum(shirtOf(i)) > 0.6 ? '#111' : '#fff'}"${kc?.[i < 11 ? 0 : 1]?.pat && !gk ? ' stroke="#111" stroke-width="0.2" paint-order="stroke"' : ''} text-anchor="middle" font-family="sans-serif">${(i % 11) + 1}</text>`;
     if (view) { // 体の向き（円の縁から出る短い線）
       const a = f.face[i], c = Math.cos(a), sn = Math.sin(a);
       s += `<line x1="${(+x + 1.05 * c).toFixed(2)}" y1="${(+y + 1.05 * sn).toFixed(2)}" x2="${(+x + 1.95 * c).toFixed(2)}" y2="${(+y + 1.95 * sn).toFixed(2)}" stroke="#fff" stroke-width="0.35" stroke-linecap="round"/>`;

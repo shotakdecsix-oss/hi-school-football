@@ -9,6 +9,7 @@ import { ROLE } from '../data/formations.js';
 import { BALL_EV, stepBall } from './ball.js';
 import { normal4, f4, hash4 } from './core/rng.js';
 import { TRAIT_BIT } from '../data/traits.js';
+import { cue, cueT, CUE, RESC } from './cue.js';
 import { atan2, cos, sin, exp, clamp } from './core/math.js';
 import { xt, passV0, rollRoom, timeToCover, touchMean, touchPf, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
 import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide } from './decide.js';
@@ -223,6 +224,7 @@ function assignAttack(m, k, dir, c, cpx, cpy, bfx, line) {
       }
       if (a < 0) break;
       act[a] = ACT.RUN;
+      if (m.cues && (m.trt[a] & TRAIT_BIT.run_behind)) cueT(m, a, 'run_behind', 0, 240);
       runSpot(m, k, a, dir, cpx, cpy, line);
     }
   }
@@ -783,7 +785,7 @@ function keeperTouch(m, p, vb) {
   const shotOn = N[I.SHOTK] === 1 - k && t - N[I.SHOTT] < 100;
   const gh = ab[p * NAB + AB.GKH] - GK_ANCHOR.GKH; // ハンドリング: しっかり掴める速さの上限が上がり、はじいたボールが危ない場所へ行きにくい
   const lim = 11 + ab[p * NAB + AB.GKC] + 0.6 * gh + 2 * normal4(seed, t, p, 62);
-  if (shotOn) { N[I.ST + k * ST_N + ST.SAVE]++; m.log.push([t, EV.SAVE, k, p]); N[I.SHOTK] = -1; }
+  if (shotOn) { N[I.ST + k * ST_N + ST.SAVE]++; m.log.push([t, EV.SAVE, k, p]); N[I.SHOTK] = -1; if (m.cues) cue(m, CUE.RESULT, p, RESC.SAVE); }
   if (vb <= lim && F[F_B + 2] < 2.4) { takeControl(m, p); return; }
   const a = atan2(0, dir) + normal4(seed, t, p, 63) * clamp(0.9 - 0.05 * gh, 0.4, 1.4), v = (2 + 0.4 * vb) * clamp(1 - 0.03 * gh, 0.7, 1.3); // フィールドの側へ、ばらつきながらはじく
   F[F_B + 3] = cos(a) * v; F[F_B + 4] = sin(a) * v; F[F_B + 5] = 1.5;
@@ -842,6 +844,7 @@ function looseTouch(m) {
     if (air) { const ra = gk ? rgk[i] : R_AIR * rk; if (d2 < ra * ra) { CND[nc] = i; CDS[nc++] = d2; nt |= 1 << team[i]; } }
   }
   if (best < 0) return;
+  if (m.cues && shk >= 0 && team[best] !== shk && slot[best] !== 0 && nt !== 3) { if (m.trt[best] & TRAIT_BIT.body_block) cueT(m, best, 'body_block', 0, 60); else cue(m, CUE.RESULT, best, RESC.BLOCK); } // シュートを体で止めた
   if (nt === 3) aerialDuel(m, nc); else onTouch(m, best);
 }
 
@@ -893,7 +896,7 @@ function tackles(m, o) {
   if (mg < 0) { cd[j] = mg < -4 ? 40 : 30; return; } // 取れない（大きく外すとかわされて遅れる）
   N[I.ST + kj * ST_N + ST.TKLW]++;
   cd[o] = 10;
-  if (mg >= 3) { takeControl(m, j); return; } // きれいに奪う
+  if (mg >= 3) { if (m.cues) cue(m, CUE.RESULT, j, RESC.TACKLE, 0, 0); takeControl(m, j); return; } // きれいに奪う
   const a = atan2(by - py[j], bx - px[j]) + normal4(seed, t, j, 65) * 0.6, v = 2.5 + 0.1 * ab[B + AB.TCK];
   F[F_B + 3] = cos(a) * v; F[F_B + 4] = sin(a) * v; F[F_B + 5] = 0;
   F[F_B + 6] = bx; F[F_B + 7] = by;

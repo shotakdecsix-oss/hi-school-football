@@ -6,6 +6,7 @@ import { HL, HW, GOAL_HW, GOAL_H, PA_D, PA_HW, GA_D, GA_HW, PEN_X, CIRCLE_R, DT,
 import { THEME, QUALITY, CAMERAS } from './theme3d.js';
 import { buildVenue, normVenue } from './venue.js';
 import { buildSky, normSky } from './sky.js';
+import { makeBubbles } from './bubbles.js';
 import { HEAD_K, DIM, loft, bake, torsoGeo, pelvisGeo, thighGeo, shankGeo, bootGeo, armUpGeo, armLowGeo, headGeo, hairParts, headBits, faceTex, setExpression, numberTex, lookOf } from './looks.js';
 
 const MG = 4; // ピッチの外の余白（m）
@@ -170,6 +171,7 @@ export function createView3D(canvas, opt = {}) {
   const ballBlob = new T.Mesh(blobG, blobM); ballBlob.rotation.x = -Math.PI / 2; ballBlob.position.y = 0.035; ballBlob.scale.setScalar(0.35);
   scene.add(ballBlob);
 
+  const bub = makeBubbles(T, scene, cam); // 選手の吹き出し（演出キュー。render/bubbles.js）
   // ---- カメラ・操作 ----
   const st = {
     cam: opt.camera || 'tv', sel: -1, focus: 0, // sel=選んだ選手（-1=ボールを持つ選手に付く）・focus=いま目線の選手
@@ -530,6 +532,7 @@ export function createView3D(canvas, opt = {}) {
       } else cam.lookAt(st.Lk);
     }
     for (let i = 0; i < 22; i++) pl[i].root.visible = !(cfg.id === 'player' && i === st.focus) && !gone(pl[i]); // 一人称では自分の体を消す・退場者（エンジンが場外の隅へ置く）は描かない
+    if (!rp) bub.update(cur.t, dt, (i) => pl[i], 2.6); // 吹き出し
     if (st.cheer > 0) { st.cheer -= Math.min(dt, 0.1); if (venue.cheer) venue.cheer(clamp(st.cheer / 1.5, 0, 1), performance.now() / 1000); if (st.cheer <= 0 && venue.cheer) venue.cheer(0, 0); }
     if (sky) sky.update(Math.min(dt, 0.1), cam.position, st.Lk);
     if (!st.lost) renderer.render(scene, cam);
@@ -582,6 +585,8 @@ export function createView3D(canvas, opt = {}) {
     setLooks(list) { if (!Array.isArray(list)) return; for (let i = 0; i < 22; i++) { const d = list[i]; if (d) dress(pl[i], lookOf(d.seed >>> 0, d.h || 175, d.w || 0, d.no | 0)); } }, // 選手ごとの見た目 [{seed:顔の種, h:身長cm, w:体重kg, no:背番号} ×22]（エンジンの選手番号の順）
     setExpression(smile, open) { for (const p of pl) face(p, smile, open); }, // 全員の表情（確認用。smile -1〜1・open 0〜1）
     isReplay: () => !!st.rp, hasGoal: () => st.lastGoal >= 0,
+    addCues(list) { if (list && list.length) bub.push(list); }, // 演出キュー（engine/cue.js の drainCues の結果）を吹き出しに。試合の結果には影響しない
+    clearCues() { bub.clear(); },
     setEvents(log) { if (!log) return; if (log.length < st.evN) { st.evN = 0; st.evq.length = 0; } for (let i = st.evN; i < log.length; i++) st.evq.push(log[i]); st.evN = log.length; }, // エンジンのイベント記録（追記されるだけの配列）。新しい分を動きに使う
     setCamera(id) { if (CAMERAS.some((c) => c.id === id) && id !== st.cam) { st.cam = id; resetUser(); st.snap = true; } },
     getCamera: () => st.cam,

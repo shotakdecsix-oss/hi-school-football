@@ -37,12 +37,12 @@
 <script type="module">
 let mods;
 try {
-  mods = await Promise.all([import('../engine/match.js'), import('../engine/sample.js'), import('../engine/consts.js'), import('../render/view3d.js'), import('../render/theme3d.js'), import('../render/venue.js'), import('../render/sky.js')]);
+  mods = await Promise.all([import('../engine/match.js'), import('../engine/sample.js'), import('../engine/consts.js'), import('../render/view3d.js'), import('../render/theme3d.js'), import('../render/venue.js'), import('../render/sky.js'), import('../engine/cue.js')]);
 } catch (e) {
   document.body.insertAdjacentHTML('beforeend', '<pre style="position:fixed;inset:0;z-index:9;background:#000;color:#f85149;padding:12px;white-space:pre-wrap">読み込みエラー: ' + e + '\n' + (e.stack || '') + '</pre>');
   throw e;
 }
-const [{ createMatch, stepMatch, frame }, { sampleInput }, { DT, TICK_HZ }, { createView3D }, { CAMERAS, QUALITY }, { VENUES }, { TIMES, WEATHERS, TIME_NAMES, WEATHER_NAMES }] = mods;
+const [{ createMatch, stepMatch, frame }, { sampleInput }, { DT, TICK_HZ }, { createView3D }, { CAMERAS, QUALITY }, { VENUES }, { TIMES, WEATHERS, TIME_NAMES, WEATHER_NAMES }, { enableCues, drainCues }] = mods;
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const PERIOD = ['', '前半', '後半', '延長前半', '延長後半', 'PK戦'], BREAK = ['', 'ハーフタイム', '延長へ', '延長ハーフタイム', 'PK戦へ'];
@@ -67,7 +67,8 @@ function mount() { // 画質を変えるときは canvas ごと作り直す（�
   window.view3d = view; Object.defineProperty(window, 'mm', { get: () => m, configurable: true }); // 確認用
 }
 function start() {
-  m = createMatch(sampleInput(+$('seed').value || 1, {}));
+  { const inp = sampleInput(+$('seed').value || 1, {}); if (new URLSearchParams(location.search).get('traits') === '1') { const ids = ['run_behind', 'long_shot', 'one_touch', 'cut_in', 'long_feed', 'body_block', 'clutch', 'inspire']; for (const k of [0, 1]) inp.teams[k].players.slice(1).forEach((p, n) => { p.traits = [ids[n % ids.length], ids[(n + 3) % ids.length]]; p.instr = { shoot: n % 3 === 0 ? 1 : 0 }; }); } // ?traits=1: 吹き出しの確認用に特性を配る
+    m = createMatch(inp); enableCues(m); view.clearCues && view.clearCues(); }
   prev = cur = frame(m, -1);
   acc = 0; holdUntil = 0; banner = ''; ended = false;
   for (let i = 0, n = (+qs.get('skip') || 0) * TICK_HZ; i < n && stepMatch(m); i++) { prev = cur; cur = frame(m, -1); } // ?skip=秒: 確認用に、先まで進めてから始める
@@ -128,7 +129,7 @@ function loop(now) {
     if (n) { engMs += performance.now() - e0; engN += n; }
     if (now >= holdUntil && banner && !ended) banner = '';
   }
-  view.setEvents(m.log);
+  view.setEvents(m.log); view.addCues(drainCues(m));
   view.update(prev, cur, Math.min(1, acc / DT), dtReal, speed);
   const sec = Math.floor(cur.t / TICK_HZ);
   $('score').textContent = `赤 ${cur.score[0]} - ${cur.score[1]} 青  ${PERIOD[cur.half] || ''} ${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;

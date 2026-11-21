@@ -1,10 +1,12 @@
 // 自動テスト。node tools/test.js（または npm test）
+import { TRAITS } from '../data/traits.js';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as M from '../engine/core/math.js';
 import { hash4, f4, normal4, Stream } from '../engine/core/rng.js';
+import { enableCues, drainCues, CUE, RESC } from '../engine/cue.js';
 import { createMatch, stepMatch, run, snapshot, restore, snapshotToJSON, digestMatch, winner, staminaOf, frame, setTactics } from '../engine/match.js';
 import { predictBall, touches } from '../engine/brain.js';
 import { markTouch, goalCredit } from '../engine/touchlog.js';
@@ -1723,6 +1725,20 @@ await test('block: 体を張るブロック（特性 body_block）— 特性が�
         if (pend) { const l = N[I.LAST]; if (l >= 0 && l !== pend.shooter && m.t > pend.t) fin(m.team[l] !== pend.k && m.slot[l] !== 0); else if (m.t - pend.t > 100) fin(false); } } }
     return bl[1] / sh[1]; }; // チーム0（特性を付けた側）が受けたシュート＝チーム1 が撃った
   const r0 = rate(null), r1 = rate('body_block'); assert.ok(r1 > r0 + 0.06, `ブロック率が上がる（付けない ${(100 * r0).toFixed(1)}% → 付ける ${(100 * r1).toFixed(1)}%）`);
+});
+
+await test('cue: 演出キュー（吹き出し）— 結果に影響しない（digest が同じ）・同じ入力で同じキュー・ゴール/セーブの数がログと合う・既定ではオフ', () => {
+  const mkC = (c) => { const inp = sampleInput(5, OPT); inp.importance = 1; const ids = TRAITS.map((t) => t.id);
+    for (const k of [0, 1]) inp.teams[k].players.slice(1).forEach((p, n) => { p.traits = [...new Set([ids[(n * 2) % ids.length], ids[(n * 2 + 7) % ids.length], ids[(n * 3 + 1) % ids.length]])]; p.instr = { shoot: n % 3 === 0 ? 1 : 0 }; });
+    const m = createMatch(inp); if (c) enableCues(m); return m; };
+  const a = mkC(false), b = mkC(true), c = mkC(true); assert.equal(a.cues, null, '既定ではオフ');
+  const qb = [], qc = []; while (stepMatch(a)); while (stepMatch(b)) qb.push(...drainCues(b)); while (stepMatch(c)) qc.push(...drainCues(c));
+  assert.equal(digestMatch(a), digestMatch(b), 'キューを記録しても試合の結果は同じ');
+  assert.deepEqual(qb, qc, '同じ入力なら同じキュー');
+  assert.ok(qb.length > 100 && qb.every((e) => e.length === 6 && e[3] >= 0 && e[3] < 22 && e[2] === (e[3] < 11 ? 0 : 1)), 'キューの形');
+  assert.equal(qb.filter((e) => e[1] === CUE.RESULT && e[4] === RESC.SAVE).length, b.log.filter((e) => e[1] === EV.SAVE).length, 'セーブのキュー = ログ');
+  assert.equal(qb.filter((e) => e[1] === CUE.RESULT && e[4] === RESC.GOAL).length, b.log.filter((e) => e[1] === EV.GOAL && !e[5]).length, 'ゴールのキュー = ログ（オウンゴールを除く）');
+  assert.ok(qb.some((e) => e[1] === CUE.TRAIT) && qb.some((e) => e[1] === CUE.PLAY), '特性とプレーのキューが出る');
 });
 
 await test('ten: 退場時の領域（v34）— 退場者の領域は近い味方2人が引き継ぐ・指定した表（zones10）が使われる・復元で同じ', () => {

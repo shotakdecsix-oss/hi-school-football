@@ -10,6 +10,7 @@ import { xt, xtA, xgAt, groundPass, lobPlan, rollRoom, timeToCover, timeToCoverV
 import { seeAll } from './percept.js';
 import { markTouch, receiveBook } from './touchlog.js';
 import { TRAIT_BIT } from '../data/traits.js';
+import { cuePlay } from './cue.js';
 
 const LOSS_W = 0.75; // ボールを失ったとき、相手がそこから得る価値の重み
 const KEEP = 0.008; // ボールを持ち続けること自体の価値（失うと同じ分を失う）
@@ -482,6 +483,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
   if (sp === SP.PEN) { bt = 1; bj = -1; } // ペナルティキック: 必ず撃つ
   // --- 実行 ---
   N[I.SETP] = SP.NONE; // 再開のプレーはこれで終わり
+  if (m.cues) cuePlay(m, i, bt, bj, bdx, bdy, !!ot, bcr, sp, trI, inS, press, x, y, dir); // 演出キュー（吹き出し。結果には影響しない）
   if (bt === 4) { // 運ぶ: 進む先と速さを決めて、半分ほど進んだらまた考える
     m.tx[i] = bdx; m.ty[i] = bdy; m.pc[i] = bpc;
     m.tmr[i] = clamp(Math.round(11 * bdist / (m.vmax[i] * bpc)), 8, 24);

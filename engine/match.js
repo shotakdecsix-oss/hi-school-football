@@ -22,6 +22,7 @@ import { Digest } from './core/digest.js';
 import { clamp } from './core/math.js';
 import { K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W, K_TR_LF, K_TR_FK, K_TR_PK, K_MD, K_MD_INS, K_MD_BIG, MD_MAX, MD_LATE, LD_R } from './geom.js';
 import { TRAIT_BIT, MAX_TRAITS } from '../data/traits.js';
+import { cue, cueT, CUE, RESC } from './cue.js';
 import { goalCredit } from './touchlog.js';
 import { buildZones } from './zones.js';
 
@@ -83,6 +84,7 @@ export function createMatch(inp) {
     fd: new Float64Array(NP), fl: new Float64Array(NP), // 持ち場（奥行・横）
     ab: new Float64Array(NP * NAB), vmax: new Float64Array(NP), acc: new Float64Array(NP), rgk: new Float64Array(NP),
     vmax0: new Float64Array(NP), acc0: new Float64Array(NP), sdr: new Float64Array(NP), srec: new Float64Array(NP), // 能力から決まる本来の最高速度・加速度と、スタミナの消耗・回復の倍率（vmax・acc は、そこから疲れ分を引いた今の値）
+    cues: null, cueG: null, cueP: null, // 演出キュー（engine/cue.js。状態ではない・既定オフ）
     ab0: new Float64Array(NP * NAB), md: new Float64Array(NP), mdOn: false, // 気質（v38）: 能力の元の値・今の気分（毎tick作り直す作業用）・気質の特性を持つ選手がいるか
     trt: new Int32Array(NP), ins: new Float64Array(NP * 4), imp: 0, // 特性のビット・個人指示（stay・shoot・free・mark）・試合の重さ（入力から決まる値。v38）
     fam: new Float64Array(NP).fill(1), lk: new Float64Array(NP * NP), lkN: new Float64Array(NP), // 戦術浸透（選手ごと 0〜1。1=従来と同じ）・連携（2人の組ごと -1〜+1。0=従来と同じ）・近くの味方との連携の平均（入力と出場者から決まる値。v38）
@@ -436,7 +438,9 @@ function onBallEvent(m, ev) {
   if (ev === BALL_EV.GOAL_PX || ev === BALL_EV.GOAL_NX) {
     const k = dirOf(N, 0) === (ev === BALL_EV.GOAL_PX ? 1 : -1) ? 0 : 1; // その向きに攻めているチームの得点
     N[I.SCORE + k]++;
-    m.log.push([m.t, EV.GOAL, k, ...goalCredit(m, k, m.t)]); // 得点したチーム、得点者、アシスト、オウンゴール
+    const gc = goalCredit(m, k, m.t);
+    m.log.push([m.t, EV.GOAL, k, ...gc]); // 得点したチーム、得点者、アシスト、オウンゴール
+    if (m.cues && gc[0] >= 0 && !gc[2]) cue(m, CUE.RESULT, gc[0], RESC.GOAL);
     pause(m, GOAL_WAIT, NEXT.KICKOFF, 1 - k);
     return;
   }
@@ -484,6 +488,11 @@ function applyMood(m) {
       }
       v += K_MD_INS / K_MD * ins * (0.4 + 0.6 * trail);
       v = clamp(v, -MD_MAX, MD_MAX); md[i] = v;
+      if (m.cues && b) { // 演出キュー: 気質が効いているとき（間隔は長め）
+        if ((b & MIND_BIT.clutch) && trail > 0) cueT(m, i, 'clutch', 0, 1800); if ((b & MIND_BIT.late_hero) && late > 0.5) cueT(m, i, 'late_hero', 0, 2400);
+        if ((b & MIND_BIT.big_stage) && big > 0.15) cueT(m, i, 'big_stage', 0, 99999); if ((b & MIND_BIT.big_stage_weak) && big > 0.15) cueT(m, i, 'big_stage_weak', 0, 99999);
+        if ((b & MIND_BIT.inspire) && (trail > 0 || late > 0.5)) cueT(m, i, 'inspire', 0, 1800);
+      }
       const o = i * NAB, d = K_MD * v;
       for (let q = 0; q < MD_AB.length; q++) ab[o + MD_AB[q]] = ab0[o + MD_AB[q]] + d;
     }

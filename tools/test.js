@@ -1688,6 +1688,33 @@ await test('traits: プレー特性・個人指示（v38）— 不正な入力�
   restore(sb, sn); run(sb, 11 * 60 * 20); assert.equal(digestMatch(sb), da, '交代のあとの保存→復元→再開が通しと一致');
   return '入力・上乗せ・残る・マーク・ロングスロー・交代復元OK';
 });
+await test('mind: 気質の特性（v38）— 特性が無ければ従来と同じ・状況で能力の実効値が上下する・鼓舞は近くの味方だけ・保存復元で一致', () => {
+  const mkT = (seed, traits, imp, slots = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) => { const inp = sampleInput(seed, OPT); if (imp !== undefined) inp.importance = imp; for (const sl of slots) inp.teams[0].players[sl].traits = traits; return createMatch(inp); };
+  // 特性なし（重要度だけ入れても）は従来と同じ
+  { const x = mk(3), y = mkT(3, [], 1); run(x, 90 * 20); run(y, 90 * 20); assert.equal(digestMatch(x), digestMatch(y), '気質の特性が無ければ従来と同じ'); assert.ok(!y.mdOn); }
+  // 大舞台: 重要度 1 で、強い側は上がり・弱い側は下がる（技術の実効値）。重要度 0 では変わらない
+  const a0 = mk(4); run(a0, 20); const base = a0.ab[3 * NAB + AB.PAS];
+  const hi = mkT(4, ['big_stage'], 1), lo = mkT(4, ['big_stage_weak'], 1), z = mkT(4, ['big_stage'], 0);
+  run(hi, 20); run(lo, 20); run(z, 20);
+  assert.ok(hi.ab[3 * NAB + AB.PAS] > base + 0.4 && lo.ab[3 * NAB + AB.PAS] < base - 0.4, `大舞台で上下する（強 ${hi.ab[3 * NAB + AB.PAS].toFixed(2)}・弱 ${lo.ab[3 * NAB + AB.PAS].toFixed(2)}・基準 ${base.toFixed(2)}）`);
+  assert.equal(z.ab[3 * NAB + AB.PAS], base, '重要度 0 では変わらない');
+  assert.equal(hi.ab[3 * NAB + AB.SPD], a0.ab[3 * NAB + AB.SPD], '足の速さ・体力は変わらない');
+  // 逆境に強い: 負けているときだけ上がる
+  const cl = mkT(4, ['clutch'], 0); run(cl, 20); assert.equal(cl.ab[3 * NAB + AB.PAS], base, '同点では変わらない');
+  cl.N[I.SCORE + 1] = 2; run(cl, cl.t + 2); assert.ok(cl.ab[3 * NAB + AB.PAS] > base + 1, '2点差で負けていると最大');
+  // 終了間際: 後半の終わり近くだけ
+  const lh = mkT(4, ['late_hero'], 0); lh.N[I.HALF] = 2; lh.t = lh.pEnd[1] - 5; stepMatch(lh); assert.ok(lh.ab[3 * NAB + AB.PAS] > base + 1, '後半の終了間際に上がる');
+  lh.t = lh.pEnd[0] + 100; stepMatch(lh); assert.equal(lh.ab[3 * NAB + AB.PAS], base, '後半の序盤は変わらない');
+  // 鼓舞: 近くの味方だけ・自分には効かない
+  const insM = (() => { const inp = sampleInput(4, OPT); inp.teams[0].players[5].traits = ['inspire']; return createMatch(inp); })();
+  run(insM, 20); let near = 0, far = 0, self = insM.ab[5 * NAB + AB.PAS] - a0.ab[5 * NAB + AB.PAS];
+  for (let j = 0; j < 11; j++) { if (j === 5) continue; const d = Math.hypot(insM.px[j] - insM.px[5], insM.py[j] - insM.py[5]); const up = insM.ab[j * NAB + AB.PAS] - a0.ab[j * NAB + AB.PAS]; if (d < 18) { near++; assert.ok(up > 0, '近い味方は上がる'); } else if (d > 21) { far++; assert.equal(up, 0, '遠い味方は変わらない'); } }
+  assert.equal(self, 0, '鼓舞する本人には効かない'); assert.ok(near > 0 && far > 0, `近い・遠い味方がいる（${near}・${far}）`);
+  // 保存→復元→再開が通しと一致（気質の入った試合）
+  const A = mkT(6, ['clutch', 'late_hero', 'inspire'], 0.8, [2, 7]); run(A, 30 * 60 * 20); const sn = snapshot(A); run(A, 36 * 60 * 20); const d1 = digestMatch(A); restore(A, sn); run(A, 36 * 60 * 20);
+  assert.equal(digestMatch(A), d1, '気質の入った試合の保存→復元→再開が通しと一致');
+  return `大舞台 強 ${(hi.ab[3 * NAB + AB.PAS] - base).toFixed(2)}・弱 ${(lo.ab[3 * NAB + AB.PAS] - base).toFixed(2)}`;
+});
 await test('ten: 退場時の領域（v34）— 退場者の領域は近い味方2人が引き継ぐ・指定した表（zones10）が使われる・復元で同じ', () => {
   const Z = buildZones('4-4-2'), r = 9, Zg = zonesMinus(Z, 1 << r);
   assert.equal(Zg.length, Z.length); assert.deepEqual(Array.from(zonesMinus(Z, 0)), Array.from(Z), '退場者なしは同じ');

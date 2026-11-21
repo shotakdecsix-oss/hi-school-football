@@ -10,6 +10,12 @@ export const TRAITS = [
   { id: 'free_kick', name: '無回転FK', kind: 'weapon', desc: 'セットプレー（直接FK・CK）の能力 +4' },
   { id: 'pk_master', name: 'PK職人', kind: 'weapon', desc: 'PK・PK戦の精度が上がる' },
   { id: 'long_throw', name: 'ロングスロー', kind: 'weapon', desc: 'スローインを遠く（最大約36m）まで投げられ、敵陣ではこの選手が投げる' },
+  // 気質（kind 'mind'）: その時の状況で、技術・判断の質が上下する（engine/match.js の applyMood）。ビットは後ろに足す
+  { id: 'clutch', name: '逆境に強い', kind: 'mind', desc: '負けているとき、プレーの質が上がる（2点差以上で最大）' },
+  { id: 'late_hero', name: '終了間際の男', kind: 'mind', desc: '後半の終盤（最後の約1/4）にかけて、プレーの質が上がる' },
+  { id: 'big_stage', name: '大舞台に強い', kind: 'mind', desc: '重要な試合ほど、プレーの質が上がる' },
+  { id: 'big_stage_weak', name: '大舞台に弱い', kind: 'mind', desc: '短所。重要な試合ほど、プレーの質が下がる' },
+  { id: 'inspire', name: '鼓舞する', kind: 'mind', desc: '近くの味方（約20m）のプレーの質を上げる。負けているときは特に' },
 ];
 export const TRAIT_BIT = Object.fromEntries(TRAITS.map((t, n) => [t.id, 1 << n]));
 export const MAX_TRAITS = 4;

@@ -1,5 +1,5 @@
 // 特性・個人指示の効きの確認（v38）。能力は両チーム同じ（全能力10・4-4-2・league）。チーム0 の外野手10人 全員に設定を足し、チーム1 は従来のまま。
-//   node tools/trait.js N 設定 [seed0]    設定: trait:long_shot ／ instr:shoot=1 ／ instr:stay=-1 ／ （複数は + でつなぐ: trait:one_touch+instr:shoot=0.5）
+//   node tools/trait.js N 設定 [seed0]    設定: imp:1（試合の重さ）／ trait:long_shot ／ instr:shoot=1 ／ instr:stay=-1 ／ （複数は + でつなぐ: trait:one_touch+instr:shoot=0.5）
 //   出力（チーム0 対 チーム1）: 勝ち点率・得点・シュート（うち 20m 超）・パス本数と成功率・ワンタッチ・攻撃中の最前線までの平均 x ・走る役の割合
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 if (isMainThread) {
@@ -25,6 +25,7 @@ if (isMainThread) {
     const T = inp.teams[0];
     for (const part of spec.split('+').filter(Boolean)) {
       const [kind, val] = part.split(':');
+      if (kind === 'imp') { inp.importance = +val; continue; } // 試合の重さ（両チーム共通。気質の特性用。例 imp:1+trait:big_stage）
       for (const arr of [T.players.slice(1), T.bench.slice(1)]) for (const [pi, p] of arr.entries()) {
         if (kind === 'trait') p.traits = [...(p.traits || []), val];
         else if (kind === 'instr') { let [key, v] = val.split('='); if (key.includes('@')) { const [kk, sl] = key.split('@'); if (pi + 1 !== +sl) continue; key = kk; } p.instr = { ...(p.instr || {}), [key]: v === 'same' ? pi + 1 : +v }; }

@@ -20,7 +20,7 @@ import { setLook, initLook, look, refreshFace, seeAt, senseAt, memOf, fovOf, NEA
 export { staminaOf } from './stamina.js';
 import { Digest } from './core/digest.js';
 import { clamp } from './core/math.js';
-import { K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W, K_TR_LF, K_TR_FK, K_TR_PK } from './geom.js';
+import { K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W, K_TR_LF, K_TR_FK, K_TR_PK, K_MD, K_MD_INS, K_MD_BIG, MD_MAX, MD_LATE, LD_R } from './geom.js';
 import { TRAIT_BIT, MAX_TRAITS } from '../data/traits.js';
 import { goalCredit } from './touchlog.js';
 import { buildZones } from './zones.js';
@@ -83,6 +83,7 @@ export function createMatch(inp) {
     fd: new Float64Array(NP), fl: new Float64Array(NP), // 持ち場（奥行・横）
     ab: new Float64Array(NP * NAB), vmax: new Float64Array(NP), acc: new Float64Array(NP), rgk: new Float64Array(NP),
     vmax0: new Float64Array(NP), acc0: new Float64Array(NP), sdr: new Float64Array(NP), srec: new Float64Array(NP), // 能力から決まる本来の最高速度・加速度と、スタミナの消耗・回復の倍率（vmax・acc は、そこから疲れ分を引いた今の値）
+    ab0: new Float64Array(NP * NAB), md: new Float64Array(NP), mdOn: false, // 気質（v38）: 能力の元の値・今の気分（毎tick作り直す作業用）・気質の特性を持つ選手がいるか
     trt: new Int32Array(NP), ins: new Float64Array(NP * 4), imp: 0, // 特性のビット・個人指示（stay・shoot・free・mark）・試合の重さ（入力から決まる値。v38）
     fam: new Float64Array(NP).fill(1), lk: new Float64Array(NP * NP), lkN: new Float64Array(NP), // 戦術浸透（選手ごと 0〜1。1=従来と同じ）・連携（2人の組ごと -1〜+1。0=従来と同じ）・近くの味方との連携の平均（入力と出場者から決まる値。v38）
     zc: [new Map(), new Map()], zn10: [{}, {}], // 退場者がいるときの領域の表（v34。入力から決まる値）: zc=作った表のしまい場所（退場した持ち場のビットごと）・zn10=入力 zones10 の表（1人退場のとき）
@@ -148,6 +149,7 @@ export function createMatch(inp) {
   N[I.SUBT] = N[I.SUBT + 1] = -1; N[I.PAUSET] = -1;
   for (let i = 0; i < NP; i++) N[I.OCC + i] = -1; // 全員が先発
   buildLinks(m);
+  for (const t of input.teams) for (const pl of (t.players || []).concat(t.bench || [])) for (const id of (pl.traits || [])) if (MIND_BIT[id]) m.mdOn = true;
   if (input.importance !== undefined) { if (!(input.importance >= 0 && input.importance <= 1)) throw new Error('importance（試合の重さ）は 0〜1'); m.imp = input.importance; } // 気質の特性（大舞台に弱い等）が使う予定の入力。いまは持つだけ
   N[I.LAST] = -1;
   N[I.CHGT] = NO_CHG; N[I.POSST] = -1;
@@ -189,7 +191,7 @@ function resetTouches(N) {
 // 選手 i（チーム内の位置は固定）に、能力 ab の選手を入れる（入力から決まる値を作り直す）
 function setPlayerAb(m, i, ab, fam = 1) {
   const v = effVec(ab); // 実効値（能力の効きを寝かせたもの。abil.js）
-  m.ab.set(v, i * NAB);
+  m.ab.set(v, i * NAB); m.ab0.set(v, i * NAB);
   m.vmax0[i] = 5.8 + 0.22 * v[AB.SPD]; // 最高速度 (m/s)
   m.acc0[i] = 4 + 0.2 * v[AB.ACC]; // 加速度 (m/s²)
   m.sdr[i] = drainK(v[AB.STM]); m.srec[i] = recoverK(v[AB.STM]);
@@ -456,9 +458,42 @@ function onBallEvent(m, ev) {
 }
 
 // 1 tick 進める。終了済みなら false。
+// 気質の特性（v38）: 選手ごとの「気分」md を、状況（得点差・終盤・試合の重さ・鼓舞する味方）から毎tick作り、
+// 技術・判断の能力の実効値（m.ab）を 元の値 m.ab0 + K_MD×md にする。気質の特性を持つ選手がいない試合では何もしない（従来と同じ）。
+// 状態ではなく入力と F・N から毎回決まる（restore しても同じ。stepMatch の最初で呼ぶ）。
+const MIND_IDS = ['clutch', 'late_hero', 'big_stage', 'big_stage_weak', 'inspire'], MIND_BIT = Object.fromEntries(MIND_IDS.map((id) => [id, TRAIT_BIT[id]]));
+const MD_AB = [AB.PAS, AB.LNG, AB.TRP, AB.DRI, AB.SHT, AB.CRS, AB.TCK, AB.MRK, AB.DEC, AB.VIS, AB.CMP, AB.CON];
+function applyMood(m) {
+  const { N, trt, md, ab, ab0, px, py } = m, half = N[I.HALF];
+  const big = K_MD_BIG * clamp((m.imp - 0.5) / 0.5, 0, 1);
+  let late = 0;
+  if ((half === 2 || half === 4) && m.pEnd[0] > 0) late = clamp(1 - (m.pEnd[half - 1] - m.t) / (MD_LATE * m.pEnd[0]), 0, 1);
+  for (let k = 0; k < 2; k++) {
+    const a = k * 11, def = N[I.SCORE + 1 - k] - N[I.SCORE + k], trail = def >= 2 ? 1 : def === 1 ? 0.7 : 0;
+    for (let i = a; i < a + 11; i++) {
+      const b = trt[i]; let v = 0;
+      if (b & MIND_BIT.clutch) v += trail;
+      if (b & MIND_BIT.late_hero) v += late;
+      if (b & MIND_BIT.big_stage) v += big;
+      if (b & MIND_BIT.big_stage_weak) v -= big;
+      let ins = 0;
+      for (let j = a; j < a + 11; j++) {
+        if (j === i || !(trt[j] & MIND_BIT.inspire) || N[I.CARD + j] === 2) continue;
+        const dx = px[j] - px[i], dy = py[j] - py[i], d2 = dx * dx + dy * dy;
+        if (d2 < LD_R * LD_R) { const u = 1 - Math.sqrt(d2) / LD_R; if (u > ins) ins = u; }
+      }
+      v += K_MD_INS / K_MD * ins * (0.4 + 0.6 * trail);
+      v = clamp(v, -MD_MAX, MD_MAX); md[i] = v;
+      const o = i * NAB, d = K_MD * v;
+      for (let q = 0; q < MD_AB.length; q++) ab[o + MD_AB[q]] = ab0[o + MD_AB[q]] + d;
+    }
+  }
+}
+
 export function stepMatch(m) {
   const { F, N } = m, ph = N[I.PHASE];
   if (ph === PHASE.END) return false;
+  if (m.mdOn) applyMood(m);
   if (ph === PHASE.PK) { stepPK(m); parkGone(m); m.t++; return true; }
   applyTactics(m);
   think(m);

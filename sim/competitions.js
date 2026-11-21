@@ -215,6 +215,12 @@ export function eligibleFor(state, fixture) {
   const max = state.comps[fixture?.comp]?.plan?.maxGrade || 3;
   return p => matchAvailable(p,Math.max(state.clock.day,fixture?.day??state.clock.day))&&p.grade <= max;
 }
+// 試合の重さ（0〜1。エンジンの気質の特性「大舞台に強い・弱い」が 0.5 超で効く）。リーグ戦は 0.5〜0.75（終盤ほど重い）、トーナメントは 1回戦 0.55 → 決勝 1.0
+export function matchImportance(comp, round) {
+  if (comp?.kind === 'league') { const n = comp.rounds?.length || 1; return +(0.5 + 0.25 * (n > 1 ? (round - 1) / (n - 1) : 1)).toFixed(3); }
+  const total = Math.max(1, Math.ceil(Math.log2(Math.max(2, comp?.teams?.length || 2))));
+  return +(0.55 + 0.45 * (total > 1 ? Math.min(1, (round - 1) / (total - 1)) : 1)).toFixed(3);
+}
 export function prepareOfficial(state, setup, fixtureId) {
   const fixture = state.matches[fixtureId];
   if (!fixture || fixture.res || !isOwnMatch(state, fixture) || fixture.day > state.clock.day) throw new Error('今日までの未消化試合を選んでください');
@@ -227,6 +233,7 @@ export function prepareOfficial(state, setup, fixtureId) {
   session.awayKit = schoolKit(state.schools[opp], opp); session.colors = matchKits([schoolKit(state.schools[state.ownSchool]), session.awayKit], session.selfAway ? 1 : 0); // ユニフォームの色（見た目だけ）
   session.input.seed = hash4(state.meta.seed, PURPOSE.match, hashStr(fixture.id), fixture.day);
   session.input.rules = structuredClone(fixture.rules);
+  session.input.importance = matchImportance(state.comps[fixture.comp], fixture.round);
   for (const [i, p] of [...session.input.teams[1].players, ...session.input.teams[1].bench].entries()) {
     const key=hashStr(opp),{surnames,givenNames}=NAME_MATERIALS;
     p.id = `${opp}-${i}`;

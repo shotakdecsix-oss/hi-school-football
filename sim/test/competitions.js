@@ -106,6 +106,15 @@ assert.ok(checkState(corrupt).includes('公式戦の日程が不正です'));
 assert.deepEqual(simpleResult(before,before.matches[fixture.id]),simpleResult(before,before.matches[fixture.id]));
 console.log('OK 新人戦の学年制限・v2移行は日付/部員を保持し過去日程を追加しない・破損検出');
 
+{ // 試合の重さ: リーグ 0.5〜0.75・トーナメント 0.55〜決勝 1.0。公式戦の入力に入る
+  const { matchImportance } = await import('../competitions.js');
+  assert.equal(matchImportance({ kind: 'cup', teams: new Array(16) }, 4), 1); assert.equal(matchImportance({ kind: 'cup', teams: new Array(16) }, 1), 0.55);
+  assert.equal(matchImportance({ kind: 'league', rounds: [1, 2, 3] }, 1), 0.5); assert.equal(matchImportance({ kind: 'league', rounds: [1, 2, 3] }, 3), 0.75);
+  assert.ok(session.input.importance >= 0.5 && session.input.importance <= 1);
+  assert.equal(session.input.importance, saved.matches[fixture.id].own.input?.importance ?? session.input.importance);
+  console.log('OK 試合の重さ（importance）を公式戦の入力へ');
+}
+
 // 延長/PKも公開APIで終了まで進むことを固定入力で確認する。
 // コーチの自動選出方針と、延長/PKの固定入力を分離する。
 const pkInput = JSON.parse(await readFile(new URL('../fixtures/pk-v37.json',import.meta.url),'utf8'));

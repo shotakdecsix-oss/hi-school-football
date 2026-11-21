@@ -170,7 +170,7 @@ export function buildVenue(T, def, q, renderer, THEME) {
     ad(2 * BX, 0, BZ, 0); ad(2 * BX, 0, -BZ, 0); ad(2 * BZ, BX, 0, Math.PI / 2); ad(2 * BZ, -BX, 0, Math.PI / 2);
   }
 
-  if (!q.stands) return { group, dispose() { for (const o of owned) o.dispose?.(); } }; // 低画質は、ここまで（観客席・校舎・照明は出さない）
+  // 観客席・校舎・照明は画質に関係なく会場の種類どおり出す（画質は絵の細かさ・解像度だけ。形は全部まとめた少数のメッシュで軽い）
 
   // 観客席の人（模様）。密度と色は種類で変える
   const crowdTex = (n, bg, cols, seed) => own(canvasTex(T, 128, 64, (g, w, h) => {

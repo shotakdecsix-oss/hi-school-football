@@ -31,9 +31,9 @@ export const THEME = {
 // 画質（Fire HD 8 Plus は 0 から。実機のFPSを見て上げる）
 // joints: 人形の関節（0=なし・1=膝・2=膝と肘）。描画の数が増えるので、画質の低いほうは減らす
 export const QUALITY = [
-  { name: '低', pr: 1, aa: false, tex: 1024, stands: false, joints: 0 },
-  { name: '中', pr: 1.5, aa: false, tex: 2048, stands: true, joints: 1 },
-  { name: '高', pr: 2, aa: true, tex: 2048, stands: true, joints: 2 },
+  { name: '低', pr: 1, aa: false, tex: 1024, joints: 0 },
+  { name: '中', pr: 1.5, aa: false, tex: 2048, joints: 1 },
+  { name: '高', pr: 2, aa: true, tex: 2048, joints: 2 },
 ];
 
 // カメラ。引数 T=ボールをならした位置（x=長辺・z=短辺）、s.end=いまボールのある側のゴール（±1）、

@@ -69,6 +69,13 @@ for (const heading of [0, .7, Math.PI, -Math.PI / 2]) for (const scale of [.9, 1
   for (const xyz of positions) assert.ok(Math.hypot(...xyz.map((v, k) => v - positions[0][k])) < .001);
 }
 assert.ok(maxPlantError < .001, `接地誤差 ${maxPlantError}`);
+{
+  const p = figure(), feet = createFootwork();
+  for (let n = 0; n < 100; n++) {
+    p.x = n * .01; prepare(p); feet.update(p, { vx: .2, vz: 0, speed: .2, time: n * .05 });
+    assert.ok(p.footDebug.every(f => !f.limited), '停止判定の小さな移動でも脚を伸ばし過ぎない');
+  }
+}
 
 // 接触の瞬間は靴のつま先がボールの手前の表面へ届く（左右・向き・体格）。
 let maxContactError = 0;

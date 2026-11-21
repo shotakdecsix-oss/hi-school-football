@@ -47,7 +47,8 @@ export function createFootwork() {
       const support = !moving || phase < stance || !!plantStrike;
       const cx = p.x - s * side, cz = p.z + c * side, sole = 0.086 * sy;
       if (support) {
-        if (!step.locked || step.cycle !== cycle) { step.x = cx + (moving ? dx * ahead : 0); step.z = cz + (moving ? dz * ahead : 0); step.yaw = p.h; step.cycle = cycle; }
+        // 立ち位置の微修正が続くときは踏み替える。停止判定のまま足だけが取り残されないようにする。
+        if (!step.locked || step.cycle !== cycle || (!moving && Math.hypot(step.x - cx, step.z - cz) > 0.14 * sy)) { step.x = cx + (moving ? dx * ahead : 0); step.z = cz + (moving ? dz * ahead : 0); step.yaw = p.h; step.cycle = cycle; }
         step.locked = true;
         target.set(step.x, sole, step.z);
       } else {

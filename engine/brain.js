@@ -7,9 +7,9 @@ import {
 import { AB, NAB, GK_ANCHOR } from './abil.js';
 import { ROLE } from '../data/formations.js';
 import { BALL_EV, stepBall } from './ball.js';
-import { normal4, f4 } from './core/rng.js';
+import { normal4, f4, hash4 } from './core/rng.js';
 import { atan2, cos, sin, exp, clamp } from './core/math.js';
-import { xt, passV0, rollRoom, timeToCover, touchMean, touchPf, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CT, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
+import { xt, passV0, rollRoom, timeToCover, touchMean, touchPf, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_LK_S, K_FM_P, K_FM_PR, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
 import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide } from './decide.js';
 import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
@@ -302,6 +302,16 @@ function planGK(m, k, dir, own, att, bfx, bfy) {
 }
 
 // 役割に応じて、毎tickの目標位置と走る強さを決める
+// 戦術浸透（v38）: 立ち位置のずれ（約3.2秒ごとの乱数を直線でつなぐ。振れ幅 K_FM_P×u m。ボールを追う・受ける・運ぶ役は対象外）とプレスの走り（×(1−K_FM_PR×u)）。乱数は hash4（状態を持たない）
+function famSlip(m, i, u) {
+  const a = m.act[i];
+  if (a === ACT.PRESS) { m.pc[i] *= 1 - K_FM_PR * u; return; }
+  if (a === ACT.CHASE || a === ACT.RECV || a === ACT.CARRY) return;
+  const seg = m.t >> 6, f = (m.t & 63) / 64, A = K_FM_P * u;
+  const nx = (hash4(m.seed, seg, i, 94) / 4294967296 - 0.5) * (1 - f) + (hash4(m.seed, seg + 1, i, 94) / 4294967296 - 0.5) * f;
+  const ny = (hash4(m.seed, seg, i, 95) / 4294967296 - 0.5) * (1 - f) + (hash4(m.seed, seg + 1, i, 95) / 4294967296 - 0.5) * f;
+  m.tx[i] = clamp(m.tx[i] + 2 * A * nx, -HL, HL); m.ty[i] = clamp(m.ty[i] + 2 * A * ny, -HW, HW);
+}
 function applyTargets(m, k, dir, att, own, bx, by, bfx, bfy) {
   const { F, px, py, tx, ty, pc, act, tgt, tmr, hx, hy, icT, icX, icY, ab, role } = m;
   const j0 = k * 11, gx = -dir * HL, tc = tcOf(m, k);
@@ -374,6 +384,7 @@ function applyTargets(m, k, dir, att, own, bx, by, bfx, bfy) {
         if (tc.recPc > 0 && d2 > 25 && pc[i] < tc.recPc) pc[i] = tc.recPc;
       }
     }
+    if (m.fam[i] < 1) famSlip(m, i, 1 - m.fam[i]); // 戦術浸透（v38）: 身についていない選手は、立ち位置がずれる・プレスの走りが弱い
     if (pc[i] < 1 && act[i] !== ACT.CHASE && act[i] !== ACT.RECV) pc[i] = Math.min(1, pc[i] * m.wrkK[i] * morale(m, k)); // 運動量: ボールを持たない動きの走りの強さ（負けているときは統率で変わる）
   }
   followNeighbors(m, k, dir, att, bx, by);
@@ -783,10 +794,13 @@ function onTouch(m, p, bonus = 0) { // bonus: 空中の競り合いに大きく�
   const vb = Math.sqrt(F[F_B + 3] * F[F_B + 3] + F[F_B + 4] * F[F_B + 4]);
   const rcv = N[I.PASSK] === k; // 味方のパスを受けるところか
   if (slot[p] === 0 && !rcv) { keeperTouch(m, p, vb); return; } // GK は、味方のパス（バックパス）を手で捕れない。足で受ける（下の、外野手と同じファーストタッチ）
-  const press = pressureAt(m, px[p], py[p], k) * (rcv ? m.sepK[p] : 1); // 動き出しが上手い選手は、相手から離れて受ける
+  let lkv = 0; // 連携（v38）: 蹴った人との組の値（なければ 0）
+  if (rcv) { const ps0 = N[I.LAST]; if (ps0 >= 0 && ps0 !== p && team[ps0] === k) lkv = m.lk[ps0 * NP + p]; }
+  const press = pressureAt(m, px[p], py[p], k) * (rcv ? m.sepK[p] * (1 - K_LK_S * lkv) : 1); // 動き出しが上手い選手は、相手から離れて受ける（連携が深いと、さらに離れて受けやすい）
   const bz = F[F_B + 2], air = bz > 0.9 ? 1.5 * (bz - 0.9) + (bz > 1.4 ? 1 : 0) : 0; // 浮いたボールは難しい（ヘディング・胸）
   let pq = 0; // 味方のパスを受けるとき: 蹴った人のパスの質（浮き球は LNG・GKは配球 GKD、地面のパスは PAS）
   if (N[I.PASSK] === k) { const ps = N[I.LAST]; if (ps >= 0 && ps !== p && team[ps] === k) pq = bz > 0.5 ? K_LQ * (slot[ps] === 0 ? ab[ps * NAB + AB.GKD] - GK_ANCHOR.GKD : ab[ps * NAB + AB.LNG] - 10) : K_PQ * (ab[ps * NAB + AB.PAS] - 10); }
+  pq += K_LK_Q * lkv;
   const mean = touchMean(ab[A + AB.TRP], ab[A + AB.CMP], vb, press, N[I.PASSK] >= 0, pq + K_CT * (ab[A + AB.CON] - 10) * (1 + 2 * (1 - F[F_STA + p]))) + (bz > 1.4 ? 0.2 * ab[A + AB.HED] : 0) - air + bonus; // ファーストタッチの出来の平均（decide.js のパスの見込みと同じ式）
   // ワンタッチ（v25）: 味方のパスを受けるとき・空中のボール（ヘディング・ボレー）は、止める前に、止めずに蹴るほうが良いか比べる（decide.js）。止められる見込みが高く、ゴールからも遠いときは比べない（止めるのが決まっている）
   if (m.otOn && slot[p] !== 0 && (rcv || bz > Z_AIR) && (mean < OT_MEAN || HL - px[p] * dirOf(N, k) < OT_ZONE) && decide(m, p, { pf: touchPf(mean), vb, bz })) return;

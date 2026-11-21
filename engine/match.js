@@ -20,7 +20,7 @@ import { setLook, initLook, look, refreshFace, seeAt, senseAt, memOf, fovOf, NEA
 export { staminaOf } from './stamina.js';
 import { Digest } from './core/digest.js';
 import { clamp } from './core/math.js';
-import { K_RD, K_MKL, K_OFL, K_WRK, K_SEP } from './geom.js';
+import { K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W } from './geom.js';
 import { goalCredit } from './touchlog.js';
 import { buildZones } from './zones.js';
 
@@ -82,6 +82,7 @@ export function createMatch(inp) {
     fd: new Float64Array(NP), fl: new Float64Array(NP), // 持ち場（奥行・横）
     ab: new Float64Array(NP * NAB), vmax: new Float64Array(NP), acc: new Float64Array(NP), rgk: new Float64Array(NP),
     vmax0: new Float64Array(NP), acc0: new Float64Array(NP), sdr: new Float64Array(NP), srec: new Float64Array(NP), // 能力から決まる本来の最高速度・加速度と、スタミナの消耗・回復の倍率（vmax・acc は、そこから疲れ分を引いた今の値）
+    fam: new Float64Array(NP).fill(1), lk: new Float64Array(NP * NP), lkN: new Float64Array(NP), // 戦術浸透（選手ごと 0〜1。1=従来と同じ）・連携（2人の組ごと -1〜+1。0=従来と同じ）・近くの味方との連携の平均（入力と出場者から決まる値。v38）
     zc: [new Map(), new Map()], zn10: [{}, {}], // 退場者がいるときの領域の表（v34。入力から決まる値）: zc=作った表のしまい場所（退場した持ち場のビットごと）・zn10=入力 zones10 の表（1人退場のとき）
     spk: new Int8Array(10), // セットプレーの設定（v34。チームごとに [コーナーのキッカー, FKのキッカー, PKのキッカー, コーナーのやり方, FKのやり方]。キッカーは持ち場番号 1〜10・0=自動。入力 teams[k].setp から決まる値）
     cx0: new Float64Array(2), ldv: new Float64Array(NP), ldm: new Float64Array(2), // 統率（毎tick作り直す作業用）
@@ -103,6 +104,7 @@ export function createMatch(inp) {
   for (let i = 0; i < NP; i++) F[F_STA + i] = 1; // 全員が万全で始まる
   for (let k = 0; k < 2; k++) {
     const T = input.teams[k], form = FORMATIONS[T.formation];
+    checkLink(T);
     m.zn[k] = input.zones === 0 ? null : buildZones(T.formation, T.zones);
     m.spk.set(setpInput(T.setp), k * 5);
     if (T.zones10 && m.zn[k]) for (const key of Object.keys(T.zones10)) { // 1人退場（持ち場 key の選手）のときの領域の表（teams[k].zones10 = { '5': {att, def}, ... }。形は zones と同じ。退場者の行は使われない）
@@ -115,7 +117,7 @@ export function createMatch(inp) {
       const i = k * 11 + s;
       m.team[i] = k; m.slot[i] = s; m.role[i] = form[s][2];
       m.fd[i] = form[s][0]; m.fl[i] = form[s][1];
-      setPlayerAb(m, i, T.players[s].ab);
+      setPlayerAb(m, i, T.players[s].ab, famOf(T.players[s]));
       if (s > 0) {
         sx += -HL + form[s][0] * 2 * HL;
         if (form[s][0] > deepest) { deepest = form[s][0]; m.kick[k] = s; } // キックオフで使う、最前線の選手
@@ -143,6 +145,7 @@ export function createMatch(inp) {
   m.pkOrder = pkOrder(m); // PK戦のキッカー順（出場者の能力から決まる値）
   N[I.SUBT] = N[I.SUBT + 1] = -1; N[I.PAUSET] = -1;
   for (let i = 0; i < NP; i++) N[I.OCC + i] = -1; // 全員が先発
+  buildLinks(m);
   N[I.LAST] = -1;
   N[I.CHGT] = NO_CHG; N[I.POSST] = -1;
   resetTouches(N);
@@ -181,7 +184,7 @@ function resetTouches(N) {
 }
 
 // 選手 i（チーム内の位置は固定）に、能力 ab の選手を入れる（入力から決まる値を作り直す）
-function setPlayerAb(m, i, ab) {
+function setPlayerAb(m, i, ab, fam = 1) {
   const v = effVec(ab); // 実効値（能力の効きを寝かせたもの。abil.js）
   m.ab.set(v, i * NAB);
   m.vmax0[i] = 5.8 + 0.22 * v[AB.SPD]; // 最高速度 (m/s)
@@ -192,9 +195,39 @@ function setPlayerAb(m, i, ab) {
   m.rdK[i] = clamp(1 + K_RD * ((v[AB.POS] + v[AB.MRK]) / 2 - 10), 0.6, 1.8); // 守備の読み: 相手のパスに足が届く範囲の倍率（パスコースを読んで立つ）
   m.mkL[i] = clamp(1 - K_MKL * (v[AB.MRK] - 10), 0.5, 1.6); // マークの見失いやすさの倍率（マークが上手いほど小さい）
   m.ofL[i] = clamp(1 + K_OFL * (v[AB.OFF] - 10), 0.5, 1.8); // 動き出しが上手い相手ほど、守る側は見失いやすい
-  m.wrkK[i] = clamp(1 + K_WRK * (v[AB.WRK] - 10), 0.7, 1.3); // ボールを持たない動きの走りの強さ（運動量）。寄せる・戻る・支える・走り込む
+  m.fam[i] = fam; // 戦術浸透（v38）
+  m.wrkK[i] = clamp(1 + K_WRK * (v[AB.WRK] - 10), 0.7, 1.3) * (1 - K_FM_W * (1 - fam)); // ボールを持たない動きの走りの強さ（運動量）。寄せる・戻る・支える・走り込む。浸透していない選手は弱い
   m.sepK[i] = clamp(1 - K_SEP * (v[AB.OFF] - 10), 0.5, 1.5); // 動き出し: パスを受けるとき、相手から離れて受けられる（圧力の倍率。小さいほど楽）
   if (m.pOn) setLook(m, i); // 視野・向きを変える速さなど（認知）
+}
+
+// 戦術浸透（v38）: players[s].fam・bench[b].fam（0〜1。省略 = 1 = 身についている = 従来と同じ）
+function famOf(p) {
+  const f = p.fam === undefined ? 1 : p.fam;
+  if (!(f >= 0 && f <= 1)) throw new Error('fam（戦術浸透）は 0〜1: ' + f);
+  return f;
+}
+// 連携（v38）: teams[k].link = [[選手idA, 選手idB, 値], …]（値は -1〜+1、0 = 従来と同じ。id は players・bench の id。出ていない選手の組は、出ている間だけ効く）
+function buildLinks(m) {
+  m.lk.fill(0); m.lkN.fill(0);
+  for (let k = 0; k < 2; k++) {
+    const T = m.input.teams[k];
+    if (!T.link || !T.link.length) continue;
+    const idx = new Map();
+    for (let s = 0; s < 11; s++) { const i = k * 11 + s, occ = m.N[I.OCC + i]; idx.set((occ < 0 ? T.players[s] : T.bench[occ]).id, i); }
+    for (const e of T.link) {
+      const a = idx.get(e[0]), b = idx.get(e[1]);
+      if (a === undefined || b === undefined || a === b) continue;
+      m.lk[a * NP + b] = m.lk[b * NP + a] = e[2];
+    }
+    for (let s = 1; s < 11; s++) { const i = k * 11 + s; m.lkN[i] = (m.lk[i * NP + m.nb[i * 3]] + m.lk[i * NP + m.nb[i * 3 + 1]] + m.lk[i * NP + m.nb[i * 3 + 2]]) / 3; } // 持ち場が近い3人との連携の平均
+  }
+}
+function checkLink(T) {
+  if (T.link === undefined) return;
+  const ids = new Set([...T.players, ...(T.bench || [])].map((p) => p.id));
+  if (!Array.isArray(T.link)) throw new Error('link は [[idA, idB, 値], …]');
+  for (const e of T.link) if (!Array.isArray(e) || e.length !== 3 || !ids.has(e[0]) || !ids.has(e[1]) || e[0] === e[1] || !(e[2] >= -1 && e[2] <= 1)) throw new Error('link の要素は [players・bench の id, 別の id, -1〜+1]: ' + JSON.stringify(e));
 }
 
 // 状態 N の出場者（OCC）に合わせて、能力などの入力から決まる値を作り直す（復元のあとに必要）
@@ -202,8 +235,10 @@ function refreshOccupants(m) {
   const T = m.input.teams;
   for (let i = 0; i < NP; i++) {
     const occ = m.N[I.OCC + i], k = m.team[i], s = m.slot[i];
-    setPlayerAb(m, i, occ < 0 ? T[k].players[s].ab : T[k].bench[occ].ab);
+    const pl = occ < 0 ? T[k].players[s] : T[k].bench[occ];
+    setPlayerAb(m, i, pl.ab, famOf(pl));
   }
+  buildLinks(m);
   m.pkOrder = pkOrder(m);
 }
 
@@ -222,7 +257,8 @@ function applySubs(m, brk) {
         if (newOcc) { N[I.SUBO + k]++; N[I.SUBT + k] = N[I.PAUSET]; }
         N[I.BUSED + k] |= 1 << b; N[I.OCC + k * 11 + s] = b; N[I.CARD + k * 11 + s] = 0; // 交代で入った選手は警告なし
         m.F[F_STA + k * 11 + s] = 1; // 控えの選手は万全
-        setPlayerAb(m, k * 11 + s, bench[b].ab);
+        setPlayerAb(m, k * 11 + s, bench[b].ab, famOf(bench[b]));
+        buildLinks(m); // 出場者が替わると、組の値も替わる
       }
     }
     m.log.push([m.t, EV.SUB, k, s, b, ok]);

@@ -1640,6 +1640,27 @@ await test('setp: セットプレーの設定（v34）— 指名したキッカ�
   restore(s0, sn); run(s0, 12 * 60 * 20); assert.equal(digestMatch(s0), da, '途中の保存→復元→再開が通しと一致');
   return `指名OK・短く ${sh.ckS}/${sh.ck}・クロス ${cr.ckL}/${cr.ck}・自動 地面 ${au.ckS}/${au.ck}`;
 });
+await test('famlink: 戦術浸透・連携（v38）— 不正な入力は例外・fam=1／連携なしは従来と同じ・入力があれば動きが変わる・交代と保存復元で同じ', () => {
+  const mkI = (seed, f) => { const inp = sampleInput(seed, OPT); f(inp); return inp; };
+  assert.throws(() => createMatch(mkI(1, (i) => { i.teams[0].players[3].fam = 1.5; })), 'fam は 0〜1');
+  assert.throws(() => createMatch(mkI(1, (i) => { i.teams[0].link = [['T0P1', 'T0P2', 2]]; })), '連携は -1〜+1');
+  assert.throws(() => createMatch(mkI(1, (i) => { i.teams[0].link = [['T0P1', 'nobody', 0.5]]; })), '連携の id は players・bench の id');
+  { const x = createMatch(mkI(2, (i) => { for (const p of i.teams[0].players) p.fam = 1; i.teams[0].link = []; })), y = mk(2); run(x, 60 * 20); run(y, 60 * 20); assert.equal(digestMatch(x), digestMatch(y), 'fam=1・連携なしは従来と同じ'); }
+  const withIn = (seed, famV, lkV) => createMatch(mkI(seed, (i) => {
+    const T = i.teams[0]; if (famV !== 1) for (const p of [...T.players, ...T.bench]) p.fam = famV;
+    if (lkV) { T.link = []; for (let a = 1; a < 11; a++) for (let b = a + 1; b < 11; b++) T.link.push(['T0P' + a, 'T0P' + b, lkV]); T.link.push(['T0P1', 'T0B2', lkV]); }
+  }));
+  { const a = withIn(3, 0, 0), b = mk(3); run(a, 60 * 20); run(b, 60 * 20); assert.notEqual(digestMatch(a), digestMatch(b), '浸透 0 は動きが変わる'); }
+  { const a = withIn(3, 1, 1), b = mk(3); run(a, 60 * 20); run(b, 60 * 20); assert.notEqual(digestMatch(a), digestMatch(b), '連携 +1 は動きが変わる'); }
+  { const f0 = withIn(3, 0, 0), f1 = mk(3), l1 = withIn(3, 1, 0.8);
+    assert.ok(f0.fam[3] === 0 && f1.fam[3] === 1 && f0.wrkK[3] < f1.wrkK[3], '浸透が低い選手は、ボールを持たない動きの走りが弱い');
+    assert.ok(l1.lk[3 * 22 + 4] === 0.8 && l1.lk[4 * 22 + 3] === 0.8 && l1.lk[3 * 22 + 15] === 0 && l1.lkN[3] > 0, '連携の組は対称・相手チームには効かない・近くの味方との平均が作られる'); }
+  // 交代（連携の組の片方が控えから入る）と保存復元
+  const sub = withIn(4, 0.6, 0.8); sub.input.changes.push({ t: 5 * 60 * 20, k: 0, type: 'sub', slot: 1, bench: 2 });
+  run(sub, 8 * 60 * 20); const sn = snapshot(sub); run(sub, 12 * 60 * 20); const da = digestMatch(sub);
+  restore(sub, sn); run(sub, 12 * 60 * 20); assert.equal(digestMatch(sub), da, '交代のあとの保存→復元→再開が通しと一致');
+  return '入力・効き・交代・復元OK';
+});
 await test('ten: 退場時の領域（v34）— 退場者の領域は近い味方2人が引き継ぐ・指定した表（zones10）が使われる・復元で同じ', () => {
   const Z = buildZones('4-4-2'), r = 9, Zg = zonesMinus(Z, 1 << r);
   assert.equal(Zg.length, Z.length); assert.deepEqual(Array.from(zonesMinus(Z, 0)), Array.from(Z), '退場者なしは同じ');

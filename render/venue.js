@@ -179,7 +179,7 @@ export function buildVenue(T, def, q, renderer, THEME) {
     const R = rng(seed);
     for (let i = 0; i < n; i++) { g.fillStyle = cols[Math.floor(R() * cols.length)]; g.fillRect(R() * w, R() * h, 5, 5); }
   }, true));
-  const crowdMat = (n, bg, cols, seed, tint = '#d6d6d6') => own(new T.MeshBasicMaterial({ map: crowdTex(n, bg, cols, seed), color: tint, side: T.DoubleSide }));
+  const crowdMat = (n, bg, cols, seed, tint = '#d6d6d6') => { const t = crowdTex(n, bg, cols, seed); t.userData.crowd = true; return own(new T.MeshBasicMaterial({ map: t, color: tint, side: T.DoubleSide })); };
   const roofMat = own(new T.MeshBasicMaterial({ color: '#4a545c', side: T.DoubleSide }));
   const postMat = own(new T.MeshBasicMaterial({ color: '#6c767e' }));
   const post = (x, z, h) => { const m = add(new T.Mesh(own(new T.CylinderGeometry(0.25, 0.25, h, 6)), postMat)); m.position.set(x, h / 2, z); };
@@ -247,5 +247,8 @@ export function buildVenue(T, def, q, renderer, THEME) {
     add(slope(T, [-14, Z0 + 1.6], [14, Z0 + 1.6], [0, 1], 0, 2.6, 0.4, 1.6, cm));
   }
 
-  return { group, dispose() { for (const o of owned) o.dispose?.(); } };
+  // 得点の歓声: 観客席の模様を揺らす（k=0〜1の強さ。0 で元に戻す）
+  const crowd = owned.filter((o) => o.isMaterial && o.map && o.map.userData.crowd);
+  const cheer = (k, t) => { for (const m of crowd) { m.map.offset.y = k * 0.05 * Math.abs(Math.sin(t * 9)); m.map.offset.x = k * 0.02 * Math.sin(t * 5); } };
+  return { group, cheer, dispose() { for (const o of owned) o.dispose?.(); } };
 }

@@ -11,7 +11,7 @@ import { normal4, f4, hash4 } from './core/rng.js';
 import { TRAIT_BIT } from '../data/traits.js';
 import { cue, cueT, CUE, RESC } from './cue.js';
 import { atan2, cos, sin, exp, clamp } from './core/math.js';
-import { xt, passV0, rollRoom, timeToCover, touchMean, touchPf, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
+import { xt, passV0, rollRoom, timeToCover, touchMean, touchPf, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
 import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide } from './decide.js';
 import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
@@ -890,6 +890,7 @@ function tackles(m, o) {
     let pf = mg < 0 ? FOUL_F + FOUL_A * agg - FOUL_T * tck + FOUL_M * clamp(-mg, 0, 4) : mg < 3 ? FOUL_W + 0.5 * FOUL_A * agg - 0.5 * FOUL_T * tck : FOUL_C;
     const dk = dirOf(N, k);
     if (px[o] * dk > HL - PA_D && Math.abs(py[o]) < PA_HW) pf *= FOUL_BOX;
+    if (K_FT_F > 0) pf *= 1 + K_FT_F * (1 - F[F_STA + j]); // 疲れた守備者ほど遅れて入る（v38）
     if (N[I.CARD + j] === 1) pf *= CARD_CAUT; // 警告を受けた選手は慎重になる（v31）
     if (f4(seed, t, j, 93) < pf) { N[I.FOULP] = j + 1; N[I.FOULV] = o + 1; N[I.FOULS] = mg < 0 ? Math.round(100 * clamp(-mg, 0, 4)) : 0; cd[j] = 40; return; }
   }

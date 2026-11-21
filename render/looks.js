@@ -6,7 +6,7 @@ import { faceFeatures, hairPaths, FACE_SKIN, FACE_HAIR } from '../data/faceparts
 
 const TAU = Math.PI * 2;
 export const DIM = { hip: 0.88, thigh: 0.41, shank: 0.39, ankle: 0.08, waist: 0.10, shoulder: 0.455, neck: 0.55, headY: 0.11, hipZ: 0.095, shZ: 0.235, upArm: 0.29, foreArm: 0.26 };
-export const HEAD_K = 1.5; // 頭の拡大（パワプロ風。顔が小さくて見分けにくいので。1 で等身大）。首の付け根を中心に頭の組（頭・髪・耳・鼻）全体を掛ける
+export const HEAD_K = 3.0; // 頭の拡大（パワプロ風。顔が小さくて見分けにくいので。1 で等身大）。首の付け根を中心に頭の組（頭・髪・耳・鼻）全体を掛ける
 export const HR = { x: 0.105, y: 0.125, z: 0.095 }; // 頭の半径（前後・上下・左右）
 export const BOOTS = ['#141414', '#ececec', '#d9362b', '#2b6cff', '#e6c200', '#1db954'];
 

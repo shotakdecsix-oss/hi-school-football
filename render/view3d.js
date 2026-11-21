@@ -399,7 +399,7 @@ export function createView3D(canvas, opt = {}) {
 
   // 先読み: 表示を遅らせた分、バッファに「これから」のコマがある。tick E の出来事を調べて、E の少し前（LD_* tick 前）から動きを始める
   const LA = 6, LD_KICK = 4, LD_TOUCH = 2, LD_TRAP = 4, LD_TACKLE = 5;
-  const fb = (t) => { for (let i = st.buf.length - 1; i >= 0 && st.buf[i].t >= t; i--) if (st.buf[i].t === t) return st.buf[i]; return null; };
+  const fb = (t) => { const B = st.rp ? st.rp.fr : st.buf; for (let i = B.length - 1; i >= 0 && B[i].t >= t; i--) if (B[i].t === t) return B[i]; return null; }; // リプレイ中は記録（全コマある）から先読み
   const bfs = (E) => { // E の1つ前と E のボールの速さ。無ければ null
     const F0 = fb(E - 2), F1 = fb(E - 1), F2 = fb(E);
     if (!F0 || !F1 || !F2) return null;
@@ -477,14 +477,14 @@ export function createView3D(canvas, opt = {}) {
     }
     ballBlob.position.set(bx, 0.035, bz);
     ballBlob.scale.setScalar(0.35 * (1 + bh * 0.12));
-    if (!rp && cur.t !== st.lastT) { // 1ティックごと。表示は 0.3 秒遅らせてあるので、先のコマを見て、蹴る・止める少し前から動きを始める（先読み）
+    if (cur.t !== st.lastT) { // 1ティックごと（リプレイ中も）。表示は 0.3 秒遅らせてあるので、先のコマを見て、蹴る・止める少し前から動きを始める（先読み）
       if (span < 0.2 && st.lastT >= 0 && cur.t - st.lastT <= 3) {
         for (let c = st.lastT + 1; c <= cur.t; c++) { lookKick(c + LD_KICK); lookTouch(c + LD_TOUCH); lookTrap(c + LD_TRAP); lookTackle(c + LD_TACKLE); lookHeader(c + LD_TACKLE); }
       }
       st.lastT = cur.t;
     }
     // エンジンのイベント（ゴール・セーブ・ファウル・カード）に合わせた動き。再生のコマの時刻に達したら出す
-    while (!rp && st.evq.length && st.evq[0][0] <= cur.t) {
+    while (!rp && st.evq.length && st.evq[0][0] <= cur.t + (st.evq[0][1] === EV.SAVE ? 4 : 0)) { // セーブは4tick先読み（飛びつきを前から）
       const e = st.evq.shift();
       if (cur.t - e[0] > 40) continue; // 古いイベント（途中から3Dにしたとき・早送りで過ぎたもの）は出さない
       if (e[1] === EV.RESTART) { // 再開（e[2]=種類・e[3]=蹴る人）。投げ入れは両手で頭の上、コーナー・フリーキック・PKはゴール裏のカメラ、審判は近くへ
@@ -497,7 +497,7 @@ export function createView3D(canvas, opt = {}) {
       if (e[1] === EV.GOAL) { st.lastGoal = e[0]; st.rpWait = 2.8; if (opt.onGoal) opt.onGoal(e[0]); }
       if (e[1] === EV.GOAL && e[3] >= 0) st.auto = { id: 'chase', until: cur.t + 90, who: e[3] };
       if (e[1] === EV.GOAL && !e[5] && e[3] >= 0) pose(pl[e[3]], 'celebrate', 3.6);
-      else if (e[1] === EV.SAVE) pose(pl[e[3]], 'dive', 1.2, { bx, bz });
+      else if (e[1] === EV.SAVE) { const F = fb(e[0]); pose(pl[e[3]], 'dive', 1.2, F ? { bx: F.ball[0], bz: F.ball[1] } : { bx, bz }); }
       else if (e[1] === EV.FOUL) { pose(pl[e[4]], 'fall', 2.2); ref.tx = e[5] + 1.5; ref.tz = e[6] + 3; ref.hold = 4; }
       else if (e[1] === EV.CARD) { ref.card = e[4] === 1 ? 2.4 : -2.4; cardM.color.set(e[4] === 1 ? '#ffd60a' : '#e5231b'); ref.hold = 4; const q = pl[e[3]]; ref.tx = q.x + 1.2; ref.tz = q.z + 2; }
     }
@@ -572,7 +572,7 @@ export function createView3D(canvas, opt = {}) {
     if (goalT < 0 || st.rp) return false;
     const fr = st.rec.filter((f) => f.t >= goalT - RP_BEFORE && f.t <= goalT + RP_AFTER);
     if (fr.length < 3) return false;
-    st.rp = { fr, tr: fr[0].t, goalT, i: 0 }; st.rpWait = 0; st.snap = true; clearPoses();
+    st.rp = { fr, tr: fr[0].t, goalT, i: 0 }; st.rpWait = 0; st.snap = true; st.lastT = -1; clearPoses();
     if (opt.onReplay) opt.onReplay(true);
     return true;
   }

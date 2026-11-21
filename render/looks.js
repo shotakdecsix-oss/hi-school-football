@@ -6,6 +6,7 @@ import { faceFeatures, hairPaths, FACE_SKIN, FACE_HAIR } from '../data/faceparts
 
 const TAU = Math.PI * 2;
 export const DIM = { hip: 0.88, thigh: 0.41, shank: 0.39, ankle: 0.08, waist: 0.10, shoulder: 0.455, neck: 0.55, headY: 0.11, hipZ: 0.095, shZ: 0.235, upArm: 0.29, foreArm: 0.26 };
+export const HEAD_K = 1.5; // 頭の拡大（パワプロ風。顔が小さくて見分けにくいので。1 で等身大）。首の付け根を中心に頭の組（頭・髪・耳・鼻）全体を掛ける
 export const HR = { x: 0.105, y: 0.125, z: 0.095 }; // 頭の半径（前後・上下・左右）
 export const BOOTS = ['#141414', '#ececec', '#d9362b', '#2b6cff', '#e6c200', '#1db954'];
 
@@ -77,7 +78,7 @@ export function thighGeo(kit, skin, W, seg) { // 付け根から膝まで（下�
   const l = W.l, s = kit.shorts, k = skin;
   return bake([[loft([
     { y: -0.41, rx: 0.056 * l, rz: 0.056 * l, c: k }, { y: -0.34, rx: 0.063 * l, rz: 0.063 * l, c: k }, { y: -0.215, rx: 0.077 * l, rz: 0.077 * l, c: k },
-    { y: -0.21, rx: 0.087 * l, rz: 0.087 * l, c: s }, { y: -0.06, rx: 0.090 * l, rz: 0.090 * l, c: s }, { y: -0.02, rx: 0.074 * l, rz: 0.074 * l, c: s }, { y: 0.02, rx: 0.052 * l, rz: 0.052 * l, c: s },
+    { y: -0.21, rx: 0.087 * l, rz: 0.087 * l, c: s }, { y: -0.08, rx: 0.088 * l, rz: 0.088 * l, c: s }, { y: -0.03, rx: 0.060 * l, rz: 0.060 * l, c: s }, { y: 0.0, rx: 0.030 * l, rz: 0.030 * l, c: s },
   ], seg, true, false), null, 0, 0, 0], [new T.SphereGeometry(0.058 * l, seg, 6), k, 0, -0.41, 0]]);
 }
 export function shankGeo(kit, skin, W, seg) { // 膝から足首まで（下へ）。ソックスは膝の少し下から

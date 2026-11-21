@@ -6,7 +6,7 @@ import { HL, HW, GOAL_HW, GOAL_H, PA_D, PA_HW, GA_D, GA_HW, PEN_X, CIRCLE_R, DT,
 import { THEME, QUALITY, CAMERAS } from './theme3d.js';
 import { buildVenue, normVenue } from './venue.js';
 import { buildSky, normSky } from './sky.js';
-import { DIM, loft, bake, torsoGeo, pelvisGeo, thighGeo, shankGeo, bootGeo, armUpGeo, armLowGeo, headGeo, hairParts, headBits, faceTex, setExpression, numberTex, lookOf } from './looks.js';
+import { HEAD_K, DIM, loft, bake, torsoGeo, pelvisGeo, thighGeo, shankGeo, bootGeo, armUpGeo, armLowGeo, headGeo, hairParts, headBits, faceTex, setExpression, numberTex, lookOf } from './looks.js';
 
 const MG = 4; // ピッチの外の余白（m）
 const TAU = Math.PI * 2;
@@ -128,6 +128,7 @@ export function createView3D(canvas, opt = {}) {
       add(p.chest, torsoGeo(kit, L.skin, W, SEG));
       if (p.faceT) p.faceT.dispose();
       p.faceT = faceTex(L.seed, JT >= 2 ? 128 : 96); p.smile = 0;
+      p.head.scale.setScalar(HEAD_K);
       add(p.head, headGeo(SEG), new T.MeshLambertMaterial({ map: p.faceT }));
       add(p.head, bake([...hairP, ...bits]));
       if (L.no) {
@@ -135,8 +136,8 @@ export function createView3D(canvas, opt = {}) {
         m.position.set(-0.13 * W.t, 0.3, 0); m.rotation.y = -Math.PI / 2;
       }
     } else { // 低画質: 胴と頭を1つにまとめる（頭は首を振れない）
-      const ny = DIM.neck, eye = (z) => [new T.BoxGeometry(0.01, 0.014, 0.022), '#1c1c1c', 0.103, ny + DIM.headY + 0.012, z];
-      add(p.chest, bake([[torsoGeo(kit, L.skin, W, SEG), null], [headGeo(SEG), L.skin, 0, ny, 0], ...[...hairP, ...bits].map(([g, c, x, y, z]) => [g, c, x, (y || 0) + ny, z]), eye(-0.036), eye(0.036)]));
+      const ny = DIM.neck, eye = (z) => [new T.BoxGeometry(0.01, 0.014, 0.022), '#1c1c1c', 0.103, DIM.headY + 0.012, z];
+      add(p.chest, bake([[torsoGeo(kit, L.skin, W, SEG), null], [bake([[headGeo(SEG), L.skin], ...[...hairP, ...bits], eye(-0.036), eye(0.036)].map((a) => { a[0].scale(HEAD_K, HEAD_K, HEAD_K); a[2] = (a[2] || 0) * HEAD_K; a[3] = (a[3] || 0) * HEAD_K; a[4] = (a[4] || 0) * HEAD_K; return a; })), null, 0, ny, 0]]));
     }
     return p;
   }

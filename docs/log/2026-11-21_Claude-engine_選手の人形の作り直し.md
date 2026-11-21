@@ -9,6 +9,9 @@ SHO「円筒形のコマに手足が付いてぴょこぴょこ動くだけで�
 - 表情: 得点者・祝う選手は笑顔（口を開ける）→ 終わると戻る。`view.setExpression(smile, open)`（確認用）。
 - `tools/looks.html`（新）: 見た目の確認ページ（`?q=画質&cam=player|tv|low|chase&v=速さ&seed=顔の種`）。
 
+- 頭の拡大（SHO「顔が小さくて見分けにくい。パワプロ風でいい」）: `render/looks.js` の `HEAD_K`=1.5（頭・髪・耳・鼻を首の付け根を中心に拡大。1 で等身大。大きすぎ・小さすぎは この1か所）。
+- 既知: 走っているとき、シャツの裾（胴と骨盤の継ぎ目）が少し波打つ（見た目だけ）。
+
 ## ChatGPT（ui/）へ
 - 実データの顔・体格を出すには、試合画面で `view.setLooks([{seed: 選手.face.seed, h: 身長cm, w: 体重kg, no: 背番号} × 22])`（エンジンの選手番号の順＝自校11→相手11）を呼ぶ。呼ばなければ仮の見た目（背番号だけ）。`ui/match3d.js` に足すのが自然。
 - 顔の種は `person.face.seed`（2D の顔と同じ）。`ui/portrait.js` を直すときは `data/faceparts.js` が共有元。

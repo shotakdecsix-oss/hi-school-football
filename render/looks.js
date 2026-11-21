@@ -60,14 +60,30 @@ export function bake(parts) {
 }
 
 // ---- 体（kit=ユニフォーム、skin=肌、W=体格 {t 胴の太さ, l 手足の太さ}。seg=輪の分割数）----
-export function torsoGeo(kit, skin, W, seg) { // 原点=腰（胸の回る軸）。肩の高さ 0.5・首の上 0.58
-  const s = kit.shirt, tr = shade(s, 0.78), t = W.t;
-  return loft([
+export function torsoGeo(kit, skin, W, seg) { // 原点=腰（胸の回る軸）。肩の高さ 0.5・首の上 0.58。kit.pat（'v' 縦縞・'h' 横縞・'half' 左右半分）と kit.sub（もう1色）で柄
+  const s = kit.shirt, tr = shade(s, 0.78), t = W.t, pat = kit.sub ? kit.pat : null;
+  let rings = [
     { y: -0.03, rx: 0.100 * t, rz: 0.150 * t, c: s }, { y: 0.10, rx: 0.108 * t, rz: 0.158 * t, c: s }, { y: 0.22, rx: 0.118 * t, rz: 0.180 * t, c: s },
     { y: 0.34, rx: 0.128 * t, rz: 0.208 * t, c: s }, { y: 0.43, rx: 0.120 * t, rz: 0.222 * t, c: s }, { y: 0.48, rx: 0.098 * t, rz: 0.200 * t, c: s },
     { y: 0.505, rx: 0.062, rz: 0.100, c: s }, { y: 0.512, rx: 0.056, rz: 0.066, c: tr }, { y: 0.522, rx: 0.052, rz: 0.058, c: skin },
     { y: 0.58, rx: 0.046, rz: 0.050, c: skin },
-  ], seg, true);
+  ];
+  if (pat === 'h') { // 横縞: 帯の境目に、ほぼ同じ高さの輪を2つ置いて色をくっきり切り替える
+    const base = rings.slice(0, 6), at = (y, k) => { for (let i = 0; i < 5; i++) if (y <= base[i + 1].y) { const u = (y - base[i].y) / (base[i + 1].y - base[i].y); return base[i][k] + (base[i + 1][k] - base[i][k]) * u; } return base[5][k]; };
+    const out = [], N = 6, y0 = base[0].y, y1 = base[5].y, dy = (y1 - y0) / N;
+    for (let k = 0; k < N; k++) for (const [y, e] of [[y0 + k * dy + 0.002, 0], [y0 + (k + 1) * dy - 0.002, 0]]) out.push({ y, rx: at(y, 'rx'), rz: at(y, 'rz'), c: k % 2 ? kit.sub : s });
+    rings = [...out, ...rings.slice(6)];
+  }
+  const sg = pat === 'v' || pat === 'half' ? Math.max(seg, 36) : seg, g = loft(rings, sg, true);
+  if (pat === 'v' || pat === 'half') { // 縦縞・左右半分: 胴の輪の頂点を角度で塗り分ける（シャツの色の頂点だけ）
+    const col = g.attributes.color, a = new T.Color(s), b = new T.Color(kit.sub), n = rings.length * sg;
+    for (let i = 0; i < n; i++) {
+      if (Math.abs(col.getX(i) - a.r) + Math.abs(col.getY(i) - a.g) + Math.abs(col.getZ(i) - a.b) > 0.01) continue;
+      const j = i % sg, on = pat === 'v' ? Math.floor(j / 3) % 2 : (j > 0 && j < sg / 2 ? 1 : 0);
+      if (on) col.setXYZ(i, b.r, b.g, b.b);
+    }
+  }
+  return g;
 }
 export function pelvisGeo(kit, W, seg) { // 原点=股関節の高さ。上の帯はシャツの裾（胴は腰でねじれるので、裾は骨盤側に持たせて交差のギザギザを避ける）
   const s = kit.shorts, h = kit.shirt, t = W.t;

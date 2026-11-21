@@ -1,5 +1,5 @@
 import {html,useState} from './vendor/preact-htm.js';
-import {KIT_PALETTE,schoolKit,matchKits} from '../data/kits.js';
+import {KIT_PALETTE,KIT_PATTERNS,schoolKit,matchKits} from '../data/kits.js';
 import {SeasonReviewScreen} from './seasonReview.js';
 import {careerLabel} from '../sim/generation.js';
 import {Portrait} from './portrait.js';
@@ -36,12 +36,13 @@ function KitSettings({state,busy,onChange}) {
   const set=(key,v)=>onChange(s=>{const n=structuredClone(s),sc=n.schools[n.ownSchool],k={...schoolKit(sc,n.ownSchool)};if(v)k[key]=v;else delete k[key];sc.kit=k;return n;});
   const swatch=(c,on,click,label)=>html`<button type="button" aria-label=${label||c} aria-pressed=${on} disabled=${busy} style=${`background:${c};width:1.9rem;height:1.9rem;border-radius:50%;border:${on?'3px solid #fff':'1px solid #888'};margin:.12rem`} onClick=${click}></button>`;
   const row=(key,label,auto)=>html`<div class="kit-row"><b>${label}</b><div class="kit-palette">${auto?html`<button type="button" aria-pressed=${!kit[key]} disabled=${busy} onClick=${()=>set(key,null)}>自動</button>`:null}${KIT_PALETTE.map(c=>swatch(c,kit[key]===c,()=>set(key,c)))}<input type="color" aria-label=${label+'を自由に選ぶ'} value=${kit[key]||'#ffffff'} disabled=${busy} onChange=${e=>set(key,e.currentTarget.value)}/></div></div>`;
-  const pv=matchKits([kit,{main:'#3b7bf0',alt:'#ffffff'}],0)[0],pa=matchKits([{main:kit.alt,alt:kit.main,mainShorts:kit.altShorts,mainSocks:kit.altSocks},{main:'#3b7bf0',alt:'#ffffff'}],0)[0];
-  const chip=(k,t)=>html`<span style="display:inline-flex;flex-direction:column;align-items:center;margin-right:.8rem"><span style=${`display:block;width:3rem;height:1.4rem;border-radius:.4rem .4rem 0 0;background:${k.shirt};border:1px solid #888`}></span><span style=${`display:block;width:2.2rem;height:.9rem;background:${k.shorts};border:1px solid #888`}></span><span style=${`display:flex;gap:.3rem`}><i style=${`display:block;width:.8rem;height:1.2rem;background:${k.socks};border:1px solid #888`}></i><i style=${`display:block;width:.8rem;height:1.2rem;background:${k.socks};border:1px solid #888`}></i></span><small>${t}</small></span>`;
+  const pat=(key,sk,label)=>html`<div class="kit-row"><b>${label}</b> <select aria-label=${label} value=${kit[key]||''} disabled=${busy} onChange=${e=>{const v=e.currentTarget.value;set(key,v||null);if(v&&!kit[sk])set(sk,'#ffffff');}}>${KIT_PATTERNS.map(([v,n])=>html`<option value=${v}>${n}</option>`)}</select></div>${kit[key]?row(sk,label.replace('柄','')+'柄の2色目'):null}`;
+  const pv=matchKits([kit,{main:'#3b7bf0',alt:'#ffffff'}],0)[0],pa=matchKits([{main:kit.alt,alt:kit.main,mainShorts:kit.altShorts,mainSocks:kit.altSocks,mainPat:kit.altPat,mainSub:kit.altSub},{main:'#3b7bf0',alt:'#ffffff'}],0)[0];
+  const chip=(k,t)=>html`<span style="display:inline-flex;flex-direction:column;align-items:center;margin-right:.8rem"><span style=${`display:block;width:3rem;height:1.4rem;border-radius:.4rem .4rem 0 0;background:${k.pat?(k.pat==='h'?`repeating-linear-gradient(180deg,${k.shirt} 0 .25rem,${k.sub} .25rem .5rem)`:k.pat==='v'?`repeating-linear-gradient(90deg,${k.shirt} 0 .3rem,${k.sub} .3rem .6rem)`:`linear-gradient(90deg,${k.shirt} 50%,${k.sub} 50%)`):k.shirt};border:1px solid #888`}></span><span style=${`display:block;width:2.2rem;height:.9rem;background:${k.shorts};border:1px solid #888`}></span><span style=${`display:flex;gap:.3rem`}><i style=${`display:block;width:.8rem;height:1.2rem;background:${k.socks};border:1px solid #888`}></i><i style=${`display:block;width:.8rem;height:1.2rem;background:${k.socks};border:1px solid #888`}></i></span><small>${t}</small></span>`;
   return html`<div class="kit-settings"><p class="muted">試合のユニフォームの色（見た目だけ）。パンツ・ソックスは「自動」のままでも構いません。相手と色が近いときは、アウェー側がアウェー用に替わります。</p>
     <p>${chip(pv,'ホーム')}${chip(pa,'アウェー')}</p>
-    ${row('main','ホーム：シャツ')}${row('mainShorts','ホーム：パンツ',true)}${row('mainSocks','ホーム：ソックス',true)}
-    ${row('alt','アウェー：シャツ')}${row('altShorts','アウェー：パンツ',true)}${row('altSocks','アウェー：ソックス',true)}</div>`;
+    ${row('main','ホーム：シャツ')}${pat('mainPat','mainSub','ホーム：柄')}${row('mainShorts','ホーム：パンツ',true)}${row('mainSocks','ホーム：ソックス',true)}
+    ${row('alt','アウェー：シャツ')}${pat('altPat','altSub','アウェー：柄')}${row('altShorts','アウェー：パンツ',true)}${row('altSocks','アウェー：ソックス',true)}</div>`;
 }
 export function ClubScreen({state,onExport,busy,onRecruit,onChange}) {
   const [selected,setSelected]=useState(null),[tab,setTab]=useState('年度'),[graduate,setGraduate]=useState(null);

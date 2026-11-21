@@ -64,3 +64,13 @@ assert.ok(checkState(bad).includes('試合記録が不正です'));
 const next = prepareFriendly(completed, baseSetup(completed));
 assert.notEqual(next.input.seed, session.input.seed);
 console.log('OK 結果の保存/読込/再生・壊れた入力拒否・二重保存拒否・次の試合の種');
+
+{ // ユニフォームの色（見た目だけ。入力・結果には影響しない）
+  const { matchKits, dist, schoolKit } = await import('../../data/kits.js');
+  assert.ok(session.colors?.length === 2 && session.colors[0].shirt === schoolKit(state.schools[state.ownSchool]).main);
+  const near = matchKits([{ main: '#ffcf33', alt: '#8fd3ff' }, { main: '#f2c200', alt: '#1d1d1d' }], 0);
+  assert.ok(dist(near[0].shirt, near[1].shirt) >= 150, '近い色ならアウェーが替わる');
+  for (const k of near) assert.ok(dist(k.gk.shirt, near[0].shirt) >= 150 && dist(k.gk.shirt, near[1].shirt) >= 150, 'GKは両チームと被らない');
+  assert.deepEqual(schoolKit(null, 's9'), schoolKit(null, 's9'));
+  console.log('OK ユニフォームの色（近い色の切替・GK・校IDからの固定色）');
+}

@@ -10,6 +10,7 @@ import { calendar } from './clock.js';
 import { conditionFactor, recordTrainingMatch, matchPlayerStats, emptyMatchStats } from './training.js';
 import {ZONE_ROWS} from './zoneLayout.js';
 import {matchAvailable} from './injuries.js';
+import { schoolKit, matchKits } from '../data/kits.js';
 import {NATIONAL_RULES} from './seasonProfile.js';
 import {moodMatchFactor} from './playerMood.js';
 
@@ -94,8 +95,9 @@ export function prepareFriendly(state, setup) {
     ab: p.ab.map((a, k) => Math.max(1, Math.min(20, a + (hash4(seed, PURPOSE.opponent, index, k) % 11 - 5) / 10))) });
   const away = { formation: setup.formation, tactics: normTactics(),
     players: home.players.map(opponent), bench: home.bench.map((p, i) => opponent(p, i + 11)) };
+  const awayKit = schoolKit(null, `practice-${id}`); // ユニフォームの色（見た目だけ）
   return { id, day: state.clock.day, home: state.ownSchool, homeName: state.schools[state.ownSchool].name,
-    awayName: '練習相手（仮）', input: { seed, teams: [home, away], changes: [], rules: { ...RULES.league } } };
+    awayName: '練習相手（仮）', awayKit: awayKit, colors: matchKits([schoolKit(state.schools[state.ownSchool]), awayKit], 0), input: { seed, teams: [home, away], changes: [], rules: { ...RULES.league } } };
 }
 export function completeFriendly(state, session, result) {
   if (session.day !== state.clock.day || session.home !== state.ownSchool || session.id !== `m${state.meta.nextId.m.toString(36)}` || state.matches[session.id]) throw new Error('試合の保存先が変わりました');
@@ -104,7 +106,7 @@ export function completeFriendly(state, session, result) {
   const away = `s${next.meta.nextId.s.toString(36)}`, comp = `c${next.meta.nextId.c.toString(36)}`;
   next.meta.nextId.s++; next.meta.nextId.c++; next.meta.nextId.m++;
   next.meta.engineVersion = result.engine;
-  next.schools[away] = { id: away, name: session.awayName, area: 'kanagawa', kind: 'public', detail: 'lazy', roster: [], power: 0 };
+  next.schools[away] = { id: away, name: session.awayName, area: 'kanagawa', kind: 'public', detail: 'lazy', roster: [], power: 0, ...(session.awayKit ? { kit: session.awayKit } : {}) };
   next.comps[comp] = { id: comp, kind: 'league', code: 'friendly', season: calendar(session.day).season, level: 0,
     teams: [next.ownSchool, away], rounds: [[session.id]], table: [], status: 'complete' };
   next.matches[session.id] = { id: session.id, comp, round: 1, day: session.day, home: session.home, away, venue: '練習場',

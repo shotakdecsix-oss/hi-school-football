@@ -1,4 +1,5 @@
 import {generateYouthAbility} from './youthAbility.js';
+import { schoolKit, matchKits } from '../data/kits.js';
 import {roleAbilityKeys} from './players.js';
 import {upgradeSchoolNames} from './schoolNames.js';
 import { calendar, dayFromDate } from './clock.js';
@@ -223,6 +224,7 @@ export function prepareOfficial(state, setup, fixtureId) {
   session.official = true; session.selfAway = fixture.away === state.ownSchool;
   session.title = state.comps[fixture.comp].name;
   const opp = opponentId(state, fixture); session.awayName = state.schools[opp].name;
+  session.awayKit = schoolKit(state.schools[opp], opp); session.colors = matchKits([schoolKit(state.schools[state.ownSchool]), session.awayKit], session.selfAway ? 1 : 0); // ユニフォームの色（見た目だけ）
   session.input.seed = hash4(state.meta.seed, PURPOSE.match, hashStr(fixture.id), fixture.day);
   session.input.rules = structuredClone(fixture.rules);
   for (const [i, p] of [...session.input.teams[1].players, ...session.input.teams[1].bench].entries()) {

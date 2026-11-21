@@ -28,6 +28,7 @@ import {pendingReports,acknowledgeReport,seasonEnded} from '../sim/seasonReview.
 import {ReportScreen,SeasonReviewScreen,playTimeLabel} from './seasonReview.js';
 import {PwaStatus} from './pwa.js';
 import {startNextSeason} from '../sim/seasonTransition.js';
+import {schoolKit,matchKits} from '../data/kits.js';
 import {ClubScreen} from './club.js';
 import {ActionsScreen} from './actions.js';
 import {RecruitingScreen} from './recruiting.js';
@@ -194,9 +195,10 @@ function App() {
 
     if(await perform(async()=>{await save(current.current);}))setMatch({session,record:null,stats:officialPlayerStats(current.current,calendar(current.current.clock.day).season)});
   }
+  function replayColors(g, r) { const opp = opponentId(g, r); return matchKits([schoolKit(g.schools[g.ownSchool]), schoolKit(g.schools[opp], opp)], r.home === g.ownSchool ? 0 : 1); }
   function replayMatch(record) {
      setMatch({ record, from:page, session: { id: record.id, input: replayInput(record), home: record.home,
-      day: record.day, title: game.comps[record.comp].name, homeName: schoolDisplayName(game,game.ownSchool), awayName: schoolDisplayName(game,opponentId(game,record)) } });
+      day: record.day, colors: replayColors(game, record), title: game.comps[record.comp].name, homeName: schoolDisplayName(game,game.ownSchool), awayName: schoolDisplayName(game,opponentId(game,record)) } });
   }
   async function finishMatch(result) {
     if(lock.current)throw new Error('保存中です。少し待って再試行してください');

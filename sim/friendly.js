@@ -57,7 +57,7 @@ export function baseSetup(state, eligible = () => true) {
   const out = { formation, tactics: normTactics(tactic?.team), ...(tactic?.zones?{zones:structuredClone(tactic.zones)}:{}),
     selection: saved.length === 18 && new Set(saved).size === 18 && saved.every(id => state.persons[id]?.school === state.ownSchool && isActivePlayer(state.persons[id]) && eligible(state.persons[id]))
       ? saved : automaticLineup(state, formation, eligible) };
-  const instr = instrOf({ selection: out.selection, instr: tactic?.instr });
+  const instr = instrOf({ instr: tactic?.instr });
   return instr ? { ...out, instr } : out;
 }
 export const hasStartingEleven=selection=>selection.length>=11&&selection.slice(0,11).every(Boolean);
@@ -77,10 +77,10 @@ function validInstr(i) {
   return !!i && typeof i === 'object' && INSTR_KEYS.every(k => i[k] === undefined || (Number.isFinite(i[k]) && i[k] >= -1 && i[k] <= 1)) &&
     (i.mark === undefined || (Number.isInteger(i.mark) && i.mark >= 0 && i.mark <= 10));
 }
-// 選ばれている選手の分だけの個人指示（なければ undefined）
+// 個人指示は選手個人に付く（スタメンから外れても残る）。指示のある選手だけの表（なければ undefined）
 export function instrOf(setup) {
   const o = {};
-  for (const id of setup.selection || []) { const i = normInstr(setup.instr?.[id]); if (i) o[id] = i; }
+  for (const [id, x] of Object.entries(setup.instr || {})) { const i = normInstr(x); if (i) o[id] = i; }
   return Object.keys(o).length ? o : undefined;
 }
 export function validateSetup(state, setup, match=false) {

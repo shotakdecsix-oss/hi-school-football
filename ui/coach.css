@@ -349,7 +349,7 @@ button,select {font-size:11px;}
 .kit-shirt{display:block;width:3.2rem;height:1.5rem;border-radius:.45rem .45rem 0 0;border:1px solid #888;}
 .kit-shorts{display:block;width:2.4rem;height:1rem;border:1px solid #888;}
 .kit-socks{display:flex;gap:.35rem;}.kit-socks i{display:block;width:.9rem;height:1.3rem;border:1px solid #888;}
-.personal-instr {display:grid;gap:8px;padding:6px 0;}
+.personal-instr {display:grid;gap:8px;padding:6px 0;} .personal-instr h3 {margin:6px 0 0;font-size:13px;}
 .personal-card {border:1px solid #2b4a3a;border-radius:8px;padding:6px 8px;}
 .personal-card header {display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;}
 .trait-chips {display:inline-flex;flex-wrap:wrap;gap:4px;}

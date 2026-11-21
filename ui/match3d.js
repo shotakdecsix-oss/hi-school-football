@@ -1,5 +1,6 @@
 // 試合画面の3D表示（render/view3d.js を試合画面に載せる部品）。3D一式は、3Dに切り替えたときに初めて読み込む。
 import {html,useState,useEffect,useRef} from './vendor/preact-htm.js';
+import { sampleFrames } from '../render/motion.js';
 
 const KEY = 'fb3d';
 export function load3d(k, d) { try { return localStorage.getItem(`${KEY}:${k}`) ?? d; } catch (_) { return d; } }
@@ -43,8 +44,9 @@ export function Pitch3D({ frame, trail, events, cues, colors, players, onReplay 
         setOpts({ cams: CAMERAS.map(c => [c.id, c.name]), quals: QUALITY.map(x => x.name) });
         let last = performance.now();
         const loop = now => {
-          const r = feed.current, n = r.seq.length - 1, p = r.at ? Math.max(0, Math.min(1, (now - r.at) / 1000 / r.gap)) * n : n, i = Math.min(n - 1, Math.floor(p));
-          view.update(r.seq[i], r.seq[i + 1], p - i, (now - last) / 1000, 1);
+          const r = feed.current, { a, b, u } = sampleFrames(r.seq, r.at ? (now - r.at) / 1000 / r.gap : 1);
+          // 動作も表示中の試合時刻から進める。通信待ち・停止中は足踏みしない。
+          view.update(a, b, u, (now - last) / 1000);
           last = now; raf = requestAnimationFrame(loop);
         };
         raf = requestAnimationFrame(loop);

@@ -1,0 +1,76 @@
+// 地面への接地とキックの足合わせ。選手のroot・ボールの座標は動かさない。
+import * as T from './vendor/three.min.js';
+import { DIM } from './looks.js';
+import { TAU, strideLength, legAngles, strikePose } from './motion.js';
+
+export function createFootwork() {
+  const target = new T.Vector3(), local = new T.Vector3(), actual = new T.Vector3();
+  const parentQ = new T.Group().quaternion.clone(), rootQ = parentQ.clone();
+  const up = new T.Vector3(0, 1, 0);
+  function reset(p) { p.steps = null; p.strike = null; p.footDebug = null; }
+  function solve(p, right, point, yaw) {
+    const leg = right ? p.legR : p.legL, knee = right ? p.kneeR : p.kneeL, foot = right ? p.footR : p.footL;
+    p.root.updateWorldMatrix(true, true);
+    target.copy(point);
+    local.copy(target); p.pelvis.worldToLocal(local); local.sub(leg.position);
+    const a = legAngles(local.x, local.y, local.z, DIM.thigh, DIM.shank);
+    leg.rotation.set(a.side, 0, a.hip); knee.rotation.set(0, 0, a.knee);
+    p.root.updateWorldMatrix(true, true);
+    knee.getWorldQuaternion(parentQ);
+    rootQ.setFromAxisAngle(up, -yaw);
+    foot.quaternion.copy(parentQ).invert().multiply(rootQ);
+    foot.updateWorldMatrix(false, true);
+    foot.getWorldPosition(actual);
+    return { x: actual.x, y: actual.y, z: actual.z, error: actual.distanceTo(target), limited: a.limited };
+  }
+  function update(p, { vx, vz, speed, time, reset: discontinuity = false, radius = 0.198 }) {
+    if (discontinuity) reset(p);
+    if (p.pose || p.touch > 0) { p.steps = null; return; }
+    const moving = speed > 0.3, run = Math.min(1, speed / 6.5);
+    if (p.stepMoving !== moving || (p.stepX !== undefined && Math.hypot(p.x - p.stepX, p.z - p.stepZ) > 1.5)) p.steps = null;
+    p.stepMoving = moving; p.stepX = p.x; p.stepZ = p.z;
+    // 膝を曲げて支持脚に体重を乗せる。rootの試合座標はそのまま。
+    p.body.position.y -= moving ? 0.08 + 0.035 * run : 0.018;
+    p.root.updateWorldMatrix(true, true);
+    const sx = p.body.scale.x, sy = p.body.scale.y, c = Math.cos(p.h), s = Math.sin(p.h);
+    const dx = moving ? vx / speed : c, dz = moving ? vz / speed : s;
+    const stride = strideLength(speed), stance = Math.min(0.6, 0.60 / stride), ahead = stride * stance / 2;
+    if (!p.steps) p.steps = [{ locked: false }, { locked: false }];
+    const debug = [];
+    const strike = p.strike, strikeNow = strike && strikePose(strike, time);
+    for (let i = 0; i < 2; i++) {
+      const right = i === 1, step = p.steps[i], side = (right ? 1 : -1) * DIM.hipZ * sx;
+      const phase = ((p.ph / TAU + i * 0.5) % 1 + 1) % 1;
+      // キック中の軸足は歩調の周期をまたいでも同じ位置に保つ。
+      const cycle = strikeNow && right !== strike.right ? `kick:${strike.time}` : Math.floor(p.ph / TAU + i * 0.5);
+      const support = !moving || phase < stance || !!(strikeNow && right !== strike.right);
+      const cx = p.x - s * side, cz = p.z + c * side, sole = 0.086 * sy;
+      if (support) {
+        if (!step.locked || step.cycle !== cycle) { step.x = cx + (moving ? dx * ahead : 0); step.z = cz + (moving ? dz * ahead : 0); step.yaw = p.h; step.cycle = cycle; }
+        step.locked = true;
+        target.set(step.x, sole, step.z);
+      } else {
+        step.locked = false;
+        const u = (phase - stance) / (1 - stance), smooth = u * u * (3 - 2 * u);
+        const along = -ahead + 2 * ahead * smooth;
+        target.set(cx + dx * along, sole + Math.sin(u * Math.PI) * (0.07 + 0.13 * run), cz + dz * along);
+      }
+      const kick = strikeNow && right === strike.right ? strikeNow : null;
+      if (kick) {
+        // ボール表面に靴のつま先を合わせる。球の位置や軌道は描画側で補正しない。
+        const d = Math.hypot(strike.bx - p.x, strike.bz - p.z) || 1;
+        const bx = (strike.bx - p.x) / d, bz = (strike.bz - p.z) / d;
+        const tx = strike.bx - bx * (radius + 0.01) - c * 0.15 * sx;
+        const tz = strike.bz - bz * (radius + 0.01) - s * 0.15 * sx;
+        target.lerp(actual.set(tx + strike.dx * kick.along, strike.bh + radius + 0.045 * sy + kick.lift, tz + strike.dz * kick.along), kick.weight);
+        step.locked = false;
+      }
+      const point = target.clone();
+      const solved = solve(p, right, point, support && !kick ? step.yaw : p.h);
+      debug.push({ ...solved, planted: support && !kick, target: [point.x, point.y, point.z], right, kick: !!kick });
+    }
+    if (p.strike && time > p.strike.time + 0.24) p.strike = null;
+    p.footDebug = debug;
+  }
+  return { reset, update };
+}

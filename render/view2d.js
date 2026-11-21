@@ -1,4 +1,5 @@
 // 試合の2D描画（上から見た図）。エンジンの内部は見ず、engine/match.js の frame() が返す形だけを受け取る。
+import { lum } from '../data/kits.js';
 import { HL, HW, GOAL_HW, PA_D, PA_HW, GA_D, GA_HW, PEN_X, CIRCLE_R } from '../engine/consts.js';
 
 const COL = ['#e8453c', '#3b7bf0'];
@@ -34,12 +35,13 @@ const wedge = (x, y, a, h, r) => {
 
 // opt.view: 認知の表示（0=なし 1=向きと、一人の選手（f.seeBy）の視野と見え方 2=向きと、全員の視野）。f.face がなければ（認知なし）何も出さない
 export function actorsSvg(f, roles = false, opt = {}) {
-  const view = f.face ? opt.view | 0 : 0, sb = f.seeBy ?? -1;
+  const view = f.face ? opt.view | 0 : 0, sb = f.seeBy ?? -1, kc = opt.colors; // kc: data/kits.js の matchKits の結果（無ければ赤・青）
+  const shirtOf = (i) => { const k = kc?.[i < 11 ? 0 : 1]; return (k && (i % 11 === 0 && k.gk ? k.gk : k).shirt) || COL[i < 11 ? 0 : 1]; };
   let s = '';
   if (view) {
     const who = view === 2 ? Array.from({ length: 22 }, (_, i) => i) : sb >= 0 ? [sb] : [];
     for (const i of who) {
-      const x = f.xy[2 * i], y = f.xy[2 * i + 1], col = view === 2 ? COL[i < 11 ? 0 : 1] : '#ffe600', h = f.fov[i];
+      const x = f.xy[2 * i], y = f.xy[2 * i + 1], col = view === 2 ? shirtOf(i) : '#ffe600', h = f.fov[i];
       s += `<path d="${wedge(x, y, f.face[i], h, R_VIEW)}" fill="${col}" opacity="0.09"/>`
         + `<path d="${wedge(x, y, f.face[i], Math.max(0.1, h - SOFT), R_VIEW)}" fill="${col}" opacity="0.12"/>`;
     }
@@ -58,8 +60,8 @@ export function actorsSvg(f, roles = false, opt = {}) {
     if (view === 1 && f.see && f.vis && sb >= 0 && i !== sb && (i < 11) === (sb < 11) && f.vis[i] < 0.5 && f.see[i] >= 0.25) { // いま視野の外だが、直前に見て覚えている味方
       s += `<circle cx="${x}" cy="${y}" r="2.4" fill="none" stroke="#ffe600" stroke-width="0.22" stroke-dasharray="0.35 0.35" opacity="0.9"/>`;
     }
-    s += `<g opacity="${dim.toFixed(2)}"><circle cx="${x}" cy="${y}" r="1" fill="${COL[i < 11 ? 0 : 1]}" stroke="${rc}" stroke-width="${roles ? 0.4 : 0.2}"/>`
-      + `<text x="${x}" y="${y}" dy="0.5" font-size="1.3" fill="#fff" text-anchor="middle" font-family="sans-serif">${(i % 11) + 1}</text>`;
+    s += `<g opacity="${dim.toFixed(2)}"><circle cx="${x}" cy="${y}" r="1" fill="${shirtOf(i)}" stroke="${!roles && lum(shirtOf(i)) > 0.85 && !gk ? '#555' : rc}" stroke-width="${roles ? 0.4 : 0.2}"/>`
+      + `<text x="${x}" y="${y}" dy="0.5" font-size="1.3" fill="${lum(shirtOf(i)) > 0.6 ? '#111' : '#fff'}" text-anchor="middle" font-family="sans-serif">${(i % 11) + 1}</text>`;
     if (view) { // 体の向き（円の縁から出る短い線）
       const a = f.face[i], c = Math.cos(a), sn = Math.sin(a);
       s += `<line x1="${(+x + 1.05 * c).toFixed(2)}" y1="${(+y + 1.05 * sn).toFixed(2)}" x2="${(+x + 1.95 * c).toFixed(2)}" y2="${(+y + 1.95 * sn).toFixed(2)}" stroke="#fff" stroke-width="0.35" stroke-linecap="round"/>`;

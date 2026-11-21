@@ -14,23 +14,27 @@ export function dist(a, b) { // 色の違い（redmean 近似。0〜約765）
 }
 const NEAR = 150; // これより近い色は見分けにくい
 export function validKit(k) { return !!k && hex(k.main) && hex(k.alt); }
+// パンツ・ソックスの色は任意（mainShorts・mainSocks・altShorts・altSocks。無ければシャツから自動）。
+export const KIT_PARTS = ['mainShorts', 'mainSocks', 'altShorts', 'altSocks'];
+const withParts = (src, out) => { for (const p of KIT_PARTS) if (hex(src?.[p])) out[p] = src[p]; return out; };
 // 学校の色。kit があればそれ、なければ校IDから決める（同じ校は常に同じ色）
 export function schoolKit(school, id = '') {
-  if (validKit(school?.kit)) return { main: school.kit.main, alt: school.kit.alt };
+  if (validKit(school?.kit)) return withParts(school.kit, { main: school.kit.main, alt: school.kit.alt });
   const h = hashStr(String(school?.id ?? id)), a = KIT_PALETTE[h % KIT_PALETTE.length];
   let b = KIT_PALETTE[(h >>> 8) % KIT_PALETTE.length]; if (dist(a, b) < 200) b = KIT_PALETTE[(KIT_PALETTE.indexOf(b) + 5) % KIT_PALETTE.length];
   return { main: a, alt: b };
 }
-const outfit = shirt => ({ shirt, shorts: lum(shirt) > 0.6 ? '#222222' : '#f2f2f2', socks: shirt });
+const outfit = (shirt, shorts, socks) => ({ shirt, shorts: shorts || (lum(shirt) > 0.6 ? '#222222' : '#f2f2f2'), socks: socks || shirt });
 // 1試合の2チームの色。ホームはmain、アウェーはmainがホームに近ければalt（それも近ければ白か黒）。GKは両チームのシャツと被らない色。
 // kits=[team0の{main,alt}, team1の{main,alt}]、homeIdx=ホーム側（0=自校）。返り値は [{shirt,shorts,socks,gk:{...}}×2]
 export function matchKits(kits, homeIdx = 0) {
   const k = [kits?.[0] && validKit(kits[0]) ? kits[0] : DEFAULT_KIT, kits?.[1] && validKit(kits[1]) ? kits[1] : { main: '#3b7bf0', alt: '#ffffff' }];
-  const away = 1 - homeIdx, shirt = [];
-  shirt[homeIdx] = k[homeIdx].main;
-  const cand = [k[away].main, k[away].alt, '#ffffff', '#1d1d1d'];
-  shirt[away] = cand.find(c => dist(c, shirt[homeIdx]) >= NEAR) || cand[1];
+  const away = 1 - homeIdx, wear = [];
+  wear[homeIdx] = outfit(k[homeIdx].main, k[homeIdx].mainShorts, k[homeIdx].mainSocks);
+  const cand = [outfit(k[away].main, k[away].mainShorts, k[away].mainSocks), outfit(k[away].alt, k[away].altShorts, k[away].altSocks), outfit('#ffffff'), outfit('#1d1d1d')];
+  wear[away] = cand.find(c => dist(c.shirt, wear[homeIdx].shirt) >= NEAR) || cand[1];
+  const shirt = [wear[0].shirt, wear[1].shirt];
   const used = [shirt[0], shirt[1]], gk = [];
   for (let t = 0; t < 2; t++) { const c = GK_COLORS.filter(g => !used.some(u => dist(g, u) < NEAR)).find(g => !gk.includes(g)) || GK_COLORS[t]; gk[t] = c; }
-  return [0, 1].map(t => ({ ...outfit(shirt[t]), gk: { shirt: gk[t], shorts: '#222222', socks: gk[t] } }));
+  return [0, 1].map(t => ({ ...wear[t], gk: { shirt: gk[t], shorts: '#222222', socks: gk[t] } }));
 }

@@ -32,10 +32,16 @@ function GraduateDetail({state,player,onClose}) {
     </div></div><${Radar} player=${player}/><${InteractionHistory} player=${player}/></div></section>`;
 }
 function KitSettings({state,busy,onChange}) {
-  const school=state.schools[state.ownSchool],kit=schoolKit(school,state.ownSchool),set=(key,v)=>onChange(s=>{const n=structuredClone(s),sc=n.schools[n.ownSchool];sc.kit={...schoolKit(sc,n.ownSchool),[key]:v};return n;});
-  const preview=matchKits([kit,{main:'#3b7bf0',alt:'#ffffff'}],0)[0];
-  const row=(key,label)=>html`<fieldset class="kit-row"><legend>${label}</legend><div class="kit-palette">${KIT_PALETTE.map(c=>html`<button type="button" aria-label=${c} aria-pressed=${kit[key]===c} disabled=${busy} style=${`background:${c};width:2rem;height:2rem;border-radius:50%;border:${kit[key]===c?'3px solid #fff':'1px solid #888'};margin:.15rem`} onClick=${()=>set(key,c)}></button>`)}</div><label>自由に選ぶ <input type="color" value=${kit[key]} disabled=${busy} onChange=${e=>set(key,e.currentTarget.value)}/></label></fieldset>`;
-  return html`<div class="kit-settings"><p class="muted">試合の3D表示のユニフォームの色（見た目だけ）。相手と色が近いときは、アウェー側がアウェー色に替わります。</p>${row('main','ホーム色（シャツ）')}${row('alt','アウェー色（シャツ）')}<p>見本：<span style=${`display:inline-block;padding:.2rem .8rem;border-radius:.5rem;background:${preview.shirt};color:${preview.shirt==='#ffffff'?'#111':'#fff'};border:2px solid ${preview.shorts}`}>シャツ</span> <span style=${`display:inline-block;padding:.2rem .8rem;border-radius:.5rem;background:${preview.shorts};color:#111`}>パンツ</span></p></div>`;
+  const kit=schoolKit(state.schools[state.ownSchool],state.ownSchool);
+  const set=(key,v)=>onChange(s=>{const n=structuredClone(s),sc=n.schools[n.ownSchool],k={...schoolKit(sc,n.ownSchool)};if(v)k[key]=v;else delete k[key];sc.kit=k;return n;});
+  const swatch=(c,on,click,label)=>html`<button type="button" aria-label=${label||c} aria-pressed=${on} disabled=${busy} style=${`background:${c};width:1.9rem;height:1.9rem;border-radius:50%;border:${on?'3px solid #fff':'1px solid #888'};margin:.12rem`} onClick=${click}></button>`;
+  const row=(key,label,auto)=>html`<div class="kit-row"><b>${label}</b><div class="kit-palette">${auto?html`<button type="button" aria-pressed=${!kit[key]} disabled=${busy} onClick=${()=>set(key,null)}>自動</button>`:null}${KIT_PALETTE.map(c=>swatch(c,kit[key]===c,()=>set(key,c)))}<input type="color" aria-label=${label+'を自由に選ぶ'} value=${kit[key]||'#ffffff'} disabled=${busy} onChange=${e=>set(key,e.currentTarget.value)}/></div></div>`;
+  const pv=matchKits([kit,{main:'#3b7bf0',alt:'#ffffff'}],0)[0],pa=matchKits([{main:kit.alt,alt:kit.main,mainShorts:kit.altShorts,mainSocks:kit.altSocks},{main:'#3b7bf0',alt:'#ffffff'}],0)[0];
+  const chip=(k,t)=>html`<span style="display:inline-flex;flex-direction:column;align-items:center;margin-right:.8rem"><span style=${`display:block;width:3rem;height:1.4rem;border-radius:.4rem .4rem 0 0;background:${k.shirt};border:1px solid #888`}></span><span style=${`display:block;width:2.2rem;height:.9rem;background:${k.shorts};border:1px solid #888`}></span><span style=${`display:flex;gap:.3rem`}><i style=${`display:block;width:.8rem;height:1.2rem;background:${k.socks};border:1px solid #888`}></i><i style=${`display:block;width:.8rem;height:1.2rem;background:${k.socks};border:1px solid #888`}></i></span><small>${t}</small></span>`;
+  return html`<div class="kit-settings"><p class="muted">試合のユニフォームの色（見た目だけ）。パンツ・ソックスは「自動」のままでも構いません。相手と色が近いときは、アウェー側がアウェー用に替わります。</p>
+    <p>${chip(pv,'ホーム')}${chip(pa,'アウェー')}</p>
+    ${row('main','ホーム：シャツ')}${row('mainShorts','ホーム：パンツ',true)}${row('mainSocks','ホーム：ソックス',true)}
+    ${row('alt','アウェー：シャツ')}${row('altShorts','アウェー：パンツ',true)}${row('altSocks','アウェー：ソックス',true)}</div>`;
 }
 export function ClubScreen({state,onExport,busy,onRecruit,onChange}) {
   const [selected,setSelected]=useState(null),[tab,setTab]=useState('年度'),[graduate,setGraduate]=useState(null);

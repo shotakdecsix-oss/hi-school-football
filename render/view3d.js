@@ -386,6 +386,7 @@ export function createView3D(canvas, opt = {}) {
       else if (q.type === 'dive') { const a = ease(k, 0.25, 0.75); p.body.rotation.x = a * 1.3 * q.s; p.root.position.y = a * 0.5; p.armL.rotation.z = p.armR.rotation.z = 2.8 * a; p.elbL.rotation.z = p.elbR.rotation.z = 0; p.legL.rotation.z = p.legR.rotation.z = 0.4 * a; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.5 * a; }
       else if (q.type === 'header') { const a = Math.sin(k * Math.PI); p.root.position.y = a * 0.45; p.body.rotation.z = 0.4 * a; p.armL.rotation.z = p.armR.rotation.z = 0.9 * a; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.9 * a; }
       else if (q.type === 'tackle') { const a = Math.sin(k * Math.PI); p.body.rotation.z = 1.0 * a; p.root.position.y = 0.12 * a; p.legR.rotation.z = 1.3 * a; p.kneeR.rotation.z = -0.1 * a; p.legL.rotation.z = -0.3 * a; p.kneeL.rotation.z = -1.5 * a; p.armL.rotation.z = 1.0 * a; p.armR.rotation.z = -0.6 * a; }
+      else if (q.type === 'bump') { const a = Math.sin(k * Math.PI); p.body.rotation.x += -q.s * 0.28 * a; p.body.rotation.z += 0.08 * a; if (q.s > 0) { p.armR.rotation.x = -0.6 * a; p.armL.rotation.z += 0.4 * a; } else { p.armL.rotation.x = 0.6 * a; p.armR.rotation.z += 0.4 * a; } p.root.position.y += 0.02 * a; }
       else if (q.type === 'trapF' || q.type === 'trapT' || q.type === 'trapC') { // トラップ: 足の甲・太もも・胸でボールの勢いを殺す
         const a = Math.sin(k * Math.PI), R = q.s > 0, lg = R ? p.legR : p.legL, kn = R ? p.kneeR : p.kneeL;
         if (q.type === 'trapF') { lg.rotation.z = 0.55 * a; kn.rotation.z = -0.5 * a; p.body.rotation.z += 0.06 * a; p.armL.rotation.x = 0.35 * a; p.armR.rotation.x = -0.35 * a; }
@@ -398,7 +399,7 @@ export function createView3D(canvas, opt = {}) {
 
 
   // 先読み: 表示を遅らせた分、バッファに「これから」のコマがある。tick E の出来事を調べて、E の少し前（LD_* tick 前）から動きを始める
-  const LA = 6, LD_KICK = 4, LD_TOUCH = 2, LD_TRAP = 4, LD_TACKLE = 5;
+  const LA = 6, LD_KICK = 4, LD_TOUCH = 2, LD_TRAP = 4, LD_TACKLE = 5, LD_BUMP = 4;
   const fb = (t) => { const B = st.rp ? st.rp.fr : st.buf; for (let i = B.length - 1; i >= 0 && B[i].t >= t; i--) if (B[i].t === t) return B[i]; return null; }; // リプレイ中は記録（全コマある）から先読み
   const bfs = (E) => { // E の1つ前と E のボールの速さ。無ければ null
     const F0 = fb(E - 2), F1 = fb(E - 1), F2 = fb(E);
@@ -435,6 +436,22 @@ export function createView3D(canvas, opt = {}) {
     const a = F2.own; let b = -1; for (let t = E - 1; t >= E - 3 && b < 0; t--) { const F = fb(t); if (F && F.own >= 0) b = F.own; }
     if (a < 0 || b < 0 || (a < 11) === (b < 11) || pl[a].pose) return;
     if ((F2.xy[2 * a] - F2.xy[2 * b]) ** 2 + (F2.xy[2 * a + 1] - F2.xy[2 * b + 1]) ** 2 < 1.8 * 1.8) pose(pl[a], 'tackle', 0.55);
+  }
+  function lookBump(E) { // 体のぶつかり: 相手チームの外野手どうしが 0.75m 以内へ速く寄る → 当たる側へ体を預け、反動で離れる（エンジンの接触の記録は無いので、位置から見た目だけ）
+    const F1 = fb(E - 1), F2 = fb(E); if (!F1 || !F2) return;
+    for (let i = 1; i < 11; i++) {
+      const a = pl[i]; if (a.pose) continue;
+      const ax = F2.xy[2 * i], az = F2.xy[2 * i + 1], px = F1.xy[2 * i], pz = F1.xy[2 * i + 1];
+      for (let j = 12; j < 22; j++) {
+        const b = pl[j]; if (b.pose) continue;
+        const d2 = Math.hypot(ax - F2.xy[2 * j], az - F2.xy[2 * j + 1]);
+        if (d2 > 0.75) continue;
+        const d1 = Math.hypot(px - F1.xy[2 * j], pz - F1.xy[2 * j + 1]);
+        if ((d1 - d2) / DT < 1.5) continue;
+        const sa = side(a, F2.xy[2 * j], F2.xy[2 * j + 1]), sb = side(b, ax, az);
+        pose(a, 'bump', 0.4); a.pose.s = sa; pose(b, 'bump', 0.4); b.pose.s = sb;
+      }
+    }
   }
   function lookHeader(E) { // 頭の高さのボール → 近い選手がヘディング
     const o = bfs(E); if (!o || o.F2.ball[2] <= 1.1 || o.s2 <= 2) return;
@@ -479,7 +496,7 @@ export function createView3D(canvas, opt = {}) {
     ballBlob.scale.setScalar(0.35 * (1 + bh * 0.12));
     if (cur.t !== st.lastT) { // 1ティックごと（リプレイ中も）。表示は 0.3 秒遅らせてあるので、先のコマを見て、蹴る・止める少し前から動きを始める（先読み）
       if (span < 0.2 && st.lastT >= 0 && cur.t - st.lastT <= 3) {
-        for (let c = st.lastT + 1; c <= cur.t; c++) { lookKick(c + LD_KICK); lookTouch(c + LD_TOUCH); lookTrap(c + LD_TRAP); lookTackle(c + LD_TACKLE); lookHeader(c + LD_TACKLE); }
+        for (let c = st.lastT + 1; c <= cur.t; c++) { lookKick(c + LD_KICK); lookTouch(c + LD_TOUCH); lookTrap(c + LD_TRAP); lookTackle(c + LD_TACKLE); lookHeader(c + LD_TACKLE); lookBump(c + LD_BUMP); }
       }
       st.lastT = cur.t;
     }

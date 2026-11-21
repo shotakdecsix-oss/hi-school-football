@@ -49,6 +49,7 @@ const SP_L0 = 8, SP_L1 = 16, SP_K = 0.97, SP_LAG = 0.6, SP_RACE = 1.0;
 // ワンタッチ（v25）: 受け手が触る瞬間に、止めて（コントロールして）から決めるか、止めずにそのまま蹴るか（パス・シュート・クリア。ヘディング・ボレーも同じ）を同じ式で比べる。
 // 止める価値 = 止められる確率 × (止めたあとの最良の選択 − 止めている間に寄せられる分 OT_DL×圧力) + 失敗する確率 × 失敗の価値（失ったボールの価値 × OT_LAM。失敗のあとも味方が約半分は持つ）。
 // 止めない価値 = 最良の選択（蹴りの誤差が otErr 倍。シュートの見込みも otSq で割り引く）+ OT_B。誤差が大きいぶん成功の見込みが下がるので、圧力が強いとき・空中のとき・シュートのときに選ばれる。
+const OT_TB = 0.002; // ワンタッチのテンポの加点（× ap.otK。圧力がなくても、いいパスの出口があれば止めずにつなぐ。v36）
 const OT_B = 0.002, OT_DL = 0.004, OT_LAM = 0.6, OT_SQ = 0.4;
 const K_PRS = 0.5; // 行き先の圧力による価値の割引（圧力1.5で 1-1.5*K_PRS）。人でごった返すゴール前へ突っ込まない
 const prsF = (pd) => { const f = 1 - K_PRS * (pd > 1.5 ? 1.5 : pd); return f > 0.25 ? f : 0.25; };
@@ -409,7 +410,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
   const otSq = ot ? clamp(1 - OT_SQ * (oE - 1), 0.4, 1) : 1; // 止めずに撃つときの、シュートの見込みの割引（誤差が大きいぶん）
   let tagCarry = 0, sb = 0; // sb: 設定したやり方の加点（候補ごとに、consider の前に入れる）
   const gen = (e, isOT) => { // 選択肢を全部採点する。e=蹴りの誤差の倍率（標準 1）。isOT=止めずに蹴る場合（運ぶ候補は無く、加点 OT_B）
-    pe = pe0 * e; tag = 0; ob = isOT ? OT_B : 0; gkShortP = 0; gkSP[0] = -1; gkS[0] = -1e9; gkS[1] = -1; gkL[0] = -1e9; gkL[1] = -1;
+    pe = pe0 * e; tag = 0; ob = isOT ? OT_B + OT_TB * ap.otK : 0; gkShortP = 0; gkSP[0] = -1; gkS[0] = -1e9; gkS[1] = -1; gkL[0] = -1e9; gkL[1] = -1;
     for (let j = j0; j < j0 + 11; j++) {
       if (j === i || m.N[I.CARD + j] === 2) continue; // 退場した味方には出せない（v31）
       const jx = px[j], jy = py[j], ddx = jx - x, ddy = jy - y, dd = Math.sqrt(ddx * ddx + ddy * ddy);

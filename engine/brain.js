@@ -16,7 +16,7 @@ import { lagOf, blindOf } from './percept.js';
 import { markTouch, receiveBook } from './touchlog.js';
 import { phaseW, ZC, zonesMinus } from './zones.js';
 
-const OT_MEAN = 4.4, OT_ZONE = 30; // ワンタッチを比べるのは、ファーストタッチの平均がこれ未満（失敗確率 約4%以上）のときと、ゴールから OT_ZONE m 以内のとき
+const OT_MEAN = 99, OT_ZONE = 30; // ワンタッチを比べるのは、ファーストタッチの平均がこれ未満（失敗確率 約4%以上）のときと、ゴールから OT_ZONE m 以内のとき
 const BLIND = 3.5; // 認知: 気づいていない相手のタックルは、能力の差にこれだけ（能力の点数で）上乗せされる
 
 // 守備のライン（CB・SB・守備的MF）の持ち場の最低の深さ（自陣ゴールラインから m）は、指示（ライン高さ）から決まる m.tac[k].floorD（標準 13）。6ヤードボックスに張り付いて壁になるのを防ぐ

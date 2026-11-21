@@ -14,15 +14,16 @@ import { STYLES } from '../data/styles.js';
 const TPM = 1200; // 1分の tick 数
 
 // 標準の値（90分・1チームあたり。両チーム標準のとき）。狙いの数字の基準で、短い試合で測るときの換算にも使う
-export const STD_REF = { poss: 50, lost: 278, pass: 604, ok: 80, long: 13, back: 35, sh: 28.4, goals: 4.4 };
+export const STD_REF = { poss: 50, lost: 162, pass: 687, ok: 87.6, long: 18.7, back: 32.1, sh: 25.3, goals: 3.7 }; // 標準どうしの基準（2026-11-21 の測定。v35）。短い試合で測ったとき、狙いをこの標準に合わせて換算する
 // 狙い（SHOと決めた表。2026-11-13）: [中心, 許容]。1試合・1チーム・90分換算。
-// ④を作って測ったあとに、4つだけ実測に寄せた（元の数字→いまの数字）: 保持のパス本数 750→900、直接の保持率 43→46・パス本数 480→560・被シュート 33→29。
-// 理由: つなぎ直しは思ったより本数が増える。直接は標準より保持率が下がらず、相手にも打たせない（ロストは増えるが、すぐ奪い返す）。どちらも勝ち点率は40〜60%の帯に入っている
+// 2026-11-21 に表を v35 の標準（上の STD_REF）に合わせ直した。v28〜v35（シュート・ファウル・GKなど）で標準そのものが動き（ロスト 278→162・得点 4.4→3.7 など）、元の表は換算しても合わなくなっていたため。
+//   中心は、換算後の元の狙いをそのまま写したもの。ただし、型の違いが元の狙いから外れていた6項目は実測の値にした（保持の成功率 95.6→92.7・得点 2.1→1.5、直接のパス本数 637→513・後ろ向き 19→24・シュート 27→31・得点 5.0→3.7）。
+//   どちらの型も標準相手の勝ち点率は 40〜60% の帯に入っている（保持 41%・直接 51%）。直接は、標準より保持率・パス本数が低く、ロング・シュートが多いまま（狙いの向きは同じで、大きさだけ実測に寄せた）。
 // poss=保持率% lost=ボールロスト（相手に渡った回数） pass=パス本数 ok=成功率% long=25m超のパス back=後ろ向き（3m超）のパスの割合%
 // shF/shA=自分／相手のシュート goals=同じスタイルどうしの得点合計（1試合） pts=標準との勝ち点率%（勝ち+引き分け/2。[下限, 上限]）
 export const TARGET = {
-  hold: { poss: [58, 3], lost: [210, 25], pass: [900, 90], ok: [88, 2.5], long: [5, 4], back: [45, 4], shF: [21, 3], shA: [19, 3], goals: [2.5, 0.7], pts: [40, 60] },
-  direct: { poss: [46, 3], lost: [310, 25], pass: [560, 60], ok: [72, 3], long: [40, 8], back: [22, 4], shF: [30, 3], shA: [29, 3], goals: [6.0, 0.9], pts: [40, 60] },
+  hold: { poss: [58, 3], lost: [122, 15], pass: [1024, 102], ok: [92.7, 2.5], long: [7.2, 5.8], back: [42.1, 4], shF: [18.7, 2.7], shA: [16.9, 2.7], goals: [1.5, 0.6], pts: [40, 60] },
+  direct: { poss: [46, 3], lost: [181, 15], pass: [513, 68], ok: [79.6, 3], long: [57.6, 12], back: [24, 4], shF: [31, 2.7], shA: [25.8, 2.7], goals: [3.7, 0.8], pts: [40, 60] },
 };
 // 数で数えるもの（標準の値との比で換算）と、割合のもの（標準の値との差で換算）
 const COUNT = ['lost', 'pass', 'long', 'shF', 'shA', 'goals'], PCT = ['poss', 'ok', 'back'];
@@ -38,6 +39,7 @@ function runTask(t, min) {
   const m = createMatch(sampleInput(t.seed, o));
   const T = [mk(), mk()];
   let prev = -1, live = 0, lastK = -1, lastS = m.N[I.SHOTT];
+  const lastSh = [0, 0];
   const pt = [0, 0];
   while (m.t < min * TPM && stepMatch(m)) {
     if (m.N[I.KICKT] !== lastK) { // 蹴った。外野手のグラウンダーのパスなら、向きと長さを数える
@@ -49,10 +51,10 @@ function runTask(t, min) {
         if (Math.sqrt(dx * dx + dy * dy) > 25) c.long++;
       }
     }
-    if (m.N[I.SHOTT] !== lastS) { // 撃った。距離（ゴール中央まで）を数える
+    if (m.N[I.SHOTT] !== lastS) { // 撃った。距離（ゴール中央まで）を数える。撃ったチームは本数の増えた側（同じtickにGKが止めると SHOTK が -1 に戻るため）
       lastS = m.N[I.SHOTT];
-      const sk = m.N[I.SHOTK], dr = dirOf(m.N, sk), gx = HL - m.F[F_B] * dr, gy = m.F[F_B + 1];
-      const d = Math.sqrt(gx * gx + gy * gy); T[sk].sd += d; if (d < 12) T[sk].close++;
+      const sk = m.N[I.SHOTS] > lastSh[0] ? 0 : 1, dr = dirOf(m.N, sk), gx = HL - m.F[F_B] * dr, gy = m.F[F_B + 1];
+      const d = Math.sqrt(gx * gx + gy * gy); T[sk].sd += d; if (d < 12) T[sk].close++; lastSh[0] = m.N[I.SHOTS]; lastSh[1] = m.N[I.SHOTS + 1];
     }
     if (m.N[I.PHASE] !== PHASE.LIVE) continue;
     const p = m.N[I.POSS]; live++;

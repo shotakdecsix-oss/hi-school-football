@@ -4,43 +4,13 @@
 import * as T from './vendor/three.min.js';
 import { HL, HW, GOAL_HW, GOAL_H, PA_D, PA_HW, GA_D, GA_HW, PEN_X, CIRCLE_R, DT, EV, SP } from '../engine/consts.js';
 import { THEME, QUALITY, CAMERAS } from './theme3d.js';
+import { buildVenue, normVenue } from './venue.js';
 
 const MG = 4; // ピッチの外の余白（m）
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap = (a) => a - TAU * Math.round(a / TAU);
 const lerp = (a, b, u) => a + (b - a) * u;
-
-// ---- 芝とラインのテクスチャ ----
-function pitchTexture(px, renderer) {
-  const L = 2 * HL, W = 2 * HW, w = px, ppm = w / (L + 2 * MG), h = Math.round(ppm * (W + 2 * MG));
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  const g = c.getContext('2d');
-  const X = (x) => (x + HL + MG) * ppm, Y = (y) => (y + HW + MG) * ppm;
-  g.fillStyle = THEME.turf[0]; g.fillRect(0, 0, w, h);
-  const bw = L / 14;
-  for (let i = 0; i < 14; i += 2) { g.fillStyle = THEME.turf[1]; g.fillRect(X(-HL + i * bw), 0, bw * ppm + 1, h); }
-  g.strokeStyle = THEME.line; g.fillStyle = THEME.line; g.lineWidth = Math.max(0.13 * ppm, 2);
-  const arc = (x, y, r, a0, a1) => { g.beginPath(); g.arc(X(x), Y(y), r * ppm, a0, a1); g.stroke(); };
-  const dot = (x, y, r) => { g.beginPath(); g.arc(X(x), Y(y), r * ppm, 0, TAU); g.fill(); };
-  g.strokeRect(X(-HL), Y(-HW), L * ppm, W * ppm);
-  g.beginPath(); g.moveTo(X(0), Y(-HW)); g.lineTo(X(0), Y(HW)); g.stroke();
-  arc(0, 0, CIRCLE_R, 0, TAU); dot(0, 0, 0.25);
-  for (const e of [-1, 1]) {
-    const x0 = e < 0 ? -HL : HL - PA_D, x1 = e < 0 ? -HL : HL - GA_D;
-    g.strokeRect(X(x0), Y(-PA_HW), PA_D * ppm, 2 * PA_HW * ppm);
-    g.strokeRect(X(x1), Y(-GA_HW), GA_D * ppm, 2 * GA_HW * ppm);
-    const sx = e * (HL - PEN_X); dot(sx, 0, 0.25);
-    const a = Math.acos((PA_D - PEN_X) / CIRCLE_R); // ペナルティエリアの外へ出る弧
-    if (e < 0) arc(sx, 0, CIRCLE_R, -a, a); else arc(sx, 0, CIRCLE_R, Math.PI - a, Math.PI + a);
-    for (const sy of [-1, 1]) arc(e * HL, sy * HW, 1, e < 0 ? (sy < 0 ? 0 : -Math.PI / 2) : (sy < 0 ? Math.PI / 2 : Math.PI), e < 0 ? (sy < 0 ? Math.PI / 2 : 0) : (sy < 0 ? Math.PI : 1.5 * Math.PI));
-  }
-  const t = new T.CanvasTexture(c);
-  t.colorSpace = T.SRGBColorSpace;
-  t.anisotropy = Math.min(px >= 2048 ? 4 : 2, renderer.capabilities.getMaxAnisotropy());
-  return t;
-}
 
 function canvasTex(w, h, draw, repeat) {
   const c = document.createElement('canvas');
@@ -113,17 +83,6 @@ const armUp = (kit) => merge([[cyl(0.055, 0.05, 0.24), kit.shirt, 0, -0.12, 0]])
 const armLow = (skin) => merge([[cyl(0.045, 0.04, 0.3), skin, 0, -0.15, 0]]);
 
 // 観客席（斜面）。地面の2点 p0,p1 から out 方向へ run m 進みながら rise m 上がる
-function bank(p0, p1, out, run, rise, mat) {
-  const A = [p0[0], 0, p0[1]], B = [p1[0], 0, p1[1]];
-  const C = [B[0] + out[0] * run, rise, B[2] + out[1] * run], D = [A[0] + out[0] * run, rise, A[2] + out[1] * run];
-  const len = Math.hypot(B[0] - A[0], B[2] - A[2]), hh = Math.hypot(run, rise);
-  const geo = new T.BufferGeometry();
-  geo.setAttribute('position', new T.Float32BufferAttribute([...A, ...B, ...C, ...D], 3));
-  geo.setAttribute('uv', new T.Float32BufferAttribute([0, 0, len / 9, 0, len / 9, hh / 9, 0, hh / 9], 2));
-  geo.setIndex([0, 1, 2, 0, 2, 3]);
-  return new T.Mesh(geo, mat);
-}
-
 export function createView3D(canvas, opt = {}) {
   const q = QUALITY[clamp(opt.quality | 0, 0, QUALITY.length - 1)];
   const renderer = new T.WebGLRenderer({ canvas, antialias: q.aa, powerPreference: 'high-performance' });
@@ -140,30 +99,14 @@ export function createView3D(canvas, opt = {}) {
   const owned = []; // 後で破棄するもの
   const own = (o) => (owned.push(o), o);
 
-  // 地面・ピッチ
-  const ground = new T.Mesh(own(new T.PlaneGeometry(420, 320)), own(new T.MeshBasicMaterial({ color: THEME.ground })));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.04;
-  scene.add(ground);
-  const pt = own(pitchTexture(q.tex, renderer));
-  const pitch = new T.Mesh(own(new T.PlaneGeometry(2 * HL + 2 * MG, 2 * HW + 2 * MG)), own(new T.MeshBasicMaterial({ map: pt })));
-  pitch.rotation.x = -Math.PI / 2;
-  scene.add(pitch);
-
-  // 観客席（画質 中以上）
-  if (q.stands) {
-    const crowd = own(canvasTex(128, 64, (g, w, h) => {
-      g.fillStyle = '#2b353c'; g.fillRect(0, 0, w, h);
-      let s = 7;
-      const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff);
-      for (let i = 0; i < 420; i++) { const x = rnd() % w, y = rnd() % h; g.fillStyle = THEME.crowd[rnd() % THEME.crowd.length]; g.fillRect(x, y, 5, 5); }
-    }, true));
-    const cm = own(new T.MeshBasicMaterial({ map: crowd, color: '#d6d6d6', side: T.DoubleSide }));
-    const X0 = HL + MG, Z0 = HW + MG;
-    for (const s of [-1, 1]) {
-      scene.add(bank([-X0 - 12, s * Z0], [X0 + 12, s * Z0], [0, s], 12, 10, cm));
-      scene.add(bank([s * X0, -Z0 - 12], [s * X0, Z0 + 12], [s, 0], 12, 10, cm));
-    }
-  }
+  // 会場（路面・観客席・まわりの設備。設備レベルに応じて replace 可能。render/venue.js）
+  let venue = null;
+  const setVenue = (v) => {
+    if (venue) { scene.remove(venue.group); venue.dispose(); }
+    venue = buildVenue(T, normVenue(v), q, renderer, THEME);
+    scene.add(venue.group);
+  };
+  setVenue(opt.venue);
 
   // ゴール・コーナーフラッグ
   const postM = own(new T.MeshLambertMaterial({ color: THEME.post }));
@@ -624,7 +567,7 @@ export function createView3D(canvas, opt = {}) {
     draw(a, b, b === a ? 1 : clamp((st.dispT - a.t) / Math.max(1, b.t - a.t), 0, 1), dt, sp, false);
   }
   return {
-    update, resize, startReplay, stopReplay,
+    update, resize, startReplay, stopReplay, setVenue,
     isReplay: () => !!st.rp, hasGoal: () => st.lastGoal >= 0,
     setEvents(log) { if (!log) return; if (log.length < st.evN) { st.evN = 0; st.evq.length = 0; } for (let i = st.evN; i < log.length; i++) st.evq.push(log[i]); st.evN = log.length; }, // エンジンのイベント記録（追記されるだけの配列）。新しい分を動きに使う
     setCamera(id) { if (CAMERAS.some((c) => c.id === id) && id !== st.cam) { st.cam = id; resetUser(); st.snap = true; } },
@@ -646,6 +589,7 @@ export function createView3D(canvas, opt = {}) {
       canvas.removeEventListener('wheel', onWheel); canvas.removeEventListener('webglcontextlost', onLost);
       clearTimeout(tapTimer);
       for (const o of owned) o.dispose?.();
+      if (venue) venue.dispose();
       renderer.dispose();
     },
   };

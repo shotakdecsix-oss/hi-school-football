@@ -1,0 +1,249 @@
+// 会場（ピッチの路面・観客席・まわりの設備）。学校の設備レベルに応じて変える。
+// ピッチ pitch: 'dirt'=土 / 'grass'=芝 / 'pro'=プロ仕様の芝。
+// 観客席 stands: 'school'=校庭（フェンスと校舎・木） / 'basic'=簡易観客席 / 'grand'=立派な観客席（屋根つき） / 'pro'=プロ仕様（2階建て・屋根・照明塔・広告板）。
+// 使い方: createView3D(canvas, { venue: 'turf' }) か { venue: { pitch: 'grass', stands: 'grand' } }。試合中でも view.setVenue(...) で替えられる。
+// 見た目だけ（エンジン・試合の結果には関係しない）。ゴール・コーナーフラッグ・選手は view3d.js。
+import { HL, HW, PA_D, PA_HW, GA_D, GA_HW, PEN_X, CIRCLE_R } from '../engine/consts.js';
+
+export const MG = 4; // ピッチの外の余白（m）
+const TAU = Math.PI * 2;
+
+// 会場の既定の組み合わせ（id → ピッチ・観客席）。ゲーム側は、学校の設備レベルや大会に応じてこの id か { pitch, stands } を渡す
+export const VENUES = {
+  yard: { pitch: 'dirt', stands: 'school' },   // 校庭: 土のグラウンド。フェンスと校舎
+  dirt: { pitch: 'dirt', stands: 'basic' },    // 土のグラウンドに簡易観客席
+  turf: { pitch: 'grass', stands: 'basic' },   // 芝のグラウンドに簡易観客席（既定）
+  turf2: { pitch: 'grass', stands: 'grand' },  // 芝のグラウンドに立派な観客席
+  pro: { pitch: 'pro', stands: 'pro' },        // プロ仕様（決勝・全国大会）
+};
+export const PITCHES = ['dirt', 'grass', 'pro'];
+export const STANDS = ['school', 'basic', 'grand', 'pro'];
+export const VENUE_NAMES = { dirt: '土', grass: '芝', pro: 'プロ芝', school: '校庭', basic: '簡易観客席', grand: '立派な観客席' };
+
+export function normVenue(v) {
+  const d = typeof v === 'string' ? VENUES[v] : v;
+  const base = VENUES.turf;
+  return { pitch: PITCHES.includes(d && d.pitch) ? d.pitch : base.pitch, stands: STANDS.includes(d && d.stands) ? d.stands : base.stands };
+}
+
+// 路面の色
+const PITCH = {
+  dirt: { ground: '#a08a62', base: '#b39466', worn: '#9c7c52', line: '#efe8d2', stripe: null },
+  grass: { ground: null, base: null, line: null, stripe: null }, // THEME の芝を使う
+  pro: { ground: '#1f5a33', base: '#2d8f43', alt: '#258339', line: '#ffffff' },
+};
+
+function rng(seed) { let s = seed; return () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff; }
+
+function pitchTexture(T, style, px, renderer, THEME) {
+  const L = 2 * HL, W = 2 * HW, w = px, ppm = w / (L + 2 * MG), h = Math.round(ppm * (W + 2 * MG));
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d'), R = rng(11);
+  const X = (x) => (x + HL + MG) * ppm, Y = (y) => (y + HW + MG) * ppm;
+  const P = PITCH[style];
+  const blob = (x, y, rx, ry, col, a) => { g.globalAlpha = a; g.fillStyle = col; g.beginPath(); g.ellipse(X(x), Y(y), rx * ppm, ry * ppm, 0, 0, TAU); g.fill(); g.globalAlpha = 1; };
+  let lineCol = THEME.line;
+  if (style === 'dirt') {
+    g.fillStyle = P.base; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) { const k = R(); g.globalAlpha = 0.18; g.fillStyle = k < 0.5 ? '#c7aa7b' : '#8f7248'; const s = (0.1 + R() * 0.5) * ppm; g.fillRect(R() * w, R() * h, s, s * (0.5 + R())); }
+    g.globalAlpha = 1;
+    for (const e of [-1, 1]) { blob(e * (HL - 4), 0, 7, 9, P.worn, 0.45); blob(e * (HL - PEN_X), 0, 2.5, 2.5, '#8a6c45', 0.5); }
+    blob(0, 0, 6, 6, P.worn, 0.35);
+    for (let i = 0; i < 12; i++) blob((R() - 0.5) * L * 0.8, (R() - 0.5) * W * 0.8, 2 + R() * 4, 1.5 + R() * 3, P.worn, 0.18);
+    for (let i = 0; i < 260; i++) blob((R() - 0.5) * (L + 6), (R() - 0.5) * (W + 6), 0.25 + R() * 0.4, 0.2 + R() * 0.3, '#6b8a3a', 0.5); // 雑草
+    lineCol = P.line;
+  } else if (style === 'pro') {
+    g.fillStyle = P.base; g.fillRect(0, 0, w, h);
+    const n = 20, bw = L / n;
+    for (let i = 0; i < n; i += 2) { g.fillStyle = P.alt; g.fillRect(X(-HL + i * bw), 0, bw * ppm + 1, h); }
+    g.fillStyle = P.base; g.globalAlpha = 0.06;
+    for (let i = 0; i < 6; i++) g.fillRect(0, Y(-HW) + (i * 2 + 1) * (W / 12) * ppm, w, (W / 12) * ppm); // 横の刈り跡
+    g.globalAlpha = 1;
+    lineCol = P.line;
+  } else { // grass（学校の芝）: 縞に、むらと、ゴール前のすり減り
+    g.fillStyle = THEME.turf[0]; g.fillRect(0, 0, w, h);
+    const bw = L / 14;
+    for (let i = 0; i < 14; i += 2) { g.fillStyle = THEME.turf[1]; g.fillRect(X(-HL + i * bw), 0, bw * ppm + 1, h); }
+    for (let i = 0; i < 160; i++) blob((R() - 0.5) * L, (R() - 0.5) * W, 1.5 + R() * 4, 1 + R() * 3, R() < 0.5 ? '#3a9a48' : '#1f6a2e', 0.12);
+    for (const e of [-1, 1]) blob(e * (HL - 3), 0, 6, 8, '#8a7a4a', 0.28);
+    blob(0, 0, 4, 4, '#8a7a4a', 0.18);
+  }
+  g.strokeStyle = lineCol; g.fillStyle = lineCol; g.lineWidth = Math.max((style === 'dirt' ? 0.16 : 0.13) * ppm, 2);
+  const arc = (x, y, r, a0, a1) => { g.beginPath(); g.arc(X(x), Y(y), r * ppm, a0, a1); g.stroke(); };
+  const dot = (x, y, r) => { g.beginPath(); g.arc(X(x), Y(y), r * ppm, 0, TAU); g.fill(); };
+  g.strokeRect(X(-HL), Y(-HW), L * ppm, W * ppm);
+  g.beginPath(); g.moveTo(X(0), Y(-HW)); g.lineTo(X(0), Y(HW)); g.stroke();
+  arc(0, 0, CIRCLE_R, 0, TAU); dot(0, 0, 0.25);
+  for (const e of [-1, 1]) {
+    const x0 = e < 0 ? -HL : HL - PA_D, x1 = e < 0 ? -HL : HL - GA_D;
+    g.strokeRect(X(x0), Y(-PA_HW), PA_D * ppm, 2 * PA_HW * ppm);
+    g.strokeRect(X(x1), Y(-GA_HW), GA_D * ppm, 2 * GA_HW * ppm);
+    const sx = e * (HL - PEN_X); dot(sx, 0, 0.25);
+    const a = Math.acos((PA_D - PEN_X) / CIRCLE_R);
+    if (e < 0) arc(sx, 0, CIRCLE_R, -a, a); else arc(sx, 0, CIRCLE_R, Math.PI - a, Math.PI + a);
+    for (const sy of [-1, 1]) arc(e * HL, sy * HW, 1, e < 0 ? (sy < 0 ? 0 : -Math.PI / 2) : (sy < 0 ? Math.PI / 2 : Math.PI), e < 0 ? (sy < 0 ? Math.PI / 2 : 0) : (sy < 0 ? Math.PI : 1.5 * Math.PI));
+  }
+  if (style === 'dirt') { // 土のラインはかすれる
+    g.globalAlpha = 0.3;
+    for (let i = 0; i < 5000; i++) { g.fillStyle = R() < 0.5 ? P.base : '#a98a5c'; const s = (0.06 + R() * 0.2) * ppm; g.fillRect(R() * w, R() * h, s, s); }
+    g.globalAlpha = 1;
+  }
+  const t = new T.CanvasTexture(c);
+  t.colorSpace = T.SRGBColorSpace;
+  t.anisotropy = Math.min(px >= 2048 ? 4 : 2, renderer.capabilities.getMaxAnisotropy());
+  return t;
+}
+
+function canvasTex(T, w, h, draw, repeat) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new T.CanvasTexture(c);
+  t.colorSpace = T.SRGBColorSpace;
+  if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;
+  return t;
+}
+
+// 頂点色つきのパーツを1つにまとめる [[geometry, 色, x, y, z], ...]
+function merge(T, parts) {
+  const pos = [], col = [], c = new T.Color();
+  for (const [geo, hex, x, y, z] of parts) {
+    const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position;
+    c.set(hex);
+    for (let i = 0; i < p.count; i++) { pos.push(p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z); col.push(c.r, c.g, c.b); }
+    geo.dispose(); if (g !== geo) g.dispose();
+  }
+  const out = new T.BufferGeometry();
+  out.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  out.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  return out;
+}
+
+// 斜面（観客席の座面・屋根）。p0→p1 の線を、out の向きへ run 離した先を、高さ y0→y1 にした四角
+function slope(T, p0, p1, out, off, run, y0, y1, mat, texLen = 9) {
+  const A = [p0[0] + out[0] * off, y0, p0[1] + out[1] * off], B = [p1[0] + out[0] * off, y0, p1[1] + out[1] * off];
+  const C = [B[0] + out[0] * run, y1, B[2] + out[1] * run], D = [A[0] + out[0] * run, y1, A[2] + out[1] * run];
+  const len = Math.hypot(B[0] - A[0], B[2] - A[2]), hh = Math.hypot(run, y1 - y0);
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute([...A, ...B, ...C, ...D], 3));
+  geo.setAttribute('uv', new T.Float32BufferAttribute([0, 0, len / texLen, 0, len / texLen, hh / texLen, 0, hh / texLen], 2));
+  geo.setIndex([0, 1, 2, 0, 2, 3]);
+  return new T.Mesh(geo, mat);
+}
+
+export function buildVenue(T, def, q, renderer, THEME) {
+  const group = new T.Group(), owned = [];
+  const own = (o) => (owned.push(o), o);
+  const add = (o) => { group.add(o); return o; };
+  const { pitch: ps, stands: ss } = def, P = PITCH[ps];
+
+  // 地面とピッチ
+  const ground = add(new T.Mesh(own(new T.PlaneGeometry(420, 320)), own(new T.MeshBasicMaterial({ color: P.ground || THEME.ground }))));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.04;
+  const pt = own(pitchTexture(T, ps, q.tex, renderer, THEME));
+  const pitch = add(new T.Mesh(own(new T.PlaneGeometry(2 * HL + 2 * MG, 2 * HW + 2 * MG)), own(new T.MeshBasicMaterial({ map: pt }))));
+  pitch.rotation.x = -Math.PI / 2;
+
+  const X0 = HL + MG, Z0 = HW + MG; // ピッチの外の縁（観客席・フェンスの起点）
+  const BX = HL + 3.6, BZ = HW + 3.6; // 広告板・フェンスの位置（監督目線・サイド低のカメラ（z=HW+3）より外）
+
+  // フェンス（校庭・簡易観客席のまわり）と広告板（立派・プロ）: 低いので画質に関わらず出す
+  if (ss === 'school' || ss === 'basic') {
+    const fenceTex = own(canvasTex(T, 64, 32, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#cfd6da'; g.lineWidth = 2; for (let i = -h; i < w; i += 8) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); g.beginPath(); g.moveTo(i + h, 0); g.lineTo(i, h); g.stroke(); } }, true));
+    const fm = own(new T.MeshBasicMaterial({ map: fenceTex, transparent: true, opacity: 0.8, side: T.DoubleSide, depthWrite: false }));
+    const H = 1.6, parts = [];
+    const run = (a, b, fixed, along) => { // 一辺。along='x' なら x 方向
+      const len = Math.hypot(b - a), n = Math.max(1, Math.round(Math.abs(b - a) / 4));
+      const g = own(new T.PlaneGeometry(Math.abs(b - a), H)), uv = g.attributes.uv.array;
+      for (let i = 0; i < uv.length; i++) uv[i] *= (i % 2 ? H : Math.abs(b - a)) / 1.2;
+      const m = add(new T.Mesh(g, fm)); m.position.set(along === 'x' ? (a + b) / 2 : fixed, H / 2, along === 'x' ? fixed : (a + b) / 2); if (along === 'z') m.rotation.y = Math.PI / 2;
+      for (let i = 0; i <= n; i++) { const u = a + (b - a) * i / n; parts.push([new T.CylinderGeometry(0.04, 0.04, H, 5), '#9aa3a8', along === 'x' ? u : fixed, H / 2, along === 'x' ? fixed : u]); }
+      return len;
+    };
+    run(-BX, BX, BZ, 'x'); run(-BX, BX, -BZ, 'x'); run(-BZ, BZ, BX, 'z'); run(-BZ, BZ, -BX, 'z');
+    add(new T.Mesh(own(merge(T, parts)), own(new T.MeshBasicMaterial({ vertexColors: true }))));
+  } else {
+    const adTex = own(canvasTex(T, 256, 16, (g, w, h) => { const cols = ['#e8453c', '#ffffff', '#3b7bf0', '#f2c230', '#2a2f36', '#35b36a']; for (let i = 0; i < 16; i++) { g.fillStyle = cols[i % cols.length]; g.fillRect(i * 16, 0, 15, h); g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(i * 16 + 3, 5, 9, 6); } }, true));
+    const am = own(new T.MeshBasicMaterial({ map: adTex }));
+    const H = ss === 'pro' ? 1.0 : 0.8, ad = (len, x, z, ry) => { const g = own(new T.PlaneGeometry(len, H)), uv = g.attributes.uv.array; for (let i = 0; i < uv.length; i += 2) uv[i] *= len / 16; const m = add(new T.Mesh(g, new T.MeshBasicMaterial({ map: am.map.clone(), side: T.DoubleSide }))); m.material.map.needsUpdate = true; m.material.map.wrapS = T.RepeatWrapping; m.position.set(x, H / 2, z); m.rotation.y = ry; own(m.material); own(m.material.map); };
+    ad(2 * BX, 0, BZ, 0); ad(2 * BX, 0, -BZ, 0); ad(2 * BZ, BX, 0, Math.PI / 2); ad(2 * BZ, -BX, 0, Math.PI / 2);
+  }
+
+  if (!q.stands) return { group, dispose() { for (const o of owned) o.dispose?.(); } }; // 低画質は、ここまで（観客席・校舎・照明は出さない）
+
+  // 観客席の人（模様）。密度と色は種類で変える
+  const crowdTex = (n, bg, cols, seed) => own(canvasTex(T, 128, 64, (g, w, h) => {
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    const R = rng(seed);
+    for (let i = 0; i < n; i++) { g.fillStyle = cols[Math.floor(R() * cols.length)]; g.fillRect(R() * w, R() * h, 5, 5); }
+  }, true));
+  const crowdMat = (n, bg, cols, seed, tint = '#d6d6d6') => own(new T.MeshBasicMaterial({ map: crowdTex(n, bg, cols, seed), color: tint, side: T.DoubleSide }));
+  const roofMat = own(new T.MeshBasicMaterial({ color: '#4a545c', side: T.DoubleSide }));
+  const postMat = own(new T.MeshBasicMaterial({ color: '#6c767e' }));
+  const post = (x, z, h) => { const m = add(new T.Mesh(own(new T.CylinderGeometry(0.25, 0.25, h, 6)), postMat)); m.position.set(x, h / 2, z); };
+  const EXL = 12; // 観客席の長さをピッチより延ばす量
+
+  if (ss === 'basic') { // 簡易観客席: 両側の中央に低い席（ベンチ）
+    const cm = crowdMat(120, '#6d7a82', THEME.crowd, 3);
+    for (const s of [-1, 1]) add(slope(T, [-26, s * (Z0 + 1.2)], [26, s * (Z0 + 1.2)], [0, s], 0, 6, 0.4, 3.6, cm));
+  } else if (ss === 'grand') { // 立派な観客席: 長辺は高く、屋根つき（手前＝カメラ側は屋根なし）。ゴール裏は低め
+    const cm = crowdMat(420, '#2b353c', THEME.crowd, 7);
+    for (const s of [-1, 1]) {
+      add(slope(T, [-X0 - EXL, s * Z0], [X0 + EXL, s * Z0], [0, s], 0, 14, 0, 11, cm));
+      add(slope(T, [s * X0, -Z0 - EXL], [s * X0, Z0 + EXL], [s, 0], 0, 12, 0, 5, cm));
+    }
+    // 奥の長辺（-z）の屋根と柱
+    add(slope(T, [-X0 - EXL, -Z0], [X0 + EXL, -Z0], [0, -1], 4, 12, 14.5, 12.5, roofMat, 20));
+    for (let x = -X0 - EXL + 4; x <= X0 + EXL; x += 20) post(x, -Z0 - 12, 13.2);
+  } else if (ss === 'pro') { // プロ仕様: 2階建て・四方・屋根・照明塔
+    const cm = crowdMat(760, '#202a30', THEME.crowd, 5, '#e2e2e2');
+    for (const s of [-1, 1]) {
+      add(slope(T, [-X0 - EXL, s * Z0], [X0 + EXL, s * Z0], [0, s], 0, 10, 0, 6.5, cm));            // 1階
+      add(slope(T, [-X0 - EXL - 6, s * Z0], [X0 + EXL + 6, s * Z0], [0, s], 13, 9, 9, 17, cm));        // 2階（通路をはさむ）
+      add(slope(T, [s * X0, -Z0 - EXL], [s * X0, Z0 + EXL], [s, 0], 0, 10, 0, 6, cm));
+      add(slope(T, [s * X0, -Z0 - EXL - 6], [s * X0, Z0 + EXL + 6], [s, 0], 17, 9, 9, 17, cm));
+    }
+    // 通路の壁
+    const wall = own(new T.MeshBasicMaterial({ color: '#39424a', side: T.DoubleSide }));
+    for (const s of [-1, 1]) {
+      add(slope(T, [-X0 - EXL, s * Z0], [X0 + EXL, s * Z0], [0, s], 10, 3, 6.5, 9, wall));
+      add(slope(T, [s * X0, -Z0 - EXL], [s * X0, Z0 + EXL], [s, 0], 10, 7, 6, 9, wall));
+    }
+    // 屋根（奥の長辺とゴール裏。手前の長辺はカメラの邪魔になるので付けない）
+    add(slope(T, [-X0 - EXL - 6, -Z0], [X0 + EXL + 6, -Z0], [0, -1], 9, 17, 21, 19.5, roofMat, 20));
+    for (const e of [-1, 1]) add(slope(T, [e * X0, -Z0 - EXL - 6], [e * X0, Z0 + EXL + 6], [e, 0], 13, 15, 21, 19.5, roofMat, 20));
+    // 照明塔（4隅）
+    const tw = [], lamp = '#fff6c8';
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const x = sx * (X0 + 20), z = sz * (Z0 + 16);
+      tw.push([new T.CylinderGeometry(0.35, 0.5, 28, 6), '#7b858c', x, 14, z]);
+      tw.push([new T.BoxGeometry(2.2, 3.2, 5), '#3a434a', x, 29, z]);
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) tw.push([new T.BoxGeometry(0.3, 0.7, 0.9), lamp, x - sx * 1.2, 27.8 + j * 0.9, z - 1.6 + i * 1.6]);
+    }
+    add(new T.Mesh(own(merge(T, tw)), own(new T.MeshBasicMaterial({ vertexColors: true }))));
+  } else if (ss === 'school') { // 校庭: 奥に校舎、まわりに木
+    const winTex = own(canvasTex(T, 64, 64, (g, w, h) => { g.fillStyle = '#d9d2c0'; g.fillRect(0, 0, w, h); g.fillStyle = '#5d7f96'; for (let i = 0; i < 4; i++) g.fillRect(4 + i * 16, 10, 11, 18), g.fillRect(4 + i * 16, 38, 11, 18); }, true));
+    winTex.repeat.set(1, 1);
+    const bm = own(new T.MeshBasicMaterial({ map: winTex }));
+    const bw = 72, bh = 11, bd = 12, bz = -(Z0 + 14);
+    const bg = own(new T.BoxGeometry(bw, bh, bd)), uv = bg.attributes.uv.array;
+    for (let i = 0; i < uv.length; i += 2) { uv[i] *= bw / 16; uv[i + 1] *= bh / 14; }
+    const bld = add(new T.Mesh(bg, bm)); bld.position.set(-8, bh / 2, bz);
+    const roof = add(new T.Mesh(own(new T.BoxGeometry(bw + 1, 0.5, bd + 1)), own(new T.MeshBasicMaterial({ color: '#8a8f94' })))); roof.position.set(-8, bh + 0.25, bz);
+    const R = rng(21), tr = [];
+    for (let i = 0; i < 26; i++) {
+      const a = R() * TAU, x = Math.cos(a) * (X0 + 14 + R() * 16), z = Math.sin(a) * (Z0 + 10 + R() * 14);
+      if (Math.abs(z - bz) < 9 && Math.abs(x + 8) < 40) continue; // 校舎と重ねない
+      const h = 5 + R() * 4;
+      tr.push([new T.CylinderGeometry(0.25, 0.35, h * 0.45, 5), '#5b4630', x, h * 0.22, z]);
+      tr.push([new T.ConeGeometry(2.1 + R() * 0.8, h * 0.9, 7), R() < 0.5 ? '#2f6b34' : '#3f7d3a', x, h * 0.45 + h * 0.45, z]);
+    }
+    add(new T.Mesh(own(merge(T, tr)), own(new T.MeshBasicMaterial({ vertexColors: true }))));
+    // 校庭の端の簡易ベンチ（ベンチと数人）
+    const cm = crowdMat(40, '#7d878d', THEME.crowd, 9);
+    add(slope(T, [-14, Z0 + 1.6], [14, Z0 + 1.6], [0, 1], 0, 2.6, 0.4, 1.6, cm));
+  }
+
+  return { group, dispose() { for (const o of owned) o.dispose?.(); } };
+}

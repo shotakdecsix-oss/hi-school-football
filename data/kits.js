@@ -39,3 +39,16 @@ export function matchKits(kits, homeIdx = 0) {
   for (let t = 0; t < 2; t++) { const c = GK_COLORS.filter(g => !used.some(u => dist(g, u) < NEAR)).find(g => !gk.includes(g)) || GK_COLORS[t]; gk[t] = c; }
   return [0, 1].map(t => ({ ...wear[t], gk: { shirt: gk[t], shorts: '#222222', socks: gk[t] } }));
 }
+
+// 定番の配色（部の画面で1回押すだけで設定できる）。無い項目は自動
+export const KIT_PRESETS = [
+  { name: '赤×白（縦縞）', kit: { main: '#e8453c', mainPat: 'v', mainSub: '#ffffff', alt: '#ffffff', altShorts: '#e8453c' } },
+  { name: '青×黒（縦縞）', kit: { main: '#2a56c6', mainPat: 'v', mainSub: '#1d1d1d', mainShorts: '#1d1d1d', alt: '#ffffff', altShorts: '#2a56c6' } },
+  { name: '緑×白（横縞）', kit: { main: '#2fa84f', mainPat: 'h', mainSub: '#ffffff', alt: '#ffffff', altSocks: '#2fa84f' } },
+  { name: '黄×黒', kit: { main: '#ffcf33', mainShorts: '#1d1d1d', mainSocks: '#1d1d1d', alt: '#1d1d1d', altShorts: '#ffcf33' } },
+  { name: '紺×白', kit: { main: '#1f2d6b', mainShorts: '#ffffff', alt: '#ffffff', altShorts: '#1f2d6b' } },
+  { name: '紫（左右半分）', kit: { main: '#7b3fc4', mainPat: 'half', mainSub: '#ffffff', alt: '#ffffff', altShorts: '#7b3fc4' } },
+  { name: 'えんじ×水色', kit: { main: '#8c1d2f', alt: '#8fd3ff', altShorts: '#8c1d2f' } },
+  { name: '白×赤', kit: { main: '#ffffff', mainShorts: '#e8453c', mainSocks: '#e8453c', alt: '#e8453c' } },
+  { name: '橙×黒（横縞）', kit: { main: '#f28c28', mainPat: 'h', mainSub: '#1d1d1d', mainShorts: '#1d1d1d', alt: '#1d1d1d', altShorts: '#f28c28' } },
+];

@@ -76,6 +76,8 @@ console.log('OK 結果の保存/読込/再生・壊れた入力拒否・二重�
   assert.equal(part[0].shorts, '#1d1d1d'); assert.equal(part[0].socks, '#ffffff'); assert.equal(schoolKit({ kit: { main: '#ffffff', alt: '#000000', mainShorts: 'zzz' } }).mainShorts, undefined);
   const pt = matchKits([{ main: '#e8453c', alt: '#ffffff', mainPat: 'v', mainSub: '#ffffff' }, { main: '#1f2d6b', alt: '#ffffff' }], 0)[0];
   assert.equal(pt.pat, 'v'); assert.equal(pt.sub, '#ffffff'); assert.equal(schoolKit({ kit: { main: '#ffffff', alt: '#000000', mainPat: 'zz' } }).mainPat, undefined);
+  const { KIT_PRESETS, validKit } = await import('../../data/kits.js');
+  for (const pr of KIT_PRESETS) { assert.ok(validKit(pr.kit), pr.name); assert.deepEqual(schoolKit({ kit: pr.kit }), pr.kit, `${pr.name}: 無効な項目が無い`); }
   const { actorsSvg } = await import('../../render/view2d.js'); const { frame, createMatch } = await import('../../engine/match.js');
   assert.ok(actorsSvg(frame(createMatch(session.input)), false, { colors: near }).includes('fill="#ffcf33"'), '2Dにもチームの色が出る');
   console.log('OK ユニフォームの色（近い色の切替・GK・校IDからの固定色・パンツ/ソックス・2D）');

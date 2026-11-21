@@ -16,6 +16,7 @@ export const TRAITS = [
   { id: 'big_stage', name: '大舞台に強い', kind: 'mind', desc: '重要な試合ほど、プレーの質が上がる' },
   { id: 'big_stage_weak', name: '大舞台に弱い', kind: 'mind', desc: '短所。重要な試合ほど、プレーの質が下がる' },
   { id: 'inspire', name: '鼓舞する', kind: 'mind', desc: '近くの味方（約20m）のプレーの質を上げる。負けているときは特に' },
+  { id: 'body_block', name: '体を張るブロック', kind: 'weapon', desc: '相手のシュートに体を投げ出し、止められる範囲が広い（足・体の届く範囲 +60%）' },
 ];
 export const TRAIT_BIT = Object.fromEntries(TRAITS.map((t, n) => [t.id, 1 << n]));
 export const MAX_TRAITS = 4;

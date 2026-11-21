@@ -1715,6 +1715,16 @@ await test('mind: 気質の特性（v38）— 特性が無ければ従来と同�
   assert.equal(digestMatch(A), d1, '気質の入った試合の保存→復元→再開が通しと一致');
   return `大舞台 強 ${(hi.ab[3 * NAB + AB.PAS] - base).toFixed(2)}・弱 ${(lo.ab[3 * NAB + AB.PAS] - base).toFixed(2)}`;
 });
+await test('block: 体を張るブロック（特性 body_block）— 特性が無ければ従来と同じ・付けた側が受けるシュートのブロック率（最初に触ったのが相手の外野手）が上がる', () => {
+  const mkB = (seed, tr) => { const inp = sampleInput(seed, OPT); if (tr) for (const sl of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) inp.teams[0].players[sl].traits = [tr]; return createMatch(inp); };
+  const x = mkB(3), y = mkB(3, null); run(x, 90 * 20); run(y, 90 * 20); assert.equal(digestMatch(x), digestMatch(y), '特性が無ければ従来と同じ');
+  const rate = (tr) => { let sh = [0, 0], bl = [0, 0]; for (let s = 1; s <= 14; s++) { const m = mkB(s, tr); let pend = null; const last = [0, 0]; const fin = (blk) => { if (!pend) return; sh[pend.k]++; if (blk) bl[pend.k]++; pend = null; };
+      while (m.t < 2700 * 20 && stepMatch(m)) { const { N } = m; for (let k = 0; k < 2; k++) if (N[I.SHOTS + k] > last[k]) { fin(false); pend = { k, shooter: N[I.LAST], t: m.t }; last[k] = N[I.SHOTS + k]; }
+        if (pend) { const l = N[I.LAST]; if (l >= 0 && l !== pend.shooter && m.t > pend.t) fin(m.team[l] !== pend.k && m.slot[l] !== 0); else if (m.t - pend.t > 100) fin(false); } } }
+    return bl[1] / sh[1]; }; // チーム0（特性を付けた側）が受けたシュート＝チーム1 が撃った
+  const r0 = rate(null), r1 = rate('body_block'); assert.ok(r1 > r0 + 0.06, `ブロック率が上がる（付けない ${(100 * r0).toFixed(1)}% → 付ける ${(100 * r1).toFixed(1)}%）`);
+});
+
 await test('ten: 退場時の領域（v34）— 退場者の領域は近い味方2人が引き継ぐ・指定した表（zones10）が使われる・復元で同じ', () => {
   const Z = buildZones('4-4-2'), r = 9, Zg = zonesMinus(Z, 1 << r);
   assert.equal(Zg.length, Z.length); assert.deepEqual(Array.from(zonesMinus(Z, 0)), Array.from(Z), '退場者なしは同じ');

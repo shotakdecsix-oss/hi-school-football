@@ -21,7 +21,7 @@ export const K_LK_Q = 0.6, K_LK_S = 0.25, K_LK_D = 0.3;
 // 個人指示・特性（v38 の入力。0・なし = 従来と同じ）: 上がる/残る（持ち場の奥行 m）・シュート/パス優先（撃つ価値の倍率 / パスの加点）・自由/位置を守る（領域の外へ出てよい余白 m）・特性の効き
 export const K_IN_STAY = 6, K_IN_SH = 0.5, K_IN_PB = 0.0015, K_IN_FREE = 6;
 export const K_MD = 1.5, K_MD_INS = 0.6, K_MD_BIG = 0.35, MD_MAX = 1.5, MD_LATE = 0.25; // 気質（v38）: 能力の実効値への上乗せ(md=1 で+K_MD)・鼓舞の大きさ・上限・終盤の窓（前半の長さに対する割合）
-export const K_TR_LS = 0.004, K_TR_OT = 0.002, K_TR_HB = 0.004, K_TR_CI = 0.005, K_TR_LF = 3, K_TR_FK = 4, K_TR_PK = 4, K_TR_RB = 0.12;
+export const K_TR_LS = 0.004, K_TR_OT = 0.002, K_TR_HB = 0.004, K_TR_CI = 0.005, K_TR_LF = 3, K_TR_FK = 4, K_TR_PK = 4, K_TR_RB = 0.12, K_TR_BB = 0.3;
 export const K_RD = 0.1, K_MKL = 0.06, K_OFL = 0.08, K_WRK = 0.05, K_SEP = 0.08, K_CT = 0.4, K_CS = 0.03; // 動き出し（OFF）1点あたりの、パスを受けるときの圧力の減り・集中力（CON）1点あたりのファーストタッチの加点とパスの誤差の減り（疲れているほど効く） // 読み（POS・MRK）1点あたりのボールに届く範囲の増え・マークの見失いの減り・相手の動き出し（OFF）1点あたりの見失いの増え・運動量（WRK）1点あたりの寄せる走りの強さ
 // 空中の競り合い（v19）。ボールが Z_AIR m より高いところで、通り道の R_AIR m 以内に相手と味方が来ると、点数の高い選手が先に触る。
 // 点数 = JMP・HED・STR（実効値）の重み付き + ボールへの近さ + 乱数（σ=SG_AIR）。GKは手が使えるので K_GB だけ有利で、点数は JMP・GKH から。

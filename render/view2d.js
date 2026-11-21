@@ -1,4 +1,5 @@
 // 試合の2D描画（上から見た図）。エンジンの内部は見ず、engine/match.js の frame() が返す形だけを受け取る。
+import { sweatLevel } from './sweat.js';
 import { lum } from '../data/kits.js';
 import { HL, HW, GOAL_HW, PA_D, PA_HW, GA_D, GA_HW, PEN_X, CIRCLE_R } from '../engine/consts.js';
 
@@ -71,6 +72,10 @@ export function actorsSvg(f, roles = false, opt = {}) {
     s += `<g opacity="${dim.toFixed(2)}"><circle cx="${x}" cy="${y}" r="1" fill="${shirtOf(i)}" stroke="${!roles && lum(shirtOf(i)) > 0.85 && !gk ? '#555' : rc}" stroke-width="${roles ? 0.4 : 0.2}"/>`
  + patSvg(+x, +y, kc?.[i < 11 ? 0 : 1], gk)
       + `<text x="${x}" y="${y}" dy="0.5" font-size="1.3" fill="${lum(shirtOf(i)) > 0.6 ? '#111' : '#fff'}"${kc?.[i < 11 ? 0 : 1]?.pat && !gk ? ' stroke="#111" stroke-width="0.2" paint-order="stroke"' : ''} text-anchor="middle" font-family="sans-serif">${(i % 11) + 1}</text>`;
+    if (f.sta && opt.sweat !== false) { // 体力の消耗＝円の右上のしずく（1〜3つ。多いほど消耗）
+      const n = Math.ceil(sweatLevel(f.sta[i]) * 3);
+      for (let d = 0; d < n; d++) { const dx = +x + 1.05 + 0.55 * d, dy = +y - 1.0 - 0.25 * (d % 2); s += `<path d="M${dx.toFixed(2)} ${(dy - 0.55).toFixed(2)}Q${(dx + 0.38).toFixed(2)} ${dy.toFixed(2)} ${dx.toFixed(2)} ${(dy + 0.3).toFixed(2)}Q${(dx - 0.38).toFixed(2)} ${dy.toFixed(2)} ${dx.toFixed(2)} ${(dy - 0.55).toFixed(2)}Z" fill="#4fb8ff" stroke="#fff" stroke-width="0.1"/>`; }
+    }
     if (view) { // 体の向き（円の縁から出る短い線）
       const a = f.face[i], c = Math.cos(a), sn = Math.sin(a);
       s += `<line x1="${(+x + 1.05 * c).toFixed(2)}" y1="${(+y + 1.05 * sn).toFixed(2)}" x2="${(+x + 1.95 * c).toFixed(2)}" y2="${(+y + 1.95 * sn).toFixed(2)}" stroke="#fff" stroke-width="0.35" stroke-linecap="round"/>`;

@@ -8,6 +8,7 @@ import { buildVenue, normVenue } from './venue.js';
 import { buildSky, normSky } from './sky.js';
 import { makeNameTags } from './nametags.js';
 import { makeBubbles } from './bubbles.js';
+import { makeSweat } from './sweat.js';
 import { HEAD_K, DIM, loft, bake, torsoGeo, pelvisGeo, thighGeo, shankGeo, bootGeo, armUpGeo, armLowGeo, headGeo, hairParts, headBits, faceTex, setExpression, numberTex, lookOf } from './looks.js';
 
 const MG = 4; // ピッチの外の余白（m）
@@ -173,6 +174,8 @@ export function createView3D(canvas, opt = {}) {
   scene.add(ballBlob);
 
   const nmt = makeNameTags(T, scene, cam); // 選手名（render/nametags.js）
+  const swt = makeSweat(T, scene); // 汗（体力の消耗。render/sweat.js）
+  const hv = new T.Vector3();
   const bub = makeBubbles(T, scene, cam); // 選手の吹き出し（演出キュー。render/bubbles.js）
   // ---- カメラ・操作 ----
   const st = {
@@ -535,6 +538,7 @@ export function createView3D(canvas, opt = {}) {
     }
     for (let i = 0; i < 22; i++) pl[i].root.visible = !(cfg.id === 'player' && i === st.focus) && !gone(pl[i]); // 一人称では自分の体を消す・退場者（エンジンが場外の隅へ置く）は描かない
     nmt.update((i) => pl[i], (i) => (cfg.id === 'player' && i === st.focus) || gone(pl[i]));
+    swt.update(dt, cur.sta, (i) => pl[i].head.getWorldPosition(hv), (i) => !pl[i].root.visible);
     if (!rp) bub.update(cur.t, dt, (i) => pl[i], 2.6); // 吹き出し
     if (st.cheer > 0) { st.cheer -= Math.min(dt, 0.1); if (venue.cheer) venue.cheer(clamp(st.cheer / 1.5, 0, 1), performance.now() / 1000); if (st.cheer <= 0 && venue.cheer) venue.cheer(0, 0); }
     if (sky) sky.update(Math.min(dt, 0.1), cam.position, st.Lk);
@@ -597,6 +601,7 @@ export function createView3D(canvas, opt = {}) {
     setNameMode(v) { nmt.setMode(v); }, // 'all'|'own'|'none'
     addCues(list) { if (list && list.length) bub.push(list); }, // 演出キュー（engine/cue.js の drainCues の結果）を吹き出しに。試合の結果には影響しない
     clearCues() { bub.clear(); },
+    setSweat(v) { swt.setLevel(v); }, sweatInfo: () => swt.info(), // 確認用 // 'on'|'off'
     setBubbleLevel(v) { bub.setLevel(v); }, // 'all'|'few'|'none'
     setEvents(log) { if (!log) return; if (log.length < st.evN) { st.evN = 0; st.evq.length = 0; } for (let i = st.evN; i < log.length; i++) st.evq.push(log[i]); st.evN = log.length; }, // エンジンのイベント記録（追記されるだけの配列）。新しい分を動きに使う
     setCamera(id) { if (CAMERAS.some((c) => c.id === id) && id !== st.cam) { st.cam = id; resetUser(); st.snap = true; } },
@@ -616,7 +621,7 @@ export function createView3D(canvas, opt = {}) {
       canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onUp);
       canvas.removeEventListener('wheel', onWheel); canvas.removeEventListener('webglcontextlost', onLost);
-      clearTimeout(tapTimer);
+      clearTimeout(tapTimer); swt.dispose();
       for (const o of owned) o.dispose?.();
       if (venue) venue.dispose();
       if (sky) sky.dispose();

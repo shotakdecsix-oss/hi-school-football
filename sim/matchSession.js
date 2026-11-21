@@ -1,3 +1,4 @@
+import { enableCues, drainCues } from '../engine/cue.js';
 import { createMatch, frame, frameLite, snapshot, restore, run, setTactics, digestMatch } from '../engine/match.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { normTactics } from '../data/tactics.js';
@@ -60,13 +61,13 @@ export function commentary(input, events) {
 export class MatchSession {
   constructor(input) {
     if (!validMatchInput(input)) throw new Error('試合入力が不正です');
-    this.input = structuredClone(input); this.match = createMatch(this.input); this.computeMs = 0;
+    this.input = structuredClone(input); this.match = enableCues(createMatch(this.input)); this.computeMs = 0; // 吹き出し用の演出キュー（試合の結果には影響しない）
   }
   view() {
     const f = frame(this.match), events = snapshot(this.match).log;
     const shots = [0, 0];
     for (const e of events) if (e[1] === EVENT.SHOT) shots[e[2]]++;
-    return { frame: f, events, shots, finished: events.some(e => e[1] === EVENT.FULL),
+    return { frame: f, events, cues: drainCues(this.match), shots, finished: events.some(e => e[1] === EVENT.FULL),
       input: structuredClone(this.input), engine: ENGINE_VERSION, computeMs: this.computeMs,
       players: participants(this.input, events) };
   }
@@ -122,7 +123,7 @@ export class MatchSession {
     // HT終了のtickと同じ時刻に予約すると、通し再生では過去のHTに遡って実行される。
     // 必ず次tick以降の中断を対象にして、観戦中と最初からの再生を揃える。
     next.changes.push({ t: s.t + 1, k: 0, type: 'sub', slot, bench });
-    this.match = createMatch(next); restore(this.match, s); this.input = next;
+    this.match = enableCues(createMatch(next)); restore(this.match, s); this.input = next;
     this.preview=null;this.chance=null;
     return this.view();
   }

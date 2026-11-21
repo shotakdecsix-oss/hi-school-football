@@ -12,3 +12,9 @@ SHO「試合表示の中で、選手のプレー選択・特性・武器の発�
 - 試合を作ったあと `enableCues(m)`（engine/cue.js）。毎コマ `view.addCues(drainCues(m))` を `setEvents` と一緒に呼ぶ。Worker で動かす場合は、`drainCues` の結果を frame と一緒に転送する。
 - 設定で吹き出しの「なし・少なめ・すべて」を選べるようにするなら、`bubbleOf` の `pri`（1 プレー・2 決定的なプレー・3 気質・4 特性・5 結果・6 ゴール）で絞る（例: 少なめ = pri≥4）。
 - 2D 表示（render/view2d.js）にも出すなら、同じ `bubbleOf` を使う。
+
+
+## 追記: 本番画面への配線（Claude が実施）
+- `sim/matchSession.js`: `enableCues`／`view()` が `cues` を返す。`ui/match3d.js`・`ui/matches.js`: `cues` を `view.addCues` へ渡す。
+- 表示は3Dモードのみ。早送りでは古い（約3秒超）キューは捨てる＝低速（×1〜2）で見やすい。
+- `sim/test/competitions.js:113`（固定入力で延長・PK戦）は、この配線の前から失敗（stash で確認）。ChatGPT 側で確認が必要。

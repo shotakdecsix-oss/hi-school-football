@@ -1064,13 +1064,13 @@ await test('percept: ボールを持った選手は、視野の外（気づき�
 await test('percept: 認知ありは、見えていない味方へ出せないぶん、認知なしよりパスが減る', () => {
   // v21 までは 24試合で -12%。v22 で保持者が寄せられていても首を振る・長く覚える（SC_PF・MEM_T）ようにしたので差は小さい（12試合で約 -3%。1試合ごとの比は ±12% ぶれる）。向きが合っていればよい
   let on = 0, off = 0;
-  for (let seed = 1; seed <= 12; seed++) {
+  for (let seed = 1; seed <= 36; seed++) { // 12試合では真の差（約 -3%）より 1試合ごとのぶれ（±12%）が大きく、エンジンを少し変えるたびに符号が入れ替わった（v36）ので 36試合
     const a = createMatch(sampleInput(seed, OPT)), b = createMatch(sampleInput(seed, { ...OPT, percept: 0 }));
     run(a, 24000); run(b, 24000);
     on += a.N[I.ST + ST.PASS]; off += b.N[I.ST + ST.PASS];
   }
   assert.ok(on < off, `パス数 認知あり ${on} / 認知なし ${off}`);
-  return `20分×12試合のパス数 認知あり ${on} / 認知なし ${off}（${Math.round(100 * (on / off - 1))}%）`;
+  return `20分×36試合のパス数 認知あり ${on} / 認知なし ${off}（${Math.round(100 * (on / off - 1))}%）`;
 });
 
 // ── 決まりごとの検査 ──

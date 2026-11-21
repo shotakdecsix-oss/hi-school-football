@@ -91,3 +91,22 @@ console.log('OK 結果の保存/読込/再生・壊れた入力拒否・二重�
   assert.deepEqual(checkState(done), []);
   console.log('OK 試合記録に色を保存（友だち試合）');
 }
+
+// 特性・個人指示の受け渡し
+{
+  const st = structuredClone(state), s0 = baseSetup(st), a = s0.selection[9], b = s0.selection[3];
+  st.persons[a].play.traits = ['long_shot', 'big_stage', 'nope', 'long_shot'];
+  const plain = prepareFriendly(st, s0).input.teams[0].players;
+  assert.deepEqual(plain[9].traits, ['long_shot', 'big_stage']); // 不明・重複は除く
+  assert.equal(plain[9].instr, undefined); assert.equal(plain[0].traits, undefined);
+  const withI = { ...s0, instr: { [a]: { shoot: 1, stay: 0 }, [b]: { mark: 7, free: -0.5 } } };
+  const pl = prepareFriendly(st, withI).input.teams[0].players;
+  assert.deepEqual(pl[9].instr, { shoot: 1 }); assert.deepEqual(pl[3].instr, { free: -0.5, mark: 7 });
+  assert.equal(validMatchInput(prepareFriendly(st, withI).input), true);
+  for (const bad of [{ [a]: { shoot: 2 } }, { [a]: { mark: 11 } }, { x: { shoot: 1 } }, { [a]: { mark: 1.5 } }, null])
+    assert.throws(() => prepareFriendly(st, { ...s0, instr: bad }), /個人指示/);
+  const m = new MatchSession(prepareFriendly(st, withI).input); // エンジンが受け付ける
+  m.advance(600);
+  assert.deepEqual(prepareFriendly(st, withI), prepareFriendly(st, withI)); // 決定的
+  console.log('OK 特性・個人指示の入力変換');
+}

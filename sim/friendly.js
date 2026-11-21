@@ -1,3 +1,4 @@
+import { TRAITS, MAX_TRAITS } from '../data/traits.js';
 import { FORMATIONS } from '../data/formations.js';
 import { normTactics } from '../data/tactics.js';
 import { RULES } from '../data/rules.js';
@@ -59,7 +60,23 @@ export function baseSetup(state, eligible = () => true) {
 }
 export const hasStartingEleven=selection=>selection.length>=11&&selection.slice(0,11).every(Boolean);
 
+// 個人指示（試合ごと。setup.instr = {選手id: {stay, shoot, free, mark}}）と特性の、エンジン入力への変換
+export const INSTR_KEYS = ['stay', 'shoot', 'free'];
+const TRAIT_IDS = new Set(TRAITS.map(t => t.id));
+export const playerTraits = p => (Array.isArray(p.play.traits) ? p.play.traits : []).filter((id, i, a) => TRAIT_IDS.has(id) && a.indexOf(id) === i).slice(0, MAX_TRAITS);
+export function normInstr(x) {
+  if (!x || typeof x !== 'object') return undefined;
+  const o = {};
+  for (const k of INSTR_KEYS) if (x[k]) o[k] = x[k];
+  if (x.mark) o.mark = x.mark;
+  return Object.keys(o).length ? o : undefined;
+}
+function validInstr(i) {
+  return !!i && typeof i === 'object' && INSTR_KEYS.every(k => i[k] === undefined || (Number.isFinite(i[k]) && i[k] >= -1 && i[k] <= 1)) &&
+    (i.mark === undefined || (Number.isInteger(i.mark) && i.mark >= 0 && i.mark <= 10));
+}
 export function validateSetup(state, setup, match=false) {
+  if (setup.instr !== undefined && (!setup.instr || typeof setup.instr !== 'object' || Object.entries(setup.instr).some(([id, i]) => !setup.selection?.includes(id) || !validInstr(i)))) throw new Error('個人指示が不正です');
   slotPositions(setup.formation);
   if(!validZones(setup.zones,state.meta.schemaVersion<9?10:ZONE_ROWS))throw new Error('ゾーン配置が不正です');
   const min=match?11:18;
@@ -83,7 +100,8 @@ export function prepareFriendly(state, setup) {
   const positions = slotPositions(setup.formation);
   const person = (id, pos) => {
     const p = state.persons[id];
-    return { id, name: p.name.join(' '), no: p.play.no, ab: engineAbilities(p, pos),
+    const traits = playerTraits(p), instr = normInstr(setup.instr?.[id]);
+    return { id, name: p.name.join(' '), no: p.play.no, ab: engineAbilities(p, pos), ...(traits.length ? { traits } : {}), ...(instr ? { instr } : {}),
       // 控えをどの位置へ投入しても、その位置の適性を反映できる。元の能力は保存状態で不変。
       bySlot: positions.map(pos => engineAbilities(p, pos)), pos: { ...p.play.pos } };
   };

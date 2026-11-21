@@ -108,7 +108,7 @@ console.log('OK 新人戦の学年制限・v2移行は日付/部員を保持し�
 
 // 延長/PKも公開APIで終了まで進むことを固定入力で確認する。
 // コーチの自動選出方針と、延長/PKの固定入力を分離する。
-const pkInput = JSON.parse(await readFile(new URL('../fixtures/pk-v35.json',import.meta.url),'utf8'));
+const pkInput = JSON.parse(await readFile(new URL('../fixtures/pk-v37.json',import.meta.url),'utf8'));
 const pkGame = new MatchSession(pkInput); pkGame.advance(Infinity); const pkResult=pkGame.result();
 assert.equal(pkResult.frame.half,5,'固定入力で延長・PK戦になる');
 assert.ok(pkResult.events.some(e => e[1] === 7)); assert.ok(pkResult.events.some(e => e[1] === 8));

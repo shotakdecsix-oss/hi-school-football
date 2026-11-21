@@ -83,3 +83,11 @@ console.log('OK 結果の保存/読込/再生・壊れた入力拒否・二重�
   assert.ok(actorsSvg(frame(createMatch(session.input)), false, { colors: [pt, pt] }).includes('<path d="M'), '2Dに柄が出る');
   console.log('OK ユニフォームの色（近い色の切替・GK・校IDからの固定色・パンツ/ソックス・柄・2D）');
 }
+
+{ // 試合記録に、そのときのユニフォームの色が残る（あとで自校の色を変えても再生の色は変わらない）
+  const done = completeFriendly(base, session, match.result());
+  const id = session.id;
+  assert.deepEqual(done.matches[id].own.colors, session.colors);
+  assert.deepEqual(checkState(done), []);
+  console.log('OK 試合記録に色を保存（友だち試合）');
+}

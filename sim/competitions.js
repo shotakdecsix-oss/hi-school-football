@@ -271,7 +271,7 @@ export function completeOfficial(state, session, result) {
   const scores = session.selfAway ? result.score.slice().reverse() : result.score;
   const penalties = fixture.rules.ko && result.score[0] === result.score[1] ? result.frame.pk.slice() : null;
   next.matches[fixture.id].res = { h: scores[0], a: scores[1], pk: penalties && (session.selfAway ? penalties.reverse() : penalties), et: result.events.some(e => e[1] === 7) };
-  next.matches[fixture.id].own = { ...own, selfAway: session.selfAway };
+  next.matches[fixture.id].own = { ...own, selfAway: session.selfAway, ...(session.colors ? { colors: structuredClone(session.colors) } : {}) }; // colors: そのときのユニフォームの色（再生で使う。見た目だけ）
   next.meta.engineVersion = result.engine;
   recordTrainingMatch(next,result);
   resolveOtherMatches(next);

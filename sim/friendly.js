@@ -111,7 +111,7 @@ export function completeFriendly(state, session, result) {
     teams: [next.ownSchool, away], rounds: [[session.id]], table: [], status: 'complete' };
   next.matches[session.id] = { id: session.id, comp, round: 1, day: session.day, home: session.home, away, venue: '練習場',
     res: { h: result.score[0], a: result.score[1], pk: null, et: false },
-    own: matchRecord(result) };
+    own: { ...matchRecord(result), ...(session.colors ? { colors: structuredClone(session.colors) } : {}) } };
   recordTrainingMatch(next,result);
   return next;
 }

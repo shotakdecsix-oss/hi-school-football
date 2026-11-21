@@ -334,3 +334,18 @@ button,select {font-size:11px;}
 .auto-intensity {display:flex;align-items:center;justify-content:center;width:35%;font-size:10px;color:#b7d5b0;background:#1b3527;border-radius:5px;}
 
 .advice-preview-note {display:block;font-size:9px;color:#a6bda9;margin:4px 0;}
+
+/* ユニフォーム設定（部 → ユニフォーム） */
+.kit-settings{display:grid;gap:10px;}
+.kit-presets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.kit-presets .kit-confirm{background:#7a5a12;border-color:#ffcf33;}
+.kit-row{display:grid;gap:4px;}
+.kit-palette{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.kit-swatch{width:2.5rem;height:2.5rem;min-width:2.5rem;padding:0;border-radius:50%;border:1px solid #888;}
+.kit-swatch.on{border:3px solid #fff;box-shadow:0 0 0 2px #1d1d1d;}
+.kit-palette input[type=color]{width:2.5rem;height:2.5rem;padding:0;border:1px solid #888;border-radius:8px;background:none;}
+.kit-preview{display:flex;gap:16px;}
+.kit-chip{display:inline-flex;flex-direction:column;align-items:center;gap:1px;}
+.kit-shirt{display:block;width:3.2rem;height:1.5rem;border-radius:.45rem .45rem 0 0;border:1px solid #888;}
+.kit-shorts{display:block;width:2.4rem;height:1rem;border:1px solid #888;}
+.kit-socks{display:flex;gap:.35rem;}.kit-socks i{display:block;width:.9rem;height:1.3rem;border:1px solid #888;}

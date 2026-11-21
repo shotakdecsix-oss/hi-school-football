@@ -20,7 +20,7 @@ import { setLook, initLook, look, refreshFace, seeAt, senseAt, memOf, fovOf, NEA
 export { staminaOf } from './stamina.js';
 import { Digest } from './core/digest.js';
 import { clamp } from './core/math.js';
-import { K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W, K_TR_LF, K_TR_FK, K_TR_PK, K_MD, K_MD_INS, K_MD_BIG, MD_MAX, MD_LATE, LD_R } from './geom.js';
+import { K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W, K_TR_LF, K_TR_FK, K_TR_PK, K_MD, K_MD_INS, K_MD_BIG, MD_MAX, MD_LATE, LD_R, K_FT_J, K_FT_A, K_FT_D } from './geom.js';
 import { TRAIT_BIT, MAX_TRAITS } from '../data/traits.js';
 import { cue, cueT, CUE, RESC } from './cue.js';
 import { goalCredit } from './touchlog.js';
@@ -467,14 +467,21 @@ function onBallEvent(m, ev) {
 // 状態ではなく入力と F・N から毎回決まる（restore しても同じ。stepMatch の最初で呼ぶ）。
 const MIND_IDS = ['clutch', 'late_hero', 'big_stage', 'big_stage_weak', 'inspire'], MIND_BIT = Object.fromEntries(MIND_IDS.map((id) => [id, TRAIT_BIT[id]]));
 const MD_AB = [AB.PAS, AB.LNG, AB.TRP, AB.DRI, AB.SHT, AB.CRS, AB.TCK, AB.MRK, AB.DEC, AB.VIS, AB.CMP, AB.CON];
-function applyMood(m) {
-  const { N, trt, md, ab, ab0, px, py } = m, half = N[I.HALF];
+const FT_ON = K_FT_J > 0 || K_FT_A > 0 || K_FT_D > 0;
+const FT_AB = [[AB.DEC, AB.VIS], [AB.PAS, AB.LNG, AB.TRP, AB.SHT, AB.CRS], [AB.AGI, AB.TCK, AB.MRK]], FT_K = [K_FT_J, K_FT_A, K_FT_D];
+// 消耗（v38）: 体力が減った選手の実効値を引く（元の値 m.ab0 から毎tick作る＝状態ではない）。気質と同じ関数で、足し合わせる
+function applyCond(m) {
+  const { N, trt, md, ab, ab0, px, py, F } = m, half = N[I.HALF], mood = m.mdOn;
   const big = K_MD_BIG * clamp((m.imp - 0.5) / 0.5, 0, 1);
   let late = 0;
   if ((half === 2 || half === 4) && m.pEnd[0] > 0) late = clamp(1 - (m.pEnd[half - 1] - m.t) / (MD_LATE * m.pEnd[0]), 0, 1);
   for (let k = 0; k < 2; k++) {
     const a = k * 11, def = N[I.SCORE + 1 - k] - N[I.SCORE + k], trail = def >= 2 ? 1 : def === 1 ? 0.7 : 0;
     for (let i = a; i < a + 11; i++) {
+      const o = i * NAB, dF = 1 - F[F_STA + i];
+      if (mood) for (let q = 0; q < MD_AB.length; q++) ab[o + MD_AB[q]] = ab0[o + MD_AB[q]];
+      if (FT_ON) for (let g = 0; g < 3; g++) { const c = FT_K[g] * dF, L = FT_AB[g]; for (let q = 0; q < L.length; q++) ab[o + L[q]] = ab0[o + L[q]] - c; }
+      if (!mood) continue;
       const b = trt[i]; let v = 0;
       if (b & MIND_BIT.clutch) v += trail;
       if (b & MIND_BIT.late_hero) v += late;
@@ -493,8 +500,8 @@ function applyMood(m) {
         if ((b & MIND_BIT.big_stage) && big > 0.15) cueT(m, i, 'big_stage', 0, 99999); if ((b & MIND_BIT.big_stage_weak) && big > 0.15) cueT(m, i, 'big_stage_weak', 0, 99999);
         if ((b & MIND_BIT.inspire) && (trail > 0 || late > 0.5)) cueT(m, i, 'inspire', 0, 1800);
       }
-      const o = i * NAB, d = K_MD * v;
-      for (let q = 0; q < MD_AB.length; q++) ab[o + MD_AB[q]] = ab0[o + MD_AB[q]] + d;
+      const d = K_MD * v;
+      for (let q = 0; q < MD_AB.length; q++) ab[o + MD_AB[q]] += d;
     }
   }
 }
@@ -502,7 +509,7 @@ function applyMood(m) {
 export function stepMatch(m) {
   const { F, N } = m, ph = N[I.PHASE];
   if (ph === PHASE.END) return false;
-  if (m.mdOn) applyMood(m);
+  if (m.mdOn || FT_ON) applyCond(m);
   if (ph === PHASE.PK) { stepPK(m); parkGone(m); m.t++; return true; }
   applyTactics(m);
   think(m);

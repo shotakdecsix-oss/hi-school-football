@@ -369,7 +369,7 @@ await test('sub: 時刻のあとの最初の中断で交代し、控えの能力
   assert.ok(first !== undefined && Math.abs(L[0][0] - first) <= 2, `時刻のあとの最初の中断（t=${first}）で行われる（実行 t=${L[0][0]}）`);
   assert.deepEqual(L[0].slice(2), [0, 9, 2, 1]);
   const bench = Array.from(effVec(input.teams[0].bench[2].ab));
-  assert.deepEqual(Array.from(m.ab.subarray(9 * NAB, 10 * NAB)), bench);
+  assert.deepEqual(Array.from(m.ab0.subarray(9 * NAB, 10 * NAB)), bench); // 元の値で比べる（m.ab は v38 から、疲れの分が引かれる）
   assert.notDeepEqual(before, bench);
   assert.equal(m.vmax0[9], 5.8 + 0.22 * bench[AB.SPD]);
 });
@@ -1706,12 +1706,12 @@ await test('mind: 気質の特性（v38）— 特性が無ければ従来と同�
   cl.N[I.SCORE + 1] = 2; run(cl, cl.t + 2); assert.ok(cl.ab[3 * NAB + AB.PAS] > base + 1, '2点差で負けていると最大');
   // 終了間際: 後半の終わり近くだけ
   const lh = mkT(4, ['late_hero'], 0); lh.N[I.HALF] = 2; lh.t = lh.pEnd[1] - 5; stepMatch(lh); assert.ok(lh.ab[3 * NAB + AB.PAS] > base + 1, '後半の終了間際に上がる');
-  lh.t = lh.pEnd[0] + 100; stepMatch(lh); assert.equal(lh.ab[3 * NAB + AB.PAS], base, '後半の序盤は変わらない');
+  lh.t = lh.pEnd[0] + 100; stepMatch(lh); assert.ok(Math.abs(lh.ab[3 * NAB + AB.PAS] - base) < 0.01, '後半の序盤は変わらない'); // 疲れの引き算（v38）の分だけ許す
   // 鼓舞: 近くの味方だけ・自分には効かない
   const insM = (() => { const inp = sampleInput(4, OPT); inp.teams[0].players[5].traits = ['inspire']; return createMatch(inp); })();
   run(insM, 20); let near = 0, far = 0, self = insM.ab[5 * NAB + AB.PAS] - a0.ab[5 * NAB + AB.PAS];
   for (let j = 0; j < 11; j++) { if (j === 5) continue; const d = Math.hypot(insM.px[j] - insM.px[5], insM.py[j] - insM.py[5]); const up = insM.ab[j * NAB + AB.PAS] - a0.ab[j * NAB + AB.PAS]; if (d < 18) { near++; assert.ok(up > 0, '近い味方は上がる'); } else if (d > 21) { far++; assert.equal(up, 0, '遠い味方は変わらない'); } }
-  assert.equal(self, 0, '鼓舞する本人には効かない'); assert.ok(near > 0 && far > 0, `近い・遠い味方がいる（${near}・${far}）`);
+  assert.ok(Math.abs(self) < 0.01, '鼓舞する本人には効かない'); assert.ok(near > 0 && far > 0, `近い・遠い味方がいる（${near}・${far}）`);
   // 保存→復元→再開が通しと一致（気質の入った試合）
   const A = mkT(6, ['clutch', 'late_hero', 'inspire'], 0.8, [2, 7]); run(A, 30 * 60 * 20); const sn = snapshot(A); run(A, 36 * 60 * 20); const d1 = digestMatch(A); restore(A, sn); run(A, 36 * 60 * 20);
   assert.equal(digestMatch(A), d1, '気質の入った試合の保存→復元→再開が通しと一致');

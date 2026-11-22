@@ -14,6 +14,7 @@ import {recordTeamGrowth,playerBreakthrough} from './growthTracking.js';
 import {ensureDevelopment,abilityCeiling,developmentRate} from './youthAbility.js';
 import {slotPositions} from './friendly.js';
 import {recordTraitTraining,recordTraitMatch} from './traits.js';
+import {trainCohesion,matchCohesion,decayCohesion} from './cohesion.js';
 
 const menu = (name, load, weights, gk = {}) => ({ name, load, weights, gk });
 export const MENUS = {
@@ -160,7 +161,7 @@ export function processTrainingDay(state,day) {
   }
   const parts=sessions(entry);
   const restIds=new Set(individualRestPlayers(state,entry,day).map(p=>p.id));
-  const participants=[];
+  const participants=[],cohIds=[];
   for(const part of parts)t.weekLog[part.menu]=(t.weekLog[part.menu]||0)+.5;
   for (const p of ownPlayers(state)) {
     const progress=t.progress[p.id], cond=p.play.cond;
@@ -170,6 +171,7 @@ export function processTrainingDay(state,day) {
     else if(restIds.has(p.id)||injured(p,day))cond.fatigue=clamp(cond.fatigue-REST_RECOVERY,0,100);
     else {
       if(state.meta.schemaVersion>=18)recordTraitTraining(p,parts,day);
+      cohIds.push(p.id);
       const quality=trainingFatigueFactor(cond.fatigue)*moodTrainingFactor(p,day), work=.5+p.pers.work/100;
       const focus=focusKeys(p.play.focus,p).map(key=>AB[key]);
       const keeper=primaryPosition(p)==='GK',instruction=cond.instruction?.until>day?cond.instruction.ability:-1;
@@ -196,6 +198,8 @@ export function processTrainingDay(state,day) {
   }
   recordCampDay(state,day,entry.camp?participants.map(([id])=>id):[]);
   recordInjuries(state,day,participants);
+  trainCohesion(state,parts,cohIds); // 戦術浸透・連携の育成
+  if(day%7===0)decayCohesion(state);
   delete t.overrides[day]; t.lastDay=day;
   const loggedDays=Object.values(t.weekLog).reduce((sum,n)=>sum+n,0);
   // 旧セーブは途中の7日集計を一度締め、以降は月曜日に締める。
@@ -302,6 +306,7 @@ export function recordTrainingMatch(state,result,matchId=result.input.seed) {
     progress.dayMinutes+=credit; progress.weekMinutes+=credit;
     for(const k of [AB.DEC,AB.ANT,AB.CMP,AB.CON]) progress.points[k]+=Math.round(credit/90*30000);
   }
+  matchCohesion(state,appearances,result.input.teams[0].formation); // 戦術浸透・連携
   recordInjuries(state,state.clock.day,[...appearances].map(([id,stats])=>[id,Math.min(1.34,stats.ticks/108000)]),true);
 }
 export function conditionFactor(player,k) {

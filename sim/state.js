@@ -3,6 +3,7 @@ import { addOwnSquad } from './players.js';
 import { initializeTraining } from './training.js';
 import {initializeRecruiting} from './recruiting.js';
 import {validStart,customSchoolName} from './startConditions.js';
+import {emptyCohesion} from './cohesion.js';
 export const SCHEMA_VERSION = 18;
 export function newGame(seed, start = { pref: 'kanagawa', schoolKind: 'public', level: 'weak' }) {
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('種が不正です');
@@ -16,7 +17,7 @@ export function newGame(seed, start = { pref: 'kanagawa', schoolKind: 'public', 
     manager: { person: null, ab: { coach: 0, eye: 0, tactics: 0, trust: 0 }, exp: 0, rep: { pref: 0, nat: 0 } },
     persons: {}, schools: {}, ext: {}, jhs: {},
     club: { tactics: [], lineup: { tactic: null, starters: {}, subs: [] }, training: { alloc: {}, focus: [] },
-      actions: { day: 0, slots: [] }, delegate: {}, equipment: [],coach:{friendly:'monthly',goal:null} },
+      actions: { day: 0, slots: [] }, delegate: {}, equipment: [],coach:{friendly:'monthly',goal:null}, cohesion: emptyCohesion() },
     comps: {}, matches: {}, recruit: { pool: [], obs: {}, offers: {}, pipes: {} }, inbox: [], arcs: [],
     archive: { seasons: [], records: {}, numbers: {}, growth: {}, replays: {} }
   }, NAME_MATERIALS,schoolName)));

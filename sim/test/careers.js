@@ -53,3 +53,29 @@ console.log('OK 卒業生の進路（全国順位）とキャリアの追跡');
   recordDiscipline(u, fx, input, [[10, 14, 0, 6, 1]]); resetDiscipline(u); assert.equal(yellowsOf(u, ids[6], comp.id), 0);
   console.log('OK 警告の累積・出場停止');
 }
+
+// 戦術浸透・連携の育成（sim/cohesion.js）
+{
+  const { famOf, linkOf, trainCohesion, matchCohesion, decayCohesion, cohesionInput, validCohesion, FAM_START, FAM_NEW } = await import('../cohesion.js');
+  const c = structuredClone(st), ids = ownPlayers(c).map(q => q.id), key = '4-4-2', other = '3-5-2';
+  assert.ok(c.club.cohesion && validCohesion(c.club.cohesion));
+  // 最初に使う陣形は全員が高い値から、別の陣形・新入生は低い値から
+  trainCohesion(c, [{ menu: 'tactics' }, { menu: 'tactics' }], ids.slice(0, 11)); assert.equal(famOf(c, ids[0], key) > FAM_START, true); assert.equal(famOf(c, ids[0], other), FAM_NEW);
+  const before = famOf(c, ids[0], key), b2 = linkOf(c, ids[0], ids[1]); assert.ok(b2 > 0);
+  trainCohesion(c, [{ menu: 'rest' }, { menu: 'match' }], ids); assert.equal(famOf(c, ids[0], key), before); // 休み・試合日は変わらない
+  trainCohesion(c, [{ menu: 'scrimmage' }, { menu: 'tactics' }], ids.slice(0, 11)); assert.ok(famOf(c, ids[0], key) > before && linkOf(c, ids[0], ids[1]) > b2);
+  // 試合: 出た時間に応じて伸び、同時に出た2人の連携が伸びる。出なかった選手は変わらない
+  const app = new Map([[ids[0], { ticks: 108000 }], [ids[1], { ticks: 54000 }]]), l0 = linkOf(c, ids[0], ids[1]), f0 = famOf(c, ids[1], key);
+  matchCohesion(c, app, key); assert.ok(linkOf(c, ids[0], ids[1]) > l0 && famOf(c, ids[1], key) > f0 && famOf(c, ids[0], key) <= 1);
+  // 同学年のほうが連携が速く伸びる
+  const mate = ids.find(i => i !== ids[0] && c.persons[i].grade === c.persons[ids[0]].grade), diff = ids.find(i => c.persons[i].grade !== c.persons[ids[0]].grade);
+  if (mate && diff) { const d = structuredClone(c); d.club.cohesion.link = {}; trainCohesion(d, [{ menu: 'tactics' }, { menu: 'tactics' }], [ids[0], mate, diff]); assert.ok(linkOf(d, ids[0], mate) > linkOf(d, ids[0], diff)); }
+  // 毎週の減衰: 使わない陣形・連携が下がる。使う陣形は下がらない
+  matchCohesion(c, app, other); const fk = famOf(c, ids[0], key), fo = famOf(c, ids[0], other); c.club.tactics = [{ id: 'base', shape: { def: key } }]; c.club.lineup.tactic = 'base';
+  const lk = linkOf(c, ids[0], ids[1]); decayCohesion(c); assert.equal(famOf(c, ids[0], key), fk); assert.ok(famOf(c, ids[0], other) < fo && linkOf(c, ids[0], ids[1]) < lk);
+  // 試合の入力: 古いセーブ（cohesion なし）は null、ある場合は fam<1 の選手と連携のペアだけ
+  const old = structuredClone(c); delete old.club.cohesion; assert.equal(cohesionInput(old, ids.slice(0, 18), key), null); assert.equal(famOf(old, ids[0], key), 1);
+  const inp = cohesionInput(c, ids.slice(0, 18), key); assert.ok(Object.keys(inp.fam).length > 0 && inp.link.every(([a, b, v]) => a !== b && v >= 0.02 && v <= 1));
+  c.club.tactics = []; c.club.lineup.tactic = null; assert.deepEqual(checkState(c), []); assert.equal(validCohesion({ fam: {}, link: { x: 2 } }), false);
+  console.log('OK 戦術浸透・連携の育成');
+}

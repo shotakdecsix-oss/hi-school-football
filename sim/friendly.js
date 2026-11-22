@@ -17,6 +17,7 @@ import {NATIONAL_RULES} from './seasonProfile.js';
 import {moodMatchFactor} from './playerMood.js';
 import {validSetPieces,validTenZones,matchPlanFields} from './matchPlans.js';
 import {opponentTraits} from './traits.js';
+import {cohesionInput} from './cohesion.js';
 
 // FORMATIONSの役割・左右から、保存済みplay.posの位置へ変換する。
 export function slotPositions(formation) {
@@ -110,16 +111,17 @@ export function prepareFriendly(state, setup) {
   const id = `m${state.meta.nextId.m.toString(36)}`;
   const seed = hash4(state.meta.seed, PURPOSE.match, hashStr(id), state.clock.day);
   const positions = slotPositions(setup.formation);
+  const coh = cohesionInput(state, setup.selection, setup.formation); // 戦術浸透・連携（古いセーブは無し＝従来どおり）
   const person = (id, pos) => {
     const p = state.persons[id];
-    const traits = playerTraits(p), instr = normInstr(setup.instr?.[id]);
-    return { id, name: p.name.join(' '), no: p.play.no, ab: engineAbilities(p, pos), ...(traits.length ? { traits } : {}), ...(instr ? { instr } : {}),
+    const traits = playerTraits(p), instr = normInstr(setup.instr?.[id]), fam = coh?.fam[id];
+    return { id, name: p.name.join(' '), no: p.play.no, ab: engineAbilities(p, pos), ...(traits.length ? { traits } : {}), ...(instr ? { instr } : {}), ...(fam !== undefined ? { fam } : {}),
       // 控えをどの位置へ投入しても、その位置の適性を反映できる。元の能力は保存状態で不変。
       bySlot: positions.map(pos => engineAbilities(p, pos)), pos: { ...p.play.pos } };
   };
   const home = { formation: setup.formation, tactics: normTactics(setup.tactics), ...matchPlanFields(setup), ...(setup.zones?{zones:structuredClone(setup.zones)}:{}),
     players: setup.selection.slice(0, 11).map((id, i) => person(id, positions[i])),
-    bench: setup.selection.slice(11).map(id => person(id, 'CM')) };
+    bench: setup.selection.slice(11).map(id => person(id, 'CM')), ...(coh?.link.length ? { link: coh.link } : {}) };
   // 仮相手。こちらの各位置の能力を土台にした固定の揺らぎ。実在校や未照合の校名は作らない。
   // 保存済みの架空名の素材を組み替える。Workerも読むこのモジュールに非同期I/Oを持ち込まない。
   const namePool=ownPlayers(state);

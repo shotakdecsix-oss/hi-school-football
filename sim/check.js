@@ -10,6 +10,7 @@ import {validTeamGrowth} from './growthTracking.js';
 import {validGrowthHistory} from './growthHistory.js';
 import {validAlumni} from './careers.js';
 import {validDiscipline} from './suspensions.js';
+import {validCohesion} from './cohesion.js';
 import {validateInjury,INJURIES} from './injuries.js';
 import {validPlayerMood} from './playerMood.js';
 import {validFocus} from './trainingFocus.js';
@@ -127,7 +128,7 @@ export function checkState(s) {
     }
   }
   if (!Array.isArray(s.recruit.pool) || !Array.isArray(s.archive.seasons) ||
-      !object(s.archive.records) || !object(s.archive.numbers) || !object(s.archive.growth) || !validTeamGrowth(s.archive.growth?.team,s.clock.day) || !validGrowthHistory(s.archive.growth?.hist) || !validAlumni(s.archive.alumni, s) || !validDiscipline(s.archive.discipline, s) || !object(s.archive.replays)) errors.push('未使用の入れ物が不正です');
+      !object(s.archive.records) || !object(s.archive.numbers) || !object(s.archive.growth) || !validTeamGrowth(s.archive.growth?.team,s.clock.day) || !validGrowthHistory(s.archive.growth?.hist) || !validAlumni(s.archive.alumni, s) || !validDiscipline(s.archive.discipline, s) || !validCohesion(s.club.cohesion) || !object(s.archive.replays)) errors.push('未使用の入れ物が不正です');
   if(s.meta.schemaVersion>=4 && !validateTraining(s)) errors.push('練習・成長の記録が不正です');
   if(s.meta.schemaVersion>=6&&!validateRecruiting(s))errors.push('視察・勧誘の記録が不正です');
   if(s.meta.schemaVersion>=8&&!validateCoach(s))errors.push('監督の設定・目標が不正です');

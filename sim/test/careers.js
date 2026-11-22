@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { newGame } from '../state.js';
 import { ownPlayers, roleScore } from '../players.js';
-import { nationalRank, graduateRole, startAlumni, advanceAlumni, PRO_SLOTS, LEVELS } from '../careers.js';
+import { nationalRank, graduateRole, startAlumni, advanceAlumni, PRO_SLOTS, LEVELS, destinationOf } from '../careers.js';
 import { checkState } from '../check.js';
 
 // 全国順位: 総合力が高いほど上位・境目は高校レベル基準（S=105 で約60位）
@@ -28,4 +28,8 @@ assert.ok(s.inbox.some(e => e.kind === 'alumni')); assert.deepEqual(checkState(s
 // 就職・進学は追跡しない
 const t = structuredClone(st), w = ownPlayers(t)[1]; w.play.ab = w.play.ab.map(() => 15); w.pers.amb = 10; w.pers.acad = 10;
 assert.equal(startAlumni(t, w, 2026), 'employment'); const before = t.archive.alumni[w.id].cur.score; advanceAlumni(t, 2027); assert.equal(t.archive.alumni[w.id].cur.score, before); assert.equal(t.archive.alumni[w.id].cur.age, 19);
+// 進路先の実在名: 段階ごとのプールから決まり、同じ段階の間は変わらず、就職・引退は空
+assert.ok(destinationOf(s, p.id, 2026) && !destinationOf(s, p.id, 2999)); const stint = new Map();
+for (const l of a.log) { const d = destinationOf(s, p.id, l[0]); if (l[4] === 'retire') assert.equal(d, ''); else { assert.ok(d); if (stint.has(l[1]) && a.log.filter(m => m[1] === l[1]).length === a.log.length) assert.equal(d, stint.get(l[1])); stint.set(l[1], d); } }
+assert.equal(destinationOf(t, w.id, 2026), '');
 console.log('OK 卒業生の進路（全国順位）とキャリアの追跡');

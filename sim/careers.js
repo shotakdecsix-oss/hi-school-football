@@ -7,6 +7,7 @@ import { roleScore, roleAbilityKeys, primaryPosition } from './players.js';
 import { abilityCeiling } from './youthAbility.js';
 import { highSchoolRank } from './playerPresentation.js';
 import { addGenerationNotice } from './generation.js';
+import { UNIVERSITIES, COMMUNITY, J1, J2, J3, OVERSEAS_MID, OVERSEAS_TOP, OVERSEAS_GIANT } from '../data/destinations.js';
 
 export const LEVELS = ['大学・社会人', 'J3', 'J2', 'J1', '海外中堅リーグ', '海外トップリーグ', '世界のトップクラブ'];
 export const EVENT_LABEL = { pro: 'プロ入り', up: 'ステップアップ', jump: '飛び級でステップアップ', down: 'カテゴリー降格', nt: '日本代表に選出', retire: '現役を引退', turnpro: '大学からプロ入り', work: '社会人・就職へ' };
@@ -96,6 +97,26 @@ export function advanceAlumni(state, year) {
   const items = events.filter(e => e.note);
   if (items.length) addGenerationNotice(state, 'alumni', { year, items: items.map(e => ({ id: e.id, note: e.note, from: e.from, to: e.to, age: e.age })) }, false);
   return events;
+}
+// 進路先の名前（実在。data/destinations.js）。保存しない: 選手・段階・その段階に入った年度から毎回決まる（同じ段階にいる間は同じ所属）。
+// year=その年度の記録の年度（省略は最新）。戻り値は名前、サッカーを続けない・引退・就職のときは ''。
+const POOLS = [null, J3, J2, J1, OVERSEAS_MID, OVERSEAS_TOP, OVERSEAS_GIANT];
+export function destinationOf(state, id, year) {
+  const a = state.archive.alumni?.[id];
+  if (!a) return '';
+  let i = year === undefined ? a.log.length - 1 : a.log.findIndex(l => l[0] === year);
+  if (i < 0) return '';
+  const lv = a.log[i][1], e = a.log[i];
+  if (e[4] === 'retire' || e[4] === 'work') return '';
+  const role = a.grad.role;
+  if (lv === 0) {
+    if (role === 'universityFootball') return UNIVERSITIES[Math.max(0, Math.min(UNIVERSITIES.length - 1, Math.floor(UNIVERSITIES.length * a.grad.nr / UNIV_SLOTS) + randomInt(state.meta.seed, PURPOSE.careerStep, id, 1000, -3, 3)))];
+    if (role === 'communityFootball') return COMMUNITY[randomInt(state.meta.seed, PURPOSE.careerStep, id, 1001, 0, COMMUNITY.length - 1)];
+    return '';
+  }
+  let j = i; while (j > 0 && a.log[j - 1][1] === lv) j--;
+  const pool = POOLS[lv];
+  return pool[randomInt(state.meta.seed, PURPOSE.careerStep, id, 2000 + a.log[j][0] * 10 + lv, 0, pool.length - 1)];
 }
 export function validAlumni(a, s) {
   return a === undefined || !!a && typeof a === 'object' && Object.entries(a).every(([id, r]) => s.persons[id] && Number.isInteger(r?.grad?.year) && Number.isFinite(r.grad.score) && Array.isArray(r.log) &&

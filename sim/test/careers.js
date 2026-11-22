@@ -33,3 +33,23 @@ assert.ok(destinationOf(s, p.id, 2026) && !destinationOf(s, p.id, 2999)); const 
 for (const l of a.log) { const d = destinationOf(s, p.id, l[0]); if (l[4] === 'retire') assert.equal(d, ''); else { assert.ok(d); if (stint.has(l[1]) && a.log.filter(m => m[1] === l[1]).length === a.log.length) assert.equal(d, stint.get(l[1])); stint.set(l[1], d); } }
 assert.equal(destinationOf(t, w.id, 2026), '');
 console.log('OK 卒業生の進路（全国順位）とキャリアの追跡');
+
+// 警告の累積と出場停止（sim/suspensions.js）
+{
+  const { ownCards, recordDiscipline, banOf, yellowsOf, resetDiscipline } = await import('../suspensions.js');
+  const { eligibleFor } = await import('../competitions.js');
+  const u = structuredClone(st), ids = ownPlayers(u).map(q => q.id), comp = { id: 'cup1', code: 'cup' }, fx = { id: 'x', comp: comp.id, day: u.clock.day }; u.comps[comp.id] = comp;
+  const input = { teams: [{ players: ids.slice(0, 11).map(id => ({ id })), bench: ids.slice(11, 14).map(id => ({ id })) }, { players: [], bench: [] }] };
+  const ev = (t, kind, team, slot, k) => [t, kind, team, slot, k, 1];
+  // 交代で入った選手のカードは、そのときそのスロットにいる選手で数える。相手チーム（team 1）は数えない
+  assert.deepEqual(ownCards(input, [[10, 14, 0, 3, 1], [20, 10, 0, 3, 0, 1], [30, 14, 0, 3, 1], [40, 14, 1, 11, 1]]), [{ id: ids[3], kind: 1 }, { id: ids[11], kind: 1 }]);
+  recordDiscipline(u, fx, input, [[10, 14, 0, 3, 1]]); assert.equal(yellowsOf(u, ids[3], comp.id), 1); assert.equal(banOf(u, ids[3], comp.id), null);
+  recordDiscipline(u, fx, input, [[10, 14, 0, 3, 1], [20, 14, 0, 5, 2]]); // 2枚目の累積で停止・退場でも停止
+  assert.equal(banOf(u, ids[3], comp.id).why, 'yellow'); assert.equal(banOf(u, ids[5], comp.id).why, 'red'); assert.equal(yellowsOf(u, ids[3], comp.id), 0);
+  assert.ok(u.inbox.some(e => e.kind === 'suspension' && e.params.items.length === 2));
+  const eligible = eligibleFor(u, fx); assert.equal(eligible(u.persons[ids[3]]), false); assert.equal(eligible(u.persons[ids[4]]), true);
+  delete u.comps[comp.id]; assert.deepEqual(checkState(u), []); u.comps[comp.id] = comp; // 保存・読み込みの検査も通る
+  recordDiscipline(u, fx, input, []); assert.equal(banOf(u, ids[3]), null); assert.equal(banOf(u, ids[5]), null); // 次の試合で停止を消化
+  recordDiscipline(u, fx, input, [[10, 14, 0, 6, 1]]); resetDiscipline(u); assert.equal(yellowsOf(u, ids[6], comp.id), 0);
+  console.log('OK 警告の累積・出場停止');
+}

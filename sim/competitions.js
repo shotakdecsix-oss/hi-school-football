@@ -16,6 +16,7 @@ import { ENGINE_VERSION } from '../engine/consts.js';
 import { recordTrainingMatch } from './training.js';
 import {opponentTraits} from './traits.js';
 import {matchAvailable} from './injuries.js';
+import {banOf,recordDiscipline} from './suspensions.js';
 import { venueOf } from './venue.js';
 import {NAME_MATERIALS} from './materials.js';
 
@@ -268,7 +269,7 @@ export function processRetirement(state) {
 }
 export function eligibleFor(state, fixture) {
   const max = state.comps[fixture?.comp]?.plan?.maxGrade || 3;
-  return p => matchAvailable(p,Math.max(state.clock.day,fixture?.day??state.clock.day))&&p.grade <= max;
+  return p => matchAvailable(p,Math.max(state.clock.day,fixture?.day??state.clock.day))&&p.grade <= max&&!(fixture&&banOf(state,p.id,fixture.comp));
 }
 // 試合の重さ（0〜1。エンジンの気質の特性「大舞台に強い・弱い」が 0.5 超で効く）。リーグ戦は 0.5〜0.75（終盤ほど重い）、トーナメントは 1回戦 0.55 → 決勝 1.0
 export function matchImportance(comp, round) {
@@ -279,7 +280,7 @@ export function matchImportance(comp, round) {
 export function prepareOfficial(state, setup, fixtureId) {
   const fixture = state.matches[fixtureId];
   if (!fixture || fixture.res || !isOwnMatch(state, fixture) || fixture.day > state.clock.day) throw new Error('今日までの未消化試合を選んでください');
-  if (setup.selection.some(id => !eligibleFor(state, fixture)(state.persons[id]))) throw new Error(fixture&&state.comps[fixture.comp].plan?.maxGrade===2?'離脱中を除く、新人戦の対象となる1・2年生から選んでください':'離脱中の選手は出場できません');
+  if (setup.selection.some(id => !eligibleFor(state, fixture)(state.persons[id]))) throw new Error(fixture&&state.comps[fixture.comp].plan?.maxGrade===2?'離脱・出場停止を除く、新人戦の対象となる1・2年生から選んでください':'離脱・出場停止の選手は出場できません');
   const session = prepareFriendly(state, setup);
   session.id = fixture.id; session.day = state.clock.day; session.fixtureDay = fixture.day;
   session.official = true; session.selfAway = fixture.away === state.ownSchool;
@@ -345,6 +346,7 @@ export function completeOfficial(state, session, result) {
   next.matches[fixture.id].own = { ...own, selfAway: session.selfAway, ...(session.colors ? { colors: structuredClone(session.colors) } : {}), ...(session.venue ? { venue: session.venue } : {}) }; // venue: 会場。colors: そのときのユニフォームの色（再生で使う。見た目だけ）
   next.meta.engineVersion = result.engine;
   recordTrainingMatch(next,result,session.id);
+  recordDiscipline(next,fixture,result.input,result.events); // 警告の累積・出場停止（公式戦のみ）
   resolveOtherMatches(next);
   processRetirement(next);
   return next;

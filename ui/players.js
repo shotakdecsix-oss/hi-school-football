@@ -3,6 +3,7 @@ import {playerMood} from '../sim/playerMood.js';
 import {MoodReadout,motivationLabel,dissatisfactionLabel,fatigueLabel} from './playerMood.js';
 import {Portrait} from './portrait.js';
 import {injured,INJURIES} from '../sim/injuries.js';
+import {banOf} from '../sim/suspensions.js';
 import {orderedPlayers} from '../sim/coach.js';
 import {baseSetup,officialPlayerStats} from '../sim/friendly.js';
 import { html, useState, useRef, useLayoutEffect } from './vendor/preact-htm.js';
@@ -79,7 +80,7 @@ export function PlayersScreen({state,busy,onChange}) {
   const statsPeriod=html`<label>公式戦 <select aria-label="スタッツの集計期間" value=${statsYear} onChange=${e=>setStatsYear(e.currentTarget.value)}><option value="current">今季</option><option value="all">通算</option>${state.archive.seasons.slice().reverse().map(s=>html`<option value=${s.year}>${s.year}年度</option>`)}</select></label>`;
   const list=useRef(null),scroll=useRef(0);
   useLayoutEffect(()=>{if(!selected&&list.current)list.current.scrollTop=scroll.current;},[selected]);
-  const setup=baseSetup(state),all=ownPlayers(state),status=p=>!isActivePlayer(p)?'引退':injured(p,state.clock.day)?'離脱中':setup.selection.slice(0,11).includes(p.id)?'スタメン':setup.selection.slice(11).includes(p.id)?'控え':'メンバー外';
+  const setup=baseSetup(state),all=ownPlayers(state),status=p=>!isActivePlayer(p)?'引退':injured(p,state.clock.day)?'離脱中':banOf(state,p.id)?'出場停止':setup.selection.slice(0,11).includes(p.id)?'スタメン':setup.selection.slice(11).includes(p.id)?'控え':'メンバー外';
   const ratings=squadRatings(all);
   const ordered=orderedPlayers(all.filter(p=>(includeRetired||isActivePlayer(p))&&(filter==='全員'||status(p)===filter)&&p.name.join('').includes(query.replaceAll(' ',''))),order==='★が多い順'?'学年':order),players=sort?sortPlayers(ordered,sort,direction,p=>['スタメン','控え','メンバー外','離脱中','引退'].indexOf(status(p)),p=>mode==='気持ち'?playerMood(p,state.clock.day):stats(p)):order==='★が多い順'?ordered.sort((a,b)=>(ratings[b.id].stars??0)-(ratings[a.id].stars??0)||ratings[b.id].score-ratings[a.id].score):ordered,player=all.find(p=>p.id===selected);
   const ratingLabel=p=>{const r=ratings[p.id];return r.stars===null?`高校 ${r.rank}`:`${starsLabel(r.stars)} · 高校 ${r.rank}`;};

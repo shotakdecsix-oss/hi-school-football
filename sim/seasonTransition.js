@@ -12,6 +12,7 @@ import {profileOfState} from './seasonProfile.js';
 import {hasTiers,promoteRelegate,tierName} from './leagueTiers.js';
 import {recordGrowthHistory} from './growthHistory.js';
 import {startAlumni,advanceAlumni} from './careers.js';
+import {resetDiscipline} from './suspensions.js';
 
 export function transitionReason(state) {
   if(!seasonEnded(state))return '年度末の3月31日だけ更新できます';
@@ -69,6 +70,7 @@ export function startNextSeason(state) {
       leagueNotice={year,...rec,k1Up:moves.filter(m=>m[2]===0).map(m=>m[0]),k1Down:moves.filter(m=>m[1]===0).map(m=>m[0])};
     }
   }
+  resetDiscipline(next); // 警告の累積・出場停止は年度でリセット
   let prepared=createSeason(next,profile);
   prepared=saveBaseSetup(prepared,baseSetup(prepared));
   if(leagueNotice)addGenerationNotice(prepared,'league',leagueNotice,false);

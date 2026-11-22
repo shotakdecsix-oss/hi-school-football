@@ -8,7 +8,7 @@ import {fatigueLabel,effectArrow} from './playerMood.js';
 import {Portrait} from './portrait.js';
 import {MatchStrength} from './matchStrength.js';
 
-const newsTitles={growth:'週次の練習・成長報告',monthly:'月次の活動報告',retirement:'3年生の引退',generation:'卒業・新入生の入部',recruiting:'視察・勧誘の開始',injury:'怪我・復帰',camp:'夏合宿の報告',birthday:'選手の誕生日',alumni:'卒業生のキャリア',league:'県リーグの昇降格'};
+const newsTitles={growth:'週次の練習・成長報告',monthly:'月次の活動報告',retirement:'3年生の引退',generation:'卒業・新入生の入部',recruiting:'視察・勧誘の開始',injury:'怪我・復帰',camp:'夏合宿の報告',birthday:'選手の誕生日',alumni:'卒業生のキャリア',league:'県リーグの昇降格',suspension:'出場停止'};
 export function Dashboard({state,onNavigate,onNews}) {
   const [tab,setTab]=useState('今後7日');
   const day=state.clock.day,next=nextOfficial(state),fixtures=ownFixtures(state),condition=firstTeamCondition(state),impact=teamFatigueImpact(state);

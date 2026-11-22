@@ -35,14 +35,22 @@ function PlayerCard({ row, person, rating, position, title, onChoose, stats }) {
   </section>`;
 }
 
-export function SubstitutionPanel({ session, view, persons, ratings, stats, slot, bench, onSlot, onBench, onReserve, canIntervene, onBack, error }) {
-  const [list, setList] = useState('current'),[order,setOrder]=useState('aptitude');
+export function SubstitutionPanel({ session, view, persons, ratings, stats, slot, bench, onSlot, onBench, onReserve, onDone, canIntervene, onBack, error }) {
+  const [list, setList] = useState('current'),[order,setOrder]=useState('aptitude'),[staged,setStaged]=useState([]),[deciding,setDeciding]=useState(false);
   const data = substitutionReadout(view?.input || session.input, view?.frame, view?.events || []);
   const out = data.current[slot], incoming = data.bench[bench], position = slotPositions(session.input.teams[0].formation)[slot];
   const aptitude=row=>persons?.[row.id]?.play.pos?.[position]??row.player.pos?.[position]??0;
   const rows = list === 'current' ? data.current : [...data.bench].sort((a, b) => (order==='aptitude'?aptitude(b)-aptitude(a):0)||(ratings?.[b.id]?.stars ?? 0) - (ratings?.[a.id]?.stars ?? 0)||a.index-b.index);
   const limit = session.input.rules.subs + (view?.frame.half >= 3 && view.frame.half !== 5 ? 1 : 0);
-  const reason = !canIntervene ? '停止中に交代できます（記録再生・PK戦・試合終了後を除く）' : !out ? '下げる選手を選んでください' : out.card === 2 ? '退場した選手の枠には交代できません' : out.pending ? 'この枠は交代予約中です' : !incoming || incoming.used ? '未出場の控えを選んでください' : data.changes.length >= limit ? '交代人数の上限です' : '';
+  const dup = staged.some(x => x.slot === slot || x.bench === bench);
+  const reason = !canIntervene ? '停止中に交代できます（記録再生・PK戦・試合終了後を除く）' : !out ? '下げる選手を選んでください' : out.card === 2 ? '退場した選手の枠には交代できません' : out.pending ? 'この枠は交代予約中です' : !incoming || incoming.used ? '未出場の控えを選んでください' : dup ? 'この枠か控えは追加済みです' : data.changes.length + staged.length >= limit ? '交代人数の上限です' : '';
+  const stagedLabel = x => `${data.current[x.slot]?.player.no} ${data.current[x.slot]?.player.name} → ${data.bench[x.bench]?.player.no} ${data.bench[x.bench]?.player.name}`;
+  const add = () => { setStaged([...staged, { slot, bench }]); setList('current'); };
+  const decide = async () => { // 追加済みと、いま選んでいる組み合わせをまとめて予約 → 閉じて再開
+    const todo = [...staged, ...(!reason ? [{ slot, bench }] : [])];
+    setDeciding(true);
+    try { for (const x of todo) { if (!(await onReserve(x.slot, x.bench))) return; } setStaged([]); onDone?.(); } finally { setDeciding(false); }
+  };
   return html`<section class="substitution-panel" aria-label="選手交代">
     <header class="sub-toolbar"><div><b>選手交代 · ${Math.floor((view?.frame.t ?? 0) / 1200)}分${view?.frame.score ? ` · ${view.frame.score.join(' – ')}` : ''}</b><small>予約含む ${data.changes.length}/${limit}人 · 通常${session.input.rules.subTimes}機会（HTを除く、延長は追加）</small></div><button onClick=${onBack}>観戦へ戻る</button></header>
     <div class="sub-workbench"><section class="sub-roster" aria-label="交代する選手の一覧"><div class="sub-list-tabs">${[['current', '出場中'], ['bench', '控え']].map(([key, text]) => html`<button aria-pressed=${list === key} onClick=${() => setList(key)}>${text} ${key === 'current' ? data.current.length : data.bench.length}</button>`)}</div>
@@ -55,6 +63,10 @@ export function SubstitutionPanel({ session, view, persons, ratings, stats, slot
       <div class="sub-detail"><div class="sub-comparison"><${PlayerCard} row=${out} person=${persons?.[out?.id]} rating=${ratings?.[out?.id]} position=${position} title="下げる選手" onChoose=${() => setList('current')} stats=${stats?.get(out?.id)}/><${PlayerCard} row=${incoming} person=${persons?.[incoming?.id]} rating=${ratings?.[incoming?.id]} position=${position} title="入れる控え" onChoose=${() => setList('bench')} stats=${stats?.get(incoming?.id)}/></div>
       <p class="sub-help">体力50%以下は交代の確認候補。残り時間・適性・警告も見て判断してください。試合中の体力と、試合前からの疲労は別です。体力はハーフタイムなどに回復します。能力は選手の基礎値で、位置適性・調子・消耗による補正前です。</p>
       ${data.changes.length ? html`<details class="sub-queue" open><summary>交代の予約・履歴</summary>${data.changes.map(c => html`<p>${session.input.teams[0].bench[c.bench].no} ${session.input.teams[0].bench[c.bench].name}：${{ pending: '次の中断待ち', done: '交代済み', failed: '交代不成立' }[c.status]}</p>`)}</details>` : null}</div>
-    </div><footer class="sub-reserve"><div role=${error ? 'alert' : 'status'}>${error ? html`<span class="error">${error}</span><br/>` : null}${reason || `${out.player.name} → ${incoming.player.name}（次の中断で交代）`}</div><button class="primary" disabled=${!!reason} onClick=${async () => { const result = await onReserve(); if (result) setList('current'); }}>交代を予約</button></footer>
+    </div>${staged.length ? html`<div class="sub-staged" role="status"><b>決定待ち</b>${staged.map((x, i) => html`<span>${stagedLabel(x)} <button aria-label="取り消し" onClick=${() => setStaged(staged.filter((_, j) => j !== i))}>✕</button></span>`)}</div>` : null}
+    <footer class="sub-reserve"><div role=${error ? 'alert' : 'status'}>${error ? html`<span class="error">${error}</span><br/>` : null}${reason || `${out.player.name} → ${incoming.player.name}（次の中断で交代）`}</div>
+      <button onClick=${() => { setStaged([]); onBack(); }}>キャンセル</button>
+      <button disabled=${!!reason || deciding} onClick=${add}>もう1人追加</button>
+      <button class="primary" disabled=${deciding || !canIntervene || (!staged.length && !!reason)} onClick=${decide}>決定${staged.length + (!reason ? 1 : 0) > 1 ? `（${staged.length + (!reason ? 1 : 0)}人）` : ''}</button></footer>
   </section>`;
 }

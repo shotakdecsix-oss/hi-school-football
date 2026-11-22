@@ -172,7 +172,7 @@ export function createSeason(initial, profile = TEST_PROFILE) {
   const own = state.schools[state.ownSchool];
   const leagueTeams = tiered ? blockTeams(state, profile, own.tier, own.block) : [state.ownSchool, ...draw(state, teams.slice(1), 'league').slice(0, profile.leagueSize - 1)];
   if (leagueTeams.length !== profile.leagueSize) throw new Error('リーグの組の校数が不正です');
-  const league = { id: alloc(state, 'c'), code: 'league', name: tiered ? `県リーグ ${tierName(profile, own.tier, own.block)}（検証版）` : '県リーグ・試験組（仮）',
+  const league = { id: alloc(state, 'c'), code: 'league', name: tiered ? `県リーグ ${tierName(profile, own.tier, own.block)}` : '県リーグ・試験組（仮）',
     ...(tiered ? { tier: own.tier, block: own.block } : {}), kind: 'league', season: year, level: 0,
     teams: leagueTeams, rounds: [], table: [], status: 'active', profile: profile.id,
     plan: { days: profile.leagueDates.map(toDay), rules: structuredClone(profile.leagueRules), source: profile.leagueSource, note: profile.note, profileLabel: profile.label,sourceYear:2026 } };

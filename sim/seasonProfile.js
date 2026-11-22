@@ -6,9 +6,9 @@ export const NATIONAL_RULES=[
   {...RULES.sensyuken,half:45}
 ];
 export const WINTER_CUPS={
-  national:{name:'全国選手権（試験版）',dates:[[1,4],[1,9],[1,11]],rules:NATIONAL_RULES[0],
+  national:{name:'全国選手権',dates:[[1,4],[1,9],[1,11]],rules:NATIONAL_RULES[0],
     roundRules:NATIONAL_RULES, source:'https://www.jfa.jp/news/00036941/'},
-  winterKanto:{name:'冬の関東大会県予選（試験版）',dates:[[1,16],[1,30],[2,7]],rules:RULES.interhigh,maxGrade:2,
+  winterKanto:{name:'冬の関東大会県予選',dates:[[1,16],[1,30],[2,7]],rules:RULES.interhigh,maxGrade:2,
     source:'https://kanagawa-fa.gr.jp/wp-content/uploads/2026/04/r08_keikaku.pdf?20260406='}
 };
 
@@ -19,13 +19,13 @@ export const TEST_PROFILE = {
   leagueDates: [[4,11],[4,25],[5,9],[5,23],[6,6],[6,20],[7,4],[7,18],[8,1],
     [8,15],[8,29],[9,12],[9,19],[10,3],[10,17],[11,14],[11,28],[12,19]],
   cups: [
-    { code: 'interhigh', name: '総体県予選（試験版）', size: 32,
+    { code: 'interhigh', name: '総体県予選', size: 32,
       dates: [[4,29],[5,10],[5,30],[6,14],[6,17]], rules: RULES.interhigh, finalRules: RULES.interhighFinal,
       source: 'https://www.kanagawa-fa.gr.jp/cms/h-school/2026/inter-high/' },
-    { code: 'championship', name: '選手権県予選（試験版）', size: 32,
+    { code: 'championship', name: '選手権県予選', size: 32,
       dates: [[6,13],[6,27],[9,27],[10,24],[11,8]], rules: RULES.sensyuken,
       source: 'https://www.kanagawa-fa.gr.jp/cms/h-school/2026/alljpn-hs/' },
-    { code: 'rookie', name: '新人戦・地区（試験版）', size: 8,
+    { code: 'rookie', name: '新人戦・地区', size: 8,
       dates: [[10,31],[11,21],[12,6]], rules: { ...RULES.interhigh }, maxGrade: 2,
       source: 'https://www.kanagawa-fa.gr.jp/cms/h-school/2026/rookie/' }
   ],
@@ -44,16 +44,16 @@ export const KANAGAWA_REAL = {
   leagueDates: [[4,11],[4,26],[5,9],[5,23],[6,3],[6,24],[7,4],[7,18],[8,1],[8,15],[8,29],[9,12],[9,19],[10,3],[10,17],[11,14],[11,28],[12,19]],
   cups: [
     // 総体県予選: 1次予選（10ブロック・3回戦）→ 2次予選（10ブロック・3回戦）→ 決勝トーナメント（64校・6回戦）。校数の配分は推定（出典は docs/調査_神奈川の地区予選_2026-11-22.md）
-    { ...TEST_PROFILE.cups[0], name: '総体県予選（検証版）',
+    { ...TEST_PROFILE.cups[0], name: '総体県予選',
       stages: [{type:'blocks',n:10,rounds:3},{type:'blocks',n:10,rounds:3,direct:60},{type:'seeded',rounds:6,direct:54}],
       stageNames: ['1次予選','2次予選','決勝トーナメント'],
       dates: [[4,5],[4,12],[4,19],[4,29],[5,3],[5,10],[5,30],[5,31],[6,6],[6,7],[6,14],[6,17]] },
     // 選手権県予選: 1次予選（20ブロック・3回戦）→ 2次予選（6回戦。総体の成績上位は2・3回戦から登場）。実際の組合せ表（令和8年度）に基づく
-    { ...TEST_PROFILE.cups[1], name: '選手権県予選（検証版）',
+    { ...TEST_PROFILE.cups[1], name: '選手権県予選',
       stages: [{type:'blocks',n:20,rounds:3},{type:'entry',rounds:1,direct:20},{type:'entry',rounds:1,direct:6},{type:'entry',rounds:1,direct:3},{type:'adjacent',rounds:3}],
       stageNames: ['1次予選','2次予選','2次予選','2次予選','2次予選'],
       dates: [[6,13],[6,20],[6,27],[9,27],[10,4],[10,18],[10,24],[11,3],[11,8]] },
-    { ...TEST_PROFILE.cups[2], name: '新人戦・県（検証版）', size: 64, dates: [[9,5],[9,13],[10,10],[10,31],[11,21],[12,6]] }
+    { ...TEST_PROFILE.cups[2], name: '新人戦・県', size: 64, dates: [[9,5],[9,13],[10,10],[10,31],[11,21],[12,6]] }
   ],
   note: '検証用の日程・参加数・方式です。校名は実在校ですが、強さはイメージで、県の実際の組合せ・成績ではありません。'
 };

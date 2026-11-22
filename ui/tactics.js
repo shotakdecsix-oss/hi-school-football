@@ -8,12 +8,15 @@ import {baseSetup,automaticLineup,slotPositions,officialPlayerStats} from '../si
 import {calendar} from '../sim/clock.js';
 import {emptyMatchStats} from '../sim/training.js';
 import {orderedPlayers} from '../sim/coach.js';
-import {ZONE_ROWS,ZONE_COLUMNS,region,zoneCoverage,toggleZone} from '../sim/zoneLayout.js';
+import {ZONE_ROWS,ZONE_COLUMNS,region,zoneCoverage} from '../sim/zoneLayout.js';
 import {Radar,radarValues} from './players.js';
 import {squadRatings,starsLabel} from '../sim/playerPresentation.js';
 import {fatigueLabel} from './playerMood.js';
 import {Portrait} from './portrait.js';
 import {PersonalInstructions} from './personalInstr.js';
+import {SetPieces} from './matchPlans.js';
+import {FitnessPlanning} from './fitnessPlanning.js';
+import {toggleCell} from '../render/zoneedit.js';
 
 const STYLES=[
   ['ポジショナル','つないで押し上げ、失ったら奪い返す',{build:-1,width:.5,tempo:-.5,onWin:-.5,onLose:.5,compact:.5}],
@@ -32,7 +35,7 @@ export function TacticControls({value,onChange,disabled=false}) {
 const formArrow=p=>p.play.cond.form>0?'↑':p.play.cond.form<0?'↓':'→';
 export function PlayerPin({player,position,selected,onClick,style,stars}) {
   if(!player)return html`<button class="player-pin vacant" style=${style} onClick=${onClick} aria-label=${`${position} 空き枠`}><b>${position}</b><small>空き枠</small></button>`;
-  return html`<button class=${`player-pin ${selected?'selected':''} ${player.play.cond.fatigue>=50?'tired':''}`} style=${style} onClick=${onClick} aria-label=${`${player.play.no} ${player.name.join(' ')} ${position} ${fatigueLabel(player.play.cond.fatigue)} 調子${formArrow(player)}`}><span><${Portrait} player=${player} size=${34}/><b>${player.play.no}</b></span><small>${player.name[0]} ${player.grade}年 ${formArrow(player)}</small><small class="pin-stars">${starsLabel(stars)}</small><i class="pin-fatigue"><i style=${{width:`${player.play.cond.fatigue}%`}}/></i></button>`;
+  return html`<button class=${`player-pin ${selected?'selected':''} ${player.play.cond.fatigue>=50?'tired':''}`} style=${style} onClick=${onClick} aria-label=${`${player.play.no} ${player.name.join(' ')} ${position} ${fatigueLabel(player.play.cond.fatigue)} ${Math.round(player.play.cond.fatigue)}/100 調子${formArrow(player)}`}><span><${Portrait} player=${player} size=${34}/><b>${player.play.no}</b></span><small>${player.name[0]} ${player.grade}年 ${formArrow(player)}</small><small class="pin-stars">${starsLabel(stars)}</small><i class="pin-fatigue"><i style=${{width:`${player.play.cond.fatigue}%`}}/></i></button>`;
 }
 export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchDay=false}) {
   const [slot,setSlot]=useState(null),[bench,setBench]=useState(false);
@@ -66,7 +69,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   }
   return html`<section class="lineup-workspace">
     <div class="lineup-toolbar">
-      <label>フォメ <select aria-label="フォメ" value=${formation} disabled=${busy} onChange=${e=>onChange({...setup,formation:e.currentTarget.value,zones:undefined})}>${Object.keys(FORMATIONS).map(f=>html`<option>${f}</option>`)}</select></label>
+      <label>フォメ <select aria-label="フォメ" value=${formation} disabled=${busy} onChange=${e=>onChange({...setup,formation:e.currentTarget.value,zones:undefined,zones10:undefined})}>${Object.keys(FORMATIONS).map(f=>html`<option>${f}</option>`)}</select></label>
       <button disabled=${busy} onClick=${()=>recommend(matchDay?'win':'base')}>${matchDay?'勝ちに行く':'能力・適性で選出'}</button>
       ${matchDay?html`<button disabled=${busy} onClick=${()=>recommend('experience')}>調整・経験を優先</button>`:null}
       <button disabled=${busy||!selection.some(Boolean)} onClick=${()=>onChange({...setup,selection:Array(18).fill(null)})}>全枠を空にする</button>
@@ -75,7 +78,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
     </div>
     ${bench?html`<div class="bench-grid">${Array.from({length:7},(_,i)=>{
       const p=state.persons[selection[11+i]];
-      return html`<button onClick=${()=>setSlot(i+11)}>${p?html`<${Portrait} player=${p}/><span>${p.play.no} ${p.name.join(' ')} ${starsLabel(ratings[p.id].stars)}<small>${primaryPosition(p)} · ${p.grade}年 · ${fatigueLabel(p.play.cond.fatigue)} ${formArrow(p)}</small></span>`:html`<span>控え${i+1} · 空き枠</span>`}</button>`;
+      return html`<button onClick=${()=>setSlot(i+11)}>${p?html`<${Portrait} player=${p}/><span>${p.play.no} ${p.name.join(' ')} ${starsLabel(ratings[p.id].stars)}<small>${primaryPosition(p)} · ${p.grade}年 · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100 ${formArrow(p)}</small></span>`:html`<span>控え${i+1} · 空き枠</span>`}</button>`;
     })}</div>`:html`<div class="team-pitch" aria-label="スタメンの配置"><div class="pitch-markings"></div><span class="attack-direction">攻める向き →</span>
       ${FORMATIONS[formation].map(([depth,side],i)=>html`<${PlayerPin} player=${state.persons[selection[i]]} position=${positions[i]} stars=${ratings[selection[i]]?.stars} selected=${slot===i} onClick=${()=>setSlot(i)} style=${{left:`${i===0?6:8+depth*83}%`,top:`${50+side*44}%`}}/>`)}
     </div><p class="pitch-caption">枠をタップして選手を選ぶ · 下の棒＝疲労 · ↑→↓＝調子</p>`}
@@ -95,7 +98,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
           return html`<button key=${p.id} disabled=${busy} aria-pressed=${current?.id===p.id} onClick=${()=>select(p.id)}>
             <${Portrait} player=${p}/>
             <div class="candidate-details"><b>${p.play.no} ${p.name.join(' ')} · ${p.grade}年 ${primaryPosition(p)} · ${starsLabel(ratings[p.id].stars)}</b>
-              <small><strong class="candidate-status">${selectionLabel}</strong> · 適性${editingStarter?p.play.pos[position]:'—'} · ${fatigueLabel(p.play.cond.fatigue)} ${formArrow(p)} · 公式戦 ${stats.apps}試合 ${stats.min}分 · ${stats.g}G ${stats.a}A</small></div>
+              <small><strong class="candidate-status">${selectionLabel}</strong> · 適性${editingStarter?p.play.pos[position]:'—'} · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100 ${formArrow(p)} · 公式戦 ${stats.apps}試合 ${stats.min}分 · ${stats.g}G ${stats.a}A</small></div>
             <${Radar} values=${radarValues(p,keeper??(primaryPosition(p)==='GK'))} comparison=${reference} compact=${true}
               label=${reference?`${p.name.join(' ')}と${current.name.join(' ')}の能力比較`:undefined}/>
           </button>`;
@@ -104,27 +107,35 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
     </div>`:null}
   </section>`;
 }
-export function ZoneEditor({state,setup,onChange,busy}) {
-  const [mode,setMode]=useState('att'),[phase,setPhase]=useState(1),[slot,setSlot]=useState(0),[edit,setEdit]=useState(false);
-  const zones=setup.zones||ZONES[setup.formation],rows=zones[mode][phase],counts=zoneCoverage(rows),mine=region(rows[slot]);
+export function ZoneEditor({state,setup,onChange,busy,excludedSlot=0}) {
+  const [mode,setMode]=useState('att'),[phase,setPhase]=useState(1),[slot,setSlot]=useState(excludedSlot===1?1:0),[edit,setEdit]=useState(false);
+  const zones=setup.zones||ZONES[setup.formation],rows=zones[mode][phase],counts=zoneCoverage(rows.filter((_,i)=>i!==excludedSlot-1)),mine=region(rows[slot]);
   const cw=105/ZONE_ROWS,ch=68/ZONE_COLUMNS,positions=slotPositions(setup.formation);
   const players=positions.slice(1).map((_,i)=>state.persons[setup.selection[i+1]]),keeper=state.persons[setup.selection[0]];
   const label=(p,i)=>p?`${p.play.no} ${p.name.join(' ')}`:`${positions[i+1]} 空き枠`;
   const legends=[counts.filter(n=>n===0).length,counts.filter(n=>n===1).length,counts.filter(n=>n>1).length];
-  function cell(code){if(!edit||busy)return;const z=structuredClone(zones);z[mode][phase][slot]=toggleZone(rows[slot],code);onChange({...setup,zones:z});}
-  return html`<section class="zone-workspace"><div class="zone-toolbar"><select aria-label="ポジショニングの攻守" value=${mode} onChange=${e=>setMode(e.currentTarget.value)}><option value="att">攻撃</option><option value="def">守備</option></select><select aria-label="ポジショニングの局面" value=${phase} onChange=${e=>setPhase(+e.currentTarget.value)}>${(mode==='att'?['自陣・ビルドアップ','中盤・運び','敵陣・仕上げ']:['敵陣・前から守る','中盤・守備','自陣・低いブロック']).map((p,i)=>html`<option value=${i}>${p}</option>`)}</select><button aria-pressed=${edit} onClick=${()=>setEdit(!edit)}>${edit?'全体を確認':'担当範囲を編集'}</button><select aria-label="ポジショニングの選手" value=${slot} onChange=${e=>setSlot(+e.currentTarget.value)}>${players.map((p,i)=>html`<option value=${i}>${label(p,i)}</option>`)}</select></div>
+  function cell(code){if(!edit||busy)return;const z=structuredClone(zones);z[mode][phase][slot]=toggleCell(rows[slot],code);onChange({...setup,zones:z});}
+  return html`<section class="zone-workspace"><div class="zone-toolbar"><select aria-label="ポジショニングの攻守" value=${mode} onChange=${e=>setMode(e.currentTarget.value)}><option value="att">攻撃</option><option value="def">守備</option></select><select aria-label="ポジショニングの局面" value=${phase} onChange=${e=>setPhase(+e.currentTarget.value)}>${(mode==='att'?['自陣・ビルドアップ','中盤・運び','敵陣・仕上げ']:['敵陣・前から守る','中盤・守備','自陣・低いブロック']).map((p,i)=>html`<option value=${i}>${p}</option>`)}</select><button aria-pressed=${edit} onClick=${()=>setEdit(!edit)}>${edit?'全体を確認':'担当範囲を編集'}</button><select aria-label="ポジショニングの選手" value=${slot} onChange=${e=>setSlot(+e.currentTarget.value)}>${players.map((p,i)=>html`<option disabled=${i===excludedSlot-1} value=${i}>${label(p,i)}</option>`)}</select></div>
     <div class="zone-legend"><span class="zone-selected-legend">青：指定升 / 白点線：実カバー（外接四角）</span><span>斜線：未カバー ${legends[0]}</span><span>緑：1人 ${legends[1]}</span><span>黄〜橙：重複 ${legends[2]}</span><small>GKを除く担当範囲の升数 · 攻める向き →</small></div>
     <svg class="coverage-pitch" viewBox="-2 -2 109 72" role="img" aria-label="全員の配置とカバー状況"><defs><pattern id="coach-hatch" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 2 2 0" stroke="#885b60" stroke-width=".3"/></pattern></defs><rect width="105" height="68" fill="#102b20"/>
       ${counts.map((n,i)=>{const r=Math.floor(i/ZONE_COLUMNS),l=i%ZONE_COLUMNS,code=`${r}${'abcde'[l]}`;return html`<g><rect x=${r*cw} y=${l*ch} width=${cw} height=${ch} fill=${n===0?'url(#coach-hatch)':n===1?'#285e3d':n===2?'#88701e':'#ad5e26'} stroke="#aac5a330" stroke-width=".15" role=${edit?'button':null} tabindex=${edit?0:-1} aria-label=${`升${code} ${n}人カバー`} onClick=${()=>cell(code)} onKeyDown=${e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cell(code);}}}/>${n>1?html`<text x=${(r+1)*cw-1} y=${l*ch+2.5} text-anchor="end" fill="#ffe5ae" font-size="2" pointer-events="none">${n}</text>`:null}</g>`;})}
       ${rows[slot].split(' ').map(code=>html`<rect class="selected-zone-cell" x=${+code[0]*cw+.6} y=${'abcde'.indexOf(code[1])*ch+.6} width=${cw-1.2} height=${ch-1.2} fill="#54c3ff88" stroke="#8fddff" stroke-width=".4" pointer-events="none"/>`)}
       <path d="M0 0h105v68H0z M52.5 0v68 M0 14h16.5v40H0 M105 14H88.5v40H105" fill="none" stroke="#c6d9bf90" stroke-width=".3" pointer-events="none"/>
       <rect x=${mine.r0*cw} y=${mine.l0*ch} width=${(mine.r1-mine.r0+1)*cw} height=${(mine.l1-mine.l0+1)*ch} fill="none" stroke="#fff" stroke-width=".5" stroke-dasharray="1 1" pointer-events="none"/>
-      ${players.map((p,i)=>{const g=region(rows[i]),x=(g.r+.5)*cw,y=(g.l+.5)*ch;return html`<g role="button" tabindex="0" aria-label=${`配置 ${label(p,i)}`} onClick=${()=>setSlot(i)} onKeyDown=${e=>{if(e.key==='Enter')setSlot(i);}}><circle cx=${x} cy=${y} r="3.3" fill=${i===slot?'#ffcf33':'#153928'} stroke=${i===slot?'white':'#b1d3b3'} stroke-width=".4"/><foreignObject x=${x-2.8} y=${y-3.2} width="5.6" height="5.6" pointer-events="none">${p?html`<${Portrait} player=${p} size=${5.6}/>`:null}</foreignObject><text x=${x} y=${y+4.7} text-anchor="middle" font-size="2" fill="#fff" stroke="#102219" stroke-width=".5" paint-order="stroke" pointer-events="none">${p?`${p.play.no} ${p.name[0]}`:positions[i+1]}</text></g>`;})}
+      ${players.map((p,i)=>{if(i===excludedSlot-1)return null;const g=region(rows[i]),x=(g.r+.5)*cw,y=(g.l+.5)*ch;return html`<g role="button" tabindex="0" aria-label=${`配置 ${label(p,i)}`} onClick=${()=>setSlot(i)} onKeyDown=${e=>{if(e.key==='Enter')setSlot(i);}}><circle cx=${x} cy=${y} r="3.3" fill=${i===slot?'#ffcf33':'#153928'} stroke=${i===slot?'white':'#b1d3b3'} stroke-width=".4"/><foreignObject x=${x-2.8} y=${y-3.2} width="5.6" height="5.6" pointer-events="none">${p?html`<${Portrait} player=${p} size=${5.6}/>`:null}</foreignObject><text x=${x} y=${y+4.7} text-anchor="middle" font-size="2" fill="#fff" stroke="#102219" stroke-width=".5" paint-order="stroke" pointer-events="none">${p?`${p.play.no} ${p.name[0]}`:positions[i+1]}</text></g>`;})}
       <g aria-label="GK・カバー集計の対象外"><circle cx="4" cy="34" r="3" fill="#153928" stroke="#b1d3b3" stroke-width=".4"/><foreignObject x="1.2" y="30.8" width="5.6" height="5.6">${keeper?html`<${Portrait} player=${keeper} size=${5.6}/>`:null}</foreignObject><text x="4" y="38.5" text-anchor="middle" fill="#fff" stroke="#102219" stroke-width=".5" paint-order="stroke" font-size="1.9">${keeper?`${keeper.play.no} ${keeper.name[0]} GK`:'GK 空き枠'}</text></g>
     </svg><footer class="zone-footer"><strong>${label(players[slot],slot)}：${rows[slot]}</strong><span>${edit?'升をタップして1〜3升を指定':'選手をタップして担当を確認'}</span><button disabled=${busy} onClick=${()=>{const z=structuredClone(zones);z[mode][phase]=structuredClone(ZONES[setup.formation][mode][phase]);onChange({...setup,zones:z});}}>この局面を標準に</button><button disabled=${busy} onClick=${()=>onChange({...setup,zones:undefined})}>全て標準に</button></footer></section>`;
 }
 export function TacticsScreen({state,busy,onSave}) {
   const [setup,setSetup]=useState(()=>baseSetup(state)),[tab,setTab]=useState('スタメン'),[notice,setNotice]=useState('');
   const complete=setup.selection.length===18&&setup.selection.every(Boolean);
-  return html`<main class="coach-screen tactics-screen"><header class="screen-tabs"><div class="match-tabs">${['スタメン','スタイル','ポジショニング','個人指示'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}>${t}</button>`)}</div><span role="status">${complete?notice:'保存するにはスタメン11人・控え7人を選んでください'}</span><button class="primary" disabled=${busy||!complete} onClick=${async()=>{if(await onSave(setup))setNotice('保存しました');}}>設定を保存</button></header><div class="screen-body">${tab==='スタメン'?html`<${LineupEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} base=${true} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`}</div></main>`;
+  return html`<main class="coach-screen tactics-screen"><header class="screen-tabs"><div class="match-tabs">${['スタメン','体調','スタイル','ポジショニング','10人配置','セットプレー','個人指示'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}>${t}</button>`)}</div><span role="status">${complete?notice:'保存するにはスタメン11人・控え7人を選んでください'}</span><button class="primary" disabled=${busy||!complete} onClick=${async()=>{if(await onSave(setup))setNotice('保存しました');}}>設定を保存</button></header><div class="screen-body">${tab==='スタメン'?html`<${LineupEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} base=${true} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`}</div></main>`;
+}
+
+export function TenPlayerZones({state,setup,onChange,busy}) {
+  const [missing,setMissing]=useState(1),positions=slotPositions(setup.formation),custom=setup.zones10?.[missing];
+  function change(zones){const plans={...setup.zones10};if(zones)plans[missing]=zones;else delete plans[missing];onChange({...setup,zones10:Object.keys(plans).length?plans:undefined});}
+  return html`<section class="ten-zones"><header><label>退場する持ち場<select aria-label="退場する持ち場" value=${missing} onChange=${e=>setMissing(+e.currentTarget.value)}>${positions.slice(1).map((pos,i)=>{const p=state.persons[setup.selection[i+1]];return html`<option value=${i+1}>持ち場${i+1} · ${pos} · ${p?`${p.play.no} ${p.name.join(' ')}`:'空き枠'}${setup.zones10?.[i+1]?'（設定済み）':''}</option>`;})}</select></label><strong>${custom?'個別設定':'自動'}</strong><button disabled=${busy||!custom} onClick=${()=>change(undefined)}>この退場時を自動に戻す</button></header>
+    ${custom?html`<p>GKを含む10人の配置。退場する選手を除いた9人の担当範囲を編集します。</p><${ZoneEditor} key=${missing} state=${state} setup=${{...setup,zones:custom}} onChange=${next=>change(next.zones)} busy=${busy} excludedSlot=${missing}/>`:html`<div class="empty-state"><h3>退場時は自動でカバー</h3><p>近い味方2人が空いた領域を引き継ぎます。個別設定は1人退場時に適用され、交代しても持ち場に引き継がれます。GKの退場と複数退場はこの画面の設定対象外です。</p><button disabled=${busy} onClick=${()=>change(structuredClone(setup.zones||ZONES[setup.formation]))}>通常配置を元に個別設定を作る</button></div>`}
+  </section>`;
 }

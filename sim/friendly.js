@@ -14,6 +14,7 @@ import {matchAvailable} from './injuries.js';
 import { schoolKit, matchKits } from '../data/kits.js';
 import {NATIONAL_RULES} from './seasonProfile.js';
 import {moodMatchFactor} from './playerMood.js';
+import {validSetPieces,validTenZones,matchPlanFields} from './matchPlans.js';
 
 // FORMATIONSの役割・左右から、保存済みplay.posの位置へ変換する。
 export function slotPositions(formation) {
@@ -54,7 +55,7 @@ export function baseSetup(state, eligible = () => true) {
   const tactic = state.club.tactics.find(t => t.id === state.club.lineup.tactic);
   const formation = tactic?.shape?.def || '4-4-2';
   const saved = [...Array.from({ length: 11 }, (_, i) => state.club.lineup.starters[i]), ...state.club.lineup.subs];
-  const out = { formation, tactics: normTactics(tactic?.team), ...(tactic?.zones?{zones:structuredClone(tactic.zones)}:{}),
+  const out = { formation, tactics: normTactics(tactic?.team), ...matchPlanFields(tactic||{}), ...(tactic?.zones?{zones:structuredClone(tactic.zones)}:{}),
     selection: saved.length === 18 && new Set(saved).size === 18 && saved.every(id => state.persons[id]?.school === state.ownSchool && isActivePlayer(state.persons[id]) && eligible(state.persons[id]))
       ? saved : automaticLineup(state, formation, eligible) };
   const instr = instrOf({ instr: tactic?.instr });
@@ -84,6 +85,7 @@ export function instrOf(setup) {
   return Object.keys(o).length ? o : undefined;
 }
 export function validateSetup(state, setup, match=false) {
+  if(!validSetPieces(setup.setp)||!validTenZones(setup.zones10))throw new Error('セットプレー・退場時配置が不正です');
   if (setup.instr !== undefined && (!setup.instr || typeof setup.instr !== 'object' || Object.entries(setup.instr).some(([id, i]) => !state.persons[id] || !validInstr(i)))) throw new Error('個人指示が不正です');
   slotPositions(setup.formation);
   if(!validZones(setup.zones,state.meta.schemaVersion<9?10:ZONE_ROWS))throw new Error('ゾーン配置が不正です');
@@ -96,7 +98,7 @@ export function saveBaseSetup(state, setup) {
   validateSetup(state, setup);
   const next = structuredClone(state), id = 'base';
   const tactic = { id, name: '基本戦術', shape: { atk: setup.formation, def: setup.formation }, roles: {},
-    team: normTactics(setup.tactics), ...(setup.zones?{zones:structuredClone(setup.zones)}:{}), ...(instrOf(setup)?{instr:instrOf(setup)}:{}), setp: {}, plan: [] };
+    team: normTactics(setup.tactics), ...(setup.zones?{zones:structuredClone(setup.zones)}:{}), ...(instrOf(setup)?{instr:instrOf(setup)}:{}), setp: {}, ...matchPlanFields(setup), plan: [] };
   next.club.tactics = [tactic, ...next.club.tactics.filter(t => t.id !== id)].slice(0, 3);
   next.club.lineup = { tactic: id, starters: Object.fromEntries(setup.selection.slice(0, 11).map((p, i) => [i, p])), subs: setup.selection.slice(11) };
   return next;
@@ -113,11 +115,14 @@ export function prepareFriendly(state, setup) {
       // 控えをどの位置へ投入しても、その位置の適性を反映できる。元の能力は保存状態で不変。
       bySlot: positions.map(pos => engineAbilities(p, pos)), pos: { ...p.play.pos } };
   };
-  const home = { formation: setup.formation, tactics: normTactics(setup.tactics), ...(setup.zones?{zones:structuredClone(setup.zones)}:{}),
+  const home = { formation: setup.formation, tactics: normTactics(setup.tactics), ...matchPlanFields(setup), ...(setup.zones?{zones:structuredClone(setup.zones)}:{}),
     players: setup.selection.slice(0, 11).map((id, i) => person(id, positions[i])),
     bench: setup.selection.slice(11).map(id => person(id, 'CM')) };
   // 仮相手。こちらの各位置の能力を土台にした固定の揺らぎ。実在校や未照合の校名は作らない。
-  const opponent = (p, index) => ({ id: `op${index}`, name: `相手 ${index + 1}番`, no: index + 1,
+  // 保存済みの架空名の素材を組み替える。Workerも読むこのモジュールに非同期I/Oを持ち込まない。
+  const namePool=ownPlayers(state);
+  const opponent = (p, index) => ({ id: `op${index}`, name: [namePool[hash4(seed,PURPOSE.opponent,index,1001)%namePool.length].name[0],
+    namePool[hash4(seed,PURPOSE.opponent,index,1002)%namePool.length].name[1]].join(' '), no: index + 1,
     ab: p.ab.map((a, k) => Math.max(1, Math.min(20, a + (hash4(seed, PURPOSE.opponent, index, k) % 11 - 5) / 10))) });
   const away = { formation: setup.formation, tactics: normTactics(),
     players: home.players.map(opponent), bench: home.bench.map((p, i) => opponent(p, i + 11)) };
@@ -186,7 +191,7 @@ export function validMatchSummary(sum, input) {
 // 読込時の検査。過去版の入力も同じ基本形式を使う。engine版が違う記録は要約だけ表示する。
 export function validMatchInput(input,engine=ENGINE_VERSION) {
   return !!input && Number.isInteger(input.seed) && Array.isArray(input.teams) && input.teams.length === 2 &&
-    input.teams.every(t => Object.hasOwn(FORMATIONS, t?.formation) && validZones(t.zones,engine<23?10:ZONE_ROWS) && Array.isArray(t.players) && t.players.length === 11 &&
+    input.teams.every(t => Object.hasOwn(FORMATIONS, t?.formation) && validSetPieces(t.setp) && validTenZones(t.zones10) && validZones(t.zones,engine<23?10:ZONE_ROWS) && Array.isArray(t.players) && t.players.length === 11 &&
       Array.isArray(t.bench) && t.bench.length <= 7 && [...t.players, ...t.bench].every(p =>
         typeof p?.id === 'string' && typeof p.name === 'string' && Number.isInteger(p.no) && p.no > 0 &&
         Array.isArray(p.ab) && p.ab.length === NAB && p.ab.every(a => Number.isFinite(a) && a >= 0 && a <= 20))) &&

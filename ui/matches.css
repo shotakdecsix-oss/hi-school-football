@@ -145,3 +145,11 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
   .sub-comparison { gap: 5px; }
   .sub-effects, .sub-facts { grid-template-columns: 1fr; }
 }
+
+.sub-list-sort {display:grid;gap:3px;padding:4px 8px;font-size:10px;flex:none;}
+.sub-list-sort select {width:100%;min-width:0;font-size:11px;}
+.match-fitness-row {padding-block:9px;border-bottom:1px solid #49615a;}
+.match-fitness-row b,.match-fitness-row small {display:block;}
+.match-fitness-row small {font-size:10px;color:#afc2b6;}
+.fitness-watch {display:grid;gap:4px;}
+.fitness-watch button {font-size:11px;text-align:left;padding:6px;}

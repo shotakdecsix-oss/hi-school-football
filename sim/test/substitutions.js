@@ -25,6 +25,9 @@ assert.equal(data.current[3].goals, 0, 'まだ起きていないイベントを�
 assert.equal(data.bench[1].fitness.percent, 85); assert.ok(data.bench[1].used);
 assert.ok(data.bench[2].used); assert.ok(data.bench[3].used); assert.ok(!data.bench[4].used);
 assert.equal(data.bench[4].fitness.percent, 100); assert.ok(data.current[8].pending);
+const other=substitutionReadout(input,frame,[[min(10),EV.CARD,1,14,1]],1);
+assert.equal(other.current[3].card,1);assert.equal(other.current[3].id,input.teams[1].players[3].id);
+assert.equal(other.current[3].fitness.percent,50,'相手チームの11人分のoffsetを使う');
 assert.deepEqual(data.changes.map(c => c.status), ['done', 'failed', 'pending']);
 assert.deepEqual({ input, frame, events }, before, '表示集計は試合状態・入力・イベントを変えない');
 

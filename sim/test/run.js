@@ -129,6 +129,7 @@ await import('./saveAndPlayerExperience.js');
 await import('./growthAndScouting.js');
 await import('./worldAbility.js');
 await import('./substitutions.js');
+await import('./engineHandoff.js');
 await import('./pwa.js');
 await import('./refreshPwa.js');
 console.log(`PASS ${passed} core groups + friendly/competition/training integration`);

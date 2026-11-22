@@ -12,7 +12,7 @@ export function staminaReadout(value) {
     tone: remaining < .4 ? 'low' : remaining < .7 ? 'medium' : 'high' };
 }
 
-export function substitutionReadout(input, frame, events = []) {
+export function substitutionReadout(input, frame, events = [], team = 0) {
   const lineups = input.teams.map(t => t.players.slice()), rows = new Map();
   for (const [team, t] of input.teams.entries()) for (const p of [...t.players, ...t.bench])
     rows.set(p.id, { id: p.id, team, entered: null, exited: null, goals: 0, assists: 0, shots: 0, saves: 0, card: 0 });
@@ -34,18 +34,18 @@ export function substitutionReadout(input, frame, events = []) {
       const p = at(e[2], e[3]); if (p) p[e[1] === EV.SHOT ? 'shots' : 'saves']++;
     }
   }
-  const changes = input.changes.filter(c => c.type === 'sub' && c.k === 0).map(c => {
-    const result = events.find(e => e[0] >= c.t && e[0] <= now && e[1] === EV.SUB && e[2] === 0 && e[3] === c.slot && e[4] === c.bench);
+  const changes = input.changes.filter(c => c.type === 'sub' && c.k === team).map(c => {
+    const result = events.find(e => e[0] >= c.t && e[0] <= now && e[1] === EV.SUB && e[2] === team && e[3] === c.slot && e[4] === c.bench);
     return { ...c, status: !result ? 'pending' : result[5] === 1 ? 'done' : 'failed' };
   });
   for (const row of rows.values()) row.minutes = row.entered === null ? 0 : Math.max(0, Math.floor(((row.exited ?? now) - row.entered) / 1200));
   return {
-    current: lineups[0].map((p, slot) => ({ ...rows.get(p.id), player: p, slot, fitness: staminaReadout(frame?.sta?.[slot]),
+    current: lineups[team].map((p, slot) => ({ ...rows.get(p.id), player: p, slot, fitness: staminaReadout(frame?.sta?.[team*11+slot]),
       pending: changes.some(c => c.slot === slot && c.status === 'pending') })),
-    bench: input.teams[0].bench.map((p, index) => {
-      const activeSlot = lineups[0].findIndex(player => player.id === p.id);
+    bench: input.teams[team].bench.map((p, index) => {
+      const activeSlot = lineups[team].findIndex(player => player.id === p.id);
       return { ...rows.get(p.id), player: p, index,
-        fitness: activeSlot >= 0 ? staminaReadout(frame?.sta?.[activeSlot]) : rows.get(p.id).entered === null ? staminaReadout(1) : null,
+        fitness: activeSlot >= 0 ? staminaReadout(frame?.sta?.[team*11+activeSlot]) : rows.get(p.id).entered === null ? staminaReadout(1) : null,
         used: changes.some(c => c.bench === index) };
     }), changes,
   };

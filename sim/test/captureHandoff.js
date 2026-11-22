@@ -1,0 +1,27 @@
+// 専用の開発用Chrome（--headless --remote-debugging-port=9337）とlocalhost:8767が必要。
+// 実時間でUIの結果を待つ。ヘッドレスの仮想時計でWorkerの読込を追い越さない。
+import {writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const cases=[['fitness',667,375,'?view'],['plans',667,375,''],['prep',1280,800,'?screen=prep'],['live',667,375,'?screen=live'],['3d',667,375,'?screen=3d'],['kit',667,375,'?screen=kit']];
+let failures=0;
+for(let n=0;n<100;n++){
+  try{await fetch('http://127.0.0.1:9337/json/version');break;}
+  catch(e){if(n===99)throw e;await new Promise(r=>setTimeout(r,100));}
+}
+for(const [name,width,height,query] of cases){
+  const target=await (await fetch('http://127.0.0.1:9337/json/new?about:blank',{method:'PUT'})).json();
+  const ws=new WebSocket(target.webSocketDebuggerUrl),pending=new Map();let seq=0;
+  ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);if(m.error)p.reject(Error(m.error.message));else p.resolve(m.result);}});
+  await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
+  function send(method,params={}){return new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});}
+  await send('Page.enable');await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+  await send('Page.navigate',{url:`http://127.0.0.1:8767/sim/test/engineHandoff.html${query}`});
+  let result='RUNNING';const until=performance.now()+60000;
+  while(performance.now()<until){const r=await send('Runtime.evaluate',{expression:"document.querySelector('#result')?.textContent",returnByValue:true});result=r.result.value||'RUNNING';if(/^(PASS|FAIL)/.test(result))break;await new Promise(r=>setTimeout(r,100));}
+  const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+  await writeFile(join(tmpdir(),`hsf-handoff-${name}-final.png`),Buffer.from(shot.data,'base64'));
+  console.log(result);if(!result.startsWith('PASS'))failures++;
+  await send('Page.close');ws.close();
+}
+if(failures)throw Error(`${failures} UI checks failed`);

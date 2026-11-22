@@ -16,6 +16,7 @@ import {Portrait} from './portrait.js';
 import {PersonalInstructions} from './personalInstr.js';
 import {SetPieces} from './matchPlans.js';
 import {FitnessPlanning} from './fitnessPlanning.js';
+import {FormationFamiliarity} from './formationFamiliarity.js';
 import {toggleCell} from '../render/zoneedit.js';
 
 const STYLES=[
@@ -76,6 +77,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
       <small>スタメン ${starters.length}/11${average===null?'':` · 平均 ${average.toFixed(1)}`}</small>
       <button aria-pressed=${bench} onClick=${()=>setBench(!bench)}>${bench?'スタメンへ':`控え ${reserves}/7`}</button>
     </div>
+    <${FormationFamiliarity} state=${state} setup=${setup}/>
     ${bench?html`<div class="bench-grid">${Array.from({length:7},(_,i)=>{
       const p=state.persons[selection[11+i]];
       return html`<button onClick=${()=>setSlot(i+11)}>${p?html`<${Portrait} player=${p}/><span>${p.play.no} ${p.name.join(' ')} ${starsLabel(ratings[p.id].stars)}<small>${primaryPosition(p)} · ${p.grade}年 · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100 ${formArrow(p)}</small></span>`:html`<span>控え${i+1} · 空き枠</span>`}</button>`;

@@ -1,0 +1,103 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大会・進路・出場停止・連携の画面確認</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/players.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/matches.css">
+<style>.test-shell{display:grid;height:100dvh;grid-template:34px minmax(0,1fr) 64px / 64px minmax(0,1fr)}#result{position:fixed;bottom:0;left:0;font-size:10px;z-index:100;background:#000;color:#fff;margin:0}</style><div id="app"></div><pre id="result">RUNNING</pre>
+<script type="module">
+import {html,render} from '../../ui/vendor/preact-htm.js';
+import {SchedulePanel} from '../../ui/schedule.js';
+import {ClubScreen} from '../../ui/club.js';
+import {PlayersScreen} from '../../ui/players.js';
+import {MatchesHub} from '../../ui/matches.js';
+import {TacticsScreen} from '../../ui/tactics.js';
+import {FormationFamiliarity} from '../../ui/formationFamiliarity.js';
+import {newGame} from '../state.js';
+import {createSeason,seasonCompetitions,roundLabel,eligibleFor} from '../competitions.js';
+import {KANAGAWA_REAL} from '../seasonProfile.js';
+import {baseSetup,prepareFriendly} from '../friendly.js';
+import {startAlumni,destinationOf} from '../careers.js';
+import {pairKey} from '../cohesion.js';
+
+// テスト専用の状態。ユーザーのセーブには接続しない。
+const state=createSeason(newGame(842,{pref:'kanagawa',schoolKind:'public',level:'strong'}),KANAGAWA_REAL);
+const view=new URLSearchParams(location.search).get('view')||'schedule',root=document.querySelector('#app');
+const setup=baseSetup(state),ids=setup.selection.slice(0,11),key=setup.formation;
+state.club.cohesion.fam[key]=Object.fromEntries(setup.selection.map((id,i)=>[id,i===0?.807:i===1?.999:.85]));
+state.club.cohesion.link[pairKey(ids[0],ids[1])]=.24;
+const before=JSON.stringify(state);
+let started;
+const draw=content=>render(html`<div class="test-shell">${content}</div>`,root);
+const wait=()=>new Promise(r=>setTimeout(r,70));
+const check=(ok,message)=>{if(!ok)throw Error(message);};
+const button=text=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===text);check(b,'ボタンなし '+text);b.click();};
+const choose=async(label,value)=>{const el=document.querySelector(`select[aria-label="${label}"]`);check(el,'選択なし '+label);el.value=value;el.dispatchEvent(new Event('change',{bubbles:true}));await wait();};
+try{
+ if(view==='schedule'){
+   draw(html`<${SchedulePanel} state=${state}/>`);await wait();button('大会表');await wait();
+   const comps=seasonCompetitions(state);
+   for(const code of ['interhigh','championship']){
+     const c=comps.find(c=>c.code===code);await choose('大会',c.id);
+     const headings=[...document.querySelectorAll('.cup-bracket h3')].map(h=>h.textContent);
+     check(JSON.stringify(headings)===JSON.stringify(c.plan.days.map((_,i)=>roundLabel(c,i+1))),'大会の段が一致しない');
+     check(headings.includes('1次予選 ブロック決勝')&&headings.some(h=>h.startsWith('2次予選')),'予選の区別なし');
+   }
+   const league=comps.find(c=>c.code==='league');await choose('大会',league.id);
+   check(document.querySelector('select[aria-label="大会"] option:checked').textContent.includes('K'),'県リーグの段なし');
+   check(document.querySelectorAll('.compact-standings tbody tr').length===10,'リーグ表が出ない');
+   await choose('大会',comps.find(c=>c.code==='interhigh').id);
+   const bracket=document.querySelector('.cup-bracket');bracket.scrollLeft=400;
+ }else if(view==='alumni'){
+   const grads=ids.slice(0,3);
+   grads.forEach((id,i)=>{
+     const p=state.persons[id];p.play.ab=p.play.ab.map(()=>[90,120,20][i]);p.pers.amb=i===2?0:90;p.pers.acad=i===2?0:80;
+     const role=startAlumni(state,p,2026);p.status='graduate';p.school=null;p.grade=null;
+     p.life.now={kind:'graduate',org:null,role};p.life.log.push([2026,'graduation',role]);
+     state.schools[state.ownSchool].roster=state.schools[state.ownSchool].roster.filter(x=>x!==id);
+   });
+   check(destinationOf(state,grads[0])&&destinationOf(state,grads[1])&&!destinationOf(state,grads[2]),'進路の試験状態が不正');
+   draw(html`<${ClubScreen} state=${state}/>`);await wait();button('卒業生');await wait();
+   for(const id of grads.slice(0,2))check([...document.querySelectorAll('.alumni-destination')].some(el=>el.textContent.includes(destinationOf(state,id))),'一覧に所属名なし');
+   const row=[...document.querySelectorAll('.report-member-grid button')].find(el=>el.textContent.includes(state.persons[grads[0]].name.join(' ')));row.click();await wait();
+   check(document.querySelector('.screen-body').textContent.includes(destinationOf(state,grads[0])),'詳細に所属名なし');
+   button('‹ 卒業生一覧');await wait();
+ }else if(view==='prep'){
+   const c=seasonCompetitions(state).find(c=>c.code==='league');
+   const fixture=Object.values(state.matches).find(m=>m.comp===c.id&&(m.home===state.ownSchool||m.away===state.ownSchool));
+   check(fixture,'公式戦がない');state.clock.day=fixture.day;
+   state.archive.discipline={yel:{[c.id]:{[ids[2]]:1}},ban:{[ids[1]]:{comp:c.id,why:'yellow'}}};
+   check(!eligibleFor(state,fixture)(state.persons[ids[1]]),'停止者が出場可能');
+   draw(html`<${MatchesHub} state=${state} fixtureId=${fixture.id} onStart=${session=>{started=session;}}/>`);await wait();
+   check(document.querySelector('.suspension-notice').textContent.includes('出場停止'),'停止の表示なし');
+   check(document.body.textContent.includes(state.persons[ids[1]].name.join(' ')),'停止者名なし');
+   button('公式戦を始める');await wait();
+   check(started&&!started.input.teams[0].players.concat(started.input.teams[0].bench).some(p=>p.id===ids[1]),'停止者が試合入力に残る');
+   const note=document.querySelector('.suspension-notice');document.querySelector('.screen-body').scrollTop=0;await wait();const rect=note.getBoundingClientRect();check(rect.top>=document.querySelector('.screen-body').getBoundingClientRect().top&&rect.bottom<innerHeight&&rect.bottom<=document.querySelector('.lineup-workspace').getBoundingClientRect().top,'出場停止が画面外またはピッチと重なる');
+ }else if(view==='players'){
+   draw(html`<${PlayersScreen} state=${state}/>`);await wait();
+   const row=[...document.querySelectorAll('.squad-table>button')].find(el=>el.textContent.includes(state.persons[ids[0]].name.join(' ')));row.click();await wait();button('連携');await wait();
+   const text=document.querySelector('.cohesion-details').textContent;
+   check(text.includes(key)&&text.includes('81%'),'個人の浸透率なし');
+   check(text.includes(state.persons[ids[1]].name.join(' '))&&text.includes('24%'),'味方の連携なし');
+   check(JSON.stringify(state)===before,'表示で状態を変更した');
+ }else if(view==='familiarity'){
+   draw(html`<${TacticsScreen} state=${state}/>`);await wait();
+   const input=prepareFriendly(state,setup).input.teams[0];
+   const expected=Math.round(input.players.reduce((n,p)=>n+(p.fam??1),0)/11*100)+'%';
+   check(document.querySelector('.formation-familiarity summary b').textContent===expected,'試合入力と先発平均が不一致');
+   document.querySelector('.formation-familiarity summary').click();await wait();
+   check(document.querySelectorAll('.formation-familiarity li').length===11,'個人別が11人でない');
+   check(document.querySelector('.formation-familiarity li b').textContent==='81%','試合と個別値が不一致');
+   check(JSON.stringify(state)===before,'表示で状態を変更した');
+   const alt=[...document.querySelector('select[aria-label="フォメ"]').options].find(o=>o.value!==key).value;
+   await choose('フォメ',alt);check(document.querySelector('.formation-familiarity summary b').textContent==='50%','陣形変更を反映しない');
+   button('全枠を空にする');await wait();check(document.querySelector('.formation-familiarity').textContent.includes('先発を選ぶと'),'空枠の平均を表示した');
+   const old=structuredClone(state);delete old.club.cohesion;
+   draw(html`<${FormationFamiliarity} state=${old} setup=${setup}/>`);await wait();check(document.body.textContent.includes('育成未導入'),'旧セーブを誤表示');
+   draw(html`<${FormationFamiliarity} state=${state} setup=${{...setup,selection:[ids[0],null,ids[1]]}}/>`);await wait();
+   check(document.querySelector('summary').textContent.includes('2/11人')&&document.querySelector('summary b').textContent==='91%','未選択枠や控えを平均に混ぜた');
+   draw(html`<${TacticsScreen} state=${state}/>`);await wait();document.querySelector('.formation-familiarity summary').click();await wait();
+ }
+ await wait();check(document.documentElement.scrollWidth<=innerWidth+1,'画面全体が横にはみ出す');
+ const summary=document.querySelector('.formation-familiarity summary');
+ if(summary)check(summary.getBoundingClientRect().height>=44,'浸透率を開く操作が小さい');
+ document.querySelector('#result').textContent=`PASS handoff ${view} ${innerWidth}×${innerHeight} 表示・操作・入力との一致`;
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.stack;}
+</script></html>

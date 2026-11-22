@@ -1,5 +1,6 @@
 import {generateYouthAbility} from './youthAbility.js';
-import {startingAbility} from './startConditions.js';
+import {startingAbility,startingShift,STANDING_ANCHOR} from './startConditions.js';
+
 import {nameSchool} from './schoolNames.js';
 import { AB, NAB } from '../engine/abil.js';
 import { randomInt, PURPOSE as P } from './rng.js';
@@ -38,19 +39,19 @@ export function addOwnSquad(state, materials, schoolName='') {
   while (Object.hasOwn(state.schools, `s${state.meta.nextId.s.toString(36)}`)) state.meta.nextId.s++;
   const schoolId = `s${state.meta.nextId.s.toString(36)}`;
   state.meta.nextId.s++;
-  const roster = addPlayers(state,materials,schoolId,Array.from({length:36},(_,i)=>Math.floor(i/12)+1),2026,null,startingAbility[state.meta.start.level]??0);
+  const roster = addPlayers(state,materials,schoolId,Array.from({length:36},(_,i)=>Math.floor(i/12)+1),2026,null,startingAbility[state.meta.start.level]??0,null,startingShift[state.meta.start.level]??0);
   assignSquads(state,roster);
   state.ownSchool = schoolId;
   state.schools[schoolId] = {
     id: schoolId, name: '自校（校名未設定）', area: 'kanagawa', kind: state.meta.start.schoolKind, detail: 'full',
-    rep: { pref: 0, nat: 0 }, money: { level: 0 }, fac: {}, trad: {}, mgr: null, staff: [], roster,
+    rep: { pref: 0, nat: 0, std: STANDING_ANCHOR[state.meta.start.level] ?? 0, sh: 1 }, money: { level: 0 }, fac: {}, trad: {}, mgr: null, staff: [], roster,
     league: null, rivals: {}, kit: { main: '#ffcf33', alt: '#8fd3ff' }
   };
   if(schoolName)state.schools[schoolId].name=schoolName;
   else nameSchool(state,state.schools[schoolId]);
   return state;
 }
-export function addPlayers(state,materials,schoolId,grades,year,roles=null,abilityBonus=0,cohort=null) {
+export function addPlayers(state,materials,schoolId,grades,year,roles=null,abilityBonus=0,cohort=null,coreShift=0) {
   const seed=state.meta.seed,roster=[],usedNames=new Set(Object.values(state.persons).map(p=>p.name?.join('|')));
   const usedNumbers=new Set((state.schools[schoolId]?.roster||[]).map(id=>state.persons[id].play.no));
   for (let i = 0; i < grades.length; i++) {
@@ -92,7 +93,7 @@ export function addPlayers(state,materials,schoolId,grades,year,roles=null,abili
       return clamp(value+abilityBonus, 10, varied?125+abilityBonus:105);
     });
     const level=cohort??(abilityBonus>=36?'strong':abilityBonus>=18?'standard':state.meta.start.level);
-    const youth=state.meta.schemaVersion>=17?generateYouthAbility(seed,id,role,grade,IMPORTANT[role],level):null;
+    const youth=state.meta.schemaVersion>=17?generateYouthAbility(seed,id,role,grade,IMPORTANT[role],level,coreShift):null;
     if(youth)ab=youth.ab;
     const pos = Object.fromEntries(POSITIONS.map((p, k) => [p, p === role ? 20 :
       p === 'GK' || role === 'GK' ? 0 : random(P.position, k, 1, 7)]));

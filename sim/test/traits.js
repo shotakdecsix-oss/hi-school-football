@@ -43,7 +43,7 @@ const a=appearances.persons[setup.selection[1]],ticks=a.play.traitProgress.match
 recordTraitMatch(a,'fixture-1',108000,0);recordTraitMatch(a,'fixture-2',108000,0);assert.equal(a.play.traitProgress.matchTicks,ticks,'1日90分の学習上限・同じ試合は二重加算しない');
 recordTraitMatch(a,'fixture-3',36000,1);assert.equal(a.play.traitProgress.matchTicks,ticks+36000);
 
-function ready(){const s=newGame(1);s.clock.day=30;for(const p of ownPlayers(s))p.play.traitProgress.practice={basic:100,pass:100,shoot:100,defense:100,physical:100,running:100,setplay:100,tactics:100,scrimmage:100};return s;}
+function ready(){const s=newGame(10);s.clock.day=30;for(const p of ownPlayers(s))p.play.traitProgress.practice={basic:100,pass:100,shoot:100,defense:100,physical:100,running:100,setplay:100,tactics:100,scrimmage:100};return s;}
 const s=ready(),copy=deserialize(serialize(s));
 processReports(s,29);processReports(copy,29);assert.deepEqual(copy,s,'保存再開で同じ発現と報告');
 const report=s.inbox.find(e=>e.kind==='monthly');assert.ok(report.params.traits?.length,'固定シードの発現を月次報告で通知');

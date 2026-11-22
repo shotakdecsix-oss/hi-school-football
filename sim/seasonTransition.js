@@ -7,6 +7,11 @@ import {addGenerationNotice,graduateCareer} from './generation.js';
 import {baseSetup,saveBaseSetup} from './friendly.js';
 import {NAME_MATERIALS} from './materials.js';
 import {ensureCandidates,enrollRecruits} from './recruiting.js';
+import {updateStanding,intakeOf} from './standing.js';
+import {profileOfState} from './seasonProfile.js';
+import {hasTiers,promoteRelegate,tierName} from './leagueTiers.js';
+import {recordGrowthHistory} from './growthHistory.js';
+import {startAlumni,advanceAlumni} from './careers.js';
 
 export function transitionReason(state) {
   if(!seasonEnded(state))return '年度末の3月31日だけ更新できます';
@@ -28,10 +33,12 @@ export function startNextSeason(state) {
   const review=seasonReview(next,year),squad=ownPlayers(next).map(p=>[p.id,p.play.no,primaryPosition(p),p.grade]);
   next.archive.seasons.push({year,results:review.competitions.map(c=>({comp:c.id,...(c.rank?{rank:c.rank}:{round:c.played})})),squad,captain:null,awards:[],notes:[]});
   next.archive.records[`season:${year}`]={...structuredClone(review),playSec:next.meta.playSec};
+  advanceAlumni(next,year); // すでに卒業した人を1年進める（昇格・移籍・代表・引退）
+  recordGrowthHistory(next,next.clock.day-1); // 卒業前の最後の足跡（3月31日の日付。卒業生の最終値を残す）
   const graduates=ownPlayers(next).filter(p=>p.grade===3).map(p=>p.id);
   for(const id of graduates){
     const p=next.persons[id];p.status='graduate';p.school=null;p.grade=null;
-    p.life.now=graduateCareer(p);
+    p.life.now={kind:'graduate',org:null,role:startAlumni(next,p,year)}; // 進路は全国の同学年での順位で決め、卒業後を追跡する（sim/careers.js）
     p.life.log.push([year,'graduation',{day:state.clock.day,school:state.ownSchool}]);
     delete next.club.training.progress[id];delete next.club.training.baseline[id];
   }
@@ -41,16 +48,30 @@ export function startNextSeason(state) {
     p.life.log.push([year+1,'promotion',{day:next.clock.day,grade:p.grade}]);
     next.club.training.baseline[p.id]=p.play.ab.slice();
   }
-  const recruited=enrollRecruits(next,year+1);
-  const general=addPlayers(next,NAME_MATERIALS,next.ownSchool,Array(recruited.roles.length).fill(1),year+1,recruited.roles);
+  updateStanding(next,year); // 学校の格を、今年度の成績へ寄せる
+  const recruited=enrollRecruits(next,year+1),intake=intakeOf(next,'general');
+  const general=addPlayers(next,NAME_MATERIALS,next.ownSchool,Array(recruited.roles.length).fill(1),year+1,recruited.roles,0,intake.thr,intake.shift);
   const entrants=[...recruited.joined,...general];
   next.schools[next.ownSchool].roster.push(...general);
   for(const id of entrants)initializePlayerTraining(next,next.persons[id]);
   assignSquads(next);
   next.club.actions={day:next.clock.day,slots:[]};
   // 週予定・パターン・端数・未決済の練習ポイントは保持。過去の試合入力も変更しない。
-  let prepared=createSeason(next);
+  const profile=profileOfState(next);
+  let leagueNotice=null;
+  if(hasTiers(profile)){ // 県リーグの昇降格（自校の組は実際の順位表、他の組は簡易結果）
+    const lg=seasonCompetitions(next,year).find(c=>c.code==='league'&&c.tier!==undefined),me=next.schools[next.ownSchool];
+    if(lg&&lg.status==='complete'){
+      const before=tierName(profile,lg.tier,lg.block),rank=lg.table.findIndex(r=>r[0]===next.ownSchool)+1;
+      const moves=promoteRelegate(next,profile,year,lg),rec={from:before,rank,to:tierName(profile,me.tier,me.block),move:me.tier<lg.tier?'up':me.tier>lg.tier?'down':'stay'};
+      next.archive.records[`league:${year}`]=rec;
+      // 上位リーグの入れ替え（K1の昇格校・降格校）も知らせる
+      leagueNotice={year,...rec,k1Up:moves.filter(m=>m[2]===0).map(m=>m[0]),k1Down:moves.filter(m=>m[1]===0).map(m=>m[0])};
+    }
+  }
+  let prepared=createSeason(next,profile);
   prepared=saveBaseSetup(prepared,baseSetup(prepared));
+  if(leagueNotice)addGenerationNotice(prepared,'league',leagueNotice,false);
   addGenerationNotice(prepared,'generation',{year:year+1,graduates,entrants,recruited:recruited.joined});
   return prepared;
 }

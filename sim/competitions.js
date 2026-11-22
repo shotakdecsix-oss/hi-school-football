@@ -6,13 +6,16 @@ import { calendar, dayFromDate } from './clock.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
 import { PURPOSE } from './rng.js';
 import { ownPlayers, roleScore, isActivePlayer } from './players.js';
-import { TEST_PROFILE,WINTER_CUPS } from './seasonProfile.js';
+import { TEST_PROFILE,WINTER_CUPS,isKnownProfile } from './seasonProfile.js';
+import { hasTiers,assignInitialTiers,blockTeams,tierName } from './leagueTiers.js';
+import { REAL_SCHOOLS } from '../data/real-schools.js';
 import { prepareFriendly, matchRecord, baseSetup, saveBaseSetup, slotPositions,engineAbilities,hasStartingEleven } from './friendly.js';
 import {retireSeniors} from './generation.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { recordTrainingMatch } from './training.js';
 import {opponentTraits} from './traits.js';
 import {matchAvailable} from './injuries.js';
+import { venueOf } from './venue.js';
 import {NAME_MATERIALS} from './materials.js';
 
 const alloc = (s, type) => `${type}${(s.meta.nextId[type]++).toString(36)}`;
@@ -101,7 +104,7 @@ function addWinterCup(state,qualifier,code,teams,days) {
 }
 export function ensureWinterCompetitions(state) {
   if(state.meta.schemaVersion<12)return;
-  const comps=seasonCompetitions(state).filter(c=>c.profile===TEST_PROFILE.id);
+  const comps=seasonCompetitions(state).filter(c=>isKnownProfile(c.profile));
   for(const [qualifierCode,code] of [['championship','national'],['rookie','winterKanto']]){
     const q=comps.find(c=>c.code===qualifierCode);
     if(!q?.champion||comps.some(c=>c.code===code))continue;
@@ -127,6 +130,11 @@ export function ensureWinterCompetitions(state) {
     addWinterCup(state,q,code,teams,days);
   }
 }
+// 未使用の実在校（検証用）を強い順に1校。自校と同名は飛ばす。
+function realSchoolFor(state) {
+  const used = new Set(Object.values(state.schools).map(x => x.name));
+  return REAL_SCHOOLS.find(r => !used.has(r[0])) || null;
+}
 export function createSeason(initial, profile = TEST_PROFILE) {
   const date=calendar(initial.clock.day);
   if (date.month!==4||date.date!==1||seasonCompetitions(initial).length) throw new Error('年間日程は年度初日に一度だけ作成します');
@@ -138,13 +146,20 @@ export function createSeason(initial, profile = TEST_PROFILE) {
   const teams = [state.ownSchool,...known.slice(0,profile.schoolCount-1)], areas = ['横浜','川崎','横須賀','藤沢','相模原','小田原'];
   for (let i = teams.length; i < profile.schoolCount; i++) {
     const id = alloc(state, 's'); teams.push(id);
+    const real = profile.realSchools ? realSchoolFor(state) : null;
+    if (real) { state.schools[id] = { id, name: real[0], area: real[1], kind: real[2], detail: 'lazy', roster: [], power: real[3] }; continue; }
     state.schools[id] = { id, name: `${areas[(i-1)%areas.length]}・試験${String(i+1).padStart(2,'0')}高校（仮）`,
       area: areas[(i-1)%areas.length], kind: i % 4 ? 'public' : 'private', detail: 'lazy', roster: [],
       power: (40 + hash4(state.meta.seed, PURPOSE.school, hashStr(id), 0) % 61) / 10 };
   }
   upgradeSchoolNames(state);
-  const leagueTeams = [state.ownSchool, ...draw(state, teams.slice(1), 'league').slice(0, profile.leagueSize - 1)];
-  const league = { id: alloc(state, 'c'), code: 'league', name: '県リーグ・試験組（仮）', kind: 'league', season: year, level: 0,
+  const tiered = hasTiers(profile);
+  if (tiered && state.schools[state.ownSchool].tier === undefined) assignInitialTiers(state, profile, teams);
+  const own = state.schools[state.ownSchool];
+  const leagueTeams = tiered ? blockTeams(state, profile, own.tier, own.block) : [state.ownSchool, ...draw(state, teams.slice(1), 'league').slice(0, profile.leagueSize - 1)];
+  if (leagueTeams.length !== profile.leagueSize) throw new Error('リーグの組の校数が不正です');
+  const league = { id: alloc(state, 'c'), code: 'league', name: tiered ? `県リーグ ${tierName(profile, own.tier, own.block)}（検証版）` : '県リーグ・試験組（仮）',
+    ...(tiered ? { tier: own.tier, block: own.block } : {}), kind: 'league', season: year, level: 0,
     teams: leagueTeams, rounds: [], table: [], status: 'active', profile: profile.id,
     plan: { days: profile.leagueDates.map(toDay), rules: structuredClone(profile.leagueRules), source: profile.leagueSource, note: profile.note, profileLabel: profile.label,sourceYear:2026 } };
   state.comps[league.id] = league; state.schools[state.ownSchool].league = league.id;
@@ -167,8 +182,19 @@ export function createSeason(initial, profile = TEST_PROFILE) {
     const shuffled = draw(state, participants, comp.id);
     const size = 2 ** Math.ceil(Math.log2(shuffled.length));
     const byes = size - shuffled.length, slots = [];
-    for (let i = 0; i < byes; i++) slots.push(shuffled.shift(), null);
-    slots.push(...shuffled); cupRound(state, comp, slots);
+    if (tiered && byes > 0 && def.code !== 'rookie') {
+      // リーグの段の上の学校ほど不戦勝（シード）。シードは組合せの別々の位置へ散らす
+      const rank = shuffled.slice().sort((a, b) => state.schools[a].tier - state.schools[b].tier || powerOf(state, b) - powerOf(state, a) || a.localeCompare(b));
+      const pairs = size / 2, bits = Math.log2(pairs), rev = n => { let r = 0; for (let i = 0; i < bits; i++) r |= ((n >> i) & 1) << (bits - 1 - i); return r; };
+      const grid = Array(pairs).fill(null), seeds = rank.slice(0, byes), rest = shuffled.filter(id => !seeds.includes(id));
+      seeds.forEach((id, r) => { grid[rev(r)] = [id, null]; });
+      for (let i = 0; i < pairs; i++) if (!grid[i]) grid[i] = [rest.shift(), rest.shift()];
+      for (const pair of grid) slots.push(...pair);
+    } else {
+      for (let i = 0; i < byes; i++) slots.push(shuffled.shift(), null);
+      slots.push(...shuffled);
+    }
+    cupRound(state, comp, slots);
   }
   settleCompetitions(state);
   return state;
@@ -232,6 +258,7 @@ export function prepareOfficial(state, setup, fixtureId) {
   session.title = state.comps[fixture.comp].name;
   const opp = opponentId(state, fixture); session.awayName = state.schools[opp].name;
   session.awayKit = schoolKit(state.schools[opp], opp); session.colors = matchKits([schoolKit(state.schools[state.ownSchool]), session.awayKit], session.selfAway ? 1 : 0); // ユニフォームの色（見た目だけ）
+  session.venue = venueOf(state, state.comps[fixture.comp], fixture.round, fixture.home); // 会場（見た目だけ）
   session.input.seed = hash4(state.meta.seed, PURPOSE.match, hashStr(fixture.id), fixture.day);
   session.input.rules = structuredClone(fixture.rules);
   session.input.importance = matchImportance(state.comps[fixture.comp], fixture.round);
@@ -287,7 +314,7 @@ export function completeOfficial(state, session, result) {
   const scores = session.selfAway ? result.score.slice().reverse() : result.score;
   const penalties = fixture.rules.ko && result.score[0] === result.score[1] ? result.frame.pk.slice() : null;
   next.matches[fixture.id].res = { h: scores[0], a: scores[1], pk: penalties && (session.selfAway ? penalties.reverse() : penalties), et: result.events.some(e => e[1] === 7) };
-  next.matches[fixture.id].own = { ...own, selfAway: session.selfAway, ...(session.colors ? { colors: structuredClone(session.colors) } : {}) }; // colors: そのときのユニフォームの色（再生で使う。見た目だけ）
+  next.matches[fixture.id].own = { ...own, selfAway: session.selfAway, ...(session.colors ? { colors: structuredClone(session.colors) } : {}), ...(session.venue ? { venue: session.venue } : {}) }; // venue: 会場。colors: そのときのユニフォームの色（再生で使う。見た目だけ）
   next.meta.engineVersion = result.engine;
   recordTrainingMatch(next,result,session.id);
   resolveOtherMatches(next);

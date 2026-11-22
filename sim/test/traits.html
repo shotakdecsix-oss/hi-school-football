@@ -10,7 +10,7 @@ import {processReports} from '../seasonReview.js';
 import {serialize,deserialize} from '../save.js';
 import {TRAITS} from '../../data/traits.js';
 // 表示確認用の蓄積経験。実際のセーブ/試合は使わない。
-let state=newGame(1);state.clock.day=30;
+let state=newGame(10);state.clock.day=30;
 for(const p of Object.values(state.persons))p.play.traitProgress.practice={basic:100,pass:100,shoot:100,defense:100,physical:100,running:100,setplay:100,tactics:100,scrimmage:100};
 processReports(state,29);state=deserialize(serialize(state));
 const report=state.inbox.find(e=>e.kind==='monthly'),gain=report.params.traits[0],person=state.persons[gain.id],trait=TRAITS.find(t=>t.id===gain.trait);

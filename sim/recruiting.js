@@ -1,6 +1,8 @@
 import {calendar} from './clock.js';
 import {addPlayers,primaryPosition,ownPlayers,isActivePlayer,roleScore} from './players.js';
 import {NAME_MATERIALS} from './materials.js';
+import {intakeOf} from './standing.js';
+import {highSchoolRank} from './playerPresentation.js';
 import {addGenerationNotice} from './generation.js';
 import {abilityValues} from './playerPresentation.js';
 import {randomInt,PURPOSE} from './rng.js';
@@ -26,7 +28,7 @@ export function ensureCandidates(state){
 }
 function addCandidates(state,year,roles) {
   const offset=state.recruit.pool.length;
-  const ids=addPlayers(state,NAME_MATERIALS,state.ownSchool,roles.map(()=>1),year+1,roles,0,'pool');
+  const intake=intakeOf(state,'pool'),ids=addPlayers(state,NAME_MATERIALS,state.ownSchool,roles.map(()=>1),year+1,roles,0,intake.thr,intake.shift);
   ids.forEach((id,i)=>{
     const number=offset+i+1,p=state.persons[id],jhs=`j${year}-${number}`;
     state.jhs[jhs]={name:`県内・試験中学${String(number).padStart(2,'0')}（仮）`,area:'kanagawa'};
@@ -89,6 +91,8 @@ export function recruitRecommendation(state,id){
   return {label:score>=10?'強くおすすめ':score>=0?'おすすめ':'見送りも検討',
     reason:`${peers.length<=1?position+'の補強候補。':fit>=0?'来季の戦力として期待。':'今の部員も含めて比較したい候補。'}${chance>=60?' 入部の見込みも高めです。':chance<35?' 入部の見込みは低めです。':''}`};
 }
+// 視察4回（100）で、高校レベル基準のランク（S〜G）が確定する。それまでは null。
+export const scoutRank=(state,id)=>(state.recruit.obs[id]||0)>=100?highSchoolRank(roleScore(state.persons[id])):null;
 export function scoutingNotes(state,id){
   const p=state.persons[id],obs=state.recruit.obs[id]||0;
   if(!obs)return ['まだ視察していません。能力や志向は未確認です。'];

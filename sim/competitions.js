@@ -7,6 +7,7 @@ import { hash4, hashStr } from '../engine/core/rng.js';
 import { PURPOSE } from './rng.js';
 import { ownPlayers, roleScore, isActivePlayer } from './players.js';
 import { TEST_PROFILE,WINTER_CUPS,isKnownProfile } from './seasonProfile.js';
+import { hasTiers,assignInitialTiers,blockTeams,tierName } from './leagueTiers.js';
 import { REAL_SCHOOLS } from '../data/real-schools.js';
 import { prepareFriendly, matchRecord, baseSetup, saveBaseSetup, slotPositions,engineAbilities,hasStartingEleven } from './friendly.js';
 import {retireSeniors} from './generation.js';
@@ -151,8 +152,13 @@ export function createSeason(initial, profile = TEST_PROFILE) {
       power: (40 + hash4(state.meta.seed, PURPOSE.school, hashStr(id), 0) % 61) / 10 };
   }
   upgradeSchoolNames(state);
-  const leagueTeams = [state.ownSchool, ...draw(state, teams.slice(1), 'league').slice(0, profile.leagueSize - 1)];
-  const league = { id: alloc(state, 'c'), code: 'league', name: '県リーグ・試験組（仮）', kind: 'league', season: year, level: 0,
+  const tiered = hasTiers(profile);
+  if (tiered && state.schools[state.ownSchool].tier === undefined) assignInitialTiers(state, profile, teams);
+  const own = state.schools[state.ownSchool];
+  const leagueTeams = tiered ? blockTeams(state, profile, own.tier, own.block) : [state.ownSchool, ...draw(state, teams.slice(1), 'league').slice(0, profile.leagueSize - 1)];
+  if (leagueTeams.length !== profile.leagueSize) throw new Error('リーグの組の校数が不正です');
+  const league = { id: alloc(state, 'c'), code: 'league', name: tiered ? `県リーグ ${tierName(profile, own.tier, own.block)}（検証版）` : '県リーグ・試験組（仮）',
+    ...(tiered ? { tier: own.tier, block: own.block } : {}), kind: 'league', season: year, level: 0,
     teams: leagueTeams, rounds: [], table: [], status: 'active', profile: profile.id,
     plan: { days: profile.leagueDates.map(toDay), rules: structuredClone(profile.leagueRules), source: profile.leagueSource, note: profile.note, profileLabel: profile.label,sourceYear:2026 } };
   state.comps[league.id] = league; state.schools[state.ownSchool].league = league.id;
@@ -175,8 +181,19 @@ export function createSeason(initial, profile = TEST_PROFILE) {
     const shuffled = draw(state, participants, comp.id);
     const size = 2 ** Math.ceil(Math.log2(shuffled.length));
     const byes = size - shuffled.length, slots = [];
-    for (let i = 0; i < byes; i++) slots.push(shuffled.shift(), null);
-    slots.push(...shuffled); cupRound(state, comp, slots);
+    if (tiered && byes > 0 && def.code !== 'rookie') {
+      // リーグの段の上の学校ほど不戦勝（シード）。シードは組合せの別々の位置へ散らす
+      const rank = shuffled.slice().sort((a, b) => state.schools[a].tier - state.schools[b].tier || powerOf(state, b) - powerOf(state, a) || a.localeCompare(b));
+      const pairs = size / 2, bits = Math.log2(pairs), rev = n => { let r = 0; for (let i = 0; i < bits; i++) r |= ((n >> i) & 1) << (bits - 1 - i); return r; };
+      const grid = Array(pairs).fill(null), seeds = rank.slice(0, byes), rest = shuffled.filter(id => !seeds.includes(id));
+      seeds.forEach((id, r) => { grid[rev(r)] = [id, null]; });
+      for (let i = 0; i < pairs; i++) if (!grid[i]) grid[i] = [rest.shift(), rest.shift()];
+      for (const pair of grid) slots.push(...pair);
+    } else {
+      for (let i = 0; i < byes; i++) slots.push(shuffled.shift(), null);
+      slots.push(...shuffled);
+    }
+    cupRound(state, comp, slots);
   }
   settleCompetitions(state);
   return state;

@@ -38,6 +38,8 @@ export const TEST_PROFILE = {
 export const KANAGAWA_REAL = {
   ...TEST_PROFILE,
   id: 'kanagawa-real170-v1', label: '実在校名170校の検証版', schoolCount: 170, realSchools: true,
+  // 県リーグの段（1組10校）。K1・K2 は1組、K3 以下は地区別の組。年度末に昇降格（sim/leagueTiers.js）。
+  tiers: [{code:'K1',blocks:1},{code:'K2',blocks:1},{code:'K3',blocks:2},{code:'K4',blocks:3},{code:'K5',blocks:4},{code:'K6',blocks:6}],
   cups: [
     { ...TEST_PROFILE.cups[0], name: '総体県予選（検証版）', size: 170, dates: [[4,4],[4,12],[4,18],[4,29],[5,10],[5,30],[6,14],[6,17]] },
     { ...TEST_PROFILE.cups[1], name: '選手権県予選（検証版）', size: 170, dates: [[5,2],[5,4],[5,16],[6,13],[6,27],[9,27],[10,24],[11,8]] },

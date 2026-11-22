@@ -9,6 +9,7 @@ import {NAME_MATERIALS} from './materials.js';
 import {ensureCandidates,enrollRecruits} from './recruiting.js';
 import {updateStanding,intakeOf} from './standing.js';
 import {profileOfState} from './seasonProfile.js';
+import {hasTiers,promoteRelegate,tierName} from './leagueTiers.js';
 import {recordGrowthHistory} from './growthHistory.js';
 import {startAlumni,advanceAlumni} from './careers.js';
 
@@ -56,7 +57,16 @@ export function startNextSeason(state) {
   assignSquads(next);
   next.club.actions={day:next.clock.day,slots:[]};
   // 週予定・パターン・端数・未決済の練習ポイントは保持。過去の試合入力も変更しない。
-  let prepared=createSeason(next,profileOfState(next));
+  const profile=profileOfState(next);
+  if(hasTiers(profile)){ // 県リーグの昇降格（自校の組は実際の順位表、他の組は簡易結果）
+    const lg=seasonCompetitions(next,year).find(c=>c.code==='league'&&c.tier!==undefined),me=next.schools[next.ownSchool];
+    if(lg&&lg.status==='complete'){
+      const before=tierName(profile,lg.tier,lg.block),rank=lg.table.findIndex(r=>r[0]===next.ownSchool)+1;
+      promoteRelegate(next,profile,year,lg);
+      next.archive.records[`league:${year}`]={from:before,rank,to:tierName(profile,me.tier,me.block),move:me.tier<lg.tier?'up':me.tier>lg.tier?'down':'stay'};
+    }
+  }
+  let prepared=createSeason(next,profile);
   prepared=saveBaseSetup(prepared,baseSetup(prepared));
   addGenerationNotice(prepared,'generation',{year:year+1,graduates,entrants,recruited:recruited.joined});
   return prepared;

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { newGame } from '../state.js';
-import { createSeason, seasonCompetitions } from '../competitions.js';
+import { createSeason, seasonCompetitions, dueMatch, resolveOtherMatches, processRetirement } from '../competitions.js';
+import { seasonEnded } from '../seasonReview.js';
+import { startNextSeason } from '../seasonTransition.js';
 import { KANAGAWA_REAL, profileOfState } from '../seasonProfile.js';
 import { REAL_SCHOOLS } from '../../data/real-schools.js';
 import { checkState } from '../check.js';
@@ -26,3 +28,38 @@ assert.equal(profileOfState(s).id, KANAGAWA_REAL.id);
 assert.equal(Object.values(s.schools).filter(x => x.id !== s.ownSchool && !x.nationalGuest).length, 169);
 assert.ok(seasonCompetitions(s).some(c => c.code === 'interhigh' && c.teams.length === 170));
 console.log('OK realSchools');
+
+// 県リーグの段（K1〜K6）と昇降格
+{
+  const { hasTiers, tierName } = await import('../leagueTiers.js');
+  assert.ok(hasTiers(KANAGAWA_REAL));
+  let w = createSeason(newGame(9), KANAGAWA_REAL);
+  const sizes = {};
+  for (const x of Object.values(w.schools)) if (x.tier !== undefined) { const k = `${x.tier}-${x.block}`; sizes[k] = (sizes[k] || 0) + 1; }
+  assert.equal(Object.keys(sizes).length, 17); assert.ok(Object.values(sizes).every(n => n === 10));
+  const lg0 = seasonCompetitions(w).find(c => c.code === 'league');
+  assert.ok(lg0.name.includes(tierName(KANAGAWA_REAL, lg0.tier, lg0.block)));
+  assert.equal(lg0.teams.length, 10);
+  const own0 = w.schools[w.ownSchool].tier;
+  // 他校の強さ順: K1 の平均 power > K6 の平均 power
+  const avg = t => { const l = Object.values(w.schools).filter(x => x.tier === t && x.id !== w.ownSchool); return l.reduce((a, x) => a + x.power, 0) / l.length; };
+  assert.ok(avg(0) > avg(5) + 2, `K1 ${avg(0)} K6 ${avg(5)}`);
+  // 総体は上の段ほど1回戦が不戦勝
+  const ih = seasonCompetitions(w).find(c => c.code === 'interhigh');
+  const byeTiers = ih.bracket[0].filter(n => n.bye).map(n => w.schools[n.bye].tier);
+  assert.equal(byeTiers.length, 86); assert.ok(byeTiers.filter(t => t <= 3).length === 70);
+  let moved = 0;
+  while (!seasonEnded(w)) {
+    w = readReports(w); const m = dueMatch(w);
+    if (m) { const self = m.home === w.ownSchool; m.res = { h: self ? 3 : 0, a: self ? 0 : 3, pk: null, et: false }; resolveOtherMatches(w); processRetirement(w); }
+    else w = advanceDay(w).state;
+  }
+  w = startNextSeason(readReports(w));
+  assert.deepEqual(checkState(w), []);
+  const sizes2 = {};
+  for (const x of Object.values(w.schools)) if (x.tier !== undefined) { const k = `${x.tier}-${x.block}`; sizes2[k] = (sizes2[k] || 0) + 1; }
+  assert.equal(Object.keys(sizes2).length, 17); assert.ok(Object.values(sizes2).every(n => n === 10));
+  const rec = w.archive.records['league:2026'];
+  assert.ok(rec && ['up', 'down', 'stay'].includes(rec.move), JSON.stringify(rec));
+  console.log('OK leagueTiers', own0, rec);
+}

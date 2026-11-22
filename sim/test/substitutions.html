@@ -1,0 +1,40 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>交代画面の確認</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/matches.css">
+<div id="app"></div><pre id="result" style="position:fixed;bottom:0;left:0;font-size:10px;background:#000;color:#fff;z-index:20;margin:0"></pre>
+<script type="module">
+import { html, render, useState } from '../../ui/vendor/preact-htm.js';
+import { SubstitutionPanel } from '../../ui/substitutions.js';
+import { newGame } from '../state.js';
+import { prepareFriendly, baseSetup } from '../friendly.js';
+import { MatchSession } from '../matchSession.js';
+import { EV } from '../../engine/consts.js';
+const state = newGame(842), session = prepareFriendly(state, baseSetup(state)), game = new MatchSession(session.input);
+game.advance(25 * 1200); const initial = game.view();
+initial.frame.sta[1] = .32; initial.frame.sta[2] = .62; // 表示確認用の消耗パターン。実際の試合状態は変えない。
+const ratings = Object.fromEntries(Object.keys(state.persons).map((id, i) => [id, { stars: i % 5 + 1 }]));
+let calls = 0;
+function App() {
+  const [view, setView] = useState(initial), [slot, setSlot] = useState(1), [bench, setBench] = useState(0);
+  return html`<main class="match-screen substitution-open"><header class="match-score"><b>交代画面の表示確認 · 25分</b></header><section class="match-pitch"></section><aside class="match-side"><div class="match-tabs"><button>実況</button><button>指示</button><button aria-pressed="true">交代</button><button>停止</button></div><div class="match-panel sub-panel"><${SubstitutionPanel} session=${session} view=${view} persons=${state.persons} ratings=${ratings} stats=${new Map()} slot=${slot} bench=${bench} onSlot=${setSlot} onBench=${setBench} canIntervene=${true} onBack=${() => {}} onReserve=${async () => { calls++; const v = game.substitute(slot, bench); setView(v); return v; }}/></div></aside><footer class="match-bottom"><span>試合は停止中 · 表示確認用</span></footer></main>`;
+}
+render(html`<${App}/>`, document.querySelector('#app'));
+const settle = () => new Promise(r => setTimeout(r, 40));
+try {
+  await settle();
+  if (!document.body.textContent.includes('消耗 68%')) throw new Error('現在体力の詳細が出ない');
+  if (document.querySelectorAll('.sub-roster-row').length !== 11) throw new Error('出場中の一覧がない');
+  const clickText = text => { const b = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === text); if (!b) throw new Error(text + 'がない'); b.click(); };
+  clickText('控え 7'); await settle();
+  if (document.querySelectorAll('.sub-roster-row').length !== 7) throw new Error('控えの一覧がない');
+  if (new URLSearchParams(location.search).has('action')) {
+    const row = [...document.querySelectorAll('.sub-roster-row')].find(b => !b.disabled); row.click(); await settle();
+    clickText('交代を予約'); await settle();
+    if (calls !== 1 || !document.body.textContent.includes('次の中断待ち')) throw new Error('交代予約が反映されない');
+    if (!document.querySelector('.sub-reserve button').disabled) throw new Error('同じ枠に重複予約できる');
+  }
+  if (document.documentElement.scrollWidth > innerWidth + 1) throw new Error('画面が横にはみ出している');
+  const area = document.querySelector('.match-side').getBoundingClientRect(), reserve = document.querySelector('.sub-reserve').getBoundingClientRect();
+  if (area.bottom > innerHeight || area.width < innerWidth - 20 || reserve.bottom > innerHeight) throw new Error('交代パネルの配置が不正');
+  document.querySelector('#result').textContent = `PASS ${innerWidth}×${innerHeight} 交代比較・消耗表示・一覧・予約 ${calls}回`;
+} catch (e) { document.querySelector('#result').textContent = 'FAIL ' + e.stack; }
+</script></html>

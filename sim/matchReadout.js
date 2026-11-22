@@ -1,0 +1,52 @@
+// 試合中の交代判断用の表示。入力・公開frame・イベントだけを読み、試合やセーブを変えない。
+import { EV } from '../engine/consts.js';
+import { K_FT_S, K_FT_C } from '../engine/geom.js';
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+
+export function staminaReadout(value) {
+  if (!Number.isFinite(value)) return null;
+  const remaining = clamp(value, 0, 1), spent = 1 - remaining, percent = Math.round(remaining * 100);
+  return { remaining, percent, spent: 100 - percent,
+    speed: Math.round((1 - K_FT_S * spent * Math.sqrt(spent)) * 100),
+    acceleration: Math.round((1 - K_FT_C * spent) * 100),
+    tone: remaining < .4 ? 'low' : remaining < .7 ? 'medium' : 'high' };
+}
+
+export function substitutionReadout(input, frame, events = []) {
+  const lineups = input.teams.map(t => t.players.slice()), rows = new Map();
+  for (const [team, t] of input.teams.entries()) for (const p of [...t.players, ...t.bench])
+    rows.set(p.id, { id: p.id, team, entered: null, exited: null, goals: 0, assists: 0, shots: 0, saves: 0, card: 0 });
+  for (const t of input.teams) for (const p of t.players) rows.get(p.id).entered = 0;
+  const at = (team, index) => rows.get(lineups[team]?.[index - team * 11]?.id);
+  const now = frame?.t ?? 0;
+  for (const e of events) {
+    if (e[0] > now) continue;
+    if (e[1] === EV.SUB && e[5] === 1) {
+      const outgoing = rows.get(lineups[e[2]][e[3]].id), incoming = input.teams[e[2]].bench[e[4]];
+      outgoing.exited = e[0]; rows.get(incoming.id).entered = e[0]; lineups[e[2]][e[3]] = incoming;
+    } else if (e[1] === EV.CARD) {
+      const p = at(e[2], e[3]);
+      if (p) { p.card = e[4] === 1 ? 1 : 2; if (p.card === 2) p.exited = e[0]; }
+    } else if (e[1] === EV.GOAL && !e[5]) {
+      const scorer = at(e[2], e[3]), assist = at(e[2], e[4]);
+      if (scorer) scorer.goals++; if (assist) assist.assists++;
+    } else if (e[1] === EV.SHOT || e[1] === EV.SAVE) {
+      const p = at(e[2], e[3]); if (p) p[e[1] === EV.SHOT ? 'shots' : 'saves']++;
+    }
+  }
+  const changes = input.changes.filter(c => c.type === 'sub' && c.k === 0).map(c => {
+    const result = events.find(e => e[0] >= c.t && e[0] <= now && e[1] === EV.SUB && e[2] === 0 && e[3] === c.slot && e[4] === c.bench);
+    return { ...c, status: !result ? 'pending' : result[5] === 1 ? 'done' : 'failed' };
+  });
+  for (const row of rows.values()) row.minutes = row.entered === null ? 0 : Math.max(0, Math.floor(((row.exited ?? now) - row.entered) / 1200));
+  return {
+    current: lineups[0].map((p, slot) => ({ ...rows.get(p.id), player: p, slot, fitness: staminaReadout(frame?.sta?.[slot]),
+      pending: changes.some(c => c.slot === slot && c.status === 'pending') })),
+    bench: input.teams[0].bench.map((p, index) => {
+      const activeSlot = lineups[0].findIndex(player => player.id === p.id);
+      return { ...rows.get(p.id), player: p, index,
+        fitness: activeSlot >= 0 ? staminaReadout(frame?.sta?.[activeSlot]) : rows.get(p.id).entered === null ? staminaReadout(1) : null,
+        used: changes.some(c => c.bench === index) };
+    }), changes,
+  };
+}

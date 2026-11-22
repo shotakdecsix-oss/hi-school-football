@@ -1,7 +1,7 @@
 import {upgradeSchoolNames} from '../schoolNames.js';
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
-import {newGame} from '../state.js';
+import {newGame,SCHEMA_VERSION} from '../state.js';
 import {calendar,dayFromDate} from '../clock.js';
 import {createSeason,dueMatch,resolveOtherMatches,seasonCompetitions,processRetirement,prepareOfficial,completeOfficial,eligibleFor} from '../competitions.js';
 import {advanceDay} from '../advance.js';
@@ -39,7 +39,7 @@ export function finishYear(initial,{lose=false}={}){
   return readReports(s);
 }
 const legacy=unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v4.json',import.meta.url),'utf8'))),old=structuredClone(legacy);
-const migrated=migrate(legacy);assert.equal(migrated.meta.schemaVersion,17);const expected=structuredClone(legacy);expected.meta.schemaVersion=17;expected.club.training.restThreshold=null;expected.recruit.year=2026;expected.club.coach={friendly:"monthly",goal:null};expected.club.training.week=expected.club.training.week.map(e=>({...e,pm:{menu:e.menu,intensity:e.intensity}}));upgradeSchoolNames(expected);assert.deepEqual(migrated,expected);assert.deepEqual(legacy,old);
+const migrated=migrate(legacy);assert.equal(migrated.meta.schemaVersion,SCHEMA_VERSION);const expected=structuredClone(legacy);expected.meta.schemaVersion=SCHEMA_VERSION;expected.club.training.restThreshold=null;expected.recruit.year=2026;expected.club.coach={friendly:"monthly",goal:null};expected.club.training.week=expected.club.training.week.map(e=>({...e,pm:{menu:e.menu,intensity:e.intensity}}));upgradeSchoolNames(expected);assert.deepEqual(migrated,expected);assert.deepEqual(legacy,old);
 assert.deepEqual(migrated.persons,legacy.persons);assert.deepEqual(checkState(migrated),[]);
 console.log('OK v4→v5は日付・人物・練習・過去試合を保持し過去の引退/卒業を捏造しない');
 

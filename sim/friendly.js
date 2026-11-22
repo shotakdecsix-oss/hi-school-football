@@ -16,6 +16,7 @@ import { schoolKit, matchKits } from '../data/kits.js';
 import {NATIONAL_RULES} from './seasonProfile.js';
 import {moodMatchFactor} from './playerMood.js';
 import {validSetPieces,validTenZones,matchPlanFields} from './matchPlans.js';
+import {opponentTraits} from './traits.js';
 
 // FORMATIONSの役割・左右から、保存済みplay.posの位置へ変換する。
 export function slotPositions(formation) {
@@ -127,6 +128,10 @@ export function prepareFriendly(state, setup) {
     ab: p.ab.map((a, k) => Math.max(1, Math.min(20, a + (hash4(seed, PURPOSE.opponent, index, k) % 11 - 5) / 10))) });
   const away = { formation: setup.formation, tactics: normTactics(),
     players: home.players.map(opponent), bench: home.bench.map((p, i) => opponent(p, i + 11)) };
+  if(state.meta.schemaVersion>=18)for(const [i,p] of [...away.players,...away.bench].entries()){
+    const traits=opponentTraits(seed,`practice:${id}:${i}`,i<11?positions[i]:i===11?'GK':positions[(i-11)%10+1],p.ab);
+    if(traits.length)p.traits=traits;
+  }
   const awayKit = schoolKit(null, `practice-${id}`); // ユニフォームの色（見た目だけ）
   return { id, day: state.clock.day, home: state.ownSchool, homeName: state.schools[state.ownSchool].name,
     awayName: '練習相手（仮）', awayKit: awayKit, venue: venueOf(state, null, 1, state.ownSchool), colors: matchKits([schoolKit(state.schools[state.ownSchool]), awayKit], 0), input: { seed, teams: [home, away], changes: [], rules: { ...RULES.league } } };
@@ -144,7 +149,7 @@ export function completeFriendly(state, session, result) {
   next.matches[session.id] = { id: session.id, comp, round: 1, day: session.day, home: session.home, away, venue: '練習場',
     res: { h: result.score[0], a: result.score[1], pk: null, et: false },
     own: { ...matchRecord(result), ...(session.colors ? { colors: structuredClone(session.colors) } : {}), ...(session.venue ? { venue: session.venue } : {}) } };
-  recordTrainingMatch(next,result);
+  recordTrainingMatch(next,result,session.id);
   return next;
 }
 export function matchRecord(result) {
@@ -153,7 +158,8 @@ export function matchRecord(result) {
   return { seed: input.seed, engine: result.engine, check: result.check,
     input: { lineups: input.teams.map(({ tactics, ...team }) => team), tactics: input.teams.map(t => t.tactics),
       changes: input.changes.map(({ t, ...action }) => [t, action]), rules: input.rules },
-    sum: { ev: result.events.map(e => e.slice()), st: { shots: result.shots, passes: null, possession: null }, pl: [] } };
+    // JSONは-0を0にする。保存前から揃え、生ログや試合計算には触れない。
+    sum: { ev: result.events.map(e => e.map(n=>n===0?0:n)), st: { shots: result.shots, passes: null, possession: null }, pl: [] } };
 }
 export function validRules(rules) {
   return !!rules && [...Object.values(RULES),...NATIONAL_RULES].some(r => ['half','et','pk','ko','subs','subTimes'].every(k => r[k] === rules[k]));
@@ -195,7 +201,8 @@ export function validMatchInput(input,engine=ENGINE_VERSION) {
     input.teams.every(t => Object.hasOwn(FORMATIONS, t?.formation) && validSetPieces(t.setp) && validTenZones(t.zones10) && validZones(t.zones,engine<23?10:ZONE_ROWS) && Array.isArray(t.players) && t.players.length === 11 &&
       Array.isArray(t.bench) && t.bench.length <= 7 && [...t.players, ...t.bench].every(p =>
         typeof p?.id === 'string' && typeof p.name === 'string' && Number.isInteger(p.no) && p.no > 0 &&
-        Array.isArray(p.ab) && p.ab.length === NAB && p.ab.every(a => Number.isFinite(a) && a >= 0 && a <= 20))) &&
+        Array.isArray(p.ab) && p.ab.length === NAB && p.ab.every(a => Number.isFinite(a) && a >= 0 && a <= 20)&&
+        (p.traits===undefined||Array.isArray(p.traits)&&p.traits.length<=MAX_TRAITS&&new Set(p.traits).size===p.traits.length&&p.traits.every(id=>TRAIT_IDS.has(id))))) &&
     validRules(input.rules) && Array.isArray(input.changes) &&
     input.changes.every(c => Number.isSafeInteger(c.t) && c.t >= 0 && (c.k === 0 || c.k === 1) &&
       (c.type === 'tac' || c.type === 'sub' && Number.isInteger(c.slot) && c.slot >= 0 && c.slot < 11 &&

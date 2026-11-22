@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {AB} from '../../engine/abil.js';
-import {newGame} from '../state.js';
+import {newGame,SCHEMA_VERSION} from '../state.js';
 import {ownPlayers} from '../players.js';
 import {competitionProgress,schoolDisplayName,syncCoach} from '../coach.js';
 import {createSeason,seasonCompetitions} from '../competitions.js';
@@ -51,6 +51,6 @@ assert.throws(()=>coachAction(celebrated,'birthday',birthdayPlayer.id),/使用�
 assert.throws(()=>coachAction({...bday,clock:{day:bday.clock.day+1}},'birthday',birthdayPlayer.id),/誕生日当日/);
 
 const legacy=JSON.parse(await readFile(new URL('../fixtures/v13.json',import.meta.url),'utf8')),migrated=unpack(legacy);
-assert.equal(migrated.meta.schemaVersion,17);
+assert.equal(migrated.meta.schemaVersion,SCHEMA_VERSION);
 assert.deepEqual(migrated.persons,legacy.world.persons);
 console.log('OK 開幕前・初戦待ち・学校ランク・星表記・重点の効果と保存・今日だけ休養・誕生日・v13移行');

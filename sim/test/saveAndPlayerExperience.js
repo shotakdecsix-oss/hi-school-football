@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {newGame} from '../state.js';
+import {newGame,SCHEMA_VERSION} from '../state.js';
 import {createSeason,previewLineups,nextOwnMatch,prepareOfficial} from '../competitions.js';
 import {dayFromDate} from '../clock.js';
 import {ownPlayers,roleScore,primaryPosition} from '../players.js';
@@ -13,7 +13,7 @@ import {serialize,deserialize,unpack} from '../save.js';
 
 const legacy=JSON.parse(await readFile(new URL('../fixtures/v14.json',import.meta.url),'utf8'));
 const migrated=unpack(legacy);
-assert.equal(migrated.meta.schemaVersion,17);
+assert.equal(migrated.meta.schemaVersion,SCHEMA_VERSION);
 assert.deepEqual(migrated.persons,legacy.world.persons);
 
 const weak=newGame(4),strong=newGame(4,{pref:'kanagawa',schoolKind:'private',level:'strong',schoolName:'川崎帆風'});

@@ -1,0 +1,37 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>特性B案の表示確認</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/players.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/matches.css">
+<style>.test-shell{display:grid;height:100dvh;grid-template:34px minmax(0,1fr) 64px / 64px minmax(0,1fr)}.test-shell>.period-report{grid-row:2}#result{position:fixed;bottom:0;left:0;font-size:10px;z-index:100;background:#000;color:#fff;margin:0}</style><div id="app"></div><pre id="result">RUNNING</pre>
+<script type="module">
+import {html,render} from '../../ui/vendor/preact-htm.js';
+import {PlayersScreen} from '../../ui/players.js';
+import {ReportScreen} from '../../ui/seasonReview.js';
+import {newGame} from '../state.js';
+import {processReports} from '../seasonReview.js';
+import {serialize,deserialize} from '../save.js';
+import {TRAITS} from '../../data/traits.js';
+// 表示確認用の蓄積経験。実際のセーブ/試合は使わない。
+let state=newGame(10);state.clock.day=30;
+for(const p of Object.values(state.persons))p.play.traitProgress.practice={basic:100,pass:100,shoot:100,defense:100,physical:100,running:100,setplay:100,tactics:100,scrimmage:100};
+processReports(state,29);state=deserialize(serialize(state));
+const report=state.inbox.find(e=>e.kind==='monthly'),gain=report.params.traits[0],person=state.persons[gain.id],trait=TRAITS.find(t=>t.id===gain.trait);
+const view=new URLSearchParams(location.search).get('view')||'report';
+render(html`<div class="test-shell">${view==='players'?html`<${PlayersScreen} state=${state}/>`:html`<${ReportScreen} state=${state} report=${report} readOnly=${true} onAcknowledge=${()=>{}}/>`}</div>`,document.querySelector('#app'));
+const settle=()=>new Promise(r=>setTimeout(r,70));
+const click=text=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===text);if(!b)throw Error('ボタンなし '+text);b.click();};
+try{
+  await settle();
+  if(view==='players'){
+    const row=[...document.querySelectorAll('.squad-table>button')].find(b=>b.textContent.includes(person.name.join(' ')));if(!row)throw Error('選手がいない');row.click();await settle();click('特性');await settle();
+    if(!document.querySelector('.trait-details')?.textContent.includes(trait.name))throw Error('選手の特性が出ない');
+    if(!document.querySelector('.trait-details').textContent.includes('2026年5月1日'))throw Error('発現日がない');
+  }else{
+    click(`${report.params.traits.length}人に特性が発現 · 詳しく見る`);await settle();
+    if(!document.querySelector('.trait-gains')?.textContent.includes(person.name.join(' ')))throw Error('月次報告に発現者がいない');
+    if(!document.querySelector('.trait-gains').textContent.includes('短所'))throw Error('短所を明記していない');
+    document.querySelector('.trait-gains article').scrollIntoView({block:'nearest'});await settle();
+    const body=document.querySelector('.report-body').getBoundingClientRect();if(body.height<80||body.top>=innerHeight)throw Error('報告本文の表示領域が足りない');
+  }
+  if(document.documentElement.scrollWidth>innerWidth+1)throw Error('横にはみ出す');
+  document.querySelector('#result').textContent=`PASS traits ${view} ${innerWidth}×${innerHeight} 保存済み特性・説明・履歴・短所表示`;
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.stack;}
+</script></html>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {newGame} from '../state.js';
+import {newGame,SCHEMA_VERSION} from '../state.js';
 import {ownPlayers,roleScore,roleAbilityKeys} from '../players.js';
 import {AB} from '../../engine/abil.js';
 import {generateYouthAbility,developmentRate,ensureDevelopment} from '../youthAbility.js';
@@ -13,7 +13,7 @@ import {graduateCareer} from '../generation.js';
 
 const raw=JSON.parse(await readFile(new URL('../fixtures/v16.json',import.meta.url),'utf8'));
 const up=unpack(raw);
-assert.equal(up.meta.schemaVersion,17);
+assert.equal(up.meta.schemaVersion,SCHEMA_VERSION);
 assert.deepEqual(up.persons,raw.world.persons);
 assert.deepEqual(up.matches,raw.world.matches);
 assert.deepEqual(up.schools,raw.world.schools);

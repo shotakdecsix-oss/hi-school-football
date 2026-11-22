@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {newGame} from '../state.js';
+import {newGame,SCHEMA_VERSION} from '../state.js';
 import {ownPlayers} from '../players.js';
 import {dayFromDate} from '../clock.js';
 import {advanceDay} from '../advance.js';
@@ -19,7 +19,7 @@ import {randomInt,PURPOSE} from '../rng.js';
 
 const legacy=JSON.parse(await readFile(new URL('../fixtures/v11.json',import.meta.url),'utf8'));
 const restored=unpack(legacy);
-assert.equal(restored.meta.schemaVersion,17);
+assert.equal(restored.meta.schemaVersion,SCHEMA_VERSION);
 assert.deepEqual(restored.persons,legacy.world.persons);
 assert.deepEqual(restored.club.training,legacy.world.club.training);
 assert.ok(Math.abs((1-trainingFatigueFactor(50))*100-22.73)<.02);

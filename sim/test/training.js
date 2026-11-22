@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { newGame } from '../state.js';
+import { newGame ,SCHEMA_VERSION} from '../state.js';
 import { advanceDay } from '../advance.js';
 import { dayFromDate } from '../clock.js';
 import { createSeason } from '../competitions.js';
@@ -128,7 +128,7 @@ console.log('OK 交代前後の出場分・得点/アシスト・出場者の疲
 const fixture=JSON.parse(await readFile(new URL('../fixtures/v3.json',import.meta.url),'utf8'));
 const old=unpackRaw(fixture);old.clock.day=120;
 const migrated=migrate(old);
-assert.equal(migrated.meta.schemaVersion,17);assert.equal(old.meta.schemaVersion,3);
+assert.equal(migrated.meta.schemaVersion,SCHEMA_VERSION);assert.equal(old.meta.schemaVersion,3);
 assert.equal(migrated.clock.day,120);assert.equal(migrated.club.training.startedDay,120);
 assert.deepEqual(migrated.persons,old.persons);assert.deepEqual(migrated.matches,old.matches);assert.deepEqual(migrated.comps,old.comps);
 assert.deepEqual(checkState(migrated),[]);assert.deepEqual(migrate(migrated),migrated);

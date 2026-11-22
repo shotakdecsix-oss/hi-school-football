@@ -16,6 +16,7 @@ import {POSITIONS} from './players.js';
 import {POSITION_TICKS_PER_LEVEL} from './training.js';
 import {validStart} from './startConditions.js';
 import {ACTIONS} from './clubActivities.js';
+import {validTraits,validTraitProgress,validTraitGains} from './traits.js';
 const validCampGains = (g, s) => g === undefined || object(g) && Object.entries(g).every(([id, list]) => s.persons[id] && Array.isArray(list) &&
   list.every(x => Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < 32 && Number.isInteger(x[1]) && x[1] >= 1));
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -54,6 +55,7 @@ export function checkState(s) {
         !Array.isArray(p.kana) || p.kana.length !== 2 || p.kana.some(x => typeof x !== 'string' || !x)) errors.push('人物名が不正です');
     if (p.play) {
       const play = p.play;
+      if(!validTraits(play.traits)||!validTraitProgress(play.traitProgress,play.traits,s.clock.day))errors.push('特性・発現経験が不正です');
       if (!Array.isArray(play.ab) || play.ab.length !== 32 || play.ab.some(x => !Number.isInteger(x) || x < 0 || x > 200)) errors.push('能力が不正です');
       if(!validDevelopment(play.development,play.ab))errors.push('能力別の到達点が不正です');
       if (!object(play.pos) || Object.values(play.pos).some(x => !Number.isInteger(x) || x < 0 || x > 20)) errors.push('位置適性が不正です');
@@ -162,6 +164,7 @@ export function checkState(s) {
       if(!Array.isArray(item.params.ratings)||!item.params.ratings.every(r=>s.persons[r?.id]&&valid(r.from)&&valid(r.to)))errors.push('評価変動の報告が不正です');
     }
     if(item?.kind==='monthly'&&!validPeriodSummary(item.params,s.persons)||item?.kind==='growth'&&item.params?.summary&&!validPeriodSummary(item.params.summary,s.persons))errors.push('定期報告が不正です');
+    if(item?.kind==='monthly'&&!validTraitGains(item.params?.traits,s.persons,item.params?.from,item.params?.to))errors.push('特性の月次報告が不正です');
     if(item?.kind==='growth' && (!object(item.params)||!object(item.params.menus)||!Array.isArray(item.params.changes)||
       item.params.changes.some(c=>!Array.isArray(c)||c.length!==4||!s.persons[c[0]]||!Number.isInteger(c[1])||c[1]<0||c[1]>31||
         !Number.isInteger(c[2])||!Number.isInteger(c[3])||c[2]<0||c[3]>200||c[3]<c[2]))) errors.push('成長報告が不正です');

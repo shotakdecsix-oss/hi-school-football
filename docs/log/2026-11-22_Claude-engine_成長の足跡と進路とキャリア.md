@@ -16,3 +16,9 @@
 
 ## 試験
 `sim/test/campRank.js`・`growthHistory.js`・`careers.js`（`run.js` から）。
+
+## D 参加校の拡大と実在校名（検証用）
+- 新しい構成 `KANAGAWA_REAL`（`sim/seasonProfile.js`）: 64校（総体・選手権は64校6回戦、新人戦16校4回戦、県リーグは自校の組10校）。新規ゲームはこの構成（`ui/app.js`）。年度更新・冬の大会も同じ構成を引き継ぐ（`profileOfState`）。従来の32校版 `TEST_PROFILE` は試験用に残す（既定）。
+- 校名と強さ: `data/real-schools.js`（66校。実在の神奈川の高校名・地域・公私・強さ 4〜10。**強さは作者の記憶によるイメージで、公式の成績・名簿とは照合していない**）。選手名・個人情報なし。方針は AGENTS.md に反映。
+- 実際の神奈川は約170校（K1・K2 などのリーグ制）。さらに近づけるなら、校数・地区予選・リーグの段を増やす（日程は仮置きのまま）。
+- 試験: `sim/test/realSchools.js`。

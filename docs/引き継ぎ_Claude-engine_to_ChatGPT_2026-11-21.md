@@ -46,4 +46,4 @@ SHO の依頼で、エンジン担当が `sim/`・`ui/` に最小限の変更を
 ## 5. 守ってほしいこと
 - `engine/` は変更しない（要望は作業メモに書く）。`render/` の既存ファイルを大きく変える場合も、先に SHO に知らせる。
 - 画像・素材・アセットを足したら `node sim/test/refreshPwa.js`（PWA の資産一覧とハッシュを更新）。今回 `data/kits.js`・`render/nametags.js`・`render/bubbles.js` を足してあり、実行済み。
-- 実在校・実在選手のデータ、個人情報、デプロイ先の URL は docs・コミットに書かない（`AGENTS.md`）。
+- 実在選手のデータ、個人情報、デプロイ先の URL は docs・コミットに書かない（`AGENTS.md`）。実在の校名と強さは検証用に `data/real-schools.js` だけに置く。

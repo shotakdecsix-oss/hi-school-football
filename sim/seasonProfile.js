@@ -32,3 +32,23 @@ export const TEST_PROFILE = {
   leagueRules: RULES.league, leagueSource: 'https://kanagawa-fa.gr.jp/u18_league/',
   note: '試験用の日程・参加数・方式です。県の実際の組合せではありません。試合時間・延長・PKは仮の規定です。'
 };
+
+// 実在校名（検証用）の64校版。県リーグは10校（自校の組）だけ試合をする。
+// 総体・選手権は64校のトーナメント（6回戦）、新人戦は16校（4回戦）。日程は試験用の仮置き。
+export const KANAGAWA_REAL = {
+  ...TEST_PROFILE,
+  id: 'kanagawa-real64-v1', label: '実在校名64校の検証版', schoolCount: 64, realSchools: true,
+  cups: [
+    { ...TEST_PROFILE.cups[0], name: '総体県予選（検証版）', size: 64, dates: [[4,18],[4,29],[5,10],[5,30],[6,14],[6,17]] },
+    { ...TEST_PROFILE.cups[1], name: '選手権県予選（検証版）', size: 64, dates: [[5,16],[6,13],[6,27],[9,27],[10,24],[11,8]] },
+    { ...TEST_PROFILE.cups[2], name: '新人戦・県（検証版）', size: 16, dates: [[10,10],[10,31],[11,21],[12,6]] }
+  ],
+  note: '検証用の日程・参加数・方式です。校名は実在校ですが、強さはイメージで、県の実際の組合せ・成績ではありません。'
+};
+export const PROFILES = [TEST_PROFILE, KANAGAWA_REAL];
+export const isKnownProfile = id => PROFILES.some(p => p.id === id);
+// 進行中のゲームが使っている構成（大会に付いた構成IDから。無ければ既定）。
+export const profileOfState = state => {
+  const ids = Object.values(state.comps || {}).filter(c => c.profile && c.code !== 'national' && c.code !== 'winterKanto').map(c => c.profile);
+  return PROFILES.find(p => p.id === ids.at(-1)) || TEST_PROFILE;
+};

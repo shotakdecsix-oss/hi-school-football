@@ -6,7 +6,8 @@ import { calendar, dayFromDate } from './clock.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
 import { PURPOSE } from './rng.js';
 import { ownPlayers, roleScore, isActivePlayer } from './players.js';
-import { TEST_PROFILE,WINTER_CUPS } from './seasonProfile.js';
+import { TEST_PROFILE,WINTER_CUPS,isKnownProfile } from './seasonProfile.js';
+import { REAL_SCHOOLS } from '../data/real-schools.js';
 import { prepareFriendly, matchRecord, baseSetup, saveBaseSetup, slotPositions,engineAbilities,hasStartingEleven } from './friendly.js';
 import {retireSeniors} from './generation.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
@@ -101,7 +102,7 @@ function addWinterCup(state,qualifier,code,teams,days) {
 }
 export function ensureWinterCompetitions(state) {
   if(state.meta.schemaVersion<12)return;
-  const comps=seasonCompetitions(state).filter(c=>c.profile===TEST_PROFILE.id);
+  const comps=seasonCompetitions(state).filter(c=>isKnownProfile(c.profile));
   for(const [qualifierCode,code] of [['championship','national'],['rookie','winterKanto']]){
     const q=comps.find(c=>c.code===qualifierCode);
     if(!q?.champion||comps.some(c=>c.code===code))continue;
@@ -127,6 +128,11 @@ export function ensureWinterCompetitions(state) {
     addWinterCup(state,q,code,teams,days);
   }
 }
+// 未使用の実在校（検証用）を強い順に1校。自校と同名は飛ばす。
+function realSchoolFor(state) {
+  const used = new Set(Object.values(state.schools).map(x => x.name));
+  return REAL_SCHOOLS.find(r => !used.has(r[0])) || null;
+}
 export function createSeason(initial, profile = TEST_PROFILE) {
   const date=calendar(initial.clock.day);
   if (date.month!==4||date.date!==1||seasonCompetitions(initial).length) throw new Error('年間日程は年度初日に一度だけ作成します');
@@ -138,6 +144,8 @@ export function createSeason(initial, profile = TEST_PROFILE) {
   const teams = [state.ownSchool,...known.slice(0,profile.schoolCount-1)], areas = ['横浜','川崎','横須賀','藤沢','相模原','小田原'];
   for (let i = teams.length; i < profile.schoolCount; i++) {
     const id = alloc(state, 's'); teams.push(id);
+    const real = profile.realSchools ? realSchoolFor(state) : null;
+    if (real) { state.schools[id] = { id, name: real[0], area: real[1], kind: real[2], detail: 'lazy', roster: [], power: real[3] }; continue; }
     state.schools[id] = { id, name: `${areas[(i-1)%areas.length]}・試験${String(i+1).padStart(2,'0')}高校（仮）`,
       area: areas[(i-1)%areas.length], kind: i % 4 ? 'public' : 'private', detail: 'lazy', roster: [],
       power: (40 + hash4(state.meta.seed, PURPOSE.school, hashStr(id), 0) % 61) / 10 };

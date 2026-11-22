@@ -115,6 +115,7 @@ await test('未来版・壊れた形式・参照・日付を拒否', () => {
 await import('./friendly.js');
 await import('./competitions.js');
 await import('./venue.js');
+await import('./standing.js');
 await import('./training.js');
 await import('./reports.js');
 await import('./seasonTransition.js');

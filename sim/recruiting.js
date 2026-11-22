@@ -1,6 +1,7 @@
 import {calendar} from './clock.js';
 import {addPlayers,primaryPosition,ownPlayers,isActivePlayer,roleScore} from './players.js';
 import {NAME_MATERIALS} from './materials.js';
+import {intakeOf} from './standing.js';
 import {addGenerationNotice} from './generation.js';
 import {abilityValues} from './playerPresentation.js';
 import {randomInt,PURPOSE} from './rng.js';
@@ -25,7 +26,7 @@ export function ensureCandidates(state){
 }
 function addCandidates(state,year,roles) {
   const offset=state.recruit.pool.length;
-  const ids=addPlayers(state,NAME_MATERIALS,state.ownSchool,roles.map(()=>1),year+1,roles,0,'pool');
+  const intake=intakeOf(state,'pool'),ids=addPlayers(state,NAME_MATERIALS,state.ownSchool,roles.map(()=>1),year+1,roles,0,intake.thr,intake.shift);
   ids.forEach((id,i)=>{
     const number=offset+i+1,p=state.persons[id],jhs=`j${year}-${number}`;
     state.jhs[jhs]={name:`県内・試験中学${String(number).padStart(2,'0')}（仮）`,area:'kanagawa'};

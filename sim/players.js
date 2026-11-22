@@ -1,5 +1,6 @@
 import {generateYouthAbility} from './youthAbility.js';
-import {startingAbility,startingShift} from './startConditions.js';
+import {startingAbility,startingShift,STANDING_ANCHOR} from './startConditions.js';
+
 import {nameSchool} from './schoolNames.js';
 import { AB, NAB } from '../engine/abil.js';
 import { randomInt, PURPOSE as P } from './rng.js';
@@ -42,7 +43,7 @@ export function addOwnSquad(state, materials, schoolName='') {
   state.ownSchool = schoolId;
   state.schools[schoolId] = {
     id: schoolId, name: '自校（校名未設定）', area: 'kanagawa', kind: state.meta.start.schoolKind, detail: 'full',
-    rep: { pref: 0, nat: 0 }, money: { level: 0 }, fac: {}, trad: {}, mgr: null, staff: [], roster,
+    rep: { pref: 0, nat: 0, std: STANDING_ANCHOR[state.meta.start.level] ?? 0, sh: 1 }, money: { level: 0 }, fac: {}, trad: {}, mgr: null, staff: [], roster,
     league: null, rivals: {}, kit: { main: '#ffcf33', alt: '#8fd3ff' }
   };
   if(schoolName)state.schools[schoolId].name=schoolName;

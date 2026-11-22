@@ -1,4 +1,5 @@
 export const startingAbility={weak:0,standard:18,strong:36};
+export const STANDING_ANCHOR={weak:0,standard:50,strong:100}; // 学校の格（standing.js）の開始値
 export const startingShift={weak:38,standard:0,strong:0}; // 入学時の能力の下げ幅（弱小スタートは最低ランク側から。値は測定で決める）
 export function validStart(start) {
   return start?.pref==='kanagawa'&&['public','private'].includes(start.schoolKind)&&Object.hasOwn(startingAbility,start.level);

@@ -7,6 +7,7 @@ import {addGenerationNotice,graduateCareer} from './generation.js';
 import {baseSetup,saveBaseSetup} from './friendly.js';
 import {NAME_MATERIALS} from './materials.js';
 import {ensureCandidates,enrollRecruits} from './recruiting.js';
+import {updateStanding,intakeOf} from './standing.js';
 
 export function transitionReason(state) {
   if(!seasonEnded(state))return '年度末の3月31日だけ更新できます';
@@ -41,8 +42,9 @@ export function startNextSeason(state) {
     p.life.log.push([year+1,'promotion',{day:next.clock.day,grade:p.grade}]);
     next.club.training.baseline[p.id]=p.play.ab.slice();
   }
-  const recruited=enrollRecruits(next,year+1);
-  const general=addPlayers(next,NAME_MATERIALS,next.ownSchool,Array(recruited.roles.length).fill(1),year+1,recruited.roles);
+  updateStanding(next,year); // 学校の格を、今年度の成績へ寄せる
+  const recruited=enrollRecruits(next,year+1),intake=intakeOf(next,'general');
+  const general=addPlayers(next,NAME_MATERIALS,next.ownSchool,Array(recruited.roles.length).fill(1),year+1,recruited.roles,0,intake.thr,intake.shift);
   const entrants=[...recruited.joined,...general];
   next.schools[next.ownSchool].roster.push(...general);
   for(const id of entrants)initializePlayerTraining(next,next.persons[id]);

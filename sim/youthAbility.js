@@ -16,7 +16,7 @@ const specialties=[['PAS','TRP','VIS'],['DRI','ACC','AGI'],['SHT','OFF','CMP'],
 export const EXPERIENCE_LABELS={beginner:'高校から本格的に競技を始めた',school:'小中学校の部活動で経験を積んだ',academy:'クラブで継続して指導を受けた'};
 
 function cohortTier(roll,level) {
-  const thresholds=level==='strong'?[3,22,83,98.5]:level==='standard'?[12,65,95,99.5]:
+  const thresholds=Array.isArray(level)?level:level==='strong'?[3,22,83,98.5]:level==='standard'?[12,65,95,99.5]:
     level==='pool'?[16,73,95,99.5]:[28,86,98,99.8];
   const tier=thresholds.findIndex(n=>roll<n);
   return tier<0?4:tier;

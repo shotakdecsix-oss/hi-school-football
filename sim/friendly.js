@@ -158,7 +158,8 @@ export function matchRecord(result) {
   return { seed: input.seed, engine: result.engine, check: result.check,
     input: { lineups: input.teams.map(({ tactics, ...team }) => team), tactics: input.teams.map(t => t.tactics),
       changes: input.changes.map(({ t, ...action }) => [t, action]), rules: input.rules },
-    sum: { ev: result.events.map(e => e.slice()), st: { shots: result.shots, passes: null, possession: null }, pl: [] } };
+    // JSONは-0を0にする。保存前から揃え、生ログや試合計算には触れない。
+    sum: { ev: result.events.map(e => e.map(n=>n===0?0:n)), st: { shots: result.shots, passes: null, possession: null }, pl: [] } };
 }
 export function validRules(rules) {
   return !!rules && [...Object.values(RULES),...NATIONAL_RULES].some(r => ['half','et','pk','ko','subs','subTimes'].every(k => r[k] === rules[k]));

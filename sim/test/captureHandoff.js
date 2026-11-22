@@ -12,14 +12,14 @@ for(let n=0;n<100;n++){
 }
 for(const [name,width,height,query] of cases){
   const target=await (await fetch('http://127.0.0.1:9337/json/new?about:blank',{method:'PUT'})).json();
-  const ws=new WebSocket(target.webSocketDebuggerUrl),pending=new Map();let seq=0;
-  ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);if(m.error)p.reject(Error(m.error.message));else p.resolve(m.result);}});
+  const ws=new WebSocket(target.webSocketDebuggerUrl),pending=new Map(),errors=[];let seq=0;
+  ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);if(m.error)p.reject(Error(m.error.message));else p.resolve(m.result);}});
   await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
   function send(method,params={}){return new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});}
-  await send('Page.enable');await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+  await send('Page.enable');await send('Runtime.enable');await send('Network.enable');await send('Network.setCacheDisabled',{cacheDisabled:true});await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
   await send('Page.navigate',{url:`http://127.0.0.1:8767/sim/test/${page}.html${query}`});
   let result='RUNNING';const until=performance.now()+60000;
-  while(performance.now()<until){const r=await send('Runtime.evaluate',{expression:"document.querySelector('#result')?.textContent",returnByValue:true});result=r.result.value||'RUNNING';if(/^(PASS|FAIL)/.test(result))break;await new Promise(r=>setTimeout(r,100));}
+  while(performance.now()<until){const r=await send('Runtime.evaluate',{expression:"document.querySelector('#result')?.textContent",returnByValue:true});result=errors.length?'FAIL '+errors.join('\n'):r.result.value||'RUNNING';if(/^(PASS|FAIL)/.test(result))break;await new Promise(r=>setTimeout(r,100));}
   await send('Runtime.evaluate',{expression:'new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))',awaitPromise:true});
   const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
   await writeFile(join(tmpdir(),`hsf-${page}-${name}-final.png`),Buffer.from(shot.data,'base64'));

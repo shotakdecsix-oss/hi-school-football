@@ -3,8 +3,8 @@
 import {writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-const page=['traits','handoffScreens'].includes(process.argv[2])?process.argv[2]:'engineHandoff';
-const cases=page==='handoffScreens'?['schedule','alumni','prep','players','familiarity'].flatMap(view=>[[view,667,375,`?view=${view}`],[view+'-pc',1280,800,`?view=${view}`]]):page==='traits'?[['report',667,375,''],['players',667,375,'?view=players'],['report-pc',1280,800,''],['players-pc',1280,800,'?view=players']]:[['fitness',667,375,'?view'],['plans',667,375,''],['prep',1280,800,'?screen=prep'],['live',667,375,'?screen=live'],['3d',667,375,'?screen=3d'],['kit',667,375,'?screen=kit']];
+const page=['traits','handoffScreens','trainingVisuals'].includes(process.argv[2])?process.argv[2]:'engineHandoff';
+const cases=page==='trainingVisuals'?[['screen',667,375,''],['screen-pc',1280,800,''],['overlay',667,375,'?view=overlay'],['overlay-pc',1280,800,'?view=overlay'],['gallery',1280,800,'?view=gallery'],['static',667,375,'?view=static'],['reduced',667,375,'?view=reduced']]:page==='handoffScreens'?['schedule','alumni','prep','players','familiarity'].flatMap(view=>[[view,667,375,`?view=${view}`],[view+'-pc',1280,800,`?view=${view}`]]):page==='traits'?[['report',667,375,''],['players',667,375,'?view=players'],['report-pc',1280,800,''],['players-pc',1280,800,'?view=players']]:[['fitness',667,375,'?view'],['plans',667,375,''],['prep',1280,800,'?screen=prep'],['live',667,375,'?screen=live'],['3d',667,375,'?screen=3d'],['kit',667,375,'?screen=kit']];
 let failures=0;
 for(let n=0;n<100;n++){
   try{await fetch('http://127.0.0.1:9337/json/version');break;}
@@ -17,6 +17,7 @@ for(const [name,width,height,query] of cases.filter(([name])=>!process.argv[3]||
   await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
   function send(method,params={}){return new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});}
   await send('Page.enable');await send('Page.bringToFront');await send('Runtime.enable');await send('Network.enable');await send('Network.setCacheDisabled',{cacheDisabled:true});await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+  if(name==='reduced')await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   await send('Page.navigate',{url:`http://127.0.0.1:8767/sim/test/${page}.html${query}`});
   let result='RUNNING';const until=performance.now()+60000;
   while(performance.now()<until){const r=await send('Runtime.evaluate',{expression:"document.querySelector('#result')?.textContent",returnByValue:true});result=errors.length?'FAIL '+errors.join('\n'):r.result.value||'RUNNING';if(/^(PASS|FAIL)/.test(result))break;await new Promise(r=>setTimeout(r,100));}

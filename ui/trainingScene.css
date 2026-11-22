@@ -1,0 +1,87 @@
+/* 練習の図だけに適用。各動作をSVGの小さな部品で動かす。 */
+.training-picture.training-scene {display:block;overflow:hidden;border-radius:9px;aspect-ratio:16/9;filter:none;outline:0;opacity:1;}
+.training-scene .scene-guide {fill:none;stroke:#f4d67d;stroke-width:1.6;stroke-dasharray:4 5;opacity:.55;}
+.training-scene .athlete-arm,.training-scene .athlete-leg path {fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;}
+.training-scene .athlete-arm,.training-scene .athlete-leg {transform-origin:0 0;}
+.training-scene .athlete-leg.back {transform:rotate(15deg);}
+.training-scene .athlete-leg.front {transform:rotate(-13deg);}
+.training-scene .scene-ball {transform:translate(77px,128px);}
+.training-scene .route-dribble {transform:translate(75px,125px);}
+.training-scene .route-shot {transform:translate(101px,127px);}
+.training-scene .route-cross {transform:translate(59px,145px);}
+.training-scene .scene-cross-shadow {transform:translate(59px,149px);}
+.training-scene .route-defend {transform:translate(222px,121px);}
+.training-scene .route-tactics {transform:translate(97px,131px);}
+.training-scene .route-game {transform:translate(111px,145px);}
+.training-scene .route-camp {transform:translate(75px,125px);}
+.training-scene.animated .pose-run .athlete-leg {animation:scene-stride calc(.6s * var(--pace)) ease-in-out infinite alternate;}
+.training-scene.animated .pose-run .athlete-arm {animation:scene-arms calc(.6s * var(--pace)) ease-in-out infinite alternate;}
+.training-scene.animated .pose-run .back {animation-direction:alternate-reverse;}
+.training-scene.animated .pose-kick .athlete-leg.front {animation:scene-kick calc(3s * var(--pace)) ease-in-out infinite;}
+.training-scene.animated .pose-pass .athlete-leg.front {animation:scene-pass-kick calc(6s * var(--pace)) ease-in-out infinite;animation-delay:calc(var(--delay) * var(--pace));}
+.training-scene.animated .pose-jump,.training-scene.animated .pose-header {animation:scene-jump calc(3s * var(--pace)) ease-in-out infinite;}
+.training-scene.animated .pose-jump .athlete-leg,.training-scene.animated .pose-header .athlete-leg {animation:scene-tuck calc(3s * var(--pace)) ease-in-out infinite;}
+.training-scene.animated .pose-keeper .athlete-arm {animation:scene-ready calc(3s * var(--pace)) ease-in-out infinite;}
+.training-scene.animated .travel-cover {animation:scene-cover calc(3s * var(--pace)) ease-in-out infinite alternate;}
+.training-scene.animated .travel-support {animation:scene-support calc(4s * var(--pace)) ease-in-out infinite alternate;}
+.training-scene.animated .travel-steps {animation:scene-steps calc(2s * var(--pace)) ease-in-out infinite alternate;}
+.training-scene.animated .travel-running {animation:scene-running calc(7s * var(--pace)) linear infinite;animation-delay:calc(var(--delay) * var(--pace));}
+.training-scene.animated .travel-dribble {animation:scene-dribble-run calc(6s * var(--pace)) linear infinite;}
+.training-scene.animated .scene-ball {animation:scene-pass calc(6s * var(--pace)) linear infinite;}
+.training-scene.animated .route-dribble {animation-name:scene-dribble;}
+.training-scene.animated .route-shot {animation:scene-shot calc(3s * var(--pace)) linear infinite;}
+.training-scene.animated .route-cross {animation:scene-cross calc(3s * var(--pace)) linear infinite;}
+.training-scene.animated .scene-cross-shadow {animation:scene-cross-shadow calc(3s * var(--pace)) linear infinite;}
+.training-scene.animated .route-defend {animation:scene-defend calc(3s * var(--pace)) ease-in-out infinite;}
+.training-scene.animated .route-tactics {animation:scene-tactics calc(4s * var(--pace)) linear infinite;}
+.training-scene.animated .route-game {animation-name:scene-game;}
+.training-scene.animated .route-camp {animation:scene-camp calc(3s * var(--pace)) linear infinite;}
+.training-scene.animated .scene-recovery {animation:scene-breathe 4s ease-in-out infinite alternate;transform-origin:120px 107px;}
+.training-scene.animated .recovery-air {animation:scene-air 4s ease-in-out infinite;}
+@keyframes scene-stride {from{transform:rotate(-32deg)}to{transform:rotate(38deg)}}
+@keyframes scene-arms {from{transform:rotate(28deg)}to{transform:rotate(-30deg)}}
+@keyframes scene-kick {0%,10%,45%,100%{transform:rotate(-13deg)}17%{transform:rotate(32deg)}24%{transform:rotate(-55deg)}}
+@keyframes scene-pass-kick {0%,22%,100%{transform:rotate(-13deg)}6%{transform:rotate(32deg)}12%{transform:rotate(-55deg)}}
+@keyframes scene-jump {0%,38%,100%{transform:translateY(0)}60%,70%{transform:translateY(-13px)}}
+@keyframes scene-tuck {0%,38%,100%{transform:rotate(0)}60%,70%{transform:rotate(-45deg)}}
+@keyframes scene-ready {0%,40%,100%{transform:rotate(-20deg)}65%{transform:rotate(-80deg)}}
+@keyframes scene-cover {from{transform:translate(-9px,0)}to{transform:translate(9px,2px)}}
+@keyframes scene-support {from{transform:translate(0,0)}to{transform:translate(12px,-6px)}}
+@keyframes scene-steps {from{transform:translate(0,0)}to{transform:translate(9px,-3px)}}
+@keyframes scene-running {0%{transform:translate(0,0);opacity:0}5%{opacity:1}90%{opacity:1}100%{transform:translate(220px,-3px);opacity:0}}
+@keyframes scene-dribble-run {0%{transform:translate(0,0);opacity:0}5%{opacity:1}25%{transform:translate(42px,-8px)}50%{transform:translate(85px,0)}75%{transform:translate(128px,-8px);opacity:1}95%{transform:translate(168px,-2px);opacity:1}100%{transform:translate(177px,-2px);opacity:0}}
+@keyframes scene-pass {0%,12%{transform:translate(77px,128px)}29%,45%{transform:translate(159px,76px)}62%,78%{transform:translate(242px,130px)}95%,100%{transform:translate(77px,128px)}}
+@keyframes scene-dribble {0%{transform:translate(75px,125px);opacity:0}5%{opacity:1}25%{transform:translate(117px,117px)}50%{transform:translate(160px,125px)}75%{transform:translate(203px,117px);opacity:1}95%{transform:translate(243px,123px);opacity:1}100%{transform:translate(252px,123px);opacity:0}}
+@keyframes scene-shot {0%,24%{transform:translate(101px,127px);opacity:1}48%,74%{transform:translate(282px,92px);opacity:1}80%{transform:translate(282px,94px);opacity:0}81%,100%{transform:translate(101px,127px);opacity:0}}
+@keyframes scene-cross {0%,24%{transform:translate(59px,145px);opacity:1}43%{transform:translate(133px,52px)}62%{transform:translate(229px,72px)}72%,78%{transform:translate(284px,92px);opacity:1}85%,100%{transform:translate(284px,92px);opacity:0}}
+@keyframes scene-cross-shadow {0%,24%{transform:translate(59px,149px);opacity:.28}43%{transform:translate(133px,134px);opacity:.15}62%{transform:translate(229px,116px);opacity:.2}72%,78%{transform:translate(284px,110px);opacity:.28}85%,100%{transform:translate(284px,110px);opacity:0}}
+@keyframes scene-defend {0%,20%,100%{transform:translate(222px,121px)}50%,72%{transform:translate(171px,117px)}}
+@keyframes scene-tactics {0%,14%,100%{transform:translate(97px,131px)}36%,50%{transform:translate(161px,89px)}72%,83%{transform:translate(223px,137px)}}
+@keyframes scene-game {0%,100%{transform:translate(111px,145px)}24%{transform:translate(170px,97px)}55%{transform:translate(216px,143px)}80%{transform:translate(249px,99px)}}
+@keyframes scene-camp {0%,15%,100%{transform:translate(75px,125px)}45%,65%{transform:translate(147px,95px)}}
+@keyframes scene-breathe {to{transform:scaleY(1.018)}}
+@keyframes scene-air {0%,100%{opacity:.15;transform:translateY(0)}60%{opacity:.7;transform:translateY(-5px)}}
+/* 設定画面にも練習風景の面積を取り、セレクトとボタンは同じ順序で残す。 */
+.training-screen .training-edit article {padding:10px;background:#142c24;border-color:#698f7550;gap:8px;}
+.training-screen .training-edit article>div:first-child {grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;}
+.training-screen .training-edit article>div:first-child>b {grid-column:1;grid-row:1;color:#b8d1ba;}
+.training-screen .training-edit h2 {grid-column:1/-1;grid-row:2;white-space:normal;font-size:15px;margin:0 0 5px;}
+.training-screen .training-edit .training-scene {grid-column:1/-1;grid-row:3;width:100%;max-height:170px;}
+.training-screen .screen-tabs .match-tabs {flex:1;min-width:0;overflow-x:auto;}
+.training-screen .screen-tabs .match-tabs button {flex:none;min-height:44px;}
+.training-screen .session-controls select {min-width:0;min-height:44px;}
+.training-screen .session-controls>button {flex:none;padding:6px 8px;white-space:nowrap;}
+.training-screen .session-controls select:first-child {flex:1;width:0;}
+.training-screen .session-controls select:last-child {flex:0 0 78px;width:78px;}
+.training-screen .individual-rest-settings {margin:8px 0;padding-top:8px;border-top:1px solid #78937b40;}
+.training-animation {padding:12px;overflow:auto;}
+.training-animation>section {width:min(760px,94vw);max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #78937b66;border-radius:14px;background:#13281fee;padding:12px 18px;box-shadow:0 16px 70px #0006;}
+.training-animation h2 {margin:4px 0 10px;font-size:18px;}
+.training-animation .animation-sessions {gap:14px;}
+.training-animation .animation-sessions figure {min-width:0;}
+.training-animation .animation-sessions figcaption {font-size:12px;line-height:1.6;min-height:20px;margin-bottom:6px;}
+.training-animation .training-scene {max-height:180px;width:100%;}
+.training-animation>section>p {font-size:12px;margin:6px 0;}
+.training-animation>section>small {font-size:10px;}
+@media(max-width:750px){.training-screen .training-edit article{padding:8px;gap:6px}.training-screen .training-edit h2{font-size:14px;line-height:1.25;margin-bottom:0}.training-screen .training-edit .training-scene{max-height:110px}.training-animation>section{padding:10px 14px}.training-animation .training-scene{max-height:130px}.training-animation .animation-sessions{gap:10px}}
+@media(prefers-reduced-motion:reduce){.training-scene.animated *{animation:none!important}}

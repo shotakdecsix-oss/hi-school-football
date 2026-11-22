@@ -1,0 +1,67 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>練習のグラフィック確認</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/players.css"><link rel="stylesheet" href="../../ui/matches.css"><link rel="stylesheet" href="../../ui/training.css"><link rel="stylesheet" href="../../ui/dashboard.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/trainingScene.css">
+<style>.test-shell{display:grid;height:100dvh;grid-template:34px minmax(0,1fr) 64px / 64px minmax(0,1fr)}.gallery{padding:14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.gallery figure{margin:0;min-width:0}.gallery figcaption{font-size:12px;margin-bottom:6px}.gallery .training-scene{max-height:none}#result{position:fixed;bottom:0;left:0;font-size:10px;z-index:100;background:#000;color:#fff;margin:0}@media(max-width:750px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><div id="app"></div><pre id="result">RUNNING</pre>
+<script type="module">
+import {html,render,useState} from '../../ui/vendor/preact-htm.js';
+import {TrainingScreen} from '../../ui/training.js';
+import {TrainingPicture,TrainingAnimation} from '../../ui/trainingPicture.js';
+import {newGame} from '../state.js';
+import {MENUS,menuForDay,changeDay,sessions} from '../training.js';
+const view=new URLSearchParams(location.search).get('view')||'screen',root=document.querySelector('#app');
+const initial=changeDay(newGame(10),0,{menu:'pass',intensity:'normal',pm:{menu:'shoot',intensity:'hard'}}),before=JSON.stringify(initial.persons);
+let current=initial;
+const pause=()=>new Promise(r=>setTimeout(r,80)),check=(ok,message)=>{if(!ok)throw Error(message);};
+const button=text=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===text);check(b,'ボタンなし '+text);b.click();};
+const choose=async(label,value)=>{const el=document.querySelector(`select[aria-label="${label}"]`);check(el,'選択なし '+label);el.value=value;el.dispatchEvent(new Event('change',{bubbles:true}));await pause();};
+function App(){const [state,setState]=useState(initial);return html`<div class="test-shell"><${TrainingScreen} state=${state} onChange=${async change=>{current=change(current);setState(current);return true;}}/></div>`;}
+const gallery=animated=>html`<div class="gallery">${[...Object.keys(MENUS),'match'].map(menu=>html`<figure><figcaption>${MENUS[menu]?.name||'試合日'}</figcaption><${TrainingPicture} menu=${menu} animated=${animated}/></figure>`)}</div>`;
+try{
+ if(view==='screen'){
+   render(html`<${App}/>`,root);await pause();
+   check(document.querySelectorAll('.training-edit .training-scene').length===2,'午前午後の風景なし');
+   check(document.querySelectorAll('.training-edit .training-scene.animated').length===2,'練習プレビューが動かない');
+   await choose('今日午前のメニュー','basic');await choose('午前の強度','light');
+   check(sessions(menuForDay(current,0))[0].menu==='basic'&&document.querySelector('.training-edit .menu-basic.intensity-light'),'操作とイラストの不一致');
+   button('今日だけ休養');await pause();check(sessions(menuForDay(current,0)).every(p=>p.menu==='rest'),'今日だけ休養の動作変更');
+   check(document.querySelectorAll('.training-edit .menu-rest').length===2,'休養の絵に切り替わらない');
+   button('ルーチン');await pause();document.querySelector('.weekly-patterns summary').click();await pause();const name=document.querySelector('input[aria-label="パターン名"]');name.value='図の確認';name.dispatchEvent(new Event('input',{bubbles:true}));await pause();
+   button('今のルーチンを保存');await pause();check(current.club.training.patterns.some(p=>p.name==='図の確認'),'パターンを保存できない');
+   check(JSON.stringify(current.persons)===before&&current.clock.day===0,'表示や予定の編集で育成・日付を変更');
+   button('直近予定');await pause();await choose('今日午前のメニュー','pass');await choose('今日午後のメニュー','shoot');
+   const scene=document.querySelector('.training-edit .training-scene'),controls=document.querySelector('.session-controls select');
+   check(scene.getBoundingClientRect().height>=100,'練習風景が小さすぎる');
+   check(controls.getBoundingClientRect().height>=44,'メニューの操作が44px未満');
+   if(innerWidth<750){document.querySelector('.training-edit').scrollIntoView({block:'start',behavior:'instant'});await pause();check(controls.getBoundingClientRect().bottom<=document.querySelector('.screen-body').getBoundingClientRect().bottom,'練習の絵と操作を一緒に見られない');}
+ }else if(view==='overlay'){
+   render(html`<${TrainingAnimation} day=${0} plan=${menuForDay(initial,0)} state=${initial} changes=${[]} restCount=${3} nextOfficial="4月5日"/>`,root);await pause();
+   const overlay=document.querySelector('.training-animation'),panel=overlay.querySelector('section');
+   check(overlay.getAttribute('aria-live')==='polite'&&overlay.textContent.includes('個別休養 3人'),'日進行の報告を欠落');
+   check(panel.getBoundingClientRect().top>=0&&panel.getBoundingClientRect().bottom<=innerHeight,'演出が画面外');
+   check(overlay.textContent.includes('自動で次の日へ進みます')&&document.querySelectorAll('.animation-sessions figure').length===2,'従来の午前午後表示を変更');
+ }else{
+   render(gallery(view!=='static'),root);await pause();
+   const pictures=[...document.querySelectorAll('.training-scene')];
+   check(pictures.length===Object.keys(MENUS).length+1,'全メニューを描画できない');
+   check(pictures.every(el=>el.getAttribute('aria-label')&&el.querySelector('title')),'図の説明なし');
+   const pass=document.querySelector('.menu-pass'),ball=pass.querySelector('.scene-ball');
+   const animations=pass.getAnimations({subtree:true});
+   if(view==='reduced'||view==='static')check(animations.length===0,'静止表示の指定を無視');
+   else{
+     check(animations.length>0,'アニメーションなし');
+     for(const a of animations){a.pause();a.currentTime=a.effect.getTiming().duration*.05;}
+     const first=getComputedStyle(ball).transform;
+     for(const a of animations)a.currentTime=a.effect.getTiming().duration*.55;
+     check(first!==getComputedStyle(ball).transform,'パスのボールが動かない');
+     for(const svg of pictures)for(const a of svg.getAnimations({subtree:true})){a.pause();a.currentTime=a.effect.getTiming().duration*.42;}
+     const normal=pass.getAnimations({subtree:true})[0].effect.getTiming().duration;
+     render(html`<${TrainingPicture} menu="pass" animated=${true} intensity="hard"/>`,root);await pause();
+     const hard=document.querySelector('svg').getAnimations({subtree:true})[0].effect.getTiming().duration;check(hard<normal,'強度のテンポ差なし');
+     render(html`<${TrainingPicture} menu="pass" animated=${true} intensity="light"/>`,root);await pause();check(document.querySelector('svg').getAnimations({subtree:true})[0].effect.getTiming().duration>normal,'軽い練習が速い');
+     render(gallery(true),root);await pause();for(const svg of document.querySelectorAll('svg'))for(const a of svg.getAnimations({subtree:true})){a.pause();a.currentTime=a.effect.getTiming().duration*.42;}
+   }
+ }
+ check(document.documentElement.scrollWidth<=innerWidth+1,'画面が横にはみ出す');
+ check(JSON.stringify(initial.persons)===before,'絵の表示で選手を変更');
+ document.querySelector('#result').textContent=`PASS training ${view} ${innerWidth}×${innerHeight} 描画・動き・既存操作`;
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.stack;}
+</script></html>

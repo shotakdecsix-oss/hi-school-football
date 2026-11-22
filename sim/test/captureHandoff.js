@@ -3,20 +3,20 @@
 import {writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-const page=process.argv[2]==='traits'?'traits':'engineHandoff';
-const cases=page==='traits'?[['report',667,375,''],['players',667,375,'?view=players'],['report-pc',1280,800,''],['players-pc',1280,800,'?view=players']]:[['fitness',667,375,'?view'],['plans',667,375,''],['prep',1280,800,'?screen=prep'],['live',667,375,'?screen=live'],['3d',667,375,'?screen=3d'],['kit',667,375,'?screen=kit']];
+const page=['traits','handoffScreens'].includes(process.argv[2])?process.argv[2]:'engineHandoff';
+const cases=page==='handoffScreens'?['schedule','alumni','prep','players','familiarity'].flatMap(view=>[[view,667,375,`?view=${view}`],[view+'-pc',1280,800,`?view=${view}`]]):page==='traits'?[['report',667,375,''],['players',667,375,'?view=players'],['report-pc',1280,800,''],['players-pc',1280,800,'?view=players']]:[['fitness',667,375,'?view'],['plans',667,375,''],['prep',1280,800,'?screen=prep'],['live',667,375,'?screen=live'],['3d',667,375,'?screen=3d'],['kit',667,375,'?screen=kit']];
 let failures=0;
 for(let n=0;n<100;n++){
   try{await fetch('http://127.0.0.1:9337/json/version');break;}
   catch(e){if(n===99)throw e;await new Promise(r=>setTimeout(r,100));}
 }
-for(const [name,width,height,query] of cases){
+for(const [name,width,height,query] of cases.filter(([name])=>!process.argv[3]||name.startsWith(process.argv[3]))){
   const target=await (await fetch('http://127.0.0.1:9337/json/new?about:blank',{method:'PUT'})).json();
   const ws=new WebSocket(target.webSocketDebuggerUrl),pending=new Map(),errors=[];let seq=0;
   ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);if(m.error)p.reject(Error(m.error.message));else p.resolve(m.result);}});
   await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
   function send(method,params={}){return new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});}
-  await send('Page.enable');await send('Runtime.enable');await send('Network.enable');await send('Network.setCacheDisabled',{cacheDisabled:true});await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+  await send('Page.enable');await send('Page.bringToFront');await send('Runtime.enable');await send('Network.enable');await send('Network.setCacheDisabled',{cacheDisabled:true});await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
   await send('Page.navigate',{url:`http://127.0.0.1:8767/sim/test/${page}.html${query}`});
   let result='RUNNING';const until=performance.now()+60000;
   while(performance.now()<until){const r=await send('Runtime.evaluate',{expression:"document.querySelector('#result')?.textContent",returnByValue:true});result=errors.length?'FAIL '+errors.join('\n'):r.result.value||'RUNNING';if(/^(PASS|FAIL)/.test(result))break;await new Promise(r=>setTimeout(r,100));}

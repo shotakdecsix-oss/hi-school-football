@@ -4,6 +4,7 @@ import {DEPLOY_TIME} from './deployInfo.js';
 import {todayBreakthrough,acknowledgeBreakthrough} from '../sim/growthTracking.js';
 import {BreakthroughPopup} from './breakthroughPopup.js';
 import {BirthdayPopup} from './birthdayPopup.js';
+import {CampOpenPopup} from './campPopup.js';
 import {Dashboard} from './dashboard.js';
 import {TacticsScreen} from './tactics.js';
 import {TrainingAnimation} from './trainingPicture.js';
@@ -224,6 +225,10 @@ function App() {
   const pending=game?pendingReports(game)[0]:null, ended=game?seasonEnded(game):false;
   const breakthrough=!animation&&!match&&todayBreakthrough(game);
   const birthday=!breakthrough&&!pending&&!animation&&!match&&game?.inbox.find(e=>e.kind==='birthday'&&e.day===day&&!e.done);
+  const campOpen=!breakthrough&&!birthday&&!pending&&!animation&&!match&&game?.inbox.find(e=>e.kind==='campOpen'&&e.day===day&&!e.done);
+  async function dismissCampOpen(plan){
+    if(await changeTraining(s=>acknowledgeReport(s,campOpen.id))&&plan)setPage('行動');
+  }
   async function dismissBirthday(id){
     if(await changeTraining(s=>acknowledgeReport(s,birthday.id))&&id)openPlayerAction(id);
   }
@@ -247,6 +252,7 @@ function App() {
         ${pending?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} onAct=${openPlayerAction} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='行動'?html`<${ActionsScreen} key=${actionPlayer||'default'} initialPlayerId=${actionPlayer} state=${game} busy=${busy} onChange=${changeTraining} onRecruit=${()=>setPage('勧誘')}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} onChange=${changeTraining} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onSummary=${m=>setSummaryId(m.id)} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} busy=${busy} onChange=${changeTraining} state=${game}/>`:page==='戦術'?html`<${TacticsScreen} state=${game} busy=${busy} onSave=${saveSetup}/>`:page==='試合'?html`<${MatchesHub} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId}/>`}
       </div>`}
     ${breakthrough?html`<${BreakthroughPopup} key=${breakthrough.id} state=${game} report=${breakthrough} busy=${busy} error=${error} onClose=${()=>changeTraining(s=>acknowledgeBreakthrough(s,breakthrough.id))}/>`:null}
+    ${campOpen?html`<${CampOpenPopup} key=${campOpen.id} report=${campOpen} busy=${busy} onClose=${()=>dismissCampOpen(false)} onPlan=${()=>dismissCampOpen(true)}/>`:null}
     ${birthday?html`<${BirthdayPopup} key=${birthday.id} state=${game} report=${birthday} busy=${busy} onClose=${()=>dismissBirthday()} onAct=${dismissBirthday}/>`:null}
     ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} restCount=${animation.restCount} nextOfficial=${nextOfficialLabel} state=${game} changes=${animation.changes}/>`:null}
     ${summaryId&&game?.matches[summaryId]?.res?html`<${MatchSummary} state=${game} record=${game.matches[summaryId]} onClose=${()=>setSummaryId(null)}/>`:null}

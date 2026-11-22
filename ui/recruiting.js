@@ -1,6 +1,6 @@
 import {html,useState} from './vendor/preact-htm.js';
 import {primaryPosition} from '../sim/players.js';
-import {recruitingOpen,actionUsed,recruitmentAction,openRecruiting,scoutingNotes,scoutingRanges,admissionChance,recruitRecommendation,setRecruitHidden} from '../sim/recruiting.js';
+import {recruitingOpen,actionUsed,recruitmentAction,openRecruiting,scoutingNotes,scoutingRanges,scoutRank,admissionChance,recruitRecommendation,setRecruitHidden} from '../sim/recruiting.js';
 export function RecruitingScreen({state,busy,onChange,onTrialEnd}){
   const [selected,setSelected]=useState(null),[message,setMessage]=useState(''),[showHidden,setShowHidden]=useState(false);
   const hidden=state.recruit.hidden||[],ids=state.recruit.pool.filter(id=>showHidden||!hidden.includes(id));
@@ -13,10 +13,10 @@ export function RecruitingScreen({state,busy,onChange,onTrialEnd}){
     ${hidden.length?html`<label><input type="checkbox" checked=${showHidden} onChange=${e=>setShowHidden(e.currentTarget.checked)}/>非表示の候補も表示</label>`:null}
     ${!open?html`<p class="notice">今は準備期間です。10月から候補を確認できます。</p>`:!ids.length?state.recruit.pool.length?html`<p>表示中の候補はいません。</p>`:html`<button disabled=${busy} onClick=${()=>onChange(openRecruiting)}>候補を確認する</button>`:ids.map(id=>{
       const q=state.persons[id],obs=state.recruit.obs[id];
-      return html`<button class="recruit-candidate" aria-pressed=${q.id===p?.id} onClick=${()=>{setSelected(id);setMessage('');}}><strong>${q.name.join(' ')} · ${primaryPosition(q)}</strong><span>${hidden.includes(id)?'非表示':state.recruit.offers[id]?'声かけ済み':obs?`視察 ${obs/25}回`:'未視察'}</span></button>`;})}
+      return html`<button class="recruit-candidate" aria-pressed=${q.id===p?.id} onClick=${()=>{setSelected(id);setMessage('');}}><strong>${q.name.join(' ')} · ${primaryPosition(q)}</strong><span>${hidden.includes(id)?'非表示':state.recruit.offers[id]?'声かけ済み':obs?`視察 ${obs/25}回`:'未視察'}${scoutRank(state,id)?` · 高校 ${scoutRank(state,id)}`:''}</span></button>`;})}
     <p class="muted">「行動」から新しい候補を探せます。</p>${onTrialEnd?html`<p class="muted">年度末への即時進行は確認用だけです。以降の試合は仮の結果で進め、通常のゲームには影響しません。</p>`:null}</main>
     <aside class="recruit-detail card">${p?html`<h2>${p.name.join(' ')}</h2><p>${state.jhs[p.life.now.org].name} · 中学3年 · ${primaryPosition(p)}</p>
-      <h3>マネージャーの声かけおすすめ度</h3><p><strong>${recommendation.label}</strong> · ${recommendation.reason}</p><h3>視察メモ</h3>${scoutingNotes(state,p.id).map(note=>html`<p>${note}</p>`)}
+      <h3>マネージャーの声かけおすすめ度</h3><p><strong>${recommendation.label}</strong> · ${recommendation.reason}</p><h3>視察メモ</h3>${scoutRank(state,p.id)?html`<p><strong>高校レベル基準 ${scoutRank(state,p.id)}</strong>（視察4回で確定。S〜G）</p>`:null}${scoutingNotes(state,p.id).map(note=>html`<p>${note}</p>`)}
       ${state.recruit.obs[p.id]?html`<p><strong>声かけ後の入部見込み ${state.recruit.legacyOffers?.includes(p.id)?'旧方式で判定':admissionChance(state,p.id)+'%'}</strong></p><div class="scouting-ranges">${scoutingRanges(state,p.id).map(r=>html`<span>${r.label} <b>${r.low===r.high?r.low:r.low+'〜'+r.high}</b></span>`)}</div>`:null}
       <div class="actions"><button disabled=${busy||used||!open||excluded||state.recruit.obs[p.id]>=100} onClick=${()=>act('scout')}>視察する</button><button disabled=${busy||used||!open||excluded||!state.recruit.obs[p.id]||!!state.recruit.offers[p.id]||Object.keys(state.recruit.offers).length>=12} onClick=${()=>act('invite')}>入部の声をかける</button><button disabled=${busy} onClick=${()=>onChange(s=>setRecruitHidden(s,p.id,!excluded))}>${excluded?'候補に戻す':'候補から外す'}</button></div>
       <p class="notice" role="status">${message|| (used?'今日の行動は使用済みです。翌日また行動できます。':'')}</p>

@@ -7,6 +7,8 @@ import {validateRecruiting} from './recruiting.js';
 import {validateCoach} from './coach.js';
 import {validDevelopment} from './youthAbility.js';
 import {validTeamGrowth} from './growthTracking.js';
+import {validGrowthHistory} from './growthHistory.js';
+import {validAlumni} from './careers.js';
 import {validateInjury,INJURIES} from './injuries.js';
 import {validPlayerMood} from './playerMood.js';
 import {validFocus} from './trainingFocus.js';
@@ -14,6 +16,8 @@ import {POSITIONS} from './players.js';
 import {POSITION_TICKS_PER_LEVEL} from './training.js';
 import {validStart} from './startConditions.js';
 import {ACTIONS} from './clubActivities.js';
+const validCampGains = (g, s) => g === undefined || object(g) && Object.entries(g).every(([id, list]) => s.persons[id] && Array.isArray(list) &&
+  list.every(x => Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < 32 && Number.isInteger(x[1]) && x[1] >= 1));
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 export function checkState(s) {
   const errors = [];
@@ -120,7 +124,7 @@ export function checkState(s) {
     }
   }
   if (!Array.isArray(s.recruit.pool) || !Array.isArray(s.archive.seasons) ||
-      !object(s.archive.records) || !object(s.archive.numbers) || !object(s.archive.growth) || !validTeamGrowth(s.archive.growth?.team,s.clock.day) || !object(s.archive.replays)) errors.push('未使用の入れ物が不正です');
+      !object(s.archive.records) || !object(s.archive.numbers) || !object(s.archive.growth) || !validTeamGrowth(s.archive.growth?.team,s.clock.day) || !validGrowthHistory(s.archive.growth?.hist) || !validAlumni(s.archive.alumni, s) || !object(s.archive.replays)) errors.push('未使用の入れ物が不正です');
   if(s.meta.schemaVersion>=4 && !validateTraining(s)) errors.push('練習・成長の記録が不正です');
   if(s.meta.schemaVersion>=6&&!validateRecruiting(s))errors.push('視察・勧誘の記録が不正です');
   if(s.meta.schemaVersion>=8&&!validateCoach(s))errors.push('監督の設定・目標が不正です');
@@ -146,7 +150,7 @@ export function checkState(s) {
     if(item?.kind==='injury'&&(!s.persons[item.params?.id]||!Object.hasOwn(INJURIES,item.params?.kind)||
       (item.params.recovered!==true&&(!Number.isInteger(item.params.until)||item.params.until<=item.day))))errors.push('怪我の報告が不正です');
     if(item?.kind==='camp'&&(!Array.isArray(item.params?.players)||!item.params.players.every(id=>s.persons[id])||
-      !Number.isInteger(item.params.attended)||item.params.attended<item.params.players.length))errors.push('合宿の報告が不正です');
+      !Number.isInteger(item.params.attended)||item.params.attended<item.params.players.length||!validCampGains(item.params.gains,s)))errors.push('合宿の報告が不正です');
     if(item?.kind==='birthday'&&(!Array.isArray(item.params?.players)||!item.params.players.length||
       !item.params.players.every(id=>s.persons[id])))errors.push('誕生日の報告が不正です');
     if(item?.kind==='growth'&&item.params?.breakthroughs!==undefined&&(!Array.isArray(item.params.breakthroughs)||item.params.breakthroughs.some(b=>!s.persons[b?.id]||!['training','match','challenge','spontaneous'].includes(b.trigger))))errors.push('飛躍報告が不正です');

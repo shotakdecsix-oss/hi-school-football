@@ -1,5 +1,7 @@
 import {calendar} from './clock.js';
-import {ownPlayers,isActivePlayer,primaryPosition} from './players.js';
+import {ownPlayers,isActivePlayer,primaryPosition,roleAbilityKeys} from './players.js';
+import {AB} from '../engine/abil.js';
+import {abilityCeiling} from './youthAbility.js';
 import {injured} from './injuries.js';
 import {randomInt,PURPOSE} from './rng.js';
 import {addGenerationNotice} from './generation.js';
@@ -59,19 +61,32 @@ export function recordCampDay(state,day,participants) {
   const camp=state.club.training.camp;
   for(const id of participants)camp.attendance[id]=(camp.attendance[id]||0)+1;
   if(day!==camp.start+CAMP_DAYS-1)return;
-  const ranked=ownPlayers(state).filter(p=>camp.attendance[p.id]===CAMP_DAYS).map(p=>({
-    p,roll:randomInt(state.meta.seed,PURPOSE.camp,p.id,camp.start,0,99)
-  })).filter(({p,roll})=>roll<p.pers.work/3)
-    .sort((a,b)=>a.roll-b.roll||a.p.id.localeCompare(b.p.id));
-  const players=[];
-  for(const {p} of ranked.slice(0,2)){
-    const fields=primaryPosition(p)==='GK'?[27,28,29,30,31]:[0,2,3,4,6,12,20,21,25];
-    const train=state.club.training,progress=train.progress[p.id];
-    let added=false;
-    for(const k of fields.filter(k=>Math.max(train.baseline[p.id][k],p.pot)-p.play.ab[k]>=4).slice(0,2)){
-      progress.points[k]+=800000;added=true;
-    }
-    if(added)players.push(p.id);
+  // 全日参加した部員から、2〜3人（くじで決まる）が飛躍的に伸びる。伸びしろ（上限との差）が大きい能力ほど大きく伸びる。
+  const seed=state.meta.seed,count=2+randomInt(seed,PURPOSE.camp,'count',camp.start,0,1);
+  const ranked=ownPlayers(state).filter(p=>isActivePlayer(p)&&camp.attendance[p.id]===CAMP_DAYS).map(p=>({
+    p,roll:randomInt(seed,PURPOSE.camp,p.id,camp.start,0,9999)
+  })).sort((x,y)=>x.roll-y.roll||x.p.id.localeCompare(y.p.id));
+  const players=[],gains={};
+  for(const {p} of ranked){
+    if(players.length>=count)break;
+    const keys=roleAbilityKeys(primaryPosition(p)).map(key=>AB[key]).map(k=>({k,room:abilityCeiling(p,k)-p.play.ab[k]}))
+      .filter(x=>x.room>=6).sort((x,y)=>y.room-x.room||x.k-y.k).slice(0,3);
+    if(keys.length<2)continue;
+    gains[p.id]=keys.map(({k,room})=>{
+      const gain=Math.min(room,randomInt(seed,PURPOSE.breakthroughGain,p.id,camp.start*32+k,12,22));
+      p.play.ab[k]+=gain;
+      return [k,gain];
+    });
+    if(!p.play.development)p.pot=Math.max(p.pot,...gains[p.id].map(([k])=>p.play.ab[k]));
+    players.push(p.id);
   }
-  addGenerationNotice(state,'camp',{players,attended:Object.values(camp.attendance).filter(n=>n===CAMP_DAYS).length},false);
+  addGenerationNotice(state,'camp',{players,gains,attended:Object.values(camp.attendance).filter(n=>n===CAMP_DAYS).length},false);
+}
+
+// 夏合宿の可能期間（7月20日〜）の最初の日に、お知らせ（ポップアップ）を出す。年に1回。
+export function recordCampOpen(state) {
+  const day=state.clock.day,date=calendar(day);
+  if(state.meta.schemaVersion<17||date.month!==7||date.date!==20)return;
+  if(state.inbox.some(e=>e.kind==='campOpen'&&calendar(e.day).season===date.season))return;
+  addGenerationNotice(state,'campOpen',{year:date.season},false);
 }

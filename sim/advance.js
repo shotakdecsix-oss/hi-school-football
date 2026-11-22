@@ -5,6 +5,8 @@ import { processReports, seasonEnded } from './seasonReview.js';
 import {ensureCandidates} from './recruiting.js';
 import {recoverInjuries} from './injuries.js';
 import {recordBirthdays} from './birthdays.js';
+import {recordCampOpen} from './clubActivities.js';
+import {recordGrowthHistoryDaily} from './growthHistory.js';
 
 export function needsResponse(state) { return state.inbox.some(item => item.need && !item.done); }
 export function nextEventDay(state) {
@@ -32,6 +34,8 @@ export function advanceDay(state, { force = false, hooks = {} } = {}) {
   processRetirement(next);
   processReports(next,state.clock.day);
   recordBirthdays(next);
+  recordCampOpen(next);
+  recordGrowthHistoryDaily(next);
   hooks.daily?.(next);
   if (after.weekday === 1) hooks.weekly?.(next);
   if (before.month !== after.month) hooks.monthly?.(next);

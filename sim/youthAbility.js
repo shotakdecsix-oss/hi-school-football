@@ -21,7 +21,7 @@ function cohortTier(roll,level) {
   const tier=thresholds.findIndex(n=>roll<n);
   return tier<0?4:tier;
 }
-export function generateYouthAbility(seed,id,role,grade,important,level='weak') {
+export function generateYouthAbility(seed,id,role,grade,important,level='weak',shift=0) {
   const r=(field,min,max)=>randomInt(seed,PURPOSE.youthProfile,id,field,min,max);
   const tier=cohortTier(r(0,0,9999)/100,level);
   const experience=tier===0?'beginner':tier<=1?'school':'academy';
@@ -29,7 +29,7 @@ export function generateYouthAbility(seed,id,role,grade,important,level='weak') 
   const talentRoll=r(2,0,9999),talent=talentRoll>=9990?4:talentRoll>=9850?3:talentRoll>=8500?2:talentRoll>=4500?1:0;
   const specialty=role==='GK'?goalkeeping.filter((_,i)=>i===r(3,0,4)):specialties[r(3,0,specialties.length-1)];
   const offset=groups.map((_,i)=>r(20+i,-9,9));
-  const core=[23,39,55,71,84][tier]+r(4,-7,7);
+  const core=[23,39,55,71,84][tier]+r(4,-7,7)-shift; // shift: 開始時の部員を下げる（弱小スタート）
   const ceilingCore=[72,95,119,146,170][talent]+r(5,-9,9);
   const maturation=maturity==='early'?9:maturity==='late'?-8:0;
   const naturalPace=r(6,-18,20),naturalPower=r(7,-15,18);

@@ -86,7 +86,7 @@ await test('36人・学年別12人・A/B・位置と能力の保存形式', () =
     assert.equal(p.play.pos[primaryPosition(p)], 20);
     assert.ok(p.born >= dayFromDate(2011 - p.grade, 4, 2));
     assert.ok(p.born < dayFromDate(2012 - p.grade, 4, 2));
-    assert.ok(p.play.ab[0] !== p.play.ab[1] || p.play.ab[1] !== p.play.ab[2]);
+    assert.ok(new Set(p.play.ab).size > 1); // 全部同じ値ではない（弱小スタートは下限10に張りつく項目が多い）
     assert.equal(radarValues(p).length, 8);
     assert.ok(radarValues(p).every(v => v.value >= 1 && v.value <= 20));
   }

@@ -7,6 +7,7 @@ import { hash4, hashStr } from '../engine/core/rng.js';
 import { PURPOSE } from './rng.js';
 import { ownPlayers, roleScore, isActivePlayer } from './players.js';
 import { TEST_PROFILE,WINTER_CUPS,isKnownProfile } from './seasonProfile.js';
+import { planStaged,arrangeRound } from './stagedCup.js';
 import { hasTiers,assignInitialTiers,blockTeams,tierName } from './leagueTiers.js';
 import { REAL_SCHOOLS } from '../data/real-schools.js';
 import { prepareFriendly, matchRecord, baseSetup, saveBaseSetup, slotPositions,engineAbilities,hasStartingEleven } from './friendly.js';
@@ -58,6 +59,16 @@ function cupRound(state, comp, teams) {
   }
   comp.rounds.push(matches); comp.bracket.push(nodes);
 }
+// 回戦の呼び名。段のある大会は「1次予選 2回戦」「2次予選 準決勝」。
+export function roundLabel(comp, round) {
+  const left = comp.plan.days.length - round;
+  const tail = left === 0 ? '決勝' : left === 1 ? '準決勝' : left === 2 ? '準々決勝' : null;
+  const info = comp.plan.stageInfo?.find(g => round > g.from && round <= g.from + g.rounds);
+  if (!info) return tail || `${round}回戦`;
+  const local = round - info.from;
+  if (tail) return info.name === '決勝トーナメント' ? tail : `${info.name} ${tail}`;
+  return `${info.name} ${info.blocks && local === info.rounds ? 'ブロック決勝' : local + '回戦'}`;
+}
 export function winnerOf(match) {
   if (!match.res) return null;
   const { h, a, pk } = match.res;
@@ -82,7 +93,9 @@ export function settleCompetitions(state) {
       const nodes = comp.bracket.at(-1);
       const winners = nodes.map(n => n.bye || winnerOf(state.matches[n.match]));
       if (winners.some(id => !id)) continue;
-      if (winners.length === 1) { comp.status = 'complete'; comp.champion = winners[0]; }
+      const entry = comp.plan.entries?.[comp.rounds.length];
+      if (entry) cupRound(state, comp, arrangeRound(state, entry, winners)); // 段が替わる回戦: 新しく入る学校を加える（sim/stagedCup.js）
+      else if (winners.length === 1) { comp.status = 'complete'; comp.champion = winners[0]; }
       else cupRound(state, comp, winners);
     }
   }
@@ -172,13 +185,28 @@ export function createSeason(initial, profile = TEST_PROFILE) {
     league.rounds.push(pairs.map(([a,b]) => addMatch(state, league, r+1, league.plan.days[r], a, b, league.plan.rules)));
   });
   for (const def of profile.cups) {
-    if (def.size > teams.length || def.size < 2 || def.dates.length !== Math.ceil(Math.log2(def.size))) throw new Error('カップ構成が不正です');
-    const participants = [state.ownSchool, ...draw(state, teams.slice(1), def.code).slice(0, def.size-1)];
+    if (def.stages) {
+      if (def.dates.length !== def.stages.reduce((a, st) => a + st.rounds, 0)) throw new Error('カップ構成が不正です');
+    } else if (def.size > teams.length || def.size < 2 || def.dates.length !== Math.ceil(Math.log2(def.size))) throw new Error('カップ構成が不正です');
+    const participants = def.stages ? teams.slice() : [state.ownSchool, ...draw(state, teams.slice(1), def.code).slice(0, def.size-1)];
     const comp = { id: alloc(state, 'c'), code: def.code, name: def.name, kind: 'cup', season: year, level: 0,
       teams: participants, rounds: [], bracket: [], table: [], status: 'active', champion: null, profile: profile.id,
       plan: { days: def.dates.map(toDay), rules: structuredClone(def.rules), finalRules: structuredClone(def.finalRules || def.rules),
         maxGrade: def.maxGrade || 3, source: def.source, note: profile.note, profileLabel: profile.label,sourceYear:2026 } };
     state.comps[comp.id] = comp;
+    if (def.stages) { // 段のある大会: 強さの順位から、直接入る学校を決める
+      const plan = planStaged(state, def, participants);
+      comp.plan.entries = plan.entries; comp.plan.stageInfo = []; // 段の名前（1次予選・2次予選…）。同じ名前が続く段は1つにまとめる
+      let from = 0;
+      def.stages.forEach((st, i) => {
+        const last = comp.plan.stageInfo.at(-1);
+        if (last && last.name === def.stageNames[i]) last.rounds += st.rounds;
+        else comp.plan.stageInfo.push({ name: def.stageNames[i], from, rounds: st.rounds, blocks: st.type === 'blocks' });
+        from += st.rounds;
+      });
+      cupRound(state, comp, plan.firstSlots);
+      continue;
+    }
     const shuffled = draw(state, participants, comp.id);
     const size = 2 ** Math.ceil(Math.log2(shuffled.length));
     const byes = size - shuffled.length, slots = [];

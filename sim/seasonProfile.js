@@ -37,12 +37,22 @@ export const TEST_PROFILE = {
 // 総体・選手権は170校のトーナメント（8回戦・1回戦は不戦勝が多い）、新人戦は64校（6回戦）。日程は試験用の仮置き。
 export const KANAGAWA_REAL = {
   ...TEST_PROFILE,
-  id: 'kanagawa-real170-v1', label: '実在校名170校の検証版', schoolCount: 170, realSchools: true,
-  // 県リーグの段（1組10校）。K1・K2 は1組、K3 以下は地区別の組。年度末に昇降格（sim/leagueTiers.js）。
+  id: 'kanagawa-real178-v1', label: '実在校名178校の検証版', schoolCount: 178, realSchools: true,
+  // 県リーグの段（1組10校）。K1・K2 は1組、K3 以下は地区別の組。年度末に昇降格（sim/leagueTiers.js）。リーグに入りきらない学校はリーグ外。
   tiers: [{code:'K1',blocks:1},{code:'K2',blocks:1},{code:'K3',blocks:2},{code:'K4',blocks:3},{code:'K5',blocks:4},{code:'K6',blocks:6}],
+  // 県リーグの日程は、総体・選手権の日と重ならないようにずらした仮置き
+  leagueDates: [[4,11],[4,26],[5,9],[5,23],[6,3],[6,24],[7,4],[7,18],[8,1],[8,15],[8,29],[9,12],[9,19],[10,3],[10,17],[11,14],[11,28],[12,19]],
   cups: [
-    { ...TEST_PROFILE.cups[0], name: '総体県予選（検証版）', size: 170, dates: [[4,4],[4,12],[4,18],[4,29],[5,10],[5,30],[6,14],[6,17]] },
-    { ...TEST_PROFILE.cups[1], name: '選手権県予選（検証版）', size: 170, dates: [[5,2],[5,4],[5,16],[6,13],[6,27],[9,27],[10,24],[11,8]] },
+    // 総体県予選: 1次予選（10ブロック・3回戦）→ 2次予選（10ブロック・3回戦）→ 決勝トーナメント（64校・6回戦）。校数の配分は推定（出典は docs/調査_神奈川の地区予選_2026-11-22.md）
+    { ...TEST_PROFILE.cups[0], name: '総体県予選（検証版）',
+      stages: [{type:'blocks',n:10,rounds:3},{type:'blocks',n:10,rounds:3,direct:60},{type:'seeded',rounds:6,direct:54}],
+      stageNames: ['1次予選','2次予選','決勝トーナメント'],
+      dates: [[4,5],[4,12],[4,19],[4,29],[5,3],[5,10],[5,30],[5,31],[6,6],[6,7],[6,14],[6,17]] },
+    // 選手権県予選: 1次予選（20ブロック・3回戦）→ 2次予選（6回戦。総体の成績上位は2・3回戦から登場）。実際の組合せ表（令和8年度）に基づく
+    { ...TEST_PROFILE.cups[1], name: '選手権県予選（検証版）',
+      stages: [{type:'blocks',n:20,rounds:3},{type:'entry',rounds:1,direct:20},{type:'entry',rounds:1,direct:6},{type:'entry',rounds:1,direct:3},{type:'adjacent',rounds:3}],
+      stageNames: ['1次予選','2次予選','2次予選','2次予選','2次予選'],
+      dates: [[6,13],[6,20],[6,27],[9,27],[10,4],[10,18],[10,24],[11,3],[11,8]] },
     { ...TEST_PROFILE.cups[2], name: '新人戦・県（検証版）', size: 64, dates: [[9,5],[9,13],[10,10],[10,31],[11,21],[12,6]] }
   ],
   note: '検証用の日程・参加数・方式です。校名は実在校ですが、強さはイメージで、県の実際の組合せ・成績ではありません。'

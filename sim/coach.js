@@ -1,7 +1,7 @@
 import {calendar,dayFromDate} from './clock.js';
 import {ownPlayers,roleScore,isActivePlayer,primaryPosition,POSITIONS} from './players.js';
 import {baseSetup} from './friendly.js';
-import {seasonCompetitions,isOwnMatch,powerOf,winnerOf,ensureWinterCompetitions} from './competitions.js';
+import {seasonCompetitions,isOwnMatch,powerOf,winnerOf,roundLabel,ensureWinterCompetitions} from './competitions.js';
 import {trainingFatigueFactor,abilityFatigueFactor,isWinterBreak} from './training.js';
 import {RULES} from '../data/rules.js';
 import {isCampDay} from './clubActivities.js';
@@ -44,8 +44,7 @@ export function competitionProgress(state,comp) {
   if(!own.some(m=>m.res))return comp.rounds.some(round=>round.some(id=>state.matches[id]?.res))?'初戦待ち':'未開幕';
   const latest=own.sort((a,b)=>b.round-a.round)[0];
   if(!latest)return '対戦未定';
-  const left=comp.plan.days.length-latest.round;
-  const stage=left===0?'決勝':left===1?'準決勝':left===2?'準々決勝':`${latest.round}回戦`;
+  const stage=roundLabel(comp,latest.round);
   return `${stage}${latest.res&&winnerOf(latest)!==state.ownSchool?'敗退':'進出'}`;
 }
 const monday=day=>day-(calendar(day).weekday+6)%7;

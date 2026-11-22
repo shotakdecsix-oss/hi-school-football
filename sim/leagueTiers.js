@@ -26,7 +26,7 @@ function splitBlocks(state, ids, blocks) {
   return out;
 }
 const capacity = profile => profile.tiers.map(t => t.blocks * TIER_SIZE);
-export function hasTiers(profile) { return Array.isArray(profile?.tiers) && capacity(profile).reduce((a, b) => a + b, 0) === profile.schoolCount; }
+export function hasTiers(profile) { return Array.isArray(profile?.tiers) && capacity(profile).reduce((a, b) => a + b, 0) <= profile.schoolCount; }
 function setTier(state, ids, tier, blocks) {
   splitBlocks(state, ids, blocks).forEach((list, b) => list.forEach(id => { state.schools[id].tier = tier; state.schools[id].block = b; }));
 }
@@ -37,8 +37,9 @@ export function assignInitialTiers(state, profile, teams) {
   const members = cap.map(() => []);
   members[ownTier].push(state.ownSchool);
   let t = 0;
-  for (const id of others) { while (members[t].length >= cap[t]) t++; members[t].push(id); }
+  for (const id of others) { while (t < cap.length && members[t].length >= cap[t]) t++; if (t < cap.length) members[t].push(id); }
   members.forEach((ids, tier) => setTier(state, ids, tier, profile.tiers[tier].blocks));
+  for (const id of others.slice(cap.reduce((a, b) => a + b, 0) - 1)) { state.schools[id].tier = -1; state.schools[id].block = 0; } // リーグに入りきらない学校（リーグ外）
 }
 export function blockTeams(state, profile, tier, block) {
   return Object.values(state.schools).filter(s => s.tier === tier && s.block === block && !s.nationalGuest).map(s => s.id)

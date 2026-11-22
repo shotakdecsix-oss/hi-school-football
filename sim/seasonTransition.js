@@ -58,16 +58,20 @@ export function startNextSeason(state) {
   next.club.actions={day:next.clock.day,slots:[]};
   // 週予定・パターン・端数・未決済の練習ポイントは保持。過去の試合入力も変更しない。
   const profile=profileOfState(next);
+  let leagueNotice=null;
   if(hasTiers(profile)){ // 県リーグの昇降格（自校の組は実際の順位表、他の組は簡易結果）
     const lg=seasonCompetitions(next,year).find(c=>c.code==='league'&&c.tier!==undefined),me=next.schools[next.ownSchool];
     if(lg&&lg.status==='complete'){
       const before=tierName(profile,lg.tier,lg.block),rank=lg.table.findIndex(r=>r[0]===next.ownSchool)+1;
-      promoteRelegate(next,profile,year,lg);
-      next.archive.records[`league:${year}`]={from:before,rank,to:tierName(profile,me.tier,me.block),move:me.tier<lg.tier?'up':me.tier>lg.tier?'down':'stay'};
+      const moves=promoteRelegate(next,profile,year,lg),rec={from:before,rank,to:tierName(profile,me.tier,me.block),move:me.tier<lg.tier?'up':me.tier>lg.tier?'down':'stay'};
+      next.archive.records[`league:${year}`]=rec;
+      // 上位リーグの入れ替え（K1の昇格校・降格校）も知らせる
+      leagueNotice={year,...rec,k1Up:moves.filter(m=>m[2]===0).map(m=>m[0]),k1Down:moves.filter(m=>m[1]===0).map(m=>m[0])};
     }
   }
   let prepared=createSeason(next,profile);
   prepared=saveBaseSetup(prepared,baseSetup(prepared));
+  if(leagueNotice)addGenerationNotice(prepared,'league',leagueNotice,false);
   addGenerationNotice(prepared,'generation',{year:year+1,graduates,entrants,recruited:recruited.joined});
   return prepared;
 }

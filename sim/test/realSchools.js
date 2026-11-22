@@ -61,5 +61,7 @@ console.log('OK realSchools');
   assert.equal(Object.keys(sizes2).length, 17); assert.ok(Object.values(sizes2).every(n => n === 10));
   const rec = w.archive.records['league:2026'];
   assert.ok(rec && ['up', 'down', 'stay'].includes(rec.move), JSON.stringify(rec));
+  const note = w.inbox.find(e => e.kind === 'league');
+  assert.ok(note && note.params.year === 2026 && note.params.to === rec.to && note.need === false && Array.isArray(note.params.k1Up), '昇降格のお知らせ');
   console.log('OK leagueTiers', own0, rec);
 }

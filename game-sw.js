@@ -1,6 +1,6 @@
 // オフライン資産を変更したら node sim/test/refreshPwa.js を実行する。
 // BEGIN ASSETS
-const VERSION='141d54182536c39e';
+const VERSION='48089ec0c2c11f2d';
 const ASSETS=[
   "data/cues.js",
   "data/faceparts.js",
@@ -53,10 +53,13 @@ const ASSETS=[
   "sim/coach.js",
   "sim/competitions.js",
   "sim/demo.js",
+  "sim/fitnessPlanning.js",
   "sim/friendly.js",
   "sim/generation.js",
   "sim/growthTracking.js",
   "sim/injuries.js",
+  "sim/matchPlans.js",
+  "sim/matchReadout.js",
   "sim/matchSession.js",
   "sim/matchWorker.js",
   "sim/materials.js",
@@ -90,6 +93,7 @@ const ASSETS=[
   "ui/dashboard.css",
   "ui/dashboard.js",
   "ui/deployInfo.js",
+  "ui/fitnessPlanning.js",
   "ui/focusPicker.js",
   "ui/game.css",
   "ui/growthChart.js",
@@ -97,10 +101,13 @@ const ASSETS=[
   "ui/icons/game-512.png",
   "ui/interactionHistory.js",
   "ui/match3d.js",
+  "ui/matchFitness.js",
+  "ui/matchPlans.js",
   "ui/matchStrength.js",
   "ui/matches.css",
   "ui/matches.js",
   "ui/personalInstr.js",
+  "ui/pitchNames.js",
   "ui/playerActions.js",
   "ui/playerMood.js",
   "ui/players.css",
@@ -114,6 +121,7 @@ const ASSETS=[
   "ui/seasonReview.js",
   "ui/start.js",
   "ui/startGame.js",
+  "ui/substitutions.js",
   "ui/tactics.js",
   "ui/training.css",
   "ui/training.js",

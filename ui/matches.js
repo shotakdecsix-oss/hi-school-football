@@ -1,10 +1,9 @@
-import {TacticControls,LineupEditor} from './tactics.js';
+import {TacticControls,LineupEditor,TenPlayerZones} from './tactics.js';
 import {html,useState,useEffect,useRef} from './vendor/preact-htm.js';
 import {normTactics} from '../data/tactics.js';
 import {ENGINE_VERSION} from '../engine/consts.js';
 import {baseSetup,slotPositions,replayInput,hasStartingEleven} from '../sim/friendly.js';
 import {commentary,HZ,EVENT,manOfTheMatch} from '../sim/matchSession.js';
-import {starsLabel} from '../sim/playerPresentation.js';
 import {hashStr} from '../engine/core/rng.js';
 import {Portrait} from './portrait.js';
 import {dateLabel} from '../sim/clock.js';
@@ -13,7 +12,12 @@ import {dueMatch,nextOwnMatch,eligibleFor,prepareOfficial,opponentId} from '../s
 import {schoolDisplayName} from '../sim/coach.js';
 import {MatchStrength} from './matchStrength.js';
 import {PersonalInstructions} from './personalInstr.js';
-import {Pitch3D,load3d,save3d} from './match3d.js';
+import {Pitch3D} from './match3d.js';
+import {SubstitutionPanel} from './substitutions.js';
+import {SetPieces} from './matchPlans.js';
+import {FitnessPlanning} from './fitnessPlanning.js';
+import {usePreference} from './preferences.js';
+import {MatchFitness} from './matchFitness.js';
 
 const timeLabel=tick=>`${Math.floor(tick/HZ/60)}:${String(Math.floor(tick/HZ)%60).padStart(2,'0')}`;
 export function MatchSummary({state,record,onClose}) {
@@ -41,8 +45,8 @@ export function MatchesHub({state,busy,onStart,onSchedule,fixtureId:chosen}) {
   const eligible=eligibleFor(state,fixture),[setup,setSetup]=useState(()=>baseSetup(state,eligible)),[tab,setTab]=useState(fixture?.day<=state.clock.day?'スタメン':'相手'),[notice,setNotice]=useState('');
   const practice=fixture&&state.comps[fixture.comp].code==='friendly',ready=fixture&&fixture.day<=state.clock.day;
   const complete=hasStartingEleven(setup.selection);
-  return html`<main class="coach-screen match-preparation"><header class="screen-tabs"><div class="match-tabs">${['相手','スタメン','当日指示','個人指示'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}>${t}</button>`)}</div><button class="primary" disabled=${busy||!ready||!complete} onClick=${()=>{try{const confirmed={...setup,selection:setup.selection.filter(Boolean)};const session=prepareOfficial(state,confirmed,fixture.id);session.practice=!!practice;onStart(session,confirmed);}catch(e){setNotice(e.message);}}}>${practice?'練習試合を始める':'公式戦を始める'}</button></header><div class="screen-body">
-    ${tab==='スタメン'?html`<${LineupEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} eligible=${eligible} matchDay=${true}/>`:tab==='個人指示'?html`<${PersonalInstructions} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='当日指示'?html`<${TacticControls} value=${setup.tactics} disabled=${busy} onChange=${tactics=>setSetup({...setup,tactics})}/>`:fixture?html`<section class="opponent-preview"><div><span class="eyebrow">${practice?'PRACTICE MATCH':'OFFICIAL MATCH'}</span><h2>${schoolDisplayName(state,opponentId(state,fixture))}</h2><p>${dateLabel(fixture.day)} · ${state.comps[fixture.comp].name}</p><strong>${ready?'今日の試合':`あと${fixture.day-state.clock.day}日`}</strong><p>${fixture.rules.half}分ハーフ ${fixture.rules.ko?'延長・PKは大会規定による':'引き分けあり'}</p><small>当日の変更はこの試合だけ。ベース設定は「戦術」で保存します。</small></div><${MatchStrength} state=${state} fixture=${fixture} setup=${setup}/></section>`:html`<section class="empty-state"><h2>次の試合は未定です</h2><p>大会・日程で予定と練習試合の頻度を確認できます。</p><button onClick=${onSchedule}>大会・日程へ</button></section>`}
+  return html`<main class="coach-screen match-preparation"><header class="screen-tabs"><div class="match-tabs">${['相手','スタメン','体調','当日指示','10人配置','セットプレー','個人指示'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}>${t}</button>`)}</div><button class="primary" disabled=${busy||!ready||!complete} onClick=${()=>{try{const confirmed={...setup,selection:setup.selection.filter(Boolean)};const session=prepareOfficial(state,confirmed,fixture.id);session.practice=!!practice;onStart(session,confirmed);}catch(e){setNotice(e.message);}}}>${practice?'練習試合を始める':'公式戦を始める'}</button></header><div class="screen-body">
+    ${tab==='スタメン'?html`<${LineupEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} eligible=${eligible} matchDay=${true}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='当日指示'?html`<${TacticControls} value=${setup.tactics} disabled=${busy} onChange=${tactics=>setSetup({...setup,tactics})}/>`:fixture?html`<section class="opponent-preview"><div><span class="eyebrow">${practice?'PRACTICE MATCH':'OFFICIAL MATCH'}</span><h2>${schoolDisplayName(state,opponentId(state,fixture))}</h2><p>${dateLabel(fixture.day)} · ${state.comps[fixture.comp].name}</p><strong>${ready?'今日の試合':`あと${fixture.day-state.clock.day}日`}</strong><p>${fixture.rules.half}分ハーフ ${fixture.rules.ko?'延長・PKは大会規定による':'引き分けあり'}</p><small>当日の変更はこの試合だけ。ベース設定は「戦術」で保存します。</small></div><${MatchStrength} state=${state} fixture=${fixture} setup=${setup}/></section>`:html`<section class="empty-state"><h2>次の試合は未定です</h2><p>大会・日程で予定と練習試合の頻度を確認できます。</p><button onClick=${onSchedule}>大会・日程へ</button></section>`}
     <p class="inline-notice" role="status">${complete?notice:'試合を始めるにはスタメン11人を選んでください'}</p></div></main>`;
 }
 
@@ -76,7 +80,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const onReplay = on => { if (on) { rpWas.current = runningRef.current; setRunning(false); } else if (rpWas.current) { rpWas.current = false; setRunning(true); } }; // 3Dのリプレイ中は試合を止める
   const [error, setError] = useState(''), [status, setStatus] = useState(replay ? '記録を照合中…' : 'キックオフの準備中…');
   const [speed, setSpeed] = useState(60), [stops, setStops] = useState({ [EVENT.GOAL]: true, [EVENT.HALF]: true });
-  const [autoWatch,setAutoWatch]=useState(true),[chanceSpeed,setChanceSpeed]=useState(2),[mode3d,setMode3d]=useState(()=>load3d('on','0')==='1');
+  const [autoWatch,setAutoWatch]=useState(true),[chanceSpeed,setChanceSpeed]=useState(2),[mode3d,setMode3d]=usePreference('match.3d',false,{legacy:'fb3d:on',parse:v=>v==='1'?true:v==='0'?false:null,valid:v=>typeof v==='boolean'});
   const [minute, setMinute] = useState(''), [panel, setPanel] = useState('実況');
   const [max, setMax] = useState(false);
   const toggleMax = on => { setMax(on); try { const d = document, el = d.documentElement; if (on) el.requestFullscreen?.().catch(() => {}); else if (d.fullscreenElement) d.exitFullscreen?.().catch(() => {}); } catch {} };
@@ -144,40 +148,31 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     finally { locked.current = false; setBusy(false); }
   }
   const f = view?.frame, log = view ? commentary(view.input, view.events) : [];
-  const currentPlayers = view?.players[0] || session.input.teams[0].players;
-  const reserved = view?.input.changes.filter(c => c.type === 'sub' && c.k === 0) || [];
   const shots = view?.shots || record?.own.sum.st.shots || [0, 0];
   const savedScore = record ? record.own.selfAway ? [record.res.a,record.res.h] : [record.res.h,record.res.a] : [0,0];
   const score = f?.score || savedScore;
-  const ratedBench=session.input.teams[0].bench.map((p,i)=>({p,i})).sort((a,b)=>(ratings?.[b.p.id]?.stars??0)-(ratings?.[a.p.id]?.stars??0));
-  const benchStats=stats?.get(session.input.teams[0].bench[subBench]?.id);
   const canIntervene = !!view && !running && !busy && !view.finished && f.half !== 5 && !replay;
   // 既存actorsSvgはスロット番号表示。図の数字をSVGのtextContentとして重ねる。
   let pitch = f ? actorsSvg(f, false, { colors: session.colors }) : '';
   if (f) { let i = 0; pitch = pitch.replace(/(<text\b[^>]*>)[^<]*(<\/text>)/g, (_, a, b) => a + view.players[Math.floor(i / 11)][i++ % 11].no + b); }
-  return html`<main class=${`match-screen${max?' pitch-max':''}`}>
+  return html`<main class=${`match-screen${max?' pitch-max':''}${panel==='交代'?' substitution-open':''}`}>
     <header class="match-score"><span class="match-title" title=${session.title || '練習試合'}>${replay ? '記録再生' : session.title || '練習試合'}${rules.ko ? '（仮規定）' : ''}</span><strong><span class="home-dot" style=${session.colors?`color:${session.colors[0].shirt}`:null}>●</span> 自校 ${score[0]} - ${score[1]} 相手 <span class="away-dot" style=${session.colors?`color:${session.colors[1].shirt}`:null}>●</span></strong><span class="match-clock">${f ? f.half === 5 ? 'PK戦' : timeLabel(f.t) : '―'} ${f?.half === 5 ? `${f.pk.join('-')} ` : ''}${view?.finished ? '終了' : running ? view?.chance?'チャンス ×'+view.watchSpeed:'進行中' : '停止'}</span>
       <select aria-label="再生速度" value=${speed} onChange=${e => setSpeed(+e.currentTarget.value)}>${[1, 2, 5, 10, 30, 60, 180, 600].map(n => html`<option value=${n}>×${n}</option>`)}</select></header>
     <section class="match-pitch">${mode3d&&f?html`<${Pitch3D} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${session.colors} players=${view.players} onReplay=${onReplay}/>`:html`<svg viewBox=${VIEWBOX} role="img" aria-label="試合の2Dピッチ" preserveAspectRatio="xMidYMid meet"><g dangerouslySetInnerHTML=${{ __html: pitchSvg() + pitch }} /></svg>`}
-      ${f?html`<button class="pitch-mode" aria-label=${mode3d?'2D表示に切り替え':'3D表示に切り替え'} onClick=${()=>{const n=!mode3d;setMode3d(n);save3d('on',n?'1':'0');}}>${mode3d?'2D':'3D'}</button>`:null}
+      ${f?html`<button class="pitch-mode" aria-label=${mode3d?'2D表示に切り替え':'3D表示に切り替え'} onClick=${()=>{const n=!mode3d;setMode3d(n);}}>${mode3d?'2D':'3D'}</button>`:null}
       ${f?html`<button class="pitch-full" aria-label=${max?'画面最大を終了':'ピッチを画面最大にする'} onClick=${()=>toggleMax(!max)}>${max?'縮小':'⛶'}</button>`:null}
       ${max&&f?html`<div class="pitch-max-bar"><strong>${score[0]} - ${score[1]}</strong><small>${timeLabel(f.t)}</small>${view&&!view.finished?html`<select aria-label="再生速度" value=${speed} onChange=${e => setSpeed(+e.currentTarget.value)}>${[1, 2, 5, 10, 30, 60, 180, 600].map(n => html`<option value=${n}>×${n}</option>`)}</select><button class="primary" disabled=${busy&&!running} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running?'⏸ 止める':'▶ 再開'}</button>`:null}</div>`:null}
       ${f?.own >= 0 ? html`<div class="ball-holder">ボール保持：${view.players[Math.floor(f.own / 11)][f.own % 11].no} ${view.players[Math.floor(f.own / 11)][f.own % 11].name}</div>` : null}
       ${!f && record ? html`<div class="summary-overlay"><h2>${score.join(' - ')}</h2><p>${record.res.pk ? `PK ${record.res.pk.join('-')}（ホーム・アウェイ順）` : ''}</p><p>保存された試合結果</p></div>` : null}
     </section>
-    <aside class="match-side"><div class="match-tabs">${['実況', '指示', '交代', '停止'].map(p => html`<button aria-pressed=${panel === p} onClick=${() => { setRunning(false); setPanel(p); }}>${p}</button>`)}</div>
-      <div class="match-panel">
-      ${panel === '実況' ? html`<p>シュート ${shots[0]} - ${shots[1]}</p><p class="muted">パス・保持率：未確認</p>
+    <aside class="match-side"><div class="match-tabs">${['実況', '体力', '指示', '交代', '停止'].map(p => html`<button aria-pressed=${panel === p} onClick=${() => { setRunning(false); setPanel(p); }}>${p}</button>`)}</div>
+      <div class=${`match-panel${panel==='交代'?' sub-panel':''}`}>
+      ${panel === '体力' ? html`<${MatchFitness} view=${view} onChoose=${slot=>{setRunning(false);setSubSlot(slot);setPanel('交代');}}/>` : panel === '実況' ? html`<p>シュート ${shots[0]} - ${shots[1]}</p><p class="muted">パス・保持率：未確認</p>
         <ol class="commentary">${(view ? log : commentary(session.input, record?.own.sum.ev || [])).slice().reverse().map(e => html`<li class=${e.type === EVENT.GOAL ? 'notice' : ''}><time>${timeLabel(e.t)}</time> ${e.text}</li>`)}</ol>` : panel === '指示' ? html`
           <p class="muted">停止中に変更して適用します。PK戦中の変更はできません。試合中の陣形変更は後で追加します。</p><${TacticControls} value=${tactics} disabled=${!canIntervene} onChange=${setTactics} /><button class="primary" disabled=${!canIntervene} onClick=${() => request('tactics', { tactics }, 'チーム指示を変更しました')}>指示を適用</button>` : panel === '交代' ? html`
-          <p>交代は次の中断で実行します。</p><p class="muted">予約を含め ${reserved.length}/${f?.half >= 3 && f.half !== 5 ? 6 : 5}人 · 通常3機会、延長は追加1人・1機会</p>
-          <label>下げる選手<select aria-label="下げる選手" value=${subSlot} disabled=${!canIntervene} onChange=${e => setSubSlot(+e.currentTarget.value)}>${currentPlayers.map((p, i) => html`<option value=${i}>${slotPositions(session.input.teams[0].formation)[i]} ${p.no} ${p.name}</option>`)}</select></label>
-          <label>入れる控え<select aria-label="入れる控え" value=${subBench} disabled=${!canIntervene} onChange=${e => setSubBench(+e.currentTarget.value)}>${ratedBench.map(({p,i}) => html`<option value=${i} disabled=${reserved.some(c => c.bench === i)}>${p.no} ${p.name} ${starsLabel(ratings?.[p.id]?.stars)}${persons?.[p.id]?.grade?` ${persons[p.id].grade}年`:''}${reserved.some(c => c.bench === i) ? '（予約・出場済）' : ''}</option>`)}</select></label>
-          ${stats?html`<p class="muted">今季の公式戦 ${benchStats?.apps??0}試合 · ${benchStats?.min??0}分 · ${benchStats?.g??0}得点 · ${benchStats?.a??0}アシスト</p>`:null}
-          <button class="primary" disabled=${!canIntervene||!session.input.teams[0].bench.length} onClick=${() => request('sub', { slot: subSlot, bench: subBench }, '交代を予約しました。次の中断で入ります。')}>交代を予約</button>
-          ${reserved.map(c => html`<p class="muted">${timeLabel(c.t)} ${session.input.teams[0].bench[c.bench].name}：${view.events.some(e => e[1] === EVENT.SUB && e[2] === 0 && e[3] === c.slot && e[4] === c.bench) ? '処理済（実況を確認）' : '次の中断待ち'}</p>`)}` : html`
+          <${SubstitutionPanel} session=${session} view=${view} persons=${persons} ratings=${ratings} stats=${stats} slot=${subSlot} bench=${subBench} onSlot=${setSubSlot} onBench=${setSubBench} onReserve=${() => request('sub', { slot: subSlot, bench: subBench }, '交代を予約しました。次の中断で入ります。')} canIntervene=${canIntervene} onBack=${() => setPanel('実況')} error=${error}/>` : html`
           <label class="stop-row"><input type="checkbox" checked=${autoWatch} onChange=${e=>setAutoWatch(e.currentTarget.checked)}/>チャンスだけ低速</label><label>チャンス速度<select aria-label="チャンス速度" value=${chanceSpeed} onChange=${e=>setChanceSpeed(+e.currentTarget.value)}><option value="1">×1</option><option value="2">×2</option></select></label><p class="muted">シュート・PKの3秒前から2秒後を低速で観戦します。通常の速さは上の倍率で設定。</p><p>自動停止する場面</p>${[[EVENT.GOAL, 'ゴール'], [EVENT.SHOT, 'シュート'], [EVENT.HALF, 'ハーフタイム']].map(([id, text]) => html`<label class="stop-row"><input type="checkbox" checked=${!!stops[id]} onChange=${e => setStops({ ...stops, [id]: e.currentTarget.checked })} />${text}</label>`)}
-          <label>指定時間（分）<input aria-label="指定時間（分）" type="number" min="1" max=${maxMinute} step="1" value=${minute} onInput=${e => { const n = +e.currentTarget.value; setMinute(e.currentTarget.value === '' ? '' : String(Math.max(1, Math.min(maxMinute, Math.round(n || 1))))); }} /></label><p class="muted">現在より先の時刻で停止します。</p>`}
+          <label>指定時間（分）<select aria-label="指定時間（分）" value=${minute} onChange=${e=>setMinute(e.currentTarget.value)}><option value="">指定なし</option>${Array.from({length:Math.floor(maxMinute/5)},(_,i)=>(i+1)*5).map(n=>html`<option value=${String(n)} disabled=${!!f&&n*1200<=f.t}>${n}分</option>`)}</select></label><p class="muted">現在より先の時刻で停止します。</p>`}
       </div>
     </aside>
     <footer class="match-bottom"><div role="status" class=${error ? 'error' : 'muted'}>${error || (busy ? '計算・保存中…' : status)}${view?.finished ? html`<br/>計算 ${view.computeMs.toFixed(0)} ms（描画・通信を除く）` : null}</div>

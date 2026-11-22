@@ -5,7 +5,7 @@ import { normTactics } from '../data/tactics.js';
 import { validMatchInput } from './friendly.js';
 
 // 公開イベントの番号（engine/consts.jsの記録形式）。内部のF/Nは読まない。
-export const EVENT = { GOAL: 1, SHOT: 2, HALF: 4, FULL: 5, SAVE: 6, ET: 7, PK: 8, PKK: 9, SUB: 10 };
+export const EVENT = { GOAL: 1, SHOT: 2, HALF: 4, FULL: 5, SAVE: 6, ET: 7, PK: 8, PKK: 9, SUB: 10, CARD: 14 };
 export const HZ = 20;
 export function manOfTheMatch(input,events) {
   const lineups=input.teams.map(t=>t.players.slice()), contributions=new Map(), goals=[0,0];
@@ -45,6 +45,7 @@ export function commentary(input, events) {
     if (type === EVENT.GOAL) text = `${k === 0 ? '自校' : '相手'}のゴール！ ${name(e[3])}${e[5] ? '（オウンゴール）' : ''}`;
     if (type === EVENT.SHOT) text = `${name(e[3])}がシュート`;
     if (type === EVENT.SAVE) text = 'GKがシュートを防いだ';
+    if (type === EVENT.CARD) text = `${name(e[3])}：${e[4]===1?'警告':e[4]===3?'2枚目の警告で退場':'退場'}`;
     if (type === EVENT.HALF) text = '前半終了。ハーフタイム';
     if (type === EVENT.FULL) text = '試合終了';
     if (type === EVENT.ET) text = '同点。延長戦に入ります';

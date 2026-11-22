@@ -31,6 +31,8 @@ export const MENUS = {
 };
 export const INTENSITIES = { light: { name:'軽め', gain:.65, load:.65 }, normal:{ name:'通常',gain:1,load:1 }, hard:{ name:'強め',gain:1.15,load:1.8 } };
 const clamp = (v,lo,hi) => Math.max(lo,Math.min(hi,v));
+export const REST_RECOVERY=32, MATCH_PLAYED_RECOVERY=4, MATCH_UNUSED_RECOVERY=16;
+export const matchFatigueIncrease=minutes=>Math.round(44*minutes/90);
 const defaults = ['basic','pass','rest','defense','tactics','scrimmage','rest']; // 月〜日
 const validEntry = e => !!e && Object.hasOwn(MENUS,e.menu) && Object.hasOwn(INTENSITIES,e.intensity) &&
   e.menu!=='camp' &&
@@ -162,9 +164,9 @@ export function processTrainingDay(state,day) {
   for (const p of ownPlayers(state)) {
     const progress=t.progress[p.id], cond=p.play.cond;
     if(isActivePlayer(p))ensureDevelopment(state,p);
-    if(!isActivePlayer(p)){cond.fatigue=clamp(cond.fatigue-32,0,100);continue;}
-    if (entry.menu==='match') cond.fatigue=clamp(cond.fatigue-(progress.matchDay===day ? 4 : 16),0,100);
-    else if(restIds.has(p.id)||injured(p,day))cond.fatigue=clamp(cond.fatigue-32,0,100);
+    if(!isActivePlayer(p)){cond.fatigue=clamp(cond.fatigue-REST_RECOVERY,0,100);continue;}
+    if (entry.menu==='match') cond.fatigue=clamp(cond.fatigue-(progress.matchDay===day ? MATCH_PLAYED_RECOVERY : MATCH_UNUSED_RECOVERY),0,100);
+    else if(restIds.has(p.id)||injured(p,day))cond.fatigue=clamp(cond.fatigue-REST_RECOVERY,0,100);
     else {
       const quality=trainingFatigueFactor(cond.fatigue)*moodTrainingFactor(p,day), work=.5+p.pers.work/100;
       const focus=focusKeys(p.play.focus,p).map(key=>AB[key]);
@@ -182,7 +184,7 @@ export function processTrainingDay(state,day) {
         },0);
         progress.points[k]+=Math.round(weight*100*quality*work*timing*room*(p.play.development?1.65:1));
       }
-      const load=parts.reduce((sum,e)=>sum+(e.menu==='rest'?-32:Math.round(MENUS[e.menu].load*INTENSITIES[e.intensity].load*2)-4)/2,0);
+      const load=parts.reduce((sum,e)=>sum+(e.menu==='rest'?-REST_RECOVERY:Math.round(MENUS[e.menu].load*INTENSITIES[e.intensity].load*2)-4)/2,0);
       cond.fatigue=clamp(cond.fatigue+load,0,100);
       const effort=parts.reduce((sum,e)=>sum+(e.menu==='rest'?0:INTENSITIES[e.intensity].load/2),0);
       if(effort>0)participants.push([p.id,effort]);
@@ -286,7 +288,7 @@ export function recordTrainingMatch(state,result) {
     if(!p)continue;
     for(const key of Object.keys(emptyMatchStats()))p.play.season[key]+=stats[key];
     if(!stats.apps)continue;
-    p.play.cond.fatigue=clamp(p.play.cond.fatigue+Math.round(44*minutes/90),0,100);
+    p.play.cond.fatigue=clamp(p.play.cond.fatigue+matchFatigueIncrease(minutes),0,100);
     if(progress.matchDay!==state.clock.day) {progress.matchDay=state.clock.day;progress.dayMinutes=0;}
     const credit=Math.max(0,Math.min(minutes,90-progress.dayMinutes,180-progress.weekMinutes));
     progress.dayMinutes+=credit; progress.weekMinutes+=credit;

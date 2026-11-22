@@ -70,3 +70,86 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .pitch-max-bar strong { font-size: 18px; font-variant-numeric: tabular-nums; }
 .pitch-max-bar select, .pitch-max-bar button { min-height: 40px; padding: 2px 10px; font: inherit; font-size: 14px; }
 .match-screen.pitch-max .pitch3d-hint { bottom: 64px; }
+
+/* 交代中はピッチの領域も使い、一覧と2人の比較を同じ配置で見せる。 */
+.match-score { grid-row: 1; }
+.match-pitch { grid-column: 1; grid-row: 2; }
+.match-side { grid-column: 2; grid-row: 2; }
+.match-bottom { grid-row: 3; }
+.match-screen.substitution-open .match-side { grid-column: 1 / -1; grid-row: 1 / -1; margin: 6px; z-index: 5; }
+.match-screen.substitution-open .match-score, .match-screen.substitution-open .match-bottom, .match-screen.substitution-open .match-tabs { display: none; }
+.match-panel.sub-panel { padding: 0; overflow: hidden; }
+.substitution-panel { height: 100%; min-height: 0; display: flex; flex-direction: column; font-size: 12px; }
+.sub-toolbar, .sub-reserve { flex: none; display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 5px 10px; background: #142c21; }
+.sub-toolbar small { margin-left: 10px; color: #afc2b6; }
+.substitution-panel button { min-height: 44px; }
+.sub-toolbar button, .sub-card-title button { white-space: nowrap; }
+.sub-workbench { display: grid; grid-template-columns: minmax(190px, .7fr) minmax(0, 2fr); flex: 1; min-height: 0; }
+.sub-roster { min-height: 0; display: flex; flex-direction: column; border-right: 1px solid #344b42; }
+.sub-list-tabs { display: flex; flex: none; border-bottom: 1px solid #344b42; }
+.sub-list-tabs button { flex: 1; border: 0; border-radius: 0; background: transparent; }
+.sub-list-tabs button[aria-pressed=true] { color: #ffcf33; box-shadow: inset 0 -2px #ffcf33; }
+.sub-roster-scroll, .sub-detail { overflow: auto; min-height: 0; overscroll-behavior: contain; }
+.sub-roster-row { display: block; text-align: left; width: 100%; border: 0; border-bottom: 1px solid #344b42; border-radius: 0; padding: 6px 10px; background: transparent; color: inherit; }
+.sub-roster-row[aria-pressed=true] { background: #ffcf331c; box-shadow: inset 3px 0 #ffcf33; }
+.sub-roster-row:disabled { opacity: .6; }
+.sub-row-name b, .sub-row-name small { display: block; overflow-wrap: anywhere; }
+.sub-row-name small, .sub-roster-row > small { color: #afc2b6; font-size: 11px; }
+.sub-row-status { display: block; color: #ffce70; margin-top: 4px; }
+.sub-row-bottom { display: flex; gap: 8px; align-items: center; }
+.sub-row-bottom > small { flex: none; color: #afc2b6; font-size: 10px; }
+.sub-fitness.compact { flex: 1; min-width: 0; display: flex; gap: 4px; align-items: center; margin: 4px 0 0; }
+.sub-fitness.compact .sub-fitness-label { order: 2; flex: none; }
+.sub-fitness.compact .sub-fitness-label > span { display: none; }
+.sub-fitness.compact .sub-fitness-label b { font-size: 12px; }
+.sub-fitness.compact .sub-fitness-track { flex: 1; min-width: 15px; margin: 0; }
+.sub-detail { padding: 8px; }
+.sub-comparison { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: start; }
+.sub-player-card { min-width: 0; padding: 8px; border: 1px solid #49615a; border-radius: 10px; background: #0d1e16; }
+.sub-card-title { display: flex; justify-content: space-between; gap: 5px; align-items: center; }
+.sub-card-title h3 { margin: 0; font-size: 13px; }
+.sub-card-title button { font-size: 11px; padding: 4px 7px; }
+.sub-identity { display: flex; gap: 8px; align-items: center; margin-block: 6px; min-height: 48px; }
+.sub-identity svg { width: 40px; height: 48px; flex: none; }
+.sub-identity b, .sub-identity small { display: block; overflow-wrap: anywhere; }
+.sub-identity small { color: #afc2b6; font-size: 11px; }
+.sub-number { font-size: 24px; color: #ffcf33; }
+.sub-fitness { --fitness-color: #70d397; margin-block: 6px; }
+.sub-fitness[data-tone=medium] { --fitness-color: #f6c96c; }
+.sub-fitness[data-tone=low] { --fitness-color: #ff8c83; }
+.sub-fitness[data-tone=unknown] { --fitness-color: #8b9c91; }
+.sub-fitness-label { display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap; font-size: 11px; }
+.sub-fitness-label b { color: var(--fitness-color); font-size: 16px; margin-left: auto; font-variant-numeric: tabular-nums; }
+.sub-fitness-label small { color: #afc2b6; }
+.sub-fitness-track { height: 7px; background: #31463a; border-radius: 4px; overflow: hidden; margin-top: 3px; }
+.sub-fitness-track > span { display: block; height: 100%; background: var(--fitness-color); }
+.sub-effects, .sub-facts, .sub-abilities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 7px 0; gap: 5px 8px; }
+.sub-effects > div, .sub-facts > div, .sub-abilities > div { display: flex; justify-content: space-between; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid #e8f2e214; padding-bottom: 3px; }
+.substitution-panel dt { color: #afc2b6; font-size: 11px; }
+.substitution-panel dd { margin: 0; font-variant-numeric: tabular-nums; }
+.sub-abilities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sub-player-card h4 { margin: 10px 0 4px; font-size: 12px; }
+.sub-player-card h4 small { color: #afc2b6; font-size: 10px; font-weight: normal; }
+.sub-match-stats, .sub-player-card > p, .sub-trait { font-size: 11px; line-height: 1.5; }
+.sub-help, .sub-queue { color: #afc2b6; font-size: 11px; line-height: 1.5; margin: 10px 2px; }
+.substitution-panel summary { cursor: pointer; min-height: 44px; }
+.sub-reserve { border-top: 1px solid #49615a; }
+.sub-reserve > div { min-width: 0; line-height: 1.4; }
+.sub-reserve > button { flex: none; }
+@media (max-width: 750px) {
+  .sub-workbench { grid-template-columns: 180px minmax(0, 1fr); }
+  .sub-toolbar { gap: 5px; }
+  .sub-toolbar small { display: block; margin-left: 0; font-size: 10px; }
+  .sub-identity { gap: 4px; }
+  .sub-player-card { padding: 6px; }
+  .sub-comparison { gap: 5px; }
+  .sub-effects, .sub-facts { grid-template-columns: 1fr; }
+}
+
+.sub-list-sort {display:grid;gap:3px;padding:4px 8px;font-size:10px;flex:none;}
+.sub-list-sort select {width:100%;min-width:0;font-size:11px;}
+.match-fitness-row {padding-block:9px;border-bottom:1px solid #49615a;}
+.match-fitness-row b,.match-fitness-row small {display:block;}
+.match-fitness-row small {font-size:10px;color:#afc2b6;}
+.fitness-watch {display:grid;gap:4px;}
+.fitness-watch button {font-size:11px;text-align:left;padding:6px;}

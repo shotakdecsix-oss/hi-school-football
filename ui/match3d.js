@@ -1,24 +1,23 @@
 // 試合画面の3D表示（render/view3d.js を試合画面に載せる部品）。3D一式は、3Dに切り替えたときに初めて読み込む。
 import {html,useState,useEffect,useRef} from './vendor/preact-htm.js';
 
-const KEY = 'fb3d';
-export function load3d(k, d) { try { return localStorage.getItem(`${KEY}:${k}`) ?? d; } catch (_) { return d; } }
-export function save3d(k, v) { try { localStorage.setItem(`${KEY}:${k}`, String(v)); } catch (_) { /* 保存できなくても動く */ } }
+import {usePreference} from './preferences.js';
+import {pitchNames} from './pitchNames.js';
 
 // frame = 試合画面が受け取った最新のコマ。trail = その手前までの途中のコマ（早送りでもなめらかに見せる）。
 // 届いたコマを、次の返事が来るまでの時間（実測の平均）をかけて順に再生する。
 export function Pitch3D({ frame, trail, events, cues, colors, players, onReplay }) {
   const box = useRef(null), api = useRef(null);
   const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
-  const [cam, setCam] = useState(() => load3d('cam', 'tv')), [q, setQ] = useState(() => +load3d('q', '1') || 0);
+  const [cam, setCam] = usePreference('match.cam','tv',{legacy:'fb3d:cam',valid:v=>['auto','tv','high','low','goal','diag','full','coach','player','chase'].includes(v)}), [q, setQ] = usePreference('match.q',1,{legacy:'fb3d:q',parse:Number,valid:v=>Number.isInteger(v)&&v>=0&&v<=2});
   const camRef = useRef(cam), cb = useRef(onReplay), [rp, setRp] = useState(false), [goal, setGoal] = useState(false);
   cb.current = onReplay; // 親の関数は描画のたびに替わるので、最新のものを ref から呼ぶ
   useEffect(() => { api.current?.setEvents(events); }, [events, frame]); // エンジンのイベント記録を動き・自動カメラへ
   useEffect(() => { if (cues && cues.length) api.current?.addCues(cues); }, [cues]); // 選手の吹き出し（エンジンの演出キュー）
-  const [panel, setPanel] = useState(false), [nm, setNm] = useState(() => load3d('names', 'all')), [bl, setBl] = useState(() => load3d('bub', 'all')), [sw, setSw] = useState(() => load3d('sweat', 'on'));
-  const nameList = (players || []).flat().map(p => p ? { no: p.no, name: p.name } : null), nameKey = JSON.stringify(nameList);
+  const [panel, setPanel] = useState(false), [nm, setNm] = usePreference('match.names','all',{legacy:'fb3d:names',valid:v=>['all','own','holder','none'].includes(v)}), [bl, setBl] = usePreference('match.bub','all',{legacy:'fb3d:bub',valid:v=>['all','few','none'].includes(v)}), [sw, setSw] = usePreference('match.sweat','on',{legacy:'fb3d:sweat',valid:v=>['on','off'].includes(v)});
+  const nameList = pitchNames(players), nameKey = JSON.stringify(nameList);
   const [opts, setOpts] = useState(null), [err, setErr] = useState(''), [sel, setSel] = useState(-1), [hint, setHint] = useState(true);
-  useEffect(() => { api.current?.setNames(nameList); api.current?.setNameMode(nm); }, [nameKey, nm, opts]); // 選手名（交代で替わる）
+  useEffect(() => { api.current?.setNames(nameList); api.current?.setNameMode(nm==='holder'?'none':nm); }, [nameKey, nm, opts]); // 選手名（交代で替わる）
   useEffect(() => { api.current?.setBubbleLevel(bl); }, [bl, opts]); // 吹き出しの量
   useEffect(() => { api.current?.setSweat(sw); }, [sw, opts]); // 汗（体力の消耗）
   useEffect(() => { if (colors) api.current?.setKits(colors); }, [colors, opts]); // ユニフォームの色（学校ごと）
@@ -55,15 +54,15 @@ export function Pitch3D({ frame, trail, events, cues, colors, players, onReplay 
   const who = i => { const p = players?.[Math.floor(i / 11)]?.[i % 11]; return p ? `${i < 11 ? '自校' : '相手'} ${p.no} ${p.name}` : `${i}`; };
   return html`<div class="pitch3d" ref=${box}></div>
     <div class="pitch3d-tools">${opts ? html`
-      <select aria-label="カメラ" value=${cam} onChange=${e => { const v = e.currentTarget.value; camRef.current = v; setCam(v); save3d('cam', v); api.current?.setCamera(v); }}>${opts.cams.map(([id, name]) => html`<option value=${id}>${name}</option>`)}</select>
+      <select aria-label="カメラ" value=${cam} onChange=${e => { const v = e.currentTarget.value; camRef.current = v; setCam(v); api.current?.setCamera(v); }}>${opts.cams.map(([id, name]) => html`<option value=${id}>${name}</option>`)}</select>
       <button aria-expanded=${panel} aria-controls="pitch3d-panel" onClick=${() => setPanel(v => !v)}>⚙ 表示設定</button>
       ${rp ? html`<button onClick=${() => api.current?.stopReplay()}>リプレイ中 ▶| スキップ</button>` : goal ? html`<button onClick=${() => api.current?.startReplay()}>⏪ ゴールをもう一度</button>` : null}
       ${sel >= 0 ? html`<button onClick=${() => { api.current?.setSelected(-1); setSel(-1); }}>目線: ${who(sel)} ✕</button>` : null}` : null}</div>
     ${opts && panel ? html`<div class="pitch3d-panel" id="pitch3d-panel" role="group" aria-label="表示設定">
-      <label>選手名<select aria-label="選手名" value=${nm} onChange=${e => { const v = e.currentTarget.value; setNm(v); save3d('names', v); }}><option value="all">全員</option><option value="own">自校のみ</option><option value="none">なし</option></select></label>
-      <label>吹き出し<select aria-label="吹き出し" value=${bl} onChange=${e => { const v = e.currentTarget.value; setBl(v); save3d('bub', v); }}><option value="all">すべて</option><option value="few">少なめ（見せ場だけ）</option><option value="none">なし</option></select></label>
-      <label>汗（消耗）<select aria-label="汗" value=${sw} onChange=${e => { const v = e.currentTarget.value; setSw(v); save3d('sweat', v); }}><option value="on">あり</option><option value="off">なし</option></select></label>
-      <label>画質<select aria-label="画質" value=${q} onChange=${e => { const v = +e.currentTarget.value; setQ(v); save3d('q', v); }}>${opts.quals.map((n, i) => html`<option value=${i}>${n}</option>`)}</select></label>
+      <label>選手名<select aria-label="選手名" value=${nm} onChange=${e => { const v = e.currentTarget.value; setNm(v); }}><option value="all">全員</option><option value="own">自校のみ</option><option value="holder">保持者のみ（下部表示）</option><option value="none">なし</option></select></label>
+      <label>吹き出し<select aria-label="吹き出し" value=${bl} onChange=${e => { const v = e.currentTarget.value; setBl(v); }}><option value="all">すべて</option><option value="few">少なめ（見せ場だけ）</option><option value="none">なし</option></select></label>
+      <label>汗（消耗）<select aria-label="汗" value=${sw} onChange=${e => { const v = e.currentTarget.value; setSw(v); }}><option value="on">あり</option><option value="off">なし</option></select></label>
+      <label>画質<select aria-label="画質" value=${q} onChange=${e => { const v = +e.currentTarget.value; setQ(v); }}>${opts.quals.map((n, i) => html`<option value=${i}>${n}</option>`)}</select></label>
       <button onClick=${() => setPanel(false)}>閉じる</button></div>` : null}
     ${hint && !err ? html`<div class="pitch3d-hint">指で回転・2本でズーム・ダブルタップで戻す・選手タップで目線</div>` : null}
     ${err ? html`<div class="pitch3d-error" role="alert">${err}</div>` : null}`;

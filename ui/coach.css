@@ -341,9 +341,9 @@ button,select {font-size:11px;}
 .kit-presets .kit-confirm{background:#7a5a12;border-color:#ffcf33;}
 .kit-row{display:grid;gap:4px;}
 .kit-palette{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
-.kit-swatch{width:2.5rem;height:2.5rem;min-width:2.5rem;padding:0;border-radius:50%;border:1px solid #888;}
+.kit-swatch{width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;border:1px solid #888;}
 .kit-swatch.on{border:3px solid #fff;box-shadow:0 0 0 2px #1d1d1d;}
-.kit-palette input[type=color]{width:2.5rem;height:2.5rem;padding:0;border:1px solid #888;border-radius:8px;background:none;}
+.kit-palette input[type=color]{width:44px;height:44px;min-height:44px;padding:3px;border:1px solid #888;border-radius:8px;background:none;}
 .kit-preview{display:flex;gap:16px;}
 .kit-chip{display:inline-flex;flex-direction:column;align-items:center;gap:1px;}
 .kit-shirt{display:block;width:3.2rem;height:1.5rem;border-radius:.45rem .45rem 0 0;border:1px solid #888;}
@@ -359,3 +359,29 @@ button,select {font-size:11px;}
 .personal-radar .candidate-radar {width:120px;height:auto;}
 .personal-side {display:grid;gap:3px;min-width:0;}
 .trait-desc {font-size:10px;color:#9fb3a6;}
+
+/* 試合準備と基本設定は、タブを横にスクロールして操作ボタンを残す。 */
+.tactics-screen .screen-tabs .match-tabs,.match-preparation .screen-tabs .match-tabs {flex:1;min-width:0;overflow-x:auto;}
+.tactics-screen .screen-tabs .match-tabs button,.match-preparation .screen-tabs .match-tabs button {flex:none;min-height:44px;}
+.tactics-screen .screen-tabs>button,.match-preparation .screen-tabs>button {flex:none;}
+.match-plans,.fitness-planning,.ten-zones {padding:10px;}
+.setpiece-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
+.setpiece-grid fieldset {min-width:0;border:1px solid #49615a;border-radius:8px;padding:10px;display:grid;gap:10px;align-content:start;}
+.setpiece-grid label,.ten-zones header label {display:grid;gap:5px;}
+.setpiece-grid select,.ten-zones select {width:100%;min-width:0;min-height:44px;}
+.ten-zones>header {display:flex;align-items:end;flex-wrap:wrap;gap:10px;}
+.ten-zones>header label {flex:1;min-width:200px;}
+.fitness-calendar {display:flex;gap:8px;flex-wrap:wrap;margin-block:10px;}
+.fitness-calendar span {padding:8px;background:#203c2d;border-radius:6px;}
+.fitness-table-scroll {overflow:auto;}
+.fitness-table {width:100%;min-width:600px;border-collapse:collapse;font-size:12px;}
+.fitness-table caption {text-align:left;color:#afc2b6;padding:8px;}
+.fitness-table th,.fitness-table td {border-bottom:1px solid #49615a;padding:8px;text-align:left;}
+.fitness-table tbody th {display:flex;align-items:center;gap:8px;min-width:165px;}
+.fitness-table th svg {width:32px;height:40px;flex:none;}
+.fitness-table small {display:block;color:#afc2b6;}
+.fitness-table meter {display:block;width:70px;height:10px;}
+@media(max-width:750px){.setpiece-grid{grid-template-columns:1fr;}.tactics-screen .screen-tabs>span[role=status]{display:none;}}
+
+.ten-zones .zone-workspace {height:max(280px,60dvh);margin-top:8px;}
+.fitness-table thead th {white-space:nowrap;}

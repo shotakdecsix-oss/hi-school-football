@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { newGame } from '../state.js';
+import { newGame ,SCHEMA_VERSION} from '../state.js';
 import { createSeason, seasonCompetitions, dueMatch, isOwnMatch, prepareOfficial, completeOfficial,
   resolveOtherMatches, settleCompetitions, winnerOf, eligibleFor, simpleResult } from '../competitions.js';
 import { TEST_PROFILE } from '../seasonProfile.js';
@@ -98,7 +98,7 @@ assert.ok(young.selection.every(id => rookieState.persons[id].grade < 3));
 assert.ok(prepareOfficial(rookieState,young,rookie.id));
 const legacy = unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v2.json',import.meta.url),'utf8')));
 legacy.clock.day = 120; const migrated = migrate(legacy);
-assert.equal(migrated.meta.schemaVersion,17); assert.equal(migrated.clock.day,120); assert.deepEqual(migrated.persons,legacy.persons);
+assert.equal(migrated.meta.schemaVersion,SCHEMA_VERSION); assert.equal(migrated.clock.day,120); assert.deepEqual(migrated.persons,legacy.persons);
 assert.deepEqual(migrated.matches,legacy.matches); assert.equal(seasonCompetitions(migrated).length,0);
 assert.deepEqual(checkState(migrated),[]); assert.equal(legacy.meta.schemaVersion,2);
 const corrupt = structuredClone(saved); corrupt.matches[fixture.id].day++;

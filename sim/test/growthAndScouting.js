@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {newGame} from '../state.js';
+import {newGame,SCHEMA_VERSION} from '../state.js';
 import {ownPlayers} from '../players.js';
 import {AB} from '../../engine/abil.js';
 import {squadRatings} from '../playerPresentation.js';
@@ -19,7 +19,7 @@ import {serialize,deserialize,unpack} from '../save.js';
 
 const legacy=JSON.parse(await readFile(new URL('../fixtures/v15.json',import.meta.url),'utf8'));
 const migrated=unpack(legacy);
-assert.equal(migrated.meta.schemaVersion,17);
+assert.equal(migrated.meta.schemaVersion,SCHEMA_VERSION);
 assert.deepEqual(migrated.persons,legacy.world.persons);
 
 const squad=structuredClone(ownPlayers(newGame(44))).slice(0,5);

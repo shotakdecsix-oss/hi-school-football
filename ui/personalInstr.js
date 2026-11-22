@@ -1,3 +1,4 @@
+import {NEGATIVE_TRAITS} from '../sim/traits.js';
 import {html} from './vendor/preact-htm.js';
 import {TRAITS} from '../data/traits.js';
 import {Portrait} from './portrait.js';
@@ -10,7 +11,7 @@ export const traitName=id=>TRAITS.find(t=>t.id===id)?.name??id;
 // 選手の特性の表示（0個なら「なし」）
 export function TraitChips({player}) {
   const ids=playerTraits(player);
-  return ids.length?html`<span class="trait-chips">${ids.map(id=>{const t=TRAITS.find(x=>x.id===id);return html`<small class=${`trait-chip trait-${t.kind}`} title=${t.desc}>${KINDS[t.kind]}｜${t.name}</small>`;})}</span>`:html`<small>特性 なし</small>`;
+  return ids.length?html`<span class="trait-chips">${ids.map(id=>{const t=TRAITS.find(x=>x.id===id);return html`<small class=${`trait-chip trait-${t.kind}${NEGATIVE_TRAITS.includes(id)?' trait-negative':''}`} title=${t.desc}>${NEGATIVE_TRAITS.includes(id)?'短所':KINDS[t.kind]}｜${t.name}</small>`;})}</span>`:html`<small>特性 なし</small>`;
 }
 const SCALES={
   stay:['後ろに残る','前に残る'],shoot:['つなぐ','撃つ'],free:['位置を守る','自由に動く']

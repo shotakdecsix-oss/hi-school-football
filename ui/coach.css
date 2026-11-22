@@ -385,3 +385,12 @@ button,select {font-size:11px;}
 
 .ten-zones .zone-workspace {height:max(280px,60dvh);margin-top:8px;}
 .fitness-table thead th {white-space:nowrap;}
+
+.trait-details article,.trait-gains article {border:1px solid #49615a;border-radius:10px;padding:12px;margin-block:10px;background:#102219;}
+.trait-details h4 {margin:0;}
+.trait-gains article>header {display:flex;gap:10px;align-items:center;}
+.trait-gains svg {width:40px;height:48px;flex:none;}
+.trait-negative {border-color:#d68f7c!important;}
+.trait-details small,.trait-gains small {color:#b8c7b9;}
+.squad-screen .screen-tabs .match-tabs {flex:1;min-width:0;overflow-x:auto;}
+.squad-screen .screen-tabs .match-tabs button {flex:none;min-height:44px;}

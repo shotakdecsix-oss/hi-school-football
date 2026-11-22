@@ -3,7 +3,7 @@ import { addOwnSquad } from './players.js';
 import { initializeTraining } from './training.js';
 import {initializeRecruiting} from './recruiting.js';
 import {validStart,customSchoolName} from './startConditions.js';
-export const SCHEMA_VERSION = 17;
+export const SCHEMA_VERSION = 18;
 export function newGame(seed, start = { pref: 'kanagawa', schoolKind: 'public', level: 'weak' }) {
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('種が不正です');
   if (!validStart(start)) throw new Error('開始条件が不正です');

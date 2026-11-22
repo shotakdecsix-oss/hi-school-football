@@ -4,6 +4,7 @@ import {nameSchool} from './schoolNames.js';
 import { AB, NAB } from '../engine/abil.js';
 import { randomInt, PURPOSE as P } from './rng.js';
 import { dayFromDate } from './clock.js';
+import {initialTraits,ensureTraitProgress} from './traits.js';
 
 export const POSITIONS = ['GK', 'CB', 'LB', 'RB', 'DM', 'CM', 'AM', 'LW', 'RW', 'FW'];
 const GRADE_ROLES = ['GK', 'CB', 'CB', 'LB', 'RB', 'DM', 'CM', 'CM', 'AM', 'LW', 'RW', 'FW'];
@@ -113,6 +114,10 @@ export function addPlayers(state,materials,schoolId,grades,year,roles=null,abili
         mentor: null, obs: 100, season: { apps: 0, min: 0, g: 0, a: 0 } },
       life: { now: { kind: 'student', org: schoolId, role: 'player' }, log: [] }, tags: []
     };
+    if(state.meta.schemaVersion>=18){
+      const p=state.persons[id];p.play.traits=initialTraits(seed,id,role,{ab:p.play.ab,body:p.play.body,pers:p.pers});
+      ensureTraitProgress(p,state.clock.day);
+    }
     roster.push(id);
   }
   return roster;

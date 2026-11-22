@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {newGame} from '../state.js';
+import {newGame,SCHEMA_VERSION} from '../state.js';
 import {migrate} from '../migrate.js';
 import {checkState} from '../check.js';
 import {unpackRaw,serialize,deserialize} from '../save.js';
@@ -12,7 +12,7 @@ import {abilityValues,sortPlayers} from '../playerPresentation.js';
 import {faceFeatures} from '../../ui/portrait.js';
 import {isPlaceholderSchool} from '../schoolNames.js';
 const raw=unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v9.json',import.meta.url),'utf8'))),before=structuredClone(raw),up=migrate(raw);
-assert.equal(up.meta.schemaVersion,17);assert.deepEqual(raw,before);assert.deepEqual(up.persons,raw.persons);assert.deepEqual(up.matches,raw.matches);assert.deepEqual(up.club,{...raw.club,training:{...raw.club.training,restThreshold:null}});
+assert.equal(up.meta.schemaVersion,SCHEMA_VERSION);assert.deepEqual(raw,before);assert.deepEqual(up.persons,raw.persons);assert.deepEqual(up.matches,raw.matches);assert.deepEqual(up.club,{...raw.club,training:{...raw.club.training,restThreshold:null}});
 assert.deepEqual(Object.keys(up.schools),Object.keys(raw.schools));assert.equal(new Set(Object.values(up.schools).map(s=>s.name)).size,32);assert.ok(Object.values(up.schools).every(s=>!isPlaceholderSchool(s.name)));
 assert.deepEqual(checkState(up),[]);assert.deepEqual(deserialize(serialize(up)),up);
 const named=structuredClone(raw);named.schools[named.ownSchool].name='独自の校名';assert.equal(migrate(named).schools[named.ownSchool].name,'独自の校名');

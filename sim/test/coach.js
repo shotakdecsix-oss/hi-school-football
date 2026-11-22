@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {newGame} from '../state.js';
+import {newGame,SCHEMA_VERSION} from '../state.js';
 import {migrate} from '../migrate.js';
 import {unpackRaw,serialize,deserialize} from '../save.js';
 import {checkState} from '../check.js';
@@ -17,7 +17,7 @@ import {tabTo6} from '../../render/zoneedit.js';
 import {startNextSeason} from '../seasonTransition.js';
 
 const old=unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v7.json',import.meta.url),'utf8'))),before=structuredClone(old),up=migrate(old);
-assert.equal(up.meta.schemaVersion,17);assert.deepEqual(up.persons,old.persons);assert.deepEqual(up.matches,old.matches);assert.deepEqual(up.club.training,{...old.club.training,restThreshold:null});assert.deepEqual(old,before);
+assert.equal(up.meta.schemaVersion,SCHEMA_VERSION);assert.deepEqual(up.persons,old.persons);assert.deepEqual(up.matches,old.matches);assert.deepEqual(up.club.training,{...old.club.training,restThreshold:null});assert.deepEqual(old,before);
 assert.deepEqual(up.club.coach,{friendly:'monthly',goal:null});assert.deepEqual(deserialize(serialize(up)),up);
 const initial=createSeason(newGame(81)),original=structuredClone(initial),planned=syncCoach(initial);
 assert.deepEqual(initial,original);assert.deepEqual(syncCoach(planned),planned);assert.deepEqual(checkState(planned),[]);
@@ -45,7 +45,7 @@ assert.ok(growthMark(1).includes('↑'));assert.ok(growthMark(3).includes('↑�
 console.log('OK v7→v8・月1の予約/重複防止/頻度なし/公式戦優先・目標選択・能力/適性/疲労/調子の選出・カバー四角と5×6の計算');
 const old8=unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v8.json',import.meta.url),'utf8'))),old8copy=structuredClone(old8),next9=migrate(old8);
 assert.deepEqual(checkState(old8),[]); // IndexedDBは移行前の形式も検査してからbackupする。
-assert.equal(next9.meta.schemaVersion,17);assert.deepEqual(next9.club.tactics[0].zones,tabTo6(old8.club.tactics[0].zones));
+assert.equal(next9.meta.schemaVersion,SCHEMA_VERSION);assert.deepEqual(next9.club.tactics[0].zones,tabTo6(old8.club.tactics[0].zones));
 assert.deepEqual(next9.persons,old8.persons);assert.deepEqual(next9.matches,old8.matches);assert.deepEqual(next9.club.training,{...old8.club.training,restThreshold:null});assert.deepEqual(old8,old8copy);
 assert.deepEqual(checkState(next9),[]);assert.deepEqual(deserialize(serialize(next9)),next9);
 console.log('OK v8→v9は公開変換で基本戦術だけを5×6へ移行、既存能力/練習/試合は保持');

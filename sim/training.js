@@ -13,6 +13,7 @@ import {focusKeys} from './trainingFocus.js';
 import {recordTeamGrowth,playerBreakthrough} from './growthTracking.js';
 import {ensureDevelopment,abilityCeiling,developmentRate} from './youthAbility.js';
 import {slotPositions} from './friendly.js';
+import {recordTraitTraining,recordTraitMatch} from './traits.js';
 
 const menu = (name, load, weights, gk = {}) => ({ name, load, weights, gk });
 export const MENUS = {
@@ -168,6 +169,7 @@ export function processTrainingDay(state,day) {
     if (entry.menu==='match') cond.fatigue=clamp(cond.fatigue-(progress.matchDay===day ? MATCH_PLAYED_RECOVERY : MATCH_UNUSED_RECOVERY),0,100);
     else if(restIds.has(p.id)||injured(p,day))cond.fatigue=clamp(cond.fatigue-REST_RECOVERY,0,100);
     else {
+      if(state.meta.schemaVersion>=18)recordTraitTraining(p,parts,day);
       const quality=trainingFatigueFactor(cond.fatigue)*moodTrainingFactor(p,day), work=.5+p.pers.work/100;
       const focus=focusKeys(p.play.focus,p).map(key=>AB[key]);
       const keeper=primaryPosition(p)==='GK',instruction=cond.instruction?.until>day?cond.instruction.ability:-1;
@@ -259,6 +261,11 @@ export function matchPlayerStats(input,events,onAppearance) {
       const slot=e[3], tick=Math.min(end,e[0]); add(lineup[slot],tick-starts[slot],slot);
       lineup[slot]=input.teams[0].bench[e[4]].id; starts[slot]=tick;
     }
+    // 退場後を出場扱いにせず、疲労・位置経験・特性の学習分を実際の出場時刻で止める。
+    if(e[1]===14 && e[2]===0 && e[4]>=2) {
+      const slot=e[3],tick=Math.min(end,e[0]);add(lineup[slot],tick-starts[slot],slot);
+      lineup[slot]=null;starts[slot]=tick;
+    }
   }
   lineup.forEach((id,i)=>add(id,end-starts[i],i));
   for(const stats of played.values()) {
@@ -277,7 +284,7 @@ function addPositionExperience(player,pos,ticks) {
   if(play.pos[pos]===20)delete experience[pos];
   else experience[pos]=total%POSITION_TICKS_PER_LEVEL;
 }
-export function recordTrainingMatch(state,result) {
+export function recordTrainingMatch(state,result,matchId=result.input.seed) {
   const t=state.club.training;
   if(!t.week) return;
   const positions=slotPositions(result.input.teams[0].formation);
@@ -288,6 +295,7 @@ export function recordTrainingMatch(state,result) {
     if(!p)continue;
     for(const key of Object.keys(emptyMatchStats()))p.play.season[key]+=stats[key];
     if(!stats.apps)continue;
+    if(state.meta.schemaVersion>=18)recordTraitMatch(p,matchId,stats.ticks,state.clock.day);
     p.play.cond.fatigue=clamp(p.play.cond.fatigue+matchFatigueIncrease(minutes),0,100);
     if(progress.matchDay!==state.clock.day) {progress.matchDay=state.clock.day;progress.dayMinutes=0;}
     const credit=Math.max(0,Math.min(minutes,90-progress.dayMinutes,180-progress.weekMinutes));

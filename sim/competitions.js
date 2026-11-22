@@ -11,6 +11,7 @@ import { prepareFriendly, matchRecord, baseSetup, saveBaseSetup, slotPositions,e
 import {retireSeniors} from './generation.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { recordTrainingMatch } from './training.js';
+import {opponentTraits} from './traits.js';
 import {matchAvailable} from './injuries.js';
 import {NAME_MATERIALS} from './materials.js';
 
@@ -242,6 +243,14 @@ export function prepareOfficial(state, setup, fixtureId) {
       givenNames[hash4(state.meta.seed,PURPOSE.given,key,i)%givenNames.length].name
     ].join(' ');
     p.ab = opponentAbilities(state,fixture,i,session.input.teams[1].formation);
+    // 練習相手用の仮特性を消し、この学校・年度・人物の固定特性へ置き換える。
+    delete p.traits;
+    if(state.meta.schemaVersion>=18){
+      // 簡易校の基準配置から生成し、自校の当日陣形を変えても同じ人物の特性は変えない。
+      const positions=slotPositions('4-4-2'),pos=i<11?positions[i]:i===11?'GK':positions[(i-11)%10+1];
+      const traits=opponentTraits(state.meta.seed,`${p.id}:${calendar(fixture.day).season}`,pos,opponentAbilities(state,fixture,i));
+      if(traits.length)p.traits=traits;
+    }
   }
   return session;
 }
@@ -280,7 +289,7 @@ export function completeOfficial(state, session, result) {
   next.matches[fixture.id].res = { h: scores[0], a: scores[1], pk: penalties && (session.selfAway ? penalties.reverse() : penalties), et: result.events.some(e => e[1] === 7) };
   next.matches[fixture.id].own = { ...own, selfAway: session.selfAway, ...(session.colors ? { colors: structuredClone(session.colors) } : {}) }; // colors: そのときのユニフォームの色（再生で使う。見た目だけ）
   next.meta.engineVersion = result.engine;
-  recordTrainingMatch(next,result);
+  recordTrainingMatch(next,result,session.id);
   resolveOtherMatches(next);
   processRetirement(next);
   return next;

@@ -85,6 +85,11 @@ export const migrations = {
   16: state => {
     state.meta.schemaVersion=17;
     return state;
+  },
+  17: state => {
+    // 旧人物へ初期特性や過去の経験は後付けしない。
+    state.meta.schemaVersion=18;
+    return state;
   }
 };
 export function migrate(state, target = SCHEMA_VERSION, steps = migrations) {

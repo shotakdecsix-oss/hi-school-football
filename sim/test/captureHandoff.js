@@ -3,7 +3,8 @@
 import {writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-const cases=[['fitness',667,375,'?view'],['plans',667,375,''],['prep',1280,800,'?screen=prep'],['live',667,375,'?screen=live'],['3d',667,375,'?screen=3d'],['kit',667,375,'?screen=kit']];
+const page=process.argv[2]==='traits'?'traits':'engineHandoff';
+const cases=page==='traits'?[['report',667,375,''],['players',667,375,'?view=players'],['report-pc',1280,800,''],['players-pc',1280,800,'?view=players']]:[['fitness',667,375,'?view'],['plans',667,375,''],['prep',1280,800,'?screen=prep'],['live',667,375,'?screen=live'],['3d',667,375,'?screen=3d'],['kit',667,375,'?screen=kit']];
 let failures=0;
 for(let n=0;n<100;n++){
   try{await fetch('http://127.0.0.1:9337/json/version');break;}
@@ -16,11 +17,12 @@ for(const [name,width,height,query] of cases){
   await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
   function send(method,params={}){return new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});}
   await send('Page.enable');await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
-  await send('Page.navigate',{url:`http://127.0.0.1:8767/sim/test/engineHandoff.html${query}`});
+  await send('Page.navigate',{url:`http://127.0.0.1:8767/sim/test/${page}.html${query}`});
   let result='RUNNING';const until=performance.now()+60000;
   while(performance.now()<until){const r=await send('Runtime.evaluate',{expression:"document.querySelector('#result')?.textContent",returnByValue:true});result=r.result.value||'RUNNING';if(/^(PASS|FAIL)/.test(result))break;await new Promise(r=>setTimeout(r,100));}
+  await send('Runtime.evaluate',{expression:'new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))',awaitPromise:true});
   const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
-  await writeFile(join(tmpdir(),`hsf-handoff-${name}-final.png`),Buffer.from(shot.data,'base64'));
+  await writeFile(join(tmpdir(),`hsf-${page}-${name}-final.png`),Buffer.from(shot.data,'base64'));
   console.log(result);if(!result.startsWith('PASS'))failures++;
   await send('Page.close');ws.close();
 }

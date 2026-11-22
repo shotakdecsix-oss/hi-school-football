@@ -1,5 +1,6 @@
 import { calendar, dayFromDate } from './clock.js';
 import { seasonCompetitions, isOwnMatch } from './competitions.js';
+import {reviewTraitMonth} from './traits.js';
 
 export const SEASON_END = dayFromDate(2027,3,31);
 export const seasonEndDay=state=>dayFromDate(calendar(state.clock.day).season+1,3,31);
@@ -38,7 +39,8 @@ export function processReports(state,beforeDay) {
   if(before.month!==after.month) {
     const from=dayFromDate(before.year,before.month,1), to=state.clock.day;
     let id; do{id=`e${(state.meta.nextId.e++).toString(36)}`;}while(state.inbox.some(e=>e.id===id));
-    state.inbox.push({id,day:to,kind:'monthly',params:periodSummary(state,from,to),need:true,done:false});
+    const traits=state.meta.schemaVersion>=18?reviewTraitMonth(state,from,to):[];
+    state.inbox.push({id,day:to,kind:'monthly',params:{...periodSummary(state,from,to),...(traits.length?{traits}:{})},need:true,done:false});
   }
 }
 export function seasonReview(state,year=calendar(state.clock.day).season) {

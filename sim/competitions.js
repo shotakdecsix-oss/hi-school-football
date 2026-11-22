@@ -12,6 +12,7 @@ import {retireSeniors} from './generation.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { recordTrainingMatch } from './training.js';
 import {matchAvailable} from './injuries.js';
+import { venueOf } from './venue.js';
 import {NAME_MATERIALS} from './materials.js';
 
 const alloc = (s, type) => `${type}${(s.meta.nextId[type]++).toString(36)}`;
@@ -231,6 +232,7 @@ export function prepareOfficial(state, setup, fixtureId) {
   session.title = state.comps[fixture.comp].name;
   const opp = opponentId(state, fixture); session.awayName = state.schools[opp].name;
   session.awayKit = schoolKit(state.schools[opp], opp); session.colors = matchKits([schoolKit(state.schools[state.ownSchool]), session.awayKit], session.selfAway ? 1 : 0); // ユニフォームの色（見た目だけ）
+  session.venue = venueOf(state, state.comps[fixture.comp], fixture.round, fixture.home); // 会場（見た目だけ）
   session.input.seed = hash4(state.meta.seed, PURPOSE.match, hashStr(fixture.id), fixture.day);
   session.input.rules = structuredClone(fixture.rules);
   session.input.importance = matchImportance(state.comps[fixture.comp], fixture.round);
@@ -278,7 +280,7 @@ export function completeOfficial(state, session, result) {
   const scores = session.selfAway ? result.score.slice().reverse() : result.score;
   const penalties = fixture.rules.ko && result.score[0] === result.score[1] ? result.frame.pk.slice() : null;
   next.matches[fixture.id].res = { h: scores[0], a: scores[1], pk: penalties && (session.selfAway ? penalties.reverse() : penalties), et: result.events.some(e => e[1] === 7) };
-  next.matches[fixture.id].own = { ...own, selfAway: session.selfAway, ...(session.colors ? { colors: structuredClone(session.colors) } : {}) }; // colors: そのときのユニフォームの色（再生で使う。見た目だけ）
+  next.matches[fixture.id].own = { ...own, selfAway: session.selfAway, ...(session.colors ? { colors: structuredClone(session.colors) } : {}), ...(session.venue ? { venue: session.venue } : {}) }; // venue: 会場。colors: そのときのユニフォームの色（再生で使う。見た目だけ）
   next.meta.engineVersion = result.engine;
   recordTrainingMatch(next,result);
   resolveOtherMatches(next);

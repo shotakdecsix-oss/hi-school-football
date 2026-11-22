@@ -1,4 +1,5 @@
 import { TRAITS, MAX_TRAITS } from '../data/traits.js';
+import { venueOf } from './venue.js';
 import { FORMATIONS } from '../data/formations.js';
 import { normTactics } from '../data/tactics.js';
 import { RULES } from '../data/rules.js';
@@ -128,7 +129,7 @@ export function prepareFriendly(state, setup) {
     players: home.players.map(opponent), bench: home.bench.map((p, i) => opponent(p, i + 11)) };
   const awayKit = schoolKit(null, `practice-${id}`); // ユニフォームの色（見た目だけ）
   return { id, day: state.clock.day, home: state.ownSchool, homeName: state.schools[state.ownSchool].name,
-    awayName: '練習相手（仮）', awayKit: awayKit, colors: matchKits([schoolKit(state.schools[state.ownSchool]), awayKit], 0), input: { seed, teams: [home, away], changes: [], rules: { ...RULES.league } } };
+    awayName: '練習相手（仮）', awayKit: awayKit, venue: venueOf(state, null, 1, state.ownSchool), colors: matchKits([schoolKit(state.schools[state.ownSchool]), awayKit], 0), input: { seed, teams: [home, away], changes: [], rules: { ...RULES.league } } };
 }
 export function completeFriendly(state, session, result) {
   if (session.day !== state.clock.day || session.home !== state.ownSchool || session.id !== `m${state.meta.nextId.m.toString(36)}` || state.matches[session.id]) throw new Error('試合の保存先が変わりました');
@@ -142,7 +143,7 @@ export function completeFriendly(state, session, result) {
     teams: [next.ownSchool, away], rounds: [[session.id]], table: [], status: 'complete' };
   next.matches[session.id] = { id: session.id, comp, round: 1, day: session.day, home: session.home, away, venue: '練習場',
     res: { h: result.score[0], a: result.score[1], pk: null, et: false },
-    own: { ...matchRecord(result), ...(session.colors ? { colors: structuredClone(session.colors) } : {}) } };
+    own: { ...matchRecord(result), ...(session.colors ? { colors: structuredClone(session.colors) } : {}), ...(session.venue ? { venue: session.venue } : {}) } };
   recordTrainingMatch(next,result);
   return next;
 }

@@ -6,7 +6,7 @@ import {pitchNames} from './pitchNames.js';
 
 // frame = 試合画面が受け取った最新のコマ。trail = その手前までの途中のコマ（早送りでもなめらかに見せる）。
 // 届いたコマを、次の返事が来るまでの時間（実測の平均）をかけて順に再生する。
-export function Pitch3D({ frame, trail, events, cues, colors, players, onReplay }) {
+export function Pitch3D({ frame, trail, events, cues, colors, venue, players, onReplay }) {
   const box = useRef(null), api = useRef(null);
   const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
   const [cam, setCam] = usePreference('match.cam','tv',{legacy:'fb3d:cam',valid:v=>['auto','tv','high','low','goal','diag','full','coach','player','chase'].includes(v)}), [q, setQ] = usePreference('match.q',1,{legacy:'fb3d:q',parse:Number,valid:v=>Number.isInteger(v)&&v>=0&&v<=2});
@@ -20,6 +20,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, players, onReplay 
   useEffect(() => { api.current?.setNames(nameList); api.current?.setNameMode(nm==='holder'?'none':nm); }, [nameKey, nm, opts]); // 選手名（交代で替わる）
   useEffect(() => { api.current?.setBubbleLevel(bl); }, [bl, opts]); // 吹き出しの量
   useEffect(() => { api.current?.setSweat(sw); }, [sw, opts]); // 汗（体力の消耗）
+  useEffect(() => { if (venue) api.current?.setVenue(venue); }, [venue, opts]); // 会場（設備・大会で決まる。無ければ既定の芝）
   useEffect(() => { if (colors) api.current?.setKits(colors); }, [colors, opts]); // ユニフォームの色（学校ごと）
   useEffect(() => {
     const r = feed.current, now = performance.now();

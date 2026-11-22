@@ -198,7 +198,7 @@ function App() {
   function replayColors(g, r) { if (Array.isArray(r.own?.colors) && r.own.colors.length === 2) return r.own.colors; const opp = opponentId(g, r); return matchKits([schoolKit(g.schools[g.ownSchool]), schoolKit(g.schools[opp], opp)], r.home === g.ownSchool ? 0 : 1); }
   function replayMatch(record) {
      setMatch({ record, from:page, session: { id: record.id, input: replayInput(record), home: record.home,
-      day: record.day, colors: replayColors(game, record), title: game.comps[record.comp].name, homeName: schoolDisplayName(game,game.ownSchool), awayName: schoolDisplayName(game,opponentId(game,record)) } });
+      day: record.day, colors: replayColors(game, record), venue: record.own?.venue, title: game.comps[record.comp].name, homeName: schoolDisplayName(game,game.ownSchool), awayName: schoolDisplayName(game,opponentId(game,record)) } });
   }
   async function finishMatch(result) {
     if(lock.current)throw new Error('保存中です。少し待って再試行してください');

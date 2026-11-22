@@ -1,2 +1,2 @@
 // 設定画面で配信版を確認する。
-export const DEPLOY_TIME='2026-11-19 13:48 JST';
+export const DEPLOY_TIME='2026-11-22 09:58 JST';

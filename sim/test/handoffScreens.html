@@ -53,10 +53,13 @@ try{
      state.schools[state.ownSchool].roster=state.schools[state.ownSchool].roster.filter(x=>x!==id);
    });
    check(destinationOf(state,grads[0])&&destinationOf(state,grads[1])&&!destinationOf(state,grads[2]),'進路の試験状態が不正');
+   const career=state.archive.alumni[grads[0]];career.cur.age=23;career.cur.lv=4;career.cur.nt=1;career.cur.score=125;career.log.push([2027,1,0,98,'turnpro'],[2031,4,1,125,'nt']);
    draw(html`<${ClubScreen} state=${state}/>`);await wait();button('卒業生');await wait();
    for(const id of grads.slice(0,2))check([...document.querySelectorAll('.alumni-destination')].some(el=>el.textContent.includes(destinationOf(state,id))),'一覧に所属名なし');
    const row=[...document.querySelectorAll('.report-member-grid button')].find(el=>el.textContent.includes(state.persons[grads[0]].name.join(' ')));row.click();await wait();
    check(document.querySelector('.screen-body').textContent.includes(destinationOf(state,grads[0])),'詳細に所属名なし');
+   check(document.querySelector('.screen-body').textContent.includes('卒業時')&&document.querySelector('.screen-body').textContent.includes('現在')&&document.querySelector('.screen-body').textContent.includes('日本代表'),'卒業時・現在・代表の表示なし');
+   check(document.querySelector('.alumni-log')?.textContent.includes('大学からプロ入り'),'進路の履歴なし');
    button('‹ 卒業生一覧');await wait();
  }else if(view==='prep'){
    const c=seasonCompetitions(state).find(c=>c.code==='league');
@@ -72,7 +75,7 @@ try{
    const note=document.querySelector('.suspension-notice');document.querySelector('.screen-body').scrollTop=0;await wait();const rect=note.getBoundingClientRect();check(rect.top>=document.querySelector('.screen-body').getBoundingClientRect().top&&rect.bottom<innerHeight&&rect.bottom<=document.querySelector('.lineup-workspace').getBoundingClientRect().top,'出場停止が画面外またはピッチと重なる');
  }else if(view==='players'){
    draw(html`<${PlayersScreen} state=${state}/>`);await wait();
-   const row=[...document.querySelectorAll('.squad-table>button')].find(el=>el.textContent.includes(state.persons[ids[0]].name.join(' ')));row.click();await wait();button('連携');await wait();
+   const row=[...document.querySelectorAll('.squad-table>button')].find(el=>el.textContent.includes(state.persons[ids[0]].name.join(' ')));row.click();await wait();button('人物');await wait();check(document.querySelector('.person-profile')?.textContent.includes('タイプ:'),'選手タイプ表示なし');button('連携');await wait();
    const text=document.querySelector('.cohesion-details').textContent;
    check(text.includes(key)&&text.includes('81%'),'個人の浸透率なし');
    check(text.includes(state.persons[ids[1]].name.join(' '))&&text.includes('24%'),'味方の連携なし');

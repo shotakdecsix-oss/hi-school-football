@@ -19,8 +19,8 @@ const NativeWorker=window.Worker;
 window.Worker=class{
  constructor(...args){this.worker=new NativeWorker(...args);this.worker.onmessage=e=>{
   if(this.first){this.first=false;this.worker.postMessage({id:e.data.id,type:'advance',until:Infinity,stops:mode==='auto-sub'?{10:true}:{17:true}});return;}
-  if(mode==='no-sub'&&!e.data.error&&!e.data.value.events.some(e=>e[1]===17&&e[2]===0&&e[5]===2)){this.worker.postMessage({id:e.data.id,type:'advance',until:Infinity,stops:{17:true}});return;}
-  lastView=e.data.value;this.onmessage?.(e);
+  if(mode==='no-sub'&&!e.data.error&&e.data.value?.events&&!e.data.value.events.some(e=>e[1]===17&&e[2]===0&&e[5]===2)){this.worker.postMessage({id:e.data.id,type:'advance',until:Infinity,stops:{17:true}});return;}
+  if(e.data.value?.frame)lastView=e.data.value;this.onmessage?.(e);
  };this.worker.onerror=e=>this.onerror?.(e);}
  postMessage(data){if(data.type==='start')this.first=true;this.worker.postMessage(data);}
  terminate(){this.worker.terminate();}

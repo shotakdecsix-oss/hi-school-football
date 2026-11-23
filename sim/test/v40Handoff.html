@@ -1,0 +1,64 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>v40画面確認</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/players.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/matches.css">
+<style>#result{position:fixed;bottom:0;left:0;font-size:10px;z-index:1000;background:#000;color:white;margin:0}canvas{width:100vw;height:100dvh;display:block}</style><div id="app"></div><pre id="result">RUNNING</pre>
+<script type="module">
+import {html,render} from '../../ui/vendor/preact-htm.js';
+import {MatchScreen,MatchSummary} from '../../ui/matches.js';
+import {newGame} from '../state.js';
+import {prepareFriendly,baseSetup,completeFriendly} from '../friendly.js';
+import {MatchSession} from '../matchSession.js';
+const mode=new URLSearchParams(location.search).get('view')||'injury',state=newGame(842),session=prepareFriendly(state,baseSetup(state));session.input.seed=6;
+localStorage.setItem('hsf:ui:match.3d','false');localStorage.setItem('hsf:ui:match.q','0');
+session.homeName='県立さくら丘高校';session.awayName='横浜みなと総合高校';
+let lastView;
+const pause=ms=>new Promise(r=>setTimeout(r,ms)),assert=(ok,msg)=>{if(!ok)throw Error(msg);};
+async function wait(fn){for(let i=0;i<500;i++){if(fn())return;await pause(100);}throw Error('待機時間超過');}
+const button=text=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===text);assert(b,'ボタンなし '+text);b.click();};
+if(mode==='no-sub')session.input.teams[0].bench=[];
+const NativeWorker=window.Worker;
+window.Worker=class{
+ constructor(...args){this.worker=new NativeWorker(...args);this.worker.onmessage=e=>{
+  if(this.first){this.first=false;this.worker.postMessage({id:e.data.id,type:'advance',until:Infinity,stops:mode==='auto-sub'?{10:true}:{17:true}});return;}
+  if(mode==='no-sub'&&!e.data.error&&!e.data.value.events.some(e=>e[1]===17&&e[2]===0&&e[5]===2)){this.worker.postMessage({id:e.data.id,type:'advance',until:Infinity,stops:{17:true}});return;}
+  lastView=e.data.value;this.onmessage?.(e);
+ };this.worker.onerror=e=>this.onerror?.(e);}
+ postMessage(data){if(data.type==='start')this.first=true;this.worker.postMessage(data);}
+ terminate(){this.worker.terminate();}
+};
+try{
+ if(['down','up','replay'].includes(mode)){
+  const game=new MatchSession(session.input),v=game.advance(Infinity,{17:true}),f=v.frame;
+  assert(f.dn.some(Boolean),'実試合の倒れコマ');if(mode==='up')f.dn=new Uint8Array(22);
+  const {createView3D}=await import('../../render/view3d.js');const canvas=document.createElement('canvas');document.querySelector('#app').append(canvas);
+  const view=createView3D(canvas,{quality:0,camera:'chase',replay:false});view.setSelected(3);view.setNameMode('all');view.setNames(v.players.flat().map(p=>({no:p.no,name:p.name})));view.setEvents(v.events);
+  let last=f;
+  if(mode==='replay'){view.update(f,f,1,1/60,1);for(let j=1;j<=3;j++){const next=game.advance(f.t+j*20).frame;view.update(last,next,1,.1,1);last=next;}assert(view.startReplay(last.t),'公開APIで記録したコマを再生');}
+  for(let n=0;n<180;n++){view.update(last,last,1,1/60,1);if(n%10===0)await pause(10);}
+  if(mode==='replay')assert(view.isReplay(),'倒れコマのリプレイ中');
+  assert(view.stats().calls>0,'3Dを描画');window.view3d=view;window.frozenFrame=f;
+ }else if(mode==='summary'){
+  const game=new MatchSession(session.input);game.advance(Infinity);const result=game.result(),saved=completeFriendly(state,session,result);
+  render(html`<${MatchSummary} state=${saved} record=${saved.matches[session.id]} onClose=${()=>{}}/>`,document.querySelector('#app'));await pause(100);
+  assert(document.querySelector('dialog[open]'),'サマリを表示');assert(document.querySelector('dialog').textContent.includes('xG'),'xGを結果に表示');
+ }else{
+  render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
+  await wait(()=>lastView&&!document.querySelector('.match-bottom .primary')?.disabled);
+  assert(document.querySelector('[aria-label="試合中の怪我"]'),'怪我表示');assert(document.querySelector('.commentary').textContent.includes('xG'),'シュートごとのxG');
+  if(mode==='switch'){
+   document.querySelector('.pitch-mode').click();await wait(()=>window.view3d&&document.querySelector('canvas'));window.view3d.setSelected(3);window.view3d.setCamera('chase');const old=window.view3d;
+   await pause(300);document.querySelector('.pitch-mode').click();await pause(100);assert(!document.querySelector('canvas'),'2Dへ切替');
+   document.querySelector('.pitch-mode').click();await wait(()=>window.view3d&&window.view3d!==old&&document.querySelector('canvas'));window.view3d.setSelected(3);window.view3d.setCamera('chase');await pause(2500);assert(lastView.frame.dn[3]===1,'切替と一時停止でもdnを保持');
+  }else if(mode==='auto-sub'){
+   const auto=lastView.events.find(e=>e[1]===10&&e[6]===1);assert(auto,'負傷の自動交代');const clock=document.querySelector('.match-clock').textContent.trim().split(' ')[0];button('交代');await pause(100);
+   assert(document.querySelector('.sub-toolbar').textContent.includes(clock),'交代画面も追加時間を含む表示時計と一致');
+   assert(document.querySelector('.sub-queue').textContent.includes('負傷による交代済み'),'負傷交代の履歴');
+   [...document.querySelectorAll('.sub-list-tabs button')].find(b=>b.textContent.startsWith('控え')).click();await pause(100);const name=session.input.teams[0].bench[auto[4]].name;
+   const row=[...document.querySelectorAll('.sub-roster-row')].find(b=>b.textContent.includes(name));assert(row?.disabled,'使用済み控えを選べない');
+  }else{
+   button('体力');await pause(100);assert(document.querySelector('.match-fitness').textContent.includes(mode==='no-sub'?'離脱':'捻挫'),'負傷と離脱');
+   if(mode==='no-sub'){assert(document.querySelector('[aria-label="試合中の怪我"]').textContent.includes('交代できず'),'交代不可表示');assert(!document.querySelector('.red-card'),'負傷を退場カードにしない');}
+  }
+ }
+ assert(document.documentElement.scrollWidth<=innerWidth+1,'横はみ出し');document.querySelector('#result').textContent='PASS '+mode+' '+innerWidth+'x'+innerHeight;
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.stack;throw e;}
+</script>

@@ -135,6 +135,8 @@ await import('./growthAndScouting.js');
 await import('./worldAbility.js');
 await import('./substitutions.js');
 await import('./engineHandoff.js');
+await import('./v39Handoff.js');
+await import('./v40Handoff.js');
 await import('./traits.js');
 await import('./pwa.js');
 await import('./refreshPwa.js');

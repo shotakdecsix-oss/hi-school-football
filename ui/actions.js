@@ -11,6 +11,7 @@ import {playerMood} from '../sim/playerMood.js';
 import {MoodReadout,fatigueLabel,dissatisfactionLabel} from './playerMood.js';
 import {InteractionHistory} from './interactionHistory.js';
 import {Portrait} from './portrait.js';
+import {CampCallout} from './campCallout.js';
 
 export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
   const [selected,setSelected]=useState(initialPlayerId||''),[notice,setNotice]=useState('');
@@ -29,7 +30,7 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
     }
   }
   return html`<main class="coach-screen"><header class="screen-tabs"><h2>行動</h2><span>今日の行動 ${used?'使用済み':'残り1回'}</span></header>
-    <div class="screen-body action-panel"><section><h3>選手と話す・教える</h3>
+    <div class="screen-body action-panel"><${CampCallout} state=${state} busy=${busy} onChange=${onChange} onNotice=${setNotice}/><section><h3>選手と話す・教える</h3>
       <label>選手 <select value=${player?.id||''} onChange=${e=>{setSelected(e.currentTarget.value);setNotice('');}}>
         ${roster.map(p=>html`<option value=${p.id}>${p.name.join(' ')} · ${p.grade}年 ${primaryPosition(p)} · ${starsLabel(ratings[p.id].stars)}${isBirthday(p,day)?' · 誕生日':concerns(p)?' · '+dissatisfactionLabel(concerns(p)):''}</option>`)}
       </select></label>

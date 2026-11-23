@@ -19,8 +19,11 @@ import {FitnessPlanning} from './fitnessPlanning.js';
 import {usePreference} from './preferences.js';
 import {MatchFitness} from './matchFitness.js';
 import {banOf,WHY_LABEL} from '../sim/suspensions.js';
+import {matchTimeLabel,matchTargetTick,sentOffSlots} from '../sim/matchClock.js';
+import {LiveZones} from './liveZones.js';
+import {substitutionReadout} from '../sim/matchReadout.js';
+import {matchXg,matchInjuries,INJURY_LABEL} from '../sim/matchEvents.js';
 
-const timeLabel=tick=>`${Math.floor(tick/HZ/60)}:${String(Math.floor(tick/HZ)%60).padStart(2,'0')}`;
 export function MatchSummary({state,record,onClose}) {
   const dialog=useRef(null);
   useEffect(()=>{dialog.current.showModal();},[]);
@@ -31,14 +34,16 @@ export function MatchSummary({state,record,onClose}) {
   const {h,a,pk}=record.res;
   const shots=sum?.st?.shots;
   const [homeShots,awayShots]=shots?(record.own.selfAway?[shots[1],shots[0]]:shots):[];
+  const xg=sum?matchXg(sum.ev,record.own.engine):[null,null],orderedXg=record.own?.selfAway?[xg[1],xg[0]]:xg;
   return html`<dialog ref=${dialog} aria-label="試合サマリ" onCancel=${onClose}>
     <div class="dialog-heading"><h2>試合サマリ</h2><button onClick=${onClose}>閉じる</button></div>
     <p>${dateLabel(record.day)} · ${state.comps[record.comp].name}</p>
     <h3>${schoolDisplayName(state,record.home)} ${h} – ${a} ${schoolDisplayName(state,record.away)}</h3>
     ${pk?html`<p>PK ${pk.join(' – ')}</p>`:null}
     ${shots?html`<p>シュート ${homeShots} – ${awayShots}</p>`:null}
+    <p>xG ${orderedXg.map(n=>n===null?'記録なし':n.toFixed(2)).join(' – ')} <small>各シュートの得点見込みの合計</small></p>
     ${mom?html`<div class="match-award"><${Portrait} player=${face}/><div><b>MOM · ${mom.player.name}</b><p>${mom.team===0?'自校':'相手'} · ${slotPositions(input.teams[mom.team].formation)[mom.slot]} · ${mom.goals}得点 ${mom.assists}アシスト ${mom.saves}セーブ ${mom.shots}シュート</p></div></div>`:sum?html`<p>MOM：記録なし</p>`:null}
-    ${events.length?html`<ul>${events.map(e=>html`<li>${timeLabel(e.t)} ${e.text}</li>`)}</ul>`:!sum?html`<p>この試合の詳しい記録はありません。</p>`:null}
+    ${events.length?html`<ul>${events.map(e=>html`<li>${matchTimeLabel(input.rules,sum.ev,e.t)} ${e.text}</li>`)}</ul>`:!sum?html`<p>この試合の詳しい記録はありません。</p>`:null}
   </dialog>`;
 }
 export function MatchesHub({state,busy,onStart,onSchedule,fixtureId:chosen}) {
@@ -81,7 +86,8 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const runningRef = useRef(false), rpWas = useRef(false); runningRef.current = running;
   const onReplay = on => { if (on) { rpWas.current = runningRef.current; setRunning(false); } else if (rpWas.current) { rpWas.current = false; setRunning(true); } }; // 3Dのリプレイ中は試合を止める
   const [error, setError] = useState(''), [status, setStatus] = useState(replay ? '記録を照合中…' : 'キックオフの準備中…');
-  const [speed, setSpeed] = useState(60), [stops, setStops] = useState({ [EVENT.GOAL]: true, [EVENT.HALF]: true });
+  const [speed, setSpeed] = useState(10), [stops, setStops] = useState({ [EVENT.GOAL]: true, [EVENT.HALF]: true });
+  const [zoneGone,setZoneGone]=useState(null),seenReds=useRef(new Set());
   const [autoWatch,setAutoWatch]=useState(true),[chanceSpeed,setChanceSpeed]=useState(2),[mode3d,setMode3d]=usePreference('match.3d',false,{legacy:'fb3d:on',parse:v=>v==='1'?true:v==='0'?false:null,valid:v=>typeof v==='boolean'});
   const [minute, setMinute] = useState(''), [panel, setPanel] = useState('実況');
   const [max, setMax] = useState(false);
@@ -90,7 +96,15 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const [tactics, setTactics] = useState(normTactics(session.input.teams[0].tactics));
   const [subSlot, setSubSlot] = useState(0), [subBench, setSubBench] = useState(0), [saved, setSaved] = useState(replay);
   const client = useRef(null), mounted = useRef(false), locked = useRef(true), latest = useRef(null);
-  function display(v) { latest.current = v; setView(v); }
+  function display(v) {
+    latest.current = v; setView(v);
+    const reds=sentOffSlots(v.events,v.frame.t),fresh=reds.filter(slot=>!seenReds.current.has(slot));
+    reds.forEach(slot=>seenReds.current.add(slot));
+    if(!replay&&!v.finished&&v.frame.half!==5&&fresh.length){
+      setRunning(false);setMax(false);
+      if(reds.length===1&&reds[0]>0)setZoneGone(reds[0]);
+    }
+  }
   async function request(type, args, text = '') {
     if (locked.current) return null;
     locked.current = true; setBusy(true); setError('');
@@ -121,11 +135,12 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   useEffect(() => {
     if (!running || !view || view.finished) return;
     const timer = setTimeout(async () => {
-      const t = view.frame.t, target = minute !== '' ? +minute * 60 * HZ : Infinity;
+      const t = view.frame.t, target = minute !== '' ? matchTargetTick(rules,view.frame,+minute) : Infinity;
       const until = Math.min(t + Math.max(1, Math.round(speed * HZ / 20)), target > t ? target : Infinity);
-      const v = autoWatch?await request('watch',{speed,chanceSpeed,target,stops,trail:mode3d?16:0}):await request('advance', { until, stops, trail:mode3d?16:0 });
+      const liveStops={...stops,ownRed:!replay};
+      const v = autoWatch?await request('watch',{speed,chanceSpeed,target,stops:liveStops,trail:mode3d?16:0}):await request('advance', { until, stops:liveStops, trail:mode3d?16:0 });
       if (v && (v.stopped || v.finished || v.frame.t === target)) {
-        setRunning(false); setStatus(v.finished ? '試合終了' : v.stopped === EVENT.HALF ? 'ハーフタイム。交代・指示を変更できます。' : '区切りで停止しました。');
+        setRunning(false); setStatus(v.finished ? '試合終了' : v.stopped === EVENT.CARD ? '自校の選手が退場しました。外野手1人の退場時は配置を変更できます。' : v.stopped === EVENT.HALF ? 'ハーフタイム。交代・指示を変更できます。' : '区切りで停止しました。');
         if (v.frame.t === target) setMinute('');
       }
     }, 50);
@@ -154,32 +169,41 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const savedScore = record ? record.own.selfAway ? [record.res.a,record.res.h] : [record.res.h,record.res.a] : [0,0];
   const score = f?.score || savedScore;
   const canIntervene = !!view && !running && !busy && !view.finished && f.half !== 5 && !replay;
+  const clock=f?matchTimeLabel(rules,view.events,f.t,f):'―';
+  const names=[session.homeName||'自校',session.awayName||'相手'];
+  const redSlots=view?sentOffSlots(view.events,f.t):[];
+  const cards=view?[0,1].flatMap(k=>substitutionReadout(view.input,f,view.events,k).current.filter(row=>row.card).map(row=>({p:row.player,k,red:row.card===2}))):[];
+  const xg=view?.xg||matchXg(record?.own.sum.ev||[],record?.own.engine||ENGINE_VERSION);
+  const injuries=view?matchInjuries(view.input,view.events,f.t):[];
   // 既存actorsSvgはスロット番号表示。図の数字をSVGのtextContentとして重ねる。
   let pitch = f ? actorsSvg(f, false, { colors: session.colors }) : '';
   if (f) { let i = 0; pitch = pitch.replace(/(<text\b[^>]*>)[^<]*(<\/text>)/g, (_, a, b) => a + view.players[Math.floor(i / 11)][i++ % 11].no + b); }
   return html`<main class=${`match-screen${max?' pitch-max':''}${panel==='交代'?' substitution-open':''}`}>
-    <header class="match-score"><span class="match-title" title=${session.title || '練習試合'}>${replay ? '記録再生' : session.title || '練習試合'}${rules.ko ? '（仮規定）' : ''}</span><strong><span class="home-dot" style=${session.colors?`color:${session.colors[0].shirt}`:null}>●</span> 自校 ${score[0]} - ${score[1]} 相手 <span class="away-dot" style=${session.colors?`color:${session.colors[1].shirt}`:null}>●</span></strong><span class="match-clock">${f ? f.half === 5 ? 'PK戦' : timeLabel(f.t) : '―'} ${f?.half === 5 ? `${f.pk.join('-')} ` : ''}${view?.finished ? '終了' : running ? view?.chance?'チャンス ×'+view.watchSpeed:'進行中' : '停止'}</span>
+    <header class="match-score"><span class="match-title" title=${session.title || '練習試合'}>${replay ? '記録再生' : session.title || '練習試合'}${rules.ko ? '（仮規定）' : ''}</span><strong class="named-score"><span class="score-school" title=${names[0]}><i style=${session.colors?`color:${session.colors[0].shirt}`:null}>●</i> ${names[0]}</span><span>${score[0]} - ${score[1]}</span><span class="score-school" title=${names[1]}>${names[1]} <i style=${session.colors?`color:${session.colors[1].shirt}`:null}>●</i></span></strong><span class="match-clock">${clock} ${f?.added?`（追加${f.added}分）`:''} ${f?.half === 5 ? `${f.pk.join('-')} ` : ''}${view?.finished ? '終了' : running ? view?.chance?'チャンス ×'+view.watchSpeed:'進行中' : '停止'}</span>
       <select aria-label="再生速度" value=${speed} onChange=${e => setSpeed(+e.currentTarget.value)}>${[1, 2, 5, 10, 30, 60, 180, 600].map(n => html`<option value=${n}>×${n}</option>`)}</select></header>
     <section class="match-pitch">${mode3d&&f?html`<${Pitch3D} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${session.colors} venue=${session.venue} players=${view.players} onReplay=${onReplay}/>`:html`<svg viewBox=${VIEWBOX} role="img" aria-label="試合の2Dピッチ" preserveAspectRatio="xMidYMid meet"><g dangerouslySetInnerHTML=${{ __html: pitchSvg() + pitch }} /></svg>`}
       ${f?html`<button class="pitch-mode" aria-label=${mode3d?'2D表示に切り替え':'3D表示に切り替え'} onClick=${()=>{const n=!mode3d;setMode3d(n);}}>${mode3d?'2D':'3D'}</button>`:null}
       ${f?html`<button class="pitch-full" aria-label=${max?'画面最大を終了':'ピッチを画面最大にする'} onClick=${()=>toggleMax(!max)}>${max?'縮小':'⛶'}</button>`:null}
-      ${max&&f?html`<div class="pitch-max-bar"><strong>${score[0]} - ${score[1]}</strong><small>${timeLabel(f.t)}</small>${view&&!view.finished?html`<select aria-label="再生速度" value=${speed} onChange=${e => setSpeed(+e.currentTarget.value)}>${[1, 2, 5, 10, 30, 60, 180, 600].map(n => html`<option value=${n}>×${n}</option>`)}</select><button class="primary" disabled=${busy&&!running} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running?'⏸ 止める':'▶ 再開'}</button>`:null}</div>`:null}
+      ${max&&f?html`<div class="pitch-max-bar"><strong class="named-score"><span class="score-school" title=${names[0]}>${names[0]}</span><span>${score[0]} - ${score[1]}</span><span class="score-school" title=${names[1]}>${names[1]}</span></strong><small>${clock}</small>${view&&!view.finished?html`<select aria-label="再生速度" value=${speed} onChange=${e => setSpeed(+e.currentTarget.value)}>${[1, 2, 5, 10, 30, 60, 180, 600].map(n => html`<option value=${n}>×${n}</option>`)}</select><button class="primary" disabled=${busy&&!running} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running?'⏸ 止める':'▶ 再開'}</button>`:null}</div>`:null}
       ${f?.own >= 0 ? html`<div class="ball-holder">ボール保持：${view.players[Math.floor(f.own / 11)][f.own % 11].no} ${view.players[Math.floor(f.own / 11)][f.own % 11].name}</div>` : null}
       ${!f && record ? html`<div class="summary-overlay"><h2>${score.join(' - ')}</h2><p>${record.res.pk ? `PK ${record.res.pk.join('-')}（ホーム・アウェイ順）` : ''}</p><p>保存された試合結果</p></div>` : null}
     </section>
     <aside class="match-side"><div class="match-tabs">${['実況', '体力', '指示', '交代', '停止'].map(p => html`<button aria-pressed=${panel === p} onClick=${() => { setRunning(false); setPanel(p); }}>${p}</button>`)}</div>
+      ${cards.length?html`<div class="match-cards" aria-label="警告と退場">${cards.map(({p,k,red})=>html`<span><b class=${red?'red-card':'yellow-card'}>${red?'退場':'警告'}</b> ${names[k]} ${p.no}番 ${p.name}</span>`)}</div>`:null}
+      ${injuries.length?html`<div class="match-cards" aria-label="試合中の怪我">${injuries.map(r=>html`<span>${names[r.team]} ${r.player.no}番 ${r.player.name}：${INJURY_LABEL[r.kindCode]}${r.noSub?' · 交代できず離脱':r.out?' · 離脱':' · 続行'}</span>`)}</div>`:null}
       <div class=${`match-panel${panel==='交代'?' sub-panel':''}`}>
-      ${panel === '体力' ? html`<${MatchFitness} view=${view} onChoose=${slot=>{setRunning(false);setSubSlot(slot);setPanel('交代');}}/>` : panel === '実況' ? html`<p>シュート ${shots[0]} - ${shots[1]}</p><p class="muted">パス・保持率：未確認</p>
-        <ol class="commentary">${(view ? log : commentary(session.input, record?.own.sum.ev || [])).slice().reverse().map(e => html`<li class=${e.type === EVENT.GOAL ? 'notice' : ''}><time>${timeLabel(e.t)}</time> ${e.text}</li>`)}</ol>` : panel === '指示' ? html`
-          <p class="muted">停止中に変更して適用します。PK戦中の変更はできません。試合中の陣形変更は後で追加します。</p><${TacticControls} value=${tactics} disabled=${!canIntervene} onChange=${setTactics} /><button class="primary" disabled=${!canIntervene} onClick=${() => request('tactics', { tactics }, 'チーム指示を変更しました')}>指示を適用</button>` : panel === '交代' ? html`
+      ${panel === '体力' ? html`<${MatchFitness} view=${view} onChoose=${slot=>{setRunning(false);setSubSlot(slot);setPanel('交代');}}/>` : panel === '実況' ? html`<p>シュート ${shots[0]} - ${shots[1]} · xG ${xg.map(n=>n===null?'―':n.toFixed(2)).join(' - ')}</p><p class="muted">パス・保持率：未確認</p>
+        <ol class="commentary">${(view ? log : commentary(session.input, record?.own.sum.ev || [])).slice().reverse().map(e => html`<li class=${e.type === EVENT.GOAL ? 'notice' : ''}><time>${matchTimeLabel(rules,view?.events||record?.own.sum.ev||[],e.t)}</time> ${e.text}</li>`)}</ol>` : panel === '指示' ? html`
+          <button disabled=${!canIntervene||redSlots.length!==1||redSlots[0]===0} onClick=${()=>setZoneGone(redSlots[0])}>退場後の配置を変更</button><p class="muted">外野手1人の退場時に配置を編集できます。GK・複数退場の個別配置は未対応です。</p><p class="muted">停止中に変更して適用します。PK戦中の変更はできません。試合中の陣形変更は後で追加します。</p><${TacticControls} value=${tactics} disabled=${!canIntervene} onChange=${setTactics} /><button class="primary" disabled=${!canIntervene} onClick=${() => request('tactics', { tactics }, 'チーム指示を変更しました')}>指示を適用</button>` : panel === '交代' ? html`
           <${SubstitutionPanel} session=${session} view=${view} persons=${persons} ratings=${ratings} stats=${stats} slot=${subSlot} bench=${subBench} onSlot=${setSubSlot} onBench=${setSubBench} onReserve=${() => request('sub', { slot: subSlot, bench: subBench }, '交代を予約しました。次の中断で入ります。')} canIntervene=${canIntervene} onBack=${() => setPanel('実況')} error=${error}/>` : html`
           <label class="stop-row"><input type="checkbox" checked=${autoWatch} onChange=${e=>setAutoWatch(e.currentTarget.checked)}/>チャンスだけ低速</label><label>チャンス速度<select aria-label="チャンス速度" value=${chanceSpeed} onChange=${e=>setChanceSpeed(+e.currentTarget.value)}><option value="1">×1</option><option value="2">×2</option></select></label><p class="muted">シュート・PKの3秒前から2秒後を低速で観戦します。通常の速さは上の倍率で設定。</p><p>自動停止する場面</p>${[[EVENT.GOAL, 'ゴール'], [EVENT.SHOT, 'シュート'], [EVENT.HALF, 'ハーフタイム']].map(([id, text]) => html`<label class="stop-row"><input type="checkbox" checked=${!!stops[id]} onChange=${e => setStops({ ...stops, [id]: e.currentTarget.checked })} />${text}</label>`)}
-          <label>指定時間（分）<select aria-label="指定時間（分）" value=${minute} onChange=${e=>setMinute(e.currentTarget.value)}><option value="">指定なし</option>${Array.from({length:Math.floor(maxMinute/5)},(_,i)=>(i+1)*5).map(n=>html`<option value=${String(n)} disabled=${!!f&&n*1200<=f.t}>${n}分</option>`)}</select></label><p class="muted">現在より先の時刻で停止します。</p>`}
+          <label>指定時間（分）<select aria-label="指定時間（分）" value=${minute} onChange=${e=>setMinute(e.currentTarget.value)}><option value="">指定なし</option>${Array.from({length:Math.floor(maxMinute/5)},(_,i)=>(i+1)*5).map(n=>html`<option value=${String(n)} disabled=${!!f&&matchTargetTick(rules,f,n)<=f.t}>${n}分</option>`)}</select></label><p class="muted">表示時計の指定分で停止します。前の区間の追加時間は含めません。</p>`}
       </div>
     </aside>
     <footer class="match-bottom"><div role="status" class=${error ? 'error' : 'muted'}>${error || (busy ? '計算・保存中…' : status)}${view?.finished ? html`<br/>計算 ${view.computeMs.toFixed(0)} ms（描画・通信を除く）` : null}</div>
       <button disabled=${busy} onClick=${() => { setRunning(false); onClose(saved || replay); }}>${saved ? '戻る' : '中止して戻る'}</button>
       ${view?.finished ? !saved ? html`<button class="primary" disabled=${busy} onClick=${saveResult}>結果を保存</button>` : null : html`<button disabled=${busy || !view} onClick=${finishCalculation}>終了まで計算</button><button class="primary" disabled=${!view || busy && !running} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running ? '止める' : '再開'}</button>`}
     </footer>
+    ${zoneGone!==null&&view?html`<${LiveZones} key=${zoneGone} view=${view} persons=${persons} gone=${zoneGone} busy=${busy} onClose=${()=>setZoneGone(null)} onApply=${async zones=>{const v=await request('zones',{zones,gone:zoneGone},'退場後の配置を変更しました');if(v)setZoneGone(null);}}/>`:null}
   </main>`;
 }

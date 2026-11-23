@@ -1,6 +1,7 @@
 import {ownPlayers,isActivePlayer} from './players.js';
 import {randomInt,PURPOSE} from './rng.js';
 import {addGenerationNotice} from './generation.js';
+import {matchInjuries} from './matchEvents.js';
 
 export const INJURIES={
   bruise:{name:'打撲',min:2,max:4},
@@ -37,5 +38,19 @@ export function recoverInjuries(state) {
       p.play.cond.injury=null;
       if(isActivePlayer(p))addGenerationNotice(state,'injury',{id:p.id,kind:injury.kind,recovered:true},false);
     }
+  }
+}
+
+export function recordMatchInjuries(state,result,matchId) {
+  for(const row of matchInjuries(result.input,result.events)){
+    if(row.team!==0)continue;
+    const p=state.persons[row.id];if(!p)continue;
+    if(state.inbox.some(e=>e.kind==='injury'&&e.params?.match===String(matchId)&&e.params.id===row.id))continue;
+    const type=INJURIES[row.kind];
+    const days=randomInt(state.meta.seed,PURPOSE.injury,`match:${matchId}:${row.id}`,row.t,type.min,type.max);
+    const until=state.clock.day+days+1;
+    // 別の離脱が残っていた場合にも復帰を早めない。
+    if(!p.play.cond.injury||p.play.cond.injury.until<until)p.play.cond.injury={kind:row.kind,until};
+    addGenerationNotice(state,'injury',{id:row.id,kind:row.kind,until:p.play.cond.injury.until,match:String(matchId)},false);
   }
 }

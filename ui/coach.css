@@ -402,3 +402,7 @@ button,select {font-size:11px;}
 .trait-details small,.trait-gains small {color:#b8c7b9;}
 .squad-screen .screen-tabs .match-tabs {flex:1;min-width:0;overflow-x:auto;}
 .squad-screen .screen-tabs .match-tabs button {flex:none;min-height:44px;}
+.camp-callout { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px; margin:8px 0; border:1px solid #d4ae46; border-left:5px solid #ffcf33; border-radius:8px; background:#42391d; }
+.camp-callout p { margin:4px 0 0; font-size:12px; }
+.camp-callout button { flex:none; }
+.action-panel > .camp-callout { grid-column:1 / -1; }

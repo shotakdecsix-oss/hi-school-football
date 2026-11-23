@@ -315,6 +315,14 @@ function kick(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg) {
 }
 
 // ボールを持っている選手 i が次の行動を決めて実行する
+const XG_PEN = 0.76; // ペナルティキックの xG（記録用。実測 0.765）
+// 試合の記録のシュートごとの xG（v40）。AI の見込み（shotQ。位置・圧力・コースの相手・シュート能力）を、このエンジンで実際に点になった割合に合わせた値（標準どうし 300試合・13,000本から等張回帰。tools/xgcal.js で作り直せる）。
+// 見込み（raw）はそのまま記録の最後（e[8]）にも残す。近い距離は GK が止めるので、見込みが高くても実際の得点率は約0.14 で頭打ち。エンジンを変えたら tools/xgcal.js で測り直す。
+const XG_CAL = [[0, 0], [0.01, 0.005], [0.02, 0.014], [0.03, 0.023], [0.05, 0.033], [0.062, 0.05], [0.073, 0.06], [0.09, 0.085], [0.114, 0.11], [0.14, 0.14], [0.256, 0.142], [1, 0.142]];
+function xgCal(r) {
+  for (let q = 1; q < XG_CAL.length; q++) if (r <= XG_CAL[q][0]) { const a = XG_CAL[q - 1], b = XG_CAL[q]; return a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]); }
+  return XG_CAL[XG_CAL.length - 1][1];
+}
 export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouch から {pf, vb, bz}）があるときは、止めずに蹴るほうが良ければ蹴って true を返す（ボールの扱いの記録も済ませる）。そうでなければ false（このあと onTouch が止める）
   const { px, py, vx, vy, team, slot, role, ab, vmax, acc, F, N, t, seed } = m;
   const k = team[i], dir = dirOf(N, k), A = i * NAB, gk = slot[i] === 0, j0 = k * 11, o0 = (1 - k) * 11;
@@ -501,7 +509,10 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
     if (vz < 0) vz = 0;
     kick(m, i, ax, ay, v0, vz, SHT_SG * Math.max(0.045, 0.45 - 0.018 * sht) * (1 + 0.35 * press) * (1 - SHT_FREE * clamp(1 - press / 0.35, 0, 1)) * clamp(D / 18, 0.6, 1.4) * oE, 0.06, 36);
     N[I.SHOTS + k]++; N[I.SHOTK] = k; N[I.SHOTT] = t;
-    m.log.push([t, EV.SHOT, k, i]);
+    { // 試合の記録: シュートごとの xG（v40）。位置・圧力・コースの相手・シュート能力を織り込んだ、エンジンの得点の見込み（PK は一定）。x,y はピッチの座標・種類 0=プレー中 1=直接FK 2=PK
+      const raw = sp === SP.PEN ? XG_PEN : clamp(shotQ(m, k, dir, fx, fy, aw ? pressureAt(m, x, y, k, aw) : press, 0.4 + 0.06 * shtA, aw) * (ot ? otSq : 1), 0, 0.95);
+      m.log.push([t, EV.SHOT, k, i, Math.round((sp === SP.PEN ? raw : xgCal(raw)) * 1000) / 1000, Math.round(x * 10) / 10, Math.round(y * 10) / 10, sp === SP.PEN ? 2 : sp === SP.DFK ? 1 : 0, Math.round(raw * 1000) / 1000]);
+    }
     const vxb = F[F_B + 3], vyb = F[F_B + 4]; // 枠内かどうか（直進で見積もる。統計用）
     if (vxb * dir > 1) {
       const tc = (HL * dir - F[F_B]) / vxb, yc = F[F_B + 1] + vyb * tc, zc = BALL_R + vz * tc - 4.9 * tc * tc;

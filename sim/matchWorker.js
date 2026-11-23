@@ -8,6 +8,7 @@ self.onmessage = ({ data }) => {
     else if (data.type === 'advance') value = session.advance(data.until, data.stops, data.trail);
     else if (data.type === 'watch') value = session.watch(data.speed,data.chanceSpeed,data.target,data.stops,data.trail);
     else if (data.type === 'tactics') value = session.tactics(data.tactics);
+    else if (data.type === 'zones') value = session.zones(data.zones, data.gone);
     else if (data.type === 'sub') value = session.substitute(data.slot, data.bench);
     else if (data.type === 'result') value = session.result();
     else throw new Error('不明な試合操作です');

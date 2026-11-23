@@ -1,11 +1,14 @@
 import { enableCues, drainCues } from '../engine/cue.js';
-import { createMatch, frame, frameLite, snapshot, restore, run, setTactics, digestMatch } from '../engine/match.js';
+import { createMatch, frame, frameLite, snapshot, restore, run, setTactics, setZones, digestMatch } from '../engine/match.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { normTactics } from '../data/tactics.js';
-import { validMatchInput } from './friendly.js';
+import { validMatchInput, validZones } from './friendly.js';
+import { sentOffSlots } from './matchClock.js';
+import {matchXg,INJURY_LABEL} from './matchEvents.js';
+import {substitutionReadout} from './matchReadout.js';
 
 // 公開イベントの番号（engine/consts.jsの記録形式）。内部のF/Nは読まない。
-export const EVENT = { GOAL: 1, SHOT: 2, HALF: 4, FULL: 5, SAVE: 6, ET: 7, PK: 8, PKK: 9, SUB: 10, CARD: 14 };
+export const EVENT = { GOAL: 1, SHOT: 2, HALF: 4, FULL: 5, SAVE: 6, ET: 7, PK: 8, PKK: 9, SUB: 10, CARD: 14, MISS: 15, ADDED: 16, INJURY:17 };
 export const HZ = 20;
 export function manOfTheMatch(input,events) {
   const lineups=input.teams.map(t=>t.players.slice()), contributions=new Map(), goals=[0,0];
@@ -43,9 +46,12 @@ export function commentary(input, events) {
     const name = index => index >= 0 ? teams[Math.floor(index / 11)]?.[index % 11]?.name || '選手' : '選手';
     let text = '';
     if (type === EVENT.GOAL) text = `${k === 0 ? '自校' : '相手'}のゴール！ ${name(e[3])}${e[5] ? '（オウンゴール）' : ''}`;
-    if (type === EVENT.SHOT) text = `${name(e[3])}がシュート`;
+    if (type === EVENT.SHOT) text = `${name(e[3])}がシュート${e.length>=8?`（xG ${e[4].toFixed(2)}${e[7]===2?' · PK':e[7]===1?' · 直接FK':''}）`:''}`;
     if (type === EVENT.SAVE) text = 'GKがシュートを防いだ';
+    if (type === EVENT.MISS) text = `${e[3] >= 0 ? name(e[3]) : k === 0 ? '自校' : '相手'}のシュートは枠の外`;
+    if (type === EVENT.ADDED) text = `${['','前半','後半','延長前半','延長後半'][k]}の追加時間は${e[3]}分`;
     if (type === EVENT.CARD) text = `${name(e[3])}：${e[4]===1?'警告':e[4]===3?'2枚目の警告で退場':'退場'}`;
+    if (type === EVENT.INJURY) text = `${name(e[3])}：${INJURY_LABEL[e[4]]}${e[5]===2?'。交代できず人数を減らして続行':e[5]?'で離脱。交代を待ちます':'。治療後に続行'}`;
     if (type === EVENT.HALF) text = '前半終了。ハーフタイム';
     if (type === EVENT.FULL) text = '試合終了';
     if (type === EVENT.ET) text = '同点。延長戦に入ります';
@@ -53,7 +59,7 @@ export function commentary(input, events) {
     if (type === EVENT.PKK) text = `${k === 0 ? '自校' : '相手'}のPK：${e[4] === 1 ? '成功' : e[4] === 2 ? 'GKがセーブ' : '失敗'}`;
     if (type === EVENT.SUB) {
       const outgoing = teams[k][slot], incoming = input.teams[k].bench[bench];
-      text = ok ? `${outgoing.name} → ${incoming.name} 交代` : '交代できませんでした（人数・機会・出場済みを確認）';
+      text = ok ? `${outgoing.name} → ${incoming.name} ${e[6]===1?'負傷による交代':'交代'}` : '交代できませんでした（人数・機会・出場済みを確認）';
       if (ok) teams[k][slot] = incoming;
     }
     return { t, type, text };
@@ -68,19 +74,27 @@ export class MatchSession {
     const f = frame(this.match), events = snapshot(this.match).log;
     const shots = [0, 0];
     for (const e of events) if (e[1] === EVENT.SHOT) shots[e[2]]++;
-    return { frame: f, events, cues: drainCues(this.match), shots, finished: events.some(e => e[1] === EVENT.FULL),
+    return { frame: f, events, cues: drainCues(this.match), shots, xg:matchXg(events,ENGINE_VERSION), finished: events.some(e => e[1] === EVENT.FULL),
       input: structuredClone(this.input), engine: ENGINE_VERSION, computeMs: this.computeMs,
       players: participants(this.input, events) };
   }
   // trail>0: 途中のコマ（最大 trail 枚。軽い版）も返す。3D表示が早送りでもなめらかに動くため。エンジンの状態は変わらない
   advance(until, stops = {}, trail = 0) {
     const before = performance.now(), frames = [], n = until - this.match.t;
+    const advanceTo = target => {
+      // 退場時だけ必ず止める。警告は通常の停止指定がなければ続ける。
+      const stopAt = stops.ownRed ? { ...stops, [EVENT.CARD]: true } : stops;
+      let event;
+      do { event = run(this.match, target, stopAt); }
+      while (event?.[1] === EVENT.CARD && !stops[EVENT.CARD] && !(event[2] === 0 && (event[4] === 2 || event[4] === 3)));
+      return event;
+    };
     let stop = null;
     if (trail > 0 && Number.isFinite(until) && n >= 4) {
       const k = Math.ceil(n / trail);
-      for (let t = this.match.t + k; t < until; t += k) { stop = run(this.match, t, stops); frames.push(frameLite(this.match)); if (stop) break; }
+      for (let t = this.match.t + k; t < until; t += k) { stop = advanceTo(t); frames.push(frameLite(this.match)); if (stop) break; }
     }
-    if (!stop) stop = run(this.match, until, stops);
+    if (!stop) stop = advanceTo(until);
     this.computeMs += performance.now() - before;
     return { ...this.view(), stopped: stop?.[1] || null, ...(trail > 0 ? { trail: frames } : {}) };
   }
@@ -110,15 +124,27 @@ export class MatchSession {
     this.input.changes.push({ t, k: 0, type: 'tac', tactics: normalized });
     return this.view();
   }
+  zones(zones, gone) {
+    const v = this.view(), dismissed = sentOffSlots(v.events, v.frame.t);
+    if (v.finished || v.frame.half === 5) throw new Error('現在は配置を変更できません');
+    if (dismissed.length !== 1 || dismissed[0] !== gone || gone < 1 || gone > 10) throw new Error('外野手が1人退場したときに変更できます');
+    if (!zones || !validZones(zones)) throw new Error('配置が不正です');
+    setZones(this.match, 0, zones, gone);
+    // setZonesはエンジンの入力へ記録する。画面・保存用の入力も同じ記録を持つ。
+    this.input.changes.push({ t: v.frame.t, k: 0, type: 'zones', zones: structuredClone(zones), gone });
+    this.preview = null; this.chance = null;
+    return this.view();
+  }
   substitute(slot, bench) {
     if (!Number.isInteger(slot) || slot < 0 || slot > 10 || !Number.isInteger(bench) || bench < 0 || bench >= this.input.teams[0].bench.length) throw new Error('交代の指定が不正です');
-    const s = snapshot(this.match), used = this.input.changes.filter(c => c.type === 'sub' && c.k === 0);
-    if (used.some(c => c.bench === bench)) throw new Error('その控えは交代済み、または交代予約中です');
+    const s = snapshot(this.match), readout=substitutionReadout(this.input,frame(this.match),s.log),used=readout.changes;
+    if(readout.current[slot].card===2||readout.current[slot].out)throw new Error('退場・負傷離脱した選手は交代予約できません');
+    if(readout.bench[bench].used) throw new Error('その控えは交代済み、または交代予約中です');
     const half = frame(this.match).half;
     const limit = this.input.rules.subs + (half >= 3 && half !== 5 ? 1 : 0);
     if (half === 5) throw new Error('PK戦中は交代できません');
-    if (used.length >= limit) throw new Error(`交代予約を含め${limit}人までです`);
-    if (used.some(c => c.slot === slot && !s.log.some(e => e[1] === EVENT.SUB && e[2] === 0 && e[3] === slot && e[4] === c.bench))) throw new Error('この位置は交代予約中です');
+    if (used.filter(c=>c.status!=='failed').length >= limit) throw new Error(`交代予約を含め${limit}人までです`);
+    if(readout.current[slot].pending) throw new Error('この位置は交代予約中です');
     const next = structuredClone(this.input), p = next.teams[0].bench[bench];
     if (p.bySlot) p.ab = p.bySlot[slot].slice();
     // HT終了のtickと同じ時刻に予約すると、通し再生では過去のHTに遡って実行される。

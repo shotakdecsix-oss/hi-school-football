@@ -4,7 +4,7 @@
 - 担当範囲: engine/・tools/test.js・data/rules.js（stoppage 1項目）・sim/test の時間前提3か所・sim/fixtures/pk-v39.json・CLAUDE.md
 - ブランチ: ai/claude-engine-playmemo
 - 目的: `docs/エンジン要望_2026-11-23_プレイメモ.md`（ブランチ ai/claude-highschool-playmemo）の5項目。
-- 変えたファイル: engine/brain.js・ball.js・consts.js・decide.js・match.js、data/rules.js、data/selfcheck.js・tools/golden.json（`npm run golden`）、game-sw.js（`node sim/test/refreshPwa.js`）、tools/test.js、sim/test/{friendly,coach,competitions,dashboardTraining}.js、sim/fixtures/pk-v39.json、CLAUDE.md。ENGINE_VERSION 39。
+- 変えたファイル: engine/brain.js・ball.js・consts.js・decide.js・match.js、data/rules.js、data/selfcheck.js・tools/golden.json（`npm run golden`）、game-sw.js（`node sim/test/refreshPwa.js`）、tools/test.js、sim/test/{friendly,coach,competitions,dashboardTraining}.js、sim/fixtures/pk-v39.json、CLAUDE.md。ENGINE_VERSION 39。（v40 で pk-v39.json は pk-v40.json に作り直し）
 - 確認したこと:
   - `npm test` 全通過（86 検査。新規 `stoppage:`・`ckdef:`・`miss:`・`zchg:`）。`node sim/test/run.js` と、sim/test の friendly・competitions・dashboardTraining・coach・substitutions・traits ほか個別も通過。
   - 標準どうし（リーグ戦90分・シード 1〜80）: 得点 3.0・シュート 40・枠内 19・セーブ率 0.72・コーナー 8.5・試合の長さ 約94.5分（追加 前半 約2.5分・後半 約2.2分）・外れたシュート（EV.MISS）約11/試合。v38（シード 1〜40）は得点 2.67・セーブ率 0.73。

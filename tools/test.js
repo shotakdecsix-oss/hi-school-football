@@ -8,7 +8,7 @@ import * as M from '../engine/core/math.js';
 import { hash4, f4, normal4, Stream } from '../engine/core/rng.js';
 import { enableCues, drainCues, CUE, RESC } from '../engine/cue.js';
 import { createMatch, stepMatch, run, snapshot, restore, snapshotToJSON, digestMatch, winner, staminaOf, frame, setTactics, setZones } from '../engine/match.js';
-import { predictBall, touches } from '../engine/brain.js';
+import { predictBall, touches, takerReady } from '../engine/brain.js';
 import { markTouch, goalCredit } from '../engine/touchlog.js';
 import { selfCheck } from '../engine/selfcheck.js';
 import { Digest } from '../engine/core/digest.js';
@@ -1686,7 +1686,7 @@ await test('traits: プレー特性・個人指示（v38）— 不正な入力�
       while (m.t < 30 * 60 * 20 && stepMatch(m)) for (; ll < m.log.length; ll++) { const e = m.log[ll]; if (e[1] === EV.RESTART && e[2] === SP.THROW && m.team[m.N[I.TAKER]] === 0 && m.F[F_R] * dirOf(m.N, 0) > HL - 38) { att++; if (m.N[I.TAKER] === 5) byT++; } } }
     assert.ok(att >= 6 && byT >= att * 0.7, `ロングスロー: 敵陣のスローインはこの選手が投げる（${byT}/${att}）`); }
   // 交代（控えが特性・個人指示付き）と保存復元
-  const sbInp = sampleInput(6, OPT); sbInp.teams[0].players[9].traits = ['one_touch']; sbInp.teams[0].bench[6].traits = ['long_shot', 'hold_ball']; sbInp.teams[0].bench[6].instr = { shoot: 0.5, free: 1 }; sbInp.changes = (sbInp.changes || []).concat([{ t: 4 * 60 * 20, k: 0, type: 'sub', slot: 9, bench: 6 }]); const sb = createMatch(sbInp);
+  const sbInp = sampleInput(6, OPT); sbInp.teams[0].players[9].traits = ['one_touch']; sbInp.teams[0].bench[6].traits = ['long_shot', 'hold_ball']; sbInp.teams[0].bench[6].instr = { shoot: 0.5, free: 1 }; sbInp.changes = (sbInp.changes || []).concat([{ t: 2 * 60 * 20, k: 0, type: 'sub', slot: 9, bench: 6 }]); const sb = createMatch(sbInp); // v40: 4分だと、そのあと3分以上ボールが切れない試合（種 6）で7分までに交代が起きなかったので 2分
   run(sb, 7 * 60 * 20); assert.ok(sb.trt[9] !== 0 && sb.ins[9 * 4 + 1] === 0.5, '交代で入った選手の特性・個人指示に替わる'); const sn = snapshot(sb); run(sb, 11 * 60 * 20); const da = digestMatch(sb);
   restore(sb, sn); run(sb, 11 * 60 * 20); assert.equal(digestMatch(sb), da, '交代のあとの保存→復元→再開が通しと一致');
   return '入力・上乗せ・残る・マーク・ロングスロー・交代復元OK';
@@ -1781,6 +1781,64 @@ await test('card: 退場者の枠へは交代できない（記録は ok=0）。
     done++;
   }
   assert.equal(done, 1, '退場のある試合が見つからない');
+});
+await test('down: 倒れている選手（v40）— ファウルを受けた選手は数秒動けず、再開までに立ち上がる。蹴る選手は倒れていない', () => {
+  let fouls = 0, still = 0, upBefore = 0;
+  for (let seed = 1; seed <= 12 && fouls < 12; seed++) {
+    const m = mk(seed, OPT), { N } = m; const watch = new Map(); // 倒れている選手 -> [x, y]
+    while (stepMatch(m)) {
+      for (let i = 0; i < NP; i++) {
+        const dn = N[I.DOWN + i] > m.t;
+        if (dn && !watch.has(i)) { watch.set(i, [m.px[i], m.py[i]]); fouls++; }
+        else if (dn) { const w = watch.get(i); assert.ok(m.vx[i] === 0 && m.vy[i] === 0 && Math.abs(m.px[i] - w[0]) < 1e-9 && Math.abs(m.py[i] - w[1]) < 1e-9, `種 ${seed}: 倒れている選手 ${i} が動いた`); still++; }
+        else if (watch.has(i)) { watch.delete(i); upBefore++; }
+      }
+      if (N[I.PHASE] === PHASE.LIVE) for (let i = 0; i < NP; i++) assert.ok(N[I.DOWN + i] <= m.t, `種 ${seed}: プレー中に倒れている選手 ${i}`);
+      if (N[I.PHASE] === PHASE.PAUSE && N[I.SETP] !== SP.NONE) assert.ok(!(N[I.DOWN + N[I.TAKER]] > m.t) || !takerReady(m), '倒れている選手は蹴る準備が整わない');
+      if (m.t > 60 * 20 * 12) break;
+    }
+  }
+  assert.ok(fouls >= 10, `倒れた選手が少ない ${fouls}`); assert.ok(still > fouls * 20, '倒れている時間が短すぎる');
+  assert.ok(upBefore >= fouls - 12, '立ち上がらない選手がいる');
+  const f = frame(mk(1, OPT)); assert.equal(f.dn.length, NP, 'frame の dn');
+  return `倒れた ${fouls} 人・動かなかった ${still} tick`;
+});
+await test('injury: 試合中の怪我（v40）— rules.injury のときだけ起き、離脱は控えと交代（枠を使う）。保存・復元で通しと一致', () => {
+  const R = { half: 45, et: 0, pk: false, ko: false, subs: 5, subTimes: 3, injury: true, stoppage: false }; // 実際の長さ（怪我は数が少ないので）
+  let ev = 0, outN = 0, subIn = 0, gone = 0;
+  for (let seed = 1; seed <= 24; seed++) {
+    const inp = sampleInput(seed, { ...OPT, rules: R }); for (const k of [0, 1]) for (const p of inp.teams[k].players) p.inj = 100; // 怪我しやすい
+    const m = createMatch(inp); run(m);
+    for (const e of m.log) {
+      if (e[1] === EV.INJURY) { ev++; if (e[5] === 1) outN++; if (e[5] === 2) gone++; assert.ok(e[4] >= 1 && e[4] <= 3); }
+      if (e[1] === EV.SUB && e[6]) { subIn++; assert.equal(e[5], 1, '怪我の交代は成功'); }
+    }
+    for (const k of [0, 1]) assert.ok(m.N[I.SUBN + k] <= R.subs, '交代の枠を超えない');
+  }
+  assert.ok(ev >= 8, `怪我が少ない ${ev}`); assert.ok(outN >= 3, `離脱が少ない ${outN}`); assert.ok(subIn + gone >= outN - 2, '離脱は交代か10人で処理される');
+  const off = mk(3, { ...OPT, rules: { ...SUBR, stoppage: false } }); run(off);
+  assert.ok(!off.log.some((e) => e[1] === EV.INJURY), 'rules.injury なしでは怪我は起きない');
+  assert.throws(() => { const inp = sampleInput(1, OPT); inp.teams[0].players[3].inj = 101; createMatch(inp); }, 'inj は 0〜100');
+  // 保存→復元（怪我のあと）
+  const inp = sampleInput(5, { ...OPT, rules: R }); for (const k of [0, 1]) for (const p of inp.teams[k].players) p.inj = 100;
+  const m = createMatch(inp); while (stepMatch(m) && !m.log.some((e) => e[1] === EV.INJURY)) { /* 最初の怪我まで */ }
+  const sn = snapshot(m); for (let q = 0; q < 2500 && stepMatch(m); q++); const d1 = digestMatch(m); restore(m, sn); for (let q = 0; q < 2500 && stepMatch(m); q++);
+  assert.equal(digestMatch(m), d1, '怪我のあとの保存→復元→再開が通しと一致');
+  return `怪我 ${ev}（離脱 ${outN}・控えと交代 ${subIn}・10人 ${gone}）/ 24試合（怪我しやすさ 100）`;
+});
+await test('xg: シュートごとの xG（v40）— 記録 [t,SHOT,チーム,選手,xG,x,y,種類]。PK は一定・合計は得点に近い', () => {
+  let shots = 0, pen = 0, X = 0, G = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    const m = mk(seed, OPT); run(m);
+    for (const e of m.log) {
+      if (e[1] === EV.GOAL) G++;
+      if (e[1] !== EV.SHOT) continue;
+      shots++; assert.ok(e[4] >= 0 && e[4] <= 1 && Number.isFinite(e[5]) && Number.isFinite(e[6]) && e[7] >= 0 && e[7] <= 2, `SHOT の記録 ${e}`);
+      if (e[7] === 2) { pen++; assert.equal(e[4], 0.76, 'PK の xG'); } else X += e[4];
+    }
+  }
+  assert.ok(shots > 400, `シュート ${shots}`); assert.ok(X / G > 0.6 && X / G < 1.6, `xG 合計 ${X.toFixed(1)} と得点 ${G} が離れすぎ`);
+  return `シュート ${shots}・PK ${pen}・xG 合計 ${X.toFixed(1)}（PK除く）対 得点 ${G}`;
 });
 await test('digest: チェック値は全ビット（小さな差も見える。-0 と 0・NaN は同じ扱い）', () => {
   const h = (v) => new Digest().num(v).hex();

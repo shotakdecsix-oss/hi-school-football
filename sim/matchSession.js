@@ -1,11 +1,12 @@
 import { enableCues, drainCues } from '../engine/cue.js';
-import { createMatch, frame, frameLite, snapshot, restore, run, setTactics, digestMatch } from '../engine/match.js';
+import { createMatch, frame, frameLite, snapshot, restore, run, setTactics, setZones, digestMatch } from '../engine/match.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { normTactics } from '../data/tactics.js';
-import { validMatchInput } from './friendly.js';
+import { validMatchInput, validZones } from './friendly.js';
+import { sentOffSlots } from './matchClock.js';
 
 // 公開イベントの番号（engine/consts.jsの記録形式）。内部のF/Nは読まない。
-export const EVENT = { GOAL: 1, SHOT: 2, HALF: 4, FULL: 5, SAVE: 6, ET: 7, PK: 8, PKK: 9, SUB: 10, CARD: 14 };
+export const EVENT = { GOAL: 1, SHOT: 2, HALF: 4, FULL: 5, SAVE: 6, ET: 7, PK: 8, PKK: 9, SUB: 10, CARD: 14, MISS: 15, ADDED: 16 };
 export const HZ = 20;
 export function manOfTheMatch(input,events) {
   const lineups=input.teams.map(t=>t.players.slice()), contributions=new Map(), goals=[0,0];
@@ -45,6 +46,8 @@ export function commentary(input, events) {
     if (type === EVENT.GOAL) text = `${k === 0 ? '自校' : '相手'}のゴール！ ${name(e[3])}${e[5] ? '（オウンゴール）' : ''}`;
     if (type === EVENT.SHOT) text = `${name(e[3])}がシュート`;
     if (type === EVENT.SAVE) text = 'GKがシュートを防いだ';
+    if (type === EVENT.MISS) text = `${e[3] >= 0 ? name(e[3]) : k === 0 ? '自校' : '相手'}のシュートは枠の外`;
+    if (type === EVENT.ADDED) text = `${['','前半','後半','延長前半','延長後半'][k]}の追加時間は${e[3]}分`;
     if (type === EVENT.CARD) text = `${name(e[3])}：${e[4]===1?'警告':e[4]===3?'2枚目の警告で退場':'退場'}`;
     if (type === EVENT.HALF) text = '前半終了。ハーフタイム';
     if (type === EVENT.FULL) text = '試合終了';
@@ -75,12 +78,20 @@ export class MatchSession {
   // trail>0: 途中のコマ（最大 trail 枚。軽い版）も返す。3D表示が早送りでもなめらかに動くため。エンジンの状態は変わらない
   advance(until, stops = {}, trail = 0) {
     const before = performance.now(), frames = [], n = until - this.match.t;
+    const advanceTo = target => {
+      // 退場時だけ必ず止める。警告は通常の停止指定がなければ続ける。
+      const stopAt = stops.ownRed ? { ...stops, [EVENT.CARD]: true } : stops;
+      let event;
+      do { event = run(this.match, target, stopAt); }
+      while (event?.[1] === EVENT.CARD && !stops[EVENT.CARD] && !(event[2] === 0 && (event[4] === 2 || event[4] === 3)));
+      return event;
+    };
     let stop = null;
     if (trail > 0 && Number.isFinite(until) && n >= 4) {
       const k = Math.ceil(n / trail);
-      for (let t = this.match.t + k; t < until; t += k) { stop = run(this.match, t, stops); frames.push(frameLite(this.match)); if (stop) break; }
+      for (let t = this.match.t + k; t < until; t += k) { stop = advanceTo(t); frames.push(frameLite(this.match)); if (stop) break; }
     }
-    if (!stop) stop = run(this.match, until, stops);
+    if (!stop) stop = advanceTo(until);
     this.computeMs += performance.now() - before;
     return { ...this.view(), stopped: stop?.[1] || null, ...(trail > 0 ? { trail: frames } : {}) };
   }
@@ -108,6 +119,17 @@ export class MatchSession {
     const normalized = normTactics(tactics), t = frame(this.match).t;
     setTactics(this.match, 0, normalized);
     this.input.changes.push({ t, k: 0, type: 'tac', tactics: normalized });
+    return this.view();
+  }
+  zones(zones, gone) {
+    const v = this.view(), dismissed = sentOffSlots(v.events, v.frame.t);
+    if (v.finished || v.frame.half === 5) throw new Error('現在は配置を変更できません');
+    if (dismissed.length !== 1 || dismissed[0] !== gone || gone < 1 || gone > 10) throw new Error('外野手が1人退場したときに変更できます');
+    if (!zones || !validZones(zones)) throw new Error('配置が不正です');
+    setZones(this.match, 0, zones, gone);
+    // setZonesはエンジンの入力へ記録する。画面・保存用の入力も同じ記録を持つ。
+    this.input.changes.push({ t: v.frame.t, k: 0, type: 'zones', zones: structuredClone(zones), gone });
+    this.preview = null; this.chance = null;
     return this.view();
   }
   substitute(slot, bench) {

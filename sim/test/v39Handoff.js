@@ -21,7 +21,7 @@ assert.equal(matchTimeLabel(rules,[[min(45),EVENT.HALF,0,0],[min(90),EVENT.FULL,
 assert.equal(matchTargetTick(rules,{half:2,t:min(48),pend:min(92.5)},50),min(52.5));
 assert.equal(matchTargetTick(rules,{half:1,t:min(46),pend:min(45)},50),Infinity);
 assert.equal(matchTargetTick(rules,{half:3,t:min(97),pend:min(111)},90),min(96));
-const state=newGame(842),input=prepareFriendly(state,baseSetup(state)).input;input.seed=6;
+const state=newGame(842),input=prepareFriendly(state,baseSetup(state)).input;input.seed=8;
 const before=structuredClone(input);
 const game=new MatchSession(input);
 assert.throws(()=>game.zones(ZONES[input.teams[0].formation],6),/退場/);

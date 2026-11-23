@@ -99,13 +99,15 @@ export function createStore(factory = globalThis.indexedDB) {
       tx.onabort = () => reject(tx.error || new Error('保存データを読めません'));
     });
   }
+  // 大会名の「（検証版）」「（試験版）」は表示しない（古いセーブも読み込み時に外す。保存データの版・中身の検査は変えない）
+  const plainNames = state => { for (const c of Object.values(state?.comps || {})) if (typeof c?.name === 'string') c.name = c.name.replace(/（(?:検証版|試験版)）/g, ''); return state; };
   async function loadData(data) {
     const raw = unpackRaw(data);
     // 新版はbackupも変更せず拒否。旧版は変換前の原本を退避する。
     if (raw.meta.schemaVersion > SCHEMA_VERSION) return unpack(data);
     assertState(raw);
     if (raw.meta.schemaVersion < SCHEMA_VERSION) await write(data, 'backup');
-    return unpack(data);
+    return plainNames(unpack(data));
   }
   async function load(id) { return loadData(await readRaw(id)); }
   async function latest() {

@@ -1,4 +1,4 @@
-// 選手名の表示（3D）。吹き出しではなく、頭の少し上に「背番号 名字」の小さな名札を出す。名札の色はチームカラー（シャツの色）。見た目だけで、試合の結果には関わらない。
+// 選手名の表示（3D）。吹き出しではなく、頭の少し上に「背番号 名字」を、枠も背景もない文字だけで出す。文字の色はチームカラー（シャツの色）で、縁取りで読みやすくする。見た目だけで、試合の結果には関わらない。
 // 使い方: const n = makeNameTags(T, scene, cam); n.setColors([22人のシャツの色]); n.setNames([{no,name}×22]); n.setMode('all'|'own'|'none'); 毎コマ n.update(i→{x,z}, i→隠すか)
 import { lum } from '../data/kits.js';
 const FONT = '800 38px "Hiragino Sans","Yu Gothic","Noto Sans JP","Meiryo",sans-serif';
@@ -10,11 +10,9 @@ export function makeNameTags(T, scene, cam) {
   function tex(text, color) {
     const key = color + '|' + text; let e = cache.get(key); if (e) return e;
     const light = lum(color) > 0.6, c = document.createElement('canvas'), g = c.getContext('2d'); g.font = FONT;
-    const w = Math.ceil(g.measureText(text).width) + 36, h = 58; c.width = w; c.height = h; g.font = FONT;
-    const r = 18; g.beginPath(); g.moveTo(r, 3); g.lineTo(w - r, 3); g.quadraticCurveTo(w - 3, 3, w - 3, r); g.lineTo(w - 3, h - r); g.quadraticCurveTo(w - 3, h - 3, w - r, h - 3);
-    g.lineTo(r, h - 3); g.quadraticCurveTo(3, h - 3, 3, h - r); g.lineTo(3, r); g.quadraticCurveTo(3, 3, r, 3); g.closePath();
-    g.fillStyle = color; g.fill(); g.lineWidth = 4; g.strokeStyle = light ? '#222' : '#fff'; g.stroke();
-    g.fillStyle = light ? '#111' : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2);
+    const w = Math.ceil(g.measureText(text).width) + 20, h = 58; c.width = w; c.height = h; g.font = FONT; // 枠・背景なし。文字だけ（縁取りで読みやすくする）
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = light ? '#111111e6' : '#ffffffe6'; g.strokeText(text, w / 2, h / 2 + 2);
+    g.fillStyle = color; g.fillText(text, w / 2, h / 2 + 2);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
     e = { t, aspect: w / h }; cache.set(key, e); return e;
   }
@@ -39,7 +37,7 @@ export function makeNameTags(T, scene, cam) {
         const s = tags[i]; if (!s) continue;
         const show = mode === 'all' || (mode === 'own' && i < 11);
         if (!show || (hidden && hidden(i))) { s.mesh.visible = false; continue; }
-        const P = pos(i), d = Math.hypot(cam.position.x - P.x, cam.position.z - P.z), h = Math.min(1.4, Math.max(0.3, d * 0.024)); // 画面での大きさがほぼ一定になるよう距離に比例
+        const P = pos(i), d = Math.hypot(cam.position.x - P.x, cam.position.z - P.z), h = Math.min(1.4, Math.max(0.3, d * 0.02)); // 画面での大きさがほぼ一定になるよう距離に比例
         s.mesh.visible = true; s.mesh.position.set(P.x, headY + h * 0.5, P.z); s.mesh.scale.set(h, h, 1); s.mesh.lookAt(cam.position);
       }
     },

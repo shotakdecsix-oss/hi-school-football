@@ -3,7 +3,8 @@
 // 浸透: 使う陣形（'4-4-2' など。戦術の「型」）ごとの選手の理解度。練習（戦術練習・紅白戦が大きい）と、その陣形で出た試合で伸び、
 //   使わない陣形は毎週少しずつ下がる。陣形を替える・新入生は低い値（FAM_NEW）から。最初の陣形は全員 FAM_START。相手校は常に 1。
 // 連携: 選手2人の息の合い方。練習を一緒にする・同じ試合に同時に出ると伸び（同学年は速い）、毎週少しずつ下がる。
-export const FAM_START = .85, FAM_NEW = .5, LINK_MIN = .02;
+export const FAM_START = .5, FAM_NEW = .5, LINK_MIN = .02; // SHO 2026-11-23: 初期50%・半年で75%・1年で90%・2年で100%に近づく（下の FAM_RATE で指数的に近づける）
+export const FAM_RATE = .9; // 標準的な練習量（週に戦術練習3コマ＋試合1つ）で、残り(1-f)の約2.6%/週＝半年で50→75%
 export const K_FAM = { tactics: .0035, scrimmage: .0025, other: .0004, match: .015, decay: .004 }; // 1コマ・90分・1週あたりの増減
 export const K_LINK = { tactics: .0012, scrimmage: .0012, other: .0004, match: .012, decay: .995, same: 1.5, mixed: .7 };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -28,7 +29,7 @@ const mult = (state, a, b) => state.persons[a]?.grade === state.persons[b]?.grad
 function addFam(state, id, tactic, d) {
   const c = state.club.cohesion; if (!c || !tactic) return;
   const t = c.fam[tactic] ??= {};
-  t[id] = r3(clamp((t[id] ?? FAM_NEW) + d, 0, 1));
+  const f = t[id] ?? FAM_NEW; t[id] = r4(clamp(f + d * FAM_RATE * (1 - f), 0, 1)); // 残りに比例して伸びる＝100%に近いほど伸びにくい
 }
 function addLink(state, a, b, d) {
   const c = state.club.cohesion; if (!c || a === b) return;

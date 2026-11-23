@@ -11,7 +11,7 @@ import {baseSetup,prepareFriendly} from '../friendly.js';
 import {dayFromDate} from '../clock.js';
 import {createSeason} from '../competitions.js';
 const mode=new URLSearchParams(location.search).get('view')||'live',state=newGame(842),session=prepareFriendly(state,baseSetup(state));
-session.input.seed=6;
+session.input.seed=8;
 session.homeName='県立さくら丘高校';session.awayName='横浜みなと総合高校';
 let lastView,zoneRequests=0;
 const NativeWorker=window.Worker;
@@ -36,7 +36,8 @@ try{
   for(const name of [session.homeName,session.awayName])assert(document.querySelector('.named-score').textContent.includes(name),'校名表示 '+name);
   if(mode==='added')assert(document.querySelector('.match-clock').textContent.includes('45+'),'追加時間の時計');
   if(mode==='live'){
-   document.querySelector('.pitch-full').click();await pause(100);const bar=document.querySelector('.pitch-max-bar');assert(bar&&bar.textContent.includes('0 - 0'),'全画面のスコア');assert(bar.getBoundingClientRect().width<=innerWidth,'全画面バーの幅');document.querySelector('.pitch-full').click();await pause(100);
+   if(!document.querySelector('.pitch-max-bar')){document.querySelector('.pitch-full').click();await pause(100);} // 既定がピッチ最大（プレイメモ）なので、最大でなければ最大にする
+   const bar=document.querySelector('.pitch-max-bar');assert(bar&&bar.textContent.includes('0 - 0'),'全画面のスコア');assert(bar.getBoundingClientRect().width<=innerWidth,'全画面バーの幅');document.querySelector('.pitch-full').click();await pause(100);
   }
   if(mode==='red'){
    await wait(()=>document.querySelector('dialog[open]'));assert(document.querySelector('dialog h2').textContent.includes('退場'),'退場の配置を自動表示');

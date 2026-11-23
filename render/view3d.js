@@ -67,23 +67,40 @@ export function createView3D(canvas, opt = {}) {
 
   // ゴール・コーナーフラッグ
   const postM = own(new T.MeshLambertMaterial({ color: THEME.post }));
-  const netTex = own(canvasTex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.strokeRect(0, 0, w, h); }, true));
-  const netM = own(new T.MeshBasicMaterial({ map: netTex, transparent: true, opacity: THEME.net, side: T.DoubleSide, depthWrite: false }));
+  // ネット: 細い糸の格子（0.12m ごと）を、細かく分割した面に張る。ゴールが決まると揺れる（nets[].shake）。
+  const netTex = own(canvasTex(32, 32, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.moveTo(0, 0); g.lineTo(0, h); g.stroke(); }, true));
+  const netM = own(new T.MeshBasicMaterial({ map: netTex, transparent: true, opacity: Math.min(1, THEME.net + 0.2), side: T.DoubleSide, depthWrite: false, alphaTest: 0.05 }));
   const pg = own(new T.CylinderGeometry(0.06, 0.06, 1, 6));
   const bar = (x, y, z, len, rx) => { const m = new T.Mesh(pg, postM); m.position.set(x, y, z); m.scale.set(1, len, 1); m.rotation.x = rx; scene.add(m); };
-  const net = (w, h, x, y, z, rx, ry) => { // ネット（1面）。格子は 0.8m ごと
-    const g = own(new T.PlaneGeometry(w, h)), m = new T.Mesh(g, netM), uv = g.attributes.uv.array;
-    for (let i = 0; i < uv.length; i++) uv[i] *= (i % 2 ? h : w) / 0.8;
+  const nets = []; // {e: ゴールの側(-1/1), mesh, base: 元の頂点, pos}
+  const net = (e, w, h, x, y, z, rx, ry) => { // ネット（1面）。格子 0.12m。揺らすために 0.4m ごとに頂点を持つ
+    const g = own(new T.PlaneGeometry(w, h, Math.max(2, Math.round(w / 0.4)), Math.max(2, Math.round(h / 0.4)))), m = new T.Mesh(g, netM), uv = g.attributes.uv.array;
+    for (let i = 0; i < uv.length; i++) uv[i] *= (i % 2 ? h : w) / 0.12;
     m.position.set(x, y, z); m.rotation.set(rx, ry, 0); scene.add(m);
+    nets.push({ e, mesh: m, base: Float32Array.from(g.attributes.position.array), pos: g.attributes.position, w, h });
   };
   const GD = 2; // ネットの奥行
   for (const e of [-1, 1]) {
     const x = e * HL;
     bar(x, GOAL_H / 2, -GOAL_HW, GOAL_H, 0); bar(x, GOAL_H / 2, GOAL_HW, GOAL_H, 0); // ポスト
     bar(x, GOAL_H, 0, 2 * GOAL_HW, Math.PI / 2); // クロスバー
-    net(2 * GOAL_HW, GOAL_H, x + e * GD, GOAL_H / 2, 0, 0, Math.PI / 2); // 背面
-    net(GD, GOAL_H, x + e * GD / 2, GOAL_H / 2, -GOAL_HW, 0, 0); net(GD, GOAL_H, x + e * GD / 2, GOAL_H / 2, GOAL_HW, 0, 0); // 側面
-    net(GD, 2 * GOAL_HW, x + e * GD / 2, GOAL_H, 0, -Math.PI / 2, 0); // 屋根
+    net(e, 2 * GOAL_HW, GOAL_H, x + e * GD, GOAL_H / 2, 0, 0, Math.PI / 2); // 背面
+    net(e, GD, GOAL_H, x + e * GD / 2, GOAL_H / 2, -GOAL_HW, 0, 0); net(e, GD, GOAL_H, x + e * GD / 2, GOAL_H / 2, GOAL_HW, 0, 0); // 側面
+    net(e, GD, 2 * GOAL_HW, x + e * GD / 2, GOAL_H, 0, -Math.PI / 2, 0); // 屋根
+  }
+  let netShake = null; // {e, t}: ゴールの揺れ（秒）
+  function stepNets(dt) {
+    if (netShake) netShake.t += dt;
+    const sh = netShake && netShake.t < 2.2 ? netShake : null;
+    if (!sh && netShake) netShake = null;
+    for (const n of nets) {
+      if (!sh && !n.dirty) continue;
+      const a = n.pos.array, B = n.base; n.dirty = !!sh;
+      for (let i = 0; i < a.length; i += 3) {
+        a[i + 2] = sh && n.e === sh.e ? 0.32 * Math.exp(-sh.t * 1.9) * Math.sin(sh.t * 17 - (B[i] * 1.3 + B[i + 1] * 1.7)) * (0.35 + 0.65 * Math.min(1, Math.hypot(B[i], B[i + 1]) / 1.2)) : B[i + 2];
+      }
+      n.pos.needsUpdate = true;
+    }
   }
   const flagM = own(new T.MeshBasicMaterial({ color: '#ffd23a' }));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -263,7 +280,7 @@ export function createView3D(canvas, opt = {}) {
   // 動き（姿勢）。type: fall=倒れる・celebrate=喜ぶ・dive=GKの飛びつき・header=ヘディング・tackle=スライディング
   function pose(p, type, dur, o) {
     let s = 1;
-    if (type === 'dive' && o) { const lat = -(o.bx - p.x) * Math.sin(p.h) + (o.bz - p.z) * Math.cos(p.h); s = lat < 0 ? -1 : 1; }
+    if (type === 'dive' && o) { const lat = -(o.bx - p.x) * Math.sin(p.h) + (o.bz - p.z) * Math.cos(p.h); s = Math.abs(lat) < 1.2 ? 0 : lat < 0 ? -1 : 1; } // 正面のボールは横っ飛びせず、その場で腕を上げて捕る（s=0）
     else if (type === 'fall') s = p.x * 7 % 2 > 1 ? -1 : 1;
     p.pose = { type, t: 0, dur, s };
   }
@@ -334,7 +351,7 @@ export function createView3D(canvas, opt = {}) {
       else if (q.type === 'celebrate') { if (!p.smile) face(p, 1, 1); p.root.position.y = Math.abs(Math.sin(q.t * 6)) * 0.28 * ease(k, 0.05, 0.85); p.armL.rotation.z = p.armR.rotation.z = 2.8 * ease(k, 0.1, 0.9); p.elbL.rotation.z = p.elbR.rotation.z = 0.5 * ease(k, 0.1, 0.9); p.body.rotation.z = 0.1; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.4 * Math.abs(Math.sin(q.t * 6)); }
       else if (q.type === 'sad') { const a = ease(k, 0.2, 0.8); p.sadK = a; p.body.rotation.z -= 0.42 * a; p.armL.rotation.z = p.armR.rotation.z = 0.35 * a; p.elbL.rotation.z = p.elbR.rotation.z = 1.2 * a; p.root.position.y -= 0.03 * a; } // 手を腰に・うつむく
       else if (q.type === 'sorry') { const a = ease(k, 0.2, 0.7); p.armL.rotation.z = p.armR.rotation.z = 1.15 * a; p.elbL.rotation.z = p.elbR.rotation.z = 0.25 * a; p.body.rotation.z += 0.08 * a; } // 両手を広げる（わざとじゃない）
-      else if (q.type === 'dive') { const a = ease(k, 0.25, 0.75); p.body.rotation.x = a * 1.3 * q.s; p.root.position.y = a * 0.5; p.armL.rotation.z = p.armR.rotation.z = 2.8 * a; p.elbL.rotation.z = p.elbR.rotation.z = 0; p.legL.rotation.z = p.legR.rotation.z = 0.4 * a; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.5 * a; }
+      else if (q.type === 'dive') { const a = ease(k, 0.25, 0.75); p.body.rotation.x = a * 1.3 * q.s; p.root.position.y = a * (q.s ? 0.5 : 0.15); p.armL.rotation.z = p.armR.rotation.z = 2.8 * a; p.elbL.rotation.z = p.elbR.rotation.z = 0; p.legL.rotation.z = p.legR.rotation.z = 0.4 * a; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.5 * a; }
       else if (q.type === 'header') { const a = Math.sin(k * Math.PI); p.root.position.y = a * 0.45; p.body.rotation.z = 0.4 * a; p.armL.rotation.z = p.armR.rotation.z = 0.9 * a; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.9 * a; }
       else if (q.type === 'tackle') { const a = Math.sin(k * Math.PI); p.body.rotation.z = 1.0 * a; p.root.position.y = 0.12 * a; p.legR.rotation.z = 1.3 * a; p.kneeR.rotation.z = -0.1 * a; p.legL.rotation.z = -0.3 * a; p.kneeL.rotation.z = -1.5 * a; p.armL.rotation.z = 1.0 * a; p.armR.rotation.z = -0.6 * a; }
       else if (q.type === 'bump') { const a = Math.sin(k * Math.PI); p.body.rotation.x += -q.s * 0.28 * a; p.body.rotation.z += 0.08 * a; if (q.s > 0) { p.armR.rotation.x = -0.6 * a; p.armL.rotation.z += 0.4 * a; } else { p.armL.rotation.x = 0.6 * a; p.armR.rotation.z += 0.4 * a; } p.root.position.y += 0.02 * a; }
@@ -437,6 +454,7 @@ export function createView3D(canvas, opt = {}) {
     // ボール
     const bx = lerp(prev.ball[0], cur.ball[0], u), bz = lerp(prev.ball[1], cur.ball[1], u), bh = Math.max(0, lerp(prev.ball[2], cur.ball[2], u));
     st.bx = bx; st.bz = bz; st.bh = bh;
+    stepNets(sdt);
     const bvx = (cur.ball[0] - prev.ball[0]) / span, bvz = (cur.ball[1] - prev.ball[1]) / span, bvh = (cur.ball[2] - prev.ball[2]) / span;
     ball.position.set(bx, bh + BR, bz);
     const bs = Math.hypot(bvx, bvz);
@@ -465,7 +483,7 @@ export function createView3D(canvas, opt = {}) {
         ref.tx = clamp(bx + 4, -HL + 2, HL - 2); ref.tz = clamp(bz + (bz > 0 ? -4 : 4), -HW - 1, HW + 1); ref.hold = 3;
       }
       if (e[1] === EV.SHOT) st.auto = { id: 'goal', until: cur.t + 50, who: -1 };
-      if (e[1] === EV.GOAL) { st.lastGoal = e[0]; st.rpWait = 2.8; if (opt.onGoal) opt.onGoal(e[0]); }
+      if (e[1] === EV.GOAL) { netShake = { e: st.bx >= 0 ? 1 : -1, t: 0 }; st.lastGoal = e[0]; st.rpWait = 2.8; if (opt.onGoal) opt.onGoal(e[0]); }
       if (e[1] === EV.GOAL && e[3] >= 0) st.auto = { id: 'chase', until: cur.t + 90, who: e[3] };
       if (e[1] === EV.GOAL) { // 得点の側は近くの味方が一緒に喜び、相手は落ち込む。観客席も揺れる
         st.cheer = 5;

@@ -10,7 +10,7 @@ import {serialize,deserialize} from '../save.js';
 import {checkState} from '../check.js';
 import {downAt,applyDownPose} from '../../render/downPose.js';
 
-const state=newGame(842),session=prepareFriendly(state,baseSetup(state));session.input.seed=6;
+const state=newGame(842),session=prepareFriendly(state,baseSetup(state));session.input.seed=27;
 assert.equal(session.input.rules.injury,true);
 for(const p of [...session.input.teams[0].players,...session.input.teams[0].bench])assert.equal(p.inj,state.persons[p.id].pers.inj);
 const invalid=structuredClone(session.input);invalid.teams[0].players[0].inj=101;assert.equal(validMatchInput(invalid),false);

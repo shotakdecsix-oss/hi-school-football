@@ -119,7 +119,7 @@ export function prepareFriendly(state, setup) {
       // 控えをどの位置へ投入しても、その位置の適性を反映できる。元の能力は保存状態で不変。
       bySlot: positions.map(pos => engineAbilities(p, pos)), pos: { ...p.play.pos } };
   };
-  const home = { formation: setup.formation, tactics: normTactics(setup.tactics), ...matchPlanFields(setup), ...(setup.zones?{zones:structuredClone(setup.zones)}:{}),
+  const home = { formation: setup.formation, tactics: normTactics(setup.tactics), ...matchPlanFields(setup,true), ...(setup.zones?{zones:structuredClone(setup.zones)}:{}),
     players: setup.selection.slice(0, 11).map((id, i) => person(id, positions[i])),
     bench: setup.selection.slice(11).map(id => person(id, 'CM')), ...(coh?.link.length ? { link: coh.link } : {}) };
   // 仮相手。こちらの各位置の能力を土台にした固定の揺らぎ。実在校や未照合の校名は作らない。

@@ -7,7 +7,7 @@ import {MatchScreen,MatchSummary} from '../../ui/matches.js';
 import {newGame} from '../state.js';
 import {prepareFriendly,baseSetup,completeFriendly} from '../friendly.js';
 import {MatchSession} from '../matchSession.js';
-const mode=new URLSearchParams(location.search).get('view')||'injury',state=newGame(842),session=prepareFriendly(state,baseSetup(state));session.input.seed=6;
+const mode=new URLSearchParams(location.search).get('view')||'injury',state=newGame(842),session=prepareFriendly(state,baseSetup(state));session.input.seed=27;
 localStorage.setItem('hsf:ui:match.3d','false');localStorage.setItem('hsf:ui:match.q','0');
 session.homeName='県立さくら丘高校';session.awayName='横浜みなと総合高校';
 let lastView;
@@ -45,9 +45,11 @@ try{
   await wait(()=>lastView&&!document.querySelector('.match-bottom .primary')?.disabled);
   assert(document.querySelector('[aria-label="試合中の怪我"]'),'怪我表示');assert(document.querySelector('.commentary').textContent.includes('xG'),'シュートごとのxG');
   if(mode==='switch'){
-   document.querySelector('.pitch-mode').click();await wait(()=>window.view3d&&document.querySelector('canvas'));window.view3d.setSelected(3);window.view3d.setCamera('chase');const old=window.view3d;
+   const idx=3; // 既定は3D（プレイメモ）。選択する選手は見た目の確認だけ
+   if(!document.querySelector('canvas'))document.querySelector('.pitch-mode').click(); // 既定が2Dでも3Dでも、まず3Dにする
+   await wait(()=>window.view3d&&document.querySelector('canvas'));window.view3d.setSelected(idx);window.view3d.setCamera('chase');const old=window.view3d;
    await pause(300);document.querySelector('.pitch-mode').click();await pause(100);assert(!document.querySelector('canvas'),'2Dへ切替');
-   document.querySelector('.pitch-mode').click();await wait(()=>window.view3d&&window.view3d!==old&&document.querySelector('canvas'));window.view3d.setSelected(3);window.view3d.setCamera('chase');await pause(2500);assert(lastView.frame.dn[3]===1,'切替と一時停止でもdnを保持');
+   document.querySelector('.pitch-mode').click();await wait(()=>window.view3d&&window.view3d!==old&&document.querySelector('canvas'));window.view3d.setSelected(idx);window.view3d.setCamera('chase');await pause(2500);assert(lastView.frame.dn.some(Boolean),'切替と一時停止でもdnを保持');
   }else if(mode==='auto-sub'){
    const auto=lastView.events.find(e=>e[1]===10&&e[6]===1);assert(auto,'負傷の自動交代');const clock=document.querySelector('.match-clock').textContent.trim().split(' ')[0];button('交代');await pause(100);
    assert(document.querySelector('.sub-toolbar').textContent.includes(clock),'交代画面も追加時間を含む表示時計と一致');

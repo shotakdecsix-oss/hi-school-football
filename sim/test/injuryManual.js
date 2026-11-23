@@ -24,6 +24,7 @@ for(let i=0;i<20;i++){watched=speedGame.watch(10,2,Infinity,{ownRed:true,ownInju
 assert.equal(watched.stopped,EVENT.INJURY,'10倍速でも離脱で止まる');
 game.injurySub(slot,choice.bench);game.advance(Infinity);
 const result=game.result(),saved=deserialize(serialize(completeFriendly(state,session,result)));
+assert.ok(result.events.some(e=>e[1]===EVENT.SUB&&e[2]===0&&e[3]===slot&&e[4]===choice.bench&&e[6]===1),'指定した控えが負傷交代で入る');
 const rec=Object.values(saved.matches).find(m=>m.own),input=replayInput(rec);
 assert.ok(input.changes.some(c=>c.type==='injsub'&&c.slot===slot&&c.bench===choice.bench));
 const again=new MatchSession(input);again.advance(Infinity);assert.equal(again.result().check,result.check,'手動負傷交代の保存→再生');

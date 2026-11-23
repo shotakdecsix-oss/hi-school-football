@@ -37,4 +37,3 @@ while(!v10.events.some(e=>e[1]===EVENT.INJURY&&e[2]===0&&e[5]===2)&&!v10.finishe
 const gone=sentOffSlots(v10.events,v10.frame.t)[0];assert.ok(gone>0);ten.zones(tenZonesTab(short.teams[0].formation,short.teams[0].zones,gone),gone);ten.advance(Infinity);
 const tenResult=ten.result(),tenAgain=new MatchSession(tenResult.input);tenAgain.advance(Infinity);assert.equal(tenAgain.result().check,tenResult.check,'負傷で10人の配置変更を再生');
 console.log('OK 旧v18試合の読込と再生・負傷手動交代の保存再生・10人配置');
-

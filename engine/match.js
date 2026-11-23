@@ -87,6 +87,7 @@ export function createMatch(inp) {
     cues: null, cueG: null, cueP: null, // 演出キュー（engine/cue.js。状態ではない・既定オフ）
     ab0: new Float64Array(NP * NAB), md: new Float64Array(NP), mdOn: false, // 気質（v38）: 能力の元の値・今の気分（毎tick作り直す作業用）・気質の特性を持つ選手がいるか
     trt: new Int32Array(NP), ins: new Float64Array(NP * 4), imp: 0, // 特性のビット・個人指示（stay・shoot・free・mark）・試合の重さ（入力から決まる値。v38）
+    inj: new Float64Array(NP).fill(50), injOn: !!rules.injury, // 怪我のしやすさ（選手ごと 0〜100。入力から決まる値。v40）・試合中の怪我を起こすか（rules.injury）
     fam: new Float64Array(NP).fill(1), lk: new Float64Array(NP * NP), lkN: new Float64Array(NP), // 戦術浸透（選手ごと 0〜1。1=従来と同じ）・連携（2人の組ごと -1〜+1。0=従来と同じ）・近くの味方との連携の平均（入力と出場者から決まる値。v38）
     zc: [new Map(), new Map()], zn10: [{}, {}], // 退場者がいるときの領域の表（v34。入力から決まる値）: zc=作った表のしまい場所（退場した持ち場のビットごと）・zn10=入力 zones10 の表（1人退場のとき）
     spk: new Int8Array(10), // セットプレーの設定（v34。チームごとに [コーナーのキッカー, FKのキッカー, PKのキッカー, コーナーのやり方, FKのやり方]。キッカーは持ち場番号 1〜10・0=自動。入力 teams[k].setp から決まる値）
@@ -97,6 +98,8 @@ export function createMatch(inp) {
     tac: [tacParams(input.teams[0].tactics), tacParams(input.teams[1].tactics)], // チーム指示から作った数値（engine/tactic.js）
     changes: sortedChanges(input.changes, 'sub'), // 交代（t の順。入力から決まる値）
     tchg: sortedChanges(input.changes, 'tac'), // 試合中の指示変更（t の順。入力から決まる値）
+    ichg: sortedChanges(input.changes, 'injsub'), // 負傷交代の手動の決定（v41。t の順。入力から決まる値）
+    zchg: [], // 試合中の領域の表の変更（v39。t の順に、作った表を持つ。入力から決まる値）
     nb: new Int8Array(NP * 3).fill(-1), nw: new Float64Array(NP * 3), // 陣形上の隣（持ち場が近い3人）とその重み
     ord: new Int16Array(NP), done: new Uint8Array(NP), // 追従の計算用（作業用）
     rest: new Int8Array(NP).fill(-1), // 攻撃中に後ろへ残す優先順（CB以外の外野手を持ち場の深い順に 0,1,2…。CB・GK は -1）。リスクの指示で、先頭から何人を残すかが決まる（入力から決まる値）
@@ -110,13 +113,8 @@ export function createMatch(inp) {
   for (let k = 0; k < 2; k++) {
     const T = input.teams[k], form = FORMATIONS[T.formation];
     checkLink(T);
-    m.zn[k] = input.zones === 0 ? null : buildZones(T.formation, T.zones);
+    initZones(m, k);
     m.spk.set(setpInput(T.setp), k * 5);
-    if (T.zones10 && m.zn[k]) for (const key of Object.keys(T.zones10)) { // 1人退場（持ち場 key の選手）のときの領域の表（teams[k].zones10 = { '5': {att, def}, ... }。形は zones と同じ。退場者の行は使われない）
-      const r = Number(key);
-      if (!Number.isInteger(r) || r < 1 || r > 10) throw new Error('zones10 のキーは退場する持ち場番号（1〜10）: ' + key);
-      m.zn10[k][1 << r] = buildZones(T.formation, T.zones10[key]);
-    }
     let sx = 0, deepest = -1;
     for (let s = 0; s < 11; s++) {
       const i = k * 11 + s;
@@ -157,8 +155,54 @@ export function createMatch(inp) {
   N[I.CHGT] = NO_CHG; N[I.POSST] = -1;
   resetTouches(N);
   N[I.HALF] = 1;
+  for (const c of m.ichg) if (!(c.k === 0 || c.k === 1) || !Number.isInteger(c.slot) || c.slot < 0 || c.slot > 10 || !Number.isInteger(c.bench) || c.bench < 0) throw new Error('injsub は { t, k, slot, bench }: ' + JSON.stringify(c));
+  m.zchg = sortedChanges(input.changes, 'zones').map((c) => zoneChange(m, c)); // 領域の表の変更（不正な入力はここで例外）
   placeKickoff(m, 0);
   return m;
+}
+
+// 領域の表（v21・v34）を、入力の最初の状態にする。試合中の表の変更（v39 の changes type:'zones'）は、このあと applyZones が重ねる
+function initZones(m, k) {
+  const T = m.input.teams[k];
+  m.zn[k] = m.input.zones === 0 ? null : buildZones(T.formation, T.zones);
+  m.zn10[k] = {}; m.zc[k].clear();
+  if (T.zones10 && m.zn[k]) for (const key of Object.keys(T.zones10)) { // 1人退場（持ち場 key の選手）のときの領域の表（teams[k].zones10 = { '5': {att, def}, ... }。形は zones と同じ。退場者の行は使われない）
+    const r = Number(key);
+    if (!Number.isInteger(r) || r < 1 || r > 10) throw new Error('zones10 のキーは退場する持ち場番号（1〜10）: ' + key);
+    m.zn10[k][1 << r] = buildZones(T.formation, T.zones10[key]);
+  }
+}
+
+// 試合中の領域の表の変更（v39）: { t, k, type: 'zones', zones: {att, def}, gone? }。t(tick)からチーム k の表を zones に替える。
+// gone（退場した持ち場番号 1〜10）があれば、その選手が退場して10人のときの表（zones10 と同じ。退場者の行は使われない）、なければ11人のときの表。
+// 画面側は、退場（EV.CARD の種類 2・3）が出たとき配置編集を開き、決まった表を setZones で渡す。setZones は入力（m.input.changes）に記録する。
+function zoneChange(m, c) {
+  if (!c || (c.k !== 0 && c.k !== 1)) throw new Error('zones の変更の k は 0 か 1');
+  if (c.gone !== undefined && (!Number.isInteger(c.gone) || c.gone < 0 || c.gone > 10)) throw new Error('zones の変更の gone は 0（11人のとき）〜10（退場した持ち場番号）');
+  return { t: c.t, k: c.k, gone: c.gone | 0, tab: buildZones(m.input.teams[c.k].formation, c.zones) }; // 不正な表は buildZones が例外にする
+}
+export function setZones(m, k, zones, gone = 0) {
+  const ch = { t: m.t, k, type: 'zones', zones: cloneInput(zones), gone };
+  const z = zoneChange(m, ch);
+  m.input.changes.push(ch);
+  let p = m.N[I.ZCHI];
+  while (p < m.zchg.length && m.zchg[p].t <= m.t) p++;
+  m.zchg.splice(p, 0, z);
+  applyZones(m);
+}
+function applyZones(m) {
+  const { N, zchg } = m;
+  while (N[I.ZCHI] < zchg.length && zchg[N[I.ZCHI]].t <= m.t) {
+    const c = zchg[N[I.ZCHI]++];
+    if (!m.zn[c.k]) continue; // 領域の表を使わない試合（input.zones = 0）では効かない
+    if (c.gone) m.zn10[c.k][1 << c.gone] = c.tab; else m.zn[c.k] = c.tab;
+    m.zc[c.k].clear();
+  }
+}
+function refreshZones(m) {
+  for (let k = 0; k < 2; k++) initZones(m, k);
+  const n = m.N[I.ZCHI]; m.N[I.ZCHI] = 0;
+  while (m.N[I.ZCHI] < n) { const c = m.zchg[m.N[I.ZCHI]++]; if (!m.zn[c.k]) continue; if (c.gone) m.zn10[c.k][1 << c.gone] = c.tab; else m.zn[c.k] = c.tab; }
 }
 
 // チーム k の指示を、いまの tick から tactics に替える。入力（m.input.changes）に記録するので、記録を最初の入力と合わせれば再現できる。
@@ -218,6 +262,8 @@ function applyPlayerInput(m, i, pl) {
     for (const id of pl.traits) { if (!TRAIT_BIT[id]) throw new Error('未知の特性: ' + id); bits |= TRAIT_BIT[id]; }
   }
   m.trt[i] = bits;
+  if (pl.inj !== undefined && !(pl.inj >= 0 && pl.inj <= 100)) throw new Error('inj は 0〜100（怪我のしやすさ）: ' + pl.inj);
+  m.inj[i] = pl.inj === undefined ? 50 : pl.inj;
   const o = m.ins, q = i * 4; o[q] = o[q + 1] = o[q + 2] = o[q + 3] = 0;
   if (pl.instr !== undefined) {
     const s = pl.instr, key = ['stay', 'shoot', 'free'];
@@ -285,15 +331,119 @@ function applySubs(m, brk) {
         ok = 1;
         N[I.SUBN + k]++;
         if (newOcc) { N[I.SUBO + k]++; N[I.SUBT + k] = N[I.PAUSET]; }
-        N[I.BUSED + k] |= 1 << b; N[I.OCC + k * 11 + s] = b; N[I.CARD + k * 11 + s] = 0; // 交代で入った選手は警告なし
-        m.F[F_STA + k * 11 + s] = 1; // 控えの選手は万全
-        applyPlayerInput(m, k * 11 + s, bench[b]);
-        buildLinks(m); // 出場者が替わると、組の値も替わる
+        putSub(m, k, s, b);
       }
     }
     m.log.push([m.t, EV.SUB, k, s, b, ok]);
   }
 }
+
+// 控え b を、チーム k の持ち場 s に入れる。入った選手は警告なし・万全・怪我なし（出場者が替わると、能力・特性・組の値も替わる）
+function putSub(m, k, s, b) {
+  const N = m.N, i = k * 11 + s;
+  N[I.BUSED + k] |= 1 << b; N[I.OCC + i] = b; N[I.CARD + i] = 0; N[I.HURT + i] = 0; N[I.DOWN + i] = 0;
+  m.F[F_STA + i] = 1;
+  applyPlayerInput(m, i, m.input.teams[k].bench[b]);
+  buildLinks(m);
+}
+
+// ---- 倒れている選手・試合中の怪我（v40） ----
+// ファウルを受けた選手は FALL_T0 + FALL_TS×反則の重さ tick（約2.5〜5.7秒）倒れ、その間は動けず・蹴れない（再開は全員が立ち上がってから）。
+// rules.injury のとき、怪我が起きる: ①ファウルを受けた選手（INJ_FOUL×怪我のしやすさ×疲れ×反則の重さ）②ボールが切れたとき、前の判定からの時間ぶん、全員に（疲れていて怪我のしやすい選手ほど）。
+// 種類は 打撲（試合を続ける）・捻挫・肉離れ（離脱）。倒れる時間は 打撲 8〜14秒・離脱 20〜30秒。離脱は、倒れている時間が終わったら控えと交代（枠を1つ使う。同じ位置の控えを選ぶ・枠が尽きたら10人）。
+const FALL_T0 = 50, FALL_TS = 16;
+const INJ_FOUL = 0.009, INJ_FOUL_S = 0.5, INJ_FT = 1.5, INJ_RATE = 3.5e-8, INJ_FT2 = 4; // INJ_RATE: 1人1tickあたり（標準の怪我のしやすさ・疲れなし）
+// 控え b を、チーム k の持ち場 s の負傷交代に使えるか（出場済み・予定の交代で使う控えは不可。GKの席はGK向きの控えだけ・外野手の席は外野手向きの控えだけ）
+function benchFits(m, k, s, b) {
+  const N = m.N, ab = m.input.teams[k].bench[b].ab;
+  if ((N[I.BUSED + k] >> b) & 1) return false;
+  for (let q = N[I.SUBI]; q < m.changes.length; q++) if (m.changes[q].k === k && m.changes[q].bench === b) return false; // 予定の交代で使う控えは避ける
+  let mean = 0; for (let a = 0; a <= AB.BAL; a++) mean += ab[a]; mean /= AB.BAL + 1;
+  return (s === 0) === (ab[AB.GKR] > mean); // GK向きの控え
+}
+function pickInjSub(m, k, s) {
+  const N = m.N, T = m.input.teams[k], bench = T.bench, inEt = N[I.HALF] >= 3;
+  if (!bench || N[I.SUBN + k] >= m.rules.subs + (inEt ? 1 : 0)) return -1;
+  const occ = N[I.OCC + k * 11 + s], cur = (occ < 0 ? T.players[s] : bench[occ]).ab;
+  let best = -1, bs = 1e18;
+  for (let b = 0; b < bench.length; b++) {
+    if (!benchFits(m, k, s, b)) continue;
+    const ab = bench[b].ab;
+    let sc = 0;
+    if (s === 0) sc = -(ab[AB.GKR] + ab[AB.GKH]); else for (let a = 0; a <= AB.BAL; a++) sc += Math.abs(ab[a] - cur[a]);
+    if (sc < bs) { bs = sc; best = b; }
+  }
+  return best;
+}
+// 選手 i に怪我が起きた。kind 1=打撲 2=捻挫 3=肉離れ（2・3 は離脱。交代できる控え（GKはGKの控え）がいないGKは打撲どまり）
+function hurt(m, i, kind) {
+  const { N, t, seed } = m, k = m.team[i], s = m.slot[i];
+  if (kind >= 2 && s === 0 && pickInjSub(m, k, 0) < 0) kind = 1;
+  const out = kind >= 2 ? 1 : 0, dur = out ? 400 + ((hash4(seed, t, i, 849) >>> 0) % 200) : 160 + ((hash4(seed, t, i, 849) >>> 0) % 120);
+  N[I.HURT + i] = kind; N[I.DOWN + i] = t + dur;
+  if (N[I.PHASE] === PHASE.PAUSE && N[I.TIMER] < dur + 20) N[I.TIMER] = dur + 20;
+  m.log.push([t, EV.INJURY, k, i, kind, out]);
+}
+const injKind = (m, i, sev) => { const u = f4(m.seed, m.t, i, 848); return u < 0.70 - 0.06 * sev ? 1 : u < 0.94 - 0.03 * sev ? 2 : 3; };
+const canHurt = (m, i) => m.N[I.HURT + i] === 0 && m.N[I.CARD + i] !== 2;
+// ボールが切れたとき（pause）: 前の判定からの時間ぶん、全員に怪我の判定
+function injuryCheck(m) {
+  const { N, t, seed } = m, dt = t - N[I.INJT];
+  N[I.INJT] = t;
+  if (dt <= 0) return;
+  for (let i = 0; i < NP; i++) {
+    if (!canHurt(m, i)) continue;
+    const d = 1 - m.F[F_STA + i], p = INJ_RATE * dt * (0.5 + m.inj[i] / 100) * (1 + INJ_FT2 * d * d);
+    if (f4(seed, t, i, 847) < p) hurt(m, i, injKind(m, i, 0));
+  }
+}
+// 倒れている間の処理（pause の間、毎tick）: 離脱する選手は、倒れている時間が終わったら控えと交代（なければ10人）
+function injuryTick(m) {
+  const { N, t } = m;
+  for (let i = 0; i < NP; i++) {
+    const h0 = N[I.HURT + i], h = h0 & 7;
+    if (h < 2 || h > 3 || N[I.DOWN + i] > t) continue;
+    const k = m.team[i], s = m.slot[i], cb = (h0 >> 3) - 1; // cb: 手動で決めた控え（なければ -1。決めた控えが使えなくなっていたら自動）
+    const b = cb >= 0 && injSubMsg(m, k, s, cb) === '' ? cb : pickInjSub(m, k, s);
+    if (b >= 0) { N[I.SUBN + k]++; putSub(m, k, s, b); m.log.push([t, EV.SUB, k, s, b, 1, 1]); }
+    else { N[I.HURT + i] = h + 4; N[I.CARD + i] = 2; m.log.push([t, EV.INJURY, k, i, h, 2]); } // 10人で戦う（退場と同じ扱い）
+    const sp = N[I.SETP];
+    if (sp !== SP.NONE && N[I.TAKER] === i) N[I.TAKER] = pickTaker(m, sp, N[I.RTEAM], m.F[F_R], m.F[F_R + 1]); // 蹴る人が替わった
+  }
+}
+// ---- 負傷離脱の交代を手動で決める（v41） ----
+// 離脱が決まって倒れている間（交代が確定する前）に、入れる控えを外から決められる。何も決めなければ従来どおり自動（pickInjSub）。
+// 選んだ控えは N[I.HURT+選手] の上位ビット（(控え+1)<<3）に持つ（状態の大きさは変えない）。交代そのものは倒れている時間が終わってから、自動のときと同じ処理（枠を1つ使う・記録も同じ）。
+// 入力の記録は changes の { t, k, type:'injsub', slot, bench }。t の tick の最初に効く（通しの再生・保存→復元でも同じ）。そのときに使えない指定は無視する（記録は検査を通ったものだけ）。
+function injSubMsg(m, k, s, b) { // 使えなければ理由、使えれば ''
+  const N = m.N, bench = (m.input.teams[k] || {}).bench, inEt = N[I.HALF] >= 3;
+  if (!bench || !Number.isInteger(b) || b < 0 || b >= bench.length) return '控えの指定が不正です';
+  if (N[I.SUBN + k] >= m.rules.subs + (inEt ? 1 : 0)) return '交代の人数の枠がありません';
+  if ((N[I.BUSED + k] >> b) & 1) return 'その控えは出場済みです';
+  if (!benchFits(m, k, s, b)) return s === 0 ? '予定の交代で使う控え、またはGK向きでない控えです' : '予定の交代で使う控え、またはGK向きの控えです';
+  return '';
+}
+export function injurySubCheck(m, k, slot, bench) {
+  if (!(k === 0 || k === 1) || !Number.isInteger(slot) || slot < 0 || slot > 10) return 'チームか持ち場の指定が不正です';
+  const i = k * 11 + slot, h = m.N[I.HURT + i] & 7;
+  if (!(h === 2 || h === 3) || m.N[I.DOWN + i] <= m.t) return 'その選手は負傷離脱の交代待ちではありません';
+  return injSubMsg(m, k, slot, bench);
+}
+function applyInjSub(m, c) {
+  if (injurySubCheck(m, c.k, c.slot, c.bench) !== '') return;
+  const i = c.k * 11 + c.slot; m.N[I.HURT + i] = (m.N[I.HURT + i] & 7) | ((c.bench + 1) << 3);
+}
+// いまの tick に、負傷離脱で倒れているチーム k の持ち場 slot の選手の交代を、控え bench に決める。使えなければ例外（状態は変えない）。決め直しは最後のものが効く。
+export function setInjurySub(m, k, slot, bench) {
+  const msg = injurySubCheck(m, k, slot, bench);
+  if (msg) throw new Error(msg);
+  const ch = { t: m.t, k, slot, bench, type: 'injsub' };
+  m.input.changes.push(ch);
+  let p = 0; while (p < m.ichg.length && m.ichg[p].t <= m.t) p++;
+  m.ichg.splice(p, 0, ch);
+  applyInjSub(m, ch);
+}
+const anyDown = (m) => { for (let i = 0; i < NP; i++) if (m.N[I.DOWN + i] > m.t) return true; return false; };
 
 const NO_CHG = -1000000; // 切り替えの窓がない（直近に奪い合いがない）印
 
@@ -322,6 +472,7 @@ function pause(m, ticks, next, rteam) {
   N[I.OWN] = -1; N[I.RECV] = -1; N[I.PASSK] = -1; N[I.SHOTK] = -1; N[I.POSS] = rteam; N[I.SETP] = SP.NONE;
   N[I.PAUSET] = m.t; N[I.CHGT] = NO_CHG; N[I.POSST] = -1; N[I.OFFM] = 0; N[I.OFFP] = 0; N[I.FOULP] = 0; N[I.FOULV] = 0;
   applySubs(m, false);
+  if (m.injOn) injuryCheck(m);
 }
 
 function resume(m) {
@@ -394,6 +545,10 @@ function callFoul(m) {
   N[I.ST + kj * ST_N + ST.FOUL]++; N[I.ST + rteam * ST_N + ST.FK]++;
   if (pk) N[I.ST + rteam * ST_N + ST.PEN]++;
   giveCard(m, j, o, kj, pk);
+  const sev = N[I.FOULS] / 100; // 倒れる（受けた選手は数秒動けない）。怪我が起きることがある
+  const dn = FALL_T0 + Math.round(FALL_TS * sev);
+  if (N[I.CARD + o] !== 2 && N[I.DOWN + o] < m.t + dn) N[I.DOWN + o] = m.t + dn;
+  if (m.injOn && canHurt(m, o) && f4(m.seed, m.t, o, 846) < INJ_FOUL * (0.5 + m.inj[o] / 100) * (1 + INJ_FOUL_S * sev) * (1 + INJ_FT * (1 - m.F[F_STA + o]))) hurt(m, o, injKind(m, o, sev));
 }
 
 // カード（v31）。反則のあとに審判が決める: 決定機の阻止（DOGSO。相手ゴールまで 32m 以内で、ゴール側に守備の外野手がいない）は退場になりやすい（ペナルティエリア内は、ボールを狙っていたことが多く警告）。
@@ -432,6 +587,7 @@ function parkGone(m) {
   }
 }
 
+const MISS_T = 120; // シュートが「飛んでいる」とみなす最大の tick（6秒）
 // ボールがゴールラインやタッチラインを越えた
 function onBallEvent(m, ev) {
   const { F, N } = m;
@@ -445,6 +601,7 @@ function onBallEvent(m, ev) {
     return;
   }
   const lk = N[I.LAST] >= 0 ? m.team[N[I.LAST]] : 0; // 最後に触ったチーム
+  if (N[I.SHOTK] >= 0 && m.t - N[I.SHOTT] < MISS_T) { const lp = N[I.LAST]; m.log.push([m.t, EV.MISS, N[I.SHOTK], lp >= 0 && m.team[lp] === N[I.SHOTK] ? lp : -1]); } // 飛んでいるシュートが場外へ出た（外れた）。記録 [t, EV.MISS, 撃ったチーム, 撃った選手（分からなければ -1）]
   let rteam, rx, ry, type;
   if (ev === BALL_EV.OUT_PX || ev === BALL_EV.OUT_NX) {
     const sx = ev === BALL_EV.OUT_PX ? 1 : -1;
@@ -474,7 +631,7 @@ function applyCond(m) {
   const { N, trt, md, ab, ab0, px, py, F } = m, half = N[I.HALF], mood = m.mdOn;
   const big = K_MD_BIG * clamp((m.imp - 0.5) / 0.5, 0, 1);
   let late = 0;
-  if ((half === 2 || half === 4) && m.pEnd[0] > 0) late = clamp(1 - (m.pEnd[half - 1] - m.t) / (MD_LATE * m.pEnd[0]), 0, 1);
+  if ((half === 2 || half === 4) && m.pEnd[0] > 0) late = clamp(1 - (m.pEnd[half - 1] + N[I.SHIFT] - m.t) / (MD_LATE * m.pEnd[0]), 0, 1);
   for (let k = 0; k < 2; k++) {
     const a = k * 11, def = N[I.SCORE + 1 - k] - N[I.SCORE + k], trail = def >= 2 ? 1 : def === 1 ? 0.7 : 0;
     for (let i = a; i < a + 11; i++) {
@@ -511,7 +668,8 @@ export function stepMatch(m) {
   if (ph === PHASE.END) return false;
   if (m.mdOn || FT_ON) applyCond(m);
   if (ph === PHASE.PK) { stepPK(m); parkGone(m); m.t++; return true; }
-  applyTactics(m);
+  applyTactics(m); applyZones(m);
+  if (m.ichg.length) for (const c of m.ichg) if (c.t === m.t) applyInjSub(m, c); // 負傷交代の手動の決定（v41）
   think(m);
   movePlayers(m);
   tire(m);
@@ -528,11 +686,52 @@ export function stepMatch(m) {
     if (N[I.LOCK] > 0) N[I.LOCK]--;
     const o = N[I.OWN];
     if (o >= 0 && N[N_TMR + o] <= 0) decide(m, o); // 保持者が次の行動を決める
-  } else if (--N[I.TIMER] <= 0 && (N[I.SETP] === SP.NONE || N[I.TIMER] <= -240 || takerReady(m))) resume(m); // 再開は、蹴る選手がボールの脇に着くまで待つ（最大12秒）
+  } else {
+    const sp = N[I.SETP];
+    if ((sp === SP.THROW || sp === SP.GKICK || sp === SP.CORNER) && (F[F_B + 3] !== 0 || F[F_B + 4] !== 0 || F[F_B + 5] !== 0 || F[F_B + 2] > BALL_R + 1e-9)) stepBall(F, F_B, DT, true); // 外へ出たボールは、ラインの上で止まらず外へ転がる（v39。ゴールのあと・ファウルの再開は従来どおり止まったまま）
+    if (m.injOn) injuryTick(m);
+    if (--N[I.TIMER] <= 0 && (N[I.SETP] === SP.NONE || N[I.TIMER] <= -240 || takerReady(m)) && (N[I.TIMER] <= -600 || !anyDown(m))) resume(m); // 再開は、蹴る選手がボールの脇に着くまで待つ（最大12秒）
+  }
   parkGone(m);
   m.t++;
-  if (m.t === m.pEnd[N[I.HALF] - 1]) endPeriod(m);
+  periodClock(m);
   return true;
+}
+
+// 区間の時計（v39 アディショナルタイム）。規定の時間（pEnd + これまでの延び SHIFT）に着いたら、その区間の追加時間を決めて記録し（EV.ADDED）、
+// 追加時間が過ぎたあと、ボールが切れたところ（スローイン・ゴールキック・ゴールのあと。コーナー・フリーキック・PK は蹴らせる）で笛を吹く。
+// 切れ目が来なくても STOP_HARD tick 過ぎたら終える。rules.stoppage が false なら、規定の時間ちょうどで終わる（従来どおり）。
+const STOP_BASE = 20, STOP_GOAL = 35, STOP_SUB = 15, STOP_RED = 40, STOP_YEL = 15, STOP_JIT = 30; // 追加時間の素（秒）: 基本・ゴール1点・交代1人・退場1人・警告1枚・ばらつき（0〜）
+const STOP_CALM = 60; // 自陣で同じチームが 3秒続けて持っているとき、攻めが一段落したとみなす（tick）
+const STOP_HARD = 1800; // 追加時間が切れてから、切れ目を待つ最長（tick。90秒）
+function addedMinutes(m, half) {
+  let sec = STOP_BASE + ((hash4(m.seed, half, 0, 845) >>> 0) % STOP_JIT);
+  for (let q = m.log.length - 1; q >= 0; q--) { // この区間の出来事を数える（区間の始まり＝前の EV.HALF・EV.ET まで）
+    const e = m.log[q], ty = e[1];
+    if (ty === EV.HALF || ty === EV.ET) break;
+    if (ty === EV.GOAL) sec += STOP_GOAL;
+    else if (ty === EV.SUB && e[5]) sec += STOP_SUB;
+    else if (ty === EV.CARD) sec += e[4] === 1 ? STOP_YEL : STOP_RED;
+    else if (ty === EV.INJURY && e[5] < 2) sec += e[5] ? 45 : 15; // 怪我（離脱は治療に時間がかかる）
+  }
+  return Math.min(Math.ceil(sec / 60), half >= 3 ? 1 : 6);
+}
+function periodClock(m) {
+  const { N } = m, half = N[I.HALF];
+  if (half < 1 || half > 4) return;
+  const pe = m.pEnd[half - 1] + N[I.SHIFT];
+  if (!m.rules.stoppage) { if (m.t === pe) endPeriod(m); return; }
+  if (m.t < pe) return;
+  if (!N[I.STOPT]) {
+    const a = addedMinutes(m, half);
+    N[I.STOPT] = m.t + a * 60 * TICK_HZ;
+    m.log.push([m.t, EV.ADDED, half, a]);
+  }
+  if (m.t < N[I.STOPT]) return;
+  const sp = N[I.SETP], o = N[I.OWN];
+  let dead = N[I.PHASE] === PHASE.PAUSE && (N[I.NEXT] === NEXT.KICKOFF || sp === SP.THROW || sp === SP.GKICK);
+  if (!dead && N[I.PHASE] === PHASE.LIVE && o >= 0 && N[I.SHOTK] < 0 && m.F[F_B] * dirOf(N, m.team[o]) < 0 && N[I.POSST] >= 0 && m.t - N[I.POSST] >= STOP_CALM) dead = true; // 攻めが一段落: 自陣でじっくり持っている（奪って間もない速攻ではない）
+  if (dead || m.t >= N[I.STOPT] + STOP_HARD) endPeriod(m);
 }
 
 // 延長のキックオフをどちらが行うか（コイントス）。延長後半は逆のチーム
@@ -542,6 +741,7 @@ const tossTeam = (m) => hash4(m.seed, 0, 0, 800) & 1;
 // 前半→後半: チーム1のキックオフ。後半終了時にノックアウト戦で同点なら延長（なければPK戦）。延長後半終了時に同点ならPK戦。
 function endPeriod(m) {
   const { N, rules } = m, p = N[I.HALF], s0 = N[I.SCORE], s1 = N[I.SCORE + 1], level = s0 === s1;
+  N[I.SHIFT] = m.t - m.pEnd[p - 1]; N[I.STOPT] = 0; // 追加時間で延びた分は、次の区間の終わりにも持ち越す
   const go = (half, kteam) => { rest(m); N[I.HALF] = half; placeKickoff(m, kteam); }; // 区間の間の休憩（ハーフタイムなど）で、少し回復する
   const finish = () => { N[I.PHASE] = PHASE.END; m.log.push([m.t, EV.FULL, s0, s1]); };
   if (p === 1) { m.log.push([m.t, EV.HALF, s0, s1]); applySubs(m, true); go(2, 1); }
@@ -583,6 +783,7 @@ export function restore(m, s) {
   m.t = s.t; m.F.set(s.F); m.N.set(s.N); m.log = s.log.map((e) => e.slice());
   refreshOccupants(m); // 交代があったあとの能力などを作り直す
   refreshTactics(m); // 指示変更があったあとのチーム指示の数値を作り直す
+  refreshZones(m); // 領域の表の変更があったあとの表を作り直す
   if (m.pOn) refreshFace(m);
 }
 export function snapshotToJSON(s) {
@@ -632,7 +833,9 @@ export function frame(m, vp = -1) {
   return {
     t: m.t, xy, ball: new Float32Array([m.F[F_B], m.F[F_B + 1], m.F[F_B + 2]]),
     score: [m.N[I.SCORE], m.N[I.SCORE + 1]], phase: m.N[I.PHASE], half: m.N[I.HALF],
+    pend: m.N[I.HALF] >= 1 && m.N[I.HALF] <= 4 ? m.pEnd[m.N[I.HALF] - 1] + m.N[I.SHIFT] : 0, added: m.N[I.STOPT] > 0 && m.N[I.HALF] <= 4 ? Math.round((m.N[I.STOPT] - m.pEnd[m.N[I.HALF] - 1] - m.N[I.SHIFT]) / (60 * TICK_HZ)) : 0, // 今の区間の規定の終わりの tick と、決まった追加時間（分。0 = まだ決まっていない・なし）
     pk: [m.N[I.PKG], m.N[I.PKG + 1]], pkr: m.N[I.PKR], // PK戦の得点と、直近のキックの結果（-1=まだ 0=外れ 1=ゴール 2=セーブ）
+    dn: Uint8Array.from({ length: NP }, (_, i) => (m.N[I.DOWN + i] > m.t ? 1 : 0)), hurt: Uint8Array.from({ length: NP }, (_, i) => m.N[I.HURT + i] & 7), // 倒れている選手（1）・怪我（1打撲・2捻挫・3肉離れ。処理済みは +4）（v40）
     own: m.N[I.OWN], act: roleView(m), sta: Float32Array.from(m.F.subarray(F_STA, F_STA + NP)), // 22人の体力（1=万全。表示用の汗・疲れ）
     face: m.pOn ? Float32Array.from(m.F.subarray(F_FACE, F_FACE + NP)) : null, // 認知ありのとき、22人の体の向き（rad）
     fov: m.pOn ? Float32Array.from({ length: NP }, (_, i) => fovOf(m, i)) : null, scn: m.pOn ? Float32Array.from(m.F.subarray(F_SCN, F_SCN + NP)) : null, // 視野の半角（rad）・気づき（0〜1）
@@ -645,7 +848,7 @@ export function frameLite(m) {
   const xy = new Float32Array(2 * NP);
   for (let i = 0; i < NP; i++) { xy[2 * i] = m.px[i]; xy[2 * i + 1] = m.py[i]; }
   return {
-    t: m.t, xy, ball: new Float32Array([m.F[F_B], m.F[F_B + 1], m.F[F_B + 2]]), own: m.N[I.OWN], sta: Float32Array.from(m.F.subarray(F_STA, F_STA + NP)),
+    t: m.t, xy, ball: new Float32Array([m.F[F_B], m.F[F_B + 1], m.F[F_B + 2]]), own: m.N[I.OWN], dn: Uint8Array.from({ length: NP }, (_, i) => (m.N[I.DOWN + i] > m.t ? 1 : 0)), sta: Float32Array.from(m.F.subarray(F_STA, F_STA + NP)),
     face: m.pOn ? Float32Array.from(m.F.subarray(F_FACE, F_FACE + NP)) : null,
     scn: m.pOn ? Float32Array.from(m.F.subarray(F_SCN, F_SCN + NP)) : null, // 首を振った度合い（3Dの首振り用）
   };

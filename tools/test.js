@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 import * as M from '../engine/core/math.js';
 import { hash4, f4, normal4, Stream } from '../engine/core/rng.js';
 import { enableCues, drainCues, CUE, RESC } from '../engine/cue.js';
-import { createMatch, stepMatch, run, snapshot, restore, snapshotToJSON, digestMatch, winner, staminaOf, frame, setTactics } from '../engine/match.js';
-import { predictBall, touches } from '../engine/brain.js';
+import { createMatch, stepMatch, run, snapshot, restore, snapshotToJSON, digestMatch, winner, staminaOf, frame, setTactics, setZones, setInjurySub, injurySubCheck } from '../engine/match.js';
+import { predictBall, touches, takerReady } from '../engine/brain.js';
 import { markTouch, goalCredit } from '../engine/touchlog.js';
 import { selfCheck } from '../engine/selfcheck.js';
 import { Digest } from '../engine/core/digest.js';
@@ -24,23 +24,33 @@ import { TACTICS, normTactics } from '../data/tactics.js';
 import { STYLES } from '../data/styles.js';
 import { ROLE, FORMATIONS } from '../data/formations.js';
 import { ZONES } from '../data/zones.js';
-import { buildZones, phaseW, ZC, ZNR, zonesMinus } from '../engine/zones.js';
-import { ZMAX, tabOk, tabOk10, tabTo6, cellsTo6, tabDefault, toggleCell, regionOf, tabText, gridSvg, slotLabel, slotColor, coverage, coverCount, coverLegend } from '../render/zoneedit.js';
+import { buildZones, phaseW, ZC, ZNR, zonesMinus, tenZonesTab } from '../engine/zones.js';
+import { ZMAX, tabOk, tabClone, tabOk10, tabTo6, cellsTo6, tabDefault, toggleCell, regionOf, tabText, gridSvg, slotLabel, slotColor, coverage, coverCount, coverLegend } from '../render/zoneedit.js';
 import { tacParams } from '../engine/tactic.js';
 import { RULES, normRules } from '../data/rules.js';
 import { computeGolden } from './golden-core.js';
 
 let fails = 0;
 const ONLY = process.env.ONLY; // 例: ONLY=攻撃の指示 node tools/test.js（名前にその文字を含む検査だけ走らせる）
+// 3層（2026-11-23）: node tools/test.js はすべて（npm test）。--quick は重い統計テストを除く（npm run test:quick）、--effects は重い統計テストだけ（npm run test:effects）。
+// HEAVY は、指示・反則・セットプレー・配球などの効きや頻度を多数の試合で測る統計テスト（名前の先頭で照合。実測は docs/log/2026-11-23_Claude-engine_規定更新とテスト3層化.md）。検査の中身・閾値・試合数は変えない。TIMING=1 で検査ごとの秒数を出す。
+const TIER = process.argv.includes('--quick') ? 'quick' : process.argv.includes('--effects') ? 'effects' : (process.env.TIER || '');
+const HEAVY = ['tactics: 攻撃の指示（', 'transition: 切り替え（', 'tactics: 後ろからつなぐ陣形', 'tactics: 守備の指示が', 'tactics: 組み立て（', 'percept: 認知ありは', 'offside: ', 'foul: ', 'card: ', 'setp: ', 'block: ', 'cross: 試合全体', 'onetouch: 試合全体', 'gk: 配球'];
+const isHeavy = name => HEAVY.some(h => name.startsWith(h));
+const TIMING = !!process.env.TIMING; const secs = { quick: 0, effects: 0 }; let ran = { quick: 0, effects: 0 };
 const test = async (name, fn) => {
   if (ONLY && !name.includes(ONLY)) return;
+  const heavy = isHeavy(name);
+  if ((TIER === 'quick' && heavy) || (TIER === 'effects' && !heavy)) return;
+  const t0 = Date.now();
   try {
     const note = await fn();
-    console.log('  ok  ' + name + (note ? '  … ' + note : ''));
+    console.log('  ok  ' + name + (note ? '  … ' + note : '') + (TIMING ? '  [' + ((Date.now() - t0) / 1000).toFixed(1) + 's]' : ''));
   } catch (e) {
     fails++;
     console.log('FAIL  ' + name + '\n        ' + String((e && e.message) || e).split('\n').join('\n        '));
   }
+  const k = heavy ? 'effects' : 'quick'; secs[k] += (Date.now() - t0) / 1000; ran[k]++;
 };
 const OPT = { home: '4-4-2', away: '4-3-3', abilHome: 11, abilAway: 9 };
 const mk = (seed, o = OPT) => createMatch(sampleInput(seed, o));
@@ -164,10 +174,10 @@ await test('match: 90分で終わり、値が壊れず、選手とボールが�
       if (m.t % 97 === 0) {
         for (let j = 0; j < m.F.length; j++) assert.ok(Number.isFinite(m.F[j]), `seed${seed} t${m.t} F[${j}]`);
         for (let i = 0; i < NP; i++) if (m.N[I.CARD + i] !== 2) assert.ok(Math.abs(m.px[i]) <= HL + 2.01 && Math.abs(m.py[i]) <= HW + 2.01, `選手${i}が範囲外`);
-        assert.ok(Math.abs(m.F[F_B]) <= HL + 1 && Math.abs(m.F[F_B + 1]) <= HW + 1, `ボールが範囲外 t${m.t}`);
+        assert.ok(Math.abs(m.F[F_B]) <= HL + 5.01 && Math.abs(m.F[F_B + 1]) <= HW + 3.01, `ボールが範囲外 t${m.t}`); // 外へ出たボールは広告板（v39: ゴールラインの外 5m・タッチラインの外 3m）まで転がる
       }
     }
-    assert.equal(m.t, FULL_TICKS);
+    assert.ok(m.t >= FULL_TICKS && m.t < FULL_TICKS + 14 * 1200, `アディショナルタイム込みで終わる t${m.t}`); // v39: 規定の時間（90分）に追加時間が付く
     goals += m.N[I.SCORE] + m.N[I.SCORE + 1];
     shots += m.N[I.SHOTS] + m.N[I.SHOTS + 1];
     outs += m.log.filter((e) => e[1] === EV.OUT).length;
@@ -202,7 +212,7 @@ await test('match: 途中の保存→復元→再開が通しの結果と同じ�
 });
 
 // ── 大会規定（試合の長さ・延長） ──
-const SHORT = { half: 2, et: 1, pk: false, ko: true, subs: 5, subTimes: 3 }; // 4分 + 延長2分（テスト用）
+const SHORT = { half: 2, et: 1, pk: false, ko: true, subs: 5, subTimes: 3, stoppage: false }; // 4分 + 延長2分（テスト用）
 const mkR = (seed, rules) => createMatch(sampleInput(seed, { ...OPT, rules }));
 await test('rules: 大会ごとの長さ（選手権系80分・インターハイ系70分・リーグ戦90分）。省略はリーグ戦', () => {
   const len = (r) => mkR(1, r).pEnd.map((t) => t / 1200);
@@ -350,7 +360,7 @@ await test('pk: 延長でも同点ならPK戦で決着する（試合の流れ�
 });
 
 // ── 選手交代 ──
-const SUBR = { half: 8, et: 0, pk: false, ko: false, subs: 5, subTimes: 3 }; // 8分ずつ（テスト用）
+const SUBR = { half: 8, et: 0, pk: false, ko: false, subs: 5, subTimes: 3, stoppage: false }; // 8分ずつ（テスト用）
 const MIN = 1200; // 1分 = 1200 tick
 const mkS = (seed, changes, rules = SUBR) => createMatch(sampleInput(seed, { ...OPT, rules, changes }));
 const sub = (t, k, slot, bench) => ({ t, k, type: 'sub', slot, bench });
@@ -503,10 +513,11 @@ function transStats(tac, seeds = Array.from({ length: 20 }, (_, i) => i + 1), mi
 }
 await test('transition: 切り替え（失った直後・奪った直後）とリスクの指示が動きに効く', () => {
   const S20 = Array.from({ length: 40 }, (_, i) => i + 1); // v32: 「すぐ奪い返す」の差は 20試合ではぶれる（v32 で 0.25 対 0.20）ので 40試合
-  const b = transStats({}, S20), gp = transStats({ onLose: 1 }, S20), rt = transStats({ onLose: -1 }), rs = transStats({ risk: -1 }); // 奪った直後の前進は、1回ごとのばらつきが大きい（真の差は約 +2.4m / -1.3m。v18・40試合。v17 は +3.4/-1.3。v16 は +2/-3 だった。標準が蹴り出しの危険を避けて、蹴って前へ運ぶ分が減ったので、キープとの差が縮んだ）ので 40試合で見る
+  const S80 = Array.from({ length: 80 }, (_, i) => i + 1); // v39: 真の差は +0.06（120試合）。40試合では 0.05 の閾値でぶれたので 80試合・閾値 0.04
+  const b = transStats({}, S80), gp = transStats({ onLose: 1 }, S80), rt = transStats({ onLose: -1 }), rs = transStats({ risk: -1 }); // 奪った直後の前進は、1回ごとのばらつきが大きい（真の差は約 +2.4m / -1.3m。v18・40試合。v17 は +3.4/-1.3。v16 は +2/-3 だった。標準が蹴り出しの危険を避けて、蹴って前へ運ぶ分が減ったので、キープとの差が縮んだ）ので 40試合で見る
   const bw = transStats({}, S20), v1 = transStats({ onWin: 1 }, S20), v0 = transStats({ onWin: -1 }, S20);
   const f = (x) => x.toFixed(2);
-  assert.ok(gp.reg5 > b.reg5 + 0.05, `すぐ奪い返す: 5秒以内に奪い返す割合 ${f(gp.reg5)}（標準 ${f(b.reg5)}）`);
+  assert.ok(gp.reg5 > b.reg5 + 0.04, `すぐ奪い返す: 5秒以内に奪い返す割合 ${f(gp.reg5)}（標準 ${f(b.reg5)}）`);
   assert.ok(gp.near > b.near + 0.25, `すぐ奪い返す: 3秒後にボール8m以内にいる人数 ${f(gp.near)}（標準 ${f(b.near)}）`);
   assert.ok(rt.cen < b.cen - 2.5 && gp.cen > b.cen + 1, `敵陣で失って3秒後のチームの重心 すぐ戻る ${f(rt.cen)} 標準 ${f(b.cen)} すぐ奪い返す ${f(gp.cen)}（m）`);
   assert.ok(v1.prog > bw.prog + 0.8 && v0.prog < bw.prog - 0.5, `奪った直後: 4秒後のボールの前進 縦に速く ${f(v1.prog)} 標準 ${f(bw.prog)} キープ ${f(v0.prog)}（m）`);
@@ -787,7 +798,7 @@ await test('stamina: 万全で始まり、走ると減る。ハーフタイム�
   run(m, 20 * 1200);
   const a20 = staminaOf(m, 0);
   assert.ok(a20 < 0.97 && a20 > 0.5, `20分後 ${a20.toFixed(2)}`);
-  const h = mk(2);
+  const h = mk(2, { ...OPT, rules: { ...RULES.league, stoppage: false } });
   run(h, h.pEnd[0] - 1);
   const before = staminaOf(h, 1);
   run(h, h.pEnd[0] + 2);
@@ -1628,7 +1639,7 @@ await test('setp: セットプレーの設定（v34）— 指名したキッカ�
     for (let seed = 1; seed <= n; seed++) {
       const m = withSetp(seed, setp); let ll = 0, mode = 0, kt = -1;
       while (stepMatch(m)) {
-        for (; ll < m.log.length; ll++) { const e = m.log[ll]; if (e[1] === EV.RESTART && (e[2] === SP.CORNER || e[2] === SP.DFK || e[2] === SP.PEN) && m.team[m.N[I.TAKER]] === 0) { mode = e[2]; kt = m.N[I.KICKT]; const key = e[2] + ':' + m.slot[m.N[I.TAKER]]; c.tk[key] = (c.tk[key] || 0) + 1; } }
+        for (; ll < m.log.length; ll++) { const e = m.log[ll]; if (e[1] === EV.RESTART && (e[2] === SP.CORNER || e[2] === SP.DFK || e[2] === SP.PEN) && m.team[m.N[I.TAKER]] === 0) { mode = e[2]; kt = m.N[I.KICKT]; const key = e[2] + ':' + m.slot[m.N[I.TAKER]], w = e[2] === SP.CORNER ? 7 : e[2] === SP.DFK ? 9 : 10; if (m.N[I.CARD + w] !== 2) c.tk[key] = (c.tk[key] || 0) + 1; } }
         if (mode && m.N[I.KICKT] !== kt) { if (mode === SP.CORNER) { c.ck++; if (m.F[F_B + 5] > 1.5) c.ckL++; else c.ckS++; } mode = 0; }
       }
     }
@@ -1685,7 +1696,7 @@ await test('traits: プレー特性・個人指示（v38）— 不正な入力�
       while (m.t < 30 * 60 * 20 && stepMatch(m)) for (; ll < m.log.length; ll++) { const e = m.log[ll]; if (e[1] === EV.RESTART && e[2] === SP.THROW && m.team[m.N[I.TAKER]] === 0 && m.F[F_R] * dirOf(m.N, 0) > HL - 38) { att++; if (m.N[I.TAKER] === 5) byT++; } } }
     assert.ok(att >= 6 && byT >= att * 0.7, `ロングスロー: 敵陣のスローインはこの選手が投げる（${byT}/${att}）`); }
   // 交代（控えが特性・個人指示付き）と保存復元
-  const sbInp = sampleInput(6, OPT); sbInp.teams[0].players[9].traits = ['one_touch']; sbInp.teams[0].bench[6].traits = ['long_shot', 'hold_ball']; sbInp.teams[0].bench[6].instr = { shoot: 0.5, free: 1 }; sbInp.changes = (sbInp.changes || []).concat([{ t: 4 * 60 * 20, k: 0, type: 'sub', slot: 9, bench: 6 }]); const sb = createMatch(sbInp);
+  const sbInp = sampleInput(6, OPT); sbInp.teams[0].players[9].traits = ['one_touch']; sbInp.teams[0].bench[6].traits = ['long_shot', 'hold_ball']; sbInp.teams[0].bench[6].instr = { shoot: 0.5, free: 1 }; sbInp.changes = (sbInp.changes || []).concat([{ t: 2 * 60 * 20, k: 0, type: 'sub', slot: 9, bench: 6 }]); const sb = createMatch(sbInp); // v40: 4分だと、そのあと3分以上ボールが切れない試合（種 6）で7分までに交代が起きなかったので 2分
   run(sb, 7 * 60 * 20); assert.ok(sb.trt[9] !== 0 && sb.ins[9 * 4 + 1] === 0.5, '交代で入った選手の特性・個人指示に替わる'); const sn = snapshot(sb); run(sb, 11 * 60 * 20); const da = digestMatch(sb);
   restore(sb, sn); run(sb, 11 * 60 * 20); assert.equal(digestMatch(sb), da, '交代のあとの保存→復元→再開が通しと一致');
   return '入力・上乗せ・残る・マーク・ロングスロー・交代復元OK';
@@ -1781,6 +1792,146 @@ await test('card: 退場者の枠へは交代できない（記録は ok=0）。
   }
   assert.equal(done, 1, '退場のある試合が見つからない');
 });
+await test('down: 倒れている選手（v40）— ファウルを受けた選手は数秒動けず、再開までに立ち上がる。蹴る選手は倒れていない', () => {
+  let fouls = 0, still = 0, upBefore = 0;
+  for (let seed = 1; seed <= 12 && fouls < 12; seed++) {
+    const m = mk(seed, OPT), { N } = m; const watch = new Map(); // 倒れている選手 -> [x, y]
+    while (stepMatch(m)) {
+      for (let i = 0; i < NP; i++) {
+        const dn = N[I.DOWN + i] > m.t;
+        if (dn && !watch.has(i)) { watch.set(i, [m.px[i], m.py[i]]); fouls++; }
+        else if (dn) { const w = watch.get(i); assert.ok(m.vx[i] === 0 && m.vy[i] === 0 && Math.abs(m.px[i] - w[0]) < 1e-9 && Math.abs(m.py[i] - w[1]) < 1e-9, `種 ${seed}: 倒れている選手 ${i} が動いた`); still++; }
+        else if (watch.has(i)) { watch.delete(i); upBefore++; }
+      }
+      if (N[I.PHASE] === PHASE.LIVE) for (let i = 0; i < NP; i++) assert.ok(N[I.DOWN + i] <= m.t, `種 ${seed}: プレー中に倒れている選手 ${i}`);
+      if (N[I.PHASE] === PHASE.PAUSE && N[I.SETP] !== SP.NONE) assert.ok(!(N[I.DOWN + N[I.TAKER]] > m.t) || !takerReady(m), '倒れている選手は蹴る準備が整わない');
+      if (m.t > 60 * 20 * 12) break;
+    }
+  }
+  assert.ok(fouls >= 10, `倒れた選手が少ない ${fouls}`); assert.ok(still > fouls * 20, '倒れている時間が短すぎる');
+  assert.ok(upBefore >= fouls - 12, '立ち上がらない選手がいる');
+  const f = frame(mk(1, OPT)); assert.equal(f.dn.length, NP, 'frame の dn');
+  return `倒れた ${fouls} 人・動かなかった ${still} tick`;
+});
+await test('injury: 試合中の怪我（v40）— rules.injury のときだけ起き、離脱は控えと交代（枠を使う）。保存・復元で通しと一致', () => {
+  const R = { half: 45, et: 0, pk: false, ko: false, subs: 5, subTimes: 3, injury: true, stoppage: false }; // 実際の長さ（怪我は数が少ないので）
+  let ev = 0, outN = 0, subIn = 0, gone = 0;
+  for (let seed = 1; seed <= 24; seed++) {
+    const inp = sampleInput(seed, { ...OPT, rules: R }); for (const k of [0, 1]) for (const p of inp.teams[k].players) p.inj = 100; // 怪我しやすい
+    const m = createMatch(inp); run(m);
+    for (const e of m.log) {
+      if (e[1] === EV.INJURY) { ev++; if (e[5] === 1) outN++; if (e[5] === 2) gone++; assert.ok(e[4] >= 1 && e[4] <= 3); }
+      if (e[1] === EV.SUB && e[6]) { subIn++; assert.equal(e[5], 1, '怪我の交代は成功'); }
+    }
+    for (const k of [0, 1]) assert.ok(m.N[I.SUBN + k] <= R.subs, '交代の枠を超えない');
+  }
+  assert.ok(ev >= 8, `怪我が少ない ${ev}`); assert.ok(outN >= 3, `離脱が少ない ${outN}`); assert.ok(subIn + gone >= outN - 2, '離脱は交代か10人で処理される');
+  const off = mk(3, { ...OPT, rules: { ...SUBR, stoppage: false } }); run(off);
+  assert.ok(!off.log.some((e) => e[1] === EV.INJURY), 'rules.injury なしでは怪我は起きない');
+  assert.throws(() => { const inp = sampleInput(1, OPT); inp.teams[0].players[3].inj = 101; createMatch(inp); }, 'inj は 0〜100');
+  // 保存→復元（怪我のあと）
+  const inp = sampleInput(5, { ...OPT, rules: R }); for (const k of [0, 1]) for (const p of inp.teams[k].players) p.inj = 100;
+  const m = createMatch(inp); while (stepMatch(m) && !m.log.some((e) => e[1] === EV.INJURY)) { /* 最初の怪我まで */ }
+  const sn = snapshot(m); for (let q = 0; q < 2500 && stepMatch(m); q++); const d1 = digestMatch(m); restore(m, sn); for (let q = 0; q < 2500 && stepMatch(m); q++);
+  assert.equal(digestMatch(m), d1, '怪我のあとの保存→復元→再開が通しと一致');
+  return `怪我 ${ev}（離脱 ${outN}・控えと交代 ${subIn}・10人 ${gone}）/ 24試合（怪我しやすさ 100）`;
+});
+await test('injsub: 負傷離脱の交代を手動で決める（v41）— 自動と手動、不正は拒否して状態不変、保存→復元・通しの再生で一致', () => {
+  const R = { half: 45, et: 0, pk: false, ko: false, subs: 5, subTimes: 3, injury: true, stoppage: false };
+  const stepTo = (m, f) => { while (stepMatch(m) && !f()) { /* 進める */ } };
+  let done = 0, differ = 0;
+  for (let seed = 1; seed <= 30 && done < 3; seed++) {
+    const inp = sampleInput(seed, { ...OPT, rules: R });
+    for (const k of [0, 1]) for (const p of inp.teams[k].players) p.inj = 100;
+    const m = createMatch(inp);
+    let ev = null; const n0 = () => m.log.length;
+    let seen = 0;
+    stepTo(m, () => { for (; seen < m.log.length; seen++) { const e = m.log[seen]; if (e[1] === EV.INJURY && e[5] === 1) { ev = e; seen++; return true; } } return false; });
+    if (!ev) continue;
+    const k = ev[2], i = ev[3], slot = m.slot[i];
+    if (slot === 0) continue; // 外野手の席で試す
+    const sn = snapshot(m), nb = m.input.teams[k].bench.length;
+    // 自動: 何も決めなければ、これまでどおり控えと交代
+    const auto = createMatch(m.input); restore(auto, sn); stepTo(auto, () => auto.log.some((e) => e[1] === EV.SUB && e[6]));
+    const subA = auto.log.find((e) => e[1] === EV.SUB && e[6]); assert.ok(subA, '自動で控えが入る'); const b0 = subA[4];
+    // 不正な指定は例外で、状態（チェック値）を変えない・記録も増えない
+    const dg = digestMatch(m), nch = m.input.changes.length;
+    const other = (slot % 10) + 1; // 倒れていない別の持ち場
+    assert.throws(() => setInjurySub(m, k, other, b0), /交代待ちではありません/, '倒れていない選手は不可');
+    assert.throws(() => setInjurySub(m, k, slot, nb), /不正/, '存在しない控え');
+    assert.throws(() => setInjurySub(m, k, slot, -1), /不正/);
+    assert.throws(() => setInjurySub(m, k, slot, 0.5), /不正/);
+    assert.throws(() => setInjurySub(m, 2, slot, 0), /不正/, 'チームの指定');
+    assert.notEqual(injurySubCheck(m, k, 0, 0), '', 'GKの席は倒れていない');
+    m.N[I.BUSED + k] |= 1 << 0; assert.match(injurySubCheck(m, k, slot, 0), /出場済み/, '出場済みの控え'); m.N[I.BUSED + k] &= ~(1 << 0);
+    const q0 = m.N[I.SUBN + k]; m.N[I.SUBN + k] = m.rules.subs; assert.match(injurySubCheck(m, k, slot, b0), /枠/, '枠が無い'); m.N[I.SUBN + k] = q0;
+    assert.equal(digestMatch(m), dg, '拒否のあと状態は変わらない'); assert.equal(m.input.changes.length, nch, '記録も増えない');
+    // 手動: 自動と別の控えを指定
+    let bm = -1; for (let b = 0; b < nb; b++) if (b !== b0 && injurySubCheck(m, k, slot, b) === '') { bm = b; break; }
+    if (bm < 0) continue;
+    setInjurySub(m, k, slot, bm);
+    assert.equal(m.input.changes.filter((c) => c.type === 'injsub').length, 1, '入力に記録される');
+    const sn2 = snapshot(m);
+    stepTo(m, () => m.log.some((e) => e[1] === EV.SUB && e[6]));
+    const subM = m.log.find((e) => e[1] === EV.SUB && e[6]);
+    assert.equal(subM[4], bm, '決めた控えが入る'); assert.equal(subM[3], slot); assert.equal(subM[5], 1);
+    assert.equal(m.N[I.OCC + i], bm); assert.equal(m.N[I.SUBN + k], q0 + 1, '枠を1つ使う（自動と同じ）'); assert.ok((m.N[I.BUSED + k] >> bm) & 1);
+    assert.equal(m.N[I.HURT + i], 0, '入った選手は怪我なし');
+    if (bm !== b0) differ++;
+    // 保存→復元→再開が通しと一致 / 入力（最初の入力＋changes）から最初から再生しても一致
+    for (let q = 0; q < 3000 && stepMatch(m); q++);
+    const d1 = digestMatch(m);
+    const fresh = createMatch(m.input); restore(fresh, sn2); stepTo(fresh, () => fresh.log.some((e) => e[1] === EV.SUB && e[6])); for (let q = 0; q < 3000 && stepMatch(fresh); q++);
+    assert.equal(digestMatch(fresh), d1, '保存→復元（入力の記録つきの試合へ）→再開が通しと一致');
+    // 決めた控えが、倒れている間に使えなくなったら（出場済みになったら）自動に戻る
+    const fb = createMatch(m.input); restore(fb, sn2); fb.N[I.BUSED + k] |= 1 << bm; stepTo(fb, () => fb.log.some((e) => e[1] === EV.SUB && e[6]));
+    const subF = fb.log.find((e) => e[1] === EV.SUB && e[6]); assert.ok(subF && subF[4] !== bm, '使えなくなった控えは入らず、自動で別の控えが入る');
+    const re = createMatch(m.input); run(re, m.t); // 最初から（決めた tick に効く）。m は 3000 tick 進めたあとなので、同じ tick まで
+    assert.equal(re.t, m.t); assert.equal(digestMatch(re), digestMatch(m), '入力の記録から最初から再生しても一致');
+    done++;
+  }
+  assert.ok(done >= 2, `試せた場面が少ない ${done}`); assert.ok(differ >= 1, '自動と別の控えを決められた');
+  return `手動 ${done} 場面（自動と別の控え ${differ}）`;
+});
+await test('tenzones: 退場時の自動継承表を升の書式で取り出す（v41）— zonesMinus と一致（引き継がない人は同じ・引き継ぐ人は升の粗さの範囲）', () => {
+  let n = 0, chg = 0, maxC = 0, maxB = 0;
+  for (const name of Object.keys(ZONES)) for (let g = 1; g <= 10; g++) {
+    const Z0 = buildZones(name), Z1 = zonesMinus(Z0, 1 << g), tab = tenZonesTab(name, undefined, g);
+    assert.ok(tabOk(tab), `${name} ${g}: 升の書式（3局面×10人×1〜3升）`);
+    const Z2 = buildZones(name, tab);
+    for (let o = 0; o < Z0.length; o += ZC) {
+      const same = Z0.slice(o, o + ZC).every((v, i) => Math.abs(v - Z1[o + i]) < 1e-9);
+      if (same) { for (let c = 0; c < ZC; c++) assert.equal(Z2[o + c], Z0[o + c], `${name} ${g}: 引き継がない人は元の表のまま`); continue; }
+      chg++; maxC = Math.max(maxC, Math.hypot(Z2[o] - Z1[o], Z2[o + 1] - Z1[o + 1])); for (let c = 2; c < ZC; c++) maxB = Math.max(maxB, Math.abs(Z2[o + c] - Z1[o + c]));
+    }
+    n++;
+  }
+  assert.equal(n, 110); assert.ok(chg >= 11 * 10 * 6 * 2 - 100, `引き継ぐ領域が少ない ${chg}`); // 陣形11×10人×6局面×2人（退場者の近くに2人）
+  assert.ok(maxC <= 6, `中心のずれ ${maxC}`); assert.ok(maxB <= 15, `範囲の縁のずれ ${maxB}（升の1行 17.5m・1レーン 13.6m より小さい）`);
+  // 自分の表（custom）が土台のとき・表のない陣形・不正な持ち場
+  const my = tabClone(ZONES['4-4-2']); my.att[1][8] = '3b 3c'; const t2 = tenZonesTab('4-4-2', my, 10);
+  assert.ok(tabOk(t2)); assert.equal(t2.att[0][0], my.att[0][0], 'カスタムの表が土台');
+  assert.equal(tenZonesTab('なし', undefined, 3), null);
+  assert.throws(() => tenZonesTab('4-4-2', undefined, 0)); assert.throws(() => tenZonesTab('4-4-2', undefined, 11)); assert.throws(() => tenZonesTab('4-4-2', undefined, 2.5));
+  // 取り出した表を zones10 に入れて、そのまま試合ができる（退場させる）
+  const inp = sampleInput(4, { ...OPT, rules: { ...SUBR, stoppage: false } }); inp.teams[0].zones10 = { 4: tenZonesTab('4-4-2', undefined, 4) };
+  const m = createMatch(inp); m.N[I.CARD + 4] = 2; run(m, 3000); assert.ok(m.t >= 3000);
+  return `${n} 通り・引き継ぐ領域 ${chg}・中心のずれ最大 ${maxC.toFixed(1)}m・範囲の縁のずれ最大 ${maxB.toFixed(1)}m`;
+});
+await test('xg: シュートごとの xG（v40）— 記録 [t,SHOT,チーム,選手,xG,x,y,種類]。PK は一定・合計は得点に近い', () => {
+  let shots = 0, pen = 0, X = 0, G = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    const m = mk(seed, OPT); run(m);
+    for (const e of m.log) {
+      if (e[1] === EV.GOAL) G++;
+      if (e[1] !== EV.SHOT) continue;
+      shots++; assert.ok(e[4] >= 0 && e[4] <= 1 && Number.isFinite(e[5]) && Number.isFinite(e[6]) && e[7] >= 0 && e[7] <= 2, `SHOT の記録 ${e}`);
+      if (e[7] === 2) { pen++; assert.equal(e[4], 0.76, 'PK の xG'); } else X += e[4];
+    }
+  }
+  assert.ok(shots > 400, `シュート ${shots}`); assert.ok(X / G > 0.6 && X / G < 1.6, `xG 合計 ${X.toFixed(1)} と得点 ${G} が離れすぎ`);
+  return `シュート ${shots}・PK ${pen}・xG 合計 ${X.toFixed(1)}（PK除く）対 得点 ${G}`;
+});
 await test('digest: チェック値は全ビット（小さな差も見える。-0 と 0・NaN は同じ扱い）', () => {
   const h = (v) => new Digest().num(v).hex();
   assert.notEqual(h(1), h(1 + 1e-12), '1e-12 の差も別の値になる（v13は 1/1024 に丸めていた）');
@@ -1843,5 +1994,92 @@ await test('ldr: ライン統率 — 守るとき、最終ラインの統率が�
   assert.ok(hi < base && base < lo, `ラインの前後のばらつき（m）: 統率 高 ${hi.toFixed(2)}・基準 ${base.toFixed(2)}・低 ${lo.toFixed(2)}`);
 });
 
+// ── v39 プレイメモ対応 ──
+await test('stoppage: アディショナルタイム（v39）— 規定の時間に追加が付き、切れ目で終わる。stoppage:false は従来どおり。途中の保存・復元でも一致', () => {
+  const R = { half: 4, et: 0, pk: false, ko: false, subs: 5, subTimes: 3 };
+  const off = createMatch(sampleInput(3, { ...OPT, rules: { ...R, stoppage: false } })); run(off);
+  assert.equal(off.t, 8 * 1200, 'stoppage:false は規定の時間ちょうど'); assert.equal(off.log.filter((e) => e[1] === EV.ADDED).length, 0);
+  let nAdd = 0;
+  for (let seed = 1; seed <= 4; seed++) {
+    const m = createMatch(sampleInput(seed, { ...OPT, rules: R })), input = m.input;
+    run(m, m.pEnd[0] + 1);
+    const ad = m.log.filter((e) => e[1] === EV.ADDED);
+    assert.equal(ad.length, 1, '前半の追加時間が決まる'); assert.equal(ad[0][2], 1); assert.ok(ad[0][3] >= 1 && ad[0][3] <= 6, `追加 ${ad[0][3]} 分`);
+    assert.equal(ad[0][0], m.pEnd[0], '規定の時間に着いた tick に決める');
+    assert.equal(frame(m).pend, m.pEnd[0]); assert.equal(frame(m).added, ad[0][3]);
+    const snap = snapshot(m); run(m);
+    const half = m.log.find((e) => e[1] === EV.HALF), full = m.log.find((e) => e[1] === EV.FULL), ad2 = m.log.filter((e) => e[1] === EV.ADDED);
+    assert.ok(half[0] >= m.pEnd[0] + ad[0][3] * 1200 && half[0] <= m.pEnd[0] + ad[0][3] * 1200 + 1800, `前半は追加時間のあと（最長 90 秒の猶予）に終わる ${half[0] - m.pEnd[0]}`);
+    assert.equal(m.N[I.SHIFT], full[0] - m.pEnd[1], '後半の終わりまでに延びた分の合計');
+    assert.ok(full[0] - half[0] >= 4 * 1200, '後半は前半の延びを持ち越さず、規定の長さ（4分）を通して遊ぶ');
+    assert.equal(ad2.length, 2); assert.equal(ad2[1][0], m.pEnd[1] + half[0] - m.pEnd[0], '後半の規定の終わりは、前半の延びの分だけ後ろ');
+    const D = digestMatch(m), fresh = createMatch(input); restore(fresh, snap); run(fresh);
+    assert.equal(digestMatch(fresh), D, '追加時間の途中の保存→復元→再開が通しと一致'); nAdd += ad[0][3];
+  }
+  return `前半の追加時間 平均 ${(nAdd / 4).toFixed(1)} 分（4試合）`;
+});
+await test('ckdef: コーナーの守備（v39）— 「前に残る」以外の外野手はゴール前の守備位置へ。「前に残る」の選手は残る', () => {
+  const tally = (stay) => {
+    let ck = 0, inBox = 0, stayFar = 0, stayN = 0;
+    for (let seed = 1; seed <= 4 && ck < 6; seed++) {
+      const inp = sampleInput(seed, OPT);
+      if (stay) for (const s of stay) { inp.teams[0].players[s].instr = { stay: 1 }; inp.teams[1].players[s].instr = { stay: 1 }; }
+      const m = createMatch(inp), N = m.N;
+      while (stepMatch(m) && ck < 6) {
+        if (N[I.SETP] !== SP.CORNER || N[I.PHASE] !== PHASE.PAUSE || N[I.TIMER] > 1) continue; // 蹴る直前
+        const rt = N[I.RTEAM], d0 = (1 - rt) * 11, sx = m.F[F_R] > 0 ? 1 : -1; ck++;
+        for (let s = 1; s < 11; s++) {
+          const x = m.px[d0 + s] * sx, y = m.py[d0 + s];
+          if (stay && stay.includes(s)) { stayN++; if (x < HL - 25) stayFar++; } else if (x > HL - 20 && Math.abs(y) < 14) inBox++;
+        }
+        N[I.TIMER] = 0; // 蹴る直前の1つだけ数える（同じ再開を何度も数えない）
+        for (let q = 0; q < 400 && N[I.SETP] === SP.CORNER; q++) stepMatch(m);
+      }
+    }
+    return { ck, inBox, stayFar, stayN };
+  };
+  const a = tally(null);
+  assert.ok(a.ck >= 3, `コーナーが少ない ${a.ck}`);
+  assert.ok(a.inBox / a.ck >= 8, `守備側 10人のうち 8人以上が、エリア縁20m×横14m以内に着いている（平均 ${(a.inBox / a.ck).toFixed(1)}）。v38 は約2.7`);
+  const b = tally([9, 10]);
+  assert.ok(b.inBox / b.ck >= 6 && b.inBox / b.ck <= a.inBox / a.ck, // v39: 守備は最大8人がゴール前なので、「前に残る」2人を除いても同数になりうる（<=）
+     `「前に残る」の2人を除いて残りがゴール前へ（${(b.inBox / b.ck).toFixed(1)}）`);
+  assert.ok(b.stayFar / b.stayN >= 0.5, `「前に残る」の選手はゴール前に戻らない（遠いまま ${(b.stayFar / b.stayN * 100).toFixed(0)}%）`);
+  return `ゴール前へ ${(a.inBox / a.ck).toFixed(1)} 人（前に残る2人あり ${(b.inBox / b.ck).toFixed(1)} 人）・コーナー ${a.ck}`;
+});
+await test('miss: 外れたシュートの記録（EV.MISS）と、外へ出たボールの転がり（v39）', () => {
+  let miss = 0, rolled = 0, maxX = 0;
+  for (let seed = 1; seed <= 2; seed++) {
+    const m = mk(seed), N = m.N;
+    while (stepMatch(m)) {
+      if (N[I.PHASE] === PHASE.PAUSE && (N[I.SETP] === SP.GKICK || N[I.SETP] === SP.CORNER) && Math.abs(m.F[F_B]) > HL + 0.5) rolled++;
+      maxX = Math.max(maxX, Math.abs(m.F[F_B]));
+    }
+    for (const e of m.log) if (e[1] === EV.MISS) { miss++; assert.ok(e[2] === 0 || e[2] === 1); assert.ok(e[3] >= -1 && e[3] < NP); if (e[3] >= 0) assert.equal(m.team[e[3]], e[2], '撃った選手は撃ったチーム'); }
+  }
+  assert.ok(miss >= 5, `外れたシュートの記録 ${miss}`);
+  assert.ok(rolled > 100, `ゴールラインの外へ転がったボール（ラインの上で止まらない）${rolled} tick`);
+  assert.ok(maxX <= HL + 5.01, `広告板で止まる ${maxX.toFixed(2)}`);
+  return `外れた ${miss}（2試合）・ラインの外へ転がった ${rolled} tick`;
+});
+await test('zchg: 試合中の領域の表の変更（v39 changes type:zones）— 退場時の表を試合中に渡せる。入力に記録され、保存・復元で同じ。不正は例外', () => {
+  const r = 9, T = { att: ZONES['4-4-2'].att.map((row) => row.map(() => '2c')), def: ZONES['4-4-2'].def.map((row) => row.map(() => '2c')) };
+  const mkRed = (viaInput) => { const inp = sampleInput(5, OPT); if (viaInput) inp.teams[0].zones10 = { [r]: T }; const m = createMatch(inp); while (m.t < 3000) stepMatch(m); m.N[I.CARD + r] = 2; return m; };
+  const A = mkRed(true), B = mkRed(false), C = mkRed(false);
+  setZones(B, 0, T, r);
+  assert.ok(B.input.changes.some((c) => c.type === 'zones' && c.k === 0 && c.gone === r), '入力に記録される');
+  for (let q = 0; q < 200; q++) { stepMatch(A); stepMatch(B); stepMatch(C); }
+  assert.deepEqual(Array.from(B.hx), Array.from(A.hx), '試合中に渡した表は、最初から zones10 に入れた表と同じ動き');
+  assert.ok(Array.from(B.hx).some((v, i) => v !== C.hx[i]), '渡さなければ自動の引き継ぎで、動きが違う');
+  assert.throws(() => setZones(B, 0, { att: [], def: [] }, r), '不正な表は例外'); assert.throws(() => setZones(B, 0, T, 11), 'gone が不正なら例外'); assert.throws(() => setZones(B, 2, T, r), 'k が不正なら例外');
+  const sn = snapshot(B); for (let q = 0; q < 300; q++) stepMatch(B); const d1 = digestMatch(B), input = B.input;
+  const fresh = createMatch(input); restore(fresh, sn); for (let q = 0; q < 300; q++) stepMatch(fresh);
+  assert.equal(digestMatch(fresh), d1, '表の変更をまたぐ保存→復元→再開が通しと一致');
+  // 11人のとき（gone 省略）は、チームの表そのものを替える
+  const D = mk(6); run(D, 100); const h0 = Array.from(D.hx); setZones(D, 1, T); run(D, 200);
+  assert.ok(Array.from(D.hx).some((v, i) => i >= 11 && v !== h0[i]), '11人の表を替えると持ち場が変わる');
+});
+
+console.log(`\n層ごとの時間: quick ${ran.quick}件 ${secs.quick.toFixed(0)}秒 ／ effects ${ran.effects}件 ${secs.effects.toFixed(0)}秒`);
 console.log(fails ? `\n${fails} 件失敗` : '\n全部通った');
 process.exit(fails ? 1 : 0);

@@ -283,6 +283,8 @@ function assignDefense(m, k, dir, bx, by, own) {
 }
 
 // GK: 通常はゴール中央とボールを結ぶ線上。ボールが自ゴールへ向かっているときは、通過点へ飛ぶ。
+// GKの反応（v39。SHO「キーパーの動きがとろい」）: 撃たれてから動き出すまでの遅れ GK_R0+GK_R1×(20−GKR) tick（v38 は 4+0.55×。GKR 10 で 9.5→7 tick＝0.35秒）・ゴールへ来る球へ動く範囲 GK_TC 秒先まで（v38 は 1.8。いまは 2.0）
+const GK_R0 = 2.5, GK_R1 = 0.45, GK_TC = 2.0;
 function planGK(m, k, dir, own, att, bfx, bfy) {
   const { F, N, tx, ty, pc, act, ab, icT, icX, icY } = m, i = k * 11;
   if (i === own) return;
@@ -300,9 +302,9 @@ function planGK(m, k, dir, own, att, bfx, bfy) {
     const bvx = F[F_B + 3] * dir, bvy = F[F_B + 4] * dir;
     if (bvx < -5) {
       const tc = ((F[F_B] * dir + HL) / -bvx) * 1.15, yc = F[F_B + 1] * dir + bvy * tc * 0.85;
-      const react = 4 + 0.55 * (20 - ab[i * NAB + AB.GKR]) - (dg < 14 ? 0.3 * (ab[i * NAB + AB.GK1] - GK_ANCHOR.GK1) : 0); // 1対1: 近い距離のシュートへは、GK1 で反応が変わる
+      const react = GK_R0 + GK_R1 * (20 - ab[i * NAB + AB.GKR]) - (dg < 14 ? 0.3 * (ab[i * NAB + AB.GK1] - GK_ANCHOR.GK1) : 0); // 1対1: 近い距離のシュートへは、GK1 で反応が変わる
       const seen = N[I.SHOTK] !== 1 - k || m.t - N[I.SHOTT] >= react; // 撃たれてから反応するまでの遅れ
-      if (seen && tc < 1.8 && Math.abs(yc) < GOAL_HW + 3) { fx = -HL + 0.8; fy = clamp(yc, -GOAL_HW - 1, GOAL_HW + 1); pc[i] = 1; }
+      if (seen && tc < GK_TC && Math.abs(yc) < GOAL_HW + 3) { fx = -HL + 0.8; fy = clamp(yc, -GOAL_HW - 1, GOAL_HW + 1); pc[i] = 1; }
     }
   }
   tx[i] = fx * dir; ty[i] = fy * dir;
@@ -619,7 +621,8 @@ export function standSpot(sp, rx, ry, ad = 1) { // ad: 蹴るチームの攻め�
   return [rx - sx * 0.9, ry - sy * 0.5];
 }
 export function takerReady(m) {
-  const tk = m.N[I.TAKER], st = standSpot(m.N[I.SETP], m.F[F_R], m.F[F_R + 1], dirOf(m.N, m.team[tk]));
+  const tk = m.N[I.TAKER]; if (m.N[I.DOWN + tk] > m.t) return false; // 倒れている選手は蹴れない（v40）
+  const st = standSpot(m.N[I.SETP], m.F[F_R], m.F[F_R + 1], dirOf(m.N, m.team[tk]));
   return (m.px[tk] - st[0]) * (m.px[tk] - st[0]) + (m.py[tk] - st[1]) * (m.py[tk] - st[1]) < 1.44;
 }
 // 相手の選手が (x,y) にいてはいけない再開のとき、出てよい最寄りの点を返す（問題なければ null）。
@@ -664,18 +667,22 @@ export function keepOut(sp, x, y, rx, ry) {
   return null;
 }
 // コーナーで攻撃側の選手が入る位置 [ゴールラインからの距離, 蹴る側へのずれ]
-const CORNER_SPOTS = [[5, 2.5], [9, 0.5], [6.5, -5], [14, -3]];
+const CORNER_SPOTS = [[5, 2.5], [9, 0.5], [6.5, -5], [14, -3], [4, -1.5], [12, 4]]; // v39: 4人→6人（コーナーの得点が減りすぎたため）
+// コーナーの守備の位置（v39）[ゴールラインからの距離, 蹴る側へのずれ]。ポスト2人・ゾーン。攻撃側の選手には、その位置からゴール側 CK_MARK_D m で付く
+const CK_DEF_POST = [[1.0, 3.0], [1.0, -3.0]], CK_DEF_ZONE = [[5.5, 0], [11, 1.5], [11, -4.5], [16.5, 0]], CK_MARK_D = 2.2, CK_MARK_N = 4, CK_ZONE_N = 2; // 付く人数の上限（攻撃6人のうち、ヘディングの強い順に4人。残りの2人はゾーン守備が見る）
+const CK_AX = new Float64Array(CORNER_SPOTS.length), CK_AY = new Float64Array(CORNER_SPOTS.length), CK_U = new Uint8Array(11); // 作業用（毎tick書き直す。状態ではない）
 function setPieceTargets(m) {
   const { F, N, px, tx, ty, pc, team, ab, usedO } = m;
   const sp = N[I.SETP], tk = N[I.TAKER], rt = team[tk], rx = F[F_R], ry = F[F_R + 1];
   const st = standSpot(sp, rx, ry, dirOf(N, rt));
   tx[tk] = st[0]; ty[tk] = st[1]; pc[tk] = 0.8;
   const gkD = (1 - rt) * 11;
+  let nAtt = 0;
   if (sp === SP.PEN) { const sx = rx > 0 ? 1 : -1; tx[gkD] = sx * (HL - 0.5); ty[gkD] = 0; pc[gkD] = 0.8; } // ペナルティ: 守るGKはゴールライン上
-  if (sp === SP.CORNER) { // 攻撃側: ヘディングに強い4人がゴール前の決まった位置へ
+  if (sp === SP.CORNER) { // 攻撃側: ヘディングに強い6人がゴール前の決まった位置へ
     const sx = rx > 0 ? 1 : -1, sy = ry > 0 ? 1 : -1;
     usedO.fill(0);
-    for (let n = 0; n < 4; n++) {
+    for (let n = 0; n < CORNER_SPOTS.length; n++) {
       let a = -1, ba = -1e9;
       for (let s = 1; s < 11; s++) {
         const i = rt * 11 + s;
@@ -686,6 +693,24 @@ function setPieceTargets(m) {
       if (a < 0) break;
       usedO[a] = 1;
       tx[a] = sx * (HL - CORNER_SPOTS[n][0]); ty[a] = sy * CORNER_SPOTS[n][1]; pc[a] = 0.85;
+      CK_AX[n] = tx[a]; CK_AY[n] = ty[a]; nAtt = n + 1;
+    }
+    // 守備側（v39。SHO「CK守備が、ゴール前の相手選手にしか付いていない」）: 個人指示「前に残る」の選手以外は全員ゴール前の守備位置へ。
+    // 優先順に、ポスト2人 → 攻撃側の強い順に CK_MARK_N 人へ付く（ゴール側）→ ゾーン（6ヤード・エリア縁）。各位置へ、まだ空いている最寄りの選手を割り当てる。人数が足りなければ後ろの位置を空ける。
+    const d0 = (1 - rt) * 11;
+    let nd = 0;
+    for (let s = 1; s < 11; s++) { const i = d0 + s; CK_U[s] = (N[I.CARD + i] === 2 || m.ins[i * 4] > 0) ? 1 : 0; if (!CK_U[s]) nd++; }
+    const nMk = nAtt < CK_MARK_N ? nAtt : CK_MARK_N, nSp = CK_DEF_POST.length + nMk + CK_ZONE_N;
+    for (let q = 0; q < nSp && nd > 0; q++) {
+      let wx, wy;
+      if (q < CK_DEF_POST.length) { wx = sx * (HL - CK_DEF_POST[q][0]); wy = sy * CK_DEF_POST[q][1]; }
+      else if (q < CK_DEF_POST.length + nMk) { const n = q - CK_DEF_POST.length; wx = CK_AX[n] + sx * CK_MARK_D; wy = CK_AY[n]; }
+      else { const z = CK_DEF_ZONE[q - CK_DEF_POST.length - nMk]; wx = sx * (HL - z[0]); wy = sy * z[1]; }
+      let bi = -1, bd = 1e18;
+      for (let s = 1; s < 11; s++) { if (CK_U[s]) continue; const i = d0 + s, dx = px[i] - wx, dy = m.py[i] - wy, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; bi = s; } }
+      if (bi < 0) break;
+      CK_U[bi] = 1; nd--;
+      const i = d0 + bi; tx[i] = wx; ty[i] = wy; pc[i] = 0.9;
     }
   }
   for (let i = 0; i < NP; i++) { // 相手は規定の距離の外へ（ペナルティは、蹴る人と守るGK以外の全員）
@@ -697,8 +722,9 @@ function setPieceTargets(m) {
 
 // 目標へ向かって、最高速度（×走る強さ）と加速度の範囲で動く。重なった選手は少し離す。
 export function movePlayers(m) {
-  const { px, py, vx, vy, tx, ty, pc, vmax, acc, slot } = m;
+  const { px, py, vx, vy, tx, ty, pc, vmax, acc, slot } = m, N = m.N;
   for (let i = 0; i < NP; i++) {
+    if (N[I.DOWN + i] > m.t) { vx[i] = vy[i] = 0; continue; } // 倒れている選手は動けない（v40）
     const dx = tx[i] - px[i], dy = ty[i] - py[i], d = Math.sqrt(dx * dx + dy * dy), cap = vmax[i] * pc[i];
     let wx = 0, wy = 0;
     const a = m.act[i], urgent = a === ACT.PRESS || a === ACT.CHASE || a === ACT.RECV || a === ACT.CARRY || a === ACT.RUN || slot[i] === 0;
@@ -719,8 +745,9 @@ export function movePlayers(m) {
     for (let j = i + 1; j < NP; j++) {
       const dx = px[j] - px[i], dy = py[j] - py[i], d2 = dx * dx + dy * dy;
       if (d2 < 0.49 && d2 > 1e-9) {
-        const d = Math.sqrt(d2), s = (0.7 - d) / (2 * d);
-        px[i] = clamp(px[i] - dx * s, -HL - 2, HL + 2); py[i] = clamp(py[i] - dy * s, -HW - 2, HW + 2); px[j] = clamp(px[j] + dx * s, -HL - 2, HL + 2); py[j] = clamp(py[j] + dy * s, -HW - 2, HW + 2); // 重なりを離す（場外の余白の外へは押し出さない）
+        const di = N[I.DOWN + i] > m.t, dj = N[I.DOWN + j] > m.t; if (di && dj) continue; // 倒れている選手は押されても動かない（v40。相手が全部離れる）
+        const d = Math.sqrt(d2), s = (0.7 - d) / (2 * d), si = s * (di ? 0 : dj ? 2 : 1), sj = s * (dj ? 0 : di ? 2 : 1);
+        px[i] = clamp(px[i] - dx * si, -HL - 2, HL + 2); py[i] = clamp(py[i] - dy * si, -HW - 2, HW + 2); px[j] = clamp(px[j] + dx * sj, -HL - 2, HL + 2); py[j] = clamp(py[j] + dy * sj, -HW - 2, HW + 2); // 重なりを離す（場外の余白の外へは押し出さない）
       }
     }
   }

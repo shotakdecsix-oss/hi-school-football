@@ -55,7 +55,7 @@ const standard=createMatch(prepareFriendly(initial,baseSetup(initial)).input);ru
 assert.equal(validMatchInput(restored),true);restored.teams[0].zones.att[1][0]='99z';assert.equal(validMatchInput(restored),false);
 const invalid=structuredClone(loaded);invalid.club.tactics[0].zones.att[0][0]='bad';assert.ok(checkState(invalid).length);
 console.log('OK カスタムゾーンを保存→試合へ反映→標準と異なる進行→記録から同じdigest、後の編集から独立・破損拒否');
-const full=new MatchSession(session.input);full.advance(1200);full.substitute(1,0);full.advance(108000);
-const complete=full.result(),stored={own:matchRecord(complete)},again=new MatchSession(replayInput(stored));again.advance(108000);
+const full=new MatchSession(session.input);full.advance(1200);full.substitute(1,0);full.advance(Infinity);
+const complete=full.result(),stored={own:matchRecord(complete)},again=new MatchSession(replayInput(stored));again.advance(Infinity);
 assert.equal(again.result().check,complete.check);assert.deepEqual(again.result().events,complete.events);
 console.log('OK カスタムゾーンの90分・途中交代→保存形式の入力から完全再生一致');

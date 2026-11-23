@@ -115,7 +115,7 @@ export function prepareFriendly(state, setup) {
   const person = (id, pos) => {
     const p = state.persons[id];
     const traits = playerTraits(p), instr = normInstr(setup.instr?.[id]), fam = coh?.fam[id];
-    return { id, name: p.name.join(' '), no: p.play.no, ab: engineAbilities(p, pos), ...(traits.length ? { traits } : {}), ...(instr ? { instr } : {}), ...(fam !== undefined ? { fam } : {}),
+    return { id, name: p.name.join(' '), no: p.play.no, inj:p.pers.inj, ab: engineAbilities(p, pos), ...(traits.length ? { traits } : {}), ...(instr ? { instr } : {}), ...(fam !== undefined ? { fam } : {}),
       // 控えをどの位置へ投入しても、その位置の適性を反映できる。元の能力は保存状態で不変。
       bySlot: positions.map(pos => engineAbilities(p, pos)), pos: { ...p.play.pos } };
   };
@@ -127,7 +127,7 @@ export function prepareFriendly(state, setup) {
   const namePool=ownPlayers(state);
   const opponent = (p, index) => ({ id: `op${index}`, name: [namePool[hash4(seed,PURPOSE.opponent,index,1001)%namePool.length].name[0],
     namePool[hash4(seed,PURPOSE.opponent,index,1002)%namePool.length].name[1]].join(' '), no: index + 1,
-    ab: p.ab.map((a, k) => Math.max(1, Math.min(20, a + (hash4(seed, PURPOSE.opponent, index, k) % 11 - 5) / 10))) });
+    inj:50, ab: p.ab.map((a, k) => Math.max(1, Math.min(20, a + (hash4(seed, PURPOSE.opponent, index, k) % 11 - 5) / 10))) });
   const away = { formation: setup.formation, tactics: normTactics(),
     players: home.players.map(opponent), bench: home.bench.map((p, i) => opponent(p, i + 11)) };
   if(state.meta.schemaVersion>=18)for(const [i,p] of [...away.players,...away.bench].entries()){
@@ -136,7 +136,7 @@ export function prepareFriendly(state, setup) {
   }
   const awayKit = schoolKit(null, `practice-${id}`); // ユニフォームの色（見た目だけ）
   return { id, day: state.clock.day, home: state.ownSchool, homeName: state.schools[state.ownSchool].name,
-    awayName: '練習相手（仮）', awayKit: awayKit, venue: venueOf(state, null, 1, state.ownSchool), colors: matchKits([schoolKit(state.schools[state.ownSchool]), awayKit], 0), input: { seed, teams: [home, away], changes: [], rules: { ...RULES.league } } };
+    awayName: '練習相手（仮）', awayKit: awayKit, venue: venueOf(state, null, 1, state.ownSchool), colors: matchKits([schoolKit(state.schools[state.ownSchool]), awayKit], 0), input: { seed, teams: [home, away], changes: [], rules: { ...RULES.league,injury:true } } };
 }
 export function completeFriendly(state, session, result) {
   if (session.day !== state.clock.day || session.home !== state.ownSchool || session.id !== `m${state.meta.nextId.m.toString(36)}` || state.matches[session.id]) throw new Error('試合の保存先が変わりました');
@@ -164,7 +164,7 @@ export function matchRecord(result) {
     sum: { ev: result.events.map(e => e.map(n=>n===0?0:n)), st: { shots: result.shots, passes: null, possession: null }, pl: [] } };
 }
 export function validRules(rules) {
-  return !!rules && [...Object.values(RULES),...NATIONAL_RULES].some(r => ['half','et','pk','ko','subs','subTimes'].every(k => r[k] === rules[k]));
+  return !!rules && (rules.injury===undefined||typeof rules.injury==='boolean') && [...Object.values(RULES),...NATIONAL_RULES].some(r => ['half','et','pk','ko','subs','subTimes'].every(k => r[k] === rules[k]));
 }
 export function replayInput(record) {
   const input = record?.own?.input;
@@ -193,8 +193,10 @@ export function officialPlayerStats(state,year=null) {
 export function validMatchSummary(sum, input) {
   return !!sum && Array.isArray(sum.ev) && sum.ev.every(e => Array.isArray(e) && e.length >= 2 &&
     e.every(Number.isFinite) && Number.isInteger(e[0]) && e[0] >= 0 &&
-    (e[1] !== 10 || e.length === 6 && [0, 1].includes(e[2]) && Number.isInteger(e[3]) && e[3] >= 0 && e[3] < 11 &&
-      Number.isInteger(e[4]) && e[4] >= 0 && e[4] < input.teams[e[2]].bench.length && [0, 1].includes(e[5]))) &&
+    (e[1] !== 10 || (e.length === 6 || e.length===7&&e[6]===1&&e[5]===1) && [0, 1].includes(e[2]) && Number.isInteger(e[3]) && e[3] >= 0 && e[3] < 11 &&
+      Number.isInteger(e[4]) && e[4] >= 0 && e[4] < input.teams[e[2]].bench.length && [0, 1].includes(e[5])) &&
+    (e[1]!==17||e.length===6&&[0,1].includes(e[2])&&Number.isInteger(e[3])&&e[3]>=e[2]*11&&e[3]<e[2]*11+11&&[1,2,3].includes(e[4])&&[0,1,2].includes(e[5])) &&
+    (e[1]!==2||e.length===4||e.length===9&&[0,1].includes(e[2])&&e[4]>=0&&e[4]<=1&&[0,1,2].includes(e[7])&&e[8]>=0&&e[8]<=1)) &&
     Array.isArray(sum.st?.shots) && sum.st.shots.length === 2 && sum.st.shots.every(n => Number.isInteger(n) && n >= 0);
 }
 // 読込時の検査。過去版の入力も同じ基本形式を使う。engine版が違う記録は要約だけ表示する。
@@ -203,11 +205,13 @@ export function validMatchInput(input,engine=ENGINE_VERSION) {
     input.teams.every(t => Object.hasOwn(FORMATIONS, t?.formation) && validSetPieces(t.setp) && validTenZones(t.zones10) && validZones(t.zones,engine<23?10:ZONE_ROWS) && Array.isArray(t.players) && t.players.length === 11 &&
       Array.isArray(t.bench) && t.bench.length <= 7 && [...t.players, ...t.bench].every(p =>
         typeof p?.id === 'string' && typeof p.name === 'string' && Number.isInteger(p.no) && p.no > 0 &&
+        (p.inj===undefined||Number.isFinite(p.inj)&&p.inj>=0&&p.inj<=100) &&
         Array.isArray(p.ab) && p.ab.length === NAB && p.ab.every(a => Number.isFinite(a) && a >= 0 && a <= 20)&&
         (p.traits===undefined||Array.isArray(p.traits)&&p.traits.length<=MAX_TRAITS&&new Set(p.traits).size===p.traits.length&&p.traits.every(id=>TRAIT_IDS.has(id))))) &&
     validRules(input.rules) && Array.isArray(input.changes) &&
     input.changes.every(c => Number.isSafeInteger(c.t) && c.t >= 0 && (c.k === 0 || c.k === 1) &&
-      (c.type === 'tac' || c.type === 'sub' && Number.isInteger(c.slot) && c.slot >= 0 && c.slot < 11 &&
+      (c.type === 'tac' || c.type === 'zones' && !!c.zones && validZones(c.zones,engine<23?10:ZONE_ROWS) &&
+        (c.gone === undefined || Number.isInteger(c.gone) && c.gone >= 0 && c.gone <= 10) || (c.type === 'sub' || c.type === 'injsub') && Number.isInteger(c.slot) && c.slot >= 0 && c.slot < 11 &&
         Number.isInteger(c.bench) && c.bench >= 0 && c.bench < input.teams[c.k].bench.length));
 }
 export function validZones(zones,rows=ZONE_ROWS) {

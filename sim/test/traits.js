@@ -15,7 +15,7 @@ import {PURPOSE} from '../rng.js';
 
 const initial=newGame(1),players=ownPlayers(initial),before=structuredClone(initial);
 assert.equal(new Set(Object.values(PURPOSE)).size,Object.values(PURPOSE).length,'乱数用途番号をほかの機能と重複させない');
-assert.equal(SCHEMA_VERSION,18);assert.deepEqual(newGame(1),initial);
+assert.equal(initial.meta.schemaVersion,SCHEMA_VERSION);assert.deepEqual(newGame(1),initial);
 assert.ok(players.some(p=>p.play.traits.length));assert.ok(players.some(p=>!p.play.traits.length));
 for(const p of players){assert.ok(p.play.traits.length<=2);assert.ok(validTraits(p.play.traits));assert.ok(validTraitProgress(p.play.traitProgress,p.play.traits,0));}
 for(const ids of [['unknown'],['one_touch','one_touch'],['one_touch','hold_ball'],['big_stage','big_stage_weak'],['one_touch','cut_in','clutch','long_shot','inspire']])assert.ok(!validTraits(ids));
@@ -60,7 +60,7 @@ for(const mutate of [p=>p.play.traits.push('unknown'),p=>p.play.traitProgress.pr
 }
 const legacy=pack(initial);legacy.schemaVersion=legacy.meta.schemaVersion=17;
 for(const p of Object.values(legacy.world.persons)){p.play.traits=[];delete p.play.traitProgress;}
-const legacyPlayers=structuredClone(legacy.world.persons),up=unpack(legacy);assert.equal(up.meta.schemaVersion,18);assert.deepEqual(up.persons,legacyPlayers,'旧人物に初期特性・過去経験を後付けしない');
+const legacyPlayers=structuredClone(legacy.world.persons),up=unpack(legacy);assert.equal(up.meta.schemaVersion,SCHEMA_VERSION);assert.deepEqual(up.persons,legacyPlayers,'旧人物に初期特性・過去経験を後付けしない');
 
 const intake=newGame(71);intake.clock.day=dayFromDate(2026,10,1);ensureCandidates(intake);
 const recruit=intake.persons[intake.recruit.pool[0]],originalTraits=recruit.play.traits.slice();

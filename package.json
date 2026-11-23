@@ -6,6 +6,8 @@
   "description": "高校サッカー監督シミュレーション",
   "scripts": {
     "test": "node tools/test.js",
+    "test:quick": "node tools/test.js --quick",
+    "test:effects": "node tools/test.js --effects",
     "batch": "node tools/batch.js",
     "golden": "node tools/golden.js --write",
     "style": "node tools/style.js"

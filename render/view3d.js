@@ -9,6 +9,7 @@ import { buildSky, normSky } from './sky.js';
 import { makeNameTags } from './nametags.js';
 import { makeBubbles } from './bubbles.js';
 import { makeSweat } from './sweat.js';
+import {downAt,applyDownPose} from './downPose.js';
 import { HEAD_K, DIM, loft, bake, torsoGeo, pelvisGeo, thighGeo, shankGeo, bootGeo, armUpGeo, armLowGeo, headGeo, hairParts, headBits, faceTex, setExpression, numberTex, lookOf } from './looks.js';
 
 const MG = 4; // ピッチの外の余白（m）
@@ -444,7 +445,10 @@ export function createView3D(canvas, opt = {}) {
       p.om += (clamp(wrap(p.h - h0) / Math.max(1e-3, sdt * sp), -8, 8) - p.om) * 0.3; // 向きを変える速さ（rad/s）。曲がるとき体を内側へ傾ける
       p.root.position.set(x, 0, z);
       p.root.rotation.y = -p.h;
+      const down=downAt(prev,cur,u,i);
+      if(down){p.pose=null;p.kick=0;p.touch=0;}
       runPose(p, spd, sdt, sp, false, vx * Math.cos(p.h) + vz * Math.sin(p.h), -vx * Math.sin(p.h) + vz * Math.cos(p.h));
+      if(down)applyDownPose(p,i);
       lookHead(p, bx0, bz0, bh0, cur.scn ? cur.scn[i] : 0, i === cur.own, sdt, sp, cur.t);
     }
     // ボール
@@ -490,7 +494,7 @@ export function createView3D(canvas, opt = {}) {
         for (const [d, i] of opp) if (d < 32 && !pl[i].pose) pose(pl[i], 'sad', 3.0 + (i % 3) * 0.3);
       }
       else if (e[1] === EV.SAVE) { const F = fb(e[0]); pose(pl[e[3]], 'dive', 1.2, F ? { bx: F.ball[0], bz: F.ball[1] } : { bx, bz }); }
-      else if (e[1] === EV.FOUL) { pose(pl[e[4]], 'fall', 2.2); if (!pl[e[3]].pose) pose(pl[e[3]], 'sorry', 1.8); ref.tx = e[5] + 1.5; ref.tz = e[6] + 3; ref.hold = 4; if (e[7]) ref.sig = 2.2; }
+      else if (e[1] === EV.FOUL) { if(!cur.dn)pose(pl[e[4]], 'fall', 2.2); if (!pl[e[3]].pose) pose(pl[e[3]], 'sorry', 1.8); ref.tx = e[5] + 1.5; ref.tz = e[6] + 3; ref.hold = 4; if (e[7]) ref.sig = 2.2; }
       else if (e[1] === EV.OFFSIDE) { ref.sig = 2.4; ref.tx = e[4] + 1.5; ref.tz = e[5] + 3; ref.hold = 4; }
       else if (e[1] === EV.CARD) { ref.card = e[4] === 1 ? 2.4 : -2.4; cardM.color.set(e[4] === 1 ? '#ffd60a' : '#e5231b'); ref.hold = 4; const q = pl[e[3]]; ref.tx = q.x + 1.2; ref.tz = q.z + 2; }
     }

@@ -5,6 +5,7 @@ import { addOwnSquad } from './players.js';
 import { initializeTraining, upgradeTrainingPlans } from './training.js';
 import {initializeRecruiting,ensureCandidates} from './recruiting.js';
 import {tabTo6} from '../render/zoneedit.js';
+import {initFinance} from './finance.js';
 // n→n+1。既存のv1セーブは日付・種・通知などを保って部員を追加する。
 export const migrations = {
   1: state => {
@@ -90,7 +91,9 @@ export const migrations = {
     // 旧人物へ初期特性や過去の経験は後付けしない。
     state.meta.schemaVersion=18;
     return state;
-  }
+  },
+  18: state => { state.meta.schemaVersion=19; return state; },
+  19: state => { initFinance(state); state.meta.schemaVersion=20; return state; }
 };
 export function migrate(state, target = SCHEMA_VERSION, steps = migrations) {
   let next = structuredClone(state);

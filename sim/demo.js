@@ -3,11 +3,14 @@ import {createSeason,dueMatch,simpleResult,resolveOtherMatches,processRetirement
 import {advanceDay} from './advance.js';
 import {pendingReports,acknowledgeReport} from './seasonReview.js';
 import {calendar,dayFromDate} from './clock.js';
+import {FINANCE} from './finance.js';
 // 通常セーブとは別DBでだけ使う試験ワールド。自校の過去得点も仮の簡易計算。
 export async function makeDemo(kind,seed,yieldStep=async()=>{}){
-  if(!['recruiting','year-end'].includes(kind))throw new Error('確認用の種類が不正です');
+  if(!['recruiting','year-end','finance'].includes(kind))throw new Error('確認用の種類が不正です');
   const target=kind==='recruiting'?dayFromDate(2026,10,1):dayFromDate(2027,3,31);
-  return advanceDemo(createSeason(newGame(seed)),target,yieldStep);
+  const state=await advanceDemo(createSeason(newGame(seed)),target,yieldStep);
+  if(kind==='finance')state.club.finance.savings=FINANCE.price[2]; // 別保存の確認用: 投資をすぐ試せる。
+  return state;
 }
 export function finishDemoYear(state,yieldStep=async()=>{}){
   return advanceDemo(state,dayFromDate(calendar(state.clock.day).season+1,3,31),yieldStep);

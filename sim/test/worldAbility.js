@@ -16,7 +16,7 @@ const up=unpack(raw);
 assert.equal(up.meta.schemaVersion,SCHEMA_VERSION);
 assert.deepEqual(up.persons,raw.world.persons);
 assert.deepEqual(up.matches,raw.world.matches);
-assert.deepEqual(up.schools,raw.world.schools);
+assert.deepEqual(up.schools,{...raw.world.schools,[up.ownSchool]:{...raw.world.schools[up.ownSchool],facility:up.schools[up.ownSchool].facility}});
 const oldPlayer=ownPlayers(up)[0],before=oldPlayer.play.ab.slice();
 ensureDevelopment(up,oldPlayer);
 assert.deepEqual(oldPlayer.play.ab,before);

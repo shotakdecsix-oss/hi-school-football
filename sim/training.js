@@ -6,10 +6,11 @@ import {THEMES,recommendSession} from './trainingAdvice.js';
 export {THEMES} from './trainingAdvice.js';
 import { PURPOSE } from './rng.js';
 import {squadRatings} from './playerPresentation.js';
-import {injured,recordInjuries} from './injuries.js';
+import {injured,recordInjuries,recordMatchInjuries} from './injuries.js';
 import {isCampDay,recordCampDay} from './clubActivities.js';
 import {moodTrainingFactor,moodMatchFactor,moodAffectsAbility,reviewPlayerMood} from './playerMood.js';
 import {focusKeys} from './trainingFocus.js';
+import {groundGrowth} from './finance.js';
 import {recordTeamGrowth,playerBreakthrough} from './growthTracking.js';
 import {ensureDevelopment,abilityCeiling,developmentRate} from './youthAbility.js';
 import {slotPositions} from './friendly.js';
@@ -186,7 +187,7 @@ export function processTrainingDay(state,day) {
           const specific=weightFor(keeper,e,k)*(state.meta.schemaVersion>=16?1.12:1);
           return sum+(specific+foundation+extra+individual)*INTENSITIES[e.intensity].gain/2;
         },0);
-        progress.points[k]+=Math.round(weight*100*quality*work*timing*room*(p.play.development?1.65:1));
+        progress.points[k]+=Math.round(weight*100*quality*work*timing*room*(p.play.development?1.65:1)*groundGrowth(state));
       }
       const load=parts.reduce((sum,e)=>sum+(e.menu==='rest'?-REST_RECOVERY:Math.round(MENUS[e.menu].load*INTENSITIES[e.intensity].load*2)-4)/2,0);
       cond.fatigue=clamp(cond.fatigue+load,0,100);
@@ -252,7 +253,7 @@ function growWeek(state) {
 export const emptyMatchStats=()=>({apps:0,min:0,g:0,a:0});
 export function matchPlayerStats(input,events,onAppearance) {
   const lineup=input.teams[0].players.map(p=>p.id), starts=Array(11).fill(0), played=new Map();
-  const et=events.some(e=>e[1]===7), end=2*(input.rules.half+(et?input.rules.et:0))*60*20;
+  const et=events.some(e=>e[1]===7), end=events.find(e=>e[1]===8||e[1]===5)?.[0]??2*(input.rules.half+(et?input.rules.et:0))*60*20;
   const row=id=>{if(!played.has(id))played.set(id,{...emptyMatchStats(),ticks:0});return played.get(id);};
   const add=(id,ticks,slot)=>{if(id){row(id).ticks+=Math.max(0,ticks);if(ticks>0)onAppearance?.(id,slot,ticks);}};
   for(const e of events) {
@@ -267,6 +268,10 @@ export function matchPlayerStats(input,events,onAppearance) {
     }
     // 退場後を出場扱いにせず、疲労・位置経験・特性の学習分を実際の出場時刻で止める。
     if(e[1]===14 && e[2]===0 && e[4]>=2) {
+      const slot=e[3],tick=Math.min(end,e[0]);add(lineup[slot],tick-starts[slot],slot);
+      lineup[slot]=null;starts[slot]=tick;
+    }
+    if(e[1]===17&&e[2]===0&&e[5]>0){
       const slot=e[3],tick=Math.min(end,e[0]);add(lineup[slot],tick-starts[slot],slot);
       lineup[slot]=null;starts[slot]=tick;
     }
@@ -307,7 +312,8 @@ export function recordTrainingMatch(state,result,matchId=result.input.seed) {
     for(const k of [AB.DEC,AB.ANT,AB.CMP,AB.CON]) progress.points[k]+=Math.round(credit/90*30000);
   }
   matchCohesion(state,appearances,result.input.teams[0].formation); // 戦術浸透・連携
-  recordInjuries(state,state.clock.day,[...appearances].map(([id,stats])=>[id,Math.min(1.34,stats.ticks/108000)]),true);
+  if(result.input.rules.injury)recordMatchInjuries(state,result,matchId);
+  else recordInjuries(state,state.clock.day,[...appearances].map(([id,stats])=>[id,Math.min(1.34,stats.ticks/108000)]),true);
 }
 export function conditionFactor(player,k) {
   const {fatigue,form}=player.play.cond;

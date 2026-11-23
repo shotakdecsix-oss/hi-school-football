@@ -81,6 +81,8 @@ PowerShell 5.x は `&&` が使えないので `;` で区切る。
 
 ```
 node tools/test.js                       # 自動テスト（npm test でも可）
+npm run test:quick                       # 重い統計テストを除く（約1.5〜2分の見込み。ui/・sim/ の作業の確認用）
+npm run test:effects                     # 重い統計テストだけ（フルは npm test）
 node tools/batch.js --n 50 --check       # 同じ設定で50試合（既定は選手権系の80分）。--check は再現性も確認。--rules / --ko で規定を変える
 node tools/batch.js --n 16 --noPercept  # 認知（向き・視野）なしで走らせる（比べる用）。認知ありのときは「認知」の表も出る
 node tools/batch.js --n 16 --tacH line=1,compact=1   # チーム0に指示（--tacA でチーム1）。守備のブロックの表（最終ライン・縦横幅・寄せ人数）も出る（--def で指示なしでも出す）

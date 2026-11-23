@@ -93,7 +93,7 @@ export class MatchSession {
       }
     };
     let stop = null;
-    if (trail > 0 && Number.isFinite(until) && n >= 4) {
+    if (trail > 0 && Number.isFinite(until) && n >= 2) {
       const k = Math.ceil(n / trail);
       for (let t = this.match.t + k; t < until; t += k) { stop = advanceTo(t); frames.push(frameLite(this.match)); if (stop) break; }
     }

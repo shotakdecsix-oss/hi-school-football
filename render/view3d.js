@@ -11,6 +11,8 @@ import { makeBubbles } from './bubbles.js';
 import { makeSweat } from './sweat.js';
 import {downAt,applyDownPose} from './downPose.js';
 import { predictShot, planDive, diveVals, guessMiss, handPos } from './gkdive.js';
+import { motionClock, strideLength, appendFrames, advancePose } from './motion.js';
+import { createFootwork } from './footwork.js';
 import { HEAD_K, DIM, loft, bake, torsoGeo, pelvisGeo, thighGeo, shankGeo, bootGeo, armUpGeo, armLowGeo, headGeo, hairParts, headBits, faceTex, setExpression, numberTex, lookOf } from './looks.js';
 
 const MG = 4; // ピッチの外の余白（m）
@@ -164,6 +166,7 @@ export function createView3D(canvas, opt = {}) {
     return p;
   }
   const pl = [];
+  const feet = createFootwork(), animation = motionClock();
   for (let i = 0; i < 22; i++) {
     const k = i < 11 ? 0 : 1, gk = i % 11 === 0, kit = gk ? THEME.gk[k] : THEME.kit[k];
     const f = mkFigure(kit, i * 1.3);
@@ -298,10 +301,10 @@ export function createView3D(canvas, opt = {}) {
     p.sadK = 0; // 落ち込む姿勢（sad）の間だけ、毎コマ pose が立て直す
     p.head.rotation.set(0, -p.hy - p.chest.rotation.y * 0.8, -nod + 0.5 * p.lean);
   }
-  function runPose(p, spd, sdt, sp, cardUp, vf = spd, vs = 0) {
+  function runPose(p, spd, sdt, sp, cardUp, vf = spd, vs = 0, realDt = sdt) {
     // vf=体の向きへの速さ（負=後ろ向きに走る）、vs=横への速さ。足運びは位相 ph（左脚の股関節 = sin、右脚は逆位相）
     const g = Math.min(sp, 4), run = Math.min(1, spd / 6.5), moving = spd > 0.3;
-    p.ph += sdt * g * (moving ? 6.3 + spd * 1.15 : 0); // 速いほど歩調も速い
+    p.ph += sdt * g * (moving ? spd / strideLength(spd) * TAU : 0); // 移動距離に合わせた歩幅。停止中は進まない
     const sA = Math.sin(p.ph), cA = Math.cos(p.ph), dir = vf >= -0.3 ? 1 : -1;
     if (sdt > 0) { const a = (spd - p.sv) / Math.max(sdt * sp, 1e-3); p.ac += (clamp(a, -10, 10) - p.ac) * 0.2; p.sv = spd; } // 加速度（出だしは前のめり）
     const amp = moving ? clamp(0.30 + 0.08 * Math.abs(vf) + 0.04 * Math.abs(vs), 0, 0.95) : 0; // 脚の振り幅
@@ -345,8 +348,7 @@ export function createView3D(canvas, opt = {}) {
     }
     const q = p.pose;
     if (q) {
-      q.t += sdt * g;
-      const k = q.t / q.dur;
+      const k = advancePose(q, sdt * g, realDt);
       if (k >= 1) { p.pose = null; if (p.smile) face(p, 0, 0); }
       else if (q.type === 'fall') { const a = ease(k, 0.12, 0.7); p.body.rotation.x = a * 1.45 * q.s; p.root.position.y = a * 0.22; p.legL.rotation.z = p.legR.rotation.z = 0; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.9 * a; p.armL.rotation.z = a * 0.7; p.armR.rotation.z = a * 0.5; }
       else if (q.type === 'celebrate') { if (!p.smile) face(p, 1, 1); p.root.position.y = Math.abs(Math.sin(q.t * 6)) * 0.28 * ease(k, 0.05, 0.85); p.armL.rotation.z = p.armR.rotation.z = 2.8 * ease(k, 0.1, 0.9); p.elbL.rotation.z = p.elbR.rotation.z = 0.5 * ease(k, 0.1, 0.9); p.body.rotation.z = 0.1; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.4 * Math.abs(Math.sin(q.t * 6)); }
@@ -418,12 +420,20 @@ export function createView3D(canvas, opt = {}) {
   const side = (k, bx, bz) => ((bz - k.z) * Math.cos(k.h) - (bx - k.x) * Math.sin(k.h) >= 0 ? 1 : -1); // 選手の体の右（+1）・左（-1）のどちらにボールがあるか
   function lookKick(E) {
     const o = bfs(E); if (!o || o.dv <= 3.5) return;
+    if (o.F1.ball[2] > 0.85) return; // 頭・胸の高さはヘディング/トラップの動作へ
     const bx = o.F1.ball[0], bz = o.F1.ball[1]; let bi = -1, bd = 1.6 * 1.6;
-    for (let i = 0; i < 22; i++) { const d = (o.F1.xy[2 * i] - bx) ** 2 + (o.F1.xy[2 * i + 1] - bz) ** 2; if (d < bd) { bd = d; bi = i; } }
+    // 保持者がいればその選手。競り合い時に近い別人が蹴る誤検出を避ける。
+    const holder = o.F1.own;
+    for (let i = 0; i < 22; i++) { if (holder >= 0 && i !== holder) continue; const d = (o.F1.xy[2 * i] - bx) ** 2 + (o.F1.xy[2 * i + 1] - bz) ** 2; if (d < bd) { bd = d; bi = i; } }
     if (bi < 0 || pl[bi].pose || pl[bi].kick > 0) return;
     const k = pl[bi], lat = -o.v2x * Math.sin(k.h) + o.v2z * Math.cos(k.h);
     k.kickS = clamp(o.dv / 14, 0.55, 1.35); k.kickD = k.kickS > 1 ? 0.26 : 0.3; k.kickR = lat >= 0 ? 1 : -1; k.loft = clamp((o.v2h - 3) / 5, 0, 1) * (o.s2 > 1 ? 1 : 0);
     k.kick = k.kickD; k.touch = 0;
+    const h = o.F1.face ? o.F1.face[bi] : k.h;
+    const lateral = -(bx - o.F1.xy[2 * bi]) * Math.sin(h) + (bz - o.F1.xy[2 * bi + 1]) * Math.cos(h);
+    k.kickR = lateral >= 0 ? 1 : -1;
+    k.strike = { time: (E - 1) * DT, bx, bz, bh: Math.max(0, o.F1.ball[2]), right: k.kickR > 0,
+      dx: o.v2x / (o.s2 || 1), dz: o.v2z / (o.s2 || 1) };
   }
   function lookTouch(E) { // ドリブルのタッチ: 持っている選手が足元のボールを小さく押し出す
     const o = bfs(E); if (!o || o.dv <= 0.9 || o.dv > 3.5) return;
@@ -435,7 +445,7 @@ export function createView3D(canvas, opt = {}) {
   function lookTrap(E) { // 飛んできたボールを受ける: ボールの高さで足の甲・太もも・胸
     const o = bfs(E); if (!o || o.s1 <= 3) return;
     const h = o.F2.own; if (h < 0 || h === o.F1.own || h === 0 || h === 11) return;
-    const k = pl[h]; if (k.pose) return;
+    const k = pl[h]; if (k.pose || k.strike) return;
     const hh = Math.max(o.F1.ball[2], o.F2.ball[2]);
     pose(k, hh > 0.9 ? 'trapC' : hh > 0.3 ? 'trapT' : 'trapF', 0.4); k.pose.s = side(k, o.F2.ball[0], o.F2.ball[1]); k.kick = 0; k.touch = 0;
   }
@@ -472,24 +482,35 @@ export function createView3D(canvas, opt = {}) {
   function draw(prev, cur, u, dt, sp, rp) { // rp: リプレイ中（イベント・検出・記録は使わない）
     resize();
     const sdt = Math.min(dt, 0.1), span = Math.max(1, cur.t - prev.t) * DT; // 2つのコマの間の秒（ビューアは1tick・ゲーム本体は数tick〜早送りで大きく飛ぶ）
+    const tick = lerp(prev.t, cur.t, u), clock = animation.step(tick), adt = clock.dt, wholeTick = Math.floor(tick);
+    if (clock.reset) { for (const p of pl) { feet.reset(p); p.pose = null; p.kick = 0; p.touch = 0; if (p.smile) face(p, 0, 0); } st.lastT = -1; }
+    // 描画する前に先読み動作を用意し、表示tickに接触を合わせる。
+    if (wholeTick !== st.lastT) {
+      if (span < 0.2 && st.lastT >= 0 && wholeTick - st.lastT <= 3) {
+        for (let c = st.lastT + 1; c <= wholeTick; c++) { lookKick(c + LD_KICK); lookTouch(c + LD_TOUCH); lookTrap(c + LD_TRAP); lookTackle(c + LD_TACKLE); lookHeader(c + LD_TACKLE); lookBump(c + LD_BUMP); }
+      }
+      st.lastT = wholeTick;
+    }
     const bx0 = lerp(prev.ball[0], cur.ball[0], u), bz0 = lerp(prev.ball[1], cur.ball[1], u), bh0 = Math.max(0, lerp(prev.ball[2], cur.ball[2], u));
     // 選手
     for (let i = 0; i < 22; i++) {
       const p = pl[i], x0 = prev.xy[2 * i], y0 = prev.xy[2 * i + 1], x1 = cur.xy[2 * i], y1 = cur.xy[2 * i + 1];
       const x = lerp(x0, x1, u), z = lerp(y0, y1, u), vx = (x1 - x0) / span, vz = (y1 - y0) / span, spd = Math.hypot(vx, vz);
       p.x = x; p.z = z;
+      if (p.strike && tick * DT > p.strike.time + 0.24) p.strike = null; // 低画質でも期限切れを残さない
       let ht = p.h;
       if (cur.face && prev.face) { const d = wrap(cur.face[i] - prev.face[i]); ht = prev.face[i] + d * u; } else if (spd > 0.6) ht = Math.atan2(vz, vx);
       const h0 = p.h;
-      if (!p.hSet) { p.h = ht; p.hSet = true; } else if (p.pose && p.pose.plan) p.h = p.pose.plan.h0; else p.h += wrap(ht - p.h) * (1 - Math.exp(-Math.min(8, sdt * sp * 14))); // 飛びつき中は向きを変えない
-      p.om += (clamp(wrap(p.h - h0) / Math.max(1e-3, sdt * sp), -8, 8) - p.om) * 0.3; // 向きを変える速さ（rad/s）。曲がるとき体を内側へ傾ける
+      if (!p.hSet || clock.reset) { p.h = ht; p.hSet = true; } else if (p.pose && p.pose.plan) p.h = p.pose.plan.h0; else p.h += wrap(ht - p.h) * (1 - Math.exp(-Math.min(8, adt * 14))); // 飛びつき中は向きを変えない
+      if (adt > 0) p.om += (clamp(wrap(p.h - h0) / adt, -8, 8) - p.om) * (1 - Math.exp(-adt * 12)); // 曲がるとき体を内側へ傾ける
       p.root.position.set(x, 0, z);
       p.root.rotation.y = -p.h;
-      const down=downAt(prev,cur,u,i);
-      if(down){p.pose=null;p.kick=0;p.touch=0;}
-      runPose(p, spd, sdt, sp, false, vx * Math.cos(p.h) + vz * Math.sin(p.h), -vx * Math.sin(p.h) + vz * Math.cos(p.h));
-      if(down)applyDownPose(p,i);
-      lookHead(p, bx0, bz0, bh0, cur.scn ? cur.scn[i] : 0, i === cur.own, sdt, sp, cur.t);
+      const down = downAt(prev, cur, u, i); // 倒れている選手（エンジンの dn）は倒れた姿勢を保つ
+      if (down) { p.pose = null; p.kick = 0; p.touch = 0; }
+      runPose(p, spd, adt, 1, false, vx * Math.cos(p.h) + vz * Math.sin(p.h), -vx * Math.sin(p.h) + vz * Math.cos(p.h), sdt);
+      if (down) applyDownPose(p, i);
+      lookHead(p, bx0, bz0, bh0, cur.scn ? cur.scn[i] : 0, i === cur.own, adt, 1, tick);
+      if (JT >= 1 && !down) feet.update(p, { vx, vz, speed: spd, time: tick * DT, radius: BR });
     }
     // ボール
     const bx = lerp(prev.ball[0], cur.ball[0], u), bz = lerp(prev.ball[1], cur.ball[1], u), bh = Math.max(0, lerp(prev.ball[2], cur.ball[2], u));
@@ -499,7 +520,7 @@ export function createView3D(canvas, opt = {}) {
     ball.position.set(bx, bh + BR, bz);
     const hd = !rp ? gkHeld(bx, bz, bh, Math.hypot(bvx, bvz)) : null; if (hd) ball.position.set(hd[0], hd[1] + BR, hd[2]); // 飛びついて止めた球は、エンジンのGKの位置でなく、見た目の手の中に
     const bs = Math.hypot(bvx, bvz);
-    if (bs > 0.05) { v3.set(bvz, 0, -bvx).normalize(); ball.rotateOnWorldAxis(v3, bs * sdt * Math.min(sp, 4) / BR); }
+    if (bs > 0.05) { v3.set(bvz, 0, -bvx).normalize(); ball.rotateOnWorldAxis(v3, bs * adt / BR); }
     if (!rp && st.thr) { // 投げ入れ: ボールが動き出すまで、両手を上げてボールを頭の上に構える
       const q = pl[st.thr.who];
       if (cur.t >= st.thr.until || bs > 2.5) st.thr = null;
@@ -507,12 +528,6 @@ export function createView3D(canvas, opt = {}) {
     }
     ballBlob.position.set(hd ? hd[0] : bx, 0.035, hd ? hd[2] : bz);
     ballBlob.scale.setScalar(0.35 * (1 + bh * 0.12));
-    if (cur.t !== st.lastT) { // 1ティックごと（リプレイ中も）。表示は 0.3 秒遅らせてあるので、先のコマを見て、蹴る・止める少し前から動きを始める（先読み）
-      if (span < 0.2 && st.lastT >= 0 && cur.t - st.lastT <= 3) {
-        for (let c = st.lastT + 1; c <= cur.t; c++) { lookKick(c + LD_KICK); lookTouch(c + LD_TOUCH); lookTrap(c + LD_TRAP); lookTackle(c + LD_TACKLE); lookHeader(c + LD_TACKLE); lookBump(c + LD_BUMP); }
-      }
-      st.lastT = cur.t;
-    }
     // エンジンのイベント（ゴール・セーブ・ファウル・カード）に合わせた動き。再生のコマの時刻に達したら出す
     while (!rp && st.evq.length && st.evq[0][0] <= cur.t + (st.evq[0][1] === EV.SAVE ? 4 : 0)) { // セーブは4tick先読み（飛びつきを前から）
       const e = st.evq.shift();
@@ -523,7 +538,7 @@ export function createView3D(canvas, opt = {}) {
         else if (e[2] === SP.PEN || e[2] === SP.DFK) st.auto = { id: 'goal', until: cur.t + 200, who: -1 };
         ref.tx = clamp(bx + 4, -HL + 2, HL - 2); ref.tz = clamp(bz + (bz > 0 ? -4 : 4), -HW - 1, HW + 1); ref.hold = 3;
       }
-      if (e[1] === EV.SHOT) { st.auto = { id: 'goal', until: cur.t + 50, who: -1 }; shotGK(e, cur.t); }
+      if (e[1] === EV.SHOT) { st.auto = { id: 'goal', until: cur.t + 50, who: -1 }; shotGK(e, tick); }
       if (e[1] === EV.GOAL) { netShake = { e: st.bx >= 0 ? 1 : -1, t: 0 }; st.lastGoal = e[0]; st.rpWait = 2.8; if (opt.onGoal) opt.onGoal(e[0]); }
       if (e[1] === EV.GOAL && e[3] >= 0) st.auto = { id: 'chase', until: cur.t + 90, who: e[3] };
       if (e[1] === EV.GOAL) { // 得点の側は近くの味方が一緒に喜び、相手は落ち込む。観客席も揺れる
@@ -550,7 +565,7 @@ export function createView3D(canvas, opt = {}) {
       if (ref.card !== 0) { ref.card -= Math.sign(ref.card) * sdt; if (Math.abs(ref.card) < 0.05) ref.card = 0; }
       if (ref.sig > 0) ref.sig -= sdt;
       cardMesh.visible = ref.card !== 0; if (ref.card) { ref.pose = null; }
-      runPose(ref, rv, sdt, sp, ref.card !== 0 || ref.sig > 0);
+      runPose(ref, rv, adt, 1, ref.card !== 0 || ref.sig > 0);
     }
     // 目線の選手
     if (!rp) st.curT = cur.t;
@@ -612,7 +627,7 @@ export function createView3D(canvas, opt = {}) {
 
   // リプレイ: 見たコマを直近 約30秒ぶん持っておき、得点の少しあと（2.8秒）に、直前の8秒〜直後2秒をゆっくり再生する
   const RP_BEFORE = 160, RP_AFTER = 40, RP_RATE = 0.9, RP_SLOW = 0.4;
-  const clearPoses = () => { for (const p of pl) { p.pose = null; p.kick = 0; } };
+  const clearPoses = () => { animation.reset(); for (const p of pl) { p.pose = null; p.kick = 0; p.touch = 0; feet.reset(p); } };
   function stopReplay() { if (!st.rp) return; st.rp = null; st.lastT = -1; st.snap = true; clearPoses(); if (opt.onReplay) opt.onReplay(false); }
   function startReplay(goalT = st.lastGoal) {
     if (goalT < 0 || st.rp) return false;
@@ -635,13 +650,13 @@ export function createView3D(canvas, opt = {}) {
         return;
       }
     }
-    if (st.recT !== cur.t) { st.rec.push(cur); st.recT = cur.t; while (st.rec.length > 2 && st.rec[0].t < cur.t - 700) st.rec.shift(); }
     if (st.rpWait > 0 && (st.rpWait -= sdt) <= 0 && opt.replay !== false) startReplay();
     // 先読み用に、表示を約0.3秒（LA tick）遅らせる。細かく進めているときだけ。早送りでは遅らせない
     const B = st.buf, Tn = prev.t + u * (cur.t - prev.t), fine = (cur.t - prev.t) * DT < 0.2;
-    if (!B.length || cur.t < B[B.length - 1].t) { B.length = 0; st.dispT = -1; st.lastTn = -1; }
-    if (!B.length) B.push(prev);
-    if (B[B.length - 1].t < cur.t) { B.push(cur); if (B.length > 60) B.shift(); }
+    if (!B.length || (st.lastTn >= 0 && Tn < st.lastTn)) { B.length = 0; st.dispT = -1; st.lastTn = -1; }
+    appendFrames(B, [prev, cur]);
+    for (const f of B) if (f.t > st.recT && f.t <= cur.t) { st.rec.push(f); st.recT = f.t; }
+    while (st.rec.length > 2 && st.rec[0].t < cur.t - 700) st.rec.shift();
     const dT = st.lastTn >= 0 ? Tn - st.lastTn : 0; st.lastTn = Tn;
     if (!fine || st.dispT < 0 || dT < 0) { st.dispT = Tn; st.stall = 0; }
     else if (dT > 0) { const lag = Tn - st.dispT; st.dispT += dT * (lag < LA - 0.5 ? 0.75 : lag > LA + 1 ? 1.4 : 1); st.stall = 0; } // 遅れが足りなければゆっくり、多ければ速く
@@ -654,6 +669,7 @@ export function createView3D(canvas, opt = {}) {
   }
   return {
     update, resize, startReplay, stopReplay, setVenue, setSky,
+    addFrames(frames) { appendFrames(st.buf, frames); }, // UIが受け取った20Hzの途中コマ（読み取りのみ）
     setLooks(list) { if (!Array.isArray(list)) return; for (let i = 0; i < 22; i++) { const d = list[i]; if (d) dress(pl[i], lookOf(d.seed >>> 0, d.h || 175, d.w || 0, d.no | 0)); } }, // 選手ごとの見た目 [{seed:顔の種, h:身長cm, w:体重kg, no:背番号} ×22]（エンジンの選手番号の順）
     setExpression(smile, open) { for (const p of pl) face(p, smile, open); }, // 全員の表情（確認用。smile -1〜1・open 0〜1）
     isReplay: () => !!st.rp, hasGoal: () => st.lastGoal >= 0,
@@ -672,6 +688,7 @@ export function createView3D(canvas, opt = {}) {
     setCamera(id) { if (CAMERAS.some((c) => c.id === id) && id !== st.cam) { st.cam = id; resetUser(); st.snap = true; } },
     getCamera: () => st.cam,
     headYaw: (i) => pl[i].hy, // 確認用
+    motionInfo: (i) => ({ phase: pl[i].ph, feet: pl[i].footDebug, strike: pl[i].strike }), // 描画試験用
     ballNdc: () => { cam.updateMatrixWorld(); gB.set(st.bx, st.bh, st.bz).project(cam); return [gB.x, gB.y, gB.z, camCfg().id]; }, // 確認用
     getAuto: () => ({ auto: st.auto, t: st.curT, evN: st.evN, q: st.evq.length }), // 確認用
     setSelected(i) { st.sel = i; },

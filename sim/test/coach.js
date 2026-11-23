@@ -52,7 +52,7 @@ console.log('OK v8→v9は公開変換で基本戦術だけを5×6へ移行、�
 
 function step(s){s=syncCoach(readReports(s));const m=dueMatch(s);if(m){m.res=simpleResult(s,m);resolveOtherMatches(s);processRetirement(s);return syncCoach(s);}return syncCoach(advanceDay(s).state);}
 let at=planned;while(at.clock.day<practice.day)at=step(at);
-const setup=baseSetup(at),session=prepareOfficial(at,setup,practice.id),match=new MatchSession(session.input);match.advance(108000);
+const setup=baseSetup(at),session=prepareOfficial(at,setup,practice.id),match=new MatchSession(session.input);match.advance(Infinity);
 const result=match.result(),completed=syncCoach(completeOfficial(at,session,result));assert.ok(completed.matches[practice.id].res);assert.equal(completed.comps[practice.comp].status,'complete');assert.deepEqual(checkState(completed),[]);assert.deepEqual(deserialize(serialize(completed)),completed);
 const monthly=changeFriendlyFrequency(completed,'monthly');assert.deepEqual(monthly.matches[practice.id],completed.matches[practice.id]);
 let annual=chooseGoal(syncCoach(initial),1),guard=0;

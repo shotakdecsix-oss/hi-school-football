@@ -97,6 +97,7 @@ export function createMatch(inp) {
     tac: [tacParams(input.teams[0].tactics), tacParams(input.teams[1].tactics)], // チーム指示から作った数値（engine/tactic.js）
     changes: sortedChanges(input.changes, 'sub'), // 交代（t の順。入力から決まる値）
     tchg: sortedChanges(input.changes, 'tac'), // 試合中の指示変更（t の順。入力から決まる値）
+    zchg: [], // 試合中の領域の表の変更（v39。t の順に、作った表を持つ。入力から決まる値）
     nb: new Int8Array(NP * 3).fill(-1), nw: new Float64Array(NP * 3), // 陣形上の隣（持ち場が近い3人）とその重み
     ord: new Int16Array(NP), done: new Uint8Array(NP), // 追従の計算用（作業用）
     rest: new Int8Array(NP).fill(-1), // 攻撃中に後ろへ残す優先順（CB以外の外野手を持ち場の深い順に 0,1,2…。CB・GK は -1）。リスクの指示で、先頭から何人を残すかが決まる（入力から決まる値）
@@ -110,13 +111,8 @@ export function createMatch(inp) {
   for (let k = 0; k < 2; k++) {
     const T = input.teams[k], form = FORMATIONS[T.formation];
     checkLink(T);
-    m.zn[k] = input.zones === 0 ? null : buildZones(T.formation, T.zones);
+    initZones(m, k);
     m.spk.set(setpInput(T.setp), k * 5);
-    if (T.zones10 && m.zn[k]) for (const key of Object.keys(T.zones10)) { // 1人退場（持ち場 key の選手）のときの領域の表（teams[k].zones10 = { '5': {att, def}, ... }。形は zones と同じ。退場者の行は使われない）
-      const r = Number(key);
-      if (!Number.isInteger(r) || r < 1 || r > 10) throw new Error('zones10 のキーは退場する持ち場番号（1〜10）: ' + key);
-      m.zn10[k][1 << r] = buildZones(T.formation, T.zones10[key]);
-    }
     let sx = 0, deepest = -1;
     for (let s = 0; s < 11; s++) {
       const i = k * 11 + s;
@@ -157,8 +153,53 @@ export function createMatch(inp) {
   N[I.CHGT] = NO_CHG; N[I.POSST] = -1;
   resetTouches(N);
   N[I.HALF] = 1;
+  m.zchg = sortedChanges(input.changes, 'zones').map((c) => zoneChange(m, c)); // 領域の表の変更（不正な入力はここで例外）
   placeKickoff(m, 0);
   return m;
+}
+
+// 領域の表（v21・v34）を、入力の最初の状態にする。試合中の表の変更（v39 の changes type:'zones'）は、このあと applyZones が重ねる
+function initZones(m, k) {
+  const T = m.input.teams[k];
+  m.zn[k] = m.input.zones === 0 ? null : buildZones(T.formation, T.zones);
+  m.zn10[k] = {}; m.zc[k].clear();
+  if (T.zones10 && m.zn[k]) for (const key of Object.keys(T.zones10)) { // 1人退場（持ち場 key の選手）のときの領域の表（teams[k].zones10 = { '5': {att, def}, ... }。形は zones と同じ。退場者の行は使われない）
+    const r = Number(key);
+    if (!Number.isInteger(r) || r < 1 || r > 10) throw new Error('zones10 のキーは退場する持ち場番号（1〜10）: ' + key);
+    m.zn10[k][1 << r] = buildZones(T.formation, T.zones10[key]);
+  }
+}
+
+// 試合中の領域の表の変更（v39）: { t, k, type: 'zones', zones: {att, def}, gone? }。t(tick)からチーム k の表を zones に替える。
+// gone（退場した持ち場番号 1〜10）があれば、その選手が退場して10人のときの表（zones10 と同じ。退場者の行は使われない）、なければ11人のときの表。
+// 画面側は、退場（EV.CARD の種類 2・3）が出たとき配置編集を開き、決まった表を setZones で渡す。setZones は入力（m.input.changes）に記録する。
+function zoneChange(m, c) {
+  if (!c || (c.k !== 0 && c.k !== 1)) throw new Error('zones の変更の k は 0 か 1');
+  if (c.gone !== undefined && (!Number.isInteger(c.gone) || c.gone < 0 || c.gone > 10)) throw new Error('zones の変更の gone は 0（11人のとき）〜10（退場した持ち場番号）');
+  return { t: c.t, k: c.k, gone: c.gone | 0, tab: buildZones(m.input.teams[c.k].formation, c.zones) }; // 不正な表は buildZones が例外にする
+}
+export function setZones(m, k, zones, gone = 0) {
+  const ch = { t: m.t, k, type: 'zones', zones: cloneInput(zones), gone };
+  const z = zoneChange(m, ch);
+  m.input.changes.push(ch);
+  let p = m.N[I.ZCHI];
+  while (p < m.zchg.length && m.zchg[p].t <= m.t) p++;
+  m.zchg.splice(p, 0, z);
+  applyZones(m);
+}
+function applyZones(m) {
+  const { N, zchg } = m;
+  while (N[I.ZCHI] < zchg.length && zchg[N[I.ZCHI]].t <= m.t) {
+    const c = zchg[N[I.ZCHI]++];
+    if (!m.zn[c.k]) continue; // 領域の表を使わない試合（input.zones = 0）では効かない
+    if (c.gone) m.zn10[c.k][1 << c.gone] = c.tab; else m.zn[c.k] = c.tab;
+    m.zc[c.k].clear();
+  }
+}
+function refreshZones(m) {
+  for (let k = 0; k < 2; k++) initZones(m, k);
+  const n = m.N[I.ZCHI]; m.N[I.ZCHI] = 0;
+  while (m.N[I.ZCHI] < n) { const c = m.zchg[m.N[I.ZCHI]++]; if (!m.zn[c.k]) continue; if (c.gone) m.zn10[c.k][1 << c.gone] = c.tab; else m.zn[c.k] = c.tab; }
 }
 
 // チーム k の指示を、いまの tick から tactics に替える。入力（m.input.changes）に記録するので、記録を最初の入力と合わせれば再現できる。
@@ -432,6 +473,7 @@ function parkGone(m) {
   }
 }
 
+const MISS_T = 120; // シュートが「飛んでいる」とみなす最大の tick（6秒）
 // ボールがゴールラインやタッチラインを越えた
 function onBallEvent(m, ev) {
   const { F, N } = m;
@@ -445,6 +487,7 @@ function onBallEvent(m, ev) {
     return;
   }
   const lk = N[I.LAST] >= 0 ? m.team[N[I.LAST]] : 0; // 最後に触ったチーム
+  if (N[I.SHOTK] >= 0 && m.t - N[I.SHOTT] < MISS_T) { const lp = N[I.LAST]; m.log.push([m.t, EV.MISS, N[I.SHOTK], lp >= 0 && m.team[lp] === N[I.SHOTK] ? lp : -1]); } // 飛んでいるシュートが場外へ出た（外れた）。記録 [t, EV.MISS, 撃ったチーム, 撃った選手（分からなければ -1）]
   let rteam, rx, ry, type;
   if (ev === BALL_EV.OUT_PX || ev === BALL_EV.OUT_NX) {
     const sx = ev === BALL_EV.OUT_PX ? 1 : -1;
@@ -474,7 +517,7 @@ function applyCond(m) {
   const { N, trt, md, ab, ab0, px, py, F } = m, half = N[I.HALF], mood = m.mdOn;
   const big = K_MD_BIG * clamp((m.imp - 0.5) / 0.5, 0, 1);
   let late = 0;
-  if ((half === 2 || half === 4) && m.pEnd[0] > 0) late = clamp(1 - (m.pEnd[half - 1] - m.t) / (MD_LATE * m.pEnd[0]), 0, 1);
+  if ((half === 2 || half === 4) && m.pEnd[0] > 0) late = clamp(1 - (m.pEnd[half - 1] + N[I.SHIFT] - m.t) / (MD_LATE * m.pEnd[0]), 0, 1);
   for (let k = 0; k < 2; k++) {
     const a = k * 11, def = N[I.SCORE + 1 - k] - N[I.SCORE + k], trail = def >= 2 ? 1 : def === 1 ? 0.7 : 0;
     for (let i = a; i < a + 11; i++) {
@@ -511,7 +554,7 @@ export function stepMatch(m) {
   if (ph === PHASE.END) return false;
   if (m.mdOn || FT_ON) applyCond(m);
   if (ph === PHASE.PK) { stepPK(m); parkGone(m); m.t++; return true; }
-  applyTactics(m);
+  applyTactics(m); applyZones(m);
   think(m);
   movePlayers(m);
   tire(m);
@@ -528,11 +571,50 @@ export function stepMatch(m) {
     if (N[I.LOCK] > 0) N[I.LOCK]--;
     const o = N[I.OWN];
     if (o >= 0 && N[N_TMR + o] <= 0) decide(m, o); // 保持者が次の行動を決める
-  } else if (--N[I.TIMER] <= 0 && (N[I.SETP] === SP.NONE || N[I.TIMER] <= -240 || takerReady(m))) resume(m); // 再開は、蹴る選手がボールの脇に着くまで待つ（最大12秒）
+  } else {
+    const sp = N[I.SETP];
+    if ((sp === SP.THROW || sp === SP.GKICK || sp === SP.CORNER) && (F[F_B + 3] !== 0 || F[F_B + 4] !== 0 || F[F_B + 5] !== 0 || F[F_B + 2] > BALL_R + 1e-9)) stepBall(F, F_B, DT, true); // 外へ出たボールは、ラインの上で止まらず外へ転がる（v39。ゴールのあと・ファウルの再開は従来どおり止まったまま）
+    if (--N[I.TIMER] <= 0 && (N[I.SETP] === SP.NONE || N[I.TIMER] <= -240 || takerReady(m))) resume(m); // 再開は、蹴る選手がボールの脇に着くまで待つ（最大12秒）
+  }
   parkGone(m);
   m.t++;
-  if (m.t === m.pEnd[N[I.HALF] - 1]) endPeriod(m);
+  periodClock(m);
   return true;
+}
+
+// 区間の時計（v39 アディショナルタイム）。規定の時間（pEnd + これまでの延び SHIFT）に着いたら、その区間の追加時間を決めて記録し（EV.ADDED）、
+// 追加時間が過ぎたあと、ボールが切れたところ（スローイン・ゴールキック・ゴールのあと。コーナー・フリーキック・PK は蹴らせる）で笛を吹く。
+// 切れ目が来なくても STOP_HARD tick 過ぎたら終える。rules.stoppage が false なら、規定の時間ちょうどで終わる（従来どおり）。
+const STOP_BASE = 20, STOP_GOAL = 35, STOP_SUB = 15, STOP_RED = 40, STOP_YEL = 15, STOP_JIT = 30; // 追加時間の素（秒）: 基本・ゴール1点・交代1人・退場1人・警告1枚・ばらつき（0〜）
+const STOP_CALM = 60; // 自陣で同じチームが 3秒続けて持っているとき、攻めが一段落したとみなす（tick）
+const STOP_HARD = 1800; // 追加時間が切れてから、切れ目を待つ最長（tick。90秒）
+function addedMinutes(m, half) {
+  let sec = STOP_BASE + ((hash4(m.seed, half, 0, 845) >>> 0) % STOP_JIT);
+  for (let q = m.log.length - 1; q >= 0; q--) { // この区間の出来事を数える（区間の始まり＝前の EV.HALF・EV.ET まで）
+    const e = m.log[q], ty = e[1];
+    if (ty === EV.HALF || ty === EV.ET) break;
+    if (ty === EV.GOAL) sec += STOP_GOAL;
+    else if (ty === EV.SUB && e[5]) sec += STOP_SUB;
+    else if (ty === EV.CARD) sec += e[4] === 1 ? STOP_YEL : STOP_RED;
+  }
+  return Math.min(Math.ceil(sec / 60), half >= 3 ? 1 : 6);
+}
+function periodClock(m) {
+  const { N } = m, half = N[I.HALF];
+  if (half < 1 || half > 4) return;
+  const pe = m.pEnd[half - 1] + N[I.SHIFT];
+  if (!m.rules.stoppage) { if (m.t === pe) endPeriod(m); return; }
+  if (m.t < pe) return;
+  if (!N[I.STOPT]) {
+    const a = addedMinutes(m, half);
+    N[I.STOPT] = m.t + a * 60 * TICK_HZ;
+    m.log.push([m.t, EV.ADDED, half, a]);
+  }
+  if (m.t < N[I.STOPT]) return;
+  const sp = N[I.SETP], o = N[I.OWN];
+  let dead = N[I.PHASE] === PHASE.PAUSE && (N[I.NEXT] === NEXT.KICKOFF || sp === SP.THROW || sp === SP.GKICK);
+  if (!dead && N[I.PHASE] === PHASE.LIVE && o >= 0 && N[I.SHOTK] < 0 && m.F[F_B] * dirOf(N, m.team[o]) < 0 && N[I.POSST] >= 0 && m.t - N[I.POSST] >= STOP_CALM) dead = true; // 攻めが一段落: 自陣でじっくり持っている（奪って間もない速攻ではない）
+  if (dead || m.t >= N[I.STOPT] + STOP_HARD) endPeriod(m);
 }
 
 // 延長のキックオフをどちらが行うか（コイントス）。延長後半は逆のチーム
@@ -542,6 +624,7 @@ const tossTeam = (m) => hash4(m.seed, 0, 0, 800) & 1;
 // 前半→後半: チーム1のキックオフ。後半終了時にノックアウト戦で同点なら延長（なければPK戦）。延長後半終了時に同点ならPK戦。
 function endPeriod(m) {
   const { N, rules } = m, p = N[I.HALF], s0 = N[I.SCORE], s1 = N[I.SCORE + 1], level = s0 === s1;
+  N[I.SHIFT] = m.t - m.pEnd[p - 1]; N[I.STOPT] = 0; // 追加時間で延びた分は、次の区間の終わりにも持ち越す
   const go = (half, kteam) => { rest(m); N[I.HALF] = half; placeKickoff(m, kteam); }; // 区間の間の休憩（ハーフタイムなど）で、少し回復する
   const finish = () => { N[I.PHASE] = PHASE.END; m.log.push([m.t, EV.FULL, s0, s1]); };
   if (p === 1) { m.log.push([m.t, EV.HALF, s0, s1]); applySubs(m, true); go(2, 1); }
@@ -583,6 +666,7 @@ export function restore(m, s) {
   m.t = s.t; m.F.set(s.F); m.N.set(s.N); m.log = s.log.map((e) => e.slice());
   refreshOccupants(m); // 交代があったあとの能力などを作り直す
   refreshTactics(m); // 指示変更があったあとのチーム指示の数値を作り直す
+  refreshZones(m); // 領域の表の変更があったあとの表を作り直す
   if (m.pOn) refreshFace(m);
 }
 export function snapshotToJSON(s) {
@@ -632,6 +716,7 @@ export function frame(m, vp = -1) {
   return {
     t: m.t, xy, ball: new Float32Array([m.F[F_B], m.F[F_B + 1], m.F[F_B + 2]]),
     score: [m.N[I.SCORE], m.N[I.SCORE + 1]], phase: m.N[I.PHASE], half: m.N[I.HALF],
+    pend: m.N[I.HALF] >= 1 && m.N[I.HALF] <= 4 ? m.pEnd[m.N[I.HALF] - 1] + m.N[I.SHIFT] : 0, added: m.N[I.STOPT] > 0 && m.N[I.HALF] <= 4 ? Math.round((m.N[I.STOPT] - m.pEnd[m.N[I.HALF] - 1] - m.N[I.SHIFT]) / (60 * TICK_HZ)) : 0, // 今の区間の規定の終わりの tick と、決まった追加時間（分。0 = まだ決まっていない・なし）
     pk: [m.N[I.PKG], m.N[I.PKG + 1]], pkr: m.N[I.PKR], // PK戦の得点と、直近のキックの結果（-1=まだ 0=外れ 1=ゴール 2=セーブ）
     own: m.N[I.OWN], act: roleView(m), sta: Float32Array.from(m.F.subarray(F_STA, F_STA + NP)), // 22人の体力（1=万全。表示用の汗・疲れ）
     face: m.pOn ? Float32Array.from(m.F.subarray(F_FACE, F_FACE + NP)) : null, // 認知ありのとき、22人の体の向き（rad）

@@ -12,7 +12,10 @@ const SUB = 4; // 1tickを何分割して積分するか（高速のボールが
 export const BALL_EV = { NONE: 0, GOAL_PX: 1, GOAL_NX: 2, OUT_PX: 3, OUT_NX: 4, OUT_PY: 5, OUT_NY: 6 };
 
 // F[o..o+5] = x, y, z, vx, vy, vz を h 秒ぶん進める。ラインを越えたらそこで止めて種類を返す。
-export function stepBall(F, o, h) {
+// dead=true（v39）: 外へ出たあとの転がり。ゴールライン・タッチラインの判定をせず、広告板（ゴールラインの外 5m・タッチラインの外 3m）で止める。
+// 外れたシュートがラインの上で止まって入ったように見えるのを防ぐ（ボールが外へ転がっていく）
+const DEAD_BX = 5, DEAD_BY = 3;
+export function stepBall(F, o, h, dead = false) {
   let x = F[o], y = F[o + 1], z = F[o + 2], vx = F[o + 3], vy = F[o + 4], vz = F[o + 5];
   const dt = h / SUB;
   let ev = BALL_EV.NONE;
@@ -38,6 +41,11 @@ export function stepBall(F, o, h) {
         if (vz < 0.8) vz = 0;
         vx *= BOUNCE_H; vy *= BOUNCE_H;
       }
+    }
+    if (dead) {
+      if (x > HL + DEAD_BX || x < -HL - DEAD_BX) { x = x > 0 ? HL + DEAD_BX : -HL - DEAD_BX; vx = 0; }
+      if (y > HW + DEAD_BY || y < -HW - DEAD_BY) { y = y > 0 ? HW + DEAD_BY : -HW - DEAD_BY; vy = 0; }
+      continue;
     }
     if (x > HL || x < -HL) {
       // ゴールライン越え。ラインを通った地点の高さと横位置でゴールか場外かを決める

@@ -32,15 +32,25 @@ import { computeGolden } from './golden-core.js';
 
 let fails = 0;
 const ONLY = process.env.ONLY; // 例: ONLY=攻撃の指示 node tools/test.js（名前にその文字を含む検査だけ走らせる）
+// 3層（2026-11-23）: node tools/test.js はすべて（npm test）。--quick は重い統計テストを除く（npm run test:quick）、--effects は重い統計テストだけ（npm run test:effects）。
+// HEAVY は、指示・反則・セットプレー・配球などの効きや頻度を多数の試合で測る統計テスト（名前の先頭で照合。実測は docs/log/2026-11-23_Claude-engine_規定更新とテスト3層化.md）。検査の中身・閾値・試合数は変えない。TIMING=1 で検査ごとの秒数を出す。
+const TIER = process.argv.includes('--quick') ? 'quick' : process.argv.includes('--effects') ? 'effects' : (process.env.TIER || '');
+const HEAVY = ['tactics: 攻撃の指示（', 'transition: 切り替え（', 'tactics: 後ろからつなぐ陣形', 'tactics: 守備の指示が', 'tactics: 組み立て（', 'percept: 認知ありは', 'offside: ', 'foul: ', 'card: ', 'setp: ', 'block: ', 'cross: 試合全体', 'onetouch: 試合全体', 'gk: 配球'];
+const isHeavy = name => HEAVY.some(h => name.startsWith(h));
+const TIMING = !!process.env.TIMING; const secs = { quick: 0, effects: 0 }; let ran = { quick: 0, effects: 0 };
 const test = async (name, fn) => {
   if (ONLY && !name.includes(ONLY)) return;
+  const heavy = isHeavy(name);
+  if ((TIER === 'quick' && heavy) || (TIER === 'effects' && !heavy)) return;
+  const t0 = Date.now();
   try {
     const note = await fn();
-    console.log('  ok  ' + name + (note ? '  … ' + note : ''));
+    console.log('  ok  ' + name + (note ? '  … ' + note : '') + (TIMING ? '  [' + ((Date.now() - t0) / 1000).toFixed(1) + 's]' : ''));
   } catch (e) {
     fails++;
     console.log('FAIL  ' + name + '\n        ' + String((e && e.message) || e).split('\n').join('\n        '));
   }
+  const k = heavy ? 'effects' : 'quick'; secs[k] += (Date.now() - t0) / 1000; ran[k]++;
 };
 const OPT = { home: '4-4-2', away: '4-3-3', abilHome: 11, abilAway: 9 };
 const mk = (seed, o = OPT) => createMatch(sampleInput(seed, o));
@@ -1988,5 +1998,6 @@ await test('zchg: 試合中の領域の表の変更（v39 changes type:zones）�
   assert.ok(Array.from(D.hx).some((v, i) => i >= 11 && v !== h0[i]), '11人の表を替えると持ち場が変わる');
 });
 
+console.log(`\n層ごとの時間: quick ${ran.quick}件 ${secs.quick.toFixed(0)}秒 ／ effects ${ran.effects}件 ${secs.effects.toFixed(0)}秒`);
 console.log(fails ? `\n${fails} 件失敗` : '\n全部通った');
 process.exit(fails ? 1 : 0);

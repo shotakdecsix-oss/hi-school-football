@@ -36,7 +36,7 @@ import {RecruitingScreen} from './recruiting.js';
 import {makeDemo,finishDemoYear} from '../sim/demo.js';
 
 const trialValue=new URLSearchParams(location.search).get('trial');
-const TRIAL=['recruiting','year-end'].includes(trialValue)?trialValue:null;
+const TRIAL=['recruiting','year-end','finance'].includes(trialValue)?trialValue:null;
 const store = TRIAL?createStore({open:(_name,version)=>indexedDB.open(`hsf-trial-${TRIAL}`,version)}):createStore();
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
 const NAV = ['ホーム', '選手', '戦術', '試合', '大会', '練習', '行動', '部'];

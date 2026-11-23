@@ -621,7 +621,8 @@ export function standSpot(sp, rx, ry, ad = 1) { // ad: 蹴るチームの攻め�
   return [rx - sx * 0.9, ry - sy * 0.5];
 }
 export function takerReady(m) {
-  const tk = m.N[I.TAKER], st = standSpot(m.N[I.SETP], m.F[F_R], m.F[F_R + 1], dirOf(m.N, m.team[tk]));
+  const tk = m.N[I.TAKER]; if (m.N[I.DOWN + tk] > m.t) return false; // 倒れている選手は蹴れない（v40）
+  const st = standSpot(m.N[I.SETP], m.F[F_R], m.F[F_R + 1], dirOf(m.N, m.team[tk]));
   return (m.px[tk] - st[0]) * (m.px[tk] - st[0]) + (m.py[tk] - st[1]) * (m.py[tk] - st[1]) < 1.44;
 }
 // 相手の選手が (x,y) にいてはいけない再開のとき、出てよい最寄りの点を返す（問題なければ null）。
@@ -721,8 +722,9 @@ function setPieceTargets(m) {
 
 // 目標へ向かって、最高速度（×走る強さ）と加速度の範囲で動く。重なった選手は少し離す。
 export function movePlayers(m) {
-  const { px, py, vx, vy, tx, ty, pc, vmax, acc, slot } = m;
+  const { px, py, vx, vy, tx, ty, pc, vmax, acc, slot } = m, N = m.N;
   for (let i = 0; i < NP; i++) {
+    if (N[I.DOWN + i] > m.t) { vx[i] = vy[i] = 0; continue; } // 倒れている選手は動けない（v40）
     const dx = tx[i] - px[i], dy = ty[i] - py[i], d = Math.sqrt(dx * dx + dy * dy), cap = vmax[i] * pc[i];
     let wx = 0, wy = 0;
     const a = m.act[i], urgent = a === ACT.PRESS || a === ACT.CHASE || a === ACT.RECV || a === ACT.CARRY || a === ACT.RUN || slot[i] === 0;
@@ -743,8 +745,9 @@ export function movePlayers(m) {
     for (let j = i + 1; j < NP; j++) {
       const dx = px[j] - px[i], dy = py[j] - py[i], d2 = dx * dx + dy * dy;
       if (d2 < 0.49 && d2 > 1e-9) {
-        const d = Math.sqrt(d2), s = (0.7 - d) / (2 * d);
-        px[i] = clamp(px[i] - dx * s, -HL - 2, HL + 2); py[i] = clamp(py[i] - dy * s, -HW - 2, HW + 2); px[j] = clamp(px[j] + dx * s, -HL - 2, HL + 2); py[j] = clamp(py[j] + dy * s, -HW - 2, HW + 2); // 重なりを離す（場外の余白の外へは押し出さない）
+        const di = N[I.DOWN + i] > m.t, dj = N[I.DOWN + j] > m.t; if (di && dj) continue; // 倒れている選手は押されても動かない（v40。相手が全部離れる）
+        const d = Math.sqrt(d2), s = (0.7 - d) / (2 * d), si = s * (di ? 0 : dj ? 2 : 1), sj = s * (dj ? 0 : di ? 2 : 1);
+        px[i] = clamp(px[i] - dx * si, -HL - 2, HL + 2); py[i] = clamp(py[i] - dy * si, -HW - 2, HW + 2); px[j] = clamp(px[j] + dx * sj, -HL - 2, HL + 2); py[j] = clamp(py[j] + dy * sj, -HW - 2, HW + 2); // 重なりを離す（場外の余白の外へは押し出さない）
       }
     }
   }

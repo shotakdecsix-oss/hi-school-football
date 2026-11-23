@@ -6,6 +6,7 @@
 //   ko       ノックアウト戦。true のとき同点では終わらせない（et / pk に進む）。false はリーグ戦で、同点は引き分け
 //   subs     交代できる人数（試合全体）
 //   subTimes 交代できる回数（1回に複数人でもよい。ハーフタイム・延長前は数えない。延長で1回追加）
+//   injury 試合中の怪我（省略 = false。engine v40）。
 //   stoppage アディショナルタイム（省略 = true）。各区間の終わりに追加時間を足し、ボールが切れたところで笛を吹く。false なら規定の時間ちょうどで終わる
 export const RULES = {
   sensyuken: { name: '選手権系（80分・延長・PK）', half: 40, et: 10, pk: true, ko: true, subs: 5, subTimes: 3 },
@@ -21,5 +22,6 @@ export function normRules(r) {
     half: o.half ?? d.half, et: o.et ?? d.et, pk: !!(o.pk ?? d.pk), ko: !!(o.ko ?? d.ko),
     subs: o.subs ?? d.subs, subTimes: o.subTimes ?? d.subTimes,
     stoppage: !!(o.stoppage ?? true), // アディショナルタイム（v39）。false で、規定の時間ちょうどに終わる（比較用）
+    injury: !!(o.injury ?? false), // 試合中の怪我（v40）。省略 = なし。true で、ファウルや疲れで選手が倒れ、離脱（交代）することがある。選手ごとの怪我のしやすさは players[s].inj（0〜100。省略 50）
   };
 }

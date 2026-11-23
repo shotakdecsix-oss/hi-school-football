@@ -67,6 +67,51 @@ export function zonesMinus(Z, mask) {
   return out;
 }
 
+// 退場時の自動継承表を、升の書式で取り出す（v41。ゲームが退場後の配置編集を開くとき、初期値に出す）。
+// 陣形 name（custom = 自分の表 {att, def}。あればそれが土台）で、持ち場 gone（1〜10）が退場したときの表 = zonesMinus と同じ引き継ぎを、data/zones.js と同じ書式 {att, def} で返す（表のない陣形は null）。
+// 引き継ぐ側（近い味方2人）は、領域の中心と範囲を最もよく写す1〜3升（つながった升）に当てはめる。それ以外の人と、退場した人の行は元の表のまま（元の表の升の書き方を保つ）。当てはめは丸め（升の粗さ）の分だけ、zonesMinus の数値とずれる。
+let SHAPES = null;
+function shapes() { // 6行×5レーンの、つながった1〜3升の集まり全部（[行,レーン]の並び）と、その領域の数値
+  if (SHAPES) return SHAPES;
+  const seen = new Set(), out = [];
+  const key = (cs) => cs.map(([r, l]) => r * 5 + l).sort((a, b) => a - b).join(',');
+  const add = (cs) => { const k = key(cs); if (seen.has(k)) return false; seen.add(k); out.push(cs); return true; };
+  let cur = []; for (let r = 0; r < ZNR; r++) for (let l = 0; l < 5; l++) { const cs = [[r, l]]; add(cs); cur.push(cs); }
+  for (let n = 2; n <= 3; n++) {
+    const nxt = [];
+    for (const cs of cur) for (const [r, l] of cs) for (const [dr, dl] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const rr = r + dr, ll = l + dl;
+      if (rr < 0 || rr >= ZNR || ll < 0 || ll >= 5 || cs.some(([a, b]) => a === rr && b === ll)) continue;
+      const ncs = cs.concat([[rr, ll]]); if (add(ncs)) nxt.push(ncs);
+    }
+    cur = nxt;
+  }
+  SHAPES = out.map((cs) => { const str = cs.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([r, l]) => r + LANES[l]).join(' '); return { str, n: cs.length, v: region(str) }; });
+  return SHAPES;
+}
+function fitCells(v) {
+  let best = null, bc = 1e18;
+  for (const sh of shapes()) {
+    const c = 2 * Math.sqrt((sh.v[0] - v[0]) * (sh.v[0] - v[0]) + (sh.v[1] - v[1]) * (sh.v[1] - v[1])) + 0.5 * (Math.abs(sh.v[2] - v[2]) + Math.abs(sh.v[3] - v[3]) + Math.abs(sh.v[4] - v[4]) + Math.abs(sh.v[5] - v[5])) + 0.3 * sh.n;
+    if (c < bc - 1e-9) { bc = c; best = sh.str; }
+  }
+  return best;
+}
+export function tenZonesTab(name, custom, gone) {
+  const T = custom || ZONES[name];
+  if (!T) return null;
+  if (!Number.isInteger(gone) || gone < 1 || gone > 10) throw new Error('退場する持ち場は 1〜10 の整数です');
+  const Z0 = buildZones(name, custom), Z1 = zonesMinus(Z0, 1 << gone);
+  const out = { att: T.att.map((q) => q.slice()), def: T.def.map((q) => q.slice()) };
+  for (let side = 0; side < 2; side++) for (let q = 0; q < 3; q++) for (let s = 0; s < 10; s++) {
+    if (s === gone - 1) continue;
+    const o = ((side * 3 + q) * 10 + s) * ZC; let ch = false;
+    for (let c = 0; c < ZC; c++) if (Math.abs(Z1[o + c] - Z0[o + c]) > 1e-9) ch = true;
+    if (ch) out[side === 0 ? 'att' : 'def'][side === 0 ? q : 2 - q][s] = fitCells(Array.from(Z1.subarray(o, o + ZC)));
+  }
+  return out;
+}
+
 // ボールの位置 sfx（自チームの向きで m）から、3つの局面の混ぜ具合 w[0..2]（低い・中間・高い）
 export function phaseW(sfx, w) {
   const t = sfx < -ZK ? -1 : sfx > ZK ? 1 : sfx / ZK;

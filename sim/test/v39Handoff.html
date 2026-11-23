@@ -11,6 +11,7 @@ import {baseSetup,prepareFriendly} from '../friendly.js';
 import {dayFromDate} from '../clock.js';
 import {createSeason} from '../competitions.js';
 const mode=new URLSearchParams(location.search).get('view')||'live',state=newGame(842),session=prepareFriendly(state,baseSetup(state));
+session.input.seed=6;
 session.homeName='県立さくら丘高校';session.awayName='横浜みなと総合高校';
 let lastView,zoneRequests=0;
 const NativeWorker=window.Worker;
@@ -42,7 +43,7 @@ try{
    assert(document.querySelector('.red-card'),'退場カードを表示');
    button('担当範囲を編集');await pause(100);document.querySelector('dialog [aria-label^="升0a"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));await pause(100);
    const before=lastView.frame.t;button('この配置を適用');await wait(()=>zoneRequests===1&&!document.querySelector('dialog[open]'));
-   assert(lastView.frame.t===before,'配置変更で時間を進めない');assert(lastView.input.changes.some(c=>c.type==='zones'&&c.gone===6),'Workerで配置を記録');
+   assert(lastView.frame.t===before,'配置変更で時間を進めない');assert(lastView.input.changes.some(c=>c.type==='zones'&&c.gone===9),'Workerで配置を記録');
    button('指示');await pause(100);button('退場後の配置を変更');await wait(()=>document.querySelector('dialog[open]'));
    const dialog=document.querySelector('dialog');assert(dialog.scrollWidth<=dialog.clientWidth+1,'配置画面の横はみ出し');
   }

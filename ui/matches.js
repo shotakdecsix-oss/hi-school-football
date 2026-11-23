@@ -22,6 +22,7 @@ import {banOf,WHY_LABEL} from '../sim/suspensions.js';
 import {matchTimeLabel,matchTargetTick,sentOffSlots} from '../sim/matchClock.js';
 import {LiveZones} from './liveZones.js';
 import {substitutionReadout} from '../sim/matchReadout.js';
+import {matchXg,matchInjuries,INJURY_LABEL} from '../sim/matchEvents.js';
 
 export function MatchSummary({state,record,onClose}) {
   const dialog=useRef(null);
@@ -33,12 +34,14 @@ export function MatchSummary({state,record,onClose}) {
   const {h,a,pk}=record.res;
   const shots=sum?.st?.shots;
   const [homeShots,awayShots]=shots?(record.own.selfAway?[shots[1],shots[0]]:shots):[];
+  const xg=sum?matchXg(sum.ev,record.own.engine):[null,null],orderedXg=record.own?.selfAway?[xg[1],xg[0]]:xg;
   return html`<dialog ref=${dialog} aria-label="試合サマリ" onCancel=${onClose}>
     <div class="dialog-heading"><h2>試合サマリ</h2><button onClick=${onClose}>閉じる</button></div>
     <p>${dateLabel(record.day)} · ${state.comps[record.comp].name}</p>
     <h3>${schoolDisplayName(state,record.home)} ${h} – ${a} ${schoolDisplayName(state,record.away)}</h3>
     ${pk?html`<p>PK ${pk.join(' – ')}</p>`:null}
     ${shots?html`<p>シュート ${homeShots} – ${awayShots}</p>`:null}
+    <p>xG ${orderedXg.map(n=>n===null?'記録なし':n.toFixed(2)).join(' – ')} <small>各シュートの得点見込みの合計</small></p>
     ${mom?html`<div class="match-award"><${Portrait} player=${face}/><div><b>MOM · ${mom.player.name}</b><p>${mom.team===0?'自校':'相手'} · ${slotPositions(input.teams[mom.team].formation)[mom.slot]} · ${mom.goals}得点 ${mom.assists}アシスト ${mom.saves}セーブ ${mom.shots}シュート</p></div></div>`:sum?html`<p>MOM：記録なし</p>`:null}
     ${events.length?html`<ul>${events.map(e=>html`<li>${matchTimeLabel(input.rules,sum.ev,e.t)} ${e.text}</li>`)}</ul>`:!sum?html`<p>この試合の詳しい記録はありません。</p>`:null}
   </dialog>`;
@@ -170,6 +173,8 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const names=[session.homeName||'自校',session.awayName||'相手'];
   const redSlots=view?sentOffSlots(view.events,f.t):[];
   const cards=view?[0,1].flatMap(k=>substitutionReadout(view.input,f,view.events,k).current.filter(row=>row.card).map(row=>({p:row.player,k,red:row.card===2}))):[];
+  const xg=view?.xg||matchXg(record?.own.sum.ev||[],record?.own.engine||ENGINE_VERSION);
+  const injuries=view?matchInjuries(view.input,view.events,f.t):[];
   // 既存actorsSvgはスロット番号表示。図の数字をSVGのtextContentとして重ねる。
   let pitch = f ? actorsSvg(f, false, { colors: session.colors }) : '';
   if (f) { let i = 0; pitch = pitch.replace(/(<text\b[^>]*>)[^<]*(<\/text>)/g, (_, a, b) => a + view.players[Math.floor(i / 11)][i++ % 11].no + b); }
@@ -185,8 +190,9 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     </section>
     <aside class="match-side"><div class="match-tabs">${['実況', '体力', '指示', '交代', '停止'].map(p => html`<button aria-pressed=${panel === p} onClick=${() => { setRunning(false); setPanel(p); }}>${p}</button>`)}</div>
       ${cards.length?html`<div class="match-cards" aria-label="警告と退場">${cards.map(({p,k,red})=>html`<span><b class=${red?'red-card':'yellow-card'}>${red?'退場':'警告'}</b> ${names[k]} ${p.no}番 ${p.name}</span>`)}</div>`:null}
+      ${injuries.length?html`<div class="match-cards" aria-label="試合中の怪我">${injuries.map(r=>html`<span>${names[r.team]} ${r.player.no}番 ${r.player.name}：${INJURY_LABEL[r.kindCode]}${r.noSub?' · 交代できず離脱':r.out?' · 離脱':' · 続行'}</span>`)}</div>`:null}
       <div class=${`match-panel${panel==='交代'?' sub-panel':''}`}>
-      ${panel === '体力' ? html`<${MatchFitness} view=${view} onChoose=${slot=>{setRunning(false);setSubSlot(slot);setPanel('交代');}}/>` : panel === '実況' ? html`<p>シュート ${shots[0]} - ${shots[1]}</p><p class="muted">パス・保持率：未確認</p>
+      ${panel === '体力' ? html`<${MatchFitness} view=${view} onChoose=${slot=>{setRunning(false);setSubSlot(slot);setPanel('交代');}}/>` : panel === '実況' ? html`<p>シュート ${shots[0]} - ${shots[1]} · xG ${xg.map(n=>n===null?'―':n.toFixed(2)).join(' - ')}</p><p class="muted">パス・保持率：未確認</p>
         <ol class="commentary">${(view ? log : commentary(session.input, record?.own.sum.ev || [])).slice().reverse().map(e => html`<li class=${e.type === EVENT.GOAL ? 'notice' : ''}><time>${matchTimeLabel(rules,view?.events||record?.own.sum.ev||[],e.t)}</time> ${e.text}</li>`)}</ol>` : panel === '指示' ? html`
           <button disabled=${!canIntervene||redSlots.length!==1||redSlots[0]===0} onClick=${()=>setZoneGone(redSlots[0])}>退場後の配置を変更</button><p class="muted">外野手1人の退場時に配置を編集できます。GK・複数退場の個別配置は未対応です。</p><p class="muted">停止中に変更して適用します。PK戦中の変更はできません。試合中の陣形変更は後で追加します。</p><${TacticControls} value=${tactics} disabled=${!canIntervene} onChange=${setTactics} /><button class="primary" disabled=${!canIntervene} onClick=${() => request('tactics', { tactics }, 'チーム指示を変更しました')}>指示を適用</button>` : panel === '交代' ? html`
           <${SubstitutionPanel} session=${session} view=${view} persons=${persons} ratings=${ratings} stats=${stats} slot=${subSlot} bench=${subBench} onSlot=${setSubSlot} onBench=${setSubBench} onReserve=${() => request('sub', { slot: subSlot, bench: subBench }, '交代を予約しました。次の中断で入ります。')} canIntervene=${canIntervene} onBack=${() => setPanel('実況')} error=${error}/>` : html`

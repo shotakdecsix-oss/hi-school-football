@@ -21,16 +21,17 @@ assert.equal(matchTimeLabel(rules,[[min(45),EVENT.HALF,0,0],[min(90),EVENT.FULL,
 assert.equal(matchTargetTick(rules,{half:2,t:min(48),pend:min(92.5)},50),min(52.5));
 assert.equal(matchTargetTick(rules,{half:1,t:min(46),pend:min(45)},50),Infinity);
 assert.equal(matchTargetTick(rules,{half:3,t:min(97),pend:min(111)},90),min(96));
-const state=newGame(842),input=prepareFriendly(state,baseSetup(state)).input,before=structuredClone(input);
+const state=newGame(842),input=prepareFriendly(state,baseSetup(state)).input;input.seed=6;
+const before=structuredClone(input);
 const game=new MatchSession(input);
 assert.throws(()=>game.zones(ZONES[input.teams[0].formation],6),/退場/);
 const red=game.advance(Infinity,{ownRed:true},16);
 assert.equal(red.stopped,EVENT.CARD);assert.equal(red.finished,false);
-assert.deepEqual(sentOffSlots(red.events,red.frame.t),[6]);
+assert.deepEqual(sentOffSlots(red.events,red.frame.t),[9]);
 assert.ok(red.events.filter(e=>e[1]===EVENT.CARD&&e[4]===1).length,'警告では停止しない');
 const zones=structuredClone(ZONES[input.teams[0].formation]);zones.def[2][0]='0a 1a';
-assert.throws(()=>game.zones(zones,3),/退場/);assert.throws(()=>game.zones({att:[],def:[]},6),/不正/);
-const changed=game.zones(zones,6);assert.ok(validMatchInput(changed.input));
+assert.throws(()=>game.zones(zones,3),/退場/);assert.throws(()=>game.zones({att:[],def:[]},9),/不正/);
+const changed=game.zones(zones,9);assert.ok(validMatchInput(changed.input));
 game.tactics({pressPower:.5});game.substitute(4,1); // 作り直しても配置変更を失わない
 game.advance(Infinity);
 const result=game.result(),record={own:matchRecord(result)};

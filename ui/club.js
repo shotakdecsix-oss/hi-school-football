@@ -12,6 +12,7 @@ import {officialPlayerStats} from '../sim/friendly.js';
 import {emptyMatchStats} from '../sim/training.js';
 import {shortComp,goalOptions,chooseGoal,goalProgress} from '../sim/coach.js';
 import {Operations} from './operations.js';
+import {AlumniList} from './alumni.js';
 
 function ClubGoals({state,busy,onChange}) {
   const [editing,setEditing]=useState(false),goal=state.club.coach.goal;
@@ -31,7 +32,7 @@ function GraduateDetail({state,player,onClose}) {
     <div class="screen-body"><div class="person-profile"><${Portrait} player=${player} size=${96}/><div>
       <p>${primaryPosition(player)} · ${careerLabel(player)}</p>${destinationOf(state,player.id)?html`<p>現在の所属 ${destinationOf(state,player.id)}</p>`:null}<p>生年月日 ${birthdayLabel(player.born)}</p><p>${body.h}cm ／ ${body.foot==='left'?'左':'右'}利き</p>
       <p>高校での公式戦通算 ${stats.apps}試合 · ${stats.min}分 · ${stats.g}得点 · ${stats.a}アシスト</p>
-    </div></div><${Radar} player=${player}/><${InteractionHistory} player=${player}/></div></section>`;
+    </div></div><${AlumniList} state=${state} onlyId=${player.id}/><${Radar} player=${player}/><${InteractionHistory} player=${player}/></div></section>`;
 }
 function KitSettings({state,busy,onChange}) {
   const kit=schoolKit(state.schools[state.ownSchool],state.ownSchool);

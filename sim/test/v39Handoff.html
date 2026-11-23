@@ -6,6 +6,8 @@ import {html,render,useState} from '../../ui/vendor/preact-htm.js';
 import {MatchScreen} from '../../ui/matches.js';
 import {ActionsScreen} from '../../ui/actions.js';
 import {Dashboard} from '../../ui/dashboard.js';
+import {CampOpenPopup} from '../../ui/campPopup.js';
+import {recordCampOpen} from '../clubActivities.js';
 import {newGame} from '../state.js';
 import {baseSetup,prepareFriendly} from '../friendly.js';
 import {dayFromDate} from '../clock.js';
@@ -16,18 +18,21 @@ session.homeName='県立さくら丘高校';session.awayName='横浜みなと総
 let lastView,zoneRequests=0;
 const NativeWorker=window.Worker;
 window.Worker=class {
- constructor(...args){this.worker=new NativeWorker(...args);this.worker.onmessage=e=>{if(this.first){this.first=false;this.worker.postMessage({id:e.data.id,type:'advance',until:Infinity,stops:mode==='red'?{ownRed:true}:{16:true}});return;}lastView=e.data.value;this.onmessage?.(e);};this.worker.onerror=e=>this.onerror?.(e);}
- postMessage(data){if(data.type==='start')this.first=['red','added'].includes(mode);if(data.type==='zones')zoneRequests++;this.worker.postMessage(data);}
+ constructor(...args){this.worker=new NativeWorker(...args);this.worker.onmessage=e=>{if(this.first){this.first=false;this.worker.postMessage({id:e.data.id,type:'advance',until:Infinity,stops:mode==='red'?{ownRed:true}:mode==='miss'?{15:true}:{16:true}});return;}if(e.data.value?.frame)lastView=e.data.value;this.onmessage?.(e);};this.worker.onerror=e=>this.onerror?.(e);}
+ postMessage(data){if(data.type==='start')this.first=['red','added','miss'].includes(mode);if(data.type==='zones')zoneRequests++;this.worker.postMessage(data);}
  terminate(){this.worker.terminate();}
 };
 let initial=createSeason(state);if(mode.startsWith('camp'))initial.clock.day=dayFromDate(2026,mode==='camp-out'?9:7,mode==='camp-out'?1:20);
-function App(){const [s,setS]=useState(initial);return mode.startsWith('camp')?html`<div class="shell">${mode==='camp-home'?html`<${Dashboard} state=${s} onNavigate=${()=>{}}/>`:html`<${ActionsScreen} state=${s} onChange=${async fn=>{setS(fn(s));return true;}} onRecruit=${()=>{}}/>`}</div>`:html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`;}
+if(mode==='camp-popup')recordCampOpen(initial);
+function App(){const [s,setS]=useState(initial);return mode==='camp-popup'?html`<${CampOpenPopup} report=${s.inbox.find(e=>e.kind==='campOpen')} busy=${false} onClose=${()=>{}} onPlan=${()=>{}}/>`:mode.startsWith('camp')?html`<div class="shell">${mode==='camp-home'?html`<${Dashboard} state=${s} onNavigate=${()=>{}}/>`:html`<${ActionsScreen} state=${s} onChange=${async fn=>{setS(fn(s));return true;}} onRecruit=${()=>{}}/>`}</div>`:html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`;}
 render(html`<${App}/>`,document.querySelector('#app'));
 const pause=ms=>new Promise(r=>setTimeout(r,ms)),assert=(x,msg)=>{if(!x)throw Error(msg);};
 async function wait(fn){for(let n=0;n<500;n++){if(fn())return;await pause(100);}throw Error('待機時間超過');}
 const button=text=>{const e=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===text);assert(e,'ボタン '+text);e.click();};
 try{
- if(mode.startsWith('camp')){
+ if(mode==='camp-popup'){
+  await wait(()=>document.querySelector('dialog[open]'));assert(initial.inbox.some(e=>e.kind==='campOpen'),'開始日のお知らせ');assert(document.querySelector('dialog').textContent.includes('飛躍的に成長'),'合宿の説明');assert(document.querySelector('dialog').textContent.includes('行動で手配する'),'合宿手配への入口');
+ }else if(mode.startsWith('camp')){
   await pause(100);const banner=document.querySelector('[aria-label="夏合宿の案内"]');assert(!!banner===(mode!=='camp-out'),'夏合宿の期間限定表示');
   if(mode==='camp'){const b=banner.querySelector('button');assert(!b.disabled,'合宿が手配可能');b.click();await pause(100);assert(document.querySelector('.camp-callout').textContent.includes('夏合宿中'),'手配が反映');}
  }else{
@@ -35,6 +40,7 @@ try{
   assert(document.querySelector('select[aria-label="再生速度"]').value==='10','初期速度10倍');
   for(const name of [session.homeName,session.awayName])assert(document.querySelector('.named-score').textContent.includes(name),'校名表示 '+name);
   if(mode==='added')assert(document.querySelector('.match-clock').textContent.includes('45+'),'追加時間の時計');
+  if(mode==='miss'){assert(lastView.events.some(e=>e[1]===15),'外れたシュートの記録');assert(document.querySelector('.commentary').textContent.includes('枠の外'),'外れたシュートを表示');}
   if(mode==='live'){
    if(!document.querySelector('.pitch-max-bar')){document.querySelector('.pitch-full').click();await pause(100);} // 既定がピッチ最大（プレイメモ）なので、最大でなければ最大にする
    const bar=document.querySelector('.pitch-max-bar');assert(bar&&bar.textContent.includes('0 - 0'),'全画面のスコア');assert(bar.getBoundingClientRect().width<=innerWidth,'全画面バーの幅');document.querySelector('.pitch-full').click();await pause(100);

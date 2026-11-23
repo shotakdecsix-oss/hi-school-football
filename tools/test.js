@@ -25,6 +25,7 @@ import { STYLES } from '../data/styles.js';
 import { ROLE, FORMATIONS } from '../data/formations.js';
 import { ZONES } from '../data/zones.js';
 import { buildZones, phaseW, ZC, ZNR, zonesMinus, tenZonesTab } from '../engine/zones.js';
+import { predictShot, planDive, diveVals, diveA, handPos, guessMiss, GD } from '../render/gkdive.js';
 import { ZMAX, tabOk, tabClone, tabOk10, tabTo6, cellsTo6, tabDefault, toggleCell, regionOf, tabText, gridSvg, slotLabel, slotColor, coverage, coverCount, coverLegend } from '../render/zoneedit.js';
 import { tacParams } from '../engine/tactic.js';
 import { RULES, normRules } from '../data/rules.js';
@@ -2078,6 +2079,29 @@ await test('zchg: 試合中の領域の表の変更（v39 changes type:zones）�
   // 11人のとき（gone 省略）は、チームの表そのものを替える
   const D = mk(6); run(D, 100); const h0 = Array.from(D.hx); setZones(D, 1, T); run(D, 200);
   assert.ok(Array.from(D.hx).some((v, i) => i >= 11 && v !== h0[i]), '11人の表を替えると持ち場が変わる');
+});
+
+await test('gkdive: GKの飛びつき（見た目だけ）— 通り道の見積もり・届く/届かない・正面は横っ飛びしない・動き出しが球の到着より早い', () => {
+  // 球: ゴール（x=+HL）へ 25m/s で、横 z=2.4・高さ 0.6 の点を通る
+  const v = 25, ta = 100, tb = 104, dt = (tb - ta) * DT, x0 = HL - 20, z0 = 0, vz = 2.4 / ((HL - 1 - x0) / v);
+  const tg = (HL - 1 - x0) / v, at = (t) => [x0 + v * t, z0 + vz * t, Math.max(0, 0.6 + 5 * t - 4.905 * t * t)];
+  const pr = predictShot(at(0), at(dt), ta, tb, HL - 1);
+  assert.ok(pr && pr.onTarget && pr.ex === 1, 'ゴールへ向かう枠内');
+  assert.ok(Math.abs(pr.pass.z - 2.4) < 0.05 && Math.abs(pr.pass.h - at(tg)[2]) < 0.1, `GKの前を通る点 ${JSON.stringify(pr.pass)}`);
+  assert.equal(predictShot(at(0), [x0 - v * dt, 0, 0.6], ta, tb, HL - 1), null, '離れていく球は null');
+  const off = predictShot([x0, 0, 0.5], [x0 + v * dt, 6 * v * dt / 5, 0.5], ta, tb, HL - 1); assert.ok(off && !off.onTarget, '枠の外へ向かう球は枠内でない');
+  // 横へ飛ぶ: 向きは通り道の側・動き出しは到着(tt)より前・到着のときほぼ最大
+  const L = planDive(2.4, 0.6, 0.4, false, 7), R = planDive(-2.4, 0.6, 0.4, false, 7);
+  assert.ok(L.lateral && R.lateral && diveVals(L, 0.4).tilt > 0.5 && diveVals(R, 0.4).tilt < -0.5, '通り道の側へ倒れる');
+  assert.equal(diveA(L, 0), 0, '蹴った瞬間はまだ動かない'); assert.ok(diveA(L, 0.25) > 0.2, '到着の少し前にもう動いている'); assert.ok(diveA(L, 0.4) > 0.95, '到着のとき最大'); assert.equal(diveA(L, L.dur), 0, '最後は元に戻る');
+  // 手の位置: セーブなら通り道の点（横 2.4・高さ 0.6）の近く・失点なら gap だけ手前
+  const hs = handPos(diveVals(L, 0.4), 0, 0, 0), dS = Math.hypot(hs[2] - 2.4, hs[1] - 0.6);
+  const M = planDive(2.4, 0.6, 0.4, true, 7), hm = handPos(diveVals(M, 0.4), 0, 0, 0), dM = Math.hypot(hm[2] - 2.4, hm[1] - 0.6);
+  assert.ok(dS < 0.5, `セーブは手が球に届く ${dS.toFixed(2)}m`); assert.ok(dM > dS + 0.25 && dM > GD.GAP0 - 0.15, `失点は指先が届かない ${dM.toFixed(2)}m（セーブ ${dS.toFixed(2)}m）`);
+  // 正面は横っ飛びしない
+  const Fr = planDive(0.3, 1.2, 0.4, false, 7); assert.ok(!Fr.lateral && diveVals(Fr, 0.4).tilt === 0 && Math.abs(diveVals(Fr, 0.4).shift) <= 0.3, '正面は倒れず、踏み出しも小さい');
+  assert.ok(guessMiss(3.2, 0.1) && !guessMiss(1.0, 1.0), '見積もり: 遠い隅は届かない・近いと届く');
+  for (const [lat, hg, tt, miss] of [[3.6, 0.0, 0.25, true], [-3.6, 2.6, 1.2, false], [1.0, 1.0, 0.1, true], [0, 0, 0.3, false], [9, 9, 0.12, true]]) { const p = planDive(lat, hg, tt, miss, 3); for (let t = 0; t <= p.dur; t += 0.05) { const q = diveVals(p, t); assert.ok([q.shift, q.tilt, q.y, q.arm].every(Number.isFinite) && Math.abs(q.shift) <= GD.SHIFT_MAX + 1e-9 && Math.abs(q.tilt) <= GD.TILT_MAX + 1e-9, `値が範囲内 ${lat},${hg},${tt}`); } }
 });
 
 console.log(`\n層ごとの時間: quick ${ran.quick}件 ${secs.quick.toFixed(0)}秒 ／ effects ${ran.effects}件 ${secs.effects.toFixed(0)}秒`);

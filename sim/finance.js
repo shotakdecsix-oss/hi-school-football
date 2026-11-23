@@ -4,7 +4,7 @@ import {facilityOf} from './venue.js';
 // 万円単位。金額と成長への効果はゲーム用の仮置き。
 export const FINANCE = {
   public:{annual:120,monthly:10,savings:0}, private:{annual:180,monthly:20,savings:240},
-  price:{2:1200,3:2400}, maintenance:{0:0,1:0,2:12,3:36}, growth:{0:1,1:1,2:1.03,3:1.06}
+  standingSavingsPerPoint:1, price:{2:1200,3:2400}, maintenance:{0:0,1:0,2:12,3:36}, growth:{0:1,1:1,2:1.03,3:1.06}
 };
 export const groundLabel=level=>level<2?'土':level===2?'専用':'人工芝';
 const monthKey=c=>c.year*12+c.month;
@@ -13,7 +13,8 @@ export function initFinance(state,{newGame=false}={}) {
   if(state.club.finance)return state;
   const school=state.schools[state.ownSchool],c=calendar(state.clock.day),config=FINANCE[school.kind]||FINANCE.public;
   school.facility=facilityOf(school,state.ownSchool,true);
-  state.club.finance={budget:Math.floor(config.annual*seasonMonths(c)/12)+config.monthly,savings:config.savings,active:true,lastMonth:monthKey(c),year:c.season};
+  const standing=Number.isFinite(school.rep?.std)?Math.max(0,Math.min(100,school.rep.std)):0;
+  state.club.finance={budget:Math.floor(config.annual*seasonMonths(c)/12)+config.monthly,savings:config.savings+Math.floor(standing*FINANCE.standingSavingsPerPoint),active:true,lastMonth:monthKey(c),year:c.season};
   if(newGame){const f=state.club.finance,cost=Math.floor(FINANCE.maintenance[school.facility]/12);if(f.budget+f.savings<cost)f.active=false;else{const paid=Math.min(f.budget,cost);f.budget-=paid;f.savings-=cost-paid;}}
   return state;
 }

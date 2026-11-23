@@ -211,7 +211,7 @@ export function validMatchInput(input,engine=ENGINE_VERSION) {
     validRules(input.rules) && Array.isArray(input.changes) &&
     input.changes.every(c => Number.isSafeInteger(c.t) && c.t >= 0 && (c.k === 0 || c.k === 1) &&
       (c.type === 'tac' || c.type === 'zones' && !!c.zones && validZones(c.zones,engine<23?10:ZONE_ROWS) &&
-        (c.gone === undefined || Number.isInteger(c.gone) && c.gone >= 0 && c.gone <= 10) || c.type === 'sub' && Number.isInteger(c.slot) && c.slot >= 0 && c.slot < 11 &&
+        (c.gone === undefined || Number.isInteger(c.gone) && c.gone >= 0 && c.gone <= 10) || (c.type === 'sub' || c.type === 'injsub') && Number.isInteger(c.slot) && c.slot >= 0 && c.slot < 11 &&
         Number.isInteger(c.bench) && c.bench >= 0 && c.bench < input.teams[c.k].bench.length));
 }
 export function validZones(zones,rows=ZONE_ROWS) {

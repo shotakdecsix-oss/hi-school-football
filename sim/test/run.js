@@ -137,6 +137,7 @@ await import('./substitutions.js');
 await import('./engineHandoff.js');
 await import('./v39Handoff.js');
 await import('./v40Handoff.js');
+await import('./injuryManual.js');
 await import('./traits.js');
 await import('./pwa.js');
 await import('./refreshPwa.js');

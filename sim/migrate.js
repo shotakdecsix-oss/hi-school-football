@@ -90,7 +90,8 @@ export const migrations = {
     // 旧人物へ初期特性や過去の経験は後付けしない。
     state.meta.schemaVersion=18;
     return state;
-  }
+  },
+  18: state => { state.meta.schemaVersion=19; return state; }
 };
 export function migrate(state, target = SCHEMA_VERSION, steps = migrations) {
   let next = structuredClone(state);

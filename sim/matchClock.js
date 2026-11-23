@@ -27,7 +27,7 @@ export function matchTimeLabel(rules, events, tick, frame = null) {
 }
 
 export function sentOffSlots(events, tick, team = 0) {
-  return [...new Set(events.filter(e => e[0] <= tick && e[1] === 14 && e[2] === team && (e[4] === 2 || e[4] === 3)).map(e => e[3] - team * 11))];
+  return [...new Set(events.filter(e => e[0] <= tick && e[2] === team && (e[1] === 14 && (e[4] === 2 || e[4] === 3) || e[1] === 17 && e[5] === 2)).map(e => e[3] - team * 11))];
 }
 
 // 指定分も表示時計に合わせる。未来の区間の開始tickは、その区間へ入ってから確定する。

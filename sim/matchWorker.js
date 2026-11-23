@@ -10,6 +10,8 @@ self.onmessage = ({ data }) => {
     else if (data.type === 'tactics') value = session.tactics(data.tactics);
     else if (data.type === 'zones') value = session.zones(data.zones, data.gone);
     else if (data.type === 'sub') value = session.substitute(data.slot, data.bench);
+    else if (data.type === 'injuryOptions') value = session.injuryOptions(data.slot);
+    else if (data.type === 'injurySub') value = session.injurySub(data.slot, data.bench);
     else if (data.type === 'result') value = session.result();
     else throw new Error('不明な試合操作です');
     self.postMessage({ id: data.id, value });

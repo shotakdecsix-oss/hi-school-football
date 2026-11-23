@@ -22,6 +22,7 @@ export function venueOf(state, comp, round, host) {
   const own = host === state.ownSchool, base = BY_LEVEL[facilityOf(state.schools?.[host], host, own)];
   if (!comp || comp.kind !== 'cup') return base;
   if (comp.code === 'national') return 'pro';
-  const total = Math.max(1, Math.ceil(Math.log2(Math.max(2, comp.teams?.length || 2)))), left = total - round;
+  // 途中から参加する学校のある大会は、参加数より日程の回戦数を優先する。旧データには日程がない場合もある。
+  const total = comp.plan?.days?.length || Math.max(1, Math.ceil(Math.log2(Math.max(2, comp.teams?.length || 2)))), left = total - round;
   return left <= 0 ? 'pro' : left === 1 ? atLeast(base, 'turf2') : left === 2 ? atLeast(base, 'turf') : base;
 }

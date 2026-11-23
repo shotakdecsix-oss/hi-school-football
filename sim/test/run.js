@@ -140,6 +140,7 @@ await import('./v40Handoff.js');
 await import('./injuryManual.js');
 await import('./finance.js');
 await import('./traits.js');
+await import('./matchMotion.js');
 await import('./pwa.js');
 await import('./refreshPwa.js');
 console.log(`PASS ${passed} core groups + friendly/competition/training integration`);

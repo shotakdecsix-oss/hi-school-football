@@ -171,3 +171,5 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .match-fitness-row small {font-size:10px;color:#afc2b6;}
 .fitness-watch {display:grid;gap:4px;}
 .fitness-watch button {font-size:11px;text-align:left;padding:6px;}
+.injury-choice{position:fixed;z-index:1000;inset:8% 15%;overflow:auto;background:#142820;color:#fff;border:2px solid #e8c95f;border-radius:12px;padding:1rem;display:flex;flex-wrap:wrap;gap:.5rem;align-content:start;box-shadow:0 0 0 100vmax #000a}
+.injury-choice h2,.injury-choice p{width:100%;margin:.25rem 0}.injury-choice button{min-height:44px;padding:.5rem}.injury-choice button:disabled{opacity:.55}

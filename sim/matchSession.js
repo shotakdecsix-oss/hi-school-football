@@ -1,5 +1,5 @@
 import { enableCues, drainCues } from '../engine/cue.js';
-import { createMatch, frame, frameLite, snapshot, restore, run, setTactics, setZones, digestMatch } from '../engine/match.js';
+import { createMatch, frame, frameLite, snapshot, restore, run, setTactics, setZones, injurySubCheck, setInjurySub, digestMatch } from '../engine/match.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { normTactics } from '../data/tactics.js';
 import { validMatchInput, validZones } from './friendly.js';
@@ -83,11 +83,14 @@ export class MatchSession {
     const before = performance.now(), frames = [], n = until - this.match.t;
     const advanceTo = target => {
       // 退場時だけ必ず止める。警告は通常の停止指定がなければ続ける。
-      const stopAt = stops.ownRed ? { ...stops, [EVENT.CARD]: true } : stops;
-      let event;
-      do { event = run(this.match, target, stopAt); }
-      while (event?.[1] === EVENT.CARD && !stops[EVENT.CARD] && !(event[2] === 0 && (event[4] === 2 || event[4] === 3)));
-      return event;
+      const stopAt = { ...stops, ...(stops.ownRed?{[EVENT.CARD]:true}:{}), ...(stops.ownInjury?{[EVENT.INJURY]:true}:{}) };
+      for (;;) {
+        const before=snapshot(this.match).log.length, event=run(this.match,target,stopAt);
+        if (!event) return null;
+        const urgent=snapshot(this.match).log.slice(before).find(e=>e[2]===0&&(stops.ownRed&&e[1]===EVENT.CARD&&(e[4]===2||e[4]===3)||stops.ownInjury&&e[1]===EVENT.INJURY&&e[5]>0));
+        if (urgent) return urgent;
+        if (event[1]!==EVENT.CARD&&event[1]!==EVENT.INJURY || stops[event[1]]) return event;
+      }
     };
     let stop = null;
     if (trail > 0 && Number.isFinite(until) && n >= 4) {
@@ -133,6 +136,15 @@ export class MatchSession {
     // setZonesはエンジンの入力へ記録する。画面・保存用の入力も同じ記録を持つ。
     this.input.changes.push({ t: v.frame.t, k: 0, type: 'zones', zones: structuredClone(zones), gone });
     this.preview = null; this.chance = null;
+    return this.view();
+  }
+  injuryOptions(slot) {
+    return this.input.teams[0].bench.map((p,bench)=>({bench,reason:injurySubCheck(this.match,0,slot,bench)}));
+  }
+  injurySub(slot,bench) {
+    setInjurySub(this.match,0,slot,bench);
+    this.input.changes.push({t:frame(this.match).t,k:0,type:'injsub',slot,bench});
+    this.preview=null;this.chance=null;
     return this.view();
   }
   substitute(slot, bench) {

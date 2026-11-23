@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {newGame} from '../state.js';
+import {newGame,SCHEMA_VERSION} from '../state.js';
 import {baseSetup,prepareFriendly,completeFriendly,replayInput} from '../friendly.js';
 import {deserialize,serialize} from '../save.js';
 import {MatchSession,EVENT} from '../matchSession.js';
@@ -9,7 +9,7 @@ import {tenZonesTab} from '../../engine/zones.js';
 import {snapshot,restore,digestMatch,createMatch,run} from '../../engine/match.js';
 
 const old=deserialize(readFileSync(new URL('../fixtures/v18-match.json',import.meta.url),'utf8'));
-assert.equal(old.meta.schemaVersion,19);
+assert.equal(old.meta.schemaVersion,SCHEMA_VERSION);
 const oldRecord=Object.values(old.matches).find(m=>m.own),oldReplay=new MatchSession(replayInput(oldRecord));
 oldReplay.advance(Infinity);assert.equal(oldReplay.result().check,oldRecord.own.check,'旧版試合記録の再生');
 const state=newGame(842),session=prepareFriendly(state,baseSetup(state));session.input.seed=6;

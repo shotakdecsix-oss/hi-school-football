@@ -13,6 +13,7 @@ import {hasTiers,promoteRelegate,tierName} from './leagueTiers.js';
 import {recordGrowthHistory} from './growthHistory.js';
 import {startAlumni,advanceAlumni} from './careers.js';
 import {resetDiscipline} from './suspensions.js';
+import {financeMonth} from './finance.js';
 
 export function transitionReason(state) {
   if(!seasonEnded(state))return '年度末の3月31日だけ更新できます';
@@ -30,6 +31,7 @@ export function startNextSeason(state) {
   // 3月31日の練習も一度だけ終える。旧年度の人員・学年で処理する。
   next.clock.day=dayFromDate(year+1,4,1);
   processTrainingDay(next,state.clock.day);
+  financeMonth(next);
   processReports(next,state.clock.day);
   const review=seasonReview(next,year),squad=ownPlayers(next).map(p=>[p.id,p.play.no,primaryPosition(p),p.grade]);
   next.archive.seasons.push({year,results:review.competitions.map(c=>({comp:c.id,...(c.rank?{rank:c.rank}:{round:c.played})})),squad,captain:null,awards:[],notes:[]});

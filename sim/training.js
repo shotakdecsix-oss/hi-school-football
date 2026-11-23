@@ -10,6 +10,7 @@ import {injured,recordInjuries,recordMatchInjuries} from './injuries.js';
 import {isCampDay,recordCampDay} from './clubActivities.js';
 import {moodTrainingFactor,moodMatchFactor,moodAffectsAbility,reviewPlayerMood} from './playerMood.js';
 import {focusKeys} from './trainingFocus.js';
+import {groundGrowth} from './finance.js';
 import {recordTeamGrowth,playerBreakthrough} from './growthTracking.js';
 import {ensureDevelopment,abilityCeiling,developmentRate} from './youthAbility.js';
 import {slotPositions} from './friendly.js';
@@ -186,7 +187,7 @@ export function processTrainingDay(state,day) {
           const specific=weightFor(keeper,e,k)*(state.meta.schemaVersion>=16?1.12:1);
           return sum+(specific+foundation+extra+individual)*INTENSITIES[e.intensity].gain/2;
         },0);
-        progress.points[k]+=Math.round(weight*100*quality*work*timing*room*(p.play.development?1.65:1));
+        progress.points[k]+=Math.round(weight*100*quality*work*timing*room*(p.play.development?1.65:1)*groundGrowth(state));
       }
       const load=parts.reduce((sum,e)=>sum+(e.menu==='rest'?-REST_RECOVERY:Math.round(MENUS[e.menu].load*INTENSITIES[e.intensity].load*2)-4)/2,0);
       cond.fatigue=clamp(cond.fatigue+load,0,100);

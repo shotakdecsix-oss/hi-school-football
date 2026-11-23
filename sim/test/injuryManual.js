@@ -12,7 +12,7 @@ const old=deserialize(readFileSync(new URL('../fixtures/v18-match.json',import.m
 assert.equal(old.meta.schemaVersion,SCHEMA_VERSION);
 const oldRecord=Object.values(old.matches).find(m=>m.own),oldReplay=new MatchSession(replayInput(oldRecord));
 oldReplay.advance(Infinity);assert.equal(oldReplay.result().check,oldRecord.own.check,'旧版試合記録の再生');
-const state=newGame(842),session=prepareFriendly(state,baseSetup(state));session.input.seed=6;
+const state=newGame(842),session=prepareFriendly(state,baseSetup(state));session.input.seed=27;
 const game=new MatchSession(session.input),v=game.advance(Infinity,{ownRed:true,ownInjury:true});
 const injury=v.events.find(e=>e[1]===EVENT.INJURY&&e[2]===0&&e[5]===1);
 assert.ok(injury);assert.equal(v.stopped,EVENT.INJURY);

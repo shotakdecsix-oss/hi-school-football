@@ -61,7 +61,8 @@ const afterLoad = new MatchSession(replayInput(recorded)); afterLoad.advance(Inf
 assert.equal(afterLoad.result().check, recorded.own.check);
 const bad = structuredClone(completed); bad.matches[session.id].own.input.lineups[0].players[0].ab[0] = null;
 assert.ok(checkState(bad).includes('試合記録が不正です'));
-const next = prepareFriendly(completed, baseSetup(completed));
+const healthy = structuredClone(completed); for (const q of Object.values(healthy.persons)) if (q.play?.cond?.injury) q.play.cond.injury = null; // 試合後の怪我の有無は試合の出方で変わる。次の試合の種の確認には関係ないので外す
+const next = prepareFriendly(healthy, baseSetup(healthy));
 assert.notEqual(next.input.seed, session.input.seed);
 console.log('OK 結果の保存/読込/再生・壊れた入力拒否・二重保存拒否・次の試合の種');
 

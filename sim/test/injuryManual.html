@@ -6,7 +6,7 @@ import {html,render} from '../../ui/vendor/preact-htm.js';
 import {MatchScreen} from '../../ui/matches.js';
 import {newGame} from '../state.js';
 import {baseSetup,prepareFriendly} from '../friendly.js';
-const state=newGame(842),session=prepareFriendly(state,baseSetup(state));session.input.seed=6;
+const state=newGame(842),session=prepareFriendly(state,baseSetup(state));session.input.seed=27;
 const noSub=new URLSearchParams(location.search).has('no-sub');if(noSub)session.input.teams[0].bench=[];
 localStorage.setItem('hsf:ui:match.3d','false');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));

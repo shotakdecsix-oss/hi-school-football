@@ -11,7 +11,7 @@ export const NEGATIVE_TRAITS=['hold_ball','big_stage_weak'];
 const CONFLICTS=[['one_touch','hold_ball'],['big_stage','big_stage_weak']];
 export const TRAIT_REASONS={basic:'基礎技術の練習経験',pass:'パス回しの練習経験',shoot:'シュート練習の経験',
   defense:'守備組織の練習経験',physical:'フィジカル練習の経験',running:'走り込みの経験',setplay:'セットプレー練習の経験',
-  tactics:'戦術練習の経験',scrimmage:'紅白戦の経験',camp:'夏合宿の練習経験'};
+  tactics:'戦術練習の経験',scrimmage:'紅白戦の経験',camp:'合宿の練習経験'};
 const monthOf=day=>{const c=calendar(day);return c.year*12+c.month-1;};
 const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;

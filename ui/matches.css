@@ -15,6 +15,21 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .history-row { display: flex; align-items: center; gap: 10px; padding-block: 10px; border-bottom: 1px solid #344b42; }
 .history-row button { margin-left: auto; flex: none; }
 .match-screen { height: 100dvh; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); display: grid; grid-template: 48px minmax(0, 1fr) 64px / minmax(0, 1fr) 256px; gap: 6px; background: #0a1712; }
+.important-match-overlay { position: fixed; inset: 0; z-index: 54; display: grid; place-items: center; pointer-events: none; text-align: center; color: #fff; background: #07170bca; }
+.important-match-overlay > div { display: grid; gap: 9px; padding: 14px 30px; text-shadow: 0 2px 7px #000; }
+.important-match-overlay span { font-size: clamp(16px, 3vw, 24px); }
+.important-match-overlay strong { font-size: clamp(24px, 5vw, 42px); }
+.important-match-overlay b { color: #ffdf65; font-size: clamp(20px, 4vw, 30px); }
+.goal-overlay { position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; pointer-events: none; text-align: center; color: white; background: radial-gradient(ellipse, #18291acc 0%, #07130baa 60%, #07130b77 100%); animation: goal-appear .3s ease-out; }
+.goal-overlay > div { display: grid; gap: 4px; padding: 12px 28px; text-shadow: 0 2px 8px #000; }
+.goal-overlay strong { font-size: clamp(38px, 9vw, 80px); line-height: 1; letter-spacing: .09em; }
+.goal-overlay span { font-size: clamp(18px, 4vw, 30px); font-weight: bold; }
+.goal-overlay small { font-size: 17px; }
+.goal-own strong { color: #ffdf65; }
+.goal-away { background: radial-gradient(ellipse, #202a32cc 0%, #071019bb 70%, #07101988 100%); }
+.goal-away strong { color: #d7e2e8; font-size: clamp(32px, 7vw, 60px); }
+@keyframes goal-appear { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .goal-overlay { animation: none; } }
 .match-score { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 0 10px; border-bottom: 1px solid #344b42; white-space: nowrap; }
 .match-score strong { font-size: 20px; font-variant-numeric: tabular-nums; }
 .match-score .named-score { display:flex; align-items:center; justify-content:center; gap:8px; flex:1; min-width:0; }
@@ -238,3 +253,39 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
   .injury-choice button.cand { gap: 0; width: auto; min-width: 0; }
   .injury-choice .cand-facts, .injury-choice .cand-reason { font-size: 11px; }
 }
+
+/* 体力交代の提案（追H）: ピッチの右端の小さな吹き出し。横から滑り込む。 */
+.fatigue-bubble{position:absolute;right:8px;top:30%;z-index:5;width:min(250px,44%);padding:8px 10px;color:#fff;background:#0b1e17f2;border:2px solid #e8c95f;border-radius:12px 12px 4px 12px;box-shadow:0 2px 10px #0008;animation:fatigue-in .25s ease-out}
+.fatigue-bubble::after{content:"";position:absolute;right:14px;bottom:-9px;border:5px solid transparent;border-top:6px solid #e8c95f}
+.fatigue-text{margin:0 0 6px;font-size:13px;line-height:1.45}
+.fatigue-who{display:block;font-size:11px;color:#e8c95f;font-weight:700}
+.fatigue-bubble .player-label{display:inline;min-width:0}.fatigue-bubble .player-label-type,.fatigue-bubble .player-label-marks,.fatigue-bubble .player-label-form{display:none}.fatigue-type{margin:0 2px;font-size:10.5px;color:#cfe0d8}
+.fatigue-pct{color:#ff9a8a}
+.fatigue-actions{display:flex;gap:6px}
+.fatigue-actions button{flex:1;min-height:36px;padding:2px 8px;font:inherit;font-size:13px}
+@keyframes fatigue-in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@media (max-height:520px){.fatigue-bubble{top:14%;right:6px;width:min(220px,38%);padding:5px 8px}.fatigue-text{font-size:11.5px;line-height:1.35;margin-bottom:4px}.fatigue-who{display:inline;margin-right:4px;font-size:10.5px}.fatigue-actions button{min-height:32px;font-size:12px}}
+
+/* 試合後データ（追J） */
+.stats-dialog{width:min(980px,98vw);max-width:98vw;height:min(92vh,760px);max-height:96vh;padding:8px 10px;color:#fff;background:#142820;border:1px solid #49615a;border-radius:12px}
+.stats-dialog[open]{display:flex;flex-direction:column}
+.stats-dialog .dialog-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.stats-dialog .dialog-heading h2{margin:0;font-size:17px}.stats-dialog .dialog-heading .match-tabs{margin-left:auto}
+.stats-body{flex:1;min-height:0;overflow:auto;margin-top:6px}
+.stats-team{width:100%;border-collapse:collapse;font-size:14px}.stats-team th,.stats-team td{padding:5px 6px;border-bottom:1px solid #ffffff1f}
+.stats-team thead th{font-size:13px;width:36%;text-align:center}.stats-team thead th:nth-child(2){width:28%}
+.stats-team tbody th{font-weight:400;text-align:center;font-size:12.5px;color:#cfe0d8}.stats-team tbody th span{display:block}.stats-val{text-align:center;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats-bar{display:block;height:5px;margin-top:3px;background:#5b86c9;border-radius:3px;overflow:hidden}.stats-bar b{display:block;height:100%;background:#e8a53a}
+.stats-note{font-size:11px;margin:6px 2px}
+.stats-split{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:8px;overflow:hidden}
+.stats-left{min-width:0;min-height:0;display:flex;flex-direction:column}.stats-teamtabs{flex:none;margin-bottom:4px}
+.stats-scroll{flex:1;min-height:0;overflow:auto;border:1px solid #ffffff22;border-radius:8px}
+.stats-players{border-collapse:collapse;font-size:12.5px;white-space:nowrap}.stats-players th,.stats-players td{padding:4px 7px;border-bottom:1px solid #ffffff1a;text-align:center;font-variant-numeric:tabular-nums}
+.stats-players thead th{position:sticky;top:0;z-index:2;background:#1c3a2e;font-size:11.5px;line-height:1.15}.stats-players thead th small{display:block;font-size:9.5px;opacity:.8}
+.stats-players tbody th{position:sticky;left:0;z-index:1;background:#142820;text-align:left;font-weight:400;min-width:118px}.stats-players thead th:first-child{left:0;z-index:3;text-align:left}
+.stats-players tr.selected th,.stats-players tr.selected td{background:#2a4d2e}.stats-players tbody th button{all:unset;display:block;cursor:pointer;min-height:28px;line-height:28px}
+.stats-players .player-label{display:inline;min-width:0}.stats-players .player-label-type,.stats-players .player-label-marks,.stats-players .player-label-form{display:none}
+.stats-pos{display:inline-block;min-width:2.1em;font-size:10.5px;color:#9fc3b3}
+.stats-heat{min-width:0;overflow:auto}.stats-heat-fig{margin:0}.stats-heat-fig svg{display:block;width:100%;height:auto;border-radius:6px}.stats-heat-fig figcaption{margin-top:4px;font-size:12.5px}
+@media (max-width:620px){.stats-split{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;overflow:auto}.stats-heat{max-width:260px;margin:0 auto}}
+@media (max-height:520px){.stats-dialog{height:98vh;padding:4px 8px}.stats-dialog .dialog-heading h2{font-size:14px}.stats-dialog .match-tabs button{min-height:30px;padding:2px 8px;font-size:12px}.stats-dialog .dialog-heading>button{min-height:30px;padding:2px 10px}
+  .stats-split{grid-template-columns:minmax(0,1fr) 210px}.stats-team{font-size:12.5px}.stats-team th,.stats-team td{padding:3px 5px}.stats-players{font-size:11.5px}.stats-players th,.stats-players td{padding:2px 5px}.stats-players tbody th{min-width:104px}}

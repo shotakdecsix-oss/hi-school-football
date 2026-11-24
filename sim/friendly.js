@@ -161,7 +161,8 @@ export function matchRecord(result) {
     input: { lineups: input.teams.map(({ tactics, ...team }) => team), tactics: input.teams.map(t => t.tactics),
       changes: input.changes.map(({ t, ...action }) => [t, action]), rules: input.rules },
     // JSONは-0を0にする。保存前から揃え、生ログや試合計算には触れない。
-    sum: { ev: result.events.map(e => e.map(n=>n===0?0:n)), st: { shots: result.shots, passes: null, possession: null }, pl: [] } };
+    sum: { ev: result.events.map(e => e.map(n=>n===0?0:n)), st: { shots: result.shots, passes: null, possession: null }, pl: [] },
+    ...(result.stats ? { stats: result.stats } : {}) }; // 試合後データ（任意項目。古い記録には無い）
 }
 export function validRules(rules) {
   return !!rules && (rules.injury===undefined||typeof rules.injury==='boolean') && [...Object.values(RULES),...NATIONAL_RULES].some(r => ['half','et','pk','ko','subs','subTimes'].every(k => r[k] === rules[k]));

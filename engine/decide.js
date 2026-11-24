@@ -10,6 +10,7 @@ import { xt, xtA, xgAt, groundPass, lobPlan, rollRoom, timeToCover, timeToCoverV
 import { seeAll } from './percept.js';
 import { markTouch, receiveBook } from './touchlog.js';
 import { TRAIT_BIT } from '../data/traits.js';
+import { statsPass, statsClear, statsShot } from './stats.js';
 import { cuePlay } from './cue.js';
 
 const LOSS_W = 0.75; // ボールを失ったとき、相手がそこから得る価値の重み
@@ -529,7 +530,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
     const vxb = F[F_B + 3], vyb = F[F_B + 4]; // 枠内かどうか（直進で見積もる。統計用）
     if (vxb * dir > 1) {
       const tc = (HL * dir - F[F_B]) / vxb, yc = F[F_B + 1] + vyb * tc, zc = BALL_R + vz * tc - 4.9 * tc * tc;
-      if (Math.abs(yc) < GOAL_HW && zc > 0 && zc < GOAL_H) N[I.ST + k * ST_N + ST.SOT]++;
+      if (Math.abs(yc) < GOAL_HW && zc > 0 && zc < GOAL_H) { N[I.ST + k * ST_N + ST.SOT]++; if (m.stats) statsShot(m, i, true); }
     }
     return true;
   }
@@ -539,13 +540,14 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
     const l = lobPlan(dd);
     N[I.ST + k * ST_N + (bj >= 0 ? ST.LOB : ST.CLR)]++;
     if (bcr) N[I.ST + k * ST_N + ST.CRS]++;
-    if (bj < 0) N[I.POSST] = -1; // クリアで保持の連なりは終わり（拾えば、そこから数え直す）
+    if (bj < 0) { N[I.POSST] = -1; if (m.stats) statsClear(m, i); } // クリアで保持の連なりは終わり（拾えば、そこから数え直す）
     kick(m, i, bdx, bdy, l.vh, l.vz, Math.max(0.03, 0.12 - 0.005 * (bcr || (sp === SP.CORNER && bj >= 0) ? crsQ : lng)) * pe, 0.06, 30);
   }
   if (bj >= 0) {
     N[I.RECV] = bj; N[I.PASSK] = k; F[F_PASS] = bdx; F[F_PASS + 1] = bdy;
     if (sp === SP.NONE || sp === SP.FK || sp === SP.DFK) setOffsideMask(m, i, k); // 再開（スローイン・ゴールキック・コーナー）から直接はオフサイドにならない
     N[I.ST + k * ST_N + ST.PASS]++;
+    if (m.stats) statsPass(m, i, bdx, bdy, x, y, dir, !!bcr); // 試合の統計
     const r = role[i];
     if (r === ROLE.S || r >= ROLE.M) { m.act[i] = ACT.FOLLOW; m.tmr[i] = 40; } // 出したあとも前へ関わる
   } else { N[I.RECV] = -1; N[I.PASSK] = -1; }

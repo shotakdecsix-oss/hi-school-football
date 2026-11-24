@@ -9,6 +9,7 @@ import { ROLE } from '../data/formations.js';
 import { BALL_EV, stepBall } from './ball.js';
 import { normal4, f4, hash4 } from './core/rng.js';
 import { TRAIT_BIT } from '../data/traits.js';
+import { statsAir, statsTackle } from './stats.js';
 import { cue, cueT, CUE, RESC } from './cue.js';
 import { atan2, cos, sin, exp, clamp } from './core/math.js';
 import { xt, passV0, rollRoom, timeToCover, touchMean, touchPf, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
@@ -887,6 +888,7 @@ function aerialDuel(m, nc) {
   }
   N[I.ST + ST.AIRD]++; N[I.ST + ST_N + ST.AIRD]++; // 両チームが加わった競り合い
   N[I.ST + team[w] * ST_N + ST.AIRW]++;
+  if (m.stats) for (let c = 0; c < nc; c++) statsAir(m, CND[c], CND[c] === w); // 試合の統計
   onTouch(m, w, K_AM * (ws - w2));
 }
 
@@ -912,6 +914,7 @@ function tackles(m, o) {
   if (f4(seed, t, j, 66) >= (0.05 + 0.004 * ab[B + AB.AGG]) * tcOf(m, kj).tklK) return; // 間合いに入っても、毎tick足を出すわけではない（プレス強度が高いほど出しやすい）
   const mg = qd - qc + 2.2 * normal4(seed, t, j, 64) - 0.5;
   N[I.ST + kj * ST_N + ST.TKL]++;
+  if (m.stats) statsTackle(m, j, o, false); // 試合の統計
   { // ファウル（v29）: 取れなかった（遅れて入る・足にかかる）ときに多く、取れたときも少し。荒い選手（AGG）ほど多く、うまい選手（TCK）ほど少ない。守るゴール前では少し減る
     const agg = ab[B + AB.AGG] - 10, tck = ab[B + AB.TCK] - 10;
     let pf = mg < 0 ? FOUL_F + FOUL_A * agg - FOUL_T * tck + FOUL_M * clamp(-mg, 0, 4) : mg < 3 ? FOUL_W + 0.5 * FOUL_A * agg - 0.5 * FOUL_T * tck : FOUL_C;
@@ -923,6 +926,7 @@ function tackles(m, o) {
   }
   if (mg < 0) { cd[j] = mg < -4 ? 40 : 30; return; } // 取れない（大きく外すとかわされて遅れる）
   N[I.ST + kj * ST_N + ST.TKLW]++;
+  if (m.stats) statsTackle(m, j, o, true);
   cd[o] = 10;
   if (mg >= 3) { if (m.cues) cue(m, CUE.RESULT, j, RESC.TACKLE, 0, 0); takeControl(m, j); return; } // きれいに奪う
   const a = atan2(by - py[j], bx - px[j]) + normal4(seed, t, j, 65) * 0.6, v = 2.5 + 0.1 * ab[B + AB.TCK];

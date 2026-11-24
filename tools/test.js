@@ -8,6 +8,7 @@ import * as M from '../engine/core/math.js';
 import { hash4, f4, normal4, Stream } from '../engine/core/rng.js';
 import { enableCues, drainCues, CUE, RESC } from '../engine/cue.js';
 import { createMatch, stepMatch, run, snapshot, restore, snapshotToJSON, digestMatch, winner, staminaOf, frame, setTactics, setZones, setInjurySub, injurySubCheck } from '../engine/match.js';
+import { enableStats, getStats, snapshotStats, restoreStats } from '../engine/stats.js';
 import { predictBall, touches, takerReady } from '../engine/brain.js';
 import { markTouch, goalCredit } from '../engine/touchlog.js';
 import { selfCheck } from '../engine/selfcheck.js';
@@ -2132,6 +2133,54 @@ await test('gkdive: GKの飛びつき（見た目だけ）— 通り道の見積
   const Fr = planDive(0.3, 1.2, 0.4, false, 7); assert.ok(!Fr.lateral && diveVals(Fr, 0.4).tilt === 0 && Math.abs(diveVals(Fr, 0.4).shift) <= 0.3, '正面は倒れず、踏み出しも小さい');
   assert.ok(guessMiss(3.2, 0.1) && !guessMiss(1.0, 1.0), '見積もり: 遠い隅は届かない・近いと届く');
   for (const [lat, hg, tt, miss] of [[3.6, 0.0, 0.25, true], [-3.6, 2.6, 1.2, false], [1.0, 1.0, 0.1, true], [0, 0, 0.3, false], [9, 9, 0.12, true]]) { const p = planDive(lat, hg, tt, miss, 3); for (let t = 0; t <= p.dur; t += 0.05) { const q = diveVals(p, t); assert.ok([q.shift, q.tilt, q.y, q.arm].every(Number.isFinite) && Math.abs(q.shift) <= GD.SHIFT_MAX + 1e-9 && Math.abs(q.tilt) <= GD.TILT_MAX + 1e-9, `値が範囲内 ${lat},${hg},${tt}`); } }
+});
+
+// ── 試合の統計（engine/stats.js） ──
+await test('stats: 試合の統計 — 有効にしても結果が変わらない・同じ入力は同じ数字・エンジンの数え方と一致・定義の不変条件', () => {
+  const R = { half: 45, et: 0, pk: false, ko: false, subs: 5, subTimes: 3, stoppage: true };
+  const mkT = (seed, st) => { const m = createMatch(sampleInput(seed, { ...OPT, rules: R, changes: [sub(30 * MIN, 0, 9, 2), sub(60 * MIN, 1, 8, 1)] })); if (st) enableStats(m); return m; };
+  let checked = 0;
+  for (const seed of [1, 2, 3, 5]) {
+    const a = mkT(seed, false), b = mkT(seed, true), c = mkT(seed, true); run(a); run(b); run(c);
+    assert.equal(digestMatch(a), digestMatch(b), `seed ${seed}: 統計を有効にしても試合の結果は同じ`);
+    const S = getStats(b), S2 = getStats(c);
+    assert.deepEqual(S, S2, `seed ${seed}: 同じ入力は同じ数字`);
+    assert.deepEqual(JSON.parse(JSON.stringify(S)), S, 'JSON にできる（素のオブジェクト）');
+    const T = b.t; // 試合の長さ（tick）
+    for (let k = 0; k < 2; k++) {
+      const st = S.teams[k].stats, g = (q) => b.N[I.ST + k * ST_N + q], cards3 = b.log.filter((e) => e[1] === EV.CARD && e[2] === k && e[4] === 3).length;
+      const eq = [['passes', st.passes, g(ST.PASS)], ['passOk', st.passOk, g(ST.PASSOK)], ['shots', st.shots, b.N[I.SHOTS + k]], ['sot', st.sot, g(ST.SOT)], ['tkl', st.tkl, g(ST.TKL)], ['tklW', st.tklW, g(ST.TKLW)],
+        ['int', st.int, g(ST.ICPT)], ['clr', st.clr, g(ST.CLR)], ['airW', st.airW, g(ST.AIRW)], ['saves', st.saves, g(ST.SAVE)], ['fouls', st.fouls, g(ST.FOUL)], ['yel(2枚目の警告を含む)', st.yel, g(ST.YEL) + cards3],
+        ['red', st.red, g(ST.RED)], ['offs', st.offs, g(ST.OFFS)], ['corners', st.corners, g(ST.CORNER)], ['goals', st.goals, b.N[I.SCORE + k]]];
+      for (const [nm, x, y] of eq) { assert.equal(x, y, `seed ${seed} チーム${k}: ${nm} がエンジンの数え方と一致（${x} 対 ${y}）`); checked++; }
+      const xg = b.log.filter((e) => e[1] === EV.SHOT && e[2] === k).reduce((q, e) => q + e[4], 0);
+      assert.ok(Math.abs(st.xg - xg) < 1e-9, 'xG の合計がログと一致'); assert.ok(st.fwdOk <= st.fwd && st.fwd <= st.passes && st.passOk <= st.passes, '前進パス ≤ パス');
+      let sec = 0, heat = 0;
+      for (const p of S.teams[k].players) {
+        assert.equal(p.heat.reduce((q, v) => q + v, 0), p.sec * 20, 'ヒートマップの合計 = 出場 tick'); assert.equal(p.heat.length, S.grid.w * S.grid.h);
+        assert.ok(p.dist >= p.hsr - 1e-9 && p.hsr >= p.spr - 1e-9 && p.spr >= p.nspr * 7 - 1e-9, `距離 ≥ 高速走 ≥ スプリント ≥ 回数×7m（${p.id}）`);
+        assert.ok(p.top < 12 && p.top >= 0, '最高速度が現実的'); assert.ok(p.pasOk <= p.pas && p.fwdOk <= p.fwd && p.sot <= p.shots && p.tklW <= p.tkl && p.airW <= p.air, '成功 ≤ 試行');
+        assert.ok(p.min <= T / 1200 + 1e-9, '出場時間 ≤ 試合時間'); sec += p.sec; heat += p.heat.length;
+      }
+      assert.ok(Math.abs(sec - 11 * (T / 20)) < 11 * (T / 20) * 0.02 || b.log.some((e) => e[1] === EV.CARD && e[4] >= 2), `チームの出場時間の合計 ≒ 11人×試合時間（${sec} 対 ${11 * T / 20}）`);
+    }
+    // 交代: 同じ席でも出場者ごとに別の行（先発は途中まで・控えは途中から）
+    const P0 = S.teams[0].players, out = P0[9], inn = P0[11 + 2];
+    assert.ok(out.min > 25 && out.min < 35 && inn.min > 55 && inn.tin >= 30 * MIN && Math.abs(out.tout - inn.tin) <= 2 && inn.id !== out.id, `交代で別の行（先発 ${out.min.toFixed(1)}分・控え ${inn.min.toFixed(1)}分）`);
+    assert.ok(Math.abs(S.poss[0] + S.poss[1] - 1) < 1e-9 && S.poss[0] > 0.3 && S.poss[0] < 0.7, '保持率');
+  }
+  return `4試合・エンジンの数え方との照合 ${checked} 項目`;
+});
+await test('stats: 統計の保存→復元（試合の保存と一緒に）が通しと一致。JSON経由でも同じ。復元後に続けても同じ', () => {
+  const mkT = () => { const m = createMatch(sampleInput(4, { ...OPT, rules: { half: 12, et: 0, pk: false, ko: false, subs: 5, subTimes: 3, stoppage: false }, changes: [sub(5 * MIN, 0, 9, 2)] })); enableStats(m); return m; };
+  const a = mkT(); run(a); const D = getStats(a);
+  const b = mkT(); run(b, 7 * MIN); const sm = snapshot(b), ss = JSON.parse(JSON.stringify(snapshotStats(b)));
+  const input = b.input, fresh = createMatch(input); enableStats(fresh); restore(fresh, sm); restoreStats(fresh, ss); run(fresh);
+  assert.equal(digestMatch(fresh), digestMatch(a), '試合の結果');
+  assert.deepEqual(getStats(fresh), D, '統計: 途中の保存→復元→続きが通しと一致');
+  const bare = createMatch(input); enableStats(bare); restore(bare, sm); run(bare); // 統計を戻さずに続けると、復元以後の分だけ（通しとは違う）
+  assert.notDeepEqual(getStats(bare), D, '統計を戻さなければ通しと違う（保存が要る）');
+  const off = createMatch(input); restore(off, sm); run(off); assert.equal(digestMatch(off), digestMatch(a), '統計なしでも試合は同じ');
 });
 
 console.log(`\n層ごとの時間: quick ${ran.quick}件 ${secs.quick.toFixed(0)}秒 ／ effects ${ran.effects}件 ${secs.effects.toFixed(0)}秒`);

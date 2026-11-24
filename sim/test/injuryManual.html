@@ -20,6 +20,7 @@ try {
  if(noSub){[...pane.querySelectorAll('button')].find(b=>b.textContent==='自動に任せる').click();await wait(200);[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='終了まで計算').click();await until(()=>document.querySelector('.live-zones-dialog[open]'));const apply=[...document.querySelectorAll('.live-zones-dialog button')].find(b=>b.textContent==='この配置を適用');apply.click();await until(()=>!document.querySelector('.live-zones-dialog[open]'));if(!document.body.textContent.includes('配置を変更しました'))throw Error('配置を適用できない');document.querySelector('#result').textContent='PASS 負傷で10人の配置編集';}else
  if(new URLSearchParams(location.search).has('manual')){document.querySelector('#result').textContent='確認用：控えを選ぶか自動に任せてください';}else{
  const candidates=[...pane.querySelectorAll('button')].filter(b=>!b.disabled&&b.textContent!=='自動に任せる');if(!candidates.length)throw Error('控えなし');
+ const label=candidates[0].querySelector('.player-label');if(!label)throw Error('控えの選手ラベルなし');const rects=[...label.children].map(x=>x.getBoundingClientRect());if(rects.some(r=>Math.abs(r.top-rects[0].top)>=8))throw Error('控えの選手ラベルが一行にない');if(rects.at(-1).right>candidates[0].getBoundingClientRect().right)throw Error('控えの選手ラベルが見切れる');
  candidates[0].click();await until(()=>!document.querySelector('.injury-choice'));
  if(!document.body.textContent.includes('負傷交代を決めました'))throw Error('決定できない');
  document.querySelector('#result').textContent='PASS 負傷交代の停止・選択';

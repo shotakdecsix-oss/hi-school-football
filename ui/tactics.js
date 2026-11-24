@@ -13,6 +13,7 @@ import {Radar,radarValues} from './players.js';
 import {squadRatings,starsLabel} from '../sim/playerPresentation.js';
 import {fatigueLabel} from './playerMood.js';
 import {Portrait} from './portrait.js';
+import {PlayerLabel,PlayerLabelLegend,formArrow} from './playerLabel.js';
 import {PersonalInstructions} from './personalInstr.js';
 import {SetPieces} from './matchPlans.js';
 import {FitnessPlanning} from './fitnessPlanning.js';
@@ -33,10 +34,9 @@ export function TacticControls({value,onChange,disabled=false}) {
   return html`<section class="compact-tactics"><div class="match-tabs">${groups.map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}>${t}</button>`)}</div>
     ${tab==='スタイル'?html`<div class="style-grid">${STYLES.map(([name,desc,tac])=>html`<button disabled=${disabled} aria-pressed=${JSON.stringify(normTactics(tac))===JSON.stringify(value)} onClick=${()=>onChange(normTactics(tac))}><b>${name}</b><small>${desc}</small></button>`)}</div>`:html`<div class="instruction-grid">${TACTICS.filter(t=>t.group===tab).map(t=>html`<label><span>${t.name}${!t.on?'（未対応）':''}</span><select aria-label=${t.name} disabled=${disabled||!t.on} value=${value[t.key]} onChange=${e=>onChange({...value,[t.key]:+e.currentTarget.value})}>${[-1,-.5,0,.5,1].map(v=>html`<option value=${v}>${v===0?'中間':`${v<0?t.lo:t.hi}${Math.abs(v)===.5?'・少し':''}`}</option>`)}</select></label>`)}</div>`}</section>`;
 }
-const formArrow=p=>p.play.cond.form>0?'↑':p.play.cond.form<0?'↓':'→';
 export function PlayerPin({player,position,selected,onClick,style,stars}) {
   if(!player)return html`<button class="player-pin vacant" style=${style} onClick=${onClick} aria-label=${`${position} 空き枠`}><b>${position}</b><small>空き枠</small></button>`;
-  return html`<button class=${`player-pin ${selected?'selected':''} ${player.play.cond.fatigue>=50?'tired':''}`} style=${style} onClick=${onClick} aria-label=${`${player.play.no} ${player.name.join(' ')} ${position} ${fatigueLabel(player.play.cond.fatigue)} ${Math.round(player.play.cond.fatigue)}/100 調子${formArrow(player)}`}><span><${Portrait} player=${player} size=${34}/><b>${player.play.no}</b></span><small>${player.name[0]} ${player.grade}年 ${formArrow(player)}</small><small class="pin-stars">${starsLabel(stars)}</small><i class="pin-fatigue"><i style=${{width:`${player.play.cond.fatigue}%`}}/></i></button>`;
+  return html`<button class=${`player-pin ${selected?'selected':''} ${player.play.cond.fatigue>=50?'tired':''}`} style=${style} onClick=${onClick} aria-label=${`${player.play.no} ${player.name.join(' ')} ${position} ${fatigueLabel(player.play.cond.fatigue)} ${Math.round(player.play.cond.fatigue)}/100 調子${formArrow(player)}`}><span><${Portrait} player=${player} size=${34}/><b>${player.play.no}</b></span><small>${formArrow(player)}</small><small class="pin-stars">${starsLabel(stars)}</small><i class="pin-fatigue"><i style=${{width:`${player.play.cond.fatigue}%`}}/></i></button>`;
 }
 export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchDay=false}) {
   const [slot,setSlot]=useState(null),[bench,setBench]=useState(false);
@@ -77,13 +77,13 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
       <small>スタメン ${starters.length}/11${average===null?'':` · 平均 ${average.toFixed(1)}`}</small>
       <button aria-pressed=${bench} onClick=${()=>setBench(!bench)}>${bench?'スタメンへ':`控え ${reserves}/7`}</button>
     </div>
-    <${FormationFamiliarity} state=${state} setup=${setup}/>
+    <small class="lineup-form-hint">調子の試合能力補正は±3%以内（97〜103%）。疲労・適性は別に反映</small><${PlayerLabelLegend}/><${FormationFamiliarity} state=${state} setup=${setup}/>
     ${bench?html`<div class="bench-grid">${Array.from({length:7},(_,i)=>{
       const p=state.persons[selection[11+i]];
-      return html`<button onClick=${()=>setSlot(i+11)}>${p?html`<${Portrait} player=${p}/><span>${p.play.no} ${p.name.join(' ')} ${starsLabel(ratings[p.id].stars)}<small>${primaryPosition(p)} · ${p.grade}年 · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100 ${formArrow(p)}</small></span>`:html`<span>控え${i+1} · 空き枠</span>`}</button>`;
-    })}</div>`:html`<div class="team-pitch" aria-label="スタメンの配置"><div class="pitch-markings"></div><span class="attack-direction">攻める向き →</span>
+      return html`<button onClick=${()=>setSlot(i+11)}>${p?html`<${Portrait} player=${p}/><span><${PlayerLabel} player=${p} number=${true}/> ${starsLabel(ratings[p.id].stars)}<small>${primaryPosition(p)} · ${p.grade}年 · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100</small></span>`:html`<span>控え${i+1} · 空き枠</span>`}</button>`;
+    })}</div>`:html`<div class="lineup-roster-list" aria-label="先発選手一覧">${selection.slice(0,11).map((id,i)=>{const p=state.persons[id];return html`<button onClick=${()=>setSlot(i)}><b>${positions[i]}</b>${p?html`<${PlayerLabel} player=${p} number=${true}/>`:'空き枠'}</button>`;})}</div><div class="lineup-pitch-scroll"><div class="team-pitch" aria-label="スタメンの配置"><div class="pitch-markings"></div><span class="attack-direction">攻める向き →</span>
       ${FORMATIONS[formation].map(([depth,side],i)=>html`<${PlayerPin} player=${state.persons[selection[i]]} position=${positions[i]} stars=${ratings[selection[i]]?.stars} selected=${slot===i} onClick=${()=>setSlot(i)} style=${{left:`${i===0?6:8+depth*83}%`,top:`${50+side*44}%`}}/>`)}
-    </div><p class="pitch-caption">枠をタップして選手を選ぶ · 下の棒＝疲労 · ↑→↓＝調子</p>`}
+    </div></div><p class="pitch-caption">番号の枠か上の一覧をタップして選手を選ぶ · 下の棒＝疲労</p>`}
     ${slot!==null?html`<div class="roster-picker">
       <header><strong>${editingStarter?position:`控え${slot-10}`}の候補</strong>
         <select aria-label="候補の並び順" value=${order} onChange=${e=>setOrder(e.currentTarget.value)}><option>学年</option><option>位置</option><option>★が多い順</option></select>
@@ -91,7 +91,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
         <button disabled=${busy||!current} onClick=${()=>select(null)}>この枠を空にする</button>
         <button onClick=${()=>setSlot(null)}>閉じる</button>
       </header>
-      ${current?html`<div class="candidate-legend"><span>実線 · 候補</span><span>点線 · ${current.name.join(' ')}（現在）</span></div>`:null}
+      ${current?html`<div class="candidate-legend"><span>実線 · 候補</span><span>点線 · <${PlayerLabel} player=${current}/>（現在）</span></div>`:null}
       <div class="compact-candidates">
         ${!candidates.length?html`<p>適性${minApt}以上の候補はいません。下限を下げて確認できます。</p>`:null}
         ${candidates.map(p=>{
@@ -99,8 +99,8 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
           const selectionLabel=chosen<0?'ベンチ外':chosen<11?`${positions[chosen]}で選択済み`:'控え';
           return html`<button key=${p.id} disabled=${busy} aria-pressed=${current?.id===p.id} onClick=${()=>select(p.id)}>
             <${Portrait} player=${p}/>
-            <div class="candidate-details"><b>${p.play.no} ${p.name.join(' ')} · ${p.grade}年 ${primaryPosition(p)} · ${starsLabel(ratings[p.id].stars)}</b>
-              <small><strong class="candidate-status">${selectionLabel}</strong> · 適性${editingStarter?p.play.pos[position]:'—'} · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100 ${formArrow(p)} · 公式戦 ${stats.apps}試合 ${stats.min}分 · ${stats.g}G ${stats.a}A</small></div>
+            <div class="candidate-details"><b><${PlayerLabel} player=${p} number=${true}/> · ${p.grade}年 ${primaryPosition(p)} · ${starsLabel(ratings[p.id].stars)}</b>
+              <small><strong class="candidate-status">${selectionLabel}</strong> · 適性${editingStarter?p.play.pos[position]:'—'} · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100 · 公式戦 ${stats.apps}試合 ${stats.min}分 · ${stats.g}G ${stats.a}A</small></div>
             <${Radar} values=${radarValues(p,keeper??(primaryPosition(p)==='GK'))} comparison=${reference} compact=${true}
               label=${reference?`${p.name.join(' ')}と${current.name.join(' ')}の能力比較`:undefined}/>
           </button>`;

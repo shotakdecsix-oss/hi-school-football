@@ -6,13 +6,14 @@ import {previewOpponent} from '../sim/competitions.js';
 export function opponentPlayer(p) {
   return {id:`opp-${p.slot}`,name:p.name.split(' '),play:{no:p.no,mainPosition:p.pos,pos:{[p.pos]:20},ab:p.ab.map(n=>Math.round(n*10)),traits:p.traits}};
 }
-export function OpponentInfo({state,fixture,setup}) {
+export function OpponentInfo({state,fixture}) {
   if(!fixture)return null;
-  const info=previewOpponent(state,fixture,setup.formation);
+  const info=previewOpponent(state,fixture);
   return html`<section class="opponent-info" aria-label="対戦相手の情報">
     <h3>対戦相手の情報</h3>
-    <p class="opponent-tactics"><b>陣形</b> ${info.formation} <b>スタイル</b> 標準 <b>指示</b> すべて標準</p>
-    <small class="muted">相手校ごとの陣形・戦術はまだありません。いまは、自校と同じ陣形・標準の指示で戦います（この欄は戦術が入ったときに相手校のものへ替わります）。</small>
+    <p class="opponent-tactics"><b>陣形</b> ${info.formation} <b>スタイル</b> ${info.styleName}</p>
+    <p class="opponent-instr"><b>主な指示</b> ${info.notes.length?info.notes.map(n=>html`<span class="opponent-instr-item">${n.name}：${n.text}</span>`):'すべて標準'}</p>
+    <small class="muted">相手校ごとに決まった戦い方です（毎年同じ）。能力値は見えません。</small>
     <h4>注目選手（能力が高い3人）</h4>
     <ol class="opponent-notable">${info.notable.map(p=>html`<li><b>${p.pos}</b> <${PlayerLabel} player=${opponentPlayer(p)} name=${`${p.no} ${p.name}`} noForm=${true}/></li>`)}</ol>
     <${LabelHelpLink}/>

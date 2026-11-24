@@ -97,20 +97,19 @@ try{
    state.persons[ids[0]].play.traits=['long_feed'];
    draw(html`<${TacticsScreen} state=${state}/>`);await wait();
    check(document.querySelectorAll('.lineup-roster-list .player-label').length===11,'スタメンに選手ラベルなし');
-   check(document.querySelector('.player-label-legend')?.textContent.includes('97〜103%'),'調子の倍率の説明なし');
+   check(!document.querySelector('.player-label-legend'),'見方の本体が画面に残っている（設定へ集約）');check(document.querySelector('.label-help-link'),'「?」がない');
    check(document.querySelector('.lineup-roster-list .player-label-type'),'選手評なし');
    check(document.querySelector('.lineup-roster-list [aria-label="武器 ロングフィード"]'),'武器のアイコンなし');
    const label=document.querySelector('.lineup-roster-list .player-label'),bounds=[...label.children].map(x=>x.getBoundingClientRect());
    check(bounds.every(r=>Math.abs(r.top-bounds[0].top)<8),'評・アイコン・調子が一行にない');
-   check(document.querySelector('.lineup-form-hint').textContent.includes('±3%以内'),'調子の影響の目安なし');
+   check(!document.querySelector('.lineup-form-hint'),'調子の説明文が画面に残っている');
    if(view==='lineup-label'){ // ピッチ上のカードに、名字・選手評の略称・特性/武器のアイコンが出る（SHO指摘 C）
      const pins=[...document.querySelectorAll('.team-pitch .player-pin:not(.vacant)')];
      check(pins.length===11,'ピッチ上のカードが11枚でない '+pins.length);
      check(pins.every(b=>b.querySelector('.pin-name')?.textContent.trim()),'ピッチ上のカードに名字がない');
      check(pins.every(b=>/^[攻守]?(スピ|パワ|スタ|テク|頭脳|バ)[A-Z]+$/.test(b.querySelector('.pin-type')?.textContent.trim()||'')),'ピッチ上のカードの選手評の略称が不正 '+pins.map(b=>b.querySelector('.pin-type')?.textContent).join(','));
      check(document.querySelector('.team-pitch .player-pin [aria-label="武器 ロングフィード"]'),'ピッチ上のカードに武器のアイコンがない');
-     check(document.querySelector('.player-label-legend')?.textContent.includes('攻スピLW'),'略称の凡例がない');
-     const rs=pins.map(b=>b.getBoundingClientRect()),pitch=document.querySelector('.team-pitch').getBoundingClientRect();
+          const rs=pins.map(b=>b.getBoundingClientRect()),pitch=document.querySelector('.team-pitch').getBoundingClientRect();
      check(rs.every(r=>r.left>=pitch.left-1&&r.right<=pitch.right+1&&r.top>=pitch.top-1&&r.bottom<=pitch.bottom+1),'ピッチ上のカードがピッチからはみ出す');
      const hit=rs.filter((a,i)=>rs.some((b,j)=>j>i&&a.left<b.right-2&&b.left<a.right-2&&a.top<b.bottom-2&&b.top<a.bottom-2)).length;
      const pairs=[];rs.forEach((a,i)=>rs.forEach((b,j)=>{if(j>i&&a.left<b.right-2&&b.left<a.right-2&&a.top<b.bottom-2&&b.top<a.bottom-2)pairs.push(pins[i].querySelector('.pin-name').textContent+'×'+pins[j].querySelector('.pin-name').textContent);}));

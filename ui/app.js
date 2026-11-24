@@ -29,6 +29,7 @@ import { menuForDay, individualRestPlayers } from '../sim/training.js';
 import {pendingReports,acknowledgeReport,seasonEnded} from '../sim/seasonReview.js';
 import {ReportScreen,SeasonReviewScreen,playTimeLabel} from './seasonReview.js';
 import {PwaStatus} from './pwa.js';
+import {PlayerLabelLegend,LABEL_HELP_EVENT} from './playerLabel.js';
 import {startNextSeason} from '../sim/seasonTransition.js';
 import {schoolKit,matchKits} from '../data/kits.js';
 import {ClubScreen} from './club.js';
@@ -74,6 +75,7 @@ function App() {
     question?.resolve(value); setQuestion(null); confirmDialog.current.close();
   }
   useEffect(() => { if (question) confirmDialog.current.showModal(); }, [question]);
+  useEffect(()=>{const open=()=>{const d=settings.current;if(!d)return;if(!d.open)d.showModal();requestAnimationFrame(()=>d.querySelector('#player-label-help')?.scrollIntoView({block:'start'}));};window.addEventListener(LABEL_HELP_EVENT,open);return()=>window.removeEventListener(LABEL_HELP_EVENT,open);},[]);
   function display(state) { current.current = state; measuredAt.current=performance.now(); setGame(state); }
   async function refresh() {
     const entries = await store.list();
@@ -262,6 +264,7 @@ function App() {
     <dialog ref=${settings} aria-label="設定"><div class="dialog-heading"><h2>設定</h2><button onClick=${()=>settings.current.close()}>閉じる</button></div>
       ${game?html`<p>${slotLabel(activeSlot.current.id)}に自動保存 · プレイ時間 ${playTimeLabel(game.meta.playSec)}</p><div class="actions"><button disabled=${busy} onClick=${()=>saves()}>セーブスロット</button><button disabled=${busy} onClick=${title}>タイトルへ戻る</button></div>`:null}
       <${PwaStatus} busy=${busy} playing=${!!match} onSave=${()=>perform(async()=>{if(current.current)await save(current.current);})}/>
+      <${PlayerLabelLegend}/>
       <small class="muted">配信版の更新：${DEPLOY_TIME}</small>
       ${DEBUG&&game?html`<section class="debug"><h3>開発用</h3><p>保存：${saveMs?.toFixed(1)||'未計測'} ms</p><button disabled=${busy} onClick=${()=>setMessage(checkState(game).join('、')||'整合性チェック：問題なし')}>整合性チェック</button><button disabled=${busy} onClick=${()=>advance(true)}>強制進行</button><p>${message}</p></section>`:null}
     </dialog>

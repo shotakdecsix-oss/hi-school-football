@@ -6,7 +6,7 @@ import {TRAITS} from '../data/traits.js';
 export const formArrow = p => {const n=p?.play?.cond?.form;return !Number.isFinite(n)?'':n>=2?'⬆️':n===1?'↗️':n===0?'➡️':n===-1?'↘️':'⬇️';};
 export const formPercent = p => {const n=p?.play?.cond?.form;return Number.isFinite(n)?100+n:null;};
 const ICONS={run_behind:'🏃',long_shot:'🎯',one_touch:'⚡',hold_ball:'🌀',cut_in:'↪️',long_feed:'🚀',free_kick:'🦵',pk_master:'🥅',long_throw:'🤾',clutch:'🔥',late_hero:'⏱️',big_stage:'🌟',big_stage_weak:'💧',inspire:'📣',body_block:'🛡️'};
-// ピッチ上の小さなカード用の略称。例: 攻撃的スピード系 LW → 攻スピLW。意味は凡例（PlayerLabelLegend）に書く。
+// ピッチ上の小さなカード用の略称。例: 攻撃的スピード系 LW → 攻スピLW。意味は設定の「選手のアイコンと調子の見方」（PlayerLabelLegend）に書く。
 const TYPE_ABBR={'スピード系':'スピ','パワー系':'パワ','スタミナ系':'スタ','テクニック系':'テク','頭脳系':'頭脳','バランス型':'バ'};
 export function playerTypeShort(player) {
   const p=player?.play;if(!p?.ab||!p?.pos)return '';
@@ -30,4 +30,7 @@ export function PlayerLabel({player,name,number=false,short=false,limited=false,
   const type=p?.ab&&p?.pos?playerType(player):'',traits=(p?.traits||player.traits||[]).map(id=>TRAITS.find(t=>t.id===id)).filter(Boolean),arrow=formArrow(player),percent=formPercent(player);
   return html`<span class=${`player-label${short?' player-label-short':''}`}><span class="player-label-name">${number&&p?.no!=null?`${p.no} `:''}${display}</span><span class="player-label-type">${type||'選手評未記録'}</span><span class="player-label-marks">${traits.map(t=>html`<span class="player-label-icon" role="img" aria-label=${`${t.kind==='weapon'?'武器':'特性'} ${t.name}`} title=${`${t.name}：${t.desc}`}>${ICONS[t.id]||'◆'}</span>`)}${noForm?null:arrow?html`<span class="player-label-form" title=${`調子による試合能力の倍率 ${percent}%`} aria-label=${`調子 ${percent}%`}>${arrow}<small>${percent}%</small></span>`:html`<small>調子未記録</small>`}</span></span>`;
 }
-export function PlayerLabelLegend(){return html`<details class="player-label-legend"><summary>選手のアイコンと調子の見方</summary><p>調子による試合開始時の能力補正は通常から±3%以内（97〜103%）です。矢印は5段階、数値は実際の倍率です。疲労・位置適性・気持ちは別に反映され、能力は上限20です。過去の報告に出る評・特性・調子は現在の情報です。</p><p class="player-label-abbr">ピッチ上の略称: 先頭の「攻」「守」は攻撃的・守備的、続く「スピ・パワ・スタ・テク・頭脳」は得意な系統（スピード・パワー・スタミナ・テクニック・頭脳）、「バ」はバランス型、末尾は本職ポジションです。例: 攻スピLW＝攻撃的なスピード系のLW。</p><ul>${TRAITS.map(t=>html`<li><span role="img" aria-label=${t.name}>${ICONS[t.id]||'◆'}</span> ${t.kind==='weapon'?'武器':'特性'}：${t.name} — ${t.desc}</li>`)}</ul></details>`;}
+export const LABEL_HELP_EVENT='open-label-help';
+// 見方の本体は設定ダイアログの1か所だけ。各画面は小さな「?」で開く（app.js が LABEL_HELP_EVENT を受ける）。
+export function LabelHelpLink(){return html`<button type="button" class="label-help-link" aria-label="選手のアイコンと調子の見方（設定を開く）" title="選手のアイコンと調子の見方" onClick=${e=>{e.stopPropagation();window.dispatchEvent(new CustomEvent(LABEL_HELP_EVENT));}}>?</button>`;}
+export function PlayerLabelLegend(){return html`<section class="player-label-legend" id="player-label-help" aria-label="選手のアイコンと調子の見方"><h3>選手のアイコンと調子の見方</h3><p>調子による試合開始時の能力補正は通常から±3%以内（97〜103%）です。矢印は5段階、数値は実際の倍率です。疲労・位置適性・気持ちは別に反映され、能力は上限20です。過去の報告に出る評・特性・調子は現在の情報です。</p><p class="player-label-abbr">ピッチ上の略称: 先頭の「攻」「守」は攻撃的・守備的、続く「スピ・パワ・スタ・テク・頭脳」は得意な系統（スピード・パワー・スタミナ・テクニック・頭脳）、「バ」はバランス型、末尾は本職ポジションです。例: 攻スピLW＝攻撃的なスピード系のLW。</p><ul>${TRAITS.map(t=>html`<li><span role="img" aria-label=${t.name}>${ICONS[t.id]||'◆'}</span> ${t.kind==='weapon'?'武器':'特性'}：${t.name} — ${t.desc}</li>`)}</ul></section>`;}

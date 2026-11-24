@@ -7,7 +7,6 @@ import {PlayerLabelLegend} from '../../ui/playerLabel.js';
 import {TRAITS} from '../../data/traits.js';
 render(html`<main class="coach-screen"><${PlayerLabelLegend}/></main>`,document.querySelector('#app'));
 try{
- document.querySelector('.player-label-legend').open=true;
  await new Promise(r=>setTimeout(r,50));
  const items=[...document.querySelectorAll('.player-label-legend li')];
  if(items.length!==TRAITS.length)throw Error(`項目数 ${items.length}/${TRAITS.length}`);

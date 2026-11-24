@@ -1,5 +1,5 @@
 import {html} from './vendor/preact-htm.js';
-import {PlayerLabel,PlayerLabelLegend} from './playerLabel.js';
+import {PlayerLabel,LabelHelpLink} from './playerLabel.js';
 import {previewOpponent} from '../sim/competitions.js';
 
 // 試合前の「対戦相手」の情報。能力値や隠し値は出さず、選手評・特性・武器の見える範囲だけを出す。
@@ -15,6 +15,6 @@ export function OpponentInfo({state,fixture,setup}) {
     <small class="muted">相手校ごとの陣形・戦術はまだありません。いまは、自校と同じ陣形・標準の指示で戦います（この欄は戦術が入ったときに相手校のものへ替わります）。</small>
     <h4>注目選手（能力が高い3人）</h4>
     <ol class="opponent-notable">${info.notable.map(p=>html`<li><b>${p.pos}</b> <${PlayerLabel} player=${opponentPlayer(p)} name=${`${p.no} ${p.name}`} noForm=${true}/></li>`)}</ol>
-    <${PlayerLabelLegend}/>
+    <${LabelHelpLink}/>
   </section>`;
 }

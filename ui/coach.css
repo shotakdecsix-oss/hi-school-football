@@ -406,3 +406,6 @@ button,select {font-size:11px;}
 .camp-callout p { margin:4px 0 0; font-size:12px; }
 .camp-callout button { flex:none; }
 .action-panel > .camp-callout { grid-column:1 / -1; }
+.club-screen .screen-tabs .match-tabs {flex:1;min-width:0;overflow-x:auto;}
+.club-screen .screen-tabs .match-tabs button {flex:none;min-height:44px;}
+.club-screen .screen-tabs>button {flex:none;}

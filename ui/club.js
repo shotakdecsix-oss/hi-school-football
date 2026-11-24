@@ -13,6 +13,7 @@ import {emptyMatchStats} from '../sim/training.js';
 import {shortComp,goalOptions,chooseGoal,goalProgress} from '../sim/coach.js';
 import {Operations} from './operations.js';
 import {AlumniList} from './alumni.js';
+import {PlayerLabel,PlayerLabelLegend} from './playerLabel.js';
 
 function ClubGoals({state,busy,onChange}) {
   const [editing,setEditing]=useState(false),goal=state.club.coach.goal;
@@ -28,11 +29,11 @@ function ClubGoals({state,busy,onChange}) {
 }
 function GraduateDetail({state,player,onClose}) {
   const stats=officialPlayerStats(state).get(player.id)||emptyMatchStats(),body=player.play.body;
-  return html`<section class="coach-screen"><header class="screen-tabs"><button onClick=${onClose}>‹ 卒業生一覧</button><h2>${player.name.join(' ')}</h2></header>
+  return html`<section class="coach-screen"><header class="screen-tabs"><button onClick=${onClose}>‹ 卒業生一覧</button><h2><${PlayerLabel} player=${player}/></h2></header>
     <div class="screen-body"><div class="person-profile"><${Portrait} player=${player} size=${96}/><div>
       <p>${primaryPosition(player)} · ${careerLabel(player)}</p>${destinationOf(state,player.id)?html`<p>現在の所属 ${destinationOf(state,player.id)}</p>`:null}<p>生年月日 ${birthdayLabel(player.born)}</p><p>${body.h}cm ／ ${body.foot==='left'?'左':'右'}利き</p>
       <p>高校での公式戦通算 ${stats.apps}試合 · ${stats.min}分 · ${stats.g}得点 · ${stats.a}アシスト</p>
-    </div></div><${AlumniList} state=${state} onlyId=${player.id}/><${Radar} player=${player}/><${InteractionHistory} player=${player}/></div></section>`;
+    </div></div><${PlayerLabelLegend}/><${AlumniList} state=${state} onlyId=${player.id}/><${Radar} player=${player}/><${InteractionHistory} player=${player}/></div></section>`;
 }
 function KitSettings({state,busy,onChange}) {
   const kit=schoolKit(state.schools[state.ownSchool],state.ownSchool);
@@ -58,5 +59,5 @@ export function ClubScreen({state,onExport,busy,onRecruit,onChange}) {
   const graduates=Object.values(state.persons).filter(p=>p.status==='graduate').sort((a,b)=>b.life.log.findLast(e=>e[1]==='graduation')[0]-a.life.log.findLast(e=>e[1]==='graduation')[0]||a.id.localeCompare(b.id));
   const years=state.archive.seasons.slice().reverse(),recruits=Object.entries(state.archive.records).filter(([key])=>key.startsWith('recruit:')).map(([,r])=>r).sort((a,b)=>b.year-a.year);
   const items=tab==='年度'?years:tab==='卒業生'?graduates:recruits;
-  return html`<section class="coach-screen"><header class="screen-tabs"><div class="match-tabs">${['年度','目標','卒業生','勧誘結果','ユニフォーム','運営'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>{setTab(t);}}>${t}</button>`)}</div><button onClick=${onRecruit}>視察・勧誘へ</button></header><div class="screen-body">${tab==='運営'?html`<${Operations} state=${state} busy=${busy} onChange=${onChange}/>`:tab==='ユニフォーム'?html`<${KitSettings} state=${state} busy=${busy} onChange=${onChange}/>`:tab==='目標'?html`<${ClubGoals} state=${state} busy=${busy} onChange=${onChange}/>`:tab==='卒業生'?html`<div class="report-member-grid">${items.map(p=>html`<button onClick=${()=>setGraduate(p.id)}><${Portrait} player=${p}/><span><b>${p.name.join(' ')}</b><small>${p.life.log.findLast(e=>e[1]==='graduation')[0]}年度卒 · ${careerLabel(p)}</small>${destinationOf(state,p.id)?html`<small class="alumni-destination">現在の所属 ${destinationOf(state,p.id)}</small>`:null}</span></button>`)}</div>`:html`<div class="fixture-pages">${items.map(r=>html`<article class="compact-fixture"><b>${r.year}年度</b>${tab==='年度'?html`<span>当時の部員 ${r.squad.length}人</span><button onClick=${()=>setSelected(r.year)}>振り返り</button>`:html`<span>声かけ${r.invited.length}人 · 入部${r.joined.length}人 · 他の進路${r.declined.length}人</span>`}</article>`)}</div>`}${tab!=='運営'&&tab!=='目標'&&tab!=='ユニフォーム'&&!items.length?html`<p class="empty-state">年度を終えると、ここに記録が残ります。</p>`:null}</div></section>`;
+  return html`<section class="coach-screen club-screen"><header class="screen-tabs"><div class="match-tabs">${['年度','目標','卒業生','勧誘結果','ユニフォーム','運営'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>{setTab(t);}}>${t}</button>`)}</div><button onClick=${onRecruit}>視察・勧誘へ</button></header><div class="screen-body">${tab==='運営'?html`<${Operations} state=${state} busy=${busy} onChange=${onChange}/>`:tab==='ユニフォーム'?html`<${KitSettings} state=${state} busy=${busy} onChange=${onChange}/>`:tab==='目標'?html`<${ClubGoals} state=${state} busy=${busy} onChange=${onChange}/>`:tab==='卒業生'?html`<${PlayerLabelLegend}/><div class="report-member-grid">${items.map(p=>html`<button onClick=${()=>setGraduate(p.id)}><${Portrait} player=${p}/><span><b><${PlayerLabel} player=${p}/></b><small>${p.life.log.findLast(e=>e[1]==='graduation')[0]}年度卒 · ${careerLabel(p)}</small>${destinationOf(state,p.id)?html`<small class="alumni-destination">現在の所属 ${destinationOf(state,p.id)}</small>`:null}</span></button>`)}</div>`:html`<div class="fixture-pages">${items.map(r=>html`<article class="compact-fixture"><b>${r.year}年度</b>${tab==='年度'?html`<span>当時の部員 ${r.squad.length}人</span><button onClick=${()=>setSelected(r.year)}>振り返り</button>`:html`<span>声かけ${r.invited.length}人 · 入部${r.joined.length}人 · 他の進路${r.declined.length}人</span>`}</article>`)}</div>`}${tab!=='運営'&&tab!=='目標'&&tab!=='ユニフォーム'&&!items.length?html`<p class="empty-state">年度を終えると、ここに記録が残ります。</p>`:null}</div></section>`;
 }

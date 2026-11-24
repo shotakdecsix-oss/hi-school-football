@@ -1,3 +1,4 @@
+import {PlayerLabel,playerLabelText} from './playerLabel.js';
 import {html,useState} from './vendor/preact-htm.js';
 import {campReason,coachAction,isCampDay,playerVoice} from '../sim/clubActivities.js';
 import {actionUsed,recruitingOpen,discoverRecruit,RECRUIT_LIMIT} from '../sim/recruiting.js';
@@ -32,10 +33,10 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
   return html`<main class="coach-screen"><header class="screen-tabs"><h2>行動</h2><span>今日の行動 ${used?'使用済み':'残り1回'}</span></header>
     <div class="screen-body action-panel"><${CampCallout} state=${state} busy=${busy} onChange=${onChange} onNotice=${setNotice}/><section><h3>選手と話す・教える</h3>
       <label>選手 <select value=${player?.id||''} onChange=${e=>{setSelected(e.currentTarget.value);setNotice('');}}>
-        ${roster.map(p=>html`<option value=${p.id}>${p.name.join(' ')} · ${p.grade}年 ${primaryPosition(p)} · ${starsLabel(ratings[p.id].stars)}${isBirthday(p,day)?' · 誕生日':concerns(p)?' · '+dissatisfactionLabel(concerns(p)):''}</option>`)}
+        ${roster.map(p=>html`<option value=${p.id}>${playerLabelText(p)} · ${p.grade}年 ${primaryPosition(p)} · ${starsLabel(ratings[p.id].stars)}${isBirthday(p,day)?' · 誕生日':concerns(p)?' · '+dissatisfactionLabel(concerns(p)):''}</option>`)}
       </select></label>
       ${player?html`<div class="action-conversation"><${Portrait} player=${player} size=${68}/><div>
-        <strong>${player.name.join(' ')} · ${starsLabel(ratings[player.id].stars)}</strong>
+        <strong><${PlayerLabel} player=${player}/> · ${starsLabel(ratings[player.id].stars)}</strong>
         <p>${player.grade}年 · ${primaryPosition(player)} · ${injured(player,day)?'離脱中':fatigueLabel(player.play.cond.fatigue)}</p>
         <small>生年月日 ${birthdayLabel(player.born)}</small>
         <p class="player-voice">${playerVoice(player,day)}</p>

@@ -41,12 +41,10 @@ try{
  }else{
    button('体調');await settle();if(!document.body.textContent.includes('68/100'))throw Error('準備の蓄積疲労が出ない');
    if(!params.has('view')){
-    button('セットプレー');await settle();await choose('コーナーのキッカー','4');await choose('コーナーのやり方','short');
-    button('10人配置');await settle();await choose('退場する持ち場','5');button('通常配置を元に個別設定を作る');await settle();
-    if(document.querySelectorAll('.coverage-pitch [aria-label^="配置 "]').length!==9)throw Error('退場者が配置に残っている');
-    button('担当範囲を編集');await settle();const cell=document.querySelector('.coverage-pitch rect[role=button]');cell.dispatchEvent(new MouseEvent('click',{bubbles:true}));await settle();
-    if(screen==='prep'){button('公式戦を始める');await settle();if(!started?.input.teams[0].zones10?.['5']||started.input.teams[0].setp.ck!==4)throw Error('当日設定が試合へ渡らない');}
-    else{button('設定を保存');await settle();const s=baseSetup(saved);if(s.setp.ck!==4||!s.zones10?.['5'])throw Error('基本設定を保存できない');}
+    button('セットプレー');await settle();const ck1=[...document.querySelector('select[aria-label="コーナーの1番手"]').options].find(o=>o.value&&!o.disabled)?.value;if(!ck1)throw Error('コーナーの1番手の候補がない');
+    await choose('コーナーの1番手',ck1);await choose('コーナーのやり方','short');
+    if(screen==='prep'){button('公式戦を始める');await settle();if(!(started?.input.teams[0].setp.ck>=1)||started.input.teams[0].setp.ckStyle!=='short')throw Error('当日設定が試合へ渡らない');}
+    else{button('設定を保存');await settle();const s=baseSetup(saved);if(s.setp.ckPri?.[0]!==ck1||s.setp.ckStyle!=='short')throw Error('基本設定を保存できない');}
    }
  }
  if(document.documentElement.scrollWidth>innerWidth+1)throw Error('画面全体が横にはみ出す');

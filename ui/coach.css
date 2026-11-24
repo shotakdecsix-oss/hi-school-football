@@ -419,3 +419,13 @@ button,select {font-size:11px;}
 .player-pin .pin-type {color:#bfe3c8;}
 .player-pin .pin-marks {display:flex;gap:1px;align-items:center;justify-content:center;font-size:9px;min-height:11px;}
 .player-label-abbr {font-size:.75rem;}
+
+/* 試合準備「相手」の対戦相手の情報（SHO指摘 D） */
+.opponent-preview {height:auto;min-height:100%;}
+.opponent-info {grid-column:1 / -1;padding:9px 12px;background:#122d20;border:1px solid #aac6a433;border-radius:10px;}
+.opponent-info h3,.opponent-info h4 {margin:4px 0;}
+.opponent-info h4 {font-size:13px;}
+.opponent-tactics {margin:4px 0;} .opponent-tactics b {color:#ffcf33;margin-left:10px;} .opponent-tactics b:first-child {margin-left:0;}
+.opponent-notable {list-style:none;margin:4px 0;padding:0;display:grid;gap:4px;}
+.opponent-notable li {display:flex;gap:8px;align-items:baseline;} .opponent-notable b {min-width:2.2em;color:#ffcf33;}
+.opponent-info small {margin-top:2px;}

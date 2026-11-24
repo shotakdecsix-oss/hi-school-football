@@ -1,6 +1,6 @@
 import {PlayerLabel,playerLabelText} from './playerLabel.js';
 import {html,useState} from './vendor/preact-htm.js';
-import {campReason,coachAction,isCampDay,playerVoice} from '../sim/clubActivities.js';
+import {campReason,coachAction,isCampDay,playerVoice,campName,campWindow} from '../sim/clubActivities.js';
 import {actionUsed,recruitingOpen,discoverRecruit,RECRUIT_LIMIT} from '../sim/recruiting.js';
 import {ownPlayers,isActivePlayer,primaryPosition} from '../sim/players.js';
 import {squadRatings,starsLabel} from '../sim/playerPresentation.js';
@@ -43,9 +43,9 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
       </div></div><${MoodReadout} player=${player} day=${day}/>`:null}
       ${player?html`<${PlayerActions} key=${player.id} player=${player} state=${state} busy=${busy} onChange=${onChange}/>`:null}
       ${player?html`<details><summary>やり取りの履歴</summary><${InteractionHistory} player=${player}/></details>`:null}
-    </section><section><h3>夏合宿</h3>
+    </section><section><h3>${campWindow(state.clock.day)?campName(state.clock.day):'合宿（夏・春）'}</h3>
       <p>3日間の集中練習。全日参加した選手に成長の飛躍の機会があります。</p>
-      <button disabled=${busy||used||!!reason} onClick=${async()=>{if(await onChange(s=>coachAction(s,'camp')))setNotice('夏合宿を手配しました。');}}>夏合宿を始める</button>
+      <button disabled=${busy||used||!!reason} onClick=${async()=>{if(await onChange(s=>coachAction(s,'camp')))setNotice(`${campName(state.clock.day)}を手配しました。`);}}>${campWindow(state.clock.day)?campName(state.clock.day):'合宿'}を始める</button>
       <p>${isCampDay(state,state.clock.day)?`${dateLabel(camp.start)}から合宿中`:reason}</p>
     </section><section><h3>視察・勧誘</h3>
       <button disabled=${!recruitingOpen(state)} onClick=${onRecruit}>視察・勧誘へ</button>

@@ -1,4 +1,4 @@
-// 選手の汗（3D）。体力が減るほど、頭の周りに汗の粒が増える（表示だけ。試合の結果には影響しない）。
+// 選手の汗（3D）。体力が減るほど、頭の上・横に汗の粒が増える（表示だけ。試合の結果には影響しない）。
 // 使い方: const s = makeSweat(T, scene); 毎コマ s.update(dt, sta(22人の体力 0〜1) , (i) => 頭のワールド位置 {x,y,z}, (i) => 描かないか); s.setLevel('on'|'off'); s.dispose()
 export const sweatLevel = (sta) => Math.max(0, Math.min(1, (0.95 - sta) / 0.5)); // 体力 0.92 以上は汗なし・0.37 以下で最大（90分の終盤で 0.5〜0.6 ならほどよく汗）
 const N = 12; // 1人あたりの粒の上限
@@ -27,9 +27,10 @@ export function makeSweat(T, scene) {
         const k = i * N + j, o = 3 * k;
         if (!h || j >= show) { pos[o + 1] = -100; continue; }
         const life = 0.7 + 0.5 * seed[o + 1], age = ((clock / life + seed[o]) % 1), ang = (seed[o] * 6.2832 * 7 + seed[o + 2] * 6.2832) % 6.2832;
-        const r = 0.1 + 0.12 * seed[o + 2] + 0.16 * age * (0.4 + lv);
+        // 追13（SHO「下に垂れてユニフォームが隠れる」）: 頭の上〜横へ飛ばす。上へ跳ね上がって山なりに戻っても頭の高さより下には落とさない（age=1 でも頭の +0.2m）。
+        const r = 0.14 + 0.1 * seed[o + 2] + 0.34 * age * (0.5 + lv);
         pos[o] = h.x + Math.cos(ang) * r; pos[o + 2] = h.z + Math.sin(ang) * r;
-        pos[o + 1] = h.y + 0.06 + 0.07 * seed[o + 1] - age * age * (0.55 + 0.25 * lv); // 頭から飛び散って落ちる
+        pos[o + 1] = h.y + 0.1 + 0.1 * seed[o + 1] + age * 0.62 - age * age * 0.44;
       }
     }
     geo.attributes.position.needsUpdate = true;

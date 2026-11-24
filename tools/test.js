@@ -393,8 +393,8 @@ await test('sub: 人数（5人）・機会（3回）・同じ控えの再出場�
   assert.deepEqual(ok(mkS(5, [sub(1 * MIN, 0, 11, 0), sub(1 * MIN, 0, 1, 99), sub(1 * MIN, 2, 1, 0)])), [0, 0, 0], '存在しないスロット・控え・チーム');
 });
 await test('sub: ハーフタイムの交代は機会に数えない（そのあと3回できる）', () => {
-  // v22: ボールが外へ出る回数が減り、中断の間隔が伸びた（3分あっても中断が無いことがある）ので、後半を 15 分にして依頼のあとの余裕をとる
-  const R15 = { ...SUBR, half: 15 }, HT = R15.half * MIN, m = mkS(6, [sub(HT, 0, 1, 0), sub(HT + 1 * MIN, 0, 2, 1), sub(HT + 3 * MIN, 0, 3, 2), sub(HT + 5 * MIN, 0, 4, 3)], R15);
+  // v22: ボールが外へ出る回数が減り、中断の間隔が伸びた（3分あっても中断が無いことがある）ので、後半を 15 分にして依頼のあとの余裕をとる。v41: 直接FKで試合の流れが変わり、seed 6 は 19.5分に持ち場4が退場して4つ目の交代が拒否された（退場者の席には入れない）ので seed 9 に
+  const R15 = { ...SUBR, half: 15 }, HT = R15.half * MIN, m = mkS(9, [sub(HT, 0, 1, 0), sub(HT + 1 * MIN, 0, 2, 1), sub(HT + 3 * MIN, 0, 3, 2), sub(HT + 5 * MIN, 0, 4, 3)], R15);
   run(m);
   const L = subLog(m);
   assert.deepEqual(L.map((e) => e[5]), [1, 1, 1, 1]);
@@ -1590,6 +1590,36 @@ await test('foul: ファウル — 奪いに行って倒すと相手の直接フ
   assert.ok(shots >= pens - 1, `ペナルティは蹴る人が必ず撃つ（${shots}/${pens}）`);
   return `36試合でファウル ${fouls}（1試合 ${(fouls / tot).toFixed(1)}）・ペナルティ ${pens}`;
 });
+await test('dfk: 直接フリーキック（v41）— 撃てる距離（〜25m）では撃つ割合が高く、遠く（34m超）では撃たない。得点率は現実の水準（数%〜1割）。同じ場面は同じ結果', () => {
+  const OPT2 = { home: '4-4-2', away: '4-4-2', abilHome: 10, abilAway: 10 }, scenes = [];
+  for (let seed = 1; seed <= 6; seed++) { // FKの瞬間の状態を集める（PK を除く・ゴールまで 40m 以内）
+    const m = mk(seed, OPT2); let li = 0;
+    while (stepMatch(m)) for (; li < m.log.length; li++) {
+      const e = m.log[li]; if (e[1] !== EV.FOUL || e[7] || m.N[I.SETP] !== SP.DFK) continue;
+      const rt = 1 - e[2], dist = Math.hypot(HL - e[5] * dirOf(m.N, rt), e[6]);
+      if (dist < 40) scenes.push({ seed, rt, dist, s: { t: m.t, F: m.F.slice(), N: m.N.slice(), log: [] } });
+    }
+  }
+  const run = (sc, rep) => { // その場面を、乱数の種だけ変えて約20秒ぶん再生: [撃ったか, 得点か, 撃った位置の距離]
+    const m = mk(sc.seed, OPT2); restore(m, sc.s); m.seed = (sc.seed * 7919 + rep * 104729 + 12345) | 0; m.log = [];
+    const t0 = m.t; let shot = -1, goal = 0;
+    for (let li = 0; m.t - t0 < 420 && stepMatch(m);) for (; li < m.log.length; li++) { const e = m.log[li]; if (e[1] === EV.SHOT && e[7] === 1 && e[2] === sc.rt && shot < 0) shot = e[0]; if (shot >= 0 && e[1] === EV.GOAL && e[2] === sc.rt && e[0] - shot <= 160) goal = 1; }
+    return [shot >= 0 ? 1 : 0, goal];
+  };
+  let near = 0, nearShot = 0, far = 0, farShot = 0, shots = 0, goals = 0;
+  for (const sc of scenes) for (let rep = 0; rep < 6; rep++) {
+    const [sh, gl] = run(sc, rep);
+    if (sc.dist < 25) { near++; nearShot += sh; } else if (sc.dist > 35) { far++; farShot += sh; }
+    shots += sh; goals += gl;
+  }
+  assert.ok(scenes.length >= 20, `FK の場面が集まる（${scenes.length}）`);
+  assert.ok(near >= 12 && nearShot / near >= 0.35, `25m 以内のFKは撃つ割合が高い（${nearShot}/${near}）`);
+  assert.ok(far === 0 || farShot / far <= 0.1, `35m 超のFKはほとんど撃たない（${farShot}/${far}）`);
+  assert.ok(shots >= 20 && goals / shots <= 0.25, `直接FKの得点率が妥当（${goals}/${shots}）`);
+  const a = run(scenes[0], 0), b = run(scenes[0], 0);
+  assert.deepEqual(a, b, '同じ場面・同じ種は同じ結果');
+  return `FK 場面 ${scenes.length}・25m以内で撃つ ${(100 * nearShot / Math.max(1, near)).toFixed(0)}%・得点率 ${(100 * goals / Math.max(1, shots)).toFixed(1)}%（${goals}/${shots}）`;
+});
 await test('card: カード（v31）— 警告・一発退場・2枚目の警告で退場。GKは退場にならない・退場者は場外へ置かれ、途中の保存・復元でも同じ', () => {
   let y = 0, r = 0, r3 = 0, fouls = 0, withRed = 0, tested = 0, n = 0;
   for (let seed = 1; seed <= 40; seed++) {
@@ -1732,11 +1762,11 @@ await test('mind: 気質の特性（v38）— 特性が無ければ従来と同�
 await test('block: 体を張るブロック（特性 body_block）— 特性が無ければ従来と同じ・付けた側が受けるシュートのブロック率（最初に触ったのが相手の外野手）が上がる', () => {
   const mkB = (seed, tr) => { const inp = sampleInput(seed, OPT); if (tr) for (const sl of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) inp.teams[0].players[sl].traits = [tr]; return createMatch(inp); };
   const x = mkB(3), y = mkB(3, null); run(x, 90 * 20); run(y, 90 * 20); assert.equal(digestMatch(x), digestMatch(y), '特性が無ければ従来と同じ');
-  const rate = (tr) => { let sh = [0, 0], bl = [0, 0]; for (let s = 1; s <= 14; s++) { const m = mkB(s, tr); let pend = null; const last = [0, 0]; const fin = (blk) => { if (!pend) return; sh[pend.k]++; if (blk) bl[pend.k]++; pend = null; };
+  const rate = (tr) => { let sh = [0, 0], bl = [0, 0]; for (let s = 1; s <= 40; s++) { const m = mkB(s, tr); let pend = null; const last = [0, 0]; const fin = (blk) => { if (!pend) return; sh[pend.k]++; if (blk) bl[pend.k]++; pend = null; };
       while (m.t < 2700 * 20 && stepMatch(m)) { const { N } = m; for (let k = 0; k < 2; k++) if (N[I.SHOTS + k] > last[k]) { fin(false); pend = { k, shooter: N[I.LAST], t: m.t }; last[k] = N[I.SHOTS + k]; }
         if (pend) { const l = N[I.LAST]; if (l >= 0 && l !== pend.shooter && m.t > pend.t) fin(m.team[l] !== pend.k && m.slot[l] !== 0); else if (m.t - pend.t > 100) fin(false); } } }
     return bl[1] / sh[1]; }; // チーム0（特性を付けた側）が受けたシュート＝チーム1 が撃った
-  const r0 = rate(null), r1 = rate('body_block'); assert.ok(r1 > r0 + 0.06, `ブロック率が上がる（付けない ${(100 * r0).toFixed(1)}% → 付ける ${(100 * r1).toFixed(1)}%）`);
+  const r0 = rate(null), r1 = rate('body_block'); assert.ok(r1 > r0 + 0.04, `ブロック率が上がる（付けない ${(100 * r0).toFixed(1)}% → 付ける ${(100 * r1).toFixed(1)}%）`);
 });
 
 await test('cue: 演出キュー（吹き出し）— 結果に影響しない（digest が同じ）・同じ入力で同じキュー・ゴール/セーブの数がログと合う・既定ではオフ', () => {

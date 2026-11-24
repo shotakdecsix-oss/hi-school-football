@@ -70,15 +70,17 @@ export function createView3D(canvas, opt = {}) {
 
   // ゴール・コーナーフラッグ
   const postM = own(new T.MeshLambertMaterial({ color: THEME.post }));
-  // ネット: 細い糸の格子（0.12m ごと）を、細かく分割した面に張る。ゴールが決まると揺れる（nets[].shake）。
-  const netTex = own(canvasTex(32, 32, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.moveTo(0, 0); g.lineTo(0, h); g.stroke(); }, true));
-  const netM = own(new T.MeshBasicMaterial({ map: netTex, transparent: true, opacity: Math.min(1, THEME.net + 0.2), side: T.DoubleSide, depthWrite: false, alphaTest: 0.05 }));
+  // ネット: 格子 NET_CELL（0.2m）の糸を、細かく分割した面に張る。ゴールが決まると揺れる（nets[].shake）。
+  // 追10（SHO「ネットがほとんど見えない」）: 以前は 0.12m の細い糸（2/32px）で、遠くでは縮小されて芝に溶けていた。糸を太く・格子を粗く・面にうっすら白を足して、緑の芝の上でも網に見えるようにした。
+  const NET_CELL = 0.2;
+  const netTex = own(canvasTex(32, 32, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffffff'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 2); g.lineTo(w, 2); g.moveTo(2, 0); g.lineTo(2, h); g.stroke(); }, true));
+  const netM = own(new T.MeshBasicMaterial({ map: netTex, transparent: true, opacity: 0.88, side: T.DoubleSide, depthWrite: false, alphaTest: 0.02 }));
   const pg = own(new T.CylinderGeometry(0.06, 0.06, 1, 6));
   const bar = (x, y, z, len, rx) => { const m = new T.Mesh(pg, postM); m.position.set(x, y, z); m.scale.set(1, len, 1); m.rotation.x = rx; scene.add(m); };
   const nets = []; // {e: ゴールの側(-1/1), mesh, base: 元の頂点, pos}
-  const net = (e, w, h, x, y, z, rx, ry) => { // ネット（1面）。格子 0.12m。揺らすために 0.4m ごとに頂点を持つ
+  const net = (e, w, h, x, y, z, rx, ry) => { // ネット（1面）。格子 NET_CELL。揺らすために 0.4m ごとに頂点を持つ
     const g = own(new T.PlaneGeometry(w, h, Math.max(2, Math.round(w / 0.4)), Math.max(2, Math.round(h / 0.4)))), m = new T.Mesh(g, netM), uv = g.attributes.uv.array;
-    for (let i = 0; i < uv.length; i++) uv[i] *= (i % 2 ? h : w) / 0.12;
+    for (let i = 0; i < uv.length; i++) uv[i] *= (i % 2 ? h : w) / NET_CELL;
     m.position.set(x, y, z); m.rotation.set(rx, ry, 0); scene.add(m);
     nets.push({ e, mesh: m, base: Float32Array.from(g.attributes.position.array), pos: g.attributes.position, w, h });
   };

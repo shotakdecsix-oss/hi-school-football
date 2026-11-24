@@ -25,7 +25,8 @@ import { TACTICS, normTactics } from '../data/tactics.js';
 import { STYLES } from '../data/styles.js';
 import { ROLE, FORMATIONS } from '../data/formations.js';
 import { ZONES } from '../data/zones.js';
-import { buildZones, phaseW, ZC, ZNR, zonesMinus, tenZonesTab } from '../engine/zones.js';
+import { buildZones, phaseW, ZC, ZNR, zonesMinus, tenZonesTab, roleZones } from '../engine/zones.js';
+import { ROLES, ROLE_CLS, STD_ROLES, roleOptions, slotKind, resolveRoles, formWithRoles, roleAptitude, roleZoneFit } from '../data/roles.js';
 import { predictShot, planDive, diveVals, diveA, handPos, guessMiss, GD } from '../render/gkdive.js';
 import { ZMAX, tabOk, tabClone, tabOk10, tabTo6, cellsTo6, tabDefault, toggleCell, regionOf, tabText, gridSvg, slotLabel, slotColor, coverage, coverCount, coverLegend } from '../render/zoneedit.js';
 import { tacParams } from '../engine/tactic.js';
@@ -1805,6 +1806,72 @@ await test('ten: 退場時の領域（v34）— 退場者の領域は近い味�
   const sn = snapshot(A); for (let q = 0; q < 300; q++) stepMatch(A); const d1 = digestMatch(A); restore(A, sn); for (let q = 0; q < 300; q++) stepMatch(A);
   assert.equal(digestMatch(A), d1, '退場後の途中の保存→復元→再開が通しと一致');
   return `引き継ぎ: 動いた ${moved}・広がった ${wider}`;
+});
+await test('role: 役割の選択（S1・S2）— 標準の役割は陣形・表と一致・入力の検証・省略/全標準で結果が同じ・指定したときだけ動きが変わる・復元で同じ', () => {
+  // データ: 標準の役割のクラスは陣形と一致（3バックの WB は従来の W）。選べる役割は標準を含み、GK・CB は固定
+  for (const f of Object.keys(FORMATIONS)) {
+    assert.equal(STD_ROLES[f].length, 10, f + ' の標準の役割は10人分');
+    for (let s = 1; s <= 10; s++) {
+      const std = STD_ROLES[f][s - 1], cls = ROLE[ROLE_CLS[std]], fc = FORMATIONS[f][s][2];
+      assert.ok(cls === fc || (std === 'WB' && fc === ROLE.W), `${f} ${s} ${std}: クラスが陣形と一致`);
+      assert.ok(roleOptions(f, s).includes(std), '選べる役割に標準を含む');
+      if (std === 'CB') assert.deepEqual(roleOptions(f, s), ['CB'], 'CB は固定');
+    }
+    const all = {}; STD_ROLES[f].forEach((r, i) => { all[i + 1] = r; });
+    assert.equal(formWithRoles(f, all), FORMATIONS[f], '全部標準なら陣形そのもの');
+    assert.equal(formWithRoles(f, undefined), FORMATIONS[f]); assert.equal(roleZones(f, null, all), null);
+  }
+  // SHO の8組: 標準の役割どうしで行き来できる
+  const can = (f, s, r) => roleOptions(f, s).includes(r);
+  assert.ok(can('4-4-2', 1, 'WB') && can('3-5-2', 4, 'SB') && can('4-3-3', 6, 'CM') && can('4-4-2', 6, 'DM') && can('4-1-4-1', 7, 'AM') && can('4-3-1-2', 8, 'CM'));
+  assert.ok(can('3-5-2', 4, 'SMF') && can('4-4-2', 5, 'WB') && can('4-4-2', 5, 'WG') && can('4-3-3', 8, 'SMF') && can('4-3-3', 8, 'SS') && can('3-4-2-1', 8, 'WG'));
+  assert.ok(can('4-4-1-1', 9, 'CF') && can('4-4-2', 9, 'SS') && can('4-4-1-1', 9, 'AM') && can('4-2-3-1', 8, 'SS'));
+  assert.ok(!can('4-4-2', 1, 'CF') && !can('4-4-2', 9, 'SB') && !can('4-4-2', 2, 'CM'), 'グループをまたぐ・CB を動かすのは不可');
+  // 検証: 不正は例外（createMatch でも）
+  for (const bad of [{ 5: 'XX' }, { 2: 'CM' }, { 1: 'CF' }, { 0: 'CM' }, { 11: 'CM' }, { a: 'CM' }, [], 'WG']) {
+    assert.throws(() => resolveRoles('4-4-2', bad), String(JSON.stringify(bad)));
+    assert.throws(() => { const inp = sampleInput(3, OPT); inp.teams[0].roles = bad; createMatch(inp); });
+  }
+  // 省略・空・全部標準で、試合のチェック値が同じ
+  const dg = (f, roles, n = 2500) => { const inp = sampleInput(4, { home: f, away: f }); if (roles !== null) inp.teams[0].roles = roles; const m = createMatch(inp); run(m, n); return digestMatch(m); };
+  for (const f of ['4-4-2', '3-5-2', '3-4-2-1', '5-4-1']) {
+    const all = {}; STD_ROLES[f].forEach((r, i) => { all[i + 1] = r; });
+    const d0 = dg(f, null); assert.equal(dg(f, {}), d0, f + ' 空'); assert.equal(dg(f, all), d0, f + ' 全部標準');
+  }
+  // 指定すると、その枠だけクラス・持ち場・領域が変わる（4-4-2 の左サイドMF=5 を WG に・CMの6 を AM に）
+  const mk2 = (roles, zones) => { const inp = sampleInput(4, { home: '4-4-2', away: '4-4-2' }); if (roles) inp.teams[0].roles = roles; if (zones === 0) inp.zones = 0; return createMatch(inp); };
+  const B = mk2(null), R = mk2({ 5: 'WG', 6: 'AM' });
+  assert.equal(B.role[5], ROLE.W); assert.equal(R.role[5], ROLE.W, 'WG は W'); assert.equal(R.role[6], ROLE.A, 'AM は A');
+  assert.ok(R.fd[6] > B.fd[6] && R.fd[5] > B.fd[5], '攻めの役割ほど持ち場が前');
+  for (let s = 0; s < 11; s++) if (s !== 5 && s !== 6) assert.equal(R.fd[s], B.fd[s], '他の枠は変わらない');
+  const o = (ph, s) => (ph * 10 + s - 1) * ZC;
+  const diff = new Array(11).fill(0);
+  for (let ph = 0; ph < 6; ph++) for (let s = 1; s <= 10; s++) if (!Array.from(R.zn[0].subarray(o(ph, s), o(ph, s) + ZC)).every((v, c) => v === B.zn[0][o(ph, s) + c])) diff[s]++;
+  for (let s = 1; s <= 10; s++) { if (s === 5 || s === 6) assert.ok(diff[s] >= 3, `変えた枠 ${s} の領域は動く（${diff[s]}/6 局面）`); else assert.equal(diff[s], 0, `他の枠 ${s} の領域は変わらない`); }
+  assert.equal(R.zn[1] !== null && Array.from(R.zn[1]).every((v, i) => v === B.zn[1][i]), true, '相手の表は変わらない');
+  assert.ok(R.zn[0][o(0, 6) ] > B.zn[0][o(0, 6)] - 1e-9 && R.zn[0][o(0, 5)] > B.zn[0][o(0, 5)], '領域の中心が前へ');
+  const R0 = mk2({ 5: 'WG', 6: 'AM' }, 0); assert.equal(R0.zn[0], null); assert.ok(R0.fd[6] > B.fd[6], 'zones:0 でも持ち場の奥行が動く');
+  // 自分の表（teams[k].zones）を渡したときは、その表がそのまま使われる（クラスだけ変わる）
+  const inpC = sampleInput(4, { home: '4-4-2', away: '4-4-2' }); inpC.teams[0].roles = { 5: 'WG' }; inpC.teams[0].zones = ZONES['4-4-2'];
+  const C = createMatch(inpC); assert.deepEqual(Array.from(C.zn[0]), Array.from(B.zn[0]), '自分の表は書き換えない'); assert.equal(C.role[5], ROLE.W);
+  // クラスが変わる例: 3バックの WB(W) を SB にすると S、5バックの WB(S) を SMF にすると W。リスクで残す人（rest）はクラスで決まる
+  assert.equal(createMatch((() => { const i = sampleInput(4, { home: '3-5-2', away: '3-5-2' }); i.teams[0].roles = { 4: 'SB' }; return i; })()).role[4], ROLE.S);
+  assert.equal(createMatch((() => { const i = sampleInput(4, { home: '5-4-1', away: '5-4-1' }); i.teams[0].roles = { 1: 'SMF' }; return i; })()).role[1], ROLE.W);
+  // 動きが変わる（役割を替えた試合は替えない試合と違う）・通しと保存→復元が一致
+  const a = mk2({ 5: 'WG', 6: 'AM' }), b = mk2(null); run(a, 3000); run(b, 3000);
+  assert.notEqual(digestMatch(a), digestMatch(b), '役割を変えると動きが変わる');
+  const sn = snapshot(a); for (let q = 0; q < 400; q++) stepMatch(a); const d1 = digestMatch(a); restore(a, sn); for (let q = 0; q < 400; q++) stepMatch(a);
+  assert.equal(digestMatch(a), d1, '保存→復元→再開が通しと一致');
+  const c = mk2({ 5: 'WG', 6: 'AM' }); run(c, 3400); assert.equal(digestMatch(c), d1, '同じ入力は同じ結果');
+  // 適性（案A）と警告
+  const pos = { GK: 3, CB: 5, LB: 10, RB: 12, DM: 8, CM: 14, AM: 12, LW: 6, RW: 8, FW: 16 };
+  assert.equal(roleAptitude('SB', pos, -1), 10); assert.equal(roleAptitude('SB', pos, 1), 12); assert.equal(roleAptitude('WG', pos, 1), 8);
+  assert.equal(roleAptitude('WB', pos, -1), Math.round(0.6 * 10 + 0.4 * 6)); assert.equal(roleAptitude('SMF', pos, 1), Math.round(0.5 * 8 + 0.5 * 14)); assert.equal(roleAptitude('SS', pos), 14); assert.equal(roleAptitude('CF', pos), 16);
+  const fit0 = roleZoneFit('4-4-2', 9, 'CF'); assert.ok(!fit0.warn && fit0.nearest === 'CF', '標準の表と標準の役割は警告なし');
+  const down = { att: ZONES['4-4-2'].att.map((q) => q.map((c, i) => (i === 8 ? '1b 1c' : c))), def: ZONES['4-4-2'].def.map((q) => q.map((c, i) => (i === 8 ? '1b 1c' : c))) }; // FW を自陣深くへ
+  const fit1 = roleZoneFit('4-4-2', 9, 'CF', down); assert.ok(fit1.warn, 'FW の役割のまま領域を最終ライン付近へ下げると警告'); assert.ok(['DM', 'CM'].includes(fit1.nearest), '近いのは守備的な役割（' + fit1.nearest + '）');
+  const fit2 = roleZoneFit('4-4-2', 9, fit1.nearest, down); assert.ok(fit2.dd < fit1.dd, '近い役割にすると奥行のずれが減る');
+  return '役割 ' + ROLES.length + '種・8組・検証・digest 一致・復元 OK';
 });
 await test('card: 退場者の枠へは交代できない（記録は ok=0）。ほかの枠への交代は通る（v31）', () => {
   const rules = RULES.league; let done = 0;

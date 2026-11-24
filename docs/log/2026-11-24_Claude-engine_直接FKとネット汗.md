@@ -1,6 +1,6 @@
 # 作業メモ: 2026-11-24 Claude(engine) 直接FKのシュート・ゴールネット・汗
 
-- 状態: 完了（本番反映はマージ後に追記）
+- 状態: 完了（PR #64）
 - 担当範囲: engine/decide.js・engine/consts.js（ENGINE_VERSION 41）・render/view3d.js（ネット）・render/sweat.js（汗）・tools/（fk.js・fklab.js・test.js）・docs/・CLAUDE.md
 - ブランチ: ai/claude-engine-fk-net-sweat
 - 目的: 司令塔の依頼。A 3D（追10 ネット・追13 汗を上か横へ。結果は変わらない）／B 直接FK でもっとシュートを選ぶ（追7。結果が変わる）。追23 オフサイド・追27 ヘディングは「保留・再発したら再開」で台帳に記録のみ（着手していない）。

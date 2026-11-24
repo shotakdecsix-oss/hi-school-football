@@ -14,7 +14,7 @@ try{
  const fixture=Object.values(state.matches).find(m=>isOwnMatch(state,m)&&!m.res);
  if(!fixture)throw Error('自校の未消化試合がない');
  // 画面に出す相手は、実際に試合へ出てくる相手と同じ名前・背番号・特性・位置
- const setup=baseSetup(state),prev=previewOpponent(state,fixture,setup.formation);
+ const setup=baseSetup(state),prev=previewOpponent(state,fixture);
  const st={...state,clock:{...state.clock,day:fixture.day}};
  const session=prepareOfficial(st,baseSetup(st),fixture.id);
  const real=session.input.teams[1].players;
@@ -24,7 +24,7 @@ try{
   if(r.ab.some((a,k)=>Math.abs(a-p.ab[k])>1e-9))throw Error(`相手の能力が実際と違う ${p.slot}`);}
  if(prev.notable.length!==3)throw Error('注目選手が3人でない');
  if(prev.notable.some((a,i)=>i&&a.score>prev.notable[i-1].score))throw Error('注目選手が能力順でない');
- const positions=slotPositions(setup.formation);if(prev.players.some((p,i)=>p.pos!==positions[i]))throw Error('位置が陣形と違う');
+ const positions=slotPositions(prev.formation);if(prev.players.some((p,i)=>p.pos!==positions[i]))throw Error('位置が陣形と違う');
  // 画面
  const root=document.querySelector('#app');
  render(html`<${MatchesHub} state=${state} busy=${false} onStart=${()=>{}} onSchedule=${()=>{}} fixtureId=${fixture.id}/>`,root);
@@ -33,7 +33,9 @@ try{
  const items=[...info.querySelectorAll('.opponent-notable li')];if(items.length!==3)throw Error('注目選手が3人出ていない');
  if(!items.every(li=>li.querySelector('.player-label-type')?.textContent.trim()))throw Error('選手評が出ていない');
  if(info.querySelector('.player-label-form')||info.textContent.includes('調子未記録'))throw Error('相手の調子を出している');
- if(!/陣形\s*\S+/.test(info.querySelector('.opponent-tactics').textContent))throw Error('陣形が出ていない');
+ const tt=info.querySelector('.opponent-tactics').textContent;if(!tt.includes(prev.formation)||!tt.includes(prev.styleName))throw Error('相手の陣形・スタイルが出ていない '+tt);
+ if(!info.querySelector('.opponent-instr')?.textContent.includes('主な指示'))throw Error('主な指示が出ていない');
+ if(info.textContent.includes('まだありません'))throw Error('戦術なしの旧注記が残っている');
  if(/[0-9]+\.[0-9]/.test(info.querySelector('.opponent-notable').textContent))throw Error('能力値を出している');
  if(document.documentElement.scrollWidth>innerWidth+1)throw Error('横にはみ出し');
  info.scrollIntoView({block:'center'});

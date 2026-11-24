@@ -15,6 +15,7 @@ import {retireSeniors} from './generation.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { recordTrainingMatch } from './training.js';
 import {opponentTraits} from './traits.js';
+import {schoolTactics} from './schoolTactics.js';
 import {matchAvailable} from './injuries.js';
 import {banOf,recordDiscipline} from './suspensions.js';
 import { venueOf } from './venue.js';
@@ -308,6 +309,8 @@ export function prepareOfficial(state, setup, fixtureId) {
   session.input.seed = hash4(state.meta.seed, PURPOSE.match, hashStr(fixture.id), fixture.day);
   session.input.rules = {...structuredClone(fixture.rules),injury:true};
   session.input.importance = matchImportance(state.comps[fixture.comp], fixture.round);
+  // 相手校ごとの陣形・指示（学校から決まる。保存はしない）。相手の選手は陣形の位置に合わせて作る。
+  const tac = schoolTactics(state, opp); session.input.teams[1].formation = tac.formation; session.input.teams[1].tactics = structuredClone(tac.tactics);
   for (const [i, p] of [...session.input.teams[1].players, ...session.input.teams[1].bench].entries()) {
     p.id = `${opp}-${i}`;
     p.name = opponentName(state,opp,i);
@@ -332,12 +335,12 @@ function opponentTraitIds(state,fixture,opp,i) {
   return opponentTraits(state.meta.seed,`${opp}-${i}:${calendar(fixture.day).season}`,pos,opponentAbilities(state,fixture,i));
 }
 // 試合前に見せる相手の先発11人（名前・背番号・位置・特性・選手評に使う能力）と、能力が高い順の注目選手。能力値そのものは画面に出さない。
-export function previewOpponent(state,fixture,formation='4-4-2') {
-  const opp=opponentId(state,fixture),positions=slotPositions(formation);
+export function previewOpponent(state,fixture) {
+  const opp=opponentId(state,fixture),tac=schoolTactics(state,opp),formation=tac.formation,positions=slotPositions(formation);
   const players=positions.map((pos,i)=>{const ab=opponentAbilities(state,fixture,i,formation);
     return {slot:i,pos,no:i+1,name:opponentName(state,opp,i),ab,traits:opponentTraitIds(state,fixture,opp,i),score:roleAbilityAverage(ab,pos)};});
   const notable=players.slice().sort((a,b)=>b.score-a.score||a.slot-b.slot).slice(0,3);
-  return {school:opp,formation,players,notable};
+  return {school:opp,formation,style:tac.style,styleName:tac.styleName,tactics:tac.tactics,notes:tac.notes,players,notable};
 }
 function opponentAbilities(state,fixture,slot,formation='4-4-2') {
   const school=opponentId(state,fixture),power=state.schools[school].power;
@@ -355,11 +358,11 @@ function opponentAbilities(state,fixture,slot,formation='4-4-2') {
 
 export function previewLineups(state,fixture,setup=baseSetup(state,eligibleFor(state,fixture))) {
   if(!hasStartingEleven(setup.selection))return null;
-  const positions=slotPositions(setup.formation);
+  const positions=slotPositions(setup.formation),opposing=schoolTactics(state,opponentId(state,fixture)).formation,otherPositions=slotPositions(opposing);
   return {
-    positions,
+    positions,otherPositions,
     own:positions.map((pos,i)=>engineAbilities(state.persons[setup.selection[i]],pos)),
-    other:positions.map((_,i)=>opponentAbilities(state,fixture,i,setup.formation))
+    other:otherPositions.map((_,i)=>opponentAbilities(state,fixture,i,opposing))
   };
 }
 

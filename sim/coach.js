@@ -8,6 +8,7 @@ import {isCampDay} from './clubActivities.js';
 import {recordBirthdays} from './birthdays.js';
 import {highSchoolRank} from './playerPresentation.js';
 import {randomInt,PURPOSE} from './rng.js';
+import {schoolTactics} from './schoolTactics.js';
 
 export const coachDefaults=()=>({friendly:'monthly',goal:null});
 export const shortComp=c=>({league:'県L',interhigh:'総体',championship:'選手権',rookie:'新人戦',friendly:'練習試合',national:'全国選手権',winterKanto:'冬の関東予選'}[c?.code]||c?.name||'試合');
@@ -51,6 +52,12 @@ export function competitionProgress(state,comp) {
 const monday=day=>day-(calendar(day).weekday+6)%7;
 const alloc=(s,k)=>`${k}${(s.meta.nextId[k]++).toString(36)}`;
 
+// その週に公式戦がある（トーナメントで勝ち進めば入る日も含む）か
+function weekBusy(s) {
+  const officials=ownFixtures(s).filter(m=>s.comps[m.comp]?.profile);
+  const potential=seasonCompetitions(s).filter(c=>c.kind==='cup'&&c.status!=='complete'&&c.teams.includes(s.ownSchool)&&!officials.some(m=>m.comp===c.id&&m.res&&winnerOf(m)!==s.ownSchool)).flatMap(c=>c.plan.days);
+  return day=>officials.some(o=>monday(o.day)===monday(day))||potential.some(d=>monday(d)===monday(day));
+}
 // 画面の進行/再開/試合完了時に呼ぶ純粋な同期処理。通常の大会モデルは変更しない。
 export function syncCoach(initial) {
   const s=structuredClone(initial),year=calendar(s.clock.day).season;
@@ -59,9 +66,7 @@ export function syncCoach(initial) {
   s.club.coach??=coachDefaults();
   const settings=s.club.coach;
   if(settings.goal&&settings.goal.year!==year){s.archive.records[`goal:${settings.goal.year}`]=settings.goal;settings.goal=null;}
-  const fixtures=ownFixtures(s),officials=fixtures.filter(m=>s.comps[m.comp]?.profile);
-  const potential=seasonCompetitions(s).filter(c=>c.kind==='cup'&&c.status!=='complete'&&c.teams.includes(s.ownSchool)&&!officials.some(m=>m.comp===c.id&&m.res&&winnerOf(m)!==s.ownSchool)).flatMap(c=>c.plan.days);
-  const busyWeek=day=>officials.some(o=>monday(o.day)===monday(day))||potential.some(d=>monday(d)===monday(day));
+  const fixtures=ownFixtures(s),busyWeek=weekBusy(s);
   for(const m of fixtures.filter(m=>m.autoPractice)) {
     if(m.res){s.comps[m.comp].status='complete';continue;}
     const olderFriendly=fixtures.some(o=>o.id!==m.id&&s.comps[o.comp]?.code==='friendly'&&o.day<m.day&&calendar(o.day).year===calendar(m.day).year&&calendar(o.day).month===calendar(m.day).month);
@@ -74,21 +79,59 @@ export function syncCoach(initial) {
   if(day<s.clock.day||day>=dayFromDate(year+1,3,31)||date.season!==year||isWinterBreak(day)||isCampDay(s,day))return s;
   if(busyWeek(day)||ownFixtures(s).some(m=>monday(m.day)===week))return s;
   if(settings.friendly==='monthly'&&ownFixtures(s).some(m=>s.comps[m.comp]?.code==='friendly'&&calendar(m.day).year===date.year&&calendar(m.day).month===date.month))return s;
-  const others=Object.values(s.schools).filter(p=>p.id!==s.ownSchool&&!p.nationalGuest&&Number.isFinite(p.power));
+  const others=Object.values(s.schools).filter(p=>p.id!==s.ownSchool&&!p.nationalGuest&&Number.isFinite(p.power)&&p.power>0);
   if(!others.length)return s;
   const away=practiceOpponent(s,others,day),comp=alloc(s,'c'),id=alloc(s,'m');
   s.comps[comp]={id:comp,code:'friendly',name:'練習試合',kind:'league',season:year,level:0,teams:[s.ownSchool,away],rounds:[[id]],table:[],status:'active'};
   s.matches[id]={id,comp,round:1,day,home:s.ownSchool,away,venue:'練習場',res:null,own:null,rules:{...RULES.league},autoPractice:true};
   return s;
 }
-// 練習試合の相手: 自校に近い強さの学校の中から、直近 PRACTICE_RECENT 回の相手を除いて、日付と保存の種で決める（同じ状態なら同じ相手）。
-// 以前は「強さが最も近い1校」で固定され、毎回同じ相手になっていた。保存形式は変えない（直近の相手は既存の試合記録から数える）。
-export const PRACTICE_POOL=14,PRACTICE_RECENT=4;
+// 練習試合の相手（自動）: 自校との強さの差が PRACTICE_BAND 以内の学校から、強さの順に均等に PRACTICE_POOL 校を候補にし、
+// 直近 PRACTICE_RECENT 回の練習相手を除いて、日付と保存の種で決める（同じ状態なら同じ相手）。
+// 以前は「強さが最も近い1校」で固定され、毎回同じ相手になっていた（追F）。候補は 14校・±2 → 20校・±3（追G）。保存形式は変えない（直近の相手は既存の試合記録から数える）。
+export const PRACTICE_POOL=20,PRACTICE_BAND=3,PRACTICE_RECENT=4;
 export function practiceOpponent(s,others,day){
-  const own=ownStrength(s),near=[...others].sort((a,b)=>Math.abs(a.power-own)-Math.abs(b.power-own)||a.id.localeCompare(b.id)).slice(0,PRACTICE_POOL);
+  const own=ownStrength(s),byPower=[...others].sort((a,b)=>a.power-b.power||a.id.localeCompare(b.id));
+  let band=byPower.filter(p=>Math.abs(p.power-own)<=PRACTICE_BAND);
+  if(band.length<PRACTICE_RECENT+2)band=[...others].sort((a,b)=>Math.abs(a.power-own)-Math.abs(b.power-own)||a.id.localeCompare(b.id)).slice(0,PRACTICE_POOL).sort((a,b)=>a.power-b.power||a.id.localeCompare(b.id));
+  const near=band.length<=PRACTICE_POOL?band:Array.from({length:PRACTICE_POOL},(_,i)=>band[Math.round(i*(band.length-1)/(PRACTICE_POOL-1))]);
   const recent=new Set(ownFixtures(s).filter(m=>s.comps[m.comp]?.code==='friendly').sort((a,b)=>b.day-a.day||b.id.localeCompare(a.id)).slice(0,PRACTICE_RECENT).map(m=>m.home===s.ownSchool?m.away:m.home));
   const pool=near.filter(p=>!recent.has(p.id)),list=(pool.length?pool:near).sort((a,b)=>a.id.localeCompare(b.id));
   return list[randomInt(s.meta.seed,PURPOSE.opponent,day,7001,0,list.length-1)].id;
+}
+// ---- 手動の練習試合（学校の一覧から相手を選ぶ） ----
+// 一覧: 自校以外の学校。強さ（段位）・陣形・スタイルを添える（選手の能力は出さない）。並びは強さが近い順。
+export function practiceCandidates(state) {
+  const own=ownStrength(state);
+  return Object.values(state.schools).filter(p=>p.id!==state.ownSchool&&!p.nationalGuest&&Number.isFinite(p.power)&&p.power>0)
+    .sort((a,b)=>Math.abs(a.power-own)-Math.abs(b.power-own)||a.id.localeCompare(b.id))
+    .map(p=>{const t=schoolTactics(state,p.id);return {id:p.id,name:p.name,rank:highSchoolRank(p.power*10),power:p.power,formation:t.formation,style:t.style,styleName:t.styleName,notes:t.notes};});
+}
+// 組める日: 今日以降で、公式戦・合宿・年末年始の休養にかからず、その週に他の試合がない土曜日（8週先まで）
+export function nextPracticeDay(state) {
+  const s=state,year=calendar(s.clock.day).season,busy=weekBusy(s),fixtures=ownFixtures(s);
+  for(let w=monday(s.clock.day);w<=monday(s.clock.day)+7*8;w+=7){
+    const day=w+5,date=calendar(day);
+    if(day<s.clock.day||day>=dayFromDate(year+1,3,31)||date.season!==year||isWinterBreak(day)||isCampDay(s,day)||busy(day)||fixtures.some(m=>monday(m.day)===w))continue;
+    return day;
+  }
+  return null;
+}
+export function bookPractice(state,schoolId) {
+  if(!practiceCandidates(state).some(c=>c.id===schoolId))throw new Error('練習試合の相手に選べない学校です');
+  const day=nextPracticeDay(state);
+  if(day===null)throw new Error('この先8週間に練習試合を組める土曜日がありません（公式戦・合宿・休養日の週を除く）');
+  const s=structuredClone(state),comp=alloc(s,'c'),id=alloc(s,'m');
+  s.comps[comp]={id:comp,code:'friendly',name:'練習試合',kind:'league',season:calendar(day).season,level:0,teams:[s.ownSchool,schoolId],rounds:[[id]],table:[],status:'active'};
+  s.matches[id]={id,comp,round:1,day,home:s.ownSchool,away:schoolId,venue:'練習場',res:null,own:null,rules:{...RULES.league}};
+  return s;
+}
+// 手動で組んだ（まだ行っていない）練習試合だけ取り消せる。自動の予約は頻度の設定で調整する。
+export function manualPractices(state) { return ownFixtures(state).filter(m=>!m.res&&!m.autoPractice&&state.comps[m.comp]?.code==='friendly').sort((a,b)=>a.day-b.day); }
+export function cancelPractice(state,matchId) {
+  const m=state.matches[matchId];
+  if(!m||m.res||m.autoPractice||state.comps[m.comp]?.code!=='friendly')throw new Error('取り消せる練習試合ではありません');
+  const s=structuredClone(state);delete s.comps[m.comp];delete s.matches[matchId];return s;
 }
 export function changeFriendlyFrequency(state,frequency) {
   if(!['monthly','weekly','none'].includes(frequency))throw new Error('練習試合の頻度が不正です');

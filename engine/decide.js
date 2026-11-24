@@ -35,6 +35,14 @@ const SHOT_A0 = 0.06, SHOT_AW = 0.05;
 const SHT_SG = 1.0, SHT_V = -0.5, SHT_FREE = 0.5;
 // 見込み（位置と能力だけ）が SHOT_MIN 未満の位置からは撃たない（コーナーフラッグ際・遠すぎる位置。SHOの指摘: 絶対に入らない所から撃つ）。ペナルティキックを除く
 const SHOT_MIN = 0.03;
+// 直接フリーキック（v41。追7 SHO「フリーキックは、もっとシュート選択するようにして」）。v40 までは、直接FKで撃ったのは 968本中 1本（16〜35m の 234本は 0本）。通常のプレーと同じ「見込み 0.03 以上」の足切り（25m 超は 0.024 で足切り）と
+// 価値の比べ方（撃つ 0.005〜0.024 対 ゴール前へのパス・クロス 0.022〜0.046）のためで、撃つ価値が常に負けていた。
+// 直す: ①足切りは外し、撃つ価値を「そのFKの得点率（FKC。ボールからゴール中央まで dist m の標準の外野手の実測）× 角度の形 × 能力」にする。止められるだけの位置は価値が低く、自然に撃たなくなる。②DFK_B: フリーで撃てる分の加点（ここを上げるほど撃つ）。
+// ③初速: 近いFKは壁を越すために山なりで遅く（DFK_VA）、遠いほど速い（DFK_VB）。GKの届く範囲は 25m 超だとほぼ全部止めるので、初速が同じだと 16〜20m が 4割・20〜25m がほぼ 0 だった（現実は 約12・7%）。
+const DFK_VA = -6, DFK_VB = 3.5, DFK_D0 = 16, DFK_DW = 8, DFK_MAXD = 34;
+const FKC = [[0, 0.20], [16, 0.20], [20, 0.12], [24, 0.05], [28, 0.012], [34, 0.004], [60, 0.004]]; // 撃つ価値のもとの得点率（ゴール中央までの距離 m）。実測（tools/fklab.js・初速を直したあと）は 16〜25m で約8%・25m超は約0.5% だが、SHO の「もっと撃つ」で 25〜28m を実測より高く置いている（撃つ割合は 20〜25m 45%・25〜30m 10%）
+const DFK_B = 0.012;
+const fkConv = (d) => { for (let q = 1; q < FKC.length; q++) if (d <= FKC[q][0]) { const a = FKC[q - 1], b = FKC[q]; return a[1] + (b[1] - a[1]) * (d - a[0]) / (b[0] - a[0]); } return FKC[FKC.length - 1][1]; };
 // 運ぶ・パスで「いまの位置より良くなる分」は、そのあいだに守備が寄せてコースが塞がれるので割り引く（撃てる位置に近いほど。GAIN_Z0→GAIN_Z1 m で全面的に）。割り引かないと、
 // 撃てる場面でも「もう少し運んでから」「あの味方へ」のほうが得に見えて、撃たずにゴールに近づき続ける（運ぶ=GAIN_KC、パス=GAIN_KP。1 で割り引きなし）
 const GAIN_KC = 0.75, GAIN_KP = 0.9, GAIN_Z0 = 36, GAIN_Z1 = 26;
@@ -453,11 +461,15 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
     // --- シュート ---
     if (!gk && (sp === SP.NONE || sp === SP.DFK)) { // 直接フリーキックからは撃てる
       const dgx = HL - fx, shMin = SHOT_MIN * (inS > 0 ? 1 - 0.4 * inS : 1) * ((trI & TRAIT_BIT.long_shot) ? 0.5 : 1); // 撃つ位置の下限（シュート優先・ミドルを狙うは遠くから撃つ）
-      if (dgx > 0.3 && dgx < 32) {
+      const dfk = sp === SP.DFK; // 直接フリーキック: 足切りなし・撃つ価値は実測の得点率（v41）
+      if (dgx > 0.3 && dgx < (dfk ? DFK_MAXD : 32)) {
         const shtF = 0.4 + 0.06 * shtA, raw = xgAt(dgx, fy) * shtF; // raw = 位置と能力だけの見込み
         const xg0 = shotQ(m, k, dir, fx, fy, aw ? pressureAt(m, x, y, k, aw) : press, shtF, aw) * (isOT ? otSq : 1); // 相手・圧力を織り込んだ見込み
         const xg = xg0 * (SHOT_LO + (SHOT_HI - SHOT_LO) * clamp((raw - SHOT_X0) / SHOT_XW, 0, 1));
-        if (raw >= shMin || sp === SP.PEN) { sb = stBon(false, true); consider(xg * ap.shtK * (1 + K_IN_SH * inS) + ((trI & TRAIT_BIT.long_shot) ? K_TR_LS * clamp((dgx - 16) / 10, 0, 1) : 0) + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); sb = 0; } // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
+        if (dfk) { // 直接FK: 角度の形（正面＝1）× 距離ごとの得点率 × 能力 × 相手・圧力の織り込み。そこへフリーで撃てる加点 DFK_B
+          const dd = Math.sqrt(dgx * dgx + fy * fy), pf = fkConv(dd) * (xgAt(dgx, fy) / xgAt(dgx, 0)) * shtF * (raw > 0 ? xg0 / raw : 0);
+          sb = stBon(false, true); consider((pf + DFK_B) * ap.shtK * (1 + K_IN_SH * inS), 1, -1, HL * dir, 0); sb = 0;
+        } else if (raw >= shMin || sp === SP.PEN) { sb = stBon(false, true); consider(xg * ap.shtK * (1 + K_IN_SH * inS) + ((trI & TRAIT_BIT.long_shot) ? K_TR_LS * clamp((dgx - 16) / 10, 0, 1) : 0) + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); sb = 0; } // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
       }
     }
 
@@ -504,7 +516,8 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
     const sht = shtA;
     const ay = side * (GOAL_HW - Math.max(0.35, 1.7 - 0.08 * sht)) * dir, ax = HL * dir;
     const D = Math.sqrt((ax - x) * (ax - x) + (ay - y) * (ay - y));
-    const v0 = clamp(16 + SHT_V + sht, 18 + SHT_V, 32 + SHT_V), te = D / (v0 * 0.9);
+    const fv = sp === SP.DFK ? DFK_VA + (DFK_VB - DFK_VA) * clamp((D - DFK_D0) / DFK_DW, 0, 1) : 0; // 直接FK: 近いほど山なりで遅く（壁を越す）・遠いほど速く（v41）
+    const v0 = clamp(16 + SHT_V + sht + fv, 18 + SHT_V, 32 + SHT_V + fv), te = D / (v0 * 0.9);
     let vz = clamp((0.9 + 4.9 * te * te - BALL_R) / te, 0.5, 9) + normal4(seed, t, i, 34) * 1.8;
     if (vz < 0) vz = 0;
     kick(m, i, ax, ay, v0, vz, SHT_SG * Math.max(0.045, 0.45 - 0.018 * sht) * (1 + 0.35 * press) * (1 - SHT_FREE * clamp(1 - press / 0.35, 0, 1)) * clamp(D / 18, 0.6, 1.4) * oE, 0.06, 36);

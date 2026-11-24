@@ -429,3 +429,14 @@ button,select {font-size:11px;}
 .opponent-notable {list-style:none;margin:4px 0;padding:0;display:grid;gap:4px;}
 .opponent-notable li {display:flex;gap:8px;align-items:baseline;} .opponent-notable b {min-width:2.2em;color:#ffcf33;}
 .opponent-info small {margin-top:2px;}
+
+/* 相手校の戦術・手動の練習試合 */
+.opponent-instr{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.opponent-instr-item{padding:1px 6px;border-radius:10px;background:rgba(255,255,255,.1);font-size:.8rem}
+.practice-picker{margin-top:16px}
+.practice-tools{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;margin:8px 0}
+.practice-list{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
+.practice-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.6fr) auto;gap:4px 10px;align-items:center;padding:6px 8px;border:1px solid rgba(255,255,255,.14);border-radius:8px}
+.practice-name small,.practice-tac{font-size:.8rem;opacity:.85}
+.practice-booked{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+@media (max-width:560px){.practice-row{grid-template-columns:1fr auto}.practice-tac{grid-column:1/-1;order:3}}

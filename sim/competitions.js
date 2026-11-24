@@ -77,8 +77,24 @@ export function winnerOf(match) {
   if (pk && pk[0] !== pk[1]) return pk[0] > pk[1] ? match.home : match.away;
   return null;
 }
+// 大会が終わったときの優勝・準優勝のお知らせ（自校が敗退していても出す。自校が出る大会だけ）。
+// そのときの日付で受信箱へ入れる（大会ごとに1回）。
+function announceEnd(state, comp) {
+  if (!comp.teams.includes(state.ownSchool) || state.inbox.some(e => e.kind === 'compEnd' && e.params?.comp === comp.id)) return;
+  let champion, runnerUp = null;
+  if (comp.kind === 'league') { champion = comp.table[0]?.[0]; runnerUp = comp.table[1]?.[0] ?? null; }
+  else {
+    champion = comp.champion;
+    const m = state.matches[comp.bracket.at(-1)?.[0]?.match];
+    if (m) runnerUp = champion === m.home ? m.away : m.home;
+  }
+  if (!champion) return;
+  let id; do { id = `e${(state.meta.nextId.e++).toString(36)}`; } while (state.inbox.some(e => e.id === id));
+  state.inbox.push({ id, day: state.clock.day, kind: 'compEnd', params: { comp: comp.id, champion, runnerUp }, need: false, done: false });
+}
 export function settleCompetitions(state) {
   for (const comp of seasonCompetitions(state)) {
+    const wasComplete = comp.status === 'complete';
     if (comp.kind === 'league') {
       const rows = Object.fromEntries(comp.teams.map(id => [id, [id,0,0,0,0,0,0,0]]));
       for (const id of comp.rounds.flat()) {
@@ -99,6 +115,7 @@ export function settleCompetitions(state) {
       else if (winners.length === 1) { comp.status = 'complete'; comp.champion = winners[0]; }
       else cupRound(state, comp, winners);
     }
+    if (!wasComplete && comp.status === 'complete') announceEnd(state, comp);
   }
   ensureWinterCompetitions(state);
 }

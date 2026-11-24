@@ -6,6 +6,7 @@ import {matchTimeLabel,matchTargetTick,sentOffSlots} from '../matchClock.js';
 import {ZONES} from '../../data/zones.js';
 import {serialize,deserialize} from '../save.js';
 import {checkState} from '../check.js';
+import {seedWhere} from './seedSearch.js';
 
 const min=n=>n*1200,rules={half:45,et:15},events=[[min(45),EVENT.ADDED,1,2],[min(47.5),EVENT.HALF,0,0],
   [min(92.5),EVENT.ADDED,2,3],[min(96),EVENT.ET,0,0],[min(112),EVENT.HALF,0,0],[min(128),EVENT.PK,0,0]];
@@ -21,17 +22,23 @@ assert.equal(matchTimeLabel(rules,[[min(45),EVENT.HALF,0,0],[min(90),EVENT.FULL,
 assert.equal(matchTargetTick(rules,{half:2,t:min(48),pend:min(92.5)},50),min(52.5));
 assert.equal(matchTargetTick(rules,{half:1,t:min(46),pend:min(45)},50),Infinity);
 assert.equal(matchTargetTick(rules,{half:3,t:min(97),pend:min(111)},90),min(96));
-const state=newGame(842),input=prepareFriendly(state,baseSetup(state)).input;input.seed=8;
+const state=newGame(842),input=prepareFriendly(state,baseSetup(state)).input;
+// 自校の退場が起きる試合を探す（エンジンの版が変わると、退場が出る試合のシードも変わる）。
+// 条件: 退場者が1人・警告が先に出ている・退場者は持ち場4でない（あとの交代に使う）
+const redOf=seed=>{const i=structuredClone(input);i.seed=seed;const g=new MatchSession(i),r=g.advance(Infinity,{ownRed:true},16);
+  const gone=sentOffSlots(r.events,r.frame.t);
+  return r.stopped===EVENT.CARD&&!r.finished&&gone.length===1&&gone[0]!==4&&r.events.some(e=>e[1]===EVENT.CARD&&e[4]===1)?{g,r,gone:gone[0]}:null;};
+input.seed=seedWhere(30,s=>redOf(s),{label:'自校の退場'});
 const before=structuredClone(input);
-const game=new MatchSession(input);
-assert.throws(()=>game.zones(ZONES[input.teams[0].formation],6),/退場/);
-const red=game.advance(Infinity,{ownRed:true},16);
+const {g:game,r:red,gone:goneSlot}=redOf(input.seed);
+assert.throws(()=>game.zones(ZONES[input.teams[0].formation],goneSlot===6?7:6),/退場/);
 assert.equal(red.stopped,EVENT.CARD);assert.equal(red.finished,false);
-assert.deepEqual(sentOffSlots(red.events,red.frame.t),[9]);
+assert.deepEqual(sentOffSlots(red.events,red.frame.t),[goneSlot]);
 assert.ok(red.events.filter(e=>e[1]===EVENT.CARD&&e[4]===1).length,'警告では停止しない');
 const zones=structuredClone(ZONES[input.teams[0].formation]);zones.def[2][0]='0a 1a';
-assert.throws(()=>game.zones(zones,3),/退場/);assert.throws(()=>game.zones({att:[],def:[]},9),/不正/);
-const changed=game.zones(zones,9);assert.ok(validMatchInput(changed.input));
+const otherSlot=goneSlot===3?5:3;
+assert.throws(()=>game.zones(zones,otherSlot),/退場/);assert.throws(()=>game.zones({att:[],def:[]},goneSlot),/不正/);
+const changed=game.zones(zones,goneSlot);assert.ok(validMatchInput(changed.input));
 game.tactics({pressPower:.5});game.substitute(4,1); // 作り直しても配置変更を失わない
 game.advance(Infinity);
 const result=game.result(),record={own:matchRecord(result)};

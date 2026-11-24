@@ -9,8 +9,15 @@ import {substitutionReadout} from '../matchReadout.js';
 import {serialize,deserialize} from '../save.js';
 import {checkState} from '../check.js';
 import {downAt,applyDownPose} from '../../render/downPose.js';
+import {seedWhere} from './seedSearch.js';
 
-const state=newGame(842),session=prepareFriendly(state,baseSetup(state));session.input.seed=27;
+const state=newGame(842),session=prepareFriendly(state,baseSetup(state));
+// 自校の負傷離脱が最初に起きる試合を探す（エンジンの版が変わると、負傷が出る試合のシードも変わる）。
+// 条件: 最初の負傷が自校の離脱・持ち場4でない・自動の交代で入る控えが 1 番でない（あとで 4番←控え1 を試す）
+const injuryOf=seed=>{const i=structuredClone(session.input);i.seed=seed;const g=new MatchSession(i),f=g.advance(Infinity,{[EVENT.INJURY]:true},16);
+  const h=f.events.find(e=>e[1]===EVENT.INJURY);if(f.stopped!==EVENT.INJURY||!h||h[2]!==0||h[5]!==1||h[3]===4)return false;
+  const v=g.advance(Infinity,{[EVENT.SUB]:true}),a=v.events.find(e=>e[1]===EVENT.SUB&&e[6]===1);return !!a&&a[2]===0&&a[3]===h[3]&&a[4]!==1;};
+session.input.seed=seedWhere(44,injuryOf,{label:'自校の負傷離脱'});
 assert.equal(session.input.rules.injury,true);
 for(const p of [...session.input.teams[0].players,...session.input.teams[0].bench])assert.equal(p.inj,state.persons[p.id].pers.inj);
 const invalid=structuredClone(session.input);invalid.teams[0].players[0].inj=101;assert.equal(validMatchInput(invalid),false);
@@ -47,6 +54,9 @@ assert.equal(rr.current[2].minutes,0);
 assert.deepEqual(matchXg([[1,2,0,1,0,0,0,0,0],[2,2,0,1,.76,0,0,2,.76],[3,9,0,1,1]],40),[.76,0],'xG 0と試合中PKを数え、PK戦を除く');
 assert.deepEqual(matchXg([[1,2,0,1]],39),[null,null]);assert.deepEqual(matchXg([],40),[0,0]);
 const short=structuredClone(session.input);short.teams[0].bench=[];
+// 控えがいない試合で、自校の負傷離脱（交代できない）が起きる試合を探す
+short.seed=seedWhere(session.input.seed,seed=>{const i=structuredClone(short);i.seed=seed;const r=new MatchSession(i).advance(Infinity);
+  return matchInjuries(r.input,r.events).some(x=>x.team===0&&x.noSub);},{label:'控えなしの負傷離脱'});
 const shortGame=new MatchSession(short),shortResult=shortGame.advance(Infinity),shortRows=matchInjuries(shortResult.input,shortResult.events);
 assert.ok(shortRows.some(r=>r.team===0&&r.noSub),'実試合で控え不足の負傷離脱');
 assert.equal(shortResult.events.filter(e=>e[1]===EVENT.SUB&&e[2]===0).length,0);

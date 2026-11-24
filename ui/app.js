@@ -5,6 +5,7 @@ import {todayBreakthrough,acknowledgeBreakthrough} from '../sim/growthTracking.j
 import {BreakthroughPopup} from './breakthroughPopup.js';
 import {BirthdayPopup} from './birthdayPopup.js';
 import {CampOpenPopup} from './campPopup.js';
+import {CompEndPopup} from './compEndPopup.js';
 import {Dashboard} from './dashboard.js';
 import {TacticsScreen} from './tactics.js';
 import {TrainingAnimation} from './trainingPicture.js';
@@ -226,6 +227,7 @@ function App() {
   const breakthrough=!animation&&!match&&todayBreakthrough(game);
   const birthday=!breakthrough&&!pending&&!animation&&!match&&game?.inbox.find(e=>e.kind==='birthday'&&e.day===day&&!e.done);
   const campOpen=!breakthrough&&!birthday&&!pending&&!animation&&!match&&game?.inbox.find(e=>e.kind==='campOpen'&&e.day===day&&!e.done);
+  const compEnd=!breakthrough&&!birthday&&!campOpen&&!pending&&!animation&&!match&&game?.inbox.find(e=>e.kind==='compEnd'&&e.day===day&&!e.done);
   async function dismissCampOpen(plan){
     if(await changeTraining(s=>acknowledgeReport(s,campOpen.id))&&plan)setPage('行動');
   }
@@ -253,6 +255,7 @@ function App() {
       </div>`}
     ${breakthrough?html`<${BreakthroughPopup} key=${breakthrough.id} state=${game} report=${breakthrough} busy=${busy} error=${error} onClose=${()=>changeTraining(s=>acknowledgeBreakthrough(s,breakthrough.id))}/>`:null}
     ${campOpen?html`<${CampOpenPopup} key=${campOpen.id} report=${campOpen} busy=${busy} onClose=${()=>dismissCampOpen(false)} onPlan=${()=>dismissCampOpen(true)}/>`:null}
+    ${compEnd?html`<${CompEndPopup} key=${compEnd.id} state=${game} report=${compEnd} busy=${busy} onClose=${()=>changeTraining(s=>acknowledgeReport(s,compEnd.id))}/>`:null}
     ${birthday?html`<${BirthdayPopup} key=${birthday.id} state=${game} report=${birthday} busy=${busy} onClose=${()=>dismissBirthday()} onAct=${dismissBirthday}/>`:null}
     ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} restCount=${animation.restCount} nextOfficial=${nextOfficialLabel} state=${game} changes=${animation.changes}/>`:null}
     ${summaryId&&game?.matches[summaryId]?.res?html`<${MatchSummary} state=${game} record=${game.matches[summaryId]} onClose=${()=>setSummaryId(null)}/>`:null}

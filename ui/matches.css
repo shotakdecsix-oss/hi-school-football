@@ -196,3 +196,4 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .pk-in{color:#7dff9a}.pk-out{color:#ff8a8a}.pk-wait{color:#8aa}
 .pk-total{flex:none;min-width:1.2em;text-align:right}
 .injury-choice button.cand{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:.15rem;width:100%}.injury-choice .cand-facts,.injury-choice .cand-reason{font-size:12px;opacity:.85}.injury-choice .cand-reason{color:#f0b3a8}
+.comp-end-result{display:grid;gap:.5rem;margin:.75rem 0}.comp-end-result div{display:flex;gap:1rem;align-items:baseline}.comp-end-result dt{min-width:4.5em;color:#ffcf33;font-weight:700}.comp-end-result dd{margin:0}

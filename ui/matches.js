@@ -21,6 +21,7 @@ import {FitnessPlanning} from './fitnessPlanning.js';
 import {usePreference} from './preferences.js';
 import {MatchFitness} from './matchFitness.js';
 import {FatigueBubble} from './fatigueBubble.js';
+import {MatchStatsDialog} from './matchStats.js';
 import {fatigueSuggestion,FATIGUE_LIMIT} from '../sim/fatigueSuggest.js';
 import {banOf,WHY_LABEL} from '../sim/suspensions.js';
 import {matchTimeLabel,matchClockLabel,matchTargetTick,sentOffSlots,periodBreaks} from '../sim/matchClock.js';
@@ -33,7 +34,7 @@ import {importantMatchCue} from './importantMatch.js';
 
 
 export function MatchSummary({state,record,onClose}) {
-  const dialog=useRef(null);
+  const dialog=useRef(null),[statsOpen,setStatsOpen]=useState(false);
   useEffect(()=>{dialog.current.showModal();},[]);
   const input=replayInput(record),sum=record.own?.sum;
   const events=input&&sum?commentary(input,sum.ev).filter(e=>[EVENT.GOAL,EVENT.ET,EVENT.PKK].includes(e.type)):[];
@@ -50,6 +51,8 @@ export function MatchSummary({state,record,onClose}) {
     ${pk?html`<p>PK ${pk.join(' – ')}</p>`:null}
     ${shots?html`<p>シュート ${homeShots} – ${awayShots}</p>`:null}
     <p>xG ${orderedXg.map(n=>n===null?'記録なし':n.toFixed(2)).join(' – ')} <small>各シュートの得点見込みの合計</small></p>
+    ${record.own?.stats&&input?html`<p><button onClick=${()=>setStatsOpen(true)}>詳しいデータ（走行距離・ヒートマップなど）</button></p>`:null}
+    ${statsOpen?html`<${MatchStatsDialog} stats=${record.own.stats} input=${input} names=${[schoolDisplayName(state,record.own.selfAway?record.away:record.home),schoolDisplayName(state,record.own.selfAway?record.home:record.away)]} persons=${state.persons} onClose=${()=>setStatsOpen(false)}/>`:null}
     ${mom?html`<div class="match-award"><${Portrait} player=${face}/><div><b>MOM · <${PlayerLabel} player=${state.persons[mom.player.id]||mom.player}/></b><p>${mom.team===0?'自校':'相手'} · ${slotPositions(input.teams[mom.team].formation)[mom.slot]} · ${mom.goals}得点 ${mom.assists}アシスト ${mom.saves}セーブ ${mom.shots}シュート</p></div></div>`:sum?html`<p>MOM：記録なし</p>`:null}
     ${events.length?html`<ul>${events.map(e=>html`<li>${matchTimeLabel(input.rules,sum.ev,e.t)} ${e.text}</li>`)}</ul>`:!sum?html`<p>この試合の詳しい記録はありません。</p>`:null}
   </dialog>`;
@@ -96,7 +99,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const [error, setError] = useState(''), [status, setStatus] = useState(replay ? '記録を照合中…' : 'キックオフの準備中…');
   const [speed, setSpeed] = useState(10), [stops, setStops] = useState({ [EVENT.HALF]: true });
   const [zoneGone,setZoneGone]=useState(null),seenReds=useRef(new Set());
-  const [dismissed,setDismissed]=useState({}),[calc,setCalc]=useState(false); // 体力交代の提案を「あとで」にした選手（id→tick）・「終了まで計算」中
+  const [statsOpen,setStatsOpen]=useState(false),[dismissed,setDismissed]=useState({}),[calc,setCalc]=useState(false); // 体力交代の提案を「あとで」にした選手（id→tick）・「終了まで計算」中
   const [banner,setBanner]=useState(''),seenBreaks=useRef(new Set());
   const [goalQueue,setGoalQueue]=useState([]),seenEvents=useRef(0),skipping=useRef(false);
   const [preMatchCue,setPreMatchCue]=useState(()=>replay?null:session.preMatchCue);
@@ -247,9 +250,11 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
       </div>
     </aside>
     <footer class="match-bottom"><div role="status" class=${error ? 'error' : 'muted'}>${error || (busy ? '計算・保存中…' : status)}${view?.finished ? html`<br/>計算 ${view.computeMs.toFixed(0)} ms（描画・通信を除く）` : null}</div>
+      ${view?.finished&&view.stats?html`<button onClick=${()=>setStatsOpen(true)}>試合後データ</button>`:!view&&record?.own?.stats?html`<button onClick=${()=>setStatsOpen(true)}>試合後データ</button>`:null}
       ${saved || !view ? html`<button disabled=${busy&&!!view} onClick=${() => { setRunning(false); onClose(saved || replay); }}>戻る</button>` : null}
       ${view?.finished ? !saved ? html`<button class="primary" disabled=${busy} onClick=${saveResult}>結果を保存</button>` : null : html`<button disabled=${busy || !view} onClick=${finishCalculation}>終了まで計算</button><button class="primary" disabled=${!view || busy && !running} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running ? '止める' : '再開'}</button>`}
     </footer>
+    ${statsOpen?html`<${MatchStatsDialog} stats=${view?.stats||record.own.stats} input=${view?.input||replayInput(record)} names=${names} persons=${persons} onClose=${()=>setStatsOpen(false)}/>`:null}
     ${zoneGone!==null&&view?html`<${LiveZones} key=${zoneGone} view=${view} persons=${persons} gone=${zoneGone} busy=${busy} onClose=${()=>setZoneGone(null)} onApply=${async zones=>{const v=await request('zones',{zones,gone:zoneGone},'退場後の配置を変更しました');if(v)setZoneGone(null);}}/>`:null}
     ${injurySlot!==null&&view?html`<div class="injury-choice" role="dialog" aria-label="負傷交代"><h2><${PlayerLabel} player=${persons?.[view.players[0][injurySlot].id]||view.players[0][injurySlot]} name=${`${view.players[0][injurySlot].no}番 ${view.players[0][injurySlot].name}`}/>の負傷交代</h2><p class="injury-slot">負傷した持ち場: <b>${slotPositions(view.input.teams[0].formation)[injurySlot]}</b>（候補はこの位置での適性・能力）<${LabelHelpLink}/></p><p>控えを選択できます。閉じて再開すると自動で交代します。</p>${injuryOptions.map(({bench,reason})=>{const injPos=slotPositions(view.input.teams[0].formation)[injurySlot],p=view.input.teams[0].bench[bench];return html`<button class="cand" disabled=${busy||!!reason} onClick=${async()=>{const v=await request('injurySub',{slot:injurySlot,bench},'負傷交代を決めました');if(v){setInjurySlot(null);setInjuryOptions([]);}}}><${PlayerLabel} player=${persons?.[p.id]||p} name=${`${p.no} ${p.name}`}/><${CandidateFacts} person=${persons?.[p.id]} position=${injPos}/>${reason?html`<small class="cand-reason">${reason}</small>`:null}</button>`;})}<button disabled=${busy} onClick=${()=>{setInjurySlot(null);setInjuryOptions([]);}}>自動に任せる</button></div>`:null}
   </main>`;

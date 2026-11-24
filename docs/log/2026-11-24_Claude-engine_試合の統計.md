@@ -2,7 +2,7 @@
 
 - 状態: 完了（`npm test` 全通過・95件。層ごとの時間 quick 500秒・effects 1432秒）
 - 担当範囲: `engine/stats.js`（新規）、`engine/match.js`・`touchlog.js`・`decide.js`・`brain.js` の呼び出し（`if (m.stats)` の数行）、`tools/test.js`（`stats:` 2本）、`docs/指摘台帳.md`、`CLAUDE.md`
-- ブランチ: `ai/claude-engine-match-stats`
+- ブランチ: `ai/claude-engine-match-stats`（PR #66・本番 READY 8fe8ac2）
 - 目的: SHO 指摘 追25「試合後データに、選手ごとの走行距離・出没ゾーンのヒートマップ・一般的なスタッツを一通り」のうち、エンジン側の「統計を集める部品」。画面・試合後データへの組み込み・保存は別担当。
 - 結果は変わらない: ENGINE_VERSION は 41 のまま・golden 不変（統計の有無でチェック値が一致することを試験で確認）。
 

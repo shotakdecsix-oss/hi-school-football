@@ -1,0 +1,37 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>交代画面の高さ（横向きスマホ）</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/matches.css">
+<div id="app"></div><pre id="result" style="position:fixed;right:0;bottom:0;font-size:9px;background:#000;color:#fff;z-index:99;margin:0;max-width:60vw;white-space:pre-wrap">RUNNING</pre>
+<script type="module">
+import {html,render} from '../../ui/vendor/preact-htm.js';
+import {MatchScreen} from '../../ui/matches.js';
+import {newGame} from '../state.js';
+import {baseSetup,prepareFriendly} from '../friendly.js';
+// ?injury で負傷交代の選択画面、なければ通常の交代タブ。横向きのスマホで選手が6人以上見えること。
+const state=newGame(842),session=prepareFriendly(state,baseSetup(state));session.input.seed=new URLSearchParams(location.search).has('injury')?5:27;
+localStorage.setItem('hsf:ui:match.3d','false');
+const q=new URLSearchParams(location.search),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const until=async fn=>{for(let i=0;i<450;i++){if(fn())return;await wait(100);}throw Error('待機時間超過');};
+const btn=re=>[...document.querySelectorAll('button')].find(b=>re.test(b.textContent.trim())&&!b.disabled);
+const visibleRows=sel=>{const box=document.querySelector(sel.box)?.getBoundingClientRect();if(!box)return -1;return [...document.querySelectorAll(sel.row)].filter(r=>{const b=r.getBoundingClientRect();return b.height>0&&b.top>=box.top-1&&b.bottom<=box.bottom+1&&b.bottom<=innerHeight+1;}).length;};
+try{
+ render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
+ await until(()=>btn(/(再開|止める)$/));
+ let n,info;
+ if(q.has('injury')){
+  const sp=document.querySelector('select[aria-label="再生速度"]');if(sp){sp.value='600';sp.dispatchEvent(new Event('change',{bubbles:true}));}
+  await until(()=>{const w=btn(/再開$/);if(w)w.click();return document.querySelector('.injury-choice button:not([disabled])');});
+  await wait(200);
+  n=visibleRows({box:'.injury-choice',row:'.injury-choice button.cand'});
+  const d=document.querySelector('.injury-choice').getBoundingClientRect();info=`負傷交代 候補の見える数 ${n} / 画面 ${innerWidth}×${innerHeight} 枠 ${Math.round(d.height)}px`;
+ }else{
+  [...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='交代'&&b.offsetParent).click();await wait(300);
+  if(q.has('cards')){document.querySelector('.match-side').insertAdjacentHTML('afterbegin','<div class="match-cards" aria-label="警告と退場"><span><b class="yellow-card">警告</b> 校A 4番 山田</span><span><b class="red-card">退場</b> 校B 5番 佐藤</span><span><b class="yellow-card">警告</b> 校B 9番 鈴木</span></div>');await wait(100);}
+  n=visibleRows({box:'.sub-roster-scroll',row:'.sub-roster-row'});
+  const s=document.querySelector('.sub-roster-scroll')?.getBoundingClientRect();info=`通常交代 出場中の見える数 ${n} / 画面 ${innerWidth}×${innerHeight} 一覧の高さ ${Math.round(s?.height||0)}px`;
+  const rb=document.querySelector('.sub-reserve')?.getBoundingClientRect();if(rb&&rb.bottom>innerHeight+1)throw Error('下のボタンが画面外 '+info);
+ }
+ if(document.documentElement.scrollWidth>innerWidth+1)throw Error('横にはみ出し '+info);
+ if(n<6)throw Error('選手が6人未満 '+info);
+ document.querySelector('#result').textContent='PASS '+info;
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message;}
+</script></html>

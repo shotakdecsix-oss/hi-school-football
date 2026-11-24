@@ -13,7 +13,7 @@ import {Radar,radarValues} from './players.js';
 import {squadRatings,starsLabel} from '../sim/playerPresentation.js';
 import {fatigueLabel} from './playerMood.js';
 import {Portrait} from './portrait.js';
-import {PlayerLabel,PlayerLabelLegend,formArrow} from './playerLabel.js';
+import {PlayerLabel,PlayerLabelLegend,formArrow,playerTypeShort,traitIcons} from './playerLabel.js';
 import {PersonalInstructions} from './personalInstr.js';
 import {SetPieces} from './matchPlans.js';
 import {FitnessPlanning} from './fitnessPlanning.js';
@@ -36,7 +36,7 @@ export function TacticControls({value,onChange,disabled=false}) {
 }
 export function PlayerPin({player,position,selected,onClick,style,stars}) {
   if(!player)return html`<button class="player-pin vacant" style=${style} onClick=${onClick} aria-label=${`${position} 空き枠`}><b>${position}</b><small>空き枠</small></button>`;
-  return html`<button class=${`player-pin ${selected?'selected':''} ${player.play.cond.fatigue>=50?'tired':''}`} style=${style} onClick=${onClick} aria-label=${`${player.play.no} ${player.name.join(' ')} ${position} ${fatigueLabel(player.play.cond.fatigue)} ${Math.round(player.play.cond.fatigue)}/100 調子${formArrow(player)}`}><span><${Portrait} player=${player} size=${34}/><b>${player.play.no}</b></span><small>${formArrow(player)}</small><small class="pin-stars">${starsLabel(stars)}</small><i class="pin-fatigue"><i style=${{width:`${player.play.cond.fatigue}%`}}/></i></button>`;
+  return html`<button class=${`player-pin ${selected?'selected':''} ${player.play.cond.fatigue>=50?'tired':''}`} style=${style} onClick=${onClick} aria-label=${`${player.play.no} ${player.name.join(' ')} ${position} ${fatigueLabel(player.play.cond.fatigue)} ${Math.round(player.play.cond.fatigue)}/100 調子${formArrow(player)}`}><span class="pin-head"><${Portrait} player=${player} size=${28}/><span class="pin-no"><b>${player.play.no}</b><small class="pin-stars">${starsLabel(stars)}</small></span></span><small class="pin-name">${player.name[0]}</small><small class="pin-type">${playerTypeShort(player)}</small><small class="pin-marks">${traitIcons(player).map(t=>html`<span role="img" aria-label=${`${t.kind==='weapon'?'武器':'特性'} ${t.name}`} title=${`${t.name}：${t.desc}`}>${t.icon}</span>`)}${formArrow(player)}</small><i class="pin-fatigue"><i style=${{width:`${player.play.cond.fatigue}%`}}/></i></button>`;
 }
 export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchDay=false}) {
   const [slot,setSlot]=useState(null),[bench,setBench]=useState(false),[swapMode,setSwapMode]=useState(false),[swapFrom,setSwapFrom]=useState(null),[swapNote,setSwapNote]=useState('');

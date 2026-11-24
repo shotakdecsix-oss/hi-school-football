@@ -15,6 +15,16 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .history-row { display: flex; align-items: center; gap: 10px; padding-block: 10px; border-bottom: 1px solid #344b42; }
 .history-row button { margin-left: auto; flex: none; }
 .match-screen { height: 100dvh; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); display: grid; grid-template: 48px minmax(0, 1fr) 64px / minmax(0, 1fr) 256px; gap: 6px; background: #0a1712; }
+.goal-overlay { position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; pointer-events: none; text-align: center; color: white; background: radial-gradient(ellipse, #18291acc 0%, #07130baa 60%, #07130b77 100%); animation: goal-appear .3s ease-out; }
+.goal-overlay > div { display: grid; gap: 4px; padding: 12px 28px; text-shadow: 0 2px 8px #000; }
+.goal-overlay strong { font-size: clamp(38px, 9vw, 80px); line-height: 1; letter-spacing: .09em; }
+.goal-overlay span { font-size: clamp(18px, 4vw, 30px); font-weight: bold; }
+.goal-overlay small { font-size: 17px; }
+.goal-own strong { color: #ffdf65; }
+.goal-away { background: radial-gradient(ellipse, #202a32cc 0%, #071019bb 70%, #07101988 100%); }
+.goal-away strong { color: #d7e2e8; font-size: clamp(32px, 7vw, 60px); }
+@keyframes goal-appear { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .goal-overlay { animation: none; } }
 .match-score { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 0 10px; border-bottom: 1px solid #344b42; white-space: nowrap; }
 .match-score strong { font-size: 20px; font-variant-numeric: tabular-nums; }
 .match-score .named-score { display:flex; align-items:center; justify-content:center; gap:8px; flex:1; min-width:0; }

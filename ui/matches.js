@@ -28,6 +28,7 @@ import {PkBoard} from './pkBoard.js';
 import {LiveZones} from './liveZones.js';
 import {substitutionReadout} from '../sim/matchReadout.js';
 import {matchXg,matchInjuries,INJURY_LABEL} from '../sim/matchEvents.js';
+import {goalNotices} from './goalOverlay.js';
 
 
 export function MatchSummary({state,record,onClose}) {
@@ -96,6 +97,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const [zoneGone,setZoneGone]=useState(null),seenReds=useRef(new Set());
   const [dismissed,setDismissed]=useState({}),[calc,setCalc]=useState(false); // 体力交代の提案を「あとで」にした選手（id→tick）・「終了まで計算」中
   const [banner,setBanner]=useState(''),seenBreaks=useRef(new Set());
+  const [goalQueue,setGoalQueue]=useState([]),seenEvents=useRef(0),skipping=useRef(false);
   const [injurySlot,setInjurySlot]=useState(null),[injuryOptions,setInjuryOptions]=useState([]),seenInjuries=useRef(new Set());
   const [autoWatch,setAutoWatch]=useState(true),[chanceSpeed,setChanceSpeed]=useState(2),[mode3d,setMode3d]=usePreference('match.3d',true,{legacy:'fb3d:on',parse:v=>v==='1'?true:v==='0'?false:null,valid:v=>typeof v==='boolean'});
   const [minute, setMinute] = useState(''), [panel, setPanel] = useState('実況');
@@ -105,8 +107,13 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const [tactics, setTactics] = useState(normTactics(session.input.teams[0].tactics));
   const [subSlot, setSubSlot] = useState(0), [subBench, setSubBench] = useState(0), [saved, setSaved] = useState(replay);
   const client = useRef(null), mounted = useRef(false), locked = useRef(true), latest = useRef(null);
-  function display(v) {
+  function display(v, celebrate = false) {
     latest.current = v; setView(v);
+    if (celebrate && !skipping.current) {
+      const goals = goalNotices(v.input, v.events, seenEvents.current, v.frame.t);
+      if (goals.length) setGoalQueue(q => [...q, ...goals]);
+    }
+    seenEvents.current = v.events.length;
     const freshInjury=v.events.find(e=>e[1]===EVENT.INJURY&&e[2]===0&&e[5]===1&&e[0]>=v.frame.t-1&&!seenInjuries.current.has(e[0]+':'+e[3]));
     if(freshInjury&&!replay){seenInjuries.current.add(freshInjury[0]+':'+freshInjury[3]);setRunning(false);setMax(false);setInjurySlot(freshInjury[3]);}
     const breaks=periodBreaks(v.events,v.frame.t).filter(b=>!seenBreaks.current.has(b[0]));
@@ -120,11 +127,12 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     }
   }
   useEffect(()=>{if(!banner)return;const t=setTimeout(()=>setBanner(''),3500);return()=>clearTimeout(t);},[banner]);
+  useEffect(()=>{if(!goalQueue.length)return;const t=setTimeout(()=>setGoalQueue(q=>q.slice(1)),2200);return()=>clearTimeout(t);},[goalQueue[0]]);
   useEffect(()=>{if(injurySlot===null||!client.current)return;let active=true;client.current.send('injuryOptions',{slot:injurySlot}).then(v=>{if(active)setInjuryOptions(v);}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[injurySlot]);
-  async function request(type, args, text = '') {
+  async function request(type, args, text = '', celebrate = false) {
     if (locked.current) return null;
     locked.current = true; setBusy(true); setError('');
-    try { const v = await client.current.send(type, args); if (mounted.current) { display(v); if (text) setStatus(text); } return v; }
+    try { const v = await client.current.send(type, args); if (mounted.current) { display(v, celebrate); if (text) setStatus(text); } return v; }
     catch (e) { if (mounted.current) { setError(e.message); setRunning(false); } return null; }
     finally { locked.current = false; if (mounted.current) setBusy(false); }
   }
@@ -154,7 +162,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
       const t = view.frame.t, target = minute !== '' ? matchTargetTick(rules,view.frame,+minute) : Infinity;
       const until = Math.min(t + Math.max(1, Math.round(speed * HZ / 20)), target > t ? target : Infinity);
       const liveStops={...stops,ownRed:!replay,ownInjury:!replay};
-      const v = autoWatch?await request('watch',{speed,chanceSpeed,target,stops:liveStops,trail:mode3d?16:0}):await request('advance', { until, stops:liveStops, trail:mode3d?16:0 });
+      const v = autoWatch?await request('watch',{speed,chanceSpeed,target,stops:liveStops,trail:mode3d?16:0},'',true):await request('advance', { until, stops:liveStops, trail:mode3d?16:0 },'',true);
       if (v && (v.stopped || v.finished || v.frame.t === target)) {
         setRunning(false); setStatus(v.finished ? '試合終了' : v.stopped === EVENT.CARD ? '自校の選手が退場しました。外野手1人の退場時は配置を変更できます。' : v.stopped === EVENT.HALF ? 'ハーフタイム。交代・指示を変更できます。' : '区切りで停止しました。');
         if (v.frame.t === target) setMinute('');
@@ -168,9 +176,11 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     return () => { document.removeEventListener('visibilitychange', pause); window.removeEventListener('blur', pause); };
   }, []);
   async function finishCalculation() {
+    skipping.current = true; setGoalQueue([]);
     setRunning(false); setCalc(true); setStatus('終了まで計算中…');
     const v = await request('advance', { until: Infinity, stops: {} }); // 観戦しないので、途中の退場・負傷交代はCPU（自動）に任せる
     if (v) setStatus('試合終了');
+    skipping.current = false;
   }
   async function saveResult() {
     const result = await request('result');
@@ -205,6 +215,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   let pitch = f ? actorsSvg(f, false, { colors: session.colors }) : '';
   if (f) { let i = 0; pitch = pitch.replace(/(<text\b[^>]*>)[^<]*(<\/text>)/g, (_, a, b) => a + view.players[Math.floor(i / 11)][i++ % 11].no + b); }
   return html`<main class=${`match-screen${max?' pitch-max':''}${max&&side?' side-open':''}${panel==='交代'?' substitution-open':''}`}>
+    ${goalQueue.length?html`<div class=${`goal-overlay ${goalQueue[0].team===0?'goal-own':'goal-away'}`} role="status"><div><strong>${goalQueue[0].team===0?'GOAL!':'失点'}</strong><span>${goalQueue[0].name}${goalQueue[0].ownGoal?'（オウンゴール）':''}</span><small>${goalQueue[0].time}</small></div></div>`:null}
     <header class="match-score"><span class="match-title" title=${session.title || '練習試合'}>${replay ? '記録再生' : session.title || '練習試合'}${rules.ko ? '（仮規定）' : ''}</span><strong class="named-score"><span class="score-school" title=${names[0]}><i style=${session.colors?`color:${session.colors[0].shirt}`:null}>●</i> ${names[0]}</span><span>${score[0]} - ${score[1]}</span><span class="score-school" title=${names[1]}>${names[1]} <i style=${session.colors?`color:${session.colors[1].shirt}`:null}>●</i></span></strong><span class="match-clock">${clock} ${f?.added?`（追加${f.added}分）`:''} ${f?.half === 5 ? `${f.pk.join('-')} ` : ''}${view?.finished ? '終了' : running ? view?.chance?'チャンス ×'+view.watchSpeed:'進行中' : '停止'}</span>
       <select aria-label="再生速度" value=${speed} onChange=${e => setSpeed(+e.currentTarget.value)}>${[1, 2, 5, 10, 30, 60, 180, 600].map(n => html`<option value=${n}>×${n}</option>`)}</select></header>
     <section class="match-pitch">${mode3d&&f?html`<${Pitch3D} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${session.colors} venue=${session.venue} players=${view.players} onReplay=${onReplay}/>`:html`<svg viewBox=${VIEWBOX} role="img" aria-label="試合の2Dピッチ" preserveAspectRatio="xMidYMid meet"><g dangerouslySetInnerHTML=${{ __html: pitchSvg() + pitch }} /></svg>`}

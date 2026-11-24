@@ -7,6 +7,7 @@ import {RULES} from '../data/rules.js';
 import {isCampDay} from './clubActivities.js';
 import {recordBirthdays} from './birthdays.js';
 import {highSchoolRank} from './playerPresentation.js';
+import {randomInt,PURPOSE} from './rng.js';
 
 export const coachDefaults=()=>({friendly:'monthly',goal:null});
 export const shortComp=c=>({league:'県L',interhigh:'総体',championship:'選手権',rookie:'新人戦',friendly:'練習試合',national:'全国選手権',winterKanto:'冬の関東予選'}[c?.code]||c?.name||'試合');
@@ -74,12 +75,20 @@ export function syncCoach(initial) {
   if(busyWeek(day)||ownFixtures(s).some(m=>monday(m.day)===week))return s;
   if(settings.friendly==='monthly'&&ownFixtures(s).some(m=>s.comps[m.comp]?.code==='friendly'&&calendar(m.day).year===date.year&&calendar(m.day).month===date.month))return s;
   const others=Object.values(s.schools).filter(p=>p.id!==s.ownSchool&&!p.nationalGuest&&Number.isFinite(p.power));
-  others.sort((a,b)=>Math.abs(a.power-ownStrength(s))-Math.abs(b.power-ownStrength(s))||a.id.localeCompare(b.id));
   if(!others.length)return s;
-  const away=others[0].id,comp=alloc(s,'c'),id=alloc(s,'m');
+  const away=practiceOpponent(s,others,day),comp=alloc(s,'c'),id=alloc(s,'m');
   s.comps[comp]={id:comp,code:'friendly',name:'練習試合',kind:'league',season:year,level:0,teams:[s.ownSchool,away],rounds:[[id]],table:[],status:'active'};
   s.matches[id]={id,comp,round:1,day,home:s.ownSchool,away,venue:'練習場',res:null,own:null,rules:{...RULES.league},autoPractice:true};
   return s;
+}
+// 練習試合の相手: 自校に近い強さの学校の中から、直近 PRACTICE_RECENT 回の相手を除いて、日付と保存の種で決める（同じ状態なら同じ相手）。
+// 以前は「強さが最も近い1校」で固定され、毎回同じ相手になっていた。保存形式は変えない（直近の相手は既存の試合記録から数える）。
+export const PRACTICE_POOL=14,PRACTICE_RECENT=4;
+export function practiceOpponent(s,others,day){
+  const own=ownStrength(s),near=[...others].sort((a,b)=>Math.abs(a.power-own)-Math.abs(b.power-own)||a.id.localeCompare(b.id)).slice(0,PRACTICE_POOL);
+  const recent=new Set(ownFixtures(s).filter(m=>s.comps[m.comp]?.code==='friendly').sort((a,b)=>b.day-a.day||b.id.localeCompare(a.id)).slice(0,PRACTICE_RECENT).map(m=>m.home===s.ownSchool?m.away:m.home));
+  const pool=near.filter(p=>!recent.has(p.id)),list=(pool.length?pool:near).sort((a,b)=>a.id.localeCompare(b.id));
+  return list[randomInt(s.meta.seed,PURPOSE.opponent,day,7001,0,list.length-1)].id;
 }
 export function changeFriendlyFrequency(state,frequency) {
   if(!['monthly','weekly','none'].includes(frequency))throw new Error('練習試合の頻度が不正です');

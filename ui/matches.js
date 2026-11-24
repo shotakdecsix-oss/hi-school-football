@@ -20,6 +20,8 @@ import {SetPieces} from './matchPlans.js';
 import {FitnessPlanning} from './fitnessPlanning.js';
 import {usePreference} from './preferences.js';
 import {MatchFitness} from './matchFitness.js';
+import {FatigueBubble} from './fatigueBubble.js';
+import {fatigueSuggestion,FATIGUE_LIMIT} from '../sim/fatigueSuggest.js';
 import {banOf,WHY_LABEL} from '../sim/suspensions.js';
 import {matchTimeLabel,matchClockLabel,matchTargetTick,sentOffSlots,periodBreaks} from '../sim/matchClock.js';
 import {PkBoard} from './pkBoard.js';
@@ -93,6 +95,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const [error, setError] = useState(''), [status, setStatus] = useState(replay ? '記録を照合中…' : 'キックオフの準備中…');
   const [speed, setSpeed] = useState(10), [stops, setStops] = useState({ [EVENT.HALF]: true });
   const [zoneGone,setZoneGone]=useState(null),seenReds=useRef(new Set());
+  const [dismissed,setDismissed]=useState({}),[calc,setCalc]=useState(false); // 体力交代の提案を「あとで」にした選手（id→tick）・「終了まで計算」中
   const [banner,setBanner]=useState(''),seenBreaks=useRef(new Set());
   const [goalQueue,setGoalQueue]=useState([]),seenEvents=useRef(0),skipping=useRef(false);
   const [injurySlot,setInjurySlot]=useState(null),[injuryOptions,setInjuryOptions]=useState([]),seenInjuries=useRef(new Set());
@@ -174,7 +177,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   }, []);
   async function finishCalculation() {
     skipping.current = true; setGoalQueue([]);
-    setRunning(false); setStatus('終了まで計算中…');
+    setRunning(false); setCalc(true); setStatus('終了まで計算中…');
     const v = await request('advance', { until: Infinity, stops: {} }); // 観戦しないので、途中の退場・負傷交代はCPU（自動）に任せる
     if (v) setStatus('試合終了');
     skipping.current = false;
@@ -192,6 +195,15 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const savedScore = record ? record.own.selfAway ? [record.res.a,record.res.h] : [record.res.h,record.res.a] : [0,0];
   const score = f?.score || savedScore;
   const openSide = p => { setRunning(false); setPanel(p); setSide(true); };
+  // 体力交代の提案: 観戦中だけ（記録再生・終了まで計算・PK戦・交代画面や各ダイアログを開いている間は出さない）。体力が 50% 未満の選手がいるときだけ判定する。
+  const suggestion = view && !replay && !calc && !view.finished && f.half !== 5 && panel !== '交代' && !(max && side) && injurySlot === null && zoneGone === null
+    && Array.from(f.sta || []).slice(0, 11).some(v => v < FATIGUE_LIMIT) ? fatigueSuggestion({ input: view.input, frame: f, events: view.events, persons, dismissed }) : null;
+  async function acceptSuggestion(s) {
+    const was = running; setRunning(false);
+    for (let i = 0; i < 30 && locked.current; i++) await new Promise(r => setTimeout(r, 100)); // 進行中の通信が終わるのを待つ
+    const v = await request('sub', { slot: s.slot, bench: s.bench }, '交代を予約しました。次の中断で入ります。');
+    if (v && was) { setRunning(true); setStatus('観戦中'); }
+  }
   const canIntervene = !!view && !running && !busy && !view.finished && f.half !== 5 && !replay;
   const clock=f?matchClockLabel(rules,view.events,f.t,f):'―';
   const names=[session.homeName||'自校',session.awayName||'相手'];
@@ -210,6 +222,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
       ${f?html`<button class="pitch-mode" aria-label=${mode3d?'2D表示に切り替え':'3D表示に切り替え'} onClick=${()=>{const n=!mode3d;setMode3d(n);}}>${mode3d?'2D':'3D'}</button>`:null}
       ${f?html`<button class="pitch-full" aria-label=${max?'画面最大を終了':'ピッチを画面最大にする'} onClick=${()=>toggleMax(!max)}>${max?'縮小':'⛶'}</button>`:null}
       ${max&&f?html`<div class="pitch-max-bar"><strong class="named-score"><span class="score-school" title=${names[0]}>${names[0]}</span><span>${score[0]} - ${score[1]}</span><span class="score-school" title=${names[1]}>${names[1]}</span></strong><small>${clock}</small>${view&&!view.finished?html`<select aria-label="再生速度" value=${speed} onChange=${e => setSpeed(+e.currentTarget.value)}>${[1, 2, 5, 10, 30, 60, 180, 600].map(n => html`<option value=${n}>×${n}</option>`)}</select><button class="primary" disabled=${busy&&!running} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running?'⏸ 止める':'▶ 再開'}</button>${!replay?html`<button onClick=${()=>openSide('交代')}>交代</button><button onClick=${()=>openSide('指示')}>指示</button>`:null}<button onClick=${()=>openSide('実況')}>☰</button><button disabled=${busy} onClick=${finishCalculation}>⏭ 終了まで</button>`:null}${view?.finished?html`${!saved?html`<button class="primary" disabled=${busy} onClick=${saveResult}>結果を保存</button>`:null}${saved?html`<button disabled=${busy} onClick=${() => { setRunning(false); onClose(saved || replay); }}>戻る</button>`:null}`:null}</div>`:null}
+      ${suggestion?html`<${FatigueBubble} suggestion=${suggestion} view=${view} persons=${persons} busy=${busy&&!running} onAccept=${acceptSuggestion} onLater=${s=>setDismissed(d=>({...d,[s.outId]:f.t}))}/>`:null}
       ${banner?html`<div class="period-banner" role="status">${banner}</div>`:null}
       ${f&&view&&(f.half===5||view.events.some(e=>e[1]===9&&e[0]<=f.t))?html`<${PkBoard} events=${view.events} tick=${f.t} names=${names} colors=${session.colors}/>`:null}
       ${f?.own >= 0 ? html`<div class="ball-holder">ボール保持：${view.players[Math.floor(f.own / 11)][f.own % 11].no} ${view.players[Math.floor(f.own / 11)][f.own % 11].name}</div>` : null}

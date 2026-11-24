@@ -81,3 +81,4 @@ dialog::backdrop { background: #0009; }
 .player-label .player-label-form small{display:inline;white-space:nowrap}
 .lineup-form-hint{font-size:12px}.sub-row-name{display:block}.injury-choice button{max-width:100%;overflow-x:auto}.substitution-panel .player-label-legend summary{min-height:24px}
 @media(max-width:750px){.match-screen .sub-workbench{grid-template-columns:minmax(280px,1fr) minmax(0,1fr)}.match-screen .sub-comparison{display:block}.match-screen .sub-player-card{margin-bottom:6px}.compact-candidates .candidate-radar{width:90px;height:78px}}
+.lineup-swap-note{margin:.25rem 0;padding:.4rem .6rem;background:#2a3d12;border:1px solid #e8c95f;border-radius:6px;font-size:13px}.lineup-roster-list button[aria-pressed=true],.bench-grid button[aria-pressed=true]{outline:2px solid #ffcf33}

@@ -39,7 +39,9 @@ try{
    button('相手');await settle();if(document.querySelectorAll('.match-fitness-row').length!==11)throw Error('相手の体力が出ない');
    button('停止');await settle();if(!document.querySelector('select[aria-label="指定時間（分）"]'))throw Error('指定時間が選択式でない');
  }else{
-   button('体調');await settle();if(!document.body.textContent.includes('68/100'))throw Error('準備の蓄積疲労が出ない');
+   // 体調の確認は、試合準備（prep）では「体調」タブ、戦術画面ではスタメンの配置図の選手（疲労の表示）で行う（#33で戦術画面から体調タブを外した）
+   if(screen==='prep'){button('体調');await settle();if(!document.body.textContent.includes('68/100'))throw Error('準備の蓄積疲労が出ない');}
+   else if(![...document.querySelectorAll('.player-pin')].some(b=>b.getAttribute('aria-label')?.includes('68/100')))throw Error('スタメンの疲労が出ない');
    if(!params.has('view')){
     button('セットプレー');await settle();const ck1=[...document.querySelector('select[aria-label="コーナーの1番手"]').options].find(o=>o.value&&!o.disabled)?.value;if(!ck1)throw Error('コーナーの1番手の候補がない');
     await choose('コーナーの1番手',ck1);await choose('コーナーのやり方','short');

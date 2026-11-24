@@ -39,7 +39,7 @@ export function PlayerPin({player,position,selected,onClick,style,stars}) {
   return html`<button class=${`player-pin ${selected?'selected':''} ${player.play.cond.fatigue>=50?'tired':''}`} style=${style} onClick=${onClick} aria-label=${`${player.play.no} ${player.name.join(' ')} ${position} ${fatigueLabel(player.play.cond.fatigue)} ${Math.round(player.play.cond.fatigue)}/100 調子${formArrow(player)}`}><span><${Portrait} player=${player} size=${34}/><b>${player.play.no}</b></span><small>${formArrow(player)}</small><small class="pin-stars">${starsLabel(stars)}</small><i class="pin-fatigue"><i style=${{width:`${player.play.cond.fatigue}%`}}/></i></button>`;
 }
 export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchDay=false}) {
-  const [slot,setSlot]=useState(null),[bench,setBench]=useState(false);
+  const [slot,setSlot]=useState(null),[bench,setBench]=useState(false),[swapMode,setSwapMode]=useState(false),[swapFrom,setSwapFrom]=useState(null),[swapNote,setSwapNote]=useState('');
   const [order,setOrder]=usePreference('lineup.order','学年'),[minApt,setMinApt]=usePreference('lineup.minApt',1);
   const {selection,formation}=setup;
   const roster=ownPlayers(state).filter(isActivePlayer),ratings=squadRatings(roster);
@@ -58,6 +58,18 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   const reserves=selection.slice(11).filter(Boolean).length;
 
   function recommend(mode){onChange({...setup,selection:automaticLineup(state,formation,eligible,mode)});}
+  // 選手同士の入れ替え（先発どうし・先発と控え）。1人目→2人目の順にタップ。入れ替えた先の適性をすぐ示す。
+  function tap(i){
+    if(!swapMode){setSlot(i);return;}
+    if(swapFrom===null){setSwapFrom(i);setSwapNote('');return;}
+    if(swapFrom===i){setSwapFrom(null);return;}
+    const next=Array.from({length:18},(_,n)=>selection[n]??null);
+    [next[swapFrom],next[i]]=[next[i],next[swapFrom]];
+    const where=n=>n<11?positions[n]:`控え${n-10}`,moved=(n,id)=>{const p=state.persons[id];return p?`${p.name.join(' ')}→${where(n)}${n<11?`（適性 ${p.play.pos[positions[n]]}/20）`:''}`:`${where(n)}は空き枠`;};
+    setSwapNote(`入れ替えました: ${moved(swapFrom,next[swapFrom])} / ${moved(i,next[i])}`);
+    onChange({...setup,selection:next});setSwapFrom(null);
+  }
+  function toggleSwap(){setSwapMode(!swapMode);setSwapFrom(null);setSwapNote('');setSlot(null);}
   function select(id){
     const next=Array.from({length:18},(_,i)=>selection[i]??null);
     if(id){
@@ -75,14 +87,15 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
       ${matchDay?html`<button disabled=${busy} onClick=${()=>recommend('experience')}>調整・経験を優先</button>`:null}
       <button disabled=${busy||!selection.some(Boolean)} onClick=${()=>onChange({...setup,selection:Array(18).fill(null)})}>全枠を空にする</button>
       <small>スタメン ${starters.length}/11${average===null?'':` · 平均 ${average.toFixed(1)}`}</small>
+      <button aria-pressed=${swapMode} disabled=${busy} onClick=${toggleSwap}>${swapMode?'入れ替えを終える':'選手を入れ替える'}</button>
       <button aria-pressed=${bench} onClick=${()=>setBench(!bench)}>${bench?'スタメンへ':`控え ${reserves}/7`}</button>
     </div>
-    <small class="lineup-form-hint">調子の試合能力補正は±3%以内（97〜103%）。疲労・適性は別に反映</small><${PlayerLabelLegend}/><${FormationFamiliarity} state=${state} setup=${setup}/>
+    ${swapMode?html`<p class="lineup-swap-note" role="status">${swapFrom===null?'入れ替える1人目の枠をタップ':`${state.persons[selection[swapFrom]]?.name.join(' ')||'空き枠'}（${swapFrom<11?positions[swapFrom]:`控え${swapFrom-10}`}）と入れ替える相手をタップ`}${swapNote?html`<br/>${swapNote}`:''}</p>`:null}<small class="lineup-form-hint">調子の試合能力補正は±3%以内（97〜103%）。疲労・適性は別に反映</small><${PlayerLabelLegend}/><${FormationFamiliarity} state=${state} setup=${setup}/>
     ${bench?html`<div class="bench-grid">${Array.from({length:7},(_,i)=>{
       const p=state.persons[selection[11+i]];
-      return html`<button onClick=${()=>setSlot(i+11)}>${p?html`<${Portrait} player=${p}/><span><${PlayerLabel} player=${p} number=${true}/> ${starsLabel(ratings[p.id].stars)}<small>${primaryPosition(p)} · ${p.grade}年 · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100</small></span>`:html`<span>控え${i+1} · 空き枠</span>`}</button>`;
-    })}</div>`:html`<div class="lineup-roster-list" aria-label="先発選手一覧">${selection.slice(0,11).map((id,i)=>{const p=state.persons[id];return html`<button onClick=${()=>setSlot(i)}><b>${positions[i]}</b>${p?html`<${PlayerLabel} player=${p} number=${true}/>`:'空き枠'}</button>`;})}</div><div class="lineup-pitch-scroll"><div class="team-pitch" aria-label="スタメンの配置"><div class="pitch-markings"></div><span class="attack-direction">攻める向き →</span>
-      ${FORMATIONS[formation].map(([depth,side],i)=>html`<${PlayerPin} player=${state.persons[selection[i]]} position=${positions[i]} stars=${ratings[selection[i]]?.stars} selected=${slot===i} onClick=${()=>setSlot(i)} style=${{left:`${i===0?6:8+depth*83}%`,top:`${50+side*44}%`}}/>`)}
+      return html`<button aria-pressed=${swapFrom===i+11} onClick=${()=>tap(i+11)}>${p?html`<${Portrait} player=${p}/><span><${PlayerLabel} player=${p} number=${true}/> ${starsLabel(ratings[p.id].stars)}<small>${primaryPosition(p)} · ${p.grade}年 · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100</small></span>`:html`<span>控え${i+1} · 空き枠</span>`}</button>`;
+    })}</div>`:html`<div class="lineup-roster-list" aria-label="先発選手一覧">${selection.slice(0,11).map((id,i)=>{const p=state.persons[id];return html`<button aria-pressed=${swapFrom===i} onClick=${()=>tap(i)}><b>${positions[i]}</b>${p?html`<${PlayerLabel} player=${p} number=${true}/>`:'空き枠'}</button>`;})}</div><div class="lineup-pitch-scroll"><div class="team-pitch" aria-label="スタメンの配置"><div class="pitch-markings"></div><span class="attack-direction">攻める向き →</span>
+      ${FORMATIONS[formation].map(([depth,side],i)=>html`<${PlayerPin} player=${state.persons[selection[i]]} position=${positions[i]} stars=${ratings[selection[i]]?.stars} selected=${slot===i||swapFrom===i} onClick=${()=>tap(i)} style=${{left:`${i===0?6:8+depth*83}%`,top:`${50+side*44}%`}}/>`)}
     </div></div><p class="pitch-caption">番号の枠か上の一覧をタップして選手を選ぶ · 下の棒＝疲労</p>`}
     ${slot!==null?html`<div class="roster-picker">
       <header><strong>${editingStarter?position:`控え${slot-10}`}の候補</strong>

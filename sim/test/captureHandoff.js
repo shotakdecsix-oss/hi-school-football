@@ -8,7 +8,7 @@ const cases=page==='trainingVisuals'?[['screen',667,375,''],['screen-pc',1280,80
 let failures=0;
 if(page==='v39Handoff')cases.splice(0,cases.length,...['live','red','added','miss','camp','camp-home','camp-out','camp-popup'].flatMap(view=>[[view,667,375,`?view=${view}`],[view+'-pc',1280,800,`?view=${view}`]]));
 if(page==='v40Handoff')cases.splice(0,cases.length,...['injury','auto-sub','no-sub','summary','down','up','replay','switch'].flatMap(view=>[[view,667,375,`?view=${view}`],[view+'-pc',1280,800,`?view=${view}`]]));
-if(page==='injuryManual')cases.splice(0,cases.length,['mobile',667,375,''],['pc',1280,800,''],['no-sub',667,375,'?no-sub']);
+if(page==='injuryManual')cases.splice(0,cases.length,['mobile',667,375,''],['pc',1280,800,''],['no-sub',667,375,'?no-sub'],['finish',667,375,'?finish']);
 if(page==='finance')cases.splice(0,cases.length,['mobile',667,375,''],['pc',1280,800,'']);
 for(let n=0;n<100;n++){
   try{await fetch('http://127.0.0.1:9337/json/version');break;}

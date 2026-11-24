@@ -19,6 +19,12 @@ export function Fitness({ value, detailed = false, compact = false }) {
     ${detailed ? value ? html`<dl class="sub-effects"><div><dt>最高速度</dt><dd>${value.speed}%</dd></div><div><dt>加速</dt><dd>${value.acceleration}%</dd></div></dl><small class="muted">体力100%時の上限との比較。消耗で判断・精度・守備も低下します。</small>` : html`<small>体力情報を取得できませんでした</small>` : null}
   </div>`;
 }
+// 負傷交代など、候補を選ぶ場面の1行説明: 本職・その位置の適性・その位置で大事な能力3つ（選手ラベルが出さないぶんだけ）
+export function CandidateFacts({ person, position }) {
+  if (!person) return html`<small class="cand-facts">能力情報なし</small>`;
+  const keys = (roleAbilityKeys(position) || []).slice(0, 3);
+  return html`<small class="cand-facts">本職 ${primaryPosition(person)} · ${position}適性 ${person.play.pos?.[position] ?? '―'}/20 · ${keys.map(k => `${ABILITY_LABELS[k]} ${(person.play.ab[AB[k]] / 10).toFixed(1)}`).join(' · ')}</small>`;
+}
 function PlayerCard({ row, person, rating, position, title, onChoose, stats }) {
   if (!row) return html`<section class="sub-player-card"><h3>${title}</h3><p>選べる選手がいません</p></section>`;
   const p = row.player, main = person ? primaryPosition(person) : '―';

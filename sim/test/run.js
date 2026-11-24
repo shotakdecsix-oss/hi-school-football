@@ -138,6 +138,7 @@ await import('./engineHandoff.js');
 await import('./v39Handoff.js');
 await import('./v40Handoff.js');
 await import('./injuryManual.js');
+await import('./uiFix3.js');
 await import('./finance.js');
 await import('./traits.js');
 await import('./playerLabel.js');

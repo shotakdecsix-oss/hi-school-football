@@ -26,6 +26,30 @@ export function matchTimeLabel(rules, events, tick, frame = null) {
     ? `${base + duration / MINUTE}+${plain(elapsed - duration)}` : plain(base * MINUTE + elapsed);
 }
 
+// 区間の名前（時計の前に付ける）。延長突入・PK戦が時計だけでは分からない、というSHOの指摘。
+const PERIOD_NAMES = { 1: '前半', 2: '後半', 3: '延長前半', 4: '延長後半', 5: 'PK戦' };
+export function matchPeriodName(events, tick, frame = null) {
+  if (events.some(e => e[1] === 5 && e[0] <= tick)) frame = null; // matchTimeLabel と同じ（終了後は記録から）
+  return PERIOD_NAMES[frame?.half || periodAt(events, tick).half] || '';
+}
+// 時計つきの表示。PK戦は時計がないので名前だけ。
+export function matchClockLabel(rules, events, tick, frame = null) {
+  const name = matchPeriodName(events, tick, frame), time = matchTimeLabel(rules, events, tick, frame);
+  return name === 'PK戦' ? name : `${name} ${time}`;
+}
+
+// PK戦の1本ごとの結果。[自校側の列, 相手側の列]。1=入った 0=外れ 2=GKが止めた（表示は入った○・入らない×）。
+export function pkKicks(events, tick = Infinity) {
+  const kicks = [[], []];
+  for (const e of events) if (e[1] === 9 && e[0] <= tick && (e[2] === 0 || e[2] === 1)) kicks[e[2]].push(e[4]);
+  return kicks;
+}
+
+// 延長戦・PK戦に入った切れ目（短いバナーを出す対象）。[tick, 文言]
+export function periodBreaks(events, tick = Infinity) {
+  return events.filter(e => (e[1] === 7 || e[1] === 8) && e[0] <= tick).map(e => [e[0], e[1] === 7 ? '延長戦に入ります' : 'PK戦に入ります']);
+}
+
 export function sentOffSlots(events, tick, team = 0) {
   return [...new Set(events.filter(e => e[0] <= tick && e[2] === team && (e[1] === 14 && (e[4] === 2 || e[4] === 3) || e[1] === 17 && e[5] === 2)).map(e => e[3] - team * 11))];
 }

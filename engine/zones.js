@@ -1,6 +1,7 @@
 // ゾーン配置（v21。v23 で 5×10 → 5×6）: data/zones.js の升の表を、エンジンが使う数値（領域の中心・範囲）にする。入力から決まる値（状態ではない）。
 // 升は 5レーン × 6行（1行 17.5m・1レーン 13.6m）。2行ずつで自陣・中盤・敵陣の3分の1。領域 = 選手の升の集まりの外側の四角、中心 = 升の中心の平均。
 import { ZONES } from '../data/zones.js';
+import { resolveRoles } from '../data/roles.js';
 import { HL, HW } from './consts.js';
 
 export const ZNR = 6; // 行の数（自陣ゴールライン側が 0）
@@ -108,6 +109,25 @@ export function tenZonesTab(name, custom, gone) {
     const o = ((side * 3 + q) * 10 + s) * ZC; let ch = false;
     for (let c = 0; c < ZC; c++) if (Math.abs(Z1[o + c] - Z0[o + c]) > 1e-9) ch = true;
     if (ch) out[side === 0 ? 'att' : 'def'][side === 0 ? q : 2 - q][s] = fitCells(Array.from(Z1.subarray(o, o + ZC)));
+  }
+  return out;
+}
+
+// 役割を変えた枠の領域を、標準の表＋役割の差分（data/roles.js の ROLE_DELTA）から作り直す（役割の選択 S1）。
+// name = 陣形・roles = { '5': 'WG', … }（標準と同じ・空なら変更なし）・custom = 土台の表（省略は陣形の標準の表）。
+// 変えた枠だけ、各局面の領域を奥行 dd（攻撃・守備）・横 lf 倍へ動かして、近い1〜3升に当てはめ直す（tenZonesTab と同じ fitCells）。他の枠の升の書き方はそのまま。
+// 変更が無い・表の無い陣形は null（従来の表を使う）。返す表は data/zones.js と同じ書式 {att, def}（ゾーン編集の初期値・エンジン入力 zones にそのまま使える）
+export function roleZones(name, custom, roles) {
+  const ch = resolveRoles(name, roles), T = custom || ZONES[name];
+  if (!ch.length || !T) return null;
+  const out = { att: T.att.map((q) => q.slice()), def: T.def.map((q) => q.slice()) };
+  for (const c of ch) for (const side of ['att', 'def']) for (let q = 0; q < 3; q++) {
+    const v = region(out[side][q][c.slot - 1]), d = c.shift.dd[side === 'att' ? 0 : 1], lf = c.shift.lf;
+    let lo = v[2] + d, hi = v[3] + d; // 奥行の範囲を動かす（ピッチの外へは出さず、幅を保つ）
+    if (hi > HL) { lo -= hi - HL; hi = HL; }
+    if (lo < -HL) { hi += -HL - lo; lo = -HL; }
+    const cl = (x) => Math.max(-HW, Math.min(HW, x));
+    out[side][q][c.slot - 1] = fitCells([v[0] + (lo - v[2]), cl(v[1] * lf), lo, hi, cl(v[4] * lf), cl(v[5] * lf)]);
   }
   return out;
 }

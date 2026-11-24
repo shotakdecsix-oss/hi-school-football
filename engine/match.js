@@ -7,6 +7,7 @@ import {
   I, N_CD, N_ACT, N_TGT, N_TMR, N_LEN, N_LEN_P, N_LS, NEVER_SEEN, PHASE, NEXT, EV, ACT, SP, SP_WAIT, GOAL_WAIT, ST, ST_N, dirOf,
 } from './consts.js';
 import { FORMATIONS, ROLE } from '../data/formations.js';
+import { formWithRoles } from '../data/roles.js';
 import { normRules } from '../data/rules.js';
 import { hash4, f4 } from './core/rng.js';
 import { AB, NAB, effVec } from './abil.js';
@@ -25,7 +26,7 @@ import { TRAIT_BIT, MAX_TRAITS } from '../data/traits.js';
 import { statsTick } from './stats.js';
 import { cue, cueT, CUE, RESC } from './cue.js';
 import { goalCredit } from './touchlog.js';
-import { buildZones } from './zones.js';
+import { buildZones, roleZones } from './zones.js';
 
 // input = { seed, teams: [ { formation, tactics, players: [ { id, ab } x11 ], bench: [ { id, ab } ... ] } x2 ], changes: [], rules }
 // players の並びがスロット（0=GK）。ab は能力32個の配列（engine/abil.js の順）。数値なら全能力が同じ値。bench は控え（省略可）。
@@ -113,7 +114,7 @@ export function createMatch(inp) {
   };
   for (let i = 0; i < NP; i++) F[F_STA + i] = 1; // 全員が万全で始まる
   for (let k = 0; k < 2; k++) {
-    const T = input.teams[k], form = FORMATIONS[T.formation];
+    const T = input.teams[k], form = formWithRoles(T.formation, T.roles); // 役割の選択（teams[k].roles。省略・標準のままなら陣形そのもの）
     checkLink(T);
     initZones(m, k);
     m.spk.set(setpInput(T.setp), k * 5);
@@ -166,7 +167,7 @@ export function createMatch(inp) {
 // 領域の表（v21・v34）を、入力の最初の状態にする。試合中の表の変更（v39 の changes type:'zones'）は、このあと applyZones が重ねる
 function initZones(m, k) {
   const T = m.input.teams[k];
-  m.zn[k] = m.input.zones === 0 ? null : buildZones(T.formation, T.zones);
+  m.zn[k] = m.input.zones === 0 ? null : buildZones(T.formation, T.zones || roleZones(T.formation, null, T.roles) || undefined); // 自分の表が無く役割を変えたときは、標準の表＋役割の差分
   m.zn10[k] = {}; m.zc[k].clear();
   if (T.zones10 && m.zn[k]) for (const key of Object.keys(T.zones10)) { // 1人退場（持ち場 key の選手）のときの領域の表（teams[k].zones10 = { '5': {att, def}, ... }。形は zones と同じ。退場者の行は使われない）
     const r = Number(key);

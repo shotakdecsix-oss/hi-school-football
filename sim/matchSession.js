@@ -1,4 +1,6 @@
 import { enableCues, drainCues } from '../engine/cue.js';
+import { enableStats, getStats, snapshotStats, restoreStats } from '../engine/stats.js';
+import { compactStats } from './matchStats.js';
 import { createMatch, frame, frameLite, snapshot, restore, run, setTactics, setZones, injurySubCheck, setInjurySub, digestMatch } from '../engine/match.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { normTactics } from '../data/tactics.js';
@@ -68,7 +70,8 @@ export function commentary(input, events) {
 export class MatchSession {
   constructor(input) {
     if (!validMatchInput(input)) throw new Error('試合入力が不正です');
-    this.input = structuredClone(input); this.match = enableCues(createMatch(this.input)); this.computeMs = 0; // 吹き出し用の演出キュー（試合の結果には影響しない）
+    this.input = structuredClone(input); this.match = enableStats(enableCues(createMatch(this.input))); this.computeMs = 0; // 試合後データ用の統計（結果には影響しない）
+     // 吹き出し用の演出キュー（試合の結果には影響しない）
   }
   view() {
     const f = frame(this.match), events = snapshot(this.match).log;
@@ -76,7 +79,7 @@ export class MatchSession {
     for (const e of events) if (e[1] === EVENT.SHOT) shots[e[2]]++;
     return { frame: f, events, cues: drainCues(this.match), shots, xg:matchXg(events,ENGINE_VERSION), finished: events.some(e => e[1] === EVENT.FULL),
       input: structuredClone(this.input), engine: ENGINE_VERSION, computeMs: this.computeMs,
-      players: participants(this.input, events) };
+      players: participants(this.input, events), ...(events.some(e => e[1] === EVENT.FULL) ? { stats: this.finalStats() } : {}) };
   }
   // trail>0: 途中のコマ（最大 trail 枚。軽い版）も返す。3D表示が早送りでもなめらかに動くため。エンジンの状態は変わらない
   advance(until, stops = {}, trail = 0) {
@@ -162,10 +165,13 @@ export class MatchSession {
     // HT終了のtickと同じ時刻に予約すると、通し再生では過去のHTに遡って実行される。
     // 必ず次tick以降の中断を対象にして、観戦中と最初からの再生を揃える。
     next.changes.push({ t: s.t + 1, k: 0, type: 'sub', slot, bench });
-    this.match = enableCues(createMatch(next)); restore(this.match, s); this.input = next;
+    const stats = snapshotStats(this.match); // 復元では統計が戻らないので、作り直す試合へ引き継ぐ
+    this.match = enableStats(enableCues(createMatch(next))); restore(this.match, s); restoreStats(this.match, stats); this.input = next;
     this.preview=null;this.chance=null;
     return this.view();
   }
+  // 試合後データ（圧縮した要約）。終わった試合では動かないので、1回だけ作って使い回す。
+  finalStats() { return this.statsDone ??= compactStats(getStats(this.match)); }
   result() {
     const v = this.view();
     if (!v.finished) throw new Error('まだ試合は終わっていません');

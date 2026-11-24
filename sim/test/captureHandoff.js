@@ -3,7 +3,7 @@
 import {writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-const page=['traits','handoffScreens','trainingVisuals','v39Handoff','v40Handoff','injuryManual','finance','subLayout','traitLines','opponentInfo','labelHelp','practicePicker','goalOverlay','fatigueBubble'].includes(process.argv[2])?process.argv[2]:'engineHandoff';
+const page=['traits','handoffScreens','trainingVisuals','v39Handoff','v40Handoff','injuryManual','finance','subLayout','traitLines','opponentInfo','labelHelp','practicePicker','goalOverlay','fatigueBubble','matchStatsView'].includes(process.argv[2])?process.argv[2]:'engineHandoff';
 const cases=page==='trainingVisuals'?[['screen',667,375,''],['screen-pc',1280,800,''],['overlay',667,375,'?view=overlay'],['overlay-pc',1280,800,'?view=overlay'],['gallery',1280,800,'?view=gallery'],['static',667,375,'?view=static'],['reduced',667,375,'?view=reduced']]:page==='handoffScreens'?['schedule','alumni','prep','players','playerlist-label','familiarity','lineup-label','lineup-swap','candidate-label','scout-label'].flatMap(view=>[[view,667,375,`?view=${view}`],[view+'-pc',1280,800,`?view=${view}`]]):page==='traits'?[['report',667,375,''],['players',667,375,'?view=players'],['report-pc',1280,800,''],['players-pc',1280,800,'?view=players']]:[['fitness',667,375,'?view'],['plans',667,375,''],['prep',1280,800,'?screen=prep'],['live',667,375,'?screen=live'],['3d',667,375,'?screen=3d'],['kit',667,375,'?screen=kit']];
 let failures=0;
 if(page==='v39Handoff')cases.splice(0,cases.length,...['live','red','added','miss','camp','camp-home','camp-out','camp-popup'].flatMap(view=>[[view,667,375,`?view=${view}`],[view+'-pc',1280,800,`?view=${view}`]]));
@@ -13,6 +13,7 @@ if(page==='subLayout')cases.splice(0,cases.length,...[[844,390],[932,430],[667,3
 if(page==='traitLines')cases.splice(0,cases.length,['mobile',667,375,''],['wide',844,390,''],['pc',1280,800,'']);
 if(page==='labelHelp')cases.splice(0,cases.length,['mobile',667,375,''],['wide',844,390,''],['pc',1280,800,'']);
 if(page==='fatigueBubble')cases.splice(0,cases.length,...[[667,375],[844,390],[932,430],[1280,800]].flatMap(([w,h])=>[['show-'+w,w,h,''],['accept-'+w,w,h,'?mode=accept'],['later-'+w,w,h,'?mode=later'],['panel-'+w,w,h,'?mode=panel']]));
+if(page==='matchStatsView')cases.splice(0,cases.length,...[[667,375],[844,390],[932,430],[1280,800]].flatMap(([w,h])=>[['dialog-'+w,w,h,''],['flow-'+w,w,h,'?mode=flow']]));
 if(page==='practicePicker')cases.splice(0,cases.length,['mobile',667,375,''],['wide',844,390,''],['pc',1280,800,'']);
 if(page==='opponentInfo')cases.splice(0,cases.length,['mobile',667,375,''],['wide',844,390,''],['pc',1280,800,'']);
 if(page==='finance')cases.splice(0,cases.length,['mobile',667,375,''],['pc',1280,800,'']);

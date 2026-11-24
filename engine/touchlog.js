@@ -2,10 +2,12 @@
 // 触れたとき（キック・コントロール・タックル・GKのはじき・ファーストタッチの乱れ）に markTouch を呼ぶ。
 // チームごとに、最後に触れた選手（T1）とその tick、その直前に触れた同じチームの別の選手（T2。間に相手が触れていたら -1）とその tick を持つ。
 import { I, ST, ST_N } from './consts.js';
+import { statsTouch, statsReceive } from './stats.js';
 
 // 選手 p が tick t にボールに触れた
 export function markTouch(m, p, t) {
   const { N, team } = m, k = team[p], o = 1 - k;
+  if (m.stats) statsTouch(m, p); // 試合の統計（直前に触れた選手 N[I.LAST] を見るので、書き換える前に）
   N[I.LAST] = p;
   if (N[I.OFFM] !== 0) { // オフサイド（v28）: 蹴られたパスに最初に触れたのが、そのときオフサイドの位置にいた味方なら反則
     if ((N[I.OFFM] >> p) & 1) N[I.OFFP] = p + 1;
@@ -42,6 +44,7 @@ export function goalCredit(m, k, t) {
 // brain.js の takeControl と、decide.js のワンタッチ（止めずに蹴る）が使う
 export function receiveBook(m, p) {
   const { N, team } = m, k = team[p], pk = N[I.PASSK];
+  if (m.stats) statsReceive(m, p, pk); // 試合の統計（パスの成功・奪った）
   if (pk >= 0) N[I.ST + k * ST_N + (pk === k ? ST.PASSOK : ST.ICPT)]++; // パス成功か、相手に奪われたか
   if (N[I.POSS] !== k) N[I.CHGT] = m.t; // ボールを持つチームが入れ替わった（切り替えの窓の起点）
   if (N[I.POSS] !== k || N[I.POSST] < 0) N[I.POSST] = m.t; // 保持の連なりの始まり（入れ替わったときと、中断・クリアのあとの最初のコントロール）

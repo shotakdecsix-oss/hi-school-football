@@ -22,6 +22,7 @@ import { Digest } from './core/digest.js';
 import { clamp } from './core/math.js';
 import { K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W, K_TR_LF, K_TR_FK, K_TR_PK, K_MD, K_MD_INS, K_MD_BIG, MD_MAX, MD_LATE, LD_R, K_FT_J, K_FT_A, K_FT_D } from './geom.js';
 import { TRAIT_BIT, MAX_TRAITS } from '../data/traits.js';
+import { statsTick } from './stats.js';
 import { cue, cueT, CUE, RESC } from './cue.js';
 import { goalCredit } from './touchlog.js';
 import { buildZones } from './zones.js';
@@ -85,6 +86,7 @@ export function createMatch(inp) {
     ab: new Float64Array(NP * NAB), vmax: new Float64Array(NP), acc: new Float64Array(NP), rgk: new Float64Array(NP),
     vmax0: new Float64Array(NP), acc0: new Float64Array(NP), sdr: new Float64Array(NP), srec: new Float64Array(NP), // 能力から決まる本来の最高速度・加速度と、スタミナの消耗・回復の倍率（vmax・acc は、そこから疲れ分を引いた今の値）
     cues: null, cueG: null, cueP: null, // 演出キュー（engine/cue.js。状態ではない・既定オフ）
+    stats: null, // 試合の統計（engine/stats.js。状態ではない・既定オフ）
     ab0: new Float64Array(NP * NAB), md: new Float64Array(NP), mdOn: false, // 気質（v38）: 能力の元の値・今の気分（毎tick作り直す作業用）・気質の特性を持つ選手がいるか
     trt: new Int32Array(NP), ins: new Float64Array(NP * 4), imp: 0, // 特性のビット・個人指示（stay・shoot・free・mark）・試合の重さ（入力から決まる値。v38）
     inj: new Float64Array(NP).fill(50), injOn: !!rules.injury, // 怪我のしやすさ（選手ごと 0〜100。入力から決まる値。v40）・試合中の怪我を起こすか（rules.injury）
@@ -693,6 +695,7 @@ export function stepMatch(m) {
     if (--N[I.TIMER] <= 0 && (N[I.SETP] === SP.NONE || N[I.TIMER] <= -240 || takerReady(m)) && (N[I.TIMER] <= -600 || !anyDown(m))) resume(m); // 再開は、蹴る選手がボールの脇に着くまで待つ（最大12秒）
   }
   parkGone(m);
+  if (m.stats) statsTick(m, ph); // 試合の統計（結果には影響しない）
   m.t++;
   periodClock(m);
   return true;

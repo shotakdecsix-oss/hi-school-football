@@ -4,10 +4,11 @@ import { sampleFrames } from '../render/motion.js';
 
 import {usePreference} from './preferences.js';
 import {pitchNames} from './pitchNames.js';
+import {PlayerLabel} from './playerLabel.js';
 
 // frame = 試合画面が受け取った最新のコマ。trail = その手前までの途中のコマ（早送りでもなめらかに見せる）。
 // 届いたコマを、次の返事が来るまでの時間（実測の平均）をかけて順に再生する。
-export function Pitch3D({ frame, trail, events, cues, colors, venue, players, onReplay }) {
+export function Pitch3D({ frame, trail, events, cues, colors, venue, players, persons, onReplay }) {
   const box = useRef(null), api = useRef(null);
   const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
   const [cam, setCam] = usePreference('match.cam','tv',{legacy:'fb3d:cam',valid:v=>['auto','tv','high','low','goal','diag','full','coach','player','chase'].includes(v)}), [q, setQ] = usePreference('match.q',1,{legacy:'fb3d:q',parse:Number,valid:v=>Number.isInteger(v)&&v>=0&&v<=2});
@@ -63,7 +64,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, on
       <select aria-label="カメラ" value=${cam} onChange=${e => { const v = e.currentTarget.value; camRef.current = v; setCam(v); api.current?.setCamera(v); }}>${opts.cams.map(([id, name]) => html`<option value=${id}>${name}</option>`)}</select>
       <button aria-expanded=${panel} aria-controls="pitch3d-panel" onClick=${() => setPanel(v => !v)}>⚙ 表示設定</button>
       ${rp ? html`<button onClick=${() => api.current?.stopReplay()}>リプレイ中 ▶| スキップ</button>` : goal ? html`<button onClick=${() => api.current?.startReplay()}>⏪ ゴールをもう一度</button>` : null}
-      ${sel >= 0 ? html`<button onClick=${() => { api.current?.setSelected(-1); setSel(-1); }}>目線: ${who(sel)} ✕</button>` : null}` : null}</div>
+      ${sel >= 0 ? (()=>{const p=players?.[Math.floor(sel/11)]?.[sel%11];return html`<button onClick=${() => { api.current?.setSelected(-1); setSel(-1); }}>目線: ${p?html`<${PlayerLabel} player=${persons?.[p.id]||p} name=${who(sel)}/>`:who(sel)} ✕</button>`;})() : null}` : null}</div>
     ${opts && panel ? html`<div class="pitch3d-panel" id="pitch3d-panel" role="group" aria-label="表示設定">
       <label>選手名<select aria-label="選手名" value=${nm} onChange=${e => { const v = e.currentTarget.value; setNm(v); }}><option value="all">全員</option><option value="own">自校のみ</option><option value="holder">保持者のみ（下部表示）</option><option value="none">なし</option></select></label>
       <label>吹き出し<select aria-label="吹き出し" value=${bl} onChange=${e => { const v = e.currentTarget.value; setBl(v); }}><option value="all">すべて</option><option value="few">少なめ（見せ場だけ）</option><option value="none">なし</option></select></label>

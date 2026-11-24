@@ -6,6 +6,7 @@ import {baseSetup,slotPositions,replayInput,hasStartingEleven} from '../sim/frie
 import {commentary,HZ,EVENT,manOfTheMatch} from '../sim/matchSession.js';
 import {hashStr} from '../engine/core/rng.js';
 import {Portrait} from './portrait.js';
+import {PlayerLabel,PlayerLabelLegend} from './playerLabel.js';
 import {dateLabel} from '../sim/clock.js';
 import {pitchSvg,actorsSvg,VIEWBOX} from '../render/view2d.js';
 import {dueMatch,nextOwnMatch,eligibleFor,prepareOfficial,opponentId} from '../sim/competitions.js';
@@ -24,6 +25,16 @@ import {LiveZones} from './liveZones.js';
 import {substitutionReadout} from '../sim/matchReadout.js';
 import {matchXg,matchInjuries,INJURY_LABEL} from '../sim/matchEvents.js';
 
+function labeledCommentary(e,persons) {
+  const result=[],remaining=[...(e.involved||[])];let at=0;
+  while(at<e.text.length){
+    const found=remaining.map(p=>({p,at:e.text.indexOf(p.name,at)})).filter(x=>x.p.name&&x.at>=0).sort((a,b)=>a.at-b.at)[0];
+    if(!found){result.push(e.text.slice(at));break;}
+    result.push(e.text.slice(at,found.at),html`<${PlayerLabel} player=${persons?.[found.p.id]||found.p}/>`);at=found.at+found.p.name.length;remaining.splice(remaining.indexOf(found.p),1);
+  }
+  return result;
+}
+
 export function MatchSummary({state,record,onClose}) {
   const dialog=useRef(null);
   useEffect(()=>{dialog.current.showModal();},[]);
@@ -36,14 +47,14 @@ export function MatchSummary({state,record,onClose}) {
   const [homeShots,awayShots]=shots?(record.own.selfAway?[shots[1],shots[0]]:shots):[];
   const xg=sum?matchXg(sum.ev,record.own.engine):[null,null],orderedXg=record.own?.selfAway?[xg[1],xg[0]]:xg;
   return html`<dialog ref=${dialog} aria-label="試合サマリ" onCancel=${onClose}>
-    <div class="dialog-heading"><h2>試合サマリ</h2><button onClick=${onClose}>閉じる</button></div>
+    <div class="dialog-heading"><h2>試合サマリ</h2><button onClick=${onClose}>閉じる</button></div><${PlayerLabelLegend}/>
     <p>${dateLabel(record.day)} · ${state.comps[record.comp].name}</p>
     <h3>${schoolDisplayName(state,record.home)} ${h} – ${a} ${schoolDisplayName(state,record.away)}</h3>
     ${pk?html`<p>PK ${pk.join(' – ')}</p>`:null}
     ${shots?html`<p>シュート ${homeShots} – ${awayShots}</p>`:null}
     <p>xG ${orderedXg.map(n=>n===null?'記録なし':n.toFixed(2)).join(' – ')} <small>各シュートの得点見込みの合計</small></p>
-    ${mom?html`<div class="match-award"><${Portrait} player=${face}/><div><b>MOM · ${mom.player.name}</b><p>${mom.team===0?'自校':'相手'} · ${slotPositions(input.teams[mom.team].formation)[mom.slot]} · ${mom.goals}得点 ${mom.assists}アシスト ${mom.saves}セーブ ${mom.shots}シュート</p></div></div>`:sum?html`<p>MOM：記録なし</p>`:null}
-    ${events.length?html`<ul>${events.map(e=>html`<li>${matchTimeLabel(input.rules,sum.ev,e.t)} ${e.text}</li>`)}</ul>`:!sum?html`<p>この試合の詳しい記録はありません。</p>`:null}
+    ${mom?html`<div class="match-award"><${Portrait} player=${face}/><div><b>MOM · <${PlayerLabel} player=${state.persons[mom.player.id]||mom.player}/></b><p>${mom.team===0?'自校':'相手'} · ${slotPositions(input.teams[mom.team].formation)[mom.slot]} · ${mom.goals}得点 ${mom.assists}アシスト ${mom.saves}セーブ ${mom.shots}シュート</p></div></div>`:sum?html`<p>MOM：記録なし</p>`:null}
+    ${events.length?html`<ul>${events.map(e=>html`<li>${matchTimeLabel(input.rules,sum.ev,e.t)} ${labeledCommentary(e,state.persons)}</li>`)}</ul>`:!sum?html`<p>この試合の詳しい記録はありません。</p>`:null}
   </dialog>`;
 }
 export function MatchesHub({state,busy,onStart,onSchedule,fixtureId:chosen}) {
@@ -186,7 +197,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   return html`<main class=${`match-screen${max?' pitch-max':''}${max&&side?' side-open':''}${panel==='交代'?' substitution-open':''}`}>
     <header class="match-score"><span class="match-title" title=${session.title || '練習試合'}>${replay ? '記録再生' : session.title || '練習試合'}${rules.ko ? '（仮規定）' : ''}</span><strong class="named-score"><span class="score-school" title=${names[0]}><i style=${session.colors?`color:${session.colors[0].shirt}`:null}>●</i> ${names[0]}</span><span>${score[0]} - ${score[1]}</span><span class="score-school" title=${names[1]}>${names[1]} <i style=${session.colors?`color:${session.colors[1].shirt}`:null}>●</i></span></strong><span class="match-clock">${clock} ${f?.added?`（追加${f.added}分）`:''} ${f?.half === 5 ? `${f.pk.join('-')} ` : ''}${view?.finished ? '終了' : running ? view?.chance?'チャンス ×'+view.watchSpeed:'進行中' : '停止'}</span>
       <select aria-label="再生速度" value=${speed} onChange=${e => setSpeed(+e.currentTarget.value)}>${[1, 2, 5, 10, 30, 60, 180, 600].map(n => html`<option value=${n}>×${n}</option>`)}</select></header>
-    <section class="match-pitch">${mode3d&&f?html`<${Pitch3D} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${session.colors} venue=${session.venue} players=${view.players} onReplay=${onReplay}/>`:html`<svg viewBox=${VIEWBOX} role="img" aria-label="試合の2Dピッチ" preserveAspectRatio="xMidYMid meet"><g dangerouslySetInnerHTML=${{ __html: pitchSvg() + pitch }} /></svg>`}
+    <section class="match-pitch">${mode3d&&f?html`<${Pitch3D} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${session.colors} venue=${session.venue} players=${view.players} persons=${persons} onReplay=${onReplay}/>`:html`<svg viewBox=${VIEWBOX} role="img" aria-label="試合の2Dピッチ" preserveAspectRatio="xMidYMid meet"><g dangerouslySetInnerHTML=${{ __html: pitchSvg() + pitch }} /></svg>`}
       ${f?html`<button class="pitch-mode" aria-label=${mode3d?'2D表示に切り替え':'3D表示に切り替え'} onClick=${()=>{const n=!mode3d;setMode3d(n);}}>${mode3d?'2D':'3D'}</button>`:null}
       ${f?html`<button class="pitch-full" aria-label=${max?'画面最大を終了':'ピッチを画面最大にする'} onClick=${()=>toggleMax(!max)}>${max?'縮小':'⛶'}</button>`:null}
       ${max&&f?html`<div class="pitch-max-bar"><strong class="named-score"><span class="score-school" title=${names[0]}>${names[0]}</span><span>${score[0]} - ${score[1]}</span><span class="score-school" title=${names[1]}>${names[1]}</span></strong><small>${clock}</small>${view&&!view.finished?html`<select aria-label="再生速度" value=${speed} onChange=${e => setSpeed(+e.currentTarget.value)}>${[1, 2, 5, 10, 30, 60, 180, 600].map(n => html`<option value=${n}>×${n}</option>`)}</select><button class="primary" disabled=${busy&&!running} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running?'⏸ 止める':'▶ 再開'}</button>${!replay?html`<button onClick=${()=>openSide('交代')}>交代</button><button onClick=${()=>openSide('指示')}>指示</button>`:null}<button onClick=${()=>openSide('実況')}>☰</button><button disabled=${busy} onClick=${finishCalculation}>⏭ 終了まで</button>`:null}${view?.finished?html`${!saved?html`<button class="primary" disabled=${busy} onClick=${saveResult}>結果を保存</button>`:null}<button disabled=${busy} onClick=${() => { setRunning(false); onClose(saved || replay); }}>${saved?'戻る':'中止して戻る'}</button>`:null}</div>`:null}
@@ -194,11 +205,11 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
       ${!f && record ? html`<div class="summary-overlay"><h2>${score.join(' - ')}</h2><p>${record.res.pk ? `PK ${record.res.pk.join('-')}（ホーム・アウェイ順）` : ''}</p><p>保存された試合結果</p></div>` : null}
     </section>
     <aside class="match-side">${max&&side?html`<button class="side-close" onClick=${()=>setSide(false)}>✕ 閉じて観戦に戻る</button>`:null}<div class="match-tabs">${['実況', '体力', '指示', '交代', '停止'].map(p => html`<button aria-pressed=${panel === p} onClick=${() => { setRunning(false); setPanel(p); }}>${p}</button>`)}</div>
-      ${cards.length?html`<div class="match-cards" aria-label="警告と退場">${cards.map(({p,k,red})=>html`<span><b class=${red?'red-card':'yellow-card'}>${red?'退場':'警告'}</b> ${names[k]} ${p.no}番 ${p.name}</span>`)}</div>`:null}
-      ${injuries.length?html`<div class="match-cards" aria-label="試合中の怪我">${injuries.map(r=>html`<span>${names[r.team]} ${r.player.no}番 ${r.player.name}：${INJURY_LABEL[r.kindCode]}${r.noSub?' · 交代できず離脱':r.out?' · 離脱':' · 続行'}</span>`)}</div>`:null}
+      ${cards.length?html`<div class="match-cards" aria-label="警告と退場">${cards.map(({p,k,red})=>html`<span><b class=${red?'red-card':'yellow-card'}>${red?'退場':'警告'}</b> ${names[k]} <${PlayerLabel} player=${persons?.[p.id]||p} name=${`${p.no}番 ${p.name}`}/></span>`)}</div>`:null}
+      ${injuries.length?html`<div class="match-cards" aria-label="試合中の怪我">${injuries.map(r=>html`<span>${names[r.team]} <${PlayerLabel} player=${persons?.[r.player.id]||r.player} name=${`${r.player.no}番 ${r.player.name}`}/>：${INJURY_LABEL[r.kindCode]}${r.noSub?' · 交代できず離脱':r.out?' · 離脱':' · 続行'}</span>`)}</div>`:null}
       <div class=${`match-panel${panel==='交代'?' sub-panel':''}`}>
-      ${panel === '体力' ? html`<${MatchFitness} view=${view} onChoose=${slot=>{setRunning(false);setSubSlot(slot);setPanel('交代');}}/>` : panel === '実況' ? html`<p>シュート ${shots[0]} - ${shots[1]} · xG ${xg.map(n=>n===null?'―':n.toFixed(2)).join(' - ')}</p><p class="muted">パス・保持率：未確認</p>
-        <ol class="commentary">${(view ? log : commentary(session.input, record?.own.sum.ev || [])).slice().reverse().map(e => html`<li class=${e.type === EVENT.GOAL ? 'notice' : ''}><time>${matchTimeLabel(rules,view?.events||record?.own.sum.ev||[],e.t)}</time> ${e.text}</li>`)}</ol>` : panel === '指示' ? html`
+      ${panel === '体力' ? html`<${MatchFitness} view=${view} persons=${persons} onChoose=${slot=>{setRunning(false);setSubSlot(slot);setPanel('交代');}}/>` : panel === '実況' ? html`<${PlayerLabelLegend}/><p>シュート ${shots[0]} - ${shots[1]} · xG ${xg.map(n=>n===null?'―':n.toFixed(2)).join(' - ')}</p><p class="muted">パス・保持率：未確認</p>
+        <ol class="commentary">${(view ? log : commentary(session.input, record?.own.sum.ev || [])).slice().reverse().map(e => html`<li class=${e.type === EVENT.GOAL ? 'notice' : ''}><time>${matchTimeLabel(rules,view?.events||record?.own.sum.ev||[],e.t)}</time> ${labeledCommentary(e,persons)}</li>`)}</ol>` : panel === '指示' ? html`
           <button disabled=${!canIntervene||redSlots.length!==1||redSlots[0]===0} onClick=${()=>setZoneGone(redSlots[0])}>退場後の配置を変更</button><p class="muted">外野手1人の退場時に配置を編集できます。GK・複数退場の個別配置は未対応です。</p><p class="muted">停止中に変更して適用します。PK戦中の変更はできません。試合中の陣形変更は後で追加します。</p><${TacticControls} value=${tactics} disabled=${!canIntervene} onChange=${setTactics} /><button class="primary" disabled=${!canIntervene} onClick=${() => request('tactics', { tactics }, 'チーム指示を変更しました')}>指示を適用</button>` : panel === '交代' ? html`
           <${SubstitutionPanel} session=${session} view=${view} persons=${persons} ratings=${ratings} stats=${stats} slot=${subSlot} bench=${subBench} onSlot=${setSubSlot} onBench=${setSubBench} onReserve=${(slot, bench) => request('sub', { slot, bench }, '交代を予約しました。次の中断で入ります。')} onDone=${() => { setPanel('実況'); setSide(false); setRunning(true); setStatus('観戦中'); }} canIntervene=${canIntervene} onBack=${() => { setPanel('実況'); setSide(false); }} error=${error}/>` : html`
           <label class="stop-row"><input type="checkbox" checked=${autoWatch} onChange=${e=>setAutoWatch(e.currentTarget.checked)}/>チャンスだけ低速</label><label>チャンス速度<select aria-label="チャンス速度" value=${chanceSpeed} onChange=${e=>setChanceSpeed(+e.currentTarget.value)}><option value="1">×1</option><option value="2">×2</option></select></label><p class="muted">シュート・PKの3秒前から2秒後を低速で観戦します。通常の速さは上の倍率で設定。</p><p>自動停止する場面</p>${[[EVENT.GOAL, 'ゴール'], [EVENT.SHOT, 'シュート'], [EVENT.HALF, 'ハーフタイム']].map(([id, text]) => html`<label class="stop-row"><input type="checkbox" checked=${!!stops[id]} onChange=${e => setStops({ ...stops, [id]: e.currentTarget.checked })} />${text}</label>`)}
@@ -210,6 +221,6 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
       ${view?.finished ? !saved ? html`<button class="primary" disabled=${busy} onClick=${saveResult}>結果を保存</button>` : null : html`<button disabled=${busy || !view} onClick=${finishCalculation}>終了まで計算</button><button class="primary" disabled=${!view || busy && !running} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running ? '止める' : '再開'}</button>`}
     </footer>
     ${zoneGone!==null&&view?html`<${LiveZones} key=${zoneGone} view=${view} persons=${persons} gone=${zoneGone} busy=${busy} onClose=${()=>setZoneGone(null)} onApply=${async zones=>{const v=await request('zones',{zones,gone:zoneGone},'退場後の配置を変更しました');if(v)setZoneGone(null);}}/>`:null}
-    ${injurySlot!==null&&view?html`<div class="injury-choice" role="dialog" aria-label="負傷交代"><h2>${view.players[0][injurySlot].no}番 ${view.players[0][injurySlot].name}の負傷交代</h2><p>控えを選択できます。閉じて再開すると自動で交代します。</p>${injuryOptions.map(({bench,reason})=>html`<button disabled=${busy||!!reason} onClick=${async()=>{const v=await request('injurySub',{slot:injurySlot,bench},'負傷交代を決めました');if(v){setInjurySlot(null);setInjuryOptions([]);}}}>${view.input.teams[0].bench[bench].no} ${view.input.teams[0].bench[bench].name}${reason?` — ${reason}`:''}</button>`)}<button disabled=${busy} onClick=${()=>{setInjurySlot(null);setInjuryOptions([]);}}>自動に任せる</button></div>`:null}
+    ${injurySlot!==null&&view?html`<div class="injury-choice" role="dialog" aria-label="負傷交代"><h2><${PlayerLabel} player=${persons?.[view.players[0][injurySlot].id]||view.players[0][injurySlot]} name=${`${view.players[0][injurySlot].no}番 ${view.players[0][injurySlot].name}`}/>の負傷交代</h2><${PlayerLabelLegend}/><p>控えを選択できます。閉じて再開すると自動で交代します。</p>${injuryOptions.map(({bench,reason})=>{const p=view.input.teams[0].bench[bench];return html`<button disabled=${busy||!!reason} onClick=${async()=>{const v=await request('injurySub',{slot:injurySlot,bench},'負傷交代を決めました');if(v){setInjurySlot(null);setInjuryOptions([]);}}}><${PlayerLabel} player=${persons?.[p.id]||p} name=${`${p.no} ${p.name}`}/>${reason?` — ${reason}`:''}</button>`;})}<button disabled=${busy} onClick=${()=>{setInjurySlot(null);setInjuryOptions([]);}}>自動に任せる</button></div>`:null}
   </main>`;
 }

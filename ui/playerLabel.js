@@ -1,0 +1,23 @@
+import {html} from './vendor/preact-htm.js';
+import {playerType} from '../sim/playerPresentation.js';
+import {TRAITS} from '../data/traits.js';
+
+// 調子は -3〜3。5種類の矢印にまとめ、実際の値は別にそのまま表示する。
+export const formArrow = p => {const n=p?.play?.cond?.form;return !Number.isFinite(n)?'':n>=2?'⬆️':n===1?'↗️':n===0?'➡️':n===-1?'↘️':'⬇️';};
+export const formPercent = p => {const n=p?.play?.cond?.form;return Number.isFinite(n)?100+n:null;};
+const ICONS={run_behind:'🏃',long_shot:'🎯',one_touch:'⚡',hold_ball:'🌀',cut_in:'↪️',long_feed:'🚀',free_kick:'🦵',pk_master:'🥅',long_throw:'🤾',clutch:'🔥',late_hero:'⏱️',big_stage:'🌟',big_stage_weak:'💧',inspire:'📣',body_block:'🛡️'};
+export function playerLabelText(player) {
+  if(!player)return '選手情報なし';
+  const name=Array.isArray(player.name)?player.name.join(' '):player.name||'',p=player.play;
+  const type=p?.ab&&p?.pos?playerType(player):'',traits=(p?.traits||player.traits||[]).filter(id=>ICONS[id]).map(id=>ICONS[id]).join('');
+  const form=formPercent(player);
+  return [name,type,traits,form===null?'':`${formArrow(player)}${form}%`].filter(Boolean).join(' ');
+}
+export function PlayerLabel({player,name,number=false,short=false,limited=false}) {
+  if(!player)return html`<span>${name||'選手情報なし'}</span>`;
+  const display=name??(Array.isArray(player.name)?player.name.join(' '):player.name||''),p=player.play;
+  if(limited)return html`<span class="player-label"><span class="player-label-name">${display}</span><span class="player-label-type">選手評・特性・調子は未確認</span></span>`;
+  const type=p?.ab&&p?.pos?playerType(player):'',traits=(p?.traits||player.traits||[]).map(id=>TRAITS.find(t=>t.id===id)).filter(Boolean),arrow=formArrow(player),percent=formPercent(player);
+  return html`<span class=${`player-label${short?' player-label-short':''}`}><span class="player-label-name">${number&&p?.no!=null?`${p.no} `:''}${display}</span><span class="player-label-type">${type||'選手評未記録'}</span><span class="player-label-marks">${traits.map(t=>html`<span class="player-label-icon" role="img" aria-label=${`${t.kind==='weapon'?'武器':'特性'} ${t.name}`} title=${`${t.name}：${t.desc}`}>${ICONS[t.id]||'◆'}</span>`)}${arrow?html`<span class="player-label-form" title=${`調子による試合能力の倍率 ${percent}%`} aria-label=${`調子 ${percent}%`}>${arrow}<small>${percent}%</small></span>`:html`<small>調子未記録</small>`}</span></span>`;
+}
+export function PlayerLabelLegend(){return html`<details class="player-label-legend"><summary>選手のアイコンと調子の見方</summary><p>調子は試合開始時の能力に97〜103%で反映されます。矢印は5段階、数値は実際の倍率です。疲労・位置適性・気持ちは別に反映され、能力は上限20です。過去の報告に出る評・特性・調子は現在の情報です。</p><ul>${TRAITS.map(t=>html`<li><span role="img" aria-label=${t.name}>${ICONS[t.id]||'◆'}</span> ${t.kind==='weapon'?'武器':'特性'}：${t.name} — ${t.desc}</li>`)}</ul></details>`;}

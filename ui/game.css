@@ -74,3 +74,7 @@ dialog::backdrop { background: #0009; }
 .nav {padding-bottom:68px;}
 @media (max-width: 750px) { .bar { padding-inline: 10px; font-size: 11px; } .title-screen { gap: 24px; } }
 @media (orientation: portrait) { #app { display: none; } .portrait { height: 100dvh; display: flex; flex-direction: column; justify-content: center; align-items: center; } }
+/* 選手名と能力の目印。狭い画面でも折り返し、記号の意味は凡例から確認できる。 */
+.player-label{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:.15rem .35rem;min-width:0;text-align:left}.player-label-name{font-weight:700}.player-label-type{font-size:.72rem}.player-label-marks{display:inline-flex;align-items:center;gap:.18rem}.player-label-icon,.player-label-form{font-size:.9rem;line-height:1.25}.player-label-form small{font-size:.65rem}.player-label-short .player-label-type{font-size:.6rem}.player-label-legend ul{display:flex;flex-wrap:wrap;gap:.35rem 1rem;padding-left:1.3rem}.player-label-legend li{font-size:.75rem}
+.lineup-pitch-scroll{overflow-x:auto;flex:none;max-width:100%}.lineup-pitch-scroll .team-pitch{min-width:860px;height:600px}.lineup-pitch-scroll .player-pin{width:122px}.player-pin .player-label{display:flex;flex-direction:column;align-items:center;gap:0;white-space:normal;text-align:center}.player-pin .player-label-type{font-size:10px;line-height:12px}.player-pin .player-label-icon,.player-pin .player-label-form{font-size:12px}
+.live-zones-dialog .player-label-legend[open]{max-height:35dvh;overflow:auto}

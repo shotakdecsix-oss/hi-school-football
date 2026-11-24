@@ -15,6 +15,9 @@ import {KANAGAWA_REAL} from '../seasonProfile.js';
 import {baseSetup,prepareFriendly} from '../friendly.js';
 import {startAlumni,destinationOf} from '../careers.js';
 import {pairKey} from '../cohesion.js';
+import {openRecruiting} from '../recruiting.js';
+import {dayFromDate} from '../clock.js';
+import {RecruitingScreen} from '../../ui/recruiting.js';
 
 // テスト専用の状態。ユーザーのセーブには接続しない。
 const state=createSeason(newGame(842,{pref:'kanagawa',schoolKind:'public',level:'strong'}),KANAGAWA_REAL);
@@ -80,6 +83,20 @@ try{
    check(text.includes(key)&&text.includes('81%'),'個人の浸透率なし');
    check(text.includes(state.persons[ids[1]].name.join(' '))&&text.includes('24%'),'味方の連携なし');
    check(JSON.stringify(state)===before,'表示で状態を変更した');
+ }else if(view==='scout-label'){
+   state.clock.day=dayFromDate(2026,10,5);const scout=openRecruiting(state);
+   draw(html`<${RecruitingScreen} state=${scout} onChange=${()=>{}}/>`);await wait();
+   check(document.querySelector('.recruit-candidate .player-label')?.textContent.includes('未確認'),'未視察の情報を伏せる表示なし');
+   check(!document.querySelector('.recruit-candidate .player-label-icon'),'未視察の特性を表示した');
+ }else if(view==='lineup-label'||view==='candidate-label'){
+   state.persons[ids[0]].play.traits=['long_feed'];
+   draw(html`<${TacticsScreen} state=${state}/>`);await wait();
+   check(document.querySelectorAll('.player-pin .player-label').length===11,'スタメンに選手ラベルなし');
+   check(document.querySelector('.player-label-legend')?.textContent.includes('97〜103%'),'調子の倍率の説明なし');
+   check(document.querySelector('.player-pin .player-label-type'),'選手評なし');
+   check(document.querySelector('.player-pin [aria-label="武器 ロングフィード"]'),'武器のアイコンなし');
+   if(view==='candidate-label'){document.querySelector('.player-pin').click();await wait();check(document.querySelector('.compact-candidates .player-label-form'),'候補の調子表示なし');}
+   else document.querySelector('.screen-body').scrollTop=250;await wait();
  }else if(view==='familiarity'){
    draw(html`<${TacticsScreen} state=${state}/>`);await wait();
    const input=prepareFriendly(state,setup).input.teams[0];

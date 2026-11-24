@@ -1,3 +1,4 @@
+import {PlayerLabel} from './playerLabel.js';
 import {html} from './vendor/preact-htm.js';
 import {cohesionInput} from '../sim/cohesion.js';
 import {slotPositions} from '../sim/friendly.js';
@@ -13,6 +14,6 @@ export function FormationFamiliarity({state,setup}) {
   return html`<details class="formation-familiarity">
     <summary>${setup.formation} の浸透率 · 先発平均 <b>${percent(average)}</b> <small>（${ids.length}/11人 · 個別を見る）</small></summary>
     <p>選択中の陣形への習熟です。範囲 ${percent(Math.min(...values))}〜${percent(Math.max(...values))}。練習と出場で伸びます。</p>
-    <ul>${setup.selection.slice(0,11).map((id,i)=>state.persons[id]?html`<li key=${id}><span>${positions[i]} · ${state.persons[id].name.join(' ')}</span><b>${percent(input.fam[id]??1)}</b></li>`:null)}</ul>
+    <ul>${setup.selection.slice(0,11).map((id,i)=>state.persons[id]?html`<li key=${id}><span>${positions[i]} · <${PlayerLabel} player=${state.persons[id]}/></span><b>${percent(input.fam[id]??1)}</b></li>`:null)}</ul>
   </details>`;
 }

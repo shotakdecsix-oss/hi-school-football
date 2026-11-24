@@ -44,6 +44,7 @@ export function commentary(input, events) {
   return events.map(e => {
     const [t, type, k, slot, bench, ok] = e;
     const name = index => index >= 0 ? teams[Math.floor(index / 11)]?.[index % 11]?.name || '選手' : '選手';
+    const involved = [EVENT.GOAL,EVENT.SHOT,EVENT.MISS,EVENT.CARD,EVENT.INJURY].includes(type)&&slot>=0 ? [teams[Math.floor(slot/11)]?.[slot%11]].filter(Boolean) : [];
     let text = '';
     if (type === EVENT.GOAL) text = `${k === 0 ? '自校' : '相手'}のゴール！ ${name(e[3])}${e[5] ? '（オウンゴール）' : ''}`;
     if (type === EVENT.SHOT) text = `${name(e[3])}がシュート${e.length>=8?`（xG ${e[4].toFixed(2)}${e[7]===2?' · PK':e[7]===1?' · 直接FK':''}）`:''}`;
@@ -59,10 +60,11 @@ export function commentary(input, events) {
     if (type === EVENT.PKK) text = `${k === 0 ? '自校' : '相手'}のPK：${e[4] === 1 ? '成功' : e[4] === 2 ? 'GKがセーブ' : '失敗'}`;
     if (type === EVENT.SUB) {
       const outgoing = teams[k][slot], incoming = input.teams[k].bench[bench];
+      if(ok)involved.push(...[outgoing,incoming].filter(Boolean));
       text = ok ? `${outgoing.name} → ${incoming.name} ${e[6]===1?'負傷による交代':'交代'}` : '交代できませんでした（人数・機会・出場済みを確認）';
       if (ok) teams[k][slot] = incoming;
     }
-    return { t, type, text };
+    return { t, type, text, involved };
   }).filter(e => e.text);
 }
 export class MatchSession {

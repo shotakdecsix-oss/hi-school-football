@@ -6,7 +6,7 @@ import { AB } from '../engine/abil.js';
 import { starsLabel } from '../sim/playerPresentation.js';
 import { ABILITY_LABELS } from './abilityLabels.js';
 import { Portrait } from './portrait.js';
-import { PlayerLabel, PlayerLabelLegend, formArrow } from './playerLabel.js';
+import { PlayerLabel, LabelHelpLink, formArrow } from './playerLabel.js';
 import { TRAITS } from '../data/traits.js';
 import {INJURY_LABEL} from '../sim/matchEvents.js';
 import {matchTimeLabel} from '../sim/matchClock.js';
@@ -63,8 +63,8 @@ export function SubstitutionPanel({ session, view, persons, ratings, stats, slot
     try { for (const x of todo) { if (!(await onReserve(x.slot, x.bench))) return; } setStaged([]); onDone?.(); } finally { setDeciding(false); }
   };
   return html`<section class="substitution-panel" aria-label="選手交代">
-    <header class="sub-toolbar"><div><b>選手交代 · ${view?matchTimeLabel(session.input.rules,view.events,view.frame.t,view.frame):'0:00'}${view?.frame.score ? ` · ${view.frame.score.join(' – ')}` : ''}</b><small>予約含む ${used}/${limit}人 · 通常${session.input.rules.subTimes}機会（HTを除く、延長は追加）</small></div><button onClick=${onBack}>観戦へ戻る</button></header>
-    <${PlayerLabelLegend}/><div class="sub-workbench"><section class="sub-roster" aria-label="交代する選手の一覧"><div class="sub-list-tabs">${[['current', '出場中'], ['bench', '控え']].map(([key, text]) => html`<button aria-pressed=${list === key} onClick=${() => setList(key)}>${text} ${key === 'current' ? data.current.length : data.bench.length}</button>`)}</div>
+    <header class="sub-toolbar"><div><b>選手交代 · ${view?matchTimeLabel(session.input.rules,view.events,view.frame.t,view.frame):'0:00'}${view?.frame.score ? ` · ${view.frame.score.join(' – ')}` : ''}</b><${LabelHelpLink}/><small>予約含む ${used}/${limit}人 · 通常${session.input.rules.subTimes}機会（HTを除く、延長は追加）</small></div><button onClick=${onBack}>観戦へ戻る</button></header>
+    <div class="sub-workbench"><section class="sub-roster" aria-label="交代する選手の一覧"><div class="sub-list-tabs">${[['current', '出場中'], ['bench', '控え']].map(([key, text]) => html`<button aria-pressed=${list === key} onClick=${() => setList(key)}>${text} ${key === 'current' ? data.current.length : data.bench.length}</button>`)}</div>
       ${list==='bench'?html`<label class="sub-list-sort">控えの順<select aria-label="控えの並び順" value=${order} onChange=${e=>setOrder(e.currentTarget.value)}><option value="aptitude">選んだ枠の適性</option><option value="stars">★が多い順</option></select></label>`:null}<div class="sub-roster-scroll">${rows.map(row => { const p = row.player, person = persons?.[p.id], selected = list === 'current' ? slot === row.slot : bench === row.index;
         const unavailable = list === 'current' ? row.card === 2 || row.out || row.pending : row.used;
         return html`<button class="sub-roster-row" aria-pressed=${selected} disabled=${unavailable} onClick=${() => { if (list === 'current') { onSlot(row.slot); setList('bench'); } else onBench(row.index); }}>

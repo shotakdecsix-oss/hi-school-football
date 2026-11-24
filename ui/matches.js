@@ -6,7 +6,7 @@ import {baseSetup,slotPositions,replayInput,hasStartingEleven} from '../sim/frie
 import {commentary,HZ,EVENT,manOfTheMatch} from '../sim/matchSession.js';
 import {hashStr} from '../engine/core/rng.js';
 import {Portrait} from './portrait.js';
-import {PlayerLabel,PlayerLabelLegend} from './playerLabel.js';
+import {PlayerLabel,LabelHelpLink} from './playerLabel.js';
 import {dateLabel} from '../sim/clock.js';
 import {pitchSvg,actorsSvg,VIEWBOX} from '../render/view2d.js';
 import {dueMatch,nextOwnMatch,eligibleFor,prepareOfficial,opponentId} from '../sim/competitions.js';
@@ -40,7 +40,7 @@ export function MatchSummary({state,record,onClose}) {
   const [homeShots,awayShots]=shots?(record.own.selfAway?[shots[1],shots[0]]:shots):[];
   const xg=sum?matchXg(sum.ev,record.own.engine):[null,null],orderedXg=record.own?.selfAway?[xg[1],xg[0]]:xg;
   return html`<dialog ref=${dialog} aria-label="試合サマリ" onCancel=${onClose}>
-    <div class="dialog-heading"><h2>試合サマリ</h2><button onClick=${onClose}>閉じる</button></div><${PlayerLabelLegend}/>
+    <div class="dialog-heading"><h2>試合サマリ</h2><button onClick=${onClose}>閉じる</button></div><${LabelHelpLink}/>
     <p>${dateLabel(record.day)} · ${state.comps[record.comp].name}</p>
     <h3>${schoolDisplayName(state,record.home)} ${h} – ${a} ${schoolDisplayName(state,record.away)}</h3>
     ${pk?html`<p>PK ${pk.join(' – ')}</p>`:null}
@@ -221,6 +221,6 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
       ${view?.finished ? !saved ? html`<button class="primary" disabled=${busy} onClick=${saveResult}>結果を保存</button>` : null : html`<button disabled=${busy || !view} onClick=${finishCalculation}>終了まで計算</button><button class="primary" disabled=${!view || busy && !running} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running ? '止める' : '再開'}</button>`}
     </footer>
     ${zoneGone!==null&&view?html`<${LiveZones} key=${zoneGone} view=${view} persons=${persons} gone=${zoneGone} busy=${busy} onClose=${()=>setZoneGone(null)} onApply=${async zones=>{const v=await request('zones',{zones,gone:zoneGone},'退場後の配置を変更しました');if(v)setZoneGone(null);}}/>`:null}
-    ${injurySlot!==null&&view?html`<div class="injury-choice" role="dialog" aria-label="負傷交代"><h2><${PlayerLabel} player=${persons?.[view.players[0][injurySlot].id]||view.players[0][injurySlot]} name=${`${view.players[0][injurySlot].no}番 ${view.players[0][injurySlot].name}`}/>の負傷交代</h2><p class="injury-slot">負傷した持ち場: <b>${slotPositions(view.input.teams[0].formation)[injurySlot]}</b>（候補はこの位置での適性・能力）</p><${PlayerLabelLegend}/><p>控えを選択できます。閉じて再開すると自動で交代します。</p>${injuryOptions.map(({bench,reason})=>{const injPos=slotPositions(view.input.teams[0].formation)[injurySlot],p=view.input.teams[0].bench[bench];return html`<button class="cand" disabled=${busy||!!reason} onClick=${async()=>{const v=await request('injurySub',{slot:injurySlot,bench},'負傷交代を決めました');if(v){setInjurySlot(null);setInjuryOptions([]);}}}><${PlayerLabel} player=${persons?.[p.id]||p} name=${`${p.no} ${p.name}`}/><${CandidateFacts} person=${persons?.[p.id]} position=${injPos}/>${reason?html`<small class="cand-reason">${reason}</small>`:null}</button>`;})}<button disabled=${busy} onClick=${()=>{setInjurySlot(null);setInjuryOptions([]);}}>自動に任せる</button></div>`:null}
+    ${injurySlot!==null&&view?html`<div class="injury-choice" role="dialog" aria-label="負傷交代"><h2><${PlayerLabel} player=${persons?.[view.players[0][injurySlot].id]||view.players[0][injurySlot]} name=${`${view.players[0][injurySlot].no}番 ${view.players[0][injurySlot].name}`}/>の負傷交代</h2><p class="injury-slot">負傷した持ち場: <b>${slotPositions(view.input.teams[0].formation)[injurySlot]}</b>（候補はこの位置での適性・能力）<${LabelHelpLink}/></p><p>控えを選択できます。閉じて再開すると自動で交代します。</p>${injuryOptions.map(({bench,reason})=>{const injPos=slotPositions(view.input.teams[0].formation)[injurySlot],p=view.input.teams[0].bench[bench];return html`<button class="cand" disabled=${busy||!!reason} onClick=${async()=>{const v=await request('injurySub',{slot:injurySlot,bench},'負傷交代を決めました');if(v){setInjurySlot(null);setInjuryOptions([]);}}}><${PlayerLabel} player=${persons?.[p.id]||p} name=${`${p.no} ${p.name}`}/><${CandidateFacts} person=${persons?.[p.id]} position=${injPos}/>${reason?html`<small class="cand-reason">${reason}</small>`:null}</button>`;})}<button disabled=${busy} onClick=${()=>{setInjurySlot(null);setInjuryOptions([]);}}>自動に任せる</button></div>`:null}
   </main>`;
 }

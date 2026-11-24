@@ -184,3 +184,15 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .sub-reserve > button { flex: none; }
 .injury-choice{position:fixed;z-index:1000;inset:8% 15%;overflow:auto;background:#142820;color:#fff;border:2px solid #e8c95f;border-radius:12px;padding:1rem;display:flex;flex-wrap:wrap;gap:.5rem;align-content:start;box-shadow:0 0 0 100vmax #000a}
 .injury-choice h2,.injury-choice p{width:100%;margin:.25rem 0}.injury-choice button{min-height:44px;padding:.5rem}.injury-choice button:disabled{opacity:.55}
+
+.period-banner{position:absolute;left:50%;top:14%;transform:translateX(-50%);z-index:6;padding:10px 22px;font-size:20px;font-weight:800;color:#fff;background:#06100cee;border:2px solid #e8c95f;border-radius:10px;pointer-events:none;animation:period-banner-in .3s ease-out}
+@keyframes period-banner-in{from{opacity:0;transform:translateX(-50%) scale(.9)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+.pk-board{position:absolute;left:8px;top:8px;z-index:4;max-width:calc(100% - 140px);display:grid;gap:3px;padding:6px 10px;font-size:13px;background:#06100ce6;border:1px solid #496;border-radius:8px}
+.pk-board>b{font-size:12px;color:#e8c95f}
+.pk-row{display:flex;align-items:center;gap:8px}
+.pk-name{flex:none;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pk-marks{display:flex;gap:3px;flex:1;overflow:hidden}
+.pk-mark{display:inline-block;min-width:1.2em;text-align:center;font-weight:800}
+.pk-in{color:#7dff9a}.pk-out{color:#ff8a8a}.pk-wait{color:#8aa}
+.pk-total{flex:none;min-width:1.2em;text-align:right}
+.injury-choice button.cand{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:.15rem;width:100%}.injury-choice .cand-facts,.injury-choice .cand-reason{font-size:12px;opacity:.85}.injury-choice .cand-reason{color:#f0b3a8}

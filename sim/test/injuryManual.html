@@ -10,14 +10,24 @@ const state=newGame(842),session=prepareFriendly(state,baseSetup(state));session
 const noSub=new URLSearchParams(location.search).has('no-sub');if(noSub)session.input.teams[0].bench=[];
 localStorage.setItem('hsf:ui:match.3d','false');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const until=async(fn)=>{for(let i=0;i<300;i++){if(fn())return;await wait(100);}throw Error('待機時間超過');};
+const until=async(fn)=>{for(let i=0;i<450;i++){if(fn())return;await wait(100);}throw Error('待機時間超過');};
 try {
  render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
- await until(()=>[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='終了まで計算'&&!b.disabled));
- [...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='終了まで計算').click();
- await until(()=>document.querySelector('.injury-choice button:not([disabled])'));
+ // 観戦（再開）では負傷で止まって選ばせる。「終了まで計算」はCPUに任せるので止まらない（SHO指摘24。下の `finish` で確認）。
+ const btn=re=>[...document.querySelectorAll('button')].find(b=>re.test(b.textContent.trim())&&!b.disabled);
+ const watchBtn=()=>btn(/再開$/);
+ await until(()=>btn(/(再開|止める)$/));
+ if(new URLSearchParams(location.search).has('finish')){
+  await until(()=>btn(/終了まで/));btn(/終了まで/).click();
+  await until(()=>document.body.textContent.includes('試合終了'));await wait(500);
+  if(document.querySelector('.injury-choice,.live-zones-dialog[open]'))throw Error('終了までなのに負傷・退場で止まった');
+  document.querySelector('#result').textContent='PASS 終了まで計算はCPUに任せる';
+ }else{
+ {const sp=document.querySelector('select[aria-label="再生速度"]');if(sp){sp.value='600';sp.dispatchEvent(new Event('change',{bubbles:true}));}} // 負傷までの観戦を速く
+ if(watchBtn())watchBtn().click(); // すでに観戦中（止める）なら何もしない
+ await until(()=>{if(watchBtn())watchBtn().click();return document.querySelector('.injury-choice button:not([disabled])');}); // 前後半の休憩で止まったら再開
  const pane=document.querySelector('.injury-choice');if(!pane.textContent.includes('負傷交代'))throw Error('選択画面なし');
- if(noSub){[...pane.querySelectorAll('button')].find(b=>b.textContent==='自動に任せる').click();await wait(200);[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='終了まで計算').click();await until(()=>document.querySelector('.live-zones-dialog[open]'));const apply=[...document.querySelectorAll('.live-zones-dialog button')].find(b=>b.textContent==='この配置を適用');apply.click();await until(()=>!document.querySelector('.live-zones-dialog[open]'));if(!document.body.textContent.includes('配置を変更しました'))throw Error('配置を適用できない');document.querySelector('#result').textContent='PASS 負傷で10人の配置編集';}else
+ if(noSub){[...pane.querySelectorAll('button')].find(b=>b.textContent==='自動に任せる').click();await wait(200);await wait(300);if(watchBtn())watchBtn().click();await until(()=>document.querySelector('.live-zones-dialog[open]'));const apply=[...document.querySelectorAll('.live-zones-dialog button')].find(b=>b.textContent==='この配置を適用');apply.click();await until(()=>!document.querySelector('.live-zones-dialog[open]'));if(!document.body.textContent.includes('配置を変更しました'))throw Error('配置を適用できない');document.querySelector('#result').textContent='PASS 負傷で10人の配置編集';}else
  if(new URLSearchParams(location.search).has('manual')){document.querySelector('#result').textContent='確認用：控えを選ぶか自動に任せてください';}else{
  const candidates=[...pane.querySelectorAll('button')].filter(b=>!b.disabled&&b.textContent!=='自動に任せる');if(!candidates.length)throw Error('控えなし');
  const label=candidates[0].querySelector('.player-label');if(!label)throw Error('控えの選手ラベルなし');const rects=[...label.children].map(x=>x.getBoundingClientRect());if(rects.some(r=>Math.abs(r.top-rects[0].top)>=8))throw Error('控えの選手ラベルが一行にない');if(rects.at(-1).right>candidates[0].getBoundingClientRect().right)throw Error('控えの選手ラベルが見切れる');
@@ -25,5 +35,5 @@ try {
  if(!document.body.textContent.includes('負傷交代を決めました'))throw Error('決定できない');
  document.querySelector('#result').textContent='PASS 負傷交代の停止・選択';
  }
-} catch(e){document.querySelector('#result').textContent='FAIL '+e.stack;throw e;}
+} }catch(e){document.querySelector('#result').textContent='FAIL '+e.stack;throw e;}
 </script>

@@ -1,0 +1,19 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>特性・武器の凡例は1項目1行</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/matches.css">
+<div id="app"></div><pre id="result">RUNNING</pre>
+<script type="module">
+import {html,render} from '../../ui/vendor/preact-htm.js';
+import {PlayerLabelLegend} from '../../ui/playerLabel.js';
+import {TRAITS} from '../../data/traits.js';
+render(html`<main class="coach-screen"><${PlayerLabelLegend}/></main>`,document.querySelector('#app'));
+try{
+ document.querySelector('.player-label-legend').open=true;
+ await new Promise(r=>setTimeout(r,50));
+ const items=[...document.querySelectorAll('.player-label-legend li')];
+ if(items.length!==TRAITS.length)throw Error(`項目数 ${items.length}/${TRAITS.length}`);
+ const tops=items.map(li=>Math.round(li.getBoundingClientRect().top));
+ if(new Set(tops).size!==items.length)throw Error('同じ行に2項目以上並んでいる');
+ if(document.documentElement.scrollWidth>innerWidth+1)throw Error('横にはみ出し');
+ document.querySelector('#result').textContent=`PASS ${innerWidth}×${innerHeight} 特性・武器 ${items.length}項目が1項目1行`;
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message;}
+</script></html>

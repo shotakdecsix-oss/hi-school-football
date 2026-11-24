@@ -9,6 +9,7 @@ import {venueOf} from '../venue.js';
 import {processTrainingDay} from '../training.js';
 import {MatchSession} from '../matchSession.js';
 import {replayInput} from '../friendly.js';
+import {ENGINE_VERSION} from '../../engine/consts.js';
 
 const raw=readFileSync(new URL('../fixtures/v19-match.json',import.meta.url),'utf8'),before=JSON.parse(raw),s=deserialize(raw);
 assert.equal(s.meta.schemaVersion,SCHEMA_VERSION);assert.deepEqual(s.persons,before.world.persons);assert.deepEqual(s.matches,before.world.matches);
@@ -16,7 +17,10 @@ assert.equal(s.schools[s.ownSchool].facility,0);assert.equal(venueOf(s,null,1,s.
 for(let level=0;level<=3;level++){const legacy=structuredClone(before);legacy.world.schools[legacy.world.ownSchool].facility=level;const migrated=deserialize(JSON.stringify(legacy));assert.equal(migrated.schools[migrated.ownSchool].facility,level,'旧会場水準を保持');}
 const established=structuredClone(before);established.world.schools[established.world.ownSchool].rep.std=70;
 assert.equal(deserialize(JSON.stringify(established)).club.finance.savings,70*FINANCE.standingSavingsPerPoint,'移行時の学校の格を初期積立に反映');
-const record=Object.values(s.matches).find(m=>m.own),replay=new MatchSession(replayInput(record));replay.advance(Infinity);assert.equal(replay.result().check,record.own.check);
+const record=Object.values(s.matches).find(m=>m.own);
+// エンジンの版が違う記録は再生しない（ui/matches.js は要約だけ表示する）。版が同じときだけ通しの再生がチェック値と一致する。
+if(record.own.engine===ENGINE_VERSION){const replay=new MatchSession(replayInput(record));replay.advance(Infinity);assert.equal(replay.result().check,record.own.check);}
+else assert.ok(record.own.engine<ENGINE_VERSION&&record.own.sum&&typeof record.own.check==='string','別の版の試合記録は要約と値を保持');
 assert.ok(replayInput(record).changes.some(c=>c.type==='injsub'),'旧v19の負傷交代記録を保持');
 assert.deepEqual(checkState(deserialize(serialize(s))),[]);
 let pub=newGame(1),pri=newGame(1,{pref:'kanagawa',schoolKind:'private',level:'weak'});

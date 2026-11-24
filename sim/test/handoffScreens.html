@@ -105,6 +105,21 @@ try{
    check(document.querySelector('.lineup-form-hint').textContent.includes('±3%以内'),'調子の影響の目安なし');
    if(view==='candidate-label'){document.querySelector('.lineup-roster-list button').click();await wait();const row=document.querySelector('.compact-candidates .player-label');check(row?.querySelector('.player-label-form'),'候補の調子表示なし');const r=[...row.children].map(x=>x.getBoundingClientRect());check(r.every(x=>Math.abs(x.top-r[0].top)<8),'候補のラベルが一行にない');check(r.at(-1).right<=row.closest('.candidate-details').getBoundingClientRect().right+1,'候補のラベルが見切れる');}
    await wait();
+ }else if(view==='lineup-swap'){
+   draw(html`<${TacticsScreen} state=${state}/>`);await wait();
+   const names=()=>[...document.querySelectorAll('.lineup-roster-list button')].map(b=>b.querySelector('.player-label-name')?.textContent.trim()||'');
+   const btn=t=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===t);
+   const before=names();check(before.length===11&&before[1]&&before[2]&&before[1]!==before[2],'スタメンの一覧');
+   btn('選手を入れ替える').click();await wait();check(document.querySelector('.lineup-swap-note'),'入れ替えの案内なし');
+   const list=()=>[...document.querySelectorAll('.lineup-roster-list button')];
+   list()[1].click();await wait();check(list()[1].getAttribute('aria-pressed')==='true','1人目が選ばれた表示なし');
+   list()[2].click();await wait();
+   const after=names();check(after[1]===before[2]&&after[2]===before[1],'先発どうしが入れ替わらない');
+   check(/入れ替えました.*適性/.test(document.querySelector('.lineup-swap-note').textContent),'入れ替え先の適性の表示なし');
+   check(after.filter((n,i)=>i!==1&&i!==2).every((n,i)=>n===before.filter((x,j)=>j!==1&&j!==2)[i]),'他の枠が変わった');
+   list()[0].click();await wait();list()[0].click();await wait();check(list()[0].getAttribute('aria-pressed')!=='true','同じ枠のタップで選択が解除されない');
+   btn('入れ替えを終える').click();await wait();check(!document.querySelector('.lineup-swap-note'),'入れ替えを終えても案内が残る');
+   list()[3].click();await wait();check(document.querySelector('.roster-picker'),'通常モードで候補が開かない');
  }else if(view==='familiarity'){
    draw(html`<${TacticsScreen} state=${state}/>`);await wait();
    const input=prepareFriendly(state,setup).input.teams[0];

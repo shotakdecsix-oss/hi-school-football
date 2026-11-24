@@ -5,7 +5,7 @@ import {migrate} from '../migrate.js';
 import {unpackRaw,serialize,deserialize} from '../save.js';
 import {checkState} from '../check.js';
 import {createSeason,dueMatch,simpleResult,resolveOtherMatches,prepareOfficial,completeOfficial,processRetirement} from '../competitions.js';
-import {syncCoach,changeFriendlyFrequency,goalOptions,chooseGoal,ownFixtures,orderedPlayers,growthMark} from '../coach.js';
+import {practiceOpponent,PRACTICE_RECENT,syncCoach,changeFriendlyFrequency,goalOptions,chooseGoal,ownFixtures,orderedPlayers,growthMark} from '../coach.js';
 import {advanceDay} from '../advance.js';
 import {baseSetup,selectionScore} from '../friendly.js';
 import {ownPlayers} from '../players.js';
@@ -63,5 +63,18 @@ assert.equal(months.size,practices.length);assert.ok(practices.length>0);
 const week=d=>d-(calendar(d).weekday+6)%7;
 for(const m of practices)assert.ok(!ownFixtures(annual).some(o=>annual.comps[o.comp].profile&&week(o.day)===week(m.day)));
 assert.deepEqual(annual,deserialize(serialize(annual)));
+// 練習試合の相手: 毎回同じにならず、直近4回と被らず、強さに幅があり、同じ状態なら同じ（追F）
+{
+  const oppOf=(st,m)=>m.home===st.ownSchool?m.away:m.home,seq=st=>ownFixtures(st).filter(m=>m.autoPractice).sort((a,b)=>a.day-b.day).map(m=>oppOf(st,m));
+  let wk=chooseGoal(changeFriendlyFrequency(syncCoach(initial),'weekly'),1),g=0;
+  while(wk.clock.day<364){wk=step(wk);if(++g>500)throw new Error('週1の年度進行が停止');}
+  const o=seq(wk);assert.ok(o.length>=20,'週1の練習試合が少ない '+o.length);
+  assert.ok(new Set(o).size>=8,'練習相手が少ない '+new Set(o).size);
+  for(let i=0;i<o.length;i++)assert.ok(!o.slice(Math.max(0,i-PRACTICE_RECENT),i).includes(o[i]),`直近${PRACTICE_RECENT}回と相手が被る ${i}`);
+  const pw=[...new Set(o)].map(id=>wk.schools[id].power);assert.ok(Math.max(...pw)-Math.min(...pw)>=1.5,'強さの幅が小さい');
+  assert.deepEqual(seq(annual).length>0,true);
+  const others=Object.values(initial.schools).filter(p=>p.id!==initial.ownSchool&&Number.isFinite(p.power));
+  assert.equal(practiceOpponent(initial,others,200),practiceOpponent(structuredClone(initial),others,200));
+}
 const following=startNextSeason(readReports(annual));assert.equal(following.club.coach.goal,null);assert.equal(following.archive.records['goal:2026'].year,2026);assert.deepEqual(checkState(following),[]);
 console.log(`OK 自動練習試合の実エンジン結果を保存・1年度の月1/公式戦優先・目標保持（練習試合${practices.length}試合、他の年度通し結果は試験用の簡易計算）`);

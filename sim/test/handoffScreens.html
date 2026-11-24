@@ -76,6 +76,11 @@ try{
    button('公式戦を始める');await wait();
    check(started&&!started.input.teams[0].players.concat(started.input.teams[0].bench).some(p=>p.id===ids[1]),'停止者が試合入力に残る');
    const note=document.querySelector('.suspension-notice');document.querySelector('.screen-body').scrollTop=0;await wait();const rect=note.getBoundingClientRect();check(rect.top>=document.querySelector('.screen-body').getBoundingClientRect().top&&rect.bottom<innerHeight&&rect.bottom<=document.querySelector('.lineup-workspace').getBoundingClientRect().top,'出場停止が画面外またはピッチと重なる');
+ }else if(view==='playerlist-label'){
+   state.persons[ids[0]].play.traits=['long_feed'];
+   draw(html`<${PlayersScreen} state=${state}/>`);await wait();
+   const label=[...document.querySelectorAll('.squad-identity .player-label')].find(x=>x.textContent.includes(state.persons[ids[0]].name.join(' ')));check(label,'一覧に選手ラベルなし');
+   const boxes=[...label.children].map(x=>x.getBoundingClientRect());check(boxes.every(x=>Math.abs(x.top-boxes[0].top)<8),'一覧のラベルが一行にない');check(boxes.at(-1).right<=label.parentElement.parentElement.getBoundingClientRect().right+1,'一覧のラベルが見切れる');
  }else if(view==='players'){
    draw(html`<${PlayersScreen} state=${state}/>`);await wait();
    const row=[...document.querySelectorAll('.squad-table>button')].find(el=>el.textContent.includes(state.persons[ids[0]].name.join(' ')));row.click();await wait();button('人物');await wait();check(document.querySelector('.person-profile')?.textContent.includes('タイプ:'),'選手タイプ表示なし');button('連携');await wait();
@@ -91,12 +96,15 @@ try{
  }else if(view==='lineup-label'||view==='candidate-label'){
    state.persons[ids[0]].play.traits=['long_feed'];
    draw(html`<${TacticsScreen} state=${state}/>`);await wait();
-   check(document.querySelectorAll('.player-pin .player-label').length===11,'スタメンに選手ラベルなし');
+   check(document.querySelectorAll('.lineup-roster-list .player-label').length===11,'スタメンに選手ラベルなし');
    check(document.querySelector('.player-label-legend')?.textContent.includes('97〜103%'),'調子の倍率の説明なし');
-   check(document.querySelector('.player-pin .player-label-type'),'選手評なし');
-   check(document.querySelector('.player-pin [aria-label="武器 ロングフィード"]'),'武器のアイコンなし');
-   if(view==='candidate-label'){document.querySelector('.player-pin').click();await wait();check(document.querySelector('.compact-candidates .player-label-form'),'候補の調子表示なし');}
-   else document.querySelector('.screen-body').scrollTop=250;await wait();
+   check(document.querySelector('.lineup-roster-list .player-label-type'),'選手評なし');
+   check(document.querySelector('.lineup-roster-list [aria-label="武器 ロングフィード"]'),'武器のアイコンなし');
+   const label=document.querySelector('.lineup-roster-list .player-label'),bounds=[...label.children].map(x=>x.getBoundingClientRect());
+   check(bounds.every(r=>Math.abs(r.top-bounds[0].top)<8),'評・アイコン・調子が一行にない');
+   check(document.querySelector('.lineup-form-hint').textContent.includes('±3%以内'),'調子の影響の目安なし');
+   if(view==='candidate-label'){document.querySelector('.lineup-roster-list button').click();await wait();const row=document.querySelector('.compact-candidates .player-label');check(row?.querySelector('.player-label-form'),'候補の調子表示なし');const r=[...row.children].map(x=>x.getBoundingClientRect());check(r.every(x=>Math.abs(x.top-r[0].top)<8),'候補のラベルが一行にない');check(r.at(-1).right<=row.closest('.candidate-details').getBoundingClientRect().right+1,'候補のラベルが見切れる');}
+   await wait();
  }else if(view==='familiarity'){
    draw(html`<${TacticsScreen} state=${state}/>`);await wait();
    const input=prepareFriendly(state,setup).input.teams[0];

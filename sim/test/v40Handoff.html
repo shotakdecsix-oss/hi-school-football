@@ -56,6 +56,7 @@ try{
    assert(document.querySelector('.sub-queue').textContent.includes('負傷による交代済み'),'負傷交代の履歴');
    [...document.querySelectorAll('.sub-list-tabs button')].find(b=>b.textContent.startsWith('控え')).click();await pause(100);const name=session.input.teams[0].bench[auto[4]].name;
    const row=[...document.querySelectorAll('.sub-roster-row')].find(b=>b.textContent.includes(name));assert(row?.disabled,'使用済み控えを選べない');
+   const label=row.querySelector('.player-label'),boxes=label?[...label.children].map(x=>x.getBoundingClientRect()):[];assert(boxes.length>=3&&boxes.every(x=>Math.abs(x.top-boxes[0].top)<8),'交代候補の評・アイコン・調子が一行にない');assert(boxes.at(-1).right<=row.getBoundingClientRect().right,'交代候補のラベルが画面外');
   }else{
    button('体力');await pause(100);assert(document.querySelector('.match-fitness').textContent.includes(mode==='no-sub'?'離脱':'捻挫'),'負傷と離脱');
    if(mode==='no-sub'){assert(document.querySelector('[aria-label="試合中の怪我"]').textContent.includes('交代できず'),'交代不可表示');assert(!document.querySelector('.red-card'),'負傷を退場カードにしない');}

@@ -36,7 +36,7 @@ export function TacticControls({value,onChange,disabled=false}) {
 }
 export function PlayerPin({player,position,selected,onClick,style,stars}) {
   if(!player)return html`<button class="player-pin vacant" style=${style} onClick=${onClick} aria-label=${`${position} 空き枠`}><b>${position}</b><small>空き枠</small></button>`;
-  return html`<button class=${`player-pin ${selected?'selected':''} ${player.play.cond.fatigue>=50?'tired':''}`} style=${style} onClick=${onClick} aria-label=${`${player.play.no} ${player.name.join(' ')} ${position} ${fatigueLabel(player.play.cond.fatigue)} ${Math.round(player.play.cond.fatigue)}/100 調子${formArrow(player)}`}><span><${Portrait} player=${player} size=${34}/><b>${player.play.no}</b></span><small><${PlayerLabel} player=${player} name=${player.name[0]} short=${true}/></small><small class="pin-stars">${starsLabel(stars)}</small><i class="pin-fatigue"><i style=${{width:`${player.play.cond.fatigue}%`}}/></i></button>`;
+  return html`<button class=${`player-pin ${selected?'selected':''} ${player.play.cond.fatigue>=50?'tired':''}`} style=${style} onClick=${onClick} aria-label=${`${player.play.no} ${player.name.join(' ')} ${position} ${fatigueLabel(player.play.cond.fatigue)} ${Math.round(player.play.cond.fatigue)}/100 調子${formArrow(player)}`}><span><${Portrait} player=${player} size=${34}/><b>${player.play.no}</b></span><small>${formArrow(player)}</small><small class="pin-stars">${starsLabel(stars)}</small><i class="pin-fatigue"><i style=${{width:`${player.play.cond.fatigue}%`}}/></i></button>`;
 }
 export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchDay=false}) {
   const [slot,setSlot]=useState(null),[bench,setBench]=useState(false);
@@ -77,13 +77,13 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
       <small>スタメン ${starters.length}/11${average===null?'':` · 平均 ${average.toFixed(1)}`}</small>
       <button aria-pressed=${bench} onClick=${()=>setBench(!bench)}>${bench?'スタメンへ':`控え ${reserves}/7`}</button>
     </div>
-    <${PlayerLabelLegend}/><${FormationFamiliarity} state=${state} setup=${setup}/>
+    <small class="lineup-form-hint">調子の試合能力補正は±3%以内（97〜103%）。疲労・適性は別に反映</small><${PlayerLabelLegend}/><${FormationFamiliarity} state=${state} setup=${setup}/>
     ${bench?html`<div class="bench-grid">${Array.from({length:7},(_,i)=>{
       const p=state.persons[selection[11+i]];
       return html`<button onClick=${()=>setSlot(i+11)}>${p?html`<${Portrait} player=${p}/><span><${PlayerLabel} player=${p} number=${true}/> ${starsLabel(ratings[p.id].stars)}<small>${primaryPosition(p)} · ${p.grade}年 · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100</small></span>`:html`<span>控え${i+1} · 空き枠</span>`}</button>`;
-    })}</div>`:html`<div class="lineup-pitch-scroll"><div class="team-pitch" aria-label="スタメンの配置"><div class="pitch-markings"></div><span class="attack-direction">攻める向き →</span>
-      ${FORMATIONS[formation].map(([depth,side],i)=>html`<${PlayerPin} player=${state.persons[selection[i]]} position=${positions[i]} stars=${ratings[selection[i]]?.stars} selected=${slot===i} onClick=${()=>setSlot(i)} style=${{left:`${i===0?8:10+depth*80}%`,top:`${50+side*38}%`}}/>`)}
-    </div></div><p class="pitch-caption">配置図は左右に動かせます · 枠をタップして選手を選ぶ · 下の棒＝疲労</p>`}
+    })}</div>`:html`<div class="lineup-roster-list" aria-label="先発選手一覧">${selection.slice(0,11).map((id,i)=>{const p=state.persons[id];return html`<button onClick=${()=>setSlot(i)}><b>${positions[i]}</b>${p?html`<${PlayerLabel} player=${p} number=${true}/>`:'空き枠'}</button>`;})}</div><div class="lineup-pitch-scroll"><div class="team-pitch" aria-label="スタメンの配置"><div class="pitch-markings"></div><span class="attack-direction">攻める向き →</span>
+      ${FORMATIONS[formation].map(([depth,side],i)=>html`<${PlayerPin} player=${state.persons[selection[i]]} position=${positions[i]} stars=${ratings[selection[i]]?.stars} selected=${slot===i} onClick=${()=>setSlot(i)} style=${{left:`${i===0?6:8+depth*83}%`,top:`${50+side*44}%`}}/>`)}
+    </div></div><p class="pitch-caption">番号の枠か上の一覧をタップして選手を選ぶ · 下の棒＝疲労</p>`}
     ${slot!==null?html`<div class="roster-picker">
       <header><strong>${editingStarter?position:`控え${slot-10}`}の候補</strong>
         <select aria-label="候補の並び順" value=${order} onChange=${e=>setOrder(e.currentTarget.value)}><option>学年</option><option>位置</option><option>★が多い順</option></select>

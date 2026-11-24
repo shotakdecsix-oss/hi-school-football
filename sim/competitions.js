@@ -5,7 +5,7 @@ import {upgradeSchoolNames} from './schoolNames.js';
 import { calendar, dayFromDate } from './clock.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
 import { PURPOSE } from './rng.js';
-import { ownPlayers, roleScore, isActivePlayer } from './players.js';
+import { ownPlayers, roleScore, isActivePlayer, roleAbilityAverage } from './players.js';
 import { TEST_PROFILE,WINTER_CUPS,isKnownProfile } from './seasonProfile.js';
 import { planStaged,arrangeRound } from './stagedCup.js';
 import { hasTiers,assignInitialTiers,blockTeams,tierName } from './leagueTiers.js';
@@ -309,23 +309,35 @@ export function prepareOfficial(state, setup, fixtureId) {
   session.input.rules = {...structuredClone(fixture.rules),injury:true};
   session.input.importance = matchImportance(state.comps[fixture.comp], fixture.round);
   for (const [i, p] of [...session.input.teams[1].players, ...session.input.teams[1].bench].entries()) {
-    const key=hashStr(opp),{surnames,givenNames}=NAME_MATERIALS;
     p.id = `${opp}-${i}`;
-    p.name = [
-      surnames[hash4(state.meta.seed,PURPOSE.surname,key,i)%surnames.length].name,
-      givenNames[hash4(state.meta.seed,PURPOSE.given,key,i)%givenNames.length].name
-    ].join(' ');
+    p.name = opponentName(state,opp,i);
     p.ab = opponentAbilities(state,fixture,i,session.input.teams[1].formation);
     // 練習相手用の仮特性を消し、この学校・年度・人物の固定特性へ置き換える。
     delete p.traits;
-    if(state.meta.schemaVersion>=18){
-      // 簡易校の基準配置から生成し、自校の当日陣形を変えても同じ人物の特性は変えない。
-      const positions=slotPositions('4-4-2'),pos=i<11?positions[i]:i===11?'GK':positions[(i-11)%10+1];
-      const traits=opponentTraits(state.meta.seed,`${p.id}:${calendar(fixture.day).season}`,pos,opponentAbilities(state,fixture,i));
-      if(traits.length)p.traits=traits;
-    }
+    // 簡易校の基準配置から生成し、自校の当日陣形を変えても同じ人物の特性は変えない。
+    const traits=opponentTraitIds(state,fixture,opp,i);
+    if(traits.length)p.traits=traits;
   }
   return session;
+}
+// 相手の選手の名前・特性は、学校・席・年度で決まる（試合の種や自校の陣形に依らない）。
+// 試合前の「対戦相手」画面と、試合の入力（prepareOfficial）が同じ人物になるよう、ここに共通化する。
+function opponentName(state,opp,i) {
+  const key=hashStr(opp),{surnames,givenNames}=NAME_MATERIALS;
+  return [surnames[hash4(state.meta.seed,PURPOSE.surname,key,i)%surnames.length].name,givenNames[hash4(state.meta.seed,PURPOSE.given,key,i)%givenNames.length].name].join(' ');
+}
+function opponentTraitIds(state,fixture,opp,i) {
+  if(state.meta.schemaVersion<18)return [];
+  const positions=slotPositions('4-4-2'),pos=i<11?positions[i]:i===11?'GK':positions[(i-11)%10+1];
+  return opponentTraits(state.meta.seed,`${opp}-${i}:${calendar(fixture.day).season}`,pos,opponentAbilities(state,fixture,i));
+}
+// 試合前に見せる相手の先発11人（名前・背番号・位置・特性・選手評に使う能力）と、能力が高い順の注目選手。能力値そのものは画面に出さない。
+export function previewOpponent(state,fixture,formation='4-4-2') {
+  const opp=opponentId(state,fixture),positions=slotPositions(formation);
+  const players=positions.map((pos,i)=>{const ab=opponentAbilities(state,fixture,i,formation);
+    return {slot:i,pos,no:i+1,name:opponentName(state,opp,i),ab,traits:opponentTraitIds(state,fixture,opp,i),score:roleAbilityAverage(ab,pos)};});
+  const notable=players.slice().sort((a,b)=>b.score-a.score||a.slot-b.slot).slice(0,3);
+  return {school:opp,formation,players,notable};
 }
 function opponentAbilities(state,fixture,slot,formation='4-4-2') {
   const school=opponentId(state,fixture),power=state.schools[school].power;

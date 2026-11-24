@@ -279,7 +279,7 @@ button,select {font-size:11px;}
 .squad-table>button {min-height:64px;}
 .squad-table-head {position:sticky;top:0;background:#102219;z-index:1;}
 .player-pin {width:64px;min-height:52px;}
-.player-pin .face {width:34px;height:34px;}
+.player-pin .face {width:28px;height:28px;}
 .bench-grid .face,.report-member-grid .face {width:52px;height:52px;}
 .zone-legend .zone-selected-legend {color:#8fddff;display:block;width:100%;}
 .week-strip .official-day {border:2px solid #ffcf33;background:#443c16;box-shadow:inset 0 3px #ffcf33;}
@@ -409,3 +409,23 @@ button,select {font-size:11px;}
 .club-screen .screen-tabs .match-tabs {flex:1;min-width:0;overflow-x:auto;}
 .club-screen .screen-tabs .match-tabs button {flex:none;min-height:44px;}
 .club-screen .screen-tabs>button {flex:none;}
+
+/* スタメンのピッチ上のカード: 名字・選手評の略称・特性/武器のアイコン（SHO指摘 C） */
+.player-pin {width:70px;min-height:62px;}
+.player-pin .face {width:28px;height:28px;}
+.player-pin .pin-head {display:flex;align-items:center;gap:2px;}
+.player-pin .pin-no {display:flex;flex-direction:column;align-items:flex-start;line-height:1;}
+.player-pin .pin-name {font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;}
+.player-pin .pin-type {color:#bfe3c8;}
+.player-pin .pin-marks {display:flex;gap:1px;align-items:center;justify-content:center;font-size:9px;min-height:11px;}
+.player-label-abbr {font-size:.75rem;}
+
+/* 試合準備「相手」の対戦相手の情報（SHO指摘 D） */
+.opponent-preview {height:auto;min-height:100%;}
+.opponent-info {grid-column:1 / -1;padding:9px 12px;background:#122d20;border:1px solid #aac6a433;border-radius:10px;}
+.opponent-info h3,.opponent-info h4 {margin:4px 0;}
+.opponent-info h4 {font-size:13px;}
+.opponent-tactics {margin:4px 0;} .opponent-tactics b {color:#ffcf33;margin-left:10px;} .opponent-tactics b:first-child {margin-left:0;}
+.opponent-notable {list-style:none;margin:4px 0;padding:0;display:grid;gap:4px;}
+.opponent-notable li {display:flex;gap:8px;align-items:baseline;} .opponent-notable b {min-width:2.2em;color:#ffcf33;}
+.opponent-info small {margin-top:2px;}

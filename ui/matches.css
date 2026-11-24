@@ -197,3 +197,44 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .pk-total{flex:none;min-width:1.2em;text-align:right}
 .injury-choice button.cand{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:.15rem;width:100%}.injury-choice .cand-facts,.injury-choice .cand-reason{font-size:12px;opacity:.85}.injury-choice .cand-reason{color:#f0b3a8}
 .comp-end-result{display:grid;gap:.5rem;margin:.75rem 0}.comp-end-result div{display:flex;gap:1rem;align-items:baseline}.comp-end-result dt{min-width:4.5em;color:#ffcf33;font-weight:700}.comp-end-result dd{margin:0}
+
+/* 横向きのスマホ（高さ 520px 以下）の交代画面: 選手を選ぶ領域を最優先にする（SHO指摘 A）。
+   警告・怪我の帯は1行、上下の帯とボタンは細く、一覧の1人は2行に収める。 */
+@media (max-height: 520px) {
+  .match-screen.substitution-open .match-cards { display: flex; gap: 10px; max-height: none; overflow-x: auto; overflow-y: hidden; white-space: nowrap; padding: 2px 8px; font-size: 10px; flex: none; }
+  .match-screen.substitution-open .match-cards span { display: inline; flex: none; }
+  .substitution-panel button { min-height: 32px; }
+  .sub-toolbar, .sub-reserve { padding: 1px 8px; gap: 6px; flex-wrap: nowrap; }
+  .sub-toolbar > div { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sub-toolbar small { display: inline; margin-left: 8px; }
+  .sub-toolbar button { padding: 2px 10px; font-size: 12px; min-height: 28px; }
+  .sub-reserve > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+  .sub-reserve > button { padding: 2px 10px; font-size: 12px; }
+  .sub-workbench { grid-template-columns: minmax(260px, 1fr) minmax(0, 1.5fr); }
+  .sub-list-tabs button { min-height: 26px; padding: 0 6px; }
+  .sub-roster-row { padding: 2px 8px; line-height: 1.25; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center; }
+  .sub-roster-row .sub-row-name { display: contents; }
+  .sub-roster-row .sub-row-name > b { grid-column: 1 / -1; grid-row: 1; display: block; overflow: hidden; overflow-wrap: normal; white-space: nowrap; }
+  .sub-roster-row .sub-row-name b .player-label { display: inline-flex; overflow-wrap: normal; }
+  .sub-roster-row .sub-row-name > small { grid-column: 1; grid-row: 2; display: block; white-space: nowrap; }
+  .sub-roster-row .sub-row-bottom, .sub-roster-row .sub-row-status { grid-column: 2; grid-row: 2; }
+  .sub-roster-row .sub-row-bottom { margin-top: 1px; }
+  .sub-fitness.compact { margin: 0; }
+  .sub-fitness-track { height: 5px; }
+  .sub-row-status { margin-top: 0; }
+  .sub-staged { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; padding: 2px 8px; flex: none; }
+  .sub-staged button { min-height: 24px; }
+  .sub-list-sort { grid-template-columns: auto 1fr; align-items: center; padding: 2px 8px; }
+  .sub-detail { padding: 6px; }
+}
+
+/* 負傷交代の選択も横向きのスマホでは広く使い、候補を2列で6人以上見せる（SHO指摘 A） */
+@media (max-height: 520px) {
+  .injury-choice { inset: 2% 2%; padding: 6px 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; align-content: start; box-shadow: 0 0 0 100vmax #000a; }
+  .injury-choice > h2, .injury-choice > p, .injury-choice > button:not(.cand) { grid-column: 1 / -1; }
+  .injury-choice h2 { font-size: 15px; margin: 0; }
+  .injury-choice p { font-size: 11px; margin: 0; }
+  .injury-choice button { min-height: 32px; padding: 2px 8px; }
+  .injury-choice button.cand { gap: 0; width: auto; min-width: 0; }
+  .injury-choice .cand-facts, .injury-choice .cand-reason { font-size: 11px; }
+}

@@ -9,7 +9,7 @@ import {applyMoodAction,playerMood,motivationGain,instructionReason} from './pla
 import {isBirthday} from './birthdays.js';
 
 export const CAMP_DAYS=3;
-export const ACTIONS={meeting:'励ます',listen:'不満を聞く',challenge:'奮起を促す',birthday:'誕生日を祝う',instruction:'個別指導',camp:'夏合宿を始める'};
+export const ACTIONS={meeting:'励ます',listen:'不満を聞く',challenge:'奮起を促す',birthday:'誕生日を祝う',instruction:'個別指導',camp:'合宿を始める'};
 export function playerVoice(player,day) {
   if(isBirthday(player,day))return '今日は僕の誕生日です。';
   const concern=playerMood(player,day).concerns[0]?.key;
@@ -21,10 +21,19 @@ export const isCampDay=(state,day)=>{
   const camp=state.club.training.camp;
   return !!camp&&day>=camp.start&&day<camp.start+CAMP_DAYS;
 };
+// 合宿は、夏（7月20日〜8月31日）と春（3月）に、それぞれ年1回。効果は同じ。開始日から3日間が、その期間に収まること。
+export const campName=day=>calendar(day).month===3?'春合宿':'夏合宿';
+export function campWindow(day) {
+  const date=calendar(day),last=calendar(day+CAMP_DAYS-1);
+  if(((date.month===7&&date.date>=20)||date.month===8)&&last.month<=8)return 'summer';
+  if(date.month===3&&last.month===3)return 'spring';
+  return '';
+}
 export function campReason(state) {
-  const day=state.clock.day, date=calendar(day), last=calendar(day+CAMP_DAYS-1);
-  if(!((date.month===7&&date.date>=20)||date.month===8)||last.month>8)return '7月20日〜8月31日の空いている3日間に実施できます';
-  if(calendar(state.club.training.camp?.start??0).season===date.season&&state.club.training.camp)return '今季の夏合宿は手配済みです';
+  const day=state.clock.day, date=calendar(day), window=campWindow(day);
+  if(!window)return '夏（7月20日〜8月31日）と春（3月）の、空いている3日間に実施できます';
+  const camp=state.club.training.camp;
+  if(camp&&calendar(camp.start).season===date.season&&campWindow(camp.start)===window)return `今季の${campName(day)}は手配済みです`;
   if(Object.values(state.matches).some(m=>m.day>=day&&m.day<day+CAMP_DAYS&&
     (m.home===state.ownSchool||m.away===state.ownSchool)&&(!m.autoPractice||m.res)))return '試合がない3日間を選んでください';
   return '';
@@ -83,10 +92,11 @@ export function recordCampDay(state,day,participants) {
   addGenerationNotice(state,'camp',{players,gains,attended:Object.values(camp.attendance).filter(n=>n===CAMP_DAYS).length},false);
 }
 
-// 夏合宿の可能期間（7月20日〜）の最初の日に、お知らせ（ポップアップ）を出す。年に1回。
+// 合宿の可能期間の最初の日（夏は7月20日・春は3月1日）に、お知らせ（ポップアップ）を出す。それぞれ年に1回。
 export function recordCampOpen(state) {
   const day=state.clock.day,date=calendar(day);
-  if(state.meta.schemaVersion<17||date.month!==7||date.date!==20)return;
-  if(state.inbox.some(e=>e.kind==='campOpen'&&calendar(e.day).season===date.season))return;
-  addGenerationNotice(state,'campOpen',{year:date.season},false);
+  const period=date.month===7&&date.date===20?'summer':date.month===3&&date.date===1?'spring':'';
+  if(state.meta.schemaVersion<17||!period)return;
+  if(state.inbox.some(e=>e.kind==='campOpen'&&calendar(e.day).season===date.season&&(e.params?.period||'summer')===period))return;
+  addGenerationNotice(state,'campOpen',period==='spring'?{year:date.season,period}:{year:date.season},false);
 }

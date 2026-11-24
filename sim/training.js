@@ -29,7 +29,7 @@ export const MENUS = {
   setplay: menu('セットプレー',3,{SET:100,CRS:100,HED:70,CMP:50},{GKH:100,GKC:80}),
   tactics: menu('戦術練習',3,{DEC:100,VIS:80,OFF:80,POS:80,ANT:70,LDR:50},{GKD:80,ANT:80,DEC:100}),
   scrimmage: menu('紅白戦',10,Object.fromEntries(Object.keys(AB).filter(k=>AB[k]<27).map(k=>[k,40])),{GKR:100,GKC:100,GK1:100,GKH:100,GKD:100}),
-  camp: menu('夏合宿',8,{TRP:100,PAS:90,CON:90,DEC:80,STM:100,WRK:80},{GKC:100,GKR:90,GKD:80}),
+  camp: menu('合宿',8,{TRP:100,PAS:90,CON:90,DEC:80,STM:100,WRK:80},{GKC:100,GKR:90,GKD:80}),
   rest: menu('休養',0,{})
 };
 export const INTENSITIES = { light: { name:'軽め', gain:.65, load:.65 }, normal:{ name:'通常',gain:1,load:1 }, hard:{ name:'強め',gain:1.15,load:1.8 } };
@@ -117,7 +117,7 @@ export function changeDay(state,day,entry) {
   if (!Number.isSafeInteger(day) || day<state.clock.day || day>state.clock.day+365) throw new Error('過去の日の練習は変更できません');
   if (isMatchDay(state,day)) throw new Error('試合日の練習は「試合」で固定です');
   if (isWinterBreak(day)) throw new Error('年末年始は部活動の休養日です');
-  if (isCampDay(state,day)) throw new Error('夏合宿の日程です');
+  if (isCampDay(state,day)) throw new Error('合宿の日程です');
   if (entry!==null && !validPlan(entry)) throw new Error('日別メニューが不正です');
   const next=structuredClone(state);
   if (entry===null) delete next.club.training.overrides[day];

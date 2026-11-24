@@ -23,11 +23,11 @@ export function playerLabelText(player) {
   const form=formPercent(player);
   return [name,type,traits,form===null?'':`${formArrow(player)}${form}%`].filter(Boolean).join(' ');
 }
-export function PlayerLabel({player,name,number=false,short=false,limited=false}) {
+export function PlayerLabel({player,name,number=false,short=false,limited=false,noForm=false}) {
   if(!player)return html`<span>${name||'選手情報なし'}</span>`;
   const display=name??(Array.isArray(player.name)?player.name.join(' '):player.name||''),p=player.play;
   if(limited)return html`<span class="player-label"><span class="player-label-name">${display}</span><span class="player-label-type">選手評・特性・調子は未確認</span></span>`;
   const type=p?.ab&&p?.pos?playerType(player):'',traits=(p?.traits||player.traits||[]).map(id=>TRAITS.find(t=>t.id===id)).filter(Boolean),arrow=formArrow(player),percent=formPercent(player);
-  return html`<span class=${`player-label${short?' player-label-short':''}`}><span class="player-label-name">${number&&p?.no!=null?`${p.no} `:''}${display}</span><span class="player-label-type">${type||'選手評未記録'}</span><span class="player-label-marks">${traits.map(t=>html`<span class="player-label-icon" role="img" aria-label=${`${t.kind==='weapon'?'武器':'特性'} ${t.name}`} title=${`${t.name}：${t.desc}`}>${ICONS[t.id]||'◆'}</span>`)}${arrow?html`<span class="player-label-form" title=${`調子による試合能力の倍率 ${percent}%`} aria-label=${`調子 ${percent}%`}>${arrow}<small>${percent}%</small></span>`:html`<small>調子未記録</small>`}</span></span>`;
+  return html`<span class=${`player-label${short?' player-label-short':''}`}><span class="player-label-name">${number&&p?.no!=null?`${p.no} `:''}${display}</span><span class="player-label-type">${type||'選手評未記録'}</span><span class="player-label-marks">${traits.map(t=>html`<span class="player-label-icon" role="img" aria-label=${`${t.kind==='weapon'?'武器':'特性'} ${t.name}`} title=${`${t.name}：${t.desc}`}>${ICONS[t.id]||'◆'}</span>`)}${noForm?null:arrow?html`<span class="player-label-form" title=${`調子による試合能力の倍率 ${percent}%`} aria-label=${`調子 ${percent}%`}>${arrow}<small>${percent}%</small></span>`:html`<small>調子未記録</small>`}</span></span>`;
 }
 export function PlayerLabelLegend(){return html`<details class="player-label-legend"><summary>選手のアイコンと調子の見方</summary><p>調子による試合開始時の能力補正は通常から±3%以内（97〜103%）です。矢印は5段階、数値は実際の倍率です。疲労・位置適性・気持ちは別に反映され、能力は上限20です。過去の報告に出る評・特性・調子は現在の情報です。</p><p class="player-label-abbr">ピッチ上の略称: 先頭の「攻」「守」は攻撃的・守備的、続く「スピ・パワ・スタ・テク・頭脳」は得意な系統（スピード・パワー・スタミナ・テクニック・頭脳）、「バ」はバランス型、末尾は本職ポジションです。例: 攻スピLW＝攻撃的なスピード系のLW。</p><ul>${TRAITS.map(t=>html`<li><span role="img" aria-label=${t.name}>${ICONS[t.id]||'◆'}</span> ${t.kind==='weapon'?'武器':'特性'}：${t.name} — ${t.desc}</li>`)}</ul></details>`;}

@@ -38,7 +38,7 @@ function PlayerTrail({state,hist,pid,setPid}) {
   const id=ids.includes(pid)?pid:ids[0],rec=hist.players[id],p=state.persons[id];
   if(!id)return html`<p>記録がありません。</p>`;
   return html`<label>選手 <select value=${id} onChange=${e=>setPid(e.currentTarget.value)}>${ids.map(i=>html`<option value=${i}>${hist.players[i].ent}年入学 ${playerLabelText(state.persons[i])}${state.persons[i].status==='graduate'?'（卒業）':''}</option>`)}</select></label>
-    <div class="report-member-grid"><div><${Portrait} player=${p}/><b><${PlayerLabel} player=${p}/></b></div></div>
+    <div class="report-member-grid"><div><${Portrait} player=${p}/><b><${PlayerLabel} player=${p} grade=${true}/></b></div></div>
     <${Lines} series=${[{name:'総合力',pts:rec.pts.map(q=>[q[0],q[1]]),color:COLORS[0]}]} note=${`${dateLabel(rec.pts[0][0])} 〜 ${dateLabel(rec.pts.at(-1)[0])}`}/>
     <table class="growth-table"><thead><tr><th>日付</th><th>総合力</th><th>高校ランク</th><th>★</th></tr></thead><tbody>${rec.pts.slice(-12).reverse().map(q=>html`<tr><td>${dateLabel(q[0])}</td><td>${(q[1]/10).toFixed(1)}</td><td>${RANKS[q[2]]}</td><td>${q[3]?'★'.repeat(q[3]):'—'}</td></tr>`)}</tbody></table>`;
 }

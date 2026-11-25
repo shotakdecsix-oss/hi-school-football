@@ -10,7 +10,7 @@ export function GrowthList({state,changes}) {
   for(const [id,k,from,to] of changes)if(to>from){const row=map.get(id)||{id,abilities:new Map()};row.abilities.set(k,(row.abilities.get(k)||0)+to-from);map.set(id,row);}
   const total=p=>[...p.abilities.values()].reduce((sum,n)=>sum+n,0);
   const ordered=[...map.values()].sort((a,b)=>total(b)-total(a));
-  return html`<div class="growth-chips">${ordered.map(p=>html`<article><header><${Portrait} player=${state.persons[p.id]}/><b><${PlayerLabel} player=${state.persons[p.id]}/></b></header>${[...p.abilities].sort((a,b)=>b[1]-a[1]||a[0]-b[0]).map(([k,delta])=>html`<span>${ABILITY_LABELS[labels[k]]} · ${growthDescription(delta)}</span>`)}</article>`)}</div>`;
+  return html`<div class="growth-chips">${ordered.map(p=>html`<article><header><${Portrait} player=${state.persons[p.id]}/><b><${PlayerLabel} player=${state.persons[p.id]} grade=${true}/></b></header>${[...p.abilities].sort((a,b)=>b[1]-a[1]||a[0]-b[0]).map(([k,delta])=>html`<span>${ABILITY_LABELS[labels[k]]} · ${growthDescription(delta)}</span>`)}</article>`)}</div>`;
 }
 export function GrowthPeriod({state,through}) {
   const [months,setMonths]=useState(1),{year,month,date}=calendar(through);

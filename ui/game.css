@@ -87,3 +87,4 @@ dialog::backdrop { background: #0009; }
 .label-help-link{display:inline-grid;place-items:center;width:20px;height:20px;min-height:20px;min-width:20px;padding:0;margin-inline:4px;border-radius:50%;font-size:12px;font-weight:700;line-height:1;vertical-align:middle;flex:none}
 dialog .player-label-legend{margin-top:12px;padding-top:8px;border-top:1px solid rgba(255,255,255,.18)}
 dialog .player-label-legend h3{margin:0 0 6px;font-size:.95rem}
+.player-label-grade{font-size:.8em;color:#ffe9a8;font-weight:700;margin-left:.2em}

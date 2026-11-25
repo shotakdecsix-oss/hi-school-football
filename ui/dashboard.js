@@ -25,6 +25,6 @@ export function Dashboard({state,onNavigate,onNews}) {
 
       ${!state.archive.records[`setup:${calendar(day).season}`]?html`<aside class="season-setup-prompt"><span>新年度のメンバーで、基本戦術とスタメンを見直しましょう。</span><button onClick=${()=>onNavigate('戦術')}>戦術を確認・保存</button></aside>`:null}`:tab==='ニュース'?html`<div class="news-pages">${news.map(n=>{
         const player=n.kind==='birthday'?state.persons[n.params.players[0]]:n.kind==='injury'?state.persons[n.params.id]:null;
-        return html`<button onClick=${()=>onNews(n.id)}><time>${dateLabel(n.day).slice(5)}</time><strong class="news-person">${player?html`<${Portrait} player=${player} size=${28}/><span><${PlayerLabel} player=${player}/> · ${newsTitles[n.kind]}</span>`:newsTitles[n.kind]}</strong><span>${n.done?'確認済み':'未確認'} →</span></button>`;
+        return html`<button onClick=${()=>onNews(n.id)}><time>${dateLabel(n.day).slice(5)}</time><strong class="news-person">${player?html`<${Portrait} player=${player} size=${28}/><span><${PlayerLabel} player=${player} grade=${true}/> · ${newsTitles[n.kind]}</span>`:newsTitles[n.kind]}</strong><span>${n.done?'確認済み':'未確認'} →</span></button>`;
       })}${!news.length?html`<p>ニュースはまだありません。</p>`:null}</div>`:null}  </div></main>`;
 }

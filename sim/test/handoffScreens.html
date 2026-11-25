@@ -105,6 +105,9 @@ try{
      const pins=[...document.querySelectorAll('.team-pitch .player-pin:not(.vacant)')];
      check(pins.length===11,'ピッチ上のカードが11枚でない '+pins.length);
      check(pins.every(b=>b.querySelector('.pin-name')?.textContent.trim()),'ピッチ上のカードに名字がない');
+     check(pins.every(b=>/\S \S/.test(b.querySelector('.pin-name')?.textContent.trim()||'')),'カードの名前がフルネームでない '+pins.map(b=>b.querySelector('.pin-name')?.textContent).join('|'));
+     check(pins.every(b=>/^[123]年$/.test(b.querySelector('.pin-grade')?.textContent.trim()||'')),'カードに学年がない');
+     check(pins.every(b=>{const n=b.querySelector('.pin-name');return n.scrollWidth<=n.clientWidth+1&&n.getBoundingClientRect().right<=b.getBoundingClientRect().right+1&&n.getBoundingClientRect().left>=b.getBoundingClientRect().left-1;}),'フルネームがカードからはみ出す');
      check(pins.every(b=>/^[A-Z]{2,3}$/.test(b.querySelector('.pin-pos')?.textContent.trim()||'')),'ピッチ上のカードにポジションがない');
      const small=pins.flatMap(b=>[...b.querySelectorAll('.pin-name,.pin-type,.pin-pos,.pin-marks')]).filter(e=>parseFloat(getComputedStyle(e).fontSize)<8.5);check(!small.length,'カードの文字が小さすぎる');
      check(pins.slice(1).every(b=>/^[A-Z]{2,3}$/.test(b.querySelector('.pin-role')?.textContent.trim()||'')),'ピッチ上のカードに役割がない');

@@ -445,3 +445,13 @@ button,select {font-size:11px;}
 
 .player-pin .pin-role{position:absolute;right:0;top:-7px;padding:0 4px;font-style:normal;font-size:9px;line-height:13px;font-weight:700;color:#e8f2ec;background:#2c4b3d;border-radius:6px;box-shadow:0 1px 2px #0006}
 .player-pin .pin-role.changed{color:#2a1a00;background:#ffd36b}
+
+/* スタメンのカード: フルネーム・学年（プレイメモ3・4）。ピッチは画面の高さに合わせて大きく */
+.player-pin {width:86px;}
+.player-pin .pin-name {font-size:10px;overflow:visible;text-overflow:clip;white-space:nowrap;}
+.player-pin .pin-name.long {font-size:9px;}
+.player-pin .pin-name.xlong {font-size:8.5px;}
+.player-pin .pin-nog {display:flex;align-items:baseline;gap:3px;}
+.player-pin .pin-grade {font-size:9px;color:#ffe9a8;font-weight:700;}
+.team-pitch {height:clamp(360px,calc(100vh - 130px),560px);}
+@media(max-height:460px){.pitch-caption{margin:2px 0;font-size:10px;}}

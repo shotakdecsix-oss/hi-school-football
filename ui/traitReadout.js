@@ -12,5 +12,5 @@ export function TraitDetails({player}) {
   </section>`;
 }
 export function TraitGains({state,gains}) {
-  return html`<section class="trait-gains"><h3>特性が表れました</h3><p>練習や出場の積み重ねから、プレーの傾向や武器が表れています。</p>${gains.map(e=>{const t=TRAITS.find(t=>t.id===e.trait),p=state.persons[e.id];return html`<article class=${NEGATIVE_TRAITS.includes(e.trait)?'trait-negative':''}><header><${Portrait} player=${p}/><b><${PlayerLabel} player=${p}/> · ${NEGATIVE_TRAITS.includes(e.trait)?'短所 · ':''}${t.name}</b></header><p>${t.desc}</p><small>${TRAIT_REASONS[e.reason]}</small></article>`;})}</section>`;
+  return html`<section class="trait-gains"><h3>特性が表れました</h3><p>練習や出場の積み重ねから、プレーの傾向や武器が表れています。</p>${gains.map(e=>{const t=TRAITS.find(t=>t.id===e.trait),p=state.persons[e.id];return html`<article class=${NEGATIVE_TRAITS.includes(e.trait)?'trait-negative':''}><header><${Portrait} player=${p}/><b><${PlayerLabel} player=${p} grade=${true}/> · ${NEGATIVE_TRAITS.includes(e.trait)?'短所 · ':''}${t.name}</b></header><p>${t.desc}</p><small>${TRAIT_REASONS[e.reason]}</small></article>`;})}</section>`;
 }

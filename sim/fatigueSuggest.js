@@ -29,7 +29,7 @@ function usedOpportunities(input, events, now) {
 
 // dismissed: { 選手id: 「あとで」にした tick }。戻り値: null、または { slot, bench, outId, inId, percent, position, score }
 export function fatigueSuggestion({ input, frame, events = [], persons = {}, dismissed = {} }) {
-  if (!input || !frame || frame.half === 5 || !frame.sta) return null;
+  if (!input || !frame || frame.half === 5 || frame.half < 2 || !frame.sta) return null; // 前半は出さない（SHO 2026-11-26）
   const now = frame.t, team = input.teams[0], inEt = frame.half >= 3;
   const data = substitutionReadout(input, frame, events, 0);
   const limit = input.rules.subs + (inEt ? 1 : 0);

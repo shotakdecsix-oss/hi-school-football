@@ -6,7 +6,7 @@ import { fatigueSuggestion, FATIGUE_COOLDOWN, FATIGUE_LIMIT } from '../fatigueSu
 
 const state = newGame(842), input = prepareFriendly(state, baseSetup(state)).input, persons = state.persons;
 const min = n => n * 1200;
-const mk = (t, sta, extra = {}) => { const f = { t, half: 1, sta: new Float32Array(22).fill(.9), dn: new Uint8Array(22), ...extra }; for (const [i, v] of Object.entries(sta)) f.sta[i] = v; return f; };
+const mk = (t, sta, extra = {}) => { const f = { t, half: 2, sta: new Float32Array(22).fill(.9), dn: new Uint8Array(22), ...extra }; for (const [i, v] of Object.entries(sta)) f.sta[i] = v; return f; };
 const args = (f, o = {}) => ({ input, frame: f, events: [], persons, ...o });
 const before = structuredClone({ input, persons });
 
@@ -30,6 +30,7 @@ assert.equal(fatigueSuggestion(args(mk(min(61), { 5: .4, 6: .35 }), { dismissed:
 assert.equal(fatigueSuggestion(args(mk(min(60), { 5: .4 }), { events: [[min(30), EV.CARD, 0, 5, 2]] })), null);
 assert.equal(fatigueSuggestion(args(mk(min(60), { 5: .4 }), { events: [[min(30), EV.INJURY, 0, 5, 2, 1, -1]] })), null);
 assert.equal(fatigueSuggestion(args(mk(min(60), { 5: .4 }, { half: 5 }))), null, 'PK戦では出さない');
+assert.equal(fatigueSuggestion(args(mk(min(30), { 5: .4 }, { half: 1 }))), null, '前半は出さない（SHO 2026-11-26）');
 { const inp = structuredClone(input); inp.changes = [{ t: min(50), k: 0, type: 'sub', slot: 5, bench: 1 }];
   assert.equal(fatigueSuggestion({ input: inp, frame: mk(min(49), { 5: .4 }), events: [], persons }), null, '予約中の枠には出さない'); }
 // 人数枠・機会

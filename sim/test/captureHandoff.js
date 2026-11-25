@@ -15,6 +15,7 @@ if(page==='labelHelp')cases.splice(0,cases.length,['mobile',667,375,''],['wide',
 if(page==='fatigueBubble')cases.splice(0,cases.length,...[[667,375],[844,390],[932,430],[1280,800]].flatMap(([w,h])=>[['show-'+w,w,h,''],['accept-'+w,w,h,'?mode=accept'],['later-'+w,w,h,'?mode=later'],['panel-'+w,w,h,'?mode=panel']]));
 if(page==='matchStatsView')cases.splice(0,cases.length,...[[667,375],[844,390],[932,430],[1280,800]].flatMap(([w,h])=>[['dialog-'+w,w,h,''],['flow-'+w,w,h,'?mode=flow']]));
 if(page==='practicePicker')cases.splice(0,cases.length,['mobile',667,375,''],['wide',844,390,''],['pc',1280,800,'']);
+if(page==='handoffScreens')cases.push(['lineup-label-844',844,390,'?view=lineup-label'],['lineup-label-932',932,430,'?view=lineup-label'],['lineup-swap-844',844,390,'?view=lineup-swap']);
 if(page==='opponentInfo')cases.splice(0,cases.length,['mobile',667,375,''],['wide',844,390,''],['pc',1280,800,'']);
 if(page==='finance')cases.splice(0,cases.length,['mobile',667,375,''],['pc',1280,800,'']);
 if(page==='goalOverlay')cases.splice(0,cases.length,['mobile',667,375,'']);

@@ -440,3 +440,5 @@ button,select {font-size:11px;}
 .practice-name small,.practice-tac{font-size:.8rem;opacity:.85}
 .practice-booked{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 @media (max-width:560px){.practice-row{grid-template-columns:1fr auto}.practice-tac{grid-column:1/-1;order:3}}
+
+.player-pin .pin-pos{position:absolute;left:-3px;top:-7px;padding:0 4px;font-style:normal;font-size:9px;line-height:13px;font-weight:700;color:#0b251b;background:#bfe3c8;border-radius:6px;box-shadow:0 1px 2px #0006}

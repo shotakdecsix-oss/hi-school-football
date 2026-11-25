@@ -96,17 +96,18 @@ try{
  }else if(view==='lineup-label'||view==='candidate-label'){
    state.persons[ids[0]].play.traits=['long_feed'];
    draw(html`<${TacticsScreen} state=${state}/>`);await wait();
-   check(document.querySelectorAll('.lineup-roster-list .player-label').length===11,'スタメンに選手ラベルなし');
+   check(!document.querySelector('.lineup-roster-list'),'選手一覧が残っている（ピッチ上のカードへ集約）');check(document.querySelectorAll('.team-pitch .player-pin:not(.vacant)').length===11,'スタメンにカードが11枚ない');
    check(!document.querySelector('.player-label-legend'),'見方の本体が画面に残っている（設定へ集約）');check(document.querySelector('.label-help-link'),'「?」がない');
-   check(document.querySelector('.lineup-roster-list .player-label-type'),'選手評なし');
-   check(document.querySelector('.lineup-roster-list [aria-label="武器 ロングフィード"]'),'武器のアイコンなし');
-   const label=document.querySelector('.lineup-roster-list .player-label'),bounds=[...label.children].map(x=>x.getBoundingClientRect());
-   check(bounds.every(r=>Math.abs(r.top-bounds[0].top)<8),'評・アイコン・調子が一行にない');
-   check(!document.querySelector('.lineup-form-hint'),'調子の説明文が画面に残っている');
+   check(document.querySelector('.team-pitch .pin-type'),'選手評なし');
+   check(document.querySelector('.team-pitch [aria-label="武器 ロングフィード"]'),'武器のアイコンなし');
+      check(!document.querySelector('.lineup-form-hint'),'調子の説明文が画面に残っている');
    if(view==='lineup-label'){ // ピッチ上のカードに、名字・選手評の略称・特性/武器のアイコンが出る（SHO指摘 C）
      const pins=[...document.querySelectorAll('.team-pitch .player-pin:not(.vacant)')];
      check(pins.length===11,'ピッチ上のカードが11枚でない '+pins.length);
      check(pins.every(b=>b.querySelector('.pin-name')?.textContent.trim()),'ピッチ上のカードに名字がない');
+     check(pins.every(b=>/^[A-Z]{2,3}$/.test(b.querySelector('.pin-pos')?.textContent.trim()||'')),'ピッチ上のカードにポジションがない');
+     const small=pins.flatMap(b=>[...b.querySelectorAll('.pin-name,.pin-type,.pin-pos,.pin-marks')]).filter(e=>parseFloat(getComputedStyle(e).fontSize)<8.5);check(!small.length,'カードの文字が小さすぎる');
+     check(pins.every(b=>b.scrollWidth<=b.clientWidth+1),'カードの中身がはみ出す');
      check(pins.every(b=>/^[攻守]?(スピ|パワ|スタ|テク|頭脳|バ)[A-Z]+$/.test(b.querySelector('.pin-type')?.textContent.trim()||'')),'ピッチ上のカードの選手評の略称が不正 '+pins.map(b=>b.querySelector('.pin-type')?.textContent).join(','));
      check(document.querySelector('.team-pitch .player-pin [aria-label="武器 ロングフィード"]'),'ピッチ上のカードに武器のアイコンがない');
           const rs=pins.map(b=>b.getBoundingClientRect()),pitch=document.querySelector('.team-pitch').getBoundingClientRect();
@@ -116,15 +117,15 @@ try{
      document.querySelector('.team-pitch').scrollIntoView({block:'center'});
      check(hit===0,'ピッチ上のカードが重なる '+pairs.join(','));
    }
-   if(view==='candidate-label'){document.querySelector('.lineup-roster-list button').click();await wait();const row=document.querySelector('.compact-candidates .player-label');check(row?.querySelector('.player-label-form'),'候補の調子表示なし');const r=[...row.children].map(x=>x.getBoundingClientRect());check(r.every(x=>Math.abs(x.top-r[0].top)<8),'候補のラベルが一行にない');check(r.at(-1).right<=row.closest('.candidate-details').getBoundingClientRect().right+1,'候補のラベルが見切れる');}
+   if(view==='candidate-label'){document.querySelector('.team-pitch .player-pin').click();await wait();const row=document.querySelector('.compact-candidates .player-label');check(row?.querySelector('.player-label-form'),'候補の調子表示なし');const r=[...row.children].map(x=>x.getBoundingClientRect());check(r.every(x=>Math.abs(x.top-r[0].top)<8),'候補のラベルが一行にない');check(r.at(-1).right<=row.closest('.candidate-details').getBoundingClientRect().right+1,'候補のラベルが見切れる');}
    await wait();
  }else if(view==='lineup-swap'){
    draw(html`<${TacticsScreen} state=${state}/>`);await wait();
-   const names=()=>[...document.querySelectorAll('.lineup-roster-list button')].map(b=>b.querySelector('.player-label-name')?.textContent.trim()||'');
+   const names=()=>[...document.querySelectorAll('.team-pitch .player-pin')].map(b=>b.querySelector('.pin-name')?.textContent.trim()||'');
    const btn=t=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===t);
    const before=names();check(before.length===11&&before[1]&&before[2]&&before[1]!==before[2],'スタメンの一覧');
    btn('選手を入れ替える').click();await wait();check(document.querySelector('.lineup-swap-note'),'入れ替えの案内なし');
-   const list=()=>[...document.querySelectorAll('.lineup-roster-list button')];
+   const list=()=>[...document.querySelectorAll('.team-pitch .player-pin')];
    list()[1].click();await wait();check(list()[1].getAttribute('aria-pressed')==='true','1人目が選ばれた表示なし');
    list()[2].click();await wait();
    const after=names();check(after[1]===before[2]&&after[2]===before[1],'先発どうしが入れ替わらない');

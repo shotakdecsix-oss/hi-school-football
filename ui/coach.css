@@ -455,3 +455,7 @@ button,select {font-size:11px;}
 .player-pin .pin-grade {font-size:9px;color:#ffe9a8;font-weight:700;}
 .team-pitch {height:clamp(360px,calc(100vh - 130px),560px);}
 @media(max-height:460px){.pitch-caption{margin:2px 0;font-size:10px;}}
+.compact-standings tr.league-up-line > * { border-bottom: 3px solid #80dca1; }
+.compact-standings tr.league-down-line > * { border-top: 3px solid #f19a8b; }
+.compact-standings tr.league-compare > :first-child { text-decoration: underline dotted; text-underline-offset: 3px; }
+.league-line-legend { margin: 4px 0; font-size: 12px; line-height: 1.35; }

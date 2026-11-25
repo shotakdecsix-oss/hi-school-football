@@ -1,0 +1,21 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>昇降格ライン確認</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/matches.css">
+<div id="app"></div><pre id="result">RUNNING</pre>
+<script type="module">
+import {html,render} from '../../ui/vendor/preact-htm.js';
+import {SchedulePanel} from '../../ui/schedule.js';
+import {newGame} from '../state.js';
+import {createSeason} from '../competitions.js';
+import {KANAGAWA_REAL} from '../seasonProfile.js';
+const state=createSeason(newGame(842,{pref:'kanagawa',schoolKind:'public',level:'weak'}),KANAGAWA_REAL);
+const wait=()=>new Promise(r=>setTimeout(r,100));
+try{
+ render(html`<${SchedulePanel} state=${state} onChange=${()=>{}}/>`,document.querySelector('#app'));await wait();
+ [...document.querySelectorAll('button')].find(b=>b.textContent==='大会表').click();await wait();
+ const rows=document.querySelectorAll('.compact-standings tbody tr');
+ if(rows.length!==10||!document.querySelector('.league-up-line')||!document.querySelector('.league-compare'))throw Error('昇格ラインか組間比較の表示がない');
+ if(!document.querySelector('.league-line-legend')?.textContent.includes('組間比較'))throw Error('凡例がない');
+ if(document.documentElement.scrollWidth>innerWidth+1)throw Error('画面が横にはみ出す');
+ document.querySelector('#result').textContent='PASS 横向き順位表と昇格ライン';
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.stack;}
+</script></html>

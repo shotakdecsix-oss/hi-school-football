@@ -10,8 +10,10 @@ assert.equal(matchPeriodName(ev,60000),'後半');
 assert.equal(matchPeriodName(ev,110000),'延長前半');
 assert.equal(matchPeriodName(ev,130000),'延長後半');
 assert.equal(matchPeriodName(ev,150000),'PK戦');
-assert.match(matchClockLabel(rules,ev,100),/^前半 /);
-assert.match(matchClockLabel(rules,ev,110000),/^延長前半 /);
+assert.match(matchClockLabel(rules,ev,100),/^\d+:\d\d（前半）$/);
+assert.match(matchClockLabel(rules,ev,110000),/^\d+(?:\+\d+)?:\d\d（延長前半）$/);
+assert.equal(matchClockLabel(rules,[[57000,4]],83400),'67:00（後半）');
+assert.equal(matchClockLabel(rules,[],55800),'45+1:30（前半）');
 assert.equal(matchClockLabel(rules,ev,150000),'PK戦');
 
 // 切れ目のバナー

@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {leagueLines,leagueZoneText} from '../../ui/leagueLines.js';
+const league=tier=>({kind:'league',profile:'kanagawa-real178-v1',tier,table:Array.from({length:10},()=>[])});
+assert.deepEqual(leagueLines(league(0)),{up:null,down:{fixed:2,extra:0,boundary:8,compare:null}});
+assert.deepEqual(leagueLines(league(2)),{up:{fixed:1,extra:0,boundary:1,compare:null},down:{fixed:2,extra:0,boundary:8,compare:null}});
+const bottom=leagueLines(league(5));
+assert.deepEqual(bottom.up,{fixed:1,extra:2,boundary:1,compare:2});
+assert.equal(bottom.down,null);
+assert.equal(leagueZoneText(bottom.up,'昇格'),'昇格: 各組上位1校・2位を組間比較（2枠）');
+assert.equal(leagueLines({kind:'league',table:[]}),null);
+assert.equal(leagueLines({...league(0),kind:'cup'}),null);
+console.log('OK リーグ: 上下端・段別の枠・組間比較・旧設定');

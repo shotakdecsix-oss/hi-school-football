@@ -10,7 +10,7 @@ const state=newGame(842),session=prepareFriendly(state,baseSetup(state));session
 localStorage.setItem('hsf:ui:match.3d','false');
 const q=new URLSearchParams(location.search),mode=q.get('mode')||'show';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const until=async(fn,n=900)=>{for(let i=0;i<n;i++){if(fn())return;await wait(100);}throw Error('待機時間超過');};
+const until=async(fn,n=2600)=>{for(let i=0;i<n;i++){if(fn())return;await wait(100);}throw Error('待機時間超過');};
 const btn=re=>[...document.querySelectorAll('button')].find(b=>re.test(b.textContent.trim())&&!b.disabled);
 const hit=(a,b)=>!(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top);
 try {

@@ -1,0 +1,31 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>何もないところのタップで操作を隠す</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/matches.css">
+<div id="app"></div><pre id="result">RUNNING</pre>
+<script type="module">
+import {html,render} from '../../ui/vendor/preact-htm.js';
+import {MatchScreen} from '../../ui/matches.js';
+import {newGame} from '../state.js';
+import {baseSetup,prepareFriendly} from '../friendly.js';
+import {MatchSession} from '../matchSession.js';
+const state=newGame(842),session=prepareFriendly(state,baseSetup(state));
+const initial=new MatchSession(session.input).view();
+class MockWorker {postMessage(m){setTimeout(()=>this.onmessage({data:{id:m.id,value:structuredClone(initial)}}),0);}terminate(){}}
+window.Worker=MockWorker;const d3=location.search.includes('3d');localStorage.setItem('hsf:ui:match.3d',d3?'true':'false');
+const out=document.querySelector('#result'),wait=ms=>new Promise(r=>setTimeout(r,ms)),fail=m=>{if(out.textContent==='RUNNING')out.textContent='FAIL '+m;};
+render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
+for(let i=0;i<100&&!document.querySelector('.pitch-max-bar');i++)await wait(50);
+const scr=()=>document.querySelector('.match-screen'),shown=sel=>{const e=document.querySelector(sel);return !!e&&getComputedStyle(e).display!=='none';};
+if(!shown('.pitch-max-bar')||!shown('.pitch-full'))fail('最初からバーが見えない');
+const tap=async()=>{
+  if(d3){const box=document.querySelector('.pitch3d');for(let i=0;i<100&&!box.querySelector('canvas');i++)await wait(50);const r=box.getBoundingClientRect(),o={isPrimary:true,pointerId:1,bubbles:true,clientX:r.left+6,clientY:r.top+r.height/2};
+    box.dispatchEvent(new PointerEvent('pointerdown',o));box.dispatchEvent(new PointerEvent('pointerup',o));await wait(700);}
+  else{document.querySelector('.match-pitch svg').dispatchEvent(new MouseEvent('click',{bubbles:true}));await wait(100);}
+};
+await tap();
+if(!scr().classList.contains('bare'))fail('タップで隠れない');
+else if(shown('.pitch-max-bar')||shown('.pitch-full')||shown('.pitch-mode'))fail('バー・ボタンが残っている');
+else{await tap();if(scr().classList.contains('bare')||!shown('.pitch-max-bar')||!shown('.pitch-full'))fail('もう一度タップで戻らない');}
+// ボタンを押しても隠れない
+if(out.textContent==='RUNNING'){const b=document.querySelector('.pitch-max-bar select');b?.dispatchEvent(new MouseEvent('click',{bubbles:true}));await wait(100);if(scr().classList.contains('bare'))fail('操作ボタンを押して隠れた');}
+if(out.textContent==='RUNNING')out.textContent='PASS 何もないところのタップで隠す・戻す'+(d3?'（3D）':'（2D）');
+</script></html>

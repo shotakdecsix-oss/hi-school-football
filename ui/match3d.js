@@ -7,7 +7,7 @@ import {pitchNames} from './pitchNames.js';
 
 // frame = 試合画面が受け取った最新のコマ。trail = その手前までの途中のコマ（早送りでもなめらかに見せる）。
 // 届いたコマを、次の返事が来るまでの時間（実測の平均）をかけて順に再生する。
-export function Pitch3D({ frame, trail, events, cues, colors, venue, players, onReplay }) {
+export function Pitch3D({ frame, trail, events, cues, colors, venue, players, onReplay, onBlankTap }) {
   const box = useRef(null), api = useRef(null);
   const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
   const [cam, setCam] = usePreference('match.cam','tv',{legacy:'fb3d:cam',valid:v=>['auto','tv','high','low','goal','diag','full','coach','player','chase'].includes(v)}), [q, setQ] = usePreference('match.q',1,{legacy:'fb3d:q',parse:Number,valid:v=>Number.isInteger(v)&&v>=0&&v<=2});
@@ -30,6 +30,24 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, on
     r.seq = [r.last, ...(trail || []), frame]; r.last = frame; r.at = now;
     api.current?.addFrames(r.seq); // 描画が遅く、次のRAFより先に別の返事が届いても保持する
   }, [frame]);
+  // 何もないところのタップ（選手を選ばない・ダブルタップでもない・動かしていない1本指の短いタップ）を親へ知らせる
+  const pickAt = useRef(0), blank = useRef(onBlankTap);
+  blank.current = onBlankTap;
+  useEffect(() => {
+    const el = box.current; if (!el) return;
+    let down = null, lastUp = 0, timer = 0;
+    const d = e => { down = e.isPrimary ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null; };
+    const u = e => {
+      if (!down) return; const g = down; down = null;
+      if (Math.abs(e.clientX - g.x) + Math.abs(e.clientY - g.y) >= 8 || e.timeStamp - g.t >= 600) return;
+      if (e.timeStamp - lastUp < 450) { clearTimeout(timer); lastUp = 0; return; } // ダブルタップ（カメラを戻す）
+      lastUp = e.timeStamp; const at = performance.now();
+      clearTimeout(timer);
+      timer = setTimeout(() => { if (pickAt.current < at) blank.current?.(); }, 340); // 3D 側の選手の選択（260ms後）が無かったときだけ
+    };
+    el.addEventListener('pointerdown', d); el.addEventListener('pointerup', u);
+    return () => { clearTimeout(timer); el.removeEventListener('pointerdown', d); el.removeEventListener('pointerup', u); };
+  }, []);
   useEffect(() => { const t = setTimeout(() => setHint(false), 7000); return () => clearTimeout(t); }, []);
   useEffect(() => { // 画質を変えると canvas ごと作り直す（アンチエイリアスは作るときにしか決められない）
     let dead = false, raf = 0, view = null;
@@ -40,7 +58,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, on
       try {
         const [{ createView3D }, { CAMERAS, QUALITY }] = await Promise.all([import('../render/view3d.js'), import('../render/theme3d.js')]);
         if (dead) return;
-        view = createView3D(cv, { quality: q, camera: camRef.current, onPick: setSel, onGoal: () => setGoal(true), onReplay: on => { setRp(on); cb.current?.(on); }, onLost: () => setErr('3Dの描画が中断されました。2Dに切り替えてください') });
+        view = createView3D(cv, { quality: q, camera: camRef.current, onPick: v => { pickAt.current = performance.now(); setSel(v); }, onGoal: () => setGoal(true), onReplay: on => { setRp(on); cb.current?.(on); }, onLost: () => setErr('3Dの描画が中断されました。2Dに切り替えてください') });
         api.current = view; window.view3d = view; // 確認用
         setOpts({ cams: CAMERAS.map(c => [c.id, c.name]), quals: QUALITY.map(x => x.name) });
         let last = performance.now(), buffered = null;

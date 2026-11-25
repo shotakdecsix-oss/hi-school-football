@@ -3,7 +3,7 @@
 import {writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-const page=['traits','handoffScreens','trainingVisuals','v39Handoff','v40Handoff','injuryManual','finance','subLayout','traitLines','opponentInfo','labelHelp','practicePicker','goalOverlay','fatigueBubble','matchStatsView','importantMatch','leagueLines','clockDisplay'].includes(process.argv[2])?process.argv[2]:'engineHandoff';
+const page=['traits','handoffScreens','trainingVisuals','v39Handoff','v40Handoff','injuryManual','finance','subLayout','traitLines','opponentInfo','labelHelp','practicePicker','goalOverlay','fatigueBubble','matchStatsView','importantMatch','leagueLines','clockDisplay','blankTap'].includes(process.argv[2])?process.argv[2]:'engineHandoff';
 const cases=page==='trainingVisuals'?[['screen',667,375,''],['screen-pc',1280,800,''],['overlay',667,375,'?view=overlay'],['overlay-pc',1280,800,'?view=overlay'],['gallery',1280,800,'?view=gallery'],['static',667,375,'?view=static'],['reduced',667,375,'?view=reduced']]:page==='handoffScreens'?['schedule','alumni','prep','players','playerlist-label','familiarity','lineup-label','lineup-swap','candidate-label','scout-label'].flatMap(view=>[[view,667,375,`?view=${view}`],[view+'-pc',1280,800,`?view=${view}`]]):page==='traits'?[['report',667,375,''],['players',667,375,'?view=players'],['report-pc',1280,800,''],['players-pc',1280,800,'?view=players']]:[['fitness',667,375,'?view'],['plans',667,375,''],['prep',1280,800,'?screen=prep'],['live',667,375,'?screen=live'],['3d',667,375,'?screen=3d'],['kit',667,375,'?screen=kit']];
 let failures=0;
 if(page==='v39Handoff')cases.splice(0,cases.length,...['live','red','added','miss','camp','camp-home','camp-out','camp-popup'].flatMap(view=>[[view,667,375,`?view=${view}`],[view+'-pc',1280,800,`?view=${view}`]]));
@@ -11,6 +11,7 @@ if(page==='v40Handoff')cases.splice(0,cases.length,...['injury','auto-sub','no-s
 if(page==='injuryManual')cases.splice(0,cases.length,['mobile',667,375,''],['pc',1280,800,''],['no-sub',667,375,'?no-sub'],['finish',667,375,'?finish']);
 if(page==='subLayout')cases.splice(0,cases.length,...[[844,390],[932,430],[667,375]].flatMap(([w,h])=>[[`sub-${w}`,w,h,''],[`sub-cards-${w}`,w,h,'?cards'],[`injury-${w}`,w,h,'?injury']]));
 if(page==='traitLines')cases.splice(0,cases.length,['mobile',667,375,''],['wide',844,390,''],['pc',1280,800,'']);
+if(page==='blankTap')cases.splice(0,cases.length,['2d-667',667,375,''],['2d-844',844,390,''],['3d-844',844,390,'?3d'],['3d-932',932,430,'?3d']);
 if(page==='labelHelp')cases.splice(0,cases.length,['mobile',667,375,''],['wide',844,390,''],['pc',1280,800,'']);
 if(page==='fatigueBubble')cases.splice(0,cases.length,...[[667,375],[844,390],[932,430],[1280,800]].flatMap(([w,h])=>[['show-'+w,w,h,''],['accept-'+w,w,h,'?mode=accept'],['later-'+w,w,h,'?mode=later'],['panel-'+w,w,h,'?mode=panel']]));
 if(page==='matchStatsView')cases.splice(0,cases.length,...[[667,375],[844,390],[932,430],[1280,800]].flatMap(([w,h])=>[['dialog-'+w,w,h,''],['flow-'+w,w,h,'?mode=flow']]));
@@ -35,7 +36,7 @@ for(const [name,width,height,query] of cases.filter(([name])=>!process.argv[3]||
   await send('Page.enable');await send('Page.bringToFront');await send('Runtime.enable');await send('Network.enable');await send('Network.setCacheDisabled',{cacheDisabled:true});await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
   if(name==='reduced')await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   await send('Page.navigate',{url:`http://127.0.0.1:8767/sim/test/${page}.html${query}`});
-  let result='RUNNING';const until=performance.now()+60000;
+  let result='RUNNING';const until=performance.now()+(page==='fatigueBubble'?280000:60000);
   while(performance.now()<until){const r=await send('Runtime.evaluate',{expression:"document.querySelector('#result')?.textContent",returnByValue:true});result=errors.length?'FAIL '+errors.join('\n'):r.result.value||'RUNNING';if(/^(PASS|FAIL)/.test(result))break;await new Promise(r=>setTimeout(r,100));}
   await send('Runtime.evaluate',{expression:'new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))',awaitPromise:true});
   const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});

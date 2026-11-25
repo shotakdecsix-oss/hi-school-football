@@ -1,6 +1,6 @@
 import { TRAITS, MAX_TRAITS } from '../data/traits.js';
 import { venueOf } from './venue.js';
-import { resolveRoles } from '../data/roles.js';
+import { resolveRoles, roleAptitude, STD_ROLES } from '../data/roles.js';
 import { FORMATIONS } from '../data/formations.js';
 import { normTactics } from '../data/tactics.js';
 import { RULES } from '../data/rules.js';
@@ -25,6 +25,12 @@ export function slotPositions(formation) {
   if (!Object.hasOwn(FORMATIONS, formation)) throw new Error('陣形が不正です');
   return FORMATIONS[formation].map(([, side, role]) =>
     ['GK', 'CB', side < 0 ? 'LB' : 'RB', 'DM', 'CM', side < 0 ? 'LW' : 'RW', 'AM', 'FW'][role]);
+}
+// 枠 slot（0=GK〜10）の適性。選んだ役割（roles[slot]）があればその役割の適性（roleAptitude）、標準のままなら従来の位置の適性（並びは従来と同じ）
+export function slotAptitude(formation, slot, roles, player) {
+  const pos = player.play.pos, std = slot >= 1 && STD_ROLES[formation]?.[slot - 1], role = slot >= 1 && roles?.[slot];
+  if (!role || role === std) return pos[slotPositions(formation)[slot]] || 0;
+  return roleAptitude(role, pos, FORMATIONS[formation][slot][1]);
 }
 export function positionFactor(player, pos) { return .8 + (player.play.pos[pos] || 0) / 100; }
 export function engineAbilities(player, pos) {

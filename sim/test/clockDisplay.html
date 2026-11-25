@@ -1,0 +1,17 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>試合時計確認</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/matches.css">
+<div id="app"></div><pre id="result">RUNNING</pre>
+<script type="module">
+import {html,render} from '../../ui/vendor/preact-htm.js';
+import {MatchScreen} from '../../ui/matches.js';
+import {newGame} from '../state.js';
+import {baseSetup,prepareFriendly} from '../friendly.js';
+import {MatchSession} from '../matchSession.js';
+const state=newGame(842),session=prepareFriendly(state,baseSetup(state));
+const initial=new MatchSession(session.input).view();initial.frame.t=80400;initial.frame.half=2;initial.frame.pend=108000;initial.frame.added=0;initial.events=[[54000,4]];
+class MockWorker {postMessage(m){setTimeout(()=>this.onmessage({data:{id:m.id,value:structuredClone(initial)}}),0);}terminate(){}}
+window.Worker=MockWorker;localStorage.setItem('hsf:ui:match.3d','false');
+render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
+for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,50));if(document.querySelector('.pitch-max-bar small')?.textContent.includes('67:00（後半）')){document.querySelector('#result').textContent='PASS 試合時計 67:00（後半）';break;}}
+if(document.querySelector('#result').textContent==='RUNNING')document.querySelector('#result').textContent='FAIL 時計の表示がない';
+</script></html>

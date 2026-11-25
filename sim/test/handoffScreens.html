@@ -130,6 +130,8 @@ try{
    check([...roleSel().options].some(o=>/標準/.test(o.textContent)),'標準の印がない');
    await choose('役割',alt);
    check(pins()[1].querySelector('.pin-role.changed')?.textContent.trim()===alt,'カードに変更した役割が出ない');
+   const aptList=[...document.querySelectorAll('.compact-candidates button .candidate-details small')].filter(e=>/適性\d+/.test(e.textContent)).map(e=>+/適性(\d+)/.exec(e.textContent)[1]);
+   check(aptList.length>1&&aptList.every(n=>Number.isFinite(n))&&aptList.every((n,i)=>!i||aptList[i-1]>=n),'役割を変えても候補が選んだ役割の適性順でない '+aptList.join(','));
    check(JSON.stringify(state)===before,'画面の操作で保存状態が変わった（保存前）');
    const rs=pins().map(b=>b.getBoundingClientRect());check(rs.every((a,i)=>rs.every((b,j)=>j<=i||!(a.left<b.right-2&&b.left<a.right-2&&a.top<b.bottom-2&&b.top<a.bottom-2))),'役割を出して重なった');
    const f=[...document.querySelector('select[aria-label="フォメ"]').options].find(o=>o.value!==document.querySelector('select[aria-label="フォメ"]').value).value;

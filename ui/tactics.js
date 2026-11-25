@@ -4,7 +4,7 @@ import {FORMATIONS} from '../data/formations.js';
 import {ZONES} from '../data/zones.js';
 import {TACTICS,normTactics} from '../data/tactics.js';
 import {ownPlayers,primaryPosition,isActivePlayer,roleScore} from '../sim/players.js';
-import {baseSetup,automaticLineup,slotPositions,officialPlayerStats} from '../sim/friendly.js';
+import {baseSetup,automaticLineup,slotPositions,officialPlayerStats,slotAptitude} from '../sim/friendly.js';
 import {calendar} from '../sim/clock.js';
 import {emptyMatchStats} from '../sim/training.js';
 import {orderedPlayers} from '../sim/coach.js';
@@ -47,15 +47,16 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   const players=orderedPlayers(roster.filter(eligible),order),positions=slotPositions(formation);
   const editingStarter=slot!==null&&slot<11,position=positions[slot];
   const current=state.persons[selection[slot]];
+  const apt=(i,p)=>slotAptitude(formation,i,setup.roles,p);
   const roleOf=i=>i>=1&&i<=10?(setup.roles?.[i]||STD_ROLES[formation]?.[i-1]):null;
   const roleChoices=editingStarter&&slot>=1?roleOptions(formation,slot):[];
   function setRole(r){const roles={...(setup.roles||{})};if(r===STD_ROLES[formation][slot-1])delete roles[slot];else roles[slot]=r;onChange({...setup,roles:Object.keys(roles).length?roles:undefined});}
   // 比較する選手は、同じ枠の評価軸で揃える。
   const keeper=editingStarter?position==='GK':current?primaryPosition(current)==='GK':null;
   const reference=current?radarValues(current,keeper):undefined;
-  const candidates=slot===null?[]:players.filter(p=>!editingStarter||p.play.pos[position]>=minApt).sort((a,b)=>
+  const candidates=slot===null?[]:players.filter(p=>!editingStarter||apt(slot,p)>=minApt).sort((a,b)=>
     order==='★が多い順'?ratings[b.id].stars-ratings[a.id].stars||ratings[b.id].score-ratings[a.id].score:
-      editingStarter?b.play.pos[position]-a.play.pos[position]:0);
+      editingStarter?apt(slot,b)-apt(slot,a):0);
   const officialStats=slot!==null?officialPlayerStats(state,calendar(state.clock.day).season):new Map();
   const starters=selection.slice(0,11).filter(Boolean);
   const average=starters.length?starters.reduce((sum,id)=>sum+roleScore(state.persons[id]),0)/(starters.length*10):null;
@@ -69,7 +70,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
     if(swapFrom===i){setSwapFrom(null);return;}
     const next=Array.from({length:18},(_,n)=>selection[n]??null);
     [next[swapFrom],next[i]]=[next[i],next[swapFrom]];
-    const where=n=>n<11?positions[n]:`控え${n-10}`,moved=(n,id)=>{const p=state.persons[id];return p?`${p.name.join(' ')}→${where(n)}${n<11?`（適性 ${p.play.pos[positions[n]]}/20）`:''}`:`${where(n)}は空き枠`;};
+    const where=n=>n<11?positions[n]:`控え${n-10}`,moved=(n,id)=>{const p=state.persons[id];return p?`${p.name.join(' ')}→${where(n)}${n<11?`（適性 ${apt(n,p)}/20）`:''}`:`${where(n)}は空き枠`;};
     setSwapNote(`入れ替えました: ${moved(swapFrom,next[swapFrom])} / ${moved(i,next[i])}`);
     onChange({...setup,selection:next});setSwapFrom(null);
   }
@@ -118,7 +119,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
           return html`<button key=${p.id} disabled=${busy} aria-pressed=${current?.id===p.id} onClick=${()=>select(p.id)}>
             <${Portrait} player=${p}/>
             <div class="candidate-details"><b><${PlayerLabel} player=${p} number=${true}/> · ${p.grade}年 ${primaryPosition(p)} · ${starsLabel(ratings[p.id].stars)}</b>
-              <small><strong class="candidate-status">${selectionLabel}</strong> · 適性${editingStarter?p.play.pos[position]:'—'} · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100 · 公式戦 ${stats.apps}試合 ${stats.min}分 · ${stats.g}G ${stats.a}A</small></div>
+              <small><strong class="candidate-status">${selectionLabel}</strong> · 適性${editingStarter?apt(slot,p):'—'} · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100 · 公式戦 ${stats.apps}試合 ${stats.min}分 · ${stats.g}G ${stats.a}A</small></div>
             <${Radar} values=${radarValues(p,keeper??(primaryPosition(p)==='GK'))} comparison=${reference} compact=${true}
               label=${reference?`${p.name.join(' ')}と${current.name.join(' ')}の能力比較`:undefined}/>
           </button>`;

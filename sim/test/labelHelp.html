@@ -15,7 +15,8 @@ try{
  if(!dlg.open)throw Error('「?」で設定が開かない');
  const lg=dlg.querySelector('.player-label-legend'),t=lg?.textContent||'';
  if(!lg)throw Error('設定の中に見方がない');
- for(const w of ['97〜103%','攻スピLW','バ','スピード'])if(!t.includes(w))throw Error('説明に '+w+' がない');
+ for(const w of ['攻スピLW','バ','スピード'])if(!t.includes(w))throw Error('説明に '+w+' がない');
+ if(t.includes('能力補正')||t.includes('97〜103'))throw Error('能力補正の説明書きが残っている（プレイメモ2）');
  if(dlg.querySelectorAll('.player-label-legend li').length!==TRAITS.length)throw Error('特性・武器の項目数');
  const r=lg.getBoundingClientRect();if(r.width<=0)throw Error('見方が表示されていない');
  if(document.documentElement.scrollWidth>innerWidth+1)throw Error('横にはみ出し');

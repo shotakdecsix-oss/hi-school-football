@@ -26,7 +26,7 @@ export function matchTimeLabel(rules, events, tick, frame = null) {
     ? `${base + duration / MINUTE}+${plain(elapsed - duration)}` : plain(base * MINUTE + elapsed);
 }
 
-// 区間の名前（時計の前に付ける）。延長突入・PK戦が時計だけでは分からない、というSHOの指摘。
+// 区間の名前。延長突入・PK戦が時計だけでは分からない、というSHOの指摘。
 const PERIOD_NAMES = { 1: '前半', 2: '後半', 3: '延長前半', 4: '延長後半', 5: 'PK戦' };
 export function matchPeriodName(events, tick, frame = null) {
   if (events.some(e => e[1] === 5 && e[0] <= tick)) frame = null; // matchTimeLabel と同じ（終了後は記録から）
@@ -35,7 +35,7 @@ export function matchPeriodName(events, tick, frame = null) {
 // 時計つきの表示。PK戦は時計がないので名前だけ。
 export function matchClockLabel(rules, events, tick, frame = null) {
   const name = matchPeriodName(events, tick, frame), time = matchTimeLabel(rules, events, tick, frame);
-  return name === 'PK戦' ? name : `${name} ${time}`;
+  return name === 'PK戦' ? name : `${time}（${name}）`;
 }
 
 // PK戦の1本ごとの結果。[自校側の列, 相手側の列]。1=入った 0=外れ 2=GKが止めた（表示は入った○・入らない×）。

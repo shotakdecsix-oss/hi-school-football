@@ -19,6 +19,7 @@ import {SetPieces} from './matchPlans.js';
 import {FitnessPlanning} from './fitnessPlanning.js';
 import {FormationFamiliarity} from './formationFamiliarity.js';
 import {toggleCell} from '../render/zoneedit.js';
+import {STD_ROLES,ROLE_NAME,roleOptions} from '../data/roles.js';
 
 const STYLES=[
   ['ポジショナル','つないで押し上げ、失ったら奪い返す',{build:-1,width:.5,tempo:-.5,onWin:-.5,onLose:.5,compact:.5}],
@@ -34,9 +35,9 @@ export function TacticControls({value,onChange,disabled=false}) {
   return html`<section class="compact-tactics"><div class="match-tabs">${groups.map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}>${t}</button>`)}</div>
     ${tab==='スタイル'?html`<div class="style-grid">${STYLES.map(([name,desc,tac])=>html`<button disabled=${disabled} aria-pressed=${JSON.stringify(normTactics(tac))===JSON.stringify(value)} onClick=${()=>onChange(normTactics(tac))}><b>${name}</b><small>${desc}</small></button>`)}</div>`:html`<div class="instruction-grid">${TACTICS.filter(t=>t.group===tab).map(t=>html`<label><span>${t.name}${!t.on?'（未対応）':''}</span><select aria-label=${t.name} disabled=${disabled||!t.on} value=${value[t.key]} onChange=${e=>onChange({...value,[t.key]:+e.currentTarget.value})}>${[-1,-.5,0,.5,1].map(v=>html`<option value=${v}>${v===0?'中間':`${v<0?t.lo:t.hi}${Math.abs(v)===.5?'・少し':''}`}</option>`)}</select></label>`)}</div>`}</section>`;
 }
-export function PlayerPin({player,position,selected,onClick,style,stars}) {
+export function PlayerPin({player,position,selected,onClick,style,stars,role,roleChanged}) {
   if(!player)return html`<button class="player-pin vacant" style=${style} onClick=${onClick} aria-label=${`${position} 空き枠`}><b>${position}</b><small>空き枠</small></button>`;
-  return html`<button class=${`player-pin ${selected?'selected':''} ${player.play.cond.fatigue>=50?'tired':''}`} style=${style} aria-pressed=${!!selected} onClick=${onClick} aria-label=${`${player.play.no} ${player.name.join(' ')} ${position} ${fatigueLabel(player.play.cond.fatigue)} ${Math.round(player.play.cond.fatigue)}/100 調子${formArrow(player)}`}><i class="pin-pos">${position}</i><span class="pin-head"><${Portrait} player=${player} size=${28}/><span class="pin-no"><b>${player.play.no}</b><small class="pin-stars">${starsLabel(stars)}</small></span></span><small class="pin-name">${player.name[0]}</small><small class="pin-type">${playerTypeShort(player)}</small><small class="pin-marks">${traitIcons(player).map(t=>html`<span role="img" aria-label=${`${t.kind==='weapon'?'武器':'特性'} ${t.name}`} title=${`${t.name}：${t.desc}`}>${t.icon}</span>`)}${formArrow(player)}</small><i class="pin-fatigue"><i style=${{width:`${player.play.cond.fatigue}%`}}/></i></button>`;
+  return html`<button class=${`player-pin ${selected?'selected':''} ${player.play.cond.fatigue>=50?'tired':''}`} style=${style} aria-pressed=${!!selected} onClick=${onClick} aria-label=${`${player.play.no} ${player.name.join(' ')} ${position} ${fatigueLabel(player.play.cond.fatigue)} ${Math.round(player.play.cond.fatigue)}/100 調子${formArrow(player)}`}><i class="pin-pos">${position}</i>${role?html`<i class=${`pin-role${roleChanged?' changed':''}`} aria-label=${`役割 ${ROLE_NAME[role]||role}`}>${role}</i>`:null}<span class="pin-head"><${Portrait} player=${player} size=${28}/><span class="pin-no"><b>${player.play.no}</b><small class="pin-stars">${starsLabel(stars)}</small></span></span><small class="pin-name">${player.name[0]}</small><small class="pin-type">${playerTypeShort(player)}</small><small class="pin-marks">${traitIcons(player).map(t=>html`<span role="img" aria-label=${`${t.kind==='weapon'?'武器':'特性'} ${t.name}`} title=${`${t.name}：${t.desc}`}>${t.icon}</span>`)}${formArrow(player)}</small><i class="pin-fatigue"><i style=${{width:`${player.play.cond.fatigue}%`}}/></i></button>`;
 }
 export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchDay=false}) {
   const [slot,setSlot]=useState(null),[bench,setBench]=useState(false),[swapMode,setSwapMode]=useState(false),[swapFrom,setSwapFrom]=useState(null),[swapNote,setSwapNote]=useState('');
@@ -46,6 +47,9 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   const players=orderedPlayers(roster.filter(eligible),order),positions=slotPositions(formation);
   const editingStarter=slot!==null&&slot<11,position=positions[slot];
   const current=state.persons[selection[slot]];
+  const roleOf=i=>i>=1&&i<=10?(setup.roles?.[i]||STD_ROLES[formation]?.[i-1]):null;
+  const roleChoices=editingStarter&&slot>=1?roleOptions(formation,slot):[];
+  function setRole(r){const roles={...(setup.roles||{})};if(r===STD_ROLES[formation][slot-1])delete roles[slot];else roles[slot]=r;onChange({...setup,roles:Object.keys(roles).length?roles:undefined});}
   // 比較する選手は、同じ枠の評価軸で揃える。
   const keeper=editingStarter?position==='GK':current?primaryPosition(current)==='GK':null;
   const reference=current?radarValues(current,keeper):undefined;
@@ -82,7 +86,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   }
   return html`<section class="lineup-workspace">
     <div class="lineup-toolbar">
-      <label>フォメ <select aria-label="フォメ" value=${formation} disabled=${busy} onChange=${e=>onChange({...setup,formation:e.currentTarget.value,zones:undefined,zones10:undefined})}>${Object.keys(FORMATIONS).map(f=>html`<option>${f}</option>`)}</select></label>
+      <label>フォメ <select aria-label="フォメ" value=${formation} disabled=${busy} onChange=${e=>onChange({...setup,formation:e.currentTarget.value,zones:undefined,zones10:undefined,roles:undefined})}>${Object.keys(FORMATIONS).map(f=>html`<option>${f}</option>`)}</select></label>
       <button disabled=${busy} onClick=${()=>recommend(matchDay?'win':'base')}>${matchDay?'勝ちに行く':'能力・適性で選出'}</button>
       ${matchDay?html`<button disabled=${busy} onClick=${()=>recommend('experience')}>調整・経験を優先</button>`:null}
       <button disabled=${busy||!selection.some(Boolean)} onClick=${()=>onChange({...setup,selection:Array(18).fill(null)})}>全枠を空にする</button>
@@ -95,11 +99,12 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
       const p=state.persons[selection[11+i]];
       return html`<button aria-pressed=${swapFrom===i+11} onClick=${()=>tap(i+11)}>${p?html`<${Portrait} player=${p}/><span><${PlayerLabel} player=${p} number=${true}/> ${starsLabel(ratings[p.id].stars)}<small>${primaryPosition(p)} · ${p.grade}年 · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100</small></span>`:html`<span>控え${i+1} · 空き枠</span>`}</button>`;
     })}</div>`:html`<div class="lineup-pitch-scroll"><div class="team-pitch" aria-label="スタメンの配置"><div class="pitch-markings"></div><span class="attack-direction">攻める向き →</span>
-      ${FORMATIONS[formation].map(([depth,side],i)=>html`<${PlayerPin} player=${state.persons[selection[i]]} position=${positions[i]} stars=${ratings[selection[i]]?.stars} selected=${slot===i||swapFrom===i} onClick=${()=>tap(i)} style=${{left:`${i===0?6:8+depth*83}%`,top:`${50+side*44}%`}}/>`)}
-    </div></div><p class="pitch-caption">枠のカードをタップして選手を選ぶ · 左上＝ポジション · 下の棒＝疲労</p>`}
+      ${FORMATIONS[formation].map(([depth,side],i)=>html`<${PlayerPin} player=${state.persons[selection[i]]} position=${positions[i]} stars=${ratings[selection[i]]?.stars} selected=${slot===i||swapFrom===i} role=${roleOf(i)} roleChanged=${i>=1&&!!setup.roles?.[i]} onClick=${()=>tap(i)} style=${{left:`${i===0?6:8+depth*83}%`,top:`${50+side*44}%`}}/>`)}
+    </div></div><p class="pitch-caption">枠のカードをタップして選手を選ぶ · 左上＝ポジション · 右上＝役割（色付き＝変更中） · 下の棒＝疲労</p>`}
     ${slot!==null?html`<div class="roster-picker">
       <header><strong>${editingStarter?position:`控え${slot-10}`}の候補</strong>
         <select aria-label="候補の並び順" value=${order} onChange=${e=>setOrder(e.currentTarget.value)}><option>学年</option><option>位置</option><option>★が多い順</option></select>
+        ${roleChoices.length>1?html`<label>役割 <select aria-label="役割" value=${roleOf(slot)} disabled=${busy} onChange=${e=>setRole(e.currentTarget.value)}>${roleChoices.map(r=>html`<option value=${r}>${ROLE_NAME[r]}${r===STD_ROLES[formation][slot-1]?'（標準）':''}</option>`)}</select></label>`:null}
         <label>適性 <select aria-label="候補の最低適性" value=${minApt} disabled=${!editingStarter} onChange=${e=>setMinApt(+e.currentTarget.value)}>${Array.from({length:21},(_,n)=>html`<option value=${n}>${n}以上${n===0?'（全員）':''}</option>`)}</select></label>
         <button disabled=${busy||!current} onClick=${()=>select(null)}>この枠を空にする</button>
         <button onClick=${()=>setSlot(null)}>閉じる</button>

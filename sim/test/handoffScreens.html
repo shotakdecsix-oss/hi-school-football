@@ -107,6 +107,7 @@ try{
      check(pins.every(b=>b.querySelector('.pin-name')?.textContent.trim()),'ピッチ上のカードに名字がない');
      check(pins.every(b=>/^[A-Z]{2,3}$/.test(b.querySelector('.pin-pos')?.textContent.trim()||'')),'ピッチ上のカードにポジションがない');
      const small=pins.flatMap(b=>[...b.querySelectorAll('.pin-name,.pin-type,.pin-pos,.pin-marks')]).filter(e=>parseFloat(getComputedStyle(e).fontSize)<8.5);check(!small.length,'カードの文字が小さすぎる');
+     check(pins.slice(1).every(b=>/^[A-Z]{2,3}$/.test(b.querySelector('.pin-role')?.textContent.trim()||'')),'ピッチ上のカードに役割がない');
      check(pins.every(b=>b.scrollWidth<=b.clientWidth+1),'カードの中身がはみ出す');
      check(pins.every(b=>/^[攻守]?(スピ|パワ|スタ|テク|頭脳|バ)[A-Z]+$/.test(b.querySelector('.pin-type')?.textContent.trim()||'')),'ピッチ上のカードの選手評の略称が不正 '+pins.map(b=>b.querySelector('.pin-type')?.textContent).join(','));
      check(document.querySelector('.team-pitch .player-pin [aria-label="武器 ロングフィード"]'),'ピッチ上のカードに武器のアイコンがない');
@@ -119,6 +120,20 @@ try{
    }
    if(view==='candidate-label'){document.querySelector('.team-pitch .player-pin').click();await wait();const row=document.querySelector('.compact-candidates .player-label');check(row?.querySelector('.player-label-form'),'候補の調子表示なし');const r=[...row.children].map(x=>x.getBoundingClientRect());check(r.every(x=>Math.abs(x.top-r[0].top)<8),'候補のラベルが一行にない');check(r.at(-1).right<=row.closest('.candidate-details').getBoundingClientRect().right+1,'候補のラベルが見切れる');}
    await wait();
+ }else if(view==='role-pick'){
+   draw(html`<${TacticsScreen} state=${state}/>`);await wait();
+   const pins=()=>[...document.querySelectorAll('.team-pitch .player-pin')],roleSel=()=>document.querySelector('select[aria-label="役割"]');
+   check(!pins().some(b=>b.querySelector('.pin-role.changed')),'最初から役割が変更済み表示');
+   pins()[2].click();await wait();check(!roleSel(),'センターバックの役割が選べる（固定のはず）');
+   pins()[1].click();await wait();check(roleSel(),'役割の選択がない');
+   const std=roleSel().value,alt=[...roleSel().options].find(o=>o.value!==std).value;
+   check([...roleSel().options].some(o=>/標準/.test(o.textContent)),'標準の印がない');
+   await choose('役割',alt);
+   check(pins()[1].querySelector('.pin-role.changed')?.textContent.trim()===alt,'カードに変更した役割が出ない');
+   check(JSON.stringify(state)===before,'画面の操作で保存状態が変わった（保存前）');
+   const rs=pins().map(b=>b.getBoundingClientRect());check(rs.every((a,i)=>rs.every((b,j)=>j<=i||!(a.left<b.right-2&&b.left<a.right-2&&a.top<b.bottom-2&&b.top<a.bottom-2))),'役割を出して重なった');
+   const f=[...document.querySelector('select[aria-label="フォメ"]').options].find(o=>o.value!==document.querySelector('select[aria-label="フォメ"]').value).value;
+   await choose('フォメ',f);check(!pins().some(b=>b.querySelector('.pin-role.changed')),'陣形を変えても役割が残る');
  }else if(view==='lineup-swap'){
    draw(html`<${TacticsScreen} state=${state}/>`);await wait();
    const names=()=>[...document.querySelectorAll('.team-pitch .player-pin')].map(b=>b.querySelector('.pin-name')?.textContent.trim()||'');

@@ -61,13 +61,45 @@ export function automaticLineup(state, formation = '4-4-2', eligible = () => tru
   return [...selected, ...(reserveGK ? [reserveGK.id] : []), ...rest.filter(p => p.play.pos.GK !== 20).map(p => p.id)].slice(0, 18);
 }
 export const selectionScore=(p,pos)=>positionScore(p,pos)*positionFactor(p,pos)*(1-p.play.cond.fatigue/150)*(1+p.play.cond.form*.03)*moodMatchFactor(p);
+// 保存済みのスタメン・控えを残し、出場できない席だけを入れ替える（保存データは書き換えない）。
+// 先発の欠員は控え→ベンチ外の順に、その席（役割）の適性が高い選手で埋め、控えの欠員はベンチ外から補う。無理なら null（呼び出し側が自動選出）
+export function repairLineup(state, formation, roles, saved, eligible) {
+  if (saved.length !== 18 || new Set(saved).size !== 18) return null;
+  const ok = id => { const p = state.persons[id]; return !!p && p.school === state.ownSchool && isActivePlayer(p) && eligible(p); };
+  const sel = saved.map(id => (ok(id) ? id : null));
+  const outside = () => ownPlayers(state).filter(isActivePlayer).filter(eligible).filter(p => !sel.includes(p.id));
+  const isGK = p => primaryPosition(p) === 'GK';
+  const best = (pool, slot) => pool.slice().sort((a, b) => slotAptitude(formation, slot, roles, b) - slotAptitude(formation, slot, roles, a) || a.id.localeCompare(b.id))[0];
+  for (let slot = 0; slot < 11; slot++) {
+    if (sel[slot]) continue;
+    const fit = pool => { const sp = pool.filter(p => (slot === 0) === isGK(p)); return sp.length ? sp : (slot === 0 ? [] : pool); };
+    let pick = null, fromSub = -1;
+    const subs = fit(sel.slice(11).filter(Boolean).map(id => state.persons[id]));
+    if (subs.length) { pick = best(subs, slot); fromSub = sel.indexOf(pick.id); }
+    else { const out = fit(outside()); if (out.length) pick = best(out, slot); }
+    if (!pick) return null;
+    if (fromSub >= 0) sel[fromSub] = null;
+    sel[slot] = pick.id;
+  }
+  const rest = outside().sort((a, b) => (isGK(b) ? 1 : 0) - (isGK(a) ? 1 : 0) || selectionScore(b, primaryPosition(b)) - selectionScore(a, primaryPosition(a)) || a.id.localeCompare(b.id));
+  for (let i = 11; i < 18; i++) {
+    if (sel[i]) continue;
+    const hasGK = sel.slice(11).some(id => id && isGK(state.persons[id]));
+    const pick = (hasGK ? rest.find(p => !isGK(p)) : null) || rest[0];
+    if (!pick) return null;
+    rest.splice(rest.indexOf(pick), 1);
+    sel[i] = pick.id;
+  }
+  return sel;
+}
 export function baseSetup(state, eligible = () => true) {
   const tactic = state.club.tactics.find(t => t.id === state.club.lineup.tactic);
   const formation = tactic?.shape?.def || '4-4-2';
   const saved = [...Array.from({ length: 11 }, (_, i) => state.club.lineup.starters[i]), ...state.club.lineup.subs];
+  const roles0 = savedRoles(formation, tactic?.roles);
   const out = { formation, tactics: normTactics(tactic?.team), ...matchPlanFields(tactic||{}), ...(tactic?.zones?{zones:structuredClone(tactic.zones)}:{}),
     selection: saved.length === 18 && new Set(saved).size === 18 && saved.every(id => state.persons[id]?.school === state.ownSchool && isActivePlayer(state.persons[id]) && eligible(state.persons[id]))
-      ? saved : automaticLineup(state, formation, eligible) };
+      ? saved : (arguments.length > 1 && repairLineup(state, formation, roles0, saved, eligible)) || automaticLineup(state, formation, eligible) };
   const instr = instrOf({ instr: tactic?.instr }), roles = savedRoles(formation, tactic?.roles);
   return { ...out, ...(instr ? { instr } : {}), ...(roles ? { roles } : {}) };
 }

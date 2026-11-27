@@ -10,7 +10,7 @@ import {injured,recordInjuries,recordMatchInjuries} from './injuries.js';
 import {isCampDay,recordCampDay} from './clubActivities.js';
 import {moodTrainingFactor,moodMatchFactor,moodAffectsAbility,reviewPlayerMood} from './playerMood.js';
 import {focusKeys} from './trainingFocus.js';
-import {formFactor} from './condition.js';
+import {formFactor,nextForm} from './condition.js';
 import {groundGrowth} from './finance.js';
 import {recordTeamGrowth,playerBreakthrough} from './growthTracking.js';
 import {ensureDevelopment,abilityCeiling,developmentRate} from './youthAbility.js';
@@ -211,7 +211,7 @@ export function processTrainingDay(state,day) {
       if(effort>0)participants.push([p.id,effort]);
     }
     const target=hash4(state.meta.seed,PURPOSE.form,hashStr(p.id),day)%7-3;
-    cond.form=clamp(Math.trunc((cond.form*2+target)/3),-3,3)||0;
+    cond.form=nextForm(cond.form,target);
   }
   recordCampDay(state,day,entry.camp?participants.map(([id])=>id):[]);
   recordInjuries(state,day,participants);

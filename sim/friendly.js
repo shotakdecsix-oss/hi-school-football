@@ -16,6 +16,8 @@ import {matchAvailable} from './injuries.js';
 import { schoolKit, matchKits } from '../data/kits.js';
 import {NATIONAL_RULES} from './seasonProfile.js';
 import {moodMatchFactor} from './playerMood.js';
+// 自動選出での調子の重み（試合での効き FORM_STEP の約半分。調子だけで決まらないよう旧のまま 3%/段階）
+const FORM_SELECT=.03;
 import {validSetPieces,validTenZones,matchPlanFields} from './matchPlans.js';
 import {opponentTraits} from './traits.js';
 import {cohesionInput} from './cohesion.js';
@@ -89,7 +91,7 @@ export function automaticLineup(state, formation = '4-4-2', eligible = () => tru
   for (let i = 0; i < 7; i++) if (!bench[i] && tail.length) bench[i] = tail.shift().id;
   return [...selected, ...bench.filter(Boolean)].slice(0, 18);
 }
-export const selectionScore=(p,pos)=>positionScore(p,pos)*positionFactor(p,pos)*(1-p.play.cond.fatigue/150)*(1+p.play.cond.form*.03)*moodMatchFactor(p);
+export const selectionScore=(p,pos)=>positionScore(p,pos)*positionFactor(p,pos)*(1-p.play.cond.fatigue/150)*(1+p.play.cond.form*FORM_SELECT)*moodMatchFactor(p);
 // 保存済みのスタメン・控えを残し、出場できない席だけを入れ替える（保存データは書き換えない）。
 // 先発の欠員は控え→ベンチ外の順に、その席（役割）の適性が高い選手で埋め、控えの欠員はベンチ外から補う。無理なら null（呼び出し側が自動選出）
 export function repairLineup(state, formation, roles, saved, eligible, benchPos) {

@@ -1,10 +1,11 @@
 import {html} from './vendor/preact-htm.js';
+import {formPercent as condPercent} from '../sim/condition.js';
 import {playerType} from '../sim/playerPresentation.js';
 import {TRAITS} from '../data/traits.js';
 
 // 調子は -3〜3。5種類の矢印にまとめ、実際の値は別にそのまま表示する。
 export const formArrow = p => {const n=p?.play?.cond?.form;return !Number.isFinite(n)?'':n>=2?'⬆️':n===1?'↗️':n===0?'➡️':n===-1?'↘️':'⬇️';};
-export const formPercent = p => {const n=p?.play?.cond?.form;return Number.isFinite(n)?100+n:null;};
+export const formPercent = p => condPercent(p?.play?.cond?.form);
 const ICONS={run_behind:'🏃',long_shot:'🎯',one_touch:'⚡',hold_ball:'🌀',cut_in:'↪️',long_feed:'🚀',free_kick:'🦵',pk_master:'🥅',long_throw:'🤾',clutch:'🔥',late_hero:'⏱️',big_stage:'🌟',big_stage_weak:'💧',inspire:'📣',body_block:'🛡️'};
 // ピッチ上の小さなカード用の略称。例: 攻撃的スピード系 LW → 攻スピLW。意味は設定の「選手のアイコンと調子の見方」（PlayerLabelLegend）に書く。
 const TYPE_ABBR={'スピード系':'スピ','パワー系':'パワ','スタミナ系':'スタ','テクニック系':'テク','頭脳系':'頭脳','バランス型':'バ'};
@@ -33,4 +34,4 @@ export function PlayerLabel({player,name,number=false,short=false,limited=false,
 export const LABEL_HELP_EVENT='open-label-help';
 // 見方の本体は設定ダイアログの1か所だけ。各画面は小さな「?」で開く（app.js が LABEL_HELP_EVENT を受ける）。
 export function LabelHelpLink(){return html`<button type="button" class="label-help-link" aria-label="選手のアイコンと調子の見方（設定を開く）" title="選手のアイコンと調子の見方" onClick=${e=>{e.stopPropagation();window.dispatchEvent(new CustomEvent(LABEL_HELP_EVENT));}}>?</button>`;}
-export function PlayerLabelLegend(){return html`<section class="player-label-legend" id="player-label-help" aria-label="選手のアイコンと調子の見方"><h3>選手のアイコンと調子の見方</h3><p>矢印は調子の5段階です。過去の報告に出る評・特性・調子は現在の情報です。</p><p class="player-label-abbr">ピッチ上の略称: 先頭の「攻」「守」は攻撃的・守備的、続く「スピ・パワ・スタ・テク・頭脳」は得意な系統（スピード・パワー・スタミナ・テクニック・頭脳）、「バ」はバランス型、末尾は本職ポジションです。例: 攻スピLW＝攻撃的なスピード系のLW。</p><ul>${TRAITS.map(t=>html`<li><span role="img" aria-label=${t.name}>${ICONS[t.id]||'◆'}</span> ${t.kind==='weapon'?'武器':'特性'}：${t.name} — ${t.desc}</li>`)}</ul></section>`;}
+export function PlayerLabelLegend(){return html`<section class="player-label-legend" id="player-label-help" aria-label="選手のアイコンと調子の見方"><h3>選手のアイコンと調子の見方</h3><p>矢印は調子の5段階で、能力が80〜120%で試合に出ます。過去の報告に出る評・特性・調子は現在の情報です。</p><p class="player-label-abbr">ピッチ上の略称: 先頭の「攻」「守」は攻撃的・守備的、続く「スピ・パワ・スタ・テク・頭脳」は得意な系統（スピード・パワー・スタミナ・テクニック・頭脳）、「バ」はバランス型、末尾は本職ポジションです。例: 攻スピLW＝攻撃的なスピード系のLW。</p><ul>${TRAITS.map(t=>html`<li><span role="img" aria-label=${t.name}>${ICONS[t.id]||'◆'}</span> ${t.kind==='weapon'?'武器':'特性'}：${t.name} — ${t.desc}</li>`)}</ul></section>`;}

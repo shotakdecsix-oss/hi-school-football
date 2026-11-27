@@ -10,6 +10,7 @@ import {injured,recordInjuries,recordMatchInjuries} from './injuries.js';
 import {isCampDay,recordCampDay} from './clubActivities.js';
 import {moodTrainingFactor,moodMatchFactor,moodAffectsAbility,reviewPlayerMood} from './playerMood.js';
 import {focusKeys} from './trainingFocus.js';
+import {formFactor} from './condition.js';
 import {groundGrowth} from './finance.js';
 import {recordTeamGrowth,playerBreakthrough} from './growthTracking.js';
 import {ensureDevelopment,abilityCeiling,developmentRate} from './youthAbility.js';
@@ -333,7 +334,7 @@ export function recordTrainingMatch(state,result,matchId=result.input.seed) {
 export function conditionFactor(player,k) {
   const {fatigue,form}=player.play.cond;
   const tired=[AB.SPD,AB.ACC,AB.AGI,AB.STM,AB.WRK,AB.DEC,AB.CON,AB.GKR,AB.GKC,AB.GK1,AB.GKH,AB.GKD].includes(k);
-  return (tired ? abilityFatigueFactor(fatigue) : 1)*(1+form*.01)*(moodAffectsAbility(k)?moodMatchFactor(player):1);
+  return (tired ? abilityFatigueFactor(fatigue) : 1)*formFactor(form)*(moodAffectsAbility(k)?moodMatchFactor(player):1);
 }
 export function growthReports(state) {return state.inbox.filter(e=>e.kind==='growth').slice().reverse();}
 export function markGrowthRead(state) {

@@ -466,5 +466,11 @@ button,select {font-size:11px;}
 
 /* 浸透率の行はツールバーの末尾に1行で並べる（開いたときだけ全幅）。 */
 .lineup-toolbar .formation-familiarity {margin:0 0 0 auto;padding:0 8px;order:5;}
-.lineup-toolbar .formation-familiarity summary {min-height:38px;padding:9px 0;white-space:nowrap;}
+.lineup-toolbar .formation-familiarity summary {min-height:44px;padding:12px 0;white-space:nowrap;}
 .lineup-toolbar .formation-familiarity[open] {flex-basis:100%;order:9;}
+.lineup-toolbar .formation-familiarity summary small {display:none;}
+.lineup-toolbar .formation-familiarity[open] summary small {display:inline;}
+.lineup-toolbar {gap:4px;}
+.lineup-toolbar button {padding:5px 7px;font-size:12px;}
+.lineup-toolbar select {min-height:38px;max-width:96px;}
+.lineup-toolbar .formation-familiarity {font-size:11px;}

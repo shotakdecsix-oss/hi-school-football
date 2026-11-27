@@ -118,7 +118,14 @@ try{
      check(rs.every(r=>r.left>=pitch.left-1&&r.right<=pitch.right+1&&r.top>=pitch.top-1&&r.bottom<=pitch.bottom+1),'ピッチ上のカードがピッチからはみ出す');
      const hit=rs.filter((a,i)=>rs.some((b,j)=>j>i&&a.left<b.right-2&&b.left<a.right-2&&a.top<b.bottom-2&&b.top<a.bottom-2)).length;
      const pairs=[];rs.forEach((a,i)=>rs.forEach((b,j)=>{if(j>i&&a.left<b.right-2&&b.left<a.right-2&&a.top<b.bottom-2&&b.top<a.bottom-2)pairs.push(pins[i].querySelector('.pin-name').textContent+'×'+pins[j].querySelector('.pin-name').textContent);}));
-     document.querySelector('.team-pitch').scrollIntoView({block:'center'});
+     const cr=document.querySelector('.pitch-corner').getBoundingClientRect(),ar=document.querySelector('.attack-direction').getBoundingClientRect();
+     const cover=rs.map((r,i)=>[r,i]).filter(([r])=>cr.left<r.right&&r.left<cr.right&&cr.top<r.bottom&&r.top<cr.bottom).map(([,i])=>pins[i].querySelector('.pin-name').textContent);
+     check(!cover.length,'「平均＋？」が選手カードと重なる '+cover.join(','));
+     check(!(cr.left<ar.right&&ar.left<cr.right&&cr.top<ar.bottom&&ar.top<cr.bottom),'「平均＋？」が「攻める向き」と重なる');
+     check(cr.right<=pitch.right+1&&cr.left>=pitch.left,'「平均＋？」がピッチからはみ出す');
+     const tb=document.querySelector('.lineup-toolbar');check(tb.getBoundingClientRect().height<=100,'ボタン行が折り返しすぎ '+Math.round(tb.getBoundingClientRect().height));
+     if(new URLSearchParams(location.search).has('top')){for(const e of document.querySelectorAll('*'))if(e.scrollTop)e.scrollTop=0;scrollTo(0,0);await wait();}
+     if(!new URLSearchParams(location.search).has('top'))document.querySelector('.team-pitch').scrollIntoView({block:'center'});
      check(hit===0,'ピッチ上のカードが重なる '+pairs.join(','));
    }
    if(view==='candidate-label'){document.querySelector('.team-pitch .player-pin').click();await wait();const row=document.querySelector('.compact-candidates .player-label');check(row?.querySelector('.player-label-form'),'候補の調子表示なし');const r=[...row.children].map(x=>x.getBoundingClientRect());check(r.every(x=>Math.abs(x.top-r[0].top)<8),'候補のラベルが一行にない');check(r.at(-1).right<=row.closest('.candidate-details').getBoundingClientRect().right+1,'候補のラベルが見切れる');}

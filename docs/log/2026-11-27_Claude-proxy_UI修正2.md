@@ -1,14 +1,8 @@
 # 2026-11-27 Claude(機能代行) UI修正2 P1 追補（ブランチ ai/claude-proxy-uifix2）
 
-## 状況（中断）
-ヘッドレス Chrome の起動（--remote-debugging-port=9337）が自動判定で拒否され、画面テスト・撮影が未実施。コードは書いた。未マージ。P2（ai/claude-proxy-benchpos）は未着手。
-
-## 実装済み（未検証）
-- 浸透率（FormationFamiliarity）と「？」を、ツールバー（フォメ・選出・全枠を空に・入れ替え・控え）の末尾に移した（開いたときだけ全幅）。折り返しを減らす。CSS は ui/coach.css 末尾。
-- ピッチの高さ clamp(360px, 100vh-96px, 600px)（従来 -130px・上限560）。
-- sim/test/handoffScreens.html に view=zone-select を追加（ドロップダウン表記・非編集でタップ選択・編集でタップ不可・ドロップダウン選択）。captureHandoff.js に zone-select-667 を登録。
-
-## 未実施
-- node sim/test/captureHandoff.js handoffScreens lineup-label / zone-select の実行
-- 667×375・844×390・932×430 の撮影（/tmp/hsf-handoffScreens-*-final.png）と、重なりの確認
-- run.js・test:quick・マージ
+## 完了（SHO許可のもとChromeを起動して検証）
+- 浸透率・「？」をボタン行へ。浸透率の要約は閉じているとき短縮（括弧書きは開いたとき）。844・932 は1行、667 は浸透率だけ2行目。
+- ピッチ高さ clamp(360, 100vh-96, 600)。
+- テスト: handoffScreens view=zone-select（4点）PASS。lineup-label に「平均＋？」の重なり・はみ出し・ボタン行の高さ検査を追加（667/844/932 PASS）。
+- 撮影（上端表示）: docs/log/img/2026-11-27_スタメン画面_667.png / _844.png / _932.png。重なりなし。
+- run.js・test:quick 全通過。

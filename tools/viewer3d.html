@@ -71,6 +71,7 @@ function mount() { // 画質を変えるときは canvas ごと作り直す（�
 }
 function start() {
   { const inp = sampleInput(+$('seed').value || 1, {}); if (new URLSearchParams(location.search).get('traits') === '1') { const ids = ['run_behind', 'long_shot', 'one_touch', 'cut_in', 'long_feed', 'body_block', 'clutch', 'inspire']; for (const k of [0, 1]) inp.teams[k].players.slice(1).forEach((p, n) => { p.traits = [ids[n % ids.length], ids[(n + 3) % ids.length]]; p.instr = { shoot: n % 3 === 0 ? 1 : 0 }; }); } // ?traits=1: 吹き出しの確認用に特性を配る
+    window.__view = view;
     m = createMatch(inp); enableCues(m); view.clearCues && view.clearCues(); }
   prev = cur = frame(m, -1);
   acc = 0; holdUntil = 0; banner = ''; ended = false;

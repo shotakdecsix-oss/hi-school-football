@@ -82,7 +82,10 @@ export function createView3D(canvas, opt = {}) {
     const g = own(new T.PlaneGeometry(w, h, Math.max(2, Math.round(w / 0.4)), Math.max(2, Math.round(h / 0.4)))), m = new T.Mesh(g, netM), uv = g.attributes.uv.array;
     for (let i = 0; i < uv.length; i++) uv[i] *= (i % 2 ? h : w) / NET_CELL;
     m.position.set(x, y, z); m.rotation.set(rx, ry, 0); scene.add(m);
-    nets.push({ e, mesh: m, base: Float32Array.from(g.attributes.position.array), pos: g.attributes.position, w, h });
+    m.updateMatrixWorld(true);
+    const wp = new Float32Array(g.attributes.position.array.length), tv = new T.Vector3(); // 各頂点のワールド座標（当たった点からの波に使う）
+    for (let i = 0; i < wp.length; i += 3) { tv.set(g.attributes.position.array[i], g.attributes.position.array[i + 1], g.attributes.position.array[i + 2]).applyMatrix4(m.matrixWorld); wp[i] = tv.x; wp[i + 1] = tv.y; wp[i + 2] = tv.z; }
+    nets.push({ e, mesh: m, base: Float32Array.from(g.attributes.position.array), pos: g.attributes.position, w, h, wp });
   };
   const GD = 2; // ネットの奥行
   for (const e of [-1, 1]) {
@@ -93,18 +96,56 @@ export function createView3D(canvas, opt = {}) {
     net(e, GD, GOAL_H, x + e * GD / 2, GOAL_H / 2, -GOAL_HW, 0, 0); net(e, GD, GOAL_H, x + e * GD / 2, GOAL_H / 2, GOAL_HW, 0, 0); // 側面
     net(e, GD, 2 * GOAL_HW, x + e * GD / 2, GOAL_H, 0, -Math.PI / 2, 0); // 屋根
   }
-  let netShake = null; // {e, t}: ゴールの揺れ（秒）
+  // ゴールのネット（追: SHO「ボールがライン上で止まるのが違和感。ネットに当たって揺らして」。見た目だけ）。
+  // ボールがネットに当たった点（ripples）から波が広がる。ネットの面は法線方向（ふくらむ向き）に動く。減衰しながら 2.5 秒ほどで収まる。
+  let gnetOpt = null; const GNET_MODE = () => gnetOpt === null ? (q.joints === 0 ? 1 : 2) : gnetOpt; // 0 オフ（ネットが揺れるだけ）・1 簡易（ネットに当たって止まる）・2 全部（跳ね返って落ちる）。画質「低」は簡易
+  const ripples = []; // {e: ゴールの側, t, x, y, z: 当たった点（ワールド）, A: 振れ幅(m)}
+  const RIP_C = 7, RIP_W = 15, RIP_D = 1.7, RIP_L = 0.28, RIP_T = 2.6; // 波の速さ(m/s)・角速度・時間の減衰・距離の減衰・寿命
+  const addRipple = (e, x, y, z, A) => { ripples.push({ e, t: 0, x, y, z, A }); if (ripples.length > 4) ripples.shift(); };
   function stepNets(dt) {
-    if (netShake) netShake.t += dt;
-    const sh = netShake && netShake.t < 2.2 ? netShake : null;
-    if (!sh && netShake) netShake = null;
+    for (const r of ripples) r.t += dt;
+    while (ripples.length && ripples[0].t > RIP_T) ripples.shift();
     for (const n of nets) {
-      if (!sh && !n.dirty) continue;
-      const a = n.pos.array, B = n.base; n.dirty = !!sh;
+      const act = ripples.some((r) => r.e === n.e);
+      if (!act && !n.dirty) continue;
+      const a = n.pos.array, B = n.base, W = n.wp; n.dirty = act;
       for (let i = 0; i < a.length; i += 3) {
-        a[i + 2] = sh && n.e === sh.e ? 0.32 * Math.exp(-sh.t * 1.9) * Math.sin(sh.t * 17 - (B[i] * 1.3 + B[i + 1] * 1.7)) * (0.35 + 0.65 * Math.min(1, Math.hypot(B[i], B[i + 1]) / 1.2)) : B[i + 2];
+        let dz = 0;
+        for (const r of ripples) {
+          if (r.e !== n.e) continue;
+          const d = Math.hypot(W[i] - r.x, W[i + 1] - r.y, W[i + 2] - r.z), tw = r.t - d / RIP_C;
+          if (tw > 0) dz += r.A * Math.exp(-r.t * RIP_D) * Math.exp(-d * RIP_L) * Math.sin(tw * RIP_W);
+        }
+        a[i + 2] = B[i + 2] + dz;
       }
       n.pos.needsUpdate = true;
+    }
+  }
+  // ゴールしたボール: エンジンのボールはゴールのあとラインの上で止まる（座標・再開位置は変えない）。見た目だけ、ネットの中へ入れ、
+  // 奥のネットに当たって跳ね返り、落ちて転がって止まる。当たった点から波が広がる。
+  const GBALL_END = 7; // 秒。キックオフで、エンジンのボールが 2.5m 以上動いたら終わる
+  function startGoalBall(e, x, z, h, v) {
+    const m = GNET_MODE();
+    const sp = Math.hypot(v[0], v[1]);
+    if (m === 0) { addRipple(e, e * (HL + GD), 1, 0, 0.32); return; } // オフ: ネットが揺れるだけ（従来）
+    const dir = sp > 1 ? v : [e * 6, 0, 0, 0];
+    st.gb = { e, x, z, h: Math.max(0, h), vx: Math.abs(dir[0]) < 1 ? e * 3 : dir[0], vz: dir[1], vh: dir[2] || 0, ex: x, ez: z, age: 0, mode: m, hit: 0 };
+    if (st.gb.vx * e < 1) st.gb.vx = e * Math.max(2, Math.abs(st.gb.vx));
+  }
+  function stepGoalBall(dt, ex, ez) {
+    const g = st.gb; if (!g) return;
+    g.age += dt;
+    if (g.age > GBALL_END || Math.hypot(ex - g.ex, ez - g.ez) > 2.5) { st.gb = null; return; }
+    const e = g.e, xb = e * (HL + GD), n = Math.max(1, Math.ceil(dt / (1 / 60)));
+    for (let k = 0; k < n; k++) {
+      const h = dt / n;
+      g.vh -= 9.8 * h; g.x += g.vx * h; g.z += g.vz * h; g.h += g.vh * h;
+      if (g.h < 0) { g.h = 0; if (g.vh < -0.9) { g.vh = -g.vh * 0.42; } else g.vh = 0; g.vx *= 0.8; g.vz *= 0.8; }
+      if (g.h === 0 && g.vh === 0) { const f = Math.exp(-2.2 * h); g.vx *= f; g.vz *= f; } // 転がって止まる
+      if ((g.x - xb) * e > 0) { g.x = xb; const sp = Math.abs(g.vx); if (sp > 0.8) { addRipple(e, xb, g.h + BR, g.z, clamp(0.1 + 0.03 * sp, 0.14, 0.55)); g.hit++; } g.vx = -g.vx * (g.mode === 2 ? 0.16 : 0); g.vz *= 0.6; if (g.mode === 1) { g.vh = 0; } }
+      if (Math.abs(g.z) > GOAL_HW - BR) { const sg = g.z > 0 ? 1 : -1; g.z = sg * (GOAL_HW - BR); if (Math.abs(g.vz) > 0.8) addRipple(e, g.x, g.h + BR, g.z, clamp(0.08 + 0.02 * Math.abs(g.vz), 0.1, 0.3)); g.vz = -g.vz * 0.2; }
+      if (g.h > GOAL_H - BR) { g.h = GOAL_H - BR; if (g.vh > 0.8) addRipple(e, g.x, GOAL_H, g.z, clamp(0.08 + 0.02 * g.vh, 0.1, 0.3)); g.vh = -g.vh * 0.2; }
+      if ((g.x - e * HL) * e < 0.1) { g.x = e * HL + e * 0.1; if (g.vx * e < 0) g.vx = 0; } // ゴールの外へ戻らない
     }
   }
   const flagM = own(new T.MeshBasicMaterial({ color: '#ffd23a' }));
@@ -515,12 +556,15 @@ export function createView3D(canvas, opt = {}) {
       if (JT >= 1 && !down) feet.update(p, { vx, vz, speed: spd, time: tick * DT, radius: BR });
     }
     // ボール
-    const bx = lerp(prev.ball[0], cur.ball[0], u), bz = lerp(prev.ball[1], cur.ball[1], u), bh = Math.max(0, lerp(prev.ball[2], cur.ball[2], u));
+    let bx = lerp(prev.ball[0], cur.ball[0], u), bz = lerp(prev.ball[1], cur.ball[1], u), bh = Math.max(0, lerp(prev.ball[2], cur.ball[2], u));
+    let bvx = (cur.ball[0] - prev.ball[0]) / span, bvz = (cur.ball[1] - prev.ball[1]) / span, bvh = (cur.ball[2] - prev.ball[2]) / span;
+    if (Math.hypot(bvx, bvz) > 2 && !st.gb) st.bvv = [bvx, bvz, bvh]; // ゴール直前の速さを覚えておく（ネットへ入れる向き・速さ）
+    if (rp && st.rp && !st.rp.gbs && st.rp.tr >= st.rp.goalT) { st.rp.gbs = 1; startGoalBall(bx >= 0 ? 1 : -1, bx, bz, bh, st.bvv || [0, 0, 0]); } // リプレイでも、ゴールの時刻にネットへ入れる
+    if (st.gb) { stepGoalBall(sdt, bx, bz); if (st.gb) { bx = st.gb.x; bz = st.gb.z; bh = st.gb.h; bvx = st.gb.vx; bvz = st.gb.vz; bvh = st.gb.vh; } }
     st.bx = bx; st.bz = bz; st.bh = bh;
     stepNets(sdt);
-    const bvx = (cur.ball[0] - prev.ball[0]) / span, bvz = (cur.ball[1] - prev.ball[1]) / span, bvh = (cur.ball[2] - prev.ball[2]) / span;
     ball.position.set(bx, bh + BR, bz);
-    const hd = !rp ? gkHeld(bx, bz, bh, Math.hypot(bvx, bvz)) : null; if (hd) ball.position.set(hd[0], hd[1] + BR, hd[2]); // 飛びついて止めた球は、エンジンのGKの位置でなく、見た目の手の中に
+    const hd = !rp && !st.gb ? gkHeld(bx, bz, bh, Math.hypot(bvx, bvz)) : null; if (hd) ball.position.set(hd[0], hd[1] + BR, hd[2]); // 飛びついて止めた球は、エンジンのGKの位置でなく、見た目の手の中に
     const bs = Math.hypot(bvx, bvz);
     if (bs > 0.05) { v3.set(bvz, 0, -bvx).normalize(); ball.rotateOnWorldAxis(v3, bs * adt / BR); }
     if (!rp && st.thr) { // 投げ入れ: ボールが動き出すまで、両手を上げてボールを頭の上に構える
@@ -541,7 +585,7 @@ export function createView3D(canvas, opt = {}) {
         ref.tx = clamp(bx + 4, -HL + 2, HL - 2); ref.tz = clamp(bz + (bz > 0 ? -4 : 4), -HW - 1, HW + 1); ref.hold = 3;
       }
       if (e[1] === EV.SHOT) { st.auto = { id: 'goal', until: cur.t + 50, who: -1 }; shotGK(e, tick); }
-      if (e[1] === EV.GOAL) { netShake = { e: st.bx >= 0 ? 1 : -1, t: 0 }; st.lastGoal = e[0]; st.rpWait = 2.8; if (opt.onGoal) opt.onGoal(e[0]); }
+      if (e[1] === EV.GOAL) { startGoalBall(st.bx >= 0 ? 1 : -1, st.bx, st.bz, st.bh, st.bvv || [0, 0, 0]); st.lastGoal = e[0]; st.rpWait = 2.8; if (opt.onGoal) opt.onGoal(e[0]); }
       if (e[1] === EV.GOAL && e[3] >= 0) st.auto = { id: 'chase', until: cur.t + 90, who: e[3] };
       if (e[1] === EV.GOAL) { // 得点の側は近くの味方が一緒に喜び、相手は落ち込む。観客席も揺れる
         st.cheer = 5;
@@ -620,7 +664,7 @@ export function createView3D(canvas, opt = {}) {
     }
     for (let i = 0; i < 22; i++) pl[i].root.visible = !(cfg.id === 'player' && i === st.focus) && !gone(pl[i]); // 一人称では自分の体を消す・退場者（エンジンが場外の隅へ置く）は描かない
     nmt.update((i) => pl[i], (i) => (cfg.id === 'player' && i === st.focus) || gone(pl[i]));
-    swt.update(dt, cur.sta, (i) => pl[i].head.getWorldPosition(hv), (i) => !pl[i].root.visible);
+    swt.update(dt, cur.sta, (i) => pl[i].head.getWorldPosition(hv), (i) => !pl[i].root.visible, (i) => pl[i].h);
     if (!rp) bub.update(cur.t, dt, (i) => pl[i], 2.6); // 吹き出し
     if (st.cheer > 0) { st.cheer -= Math.min(dt, 0.1); if (venue.cheer) venue.cheer(clamp(st.cheer / 1.5, 0, 1), performance.now() / 1000); if (st.cheer <= 0 && venue.cheer) venue.cheer(0, 0); }
     if (sky) sky.update(Math.min(dt, 0.1), cam.position, st.Lk);
@@ -630,12 +674,12 @@ export function createView3D(canvas, opt = {}) {
   // リプレイ: 見たコマを直近 約30秒ぶん持っておき、得点の少しあと（2.8秒）に、直前の8秒〜直後2秒をゆっくり再生する
   const RP_BEFORE = 160, RP_AFTER = 40, RP_RATE = 0.9, RP_SLOW = 0.4;
   const clearPoses = () => { animation.reset(); for (const p of pl) { p.pose = null; p.kick = 0; p.touch = 0; feet.reset(p); } };
-  function stopReplay() { if (!st.rp) return; st.rp = null; st.lastT = -1; st.snap = true; clearPoses(); if (opt.onReplay) opt.onReplay(false); }
+  function stopReplay() { if (!st.rp) return; st.rp = null; st.gb = null; st.lastT = -1; st.snap = true; clearPoses(); if (opt.onReplay) opt.onReplay(false); }
   function startReplay(goalT = st.lastGoal) {
     if (goalT < 0 || st.rp) return false;
     const fr = st.rec.filter((f) => f.t >= goalT - RP_BEFORE && f.t <= goalT + RP_AFTER);
     if (fr.length < 3) return false;
-    st.rp = { fr, tr: fr[0].t, goalT, i: 0 }; st.rpWait = 0; st.snap = true; st.lastT = -1; clearPoses();
+    st.rp = { fr, tr: fr[0].t, goalT, i: 0 }; st.gb = null; ripples.length = 0; st.rpWait = 0; st.snap = true; st.lastT = -1; clearPoses();
     if (opt.onReplay) opt.onReplay(true);
     return true;
   }
@@ -684,6 +728,7 @@ export function createView3D(canvas, opt = {}) {
     setNameMode(v) { nmt.setMode(v); }, // 'all'|'own'|'none'
     addCues(list) { if (list && list.length) bub.push(list); }, // 演出キュー（engine/cue.js の drainCues の結果）を吹き出しに。試合の結果には影響しない
     clearCues() { bub.clear(); },
+    setGoalNet(v) { gnetOpt = v === 'full' ? 2 : v === 'simple' ? 1 : v === 'off' ? 0 : null; }, goalBallInfo: () => st.gb ? { x: st.gb.x, z: st.gb.z, h: st.gb.h, hit: st.gb.hit, age: st.gb.age } : null, // 確認用 // 'full'|'simple'|'off'|null(画質に合わせる)
     setSweat(v) { swt.setLevel(v); }, sweatInfo: () => swt.info(), // 確認用 // 'on'|'off'
     setBubbleLevel(v) { bub.setLevel(v); }, // 'all'|'few'|'none'
     setEvents(log) { if (!log) return; if (log.length < st.evN) { st.evN = 0; st.evq.length = 0; } for (let i = st.evN; i < log.length; i++) st.evq.push(log[i]); st.evN = log.length; }, // エンジンのイベント記録（追記されるだけの配列）。新しい分を動きに使う

@@ -1,4 +1,5 @@
 import {html,useState} from './vendor/preact-htm.js';
+import {rankName} from '../sim/playerPresentation.js';
 import {PlayerLabel} from './playerLabel.js';
 import {primaryPosition} from '../sim/players.js';
 import {recruitingOpen,jhsDisplayName,actionUsed,recruitmentAction,openRecruiting,scoutingNotes,scoutingRanges,scoutRank,admissionChance,recruitRecommendation,setRecruitHidden} from '../sim/recruiting.js';
@@ -15,7 +16,7 @@ export function RecruitingScreen({state,busy,onChange,onTrialEnd}){
     ${hidden.length?html`<label><input type="checkbox" checked=${showHidden} onChange=${e=>setShowHidden(e.currentTarget.checked)}/>非表示の候補も表示</label>`:null}
     ${!open?html`<p class="notice">今は準備期間です。10月から候補を確認できます。</p>`:!ids.length?state.recruit.pool.length?html`<p>表示中の候補はいません。</p>`:html`<button disabled=${busy} onClick=${()=>onChange(openRecruiting)}>候補を確認する</button>`:ids.map(id=>{
       const q=state.persons[id],obs=state.recruit.obs[id];
-      return html`<button class="recruit-candidate" aria-pressed=${q.id===p?.id} onClick=${()=>{setSelected(id);setMessage('');}}><strong><${PlayerLabel} player=${q} limited=${true}/> · ${primaryPosition(q)}</strong><span>${hidden.includes(id)?'非表示':state.recruit.offers[id]?'声かけ済み':obs?`視察 ${obs/25}回`:'未視察'}${scoutRank(state,id)?` · 高校 ${scoutRank(state,id)}`:''}</span></button>`;})}
+      return html`<button class="recruit-candidate" aria-pressed=${q.id===p?.id} onClick=${()=>{setSelected(id);setMessage('');}}><strong><${PlayerLabel} player=${q} limited=${true}/> · ${primaryPosition(q)}</strong><span>${hidden.includes(id)?'非表示':state.recruit.offers[id]?'声かけ済み':obs?`視察 ${obs/25}回`:'未視察'}${scoutRank(state,id)?` · ${rankName(scoutRank(state,id))}`:''}</span></button>`;})}
     <p class="muted">「行動」から新しい候補を探せます。</p>${onTrialEnd?html`<p class="muted">年度末への即時進行は確認用だけです。以降の試合は仮の結果で進め、通常のゲームには影響しません。</p>`:null}</main>
     <aside class="recruit-detail card">${p?html`<h2><${PlayerLabel} player=${p} limited=${true}/></h2><p>${jhsDisplayName(state.jhs[p.life.now.org].name)} · 中学3年 · ${primaryPosition(p)}</p>
       <h3>マネージャーの声かけおすすめ度</h3><p><strong>${recommendation.label}</strong> · ${recommendation.reason}</p><h3>視察メモ</h3>${scoutRank(state,p.id)?html`<p><strong>高校レベル基準 ${scoutRank(state,p.id)}</strong>（視察4回で確定。S〜G）</p>`:null}${scoutingNotes(state,p.id).map(note=>html`<p>${note}</p>`)}

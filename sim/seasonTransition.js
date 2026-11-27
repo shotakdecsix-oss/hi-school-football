@@ -76,6 +76,9 @@ export function startNextSeason(state) {
   let prepared=createSeason(next,profile);
   prepared=saveBaseSetup(prepared,baseSetup(prepared));
   if(leagueNotice)addGenerationNotice(prepared,'league',leagueNotice,false);
+  // 自校の卒業生のプロ入り（高校卒で直接プロへ）。選手名と入団先は報告の表示で startAlumni の記録から決まる
+  const proEntries=graduates.filter(id=>prepared.archive.alumni?.[id]?.grad.role==='professionalFootball').map(id=>({id,note:'gradpro',from:0,to:prepared.archive.alumni[id].cur.lv,age:18}));
+  if(proEntries.length)addGenerationNotice(prepared,'alumni',{year,items:proEntries},false);
   addGenerationNotice(prepared,'generation',{year:year+1,graduates,entrants,recruited:recruited.joined});
   return prepared;
 }

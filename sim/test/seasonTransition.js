@@ -57,6 +57,11 @@ assert.equal(processRetirement(end),false);
 const corrupt=structuredClone(end);corrupt.comps[seasonCompetitions(corrupt)[0].id].status='active';assert.match(transitionReason(corrupt),/未消化/);
 const blocked=structuredClone(end);blocked.inbox.push({id:'test',day:364,kind:'test',need:true,done:false});assert.match(transitionReason(blocked),/報告/);
 const prior=structuredClone(end),next=startNextSeason(end);
+// メモ10: 自校の卒業生のうち、卒業後すぐプロ入りした人は通知（alumni・gradpro）に入る。プロ以外は入らない
+{const y=calendar(end.clock.day).season,grads=ownPlayers(end).filter(p=>p.grade===3).map(p=>p.id),items=next.inbox.filter(e=>e.kind==='alumni'&&e.params.year===y&&e.params.items.some(i=>i.note==='gradpro')).flatMap(e=>e.params.items);
+ const pros=grads.filter(id=>next.archive.alumni[id].grad.role==='professionalFootball');
+ assert.deepEqual(items.map(i=>i.id).sort(),pros.slice().sort(),'プロ入りの卒業生の通知が合わない');
+ for(const i of items){assert.equal(i.age,18);assert.ok(next.archive.alumni[i.id].cur.lv>=1);assert.ok(next.inbox.find(e=>e.params?.items?.includes(i)).need===false);}}
 assert.deepEqual(end,prior);assert.deepEqual(startNextSeason(end),next);assert.throws(()=>startNextSeason(next),/年度末/);
 assert.equal(next.clock.day,365);assert.equal(calendar(next.clock.day).season,2027);assert.equal(ownPlayers(next).length,36);
 assert.deepEqual([1,2,3].map(g=>ownPlayers(next).filter(p=>p.grade===g).length),[12,12,12]);

@@ -146,6 +146,19 @@ try{
    pins().find(g=>g.getAttribute('data-pin')==='7').dispatchEvent(new MouseEvent('click',{bubbles:true}));await wait();
    check(sel().value==='4','編集モードでピッチ上のタップで選ばれた '+sel().value);
    await choose('ポジショニングの選手','7');check(sel().value==='7','編集モードでドロップダウンから選べない');
+ }else if(view==='bench-pos'){
+   // 控え枠のポジション選択（P2）: 7枠の選択・設定すると適性の高い選手が入る・幅が崩れない
+   draw(html`<${TacticsScreen} state=${state}/>`);await wait();button(`控え ${setup.selection.slice(11).filter(Boolean).length}/7`);await wait();
+   const sels=()=>[...document.querySelectorAll('select.bench-pos')];
+   check(sels().length===7,'控えのポジション選択が7つない '+sels().length);
+   const before=[...document.querySelectorAll('.bench-grid button')].map(b=>b.textContent);
+   const el=sels()[2];el.value='FW';el.dispatchEvent(new Event('change',{bubbles:true}));await wait();
+   check(sels()[2].value==='FW','ポジションが保持されない');
+   const after=[...document.querySelectorAll('.bench-grid button')].map(b=>b.textContent);
+   check(/FW/.test(after[2]),'FW枠にFWの選手が入っていない '+after[2]);
+   const grid=document.querySelector('.bench-grid').getBoundingClientRect(),rs=[...document.querySelectorAll('.bench-slot')].map(e=>e.getBoundingClientRect());
+   check(rs.every(r=>r.right<=grid.right+1&&r.left>=grid.left-1),'控え枠がはみ出す');
+   check(sels().every(e=>e.getBoundingClientRect().width<=rs[0].width+1),'ポジション選択が枠より広い');
  }else if(view==='role-pick'){
    draw(html`<${TacticsScreen} state=${state}/>`);await wait();
    const pins=()=>[...document.querySelectorAll('.team-pitch .player-pin')],roleSel=()=>document.querySelector('select[aria-label="役割"]');

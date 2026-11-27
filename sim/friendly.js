@@ -32,13 +32,34 @@ export function slotAptitude(formation, slot, roles, player) {
   if (!role || role === std) return pos[slotPositions(formation)[slot]] || 0;
   return roleAptitude(role, pos, FORMATIONS[formation][slot][1]);
 }
+// 控え7枠それぞれに任意で付けるポジション（保存は club.lineup.benchPos＝長さ7。null・空＝未設定で従来どおり）
+export const BENCH_POSITIONS = ['GK', 'CB', 'LB', 'RB', 'DM', 'CM', 'LW', 'RW', 'AM', 'FW'];
+export const normBenchPos = x => (Array.isArray(x) && x.length === 7 && x.every(v => v === null || v === undefined || BENCH_POSITIONS.includes(v))
+  ? (x.some(Boolean) ? x.map(v => v || null) : undefined) : undefined);
+// 枠のポジション pos に合う選手を pool から選ぶ。GKの枠はGK、それ以外はGK以外を優先し、適性（play.pos）の高い順
+function benchPick(pool, pos, tie = () => 0) {
+  const gkSlot = pos === 'GK', sp = pool.filter(p => (primaryPosition(p) === 'GK') === gkSlot), cand = sp.length ? sp : pool;
+  return cand.slice().sort((a, b) => (b.play.pos[pos] || 0) - (a.play.pos[pos] || 0) || tie(b) - tie(a) || a.id.localeCompare(b.id))[0];
+}
+// 控え枠 i（0〜6）のポジションを変えたとき、その枠にスタメン外の適性最上位の選手を置く（他の控え枠にいればその枠と入れ替える）
+export function placeBench(state, selection, i, pos, eligible = () => true) {
+  const next = Array.from({ length: 18 }, (_, n) => selection[n] ?? null);
+  if (!pos) return next;
+  const starters = new Set(next.slice(0, 11)), pool = ownPlayers(state).filter(isActivePlayer).filter(eligible).filter(p => !starters.has(p.id));
+  const pick = pool.length ? benchPick(pool, pos, p => selectionScore(p, pos)) : null;
+  if (!pick || next[11 + i] === pick.id) return next;
+  const other = next.indexOf(pick.id, 11);
+  if (other >= 0) next[other] = next[11 + i];
+  next[11 + i] = pick.id;
+  return next;
+}
 export function positionFactor(player, pos) { return .8 + (player.play.pos[pos] || 0) / 100; }
 export function engineAbilities(player, pos) {
   const factor = positionFactor(player, pos);
   // 技術10項目と判断DEC/VIS/OFF/POS/ANT/CMP/CONのみ。運動量・気質・GK・身体は維持。
   return player.play.ab.map((value, i) => Math.min(20,Math.max(0,value / 10 * (i <= AB.CON ? factor : 1) * conditionFactor(player,i))));
 }
-export function automaticLineup(state, formation = '4-4-2', eligible = () => true, mode = 'base') {
+export function automaticLineup(state, formation = '4-4-2', eligible = () => true, mode = 'base', benchPos) {
   const score = (p,pos) => {
     const ability = positionScore(p,pos)*positionFactor(p,pos);
     if (mode==='base') return ability;
@@ -57,13 +78,22 @@ export function automaticLineup(state, formation = '4-4-2', eligible = () => tru
   }
   const rest = pool.filter(p => !selected.includes(p.id)).sort((a, b) =>
     (b.play.pos.GK === 20 ? 1 : 0) - (a.play.pos.GK === 20 ? 1 : 0) || score(b,primaryPosition(b))-score(a,primaryPosition(a)));
-  const reserveGK = rest.find(p => p.play.pos.GK === 20);
-  return [...selected, ...(reserveGK ? [reserveGK.id] : []), ...rest.filter(p => p.play.pos.GK !== 20).map(p => p.id)].slice(0, 18);
+  const reserveGK = rest.find(p => p.play.pos.GK === 20), bp = normBenchPos(benchPos);
+  if (!bp) return [...selected, ...(reserveGK ? [reserveGK.id] : []), ...rest.filter(p => p.play.pos.GK !== 20).map(p => p.id)].slice(0, 18);
+  // 枠にポジションがあれば、残りの選手からその適性順に置く。ポジションのない枠は従来の並び（控えGK→能力順）
+  const bench = Array(7).fill(null), left = rest.slice();
+  bp.forEach((pos, i) => { if (!pos || !left.length) return; const pick = benchPick(left, pos, p => score(p, pos)); bench[i] = pick.id; left.splice(left.indexOf(pick), 1); });
+  const gkIn = bench.some(id => id && state.persons[id].play.pos.GK === 20), seq = [...(!gkIn && left.includes(reserveGK) ? [reserveGK] : []), ...left.filter(p => p.play.pos.GK !== 20 && p !== reserveGK), ...left.filter(p => p.play.pos.GK === 20 && p !== reserveGK)];
+  const seen = new Set(seq.map(p => p.id));
+  const tail = [...seq, ...left.filter(p => !seen.has(p.id))];
+  for (let i = 0; i < 7; i++) if (!bench[i] && tail.length) bench[i] = tail.shift().id;
+  return [...selected, ...bench.filter(Boolean)].slice(0, 18);
 }
 export const selectionScore=(p,pos)=>positionScore(p,pos)*positionFactor(p,pos)*(1-p.play.cond.fatigue/150)*(1+p.play.cond.form*.03)*moodMatchFactor(p);
 // 保存済みのスタメン・控えを残し、出場できない席だけを入れ替える（保存データは書き換えない）。
 // 先発の欠員は控え→ベンチ外の順に、その席（役割）の適性が高い選手で埋め、控えの欠員はベンチ外から補う。無理なら null（呼び出し側が自動選出）
-export function repairLineup(state, formation, roles, saved, eligible) {
+export function repairLineup(state, formation, roles, saved, eligible, benchPos) {
+  const bp = normBenchPos(benchPos);
   if (saved.length !== 18 || new Set(saved).size !== 18) return null;
   const ok = id => { const p = state.persons[id]; return !!p && p.school === state.ownSchool && isActivePlayer(p) && eligible(p); };
   const sel = saved.map(id => (ok(id) ? id : null));
@@ -85,7 +115,7 @@ export function repairLineup(state, formation, roles, saved, eligible) {
   for (let i = 11; i < 18; i++) {
     if (sel[i]) continue;
     const hasGK = sel.slice(11).some(id => id && isGK(state.persons[id]));
-    const pick = (hasGK ? rest.find(p => !isGK(p)) : null) || rest[0];
+    const pick = (bp?.[i - 11] && rest.length ? benchPick(rest, bp[i - 11], p => selectionScore(p, bp[i - 11])) : null) || (hasGK ? rest.find(p => !isGK(p)) : null) || rest[0];
     if (!pick) return null;
     rest.splice(rest.indexOf(pick), 1);
     sel[i] = pick.id;
@@ -99,9 +129,10 @@ export function baseSetup(state, eligible = () => true) {
   const roles0 = savedRoles(formation, tactic?.roles);
   const out = { formation, tactics: normTactics(tactic?.team), ...matchPlanFields(tactic||{}), ...(tactic?.zones?{zones:structuredClone(tactic.zones)}:{}),
     selection: saved.length === 18 && new Set(saved).size === 18 && saved.every(id => state.persons[id]?.school === state.ownSchool && isActivePlayer(state.persons[id]) && eligible(state.persons[id]))
-      ? saved : (arguments.length > 1 && repairLineup(state, formation, roles0, saved, eligible)) || automaticLineup(state, formation, eligible) };
+      ? saved : (arguments.length > 1 && repairLineup(state, formation, roles0, saved, eligible, state.club.lineup.benchPos)) || automaticLineup(state, formation, eligible, 'base', state.club.lineup.benchPos) };
   const instr = instrOf({ instr: tactic?.instr }), roles = savedRoles(formation, tactic?.roles);
-  return { ...out, ...(instr ? { instr } : {}), ...(roles ? { roles } : {}) };
+  const benchPos = normBenchPos(state.club.lineup.benchPos);
+  return { ...out, ...(instr ? { instr } : {}), ...(roles ? { roles } : {}), ...(benchPos ? { benchPos } : {}) };
 }
 export const hasStartingEleven=selection=>selection.length>=11&&selection.slice(0,11).every(Boolean);
 
@@ -138,6 +169,7 @@ export function validateSetup(state, setup, match=false) {
   if (setup.roles !== undefined) { try { normRoles(setup.formation, setup.roles); } catch (e) { throw new Error('役割が不正です: ' + e.message); } }
   if(!validSetPieces(setup.setp)||!validTenZones(setup.zones10))throw new Error('セットプレー・退場時配置が不正です');
   if (setup.instr !== undefined && (!setup.instr || typeof setup.instr !== 'object' || Object.entries(setup.instr).some(([id, i]) => !state.persons[id] || !validInstr(i)))) throw new Error('個人指示が不正です');
+  if (setup.benchPos !== undefined && !normBenchPos(setup.benchPos) && !(Array.isArray(setup.benchPos) && setup.benchPos.length === 7 && setup.benchPos.every(v => !v))) throw new Error('控えのポジションが不正です');
   slotPositions(setup.formation);
   if(!validZones(setup.zones,state.meta.schemaVersion<9?10:ZONE_ROWS))throw new Error('ゾーン配置が不正です');
   const min=match?11:18;
@@ -151,7 +183,7 @@ export function saveBaseSetup(state, setup) {
   const tactic = { id, name: '基本戦術', shape: { atk: setup.formation, def: setup.formation }, roles: normRoles(setup.formation, setup.roles) || {},
     team: normTactics(setup.tactics), ...(setup.zones?{zones:structuredClone(setup.zones)}:{}), ...(instrOf(setup)?{instr:instrOf(setup)}:{}), setp: {}, ...matchPlanFields(setup), plan: [] };
   next.club.tactics = [tactic, ...next.club.tactics.filter(t => t.id !== id)].slice(0, 3);
-  next.club.lineup = { tactic: id, starters: Object.fromEntries(setup.selection.slice(0, 11).map((p, i) => [i, p])), subs: setup.selection.slice(11) };
+  next.club.lineup = { tactic: id, starters: Object.fromEntries(setup.selection.slice(0, 11).map((p, i) => [i, p])), subs: setup.selection.slice(11), ...(normBenchPos(setup.benchPos) ? { benchPos: normBenchPos(setup.benchPos) } : {}) };
   return next;
 }
 export function prepareFriendly(state, setup) {

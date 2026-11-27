@@ -54,7 +54,10 @@ const WIN_K = 0.5; // 奪った直後の窓での、前へ進める価値・リ�
 // 実効の圧力 ≒ PA0 + PA1×pd（pd=0 でも到着時に4.7%は圧力下で受けに失敗する）。判断の p が実際より楽観的だった（p=0.65 で実際 0.35 など）主な原因。
 const PA0 = 0.5, PA1 = 0.52;
 const GKS_P = 0.35, GKS_MIN = 0, GKS_SAFE = 0.85; // GKの安全第一のゲート（v33。圧力が GKS_P 以上で、最良の短いパスの成功見込みが GKS_MIN 未満なら大きく蹴る）。測ると、寄せられたGKの短いパスは96%味方に渡り、ゲートを入れて長く蹴らせるほうが被シュートが増えた（浮き球 8秒以内 100本あたり 12→16〜21）ので無効（0）
-const GK_VIS = 70, GKL_B = 0.004, GKL_S = 0.008, GKL_P = 0.010, GKL_C = 0.012, GKL_A = 0.004, GKL_T = 0.010; // GKの配球（v24）: 見える範囲(m)と、長いキックの加点（基本・ゴールキック・寄せられている・短い出口の乏しさ・GKD。GKL_* を 0 にすると加点なし）
+// GKの逆サイド展開（v47。SHO「同じサイドにすぐ返して手詰まり・逆サイドへ回す選択も」）: 相手の守備の選手が目標の側より反対側に寄っている（lean）ほど、目標の味方へのパスの価値に加点 GKL_W×lean×（横の離れ）×GKの視野・配球の能力。
+// 寄せられているときの「最も確実な短いパス」の選び方にも、同じ傾き GKL_SK×lean を成功見込みに足す。0 で従来。
+const GKL_W = 0.04, GKL_SK = 0.30, GKL_Y0 = 6, GKL_YW = 10;
+const GK_VIS = 70, GKL_B = 0.008, GKL_S = 0.008, GKL_P = 0.010, GKL_C = 0.012, GKL_A = 0.004, GKL_T = 0.010; // GKの配球（v24）: 見える範囲(m)と、長いキックの加点（基本・ゴールキック・寄せられている・短い出口の乏しさ・GKD。GKL_* を 0 にすると加点なし）
 // スルーパス（受け手の前のスペースへ）: 前 SP_L0・SP_L1 m。見込みは、受け手が着く時間（走り込んでいれば勢いから）と、相手が先に着く競走で見る。SP_K=受けるときの難しさ、SP_LAG=受け手が遅れたときの割引、SP_RACE=競走の重み
 const SP_L0 = 8, SP_L1 = 16, SP_K = 0.97, SP_LAG = 0.6, SP_RACE = 1.0;
 // ワンタッチ（v25）: 受け手が触る瞬間に、止めて（コントロールして）から決めるか、止めずにそのまま蹴るか（パス・シュート・クリア。ヘディング・ボレーも同じ）を同じ式で比べる。
@@ -372,6 +375,12 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
 
   // --- パス（足元・スペース）---
   // space=true は、受け手の L m 前のスペースへ（スルーパス。受け手が走り込んで受ける）。L は 8m と 16m の2通り
+  let gkSwF = 1, gkCp = 0, gkCn = 0;
+  if (gk) { // 相手の守備の選手が、どちらの側に寄っているか（GKからの距離で重み。左右はピッチの中心から）
+    for (let o = (1 - k) * 11 + 1; o < (1 - k) * 11 + 11; o++) { const d = Math.sqrt((px[o] - x) * (px[o] - x) + (py[o] - y) * (py[o] - y)); if (d > 45 || Math.abs(py[o]) < 3) continue; if (py[o] > 0) gkCp += 1 / (1 + d / 15); else gkCn += 1 / (1 + d / 15); }
+    gkSwF = clamp(0.7 + 0.03 * (ab[A + AB.VIS] - 10) + 0.015 * (lng - GK_ANCHOR.GKD), 0.3, 1.6);
+  }
+  const gkLean = (jx, jy) => { const ay = Math.abs(jy); if (ay < GKL_Y0) return 0; const l = ((jy > 0 ? gkCn - gkCp : gkCp - gkCn)) / (gkCp + gkCn + 1); return (l > 0 ? l : 0) * clamp((ay - GKL_Y0) / GKL_YW, 0, 1); };
   const evalPass = (j, space, L, cross) => {
     crossing = !!cross;
     const jx = px[j], jy = py[j], B = j * NAB;
@@ -422,9 +431,11 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
     }
     let xtv = xt(dfx, dfy), lp = D > 26 ? ap.longPen - ap.longBon : 0;
     if (lu > 0) { const sb = lu * clamp((dfx - line + 8) / 8, 0, 1); xtv *= 1 + LURE_X * sb; lp *= 1 - sb; } // 擬似カウンター: ライン裏への行き先を高く、長いパスの減点を外す
-    const V = K_PASS * (p * (gainCap(zoneCap(m, k, dir, dfx, dfy, pd, xtv * prsF(pd) * wv * latM(ap, dfx, dfy), cross ? CRX_H * (0.4 + 0.06 * (0.6 * ab[B + AB.HED] + 0.4 * ab[B + AB.SHT])) : 0.4 + 0.06 * ab[B + AB.SHT], aw, wv * latM(ap, dfx, dfy)), vh0, HL - fx, GAIN_KP) + KEEP) - (1 - p) * (lw * xt(-dfx, dfy) + KEEP)) + 0.012 * ap.reliefK * press * p - lp + (cross ? CRX_B : 0) + (D < 14 ? ap.shortB : 0) + (dfx < fx - 3 ? ap.backB : 0) - ap.passCost + PRG_B * Math.max(0, 2 * wv - 1) * p * prsF(pd) * clamp((dfx - fx - PRG_G0) / PRG_GW, 0, 1) * clamp(1 - (fx - PRG_Z0) / (PRG_Z1 - PRG_Z0), 0, 1);
+    let V = K_PASS * (p * (gainCap(zoneCap(m, k, dir, dfx, dfy, pd, xtv * prsF(pd) * wv * latM(ap, dfx, dfy), cross ? CRX_H * (0.4 + 0.06 * (0.6 * ab[B + AB.HED] + 0.4 * ab[B + AB.SHT])) : 0.4 + 0.06 * ab[B + AB.SHT], aw, wv * latM(ap, dfx, dfy)), vh0, HL - fx, GAIN_KP) + KEEP) - (1 - p) * (lw * xt(-dfx, dfy) + KEEP)) + 0.012 * ap.reliefK * press * p - lp + (cross ? CRX_B : 0) + (D < 14 ? ap.shortB : 0) + (dfx < fx - 3 ? ap.backB : 0) - ap.passCost + PRG_B * Math.max(0, 2 * wv - 1) * p * prsF(pd) * clamp((dfx - fx - PRG_G0) / PRG_GW, 0, 1) * clamp(1 - (fx - PRG_Z0) / (PRG_Z1 - PRG_Z0), 0, 1);
+    let swn = 0;
+    if (gk && GKL_W > 0) { swn = gkLean(px[j], py[j]); if (swn > 0) V += GKL_W * swn * gkSwF; }
     if (!gk) { sb = stBon(!(D <= 26 && !air), false); consider(V, D <= 26 && !air ? 2 : 3, j, dx, dy); sb = 0; }
-    else if (D <= 26 && !air) { if (V > gkS[0]) { gkS[0] = V; gkS[1] = j; gkS[2] = dx; gkS[3] = dy; } if (p > gkShortP) gkShortP = p; if (p > gkSP[0] + 1e-9 || (p > gkSP[0] - 1e-9 && V > gkSP[1])) { gkSP[0] = p; gkSP[1] = V; gkSP[2] = j; gkSP[3] = dx; gkSP[4] = dy; } }
+    else if (D <= 26 && !air) { if (V > gkS[0]) { gkS[0] = V; gkS[1] = j; gkS[2] = dx; gkS[3] = dy; } if (p > gkShortP) gkShortP = p; const pk = p + GKL_SK * swn; if (pk > gkSP[0] + 1e-9 || (pk > gkSP[0] - 1e-9 && V > gkSP[1])) { gkSP[0] = pk; gkSP[1] = V; gkSP[2] = j; gkSP[3] = dx; gkSP[4] = dy; } }
     else if (V > gkL[0]) { gkL[0] = V; gkL[1] = j; gkL[2] = dx; gkL[3] = dy; } // GK: 短いパスの最良と、長いキックの最良を取っておく（下で、確率で選ぶ）
   };
   let gkShortP = 0; const gkS = [-1e9, -1, 0, 0], gkL = [-1e9, -1, 0, 0], gkSP = [-1, -1e9, -1, 0, 0];
@@ -453,7 +464,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
       else if (press >= GKS_P && gkSP[0] >= GKS_SAFE) c = [gkSP[1], gkSP[2], gkSP[3], gkSP[4]]; // v33（SHO「GKは寄せられても安全第一の素早い選択に」）: 寄せられている（圧力 GKS_P 以上）とき、成功見込みが GKS_SAFE 以上の短いパスがあれば、価値ではなくいちばん確実なものを選ぶ
       else if (gkL[1] >= 0 && press >= GKS_P && gkShortP < GKS_MIN) c = gkL; // v33: 寄せられていて確実な短い出口が無いときは、安全第一で大きく蹴る（奪われたら即失点なので、つなぎにいかない）
       else if (gkL[1] >= 0) {
-        const bonus = GKL_B + (sp === SP.GKICK ? GKL_S : 0) + GKL_P * clamp(press / 0.6, 0, 1) + GKL_C * (1 - gkShortP) + GKL_A * (lng - GK_ANCHOR.GKD) / 10;
+        const lb = clamp((0.012 / ap.longPen) * (0.012 / ap.longPen), 0.2, 1.5), bonus = GKL_B * lb + (sp === SP.GKICK ? GKL_S : 0) + GKL_P * clamp(press / 0.6, 0, 1) + GKL_C * (1 - gkShortP) + GKL_A * (lng - GK_ANCHOR.GKD) / 10;
         if (f4(seed, t, i, 91) < 1 / (1 + exp(-(gkL[0] + bonus - gkS[0]) / GKL_T))) c = gkL;
       }
       consider(c[0], c === gkL ? 3 : 2, c[1], c[2], c[3]);

@@ -1,2 +1,2 @@
 // 実機の自己診断の基準（engine/selfcheck.js）。npm run golden が書く。手で編集しない。
-export const SELF_CHECK = { engine: 46, digest: 'a321fd2773819802' };
+export const SELF_CHECK = { engine: 47, digest: '549b5aae27da5173' };

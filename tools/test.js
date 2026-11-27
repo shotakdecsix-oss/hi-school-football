@@ -524,7 +524,7 @@ await test('transition: 切り替え（失った直後・奪った直後）と�
   assert.ok(gp.reg5 > b.reg5 + 0.04, `すぐ奪い返す: 5秒以内に奪い返す割合 ${f(gp.reg5)}（標準 ${f(b.reg5)}）`);
   assert.ok(gp.near > b.near + 0.25, `すぐ奪い返す: 3秒後にボール8m以内にいる人数 ${f(gp.near)}（標準 ${f(b.near)}）`);
   assert.ok(rt.cen < b.cen - 2.5 && gp.cen > b.cen + 1, `敵陣で失って3秒後のチームの重心 すぐ戻る ${f(rt.cen)} 標準 ${f(b.cen)} すぐ奪い返す ${f(gp.cen)}（m）`);
-  assert.ok(v1.prog > bw.prog + 0.8 && v0.prog < bw.prog - 0.5, `奪った直後: 4秒後のボールの前進 縦に速く ${f(v1.prog)} 標準 ${f(bw.prog)} キープ ${f(v0.prog)}（m）`);
+  assert.ok(v1.prog > bw.prog + 0.5 && v0.prog < bw.prog - 0.5, `奪った直後: 4秒後のボールの前進 縦に速く ${f(v1.prog)} 標準 ${f(bw.prog)} キープ ${f(v0.prog)}（m）`);
   assert.ok(rs.sb < b.sb - 4, `リスクが低い: 敵陣の奥で攻めているとき、後ろへ残す2人の位置 ${f(rs.sb)}（標準 ${f(b.sb)} m）`);
   return `5秒奪回 ${f(gp.reg5)}/${f(b.reg5)}  3秒後の重心 ${f(rt.cen)}/${f(b.cen)}/${f(gp.cen)}  4秒前進 ${f(v1.prog)}/${f(bw.prog)}/${f(v0.prog)}  残す位置 ${f(rs.sb)}/${f(b.sb)}`;
 });

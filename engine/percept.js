@@ -35,6 +35,8 @@ const HOLD_FOV = 0.8; // ボールを持っている選手の視野の広さ（�
 // 以前は、体の向き（正面の扇）にいない味方は 10m 以内の気配でしか分からず、背後の GK・CB に気づかない → 選択肢が無いと見て蹴り出していた
 // v22: 保持者の首振りは、寄せられていても続ける。頻度は圧力で下がるが、SC_PF（0.6）倍を下回らない（v21 までは圧力 0.8 で 0 → 寄せられた自陣の保持者が味方を見失い、選択肢が無いと見て蹴り出していた:
 // 1チーム1試合 自陣の蹴り 57本・タッチへ 14本）。頻度も 0.05→0.075。全員が見えるようにした場合（上限）はタッチへ 5本・プログレッシブパス 38→49本。
+// v47（SHO「ボール待ちの間、首振りして認知を広げないのか」）: 保持者でも受け手でもない、ボールを持つチームの味方（待っている選手）も、確率 SC_WAIT×気づき で周りの味方を確認する（遠いボールのとき、足元が見えていない味方をあとで使える）。0 で従来。
+const SC_WAIT = 0.03;
 const SC_RECV = 0.12, SC_FREE = 0.075, SC_P = 0.8, SC_PF = 0.6, SC_R = 32;
 const FOCUS_MARK = 0.8; // マークの選手がボールと相手の「間」を向くときの、相手の重み（ボール 1 に対して）
 
@@ -213,6 +215,7 @@ export function look(m) {
   // 首振り
   const rv = N[I.RECV];
   if (rv >= 0 && N[I.PASSK] === team[rv]) scanTeam(m, rv, SC_RECV * F[F_SCN + rv]);
+  if (SC_WAIT > 0) { const pt = poss >= 0 ? poss : own >= 0 ? team[own] : -1; if (pt >= 0) for (let i = pt * 11; i < pt * 11 + 11; i++) if (i !== own && i !== rv) scanTeam(m, i, SC_WAIT * F[F_SCN + i]); }
   if (own >= 0 && N[I.SETP] === 0) {
     const pr = pressOf(m, own), f = 1 - pr / SC_P;
     scanTeam(m, own, SC_FREE * F[F_SCN + own] * (f > SC_PF ? f : SC_PF));

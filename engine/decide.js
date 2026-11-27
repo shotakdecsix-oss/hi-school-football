@@ -33,7 +33,7 @@ const BLK = 0.75, PRS_S = 0.3, ZN = 36, CONT = 1.0;
 // 撃つとき（v20）: まともな見込みの（SHOT_A0〜SHOT_A0+SHOT_AW）シュートは、その位置の価値 xtA を手放さずに済む（撃つのはチャンスを生かすこと）。見込みが低いシュートは手放す（撃たない）
 const SHOT_A0 = 0.06, SHOT_AW = 0.05;
 // 撃った球の精度（v32。SHOの指摘: ドフリーでも大きく枠を外す）: 寄せられていない（圧力 0.35 未満）ほど角度の誤差を最大 SHT_FREE(0.5) 減らす。SHT_SG・SHT_V は全体の倍率・初速の上乗せ（1・0 で従来と同じ）
-const SHT_SG = 1.0, SHT_V = 0.5, SHT_FREE = 0.5;
+const SHT_SG = 1.0, SHT_V = 1.0, SHT_FREE = 0.5;
 // 見込み（位置と能力だけ）が SHOT_MIN 未満の位置からは撃たない（コーナーフラッグ際・遠すぎる位置。SHOの指摘: 絶対に入らない所から撃つ）。ペナルティキックを除く
 const SHOT_MIN = 0.03;
 // 直接フリーキック（v41。追7 SHO「フリーキックは、もっとシュート選択するようにして」）。v40 までは、直接FKで撃ったのは 968本中 1本（16〜35m の 234本は 0本）。通常のプレーと同じ「見込み 0.03 以上」の足切り（25m 超は 0.024 で足切り）と
@@ -523,6 +523,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
     if (vz < 0) vz = 0;
     kick(m, i, ax, ay, v0, vz, SHT_SG * Math.max(0.045, 0.45 - 0.018 * sht) * (1 + 0.35 * press) * (1 - SHT_FREE * clamp(1 - press / 0.35, 0, 1)) * clamp(D / 18, 0.6, 1.4) * oE, 0.06, 36);
     N[I.SHOTS + k]++; N[I.SHOTK] = k; N[I.SHOTT] = t;
+    if (sp === SP.NONE || sp === SP.FK || sp === SP.DFK) setOffsideMask(m, i, k); // v45: シュートも対象（こぼれ球をオフサイドの位置の味方が触れたら反則）
     { // 試合の記録: シュートごとの xG（v40）。位置・圧力・コースの相手・シュート能力を織り込んだ、エンジンの得点の見込み（PK は一定）。x,y はピッチの座標・種類 0=プレー中 1=直接FK 2=PK
       const raw = sp === SP.PEN ? XG_PEN : clamp(shotQ(m, k, dir, fx, fy, aw ? pressureAt(m, x, y, k, aw) : press, 0.4 + 0.06 * shtA, aw) * (ot ? otSq : 1), 0, 0.95);
       m.log.push([t, EV.SHOT, k, i, Math.round((sp === SP.PEN ? raw : xgCal(raw)) * 1000) / 1000, Math.round(x * 10) / 10, Math.round(y * 10) / 10, sp === SP.PEN ? 2 : sp === SP.DFK ? 1 : 0, Math.round(raw * 1000) / 1000]);
@@ -543,6 +544,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
     if (bj < 0) { N[I.POSST] = -1; if (m.stats) statsClear(m, i); } // クリアで保持の連なりは終わり（拾えば、そこから数え直す）
     kick(m, i, bdx, bdy, l.vh, l.vz, Math.max(0.03, 0.12 - 0.005 * (bcr || (sp === SP.CORNER && bj >= 0) ? crsQ : lng)) * pe, 0.06, 30);
   }
+  if (bj < 0 && bt !== 2 && (sp === SP.NONE || sp === SP.FK || sp === SP.DFK)) setOffsideMask(m, i, k); // v45: クリア・目標のない浮き球も対象
   if (bj >= 0) {
     N[I.RECV] = bj; N[I.PASSK] = k; F[F_PASS] = bdx; F[F_PASS + 1] = bdy;
     if (sp === SP.NONE || sp === SP.FK || sp === SP.DFK) setOffsideMask(m, i, k); // 再開（スローイン・ゴールキック・コーナー）から直接はオフサイドにならない

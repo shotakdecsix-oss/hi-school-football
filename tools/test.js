@@ -1525,6 +1525,22 @@ await test('freeze: 試合が固まらない — ボールが止まって誰も�
   }
   return `6試合の最長 ${worst.toFixed(1)} 秒`;
 });
+await test('gkout: GKは、エリアの外でも相手より先に触れる転がるボールには取りに出る（v42。v41 まではエリア内だけで、エリア外の相手のパス・大きく蹴られたボールをじっと見ていた）', () => {
+  let outs = 0, bad = 0;
+  for (const seed of [1, 2, 3, 4]) {
+    const m = mk(seed, OPT), { F, N, act } = m;
+    while (stepMatch(m)) for (let k = 0; k < 2; k++) {
+      if (act[k * 11] !== ACT.CHASE) continue;
+      const dir = dirOf(N, k), bx = F[F_B] * dir, by = F[F_B + 1];
+      if (bx < -HL + 17 && Math.abs(by) < 20.5) continue; // エリア内は従来どおり
+      outs++;
+      if (!(bx < -HL + 22 + 3 && Math.abs(by) < 22 + 3)) bad++; // 範囲の外（ボールが動くので少し余裕）
+    }
+  }
+  assert.ok(outs > 200, `エリア外で取りに出た ${outs} tick（4試合）`);
+  assert.ok(bad < outs * 0.3, `範囲の外で取りに出た割合 ${bad}/${outs}`);
+  return `4試合で エリア外へ出た ${outs} tick（範囲外 ${bad}）`;
+});
 await test('offside: オフサイド — 蹴られた瞬間にボールと後ろから2人目より前にいた味方が最初に触れたら反則（相手の間接フリーキック）。相手・オンサイドの味方が先に触れたら無し（v28）', () => {
   const m = mk(5, OPT), { N, px, py } = m;
   while (m.t < 400) stepMatch(m);

@@ -818,7 +818,7 @@ export function takeControl(m, p) {
 }
 
 const RECV_STALE = 2.0; // 止まったパスの「受け手」指定を外すまでの秒数（蹴ってから）
-const GKP_C = 0.5; // GKがシュートをはじくとき、コーナーへ押し出す確率
+const GKP_C = 0.7; // GKがシュートをはじくとき、コーナーへ押し出す確率
 // GKがボールに触れた: 遅い・低いボールはキャッチ、速いボールははじく
 function keeperTouch(m, p, vb) {
   const { F, N, team, ab, t, seed } = m, k = team[p], dir = dirOf(N, k);

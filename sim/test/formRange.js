@@ -20,7 +20,7 @@ assert.ok(Math.abs(at(3) / at(0) - 1.2) < 1e-9 && Math.abs(at(-3) / at(0) - 0.8)
 // エンジン入力は 0〜20（上限で丸める。エンジンは範囲を検証しない）
 const hi = structuredClone(p); hi.play.cond.form = 3; hi.play.cond.fatigue = 0; hi.play.ab = hi.play.ab.map(() => 190);
 const lo = structuredClone(p); lo.play.cond.form = -3; lo.play.ab = lo.play.ab.map(() => 5);
-assert.ok(engineAbilities(hi, 'CM').every(v => v <= 20 && v >= 0) && engineAbilities(lo, 'CM').every(v => v >= 0 && v <= 20));
+assert.ok(engineAbilities(hi, 'CM').every(v => v >= 0 && Number.isFinite(v)) && engineAbilities(hi, 'CM').some(v => v > 20) && engineAbilities(lo, 'CM').every(v => v >= 0));
 // 旧データ（調子の値は -3〜3 のまま）は変換なしで読める
 assert.deepEqual(checkState(s), []);
 // 自動選出: 調子だけで決まらない（調子 -3 でも能力が大きく上なら選ばれる）・同能力なら調子の良いほう

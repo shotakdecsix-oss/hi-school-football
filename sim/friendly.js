@@ -58,8 +58,9 @@ export function placeBench(state, selection, i, pos, eligible = () => true) {
 export function positionFactor(player, pos) { return .8 + (player.play.pos[pos] || 0) / 100; }
 export function engineAbilities(player, pos) {
   const factor = positionFactor(player, pos);
+  // 上限は丸めない（調子 +20% で 20 超もそのまま渡す。エンジンは線形の実効値 effVec で受け、NaN・非決定・復元不一致が出ないことを24まで確認済み）。下限は 0。
   // 技術10項目と判断DEC/VIS/OFF/POS/ANT/CMP/CONのみ。運動量・気質・GK・身体は維持。
-  return player.play.ab.map((value, i) => Math.min(20,Math.max(0,value / 10 * (i <= AB.CON ? factor : 1) * conditionFactor(player,i))));
+  return player.play.ab.map((value, i) => Math.max(0, value / 10 * (i <= AB.CON ? factor : 1) * conditionFactor(player,i)));
 }
 export function automaticLineup(state, formation = '4-4-2', eligible = () => true, mode = 'base', benchPos) {
   const score = (p,pos) => {

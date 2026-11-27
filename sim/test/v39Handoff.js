@@ -28,7 +28,7 @@ const state=newGame(842),input=prepareFriendly(state,baseSetup(state)).input;
 const redOf=seed=>{const i=structuredClone(input);i.seed=seed;const g=new MatchSession(i),r=g.advance(Infinity,{ownRed:true},16);
   const gone=sentOffSlots(r.events,r.frame.t);
   return r.stopped===EVENT.CARD&&!r.finished&&gone.length===1&&gone[0]!==4&&r.events.some(e=>e[1]===EVENT.CARD&&e[4]===1)?{g,r,gone:gone[0]}:null;};
-input.seed=seedWhere(30,s=>redOf(s),{label:'自校の退場'});
+input.seed=seedWhere(30,s=>redOf(s),{label:'自校の退場',max:300});
 const before=structuredClone(input);
 const {g:game,r:red,gone:goneSlot}=redOf(input.seed);
 assert.throws(()=>game.zones(ZONES[input.teams[0].formation],goneSlot===6?7:6),/退場/);

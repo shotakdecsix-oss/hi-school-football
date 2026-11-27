@@ -55,7 +55,6 @@ button,select {font-size:11px;}
 .cohesion-details {max-width:68ch;font-size:13px;line-height:1.7;}
 .cohesion-details p {margin:8px 0;}
 .suspension-notice {margin:0 0 6px;padding:8px 10px;border:1px solid #ffcf3370;border-radius:6px;background:#38361c;color:#ffe398;font-size:12px;}
-.lineup-toolbar>button:last-child {margin-left:auto;}
 .team-pitch {flex:1;min-height:155px;position:relative;overflow:hidden;border:1px solid #9cba9470;border-radius:9px;background:repeating-linear-gradient(90deg,#174d31 0 10%,#1b5438 10% 20%);}
 .pitch-markings {position:absolute;inset:8px;border:1px solid #d0e6c66b;pointer-events:none;}
 .pitch-markings:before {content:'';position:absolute;left:50%;height:100%;border-left:1px solid #d0e6c66b;}
@@ -453,7 +452,7 @@ button,select {font-size:11px;}
 .player-pin .pin-name.xlong {font-size:8.5px;}
 .player-pin .pin-nog {display:flex;align-items:baseline;gap:3px;}
 .player-pin .pin-grade {font-size:9px;color:#ffe9a8;font-weight:700;}
-.team-pitch {height:clamp(360px,calc(100vh - 130px),560px);}
+.team-pitch {height:clamp(360px,calc(100vh - 96px),600px);}
 @media(max-height:460px){.pitch-caption{margin:2px 0;font-size:10px;}}
 .compact-standings tr.league-up-line > * { border-bottom: 3px solid #80dca1; }
 .compact-standings tr.league-down-line > * { border-top: 3px solid #f19a8b; }
@@ -464,3 +463,14 @@ button,select {font-size:11px;}
 .attack-direction {right:auto;left:10px;}
 .pitch-corner {position:absolute;right:6px;top:3px;z-index:2;display:flex;align-items:center;gap:6px;font-size:11px;color:#eaf6e4;background:#06100c99;padding:2px 4px 2px 8px;border-radius:12px;}
 .pitch-corner .label-help-link {margin:0;}
+
+/* 浸透率の行はツールバーの末尾に1行で並べる（開いたときだけ全幅）。 */
+.lineup-toolbar .formation-familiarity {margin:0 0 0 auto;padding:0 8px;order:5;}
+.lineup-toolbar .formation-familiarity summary {min-height:44px;padding:12px 0;white-space:nowrap;}
+.lineup-toolbar .formation-familiarity[open] {flex-basis:100%;order:9;}
+.lineup-toolbar .formation-familiarity summary small {display:none;}
+.lineup-toolbar .formation-familiarity[open] summary small {display:inline;}
+.lineup-toolbar {gap:4px;}
+.lineup-toolbar button {padding:5px 7px;font-size:12px;}
+.lineup-toolbar select {min-height:38px;max-width:96px;}
+.lineup-toolbar .formation-familiarity {font-size:11px;}

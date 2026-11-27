@@ -118,11 +118,34 @@ try{
      check(rs.every(r=>r.left>=pitch.left-1&&r.right<=pitch.right+1&&r.top>=pitch.top-1&&r.bottom<=pitch.bottom+1),'ピッチ上のカードがピッチからはみ出す');
      const hit=rs.filter((a,i)=>rs.some((b,j)=>j>i&&a.left<b.right-2&&b.left<a.right-2&&a.top<b.bottom-2&&b.top<a.bottom-2)).length;
      const pairs=[];rs.forEach((a,i)=>rs.forEach((b,j)=>{if(j>i&&a.left<b.right-2&&b.left<a.right-2&&a.top<b.bottom-2&&b.top<a.bottom-2)pairs.push(pins[i].querySelector('.pin-name').textContent+'×'+pins[j].querySelector('.pin-name').textContent);}));
-     document.querySelector('.team-pitch').scrollIntoView({block:'center'});
+     const cr=document.querySelector('.pitch-corner').getBoundingClientRect(),ar=document.querySelector('.attack-direction').getBoundingClientRect();
+     const cover=rs.map((r,i)=>[r,i]).filter(([r])=>cr.left<r.right&&r.left<cr.right&&cr.top<r.bottom&&r.top<cr.bottom).map(([,i])=>pins[i].querySelector('.pin-name').textContent);
+     check(!cover.length,'「平均＋？」が選手カードと重なる '+cover.join(','));
+     check(!(cr.left<ar.right&&ar.left<cr.right&&cr.top<ar.bottom&&ar.top<cr.bottom),'「平均＋？」が「攻める向き」と重なる');
+     check(cr.right<=pitch.right+1&&cr.left>=pitch.left,'「平均＋？」がピッチからはみ出す');
+     const tb=document.querySelector('.lineup-toolbar');check(tb.getBoundingClientRect().height<=100,'ボタン行が折り返しすぎ '+Math.round(tb.getBoundingClientRect().height));
+     if(new URLSearchParams(location.search).has('top')){for(const e of document.querySelectorAll('*'))if(e.scrollTop)e.scrollTop=0;scrollTo(0,0);await wait();}
+     if(!new URLSearchParams(location.search).has('top'))document.querySelector('.team-pitch').scrollIntoView({block:'center'});
      check(hit===0,'ピッチ上のカードが重なる '+pairs.join(','));
    }
    if(view==='candidate-label'){document.querySelector('.team-pitch .player-pin').click();await wait();const row=document.querySelector('.compact-candidates .player-label');check(row?.querySelector('.player-label-form'),'候補の調子表示なし');const r=[...row.children].map(x=>x.getBoundingClientRect());check(r.every(x=>Math.abs(x.top-r[0].top)<8),'候補のラベルが一行にない');check(r.at(-1).right<=row.closest('.candidate-details').getBoundingClientRect().right+1,'候補のラベルが見切れる');}
    await wait();
+ }else if(view==='zone-select'){
+   // ポジショニングの選手選択（SHO指摘 B）: 編集モードでない→ピッチ上のタップ、編集モード→ドロップダウンのみ
+   draw(html`<${TacticsScreen} state=${state}/>`);await wait();button('ポジショニング');await wait();
+   const sel=()=>document.querySelector('select[aria-label="ポジショニングの選手"]'),pins=()=>[...document.querySelectorAll('[data-pin]')];
+   check(sel(),'選手のドロップダウンがない');
+   check([...sel().options].every(o=>/^.+（[A-Z]{2,3}・[123]年）$/.test(o.textContent.trim())),'表記が「名前（POS・N年）」でない '+[...sel().options].map(o=>o.textContent).join('|'));
+   check(pins().length===10,'ピッチ上の選手が10人でない '+pins().length);
+   const target=pins().find(g=>g.getAttribute('data-pin')==='4');
+   target.dispatchEvent(new MouseEvent('click',{bubbles:true}));await wait();
+   check(sel().value==='4','編集モードでないのにピッチ上のタップで選ばれない '+sel().value);
+   check(pins().every(g=>g.style.pointerEvents!=='none'&&g.getAttribute('pointer-events')==='all'),'編集モードでないのにタップを受け付けない');
+   button('担当範囲を編集');await wait();
+   check(pins().every(g=>g.getAttribute('pointer-events')==='none'),'編集モードでピッチ上のタップを受け付けている');
+   pins().find(g=>g.getAttribute('data-pin')==='7').dispatchEvent(new MouseEvent('click',{bubbles:true}));await wait();
+   check(sel().value==='4','編集モードでピッチ上のタップで選ばれた '+sel().value);
+   await choose('ポジショニングの選手','7');check(sel().value==='7','編集モードでドロップダウンから選べない');
  }else if(view==='role-pick'){
    draw(html`<${TacticsScreen} state=${state}/>`);await wait();
    const pins=()=>[...document.querySelectorAll('.team-pitch .player-pin')],roleSel=()=>document.querySelector('select[aria-label="役割"]');

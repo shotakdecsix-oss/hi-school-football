@@ -149,6 +149,18 @@ function runSpot(m, k, i, dir, cpx, cpy, line) {
 }
 
 // 自由なボール（パスの途中・こぼれ球）: 受け手、または触れるのが早い選手が追う
+// v42: GKは、エリアの外でも、転がるボールに相手より確実に先に触れるときは取りに出る（ゴールを空けすぎない範囲で）
+const GK_CX = 22, GK_CY = 22, GK_CM = 0.5; // 自陣ゴールラインからの距離・横・相手より先に触れる余裕（秒）
+function gkOut(m, k, i, bfx, bfy) {
+  if (!(bfx < -HL + GK_CX && Math.abs(bfy) < GK_CY)) return false;
+  const t = m.icT[i];
+  if (!(t < 99) || t > 3) return false;
+  const o0 = (1 - k) * 11;
+  for (let q = o0; q < o0 + 11; q++) if (m.icT[q] < t + GK_CM) return false;
+  const j0 = k * 11;
+  for (let q = j0 + 1; q < j0 + 11; q++) if (m.icT[q] < t - 0.5) return false; // 味方が明らかに早いなら任せる
+  return true;
+}
 function assignChase(m, k, att, recv, bfx, bfy) {
   const { F, N, team, act, icT } = m, j0 = k * 11;
   if (att && recv >= 0 && team[recv] === k) { act[recv] = ACT.RECV; return; }
@@ -156,8 +168,8 @@ function assignChase(m, k, att, recv, bfx, bfy) {
   const inBox = bfx < -HL + 17 && Math.abs(bfy) < 20.5;
   let a = -1, b = -1, ta = 99, tb = 99;
   for (let s = 0; s < 11; s++) {
-    if (s === 0 && !inBox) continue;
     const i = j0 + s;
+    if (s === 0 && !inBox && !gkOut(m, k, i, bfx, bfy)) continue;
     if (act[i] !== ACT.HOME) continue;
     // 予測の範囲（icT が 99）で誰も追いつけないボール（遠くで止まったボール）は、距離でいちばん近い選手を選ぶ（v26。誰も取りに行かず試合が固まるのを防ぐ）
     const tt = icT[i] < 99 ? icT[i] : 99 + Math.sqrt((m.px[i] - F[F_B]) * (m.px[i] - F[F_B]) + (m.py[i] - F[F_B + 1]) * (m.py[i] - F[F_B + 1])) * 0.01;

@@ -117,7 +117,11 @@ console.log('OK 新人戦の学年制限・v2移行は日付/部員を保持し�
 
 // 延長/PKも公開APIで終了まで進むことを固定入力で確認する。
 // コーチの自動選出方針と、延長/PKの固定入力を分離する。
-const pkInput = JSON.parse(await readFile(new URL('../fixtures/pk-v40.json',import.meta.url),'utf8'));
+const pkBase = JSON.parse(await readFile(new URL('../fixtures/pk-v40.json',import.meta.url),'utf8'));
+// エンジンの版が変わると同じシードでも流れが変わるので、延長・PK戦になるシードを順に探す（v42。seedSearch.js）
+const { seedWhere } = await import('./seedSearch.js');
+const pkSeed = seedWhere(pkBase.seed, (sd) => { const g = new MatchSession({ ...pkBase, seed: sd }); g.advance(Infinity); return g.result().frame.half === 5; }, { max: 80, label: '延長・PK戦になる試合' });
+const pkInput = { ...pkBase, seed: pkSeed };
 const pkGame = new MatchSession(pkInput); pkGame.advance(Infinity); const pkResult=pkGame.result();
 assert.equal(pkResult.frame.half,5,'固定入力で延長・PK戦になる');
 assert.ok(pkResult.events.some(e => e[1] === 7)); assert.ok(pkResult.events.some(e => e[1] === 8));

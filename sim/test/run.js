@@ -116,6 +116,7 @@ await import('./friendly.js');
 await import('./roles.js');
 await import('./roleApt.js');
 await import('./lineupRepair.js');
+await import('./formTransition.js');
 await import('./abilityOver20.js');
 await import('./formRange.js');
 await import('./trainingBulk.js');

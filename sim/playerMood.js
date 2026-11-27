@@ -1,4 +1,5 @@
 import {AB} from '../engine/abil.js';
+import {MEETING_COOLDOWN} from './condition.js';
 
 export const CONCERNS={playingTime:'出場機会が少ない',workload:'疲労がたまっている'};
 const clamp=n=>Math.max(0,Math.min(100,n));
@@ -17,6 +18,7 @@ export function playerMood(player,day) {
 }
 export function moodActionReason(player,kind,day) {
   if(!player)return '選手を選んでください';
+  if(kind==='meeting'&&player.play.cond.meetUntil>day)return `励ましは${player.play.cond.meetUntil-day}日後にまた使えます`;
   if(kind==='listen'&&!playerMood(player,day).dissatisfied)return '現在の不満はありません';
   if(kind==='challenge'&&playerMood(player,day).driveDays)return 'すでに奮起しています';
   return '';
@@ -34,6 +36,7 @@ export function applyMoodAction(player,kind,day,roll=100) {
   if(kind==='meeting'){
     cond.morale=clamp(cond.morale+motivationGain(player,20));
     cond.form=Math.min(3,cond.form+2);
+    cond.meetUntil=day+MEETING_COOLDOWN;
   }else if(kind==='listen'){
     const [{key}]=playerMood(player,day).concerns;
     cond.concerns[key]=clamp(cond.concerns[key]-Math.round(15+trait(player,'coop')*.3));

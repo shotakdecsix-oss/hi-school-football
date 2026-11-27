@@ -96,8 +96,9 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
       ${bench?html`<small>${summary}</small>`:null}
       <button aria-pressed=${swapMode} disabled=${busy} onClick=${toggleSwap}>${swapMode?'入れ替えを終える':'選手を入れ替える'}</button>
       <button aria-pressed=${bench} onClick=${()=>setBench(!bench)}>${bench?'スタメンへ':`控え ${reserves}/7`}</button>
+      ${bench?html`<${LabelHelpLink}/>`:null}<${FormationFamiliarity} state=${state} setup=${setup}/>
     </div>
-    ${swapMode?html`<p class="lineup-swap-note" role="status">${swapFrom===null?'入れ替える1人目の枠をタップ':`${state.persons[selection[swapFrom]]?.name.join(' ')||'空き枠'}（${swapFrom<11?positions[swapFrom]:`控え${swapFrom-10}`}）と入れ替える相手をタップ`}${swapNote?html`<br/>${swapNote}`:''}</p>`:null}${bench?html`<${LabelHelpLink}/>`:null}<${FormationFamiliarity} state=${state} setup=${setup}/>
+    ${swapMode?html`<p class="lineup-swap-note" role="status">${swapFrom===null?'入れ替える1人目の枠をタップ':`${state.persons[selection[swapFrom]]?.name.join(' ')||'空き枠'}（${swapFrom<11?positions[swapFrom]:`控え${swapFrom-10}`}）と入れ替える相手をタップ`}${swapNote?html`<br/>${swapNote}`:''}</p>`:null}
     ${bench?html`<div class="bench-grid">${Array.from({length:7},(_,i)=>{
       const p=state.persons[selection[11+i]];
       return html`<button aria-pressed=${swapFrom===i+11} onClick=${()=>tap(i+11)}>${p?html`<${Portrait} player=${p}/><span><${PlayerLabel} player=${p} number=${true}/> ${starsLabel(ratings[p.id].stars)}<small>${primaryPosition(p)} · ${p.grade}年 · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100</small></span>`:html`<span>控え${i+1} · 空き枠</span>`}</button>`;

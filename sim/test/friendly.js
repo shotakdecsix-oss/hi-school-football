@@ -32,7 +32,7 @@ match.tactics(tact);
 v = match.advance(108000, { [EVENT.HALF]: true });
 assert.equal(v.stopped, EVENT.HALF); assert.ok(v.frame.t >= 54000 && v.frame.t <= 54000 + 7 * 1200, '前半はアディショナルタイム（v39）のあとに終わる');
 assert.ok(v.events.some(e => e[1] === EVENT.SUB && e[5] === 1));
-v = match.substitute(9, 1); // 交代済みのsnapshotから別の交代を予約
+for (let b = 1; b < 7; b++) { try { v = match.substitute(9, b); break; } catch (e) { if (!/交代済み|予約中|負傷/.test(String(e.message))) throw e; } } // 交代済みのsnapshotから別の交代を予約（試合の流れで使われた控えは避ける。エンジンの版で試合が変わる）
 match.tactics({ ...tact, build: 1 });
 v = match.advance(Infinity);
 assert.equal(v.finished, true); assert.ok(v.frame.t >= 108000 && v.frame.t <= 108000 + 14 * 1200, '後半もアディショナルタイム（v39）のあとに終わる');

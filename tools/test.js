@@ -1599,6 +1599,18 @@ await test('offside2: オフサイド（v45）— 相手のシュートへの接
   assert.ok(c >= 6 && c <= 6 * 12, `6試合の笛 ${c}`);
   return `6試合の笛 ${c}（1試合 ${(c / 6).toFixed(1)}）`;
 });
+await test('trap: オフサイドトラップ（v46）— 強さは指示ライン高さで 低い0・標準0.7・高い1。高いラインは相手のオフサイドを多く取り、低いラインは取らない', () => {
+  const tk = (L) => mk(3, { ...OPT, homeTac: { line: L } }).tac[0].trapK;
+  assert.equal(tk(-1), 0, '低いライン(-1)は上げない'); assert.equal(tk(-0.6), 0);
+  assert.ok(Math.abs(tk(0) - 0.7) < 1e-9, '標準(0)は 0.7'); assert.equal(tk(1), 1);
+  let hi = 0, lo = 0;
+  for (let seed = 1; seed <= 10; seed++) for (const [L, acc] of [[1, 'hi'], [-1, 'lo']]) {
+    const m = mk(seed, { ...OPT, homeTac: { line: L } }); while (stepMatch(m)) { /* 最後まで */ }
+    const c = m.log.filter((e) => e[1] === EV.OFFSIDE && e[2] === 1).length; if (acc === 'hi') hi += c; else lo += c;
+  }
+  assert.ok(hi > lo + 3, `高いラインは相手のオフサイドを多く取る（高 ${hi} 対 低 ${lo}・10試合）`);
+  return `10試合: 高いライン ${hi} 回・低いライン ${lo} 回`;
+});
 await test('foul: ファウル — 奪いに行って倒すと相手の直接フリーキック（受けた選手の位置から）、守るゴール前ならペナルティキック（蹴る人は必ず撃ち、ほかは エリアの外・9.15m 以上離れる）（v29）', () => {
   let fouls = 0, pens = 0, checked = 0, shots = 0, tot = 0;
   for (let seed = 1; seed <= 36; seed++) {

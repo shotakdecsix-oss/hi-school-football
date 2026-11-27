@@ -12,7 +12,7 @@ import { TRAIT_BIT } from '../data/traits.js';
 import { statsAir, statsTackle } from './stats.js';
 import { cue, cueT, CUE, RESC } from './cue.js';
 import { atan2, cos, sin, exp, clamp } from './core/math.js';
-import { xt, passV0, rollRoom, timeToCover, touchMean, touchPf, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
+import { TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, touchMean, touchPf, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
 import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide } from './decide.js';
 import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
@@ -567,6 +567,20 @@ function planTeam(m, k, P, own, live) {
       const c = clamp(K_LD_L * ld, -0.5, 0.6), mean = sm / n;
       for (let s = 1; s < 11; s++) { const i = j0 + s; if (role[i] <= ROLE.D) hx[i] = (hx[i] * dir + c * (mean - hx[i] * dir)) * dir; }
     }
+    // オフサイドトラップ（v46）: 相手の保持者が自由（圧力が低い）で、ボールが自陣深くでないとき、ラインがそろって上がる（統率が低いと、上がり損ねる選手が出る）
+    const oc = N[I.OWN];
+    if (tc.trapK > 0 && oc >= 0 && m.team[oc] !== k) {
+      const gt = tc.trapK * clamp((TRAP_P - pressureAt(m, px[oc], py[oc], 1 - k)) / TRAP_P, 0, 1) * clamp((bfx + 30) / 15, 0, 1);
+      if (gt > 0) {
+        const pf = clamp(TRAP_FAIL - K_TRAP_L * ld, 0.02, 0.5), sg = m.t >> 5;
+        for (let s = 1; s < 11; s++) {
+          const i = j0 + s; if (role[i] > ROLE.D) continue;
+          if (hash4(m.seed, sg, i, 97) / 4294967296 < pf) continue; // 上がり損ねる
+          const up = gt * (TRAP_UP + TRAP_J * (hash4(m.seed, sg, i, 98) / 4294967296 - 0.5)), f0 = hx[i] * dir;
+          hx[i] = clamp(Math.min(f0 + up, Math.max(f0, bfx - 3)), -HL + 4, HL - 3) * dir;
+        }
+      }
+    }
   }
 
   // 役割の割り当て（8tickごと。ボールの状況が変わったときはすぐ）
@@ -665,7 +679,10 @@ export function keepOut(sp, x, y, rx, ry) {
       const ox = clamp(rx + ux * r, -HL, HL), oy = clamp(ry + uy * r, -HW, HW);
       if (!(ox * sx > HL - PA_D - 0.1 && Math.abs(oy) < PA_HW + 0.1)) return [ox, oy];
     }
-    return [sx * (HL - PA_D - 1), y];
+    { // どの向きでもエリアから出られない（ゴールライン側にいた）選手は、エリアの縁のうち、ペナルティマークから 9.4m 離れた点へ（v46: 以前は縁の同じ y で、マークから 6.5m の近さだった）
+      const ex = sx * (HL - PA_D - 1), ddx = ex - rx, ddy = Math.sqrt(Math.max(0, 9.4 * 9.4 - ddx * ddx));
+      return [ex, ry + (y >= ry ? ddy : -ddy)];
+    }
   }
   if (sp === SP.FK || sp === SP.DFK) { // フリーキック: 相手は 9.15m（少し余裕を見て 9.4）離れる。ピッチの外へは出さない
     const R = 9.4, dx = x - rx, dy = y - ry, d2 = dx * dx + dy * dy;

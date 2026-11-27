@@ -4,7 +4,7 @@ import {FORMATIONS} from '../data/formations.js';
 import {ZONES} from '../data/zones.js';
 import {TACTICS,normTactics} from '../data/tactics.js';
 import {ownPlayers,primaryPosition,isActivePlayer,roleScore} from '../sim/players.js';
-import {baseSetup,automaticLineup,slotPositions,officialPlayerStats,slotAptitude} from '../sim/friendly.js';
+import {baseSetup,automaticLineup,slotPositions,officialPlayerStats,slotAptitude,BENCH_POSITIONS,normBenchPos,placeBench} from '../sim/friendly.js';
 import {calendar} from '../sim/clock.js';
 import {emptyMatchStats} from '../sim/training.js';
 import {orderedPlayers} from '../sim/coach.js';
@@ -46,7 +46,9 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   const {selection,formation}=setup;
   const roster=ownPlayers(state).filter(isActivePlayer),ratings=squadRatings(roster);
   const players=orderedPlayers(roster.filter(eligible),order),positions=slotPositions(formation);
+  const benchPos=setup.benchPos||Array(7).fill(null);
   const editingStarter=slot!==null&&slot<11,position=positions[slot];
+  function setBenchPos(i,pos){const bp=benchPos.slice();bp[i]=pos||null;const selection=pos?placeBench(state,setup.selection,i,pos,eligible):setup.selection;onChange({...setup,selection,benchPos:bp.some(Boolean)?bp:undefined});}
   const current=state.persons[selection[slot]];
   const apt=(i,p)=>slotAptitude(formation,i,setup.roles,p);
   const roleOf=i=>i>=1&&i<=10?(setup.roles?.[i]||STD_ROLES[formation]?.[i-1]):null;
@@ -57,14 +59,14 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   const reference=current?radarValues(current,keeper):undefined;
   const candidates=slot===null?[]:players.filter(p=>!editingStarter||apt(slot,p)>=minApt).sort((a,b)=>
     order==='★が多い順'?ratings[b.id].stars-ratings[a.id].stars||ratings[b.id].score-ratings[a.id].score:
-      editingStarter?apt(slot,b)-apt(slot,a):0);
+      editingStarter?apt(slot,b)-apt(slot,a):benchPos[slot-11]?(b.play.pos[benchPos[slot-11]]||0)-(a.play.pos[benchPos[slot-11]]||0):0);
   const officialStats=slot!==null?officialPlayerStats(state,calendar(state.clock.day).season):new Map();
   const starters=selection.slice(0,11).filter(Boolean);
   const average=starters.length?starters.reduce((sum,id)=>sum+roleScore(state.persons[id]),0)/(starters.length*10):null;
   const summary=`スタメン ${starters.length}/11${average===null?'':` · 平均 ${average.toFixed(1)}`}`;
   const reserves=selection.slice(11).filter(Boolean).length;
 
-  function recommend(mode){onChange({...setup,selection:automaticLineup(state,formation,eligible,mode)});}
+  function recommend(mode){onChange({...setup,selection:automaticLineup(state,formation,eligible,mode,setup.benchPos)});}
   // 選手同士の入れ替え（先発どうし・先発と控え）。1人目→2人目の順にタップ。入れ替えた先の適性をすぐ示す。
   function tap(i){
     if(!swapMode){setSlot(i);return;}
@@ -101,7 +103,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
     ${swapMode?html`<p class="lineup-swap-note" role="status">${swapFrom===null?'入れ替える1人目の枠をタップ':`${state.persons[selection[swapFrom]]?.name.join(' ')||'空き枠'}（${swapFrom<11?positions[swapFrom]:`控え${swapFrom-10}`}）と入れ替える相手をタップ`}${swapNote?html`<br/>${swapNote}`:''}</p>`:null}
     ${bench?html`<div class="bench-grid">${Array.from({length:7},(_,i)=>{
       const p=state.persons[selection[11+i]];
-      return html`<button aria-pressed=${swapFrom===i+11} onClick=${()=>tap(i+11)}>${p?html`<${Portrait} player=${p}/><span><${PlayerLabel} player=${p} number=${true}/> ${starsLabel(ratings[p.id].stars)}<small>${primaryPosition(p)} · ${p.grade}年 · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100</small></span>`:html`<span>控え${i+1} · 空き枠</span>`}</button>`;
+      return html`<div class="bench-slot"><select class="bench-pos" aria-label=${`控え${i+1}のポジション`} value=${benchPos[i]||''} disabled=${busy} onChange=${e=>setBenchPos(i,e.currentTarget.value)}><option value="">ポジション指定なし</option>${BENCH_POSITIONS.map(x=>html`<option value=${x}>${x}</option>`)}</select><button aria-pressed=${swapFrom===i+11} onClick=${()=>tap(i+11)}>${p?html`<${Portrait} player=${p}/><span><${PlayerLabel} player=${p} number=${true}/> ${starsLabel(ratings[p.id].stars)}<small>${primaryPosition(p)} · ${p.grade}年 · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100</small></span>`:html`<span>控え${i+1} · 空き枠</span>`}</button></div>`;
     })}</div>`:html`<div class="lineup-pitch-scroll"><div class="team-pitch" aria-label="スタメンの配置"><div class="pitch-markings"></div><span class="attack-direction">攻める向き →</span><span class="pitch-corner"><small>${summary}</small><${LabelHelpLink}/></span>
       ${FORMATIONS[formation].map(([depth,side],i)=>html`<${PlayerPin} player=${state.persons[selection[i]]} position=${positions[i]} stars=${ratings[selection[i]]?.stars} selected=${slot===i||swapFrom===i} role=${roleOf(i)} roleChanged=${i>=1&&!!setup.roles?.[i]} onClick=${()=>tap(i)} style=${{left:`clamp(46px,${i===0?6:8+depth*83}%,calc(100% - 46px))`,top:`${50+side*44}%`}}/>`)}
     </div></div><p class="pitch-caption">枠のカードをタップして選手を選ぶ · 名前の横＝学年 · 左上＝ポジション · 右上＝役割（色付き＝変更中） · 下の棒＝疲労</p>`}

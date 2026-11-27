@@ -116,6 +116,7 @@ await import('./friendly.js');
 await import('./roles.js');
 await import('./roleApt.js');
 await import('./lineupRepair.js');
+await import('./benchPos.js');
 await import('./competitions.js');
 await import('./venue.js');
 await import('./standing.js');

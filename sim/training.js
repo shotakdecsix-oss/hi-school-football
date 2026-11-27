@@ -113,6 +113,21 @@ export function changeWeek(state,week) {
   if (!Array.isArray(week) || week.length!==7 || !week.every(validPlan)) throw new Error('1週間のメニューが不正です');
   const next=structuredClone(state); next.club.training.week=week.map(dayPlan); return next;
 }
+// ルーチンの「おすすめの重点・強度」を保存する（club.training.bulk。任意フィールド）。無効な重点・強度は保存しない
+export function setBulk(state,bulk) {
+  const next=structuredClone(state);
+  if(bulk===null){delete next.club.training.bulk;return next;}
+  if(!validBulk(bulk))throw new Error('おすすめの重点・強度が不正です');
+  next.club.training.bulk={theme:bulk.theme,intensity:bulk.intensity};return next;
+}
+export const validBulk=b=>!!b&&typeof b==='object'&&Object.hasOwn(THEMES,b.theme)&&(b.intensity==='auto'||Object.hasOwn(INTENSITIES,b.intensity));
+// 表示する重点・強度: 保存した選択（有効なら）→ 週のメニューのおすすめ（午前）→ 既定
+export function bulkChoice(state) {
+  const t=state.club.training;
+  if(validBulk(t.bulk))return t.bulk;
+  const e=t.week.flatMap(d=>[d,d.pm]).find(x=>x?.menu==='manager'&&Object.hasOwn(THEMES,x.theme));
+  return {theme:e?.theme||'balanced',intensity:e?.fixedIntensity&&Object.hasOwn(INTENSITIES,e.fixedIntensity)?e.fixedIntensity:'auto'};
+}
 export function changeDay(state,day,entry) {
   if (!Number.isSafeInteger(day) || day<state.clock.day || day>state.clock.day+365) throw new Error('過去の日の練習は変更できません');
   if (isMatchDay(state,day)) throw new Error('試合日の練習は「試合」で固定です');
@@ -331,6 +346,7 @@ export function validateTraining(state) {
   const valid=e=>validPlan(e)&&(state.meta.schemaVersion<7||validEntry(e.pm))&&
     sessions(e).every(p=>(state.meta.schemaVersion>=10||p.menu!=='manager')&&(state.meta.schemaVersion>=11||p.fixedIntensity===undefined));
   if(state.meta.schemaVersion>=11&&!validRestThreshold(t.restThreshold))return false;
+  if(t.bulk!==undefined&&!validBulk(t.bulk))return false;
   if(t.camp!==undefined&&(!t.camp||!Number.isInteger(t.camp.start)||t.camp.start<0||t.camp.start>state.clock.day||
     !t.camp.attendance||Array.isArray(t.camp.attendance)||typeof t.camp.attendance!=='object'||
     Object.entries(t.camp.attendance).some(([id,n])=>!state.persons[id]||!Number.isInteger(n)||n<1||n>3)))return false;

@@ -459,3 +459,8 @@ button,select {font-size:11px;}
 .compact-standings tr.league-down-line > * { border-top: 3px solid #f19a8b; }
 .compact-standings tr.league-compare > :first-child { text-decoration: underline dotted; text-underline-offset: 3px; }
 .league-line-legend { margin: 4px 0; font-size: 12px; line-height: 1.35; }
+
+/* スタメンの要約と「？」はピッチ図の右上、攻める向きは左上（縦幅を空ける） */
+.attack-direction {right:auto;left:10px;}
+.pitch-corner {position:absolute;right:6px;top:3px;z-index:2;display:flex;align-items:center;gap:6px;font-size:11px;color:#eaf6e4;background:#06100c99;padding:2px 4px 2px 8px;border-radius:12px;}
+.pitch-corner .label-help-link {margin:0;}

@@ -1,4 +1,5 @@
 import {PlayerLabel,playerLabelText} from './playerLabel.js';
+import {rankName} from '../sim/playerPresentation.js';
 import {html,useState} from './vendor/preact-htm.js';
 import {dateLabel,dayFromDate} from '../sim/clock.js';
 import {RANKS,cohortCurves} from '../sim/growthHistory.js';
@@ -28,7 +29,7 @@ export function GrowthTrail({state}) {
     ${tab==='代別'?html`<p>入学年度ごとの総合力の平均。横軸は入学からの月数で、代どうしを重ねて比べられます（卒業後も残ります）。</p>
       <${Lines} series=${ents.map((e,i)=>({name:`${e}年入学`,pts:curves[e].map(p=>[(p.day-(dayFromDate(2026,4,1)+Math.round((Number(e)-2026)*365.25)))/30.4,p.score])}))} note="総合力（点線は高校レベルの区切り S〜F）"/>`:null}
     ${tab==='チーム'?html`<p>先発11人の平均（チームのレベル）と、部員全体の平均。</p>
-      <${Lines} series=${[{name:'先発の平均',pts:hist.team.map(p=>[p[0],p[1]]),color:COLORS[0]},{name:'部員全体の平均',pts:hist.team.map(p=>[p[0],p[3]]),color:COLORS[1]}]} note=${`${dateLabel(hist.team[0][0])} 〜 ${dateLabel(hist.team.at(-1)[0])}　いまのチームレベル ${RANKS[hist.team.at(-1)[2]]}`}/>`:null}
+      <${Lines} series=${[{name:'先発の平均',pts:hist.team.map(p=>[p[0],p[1]]),color:COLORS[0]},{name:'部員全体の平均',pts:hist.team.map(p=>[p[0],p[3]]),color:COLORS[1]}]} note=${`${dateLabel(hist.team[0][0])} 〜 ${dateLabel(hist.team.at(-1)[0])}　いまのチームレベル ${rankName(RANKS[hist.team.at(-1)[2]])}`}/>`:null}
     ${tab==='卒業生'?html`<${AlumniList} state=${state}/>`:null}
     ${tab==='個人'?html`<${PlayerTrail} state=${state} hist=${hist} pid=${pid} setPid=${setPid}/>`:null}
   </section>`;
@@ -40,5 +41,5 @@ function PlayerTrail({state,hist,pid,setPid}) {
   return html`<label>選手 <select value=${id} onChange=${e=>setPid(e.currentTarget.value)}>${ids.map(i=>html`<option value=${i}>${hist.players[i].ent}年入学 ${playerLabelText(state.persons[i])}${state.persons[i].status==='graduate'?'（卒業）':''}</option>`)}</select></label>
     <div class="report-member-grid"><div><${Portrait} player=${p}/><b><${PlayerLabel} player=${p} grade=${true}/></b></div></div>
     <${Lines} series=${[{name:'総合力',pts:rec.pts.map(q=>[q[0],q[1]]),color:COLORS[0]}]} note=${`${dateLabel(rec.pts[0][0])} 〜 ${dateLabel(rec.pts.at(-1)[0])}`}/>
-    <table class="growth-table"><thead><tr><th>日付</th><th>総合力</th><th>高校ランク</th><th>★</th></tr></thead><tbody>${rec.pts.slice(-12).reverse().map(q=>html`<tr><td>${dateLabel(q[0])}</td><td>${(q[1]/10).toFixed(1)}</td><td>${RANKS[q[2]]}</td><td>${q[3]?'★'.repeat(q[3]):'—'}</td></tr>`)}</tbody></table>`;
+    <table class="growth-table"><thead><tr><th>日付</th><th>総合力</th><th>レベル</th><th>★</th></tr></thead><tbody>${rec.pts.slice(-12).reverse().map(q=>html`<tr><td>${dateLabel(q[0])}</td><td>${(q[1]/10).toFixed(1)}</td><td>${rankName(RANKS[q[2]])}</td><td>${q[3]?'★'.repeat(q[3]):'—'}</td></tr>`)}</tbody></table>`;
 }

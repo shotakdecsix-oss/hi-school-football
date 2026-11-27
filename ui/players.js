@@ -24,7 +24,7 @@ import { ownPlayers, primaryPosition, POSITIONS,isActivePlayer } from '../sim/pl
 
 import {ABILITY_LABELS} from './abilityLabels.js';
 export {ABILITY_LABELS} from './abilityLabels.js';
-import {abilityValues,sortPlayers,FIELD_AXES,GK_AXES,squadRatings,starsLabel,annualGrowth,playerType} from '../sim/playerPresentation.js';
+import {abilityValues,sortPlayers,FIELD_AXES,GK_AXES,squadRatings,starsLabel,annualGrowth,playerType,rankName} from '../sim/playerPresentation.js';
 export const radarValues=abilityValues;
 const form = formArrow;
 const axes=[[0,-1],[.7071,-.7071],[1,0],[.7071,.7071],[0,1],[-.7071,.7071],[-1,0],[-.7071,-.7071]];
@@ -85,7 +85,7 @@ export function PlayersScreen({state,busy,onChange}) {
   const setup=baseSetup(state),all=ownPlayers(state),status=p=>!isActivePlayer(p)?'引退':injured(p,state.clock.day)?'離脱中':banOf(state,p.id)?'出場停止':setup.selection.slice(0,11).includes(p.id)?'スタメン':setup.selection.slice(11).includes(p.id)?'控え':'メンバー外';
   const ratings=squadRatings(all);
   const ordered=orderedPlayers(all.filter(p=>(includeRetired||isActivePlayer(p))&&(filter==='全員'||status(p)===filter)&&p.name.join('').includes(query.replaceAll(' ',''))),order==='★が多い順'?'学年':order),players=sort?sortPlayers(ordered,sort,direction,p=>['スタメン','控え','メンバー外','離脱中','引退'].indexOf(status(p)),p=>mode==='気持ち'?playerMood(p,state.clock.day):stats(p)):order==='★が多い順'?ordered.sort((a,b)=>(ratings[b.id].stars??0)-(ratings[a.id].stars??0)||ratings[b.id].score-ratings[a.id].score):ordered,player=all.find(p=>p.id===selected);
-  const ratingLabel=p=>{const r=ratings[p.id];return r.stars===null?`高校 ${r.rank}`:`${starsLabel(r.stars)} · 高校 ${r.rank}`;};
+  const ratingLabel=p=>{const r=ratings[p.id];return r.stars===null?rankName(r.rank):`${starsLabel(r.stars)} · ${rankName(r.rank)}`;};
   const columns=mode==='気持ち'?[['モチベーション','motivation'],['不満','dissatisfied'],['主な理由','reason']]:mode==='能力'?FIELD_AXES.map(([name],i)=>[name,`axis:${i}`]):mode==='スタッツ'?[['出場','apps'],['分','min'],['評価','rating'],['G','g'],['A','a']]:[['選考','status'],['調子','form'],['疲労','fatigue']];
   const sortHead=(label,key)=>html`<button disabled=${key==='rating'||key==='reason'} aria-label=${`${label}で並べ替え`} onClick=${()=>{setSort(key);setDirection(sort===key?-direction:['name','status'].includes(key)?1:-1);}}>${label}${sort===key?(direction===1?' ↑':' ↓'):''}</button>`;
   return html`<main class="coach-screen squad-screen">${player?html`<header class="screen-tabs"><button onClick=${()=>setSelected(null)}>‹ 選手一覧</button><strong><${PlayerLabel} player=${player}/> · ${player.grade}年 ${primaryPosition(player)}</strong><div class="match-tabs">${['能力','適性','特性','連携','スタッツ','成長','気持ち','人物'].map(t=>html`<button aria-pressed=${detail===t} onClick=${()=>setDetail(t)}>${t}</button>`)}</div></header><div class="screen-body player-focus" key=${selected+detail}>

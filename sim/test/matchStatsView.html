@@ -4,6 +4,7 @@
 <script type="module">
 import {html,render} from '../../ui/vendor/preact-htm.js';
 import {MatchStatsDialog} from '../../ui/matchStats.js';
+import {ResultOverlay,resultCue} from '../../ui/resultOverlay.js';
 import {MatchScreen} from '../../ui/matches.js';
 import {newGame} from '../state.js';
 import {baseSetup,prepareFriendly} from '../friendly.js';
@@ -15,7 +16,24 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const until=async(fn,n=900)=>{for(let i=0;i<n;i++){if(fn())return;await wait(100);}throw Error('待機時間超過');};
 const btn=re=>[...document.querySelectorAll('button')].find(b=>re.test(b.textContent.trim())&&!b.disabled);
 try{
- if(mode==='live'){ // 試合中のスタッツパネル: 観戦を止めずに開く・集計が増える・並び替え・ヒートマップ
+ if(mode.startsWith('result')){ // 試合終了直後の演出
+  const info={competition:'選手権 神奈川予選 · 準決勝',ko:true,final:false,reward:'決勝進出',seniors:['山田'],color:'#f2c200'};
+  if(mode==='result-flow'||mode==='result-off'){
+   if(mode==='result-off')localStorage.setItem('hsf:ui:resultAnim','false');else localStorage.removeItem('hsf:ui:resultAnim');
+   session.resultInfo=info;
+   render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
+   await until(()=>btn(/終了まで/));btn(/終了まで/).click();await until(()=>btn(/^試合後データ$/));await wait(600);
+   const ov=document.querySelector('.result-overlay');
+   if(mode==='result-off'){if(ov)throw Error('設定オフでも出た');document.querySelector('#result').textContent='PASS result-off 出ない';}
+   else{if(!ov)throw Error('演出が出ない');ov.click();await wait(200);if(document.querySelector('.result-overlay'))throw Error('タップで閉じない');
+    if(!document.querySelector('.match-score'))throw Error('結果の画面が見えない');document.querySelector('#result').textContent=`PASS result-flow ${innerWidth}×${innerHeight} 出る・タップで閉じる`;}
+  }else{
+   const t=mode.slice(7),c={win:resultCue(info,[3,1],null),final:resultCue({...info,final:true,reward:'優勝・全国大会出場'},[2,1],null),draw:resultCue({...info,ko:false},[1,1],null),lose:resultCue(info,[0,2],null)}[t];
+   render(html`<${ResultOverlay} cue=${c} onDone=${()=>{}}/>`,document.querySelector('#app'));await wait(900);
+   const b=document.querySelector('.result-body').getBoundingClientRect();if(b.left<0||b.right>innerWidth||b.top<0||b.bottom>innerHeight)throw Error('はみ出し '+JSON.stringify(b));
+   document.querySelector('#result').textContent=`PASS result-${t} ${innerWidth}×${innerHeight}`;
+  }
+ }else if(mode==='live'){ // 試合中のスタッツパネル: 観戦を止めずに開く・集計が増える・並び替え・ヒートマップ
   render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
   await until(()=>btn(/再開/));btn(/再開/).click();await wait(3000);
   if(!btn(/止める/))throw Error('観戦が始まらない');

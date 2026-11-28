@@ -298,3 +298,22 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 
 /* 何もないところをタップで操作を隠す（プレイメモ6）。もう一度タップで戻る */
 .match-screen.pitch-max.bare .pitch-max-bar, .match-screen.pitch-max.bare .pitch-full, .match-screen.pitch-max.bare .pitch-mode, .match-screen.pitch-max.bare .pitch3d-tools, .match-screen.pitch-max.bare .pitch3d-hint { display: none; }
+
+/* 試合終了直後の演出（ui/resultOverlay.js）。タップで閉じる。reduce-motion では動かさない静止版 */
+.result-overlay { position: fixed; inset: 0; z-index: 56; display: grid; place-items: center; text-align: center; color: #fff; cursor: pointer; animation: goal-appear .3s ease-out; }
+.result-win { background: radial-gradient(ellipse, color-mix(in srgb, var(--rc) 45%, #07130b) 0%, #07130bdd 75%); }
+.result-draw { background: #07130bcc; }
+.result-lose { background: #05080aee; color: #c9d3cf; }
+.result-body { display: grid; gap: 8px; padding: 14px 30px; max-width: 80vw; text-shadow: 0 2px 8px #000; position: relative; }
+.result-body small { font-size: clamp(14px, 2.6vw, 20px); opacity: .85; }
+.result-body strong { font-size: clamp(38px, 9vw, 76px); line-height: 1; letter-spacing: .09em; }
+.result-win .result-body strong { color: var(--t95,#ffdf65); }
+.result-special .result-body strong { font-size: clamp(46px, 11vw, 92px); }
+.result-score { font-size: clamp(24px, 5vw, 40px); font-weight: bold; font-variant-numeric: tabular-nums; }
+.result-body p { margin: 0; font-size: clamp(14px, 2.8vw, 20px); line-height: 1.5; }
+.result-body em { font-size: 12px; opacity: .6; font-style: normal; }
+.result-lose .result-body strong { letter-spacing: .2em; font-weight: 500; }
+.result-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.result-confetti i { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: result-fall 2.4s linear infinite; }
+@keyframes result-fall { to { top: 105%; rotate: 540deg; } }
+@media (prefers-reduced-motion: reduce) { .result-overlay { animation: none; } .result-confetti i { animation: none; top: auto; } .result-confetti i:nth-child(3n) { top: 12%; } .result-confetti i:nth-child(3n+1) { top: 30%; } .result-confetti i:nth-child(3n+2) { top: 62%; } }

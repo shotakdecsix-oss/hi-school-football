@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {resultCue} from '../../ui/resultOverlay.js';
+const base = {competition: '選手権予選', ko: true, final: false, reward: '決勝進出', seniors: ['山田', '佐藤'], color: '#f2c200'};
+const w = resultCue(base, [2, 1], [0, 0]); assert.equal(w.type, 'win'); assert.equal(w.special, false); assert.equal(w.score, '2 - 1');
+const f = resultCue({...base, final: true, reward: '優勝'}, [1, 0], null); assert.equal(f.type, 'win'); assert.ok(f.special && f.title === '優勝！' && f.sub === '優勝');
+const pkW = resultCue(base, [1, 1], [4, 3]); assert.equal(pkW.type, 'win'); assert.match(pkW.score, /PK 4 - 3/);
+const pkL = resultCue(base, [0, 0], [2, 4]); assert.equal(pkL.type, 'lose');
+const l = resultCue(base, [0, 2], null); assert.equal(l.type, 'lose'); assert.equal(l.title, '敗退'); assert.match(l.sub, /大会はここまで/); assert.match(l.sub, /山田・佐藤/);
+const noSen = resultCue({...base, seniors: []}, [0, 1], null); assert.ok(!/最後の試合/.test(noSen.sub));
+const lg = {...base, ko: false}; assert.equal(resultCue(lg, [1, 1], null).type, 'draw'); const ll = resultCue(lg, [0, 1], null); assert.equal(ll.title, '敗戦'); assert.equal(ll.sub, '');
+assert.equal(resultCue(null, [1, 0], null), null, '練習試合（info なし）は出さない');
+console.log('resultCue: ok');
+import {readFileSync} from 'node:fs';
+const src = readFileSync(new URL('../../ui/matches.js', import.meta.url), 'utf8');
+assert.ok(/if\(!view\?\.finished\|\|resultSeen\.current\|\|replay\|\|record\|\|!resultAnim\)return/.test(src), '記録の再生・保存済み・設定オフ・2回目は出さない');
+assert.ok(/session\.resultInfo=practice\?null:/.test(src), '練習試合は情報を作らない（出したければここを変える）');
+console.log('resultCue guards: ok');

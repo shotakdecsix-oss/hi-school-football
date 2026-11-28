@@ -34,6 +34,7 @@ import {startNextSeason} from '../sim/seasonTransition.js';
 import {schoolKit,matchKits} from '../data/kits.js';
 import {applyTheme} from './theme.js';
 import {usePreference} from './preferences.js';
+import {RESULT_ANIM_KEY} from './resultOverlay.js';
 import {ClubScreen} from './club.js';
 import {ActionsScreen} from './actions.js';
 import {RecruitingScreen} from './recruiting.js';
@@ -77,6 +78,7 @@ function App() {
     question?.resolve(value); setQuestion(null); confirmDialog.current.close();
   }
   const [kitTheme,setKitTheme]=usePreference('kitTheme',true,{valid:v=>typeof v==='boolean'});
+  const [resultAnim,setResultAnim]=usePreference(RESULT_ANIM_KEY,true,{valid:v=>typeof v==='boolean'});
   const themeMain=game?.schools?.[game.ownSchool]?schoolKit(game.schools[game.ownSchool],game.ownSchool).main:null;
   useEffect(()=>{applyTheme(document.documentElement,themeMain,kitTheme&&!!themeMain);},[themeMain,kitTheme]);
   useEffect(() => { if (question) confirmDialog.current.showModal(); }, [question]);
@@ -270,6 +272,7 @@ function App() {
       ${game?html`<p>${slotLabel(activeSlot.current.id)}に自動保存 · プレイ時間 ${playTimeLabel(game.meta.playSec)}</p><div class="actions"><button disabled=${busy} onClick=${()=>saves()}>セーブスロット</button><button disabled=${busy} onClick=${title}>タイトルへ戻る</button></div>`:null}
       <${PwaStatus} busy=${busy} playing=${!!match} onSave=${()=>perform(async()=>{if(current.current)await save(current.current);})}/>
       <label class="muted"><input type="checkbox" checked=${kitTheme} onChange=${e=>setKitTheme(e.target.checked)}/> 画面の色を校のユニフォーム色に合わせる</label>
+      <label class="muted"><input type="checkbox" checked=${resultAnim} onChange=${e=>setResultAnim(e.target.checked)}/> 公式戦の終了直後に勝利・敗退の演出を出す</label>
       <${PlayerLabelLegend}/>
       <small class="muted">配信版の更新：${DEPLOY_TIME}</small>
       ${DEBUG&&game?html`<section class="debug"><h3>開発用</h3><p>保存：${saveMs?.toFixed(1)||'未計測'} ms</p><button disabled=${busy} onClick=${()=>setMessage(checkState(game).join('、')||'整合性チェック：問題なし')}>整合性チェック</button><button disabled=${busy} onClick=${()=>advance(true)}>強制進行</button><p>${message}</p></section>`:null}

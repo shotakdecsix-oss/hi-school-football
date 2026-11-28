@@ -160,7 +160,10 @@ export function hairParts(style, band) { // 帽子のような殻（前の生え
   else if (style === 5) P.push([capG(CAPS[style]), H, 0, 0, 0], [new T.CylinderGeometry(0.07, 0.078, 0.04, 16), H, -0.016, DIM.headY + HR.y * 0.98, 0]);
   else if (style === 6) { P.push([capG(CAPS[style]), H, 0, 0, 0]); for (let i = 0; i < 11; i++) { const a = 1.0 + i * 0.5, e = 0.7 + (i % 3) * 0.28; P.push(blob(0.034, 0.034, 0.034, Math.cos(e) * Math.cos(a) * HR.x, Math.sin(e) * HR.y * 1.02, Math.cos(e) * Math.sin(a) * HR.z)); } }
   else if (style === 7) { P.push([capG(CAPS[style]), H, 0, 0, 0]); ring(8, 1.0, 0.14, 0.026, 0.6); }
-  else P.push([capG(CAPS[8]), H, 0, 0, 0], blob(0.07, 0.15, 0.10, -0.055, -0.07, 0), blob(0.03, 0.08, 0.02, -0.01, -0.02, 0.098), blob(0.03, 0.08, 0.02, -0.01, -0.02, -0.098));
+  else { P.push([capG(CAPS[8]), H, 0, 0, 0], blob(0.08, 0.108, 0.104, -0.038, -0.016, 0)); // ロン毛: 後頭部の髪はあごの高さ（-0.125）まで
+    for (const z of [-1, 1]) P.push(blob(0.045, 0.085, 0.034, -0.05, -0.09, 0.078 * z, 0), blob(0.032, 0.07, 0.022, -0.012, -0.028, 0.097 * z)); // 左右の束。首の後ろの外側から肩へかかる・耳の前の束
+    P.push(blob(0.036, 0.095, 0.078, -0.064, -0.082, 0)); // 背中の真ん中にかかる髪。胴より細く後ろなので、正面からは胴に隠れる（試験 hair:）
+  }
   if (band) { const t = new T.CylinderGeometry(0.1, 0.1, 0.024, 18, 1, true); t.scale(1.05, 1, 0.95); P.push([t, '#e5e8d2', 0, DIM.headY + 0.04, 0]); } // 白い鉢巻き（開いた輪。同梱の three に Torus は無い）
   return P;
 }

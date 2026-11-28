@@ -1,6 +1,6 @@
 // 髪から頭がはみ出していないかを測る（見た目だけ）。3D: render/looks.js の頭と髪の形、2D: data/faceparts.js の髪と ui/portrait.js の頭の輪郭。
 // 使い方: node tools/haircheck.js（試験 hair: も同じ関数を使う）
-import { headGeo, hairParts, CAPS, HR } from '../render/looks.js';
+import { headGeo, hairParts, torsoGeo, CAPS, HR, DIM, HEAD_K } from '../render/looks.js';
 import { hairPaths, hairBase, headTopY, HEAD_W } from '../data/faceparts.js';
 
 // 原点（頭の中心）から向き d へ伸ばした線が三角形の集まりと交わる、いちばん遠い距離（0=交わらない）
@@ -37,6 +37,24 @@ export function poke3d(style, seg, margin = 0.08, centerY = 0.11) {
   return { n, bad, max };
 }
 
+// あごの下と顔の前: 正面から見て、あごより下の真ん中（横 mid m 未満）の髪は胴の後ろに隠れ、胴の輪郭からはみ出さない。あごに近い高さより下の髪は顔の前へ回り込まない。
+// 返すのは違反した頂点の数。座標は頭の組（原点=首の上）。胴は胸の座標なので、頭の座標へは HEAD_K 倍して首の高さを足す
+export function chin3d(style, mid = 0.043) {
+  const g = torsoGeo({ shirt: '#ff0000', shorts: '#ffffff', socks: '#ff0000' }, '#e9bd99', { t: 1, l: 1 }, 14), p = g.attributes.position, rows = new Map();
+  for (let i = 0; i < p.count; i++) { const y = +p.getY(i).toFixed(3); rows.set(y, Math.max(rows.get(y) || 0, Math.abs(p.getZ(i)))); }
+  const R = [...rows].sort((a, b) => a[0] - b[0]);
+  const half = (y) => { for (let i = 1; i < R.length; i++) if (y <= R[i][0]) { const [a, u] = R[i - 1], [b, v] = R[i]; return y < a ? 0 : u + (v - u) * (y - a) / (b - a); } return 0; };
+  const chin = DIM.headY - HR.y; let under = 0, front = 0;
+  for (const [geo, , x = 0, y = 0, z = 0] of hairParts(style, false)) {
+    for (const [p0, e1, e2] of triangles(geo, [x, y, z])) for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6 - i; j++) { // 面の中も点で調べる
+      const [vx, vy, vz] = [0, 1, 2].map((k) => p0[k] + e1[k] * i / 6 + e2[k] * j / 6);
+      if (vy < chin - 0.001 && Math.abs(vz) < mid && !(vx < 0 && HEAD_K * Math.abs(vz) <= half(DIM.neck + HEAD_K * vy) + 0.004)) under++;
+      if (vy < DIM.headY - 0.05 && vx > 0.03 && (vx / HR.x) ** 2 + ((vy - DIM.headY) / HR.y) ** 2 + (vz / HR.z) ** 2 > 1) front++; // 頭の中に隠れる面は数えない
+    }
+  }
+  return { under, front };
+}
+
 // SVG の道（M L Q Z。大文字・小文字と数の続け書き）を折れ線にする
 export function flatten(d) {
   const tok = d.match(/[A-Za-z]|-?\d*\.?\d+/g), P = []; let i = 0, c = '', x = 0, y = 0;
@@ -60,5 +78,5 @@ export function poke2d(style, shape, yMax = 14) {
 }
 
 if (process.argv[1] && process.argv[1].endsWith('haircheck.js')) {
-  for (let s = 0; s < 9; s++) console.log(`髪型${s}  3D(画質高/中/低) ${[14, 10, 8].map((g) => { const r = poke3d(s, g); return `${r.bad}/${r.n} 最大${(r.max * 1000).toFixed(1)}mm`; }).join('  ')}  2D(顔の幅5種) ${[0, 1, 2, 3, 4].map((h) => { const r = poke2d(s, h); return `${r.bad}/${r.n}`; }).join(' ')}`);
+  for (let s = 0; s < 9; s++) console.log(`髪型${s}  あごの下 ${chin3d(s).under}・顔の前 ${chin3d(s).front}`), console.log(`髪型${s}  3D(画質高/中/低) ${[14, 10, 8].map((g) => { const r = poke3d(s, g); return `${r.bad}/${r.n} 最大${(r.max * 1000).toFixed(1)}mm`; }).join('  ')}  2D(顔の幅5種) ${[0, 1, 2, 3, 4].map((h) => { const r = poke2d(s, h); return `${r.bad}/${r.n}`; }).join(' ')}`);
 }

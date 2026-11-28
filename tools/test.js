@@ -27,7 +27,7 @@ import { ROLE, FORMATIONS } from '../data/formations.js';
 import { ZONES } from '../data/zones.js';
 import { buildZones, phaseW, ZC, ZNR, zonesMinus, tenZonesTab, roleZones } from '../engine/zones.js';
 import { ROLES, ROLE_CLS, STD_ROLES, roleOptions, slotKind, resolveRoles, formWithRoles, roleAptitude, roleZoneFit } from '../data/roles.js';
-import { poke3d, poke2d } from './haircheck.js';
+import { poke3d, poke2d, chin3d } from './haircheck.js';
 import { attackSign, attackSvg, screenAngle } from '../render/attackdir.js';
 import { predictShot, planDive, diveVals, diveA, handPos, guessMiss, GD } from '../render/gkdive.js';
 import { ZMAX, tabOk, tabClone, tabOk10, tabTo6, cellsTo6, tabDefault, toggleCell, regionOf, tabText, gridSvg, slotLabel, slotColor, coverage, coverCount, coverLegend } from '../render/zoneedit.js';
@@ -2260,8 +2260,9 @@ await test('gkdive: GKの飛びつき（見た目だけ）— 通り道の見積
   for (const [lat, hg, tt, miss] of [[3.6, 0.0, 0.25, true], [-3.6, 2.6, 1.2, false], [1.0, 1.0, 0.1, true], [0, 0, 0.3, false], [9, 9, 0.12, true]]) { const p = planDive(lat, hg, tt, miss, 3); for (let t = 0; t <= p.dur; t += 0.05) { const q = diveVals(p, t); assert.ok([q.shift, q.tilt, q.y, q.arm].every(Number.isFinite) && Math.abs(q.shift) <= GD.SHIFT_MAX + 1e-9 && Math.abs(q.tilt) <= GD.TILT_MAX + 1e-9, `値が範囲内 ${lat},${hg},${tt}`); } }
 });
 
-await test('hair: 髪から頭がはみ出さない（3D の9髪型×画質3段、2D の9髪型×顔の幅5種）', () => {
+await test('hair: 髪から頭がはみ出さない（3D の9髪型×画質3段、2D の9髪型×顔の幅5種）・あごの下と顔の前に回り込まない', () => {
   for (let h = 0; h < 9; h++) {
+    const c = chin3d(h); assert.ok(c.under === 0 && c.front === 0, `3D 髪型${h}: あごの下 ${c.under} 頂点・顔の前 ${c.front} 頂点`);
     for (const seg of [14, 10, 8]) { const r = poke3d(h, seg); assert.equal(r.bad, 0, `3D 髪型${h} 分割${seg}: ${r.bad}/${r.n} 方向で頭が外（最大 ${(r.max * 1000).toFixed(1)}mm）`); }
     for (let w = 0; w < 5; w++) { const r = poke2d(h, w); assert.ok(r.n > 20 && r.bad === 0, `2D 髪型${h} 顔の幅${w}: 頭の上の輪郭が髪の外に ${r.bad}/${r.n}`); }
   }

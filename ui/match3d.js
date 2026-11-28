@@ -7,7 +7,7 @@ import {pitchNames} from './pitchNames.js';
 
 // frame = 試合画面が受け取った最新のコマ。trail = その手前までの途中のコマ（早送りでもなめらかに見せる）。
 // 届いたコマを、次の返事が来るまでの時間（実測の平均）をかけて順に再生する。
-export function Pitch3D({ frame, trail, events, cues, colors, venue, players, onReplay, onBlankTap }) {
+export function Pitch3D({ frame, trail, events, cues, colors, venue, players, onReplay, onBlankTap, attack, attackArrow }) {
   const box = useRef(null), api = useRef(null);
   const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
   const [cam, setCam] = usePreference('match.cam','tv',{legacy:'fb3d:cam',valid:v=>['auto','tv','high','low','goal','diag','full','coach','player','chase'].includes(v)}), [q, setQ] = usePreference('match.q',1,{legacy:'fb3d:q',parse:Number,valid:v=>Number.isInteger(v)&&v>=0&&v<=2});
@@ -21,6 +21,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, on
   useEffect(() => { api.current?.setNames(nameList); api.current?.setNameMode(nm==='holder'?'none':nm); }, [nameKey, nm, opts]); // 選手名（交代で替わる）
   useEffect(() => { api.current?.setBubbleLevel(bl); }, [bl, opts]); // 吹き出しの量
   useEffect(() => { api.current?.setSweat(sw); }, [sw, opts]); // 汗（体力の消耗）
+  useEffect(() => { api.current?.setAttack(attack); }, [attack, opts]); // 自校の攻める向き
   useEffect(() => { if (venue) api.current?.setVenue(venue); }, [venue, opts]); // 会場（設備・大会で決まる。無ければ既定の芝）
   useEffect(() => { if (colors) api.current?.setKits(colors); }, [colors, opts]); // ユニフォームの色（学校ごと）
   useEffect(() => {
@@ -68,6 +69,8 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, on
           const { a, b, u } = sampleFrames(r.seq, r.at ? (now - r.at) / 1000 / r.gap : 1);
           // 動作も表示中の試合時刻から進める。通信待ち・停止中は足踏みしない。
           view.update(a, b, u, (now - last) / 1000);
+          const deg = view.attackAngle(); // 画面上の矢印は、カメラの向きに合わせて回す
+          if (deg !== null && attackArrow?.current) attackArrow.current.style.transform = `rotate(${deg.toFixed(0)}deg)`;
           last = now; raf = requestAnimationFrame(loop);
         };
         raf = requestAnimationFrame(loop);

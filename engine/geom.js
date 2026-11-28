@@ -42,6 +42,7 @@ export const otErr = (trp, cmp, hed, vb, bz) => { const e = 1 + OT_E * (vb / 9) 
 // ファーストタッチの失敗確率（平均 mean は touchMean の値。onTouch は σ=2.5 の乱数を足して、負なら失敗）
 export const touchPf = (mean) => 1 - 1 / (1 + exp(-0.681 * mean));
 export const K_ROLL = 0.5; // ball.js の転がり抵抗と同じ
+export const K_SBLK = 0.8; // v48: 相手のシュートに対して外野手の足・体が届く範囲の倍率（1 で従来。ブロックされる割合 36%→約25%）
 export const R_CTRL = 0.8; // 足元のボールに触れられる距離 (m)
 export const REACT_BASE = 0.4; // ボールの動きを見て動き出すまでの基本の遅れ (秒)。反応(ANT)が低いと +0.02秒/点
 

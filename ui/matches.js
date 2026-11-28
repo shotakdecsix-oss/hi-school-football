@@ -9,6 +9,7 @@ import {Portrait} from './portrait.js';
 import {PlayerLabel,LabelHelpLink} from './playerLabel.js';
 import {dateLabel} from '../sim/clock.js';
 import {pitchSvg,actorsSvg,VIEWBOX} from '../render/view2d.js';
+import {attackSign,attackSvg} from '../render/attackdir.js';
 import {dueMatch,nextOwnMatch,eligibleFor,prepareOfficial,opponentId} from '../sim/competitions.js';
 import {schoolDisplayName} from '../sim/coach.js';
 import {MatchStrength} from './matchStrength.js';
@@ -106,6 +107,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const [resultAnim]=usePreference(RESULT_ANIM_KEY,true,{valid:v=>typeof v==='boolean'}),[resultShown,setResultShown]=useState(null),resultSeen=useRef(false);
   const [preMatchCue,setPreMatchCue]=useState(()=>replay?null:session.preMatchCue);
   const [injurySlot,setInjurySlot]=useState(null),[injuryOptions,setInjuryOptions]=useState([]),seenInjuries=useRef(new Set());
+  const [atk,setAtk]=usePreference('match.attack','on',{valid:v=>v==='on'||v==='off'}),atkArrow=useRef(null); // 自校の攻める向きの表示
   const [autoWatch,setAutoWatch]=useState(true),[chanceSpeed,setChanceSpeed]=useState(2),[mode3d,setMode3d]=usePreference('match.3d',true,{legacy:'fb3d:on',parse:v=>v==='1'?true:v==='0'?false:null,valid:v=>typeof v==='boolean'});
   const [minute, setMinute] = useState(''), [panel, setPanel] = useState('実況');
   const [max, setMax] = useState(true), [side, setSide] = useState(false), [bare, setBare] = useState(false); // bare: 何もないところをタップでバー・ボタンを隠して試合画面だけにする
@@ -227,6 +229,8 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const injuries=view?matchInjuries(view.input,view.events,f.t):[];
   // 既存actorsSvgはスロット番号表示。図の数字をSVGのtextContentとして重ねる。
   let pitch = f ? actorsSvg(f, false, { colors: session.colors }) : '';
+  const atkEx=f?attackSign(f.half):0; // PK戦（half 5）と試合前は 0＝表示しない
+  const atkSvg=f&&atk==='on'?attackSvg(atkEx,session.colors?.[0]?.shirt||'#e8453c'):'';
   if (f) { let i = 0; pitch = pitch.replace(/(<text\b[^>]*>)[^<]*(<\/text>)/g, (_, a, b) => a + view.players[Math.floor(i / 11)][i++ % 11].no + b); }
   return html`<main class=${`match-screen${max?' pitch-max':''}${max&&side?' side-open':''}${max&&bare?' bare':''}${panel==='交代'?' substitution-open':''}${panel==='スタッツ'?' stats-open':''}`}>
     ${resultShown?html`<${ResultOverlay} cue=${resultShown} onDone=${()=>setResultShown(null)}/>`:null}
@@ -234,7 +238,8 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     ${goalQueue.length?html`<div class=${`goal-overlay ${goalQueue[0].team===0?'goal-own':'goal-away'}`} role="status"><div><strong>${goalQueue[0].team===0?'GOAL!':'失点'}</strong><span>${goalQueue[0].name}${goalQueue[0].ownGoal?'（オウンゴール）':''}</span><small>${goalQueue[0].time}</small></div></div>`:null}
     <header class="match-score"><span class="match-title" title=${session.title || '練習試合'}>${replay ? '記録再生' : session.title || '練習試合'}${rules.ko ? '（仮規定）' : ''}</span><strong class="named-score"><span class="score-school" title=${names[0]}><i style=${session.colors?`color:${session.colors[0].shirt}`:null}>●</i> ${names[0]}</span><span>${score[0]} - ${score[1]}</span><span class="score-school" title=${names[1]}>${names[1]} <i style=${session.colors?`color:${session.colors[1].shirt}`:null}>●</i></span></strong><span class="match-clock">${clock} ${f?.added?`（追加${f.added}分）`:''} ${f?.half === 5 ? `${f.pk.join('-')} ` : ''}${view?.finished ? '終了' : running ? view?.chance?'チャンス ×'+view.watchSpeed:'進行中' : '停止'}</span>
       <select aria-label="再生速度" value=${speed} onChange=${e => setSpeed(+e.currentTarget.value)}>${[1, 2, 5, 10, 30, 60, 180, 600].map(n => html`<option value=${n}>×${n}</option>`)}</select></header>
-    <section class="match-pitch">${mode3d&&f?html`<${Pitch3D} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${session.colors} venue=${session.venue} players=${view.players} onReplay=${onReplay} onBlankTap=${blankTap}/>`:html`<svg onClick=${blankTap} viewBox=${VIEWBOX} role="img" aria-label="試合の2Dピッチ" preserveAspectRatio="xMidYMid meet"><g dangerouslySetInnerHTML=${{ __html: pitchSvg() + pitch }} /></svg>`}
+    <section class="match-pitch">${mode3d&&f?html`<${Pitch3D} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${session.colors} venue=${session.venue} players=${view.players} onReplay=${onReplay} onBlankTap=${blankTap} attack=${atk} attackArrow=${atkArrow}/>`:html`<svg onClick=${blankTap} viewBox=${VIEWBOX} role="img" aria-label="試合の2Dピッチ" preserveAspectRatio="xMidYMid meet"><g dangerouslySetInnerHTML=${{ __html: pitchSvg() + atkSvg + pitch }} /></svg>`}
+      ${atkEx?html`<button class=${`attack-badge${atk==='on'?'':' off'}`} aria-pressed=${atk==='on'} title="自校が攻める向きの表示を切り替え" onClick=${()=>setAtk(atk==='on'?'off':'on')}>${atk==='on'?html`<i ref=${atkArrow} style=${{...(mode3d?{}:{transform:`rotate(${atkEx>0?0:180}deg)`}),color:session.colors?.[0]?.shirt||'#e8453c'}}>➜</i> 自校の攻め`:'攻め向き：オフ'}</button>`:null}
       ${f?html`<button class="pitch-mode" aria-label=${mode3d?'2D表示に切り替え':'3D表示に切り替え'} onClick=${()=>{const n=!mode3d;setMode3d(n);}}>${mode3d?'2D':'3D'}</button>`:null}
       ${f?html`<button class="pitch-full" aria-label=${max?'画面最大を終了':'ピッチを画面最大にする'} onClick=${()=>toggleMax(!max)}>${max?'縮小':'⛶'}</button>`:null}
       ${max&&f?html`<div class="pitch-max-bar"><strong class="named-score"><span class="score-school" title=${names[0]}>${names[0]}</span><span>${score[0]} - ${score[1]}</span><span class="score-school" title=${names[1]}>${names[1]}</span></strong><small>${clock}</small>${view&&!view.finished?html`<select aria-label="再生速度" value=${speed} onChange=${e => setSpeed(+e.currentTarget.value)}>${[1, 2, 5, 10, 30, 60, 180, 600].map(n => html`<option value=${n}>×${n}</option>`)}</select><button class="primary" disabled=${busy&&!running} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running?'⏸ 止める':'▶ 再開'}</button>${!replay?html`<button onClick=${()=>openSide('交代')}>交代</button><button onClick=${()=>openSide('指示')}>指示</button>`:null}<button onClick=${()=>openSide('実況')}>☰</button><button aria-label="スタッツ" onClick=${()=>{setPanel('スタッツ');setSide(s=>panel==='スタッツ'?!s:true);}}>📊</button><button disabled=${busy} onClick=${finishCalculation}>⏭ 終了まで</button>`:null}${view?.finished?html`${!saved?html`<button class="primary" disabled=${busy} onClick=${saveResult}>結果を保存</button>`:null}${saved?html`<button disabled=${busy} onClick=${() => { setRunning(false); onClose(saved || replay); }}>戻る</button>`:null}`:null}</div>`:null}

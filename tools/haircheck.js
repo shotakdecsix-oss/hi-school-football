@@ -1,0 +1,64 @@
+// 髪から頭がはみ出していないかを測る（見た目だけ）。3D: render/looks.js の頭と髪の形、2D: data/faceparts.js の髪と ui/portrait.js の頭の輪郭。
+// 使い方: node tools/haircheck.js（試験 hair: も同じ関数を使う）
+import { headGeo, hairParts, CAPS, HR } from '../render/looks.js';
+import { hairPaths, hairBase, headTopY, HEAD_W } from '../data/faceparts.js';
+
+// 原点（頭の中心）から向き d へ伸ばした線が三角形の集まりと交わる、いちばん遠い距離（0=交わらない）
+function reach(tris, d) {
+  let best = 0;
+  for (const [a, e1, e2] of tris) {
+    const p = [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]];
+    const det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2]; if (Math.abs(det) < 1e-12) continue;
+    const s = [-a[0], -a[1], -a[2]], u = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) / det; if (u < -1e-6 || u > 1 + 1e-6) continue;
+    const q = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]];
+    const v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det; if (v < -1e-6 || u + v > 1 + 1e-6) continue;
+    best = Math.max(best, (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det);
+  }
+  return best;
+}
+const triangles = (g, off) => {
+  const p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count, T = [];
+  const v = (i) => { const k = ix ? ix.getX(i) : i; return [p.getX(k) + off[0], p.getY(k) + off[1], p.getZ(k) + off[2]]; };
+  for (let i = 0; i < n; i += 3) { const a = v(i), b = v(i + 1), c = v(i + 2); T.push([a, [b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]]); }
+  return T;
+};
+// 髪の殻が覆うはずの範囲（縁から margin rad 内側）で、頭の表面が髪より外に出ている向きの数と、出ている最大の長さ（頭の中心からの距離・m）
+export function poke3d(style, seg, margin = 0.08, centerY = 0.11) {
+  const off = [0, -centerY, 0], head = triangles(headGeo(seg), off);
+  const hair = hairParts(style, false).flatMap(([g, , x = 0, y = 0, z = 0]) => triangles(g, [x, y - centerY, z]));
+  const [th, , tilt] = CAPS[style], lim = th * Math.PI - margin, ct = Math.cos(tilt), st = Math.sin(tilt);
+  let n = 0, bad = 0, max = 0;
+  for (let i = 0; i <= 24; i++) for (let j = 0; j < 72; j++) {
+    const t = lim * i / 24, a = j / 72 * Math.PI * 2, u = [Math.sin(t) * Math.cos(a), Math.cos(t), Math.sin(t) * Math.sin(a)];
+    const v = [(u[0] * ct - u[1] * st) * HR.x, (u[0] * st + u[1] * ct) * HR.y, u[2] * HR.z], l = Math.hypot(...v), d = v.map((q) => q / l);
+    const h = reach(head, d), c = reach(hair, d); n++;
+    if (h - c > 0.0001) { bad++; max = Math.max(max, h - c); }
+  }
+  return { n, bad, max };
+}
+
+// SVG の道（M L Q Z。大文字・小文字と数の続け書き）を折れ線にする
+export function flatten(d) {
+  const tok = d.match(/[A-Za-z]|-?\d*\.?\d+/g), P = []; let i = 0, c = '', x = 0, y = 0;
+  const num = () => +tok[i++];
+  while (i < tok.length) {
+    if (/[A-Za-z]/.test(tok[i])) c = tok[i++];
+    const rel = c === c.toLowerCase(), C = c.toUpperCase(), X = () => num() + (rel ? x : 0), Y = () => num() + (rel ? y : 0);
+    if (C === 'Z') continue;
+    if (C === 'M' || C === 'L') { const nx = X(), ny = Y(); x = nx; y = ny; P.push([x, y]); if (C === 'M') c = rel ? 'l' : 'L'; }
+    else if (C === 'Q') { const ax = X(), ay = Y(), bx = X(), by = Y(); for (let k = 1; k <= 12; k++) { const t = k / 12, u = 1 - t; P.push([u * u * x + 2 * u * t * ax + t * t * bx, u * u * y + 2 * u * t * ay + t * t * by]); } x = bx; y = by; }
+    else throw new Error('未対応の命令 ' + c);
+  }
+  return P;
+}
+const inside = (P, x, y) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, d] = P[j]; if ((b > y) !== (d > y) && x < (c - a) * (y - b) / (d - b) + a) r = !r; } return r; };
+// 2D: 頭の輪郭の上の部分（y<=yMax）で、髪の外に出ている点の数
+export function poke2d(style, shape, yMax = 14) {
+  const P = flatten(hairPaths[style]), B = flatten(hairBase(shape)), w = HEAD_W[shape]; let n = 0, bad = 0;
+  for (let k = 0; k <= 80; k++) { const x = 24 - w + 2 * w * k / 80, y = headTopY(shape, x); if (y > yMax) continue; n++; if (!inside(P, x, y - 0.3) && !inside(B, x, y - 0.3)) bad++; }
+  return { n, bad };
+}
+
+if (process.argv[1] && process.argv[1].endsWith('haircheck.js')) {
+  for (let s = 0; s < 9; s++) console.log(`髪型${s}  3D(画質高/中/低) ${[14, 10, 8].map((g) => { const r = poke3d(s, g); return `${r.bad}/${r.n} 最大${(r.max * 1000).toFixed(1)}mm`; }).join('  ')}  2D(顔の幅5種) ${[0, 1, 2, 3, 4].map((h) => { const r = poke2d(s, h); return `${r.bad}/${r.n}`; }).join(' ')}`);
+}

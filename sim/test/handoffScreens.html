@@ -3,6 +3,7 @@
 <style>.test-shell{display:grid;height:100dvh;grid-template:34px minmax(0,1fr) 64px / 64px minmax(0,1fr)}#result{position:fixed;bottom:0;left:0;font-size:10px;z-index:100;background:#000;color:#fff;margin:0}</style><div id="app"></div><pre id="result">RUNNING</pre>
 <script type="module">
 import {html,render} from '../../ui/vendor/preact-htm.js';
+import {applyTheme} from '../../ui/theme.js';
 import {SchedulePanel} from '../../ui/schedule.js';
 import {ClubScreen} from '../../ui/club.js';
 import {PlayersScreen} from '../../ui/players.js';
@@ -21,6 +22,7 @@ import {RecruitingScreen} from '../../ui/recruiting.js';
 
 // テスト専用の状態。ユーザーのセーブには接続しない。
 const state=createSeason(newGame(842,{pref:'kanagawa',schoolKind:'public',level:'strong'}),KANAGAWA_REAL);
+{const k=new URLSearchParams(location.search).get('kit');if(k)applyTheme(document.documentElement,'#'+k);}
 const view=new URLSearchParams(location.search).get('view')||'schedule',root=document.querySelector('#app');
 const setup=baseSetup(state),ids=setup.selection.slice(0,11),key=setup.formation;
 state.club.cohesion.fam[key]=Object.fromEntries(setup.selection.map((id,i)=>[id,i===0?.807:i===1?.999:.85]));

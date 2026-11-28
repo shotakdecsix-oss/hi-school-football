@@ -2,7 +2,7 @@
 .recruit-layout {grid-column:2/-1;display:grid;grid-template-columns:minmax(240px,.9fr) minmax(280px,1.1fr);min-height:0;gap:10px;padding:10px 12px;}
 .recruit-list,.recruit-detail {min-width:0;overflow:auto;margin:0;}
 .recruit-candidate {display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;text-align:left;margin:5px 0;padding:8px;}
-.recruit-candidate span {font-size:11px;color:#9fb3a6;}
-.recruit-candidate[aria-pressed=true] {border-color:#ffcf33;background:#243b26;}
+.recruit-candidate span {font-size:11px;color:var(--t23,#9fb3a6);}
+.recruit-candidate[aria-pressed=true] {border-color:var(--t0,#ffcf33);background:var(--t111,#243b26);}
 .trial-links {font-size:12px;display:flex;flex-wrap:wrap;gap:8px;}
-.trial-links a {display:flex;min-height:44px;align-items:center;color:#ffcf33;}
+.trial-links a {display:flex;min-height:44px;align-items:center;color:var(--t0,#ffcf33);}

@@ -36,7 +36,7 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
         ${roster.map(p=>html`<option value=${p.id}>${playerLabelText(p)} · ${p.grade}年 ${primaryPosition(p)} · ${starsLabel(ratings[p.id].stars)}${isBirthday(p,day)?' · 誕生日':concerns(p)?' · '+dissatisfactionLabel(concerns(p)):''}</option>`)}
       </select></label>
       ${player?html`<div class="action-conversation"><${Portrait} player=${player} size=${68}/><div>
-        <strong><${PlayerLabel} player=${player}/> · ${starsLabel(ratings[player.id].stars)}</strong>
+        <strong><${PlayerLabel} player=${player} grade=${true}/> · ${starsLabel(ratings[player.id].stars)}</strong>
         <p>${player.grade}年 · ${primaryPosition(player)} · ${injured(player,day)?'離脱中':fatigueLabel(player.play.cond.fatigue)}</p>
         <small>生年月日 ${birthdayLabel(player.born)}</small>
         <p class="player-voice">${playerVoice(player,day)}</p>

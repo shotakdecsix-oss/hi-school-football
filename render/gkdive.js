@@ -16,6 +16,10 @@ export const GD = {
   T_HOLD: 0.9,      // 球が着いてから、倒れたままでいる時間
   T_UP: 0.9,        // 起き上がる時間
   TILT_MAX: 1.5,
+  T_LATE: 0.32,     // 失点で球が速いとき、手足が伸びきるまでの最短の秒（球が抜けたあとも動きが続く＝遅れて届かない）
+  STEP_MAX: 0.55,   // 正面扱い（横 1m 未満）の寄り（m）
+  STEP_MIN: 0.35, LEAN_MIN: 0.3, // 正面扱いで失点のときの、最小の寄り（m）と体の傾き（rad）
+  ARM_MIN: 1.9,     // 正面扱いで高さ 0.8m 以上の球へ腕を出す最小の角（rad。0=下げる・π=頭の上）
 };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -39,7 +43,7 @@ export function predictShot(a, b, ta, tb, gx) {
 export function planDive(lat, hg, tt, miss, seed) {
   hg = clamp(hg, 0.1, 2.6);
   const sg = lat < 0 ? -1 : 1, Lat = Math.abs(lat), gap = miss ? GD.GAP0 + GD.GAP1 * ((((seed | 0) * 7919) >>> 0) % 100) / 100 : 0;
-  const p = { sg, lat, hg, tt, miss, gap, seed: seed | 0, lateral: Lat >= GD.FRONT };
+  const p = { sg, lat, hg, tt, miss, gap, seed: seed | 0, lateral: Lat >= GD.FRONT, ta: miss ? Math.max(tt, GD.T_LATE) : tt }; // ta = 動きが最大になる秒（セーブは球の到着に合わせる）
   if (p.lateral) {
     // 足元の軸（横 s・高さ y0）から、指先を伸ばした先が通り道の点（届かないときは gap 手前）に着くように、踏み出し s と倒れる角 θ を決める
     let Lt = Lat, Ht = hg;
@@ -49,28 +53,38 @@ export function planDive(lat, hg, tt, miss, seed) {
     p.shift = clamp(Lt - reach, 0, GD.SHIFT_MAX);
     p.theta = clamp(Math.atan2(Math.max(0.05, Lt - p.shift), Math.max(0.2, Ht - y0)), 0.3, GD.TILT_MAX);
     p.y0 = y0; p.phi = 2.8; p.jump = 0;
-  } else { // 正面: 横へは飛ばず、その場で球の高さへ手を出す（届かないときは、少し高い・低い所へ出して通り抜ける）
-    let Ht = hg; if (gap > 0) Ht = hg > 1.1 ? hg - gap : hg + gap;
-    p.shift = clamp(0.4 * Lat, 0, 0.3); p.theta = 0; p.phi = Math.acos(clamp((1.435 - Ht) / 0.6, -1, 1)); p.y0 = 0; p.jump = hg > 1.8 ? 0.2 : 0;
+  } else { // 正面: 横へは飛ばない。球の側へ一歩寄り、少し体を寄せて腕を出す。低い球は腰を落とす（失点は、手が少し外れる）
+    let Ht = hg; if (gap > 0) Ht = hg > 1.1 ? hg - gap : hg + 0.5 * gap;
+    const c = clamp((1.0 - hg) / 0.8, 0, 1); // 腰を落とす度合い
+    p.shift = clamp(0.4 * Lat + 0.5 * Math.max(0, Lat - 0.35), 0, GD.STEP_MAX);
+    p.theta = clamp((Lat - 0.35) * 0.6, 0, 0.35);
+    p.crouch = c; p.armX = clamp((Lat - 0.15) * 0.9, 0, 0.7);
+    p.phi = Math.max(0.75, Math.acos(clamp((1.435 - 0.35 * c - Ht) / 0.6, -1, 1))); p.y0 = -0.14 * c; p.jump = hg > 1.8 ? 0.2 : 0;
+    if (miss) { p.shift = Math.max(p.shift, GD.STEP_MIN); p.theta = Math.max(p.theta, GD.LEAN_MIN); } // 失点は正面でも必ず体ごと動く
+    if (hg >= 0.8) p.phi = Math.max(p.phi, GD.ARM_MIN); // 腰より高い球は、両腕を胸の高さより上へ出す
   }
-  p.dur = tt + GD.T_HOLD + GD.T_UP + 0.1;
+  p.dur = p.ta + GD.T_HOLD + GD.T_UP + 0.1;
   return p;
 }
 
 // 飛びつきの動きの度合い a（0=普通・1=最大）。t = 蹴ってからの秒
 export function diveA(p, t) {
-  const t0 = Math.min(GD.T_REACT, 0.25 * p.tt), t1 = Math.max(t0 + 0.12, p.tt - 0.03);
-  const hold = p.lateral ? p.tt + GD.T_HOLD : p.tt + 0.45, up = p.lateral ? GD.T_UP : 0.5;
+  const t0 = Math.min(GD.T_REACT, 0.25 * p.tt), t1 = Math.max(t0 + 0.12, p.ta - 0.03);
+  const hold = p.lateral ? p.ta + GD.T_HOLD : p.ta + (p.miss ? 0.8 : 0.45), up = p.lateral ? GD.T_UP : 0.5;
   if (t < t0) return 0;
   if (t < t1) return sm((t - t0) / (t1 - t0));
   if (t < hold) return 1;
   return Math.max(0, 1 - sm((t - hold) / up));
 }
 
-// リグへ渡す値（a を掛けたもの）。shift は GKの体の +z 方向の踏み出し（m）・tilt は body.rotation.x・y は root の高さ・arm は腕の角（rotation.z）
+// リグへ渡す値（a を掛けたもの）。shift は GKの体の +z 方向の踏み出し（m）・tilt は body.rotation.x・y は root の高さ・arm は腕の角（rotation.z）。
+// 正面扱いのとき: lean = 前かがみ・armX = 球の側の腕を横へ出す角（向き sg つき）・twist = 抜けた球を振り返る胸の回り（rotation.y。失点だけ）
 export function diveVals(p, t) {
-  const a = diveA(p, t);
-  return { a, shift: p.sg * p.shift * a, tilt: p.sg * p.theta * a, y: (p.lateral ? p.y0 : p.jump) * a, arm: p.phi, leg: p.lateral ? 0.4 : 0.15, knee: p.lateral ? -0.5 : -0.25 };
+  const a = diveA(p, t), c = p.lateral ? 0 : p.crouch;
+  const look = !p.lateral && p.miss ? sm((t - p.tt - 0.05) / 0.35) : 0;
+  return { a, shift: p.sg * p.shift * a, tilt: p.sg * p.theta * a, y: (p.lateral ? p.y0 : p.y0 + p.jump) * a, arm: p.phi,
+    leg: p.lateral ? 0.4 : 0.15 + 0.45 * c, knee: p.lateral ? -0.5 : -0.25 - 0.9 * c,
+    lean: 0.35 * c * a, armX: p.lateral ? 0 : p.sg * p.armX * a, twist: -p.sg * 0.9 * look * a };
 }
 
 // 位置からの見積もり: 通り道の点（GKからの横 lat・高さ hg）が、GKの届く範囲（SAVE_R）の外なら届かない

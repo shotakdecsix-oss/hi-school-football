@@ -27,6 +27,8 @@ import { ROLE, FORMATIONS } from '../data/formations.js';
 import { ZONES } from '../data/zones.js';
 import { buildZones, phaseW, ZC, ZNR, zonesMinus, tenZonesTab, roleZones } from '../engine/zones.js';
 import { ROLES, ROLE_CLS, STD_ROLES, roleOptions, slotKind, resolveRoles, formWithRoles, roleAptitude, roleZoneFit } from '../data/roles.js';
+import { poke3d, poke2d } from './haircheck.js';
+import { attackSign, attackSvg, screenAngle } from '../render/attackdir.js';
 import { predictShot, planDive, diveVals, diveA, handPos, guessMiss, GD } from '../render/gkdive.js';
 import { ZMAX, tabOk, tabClone, tabOk10, tabTo6, cellsTo6, tabDefault, toggleCell, regionOf, tabText, gridSvg, slotLabel, slotColor, coverage, coverCount, coverLegend } from '../render/zoneedit.js';
 import { tacParams } from '../engine/tactic.js';
@@ -2249,8 +2251,29 @@ await test('gkdive: GKの飛びつき（見た目だけ）— 通り道の見積
   assert.ok(dS < 0.5, `セーブは手が球に届く ${dS.toFixed(2)}m`); assert.ok(dM > dS + 0.25 && dM > GD.GAP0 - 0.15, `失点は指先が届かない ${dM.toFixed(2)}m（セーブ ${dS.toFixed(2)}m）`);
   // 正面は横っ飛びしない
   const Fr = planDive(0.3, 1.2, 0.4, false, 7); assert.ok(!Fr.lateral && diveVals(Fr, 0.4).tilt === 0 && Math.abs(diveVals(Fr, 0.4).shift) <= 0.3, '正面は倒れず、踏み出しも小さい');
+  // 正面でも棒立ちにしない: 低い球は腰を落として腕を出す・少し横なら一歩寄る・速い球の失点は遅れて伸びきる
+  const Lo = diveVals(planDive(0.2, 0.1, 0.3, true, 7), 0.4); assert.ok(Lo.y < -0.06 && Lo.knee < -0.7 && Lo.arm >= 0.75 && Lo.lean > 0.15, `低い球は腰を落とす ${JSON.stringify(Lo)}`);
+  const Sd = diveVals(planDive(-0.8, 1.0, 0.3, true, 7), 0.4); assert.ok(Sd.shift < -0.3 && Sd.tilt < -0.1 && Sd.armX < -0.3, '球の側へ寄って腕を出す');
+  assert.ok(diveVals(planDive(0.3, 1.2, 0.3, true, 7), 0.8).twist < -0.5 && diveVals(planDive(0.3, 1.2, 0.3, false, 7), 0.5).twist === 0, '抜けた球だけ振り返る');
+  const Fa = planDive(2.5, 0.5, 0.15, true, 7); assert.ok(diveA(Fa, 0.15) < 0.9 && diveA(Fa, 0.32) > 0.95, '速い球の失点は、球が抜けたあとに伸びきる');
   assert.ok(guessMiss(3.2, 0.1) && !guessMiss(1.0, 1.0), '見積もり: 遠い隅は届かない・近いと届く');
   for (const [lat, hg, tt, miss] of [[3.6, 0.0, 0.25, true], [-3.6, 2.6, 1.2, false], [1.0, 1.0, 0.1, true], [0, 0, 0.3, false], [9, 9, 0.12, true]]) { const p = planDive(lat, hg, tt, miss, 3); for (let t = 0; t <= p.dur; t += 0.05) { const q = diveVals(p, t); assert.ok([q.shift, q.tilt, q.y, q.arm].every(Number.isFinite) && Math.abs(q.shift) <= GD.SHIFT_MAX + 1e-9 && Math.abs(q.tilt) <= GD.TILT_MAX + 1e-9, `値が範囲内 ${lat},${hg},${tt}`); } }
+});
+
+await test('hair: 髪から頭がはみ出さない（3D の9髪型×画質3段、2D の9髪型×顔の幅5種）', () => {
+  for (let h = 0; h < 9; h++) {
+    for (const seg of [14, 10, 8]) { const r = poke3d(h, seg); assert.equal(r.bad, 0, `3D 髪型${h} 分割${seg}: ${r.bad}/${r.n} 方向で頭が外（最大 ${(r.max * 1000).toFixed(1)}mm）`); }
+    for (let w = 0; w < 5; w++) { const r = poke2d(h, w); assert.ok(r.n > 20 && r.bad === 0, `2D 髪型${h} 顔の幅${w}: 頭の上の輪郭が髪の外に ${r.bad}/${r.n}`); }
+  }
+});
+
+await test('attack: 自校の攻める向きの表示 — 前後半・延長でエンジンの向きと同じ・PK戦は出さない・画面の矢印の向き', () => {
+  for (const h of [1, 2, 3, 4]) { const N = []; N[I.HALF] = h; assert.equal(attackSign(h), dirOf(N, 0), `half ${h}`); }
+  assert.equal(attackSign(5), 0, 'PK戦'); assert.equal(attackSvg(0, '#000'), '');
+  assert.ok(attackSvg(1, '#123456').includes('#123456') && attackSvg(1, '#000') !== attackSvg(-1, '#000'), '向きで描き分ける・チーム色');
+  const side = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; // 横から見る（画面の右が +x）
+  assert.ok(Math.abs(screenAngle(side, 1)) < 1 && Math.abs(Math.abs(screenAngle(side, -1)) - 180) < 1, '横からは左右');
+  assert.ok(Math.abs(screenAngle([0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0], 1) + 90) < 1, '奥へ向かうときは上（-x 側の後ろから見る）');
 });
 
 // ── 試合の統計（engine/stats.js） ──

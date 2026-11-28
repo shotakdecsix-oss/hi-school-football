@@ -144,21 +144,23 @@ const spike = (az, el, r, h, sc = 1) => { // 頭の表面から外へ向く円�
   g.translate(0, h * 0.45, 0); g.rotateZ(el - Math.PI / 2); g.rotateY(-az);
   return [g, FACE_HAIR, cx * HR.x * sc, cy * HR.y * sc + DIM.headY, cz * HR.z * sc];
 };
-const capG = (th, sc = 1.06, tilt = 0.25, sy = 1) => { const g = new T.SphereGeometry(1, 14, 8, 0, TAU, 0, th); g.rotateZ(tilt); g.scale(HR.x * sc, HR.y * sc * sy, HR.z * sc); g.translate(0, DIM.headY, 0); return g; };
+// 髪の殻 [覆う角（上の軸から。π の何倍）, 頭に対する大きさ, 後ろへの傾き]。大きさは 1.035 以上（小さいと面の粗さで頭が透ける）。試験 hair:
+export const CAPS = [[0.48, 1.06, 0.5], [0.48, 1.06, 0.42], [0.44, 1.035, 0.5], [0.5, 1.06, 0.4], [0.49, 1.06, 0.45], [0.44, 1.05, 0.5], [0.5, 1.05, 0.45], [0.47, 1.06, 0.5], [0.5, 1.07, 0.3]];
+const capG = ([th, sc, tilt]) => { const g = new T.SphereGeometry(1, 24, 12, 0, TAU, 0, th * Math.PI); g.rotateZ(tilt); g.scale(HR.x * sc, HR.y * sc, HR.z * sc); g.translate(0, DIM.headY, 0); return g; };
 const blob = (sx, sy, sz, x, y, z, rz = 0) => { const g = new T.SphereGeometry(1, 8, 6); g.scale(sx, sy, sz); g.rotateZ(rz); return [g, FACE_HAIR, x, y + DIM.headY, z]; };
 // 髪型9種（faceFeatures の hair。ツンツン・長い前髪・坊主・センター分け・横流し・スポーツ刈り・くせ毛・逆立て・ロン毛）
 export function hairParts(style, band) { // 帽子のような殻（前の生え際は高く・後ろは低く）に、髪型ごとの束をのせる
   const P = [], C = Math.PI, H = FACE_HAIR;
   const ring = (n, el0, h, r, a0 = 0.5) => { for (let i = 0; i < n; i++) P.push(spike(1.15 + (C * 2 - 2.3) * (i + 0.5) / n, el0 + ((i * 7) % 3) * 0.1, r, h)); }; // 前（az=0 付近）は避ける
-  if (style === 0) { P.push([capG(0.48 * C, 1.06, 0.5), H, 0, 0, 0]); ring(9, 0.95, 0.085, 0.03, 0.7); }
-  else if (style === 1) P.push([capG(0.48 * C, 1.06, 0.42), H, 0, 0, 0], blob(0.045, 0.06, 0.098, 0.078, 0.066, 0, -0.3), blob(0.04, 0.05, 0.03, 0.07, 0.04, 0.075, -0.2));
-  else if (style === 2) P.push([capG(0.44 * C, 1.015, 0.5), H, 0, 0, 0]);
-  else if (style === 3) P.push([capG(0.5 * C, 1.06, 0.4), H, 0, 0, 0], blob(0.04, 0.05, 0.05, 0.078, 0.066, 0.06, -0.3), blob(0.04, 0.05, 0.05, 0.078, 0.066, -0.06, -0.3));
-  else if (style === 4) P.push([capG(0.49 * C, 1.06, 0.45), H, 0, 0, 0], blob(0.05, 0.05, 0.075, 0.074, 0.07, 0.03, -0.4), blob(0.035, 0.055, 0.03, 0.06, 0.03, 0.08, -0.2));
-  else if (style === 5) P.push([capG(0.44 * C, 1.05, 0.5, 0.92), H, 0, 0, 0], [new T.CylinderGeometry(0.076, 0.098, 0.03, 12), H, -0.012, DIM.headY + HR.y * 0.9, 0]);
-  else if (style === 6) { P.push([capG(0.5 * C, 1.05, 0.45), H, 0, 0, 0]); for (let i = 0; i < 11; i++) { const a = 1.0 + i * 0.5, e = 0.7 + (i % 3) * 0.28; P.push(blob(0.034, 0.034, 0.034, Math.cos(e) * Math.cos(a) * HR.x, Math.sin(e) * HR.y * 1.02, Math.cos(e) * Math.sin(a) * HR.z)); } }
-  else if (style === 7) { P.push([capG(0.47 * C, 1.06, 0.5), H, 0, 0, 0]); ring(8, 1.0, 0.14, 0.026, 0.6); }
-  else P.push([capG(0.5 * C, 1.07, 0.3), H, 0, 0, 0], blob(0.07, 0.15, 0.10, -0.055, -0.07, 0), blob(0.03, 0.08, 0.02, -0.01, -0.02, 0.098), blob(0.03, 0.08, 0.02, -0.01, -0.02, -0.098));
+  if (style === 0) { P.push([capG(CAPS[style]), H, 0, 0, 0]); ring(9, 0.95, 0.085, 0.03, 0.7); }
+  else if (style === 1) P.push([capG(CAPS[style]), H, 0, 0, 0], blob(0.045, 0.06, 0.098, 0.078, 0.066, 0, -0.3), blob(0.04, 0.05, 0.03, 0.07, 0.04, 0.075, -0.2));
+  else if (style === 2) P.push([capG(CAPS[style]), H, 0, 0, 0]);
+  else if (style === 3) P.push([capG(CAPS[style]), H, 0, 0, 0], blob(0.04, 0.05, 0.05, 0.078, 0.066, 0.06, -0.3), blob(0.04, 0.05, 0.05, 0.078, 0.066, -0.06, -0.3));
+  else if (style === 4) P.push([capG(CAPS[style]), H, 0, 0, 0], blob(0.05, 0.05, 0.075, 0.074, 0.07, 0.03, -0.4), blob(0.035, 0.055, 0.03, 0.06, 0.03, 0.08, -0.2));
+  else if (style === 5) P.push([capG(CAPS[style]), H, 0, 0, 0], [new T.CylinderGeometry(0.07, 0.078, 0.04, 16), H, -0.016, DIM.headY + HR.y * 0.98, 0]);
+  else if (style === 6) { P.push([capG(CAPS[style]), H, 0, 0, 0]); for (let i = 0; i < 11; i++) { const a = 1.0 + i * 0.5, e = 0.7 + (i % 3) * 0.28; P.push(blob(0.034, 0.034, 0.034, Math.cos(e) * Math.cos(a) * HR.x, Math.sin(e) * HR.y * 1.02, Math.cos(e) * Math.sin(a) * HR.z)); } }
+  else if (style === 7) { P.push([capG(CAPS[style]), H, 0, 0, 0]); ring(8, 1.0, 0.14, 0.026, 0.6); }
+  else P.push([capG(CAPS[8]), H, 0, 0, 0], blob(0.07, 0.15, 0.10, -0.055, -0.07, 0), blob(0.03, 0.08, 0.02, -0.01, -0.02, 0.098), blob(0.03, 0.08, 0.02, -0.01, -0.02, -0.098));
   if (band) { const t = new T.CylinderGeometry(0.1, 0.1, 0.024, 18, 1, true); t.scale(1.05, 1, 0.95); P.push([t, '#e5e8d2', 0, DIM.headY + 0.04, 0]); } // 白い鉢巻き（開いた輪。同梱の three に Torus は無い）
   return P;
 }

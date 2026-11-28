@@ -115,7 +115,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
         <button disabled=${busy||!current} onClick=${()=>select(null)}>この枠を空にする</button>
         <button onClick=${()=>setSlot(null)}>閉じる</button>
       </header>
-      ${current?html`<div class="candidate-legend"><span>実線 · 候補</span><span>点線 · <${PlayerLabel} player=${current}/>（現在）</span></div>`:null}
+      ${current?html`<div class="candidate-legend"><span>実線 · 候補</span><span>点線 · <${PlayerLabel} player=${current} grade=${true}/>（現在）</span></div>`:null}
       <div class="compact-candidates">
         ${!candidates.length?html`<p>適性${minApt}以上の候補はいません。下限を下げて確認できます。</p>`:null}
         ${candidates.map(p=>{

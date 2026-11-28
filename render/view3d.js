@@ -280,7 +280,18 @@ export function createView3D(canvas, opt = {}) {
   let pinch0 = 0, zoom0 = 1, moved = 0, t0 = 0, lastTap = 0, tapTimer = 0;
   canvas.style.touchAction = 'none';
   const pdist = () => { const a = [...ptr.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1; };
+  // 他のアプリへ移っている間に指が離れると pointerup が届かず、ptr に古い指・古いキャプチャが残る。
+  // 残ると、戻ったあとの最初のタップがこの canvas に吸われる（iOS は指のIDを使い回す）＝ボタンが1回効かない。戻ったら・新しい1本目の指のときに全部捨てる。
+  const resetPointers = () => {
+    for (const id of ptr.keys()) { try { if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id); } catch (_) { /* 無視 */ } }
+    ptr.clear(); moved = 99; pinch0 = 0; clearTimeout(tapTimer); lastTap = 0;
+  };
+  const onVis = () => resetPointers();
+  document.addEventListener('visibilitychange', onVis); window.addEventListener('pagehide', onVis); window.addEventListener('pageshow', onVis); window.addEventListener('blur', onVis); window.addEventListener('focus', onVis);
+  const onLostCap = (e) => { ptr.delete(e.pointerId); };
+  canvas.addEventListener('lostpointercapture', onLostCap);
   const onDown = (e) => {
+    if (e.isPrimary && ptr.size) resetPointers(); // 1本目の指が下りたとき、残っている古い指はない
     try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* 無視 */ }
     ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptr.size === 1) { moved = 0; t0 = e.timeStamp; }
@@ -314,6 +325,8 @@ export function createView3D(canvas, opt = {}) {
   canvas.addEventListener('wheel', onWheel, { passive: false });
   const onLost = (e) => { e.preventDefault(); st.lost = true; opt.onLost?.(); };
   canvas.addEventListener('webglcontextlost', onLost);
+  const onRestored = () => { st.lost = false; opt.onRestored?.(); }; // three.js が再初期化するので、描画を再開するだけ
+  canvas.addEventListener('webglcontextrestored', onRestored);
 
   const v3 = new T.Vector3();
   function nearest(cx, cy) { // 画面上でいちばん近い選手（48px以内。なければ -1）
@@ -765,6 +778,7 @@ export function createView3D(canvas, opt = {}) {
     setGoalNet(v) { gnetOpt = v === 'full' ? 2 : v === 'simple' ? 1 : v === 'off' ? 0 : null; }, goalBallInfo: () => st.gb ? { x: st.gb.x, z: st.gb.z, h: st.gb.h, hit: st.gb.hit, age: st.gb.age } : null, // 確認用 // 'full'|'simple'|'off'|null(画質に合わせる)
     setAttack(v) { atkState.on = v !== 'off' && v !== false; showAttack(null); }, // 自校の攻める向きの表示
     attackAngle() { if (!atk.visible) return null; cam.updateMatrixWorld(); return screenAngle(cam.matrixWorldInverse.elements, atkState.ex); }, // 画面で攻める向きがどちらに見えるか（度）。非表示なら null
+    pointerCount: () => ptr.size, // 確認用（古い指が残っていないか）
     setSweat(v) { swt.setLevel(v); }, sweatInfo: () => swt.info(), // 確認用 // 'on'|'off'
     setBubbleLevel(v) { bub.setLevel(v); }, // 'all'|'few'|'none'
     setEvents(log) { if (!log) return; st.log = log; if (log.length < st.evN) { st.evN = 0; st.evq.length = 0; } for (let i = st.evN; i < log.length; i++) st.evq.push(log[i]); st.evN = log.length; }, // エンジンのイベント記録（追記されるだけの配列）。新しい分を動きに使う
@@ -785,7 +799,7 @@ export function createView3D(canvas, opt = {}) {
     dispose() {
       canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onUp);
-      canvas.removeEventListener('wheel', onWheel); canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('wheel', onWheel); canvas.removeEventListener('webglcontextlost', onLost); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pagehide', onVis); window.removeEventListener('pageshow', onVis); window.removeEventListener('blur', onVis); window.removeEventListener('focus', onVis); canvas.removeEventListener('lostpointercapture', onLostCap); resetPointers(); canvas.removeEventListener('webglcontextrestored', onRestored);
       clearTimeout(tapTimer); swt.dispose();
       for (const o of owned) o.dispose?.();
       if (venue) venue.dispose();

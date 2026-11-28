@@ -81,11 +81,12 @@ class MatchClient {
     };
     this.worker.onerror = () => this.fail('試合の計算を開始できません。ページを更新して再試行してください');
   }
-  fail(message) { for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(new Error(message)); } this.pending.clear(); }
-  send(type, args = {}) {
+  fail(message) { for (const p of this.pending.values()) { clearTimeout(p.timer); const e = new Error(message); e.dead = true; p.reject(e); } this.pending.clear(); }
+  send(type, args = {}, timeout = 60000) {
     return new Promise((resolve, reject) => {
+      if (this.dead) { const e = new Error('試合計算が停止しています'); e.dead = true; reject(e); return; }
       const id = ++this.serial;
-      const timer = setTimeout(() => { this.pending.delete(id); reject(new Error('試合計算が時間内に応答しませんでした')); this.worker.terminate(); }, 60000);
+      const timer = setTimeout(() => { this.pending.delete(id); const e = new Error('試合計算が時間内に応答しませんでした'); e.dead = true; this.dead = true; reject(e); this.worker.terminate(); }, timeout);
       this.pending.set(id, { resolve, reject, timer }); this.worker.postMessage({ id, type, ...args });
     });
   }
@@ -118,7 +119,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   useEffect(() => { const h = () => { if (!document.fullscreenElement) setMax(false); }; document.addEventListener('fullscreenchange', h); return () => document.removeEventListener('fullscreenchange', h); }, []);
   const [tactics, setTactics] = useState(normTactics(session.input.teams[0].tactics));
   const [subSlot, setSubSlot] = useState(0), [subBench, setSubBench] = useState(0), [saved, setSaved] = useState(replay);
-  const client = useRef(null), mounted = useRef(false), locked = useRef(true), latest = useRef(null);
+  const recovering = useRef(false), client = useRef(null), mounted = useRef(false), locked = useRef(true), latest = useRef(null);
   function display(v, celebrate = false) {
     latest.current = v; setView(v);
     if (celebrate && !skipping.current) {
@@ -148,8 +149,26 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     if (locked.current) return null;
     locked.current = true; setBusy(true); setError('');
     try { const v = await client.current.send(type, args); if (mounted.current) { display(v, celebrate); if (text) setStatus(text); } return v; }
-    catch (e) { if (mounted.current) { setError(e.message); setRunning(false); } return null; }
+    catch (e) { if (e.dead && mounted.current) { await recover(); } else if (mounted.current) { setError(e.message); setRunning(false); } return null; }
     finally { locked.current = false; if (mounted.current) setBusy(false); }
+  }
+  // 他のアプリへ移っている間に iOS が Worker を止めた・終了させたとき: 最後に見えていた試合の記録（最初の入力＋changes）から作り直し、同じ時刻まで進める。結果・進行は変わらない（決定性）。保存データは書き換えない。
+  async function recover() {
+    const last = latest.current; if (!last || replay || recovering.current) return;
+    recovering.current = true; setRunning(false); setStatus('復帰しています…');
+    try {
+      client.current?.close(); client.current = new MatchClient();
+      await client.current.send('start', { input: last.input });
+      const v = last.frame.t > 0 ? await client.current.send('advance', { until: last.frame.t, stops: {} }) : null;
+      if (mounted.current) { if (v) display(v); setError(''); setStatus('復帰しました。「再開」で続けられます'); }
+    } catch (e) { if (mounted.current) setError('試合を復帰できませんでした。画面を閉じて開き直してください：' + e.message); }
+    finally { recovering.current = false; locked.current = false; if (mounted.current) setBusy(false); }
+  }
+  // 戻ってきたとき（visible）に Worker が生きているか確かめる。返事がなければ作り直す。応答待ちの印（locked・busy）は残さない。
+  async function checkAlive() {
+    if (!client.current || recovering.current || replay) return;
+    try { await client.current.send('ping', {}, 4000); }
+    catch (e) { if (mounted.current && !recovering.current) { client.current.fail('復帰します'); await recover(); } }
   }
   useEffect(() => {
     mounted.current = true;
@@ -187,8 +206,10 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   }, [running, view?.frame.t, speed, stops, minute,autoWatch,chanceSpeed]);
   useEffect(() => {
     const pause = () => { setRunning(false); };
+    const back = () => { if (!document.hidden) checkAlive(); };
     document.addEventListener('visibilitychange', pause); window.addEventListener('blur', pause);
-    return () => { document.removeEventListener('visibilitychange', pause); window.removeEventListener('blur', pause); };
+    document.addEventListener('visibilitychange', back); window.addEventListener('pageshow', back); window.addEventListener('focus', back);
+    return () => { document.removeEventListener('visibilitychange', pause); window.removeEventListener('blur', pause); document.removeEventListener('visibilitychange', back); window.removeEventListener('pageshow', back); window.removeEventListener('focus', back); };
   }, []);
   async function finishCalculation() {
     setPreMatchCue(null);

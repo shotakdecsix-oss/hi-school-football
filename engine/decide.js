@@ -1,6 +1,7 @@
 // 保持者の判断と実行（4層AIの「判断」と「実行」）。
 // 選択肢（シュート・パス・スペースへのパス・ドリブル・クリア）に点数をつけ、一番高いものを選ぶ。
 // 点数 = ボールを持つ価値(xt)の期待値。乱数は「見え方（点数の誤差）」と「蹴りの誤差」にだけ使う。
+import { stepBall } from './ball.js';
 import { NP, HL, HW, GOAL_HW, GOAL_H, BALL_R, F_B, F_PASS, F_STA, I, ACT, EV, ST, ST_N, SP, PHASE, dirOf } from './consts.js';
 import { AB, NAB, GK_ANCHOR } from './abil.js';
 import { ROLE } from '../data/formations.js';
@@ -33,7 +34,20 @@ const BLK = 0.75, PRS_S = 0.3, ZN = 36, CONT = 1.0;
 // 撃つとき（v20）: まともな見込みの（SHOT_A0〜SHOT_A0+SHOT_AW）シュートは、その位置の価値 xtA を手放さずに済む（撃つのはチャンスを生かすこと）。見込みが低いシュートは手放す（撃たない）
 const SHOT_A0 = 0.06, SHOT_AW = 0.05;
 // 撃った球の精度（v32。SHOの指摘: ドフリーでも大きく枠を外す）: 寄せられていない（圧力 0.35 未満）ほど角度の誤差を最大 SHT_FREE(0.5) 減らす。SHT_SG・SHT_V は全体の倍率・初速の上乗せ（1・0 で従来と同じ）
-const SHT_SG = 1.0, SHT_V = 0, SHT_FREE = 0.5; // v48: SHT_V を 0 に戻した（得点水準の調整値ではなく、ブロック・質の足切りで直す。v47 までは +1.0）
+const SHT_SG = 1.0, SHT_V = 0, SHT_FREE = 0.5;
+// 遠いシュートの弾道（v49。遠くから撃つと、設計どおり 0.9m の高さで着くはずが、空気抵抗と着地の弾みで遅く低く着いていた〔25m で着く速さ 約12m/s・高さ 0.2m。着く前に地面で弾む〕。GKがほぼ全部止めていた）:
+//  ①SHT_VF: ゴールまで SHT_VD0(14m) から SHT_VDW(12m) かけて、初速に最大 SHT_VF(m/s) を上乗せ（強く振り抜く）②ゴールまでの距離が SHT_ZD0(12m) を超えるほど、上向きの速さ vz を、ゴールの前で高さ SHT_ZT(0.9m) になる値（stepBall で解く）へ寄せる
+const SHT_HVZ = 1.0, SHT_VF = 4, SHT_VD0 = 14, SHT_VDW = 12, SHT_ZD0 = 12, SHT_ZDW = 6, SHT_ZT = 0.9;
+const SC = new Float64Array(8); // 弾道の計算用の作業領域（状態ではない）
+function arrZ(D, v0, vz) { // ゴールの前 D m から、水平 v0・上向き vz で蹴ったボールが、ゴールラインを通る高さ（stepBall と同じ刻み）
+  SC[0] = HL - D; SC[1] = 0; SC[2] = BALL_R; SC[3] = v0; SC[4] = 0; SC[5] = vz;
+  for (let q = 0; q < 100; q++) if (stepBall(SC, 0, 0.05) !== 0) return SC[2];
+  return BALL_R;
+}
+function solveVz(D, v0, lo, hi) { // 高さ SHT_ZT で着く vz（二分法。高さは vz に対して増える）
+  for (let q = 0; q < 7; q++) { const mid = 0.5 * (lo + hi); if (arrZ(D, v0, mid) < SHT_ZT) lo = mid; else hi = mid; }
+  return 0.5 * (lo + hi);
+} // v48: SHT_V を 0 に戻した（得点水準の調整値ではなく、ブロック・質の足切りで直す。v47 までは +1.0）
 // 見込み（位置と能力だけ）が SHOT_MIN 未満の位置からは撃たない（コーナーフラッグ際・遠すぎる位置。SHOの指摘: 絶対に入らない所から撃つ）。ペナルティキックを除く
 const SHOT_MIN = 0.015; // v48: 0.03 から下げた（18〜30m のシュートを 1.5→約4本に。SHOの指摘「中長距離が無さすぎる」）
 // v48: ペナルティエリア内（ゴールから SHOT_QD m 以内）では、相手・圧力を織り込んだ見込み xg0 が SHOT_QB 未満の質の低いシュートは撃たない（0 で従来）。ワンタッチ（ヘディング・ボレー）は除く（除くとヘディングが 0.86→0.24本に消える）。
@@ -333,7 +347,7 @@ function kick(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg) {
 const XG_PEN = 0.76; // ペナルティキックの xG（記録用。実測 0.765）
 // 試合の記録のシュートごとの xG（v40）。AI の見込み（shotQ。位置・圧力・コースの相手・シュート能力）を、このエンジンで実際に点になった割合に合わせた値（標準どうし 300試合・13,000本から等張回帰。tools/xgcal.js で作り直せる）。
 // 見込み（raw）はそのまま記録の最後（e[8]）にも残す。近い距離は GK が止めるので、見込みが高くても実際の得点率は約0.14 で頭打ち。エンジンを変えたら tools/xgcal.js で測り直す。
-const XG_CAL = [[0, 0],[0.006,0.002],[0.009,0.004],[0.011,0.006],[0.013,0.018],[0.017,0.025],[0.022,0.036],[0.027,0.045],[0.036,0.06],[0.054,0.101],[0.092,0.103],[0.098,0.116],[0.104,0.143],[0.118,0.149],[0.144,0.161],[0.248,0.173],[1, 0.173]]; // v48b: AB_C 1.22 で作り直し（300試合・約 10,100本の等張回帰。tools/xgcal.js）
+const XG_CAL = [[0, 0],[0.004,0.006],[0.007,0.012],[0.009,0.013],[0.011,0.02],[0.013,0.032],[0.019,0.041],[0.029,0.052],[0.042,0.079],[0.072,0.099],[0.093,0.099],[0.098,0.119],[0.105,0.125],[0.114,0.128],[0.127,0.15],[0.139,0.166],[0.208,0.193],[1, 0.193]]; // v49: 遠いシュート・ヘディングの変更のあとで作り直し（300試合の等張回帰。tools/xgcal.js）
 function xgCal(r) {
   for (let q = 1; q < XG_CAL.length; q++) if (r <= XG_CAL[q][0]) { const a = XG_CAL[q - 1], b = XG_CAL[q]; return a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]); }
   return XG_CAL[XG_CAL.length - 1][1];
@@ -532,11 +546,14 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
     const ay = side * (GOAL_HW - Math.max(0.35, 1.7 - 0.08 * sht)) * dir, ax = HL * dir;
     const D = Math.sqrt((ax - x) * (ax - x) + (ay - y) * (ay - y));
     const fv = sp === SP.DFK ? DFK_VA + (DFK_VB - DFK_VA) * clamp((D - DFK_D0) / DFK_DW, 0, 1) : 0; // 直接FK: 近いほど山なりで遅く（壁を越す）・遠いほど速く（v41）
-    const v0 = clamp(16 + SHT_V + sht + fv, 18 + SHT_V, 32 + SHT_V + fv), te = D / (v0 * 0.9);
-    let vz = clamp((0.9 + 4.9 * te * te - BALL_R) / te, 0.5, 9) + normal4(seed, t, i, 34) * 1.8;
+    const v0 = clamp(16 + SHT_V + sht + fv, 18 + SHT_V, 32 + SHT_V + fv) + (sp === SP.DFK ? 0 : SHT_VF * clamp((D - SHT_VD0) / SHT_VDW, 0, 1)), te = D / (v0 * 0.9);
+    let vz = clamp((0.9 + 4.9 * te * te - BALL_R) / te, 0.5, 9);
+    const wz = sp === SP.DFK ? 0 : clamp((D - SHT_ZD0) / SHT_ZDW, 0, 1); // 直接FK は v41 で合わせた弾道のまま
+    if (wz > 0) vz += wz * (solveVz(D, v0, 0.5, 12) - vz);
+    vz += normal4(seed, t, i, 34) * (F[F_B + 2] > 0.9 ? SHT_HVZ : 1.8); // 頭・胸の高さからのシュート（ヘディング・ボレー）は上下の誤差を小さく（バーを越える・地面に叩きつけるのが多すぎた）
     if (vz < 0) vz = 0;
     kick(m, i, ax, ay, v0, vz, SHT_SG * Math.max(0.045, 0.45 - 0.018 * sht) * (1 + 0.35 * press) * (1 - SHT_FREE * clamp(1 - press / 0.35, 0, 1)) * clamp(D / 18, 0.6, 1.4) * oE, 0.06, 36);
-    N[I.SHOTS + k]++; N[I.SHOTK] = k; N[I.SHOTT] = t;
+    N[I.SHOTS + k]++; N[I.SHOTK] = k; N[I.SHOTT] = t; N[I.SHOTD] = sp === SP.DFK ? 0 : D; // 直接FK は v41 で別に合わせてある（GKB の対象外）
     if (sp === SP.NONE || sp === SP.FK || sp === SP.DFK) setOffsideMask(m, i, k); // v45: シュートも対象（こぼれ球をオフサイドの位置の味方が触れたら反則）
     { // 試合の記録: シュートごとの xG（v40）。位置・圧力・コースの相手・シュート能力を織り込んだ、エンジンの得点の見込み（PK は一定）。x,y はピッチの座標・種類 0=プレー中 1=直接FK 2=PK
       const raw = sp === SP.PEN ? XG_PEN : clamp(shotQ(m, k, dir, fx, fy, aw ? pressureAt(m, x, y, k, aw) : press, 0.4 + 0.06 * shtA, aw) * (ot ? otSq : 1), 0, 0.95);

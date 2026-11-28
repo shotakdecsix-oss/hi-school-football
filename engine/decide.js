@@ -33,9 +33,11 @@ const BLK = 0.75, PRS_S = 0.3, ZN = 36, CONT = 1.0;
 // 撃つとき（v20）: まともな見込みの（SHOT_A0〜SHOT_A0+SHOT_AW）シュートは、その位置の価値 xtA を手放さずに済む（撃つのはチャンスを生かすこと）。見込みが低いシュートは手放す（撃たない）
 const SHOT_A0 = 0.06, SHOT_AW = 0.05;
 // 撃った球の精度（v32。SHOの指摘: ドフリーでも大きく枠を外す）: 寄せられていない（圧力 0.35 未満）ほど角度の誤差を最大 SHT_FREE(0.5) 減らす。SHT_SG・SHT_V は全体の倍率・初速の上乗せ（1・0 で従来と同じ）
-const SHT_SG = 1.0, SHT_V = 1.0, SHT_FREE = 0.5;
+const SHT_SG = 1.0, SHT_V = 0, SHT_FREE = 0.5; // v48: SHT_V を 0 に戻した（得点水準の調整値ではなく、ブロック・質の足切りで直す。v47 までは +1.0）
 // 見込み（位置と能力だけ）が SHOT_MIN 未満の位置からは撃たない（コーナーフラッグ際・遠すぎる位置。SHOの指摘: 絶対に入らない所から撃つ）。ペナルティキックを除く
-const SHOT_MIN = 0.03;
+const SHOT_MIN = 0.015; // v48: 0.03 から下げた（18〜30m のシュートを 1.5→約4本に。SHOの指摘「中長距離が無さすぎる」）
+// v48: ペナルティエリア内（ゴールから SHOT_QD m 以内）では、相手・圧力を織り込んだ見込み xg0 が SHOT_QB 未満の質の低いシュートは撃たない（0 で従来）。ワンタッチ（ヘディング・ボレー）は除く（除くとヘディングが 0.86→0.24本に消える）。
+const SHOT_QB = 0.09, SHOT_QD = 16.5;
 // 直接フリーキック（v41。追7 SHO「フリーキックは、もっとシュート選択するようにして」）。v40 までは、直接FKで撃ったのは 968本中 1本（16〜35m の 234本は 0本）。通常のプレーと同じ「見込み 0.03 以上」の足切り（25m 超は 0.024 で足切り）と
 // 価値の比べ方（撃つ 0.005〜0.024 対 ゴール前へのパス・クロス 0.022〜0.046）のためで、撃つ価値が常に負けていた。
 // 直す: ①足切りは外し、撃つ価値を「そのFKの得点率（FKC。ボールからゴール中央まで dist m の標準の外野手の実測）× 角度の形 × 能力」にする。止められるだけの位置は価値が低く、自然に撃たなくなる。②DFK_B: フリーで撃てる分の加点（ここを上げるほど撃つ）。
@@ -46,7 +48,8 @@ const DFK_B = 0.012;
 const fkConv = (d) => { for (let q = 1; q < FKC.length; q++) if (d <= FKC[q][0]) { const a = FKC[q - 1], b = FKC[q]; return a[1] + (b[1] - a[1]) * (d - a[0]) / (b[0] - a[0]); } return FKC[FKC.length - 1][1]; };
 // 運ぶ・パスで「いまの位置より良くなる分」は、そのあいだに守備が寄せてコースが塞がれるので割り引く（撃てる位置に近いほど。GAIN_Z0→GAIN_Z1 m で全面的に）。割り引かないと、
 // 撃てる場面でも「もう少し運んでから」「あの味方へ」のほうが得に見えて、撃たずにゴールに近づき続ける（運ぶ=GAIN_KC、パス=GAIN_KP。1 で割り引きなし）
-const GAIN_KC = 0.75, GAIN_KP = 0.9, GAIN_Z0 = 36, GAIN_Z1 = 26;
+const GAIN_KC = 0.5, GAIN_KP = 0.75, // v48: 0.75・0.9 から圧縮を強めた（ゴール前へ入る回数を減らす）
+   GAIN_Z0 = 36, GAIN_Z1 = 26;
 const gainCap = (v, vh, dgx, gk) => (v <= vh ? v : vh + (1 - (1 - gk) * clamp((GAIN_Z0 - dgx) / (GAIN_Z0 - GAIN_Z1), 0, 1)) * (v - vh));
 const WIN_K = 0.5; // 奪った直後の窓での、前へ進める価値・リスクの重みの変え方（指示 ±1 で ±50%）
 // 受け手が止められる確率に使う圧力: パスが飛んでいる間に相手が寄る・見えていない相手がいるので、到着時の圧力は、決めた時に見込んだ pd より高い。
@@ -126,7 +129,7 @@ const landIn = (dx, dy, ux, uy, sp, sr) => {
 const lobC = []; // 浮き球の計画（着地までの時間・水平の初速）は距離だけで決まるので、0.5m刻みで覚えておく
 const lobMemo = (D) => { const i = Math.round(D * 2); return lobC[i] || (lobC[i] = lobPlan(i / 2)); };
 const CK_LOB_MIN = 16, SPS_B = 1; // セットプレー（v34）。コーナーの浮き球は落下点まで CK_LOB_MIN m 以上（近い味方への短い浮き球をやめる。v33 までは約4割が15m未満）。SPS_B=設定したやり方（短く・クロス・直接）の加点（価値は 0.1 前後なので、設定どおりになる）
-const CRX_X = 38, CRX_Y = 13, CRX_BX = 22, CRX_BY = 17, CRX_D0 = 8, CRX_D1 = 40, CRX_H = 0.85, CRX_T = 0.75, CRX_B = 0.008; // CRX_B: クロスを上げること自体の価値（こぼれ球・コーナー。シュートの SHOT_B と同じ） // クロス（v26）: 蹴る位置（ゴールから 38m 以内・横 13m 以上外）・受け手の落下点（ゴールから 22m 以内・横 17m 以内）・距離の範囲・ヘディングの見込みの倍率
+const CRX_X = 38, CRX_Y = 13, CRX_BX = 22, CRX_BY = 17, CRX_D0 = 8, CRX_D1 = 40, CRX_H = 0.85, CRX_T = 0.75, CRX_B = 0.016; // CRX_B: クロスを上げること自体の価値（こぼれ球・コーナー。シュートの SHOT_B と同じ） // クロス（v26）: 蹴る位置（ゴールから 38m 以内・横 13m 以上外）・受け手の落下点（ゴールから 22m 以内・横 17m 以内）・距離の範囲・ヘディングの見込みの倍率
 const LOB_K = 1.0, AIR_H = 1.9; // 浮き球の見込みの調整・接触の高さ 1.5m での空中の難しさ（brain.js の onTouch: 1.5×(1.5-0.9)+1）
 
 export function lureOf(ap, line) { return ap.lureK > 0 ? ap.lureK * clamp((LURE_L0 - line) / LURE_W, 0, 1) : 0; }
@@ -330,7 +333,7 @@ function kick(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg) {
 const XG_PEN = 0.76; // ペナルティキックの xG（記録用。実測 0.765）
 // 試合の記録のシュートごとの xG（v40）。AI の見込み（shotQ。位置・圧力・コースの相手・シュート能力）を、このエンジンで実際に点になった割合に合わせた値（標準どうし 300試合・13,000本から等張回帰。tools/xgcal.js で作り直せる）。
 // 見込み（raw）はそのまま記録の最後（e[8]）にも残す。近い距離は GK が止めるので、見込みが高くても実際の得点率は約0.14 で頭打ち。エンジンを変えたら tools/xgcal.js で測り直す。
-const XG_CAL = [[0, 0], [0.01, 0.005], [0.02, 0.014], [0.03, 0.023], [0.05, 0.033], [0.062, 0.05], [0.073, 0.06], [0.09, 0.085], [0.114, 0.11], [0.14, 0.14], [0.256, 0.142], [1, 0.142]];
+const XG_CAL = [[0, 0], [0.008, 0.001], [0.014, 0.014], [0.021, 0.024], [0.026, 0.043], [0.034, 0.049], [0.049, 0.079], [0.089, 0.105], [0.095, 0.119], [0.101, 0.13], [0.11, 0.137], [0.128, 0.157], [0.21, 0.167], [1, 0.167]]; // v48 で作り直し（300試合・約 4,800本の等張回帰。tools/xgcal.js）
 function xgCal(r) {
   for (let q = 1; q < XG_CAL.length; q++) if (r <= XG_CAL[q][0]) { const a = XG_CAL[q - 1], b = XG_CAL[q]; return a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]); }
   return XG_CAL[XG_CAL.length - 1][1];
@@ -481,7 +484,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
         if (dfk) { // 直接FK: 角度の形（正面＝1）× 距離ごとの得点率 × 能力 × 相手・圧力の織り込み。そこへフリーで撃てる加点 DFK_B
           const dd = Math.sqrt(dgx * dgx + fy * fy), pf = fkConv(dd) * (xgAt(dgx, fy) / xgAt(dgx, 0)) * shtF * (raw > 0 ? xg0 / raw : 0);
           sb = stBon(false, true); consider((pf + DFK_B) * ap.shtK * (1 + K_IN_SH * inS), 1, -1, HL * dir, 0); sb = 0;
-        } else if (raw >= shMin || sp === SP.PEN) { sb = stBon(false, true); consider(xg * ap.shtK * (1 + K_IN_SH * inS) + ((trI & TRAIT_BIT.long_shot) ? K_TR_LS * clamp((dgx - 16) / 10, 0, 1) : 0) + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); sb = 0; } // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
+        } else if ((raw >= shMin && (isOT || dgx > SHOT_QD || xg0 >= SHOT_QB)) || sp === SP.PEN) { sb = stBon(false, true); consider(xg * ap.shtK * (1 + K_IN_SH * inS) + ((trI & TRAIT_BIT.long_shot) ? K_TR_LS * clamp((dgx - 16) / 10, 0, 1) : 0) + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); sb = 0; } // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
       }
     }
 

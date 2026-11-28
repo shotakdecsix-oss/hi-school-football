@@ -46,7 +46,8 @@ const DFK_B = 0.012;
 const fkConv = (d) => { for (let q = 1; q < FKC.length; q++) if (d <= FKC[q][0]) { const a = FKC[q - 1], b = FKC[q]; return a[1] + (b[1] - a[1]) * (d - a[0]) / (b[0] - a[0]); } return FKC[FKC.length - 1][1]; };
 // 運ぶ・パスで「いまの位置より良くなる分」は、そのあいだに守備が寄せてコースが塞がれるので割り引く（撃てる位置に近いほど。GAIN_Z0→GAIN_Z1 m で全面的に）。割り引かないと、
 // 撃てる場面でも「もう少し運んでから」「あの味方へ」のほうが得に見えて、撃たずにゴールに近づき続ける（運ぶ=GAIN_KC、パス=GAIN_KP。1 で割り引きなし）
-const GAIN_KC = 0.75, GAIN_KP = 0.9, GAIN_Z0 = 36, GAIN_Z1 = 26;
+const GAIN_KC = 0.5, GAIN_KP = 0.75, // v48: 0.75・0.9 から圧縮を強めた（ゴール前へ入る回数を減らす）
+   GAIN_Z0 = 36, GAIN_Z1 = 26;
 const gainCap = (v, vh, dgx, gk) => (v <= vh ? v : vh + (1 - (1 - gk) * clamp((GAIN_Z0 - dgx) / (GAIN_Z0 - GAIN_Z1), 0, 1)) * (v - vh));
 const WIN_K = 0.5; // 奪った直後の窓での、前へ進める価値・リスクの重みの変え方（指示 ±1 で ±50%）
 // 受け手が止められる確率に使う圧力: パスが飛んでいる間に相手が寄る・見えていない相手がいるので、到着時の圧力は、決めた時に見込んだ pd より高い。

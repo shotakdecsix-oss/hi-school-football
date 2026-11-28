@@ -58,4 +58,14 @@ assert.ok(out && out.min > 15 && out.min < 45, '下がった選手の出場時�
   assert.deepEqual(checkState(deserialize(serialize(noStats))), [], 'stats の無い古い記録も読める');
   const broken = structuredClone(done); Object.values(broken.matches)[0].own.stats.teams.pop();
   assert.ok(checkState(broken).length > 0, '壊れた stats は検査で見つかる'); }
+// 試合中のスタッツパネル（liveStats）: 途中で何度取っても試合は変わらず、記録の再生でも同じ数字、終了時は最終の要約と一致
+{ const a = new MatchSession(structuredClone(input)), b = new MatchSession(structuredClone(input));
+  a.advance(min(30), {}); const mid1 = JSON.stringify(a.liveStats()); a.liveStats(); a.liveStats();
+  b.advance(min(30), {}); assert.equal(JSON.stringify(b.liveStats()), mid1, '再生（同じ入力）で同じ数字・取り出しの回数に関係しない');
+  assert.ok(validMatchStats(JSON.parse(mid1), input), '途中経過も保存形式と同じ形');
+  const va = a.advance(Infinity, {}), vb = b.advance(Infinity, {});
+  assert.equal(digestMatch(a.match), digestMatch(b.match), '途中で取っても結果は同じ');
+  assert.equal(JSON.stringify(a.liveStats()), JSON.stringify(va.stats), '終了時は最終の要約と一致');
+  assert.equal(JSON.stringify(va.stats), JSON.stringify(vb.stats));
+  const e = expandStats(JSON.parse(mid1)); assert.ok(e.teams[0].players.length >= 11 && e.poss[0] > 0, '途中でも保持率・選手が出る'); }
 console.log('matchStats: ok');

@@ -27,14 +27,14 @@ const TEAM_ROWS = [
   ['スプリント回数', s => s.nspr],
 ];
 
-function TeamTable({stats, names}) {
+function TeamTable({stats, names, rows = TEAM_ROWS, note = true}) {
   const [A, B] = stats.teams.map(t => t.stats);
   return html`<table class="stats-team" aria-label="チーム比較"><thead><tr><th>${names[0]}</th><th></th><th>${names[1]}</th></tr></thead><tbody>
-    ${TEAM_ROWS.map(([label, get, fmt = n => String(Math.round(n)), poss]) => {
+    ${rows.map(([label, get, fmt = n => String(Math.round(n)), poss]) => {
       const [a, b] = poss ? get(A, B, stats) : [get(A), get(B)], total = a + b, ratio = total > 0 ? a / total : .5;
       return html`<tr><td class="stats-val">${fmt(a, A)}</td><th scope="row"><span>${label}</span><i class="stats-bar" aria-hidden="true"><b style=${`width:${(ratio * 100).toFixed(1)}%`}></b></i></th><td class="stats-val">${fmt(b, B)}</td></tr>`;
     })}
-  </tbody></table><p class="muted stats-note">走行距離・スプリントは、チーム・選手どうしの比較に使ってください（エンジンの水準は現実より多めです）。</p>`;
+  </tbody></table>${note?html`<p class="muted stats-note">走行距離・スプリントは、チーム・選手どうしの比較に使ってください（エンジンの水準は現実より多めです）。</p>`:null}`;
 }
 
 // ピッチ図（105m×68m）に滞在時間の濃淡。heat は 20列×13行の秒数（列0＝そのチームの自陣ゴール側。右へ攻める）。
@@ -82,4 +82,30 @@ export function MatchStatsDialog({stats: compact, input, names, persons, onClose
         <${PlayerTable} stats=${stats} input=${input} k=${k} persons=${persons} selected=${sel} onSelect=${setSel}/></div>
       <aside class="stats-heat" aria-live="polite"><${HeatPitch} heat=${heat} label=${label}/></aside></div>`}
   </dialog>`;
+}
+
+// 試合中のスタッツパネル（観戦を止めない）。チーム比較は左右のバー、選手は自校だけ（並び替え可）、選手を選ぶとヒートマップ。
+// 集計は試合開始から常に動いている（MatchSession が最初に有効にする）ので、開いた時点でも「ここまでの全部」が出る。
+const LIVE_LABELS = ['保持率', 'シュート', 'xG（得点見込み）', 'パス（成功）', 'ファウル', 'コーナー', 'オフサイド'];
+const LIVE_ROWS = LIVE_LABELS.map(l => TEAM_ROWS.find(r => r[0] === l));
+const SORTS = {pos: ['出場順', null], dist: ['走行', r => r.dist], pas: ['パス', r => r.pas], shots: ['シュート', r => r.shots], tkl: ['タックル', r => r.tkl]};
+export function LiveStats({load, tick, finished, input, names, persons}) {
+  const [data, setData] = useState(null), [sort, setSort] = useState('pos'), [sel, setSel] = useState(null), last = useRef(0), seq = useRef(0);
+  useEffect(() => {
+    const now = performance.now();
+    if (data && !finished && now - last.current < 2500) return;
+    last.current = now; const n = ++seq.current;
+    load().then(c => { if (n === seq.current) setData(expandStats(c)); }).catch(() => {});
+  }, [tick, finished]);
+  if (!data) return html`<p class="muted">集計を読み込み中…</p>`;
+  let rows = rowsFor(data, input, 0, persons);
+  const get = SORTS[sort][1]; if (get) rows = rows.slice().sort((a, b) => get(b) - get(a));
+  const chosen = rows.find(r => r.id === sel);
+  return html`<div class="live-stats"><${TeamTable} stats=${data} names=${names} rows=${LIVE_ROWS} note=${false}/>
+    <p class="muted stats-note">試合開始からの集計です。${finished ? '（試合終了）' : ''}</p>
+    <div class="live-sort" role="group" aria-label="選手の並び替え">${Object.entries(SORTS).map(([k, [label]]) => html`<button aria-pressed=${sort === k} onClick=${() => setSort(k)}>${label}</button>`)}</div>
+    <div class="stats-scroll"><table class="stats-players live-players" aria-label="自校の選手"><thead><tr><th>選手</th><th>走行<small>km</small></th><th>パス<small>成功/本</small></th><th>ｼｭｰﾄ</th><th>ﾀｯｸﾙ<small>成功/回</small></th></tr></thead><tbody>
+      ${rows.map(r => html`<tr class=${sel === r.id ? 'selected' : ''}><th scope="row"><button aria-pressed=${sel === r.id} onClick=${() => setSel(sel === r.id ? null : r.id)}><span class="stats-pos">${r.pos}</span> ${r.src?.no ?? ''} ${r.src?.name ?? ''}</button></th><td>${km(r.dist)}</td><td>${r.pasOk}/${r.pas}</td><td>${r.shots}</td><td>${r.tklW}/${r.tkl}</td></tr>`)}
+    </tbody></table></div>
+    ${chosen ? html`<${HeatPitch} heat=${chosen.heat} label=${`${chosen.src?.no ?? ''} ${chosen.src?.name ?? ''}　${Math.round(chosen.min)}分`}/>` : html`<p class="muted">選手をタップするとヒートマップが出ます</p>`}</div>`;
 }

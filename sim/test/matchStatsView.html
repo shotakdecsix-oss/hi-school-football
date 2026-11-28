@@ -15,6 +15,23 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const until=async(fn,n=900)=>{for(let i=0;i<n;i++){if(fn())return;await wait(100);}throw Error('待機時間超過');};
 const btn=re=>[...document.querySelectorAll('button')].find(b=>re.test(b.textContent.trim())&&!b.disabled);
 try{
+ if(mode==='live'){ // 試合中のスタッツパネル: 観戦を止めずに開く・集計が増える・並び替え・ヒートマップ
+  render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
+  await until(()=>btn(/再開/));btn(/再開/).click();await wait(3000);
+  if(!btn(/止める/))throw Error('観戦が始まらない');
+  document.querySelector('button[aria-label="スタッツ"]').click();await until(()=>document.querySelector('.live-stats .stats-team'));
+  if(!btn(/止める/))throw Error('スタッツを開くと観戦が止まった');
+  const panel=document.querySelector('.live-stats'),poss=()=>parseInt(panel.querySelector('.stats-team tbody tr .stats-val').textContent);
+  if(!/保持率/.test(panel.textContent)||!/xG/.test(panel.textContent)||!/オフサイド/.test(panel.textContent))throw Error('比較項目');
+  const rows=[...panel.querySelectorAll('.live-players tbody tr')];if(rows.length<11)throw Error('選手の行 '+rows.length);
+  const first=rows[0].textContent;[...panel.querySelectorAll('.live-sort button')].find(b=>/走行/.test(b.textContent)).click();await wait(200);
+  const dists=[...panel.querySelectorAll('.live-players tbody tr td:nth-child(2)')].map(x=>parseFloat(x.textContent));if(dists.some((d,i)=>i&&d>dists[i-1]+.001))throw Error('走行の並び替え '+dists);
+  panel.querySelector('.live-players tbody th button').click();await wait(200);if(!panel.querySelector('.stats-heat-fig svg'))throw Error('ヒートマップ');
+  const ms=document.querySelector('.match-side').getBoundingClientRect();if(ms.left<-1||ms.right>innerWidth+1||ms.width<200)throw Error('パネルの位置 '+JSON.stringify(ms));
+  const n0=panel.querySelector('.live-players tbody td:nth-child(2)')?.textContent;await wait(4500);
+  if(document.documentElement.scrollWidth>innerWidth+1)throw Error('ページが横にはみ出す');
+  document.querySelector('#result').textContent=`PASS live ${innerWidth}×${innerHeight} 開いても観戦継続・選手${rows.length}行・パネル幅${Math.round(ms.width)}px`;
+ }else{
  if(mode==='flow'){ // 観戦せず「終了まで計算」→ 試合後データのボタン → 開く
   render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
   await until(()=>btn(/終了まで/));btn(/終了まで/).click();
@@ -54,5 +71,6 @@ try{
  if(document.documentElement.scrollWidth>innerWidth+1)throw Error('ページが横にはみ出す');
  const tableW=tb.scrollWidth,visW=scroll.clientWidth;
  document.querySelector('#result').textContent=`PASS ${innerWidth}×${innerHeight} 表${Math.round(visW)}px（全${Math.round(tableW)}pxを横スクロール）・ヒート${Math.round(hr.width)}px・選手${names.length}行`;
+}
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.stack;throw e;}
 </script></html>

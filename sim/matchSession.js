@@ -171,6 +171,7 @@ export class MatchSession {
     return this.view();
   }
   // 試合後データ（圧縮した要約）。終わった試合では動かないので、1回だけ作って使い回す。
+  liveStats() { return compactStats(getStats(this.match)); } // 試合中の途中経過（画面のスタッツパネル用。状態は変えない）
   finalStats() { return this.statsDone ??= compactStats(getStats(this.match)); }
   result() {
     const v = this.view();

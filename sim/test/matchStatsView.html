@@ -1,6 +1,12 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>試合後データ</title>
 <link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/matches.css">
 <div id="app"></div><pre id="result">RUNNING</pre>
+<script>
+// 他アプリへ移って戻ったときの再現用: 最初に作られた Worker を「応答しない」状態にできる（iOS がバックグラウンドで止める・終了させる動きの代わり）
+{const R=Worker,d=Object.getOwnPropertyDescriptor(R.prototype,'onmessage');window.__workers=[];
+ window.Worker=class extends R{constructor(...a){super(...a);this.__dead=false;window.__workers.push(this);const post=this.postMessage.bind(this);this.postMessage=m=>{if(!this.__dead)post(m);};
+  Object.defineProperty(this,'onmessage',{configurable:true,set:f=>d.set.call(this,e=>{if(!this.__dead)f(e);}),get:()=>d.get.call(this)});}};}
+</script>
 <script type="module">
 import {html,render} from '../../ui/vendor/preact-htm.js';
 import {MatchStatsDialog} from '../../ui/matchStats.js';
@@ -10,13 +16,51 @@ import {newGame} from '../state.js';
 import {baseSetup,prepareFriendly} from '../friendly.js';
 import {MatchSession} from '../matchSession.js';
 const state=newGame(842),session=prepareFriendly(state,baseSetup(state));session.input.seed=27;
-localStorage.setItem('hsf:ui:match.3d','false');
+localStorage.setItem('hsf:ui:match.3d',['bg-gl','bg-touch'].includes(new URLSearchParams(location.search).get('mode'))?'true':'false');
 const mode=new URLSearchParams(location.search).get('mode')||'dialog';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const until=async(fn,n=900)=>{for(let i=0;i<n;i++){if(fn())return;await wait(100);}throw Error('待機時間超過');};
 const btn=re=>[...document.querySelectorAll('button')].find(b=>re.test(b.textContent.trim())&&!b.disabled);
 try{
- if(mode.startsWith('result')){ // 試合終了直後の演出
+ if(mode.startsWith('bg-')){ // 進行中に他のアプリへ移って戻る（bg-dead: Workerが応答しなくなる／bg-alive: Workerは生きている）
+  const hide=v=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>v});Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>v?'hidden':'visible'});document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new Event(v?'pagehide':'pageshow'));};
+  render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
+  await until(()=>btn(/再開/));btn(/再開/).click();await until(()=>btn(/止める/));await wait(1500);
+  if(mode==='bg-touch'){ // 戻る前に指が離れた（pointerup が届かない）→ 戻ったあと、1回のタップがそのまま効く（canvas に吸われない）
+   await wait(1500);const cv=document.querySelector('canvas'),cr=cv.getBoundingClientRect();
+   let X=0,Y=0;outer:for(let fy=.2;fy<.9;fy+=.1)for(let fx=.05;fx<.95;fx+=.1){const x=cr.left+cr.width*fx,y=cr.top+cr.height*fy;if(document.elementFromPoint(x,y)===cv){X=x;Y=y;break outer;}}
+   if(!X)throw Error('canvas の空き地がない '+document.elementFromPoint(cr.left+cr.width/2,cr.top+cr.height/2)?.className);
+   const ev=(t,id,x,y,pr=true)=>cv.dispatchEvent(new PointerEvent(t,{pointerId:id,isPrimary:pr,pointerType:'touch',clientX:x,clientY:y,bubbles:true}));
+   ev('pointerdown',7,X,Y); // 指が下りたまま他のアプリへ
+   if(window.view3d.pointerCount()!==1)throw Error('指の数 '+window.view3d.pointerCount());
+   hide(true);await wait(500);hide(false);await wait(300);
+   if(window.view3d.pointerCount()!==0)throw Error('戻ったのに古い指が残っている '+window.view3d.pointerCount());
+   ev('pointerdown',9,X,Y);ev('pointerdown',10,X,Y,false);if(window.view3d.pointerCount()!==2)throw Error('2本指');ev('pointerup',9,X,Y);ev('pointerup',10,X,Y,false);
+   ev('pointerdown',7,X,Y);ev('pointerdown',8,X,Y);if(window.view3d.pointerCount()!==1)throw Error('新しい1本目の指のとき古い指を捨てていない '+window.view3d.pointerCount());ev('pointerup',8,X,Y);await wait(700);
+   const bare0=!!document.querySelector('.match-screen.bare');
+   ev('pointerdown',11,X,Y);await wait(40);ev('pointerup',11,X,Y);await wait(700);
+   if(!!document.querySelector('.match-screen.bare')===bare0)throw Error('戻った後の1回目のタップが効かない（古い指が残っている）');
+   document.querySelector('#result').textContent=`PASS bg-touch ${innerWidth}×${innerHeight} 古い指が残っていても戻った後の1回目のタップが効く`;
+  }else{
+  const tickOf=()=>document.querySelector('.match-pitch')?.textContent||'';const clock0=document.querySelector('.match-score').textContent;
+  if(mode==='bg-dead')window.__workers[0].__dead=true; // 返事が来ない
+  if(mode==='bg-gl'){const cv=document.querySelector('canvas');const gl=cv&&(cv.getContext('webgl2')||cv.getContext('webgl'));const x=gl?.getExtension('WEBGL_lose_context');if(!x)throw Error('3Dのcanvas/拡張がない');x.loseContext();await wait(300);x.restoreContext();await wait(500);}
+  await wait(300);hide(true);await wait(800);hide(false);
+  const t0=performance.now();
+  await until(()=>{const b=[...document.querySelectorAll('button')].find(b=>/再開/.test(b.textContent));return b&&!b.disabled;},300); // 戻ってから最大30秒で「再開」が押せる
+  const waited=Math.round(performance.now()-t0);
+  const rb=[...document.querySelectorAll('button')].find(b=>/再開/.test(b.textContent)),r=rb.getBoundingClientRect(),top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+  if(!(top===rb||rb.contains(top)))throw Error('再開ボタンの上に別の要素 '+(top?.className||top?.tagName));
+  rb.click();await until(()=>btn(/止める/),100);await wait(2500);
+  const clock1=document.querySelector('.match-score').textContent;
+  if(clock1===clock0)throw Error('再開しても時計が進まない '+clock0);
+  if(document.querySelector('.error,[role=alert]')?.textContent.trim())throw Error('エラー表示 '+document.querySelector('.error,[role=alert]').textContent);
+  // 交代ボタン（右パネルのタブ）が反応する
+  const sub=[...document.querySelectorAll('.match-tabs button,.pitch-max-bar button')].find(b=>/交代/.test(b.textContent));if(!sub)throw Error('交代ボタンなし');
+  const sr=sub.getBoundingClientRect(),st=document.elementFromPoint(sr.left+sr.width/2,sr.top+sr.height/2);if(sub.disabled||!(st===sub||sub.contains(st)))throw Error('交代ボタンが押せない');
+  sub.click();await wait(500);if(!document.querySelector('.sub-panel,.substitution-open'))throw Error('交代の画面が開かない');
+  document.querySelector('#result').textContent=`PASS ${mode} ${innerWidth}×${innerHeight} 戻ってから再開が押せるまで ${waited}ms・時計が進む・交代が開く`;
+ }}else if(mode.startsWith('result')){ // 試合終了直後の演出
   const info={competition:'選手権 神奈川予選 · 準決勝',ko:true,final:false,reward:'決勝進出',seniors:['山田'],color:'#f2c200'};
   if(mode==='result-flow'||mode==='result-off'){
    if(mode==='result-off')localStorage.setItem('hsf:ui:resultAnim','false');else localStorage.removeItem('hsf:ui:resultAnim');

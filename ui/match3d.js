@@ -46,8 +46,10 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, on
       clearTimeout(timer);
       timer = setTimeout(() => { if (pickAt.current < at) blank.current?.(); }, 340); // 3D 側の選手の選択（260ms後）が無かったときだけ
     };
+    const reset = () => { down = null; lastUp = 0; clearTimeout(timer); }; // 戻ったとき、止まっていたタイマーが遅れて発火して「操作を隠す」を切り替えないように
     el.addEventListener('pointerdown', d); el.addEventListener('pointerup', u);
-    return () => { clearTimeout(timer); el.removeEventListener('pointerdown', d); el.removeEventListener('pointerup', u); };
+    document.addEventListener('visibilitychange', reset); window.addEventListener('pagehide', reset); window.addEventListener('pageshow', reset);
+    return () => { clearTimeout(timer); el.removeEventListener('pointerdown', d); el.removeEventListener('pointerup', u); document.removeEventListener('visibilitychange', reset); window.removeEventListener('pagehide', reset); window.removeEventListener('pageshow', reset); };
   }, []);
   useEffect(() => { const t = setTimeout(() => setHint(false), 7000); return () => clearTimeout(t); }, []);
   useEffect(() => { // 画質を変えると canvas ごと作り直す（アンチエイリアスは作るときにしか決められない）
@@ -59,7 +61,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, on
       try {
         const [{ createView3D }, { CAMERAS, QUALITY }] = await Promise.all([import('../render/view3d.js'), import('../render/theme3d.js')]);
         if (dead) return;
-        view = createView3D(cv, { quality: q, camera: camRef.current, onPick: v => { pickAt.current = performance.now(); setSel(v); }, onGoal: () => setGoal(true), onReplay: on => { setRp(on); cb.current?.(on); }, onLost: () => setErr('3Dの描画が中断されました。2Dに切り替えてください') });
+        view = createView3D(cv, { quality: q, camera: camRef.current, onPick: v => { pickAt.current = performance.now(); setSel(v); }, onGoal: () => setGoal(true), onReplay: on => { setRp(on); cb.current?.(on); }, onLost: () => setErr('3Dの描画が中断されました。復帰を待っています（戻らなければ2Dに切り替えてください）'), onRestored: () => setErr('') });
         api.current = view; window.view3d = view; // 確認用
         setOpts({ cams: CAMERAS.map(c => [c.id, c.name]), quals: QUALITY.map(x => x.name) });
         let last = performance.now(), buffered = null;

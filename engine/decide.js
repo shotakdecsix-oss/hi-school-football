@@ -36,6 +36,8 @@ const SHOT_A0 = 0.06, SHOT_AW = 0.05;
 const SHT_SG = 1.0, SHT_V = 0, SHT_FREE = 0.5; // v48: SHT_V を 0 に戻した（得点水準の調整値ではなく、ブロック・質の足切りで直す。v47 までは +1.0）
 // 見込み（位置と能力だけ）が SHOT_MIN 未満の位置からは撃たない（コーナーフラッグ際・遠すぎる位置。SHOの指摘: 絶対に入らない所から撃つ）。ペナルティキックを除く
 const SHOT_MIN = 0.03;
+// v48: ペナルティエリア内（ゴールから SHOT_QD m 以内）では、相手・圧力を織り込んだ見込み xg0 が SHOT_QB 未満の質の低いシュートは撃たない（0 で従来）。ワンタッチ（ヘディング・ボレー）は除く（除くとヘディングが 0.86→0.24本に消える）。
+const SHOT_QB = 0.09, SHOT_QD = 16.5;
 // 直接フリーキック（v41。追7 SHO「フリーキックは、もっとシュート選択するようにして」）。v40 までは、直接FKで撃ったのは 968本中 1本（16〜35m の 234本は 0本）。通常のプレーと同じ「見込み 0.03 以上」の足切り（25m 超は 0.024 で足切り）と
 // 価値の比べ方（撃つ 0.005〜0.024 対 ゴール前へのパス・クロス 0.022〜0.046）のためで、撃つ価値が常に負けていた。
 // 直す: ①足切りは外し、撃つ価値を「そのFKの得点率（FKC。ボールからゴール中央まで dist m の標準の外野手の実測）× 角度の形 × 能力」にする。止められるだけの位置は価値が低く、自然に撃たなくなる。②DFK_B: フリーで撃てる分の加点（ここを上げるほど撃つ）。
@@ -482,7 +484,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
         if (dfk) { // 直接FK: 角度の形（正面＝1）× 距離ごとの得点率 × 能力 × 相手・圧力の織り込み。そこへフリーで撃てる加点 DFK_B
           const dd = Math.sqrt(dgx * dgx + fy * fy), pf = fkConv(dd) * (xgAt(dgx, fy) / xgAt(dgx, 0)) * shtF * (raw > 0 ? xg0 / raw : 0);
           sb = stBon(false, true); consider((pf + DFK_B) * ap.shtK * (1 + K_IN_SH * inS), 1, -1, HL * dir, 0); sb = 0;
-        } else if (raw >= shMin || sp === SP.PEN) { sb = stBon(false, true); consider(xg * ap.shtK * (1 + K_IN_SH * inS) + ((trI & TRAIT_BIT.long_shot) ? K_TR_LS * clamp((dgx - 16) / 10, 0, 1) : 0) + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); sb = 0; } // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
+        } else if ((raw >= shMin && (isOT || dgx > SHOT_QD || xg0 >= SHOT_QB)) || sp === SP.PEN) { sb = stBon(false, true); consider(xg * ap.shtK * (1 + K_IN_SH * inS) + ((trI & TRAIT_BIT.long_shot) ? K_TR_LS * clamp((dgx - 16) / 10, 0, 1) : 0) + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); sb = 0; } // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
       }
     }
 

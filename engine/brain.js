@@ -835,6 +835,10 @@ export function takeControl(m, p) {
 }
 
 const RECV_STALE = 2.0; // 止まったパスの「受け手」指定を外すまでの秒数（蹴ってから）
+// 遠いシュートの「GKが触っても止めきれない」（v49）: GK は、飛んでくるボールの通り道を正確に予測して、通り道の上に立つので、撃たれたシュートを遠い距離ならほぼ全部止めていた（18m 超の決定率が 0〜1%。現実は約 3〜4%）。
+// 撃った場所がゴールから GKB_D0(14m) を超えるほど、ボールが GK の手の届く範囲の縁に近いほど（距離の割合の2乗）・速いほど、触っても止めきれず（枠内に届いたまま）入る確率が上がる。近い距離（14m 以内）は変えない。
+const GKB_K = 0.4, GKB_D0 = 14, GKB_DW = 12, GKB_S = 0.12, GKB_G = 0.06;
+let TD2 = 0; // looseTouch が onTouch を呼ぶ直前に入れる作業用の値（触った選手とボールの通り道の距離²）。使う直前に毎回書くので状態ではない
 const GKP_C = 0.7; // GKがシュートをはじくとき、コーナーへ押し出す確率
 // GKがボールに触れた: 遅い・低いボールはキャッチ、速いボールははじく
 function keeperTouch(m, p, vb) {
@@ -842,6 +846,14 @@ function keeperTouch(m, p, vb) {
   const shotOn = N[I.SHOTK] === 1 - k && t - N[I.SHOTT] < 100;
   const gh = ab[p * NAB + AB.GKH] - GK_ANCHOR.GKH; // ハンドリング: しっかり掴める速さの上限が上がり、はじいたボールが危ない場所へ行きにくい
   const lim = 11 + ab[p * NAB + AB.GKC] + 0.6 * gh + 2 * normal4(seed, t, p, 62);
+  if (shotOn && GKB_K > 0) {
+    const far = (N[I.SHOTD] - GKB_D0) / GKB_DW;
+    if (far > 0) {
+      const l = N[I.LAST], sf = l >= 0 && team[l] !== k ? clamp(1 + GKB_S * (ab[l * NAB + AB.SHT] - 10), 0.5, 1.7) : 1, gf = clamp(1 - GKB_G * gh, 0.5, 1.6); // 撃った人のシュート・GKのハンドリングの差
+      const fr2 = TD2 / (m.rgk[p] * m.rgk[p] + 1e-9), pb = GKB_K * (far > 1 ? 1 : far) * fr2 * clamp(vb / 18, 0.3, 1.3) * sf * gf;
+      if (f4(seed, t, p, 100) < pb) { m.cd[p] = 8; return; } // 触れたが止めきれない（ボールはそのまま進む）
+    }
+  }
   if (shotOn) { N[I.ST + k * ST_N + ST.SAVE]++; m.log.push([t, EV.SAVE, k, p]); N[I.SHOTK] = -1; if (m.cues) cue(m, CUE.RESULT, p, RESC.SAVE); }
   if (vb <= lim && F[F_B + 2] < 2.4) { takeControl(m, p); return; }
   const a = atan2(0, dir) + normal4(seed, t, p, 63) * clamp(0.9 - 0.05 * gh, 0.4, 1.4), v = (2 + 0.4 * vb) * clamp(1 - 0.03 * gh, 0.7, 1.3); // フィールドの側へ、ばらつきながらはじく
@@ -902,6 +914,7 @@ function looseTouch(m) {
   }
   if (best < 0) return;
   if (m.cues && shk >= 0 && team[best] !== shk && slot[best] !== 0 && nt !== 3) { if (m.trt[best] & TRAIT_BIT.body_block) cueT(m, best, 'body_block', 0, 60); else cue(m, CUE.RESULT, best, RESC.BLOCK); } // シュートを体で止めた
+  TD2 = bd;
   if (nt === 3) aerialDuel(m, nc); else onTouch(m, best);
 }
 

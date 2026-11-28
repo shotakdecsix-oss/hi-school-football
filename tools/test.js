@@ -1548,6 +1548,7 @@ await test('offside: オフサイド — 蹴られた瞬間にボールと後ろ
   const m = mk(5, OPT), { N, px, py } = m;
   while (m.t < 400) stepMatch(m);
   const dir = dirOf(N, 0), line = offsideLine(m, 0);
+  for (let q = 0; q < 11; q++) if (q !== 2 && q !== 3 && q !== 4) { px[q] = (line - 30) * dir; py[q] = 20; } // 他の味方は遠く（その時点の配置に左右されない）
   px[3] = (line + 3) * dir; py[3] = 5; // オフサイドの位置の味方
   px[4] = (line - 2) * dir; py[4] = -5; // オンサイドの味方
   px[2] = (line - 10) * dir; py[2] = 0; // 蹴る人
@@ -1583,7 +1584,7 @@ await test('offside2: オフサイド（v45）— 相手のシュートへの接
   const m = mk(5, OPT), { N, px, py, F } = m;
   while (m.t < 400) stepMatch(m);
   const dir = dirOf(N, 0), line = offsideLine(m, 0);
-  const setup = () => { N[I.OFFM] = 0; N[I.OFFP] = 0; N[I.KICKT] = m.t; N[I.SHOTK] = -1; F[F_B] = (line - 10) * dir; px[2] = F[F_B]; py[2] = 0; px[4] = (line - 2) * dir; py[4] = -5; px[3] = (line + 3) * dir; py[3] = 5; };
+  const setup = () => { for (let q = 0; q < 11; q++) if (q !== 2 && q !== 3 && q !== 4) { px[q] = (line - 30) * dir; py[q] = 20; } N[I.OFFM] = 0; N[I.OFFP] = 0; N[I.KICKT] = m.t; N[I.SHOTK] = -1; F[F_B] = (line - 10) * dir; px[2] = F[F_B]; py[2] = 0; px[4] = (line - 2) * dir; py[4] = -5; px[3] = (line + 3) * dir; py[3] = 5; };
   setup(); setOffsideMask(m, 2, 0); N[I.SHOTK] = 0; N[I.SHOTT] = m.t - 5; markTouch(m, 15, m.t); // 外野手に当たっただけ（シュートの飛行中）
   assert.ok(N[I.OFFM] !== 0, 'シュートが相手の外野手に当たっただけでは解除しない');
   markTouch(m, 11, m.t); assert.equal(N[I.OFFM], 0, '相手GKが触れたら解除');

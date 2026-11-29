@@ -242,7 +242,8 @@ export function matchRecord(result) {
   for (const t of input.teams) for (const p of [...t.players, ...t.bench]) { delete p.bySlot; delete p.pos; }
   return { seed: input.seed, engine: result.engine, check: result.check,
     input: { lineups: input.teams.map(({ tactics, ...team }) => team), tactics: input.teams.map(t => t.tactics),
-      changes: input.changes.map(({ t, ...action }) => [t, action]), rules: input.rules },
+      changes: input.changes.map(({ t, ...action }) => [t, action]), rules: input.rules,
+      ...(input.importance !== undefined ? { importance: input.importance } : {}) }, // 試合の重要度（気質の特性に効く。無いと再生で digest がずれる）
     // JSONは-0を0にする。保存前から揃え、生ログや試合計算には触れない。
     sum: { ev: result.events.map(e => e.map(n=>n===0?0:n)), st: { shots: result.shots, passes: null, possession: null }, pl: [] },
     ...(result.stats ? { stats: result.stats } : {}) }; // 試合後データ（任意項目。古い記録には無い）
@@ -257,7 +258,8 @@ export function replayInput(record) {
   if (!Array.isArray(input?.lineups) || !Array.isArray(input.tactics) || !Array.isArray(input.changes) ||
       input.changes.some(c => !Array.isArray(c) || c.length !== 2 || !c[1] || typeof c[1] !== 'object')) return null;
   return { seed: record.own.seed, teams: input.lineups.map((t, i) => ({ ...t, tactics: input.tactics[i] })),
-    changes: input.changes.map(([t, action]) => ({ ...action, t })), rules: input.rules };
+    changes: input.changes.map(([t, action]) => ({ ...action, t })), rules: input.rules,
+    ...(input.importance !== undefined ? { importance: input.importance } : {}) };
 }
 export function officialPlayerStats(state,year=null) {
   const totals=new Map();

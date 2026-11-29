@@ -89,6 +89,19 @@ const awaySession = prepareOfficial(awayState,baseSetup(awayState),away.id);
 const mapped = completeOfficial(awayState,awaySession,{...result,input:awaySession.input,score:[3,1]});
 assert.equal(mapped.matches[away.id].res.h,1); assert.equal(mapped.matches[away.id].res.a,3);
 console.log('OK 実エンジン公式戦→保存読込→digest再生一致・二重保存拒否・アウェイ結果の向き');
+// 回帰: 試合の重要度（importance）を保存し忘れて、重要度が0.5を超える試合の再生が保存時とずれた。重要度が高い公式戦・途中の交代と戦術変更つきで保存→再生が一致する。
+for (const f of Object.values(before.matches).filter(m => isOwnMatch(before,m)).sort((a,b) => a.day-b.day).slice(4,8)) {
+  const w = structuredClone(before); w.clock.day = f.day;
+  const s2 = prepareOfficial(w,baseSetup(w),f.id), m2 = new MatchSession(s2.input);
+  if (f.day % 2) { m2.advance(20*60*20); m2.tactics({...s2.input.teams[0].tactics,press:1}); m2.substitute(9,0); }
+  m2.advance(Infinity);
+  const done = deserialize(serialize(completeOfficial(w,s2,m2.result()))).matches[f.id];
+  assert.equal(replayInput(done).importance,s2.input.importance);
+  const r2 = new MatchSession(replayInput(done)); r2.advance(Infinity);
+  assert.equal(r2.result().check,done.own.check,`再生がずれた ${f.id} 重要度 ${s2.input.importance}`);
+}
+console.log('OK 重要度の高い公式戦・交代と戦術変更つきでも保存→再生のdigestが一致');
+
 
 const rookie = Object.values(before.matches).find(m => before.comps[m.comp].code === 'rookie' && isOwnMatch(before,m));
 const rookieState = structuredClone(before); rookieState.clock.day = rookie.day;

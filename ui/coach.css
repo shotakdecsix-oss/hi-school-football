@@ -495,3 +495,6 @@ button,select {font-size:11px;}
 .personal-groups button[aria-pressed=true] {background:var(--t0,#ffcf33);color:#1a1a1a;}
 .personal-picker {display:flex;flex-wrap:wrap;gap:4px;} .personal-picker button {min-height:44px;min-width:44px;padding:2px 8px;font-size:11px;}
 .personal-picker button[aria-selected=true] {outline:2px solid var(--t0,#ffcf33);} .personal-picker .has-instr i {color:var(--t0,#ffcf33);font-style:normal;}
+
+.week-change h3 {font-size:13px;margin:4px 0;} .week-change h3 small {font-weight:400;color:var(--t23,#9fb3a6);font-size:10px;}
+.week-change ul {list-style:none;margin:0 0 6px;padding:0;display:grid;gap:3px;} .week-change li {display:flex;align-items:center;gap:6px;font-size:11px;} .week-change li span {color:var(--t0,#ffcf33);}

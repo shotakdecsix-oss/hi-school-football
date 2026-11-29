@@ -8,9 +8,10 @@ export const effectArrow=factor=>{
   const amount=Math.abs(Math.round((factor-1)*100));
   return amount<1?'→':(factor>1?'⬆️':'⬇️').repeat(amount>=25?3:amount>=10?2:1);
 };
+import {moodNote} from '../sim/personality.js';
 export function MoodReadout({player,day}) {
-  const mood=playerMood(player,day);
-  return html`<div class="player-mood"><p>モチベーション <b>${motivationLabel(mood.motivation)}</b></p>
+  const mood=playerMood(player,day),note=moodNote(player,day);
+  return html`<div class="player-mood"><p class="mood-line"><b>${note.name}</b> ${note.line}${note.tip?html` <small>${note.tip.text}</small>`:null}</p><p>モチベーション <b>${motivationLabel(mood.motivation)}</b></p>
     <p>不満 <b>${dissatisfactionLabel(mood.dissatisfied)}</b></p>
     ${mood.concerns.length?html`<ul>${mood.concerns.map(c=>html`<li>${c.label}</li>`)}</ul>`:html`<p>不満はありません。</p>`}
     ${mood.driveDays?html`<p><strong>奮起中 · 残り${mood.driveDays}日</strong></p>`:null}

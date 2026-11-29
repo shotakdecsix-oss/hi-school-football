@@ -155,6 +155,7 @@ await import('./compEnd.js');
 await import('./springCamp.js');
 await import('./finance.js');
 await import('./equipment.js');
+await import('./diag.js');
 await import('./traits.js');
 await import('./playerLabel.js');
 await import('./matchMotion.js');

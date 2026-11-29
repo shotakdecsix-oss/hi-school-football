@@ -1,6 +1,7 @@
 // 学校の格（0〜100。school.rep.std）。新入部員の質（勧誘候補・一般入部）が連動する。方針は SHO の指示（2026-11-22）。
 // 開始時は 弱小 0・標準 50・強豪 100。毎年度末に、その年の大会の成績へ向けて少しずつ動く（上がるのは遅く、下がるのはもっと遅い）。
 import { seasonCompetitions } from './competitions.js';
+import { profileOfState } from './seasonProfile.js';
 
 import { STANDING_ANCHOR } from './startConditions.js';
 export { STANDING_ANCHOR };
@@ -23,18 +24,31 @@ export function intakeOf(state, kind) {
   return { thr: a.map((v, i) => +(v + (b[i] - v) * w).toFixed(3)), shift: lowStartOn(state) ? +(SHIFT_MAX * Math.max(0, 1 - x / 50)).toFixed(2) : 0 };
 }
 
-// その年度の自校の成績（0〜100）。カップ: 勝ち上がった回戦／全回戦（優勝は 100）、リーグ: 順位。参加した大会の平均。
+// その年度の自校の成績（0〜100）。v2（2026-11-29 SHO決定 C案）:
+//  リーグ（重み 0.7）: 段（K1〜K6）を通した順位。K1 首位 100〜最下段の最下位 0 を段ごとに等間隔（段のあるリーグだけ。無ければ従来の組内順位）
+//  カップ（重み 0.3）: 勝ち上がった回戦／全回戦の平方根（優勝は 100）。参加したカップの平均
+//  どちらか片方だけ参加ならその点。昔の式（等分の平均）は 50 の学校が昇格して 2 位でも下がっていた（docs/design/gd-observe-2026-11-29.md）。
+export const W_LEAGUE = 0.7;
+export function leagueScore(c, own, tiers) {
+  const n = c.table.length, i = c.table.findIndex(r => r[0] === own);
+  if (i < 0 || n < 2) return null;
+  const pos = i / (n - 1);
+  return Number.isInteger(c.tier) && tiers > 1 ? 100 * (1 - (c.tier + pos) / tiers) : 100 * (1 - pos);
+}
+export const cupScore = (won, total) => Math.min(99, 100 * Math.sqrt(Math.max(0, won) / Math.max(1, total)));
 export function seasonScore(state, year) {
-  const own = state.ownSchool, vals = [];
+  const own = state.ownSchool, lg = [], cups = [], tiers = profileOfState(state)?.tiers?.length || 0;
   for (const c of seasonCompetitions(state, year)) {
     if (!c.teams.includes(own)) continue;
-    if (c.kind === 'league') { const n = c.table.length, i = c.table.findIndex(r => r[0] === own); if (i >= 0 && n > 1) vals.push(100 * (1 - i / (n - 1))); continue; }
-    if (c.champion === own) { vals.push(100); continue; }
+    if (c.kind === 'league') { const v = leagueScore(c, own, tiers); if (v !== null) lg.push(v); continue; }
+    if (c.champion === own) { cups.push(100); continue; }
     const total = Math.max(1, Math.ceil(Math.log2(Math.max(2, c.teams.length)))), won = Object.values(state.matches)
       .filter(m => m.comp === c.id && m.res && (m.home === own || m.away === own) && (m.home === own ? m.res.h > m.res.a || (m.res.h === m.res.a && m.res.pk && m.res.pk[0] > m.res.pk[1]) : m.res.a > m.res.h || (m.res.h === m.res.a && m.res.pk && m.res.pk[1] > m.res.pk[0]))).length;
-    vals.push(Math.min(99, 100 * won / total));
+    cups.push(cupScore(won, total));
   }
-  return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+  const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  if (lg.length && cups.length) return W_LEAGUE * avg(lg) + (1 - W_LEAGUE) * avg(cups);
+  return lg.length ? avg(lg) : cups.length ? avg(cups) : null;
 }
 // 年度末に格を更新する（state を直接書く。呼ぶ側が複製している）。
 export function updateStanding(state, year) {

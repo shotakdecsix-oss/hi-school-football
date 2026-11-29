@@ -70,9 +70,10 @@ export function reviewPlayerMood(player,day,{teamPlayed,minutes}) {
   const drift=Math.sign(50-motivation)*Math.min(trait(player,'stab')>=60?1:trait(player,'stab')<40?3:2,Math.abs(50-motivation));
   cond.morale=clamp(motivation+drift-Math.floor(dissatisfied/(15+trait(player,'stab')/5)));
 }
+export const MOOD_TRAIN=.008; // 士気 1 点あたりの練習の効きの増減（調整: docs/design/gd-balance-2026-11-29.md）
 export function moodTrainingFactor(player,day) {
   const {motivation,dissatisfied,driveDays}=playerMood(player,day);
-  return (1+(motivation-50)*.003-dissatisfied*.001)*(driveDays>0?1.2:1);
+  return (1+(motivation-50)*MOOD_TRAIN-dissatisfied*.001)*(driveDays>0?1.2:1);
 }
 export function moodMatchFactor(player) {
   const {motivation,dissatisfied}=playerMood(player,0);

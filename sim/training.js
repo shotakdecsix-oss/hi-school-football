@@ -64,6 +64,8 @@ export function upgradeTrainingPlans(state) {
   return state;
 }
 const zeroes = () => Array(NAB).fill(0);
+export const MANAGER_FOCUS=1.3; // 「おすすめ」の枠では、自分の重点を決めていない選手の短所3つに、重点の加点のこの割合を足す
+export const FOCUS_EXTRA=320; // 重点（短所を鍛える・長所を伸ばす・能力の軸）の加点。重点の能力の数で割る（調整: docs/design/gd-balance-2026-11-29.md）
 
 export function initializeTraining(state) {
   const t = state.club.training;
@@ -176,7 +178,7 @@ export function processTrainingDay(state,day) {
     t.ratingSnapshot=squadRatings(ownPlayers(state));
     if(state.meta.schemaVersion>=16)t.ratingModel=state.meta.schemaVersion;
   }
-  const parts=sessions(entry);
+  const parts=sessions(entry),guided=sessions(planForDay(state,day)).map(e=>e.menu==='manager');
   const restIds=new Set(individualRestPlayers(state,entry,day).map(p=>p.id));
   const participants=[],cohIds=[];
   for(const part of parts)t.weekLog[part.menu]=(t.weekLog[part.menu]||0)+.5;
@@ -190,13 +192,13 @@ export function processTrainingDay(state,day) {
       if(state.meta.schemaVersion>=18)recordTraitTraining(p,parts,day);
       cohIds.push(p.id);
       const quality=trainingFatigueFactor(cond.fatigue)*moodTrainingFactor(p,day), work=.5+p.pers.work/100;
-      const focus=focusKeys(p.play.focus,p).map(key=>AB[key]);
+      const focus=focusKeys(p.play.focus,p).map(key=>AB[key]),guide=focus.length||!guided.some(Boolean)?[]:focusKeys('weakness',p).map(key=>AB[key]);
       const keeper=primaryPosition(p)==='GK',instruction=cond.instruction?.until>day?cond.instruction.ability:-1;
       for(let k=0;k<NAB;k++) {
         const cap=Math.max(t.baseline[p.id][k],abilityCeiling(p,k)),room=clamp((cap-p.play.ab[k])/(p.play.development?45:30),0,1.25);
         const timing=developmentRate(p,k);
-        const weight=parts.reduce((sum,e)=>{
-          const extra=focus.includes(k)&&e.menu!=='rest'&&e.menu!=='camp'?48/focus.length:0;
+        const weight=parts.reduce((sum,e,pi)=>{
+          const extra=e.menu==='rest'||e.menu==='camp'?0:focus.includes(k)?FOCUS_EXTRA/focus.length:guided[pi]&&guide.includes(k)?MANAGER_FOCUS*FOCUS_EXTRA/guide.length:0;
           const training=e.menu!=='rest';
           const foundation=state.meta.schemaVersion>=16&&training&&applicableAbility(keeper,k)?42:0;
           const individual=training&&k===instruction?65:0;

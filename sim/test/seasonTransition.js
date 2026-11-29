@@ -103,6 +103,19 @@ match.advance(Infinity);const finished=completeOfficial(playable,official,match.
 assert.equal(finished.comps[finished.matches[official.id].comp].season,2027);
 console.log('OK 新入生を含む翌年度チームで公式戦を完了し保存できる');
 
+// 年度目標: 年度更新で最終判定・報酬が一度だけ確定し、目標なしの更新と予算の差が報酬額に一致する
+{const {chooseGoal,goalOptions,syncCoach}=await import('../coach.js');
+ let g0=syncCoach(createSeason(newGame(7)));const plain=finishYear(structuredClone(g0));
+ g0=chooseGoal(g0,goalOptions(g0)[1].level);g0.club.coach.goal.extras=[{id:'goals',kind:'goals',target:{perMatch:0},baseline:0,startDay:0,deadlineDay:99999999}];
+ const endG=finishYear(g0),a=startNextSeason(endG),b=startNextSeason(plain),rec=a.archive.records['goal:2026'];
+ assert.ok(rec.final&&rec.final.extras[0].status==='achieved'&&rec.final.paid);assert.equal(a.club.coach.goal,null);
+ assert.equal(rec.final.reward.amount,Math.min(rec.final.reward.cap,rec.final.reward.items.reduce((n,i)=>n+i.amount,0)));
+ assert.ok(rec.final.reward.items.some(i=>i.what==='物語の目標'));
+ assert.equal(a.club.finance.budget-b.club.finance.budget,rec.final.reward.amount);
+ assert.ok(!('goal:2026' in b.archive.records));
+ assert.deepEqual(deserialize(serialize(a)),a);assert.deepEqual(checkState(a),[]);}
+console.log('OK 年度目標: 年度更新で最終判定・報酬が一度だけ確定');
+
 // UI確認用。通常のテストではファイルを作らない。
 if(process.argv.includes('--fixture')){
   const index=process.argv.indexOf('--fixture'),target=process.argv[index+1];

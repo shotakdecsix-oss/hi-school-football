@@ -1,6 +1,7 @@
 import {html} from './vendor/preact-htm.js';
 import {PlayerLabel,LabelHelpLink} from './playerLabel.js';
-import {previewOpponent} from '../sim/competitions.js';
+import {previewOpponent,opponentId} from '../sim/competitions.js';
+import {rivalOf,rivalSummary} from '../sim/rivals.js';
 
 // 試合前の「対戦相手」の情報。能力値や隠し値は出さず、選手評・特性・武器の見える範囲だけを出す。
 export function opponentPlayer(p) {
@@ -8,9 +9,10 @@ export function opponentPlayer(p) {
 }
 export function OpponentInfo({state,fixture}) {
   if(!fixture)return null;
-  const info=previewOpponent(state,fixture);
+  const info=previewOpponent(state,fixture),opp=opponentId(state,fixture),rv=rivalOf(state),isRv=rv?.id===opp;
   return html`<section class="opponent-info" aria-label="対戦相手の情報">
-    <h3>対戦相手の情報</h3>
+    <h3>対戦相手の情報${isRv?html` <span class="rival-badge">ライバル</span>`:null}</h3>
+    ${isRv?html`<p class="rival-note">${rivalSummary(state,opp)}。接戦・再戦・番狂わせの記録から決まったライバルです。</p>`:null}
     <p class="opponent-tactics"><b>陣形</b> ${info.formation} <b>スタイル</b> ${info.styleName}</p>
     <p class="opponent-instr"><b>主な指示</b> ${info.notes.length?info.notes.map(n=>html`<span class="opponent-instr-item">${n.name}：${n.text}</span>`):'すべて標準'}</p>
     <small class="muted">相手校ごとに決まった戦い方です（毎年同じ）。能力値は見えません。</small>

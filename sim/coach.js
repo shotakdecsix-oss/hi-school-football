@@ -157,7 +157,9 @@ export function reachOptions(state) {
 }
 export function chooseGoal(state,level) {
   const goal=[...goalOptions(state),...reachOptions(state)].find(o=>o.level===level);if(!goal)throw new Error('目標を選んでください');
-  const next=structuredClone(state);next.club.coach.goal=goal;return next;
+  const next=structuredClone(state),old=next.club.coach.goal;
+  if(old&&old.year===goal.year)for(const k of ['extras','revision','notified'])if(old[k]!==undefined)goal[k]=old[k]; // 結果の目標を選び直しても、追加目標は残す
+  next.club.coach.goal=goal;return next;
 }
 export function goalProgress(state,target) { return judgeTarget(state,target).text; }
 export function validateCoach(state) {

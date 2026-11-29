@@ -7,6 +7,8 @@ import {matchPlayerStats} from './training.js';
 import {abilityCeiling} from './youthAbility.js';
 import {injured} from './injuries.js';
 import {AB} from '../engine/abil.js';
+import {FINANCE} from './finance.js';
+import {rivalOf} from './rivals.js';
 import {ABILITY_LABELS} from '../ui/abilityLabels.js';
 
 export const MIN_SENIOR_MIN=5;      // 3年生全員出場: 公式戦の通算出場分
@@ -14,7 +16,7 @@ export const SCOUT_COUNT=2;         // 視察する候補の人数
 export const GOAL_STEP=.3;          // 得点力: 前年度平均からの上乗せ
 export const MIN_BASE_MATCHES=5;    // 前年度の比較に要る公式戦数
 export const MIN_JUDGE_MATCHES=4;   // 年度末の判定に要る公式戦数（得点・出場）
-export const EXTRA_KINDS=['seniors','grow','scout','goals'];
+export const EXTRA_KINDS=['seniors','grow','scout','goals','rival'];
 const seasonOf=state=>calendar(state.clock.day).season;
 export const officialOwn=(state,from=-Infinity,to=Infinity)=>Object.values(state.matches).filter(m=>isOwnMatch(state,m)&&m.res&&state.comps[m.comp]?.profile&&m.day>=from&&m.day<=to).sort((a,b)=>a.day-b.day);
 
@@ -86,6 +88,11 @@ export function judgeExtra(state,x,final=false) {
     const g=ms.reduce((s,m)=>s+goalsFor(state,m),0),avg=Math.round(g/n*100)/100,ok=avg>=x.target.perMatch&&n>=MIN_JUDGE_MATCHES;
     return {status:ok?'achieved':final?'missed':avg>=x.target.perMatch?'onTrack':'pending',value:avg,total:x.target.perMatch,text:`公式戦${n}試合で1試合平均${avg.toFixed(2)}得点（目標${x.target.perMatch.toFixed(1)}）`,reason:'公式戦の得点（PK戦・練習試合を除く）'};
   }
+  if(x.kind==='rival'){
+    const name=state.schools[x.target.school]?.name||'ライバル',vs=ms.filter(m=>(m.home===x.target.school||m.away===x.target.school)),won=vs.some(m=>winnerOf(m)===state.ownSchool);
+    if(!state.schools[x.target.school])return {status:'void',text:'相手校がなくなったため対象外'};
+    return {status:won?'achieved':!vs.length?(final?'void':'pending'):final?'missed':'pending',value:vs.length,total:1,text:vs.length?`${name}と公式戦${vs.length}回 · ${won?'勝利':'まだ勝てていない'}`:`${name}とはまだ公式戦で当たっていない`,reason:'公式戦の対戦記録（練習試合は数えない）'};
+  }
   return {status:'void',text:'不明な目標'};
 }
 function played(state,ms,id){let min=0;for(const m of ms){const s=ownMatchPlayers(state,m).get(id);if(s)min+=s.min;}return min;}
@@ -106,6 +113,8 @@ export function extraCandidates(state) {
   const positions=[...new Set(seniors.map(primaryPosition))];
   if(positions.length)out.push({id:'scout',kind:'scout',title:`来年の穴を埋める候補を${SCOUT_COUNT}人視察`,speaker:SPOKEN.scout[0],line:SPOKEN.scout[1],
     target:{positions,n:SCOUT_COUNT},baseline:{},startDay:day,deadlineDay:end,note:`引退する3年生のポジション（${positions.join('・')}）の候補が対象。視察は10月〜3月。再視察は数えません。`});
+  const rv=rivalOf(state);
+  if(rv&&state.schools[rv.id])out.push({id:'rival',kind:'rival',title:`ライバル${state.schools[rv.id].name}に勝つ（公式戦）`,speaker:'ライバルを知る部員',line:`${state.schools[rv.id].name}にだけは負けたくない。`,target:{school:rv.id},baseline:null,startDay:day,deadlineDay:end,note:'直近2年度の公式戦の対戦から決まったライバルです。公式戦で当たって勝てば達成。当たらなければ対象外で、減点はありません。'});
   const base=officialAverageGoals(state,seasonOf(state)-1);
   if(base){const perMatch=Math.round((base.avg+GOAL_STEP)*10)/10;
     out.push({id:'goals',kind:'goals',title:'公式戦の得点力を上げる',speaker:SPOKEN.goals[0],line:SPOKEN.goals[1],target:{perMatch},baseline:Math.round(base.avg*100)/100,startDay:day,deadlineDay:end,note:`前年度は公式戦${base.n}試合で1試合平均${base.avg.toFixed(2)}得点。目標は${perMatch.toFixed(1)}以上。PK戦・不戦勝・練習試合は数えません。`});}
@@ -124,4 +133,56 @@ export const judgeAll=(state,final=false)=>(state.club.coach?.goal?.extras||[]).
 export function validExtras(goal) {
   const e=goal?.extras;if(e===undefined)return true;
   return Array.isArray(e)&&e.length<=1&&e.every(x=>EXTRA_KINDS.includes(x.kind)&&typeof x.id==='string'&&x.target&&Number.isInteger(x.startDay)&&Number.isInteger(x.deadlineDay));
+}
+
+// ---------- 見直し・通知・年度確定（ステップ2） ----------
+export const REVISION_MONTHS=[7,8];
+export const canRevise=state=>{const g=state.club.coach?.goal;return !!g?.extras?.length&&!g.revision&&REVISION_MONTHS.includes(calendar(state.clock.day).month)&&calendar(state.clock.day).season===g.year;};
+// 夏に1回だけ、追加目標を別の候補へ変える。変更前は revision に残す。すでに条件を満たす値への変更は報酬対象外。
+export function reviseExtra(state,id) {
+  if(!canRevise(state))throw new Error('見直せるのは7〜8月に1回だけです');
+  const c=extraCandidates(state).find(x=>x.id===id);if(!c)throw new Error('その目標は選べません');
+  const next=structuredClone(state),g=next.club.coach.goal,old=g.extras[0];
+  const entry={id:c.id,kind:c.kind,target:c.target,baseline:c.baseline,startDay:c.startDay,deadlineDay:c.deadlineDay};
+  const already=['achieved'].includes(judgeExtra(next,entry).status);
+  g.revision={day:state.clock.day,from:old,fromStatus:judgeExtra(state,old).status,to:c.id,noReward:already||old.id===c.id&&false};
+  g.extras=[entry];g.notified=(g.notified||[]).filter(n=>n!==old.id);
+  return next;
+}
+// 達成が確定して、まだ知らせていない追加目標。受信箱・年度総括から見返せるよう、記録は残す。
+export const newlyAchieved=state=>{const g=state.club.coach?.goal;return (g?.extras||[]).filter(x=>judgeExtra(state,x).status==='achieved'&&!(g.notified||[]).includes(x.id));};
+export function markNotified(state) {
+  const ids=newlyAchieved(state).map(x=>x.id);if(!ids.length)return state;
+  const next=structuredClone(state),g=next.club.coach.goal;g.notified=[...(g.notified||[]),...ids];return next;
+}
+// 4月の案内: 今年度の目標を選んでいなければホームに1枚出す（選ばずに進めてもよい）
+export const goalPromptNeeded=state=>{const c=calendar(state.clock.day),g=state.club.coach?.goal;return c.month>=4&&c.month<=6&&!(g&&g.year===c.season&&g.targets?.length);};
+// 年度末の最終判定。3月31日の練習のあと・卒業・進級のリセットより前に呼ぶ。年度キーで一度だけ確定する。
+export function finalizeGoal(state,year) {
+  const g=state.club.coach?.goal;if(!g||state.archive.records[`goal:${year}`]?.final)return null;
+  const result=(g.targets||[]).map(t=>({comp:t.comp,kind:t.kind,value:t.value,...judgeTarget(state,t,true)}));
+  const extras=(g.extras||[]).map(x=>({id:x.id,kind:x.kind,...judgeExtra(state,x,true)}));
+  const record={...structuredClone(g),final:{result,extras,noReward:!!g.revision?.noReward}};
+  record.final.reward=rewardOf(state,record);
+  state.archive.records[`goal:${year}`]=record;return record;
+}
+
+// ---------- 報酬（小額の翌年度予算。未達の減点はない） ----------
+export const REWARD_UNIT=.04;   // 1件あたり: 年間予算の4%（着実の大会目標は半分）
+export const REWARD_CAP=.08;    // 年間の上限: 年間予算の8%
+export function rewardOf(state,record) {
+  const cfg=FINANCE[state.schools[state.ownSchool]?.kind]||FINANCE.public,unit=Math.round(cfg.annual*REWARD_UNIT),cap=Math.round(cfg.annual*REWARD_CAP);
+  const items=[],f=record.final,none={amount:0,cap,items};
+  if(!state.club.finance)return none;
+  const res=f.result.length&&f.result.every(r=>r.status==='achieved');
+  if(res)items.push({what:'結果の目標',amount:record.level===0?Math.round(unit/2):unit});
+  const ex=f.extras.find(e=>e.status==='achieved');
+  if(ex&&!f.noReward)items.push({what:'物語の目標',amount:unit});
+  return {amount:Math.min(cap,items.reduce((s,i)=>s+i.amount,0)),cap,items};
+}
+// 4月の financeMonth のあとに予算へ加算する（年度キーで一度だけ。record.final.paid で二重払いを防ぐ）
+export function payReward(state,year) {
+  const rec=state.archive.records[`goal:${year}`],f=state.club.finance;
+  if(!rec?.final||rec.final.paid||!f)return 0;
+  rec.final.paid=true;f.budget+=rec.final.reward.amount;return rec.final.reward.amount;
 }

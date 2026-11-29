@@ -478,3 +478,15 @@ button,select {font-size:11px;}
 .bench-slot {display:flex;flex-direction:column;gap:2px;min-width:0;}
 .bench-slot .bench-pos {min-height:26px;font-size:11px;padding:0 2px;max-width:100%;}
 .bench-slot>button {flex:1;}
+
+.goal-status {font-style:normal;font-size:9px;padding:1px 6px;border-radius:8px;background:#ffffff1a;margin-left:4px;}
+.goal-achieved .goal-status {background:#4f9d5a;color:#fff;}.goal-onTrack .goal-status {background:#d9a42a;color:#222;}.goal-missed .goal-status,.goal-void .goal-status {background:#7b7b7b;color:#fff;}
+.story-goal h3 {font-size:13px;margin:8px 0 2px;}
+.story-goals {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;}
+.story-goals article,.goal-card {background:var(--t34,#123020);border-radius:8px;padding:8px;display:grid;gap:3px;font-size:10px;}
+.story-goals q {font-size:11px;color:var(--t0,#ffcf33);quotes:"「" "」";}.story-goals h4 {font-size:11px;margin:0;}.story-goals p,.goal-card p {margin:0;font-size:10px;}
+.goal-card header {display:flex;align-items:center;justify-content:space-between;}.goal-card small {color:var(--t23,#9fb3a6);font-size:9px;}
+.goal-celebrate {background:#4f9d5a33;border:1px solid #4f9d5a;border-radius:8px;padding:6px 8px;font-size:11px;display:flex;gap:8px;align-items:center;animation:goalpop .6s ease-out 1;}
+@keyframes goalpop {from{transform:scale(.96);opacity:.3}to{transform:none;opacity:1}}
+.goal-extra-lines {margin-top:6px;font-size:10px;}.goal-extra-lines p {margin:2px 0;}
+.rival-badge{font-size:9px;background:#c2562f;color:#fff;border-radius:8px;padding:1px 6px;vertical-align:middle}.rival-note{font-size:10px;margin:2px 0}

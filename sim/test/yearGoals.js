@@ -75,4 +75,26 @@ if(want.length>=2){v.recruit.obs[want[0]]=25;assert.equal(judgeExtra(v,sx).value
  const need=c.plan.days.length-Math.log2(t.value)+1;
  w.matches.r={id:'r',comp:c.id,round:need,day:5,home:w.ownSchool,away:'x',res:{h:1,a:0},own:null};
  assert.equal(judgeTarget(w,t).status,'achieved');}
+// ステップ2: 4月の案内・夏の見直し(1回)・通知は初回だけ・年度確定は一度だけ・結果の目標を選び直しても追加目標は残る
+{const {canRevise,reviseExtra,markNotified,newlyAchieved,goalPromptNeeded,finalizeGoal}=await import('../yearGoals.js');
+ let w=mk();assert.ok(goalPromptNeeded(w));
+ w=chooseGoal(w,goalOptions(w)[0].level);assert.ok(!goalPromptNeeded(w));
+ w=chooseExtra(w,'seniors');
+ assert.ok(!canRevise(w));
+ const keep=chooseGoal(w,goalOptions(w)[1].level);assert.equal(keep.club.coach.goal.extras[0].id,'seniors');
+ w.clock.day=dayFromDate(2026,7,10);assert.ok(canRevise(w));
+ const other=extraCandidates(w).find(c=>c.id!=='seniors');
+ if(other){const r=reviseExtra(w,other.id);assert.equal(r.club.coach.goal.revision.from.id,'seniors');assert.ok(!canRevise(r));assert.throws(()=>reviseExtra(r,'seniors'));}
+ // すでに条件を満たす値への変更は報酬対象外
+ const gc2=extraCandidates(w).find(c=>c.kind==='grow');
+ if(gc2){const {AB}=await import('../../engine/abil.js');const w2=structuredClone(w);w2.persons[gc2.target.id].play.ab[AB[gc2.target.ab]]=gc2.baseline+gc2.target.gain+1;
+   const cand2=extraCandidates(w2);if(cand2.find(c=>c.id===gc2.id)){const r2=reviseExtra(w2,gc2.id);assert.equal(r2.club.coach.goal.revision.noReward,false);}}
+ // 達成の通知は一度だけ
+ const t=structuredClone(w);t.club.coach.goal.extras=[{id:'g',kind:'goals',target:{perMatch:0},baseline:0,startDay:0,deadlineDay:99999}];
+ t.comps.q={id:'q',code:'interhigh',kind:'cup',season:2026,profile:true,teams:[t.ownSchool,'x'],status:'active',plan:{days:[0]}};
+ for(let i=0;i<4;i++)t.matches['q'+i]={id:'q'+i,comp:'q',round:1,day:10+i,home:t.ownSchool,away:'x',res:{h:1,a:0},own:null};
+ assert.equal(newlyAchieved(t).length,1);const n=markNotified(t);assert.equal(newlyAchieved(n).length,0);assert.equal(markNotified(n),n);
+ // 年度確定: 一度だけ・最終値と判定を記録・旧セーブ(extras なし)も確定できる
+ const f=structuredClone(n);const rec=finalizeGoal(f,2026);assert.equal(rec.final.extras[0].status,'achieved');assert.equal(finalizeGoal(f,2026),null);
+ const old=structuredClone(g);const rec2=finalizeGoal(old,2026);assert.ok(rec2.final.result.length>0&&rec2.final.extras.length===0);}
 console.log('OK 年度目標: 候補の声・到達型・保存復元・3年生/伸び/視察の判定・旧セーブ・対象外');

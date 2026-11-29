@@ -24,5 +24,6 @@ export function normTactics(t) {
     const v = t ? t[d.key] : 0;
     o[d.key] = typeof v === 'number' && v === v ? (v < -1 ? -1 : v > 1 ? 1 : v) : 0;
   }
+  if (t && (t.late === 1 || t.late === 2)) o.late = t.late; // 終盤の戦い方（v50。1=クロージング 2=パワープレー。省略=0=ステイ）
   return o;
 }

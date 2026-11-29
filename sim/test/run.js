@@ -147,7 +147,7 @@ await import('./growthAndScouting.js');
 await import('./worldAbility.js');
 await import('./substitutions.js');
 await import('./engineHandoff.js');
-await import('./v39Handoff.js');
+await import('./v39Handoff.js'); await import('./lateGame.js');
 await import('./v40Handoff.js');
 await import('./injuryManual.js');
 await import('./uiFix3.js');

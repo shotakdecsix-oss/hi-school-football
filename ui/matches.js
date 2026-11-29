@@ -1,4 +1,5 @@
 import {TacticControls,LineupEditor,TenPlayerZones} from './tactics.js';
+import {LATE_SUGGEST_KEY,lateGameTick,lateGameDue,applyLateChoice,lateNotice,lateRemainingMinutes,LatePopup,LateModeBar} from './lateGame.js';
 import {html,useState,useEffect,useRef} from './vendor/preact-htm.js';
 import {normTactics} from '../data/tactics.js';
 import {ENGINE_VERSION} from '../engine/consts.js';
@@ -119,6 +120,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const toggleMax = on => { setMax(on); setSide(false); try { const d = document, el = d.documentElement; if (on) el.requestFullscreen?.().catch(() => {}); else if (d.fullscreenElement) d.exitFullscreen?.().catch(() => {}); } catch {} };
   useEffect(() => { const h = () => { if (!document.fullscreenElement) setMax(false); }; document.addEventListener('fullscreenchange', h); return () => document.removeEventListener('fullscreenchange', h); }, []);
   const [tactics, setTactics] = useState(normTactics(session.input.teams[0].tactics));
+  const [lateOn]=usePreference(LATE_SUGGEST_KEY,true,{valid:v=>typeof v==='boolean'}),[latePop,setLatePop]=useState(false),[lateMode,setLateMode]=useState('stay'),lateShown=useRef(false),latePre=useRef(null); // 終盤の戦い方（提案は1回だけ）
   const [subSlot, setSubSlot] = useState(0), [subBench, setSubBench] = useState(0), [saved, setSaved] = useState(replay);
   const recovering = useRef(false), client = useRef(null), mounted = useRef(false), locked = useRef(true), latest = useRef(null);
   function display(v, celebrate = false) {
@@ -140,6 +142,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
       if(reds.length===1&&reds[0]>0)setZoneGone(reds[0]);
     }
   }
+  useEffect(()=>{if(!view||replay||calc||latePop)return;if(lateGameDue({rules,frame:view.frame,enabled:lateOn,live:true,shown:lateShown.current,finished:view.finished})){lateShown.current=true;setRunning(false);setLatePop(true);}},[view?.frame.t]);
   useEffect(()=>{if(!banner)return;const t=setTimeout(()=>setBanner(''),3500);return()=>clearTimeout(t);},[banner]);
   useEffect(()=>{if(!goalQueue.length)return;const t=setTimeout(()=>setGoalQueue(q=>q.slice(1)),2200);return()=>clearTimeout(t);},[goalQueue[0]]);
   useEffect(()=>{if(!view?.finished||resultSeen.current||replay||record||!resultAnim)return;resultSeen.current=true;const c=resultCue(session.resultInfo,view.frame.score,view.frame.pk);if(c)setResultShown(c);},[view?.finished]);
@@ -196,10 +199,11 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     if (!running || !view || view.finished) return;
     const timer = setTimeout(async () => {
       const t = view.frame.t, target = minute !== '' ? matchTargetTick(rules,view.frame,+minute) : Infinity;
-      const until = Math.min(t + Math.max(1, Math.round(speed * HZ / 20)), target > t ? target : Infinity);
+      const lateT=!replay&&lateOn&&!lateShown.current&&!calc?lateGameTick(rules,view.frame):null, stopT=lateT!==null&&lateT>t?Math.min(target,lateT):target; // 提案の時刻で止める
+      const until = Math.min(t + Math.max(1, Math.round(speed * HZ / 20)), stopT > t ? stopT : Infinity);
       const liveStops={...stops,ownRed:!replay,ownInjury:!replay};
-      const v = autoWatch?await request('watch',{speed,chanceSpeed,target,stops:liveStops,trail:mode3d?16:0},'',true):await request('advance', { until, stops:liveStops, trail:mode3d?16:0 },'',true);
-      if (v && (v.stopped || v.finished || v.frame.t === target)) {
+      const v = autoWatch?await request('watch',{speed,chanceSpeed,target:stopT,stops:liveStops,trail:mode3d?16:0},'',true):await request('advance', { until, stops:liveStops, trail:mode3d?16:0 },'',true);
+      if (v && (v.stopped || v.finished || v.frame.t === target || v.frame.t === stopT)) {
         setRunning(false); setStatus(v.finished ? '試合終了' : v.stopped === EVENT.CARD ? '自校の選手が退場しました。外野手1人の退場時は配置を変更できます。' : v.stopped === EVENT.HALF ? 'ハーフタイム。交代・指示を変更できます。' : '区切りで停止しました。');
         if (v.frame.t === target) setMinute('');
       }
@@ -256,6 +260,17 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     const v = await request('sub', { slot: s.slot, bench: s.bench }, '交代を予約しました。次の中断で入ります。');
     if (v && was) { setRunning(true); setStatus('観戦中'); }
   }
+  async function chooseLate(id){
+    setLatePop(false);
+    const r=applyLateChoice({current:tactics,pre:latePre.current,id}),was=latePop;
+    if(r.changed){
+      for(let i=0;i<30&&locked.current;i++)await new Promise(x=>setTimeout(x,100));
+      const v=await request('tactics',{tactics:r.tactics},lateNotice(id));
+      if(!v){if(was)setRunning(true);return;}
+      latePre.current=r.pre;setTactics(r.tactics);setLateMode(id);setBanner(lateNotice(id));
+    } else setLateMode(id);
+    if(was)setRunning(true);
+  }
   const canIntervene = !!view && !running && !busy && !view.finished && f.half !== 5 && !replay;
   const clock=f?matchClockLong(rules,view.events,f.t,f):'―';
   const names=[session.homeName||'自校',session.awayName||'相手'];
@@ -281,6 +296,8 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
       ${max&&f?html`<div class="pitch-max-bar"><strong class="named-score"><span class="score-school" title=${names[0]}>${names[0]}</span><span>${score[0]} - ${score[1]}</span><span class="score-school" title=${names[1]}>${names[1]}</span></strong><small>${clock}</small>${view&&!view.finished?html`<button class="primary" disabled=${busy&&!running&&!loopBusy} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running?'⏸ 止める':'▶ 再開'}</button>${!replay?html`<button onClick=${()=>openSide('交代')}>交代</button>`:null}<button class="bar-more" aria-label="操作メニュー" aria-expanded=${barMenu} onClick=${()=>setBarMenu(m=>!m)}>☰</button>
         <div class=${`bar-menu${barMenu?' open':''}`} role="menu" onClick=${()=>setBarMenu(false)}><label>速度 <select aria-label="再生速度" value=${speed} onClick=${e=>e.stopPropagation()} onChange=${e => {setSpeed(+e.currentTarget.value);setBarMenu(false);}}>${[1, 2, 5, 10, 30, 60, 180, 600].map(n => html`<option value=${n}>×${n}</option>`)}</select></label>${!replay?html`<button onClick=${()=>openSide('指示')}>指示</button>`:null}<button onClick=${()=>openSide('実況')}>実況</button><button aria-label="スタッツ" onClick=${()=>{setPanel('スタッツ');setSide(s=>panel==='スタッツ'?!s:true);}}>📊 スタッツ</button><button disabled=${busy} onClick=${finishCalculation}>⏭ 終了まで</button></div>`:null}${view?.finished?html`${!saved?html`<button class="primary" disabled=${busy} onClick=${saveResult}>結果を保存</button>`:null}${saved?html`<button disabled=${busy} onClick=${() => { setRunning(false); onClose(saved || replay); }}>戻る</button>`:null}`:null}</div>`:null}
       ${suggestion?html`<${FatigueBubble} suggestion=${suggestion} view=${view} persons=${persons} busy=${busy&&!running} onAccept=${acceptSuggestion} onLater=${s=>setDismissed(d=>({...d,[s.outId]:f.t}))}/>`:null}
+      ${latePop&&view?html`<${LatePopup} diff=${f.score[0]-f.score[1]} remaining=${lateRemainingMinutes(f)} onChoose=${chooseLate}/>`:null}
+      ${lateMode!=='stay'?html`<div class="late-chip">終盤: ${lateMode==='closing'?'クロージング':'パワープレー'}</div>`:null}
       ${banner?html`<div class="period-banner" role="status">${banner}</div>`:null}
       ${f&&view&&(f.half===5||view.events.some(e=>e[1]===9&&e[0]<=f.t))?html`<${PkBoard} events=${view.events} tick=${f.t} names=${names} colors=${session.colors}/>`:null}
       ${f?.own >= 0 ? html`<div class="ball-holder">ボール保持：${view.players[Math.floor(f.own / 11)][f.own % 11].no} ${view.players[Math.floor(f.own / 11)][f.own % 11].name}</div>` : null}
@@ -292,7 +309,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
       <div class=${`match-panel${panel==='交代'?' sub-panel':''}`}>
       ${panel === 'スタッツ' ? (view&&!replay ? html`<${LiveStats} load=${()=>client.current.send('stats')} tick=${f?.t} finished=${view.finished} input=${view.input} names=${names} persons=${persons}/>` : html`<p class="muted">スタッツは試合中・直後に見られます（保存済みの試合は「試合後データ」）。</p>`) : panel === '体力' ? html`<${MatchFitness} view=${view} persons=${persons} onChoose=${slot=>{setRunning(false);setSubSlot(slot);setPanel('交代');}}/>` : panel === '実況' ? html`<p>シュート ${shots[0]} - ${shots[1]} · xG ${xg.map(n=>n===null?'―':n.toFixed(2)).join(' - ')}</p><p class="muted">パス・保持率：未確認</p>
         <ol class="commentary">${(view ? log : commentary(session.input, record?.own.sum.ev || [])).slice().reverse().map(e => html`<li class=${e.type === EVENT.GOAL ? 'notice' : ''}><time>${matchTimeLabel(rules,view?.events||record?.own.sum.ev||[],e.t)}</time> ${e.text}</li>`)}</ol>` : panel === '指示' ? html`
-          <button disabled=${!canIntervene||redSlots.length!==1||redSlots[0]===0} onClick=${()=>setZoneGone(redSlots[0])}>退場後の配置を変更</button><p class="muted">外野手1人の退場時に配置を編集できます。GK・複数退場の個別配置は未対応です。</p><p class="muted">停止中に変更して適用します。PK戦中の変更はできません。試合中の陣形変更は後で追加します。</p><${TacticControls} value=${tactics} disabled=${!canIntervene} onChange=${setTactics} /><button class="primary" disabled=${!canIntervene} onClick=${() => request('tactics', { tactics }, 'チーム指示を変更しました')}>指示を適用</button>` : panel === '交代' ? html`
+          <button disabled=${!canIntervene||redSlots.length!==1||redSlots[0]===0} onClick=${()=>setZoneGone(redSlots[0])}>退場後の配置を変更</button><p class="muted">外野手1人の退場時に配置を編集できます。GK・複数退場の個別配置は未対応です。</p><p class="muted">停止中に変更して適用します。PK戦中の変更はできません。試合中の陣形変更は後で追加します。</p><${LateModeBar} mode=${lateMode} disabled=${!canIntervene||!view||f?.half===5||view.finished} onChoose=${chooseLate}/><${TacticControls} value=${tactics} disabled=${!canIntervene} onChange=${setTactics} /><button class="primary" disabled=${!canIntervene} onClick=${() => request('tactics', { tactics }, 'チーム指示を変更しました')}>指示を適用</button>` : panel === '交代' ? html`
           <${SubstitutionPanel} session=${session} view=${view} persons=${persons} ratings=${ratings} stats=${stats} slot=${subSlot} bench=${subBench} onSlot=${setSubSlot} onBench=${setSubBench} onReserve=${(slot, bench) => request('sub', { slot, bench }, '交代を予約しました。次の中断で入ります。')} onDone=${() => { setPanel('実況'); setSide(false); setRunning(true); setStatus('観戦中'); }} canIntervene=${canIntervene} onBack=${() => { setPanel('実況'); setSide(false); }} error=${error}/>` : html`
           <label class="stop-row"><input type="checkbox" checked=${autoWatch} onChange=${e=>setAutoWatch(e.currentTarget.checked)}/>チャンスだけ低速</label><label>チャンス速度<select aria-label="チャンス速度" value=${chanceSpeed} onChange=${e=>setChanceSpeed(+e.currentTarget.value)}><option value="1">×1</option><option value="2">×2</option></select></label><p class="muted">シュート・PKの3秒前から2秒後を低速で観戦します。通常の速さは上の倍率で設定。</p><p>自動停止する場面</p>${[[EVENT.GOAL, 'ゴール'], [EVENT.SHOT, 'シュート'], [EVENT.HALF, 'ハーフタイム']].map(([id, text]) => html`<label class="stop-row"><input type="checkbox" checked=${!!stops[id]} onChange=${e => setStops({ ...stops, [id]: e.currentTarget.checked })} />${text}</label>`)}
           <label>指定時間（分）<select aria-label="指定時間（分）" value=${minute} onChange=${e=>setMinute(e.currentTarget.value)}><option value="">指定なし</option>${Array.from({length:Math.floor(maxMinute/5)},(_,i)=>(i+1)*5).map(n=>html`<option value=${String(n)} disabled=${!!f&&matchTargetTick(rules,f,n)<=f.t}>${n}分</option>`)}</select></label><p class="muted">表示時計の指定分で停止します。前の区間の追加時間は含めません。</p>`}

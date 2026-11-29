@@ -1,6 +1,7 @@
 import {calendar,dayFromDate} from './clock.js';
 import {ownPlayers,roleScore,isActivePlayer,primaryPosition,POSITIONS} from './players.js';
 import {baseSetup} from './friendly.js';
+import {validExtras,judgeTarget} from './yearGoals.js';
 import {seasonCompetitions,isOwnMatch,powerOf,winnerOf,roundLabel,ensureWinterCompetitions} from './competitions.js';
 import {trainingFatigueFactor,abilityFatigueFactor,isWinterBreak} from './training.js';
 import {RULES} from '../data/rules.js';
@@ -149,20 +150,20 @@ export function goalOptions(state) {
       return {comp:c.id,kind:'wins',value:Math.min(c.plan.days.length,Math.max(1,Math.floor(Math.log2(c.teams.length/(stronger+1)))+i))};
     })}));
 }
+// 到達型（学校が出す結果の目標）。トーナメントのある大会だけ候補に出す。
+export function reachOptions(state) {
+  const cups=seasonCompetitions(state).filter(c=>c.kind==='cup'&&c.teams.includes(state.ownSchool)&&c.plan.days.length>=4);
+  return cups.flatMap((c,ci)=>[8,4].filter(n=>c.plan.days.length>=Math.log2(n)+2).map(n=>({label:`${shortComp(c)}でベスト${n}`,level:10+ci*2+(n===8?0:1),year:calendar(state.clock.day).season,targets:[{comp:c.id,kind:'reach',value:n}]})));
+}
 export function chooseGoal(state,level) {
-  const goal=goalOptions(state).find(o=>o.level===level);if(!goal)throw new Error('目標を選んでください');
+  const goal=[...goalOptions(state),...reachOptions(state)].find(o=>o.level===level);if(!goal)throw new Error('目標を選んでください');
   const next=structuredClone(state);next.club.coach.goal=goal;return next;
 }
-export function goalProgress(state,target) {
-  const c=state.comps[target.comp];
-  if(target.kind==='rank'){if(c.table.every(r=>r[1]===0))return `未開幕 ／ 目標${target.value}位以内`;const rank=c.table.findIndex(r=>r[0]===state.ownSchool)+1;return `現在${rank}位 ／ 目標${target.value}位以内${c.status==='complete'?(rank<=target.value?' · 達成':' · 未達'):''}`;}
-  const wins=ownFixtures(state).filter(m=>m.comp===c.id&&m.res&&(m.home===state.ownSchool?m.res.h>m.res.a||m.res.pk&&m.res.pk[0]>m.res.pk[1]:m.res.a>m.res.h||m.res.pk&&m.res.pk[1]>m.res.pk[0])).length;
-  return `現在${wins}勝 ／ 目標${target.value}勝${wins>=target.value?' · 達成':''}`;
-}
+export function goalProgress(state,target) { return judgeTarget(state,target).text; }
 export function validateCoach(state) {
   const c=state.club.coach,g=c?.goal;
-  return !!c&&['monthly','weekly','none'].includes(c.friendly)&&(g===null||!!g&&Number.isInteger(g.year)&&g.year===calendar(state.clock.day).season&&[0,1,2].includes(g.level)&&
-    Array.isArray(g.targets)&&g.targets.every(t=>state.comps[t.comp]?.season===g.year&&['rank','wins'].includes(t.kind)&&Number.isInteger(t.value)&&t.value>0));
+  return !!c&&['monthly','weekly','none'].includes(c.friendly)&&(g===null||!!g&&Number.isInteger(g.year)&&g.year===calendar(state.clock.day).season&&Number.isInteger(g.level)&&g.level>=0&&
+    Array.isArray(g.targets)&&g.targets.every(t=>state.comps[t.comp]?.season===g.year&&['rank','wins','reach'].includes(t.kind)&&Number.isInteger(t.value)&&t.value>0)&&validExtras(g));
 }
 
 export function teamFatigueImpact(state) {

@@ -122,6 +122,7 @@ await import('./formRange.js');
 await import('./trainingBulk.js');
 await import('./balance.js');
 await import('./personality.js');
+await import('./yearGoals.js');
 await import('./benchPos.js');
 await import('./competitions.js');
 await import('./venue.js');

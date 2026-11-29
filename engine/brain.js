@@ -12,7 +12,7 @@ import { TRAIT_BIT } from '../data/traits.js';
 import { statsAir, statsTackle } from './stats.js';
 import { cue, cueT, CUE, RESC } from './cue.js';
 import { atan2, cos, sin, exp, clamp } from './core/math.js';
-import { TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
+import { CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
 import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide } from './decide.js';
 import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
@@ -460,6 +460,7 @@ function morale(m, k) {
   return def > 0 ? clamp(1 + K_LD_M * m.ldm[k] * (def > 2 ? 2 : def), 0.8, 1.2) : 1;
 }
 
+const TGM = new Uint8Array(11); // 作業用（パワープレーの的）
 function planTeam(m, k, P, own, live) {
   const { F, N, px, py, team, role, fd, fl, act, tgt, tmr, hx, hy, pa } = m;
   const dir = dirOf(N, k), att = P === k, j0 = k * 11, tc = tcOf(m, k), ap = m.tac[k], wa = att ? winMode(m, k) : 0;
@@ -509,6 +510,12 @@ function planTeam(m, k, P, own, live) {
     for (let s = 1; s < 11; s++) if (!(gm & (1 << s))) zcF += zv(Z, sd, s, 0, zw);
     zcF /= 10 - ng; // 外野手の領域の中心の奥行の平均（守備: 指示 コンパクトさ はこれを中心に縦の間隔を縮める）
   }
+  const tgM = TGM; tgM.fill(0); // パワープレー（v50）: ヘディングの強い長身のCB（PW_N 人）を前線・ゴール前へ上げる（後ろが薄くなる＝カウンターの実コスト）
+  if (att && tc.late === 2) for (let q = 0; q < PW_N; q++) {
+    let bi = -1, bv = -1e9;
+    for (let s = 1; s < 11; s++) { const i = j0 + s; if (role[i] !== ROLE.C || tgM[s] || N[I.CARD + i] === 2) continue; const v = m.ab[i * NAB + AB.HED] + m.ab[i * NAB + AB.JMP]; if (v > bv) { bv = v; bi = s; } }
+    if (bi >= 0) tgM[bi] = 1;
+  }
   for (let s = 1; s < 11; s++) {
     const i = j0 + s, r = role[i];
     // fo: 領域を決めたあとに足す前後の動き（指示）。ゾーン配置のとき、f・g は「標準の指示（すべて 0）」での位置で、fx・gx は「いまの指示での位置」。
@@ -528,6 +535,7 @@ function planTeam(m, k, P, own, live) {
     if (!att) fo += tc.lineOff * LINE_W[r] + tc.frontOff * FRONT_W[r]; // 守備: ライン高さ（ブロック全体）とプレス開始位置（前線の押し上げ）
     else if (wa !== 0 && r >= ROLE.M) fo += 5 * wa; // 奪った直後: 縦に速く(+)は前線が前へ、キープ(-)は少し下がって寄る
     if (att) fo += K_IN_STAY * m.ins[i * 4]; // 個人指示 上がる(+)/残る(-)
+    if (tgM[s]) fo += PW_UP; // パワープレー: 長身のCBが前線へ
     if (att && r === ROLE.S) { // SBはボール側で高く上がる。逆サイドは絞って最終ラインに残る（カウンターへの備え）
       const w = clamp((sfx + 15) / 45, 0, 1), near = clamp(0.5 + (fl[i] > 0 ? sfy : -sfy) / 20, 0, 1);
       fo += SB_UP * ap.sbUpK * w * (0.35 + 0.65 * near);
@@ -907,7 +915,7 @@ function looseTouch(m) {
     if (bz > (gk ? 2.5 : 2.0)) continue; // 頭・胸で受けられる高さまで
     let s = ee > 1e-9 ? ((px[i] - ax) * ex + (py[i] - ay) * ey) / ee : 1;
     s = s < 0 ? 0 : s > 1 ? 1 : s;
-    const dx = ax + ex * s - px[i], dy = ay + ey * s - py[i], d2 = dx * dx + dy * dy, opp = pk >= 0 && team[i] !== pk, rk = (opp ? m.rdK[i] : 1) * (shk >= 0 && team[i] !== shk && !gk && (m.trt[i] & TRAIT_BIT.body_block) ? 1 + K_TR_BB : 1); // 体を張るブロック: 相手のシュートへは足・体の届く範囲が広い
+    const dx = ax + ex * s - px[i], dy = ay + ey * s - py[i], d2 = dx * dx + dy * dy, opp = pk >= 0 && team[i] !== pk, rk = (opp ? m.rdK[i] : 1) * (shk >= 0 && team[i] !== shk && !gk && (m.trt[i] & TRAIT_BIT.body_block) ? 1 + K_TR_BB : 1) * (shk >= 0 && team[i] !== shk && !gk && m.tac[team[i]].late === 1 && HL + px[i] * dirOf(m.N, team[i]) < CL_BZ ? 1 + CL_BB : 1); // クロージング: 自陣ゴール前のブロック // 体を張るブロック: 相手のシュートへは足・体の届く範囲が広い
     const rr = gk ? rgk[i] : R_CTRL * rk * (shk >= 0 && team[i] !== shk ? K_SBLK : 1); // 相手のパスには、守備の読みで届く範囲が変わる
     if (d2 < rr * rr && d2 < bd) { bd = d2; best = i; }
     if (air) { const ra = gk ? rgk[i] : R_AIR * rk; if (d2 < ra * ra) { CND[nc] = i; CDS[nc++] = d2; nt |= 1 << team[i]; } }

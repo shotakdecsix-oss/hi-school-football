@@ -60,7 +60,7 @@ function atkParams(t) {
 export function tacParams(raw) {
   const t = normTactics(raw), Ls = t.onLose, Wn = t.onWin, R = t.risk;
   const p = defParams(t, { markPc: 0.5, recPc: 0, nPress: 1 });
-  p.t = t;
+  p.t = t; p.late = t.late | 0; // 終盤の戦い方（v50）
   Object.assign(p, atkParams(t));
   // 切り替え（失った直後）: 失ってから loseW tick の間は、守備の数値が tacT に替わる（0 = 窓なし = 標準のまま）。窓の長さは最大 6 秒（ゲーゲンプレスの通説の 5〜6 秒）
   // すぐ奪い返す(+): 寄せの強さ・開始位置を上げ、ラインとコンパクトさも前へ。寄せる人数は 1〜3 人（最大 6 秒）。すぐ戻る(-): 最初の1人は間合いを取って遅らせ、ほかは全力で戻る・ラインを下げる（最大 4 秒）

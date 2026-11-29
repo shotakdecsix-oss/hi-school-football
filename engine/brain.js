@@ -902,7 +902,7 @@ function onTouch(m, p, bonus = 0) { // bonus: 空中の競り合いに大きく�
 const CND = new Int32Array(NP), CDS = new Float64Array(NP);
 
 // 前tick→今tickのボールの軌跡に一番近づいた選手が触る。頭・胸の高さ（Z_AIR より上）のボールは、通り道の R_AIR m 以内に相手と味方がそろったら空中の競り合い（aerialDuel）
-function looseTouch(m) {
+export function looseTouch(m) {
   const { px, py, team, slot, cd, rgk, F, N } = m;
   const ax = F[F_B + 6], ay = F[F_B + 7], bx = F[F_B], by = F[F_B + 1], bz = F[F_B + 2];
   const ex = bx - ax, ey = by - ay, ee = ex * ex + ey * ey;

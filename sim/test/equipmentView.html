@@ -1,0 +1,26 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>用具カード・練習の器具あり</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/players.css"><link rel="stylesheet" href="../../ui/matches.css">
+<div id="app"></div><pre id="result" style="position:fixed;bottom:0;left:0;font-size:10px;margin:0;z-index:99;color:#ff0">RUNNING</pre>
+<script type="module">
+import {html,render,useState} from '../../ui/vendor/preact-htm.js';
+import {Operations} from '../../ui/operations.js';
+import {TrainingScreen} from '../../ui/training.js';
+import {SeasonReviewScreen} from '../../ui/seasonReview.js';
+import {newGame} from '../state.js';
+import {buyEquipment,upgradeEquipment,equipmentMonth,dueSlots} from '../equipment.js';
+const q=new URLSearchParams(location.search),view=q.get('view')||'ops',out=document.querySelector('#result');
+let s=newGame(3);s.club.finance.budget=200;
+if(q.has('poor')&&q.has('none'))s.club.finance.budget=10;
+if(!q.has('none')){s=buyEquipment(s,'shoes','shoes_1');s=buyEquipment(s,'gear','gear_tech');s.club.finance.budget=q.has('poor')?10:88;
+  if(q.has('due')){s.club.gear.shoes.usesSinceWear=130;s.club.gear.gear.usesSinceWear=70;s.club.gear.lastWearMonth=0;equipmentMonth(s);}}
+function App(){const [st,setSt]=useState(s);const onChange=async fn=>{try{setSt(fn(st));return true;}catch(e){out.textContent='ERR '+e.message;return false;}};
+  return view==='train'?html`<${TrainingScreen} state=${st} busy=${false} onChange=${onChange}/>`:view==='review'?html`<${SeasonReviewScreen} state=${st} onClose=${()=>{}} onExport=${()=>{}} onNext=${()=>{}} onEquip=${onChange} busy=${false}/>`:html`<section class="coach-screen club-screen"><div class="screen-body"><${Operations} state=${st} busy=${false} onChange=${onChange}/></div></section>`;}
+render(html`<${App}/>`,document.querySelector('#app'));
+await new Promise(r=>setTimeout(r,300));
+const t=document.body.textContent;
+let ok=true,msg=[];
+if(view==='ops'){ok=/用具/.test(t)&&/標準|トレーニングシューズ/.test(t)&&/残り\d+万円/.test(t);msg.push('用具カード '+(document.querySelectorAll('.equip-slot').length)+'枠');if(q.has('due'))ok=ok&&/整備時期/.test(t)&&/まとめて整備/.test(t);}
+if(view==='train'){const opts=[...document.querySelectorAll('option')].filter(o=>/器具あり/.test(o.textContent));ok=q.has('none')?opts.length===0:opts.length>0;msg.push('器具あり '+opts.length);}
+if(view==='review'){ok=q.has('due')?!!document.querySelector('.season-equip'):!document.querySelector('.season-equip');msg.push('年度の整備 '+!!document.querySelector('.season-equip'));}
+out.textContent=(ok?'PASS ':'FAIL ')+innerWidth+'×'+innerHeight+' '+view+' '+msg.join(' ');
+</script></html>

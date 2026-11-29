@@ -14,6 +14,8 @@ import {recordGrowthHistory} from './growthHistory.js';
 import {startAlumni,advanceAlumni} from './careers.js';
 import {resetDiscipline} from './suspensions.js';
 import {financeMonth} from './finance.js';
+import {equipmentMonth} from './equipment.js';
+import {finalizeGoal,payReward} from './yearGoals.js';
 
 export function transitionReason(state) {
   if(!seasonEnded(state))return '年度末の3月31日だけ更新できます';
@@ -26,13 +28,14 @@ export function transitionReason(state) {
 export function startNextSeason(state) {
   const reason=transitionReason(state);if(reason)throw new Error(reason);
   const next=structuredClone(state),year=calendar(state.clock.day).season;
-  if(next.club.coach?.goal){next.archive.records[`goal:${year}`]=structuredClone(next.club.coach.goal);next.club.coach.goal=null;}
   ensureCandidates(next);
   // 3月31日の練習も一度だけ終える。旧年度の人員・学年で処理する。
   next.clock.day=dayFromDate(year+1,4,1);
   processTrainingDay(next,state.clock.day);
   financeMonth(next);
+  equipmentMonth(next);
   processReports(next,state.clock.day);
+  if(next.club.coach?.goal){finalizeGoal(next,year);payReward(next,year);next.club.coach.goal=null;} // 年度目標の最終判定（3月31日の練習のあと・卒業前）。年度キーで一度だけ
   const review=seasonReview(next,year),squad=ownPlayers(next).map(p=>[p.id,p.play.no,primaryPosition(p),p.grade]);
   next.archive.seasons.push({year,results:review.competitions.map(c=>({comp:c.id,...(c.rank?{rank:c.rank}:{round:c.played})})),squad,captain:null,awards:[],notes:[]});
   next.archive.records[`season:${year}`]={...structuredClone(review),playSec:next.meta.playSec};

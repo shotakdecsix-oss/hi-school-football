@@ -1,0 +1,31 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>観戦バーの校名・時計</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/matches.css">
+<div id="app"></div><pre id="result" style="position:fixed;top:0;left:0;font-size:9px;margin:0;z-index:99;color:#ff0">RUNNING</pre>
+<script type="module">
+import {html,render} from '../../ui/vendor/preact-htm.js';
+import {MatchScreen} from '../../ui/matches.js';
+import {newGame} from '../state.js';
+import {baseSetup,prepareFriendly} from '../friendly.js';
+import {MatchSession} from '../matchSession.js';
+const state=newGame(842),session=prepareFriendly(state,baseSetup(state));
+session.homeName='神奈川県立横浜市立南高等学校附属';session.awayName='東京都立多摩中等教育学校附属';
+const initial=new MatchSession(session.input).view();
+class MockWorker {postMessage(m){setTimeout(()=>this.onmessage({data:{id:m.id,value:structuredClone(initial)}}),0);}terminate(){}}
+window.Worker=MockWorker;localStorage.setItem('hsf:ui:match.3d','false');
+const out=document.querySelector('#result'),wait=ms=>new Promise(r=>setTimeout(r,ms)),q=new URLSearchParams(location.search);
+render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
+for(let i=0;i<100&&!document.querySelector('.pitch-max-bar');i++)await wait(50);
+await wait(200);
+try{
+ const bar=document.querySelector('.pitch-max-bar'),sc=[...bar.querySelectorAll('.score-school')];
+ const vis=sc.map(e=>Math.min(e.textContent.length,Math.floor(e.textContent.length*e.clientWidth/Math.max(1,e.scrollWidth))));
+ const shown=sel=>{const e=bar.querySelector(sel);return !!e&&e.getBoundingClientRect().width>0;};
+ const direct=[...bar.querySelectorAll(':scope > button, :scope > select')].filter(b=>b.getBoundingClientRect().width>0).map(b=>b.textContent.trim()||b.getAttribute('aria-label'));
+ const sub=[...bar.querySelectorAll('button')].find(b=>b.textContent.trim()==='交代'),subVisible=!!sub&&sub.getBoundingClientRect().width>0;
+ const more=bar.querySelector('.bar-more');
+ let menuTaps='-';
+ if(more){more.click();await wait(100);menuTaps='☰→'+[...bar.querySelectorAll('.bar-menu button')].filter(b=>b.getBoundingClientRect().width>0).length+'項目';}
+ if(q.get('menu')!==null&&more){/* 開いたまま撮影 */}else if(more){more.click();await wait(50);}
+ out.textContent=`PASS ${innerWidth}×${innerHeight} 校名の読める文字 自校${vis[0]}/${sc[0].textContent.length}・相手${vis[1]}/${sc[1].textContent.length} 校名幅${sc.map(e=>e.clientWidth).join('/')}px 直下の操作:${direct.join(',')} 交代まで${subVisible?'1':'2+'}タップ 奥:${menuTaps}`;
+}catch(e){out.textContent='FAIL '+e.message;}
+</script></html>

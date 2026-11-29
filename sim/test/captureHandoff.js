@@ -3,7 +3,7 @@
 import {writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-const page=['personalityView','traits','handoffScreens','trainingVisuals','v39Handoff','v40Handoff','injuryManual','finance','subLayout','traitLines','opponentInfo','labelHelp','practicePicker','goalOverlay','fatigueBubble','matchStatsView','importantMatch','leagueLines','clockDisplay','blankTap'].includes(process.argv[2])?process.argv[2]:'engineHandoff';
+const page=['equipmentView','matchBar2View','playerTabsView','matchBarView','lineupUndoView','growthWeekView','personalInstrView','yearGoalsView','personalityView','traits','handoffScreens','trainingVisuals','v39Handoff','v40Handoff','injuryManual','finance','subLayout','traitLines','opponentInfo','labelHelp','practicePicker','goalOverlay','fatigueBubble','matchStatsView','importantMatch','leagueLines','clockDisplay','blankTap'].includes(process.argv[2])?process.argv[2]:'engineHandoff';
 const cases=page==='trainingVisuals'?[['screen',667,375,''],['screen-pc',1280,800,''],['overlay',667,375,'?view=overlay'],['overlay-pc',1280,800,'?view=overlay'],['gallery',1280,800,'?view=gallery'],['static',667,375,'?view=static'],['reduced',667,375,'?view=reduced']]:page==='handoffScreens'?['schedule','alumni','prep','players','playerlist-label','familiarity','lineup-label','lineup-swap','candidate-label','scout-label'].flatMap(view=>[[view,667,375,`?view=${view}`],[view+'-pc',1280,800,`?view=${view}`]]):page==='traits'?[['report',667,375,''],['players',667,375,'?view=players'],['report-pc',1280,800,''],['players-pc',1280,800,'?view=players']]:[['fitness',667,375,'?view'],['plans',667,375,''],['prep',1280,800,'?screen=prep'],['live',667,375,'?screen=live'],['3d',667,375,'?screen=3d'],['kit',667,375,'?screen=kit']];
 let failures=0;
 if(page==='v39Handoff')cases.splice(0,cases.length,...['live','red','added','miss','camp','camp-home','camp-out','camp-popup'].flatMap(view=>[[view,667,375,`?view=${view}`],[view+'-pc',1280,800,`?view=${view}`]]));
@@ -11,6 +11,8 @@ if(page==='v40Handoff')cases.splice(0,cases.length,...['injury','auto-sub','no-s
 if(page==='injuryManual')cases.splice(0,cases.length,['mobile',667,375,''],['pc',1280,800,''],['no-sub',667,375,'?no-sub'],['finish',667,375,'?finish']);
 if(page==='subLayout')cases.splice(0,cases.length,...[[844,390],[932,430],[667,375]].flatMap(([w,h])=>[[`sub-${w}`,w,h,''],[`sub-cards-${w}`,w,h,'?cards'],[`injury-${w}`,w,h,'?injury']]));
 if(page==='traitLines')cases.splice(0,cases.length,['mobile',667,375,''],['wide',844,390,''],['pc',1280,800,'']);
+if(page==='matchBar2View')cases.splice(0,cases.length,['h1-on',667,375,'?half=1&text=前半 12:30（45分ハーフ）'],['h1-bare',667,375,'?half=1&bare'],['h2-on',667,375,'?half=2&text=後半 57:00（45分ハーフ）'],['h2-bare',667,375,'?half=2&bare'],['h3-on',667,375,'?half=3'],['h4-bare',667,375,'?half=4&bare'],['added',667,375,'?half=1&added&text=前半 45%2B0:30（45分ハーフ）'],['h1-3d-on',667,375,'?half=1&3d'],['h1-3d-bare',667,375,'?half=1&3d&bare']);
+if(page==='equipmentView')cases.splice(0,cases.length,['ops-buy',667,375,'?view=ops'],['ops-due',667,375,'?view=ops&due'],['ops-none',667,375,'?view=ops&none'],['ops-poor',667,375,'?view=ops&none&poor'],['train',667,375,'?view=train'],['train-none',667,375,'?view=train&none'],['review-due',667,375,'?view=review&due'],['review-ok',667,375,'?view=review']);
 if(page==='blankTap')cases.splice(0,cases.length,['2d-667',667,375,''],['2d-844',844,390,''],['3d-844',844,390,'?3d'],['3d-932',932,430,'?3d']);
 if(page==='labelHelp')cases.splice(0,cases.length,['mobile',667,375,''],['wide',844,390,''],['pc',1280,800,'']);
 if(page==='fatigueBubble')cases.splice(0,cases.length,...[[667,375],[844,390],[932,430],[1280,800]].flatMap(([w,h])=>[['show-'+w,w,h,''],['accept-'+w,w,h,'?mode=accept'],['later-'+w,w,h,'?mode=later'],['panel-'+w,w,h,'?mode=panel']]));
@@ -20,8 +22,14 @@ if(page==='matchStatsView'&&process.argv[3]==='bg')cases.splice(0,cases.length,[
 if(page==='practicePicker')cases.splice(0,cases.length,['mobile',667,375,''],['wide',844,390,''],['pc',1280,800,'']);
 if(page==='handoffScreens')cases.push(['lineup-label-844',844,390,'?view=lineup-label'],['lineup-label-932',932,430,'?view=lineup-label'],['lineup-swap-844',844,390,'?view=lineup-swap'],['lineup-label-667',667,375,'?view=lineup-label'],['lineup-top-667',667,375,'?view=lineup-label&top'],['lineup-top-844',844,390,'?view=lineup-label&top'],['lineup-top-932',932,430,'?view=lineup-label&top'],['bench-pos-667',667,375,'?view=bench-pos'],['bench-pos-844',844,390,'?view=bench-pos'],['bench-pos-932',932,430,'?view=bench-pos'],['zone-select-667',667,375,'?view=zone-select'],['role-pick-667',667,375,'?view=role-pick'],['role-pick-844',844,390,'?view=role-pick'],['role-pick-932',932,430,'?view=role-pick']);
 if(page==='handoffScreens'&&process.argv[3]==='kit')cases.splice(0,cases.length,...[['yellow','f2c200'],['navy','1b2a6b'],['red','d62828'],['white','ffffff'],['green','1b8a3a']].flatMap(([k,c])=>[[`kit-${k}-667`,667,375,`?view=playerlist-label&kit=${c}`],[`kit-${k}-844`,844,390,`?view=lineup-label&kit=${c}`],[`kit-${k}-932`,932,430,`?view=schedule&kit=${c}`]]));
+if(page==='playerTabsView')cases.splice(0,cases.length,['t-667',667,375,''],['t-844',844,390,'']);
+if(page==='matchBarView')cases.splice(0,cases.length,['bar-667',667,375,''],['bar-844',844,390,''],['bar-menu-667',667,375,'?menu']);
+if(page==='lineupUndoView')cases.splice(0,cases.length,['u-667',667,375,''],['u-844',844,390,'']);
+if(page==='growthWeekView')cases.splice(0,cases.length,['g-667',667,375,''],['g-844',844,390,'']);
+if(page==='personalInstrView')cases.splice(0,cases.length,['p-667',667,375,''],['p-844',844,390,'']);
+if(page==='yearGoalsView')cases.splice(0,cases.length,...['choose','progress','achieved','summer','review'].flatMap(v=>[[v+'-667',667,375,`?view=${v}`],[v+'-844',844,390,`?view=${v}`]]));
 if(page==='personalityView')cases.splice(0,cases.length,['person-667',667,375,'?tab=人物'],['mood-bench-667',667,375,'?tab=気持ち&mood=bench'],['mood-tired-667',667,375,'?tab=気持ち&type=careful&mood=tired'],['person-close-667',667,375,'?tab=人物&type=jolly'],['person-844',844,390,'?tab=人物'],['mood-844',844,390,'?tab=気持ち&mood=bench']);
-if(page==='opponentInfo')cases.splice(0,cases.length,['mobile',667,375,''],['wide',844,390,''],['pc',1280,800,'']);
+if(page==='opponentInfo')cases.splice(0,cases.length,['mobile',667,375,''],['wide',844,390,''],['pc',1280,800,''],['rival-667',667,375,'?rival=1'],['rival-844',844,390,'?rival=1']);
 if(page==='finance')cases.splice(0,cases.length,['mobile',667,375,''],['pc',1280,800,'']);
 if(page==='goalOverlay')cases.splice(0,cases.length,['mobile',667,375,'']);
 if(page==='importantMatch')cases.splice(0,cases.length,['mobile',667,375,'']);

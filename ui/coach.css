@@ -478,3 +478,39 @@ button,select {font-size:11px;}
 .bench-slot {display:flex;flex-direction:column;gap:2px;min-width:0;}
 .bench-slot .bench-pos {min-height:26px;font-size:11px;padding:0 2px;max-width:100%;}
 .bench-slot>button {flex:1;}
+
+.goal-status {font-style:normal;font-size:9px;padding:1px 6px;border-radius:8px;background:#ffffff1a;margin-left:4px;}
+.goal-achieved .goal-status {background:#4f9d5a;color:#fff;}.goal-onTrack .goal-status {background:#d9a42a;color:#222;}.goal-missed .goal-status,.goal-void .goal-status {background:#7b7b7b;color:#fff;}
+.story-goal h3 {font-size:13px;margin:8px 0 2px;}
+.story-goals {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;}
+.story-goals article,.goal-card {background:var(--t34,#123020);border-radius:8px;padding:8px;display:grid;gap:3px;font-size:10px;}
+.story-goals q {font-size:11px;color:var(--t0,#ffcf33);quotes:"「" "」";}.story-goals h4 {font-size:11px;margin:0;}.story-goals p,.goal-card p {margin:0;font-size:10px;}
+.goal-card header {display:flex;align-items:center;justify-content:space-between;}.goal-card small {color:var(--t23,#9fb3a6);font-size:9px;}
+.goal-celebrate {background:#4f9d5a33;border:1px solid #4f9d5a;border-radius:8px;padding:6px 8px;font-size:11px;display:flex;gap:8px;align-items:center;animation:goalpop .6s ease-out 1;}
+@keyframes goalpop {from{transform:scale(.96);opacity:.3}to{transform:none;opacity:1}}
+.goal-extra-lines {margin-top:6px;font-size:10px;}.goal-extra-lines p {margin:2px 0;}
+.rival-badge{font-size:9px;background:#c2562f;color:#fff;border-radius:8px;padding:1px 6px;vertical-align:middle}.rival-note{font-size:10px;margin:2px 0}
+
+.personal-groups {display:flex;gap:6px;} .personal-groups button {min-height:36px;flex:1;font-size:11px;}
+.personal-groups button[aria-pressed=true] {background:var(--t0,#ffcf33);color:#1a1a1a;}
+.personal-picker {display:flex;flex-wrap:wrap;gap:4px;} .personal-picker button {min-height:44px;min-width:44px;padding:2px 8px;font-size:11px;}
+.personal-picker button[aria-selected=true] {outline:2px solid var(--t0,#ffcf33);} .personal-picker .has-instr i {color:var(--t0,#ffcf33);font-style:normal;}
+
+.week-change h3 {font-size:13px;margin:4px 0;} .week-change h3 small {font-weight:400;color:var(--t23,#9fb3a6);font-size:10px;}
+.week-change ul {list-style:none;margin:0 0 6px;padding:0;display:grid;gap:3px;} .week-change li {display:flex;align-items:center;gap:6px;font-size:11px;} .week-change li span {color:var(--t0,#ffcf33);}
+
+.squad-screen .screen-tabs strong {flex:0 1 auto;min-width:0;max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.squad-screen .screen-tabs .detail-tabs {flex:1 1 0;min-width:0;overflow-x:auto;scrollbar-width:none;position:relative;}
+.squad-screen .screen-tabs .detail-tabs::-webkit-scrollbar {display:none;} .squad-screen .detail-tabs button {flex:none;}
+.detail-tabs .tabs-more {position:sticky;right:0;flex:none;align-self:stretch;display:flex;align-items:center;padding:0 6px;background:linear-gradient(90deg,transparent,#0c1b13 60%);color:var(--t0,#ffcf33);font-size:16px;pointer-events:none;}
+.equipment-card { margin-top: 12px; padding: 8px 10px; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; }
+.equipment-card h3 { margin: 0 0 6px; font-size: 15px; } .equipment-card h3 small { font-weight: 400; opacity: .85; }
+.equip-slot { padding: 6px 0; border-top: 1px solid rgba(255,255,255,.12); } .equip-slot:first-of-type { border-top: 0; }
+.equip-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; } .equip-head em { font-style: normal; font-weight: 700; }
+.cond-worn .equip-head em { color: #ffd45e; } .cond-due .equip-head em { color: #ff9a8a; }
+.equip-slot p { margin: 2px 0 4px; font-size: 13px; }
+.equip-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .equip-actions button, .equip-due button { min-height: 44px; }
+.equip-std { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 13px; }
+.equip-due { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+.season-equip { padding: 6px 8px; border: 1px solid rgba(255,212,94,.5); border-radius: 8px; } .season-equip small { flex-basis: 100%; opacity: .85; }
+.equip-home-note { display: block; margin: 4px 0; color: #ffd45e; }

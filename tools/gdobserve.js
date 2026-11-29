@@ -109,14 +109,16 @@ export function growthRun({ seed, school = 'mid', cond = 'idle', days = 100 }) {
   let s = syncCoach(createSeason(newGame(seed, START[school]), KANAGAWA_REAL));
   s = setWeek(s, cond);
   const start = Object.fromEntries(ownPlayers(s).filter(isActivePlayer).map(p => [p.id, mean(p.play.ab)]));
+  const seen = new Set();
   while (s.clock.day < days) {
     for (const r of pendingReports(s)) s = acknowledgeReport(s, r.id);
     const m = dueMatch(s);
     if (m) { m.res = simpleResult(s, m); resolveOtherMatches(s); processRetirement(s); continue; }
     if (cond === 'clever2' || cond === 'clever3' || cond === 'clever') s = cleverAction(s);
     s = advanceDay(s).state;
+    for (const p of ownPlayers(s)) { const u = p.play.cond.injury?.until; if (u) seen.add(p.id + ':' + u); }
   }
-  return mean(Object.keys(start).map(id => mean(s.persons[id].play.ab) - start[id]));
+  return { grow: mean(Object.keys(start).map(id => mean(s.persons[id].play.ab) - start[id])), inj: seen.size };
 }
 function table(results) {
   const key = r => r.school + '/' + r.cond;

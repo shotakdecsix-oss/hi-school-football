@@ -41,7 +41,7 @@ export function PlayerPin({player,position,selected,onClick,style,stars,role,rol
   return html`<button class=${`player-pin ${selected?'selected':''} ${player.play.cond.fatigue>=50?'tired':''}`} style=${style} aria-pressed=${!!selected} onClick=${onClick} aria-label=${`${player.play.no} ${player.name.join(' ')} ${position} ${fatigueLabel(player.play.cond.fatigue)} ${Math.round(player.play.cond.fatigue)}/100 調子${formArrow(player)}`}><i class="pin-pos">${position}</i>${role?html`<i class=${`pin-role${roleChanged?' changed':''}`} aria-label=${`役割 ${ROLE_NAME[role]||role}`}>${role}</i>`:null}<span class="pin-head"><${Portrait} player=${player} size=${28}/><span class="pin-no"><span class="pin-nog"><b>${player.play.no}</b><small class="pin-grade">${player.grade}年</small></span><small class="pin-stars">${starsLabel(stars)}</small></span></span><small class=${`pin-name${fullName(player).length>8?' xlong':fullName(player).length>6?' long':''}`}>${fullName(player)}</small><small class="pin-type">${playerTypeShort(player)}</small><small class="pin-marks">${traitIcons(player).map(t=>html`<span role="img" aria-label=${`${t.kind==='weapon'?'武器':'特性'} ${t.name}`} title=${`${t.name}：${t.desc}`}>${t.icon}</span>`)}${formArrow(player)}</small><i class="pin-fatigue"><i style=${{width:`${player.play.cond.fatigue}%`}}/></i></button>`;
 }
 export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchDay=false}) {
-  const [slot,setSlot]=useState(null),[bench,setBench]=useState(false),[swapMode,setSwapMode]=useState(false),[swapFrom,setSwapFrom]=useState(null),[swapNote,setSwapNote]=useState('');
+  const [undoSel,setUndoSel]=useState(null),[slot,setSlot]=useState(null),[bench,setBench]=useState(false),[swapMode,setSwapMode]=useState(false),[swapFrom,setSwapFrom]=useState(null),[swapNote,setSwapNote]=useState('');
   const [order,setOrder]=usePreference('lineup.order','学年'),[minApt,setMinApt]=usePreference('lineup.minApt',1);
   const {selection,formation}=setup;
   const roster=ownPlayers(state).filter(isActivePlayer),ratings=squadRatings(roster);
@@ -94,7 +94,8 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
       <label>フォメ <select aria-label="フォメ" value=${formation} disabled=${busy} onChange=${e=>onChange({...setup,formation:e.currentTarget.value,zones:undefined,zones10:undefined,roles:undefined})}>${Object.keys(FORMATIONS).map(f=>html`<option>${f}</option>`)}</select></label>
       <button disabled=${busy} onClick=${()=>recommend(matchDay?'win':'base')}>${matchDay?'勝ちに行く':'能力・適性で選出'}</button>
       ${matchDay?html`<button disabled=${busy} onClick=${()=>recommend('experience')}>調整・経験を優先</button>`:null}
-      <button disabled=${busy||!selection.some(Boolean)} onClick=${()=>onChange({...setup,selection:Array(18).fill(null)})}>全枠を空にする</button>
+      <button disabled=${busy||!selection.some(Boolean)} onClick=${()=>{setUndoSel(selection.slice());onChange({...setup,selection:Array(18).fill(null)});}}>全枠を空にする</button>
+      ${undoSel&&!selection.some(Boolean)?html`<button disabled=${busy} onClick=${()=>{onChange({...setup,selection:undoSel});setUndoSel(null);}}>元に戻す</button>`:null}
       ${bench?html`<small>${summary}</small>`:null}
       <button aria-pressed=${swapMode} disabled=${busy} onClick=${toggleSwap}>${swapMode?'入れ替えを終える':'選手を入れ替える'}</button>
       <button aria-pressed=${bench} onClick=${()=>setBench(!bench)}>${bench?'スタメンへ':`控え ${reserves}/7`}</button>

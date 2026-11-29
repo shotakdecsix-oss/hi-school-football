@@ -1,0 +1,24 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>全枠を空にするの取り消し</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/players.css"><link rel="stylesheet" href="../../ui/matches.css">
+<div id="app"></div><pre id="result" style="position:fixed;bottom:0;left:0;font-size:10px;margin:0">RUNNING</pre>
+<script type="module">
+import {html,render,useState} from '../../ui/vendor/preact-htm.js';
+import {LineupEditor} from '../../ui/tactics.js';
+import {newGame} from '../state.js';
+import {baseSetup} from '../friendly.js';
+const state=newGame(3),first=baseSetup(state),out=document.querySelector('#result');let latest=first;
+function App(){const [s,set]=useState(first);latest=s;return html`<${LineupEditor} state=${state} setup=${s} onChange=${set} busy=${false}/>`;}
+const pause=ms=>new Promise(r=>setTimeout(r,ms)),btn=t=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===t);
+try{render(html`<${App}/>`,document.querySelector('#app'));await pause(150);
+  if(btn('元に戻す'))throw Error('空にする前から出ている');
+  btn('全枠を空にする').click();await pause(100);
+  if(latest.selection.some(Boolean))throw Error('空にならない');
+  const u=btn('元に戻す');if(!u)throw Error('取り消しが出ない');
+  if(u.getBoundingClientRect().height<30)throw Error('小さい');
+  u.click();await pause(100);
+  if(JSON.stringify(latest.selection)!==JSON.stringify(first.selection))throw Error('復元が一致しない');
+  if(btn('元に戻す'))throw Error('復元後も出ている');
+  if(document.documentElement.scrollWidth>innerWidth+1)throw Error('横にはみ出し');
+  out.textContent=`PASS ${innerWidth}×${innerHeight} 空にする→元に戻す1操作で選考を復元`;
+}catch(e){out.textContent='FAIL '+e.message;}
+</script></html>

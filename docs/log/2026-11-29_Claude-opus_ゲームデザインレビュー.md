@@ -13,7 +13,7 @@
 - 結果の表と読み取りはレビューの §3
 
 ## 確認したこと
-- `npm run test:quick`: 結果は下に追記（docs だけの変更）
+- `npm run test:quick`: 通過（終了コード 0・約11分。docs だけの変更）
 
 ## 未確認
 - docs/design/（GPT の design6・7・8）は main・リモートのブランチ名・Project のどちらにも見つからなかった。依頼文の題名だけで評価した（レビュー §2.10）

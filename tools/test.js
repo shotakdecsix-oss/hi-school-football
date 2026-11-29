@@ -1174,6 +1174,24 @@ await test('tactics: 試合中の指示変更は入力に記録される。記�
   assert.equal(digestMatch(h), D, '入力に書いた指示変更と setTactics は同じ');
 });
 
+await test('lategame: 終盤の戦い方プリセットを適用した試合が決定的で、保存→復元と入力に書いた変更が一致する', async () => {
+  const END = 7200, run2 = (m, to) => { while (m.t < to && stepMatch(m)); };
+  const { LATE_GAME, lateGameTactics } = await import('../data/lateGame.js');
+  const { normTactics } = await import('../data/tactics.js');
+  const rules = { half: 3, et: 0, pk: false, ko: false }, T = 1800;
+  for (const pr of LATE_GAME) {
+    const tac = normTactics(lateGameTactics(sampleInput(7, { rules }).teams[0].tactics, pr.id));
+    const a = createMatch(sampleInput(7, { rules })); run2(a, T); setTactics(a, 0, tac); run2(a, END);
+    const b = createMatch(sampleInput(7, { rules })); run2(b, T); setTactics(b, 0, tac); run2(b, END);
+    assert.equal(digestMatch(a), digestMatch(b), pr.id + ' 決定的');
+    const c = createMatch(sampleInput(7, { rules })); run2(c, T); setTactics(c, 0, tac); run2(c, T + 900);
+    const s = snapshot(c), d = createMatch(c.input); restore(d, s); run2(c, END); run2(d, END);
+    assert.equal(digestMatch(c), digestMatch(d), pr.id + ' 保存→復元');
+    const e = createMatch(sampleInput(7, { rules, changes: [{ t: T, k: 0, type: 'tac', tactics: tac }] })); run2(e, END);
+    assert.equal(digestMatch(e), digestMatch(a), pr.id + ' 入力に書いた変更と同じ');
+  }
+});
+
 await test('goals: 得点者とアシストの記録（触れた順・間に相手が触れたら切れる・10秒まで・はじかれて入ったら撃った選手・オウンゴール）', () => {
   const mkm = () => { const team = new Uint8Array(22); for (let i = 11; i < 22; i++) team[i] = 1; const N = new Int32Array(N_LEN); for (let k = 0; k < 2; k++) { N[I.T1 + k] = -1; N[I.T2 + k] = -1; N[I.T1T + k] = -1000000; N[I.T2T + k] = -1000000; } N[I.LAST] = -1; return { N, team }; };
   let m = mkm(); markTouch(m, 3, 100); markTouch(m, 5, 120);

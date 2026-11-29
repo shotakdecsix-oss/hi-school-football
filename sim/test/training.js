@@ -49,7 +49,8 @@ winter.matches={holidayFixture:{day:breakStart,home:winter.ownSchool}};
 assert.equal(menuForDay(winter,breakStart).menu,'match');
 console.log('OK 年末年始6日間は休養・疲労回復・手動上書き不可・公式日程優先・休み明けは元のルーチン');
 
-let prescribed=changeWeek(initial,Array(7).fill({menu:'manager',intensity:'normal',theme:'physical',fixedIntensity:'hard'}));
+// 初日（水曜）はおすすめだと休養日（2026-11-29）なので、その日だけ明示のメニュー（強め）にする
+let prescribed=changeWeek(initial,Array.from({length:7},(_,i)=>i===2?{menu:'physical',intensity:'hard'}:{menu:'manager',intensity:'normal',theme:'physical',fixedIntensity:'hard'}));
 const [resting,training]=ownPlayers(prescribed);
 resting.play.cond.fatigue=60;
 training.play.cond.fatigue=59;
@@ -67,8 +68,8 @@ const badThreshold=structuredClone(prescribed);badThreshold.club.training.restTh
 assert.throws(()=>deserialize(serialize(badThreshold)),/練習・成長/);
 const heavilyTired=structuredClone(prescribed);
 for(const p of ownPlayers(heavilyTired))p.play.cond.fatigue=50;
-assert.equal(menuForDay(heavilyTired,0).menu,'rest');
-assert.deepEqual(individualRestPlayers(heavilyTired,menuForDay(heavilyTired,0)),[]);
+assert.equal(menuForDay(heavilyTired,1).menu,'rest');
+assert.deepEqual(individualRestPlayers(heavilyTired,menuForDay(heavilyTired,1)),[]);
 const oldPlan=unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v10.json',import.meta.url),'utf8')));
 const newPlan=deserialize(serialize(migrate(oldPlan)));
 assert.deepEqual(newPlan.club.training,{...oldPlan.club.training,restThreshold:null});

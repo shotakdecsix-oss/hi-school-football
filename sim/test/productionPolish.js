@@ -23,9 +23,9 @@ assert.deepEqual(advised,deserialize(serialize(advised)));
 for(const p of ownPlayers(advised))p.play.cond.fatigue=60;
 assert.equal(menuForDay(advised,0).menu,'rest');assert.deepEqual(menuForDay(advised,0).pm,manual);
 assert.throws(()=>changeDay(s,0,{...automatic,theme:'unknown'}));
-const tomorrow=structuredClone(s);tomorrow.matches={m1:{home:s.ownSchool,away:'other',day:1}};
-const ready=changeDay(tomorrow,0,automatic);assert.equal(menuForDay(ready,0).intensity,'light');assert.equal(menuForDay(ready,1).menu,'match');
-assert.throws(()=>changeDay(ready,1,automatic));
+const tomorrow=structuredClone(s);tomorrow.matches={m1:{home:s.ownSchool,away:'other',day:2}}; // 0日目（水）はおすすめだと休養日なので、翌日（木）に練習して試合前日にする
+const ready=changeDay(tomorrow,1,automatic);assert.equal(menuForDay(ready,1).intensity,'light');assert.equal(menuForDay(ready,2).menu,'match');
+assert.throws(()=>changeDay(ready,2,automatic));
 const after=structuredClone(s);after.clock.day=2;after.matches={m1:{home:s.ownSchool,away:'other',day:1}};assert.equal(menuForDay(changeDay(after,2,automatic),2).menu,'rest');
 let routine=changeWeek(newGame(62),Array(7).fill(automatic));const preset=structuredClone(routine.club.training.week);
 for(let i=0;i<12;i++){routine.clock.day++;processTrainingDay(routine,i);}

@@ -327,3 +327,4 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .pitch-max-bar > small { flex:none; } .pitch-max-bar .bar-more { min-width:44px; }
 .pitch-max-bar { position:absolute; } .bar-menu { display:none; position:absolute; right:6px; bottom:calc(100% + 6px); flex-direction:column; gap:4px; padding:6px; background:#06100cf2; border:1px solid #7b9a6580; border-radius:8px; z-index:6; } .bar-menu.open { display:flex; }
 .bar-menu button, .bar-menu select { min-height:44px; text-align:left; } .bar-menu label { display:flex; align-items:center; gap:6px; font-size:13px; }
+.match-screen.pitch-max.bare .attack-badge { display: none; }

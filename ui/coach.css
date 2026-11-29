@@ -525,3 +525,4 @@ button,select {font-size:11px;}
 .equip-due { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
 .season-equip { padding: 6px 8px; border: 1px solid rgba(255,212,94,.5); border-radius: 8px; } .season-equip small { flex-basis: 100%; opacity: .85; }
 .equip-home-note { display: block; margin: 4px 0; color: #ffd45e; }
+.diag-info { margin: 6px 0; font-size: 12px; } .diag-info summary { min-height: 44px; display: flex; align-items: center; } .diag-info h4 { margin: 6px 0 2px; font-size: 12px; } .diag-info ul { margin: 0; padding-left: 16px; }

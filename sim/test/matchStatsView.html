@@ -4,8 +4,8 @@
 <script>
 // 他アプリへ移って戻ったときの再現用: 最初に作られた Worker を「応答しない」状態にできる（iOS がバックグラウンドで止める・終了させる動きの代わり）
 {const R=Worker,d=Object.getOwnPropertyDescriptor(R.prototype,'onmessage');window.__workers=[];
- window.Worker=class extends R{constructor(...a){super(...a);this.__dead=false;window.__workers.push(this);const post=this.postMessage.bind(this);this.postMessage=m=>{if(!this.__dead)post(m);};
-  Object.defineProperty(this,'onmessage',{configurable:true,set:f=>d.set.call(this,e=>{if(!this.__dead)f(e);}),get:()=>d.get.call(this)});}};}
+ window.Worker=class extends R{constructor(...a){super(...a);this.__dead=false;this.__hold=false;this.__q=[];window.__workers.push(this);const post=this.postMessage.bind(this);this.postMessage=m=>{if(!this.__dead)post(m);};
+  Object.defineProperty(this,'onmessage',{configurable:true,set:f=>d.set.call(this,e=>{if(this.__dead)return;if(this.__hold){this.__q.push(()=>f(e));return;}f(e);}),get:()=>d.get.call(this)});}};}
 </script>
 <script type="module">
 import {html,render} from '../../ui/vendor/preact-htm.js';
@@ -15,6 +15,8 @@ import {MatchScreen} from '../../ui/matches.js';
 import {newGame} from '../state.js';
 import {baseSetup,prepareFriendly} from '../friendly.js';
 import {MatchSession} from '../matchSession.js';
+import {installDiag,diagSnapshot} from '../../ui/diag.js';
+installDiag();
 const state=newGame(842),session=prepareFriendly(state,baseSetup(state));session.input.seed=27;
 localStorage.setItem('hsf:ui:match.3d',['bg-gl','bg-touch'].includes(new URLSearchParams(location.search).get('mode'))?'true':'false');
 const mode=new URLSearchParams(location.search).get('mode')||'dialog';
@@ -44,6 +46,20 @@ try{
   }else{
   const tickOf=()=>document.querySelector('.match-pitch')?.textContent||'';const clock0=document.querySelector('.match-score').textContent;
   if(mode==='bg-dead')window.__workers[0].__dead=true; // 返事が来ない
+  if(mode==='bg-frozen'){ // Worker は生きているが、止まっている間の返事が戻ってから約1.5秒遅れて届く（iOS が戻る直前まで止めていた状態）。戻った直後でも「再開」が押せて、最初のタップが届く
+   const w=window.__workers[0];w.__hold=true;await wait(300);hide(true);await wait(800);hide(false);
+   const rb=[...document.querySelectorAll('.pitch-max-bar button,.match-bottom button')].find(b=>/再開/.test(b.textContent));
+   if(!rb)throw Error('再開ボタンなし');await wait(100);
+   if(rb.disabled)throw Error('戻った直後に再開が無効（進行の返事待ちで塞がれている）');
+   const rr=rb.getBoundingClientRect(),top=document.elementFromPoint(rr.left+rr.width/2,rr.top+rr.height/2);if(!(top===rb||rb.contains(top)))throw Error('再開ボタンの上に別の要素 '+(top?.className||top?.tagName));
+   rb.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:rr.left+rr.width/2,clientY:rr.top+rr.height/2}));rb.click();
+   await until(()=>btn(/止める/),20);
+   setTimeout(()=>{w.__hold=false;const q=w.__q.splice(0);q.forEach(f=>f());},1500);
+   await wait(4000);
+   if(document.querySelector('.match-score').textContent===clock0)throw Error('返事が戻ったあとも時計が進まない');
+   const d=diagSnapshot();if(!d.ev.some(x=>/visible/.test(x))||!d.taps.length||!/再開/.test(d.taps[0]))throw Error('診断情報 '+JSON.stringify(d));
+   document.querySelector('#result').textContent=`PASS bg-frozen ${innerWidth}×${innerHeight} 返事待ちのまま戻っても再開が押せる・最初のタップ「${d.taps[0].slice(0,40)}」`;throw Object.assign(new Error('done'),{ok:true});
+  }
   if(mode==='bg-gl'){const cv=document.querySelector('canvas');const gl=cv&&(cv.getContext('webgl2')||cv.getContext('webgl'));const x=gl?.getExtension('WEBGL_lose_context');if(!x)throw Error('3Dのcanvas/拡張がない');x.loseContext();await wait(300);x.restoreContext();await wait(500);}
   await wait(300);hide(true);await wait(800);hide(false);
   const t0=performance.now();
@@ -51,7 +67,7 @@ try{
   const waited=Math.round(performance.now()-t0);
   const rb=[...document.querySelectorAll('button')].find(b=>/再開/.test(b.textContent)),r=rb.getBoundingClientRect(),top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
   if(!(top===rb||rb.contains(top)))throw Error('再開ボタンの上に別の要素 '+(top?.className||top?.tagName));
-  rb.click();await until(()=>btn(/止める/),100);await wait(2500);
+  rb.click();await until(()=>btn(/止める/),100);await until(()=>document.querySelector('.match-score').textContent!==clock0,120).catch(()=>{});await wait(500); // 返事の来ない Worker は、約4秒後に作り直して続ける
   const clock1=document.querySelector('.match-score').textContent;
   if(clock1===clock0)throw Error('再開しても時計が進まない '+clock0);
   if(document.querySelector('.error,[role=alert]')?.textContent.trim())throw Error('エラー表示 '+document.querySelector('.error,[role=alert]').textContent);
@@ -134,5 +150,5 @@ try{
  const tableW=tb.scrollWidth,visW=scroll.clientWidth;
  document.querySelector('#result').textContent=`PASS ${innerWidth}×${innerHeight} 表${Math.round(visW)}px（全${Math.round(tableW)}pxを横スクロール）・ヒート${Math.round(hr.width)}px・選手${names.length}行`;
 }
-}catch(e){document.querySelector('#result').textContent='FAIL '+e.stack;throw e;}
+}catch(e){if(!e.ok){document.querySelector('#result').textContent='FAIL '+e.stack;throw e;}}
 </script></html>

@@ -38,6 +38,15 @@ export function matchClockLabel(rules, events, tick, frame = null) {
   return name === 'PK戦' ? name : `${time}（${name}）`;
 }
 
+// 観戦画面の時計用: 「前半 12:30（45分ハーフ）」「前半 45+2（45分ハーフ）」「延長前半 95:00（延長15分）」。PK戦は名前だけ。
+export function matchClockLong(rules, events, tick, frame = null) {
+  const name = matchPeriodName(events, tick, frame);
+  if (name === 'PK戦') return name;
+  const time = matchTimeLabel(rules, events, tick, frame);
+  const len = name.startsWith('延長') ? `延長${rules.et}分` : `${rules.half}分ハーフ`;
+  return `${name} ${time}（${len}）`;
+}
+
 // PK戦の1本ごとの結果。[自校側の列, 相手側の列]。1=入った 0=外れ 2=GKが止めた（表示は入った○・入らない×）。
 export function pkKicks(events, tick = Infinity) {
   const kicks = [[], []];

@@ -1,6 +1,6 @@
 import {PlayerLabel} from './playerLabel.js';
 import {NEGATIVE_TRAITS} from '../sim/traits.js';
-import {html} from './vendor/preact-htm.js';
+import {html,useState} from './vendor/preact-htm.js';
 import {TRAITS} from '../data/traits.js';
 import {Portrait} from './portrait.js';
 import {slotPositions,playerTraits,normInstr} from '../sim/friendly.js';
@@ -33,8 +33,14 @@ export function PersonalInstructions({state,setup,onChange,disabled,base}) {
       <div class="personal-body"><div class="personal-radar"><${Radar} player=${p} compact=${true}/></div><div class="personal-side"><${TraitChips} player=${p}/>${ids.map(id=>{const t=TRAITS.find(x=>x.id===id);return html`<small class="trait-desc">${t.name}：${t.desc}</small>`;})}
       <div class="instruction-grid">${['stay','shoot','free'].map(k=>html`<label><span>${NAMES[k]}</span><select aria-label=${`${p.name[0]} ${NAMES[k]}`} disabled=${disabled} value=${cur[k]||0} onChange=${e=>set(id,{[k]:+e.currentTarget.value})}>${[-1,-.5,0,.5,1].map(v=>html`<option value=${v}>${v===0?'標準':`${SCALES[k][v<0?0:1]}${Math.abs(v)===.5?'・少し':''}`}</option>`)}</select></label>`)}
         <label><span>マーク</span><select aria-label=${`${p.name[0]} マーク`} disabled=${disabled||gk} value=${cur.mark||0} onChange=${e=>set(id,{mark:+e.currentTarget.value})}><option value=${0}>指定なし</option>${Array.from({length:10},(_,n)=>html`<option value=${n+1}>相手${n+1}番（${positions[n+1]}）</option>`)}</select></label></div></div></div></article>`;};
+  // 先に選手を選ぶ（スタメン・控え・メンバー外のグループ → 選手）。最後の選手へも2タップで着く。
+  const groups=[['スタメン',starters.map(id=>[id,positions[setup.selection.indexOf(id)],setup.selection.indexOf(id)===0])],['控え',subs.map(id=>[id,'控え',false])],['メンバー外',others.map(id=>[id,'メンバー外',false])]].filter(g=>g[1].length);
+  const [group,setGroup]=useState(groups[0]?.[0]),[picked,setPicked]=useState(null);
+  const cur=groups.find(g=>g[0]===group)||groups[0],sel=cur&&(cur[1].find(x=>x[0]===picked)||cur[1][0]);
+  const marked=id=>!!setup.instr?.[id];
   return html`<section class="personal-instr"><small>${base?'選手個人に付く指示です。基本設定に保存され、スタメンから外れても残ります。試合準備ではここから始まります（その試合だけの変更もできます）。':'この試合だけの指示です（基本設定は変わりません）。'}マークは相手の持ち場番号（1〜10）で選びます。指示は出場したときだけ効きます。</small>
-    <h3>スタメン</h3>${setup.selection.slice(0,11).map((id,i)=>id?card(id,positions[i],i===0):null)}
-    ${subs.length?html`<h3>控え</h3>${subs.map(id=>card(id,'控え',false))}`:null}
-    ${others.length?html`<h3>メンバー外</h3>${others.map(id=>card(id,'メンバー外',false))}`:null}</section>`;
+    <div class="personal-groups" role="tablist">${groups.map(g=>html`<button role="tab" aria-pressed=${g[0]===cur[0]} onClick=${()=>{setGroup(g[0]);setPicked(null);}}>${g[0]} ${g[1].length}</button>`)}</div>
+    <div class="personal-picker" role="listbox" aria-label="対象の選手">${cur[1].map(([id,label])=>{const p=state.persons[id];return p?html`<button role="option" aria-selected=${sel&&sel[0]===id} class=${marked(id)?'has-instr':''} onClick=${()=>setPicked(id)}><small>${p.play.no}</small> ${p.name[0]}${marked(id)?html`<i aria-label="指示あり"> ●</i>`:null}</button>`:null;})}</div>
+    ${sel?card(sel[0],sel[1],sel[2]):null}
+  </section>`;
 }

@@ -490,3 +490,16 @@ button,select {font-size:11px;}
 @keyframes goalpop {from{transform:scale(.96);opacity:.3}to{transform:none;opacity:1}}
 .goal-extra-lines {margin-top:6px;font-size:10px;}.goal-extra-lines p {margin:2px 0;}
 .rival-badge{font-size:9px;background:#c2562f;color:#fff;border-radius:8px;padding:1px 6px;vertical-align:middle}.rival-note{font-size:10px;margin:2px 0}
+
+.personal-groups {display:flex;gap:6px;} .personal-groups button {min-height:36px;flex:1;font-size:11px;}
+.personal-groups button[aria-pressed=true] {background:var(--t0,#ffcf33);color:#1a1a1a;}
+.personal-picker {display:flex;flex-wrap:wrap;gap:4px;} .personal-picker button {min-height:44px;min-width:44px;padding:2px 8px;font-size:11px;}
+.personal-picker button[aria-selected=true] {outline:2px solid var(--t0,#ffcf33);} .personal-picker .has-instr i {color:var(--t0,#ffcf33);font-style:normal;}
+
+.week-change h3 {font-size:13px;margin:4px 0;} .week-change h3 small {font-weight:400;color:var(--t23,#9fb3a6);font-size:10px;}
+.week-change ul {list-style:none;margin:0 0 6px;padding:0;display:grid;gap:3px;} .week-change li {display:flex;align-items:center;gap:6px;font-size:11px;} .week-change li span {color:var(--t0,#ffcf33);}
+
+.squad-screen .screen-tabs strong {flex:0 1 auto;min-width:0;max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.squad-screen .screen-tabs .detail-tabs {flex:1 1 0;min-width:0;overflow-x:auto;scrollbar-width:none;position:relative;}
+.squad-screen .screen-tabs .detail-tabs::-webkit-scrollbar {display:none;} .squad-screen .detail-tabs button {flex:none;}
+.detail-tabs .tabs-more {position:sticky;right:0;flex:none;align-self:stretch;display:flex;align-items:center;padding:0 6px;background:linear-gradient(90deg,transparent,#0c1b13 60%);color:var(--t0,#ffcf33);font-size:16px;pointer-events:none;}

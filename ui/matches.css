@@ -320,3 +320,11 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .result-confetti i { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: result-fall 2.4s linear infinite; }
 @keyframes result-fall { to { top: 105%; rotate: 540deg; } }
 @media (prefers-reduced-motion: reduce) { .result-overlay { animation: none; } .result-confetti i { animation: none; top: auto; } .result-confetti i:nth-child(3n) { top: 12%; } .result-confetti i:nth-child(3n+1) { top: 30%; } .result-confetti i:nth-child(3n+2) { top: 62%; } }
+
+/* 観戦バー: 両校名と時計を優先し、低頻度の操作は ☰ の奥へ（既定は閉じる。DOMには残す） */
+.pitch-max-bar { flex-wrap:nowrap; overflow:visible; max-width:calc(100vw - 16px); width:calc(100vw - 16px); } .pitch-max-bar strong { max-width:none; flex:1 1 auto; min-width:0; }
+.pitch-max-bar .named-score { flex:1 1 auto; min-width:0; justify-content:center; } .pitch-max-bar .score-school { flex:1 1 0; max-width:none; white-space:nowrap; } .pitch-max-bar .score-school:first-child { text-align:right; }
+.pitch-max-bar > small { flex:none; } .pitch-max-bar .bar-more { min-width:44px; }
+.pitch-max-bar { position:absolute; } .bar-menu { display:none; position:absolute; right:6px; bottom:calc(100% + 6px); flex-direction:column; gap:4px; padding:6px; background:#06100cf2; border:1px solid #7b9a6580; border-radius:8px; z-index:6; } .bar-menu.open { display:flex; }
+.bar-menu button, .bar-menu select { min-height:44px; text-align:left; } .bar-menu label { display:flex; align-items:center; gap:6px; font-size:13px; }
+.match-screen.pitch-max.bare .attack-badge { display: none; }

@@ -21,6 +21,7 @@ import {validStart} from './startConditions.js';
 import {ACTIONS} from './clubActivities.js';
 import {validTraits,validTraitProgress,validTraitGains} from './traits.js';
 import {validFinance} from './finance.js';
+import {validEquipment} from './equipment.js';
 const validCampGains = (g, s) => g === undefined || object(g) && Object.entries(g).every(([id, list]) => s.persons[id] && Array.isArray(list) &&
   list.every(x => Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < 32 && Number.isInteger(x[1]) && x[1] >= 1));
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -45,6 +46,7 @@ export function checkState(s) {
   ref(s.schools, s.ownSchool, '自校', true);
   if (s.meta.schemaVersion >= 2 && s.ownSchool === null) errors.push('自校がありません');
   if (s.meta.schemaVersion >= 20 && !validFinance(s)) errors.push('運営の記録が不正です');
+  if (!validEquipment(s)) errors.push('装備の記録が不正です');
   ref(s.persons, s.manager.person, '監督', true);
   for (const [id, school] of Object.entries(s.schools)) {
     if (!object(school) || school.id !== id || !Array.isArray(school.roster)) { errors.push(`学校${id}が不正です`); continue; }

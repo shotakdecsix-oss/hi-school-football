@@ -19,6 +19,7 @@ import { setTeamFocus } from '../sim/trainingFocus.js';
 import { coachAction } from '../sim/clubActivities.js';
 import { ownPlayers, isActivePlayer } from '../sim/players.js';
 import { calendar } from '../sim/clock.js';
+import { buyEquipment, upgradeEquipment, repairEquipment, dueSlots, slotOf } from '../sim/equipment.js';
 import { writeFile, readFile } from 'node:fs/promises';
 
 const START = { strong: { pref: 'kanagawa', schoolKind: 'private', level: 'strong' }, weak: { pref: 'kanagawa', schoolKind: 'public', level: 'weak' }, mid: { pref: 'kanagawa', schoolKind: 'private', level: 'standard' } };
@@ -60,10 +61,24 @@ function cleverAction(state) {
 }
 const weakestAb = p => { let k = 0; p.play.ab.forEach((v, i) => { if (i < 27 && v < p.play.ab[k]) k = i; }); return k; };
 
+// 装備の方針（条件名の後ろに +none / +buy / +up / +neglect / +late をつける。例: weekdef+buy）
+//   none=買わない / buy=予算が足りれば購入（靴＋器具〔技術〕）し、整備時期は修理 / up=購入のあと高性能へ強化し、修理 / neglect=買うが修理しない / late=2年目から buy
+function equipPolicy(s, mode, y) {
+  if (!mode || mode === 'none') return s;
+  if (mode === 'late' && y < 1) return s;
+  const tryDo = fn => { try { return fn(s); } catch { return s; } };
+  for (const [slot, id, up] of [['shoes', 'shoes_1', 'shoes_pro'], ['gear', 'gear_tech', 'gear_tech_pro']]) {
+    if (slotOf(s, slot).level === 0) s = tryDo(x => buyEquipment(x, slot, id));
+    else if (mode === 'up' && slotOf(s, slot).level === 1) s = tryDo(x => upgradeEquipment(x, slot, up));
+  }
+  if (mode !== 'neglect' && dueSlots(s).length) s = tryDo(x => repairEquipment(x));
+  return s;
+}
 export function runOne({ seed, school = 'weak', cond = 'idle', years = 3, engine = false, trace = false }) {
+  const [baseCond, eqMode] = cond.split('+');
   let s = createSeason(newGame(seed, START[school]), KANAGAWA_REAL);
   s = syncCoach(s);
-  s = setWeek(s, cond);
+  s = setWeek(s, baseCond);
   const out = { seed, school, cond, years: [], std0: standingOf(s), ab0: abMean(s) };
   let injuries = 0;
   const seen = new Set();
@@ -77,7 +92,8 @@ export function runOne({ seed, school = 'weak', cond = 'idle', years = 3, engine
         m.res = simpleResult(s, m);
         resolveOtherMatches(s); processRetirement(s);
       } else {
-        if (cond === 'clever' || cond === 'clever2' || cond === 'clever3') s = cleverAction(s);
+        if (baseCond === 'clever' || baseCond === 'clever2' || baseCond === 'clever3') s = cleverAction(s);
+        if (eqMode) s = equipPolicy(s, eqMode, y);
         const r = advanceDay(s); if (!r.advanced) throw new Error('進めません: ' + JSON.stringify(r).slice(0, 120));
         s = r.state;
       }
@@ -130,7 +146,7 @@ function table(results) {
     ['3年の勝点', r => r.years.reduce((n, y) => n + (y.row ? y.row[y.row.length - 1] : 0), 0)],
     ['残留者の能力伸び(3年合計)', r => r.years.reduce((n, y) => n + y.grow, 0)], ['残留した上位11の伸び(3年合計)', r => r.years.reduce((n, y) => n + y.growTop, 0)],
     ['3年目の上位11の能力平均', r => r.years[years - 1].topEnd], ['3年平均の得失点差(1試合)', r => mean(r.years.map(y => y.row ? (y.row[4] - y.row[5]) / y.row[0] : NaN))],
-    ['怪我の累計', r => r.years[years - 1].injuriesCum], ['格(最後)', r => r.years[years - 1].stdAfter], ['部員数(最後)', r => r.years[years - 1].members]];
+    ['年度末の予算(3年平均・万円)', r => mean(r.years.map(y => y.budget))], ['怪我の累計', r => r.years[years - 1].injuriesCum], ['格(最後)', r => r.years[years - 1].stdAfter], ['部員数(最後)', r => r.years[years - 1].members]];
   for (const [name, f] of metrics) {
     lines.push(`\n## ${name}`);
     for (const g of Object.keys(groups).sort()) { const v = groups[g].map(f).filter(Number.isFinite); lines.push(`${g.padEnd(14)} n=${String(v.length).padStart(2)}  平均 ${mean(v).toFixed(2)} ± ${se(v).toFixed(2)}`); }

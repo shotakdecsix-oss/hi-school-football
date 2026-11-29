@@ -14,6 +14,7 @@ import {recordGrowthHistory} from './growthHistory.js';
 import {startAlumni,advanceAlumni} from './careers.js';
 import {resetDiscipline} from './suspensions.js';
 import {financeMonth} from './finance.js';
+import {equipmentMonth} from './equipment.js';
 import {finalizeGoal,payReward} from './yearGoals.js';
 
 export function transitionReason(state) {
@@ -32,6 +33,7 @@ export function startNextSeason(state) {
   next.clock.day=dayFromDate(year+1,4,1);
   processTrainingDay(next,state.clock.day);
   financeMonth(next);
+  equipmentMonth(next);
   processReports(next,state.clock.day);
   if(next.club.coach?.goal){finalizeGoal(next,year);payReward(next,year);next.club.coach.goal=null;} // 年度目標の最終判定（3月31日の練習のあと・卒業前）。年度キーで一度だけ
   const review=seasonReview(next,year),squad=ownPlayers(next).map(p=>[p.id,p.play.no,primaryPosition(p),p.grade]);

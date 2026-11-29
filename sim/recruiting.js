@@ -1,5 +1,5 @@
 import {calendar} from './clock.js';
-import {addPlayers,primaryPosition,ownPlayers,isActivePlayer,roleScore} from './players.js';
+import {addPlayers,primaryPosition,ownPlayers,isActivePlayer,roleScore,nextShirtNumber} from './players.js';
 import {NAME_MATERIALS} from './materials.js';
 import {intakeOf} from './standing.js';
 import {highSchoolRank} from './playerPresentation.js';
@@ -135,7 +135,7 @@ export function enrollRecruits(state,year){
   const numbers=new Set(state.schools[state.ownSchool].roster.map(id=>state.persons[id].play.no));
   for(const id of joined){
     const p=state.persons[id];p.status='student';p.school=state.ownSchool;p.grade=1;p.play.obs=100;
-    let no=1;while(numbers.has(no))no++;numbers.add(no);p.play.no=no;
+    p.play.no=nextShirtNumber(numbers);
     p.life.now={kind:'student',org:state.ownSchool,role:'player'};
     p.life.log.push([year,'admission',{day:state.clock.day,school:state.ownSchool,route:'contact'}]);
     if(state.meta.schemaVersion>=18)startTraitLearning(p,state.clock.day);

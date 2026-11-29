@@ -3,8 +3,9 @@ import { newGame } from '../state.js';
 import { prepareFriendly, baseSetup, saveBaseSetup, completeFriendly, engineAbilities, validMatchInput, replayInput } from '../friendly.js';
 import { MatchSession, EVENT, participants, commentary } from '../matchSession.js';
 import { AB } from '../../engine/abil.js';
-import { serialize, deserialize } from '../save.js';
+import { serialize, deserialize, pack, unpack } from '../save.js';
 import { checkState } from '../check.js';
+import { changeShirtNumber, ownPlayers, primaryPosition } from '../players.js';
 
 const state = newGame(20261115), setup = baseSetup(state), original = structuredClone(state);
 assert.equal(new Set(setup.selection).size, 18);
@@ -65,6 +66,38 @@ const healthy = structuredClone(completed); for (const q of Object.values(health
 const next = prepareFriendly(healthy, baseSetup(healthy));
 assert.notEqual(next.input.seed, session.input.seed);
 console.log('OK 結果の保存/読込/再生・壊れた入力拒否・二重保存拒否・次の試合の種');
+
+{
+  const byNumber = new Map(ownPlayers(state).map(p => [p.play.no, p]));
+  assert.equal(byNumber.size, 36);
+  const positions = ['GK', 'CB', 'CB', 'LB', 'RB', 'DM', 'CM', 'CM', 'FW', 'AM'];
+  positions.forEach((pos, i) => assert.equal(primaryPosition(byNumber.get(i + 1)), pos));
+  assert.match(primaryPosition(byNumber.get(11)), /^(LW|RW)$/);
+  const member = byNumber.get(1), other = byNumber.get(2);
+  assert.throws(() => changeShirtNumber(state, member.id, 2), /確認し直してください/);
+  assert.throws(() => changeShirtNumber(state, member.id, 100), /整数/);
+  const swapped = deserialize(serialize(changeShirtNumber(state, member.id, 2, other.id)));
+  assert.equal(swapped.persons[member.id].play.no, 2);
+  assert.equal(swapped.persons[other.id].play.no, 1);
+  assert.equal(member.play.no, 1);
+  assert.equal(prepareFriendly(swapped, setup).input.teams[0].players[0].no, 2);
+
+  const partial = pack(loaded);
+  delete partial.world.persons[member.id].play.no;
+  assert.equal(unpack(partial).persons[member.id].play.no, 1);
+  const old = structuredClone(recorded);
+  delete old.own.input.lineups[0].players[0].no;
+  delete old.own.input.lineups[0].bench[0].no;
+  const oldInput = replayInput(old);
+  assert.equal(oldInput.teams[0].players[0].no, 1);
+  const all = [...oldInput.teams[0].players, ...oldInput.teams[0].bench];
+  assert.equal(new Set(all.map(p => p.no)).size, all.length);
+  assert.equal(old.own.input.lineups[0].players[0].no, undefined);
+  const replay = new MatchSession(oldInput); replay.advance(Infinity);
+  assert.equal(replay.result().check, recorded.own.check);
+  assert.equal(replayInput(recorded).teams[0].players[0].no, 1);
+  console.log('OK 位置別の登録番号・重複確認・保存・欠番の補完・試合記録の再生');
+}
 
 { // ユニフォームの色（見た目だけ。入力・結果には影響しない）
   const { matchKits, dist, schoolKit } = await import('../../data/kits.js');

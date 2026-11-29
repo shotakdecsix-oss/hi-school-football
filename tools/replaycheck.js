@@ -1,5 +1,5 @@
 // 記録の再生の決定性: 公式戦 prepareOfficial→MatchSession→completeOfficial→保存/読込→replayInput→MatchSession の digest と入力の差を調べる。
-// 使い方: node tools/replaycheck.js [自校の試合数=6] [種=32026]  環境変数 TAC=1 で試合中の戦術変更・交代も入れる
+// 使い方: node tools/replaycheck.js [自校の試合数=6] [種=32026]  環境変数 LATE=closing|power で75分に終盤の戦い方、TAC=1 で試合中の戦術変更・交代も入れる
 import { newGame } from '../sim/state.js';
 import { createSeason, isOwnMatch, prepareOfficial, completeOfficial } from '../sim/competitions.js';
 import { baseSetup, replayInput } from '../sim/friendly.js';
@@ -19,6 +19,7 @@ for (const f of fixtures) {
   const w = structuredClone(world); w.clock.day = f.day;
   const session = prepareOfficial(w, baseSetup(w), f.id), m = new MatchSession(session.input);
   if (process.env.TAC) { m.advance(20 * 60 * 20); m.tactics({ ...session.input.teams[0].tactics, press: 1 }); m.substitute(9, 0); }
+  if (process.env.LATE) { const {lateGameTactics}=await import('../data/lateGame.js'); m.advance(75 * 60 * 20); m.tactics(lateGameTactics(session.input.teams[0].tactics, process.env.LATE)); } // LATE=closing|power: 75分に終盤の戦い方
   m.advance(Infinity); const r = m.result();
   const done = deserialize(serialize(completeOfficial(w, session, r))), rec = done.matches[f.id];
   const rin = replayInput(rec), rep = new MatchSession(rin); rep.advance(Infinity);

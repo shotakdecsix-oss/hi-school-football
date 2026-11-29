@@ -7,7 +7,7 @@ import { RULES } from '../data/rules.js';
 import { AB, NAB } from '../engine/abil.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
-import { ownPlayers, roleScore, positionScore, primaryPosition, isActivePlayer } from './players.js';
+import { ownPlayers, roleScore, positionScore, primaryPosition, isActivePlayer, nextShirtNumber } from './players.js';
 import { PURPOSE } from './rng.js';
 import { calendar } from './clock.js';
 import { conditionFactor, recordTrainingMatch, matchPlayerStats, emptyMatchStats } from './training.js';
@@ -254,12 +254,30 @@ export function validRules(rules) {
 export function replayInput(record) {
   const input = record?.own?.input;
   // 初期のローカル検証用記録も読める。配布済みv2セーブのmatchesは空。
-  if (input?.teams) return input;
+  if (input?.teams) return withReplayNumbers(input);
   if (!Array.isArray(input?.lineups) || !Array.isArray(input.tactics) || !Array.isArray(input.changes) ||
       input.changes.some(c => !Array.isArray(c) || c.length !== 2 || !c[1] || typeof c[1] !== 'object')) return null;
-  return { seed: record.own.seed, teams: input.lineups.map((t, i) => ({ ...t, tactics: input.tactics[i] })),
+  return withReplayNumbers({ seed: record.own.seed, teams: input.lineups.map((t, i) => ({ ...t, tactics: input.tactics[i] })),
     changes: input.changes.map(([t, action]) => ({ ...action, t })), rules: input.rules,
-    ...(input.importance !== undefined ? { importance: input.importance } : {}) };
+    ...(input.importance !== undefined ? { importance: input.importance } : {}) });
+}
+function withReplayNumbers(input) {
+  if (!Array.isArray(input.teams)) return input;
+  const teams = input.teams.map(t => {
+    if (!Array.isArray(t?.players) || !Array.isArray(t.bench)) return t;
+    const lineup = [...t.players, ...t.bench];
+    if (!lineup.some(p => p && p.no === undefined)) return t;
+    // 当時の記録だけから補う。現在の所属や登録番号には依存しない。
+    const used = new Set(lineup.map(p => p?.no));
+    const fill = (p, i) => {
+      if (!p || p.no !== undefined) return p;
+      const no = i < 11 && !used.has(i + 1) ? i + 1 : nextShirtNumber(used);
+      used.add(no);
+      return { ...p, no };
+    };
+    return { ...t, players: t.players.map(fill), bench: t.bench.map(p => fill(p, 11)) };
+  });
+  return { ...input, teams };
 }
 export function officialPlayerStats(state,year=null) {
   const totals=new Map();

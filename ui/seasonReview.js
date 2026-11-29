@@ -20,6 +20,7 @@ import {Radar} from './players.js';
 import {winnerOf} from '../sim/competitions.js';
 import {primaryPosition} from '../sim/players.js';
 import {transitionReason} from '../sim/seasonTransition.js';
+import {judgeTarget,judgeExtra} from '../sim/yearGoals.js';
 export const playTimeLabel=seconds=>`${Math.floor(seconds/3600)}時間${Math.floor(seconds%3600/60)}分`;
 function Summary({summary,officialOnly=false}) {
   const t=summary.tally;
@@ -42,6 +43,7 @@ export function ReportScreen({state,report,busy,onAcknowledge,onAct,readOnly=fal
   </div>${readOnly?html`<footer><button onClick=${()=>onAcknowledge(report.id)}>ニュースへ戻る</button></footer>`:null}</section>`;
 }
 
+export const extraTitle=x=>({seniors:'3年生全員が公式戦に出る',grow:'選手を伸ばす',scout:'来年の穴を埋める視察',goals:'公式戦の得点力',rival:'ライバルに勝つ'}[x.kind]||'追加目標');
 export function SeasonReviewScreen({state,onClose,onExport,onNext,busy,record=null}) {
   const [tab,setTab]=useState('成績'),review=record||seasonReview(state),reason=onNext?transitionReason(state):'';
   const goal=state.club.coach.goal?.year===review.year?state.club.coach.goal:state.archive.records[`goal:${review.year}`];
@@ -49,9 +51,11 @@ export function SeasonReviewScreen({state,onClose,onExport,onNext,busy,record=nu
     const target=goal?.targets.find(t=>t.comp===c.id);
     if(!target)return '目標なし';
     const wins=Object.values(state.matches).filter(m=>m.comp===c.id&&winnerOf(m)===state.ownSchool).length;
-    const achieved=target.kind==='rank'?c.rank>0&&c.rank<=target.value:wins>=target.value;
-    return `目標 ${target.value}${target.kind==='rank'?'位以内':'勝'} · ${achieved?'達成':'未達'}`;
+    const achieved=target.kind==='reach'?judgeTarget(state,target,true).status==='achieved':target.kind==='rank'?c.rank>0&&c.rank<=target.value:wins>=target.value;
+    return `目標 ${target.kind==='reach'?`ベスト${target.value}`:`${target.value}${target.kind==='rank'?'位以内':'勝'}`} · ${achieved?'達成':'未達'}`;
   }
+  const extraLines=(goal?.extras||[]).map(x=>{const r=goal.final?.extras?.find(e=>e.id===x.id)||judgeExtra(state,x,!!goal.final);return `${extraTitle(x)} · ${{achieved:'達成',missed:'未達',void:'対象外（判定材料なし）',onTrack:'達成圏内',pending:'進行中'}[r.status]} ／ ${r.text}`;});
+  const rw=goal?.final?.reward;if(rw?.amount>0)extraLines.push(`目標達成の追加支給 ${rw.amount}万円（${rw.items.map(i=>i.what).join('・')}。翌年度の予算に加算済み）`);
   const squad=state.archive.seasons.find(s=>s.year===review.year)?.squad||[];
-  return html`<section class="period-report coach-report" aria-label="年度末の振り返り"><header><h2>${review.year}年度の振り返り</h2><small>${record?'記録した年度の結果です':'確認後に卒業・入部して翌年度へ進めます'}</small></header><div class="match-tabs">${['成績','成長',...(record?['当時の部員']:[])].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>{setTab(t);}}>${t}</button>`)}</div><div class="report-body"><${LabelHelpLink}/>${tab==='成績'?html`<${Summary} summary=${record?periodSummary(state,review.summary.from,review.summary.to,true):review.summary} officialOnly=${true}/><div class="report-menu-grid">${review.competitions.map(c=>html`<article><b>${c.name}</b><span>${competitionProgress(state,state.comps[c.id])}</span><small>${assess(c)}</small></article>`)}</div>`:tab==='成長'?html`<div class="growth-chips">${review.growth.map(p=>html`<span><b><${PlayerLabel} player=${state.persons[p.id]} grade=${true}/></b>${growthDescription(p.gain)}</span>`)}</div>`:html`<div class="report-member-grid">${squad.map(([id,no,pos,grade])=>html`<div><${Portrait} player=${state.persons[id]}/><span><b>${no} <${PlayerLabel} player=${state.persons[id]}/></b><small>${grade}年 · ${pos}</small></span></div>`)}</div>`}${reason?html`<p class="notice">${reason}</p>`:null}</div><footer class="actions"><button onClick=${onClose}>${record?'年度一覧へ':'ホームへ'}</button><button disabled=${busy} onClick=${onExport}>セーブを書き出す</button>${onNext?html`<button class="primary" disabled=${busy||!!reason} onClick=${onNext}>卒業・入部して翌年度へ</button>`:null}</footer></section>`;
+  return html`<section class="period-report coach-report" aria-label="年度末の振り返り"><header><h2>${review.year}年度の振り返り</h2><small>${record?'記録した年度の結果です':'確認後に卒業・入部して翌年度へ進めます'}</small></header><div class="match-tabs">${['成績','成長',...(record?['当時の部員']:[])].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>{setTab(t);}}>${t}</button>`)}</div><div class="report-body"><${LabelHelpLink}/>${tab==='成績'?html`<${Summary} summary=${record?periodSummary(state,review.summary.from,review.summary.to,true):review.summary} officialOnly=${true}/><div class="report-menu-grid">${review.competitions.map(c=>html`<article><b>${c.name}</b><span>${competitionProgress(state,state.comps[c.id])}</span><small>${assess(c)}</small></article>`)}</div>${extraLines.length?html`<div class="goal-extra-lines"><b>物語の目標</b>${extraLines.map(l=>html`<p>${l}</p>`)}</div>`:null}`:tab==='成長'?html`<div class="growth-chips">${review.growth.map(p=>html`<span><b><${PlayerLabel} player=${state.persons[p.id]} grade=${true}/></b>${growthDescription(p.gain)}</span>`)}</div>`:html`<div class="report-member-grid">${squad.map(([id,no,pos,grade])=>html`<div><${Portrait} player=${state.persons[id]}/><span><b>${no} <${PlayerLabel} player=${state.persons[id]}/></b><small>${grade}年 · ${pos}</small></span></div>`)}</div>`}${reason?html`<p class="notice">${reason}</p>`:null}</div><footer class="actions"><button onClick=${onClose}>${record?'年度一覧へ':'ホームへ'}</button><button disabled=${busy} onClick=${onExport}>セーブを書き出す</button>${onNext?html`<button class="primary" disabled=${busy||!!reason} onClick=${onNext}>卒業・入部して翌年度へ</button>`:null}</footer></section>`;
 }

@@ -10,21 +10,49 @@ import {primaryPosition} from '../sim/players.js';
 import {birthdayLabel} from '../sim/birthdays.js';
 import {officialPlayerStats} from '../sim/friendly.js';
 import {emptyMatchStats} from '../sim/training.js';
-import {shortComp,goalOptions,chooseGoal,goalProgress} from '../sim/coach.js';
+import {shortComp,goalOptions,reachOptions,chooseGoal,goalProgress} from '../sim/coach.js';
+import {extraCandidates,chooseExtra,reviseExtra,judgeExtra,judgeTarget,canRevise,newlyAchieved,markNotified} from '../sim/yearGoals.js';
+import {ABILITY_LABELS} from './abilityLabels.js';
+import {dateLabel} from '../sim/clock.js';
 import {Operations} from './operations.js';
 import {AlumniList} from './alumni.js';
 import {PlayerLabel,LabelHelpLink} from './playerLabel.js';
 
+const STATUS_LABEL={achieved:'達成確定',onTrack:'達成圏内',pending:'進行中',missed:'未達',void:'対象外'};
+const NEXT_CHECK={rival:'次にその学校と公式戦で当たったあと',seniors:'次の公式戦のあと',grow:'毎日の練習のあと（確定した伸びだけ）',scout:'視察するたび（10〜3月）',goals:'次の公式戦のあと'};
+function StatusBadge({status}) {return html`<em class=${`goal-status goal-${status}`}>${STATUS_LABEL[status]||status}</em>`;}
+function ExtraCards({state,busy,onChange}) {
+  const goal=state.club.coach.goal,x=goal.extras?.[0],cands=extraCandidates(state),revising=canRevise(state);
+  const [pick,setPick]=useState(false);
+  const list=(cb,label)=>html`<div class="story-goals">${cands.filter(c=>!x||c.id!==x.id).map(c=>html`<article><q>${c.line}</q><small>${c.speaker}</small><h4>${c.title}</h4><p>${c.note}</p>
+    <button disabled=${busy} onClick=${async()=>{if(await onChange(s=>cb(s,c.id)))setPick(false);}}>${label}</button></article>`)}${!cands.length?html`<p class="muted">いまは候補がありません（前年度の公式戦が少ない・3年生がいない場合など）。</p>`:null}</div>`;
+  if(!x||pick)return html`<section class="story-goal"><h3>物語の目標（任意・1件）</h3><p class="muted">部員・OBの声から選べます。選ばなくても進められます。${pick&&x?'選び直すと、変更前の目標は記録に残ります。':''}</p>${list(x?reviseExtra:chooseExtra,x?'この目標に変える':'引き受ける')}${pick?html`<button onClick=${()=>setPick(false)}>やめる</button>`:null}</section>`;
+  const r=judgeExtra(state,x),cand=cands.find(c=>c.id===x.id);
+  return html`<section class="story-goal"><h3>物語の目標</h3><article class=${`goal-card goal-${r.status}`}><header><b>${extraTitle(state,x)}</b><${StatusBadge} status=${r.status}/></header>
+    <p>${r.text}</p><small>対象期間: ${dateLabel(x.startDay)}〜${dateLabel(x.deadlineDay)} ／ 根拠: ${r.reason||'試合・練習の記録'} ／ 次に確認: ${NEXT_CHECK[x.kind]}</small>
+    ${r.status==='achieved'?html`<small>達成は確定です（年度末まで取り消されません）。</small>`:r.status==='onTrack'?html`<small>達成圏内です。確定ではありません。</small>`:null}
+    ${goal.revision?html`<small>夏に見直し済み（変更前: ${goal.revision.from.kind}）${goal.revision.noReward?' ／ すでに条件を満たす値への変更のため報酬対象外':''}</small>`:null}
+    ${revising?html`<button disabled=${busy} onClick=${()=>setPick(true)}>夏の見直し（1回だけ）</button>`:null}</article></section>`;
+}
+function extraTitle(state,x) {
+  if(x.kind==='seniors')return '3年生全員が公式戦に出る';
+  if(x.kind==='grow'){const p=state.persons[x.target.id];return `${p?p.name.join(' '):'選手'}の${ABILITY_LABELS[x.target.ab]}を伸ばす`;}
+  if(x.kind==='rival')return `ライバル${state.schools[x.target.school]?.name||''}に勝つ`;
+  if(x.kind==='scout')return `来年の穴を埋める候補を${x.target.n}人視察`;
+  return `公式戦の得点力（1試合${x.target.perMatch.toFixed(1)}点以上）`;
+}
 function ClubGoals({state,busy,onChange}) {
-  const [editing,setEditing]=useState(false),goal=state.club.coach.goal;
-  if(!goal||editing)return html`<div class="goal-options"><h2>今季の部目標を選ぶ</h2><div>
-    ${goalOptions(state).map(o=>html`<article><h3>${o.label}</h3>
-      ${o.targets.map(t=>html`<p>${shortComp(state.comps[t.comp])} ${t.kind==='rank'?`${t.value}位以内`:`${t.value}勝`}</p>`)}
+  const [editing,setEditing]=useState(false),goal=state.club.coach.goal,fresh=newlyAchieved(state);
+  if(!goal||editing)return html`<div class="goal-options"><h2>今季の部目標を選ぶ（結果の目標・学校）</h2><div>
+    ${[...goalOptions(state),...reachOptions(state)].map(o=>html`<article><h3>${o.label}</h3>
+      ${o.targets.map(t=>html`<p>${shortComp(state.comps[t.comp])} ${t.kind==='rank'?`${t.value}位以内`:t.kind==='reach'?`ベスト${t.value}`:`${t.value}勝`}</p>`)}
       <button disabled=${busy} onClick=${async()=>{if(await onChange(s=>chooseGoal(s,o.level)))setEditing(false);}}>この目標にする</button>
     </article>`)}
   </div></div>`;
-  return html`<section class="goal-progress"><header><h2>${goal.year}年度 · ${goal.label}の目標</h2><button onClick=${()=>setEditing(true)}>選び直す</button></header>
-    <div>${goal.targets.map(t=>html`<article><b>${shortComp(state.comps[t.comp])}</b><span>${goalProgress(state,t)}</span></article>`)}</div>
+  return html`<section class="goal-progress">${fresh.length?html`<aside class="goal-celebrate" role="status"><b>🎉 達成</b> ${fresh.map(x=>extraTitle(state,x)).join('、')} <button disabled=${busy} onClick=${()=>onChange(markNotified)}>確認した</button></aside>`:null}
+    <header><h2>${goal.year}年度 · ${goal.label}の目標</h2><button onClick=${()=>setEditing(true)}>選び直す</button></header>
+    <div>${goal.targets.map(t=>{const r=judgeTarget(state,t);return html`<article class=${`goal-${r.status}`}><b>${shortComp(state.comps[t.comp])} <${StatusBadge} status=${r.status}/></b><span>${r.text}</span></article>`;})}</div>
+    <${ExtraCards} state=${state} busy=${busy} onChange=${onChange}/>
   </section>`;
 }
 function GraduateDetail({state,player,onClose}) {

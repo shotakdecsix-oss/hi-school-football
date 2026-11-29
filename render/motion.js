@@ -62,9 +62,10 @@ export function legAngles(x, y, z, thigh, shin) {
 // 接触の前に振りかぶり、接触後に振り抜く。時刻は試合秒。
 export function strikePose(strike, time) {
   const d = time - strike.time;
-  if (d < -0.2 || d > 0.24) return null;
-  const before = clamp(-d / 0.2, 0, 1), after = clamp(d / 0.24, 0, 1);
+  const short = strike.short, windup = short ? 0.14 : 0.2, follow = short ? 0.16 : 0.24;
+  if (d < -windup || d > follow) return null;
+  const before = clamp(-d / windup, 0, 1), after = clamp(d / follow, 0, 1);
   const w = d < 0 ? 1 - before : 1 - after;
-  return { weight: Math.sin(w * Math.PI / 2), along: -0.28 * before + 0.32 * after,
-    lift: 0.10 * before + 0.18 * Math.sin(after * Math.PI) };
+  return { weight: Math.sin(w * Math.PI / 2), along: short ? -.14 * before + .15 * after : -.28 * before + .32 * after,
+    lift: (short ? .05 : .10) * before + (short ? .08 : .18) * Math.sin(after * Math.PI) };
 }

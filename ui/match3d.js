@@ -1,13 +1,42 @@
 // 試合画面の3D表示（render/view3d.js を試合画面に載せる部品）。3D一式は、3Dに切り替えたときに初めて読み込む。
 import {html,useState,useEffect,useRef} from './vendor/preact-htm.js';
 import { sampleFrames } from '../render/motion.js';
+import { hashStr } from '../engine/core/rng.js';
+import { EVENT } from '../sim/matchSession.js';
 
 import {usePreference} from './preferences.js';
 import {pitchNames} from './pitchNames.js';
 
+function lineups(input, players, persons, events) {
+  const teams = input?.teams.map(team => team.players.slice()) ?? players;
+  if (!teams) return [];
+  const lineup = tick => ({
+    tick,
+    names: pitchNames(teams),
+    looks: teams.flatMap((team, side) => team.map(p => {
+      if (!p) return null;
+      const person = side === 0 ? persons?.[p.id] : null;
+      // 練習相手の op 番号は試合間で再利用されるため、表示名も本人の識別に使う。
+      const identity = !p.id || (side === 1 && /^op\d+$/.test(p.id)) ? `${side}:${p.id ?? p.no}:${p.name}` : p.id;
+      const seed = person?.face?.seed ?? hashStr(identity);
+      return { seed, h: person?.play?.body?.h ?? 160 + seed % 27, w: person?.play?.body?.w ?? 0, no: p.no };
+    })),
+  });
+  const list = [lineup(0)];
+  if (input) for (const [tick, type, side, slot, bench, ok] of events ?? []) {
+    if (type !== EVENT.SUB || ok !== 1) continue;
+    const player = input.teams[side]?.bench[bench];
+    if (!player) continue;
+    teams[side][slot] = player;
+    if (list.at(-1).tick === tick) list.pop();
+    list.push(lineup(tick));
+  }
+  return list;
+}
+
 // frame = 試合画面が受け取った最新のコマ。trail = その手前までの途中のコマ（早送りでもなめらかに見せる）。
 // 届いたコマを、次の返事が来るまでの時間（実測の平均）をかけて順に再生する。
-export function Pitch3D({ frame, trail, events, cues, colors, venue, players, onReplay, onBlankTap, attack, attackArrow }) {
+export function Pitch3D({ frame, trail, events, cues, colors, venue, players, input, persons, onReplay, onBlankTap, attack, attackArrow }) {
   const box = useRef(null), api = useRef(null);
   const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
   const [cam, setCam] = usePreference('match.cam','tv',{legacy:'fb3d:cam',valid:v=>['auto','tv','high','low','goal','diag','full','coach','player','chase'].includes(v)}), [q, setQ] = usePreference('match.q',1,{legacy:'fb3d:q',parse:Number,valid:v=>Number.isInteger(v)&&v>=0&&v<=2});
@@ -16,9 +45,18 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, on
   useEffect(() => { api.current?.setEvents(events); }, [events, frame]); // エンジンのイベント記録を動き・自動カメラへ
   useEffect(() => { if (cues && cues.length) api.current?.addCues(cues); }, [cues]); // 選手の吹き出し（エンジンの演出キュー）
   const [panel, setPanel] = useState(false), [nm, setNm] = usePreference('match.names','all',{legacy:'fb3d:names',valid:v=>['all','own','holder','none'].includes(v)}), [bl, setBl] = usePreference('match.bub','all',{legacy:'fb3d:bub',valid:v=>['all','few','none'].includes(v)}), [sw, setSw] = usePreference('match.sweat','on',{legacy:'fb3d:sweat',valid:v=>['on','off'].includes(v)});
-  const nameList = pitchNames(players), nameKey = JSON.stringify(nameList);
+  // ワーカーからコマが届くたびには作り直さず、出場選手や交代が替わったときだけ更新する。
+  const roster = useRef({ key: '', list: [] });
+  const rosterKey = JSON.stringify([players?.map(team => team.map(p => [p?.id, p?.name, p?.no])),
+    events?.filter(e => e[1] === EVENT.SUB && e[5] === 1)]);
+  if (roster.current.key !== rosterKey || roster.current.persons !== persons) {
+    roster.current = { key: rosterKey, persons, list: lineups(input, players, persons, events) };
+  }
+  const kits = useRef(colors);
+  kits.current = colors;
   const [opts, setOpts] = useState(null), [err, setErr] = useState(''), [sel, setSel] = useState(-1), [hint, setHint] = useState(true);
-  useEffect(() => { api.current?.setNames(nameList); api.current?.setNameMode(nm==='holder'?'none':nm); }, [nameKey, nm, opts]); // 選手名（交代で替わる）
+  useEffect(() => { api.current?.setLineups(roster.current.list); }, [roster.current, opts]);
+  useEffect(() => { api.current?.setNameMode(nm==='holder'?'none':nm); }, [nm, opts]);
   useEffect(() => { api.current?.setBubbleLevel(bl); }, [bl, opts]); // 吹き出しの量
   useEffect(() => { api.current?.setSweat(sw); }, [sw, opts]); // 汗（体力の消耗）
   useEffect(() => { api.current?.setAttack(attack); }, [attack, opts]); // 自校の攻める向き
@@ -61,7 +99,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, on
       try {
         const [{ createView3D }, { CAMERAS, QUALITY }] = await Promise.all([import('../render/view3d.js'), import('../render/theme3d.js')]);
         if (dead) return;
-        view = createView3D(cv, { quality: q, camera: camRef.current, onPick: v => { pickAt.current = performance.now(); setSel(v); }, onGoal: () => setGoal(true), onReplay: on => { setRp(on); cb.current?.(on); }, onLost: () => setErr('3Dの描画が中断されました。復帰を待っています（戻らなければ2Dに切り替えてください）'), onRestored: () => setErr('') });
+        view = createView3D(cv, { quality: q, camera: camRef.current, kits: kits.current, lineups: roster.current.list, tick: feed.current.last.t, onPick: v => { pickAt.current = performance.now(); setSel(v); }, onGoal: () => setGoal(true), onReplay: on => { setRp(on); cb.current?.(on); }, onLost: () => setErr('3Dの描画が中断されました。復帰を待っています（戻らなければ2Dに切り替えてください）'), onRestored: () => setErr('') });
         api.current = view; window.view3d = view; // 確認用
         setOpts({ cams: CAMERAS.map(c => [c.id, c.name]), quals: QUALITY.map(x => x.name) });
         let last = performance.now(), buffered = null;

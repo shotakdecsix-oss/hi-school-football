@@ -58,17 +58,19 @@ export function createFootwork() {
         target.set(cx + dx * along, sole + Math.sin(u * Math.PI) * (0.07 + 0.13 * run), cz + dz * along);
       }
       const kick = strikeNow && right === strike.right ? strikeNow : null;
+      let yaw = support && !kick ? step.yaw : p.h;
       if (kick) {
         // ボール表面に靴のつま先を合わせる。球の位置や軌道は描画側で補正しない。
         const d = Math.hypot(strike.bx - p.x, strike.bz - p.z) || 1;
         const bx = (strike.bx - p.x) / d, bz = (strike.bz - p.z) / d;
-        const tx = strike.bx - bx * (radius + 0.01) - c * 0.15 * sx;
-        const tz = strike.bz - bz * (radius + 0.01) - s * 0.15 * sx;
+        if (strike.short) yaw += (right ? 1 : -1) * .42 * kick.weight;
+        const tx = strike.bx - bx * (radius + 0.01) - Math.cos(yaw) * 0.15 * sx;
+        const tz = strike.bz - bz * (radius + 0.01) - Math.sin(yaw) * 0.15 * sx;
         target.lerp(actual.set(tx + strike.dx * kick.along, strike.bh + radius + 0.045 * sy + kick.lift, tz + strike.dz * kick.along), kick.weight);
         step.locked = false;
       }
       const point = target.clone();
-      const solved = solve(p, right, point, support && !kick ? step.yaw : p.h);
+      const solved = solve(p, right, point, yaw);
       debug.push({ ...solved, planted: support && !kick, target: [point.x, point.y, point.z], right, kick: !!kick });
     }
     if (p.strike && time > p.strike.time + 0.24) p.strike = null;

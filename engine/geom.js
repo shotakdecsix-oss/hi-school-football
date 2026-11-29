@@ -123,3 +123,6 @@ export function lobPlan(D) {
   lobRange(v);
   return { vh: v * CA, vz: v * SA, T: LT }; // vh = 水平方向の初速
 }
+
+// 終盤の戦い方（v50）。クロージング: 再開の待ちを延ばす tick・自陣ゴール前のブロックの届く範囲の増え。パワープレー: 前線へ上げる長身CBの人数・上がる距離（m）
+export const CL_WAIT = 140, CL_BB = 1.0, CL_BZ = 24, PW_N = 2, PW_UP = 40;

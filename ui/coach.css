@@ -344,18 +344,29 @@ button,select {font-size:11px;}
 
 /* ユニフォーム設定（部 → ユニフォーム） */
 .kit-settings{display:grid;gap:10px;}
-.kit-presets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.kit-presets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:6px;}
 .kit-presets .kit-confirm{background:#7a5a12;border-color:var(--t0,#ffcf33);}
-.kit-row{display:grid;gap:4px;}
-.kit-palette{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.kit-editor{display:grid;grid-template-columns:minmax(140px,180px) minmax(0,1fr);gap:14px;align-items:start;}
+.kit-controls{display:grid;gap:8px;position:sticky;top:0;}
+.kit-controls label{display:grid;gap:4px;}
+.kit-parts,.kit-color-current,.kit-color-current label{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.kit-colors{display:grid;gap:8px;}
+.kit-color-current output{font-variant-numeric:tabular-nums;color:var(--t80,#bbc7c0);}
+.kit-palette{display:flex;flex-wrap:wrap;gap:8px 16px;}
+.kit-color-group{display:grid;gap:4px;max-width:100%;}
+.kit-color-group>div{display:flex;flex-wrap:wrap;gap:6px;}
 .kit-swatch{width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;border:1px solid #888;}
-.kit-swatch.on{border:3px solid #fff;box-shadow:0 0 0 2px #1d1d1d;}
-.kit-palette input[type=color]{width:44px;height:44px;min-height:44px;padding:3px;border:1px solid #888;border-radius:8px;background:none;}
-.kit-preview{display:flex;gap:16px;}
+.kit-swatch[aria-pressed=true]{border:3px solid #fff;box-shadow:0 0 0 2px #1d1d1d, inset 0 0 0 1px #1d1d1d;}
+.kit-color-current input[type=color]{width:44px;height:44px;min-height:44px;padding:3px;border:1px solid #888;border-radius:8px;background:none;}
+.kit-preview{display:flex;gap:6px;}
+.kit-preview button[aria-pressed=true],.kit-parts button[aria-pressed=true]{border-color:currentColor;}
 .kit-chip{display:inline-flex;flex-direction:column;align-items:center;gap:1px;}
 .kit-shirt{display:block;width:3.2rem;height:1.5rem;border-radius:.45rem .45rem 0 0;border:1px solid #888;}
 .kit-shorts{display:block;width:2.4rem;height:1rem;border:1px solid #888;}
 .kit-socks{display:flex;gap:.35rem;}.kit-socks i{display:block;width:.9rem;height:1.3rem;border:1px solid #888;}
+.shirt-number-edit form{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.shirt-number-edit label{display:flex;gap:6px;align-items:center;}
+.shirt-number-edit input{width:5ch;}
 .personal-instr {display:grid;gap:8px;padding:6px 0;} .personal-instr h3 {margin:6px 0 0;font-size:13px;}
 .personal-card {border:1px solid var(--t59,#2b4a3a);border-radius:8px;padding:6px 8px;}
 .personal-card header {display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;}

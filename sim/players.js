@@ -33,6 +33,56 @@ export function roleAbilityAverage(abilities,pos) {
   return keys.reduce((sum,key)=>sum+abilities[AB[key]],0)/keys.length;
 }
 
+const SHIRT_ROLES = ['GK', 'CB', 'CB', 'LB', 'RB', 'DM', 'CM', 'CM', 'FW', 'AM', 'LW'];
+export function nextShirtNumber(used) {
+  let no = 12;
+  while (used.has(no)) no++;
+  used.add(no);
+  return no;
+}
+function fillRosterNumbers(players, initial = false) {
+  const used = new Set(initial ? [] : players.map(p => p.play.no));
+  const missing = players.filter(p => initial || p.play.no === undefined)
+    .sort((a, b) => roleScore(b) - roleScore(a) || b.grade - a.grade || a.id.localeCompare(b.id));
+  const assigned = new Set();
+  SHIRT_ROLES.forEach((pos, i) => {
+    const no = i + 1;
+    if (used.has(no)) return;
+    const p = missing.find(p => !assigned.has(p.id) &&
+      (primaryPosition(p) === pos || pos === 'LW' && primaryPosition(p) === 'RW'));
+    if (p) { p.play.no = no; used.add(no); assigned.add(p.id); }
+  });
+  for (const p of missing) if (!assigned.has(p.id)) p.play.no = nextShirtNumber(used);
+}
+export function fillMissingShirtNumbers(state) {
+  for (const school of Object.values(state.schools || {})) {
+    const players = (Array.isArray(school?.roster) ? school.roster : []).map(id => state.persons?.[id])
+      .filter(p => p?.play?.pos && Array.isArray(p.play.ab));
+    fillRosterNumbers(players);
+  }
+  // 過去の在籍者や勧誘候補の欠番は現役の登録枠を使わない。
+  for (const p of Object.values(state.persons || {})) {
+    if (p?.play && p.play.no === undefined) p.play.no = 12;
+  }
+  return state;
+}
+export const MAX_EDITABLE_SHIRT_NUMBER = 99;
+export function shirtNumberHolder(state, no, except) {
+  return ownPlayers(state).find(p => p.id !== except && p.play.no === no);
+}
+export function changeShirtNumber(state, id, no, swapId = null) {
+  const p = ownPlayers(state).find(p => p.id === id);
+  if (!isActivePlayer(p)) throw new Error('現役の部員の背番号を指定してください');
+  if (!Number.isInteger(no) || no < 1 || no > MAX_EDITABLE_SHIRT_NUMBER) throw new Error('背番号は1〜99の整数を指定してください');
+  if (p.play.no === no) return state;
+  const holder = shirtNumberHolder(state, no, id);
+  if ((holder?.id ?? null) !== swapId) throw new Error('背番号の登録状況が変わりました。確認し直してください');
+  const next = structuredClone(state);
+  next.persons[id].play.no = no;
+  if (holder) next.persons[holder.id].play.no = p.play.no;
+  return next;
+}
+
 export function addOwnSquad(state, materials, schoolName='') {
   // 3-0で空だった自校だけを作る。既存の人物・所属・名簿を上書きしない。
   if (state.ownSchool !== null) return state;
@@ -40,6 +90,7 @@ export function addOwnSquad(state, materials, schoolName='') {
   const schoolId = `s${state.meta.nextId.s.toString(36)}`;
   state.meta.nextId.s++;
   const roster = addPlayers(state,materials,schoolId,Array.from({length:36},(_,i)=>Math.floor(i/12)+1),2026,null,startingAbility[state.meta.start.level]??0,null,startingShift[state.meta.start.level]??0);
+  fillRosterNumbers(roster.map(id => state.persons[id]), true);
   assignSquads(state,roster);
   state.ownSchool = schoolId;
   state.schools[schoolId] = {
@@ -101,7 +152,7 @@ export function addPlayers(state,materials,schoolId,grades,year,roles=null,abili
       CM: ['DM', 'AM'], AM: ['CM', 'FW'], LW: ['RW', 'AM'], RW: ['LW', 'AM'], FW: ['AM'] };
     for (const p of adjacent[role] || []) pos[p] = random(P.position, POSITIONS.indexOf(p) + 100, 10, 15);
     const h = random(P.body, 0, role === 'GK' ? 173 : 160, role === 'GK' ? 189 : 185);
-    let no=1;while(usedNumbers.has(no))no++;usedNumbers.add(no);
+    const no=nextShirtNumber(usedNumbers);
     state.persons[id] = {
       id, name: [surname.name, given.name], kana: [surname.kana, given.kana], sex: 'male',
       born: dayFromDate(year - 15 - grade, 4, 2) + random(P.birth, 0, 0, 364), from: 'kanagawa',

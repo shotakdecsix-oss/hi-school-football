@@ -1,5 +1,6 @@
 import { assertState } from './check.js';
 import { migrate } from './migrate.js';
+import { fillMissingShirtNumbers } from './players.js';
 export const FORMAT = 'hsf-save';
 export function pack(state) {
   assertState(state);
@@ -11,7 +12,7 @@ export function unpackRaw(data) {
       !data.world || !data.archive || Object.hasOwn(data.world, 'meta') || Object.hasOwn(data.world, 'archive')) throw new Error('高校サッカー監督のセーブではありません');
   return structuredClone({ ...data.world, meta: data.meta, archive: data.archive });
 }
-export function unpack(data) { return assertState(migrate(unpackRaw(data))); }
+export function unpack(data) { return assertState(fillMissingShirtNumbers(migrate(unpackRaw(data)))); }
 export function serialize(state) { return JSON.stringify(pack(state)); }
 export function deserialize(text) { return unpack(JSON.parse(text)); }
 export async function exportSave(state) {

@@ -1,13 +1,14 @@
 // 試合画面の3D表示（render/view3d.js を試合画面に載せる部品）。3D一式は、3Dに切り替えたときに初めて読み込む。
 import {html,useState,useEffect,useRef} from './vendor/preact-htm.js';
 import { sampleFrames } from '../render/motion.js';
+import { hashStr } from '../engine/core/rng.js';
 
 import {usePreference} from './preferences.js';
 import {pitchNames} from './pitchNames.js';
 
 // frame = 試合画面が受け取った最新のコマ。trail = その手前までの途中のコマ（早送りでもなめらかに見せる）。
 // 届いたコマを、次の返事が来るまでの時間（実測の平均）をかけて順に再生する。
-export function Pitch3D({ frame, trail, events, cues, colors, venue, players, onReplay, onBlankTap, attack, attackArrow }) {
+export function Pitch3D({ frame, trail, events, cues, colors, venue, players, persons, onReplay, onBlankTap, attack, attackArrow }) {
   const box = useRef(null), api = useRef(null);
   const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
   const [cam, setCam] = usePreference('match.cam','tv',{legacy:'fb3d:cam',valid:v=>['auto','tv','high','low','goal','diag','full','coach','player','chase'].includes(v)}), [q, setQ] = usePreference('match.q',1,{legacy:'fb3d:q',parse:Number,valid:v=>Number.isInteger(v)&&v>=0&&v<=2});
@@ -17,8 +18,15 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, on
   useEffect(() => { if (cues && cues.length) api.current?.addCues(cues); }, [cues]); // 選手の吹き出し（エンジンの演出キュー）
   const [panel, setPanel] = useState(false), [nm, setNm] = usePreference('match.names','all',{legacy:'fb3d:names',valid:v=>['all','own','holder','none'].includes(v)}), [bl, setBl] = usePreference('match.bub','all',{legacy:'fb3d:bub',valid:v=>['all','few','none'].includes(v)}), [sw, setSw] = usePreference('match.sweat','on',{legacy:'fb3d:sweat',valid:v=>['on','off'].includes(v)});
   const nameList = pitchNames(players), nameKey = JSON.stringify(nameList);
+  const playerKey = JSON.stringify(players?.flat().map(p => [p.id, p.name, p.no]));
   const [opts, setOpts] = useState(null), [err, setErr] = useState(''), [sel, setSel] = useState(-1), [hint, setHint] = useState(true);
   useEffect(() => { api.current?.setNames(nameList); api.current?.setNameMode(nm==='holder'?'none':nm); }, [nameKey, nm, opts]); // 選手名（交代で替わる）
+  useEffect(() => {
+    if (players) api.current?.setLooks(players.flat().map(p => {
+      const person = persons?.[p.id], seed = person?.face?.seed ?? hashStr(`${p.id}:${p.name}`);
+      return { seed, h: person?.play?.body?.h ?? 160 + seed % 27, w: person?.play?.body?.w ?? 0, no: p.no };
+    }));
+  }, [playerKey, persons, opts]); // 交代後も、その選手の登録番号を背中に表示
   useEffect(() => { api.current?.setBubbleLevel(bl); }, [bl, opts]); // 吹き出しの量
   useEffect(() => { api.current?.setSweat(sw); }, [sw, opts]); // 汗（体力の消耗）
   useEffect(() => { api.current?.setAttack(attack); }, [attack, opts]); // 自校の攻める向き

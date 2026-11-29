@@ -1,6 +1,7 @@
 import { pack, unpack, unpackRaw } from './save.js';
 import { SCHEMA_VERSION } from './state.js';
 import { assertState } from './check.js';
+import { fillMissingShirtNumbers } from './players.js';
 
 const AUTO = ['auto0', 'auto1'];
 export const GAME_SLOTS = ['manual1', 'manual2', 'manual3', 'manual4', 'manual5'];
@@ -105,7 +106,7 @@ export function createStore(factory = globalThis.indexedDB) {
     const raw = unpackRaw(data);
     // 新版はbackupも変更せず拒否。旧版は変換前の原本を退避する。
     if (raw.meta.schemaVersion > SCHEMA_VERSION) return unpack(data);
-    assertState(raw);
+    assertState(fillMissingShirtNumbers(raw));
     if (raw.meta.schemaVersion < SCHEMA_VERSION) await write(data, 'backup');
     return plainNames(unpack(data));
   }

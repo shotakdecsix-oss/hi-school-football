@@ -1,5 +1,5 @@
 import {html,useState} from './vendor/preact-htm.js';
-import {KIT_PALETTE,KIT_PATTERNS,KIT_PRESETS,schoolKit,matchKits} from '../data/kits.js';
+import {KIT_PATTERNS,KIT_PRESETS,schoolKit,matchKits} from '../data/kits.js';
 import {SeasonReviewScreen} from './seasonReview.js';
 import {careerLabel} from '../sim/generation.js';
 import {destinationOf} from '../sim/careers.js';
@@ -17,6 +17,22 @@ import {dateLabel} from '../sim/clock.js';
 import {Operations} from './operations.js';
 import {AlumniList} from './alumni.js';
 import {PlayerLabel,LabelHelpLink} from './playerLabel.js';
+
+// 選択画面専用。校IDから他校の配色を決める KIT_PALETTE は拡張しない。
+const KIT_COLOR_GROUPS = [
+  ['赤・えんじ', ['#ff947f','#e8453c','#bb1827','#8c1d2f']],
+  ['オレンジ・茶', ['#ffbb77','#f28c28','#c35215','#6b4a2b']],
+  ['黄', ['#fff1a0','#ffcf33','#e7ab17','#a27613']],
+  ['黄緑・緑', ['#d3ec93','#91c835','#2fa84f','#126440','#074632']],
+  ['水色・青緑', ['#c7edff','#8fd3ff','#47b6e9','#18a0a8','#08636b']],
+  ['青・紺', ['#8daaff','#3b7bf0','#2a56c6','#1f2d6b','#121b39']],
+  ['紫・ピンク', ['#e2cbff','#7b3fc4','#4b247e','#ffb6d4','#e85d9b','#a81464']],
+  ['白・グレー・黒', ['#ffffff','#f2f2f2','#9aa3ad','#515860','#1d1d1d','#080808']],
+  ['蛍光', ['#efff00','#9dff00','#39ff14','#00ffff','#ff6a00','#ff32bf']]
+];
+const KIT_COLOR_FIELDS = [
+  ['シャツ',''], ['柄の2色目','Sub'], ['パンツ','Shorts'], ['ソックス','Socks']
+];
 
 const STATUS_LABEL={achieved:'達成確定',onTrack:'達成圏内',pending:'進行中',missed:'未達',void:'対象外'};
 const NEXT_CHECK={rival:'次にその学校と公式戦で当たったあと',seniors:'次の公式戦のあと',grow:'毎日の練習のあと（確定した伸びだけ）',scout:'視察するたび（10〜3月）',goals:'次の公式戦のあと'};
@@ -65,19 +81,57 @@ function GraduateDetail({state,player,onClose}) {
 }
 function KitSettings({state,busy,onChange}) {
   const kit=schoolKit(state.schools[state.ownSchool],state.ownSchool);
-  const set=(key,v)=>onChange(s=>{const n=structuredClone(s),sc=n.schools[n.ownSchool],k={...schoolKit(sc,n.ownSchool)};if(v)k[key]=v;else delete k[key];sc.kit=k;return n;});
-  const [pend,setPend]=useState(null);
+  const [pend,setPend]=useState(null),[side,setSide]=useState('main'),[part,setPart]=useState('');
+  const key=side+part, label=(side==='main'?'ホーム':'アウェー')+'の'+KIT_COLOR_FIELDS.find(([,value])=>value===part)[0];
   const preset=k=>onChange(s=>{const n=structuredClone(s);n.schools[n.ownSchool].kit=structuredClone(k);return n;});
-  const swatch=(c,on,click,label)=>html`<button type="button" aria-label=${label||c} aria-pressed=${on} disabled=${busy} class=${`kit-swatch${on?' on':''}`} style=${`background:${c}`} onClick=${click}></button>`;
-  const row=(key,label,auto)=>html`<div class="kit-row"><b>${label}</b><div class="kit-palette">${auto?html`<button type="button" aria-pressed=${!kit[key]} disabled=${busy} onClick=${()=>set(key,null)}>自動</button>`:null}${KIT_PALETTE.map(c=>swatch(c,kit[key]===c,()=>set(key,c)))}<input type="color" aria-label=${label+'を自由に選ぶ'} value=${kit[key]||'#ffffff'} disabled=${busy} onChange=${e=>set(key,e.currentTarget.value)}/></div></div>`;
-  const pat=(key,sk,label)=>html`<div class="kit-row"><b>${label}</b> <select aria-label=${label} value=${kit[key]||''} disabled=${busy} onChange=${e=>{const v=e.currentTarget.value;set(key,v||null);if(v&&!kit[sk])set(sk,'#ffffff');}}>${KIT_PATTERNS.map(([v,n])=>html`<option value=${v}>${n}</option>`)}</select></div>${kit[key]?row(sk,label.replace('柄','')+'柄の2色目'):null}`;
+  const update=edit=>onChange(s=>{
+    const n=structuredClone(s),sc=n.schools[n.ownSchool],k=schoolKit(sc,n.ownSchool);
+    edit(k);
+    sc.kit=k;
+    return n;
+  });
+  const setColor=value=>{
+    if(typeof value!=='string'||!/^#[0-9a-f]{6}$/i.test(value))return;
+    return update(k=>{k[key]=value.toLowerCase();});
+  };
+  const changePattern=value=>{
+    if(!value&&part==='Sub')setPart('');
+    return update(k=>{
+      if(value){k[side+'Pat']=value;k[side+'Sub']??='#ffffff';}
+      else delete k[side+'Pat'];
+    });
+  };
   const pv=matchKits([kit,{main:'#3b7bf0',alt:'#ffffff'}],0)[0],pa=matchKits([{main:kit.alt,alt:kit.main,mainShorts:kit.altShorts,mainSocks:kit.altSocks,mainPat:kit.altPat,mainSub:kit.altSub},{main:'#3b7bf0',alt:'#ffffff'}],0)[0];
   const chip=(k,t)=>html`<span class="kit-chip"><span class="kit-shirt" style=${`background:${k.pat?(k.pat==='h'?`repeating-linear-gradient(180deg,${k.shirt} 0 .25rem,${k.sub} .25rem .5rem)`:k.pat==='v'?`repeating-linear-gradient(90deg,${k.shirt} 0 .3rem,${k.sub} .3rem .6rem)`:`linear-gradient(90deg,${k.shirt} 50%,${k.sub} 50%)`):k.shirt}`}></span><span class="kit-shorts" style=${`background:${k.shorts}`}></span><span class="kit-socks"><i style=${`background:${k.socks}`}></i><i style=${`background:${k.socks}`}></i></span><small>${t}</small></span>`;
-  return html`<div class="kit-settings"><p class="muted">試合のユニフォームの色（見た目だけ）。パンツ・ソックスは「自動」のままでも構いません。相手と色が近いときは、アウェー側がアウェー用に替わります。</p>
-    <div class="kit-presets"><b>定番の配色</b> ${KIT_PRESETS.map(p=>html`<button type="button" class=${pend===p.name?'kit-confirm':''} disabled=${busy} onClick=${()=>{if(pend===p.name){setPend(null);preset(p.kit);}else setPend(p.name);}}>${pend===p.name?'もう一度押すと置き換え':p.name}</button>`)}</div>
-    <p class="kit-preview">${chip(pv,'ホーム')}${chip(pa,'アウェー')}</p>
-    ${row('main','ホーム：シャツ')}${pat('mainPat','mainSub','ホーム：柄')}${row('mainShorts','ホーム：パンツ',true)}${row('mainSocks','ホーム：ソックス',true)}
-    ${row('alt','アウェー：シャツ')}${pat('altPat','altSub','アウェー：柄')}${row('altShorts','アウェー：パンツ',true)}${row('altSocks','アウェー：ソックス',true)}</div>`;
+  return html`<div class="kit-settings"><p class="muted">両校のシャツの色が近いときは、アウェー側が着替えます。</p>
+    <details><summary>定番の配色</summary><div class="kit-presets">
+      ${KIT_PRESETS.map(p=>html`<button type="button" class=${pend===p.name?'kit-confirm':''} disabled=${busy} onClick=${()=>{if(pend===p.name){setPend(null);preset(p.kit);}else setPend(p.name);}}>${pend===p.name?'もう一度押すと置き換え':p.name}</button>`)}</div></details>
+    <div class="kit-editor">
+      <div class="kit-controls">
+        <div class="kit-preview" aria-label="ユニフォームの見本">
+          ${[['main',pv,'ホーム'],['alt',pa,'アウェー']].map(([value,look,title])=>html`<button type="button" aria-pressed=${side===value}
+            onClick=${()=>{setSide(value);if(part==='Sub'&&!kit[value+'Pat'])setPart('');}}>${chip(look,title)}</button>`)}
+        </div>
+        <label>シャツの柄 <select value=${kit[side+'Pat']||''} disabled=${busy} onChange=${e=>changePattern(e.currentTarget.value)}>
+          ${KIT_PATTERNS.map(([value,name])=>html`<option value=${value}>${name}</option>`)}
+        </select></label>
+        <div class="kit-parts" aria-label="編集する部分">${KIT_COLOR_FIELDS.filter(([,value])=>value!=='Sub'||kit[side+'Pat']).map(([name,value])=>html`
+          <button type="button" aria-pressed=${part===value} onClick=${()=>setPart(value)}>${name}</button>`)}</div>
+      </div>
+      <div class="kit-colors">
+        <div class="kit-color-current">
+          <b>${label}</b><output>${kit[key]?.toUpperCase()||'自動'}</output>
+          <label>自由な色 <input type="color" aria-label=${label+'の自由な色'} value=${kit[key]||(side==='main'?pv:pa)[part.toLowerCase()]||'#ffffff'}
+            disabled=${busy} onChange=${e=>setColor(e.currentTarget.value)}/></label>
+          ${part==='Shorts'||part==='Socks'?html`<button type="button" aria-pressed=${!kit[key]} disabled=${busy}
+            onClick=${()=>update(k=>{delete k[key];})}>自動</button>`:null}
+        </div>
+        <div class="kit-palette">${KIT_COLOR_GROUPS.map(([group,colors])=>html`<div class="kit-color-group" role="group" aria-label=${group}>
+          <small>${group}</small><div>${colors.map(c=>html`<button type="button" aria-label=${group+' '+c} title=${group+' '+c}
+            aria-pressed=${kit[key]?.toLowerCase()===c} disabled=${busy} class="kit-swatch" style=${{background:c}} onClick=${()=>setColor(c)}></button>`)}</div>
+        </div>`)}</div>
+      </div>
+    </div></div>`;
 }
 export function ClubScreen({state,onExport,busy,onRecruit,onChange}) {
   const [selected,setSelected]=useState(null),[tab,setTab]=useState('年度'),[graduate,setGraduate]=useState(null);

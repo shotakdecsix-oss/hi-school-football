@@ -12,6 +12,8 @@ import {moodTrainingFactor,moodMatchFactor,moodAffectsAbility,reviewPlayerMood} 
 import {focusKeys} from './trainingFocus.js';
 import {formFactor,nextForm} from './condition.js';
 import {groundGrowth} from './finance.js';
+import {equipBonus,recordEquipmentUse} from './equipment.js';
+import {ENV_CAP} from '../data/equipment.js';
 import {recordTeamGrowth,playerBreakthrough} from './growthTracking.js';
 import {ensureDevelopment,abilityCeiling,developmentRate} from './youthAbility.js';
 import {slotPositions} from './friendly.js';
@@ -179,6 +181,7 @@ export function processTrainingDay(state,day) {
     if(state.meta.schemaVersion>=16)t.ratingModel=state.meta.schemaVersion;
   }
   const parts=sessions(entry),guided=sessions(planForDay(state,day)).map(e=>e.menu==='manager');
+  const ground=groundGrowth(state),eqb=parts.map(e=>equipBonus(state,e.menu)),eqm=eqb.map(b=>b>0?Math.min(ground+b,ENV_CAP)/ground:1); // 装備の加点（グラウンドと合わせて上限。装備なしは 1＝従来と同じ）
   const restIds=new Set(individualRestPlayers(state,entry,day).map(p=>p.id));
   const participants=[],cohIds=[];
   for(const part of parts)t.weekLog[part.menu]=(t.weekLog[part.menu]||0)+.5;
@@ -203,9 +206,9 @@ export function processTrainingDay(state,day) {
           const foundation=state.meta.schemaVersion>=16&&training&&applicableAbility(keeper,k)?42:0;
           const individual=training&&k===instruction?65:0;
           const specific=weightFor(keeper,e,k)*(state.meta.schemaVersion>=16?1.12:1);
-          return sum+(specific+foundation+extra+individual)*INTENSITIES[e.intensity].gain/2;
+          return sum+(specific+foundation+extra+individual)*INTENSITIES[e.intensity].gain/2*eqm[pi];
         },0);
-        progress.points[k]+=Math.round(weight*100*quality*work*timing*room*(p.play.development?1.65:1)*groundGrowth(state));
+        progress.points[k]+=Math.round(weight*100*quality*work*timing*room*(p.play.development?1.65:1)*ground);
       }
       const load=parts.reduce((sum,e)=>sum+(e.menu==='rest'?-REST_RECOVERY:Math.round(MENUS[e.menu].load*INTENSITIES[e.intensity].load*2)-4)/2,0);
       cond.fatigue=clamp(cond.fatigue+load,0,100);
@@ -215,6 +218,7 @@ export function processTrainingDay(state,day) {
     const target=hash4(state.meta.seed,PURPOSE.form,hashStr(p.id),day)%7-3;
     cond.form=nextForm(cond.form,target);
   }
+  if(entry.menu!=='match')recordEquipmentUse(state,parts.filter(e=>e.menu!=='rest'&&e.menu!=='camp').map(e=>e.menu),cohIds.length>0); // 使用コマ（休養・試合・不参加は数えない）
   recordCampDay(state,day,entry.camp?participants.map(([id])=>id):[]);
   recordInjuries(state,day,participants);
   trainCohesion(state,parts,cohIds); // 戦術浸透・連携の育成

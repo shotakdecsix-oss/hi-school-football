@@ -4,6 +4,8 @@ import { sampleFrames } from '../render/motion.js';
 
 import {usePreference} from './preferences.js';
 import {pitchNames} from './pitchNames.js';
+import {sinceResume} from './diag.js';
+const RESUME_GUARD_MS = 1000; // 復帰直後にキャンバスのタップを受けない時間（暫定。目線選択のドロップダウン化で不要になる）
 
 // frame = 試合画面が受け取った最新のコマ。trail = その手前までの途中のコマ（早送りでもなめらかに見せる）。
 // 届いたコマを、次の返事が来るまでの時間（実測の平均）をかけて順に再生する。
@@ -47,9 +49,12 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, on
       timer = setTimeout(() => { if (pickAt.current < at) blank.current?.(); }, 340); // 3D 側の選手の選択（260ms後）が無かったときだけ
     };
     const reset = () => { down = null; lastUp = 0; clearTimeout(timer); }; // 戻ったとき、止まっていたタイマーが遅れて発火して「操作を隠す」を切り替えないように
+    const guard = e => { if (sinceResume() < RESUME_GUARD_MS) { e.stopPropagation(); down = null; } }; // 暫定: 復帰直後の約1秒は、キャンバスへのタップを（選手の選択・目線も）受けない。ボタンは別の要素なので影響しない
+    el.addEventListener('pointerdown', guard, true);
+    window.addEventListener('focus', reset);
     el.addEventListener('pointerdown', d); el.addEventListener('pointerup', u);
     document.addEventListener('visibilitychange', reset); window.addEventListener('pagehide', reset); window.addEventListener('pageshow', reset);
-    return () => { clearTimeout(timer); el.removeEventListener('pointerdown', d); el.removeEventListener('pointerup', u); document.removeEventListener('visibilitychange', reset); window.removeEventListener('pagehide', reset); window.removeEventListener('pageshow', reset); };
+    return () => { clearTimeout(timer); el.removeEventListener('pointerdown', guard, true); window.removeEventListener('focus', reset); el.removeEventListener('pointerdown', d); el.removeEventListener('pointerup', u); document.removeEventListener('visibilitychange', reset); window.removeEventListener('pagehide', reset); window.removeEventListener('pageshow', reset); };
   }, []);
   useEffect(() => { const t = setTimeout(() => setHint(false), 7000); return () => clearTimeout(t); }, []);
   useEffect(() => { // 画質を変えると canvas ごと作り直す（アンチエイリアスは作るときにしか決められない）

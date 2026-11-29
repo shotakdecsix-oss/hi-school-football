@@ -1,10 +1,10 @@
 // ゲームデザイン観察: 「何もしない監督」と「賢い監督」の差、練習構成だけの差、格の推移を測る（観察のみ。ゲームのコードは変えない）。
 // 使い方:
-//   node tools/gdobserve.js trace [seed] [weak|mid]             1回の3年を通して、年ごとの大会別の成績点と格を表示（格の調査用）
+//   node tools/gdobserve.js trace [seed] [weak|mid|strong]             1回の3年を通して、年ごとの大会別の成績点と格を表示（格の調査用）
 //   node tools/gdobserve.js grid [--seeds 1,2,3] [--reps 2] [--years 3] [--out /tmp/gd.json] [--only 条件名,…] [--schools weak,mid]
 //        条件 × 学校 × 種 × 反復 を回して JSON に保存し、平均±標準誤差を表で出す（速い版。自校の試合は簡易モデル）
 //   node tools/gdobserve.js show /tmp/gd.json                     保存した結果を表にする
-// 条件: clever2（既定の週＋全員『短所を鍛える』＋毎日の励まし）, clever3（同『長所を伸ばす』）, idle（何もしない）, clever（賢い）, run（走り込みだけ）, tech（技術だけ）, rest（休養多め）, weekdef（既定の週）
+// 条件: rec（おすすめ・バランスを全コマに）, clever2（既定の週＋全員『短所を鍛える』＋毎日の励まし）, clever3（同『長所を伸ばす』）, idle（何もしない）, clever（賢い）, run（走り込みだけ）, tech（技術だけ）, rest（休養多め）, weekdef（既定の週）
 // 注意: 簡易モデルは「選手の能力の平均」だけで勝敗が決まる（起用・戦術・試合経験・試合中の怪我は効かない）。実エンジンでの確認は --engine（遅い。3年で約13分）。
 import { newGame } from '../sim/state.js';
 import { createSeason, dueMatch, resolveOtherMatches, processRetirement, simpleResult, seasonCompetitions, prepareOfficial, completeOfficial, powerOf } from '../sim/competitions.js';
@@ -21,7 +21,7 @@ import { ownPlayers, isActivePlayer } from '../sim/players.js';
 import { calendar } from '../sim/clock.js';
 import { writeFile, readFile } from 'node:fs/promises';
 
-const START = { weak: { pref: 'kanagawa', schoolKind: 'public', level: 'weak' }, mid: { pref: 'kanagawa', schoolKind: 'private', level: 'standard' } };
+const START = { strong: { pref: 'kanagawa', schoolKind: 'private', level: 'strong' }, weak: { pref: 'kanagawa', schoolKind: 'public', level: 'weak' }, mid: { pref: 'kanagawa', schoolKind: 'private', level: 'standard' } };
 const mean = a => a.reduce((s, x) => s + x, 0) / Math.max(1, a.length);
 const sd = a => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / Math.max(1, a.length - 1)); };
 const se = a => a.length > 1 ? sd(a) / Math.sqrt(a.length) : 0;
@@ -37,6 +37,7 @@ const abMean = s => mean(ownPlayers(s).filter(isActivePlayer).map(p => mean(p.pl
 const abTop = s => { const v = ownPlayers(s).filter(isActivePlayer).map(p => mean(p.play.ab)).sort((a, b) => b - a).slice(0, 11); return mean(v); };
 
 function setWeek(state, cond) {
+  if (cond === 'rec') { const e = { menu: 'manager', intensity: 'normal', theme: 'balanced' }; return changeWeek(state, Array.from({ length: 7 }, () => ({ ...e, pm: e }))); } // おすすめ（バランス）を14コマ全部に
   if (cond === 'clever2') return setTeamFocus(state, 'weakness'); // 既定の週 + 全員「短所を鍛える」
   if (cond === 'clever3') return setTeamFocus(state, 'strength'); // 既定の週 + 全員「長所を伸ばす」
   if (cond === 'clever') {
@@ -103,6 +104,20 @@ export function runOne({ seed, school = 'weak', cond = 'idle', years = 3, engine
 }
 
 const cupWon = (s, c, own) => Object.values(s.matches).filter(m => m.comp === c.id && m.res && (m.home === own || m.away === own) && (m.home === own ? m.res.h > m.res.a || (m.res.h === m.res.a && m.res.pk && m.res.pk[0] > m.res.pk[1]) : m.res.a > m.res.h || (m.res.h === m.res.a && m.res.pk && m.res.pk[1] > m.res.pk[0]))).length;
+// 短い期間（日数）だけ進めて、残った選手の能力の伸び（平均）を返す。試験用（sim/test/balance.js）
+export function growthRun({ seed, school = 'mid', cond = 'idle', days = 100 }) {
+  let s = syncCoach(createSeason(newGame(seed, START[school]), KANAGAWA_REAL));
+  s = setWeek(s, cond);
+  const start = Object.fromEntries(ownPlayers(s).filter(isActivePlayer).map(p => [p.id, mean(p.play.ab)]));
+  while (s.clock.day < days) {
+    for (const r of pendingReports(s)) s = acknowledgeReport(s, r.id);
+    const m = dueMatch(s);
+    if (m) { m.res = simpleResult(s, m); resolveOtherMatches(s); processRetirement(s); continue; }
+    if (cond === 'clever2' || cond === 'clever3' || cond === 'clever') s = cleverAction(s);
+    s = advanceDay(s).state;
+  }
+  return mean(Object.keys(start).map(id => mean(s.persons[id].play.ab) - start[id]));
+}
 function table(results) {
   const key = r => r.school + '/' + r.cond;
   const groups = {};

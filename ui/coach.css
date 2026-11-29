@@ -490,3 +490,8 @@ button,select {font-size:11px;}
 @keyframes goalpop {from{transform:scale(.96);opacity:.3}to{transform:none;opacity:1}}
 .goal-extra-lines {margin-top:6px;font-size:10px;}.goal-extra-lines p {margin:2px 0;}
 .rival-badge{font-size:9px;background:#c2562f;color:#fff;border-radius:8px;padding:1px 6px;vertical-align:middle}.rival-note{font-size:10px;margin:2px 0}
+
+.personal-groups {display:flex;gap:6px;} .personal-groups button {min-height:36px;flex:1;font-size:11px;}
+.personal-groups button[aria-pressed=true] {background:var(--t0,#ffcf33);color:#1a1a1a;}
+.personal-picker {display:flex;flex-wrap:wrap;gap:4px;} .personal-picker button {min-height:44px;min-width:44px;padding:2px 8px;font-size:11px;}
+.personal-picker button[aria-selected=true] {outline:2px solid var(--t0,#ffcf33);} .personal-picker .has-instr i {color:var(--t0,#ffcf33);font-style:normal;}

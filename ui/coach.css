@@ -498,3 +498,8 @@ button,select {font-size:11px;}
 
 .week-change h3 {font-size:13px;margin:4px 0;} .week-change h3 small {font-weight:400;color:var(--t23,#9fb3a6);font-size:10px;}
 .week-change ul {list-style:none;margin:0 0 6px;padding:0;display:grid;gap:3px;} .week-change li {display:flex;align-items:center;gap:6px;font-size:11px;} .week-change li span {color:var(--t0,#ffcf33);}
+
+.squad-screen .screen-tabs strong {flex:0 1 auto;min-width:0;max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.squad-screen .screen-tabs .detail-tabs {flex:1 1 0;min-width:0;overflow-x:auto;scrollbar-width:none;position:relative;}
+.squad-screen .screen-tabs .detail-tabs::-webkit-scrollbar {display:none;} .squad-screen .detail-tabs button {flex:none;}
+.detail-tabs .tabs-more {position:sticky;right:0;flex:none;align-self:stretch;display:flex;align-items:center;padding:0 6px;background:linear-gradient(90deg,transparent,#0c1b13 60%);color:var(--t0,#ffcf33);font-size:16px;pointer-events:none;}

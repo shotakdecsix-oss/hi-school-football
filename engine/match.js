@@ -21,7 +21,7 @@ import { setLook, initLook, look, refreshFace, seeAt, senseAt, memOf, fovOf, NEA
 export { staminaOf } from './stamina.js';
 import { Digest } from './core/digest.js';
 import { clamp } from './core/math.js';
-import { K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W, K_TR_LF, K_TR_FK, K_TR_PK, K_MD, K_MD_INS, K_MD_BIG, MD_MAX, MD_LATE, LD_R, K_FT_J, K_FT_A, K_FT_D } from './geom.js';
+import { CL_WAIT, K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W, K_TR_LF, K_TR_FK, K_TR_PK, K_MD, K_MD_INS, K_MD_BIG, MD_MAX, MD_LATE, LD_R, K_FT_J, K_FT_A, K_FT_D } from './geom.js';
 import { TRAIT_BIT, MAX_TRAITS } from '../data/traits.js';
 import { statsTick } from './stats.js';
 import { cue, cueT, CUE, RESC } from './cue.js';
@@ -473,6 +473,7 @@ function pause(m, ticks, next, rteam) {
   const N = m.N;
   N[I.PHASE] = PHASE.PAUSE; N[I.TIMER] = ticks; N[I.NEXT] = next; N[I.RTEAM] = rteam;
   N[I.OWN] = -1; N[I.RECV] = -1; N[I.PASSK] = -1; N[I.SHOTK] = -1; N[I.POSS] = rteam; N[I.SETP] = SP.NONE;
+  if (next === NEXT.RESTART && rteam >= 0 && m.tac[rteam].late === 1) { N[I.TIMER] += CL_WAIT; N[I.WASTE] += CL_WAIT; if (N[I.STOPT] > 0) N[I.STOPT] += CL_WAIT; } // クロージング: 再開を遅らせる（時間稼ぎ。延びた分は追加時間へ）
   N[I.PAUSET] = m.t; N[I.CHGT] = NO_CHG; N[I.POSST] = -1; N[I.OFFM] = 0; N[I.OFFP] = 0; N[I.FOULP] = 0; N[I.FOULV] = 0;
   applySubs(m, false);
   if (m.injOn) injuryCheck(m);
@@ -718,6 +719,7 @@ function addedMinutes(m, half) {
     else if (ty === EV.CARD) sec += e[4] === 1 ? STOP_YEL : STOP_RED;
     else if (ty === EV.INJURY && e[5] < 2) sec += e[5] ? 45 : 15; // 怪我（離脱は治療に時間がかかる）
   }
+  sec += m.N[I.WASTE] / TICK_HZ; m.N[I.WASTE] = 0; // 時間稼ぎで延びた待ち
   return Math.min(Math.ceil(sec / 60), half >= 3 ? 1 : 6);
 }
 function periodClock(m) {

@@ -1,0 +1,31 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>性格の見える化の表示確認</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/players.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/matches.css">
+<style>.test-shell{display:grid;height:100dvh;grid-template:34px minmax(0,1fr) 64px / 64px minmax(0,1fr)}.test-shell>*{grid-row:2;grid-column:2}#result{position:fixed;bottom:0;left:0;font-size:10px;z-index:9}</style>
+<div id="app"></div><pre id="result">RUNNING</pre>
+<script type="module">
+import {html,render} from '../../ui/vendor/preact-htm.js';
+import {PlayersScreen} from '../../ui/players.js';
+import {newGame} from '../state.js';
+import {ownPlayers} from '../players.js';
+import {personalityOf} from '../personality.js';
+const q=new URLSearchParams(location.search),tab=q.get('tab')||'人物',want=q.get('type')||'competitive',mood=q.get('mood')||'';
+let state=newGame(12);state.clock.day=30;
+const p=ownPlayers(state).find(x=>personalityOf(x).type===want&&!personalityOf(x).close)||ownPlayers(state).find(x=>personalityOf(x).type===want);
+if(mood==='bench')p.play.cond.concerns={playingTime:45,workload:0,missedWeeks:2};
+if(mood==='tired')p.play.cond.concerns={playingTime:0,workload:40,missedWeeks:0};
+if(mood==='low')p.play.cond.morale=20;
+render(html`<div class="test-shell"><${PlayersScreen} state=${state} busy=${false} onChange=${()=>{}}/></div>`,document.querySelector('#app'));
+const settle=()=>new Promise(r=>setTimeout(r,80)),out=document.querySelector('#result');
+const click=text=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===text);if(!b)throw Error('ボタンなし '+text);b.click();};
+try{
+  await settle();
+  const row=[...document.querySelectorAll('.squad-table>button')].find(b=>b.textContent.includes(p.name.join(' ')));if(!row)throw Error('選手の行がない');row.click();await settle();
+  click(tab);await settle();
+  const t=document.body.textContent;
+  if(tab==='人物'&&!t.includes('性格: '+personalityOf(p).name))throw Error('性格が出ない');
+  if(tab==='気持ち'&&!document.querySelector('.mood-line'))throw Error('気持ちの一言が出ない');
+  if(document.documentElement.scrollWidth>innerWidth+1)throw Error('横にはみ出し');
+  const body=document.querySelector('.screen-body'),sh=body?body.scrollHeight-body.clientHeight:0;
+  out.textContent=`PASS ${innerWidth}×${innerHeight} ${tab} ${personalityOf(p).name} 縦のあふれ ${sh}px`;
+}catch(e){out.textContent='FAIL '+e.message;}
+</script></html>

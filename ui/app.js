@@ -38,6 +38,8 @@ import {RESULT_ANIM_KEY} from './resultOverlay.js';
 import {LATE_SUGGEST_KEY} from './lateGame.js';
 import {ClubScreen} from './club.js';
 import {ActionsScreen} from './actions.js';
+import {installDiag,DiagInfo} from './diag.js';
+installDiag();
 import {RecruitingScreen} from './recruiting.js';
 import {makeDemo,finishDemoYear} from '../sim/demo.js';
 
@@ -276,6 +278,7 @@ function App() {
       <label class="muted"><input type="checkbox" checked=${resultAnim} onChange=${e=>setResultAnim(e.target.checked)}/> 公式戦の終了直後に勝利・敗退の演出を出す</label>
       <label class="muted"><input type="checkbox" checked=${lateSuggest} onChange=${e=>setLateSuggest(e.target.checked)}/> 終盤の戦い方を提案する</label>
       <${PlayerLabelLegend}/>
+      <${DiagInfo}/>
       <small class="muted">配信版の更新：${DEPLOY_TIME}</small>
       ${DEBUG&&game?html`<section class="debug"><h3>開発用</h3><p>保存：${saveMs?.toFixed(1)||'未計測'} ms</p><button disabled=${busy} onClick=${()=>setMessage(checkState(game).join('、')||'整合性チェック：問題なし')}>整合性チェック</button><button disabled=${busy} onClick=${()=>advance(true)}>強制進行</button><p>${message}</p></section>`:null}
     </dialog>

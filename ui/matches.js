@@ -26,6 +26,7 @@ import {FatigueBubble} from './fatigueBubble.js';
 import {MatchStatsDialog,LiveStats} from './matchStats.js';
 import {fatigueSuggestion,FATIGUE_LIMIT} from '../sim/fatigueSuggest.js';
 import {banOf,WHY_LABEL} from '../sim/suspensions.js';
+import {diagNote} from './diag.js';
 import {matchTimeLabel,matchClockLabel,matchClockLong,matchTargetTick,sentOffSlots,periodBreaks} from '../sim/matchClock.js';
 import {PkBoard} from './pkBoard.js';
 import {LiveZones} from './liveZones.js';
@@ -112,7 +113,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const [atk,setAtk]=usePreference('match.attack','on',{valid:v=>v==='on'||v==='off'}),atkArrow=useRef(null); // 自校の攻める向きの表示
   const [autoWatch,setAutoWatch]=useState(true),[chanceSpeed,setChanceSpeed]=useState(2),[mode3d,setMode3d]=usePreference('match.3d',true,{legacy:'fb3d:on',parse:v=>v==='1'?true:v==='0'?false:null,valid:v=>typeof v==='boolean'});
   const [minute, setMinute] = useState(''), [panel, setPanel] = useState('実況');
-  const [max, setMax] = useState(true), [side, setSide] = useState(false), [bare, setBare] = useState(false); // bare: 何もないところをタップでバー・ボタンを隠して試合画面だけにする
+  const [max, setMax] = useState(true), [side, setSide] = useState(false), [bare, setBare] = useState(false), [loopBusy, setLoopBusy] = useState(false), [, setRev] = useState(0), loopRef = useRef(false), runRef = useRef(false); // bare: 何もないところをタップでバー・ボタンを隠して試合画面だけにする
   const blankTap = () => { if (max && !side) setBare(b => !b); };
   useEffect(() => { if (!max || side) setBare(false); }, [max, side]);
   // 既定は3D・ピッチ最大。交代・指示などは最大のまま上にかぶせて開く
@@ -150,20 +151,21 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   useEffect(()=>{if(injurySlot===null||!client.current)return;let active=true;client.current.send('injuryOptions',{slot:injurySlot}).then(v=>{if(active)setInjuryOptions(v);}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[injurySlot]);
   async function request(type, args, text = '', celebrate = false) {
     if (locked.current) return null;
-    locked.current = true; setBusy(true); setError('');
+    locked.current = true; setBusy(true); setError(''); loopRef.current = !!celebrate; setLoopBusy(!!celebrate); // celebrate=true は観戦の進行（自動の繰り返し）の要求
     try { const v = await client.current.send(type, args); if (mounted.current) { display(v, celebrate); if (text) setStatus(text); } return v; }
     catch (e) { if (e.dead && mounted.current) { await recover(); } else if (mounted.current) { setError(e.message); setRunning(false); } return null; }
-    finally { locked.current = false; if (mounted.current) setBusy(false); }
+    finally { locked.current = false; loopRef.current = false; if (mounted.current) { setBusy(false); setLoopBusy(false); } }
   }
   // 他のアプリへ移っている間に iOS が Worker を止めた・終了させたとき: 最後に見えていた試合の記録（最初の入力＋changes）から作り直し、同じ時刻まで進める。結果・進行は変わらない（決定性）。保存データは書き換えない。
   async function recover() {
     const last = latest.current; if (!last || replay || recovering.current) return;
+    const wasRunning = runRef.current; // 戻った直後に「再開」を押していたら、作り直したあとも続ける
     recovering.current = true; setRunning(false); setStatus('復帰しています…');
     try {
       client.current?.close(); client.current = new MatchClient();
       await client.current.send('start', { input: last.input });
       const v = last.frame.t > 0 ? await client.current.send('advance', { until: last.frame.t, stops: {} }) : null;
-      if (mounted.current) { if (v) display(v); setError(''); setStatus('復帰しました。「再開」で続けられます'); }
+      if (mounted.current) { if (v) display(v); setError(''); if (wasRunning) { setRunning(true); setStatus('復帰しました。観戦を続けます'); } else setStatus('復帰しました。「再開」で続けられます'); }
     } catch (e) { if (mounted.current) setError('試合を復帰できませんでした。画面を閉じて開き直してください：' + e.message); }
     finally { recovering.current = false; locked.current = false; if (mounted.current) setBusy(false); }
   }
@@ -208,12 +210,24 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     }, 50);
     return () => clearTimeout(timer);
   }, [running, view?.frame.t, speed, stops, minute,autoWatch,chanceSpeed]);
+  useEffect(() => { runRef.current = running; }, [running]);
   useEffect(() => {
     const pause = () => { setRunning(false); };
-    const back = () => { if (!document.hidden) checkAlive(); };
+    let wd = 0;
+    // 復帰（visible・pageshow・focus・resume）: 画面の一時状態を戻す（全面の演出・開いたメニュー）・表示を内部状態から作り直す・Worker の生死を確かめる。
+    // 進行の要求が返事待ちのまま残っているとき（バックグラウンドで止まった）は、3.5秒待って返らなければ記録から作り直す。それまでも「再開」は押せる。
+    const back = kind => () => {
+      if (document.hidden) return;
+      setGoalQueue([]); setPreMatchCue(null); setBanner(''); setBarMenu(false); setRev(n => n + 1);
+      diagNote(`${kind}: 返事待ち=${locked.current ? (loopRef.current ? '進行' : 'その他') : 'なし'}`);
+      checkAlive();
+      clearTimeout(wd);
+      if (locked.current && loopRef.current) wd = setTimeout(() => { if (mounted.current && locked.current && loopRef.current && !recovering.current && !document.hidden) { diagNote('進行の返事が戻らず作り直し'); client.current?.fail('復帰します'); } }, 3500);
+    };
+    const bv = back('visible'), bp = back('pageshow'), bf = back('focus'), br = back('resume');
     document.addEventListener('visibilitychange', pause); window.addEventListener('blur', pause);
-    document.addEventListener('visibilitychange', back); window.addEventListener('pageshow', back); window.addEventListener('focus', back);
-    return () => { document.removeEventListener('visibilitychange', pause); window.removeEventListener('blur', pause); document.removeEventListener('visibilitychange', back); window.removeEventListener('pageshow', back); window.removeEventListener('focus', back); };
+    document.addEventListener('visibilitychange', bv); window.addEventListener('pageshow', bp); window.addEventListener('focus', bf); document.addEventListener('resume', br);
+    return () => { clearTimeout(wd); document.removeEventListener('visibilitychange', pause); window.removeEventListener('blur', pause); document.removeEventListener('visibilitychange', bv); window.removeEventListener('pageshow', bp); window.removeEventListener('focus', bf); document.removeEventListener('resume', br); };
   }, []);
   async function finishCalculation() {
     setPreMatchCue(null);
@@ -279,7 +293,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
       ${atkEx?html`<button class=${`attack-badge${atk==='on'?'':' off'}`} aria-pressed=${atk==='on'} title="自校が攻める向きの表示を切り替え" onClick=${()=>setAtk(atk==='on'?'off':'on')}>${atk==='on'?html`<i ref=${atkArrow} style=${{...(mode3d?{}:{transform:`rotate(${atkEx>0?0:180}deg)`}),color:session.colors?.[0]?.shirt||'#e8453c'}}>➜</i> 自校の攻め`:'攻め向き：オフ'}</button>`:null}
       ${f?html`<button class="pitch-mode" aria-label=${mode3d?'2D表示に切り替え':'3D表示に切り替え'} onClick=${()=>{const n=!mode3d;setMode3d(n);}}>${mode3d?'2D':'3D'}</button>`:null}
       ${f?html`<button class="pitch-full" aria-label=${max?'画面最大を終了':'ピッチを画面最大にする'} onClick=${()=>toggleMax(!max)}>${max?'縮小':'⛶'}</button>`:null}
-      ${max&&f?html`<div class="pitch-max-bar"><strong class="named-score"><span class="score-school" title=${names[0]}>${names[0]}</span><span>${score[0]} - ${score[1]}</span><span class="score-school" title=${names[1]}>${names[1]}</span></strong><small>${clock}</small>${view&&!view.finished?html`<button class="primary" disabled=${busy&&!running} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running?'⏸ 止める':'▶ 再開'}</button>${!replay?html`<button onClick=${()=>openSide('交代')}>交代</button>`:null}<button class="bar-more" aria-label="操作メニュー" aria-expanded=${barMenu} onClick=${()=>setBarMenu(m=>!m)}>☰</button>
+      ${max&&f?html`<div class="pitch-max-bar"><strong class="named-score"><span class="score-school" title=${names[0]}>${names[0]}</span><span>${score[0]} - ${score[1]}</span><span class="score-school" title=${names[1]}>${names[1]}</span></strong><small>${clock}</small>${view&&!view.finished?html`<button class="primary" disabled=${busy&&!running&&!loopBusy} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running?'⏸ 止める':'▶ 再開'}</button>${!replay?html`<button onClick=${()=>openSide('交代')}>交代</button>`:null}<button class="bar-more" aria-label="操作メニュー" aria-expanded=${barMenu} onClick=${()=>setBarMenu(m=>!m)}>☰</button>
         <div class=${`bar-menu${barMenu?' open':''}`} role="menu" onClick=${()=>setBarMenu(false)}><label>速度 <select aria-label="再生速度" value=${speed} onClick=${e=>e.stopPropagation()} onChange=${e => {setSpeed(+e.currentTarget.value);setBarMenu(false);}}>${[1, 2, 5, 10, 30, 60, 180, 600].map(n => html`<option value=${n}>×${n}</option>`)}</select></label>${!replay?html`<button onClick=${()=>openSide('指示')}>指示</button>`:null}<button onClick=${()=>openSide('実況')}>実況</button><button aria-label="スタッツ" onClick=${()=>{setPanel('スタッツ');setSide(s=>panel==='スタッツ'?!s:true);}}>📊 スタッツ</button><button disabled=${busy} onClick=${finishCalculation}>⏭ 終了まで</button></div>`:null}${view?.finished?html`${!saved?html`<button class="primary" disabled=${busy} onClick=${saveResult}>結果を保存</button>`:null}${saved?html`<button disabled=${busy} onClick=${() => { setRunning(false); onClose(saved || replay); }}>戻る</button>`:null}`:null}</div>`:null}
       ${suggestion?html`<${FatigueBubble} suggestion=${suggestion} view=${view} persons=${persons} busy=${busy&&!running} onAccept=${acceptSuggestion} onLater=${s=>setDismissed(d=>({...d,[s.outId]:f.t}))}/>`:null}
       ${latePop&&view?html`<${LatePopup} diff=${f.score[0]-f.score[1]} remaining=${lateRemainingMinutes(f)} onChoose=${chooseLate}/>`:null}
@@ -304,7 +318,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     <footer class="match-bottom"><div role="status" class=${error ? 'error' : 'muted'}>${error || (busy ? '計算・保存中…' : status)}${view?.finished ? html`<br/>計算 ${view.computeMs.toFixed(0)} ms（描画・通信を除く）` : null}</div>
       ${view?.finished&&view.stats?html`<button onClick=${()=>setStatsOpen(true)}>試合後データ</button>`:!view&&record?.own?.stats?html`<button onClick=${()=>setStatsOpen(true)}>試合後データ</button>`:null}
       ${saved || !view ? html`<button disabled=${busy&&!!view} onClick=${() => { setRunning(false); onClose(saved || replay); }}>戻る</button>` : null}
-      ${view?.finished ? !saved ? html`<button class="primary" disabled=${busy} onClick=${saveResult}>結果を保存</button>` : null : html`<button disabled=${busy || !view} onClick=${finishCalculation}>終了まで計算</button><button class="primary" disabled=${!view || busy && !running} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running ? '止める' : '再開'}</button>`}
+      ${view?.finished ? !saved ? html`<button class="primary" disabled=${busy} onClick=${saveResult}>結果を保存</button>` : null : html`<button disabled=${busy || !view} onClick=${finishCalculation}>終了まで計算</button><button class="primary" disabled=${!view || busy && !running && !loopBusy} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running ? '止める' : '再開'}</button>`}
     </footer>
     ${statsOpen?html`<${MatchStatsDialog} stats=${view?.stats||record.own.stats} input=${view?.input||replayInput(record)} names=${names} persons=${persons} onClose=${()=>setStatsOpen(false)}/>`:null}
     ${zoneGone!==null&&view?html`<${LiveZones} key=${zoneGone} view=${view} persons=${persons} gone=${zoneGone} busy=${busy} onClose=${()=>setZoneGone(null)} onApply=${async zones=>{const v=await request('zones',{zones,gone:zoneGone},'退場後の配置を変更しました');if(v)setZoneGone(null);}}/>`:null}

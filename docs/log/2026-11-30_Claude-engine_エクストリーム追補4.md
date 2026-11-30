@@ -2,7 +2,7 @@
 
 - 状態: 完了
 - 担当範囲: docs/design/extreme-combination.md、このメモ（コード変更なし）
-- ブランチ: ai/claude-engine-extreme2
+- ブランチ: ai/claude-engine-extreme2-add4（指定の extreme2 は #153 でマージ済みの同名ブランチがあったため別名）
 - 目的: 2軸（戦術・連携／特性）の設計、初版特性案、測定計画
 - 変えたファイル: 上の2つ
 - 確認したこと:

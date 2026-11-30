@@ -26,6 +26,39 @@ const draw=content=>render(html`<div class="shell"><nav class="nav"></nav><heade
 const longName=['とても長い複合姓のテスト','長い名前を折り返して全部表示'];
 const insideX=(a,b)=>a.left>=b.left-1&&a.right<=b.right+1;
 const touches=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;
+// 両端の番号は data/formations.js のスロット。必要な線と余分な線を同時に検査する。
+const expectedLinks={
+  '4-4-2': '0:2 0:3 1:2 1:5 1:6 2:3 2:6 3:4 3:7 4:7 4:8 5:6 5:9 6:7 6:9 7:8 7:10 8:10 9:10',
+  '4-3-3': '0:2 0:3 1:2 1:5 2:3 2:5 2:6 3:4 3:6 3:7 4:7 5:6 5:8 5:9 6:7 7:9 7:10 8:9 9:10',
+  '4-2-3-1': '0:2 0:3 1:2 1:7 2:3 2:5 3:4 3:6 4:9 5:6 5:7 5:8 6:8 6:9 7:8 7:10 8:9 8:10 9:10',
+  '3-5-2': '0:1 0:2 0:3 1:2 1:5 2:3 2:6 3:7 4:5 4:9 5:6 5:9 6:7 7:8 7:10 8:10 9:10',
+  '4-4-1-1': '0:2 0:3 1:2 1:5 1:6 2:3 2:6 3:4 3:7 4:7 4:8 5:6 5:9 5:10 6:7 6:9 7:8 7:9 8:9 8:10 9:10',
+  '4-1-4-1': '0:2 0:3 1:2 1:6 1:7 2:3 2:5 3:4 3:5 4:8 4:9 5:7 5:8 6:7 6:10 7:8 7:10 8:9 8:10 9:10',
+  '4-3-1-2': '0:2 0:3 1:2 1:5 2:3 2:5 2:6 3:4 3:6 3:7 4:7 5:6 5:8 6:7 6:8 7:8 8:9 8:10 9:10',
+  '3-4-3': '0:1 0:2 0:3 1:2 1:4 1:5 2:3 2:5 2:6 3:6 3:7 4:5 4:8 5:6 5:8 5:9 6:7 6:9 6:10 7:10 8:9 9:10',
+  '3-4-2-1': '0:1 0:2 0:3 1:2 1:4 1:5 2:3 2:5 2:6 3:6 3:7 4:5 4:8 5:6 5:8 6:7 6:9 7:9 8:10 9:10',
+  '5-3-2': '0:2 0:3 0:4 1:2 1:6 2:3 2:6 3:4 3:7 4:5 4:8 5:8 6:7 6:9 7:8 8:10 9:10',
+  '5-4-1': '0:2 0:3 0:4 1:2 1:6 1:7 2:3 2:7 3:4 3:7 3:8 4:5 4:8 5:8 5:9 6:7 6:10 7:8 7:10 8:9 8:10 9:10',
+};
+const center=r=>({x:(r.left+r.right)/2,y:(r.top+r.bottom)/2});
+const side=(a,b,p)=>(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);
+const crosses=(a,b,p,q)=>side(a,b,p)*side(a,b,q)<0&&side(p,q,a)*side(p,q,b)<0;
+
+function checkLineLayout(lines, rects, name) {
+  const centers=rects.map(center);
+  const pairs=lines.map(line=>line.dataset.slots.split(':').map(Number));
+  for(const [i,[a,b]] of pairs.entries()){
+    const from=centers[a],to=centers[b],key=lines[i].dataset.slots;
+    const steps=Math.ceil(Math.hypot(to.x-from.x,to.y-from.y));
+    for(let step=1;step<steps;step++){
+      const t=step/steps,x=from.x+(to.x-from.x)*t,y=from.y+(to.y-from.y)*t;
+      check(!rects.some((r,n)=>n!==a&&n!==b&&x>r.left+1&&x<r.right-1&&y>r.top+1&&y<r.bottom-1),
+        name+' 他のカードで線が隠れる '+key);
+    }
+    check(!pairs.slice(i+1).some(([c,d])=>a!==c&&a!==d&&b!==c&&b!==d&&crosses(from,to,centers[c],centers[d])),
+      name+' 関係のない線と交差する '+key);
+  }
+}
 
 try {
   if(mode==='alumni'){
@@ -64,6 +97,7 @@ try {
     },link:{}};
     const stored=state.club.cohesion.link;
     for(let i=1;i<11;i++) stored[pairKey(ids[0],ids[i])]=[.011,.241,.482,.782][(i-1)%4];
+    for(let i=1;i<11;i++) for(let j=i+1;j<11;j++) stored[pairKey(ids[i],ids[j])]=[0,.24,.48,.78][(i+j)%4];
     const before=JSON.stringify(state), ratings=squadRatings(ownPlayers(state));
     if(mode==='advice'){
       const team=prepareOfficial(state,setup,fixture.id).input.teams[0];
@@ -77,17 +111,28 @@ try {
       let started;
       draw(html`<${MatchesHub} state=${state} fixtureId=${fixture.id} onStart=${session=>{started=session;}}/>`);await wait();
       const pins=()=>Array.from(root.querySelectorAll('.player-pin')), lines=()=>Array.from(root.querySelectorAll('.lineup-links line'));
-      const select=root.querySelector('select[aria-label="フォメ"]');
-      const setFormation=async name=>{select.value=name;select.dispatchEvent(new Event('change',{bubbles:true}));await wait();};
+      const pairList=()=>lines().map(l=>l.dataset.slots).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})).join(' ');
+      const value=(a,b)=>+lines().find(l=>l.dataset.slots===a+':'+b).dataset.value;
+      const formationSelect=()=>root.querySelector('select[aria-label="フォメ"]');
+      const select=formationSelect();
+      const setFormation=async name=>{
+        const current=formationSelect();
+        current.value=name;
+        current.dispatchEvent(new Event('change',{bubbles:true}));
+        await wait();
+      };
       const chart=root.querySelector('.team-pitch'), scroller=chart.parentElement;
       check(chart.getBoundingClientRect().width>0,'スタメン画面が表示されない');
       const names=()=>pins().map(p=>p.querySelector('.pin-name').textContent);
       const startNames=names();
       check(startNames[2]===state.persons[ids[2]].name.join(' '),'長い選手名が欠けている');
       const scale=(pin)=>pin.querySelector('meter').value;
+      check(select.options.length===Object.keys(expectedLinks).length,'検査対象の陣形数が違う');
       for(const option of select.options){
         await setFormation(option.value);
         const rects=pins().map(pin=>pin.getBoundingClientRect());
+        check(pairList()===expectedLinks[option.value],option.value+' の結線が違う '+pairList());
+        checkLineLayout(lines(),rects,option.value);
         for(const [i,pin] of pins().entries()){
           const r=rects[i],name=pin.querySelector('.pin-name'),stars=pin.querySelector('.pin-stars');
           check(r.width>0&&insideX(r,chart.getBoundingClientRect()),option.value+' カードがピッチからはみ出す');
@@ -100,10 +145,7 @@ try {
       check(scale(pins()[0])===.54&&scale(pins()[1])===1,'理解度の丸め・省略規則');
       check(pins()[0].querySelector('.pin-fatigue')&&pins()[0].querySelector('meter').ariaLabel==='戦術理解度','疲労・理解が区分されていない');
       check(lines().length>0&&getComputedStyle(lines()[0]).pointerEvents==='none','既定の連携線・タップ透過');
-      const count=Array(11).fill(0);
-      lines().forEach(line=>line.dataset.slots.split(':').forEach(i=>count[i]++));
-      check(Math.max(...count)<=3,'通常時に1人4本以上の線');
-      const normalPairs=lines().map(l=>l.dataset.slots).join();
+      const beforeSwap=value(0,2);
       if(innerWidth<560){scroller.scrollLeft=scroller.scrollWidth;check(scroller.scrollLeft>0,'縦向きで右端のカードへスクロールできない');scroller.scrollLeft=0;}
       const keeper=pins()[0];
       keeper.scrollIntoView({block:'center',inline:'center'});
@@ -114,7 +156,6 @@ try {
       const first=lines()[0], coords=new DOMPoint(first.x1.baseVal.value,first.y1.baseVal.value).matrixTransform(first.getScreenCTM());
       const selected=pins()[0].getBoundingClientRect();
       check(Math.hypot(coords.x-selected.left-selected.width/2,coords.y-selected.top-selected.height/2)<1,'線の端が選手カードからずれる');
-      const value=(a,b)=>+lines().find(l=>l.dataset.slots===a+':'+b).dataset.value;
       check(value(0,1)===0&&value(0,2)===.24&&value(0,3)===.48&&value(0,4)===.78,'線の数値が試合入力と一致しない');
       check(new Set(lines().map(l=>getComputedStyle(l).strokeDasharray)).size===4,'線の4段階が線種で区別できない');
       await click('候補へ ↓');
@@ -128,12 +169,13 @@ try {
       check(names()[1]===startNames[2]&&names()[2]===startNames[1],'2枠を直接交換できない');
       check(/適性/.test(root.querySelector('.lineup-swap-note').textContent),'直接交換後の適性がない');
       await click('入れ替えを終える');
+      check(pairList()===expectedLinks[original]&&beforeSwap===.24&&value(0,2)===0,'交換後すぐに通常の線が更新されない');
       pins()[0].click();await wait();
       check(value(0,1)===.24&&value(0,2)===0,'入れ替えで線が更新されない');
       await click('閉じる');
       await setFormation(alternate);
       check(scale(pins()[0])===.92&&scale(pins()[2])===.5,'フォメ切替で理解度が更新されない');
-      check(lines().map(l=>l.dataset.slots).join()!==normalPairs,'フォメ切替で近いペアが更新されない');
+      check(pairList()===expectedLinks[alternate],'フォメ切替で隣接するペアが更新されない');
       const vals=pins().map(scale);
       await click('控え 7/7');
       const benchVals=Array.from(root.querySelectorAll('.bench-slot meter'),meter=>meter.value);
@@ -159,6 +201,9 @@ try {
       await click('スタメンへ');
       check(names()[4]===team.bench[0].name,'控えを先発に回せない');
       await click('入れ替えを終える');
+      await setFormation('4-2-3-1');
+      check(pairList()===expectedLinks['4-2-3-1'],'中央の連携線が更新されない');
+      root.querySelector('.lineup-slots').scrollIntoView({block:'center',inline:'center'});
     }
     check(JSON.stringify(state)===before,'表示操作で保存値が変わった');
   }

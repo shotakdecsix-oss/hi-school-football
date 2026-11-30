@@ -1,27 +1,46 @@
 import {html} from './vendor/preact-htm.js';
 import {pairKey} from '../sim/cohesion.js';
 
-const NEARBY = 30 / 105;
 const DEPTH_BANDS = [.30, .41, .55, .65];
 const MIN_SIDE_GAP = 25;
 
-// 近い枠を優先し、同じ線を二重に描かない。距離は配置の縦横をピッチの比率でそろえる。
+const FOUR_BACK = [[0, 2], [0, 3], [1, 2], [2, 3], [3, 4]];
+const THREE_BACK = [[0, 1], [0, 2], [0, 3], [1, 2], [2, 3]];
+const FIVE_BACK = [[0, 2], [0, 3], [0, 4], [1, 2], [2, 3], [3, 4], [4, 5]];
+
+// FORMATIONS のスロット番号で、各陣形の守備・中盤・前線の隣接関係を指定する。
+const NEIGHBORS = {
+  '4-4-2': [...FOUR_BACK, [1, 5], [1, 6], [2, 6], [3, 7], [4, 7], [4, 8],
+    [5, 6], [6, 7], [7, 8], [5, 9], [6, 9], [7, 10], [8, 10], [9, 10]],
+  '4-3-3': [...FOUR_BACK, [1, 5], [2, 5], [2, 6], [3, 6], [3, 7], [4, 7],
+    [5, 6], [6, 7], [5, 8], [5, 9], [7, 9], [7, 10], [8, 9], [9, 10]],
+  '4-2-3-1': [...FOUR_BACK, [1, 7], [2, 5], [3, 6], [4, 9], [5, 6],
+    [5, 7], [5, 8], [6, 8], [6, 9], [7, 8], [8, 9], [7, 10], [8, 10], [9, 10]],
+  '3-5-2': [...THREE_BACK, [1, 5], [2, 6], [3, 7],
+    [4, 5], [5, 6], [6, 7], [7, 8], [4, 9], [5, 9], [7, 10], [8, 10], [9, 10]],
+  '4-4-1-1': [...FOUR_BACK, [1, 5], [1, 6], [2, 6], [3, 7], [4, 7], [4, 8],
+    [5, 6], [6, 7], [7, 8], [5, 9], [6, 9], [7, 9], [8, 9], [5, 10], [8, 10], [9, 10]],
+  '4-1-4-1': [...FOUR_BACK, [1, 6], [1, 7], [2, 5], [3, 5], [4, 8], [4, 9],
+    [5, 7], [5, 8], [6, 7], [7, 8], [8, 9], [6, 10], [7, 10], [8, 10], [9, 10]],
+  '4-3-1-2': [...FOUR_BACK, [1, 5], [2, 5], [2, 6], [3, 6], [3, 7], [4, 7],
+    [5, 6], [6, 7], [5, 8], [6, 8], [7, 8], [8, 9], [8, 10], [9, 10]],
+  '3-4-3': [...THREE_BACK, [1, 4], [1, 5], [2, 5], [2, 6], [3, 6], [3, 7],
+    [4, 5], [5, 6], [6, 7], [4, 8], [5, 8], [5, 9], [6, 9], [6, 10], [7, 10], [8, 9], [9, 10]],
+  '3-4-2-1': [...THREE_BACK, [1, 4], [1, 5], [2, 5], [2, 6], [3, 6], [3, 7],
+    [4, 5], [5, 6], [6, 7], [4, 8], [5, 8], [6, 9], [7, 9], [8, 10], [9, 10]],
+  '5-3-2': [...FIVE_BACK, [1, 6], [2, 6], [3, 7], [4, 8], [5, 8],
+    [6, 7], [7, 8], [6, 9], [8, 10], [9, 10]],
+  '5-4-1': [...FIVE_BACK, [1, 6], [1, 7], [2, 7], [3, 7], [3, 8], [4, 8], [5, 8], [5, 9],
+    [6, 7], [7, 8], [8, 9], [6, 10], [7, 10], [8, 10], [9, 10]],
+};
+
 export function lineupLinks(formation, ids, links, selected) {
   const values = new Map(links.map(([a, b, value]) => [pairKey(a, b), value]));
-  const pairs = [];
-  for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) {
-    if (!ids[a] || !ids[b]) continue;
-    const [x, y] = formation[a], [u, v] = formation[b];
-    pairs.push({a, b, value: values.get(pairKey(ids[a], ids[b])) ?? 0, distance: Math.hypot(x - u, (y - v) * 34 / 105)});
-  }
-  if (ids[selected]) return pairs.filter(p => p.a === selected || p.b === selected);
-  const degree = Array(ids.length).fill(0);
-  return pairs.sort((a, b) => a.distance - b.distance).filter(({a, b, distance}) => {
-    if (distance > NEARBY || degree[a] >= 3 || degree[b] >= 3) return false;
-    degree[a]++;
-    degree[b]++;
-    return true;
-  });
+  const pairs = ids[selected]
+    ? ids.map((_, i) => [Math.min(i, selected), Math.max(i, selected)]).filter(([a, b]) => a !== b)
+    : NEIGHBORS[formation];
+  return pairs.filter(([a, b]) => ids[a] && ids[b])
+    .map(([a, b]) => ({a, b, value: values.get(pairKey(ids[a], ids[b])) ?? 0}));
 }
 
 // 枠と線で座標を共有する。奥行きが近い枠は同じ列に置き、横に密集する枠の間隔を広げる。

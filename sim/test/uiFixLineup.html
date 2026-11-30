@@ -134,6 +134,11 @@ try {
       const vals=pins().map(scale);
       await click('控え 7/7');
       const benchVals=Array.from(root.querySelectorAll('.bench-slot meter'),meter=>meter.value);
+      for(const [i,card] of Array.from(root.querySelectorAll('.bench-slot button')).entries()){
+        const rect=card.getBoundingClientRect(), stars=card.querySelector('.bench-stars');
+        check(insideX(card.querySelector('.player-label-name').getBoundingClientRect(),rect)
+          &&insideX(stars.getBoundingClientRect(),rect)&&stars.textContent===starsLabel(ratings[ids[i+11]].stars),'控えの名前と星が読めない');
+      }
       await click('スタメンへ');
       await click(mode==='practice'?'練習試合を始める':'公式戦を始める');
       check(started?.practice===(mode==='practice'),'試合を始められない');
@@ -141,6 +146,16 @@ try {
       check(team.players.every((p,i)=>(p.fam??1)===vals[i]),'カードの全理解度が実際の先発入力と合わない');
       check(benchVals.length===7&&team.bench.every((p,i)=>(p.fam??1)===benchVals[i]),'控えカードの理解度が実際の入力と合わない');
       check(team.link.some(([a,b,v])=>pairKey(a,b)===pairKey(ids[0],ids[2])&&v===.24),'実際の試合に連携が渡らない');
+      await click('選手を入れ替える');
+      const prior=names()[4];
+      pins()[4].click();await wait();
+      await click('控え 7/7');
+      const reserve=root.querySelector('.bench-slot button');
+      reserve.click();await wait();
+      check(root.querySelector('.bench-slot .player-label-name').textContent.includes(prior),'先発を控えに回せない');
+      await click('スタメンへ');
+      check(names()[4]===team.bench[0].name,'控えを先発に回せない');
+      await click('入れ替えを終える');
     }
     check(JSON.stringify(state)===before,'表示操作で保存値が変わった');
   }

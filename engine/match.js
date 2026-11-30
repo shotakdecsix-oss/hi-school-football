@@ -1,6 +1,7 @@
 // 試合エンジン本体。画面に依存しない純粋なJS。Worker でも Node でも動く。
 // 状態は2つの型付き配列（F=小数、N=整数）と出来事の記録（log）だけ。保存・復元・比較が簡単になる。
 // 時間は固定刻み（20Hz）の整数 tick。乱数は (試合の種, tick, 選手, 用途) から作るので、状態を持たない。
+import { XP_N, xpInit, xpDerive, xpTick } from './xproto.js';
 import {
   ENGINE_VERSION, DT, TICK_HZ, NP, HL, HW, BALL_R, PRED_N, PA_D, PA_HW, PEN_X,
   F_PX, F_PY, F_VX, F_VY, F_TX, F_TY, F_PC, F_B, F_R, F_STA, F_LEN, F_LEN_P, F_FACE, F_SCN,
@@ -72,8 +73,9 @@ export function createMatch(inp) {
   if (!input.changes) input.changes = [];
   const pOn = input.percept === undefined || input.percept ? 1 : 0; // 認知（向き・視野・気づき。engine/percept.js）。既定はあり。input.percept = 0 のときだけ、全員が全部見えている従来の動き
   const otOn = input.oneTouch === undefined || input.oneTouch ? 1 : 0; // ワンタッチ（v25。止めずに蹴る）。input.oneTouch = 0 のときだけ外す（比較用）
-  const F = new Float64Array(pOn ? F_LEN_P : F_LEN), N = new Int32Array(pOn ? N_LEN_P : N_LEN);
-  if (pOn) N.fill(NEVER_SEEN, N_LS);
+  const nBase = pOn ? N_LEN_P : N_LEN;
+  const F = new Float64Array(pOn ? F_LEN_P : F_LEN), N = new Int32Array(nBase + (input.xproto ? XP_N : 0)); // 試作: xproto があるときだけ末尾に確保
+  if (pOn) N.fill(NEVER_SEEN, N_LS, nBase);
   const sub = (a, o) => a.subarray(o, o + NP);
   const rules = normRules(input.rules), h = rules.half * 60 * TICK_HZ, e = rules.et * 60 * TICK_HZ;
   const m = {
@@ -86,6 +88,7 @@ export function createMatch(inp) {
     fd: new Float64Array(NP), fl: new Float64Array(NP), // 持ち場（奥行・横）
     ab: new Float64Array(NP * NAB), vmax: new Float64Array(NP), acc: new Float64Array(NP), rgk: new Float64Array(NP),
     vmax0: new Float64Array(NP), acc0: new Float64Array(NP), sdr: new Float64Array(NP), srec: new Float64Array(NP), // 能力から決まる本来の最高速度・加速度と、スタミナの消耗・回復の倍率（vmax・acc は、そこから疲れ分を引いた今の値）
+    xp: null, xon: -1, xs: null, xmem: null, // 試作（engine/xproto.js）
     cues: null, cueG: null, cueP: null, // 演出キュー（engine/cue.js。状態ではない・既定オフ）
     stats: null, // 試合の統計（engine/stats.js。状態ではない・既定オフ）
     ab0: new Float64Array(NP * NAB), md: new Float64Array(NP), mdOn: false, // 気質（v38）: 能力の元の値・今の気分（毎tick作り直す作業用）・気質の特性を持つ選手がいるか
@@ -160,6 +163,7 @@ export function createMatch(inp) {
   N[I.HALF] = 1;
   for (const c of m.ichg) if (!(c.k === 0 || c.k === 1) || !Number.isInteger(c.slot) || c.slot < 0 || c.slot > 10 || !Number.isInteger(c.bench) || c.bench < 0) throw new Error('injsub は { t, k, slot, bench }: ' + JSON.stringify(c));
   m.zchg = sortedChanges(input.changes, 'zones').map((c) => zoneChange(m, c)); // 領域の表の変更（不正な入力はここで例外）
+  if (input.xproto) xpInit(m, nBase);
   placeKickoff(m, 0);
   return m;
 }
@@ -673,6 +677,7 @@ export function stepMatch(m) {
   if (m.mdOn || FT_ON) applyCond(m);
   if (ph === PHASE.PK) { stepPK(m); parkGone(m); m.t++; return true; }
   applyTactics(m); applyZones(m);
+  if (m.xp) xpDerive(m);
   if (m.ichg.length) for (const c of m.ichg) if (c.t === m.t) applyInjSub(m, c); // 負傷交代の手動の決定（v41）
   think(m);
   movePlayers(m);
@@ -700,6 +705,7 @@ export function stepMatch(m) {
   if (m.stats) statsTick(m, ph); // 試合の統計（結果には影響しない）
   m.t++;
   periodClock(m);
+  if (m.xp) xpTick(m);
   return true;
 }
 

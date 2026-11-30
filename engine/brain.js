@@ -18,6 +18,7 @@ import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
 import { markTouch, receiveBook } from './touchlog.js';
 import { phaseW, ZC, zonesMinus } from './zones.js';
+import { XP } from './xproto.js';
 
 const OT_MEAN = 99, OT_ZONE = 30; // ワンタッチを比べるのは、ファーストタッチの平均がこれ未満（失敗確率 約4%以上）のときと、ゴールから OT_ZONE m 以内のとき
 const BLIND = 3.5; // 認知: 気づいていない相手のタックルは、能力の差にこれだけ（能力の点数で）上乗せされる
@@ -72,7 +73,8 @@ export function predictBall(m) {
   const el = (m.t - N[I.KICKT]) * DT, pk = N[I.RECV] >= 0 ? N[I.PASSK] : -1;
   for (let i = 0; i < NP; i++) {
     icT[i] = 99;
-    const rs = (team[i] === pk ? 0.1 : REACT_BASE - 0.1 + 0.02 * (20 - ab[i * NAB + AB.ANT])) - el;
+    const xd = m.xon >= 0 && m.xp.fin && pk === m.xon && team[i] !== pk && (m.xp.axis !== 'C' || (N[I.RECV] >= 0 && m.xmem[N[I.RECV]])) ? XP.DLY * m.xp.s : 0;
+    const rs = (team[i] === pk ? 0.1 : REACT_BASE - 0.1 + 0.02 * (20 - ab[i * NAB + AB.ANT])) + xd - el;
     if (rs > 0) continue; // まだ反応していない
     for (let s = 1; s <= PRED_N; s++) {
       if (bpz[s] > 1.8) continue;
@@ -125,9 +127,10 @@ function runSpot(m, k, i, dir, cpx, cpy, line) {
   const { px, py, tx, ty, hx, hy } = m, ap = m.tac[k], zr = m.zn[k] ? m.zr : null;
   const o0 = (1 - k) * 11, j0 = k * 11;
   let best = -1e9, bx = tx[i], by = ty[i];
+  const xf = m.xon === k && m.xp.fin && m.xmem[i] ? m.xs[i] : 0; // 試作: 仕上げの走り込み
   for (let ci = 0; ci < 5; ci++) {
     for (let di = 0; di < 2; di++) {
-      const f = line - (di === 0 ? 1 : 6.5), g = CH[ci] * HW, wx = f * dir, wy = g * dir;
+      const f = line - (di === 0 ? 1 : 6.5), g = CH[ci] * HW * (xf > 0 && f > HL - 28 ? 0.45 : 1), wx = f * dir, wy = g * dir;
       const ex = wx - cpx, ey = wy - cpy, D = Math.sqrt(ex * ex + ey * ey);
       const safe = D > 45 ? 0.3 : laneSafe(m, k, cpx, cpy, wx, wy, passV0(D));
       let dm = 1e9;
@@ -136,7 +139,8 @@ function runSpot(m, k, i, dir, cpx, cpy, line) {
       let sc = safe * (0.3 + 0.7 * open) * (0.02 + xt(f, g) * latM(ap, f, g)) * 10 + (di === 0 ? 0.12 + ((m.trt[i] & TRAIT_BIT.run_behind) ? K_TR_RB * 4 : 0) : 0);
       const hdx = wx - hx[i], hdy = wy - hy[i], cdx = wx - tx[i], cdy = wy - ty[i];
       sc -= 0.015 * Math.sqrt(hdx * hdx + hdy * hdy) + 0.015 * Math.sqrt(cdx * cdx + cdy * cdy);
-      if (zr) sc -= ZR_OUT * Math.max(0, zr[i * 4 + 2] - g, g - zr[i * 4 + 3]); // ゾーン配置（v21）: 走り込む横位置は、自分の領域のレーンの中から（2人が同じレーンへ走らない）
+      if (xf > 0) sc += xf * ((di === 0 ? 0.1 : 0) + 0.25 * clamp((f - (HL - 35)) / 25, 0, 1) * (1 - Math.abs(g) / HW));
+      if (zr && !(xf > 0 && f > HL - 28)) sc -= ZR_OUT * Math.max(0, zr[i * 4 + 2] - g, g - zr[i * 4 + 3]); // ゾーン配置（v21）: 走り込む横位置は、自分の領域のレーンの中から（2人が同じレーンへ走らない）
       for (let jj = j0 + 1; jj < j0 + 11; jj++) {
         if (jj === i) continue;
         const ax = wx - tx[jj], ay = wy - ty[jj], d2 = ax * ax + ay * ay;
@@ -221,18 +225,20 @@ function assignAttack(m, k, dir, c, cpx, cpy, bfx, line) {
     supportSpot(m, k, a, dir, cpx, cpy, line, bl0, bl1);
   }
   const lu = lureOf(m.tac[k], line); // 擬似カウンター: 相手を誘い込めた度合い（相手の最終ラインが高い）。強いほど、前線が自陣深くからでも裏へ走り出し、人数も増える
-  if (c >= 0 && cpx * dir > -25 - (wa > 0 ? 25 * wa : 0) - 25 * lu) { // 縦に速く: 自陣深くからでも前線が走り出す。人数も増える（最大4人）。キープ: 走る人数が減る
-    const nRun = Math.max(0, (wa > 0 ? 2 + (wa > 0.35 ? 1 : 0) + (wa > 0.8 ? 1 : 0) : wa < -0.3 ? (wa < -0.8 ? 0 : 1) : 2) + m.tac[k].runPlus + (lu > 0.3 ? 1 : 0) + (lu > 0.7 ? 1 : 0));
+  const xfk = m.xon === k && m.xp.fin ? 1 : 0;
+  if (c >= 0 && (cpx * dir > -25 - (wa > 0 ? 25 * wa : 0) - 25 * lu || xfk)) { // 縦に速く: 自陣深くからでも前線が走り出す。人数も増える（最大4人）。キープ: 走る人数が減る
+    const nRun = Math.max(0, (wa > 0 ? 2 + (wa > 0.35 ? 1 : 0) + (wa > 0.8 ? 1 : 0) : wa < -0.3 ? (wa < -0.8 ? 0 : 1) : 2) + m.tac[k].runPlus + (lu > 0.3 ? 1 : 0) + (lu > 0.7 ? 1 : 0)) + 2 * xfk;
     for (let n = 0; n < nRun; n++) {
       let a = -1, ba = -1e9;
       for (let s = 1; s < 11; s++) {
         const i = j0 + s, r = role[i];
         if (act[i] !== ACT.HOME || i === c || held(i)) continue;
-        if (r !== ROLE.F && r !== ROLE.W && r !== ROLE.A) continue;
+        const xm = xfk && m.xmem[i];
+        if (r !== ROLE.F && r !== ROLE.W && r !== ROLE.A && !(xm && r === ROLE.M)) continue;
         if (px[i] * dir < bfx - 6) continue; // ボールよりだいぶ後ろの選手は走らない
         const dx = px[i] - cpx, dy = py[i] - cpy, d = Math.sqrt(dx * dx + dy * dy);
         if (d > 45) continue;
-        const sc = ab[i * NAB + AB.OFF] + 0.5 * ab[i * NAB + AB.SPD] - 0.12 * d + ((m.trt[i] & TRAIT_BIT.run_behind) ? 6 : 0) + 3 * m.ins[i * 4]; // 特性「裏へ抜けたがる」・個人指示「上がる」は、走る役に選ばれやすい
+        const sc = ab[i * NAB + AB.OFF] + 0.5 * ab[i * NAB + AB.SPD] - 0.12 * d + ((m.trt[i] & TRAIT_BIT.run_behind) ? 6 : 0) + 3 * m.ins[i * 4] + (xm ? 100 : 0); // 特性「裏へ抜けたがる」・個人指示「上がる」は、走る役に選ばれやすい
         if (sc > ba) { ba = sc; a = i; }
       }
       if (a < 0) break;
@@ -369,6 +375,7 @@ function applyTargets(m, k, dir, att, own, bx, by, bfx, bfy) {
         const q = tgt[i], des = m.ins[i * 4 + 3] > 0 && q === (1 - k) * 11 + m.ins[i * 4 + 3]; // マーク指定された相手は、持ち場から離れても付いていく
         let ox = px[q], oy = py[q];
         if (m.pOn) { const lg = lagOf(m, i, q); ox -= m.vx[q] * lg; oy -= m.vy[q] * lg; } // 認知: 見えていない相手は、少し前の位置にいるつもりで守る（背後の走り込みに遅れる）
+        if (m.xon >= 0 && m.xp.fin && m.xmem[q]) { const lg = XP.MLAG * m.xs[q]; ox -= m.vx[q] * lg; oy -= m.vy[q] * lg; } // 試作: 守備の反応の遅れ
         const ux = gx - ox, uy = -oy, L = Math.sqrt(ux * ux + uy * uy) || 1;
         const wx = bx - ox, wy = by - oy, L2 = Math.sqrt(wx * wx + wy * wy) || 1;
         const gs = (L2 < 12 ? 2 : L2 < 25 ? 3.5 : 5) * tc.gsK * m.mkL[i]; // ボールから遠い相手ほど、ゆるく（深めに）見る。マークが上手いほど寄せる
@@ -385,7 +392,7 @@ function applyTargets(m, k, dir, att, own, bx, by, bfx, bfy) {
         break;
       }
       case ACT.SUPPORT: pc[i] = m.tac[k].supPc; break;
-      case ACT.RUN: pc[i] = 0.9; break;
+      case ACT.RUN: pc[i] = m.xon >= 0 && m.xp.fin && m.xmem[i] ? 1 : 0.9; break;
       case ACT.RECV:
         if (icT[i] < 99) { tx[i] = icX[i]; ty[i] = icY[i]; } else { tx[i] = F[F_PASS]; ty[i] = F[F_PASS + 1]; }
         pc[i] = 1;
@@ -882,11 +889,12 @@ function onTouch(m, p, bonus = 0) { // bonus: 空中の競り合いに大きく�
   if (slot[p] === 0 && !rcv) { keeperTouch(m, p, vb); return; } // GK は、味方のパス（バックパス）を手で捕れない。足で受ける（下の、外野手と同じファーストタッチ）
   let lkv = 0; // 連携（v38）: 蹴った人との組の値（なければ 0）
   if (rcv) { const ps0 = N[I.LAST]; if (ps0 >= 0 && ps0 !== p && team[ps0] === k) lkv = m.lk[ps0 * NP + p]; }
-  const press = pressureAt(m, px[p], py[p], k) * (rcv ? m.sepK[p] * (1 - K_LK_S * lkv) : 1); // 動き出しが上手い選手は、相手から離れて受ける（連携が深いと、さらに離れて受けやすい）
+  const xr = rcv && m.xon === k && m.xmem[p] && N[I.LAST] >= 0 && m.xmem[N[I.LAST]] ? m.xs[p] : 0; // 試作: 窓の中の連携
+  const press = pressureAt(m, px[p], py[p], k) / (1 + XP.PR * xr) * (rcv ? m.sepK[p] * (1 - K_LK_S * lkv) : 1); // 動き出しが上手い選手は、相手から離れて受ける（連携が深いと、さらに離れて受けやすい）
   const bz = F[F_B + 2], air = bz > 0.9 ? 1.5 * (bz - 0.9) + (bz > 1.4 ? 1 : 0) : 0; // 浮いたボールは難しい（ヘディング・胸）
   let pq = 0; // 味方のパスを受けるとき: 蹴った人のパスの質（浮き球は LNG・GKは配球 GKD、地面のパスは PAS）
   if (N[I.PASSK] === k) { const ps = N[I.LAST]; if (ps >= 0 && ps !== p && team[ps] === k) pq = bz > 0.5 ? K_LQ * (slot[ps] === 0 ? ab[ps * NAB + AB.GKD] - GK_ANCHOR.GKD : ab[ps * NAB + AB.LNG] - 10) : K_PQ * (ab[ps * NAB + AB.PAS] - 10); }
-  pq += K_LK_Q * lkv;
+  pq += K_LK_Q * lkv + XP.PQ * xr;
   const mean = touchMean(ab[A + AB.TRP], ab[A + AB.CMP], vb, press, N[I.PASSK] >= 0, pq + K_CT * (ab[A + AB.CON] - 10) * (1 + 2 * (1 - F[F_STA + p]))) + (bz > 1.4 ? 0.2 * ab[A + AB.HED] : 0) - air + bonus; // ファーストタッチの出来の平均（decide.js のパスの見込みと同じ式）
   // ワンタッチ（v25）: 味方のパスを受けるとき・空中のボール（ヘディング・ボレー）は、止める前に、止めずに蹴るほうが良いか比べる（decide.js）。止められる見込みが高く、ゴールからも遠いときは比べない（止めるのが決まっている）
   if (m.otOn && slot[p] !== 0 && (rcv || bz > Z_AIR) && (mean < OT_MEAN || HL - px[p] * dirOf(N, k) < OT_ZONE) && decide(m, p, { pf: touchPf(mean), vb, bz })) return;
@@ -916,9 +924,11 @@ export function looseTouch(m) {
     let s = ee > 1e-9 ? ((px[i] - ax) * ex + (py[i] - ay) * ey) / ee : 1;
     s = s < 0 ? 0 : s > 1 ? 1 : s;
     const dx = ax + ex * s - px[i], dy = ay + ey * s - py[i], d2 = dx * dx + dy * dy, opp = pk >= 0 && team[i] !== pk, rk = (opp ? m.rdK[i] : 1) * (shk >= 0 && team[i] !== shk && !gk && (m.trt[i] & TRAIT_BIT.body_block) ? 1 + K_TR_BB : 1) * (shk >= 0 && team[i] !== shk && !gk && m.tac[team[i]].late === 1 && HL + px[i] * dirOf(m.N, team[i]) < CL_BZ ? 1 + CL_BB : 1); // クロージング: 自陣ゴール前のブロック // 体を張るブロック: 相手のシュートへは足・体の届く範囲が広い
-    const rr = gk ? rgk[i] : R_CTRL * rk * (shk >= 0 && team[i] !== shk ? K_SBLK : 1) + (opp && m.act[i] === ACT.CHASE ? K_LUNGE : 0); // 相手のパスには、守備の読みで届く範囲が変わる
+    const xic = m.xon >= 0 && opp && pk === m.xon && shk < 0 && (m.xp.axis !== 'C' || m.xmem[N[I.RECV]]) ? 1 - m.xp.ic : 1; // 試作: 窓の側のパスに足が出ない
+    const rr0 = gk ? rgk[i] : R_CTRL * rk * (shk >= 0 && team[i] !== shk ? K_SBLK : 1) + (opp && m.act[i] === ACT.CHASE ? K_LUNGE : 0); // 相手のパスには、守備の読みで届く範囲が変わる
+    const rr = rr0 * xic;
     if (d2 < rr * rr && d2 < bd) { bd = d2; best = i; }
-    if (air) { const ra = gk ? rgk[i] : R_AIR * rk; if (d2 < ra * ra) { CND[nc] = i; CDS[nc++] = d2; nt |= 1 << team[i]; } }
+    if (air) { const ra = (gk ? rgk[i] : R_AIR * rk) * xic; if (d2 < ra * ra) { CND[nc] = i; CDS[nc++] = d2; nt |= 1 << team[i]; } }
   }
   if (best < 0) return;
   if (m.cues && shk >= 0 && team[best] !== shk && slot[best] !== 0 && nt !== 3) { if (m.trt[best] & TRAIT_BIT.body_block) cueT(m, best, 'body_block', 0, 60); else cue(m, CUE.RESULT, best, RESC.BLOCK); } // シュートを体で止めた
@@ -961,8 +971,9 @@ function tackles(m, o) {
   const cs = dd > 0.01 ? ((vx[j] - vx[o]) * rx + (vy[j] - vy[o]) * ry) / dd : 0; // 寄せる速さ
   const qd = 0.6 * ab[B + AB.TCK] + 0.3 * ab[B + AB.AGG] + 0.2 * (ab[B + AB.AGI] - 10) + 0.4 * clamp(cs, 0, 5); // 敏捷: 寄せる側は、相手の切り返しについていける
   const qc = 0.6 * ab[A + AB.DRI] + 0.25 * ab[A + AB.BAL] + 0.15 * ab[A + AB.STR] + 0.3 * (ab[A + AB.AGI] - 10) - (m.pOn ? BLIND * blindOf(m, o, j) : 0); // 認知: 見えていない側から寄せられると、ボールを守れない
+  const xtk = m.xon === k && m.xmem[o] ? 3 * m.xp.tk : 0; // 試作の診断
   if (f4(seed, t, j, 66) >= (0.05 + 0.004 * ab[B + AB.AGG]) * tcOf(m, kj).tklK) return; // 間合いに入っても、毎tick足を出すわけではない（プレス強度が高いほど出しやすい）
-  const mg = qd - qc + 2.2 * normal4(seed, t, j, 64) - 0.5;
+  const mg = qd - qc - xtk + 2.2 * normal4(seed, t, j, 64) - 0.5;
   N[I.ST + kj * ST_N + ST.TKL]++;
   if (m.stats) statsTackle(m, j, o, false); // 試合の統計
   { // ファウル（v29）: 取れなかった（遅れて入る・足にかかる）ときに多く、取れたときも少し。荒い選手（AGG）ほど多く、うまい選手（TCK）ほど少ない。守るゴール前では少し減る

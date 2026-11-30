@@ -12,7 +12,7 @@ export const XP = { OT: 0.006, PQ: 1.5, PR: 0.3, PE: 0.5, SIG: 0.5, DLY: 0.25, M
 
 export function xpInit(m, base) {
   const c = m.input.xproto;
-  const x = { k: c.team, axis: c.axis, len: Math.round(c.len * TICK_HZ), max: c.max | 0, share: +c.share || 0, s: +c.s || 0, fin: c.fin ? 1 : 0, tk: +c.tk || 0, gk: +c.gk || 0, ic: +c.ic || 0, sh: +c.sh || 0, base, trio: [] };
+  const x = { k: c.team, axis: c.axis, len: Math.round(c.len * TICK_HZ), max: c.max | 0, share: +c.share || 0, s: +c.s || 0, fin: c.fin ? 1 : 0, tk: +c.tk || 0, gk: +c.gk || 0, ic: +c.ic || 0, sh: +c.sh || 0, av: c.av ? 1 : 0, body: +c.body || 0, open: c.open === undefined ? -10 : +c.open, slow: +c.slow || 0, base, trio: [] };
   m.xp = x; m.xon = -1; m.xs = new Float64Array(NP); m.xmem = new Uint8Array(NP);
 }
 function trioOf(m) { // C の組の模擬: 中央寄りの中盤1人＋前線2人
@@ -55,7 +55,7 @@ export function xpTick(m) {
     return;
   }
   if (!live || N[I.SETP] !== SP.NONE || own < 0 || m.team[own] !== k || N[I.HALF] > 2 || t < N[b + COOL]) return;
-  if (f < -10) return; // 中盤より前
+  if (f < x.open) return; // 中盤より前（open で変える）
   const total = m.pEnd[1];
   if (x.share > 0) { if (N[b + USED] >= x.share * (t + 120 * TICK_HZ) || N[b + USED] >= x.share * total) return; }
   else if (N[b + COUNT] >= x.max || t < (N[b + COUNT] * total) / x.max) return; // 回数: 試合を等分して散らす
@@ -65,5 +65,28 @@ export function xpTick(m) {
     if (!tr.some((j) => j !== own && (m.px[j] - m.px[own]) * (m.px[j] - m.px[own]) + (m.py[j] - m.py[own]) * (m.py[j] - m.py[own]) < 625)) return;
   }
   N[b + OPEN] = 1; N[b + START] = t; N[b + COUNT]++; N[b + CPT] = t; N[b + CPX] = N[b + SX] = N[b + MAXX] = Math.round(f * 100); N[b + SHOTS] = N[I.SHOTS + k];
+}
+// 守備が一歩届かない: 窓の中のパスの通り道（半径 body）にいる相手を、球が着くまでに横へ逃がす（体を抜けて見えないようにする）
+export function xpStep(m) {
+  const x = m.xp, N = m.N, F = m.F;
+  const ax = F[F_B + 6], ay = F[F_B + 7], bx = F[F_B], by = F[F_B + 1];
+  if (F[F_B + 2] > 2.0) return;
+  let ux = F[F_B + 3], uy = F[F_B + 4]; const sp = Math.sqrt(ux * ux + uy * uy);
+  if (sp < 0.8 || sp < x.slow) return; // 遅い球（slow 未満）は通常どおり守備が触れる
+  ux /= sp; uy /= sp;
+  const seg = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)), j0 = (1 - m.xon) * 11, R = x.body;
+  if (x.axis === 'C' && !m.xmem[N[I.RECV]]) return;
+  for (let j = j0; j < j0 + 11; j++) {
+    const rx = m.px[j] - ax, ry = m.py[j] - ay, along = rx * ux + ry * uy, lat = ry * ux - rx * uy;
+    if (along < 0) { // すぐ後ろから追う相手は、球から離す
+      const d2 = rx * rx + ry * ry;
+      if (d2 < R * R && d2 > 1e-6) { const q = R / Math.sqrt(d2) - 1; m.px[j] += rx * q; m.py[j] += ry * q; }
+      continue;
+    }
+    if (along > seg + sp * 0.5 || (lat < 0 ? -lat : lat) >= R) continue;
+    const ticks = along > seg ? (along - seg) / (sp / TICK_HZ) : 0;
+    const mv = (R - (lat < 0 ? -lat : lat)) / (ticks < 1 ? 1 : ticks) * (lat < 0 ? -1 : 1);
+    m.px[j] += -uy * mv; m.py[j] += ux * mv;
+  }
 }
 export const xpUsed = (m) => m.N[m.xp.base + USED];

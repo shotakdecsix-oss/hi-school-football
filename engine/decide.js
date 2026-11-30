@@ -267,7 +267,7 @@ export function laneSafe(m, k, x0, y0, x1, y1, v0, aw) { // aw: 認知（見え�
         r = q < 0 ? 0 : q > 1 ? 1 : q;
       }
     }
-    p *= 1 - 0.9 * r * (aw ? aw[j] : 1) * (m.xon === k && m.xp.axis !== 'C' ? 1 - m.xp.ic : 1);
+    p *= 1 - 0.9 * r * (aw ? aw[j] : 1) * (m.xon === k && m.xp.axis !== 'C' && !m.xp.av ? 1 - m.xp.ic : 1); // av: 窓中も空いたコースを選ぶ
   }
   return p;
 }

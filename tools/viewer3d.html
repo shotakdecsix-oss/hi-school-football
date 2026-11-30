@@ -26,9 +26,11 @@
 <div id="stage"></div>
 <div id="top"><div id="score"></div><div id="fps"></div></div>
 <div id="banner"></div>
+<div id="xpbadge" style="display:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(40px + env(safe-area-inset-top));z-index:6;white-space:nowrap;font-size:17px;font-weight:700;padding:5px 14px;border-radius:20px;pointer-events:none"></div>
 <button id="tog">UI</button>
 <div id="ui">
   <div id="hint">指1本=回す・2本=ズーム・ダブルタップ=元に戻す・選手をタップ=選ぶ（もう一度で解除）</div>
+  <div class="row" id="xprow" style="display:none"><span>連携</span><span id="xpax" class="row"></span><button id="xpnext" style="background:#8a5a00;border-color:#ffb000">次の発動へ ▶</button></div>
   <div class="row" id="cams"></div>
   <div class="row"><span id="who"></span><button id="whoBack">保持者に戻す</button></div>
   <div class="row"><span id="spd" class="row"></span><span>画質</span><span id="qual" class="row"></span><button id="pz">一時停止</button><span>シード</span><input id="seed" type="number" value="1"><button id="go">最初から</button></div>
@@ -42,7 +44,7 @@ try {
   document.body.insertAdjacentHTML('beforeend', '<pre style="position:fixed;inset:0;z-index:9;background:#000;color:#f85149;padding:12px;white-space:pre-wrap">読み込みエラー: ' + e + '\n' + (e.stack || '') + '</pre>');
   throw e;
 }
-const [{ createMatch, stepMatch, frame }, { sampleInput }, { DT, TICK_HZ }, { createView3D }, { CAMERAS, QUALITY }, { VENUES }, { TIMES, WEATHERS, TIME_NAMES, WEATHER_NAMES }, { enableCues, drainCues }] = mods;
+const [{ createMatch, stepMatch, frame, snapshot, restore }, { sampleInput }, { DT, TICK_HZ }, { createView3D }, { CAMERAS, QUALITY }, { VENUES }, { TIMES, WEATHERS, TIME_NAMES, WEATHER_NAMES }, { enableCues, drainCues }] = mods;
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const PERIOD = ['', '前半', '後半', '延長前半', '延長後半', 'PK戦'], BREAK = ['', 'ハーフタイム', '延長へ', '延長ハーフタイム', 'PK戦へ'];
@@ -72,10 +74,53 @@ function mount() { // 画質を変えるときは canvas ごと作り直す（�
 function start() {
   { const inp = sampleInput(+$('seed').value || 1, {}); if (new URLSearchParams(location.search).get('traits') === '1') { const ids = ['run_behind', 'long_shot', 'one_touch', 'cut_in', 'long_feed', 'body_block', 'clutch', 'inspire']; for (const k of [0, 1]) inp.teams[k].players.slice(1).forEach((p, n) => { p.traits = [ids[n % ids.length], ids[(n + 3) % ids.length]]; p.instr = { shoot: n % 3 === 0 ? 1 : 0 }; }); } // ?traits=1: 吹き出しの確認用に特性を配る
     window.__view = view;
+    if (XPA) { // 試作: エクストリームコンビネーションの窓（赤チーム）
+      inp.xproto = { team: 0, axis: XPA, ...XPSPEC[XPA] };
+      if (XPA !== 'C') { const T = inp.teams[0], ids = [...T.players, ...(T.bench || [])].map((p) => p.id); T.link = []; for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) T.link.push([ids[a], ids[b], 1]); }
+    }
     m = createMatch(inp); enableCues(m); view.clearCues && view.clearCues(); }
   prev = cur = frame(m, -1);
   acc = 0; holdUntil = 0; banner = ''; ended = false;
   for (let i = 0, n = (+qs.get('skip') || 0) * TICK_HZ; i < n && stepMatch(m); i++) { prev = cur; cur = frame(m, -1); } // ?skip=秒: 確認用に、先まで進めてから始める
+}
+// ---- 試作: エクストリームコンビネーションの窓（?xp=C|T|TC）----
+const XPA = ['C', 'T', 'TC'].includes(qs.get('xp')) ? qs.get('xp') : null;
+const XPBASE = { s: 2, fin: 0, ic: 1, sh: 1, body: 0.45, max: 3 };
+const XPSPEC = { C: { ...XPBASE, len: 8 }, T: { ...XPBASE, len: 25 }, TC: { ...XPBASE, len: 25 } };
+const XPNAME = { C: 'C（3人）', T: 'T（チーム）', TC: 'T＋C' }, XPWHY = { 1: 'シュート！', 3: 'ボールを失った', 4: 'プレーが切れた', 5: '攻めが止まった', 6: '時間切れ', 7: '終了' };
+const xpOpen = () => !!(m && m.xp && m.N[m.xp.base]);
+function xpBadge() {
+  const el = $('xpbadge'); let txt = '', bg = '';
+  if (xpOpen()) {
+    const left = Math.max(0, Math.ceil((m.N[m.xp.base + 1] + m.xp.len - m.t) / TICK_HZ));
+    txt = `⚡ 赤 連携発動中 ${XPNAME[XPA]} ${left}秒`; bg = 'rgba(214,120,0,.95)';
+  } else if (m && m.xp) {
+    for (let j = m.log.length - 1; j >= 0 && m.t - m.log[j][0] < 3 * TICK_HZ; j--) if (m.log[j][1] === 18) { txt = `連携終了：${XPWHY[m.log[j][4]] || ''}`; bg = 'rgba(33,38,45,.92)'; break; }
+  }
+  el.style.display = txt ? '' : 'none'; if (el.textContent !== txt) el.textContent = txt; el.style.background = bg;
+}
+function xpJump() { // 次の発動の3秒前まで飛ぶ。試合に残りがなければ次のシードへ
+  for (let tries = 0; tries < 5; tries++) {
+    const keep = []; let was = xpOpen(), found = false;
+    for (let n = 0; ; n++) {
+      if (n % 20 === 0) { keep.push(snapshot(m)); if (keep.length > 5) keep.shift(); }
+      if (!stepMatch(m)) break;
+      drainCues(m);
+      const on = xpOpen(); if (on && !was) { found = true; break; } was = on;
+    }
+    if (found) {
+      const t0 = m.t; let s = keep[0]; restore(m, s);
+      for (let i = 0; m.t < t0 - 3 * TICK_HZ; i++) stepMatch(m);
+      drainCues(m); view.clearCues && view.clearCues(); view.setEvents(m.log);
+      prev = cur = frame(m, -1); acc = 0; holdUntil = 0; banner = ''; ended = false; return;
+    }
+    $('seed').value = (+$('seed').value || 1) + 1; start();
+  }
+}
+if (XPA) {
+  $('xprow').style.display = '';
+  for (const a of ['C', 'T', 'TC']) { const b = document.createElement('button'); b.textContent = a === 'TC' ? 'T＋C' : a; b.classList.toggle('on', a === XPA); b.onclick = () => { const u = new URL(location.href); u.searchParams.set('xp', a); u.searchParams.set('seed', $('seed').value); location.href = u; }; $('xpax').append(b); }
+  $('xpnext').onclick = () => { paused = false; $('pz').textContent = '一時停止'; xpJump(); };
 }
 function whoRender() {
   if (!view) return;
@@ -138,6 +183,7 @@ function loop(now) {
   const sec = Math.floor(cur.t / TICK_HZ);
   $('score').textContent = `赤 ${cur.score[0]} - ${cur.score[1]} 青  ${PERIOD[cur.half] || ''} ${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
   $('banner').textContent = banner;
+  if (XPA) xpBadge();
   if (now - shown > 500) {
     shown = now;
     const avg = ft.reduce((a, b) => a + b, 0) / ft.length, worst = Math.max(...ft), s = view.stats();
@@ -149,6 +195,7 @@ function loop(now) {
 }
 mount();
 start();
+if (XPA) xpJump();
 camButtons();
 whoRender();
 requestAnimationFrame(loop);

@@ -18,7 +18,7 @@ import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
 import { markTouch, receiveBook } from './touchlog.js';
 import { phaseW, ZC, zonesMinus } from './zones.js';
-import { XP } from './xproto.js';
+import { XP, xpStep } from './xproto.js';
 
 const OT_MEAN = 99, OT_ZONE = 30; // ワンタッチを比べるのは、ファーストタッチの平均がこれ未満（失敗確率 約4%以上）のときと、ゴールから OT_ZONE m 以内のとき
 const BLIND = 3.5; // 認知: 気づいていない相手のタックルは、能力の差にこれだけ（能力の点数で）上乗せされる
@@ -916,6 +916,7 @@ export function looseTouch(m) {
   const ex = bx - ax, ey = by - ay, ee = ex * ex + ey * ey;
   const lock = N[I.LOCK] > 0 ? N[I.LOCKT] : -1, pk = N[I.RECV] >= 0 ? N[I.PASSK] : -1; // pk: 飛んでいるパスを蹴ったチーム
   const air = bz > Z_AIR, shk = N[I.SHOTK]; // shk: 飛んでいるシュートを撃ったチーム（なければ -1）
+  if (m.xon >= 0 && m.xp.body > 0 && pk === m.xon && shk < 0) xpStep(m); // 試作: 守備が一歩届かない
   let best = -1, bd = 1e18, nc = 0, nt = 0;
   for (let i = 0; i < NP; i++) {
     if (cd[i] > 0 || (lock >= 0 && team[i] !== lock)) continue;
@@ -924,7 +925,7 @@ export function looseTouch(m) {
     let s = ee > 1e-9 ? ((px[i] - ax) * ex + (py[i] - ay) * ey) / ee : 1;
     s = s < 0 ? 0 : s > 1 ? 1 : s;
     const dx = ax + ex * s - px[i], dy = ay + ey * s - py[i], d2 = dx * dx + dy * dy, opp = pk >= 0 && team[i] !== pk, rk = (opp ? m.rdK[i] : 1) * (shk >= 0 && team[i] !== shk && !gk && (m.trt[i] & TRAIT_BIT.body_block) ? 1 + K_TR_BB : 1) * (shk >= 0 && team[i] !== shk && !gk && m.tac[team[i]].late === 1 && HL + px[i] * dirOf(m.N, team[i]) < CL_BZ ? 1 + CL_BB : 1); // クロージング: 自陣ゴール前のブロック // 体を張るブロック: 相手のシュートへは足・体の届く範囲が広い
-    const xic = m.xon >= 0 && opp && pk === m.xon && shk < 0 && (m.xp.axis !== 'C' || m.xmem[N[I.RECV]]) ? 1 - m.xp.ic : 1; // 試作: 窓の側のパスに足が出ない
+    const xic = m.xon >= 0 && opp && pk === m.xon && shk < 0 && (m.xp.axis !== 'C' || m.xmem[N[I.RECV]]) && (m.xp.slow <= 0 || F[F_B + 3] * F[F_B + 3] + F[F_B + 4] * F[F_B + 4] >= m.xp.slow * m.xp.slow) ? 1 - m.xp.ic : 1; // 試作: 窓の側のパスに足が出ない
     const rr0 = gk ? rgk[i] : R_CTRL * rk * (shk >= 0 && team[i] !== shk ? K_SBLK : 1) + (opp && m.act[i] === ACT.CHASE ? K_LUNGE : 0); // 相手のパスには、守備の読みで届く範囲が変わる
     const rr = rr0 * xic;
     if (d2 < rr * rr && d2 < bd) { bd = d2; best = i; }

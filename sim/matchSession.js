@@ -1,9 +1,11 @@
 import { enableCues, drainCues } from '../engine/cue.js';
 import { enableStats, getStats, snapshotStats, restoreStats } from '../engine/stats.js';
+import { enableExtreme, snapshotExtreme, restoreExtreme } from '../engine/extreme.js';
 import { compactStats } from './matchStats.js';
 import { createMatch, frame, frameLite, snapshot, restore, run, setTactics, setZones, injurySubCheck, setInjurySub, digestMatch } from '../engine/match.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { normTactics } from '../data/tactics.js';
+import { dayFromDate } from './clock.js';
 import { validMatchInput, validZones } from './friendly.js';
 import { sentOffSlots } from './matchClock.js';
 import {matchXg,INJURY_LABEL} from './matchEvents.js';
@@ -12,6 +14,11 @@ import {substitutionReadout} from './matchReadout.js';
 // 公開イベントの番号（engine/consts.jsの記録形式）。内部のF/Nは読まない。
 export const EVENT = { GOAL: 1, SHOT: 2, HALF: 4, FULL: 5, SAVE: 6, ET: 7, PK: 8, PKK: 9, SUB: 10, CARD: 14, MISS: 15, ADDED: 16, INJURY:17 };
 export const HZ = 20;
+const OWN_EXTREME_UNLOCK_DAY = dayFromDate(2027, 10, 1);
+export const extremeUnlock = day => [day >= OWN_EXTREME_UNLOCK_DAY, true];
+function createSessionMatch(input, unlockT) {
+  return enableStats(enableCues(enableExtreme(createMatch(input), { unlockT })));
+}
 export function manOfTheMatch(input,events) {
   const lineups=input.teams.map(t=>t.players.slice()), contributions=new Map(), goals=[0,0];
   function add(team,slot,key) {
@@ -69,18 +76,22 @@ export function commentary(input, events) {
   }).filter(e => e.text);
 }
 export class MatchSession {
-  constructor(input) {
+  constructor(input, { day } = {}) {
     if (!validMatchInput(input)) throw new Error('試合入力が不正です');
-    this.input = structuredClone(input); this.match = enableStats(enableCues(createMatch(this.input))); this.computeMs = 0; // 試合後データ用の統計（結果には影響しない）
-     // 吹き出し用の演出キュー（試合の結果には影響しない）
+    this.input = structuredClone(input);
+    this.unlockT = extremeUnlock(day);
+    this.match = createSessionMatch(this.input, this.unlockT); this.computeMs = 0;
   }
   view() {
     const f = frame(this.match), events = snapshot(this.match).log;
+    const finished = events.some(e => e[1] === EVENT.FULL);
     const shots = [0, 0];
     for (const e of events) if (e[1] === EVENT.SHOT) shots[e[2]]++;
-    return { frame: f, events, cues: drainCues(this.match), shots, xg:matchXg(events,ENGINE_VERSION), finished: events.some(e => e[1] === EVENT.FULL),
+    return { frame: f, events, cues: drainCues(this.match), shots, xg:matchXg(events,ENGINE_VERSION), finished,
       input: structuredClone(this.input), engine: ENGINE_VERSION, computeMs: this.computeMs,
-      players: participants(this.input, events), ...(events.some(e => e[1] === EVENT.FULL) ? { stats: this.finalStats() } : {}) };
+      players: participants(this.input, events), ...(finished ? {
+        stats: this.finalStats(), extreme: structuredClone(this.match.xt.events),
+      } : {}) };
   }
   // trail>0: 途中のコマ（最大 trail 枚。軽い版）も返す。3D表示が早送りでもなめらかに動くため。エンジンの状態は変わらない
   advance(until, stops = {}, trail = 0) {
@@ -166,8 +177,9 @@ export class MatchSession {
     // HT終了のtickと同じ時刻に予約すると、通し再生では過去のHTに遡って実行される。
     // 必ず次tick以降の中断を対象にして、観戦中と最初からの再生を揃える。
     next.changes.push({ t: s.t + 1, k: 0, type: 'sub', slot, bench });
-    const stats = snapshotStats(this.match); // 復元では統計が戻らないので、作り直す試合へ引き継ぐ
-    this.match = enableStats(enableCues(createMatch(next))); restore(this.match, s); restoreStats(this.match, stats); this.input = next;
+    const stats = snapshotStats(this.match), extreme = snapshotExtreme(this.match);
+    this.match = createSessionMatch(next, this.unlockT); restore(this.match, s);
+    restoreStats(this.match, stats); restoreExtreme(this.match, extreme); this.input = next;
     this.preview=null;this.chance=null;
     return this.view();
   }

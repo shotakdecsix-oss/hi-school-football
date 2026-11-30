@@ -1,5 +1,5 @@
 import { calendar } from './clock.js';
-import { validMatchInput, validMatchSummary, validateSetup, replayInput, validRules } from './friendly.js';
+import { validMatchInput, validMatchSummary, validExtremeRecap, validateSetup, replayInput, validRules } from './friendly.js';
 import { validateTraining } from './training.js';
 import {validMatchStats} from './matchStats.js';
 import {validPeriodSummary} from './seasonReview.js';
@@ -137,7 +137,7 @@ export function checkState(s) {
       if (m.own && m.own.selfAway !== (m.away === s.ownSchool)) errors.push('自校のホーム・アウェイ記録が不正です');
     }
     if (m.own && (!validMatchInput(replayInput(m),m.own.engine) || !Number.isInteger(m.own.engine) || typeof m.own.check !== 'string' ||
-        !validMatchSummary(m.own.sum, replayInput(m)) || !validMatchStats(m.own.stats, replayInput(m)) ||
+        !validMatchSummary(m.own.sum, replayInput(m)) || !validMatchStats(m.own.stats, replayInput(m)) || !validExtremeRecap(m.own.extreme) ||
         !object(m.res) || !Number.isInteger(m.res.h) || !Number.isInteger(m.res.a) || m.res.h < 0 || m.res.a < 0)) errors.push('試合記録が不正です');
   }
   if (!object(s.club.lineup) || !object(s.club.lineup.starters) || !Array.isArray(s.club.lineup.subs) ||

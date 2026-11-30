@@ -2,6 +2,7 @@ import {TacticControls,LineupEditor,TenPlayerZones} from './tactics.js';
 import {LATE_SUGGEST_KEY,lateGameTick,lateGameDue,applyLateChoice,lateNotice,lateRemainingMinutes,LatePopup,LateModeBar} from './lateGame.js';
 import {html,useState,useEffect,useRef} from './vendor/preact-htm.js';
 import {normTactics} from '../data/tactics.js';
+import {COMBOS} from '../data/combos.js';
 import {ENGINE_VERSION} from '../engine/consts.js';
 import {baseSetup,slotPositions,replayInput,hasStartingEleven} from '../sim/friendly.js';
 import {commentary,HZ,EVENT,manOfTheMatch} from '../sim/matchSession.js';
@@ -14,7 +15,7 @@ import {attackSign,attackSvg} from '../render/attackdir.js';
 import {dueMatch,nextOwnMatch,eligibleFor,prepareOfficial,opponentId} from '../sim/competitions.js';
 import {schoolDisplayName} from '../sim/coach.js';
 import {MatchStrength} from './matchStrength.js';
-import {PersonalInstructions} from './personalInstr.js';
+import {PersonalInstructions,traitName} from './personalInstr.js';
 import {Pitch3D} from './match3d.js';
 import {OpponentInfo} from './opponentInfo.js';
 import {SubstitutionPanel,CandidateFacts} from './substitutions.js';
@@ -26,7 +27,7 @@ import {FatigueBubble} from './fatigueBubble.js';
 import {MatchStatsDialog,LiveStats} from './matchStats.js';
 import {fatigueSuggestion,FATIGUE_LIMIT} from '../sim/fatigueSuggest.js';
 import {banOf,WHY_LABEL} from '../sim/suspensions.js';
-import {diagNote} from './diag.js';
+import {diagNote,diagScoutTiming} from './diag.js';
 import {matchTimeLabel,matchClockLabel,matchClockLong,matchTargetTick,sentOffSlots,periodBreaks} from '../sim/matchClock.js';
 import {PkBoard} from './pkBoard.js';
 import {LiveZones} from './liveZones.js';
@@ -53,6 +54,31 @@ function NamedScore({names, score, colors}) {
   return html`<strong class="named-score"><${SchoolColor} name=${names[0]} shirt=${colors?.[0]?.shirt}/><span>${score[0]} - ${score[1]}</span><${SchoolColor} name=${names[1]} shirt=${colors?.[1]?.shirt}/></strong>`;
 }
 
+const extremeKinds = { T: 'チーム連携', C: '特性の組', TC: 'チーム連携＋特性の組' };
+const EXTREME_WATCH_MAX_SPEED = 10;
+
+function ExtremeRecap({ scenes, names, input, events }) {
+  const rosters = input.teams.map(team => new Map([...team.players, ...team.bench].map(p => [p.id, p])));
+  return html`<ul class="extreme-recap">${scenes.map(scene => {
+    const combos = scene.combos.map(id => COMBOS.find(c => c.id === id)).filter(Boolean);
+    return html`<li key=${`${scene.k}:${scene.n}`}>
+      <strong>${matchTimeLabel(input.rules, events, scene.start)} · ${names[scene.k]} ${scene.n}回目</strong>
+      <div>${extremeKinds[scene.kind]}${scene.tier ? `（段階${scene.tier}）` : ''}${scene.goal ? ' · 得点' : ''}</div>
+      ${combos.length ? html`<div>${combos.map(c => `${traitName(c.a)} × ${traitName(c.b)}`).join(' ／ ')}</div>` : null}
+      <div>${scene.players.map(({id}) => rosters[scene.k].get(id)?.name || id).join(' → ')}</div>
+    </li>`;
+  })}</ul>`;
+}
+
+function ExtremeDialog({ onClose, ...recap }) {
+  const dialog = useRef(null);
+  useEffect(() => { dialog.current.showModal(); }, []);
+  return html`<dialog ref=${dialog} aria-label="連携の認定" onCancel=${onClose}>
+    <div class="dialog-heading"><h2>連携の認定</h2><button onClick=${onClose}>閉じる</button></div>
+    <${ExtremeRecap} ...${recap}/>
+  </dialog>`;
+}
+
 export function MatchSummary({state,record,colors,onClose}) {
   const dialog=useRef(null),[statsOpen,setStatsOpen]=useState(false);
   useEffect(()=>{dialog.current.showModal();},[]);
@@ -67,17 +93,20 @@ export function MatchSummary({state,record,colors,onClose}) {
   const orderedColors=record.own?.selfAway&&colors?[colors[1],colors[0]]:colors;
   const played=input&&sum?matchPlayerStats(input,sum.ev):null;
   const appearances=played?[...input.teams[0].players,...input.teams[0].bench].filter(p=>played.get(p.id)?.apps):[];
+  const names = [schoolDisplayName(state, record.home), schoolDisplayName(state, record.away)];
+  const engineNames = record.own?.selfAway ? [names[1], names[0]] : names;
   return html`<dialog ref=${dialog} aria-label="試合サマリ" onCancel=${onClose}>
     <div class="dialog-heading"><h2>試合サマリ</h2><button onClick=${onClose}>閉じる</button></div><${LabelHelpLink}/>
     <p>${dateLabel(record.day)} · ${state.comps[record.comp].name}</p>
-    <h3><${NamedScore} names=${[schoolDisplayName(state,record.home),schoolDisplayName(state,record.away)]} score=${[h,a]} colors=${orderedColors}/></h3>
+    <h3><${NamedScore} names=${names} score=${[h,a]} colors=${orderedColors}/></h3>
     ${pk?html`<p>PK ${pk.join(' – ')}</p>`:null}
     ${shots?html`<p>シュート ${homeShots} – ${awayShots}</p>`:null}
     <p>xG ${orderedXg.map(n=>n===null?'記録なし':n.toFixed(2)).join(' – ')} <small>各シュートの得点見込みの合計</small></p>
     ${record.own?.stats&&input?html`<p><button onClick=${()=>setStatsOpen(true)}>詳しいデータ（走行距離・ヒートマップなど）</button></p>`:null}
-    ${statsOpen?html`<${MatchStatsDialog} stats=${record.own.stats} input=${input} names=${[schoolDisplayName(state,record.own.selfAway?record.away:record.home),schoolDisplayName(state,record.own.selfAway?record.home:record.away)]} persons=${state.persons} onClose=${()=>setStatsOpen(false)}/>`:null}
+    ${statsOpen?html`<${MatchStatsDialog} stats=${record.own.stats} input=${input} names=${engineNames} persons=${state.persons} onClose=${()=>setStatsOpen(false)}/>`:null}
     ${mom?html`<div class="match-award"><${Portrait} player=${face}/><div><b>MOM · <${PlayerLabel} player=${state.persons[mom.player.id]||mom.player} name=${`${mom.player.no} ${mom.player.name}`} grade=${true}/></b><p>${mom.team===0?'自校':'相手'} · ${slotPositions(input.teams[mom.team].formation)[mom.slot]} · ${mom.goals}得点 ${mom.assists}アシスト ${mom.saves}セーブ ${mom.shots}シュート</p></div></div>`:sum?html`<p>MOM：記録なし</p>`:null}
     ${events.length?html`<ul>${events.map(e=>html`<li>${matchTimeLabel(input.rules,sum.ev,e.t)} ${e.text}</li>`)}</ul>`:!sum?html`<p>この試合の詳しい記録はありません。</p>`:null}
+    ${input && record.own?.extreme?.length ? html`<details><summary>連携の認定（${record.own.extreme.length}件）</summary><${ExtremeRecap} scenes=${record.own.extreme} names=${engineNames} input=${input} events=${sum.ev}/></details>` : null}
     ${appearances.length?html`<details><summary>自校の出場記録（${appearances.length}人）</summary><ul>${appearances.map(p=>html`<li>${p.no} ${p.name} · ${played.get(p.id).min}分</li>`)}</ul></details>`:null}
   </dialog>`;
 }
@@ -117,6 +146,7 @@ class MatchClient {
 
 export function MatchScreen({ session, record, persons, stats, ratings, onFinish, onClose }) {
   const replay = !!record;
+  const matchDay = record?.day ?? session.fixtureDay ?? session.day; // 公式戦の日付は、保存した日程と揃える。
   const rules = session.input.rules, maxMinute = 2 * (rules.half + rules.et);
   const [view, setView] = useState(null), [running, setRunning] = useState(false), [busy, setBusy] = useState(true);
   const runningRef = useRef(false), rpWas = useRef(false); runningRef.current = running;
@@ -124,6 +154,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const [error, setError] = useState(''), [status, setStatus] = useState(replay ? '記録を照合中…' : 'キックオフの準備中…');
   const [speed, setSpeed] = useState(10), [stops, setStops] = useState({ [EVENT.HALF]: true });
   const [zoneGone,setZoneGone]=useState(null),seenReds=useRef(new Set());
+  const [extremeOpen, setExtremeOpen] = useState(false);
   const [statsOpen,setStatsOpen]=useState(false),[dismissed,setDismissed]=useState({}),[calc,setCalc]=useState(false); // 体力交代の提案を「あとで」にした選手（id→tick）・「終了まで計算」中
   const [banner,setBanner]=useState(''),seenBreaks=useRef(new Set());
   const [goalQueue,setGoalQueue]=useState([]),seenEvents=useRef(0),skipping=useRef(false);
@@ -145,6 +176,8 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const recovering = useRef(false), client = useRef(null), mounted = useRef(false), locked = useRef(true), latest = useRef(null);
   function display(v, celebrate = false) {
     latest.current = v; setView(v);
+    diagScoutTiming(v.scoutTiming);
+    if (v.interventionError) { setError(v.interventionError); setRunning(false); }
     if (celebrate && !skipping.current) {
       const goals = goalNotices(v.input, v.events, seenEvents.current, v.frame.t);
       if (goals.length) setGoalQueue(q => [...q, ...goals]);
@@ -172,7 +205,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   async function request(type, args, text = '', celebrate = false) {
     if (locked.current) return null;
     locked.current = true; setBusy(true); setError(''); loopRef.current = !!celebrate; setLoopBusy(!!celebrate); // celebrate=true は観戦の進行（自動の繰り返し）の要求
-    try { const v = await client.current.send(type, args); if (mounted.current) { display(v, celebrate); if (text) setStatus(text); } return v; }
+    try { const v = await client.current.send(type, args); if (mounted.current) { display(v, celebrate); if (text && !v.pendingActions) setStatus(text); } return v; }
     catch (e) { if (e.dead && mounted.current) { await recover(); } else if (mounted.current) { setError(e.message); setRunning(false); } return null; }
     finally { locked.current = false; loopRef.current = false; if (mounted.current) { setBusy(false); setLoopBusy(false); } }
   }
@@ -183,7 +216,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     recovering.current = true; setRunning(false); setStatus('復帰しています…');
     try {
       client.current?.close(); client.current = new MatchClient();
-      await client.current.send('start', { input: last.input });
+      await client.current.send('start', { input: last.input, day: matchDay });
       const v = last.frame.t > 0 ? await client.current.send('advance', { until: last.frame.t, stops: {} }) : null;
       if (mounted.current) { if (v) display(v); setError(''); if (wasRunning) { setRunning(true); setStatus('復帰しました。観戦を続けます'); } else setStatus('復帰しました。「再開」で続けられます'); }
     } catch (e) { if (mounted.current) setError('試合を復帰できませんでした。画面を閉じて開き直してください：' + e.message); }
@@ -201,12 +234,12 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
       try {
         if (replay && record.own.engine !== ENGINE_VERSION) { setStatus('エンジンの版が違うため、結果の要約だけ表示します。'); return; }
         client.current = new MatchClient();
-        let v = await client.current.send('start', { input: session.input });
+        let v = await client.current.send('start', { input: session.input, day: matchDay });
         if (replay) {
           await client.current.send('advance', { until: Infinity, stops: {} });
           const result = await client.current.send('result');
           if (result.check !== record.own.check) { setStatus('記録のチェック値が一致しないため、結果の要約だけ表示します。'); return; }
-          v = await client.current.send('start', { input: session.input });
+          v = await client.current.send('start', { input: session.input, day: matchDay });
         }
         if (mounted.current) { display(v); setStatus(replay ? '照合一致。記録した試合を再生できます。' : '準備できました。「再開」でキックオフ。'); }
       } catch (e) { if (mounted.current) setError(e.message); }
@@ -222,7 +255,8 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
       const lateT=!replay&&lateOn&&!lateShown.current&&!calc?lateGameTick(rules,view.frame):null, stopT=lateT!==null&&lateT>t?Math.min(target,lateT):target; // 提案の時刻で止める
       const until = Math.min(t + Math.max(1, Math.round(speed * HZ / 20)), stopT > t ? stopT : Infinity);
       const liveStops={...stops,ownRed:!replay,ownInjury:!replay};
-      const v = autoWatch?await request('watch',{speed,chanceSpeed,target:stopT,stops:liveStops,trail:mode3d?16:0},'',true):await request('advance', { until, stops:liveStops, trail:mode3d?16:0 },'',true);
+      const observe = speed <= EXTREME_WATCH_MAX_SPEED;
+      const v = autoWatch?await request('watch',{speed,chanceSpeed,target:stopT,stops:liveStops,trail:mode3d?16:0,observe},'',true):await request('advance', { until, stops:liveStops, trail:mode3d?16:0,observe },'',true);
       if (v && (v.stopped || v.finished || v.frame.t === target || v.frame.t === stopT)) {
         setRunning(false); setStatus(v.finished ? '試合終了' : v.stopped === EVENT.CARD ? '自校の選手が退場しました。外野手1人の退場時は配置を変更できます。' : v.stopped === EVENT.HALF ? 'ハーフタイム。交代・指示を変更できます。' : '区切りで停止しました。');
         if (v.frame.t === target) setMinute('');
@@ -287,13 +321,16 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
       for(let i=0;i<30&&locked.current;i++)await new Promise(x=>setTimeout(x,100));
       const v=await request('tactics',{tactics:r.tactics},lateNotice(id));
       if(!v){if(was)setRunning(true);return;}
-      latePre.current=r.pre;setTactics(r.tactics);setLateMode(id);setBanner(lateNotice(id));
+      latePre.current=r.pre;setTactics(r.tactics);setLateMode(id);if(!v.pendingActions)setBanner(lateNotice(id));
     } else setLateMode(id);
     if(was)setRunning(true);
   }
   const canIntervene = !!view && !running && !busy && !view.finished && f.half !== 5 && !replay;
   const clock=f?matchClockLong(rules,view.events,f.t,f):'―';
   const names=[session.homeName||'自校',session.awayName||'相手'];
+  const recap = view?.finished || !view ? (record?.own?.extreme ?? view?.extreme) : null;
+  const recapButton = recap?.length ? html`<button onClick=${() => setExtremeOpen(true)}>連携の認定</button>` : null;
+  const pendingNotice = view?.pendingActions ? '場面の後に反映' : '';
   const redSlots=view?sentOffSlots(view.events,f.t):[];
   const cards=view?[0,1].flatMap(k=>substitutionReadout(view.input,f,view.events,k).current.filter(row=>row.card).map(row=>({p:row.player,k,red:row.card===2}))):[];
   const xg=view?.xg||matchXg(record?.own.sum.ev||[],record?.own.engine||ENGINE_VERSION);
@@ -315,16 +352,20 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
       ${f?html`<button class="pitch-mode" aria-label=${mode3d?'2D表示に切り替え':'3D表示に切り替え'} onClick=${()=>{const n=!mode3d;setMode3d(n);}}>${mode3d?'2D':'3D'}</button>`:null}
       ${f?html`<button class="pitch-full" aria-label=${max?'画面最大を終了':'ピッチを画面最大にする'} onClick=${()=>toggleMax(!max)}>${max?'縮小':'⛶'}</button>`:null}
       ${max&&f?html`<div class="pitch-max-bar"><${NamedScore} names=${names} score=${score} colors=${session.colors}/><small>${clock}</small>${view&&!view.finished?html`<button class="primary" disabled=${busy&&!running&&!loopBusy} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running?'⏸ 止める':'▶ 再開'}</button>${!replay?html`<button onClick=${()=>openSide('交代')}>交代</button>`:null}<button class="bar-more" aria-label="操作メニュー" aria-expanded=${barMenu} onClick=${()=>setBarMenu(m=>!m)}>☰</button>
-        <div class=${`bar-menu${barMenu?' open':''}`} role="menu" onClick=${()=>setBarMenu(false)}><label>速度 <select aria-label="再生速度" value=${speed} onClick=${e=>e.stopPropagation()} onChange=${e => {setSpeed(+e.currentTarget.value);setBarMenu(false);}}>${[1, 2, 5, 10, 30, 60, 180, 600].map(n => html`<option value=${n}>×${n}</option>`)}</select></label>${!replay?html`<button onClick=${()=>openSide('指示')}>指示</button>`:null}<button onClick=${()=>openSide('実況')}>実況</button><button aria-label="スタッツ" onClick=${()=>{setPanel('スタッツ');setSide(s=>panel==='スタッツ'?!s:true);}}>📊 スタッツ</button><button disabled=${busy} onClick=${finishCalculation}>⏭ 終了まで</button></div>`:null}${view?.finished?html`${!saved?html`<button class="primary" disabled=${busy} onClick=${saveResult}>結果を保存</button>`:null}${saved?html`<button disabled=${busy} onClick=${() => { setRunning(false); onClose(saved || replay); }}>戻る</button>`:null}`:null}</div>`:null}
+        <div class=${`bar-menu${barMenu?' open':''}`} role="menu" onClick=${()=>setBarMenu(false)}><label>速度 <select aria-label="再生速度" value=${speed} onClick=${e=>e.stopPropagation()} onChange=${e => {setSpeed(+e.currentTarget.value);setBarMenu(false);}}>${[1, 2, 5, 10, 30, 60, 180, 600].map(n => html`<option value=${n}>×${n}</option>`)}</select></label>${!replay?html`<button onClick=${()=>openSide('指示')}>指示</button>`:null}<button onClick=${()=>openSide('実況')}>実況</button><button aria-label="スタッツ" onClick=${()=>{setPanel('スタッツ');setSide(s=>panel==='スタッツ'?!s:true);}}>📊 スタッツ</button><button disabled=${busy} onClick=${finishCalculation}>⏭ 終了まで</button></div>`:null}${view?.finished?html`${recapButton}${!saved?html`<button class="primary" disabled=${busy} onClick=${saveResult}>結果を保存</button>`:null}${saved?html`<button disabled=${busy} onClick=${() => { setRunning(false); onClose(saved || replay); }}>戻る</button>`:null}`:null}</div>`:null}
       ${suggestion?html`<${FatigueBubble} suggestion=${suggestion} view=${view} persons=${persons} ratings=${ratings} busy=${busy&&!running} onAccept=${acceptSuggestion} onLater=${s=>setDismissed(d=>({...d,[s.outId]:f.t}))}/>`:null}
       ${latePop&&view?html`<${LatePopup} diff=${f.score[0]-f.score[1]} remaining=${lateRemainingMinutes(f)} onChoose=${chooseLate}/>`:null}
       ${lateMode!=='stay'?html`<div class="late-chip">終盤: ${lateMode==='closing'?'クロージング':'パワープレー'}</div>`:null}
       ${banner?html`<div class="period-banner" role="status">${banner}</div>`:null}
       ${f&&view&&(f.half===5||view.events.some(e=>e[1]===9&&e[0]<=f.t))?html`<${PkBoard} events=${view.events} tick=${f.t} names=${names} colors=${session.colors}/>`:null}
       ${f?.own >= 0 ? html`<div class="ball-holder">ボール保持：${view.players[Math.floor(f.own / 11)][f.own % 11].no} ${view.players[Math.floor(f.own / 11)][f.own % 11].name}</div>` : null}
+      ${view?.extremeActive && speed <= EXTREME_WATCH_MAX_SPEED && !calc ? html`<div class=${`extreme-live ${view.extremeActive}`} role="status">発動中</div>` : null}
+      ${pendingNotice && !side ? html`<div class="extreme-pending" role="status">${pendingNotice}</div>` : null}
+      ${max && view?.interventionError ? html`<div class="extreme-pending" role="alert">${view.interventionError}</div>` : null}
       ${!f && record ? html`<div class="summary-overlay"><h2>${score.join(' - ')}</h2><p>${record.res.pk ? `PK ${record.res.pk.join('-')}（ホーム・アウェイ順）` : ''}</p><p>保存された試合結果</p></div>` : null}
     </section>
     <aside class="match-side">${max&&side?html`<button class="side-close" onClick=${()=>setSide(false)}>✕ 閉じて観戦に戻る</button>`:null}<div class="match-tabs">${['実況', '体力', '指示', '交代', '停止', 'スタッツ'].map(p => html`<button aria-pressed=${panel === p} onClick=${() => { if (p !== 'スタッツ') setRunning(false); setPanel(p); }}>${p}</button>`)}</div>
+      ${pendingNotice && side ? html`<p class="muted" role="status">${pendingNotice}</p>` : null}
       ${cards.length?html`<div class="match-cards" aria-label="警告と退場">${cards.map(({p,k,red})=>html`<span><b class=${red?'red-card':'yellow-card'}>${red?'退場':'警告'}</b> ${names[k]} ${p.no}番 ${p.name}</span>`)}</div>`:null}
       ${injuries.length?html`<div class="match-cards" aria-label="試合中の怪我">${injuries.map(r=>html`<span>${names[r.team]} ${r.player.no}番 ${r.player.name}：${INJURY_LABEL[r.kindCode]}${r.noSub?' · 交代できず離脱':r.out?' · 離脱':' · 続行'}</span>`)}</div>`:null}
       <div class=${`match-panel${panel==='交代'?' sub-panel':''}`}>
@@ -337,11 +378,13 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
       </div>
     </aside>
     <footer class="match-bottom"><div role="status" class=${error ? 'error' : 'muted'}>${error || (busy ? '計算・保存中…' : status)}${view?.finished ? html`<br/>計算 ${view.computeMs.toFixed(0)} ms（描画・通信を除く）` : null}</div>
+      ${recapButton}
       ${view?.finished&&view.stats?html`<button onClick=${()=>setStatsOpen(true)}>試合後データ</button>`:!view&&record?.own?.stats?html`<button onClick=${()=>setStatsOpen(true)}>試合後データ</button>`:null}
       ${saved || !view ? html`<button disabled=${busy&&!!view} onClick=${() => { setRunning(false); onClose(saved || replay); }}>戻る</button>` : null}
       ${view?.finished ? !saved ? html`<button class="primary" disabled=${busy} onClick=${saveResult}>結果を保存</button>` : null : html`<button disabled=${busy || !view} onClick=${finishCalculation}>終了まで計算</button><button class="primary" disabled=${!view || busy && !running && !loopBusy} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running ? '止める' : '再開'}</button>`}
     </footer>
     ${statsOpen?html`<${MatchStatsDialog} stats=${view?.stats||record.own.stats} input=${view?.input||replayInput(record)} names=${names} persons=${persons} onClose=${()=>setStatsOpen(false)}/>`:null}
+    ${extremeOpen && recap?.length ? html`<${ExtremeDialog} scenes=${recap} names=${names} input=${view?.input || session.input} events=${view?.events || record.own.sum.ev} onClose=${() => setExtremeOpen(false)}/>` : null}
     ${zoneGone!==null&&view?html`<${LiveZones} key=${zoneGone} view=${view} persons=${persons} gone=${zoneGone} busy=${busy} onClose=${()=>setZoneGone(null)} onApply=${async zones=>{const v=await request('zones',{zones,gone:zoneGone},'退場後の配置を変更しました');if(v)setZoneGone(null);}}/>`:null}
     ${injurySlot!==null&&view?html`<div class="injury-choice" role="dialog" aria-label="負傷交代"><h2><${PlayerLabel} player=${persons?.[view.players[0][injurySlot].id]||view.players[0][injurySlot]} grade=${true} name=${`${view.players[0][injurySlot].no}番 ${view.players[0][injurySlot].name}`}/>の負傷交代</h2><p class="injury-slot">負傷した持ち場: <b>${slotPositions(view.input.teams[0].formation)[injurySlot]}</b>（候補はこの位置での適性・能力）<${LabelHelpLink}/></p><p>控えを選択できます。閉じて再開すると自動で交代します。</p>${injuryOptions.map(({bench,reason})=>{const injPos=slotPositions(view.input.teams[0].formation)[injurySlot],p=view.input.teams[0].bench[bench];return html`<button class="cand" disabled=${busy||!!reason} onClick=${async()=>{const v=await request('injurySub',{slot:injurySlot,bench},'負傷交代を決めました');if(v){setInjurySlot(null);setInjuryOptions([]);}}}><${PlayerLabel} player=${persons?.[p.id]||p} name=${`${p.no} ${p.name}`} grade=${true}/><${CandidateFacts} person=${persons?.[p.id]} position=${injPos}/>${reason?html`<small class="cand-reason">${reason}</small>`:null}</button>`;})}<button disabled=${busy} onClick=${()=>{setInjurySlot(null);setInjuryOptions([]);}}>自動に任せる</button></div>`:null}
   </main>`;

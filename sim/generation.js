@@ -3,6 +3,7 @@ import {abilityCeiling} from './youthAbility.js';
 import {roleAbilityKeys,primaryPosition} from './players.js';
 import {calendar} from './clock.js';
 import {ownPlayers,isActivePlayer,assignSquads,roleScore} from './players.js';
+import {endConversion} from './conversion.js';
 
 export const careerLabel=player=>({professionalFootball:'プロサッカー',universityFootball:'大学サッカー',communityFootball:'社会人サッカー',
   university:'大学進学',vocational:'専門学校進学',employment:'就職',undecided:'未定'}[player.life?.now?.role]||'未定');
@@ -30,7 +31,11 @@ export function retireSeniors(state) {
   const players=ownPlayers(state).filter(p=>p.grade===3&&isActivePlayer(p));
   if(!players.length)return false;
   const year=calendar(state.clock.day).season;
-  for(const p of players){p.life.now.role='retired-player';p.life.log.push([year,'school-retirement',{day:state.clock.day}]);}
+  for(const p of players){
+    endConversion(state,p);
+    p.life.now.role='retired-player';
+    p.life.log.push([year,'school-retirement',{day:state.clock.day}]);
+  }
   assignSquads(state);
   addGenerationNotice(state,'retirement',{year,players:players.map(p=>p.id)});
   return true;

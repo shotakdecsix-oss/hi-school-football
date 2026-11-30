@@ -5,9 +5,10 @@ import {ACTIONS,coachAction} from '../sim/clubActivities.js';
 import {actionUsed} from '../sim/recruiting.js';
 import {moodActionReason,instructionReason} from '../sim/playerMood.js';
 import {injured} from '../sim/injuries.js';
+import {primaryPosition} from '../sim/players.js';
 import {isBirthday} from '../sim/birthdays.js';
 
-export function PlayerActions({player,state,busy,onChange}) {
+export function PlayerActions({player,state,busy,onChange,onConversion}) {
   const [chosen,setChosen]=useState(null),[notice,setNotice]=useState('');
   const day=state.clock.day,used=actionUsed(state);
   const abilities=Object.keys(AB).sort((a,b)=>player.play.ab[AB[b]]-player.play.ab[AB[a]]||AB[a]-AB[b]);
@@ -30,6 +31,7 @@ export function PlayerActions({player,state,busy,onChange}) {
       ${abilities.map(key=>html`<option value=${AB[key]}>${ABILITY_LABELS[key]} · ${(player.play.ab[AB[key]]/10).toFixed(1)}</option>`)}
     </select></label><button disabled=${busy||used||!!instruction||injured(player,day)} onClick=${()=>act('instruction')}>個別指導</button></div>
     <small>${instruction||'指導した能力は、7日間の練習で伸びやすくなります。'}</small>
+    ${onConversion&&primaryPosition(player)!=='GK'?html`<div class="instruction-actions"><button onClick=${onConversion}>コンバート指導を開く</button></div>`:null}
     ${notice?html`<p role="status">${notice}</p>`:null}
   </div>`;
 }

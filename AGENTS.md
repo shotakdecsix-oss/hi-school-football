@@ -37,6 +37,7 @@
 | 【司令塔】Claude（Project の設計チャット） | 優先順位、担当への割り振り、設計判断の選択肢づくり、`docs/進行表.md` の管理、本番の動作確認。実装はしない |
 | 【エンジン】Claude | `engine/`、`tools/`、既存の `data/` と `render/` のファイル |
 | 【3D】Claude | `render/view3d.js`・`looks.js` ほか3D。当面は【エンジン】のチャットが兼務。分けるときは司令塔が指示 |
+| 【3D フェーズ2】GPT | 2026-11-29 SHO決定: 3D フェーズ2は GPT が担当（engine/ は触らない）。範囲は `render/` と `ui/match3d.js` の3D受け渡し。 |
 | 【サクセス】Claude | サクセスモードの設計と、のちの実装。`sim/success/` と新規の `ui` ファイル。`engine/` には触らない |
 | 【機能】ChatGPT | `sim/`、`ui/`、`game.html`、新しい `render/` のファイル |
 | 【データ】ChatGPT | `data/` の新しいファイル |

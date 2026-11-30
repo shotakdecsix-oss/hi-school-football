@@ -12,6 +12,20 @@ export function GrowthList({state,changes}) {
   const ordered=[...map.values()].sort((a,b)=>total(b)-total(a));
   return html`<div class="growth-chips">${ordered.map(p=>html`<article><header><${Portrait} player=${state.persons[p.id]}/><b><${PlayerLabel} player=${state.persons[p.id]} grade=${true}/></b></header>${[...p.abilities].sort((a,b)=>b[1]-a[1]||a[0]-b[0]).map(([k,delta])=>html`<span>${ABILITY_LABELS[labels[k]]} · ${growthDescription(delta)}</span>`)}</article>`)}</div>`;
 }
+export function WeeklyGrowth({state,report}) {
+  const {changes,playerSnapshots}=report.params,labels=Object.values(ABILITY_LABELS);
+  const byPlayer=new Map();
+  for(const [id,k,before,after] of changes) {
+    if(!byPlayer.has(id))byPlayer.set(id,[]);
+    byPlayer.get(id).push([k,before,after]);
+  }
+  return html`<section><h3>この週の成長 <small>（${dateLabel(report.day)}発行）</small></h3>
+    ${byPlayer.size?html`<div class="growth-chips">${[...byPlayer].map(([id,rows])=>html`
+      <article key=${id}><header><${Portrait} player=${state.persons[id]}/><b><${PlayerLabel} player=${state.persons[id]} grade=${true} snapshot=${playerSnapshots[id]}/></b></header>
+        ${rows.map(([k,before,after])=>html`<span key=${k}>${labels[k]} ${(before/10).toFixed(1)} → ${(after/10).toFixed(1)}</span>`)}
+      </article>`)}</div>`:html`<p>この週は能力の変化がありませんでした。</p>`}
+  </section>`;
+}
 export function GrowthPeriod({state,through}) {
   const [months,setMonths]=useState(1),{year,month,date}=calendar(through);
   const offset=year*12+month-1-months,targetYear=Math.floor(offset/12),targetMonth=offset%12+1;

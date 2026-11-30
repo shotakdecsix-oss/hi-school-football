@@ -3,6 +3,7 @@
 import {html,useState} from './vendor/preact-htm.js';
 const MAX = 6, ev = [], taps = [], notes = [];
 let installed = false, resumeAt = -1e9;
+let scoutTiming = null;
 const clock = () => { const d = new Date(); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':'); };
 const push = (a, x, limit = MAX) => { a.unshift(x); if (a.length > limit) a.pop(); };
 const RESUME = new Set(['visible', 'pageshow', 'focus', 'resume']);
@@ -13,6 +14,7 @@ export function describe(el) {
   return `${b.tagName.toLowerCase()}${b.className && typeof b.className === 'string' ? '.' + b.className.split(' ')[0] : ''}${t ? '「' + t + '」' : ''}${b.disabled ? '・無効' : ''}`;
 }
 export function diagNote(text) { push(notes, `${clock()} ${text}`); }
+export function diagScoutTiming(timing) { if (timing?.count) scoutTiming = timing; }
 export function markResume(kind) { push(ev, `${clock()} ${kind}`); if (RESUME.has(kind)) resumeAt = performance.now(); }
 
 const CONTROLS = '.pitch-max-bar button, .pitch-max-bar select, .pitch3d-tools button, .pitch3d-tools select, .match-bottom button, .match-tabs button';
@@ -49,12 +51,13 @@ export function installDiag() {
     window.addEventListener(type, inspectInput, { capture: true, passive: true });
   }
 }
-export const diagSnapshot = () => ({ ev: [...ev], taps: [...taps], notes: [...notes] });
+export const diagSnapshot = () => ({ ev: [...ev], taps: [...taps], notes: [...notes], scoutTiming });
 // 設定の中の「診断情報」。閉じている間は何も計算しない
 export function DiagInfo() {
   const [open, setOpen] = useState(false), d = open ? diagSnapshot() : null;
   return html`<details class="diag-info" onToggle=${e => setOpen(e.currentTarget.open)}><summary>診断情報</summary>${d ? html`
     <h4>復帰のイベント（新しい順）</h4><ul>${d.ev.length ? d.ev.map(x => html`<li>${x}</li>`) : html`<li>まだありません</li>`}</ul>
     <h4>復帰後20秒の試合画面の入力（新しい順）</h4><ul>${d.taps.length ? d.taps.map(x => html`<li>${x}</li>`) : html`<li>まだありません</li>`}</ul>
-    <h4>試合画面の状態</h4><ul>${d.notes.length ? d.notes.map(x => html`<li>${x}</li>`) : html`<li>まだありません</li>`}</ul>` : null}</details>`;
+    <h4>試合画面の状態</h4><ul>${d.notes.length ? d.notes.map(x => html`<li>${x}</li>`) : html`<li>まだありません</li>`}</ul>
+    <h4>連携の認定の先読み</h4>${d.scoutTiming ? html`<p>${d.scoutTiming.count}回 · 平均 ${(d.scoutTiming.total / d.scoutTiming.count).toFixed(2)} ms · 最大 ${d.scoutTiming.max.toFixed(2)} ms · 合計 ${d.scoutTiming.total.toFixed(0)} ms</p>` : html`<p>まだ計測されていません。</p>`}` : null}</details>`;
 }

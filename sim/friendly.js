@@ -246,7 +246,8 @@ export function matchRecord(result) {
       ...(input.importance !== undefined ? { importance: input.importance } : {}) }, // 試合の重要度（気質の特性に効く。無いと再生で digest がずれる）
     // JSONは-0を0にする。保存前から揃え、生ログや試合計算には触れない。
     sum: { ev: result.events.map(e => e.map(n=>n===0?0:n)), st: { shots: result.shots, passes: null, possession: null }, pl: [] },
-    ...(result.stats ? { stats: result.stats } : {}) }; // 試合後データ（任意項目。古い記録には無い）
+    ...(result.stats ? { stats: result.stats } : {}),
+    ...(result.extreme ? { extreme: structuredClone(result.extreme) } : {}) }; // 試合後データ（任意項目。古い記録には無い）
 }
 export function validRules(rules) {
   return !!rules && (rules.injury===undefined||typeof rules.injury==='boolean') && [...Object.values(RULES),...NATIONAL_RULES].some(r => ['half','et','pk','ko','subs','subTimes'].every(k => r[k] === rules[k]));
@@ -317,6 +318,14 @@ export function validMatchInput(input,engine=ENGINE_VERSION) {
       (c.type === 'tac' || c.type === 'zones' && !!c.zones && validZones(c.zones,engine<23?10:ZONE_ROWS) &&
         (c.gone === undefined || Number.isInteger(c.gone) && c.gone >= 0 && c.gone <= 10) || (c.type === 'sub' || c.type === 'injsub') && Number.isInteger(c.slot) && c.slot >= 0 && c.slot < 11 &&
         Number.isInteger(c.bench) && c.bench >= 0 && c.bench < input.teams[c.k].bench.length));
+}
+export function validExtremeRecap(scenes) {
+  return scenes === undefined || Array.isArray(scenes) && scenes.every(e =>
+    e && (e.k === 0 || e.k === 1) && Number.isSafeInteger(e.n) && e.n > 0 &&
+    Number.isSafeInteger(e.start) && e.start >= 0 && Number.isSafeInteger(e.shot) && e.shot >= e.start &&
+    ['T', 'C', 'TC'].includes(e.kind) && Number.isSafeInteger(e.tier) && e.tier >= 0 && typeof e.goal === 'boolean' &&
+    Array.isArray(e.combos) && e.combos.every(Number.isSafeInteger) &&
+    Array.isArray(e.players) && e.players.every(p => p && typeof p.id === 'string'));
 }
 export function validZones(zones,rows=ZONE_ROWS) {
   return zones===undefined || !!zones && ['att','def'].every(key=>Array.isArray(zones[key])&&zones[key].length===3&&

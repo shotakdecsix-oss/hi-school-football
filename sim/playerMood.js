@@ -27,6 +27,7 @@ const trait=(player,key)=>player.pers?.[key]??50;
 export const motivationGain=(player,amount)=>Math.round(amount*(.65+(trait(player,'coop')+trait(player,'work'))/300));
 export const challengeChance=player=>20+Math.round((trait(player,'clutch')+trait(player,'work'))/8);
 export function instructionReason(player,day) {
+  if(player?.play.conversion)return 'コンバート指導中です';
   return player?.play.cond.instruction?.until>day?'個別指導中です':'';
 }
 export function applyMoodAction(player,kind,day,roll=100) {

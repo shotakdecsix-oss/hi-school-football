@@ -14,6 +14,13 @@
 .player-actions {margin:8px 0;}
 .instruction-actions {display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-block:8px;}
 .player-actions>small {color:var(--t2,#b4cbbb);}
+.conversion-panel {margin-block:10px;padding:10px;border:1px solid var(--t33,#345944);border-radius:8px;}
+.conversion-panel h3,.conversion-report h3 {margin:0 0 6px;}
+.conversion-panel label {display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
+.conversion-panel select {max-width:100%;min-height:44px;}
+.conversion-panel button {min-height:44px;}
+.conversion-panel p {margin-block:6px;font-size:12px;}
+.conversion-report {margin-block:8px;}
 .breakthrough-players {list-style:none;display:grid;gap:8px;padding:0;margin:12px 0 0;}
 .breakthrough-players li {display:flex;align-items:center;gap:10px;padding:8px;background:var(--t3,#19392b);border-radius:6px;}
 .breakthrough-players p {margin:2px 0;}

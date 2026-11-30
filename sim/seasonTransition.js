@@ -16,6 +16,7 @@ import {resetDiscipline} from './suspensions.js';
 import {financeMonth} from './finance.js';
 import {equipmentMonth} from './equipment.js';
 import {finalizeGoal,payReward} from './yearGoals.js';
+import {endConversion} from './conversion.js';
 
 export function transitionReason(state) {
   if(!seasonEnded(state))return '年度末の3月31日だけ更新できます';
@@ -44,6 +45,7 @@ export function startNextSeason(state) {
   const graduates=ownPlayers(next).filter(p=>p.grade===3).map(p=>p.id);
   for(const id of graduates){
     const p=next.persons[id];p.status='graduate';p.school=null;p.grade=null;
+    endConversion(next,p);
     p.life.now={kind:'graduate',org:null,role:startAlumni(next,p,year)}; // 進路は全国の同学年での順位で決め、卒業後を追跡する（sim/careers.js）
     p.life.log.push([year,'graduation',{day:state.clock.day,school:state.ownSchool}]);
     delete next.club.training.progress[id];delete next.club.training.baseline[id];

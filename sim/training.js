@@ -19,6 +19,7 @@ import {ensureDevelopment,abilityCeiling,developmentRate} from './youthAbility.j
 import {slotPositions} from './friendly.js';
 import {recordTraitTraining,recordTraitMatch} from './traits.js';
 import {trainCohesion,matchCohesion,decayCohesion} from './cohesion.js';
+import {recordConversionGain,trainConversion,endConversion} from './conversion.js';
 
 const menu = (name, load, weights, gk = {}) => ({ name, load, weights, gk });
 export const MENUS = {
@@ -181,6 +182,7 @@ export function processTrainingDay(state,day) {
     if(state.meta.schemaVersion>=16)t.ratingModel=state.meta.schemaVersion;
   }
   const parts=sessions(entry),guided=sessions(planForDay(state,day)).map(e=>e.menu==='manager');
+  const normalSession=parts.findIndex(e=>e.menu!=='rest'&&e.menu!=='camp');
   const ground=groundGrowth(state);
   const equipmentMultiplier=bonus=>bonus>0?Math.min(ground+bonus,ENV_CAP)/ground:1;
   const equipment=parts.map(({menu})=>{
@@ -196,10 +198,11 @@ export function processTrainingDay(state,day) {
   for (const p of ownPlayers(state)) {
     const progress=t.progress[p.id], cond=p.play.cond;
     if(isActivePlayer(p))ensureDevelopment(state,p);
-    if(!isActivePlayer(p)){cond.fatigue=clamp(cond.fatigue-REST_RECOVERY,0,100);continue;}
+    if(!isActivePlayer(p)){endConversion(state,p);cond.fatigue=clamp(cond.fatigue-REST_RECOVERY,0,100);continue;}
     if (entry.menu==='match') cond.fatigue=clamp(cond.fatigue-(progress.matchDay===day ? MATCH_PLAYED_RECOVERY : MATCH_UNUSED_RECOVERY),0,100);
     else if(restIds.has(p.id)||injured(p,day))cond.fatigue=clamp(cond.fatigue-REST_RECOVERY,0,100);
     else {
+      const conversionSession=normalSession>=0&&trainConversion(state,p,day)?normalSession:-1;
       if(state.meta.schemaVersion>=18)recordTraitTraining(p,parts,day);
       cohIds.push(p.id);
       const quality=trainingFatigueFactor(cond.fatigue)*moodTrainingFactor(p,day), work=.5+p.pers.work/100;
@@ -218,7 +221,8 @@ export function processTrainingDay(state,day) {
           const individual=training&&k===instruction?65:0;
           const specific=weightFor(keeper,e,k)*(state.meta.schemaVersion>=16?1.12:1);
           const multiplier=equipped[pi];
-          return sum+(specific+foundation+extra+individual)*INTENSITIES[e.intensity].gain/2*(typeof multiplier==='number'?multiplier:multiplier[k]);
+          const normalShare=pi===conversionSession ? .75 : 1;
+          return sum+(specific+foundation+extra+individual)*INTENSITIES[e.intensity].gain/2*(typeof multiplier==='number'?multiplier:multiplier[k])*normalShare;
         },0);
         progress.points[k]+=Math.round(weight*100*quality*work*timing*room*(p.play.development?1.65:1)*ground);
       }
@@ -278,15 +282,17 @@ function growWeek(state) {
       ?[{id:pid,from:[before.stars,before.rank],to:[after.stars,after.rank]}]:[];
   }):[];
   if(current)t.ratingSnapshot=current;
-  const reportedIds=new Set([...changes.map(([pid])=>pid),...ratings.map(r=>r.id),...breakthroughs.map(b=>b.id)]);
+  const positionChanges=t.positionChanges;
+  const reportedIds=new Set([...changes.map(([pid])=>pid),...ratings.map(r=>r.id),...breakthroughs.map(b=>b.id),...(positionChanges??[]).map(c=>c.id)]);
   const playerSnapshots=Object.fromEntries([...reportedIds].map(pid=>{
     const p=state.persons[pid];
     return [pid,{grade:p.grade,form:p.play.cond.form}];
   }));
   state.inbox.push({id,day,kind:'growth',params:{
     changes,menus:{...t.weekLog},playerSnapshots,
-    ...(ratings.length?{ratings}:{}),...(breakthroughs.length?{breakthroughs}:{})
+    ...(ratings.length?{ratings}:{}),...(breakthroughs.length?{breakthroughs}:{}),...(positionChanges?.length?{positionChanges}:{})
   },need:false,done:false});
+  delete t.positionChanges;
   recordTeamGrowth(state,day);
   t.weekLog={};
 }
@@ -324,22 +330,23 @@ export function matchPlayerStats(input,events,onAppearance) {
   return played;
 }
 export const POSITION_TICKS_PER_LEVEL=180*1200;
-function addPositionExperience(player,pos,ticks) {
+function addPositionExperience(state,player,pos,ticks) {
   if(!player||player.play.pos[pos]>=20)return;
   const play=player.play;
   play.mainPosition??=primaryPosition(player);
   const experience=play.positionExperience??={};
-  const total=(experience[pos]||0)+ticks;
-  play.pos[pos]=Math.min(20,play.pos[pos]+Math.floor(total/POSITION_TICKS_PER_LEVEL));
+  const total=(experience[pos]||0)+ticks,before=play.pos[pos];
+  play.pos[pos]=Math.min(20,before+Math.floor(total/POSITION_TICKS_PER_LEVEL));
   if(play.pos[pos]===20)delete experience[pos];
   else experience[pos]=total%POSITION_TICKS_PER_LEVEL;
+  recordConversionGain(state,player,pos,before,'match',state.clock.day);
 }
 export function recordTrainingMatch(state,result,matchId=result.input.seed) {
   const t=state.club.training;
   if(!t.week) return;
   const positions=slotPositions(result.input.teams[0].formation);
   const appearances=matchPlayerStats(result.input,result.events,state.meta.schemaVersion>=15?
-    (id,slot,ticks)=>addPositionExperience(state.persons[id],positions[slot],ticks):undefined);
+    (id,slot,ticks)=>addPositionExperience(state,state.persons[id],positions[slot],ticks):undefined);
   for(const [id,stats] of appearances) {
     const p=state.persons[id], progress=t.progress[id], minutes=stats.ticks/1200;
     if(!p)continue;

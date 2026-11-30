@@ -157,7 +157,7 @@ export function latM(ap, dfx, dfy) {
 
 // 点 (fx,fy)（攻める向きを+にした座標）から撃ったときの見込み（得点の確率の目安）。
 // 位置の見込み(xG) × シュート能力の補正 shtF × コースに立つ相手（GK以外）× 圧力
-function shotQ(m, k, dir, fx, fy, press, shtF, aw) { // aw: 認知（見えていない相手は、コースに立っていても気づかない）。省略は全員が見えている
+export function shotQ(m, k, dir, fx, fy, press, shtF, aw) { // aw: 認知（見えていない相手は、コースに立っていても気づかない）。省略は全員が見えている
   const { px, py } = m, o0 = (1 - k) * 11, dgx = HL - fx;
   let block = 1;
   for (let q = o0 + 1; q < o0 + 11; q++) {
@@ -356,6 +356,8 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
   const { px, py, vx, vy, team, slot, role, ab, vmax, acc, F, N, t, seed } = m;
   const k = team[i], dir = dirOf(N, k), A = i * NAB, gk = slot[i] === 0, j0 = k * 11, o0 = (1 - k) * 11;
   if (ot && gk) return false;
+  const pf = m.plan ? m.plan.pick(m, i, !!ot) : undefined; // 試作（tools/xread.js）: 攻撃側の共有手順。未指定なら従来どおり。null=止める
+  if (pf === null && ot) return false;
   const trI = m.trt[i], inS = m.ins[i * 4 + 1]; // 特性のビット・個人指示 シュート(+)/パス(-)優先（v38）
   const oE = (ot ? otErr(ab[A + AB.TRP], ab[A + AB.CMP], ab[A + AB.HED], ot.vb, ot.bz) : 1) * ((trI & TRAIT_BIT.one_touch) ? 0.97 : 1); // 止めずに蹴るときの、蹴りの誤差の倍率
   const sp = N[I.SETP]; // 再開（スローイン・ゴールキック・コーナー・フリーキック）の最初のプレーか。蹴るだけで、運ぶ・クリアはしない（直接フリーキックは撃てる。ペナルティは必ず撃つ）
@@ -519,8 +521,9 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
       if (fx < -CLR_CX) { const cy = (y > 0 ? 1 : -1) * (GOAL_HW + 6); consider(cb - CLR_C - LB_C * (1 - lobSafe(m, o0, x, y, -HL * dir - dir * 3, cy, aw)), 3, -1, -HL * dir - dir * 3, cy); } // 自分のゴールライン近く: ゴールラインの外（ポストの横）へ蹴り出す。相手のコーナーキックになる（v26）
     }
   };
-  gen(1, false);
-  if (ot) { // ワンタッチ: 止める価値と、止めずに蹴る価値を比べる
+  if (pf) { pe = pe0 * (ot ? oE : 1); bt = pf.bt; bj = pf.bj; bdx = pf.x; bdy = pf.y; bpc = 1; bdist = Math.sqrt((bdx - x) * (bdx - x) + (bdy - y) * (bdy - y)); if (ot) { receiveBook(m, i); N[I.ST + k * ST_N + ST.OT]++; } }
+  else gen(1, false);
+  if (pf) { /* 手順どおりに実行 */ } else if (ot) { // ワンタッチ: 止める価値と、止めずに蹴る価値を比べる
     const nV = bt === 0 ? -0.05 : bV; // 止めたあとの最良の選択（選択肢が無ければ低い値）
     bV = -1e9; bt = 0; bj = -1; bdx = 0; bdy = 0; bpc = 0.5; bdist = 0; bcr = false;
     gen(oE, true);

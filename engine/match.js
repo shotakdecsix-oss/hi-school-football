@@ -675,6 +675,7 @@ export function stepMatch(m) {
   applyTactics(m); applyZones(m);
   if (m.ichg.length) for (const c of m.ichg) if (c.t === m.t) applyInjSub(m, c); // 負傷交代の手動の決定（v41）
   think(m);
+  if (m.plan) m.plan.move(m); // 試作: 手順の走り込み（攻撃側だけ）
   movePlayers(m);
   tire(m);
   if (m.pOn) look(m); // 向きと気づきを更新（認知）

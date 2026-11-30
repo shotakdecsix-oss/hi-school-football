@@ -474,7 +474,7 @@ button,select {font-size:11px;}
 .lineup-link.level-3 {stroke:#9bffa9;stroke-width:3.6;}
 .lineup-pitch-tools,.lineup-link-legend {display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;}
 .lineup-pitch-tools {justify-content:space-between;margin:4px 0;}
-.lineup-pitch-tools button {min-height:36px;padding:4px 9px;}
+.lineup-pitch-tools button {padding:4px 9px;}
 .lineup-link-legend {font-size:10px;color:var(--t8,#dce8d8);}
 .lineup-link-legend span {display:inline-flex;align-items:center;gap:3px;}
 .lineup-link-legend svg {width:22px;height:8px;}

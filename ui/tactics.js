@@ -38,7 +38,7 @@ export function TacticControls({value,onChange,disabled=false}) {
     ${tab==='スタイル'?html`<div class="style-grid">${STYLES.map(([name,desc,tac])=>html`<button disabled=${disabled} aria-pressed=${JSON.stringify(normTactics(tac))===JSON.stringify(value)} onClick=${()=>onChange(normTactics(tac))}><b>${name}</b><small>${desc}</small></button>`)}</div>`:html`<div class="instruction-grid">${TACTICS.filter(t=>t.group===tab).map(t=>html`<label><span>${t.name}${!t.on?'（未対応）':''}</span><select aria-label=${t.name} disabled=${disabled||!t.on} value=${value[t.key]} onChange=${e=>onChange({...value,[t.key]:+e.currentTarget.value})}>${[-1,-.5,0,.5,1].map(v=>html`<option value=${v}>${v===0?'中間':`${v<0?t.lo:t.hi}${Math.abs(v)===.5?'・少し':''}`}</option>`)}</select></label>`)}</div>`}</section>`;
 }
 const fullName=p=>p.name.join(' ');
-export function PlayerPin({player,position,selected,onClick,style,stars,role,roleChanged,familiarity}) {
+export function PlayerPin({player,position,selected,onClick,style,stars,role,roleChanged,familiarity=1}) {
   if(!player)return html`<button class="player-pin vacant" style=${style} onClick=${onClick} aria-label=${`${position} 空き枠`}><b>${position}</b><small>空き枠</small></button>`;
   const fatigue = player.play.cond.fatigue;
   return html`<button class=${`player-pin ${selected?'selected':''} ${fatigue>=50?'tired':''}`} style=${style} aria-pressed=${!!selected} onClick=${onClick} aria-label=${`${player.play.no} ${fullName(player)} ${position} ${starsLabel(stars)} 戦術理解度 ${Math.round(familiarity*100)}% 疲労 ${Math.round(fatigue)}/100 調子${formArrow(player)}`}>

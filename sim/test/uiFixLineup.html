@@ -117,6 +117,9 @@ try {
       const value=(a,b)=>+lines().find(l=>l.dataset.slots===a+':'+b).dataset.value;
       check(value(0,1)===0&&value(0,2)===.24&&value(0,3)===.48&&value(0,4)===.78,'線の数値が試合入力と一致しない');
       check(new Set(lines().map(l=>getComputedStyle(l).strokeDasharray)).size===4,'線の4段階が線種で区別できない');
+      await click('候補へ ↓');
+      const picker=root.querySelector('.starter-picker').getBoundingClientRect();
+      check(picker.top<innerHeight&&picker.bottom>0,'候補一覧に移動できない');
       await click('閉じる');
       await click('選手を入れ替える');
       pins()[1].click();await wait();

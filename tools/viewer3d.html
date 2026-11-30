@@ -86,7 +86,7 @@ function start() {
 // ---- 試作: エクストリームコンビネーションの窓（?xp=C|T|TC）----
 const XPA = ['C', 'T', 'TC'].includes(qs.get('xp')) ? qs.get('xp') : null;
 const XPBASE = { s: 2, fin: 0, ic: 1, sh: 1, body: 0.45, max: 3 };
-const XPSPEC = { C: { ...XPBASE, len: 8 }, T: { ...XPBASE, len: 25 }, TC: { ...XPBASE, len: 25 } };
+const XPSPEC = { C: { ...XPBASE, len: 8, open: 10 }, T: { ...XPBASE, len: 25 }, TC: { ...XPBASE, len: 25 } };
 const XPNAME = { C: 'C（3人）', T: 'T（チーム）', TC: 'T＋C' }, XPWHY = { 1: 'シュート！', 3: 'ボールを失った', 4: 'プレーが切れた', 5: '攻めが止まった', 6: '時間切れ', 7: '終了' };
 const xpOpen = () => !!(m && m.xp && m.N[m.xp.base]);
 function xpBadge() {

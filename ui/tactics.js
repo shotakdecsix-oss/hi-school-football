@@ -77,7 +77,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   const cohesion=cohesionInput(state,selection.filter(Boolean),formation);
   const familiarity=id=>cohesion?.fam[id]??1;
   const shape=FORMATIONS[formation],points=lineupPoints(shape);
-  const links=lineupLinks(shape,selection.slice(0,11),cohesion?.link??[],swapMode?swapFrom:slot);
+  const links=lineupLinks(formation,selection.slice(0,11),cohesion?.link??[],swapMode?swapFrom:slot);
   const average=starters.length?starters.reduce((sum,id)=>sum+roleScore(state.persons[id]),0)/(starters.length*10):null;
   const summary=`スタメン ${starters.length}/11${average===null?'':` · 平均 ${average.toFixed(1)}`}`;
   const reserves=selection.slice(11).filter(Boolean).length;

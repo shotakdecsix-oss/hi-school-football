@@ -1,4 +1,4 @@
-// tools/xtrun.js の出力に基準を当てて表にする: node tools/xtsum.js out.jsonl [特性の入れ方 mix|none|3] [基準 now|flat]
+// tools/xtrun.js の出力に基準を当てて表にする: node tools/xtsum.js out.jsonl [特性の入れ方 mix|none|3] [基準 now|flat（段階を上げても基準・上限をゆるめない）]
 // 特性は未取得なので仮定で当てる（外野10人それぞれ、組に使う特性を 0・1・2個 = 20・45・35%。400通りの平均）。none = 組なし。
 import { readFileSync } from 'node:fs';
 import { XT_BASE, XT_TIERS, XT_CAP, XT_MIN_PASS, XT_MIN_OT } from '../engine/extreme.js';
@@ -16,17 +16,18 @@ for (let r = 0; r < (mode === 'none' ? 1 : 400); r++) {
 const combo = (T, seats) => COMBOS.some((c) => seats.some((i) => T[i].has(c.a) && seats.some((j) => j !== i && T[j].has(c.b))));
 const groups = new Map();
 for (const r of rows) { const k = `${r.diff} ${r.stage}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
-console.log('能力差 段階 試合 | 認定/試合 (±標準誤差) | T / C / T+C | 0回 1 2 3 の試合% | 得点/認定% | 勝ち点率%');
+console.log('能力差 段階 試合 | 認定/試合 (±標準誤差) | T / C / T+C | 0回 1 2 3 4 5 の試合% | 得点/認定% | 勝ち点率%');
 for (const [key, list] of [...groups].sort((a, b) => b[0].split(' ')[0] - a[0].split(' ')[0] || a[0].split(' ')[1] - b[0].split(' ')[1])) {
-  const sum = { T: 0, C: 0, TC: 0 }, hist = [0, 0, 0, 0], per = []; let goals = 0, pts = 0;
+  const sum = { T: 0, C: 0, TC: 0 }, hist = [0, 0, 0, 0, 0, 0], per = []; let goals = 0, pts = 0;
   for (const r of list) {
     let tot = 0;
     for (const T of draws) {
       let n = 0;
       for (const s of r.list) {
-        if (n >= XT_CAP || s.passes < XT_MIN_PASS || s.oneTouch < XT_MIN_OT) continue;
+        if (s.passes < XT_MIN_PASS || s.oneTouch < XT_MIN_OT) continue;
         const t = s.tier ? (th === 'flat' ? XT_BASE : XT_TIERS[s.tier - 1]) : XT_BASE;
         if (s.beaten < t.beaten || s.xg < t.xg) continue;
+        if (n >= (th === 'flat' ? XT_CAP : t.cap ?? XT_CAP)) continue;
         const c = combo(T, s.seats); if (!s.tier && !c) continue;
         n++; sum[s.tier ? (c ? 'TC' : 'T') : 'C'] += 1 / draws.length; goals += s.goal / draws.length;
       }

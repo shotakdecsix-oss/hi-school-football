@@ -7,9 +7,10 @@ import {randomInt,PURPOSE} from './rng.js';
 import {addGenerationNotice} from './generation.js';
 import {applyMoodAction,playerMood,motivationGain,instructionReason} from './playerMood.js';
 import {isBirthday} from './birthdays.js';
+import {startConversion} from './conversion.js';
 
 export const CAMP_DAYS=3;
-export const ACTIONS={meeting:'励ます',listen:'不満を聞く',challenge:'奮起を促す',birthday:'誕生日を祝う',instruction:'個別指導',camp:'合宿を始める'};
+export const ACTIONS={meeting:'励ます',listen:'不満を聞く',challenge:'奮起を促す',birthday:'誕生日を祝う',instruction:'個別指導',conversion:'コンバート指導を開始',camp:'合宿を始める'};
 export function playerVoice(player,day) {
   if(isBirthday(player,day))return '今日は僕の誕生日です。';
   const concern=playerMood(player,day).concerns[0]?.key;
@@ -46,6 +47,8 @@ export function coachAction(state,kind,id,key) {
   if(kind==='camp'){
     const reason=campReason(next);if(reason)throw new Error(reason);
     next.club.training.camp={start:day,attendance:{}};
+  }else if(kind==='conversion'){
+    startConversion(next,next.persons[id],key);
   }else{
     const p=next.persons[id];
     if(!isActivePlayer(p)||p.school!==next.ownSchool)throw new Error('現役の部員を選んでください');
@@ -62,7 +65,7 @@ export function coachAction(state,kind,id,key) {
     }else reversal=applyMoodAction(p,kind,day,randomInt(next.meta.seed,PURPOSE.motivationTurn,id,day,0,99));
     (p.play.interactions??=[]).push({day,kind,said,...(kind==='instruction'?{ability:key}:{}),...(reversal?{reversal:true}:{})});
   }
-  next.club.actions={day,slots:[{kind,target:kind==='camp'?null:id}]};
+  next.club.actions={day,slots:[{kind,target:kind==='camp'?null:id,...(kind==='conversion'?{position:key}:{})}]};
   return next;
 }
 export function recordCampDay(state,day,participants) {

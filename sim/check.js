@@ -22,6 +22,7 @@ import {ACTIONS} from './clubActivities.js';
 import {validTraits,validTraitProgress,validTraitGains} from './traits.js';
 import {validFinance} from './finance.js';
 import {validEquipment} from './equipment.js';
+import {isConversionPosition,validConversion,validConversionInteraction,validConversionUsage,validPositionChanges} from './conversion.js';
 const validCampGains = (g, s) => g === undefined || object(g) && Object.entries(g).every(([id, list]) => s.persons[id] && Array.isArray(list) &&
   list.every(x => Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < 32 && Number.isInteger(x[1]) && x[1] >= 1));
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -55,6 +56,7 @@ export function checkState(s) {
     for (const p of school.roster) if (s.persons[p]?.school !== id) errors.push('名簿と所属が一致しません');
     if (school.mgr != null) ref(s.persons, school.mgr, '学校監督');
   }
+  let conversions=0;
   for (const [id, p] of Object.entries(s.persons)) {
     if (!object(p) || p.id !== id) { errors.push(`人物${id}が不正です`); continue; }
     if (p.school != null) ref(s.schools, p.school, '所属学校');
@@ -62,6 +64,8 @@ export function checkState(s) {
         !Array.isArray(p.kana) || p.kana.length !== 2 || p.kana.some(x => typeof x !== 'string' || !x)) errors.push('人物名が不正です');
     if (p.play) {
       const play = p.play;
+      if(play.conversion!==undefined)conversions++;
+      if(!validConversion(s,p))errors.push('コンバート指導の記録が不正です');
       if(!validTraits(play.traits)||!validTraitProgress(play.traitProgress,play.traits,s.clock.day))errors.push('特性・発現経験が不正です');
       if (!Array.isArray(play.ab) || play.ab.length !== 32 || play.ab.some(x => !Number.isInteger(x) || x < 0 || x > 200)) errors.push('能力が不正です');
       if(!validDevelopment(play.development,play.ab))errors.push('能力別の到達点が不正です');
@@ -76,12 +80,26 @@ export function checkState(s) {
       if(s.meta.schemaVersion>=13&&!validPlayerMood(play.cond))errors.push('意欲・不満の記録が不正です');
       if(play.breakthroughDay!==undefined&&(!Number.isInteger(play.breakthroughDay)||play.breakthroughDay<0||play.breakthroughDay>s.clock.day))errors.push('飛躍の記録が不正です');
       if(play.focus!==undefined&&!validFocus(play.focus))errors.push('個人の重点テーマが不正です');
-      if(play.interactions!==undefined&&(!Array.isArray(play.interactions)||play.interactions.some((e,i,list)=>!object(e)||
-        !Number.isInteger(e.day)||e.day<0||e.day>s.clock.day||i>0&&e.day<=list[i-1]?.day||
-        !Object.hasOwn(ACTIONS,e.kind)||e.kind==='camp'||typeof e.said!=='string'||e.said.length>100||e.reversal!==undefined&&(e.kind!=='challenge'||e.reversal!==true)||
-        (e.kind==='instruction'? !Number.isInteger(e.ability)||e.ability<0||e.ability>=32 : e.ability!==undefined))))errors.push('やり取りの履歴が不正です');
+      let lastActionDay=-1;
+      if(play.interactions!==undefined&&(!Array.isArray(play.interactions)||play.interactions.some((e,i,list)=>{
+        if(!object(e)||!Number.isInteger(e.day)||e.day<0||e.day>s.clock.day||i>0&&e.day<list[i-1]?.day||
+          (!Object.hasOwn(ACTIONS,e.kind)&&e.kind!=='conversionComplete')||e.kind==='camp'||
+          typeof e.said!=='string'||e.said.length>100||e.reversal!==undefined&&(e.kind!=='challenge'||e.reversal!==true)||
+          (e.kind==='instruction'? !Number.isInteger(e.ability)||e.ability<0||e.ability>=32 : e.ability!==undefined)||
+          !validConversionInteraction(e))return true;
+        if(e.kind==='conversionComplete')return false; // 試合後に当日分の別行動もできる。
+        if(e.day===lastActionDay)return true;
+        lastActionDay=e.day;
+        return false;
+      })))errors.push('やり取りの履歴が不正です');
     }
   }
+  const conversionUsage=s.club.training?.conversionUsage;
+  if(conversions>1||conversions&&conversionUsage!==undefined||!validConversionUsage(conversionUsage,s.clock.day)||
+    !validPositionChanges(s.club.training?.positionChanges,s,s.clock.day))errors.push('部のコンバート指導の記録が不正です');
+  if(s.club.actions?.slots?.some?.(e=>e?.kind==='conversion'&&(!isConversionPosition(e.position)||
+    !s.persons[e.target]?.play?.interactions?.some?.(h=>h?.kind==='conversion'&&h.day===s.club.actions.day&&h.position===e.position))))
+    errors.push('コンバート指導の行動枠が不正です');
   for (const [id, c] of Object.entries(s.comps)) {
     if (!object(c) || c.id !== id || !Array.isArray(c.teams) || !Array.isArray(c.rounds)) { errors.push(`大会${id}が不正です`); continue; }
     for (const team of c.teams) ref(s.schools, team, '大会参加校');
@@ -166,6 +184,7 @@ export function checkState(s) {
     if(item?.kind==='growth'&&item.params?.breakthroughs!==undefined&&(!Array.isArray(item.params.breakthroughs)||item.params.breakthroughs.some(b=>!s.persons[b?.id]||!['training','match','challenge','spontaneous'].includes(b.trigger))))errors.push('飛躍報告が不正です');
     if(item?.kind==='growth'&&item.params?.breakthroughSeen!==undefined&&
       (item.params.breakthroughSeen!==true||!item.params.breakthroughs?.length))errors.push('飛躍通知の確認状態が不正です');
+    if(item?.kind==='growth'&&!validPositionChanges(item.params?.positionChanges,s,item.day))errors.push('コンバート指導の週報が不正です');
     if(item?.kind==='growth'&&item.params?.ratings!==undefined){
       const valid=pair=>Array.isArray(pair)&&pair.length===2&&(pair[0]===null||Number.isInteger(pair[0])&&pair[0]>=1&&pair[0]<=5)&&
         typeof pair[1]==='string'&&/^[SABCDEFG]$/.test(pair[1]);

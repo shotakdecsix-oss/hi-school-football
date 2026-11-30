@@ -2403,7 +2403,7 @@ await test('xt: 認定は試合の結果を変えない・同じ入力で同じ�
       assert.equal(e.kind.includes('C'), e.combos.length > 0); assert.equal(e.kind.includes('T'), e.tier > 0);
       assert.equal(e.goal, m.log.some((l) => l[1] === EV.GOAL && l[2] === e.k && l[0] >= e.shot && l[0] < e.shot + 100), '得点の印');
     }
-    for (const k of [0, 1]) assert.ok(a.xt.events.filter((e) => e.k === k).length <= 3, '1チーム3回まで');
+    for (const k of [0, 1]) assert.ok(a.xt.events.filter((e) => e.k === k).length <= 5, '段階3は1チーム5回まで');
     total += a.xt.events.length; loose += c.xt.events.length;
   }
   assert.ok(loose > 10 && loose >= total, `場面が出る（基準 ${total}・条件なし ${loose}）`);
@@ -2421,6 +2421,31 @@ await test('xt: 条件の段階 — 戦術理解・連携が低く組も無け�
     m.N[I.CARD + 5] = 2; assert.equal(teamTier(m, 0), 0, '10人');
   }
   assert.ok(XT_TIERS.every((x, n) => n === 0 || (x.beaten <= XT_TIERS[n - 1].beaten && x.xg <= XT_TIERS[n - 1].xg && x.fam > XT_TIERS[n - 1].fam)) && XT_TIERS[0].beaten === XT_BASE.beaten, '段階が上がるほどゆるい');
+});
+
+await test('xt: 回数の上限は段階ごと（段階3は5・他は3）・unlockT で T を止めたチームは C だけ（結果は同じ・先読みも同じ指定）', () => {
+  assert.deepEqual([XT_TIERS[0].cap, XT_TIERS[1].cap, XT_TIERS[2].cap, XT_TIERS[2].beaten, XT_TIERS[2].xg], [undefined, undefined, 5, 2, 0.03]);
+  const open = { base: XT_LOOSE.base, tiers: XT_LOOSE.tiers }; // 基準だけ外し、上限は本番のまま
+  const most = [0, 0, 0, 0];
+  for (const s of XT_SEEDS) {
+    [[0.5, 0], [0.9, 0.68], [0.94, 0.78], [0.98, 0.9]].forEach(([fam, link], q) => {
+      const m = xtRun(xtInput(s, { fam, link }), open);
+      for (const k of [0, 1]) { const l = m.xt.events.filter((e) => e.k === k); most[q] = Math.max(most[q], l.length); assert.deepEqual(l.map((e) => e.n), l.map((_, n) => n + 1)); }
+    });
+    const inp = xtInput(s), def = xtRun(inp, open), both = xtRun(inp, { ...open, unlockT: [true, true] }), lock = xtRun(inp, { ...open, unlockT: [false, true] });
+    assert.deepEqual(both.xt.events, def.xt.events, '省略は両チーム true');
+    assert.equal(digestMatch(lock), digestMatch(def), '試合の結果は同じ');
+    const l0 = lock.xt.events.filter((e) => e.k === 0);
+    assert.ok(l0.length <= 3 && l0.every((e) => e.kind === 'C' && e.tier === 0 && e.combos.length), 'T を止めたチームは C だけ・上限3');
+    assert.deepEqual(lock.xt.events.filter((e) => e.k === 1), def.xt.events.filter((e) => e.k === 1), '相手には効かない');
+    const none = xtRun(xtInput(s, { traits: false }), { ...open, unlockT: [false, false] }); assert.equal(none.xt.events.length, 0, '組が無ければ認定なし');
+  }
+  assert.deepEqual(most, [3, 3, 3, 5], '上限まで出る');
+  const m = enableExtreme(createMatch(xtInput(1)), { ...open, unlockT: [false, true] }), scout = createScout(), seen = [];
+  while (m.N[I.PHASE] !== PHASE.END) { scout.update(m); const sc = scout.scene(m); if (sc && !seen.some((e) => e.shot === sc.shot)) seen.push(sc); stepMatch(m); }
+  assert.deepEqual(seen.map((e) => [e.k, e.shot, e.kind]), m.xt.events.map((e) => [e.k, e.shot, e.kind]), '先読みも同じ指定');
+  for (const bad of [true, [true], [1, 0], 'x']) assert.throws(() => enableExtreme(createMatch(xtInput(1)), { unlockT: bad }), /unlockT/);
+  return `段階ごとの最多 ${most.join('/')}`;
 });
 
 await test('xt: 保存→復元（JSON経由）で認定が通しと一致。同じ試合を巻き戻しても二重にならない', () => {

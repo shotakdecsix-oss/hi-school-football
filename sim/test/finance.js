@@ -4,7 +4,7 @@ import {newGame,SCHEMA_VERSION} from '../state.js';
 import {deserialize,serialize} from '../save.js';
 import {checkState} from '../check.js';
 import {dayFromDate} from '../clock.js';
-import {FINANCE,financeMonth,upgradeGround,groundGrowth} from '../finance.js';
+import {FINANCE,financeMonth,upgradeGround,groundGrowth,nextGroundUpgrade} from '../finance.js';
 import {venueOf} from '../venue.js';
 import {processTrainingDay} from '../training.js';
 import {MatchSession} from '../matchSession.js';
@@ -26,7 +26,28 @@ assert.deepEqual(checkState(deserialize(serialize(s))),[]);
 let pub=newGame(1),pri=newGame(1,{pref:'kanagawa',schoolKind:'private',level:'weak'});
 assert.equal(pub.schools[pub.ownSchool].facility,0);assert.equal(pri.schools[pri.ownSchool].facility,2);
 assert.equal(pri.club.finance.budget,FINANCE.private.annual+FINANCE.private.monthly-FINANCE.maintenance[2]/12,'新規開始月の維持費');
-assert.throws(()=>upgradeGround(pub),/不足/);pub.club.finance.savings=FINANCE.price[2];pub=upgradeGround(pub);assert.equal(pub.schools[pub.ownSchool].facility,2);assert.equal(groundGrowth(pub),1.03);
+assert.throws(()=>upgradeGround(pub),/不足/);
+assert.equal(groundGrowth(pri),1.03);
+assert.equal(nextGroundUpgrade(pri).step,1,'既存の専用グラウンドを引き継ぐ');
+assert.equal(nextGroundUpgrade(pri).target,3);
+pub.club.finance.savings=3600;
+for(const [price,count,target,start,increment] of [[240,5,2,1,.006],[300,8,3,1.03,.00375]]){
+  for(let step=1;step<=count;step++){
+    const offer=nextGroundUpgrade(pub),school=pub.schools[pub.ownSchool],savings=pub.club.finance.savings;
+    assert.deepEqual([offer.price,offer.step,offer.count,offer.target],[price,step,count,target]);
+    const result=upgradeGround(pub);
+    assert.equal(result.club.finance.savings,savings-price);
+    assert.equal(pub.club.finance.savings,savings,'元の状態は不変');
+    assert.equal(result.schools[pub.ownSchool].facility,step===count?target:school.facility);
+    assert.ok(Math.abs(groundGrowth(result)-(start+step*increment))<1e-12);
+    assert.equal(result.club.finance.groundStep,step===count?undefined:step);
+    pub=deserialize(serialize(result));
+  }
+}
+assert.equal(pub.club.finance.savings,0);
+assert.equal(groundGrowth(pub),1.06);
+assert.equal(nextGroundUpgrade(pub),null);
+assert.throws(()=>upgradeGround(pub),/これ以上/);
 pub.clock.day=dayFromDate(2026,5,1);financeMonth(pub);const once=structuredClone(pub);financeMonth(pub);assert.deepEqual(pub,once,'同月の二重計上なし');
 const annual=newGame(7);for(let m=5;m<=16;m++){annual.clock.day=dayFromDate(2026+(m>12?1:0),(m-1)%12+1,1);financeMonth(annual);}
 assert.equal(annual.club.finance.savings,FINANCE.public.annual+FINANCE.public.monthly*12,'年度末に残額を積立へ');

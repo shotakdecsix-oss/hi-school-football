@@ -566,6 +566,8 @@ button,select {font-size:11px;}
 .cond-worn .equip-head em { color: #ffd45e; } .cond-due .equip-head em { color: #ff9a8a; }
 .equip-slot p { margin: 2px 0 4px; font-size: 13px; }
 .equip-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .equip-actions button, .equip-due button { min-height: 44px; }
+.equip-offer { display: grid; justify-items: start; gap: 3px; }
+.equip-cap-note { color: #ffd45e; }
 .equip-std { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 13px; }
 .equip-due { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
 .season-equip { padding: 6px 8px; border: 1px solid rgba(255,212,94,.5); border-radius: 8px; } .season-equip small { flex-basis: 100%; opacity: .85; }

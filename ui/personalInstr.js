@@ -1,4 +1,4 @@
-import {PlayerLabel} from './playerLabel.js';
+import {PlayerLabel,traitDescription} from './playerLabel.js';
 import {NEGATIVE_TRAITS} from '../sim/traits.js';
 import {html,useState} from './vendor/preact-htm.js';
 import {TRAITS} from '../data/traits.js';
@@ -12,7 +12,7 @@ export const traitName=id=>TRAITS.find(t=>t.id===id)?.name??id;
 // 選手の特性の表示（0個なら「なし」）
 export function TraitChips({player}) {
   const ids=playerTraits(player);
-  return ids.length?html`<span class="trait-chips">${ids.map(id=>{const t=TRAITS.find(x=>x.id===id);return html`<small class=${`trait-chip trait-${t.kind}${NEGATIVE_TRAITS.includes(id)?' trait-negative':''}`} title=${t.desc}>${NEGATIVE_TRAITS.includes(id)?'短所':KINDS[t.kind]}｜${t.name}</small>`;})}</span>`:html`<small>特性 なし</small>`;
+  return ids.length?html`<span class="trait-chips">${ids.map(id=>{const t=TRAITS.find(x=>x.id===id);return html`<small class=${`trait-chip trait-${t.kind}${NEGATIVE_TRAITS.includes(id)?' trait-negative':''}`} title=${traitDescription(t)}>${NEGATIVE_TRAITS.includes(id)?'短所':KINDS[t.kind]}｜${t.name}</small>`;})}</span>`:html`<small>特性 なし</small>`;
 }
 const SCALES={
   stay:['後ろに残る','前に残る'],shoot:['つなぐ','撃つ'],free:['位置を守る','自由に動く']
@@ -29,8 +29,8 @@ export function PersonalInstructions({state,setup,onChange,disabled,base}) {
   };
   const card=(id,label,gk)=>{const p=state.persons[id];if(!p)return null;const cur=setup.instr?.[id]||{};
     const ids=playerTraits(p);
-    return html`<article class="personal-card"><header><${Portrait} player=${p} size=${28}/><b><${PlayerLabel} player=${p} number=${true} grade=${true}/></b><small>${label}</small></header>
-      <div class="personal-body"><div class="personal-radar"><${Radar} player=${p} compact=${true}/></div><div class="personal-side"><${TraitChips} player=${p}/>${ids.map(id=>{const t=TRAITS.find(x=>x.id===id);return html`<small class="trait-desc">${t.name}：${t.desc}</small>`;})}
+    return html`<article class="personal-card"><header><${Portrait} player=${p} size=${28}/><b><${PlayerLabel,traitDescription} player=${p} number=${true} grade=${true}/></b><small>${label}</small></header>
+      <div class="personal-body"><div class="personal-radar"><${Radar} player=${p} compact=${true}/></div><div class="personal-side"><${TraitChips} player=${p}/>${ids.map(id=>{const t=TRAITS.find(x=>x.id===id);return html`<small class="trait-desc">${t.name}：${traitDescription(t)}</small>`;})}
       <div class="instruction-grid">${['stay','shoot','free'].map(k=>html`<label><span>${NAMES[k]}</span><select aria-label=${`${p.name[0]} ${NAMES[k]}`} disabled=${disabled} value=${cur[k]||0} onChange=${e=>set(id,{[k]:+e.currentTarget.value})}>${[-1,-.5,0,.5,1].map(v=>html`<option value=${v}>${v===0?'標準':`${SCALES[k][v<0?0:1]}${Math.abs(v)===.5?'・少し':''}`}</option>`)}</select></label>`)}
         <label><span>マーク</span><select aria-label=${`${p.name[0]} マーク`} disabled=${disabled||gk} value=${cur.mark||0} onChange=${e=>set(id,{mark:+e.currentTarget.value})}><option value=${0}>指定なし</option>${Array.from({length:10},(_,n)=>html`<option value=${n+1}>相手${n+1}番（${positions[n+1]}）</option>`)}</select></label></div></div></div></article>`;};
   // 先に選手を選ぶ（スタメン・控え・メンバー外のグループ → 選手）。最後の選手へも2タップで着く。

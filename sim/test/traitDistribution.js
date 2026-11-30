@@ -7,7 +7,7 @@ import {calendar,dayFromDate} from '../clock.js';
 import {recordTraitTraining,recordTraitMatch,reviewTraitMonth,NEGATIVE_TRAITS,validTraits} from '../traits.js';
 const seeds=Number(process.argv[2]||30),week=['basic','pass','rest','defense','tactics','scrimmage','rest'];
 for(const level of ['weak','standard','strong']){
-  const counts=[0,0,0],yearly=[0,0,0],acquired=[0,0,0];let negative=0,total=0,max=0;
+  const counts=[0,0,0,0],yearly=[0,0,0],acquired=[0,0,0];let negative=0,total=0,max=0;
   for(let seed=1;seed<=seeds;seed++){
     const s=newGame(seed,{pref:'kanagawa',schoolKind:'public',level}),players=ownPlayers(s),selection=baseSetup(s).selection;
     const bench=selection.slice(11).filter(id=>primaryPosition(s.persons[id])!=='GK').slice(0,5);

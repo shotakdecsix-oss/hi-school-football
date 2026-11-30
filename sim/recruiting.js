@@ -6,7 +6,7 @@ import {highSchoolRank} from './playerPresentation.js';
 import {addGenerationNotice} from './generation.js';
 import {abilityValues} from './playerPresentation.js';
 import {randomInt,PURPOSE} from './rng.js';
-import {startTraitLearning} from './traits.js';
+import {startTraitLearning,recordTraitAdmission} from './traits.js';
 
 export const INTAKE_ROLES=['GK','CB','CB','LB','RB','DM','CM','CM','AM','LW','RW','FW'];
 export const recruitingOpen=state=>{const m=calendar(state.clock.day).month;return m>=10||m<=3;};
@@ -138,7 +138,7 @@ export function enrollRecruits(state,year){
     p.play.no=nextShirtNumber(numbers);
     p.life.now={kind:'student',org:state.ownSchool,role:'player'};
     p.life.log.push([year,'admission',{day:state.clock.day,school:state.ownSchool,route:'contact'}]);
-    if(state.meta.schemaVersion>=18)startTraitLearning(p,state.clock.day);
+    if(state.meta.schemaVersion>=18){startTraitLearning(p,state.clock.day);recordTraitAdmission(p,state.clock.day,state.meta.seed);}
     const at=roles.indexOf(primaryPosition(p));roles.splice(at<0?roles.length-1:at,1);
     state.schools[state.ownSchool].roster.push(id);
   }

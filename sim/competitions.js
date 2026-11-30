@@ -4,7 +4,7 @@ import {roleAbilityKeys} from './players.js';
 import {upgradeSchoolNames} from './schoolNames.js';
 import { calendar, dayFromDate } from './clock.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
-import { PURPOSE } from './rng.js';
+import { PURPOSE, randomInt } from './rng.js';
 import { ownPlayers, roleScore, isActivePlayer, roleAbilityAverage } from './players.js';
 import { TEST_PROFILE,WINTER_CUPS,isKnownProfile } from './seasonProfile.js';
 import { planStaged,arrangeRound } from './stagedCup.js';
@@ -332,7 +332,11 @@ function opponentName(state,opp,i) {
 function opponentTraitIds(state,fixture,opp,i) {
   if(state.meta.schemaVersion<18)return [];
   const positions=slotPositions('4-4-2'),pos=i<11?positions[i]:i===11?'GK':positions[(i-11)%10+1];
-  return opponentTraits(state.meta.seed,`${opp}-${i}:${calendar(fixture.day).season}`,pos,opponentAbilities(state,fixture,i));
+  const id=`${opp}-${i}:${calendar(fixture.day).season}`;
+  const grade=randomInt(state.meta.seed,PURPOSE.opponentTraitGrade,id,0,1,3);
+  return opponentTraits(state.meta.seed,id,pos,opponentAbilities(state,fixture,i),{
+    months:(grade-1)*(i<11?9:5), abilities:opponentAbilities(state,fixture,i,'4-4-2',grade),
+  });
 }
 // 試合前に見せる相手の先発11人（名前・背番号・位置・特性・選手評に使う能力）と、能力が高い順の注目選手。能力値そのものは画面に出さない。
 export function previewOpponent(state,fixture) {
@@ -342,11 +346,10 @@ export function previewOpponent(state,fixture) {
   const notable=players.slice().sort((a,b)=>b.score-a.score||a.slot-b.slot).slice(0,3);
   return {school:opp,formation,style:tac.style,styleName:tac.styleName,tactics:tac.tactics,notes:tac.notes,players,notable};
 }
-function opponentAbilities(state,fixture,slot,formation='4-4-2') {
+function opponentAbilities(state,fixture,slot,formation='4-4-2',grade=Math.min(3,state.comps[fixture.comp]?.plan?.maxGrade??3)) {
   const school=opponentId(state,fixture),power=state.schools[school].power;
   if(state.meta.schemaVersion>=17){
     const positions=slotPositions(formation),pos=slot<11?positions[slot]:slot===11?'GK':positions[(slot-11)%10+1];
-    const grade=Math.min(3,state.comps[fixture.comp]?.plan?.maxGrade??3);
     const level=power>=8?'strong':power>=6?'standard':'weak';
     const profile=generateYouthAbility(state.meta.seed,`${school}:${calendar(fixture.day).season}:${slot}`,pos,grade,roleAbilityKeys(pos),level);
     return profile.ab.map(n=>n/10);

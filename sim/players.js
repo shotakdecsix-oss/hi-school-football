@@ -5,7 +5,7 @@ import {nameSchool} from './schoolNames.js';
 import { AB, NAB } from '../engine/abil.js';
 import { randomInt, PURPOSE as P } from './rng.js';
 import { dayFromDate } from './clock.js';
-import {initialTraits,ensureTraitProgress} from './traits.js';
+import {initialTraits,ensureTraitProgress,recordTraitAdmission} from './traits.js';
 
 export const POSITIONS = ['GK', 'CB', 'LB', 'RB', 'DM', 'CM', 'AM', 'LW', 'RW', 'FW'];
 const GRADE_ROLES = ['GK', 'CB', 'CB', 'LB', 'RB', 'DM', 'CM', 'CM', 'AM', 'LW', 'RW', 'FW'];
@@ -90,6 +90,7 @@ export function addOwnSquad(state, materials, schoolName='') {
   const schoolId = `s${state.meta.nextId.s.toString(36)}`;
   state.meta.nextId.s++;
   const roster = addPlayers(state,materials,schoolId,Array.from({length:36},(_,i)=>Math.floor(i/12)+1),2026,null,startingAbility[state.meta.start.level]??0,null,startingShift[state.meta.start.level]??0);
+  if(state.meta.schemaVersion>=18)for(const id of roster)recordTraitAdmission(state.persons[id],state.clock.day,state.meta.seed);
   fillRosterNumbers(roster.map(id => state.persons[id]), true);
   assignSquads(state,roster);
   state.ownSchool = schoolId;
@@ -167,7 +168,7 @@ export function addPlayers(state,materials,schoolId,grades,year,roles=null,abili
       life: { now: { kind: 'student', org: schoolId, role: 'player' }, log: [] }, tags: []
     };
     if(state.meta.schemaVersion>=18){
-      const p=state.persons[id];p.play.traits=initialTraits(seed,id,role,{ab:p.play.ab,body:p.play.body,pers:p.pers});
+      const p=state.persons[id];p.play.traits=initialTraits(seed,id,role,{ab:p.play.ab,body:p.play.body,pers:p.pers},grade===1);
       ensureTraitProgress(p,state.clock.day);
     }
     roster.push(id);

@@ -1,6 +1,6 @@
 import { calendar, dayFromDate } from './clock.js';
 import { seasonCompetitions, isOwnMatch } from './competitions.js';
-import {reviewTraitMonth} from './traits.js';
+import {isNewTrait,reviewTraitMonth} from './traits.js';
 
 export const SEASON_END = dayFromDate(2027,3,31);
 export const seasonEndDay=state=>dayFromDate(calendar(state.clock.day).season+1,3,31);
@@ -31,16 +31,24 @@ export function periodSummary(state,from,to,officialOnly=false) {
 }
 export function processReports(state,beforeDay) {
   const before=calendar(beforeDay), after=calendar(state.clock.day);
-  for(const e of state.inbox) if(e.kind==='growth'&&e.day===state.clock.day) {
-    e.need=true;
-    const days=Object.values(e.params.menus).reduce((sum,n)=>sum+n,0);
-    e.params.summary=periodSummary(state,Math.max(state.club.training.startedDay,e.day-days),e.day);
-  }
   if(before.month!==after.month) {
     const from=dayFromDate(before.year,before.month,1), to=state.clock.day;
     let id; do{id=`e${(state.meta.nextId.e++).toString(36)}`;}while(state.inbox.some(e=>e.id===id));
     const traits=state.meta.schemaVersion>=18?reviewTraitMonth(state,from,to):[];
     state.inbox.push({id,day:to,kind:'monthly',params:{...periodSummary(state,from,to),...(traits.length?{traits}:{})},need:true,done:false});
+  }
+  for(const e of state.inbox) if(e.kind==='growth'&&e.day===state.clock.day) {
+    e.need=true;
+    const days=Object.values(e.params.menus).reduce((sum,n)=>sum+n,0);
+    e.params.summary=periodSummary(state,Math.max(state.club.training.startedDay,e.day-days),e.day);
+    const from=Math.max(0,e.day-7);
+    // 月次処理と同日の発現を含める。週報の発行後に同日入部した選手は次の週報で扱う。
+    const reported=new Set(state.inbox.filter(r=>r.kind==='growth'&&r.day===from&&r.day<e.day)
+      .flatMap(r=>(r.params.traits||[]).map(g=>g.id)));
+    const traits=Object.values(state.persons).flatMap(p=>(p.play?.traitProgress?.history||[])
+      .filter(g=>isNewTrait(g.trait)&&g.day>=from&&g.day<=e.day&&(g.day!==from||!reported.has(p.id)))
+      .map(g=>({id:p.id,...g})));
+    if(traits.length)e.params.traits=traits;
   }
 }
 export function seasonReview(state,year=calendar(state.clock.day).season) {

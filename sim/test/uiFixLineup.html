@@ -1,0 +1,168 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>スタメンと卒業生の画面試験</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/players.css"><link rel="stylesheet" href="../../ui/matches.css"><link rel="stylesheet" href="../../ui/dashboard.css"><link rel="stylesheet" href="../../ui/coach.css">
+<div id="app"></div><div class="portrait">横向きにしてください</div><pre id="result" style="position:fixed;bottom:0;right:0;z-index:100;background:#000;margin:0">RUNNING</pre>
+<script type="module">
+import {html,render} from '../../ui/vendor/preact-htm.js';
+import {ClubScreen} from '../../ui/club.js';
+import {MatchesHub} from '../../ui/matches.js';
+import {FatigueBubble} from '../../ui/fatigueBubble.js';
+import {newGame} from '../state.js';
+import {createSeason,prepareOfficial} from '../competitions.js';
+import {baseSetup} from '../friendly.js';
+import {bookPractice,manualPractices} from '../coach.js';
+import {startAlumni} from '../careers.js';
+import {pairKey} from '../cohesion.js';
+import {ownPlayers} from '../players.js';
+import {squadRatings,starsLabel} from '../playerPresentation.js';
+
+const mode=new URLSearchParams(location.search).get('mode')||'official';
+let state=createSeason(newGame(842));
+const root=document.querySelector('#app'), result=document.querySelector('#result');
+const wait=()=>new Promise(resolve=>setTimeout(resolve,75));
+const check=(pass,message)=>{if(!pass) throw Error(message);};
+const buttons=()=>Array.from(root.querySelectorAll('button'));
+const click=async text=>{const button=buttons().find(b=>b.textContent.trim()===text);check(button&&!button.disabled,'操作不可 '+text);button.click();await wait();};
+const draw=content=>render(html`<div class="shell"><nav class="nav"></nav><header class="bar"></header>${content}</div>`,root);
+const longName=['とても長い複合姓のテスト','長い名前を折り返して全部表示'];
+const insideX=(a,b)=>a.left>=b.left-1&&a.right<=b.right+1;
+const touches=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;
+
+try {
+  if(mode==='alumni'){
+    const ids=baseSetup(state).selection.slice(0,7);
+    for(const [i,id] of ids.entries()){
+      const p=state.persons[id], role=startAlumni(state,p,2026);
+      if(i===0)p.name=longName;
+      p.status='graduate';p.school=null;p.grade=null;
+      p.life.now={kind:'graduate',org:null,role};p.life.log.push([2026,'graduation',role]);
+    }
+    draw(html`<${ClubScreen} state=${state}/>`);await wait();
+    await click('卒業生');
+    const grid=root.querySelector('.alumni-card-grid'), cards=Array.from(grid.children), box=grid.getBoundingClientRect();
+    check(box.width>0&&box.right<=innerWidth+1&&cards.length===7,'卒業生カードが画面幅に収まらない');
+    for(const card of cards){
+      check(insideX(card.getBoundingClientRect(),box)&&card.scrollWidth<=card.clientWidth+1,'卒業生カードが横にはみ出す');
+    }
+    const names=cards.map(card=>card.querySelector('.player-label-name'));
+    const long=names.find(n=>n.textContent===longName.join(' '));
+    check(long&&long.getBoundingClientRect().height>parseFloat(getComputedStyle(long).fontSize)*2,'長い名前が折り返されていない');
+    long.closest('button').click();await wait();
+    check(root.querySelector('.graduate-detail')?.getBoundingClientRect().width>0,'卒業生の詳細が開けない');
+    await click('‹ 卒業生一覧');
+  }else{
+    if(mode==='practice')state=bookPractice(state,Object.keys(state.schools).find(id=>id!==state.ownSchool));
+    const fixture=mode==='practice'?manualPractices(state)[0]:Object.values(state.matches).find(m=>
+      (m.home===state.ownSchool||m.away===state.ownSchool)&&state.comps[m.comp].code==='league');
+    check(fixture,'試合の予定がない');
+    state.clock.day=fixture.day;
+    const setup=baseSetup(state), ids=setup.selection, original=setup.formation;
+    const alternate=original==='4-3-3'?'5-3-2':'4-3-3';
+    state.persons[ids[2]].name=['テスト長めの苗字','読みやすい名前'];
+    state.club.cohesion={fam:{
+      [original]:Object.fromEntries(ids.map((id,i)=>[id,i===1?.999:.54+i*.008])),
+      [alternate]:{[ids[0]]:.917},
+    },link:{}};
+    const stored=state.club.cohesion.link;
+    for(let i=1;i<11;i++) stored[pairKey(ids[0],ids[i])]=[.011,.241,.482,.782][(i-1)%4];
+    const before=JSON.stringify(state), ratings=squadRatings(ownPlayers(state));
+    if(mode==='advice'){
+      const team=prepareOfficial(state,setup,fixture.id).input.teams[0];
+      const out=team.bench[1],inc=team.bench[3];
+      const players=team.players.slice();players[4]=out;
+      render(html`<main class="match-screen pitch-max"><section class="match-pitch"><${FatigueBubble} suggestion=${{slot:4,bench:3,position:'CM',percent:44}} view=${{input:{teams:[team]},players:[players]}} persons=${state.persons} ratings=${ratings}/></section></main>`,root);await wait();
+      const rated=Array.from(root.querySelectorAll('.fatigue-bubble .fatigue-stars'));
+      check(rated.length===2&&rated[0].textContent===starsLabel(ratings[out.id].stars)&&rated[1].textContent===starsLabel(ratings[inc.id].stars),'提案の評価が部内の評価と一致しない');
+      check(root.querySelector('.fatigue-bubble .player-label-name').textContent.includes(out.name),'交代済みの枠で今の出場選手名が出ない');
+    }else{
+      let started;
+      draw(html`<${MatchesHub} state=${state} fixtureId=${fixture.id} onStart=${session=>{started=session;}}/>`);await wait();
+      const pins=()=>Array.from(root.querySelectorAll('.player-pin')), lines=()=>Array.from(root.querySelectorAll('.lineup-links line'));
+      const select=root.querySelector('select[aria-label="フォメ"]');
+      const setFormation=async name=>{select.value=name;select.dispatchEvent(new Event('change',{bubbles:true}));await wait();};
+      const chart=root.querySelector('.team-pitch'), scroller=chart.parentElement;
+      check(chart.getBoundingClientRect().width>0,'スタメン画面が表示されない');
+      const names=()=>pins().map(p=>p.querySelector('.pin-name').textContent);
+      const startNames=names();
+      check(startNames[2]===state.persons[ids[2]].name.join(' '),'長い選手名が欠けている');
+      const scale=(pin)=>pin.querySelector('meter').value;
+      for(const option of select.options){
+        await setFormation(option.value);
+        const rects=pins().map(pin=>pin.getBoundingClientRect());
+        for(const [i,pin] of pins().entries()){
+          const r=rects[i],name=pin.querySelector('.pin-name'),stars=pin.querySelector('.pin-stars');
+          check(r.width>0&&insideX(r,chart.getBoundingClientRect()),option.value+' カードがピッチからはみ出す');
+          check(insideX(name.getBoundingClientRect(),r)&&name.scrollWidth<=name.clientWidth+1,option.value+' 名前がはみ出す '+i);
+          check(insideX(stars.getBoundingClientRect(),r)&&stars.textContent===starsLabel(ratings[ids[i]].stars),option.value+' ★が合わない '+i);
+          check(rects.slice(i+1).every(other=>!touches(r,other)),option.value+' 枠が重なる '+i);
+        }
+      }
+      await setFormation(original);
+      check(scale(pins()[0])===.54&&scale(pins()[1])===1,'理解度の丸め・省略規則');
+      check(pins()[0].querySelector('.pin-fatigue')&&pins()[0].querySelector('meter').ariaLabel==='戦術理解度','疲労・理解が区分されていない');
+      check(lines().length>0&&getComputedStyle(lines()[0]).pointerEvents==='none','既定の連携線・タップ透過');
+      const count=Array(11).fill(0);
+      lines().forEach(line=>line.dataset.slots.split(':').forEach(i=>count[i]++));
+      check(Math.max(...count)<=3,'通常時に1人4本以上の線');
+      const normalPairs=lines().map(l=>l.dataset.slots).join();
+      if(innerWidth<560){scroller.scrollLeft=scroller.scrollWidth;check(scroller.scrollLeft>0,'縦向きで右端のカードへスクロールできない');scroller.scrollLeft=0;}
+      const keeper=pins()[0];
+      keeper.scrollIntoView({block:'center',inline:'center'});
+      const at=keeper.getBoundingClientRect();
+      check(keeper.contains(document.elementFromPoint(at.left+at.width/2,at.top+at.height/2)),'ピッチ上のカードを直接タップできない');
+      pins()[0].click();await wait();
+      check(lines().length===10&&root.querySelector('.starter-picker'),'選択した先発に10本の線・候補がない');
+      const first=lines()[0], coords=new DOMPoint(first.x1.baseVal.value,first.y1.baseVal.value).matrixTransform(first.getScreenCTM());
+      const selected=pins()[0].getBoundingClientRect();
+      check(Math.hypot(coords.x-selected.left-selected.width/2,coords.y-selected.top-selected.height/2)<1,'線の端が選手カードからずれる');
+      const value=(a,b)=>+lines().find(l=>l.dataset.slots===a+':'+b).dataset.value;
+      check(value(0,1)===0&&value(0,2)===.24&&value(0,3)===.48&&value(0,4)===.78,'線の数値が試合入力と一致しない');
+      check(new Set(lines().map(l=>getComputedStyle(l).strokeDasharray)).size===4,'線の4段階が線種で区別できない');
+      await click('候補へ ↓');
+      const picker=root.querySelector('.starter-picker').getBoundingClientRect();
+      check(picker.top<innerHeight&&picker.bottom>0,'候補一覧に移動できない');
+      await click('閉じる');
+      await click('選手を入れ替える');
+      pins()[1].click();await wait();
+      check(lines().length===10,'入れ替えモードで選択中の線が出ない');
+      pins()[2].click();await wait();
+      check(names()[1]===startNames[2]&&names()[2]===startNames[1],'2枠を直接交換できない');
+      check(/適性/.test(root.querySelector('.lineup-swap-note').textContent),'直接交換後の適性がない');
+      await click('入れ替えを終える');
+      pins()[0].click();await wait();
+      check(value(0,1)===.24&&value(0,2)===0,'入れ替えで線が更新されない');
+      await click('閉じる');
+      await setFormation(alternate);
+      check(scale(pins()[0])===.92&&scale(pins()[2])===.5,'フォメ切替で理解度が更新されない');
+      check(lines().map(l=>l.dataset.slots).join()!==normalPairs,'フォメ切替で近いペアが更新されない');
+      const vals=pins().map(scale);
+      await click('控え 7/7');
+      const benchVals=Array.from(root.querySelectorAll('.bench-slot meter'),meter=>meter.value);
+      for(const [i,card] of Array.from(root.querySelectorAll('.bench-slot button')).entries()){
+        const rect=card.getBoundingClientRect(), stars=card.querySelector('.bench-stars');
+        check(insideX(card.querySelector('.player-label-name').getBoundingClientRect(),rect)
+          &&insideX(stars.getBoundingClientRect(),rect)&&stars.textContent===starsLabel(ratings[ids[i+11]].stars),'控えの名前と星が読めない');
+      }
+      await click('スタメンへ');
+      await click(mode==='practice'?'練習試合を始める':'公式戦を始める');
+      check(started?.practice===(mode==='practice'),'試合を始められない');
+      const team=started.input.teams[0];
+      check(team.players.every((p,i)=>(p.fam??1)===vals[i]),'カードの全理解度が実際の先発入力と合わない');
+      check(benchVals.length===7&&team.bench.every((p,i)=>(p.fam??1)===benchVals[i]),'控えカードの理解度が実際の入力と合わない');
+      check(team.link.some(([a,b,v])=>pairKey(a,b)===pairKey(ids[0],ids[2])&&v===.24),'実際の試合に連携が渡らない');
+      await click('選手を入れ替える');
+      const prior=names()[4];
+      pins()[4].click();await wait();
+      await click('控え 7/7');
+      const reserve=root.querySelector('.bench-slot button');
+      reserve.click();await wait();
+      check(root.querySelector('.bench-slot .player-label-name').textContent.includes(prior),'先発を控えに回せない');
+      await click('スタメンへ');
+      check(names()[4]===team.bench[0].name,'控えを先発に回せない');
+      await click('入れ替えを終える');
+    }
+    check(JSON.stringify(state)===before,'表示操作で保存値が変わった');
+  }
+  check(document.documentElement.scrollWidth<=innerWidth+1,`ページ全体が横にはみ出す ${document.documentElement.scrollWidth}/${innerWidth}`);
+  result.textContent=`PASS ${mode} ${innerWidth}×${innerHeight}`;
+}catch(e){result.textContent='FAIL '+e.stack;}
+</script></html>

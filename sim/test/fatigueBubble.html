@@ -6,6 +6,8 @@ import {html,render} from '../../ui/vendor/preact-htm.js';
 import {MatchScreen} from '../../ui/matches.js';
 import {newGame} from '../state.js';
 import {baseSetup,prepareFriendly} from '../friendly.js';
+import {ownPlayers} from '../players.js';
+import {squadRatings} from '../playerPresentation.js';
 const state=newGame(842),session=prepareFriendly(state,baseSetup(state));session.input.seed=27;
 localStorage.setItem('hsf:ui:match.3d','false');
 const q=new URLSearchParams(location.search),mode=q.get('mode')||'show';
@@ -14,7 +16,7 @@ const until=async(fn,n=2600)=>{for(let i=0;i<n;i++){if(fn())return;await wait(10
 const btn=re=>[...document.querySelectorAll('button')].find(b=>re.test(b.textContent.trim())&&!b.disabled);
 const hit=(a,b)=>!(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top);
 try {
- render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
+ render(html`<${MatchScreen} session=${session} persons=${state.persons} ratings=${squadRatings(ownPlayers(state))} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
  await until(()=>btn(/(再開|止める)$/));
  const sp=document.querySelector('select[aria-label="再生速度"]');if(sp){sp.value='600';sp.dispatchEvent(new Event('change',{bubbles:true}));}
  const bubble=()=>document.querySelector('.fatigue-bubble');
@@ -27,6 +29,7 @@ try {
  if(r.width>innerWidth*.46)throw Error('吹き出しが広すぎる '+r.width);
  if(r.height>innerHeight*.5)throw Error('吹き出しが高すぎる '+r.height);
  const txt=b.textContent;if(!/体力が\d+%/.test(txt)||!/交代しますか/.test(txt))throw Error('文言 '+txt);
+ if(b.querySelectorAll('.fatigue-stars').length!==2)throw Error('交代提案に2人の相対評価がない');
  const buttons=[...b.querySelectorAll('button')];if(buttons.map(x=>x.textContent).join()!=='交代する,あとで')throw Error('ボタン');
  if(buttons.some(x=>x.getBoundingClientRect().height<30))throw Error('ボタンが小さい');
  if(document.documentElement.scrollWidth>innerWidth+1)throw Error('横にはみ出し');

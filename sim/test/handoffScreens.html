@@ -61,7 +61,7 @@ try{
    const career=state.archive.alumni[grads[0]];career.cur.age=23;career.cur.lv=4;career.cur.nt=1;career.cur.score=125;career.log.push([2027,1,0,98,'turnpro'],[2031,4,1,125,'nt']);
    draw(html`<${ClubScreen} state=${state}/>`);await wait();button('卒業生');await wait();
    for(const id of grads.slice(0,2))check([...document.querySelectorAll('.alumni-destination')].some(el=>el.textContent.includes(destinationOf(state,id))),'一覧に所属名なし');
-   const row=[...document.querySelectorAll('.report-member-grid button')].find(el=>el.textContent.includes(state.persons[grads[0]].name.join(' ')));row.click();await wait();
+   const row=[...document.querySelectorAll('.alumni-card-grid button')].find(el=>el.textContent.includes(state.persons[grads[0]].name.join(' ')));row.click();await wait();
    check(document.querySelector('.screen-body').textContent.includes(destinationOf(state,grads[0])),'詳細に所属名なし');
    check(document.querySelector('.screen-body').textContent.includes('卒業時')&&document.querySelector('.screen-body').textContent.includes('現在')&&document.querySelector('.screen-body').textContent.includes('日本代表'),'卒業時・現在・代表の表示なし');
    check(document.querySelector('.alumni-log')?.textContent.includes('大学からプロ入り'),'進路の履歴なし');

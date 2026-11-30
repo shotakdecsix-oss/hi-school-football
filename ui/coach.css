@@ -1,4 +1,4 @@
-.pin-stars { color: var(--t0,#ffcf33); font-size: 8px !important; line-height: 1; }
+.pin-stars { color: var(--t0,#ffcf33); font-size: 9px !important; line-height: 1; }
 .action-conversation { display: flex; gap: 10px; align-items: start; margin: 8px 0; }
 .action-conversation p { margin: 3px 0; }
 .player-voice { padding: 5px 8px; background: var(--t1,#10291e); border-radius: 8px; }
@@ -458,12 +458,36 @@ button,select {font-size:11px;}
 
 /* スタメンのカード: フルネーム・学年（プレイメモ3・4）。ピッチは画面の高さに合わせて大きく */
 .player-pin {width:86px;}
-.player-pin .pin-name {font-size:10px;overflow:visible;text-overflow:clip;white-space:nowrap;}
+.player-pin .pin-name {font-size:10px;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;}
 .player-pin .pin-name.long {font-size:9px;}
 .player-pin .pin-name.xlong {font-size:8.5px;}
 .player-pin .pin-nog {display:flex;align-items:baseline;gap:3px;}
 .player-pin .pin-grade {font-size:9px;color:var(--t70,#ffe9a8);font-weight:700;}
-.team-pitch {height:clamp(360px,calc(100vh - 96px),600px);}
+.lineup-pitch-scroll {overflow-x:auto;}
+.lineup-workspace .team-pitch {min-width:560px;min-height:500px;height:clamp(500px,calc(100dvh - 96px),620px);}
+.lineup-slots {position:absolute;inset:57px 47px 49px;}
+.lineup-links {position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;}
+.lineup-link {stroke-linecap:round;}
+.lineup-link.level-0 {stroke:#c9d5d1;stroke-width:1.2;stroke-dasharray:1 5;}
+.lineup-link.level-1 {stroke:#ffdb86;stroke-width:1.7;stroke-dasharray:5 5;}
+.lineup-link.level-2 {stroke:#8edaff;stroke-width:2.5;stroke-dasharray:10 4;}
+.lineup-link.level-3 {stroke:#9bffa9;stroke-width:3.6;}
+.lineup-pitch-tools,.lineup-link-legend {display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;}
+.lineup-pitch-tools {justify-content:space-between;margin:4px 0;}
+.lineup-pitch-tools button {padding:4px 9px;}
+.lineup-link-legend {font-size:10px;color:var(--t8,#dce8d8);}
+.lineup-link-legend span {display:inline-flex;align-items:center;gap:3px;}
+.lineup-link-legend svg {width:22px;height:8px;}
+.pin-familiarity,.player-pin .pin-fatigue-row {display:flex;align-items:center;gap:3px;font-size:9px;line-height:12px;white-space:nowrap;}
+.player-pin .pin-familiarity,.player-pin .pin-fatigue-row {width:100%;}
+.pin-familiarity {color:#c6edff;}
+.pin-familiarity meter {width:34px;min-width:0;height:7px;}
+.pin-familiarity meter::-webkit-meter-bar {background:#abc89633;border:0;}
+.pin-familiarity meter::-webkit-meter-optimum-value {background:#78cff1;}
+.pin-familiarity meter::-moz-meter-bar {background:#78cff1;}
+.player-pin .pin-fatigue-row {color:#ffe0bf;}
+.pin-fatigue-row .pin-fatigue {flex:1;width:auto;}
+.roster-picker.starter-picker {position:static;max-height:min(600px,75dvh);min-height:160px;flex:none;}
 @media(max-height:460px){.pitch-caption{margin:2px 0;font-size:10px;}}
 .compact-standings tr.league-up-line > * { border-bottom: 3px solid #80dca1; }
 .compact-standings tr.league-down-line > * { border-top: 3px solid #f19a8b; }
@@ -485,10 +509,31 @@ button,select {font-size:11px;}
 .lineup-toolbar button {padding:5px 7px;font-size:12px;}
 .lineup-toolbar select {min-height:38px;max-width:96px;}
 .lineup-toolbar .formation-familiarity {font-size:11px;}
+
+.alumni-card-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:8px;margin:8px 0;}
+.alumni-card-grid>button {display:flex;align-items:center;gap:7px;padding:8px;min-width:0;text-align:left;}
+.alumni-card-copy,.graduate-detail .screen-tabs h2,.graduate-detail .alumni-list button>span {min-width:0;overflow-wrap:anywhere;}
+.alumni-card-copy small {display:block;color:var(--t23,#9fb3a6);}
+.alumni-card-grid .player-label,.graduate-detail .player-label {display:inline-flex;flex-wrap:wrap;min-width:0;max-width:100%;white-space:normal;}
+.graduate-detail .screen-tabs>button {flex:none;}
+
+@media (orientation:portrait) {
+  #app:has(.shell > :is(.match-preparation,.club-screen,.graduate-detail)) {display:block;}
+  #app:has(.shell > :is(.match-preparation,.club-screen,.graduate-detail)) + .portrait {display:none;}
+  .shell:has(> :is(.match-preparation,.club-screen,.graduate-detail)) {grid-template-columns:52px minmax(0,1fr);}
+  .match-preparation>.screen-tabs {flex-wrap:wrap;padding-bottom:4px;}
+  .match-preparation>.screen-tabs .match-tabs {flex:1 1 100%;min-width:0;overflow-x:auto;}
+  .match-preparation>.screen-tabs .match-tabs button {flex:none;}
+  .match-preparation .bench-grid {grid-template-columns:minmax(0,1fr);}
+  .match-preparation .formation-familiarity ul {grid-template-columns:minmax(0,1fr);}
+}
 /* 控え枠のポジション指定（小さな選択を各枠の上に） */
 .bench-slot {display:flex;flex-direction:column;gap:2px;min-width:0;}
 .bench-slot .bench-pos {min-height:26px;font-size:11px;padding:0 2px;max-width:100%;}
 .bench-slot>button {flex:1;}
+.bench-copy {min-width:0;overflow-wrap:anywhere;}
+.bench-copy .player-label {flex-wrap:wrap;min-width:0;max-width:100%;white-space:normal;}
+.bench-stars {color:var(--t0,#ffcf33);white-space:nowrap;}
 
 .goal-status {font-style:normal;font-size:9px;padding:1px 6px;border-radius:8px;background:#ffffff1a;margin-left:4px;}
 .goal-achieved .goal-status {background:#4f9d5a;color:#fff;}.goal-onTrack .goal-status {background:#d9a42a;color:#222;}.goal-missed .goal-status,.goal-void .goal-status {background:#7b7b7b;color:#fff;}

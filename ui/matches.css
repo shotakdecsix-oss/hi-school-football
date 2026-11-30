@@ -270,6 +270,7 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .fatigue-text{margin:0 0 6px;font-size:13px;line-height:1.45}
 .fatigue-who{display:block;font-size:11px;color:var(--t93,#e8c95f);font-weight:700}
 .fatigue-bubble .player-label{display:inline;min-width:0}.fatigue-bubble .player-label-type,.fatigue-bubble .player-label-marks,.fatigue-bubble .player-label-form{display:none}.fatigue-type{margin:0 2px;font-size:10.5px;color:var(--t105,#cfe0d8)}
+.fatigue-stars{margin-inline-start:.3em;color:var(--t0,#ffcf33);font-size:.9em;white-space:nowrap}
 .fatigue-pct{color:#ff9a8a}
 .fatigue-actions{display:flex;gap:6px}
 .fatigue-actions button{flex:1;min-height:36px;padding:2px 8px;font:inherit;font-size:13px}

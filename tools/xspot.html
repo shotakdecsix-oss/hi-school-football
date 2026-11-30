@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>エクストリーム認定（試作）</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0a1a13; color: #e6edf3; font: 13px/1.4 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+  #stage { position: fixed; left: 0; right: 0; top: calc(48px + env(safe-area-inset-top)); height: calc(56% - 48px); }
+  #stage svg { width: 100%; height: 100%; display: block; }
+  #top { position: fixed; left: 0; right: 0; top: 0; padding: calc(6px + env(safe-area-inset-top)) 10px 6px; pointer-events: none; text-shadow: 0 1px 3px #000; }
+  #score { font-size: 17px; font-weight: 700; }
+  #banner { position: fixed; left: 0; right: 0; top: calc(52px + env(safe-area-inset-top)); text-align: center; font-size: 26px; font-weight: 700; text-shadow: 0 2px 6px #000; pointer-events: none; }
+  #banner.on { color: #ffd60a; }
+  #ui { position: fixed; left: 0; right: 0; top: 56%; bottom: 0; overflow-y: auto; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 6px; }
+  .row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  button, select { font: inherit; color: inherit; background: rgba(33,38,45,.94); border: 1px solid #3d444d; border-radius: 6px; padding: 7px 10px; min-height: 36px; }
+  button.on { background: #1f6feb; border-color: #58a6ff; }
+  button:disabled { opacity: .4; }
+  #info { font-size: 12px; white-space: pre-wrap; order: 5; }
+  #next { flex: 1; font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="stage"><svg id="sv"></svg></div>
+<div id="top"><div id="score"></div><div id="count"></div></div>
+<div id="banner"></div>
+<div id="ui">
+  <div class="row"><button id="next">次の認定へ</button></div>
+  <div class="row"><button id="again" disabled>もう一度見る</button><button id="zoom">全体を見る</button></div>
+  <div class="row"><select id="crit"></select><select id="stg"></select></div>
+  <div class="row"><select id="ex"></select><button id="exGo">例を見る</button></div>
+  <div class="row"><span>シード</span><select id="seed"></select><button id="reset">最初から</button></div>
+  <div id="info"></div>
+</div>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const fail = (e) => { document.body.insertAdjacentHTML('beforeend', '<pre style="position:fixed;inset:0;z-index:9;background:#000;color:#f85149;padding:12px;white-space:pre-wrap">エラー: ' + (e && (e.message || e)) + '</pre>'); };
+let mods;
+try { mods = await Promise.all(['../engine/match.js', '../engine/consts.js', '../render/view2d.js', './xspot.js', './xspotcases.js'].map((p) => import(p))); } catch (e) { fail(e); throw e; }
+const [{ stepMatch, frame, snapshot, restore }, { I, DT, TICK_HZ, PHASE, EV }, { VIEWBOX, pitchSvg, actorsSvg, lerpFrame }, { STAGES, CRITERIA, createStageMatch, createSpotter }, { CASES }] = mods;
+const LIMIT = 3, PRE = 4 * TICK_HZ, POST = 4 * TICK_HZ;
+const sv = $('sv'); sv.innerHTML = pitchSvg() + '<g id="act"></g>';
+let zoom = true, vx = 0, vy = 0, m, prev, cur, acc = 0, playing = false, found = null, ahead = null, used = 0;
+for (const [id, c] of Object.entries(CRITERIA)) $('crit').append(new Option(c.name, id));
+STAGES.forEach((s, i) => $('stg').append(new Option(s.name, i))); $('stg').value = 2; $('crit').value = 'C';
+for (let s = 9100; s < 9160; s++) $('seed').append(new Option(s, s));
+CASES.forEach((c, i) => $('ex').append(new Option(c.label, i)));
+const clock = (t) => `${String(Math.floor(t / TICK_HZ / 60)).padStart(2, '0')}:${String(Math.floor(t / TICK_HZ) % 60).padStart(2, '0')}`;
+const show = () => { prev = cur = frame(m, -1); acc = 0; };
+// 先に計算する側（画面には出さない）。次の認定まで進める
+function seek(critId, only) {
+  const t0 = performance.now();
+  while (ahead.m.N[I.PHASE] !== PHASE.END) {
+    if (ahead.m.t % (2 * TICK_HZ) === 0) { ahead.ring.push(snapshot(ahead.m)); if (ahead.ring.length > 12) ahead.ring.shift(); }
+    stepMatch(ahead.m);
+    const s = ahead.sp.step(ahead.m);
+    if (s && (only ? s.shot === only : CRITERIA[critId].ok(s))) {
+      const pre = [...ahead.ring].reverse().find((x) => x.t <= s.start - PRE) || ahead.ring[0];
+      let goal = 0; const end = s.shot + POST, probe = snapshot(ahead.m);
+      while (ahead.m.t < end && stepMatch(ahead.m)) goal = goal || (ahead.m.log.some((e) => e[0] >= s.shot && e[1] === EV.GOAL && e[2] === 0) ? 1 : 0);
+      restore(ahead.m, probe);
+      return { ...s, goal, pre, end, crit: critId, ms: performance.now() - t0 };
+    }
+  }
+  return null;
+}
+function newMatch() {
+  const seed = +$('seed').value, st = STAGES[+$('stg').value];
+  ahead = { m: createStageMatch(seed, st), sp: createSpotter(0), ring: [] };
+  m = createStageMatch(seed, st); show(); used = 0; found = null; playing = false;
+  $('banner').textContent = ''; $('info').textContent = `${CRITERIA[$('crit').value].text}\n戦術・連携の条件（理解88%・連携65%以上）: ${st.fam >= 0.88 && st.link >= 0.65 ? '満たす' : '満たさない（参考表示）'}`; ui();
+}
+const ui = () => { $('count').textContent = `認定 ${used} / ${LIMIT} 回`; $('next').disabled = used >= LIMIT; $('again').disabled = !found; };
+function play() { restore(m, found.pre); show(); playing = true; $('banner').textContent = ''; }
+function report(title) {
+  const f = found, c = CRITERIA[f.crit];
+  $('info').textContent = `${title}  ${clock(f.start)} から ${((f.shot - f.start) / TICK_HZ).toFixed(1)}秒\n${c.text}\nパス${f.passes}本（ワンタッチ${f.ot}）・${f.players.length}人・前へ${f.adv}m・外した守備${f.beaten}人・xG ${f.xg.toFixed(2)}・${f.goal ? '得点' : '得点なし'}\n端末の先読み計算: ${(f.ms / 1000).toFixed(2)}秒`;
+}
+function go(only, title) {
+  $('banner').textContent = '計算中…';
+  setTimeout(() => { const f = seek($('crit').value, only); if (!f) { $('banner').textContent = ''; $('info').textContent = 'この試合には、これ以上ありません'; return; } found = f; if (!only) used++; report(title || `${used}回目`); ui(); play(); }, 30);
+}
+$('next').onclick = () => go(0);
+$('again').onclick = play;
+$('exGo').onclick = () => { const c = CASES[+$('ex').value]; if (!c) return; $('crit').value = c.crit; $('stg').value = c.stage; $('seed').value = c.seed; newMatch(); go(c.shot, `例: ${c.label}`); };
+$('reset').onclick = newMatch; $('seed').onchange = $('crit').onchange = $('stg').onchange = newMatch;
+$('zoom').onclick = () => { zoom = !zoom; $('zoom').textContent = zoom ? '全体を見る' : '拡大して見る'; };
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing) { acc += dt; let n = 0; while (playing && acc >= DT && n++ < 20) {
+    if (!stepMatch(m) || m.t >= found.end) playing = false;
+    prev = cur; cur = frame(m, -1); acc -= DT;
+    const on = m.t >= found.start && m.t <= found.shot;
+    $('banner').className = on ? 'on' : ''; $('banner').textContent = on ? '発動中' : m.t > found.shot ? (m.log.some((e) => e[0] >= found.shot && e[1] === EV.GOAL && e[2] === 0) ? 'ゴール' : 'シュート') : '';
+  } }
+  const f = lerpFrame(prev, cur, playing ? Math.min(1, acc / DT) : 1);
+  $('act').innerHTML = actorsSvg(f, false, { sweat: false });
+  const k = Math.min(1, dt * 4); vx += (Math.max(-28, Math.min(28, f.ball[0])) - vx) * k; vy += (Math.max(-10, Math.min(10, f.ball[1])) - vy) * k;
+  sv.setAttribute('viewBox', zoom ? `${(vx - 28).toFixed(2)} ${(vy - 26).toFixed(2)} 56 52` : VIEWBOX);
+  $('score').textContent = `赤 ${cur.score[0]} - ${cur.score[1]} 青  ${clock(cur.t)}`;
+  requestAnimationFrame(loop);
+}
+newMatch(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

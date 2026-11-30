@@ -20,7 +20,7 @@ export function createScout() {
       if (!copy || src !== m || nChg !== m.input.changes.length || m.t < last || copy.t < m.t) {
         copy = createMatch(m.input);
         restore(copy, snapshot(m));
-        enableExtreme(copy, { teams: m.xt.teams, cap: m.xt.cap, base: m.xt.base, tiers: m.xt.tiers });
+        enableExtreme(copy, { teams: m.xt.teams, unlockT: m.xt.unlockT, cap: m.xt.cap, base: m.xt.base, tiers: m.xt.tiers });
         restoreExtreme(copy, snapshotExtreme(m));
         src = m; nChg = m.input.changes.length; api.resyncs++;
       }

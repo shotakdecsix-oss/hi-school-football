@@ -1,9 +1,9 @@
 // 段階3の基準と回数の上限を変えたときの比較: node tools/xtsweep.js out.jsonl（tools/xtrun.js の出力）
-// いまの認定（守備3人・xG0.06・上限3）に対して、各案の回数の分布と、追加で認定される崩しの中身を出す。段階3（熟成3）の試合だけ使う。
+// 変更前の認定（守備3人・xG0.06・上限3）に対して、各案の回数の分布と、追加で認定される崩しの中身を出す。段階3（熟成3）の試合だけ使う。
 import { readFileSync } from 'node:fs';
 const rows = readFileSync(process.argv[2], 'utf8').trim().split('\n').map(JSON.parse).filter((r) => r.stage === 4);
 const NOW = { beaten: 3, xg: 0.06, cap: 3 };
-const PLANS = [['いま', 3, 0.06, 3], ['上限5だけ', 3, 0.06, 5], ['A 2人/.05', 2, 0.05, 5], ['B 2人/.03', 2, 0.03, 5], ['C 1人/.04', 1, 0.04, 5], ['D 1人/.03', 1, 0.03, 5], ['E 0人/.05', 0, 0.05, 5]];
+const PLANS = [['変更前', 3, 0.06, 3], ['上限5だけ', 3, 0.06, 5], ['A 2人/.05', 2, 0.05, 5], ['B 2人/.03', 2, 0.03, 5], ['C 1人/.04', 1, 0.04, 5], ['D 1人/.03', 1, 0.03, 5], ['E 0人/.05', 0, 0.05, 5]];
 const pick = (r, th) => r.list.filter((s) => s.passes >= 3 && s.oneTouch >= 1 && s.beaten >= th.beaten && s.xg >= th.xg).slice(0, th.cap);
 const med = (a) => { const b = [...a].sort((x, y) => x - y); return b.length ? b[b.length >> 1] : 0; };
 const pct = (n, d) => (d ? Math.round((100 * n) / d) : 0);

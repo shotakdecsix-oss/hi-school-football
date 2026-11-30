@@ -12,22 +12,27 @@ import { TRAIT_BIT } from '../data/traits.js';
 import { COMBOS } from '../data/combos.js';
 
 export const XT_WINDOW = 12 * TICK_HZ; // 崩しの長さの上限（tick）
-export const XT_CAP = 3; // 1チーム1試合の回数の上限（早い順）
+export const XT_CAP = 3; // 1チーム1試合の回数の上限（早い順）。段階ごとの上限は XT_TIERS の cap
 export const XT_MIN_PASS = 3, XT_MIN_OT = 1;
 // 基準。T（戦術理解 fam・連携 link の平均）の段階 tier が上がるほど、守備を外す数・xG がゆるくなる。
-// base は T に届かないチーム（C だけで認定する）の基準。
+// base は T に届かないチーム（C だけで認定する）の基準。cap は、その段階のチームの回数の上限（省略は XT_CAP）。
 export const XT_BASE = { beaten: 4, xg: 0.08 };
 export const XT_TIERS = [
   { fam: 0.88, link: 0.65, beaten: 4, xg: 0.08 },
   { fam: 0.93, link: 0.75, beaten: 3, xg: 0.08 },
-  { fam: 0.97, link: 0.85, beaten: 3, xg: 0.06 },
+  { fam: 0.97, link: 0.85, beaten: 2, xg: 0.03, cap: 5 }, // SHOの決定 2026-12-01
 ];
 const GOAL_T = 5 * TICK_HZ, EPS = 1e-9;
 
-// opt = { teams: [0, 1], cap, base, tiers, all }。all = true は測定用（認定せず、流れの中の崩し→シュートを全部 m.xt.seqs に残す）
+// opt = { teams: [0, 1], unlockT: [true, true], cap, base, tiers, all }
+//   unlockT … チーム0・1の順。false のチームは T と T+C を出さず、C だけ（基準・上限も T なしと同じ）。試合の入力ではないので、
+//             再生・作り直しでも同じ値を渡すこと。省略は両チーム true。
+//   cap を渡すと全段階の上限をその値にする（試験用）。all = true は測定用（認定せず、流れの中の崩し→シュートを全部 m.xt.seqs に残す）
 export function enableExtreme(m, opt = {}) {
+  const unlockT = opt.unlockT ?? [true, true];
+  if (!Array.isArray(unlockT) || unlockT.length !== 2 || unlockT.some((v) => typeof v !== 'boolean')) throw new Error('unlockT は [チーム0, チーム1] の true/false');
   m.xt = {
-    teams: opt.teams || [0, 1], cap: opt.cap ?? XT_CAP, base: opt.base || XT_BASE, tiers: opt.tiers || XT_TIERS,
+    teams: opt.teams || [0, 1], unlockT: unlockT.slice(), cap: opt.cap ?? null, base: opt.base || XT_BASE, tiers: opt.tiers || XT_TIERS,
     events: [], hist: [[], []], seqs: opt.all ? [] : null,
   };
   return m;
@@ -107,12 +112,13 @@ function judge(m, k, hist, e) {
   const h0 = hist[a], h1 = hist[hist.length - 1], seats = [];
   for (let q = a; q < hist.length; q++) { const i = hist[q].touch; if (i >= 0 && !seats.includes(i)) seats.push(i); }
   const s = { start: h0.t, shot: e[0], passes: h1.pass - h0.pass, oneTouch: h1.ot - h0.ot, beaten: h0.ahead - h1.ahead, adv: Math.round(h1.bx - h0.bx), xg: e[4] };
-  if (x.seqs) { x.seqs.push({ k, ...s, seats, tier: teamTier(m, k, x.tiers) }); return; }
+  const tier = x.unlockT[k] ? teamTier(m, k, x.tiers) : 0;
+  if (x.seqs) { x.seqs.push({ k, ...s, seats, tier }); return; }
   if (s.passes < XT_MIN_PASS || s.oneTouch < XT_MIN_OT) return;
   let n = 0;
   for (const ev of x.events) if (ev.k === k) n++;
-  if (n >= x.cap) return;
-  const tier = teamTier(m, k, x.tiers), th = tier ? x.tiers[tier - 1] : x.base;
+  const th = tier ? x.tiers[tier - 1] : x.base;
+  if (n >= (x.cap ?? (tier ? th.cap : undefined) ?? XT_CAP)) return; // 上限は、そのシュートの時点の段階のもの
   if (s.beaten < th.beaten || s.xg < th.xg) return;
   const combos = combosAmong(m, seats);
   if (!tier && !combos.length) return;

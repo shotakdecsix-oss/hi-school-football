@@ -57,11 +57,19 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, in
   const kits = useRef(colors);
   kits.current = colors;
   const [opts, setOpts] = useState(null), [err, setErr] = useState(''), [sel, setSel] = useState(-1), [hint, setHint] = useState(true);
-  const selected = useRef(-1);
-  const selectPlayer = i => {
-    selected.current = i;
+  const targets = useRef({player: -1, chase: -1});
+  const selectTarget = i => {
+    targets.current[camRef.current] = i;
     setSel(i);
     api.current?.setSelected(i);
+  };
+  const changeCamera = id => {
+    camRef.current = id;
+    setCam(id);
+    const target = targets.current[id] ?? -1;
+    setSel(target);
+    api.current?.setCamera(id);
+    api.current?.setSelected(target);
   };
   useEffect(() => { api.current?.setLineups(roster.current.list); }, [roster.current, opts]);
   useEffect(() => { api.current?.setNameMode(nm==='holder'?'none':nm); }, [nm, opts]);
@@ -110,8 +118,8 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, in
       try {
         const [{ createView3D }, { CAMERAS, QUALITY }] = await Promise.all([import('../render/view3d.js'), import('../render/theme3d.js')]);
         if (dead) return;
-        view = createView3D(cv, { quality: q, camera: camRef.current, kits: kits.current, lineups: roster.current.list, tick: feed.current.last.t, pickPlayerCameraOnly: true, onPlayerTap: () => { pickAt.current = performance.now(); }, onPick: selectPlayer, onGoal: () => setGoal(true), onReplay: on => { setRp(on); cb.current?.(on); }, onLost: () => setErr('3Dの描画が中断されました。復帰を待っています（戻らなければ2Dに切り替えてください）'), onRestored: () => setErr('') });
-        if (camRef.current === 'player') view.setSelected(selected.current);
+        view = createView3D(cv, { quality: q, camera: camRef.current, kits: kits.current, lineups: roster.current.list, tick: feed.current.last.t, pickCameraTargetOnly: true, onPlayerTap: () => { pickAt.current = performance.now(); }, onPick: selectTarget, onGoal: () => setGoal(true), onReplay: on => { setRp(on); cb.current?.(on); }, onLost: () => setErr('3Dの描画が中断されました。復帰を待っています（戻らなければ2Dに切り替えてください）'), onRestored: () => setErr('') });
+        view.setSelected(targets.current[camRef.current] ?? -1);
         api.current = view; window.view3d = view; // 確認用
         setOpts({ cams: CAMERAS.map(c => [c.id, c.name]), quals: QUALITY.map(x => x.name) });
         let last = performance.now(), buffered = null;
@@ -133,11 +141,12 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, in
   const who = i => { const p = players?.[Math.floor(i / 11)]?.[i % 11]; return p ? `${i < 11 ? '自校' : '相手'} ${p.no} ${p.name}` : `${i}`; };
   return html`<div class="pitch3d" ref=${box}></div>
     <div class="pitch3d-tools">${opts ? html`
-      <select aria-label="カメラ" value=${cam} onChange=${e => { const v = e.currentTarget.value; camRef.current = v; setCam(v); api.current?.setCamera(v); api.current?.setSelected(v === 'player' ? selected.current : -1); }}>${opts.cams.map(([id, name]) => html`<option value=${id}>${name}</option>`)}</select>
-      ${cam === 'player' && !rp ? html`<select aria-label="目線の選手" value=${sel} onChange=${e => selectPlayer(+e.currentTarget.value)}>
+      <select aria-label="カメラ" value=${cam} onChange=${e => changeCamera(e.currentTarget.value)}>${opts.cams.map(([id, name]) => html`<option value=${id}>${name}</option>`)}</select>
+      ${cam === 'player' && !rp ? html`<select aria-label="目線の選手" value=${sel} onChange=${e => selectTarget(+e.currentTarget.value)}>
         <option value="-1">ボール保持者</option>
         ${players?.flatMap((team, side) => team.map((p, slot) => p ? html`<option value=${side * 11 + slot}>${who(side * 11 + slot)}</option>` : null))}
       </select>` : null}
+      ${cam === 'chase' && sel >= 0 && !rp ? html`<button aria-label="追従を解除" onClick=${() => selectTarget(-1)}>追従: ${who(sel)} ✕</button>` : null}
       <button aria-expanded=${panel} aria-controls="pitch3d-panel" onClick=${() => setPanel(v => !v)}>⚙ 表示設定</button>
       ${rp ? html`<button onClick=${() => api.current?.stopReplay()}>リプレイ中 ▶| スキップ</button>` : goal ? html`<button onClick=${() => api.current?.startReplay()}>⏪ ゴールをもう一度</button>` : null}` : null}</div>
     ${opts && panel ? html`<div class="pitch3d-panel" id="pitch3d-panel" role="group" aria-label="表示設定">

@@ -377,7 +377,7 @@ export function createView3D(canvas, opt = {}) {
   function choose(best) {
     if (best < 0) return;
     opt.onPlayerTap?.();
-    if (opt.pickPlayerCameraOnly && (st.cam !== 'player' || st.rp)) return;
+    if (opt.pickCameraTargetOnly && (st.rp || (st.cam !== 'player' && st.cam !== 'chase'))) return;
     st.sel = best === st.sel ? -1 : best;
     opt.onPick?.(st.sel);
   }
@@ -413,10 +413,13 @@ export function createView3D(canvas, opt = {}) {
     p.head.rotation.set(0, -p.hy - p.chest.rotation.y * 0.8, -nod + 0.5 * p.lean);
   }
   const shotBall = new T.Vector3(), shoulder = new T.Vector3(), elbow = new T.Vector3(), finger = new T.Vector3();
+  const handWorld = (arm, joint, length) => JT >= 2
+    ? joint.localToWorld(finger.set(0.004, -length, 0))
+    : arm.localToWorld(finger.set(0.004, -DIM.upArm - length, 0)); // 低・中画質の前腕は上腕と一体
   function armNearShot(arm, joint) {
     arm.getWorldPosition(shoulder);
     joint.getWorldPosition(elbow);
-    joint.localToWorld(finger.set(0.004, -0.36, 0)); // 手のメッシュの先端（looks.js）
+    handWorld(arm, joint, 0.36); // 手のメッシュの先端（looks.js）
     const clearanceSq = (BR + 0.20) ** 2; // 腕の厚みと球との隙間
     return armDistanceSq(shotBall, shoulder, elbow) < clearanceSq || armDistanceSq(shotBall, elbow, finger) < clearanceSq;
   }
@@ -571,7 +574,8 @@ export function createView3D(canvas, opt = {}) {
     if (gi !== 0 && gi !== 11) return null;
     const g = pl[gi], q = g.pose, o = q?.plan;
     if (o?.outcome?.[1] !== EV.SAVE || tick < o.outcome[0] || !o.lateral || !q.last) return null;
-    const hand = (o.sg > 0 ? g.elbR : g.elbL).localToWorld(finger.set(0.004, -0.31, 0)), w = q.last.a;
+    const hand = o.sg > 0 ? handWorld(g.armR, g.elbR, 0.31) : handWorld(g.armL, g.elbL, 0.31);
+    const w = q.last.a;
     return [lerp(bx, hand.x, w), lerp(bh, hand.y - BR, w), lerp(bz, hand.z, w)];
   };
   const gkOwnGoal = (e, nowT) => { // シュートの記録がないゴール（オウンゴールなど）: 入る少し前に、球の通り道へ反応する
@@ -778,7 +782,7 @@ export function createView3D(canvas, opt = {}) {
     const holder = u >= 1 ? cur.own : prev.own;
     markR.visible = holder >= 0;
     if (markR.visible) markR.position.set(pl[holder].x, 0.05, pl[holder].z);
-    pickR.visible = st.sel >= 0 && (!opt.pickPlayerCameraOnly || (st.cam === 'player' && !st.rp));
+    pickR.visible = st.sel >= 0 && (!opt.pickCameraTargetOnly || !st.rp);
     if (pickR.visible) pickR.position.set(pl[st.sel].x, 0.05, pl[st.sel].z);
     // カメラ
     const kk = st.snap ? 1 : 1 - Math.exp(-sdt / 0.35);

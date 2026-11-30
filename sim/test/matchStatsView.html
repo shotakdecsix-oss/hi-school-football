@@ -37,6 +37,17 @@ try{
   change(picker,'4');await until(()=>view.getFocus()===4);
   change(select('カメラ'),'high');await until(()=>!select('目線の選手'));
   if(view.getSelected()!==-1)throw Error('目線以外のカメラで選手の選択が残っている');
+  change(select('カメラ'),'chase');await wait(1200);
+  const canvas=document.querySelector('.pitch3d-canvas');
+  const point=Array.from({length:22},(_,i)=>view.screenOf(i)).find(([x,y])=>document.elementFromPoint(x,y)===canvas);
+  if(!point)throw Error('追従カメラから見える選手がいない');
+  const tap={bubbles:true,isPrimary:true,pointerType:'touch',pointerId:7,clientX:point[0],clientY:point[1]};
+  canvas.dispatchEvent(new PointerEvent('pointerdown',tap));
+  canvas.dispatchEvent(new PointerEvent('pointerup',tap));
+  const clearChase=()=>document.querySelector('button[aria-label="追従を解除"]');
+  await until(()=>clearChase(),30);
+  if(select('目線の選手')||view.getSelected()<0)throw Error('追従先と目線の選択が混ざっている');
+  clearChase().click();await until(()=>!clearChase(),30);
   change(select('カメラ'),'player');await until(()=>select('目線の選手')?.value==='4');
   change(select('目線の選手'),'-1');
   if(view.getSelected()!==-1)throw Error('保持者に戻せない');

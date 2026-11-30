@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>先読み版エクストリーム（試作）</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0a1a13; color: #e6edf3; font: 13px/1.4 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+  #stage { position: fixed; left: 0; right: 0; top: calc(48px + env(safe-area-inset-top)); height: calc(56% - 48px); }
+  #stage svg { width: 100%; height: 100%; display: block; }
+  #top { position: fixed; left: 0; right: 0; top: 0; padding: calc(6px + env(safe-area-inset-top)) 10px 6px; pointer-events: none; text-shadow: 0 1px 3px #000; }
+  #score { font-size: 17px; font-weight: 700; }
+  #banner { position: fixed; left: 0; right: 0; top: calc(52px + env(safe-area-inset-top)); text-align: center; font-size: 26px; font-weight: 700; text-shadow: 0 2px 6px #000; pointer-events: none; }
+  #banner.on { color: #ffd60a; }
+  #ui { position: fixed; left: 0; right: 0; top: 56%; bottom: 0; overflow-y: auto; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 6px; }
+  .row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  button, select { font: inherit; color: inherit; background: rgba(33,38,45,.94); border: 1px solid #3d444d; border-radius: 6px; padding: 7px 10px; min-height: 36px; }
+  button.on { background: #1f6feb; border-color: #58a6ff; }
+  button:disabled { opacity: .4; }
+  #info { font-size: 12px; white-space: pre-wrap; order: 5; }
+  #next { flex: 1; font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="stage"><svg id="sv"></svg></div>
+<div id="top"><div id="score"></div><div id="count"></div></div>
+<div id="banner"></div>
+<div id="ui">
+  <div id="info">「次の発動へ」を押すと、試合を先へ進めながら手順を探します。</div>
+  <div class="row"><button id="next">次の発動へ</button></div>
+  <div class="row"><button id="vPlan" disabled>手順ありで見る</button><button id="vNormal" disabled>同じ局面を通常で見る</button></div>
+  <div class="row"><select id="ex"></select><button id="exGo">例を見る</button></div>
+  <div class="row"><span>能力差</span><select id="diff"><option value="0">0</option><option value="2">赤が−2</option></select><span>シード</span><select id="seed"></select><button id="reset">最初から</button></div>
+  <div class="row"><button id="zoom">全体を見る</button></div>
+</div>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const fail = (e) => { document.body.insertAdjacentHTML('beforeend', '<pre style="position:fixed;inset:0;z-index:9;background:#000;color:#f85149;padding:12px;white-space:pre-wrap">エラー: ' + (e && (e.message || e)) + '</pre>'); };
+let mods;
+try { mods = await Promise.all(['../engine/match.js', '../engine/consts.js', '../render/view2d.js', './xcore.js', './xinput.js', './xcases.js'].map((p) => import(p))); } catch (e) { fail(e); throw e; }
+const [{ createMatch, stepMatch, frame, restore }, { I, DT, TICK_HZ }, { VIEWBOX, pitchSvg, actorsSvg, lerpFrame }, { makePlan, deviated }, { diffInput }, { CASES }] = mods;
+const LIMIT = 3, POST = 5 * TICK_HZ;
+
+const sv = $('sv'); sv.innerHTML = pitchSvg() + '<g id="act"></g>';
+let zoom = true, vx = 0, vy = 0;
+const NAMES = { 1: 'シュート', 2: 'パス', 3: '浮き球', 4: '運ぶ' };
+let m, prev, cur, acc = 0, playing = false, official = null, used = 0, found = null, mode = '', stopAt = 0, worker = null, log = [], busy = false;
+
+for (let s = 9000; s < 9020; s++) $('seed').append(new Option(s, s));
+CASES.forEach((c, i) => $('ex').append(new Option(c.label, i)));
+const clock = (t) => `${String(Math.floor(t / TICK_HZ / 60)).padStart(2, '0')}:${String(Math.floor(t / TICK_HZ) % 60).padStart(2, '0')}`;
+const show = () => { prev = cur = frame(m, -1); acc = 0; };
+const buttons = () => { $('next').disabled = busy || used >= LIMIT; $('exGo').disabled = busy; $('vPlan').disabled = $('vNormal').disabled = busy || !found; $('count').textContent = `発動 ${used} / ${LIMIT} 回`; $('vPlan').classList.toggle('on', mode === 'plan'); $('vNormal').classList.toggle('on', mode === 'normal'); };
+
+function reset() {
+  if (worker) worker.terminate();
+  worker = null; busy = false; playing = false; used = 0; found = null; mode = ''; official = null; log = [];
+  m = createMatch(diffInput(+$('seed').value, +$('diff').value, 0)); show();
+  $('banner').textContent = ''; $('info').textContent = '「次の発動へ」を押すと、試合を先へ進めながら手順を探します。'; buttons();
+}
+function ask(msg, onFound) {
+  if (worker) worker.terminate();
+  busy = true; playing = false; mode = ''; found = null; buttons();
+  $('banner').className = ''; $('banner').textContent = '探索中…';
+  const w0 = performance.now();
+  worker = new Worker(new URL('./xworker.js', import.meta.url), { type: 'module' });
+  worker.onerror = (e) => fail(e.message || '探索用のスレッドを開始できません');
+  worker.onmessage = ({ data: d }) => {
+    if (d.type === 'progress') { $('info').textContent = `探索中: ${d.tried}局面目まで手順なし（試合 ${clock(d.t)}）\n探索時間の合計 ${(d.total / 1000).toFixed(1)}秒`; return; }
+    busy = false; $('banner').textContent = '';
+    if (d.type === 'none') { $('info').textContent = `この先に手順は見つかりませんでした（${d.tried}局面・${(d.total / 1000).toFixed(1)}秒）`; buttons(); return; }
+    found = d; found.wall = performance.now() - w0; onFound(d); play('plan');
+  };
+  worker.postMessage(msg);
+}
+const result = (x) => x.r.shot ? `シュート（xG ${x.r.xg.toFixed(2)}${x.r.full ? '・手順どおり' : x === found.plan ? '・途中で手順が外れた' : ''}）` : x.r.lost ? '奪われた' : 'シュートに届かず';
+function report(title) {
+  const d = found;
+  $('info').textContent = `${title}  試合 ${clock(d.S0.t)}\n手順: ${d.steps.map((s) => (s.bt === 1 ? NAMES[1] : `${(s.actor % 11) + 1}番→${s.bt === 4 ? '' : (s.bj % 11) + 1 + '番へ'}${NAMES[s.bt]}`)).join(' / ')}\n結果 手順あり: ${result(d.plan)}\n同じ局面の通常: ${result(d.normal)}\n端末の探索時間: この局面 ${(d.ms / 1000).toFixed(2)}秒／${d.tried}局面の合計 ${(d.total / 1000).toFixed(1)}秒（待ち ${(d.wall / 1000).toFixed(1)}秒）`;
+}
+// 発動の約4秒前から再生する（発動の瞬間は探索したのと同じ状態を読み込む）
+function play(which) {
+  const d = found; mode = which;
+  m = createMatch(diffInput(d.seed, d.diff, 0)); restore(m, d.pre); show();
+  stopAt = (which === 'plan' ? d.plan : d.normal).end.t + POST;
+  playing = true; $('banner').textContent = ''; buttons();
+}
+function tick() {
+  const d = found;
+  if (m.t === d.S0.t) { restore(m, d.S0); m.plan = mode === 'plan' ? makePlan(0, d.steps) : null; }
+  const ok = stepMatch(m);
+  if (m.plan && (deviated(m, 0, m.plan) || m.t >= (d.plan.end.t))) m.plan = null; // 外れた・終わった
+  const on = mode === 'plan' && m.plan && m.t > d.S0.t;
+  $('banner').className = on ? 'on' : ''; $('banner').textContent = on ? '発動中' : m.t >= (mode === 'plan' ? d.plan : d.normal).end.t ? result(mode === 'plan' ? d.plan : d.normal) : '';
+  if (!ok || m.t >= stopAt) playing = false;
+}
+
+$('next').onclick = () => {
+  const seed = +$('seed').value, diff = +$('diff').value;
+  ask({ seed, diff, state: official }, (d) => { d.seed = seed; d.diff = diff; used++; official = d.plan.end; report(`${used}回目の発動`); });
+};
+$('exGo').onclick = () => {
+  const c = CASES[+$('ex').value]; if (!c) return;
+  reset();
+  ask({ seed: c.seed, diff: c.diff, at: c.t }, (d) => { d.seed = c.seed; d.diff = c.diff; report(`例: ${c.label}`); });
+};
+$('vPlan').onclick = () => play('plan');
+$('vNormal').onclick = () => play('normal');
+$('reset').onclick = reset; $('seed').onchange = $('diff').onchange = reset;
+$('zoom').onclick = () => { zoom = !zoom; $('zoom').textContent = zoom ? '全体を見る' : '拡大して見る'; };
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing) { acc += dt; let n = 0; while (playing && acc >= DT && n++ < 20) { tick(); prev = cur; cur = frame(m, -1); acc -= DT; } }
+  const f = lerpFrame(prev, cur, playing ? Math.min(1, acc / DT) : 1);
+  $('act').innerHTML = actorsSvg(f, false, { sweat: false });
+  const k = Math.min(1, dt * 4); vx += (Math.max(-28, Math.min(28, f.ball[0])) - vx) * k; vy += (Math.max(-10, Math.min(10, f.ball[1])) - vy) * k;
+  sv.setAttribute('viewBox', zoom ? `${(vx - 28).toFixed(2)} ${(vy - 26).toFixed(2)} 56 52` : VIEWBOX);
+  const sec = Math.floor(cur.t / TICK_HZ);
+  $('score').textContent = `赤 ${cur.score[0]} - ${cur.score[1]} 青  ${clock(sec * TICK_HZ)}`;
+  requestAnimationFrame(loop);
+}
+reset(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

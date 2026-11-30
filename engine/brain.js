@@ -455,7 +455,7 @@ function followNeighbors(m, k, dir, att, bx, by) {
 }
 
 // 士気（v30）: 負けているとき（1点差で 1・2点差以上で 2）、チームの統率に応じて走りの強さが変わる（同点・勝ちでは 1）
-function morale(m, k) {
+export function morale(m, k) {
   const def = m.N[I.SCORE + 1 - k] - m.N[I.SCORE + k];
   return def > 0 ? clamp(1 + K_LD_M * m.ldm[k] * (def > 2 ? 2 : def), 0.8, 1.2) : 1;
 }

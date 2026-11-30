@@ -9,6 +9,9 @@ import { hash4, f4, normal4, Stream } from '../engine/core/rng.js';
 import { enableCues, drainCues, CUE, RESC } from '../engine/cue.js';
 import { createMatch, stepMatch, run, snapshot, restore, snapshotToJSON, digestMatch, winner, staminaOf, frame, setTactics, setZones, setInjurySub, injurySubCheck } from '../engine/match.js';
 import { enableStats, getStats, snapshotStats, restoreStats } from '../engine/stats.js';
+import { enableExtreme, snapshotExtreme, restoreExtreme, teamTier, XT_WINDOW, XT_BASE, XT_TIERS } from '../engine/extreme.js';
+import { createScout, XT_LEAD } from '../engine/extremeScout.js';
+import { COMBOS } from '../data/combos.js';
 import { predictBall, touches, takerReady } from '../engine/brain.js';
 import { markTouch, goalCredit } from '../engine/touchlog.js';
 import { selfCheck } from '../engine/selfcheck.js';
@@ -2365,6 +2368,140 @@ await test('stats: 統計の保存→復元（試合の保存と一緒に）が�
   const bare = createMatch(input); enableStats(bare); restore(bare, sm); run(bare); // 統計を戻さずに続けると、復元以後の分だけ（通しとは違う）
   assert.notDeepEqual(getStats(bare), D, '統計を戻さなければ通しと違う（保存が要る）');
   const off = createMatch(input); restore(off, sm); run(off); assert.equal(digestMatch(off), digestMatch(a), '統計なしでも試合は同じ');
+});
+
+// ── 連携の認定（engine/extreme.js）。試合の結果は変えない ──
+const XT_IDS = [...new Set(COMBOS.flatMap((c) => [c.a, c.b]))];
+const xtInput = (seed, { fam = 0.98, link = 0.9, traits = true, changes = [] } = {}) => {
+  const inp = sampleInput(seed, { ...OPT, abilHome: 11, abilAway: 10, rules: { half: 20, et: 0, pk: false, ko: false, subs: 5, subTimes: 3 }, changes });
+  for (const T of inp.teams) {
+    const all = [...T.players, ...(T.bench || [])];
+    for (const p of all) p.fam = fam;
+    T.link = []; for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++) T.link.push([all[a].id, all[b].id, link]);
+    if (traits) T.players.slice(1).forEach((p, n) => { p.traits = [XT_IDS[(2 * n) % XT_IDS.length], XT_IDS[(2 * n + 1) % XT_IDS.length]]; });
+  }
+  return inp;
+};
+// 場面が多く出るように、守備を外す数・xG の条件を外した基準（試験用）
+const XT_LOOSE = { base: { beaten: 0, xg: 0 }, tiers: XT_TIERS.map((t) => ({ ...t, beaten: 0, xg: 0 })), cap: 99 };
+const xtRun = (inp, opt) => { const m = enableExtreme(createMatch(inp), opt); run(m); return m; };
+const XT_SEEDS = [1, 2, 3, 4];
+
+await test('xt: 認定は試合の結果を変えない・同じ入力で同じ認定・場面の形（12秒以内・必ずシュート・パス3本以上・ワンタッチ1以上・回数の上限）', () => {
+  assert.equal(COMBOS.length, 15); assert.ok(COMBOS.every((c, n) => c.id === n + 1 && TRAITS.some((t) => t.id === c.a) && TRAITS.some((t) => t.id === c.b)), '組の表');
+  assert.ok(TRAITS.length <= 31 && TRAITS[14].id === 'body_block' && TRAITS[15].id === 'playmaker', '特性のビットは後ろに足す');
+  let total = 0, loose = 0;
+  for (const s of XT_SEEDS) {
+    const inp = xtInput(s), off = createMatch(inp); run(off);
+    const a = xtRun(inp), b = xtRun(inp), c = xtRun(inp, XT_LOOSE);
+    assert.equal(digestMatch(a), digestMatch(off), '認定の有無で試合が同じ'); assert.equal(digestMatch(c), digestMatch(off));
+    assert.deepEqual(a.log, off.log); assert.deepEqual(a.xt.events, b.xt.events, '同じ入力は同じ認定');
+    for (const m of [a, c]) for (const e of m.xt.events) {
+      assert.ok(e.start < e.shot && e.shot - e.start < XT_WINDOW, '長さ');
+      assert.ok(m.log.some((l) => l[0] === e.shot && l[1] === EV.SHOT && l[2] === e.k && l[7] === 0), '必ず流れの中のシュート');
+      assert.ok(e.passes >= 3 && e.oneTouch >= 1 && e.players.length >= 2 && ['T', 'C', 'TC'].includes(e.kind));
+      assert.equal(e.kind.includes('C'), e.combos.length > 0); assert.equal(e.kind.includes('T'), e.tier > 0);
+      assert.equal(e.goal, m.log.some((l) => l[1] === EV.GOAL && l[2] === e.k && l[0] >= e.shot && l[0] < e.shot + 100), '得点の印');
+    }
+    for (const k of [0, 1]) assert.ok(a.xt.events.filter((e) => e.k === k).length <= 3, '1チーム3回まで');
+    total += a.xt.events.length; loose += c.xt.events.length;
+  }
+  assert.ok(loose > 10 && loose >= total, `場面が出る（基準 ${total}・条件なし ${loose}）`);
+  return `${XT_SEEDS.length}試合: 認定 ${total}・条件なし ${loose}`;
+});
+
+await test('xt: 条件の段階 — 戦術理解・連携が低く組も無ければ認定なし・高ければ T・低くても組があれば C・退場で11人を欠くと T なし', () => {
+  const count = (o) => { const kinds = { T: 0, C: 0, TC: 0 }; let tiers = new Set(); for (const s of XT_SEEDS) for (const e of xtRun(xtInput(s, o), XT_LOOSE).xt.events) { kinds[e.kind]++; tiers.add(e.tier); } return { kinds, tiers }; };
+  const none = count({ fam: 0.5, link: 0, traits: false }); assert.deepEqual(none.kinds, { T: 0, C: 0, TC: 0 });
+  const t = count({ traits: false }); assert.ok(t.kinds.T > 0 && t.kinds.C === 0 && t.kinds.TC === 0 && t.tiers.has(3), 'T だけ');
+  const c = count({ fam: 0.5, link: 0 }); assert.ok(c.kinds.C > 0 && c.kinds.T === 0 && c.kinds.TC === 0, 'C だけ');
+  const tc = count({}); assert.ok(tc.kinds.TC > 0 && tc.kinds.C === 0, 'T と C');
+  for (const [fam, link, tier] of [[0.87, 0.9, 0], [0.88, 0.65, 1], [0.93, 0.75, 2], [0.97, 0.85, 3], [1, 0.64, 0]]) {
+    const m = createMatch(xtInput(1, { fam, link })); assert.equal(teamTier(m, 0), tier, `段階 ${fam}/${link}`);
+    m.N[I.CARD + 5] = 2; assert.equal(teamTier(m, 0), 0, '10人');
+  }
+  assert.ok(XT_TIERS.every((x, n) => n === 0 || (x.beaten <= XT_TIERS[n - 1].beaten && x.xg <= XT_TIERS[n - 1].xg && x.fam > XT_TIERS[n - 1].fam)) && XT_TIERS[0].beaten === XT_BASE.beaten, '段階が上がるほどゆるい');
+});
+
+await test('xt: 保存→復元（JSON経由）で認定が通しと一致。同じ試合を巻き戻しても二重にならない', () => {
+  for (const s of XT_SEEDS) {
+    const inp = xtInput(s), a = xtRun(inp, XT_LOOSE), mid = a.xt.events.length ? a.xt.events[a.xt.events.length >> 1].shot - 30 : 5000; // 場面の途中で保存する
+    const b = enableExtreme(createMatch(inp), XT_LOOSE); run(b, mid);
+    const sm = JSON.parse(JSON.stringify(snapshotToJSON(snapshot(b)))), sx = JSON.parse(JSON.stringify(snapshotExtreme(b)));
+    const c = enableExtreme(createMatch(inp), XT_LOOSE); restore(c, sm); restoreExtreme(c, sx); run(c);
+    assert.deepEqual(c.xt.events, a.xt.events, '途中の保存→復元');
+    const back = snapshot(b), bx = snapshotExtreme(b); run(b, mid + 3000); restore(b, back); restoreExtreme(b, bx); run(b);
+    assert.deepEqual(b.xt.events, a.xt.events, '巻き戻して進め直す');
+  }
+});
+
+// 表示のまねをする: 毎回 先読み→場面を記録→ step(m) だけ進める。指示変更・交代は発動中なら場面のあとに反映する
+function xtWatch(seed, { changesEvery = 0, subs = false, jump = false } = {}) {
+  let m = enableExtreme(createMatch(xtInput(seed)), XT_LOOSE);
+  const scout = createScout(), seen = new Map(), pending = [];
+  let asked = -1; // 同じ tick で依頼を二度積まない
+  let held = 0, applied = 0, nTac = 0, nSub = 0;
+  while (m.N[I.PHASE] !== PHASE.END) {
+    scout.update(m);
+    const sc = scout.scene(m, [0, 1]);
+    for (const e of m.xt.events) assert.ok(e.shot < m.t, '表示する試合には未来の認定が混ざらない');
+    if (sc) seen.set(m.t, sc);
+    if (changesEvery && m.t !== asked && m.t < 40000) {
+      if (m.t % changesEvery === 7) { pending.push(++nTac % 2 ? 'tac' : subs && nSub < 3 ? 'sub' : 'tac'); asked = m.t; }
+      else if (sc && m.t === sc.start + 20) { pending.push('tac'); asked = m.t; } // 場面の中ほどでも指示を出す
+    }
+    if (pending.length) {
+      if (scout.holdUntil(m) > m.t) held++;
+      else {
+        const what = pending.shift(); applied++;
+        if (what === 'tac') setTactics(m, 0, normTactics(applied % 2 ? { tempo: 1, line: 1 } : { tempo: -1, line: -1 }));
+        else { // sim の MatchSession.substitute と同じ作り直し
+          const next = structuredClone(m.input), s = snapshot(m), x = snapshotExtreme(m); next.changes.push({ t: s.t + 1, k: 0, type: 'sub', slot: 6 + nSub, bench: 1 + nSub }); nSub++;
+          m = enableExtreme(createMatch(next), XT_LOOSE); restore(m, s); restoreExtreme(m, x);
+        }
+        continue; // 変えたあと、もう一度先読みしてから進む
+      }
+    }
+    const n = jump && !sc && !scout.scene(m) && m.t % 9000 < 60 ? 3000 : 1; // 早送り（先読みを呼ばずに飛ばす）
+    for (let q = 0; q < n && stepMatch(m); q++);
+  }
+  return { m, seen, held, applied, scout };
+}
+const xtShown = ({ m, seen }, skipped) => {
+  // 出した「発動中」は、必ずそのシュートで認定される。認定は始まりからシュートまで出ていた（早送りで飛ばした分を除く）
+  for (const [t, sc] of seen) assert.ok(m.xt.events.some((e) => e.k === sc.k && e.start === sc.start && e.shot === sc.shot), `出した場面が認定される（${t}）`);
+  let full = 0;
+  for (const e of m.xt.events) {
+    let n = 0; for (let t = e.start; t <= e.shot; t++) { const x = seen.get(t); if (x && x.k === e.k && x.start === e.start && x.shot === e.shot) n++; }
+    if (n === e.shot - e.start + 1) full++; else assert.ok(skipped, `始まりから出ていない（${e.start}-${e.shot}: ${n}）`);
+  }
+  return full;
+};
+
+await test('xt-scout: 先読みで始まりの時点から「発動中」を出せる（結果は同じ・出した場面は必ずシュートで終わる）。早送りでも認定は同じ', () => {
+  assert.ok(XT_LEAD > XT_WINDOW);
+  let n = 0, full = 0, ff = 0;
+  for (const s of XT_SEEDS.slice(0, 3)) {
+    const ref = xtRun(xtInput(s), XT_LOOSE), a = xtWatch(s);
+    assert.equal(digestMatch(a.m), digestMatch(ref)); assert.deepEqual(a.m.xt.events, ref.xt.events); assert.equal(a.scout.resyncs, 1, '作り直しは最初の1回');
+    full += xtShown(a, false); n += ref.xt.events.length;
+    const b = xtWatch(s, { jump: true }); assert.equal(digestMatch(b.m), digestMatch(ref)); assert.deepEqual(b.m.xt.events, ref.xt.events, '早送り'); xtShown(b, true); ff += b.scout.resyncs;
+  }
+  assert.ok(n > 5 && full === n, `全部の場面が始まりから出る（${full}/${n}）`);
+  return `場面 ${n}件すべて始まりから表示・早送りの作り直し ${ff}回`;
+});
+
+await test('xt-change: 指示変更・交代（発動中は場面のあとに反映）— 出した場面は取り消されない・記録の再生で試合も認定も一致', () => {
+  let n = 0, held = 0, applied = 0, subbed = 0;
+  for (const s of XT_SEEDS.slice(0, 3)) {
+    const a = xtWatch(s, { changesEvery: 1900, subs: true });
+    n += xtShown(a, false); held += a.held; applied += a.applied;
+    subbed += a.m.log.filter((e) => e[1] === EV.SUB && e[5]).length;
+    const r = xtRun(structuredClone(a.m.input), XT_LOOSE);
+    assert.equal(digestMatch(r), digestMatch(a.m), '再生で試合が一致'); assert.deepEqual(r.xt.events, a.m.xt.events, '再生で認定が一致');
+  }
+  assert.ok(n > 3 && held > 0 && applied > 20 && subbed > 0, `場面 ${n}・待った ${held}tick・反映 ${applied}回・交代 ${subbed}`);
+  return `場面 ${n}件・反映 ${applied}回（発動中で待った ${held}tick）・交代 ${subbed}回`;
 });
 
 console.log(`\n層ごとの時間: quick ${ran.quick}件 ${secs.quick.toFixed(0)}秒 ／ effects ${ran.effects}件 ${secs.effects.toFixed(0)}秒`);

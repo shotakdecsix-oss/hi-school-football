@@ -18,7 +18,8 @@ import { AB, NAB, abVec, effVec } from '../engine/abil.js';
 import { sampleInput } from '../engine/sample.js';
 import { stepBall } from '../engine/ball.js';
 import { FULL_TICKS, HALF_TICKS, HL, HW, NP, I, PHASE, EV, F_B, F_R, F_STA, F_PASS, F_LEN, F_LEN_P, F_FACE, F_SCN, N_LS, N_LEN, NEVER_SEEN, BALL_R, PRED_N, PRED_TICKS, DT, PA_D, PA_HW, SP, ST, ST_N, ACT, dirOf } from '../engine/consts.js';
-import { K_TR_LF, K_TR_FK } from '../engine/geom.js';
+import { K_TR_LF, K_TR_FK, K_LUNGE, R_CTRL } from '../engine/geom.js';
+import { looseTouch } from '../engine/brain.js';
 import { decide, lureOf, offsideLine, lobSafe, aerialP, setOffsideMask } from '../engine/decide.js';
 import { seeAt, seeAll, senseAt, memOf, blindOf, fovOf, lagOf, look, refreshFace } from '../engine/percept.js';
 import { TACTICS, normTactics } from '../data/tactics.js';
@@ -1833,6 +1834,28 @@ await test('mind: 気質の特性（v38）— 特性が無ければ従来と同�
   assert.equal(digestMatch(A), d1, '気質の入った試合の保存→復元→再開が通しと一致');
   return `大舞台 強 ${(hi.ab[3 * NAB + AB.PAS] - base).toFixed(2)}・弱 ${(lo.ab[3 * NAB + AB.PAS] - base).toFixed(2)}`;
 });
+await test('lunge: 追う守備（CHASE）だけ相手のパスへの足の届く範囲が K_LUNGE 広がる（マーク役・味方のパス・シュートには効かない）', () => {
+  // 守備 D を、パスの通り道から R_CTRL×rdK + K_LUNGE/2 の所に置く（CHASE なら届き、それ以外は届かない）
+  const run = (act, passTeam, shotTeam) => {
+    const m = mk(31); const { F, N } = m;
+    const d = 11 + 5; // チーム1の外野手
+    const k = m.team[d], other = 1 - k;
+    const dist = R_CTRL * m.rdK[d] + K_LUNGE / 2;
+    for (let i = 0; i < NP; i++) { m.px[i] = (i < 11 ? -40 : 40) + (i % 11) * 2; m.py[i] = 28; m.cd[i] = 0; m.act[i] = ACT.MARK; } // 全員を遠くへ
+    m.px[d] = 0; m.py[d] = dist; m.act[d] = act;
+    F[F_B + 6] = -3; F[F_B + 7] = 0; F[F_B] = 3; F[F_B + 1] = 0; F[F_B + 2] = 0.2; F[F_B + 3] = 13; F[F_B + 4] = 0; F[F_B + 5] = 0;
+    N[I.LOCK] = 0; N[I.LAST] = -1; N[I.SHOTK] = shotTeam === null ? -1 : shotTeam;
+    N[I.RECV] = passTeam === null ? -1 : 5; N[I.PASSK] = passTeam === null ? -1 : passTeam;
+    looseTouch(m);
+    return N[I.LAST] === d;
+  };
+  const k1 = 1, k0 = 0;
+  assert.ok(run(ACT.CHASE, k0, null), 'CHASE の守備は 範囲+K_LUNGE/2 のパスに届く');
+  assert.ok(!run(ACT.MARK, k0, null), 'マーク役は届かない');
+  assert.ok(!run(ACT.CHASE, k1, null), '味方のパス（同じチームが蹴った）には上乗せが効かない');
+  assert.ok(!run(ACT.CHASE, null, k0) , 'シュートには上乗せが効かない（K_SBLK のまま）');
+});
+
 await test('block: 体を張るブロック（特性 body_block）— 特性が無ければ従来と同じ・付けた側が受けるシュートのブロック率（最初に触ったのが相手の外野手）が上がる', () => {
   const mkB = (seed, tr) => { const inp = sampleInput(seed, OPT); if (tr) for (const sl of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) inp.teams[0].players[sl].traits = [tr]; return createMatch(inp); };
   const x = mkB(3), y = mkB(3, null); run(x, 90 * 20); run(y, 90 * 20); assert.equal(digestMatch(x), digestMatch(y), '特性が無ければ従来と同じ');

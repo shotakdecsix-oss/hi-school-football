@@ -8,7 +8,7 @@ const { sampleInput } = await import(R + 'engine/sample.js');
 const { I, F_B, ACT, ST, ST_N } = await import(R + 'engine/consts.js');
 const { R_CTRL } = await import(R + 'engine/geom.js');
 const n = +process.argv[2] || 100, seed0 = +process.argv[3] || 1, DTH = +(process.env.D || 1.5);
-const C = { flights: 0, firstA: 0, firstD: 0, firstDfail: 0, cases: 0, lowSpeed: 0, shot10: 0, goal10: 0 };
+const C = { dFast: 0, dSlow: 0, dAir: 0, flights: 0, firstA: 0, firstD: 0, firstDfail: 0, cases: 0, lowSpeed: 0, shot10: 0, goal10: 0 };
 const why = {}, whyS = {}, S = { n: 0, shot: 0, goal: 0 }, rrs = [], dts = [], why2 = {}, hist = {}, role = {}, spd = [], zs = [], dmins = [];
 const add = (o, k) => { o[k] = (o[k] || 0) + 1; };
 let passes = 0, icpt = 0, pas = 0, pok = 0, goals = 0, shots = 0;
@@ -51,7 +51,7 @@ for (let s = 0; s < n; s++) {
             break; // 1パスにつき最初の（最も近い）事例だけ
           }
           watch = { k: fl.k, t: m.t, sh: 0, sc: N[I.SCORE + fl.k], st: fl.strict };
-        } else if (m.team[p] !== fl.k) { C.firstD++; }
+        } else if (m.team[p] !== fl.k) { C.firstD++; const vq = Math.hypot(F[F_B + 3], F[F_B + 4]) ; if (F[F_B + 2] > 0.9) C.dAir++; else if (vq >= 4) C.dFast++; else C.dSlow++; }
         fl = null;
       }
     }
@@ -73,3 +73,4 @@ console.log(`ボールの速さ 平均 ${avg(spd)} m/s・高さ 平均 ${avg(zs)
 console.log(`明らか(D≤1.0m かつ Dが受け手の触る0.25秒以上前に最接近) ${S.n}（1試合 ${pm(S.n)}）シュート ${S.shot}（${(100*S.shot/Math.max(1,S.n)).toFixed(1)}%）得点 ${S.goal}（${(100*S.goal/Math.max(1,S.n)).toFixed(2)}%）`);
 console.log('  理由:', pr(whyS), ' 範囲rr:', pr(why2));
 console.log(`パス成功率 ${(100*pok/pas).toFixed(1)}%・シュート 1試合 ${pm(shots)}・得点 ${pm(goals)}`);
+console.log(`相手が最初に触れたパス(1チーム1試合) ${(C.firstD/n/2).toFixed(1)}: 地面で速い球(>=4m/s・インターセプト相当) ${(C.dFast/n/2).toFixed(1)}・遅い球(こぼれ・回収) ${(C.dSlow/n/2).toFixed(1)}・頭胸の高さ(空中) ${(C.dAir/n/2).toFixed(1)}`);

@@ -4,7 +4,8 @@ import {playerType} from '../sim/playerPresentation.js';
 import {TRAITS} from '../data/traits.js';
 
 // 調子は -3〜3。5種類の矢印にまとめ、実際の値は別にそのまま表示する。
-export const formArrow = p => {const n=p?.play?.cond?.form;return !Number.isFinite(n)?'':n>=2?'⬆️':n===1?'↗️':n===0?'➡️':n===-1?'↘️':'⬇️';};
+const arrowForForm = n => !Number.isFinite(n)?'':n>=2?'⬆️':n===1?'↗️':n===0?'➡️':n===-1?'↘️':'⬇️';
+export const formArrow = p => arrowForForm(p?.play?.cond?.form);
 export const formPercent = p => condPercent(p?.play?.cond?.form);
 const ICONS={run_behind:'🏃',long_shot:'🎯',one_touch:'⚡',hold_ball:'🌀',cut_in:'↪️',long_feed:'🚀',free_kick:'🦵',pk_master:'🥅',long_throw:'🤾',clutch:'🔥',late_hero:'⏱️',big_stage:'🌟',big_stage_weak:'💧',inspire:'📣',body_block:'🛡️'};
 // ピッチ上の小さなカード用の略称。例: 攻撃的スピード系 LW → 攻スピLW。意味は設定の「選手のアイコンと調子の見方」（PlayerLabelLegend）に書く。
@@ -24,14 +25,15 @@ export function playerLabelText(player) {
   const form=formPercent(player);
   return [name,type,traits,form===null?'':`${formArrow(player)}${form}%`].filter(Boolean).join(' ');
 }
-export function PlayerLabel({player,name,number=false,short=false,limited=false,noForm=false,grade=false}) {
+export function PlayerLabel({player,name,number=false,short=false,limited=false,noForm=false,grade=false,snapshot}) {
   if(!player)return html`<span>${name||'選手情報なし'}</span>`;
   const display=name??(Array.isArray(player.name)?player.name.join(' '):player.name||''),p=player.play;
   if(limited)return html`<span class="player-label"><span class="player-label-name">${display}</span><span class="player-label-type">選手評・特性・調子は未確認</span></span>`;
-  const type=p?.ab&&p?.pos?playerType(player):'',traits=(p?.traits||player.traits||[]).map(id=>TRAITS.find(t=>t.id===id)).filter(Boolean),arrow=formArrow(player),percent=formPercent(player);
-  return html`<span class=${`player-label${short?' player-label-short':''}`}><span class="player-label-name">${number&&p?.no!=null?`${p.no} `:''}${display}${grade&&player.grade?html` <small class="player-label-grade">${player.grade}年</small>`:''}</span><span class="player-label-type">${type||'選手評未記録'}</span><span class="player-label-marks">${traits.map(t=>html`<span class="player-label-icon" role="img" aria-label=${`${t.kind==='weapon'?'武器':'特性'} ${t.name}`} title=${`${t.name}：${t.desc}`}>${ICONS[t.id]||'◆'}</span>`)}${noForm?null:arrow?html`<span class="player-label-form" title=${`調子による試合能力の倍率 ${percent}%`} aria-label=${`調子 ${percent}%`}>${arrow}<small>${percent}%</small></span>`:html`<small>調子未記録</small>`}</span></span>`;
+  const type=p?.ab&&p?.pos?playerType(player):'',traits=(p?.traits||player.traits||[]).map(id=>TRAITS.find(t=>t.id===id)).filter(Boolean);
+  const schoolGrade=snapshot?.grade??player.grade,form=snapshot?.form??p?.cond?.form,arrow=arrowForForm(form),percent=condPercent(form);
+  return html`<span class=${`player-label${short?' player-label-short':''}`}><span class="player-label-name">${number&&p?.no!=null?`${p.no} `:''}${display}${grade&&schoolGrade?html` <small class="player-label-grade">${schoolGrade}年</small>`:''}</span><span class="player-label-type">${type||'選手評未記録'}</span><span class="player-label-marks">${traits.map(t=>html`<span class="player-label-icon" role="img" aria-label=${`${t.kind==='weapon'?'武器':'特性'} ${t.name}`} title=${`${t.name}：${t.desc}`}>${ICONS[t.id]||'◆'}</span>`)}${noForm?null:arrow?html`<span class="player-label-form" title=${`調子による試合能力の倍率 ${percent}%`} aria-label=${`調子 ${percent}%`}>${arrow}<small>${percent}%</small></span>`:html`<small>調子未記録</small>`}</span></span>`;
 }
 export const LABEL_HELP_EVENT='open-label-help';
 // 見方の本体は設定ダイアログの1か所だけ。各画面は小さな「?」で開く（app.js が LABEL_HELP_EVENT を受ける）。
 export function LabelHelpLink(){return html`<button type="button" class="label-help-link" aria-label="選手のアイコンと調子の見方（設定を開く）" title="選手のアイコンと調子の見方" onClick=${e=>{e.stopPropagation();window.dispatchEvent(new CustomEvent(LABEL_HELP_EVENT));}}>?</button>`;}
-export function PlayerLabelLegend(){return html`<section class="player-label-legend" id="player-label-help" aria-label="選手のアイコンと調子の見方"><h3>選手のアイコンと調子の見方</h3><p>矢印は調子の5段階で、能力が80〜120%で試合に出ます。過去の報告に出る評・特性・調子は現在の情報です。</p><p class="player-label-abbr">ピッチ上の略称: 先頭の「攻」「守」は攻撃的・守備的、続く「スピ・パワ・スタ・テク・頭脳」は得意な系統（スピード・パワー・スタミナ・テクニック・頭脳）、「バ」はバランス型、末尾は本職ポジションです。例: 攻スピLW＝攻撃的なスピード系のLW。</p><ul>${TRAITS.map(t=>html`<li><span role="img" aria-label=${t.name}>${ICONS[t.id]||'◆'}</span> ${t.kind==='weapon'?'武器':'特性'}：${t.name} — ${t.desc}</li>`)}</ul></section>`;}
+export function PlayerLabelLegend(){return html`<section class="player-label-legend" id="player-label-help" aria-label="選手のアイコンと調子の見方"><h3>選手のアイコンと調子の見方</h3><p>矢印は調子の5段階で、能力が80〜120%で試合に出ます。当時の記録がある週報では学年と調子を発行時の値で表示します。選手評と特性は現在の情報です。</p><p class="player-label-abbr">ピッチ上の略称: 先頭の「攻」「守」は攻撃的・守備的、続く「スピ・パワ・スタ・テク・頭脳」は得意な系統（スピード・パワー・スタミナ・テクニック・頭脳）、「バ」はバランス型、末尾は本職ポジションです。例: 攻スピLW＝攻撃的なスピード系のLW。</p><ul>${TRAITS.map(t=>html`<li><span role="img" aria-label=${t.name}>${ICONS[t.id]||'◆'}</span> ${t.kind==='weapon'?'武器':'特性'}：${t.name} — ${t.desc}</li>`)}</ul></section>`;}

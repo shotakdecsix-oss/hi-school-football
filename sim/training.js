@@ -278,8 +278,15 @@ function growWeek(state) {
       ?[{id:pid,from:[before.stars,before.rank],to:[after.stars,after.rank]}]:[];
   }):[];
   if(current)t.ratingSnapshot=current;
-  state.inbox.push({id,day:state.clock.day,kind:'growth',params:{changes,menus:{...t.weekLog},...(ratings.length?{ratings}:{})},need:false,done:false});
-  if(breakthroughs.length)state.inbox.at(-1).params.breakthroughs=breakthroughs;
+  const reportedIds=new Set([...changes.map(([pid])=>pid),...ratings.map(r=>r.id),...breakthroughs.map(b=>b.id)]);
+  const playerSnapshots=Object.fromEntries([...reportedIds].map(pid=>{
+    const p=state.persons[pid];
+    return [pid,{grade:p.grade,form:p.play.cond.form}];
+  }));
+  state.inbox.push({id,day,kind:'growth',params:{
+    changes,menus:{...t.weekLog},playerSnapshots,
+    ...(ratings.length?{ratings}:{}),...(breakthroughs.length?{breakthroughs}:{})
+  },need:false,done:false});
   recordTeamGrowth(state,day);
   t.weekLog={};
 }

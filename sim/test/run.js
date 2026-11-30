@@ -59,6 +59,31 @@ await test('保存形式と復元、JSONとgzipファイル読み込み', async 
   assert.deepEqual(unpack(await readSaveFile(new Blob([serialize(state)]))), state);
   await assert.rejects(readSaveFile(new Blob(['not json'])));
 });
+await test('週報の学年・調子・能力変化を保存し、当時値を持たない旧週報も復元する', async () => {
+  let state = newGame(1130);
+  while (!state.inbox.some(e=>e.kind==='growth')) state = advanceDay(readReports(state)).state;
+  const report = state.inbox.find(e=>e.kind==='growth');
+  const {changes,playerSnapshots,ratings=[],breakthroughs=[]} = report.params;
+  assert.ok(changes.length);
+  const ids = new Set([...changes.map(([id])=>id),...ratings.map(r=>r.id),...breakthroughs.map(b=>b.id)]);
+  assert.deepEqual(Object.keys(playerSnapshots).sort(),[...ids].sort());
+  for (const id of ids) {
+    const p = state.persons[id];
+    assert.deepEqual(playerSnapshots[id],{grade:p.grade,form:p.play.cond.form});
+  }
+  const original = structuredClone(report);
+  for (let i = 0; i < 14; i++) state = advanceDay(readReports(state)).state;
+  const loaded = unpack(await readSaveFile(await exportSave(state)));
+  const saved = loaded.inbox.find(e=>e.id===report.id);
+  assert.deepEqual(saved.params,original.params);
+  assert.equal(loaded.meta.schemaVersion,SCHEMA_VERSION);
+
+  const legacy = structuredClone(loaded);
+  const oldReport = legacy.inbox.find(e=>e.id===report.id);
+  delete oldReport.params.playerSnapshots;
+  const reopened = unpack(await readSaveFile(new Blob([serialize(legacy)])));
+  assert.deepEqual(reopened.inbox.find(e=>e.id===report.id),oldReport);
+});
 await test('v1セーブを原本・日付を保って移行し、旧版と同じ部員を復元', async () => {
   const fixture = JSON.parse(await readFile(new URL('../fixtures/v1.json', import.meta.url), 'utf8'));
   const before = unpackRaw(fixture); before.clock.day = 120;

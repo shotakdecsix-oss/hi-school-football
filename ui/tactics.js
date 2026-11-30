@@ -50,6 +50,27 @@ export function PlayerPin({player,position,selected,onClick,style,stars,role,rol
     <span class="pin-fatigue-row"><span>疲労</span><i class="pin-fatigue"><i style=${{width:`${fatigue}%`}}/></i></span>
   </button>`;
 }
+function NextSeasonLineup({state,setup}) {
+  const {formation,selection}=setup,positions=slotPositions(formation),points=lineupPoints(FORMATIONS[formation]);
+  const starters=points.map((_,i)=>{
+    const p=state.persons[selection[i]];
+    return isActivePlayer(p)?p:null;
+  });
+  const leaving=starters.filter(p=>p?.grade===3).length;
+  return html`<section class="lineup-workspace">
+    <p class="pitch-caption">現在のスタメン（${formation}）から試算 · 3年生が抜ける枠 ${leaving} / 11</p>
+    <div class="lineup-pitch-scroll"><div class="team-pitch" role="group" aria-label="来季の先発配置">
+      <div class="pitch-markings"></div><span class="attack-direction">攻める向き →</span>
+      <div class="lineup-slots">${points.map(([x,y],i)=>{
+        const player=starters[i],leaves=player?.grade===3;
+        return html`<div key=${i} class=${`player-pin projected-pin${!player||leaves?' vacant':''}${leaves?' graduating':''}`} style=${{left:`${x}%`,top:`${y}%`}}>
+          <b>${positions[i]}</b>
+          ${leaves?html`<small>3年生が抜ける</small>`:player?html`<${Portrait} player=${player} size=${28}/><small class="pin-name">${fullName(player)}</small>`:html`<small>空き枠</small>`}
+        </div>`;
+      })}</div>
+    </div></div>
+  </section>`;
+}
 export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchDay=false}) {
   const [undoSel,setUndoSel]=useState(null),[slot,setSlot]=useState(null),[bench,setBench]=useState(false),[swapMode,setSwapMode]=useState(false),[swapFrom,setSwapFrom]=useState(null),[swapNote,setSwapNote]=useState('');
   const [order,setOrder]=usePreference('lineup.order','学年'),[minApt,setMinApt]=usePreference('lineup.minApt',1);
@@ -175,7 +196,7 @@ export function ZoneEditor({state,setup,onChange,busy,excludedSlot=0}) {
 export function TacticsScreen({state,busy,onSave}) {
   const [setup,setSetup]=useState(()=>baseSetup(state)),[tab,setTab]=useState('スタメン'),[notice,setNotice]=useState('');
   const complete=setup.selection.length===18&&setup.selection.every(Boolean);
-  return html`<main class="coach-screen tactics-screen"><header class="screen-tabs"><div class="match-tabs">${['スタメン','スタイル','ポジショニング','セットプレー','個人指示'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}>${t}</button>`)}</div><span role="status">${complete?notice:'保存するにはスタメン11人・控え7人を選んでください'}</span><button class="primary" disabled=${busy||!complete} onClick=${async()=>{if(await onSave(setup))setNotice('保存しました');}}>設定を保存</button></header><div class="screen-body">${tab==='スタメン'?html`<${LineupEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} base=${true} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`}</div></main>`;
+  return html`<main class="coach-screen tactics-screen"><header class="screen-tabs"><div class="match-tabs">${['スタメン','来季の先発','スタイル','ポジショニング','セットプレー','個人指示'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}>${t}</button>`)}</div><span role="status">${tab==='来季の先発'?'':complete?notice:'保存するにはスタメン11人・控え7人を選んでください'}</span><button class="primary" hidden=${tab==='来季の先発'} disabled=${busy||!complete} onClick=${async()=>{if(await onSave(setup))setNotice('保存しました');}}>設定を保存</button></header><div class="screen-body">${tab==='スタメン'?html`<${LineupEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='来季の先発'?html`<${NextSeasonLineup} state=${state} setup=${setup}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} base=${true} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`}</div></main>`;
 }
 
 export function TenPlayerZones({state,setup,onChange,busy}) {

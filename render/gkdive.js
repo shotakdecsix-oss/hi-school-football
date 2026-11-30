@@ -1,7 +1,7 @@
 // GKの飛びつき（見た目だけ。エンジンの位置・判定には触らない）。
 // 枠内へ向かうシュートが蹴られた瞬間（EV.SHOT）に、先のコマ（表示は 0.3 秒遅れ）から球の通り道を見積もり、
 // GKが通り道の側へ体を倒して腕を伸ばす動きを作る。セーブ（手が球に届く）か失点（指先が届かず通り抜ける）かは、
-// エンジンの記録（EV.SAVE・EV.GOAL。先読みで見える）が決める。記録が見えないうちは位置から見積もる。
+// エンジンの記録（EV.SAVE・EV.GOAL。先読みで見える）が決める。3Dでは記録が見えないうちも届かない動きにする。
 // 純関数だけ（three・DOM に触らない）。確認: tools/gkdive_check.js。
 import { HL, GOAL_HW, GOAL_H, DT } from '../engine/consts.js';
 
@@ -89,6 +89,15 @@ export function diveVals(p, t) {
 
 // 位置からの見積もり: 通り道の点（GKからの横 lat・高さ hg）が、GKの届く範囲（SAVE_R）の外なら届かない
 export function guessMiss(lat, hg) { return Math.hypot(lat, hg - 1.0) > GD.SAVE_R; }
+
+// 描画した腕の骨から球の中心までの距離。3Dモデルの肩・肘・指先を使う。
+export function armDistanceSq(ball, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+  const x = ball.x - a.x, y = ball.y - a.y, z = ball.z - a.z;
+  const lengthSq = dx * dx + dy * dy + dz * dz;
+  const u = lengthSq > 0 ? clamp((x * dx + y * dy + z * dz) / lengthSq, 0, 1) : 0;
+  return (x - u * dx) ** 2 + (y - u * dy) ** 2 + (z - u * dz) ** 2;
+}
 
 // 横へ飛びついたときの手の位置（世界の x・高さ・z）。v = diveVals の値・(gx, gz, h) = GKの位置と向き。足元の軸から腕を伸ばした先
 export function handPos(v, gx, gz, h) {

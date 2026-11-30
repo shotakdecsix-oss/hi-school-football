@@ -303,7 +303,8 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const atkEx=f?attackSign(f.half):0; // PK戦（half 5）と試合前は 0＝表示しない
   const atkSvg=f&&atk==='on'&&!bare?attackSvg(atkEx,session.colors?.[0]?.shirt||'#e8453c'):'';
   if (f) { let i = 0; pitch = pitch.replace(/(<text\b[^>]*>)[^<]*(<\/text>)/g, (_, a, b) => a + view.players[Math.floor(i / 11)][i++ % 11].no + b); }
-  return html`<main class=${`match-screen${max?' pitch-max':''}${max&&side?' side-open':''}${max&&bare?' bare':''}${panel==='交代'?' substitution-open':''}${panel==='スタッツ'?' stats-open':''}`}>
+  const matchState = `${mode3d ? '3D' : '2D'} ${running ? '進行中' : '停止中'} / 処理=${busy ? (loopBusy ? '進行待ち' : '操作待ち') : 'なし'} / ${max ? (bare ? '操作非表示' : '最大表示') : '通常表示'}${side ? ' パネル開' : ''}`;
+  return html`<main data-match-state=${matchState} class=${`match-screen${max?' pitch-max':''}${max&&side?' side-open':''}${max&&bare?' bare':''}${panel==='交代'?' substitution-open':''}${panel==='スタッツ'?' stats-open':''}`}>
     ${resultShown?html`<${ResultOverlay} cue=${resultShown} onDone=${()=>setResultShown(null)}/>`:null}
     ${preMatchCue?html`<div class="important-match-overlay" role="status"><div><span>${preMatchCue.competition} · ${preMatchCue.round}</span><strong>vs ${preMatchCue.opponent}</strong><b>勝てば ${preMatchCue.reward}</b></div></div>`:null}
     ${goalQueue.length?html`<div class=${`goal-overlay ${goalQueue[0].team===0?'goal-own':'goal-away'}`} role="status"><div><strong>${goalQueue[0].team===0?'GOAL!':'失点'}</strong><span>${goalQueue[0].name}${goalQueue[0].ownGoal?'（オウンゴール）':''}</span><small>${goalQueue[0].time}</small></div></div>`:null}

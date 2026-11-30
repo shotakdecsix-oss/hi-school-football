@@ -18,13 +18,30 @@ import {MatchSession} from '../matchSession.js';
 import {installDiag,diagSnapshot} from '../../ui/diag.js';
 installDiag();
 const state=newGame(842),session=prepareFriendly(state,baseSetup(state));session.input.seed=27;
-localStorage.setItem('hsf:ui:match.3d',['bg-gl','bg-touch'].includes(new URLSearchParams(location.search).get('mode'))?'true':'false');
 const mode=new URLSearchParams(location.search).get('mode')||'dialog';
+localStorage.setItem('hsf:ui:match.3d',['bg-gl','bg-touch','camera'].includes(mode)?'true':'false');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const until=async(fn,n=900)=>{for(let i=0;i<n;i++){if(fn())return;await wait(100);}throw Error('待機時間超過');};
 const btn=re=>[...document.querySelectorAll('button')].find(b=>re.test(b.textContent.trim())&&!b.disabled);
 try{
- if(mode.startsWith('bg-')){ // 進行中に他のアプリへ移って戻る（bg-dead: Workerが応答しなくなる／bg-alive: Workerは生きている）
+ if(mode==='camera'){
+  localStorage.setItem('hsf:ui:match.cam',JSON.stringify('tv'));
+  render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
+  const select=label=>document.querySelector(`select[aria-label="${label}"]`);
+  const change=(el,value)=>{el.value=value;el.dispatchEvent(new Event('change',{bubbles:true}));};
+  await until(()=>select('カメラ'));
+  if(select('目線の選手'))throw Error('TVカメラに選手選択が出ている');
+  change(select('カメラ'),'player');await until(()=>select('目線の選手'));
+  const view=window.view3d, picker=select('目線の選手');
+  if(picker.options.length!==23)throw Error('目線の選択肢が足りない');
+  change(picker,'4');await until(()=>view.getFocus()===4);
+  change(select('カメラ'),'high');await until(()=>!select('目線の選手'));
+  if(view.getSelected()!==-1)throw Error('目線以外のカメラで選手の選択が残っている');
+  change(select('カメラ'),'player');await until(()=>select('目線の選手')?.value==='4');
+  change(select('目線の選手'),'-1');
+  if(view.getSelected()!==-1)throw Error('保持者に戻せない');
+  document.querySelector('#result').textContent='PASS camera 目線だけに選手選択が出る・切り替えと保持者への復帰';
+ }else if(mode.startsWith('bg-')){ // 進行中に他のアプリへ移って戻る（bg-dead: Workerが応答しなくなる／bg-alive: Workerは生きている）
   const hide=v=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>v});Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>v?'hidden':'visible'});document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new Event(v?'pagehide':'pageshow'));};
   render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
   await until(()=>btn(/再開/));btn(/再開/).click();await until(()=>btn(/止める/));await wait(1500);
@@ -35,7 +52,7 @@ try{
    const ev=(t,id,x,y,pr=true)=>cv.dispatchEvent(new PointerEvent(t,{pointerId:id,isPrimary:pr,pointerType:'touch',clientX:x,clientY:y,bubbles:true}));
    ev('pointerdown',7,X,Y); // 指が下りたまま他のアプリへ
    if(window.view3d.pointerCount()!==1)throw Error('指の数 '+window.view3d.pointerCount());
-   hide(true);await wait(500);hide(false);await wait(300);
+   hide(true);await wait(500);hide(false);await wait(1100); // 実機の再発を未確認のため、復帰直後の暫定ガードは残している
    if(window.view3d.pointerCount()!==0)throw Error('戻ったのに古い指が残っている '+window.view3d.pointerCount());
    ev('pointerdown',9,X,Y);ev('pointerdown',10,X,Y,false);if(window.view3d.pointerCount()!==2)throw Error('2本指');ev('pointerup',9,X,Y);ev('pointerup',10,X,Y,false);
    ev('pointerdown',7,X,Y);ev('pointerdown',8,X,Y);if(window.view3d.pointerCount()!==1)throw Error('新しい1本目の指のとき古い指を捨てていない '+window.view3d.pointerCount());ev('pointerup',8,X,Y);await wait(700);
@@ -52,12 +69,15 @@ try{
    if(!rb)throw Error('再開ボタンなし');await wait(100);
    if(rb.disabled)throw Error('戻った直後に再開が無効（進行の返事待ちで塞がれている）');
    const rr=rb.getBoundingClientRect(),top=document.elementFromPoint(rr.left+rr.width/2,rr.top+rr.height/2);if(!(top===rb||rb.contains(top)))throw Error('再開ボタンの上に別の要素 '+(top?.className||top?.tagName));
-   rb.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:rr.left+rr.width/2,clientY:rr.top+rr.height/2}));rb.click();
+   const at={bubbles:true,clientX:rr.left+rr.width/2,clientY:rr.top+rr.height/2};
+   rb.dispatchEvent(new PointerEvent('pointerdown',at));
+   rb.dispatchEvent(new PointerEvent('pointerup',at));
+   rb.dispatchEvent(new MouseEvent('click',{...at,detail:1}));
    await until(()=>btn(/止める/),20);
    setTimeout(()=>{w.__hold=false;const q=w.__q.splice(0);q.forEach(f=>f());},1500);
    await wait(4000);
    if(document.querySelector('.match-score').textContent===clock0)throw Error('返事が戻ったあとも時計が進まない');
-   const d=diagSnapshot();if(!d.ev.some(x=>/visible/.test(x))||!d.taps.length||!/再開/.test(d.taps[0]))throw Error('診断情報 '+JSON.stringify(d));
+   const d=diagSnapshot();if(!d.ev.some(x=>/visible/.test(x))||!['pointerdown','pointerup','click'].every(type=>d.taps.some(x=>x.includes(type)&&/再開.*座標の操作.*再開.*進行待ち/.test(x))))throw Error('診断情報 '+JSON.stringify(d));
    document.querySelector('#result').textContent=`PASS bg-frozen ${innerWidth}×${innerHeight} 返事待ちのまま戻っても再開が押せる・最初のタップ「${d.taps[0].slice(0,40)}」`;throw Object.assign(new Error('done'),{ok:true});
   }
   if(mode==='bg-gl'){const cv=document.querySelector('canvas');const gl=cv&&(cv.getContext('webgl2')||cv.getContext('webgl'));const x=gl?.getExtension('WEBGL_lose_context');if(!x)throw Error('3Dのcanvas/拡張がない');x.loseContext();await wait(300);x.restoreContext();await wait(500);}

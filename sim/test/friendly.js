@@ -112,6 +112,19 @@ console.log('OK 結果の保存/読込/再生・壊れた入力拒否・二重�
   assert.equal(pt.pat, 'v'); assert.equal(pt.sub, '#ffffff'); assert.equal(schoolKit({ kit: { main: '#ffffff', alt: '#000000', mainPat: 'zz' } }).mainPat, undefined);
   const { KIT_PRESETS, validKit } = await import('../../data/kits.js');
   for (const pr of KIT_PRESETS) { assert.ok(validKit(pr.kit), pr.name); assert.deepEqual(schoolKit({ kit: pr.kit }), pr.kit, `${pr.name}: 無効な項目が無い`); }
+  const free = { main: '#3b7bf0', alt: '#454678', mainShorts: '#0fbc91', mainSocks: '#fb78e1' };
+  const purple = { main: '#7146ad', alt: '#ffffff' };
+  assert.equal(matchKits([free, purple], 1)[0].shirt, free.main, '青と紫の自由色で自校アウェーが白にならない');
+  assert.equal(matchKits([free, purple], 1)[0].shorts, free.mainShorts);
+  const red = { main: '#cd362b', alt: '#232366' };
+  const striped = { ...red, mainPat: 'v', mainSub: '#f7ebdc' };
+  for (const mainPat of ['v', 'h', 'half']) {
+    const shirt = { ...striped, mainPat };
+    assert.equal(matchKits([shirt, red], 1)[0].pat, mainPat, '共通の主色でも柄の別色で区別できる');
+    assert.equal(matchKits([shirt, striped], 1)[0].pat, undefined, '同じ二色は柄の向きだけでは区別しない');
+    const reversed = { ...shirt, main: '#f7ebdc', mainSub: '#cd362b' };
+    assert.equal(matchKits([reversed, striped], 1)[0].pat, undefined, '柄色を入れ替えても配色が同じなら着替える');
+  }
   const { actorsSvg } = await import('../../render/view2d.js'); const { frame, createMatch } = await import('../../engine/match.js');
   assert.ok(actorsSvg(frame(createMatch(session.input)), false, { colors: near }).includes('fill="#ffcf33"'), '2Dにもチームの色が出る');
   assert.ok(actorsSvg(frame(createMatch(session.input)), false, { colors: [pt, pt] }).includes('<path d="M'), '2Dに柄が出る');

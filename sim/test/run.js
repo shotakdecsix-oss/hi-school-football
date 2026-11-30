@@ -182,6 +182,7 @@ await import('./finance.js');
 await import('./equipment.js');
 await import('./diag.js');
 await import('./traits.js');
+await import('./newTraits.js');
 await import('./playerLabel.js');
 await import('./matchMotion.js');
 await import('./extremePlayback.js');

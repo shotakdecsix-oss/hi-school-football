@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {newGame,SCHEMA_VERSION} from '../state.js';
 import {ownPlayers} from '../players.js';
-import {initialTraits,compatibleTrait,validTraits,validTraitProgress,recordTraitTraining,recordTraitMatch,reviewTraitMonth} from '../traits.js';
+import {initialTraits,compatibleTrait,isNewTrait,validTraits,validTraitProgress,recordTraitTraining,recordTraitMatch,reviewTraitMonth} from '../traits.js';
 import {processTrainingDay,recordTrainingMatch} from '../training.js';
 import {processReports} from '../seasonReview.js';
 import {baseSetup,prepareFriendly,completeFriendly,replayInput,validMatchInput,matchRecord} from '../friendly.js';
@@ -17,7 +17,7 @@ const initial=newGame(1),players=ownPlayers(initial),before=structuredClone(init
 assert.equal(new Set(Object.values(PURPOSE)).size,Object.values(PURPOSE).length,'乱数用途番号をほかの機能と重複させない');
 assert.equal(initial.meta.schemaVersion,SCHEMA_VERSION);assert.deepEqual(newGame(1),initial);
 assert.ok(players.some(p=>p.play.traits.length));assert.ok(players.some(p=>!p.play.traits.length));
-for(const p of players){assert.ok(p.play.traits.length<=2);assert.ok(validTraits(p.play.traits));assert.ok(validTraitProgress(p.play.traitProgress,p.play.traits,0));}
+for(const p of players){assert.ok(p.play.traits.filter(id=>!isNewTrait(id)).length<=2);assert.ok(validTraits(p.play.traits));assert.ok(validTraitProgress(p.play.traitProgress,p.play.traits,0));}
 for(const ids of [['unknown'],['one_touch','one_touch'],['one_touch','hold_ball'],['big_stage','big_stage_weak'],['one_touch','cut_in','clutch','long_shot','inspire']])assert.ok(!validTraits(ids));
 assert.ok(!compatibleTrait(['one_touch'],'hold_ball'));
 const keeper=players.find(p=>p.play.pos.GK===20);

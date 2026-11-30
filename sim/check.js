@@ -192,6 +192,7 @@ export function checkState(s) {
     }
     if(item?.kind==='monthly'&&!validPeriodSummary(item.params,s.persons)||item?.kind==='growth'&&item.params?.summary&&!validPeriodSummary(item.params.summary,s.persons))errors.push('定期報告が不正です');
     if(item?.kind==='monthly'&&!validTraitGains(item.params?.traits,s.persons,item.params?.from,item.params?.to))errors.push('特性の月次報告が不正です');
+    if(item?.kind==='growth'&&!validTraitGains(item.params?.traits,s.persons,Math.max(0,item.day-7),item.day))errors.push('特性の週報が不正です');
     if(item?.kind==='growth' && (!object(item.params)||!object(item.params.menus)||!Array.isArray(item.params.changes)||
       item.params.changes.some(c=>!Array.isArray(c)||c.length!==4||!s.persons[c[0]]||!Number.isInteger(c[1])||c[1]<0||c[1]>31||
         !Number.isInteger(c[2])||!Number.isInteger(c[3])||c[2]<0||c[3]>200||c[3]<c[2]))) errors.push('成長報告が不正です');

@@ -17,6 +17,16 @@ export const TRAITS = [
   { id: 'big_stage_weak', name: '大舞台に弱い', kind: 'mind', desc: '短所。重要な試合ほど、プレーの質が下がる' },
   { id: 'inspire', name: '鼓舞する', kind: 'mind', desc: '近くの味方（約20m）のプレーの質を上げる。負けているときは特に' },
   { id: 'body_block', name: '体を張るブロック', kind: 'weapon', desc: '相手のシュートに体を投げ出し、止められる範囲が広い（足・体の届く範囲 +60%）' },
+  // 連携の認定（engine/extreme.js・data/combos.js の組）だけに使う特性。試合中の動き・能力への効きはまだ無い。ビットは後ろに足す
+  { id: 'playmaker', name: 'キラーパス', kind: 'act', desc: '決定的なパスを出す司令塔。いまは連携の認定にだけ関わる' },
+  { id: 'link_up', name: 'つなぎ役', kind: 'act', desc: '味方の間に入ってつなぐ。いまは連携の認定にだけ関わる' },
+  { id: 'target_man', name: 'ポストプレー', kind: 'weapon', desc: '前線で受けて起点になる。いまは連携の認定にだけ関わる' },
+  { id: 'finisher', name: '仕上げ役', kind: 'weapon', desc: '崩しを決めに行く。いまは連携の認定にだけ関わる' },
+  { id: 'overlap', name: 'オーバーラップ', kind: 'act', desc: '外を追い越して攻め上がる。いまは連携の認定にだけ関わる' },
+  { id: 'switch_play', name: 'サイドチェンジ', kind: 'weapon', desc: '逆サイドへ展開する。いまは連携の認定にだけ関わる' },
+  { id: 'press_resist', name: 'プレス耐性', kind: 'weapon', desc: '寄せられても外せる。いまは連携の認定にだけ関わる' },
+  { id: 'second_ball', name: 'こぼれ球狙い', kind: 'act', desc: 'こぼれ球に先に反応する。いまは連携の認定にだけ関わる' },
+  { id: 'captain', name: 'キャプテンシー', kind: 'mind', desc: 'チームをまとめる。いまは効果なし' },
 ];
 export const TRAIT_BIT = Object.fromEntries(TRAITS.map((t, n) => [t.id, 1 << n]));
 export const MAX_TRAITS = 4;

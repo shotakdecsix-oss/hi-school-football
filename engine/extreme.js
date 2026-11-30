@@ -1,0 +1,120 @@
+// エクストリームコンビネーションの認定（SHOの決定 2026-11-30。試合の動きと結果は変えない）。
+// 起きた流れの中の崩しがシュートになった場面を、結果から認定する。読み取りだけで、乱数を使わない。
+// 試合の状態ではない: digest・snapshot の対象外で、既定はオフ（m.xt = null）。stats.js と同じ作り。
+//   enableExtreme(m, opt)    … 試合を作ったらすぐ呼ぶ。途中から呼ぶと、そこからの分だけ（回数も 0 から）
+//   m.xt.events              … 認定した場面（下の形。JSON にできる）
+//   snapshotExtreme(m)       … 認定の保存（JSON）。restoreExtreme(m, s) で戻す（enableExtreme のあと）
+// 記録を再生する（最初の入力 + changes）なら、同じ入力は同じ認定になる。
+// 場面 = { k, n, start, shot, kind: 'T'|'C'|'TC', tier, combos: [組id], players: [{ seat, id }], passes, oneTouch, beaten, adv, xg, goal }
+//   start・shot は tick（m.t が start 以上 shot 以下の間が「発動中」。必ず shot のシュートで終わる）。goal はシュートから 5 秒以内の得点で true になる。
+import { I, ST, ST_N, SP, PHASE, EV, NP, TICK_HZ, F_B, dirOf } from './consts.js';
+import { TRAIT_BIT } from '../data/traits.js';
+import { COMBOS } from '../data/combos.js';
+
+export const XT_WINDOW = 12 * TICK_HZ; // 崩しの長さの上限（tick）
+export const XT_CAP = 3; // 1チーム1試合の回数の上限（早い順）
+export const XT_MIN_PASS = 3, XT_MIN_OT = 1;
+// 基準。T（戦術理解 fam・連携 link の平均）の段階 tier が上がるほど、守備を外す数・xG がゆるくなる。
+// base は T に届かないチーム（C だけで認定する）の基準。
+export const XT_BASE = { beaten: 4, xg: 0.08 };
+export const XT_TIERS = [
+  { fam: 0.88, link: 0.65, beaten: 4, xg: 0.08 },
+  { fam: 0.93, link: 0.75, beaten: 3, xg: 0.08 },
+  { fam: 0.97, link: 0.85, beaten: 3, xg: 0.06 },
+];
+const GOAL_T = 5 * TICK_HZ, EPS = 1e-9;
+
+// opt = { teams: [0, 1], cap, base, tiers, all }。all = true は測定用（認定せず、流れの中の崩し→シュートを全部 m.xt.seqs に残す）
+export function enableExtreme(m, opt = {}) {
+  m.xt = {
+    teams: opt.teams || [0, 1], cap: opt.cap ?? XT_CAP, base: opt.base || XT_BASE, tiers: opt.tiers || XT_TIERS,
+    events: [], hist: [[], []], seqs: opt.all ? [] : null,
+  };
+  return m;
+}
+export function snapshotExtreme(m) {
+  const x = m.xt;
+  return { events: structuredCloneJson(x.events), hist: structuredCloneJson(x.hist) };
+}
+export function restoreExtreme(m, s) {
+  m.xt.events = structuredCloneJson(s.events); m.xt.hist = structuredCloneJson(s.hist);
+}
+function structuredCloneJson(v) { return JSON.parse(JSON.stringify(v)); }
+
+// チーム k の T の段階（0 = 届かない）。退場などで11人そろわないときは 0
+export function teamTier(m, k, tiers = XT_TIERS) {
+  let fam = 0, link = 0;
+  for (let s = 0; s < 11; s++) {
+    const i = k * 11 + s;
+    if (m.N[I.CARD + i] === 2) return 0;
+    fam += m.fam[i];
+    for (let u = s + 1; u < 11; u++) link += m.lk[i * NP + k * 11 + u];
+  }
+  fam /= 11; link /= 55;
+  let t = 0;
+  while (t < tiers.length && fam >= tiers[t].fam - EPS && link >= tiers[t].link - EPS) t++;
+  return t;
+}
+// 触れた選手（席）の中で成立する組。2人が別々で、それぞれ組の片方の特性を持つ
+export function combosAmong(m, seats) {
+  const out = [];
+  for (const c of COMBOS) {
+    const a = TRAIT_BIT[c.a], b = TRAIT_BIT[c.b];
+    if (seats.some((i) => (m.trt[i] & a) !== 0 && seats.some((j) => j !== i && (m.trt[j] & b) !== 0))) out.push(c.id);
+  }
+  return out;
+}
+const personId = (m, i) => { const o = m.N[I.OCC + i], T = m.input.teams[m.team[i]]; return (o < 0 ? T.players[m.slot[i]] : T.bench[o]).id; };
+
+// stepMatch の最後（m.t が進んだあと）に呼ぶ
+export function extremeTick(m) {
+  const x = m.xt, now = m.t, N = m.N;
+  while (x.events.length && x.events[x.events.length - 1].shot >= now - 1) x.events.pop(); // 巻き戻した試合を進め直すとき
+  const shot = [null, null], goals = [];
+  for (let q = m.log.length - 1; q >= 0 && m.log[q][0] >= now - 1; q--) {
+    const e = m.log[q];
+    if (e[1] === EV.SHOT && e[7] === 0) shot[e[2]] = e;
+    else if (e[1] === EV.GOAL) goals.push(e);
+  }
+  // 指示・配置・負傷交代の指定が変わった tick より前は、数えない。表示中に「始まりから発動中」にできない場面を作らないため
+  let changed = false;
+  for (const c of m.input.changes) if (c.t === now - 1 && c.type !== 'sub') changed = true;
+  for (const k of x.teams) {
+    let hist = x.hist[k];
+    if (changed || (hist.length && hist[hist.length - 1].t !== now - 1)) hist = x.hist[k] = [];
+    const e = shot[k];
+    const dead = N[I.PHASE] !== PHASE.LIVE || N[I.SETP] !== SP.NONE || N[I.POSS] !== k;
+    if (dead && !e) { if (hist.length) x.hist[k] = []; continue; }
+    const dir = dirOf(N, k), bx = m.F[F_B] * dir, o0 = (1 - k) * 11;
+    let ahead = 0;
+    for (let j = o0 + 1; j < o0 + 11; j++) if (N[I.CARD + j] !== 2 && m.px[j] * dir > bx) ahead++;
+    const last = N[I.LAST];
+    hist.push({ t: now, bx, ahead, pass: N[I.ST + k * ST_N + ST.PASSOK], ot: N[I.ST + k * ST_N + ST.OT], touch: last >= 0 && m.team[last] === k ? last : -1 });
+    while (hist.length && hist[0].t < now - XT_WINDOW) hist.shift();
+    if (!e) continue;
+    judge(m, k, hist, e);
+    x.hist[k] = [];
+  }
+  for (const g of goals) for (const ev of x.events) if (ev.k === g[2] && g[0] >= ev.shot && g[0] < ev.shot + GOAL_T) ev.goal = true;
+}
+
+function judge(m, k, hist, e) {
+  const x = m.xt;
+  // 始まり = 窓の中で最初にパスがつながる 2 秒前
+  const first = hist.findIndex((h) => h.pass > hist[0].pass);
+  let a = 0;
+  if (first > 0) { const t0 = hist[first].t - 2 * TICK_HZ; while (hist[a].t < t0) a++; }
+  const h0 = hist[a], h1 = hist[hist.length - 1], seats = [];
+  for (let q = a; q < hist.length; q++) { const i = hist[q].touch; if (i >= 0 && !seats.includes(i)) seats.push(i); }
+  const s = { start: h0.t, shot: e[0], passes: h1.pass - h0.pass, oneTouch: h1.ot - h0.ot, beaten: h0.ahead - h1.ahead, adv: Math.round(h1.bx - h0.bx), xg: e[4] };
+  if (x.seqs) { x.seqs.push({ k, ...s, seats, tier: teamTier(m, k, x.tiers) }); return; }
+  if (s.passes < XT_MIN_PASS || s.oneTouch < XT_MIN_OT) return;
+  let n = 0;
+  for (const ev of x.events) if (ev.k === k) n++;
+  if (n >= x.cap) return;
+  const tier = teamTier(m, k, x.tiers), th = tier ? x.tiers[tier - 1] : x.base;
+  if (s.beaten < th.beaten || s.xg < th.xg) return;
+  const combos = combosAmong(m, seats);
+  if (!tier && !combos.length) return;
+  x.events.push({ k, n: n + 1, ...s, kind: tier ? (combos.length ? 'TC' : 'T') : 'C', tier, combos, players: seats.map((i) => ({ seat: i, id: personId(m, i) })), goal: false });
+}

@@ -6,9 +6,10 @@ import {dayFromDate} from '../clock.js';
 import {financeMonth} from '../finance.js';
 import {processTrainingDay,changeWeek} from '../training.js';
 import {advanceDay} from '../advance.js';
-import {ownPlayers} from '../players.js';
-import {buyEquipment,upgradeEquipment,repairEquipment,setStandardUse,equipBonus,equipActions,equipmentMonth,dueSlots,slotOf,slotBonus,validEquipment} from '../equipment.js';
-import {EQUIP_PRICE,EQUIP_CAP,ENV_CAP,ITEMS} from '../../data/equipment.js';
+import {ownPlayers,primaryPosition} from '../players.js';
+import {buyEquipment,upgradeEquipment,repairEquipment,setStandardUse,equipBonus,equipActions,equipmentMonth,dueSlots,slotOf,slotBonus,validEquipment,recordEquipmentUse} from '../equipment.js';
+import {EQUIP_PRICE,EQUIP_CAP,ENV_CAP,ITEMS} from '../../data/equipment-upgrades.js';
+import {AB} from '../../engine/abil.js';
 
 const base=()=>{const s=newGame(5);s.club.finance.budget=100;return s;};
 // 標準品: 加点0・保存項目なし
@@ -26,7 +27,9 @@ let g=buyEquipment(buyEquipment(s,'gear','gear_body'),'shoes','shoes_1');
 assert.equal(equipBonus(g,'physical'),Math.min(EQUIP_CAP,0.10));assert.equal(equipBonus(g,'physical')<=EQUIP_CAP,true);
 // アップグレード（高性能／耐久）・購入前は不可
 assert.throws(()=>upgradeEquipment(s,'shoes','shoes_pro'),/できる装備がありません/);
-let u=upgradeEquipment(b,'shoes','shoes_pro');assert.equal(u.club.finance.budget,100-EQUIP_PRICE.buy-EQUIP_PRICE.upgrade);assert.equal(equipBonus(u,'physical'),0.06);
+assert.deepEqual(equipActions(b,'shoes').map(action=>action.itemId),['shoes_1_plus']);
+let u=upgradeEquipment(b,'shoes','shoes_1_plus');assert.equal(u.club.finance.budget,100-EQUIP_PRICE.buy-EQUIP_PRICE.upgrade);assert.equal(equipBonus(u,'physical'),0.055);
+assert.equal(ITEMS[slotOf(u,'shoes').itemId].dur,180);
 assert.throws(()=>upgradeEquipment(u,'shoes','shoes_tough'),/できる装備がありません/);
 assert.throws(()=>upgradeEquipment(b,'shoes','gear_tech_pro'),/できません/);
 // 摩耗: 通常練習の使用コマだけ数える（休養・試合・不参加は数えない）。月初に反映・二重処理なし
@@ -51,6 +54,50 @@ const sd=setStandardUse(wn,'shoes',true);assert.equal(equipBonus(sd,'physical'),
 // 保存→読み込み・不正な記録の検出・旧セーブ（gear なし）は未購入
 assert.deepEqual(checkState(deserialize(serialize(wn))),[]);assert.equal(deserialize(serialize(s)).club.gear,undefined);
 const bad=structuredClone(wn);bad.club.gear.shoes.itemId='gear_tech';assert.equal(validEquipment(bad),false);
+for(const [itemId,dur,bonus] of [['shoes_pro',120,.06],['shoes_tough',240,.05]]){
+  const old=structuredClone(b);
+  Object.assign(old.club.gear.shoes,{itemId,level:2,condition:'worn',usesSinceWear:dur/2});
+  const loaded=deserialize(serialize(old));
+  assert.deepEqual(loaded.club.gear,old.club.gear);
+  assert.equal(slotBonus(slotOf(loaded,'shoes')),bonus/2);
+  assert.equal(ITEMS[itemId].dur,dur);
+  assert.equal(slotBonus(slotOf(repairEquipment(loaded,['shoes']),'shoes')),bonus);
+}
+
+for(const [slot,item,menu,ability,keeper] of [
+  ['gkGloves','gk_gloves','defense','GKC',true],
+  ['reboundBoard','rebound_board','pass','PAS',false],
+  ['shotTarget','shot_target','shoot','SHT',false],
+]){
+  const bought=buyEquipment(base(),slot,item+'_1');
+  assert.equal(bought.club.finance.budget,92);
+  assert.equal(equipBonus(bought,menu,ability,keeper),0.02);
+  assert.equal(equipBonus(bought,menu,ability,!keeper),0);
+  assert.equal(equipBonus(bought,menu,'SPD',keeper),0);
+  assert.equal(equipBonus(bought,'rest',ability,keeper),0);
+  const upgraded=upgradeEquipment(bought,slot,item+'_plus');
+  assert.equal(upgraded.club.finance.budget,80);
+  assert.equal(equipBonus(upgraded,menu,ability,keeper),0.025);
+  assert.deepEqual(deserialize(serialize(upgraded)).club.gear,upgraded.club.gear);
+  recordEquipmentUse(upgraded,[menu],!keeper,keeper);
+  assert.equal(slotOf(upgraded,slot).usesSinceWear,0,'対象の選手が不参加');
+  recordEquipmentUse(upgraded,[menu],keeper,!keeper);
+  assert.equal(slotOf(upgraded,slot).usesSinceWear,1);
+
+  const start=changeWeek(base(),Array.from({length:7},()=>({menu,intensity:'normal'})));
+  const equipped=buyEquipment(start,slot,item+'_1');
+  processTrainingDay(start,0);processTrainingDay(equipped,0);
+  const player=ownPlayers(start).find(p=>(primaryPosition(p)==='GK')===keeper);
+  const points=state=>state.club.training.progress[player.id].points;
+  assert.ok(points(equipped)[AB[ability]]>points(start)[AB[ability]],item);
+  assert.equal(points(equipped)[AB.SPD],points(start)[AB.SPD],item);
+}
+assert.equal(equipActions(g,'gkGloves')[0].capped[0].menu,'defense');
+const turfForWarning=structuredClone(u);
+turfForWarning.schools[turfForWarning.ownSchool].facility=3;
+assert.deepEqual(equipActions(turfForWarning,'gkGloves')[0].capped,[],'人工芝でも5.5%の靴との併用には余地がある');
+Object.assign(turfForWarning.club.gear.shoes,{itemId:'shoes_pro'});
+assert.deepEqual(equipActions(turfForWarning,'gkGloves')[0].capped,[{menu:'defense',abilities:['GKC','GKR','GK1']}]);
 // 効果: 装備なしの練習結果は従来と同じ・装備ありは増える・上限（ENV_CAP）を超えない
 const train=(st,days)=>{st=changeWeek(st,Array.from({length:7},()=>({menu:'physical',intensity:'normal'})));for(let i=0;i<days;i++)st=advanceDay(st,{force:true}).state;return st;};
 const pts=st=>ownPlayers(st).reduce((a,p)=>a+st.club.training.progress[p.id].points.reduce((x,y)=>x+y,0)+p.play.ab.reduce((x,y)=>x+y,0)*0,0);

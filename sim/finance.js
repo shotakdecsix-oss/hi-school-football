@@ -4,9 +4,22 @@ import {facilityOf} from './venue.js';
 // 万円単位。金額と成長への効果はゲーム用の仮置き。
 export const FINANCE = {
   public:{annual:120,monthly:10,savings:0}, private:{annual:180,monthly:20,savings:240},
-  standingSavingsPerPoint:1, price:{2:1200,3:2400}, maintenance:{0:0,1:0,2:12,3:36}, growth:{0:1,1:1,2:1.03,3:1.06}
+  standingSavingsPerPoint:1, maintenance:{0:0,1:0,2:12,3:36}, growth:{0:1,1:1,2:1.03,3:1.06}
 };
+const GROUND_WORK={2:{price:240,count:5},3:{price:300,count:8}};
 export const groundLabel=level=>level<2?'土':level===2?'専用':'人工芝';
+const nextFacility=level=>level<2?2:level===2?3:null;
+const growthAt=(facility,step)=>{
+  const base=FINANCE.growth[facility],next=nextFacility(facility);
+  return step&&next?base+(FINANCE.growth[next]-base)*step/GROUND_WORK[next].count:base;
+};
+export function nextGroundUpgrade(state) {
+  const finance=state.club.finance,level=state.schools[state.ownSchool].facility,next=nextFacility(level);
+  if(!finance||next===null)return null;
+  const {price,count}=GROUND_WORK[next],step=(finance.groundStep??0)+1;
+  return {price,count,step,target:next,after:finance.savings-price,growth:growthAt(level,step),
+    maintenance:FINANCE.maintenance[step===count?next:level]};
+}
 const monthKey=c=>c.year*12+c.month;
 const seasonMonths=c=>c.month>=4?16-c.month:4-c.month;
 export function initFinance(state,{newGame=false}={}) {
@@ -35,19 +48,26 @@ export function financeMonth(state) {
 }
 export function groundGrowth(state) {
   const f=state.club.finance,school=state.schools[state.ownSchool];
-  return f?.active?FINANCE.growth[school.facility]||1:1;
+  return f?.active?growthAt(school.facility,f.groundStep)||1:1;
 }
 export function upgradeGround(state) {
-  const n=structuredClone(state),f=n.club.finance,school=n.schools[n.ownSchool];
-  if(!f)throw new Error('運営の準備ができていません');
-  const next=school.facility<2?2:school.facility===2?3:null;
-  if(next===null)throw new Error('これ以上整備できません');
-  const price=FINANCE.price[next];if(f.savings<price)throw new Error('積立金が不足しています');
-  f.savings-=price;school.facility=next;return n;
+  if(!state.club.finance)throw new Error('運営の準備ができていません');
+  const work=nextGroundUpgrade(state);
+  if(!work)throw new Error('これ以上整備できません');
+  if(work.after<0)throw new Error('積立金が不足しています');
+  const next=structuredClone(state),finance=next.club.finance;
+  finance.savings=work.after;
+  if(work.step===work.count){
+    next.schools[next.ownSchool].facility=work.target;
+    delete finance.groundStep;
+  }else finance.groundStep=work.step;
+  return next;
 }
 export function validFinance(state) {
   const f=state.club.finance,s=state.schools[state.ownSchool];
   if(!f||!s||!Number.isInteger(s.facility)||s.facility<0||s.facility>3)return false;
+  const work=GROUND_WORK[nextFacility(s.facility)];
+  if(f.groundStep!==undefined&&(!work||!Number.isInteger(f.groundStep)||f.groundStep<1||f.groundStep>=work.count))return false;
   let c;try{c=calendar(state.clock.day);}catch{return false;}
   const month=(f.lastMonth-1)%12+1,year=Math.floor((f.lastMonth-1)/12),season=month>=4?year:year-1;
   return ['budget','savings','lastMonth','year'].every(k=>Number.isSafeInteger(f[k])&&f[k]>=0)&&typeof f.active==='boolean'&&f.lastMonth<=monthKey(c)&&f.year===season;

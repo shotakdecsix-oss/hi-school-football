@@ -1,41 +1,71 @@
 import {calendar} from '../sim/clock.js';
 import {html,useState} from './vendor/preact-htm.js';
-import {FINANCE,groundGrowth,groundLabel,upgradeGround} from '../sim/finance.js';
-import {EQUIP_SLOTS,EQUIP_CAP,ITEMS} from '../data/equipment.js';
+import {FINANCE,groundGrowth,groundLabel,nextGroundUpgrade,upgradeGround} from '../sim/finance.js';
+import {EQUIP_SLOTS,EQUIP_CAP,ENV_CAP,ITEMS,SLOT_NAMES} from '../data/equipment-upgrades.js';
 import {slotOf,equipActions,buyEquipment,upgradeEquipment,repairEquipment,setStandardUse,dueSlots,repairCost,conditionLabel,durabilityLeft,slotBonus} from '../sim/equipment.js';
 import {MENUS} from '../sim/training.js';
+import {ABILITY_LABELS} from './abilityLabels.js';
 
-const SLOT_NAME={shoes:'スパイク・シューズ類',gear:'練習器具'};
-const menuNames=it=>it.menus.length?it.menus.map(m=>MENUS[m].name).join('・'):'—';
-// 部で共有する2枠の用具カード。重点・状態・次にできる操作と費用（支出後の残額つき）を一画面に。購入・修理は監督の行動枠を使わない。
-export function EquipmentCard({state,busy,onChange}) {
-  const [ask,setAsk]=useState(null),f=state.club.finance,due=dueSlots(state);
-  const run=async(fn)=>{if(await onChange(fn))setAsk(null);};
-  return html`<section class="equipment-card" aria-label="用具"><h3>用具 <small>練習の伸び 最大 +${Math.round(EQUIP_CAP*100)}%</small></h3>
-    ${EQUIP_SLOTS.map(slot=>{const g=slotOf(state,slot),it=ITEMS[g.itemId],acts=equipActions(state,slot),bonus=Math.round(slotBonus(g)*100),left=durabilityLeft(g);
-      return html`<div class=${`equip-slot cond-${g.condition}`} key=${slot}><div class="equip-head"><b>${SLOT_NAME[slot]}</b><span>${it.name}</span><em>${it.level===0?'標準':conditionLabel(g.condition)}${left!==null?` · 耐久${left}%`:''}</em></div>
-        <p>${it.level===0?'標準品を使用中。購入しなくても練習は従来どおりです。':`重点: ${menuNames(it)} · 今の加点 +${bonus}%${g.std?'（標準品を使用中）':''}`}</p>
-        <div class="equip-actions">${acts.filter(a=>a.kind!=='repair').map(a=>{const key=slot+a.itemId,open=ask===key;return html`<button key=${key} class=${open?'primary':''} disabled=${busy||!a.ok} onClick=${()=>open?run(s=>a.kind==='buy'?buyEquipment(s,slot,a.itemId):upgradeEquipment(s,slot,a.itemId)):setAsk(key)}>${open?'もう一度押して決定':a.label} ${a.price}万円（残り${a.after}万円）</button>`;})}
-          ${it.level>0?html`<label class="equip-std"><input type="checkbox" checked=${!!g.std} disabled=${busy} onChange=${e=>onChange(s=>setStandardUse(s,slot,e.currentTarget.checked))}/> 標準品を使う</label>`:null}</div></div>`;})}
-    ${due.length?html`<div class="equip-due"><b>整備時期の用具 ${due.length}枠</b><button class=${ask==='repair'?'primary':''} disabled=${busy||(f?.budget??0)<repairCost(state)} onClick=${()=>ask==='repair'?run(s=>repairEquipment(s)):setAsk('repair')}>${ask==='repair'?'もう一度押して整備':'まとめて整備'} ${repairCost(state)}万円（残り${(f?.budget??0)-repairCost(state)}万円）</button></div>`:EQUIP_SLOTS.some(s=>slotOf(state,s).level>0&&slotOf(state,s).usesSinceWear>0)?html`<div class="equip-due"><button disabled=${busy} onClick=${()=>run(s=>repairEquipment(s,EQUIP_SLOTS.filter(x=>slotOf(s,x).level>0)))}>手入れ ${repairCost(state,EQUIP_SLOTS.filter(x=>slotOf(state,x).level>0))}万円</button></div>`:null}
-    ${ask?html`<button class="link" onClick=${()=>setAsk(null)}>取り消す</button>`:null}
-    <p class="muted">年度予算から支払います。練習で使った分だけ月初に消耗へ反映され、整備時期になると加点が止まります（標準品と同じ）。毎日の手入れは要りません。</p></section>`;
+const pct=value=>Number((value*100).toFixed(3));
+const targetName=({menu,abilities})=>MENUS[menu].name+(abilities?`（${abilities.map(key=>ABILITY_LABELS[key]).join('・')}）`:'');
+const itemTargets=item=>item.menus.map(menu=>targetName({menu,abilities:item.abilities})).join('・')+
+  (item.keeper===true?' · GKのみ':item.keeper===false?' · 外野手のみ':'');
+
+function EquipmentOffer({slot,offer,busy,ask,setAsk,run}) {
+  const item=ITEMS[offer.itemId],key=slot+item.id,open=ask===key;
+  const operate=offer.kind==='buy'?buyEquipment:upgradeEquipment;
+  return html`<div class="equip-offer">
+    <button class=${open?'primary':''} disabled=${busy||!offer.ok} onClick=${()=>open?run(s=>operate(s,slot,item.id)):setAsk(key)}>${open?'もう一度押して決定':offer.label} ${offer.price}万円（残り${offer.after}万円）</button>
+    <small>${offer.kind==='buy'?itemTargets(item)+' · ':''}新品 +${pct(item.bonus)}% · 耐久 ${item.dur}コマ</small>
+    ${offer.capped.length?html`<small class="equip-cap-note" role="note">現在の組み合わせでは上限のため加点は増えません（${offer.capped.map(targetName).join('・')}）。</small>`:null}
+  </div>`;
 }
 
+export function EquipmentCard({state,busy,onChange}) {
+  const [ask,setAsk]=useState(null),budget=state.club.finance?.budget??0,due=dueSlots(state);
+  const run=async(fn)=>{if(await onChange(fn))setAsk(null);};
+  const purchased=EQUIP_SLOTS.filter(slot=>slotOf(state,slot).level>0);
+  const upkeep=repairCost(state,purchased),dueCost=repairCost(state);
+  return html`<section class="equipment-card" aria-label="用具">
+    <h3>用具 <small>用具 最大 +${pct(EQUIP_CAP)}% · グラウンド込み 最大 +${pct(ENV_CAP-1)}%</small></h3>
+    ${EQUIP_SLOTS.map(slot=>{
+      const gear=slotOf(state,slot),item=ITEMS[gear.itemId],owned=item.level>0,left=durabilityLeft(gear);
+      return html`<div class=${`equip-slot cond-${gear.condition}`} key=${slot}>
+        <div class="equip-head"><b>${SLOT_NAMES[slot]}</b>${owned&&item.name!==SLOT_NAMES[slot]?html`<span>${item.name}</span>`:null}
+          <em>${owned?conditionLabel(gear.condition):'標準品'}${left!==null?` · 耐久${left}%`:''}</em>
+        </div>
+        ${owned?html`<p>${itemTargets(item)} · 単体の加点 +${pct(slotBonus(gear))}%${gear.std?'（標準品を使用中）':''}</p>`:null}
+        <div class="equip-actions">
+          ${equipActions(state,slot).filter(offer=>offer.kind!=='repair').map(offer=>html`<${EquipmentOffer} key=${offer.itemId} slot=${slot} offer=${offer} busy=${busy} ask=${ask} setAsk=${setAsk} run=${run}/>`)}
+          ${owned?html`<label class="equip-std"><input type="checkbox" checked=${!!gear.std} disabled=${busy} onChange=${e=>onChange(s=>setStandardUse(s,slot,e.currentTarget.checked))}/> 標準品を使う</label>`:null}
+        </div>
+      </div>`;
+    })}
+    ${due.length?html`<div class="equip-due"><b>整備時期の用具 ${due.length}枠</b>
+      <button class=${ask==='repair'?'primary':''} disabled=${busy||budget<dueCost} onClick=${()=>ask==='repair'?run(s=>repairEquipment(s)):setAsk('repair')}>${ask==='repair'?'もう一度押して整備':'まとめて整備'} ${dueCost}万円（残り${budget-dueCost}万円）</button>
+    </div>`:upkeep?html`<div class="equip-due"><button disabled=${busy||budget<upkeep} onClick=${()=>run(s=>repairEquipment(s,purchased))}>手入れ ${upkeep}万円</button></div>`:null}
+    ${ask?html`<button class="link" onClick=${()=>setAsk(null)}>取り消す</button>`:null}
+    <p class="muted">用具は年度予算から支払います。使った分は月初に消耗へ反映され、整備時期になると加点が止まります。</p>
+  </section>`;
+}
 
 export function Operations({state,busy,onChange}) {
   const [confirm,setConfirm]=useState(false),f=state.club.finance,school=state.schools[state.ownSchool];
   if(!f)return html`<p>運営情報を読み込めません。</p>`;
-  const next=school.facility<2?2:school.facility===2?3:null,price=FINANCE.price[next],bonus=Math.round((groundGrowth(state)-1)*100);
+  const work=nextGroundUpgrade(state),bonus=pct(groundGrowth(state)-1);
   const cfg=FINANCE[school.kind]||FINANCE.public;
   const lastReward=state.archive.records[`goal:${calendar(state.clock.day).season-1}`]?.final?.reward,showReward=lastReward&&lastReward.amount>0;
   return html`<section class="operations"><h2>予算・グラウンド</h2><p>年間予算 <strong>${f.budget}万円</strong>　積立金 <strong>${f.savings}万円</strong></p>
     <p>学校予算 ${cfg.annual}万円／年・部費等 ${cfg.monthly}万円／月（仮設定）。年度末の予算残額は積立金へ移ります。</p>
     ${showReward?html`<p>年度目標の追加支給: 前年度 <strong>${lastReward.amount}万円</strong>（${lastReward.items.map(i=>i.what).join('・')}。年間上限 ${lastReward.cap}万円）。未達でも減点はありません。</p>`:null}
+    <p>グラウンド <strong>${groundLabel(school.facility)}</strong> · ${f.active?'稼働中':'維持費不足で効果停止中'} · 維持費 ${FINANCE.maintenance[school.facility]}万円／年</p>
+    <p>現在の練習ポイント +${bonus}%</p>
+    ${work?html`
+      <p>${groundLabel(work.target)}へ改修 ${work.step}／${work.count} · ${work.price}万円 · 改修後の練習 +${pct(work.growth-1)}%（稼働時） · 維持費 ${work.maintenance}万円／年</p>
+      <button class="primary" disabled=${busy||work.after<0} onClick=${async()=>{if(!confirm){setConfirm(true);return;}if(await onChange(upgradeGround))setConfirm(false);}}>${confirm?'もう一度押して改修':'改修する'}</button>
+      ${confirm?html`<button disabled=${busy} onClick=${()=>setConfirm(false)}>取り消す</button>`:null}
+      <p>${work.after<0?`積立金が ${-work.after}万円不足しています。`:`支払い後の積立金 ${work.after}万円`}</p>
+    `:html`<p>グラウンドは最高段階です。</p>`}
     <${EquipmentCard} state=${state} busy=${busy} onChange=${onChange}/>
-    <p>グラウンド: <strong>${groundLabel(school.facility)}</strong> ${f.active?'稼働中':'維持費不足で効果停止中'} · 維持費 ${FINANCE.maintenance[school.facility]}万円／年</p>
-    <p>試合の会場表示は、専用・人工芝とも芝として描かれます。</p>
-    <p>練習の成長ポイント +${bonus}%（仮設定）。日々の練習に反映します。</p>
-    ${next?html`<p>${groundLabel(next)}へ整備: 積立金 ${price}万円 · 維持費 ${FINANCE.maintenance[next]}万円／年 · 稼働時の練習 +${Math.round((FINANCE.growth[next]-1)*100)}%</p><button class="primary" disabled=${busy||f.savings<price} onClick=${async()=>{if(!confirm){setConfirm(true);return;}if(await onChange(upgradeGround))setConfirm(false);}}>${confirm?'もう一度押して整備':'整備する'}</button>${confirm?html`<button disabled=${busy} onClick=${()=>setConfirm(false)}>取り消す</button>`:null}${f.savings<price?html`<p>積立金が不足しています。</p>`:null}`:html`<p>グラウンドは最高段階です。</p>`}
   </section>`;
 }

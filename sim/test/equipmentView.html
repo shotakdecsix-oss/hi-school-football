@@ -13,13 +13,30 @@ let s=newGame(3);s.club.finance.budget=200;
 if(q.has('poor')&&q.has('none'))s.club.finance.budget=10;
 if(!q.has('none')){s=buyEquipment(s,'shoes','shoes_1');s=buyEquipment(s,'gear','gear_tech');s.club.finance.budget=q.has('poor')?10:88;
   if(q.has('due')){s.club.gear.shoes.usesSinceWear=130;s.club.gear.gear.usesSinceWear=70;s.club.gear.lastWearMonth=0;equipmentMonth(s);}}
+if(q.has('cap')){
+  s.schools[s.ownSchool].facility=3;
+  Object.assign(s.club.gear.shoes,{itemId:'shoes_pro',level:2});
+}
+if(q.has('ground'))s.club.finance.savings=240;
 function App(){const [st,setSt]=useState(s);const onChange=async fn=>{try{setSt(fn(st));return true;}catch(e){out.textContent='ERR '+e.message;return false;}};
   return view==='train'?html`<${TrainingScreen} state=${st} busy=${false} onChange=${onChange}/>`:view==='review'?html`<${SeasonReviewScreen} state=${st} onClose=${()=>{}} onExport=${()=>{}} onNext=${()=>{}} onEquip=${onChange} busy=${false}/>`:html`<section class="coach-screen club-screen"><div class="screen-body"><${Operations} state=${st} busy=${false} onChange=${onChange}/></div></section>`;}
 render(html`<${App}/>`,document.querySelector('#app'));
 await new Promise(r=>setTimeout(r,300));
 const t=document.body.textContent;
 let ok=true,msg=[];
-if(view==='ops'){ok=/用具/.test(t)&&/標準|トレーニングシューズ/.test(t)&&/残り\d+万円/.test(t);msg.push('用具カード '+(document.querySelectorAll('.equip-slot').length)+'枠');if(q.has('due'))ok=ok&&/整備時期/.test(t)&&/まとめて整備/.test(t);}
+if(view==='ops'){
+  const slots=document.querySelectorAll('.equip-slot').length;
+  ok=slots===5&&/用具/.test(t)&&/標準|トレーニングシューズ/.test(t)&&/残り\d+万円/.test(t);
+  msg.push('用具カード '+slots+'枠');
+  if(q.has('due'))ok=ok&&/整備時期/.test(t)&&/まとめて整備/.test(t);
+  if(q.has('cap'))ok=ok&&[...document.querySelectorAll('.equip-cap-note')].some(note=>/上限.*加点は増えません.*守備組織/.test(note.textContent));
+  if(q.has('ground')){
+    const findButton=label=>[...document.querySelectorAll('button')].find(button=>button.textContent===label);
+    findButton('改修する')?.click();await new Promise(resolve=>setTimeout(resolve,0));
+    findButton('もう一度押して改修')?.click();await new Promise(resolve=>setTimeout(resolve,0));
+    ok=ok&&/現在の練習ポイント \+0\.6%/.test(document.body.textContent)&&/改修 2／5/.test(document.body.textContent);
+  }
+}
 if(view==='train'){const opts=[...document.querySelectorAll('option')].filter(o=>/器具あり/.test(o.textContent));ok=q.has('none')?opts.length===0:opts.length>0;msg.push('器具あり '+opts.length);}
 if(view==='review'){ok=q.has('due')?!!document.querySelector('.season-equip'):!document.querySelector('.season-equip');msg.push('年度の整備 '+!!document.querySelector('.season-equip'));}
 out.textContent=(ok?'PASS ':'FAIL ')+innerWidth+'×'+innerHeight+' '+view+' '+msg.join(' ');

@@ -1,6 +1,6 @@
 # 作業メモ: 2026-12-01 Claude-success タイトル画面の2つの入口
 
-- 状態: 作業中（確認完了。マージ待ち）
+- 状態: 完了（PR #192 を main にマージ。Vercel の状態は success。本番 URL の中身の直接確認は未実施）
 - 担当範囲: ui/app.js（タイトル部分のみ）、ui/game.css、docs/、game-sw.js、game.webmanifest、sim/test/refreshPwa.js、sim/test/pwa.js（後ろ4つは SHO 許可 2026-12-01）
 - ブランチ: ai/claude-title-modes（PR #192）
 - 目的: game.html のタイトルに「高校監督」と「専属コーチ（サクセス）」の2枠。サクセスもオフラインで開けるようにする

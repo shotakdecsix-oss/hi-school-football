@@ -3,6 +3,7 @@ import { NAB } from '../../engine/abil.js';
 import { POSITIONS } from '../players.js';
 import { STYLES } from '../../data/styles.js';
 import { validDevelopment } from '../youthAbility.js';
+import { validMatchInput } from '../friendly.js';
 import { FORMAT, VERSION, ROLES, REQUESTS, CLUBS, ROUNDS, DAYS_PER_WEEK, SQUAD_COUNT } from './consts.js';
 
 const int = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
@@ -10,6 +11,20 @@ const obj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const player = (p) => obj(p) && typeof p.id === 'string' && Array.isArray(p.name) && p.name.length === 2 && obj(p.face) && obj(p.pers) && obj(p.play) &&
   POSITIONS.includes(p.play.mainPosition) && obj(p.play.pos) && POSITIONS.every((k) => int(p.play.pos[k], 0, 20)) &&
   Array.isArray(p.play.ab) && p.play.ab.length === NAB && p.play.ab.every((v) => int(v, 0, 200)) && obj(p.play.cond) && Array.isArray(p.play.traits);
+
+const score = (g) => Array.isArray(g) && g.length === 2 && g.every((n) => int(n, 0, 99));
+const heroRecord = (h) => obj(h) && ['start', 'bench', 'out'].includes(h.status) && Number.isFinite(h.min) && h.min >= 0 &&
+  (h.stats === null || obj(h.stats) && Object.values(h.stats).every(Number.isFinite)) && Array.isArray(h.cues) && h.cues.every((c) => Array.isArray(c) && c.every(Number.isFinite));
+// 試合の記録は節の順。版1から移した分（過ぎた節）は無くてよい。
+function matchRecords(s) {
+  if (!Array.isArray(s.matches) || s.matches.some((m, i) => !obj(m) || !int(m.round, 0, s.round - 1) || m.season !== s.season || i && m.round <= s.matches[i - 1].round ||
+      !score(m.score) || !heroRecord(m.hero))) return false;
+  if (s.matches.length && s.matches.at(-1).round !== s.round - 1) return false;
+  const last = s.lastMatch;
+  if (last === null) return s.matches.length === 0;
+  return obj(last) && s.matches.length > 0 && last.round === s.round - 1 && Number.isInteger(last.engine) && typeof last.check === 'string' &&
+    validMatchInput(last.input, last.engine) && Array.isArray(last.events);
+}
 
 export function checkSuccess(s) {
   const bad = [];
@@ -22,7 +37,9 @@ export function checkSuccess(s) {
   if (!Array.isArray(s.offers) || s.offers.length < 2 || s.offers.length > 3 ||
       s.offers.some((o) => !obj(o) || !int(o.level, 1, 3) || typeof o.club !== 'string' || !Object.hasOwn(ROLES, o.role) || !Object.hasOwn(STYLES, o.style))) bad.push('オファーが不正です');
   if (bad.length) return bad;
-  if (s.phase === 'offer') return s.club === null && s.league === null && s.manager === null && s.round === 0 ? [] : ['入団前の状態が不正です'];
+  if (s.phase === 'offer') return s.club === null && s.league === null && s.manager === null && s.round === 0 &&
+    Array.isArray(s.matches) && !s.matches.length && s.lastMatch === null ? [] : ['入団前の状態が不正です'];
+  if (!matchRecords(s)) bad.push('試合の記録が不正です');
   const { club, manager, league } = s;
   if (!obj(club) || !Array.isArray(club.players) || club.players.length !== Object.values(SQUAD_COUNT).reduce((a, b) => a + b) - 1 ||
       !club.players.every(player) || new Set([...club.players, s.hero].map((p) => p.id)).size !== club.players.length + 1) bad.push('クラブが不正です');

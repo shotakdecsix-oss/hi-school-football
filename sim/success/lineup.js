@@ -1,0 +1,43 @@
+// CPU 監督の起用（設計書 6.4）: 点数＝ポジションでの能力×調子＋評価×係数。主人公以外の評価は、能力から見た立場の値。
+import { roleAbilityAverage } from '../players.js';
+import { positionFactor, slotPositions } from '../friendly.js';
+import { formFactor } from '../condition.js';
+import { ROLES, EVAL_K, BENCH_SIZE, STYLE_FORMATION } from './consts.js';
+import { HERO_ID, overall } from './player.js';
+import { expectedRole } from './offers.js';
+import { squadStrength } from './club.js';
+
+export function createScorer(players) {
+  const strength = squadStrength(players.filter((p) => p.id !== HERO_ID));
+  const evals = new Map(players.map((p) => [p.id, p.id === HERO_ID ? p.eval : ROLES[expectedRole(overall(p), strength)].eval]));
+  return (p, pos) => roleAbilityAverage(p.play.ab, pos) * positionFactor(p, pos) * formFactor(p.play.cond.form) + evals.get(p.id) * EVAL_K;
+}
+// 戻り値: starters[枠0〜10]・bench（先頭は控えGK）。forceBench の選手はメンバー外にしない。
+export function selectLineup(players, style, { forceBench } = {}) {
+  const formation = STYLE_FORMATION[style], positions = slotPositions(formation), score = createScorer(players);
+  const isGk = (p) => p.play.mainPosition === 'GK';
+  const best = (list, pos) => list.reduce((a, b) => { const d = score(b, pos) - score(a, pos); return d > 0 || d === 0 && b.id < a.id ? b : a; });
+  const starters = Array(11).fill(null);
+  starters[0] = best(players.filter(isGk), 'GK');
+  let pool = players.filter((p) => !isGk(p));
+  // 空いている枠と残りの選手の組で、点数が一番高いものから決める
+  const open = new Set(positions.map((_, i) => i).slice(1));
+  while (open.size) {
+    let pick;
+    for (const slot of open) {
+      const p = best(pool, positions[slot]), v = score(p, positions[slot]);
+      if (!pick || v > pick.v) pick = { slot, p, v };
+    }
+    starters[pick.slot] = pick.p;
+    open.delete(pick.slot);
+    pool = pool.filter((p) => p !== pick.p);
+  }
+  const reach = new Map(pool.map((p) => [p, Math.max(...positions.slice(1).map((pos) => score(p, pos)))]));
+  pool.sort((a, b) => reach.get(b) - reach.get(a) || a.id.localeCompare(b.id));
+  const keeper = players.filter((p) => isGk(p) && p !== starters[0]);
+  const bench = keeper.length ? [best(keeper, 'GK')] : [];
+  bench.push(...pool.slice(0, BENCH_SIZE - bench.length));
+  const forced = forceBench && players.find((p) => p.id === forceBench);
+  if (forced && !starters.includes(forced) && !bench.includes(forced)) bench[bench.length - 1] = forced;
+  return { formation, starters, bench };
+}

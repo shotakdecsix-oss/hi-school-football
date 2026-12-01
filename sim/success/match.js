@@ -1,0 +1,129 @@
+// 自クラブの試合。試合前（prepareMatch: 起用の発表）と試合の実行（createMatchRunner・runMatch）は別々に呼べる。
+// どちらも状態を変えない。結果は state.js の advanceWeek に渡して記録する。
+import { MatchSession, HZ } from '../matchSession.js';
+import { snapshot, restore, digestMatch } from '../../engine/match.js';
+import { getStats, snapshotStats, restoreStats, STAT_KEYS } from '../../engine/stats.js';
+import { snapshotExtreme, restoreExtreme } from '../../engine/extreme.js';
+import { SUB_WINDOWS, SUB_RETRY, OUT_STREAK } from './consts.js';
+import { HERO_ID } from './player.js';
+import { createTeammates } from './club.js';
+import { squad, ownIndex, nextFixture } from './fixture.js';
+import { selectLineup } from './lineup.js';
+import { matchInput, inputTeam, matchAbilities } from './matchInput.js';
+import { planSubs } from './subs.js';
+import { P, rand } from './rng.js';
+
+const MIN = 60 * HZ;
+// 記録に残す出来事: 得点・シュート・ハーフ/終了・セーブ・交代・カード・外れたシュート
+const KEEP = new Set([1, 2, 4, 5, 10, 14, 15]);
+
+export const matchSeed = (state) => rand(state.seed, P.matchSeed, `${state.season}:${state.round}`, 0, 0, 999999999);
+// 直近で続けてメンバー外だった節の数
+export function outStreak(state) {
+  let n = 0;
+  for (let i = state.matches.length - 1; i >= 0 && state.matches[i].hero.status === 'out'; i--) n++;
+  return n;
+}
+// 相手クラブの25人。強さ値とシードから毎回同じ。
+export function opponentSquad(state, index) {
+  const club = state.league.clubs[index];
+  return createTeammates(state.seed, club.name, club.strength);
+}
+// 試合前: 起用の発表と、エンジンの入力
+export function prepareMatch(state) {
+  const fixture = nextFixture(state);
+  if (!fixture) throw new Error('次の試合がありません');
+  const opponentIndex = fixture.isHome ? fixture.away : fixture.home;
+  const own = squad(state), other = opponentSquad(state, opponentIndex);
+  const lineup = selectLineup(own, state.manager.style, { forceBench: outStreak(state) >= OUT_STREAK ? HERO_ID : undefined });
+  const opponentStyle = state.league.clubs[opponentIndex].style;
+  const opponentLineup = selectLineup(other, opponentStyle);
+  const has = (list) => list.some((p) => p.id === HERO_ID);
+  const seed = matchSeed(state);
+  return { season: state.season, round: state.round, day: state.clock.day, fixture, opponent: state.league.clubs[opponentIndex].name,
+    status: has(lineup.starters) ? 'start' : has(lineup.bench) ? 'bench' : 'out',
+    lineups: [lineup, opponentLineup], rosters: structuredClone([own, other]),
+    input: matchInput(seed, inputTeam(lineup, state.manager.style), inputTeam(opponentLineup, opponentStyle)) };
+}
+// 試合を進める。交代は決まった分（時刻）で CPU が決めるので、どんな刻みで進めても同じ結果になる。
+// 画面は runner.session.view() などを読み、進めるときは runner.advance を使う（session.advance を直接呼ばない）。
+export function createMatchRunner(prepared) {
+  let session = new MatchSession(prepared.input, { day: prepared.day });
+  let shift = null, next = 0, queue = null;
+  const cues = [], PROBE = 55 * MIN; // 55分の tick は必ず後半。前半の追加時間のずれをここで読む
+  function schedule() {
+    queue = [];
+    for (let k = 0; k < 2; k++) {
+      SUB_WINDOWS.forEach(([from, span], w) => queue.push({ k, window: w, minute: from + rand(prepared.input.seed, P.subTime, `${k}`, w, 0, span - 1) }));
+      queue.push({ k, window: 3, minute: SUB_RETRY });
+    }
+    queue.sort((a, b) => a.minute - b.minute || a.k - b.k);
+  }
+  // 交代を入力に足して、同じ状態から作り直す（MatchSession.substitute と同じやり方。相手チームにも使う）
+  function substitute({ k, window }) {
+    const view = session.view();
+    cues.push(...view.cues);
+    const subs = planSubs({ input: session.input, events: view.events, frame: view.frame, k, roster: prepared.rosters[k], window });
+    if (!subs.length) return;
+    const old = session.match, saved = snapshot(old), input = structuredClone(session.input);
+    for (const s of subs) {
+      input.teams[k].bench[s.bench].ab = matchAbilities(s.player, s.pos);
+      input.changes.push({ t: saved.t + 1, k, type: 'sub', slot: s.slot, bench: s.bench });
+    }
+    const stats = snapshotStats(old), extreme = snapshotExtreme(old);
+    session = new MatchSession(input, { day: prepared.day });
+    restore(session.match, saved);
+    restoreStats(session.match, stats); restoreExtreme(session.match, extreme);
+    session.match.cueG.set(old.cueG); session.match.cueP.set(old.cueP);
+  }
+  function advance(until = Infinity, stops = {}, trail = 0) {
+    const frames = [], fresh = cues.length;
+    for (;;) {
+      const point = shift === null ? PROBE : next < queue.length ? queue[next].minute * MIN + shift : Infinity;
+      const view = session.advance(Math.min(until, point), stops, trail);
+      cues.push(...view.cues);
+      if (view.trail) frames.push(...view.trail);
+      if (!view.finished && view.frame.t >= point) {
+        if (shift === null) { shift = view.frame.pend - 90 * MIN; schedule(); } else substitute(queue[next++]);
+        if (!view.stopped && view.frame.t < until) continue;
+      }
+      return { ...view, cues: cues.slice(fresh), ...(trail > 0 ? { trail: frames } : {}) };
+    }
+  }
+  function result() {
+    const view = session.result();
+    cues.push(...view.cues);
+    return summarize(prepared, session, view, cues);
+  }
+  return { advance, result, get session() { return session; } };
+}
+export function runMatch(prepared) {
+  const runner = createMatchRunner(prepared);
+  runner.advance();
+  return runner.result();
+}
+// 主人公がピッチにいた枠と時間帯（出ていなければ null）
+export function heroSpell(input, events) {
+  let slot = input.teams[0].players.findIndex((p) => p.id === HERO_ID), from = 0, to = Infinity;
+  for (const e of events) {
+    if (e[1] !== 10 || e[2] !== 0 || e[5] !== 1) continue;
+    if (input.teams[0].bench[e[4]].id === HERO_ID) { slot = e[3]; from = e[0]; }
+    else if (e[3] === slot && e[0] >= from) to = e[0];
+  }
+  return slot < 0 ? null : { slot, from, to };
+}
+const round2 = (n) => Math.round(n * 100) / 100;
+function summarize(prepared, session, view, cues) {
+  const input = structuredClone(session.input), spell = heroSpell(input, view.events);
+  const row = getStats(session.match).teams[0].players.find((p) => p.id === HERO_ID && p.min > 0);
+  // 0 の項目は省く（無い項目は 0）
+  const stats = row ? Object.fromEntries(STAT_KEYS.filter((k) => k !== 'tick' && row[k]).map((k) => [k, round2(row[k])])) : null;
+  return {
+    season: prepared.season, round: prepared.round,
+    score: [...view.score], // [自クラブ, 相手]
+    // 吹き出しは主人公の分だけ: [tick, 種類, コード, 補助]
+    hero: { status: prepared.status, min: row ? round2(row.min) : 0, stats,
+      cues: spell ? cues.filter((c) => c[2] === 0 && c[3] === spell.slot && c[0] >= spell.from && c[0] <= spell.to).map((c) => [c[0], c[1], c[4], c[5]]) : [] },
+    replay: { engine: view.engine, check: digestMatch(session.match), input, events: view.events.filter((e) => KEEP.has(e[1])) },
+  };
+}

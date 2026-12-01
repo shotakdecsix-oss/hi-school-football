@@ -8,6 +8,8 @@ import { ROOKIE_COHORT } from './consts.js';
 import { P, rand } from './rng.js';
 
 export const HERO_ID = 'hero';
+// 段階1は GK の主人公を選べない（おまかせでも出ない。SHO 2026-12-01）
+export const HERO_POSITIONS = POSITIONS.filter((p) => p !== 'GK');
 const START_YEAR = 2026; // 通算日 0 = 2026-04-01
 const GK_KEYS = ['GKR', 'GKC', 'GK1', 'GKH', 'GKD'];
 const ADJACENT = { CB: ['DM'], LB: ['RB', 'LW'], RB: ['LB', 'RW'], DM: ['CM', 'CB'],
@@ -52,8 +54,8 @@ function person({ seed, id, role, age, no, names, ab, pot, growth, purposes }) {
 }
 // 高卒ルーキー（18歳）。能力・潜在・成長タイプは youthAbility.js の高校3年の式を使う。
 export function createRookie(seed, { position, name, kana } = {}) {
-  const role = position ?? POSITIONS[rand(seed, P.heroPos, HERO_ID, 0, 0, POSITIONS.length - 1)];
-  if (!POSITIONS.includes(role)) throw new Error('ポジションが不正です');
+  const role = position ?? HERO_POSITIONS[rand(seed, P.heroPos, HERO_ID, 0, 0, HERO_POSITIONS.length - 1)];
+  if (!HERO_POSITIONS.includes(role)) throw new Error('ポジションが不正です');
   if (name !== undefined && !validName(name)) throw new Error('名前は姓と名を指定してください');
   const youth = generateYouthAbility(seed, 'success-hero', role, 3, roleAbilityKeys(role), ROOKIE_COHORT);
   const names = name ? { name: [...name], kana: [...(kana ?? ['', ''])] } : pickName(seed, P.heroName, HERO_ID, new Set());

@@ -5,12 +5,16 @@ import { createRookie } from './player.js';
 import { createOffers } from './offers.js';
 import { createLeague, simpleScore } from './league.js';
 import { createTeammates, seasonRequest, squadStrength } from './club.js';
+import { squad, ownIndex, nextFixture, clubStrength } from './fixture.js';
+import { prepareMatch, runMatch, matchSeed } from './match.js';
+
+export { squad, ownIndex, nextFixture, clubStrength, prepareMatch, runMatch };
 
 export function newSuccess(seed, options = {}) {
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('シードが不正です');
   const hero = createRookie(seed, options);
   return { format: FORMAT, version: VERSION, seed, phase: 'offer', season: 1, clock: { day: 0 }, round: 0,
-    hero, offers: createOffers(seed, hero), club: null, manager: null, league: null };
+    hero, offers: createOffers(seed, hero), club: null, manager: null, league: null, matches: [], lastMatch: null };
 }
 export function joinClub(state, offerId) {
   if (state.phase !== 'offer') throw new Error('入団先はすでに決まっています');
@@ -24,24 +28,21 @@ export function joinClub(state, offerId) {
   next.phase = 'season';
   return next;
 }
-export const squad = (state) => (state.club ? [...state.club.players, state.hero] : []);
-// 簡易モデルで使う強さ。自クラブは今の選手から、他クラブは強さ値。
-export const clubStrength = (state, index) => (state.league.clubs[index].name === state.club.name ? squadStrength(squad(state)) : state.league.clubs[index].strength);
-export const ownIndex = (state) => state.league.clubs.findIndex((c) => c.name === state.club.name);
-export function nextFixture(state) {
-  if (state.phase !== 'season') return null;
-  const own = ownIndex(state), match = state.league.schedule[state.round].findIndex((m) => m.includes(own));
-  const [home, away] = state.league.schedule[state.round][match];
-  return { round: state.round, match, home, away, isHome: home === own };
-}
-// 1週（1節）進める。第1回は自クラブの試合も簡易モデル。
-export function advanceWeek(state) {
+// 1週（1節）進める。自クラブの試合はエンジン、他は簡易モデル。
+// result は match.js の runMatch・createMatchRunner の結果（画面で試合を見たあとに渡す）。省略すると、ここで試合を実行する。
+export function advanceWeek(state, result) {
   if (state.phase !== 'season') throw new Error('進められる節がありません');
-  const next = structuredClone(state), fixture = nextFixture(next), r = next.round;
-  next.league.results.push(next.league.schedule[r].map(([h, a]) =>
-    simpleScore(next.seed, `${next.season}:${r}:${h}-${a}`, clubStrength(next, h), clubStrength(next, a))));
+  const fixture = nextFixture(state), r = state.round;
+  const played = result ?? runMatch(prepareMatch(state));
+  if (played.round !== r || played.season !== state.season || played.replay.input.seed !== matchSeed(state)) throw new Error('この節の試合結果ではありません');
+  const next = structuredClone(state);
+  const ownScore = fixture.isHome ? [...played.score] : [played.score[1], played.score[0]];
+  next.league.results.push(next.league.schedule[r].map(([h, a], i) => (i === fixture.match ? ownScore :
+    simpleScore(next.seed, `${next.season}:${r}:${h}-${a}`, clubStrength(next, h), clubStrength(next, a)))));
+  next.matches.push({ season: next.season, round: r, home: fixture.home, away: fixture.away, score: [...ownScore], hero: structuredClone(played.hero) });
+  next.lastMatch = { season: next.season, round: r, ...structuredClone(played.replay) };
   next.round++;
   next.clock.day += DAYS_PER_WEEK;
   if (next.round === ROUNDS) next.phase = 'seasonEnd';
-  return { state: next, own: { ...fixture, score: next.league.results[r][fixture.match] } };
+  return { state: next, own: { ...fixture, score: [...ownScore] } };
 }

@@ -1,0 +1,71 @@
+// 週の画面: 要求・評価・調子・疲労・意識・習得ゲージと、今週の練習（場面と強度）。
+import { html, useState } from './vendor/preact-htm.js';
+import { matchRequest } from '../sim/success/request.js';
+import { nextFixture } from '../sim/success/fixture.js';
+import { standings } from '../sim/success/league.js';
+import { SCENES } from '../sim/success/scenes.js';
+import { ROLES, GAUGE_MAX, EVAL_MIN } from '../sim/success/consts.js';
+import { overall } from '../sim/success/player.js';
+import { matchDay } from '../sim/success/week.js';
+import { injured, INJURIES } from '../sim/injuries.js';
+import { INTENSITIES } from '../sim/training.js';
+import { AB } from '../engine/abil.js';
+import { roleAbilityKeys } from '../sim/players.js';
+import { ABILITY_LABELS } from './abilityLabels.js';
+import { Portrait } from './portrait.js';
+import { REQUEST_TEXT, FRUIT_TEXT, FORM_NAMES, STATUS_NAMES, POSITION_NAMES, ability, signed } from './successText.js';
+
+export const Meter = ({ value, max = 100, label, text }) => html`<div class="sx-meter"><span>${label}</span>
+  <i role="meter" aria-label=${label} aria-valuenow=${value} aria-valuemin="0" aria-valuemax=${max}><b style=${{ width: `${Math.round(100 * value / max)}%` }}></b></i><span>${text ?? value}</span></div>`;
+export function Requests({ match, season }) {
+  return html`<div class="sx-request"><p><span class="eyebrow">今節の要求</span><strong>${SCENES[match].name}</strong><small>${REQUEST_TEXT[match]}</small></p>
+    <p><span class="eyebrow">シーズンの要求</span><strong>${SCENES[season].name}</strong><small>${REQUEST_TEXT[season]}</small></p></div>`;
+}
+function Status({ state }) {
+  const hero = state.hero, cond = hero.play.cond, out = injured(hero, matchDay(state)), fixture = nextFixture(state);
+  const opponent = state.league.clubs[fixture.isHome ? fixture.away : fixture.home];
+  const gauges = Object.entries(hero.gauge);
+  return html`<section class="card">
+    <p><strong>第${state.round + 1}節</strong> ${fixture.isHome ? 'ホーム' : 'アウェー'} vs ${opponent.name}</p>
+    <${Requests} match=${matchRequest(state)} season=${state.manager.seasonRequest}/>
+    <${Meter} label="監督の評価" value=${hero.eval}/>
+    <p class="muted">立場：${ROLES[state.club.role].name}（基準 ${ROLES[state.club.role].eval}・下限 ${EVAL_MIN}）</p>
+    <${Meter} label="疲労" value=${cond.fatigue}/>
+    <p>調子：${FORM_NAMES[cond.form]}${out ? html` ・ <b class="sx-warn">${INJURIES[cond.injury.kind].name}で離脱中（あと${cond.injury.until - state.clock.day}日）</b>` : null}</p>
+    <p>意識：${hero.focus ? `${SCENES[hero.focus.scene].name}（残り${hero.focus.weeks}週）` : 'なし'}</p>
+    <p>習得した特性：${hero.play.traits.map((id) => SCENES[id].name).join('・') || 'なし'}</p>
+    ${gauges.map(([id, n]) => html`<${Meter} label=${SCENES[id].name} value=${n} max=${GAUGE_MAX} text=${`${n}/${GAUGE_MAX}`}/>`)}</section>`;
+}
+function Menu({ state, onNext }) {
+  const [scene, setScene] = useState(state.plan?.scene ?? null), [intensity, setIntensity] = useState(state.plan?.intensity ?? 'normal');
+  const hero = state.hero, request = matchRequest(state);
+  const group = (kind, title) => html`<h3>${title}</h3><div class="sx-scenes">${Object.values(SCENES).filter((s) => s.kind === kind).map((s) => html`
+    <button key=${s.id} aria-pressed=${scene === s.id} onClick=${() => setScene(s.id)}>${s.name}
+      <small>${s.id === request ? '今節の要求 ' : s.id === state.manager.seasonRequest ? '年間の要求 ' : ''}${hero.play.traits.includes(s.id) ? '習得済' : hero.gauge[s.id] ? `${hero.gauge[s.id]}/${GAUGE_MAX}` : ''}</small></button>`)}</div>`;
+  return html`<section class="card"><h2>今週の練習</h2>
+    ${group('trait', '特性系（積み重ねると習得）')}${group('instr', '指示系（意識の間、個人指示の初期値）')}
+    <div class="sx-pick">${scene ? html`<p><strong>${SCENES[scene].name}</strong>：伸びやすい能力 ${Object.entries(SCENES[scene].weights).map(([k]) => ABILITY_LABELS[k]).join('・')}</p>
+      <p class="muted">練習の成果：${FRUIT_TEXT[scene]}</p>` : html`<p class="muted">場面を1つ選んでください。</p>`}</div>
+    <div class="sx-next"><div class="sx-seg" role="group" aria-label="強度">${Object.entries(INTENSITIES).map(([id, v]) => html`<button aria-pressed=${intensity === id} onClick=${() => setIntensity(id)}>${v.name}</button>`)}</div>
+      <button class="primary" disabled=${!scene} onClick=${() => onNext({ scene, intensity })}>練習して試合前へ</button></div></section>`;
+}
+function Player({ state }) {
+  const hero = state.hero, important = new Set(roleAbilityKeys(hero.play.mainPosition));
+  const apps = state.matches.filter((m) => m.hero.min > 0);
+  return html`<section class="card"><div class="sx-hero"><${Portrait} player=${hero}/><div><h2>${hero.name.join(' ')}</h2><p>${POSITION_NAMES[hero.play.mainPosition]} ・ 総合 ${ability(overall(hero))}</p></div></div>
+    <dl class="sx-abil">${Object.entries(AB).filter(([k]) => !k.startsWith('GK') && ABILITY_LABELS[k]).map(([k, i]) => html`<div class=${important.has(k) ? 'key' : ''}><dt>${ABILITY_LABELS[k]}</dt><dd>${ability(hero.play.ab[i])}</dd></div>`)}</dl>
+    <h3>出場記録（${apps.length}試合）</h3>
+    <table class="sx-table"><tr><th>節</th><th>起用</th><th>分</th><th>得点</th><th>採点</th><th>評価</th></tr>
+      ${state.matches.slice().reverse().map((m) => html`<tr><td>${m.round + 1}</td><td>${STATUS_NAMES[m.hero.status]}</td><td>${Math.round(m.hero.min)}</td><td>${m.hero.stats?.goals ?? 0}</td><td>${m.report?.rating?.toFixed(1) ?? '−'}</td><td>${m.report ? `${m.report.eval.after}（${signed(m.report.eval.after - m.report.eval.before)}）` : '−'}</td></tr>`)}</table></section>`;
+}
+export function Table({ state }) {
+  return html`<section class="card"><h2>順位表</h2><table class="sx-table"><tr><th>順位</th><th>クラブ</th><th>試合</th><th>勝</th><th>分</th><th>敗</th><th>得失</th><th>勝点</th></tr>
+    ${standings(state.league, state.seed).map((t) => html`<tr class=${t.name === state.club.name ? 'own-row' : ''}><td>${t.rank}</td><td>${t.name}</td><td>${t.played}</td><td>${t.win}</td><td>${t.draw}</td><td>${t.loss}</td><td>${signed(t.gf - t.ga)}</td><td>${t.points}</td></tr>`)}</table></section>`;
+}
+export function Week({ state, onNext, onReport }) {
+  const [tab, setTab] = useState('week');
+  return html`<nav class="sx-tabs">${[['week', '今週'], ['player', '選手'], ['table', '順位表']].map(([id, name]) => html`<button aria-pressed=${tab === id} onClick=${() => setTab(id)}>${name}</button>`)}
+      ${onReport ? html`<button onClick=${onReport}>前節のレポート</button>` : null}</nav>
+    ${tab === 'week' ? html`<div class="sx-body sx-two"><${Status} state=${state}/><${Menu} key=${state.round} state=${state} onNext=${onNext}/></div>` :
+      html`<div class="sx-body">${tab === 'player' ? html`<${Player} state=${state}/>` : html`<${Table} state=${state}/>`}</div>`}`;
+}

@@ -31,6 +31,11 @@ export function useMatchMax() {
   return {max,setMax,side,setSide,bare,blankTap,toggleMax};
 }
 
+// 画面最大のメニューの「📊 スタッツ」。開いているときにもう一度押すと閉じる。試合は止めない。
+export function StatsMenuButton({panel,setPanel,setSide}) {
+  return html`<button aria-label="スタッツ" onClick=${()=>{setPanel('スタッツ');setSide(s=>panel==='スタッツ'?!s:true);}}>📊 スタッツ</button>`;
+}
+
 // 得点の全画面表示。順に2.2秒ずつ出す（ui/goalOverlay.js の goalNotices を積む）。
 export function useGoalQueue() {
   const [queue,setQueue]=useState([]);

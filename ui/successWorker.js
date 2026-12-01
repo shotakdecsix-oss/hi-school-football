@@ -3,7 +3,7 @@
 import { createMatchRunner } from '../sim/success/match.js';
 
 let prepared, runner;
-const view = (v) => ({ frame: v.frame, trail: v.trail, events: v.events, cues: v.cues, input: v.input, players: v.players, finished: v.finished });
+const view = (v) => ({ frame: v.frame, trail: v.trail, events: v.events, cues: v.cues, input: v.input, players: v.players, finished: v.finished, stats: v.stats });
 self.onmessage = ({ data }) => {
   try {
     let value;
@@ -17,7 +17,8 @@ self.onmessage = ({ data }) => {
       value = view(runner.advance(0));
     } else if (data.type === 'advance') {
       value = view(runner.advance(data.until, {}, data.trail));
-    } else throw new Error('不明な試合操作です');
+    } else if (data.type === 'stats') value = runner.session.liveStats();
+    else throw new Error('不明な試合操作です');
     self.postMessage({ id: data.id, value });
   } catch (e) { self.postMessage({ id: data.id, error: e.message }); }
 };

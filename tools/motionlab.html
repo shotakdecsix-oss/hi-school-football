@@ -23,17 +23,19 @@
 //   dist=カメラの距離(m) ch=カメラの高さ(m) pre/post=t の前後に撮る tick 数 step=撮る間隔(tick) q=画質(0 低・1 中・2 高)
 //   w/h=1コマの大きさ cols=横に並べる数 fps=描画の回数（既定 30） lead=先のコマをどこまで渡すか（tick。既定 8）
 //   perf=1: 中継カメラで dur 秒を描き、1コマの計算時間（view.update から gl.finish まで。中央値・95%）と描画回数を測る
+//   airchk=1: 描かずに（noRender）dur 秒を流し、空中の球の動き（render/airplay.js の姿勢 air）ごとに、触る時刻の「頭（胸）と描画の球の距離」と
+//     姿勢の間の最も近い距離を役（hit・duel・trap・rival）ごとにまとめる（触った選手は届く・競った相手は届かない・頭の中を球が通らない）
 // 撮影は tools/motionshots.mjs（Playwright）。結果は window.__done（{ png, info }）。
 const qs = new URLSearchParams(location.search), num = (k, d) => (qs.has(k) ? +qs.get(k) : d);
 const seed = num('seed', 1), T0 = num('t', 2000), who = num('who', 0), pre = num('pre', 20), post = num('post', 20), step = Math.max(1, num('step', 2));
 const q = num('q', 1), W = num('w', 320), H = num('h', 240), cols = num('cols', 6), fps = num('fps', 30), lead = num('lead', 8), warm = num('warm', 60);
-const camMode = qs.get('cam') || 'side', dist = num('dist', 6), ch = num('ch', 1.7), perf = qs.get('perf') === '1', dur = num('dur', 30);
+const camMode = qs.get('cam') || 'side', dist = num('dist', 6), ch = num('ch', 1.7), perf = qs.get('perf') === '1', dur = num('dur', 30), airchk = qs.get('airchk') === '1';
 const info = document.getElementById('info');
 const [{ createMatch, stepMatch, frameLite }, { sampleInput }, { createView3D }, { CAMERAS }] = await Promise.all([
   import('../engine/match.js'), import('../engine/sample.js'), import('../render/view3d.js'), import('../render/theme3d.js')]);
 
 // 試合を進めて、必要な区間のコマを持つ（frameLite＝試合画面の3Dと同じ形）
-const tStart = Math.max(1, T0 - pre - warm), tEnd = perf ? T0 + dur * 20 + lead + 4 : T0 + post + lead + 4;
+const tStart = Math.max(1, T0 - pre - warm), tEnd = perf || airchk ? T0 + dur * 20 + lead + 4 : T0 + post + lead + 4;
 const m = createMatch(sampleInput(seed, {})), F = new Map();
 const t00 = performance.now();
 while (m.t < tEnd && stepMatch(m)) if (m.t >= tStart - 2) { const f = frameLite(m); F.set(f.t, f); }
@@ -47,7 +49,7 @@ if (!perf) chase.rig = (T, s) => ({ px: s.me.x + Math.cos(az) * dist, py: camMod
 
 const stage = document.getElementById('stage'), cv = document.createElement('canvas');
 cv.style.width = W + 'px'; cv.style.height = H + 'px'; stage.append(cv);
-const view = createView3D(cv, { quality: q, camera: perf ? 'tv' : 'chase', replay: false });
+const view = createView3D(cv, { quality: q, camera: perf ? 'tv' : 'chase', replay: false, noRender: airchk });
 if (!perf) view.setSelected(who);
 const gl = cv.getContext('webgl2') || cv.getContext('webgl'); // 描画の文脈（three と同じもの）。perf で GPU の仕事の終わりまで測る
 
@@ -74,7 +76,27 @@ function tickOnce() { // 1回描く。描いた tick（表示は先読みのた�
   return ms;
 }
 
-if (perf) {
+if (airchk) {
+  const seen = new Map(), t0 = performance.now();
+  while (Tn < T0) tickOnce();
+  while (Tn < T0 + dur * 20) {
+    tickOnce();
+    for (let i = 0; i < 22; i++) {
+      const p0 = view.motionInfo(i).pose; if (!p0 || p0.type !== 'air') continue;
+      const mi = view.motionInfo(i), A = p0.air, d = A.head ? mi.hb : mi.cb, dtc = Math.abs(p0.t - A.tl);
+      let r = seen.get(p0); if (!r) { r = { k: A.role + (A.head ? '' : '_chest'), J: A.J, at: 9, atDt: 9, near: 9, min: 9, minT: 0, i, tc: Math.round(Tn - LA + (A.tl - p0.t) * 20) }; seen.set(p0, r); }
+      if (dtc < r.atDt) { r.atDt = dtc; r.at = d; }
+      if (dtc < 0.05) r.near = Math.min(r.near, d);
+      if (d < r.min) { r.min = d; r.minT = +(p0.t - A.tl).toFixed(2); }
+    }
+  }
+  const qn = (a, p) => { const b = [...a].sort((x, y) => x - y); return b.length ? +b[Math.min(b.length - 1, Math.floor(p * b.length))].toFixed(2) : null; };
+  const by = {}; for (const r of seen.values()) (by[r.k] ||= []).push(r);
+  const out = {}; for (const [k, a] of Object.entries(by)) out[k] = { n: a.length, at50: qn(a.map((r) => r.at), 0.5), at10: qn(a.map((r) => r.at), 0.1), at90: qn(a.map((r) => r.at), 0.9), near50: qn(a.map((r) => r.near), 0.5), min10: qn(a.map((r) => r.min), 0.1), min0: qn(a.map((r) => r.min), 0), inside: a.filter((r) => r.min < (k.endsWith('_chest') ? 0.12 : 0.4)).length, J50: qn(a.map((r) => r.J), 0.5) };
+  const worst = [...seen.values()].filter((r) => !r.k.endsWith('_chest')).sort((a, b) => a.min - b.min).slice(0, 8).map((r) => ({ t: r.tc, i: r.i, k: r.k, min: +r.min.toFixed(2), minT: r.minT, at: +r.at.toFixed(2) }));
+  const r = { seed, t: T0, dur, sec: +((performance.now() - t0) / 1000).toFixed(0), air: out, worst };
+  info.textContent = JSON.stringify(r); window.__done = { info: r };
+} else if (perf) {
   const times = []; let calls = 0, tris = 0, n = 0;
   while (Tn < T0) tickOnce();
   while (Tn < T0 + dur * 20) { times.push(tickOnce()); const s = view.stats(); calls += s.calls; tris += s.tris; n++; }
@@ -100,7 +122,10 @@ if (perf) {
     const bh = fb ? fb.ball[2].toFixed(2) : '';
     g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x, y, W, 16); g.fillStyle = '#fff'; g.font = '11px monospace';
     g.fillText(`${tag}  球の高さ${bh}${fb && fb.own >= 0 ? ' 保持' + fb.own : ''}`, x + 4, y + 12);
-    if (qs.get('dbg')) { const f2 = (v) => (v === undefined || v === null ? '-' : (+v).toFixed(2)); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x, y + H - 16, W, 16); g.fillStyle = '#ff8'; g.fillText(`姿勢${f2(mi.pose?.amt)} 構え${f2(mi.rdy)} 残${f2(mi.pose ? mi.pose.r0 * mi.pose.ws : null)} 手${f2(mi.hw)} 足${f2(mi.pose?.plantW)}${mi.rel ? ` 配球${f2(mi.rel.t0 - mi.now)}/${f2(mi.rel.time - mi.now)}` : ''}`, x + 4, y + H - 4); } // dbg=1: GK の姿勢の深さ・構え（確認用）
+    if (qs.get('dbg')) { const f2 = (v) => (v === undefined || v === null ? '-' : (+v).toFixed(2)); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x, y + H - 16, W, 16); g.fillStyle = '#ff8';
+      const A = mi.pose?.air; // dbg=1: GK の姿勢の深さ・構え／空中の球（air）の役・跳ぶ高さ・頭と球（胸と球）の距離・球の運び（受ける）
+      g.fillText(A ? `${A.role}${A.head ? '' : '胸'} 跳${f2(A.J)} 寄${f2(A.shift)} 傾${f2(A.lean)} 頭↔球${f2(mi.hb)} 胸↔球${f2(mi.cb)}${mi.bv.hit ? ' 運' : mi.bv.air ? ' 落' : ''}`
+        : `姿勢${f2(mi.pose?.amt)} 構え${f2(mi.rdy)} 残${f2(mi.pose ? mi.pose.r0 * mi.pose.ws : null)} 手${f2(mi.hw)} 足${f2(mi.pose?.plantW)}${mi.rel ? ` 配球${f2(mi.rel.t0 - mi.now)}/${f2(mi.rel.time - mi.now)}` : ''}${mi.bv.hit ? ' 運' : mi.bv.air ? ' 落' : ''} 頭↔球${f2(mi.hb)}`, x + 4, y + H - 4); }
     g.strokeStyle = '#333'; g.strokeRect(x + 0.5, y + 0.5, W - 1, H - 1);
     ci++;
   }

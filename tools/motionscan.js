@@ -1,6 +1,6 @@
 // 3Dモーションの調査（描画のための道具。エンジンは読むだけ・試合の結果に影響しない）。
 // 試合のコマ（frameLite）と出来事の記録から、描画で表したい場面（GK・空中のボール・全般）の頻度を数え、確認ページ用の例を出す。
-// あわせて、render/view3d.js の先読み（lookKick・lookTrap・lookGK・lookTackle・lookHeader・lookBump）と同じ閾値で
+// あわせて、render/view3d.js の先読み（lookKick・lookTrap・lookGK・lookTackle・lookAir・lookBump）と同じ閾値で
 // 「いまの描画がどの動きを出すか」を数え、記録から分かる本当の出来事と並べる（描画の判定を変えたら、ここも合わせる）。
 // 使い方: node tools/motionscan.js [試合数=10] [最初の種=1] [--out 例.json]
 //   例.json は tools/motionlab.html（確認ページ）と tools/motionshots.mjs（連続コマの撮影）が読む場面の一覧。
@@ -8,6 +8,7 @@ import { createMatch, stepMatch, frameLite } from '../engine/match.js';
 import { sampleInput } from '../engine/sample.js';
 import { EV, SP, HL, DT } from '../engine/consts.js';
 import { predictShot } from '../render/gkdive.js';
+import { AP, airTouch, planAir } from '../render/airplay.js';
 import { writeFileSync } from 'node:fs';
 
 const args = process.argv.slice(2), outAt = args.indexOf('--out');
@@ -38,6 +39,7 @@ function scan(seed) {
   const evAt = new Map(); for (const e of log) { if (!evAt.has(e[0])) evAt.set(e[0], []); evAt.get(e[0]).push(e); }
   const near = (t0, t1, f) => { for (let t = t0; t <= t1; t++) for (const e of evAt.get(t) || []) if (f(e)) return e; return null; };
   const spd = (t, i) => Math.hypot(px(t, i) - px(t - 1, i), py(t, i) - py(t - 1, i)) / DT;
+  const frm = (t) => ({ t, ball: B.subarray(t * 3, t * 3 + 3), own: O[t], xy: X.subarray(t * 44, t * 44 + 44) }); // render/airplay.js へ渡すコマ
   const restartAt = new Set(); for (const e of log) if (e[1] === EV.RESTART || e[1] === EV.GOAL || e[1] === EV.HALF) for (let d = -1; d <= 2; d++) restartAt.add(e[0] + d);
   // ---- 1. ボールの速さが急に変わった瞬間（描画の lookKick・lookTouch と同じ量）を、記録の上の本当の出来事に分ける ----
   let lastTeam = -1; // 最後に触ったチーム（保持・触った人から）。GKの手・足の区別に使う
@@ -61,10 +63,10 @@ function scan(seed) {
     else if (h1 < 0.6 && v1[2] < 0 && v2[2] > 0 && v1[0] * v2[0] + v1[1] * v2[1] > 0.9 * s1 * s2) kind = 'bounce';
     else kind = 'loose';
     if (kind === 'carry') { const a0 = bx(E - 1) - px(E - 1, holder), a1 = by(E - 1) - py(E - 1, holder), b0 = bx(E) - px(E, holder), b1 = by(E) - py(E, holder), j = Math.hypot(b0 - a0, b1 - a1); add('carryTicks'); if (j > 0.15) { add('carryJump'); put('carryJump.m', j); if (j > 0.6) keep('carry_jump', { seed, t: E, who: holder, j: +j.toFixed(2) }); } }
-    // 描画の判定（view3d.js）: 蹴り = dv>3.5・高さ0.85以下・保持者（いれば）か最寄りが 1.6m 以内。タッチ = 0.9<dv≤3.5・保持者が 1.3m 以内
+    // 描画の判定（view3d.js）: 蹴り = dv>3.5・高さ0.85以下（腰の高さ H_CHEST までは、空中の競り合いでなければ高いボレー）・保持者（いれば）か最寄りが 1.6m 以内
     let bi = -1;
     if (holder >= 0) bi = dB(E - 1, holder) < 1.6 ? holder : -1; else bi = nearest(E - 1, 1.6)[0];
-    if (dv > 3.5 && h1 <= 0.85 && bi >= 0 && E > kickEnd[bi] && O[E] < 0) { // 保持が続く・受ける・奪う瞬間は蹴りにしない（2026-12-01 の①から）
+    if (dv > 3.5 && (h1 <= 0.85 || (h1 <= AP.H_CHEST && !airTouch(frm(E - 2), frm(E - 1), frm(E)))) && bi >= 0 && E > kickEnd[bi] && O[E] < 0) { // 保持が続く・受ける・奪う瞬間は蹴りにしない（2026-12-01 の①から）
       const short = s2 < 14 && v2[2] < 2.5; kickEnd[bi] = E + 3 + (short ? 3.2 : 4.8);
       add('drawKick'); add('drawKick.' + kind); if (kind === 'control') add('drawKick.control.' + (bi === O[E] ? 'receiver' : 'other'));
     } // ドリブルのタッチは、球の速さの変化からでなく歩調から作る（render/ballview.js。数は tools/ballcheck.js）
@@ -108,6 +110,7 @@ function scan(seed) {
     if (!k.drawKick) add('kick.' + cls + '.noDraw');
     if (cls === 'volley' || cls === 'half') keep('kick_' + cls, { seed, t: k.E, who: k.who, h: +k.h1.toFixed(2), s2: +k.s2.toFixed(1), shot: k.shot });
     if (cls === 'head') keep('kick_head', { seed, t: k.E, who: k.who, h: +k.h1.toFixed(2), shot: k.shot });
+    if (cls === 'chest') keep('kick_chest', { seed, t: k.E, who: k.who, h: +k.h1.toFixed(2), s2: +k.s2.toFixed(1), shot: k.shot });
     if (cls === 'ground' && lofted && k.hold && !isGK(k.who)) keep('kick_lofted', { seed, t: k.E, who: k.who, vz: +k.vz.toFixed(1), s2: +k.s2.toFixed(1) });
     if (cls === 'ground' && k.shot && fast) keep('kick_shot', { seed, t: k.E, who: k.who, s2: +k.s2.toFixed(1) });
     if (isGK(k.who)) {
@@ -116,20 +119,15 @@ function scan(seed) {
       add('gk.kick.' + (gkick ? 'goalkick' : k.hold ? 'fromHold' : 'firstTime') + (lofted ? '.lofted' : '.ground'));
     }
   }
-  // ---- 2. ヘディングの描画（lookHeader）: 頭の高さ（1.1m超）・速さ 2m/s 超の球の 0.9m 以内の選手が跳ぶ ----
-  const cool = new Float32Array(22).fill(-1e9);
+  // ---- 2. 空中の球の動き（view3d.js の lookAir＝render/airplay.js の airTouch。2026-12-02 の③）: 本当に触った（速さが変わった・頭で受けた）ときだけ ----
+  // 役: hit＝触った・duel＝空中の競り合い（両チームの1人ずつ。勝者はコマに無い）・trap＝頭で受けた・rival＝受けた選手と競った相手。種類: head・chest
   for (let E = 2; E < T; E++) {
-    const h = bz(E); if (h <= 1.1) continue;
-    const v = vel(E), s = Math.hypot(v[0], v[1]); if (s <= 2 || s > 45) continue;
-    for (let i = 0; i < 22; i++) {
-      if (isGK(i) || E - cool[i] < 20) continue;
-      if (Math.hypot(px(E, i) - bx(E), py(E, i) - by(E)) >= 0.9) continue;
-      cool[i] = E;
-      const touched = kicks.some((k) => k.who === i && k.E >= E - 2 && k.E <= E + 6) || [1, 2, 3, 4, 5, 6].some((d) => E + d < T && O[E + d] === i && O[E + d - 1] !== i);
-      const reach = h > 2.6 ? 'over2.6' : h > 1.9 ? '1.9-2.6' : h > 1.5 ? '1.5-1.9' : '1.1-1.5';
-      add('drawHeader.' + (touched ? 'touch' : 'noTouch') + '.' + reach);
-      if (!touched && h > 2.6) keep('header_ghost', { seed, t: E, who: i, h: +h.toFixed(2) });
-      if (touched) keep('header_touch_' + reach, { seed, t: E, who: i, h: +h.toFixed(2) });
+    if (restartAt.has(E)) continue;
+    const o = airTouch(frm(E - 2), frm(E - 1), frm(E)); if (!o) continue;
+    for (const r of o.list) {
+      const kind = o.h > AP.H_HEAD ? 'head' : 'chest', t1 = o.trap ? E : E - 1, A = planAir(o, r, { x: px(t1, r.i), z: py(t1, r.i), h: FC[t1 * 22 + r.i], sy: 1, sx: 1 }, o.tc - 0.2);
+      add('air.' + r.role + '.' + kind); if (kind === 'head') put('air.jump.' + r.role, A.J);
+      keep('air_' + r.role + '_' + kind, { seed, t: E, who: r.i, h: +o.h.toFixed(2) });
     }
   }
   // 空中の競り合い（頭・胸の高さの自由なボールに、両チームの選手が 1.8m 以内）

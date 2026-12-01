@@ -4,7 +4,7 @@ import { MatchSession, HZ } from '../matchSession.js';
 import { snapshot, restore, digestMatch } from '../../engine/match.js';
 import { getStats, snapshotStats, restoreStats, STAT_KEYS } from '../../engine/stats.js';
 import { snapshotExtreme, restoreExtreme } from '../../engine/extreme.js';
-import { SUB_WINDOWS, SUB_RETRY, OUT_STREAK } from './consts.js';
+import { SUB_WINDOWS, SUB_RETRY, OUT_STREAK, LATE_MIN } from './consts.js';
 import { HERO_ID } from './player.js';
 import { createTeammates } from './club.js';
 import { squad, ownIndex, nextFixture } from './fixture.js';
@@ -62,7 +62,7 @@ export function prepareMatch(state, { instr } = {}) {
 // 画面は runner.session.view() などを読み、進めるときは runner.advance を使う（session.advance を直接呼ばない）。
 export function createMatchRunner(prepared) {
   let session = new MatchSession(prepared.input, { day: prepared.day });
-  let shift = null, next = 0, queue = null;
+  let shift = null, next = 0, queue = null, early = null; // early: 終盤に入る前までの、主人公の「奪う＋インターセプト」
   const cues = [], PROBE = 55 * MIN; // 55分の tick は必ず後半。前半の追加時間のずれをここで読む
   function schedule() {
     queue = [];
@@ -70,6 +70,7 @@ export function createMatchRunner(prepared) {
       SUB_WINDOWS.forEach(([from, span], w) => queue.push({ k, window: w, minute: from + rand(prepared.input.seed, P.subTime, `${k}`, w, 0, span - 1) }));
       queue.push({ k, window: 3, minute: SUB_RETRY });
     }
+    queue.push({ k: 2, minute: LATE_MIN }); // 交代ではなく、統計を読む時点
     queue.sort((a, b) => a.minute - b.minute || a.k - b.k);
   }
   // 交代を入力に足して、同じ状態から作り直す（MatchSession.substitute と同じやり方。相手チームにも使う）
@@ -97,7 +98,9 @@ export function createMatchRunner(prepared) {
       cues.push(...view.cues);
       if (view.trail) frames.push(...view.trail);
       if (!view.finished && view.frame.t >= point) {
-        if (shift === null) { shift = view.frame.pend - 90 * MIN; schedule(); } else substitute(queue[next++]);
+        if (shift === null) { shift = view.frame.pend - 90 * MIN; schedule(); }
+        else if (queue[next].k === 2) { early = defense(heroRow(session)); next++; }
+        else substitute(queue[next++]);
         if (!view.stopped && view.frame.t < until) continue;
       }
       return { ...view, cues: cues.slice(fresh), ...(trail > 0 ? { trail: frames } : {}) };
@@ -106,7 +109,7 @@ export function createMatchRunner(prepared) {
   function result() {
     const view = session.result();
     cues.push(...view.cues);
-    return summarize(prepared, session, view, cues);
+    return summarize(prepared, session, view, cues, early);
   }
   return { advance, result, get session() { return session; } };
 }
@@ -137,13 +140,15 @@ function judgeHero(prepared, match) {
   return { ...request, fruits: fruits(prepared.focus?.scene, facts, ctx), rating: rating(facts, position, request.match.met) };
 }
 const round2 = (n) => Math.round(n * 100) / 100;
-function summarize(prepared, session, view, cues) {
+const heroRow = (session) => getStats(session.match).teams[0].players.find((p) => p.id === HERO_ID);
+const defense = (row) => (row ? row.tklW + row.int : 0);
+function summarize(prepared, session, view, cues, early) {
   const input = structuredClone(session.input), spell = heroSpell(input, view.events);
-  const row = getStats(session.match).teams[0].players.find((p) => p.id === HERO_ID && p.min > 0);
+  const all = heroRow(session), row = all?.min > 0 ? all : undefined;
   // 0 の項目は省く（無い項目は 0）
   const stats = row ? Object.fromEntries(STAT_KEYS.filter((k) => k !== 'tick' && row[k]).map((k) => [k, round2(row[k])])) : null;
   const heroCues = spell ? cues.filter((c) => c[2] === 0 && c[3] === spell.slot && c[0] >= spell.from && c[0] <= spell.to).map((c) => [c[0], c[1], c[4], c[5]]) : [];
-  const judge = judgeHero(prepared, { events: view.events, cues: heroCues, stats, spell, min: row ? row.min : 0 });
+  const judge = judgeHero(prepared, { events: view.events, cues: heroCues, stats, spell, min: row ? row.min : 0, lateDefense: early === null ? 0 : defense(row) - early });
   return {
     season: prepared.season, round: prepared.round, plan: structuredClone(prepared.plan),
     score: [...view.score], // [自クラブ, 相手]

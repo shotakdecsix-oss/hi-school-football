@@ -71,3 +71,4 @@ export const GAUGE_FRUIT = 2; // 練習の成果1回で足すゲージ
 export const EVAL_MIN = 20, EVAL_MAX = 100, EVAL_RETURN = 1; // 出場した週だけ、立場の初期値へ戻る
 export const EVAL_GAIN = { request: 10, season: 3, great: 3, good: 1, bad: -3, fruit: 1, fruitMax: 3 };
 export const SEASON_MET = 0.5; // シーズンの要求は、出場した試合の達成率がこれ以上で「達成」
+export const LATE_MIN = 67.5; // 終盤（最後の約1/4）の始まりの分。前半の追加時間は足す

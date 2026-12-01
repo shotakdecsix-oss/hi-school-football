@@ -1,6 +1,7 @@
 // 試合後の判定: 要求の達成・練習の成果・採点（設計書 4.1・6.2・6.3）。
 // 試合の統計（getStats の主人公の行）・試合の記録（省略していない全部の出来事）・主人公の吹き出しだけを読む。状態を変えない。
 import { HZ } from '../matchSession.js';
+import { LATE_MIN } from './consts.js';
 import { EV, HL } from '../../engine/consts.js';
 import { CUE, PLAYC, RESC, INSTRC, TRAIT_IDX } from '../../engine/cue.js';
 
@@ -11,7 +12,7 @@ export const FAR = 18; // ミドルシュート: ゴール中央からの距離�
 const MIND_SPAN = { clutch: 90 * SEC, late_hero: 120 * SEC }; // 気質の吹き出しが続く時間（engine/match.js の間隔）
 
 // 主人公の出場中の出来事を、判定しやすい形にまとめる
-export function matchFacts({ events, cues, stats, spell, min }) {
+export function matchFacts({ events, cues, stats, spell, min, lateDefense = 0 }) {
   const end = events.find((e) => e[1] === EV.FULL)?.[0] ?? events.at(-1)?.[0] ?? 0;
   const from = spell ? spell.from : 0, to = spell ? Math.min(spell.to, end) : 0;
   const on = (t) => !!spell && t >= from && t <= to;
@@ -38,7 +39,9 @@ export function matchFacts({ events, cues, stats, spell, min }) {
   const keys = cues.filter((c) => c[1] === CUE.PLAY && (c[2] === PLAYC.THROUGH || c[2] === PLAYC.CROSS) && mates.some((s) => s.t >= c[0] && s.t - c[0] <= NEAR)).map((c) => c[0]);
   const scoreAt = (t) => goals.filter((g) => g.t < t).reduce((a, g) => (a[g.team]++, a), [0, 0]);
   const conceded = goals.filter((g) => g.team === 1 && on(g.t));
-  return { events, cue, stats: stats ?? {}, spell, min, end, from, to, on, shots, mine, mates, tackles, keys, goals, conceded, score, scoreAt, late: end * 0.75 };
+  return { events, cue, stats: stats ?? {}, spell, min, end, from, to, on, shots, mine, mates, tackles, keys, goals, conceded, score, scoreAt,
+    // 終盤の始まり（前半の追加時間のぶん後ろへ）と、終盤に奪った・インターセプトした数
+    late: (events.find((e) => e[1] === EV.HALF)?.[0] ?? 45 * MIN) + (LATE_MIN - 45) * MIN, lateDefense };
 }
 // 90分換算で n 以上か（出場時間で割り戻す。下限は10分ぶん）
 const per90 = (value, n, min) => value * 90 >= n * Math.max(10, Math.min(90, min)) - 1e-9;
@@ -61,7 +64,7 @@ const REQUEST = {
   late_hero: (f) => {
     const mins = (f.to - Math.max(f.from, f.late)) / MIN;
     if (mins <= 0) return false;
-    const n = f.mine.filter((s) => s.t >= f.late).length + f.tackles.filter((t) => t >= f.late).length;
+    const n = f.mine.filter((s) => s.t >= f.late).length + f.lateDefense;
     return n >= Math.max(1, Math.round(2 * Math.max(10, Math.min(22.5, mins)) / 22.5));
   },
   clutch: (f) => f.mine.some((s) => s.trailing) || f.keys.some((t) => trailingAt(f, t)),

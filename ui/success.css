@@ -58,6 +58,10 @@
 .sx-saves header, .sx-slot { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .sx-slot { padding: 4px 0; border-bottom: 1px solid #e8f2e214; }
 .sx-slot span { flex: 1; font-size: 12px; }
+.sx-file { margin: 4px 0 2px; }
+.sx-incoming { margin-top: 6px; padding: 6px 8px; border: 1px solid #e8f2e233; border-radius: 6px; }
+.sx-incoming p { margin: 2px 0; font-size: 12px; }
+.sx-incoming button { margin-right: 8px; }
 .sx-error { margin: 0; padding: 6px 12px; background: #5a1f16; }
 /* 試合: 枠と部品は高校モードと同じ（matches.css の .match-screen）。ここはサクセスだけの表示 */
 .sx-match { flex: 1; min-height: 0; }

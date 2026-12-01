@@ -32,6 +32,11 @@ export function rating(facts, position, requestOk) {
   r -= (stats.og ?? 0) * 1;
   return clamp(Math.round(r * 2) / 2, 4, 10);
 }
+// 毎週の戻り: 立場の初期値との差の2割（差があれば最低1）
+export function evalReturn(value, base) {
+  const d = base - value;
+  return d === 0 ? 0 : Math.sign(d) * Math.max(1, Math.round(Math.abs(d) * EVAL_RETURN));
+}
 // 出場した週の評価の変化。内訳と、変化の前後を返す。base は立場の初期値。
 export function evaluate(before, base, { requestOk, seasonOk, rating: r, fruits }) {
   const parts = {
@@ -41,6 +46,6 @@ export function evaluate(before, base, { requestOk, seasonOk, rating: r, fruits 
     fruit: Math.min(EVAL_GAIN.fruitMax, fruits * EVAL_GAIN.fruit),
   };
   const raw = clamp(before + parts.request + parts.season + parts.rating + parts.fruit, EVAL_MIN, EVAL_MAX);
-  parts.back = clamp(base - raw, -EVAL_RETURN, EVAL_RETURN);
+  parts.back = evalReturn(raw, base);
   return { before, after: clamp(raw + parts.back, EVAL_MIN, EVAL_MAX), parts };
 }

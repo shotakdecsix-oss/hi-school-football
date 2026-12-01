@@ -1,8 +1,8 @@
-// CPU 監督の起用（設計書 6.4）: 点数＝ポジションでの能力×調子＋評価×係数。主人公以外の評価は、能力から見た立場の値。
+// CPU 監督の起用（設計書 6.4）: 点数＝ポジションでの能力×調子＋評価×係数−疲れ。主人公以外の評価は、能力から見た立場の値。
 import { roleAbilityAverage } from '../players.js';
 import { positionFactor, slotPositions } from '../friendly.js';
 import { formFactor } from '../condition.js';
-import { ROLES, EVAL_K, BENCH_SIZE, STYLE_FORMATION } from './consts.js';
+import { ROLES, EVAL_K, BENCH_SIZE, STYLE_FORMATION, REST_FROM, REST_K } from './consts.js';
 import { HERO_ID, overall } from './player.js';
 import { expectedRole } from './offers.js';
 import { squadStrength } from './club.js';
@@ -11,7 +11,8 @@ import { injured } from '../injuries.js';
 export function createScorer(players) {
   const strength = squadStrength(players.filter((p) => p.id !== HERO_ID));
   const evals = new Map(players.map((p) => [p.id, p.id === HERO_ID ? p.eval : ROLES[expectedRole(overall(p), strength)].eval]));
-  return (p, pos) => roleAbilityAverage(p.play.ab, pos) * positionFactor(p, pos) * formFactor(p.play.cond.form) + evals.get(p.id) * EVAL_K;
+  return (p, pos) => roleAbilityAverage(p.play.ab, pos) * positionFactor(p, pos) * formFactor(p.play.cond.form) + evals.get(p.id) * EVAL_K -
+    Math.max(0, p.play.cond.fatigue - REST_FROM) * REST_K;
 }
 // 戻り値: starters[枠0〜10]・bench（先頭は控えGK）。forceBench の選手はメンバー外にしない。
 // day を渡すと、その日に怪我で離脱中の選手は選ばない（健康な GK がいないときだけ、離脱中の GK を使う）。

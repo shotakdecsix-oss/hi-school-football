@@ -30,7 +30,7 @@ import { seedWhere } from './seedSearch.js';
 import { getStats } from '../../engine/stats.js';
 import { planSubs } from '../success/subs.js';
 import { matchFacts, requestMet, fruits } from '../success/judge.js';
-import { rating, evaluate } from '../success/rating.js';
+import { rating, evaluate, evalReturn } from '../success/rating.js';
 import { matchRequest, seasonSummary } from '../success/state.js';
 import { CUE, RESC, TRAIT_IDX } from '../../engine/cue.js';
 import { ROLES } from '../success/consts.js';
@@ -237,16 +237,16 @@ await test('相手クラブ: 主人公なしの25人を毎回同じに生成・�
     assert.ok(Math.abs(squadStrength(players) - s.league.clubs[i].strength) <= 2);
   }
 });
-await test('起用: 先発11・ベンチ7（控えGK）・重複なし・メンバー外が3節続いたらベンチ入り', () => {
+await test('起用: 先発11・ベンチ7（控えGK）・重複なし・メンバー外が1節続いたら次はベンチ入り', () => {
   let s = withStatus('out');
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 6; i++) {
     const p = prepareMatch(s);
     for (const t of p.input.teams) {
       assert.equal(t.players.length, 11);
       assert.equal(t.bench.length, 7);
       assert.equal(new Set([...t.players, ...t.bench].map((x) => x.id)).size, 18);
     }
-    assert.equal(p.status, i % 4 === 3 ? 'bench' : 'out', `${i}節`);
+    assert.equal(p.status, i % 2 ? 'bench' : 'out', `${i}節`);
     s = quick(s);
   }
 });
@@ -396,14 +396,17 @@ await test('判定: 要求は統計と記録から・出場時間で割り戻す
   assert.ok(requestMet('cut_in', made([shot(80 * MIN, 9)], { from: 75 * MIN, min: 15 }), {}));
   assert.ok(requestMet('instr_keep', made([], { stats: { pas: 10, pasOk: 9 } }), {}));
   assert.ok(!requestMet('instr_keep', made([], { stats: { pas: 4, pasOk: 4 } }), {}));
-  // ミドル: 18m超（x=30 はゴールラインから22.5m）で、セーブか得点になったシュート
-  assert.ok(requestMet('long_shot', made([shot(100, 9), [110, 6, 1, 11]]), {}));
-  assert.ok(!requestMet('long_shot', made([shot(100, 9), [110, 15, 0, 9]]), {}));
-  assert.ok(!requestMet('long_shot', made([shot(100, 9, { x: 45 }), [110, 6, 1, 11]]), {}));
+  // ミドル: 16m超なら枠外でもよい（x=30 はゴールラインから22.5m）
+  assert.ok(requestMet('long_shot', made([shot(100, 9), [110, 15, 0, 9]]), {}));
+  assert.ok(!requestMet('long_shot', made([shot(100, 9, { x: 45 })]), {}));
+  // セットプレーを蹴って、15秒以内に味方がシュート
+  assert.ok(requestMet('free_kick', made([[100, 11, 3, 9], shot(200, 8)]), {}));
+  assert.ok(!requestMet('free_kick', made([[100, 11, 3, 8], shot(200, 8)]), {}));
   assert.ok(requestMet('instr_mark', made([shot(100, 15, { team: 1, xg: 0.1 })]), { markSlot: 4 }));
   assert.ok(!requestMet('instr_mark', made([shot(100, 15, { team: 1, xg: 0.5 })]), { markSlot: 4 }));
   assert.ok(requestMet('clutch', made([[50, 1, 1, 12, -1, 0], shot(100, 9)]), {}));
-  assert.ok(!requestMet('clutch', made([shot(100, 9)]), {}));
+  assert.ok(requestMet('clutch', made([shot(100, 9)]), {}));
+  assert.ok(!requestMet('clutch', made([[50, 1, 0, 8, -1, 0], shot(100, 9)]), {}));
   assert.ok(requestMet('late_hero', made([shot(80 * MIN, 9)], { lateDefense: 1 }), {}));
   assert.ok(!requestMet('late_hero', made([shot(60 * MIN, 9)], { lateDefense: 1 }), {}));
   const none = matchFacts({ events: [], cues: [], stats: null, spell: null, min: 0 });
@@ -412,9 +415,11 @@ await test('判定: 要求は統計と記録から・出場時間で割り戻す
 await test('判定: 練習の成果は吹き出しと記録の突き合わせ', () => {
   const cue = (t, id) => [t, CUE.TRAIT, TRAIT_IDX[id], 0];
   const run = made([shot(150, 9), shot(5000, 9)], { cues: [cue(100, 'run_behind'), cue(120, 'run_behind'), cue(3000, 'run_behind')] });
-  assert.deepEqual(fruits('run_behind', run, {}), [150]); // 同じシュートは1回。10秒より後は数えない
+  assert.deepEqual(fruits('run_behind', run, {}), [150]); // 同じシュートは1回。15秒より後は数えない
   assert.deepEqual(fruits('long_feed', made([shot(150, 9)], { cues: [cue(100, 'long_feed')] }), {}), []); // 味方のシュートだけ
   assert.deepEqual(fruits('long_feed', made([shot(150, 8)], { cues: [cue(100, 'long_feed')] }), {}), [150]);
+  // 味方が受けた時刻は、シュートが無くても成果
+  assert.deepEqual(fruits('long_feed', matchFacts({ events: [[90 * MIN, 5, 0, 0]], cues: [cue(100, 'long_feed')], stats: {}, spell: { slot: 9, from: 0, to: Infinity }, min: 90, received: [100] }), {}), [100]);
   assert.deepEqual(fruits('body_block', made([], { cues: [cue(100, 'body_block')] }), {}), [100]);
   assert.deepEqual(fruits('pk_master', made([shot(100, 9, { type: 2 }), [105, 1, 0, 9, -1, 0]]), {}), [100]);
   const back = made([], { cues: [[300, CUE.RESULT, RESC.TACKLE, 0]] });
@@ -431,11 +436,11 @@ await test('採点と評価: 範囲・刻み・上下の向き・下限', () => 
   assert.ok(rating(made([[100, 13, 0, 9, 12], [200, 1, 1, 12, -1, 0]]), 'FW', false) < rating(made([[200, 1, 1, 12, -1, 0]]), 'FW', false));
   assert.equal(rating(made([], { min: 0 }), 'FW', false), null);
   const all = evaluate(60, 60, { requestOk: true, seasonOk: true, rating: 7.5, fruits: 9 });
-  assert.deepEqual([all.after, all.parts], [78, { request: 10, season: 3, rating: 3, fruit: 3, back: -1 }]);
-  assert.equal(evaluate(20, 30, { requestOk: false, seasonOk: false, rating: 4, fruits: 0 }).after, 21); // 下限20から基準へ1
-  assert.equal(evaluate(100, 30, { requestOk: true, seasonOk: true, rating: 9, fruits: 3 }).after, 99);
+  assert.deepEqual([all.after, all.parts], [75, { request: 10, season: 3, rating: 3, fruit: 3, back: -4 }]);
+  assert.equal(evaluate(20, 30, { requestOk: false, seasonOk: false, rating: 4, fruits: 0 }).after, 22); // 下限20から、基準との差の2割戻る
+  assert.equal(evaluate(100, 30, { requestOk: true, seasonOk: true, rating: 9, fruits: 3 }).after, 86);
 });
-await test('試合後: ゲージ+2は週の更新の前・出場なしは評価が動かない・レポートと総括・保存', () => {
+await test('試合後: ゲージ+2は週の更新の前・出場なしは立場の初期値へ戻るだけ・レポートと総括・保存', () => {
   let s = healthyRun('cut_in', 1);
   s = structuredClone(s);
   s.hero.gauge = { cut_in: 7 };
@@ -448,13 +453,14 @@ await test('試合後: ゲージ+2は週の更新の前・出場なしは評価�
   const judge = { match: { id: p.request.match, met: true }, season: { id: p.request.season, met: false }, fruits: [500], rating: 7 };
   const { state: next, report } = advanceWeek(s, result(90, judge));
   assert.deepEqual(report.learned, ['cut_in']); // 7 + 練習1 + 成果2 = 10
-  assert.equal(next.hero.eval, s.hero.eval + 10 + 3 + 1 - (s.hero.eval + 14 > role ? 1 : -1));
+  assert.equal(next.hero.eval, s.hero.eval + 14 + evalReturn(s.hero.eval + 14, role));
   assert.deepEqual([report.rating, report.fruits, report.request.met], [7, [500], true]);
   assert.ok(report.rank >= 1 && report.rank <= 20 && report.gains.length >= 0);
   assert.deepEqual(next.matches.at(-1).report, report);
   assert.deepEqual(deserialize(serialize(next)), next);
   const idle = advanceWeek(s, result(0, { ...judge, fruits: [], rating: null }));
-  assert.deepEqual([idle.state.hero.eval, idle.report.rating, idle.report.request], [s.hero.eval, null, null]);
+  assert.deepEqual([idle.state.hero.eval, idle.report.rating, idle.report.request], [s.hero.eval + evalReturn(s.hero.eval, role), null, null]);
+  assert.deepEqual([evalReturn(60, 45), evalReturn(46, 45), evalReturn(45, 45), evalReturn(20, 45)], [-3, -1, 0, 5]);
   const sum = seasonSummary(next);
   assert.deepEqual([sum.apps, sum.rating, sum.fruits, sum.request.match.met, sum.learned.at(-1)[1]], [next.matches.filter((m) => m.hero.min > 0).length, 7, 1, 1, 'cut_in']);
   const bad = structuredClone(next); bad.matches.at(-1).report.rating = 7.3;

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><title>通し試験</title>
+<body><h1>通し試験（新規開始→7日→試合→保存→再開）</h1><p>テスト専用DBを使います。ゲームの保存枠には触れません。</p><pre id="result">実行中…</pre>
+<script type="module">
+import {createStore} from '../store.js?v=2';
+import {startFlow, resumeFlow} from './flow.js';
+const output = document.getElementById('result'), lines = [];
+const log = text => { lines.push(text); output.textContent = lines.join('\n'); };
+const store = createStore({open: (_name, version) => indexedDB.open('hsf-flow-test', version)});
+try {
+  if (location.hash === '#resume') { await resumeFlow(store, log, sessionStorage.getItem('flow')); log('PASS resume'); }
+  else { sessionStorage.setItem('flow', await startFlow(store, log)); log('PASS start'); }
+} catch (e) { log(`FAIL ${e.message}\n${e.stack}`); }
+</script></body></html>

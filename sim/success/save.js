@@ -11,6 +11,11 @@ function migrate(data) {
     Object.assign(data, { version: 3, plan: null });
     Object.assign(data.hero, heroTraining());
   }
+  // 版3（第3回まで）: 要求・採点・評価の記録が無い。過ぎた節のレポートは無しのまま
+  if (data.version === 3) {
+    data.version = 4;
+    for (const m of data.matches) m.report = null;
+  }
   return data;
 }
 export const pack = (state) => structuredClone(assertSuccess(state));

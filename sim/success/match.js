@@ -4,7 +4,7 @@ import { MatchSession, HZ } from '../matchSession.js';
 import { snapshot, restore, digestMatch } from '../../engine/match.js';
 import { getStats, snapshotStats, restoreStats, STAT_KEYS } from '../../engine/stats.js';
 import { snapshotExtreme, restoreExtreme } from '../../engine/extreme.js';
-import { SUB_WINDOWS, SUB_RETRY, OUT_STREAK } from './consts.js';
+import { SUB_WINDOWS, SUB_RETRY, OUT_STREAK, LATE_MIN } from './consts.js';
 import { HERO_ID } from './player.js';
 import { createTeammates } from './club.js';
 import { squad, ownIndex, nextFixture } from './fixture.js';
@@ -13,7 +13,10 @@ import { matchInput, inputTeam, matchAbilities } from './matchInput.js';
 import { planSubs } from './subs.js';
 import { P, rand } from './rng.js';
 import { practiced, matchDay } from './week.js';
-import { defaultInstr, checkInstr } from './practice.js';
+import { defaultInstr, checkInstr, centralSlot } from './practice.js';
+import { matchRequest } from './request.js';
+import { matchFacts, requestMet, fruits } from './judge.js';
+import { rating } from './rating.js';
 import { injured } from '../injuries.js';
 
 const MIN = 60 * HZ;
@@ -50,6 +53,8 @@ export function prepareMatch(state, { instr } = {}) {
   return { season: state.season, round: state.round, day: state.clock.day, fixture, opponent: state.league.clubs[opponentIndex].name,
     status: has(lineup.starters) ? 'start' : has(lineup.bench) ? 'bench' : heroOut ? 'injured' : 'out',
     plan: structuredClone(state.plan), focus: structuredClone(hero.focus), instr: heroInstr ?? null, defaultInstr: initial ?? null,
+    request: { match: matchRequest(state), season: state.manager.seasonRequest },
+    markSlot: heroInstr?.mark ?? centralSlot(opponentLineup.starters),
     lineups: [lineup, opponentLineup], rosters: structuredClone([own, other]),
     input: matchInput(seed, inputTeam(lineup, state.manager.style, heroInstr), inputTeam(opponentLineup, opponentStyle)) };
 }
@@ -57,7 +62,7 @@ export function prepareMatch(state, { instr } = {}) {
 // 画面は runner.session.view() などを読み、進めるときは runner.advance を使う（session.advance を直接呼ばない）。
 export function createMatchRunner(prepared) {
   let session = new MatchSession(prepared.input, { day: prepared.day });
-  let shift = null, next = 0, queue = null;
+  let shift = null, next = 0, queue = null, early = null; // early: 終盤に入る前までの、主人公の「奪う＋インターセプト」
   const cues = [], PROBE = 55 * MIN; // 55分の tick は必ず後半。前半の追加時間のずれをここで読む
   function schedule() {
     queue = [];
@@ -65,6 +70,7 @@ export function createMatchRunner(prepared) {
       SUB_WINDOWS.forEach(([from, span], w) => queue.push({ k, window: w, minute: from + rand(prepared.input.seed, P.subTime, `${k}`, w, 0, span - 1) }));
       queue.push({ k, window: 3, minute: SUB_RETRY });
     }
+    queue.push({ k: 2, minute: LATE_MIN }); // 交代ではなく、統計を読む時点
     queue.sort((a, b) => a.minute - b.minute || a.k - b.k);
   }
   // 交代を入力に足して、同じ状態から作り直す（MatchSession.substitute と同じやり方。相手チームにも使う）
@@ -92,7 +98,9 @@ export function createMatchRunner(prepared) {
       cues.push(...view.cues);
       if (view.trail) frames.push(...view.trail);
       if (!view.finished && view.frame.t >= point) {
-        if (shift === null) { shift = view.frame.pend - 90 * MIN; schedule(); } else substitute(queue[next++]);
+        if (shift === null) { shift = view.frame.pend - 90 * MIN; schedule(); }
+        else if (queue[next].k === 2) { early = defense(heroRow(session)); next++; }
+        else substitute(queue[next++]);
         if (!view.stopped && view.frame.t < until) continue;
       }
       return { ...view, cues: cues.slice(fresh), ...(trail > 0 ? { trail: frames } : {}) };
@@ -101,7 +109,7 @@ export function createMatchRunner(prepared) {
   function result() {
     const view = session.result();
     cues.push(...view.cues);
-    return summarize(prepared, session, view, cues);
+    return summarize(prepared, session, view, cues, early);
   }
   return { advance, result, get session() { return session; } };
 }
@@ -124,18 +132,30 @@ export function heroSpell(input, events) {
   }
   return slot < 0 ? null : { slot, from, to };
 }
+// 要求・練習の成果・採点。成果は、意識している場面（試合前の focus）だけ。
+function judgeHero(prepared, match) {
+  const facts = matchFacts(match), ctx = { markSlot: prepared.markSlot, instr: prepared.instr };
+  const position = prepared.rosters[0].find((p) => p.id === HERO_ID).play.mainPosition;
+  const request = Object.fromEntries(Object.entries(prepared.request).map(([k, id]) => [k, { id, met: requestMet(id, facts, ctx) }]));
+  return { ...request, fruits: fruits(prepared.focus?.scene, facts, ctx), rating: rating(facts, position, request.match.met) };
+}
 const round2 = (n) => Math.round(n * 100) / 100;
-function summarize(prepared, session, view, cues) {
+const heroRow = (session) => getStats(session.match).teams[0].players.find((p) => p.id === HERO_ID);
+const defense = (row) => (row ? row.tklW + row.int : 0);
+function summarize(prepared, session, view, cues, early) {
   const input = structuredClone(session.input), spell = heroSpell(input, view.events);
-  const row = getStats(session.match).teams[0].players.find((p) => p.id === HERO_ID && p.min > 0);
+  const all = heroRow(session), row = all?.min > 0 ? all : undefined;
   // 0 の項目は省く（無い項目は 0）
   const stats = row ? Object.fromEntries(STAT_KEYS.filter((k) => k !== 'tick' && row[k]).map((k) => [k, round2(row[k])])) : null;
+  const heroCues = spell ? cues.filter((c) => c[2] === 0 && c[3] === spell.slot && c[0] >= spell.from && c[0] <= spell.to).map((c) => [c[0], c[1], c[4], c[5]]) : [];
+  const judge = judgeHero(prepared, { events: view.events, cues: heroCues, stats, spell, min: row ? row.min : 0, lateDefense: early === null ? 0 : defense(row) - early });
   return {
     season: prepared.season, round: prepared.round, plan: structuredClone(prepared.plan),
     score: [...view.score], // [自クラブ, 相手]
     // 吹き出しは主人公の分だけ: [tick, 種類, コード, 補助]
     hero: { status: prepared.status, min: row ? round2(row.min) : 0, stats,
-      cues: spell ? cues.filter((c) => c[2] === 0 && c[3] === spell.slot && c[0] >= spell.from && c[0] <= spell.to).map((c) => [c[0], c[1], c[4], c[5]]) : [] },
+      cues: heroCues },
+    judge,
     replay: { engine: view.engine, check: digestMatch(session.match), input, events: view.events.filter((e) => KEEP.has(e[1])).map((e) => e.map((v) => v + 0)) }, // -0 は保存すると 0 になるので、そろえる
   };
 }

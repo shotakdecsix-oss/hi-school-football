@@ -1,0 +1,46 @@
+// 採点（4.0〜10.0、0.5刻み）と監督の評価（設計書 6.3）。
+import { EV } from '../../engine/consts.js';
+import { HZ } from '../matchSession.js';
+import { EVAL_MIN, EVAL_MAX, EVAL_RETURN, EVAL_GAIN } from './consts.js';
+
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+const BACK = ['CB', 'LB', 'RB', 'DM'];
+// 90分あたりの「奪う＋インターセプト」の目安（これより多ければ加点、少なければ減点）
+const DEF_BASE = { CB: 5, LB: 5, RB: 5, DM: 5, CM: 4, AM: 3, LW: 2.5, RW: 2.5, FW: 2 };
+const FOUL_GOAL = 20 * HZ; // 反則からこの時間内の失点は「失点につながるファウル」
+
+// facts は judge.js の matchFacts。出場していなければ null。
+export function rating(facts, position, requestOk) {
+  const { stats, spell, min } = facts;
+  if (!spell || min <= 0) return null;
+  const share = Math.min(1, min / 90), back = BACK.includes(position);
+  const def = (stats.tklW ?? 0) + (stats.int ?? 0);
+  let r = 6;
+  if (requestOk) r += 1;
+  r += (stats.goals ?? 0) * 1 + (stats.ast ?? 0) * 0.5;
+  r += Math.min(0.5, (stats.xg ?? 0) * 0.5) + Math.min(0.5, (stats.key ?? 0) * 0.25);
+  r += clamp((def - (DEF_BASE[position] ?? 3) * share) * (back ? 0.15 : 0.1), -0.5, 0.75);
+  if ((stats.pas ?? 0) >= 5) r += clamp(((stats.pasOk ?? 0) / stats.pas - 0.85) * 4, -0.75, 0.5);
+  // 勝敗は出ていた時間に比例して
+  const [us, them] = facts.score;
+  r += (us > them ? 0.3 : us < them ? -0.3 : 0) * share;
+  if (back) r += facts.conceded.length ? -0.3 * Math.max(0, facts.conceded.length - share) : 0.5 * share;
+  // 大きなミス
+  const mine = (e) => e[2] === 0 && e[3] === spell.slot && facts.on(e[0]);
+  if (facts.events.some((e) => e[1] === EV.CARD && e[4] >= 2 && mine(e))) r -= 1.5;
+  if (facts.events.some((e) => e[1] === EV.FOUL && mine(e) && facts.goals.some((g) => g.team === 1 && g.t >= e[0] && g.t - e[0] <= FOUL_GOAL))) r -= 1;
+  r -= (stats.og ?? 0) * 1;
+  return clamp(Math.round(r * 2) / 2, 4, 10);
+}
+// 出場した週の評価の変化。内訳と、変化の前後を返す。base は立場の初期値。
+export function evaluate(before, base, { requestOk, seasonOk, rating: r, fruits }) {
+  const parts = {
+    request: requestOk ? EVAL_GAIN.request : 0,
+    season: seasonOk ? EVAL_GAIN.season : 0,
+    rating: r >= 7 ? EVAL_GAIN.great : r >= 6 ? EVAL_GAIN.good : r <= 5 ? EVAL_GAIN.bad : 0,
+    fruit: Math.min(EVAL_GAIN.fruitMax, fruits * EVAL_GAIN.fruit),
+  };
+  const raw = clamp(before + parts.request + parts.season + parts.rating + parts.fruit, EVAL_MIN, EVAL_MAX);
+  parts.back = clamp(base - raw, -EVAL_RETURN, EVAL_RETURN);
+  return { before, after: clamp(raw + parts.back, EVAL_MIN, EVAL_MAX), parts };
+}

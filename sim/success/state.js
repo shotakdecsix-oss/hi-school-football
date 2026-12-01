@@ -1,17 +1,21 @@
 // サクセスの状態と進行。高校モードの状態（sim/state.js）とは別。JSON にそのまま保存できる値だけを持つ。
 // 関数は元の状態を変えず、新しい状態を返す。
-import { FORMAT, VERSION, ROLES, ROUNDS, DAYS_PER_WEEK } from './consts.js';
+import { FORMAT, VERSION, ROLES, ROUNDS, DAYS_PER_WEEK, GAUGE_FRUIT } from './consts.js';
 import { createRookie } from './player.js';
 import { createOffers } from './offers.js';
 import { createLeague, simpleScore } from './league.js';
 import { createTeammates, seasonRequest, squadStrength } from './club.js';
 import { squad, ownIndex, nextFixture, clubStrength } from './fixture.js';
 import { prepareMatch, runMatch, matchSeed } from './match.js';
-import { setTraining } from './practice.js';
+import { setTraining, addGauge } from './practice.js';
+import { matchRequest } from './request.js';
+import { evaluate } from './rating.js';
+import { seasonSummary } from './summary.js';
+import { standings } from './league.js';
 import { practiced, finishWeek } from './week.js';
 import { NAB } from '../../engine/abil.js';
 
-export { squad, ownIndex, nextFixture, clubStrength, prepareMatch, runMatch, setTraining };
+export { squad, ownIndex, nextFixture, clubStrength, prepareMatch, runMatch, setTraining, matchRequest, seasonSummary };
 // 練習・成長の状態（主人公）。保存の版3で追加
 export const heroTraining = () => ({ focus: null, gauge: {}, bank: Array(NAB).fill(0) });
 
@@ -45,11 +49,26 @@ export function advanceWeek(state, result) {
   const ownScore = fixture.isHome ? [...played.score] : [played.score[1], played.score[0]];
   next.league.results.push(next.league.schedule[r].map(([h, a], i) => (i === fixture.match ? ownScore :
     simpleScore(next.seed, `${next.season}:${r}:${h}-${a}`, clubStrength(next, h), clubStrength(next, a)))));
-  next.matches.push({ season: next.season, round: r, home: fixture.home, away: fixture.away, score: [...ownScore], hero: structuredClone(played.hero) });
   next.lastMatch = { season: next.season, round: r, ...structuredClone(played.replay) };
+  const report = afterMatch(next, played);
   const week = finishWeek(next, played);
+  Object.assign(report, structuredClone(week), { rank: standings(next.league, next.seed).find((t) => t.name === next.club.name).rank });
+  next.matches.push({ season: next.season, round: r, home: fixture.home, away: fixture.away, score: [...ownScore], hero: structuredClone(played.hero), report });
   next.round++;
   next.clock.day += DAYS_PER_WEEK;
   if (next.round === ROUNDS) next.phase = 'seasonEnd';
-  return { state: next, own: { ...fixture, score: [...ownScore] }, week };
+  return { state: next, own: { ...fixture, score: [...ownScore] }, week, report: structuredClone(report) };
+}
+// 試合の判定を反映する（週の更新の前）: 練習の成果のゲージと、監督の評価。state は書き換える。
+// 出場なしの週は、評価を動かさない。
+function afterMatch(state, played) {
+  const judge = played.judge, hero = state.hero, appeared = !!judge && judge.rating !== null;
+  const done = appeared ? judge.fruits : [];
+  if (hero.focus) addGauge(hero, hero.focus.scene, done.length * GAUGE_FRUIT);
+  const change = appeared ? evaluate(hero.eval, ROLES[state.club.role].eval,
+    { requestOk: judge.match.met, seasonOk: judge.season.met, rating: judge.rating, fruits: done.length }) :
+    { before: hero.eval, after: hero.eval, parts: null };
+  hero.eval = change.after;
+  return { focus: hero.focus?.scene ?? null, request: appeared ? { ...judge.match } : null, season: appeared ? { ...judge.season } : null,
+    fruits: [...done], rating: appeared ? judge.rating : null, eval: change };
 }

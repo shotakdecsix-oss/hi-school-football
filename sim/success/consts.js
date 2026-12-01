@@ -1,6 +1,6 @@
 // サクセスモードの定数（設計: docs/サクセスモード設計.md）。数値は目安で、作りながら調整する。
 export const FORMAT = 'hsf-success';
-export const VERSION = 3; // 高校モードの schemaVersion とは別の版番号。2: 試合の記録（matches・lastMatch） 3: 練習・意識・習得・成長
+export const VERSION = 4; // 高校モードの schemaVersion とは別の版番号。2: 試合の記録（matches・lastMatch） 3: 練習・意識・習得・成長 4: 要求・採点・評価・レポート
 
 // 段階（careers.js の LEVELS と同じ番号）。段階1は J3・J2・J1。
 export const TIER = { J3: 1, J2: 2, J1: 3 };
@@ -65,3 +65,10 @@ export const GROWTH = { foundation: 42, specific: 1.12, mult: 1.65 }; // trainin
 // 練習の効きが落ちるのは、疲労がこの値を超えた分だけ（高校の式は 0 から落ちる。そのままだと強めの成長が通常と同じになる）
 export const FATIGUE_FREE = 50;
 export const MIN_HEALTHY = 18; // 健康な選手がこれ以下なら、チームメイトに練習の怪我を起こさない
+
+// ── 要求・採点・評価（第4回）──
+export const GAUGE_FRUIT = 2; // 練習の成果1回で足すゲージ
+export const EVAL_MIN = 20, EVAL_MAX = 100, EVAL_RETURN = 1; // 出場した週だけ、立場の初期値へ戻る
+export const EVAL_GAIN = { request: 10, season: 3, great: 3, good: 1, bad: -3, fruit: 1, fruitMax: 3 };
+export const SEASON_MET = 0.5; // シーズンの要求は、出場した試合の達成率がこれ以上で「達成」
+export const LATE_MIN = 67.5; // 終盤（最後の約1/4）の始まりの分。前半の追加時間は足す

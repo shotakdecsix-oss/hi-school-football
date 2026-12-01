@@ -98,5 +98,6 @@ engine/（試合エンジン・純粋JS）/ sim/（週進行など）/ data/ / u
 | v41 直接FK | `DFK_B` を大きな負・`DFK_VA`・`DFK_VB`=0 |
 | v42〜v50（GK の飛び出し・クリアの向き・FK の距離・オフサイド・トラップ・配球・シュート再配分と質・終盤） | `engine/consts.js` の版コメントと該当日の `docs/log/` |
 | v51 足を伸ばす守備 | `K_LUNGE`=0（geom.js） |
+| v52 GK の蹴り出し前の確認 | `gkBlocked` を常に false（`GKC_D`=0 では足元の相手が残る）・brain.js のエリア内 GK の運ぶタッチの除外を外す（decide.js・brain.js） |
 
 その他の定数: 型は `data/styles.js`、組み立て `build` は `tactic.js` の `atkParams`（`bsK`・`lureK`）と brain.js の `BS_*`、試合規定は `data/rules.js`、陣形は `data/formations.js`。型を変えたら `npm run style` で外れた項目を見る。

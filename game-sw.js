@@ -1,6 +1,6 @@
 // オフライン資産を変更したら node sim/test/refreshPwa.js を実行する。
 // BEGIN ASSETS
-const VERSION='b9b6208896471d10';
+const VERSION='578c3619fad289fa';
 const ASSETS=[
   "data/combos.js",
   "data/cues.js",
@@ -141,6 +141,7 @@ const ASSETS=[
   "sim/yearGoals.js",
   "sim/youthAbility.js",
   "sim/zoneLayout.js",
+  "success.html",
   "ui/abilityLabels.js",
   "ui/actions.js",
   "ui/alumni.js",
@@ -154,6 +155,7 @@ const ASSETS=[
   "ui/coachParts.js",
   "ui/cohesionReadout.js",
   "ui/compEndPopup.js",
+  "ui/competitionTitle.js",
   "ui/conversion.js",
   "ui/dashboard.css",
   "ui/dashboard.js",
@@ -176,6 +178,7 @@ const ASSETS=[
   "ui/lineupCohesion.js",
   "ui/liveZones.js",
   "ui/match3d.js",
+  "ui/matchCalculation.js",
   "ui/matchFitness.js",
   "ui/matchPlans.js",
   "ui/matchStats.js",
@@ -244,7 +247,9 @@ self.addEventListener('message',event=>{
   if(event.data!=='activate')return;
   event.waitUntil((async()=>{
     const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-    const games=clients.filter(client=>new URL(client.url).pathname===new URL('./game.html',self.location.href).pathname);
+    // 高校モードとサクセスは同じ配布版を使うので、合わせて1画面のときだけ切り替える。
+    const pages=['./game.html','./success.html'].map(path=>new URL(path,self.location.href).pathname);
+    const games=clients.filter(client=>pages.includes(new URL(client.url).pathname));
     if(games.length>1){event.ports[0]?.postMessage('busy');return;}
     await self.skipWaiting();
     // 待機Workerのstateがactivatedになるまでページ側が待つ。
@@ -258,14 +263,15 @@ self.addEventListener('fetch',event=>{
   // game.htmlのdebugクエリと既存store.js?v=2のみ同じ配布資産に正規化。
   if(!urls.includes(canonical))return;
   event.respondWith((async()=>{
-    const gameURL=new URL('./game.html',self.location.href).pathname;
-    const workerURL=new URL('./sim/matchWorker.js',self.location.href).pathname;
+    const paths=names=>names.map(name=>new URL(name,self.location.href).pathname);
+    const pages=paths(['./game.html','./success.html']);
+    const workers=paths(['./sim/matchWorker.js','./ui/successWorker.js']);
     const client=event.clientId?await self.clients.get(event.clientId):null;
     const owner=client?new URL(client.url).pathname:'';
     // Workerの依存も配信するためscopeはルート。ツール・資料の要求は常に通常通信へ渡す。
-    const gameNavigation=event.request.mode==='navigate'&&url.pathname===gameURL;
-    const gameWorker=url.pathname===workerURL&&event.request.destination==='worker';
-    if(!gameNavigation&&!gameWorker&&owner!==gameURL&&owner!==workerURL)return fetch(event.request);
+    const pageNavigation=event.request.mode==='navigate'&&pages.includes(url.pathname);
+    const ownWorker=workers.includes(url.pathname)&&event.request.destination==='worker';
+    if(!pageNavigation&&!ownWorker&&!pages.includes(owner)&&!workers.includes(owner))return fetch(event.request);
     const cache=await caches.open(CACHE),cached=await cache.match(canonical);
     return cached||fetch(event.request);
   })());

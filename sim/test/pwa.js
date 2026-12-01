@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 const source=await readFile(new URL('../../game-sw.js',import.meta.url),'utf8');
-const handlers={}, deleted=[],messages=[];let fail=false,skipped=false,clientURL='https://test/game.html',windows=1;
+const handlers={}, deleted=[],messages=[];let fail=false,skipped=false,clientURL='https://test/game.html',windows=1,clientURLs=null;
 const cache={addAll:async requests=>{assert.ok(requests.length>50);if(fail)throw new Error('offline');},match:async()=>new Response('cached')};
 vm.runInNewContext(source,{URL,Request,Response,fetch:async()=>new Response('network'),caches:{open:async()=>cache,keys:async()=>['other-app','hsf-game-old'],delete:async key=>deleted.push(key)},
   self:{location:new URL('https://test/game-sw.js'),addEventListener:(name,fn)=>handlers[name]=fn,
-    skipWaiting:async()=>{skipped=true;},clients:{get:async()=>({url:clientURL}),matchAll:async()=>Array.from({length:windows},()=>({url:'https://test/game.html'}))}}});
+    skipWaiting:async()=>{skipped=true;},clients:{get:async()=>({url:clientURL}),matchAll:async()=>clientURLs?clientURLs.map(url=>({url})):Array.from({length:windows},()=>({url:'https://test/game.html'}))}}});
 async function event(name,extra={}){let task;handlers[name]({waitUntil:p=>task=p,...extra});return task;}
 await event('install');fail=true;await assert.rejects(event('install'),/offline/);assert.equal(skipped,false);
 await event('activate');assert.deepEqual(deleted,['hsf-game-old']);
@@ -22,4 +22,13 @@ assert.equal(await fetchText('engine/match.js','sim/matchWorker.js'),'cached');
 assert.equal(await fetchText('game.html?debug=1','', 'navigate'),'cached');
 assert.equal(await fetchText('engine/match.js','tools/viewer.html'),'network');
 assert.equal(await fetchText('docs/README.md','game.html'),'untouched');
+assert.equal(await fetchText('success.html','', 'navigate'),'cached');
+assert.equal(await fetchText('ui/successApp.js','success.html'),'cached');
+assert.equal(await fetchText('ui/successWorker.js','success.html','same-origin','worker'),'cached');
+assert.equal(await fetchText('sim/success/match.js','ui/successWorker.js'),'cached');
+assert.equal(await fetchText('index.html','', 'navigate'),'untouched');
+const manifest=JSON.parse(await readFile(new URL('../../game.webmanifest',import.meta.url),'utf8'));
+assert.deepEqual([manifest.id,manifest.start_url,manifest.scope],['./game.html','./game.html','./']);
+skipped=false;windows=1;clientURLs=['https://test/game.html','https://test/success.html'];
+await event('message',{data:'activate',ports:[{postMessage:m=>messages.push(m)}]});assert.equal(skipped,false);assert.equal(messages.at(-1),'busy');
 console.log('OK SW配信範囲・Worker依存・クエリ・資料/ツール除外・準備失敗・複数画面の更新拒否');

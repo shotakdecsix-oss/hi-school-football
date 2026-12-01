@@ -24,7 +24,10 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const until=async(fn,n=900)=>{for(let i=0;i<n;i++){if(fn())return;await wait(100);}throw Error('待機時間超過');};
 const btn=re=>[...document.querySelectorAll('button')].find(b=>re.test(b.textContent.trim())&&!b.disabled);
 try{
- if(mode==='camera'){
+ if(mode==='calculate-minute'){
+  render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
+  document.querySelector('#result').hidden=true;
+ }else if(mode==='camera'){
   localStorage.setItem('hsf:ui:match.cam',JSON.stringify('tv'));
   render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
   const select=label=>document.querySelector(`select[aria-label="${label}"]`);

@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {calculateToMinute} from '../../ui/matchCalculation.js';
+import {newGame} from '../state.js';
+import {baseSetup,prepareFriendly} from '../friendly.js';
+import {MatchSession,EVENT} from '../matchSession.js';
+import {MatchPlayback} from '../matchPlayback.js';
+import {matchTimeLabel} from '../matchClock.js';
+
+const state=newGame(182), input=prepareFriendly(state,baseSetup(state)).input;
+const session=new MatchSession(input), playback=new MatchPlayback(session);
+const advance=args=>playback.advance(args);
+const start=()=>session.view();
+const at4=await calculateToMinute(start(),input.rules,4,advance);
+assert.equal(matchTimeLabel(input.rules,at4.events,at4.frame.t,at4.frame),'4:00');
+assert.equal(at4.frame.half,1);
+const nextMinute=input.rules.half+5;
+const afterHalf=await calculateToMinute(at4,input.rules,nextMinute,advance);
+assert.equal(matchTimeLabel(input.rules,afterHalf.events,afterHalf.frame.t,afterHalf.frame),`${nextMinute}:00`);
+assert.equal(afterHalf.frame.half,2);
+assert.equal(afterHalf.events.filter(e=>e[1]===EVENT.HALF).length,1);
+await calculateToMinute(afterHalf,input.rules,null,advance);
+const direct=new MatchPlayback(new MatchSession(input));
+direct.advance({until:Infinity,stops:{}});
+assert.equal(session.result().check,direct.session.result().check);
+assert.deepEqual(session.result().events,direct.session.result().events);
+console.log('matchCalculation: 指定分・ハーフタイム通過・通し計算との結果一致');

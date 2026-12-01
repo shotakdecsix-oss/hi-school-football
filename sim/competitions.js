@@ -274,13 +274,18 @@ export function resolveOtherMatches(state) {
     again = Object.values(state.matches).some(m => !m.res && !isOwnMatch(state,m) && m.day <= state.clock.day);
   }
 }
+export function isRetirementLoss(state, match, competitions=seasonCompetitions(state)) {
+  if(!match.res||!isOwnMatch(state,match)||winnerOf(match)===state.ownSchool)return false;
+  const cup=competitions.find(c=>c.code==='championship');
+  const national=competitions.find(c=>c.code==='national'&&c.teams.includes(state.ownSchool));
+  return !!cup&&(match.comp===cup.id||match.comp===national?.id);
+}
 export function processRetirement(state) {
-  const cup=seasonCompetitions(state).find(c=>c.code==='championship');
+  const competitions=seasonCompetitions(state);
+  const cup=competitions.find(c=>c.code==='championship');
   if(!cup)return false;
-  const own=Object.values(state.matches).filter(m=>m.comp===cup.id&&isOwnMatch(state,m));
-  const national=seasonCompetitions(state).find(c=>c.code==='national'&&c.teams.includes(state.ownSchool));
-  const ended=own.some(m=>m.res&&winnerOf(m)!==state.ownSchool)||!!national&&
-    (national.champion===state.ownSchool||Object.values(state.matches).some(m=>m.comp===national.id&&isOwnMatch(state,m)&&m.res&&winnerOf(m)!==state.ownSchool));
+  const national=competitions.find(c=>c.code==='national'&&c.teams.includes(state.ownSchool));
+  const ended=national?.champion===state.ownSchool||Object.values(state.matches).some(m=>isRetirementLoss(state,m,competitions));
   if(!ended||!retireSeniors(state))return false;
   const repaired=saveBaseSetup(state,baseSetup(state));state.club.lineup=repaired.club.lineup;state.club.tactics=repaired.club.tactics;
   return true;

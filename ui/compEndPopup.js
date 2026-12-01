@@ -1,10 +1,11 @@
+import {competitionTitle} from './competitionTitle.js';
 import {html,useEffect,useRef} from './vendor/preact-htm.js';
 import {schoolDisplayName,shortComp} from '../sim/coach.js';
 
 // 大会が終わったときの優勝・準優勝のお知らせ。自校が敗退していても出す。
 export function compEndText(state,report) {
   const comp=state.comps[report.params.comp],own=id=>id===state.ownSchool?'（自校）':'';
-  return {title:`${comp?.name||shortComp(comp)}が終わりました`,
+  return {title:`${competitionTitle(comp?.name)||shortComp(comp)}が終わりました`,
     champion:`${schoolDisplayName(state,report.params.champion)}${own(report.params.champion)}`,
     runnerUp:report.params.runnerUp?`${schoolDisplayName(state,report.params.runnerUp)}${own(report.params.runnerUp)}`:'―'};
 }

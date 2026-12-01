@@ -1,0 +1,33 @@
+# PR の自動テスト（非公開リポジトリの無料枠を節約: PR だけ・文書だけの変更は除く・1ジョブで2つを並列）。
+# 重いもの（npm test のフル・style・sens）は入れない。
+name: test
+on:
+  pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: sim と quick（並列）
+        run: |
+          node sim/test/run.js > sim.log 2>&1 & S=$!
+          npm run test:quick > quick.log 2>&1 & Q=$!
+          rs=0; wait $S || rs=$?
+          rq=0; wait $Q || rq=$?
+          echo "::group::node sim/test/run.js (exit $rs)"; cat sim.log; echo "::endgroup::"
+          echo "::group::npm run test:quick (exit $rq)"; cat quick.log; echo "::endgroup::"
+          if [ $rs -ne 0 ]; then tail -30 sim.log; fi
+          if [ $rq -ne 0 ]; then grep -A5 '^FAIL' quick.log; fi
+          [ $rs -eq 0 ] && [ $rq -eq 0 ]

@@ -1862,7 +1862,7 @@ await test('lunge: 追う守備（CHASE）だけ相手のパスへの足の届�
 await test('block: 体を張るブロック（特性 body_block）— 特性が無ければ従来と同じ・付けた側が受けるシュートのブロック率（最初に触ったのが相手の外野手）が上がる', () => {
   const mkB = (seed, tr) => { const inp = sampleInput(seed, OPT); if (tr) for (const sl of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) inp.teams[0].players[sl].traits = [tr]; return createMatch(inp); };
   const x = mkB(3), y = mkB(3, null); run(x, 90 * 20); run(y, 90 * 20); assert.equal(digestMatch(x), digestMatch(y), '特性が無ければ従来と同じ');
-  const rate = (tr) => { let sh = [0, 0], bl = [0, 0]; for (let s = 1; s <= 40; s++) { const m = mkB(s, tr); let pend = null; const last = [0, 0]; const fin = (blk) => { if (!pend) return; sh[pend.k]++; if (blk) bl[pend.k]++; pend = null; };
+  const rate = (tr) => { let sh = [0, 0], bl = [0, 0]; for (let s = 101; s <= 220; s++) { const m = mkB(s, tr); let pend = null; const last = [0, 0]; const fin = (blk) => { if (!pend) return; sh[pend.k]++; if (blk) bl[pend.k]++; pend = null; };
       while (m.t < 2700 * 20 && stepMatch(m)) { const { N } = m; for (let k = 0; k < 2; k++) if (N[I.SHOTS + k] > last[k]) { fin(false); pend = { k, shooter: N[I.LAST], t: m.t }; last[k] = N[I.SHOTS + k]; }
         if (pend) { const l = N[I.LAST]; if (l >= 0 && l !== pend.shooter && m.t > pend.t) fin(m.team[l] !== pend.k && m.slot[l] !== 0); else if (m.t - pend.t > 100) fin(false); } } }
     return bl[1] / sh[1]; }; // チーム0（特性を付けた側）が受けたシュート＝チーム1 が撃った
@@ -2427,7 +2427,7 @@ await test('xt: 回数の上限は段階ごと（段階3は5・他は3）・unlo
   assert.deepEqual([XT_TIERS[0].cap, XT_TIERS[1].cap, XT_TIERS[2].cap, XT_TIERS[2].beaten, XT_TIERS[2].xg], [undefined, undefined, 5, 2, 0.03]);
   const open = { base: XT_LOOSE.base, tiers: XT_LOOSE.tiers }; // 基準だけ外し、上限は本番のまま
   const most = [0, 0, 0, 0];
-  for (const s of XT_SEEDS) {
+  for (const s of [...XT_SEEDS, 6]) { // v52: 1〜4 では段階3の上限5まで出る試合がなくなったので 6 を足す
     [[0.5, 0], [0.9, 0.68], [0.94, 0.78], [0.98, 0.9]].forEach(([fam, link], q) => {
       const m = xtRun(xtInput(s, { fam, link }), open);
       for (const k of [0, 1]) { const l = m.xt.events.filter((e) => e.k === k); most[q] = Math.max(most[q], l.length); assert.deepEqual(l.map((e) => e.n), l.map((_, n) => n + 1)); }

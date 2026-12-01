@@ -1,6 +1,6 @@
 # 作業メモ: 2026-12-01 Claude-success 段階1 第1回（土台）
 
-- 状態: 作業中
+- 状態: 完了
 - 担当範囲（触るフォルダ・ファイル）: `sim/success/`（新規）、`sim/test/success.js`・`run.js`・`refreshPwa.js`、`game-sw.js`（自動更新）、`docs/進行表.md`、本メモ
 - ブランチ: ai/claude-success-stage1-base
 - 目的: 設計書 6.8 の第1回（土台）。SHO が GO（2026-12-01）
@@ -33,6 +33,7 @@
 - `node sim/test/run.js`: 全通過（success の試験10件を含む）
 - `npm run test:quick`: 全部通った（94件）
 - `node sim/test/refreshPwa.js` 実行済み
+- 本番: PR #178 を main にマージ、Vercel のデプロイ成功（本番の画面を開いての確認はしていない。画面からはまだ呼ばれない）
 
 ## 未確認・未解決
 - 端末（ブラウザの IndexedDB）での保存は未確認（試験は模擬）。画面は第5回

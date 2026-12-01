@@ -1,0 +1,93 @@
+// 端末への保存。高校モード（sim/store.js の 'hsf-game'）とは別のデータベースを使い、高校のセーブには触らない。
+// 枠: 自動2（交互）＋手動3。
+import { pack, unpack } from './save.js';
+
+export const DB_NAME = 'hsf-success';
+const AUTO = ['auto0', 'auto1'];
+export const SUCCESS_SLOTS = ['manual1', 'manual2', 'manual3'];
+
+export function createSuccessStore(factory = globalThis.indexedDB) {
+  let opening;
+  function open() {
+    if (!factory) return Promise.reject(new Error('このブラウザでは端末への保存が使えません'));
+    if (!opening) opening = new Promise((resolve, reject) => {
+      const req = factory.open(DB_NAME, 1);
+      let abandoned = false;
+      req.onupgradeneeded = () => { req.result.createObjectStore('slots', { keyPath: 'id' }); };
+      req.onsuccess = () => {
+        const db = req.result;
+        if (abandoned) { db.close(); return; }
+        db.onclose = () => { opening = null; };
+        db.onversionchange = () => { opening = null; db.close(); };
+        resolve(db);
+      };
+      req.onerror = () => { opening = null; reject(req.error); };
+      req.onblocked = () => { abandoned = true; opening = null; reject(new Error('別の画面を閉じてから保存を再試行してください')); };
+    });
+    return opening;
+  }
+  async function transact(mode, work) {
+    for (let attempt = 0; ; attempt++) {
+      const db = await open();
+      let tx;
+      try { tx = db.transaction('slots', mode); }
+      catch (error) {
+        // 閉じかけた接続。リクエストの発行前なので、開き直して1回だけ再試行する。
+        if (error.name !== 'InvalidStateError' || attempt) throw error;
+        opening = null; db.close(); continue;
+      }
+      return new Promise((resolve, reject) => work(tx, resolve, reject));
+    }
+  }
+  const all = () => transact('readonly', (tx, resolve, reject) => {
+    const req = tx.objectStore('slots').getAll();
+    tx.oncomplete = () => resolve(req.result.sort((a, b) => b.revision - a.revision));
+    tx.onabort = () => reject(tx.error || new Error('保存一覧を読めません'));
+  });
+  const summary = ({ data, ...info }) => info;
+  const list = async () => (await all()).map(summary);
+  let queue = Promise.resolve();
+  async function save(state, requested = 'auto', expectedRevision) {
+    if (requested !== 'auto' && !SUCCESS_SLOTS.includes(requested)) throw new Error('保存枠が不正です');
+    const data = pack(state);
+    const task = queue.then(() => transact('readwrite', (tx, resolve, reject) => {
+      const slots = tx.objectStore('slots'), req = slots.getAll();
+      let saved;
+      req.onsuccess = () => {
+        const rows = req.result.sort((a, b) => b.revision - a.revision);
+        const last = rows.find((s) => AUTO.includes(s.id));
+        const id = requested === 'auto' ? (last?.id === 'auto0' ? 'auto1' : 'auto0') : requested;
+        if (expectedRevision !== undefined && (rows.find((s) => s.id === id)?.revision ?? null) !== expectedRevision) {
+          reject(new Error('このスロットは別の操作で更新されました。保存一覧から開き直してください'));
+          tx.abort();
+          return;
+        }
+        saved = { id, revision: (rows[0]?.revision || 0) + 1, savedAt: Date.now(), name: data.hero.name.join(' '),
+          club: data.club?.name ?? null, season: data.season, round: data.round };
+        slots.put({ ...saved, data });
+      };
+      tx.oncomplete = () => resolve(saved);
+      tx.onabort = () => reject(tx.error || new Error('保存できませんでした。空き容量・ブラウザ設定を確認してください'));
+    }));
+    queue = task.catch(() => {});
+    return task;
+  }
+  async function load(id) {
+    const row = (await all()).find((s) => s.id === id);
+    if (!row) throw new Error('保存データがありません');
+    return unpack(row.data);
+  }
+  async function latest() {
+    const rows = (await all()).filter((s) => AUTO.includes(s.id));
+    let lastError;
+    for (let i = 0; i < rows.length; i++) {
+      try { return { state: unpack(rows[i].data), recovered: i > 0 }; }
+      catch (error) {
+        if (error.message.includes('新しい版')) throw error; // 古い枠へ黙って戻さない
+        lastError = error;
+      }
+    }
+    throw lastError || new Error('サクセスの自動セーブがありません');
+  }
+  return { list, save, load, latest };
+}

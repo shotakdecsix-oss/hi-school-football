@@ -1,0 +1,208 @@
+// サクセスモード段階1の土台（sim/success/）の試験。
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import { newSuccess, joinClub, advanceWeek, squad, nextFixture } from '../success/state.js';
+import { createRookie, overall } from '../success/player.js';
+import { standings, simpleScore, createSchedule } from '../success/league.js';
+import { createOffers } from '../success/offers.js';
+import { squadStrength } from '../success/club.js';
+import { checkSuccess } from '../success/check.js';
+import { pack, serialize, deserialize } from '../success/save.js';
+import { createSuccessStore, DB_NAME } from '../success/store.js';
+import { P } from '../success/rng.js';
+import { THRESH, REQUESTS, TIER, SQUAD_COUNT } from '../success/consts.js';
+import { PURPOSE } from '../rng.js';
+import { createStore } from '../store.js';
+import { newGame } from '../state.js';
+import { POSITIONS } from '../players.js';
+import { TRAITS } from '../../data/traits.js';
+import { J1, J2, J3 } from '../../data/destinations.js';
+import { engineAbilities } from '../friendly.js';
+
+async function test(name, fn) { await fn(); console.log(`OK success: ${name}`); }
+const season = (seed, options) => {
+  let s = newSuccess(seed, options);
+  s = joinClub(s, s.offers[0].id);
+  while (s.phase === 'season') s = advanceWeek(s).state;
+  return s;
+};
+// 試験用の最小の IndexedDB。DB ごとの中身を覗ける。
+function fakeIdb() {
+  const dbs = new Map();
+  const open = (name) => {
+    const req = {};
+    queueMicrotask(() => {
+      const fresh = !dbs.has(name);
+      if (fresh) dbs.set(name, new Map());
+      const stores = dbs.get(name);
+      req.result = {
+        createObjectStore: (n, { keyPath }) => stores.set(n, { keyPath, rows: new Map() }),
+        close() {},
+        transaction() {
+          const tx = { abort() { tx.aborted = true; } };
+          tx.objectStore = (n) => {
+            const s = stores.get(n);
+            const request = (value) => { const r = {}; queueMicrotask(() => { r.result = value(); r.onsuccess?.(); }); return r; };
+            return {
+              getAll: () => request(() => structuredClone([...s.rows.values()])),
+              get: (key) => request(() => structuredClone(s.rows.get(JSON.stringify(key)))),
+              put: (v) => { s.rows.set(JSON.stringify(v[s.keyPath]), structuredClone(v)); },
+            };
+          };
+          setTimeout(() => (tx.aborted ? tx.onabort?.() : tx.oncomplete?.()), 0);
+          return tx;
+        },
+      };
+      if (fresh) req.onupgradeneeded?.();
+      req.onsuccess();
+    });
+    return req;
+  };
+  return { open, dbs };
+}
+
+await test('同じシードは同じ結果・元の状態を変えない', () => {
+  assert.deepEqual(season(100), season(100));
+  assert.notDeepEqual(season(101).league.results, season(100).league.results);
+  const offer = newSuccess(5), frozen = structuredClone(offer), joined = joinClub(offer, offer.offers[0].id);
+  assert.deepEqual(offer, frozen);
+  const before = structuredClone(joined);
+  advanceWeek(joined);
+  assert.deepEqual(joined, before);
+});
+await test('高卒ルーキー: 能力32個・上限・成長タイプ・適性・顔の種・指定のポジションと名前', () => {
+  for (let seed = 0; seed < 100; seed++) {
+    const hero = createRookie(seed), role = hero.play.mainPosition;
+    assert.equal(hero.play.ab.length, 32);
+    assert.ok(hero.play.ab.every((v, i) => Number.isInteger(v) && v >= 10 && v <= 200 && hero.play.development.ceiling[i] >= v));
+    assert.ok(['early', 'normal', 'late'].includes(hero.growth) && hero.pot > 0);
+    assert.equal(hero.play.pos[role], 20);
+    assert.ok(Number.isInteger(hero.face.seed));
+    assert.ok(hero.born < -17 * 365 && hero.born > -20 * 366); // 開始時に18歳
+    assert.equal(engineAbilities(hero, role).length, 32);
+  }
+  for (const position of POSITIONS) assert.equal(createRookie(1, { position }).play.mainPosition, position);
+  assert.deepEqual(createRookie(1, { name: ['試験', '太郎'] }).name, ['試験', '太郎']);
+  assert.throws(() => createRookie(1, { position: 'XX' }));
+  assert.throws(() => createRookie(1, { name: ['', '太郎'] }));
+});
+await test('オファー: 2〜3件・J1〜J3・能力が高いほど上の段階が出る', () => {
+  const pools = { 1: J3, 2: J2, 3: J1 }, byLevel = [[], [], [], []];
+  for (let seed = 0; seed < 600; seed++) {
+    const { hero, offers } = newSuccess(seed);
+    assert.ok(offers.length >= 2 && offers.length <= 3);
+    assert.equal(new Set(offers.map((o) => o.club)).size, offers.length);
+    for (const o of offers) assert.ok(pools[o.level].includes(o.club));
+    byLevel[offers[0].level].push(overall(hero));
+  }
+  const avg = (a) => a.reduce((x, y) => x + y) / a.length;
+  assert.ok(byLevel[1].length && byLevel[2].length && byLevel[3].length);
+  assert.ok(avg(byLevel[1]) < avg(byLevel[2]) && avg(byLevel[2]) < avg(byLevel[3]));
+  // 低い能力には J3 だけ、高い能力には J1 が必ず混ざる
+  const hero = createRookie(1, { position: 'FW' });
+  const at = (v) => { const h = structuredClone(hero); h.play.ab.fill(v); return createOffers(1, h); };
+  assert.ok(at(70).every((o) => o.level === TIER.J3 && o.role !== undefined));
+  assert.equal(at(140)[0].level, TIER.J1);
+});
+await test('自クラブ: 25人・ポジションの人数・監督の要求がポジションに合う', () => {
+  for (let seed = 0; seed < 60; seed++) {
+    const position = POSITIONS[seed % POSITIONS.length];
+    let s = newSuccess(seed, { position });
+    const offer = s.offers[seed % s.offers.length];
+    s = joinClub(s, offer.id);
+    assert.deepEqual(checkSuccess(s), []);
+    const players = squad(s);
+    assert.equal(players.length, 25);
+    for (const [role, n] of Object.entries(SQUAD_COUNT)) assert.equal(players.filter((p) => p.play.mainPosition === role).length, n);
+    assert.equal(new Set(players.map((p) => p.id)).size, 25);
+    assert.equal(new Set(players.map((p) => p.play.no)).size, 25);
+    assert.equal(new Set(players.map((p) => p.name.join('|'))).size, 25);
+    assert.ok(Math.abs(squadStrength(s.club.players) - offer.strength) <= 2);
+    assert.ok(REQUESTS[position].includes(s.manager.seasonRequest));
+    assert.equal(s.manager.style, offer.style);
+    assert.throws(() => joinClub(s, offer.id));
+  }
+  for (const list of Object.values(REQUESTS)) for (const id of list) assert.ok(id.startsWith('instr_') || Object.hasOwn(TRAITS, id) || (Array.isArray(TRAITS) && TRAITS.some((t) => t.id === id)), id);
+});
+await test('日程: 38節・全クラブが毎節1試合・各組がホームとアウェーで1回ずつ', () => {
+  const schedule = createSchedule(7, 2);
+  assert.equal(schedule.length, 38);
+  for (const r of schedule) assert.equal(new Set(r.flat()).size, 20);
+  assert.equal(new Set(schedule.flat().map((m) => m.join('-'))).size, 380);
+  for (let c = 0; c < 20; c++) assert.equal(schedule.flat().filter((m) => m[0] === c).length, 19);
+});
+await test('38節後の順位表: 勝ち点・得失点の合計が合う', () => {
+  for (const seed of [1, 2, 3]) {
+    const s = season(seed), table = standings(s.league, s.seed), results = s.league.results.flat();
+    assert.equal(s.phase, 'seasonEnd');
+    assert.equal(s.clock.day, 38 * 7);
+    assert.equal(results.length, 380);
+    const draws = results.filter(([h, a]) => h === a).length, sum = (k) => table.reduce((n, t) => n + t[k], 0);
+    assert.equal(sum('points'), (380 - draws) * 3 + draws * 2);
+    assert.equal(sum('gf'), sum('ga'));
+    assert.equal(sum('gf'), results.reduce((n, [h, a]) => n + h + a, 0));
+    assert.equal(sum('win'), sum('loss'));
+    assert.ok(table.every((t) => t.played === 38 && t.points === t.win * 3 + t.draw));
+    assert.deepEqual(table.map((t) => t.rank), Array.from({ length: 20 }, (_, i) => i + 1));
+    assert.equal(nextFixture(s), null);
+    assert.throws(() => advanceWeek(s));
+  }
+});
+await test('簡易モデル: 能力差と勝ち点率がエンジンの較正に合う', () => {
+  for (const [d, target] of [[1, 0.620], [3, 0.843], [5, 0.917]]) {
+    let points = 0;
+    const N = 20000;
+    for (let i = 0; i < N; i++) {
+      const [a, b] = simpleScore(9, `t${d}:${i}`, 100 + d * 10, 100);
+      points += a > b ? 3 : a === b ? 1 : 0;
+    }
+    assert.ok(Math.abs(points / 3 / N - target) < 0.012, `差${d}: ${(points / 3 / N).toFixed(3)}`);
+  }
+});
+await test('保存形式: 途中の保存→復元で一致し、続きも一致・壊れた形と新しい版を拒否', () => {
+  let s = newSuccess(31);
+  assert.deepEqual(deserialize(serialize(s)), s);
+  s = joinClub(s, s.offers[0].id);
+  for (let i = 0; i < 17; i++) s = advanceWeek(s).state;
+  const loaded = deserialize(serialize(s));
+  assert.deepEqual(loaded, s);
+  assert.deepEqual(advanceWeek(loaded).state, advanceWeek(s).state);
+  assert.throws(() => deserialize(JSON.stringify({ ...s, version: 99 })), /新しい版/);
+  assert.throws(() => deserialize(JSON.stringify({ format: 'hsf-save' })), /サクセスのセーブではありません/);
+  const bad = structuredClone(s); bad.round = 3;
+  assert.throws(() => pack(bad));
+});
+await test('別の保存先: 往復で一致し、高校モードのセーブに触らない', async () => {
+  const idb = fakeIdb();
+  const school = createStore(idb), success = createSuccessStore(idb);
+  await school.save(newGame(1));
+  const snapshot = () => JSON.stringify([...idb.dbs.get('hsf-game')].map(([n, s]) => [n, [...s.rows]]));
+  const before = snapshot();
+  assert.notEqual(DB_NAME, 'hsf-game');
+  await assert.rejects(success.latest(), /自動セーブがありません/);
+  let s = newSuccess(8); s = joinClub(s, s.offers[0].id);
+  const first = await success.save(s);
+  const next = advanceWeek(s).state;
+  const second = await success.save(next);
+  assert.deepEqual([first.id, second.id], ['auto0', 'auto1']);
+  await success.save(s, 'manual1');
+  assert.deepEqual(await success.load('auto0'), s);
+  assert.deepEqual((await success.latest()).state, next);
+  assert.equal((await success.list()).length, 3);
+  await assert.rejects(success.save(s, 'slot9'), /保存枠/);
+  await assert.rejects(success.save(next, 'manual1', 999), /別の操作/);
+  assert.equal(snapshot(), before);
+  assert.equal((await school.list()).length, 1);
+});
+await test('高校モードと乱数の用途番号が重ならない・高校の状態と保存を読み込まない・THRESH の写しが一致', async () => {
+  const used = new Set(Object.values(PURPOSE));
+  assert.ok(Object.values(P).every((n) => !used.has(n)));
+  assert.equal(new Set(Object.values(P)).size, Object.keys(P).length);
+  const dir = new URL('../success/', import.meta.url);
+  for (const file of await readdir(dir)) {
+    const source = await readFile(new URL(file, dir), 'utf8');
+    assert.ok(!/from '\.\.\/(state|store|save|migrate|check)\.js'/.test(source), file);
+  }
+  const careers = await readFile(new URL('../careers.js', import.meta.url), 'utf8');
+  assert.deepEqual(JSON.parse(careers.match(/const THRESH = (\[[^\]]*\])/)[1]), THRESH);
+});

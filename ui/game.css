@@ -65,6 +65,13 @@ dialog::backdrop { background: #0009; }
 .period-report header {flex:none;border-bottom:1px solid var(--t90,#344b42);}
 .period-report h2 {margin:4px 0;}
 .report-body {overflow:auto;min-height:0;padding:12px 0;}
+.report-headline {margin:0 0 6px;line-height:1.5;}
+.report-details>summary {cursor:pointer;padding:8px 0;}
+.fixture-score {white-space:nowrap;font-variant-numeric:tabular-nums;}
+.fixture-outcome {font-weight:700;}
+.fixture-win {color:#88e4a0;}
+.fixture-draw {color:#f1d27b;}
+.fixture-loss {color:#ff9c99;}
 .period-report footer {flex:none;padding-top:8px;border-top:1px solid var(--t90,#344b42);}
 .pwa-status {position:fixed;left:8px;bottom:8px;z-index:5;width:48px;font-size:11px;}
 .pwa-status details {background:var(--t14,#102219);border:1px solid var(--t7,#49615a);border-radius:8px;padding:4px 8px;}

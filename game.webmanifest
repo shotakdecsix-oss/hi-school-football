@@ -4,7 +4,7 @@
   "short_name": "高校サッカー監督",
   "lang": "ja",
   "start_url": "./game.html",
-  "scope": "./game.html",
+  "scope": "./",
   "display": "standalone",
   "orientation": "landscape",
   "background_color": "#0a1712",

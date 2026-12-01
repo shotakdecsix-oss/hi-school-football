@@ -189,5 +189,6 @@ await import('./extremePlayback.js');
 await import('./success.js');
 await import('./pwa.js');
 await import('./resultCue.js');
+await import('./matchCalculation.js');
 await import('./refreshPwa.js');
 console.log(`PASS ${passed} core groups + friendly/competition/training integration`);

@@ -35,10 +35,10 @@ export function playerLabelText(player) {
 export function PlayerLabel({player,name,number=false,short=false,limited=false,noForm=false,grade=false,snapshot}) {
   if(!player)return html`<span>${name||'選手情報なし'}</span>`;
   const display=name??(Array.isArray(player.name)?player.name.join(' '):player.name||''),p=player.play;
-  if(limited)return html`<span class="player-label"><span class="player-label-name">${display}</span><span class="player-label-type">選手評・特性・調子は未確認</span></span>`;
+  if(limited)return html`<span class="player-label"><span class="player-label-name">${display}</span></span>`;
   const type=p?.ab&&p?.pos?playerType(player):'',traits=(p?.traits||player.traits||[]).map(id=>TRAITS.find(t=>t.id===id)).filter(Boolean);
   const schoolGrade=snapshot?.grade??player.grade,form=snapshot?.form??p?.cond?.form,arrow=arrowForForm(form),percent=condPercent(form);
-  return html`<span class=${`player-label${short?' player-label-short':''}`}><span class="player-label-name">${number&&p?.no!=null?`${p.no} `:''}${display}${grade&&schoolGrade?html` <small class="player-label-grade">${schoolGrade}年</small>`:''}</span><span class="player-label-type">${type||'選手評未記録'}</span><span class="player-label-marks">${traits.map(t=>html`<span class="player-label-icon" role="img" aria-label=${`${t.kind==='weapon'?'武器':'特性'} ${t.name}`} title=${`${t.name}：${traitDescription(t)}`}>${ICONS[t.id]||'◆'}</span>`)}${noForm?null:arrow?html`<span class="player-label-form" title=${`調子による試合能力の倍率 ${percent}%`} aria-label=${`調子 ${percent}%`}>${arrow}<small>${percent}%</small></span>`:html`<small>調子未記録</small>`}</span></span>`;
+  return html`<span class=${`player-label${short?' player-label-short':''}`}><span class="player-label-name">${number&&p?.no!=null?`${p.no} `:''}${display}${grade&&schoolGrade?html` <small class="player-label-grade">${schoolGrade}年</small>`:''}</span>${type?html`<span class="player-label-type">${type}</span>`:null}<span class="player-label-marks">${traits.map(t=>html`<span class="player-label-icon" role="img" aria-label=${`${t.kind==='weapon'?'武器':'特性'} ${t.name}`} title=${`${t.name}：${traitDescription(t)}`}>${ICONS[t.id]||'◆'}</span>`)}${!noForm&&arrow?html`<span class="player-label-form" title=${`調子による試合能力の倍率 ${percent}%`} aria-label=${`調子 ${percent}%`}>${arrow}<small>${percent}%</small></span>`:null}</span></span>`;
 }
 export const LABEL_HELP_EVENT='open-label-help';
 // 見方の本体は設定ダイアログの1か所だけ。各画面は小さな「?」で開く（app.js が LABEL_HELP_EVENT を受ける）。

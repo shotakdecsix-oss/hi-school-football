@@ -61,7 +61,7 @@ function rowsFor(stats, input, k, persons) {
 function PlayerTable({stats, input, k, persons, selected, onSelect}) {
   const rows = rowsFor(stats, input, k, persons);
   return html`<div class="stats-scroll"><table class="stats-players" aria-label="選手別"><thead><tr>
-    <th>選手</th><th>分</th><th>走行<small>km</small></th><th>ｽﾌﾟﾘﾝﾄ<small>回</small></th><th>パス<small>成功/本</small></th><th>ｼｭｰﾄ<small>(枠内)</small></th><th>xG</th><th>得点/A</th><th>ﾀｯｸﾙ<small>成功/回</small></th><th>空中<small>勝/回</small></th><th>反則</th><th>カード</th><th>ｾｰﾌﾞ</th></tr></thead><tbody>
+    <th>選手</th><th>分</th><th>走行<small>km</small></th><th>スプリント<small>回</small></th><th>パス<small>成功/本</small></th><th>シュート<small>(枠内)</small></th><th>xG</th><th>得点/A</th><th>タックル<small>成功/回</small></th><th>空中<small>勝/回</small></th><th>反則</th><th>カード</th><th>セーブ</th></tr></thead><tbody>
     <tr class=${selected === 'team' ? 'selected' : ''}><th scope="row"><button aria-pressed=${selected === 'team'} onClick=${() => onSelect('team')}>チーム全体</button></th><td></td><td>${km(stats.teams[k].stats.dist)}</td><td>${stats.teams[k].stats.nspr}</td><td colspan="9" class="muted">ヒートマップはチーム全員の合計</td></tr>
     ${rows.map(r => html`<tr class=${selected === r.id ? 'selected' : ''}><th scope="row"><button aria-pressed=${selected === r.id} onClick=${() => onSelect(r.id)}><span class="stats-pos">${r.pos}</span> <${PlayerLabel} player=${r.person} name=${`${r.src?.no ?? ''} ${r.src?.name ?? r.id}`} grade=${true}/></button></th>
       <td>${Math.round(r.m ?? r.min)}</td><td>${km(r.dist)}</td><td>${r.nspr}</td><td>${r.pasOk}/${r.pas}</td><td>${r.shots}${r.sot ? `(${r.sot})` : ''}</td><td>${r.xg ? r.xg.toFixed(2) : '–'}</td><td>${r.goals}/${r.ast}</td><td>${r.tklW}/${r.tkl}</td><td>${r.airW}/${r.air}</td><td>${r.fouls}</td><td>${r.red ? '退場' : r.yel ? '警告' : '–'}</td><td>${r.pos === 'GK' ? r.saves : '–'}</td></tr>`)}
@@ -104,7 +104,7 @@ export function LiveStats({load, tick, finished, input, names, persons}) {
   return html`<div class="live-stats"><${TeamTable} stats=${data} names=${names} rows=${LIVE_ROWS} note=${false}/>
     <p class="muted stats-note">試合開始からの集計です。${finished ? '（試合終了）' : ''}</p>
     <div class="live-sort" role="group" aria-label="選手の並び替え">${Object.entries(SORTS).map(([k, [label]]) => html`<button aria-pressed=${sort === k} onClick=${() => setSort(k)}>${label}</button>`)}</div>
-    <div class="stats-scroll"><table class="stats-players live-players" aria-label="自校の選手"><thead><tr><th>選手</th><th>走行<small>km</small></th><th>パス<small>成功/本</small></th><th>ｼｭｰﾄ</th><th>ﾀｯｸﾙ<small>成功/回</small></th></tr></thead><tbody>
+    <div class="stats-scroll"><table class="stats-players live-players" aria-label="自校の選手"><thead><tr><th>選手</th><th>走行<small>km</small></th><th>パス<small>成功/本</small></th><th>シュート</th><th>タックル<small>成功/回</small></th></tr></thead><tbody>
       ${rows.map(r => html`<tr class=${sel === r.id ? 'selected' : ''}><th scope="row"><button aria-pressed=${sel === r.id} onClick=${() => setSel(sel === r.id ? null : r.id)}><span class="stats-pos">${r.pos}</span> ${r.src?.no ?? ''} ${r.src?.name ?? ''}</button></th><td>${km(r.dist)}</td><td>${r.pasOk}/${r.pas}</td><td>${r.shots}</td><td>${r.tklW}/${r.tkl}</td></tr>`)}
     </tbody></table></div>
     ${chosen ? html`<${HeatPitch} heat=${chosen.heat} label=${`${chosen.src?.no ?? ''} ${chosen.src?.name ?? ''}　${Math.round(chosen.min)}分`}/>` : html`<p class="muted">選手をタップするとヒートマップが出ます</p>`}</div>`;

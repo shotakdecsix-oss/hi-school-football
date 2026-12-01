@@ -122,4 +122,3 @@ export const PRED_TICKS = 5; // = 5 tick
 
 // チームkが攻める向き（+1 = +x方向）。前半（と延長前半）はチーム0が+x、後半（と延長後半）は入れ替わる。
 export const dirOf = (N, k) => (N[I.HALF] === 5 ? (k === N[I.PKK] ? 1 : -1) : ((k === 0) === ((N[I.HALF] & 1) === 1) ? 1 : -1)); // 区間ごとに攻める向きが入れ替わる。PK戦は蹴る側が +x のゴールへ
-throw new Error('CI の赤の確認（直後に戻す）');

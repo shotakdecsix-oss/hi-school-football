@@ -2,6 +2,7 @@
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { newSuccess, joinClub, advanceWeek, setTraining, prepareMatch } from '../sim/success/state.js';
 import { createSuccessStore, SUCCESS_SLOTS } from '../sim/success/store.js';
+import { exportSuccess, exportName, readSuccessFile, summarize } from '../sim/success/file.js';
 import { standings } from '../sim/success/league.js';
 import { Title, Create, Offers } from './successTitle.js';
 import { Week } from './successWeek.js';
@@ -12,7 +13,8 @@ const store = createSuccessStore();
 const SLOT_NAMES = { auto0: '自動A', auto1: '自動B', manual1: '手動1', manual2: '手動2', manual3: '手動3' };
 
 function Saves({ state, onLoad, onClose }) {
-  const [list, setList] = useState(null), [notice, setNotice] = useState(''), [confirm, setConfirm] = useState('');
+  const [list, setList] = useState(null), [notice, setNotice] = useState(''), [confirm, setConfirm] = useState(''), [incoming, setIncoming] = useState(null);
+  const picker = useRef(null);
   const refresh = () => store.list().then(setList).catch((e) => { setList([]); setNotice(e.message); });
   useEffect(() => { refresh(); }, []);
   const rows = [...SUCCESS_SLOTS, 'auto0', 'auto1'].map((id) => [id, list?.find((s) => s.id === id)]);
@@ -25,13 +27,39 @@ function Saves({ state, onLoad, onClose }) {
     if (state && confirm !== `load:${id}`) { setConfirm(`load:${id}`); return; }
     try { await onLoad(await store.load(id)); } catch (e) { setNotice(e.message); }
   }
+  // ファイルへの書き出し（高校モードの書き出しと同じ .json.gz）
+  async function download() {
+    try {
+      const url = URL.createObjectURL(await exportSuccess(state)), link = document.createElement('a');
+      link.href = url; link.download = exportName(state); link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setNotice('ファイルに書き出しました');
+    } catch (e) { setNotice(e.message); }
+  }
+  // 読み込みは、中身を確かめて要約を見せてから（確認後に自動保存の続きになる）。壊れたファイルは理由を出して弾く
+  async function pick(e) {
+    const file = e.currentTarget.files[0]; e.currentTarget.value = '';
+    if (!file) return;
+    try { setIncoming(await readSuccessFile(file)); setNotice(''); } catch (error) { setIncoming(null); setNotice(`読み込めません：${error.message}`); }
+  }
+  async function accept() {
+    try { await onLoad(incoming); } catch (e) { setNotice(e.message); }
+  }
+  const info = incoming && summarize(incoming);
   return html`<div class="sx-overlay"><section class="card sx-saves"><header><h2>セーブと読み込み</h2><button onClick=${onClose}>閉じる</button></header>
     <p class="muted">サクセス専用の保存です。読み込むと、その内容が自動保存の続きになります。</p>
+    <div class="sx-slot sx-file"><strong>ファイル</strong><span>端末の外にも残せます（高校モードと同じ .json.gz）</span>
+      <button disabled=${!state} onClick=${download}>書き出す</button><button onClick=${() => picker.current.click()}>読み込む…</button>
+      <input ref=${picker} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${pick}/></div>
+    ${incoming ? html`<div class="sx-incoming"><p><strong>ファイルの内容</strong>：${info.name} ・ ${info.club ?? '入団前'} ・ ${info.season}季 ${info.round}節終了${info.phase === 'seasonEnd' ? '（シーズン終了）' : ''}</p>
+      <p class="muted">${state ? 'いまの自動保存はこの内容で置き換わります（手動枠は残ります）。' : '読み込むと、この内容が自動保存の続きになります。'}</p>
+      <button onClick=${accept}>この内容で続ける</button><button onClick=${() => setIncoming(null)}>やめる</button></div>` : null}
+    <p role="status" class="inline-notice">${notice}</p>
     ${list === null ? html`<p>読み込み中…</p>` : rows.map(([id, s]) => html`<div class="sx-slot" key=${id}><strong>${SLOT_NAMES[id]}</strong>
       <span>${s ? `${s.name} ・ ${s.club ?? '入団前'} ・ ${s.round}節終了 ・ ${new Date(s.savedAt).toLocaleString('ja-JP')}` : '空き'}</span>
       ${state && SUCCESS_SLOTS.includes(id) ? html`<button onClick=${() => save(id, s)}>${confirm === `save:${id}` ? '上書きする' : '保存'}</button>` : null}
       <button disabled=${!s} onClick=${() => load(id)}>${confirm === `load:${id}` ? '本当に読み込む' : '読み込む'}</button></div>`)}
-    <p role="status" class="inline-notice">${notice}</p></section></div>`;
+</section></div>`;
 }
 
 function App() {

@@ -97,27 +97,36 @@ const during = (f, id, times) => {
   const starts = f.cue(CUE.TRAIT, TRAIT_IDX[id]);
   return times.filter((t) => starts.some((s) => t >= s && t - s <= MIND_SPAN[id]));
 };
+// まれな場面は記録でも数える（SHO 2026-12-02）: 吹き出しからの成果が n 回に満たなければ、足りない分を出場の終わりの時刻で足す。上限3回。
+const COUNT_MAX = 3;
+const atLeast = (f, times, n) => { const out = [...times]; while (out.length < Math.min(COUNT_MAX, n)) out.push(f.to); return out; };
+const setPieces = (f) => f.events.filter((e) => e[1] === EV.RESTART && e[3] === f.spell.slot && [3, 4, 5].includes(e[2]) && f.on(e[0])).length;
 const TRAIT_FRUIT = {
   run_behind: (f) => followed(f, 'run_behind', f.mine, NEAR),
   cut_in: (f) => followed(f, 'cut_in', f.mine, NEAR),
   one_touch: (f) => followed(f, 'one_touch', f.mates, NEAR),
   // 味方が受けた（received は match.js が記録の再生で調べる）か、そのあと味方のシュート
-  long_feed: (f) => [...new Set([...f.received, ...followed(f, 'long_feed', f.mates, NEAR)])],
+  // 記録では前へのパス成功3本ごとに1回
+  long_feed: (f) => atLeast(f, [...new Set([...f.received, ...followed(f, 'long_feed', f.mates, NEAR)])], Math.floor((f.stats.fwdOk ?? 0) / 3)),
   long_throw: (f) => followed(f, 'long_throw', f.mates, NEAR),
-  long_shot: (f) => followed(f, 'long_shot', f.mine, SOON),
-  free_kick: (f) => followed(f, 'free_kick', f.mine, NEAR),
+  // 記録では FAR 超のシュート1本ごと／セットプレーを蹴るごと
+  long_shot: (f) => atLeast(f, followed(f, 'long_shot', f.mine, SOON), f.mine.filter((s) => s.dist > FAR).length),
+  free_kick: (f) => atLeast(f, followed(f, 'free_kick', f.mine, NEAR), setPieces(f)),
   body_block: (f) => f.cue(CUE.TRAIT, TRAIT_IDX.body_block),
   pk_master: (f) => f.mine.filter((s) => s.type === 2 && s.goal).map((s) => s.t),
-  late_hero: (f) => during(f, 'late_hero', [...f.mine.map((s) => s.t), ...f.tackles]),
+  // 記録では終盤のシュートと奪う・インターセプトの数
+  late_hero: (f) => atLeast(f, during(f, 'late_hero', [...f.mine.map((s) => s.t), ...f.tackles]), f.mine.filter((s) => s.t >= f.late).length + f.lateDefense),
   clutch: (f) => during(f, 'clutch', [...f.mine.map((s) => s.t), ...f.keys]),
 };
 // 指示系: 吹き出しがあるのは「撃つ」だけ。ほかは記録で数える。試合に渡した個人指示が場面のとおりのときだけ。
 const INSTR_FRUIT = {
   instr_forward: [(i) => i.stay === 1, (f) => f.mine.map((s) => s.t)],
-  instr_back: [(i) => i.stay === -1, (f) => f.tackles],
+  // 記録では奪う・インターセプト3回ごとに1回
+  instr_back: [(i) => i.stay === -1, (f) => atLeast(f, f.tackles, Math.floor(((f.stats.tklW ?? 0) + (f.stats.int ?? 0)) / 3))],
   instr_shoot: [(i) => i.shoot === 1, (f) => {
     const cues = f.cue(CUE.INSTR, INSTRC.SHOOT);
-    return f.mine.filter((s) => s.target && cues.some((t) => s.t >= t && s.t - t <= SOON)).map((s) => s.t);
+    // 記録では枠内シュート1本ごと
+    return atLeast(f, f.mine.filter((s) => s.target && cues.some((t) => s.t >= t && s.t - t <= SOON)).map((s) => s.t), f.stats.sot ?? 0);
   }],
   // 成功パス10本ごとに1回（成功率85%以上。最大3回）。時刻は無いので出場の終わり
   instr_keep: [(i) => i.shoot === -1, (f) => (passRate(f, 0.85) ? Array(Math.min(3, Math.floor((f.stats.pasOk ?? 0) / 10))).fill(f.to) : [])],

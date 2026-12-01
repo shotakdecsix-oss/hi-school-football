@@ -8,7 +8,7 @@ import {ABILITY_LABELS} from './abilityLabels.js';
 import {LEVELS,EVENT_LABEL,destinationOf} from '../sim/careers.js';
 import {WHY_LABEL} from '../sim/suspensions.js';
 import {breakthroughPhrases} from './breakthroughPopup.js';
-import {GrowthPeriod,WeeklyGrowth,growthDescription} from './coachParts.js';
+import {GrowthPeriod,WeeklyGrowth,growthDescription,growthArrows} from './coachParts.js';
 import {competitionProgress} from '../sim/coach.js';
 import {html,useState} from './vendor/preact-htm.js';
 import {dateLabel} from '../sim/clock.js';
@@ -32,13 +32,29 @@ function Summary({summary,officialOnly=false}) {
 // 成長報告の冒頭: 期間と、伸びた選手の具体的な変化（伸びた選手から読み始める）
 export function topChanges(changes,n=3) {
   const by=new Map();
-  for(const [id,k,b,a] of changes){const e=by.get(id)||{id,total:0,list:[]};e.total+=a-b;e.list.push({k,b,a});by.set(id,e);}
-  return [...by.values()].sort((x,y)=>y.total-x.total||x.id-y.id).slice(0,n).map(e=>({...e,list:e.list.sort((x,y)=>(y.a-y.b)-(x.a-x.b)||x.k-y.k).slice(0,2)}));
+  for(const [id,k,b,a] of changes) {
+    if(a<=b)continue;
+    if(!by.has(id))by.set(id,{id,total:0,abilities:new Map()});
+    const row=by.get(id),gain=a-b;
+    row.total+=gain;
+    row.abilities.set(k,(row.abilities.get(k)||0)+gain);
+  }
+  return [...by.values()].sort((x,y)=>y.total-x.total||x.id.localeCompare(y.id)).slice(0,n)
+    .map(({id,total,abilities})=>({id,total,list:[...abilities].sort(([k,a],[l,b])=>b-a||k-l).slice(0,2)}));
+}
+function ReportHeadline({state,report,summary,changes}) {
+  const [top]=topChanges(changes,1);
+  const player=top&&state.persons[top.id], name=Array.isArray(player?.name)?player.name.join(' '):player?.name;
+  const injured=state.inbox.filter(e=>e.kind==='injury'&&!e.params.recovered&&e.day>=summary.from&&e.day<=report.day&&e.params.until>report.day).length;
+  const losses=summary.tally.loss+summary.tally.pkLoss;
+  const caution=injured?`負傷離脱 ${injured}件`:losses?`敗戦 ${losses}試合`:'注意事項なし';
+  const growth=name?`最も伸びた選手 ${name} ${Object.values(ABILITY_LABELS)[top.list[0][0]]}${growthArrows(top.list[0][1])}`:'能力の変化なし';
+  return html`<p class="report-headline"><strong>${growth}</strong> ／ ${caution}</p>`;
 }
 function WeekChange({state,summary,changes,weekly,playerSnapshots}) {
   const top=topChanges(changes),labels=Object.values(ABILITY_LABELS);
   return html`<div class="week-change"><h3>${weekly?'今週':'今月'}の変化 <small>${dateLabel(summary.from)}〜${dateLabel(Math.max(summary.from,summary.to-1))}</small></h3>
-    ${top.length?html`<ul>${top.map(t=>html`<li><${Portrait} player=${state.persons[t.id]} size=${28}/><b><${PlayerLabel} player=${state.persons[t.id]} grade=${true} snapshot=${playerSnapshots?.[t.id]}/></b><span>${t.list.map(c=>`${labels[c.k]} ${(c.b/10).toFixed(1)}→${(c.a/10).toFixed(1)}`).join('　')}</span></li>`)}</ul>`:html`<p>能力の変化はありませんでした。練習を積み重ねています。</p>`}</div>`;
+    ${top.length?html`<ul>${top.map(t=>html`<li><${Portrait} player=${state.persons[t.id]} size=${28}/><b><${PlayerLabel} player=${state.persons[t.id]} grade=${true} snapshot=${playerSnapshots?.[t.id]}/></b><span>${t.list.map(([k,gain])=>`${labels[k]} ${growthArrows(gain)}`).join('　')}</span></li>`)}</ul>`:html`<p>能力の変化はありませんでした。練習を積み重ねています。</p>`}</div>`;
 }
 export function ReportScreen({state,report,busy,onAcknowledge,onAct,readOnly=false}) {
   const [tab,setTab]=useState('概要'),[group,setGroup]=useState('入部'),[member,setMember]=useState(null);
@@ -51,10 +67,16 @@ export function ReportScreen({state,report,busy,onAcknowledge,onAct,readOnly=fal
   const title={injury:report.params.recovered?'選手の復帰':'選手の怪我',camp:`${campName(report.day)}の報告`,alumni:'卒業生のキャリア',league:'県リーグの昇降格',suspension:'出場停止',compEnd:compEndText(state,report).title,birthday:'選手の誕生日',growth:'週次報告',monthly:'月次報告',generation:'卒業・新入生の入部',retirement:'3年生の引退',recruiting:'視察・勧誘の開始'}[report.kind]||'報告';
   const tabs=weekly||monthly?['概要','成長','練習',...(traitGains.length?['特性']:[]),...(ratings.length?['評価の変動']:[])]:generation||retiring?['概要','メンバー']:['概要'];
   const members=retiring?report.params.players:generation?(group==='入部'?report.params.entrants:report.params.graduates):[];
-  return html`<section class="period-report coach-report" aria-label=${readOnly?'ニュースの本文':'定期報告'}><header><h2>${title}</h2><small>${dateLabel(report.day)} · ${readOnly?'保存した報告':'上のボタンで確認して続けられます'}${playerSnapshots?' · 学年・調子は報告時点':''}</small></header><div class="match-tabs">${tabs.map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>{setTab(t);}}>${t}</button>`)}</div><div class="report-body"><${LabelHelpLink}/>
+  const detail = html`<div class="match-tabs">${tabs.map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>{setTab(t);}}>${t}</button>`)}</div><${LabelHelpLink}/>
     ${tab==='概要'&&weekly&&report.params.positionChanges?.length?html`<${ConversionReport} state=${state} report=${report}/>`:null}
     ${tab==='概要'?report.kind==='compEnd'?html`<dl class="comp-end-result"><div><dt>優勝</dt><dd>${compEndText(state,report).champion}</dd></div><div><dt>準優勝</dt><dd>${compEndText(state,report).runnerUp}</dd></div></dl>`:report.kind==='birthday'?html`<div class="report-member-grid">${report.params.players.map(id=>html`<div><${Portrait} player=${state.persons[id]}/><b><${PlayerLabel} player=${state.persons[id]} grade=${true}/></b>${onAct&&report.day===state.clock.day?html`<button onClick=${()=>onAct(id)}>行動へ</button>`:null}</div>`)}</div><p>当日は「行動」から誕生日を祝えます。</p>`:report.kind==='injury'?html`<${Portrait} player=${state.persons[report.params.id]} size=${68}/><h3><${PlayerLabel} player=${state.persons[report.params.id]} grade=${true}/></h3><p>${report.params.recovered?'練習・試合に復帰しました。':`${INJURIES[report.params.kind].name}で離脱。復帰予定は${dateLabel(report.params.until)}です。`}</p>`:report.kind==='league'?html`<h3>${report.params.year}年度 県リーグの結果</h3><p>${report.params.from}で${report.params.rank}位。${{up:'昇格',down:'降格',stay:'残留'}[report.params.move]}です${report.params.move==='stay'?`（来季も${report.params.to}）`:`（来季は${report.params.to}）`}。</p>${report.params.k1Up.length||report.params.k1Down.length?html`<h4>K1の入れ替え</h4><ul class="alumni-news">${report.params.k1Up.map(id=>html`<li key=${id}>昇格: ${state.schools[id]?.name}</li>`)}${report.params.k1Down.map(id=>html`<li key=${id}>降格: ${state.schools[id]?.name}</li>`)}</ul>`:null}`:report.kind==='suspension'?html`<h3>次の試合は出場停止</h3><ul class="alumni-news">${report.params.items.map(it=>html`<li key=${it.id}><${PlayerLabel} player=${state.persons[it.id]} grade=${true}/>: ${WHY_LABEL[it.why]}（同じ大会の次の1試合）</li>`)}</ul><p>停止の選手はスタメン・控えに入れられません。</p>`:report.kind==='alumni'?html`<h3>${report.params.year}年度 卒業生のキャリア</h3><ul class="alumni-news">${report.params.items.map(it=>html`<li key=${it.id}><${PlayerLabel} player=${state.persons[it.id]} grade=${true}/>（${it.age}歳）: ${EVENT_LABEL[it.note]||''}${['retire','work'].includes(it.note)?'':`（${destinationOf(state,it.id,report.params.year)||LEVELS[it.to]}）`}</li>`)}</ul>`:report.kind==='camp'?html`<h3>${campName(report.day)}を終えました</h3><p>全日参加 ${report.params.attended}人。</p>${report.params.players.length?html`<ul class="breakthrough-players">${report.params.players.map(id=>html`<li key=${id}><${Portrait} player=${state.persons[id]} size=${44}/><div><b><${PlayerLabel} player=${state.persons[id]} grade=${true}/></b>${report.params.gains?.[id]?html`<small>${report.params.gains[id].map(([k,g])=>`${Object.values(ABILITY_LABELS)[k]} +${(g/10).toFixed(1)}`).join('　')}</small>`:html`<small>大きな成長の手応えがあります。</small>`}</div></li>`)}</ul><p>合宿で飛躍的に伸びた選手です。</p>`:html`<p>今回は全員で基礎を積み上げました。</p>`}`:summary?html`<${WeekChange} state=${state} summary=${summary} changes=${changes} weekly=${weekly} playerSnapshots=${playerSnapshots}/><${Summary} summary=${summary}/><div class="report-highlight"><b>${ids.length}人に成長の手応え</b>${traitGains.length?html`<p><button onClick=${()=>setTab('特性')}>${traitGains.length}人の特性を記録 · 詳しく見る</button></p>`:null}${report.params.breakthroughs?.map(({id,trigger})=>html`<p><strong><${PlayerLabel} player=${state.persons[id]} grade=${true} snapshot=${playerSnapshots?.[id]}/></strong>が${breakthroughPhrases[trigger]}飛躍しました。</p>`)}${ratings.length?html`<p>評価が変動した選手 ${ratings.length}人</p>`:null}<p>${ids.length?'「成長」から選手ごとの変化を見られます。':'練習を積み重ねています。能力の変化がない週もあります。'}</p></div>`:retiring?html`<h3>3年生${members.length}人が引退しました</h3><p>選手権を終え、試合への出場と練習による成長を終えます。卒業までは選手一覧に残ります。</p><p>次の試合は1・2年生のチームです。戦術からメンバーを確認できます。</p>`:generation?html`<div class="generation-counts"><span>卒業<strong>${report.params.graduates.length}人</strong></span><span>入部<strong>${report.params.entrants.length}人</strong></span><span>声かけから<strong>${report.params.recruited?.length||0}人</strong></span></div><p>在校生は進級し、新入生が加わりました。卒業生の記録は「部」に残ります。</p>`:html`<h3>10月から、来春のチームを考える</h3><p>「部」から視察・勧誘へ進めます。1日1行動で候補を視察し、入部の声をかけられます。</p><p>推薦枠はありません。声かけは確約ではなく、本人が進学先を選びます。</p>`:tab==='特性'?html`<${TraitGains} state=${state} gains=${traitGains}/>`:tab==='成長'?(playerSnapshots?html`<${WeeklyGrowth} state=${state} report=${report}/>`:html`<${GrowthPeriod} state=${state} through=${report.day}/>` ):tab==='評価の変動'?html`<div class="report-member-grid">${ratings.map(r=>html`<div><${Portrait} player=${state.persons[r.id]}/><span><b><${PlayerLabel} player=${state.persons[r.id]} grade=${true} snapshot=${playerSnapshots?.[r.id]}/></b><small>${starsLabel(r.from[0])} · ${r.from[1]} → ${starsLabel(r.to[0])} · ${r.to[1]}</small></span></div>`)}</div>`:tab==='練習'?html`<div class="report-menu-grid">${Object.entries(weekly?report.params.menus:summary.menus).map(([key,n])=>html`<article><b>${MENUS[key]?.name||'試合'}</b><span>${key==='match'?`${n}日・練習なし`:`${n*2}コマ`}</span></article>`)}</div>`:html`${generation?html`<div class="match-tabs">${['入部','卒業'].map(g=>html`<button aria-pressed=${group===g} onClick=${()=>{setGroup(g);}}>${g}</button>`)}</div>`:null}<div class="report-member-grid">${members.map(id=>html`<button aria-pressed=${member===id} onClick=${()=>setMember(id)}><${Portrait} player=${state.persons[id]}/><b><${PlayerLabel} player=${state.persons[id]} grade=${true}/></b></button>`)}</div>${members.includes(member)?html`<section><h3><${PlayerLabel} player=${state.persons[member]} grade=${true}/> · ${primaryPosition(state.persons[member])}</h3>${generation&&group==='卒業'?html`<p>卒業後の進路：${careerLabel(state.persons[member])}</p>`:null}<${Radar} player=${state.persons[member]}/></section>`:null}`}
-  </div>${readOnly?html`<footer><button onClick=${()=>onAcknowledge(report.id)}>ニュースへ戻る</button></footer>`:null}</section>`;
+  `;
+  return html`<section class="period-report coach-report" aria-label=${readOnly?'ニュースの本文':'定期報告'}>
+    <header><h2>${title}</h2><small>${dateLabel(report.day)} · ${readOnly?'保存した報告':'上のボタンで確認して続けられます'}${playerSnapshots?' · 学年・調子は報告時点':''}</small></header>
+    <div class="report-body">${summary?html`<${ReportHeadline} state=${state} report=${report} summary=${summary} changes=${changes}/>
+      <details class="report-details"><summary>詳しく見る</summary>${detail}</details>`:detail}</div>
+    ${readOnly?html`<footer><button onClick=${()=>onAcknowledge(report.id)}>ニュースへ戻る</button></footer>`:null}
+  </section>`;
 }
 
 export const extraTitle=x=>({seniors:'3年生全員が公式戦に出る',grow:'選手を伸ばす',scout:'来年の穴を埋める視察',goals:'公式戦の得点力',rival:'ライバルに勝つ'}[x.kind]||'追加目標');

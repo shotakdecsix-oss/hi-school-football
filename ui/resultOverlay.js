@@ -1,6 +1,7 @@
 import {html,useEffect} from './vendor/preact-htm.js';
 import {importantMatchCue} from './importantMatch.js';
 import {schoolKit} from '../data/kits.js';
+import {isRetirementLoss} from '../sim/competitions.js';
 
 // 試合終了直後の演出（公式戦のみ）。画面用の一時情報で、保存や試合入力には含めない。
 // 準備画面で resultInfo を作って session.resultInfo に持たせ、MatchScreen が終了時に resultCue で種類を決める。
@@ -12,7 +13,12 @@ export function resultInfo(state, fixture, selection = []) {
   const comp = state.comps[fixture?.comp];
   if (!comp || comp.code === 'friendly') return null;
   const cue = importantMatchCue(state, fixture), seniors = selection.map(id => state.persons[id]).filter(p => p?.grade === 3).map(p => Array.isArray(p.name) ? p.name[0] : String(p.name || '')).filter(Boolean).slice(0, 3);
-  return {competition: comp.name, ko: !!fixture.rules?.ko, final: !!cue && cue.reward.startsWith('優勝'), reward: cue?.reward || '', seniors,
+  const ownAway = fixture.away === state.ownSchool;
+  function retires([a,b], pk) {
+    const res = ownAway ? {h:b,a,pk:pk && [pk[1],pk[0]]} : {h:a,a:b,pk};
+    return isRetirementLoss(state, {...fixture,res});
+  }
+  return {competition: comp.name, ko: !!fixture.rules?.ko, final: !!cue && cue.reward.startsWith('優勝'), reward: cue?.reward || '', seniors, retires,
     color: schoolKit(state.schools[state.ownSchool], state.ownSchool).main};
 }
 
@@ -26,8 +32,23 @@ export function resultCue(info, score, pk) {
   if (type === 'win') return {type, special: info.final, title: info.final ? '優勝！' : '勝利！', sub: info.final ? info.reward : '', score: text, color: info.color, competition: info.competition};
   if (type === 'draw') return {type, title: '引き分け', sub: '', score: text, color: info.color, competition: info.competition};
   const lastOne = info.ko ? '大会はここまで。' : '';
-  const senior = info.ko && info.seniors.length ? `${info.seniors.join('・')}にとって、この大会での最後の試合になりました。` : '';
+  const senior = info.seniors.length && info.retires?.(score,pk) ? `${info.seniors.join('・')}にとって、この大会での最後の試合になりました。` : '';
   return {type, title: info.ko ? '敗退' : '敗戦', sub: [lastOne, senior].filter(Boolean).join(''), score: text, color: info.color, competition: info.competition};
+}
+
+export function fixtureScore(match, team=match.home) {
+  const {h,a,pk}=match.res, away=team===match.away;
+  const score=away?[a,h]:[h,a];
+  const penalties=pk&&(away?[pk[1],pk[0]]:pk);
+  const label=`${score.join(' - ')}${penalties?`（PK ${penalties.join(' - ')}）`:''}`;
+  const margin=score[0]-score[1]||(penalties?penalties[0]-penalties[1]:0);
+  const outcome=margin>0?'win':margin<0?'loss':'draw';
+  return {score,penalties,label,outcome};
+}
+
+export function ResultMark({outcome}) {
+  const [symbol,label]={win:['○','勝ち'],draw:['△','引き分け'],loss:['●','負け']}[outcome];
+  return html`<span class=${`fixture-outcome fixture-${outcome}`} role="img" aria-label=${label} title=${label}>${symbol}</span>`;
 }
 
 const CONFETTI = Array.from({length: 30}, (_, i) => ({x: (i * 37) % 100, d: ((i * 53) % 100) / 100 * 0.9, s: 0.7 + ((i * 29) % 10) / 20, c: i % 3}));

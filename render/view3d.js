@@ -8,6 +8,7 @@ import { THEME, QUALITY, CAMERAS } from './theme3d.js';
 import { buildVenue, normVenue } from './venue.js';
 import { buildSky, normSky } from './sky.js';
 import { makeNameTags } from './nametags.js';
+import { createHeroMark } from './heromark.js';
 import { makeBubbles } from './bubbles.js';
 import { makeSweat } from './sweat.js';
 import {downAt,updateDownPose} from './downPose.js';
@@ -264,6 +265,7 @@ export function createView3D(canvas, opt = {}) {
   cardMesh.position.set(0, -0.55, 0); cardMesh.visible = false; ref.armR.add(cardMesh);
   const ring = (c, r0, r1) => { const m = new T.Mesh(own(new T.RingGeometry(r0, r1, 24)), own(new T.MeshBasicMaterial({ color: c, side: T.DoubleSide }))); m.rotation.x = -Math.PI / 2; m.position.y = 0.05; m.visible = false; scene.add(m); return m; };
   const markR = ring(THEME.mark, 0.72, 0.9), pickR = ring(THEME.pick, 0.95, 1.15);
+  const heroMark = createHeroMark(T, scene); // 目印を付ける1人（setHero。サクセスの主人公）
 
   // ボール
   const BR = 0.11 * THEME.ballScale;
@@ -788,6 +790,7 @@ export function createView3D(canvas, opt = {}) {
     if (markR.visible) markR.position.set(pl[holder].x, 0.05, pl[holder].z);
     pickR.visible = st.sel >= 0 && (!opt.pickCameraTargetOnly || !st.rp);
     if (pickR.visible) pickR.position.set(pl[st.sel].x, 0.05, pl[st.sel].z);
+    heroMark.update(st.rp ? null : pl[st.hero]); // リプレイ中は出場者が違うことがあるので出さない
     // カメラ
     const kk = st.snap ? 1 : 1 - Math.exp(-sdt / 0.35);
     st.Ts.x += (clamp(bx, -(HL - 10), HL - 10) - st.Ts.x) * kk;
@@ -910,6 +913,7 @@ export function createView3D(canvas, opt = {}) {
     motionInfo: (i) => ({ phase: pl[i].ph, feet: pl[i].footDebug, strike: pl[i].strike, pose: pl[i].pose }), // 描画試験用
     ballNdc: () => { cam.updateMatrixWorld(); gB.set(st.bx, st.bh, st.bz).project(cam); return [gB.x, gB.y, gB.z, camCfg().id]; }, // 確認用
     getAuto: () => ({ auto: st.auto, t: st.curT, evN: st.evN, q: st.evq.length }), // 確認用
+    setHero(i) { st.hero = i; }, // 目印を付ける選手（0〜21。-1 で消す）
     setSelected(i) { st.sel = i; },
     getSelected: () => st.sel,
     getFocus: () => st.focus,
@@ -922,7 +926,7 @@ export function createView3D(canvas, opt = {}) {
       canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onUp);
       canvas.removeEventListener('wheel', onWheel); canvas.removeEventListener('webglcontextlost', onLost); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pagehide', onVis); window.removeEventListener('pageshow', onVis); window.removeEventListener('blur', onVis); window.removeEventListener('focus', onVis); canvas.removeEventListener('lostpointercapture', onLostCap); resetPointers(); canvas.removeEventListener('webglcontextrestored', onRestored);
-      clearTimeout(tapTimer); swt.dispose(); nmt.dispose();
+      clearTimeout(tapTimer); swt.dispose(); nmt.dispose(); heroMark.dispose();
       for (const o of owned) o.dispose?.();
       if (venue) venue.dispose();
       if (sky) sky.dispose();

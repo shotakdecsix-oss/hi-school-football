@@ -42,3 +42,8 @@ export function heroBubble(result, from, to) {
 export const starred = (p) => (p?.id === 'hero' ? { ...p, name: `★${p.name}` } : p);
 export const starView = (v) => ({ ...v, players: v.players.map((t, k) => (k ? t : t.map(starred))),
   input: { ...v.input, teams: v.input.teams.map((t, k) => (k ? t : { ...t, players: t.players.map(starred), bench: t.bench.map(starred) })) } });
+// 時刻 t の主人公: 'on'（出場中）・'bench'（ベンチ）・'off'（交代・退場・怪我で退いた）。from はピッチに入った時刻（先発は 0）。
+export function heroState(input, events, t) {
+  const spell = heroSpell(input, events.filter((e) => e[0] <= t));
+  return !spell ? { state: 'bench' } : t >= spell.to ? { state: 'off', from: spell.from, to: spell.to } : { state: 'on', from: spell.from, slot: spell.slot };
+}

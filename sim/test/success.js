@@ -24,6 +24,7 @@ import { TRAITS } from '../../data/traits.js';
 import { J1, J2, J3 } from '../../data/destinations.js';
 import { engineAbilities } from '../friendly.js';
 import { prepareMatch, runMatch, createMatchRunner, opponentSquad, heroSpell } from '../success/match.js';
+import { heroState } from '../../ui/successHighlight.js';
 import { MatchSession } from '../matchSession.js';
 import { ENGINE_VERSION } from '../../engine/consts.js';
 import { seedWhere } from './seedSearch.js';
@@ -499,4 +500,16 @@ await test('高校モードと乱数の用途番号が重ならない・高校�
   }
   const careers = await readFile(new URL('../careers.js', import.meta.url), 'utf8');
   assert.deepEqual(JSON.parse(careers.match(/const THRESH = (\[[^\]]*\])/)[1]), THRESH);
+});
+
+await test('画面: 主人公の出場状態（ベンチ→途中出場→出場終了）を時刻ごとに返す', () => {
+  const prepared = prepareMatch(withStatus('bench')), result = runMatch(prepared), { input, events } = result.replay;
+  const spell = heroSpell(input, events);
+  assert.equal(heroState(input, events, 0).state, 'bench');
+  assert.equal(heroState(input, events, spell.from - 1).state, 'bench');
+  assert.deepEqual(heroState(input, events, spell.from), { state: 'on', from: spell.from, slot: spell.slot });
+  const off = [[100, 10, 0, 9, 0, 1]], teams = (players, bench) => ({ teams: [{ players, bench }] });
+  const starter = teams([...Array(9).fill({ id: 'x' }), { id: HERO_ID }, { id: 'y' }], [{ id: 'z' }]);
+  assert.equal(heroState(starter, off, 99).state, 'on');
+  assert.equal(heroState(starter, off, 100).state, 'off');
 });

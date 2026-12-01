@@ -7,7 +7,7 @@ export function createFootwork() {
   const target = new T.Vector3(), local = new T.Vector3(), actual = new T.Vector3();
   const parentQ = new T.Group().quaternion.clone(), rootQ = parentQ.clone();
   const up = new T.Vector3(0, 1, 0);
-  function reset(p) { p.steps = null; p.strike = null; p.footDebug = null; }
+  function reset(p) { p.steps = null; p.strike = null; p.footDebug = null; p.tap = null; }
   function solve(p, right, point, yaw) {
     const leg = right ? p.legR : p.legL, knee = right ? p.kneeR : p.kneeL, foot = right ? p.footR : p.footL;
     p.root.updateWorldMatrix(true, true);
@@ -58,6 +58,13 @@ export function createFootwork() {
         target.set(cx + dx * along, sole + Math.sin(u * Math.PI) * (0.07 + 0.13 * run), cz + dz * along);
       }
       const kick = strikeNow && right === strike.right ? strikeNow : null;
+      // ドリブルのタッチ（render/ballview.js が歩調に合わせて出す）: 遊脚の足先を、描画の球の後ろへ寄せて戻す。立ち脚はそのまま
+      const tap = p.tap && right === p.tap.right && !kick ? Math.sin(Math.PI * Math.min(1, Math.max(0, (time - p.tap.t0) / p.tap.dur))) : 0;
+      if (tap > 0) {
+        const b = p.tap.b, d = Math.hypot(b.x - p.x, b.y - p.z) || 1, ux = (b.x - p.x) / d, uz = (b.y - p.z) / d, back = radius + 0.12;
+        target.lerp(actual.set(b.x - ux * back, sole + 0.03, b.y - uz * back), tap);
+        step.locked = false;
+      }
       let yaw = support && !kick ? step.yaw : p.h;
       if (kick) {
         // ボール表面に靴のつま先を合わせる。球の位置や軌道は描画側で補正しない。
@@ -74,6 +81,7 @@ export function createFootwork() {
       debug.push({ ...solved, planted: support && !kick, target: [point.x, point.y, point.z], right, kick: !!kick });
     }
     if (p.strike && time > p.strike.time + 0.24) p.strike = null;
+    if (p.tap && time > p.tap.t0 + p.tap.dur) p.tap = null;
     p.footDebug = debug;
   }
   return { reset, update };

@@ -1,7 +1,7 @@
 // 3Dモーションの調査（描画のための道具。エンジンは読むだけ・試合の結果に影響しない）。
 // 試合のコマ（frameLite）と出来事の記録から、描画で表したい場面（GK・空中のボール・全般）の頻度を数え、確認ページ用の例を出す。
 // あわせて、render/view3d.js の先読み（lookKick・lookTouch・lookTrap・lookTackle・lookHeader・lookBump）と同じ閾値で
-// 「いまの描画がどの動きを出すか」を数え、記録から分かる本当の出来事と並べる。
+// 「いまの描画がどの動きを出すか」を数え、記録から分かる本当の出来事と並べる（描画の判定を変えたら、ここも合わせる）。
 // 使い方: node tools/motionscan.js [試合数=10] [最初の種=1] [--out 例.json]
 //   例.json は tools/motionlab.html（確認ページ）と tools/motionshots.mjs（連続コマの撮影）が読む場面の一覧。
 import { createMatch, stepMatch, frameLite } from '../engine/match.js';
@@ -43,7 +43,7 @@ function scan(seed) {
   let lastTeam = -1; // 最後に触ったチーム（保持・触った人から）。GKの手・足の区別に使う
   const lastTeamAt = new Int8Array(T).fill(-1);
   const kicks = []; // 本当の蹴り（保持者が離した・自由なボールを蹴り返した）
-  const kickEnd = new Float32Array(22).fill(-1e9), touchEnd = new Float32Array(22).fill(-1e9); // 描画の蹴り・タッチの動きが続く間（同じ選手には重ねない）
+  const kickEnd = new Float32Array(22).fill(-1e9); // 描画の蹴りの動きが続く間（同じ選手には重ねない）
   for (let E = 2; E < T; E++) {
     if (O[E] >= 0) lastTeam = teamOf(O[E]);
     lastTeamAt[E] = lastTeam;
@@ -64,10 +64,10 @@ function scan(seed) {
     // 描画の判定（view3d.js）: 蹴り = dv>3.5・高さ0.85以下・保持者（いれば）か最寄りが 1.6m 以内。タッチ = 0.9<dv≤3.5・保持者が 1.3m 以内
     let bi = -1;
     if (holder >= 0) bi = dB(E - 1, holder) < 1.6 ? holder : -1; else bi = nearest(E - 1, 1.6)[0];
-    if (dv > 3.5 && h1 <= 0.85 && bi >= 0 && E > kickEnd[bi]) {
+    if (dv > 3.5 && h1 <= 0.85 && bi >= 0 && E > kickEnd[bi] && O[E] < 0) { // 保持が続く・受ける・奪う瞬間は蹴りにしない（2026-12-01 の①から）
       const short = s2 < 14 && v2[2] < 2.5; kickEnd[bi] = E + 3 + (short ? 3.2 : 4.8);
       add('drawKick'); add('drawKick.' + kind); if (kind === 'control') add('drawKick.control.' + (bi === O[E] ? 'receiver' : 'other'));
-    } else if (dv > 0.9 && dv <= 3.5 && holder >= 0 && dB(E - 1, holder) <= 1.3 && E > kickEnd[holder] && E > touchEnd[holder]) { touchEnd[holder] = E + 4; add('drawTouch'); add('drawTouch.' + kind); }
+    } // ドリブルのタッチは、球の速さの変化からでなく歩調から作る（render/ballview.js。数は tools/ballcheck.js）
     if (dv > 3.5) add('impulse.' + kind);
     // 本当の蹴り: 保持者が離した（release）・自由なボールを触って向きが変わった（loose）
     if (dv > 3.5 && (kind === 'release' || kind === 'loose')) {

@@ -34,6 +34,8 @@ import { ROLES, ROLE_CLS, STD_ROLES, roleOptions, slotKind, resolveRoles, formWi
 import { poke3d, poke2d, chin3d } from './haircheck.js';
 import { attackSign, attackSvg, screenAngle } from '../render/attackdir.js';
 import { predictShot, planDive, diveVals, diveA, handPos, guessMiss, GD } from '../render/gkdive.js';
+import { BV } from '../render/ballview.js';
+import { checkBall } from './ballcheck.js';
 import { ZMAX, tabOk, tabClone, tabOk10, tabTo6, cellsTo6, tabDefault, toggleCell, regionOf, tabText, gridSvg, slotLabel, slotColor, coverage, coverCount, coverLegend } from '../render/zoneedit.js';
 import { tacParams } from '../engine/tactic.js';
 import { RULES, normRules } from '../data/rules.js';
@@ -2303,6 +2305,18 @@ await test('gkdive: GKの飛びつき（見た目だけ）— 通り道の見積
   const Fa = planDive(2.5, 0.5, 0.15, true, 7); assert.ok(diveA(Fa, 0.15) < 0.9 && diveA(Fa, 0.32) > 0.95, '速い球の失点は、球が抜けたあとに伸びきる');
   assert.ok(guessMiss(3.2, 0.1) && !guessMiss(1.0, 1.0), '見積もり: 遠い隅は届かない・近いと届く');
   for (const [lat, hg, tt, miss] of [[3.6, 0.0, 0.25, true], [-3.6, 2.6, 1.2, false], [1.0, 1.0, 0.1, true], [0, 0, 0.3, false], [9, 9, 0.12, true]]) { const p = planDive(lat, hg, tt, miss, 3); for (let t = 0; t <= p.dur; t += 0.05) { const q = diveVals(p, t); assert.ok([q.shift, q.tilt, q.y, q.arm].every(Number.isFinite) && Math.abs(q.shift) <= GD.SHIFT_MAX + 1e-9 && Math.abs(q.tilt) <= GD.TILT_MAX + 1e-9, `値が範囲内 ${lat},${hg},${tt}`); } }
+});
+
+await test('ballview: 球の描画（見た目だけ）— 保持中の跳ねを抑える・ずれは 0.8m まで・瞬間移動しない・離れたらエンジンの位置・相手の足元とラインの外に描かない', () => {
+  const r = checkBall(1, 12000); // 本物の試合の10分を、試合画面と同じ細かさ（1tick を3回）で流す（tools/ballcheck.js）
+  assert.ok(r.held > 10000, `保持中のコマ ${r.held}`);
+  assert.ok(r.jitP99 <= 0.5 * r.jitEP99, `保持中の1コマの跳ね 99% ${r.jitP99.toFixed(3)}m（エンジンの球そのまま ${r.jitEP99.toFixed(3)}m の半分以下）`);
+  assert.ok(r.stepMax < 0.4, `1コマの移動の最大 ${r.stepMax.toFixed(2)}m（瞬間移動しない）`);
+  assert.ok(r.devP99 <= BV.MAX_DEV + 0.01, `ずれ 99% ${r.devP99.toFixed(2)}m（受けた直後 0.15秒を除く）`);
+  assert.ok(r.freeN > 100 && r.freeMax < 0.15, `離れて0.15秒後のずれ 最大 ${r.freeMax.toFixed(3)}m（${r.freeN}回）`);
+  assert.ok(r.touch <= 2 && r.line <= 2, `触ったように見える ${r.touch}・ラインの外 ${r.line}`);
+  assert.ok(r.tapPerMin > 20 && r.tapPerMin < 150, `ドリブルのタッチ 保持1分あたり ${r.tapPerMin.toFixed(1)}回`);
+  return `跳ね 99% ${r.jitP99.toFixed(2)}m（前 ${r.jitEP99.toFixed(2)}）・ずれ 99% ${r.devP99.toFixed(2)}m・タッチ ${r.tapPerMin.toFixed(0)}回/分`;
 });
 
 await test('hair: 髪から頭がはみ出さない（3D の9髪型×画質3段、2D の9髪型×顔の幅5種）・あごの下と顔の前に回り込まない', () => {

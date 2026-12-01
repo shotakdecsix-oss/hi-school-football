@@ -14,11 +14,12 @@ export function squadStrength(players) {
 }
 // 控えほど弱い。生成後に、チームメイトだけの先発の平均が strength になるよう能力を一律にずらす。
 const DEPTH = [2, -4, -9, -12];
-export function createTeammates(seed, clubName, strength, hero) {
-  const players = [], usedNames = new Set([hero.name.join('|')]);
+// hero を省くと主人公なしの25人（相手クラブ）。
+export function createTeammates(seed, clubName, strength, hero = null) {
+  const players = [], usedNames = new Set(hero ? [hero.name.join('|')] : []);
   let n = 0;
   for (const role of POSITIONS) {
-    const count = SQUAD_COUNT[role] - (role === hero.play.mainPosition ? 1 : 0);
+    const count = SQUAD_COUNT[role] - (role === hero?.play.mainPosition ? 1 : 0);
     for (let d = 0; d < count; d++) {
       const id = `m${++n}`;
       const target = Math.round(strength + DEPTH[d] + rand(seed, P.mateAb, `${clubName}:${id}`, 100, -4, 4));

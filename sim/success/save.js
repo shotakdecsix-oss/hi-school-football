@@ -2,11 +2,16 @@
 import { FORMAT, VERSION } from './consts.js';
 import { assertSuccess } from './check.js';
 
+// 版1（第1回）: 試合の記録が無い。過ぎた節の記録は空のまま始める。
+function migrate(data) {
+  if (data.version === 1) Object.assign(data, { version: 2, matches: [], lastMatch: null });
+  return data;
+}
 export const pack = (state) => structuredClone(assertSuccess(state));
 export function unpack(data) {
   if (data?.format !== FORMAT) throw new Error('サクセスのセーブではありません');
   if (data.version > VERSION) throw new Error('新しい版のセーブです。アプリを更新してください');
-  return assertSuccess(structuredClone(data));
+  return assertSuccess(migrate(structuredClone(data)));
 }
 export const serialize = (state) => JSON.stringify(pack(state));
 export const deserialize = (text) => unpack(JSON.parse(text));

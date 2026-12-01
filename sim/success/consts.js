@@ -1,6 +1,6 @@
 // サクセスモードの定数（設計: docs/サクセスモード設計.md）。数値は目安で、作りながら調整する。
 export const FORMAT = 'hsf-success';
-export const VERSION = 1; // 高校モードの schemaVersion とは別の版番号
+export const VERSION = 2; // 高校モードの schemaVersion とは別の版番号。2: 試合の記録（matches・lastMatch）
 
 // 段階（careers.js の LEVELS と同じ番号）。段階1は J3・J2・J1。
 export const TIER = { J3: 1, J2: 2, J1: 3 };
@@ -41,3 +41,15 @@ export const STYLE_WEIGHT = {
   hold: { one_touch: 4, instr_keep: 4, long_feed: 1 },
   direct: { run_behind: 4, long_feed: 4, long_shot: 2, instr_keep: 0 },
 };
+
+// ── 試合（第2回）──
+// 監督のスタイルごとの陣形（SHO 2026-12-01「監督スタイルで決める」）。自クラブも相手も同じ表。
+export const STYLE_FORMATION = { std: '4-4-2', hold: '4-3-3', direct: '4-4-2' };
+export const BENCH_SIZE = 7;
+export const EVAL_K = 0.2; // 起用の点数に足す「評価」の係数（評価15の差 ≒ 能力3）
+export const OUT_STREAK = 3; // メンバー外がこの節数続いたら、次はベンチ入り
+// CPU の交代: 3つの機会の分（[最初, 幅]）。主人公のベンチ出番は3つ目まで。RETRY は主人公がまだ出ていないときのやり直し
+export const SUB_WINDOWS = [[60, 5], [68, 6], [75, 6]];
+export const SUB_RETRY = 82;
+export const SUB_MIN = 3, SUB_MAX = 5;
+export const TIRED_STA = 0.68; // 先発の外野手の平均体力がこれ未満なら交代を1人増やす

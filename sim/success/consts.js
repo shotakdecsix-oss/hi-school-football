@@ -1,6 +1,6 @@
 // サクセスモードの定数（設計: docs/サクセスモード設計.md）。数値は目安で、作りながら調整する。
 export const FORMAT = 'hsf-success';
-export const VERSION = 2; // 高校モードの schemaVersion とは別の版番号。2: 試合の記録（matches・lastMatch）
+export const VERSION = 3; // 高校モードの schemaVersion とは別の版番号。2: 試合の記録（matches・lastMatch） 3: 練習・意識・習得・成長
 
 // 段階（careers.js の LEVELS と同じ番号）。段階1は J3・J2・J1。
 export const TIER = { J3: 1, J2: 2, J1: 3 };
@@ -53,3 +53,15 @@ export const SUB_WINDOWS = [[60, 5], [68, 6], [75, 6]];
 export const SUB_RETRY = 82;
 export const SUB_MIN = 3, SUB_MAX = 5;
 export const TIRED_STA = 0.68; // 先発の外野手の平均体力がこれ未満なら交代を1人増やす
+
+// ── 週ループと練習（第3回）──
+// 1週の日の並び（clock.day からの日数）: 練習・練習・休み・練習・練習・試合・休み
+export const TRAIN_DAYS = [0, 1, 3, 4], MATCH_OFFSET = 5;
+export const FOCUS_WEEKS = 5, GAUGE_MAX = 10, GAUGE_PRACTICE = 1, LEARN_MAX = 3;
+export const TEAM_LOAD = 6; // チームメイトの練習の負荷（高校の MENUS の load と同じ尺度）
+// 成長の年齢の係数: [この年齢以下, 倍率]
+export const AGE_RATE = [[21, 1], [24, 0.8], [27, 0.55], [30, 0.3], [99, 0.1]];
+export const GROWTH = { foundation: 42, specific: 1.12, mult: 1.65 }; // training.js の式の値
+// 練習の効きが落ちるのは、疲労がこの値を超えた分だけ（高校の式は 0 から落ちる。そのままだと強めの成長が通常と同じになる）
+export const FATIGUE_FREE = 50;
+export const MIN_HEALTHY = 18; // 健康な選手がこれ以下なら、チームメイトに練習の怪我を起こさない

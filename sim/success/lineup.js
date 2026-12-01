@@ -6,6 +6,7 @@ import { ROLES, EVAL_K, BENCH_SIZE, STYLE_FORMATION } from './consts.js';
 import { HERO_ID, overall } from './player.js';
 import { expectedRole } from './offers.js';
 import { squadStrength } from './club.js';
+import { injured } from '../injuries.js';
 
 export function createScorer(players) {
   const strength = squadStrength(players.filter((p) => p.id !== HERO_ID));
@@ -13,9 +14,12 @@ export function createScorer(players) {
   return (p, pos) => roleAbilityAverage(p.play.ab, pos) * positionFactor(p, pos) * formFactor(p.play.cond.form) + evals.get(p.id) * EVAL_K;
 }
 // 戻り値: starters[枠0〜10]・bench（先頭は控えGK）。forceBench の選手はメンバー外にしない。
-export function selectLineup(players, style, { forceBench } = {}) {
-  const formation = STYLE_FORMATION[style], positions = slotPositions(formation), score = createScorer(players);
+// day を渡すと、その日に怪我で離脱中の選手は選ばない（健康な GK がいないときだけ、離脱中の GK を使う）。
+export function selectLineup(all, style, { forceBench, day } = {}) {
+  const formation = STYLE_FORMATION[style], positions = slotPositions(formation), score = createScorer(all);
   const isGk = (p) => p.play.mainPosition === 'GK';
+  const healthy = all.filter((p) => day === undefined || !injured(p, day));
+  const players = healthy.some(isGk) ? healthy : [...healthy, ...all.filter(isGk)];
   const best = (list, pos) => list.reduce((a, b) => { const d = score(b, pos) - score(a, pos); return d > 0 || d === 0 && b.id < a.id ? b : a; });
   const starters = Array(11).fill(null);
   starters[0] = best(players.filter(isGk), 'GK');

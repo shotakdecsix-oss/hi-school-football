@@ -1,7 +1,12 @@
 // サクセスモード段階1の土台（sim/success/）の試験。
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
-import { newSuccess, joinClub, advanceWeek, squad, nextFixture } from '../success/state.js';
+import { newSuccess, joinClub, advanceWeek, squad, nextFixture, setTraining } from '../success/state.js';
+import { SCENES } from '../success/scenes.js';
+import { practiced } from '../success/week.js';
+import { matchTraits } from '../success/practice.js';
+import { MATCH_OFFSET } from '../success/consts.js';
+import { AB } from '../../engine/abil.js';
 import { createRookie, overall, HERO_POSITIONS, HERO_ID } from '../success/player.js';
 import { standings, simpleScore, createSchedule } from '../success/league.js';
 import { createOffers } from '../success/offers.js';
@@ -35,7 +40,7 @@ const season = (seed, options) => {
 // エンジンを回さない1週（日程・順位・保存の試験用）。試合の中身は仮の値。
 function quick(s, status) {
   const p = prepareMatch(s);
-  return advanceWeek(s, { season: p.season, round: p.round, score: [p.round % 3, 1],
+  return advanceWeek(s, { season: p.season, round: p.round, plan: p.plan, score: [p.round % 3, 1],
     hero: { status: status ?? p.status, min: 0, stats: null, cues: [] },
     replay: { engine: ENGINE_VERSION, check: 'quick', input: p.input, events: [] } }).state;
 }
@@ -192,17 +197,20 @@ await test('保存形式: 途中の保存→復元で一致し、続きも一致
   const bad = structuredClone(s); bad.round = 3;
   assert.throws(() => pack(bad));
 });
-await test('版1のセーブ: 版2へ移して続けられる（過ぎた節の記録は空）', () => {
+await test('版1・版2のセーブ: 版3へ移して続けられる', () => {
   let s = joined(31);
   for (let i = 0; i < 5; i++) s = quick(s);
-  for (const old of [newSuccess(31), s]) {
-    const { matches, lastMatch, ...v1 } = structuredClone(old);
-    v1.version = 1;
-    const loaded = deserialize(JSON.stringify(v1));
-    assert.deepEqual([loaded.version, loaded.matches, loaded.lastMatch], [2, [], null]);
+  for (const old of [newSuccess(31), s]) for (const version of [1, 2]) {
+    const data = structuredClone(old);
+    delete data.plan;
+    for (const key of ['focus', 'gauge', 'bank']) delete data.hero[key];
+    if (version === 1) { delete data.matches; delete data.lastMatch; }
+    data.version = version;
+    const loaded = deserialize(JSON.stringify(data));
+    assert.deepEqual([loaded.version, loaded.plan, loaded.hero.focus, loaded.hero.gauge], [3, null, null, {}]);
+    assert.equal(loaded.matches.length, version === 1 ? 0 : old.matches.length);
     if (loaded.phase === 'season') {
-      const next = quick(loaded);
-      assert.equal(next.matches.length, 1);
+      const next = quick(setTraining(loaded, { scene: 'cut_in' }));
       assert.deepEqual(deserialize(serialize(next)), next);
     }
   }
@@ -277,6 +285,92 @@ await test('アピール出場: 先に出番がなくても、3回目の機会�
   assert.ok(subs.some((x) => x.bench === hero && x.slot > 0));
   const full = [1, 2, 3, 4, 5].map((slot) => ({ t: 1, k: 0, type: 'sub', slot, bench: slot === hero ? 6 : slot }));
   assert.equal(planSubs({ input: { ...view.input, changes: full }, events: [], frame, k: 0, roster: prepared.rosters[0], window: 3 }).length, 0);
+});
+// 練習の怪我が起きずに n 週進められる状態
+const healthyRun = (scene, n) => {
+  let out;
+  seedWhere(1, (seed) => {
+    let s = setTraining(joined(seed), { scene });
+    for (let i = 0; i < n; i++) { if (practiced(s).hero.play.cond.injury) return false; s = quick(s); }
+    out = s;
+    return true;
+  }, { label: scene });
+  return out;
+};
+await test('場面メニュー17種と練習の指定・同じ状態は同じ練習結果', () => {
+  assert.equal(Object.keys(SCENES).length, 17);
+  for (const sc of Object.values(SCENES)) {
+    if (sc.kind === 'trait') assert.ok(TRAITS.some((t) => t.id === sc.id), sc.id);
+    for (const key of Object.keys(sc.weights)) assert.ok(Object.hasOwn(AB, key), key);
+  }
+  for (const list of Object.values(REQUESTS)) for (const id of list) assert.ok(Object.hasOwn(SCENES, id), id);
+  const s = joined(3), frozen = structuredClone(s), set = setTraining(s, { scene: 'cut_in', intensity: 'hard' });
+  assert.deepEqual(s, frozen);
+  assert.deepEqual(practiced(set), practiced(set));
+  assert.throws(() => setTraining(s, { scene: 'xx' }));
+  assert.throws(() => setTraining(s, { scene: 'cut_in', intensity: 'xx' }));
+  const prepared = prepareMatch(set);
+  assert.throws(() => advanceWeek(setTraining(s, { scene: 'one_touch' }), { season: 1, round: 0, plan: prepared.plan, replay: { input: prepared.input } }), /練習/);
+});
+await test('意識と習得: 5週残る・ゲージ+1・10で習得・最大3・特性は4つまで', () => {
+  let s = healthyRun('cut_in', 1);
+  assert.deepEqual([s.hero.focus, s.hero.gauge.cut_in], [{ scene: 'cut_in', weeks: 4 }, 1]);
+  // 離脱中は練習できず、意識は残り週だけ減って消える。ゲージは増えない
+  let hurt = structuredClone(s);
+  hurt.hero.play.cond.injury = { kind: 'strain', until: 999 };
+  for (let i = 0; i < 4; i++) hurt = quick(hurt);
+  assert.deepEqual([hurt.hero.focus, hurt.hero.gauge.cut_in], [null, 1]);
+  s = healthyRun('cut_in', 10);
+  assert.deepEqual(s.hero.play.traits, ['cut_in']);
+  assert.equal(s.hero.gauge.cut_in, undefined);
+  const full = structuredClone(s);
+  full.hero.play.traits = ['cut_in', 'one_touch', 'long_shot'];
+  const next = quick(setTraining(full, { scene: 'clutch' }));
+  assert.equal(next.hero.gauge.clutch, undefined);
+  assert.equal(matchTraits(next.hero).length, 4);
+  assert.deepEqual(deserialize(serialize(next)), next);
+  // 指示系は習得しない
+  const instr = healthyRun('instr_shoot', 10);
+  assert.deepEqual([instr.hero.play.traits, instr.hero.gauge], [[], {}]);
+});
+await test('試合の入力: 意識の特性・個人指示の初期値・試合前の変更', () => {
+  const heroOf = (p) => [...p.input.teams[0].players, ...p.input.teams[0].bench].find((x) => x.id === HERO_ID);
+  const base = seedWhere(1, (seed) => ['start', 'bench'].includes(prepareMatch(joined(seed)).status), { label: '出場' });
+  const trait = prepareMatch(setTraining(joined(base), { scene: 'cut_in', intensity: 'light' }));
+  assert.deepEqual(heroOf(trait).traits, ['cut_in']);
+  const s = setTraining(joined(base), { scene: 'instr_shoot', intensity: 'light' });
+  assert.deepEqual(heroOf(prepareMatch(s)).instr, { shoot: 1 });
+  assert.deepEqual(heroOf(prepareMatch(s, { instr: { stay: -1 } })).instr, { stay: -1 });
+  assert.equal(heroOf(prepareMatch(s, { instr: null })).instr, undefined);
+  assert.throws(() => prepareMatch(s, { instr: { shoot: 2 } }));
+  const mark = prepareMatch(setTraining(joined(base), { scene: 'instr_mark', intensity: 'light' }));
+  assert.ok(heroOf(mark).instr.mark >= 1 && heroOf(mark).instr.mark <= 10);
+});
+await test('成長: 主人公は重点が伸びて上限を超えない・チームメイトは成長しない', () => {
+  const play = (scene) => { let s = setTraining(joined(5), { scene }); for (let i = 0; i < 20; i++) s = quick(s); return s; };
+  const start = joined(5), a = play('long_feed'), b = play('body_block');
+  const mean = (s, keys) => keys.reduce((n, k) => n + s.hero.play.ab[AB[k]], 0) / keys.length;
+  assert.ok(mean(a, ['LNG', 'VIS', 'PAS']) > mean(b, ['LNG', 'VIS', 'PAS']));
+  assert.ok(a.hero.play.ab.every((v, i) => v >= start.hero.play.ab[i] && v <= a.hero.play.development.ceiling[i]));
+  assert.deepEqual(a.club.players.map((p) => p.play.ab), start.club.players.map((p) => p.play.ab));
+});
+await test('怪我: 離脱中は出ない・試合の怪我を持ち越す', () => {
+  const s = joined(7);
+  const out = structuredClone(s);
+  out.hero.play.cond.injury = { kind: 'strain', until: 30 };
+  out.club.players[0].play.cond.injury = { kind: 'strain', until: 30 };
+  const p = prepareMatch(out);
+  assert.equal(p.status, 'injured');
+  const ids = [...p.input.teams[0].players, ...p.input.teams[0].bench].map((x) => x.id);
+  assert.ok(!ids.includes(HERO_ID) && !ids.includes(out.club.players[0].id));
+  assert.equal(p.input.rules.injury, true);
+  const before = prepareMatch(s), starter = before.input.teams[0].players[5].id;
+  const next = advanceWeek(s, { season: 1, round: 0, plan: before.plan, score: [0, 0], hero: { status: before.status, min: 0, stats: null, cues: [] },
+    replay: { engine: ENGINE_VERSION, check: 'quick', input: before.input, events: [[100, 17, 0, 5, 3, 1]] } }).state;
+  const injury = squad(next).find((x) => x.id === starter).play.cond.injury;
+  assert.equal(injury.kind, 'strain');
+  assert.ok(injury.until > MATCH_OFFSET + 14);
+  assert.ok(!prepareMatch(next).input.teams[0].players.some((x) => x.id === starter));
 });
 await test('別の保存先: 往復で一致し、高校モードのセーブに触らない', async () => {
   const idb = fakeIdb();

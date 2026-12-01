@@ -9,7 +9,7 @@ import { squad, ownIndex, nextFixture, clubStrength } from './fixture.js';
 import { prepareMatch, runMatch, matchSeed } from './match.js';
 import { setTraining, addGauge } from './practice.js';
 import { matchRequest } from './request.js';
-import { evaluate } from './rating.js';
+import { evaluate, evalReturn } from './rating.js';
 import { seasonSummary } from './summary.js';
 import { standings } from './league.js';
 import { practiced, finishWeek } from './week.js';
@@ -60,14 +60,14 @@ export function advanceWeek(state, result) {
   return { state: next, own: { ...fixture, score: [...ownScore] }, week, report: structuredClone(report) };
 }
 // 試合の判定を反映する（週の更新の前）: 練習の成果のゲージと、監督の評価。state は書き換える。
-// 出場なしの週は、評価を動かさない。
+// 出場なしの週は、立場の初期値への戻りだけ。
 function afterMatch(state, played) {
   const judge = played.judge, hero = state.hero, appeared = !!judge && judge.rating !== null;
   const done = appeared ? judge.fruits : [];
   if (hero.focus) addGauge(hero, hero.focus.scene, done.length * GAUGE_FRUIT);
   const change = appeared ? evaluate(hero.eval, ROLES[state.club.role].eval,
     { requestOk: judge.match.met, seasonOk: judge.season.met, rating: judge.rating, fruits: done.length }) :
-    { before: hero.eval, after: hero.eval, parts: null };
+    { before: hero.eval, after: hero.eval + evalReturn(hero.eval, ROLES[state.club.role].eval), parts: null };
   hero.eval = change.after;
   return { focus: hero.focus?.scene ?? null, request: appeared ? { ...judge.match } : null, season: appeared ? { ...judge.season } : null,
     fruits: [...done], rating: appeared ? judge.rating : null, eval: change };

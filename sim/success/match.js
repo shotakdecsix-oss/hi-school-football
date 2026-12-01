@@ -15,7 +15,8 @@ import { P, rand } from './rng.js';
 import { practiced, matchDay } from './week.js';
 import { defaultInstr, checkInstr, centralSlot } from './practice.js';
 import { matchRequest } from './request.js';
-import { matchFacts, requestMet, fruits } from './judge.js';
+import { matchFacts, requestMet, fruits, RECEIVE } from './judge.js';
+import { CUE, TRAIT_IDX } from '../../engine/cue.js';
 import { rating } from './rating.js';
 import { injured } from '../injuries.js';
 
@@ -132,6 +133,18 @@ export function heroSpell(input, events) {
   }
   return slot < 0 ? null : { slot, from, to };
 }
+// ロングフィードの吹き出しのうち、味方が受けたもの（時刻）。受けたかどうかは記録に無いので、
+// 同じ入力をもう一度再生して、本人の成功パスが増えるかを見る。成果がロングフィードのときだけ使う（1試合分の計算が増える）。
+export function receivedFeeds(input, day, times) {
+  if (!times.length) return [];
+  const replay = new MatchSession(input, { day });
+  return times.filter((t) => {
+    replay.advance(t);
+    const before = heroRow(replay)?.pasOk ?? 0;
+    replay.advance(t + RECEIVE);
+    return (heroRow(replay)?.pasOk ?? 0) > before;
+  });
+}
 // 要求・練習の成果・採点。成果は、意識している場面（試合前の focus）だけ。
 function judgeHero(prepared, match) {
   const facts = matchFacts(match), ctx = { markSlot: prepared.markSlot, instr: prepared.instr };
@@ -148,8 +161,12 @@ function summarize(prepared, session, view, cues, early) {
   // 0 の項目は省く（無い項目は 0）
   const stats = row ? Object.fromEntries(STAT_KEYS.filter((k) => k !== 'tick' && row[k]).map((k) => [k, round2(row[k])])) : null;
   const heroCues = spell ? cues.filter((c) => c[2] === 0 && c[3] === spell.slot && c[0] >= spell.from && c[0] <= spell.to).map((c) => [c[0], c[1], c[4], c[5]]) : [];
-  const judge = judgeHero(prepared, { events: view.events, cues: heroCues, stats, spell, min: row ? row.min : 0, lateDefense: early === null ? 0 : defense(row) - early });
+  const lateDefense = early === null ? 0 : defense(row) - early;
+  const received = prepared.focus?.scene === 'long_feed' ?
+    receivedFeeds(input, prepared.day, heroCues.filter((c) => c[1] === CUE.TRAIT && c[2] === TRAIT_IDX.long_feed).map((c) => c[0])) : [];
+  const judge = judgeHero(prepared, { events: view.events, cues: heroCues, stats, spell, min: row ? row.min : 0, lateDefense, received });
   return {
+    lateDefense, // 保存しない（測定用）
     season: prepared.season, round: prepared.round, plan: structuredClone(prepared.plan),
     score: [...view.score], // [自クラブ, 相手]
     // 吹き出しは主人公の分だけ: [tick, 種類, コード, 補助]

@@ -47,7 +47,9 @@ export const STYLE_WEIGHT = {
 export const STYLE_FORMATION = { std: '4-4-2', hold: '4-3-3', direct: '4-4-2' };
 export const BENCH_SIZE = 7;
 export const EVAL_K = 0.2; // 起用の点数に足す「評価」の係数（評価15の差 ≒ 能力3）
-export const OUT_STREAK = 3; // メンバー外がこの節数続いたら、次はベンチ入り
+export const OUT_STREAK = 1; // メンバー外がこの節数続いたら、次はベンチ入り
+// CPU 監督の休養: 試合前の疲労が REST_FROM を超えた分 × REST_K を、起用の点数から引く
+export const REST_FROM = 35, REST_K = 0.5;
 // CPU の交代: 3つの機会の分（[最初, 幅]）。主人公のベンチ出番は3つ目まで。RETRY は主人公がまだ出ていないときのやり直し
 export const SUB_WINDOWS = [[60, 5], [68, 6], [75, 6]];
 export const SUB_RETRY = 82;
@@ -68,7 +70,7 @@ export const MIN_HEALTHY = 18; // 健康な選手がこれ以下なら、チー�
 
 // ── 要求・採点・評価（第4回）──
 export const GAUGE_FRUIT = 2; // 練習の成果1回で足すゲージ
-export const EVAL_MIN = 20, EVAL_MAX = 100, EVAL_RETURN = 1; // 出場した週だけ、立場の初期値へ戻る
+export const EVAL_MIN = 20, EVAL_MAX = 100, EVAL_RETURN = 0.2; // 毎週、立場の初期値との差のこの割合だけ戻る（差があれば最低1）
 export const EVAL_GAIN = { request: 10, season: 3, great: 3, good: 1, bad: -3, fruit: 1, fruitMax: 3 };
 export const SEASON_MET = 0.5; // シーズンの要求は、出場した試合の達成率がこれ以上で「達成」
 export const LATE_MIN = 67.5; // 終盤（最後の約1/4）の始まりの分。前半の追加時間は足す

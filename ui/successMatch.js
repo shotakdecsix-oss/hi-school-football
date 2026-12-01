@@ -8,11 +8,12 @@ import { standings } from '../sim/success/league.js';
 import { SCENES } from '../sim/success/scenes.js';
 import { matchClockLabel, matchClockLong, matchTimeLabel } from '../sim/matchClock.js';
 import { goalNotices } from './goalOverlay.js';
-import { NamedScore, useMatchMax, useGoalQueue, GoalOverlay, AttackBadge, PitchButtons, pitch2d, BallHolder, Commentary } from './matchView.js';
+import { NamedScore, useMatchMax, useGoalQueue, GoalOverlay, AttackBadge, PitchButtons, pitch2d, BallHolder, Commentary, StatsMenuButton } from './matchView.js';
 import { attackSign, attackSvg } from '../render/attackdir.js';
 import { schoolKit, matchKits } from '../data/kits.js';
 import { pitchSvg, VIEWBOX } from '../render/view2d.js';
 import { Pitch3D } from './match3d.js';
+import { LiveStats, MatchStatsDialog } from './matchStats.js';
 import { usePreference } from './preferences.js';
 import { Requests } from './successWeek.js';
 import { highlights, heroBubble, timedFruits, starView, heroState } from './successHighlight.js';
@@ -76,6 +77,7 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
   const [atk, setAtk] = usePreference('match.attack', 'on', { valid: (v) => v === 'on' || v === 'off' }), atkArrow = useRef(null);
   const client = useRef(null), alive = useRef(true), scenes = useRef([]), scene = useRef(0), sent = useRef(false), retry = useRef(0);
   const [attempt, setAttempt] = useState(0);
+  const [panel, setPanel] = useState('実況'), [statsOpen, setStatsOpen] = useState(false);
   const finish = (r) => { if (!sent.current) { sent.current = true; onFinish(r); } };
   useEffect(() => {
     alive.current = true; client.current = new Client(); setError('');
@@ -165,8 +167,9 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
   const modeButton = html`<button onClick=${() => { setMode(mode === 'watch' ? 'highlight' : 'watch'); setSpeed(mode === 'watch' ? 2 : 10); setLabel(''); scene.current = 0; }}>${mode === 'watch' ? 'ハイライトに切替' : '観戦に切替'}</button>`;
   const skipButton = html`<button onClick=${() => finish(result)}>⏭ スキップして結果へ</button>`;
   const reportButton = html`<button class="primary" onClick=${() => finish(result)}>試合後レポートへ</button>`;
-  const openLog = () => { setRunning(false); setSide(true); };
-  return html`<div class=${`match-screen sx-match${max ? ' pitch-max' : ''}${max && side ? ' side-open' : ''}${max && bare ? ' bare' : ''}`}>
+  const openLog = () => { setRunning(false); setPanel('実況'); setSide(true); };
+  const statsButton = done && view.stats ? html`<button onClick=${() => setStatsOpen(true)}>試合後データ</button>` : null;
+  return html`<div class=${`match-screen sx-match${max ? ' pitch-max' : ''}${max && side ? ' side-open' : ''}${panel === 'スタッツ' ? ' stats-open' : ''}${max && bare ? ' bare' : ''}`}>
     <${GoalOverlay} goal=${goals[0]}/>
     <header class="match-score"><span class="match-title" title=${title}>${title}</span><${NamedScore} names=${names} score=${f.score} colors=${colors}/><span class="match-clock">${clock}</span>${badge}${speedSelect}</header>
     <section class="match-pitch">${mode3d ? html`<${Pitch3D} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${colors} players=${shown.players} input=${shown.input} persons=${persons} onReplay=${onReplay} onBlankTap=${blankTap} attack=${bare ? 'off' : atk} attackArrow=${atkArrow} hero=${heroAt}/>` :
@@ -174,15 +177,18 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
       <${AttackBadge} ex=${atkEx} on=${atk} onToggle=${() => setAtk(atk === 'on' ? 'off' : 'on')} arrowRef=${atkArrow} mode3d=${mode3d} color=${color}/>
       <${PitchButtons} mode3d=${mode3d} onMode=${() => setMode3d(!mode3d)} max=${max} onMax=${() => toggleMax(!max)}/>
       ${max ? html`<div class="pitch-max-bar"><${NamedScore} names=${names} score=${f.score} colors=${colors}/><small>${done ? '終了' : matchClockLabel(rules, view.events, f.t, f)}</small>${badge}${done ? reportButton : html`${playButton}<button class="bar-more" aria-label="操作メニュー" aria-expanded=${menu} onClick=${() => setMenu((m) => !m)}>☰</button>
-        <div class=${`bar-menu${menu ? ' open' : ''}`} role="menu" onClick=${() => setMenu(false)}><label>速度 ${speedSelect}</label>${modeButton}<button onClick=${openLog}>実況</button>${skipButton}</div>`}</div>` : null}
+        <div class=${`bar-menu${menu ? ' open' : ''}`} role="menu" onClick=${() => setMenu(false)}><label>速度 ${speedSelect}</label>${modeButton}<button onClick=${openLog}>実況</button><${StatsMenuButton} panel=${panel} setPanel=${setPanel} setSide=${setSide}/>${skipButton}</div>`}</div>` : null}
       <${BallHolder} frame=${f} players=${shown.players}/>
       ${mode === 'highlight' && label && !done ? html`<p class="sx-scene">${label}</p>` : null}
       ${entry && !goals.length ? html`<div class="sx-entry" role="status">★ 途中出場！<small>${entry}</small></div>` : null}
       ${banner ? html`<div class="sx-fruit" role="status">練習の成果！<small>${SCENES[prepared.focus.scene].name}</small></div>` : null}
       ${bubble && !done ? html`<p class=${`sx-bubble sx-bubble-${bubble.style}`} role="status">★ ${bubble.text}</p>` : null}
-      ${done ? html`<div class="sx-fulltime"><h2>試合終了 ${f.score.join(' - ')}</h2>${result.judge.fruits.length ? html`<p>練習の成果 ${result.judge.fruits.length}回！</p>` : null}${reportButton}</div>` : null}</section>
+      ${done ? html`<div class="sx-fulltime"><h2>試合終了 ${f.score.join(' - ')}</h2>${result.judge.fruits.length ? html`<p>練習の成果 ${result.judge.fruits.length}回！</p>` : null}${statsButton}${reportButton}</div>` : null}</section>
     <aside class="match-side">${max && side ? html`<button class="side-close" onClick=${() => setSide(false)}>✕ 閉じて観戦に戻る</button>` : null}
-      <div class="match-panel"><p>${badge}</p><${Commentary} rules=${rules} events=${view.events} lines=${commentary(view.input, view.events)}/></div></aside>
+      <div class="match-tabs">${['実況', 'スタッツ'].map((p) => html`<button aria-pressed=${panel === p} onClick=${() => setPanel(p)}>${p}</button>`)}</div>
+      <div class="match-panel">${panel === 'スタッツ' ? html`<${LiveStats} load=${() => client.current.send('stats')} tick=${f.t} finished=${done} input=${shown.input} names=${names} persons=${persons}/>` :
+        html`<p>${badge}</p><${Commentary} rules=${rules} events=${view.events} lines=${commentary(view.input, view.events)}/>`}</div></aside>
     <footer class="match-bottom"><div role="status" class="muted">${done ? '試合終了' : running ? '観戦中' : '停止しました'}</div>
-      ${done ? reportButton : html`${modeButton}${skipButton}${playButton}`}</footer></div>`;
+      ${done ? html`${statsButton}${reportButton}` : html`${modeButton}${skipButton}${playButton}`}</footer>
+    ${statsOpen ? html`<${MatchStatsDialog} stats=${view.stats} input=${shown.input} names=${names} persons=${persons} sides=${['', '']} onClose=${() => setStatsOpen(false)}/>` : null}</div>`;
 }

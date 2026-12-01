@@ -68,7 +68,8 @@ function PlayerTable({stats, input, k, persons, selected, onSelect}) {
   </tbody></table></div>`;
 }
 
-export function MatchStatsDialog({stats: compact, input, names, persons, onClose}) {
+// sides: 選手別のチーム切り替えで名前の前に付ける語（サクセスは空にする）
+export function MatchStatsDialog({stats: compact, input, names, persons, sides = ['自校', '相手'], onClose}) {
   const ref = useRef(null), stats = expandStats(compact);
   const [tab, setTab] = useState('チーム'), [k, setK] = useState(0), [sel, setSel] = useState('team');
   useEffect(() => { ref.current.showModal(); }, []);
@@ -78,7 +79,7 @@ export function MatchStatsDialog({stats: compact, input, names, persons, onClose
   return html`<dialog ref=${ref} class="stats-dialog" aria-label="試合後データ" onCancel=${onClose}>
     <div class="dialog-heading"><h2 tabIndex="-1" autofocus>試合後データ</h2><div class="match-tabs">${['チーム', '選手'].map(t => html`<button aria-pressed=${tab === t} onClick=${() => setTab(t)}>${t === 'チーム' ? 'チーム比較' : '選手別'}</button>`)}</div><button onClick=${onClose}>閉じる</button></div>
     ${tab === 'チーム' ? html`<div class="stats-body"><${TeamTable} stats=${stats} names=${names}/></div>` : html`<div class="stats-body stats-split">
-      <div class="stats-left"><div class="match-tabs stats-teamtabs">${names.map((n, i) => html`<button aria-pressed=${k === i} onClick=${() => { setK(i); setSel('team'); }}>${i === 0 ? '自校' : '相手'} ${n}</button>`)}</div>
+      <div class="stats-left"><div class="match-tabs stats-teamtabs">${names.map((n, i) => html`<button aria-pressed=${k === i} onClick=${() => { setK(i); setSel('team'); }}>${sides[i]} ${n}</button>`)}</div>
         <${PlayerTable} stats=${stats} input=${input} k=${k} persons=${persons} selected=${sel} onSelect=${setSel}/></div>
       <aside class="stats-heat" aria-live="polite"><${HeatPitch} heat=${heat} label=${label}/></aside></div>`}
   </dialog>`;

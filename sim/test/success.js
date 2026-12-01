@@ -267,11 +267,13 @@ await test('試合: 交代は5人まで・ベンチの主人公は必ず出る�
   assert.ok(played.hero.min >= 5 && played.hero.stats.dist > 0);
   assert.ok(played.hero.cues.every((c) => c[0] >= spell.from));
   const runner = createMatchRunner(prepared);
-  for (let t = 700; !runner.session.view().finished; t += 1900) runner.advance(t);
+  for (let t = 700; !runner.session.view().finished; t += 1900) { runner.advance(t); runner.session.liveStats(); } // 画面のスタッツは読んでも結果を変えない
   assert.deepEqual(runner.result(), played);
+  const shownStats = runner.session.view().stats;
   const replay = new MatchSession(JSON.parse(JSON.stringify(input)), { day: prepared.day });
   const replayed = replay.advance(Infinity);
   assert.equal(replay.result().check, played.replay.check);
+  assert.deepEqual(shownStats, replay.finalStats()); // 交代で作り直しても、画面の集計は通しの再生と同じ
   assert.deepEqual(replay.result().score, played.score);
   // 途中で作り直しても、統計と吹き出しは通しの再生と同じ
   const row = getStats(replay.match).teams[0].players.find((p) => p.id === HERO_ID);
@@ -512,4 +514,8 @@ await test('画面: 主人公の出場状態（ベンチ→途中出場→出場
   const starter = teams([...Array(9).fill({ id: 'x' }), { id: HERO_ID }, { id: 'y' }], [{ id: 'z' }]);
   assert.equal(heroState(starter, off, 99).state, 'on');
   assert.equal(heroState(starter, off, 100).state, 'off');
+});
+await test('画面: success.html はアプリの manifest を指定する', async () => {
+  const page = await readFile(new URL('../../success.html', import.meta.url), 'utf8');
+  assert.match(page, /<link rel="manifest" href="game\.webmanifest">/);
 });

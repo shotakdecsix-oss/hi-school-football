@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>3D の試合画面の確認（高校モード・サクセス）</title>
+<link rel="stylesheet" href="../ui/game.css"><link rel="stylesheet" href="../ui/matches.css">
+<style>#result{position:fixed;bottom:0;left:0;font-size:11px;z-index:1000;background:#000;color:#fff;margin:0;padding:2px 6px}</style>
+<div id="app"></div><pre id="result">RUNNING</pre>
+<script type="module">
+// 本物の試合画面（高校モード: ui/matches.js の MatchScreen・サクセス: ui/successMatch.js の MatchView）を 3D で開き、sec 秒流して、
+// 例外が出ない・3D が描かれている・試合が進むことを確かめる。撮影と判定は tools/modes3d.mjs（Playwright）。
+// 使い方: modes3d.html?mode=school|success&q=0|1|2&sec=20  → 結果は window.__done（{ ok, mode, q, calls, tris, t0, t1, errors }）
+import { html, render } from '../ui/vendor/preact-htm.js';
+const qs = new URLSearchParams(location.search), mode = qs.get('mode') || 'school', q = qs.get('q') ?? '1', sec = +(qs.get('sec') || 20);
+const out = document.getElementById('result'), errors = [];
+addEventListener('error', (e) => errors.push(String(e.message || e)));
+addEventListener('unhandledrejection', (e) => errors.push(String(e.reason?.message || e.reason)));
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+async function wait(fn, ms = 60000) { for (let t = 0; t < ms; t += 100) { if (fn()) return true; await pause(100); } return false; }
+try {
+  if (mode === 'school') {
+    localStorage.setItem('hsf:ui:match.3d', 'true'); localStorage.setItem('hsf:ui:match.q', JSON.stringify(+q));
+    const [{ MatchScreen }, { newGame }, { prepareFriendly, baseSetup }] = await Promise.all([import('../ui/matches.js'), import('../sim/state.js'), import('../sim/friendly.js')]);
+    const state = newGame(842), session = prepareFriendly(state, baseSetup(state)); session.input.seed = 27;
+    render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${() => {}} onClose=${() => {}}/>`, document.getElementById('app'));
+  } else {
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '../ui/success.css' }));
+    localStorage.setItem('hsf:ui:success.3d', 'true'); localStorage.setItem('hsf:ui:match.q', JSON.stringify(+q));
+    const [{ MatchView }, S] = await Promise.all([import('../ui/successMatch.js'), import('../sim/success/state.js')]);
+    let s = S.newSuccess(12345); s = S.joinClub(s, s.offers[0].id);
+    render(html`<main class="sx screen-match"><${MatchView} prepared=${S.prepareMatch(s)} mode=${'watch'} onFinish=${() => {}} onBack=${() => {}}/></main>`, document.getElementById('app')); // ui/successApp.js と同じ包み
+  }
+  const ok3d = await wait(() => window.view3d && document.querySelector('canvas'));
+  if (!ok3d) errors.push('3D の画面が出ない');
+  if (mode === 'school') { await wait(() => { const b = document.querySelector('.match-bottom .primary'); return b && !b.disabled; }, 20000); document.querySelector('.match-bottom .primary')?.click(); } // キックオフ（再開）を押す
+  const t0 = window.view3d?.getAuto?.().t ?? -1;
+  await pause(sec * 1000);
+  const st = window.view3d?.stats?.() || { calls: 0, tris: 0 }, t1 = window.view3d?.getAuto?.().t ?? -1;
+  const r = { ok: ok3d && !errors.length && st.calls > 0 && t1 > t0, mode, q: +q, calls: st.calls, tris: st.tris, t0, t1, errors };
+  out.textContent = JSON.stringify(r); window.__done = r;
+} catch (e) { errors.push(e.message); const r = { ok: false, mode, q: +q, errors }; out.textContent = JSON.stringify(r); window.__done = r; }
+</script>

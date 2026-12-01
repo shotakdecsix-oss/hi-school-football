@@ -1,6 +1,6 @@
 // 3Dモーションの調査（描画のための道具。エンジンは読むだけ・試合の結果に影響しない）。
 // 試合のコマ（frameLite）と出来事の記録から、描画で表したい場面（GK・空中のボール・全般）の頻度を数え、確認ページ用の例を出す。
-// あわせて、render/view3d.js の先読み（lookKick・lookTouch・lookTrap・lookTackle・lookHeader・lookBump）と同じ閾値で
+// あわせて、render/view3d.js の先読み（lookKick・lookTrap・lookGK・lookTackle・lookHeader・lookBump）と同じ閾値で
 // 「いまの描画がどの動きを出すか」を数え、記録から分かる本当の出来事と並べる（描画の判定を変えたら、ここも合わせる）。
 // 使い方: node tools/motionscan.js [試合数=10] [最初の種=1] [--out 例.json]
 //   例.json は tools/motionlab.html（確認ページ）と tools/motionshots.mjs（連続コマの撮影）が読む場面の一覧。

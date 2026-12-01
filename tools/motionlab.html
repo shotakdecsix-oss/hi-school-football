@@ -100,6 +100,7 @@ if (perf) {
     const bh = fb ? fb.ball[2].toFixed(2) : '';
     g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x, y, W, 16); g.fillStyle = '#fff'; g.font = '11px monospace';
     g.fillText(`${tag}  球の高さ${bh}${fb && fb.own >= 0 ? ' 保持' + fb.own : ''}`, x + 4, y + 12);
+    if (qs.get('dbg')) { const f2 = (v) => (v === undefined || v === null ? '-' : (+v).toFixed(2)); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x, y + H - 16, W, 16); g.fillStyle = '#ff8'; g.fillText(`姿勢${f2(mi.pose?.amt)} 構え${f2(mi.rdy)} 残${f2(mi.pose ? mi.pose.r0 * mi.pose.ws : null)} 手${f2(mi.hw)} 足${f2(mi.pose?.plantW)}${mi.rel ? ` 配球${f2(mi.rel.t0 - mi.now)}/${f2(mi.rel.time - mi.now)}` : ''}`, x + 4, y + H - 4); } // dbg=1: GK の姿勢の深さ・構え（確認用）
     g.strokeStyle = '#333'; g.strokeRect(x + 0.5, y + 0.5, W - 1, H - 1);
     ci++;
   }

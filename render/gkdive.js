@@ -20,6 +20,14 @@ export const GD = {
   STEP_MAX: 0.55,   // 正面扱い（横 1m 未満）の寄り（m）
   STEP_MIN: 0.35, LEAN_MIN: 0.3, // 正面扱いで失点のときの、最小の寄り（m）と体の傾き（rad）
   ARM_MIN: 1.9,     // 正面扱いで高さ 0.8m 以上の球へ腕を出す最小の角（rad。0=下げる・π=頭の上）
+  // 横っ飛びの形（2026-12-01）: 沈み込み → 踏み切って体が浮く → 横向きに着地 → 寝る → 膝をついて起きる
+  T_LOAD: 0.08,     // 踏み切る前に沈む時間（秒。球が着くまでの 3割まで）
+  LOAD_Y: 0.09,     // 沈む深さ（m）
+  HOP: 0.22,        // 踏み切ったあと、体が浮く高さ（m。飛ぶ途中の最大）
+  T_FALL: 0.28,     // 手が球に届いたあと、地面へ落ちるまで（秒）
+  Y_LIE: 0.06,      // 寝たときの腰の高さ（m）
+  TILT_LAND: 1.42,  // 着地したときの体の傾き（rad）
+  PARRY_ARM: 0.6,   // はじくとき、球と逆の腕の角の割合（球の側の腕だけ伸ばす）
 };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -68,23 +76,36 @@ export function planDive(lat, hg, tt, miss, seed) {
 }
 
 // 飛びつきの動きの度合い a（0=普通・1=最大）。t = 蹴ってからの秒
+// 横っ飛び: 反応のあと短く沈み（T_LOAD）、踏み切ってから球が着くまでに、はじめ速く・終わりゆっくり伸びる（体が一枚の板のまま倒れない）
 export function diveA(p, t) {
   const t0 = Math.min(GD.T_REACT, 0.25 * p.tt), t1 = Math.max(t0 + 0.12, p.ta - 0.03);
   const hold = p.lateral ? p.ta + GD.T_HOLD : p.ta + (p.miss ? 0.8 : 0.45), up = p.lateral ? GD.T_UP : 0.5;
   if (t < t0) return 0;
-  if (t < t1) return sm((t - t0) / (t1 - t0));
+  if (t < t1) {
+    if (!p.lateral) return sm((t - t0) / (t1 - t0));
+    const tl = t0 + Math.min(GD.T_LOAD, 0.3 * (t1 - t0)), u = clamp((t - tl) / Math.max(0.05, t1 - tl), 0, 1);
+    return t < tl ? 0.04 * sm((t - t0) / (tl - t0)) : 0.04 + 0.96 * (1 - (1 - u) * (1 - u) * (1 - u)); // 沈む間はわずか・踏み切ったら速く
+  }
   if (t < hold) return 1;
   return Math.max(0, 1 - sm((t - hold) / up));
 }
 
 // リグへ渡す値（a を掛けたもの）。shift は GKの体の +z 方向の踏み出し（m）・tilt は body.rotation.x・y は root の高さ・arm は腕の角（rotation.z）。
-// 正面扱いのとき: lean = 前かがみ・armX = 球の側の腕を横へ出す角（向き sg つき）・twist = 抜けた球を振り返る胸の回り（rotation.y。失点だけ）
+// armB = 球と逆の腕の角（はじくときは低い）。正面扱いのとき: lean = 前かがみ・armX = 球の側の腕を横へ出す角（向き sg つき）・twist = 抜けた球を振り返る胸の回り（rotation.y。失点だけ）
 export function diveVals(p, t) {
   const a = diveA(p, t), c = p.lateral ? 0 : p.crouch;
   const look = !p.lateral && p.miss ? sm((t - p.tt - 0.05) / 0.35) : 0;
-  return { a, shift: p.sg * p.shift * a, tilt: p.sg * p.theta * a, y: (p.lateral ? p.y0 : p.y0 + p.jump) * a, arm: p.phi,
-    leg: p.lateral ? 0.4 : 0.15 + 0.45 * c, knee: p.lateral ? -0.5 : -0.25 - 0.9 * c,
-    lean: 0.35 * c * a, armX: p.lateral ? 0 : p.sg * p.armX * a, twist: -p.sg * 0.9 * look * a };
+  const armB = p.parry ? p.phi * GD.PARRY_ARM : p.phi;
+  if (!p.lateral) return { a, shift: p.sg * p.shift * a, tilt: p.sg * p.theta * a, y: (p.y0 + p.jump) * a, arm: p.phi, armB,
+    leg: 0.15 + 0.45 * c, knee: -0.25 - 0.9 * c, lean: 0.35 * c * a, armX: p.sg * p.armX * a, twist: -p.sg * 0.9 * look * a };
+  // 横っ飛び: 沈む → 浮く（踏み切りから球が着くまで弧）→ 球に届いたあと横向きに落ちて寝る → 起きるとき膝を曲げる
+  const t0 = Math.min(GD.T_REACT, 0.25 * p.tt), t1 = Math.max(t0 + 0.12, p.ta - 0.03), tl = t0 + Math.min(GD.T_LOAD, 0.3 * (t1 - t0));
+  const load = t > t0 && t < t1 ? Math.sin(Math.PI * clamp((t - t0) / Math.max(0.03, 2 * (tl - t0)), 0, 1)) : 0;
+  const fly = t > tl && t < p.ta ? Math.sin(Math.PI * clamp((t - tl) / Math.max(0.05, p.ta - tl), 0, 1)) : 0;
+  const fall = sm((t - p.ta) / GD.T_FALL), hold = p.ta + GD.T_HOLD, rise = t > hold ? clamp((t - hold) / GD.T_UP, 0, 1) : 0;
+  const yAir = p.y0 * (1 - fall) + GD.Y_LIE * fall, tiltAir = p.theta + (Math.max(p.theta, GD.TILT_LAND) - p.theta) * fall;
+  return { a, shift: p.sg * p.shift * a, tilt: p.sg * Math.min(GD.TILT_MAX, tiltAir) * a, y: (yAir + GD.HOP * fly * Math.min(1, p.tt / 0.3)) * a - GD.LOAD_Y * load,
+    arm: p.phi, armB, leg: 0.4 - 0.25 * load, knee: -0.5 - 0.9 * load - 1.0 * Math.sin(Math.PI * rise), lean: 0, armX: 0, twist: 0 };
 }
 
 // 位置からの見積もり: 通り道の点（GKからの横 lat・高さ hg）が、GKの届く範囲（SAVE_R）の外なら届かない

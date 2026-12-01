@@ -1,6 +1,6 @@
 # 作業メモ: 2026-12-01 Claude-engine 資料の整理（レビュー No.5・No.33 の一部）
 
-- 状態: 作業中
+- 状態: 完了
 - 担当範囲: CLAUDE.md、README.md、docs/engine/版の記録.md（新規）、docs/README.md、docs/進行表.md
 - ブランチ: ai/claude-engine-docs
 - 目的: CLAUDE.md を決まりだけにする（約12.4万バイト → 1.5万字以下）。経緯は docs/ へ移す

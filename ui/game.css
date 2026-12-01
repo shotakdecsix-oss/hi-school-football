@@ -72,6 +72,7 @@ dialog::backdrop { background: #0009; }
 .fixture-win {color:#88e4a0;}
 .fixture-draw {color:#f1d27b;}
 .fixture-loss {color:#ff9c99;}
+.compact-tactics .style-grid {flex:none;align-content:start;}
 .bar .advance-button {touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
 .period-report footer {flex:none;padding-top:8px;border-top:1px solid var(--t90,#344b42);}
 .pwa-status {position:fixed;left:8px;bottom:8px;z-index:5;width:48px;font-size:11px;}

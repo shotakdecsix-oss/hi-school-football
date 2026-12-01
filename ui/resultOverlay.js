@@ -1,5 +1,6 @@
 import {html,useEffect} from './vendor/preact-htm.js';
 import {importantMatchCue} from './importantMatch.js';
+import {competitionTitle} from './competitionTitle.js';
 import {schoolKit} from '../data/kits.js';
 import {isRetirementLoss} from '../sim/competitions.js';
 
@@ -18,7 +19,7 @@ export function resultInfo(state, fixture, selection = []) {
     const res = ownAway ? {h:b,a,pk:pk && [pk[1],pk[0]]} : {h:a,a:b,pk};
     return isRetirementLoss(state, {...fixture,res});
   }
-  return {competition: comp.name, ko: !!fixture.rules?.ko, final: !!cue && cue.reward.startsWith('優勝'), reward: cue?.reward || '', seniors, retires,
+  return {competition: competitionTitle(comp.name), ko: !!fixture.rules?.ko, final: !!cue && cue.reward.startsWith('優勝'), reward: cue?.reward || '', seniors, retires,
     color: schoolKit(state.schools[state.ownSchool], state.ownSchool).main};
 }
 

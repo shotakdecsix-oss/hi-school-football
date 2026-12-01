@@ -1,4 +1,5 @@
 import {SchedulePanel} from './schedule.js';
+import {competitionTitle} from './competitionTitle.js';
 import {syncCoach,nextOfficial,shortComp,schoolDisplayName} from '../sim/coach.js';
 import {DEPLOY_TIME} from './deployInfo.js';
 import {todayBreakthrough,acknowledgeBreakthrough} from '../sim/growthTracking.js';
@@ -253,7 +254,7 @@ function App() {
   async function trialYearEnd(){
     if(TRIAL!=='recruiting')return;
 
-    if(!await ask('この確認用データの視察・声かけを残して年度末へ進めます。以降の試合結果は仮の計算です。通常のゲームは変わりません。進めますか？'))return;
+    if(!await ask('この確認用データの視察・声かけを残して年度末へ進めます。以降の試合結果は簡易計算で決まります。通常のゲームは変わりません。進めますか？'))return;
     await perform(async()=>{
       setMessage('確認用データを年度末まで進めています…');
       const next=await finishDemoYear(current.current,()=>new Promise(resolve=>setTimeout(resolve,0)));
@@ -267,7 +268,7 @@ function App() {
   function replayColors(g, r) { if (Array.isArray(r.own?.colors) && r.own.colors.length === 2) return r.own.colors; const opp = opponentId(g, r); return matchKits([schoolKit(g.schools[g.ownSchool]), schoolKit(g.schools[opp], opp)], r.home === g.ownSchool ? 0 : 1); }
   function replayMatch(record) {
      setMatch({ record, from:page, session: { id: record.id, input: replayInput(record), home: record.home,
-      day: record.day, colors: replayColors(game, record), venue: record.own?.venue, title: game.comps[record.comp].name, homeName: schoolDisplayName(game,game.ownSchool), awayName: schoolDisplayName(game,opponentId(game,record)) } });
+      day: record.day, colors: replayColors(game, record), venue: record.own?.venue, title: competitionTitle(game.comps[record.comp].name), homeName: schoolDisplayName(game,game.ownSchool), awayName: schoolDisplayName(game,opponentId(game,record)) } });
   }
   async function finishMatch(result) {
     if(lock.current)throw new Error('保存中です。少し待って再試行してください');
@@ -306,9 +307,9 @@ function App() {
     <input ref=${fileInput} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${importFile} />
     ${match ? html`<${MatchScreen} ratings=${squadRatings(ownPlayers(game))} session=${match.session} record=${match.record} persons=${game.persons} stats=${match.stats} onFinish=${finishMatch} onClose=${closeMatch} />` : !game ? html`
       <main class="title-screen"><button class="title-settings" onClick=${()=>settings.current.showModal()}>設定</button>
-        <section><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>高校サッカー監督</h1><p>${TRIAL?'動作確認専用・通常のセーブとは別保存です。':'春から始まる、監督の一年。'}</p><p class="muted">神奈川<br />${TRIAL?TRIAL==='recruiting'?'10月1日から視察・勧誘を試します。':'3月31日から年度更新を試します。':'2026年4月1日から'}</p><p class="muted">${TRIAL?'過去の試合結果は仮の試験データです。':`開発中：${KANAGAWA_REAL.label}です（校名は実在・強さはイメージ）。最終的には実際の規模・構成へ近づけます。`}</p><div class="trial-links">${TRIAL?html`<a href="./game.html">通常のゲームへ戻る</a>`:html`<a href="./game.html?trial=recruiting">10月の勧誘をすぐ試す</a><a href="./game.html?trial=year-end">年度末をすぐ試す</a>`}</div></section>
+        <section><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>高校サッカー監督</h1><p>${TRIAL?'動作確認専用・通常のセーブとは別保存です。':'春から始まる、監督の一年。'}</p><p class="muted">神奈川<br />${TRIAL?TRIAL==='recruiting'?'10月1日から視察・勧誘を試します。':'3月31日から年度更新を試します。':'2026年4月1日から'}</p><p class="muted">${TRIAL?'過去の試合結果は確認用です。':'実在校が登場します。戦力はゲーム内の設定です。'}</p>${(TRIAL||DEBUG)?html`<div class="trial-links">${TRIAL?html`<a href="./game.html">通常のゲームへ戻る</a>`:html`<a href="./game.html?debug=1&trial=recruiting">10月の勧誘をすぐ試す</a><a href="./game.html?debug=1&trial=year-end">年度末をすぐ試す</a>`}</div>`:null}</section>
         <section class="title-actions" aria-label="ゲーム開始">
-          <button class="primary" disabled=${busy || !ready} onClick=${()=>saves('new')}>${TRIAL?'試験データで始める':'新しく始める'}</button>
+          <button class="primary" disabled=${busy || !ready} onClick=${()=>saves('new')}>${TRIAL?'確認用データで始める':'新しく始める'}</button>
           <button disabled=${busy || !ready || !(legacy||slots.some(s=>GAME_SLOTS.includes(s.id)))} onClick=${()=>saves()}>続きから</button>
           <button disabled=${busy} onClick=${() => fileInput.current.click()}>ファイルを読み込む</button>
           <p role="status" class=${error ? 'error' : 'notice'}>${error || message || (!ready ? '保存データを確認中…' : '')}</p>

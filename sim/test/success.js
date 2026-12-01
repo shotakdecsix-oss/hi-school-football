@@ -22,6 +22,7 @@ import { prepareMatch, runMatch, createMatchRunner, opponentSquad, heroSpell } f
 import { MatchSession } from '../matchSession.js';
 import { ENGINE_VERSION } from '../../engine/consts.js';
 import { seedWhere } from './seedSearch.js';
+import { getStats } from '../../engine/stats.js';
 import { planSubs } from '../success/subs.js';
 
 async function test(name, fn) { await fn(); console.log(`OK success: ${name}`); }
@@ -248,9 +249,14 @@ await test('試合: 交代は5人まで・ベンチの主人公は必ず出る�
   for (let t = 700; !runner.session.view().finished; t += 1900) runner.advance(t);
   assert.deepEqual(runner.result(), played);
   const replay = new MatchSession(JSON.parse(JSON.stringify(input)), { day: prepared.day });
-  replay.advance(Infinity);
+  const replayed = replay.advance(Infinity);
   assert.equal(replay.result().check, played.replay.check);
   assert.deepEqual(replay.result().score, played.score);
+  // 途中で作り直しても、統計と吹き出しは通しの再生と同じ
+  const row = getStats(replay.match).teams[0].players.find((p) => p.id === HERO_ID);
+  assert.equal(Math.round(row.dist * 100) / 100, played.hero.stats.dist);
+  assert.equal(Math.round(row.min * 100) / 100, played.hero.min);
+  assert.deepEqual(replayed.cues.filter((c) => c[2] === 0 && c[3] === spell.slot && c[0] >= spell.from && c[0] <= spell.to).map((c) => [c[0], c[1], c[4], c[5]]), played.hero.cues);
   // 週の記録と、保存→復元
   const next = advanceWeek(s, played).state;
   assert.deepEqual(checkSuccess(next), []);

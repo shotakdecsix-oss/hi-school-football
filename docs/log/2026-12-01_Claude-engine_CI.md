@@ -19,5 +19,6 @@
 - 上限 30分→45分。同じブランチの古い実行の取り消し（`concurrency` の `cancel-in-progress`）は設定済み。
 - 変更ファイル（マージ結果と base の差）が `ui/`・`sim/`・`docs/`・直下の md・`game/success/index.html`・`game-sw.js`・`game.webmanifest` だけなら `npm run test:quick` を省き、`node sim/test/run.js` だけ回す。一覧に無いファイルが1つでもある・差が取れないときは両方回す。
 - 依頼は「engine/ と data/ の変更がなければ省く」だが、`render/` と `tools/` も quick が検査するので重い側にした。
-- 所要時間（全部回す）: #187 17分23秒、#197・#199 24分53秒。省いた場合は次の PR で測る。
+- 所要時間（全部回す）: #187 17分23秒、#197・#199 24分53秒。省いた場合は #201 で 9分05秒。
 - Chrome の通し試験: Actions の `browser` を手動で起動（`tools/browserflow.mjs`）。`game.html` が例外なく開くことと、`sim/test/flow.html` で新規開始→7日→試合→保存→再読込→1日進行。画面のボタン操作はしない。保存はテスト専用DB。
+- 初回（main 95521e2、手動起動）: 成功、23秒。

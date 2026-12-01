@@ -26,10 +26,13 @@ export function matchTraits(hero) {
 export function defaultInstr(hero, opponentStarters) {
   const value = SCENES[hero.focus?.scene]?.instr;
   if (!value) return undefined;
-  if (!value.mark) return { ...value };
+  return value.mark ? { mark: centralSlot(opponentStarters) } : { ...value };
+}
+// 相手の中心選手の持ち場
+export function centralSlot(starters) {
   let slot = 1;
-  for (let i = 2; i < opponentStarters.length; i++) if (overall(opponentStarters[i]) > overall(opponentStarters[slot])) slot = i;
-  return { mark: slot };
+  for (let i = 2; i < starters.length; i++) if (overall(starters[i]) > overall(starters[slot])) slot = i;
+  return slot;
 }
 // 試合前に主人公が変えた個人指示。stay・shoot・free は -1・0・+1、mark は相手の持ち場 0〜10。
 export function checkInstr(value) {

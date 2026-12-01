@@ -197,17 +197,23 @@ await test('保存形式: 途中の保存→復元で一致し、続きも一致
   const bad = structuredClone(s); bad.round = 3;
   assert.throws(() => pack(bad));
 });
-await test('版1・版2のセーブ: 版3へ移して続けられる', () => {
+await test('版1〜3のセーブ: 版4へ移して続けられる', () => {
   let s = joined(31);
   for (let i = 0; i < 5; i++) s = quick(s);
-  for (const old of [newSuccess(31), s]) for (const version of [1, 2]) {
+  for (const old of [newSuccess(31), s]) for (const version of [1, 2, 3]) {
     const data = structuredClone(old);
-    delete data.plan;
-    for (const key of ['focus', 'gauge', 'bank']) delete data.hero[key];
+    for (const m of data.matches) delete m.report;
+    if (version < 3) {
+      delete data.plan;
+      for (const key of ['focus', 'gauge', 'bank']) delete data.hero[key];
+    }
     if (version === 1) { delete data.matches; delete data.lastMatch; }
     data.version = version;
     const loaded = deserialize(JSON.stringify(data));
-    assert.deepEqual([loaded.version, loaded.plan, loaded.hero.focus, loaded.hero.gauge], [3, null, null, {}]);
+    assert.equal(loaded.version, 4);
+    if (version < 3) assert.deepEqual([loaded.plan, loaded.hero.focus, loaded.hero.gauge], [null, null, {}]);
+    else assert.deepEqual([loaded.hero.gauge, loaded.hero.eval], [data.hero.gauge, data.hero.eval]);
+    assert.ok(loaded.matches.every((m) => m.report === null));
     assert.equal(loaded.matches.length, version === 1 ? 0 : old.matches.length);
     if (loaded.phase === 'season') {
       const next = quick(setTraining(loaded, { scene: 'cut_in' }));

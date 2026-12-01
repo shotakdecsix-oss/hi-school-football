@@ -13,7 +13,10 @@ import { matchInput, inputTeam, matchAbilities } from './matchInput.js';
 import { planSubs } from './subs.js';
 import { P, rand } from './rng.js';
 import { practiced, matchDay } from './week.js';
-import { defaultInstr, checkInstr } from './practice.js';
+import { defaultInstr, checkInstr, centralSlot } from './practice.js';
+import { matchRequest } from './request.js';
+import { matchFacts, requestMet, fruits } from './judge.js';
+import { rating } from './rating.js';
 import { injured } from '../injuries.js';
 
 const MIN = 60 * HZ;
@@ -50,6 +53,8 @@ export function prepareMatch(state, { instr } = {}) {
   return { season: state.season, round: state.round, day: state.clock.day, fixture, opponent: state.league.clubs[opponentIndex].name,
     status: has(lineup.starters) ? 'start' : has(lineup.bench) ? 'bench' : heroOut ? 'injured' : 'out',
     plan: structuredClone(state.plan), focus: structuredClone(hero.focus), instr: heroInstr ?? null, defaultInstr: initial ?? null,
+    request: { match: matchRequest(state), season: state.manager.seasonRequest },
+    markSlot: heroInstr?.mark ?? centralSlot(opponentLineup.starters),
     lineups: [lineup, opponentLineup], rosters: structuredClone([own, other]),
     input: matchInput(seed, inputTeam(lineup, state.manager.style, heroInstr), inputTeam(opponentLineup, opponentStyle)) };
 }
@@ -124,18 +129,28 @@ export function heroSpell(input, events) {
   }
   return slot < 0 ? null : { slot, from, to };
 }
+// 要求・練習の成果・採点。成果は、意識している場面（試合前の focus）だけ。
+function judgeHero(prepared, match) {
+  const facts = matchFacts(match), ctx = { markSlot: prepared.markSlot, instr: prepared.instr };
+  const position = prepared.rosters[0].find((p) => p.id === HERO_ID).play.mainPosition;
+  const request = Object.fromEntries(Object.entries(prepared.request).map(([k, id]) => [k, { id, met: requestMet(id, facts, ctx) }]));
+  return { ...request, fruits: fruits(prepared.focus?.scene, facts, ctx), rating: rating(facts, position, request.match.met) };
+}
 const round2 = (n) => Math.round(n * 100) / 100;
 function summarize(prepared, session, view, cues) {
   const input = structuredClone(session.input), spell = heroSpell(input, view.events);
   const row = getStats(session.match).teams[0].players.find((p) => p.id === HERO_ID && p.min > 0);
   // 0 の項目は省く（無い項目は 0）
   const stats = row ? Object.fromEntries(STAT_KEYS.filter((k) => k !== 'tick' && row[k]).map((k) => [k, round2(row[k])])) : null;
+  const heroCues = spell ? cues.filter((c) => c[2] === 0 && c[3] === spell.slot && c[0] >= spell.from && c[0] <= spell.to).map((c) => [c[0], c[1], c[4], c[5]]) : [];
+  const judge = judgeHero(prepared, { events: view.events, cues: heroCues, stats, spell, min: row ? row.min : 0 });
   return {
     season: prepared.season, round: prepared.round, plan: structuredClone(prepared.plan),
     score: [...view.score], // [自クラブ, 相手]
     // 吹き出しは主人公の分だけ: [tick, 種類, コード, 補助]
     hero: { status: prepared.status, min: row ? round2(row.min) : 0, stats,
-      cues: spell ? cues.filter((c) => c[2] === 0 && c[3] === spell.slot && c[0] >= spell.from && c[0] <= spell.to).map((c) => [c[0], c[1], c[4], c[5]]) : [] },
+      cues: heroCues },
+    judge,
     replay: { engine: view.engine, check: digestMatch(session.match), input, events: view.events.filter((e) => KEEP.has(e[1])).map((e) => e.map((v) => v + 0)) }, // -0 は保存すると 0 になるので、そろえる
   };
 }

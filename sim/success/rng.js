@@ -6,7 +6,7 @@ export const P = {
   clubStrength: 2010, clubStyle: 2011,
   scout: 2020, offerCount: 2021, offerClub: 2022,
   mateName: 2030, mateAb: 2031, mateBody: 2032, mateBirth: 2033, mateFace: 2034, matePers: 2035, matePosApt: 2036,
-  request: 2040, fixture: 2050, score: 2051, tableTie: 2052,
+  request: 2040, matchRequest: 2041, fixture: 2050, score: 2051, tableTie: 2052,
   matchSeed: 2060, subTime: 2061,
   form: 2070, trainInjury: 2071, matchInjury: 2072,
 };

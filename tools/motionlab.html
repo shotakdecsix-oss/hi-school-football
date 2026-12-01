@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>3Dモーションの確認（連続コマ）</title>
+<style>
+  body { margin: 0; background: #111; color: #ddd; font: 12px/1.4 sans-serif; }
+  #stage { position: fixed; left: 0; top: 0; opacity: 0.01; pointer-events: none; }
+  #stage canvas { display: block; }
+  #info { padding: 4px 8px; white-space: pre; }
+</style>
+</head>
+<body>
+<div id="info">準備中…</div>
+<canvas id="sheet"></canvas>
+<div id="stage"></div>
+<script type="module">
+// 3Dモーションの確認ページ（描画だけ。エンジンは読むだけで、試合の結果に影響しない）。
+// 本物の試合（sampleInput の種）を指定の tick まで進め、試合画面と同じ渡し方（20Hz のコマ・先読み用の先のコマ・出来事の記録）で
+// render/view3d.js に描かせ、指定した選手の周りを決まった向きから撮った連続コマを1枚に並べる（姿勢の確認用。速さ・滑らかさは見ない）。
+// 例: tools/motionlab.html?seed=1&t=3987&who=11&cam=front&pre=10&post=30&step=2
+//   seed=種 t=場面の tick who=見る選手（0〜21。0・11 がGK） cam=front|side|back|top（t の時点の体の向きから決める。az=ラジアンで直接）
+//   dist=カメラの距離(m) ch=カメラの高さ(m) pre/post=t の前後に撮る tick 数 step=撮る間隔(tick) q=画質(0 低・1 中・2 高)
+//   w/h=1コマの大きさ cols=横に並べる数 fps=描画の回数（既定 30） lead=先のコマをどこまで渡すか（tick。既定 8）
+//   perf=1: 中継カメラで dur 秒を描き、1コマの計算時間（view.update から gl.finish まで。中央値・95%）と描画回数を測る
+// 撮影は tools/motionshots.mjs（Playwright）。結果は window.__done（{ png, info }）。
+const qs = new URLSearchParams(location.search), num = (k, d) => (qs.has(k) ? +qs.get(k) : d);
+const seed = num('seed', 1), T0 = num('t', 2000), who = num('who', 0), pre = num('pre', 20), post = num('post', 20), step = Math.max(1, num('step', 2));
+const q = num('q', 1), W = num('w', 320), H = num('h', 240), cols = num('cols', 6), fps = num('fps', 30), lead = num('lead', 8), warm = num('warm', 60);
+const camMode = qs.get('cam') || 'side', dist = num('dist', 6), ch = num('ch', 1.7), perf = qs.get('perf') === '1', dur = num('dur', 30);
+const info = document.getElementById('info');
+const [{ createMatch, stepMatch, frameLite }, { sampleInput }, { createView3D }, { CAMERAS }] = await Promise.all([
+  import('../engine/match.js'), import('../engine/sample.js'), import('../render/view3d.js'), import('../render/theme3d.js')]);
+
+// 試合を進めて、必要な区間のコマを持つ（frameLite＝試合画面の3Dと同じ形）
+const tStart = Math.max(1, T0 - pre - warm), tEnd = perf ? T0 + dur * 20 + lead + 4 : T0 + post + lead + 4;
+const m = createMatch(sampleInput(seed, {})), F = new Map();
+const t00 = performance.now();
+while (m.t < tEnd && stepMatch(m)) if (m.t >= tStart - 2) { const f = frameLite(m); F.set(f.t, f); }
+const engMs = performance.now() - t00;
+
+// 撮影用のカメラ: 「選手追従」の枠を、見る選手のまわりの決まった向き（t の時点の体の向きから）に差し替える（ページの中だけ）
+const f0 = F.get(T0) || F.get(tStart), h0 = f0.face ? f0.face[who] : 0;
+const az = qs.has('az') ? num('az', 0) : camMode === 'front' ? h0 : camMode === 'back' ? h0 + Math.PI : camMode === 'top' ? h0 + Math.PI / 2 : h0 + Math.PI / 2;
+const chase = CAMERAS.find((c) => c.id === 'chase');
+if (!perf) chase.rig = (T, s) => ({ px: s.me.x + Math.cos(az) * dist, py: camMode === 'top' ? dist : ch, pz: s.me.z + Math.sin(az) * dist, lx: s.me.x, ly: camMode === 'top' ? 0.5 : 1.0, lz: s.me.z, fov: 40 });
+
+const stage = document.getElementById('stage'), cv = document.createElement('canvas');
+cv.style.width = W + 'px'; cv.style.height = H + 'px'; stage.append(cv);
+const view = createView3D(cv, { quality: q, camera: perf ? 'tv' : 'chase', replay: false });
+if (!perf) view.setSelected(who);
+const gl = cv.getContext('webgl2') || cv.getContext('webgl'); // 描画の文脈（three と同じもの）。perf で GPU の仕事の終わりまで測る
+
+// 試合画面（ui/match3d.js）と同じ渡し方: 1回の描画ごとに、今の2コマ（prev・cur・割合 u）・先のコマ（lead tick まで）・出来事の記録（同じ範囲まで）
+const logNow = []; let li = 0, fed = tStart - 1, Tn = tStart, dispT = -1, lastTn = -1;
+const dtc = 1 / fps, dTick = 20 * dtc, LA = 6;
+function feed(ti) {
+  const fr = []; for (let t = fed + 1; t <= ti + lead; t++) if (F.has(t)) fr.push(F.get(t));
+  fed = Math.max(fed, ti + lead); if (fr.length) view.addFrames(fr);
+  while (li < m.log.length && m.log[li][0] <= ti + lead) logNow.push(m.log[li++]);
+  view.setEvents(logNow);
+}
+function tickOnce() { // 1回描く。描いた tick（表示は先読みのため約 0.3 秒遅れる。view3d.js の update と同じ計算）を返す
+  Tn += dTick;
+  const ti = Math.floor(Tn), u = Tn - ti, a = F.get(ti), b = F.get(ti + 1) || a;
+  feed(ti);
+  const t1 = performance.now();
+  view.update(a, b, u, dtc, 1);
+  if (perf) gl.finish();
+  const ms = performance.now() - t1;
+  const dT = lastTn >= 0 ? Tn - lastTn : 0; lastTn = Tn;
+  if (dispT < 0) dispT = Tn; else if (dT > 0) { const lag = Tn - dispT; dispT += dT * (lag < LA - 0.5 ? 0.75 : lag > LA + 1 ? 1.4 : 1); }
+  dispT = Math.min(dispT, Tn);
+  return ms;
+}
+
+if (perf) {
+  const times = []; let calls = 0, tris = 0, n = 0;
+  while (Tn < T0) tickOnce();
+  while (Tn < T0 + dur * 20) { times.push(tickOnce()); const s = view.stats(); calls += s.calls; tris += s.tris; n++; }
+  times.sort((x, y) => x - y);
+  const r = { seed, t: T0, dur, q, frames: n, medianMs: +times[n >> 1].toFixed(2), p95Ms: +times[Math.floor(n * 0.95)].toFixed(2), calls: Math.round(calls / n), tris: Math.round(tris / n), engMs: +engMs.toFixed(0) };
+  info.textContent = JSON.stringify(r);
+  window.__done = { info: r };
+} else {
+  const caps = []; for (let k = T0 - pre; k <= T0 + post; k += step) caps.push(k);
+  const rows = Math.ceil(caps.length / cols), sheet = document.getElementById('sheet'), g = sheet.getContext('2d');
+  sheet.width = cols * W; sheet.height = rows * H + 18;
+  g.fillStyle = '#111'; g.fillRect(0, 0, sheet.width, sheet.height);
+  const title = `${qs.get('label') || ''}  種${seed} t=${T0} 選手${who} cam=${camMode} 画質${q}`;
+  g.fillStyle = '#eee'; g.font = '13px sans-serif'; g.fillText(title, 6, 13);
+  let ci = 0;
+  while (ci < caps.length && Tn < tEnd - lead - 1) {
+    tickOnce();
+    if (dispT + 1e-6 < caps[ci]) continue;
+    const x = (ci % cols) * W, y = 18 + Math.floor(ci / cols) * H;
+    g.drawImage(cv, 0, 0, cv.width, cv.height, x, y, W, H); // 描いた直後（同じ処理の中）に写す
+    const mi = view.motionInfo(who), fb = F.get(Math.round(dispT));
+    const tag = `${((dispT - T0) / 20 >= 0 ? '+' : '') + ((dispT - T0) / 20).toFixed(2)}s ${mi.pose ? mi.pose.type : ''}${mi.strike ? ' kick' : ''}`;
+    const bh = fb ? fb.ball[2].toFixed(2) : '';
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x, y, W, 16); g.fillStyle = '#fff'; g.font = '11px monospace';
+    g.fillText(`${tag}  球の高さ${bh}${fb && fb.own >= 0 ? ' 保持' + fb.own : ''}`, x + 4, y + 12);
+    g.strokeStyle = '#333'; g.strokeRect(x + 0.5, y + 0.5, W - 1, H - 1);
+    ci++;
+  }
+  info.textContent = title;
+  window.__done = { png: sheet.toDataURL('image/png'), info: { seed, t: T0, who, frames: ci } };
+}
+</script>
+</body>
+</html>

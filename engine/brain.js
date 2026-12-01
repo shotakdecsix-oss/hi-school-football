@@ -810,7 +810,7 @@ export function carryBall(m) {
   if (gy > HW) return BALL_EV.OUT_PY;
   if (gy < -HW) return BALL_EV.OUT_NY;
   const sp = Math.sqrt(vx[o] * vx[o] + vy[o] * vy[o]); // 走りながら運ぶと、タッチミスでボールが足元から離れることがある
-  if (sp > 2.5) {
+  if (sp > 2.5 && !(m.slot[o] === 0 && Math.abs(px[o]) > HL - PA_D && Math.abs(py[o]) < PA_HW)) { // 自陣エリア内の GK は、ボールを足元から離さない（v52）
     const k = team[o], A = o * NAB;
     if (f4(seed, t, o, 67) < DT * touchHazard(sp, pressureAt(m, px[o], py[o], k), ab[A + AB.DRI], ab[A + AB.BAL])) {
       const a = atan2(vy[o], vx[o]) + normal4(seed, t, o, 68) * 0.5, ca = cos(a), sa = sin(a);

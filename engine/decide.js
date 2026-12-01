@@ -2,12 +2,12 @@
 // 選択肢（シュート・パス・スペースへのパス・ドリブル・クリア）に点数をつけ、一番高いものを選ぶ。
 // 点数 = ボールを持つ価値(xt)の期待値。乱数は「見え方（点数の誤差）」と「蹴りの誤差」にだけ使う。
 import { stepBall } from './ball.js';
-import { NP, HL, HW, GOAL_HW, GOAL_H, BALL_R, F_B, F_PASS, F_STA, I, ACT, EV, ST, ST_N, SP, PHASE, dirOf } from './consts.js';
+import { NP, DT, HL, HW, PA_D, PA_HW, GOAL_HW, GOAL_H, BALL_R, F_B, F_PASS, F_STA, I, ACT, EV, ST, ST_N, SP, PHASE, dirOf } from './consts.js';
 import { AB, NAB, GK_ANCHOR } from './abil.js';
 import { ROLE } from '../data/formations.js';
 import { normal4, f4 } from './core/rng.js';
 import { atan2, cos, sin, log, exp, clamp } from './core/math.js';
-import { xt, xtA, xgAt, groundPass, lobPlan, rollRoom, timeToCover, timeToCoverV, touchMean, otErr, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CS, K_LK_Q, K_LK_S, K_IN_SH, K_IN_PB, K_TR_LS, K_TR_OT, K_TR_HB, K_TR_CI, R_AIR, SG_AIR, airScore, airScoreGK } from './geom.js';
+import { xt, xtA, xgAt, groundPass, lobPlan, rollRoom, timeToCover, timeToCoverV, touchMean, otErr, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CS, K_LK_Q, K_LK_S, K_IN_SH, K_IN_PB, K_TR_LS, K_TR_OT, K_TR_HB, K_TR_CI, R_AIR, Z_AIR, K_LUNGE, SG_AIR, airScore, airScoreGK } from './geom.js';
 import { seeAll } from './percept.js';
 import { markTouch, receiveBook } from './touchlog.js';
 import { TRAIT_BIT } from '../data/traits.js';
@@ -333,12 +333,87 @@ export function startCarry(m, p, press) {
 }
 
 // 蹴る。向きと強さに誤差が乗る。dx,dy=狙い点、v0=水平方向の初速、vz=上向きの初速
-function kick(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg) {
-  const { F, N, t, seed } = m, bx = F[F_B], by = F[F_B + 1];
+const KV = new Float64Array(3); // kickVel の結果（作業用。使う直前に毎回書くので状態ではない）
+function kickVel(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg) { // 蹴った直後のボールの速度（誤差込み）。kick と GK の蹴り出し前の確認が同じ式を使う
+  const { F, t, seed } = m, bx = F[F_B], by = F[F_B + 1];
   const cs = clamp(1 - K_CS * (m.ab[i * NAB + AB.CON] - 10) * (1 + 2 * (1 - F[F_STA + i])), 0.5, 1.5); // 集中力: 疲れるほど、集中力の差が蹴りの誤差に出る
   const a = atan2(dy - by, dx - bx) + normal4(seed, t, i, tg) * sigAng * cs;
   const v = v0 * (1 + normal4(seed, t, i, tg + 1) * sigSpd);
-  F[F_B + 3] = cos(a) * v; F[F_B + 4] = sin(a) * v; F[F_B + 5] = vz;
+  KV[0] = cos(a) * v; KV[1] = sin(a) * v; KV[2] = vz;
+  return KV;
+}
+
+// パス・クリアの蹴り方（初速・角度と速さの誤差）。lob=浮き球、q=蹴りの能力、pe=圧力による乱れ
+function passKick(m, x, y, tx, ty, lob, q, pe) {
+  const D = Math.sqrt((tx - x) * (tx - x) + (ty - y) * (ty - y));
+  if (!lob) return [groundPass(D, rollRoom(tx, ty, (tx - x) / D, (ty - y) / D)).v0, 0, Math.max(0.02, 0.1 - 0.0045 * q) * pe, 0.05];
+  const l = lobPlan(D);
+  return [l.vh, l.vz, Math.max(0.03, 0.12 - 0.005 * q) * pe, 0.06];
+}
+
+// GK の蹴りが目の前の相手に当たるか（v52）。実際に蹴る速度で、実行と同じ ball.js の物理を GKC_D m 先まで進め、
+// brain.js の looseTouch と同じ届く範囲（足 R_CTRL×守備の読み＋K_LUNGE、両チームがそばの高いボールは R_AIR、高さ GK 2.5m・外野手 2.0m）に相手が入るかを見る。
+// 相手は今の速さで動き、さらに GKC_M＋加速で変えられる分（0.5×加速×時間²。上限 GKC_MA）だけ寄れるとする。
+// 目の前の相手は、扇の外でも気配で分かるので、認知（aw）では外さない。
+const GKC_D = 7.5, GKC_M = 0.15, GKC_MA = 1.0, GKC_T = 24;
+const GKB = new Float64Array(6); // 作業用
+function gkBlocked(m, i, tx, ty, lob, q, pe) {
+  const { F, N, px, py, vx, vy, acc, team, slot, rdK } = m, k = team[i], o0 = (1 - k) * 11, j0 = k * 11;
+  const bx = F[F_B], by = F[F_B + 1], kk = passKick(m, px[i], py[i], tx, ty, lob, q, pe), v = kickVel(m, i, tx, ty, kk[0], kk[1], kk[2], kk[3], 30);
+  GKB[0] = bx; GKB[1] = by; GKB[2] = F[F_B + 2]; GKB[3] = v[0]; GKB[4] = v[1]; GKB[5] = v[2];
+  for (let n = 1; n <= GKC_T; n++) {
+    const ax = GKB[0], ay = GKB[1];
+    stepBall(GKB, 0, DT);
+    const cx = GKB[0], cy = GKB[1], z = GKB[2], ex = cx - ax, ey = cy - ay, ee = ex * ex + ey * ey, tt = n * DT;
+    for (let o = o0; o < o0 + 11; o++) {
+      const gk = slot[o] === 0;
+      if (N[I.CARD + o] === 2 || z > (gk ? 2.5 : 2.0)) continue;
+      const qx = px[o] + vx[o] * tt, qy = py[o] + vy[o] * tt;
+      let s = ee > 1e-9 ? ((qx - ax) * ex + (qy - ay) * ey) / ee : 1;
+      s = s < 0 ? 0 : s > 1 ? 1 : s;
+      const dx = ax + ex * s - qx, dy = ay + ey * s - qy, d2 = dx * dx + dy * dy;
+      const rk = rdK[o] > 1 ? rdK[o] : 1; // 目標のないクリアには守備の読みが掛からないので、1 を下回らせない
+      let rr = gk ? m.rgk[o] : R_CTRL * rk + K_LUNGE;
+      if (!gk && z > Z_AIR) for (let j = j0; j < j0 + 11; j++) { if (j !== i && (px[j] - cx) * (px[j] - cx) + (py[j] - cy) * (py[j] - cy) < R_AIR * R_AIR * 4) { if (R_AIR * rk > rr) rr = R_AIR * rk; break; } }
+      const mg = 0.5 * acc[o] * tt * tt;
+      rr += GKC_M + (mg < GKC_MA ? mg : GKC_MA);
+      if (d2 < rr * rr) return true;
+    }
+    if ((cx - bx) * (cx - bx) + (cy - by) * (cy - by) > GKC_D * GKC_D) break;
+  }
+  return false;
+}
+
+// GK に通せる蹴り先がないとき（v52）: 前から順に向きを変えて、通り道の空いた大きな蹴り出しを探す。見つかれば [x, y]
+const GKE_A = [0, 0.44, -0.44, 0.87, -0.87, 1.31, -1.31, 1.75, -1.75, 2.27, -2.27], GKE_L = [35, 22];
+function gkEscape(m, i, q, pe) {
+  const { px, py } = m, dir = dirOf(m.N, m.team[i]), x = px[i], y = py[i], side = y >= 0 ? 1 : -1;
+  for (const L of GKE_L) for (const a0 of GKE_A) {
+    const a = a0 * side, tx = clamp(x + dir * cos(a) * L, -HL + 3, HL - 3), ty = clamp(y + sin(a) * L, -HW - 3, HW + 3);
+    if ((tx - x) * (tx - x) + (ty - y) * (ty - y) < 144) continue;
+    if (!gkBlocked(m, i, tx, ty, true, q, pe)) return [tx, ty];
+  }
+  return null;
+}
+
+// 蹴れる所がない GK は持ち直す: いちばん近い相手から離れる向きへ体を入れ替えて（ボールは進む向きの先に置かれる）、少し後で考え直す。エリア内では外へ出ない
+const GKH_T = 5, GKH_PC = 0.3;
+function gkHoldBall(m, i) {
+  const { px, py, team } = m, dir = dirOf(m.N, team[i]), o0 = (1 - team[i]) * 11, x = px[i], y = py[i];
+  let ox = x + dir, oy = y, bd = 1e18;
+  for (let o = o0; o < o0 + 11; o++) { const d = (px[o] - x) * (px[o] - x) + (py[o] - y) * (py[o] - y); if (m.N[I.CARD + o] !== 2 && d < bd) { bd = d; ox = px[o]; oy = py[o]; } }
+  const d = Math.sqrt(bd) + 1e-6;
+  let tx = x + (x - ox) / d * 4, ty = y + (y - oy) / d * 4;
+  const fx = x * dir, inBox = fx < -HL + PA_D && Math.abs(y) < PA_HW;
+  tx = clamp(tx * dir, -HL + 1.5, inBox ? -HL + PA_D - 1 : HL - 1.5) * dir;
+  ty = clamp(ty, inBox ? -PA_HW + 1 : -HW + 1.5, inBox ? PA_HW - 1 : HW - 1.5);
+  if ((tx - x) * (tx - x) + (ty - y) * (ty - y) < 1) { tx = x - (oy - y) / d * 4; ty = clamp(y + (ox - x) / d * 4, -HW + 1.5, HW - 1.5); tx = clamp(tx * dir, -HL + 1.5, HL - 1.5) * dir; } // 隅に追い込まれたら横へ
+  m.tx[i] = tx; m.ty[i] = ty; m.pc[i] = GKH_PC; m.tmr[i] = GKH_T;
+}
+
+function kick(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg) {
+  const { F, N } = m, bx = F[F_B], by = F[F_B + 1], v = kickVel(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg);
+  F[F_B + 3] = v[0]; F[F_B + 4] = v[1]; F[F_B + 5] = v[2];
   F[F_B + 6] = bx; F[F_B + 7] = by;
   N[I.OWN] = -1; markTouch(m, i, m.t); N[I.KICKT] = m.t; m.cd[i] = 10; m.act[i] = ACT.HOME; m.tmr[i] = 0;
 }
@@ -451,6 +526,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
     let V = K_PASS * (p * (gainCap(zoneCap(m, k, dir, dfx, dfy, pd, xtv * prsF(pd) * wv * latM(ap, dfx, dfy), cross ? CRX_H * (0.4 + 0.06 * (0.6 * ab[B + AB.HED] + 0.4 * ab[B + AB.SHT])) : 0.4 + 0.06 * ab[B + AB.SHT], aw, wv * latM(ap, dfx, dfy)), vh0, HL - fx, GAIN_KP) + KEEP) - (1 - p) * (lw * xt(-dfx, dfy) + KEEP)) + 0.012 * ap.reliefK * press * p - lp + (cross ? CRX_B : 0) + (D < 14 ? ap.shortB : 0) + (dfx < fx - 3 ? ap.backB : 0) - ap.passCost + PRG_B * Math.max(0, 2 * wv - 1) * p * prsF(pd) * clamp((dfx - fx - PRG_G0) / PRG_GW, 0, 1) * clamp(1 - (fx - PRG_Z0) / (PRG_Z1 - PRG_Z0), 0, 1);
     let swn = 0;
     if (gk && GKL_W > 0) { swn = gkLean(px[j], py[j]); if (swn > 0) V += GKL_W * swn * gkSwF; }
+    if (gk && gkBlocked(m, i, dx, dy, !(D <= 26 && !air), (D <= 26 && !air) ? pas : lng, pe)) return; // v52: 目の前の相手に当たる先は選ばない
     if (!gk) { sb = stBon(!(D <= 26 && !air), false); consider(V, D <= 26 && !air ? 2 : 3, j, dx, dy); sb = 0; }
     else if (D <= 26 && !air) { if (V > gkS[0]) { gkS[0] = V; gkS[1] = j; gkS[2] = dx; gkS[3] = dy; } if (p > gkShortP) gkShortP = p; const pk = p + GKL_SK * swn; if (pk > gkSP[0] + 1e-9 || (pk > gkSP[0] - 1e-9 && V > gkSP[1])) { gkSP[0] = pk; gkSP[1] = V; gkSP[2] = j; gkSP[3] = dx; gkSP[4] = dy; } }
     else if (V > gkL[0]) { gkL[0] = V; gkL[1] = j; gkL[2] = dx; gkL[3] = dy; } // GK: 短いパスの最良と、長いキックの最良を取っておく（下で、確率で選ぶ）
@@ -527,6 +603,10 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
     const vf = -(lw * xt(-fx, fy) + KEEP) * OT_LAM; // 止め損なったときの価値（失ったボールの価値 × 相手が持つ割合）
     if (bt === 0 || bV <= (1 - ot.pf) * (nV - OT_DL * press) + ot.pf * vf) return false;
     receiveBook(m, i); N[I.ST + k * ST_N + ST.OT]++;
+  } else if (bt === 0 && gk) { // GK: 通せる味方がいなければ、空いた向きへ大きく蹴る。それも無ければ持ち直す（v52）
+    const e = gkEscape(m, i, lng, pe);
+    if (!e) { gkHoldBall(m, i); return true; }
+    bt = 3; bj = -1; bdx = e[0]; bdy = e[1];
   } else if (bt === 0) { bt = 3; bj = -1; bdx = clamp(x + dir * 40, -HL + 3, HL - 3); bdy = clamp(y * 0.3, -25, 25); } // 選択肢が無いとき
 
   if (sp === SP.PEN) { bt = 1; bj = -1; } // ペナルティキック: 必ず撃つ
@@ -566,14 +646,13 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
     }
     return true;
   }
-  const dd = Math.sqrt((bdx - x) * (bdx - x) + (bdy - y) * (bdy - y));
-  if (bt === 2) kick(m, i, bdx, bdy, groundPass(dd, rollRoom(bdx, bdy, (bdx - x) / dd, (bdy - y) / dd)).v0, 0, Math.max(0.02, 0.1 - 0.0045 * pas) * pe, 0.05, 30);
+  if (bt === 2) { const kk = passKick(m, x, y, bdx, bdy, false, pas, pe); kick(m, i, bdx, bdy, kk[0], kk[1], kk[2], kk[3], 30); }
   else {
-    const l = lobPlan(dd);
+    const kk = passKick(m, x, y, bdx, bdy, true, bcr || (sp === SP.CORNER && bj >= 0) ? crsQ : lng, pe);
     N[I.ST + k * ST_N + (bj >= 0 ? ST.LOB : ST.CLR)]++;
     if (bcr) N[I.ST + k * ST_N + ST.CRS]++;
     if (bj < 0) { N[I.POSST] = -1; if (m.stats) statsClear(m, i); } // クリアで保持の連なりは終わり（拾えば、そこから数え直す）
-    kick(m, i, bdx, bdy, l.vh, l.vz, Math.max(0.03, 0.12 - 0.005 * (bcr || (sp === SP.CORNER && bj >= 0) ? crsQ : lng)) * pe, 0.06, 30);
+    kick(m, i, bdx, bdy, kk[0], kk[1], kk[2], kk[3], 30);
   }
   if (bj < 0 && bt !== 2 && (sp === SP.NONE || sp === SP.FK || sp === SP.DFK)) setOffsideMask(m, i, k); // v45: クリア・目標のない浮き球も対象
   if (bj >= 0) {

@@ -1,0 +1,65 @@
+// 試合画面の共通部品（高校モードの ui/matches.js と、サクセスの ui/successMatch.js で使う）。見た目は ui/matches.css。
+import {html,useState,useEffect} from './vendor/preact-htm.js';
+import {EVENT} from '../sim/matchSession.js';
+import {matchTimeLabel} from '../sim/matchClock.js';
+import {actorsSvg} from '../render/view2d.js';
+
+function SchoolColor({name, shirt}) {
+  let style;
+  if (typeof shirt === 'string' && /^#[0-9a-f]{6}$/i.test(shirt)) {
+    const [r,g,b] = [1,3,5].map(i => {
+      const s = parseInt(shirt.slice(i,i+2),16)/255;
+      return s<=.04045 ? s/12.92 : ((s+.055)/1.055)**2.4;
+    });
+    const color = .2126*r+.7152*g+.0722*b > .179 ? '#000' : '#fff';
+    style = {backgroundColor:shirt,color,borderColor:color};
+  }
+  return html`<span class=${`score-school${style?' score-school-color':''}`} title=${name} style=${style}>${name}</span>`;
+}
+export function NamedScore({names, score, colors}) {
+  return html`<strong class="named-score"><${SchoolColor} name=${names[0]} shirt=${colors?.[0]?.shirt}/><span>${score[0]} - ${score[1]}</span><${SchoolColor} name=${names[1]} shirt=${colors?.[1]?.shirt}/></strong>`;
+}
+
+// 画面最大の状態。既定は最大。交代・指示などは最大のまま上にかぶせて開く（side）。
+// bare: 何もないところをタップでバー・ボタンを隠して試合画面だけにする。
+export function useMatchMax() {
+  const [max,setMax]=useState(true),[side,setSide]=useState(false),[bare,setBare]=useState(false);
+  const blankTap = () => { if (max && !side) setBare(b => !b); };
+  useEffect(() => { if (!max || side) setBare(false); }, [max, side]);
+  const toggleMax = on => { setMax(on); setSide(false); try { const d = document, el = d.documentElement; if (on) el.requestFullscreen?.().catch(() => {}); else if (d.fullscreenElement) d.exitFullscreen?.().catch(() => {}); } catch {} };
+  useEffect(() => { const h = () => { if (!document.fullscreenElement) setMax(false); }; document.addEventListener('fullscreenchange', h); return () => document.removeEventListener('fullscreenchange', h); }, []);
+  return {max,setMax,side,setSide,bare,blankTap,toggleMax};
+}
+
+// 得点の全画面表示。順に2.2秒ずつ出す（ui/goalOverlay.js の goalNotices を積む）。
+export function useGoalQueue() {
+  const [queue,setQueue]=useState([]);
+  useEffect(()=>{if(!queue.length)return;const t=setTimeout(()=>setQueue(q=>q.slice(1)),2200);return()=>clearTimeout(t);},[queue[0]]);
+  return [queue,setQueue];
+}
+export function GoalOverlay({goal}) {
+  return goal?html`<div class=${`goal-overlay ${goal.team===0?'goal-own':'goal-away'}`} role="status"><div><strong>${goal.team===0?'GOAL!':'失点'}</strong><span>${goal.name}${goal.ownGoal?'（オウンゴール）':''}</span><small>${goal.time}</small></div></div>`:null;
+}
+
+// 自校の攻める向き。ex が 0（試合前・PK戦）なら出さない。3D の矢印の角度は Pitch3D が arrowRef に書く。
+export function AttackBadge({ex,on,onToggle,arrowRef,mode3d,color}) {
+  return ex?html`<button class=${`attack-badge${on==='on'?'':' off'}`} aria-pressed=${on==='on'} title="自校が攻める向きの表示を切り替え" onClick=${onToggle}>${on==='on'?html`<i ref=${arrowRef} style=${{...(mode3d?{}:{transform:`rotate(${ex>0?0:180}deg)`}),color:color||'#e8453c'}}>➜</i> 自校の攻め`:'攻め向き：オフ'}</button>`:null;
+}
+export function PitchButtons({mode3d,onMode,max,onMax}) {
+  return html`<button class="pitch-mode" aria-label=${mode3d?'2D表示に切り替え':'3D表示に切り替え'} onClick=${onMode}>${mode3d?'2D':'3D'}</button>
+    <button class="pitch-full" aria-label=${max?'画面最大を終了':'ピッチを画面最大にする'} onClick=${onMax}>${max?'縮小':'⛶'}</button>`;
+}
+// 2D の選手。actorsSvg の数字（枠の番号）を label(チーム, 枠) の文字に差し替える。
+export function pitch2d(frame, colors, label) {
+  let i = 0;
+  return actorsSvg(frame, false, { colors }).replace(/(<text\b[^>]*>)[^<]*(<\/text>)/g, (_, a, b) => { const k = Math.floor(i / 11), slot = i++ % 11; return a + label(k, slot) + b; });
+}
+export function BallHolder({frame,players}) {
+  if (!(frame?.own >= 0)) return null;
+  const p = players[Math.floor(frame.own / 11)][frame.own % 11];
+  return html`<div class="ball-holder">ボール保持：${p.no} ${p.name}</div>`;
+}
+// 実況の一覧（新しい順）。lines は commentary() の結果。
+export function Commentary({rules,events,lines}) {
+  return html`<ol class="commentary">${lines.slice().reverse().map(e => html`<li class=${e.type === EVENT.GOAL ? 'notice' : ''}><time>${matchTimeLabel(rules,events,e.t)}</time> ${e.text}</li>`)}</ol>`;
+}

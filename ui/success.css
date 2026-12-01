@@ -1,9 +1,9 @@
 /* サクセスモードの画面（横向き基準）。色と部品は game.css に合わせる。 */
 .sx { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 .sx > .title-screen { min-height: 0; flex: 1; overflow: auto; }
-.sx button { min-height: 40px; padding: 6px 12px; }
+:where(.sx:not(.screen-match)) button { min-height: 40px; padding: 6px 12px; }
 .sx button[aria-pressed=true] { border-color: var(--t0,#ffcf33); color: var(--t0,#ffcf33); background: #ffcf331c; }
-.sx input, .sx select { min-height: 40px; padding: 4px 8px; font: inherit; color: inherit; background: var(--t97,#0b1a13); border: 1px solid var(--t7,#49615a); border-radius: 8px; }
+:where(.sx:not(.screen-match)) input, :where(.sx:not(.screen-match)) select { min-height: 40px; padding: 4px 8px; font: inherit; color: inherit; background: var(--t97,#0b1a13); border: 1px solid var(--t7,#49615a); border-radius: 8px; }
 .sx-bar { display: flex; align-items: center; gap: 12px; padding: 4px 12px; border-bottom: 1px solid #e8f2e214; white-space: nowrap; }
 .sx-bar span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 .sx-bar small { color: var(--t23,#9fb3a6); }
@@ -59,12 +59,17 @@
 .sx-slot { padding: 4px 0; border-bottom: 1px solid #e8f2e214; }
 .sx-slot span { flex: 1; font-size: 12px; }
 .sx-error { margin: 0; padding: 6px 12px; background: #5a1f16; }
-/* 試合 */
-.sx-match { flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
-.sx-score { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 12px; font-variant-numeric: tabular-nums; }
-.sx-score strong { font-size: 16px; }
-.match-pitch.sx-pitch { grid-column: 1; grid-row: 2; margin: 0 6px; }
-.sx-controls { display: flex; justify-content: center; gap: 8px; padding: 4px 8px calc(4px + env(safe-area-inset-bottom)); }
+/* 試合: 枠と部品は高校モードと同じ（matches.css の .match-screen）。ここはサクセスだけの表示 */
+.sx-match { flex: 1; min-height: 0; }
+.sx-hero-state { flex: none; padding: 2px 8px; border-radius: 8px; font-size: 12px; font-weight: 700; border: 1px solid currentColor; white-space: nowrap; }
+.sx-hero-on { color: #3a2500; background: #ffcf33; border-color: #ffcf33; }
+.sx-hero-bench { color: var(--t23,#9fb3a6); }
+.sx-hero-off { color: #e8a067; }
+.sx-entry { position: absolute; left: 50%; top: 36%; transform: translateX(-50%); z-index: 6; display: grid; text-align: center; white-space: nowrap; padding: 8px 28px; border-radius: 16px; font-size: 26px; font-weight: 900; color: #fff; background: #0b2a1cee; border: 3px solid #ffcf33; box-shadow: 0 0 24px #ffcf33aa; pointer-events: none; animation: sx-pop .35s ease-out; }
+.sx-entry small { font-size: 13px; }
+.sx-mark2d { fill: #ffcf3355; stroke: #ffcf33; stroke-width: .5; }
+.sx-match.pitch-max .sx-bubble { bottom: 70px; }
+.sx-match.pitch-max.bare .sx-bubble { bottom: 14px; }
 .sx-scene { position: absolute; right: 8px; top: 52px; z-index: 3; margin: 0; padding: 3px 10px; border-radius: 8px; background: #06100cdd; font-size: 12px; pointer-events: none; }
 .sx-fruit { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); z-index: 6; display: grid; text-align: center; white-space: nowrap; padding: 8px 28px; border-radius: 16px; font-size: 26px; font-weight: 900; color: #3a2500; background: linear-gradient(120deg, #fff4c2, #ffcf33); box-shadow: 0 0 24px #ffcf33aa; pointer-events: none; animation: sx-pop .35s ease-out; }
 .sx-fruit small { font-size: 12px; }
@@ -73,8 +78,7 @@
 .sx-bubble-mind { border-color: #8a5cd6; background: #efe2ff; }
 .sx-bubble-result { border-color: #e5231b; background: #ffe3e0; }
 .sx-bubble-instr { border-color: #2a8ac4; background: #dff3ff; }
-.sx-benched { position: absolute; left: 8px; bottom: 8px; z-index: 3; margin: 0; padding: 3px 10px; border-radius: 8px; background: #06100cdd; font-size: 12px; }
 .sx-fulltime { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 7; text-align: center; padding: 16px 32px; border-radius: 14px; background: #06100cee; white-space: nowrap; }
 @keyframes sx-pop { from { scale: .6; opacity: 0; } }
-@media (max-height: 430px) { :root { font-size: 12px; } .sx button, .sx select, .sx input { min-height: 36px; padding-block: 3px; } .card { padding: 8px; } }
-@media (max-width: 720px) { .sx-next button, .sx-seg button, .sx-controls button, .sx-slot button { padding-inline: 7px; white-space: nowrap; } .sx-seg > span { width: 5.5em; white-space: nowrap; } .sx-scenes { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } .sx-next { gap: 5px; } }
+@media (max-height: 430px) { :root:not(:has(.sx-match)) { font-size: 12px; } :where(.sx:not(.screen-match)) :is(button, select, input) { min-height: 36px; padding-block: 3px; } .card { padding: 8px; } }
+@media (max-width: 720px) { .sx-next button, .sx-seg button, .sx-slot button { padding-inline: 7px; white-space: nowrap; } .sx-seg > span { width: 5.5em; white-space: nowrap; } .sx-scenes { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } .sx-next { gap: 5px; } }

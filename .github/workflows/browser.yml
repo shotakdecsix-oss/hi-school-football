@@ -1,0 +1,22 @@
+# ヘッドレス Chrome の通し試験（新規開始→7日→試合→保存→再読込して再開）。手動で起動する（Actions の画面の Run workflow）。
+name: browser
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: browser-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  flow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: playwright-core（Chrome は runner のものを使う）
+        run: npm install --no-save --no-package-lock playwright-core@1
+      - name: 通し試験
+        run: node tools/browserflow.mjs

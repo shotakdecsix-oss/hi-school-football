@@ -1,5 +1,7 @@
 # PR の自動テスト（非公開リポジトリの無料枠を節約: PR だけ・文書だけの変更は除く・1ジョブで2つを並列）。
 # 重いもの（npm test のフル・style・sens）は入れない。
+# 変更が画面・進行（ui/・sim/・HTML・PWA・文書）だけの PR は、tools/test.js（エンジン・描画の試験）を省く。
+# それ以外が1つでもある・判定できないときは、両方回す（重い側に倒す）。
 name: test
 on:
   pull_request:
@@ -14,20 +16,34 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # PR のマージ結果と、その base 側の親（変更の判定に使う）
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: quick を省けるか判定
+        id: scope
+        run: |
+          quick=true
+          if git rev-parse -q --verify HEAD^2 >/dev/null && git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD > changed.txt && [ -s changed.txt ]; then
+            # この一覧以外（engine/ data/ render/ tools/ .github/ package.json、将来の新しい場所）があれば quick を回す
+            if ! grep -qvE '^(ui/|sim/|docs/|(game|success|index)\.html$|game-sw\.js$|game\.webmanifest$|[^/]+\.md$)' changed.txt; then quick=false; fi
+          fi
+          cat changed.txt 2>/dev/null || true
+          echo "quick=$quick" | tee -a "$GITHUB_OUTPUT"
       - name: sim と quick（並列）
+        env:
+          QUICK: ${{ steps.scope.outputs.quick }}
         run: |
           node sim/test/run.js > sim.log 2>&1 & S=$!
-          npm run test:quick > quick.log 2>&1 & Q=$!
+          if [ "$QUICK" = false ]; then echo '省略（engine/・data/・render/・tools/ などの変更なし）' > quick.log & else npm run test:quick > quick.log 2>&1 & fi; Q=$!
           rs=0; wait $S || rs=$?
           rq=0; wait $Q || rq=$?
           echo "::group::node sim/test/run.js (exit $rs)"; cat sim.log; echo "::endgroup::"
-          echo "::group::npm run test:quick (exit $rq)"; cat quick.log; echo "::endgroup::"
+          echo "::group::npm run test:quick (exit $rq, run=$QUICK)"; cat quick.log; echo "::endgroup::"
           if [ $rs -ne 0 ]; then tail -30 sim.log; fi
           if [ $rq -ne 0 ]; then grep -A5 '^FAIL' quick.log; fi
           [ $rs -eq 0 ] && [ $rq -eq 0 ]

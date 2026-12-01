@@ -5,6 +5,7 @@ import {ABILITY_LABELS} from './abilityLabels.js';
 import {Portrait} from './portrait.js';
 import {calendar,dayFromDate,daysInMonth,dateLabel} from '../sim/clock.js';
 export const growthDescription=delta=>delta>=10?'大きく成長した':delta>=4?'着実に成長した':delta>0?'少し成長した':'練習を積み重ねた';
+export const growthArrows=delta=>delta>=10?'↑↑↑':delta>=4?'↑↑':delta>0?'↑':'';
 export function GrowthList({state,changes}) {
   const labels=Object.keys(AB),map=new Map();
   for(const [id,k,from,to] of changes)if(to>from){const row=map.get(id)||{id,abilities:new Map()};row.abilities.set(k,(row.abilities.get(k)||0)+to-from);map.set(id,row);}
@@ -22,7 +23,7 @@ export function WeeklyGrowth({state,report}) {
   return html`<section><h3>この週の成長 <small>（${dateLabel(report.day)}発行）</small></h3>
     ${byPlayer.size?html`<div class="growth-chips">${[...byPlayer].map(([id,rows])=>html`
       <article key=${id}><header><${Portrait} player=${state.persons[id]}/><b><${PlayerLabel} player=${state.persons[id]} grade=${true} snapshot=${playerSnapshots[id]}/></b></header>
-        ${rows.map(([k,before,after])=>html`<span key=${k}>${labels[k]} ${(before/10).toFixed(1)} → ${(after/10).toFixed(1)}</span>`)}
+        ${rows.map(([k,before,after])=>html`<span key=${k}>${labels[k]} ${growthArrows(after-before)}</span>`)}
       </article>`)}</div>`:html`<p>この週は能力の変化がありませんでした。</p>`}
   </section>`;
 }

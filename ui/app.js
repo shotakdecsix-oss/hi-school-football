@@ -1,4 +1,5 @@
 import {SchedulePanel} from './schedule.js';
+import {competitionTitle} from './competitionTitle.js';
 import {syncCoach,nextOfficial,shortComp,schoolDisplayName} from '../sim/coach.js';
 import {DEPLOY_TIME} from './deployInfo.js';
 import {todayBreakthrough,acknowledgeBreakthrough} from '../sim/growthTracking.js';
@@ -64,6 +65,7 @@ function App() {
   const fileInput = useRef(), dialog = useRef();
   const confirmDialog = useRef(), [question, setQuestion] = useState(null);
   const settings=useRef(),[animation,setAnimation]=useState(null);
+  const [holding,setHolding]=useState(false), advancePress=useRef(null), heldClick=useRef(false);
   const [reviewOpen,setReviewOpen]=useState(false),[newsId,setNewsId]=useState(null),[chosenFixture,setChosenFixture]=useState(null);
   const measuredAt=useRef(performance.now());
   const visible=useRef(!document.hidden);
@@ -86,6 +88,28 @@ function App() {
   useEffect(()=>{applyTheme(document.documentElement,themeMain,kitTheme&&!!themeMain);},[themeMain,kitTheme]);
   useEffect(() => { if (question) confirmDialog.current.showModal(); }, [question]);
   useEffect(()=>{const open=()=>{const d=settings.current;if(!d)return;if(!d.open)d.showModal();requestAnimationFrame(()=>d.querySelector('#player-label-help')?.scrollIntoView({block:'start'}));};window.addEventListener(LABEL_HELP_EVENT,open);return()=>window.removeEventListener(LABEL_HELP_EVENT,open);},[]);
+  function stopHolding() {
+    if(!advancePress.current)return;
+    clearTimeout(advancePress.current.timer);
+    advancePress.current=null;
+    setHolding(false);
+  }
+  useEffect(()=>{
+    const release=event=>{if(advancePress.current?.id===event.pointerId)stopHolding();};
+    document.addEventListener('pointerdown',stopHolding,true);
+    document.addEventListener('pointerup',release,true);
+    document.addEventListener('pointercancel',release,true);
+    document.addEventListener('visibilitychange',stopHolding);
+    window.addEventListener('blur',stopHolding);
+    return ()=>{
+      clearTimeout(advancePress.current?.timer);
+      document.removeEventListener('pointerdown',stopHolding,true);
+      document.removeEventListener('pointerup',release,true);
+      document.removeEventListener('pointercancel',release,true);
+      document.removeEventListener('visibilitychange',stopHolding);
+      window.removeEventListener('blur',stopHolding);
+    };
+  },[]);
   function display(state) { current.current = state; measuredAt.current=performance.now(); setGame(state); }
   async function refresh() {
     const entries = await store.list();
@@ -145,21 +169,53 @@ function App() {
       }
     });
   }
-  async function advance(force = false) {
+  function pressAdvance(event) {
+    if(event.button!==0||!event.isPrimary)return;
+    heldClick.current=false;
+    if(lock.current||pending||today||ended||needsResponse(game))return;
+    const press={id:event.pointerId,timer:setTimeout(async()=>{
+      if(advancePress.current!==press||lock.current)return;
+      heldClick.current=true;
+      setHolding(true);
+      try { await advance(false,press); }
+      finally { if(advancePress.current===press)stopHolding(); }
+    },420)};
+    advancePress.current=press;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  }
+  function clickAdvance(event) {
+    if(heldClick.current&&event.detail!==0){heldClick.current=false;return;}
+    if(lock.current)return;
+    if(pending)return changeTraining(s=>acknowledgeReport(s,pending.id));
+    if(today)return openOfficial();
+    if(ended)return reviewOpen?nextSeason():setReviewOpen(true);
+    if(needsResponse(game))return setError('要対応の通知を確認してください');
+    return advance();
+  }
+  async function advance(force = false, press = null) {
     setNewsId(null);
     return perform(async()=>{
-      const before=syncCoach(current.current), result=advanceDay(before,{force});
-      if(!result.advanced){setError(result.reason);return;}
-      result.state=syncCoach(result.state);
-      await save(result.state);
-      if(!force){
-        const plan=menuForDay(before,before.clock.day);
-        setAnimation({day:before.clock.day,plan,restCount:individualRestPlayers(before,plan).length,changes:result.state.inbox.filter(e=>e.kind==='growth'&&e.day===result.state.clock.day).flatMap(e=>e.params.changes)});
-        await new Promise(resolve=>setTimeout(resolve,3200));
-      }
-      display(result.state);setAnimation(null);
-      if(seasonEnded(result.state))setReviewOpen(true);
-      setMessage('');
+      do {
+        const before=syncCoach(current.current), result=advanceDay(before,{force});
+        if(!result.advanced){if(!press)setError(result.reason);break;}
+        result.state=syncCoach(result.state);
+        await save(result.state);
+        if(!force&&!press){
+          const plan=menuForDay(before,before.clock.day);
+          const restCount=individualRestPlayers(before,plan).length;
+          const changes=result.state.inbox.filter(e=>e.kind==='growth'&&e.day===result.state.clock.day).flatMap(e=>e.params.changes);
+          await new Promise(resolve=>{
+            const dismiss=()=>{clearTimeout(timer);resolve();};
+            const timer=setTimeout(dismiss,3200);
+            setAnimation({day:before.clock.day,plan,restCount,changes,dismiss});
+          });
+        }
+        display(result.state);setAnimation(null);
+        if(seasonEnded(result.state))setReviewOpen(true);
+        setMessage('');
+        if(!press||result.stop||dueMatch(result.state)||advancePress.current!==press)break;
+        await new Promise(resolve=>setTimeout(resolve,150));
+      } while(advancePress.current===press);
     });
   }
   async function download() {
@@ -198,7 +254,7 @@ function App() {
   async function trialYearEnd(){
     if(TRIAL!=='recruiting')return;
 
-    if(!await ask('この確認用データの視察・声かけを残して年度末へ進めます。以降の試合結果は仮の計算です。通常のゲームは変わりません。進めますか？'))return;
+    if(!await ask('この確認用データの視察・声かけを残して年度末へ進めます。以降の試合結果は簡易計算で決まります。通常のゲームは変わりません。進めますか？'))return;
     await perform(async()=>{
       setMessage('確認用データを年度末まで進めています…');
       const next=await finishDemoYear(current.current,()=>new Promise(resolve=>setTimeout(resolve,0)));
@@ -212,7 +268,7 @@ function App() {
   function replayColors(g, r) { if (Array.isArray(r.own?.colors) && r.own.colors.length === 2) return r.own.colors; const opp = opponentId(g, r); return matchKits([schoolKit(g.schools[g.ownSchool]), schoolKit(g.schools[opp], opp)], r.home === g.ownSchool ? 0 : 1); }
   function replayMatch(record) {
      setMatch({ record, from:page, session: { id: record.id, input: replayInput(record), home: record.home,
-      day: record.day, colors: replayColors(game, record), venue: record.own?.venue, title: game.comps[record.comp].name, homeName: schoolDisplayName(game,game.ownSchool), awayName: schoolDisplayName(game,opponentId(game,record)) } });
+      day: record.day, colors: replayColors(game, record), venue: record.own?.venue, title: competitionTitle(game.comps[record.comp].name), homeName: schoolDisplayName(game,game.ownSchool), awayName: schoolDisplayName(game,opponentId(game,record)) } });
   }
   async function finishMatch(result) {
     if(lock.current)throw new Error('保存中です。少し待って再試行してください');
@@ -251,16 +307,16 @@ function App() {
     <input ref=${fileInput} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${importFile} />
     ${match ? html`<${MatchScreen} ratings=${squadRatings(ownPlayers(game))} session=${match.session} record=${match.record} persons=${game.persons} stats=${match.stats} onFinish=${finishMatch} onClose=${closeMatch} />` : !game ? html`
       <main class="title-screen"><button class="title-settings" onClick=${()=>settings.current.showModal()}>設定</button>
-        <section><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>高校サッカー監督</h1><p>${TRIAL?'動作確認専用・通常のセーブとは別保存です。':'春から始まる、監督の一年。'}</p><p class="muted">神奈川<br />${TRIAL?TRIAL==='recruiting'?'10月1日から視察・勧誘を試します。':'3月31日から年度更新を試します。':'2026年4月1日から'}</p><p class="muted">${TRIAL?'過去の試合結果は仮の試験データです。':`開発中：${KANAGAWA_REAL.label}です（校名は実在・強さはイメージ）。最終的には実際の規模・構成へ近づけます。`}</p><div class="trial-links">${TRIAL?html`<a href="./game.html">通常のゲームへ戻る</a>`:html`<a href="./game.html?trial=recruiting">10月の勧誘をすぐ試す</a><a href="./game.html?trial=year-end">年度末をすぐ試す</a>`}</div></section>
+        <section><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>高校サッカー監督</h1><p>${TRIAL?'動作確認専用・通常のセーブとは別保存です。':'春から始まる、監督の一年。'}</p><p class="muted">神奈川<br />${TRIAL?TRIAL==='recruiting'?'10月1日から視察・勧誘を試します。':'3月31日から年度更新を試します。':'2026年4月1日から'}</p><p class="muted">${TRIAL?'過去の試合結果は確認用です。':'実在校が登場します。戦力はゲーム内の設定です。'}</p>${(TRIAL||DEBUG)?html`<div class="trial-links">${TRIAL?html`<a href="./game.html">通常のゲームへ戻る</a>`:html`<a href="./game.html?debug=1&trial=recruiting">10月の勧誘をすぐ試す</a><a href="./game.html?debug=1&trial=year-end">年度末をすぐ試す</a>`}</div>`:null}</section>
         <section class="title-actions" aria-label="ゲーム開始">
-          <button class="primary" disabled=${busy || !ready} onClick=${()=>saves('new')}>${TRIAL?'試験データで始める':'新しく始める'}</button>
+          <button class="primary" disabled=${busy || !ready} onClick=${()=>saves('new')}>${TRIAL?'確認用データで始める':'新しく始める'}</button>
           <button disabled=${busy || !ready || !(legacy||slots.some(s=>GAME_SLOTS.includes(s.id)))} onClick=${()=>saves()}>続きから</button>
           <button disabled=${busy} onClick=${() => fileInput.current.click()}>ファイルを読み込む</button>
           <p role="status" class=${error ? 'error' : 'notice'}>${error || message || (!ready ? '保存データを確認中…' : '')}</p>
         </section>
       </main>` : html`
-      <div class="shell" data-report=${!!pending}>
-        <header class="bar"><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day)}</strong></div><span class="bar-next" title=${nextOfficialLabel}>次の公式戦 ${nextOfficialLabel}</span><button class="settings-button" aria-label="設定" onClick=${()=>settings.current.showModal()}>⚙</button><button class="primary advance-button" disabled=${busy} onClick=${()=>pending?changeTraining(s=>acknowledgeReport(s,pending.id)):today?openOfficial():ended?reviewOpen?nextSeason():setReviewOpen(true):needsResponse(game)?setError('要対応の通知を確認してください'):advance()}>${busy?'処理中…':pending?'確認して続ける':today?(game.comps[today.comp].code==='friendly'?'練習試合へ →':'公式戦へ →'):ended?reviewOpen?'翌年度へ →':'年度末を確認':needsResponse(game)?'要対応を確認':'1日進める →'}</button></header>
+      <div class="shell" data-report=${!!pending} inert=${animation?true:null}>
+        <header class="bar"><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day)}</strong></div><span class="bar-next" title=${nextOfficialLabel}>次の公式戦 ${nextOfficialLabel}</span><button class="settings-button" aria-label="設定" onClick=${()=>settings.current.showModal()}>⚙</button><button class="primary advance-button" disabled=${busy&&!holding} aria-disabled=${holding||null} onPointerDown=${pressAdvance} onLostPointerCapture=${event=>{if(advancePress.current?.id===event.pointerId)stopHolding();}} onContextMenu=${event=>event.preventDefault()} onClick=${clickAdvance}>${holding?'連続進行中…':busy?'処理中…':pending?'確認して続ける':today?(game.comps[today.comp].code==='friendly'?'練習試合へ →':'公式戦へ →'):ended?reviewOpen?'翌年度へ →':'年度末を確認':needsResponse(game)?'要対応を確認':'1日進める →'}</button></header>
         <nav class="nav" aria-label="画面切り替え">${NAV.map((n,i)=>html`<button class=${page===n?'active':''} aria-current=${page===n?'page':null} onClick=${()=>{setNewsId(null);setPage(n);}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]}/></svg>${n}</button>`)}</nav>
         ${error?html`<div class="app-error" role="alert">${error}<button aria-label="エラーを閉じる" onClick=${()=>setError('')}>閉じる</button></div>`:null}
         ${pending?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} onAct=${openPlayerAction} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} onEquip=${changeTraining} busy=${busy}/>`:page==='行動'?html`<${ActionsScreen} key=${actionPlayer||'default'} initialPlayerId=${actionPlayer} state=${game} busy=${busy} onChange=${changeTraining} onRecruit=${()=>setPage('勧誘')}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} onChange=${changeTraining} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onSummary=${m=>setSummaryId(m.id)} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} onConfirm=${ask} busy=${busy} onChange=${changeTraining} state=${game}/>`:page==='戦術'?html`<${TacticsScreen} state=${game} busy=${busy} onSave=${saveSetup}/>`:page==='試合'?html`<${MatchesHub} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId}/>`}
@@ -269,7 +325,7 @@ function App() {
     ${campOpen?html`<${CampOpenPopup} key=${campOpen.id} report=${campOpen} busy=${busy} onClose=${()=>dismissCampOpen(false)} onPlan=${()=>dismissCampOpen(true)}/>`:null}
     ${compEnd?html`<${CompEndPopup} key=${compEnd.id} state=${game} report=${compEnd} busy=${busy} onClose=${()=>changeTraining(s=>acknowledgeReport(s,compEnd.id))}/>`:null}
     ${birthday?html`<${BirthdayPopup} key=${birthday.id} state=${game} report=${birthday} busy=${busy} onClose=${()=>dismissBirthday()} onAct=${dismissBirthday}/>`:null}
-    ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} restCount=${animation.restCount} nextOfficial=${nextOfficialLabel} state=${game} changes=${animation.changes}/>`:null}
+    ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} restCount=${animation.restCount} nextOfficial=${nextOfficialLabel} state=${game} changes=${animation.changes} onDismiss=${animation.dismiss}/>`:null}
     ${summaryId&&game?.matches[summaryId]?.res?html`<${MatchSummary} state=${game} record=${game.matches[summaryId]} colors=${game.matches[summaryId].own?replayColors(game,game.matches[summaryId]):null} onClose=${()=>setSummaryId(null)}/>`:null}
     <dialog ref=${settings} aria-label="設定"><div class="dialog-heading"><h2>設定</h2><button onClick=${()=>settings.current.close()}>閉じる</button></div>
       ${game?html`<p>${slotLabel(activeSlot.current.id)}に自動保存 · プレイ時間 ${playTimeLabel(game.meta.playSec)}</p><div class="actions"><button disabled=${busy} onClick=${()=>saves()}>セーブスロット</button><button disabled=${busy} onClick=${title}>タイトルへ戻る</button></div>`:null}

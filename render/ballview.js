@@ -30,6 +30,12 @@ export const BV = {
   SNAP: 2.5,        // 保持の始まりに足元までこれ以上離れていたら、つながずに置く
   PH0: Math.PI,     // タッチする瞬間の歩調の位相（右足が着く直前。footwork.js の歩調）
   TAP: 0.16,        // タッチの足の動きの長さ（秒）
+  // GK が手で持つとき（p.hands）: 胸の前に持つ。配球（p.rel）の前に、転がす・投げる手の位置／パントキックで落とす高さへ
+  HAND_F: 0.40,     // 胸の前の球の、体の中心からの前への距離（m）
+  HAND_H: 1.06,     // 胸の前の球の高さ（エンジンと同じ基準の中心の高さ。描画の中心は +0.09m）
+  VREL_H: 9,        // 手へ収まる・手から離す球の速さの上限（m/s）
+  T_REL: 0.3,       // 配球の前に、手から放す点へ寄せる時間（秒）
+  T_DROP: 0.35,     // パントキック: 手から落としてから蹴るまで（秒）
 };
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -43,6 +49,14 @@ export function createBallView({ HL, HW, BALL_R }) {
   // 足元の球の位置（持ち主 p の向き・速さ・歩調から）。外から tap（タッチの瞬間）を受け取る
   // fx, fy: 保持の始まりに、球がいまある位置（そこから持ち主のまわりを回って足元へ収まる。体を突き抜けない）
   function carry(p, i, team, pl, ex, ey, dt, time, fresh, fx, fy) { // ex, ey: 保持しているコマのエンジンの球（貼り付けの位置）
+    if (p.hands) { // 手の中: 地面の上ではエンジンの球から MAX_DEV 以内（高さは胸）。相手がすぐ前にいるときは体へ引き寄せる（相手の体に球が入らない）
+      const c = handsSpot(p, time);
+      let near = 9; for (let j = 0; j < pl.length; j++) if (team(j) !== team(i)) near = Math.min(near, Math.hypot(pl[j].x - c[0], pl[j].z - c[1]));
+      if (near < BV.OPP_MIN) { const k = Math.max(0.3, near / BV.OPP_MIN); c[0] = p.x + (c[0] - p.x) * k; c[1] = p.z + (c[1] - p.z) * k; }
+      const dx = c[0] - ex, dy = c[1] - ey, d = Math.hypot(dx, dy);
+      if (d > BV.MAX_DEV) { c[0] = ex + dx * BV.MAX_DEV / d; c[1] = ey + dy * BV.MAX_DEV / d; }
+      return c;
+    }
     // 向きと距離: 走っている（1.2m/s 超）ときは走る向きの足元、遅いときはエンジンの球の向き・距離（再開の止まった球はその位置に収まる）。急に回らない
     const slow = p.spd <= 1.2;
     const tA = slow ? Math.atan2(ey - p.z, ex - p.x) : Math.atan2(p.vz, p.vx), tR = slow ? clamp(Math.hypot(ex - p.x, ey - p.z), 0.2, 1.5) : BV.CARRY_R;
@@ -78,6 +92,18 @@ export function createBallView({ HL, HW, BALL_R }) {
     if (dd > BV.MAX_DEV) { cx = ex + dx * BV.MAX_DEV / dd; cy = ey + dy * BV.MAX_DEV / dd; }
     return [cx, cy];
   }
+  // GK が手で持つ球の位置（胸の前）。配球の前（p.rel = { time: 放す/蹴る時刻, bx, bz: その時のエンジンの球, rh: 放す高さ, punt }）は、放す点へ寄せる。
+  // パントキックは、蹴る T_DROP 秒前に手から落とし、重力で蹴る高さへ
+  function handsSpot(p, time) {
+    let cx = p.x + Math.cos(p.h) * BV.HAND_F, cy = p.z + Math.sin(p.h) * BV.HAND_F, ch = BV.HAND_H;
+    const r = p.rel;
+    if (r && time < r.time + 0.05) {
+      const t0 = Math.max(r.t0 ?? -1e9, r.time - (r.punt ? BV.T_DROP : BV.T_REL)), w = clamp((time - t0) / Math.max(0.05, r.time - t0), 0, 1); // 知ってから（先読み）放すまでの割合
+      if (r.punt) { ch = r.rh + (ch - r.rh) * (1 - w * w); cx += (r.bx - cx) * w; cy += (r.bz - cy) * w; } // 手から落とす（だんだん速く）
+      else { const e = w * w * (3 - 2 * w); cx += (r.bx - cx) * e; cy += (r.bz - cy) * e; ch += (r.rh - ch) * e; }
+    }
+    return [cx, cy, ch];
+  }
   // 1回の描画。ex, ey, eh = エンジンの球（補間した位置。eh は中心の高さ）・gx, gy = 保持しているコマのエンジンの球（受ける瞬間は、足元へ移ったあとの位置）
   // holder = 表示の保持者（-1 なし）・pl = 選手（x, z, spd, vx, vz, ph, strike, kick, pose）・team(i) = 選手のチーム
   // dt = 試合の秒（前の描画から）・time = 表示の時刻（試合の秒）・fine = 細かく進めている（早送り・時刻の飛びでない）
@@ -97,34 +123,43 @@ export function createBallView({ HL, HW, BALL_R }) {
       if (fresh) s.t0 = time;
       const c = carry(P, holder, team, pl, gx, gy, dt, time, fresh, far ? undefined : px, far ? undefined : py);
       if (fresh) { // 保持の始まり（受ける・奪う・再開）: いまの描画位置からつなぐ
-        if (far) { s.rx = c[0] - P.x; s.ry = c[1] - P.z; s.air = 0; s.h = BALL_R; }
-        else { s.rx = px - P.x; s.ry = py - P.z; s.air = ph > BALL_R + 0.25 ? 1 : 0; s.fall = Math.min(0, s.vh) * 0.2; }
+        if (far) { s.rx = c[0] - P.x; s.ry = c[1] - P.z; s.air = 0; s.h = P.hands ? c[2] : BALL_R; }
+        else { s.rx = px - P.x; s.ry = py - P.z; s.air = !P.hands && ph > BALL_R + 0.25 ? 1 : 0; s.fall = Math.min(0, s.vh) * 0.2; }
         s.mode = 1; s.holder = holder;
       }
-      // 持ち主から見た球の位置を、目標（足元・タッチ・蹴る位置）へ寄せる。速さに上限（跳ねは滑らかに・受けた球は勢いを殺して足元へ）
-      const k = 1 - Math.exp(-dt / (s.air ? BV.TAU_AIR : BV.TAU_HOLD));
-      let mx = (c[0] - P.x - s.rx) * k, my = (c[1] - P.z - s.ry) * k;
-      const L = Math.hypot(mx, my), Lm = BV.VREL * dt;
-      if (L > Lm) { mx *= Lm / L; my *= Lm / L; }
-      s.rx += mx; s.ry += my;
-      s.x = P.x + s.rx; s.y = P.z + s.ry;
-      // 最後の守り: 受けた直後（足元へ移る間）を過ぎたら、エンジンの位置から MAX_DEV を超えない・相手の足元へ寄らない。
-      // 直す量は1回の描画で VFIX×dt まで（瞬間移動しない）
-      let fx = 0, fy = 0;
-      if (time - s.t0 > 0.12) { const dx = s.x - gx, dy = s.y - gy, dd = Math.hypot(dx, dy); if (dd > BV.MAX_DEV) { fx -= dx * (1 - BV.MAX_DEV / dd); fy -= dy * (1 - BV.MAX_DEV / dd); } }
-      for (let j = 0; j < pl.length; j++) {
-        if (team(j) === team(holder)) continue;
-        const d = Math.hypot(s.x - pl[j].x, s.y - pl[j].z);
-        if (d < BV.OPP_MIN && d < Math.hypot(gx - pl[j].x, gy - pl[j].z)) { fx = gx - s.x; fy = gy - s.y; break; }
+      if (P.hands) { // GK が手で持つ: 胸の前（配球の前は放す点）へ、高さも含めて寄せる。配球の間は目標そのもの（いまの位置から滑らかに動く）を追う
+        const k = P.rel ? 1 : 1 - Math.exp(-dt / BV.TAU_HOLD);
+        let mx = (c[0] - P.x - s.rx) * k, my = (c[1] - P.z - s.ry) * k, mh = (c[2] - s.h) * k;
+        const L = Math.hypot(mx, my, mh), Lm = BV.VREL_H * dt;
+        if (L > Lm) { mx *= Lm / L; my *= Lm / L; mh *= Lm / L; }
+        s.rx += mx; s.ry += my; s.h += mh; s.air = 0;
+        s.x = P.x + s.rx; s.y = P.z + s.ry;
+      } else {
+        // 持ち主から見た球の位置を、目標（足元・タッチ・蹴る位置）へ寄せる。速さに上限（跳ねは滑らかに・受けた球は勢いを殺して足元へ）
+        const k = 1 - Math.exp(-dt / (s.air ? BV.TAU_AIR : BV.TAU_HOLD));
+        let mx = (c[0] - P.x - s.rx) * k, my = (c[1] - P.z - s.ry) * k;
+        const L = Math.hypot(mx, my), Lm = BV.VREL * dt;
+        if (L > Lm) { mx *= Lm / L; my *= Lm / L; }
+        s.rx += mx; s.ry += my;
+        s.x = P.x + s.rx; s.y = P.z + s.ry;
+        // 最後の守り: 受けた直後（足元へ移る間）を過ぎたら、エンジンの位置から MAX_DEV を超えない・相手の足元へ寄らない。
+        // 直す量は1回の描画で VFIX×dt まで（瞬間移動しない）
+        let fx = 0, fy = 0;
+        if (time - s.t0 > 0.12) { const dx = s.x - gx, dy = s.y - gy, dd = Math.hypot(dx, dy); if (dd > BV.MAX_DEV) { fx -= dx * (1 - BV.MAX_DEV / dd); fy -= dy * (1 - BV.MAX_DEV / dd); } }
+        for (let j = 0; j < pl.length; j++) {
+          if (team(j) === team(holder)) continue;
+          const d = Math.hypot(s.x - pl[j].x, s.y - pl[j].z);
+          if (d < BV.OPP_MIN && d < Math.hypot(gx - pl[j].x, gy - pl[j].z)) { fx = gx - s.x; fy = gy - s.y; break; }
+        }
+        const fl = Math.hypot(fx, fy), fm = BV.VFIX * dt;
+        if (fl > fm) { fx *= fm / fl; fy *= fm / fl; }
+        s.x += fx; s.y += fy;
+        s.rx = s.x - P.x; s.ry = s.y - P.z;
+        if (s.air) { // 浮いた球を受けた: 重力で足元へ落ち、小さく弾む
+          s.fall -= 9.8 * dt; s.h += s.fall * dt;
+          if (s.h <= BALL_R) { s.h = BALL_R; if (s.fall < -1.2) s.fall = -s.fall * 0.3; else { s.fall = 0; s.air = 0; } }
+        } else s.h = BALL_R;
       }
-      const fl = Math.hypot(fx, fy), fm = BV.VFIX * dt;
-      if (fl > fm) { fx *= fm / fl; fy *= fm / fl; }
-      s.x += fx; s.y += fy;
-      s.rx = s.x - P.x; s.ry = s.y - P.z;
-      if (s.air) { // 浮いた球を受けた: 重力で足元へ落ち、小さく弾む
-        s.fall -= 9.8 * dt; s.h += s.fall * dt;
-        if (s.h <= BALL_R) { s.h = BALL_R; if (s.fall < -1.2) s.fall = -s.fall * 0.3; else { s.fall = 0; s.air = 0; } }
-      } else s.h = BALL_R;
     } else {
       if (s.mode !== 0) { s.ox = px - ex; s.oy = py - ey; s.oh = ph - eh; s.mode = 0; s.holder = -1; s.air = 0; } // 離れる: いまの描画位置からつなぐ
       const k = 1 - Math.exp(-dt / BV.TAU_FREE);

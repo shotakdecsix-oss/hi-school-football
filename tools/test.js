@@ -34,7 +34,7 @@ import { ROLES, ROLE_CLS, STD_ROLES, roleOptions, slotKind, resolveRoles, formWi
 import { poke3d, poke2d, chin3d } from './haircheck.js';
 import { attackSign, attackSvg, screenAngle } from '../render/attackdir.js';
 import { predictShot, planDive, diveVals, diveA, handPos, guessMiss, GD } from '../render/gkdive.js';
-import { BV } from '../render/ballview.js';
+import { BV, createBallView } from '../render/ballview.js';
 import { checkBall } from './ballcheck.js';
 import { ZMAX, tabOk, tabClone, tabOk10, tabTo6, cellsTo6, tabDefault, toggleCell, regionOf, tabText, gridSvg, slotLabel, slotColor, coverage, coverCount, coverLegend } from '../render/zoneedit.js';
 import { tacParams } from '../engine/tactic.js';
@@ -2304,6 +2304,12 @@ await test('gkdive: GKの飛びつき（見た目だけ）— 通り道の見積
   assert.ok(diveVals(planDive(0.3, 1.2, 0.3, true, 7), 0.8).twist < -0.5 && diveVals(planDive(0.3, 1.2, 0.3, false, 7), 0.5).twist === 0, '抜けた球だけ振り返る');
   const Fa = planDive(2.5, 0.5, 0.15, true, 7); assert.ok(diveA(Fa, 0.15) < 0.9 && diveA(Fa, 0.32) > 0.95, '速い球の失点は、球が抜けたあとに伸びきる');
   assert.ok(guessMiss(3.2, 0.1) && !guessMiss(1.0, 1.0), '見積もり: 遠い隅は届かない・近いと届く');
+  // 横っ飛びの形（2026-12-01）: 踏み切る前に沈む → 飛ぶ途中で浮く → 届いたあと横向きに寝る → 膝をついて起きる・はじくときは逆の腕を低く
+  assert.ok(diveVals(L, 0.15).y < -0.05, `踏み切る前に沈む ${diveVals(L, 0.15).y.toFixed(2)}`);
+  assert.ok(diveVals(L, 0.27).y > diveVals(L, 0.4).y + 0.1, `飛ぶ途中で浮く ${diveVals(L, 0.27).y.toFixed(2)}（届くとき ${diveVals(L, 0.4).y.toFixed(2)}）`);
+  assert.ok(diveVals(L, 0.8).y < 0.1 && diveVals(L, 0.8).tilt > 1.3, '届いたあと横向きに寝る');
+  assert.ok(diveVals(L, 1.75).knee < -1.2, '起きるとき膝を曲げる');
+  assert.ok(diveVals({ ...L, parry: true }, 0.4).armB < diveVals(L, 0.4).armB - 0.5, 'はじくときは逆の腕を低く');
   for (const [lat, hg, tt, miss] of [[3.6, 0.0, 0.25, true], [-3.6, 2.6, 1.2, false], [1.0, 1.0, 0.1, true], [0, 0, 0.3, false], [9, 9, 0.12, true]]) { const p = planDive(lat, hg, tt, miss, 3); for (let t = 0; t <= p.dur; t += 0.05) { const q = diveVals(p, t); assert.ok([q.shift, q.tilt, q.y, q.arm].every(Number.isFinite) && Math.abs(q.shift) <= GD.SHIFT_MAX + 1e-9 && Math.abs(q.tilt) <= GD.TILT_MAX + 1e-9, `値が範囲内 ${lat},${hg},${tt}`); } }
 });
 
@@ -2317,6 +2323,40 @@ await test('ballview: 球の描画（見た目だけ）— 保持中の跳ねを
   assert.ok(r.touch <= 2 && r.line <= 2, `触ったように見える ${r.touch}・ラインの外 ${r.line}`);
   assert.ok(r.tapPerMin > 20 && r.tapPerMin < 150, `ドリブルのタッチ 保持1分あたり ${r.tapPerMin.toFixed(1)}回`);
   return `跳ね 99% ${r.jitP99.toFixed(2)}m（前 ${r.jitEP99.toFixed(2)}）・ずれ 99% ${r.devP99.toFixed(2)}m・タッチ ${r.tapPerMin.toFixed(0)}回/分`;
+});
+
+await test('ballview_gk: GK が手で持つ球（見た目だけ）— 胸の前へ収まる・地面の上のずれは 0.8m まで・相手が前にいれば体へ寄せる・投げる/パントは放す点へつないで瞬間移動しない', () => {
+  // 合成の場面: GK（0番）が自陣のゴール前で球を受け、手で持ち、転がす（またはパントキック）。他の選手は遠く。dt は 1tick を3回
+  const run = (punt, oppAt) => {
+    const bv = createBallView({ HL, HW, BALL_R }), team = (i) => (i < 11 ? 0 : 1), dt = DT / 3;
+    const pl = Array.from({ length: 22 }, (_, i) => ({ x: 0, z: i - 11, h: 0, spd: 0, vx: 0, vz: 0, ph: 0 })), g = pl[0];
+    Object.assign(g, { x: -HL + 6, z: 0 });
+    let t = 0, last = null, stepMax = 0, devMax = 0, ex = g.x + 3, ey = 0;
+    const frame = (holder, eh) => { const o = bv.update(ex, ey, eh, ex, ey, holder, pl, team, dt, t, true); if (last && holder >= 0) stepMax = Math.max(stepMax, Math.hypot(o.x - last.x, o.y - last.y, o.h - last.h)); last = { ...o }; t += dt; return o; }; // 1コマの移動は持っている間（手へ収まる・放す点へ寄せる）
+    while (ex > g.x + 0.6) { ex -= 8 * dt; frame(-1, BALL_R); } // 転がってくる
+    ex = g.x + 0.45; g.hands = true; // 受けて手で持つ（エンジンの球は足元）
+    if (oppAt) Object.assign(pl[15], { x: g.x + oppAt, z: 0 });
+    let o; for (let k = 0; k < 60; k++) { o = frame(0, BALL_R); devMax = Math.max(devMax, Math.hypot(o.x - ex, o.y - ey)); }
+    const held = { ...o }, T = t, rel = 0.2;
+    g.rel = { time: T + rel, t0: T, bx: ex, bz: ey, rh: punt ? 0.46 : 0.3, punt };
+    let hs = []; while (t < T + rel) { o = frame(0, BALL_R); hs.push(o.h); devMax = Math.max(devMax, Math.hypot(o.x - ex, o.y - ey)); }
+    const atRel = { ...o };
+    g.hands = false; g.rel = null; let free = null, first = 0; // 放す: エンジンの球が離れていく（最初のコマの動きは、エンジンの球の動き＋直す分まで）
+    for (let k = 0; k < 12; k++) { ex += 7 * dt; const eh = punt ? BALL_R + 12 * k * dt : BALL_R, b = { ...last }; free = frame(-1, eh); if (k === 0) first = Math.hypot(free.x - b.x, free.y - b.y, free.h - b.h); }
+    return { held, atRel, free, stepMax, devMax, hs, ex, first };
+  };
+  const a = run(false, 0), p = run(true, 0), c = run(false, 0.7);
+  assert.ok(Math.abs(a.held.h - BV.HAND_H) < 0.03, `胸の高さに収まる ${a.held.h.toFixed(2)}m`);
+  assert.ok(a.held.x > -HL + 6 + 0.2, '体の前に持つ');
+  assert.ok(Math.max(a.devMax, p.devMax, c.devMax) <= BV.MAX_DEV + 1e-6, `地面の上のずれ 最大 ${Math.max(a.devMax, p.devMax, c.devMax).toFixed(2)}m`);
+  assert.ok(c.held.x - (-HL + 6) < 0.5 * (a.held.x - (-HL + 6)) + 0.05 && Math.abs(c.held.x - (-HL + 6.7)) >= 0.5 * BV.OPP_MIN, `相手がすぐ前にいれば体へ寄せる（前へ ${(c.held.x + HL - 6).toFixed(2)}m）`);
+  const lim = BV.VREL_H * DT / 3 + 0.01;
+  assert.ok(a.stepMax <= lim && p.stepMax <= lim, `1コマの移動 最大 ${Math.max(a.stepMax, p.stepMax).toFixed(3)}m（${lim.toFixed(3)}m 以下＝瞬間移動しない）`);
+  assert.ok(a.first < 7 * DT / 3 + lim && p.first < 13.9 * DT / 3 + lim, `放した最初のコマ 投げ ${a.first.toFixed(3)}m・パント ${p.first.toFixed(3)}m`);
+  assert.ok(Math.abs(a.atRel.h - 0.3) < 0.08 && Math.abs(p.atRel.h - 0.46) < 0.08, `放す高さ 投げ ${a.atRel.h.toFixed(2)}m・パント ${p.atRel.h.toFixed(2)}m`);
+  assert.ok(p.hs.every((h, i) => i === 0 || h <= p.hs[i - 1] + 1e-9), 'パントは手から落ちていく（上がらない）');
+  assert.ok(Math.hypot(a.free.x - a.ex, a.free.h - BALL_R) < 0.15, `放したあとはエンジンの位置へ（${Math.hypot(a.free.x - a.ex, a.free.h - BALL_R).toFixed(2)}m）`);
+  return `胸 ${a.held.h.toFixed(2)}m・ずれ最大 ${Math.max(a.devMax, p.devMax, c.devMax).toFixed(2)}m・相手が前なら前へ ${(c.held.x + HL - 6).toFixed(2)}m`;
 });
 
 await test('hair: 髪から頭がはみ出さない（3D の9髪型×画質3段、2D の9髪型×顔の幅5種）・あごの下と顔の前に回り込まない', () => {

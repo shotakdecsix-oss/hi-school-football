@@ -30,16 +30,17 @@ export function createFootwork() {
     if (p.stepMoving !== moving || (p.stepX !== undefined && Math.hypot(p.x - p.stepX, p.z - p.stepZ) > 1.5)) p.steps = null;
     p.stepMoving = moving; p.stepX = p.x; p.stepZ = p.z;
     // 膝を曲げて支持脚に体重を乗せる。rootの試合座標はそのまま。
-    p.body.position.y -= moving ? 0.08 + 0.035 * run : 0.018;
+    p.body.position.y -= (moving ? 0.08 + 0.035 * run : 0.018) + (p.crouch || 0); // crouch: GK の構えなど、さらに腰を落とす（膝は接地で曲がる）
     p.root.updateWorldMatrix(true, true);
     const sx = p.body.scale.x, sy = p.body.scale.y, c = Math.cos(p.h), s = Math.sin(p.h);
     const dx = moving ? vx / speed : c, dz = moving ? vz / speed : s;
-    const stride = strideLength(speed), stance = Math.min(0.6, 0.60 / stride), ahead = stride * stance / 2;
+    const shuffle = p.shuffle || 0; // GK の横のステップ: 歩幅を詰め、足を低く運び、交差させない
+    const stride = strideLength(speed), stance = Math.min(0.6, 0.60 / stride), ahead = stride * stance / 2 * (1 - 0.5 * shuffle);
     if (!p.steps) p.steps = [{ locked: false }, { locked: false }];
     const debug = [];
     const strike = p.strike, strikeNow = strike && strikePose(strike, time);
     for (let i = 0; i < 2; i++) {
-      const right = i === 1, step = p.steps[i], side = (right ? 1 : -1) * DIM.hipZ * sx;
+      const right = i === 1, step = p.steps[i], side = (right ? 1 : -1) * (DIM.hipZ * sx + (p.wide || 0)); // wide: 足を開く（GK の構え）
       const phase = ((p.ph / TAU + i * 0.5) % 1 + 1) % 1;
       // 接触の前後だけ軸足を固定。走りながらの振りかぶり全体を固定すると脚が届かない。
       const plantStrike = strikeNow && right !== strike.right && Math.abs(time - strike.time) <= Math.min(0.055, 0.28 / Math.max(1, speed));
@@ -55,7 +56,7 @@ export function createFootwork() {
         step.locked = false;
         const u = (phase - stance) / (1 - stance), smooth = u * u * (3 - 2 * u);
         const along = -ahead + 2 * ahead * smooth;
-        target.set(cx + dx * along, sole + Math.sin(u * Math.PI) * (0.07 + 0.13 * run), cz + dz * along);
+        target.set(cx + dx * along, sole + Math.sin(u * Math.PI) * (0.07 + 0.13 * run) * (1 - 0.5 * shuffle), cz + dz * along);
       }
       const kick = strikeNow && right === strike.right ? strikeNow : null;
       // ドリブルのタッチ（render/ballview.js が歩調に合わせて出す）: 遊脚の足先を、描画の球の後ろへ寄せて戻す。立ち脚はそのまま
@@ -83,6 +84,23 @@ export function createFootwork() {
     if (p.strike && time > p.strike.time + 0.24) p.strike = null;
     if (p.tap && time > p.tap.t0 + p.tap.dur) p.tap = null;
     p.footDebug = debug;
+    // 最後に解いた足の位置（GK が構えから飛びつき・捕る姿勢へ移るとき、踏み切るまで足をここに残す。plant）
+    const f = p.fw || (p.fw = new Float32Array(8));
+    for (let i = 0; i < 2; i++) { const d = debug[i]; f[3 * i] = d.x; f[3 * i + 1] = d.z; f[3 * i + 2] = d.planted ? p.steps[i].yaw : p.h; }
+    f[6] = (moving ? 0.08 + 0.035 * run : 0.018) + (p.crouch || 0); f[7] = speed;
   }
-  return { reset, update };
+  // 姿勢（GK の飛びつきなど）の始まり: 最後に接地した足の位置 f（p.fw の写し）に足を残し、膝を曲げて体の沈みを受ける。w = 残す割合（0〜1）
+  const keep = parentQ.clone();
+  function plant(p, f, w) {
+    if (!f || w <= 0.01) return;
+    const sole = 0.086 * p.body.scale.y;
+    for (let i = 0; i < 2; i++) {
+      const right = i === 1, leg = right ? p.legR : p.legL, knee = right ? p.kneeR : p.kneeL, foot = right ? p.footR : p.footL;
+      const lx = leg.rotation.x, ly = leg.rotation.y, lz = leg.rotation.z, kz = knee.rotation.z; keep.copy(foot.quaternion);
+      solve(p, right, target.set(f[3 * i], sole, f[3 * i + 1]), f[3 * i + 2]);
+      leg.rotation.set(lx + (leg.rotation.x - lx) * w, ly * (1 - w), lz + (leg.rotation.z - lz) * w); knee.rotation.z = kz + (knee.rotation.z - kz) * w;
+      foot.quaternion.copy(keep.slerp(foot.quaternion, w));
+    }
+  }
+  return { reset, update, plant };
 }

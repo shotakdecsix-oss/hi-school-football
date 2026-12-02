@@ -157,7 +157,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const [lateOn]=usePreference(LATE_SUGGEST_KEY,true,{valid:v=>typeof v==='boolean'}),[latePop,setLatePop]=useState(false),[lateMode,setLateMode]=useState('stay'),lateShown=useRef(false),latePre=useRef(null); // 終盤の戦い方（提案は1回だけ）
   const [subSlot, setSubSlot] = useState(0), [subBench, setSubBench] = useState(0), [saved, setSaved] = useState(replay);
   const recovering = useRef(false), client = useRef(null), mounted = useRef(false), locked = useRef(true), latest = useRef(null);
-  const liveMark = useRef(null);
+  const liveMark = useRef(null), resumeOnReturn = useRef(false);
   function display(v, celebrate = false) {
     latest.current = v; setView(v);
     if (onLive && session.official && !session.practice && !replay && !v.finished) {
@@ -202,7 +202,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   // 他のアプリへ移っている間に iOS が Worker を止めた・終了させたとき: 最後に見えていた試合の記録（最初の入力＋changes）から作り直し、同じ時刻まで進める。結果・進行は変わらない（決定性）。保存データは書き換えない。
   async function recover() {
     const last = latest.current; if (!last || replay || recovering.current) return;
-    const wasRunning = runRef.current; // 戻った直後に「再開」を押していたら、作り直したあとも続ける
+    const wasRunning = runRef.current || resumeOnReturn.current; // 戻った直後に「再開」を押していたら、作り直したあとも続ける
     recovering.current = true; setRunning(false); setStatus('復帰しています…');
     try {
       client.current?.close(); client.current = new MatchClient();
@@ -231,7 +231,10 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
           if (result.check !== record.own.check) { setStatus('記録のチェック値が一致しないため、結果の要約だけ表示します。'); return; }
           v = await client.current.send('start', { input: session.input, day: matchDay });
         }
-        if (mounted.current) { display(v); setStatus(replay ? '照合一致。記録した試合を再生できます。' : '準備できました。「再開」でキックオフ。'); }
+        // 公式戦の途中保存から戻るとき: 保存した時刻まで同じ入力・同じ変更で進め直す（決定性。recover と同じ手順）。
+        const resumeAt = !replay && session.resumeAt > 0 ? session.resumeAt : 0;
+        if (resumeAt) v = await client.current.send('advance', { until: resumeAt, stops: {} });
+        if (mounted.current) { display(v); setStatus(replay ? '照合一致。記録した試合を再生できます。' : resumeAt ? '前回の途中から戻りました。「再開」で続けます。' : '準備できました。「再開」でキックオフ。'); }
       } catch (e) { if (mounted.current) setError(e.message); }
       finally { locked.current = false; if (mounted.current) setBusy(false); }
     }
@@ -256,7 +259,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   }, [running, view?.frame.t, speed, stops, minute,autoWatch,chanceSpeed]);
   useEffect(() => { runRef.current = running; }, [running]);
   useEffect(() => {
-    const pause = () => { setRunning(false); };
+    const pause = () => { if (runRef.current) resumeOnReturn.current = true; setRunning(false); }; // 他のアプリへ移る前に進行中だったら、戻ったあとそのまま続ける
     let wd = 0;
     // 復帰（visible・pageshow・focus・resume）: 画面の一時状態を戻す（全面の演出・開いたメニュー）・表示を内部状態から作り直す・Worker の生死を確かめる。
     // 進行の要求が返事待ちのまま残っているとき（バックグラウンドで止まった）は、3.5秒待って返らなければ記録から作り直す。それまでも「再開」は押せる。
@@ -264,7 +267,8 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
       if (document.hidden) return;
       setGoalQueue([]); setPreMatchCue(null); setBanner(''); setBarMenu(false); setRev(n => n + 1);
       diagNote(`${kind}: 返事待ち=${locked.current ? (loopRef.current ? '進行' : 'その他') : 'なし'}`);
-      checkAlive();
+      const again = resumeOnReturn.current; resumeOnReturn.current = false;
+      checkAlive().then(() => { if (again && mounted.current && !recovering.current && !latest.current?.finished && !document.hidden) setRunning(true); });
       clearTimeout(wd);
       if (locked.current && loopRef.current) wd = setTimeout(() => { if (mounted.current && locked.current && loopRef.current && !recovering.current && !document.hidden) { diagNote('進行の返事が戻らず作り直し'); client.current?.fail('復帰します'); } }, 3500);
     };

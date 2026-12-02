@@ -22,6 +22,7 @@ import {squadRatings} from '../sim/playerPresentation.js';
 import {ownPlayers} from '../sim/players.js';
 import { PlayersScreen } from './players.js';
 import { MatchesHub, MatchScreen, MatchSummary } from './matches.js';
+import { resultInfo } from './resultOverlay.js';
 import { replayInput, officialPlayerStats } from '../sim/friendly.js';
 import { dueMatch, opponentId } from '../sim/competitions.js';
 import { TrainingScreen } from './training.js';
@@ -160,6 +161,7 @@ function App() {
       }else{
         const result=await store.load(target.id);
         await openGame(result.state,target,result.recovered?`保存を読めなかったため、前の日（${dateLabel(result.day)}）の保存から再開しました`:'保存した日から再開しました',true);
+        await resumeLive(target);
       }
     });
   }
@@ -283,7 +285,20 @@ function App() {
       day: record.day, colors: replayColors(game, record), venue: record.own?.venue, title: competitionTitle(game.comps[record.comp].name), homeName: schoolDisplayName(game,game.ownSchool), awayName: schoolDisplayName(game,opponentId(game,record)) } });
   }
   // 公式戦の途中保存（練習試合は対象外）。保存できなくても試合は止めない。
-  function saveLive(data) { if (flow.active) store.saveLive(flow.active.id, { ...data, savedAt: Date.now() }).catch(() => {}); }
+  function saveLive(data) {
+    if (!flow.active || !match?.session) return;
+    store.saveLive(flow.active.id, { fixture: data.fixture, t: data.t, day: data.day, savedAt: Date.now(), session: { ...match.session, input: data.input, preMatchCue: null, resumeAt: 0, resultInfo: null } }).catch(e => console.warn('途中保存できません', e.message));
+  }
+  // 「続きから」: 公式戦の途中保存があれば、同じ試合の同じ時刻へ戻す（無効なら捨てる）。
+  async function resumeLive(target) {
+    const live = await store.loadLive(target.id).catch(() => null), state = current.current;
+    if (!live) return;
+    const fixture = live.session && state.matches[live.session.id];
+    if (!fixture || fixture.res || state.clock.day !== live.session.day) { await store.clearLive(target.id).catch(() => {}); return; }
+    const team = live.session.input.teams[0], selection = [...team.players, ...(team.bench || [])].map(p => p.id);
+    setMatch({ session: { ...live.session, resumeAt: live.t, preMatchCue: null, resultInfo: live.session.practice ? null : resultInfo(state, fixture, selection) }, record: null, from: '試合', stats: officialPlayerStats(state, calendar(state.clock.day).season) });
+    setMessage('公式戦の途中から再開します');
+  }
   async function finishMatch(result) {
     if(lock.current)throw new Error('保存中です。少し待って再試行してください');
     lock.current=true;setBusy(true);
@@ -294,7 +309,7 @@ function App() {
     }finally{lock.current=false;setBusy(false);}
   }
   async function closeMatch(saved) {
-    if (!saved && !await ask('試合を中止します。途中の経過は保存されません。戻りますか？')) return;
+    if (!saved && !await ask(match.session.official && !match.session.practice ? '試合を閉じます。公式戦は、保存画面の「続きから」で途中から再開できます。戻りますか？' : '試合を中止します。途中の経過は保存されません。戻りますか？')) return;
     if (saved && !match.record) setSummaryId(match.session.id);
     setMatch(null); setPage(match.from || '試合');
   }

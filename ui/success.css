@@ -86,3 +86,9 @@
 @keyframes sx-pop { from { scale: .6; opacity: 0; } }
 @media (max-height: 430px) { :root:not(:has(.sx-match)) { font-size: 12px; } :where(.sx:not(.screen-match)) :is(button, select, input) { min-height: 36px; padding-block: 3px; } .card { padding: 8px; } }
 @media (max-width: 720px) { .sx-next button, .sx-seg button, .sx-slot button { padding-inline: 7px; white-space: nowrap; } .sx-seg > span { width: 5.5em; white-space: nowrap; } .sx-scenes { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } .sx-next { gap: 5px; } }
+
+.sx-live { display: grid; gap: 8px; padding: 4px 2px; }
+.sx-live p { margin: 0; }
+.sx-live-table { width: 100%; border-collapse: collapse; }
+.sx-live-table th { text-align: left; font-weight: normal; color: var(--muted, #888); padding: 3px 0; }
+.sx-live-table td { text-align: right; padding: 3px 0; }

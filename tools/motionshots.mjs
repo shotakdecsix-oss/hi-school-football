@@ -53,9 +53,10 @@ for (const s of scenes) {
   const qp = new URLSearchParams({ seed: p.seed, t: p.t, who: p.who, cam: p.cam, dist: p.dist, ch: p.ch, pre: p.pre, post: p.post, step: p.step, q: p.q ?? q, label: p.name, cols: p.cols ?? 6 });
   if (p.az !== undefined) qp.set('az', p.az);
   if (p.perf) { qp.set('perf', '1'); qp.set('dur', p.dur ?? 20); }
+  if (p.airchk) { qp.set('airchk', '1'); qp.set('dur', p.dur ?? 300); qp.set('fps', p.fps ?? 60); } // 空中の球の動きの数字（tools/motionlab.html）
   const t0 = Date.now();
   await page.goto(`http://localhost:${port}/tools/motionlab.html?${qp}${extra ? '&' + extra : ''}`);
-  await page.waitForFunction(() => window.__done, null, { timeout: 180000 });
+  await page.waitForFunction(() => window.__done, null, { timeout: 900000 });
   const done = await page.evaluate(() => window.__done);
   await browser.close();
   if (!done.png) { console.log(`${p.name}\t${JSON.stringify(done.info)}`); continue; } // perf: 1コマの計算時間・描画回数

@@ -14,6 +14,7 @@ import { schoolKit, matchKits } from '../data/kits.js';
 import { pitchSvg, VIEWBOX } from '../render/view2d.js';
 import { Pitch3D } from './match3d.js';
 import { LiveStats, MatchStatsDialog } from './matchStats.js';
+import { HeroLive } from './successLive.js';
 import { usePreference } from './preferences.js';
 import { Requests } from './successWeek.js';
 import { highlights, heroBubble, timedFruits, starView, heroState } from './successHighlight.js';
@@ -33,7 +34,7 @@ function Instructions({ prepared, onInstr }) {
     ${SEGMENTS.map(([key, name, labels]) => html`<div class="sx-seg" role="group" aria-label=${name}><span>${name}</span>${[-1, 0, 1].map((v, i) => html`<button aria-pressed=${(value[key] ?? 0) === v} onClick=${() => set(key, v || undefined)}>${labels[i]}</button>`)}</div>`)}
     <label>マンマーク<select value=${value.mark ?? ''} onChange=${(e) => set('mark', e.currentTarget.value === '' ? undefined : +e.currentTarget.value)}><option value="">指示なし</option>
       ${opp.starters.map((p, i) => (i ? html`<option value=${i}>${positions[i]} ${p.name.join(' ')}（${ability(overall(p))}）</option>` : null))}</select></label>
-    <p class="muted">試合中は変えられません。</p></div>`;
+    <p class="muted">試合中は変えられません（試合中は「指示」タブで確認できます）。</p></div>`;
 }
 export function PreMatch({ state, prepared, onInstr, onPlay, onBack }) {
   const table = standings(state.league, state.seed), opponent = table.find((t) => t.name === prepared.opponent), plays = prepared.status === 'start' || prepared.status === 'bench';
@@ -185,8 +186,8 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
       ${bubble && !done ? html`<p class=${`sx-bubble sx-bubble-${bubble.style}`} role="status">★ ${bubble.text}</p>` : null}
       ${done ? html`<div class="sx-fulltime"><h2>試合終了 ${f.score.join(' - ')}</h2>${result.judge.fruits.length ? html`<p>練習の成果 ${result.judge.fruits.length}回！</p>` : null}${statsButton}${reportButton}</div>` : null}</section>
     <aside class="match-side">${max && side ? html`<button class="side-close" onClick=${() => setSide(false)}>✕ 閉じて観戦に戻る</button>` : null}
-      <div class="match-tabs">${['実況', 'スタッツ'].map((p) => html`<button aria-pressed=${panel === p} onClick=${() => setPanel(p)}>${p}</button>`)}</div>
-      <div class="match-panel">${panel === 'スタッツ' ? html`<${LiveStats} load=${() => client.current.send('stats')} tick=${f.t} finished=${done} input=${shown.input} names=${names} persons=${persons}/>` :
+      <div class="match-tabs">${['実況', 'スタッツ', '指示'].map((p) => html`<button aria-pressed=${panel === p} onClick=${() => setPanel(p)}>${p}</button>`)}</div>
+      <div class="match-panel">${panel === 'スタッツ' ? html`<${LiveStats} load=${() => client.current.send('stats')} tick=${f.t} finished=${done} input=${shown.input} names=${names} persons=${persons}/>` : panel === '指示' ? html`<${HeroLive} load=${() => client.current.send('stats')} tick=${f.t} finished=${done} prepared=${prepared}/>` :
         html`<p>${badge}</p><${Commentary} rules=${rules} events=${view.events} lines=${commentary(view.input, view.events)}/>`}</div></aside>
     <footer class="match-bottom"><div role="status" class="muted">${done ? '試合終了' : running ? '観戦中' : '停止しました'}</div>
       ${done ? html`${statsButton}${reportButton}` : html`${modeButton}${skipButton}${playButton}`}</footer>

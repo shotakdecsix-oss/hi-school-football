@@ -17,6 +17,15 @@ self.onmessage = ({ data }) => {
       value = view(runner.advance(0));
     } else if (data.type === 'advance') {
       value = view(runner.advance(data.until, {}, data.trail));
+    } else if (data.type === 'instr') {
+      // 試合中に主人公の個人指示を替える。観戦中の試合に入れ（不正な値は例外）、同じ変更を最初の入力に足して最後まで計算し直す
+      // （成果・得点・保存する記録を、替えたあとの試合のものにするため。同じ入力なので観戦の続きと同じ試合になる）
+      const v = runner.session.instr(data.slot, data.instr);
+      const change = runner.session.input.changes.at(-1);
+      prepared = { ...prepared, input: { ...prepared.input, changes: [...prepared.input.changes, change] } };
+      const first = createMatchRunner(prepared);
+      first.advance();
+      value = { view: view(v), result: first.result() };
     } else if (data.type === 'stats') value = runner.session.liveStats();
     else throw new Error('不明な試合操作です');
     self.postMessage({ id: data.id, value });

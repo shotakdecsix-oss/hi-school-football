@@ -131,6 +131,7 @@ await test('未来版・壊れた形式・参照・日付を拒否', () => {
   assert.throws(() => newGame(-1));
 });
 await import('./friendly.js');
+await import('./successInstr.js');
 await import('./roles.js');
 await import('./roleApt.js');
 await import('./lineupRepair.js');

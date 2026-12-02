@@ -40,7 +40,7 @@ export function matchFacts({ events, cues, stats, spell, min, lateDefense = 0, r
   const keys = cues.filter((c) => c[1] === CUE.PLAY && (c[2] === PLAYC.THROUGH || c[2] === PLAYC.CROSS) && mates.some((s) => s.t >= c[0] && s.t - c[0] <= NEAR)).map((c) => c[0]);
   const scoreAt = (t) => goals.filter((g) => g.t < t).reduce((a, g) => (a[g.team]++, a), [0, 0]);
   const conceded = goals.filter((g) => g.team === 1 && on(g.t));
-  return { received, events, cue, stats: stats ?? {}, spell, min, end, from, to, on, shots, mine, mates, tackles, keys, goals, conceded, score, scoreAt,
+  return { hasCues: cues.length > 0, received, events, cue, stats: stats ?? {}, spell, min, end, from, to, on, shots, mine, mates, tackles, keys, goals, conceded, score, scoreAt,
     // 終盤の始まり（前半の追加時間のぶん後ろへ）と、終盤に奪った・インターセプトした数
     late: (events.find((e) => e[1] === EV.HALF)?.[0] ?? 45 * MIN) + (LATE_MIN - 45) * MIN, lateDefense };
 }
@@ -118,26 +118,56 @@ const TRAIT_FRUIT = {
   late_hero: (f) => atLeast(f, during(f, 'late_hero', [...f.mine.map((s) => s.t), ...f.tackles]), f.mine.filter((s) => s.t >= f.late).length + f.lateDefense),
   clutch: (f) => during(f, 'clutch', [...f.mine.map((s) => s.t), ...f.keys]),
 };
-// 指示系: 吹き出しがあるのは「撃つ」だけ。ほかは記録で数える。試合に渡した個人指示が場面のとおりのときだけ。
-const INSTR_FRUIT = {
+// 指示系: エンジンの吹き出し（CUE.INSTR。指示が無ければ別の判断だったはずの場面）を、指示を出した選手（主人公）の成果として数える。
+// 他の練習の成果（気質・特性）と同じ難しさにするため、吹き出しが出ただけでは数えず、そのあとの結果（シュート・奪う・キーパス）まで見る。
+// 試合中に指示を替えても数える（吹き出しは、そのとき効いていた指示で出る）。
+// キューが無い試合（古い記録・無効）は、これまでの記録判定。つなぐ意識（instr_keep）は対応する吹き出しが無いので、常に記録判定。
+// マンマークは、付いていった場面から7分のあいだ相手にシュートを打たせなかったとき（吹き出しの回数だけでは数えない。成果が低めの場面なので記録での補いはしない。SHO 第7回・第8回）。
+// 奪う場面は主人公の吹き出しが1試合0.1回しか無く使えず、指名した相手だけのシュートでは100%成立してしまう。7分は20試合の測定で、1回以上出る試合が約70%・平均1.1回になる長さ。
+const MARK_SPAN = 7 * MIN;
+const after = (starts, list, span) => {
+  const used = new Set();
+  for (const t of starts) { const hit = list.find((x) => x.t >= t && x.t - t <= span && !used.has(x)); if (hit) used.add(hit); }
+  return [...used].map((x) => x.t);
+};
+const afterTimes = (starts, times, span) => after(starts, times.map((t) => ({ t })), span);
+// 吹き出しからの成果。指示が試合の初めから場面のとおりなら、まれな場面は記録でも数える（atLeast）
+const viaCue = (code, results, record) => (f, ctx, held) => {
+  const hits = afterTimes(f.cue(CUE.INSTR, code), results(f), NEAR);
+  return held ? atLeast(f, hits, record(f)) : hits;
+};
+const INSTR_CUE = {
+  instr_forward: viaCue(INSTRC.STAY_FWD, (f) => f.mine.map((s) => s.t), (f) => f.mine.length),
+  instr_back: viaCue(INSTRC.STAY_BACK, (f) => f.tackles, (f) => Math.floor(((f.stats.tklW ?? 0) + (f.stats.int ?? 0)) / 3)),
+  instr_free: viaCue(INSTRC.FREE, (f) => [...f.mine.map((s) => s.t), ...f.keys], (f) => f.stats.key ?? 0),
+  instr_mark: (f) => f.cue(CUE.INSTR, INSTRC.MARK).filter((t) => !f.shots.some((s) => s.team === 1 && s.t > t && s.t <= t + MARK_SPAN)),
+  instr_shoot: (f, ctx, held) => {
+    const cues = f.cue(CUE.INSTR, INSTRC.SHOOT);
+    // 記録では枠内シュート1本ごと
+    const hits = f.mine.filter((s) => s.target && cues.some((t) => s.t >= t && s.t - t <= SOON)).map((s) => s.t);
+    return held ? atLeast(f, hits, f.stats.sot ?? 0) : hits;
+  },
+};
+// これまでの記録判定（キューが無いとき・つなぐ意識）。試合に渡した個人指示が場面のとおりのときだけ
+const INSTR_RECORD = {
   instr_forward: [(i) => i.stay === 1, (f) => f.mine.map((s) => s.t)],
   // 記録では奪う・インターセプト3回ごとに1回
   instr_back: [(i) => i.stay === -1, (f) => atLeast(f, f.tackles, Math.floor(((f.stats.tklW ?? 0) + (f.stats.int ?? 0)) / 3))],
   instr_shoot: [(i) => i.shoot === 1, (f) => {
     const cues = f.cue(CUE.INSTR, INSTRC.SHOOT);
-    // 記録では枠内シュート1本ごと
     return atLeast(f, f.mine.filter((s) => s.target && cues.some((t) => s.t >= t && s.t - t <= SOON)).map((s) => s.t), f.stats.sot ?? 0);
   }],
   // 成功パス10本ごとに1回（成功率85%以上。最大3回）。時刻は無いので出場の終わり
   instr_keep: [(i) => i.shoot === -1, (f) => (passRate(f, 0.85) ? Array(Math.min(3, Math.floor((f.stats.pasOk ?? 0) / 10))).fill(f.to) : [])],
   // キーパス1本ごと（最大3回）
   instr_free: [(i) => i.free === 1, (f) => Array(Math.min(3, f.stats.key ?? 0)).fill(f.to)],
-  // 30分以上出て、指名した相手にシュートを打たせなければ1回
-  instr_mark: [(i) => i.mark !== undefined, (f, { markSlot }) => (f.min >= 30 && !f.shots.some((s) => s.team === 1 && s.who === 11 + markSlot && f.on(s.t)) ? [f.to] : [])],
+  // 記録では数えない（成果が低め。第7回）
+  instr_mark: [() => false, () => []],
 };
 export function fruits(scene, facts, ctx) {
   if (!scene || !facts.spell || facts.min <= 0) return [];
   if (TRAIT_FRUIT[scene]) return TRAIT_FRUIT[scene](facts, ctx).sort((a, b) => a - b);
-  const [applies, list] = INSTR_FRUIT[scene];
-  return ctx.instr && applies(ctx.instr) ? list(facts, ctx).sort((a, b) => a - b) : [];
+  const [applies, list] = INSTR_RECORD[scene], held = !!ctx.instr && applies(ctx.instr);
+  if (facts.hasCues && INSTR_CUE[scene]) return INSTR_CUE[scene](facts, ctx, held).sort((a, b) => a - b);
+  return held ? list(facts, ctx).sort((a, b) => a - b) : [];
 }

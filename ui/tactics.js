@@ -43,7 +43,7 @@ const focusPickerClose=button=>button?.focus({preventScroll:true});
 export function PlayerPin({player,position,selected,onClick,style,stars,role,roleChanged,familiarity=1,compact=false}) {
   if(!player)return html`<button class="player-pin vacant" style=${style} aria-pressed=${!!selected} onClick=${onClick} aria-label=${`${position} 空き枠`}><b>${position}</b><small>空き枠</small></button>`;
   const fatigue = player.play.cond.fatigue;
-  const pinClass=`player-pin ${selected?'selected':''} ${fatigue>=50?'tired':''}${compact?' pin-wide':''}`;
+  const pinClass=`player-pin ${selected?'selected':''} ${fatigue>=50?'tired':''}`;
   const label=`${player.play.no} ${fullName(player)} ${position} ${starsLabel(stars)} 戦術理解度 ${Math.round(familiarity*100)}% 疲労 ${Math.round(fatigue)}/100 調子${formArrow(player)}`;
   return html`<button class=${pinClass} style=${style} aria-pressed=${!!selected} onClick=${onClick} aria-label=${label}>
     <i class="pin-pos">${position}</i>${role?html`<i class=${`pin-role${roleChanged?' changed':''}`} aria-label=${`役割 ${ROLE_NAME[role]||role}`}>${role}</i>`:null}
@@ -74,17 +74,6 @@ function NextSeasonLineup({state,setup}) {
       })}</div>
     </div></div>
   </section>`;
-}
-// 戦術タブのスタメン図: 試合→スタメンと同じ内容のピン（幅140×高さ約56）を重ねずに置くのに要るピッチの最小幅。
-// 縦の間隔が足りない組（同じ高さ付近）は、横の間隔で重なりを避ける。足りなければ図を広げる（横スクロール）。
-const PIN_W=140,PIN_H=58,PITCH_H=252,SLOT_PAD=152;
-export function pitchMinWidth(points){
-  let need=PIN_W*5;
-  for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
-    const dx=Math.abs(points[i][0]-points[j][0]),dy=Math.abs(points[i][1]-points[j][1])*PITCH_H/100;
-    if(dy<PIN_H&&dx>0)need=Math.max(need,(PIN_W+4)/dx*100+SLOT_PAD);
-  }
-  return Math.ceil(Math.min(need,1000));
 }
 export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchDay=false,compactPitch=false}) {
   const [undoSel,setUndoSel]=useState(null),[slot,setSlot]=useState(null),[bench,setBench]=useState(false),[swapMode,setSwapMode]=useState(false),[swapFrom,setSwapFrom]=useState(null),[swapNote,setSwapNote]=useState('');
@@ -166,7 +155,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
       const p=state.persons[selection[11+i]];
       return html`<div class="bench-slot"><select class="bench-pos" aria-label=${`控え${i+1}のポジション`} value=${benchPos[i]||''} disabled=${busy} onChange=${e=>setBenchPos(i,e.currentTarget.value)}><option value="">ポジション指定なし</option>${BENCH_POSITIONS.map(x=>html`<option value=${x}>${x}</option>`)}</select><button aria-pressed=${swapFrom===i+11} onClick=${event=>tap(i+11,event)}>${p?html`<${Portrait} player=${p}/><span class="bench-copy"><${PlayerLabel} player=${p} number=${true}/> <b class="bench-stars">${starsLabel(ratings[p.id].stars)}</b><small>${primaryPosition(p)} · ${p.grade}年 · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100</small><${FamiliarityMeter} value=${familiarity(p.id)}/></span>`:html`<span>控え${i+1} · 空き枠</span>`}</button></div>`;
     })}</div>`:html`${compactPitch?null:pitchTools}
-    <div class="lineup-pitch-scroll"><div class="team-pitch" aria-label="スタメンの配置" style=${compactPitch?{minWidth:`${pitchMinWidth(points)}px`}:undefined}><div class="pitch-markings"></div><span class="attack-direction">攻める向き →</span>
+    <div class="lineup-pitch-scroll"><div class="team-pitch" aria-label="スタメンの配置"><div class="pitch-markings"></div><span class="attack-direction">攻める向き →</span>
       ${compactPitch?null:pitchSummary}
       <div class="lineup-slots"><${LineupLines} points=${points} links=${links}/>
       ${points.map(([x,y],i)=>html`<${PlayerPin} key=${i} player=${state.persons[selection[i]]} position=${positions[i]} stars=${ratings[selection[i]]?.stars} familiarity=${familiarity(selection[i])} selected=${slot===i||swapFrom===i} role=${roleOf(i)} roleChanged=${i>=1&&!!setup.roles?.[i]} compact=${compactPitch} onClick=${event=>tap(i,event)} style=${{left:`${x}%`,top:`${y}%`}}/>`)}</div>

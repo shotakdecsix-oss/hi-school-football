@@ -116,10 +116,11 @@ try{
        const badges=[...document.querySelectorAll('.pitch-corner,.attack-direction')].map(el=>el.getBoundingClientRect());
        check(buttons.length===11&&buttons[0].ariaLabel.includes(' GK '),formation+' GKを含む11人が見つからない');
        check(buttons.every(b=>['.face','.pin-pos','.pin-no','.pin-stars','.pin-name','.pin-type','.pin-familiarity meter','.pin-fatigue-row'].every(q=>b.querySelector(q))),formation+' 試合→スタメンと同じピンの内容がない');
-       check(rs.every((r,i)=>r.width>=44&&r.height>=44&&r.left>=pitch.left-1&&r.right<=pitch.right&&r.top>=pitch.top&&r.bottom<=pitch.bottom&&
+       check(rs.every((r,i)=>r.width>=44&&r.height>=44&&r.left>=pitch.left&&r.right<=pitch.right&&r.top>=pitch.top&&r.bottom<=pitch.bottom&&
          !rs.slice(i+1).some(other=>overlaps(r,other))&&!badges.some(badge=>overlaps(r,badge))),formation+' ピンが小さい・重なる・ピッチからはみ出す');
-       // 縦はスクロールで見る（情報を試合→スタメンと同じにしたため）。横は4-3-1-2など詰まる陣形だけ図を広げる。
-       if(innerWidth>=844)check(document.querySelector('.lineup-pitch-scroll').scrollWidth-document.querySelector('.lineup-pitch-scroll').clientWidth<=120,formation+' 横スクロールが大きい');
+       // 縦はスクロールで見る。横スクロールは出さない（カード幅は試合→スタメンと同じ86px）。
+       const ps=document.querySelector('.lineup-pitch-scroll');check(ps.scrollWidth<=ps.clientWidth,formation+' 横スクロールが出る');
+       check(rs.every(r=>Math.round(r.width)===86),formation+' カード幅が試合→スタメンと違う');
      }
      await choose('フォメ',key);
    }else{

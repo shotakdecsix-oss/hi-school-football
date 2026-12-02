@@ -11,18 +11,19 @@ import {recordGrowthHistoryDaily} from './growthHistory.js';
 import {financeMonth} from './finance.js';
 import {equipmentMonth} from './equipment.js';
 import {recordClubTalk} from './clubTalk.js';
+import {introLine,talkNoticeOpen} from './talkView.js';
 
-// B22 の画面が入るまでは、表示されない通知で長押し進行を止めない。
-const stopsAdvance = item => !item.done && item.kind !== 'talk';
+// B22-3: 部員の会話が届いた日は長押し進行を止める。表示できない会話（文面の値が欠ける）では止めない。
+const stopsAdvance = (state, item) => !item.done && (item.kind !== 'talk' || talkNoticeOpen(state, item) && !!introLine(state, item));
 
 export function needsResponse(state) { return state.inbox.some(item => item.need && !item.done); }
 export function nextEventDay(state) {
   const days = [...Object.values(state.matches).filter(m => m.res === null && isOwnMatch(state, m)).map(m => m.day),
-    ...state.inbox.filter(stopsAdvance).map(i => i.day)].filter(day => day > state.clock.day);
+    ...state.inbox.filter(i => stopsAdvance(state, i)).map(i => i.day)].filter(day => day > state.clock.day);
   return days.length ? Math.min(...days) : null;
 }
 export function eventsToday(state) {
-  return state.inbox.some(i => stopsAdvance(i) && i.day === state.clock.day) ||
+  return state.inbox.some(i => stopsAdvance(state, i) && i.day === state.clock.day) ||
     Object.values(state.matches).some(m => m.res === null && isOwnMatch(state, m) && m.day === state.clock.day);
 }
 // 純粋な更新。将来の毎日・成長・月次処理はhooksを通して足す。

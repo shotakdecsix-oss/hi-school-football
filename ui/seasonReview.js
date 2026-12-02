@@ -1,3 +1,4 @@
+import {weeklyTalkLine} from '../sim/talkView.js';
 import {competitionTitle} from './competitionTitle.js';
 import {PlayerLabel,LabelHelpLink} from './playerLabel.js';
 import {compEndText} from './compEndPopup.js';
@@ -50,7 +51,8 @@ function ReportHeadline({state,report,summary,changes}) {
   const losses=summary.tally.loss+summary.tally.pkLoss;
   const caution=injured?`負傷離脱 ${injured}件`:losses?`敗戦 ${losses}試合`:'注意事項なし';
   const growth=name?`最も伸びた選手 ${name} ${Object.values(ABILITY_LABELS)[top.list[0][0]]}${growthArrows(top.list[0][1])}`:'能力の変化なし';
-  return html`<p class="report-headline"><strong>${growth}</strong> ／ ${caution}</p>`;
+  const talkLine=report.kind==='growth'?weeklyTalkLine(state,report):null;
+  return html`<p class="report-headline"><strong>${growth}</strong> ／ ${caution}</p>${talkLine?html`<p class="report-talk">${talkLine}</p>`:null}`;
 }
 function WeekChange({state,summary,changes,weekly,playerSnapshots}) {
   const top=topChanges(changes),labels=Object.values(ABILITY_LABELS);

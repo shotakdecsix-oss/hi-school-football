@@ -15,7 +15,12 @@ const SAY = { // 特性（data/traits.js の id）ごとの一言
   big_stage: ['この舞台で！', '燃えてきた！'], big_stage_weak: ['緊張する…', '手が震える…'], inspire: ['声を出せ！', 'まだいけるぞ！'],
 };
 const RES = { [RESC.GOAL]: ['よし！', 'やった！', '決めた！'], [RESC.SAVE]: ['止めた！', 'ナイスセーブ！'], [RESC.BLOCK]: ['ブロック！', 'させない！'], [RESC.TACKLE]: ['もらった！', '奪った！'] };
-const INSTR = { [INSTRC.SHOOT]: ['指示どおり撃つ！', '撃てと言われた！'] };
+const INSTR = {
+  [INSTRC.SHOOT]: ['指示どおり撃つ！', '撃てと言われた！'],
+  [INSTRC.STAY_BACK]: ['ここで残る！', '後ろは任せろ！'], [INSTRC.STAY_FWD]: ['指示どおり上がる！', '前へ出るぞ！'],
+  [INSTRC.FREE]: ['自由に動くぞ！', '持ち場を出る！'], [INSTRC.KEEP]: ['持ち場を守る！', '位置は崩さない！'],
+  [INSTRC.MARK]: ['こいつは離さない！', '最後まで付く！'],
+};
 
 // 吹き出しの見せ方: kind の色味（'play' 白・'trait' 金・'mind' 紫・'result' 赤・'instr' 水色）・優先度 pri（大きいほど優先）
 const pick = (a, seed) => a[Math.abs(seed | 0) % a.length];

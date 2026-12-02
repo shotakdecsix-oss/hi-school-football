@@ -58,6 +58,7 @@ for (let seed = 0; seed < 10; seed++) {
   assert.ok(dates.every(d => facts.practiceDays.includes(d)));
   assert.deepEqual(peekDays({ ...facts, practiceDays: facts.practiceDays.toReversed() }), dates);
   assert.deepEqual(peekDays({ ...facts, practiceDays: [] }), []);
+  assert.deepEqual(peekDays({ ...facts, practiceDays: facts.practiceDays.filter(d => !dates.includes(d)) }), []);
 }
 assert.equal(selectPeek({ seed: 5, day: 10, pairs: [{ ids: ['b', 'a'], bothStart: true, link: .199 }] }).topic, 'newPair');
 assert.equal(selectPeek({ seed: 5, day: 10, pairs: [{ ids: ['a', 'b'], bothStart: true, link: .2 }] }), null);

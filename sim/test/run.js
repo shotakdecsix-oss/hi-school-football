@@ -140,6 +140,7 @@ await import('./formRange.js');
 await import('./trainingBulk.js');
 await import('./balance.js');
 await import('./personality.js');
+await import('./talkLines.js');
 await import('./yearGoals.js');
 await import('./rivals.js');
 await import('./benchPos.js');

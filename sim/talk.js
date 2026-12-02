@@ -2,7 +2,7 @@ import { PURPOSE, randomInt } from './rng.js';
 
 export const TALK = Object.freeze({
   // 発生条件と抽選率は初期値・未測定。
-  minConcern: 30, unfamiliar: .6, shallowLink: .2, chance: 50, campChance: 25, rollMax: 99,
+  minConcern: 30, rivalGap: .1, unfamiliar: .6, shallowLink: .2, chance: 50, campChance: 25, rollMax: 99,
   perWeek: 3, playerGap: 7, topicGap: 14, expiresAfter: 3, historyLimit: 6,
   weekDays: 7, newcomerDays: 30, formationDays: 14, beforeMatchDays: 2,
   lightMorale: 5, consultationMorale: 6, driveDays: 7,

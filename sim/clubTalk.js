@@ -74,6 +74,11 @@ function topByPosition(positions) {
   return top;
 }
 
+// 同じ位置に、自分より選考点が高く、その差が自分の点の10%以内の相手がいるか（SHO 2026-12-02）。
+function hasCloseRival(positions, row) {
+  return positions.some(o => o.position === row.position && o.score > row.score && o.score <= row.score * (1 + TALK.rivalGap));
+}
+
 // advanceDay が複製した状態に対してだけ呼ぶ。
 export function recordClubTalk(state) {
   const day = state.clock.day, weekStart = weekStartOf(day);
@@ -106,14 +111,13 @@ export function recordClubTalk(state) {
   const afterMatch = postMatchFacts(state, matches, day);
   const yearStart = dayFromDate(calendar(day).season, 4, 1), formation = tacticKey(state);
   const formationChanged = state.club.lineup.formationChangedDay, positions = positionsOf(rosterOf(state));
-  const top = topByPosition(positions);
-  const players = positions.map(row => {
+    const players = positions.map(row => {
     const p = row.p, { playingTime, workload } = p.play.cond.concerns ?? {};
     return { id: p.id, grade: p.grade, daysSinceJoining: day - yearStart, playingTime, workload,
       recovered: recovered.has(p.id), afterMatch: afterMatch.get(p.id)?.trigger,
       starter: starters.includes(p.id), bigStageWeak: p.play.traits?.includes('big_stage_weak'),
       daysSinceFormation: formationChanged === undefined ? -1 : day - formationChanged,
-      fam: famOf(state, p.id, formation), rival: top.get(row.position).score > row.score };
+      fam: famOf(state, p.id, formation), rival: hasCloseRival(positions, row) };
   });
   const offer = selectTalk({ seed, day, camp, recent, weekStart, matchIn, players });
   if (offer) {

@@ -11,7 +11,7 @@ import { injured, INJURIES } from '../sim/injuries.js';
 import { INTENSITIES } from '../sim/training.js';
 import { AB } from '../engine/abil.js';
 import { roleAbilityKeys } from '../sim/players.js';
-import { ABILITY_LABELS } from './abilityLabels.js';
+import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Portrait } from './portrait.js';
 import { REQUEST_TEXT, FRUIT_TEXT, FORM_NAMES, STATUS_NAMES, POSITION_NAMES, ability, signed } from './successText.js';
 
@@ -52,8 +52,8 @@ function Menu({ state, onNext }) {
 function Player({ state }) {
   const hero = state.hero, important = new Set(roleAbilityKeys(hero.play.mainPosition));
   const apps = state.matches.filter((m) => m.hero.min > 0);
-  return html`<section class="card"><div class="sx-hero"><${Portrait} player=${hero}/><div><h2>${hero.name.join(' ')}</h2><p>${POSITION_NAMES[hero.play.mainPosition]} ・ 総合 ${ability(overall(hero))}</p></div></div>
-    <dl class="sx-abil">${Object.entries(AB).filter(([k]) => !k.startsWith('GK') && ABILITY_LABELS[k]).map(([k, i]) => html`<div class=${important.has(k) ? 'key' : ''}><dt>${ABILITY_LABELS[k]}</dt><dd>${ability(hero.play.ab[i])}</dd></div>`)}</dl>
+  return html`<section class="card"><div class="sx-hero"><${Portrait} player=${hero}/><div><h2>${hero.name.join(' ')}</h2><p>${POSITION_NAMES[hero.play.mainPosition]} ・ 総合 <span class=${abilityValueClass(overall(hero) / 10)}>${ability(overall(hero))}</span></p></div></div>
+    <dl class="sx-abil">${Object.entries(AB).filter(([k]) => !k.startsWith('GK') && ABILITY_LABELS[k]).map(([k, i]) => html`<div class=${important.has(k) ? 'key' : ''}><dt>${ABILITY_LABELS[k]}</dt><dd class=${abilityValueClass(hero.play.ab[i] / 10)}>${ability(hero.play.ab[i])}</dd></div>`)}</dl>
     <h3>出場記録（${apps.length}試合）</h3>
     <table class="sx-table"><tr><th>節</th><th>起用</th><th>分</th><th>得点</th><th>採点</th><th>評価</th></tr>
       ${state.matches.slice().reverse().map((m) => html`<tr><td>${m.round + 1}</td><td>${STATUS_NAMES[m.hero.status]}</td><td>${Math.round(m.hero.min)}</td><td>${m.hero.stats?.goals ?? 0}</td><td>${m.report?.rating?.toFixed(1) ?? '−'}</td><td>${m.report ? `${m.report.eval.after}（${signed(m.report.eval.after - m.report.eval.before)}）` : '−'}</td></tr>`)}</table></section>`;

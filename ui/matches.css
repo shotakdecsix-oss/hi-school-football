@@ -7,9 +7,9 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .match-tabs button { flex: 1; min-width: 0; border: 0; border-radius: 0; padding: 7px 8px; background: transparent; white-space: nowrap; }
 .match-tabs button[aria-pressed=true] { color: var(--t0,#ffcf33); box-shadow: inset 0 -2px var(--t0,#ffcf33); }
 .setup-heading { display: flex; align-items: center; gap: 10px; padding-block: 8px; flex-wrap: wrap; }
-.lineup-row { min-height: 48px; display: grid; grid-template-columns: 65px minmax(110px, 1fr); column-gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid #e8f2e214; }
+.lineup-row { min-height: 48px; display: grid; grid-template-columns: 65px minmax(110px, 1fr); column-gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--border-subtle); }
 .lineup-row select { grid-column: 2; grid-row: span 2; width: 100%; }
-.lineup-row small { font-size: 10px; }
+.lineup-row small { font-size: var(--font-caption); }
 .tactic-row { display: grid; gap: 4px; padding-block: 6px; border-bottom: 1px solid #e8f2e214; }
 .tactic-controls .actions button { flex: 1; padding-inline: 8px; }
 .history-row { display: flex; align-items: center; gap: 10px; padding-block: 10px; border-bottom: 1px solid var(--t90,#344b42); }
@@ -284,27 +284,27 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 @media (max-height:520px){.fatigue-bubble{top:14%;right:6px;width:min(220px,38%);padding:5px 8px}.fatigue-text{font-size:11.5px;line-height:1.35;margin-bottom:4px}.fatigue-who{display:inline;margin-right:4px;font-size:10.5px}.fatigue-actions button{min-height:32px;font-size:12px}}
 
 /* 試合後データ（追J） */
-.stats-dialog{width:min(980px,98vw);max-width:98vw;height:min(92vh,760px);max-height:96vh;padding:8px 10px;color:#fff;background:var(--t104,#142820);border:1px solid var(--t7,#49615a);border-radius:12px}
+.stats-dialog{width:min(980px,98vw);max-width:98vw;height:min(92vh,760px);max-height:96vh;padding:8px 10px;color:#fff;background:var(--t104,#142820);border:1px solid var(--border);border-radius:12px}
 .stats-dialog[open]{display:flex;flex-direction:column}
 .stats-dialog .dialog-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.stats-dialog .dialog-heading h2{margin:0;font-size:17px}.stats-dialog .dialog-heading .match-tabs{margin-left:auto}
 .stats-body{flex:1;min-height:0;overflow:auto;margin-top:6px}
 .stats-team{width:100%;border-collapse:collapse;font-size:14px}.stats-team th,.stats-team td{padding:5px 6px;border-bottom:1px solid #ffffff1f}
-.stats-team thead th{font-size:13px;width:36%;text-align:center}.stats-team thead th:nth-child(2){width:28%}
-.stats-team tbody th{font-weight:400;text-align:center;font-size:12.5px;color:var(--t105,#cfe0d8)}.stats-team tbody th span{display:block}.stats-val{text-align:center;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats-team thead th{font-size:var(--font-body);width:36%;text-align:center}.stats-team thead th:nth-child(2){width:28%}
+.stats-team tbody th{font-weight:400;text-align:center;font-size:12.5px;color:var(--text-muted)}.stats-team tbody th span{display:block}.stats-val{text-align:center;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stats-bar{display:block;height:5px;margin-top:3px;background:#5b86c9;border-radius:3px;overflow:hidden}.stats-bar b{display:block;height:100%;background:var(--t106,#e8a53a)}
-.stats-note{font-size:11px;margin:6px 2px}
+.stats-note{font-size:var(--font-caption);margin:6px 2px}
 .stats-split{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:8px;overflow:hidden}
 .stats-left{min-width:0;min-height:0;display:flex;flex-direction:column}.stats-teamtabs{flex:none;margin-bottom:4px}
 .stats-scroll{flex:1;min-height:0;overflow:auto;border:1px solid #ffffff22;border-radius:8px}
 .stats-players{border-collapse:collapse;font-size:12.5px;white-space:nowrap}.stats-players th,.stats-players td{padding:4px 7px;border-bottom:1px solid #ffffff1a;text-align:center;font-variant-numeric:tabular-nums}
-.stats-players thead th{position:sticky;top:0;z-index:2;background:var(--t107,#1c3a2e);font-size:11.5px;line-height:1.15}.stats-players thead th small{display:block;font-size:9.5px;opacity:.8}
+.stats-players thead th{position:sticky;top:0;z-index:2;background:var(--t107,#1c3a2e);font-size:11.5px;line-height:1.15}.stats-players thead th small{display:block;font-size:var(--font-caption);opacity:.8}
 .stats-players tbody th{position:sticky;left:0;z-index:1;background:var(--t104,#142820);text-align:left;font-weight:400;min-width:118px}.stats-players thead th:first-child{left:0;z-index:3;text-align:left}
 .stats-players tr.selected th,.stats-players tr.selected td{background:var(--t108,#2a4d2e)}.stats-players tbody th button{all:unset;display:block;cursor:pointer;min-height:28px;line-height:28px}
 .stats-players .player-label{display:inline;min-width:0}.stats-players .player-label-type,.stats-players .player-label-marks,.stats-players .player-label-form{display:none}
-.stats-pos{display:inline-block;min-width:2.1em;font-size:10.5px;color:var(--t109,#9fc3b3)}
+.stats-pos{display:inline-block;min-width:2.1em;font-size:var(--font-caption);color:var(--text-muted)}
 .stats-heat{min-width:0;overflow:auto}.stats-heat-fig{margin:0}.stats-heat-fig svg{display:block;width:100%;height:auto;border-radius:6px}.stats-heat-fig figcaption{margin-top:4px;font-size:12.5px}
 @media (max-width:620px){.stats-split{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;overflow:auto}.stats-heat{max-width:260px;margin:0 auto}}
-@media (max-height:520px){.stats-dialog{height:98vh;padding:4px 8px}.stats-dialog .dialog-heading h2{font-size:14px}.stats-dialog .match-tabs button{min-height:30px;padding:2px 8px;font-size:12px}.stats-dialog .dialog-heading>button{min-height:30px;padding:2px 10px}
+@media (max-height:520px){.stats-dialog{height:98vh;padding:4px 8px}.stats-dialog .dialog-heading h2{font-size:14px}.stats-dialog .match-tabs button{min-height:30px;padding:2px 8px;font-size:var(--font-small)}.stats-dialog .dialog-heading>button{min-height:30px;padding:2px 10px}
   .stats-split{grid-template-columns:minmax(0,1fr) 210px}.stats-team{font-size:12.5px}.stats-team th,.stats-team td{padding:3px 5px}.stats-players{font-size:11.5px}.stats-players th,.stats-players td{padding:2px 5px}.stats-players tbody th{min-width:104px}}
 
 /* 何もないところをタップで操作を隠す（プレイメモ6）。もう一度タップで戻る */
@@ -318,11 +318,11 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .result-body { display: grid; gap: 8px; padding: 14px 30px; max-width: 80vw; text-shadow: 0 2px 8px #000; position: relative; }
 .result-body small { font-size: clamp(14px, 2.6vw, 20px); opacity: .85; }
 .result-body strong { font-size: clamp(38px, 9vw, 76px); line-height: 1; letter-spacing: .09em; }
-.result-win .result-body strong { color: var(--t95,#ffdf65); }
+.result-win .result-body strong { color: var(--accent-soft); }
 .result-special .result-body strong { font-size: clamp(46px, 11vw, 92px); }
 .result-score { font-size: clamp(24px, 5vw, 40px); font-weight: bold; font-variant-numeric: tabular-nums; }
 .result-body p { margin: 0; font-size: clamp(14px, 2.8vw, 20px); line-height: 1.5; }
-.result-body em { font-size: 12px; opacity: .6; font-style: normal; }
+.result-body em { font-size: var(--font-small); opacity: .6; font-style: normal; }
 .result-lose .result-body strong { letter-spacing: .2em; font-weight: 500; }
 .result-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .result-confetti i { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: result-fall 2.4s linear infinite; }
@@ -348,3 +348,5 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .late-pop-close{min-height:40px}
 .late-mode{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}.late-mode div{display:flex;gap:4px}.late-mode button{min-height:36px}
 .late-chip{position:absolute;left:8px;top:44px;z-index:5;padding:2px 8px;font-size:12px;font-weight:700;color:#fff;background:#06100ccc;border:1px solid var(--t93,#e8c95f);border-radius:9px}
+
+.match-summary small { font-size: var(--font-caption); }

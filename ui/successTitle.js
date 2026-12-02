@@ -4,7 +4,7 @@ import { HERO_POSITIONS, overall } from '../sim/success/player.js';
 import { ROLES } from '../sim/success/consts.js';
 import { Portrait } from './portrait.js';
 import { POSITION_NAMES, LEVEL_NAMES, STYLE_TEXT, ability } from './successText.js';
-import { ABILITY_LABELS } from './abilityLabels.js';
+import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { AB } from '../engine/abil.js';
 import { roleAbilityKeys } from '../sim/players.js';
 
@@ -36,8 +36,8 @@ export function Offers({ state, onJoin }) {
   const [chosen, setChosen] = useState(null);
   return html`<div class="sx-body sx-offers">
     <section class="card sx-hero"><${Portrait} player=${hero} size=${64}/><div><h2>${hero.name.join(' ')}</h2>
-      <p>18歳 ・ ${POSITION_NAMES[role]} ・ 総合 ${ability(overall(hero))}</p></div>
-      <dl class="sx-abil">${roleAbilityKeys(role).map((k) => html`<div><dt>${ABILITY_LABELS[k]}</dt><dd>${ability(hero.play.ab[AB[k]])}</dd></div>`)}</dl></section>
+      <p>18歳 ・ ${POSITION_NAMES[role]} ・ 総合 <span class=${abilityValueClass(overall(hero) / 10)}>${ability(overall(hero))}</span></p></div>
+      <dl class="sx-abil">${roleAbilityKeys(role).map((k) => html`<div><dt>${ABILITY_LABELS[k]}</dt><dd class=${abilityValueClass(hero.play.ab[AB[k]] / 10)}>${ability(hero.play.ab[AB[k]])}</dd></div>`)}</dl></section>
     <section><h2>入団オファー</h2><div class="sx-cards">${state.offers.map((o) => html`<button class="card sx-offer" key=${o.id} aria-pressed=${chosen === o.id} onClick=${() => setChosen(o.id)}>
       <span class="eyebrow">${LEVEL_NAMES[o.level]}</span><strong>${o.club}</strong><span>期待される立場：${ROLES[o.role].name}</span>
       <span>クラブの強さ ${ability(o.strength)}</span><span>監督：${STYLE_TEXT[o.style]}</span></button>`)}</div>

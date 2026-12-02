@@ -150,6 +150,7 @@ await import('./venue.js');
 await import('./standing.js');
 await import('./campRank.js');
 await import('./growthHistory.js');
+await import('./growthReadout.js');
 await import('./careers.js'); await import('./realSchools.js'); await import('./formations.js');
 await import('./training.js');
 await import('./reports.js');

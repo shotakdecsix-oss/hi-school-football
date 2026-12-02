@@ -35,6 +35,7 @@ import { poke3d, poke2d, chin3d } from './haircheck.js';
 import { attackSign, attackSvg, screenAngle } from '../render/attackdir.js';
 import { predictShot, planDive, diveVals, diveA, handPos, guessMiss, GD } from '../render/gkdive.js';
 import { BV, createBallView } from '../render/ballview.js';
+import { AP, airTouch, planAir, airVals, hitDir } from '../render/airplay.js';
 import { checkBall } from './ballcheck.js';
 import { ZMAX, tabOk, tabClone, tabOk10, tabTo6, cellsTo6, tabDefault, toggleCell, regionOf, tabText, gridSvg, slotLabel, slotColor, coverage, coverCount, coverLegend } from '../render/zoneedit.js';
 import { tacParams } from '../engine/tactic.js';
@@ -2357,6 +2358,76 @@ await test('ballview_gk: GK が手で持つ球（見た目だけ）— 胸の前
   assert.ok(p.hs.every((h, i) => i === 0 || h <= p.hs[i - 1] + 1e-9), 'パントは手から落ちていく（上がらない）');
   assert.ok(Math.hypot(a.free.x - a.ex, a.free.h - BALL_R) < 0.15, `放したあとはエンジンの位置へ（${Math.hypot(a.free.x - a.ex, a.free.h - BALL_R).toFixed(2)}m）`);
   return `胸 ${a.held.h.toFixed(2)}m・ずれ最大 ${Math.max(a.devMax, p.devMax, c.devMax).toFixed(2)}m・相手が前なら前へ ${(c.held.x + HL - 6).toFixed(2)}m`;
+});
+
+await test('airplay: 空中の球（見た目だけ）— 本当に触ったときだけ・届かない球と自分で蹴った球には跳ばない・競り合いは両チーム1人ずつ・跳ぶ高さは球の高さから・触るとき頭が球に届く', () => {
+  // 合成のコマ: 選手は遠く（場外寄り）に置き、場面の選手だけ動かす。ball = [x, z, 高さ]
+  const far = Array.from({ length: 44 }, (_, k) => (k % 2 ? 30 : -40 + k));
+  const fr = (t, ball, own = -1, put = {}) => { const xy = Float32Array.from(far); for (const [i, [x, z]] of Object.entries(put)) { xy[2 * i] = x; xy[2 * i + 1] = z; } return { t, ball: Float32Array.from(ball), own, xy }; };
+  const P5 = { 5: [0, 0] }, v = 10 * DT; // 球は +x へ 10m/s。x=−0.5 で選手5（x=0）の頭の高さ
+  const head = (h, put = P5, back = true) => airTouch(fr(100, [-0.5 - v, 0, h], -1, put), fr(101, [-0.5, 0, h], -1, put), fr(102, [back ? -0.5 - v : -0.5 + v, 0, h], -1, put));
+  const a = head(1.9); assert.ok(a && a.list.length === 1 && a.list[0].i === 5 && a.list[0].role === 'hit' && !a.trap && Math.abs(a.tc - 101 * DT) < 1e-9, `頭で触った: ${JSON.stringify(a && a.list)}`);
+  assert.equal(head(1.9, P5, false), null, '速さが変わらない（通り過ぎる・届かない高さ）は跳ばない');
+  assert.equal(head(0.6), null, '腰より低い球は足（lookKick）');
+  assert.equal(head(1.9, { 0: [0, 0] }), null, 'GK が最も近いときは GK の動き（lookGK）');
+  assert.equal(head(1.9, { 5: [0, 1.4] }), null, '競り合いでないのに通り道から 1m より遠い選手は触っていない');
+  const d = head(1.9, { 5: [0, 0.3], 14: [0, -1.2] }); assert.ok(d && d.list.map((r) => r.i + r.role).join() === '5duel,14duel', `競り合い: 両チームの1人ずつ ${JSON.stringify(d && d.list)}`);
+  assert.equal(airTouch(fr(100, [-0.5 - v, 0, 1.9], 5, P5), fr(101, [-0.5, 0, 1.9], 5, P5), fr(102, [-0.5 + 2 * v, 0, 3], -1, P5)), null, '自分で蹴り上げた球（持っていた）には跳ばない');
+  assert.equal(airTouch(fr(100, [HL + 0.5, 0, 1.9]), fr(101, [HL + 0.5 + v, 0, 1.9]), fr(102, [HL + 0.5, 0, 1.9])), null, '場外で止まった球（広告板・網）は触っていない');
+  const tr = airTouch(fr(100, [-0.9 - v, 0, 1.9], -1, P5), fr(101, [-0.9, 0, 1.9], -1, P5), fr(102, [0.45, 0, BALL_R], 5, { 5: [0, 0], 14: [-0.4, 1.3] }));
+  assert.ok(tr && tr.trap && tr.list.map((r) => r.i + r.role).join() === '5trap,14rival', `頭で受ける＋競った相手 ${JSON.stringify(tr && tr.list)}`);
+  // 跳ぶ高さ: 球の中心 2.0m で約0.34m・1.66m 以下は跳ばない・低い球はかがむ・胸の高さは胸
+  const plan = (h, role = 'hit', bx = 0.66, o = {}) => planAir({ tc: 0.2, h, bx, bz: 0, trap: role === 'trap', v1: [-10, 0, 0], v2: role === 'trap' ? null : [10, 0, 0], ...o }, { role }, { x: 0, z: 0, h: 0, sy: 1, sx: 1 }, 0);
+  const J20 = plan(2.0).J; assert.ok(J20 > 0.28 && J20 < 0.42, `2.0m の球は跳ぶ ${J20.toFixed(2)}m`);
+  assert.ok(plan(1.62).J < 0.02 && plan(1.62).sq === 0, '1.62m の球は立ったまま'); assert.ok(plan(1.45).sq > 0 && plan(1.45).J === 0, '低い頭の球は膝を曲げる');
+  assert.ok(!plan(1.2).head && plan(1.2).J <= 0.1, '胸の高さは胸（跳ばない・つま先立ちまで）');
+  // 触るとき（t = tl）の頭の中心と描画の球の距離（view3d.js と同じ足し方: 寄せ＋足元を中心に傾ける＋体の向きの前へ振る・頭を下げる）
+  const reach = (A, h, bx = 0.66) => { const q = airVals(A, A.tl), Hc = AP.HEAD_C; const f = A.shift + Hc * Math.sin(q.lean), x = A.ux * f + Hc * Math.sin(q.pitch) + 0.33 * Math.sin(q.nod), z = A.uz * f, y = Hc * Math.cos(q.lean) + q.y - A.sq; return Math.hypot(x - bx, z, y - (h + AP.BR - BALL_R)); };
+  for (const h of [1.5, 1.7, 1.9, 2.0]) { const A = plan(h), r = reach(A, h); assert.ok(Math.abs(r - AP.HEAD_R) < 0.08, `${h}m: 触るとき頭が球に届く ${r.toFixed(2)}m（${AP.HEAD_R}）`); }
+  for (const bx of [0.3, 1.0, 1.4]) { const A = plan(1.9, 'hit', bx), r = reach(A, 1.9, bx); assert.ok(Math.abs(r - AP.HEAD_R) < 0.1, `球まで ${bx}m: 頭が届く ${r.toFixed(2)}m`); }
+  const R = plan(1.9, 'rival', 1.2), rr = reach(R, 1.9, 1.2); assert.ok(rr > AP.HEAD_R + 0.25, `競った相手の頭は球に届かない ${rr.toFixed(2)}m`);
+  const D = plan(1.9, 'duel'), rd = reach(D, 1.9); assert.ok(rd > AP.HEAD_R && rd < AP.HEAD_R + 0.18, `競り合いは触れる少し手前 ${rd.toFixed(2)}m`);
+  // 跳ぶ形: 踏み切る前に沈む・触るときがいちばん高い・着地して元に戻る・値は有限で範囲内
+  const A = plan(2.0), y0 = airVals(A, 0.03).y, yc = airVals(A, A.tl).y;
+  assert.ok(y0 < 0 && Math.abs(yc - A.J) < 0.01 && airVals(A, A.tl + 0.05).y <= yc + 1e-9 && airVals(A, A.dur).y === 0 && airVals(A, A.tl).air > 0.9, `沈む ${y0.toFixed(2)}・触るとき ${yc.toFixed(2)}（${A.J.toFixed(2)}）・戻る`);
+  for (const h of [1.0, 1.3, 1.5, 1.9, 2.0, 2.4]) for (const role of ['hit', 'duel', 'rival', 'trap']) { const B = plan(h, role, 0.9); for (let t = 0; t <= B.dur + 0.1; t += 0.02) { const q = airVals(B, t); assert.ok(Object.values(q).every(Number.isFinite) && q.y <= AP.JUMP_MAX + 1e-9 && Math.abs(q.lean) <= AP.LEAN_MAX + 1e-9 && Math.abs(q.shift) <= AP.SHIFT_MAX + 1e-9, `値が範囲内 ${h} ${role}`); } }
+  // 触る向き: 来る球が頭へ向かって来て、出ていく球は離れる側（選手の側に近い）
+  const th = hitDir(0, 0.2, [-10, 0, 0], [0, 0, 10]), nx = Math.cos(th), nz = Math.sin(th); // 球は −x へ来て +z へ出ていく。選手は +x の側
+  assert.ok(-10 * nx > 0 && -10 * nz > 0, `来る球は頭へ向かい・出ていく球は頭から離れる向き（${(th * 180 / Math.PI).toFixed(0)}°）`);
+  return `2.0m で跳ぶ ${J20.toFixed(2)}m・触るときの頭と球 ${reach(plan(1.9), 1.9).toFixed(2)}m・競った相手 ${rr.toFixed(2)}m`;
+});
+
+await test('ballview_air: 胸・頭で受ける球（見た目だけ）— 体の当たる所へ運んでから落とす・瞬間移動しない・体（頭）の中を通らない・足元へ落ちる・ずれは 0.8m まで', () => {
+  // 合成の場面: 選手3（向き +x）へ、球が +x の側から 10m/s で胸（頭）の高さに飛んでくる。0.9m で受け、エンジンは球を足元（0.45m 前）へ置く
+  const run = (part) => {
+    const bv = createBallView({ HL, HW, BALL_R }), team = (i) => (i < 11 ? 0 : 1), dt = DT / 3;
+    const pl = Array.from({ length: 22 }, (_, i) => ({ x: -30 + i, z: 20, h: 0, spd: 0, vx: 0, vz: 0, ph: 0 })), P = pl[3];
+    Object.assign(P, { x: 0, z: 0, h: 0 });
+    const hh = part === 'head' ? 1.9 : 1.25, c = part === 'head' ? [0, 0, 1.78, AP.HEAD_R] : [0.04, 0, 1.2, 0.33]; // 部分の中心（x, z, 高さ）と最小の距離
+    const at = (cx) => [c[0] + cx + c[3] * 0.98, 0, c[2] - 0.1, part === 'head' ? 0.9 : 0.15, c[0] + cx, c[1], c[2], c[3]]; // 当たる所（cx: 体が前へ動いた分）
+    let t = 0, ex = 3, last = null, stepMax = 0, devMax = 0, inMin = 9, reached = -1, landed = -1;
+    const frame = (holder) => { const o = bv.update(ex, 0, holder >= 0 ? BALL_R : hh, holder >= 0 ? 0.45 : ex, 0, holder, pl, team, dt, t, true); if (last && holder >= 0) stepMax = Math.max(stepMax, Math.hypot(o.x - last.x, o.y - last.y, o.h - last.h)); last = { ...o }; t += dt; return o; };
+    while (ex > 0.9) { ex -= 10 * dt; frame(-1); }
+    ex = 0.45; P.rcvAt = at(0); const t0 = t;
+    for (let k = 0; k < 60; k++) { // 1秒
+      if (k > 15) P.rcvAt = at(Math.min(0.3, (k - 15) * 0.02)); // 受けたあと体（頭）が前へ動く
+      const o = frame(3), R = P.rcvAt;
+      if (reached < 0 && Math.hypot(o.x - at(0)[0], o.h - at(0)[2]) < 0.05) reached = t - t0;
+      if (reached >= 0 && k > 8 && o.h > BV.H_KEEP) inMin = Math.min(inMin, Math.hypot(o.x - R[4], o.y - R[5], o.h - R[6]));
+      if (landed < 0 && o.h <= BALL_R + 1e-6) landed = t - t0;
+      devMax = Math.max(devMax, Math.hypot(o.x - 0.45, o.y));
+    }
+    return { reached, landed, stepMax, devMax, inMin, c };
+  };
+  const ch = run('chest'), hd = run('head');
+  for (const [n, r] of [['胸', ch], ['頭', hd]]) {
+    assert.ok(r.reached >= 0 && r.reached < BV.T_HIT + 0.02, `${n}: 当たる所へ ${r.reached.toFixed(2)}秒で着く`);
+    assert.ok(r.stepMax <= BV.VHIT1 * DT / 3 + 0.01, `${n}: 1コマの動き 最大 ${r.stepMax.toFixed(3)}m（瞬間移動しない）`);
+    assert.ok(r.landed > 0 && r.landed < 0.9, `${n}: 足元へ落ちる ${r.landed.toFixed(2)}秒`);
+    assert.ok(r.inMin >= r.c[3] - 0.03, `${n}: 体が前へ動いても中を通らない（部分の中心から最小 ${r.inMin.toFixed(2)}m）`);
+    assert.ok(r.devMax <= BV.MAX_DEV + 0.01, `${n}: エンジンの球からのずれ 最大 ${r.devMax.toFixed(2)}m`);
+  }
+  return `胸 ${ch.reached.toFixed(2)}秒で当たる・${ch.landed.toFixed(2)}秒で足元／頭 ${hd.reached.toFixed(2)}秒・${hd.landed.toFixed(2)}秒`;
 });
 
 await test('hair: 髪から頭がはみ出さない（3D の9髪型×画質3段、2D の9髪型×顔の幅5種）・あごの下と顔の前に回り込まない', () => {

@@ -1,6 +1,6 @@
 import {SchedulePanel} from './schedule.js';
 import {competitionTitle} from './competitionTitle.js';
-import {syncCoach,nextOfficial,shortComp,schoolDisplayName} from '../sim/coach.js';
+import {nextOfficial,shortComp,schoolDisplayName} from '../sim/coach.js';
 import {DEPLOY_TIME} from './deployInfo.js';
 import {todayBreakthrough,acknowledgeBreakthrough} from '../sim/growthTracking.js';
 import {BreakthroughPopup} from './breakthroughPopup.js';
@@ -11,8 +11,8 @@ import {Dashboard} from './dashboard.js';
 import {TacticsScreen} from './tactics.js';
 import {TrainingAnimation} from './trainingPicture.js';
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
-import { newGame } from '../sim/state.js';
-import { advanceDay, needsResponse } from '../sim/advance.js';
+import { needsResponse } from '../sim/advance.js';
+import { createSession, addPlayTime, newSeasonState, openState, changeState, finishMatchState, nextSeasonState, setupState, stepDay, dayAnimation } from '../sim/session.js';
 import { calendar, dateLabel } from '../sim/clock.js';
 import { checkState } from '../sim/check.js';
 import { createStore, GAME_SLOTS, slotLabel } from '../sim/store.js';
@@ -22,16 +22,13 @@ import {squadRatings} from '../sim/playerPresentation.js';
 import {ownPlayers} from '../sim/players.js';
 import { PlayersScreen } from './players.js';
 import { MatchesHub, MatchScreen, MatchSummary } from './matches.js';
-import { saveBaseSetup, completeFriendly, replayInput, officialPlayerStats } from '../sim/friendly.js';
-import { createSeason, dueMatch, opponentId, completeOfficial } from '../sim/competitions.js';
-import { TEST_PROFILE,KANAGAWA_REAL } from '../sim/seasonProfile.js';
+import { replayInput, officialPlayerStats } from '../sim/friendly.js';
+import { dueMatch, opponentId } from '../sim/competitions.js';
 import { TrainingScreen } from './training.js';
-import { menuForDay, individualRestPlayers } from '../sim/training.js';
 import {pendingReports,acknowledgeReport,seasonEnded} from '../sim/seasonReview.js';
 import {ReportScreen,SeasonReviewScreen,playTimeLabel} from './seasonReview.js';
 import {PwaStatus} from './pwa.js';
 import {PlayerLabelLegend,LABEL_HELP_EVENT} from './playerLabel.js';
-import {startNextSeason} from '../sim/seasonTransition.js';
 import {schoolKit,matchKits} from '../data/kits.js';
 import {applyTheme} from './theme.js';
 import {usePreference} from './preferences.js';
@@ -47,6 +44,7 @@ import {makeDemo,finishDemoYear} from '../sim/demo.js';
 const trialValue=new URLSearchParams(location.search).get('trial');
 const TRIAL=['recruiting','year-end','finance'].includes(trialValue)?trialValue:null;
 const store = TRIAL?createStore({open:(_name,version)=>indexedDB.open(`hsf-trial-${TRIAL}`,version)}):createStore();
+const flow = createSession(store);
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
 const NAV = ['ホーム', '選手', '戦術', '試合', '大会', '練習', '行動', '部'];
 const ICONS = ['M3 10 12 3l9 7 M5 9v12h14V9 M10 21v-6h4v6', 'M5 21c0-8 14-8 14 0 M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0', 'M4 4h16v16H4z M4 12h16 M12 4v16', 'M3 5h18v14H3z M12 5v14 M9 12h6', 'M5 3h14v8l-7 5-7-5z M12 16v5 M8 21h8','M12 3 5 20h14z M8 13h8','M4 4h16v16H4z M8 12l3 3 5-6', 'M12 3 4 6v6c0 4 4 8 8 9 4-1 8-5 8-9V6z'];
@@ -60,7 +58,7 @@ function App() {
   const [busy, setBusy] = useState(false), lock = useRef(false);
   const [slots, setSlots] = useState([]), [saveMs, setSaveMs] = useState(null);
   const [ready, setReady] = useState(false),[saveMode,setSaveMode]=useState('load'),[saveDialogVersion,setSaveDialogVersion]=useState(0);
-  const activeSlot=useRef(null),importedFile=useRef(null);
+  const importedFile=useRef(null);
   const legacy=slots.some(s=>/^auto[01]$/.test(s.id));
   const fileInput = useRef(), dialog = useRef();
   const confirmDialog = useRef(), [question, setQuestion] = useState(null);
@@ -72,7 +70,7 @@ function App() {
   function measure() {
     const now=performance.now(), elapsed=(now-measuredAt.current)/1000;
     measuredAt.current=now;
-    if(current.current && visible.current) current.current.meta.playSec+=elapsed;
+    if(current.current && visible.current) addPlayTime(current.current,elapsed);
   }
 
   function ask(text) {
@@ -122,10 +120,9 @@ function App() {
     catch (e) {  setError(e.message || '操作に失敗しました'); return false; }
     finally { lock.current = false; setBusy(false); }
   }
-  async function save(state, target=activeSlot.current) {
-    const start = performance.now();
-    activeSlot.current=await store.save(state,target.id,target.revision??null);
-    setSaveMs(performance.now() - start);
+  async function save(state, target=flow.active) {
+    await flow.save(state,target);
+    setSaveMs(flow.saveMs);
     await refresh();
   }
   useEffect(() => {
@@ -143,13 +140,13 @@ function App() {
     await perform(async () => {
       if(TRIAL)setMessage('動作確認用のデータを準備中…');
       const seed=crypto.getRandomValues(new Uint32Array(1))[0];
-      const state = TRIAL?await makeDemo(TRIAL,seed,()=>new Promise(resolve=>setTimeout(resolve,0))):createSeason(newGame(seed,start),KANAGAWA_REAL);
+      const state = TRIAL?await makeDemo(TRIAL,seed,()=>new Promise(resolve=>setTimeout(resolve,0))):newSeasonState(seed,start);
       state.meta.createdAt = Date.now();
       await openGame(state,target,'新しいシーズンを始めました');
     });
   }
   async function openGame(state,target,notice) {
-    const synced=syncCoach(state);
+    const synced=openState(state);
     await save(synced,target);
     display(synced);setPage('ホーム');setActionPlayer(null);setNewsId(null);setSummaryId(null);setChosenFixture(null);setReviewOpen(false);
     dialog.current.close();settings.current.close();setMessage(notice);
@@ -196,18 +193,15 @@ function App() {
     setNewsId(null);
     return perform(async()=>{
       do {
-        const before=syncCoach(current.current), result=advanceDay(before,{force});
+        const result=stepDay(current.current,{force});
         if(!result.advanced){if(!press)setError(result.reason);break;}
-        result.state=syncCoach(result.state);
         await save(result.state);
         if(!force&&!press){
-          const plan=menuForDay(before,before.clock.day);
-          const restCount=individualRestPlayers(before,plan).length;
-          const changes=result.state.inbox.filter(e=>e.kind==='growth'&&e.day===result.state.clock.day).flatMap(e=>e.params.changes);
+          const shown=dayAnimation(result.before,result.state);
           await new Promise(resolve=>{
             const dismiss=()=>{clearTimeout(timer);resolve();};
             const timer=setTimeout(dismiss,3200);
-            setAnimation({day:before.clock.day,plan,restCount,changes,dismiss});
+            setAnimation({...shown,dismiss});
           });
         }
         display(result.state);setAnimation(null);
@@ -235,19 +229,19 @@ function App() {
     importedFile.current=file;
     saves('import');
   }
-  async function title() {  await perform(async()=>{await save(current.current);display(null);activeSlot.current=null;settings.current?.close();setMessage('');setError('');}); }
+  async function title() {  await perform(async()=>{await save(current.current);display(null);flow.clearActive();settings.current?.close();setMessage('');setError('');}); }
   function saves(mode='load') { setSaveMode(mode);setSaveDialogVersion(n=>n+1);setError('');setMessage('');refresh().catch(e=>setError(e.message));if(!dialog.current.open)dialog.current.showModal(); }
   async function saveSetup(setup) {
-    return perform(async () => { const state = saveBaseSetup(current.current, setup); state.archive.records[`setup:${calendar(state.clock.day).season}`]={day:state.clock.day}; await save(state); display(state); });
+    return perform(async () => { const state = setupState(current.current, setup); await save(state); display(state); });
   }
   async function changeTraining(action) {
-     return perform(async()=>{const state=syncCoach(action(current.current));await save(state);display(state);});
+     return perform(async()=>{const state=changeState(current.current,action);await save(state);display(state);});
   }
   async function nextSeason() {
 
     if(!await ask('今季の記録を残し、3年生の卒業・在校生の進級・新入生12人の入部を行って翌年度へ進みます。進めますか？'))return;
     await perform(async()=>{
-      const next=syncCoach(startNextSeason(current.current));
+      const next=nextSeasonState(current.current);
       await save(next);display(next);setReviewOpen(false);setPage('ホーム');setMessage('卒業・入部を保存して翌年度を始めました');
     });
   }
@@ -275,7 +269,7 @@ function App() {
     lock.current=true;setBusy(true);
     try {
       measure();
-      const state = syncCoach(match.session.official ? completeOfficial(current.current, match.session, result) : completeFriendly(current.current, match.session, result));
+      const state = finishMatchState(current.current, match.session, result);
       await save(state); display(state); setMessage(match.session.official ? '公式戦の結果を保存し、大会へ反映しました' : '練習試合の結果を保存しました');
     }finally{lock.current=false;setBusy(false);}
   }
@@ -329,7 +323,7 @@ function App() {
     ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} restCount=${animation.restCount} nextOfficial=${nextOfficialLabel} state=${game} changes=${animation.changes} onDismiss=${animation.dismiss}/>`:null}
     ${summaryId&&game?.matches[summaryId]?.res?html`<${MatchSummary} state=${game} record=${game.matches[summaryId]} colors=${game.matches[summaryId].own?replayColors(game,game.matches[summaryId]):null} onClose=${()=>setSummaryId(null)}/>`:null}
     <dialog ref=${settings} aria-label="設定"><div class="dialog-heading"><h2>設定</h2><button onClick=${()=>settings.current.close()}>閉じる</button></div>
-      ${game?html`<p>${slotLabel(activeSlot.current.id)}に自動保存 · プレイ時間 ${playTimeLabel(game.meta.playSec)}</p><div class="actions"><button disabled=${busy} onClick=${()=>saves()}>セーブスロット</button><button disabled=${busy} onClick=${title}>タイトルへ戻る</button></div>`:null}
+      ${game?html`<p>${slotLabel(flow.active.id)}に自動保存 · プレイ時間 ${playTimeLabel(game.meta.playSec)}</p><div class="actions"><button disabled=${busy} onClick=${()=>saves()}>セーブスロット</button><button disabled=${busy} onClick=${title}>タイトルへ戻る</button></div>`:null}
       <${PwaStatus} busy=${busy} playing=${!!match} onSave=${()=>perform(async()=>{if(current.current)await save(current.current);})}/>
       <label class="muted"><input type="checkbox" checked=${kitTheme} onChange=${e=>setKitTheme(e.target.checked)}/> 画面の色を校のユニフォーム色に合わせる</label>
       <label class="muted"><input type="checkbox" checked=${resultAnim} onChange=${e=>setResultAnim(e.target.checked)}/> 公式戦の終了直後に勝利・敗退の演出を出す</label>
@@ -341,7 +335,7 @@ function App() {
     </dialog>
     <dialog ref=${dialog} aria-label="セーブスロット">
       <div class="dialog-heading"><h2>${{new:'新しく始める',load:'セーブスロット',legacy:'旧自動セーブを引き継ぐ',import:'セーブファイルを取り込む'}[saveMode]}</h2><button onClick=${()=>dialog.current.close()}>閉じる</button></div>
-      <${GameSlots} key=${saveDialogVersion} entries=${slots} mode=${saveMode} active=${activeSlot.current?.id} busy=${busy} trial=${TRIAL} onChoose=${selectSlot}/>
+      <${GameSlots} key=${saveDialogVersion} entries=${slots} mode=${saveMode} active=${flow.active?.id} busy=${busy} trial=${TRIAL} onChoose=${selectSlot}/>
       ${saveMode==='load'?html`<div class="actions">${legacy?html`<button disabled=${busy} onClick=${()=>saves('legacy')}>旧自動セーブを引き継ぐ</button>`:null}<button disabled=${busy||!game} onClick=${download}>ファイルへ書き出す</button><button disabled=${busy} onClick=${()=>fileInput.current.click()}>ファイルを読み込む</button></div>`:null}
       <p role="status" class=${error?'error':'notice'}>${error||message}</p>
     </dialog>

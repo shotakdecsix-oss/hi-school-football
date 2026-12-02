@@ -35,6 +35,7 @@ import { buildZones, roleZones } from './zones.js';
 // rules は大会ごとの規定（data/rules.js。省略 = リーグ戦の90分）。
 // changes = [ { t, k, type: 'sub', slot, bench } ... ]: t(tick)以降の最初の中断（ボールが出た・ゴールのあと）かハーフタイムで、
 // チームkのスロット slot の選手を bench 番目の控えに替える。規定の人数・回数を超える交代、出場済みの控えは実行されない（記録の最後が 0）。
+//   { t, k, type: 'instr', slot, instr }: t(tick)からチームkのスロット slot の個人指示を instr（players[s].instr と同じ形。省略・null = 指示なし）に替える。setInstr が足す。交代で入った選手は、その控えの instr から始まる。
 //   { t, k, type: 'tac', tactics }: t(tick)からチームkのチーム指示を tactics に替える（試合中の指示変更）。setTactics が、いまの tick で m.input.changes に足す。
 // teams[k].zones = { att: [3局面][10人の升], def: [...] }: そのチームの領域の表を、陣形の表（data/zones.js）の代わりに使う（ゾーン編集用。省略 = 陣形の表）。入力 zones: 0 は従来の持ち場の式。
 // teams[k].zones10 = { 持ち場番号: {att, zones と同じ形} }（v34）: その持ち場の選手が退場して10人になったときの領域の表（省略 = 陣形の表を、近い味方2人が引き継ぐ形に自動で組み替える）
@@ -103,6 +104,7 @@ export function createMatch(inp) {
     tac: [tacParams(input.teams[0].tactics), tacParams(input.teams[1].tactics)], // チーム指示から作った数値（engine/tactic.js）
     changes: sortedChanges(input.changes, 'sub'), // 交代（t の順。入力から決まる値）
     tchg: sortedChanges(input.changes, 'tac'), // 試合中の指示変更（t の順。入力から決まる値）
+    pchg: sortedChanges(input.changes, 'instr'), // 試合中の個人指示の変更（t の順。入力から決まる値。状態は持たず、m.t とログの交代から毎回決まる）
     ichg: sortedChanges(input.changes, 'injsub'), // 負傷交代の手動の決定（v41。t の順。入力から決まる値）
     zchg: [], // 試合中の領域の表の変更（v39。t の順に、作った表を持つ。入力から決まる値）
     nb: new Int8Array(NP * 3).fill(-1), nw: new Float64Array(NP * 3), // 陣形上の隣（持ち場が近い3人）とその重み
@@ -161,6 +163,7 @@ export function createMatch(inp) {
   resetTouches(N);
   N[I.HALF] = 1;
   for (const c of m.ichg) if (!(c.k === 0 || c.k === 1) || !Number.isInteger(c.slot) || c.slot < 0 || c.slot > 10 || !Number.isInteger(c.bench) || c.bench < 0) throw new Error('injsub は { t, k, slot, bench }: ' + JSON.stringify(c));
+  for (const c of m.pchg) { if (!(c.k === 0 || c.k === 1) || !Number.isInteger(c.slot) || c.slot < 0 || c.slot > 10) throw new Error('instr は { t, k, slot, instr }: ' + JSON.stringify(c)); instrInput(c.instr); }
   m.zchg = sortedChanges(input.changes, 'zones').map((c) => zoneChange(m, c)); // 領域の表の変更（不正な入力はここで例外）
   placeKickoff(m, 0);
   return m;
@@ -269,17 +272,46 @@ function applyPlayerInput(m, i, pl) {
   m.trt[i] = bits;
   if (pl.inj !== undefined && !(pl.inj >= 0 && pl.inj <= 100)) throw new Error('inj は 0〜100（怪我のしやすさ）: ' + pl.inj);
   m.inj[i] = pl.inj === undefined ? 50 : pl.inj;
-  const o = m.ins, q = i * 4; o[q] = o[q + 1] = o[q + 2] = o[q + 3] = 0;
-  if (pl.instr !== undefined) {
-    const s = pl.instr, key = ['stay', 'shoot', 'free'];
-    for (let u = 0; u < 3; u++) { const v = s[key[u]] === undefined ? 0 : s[key[u]]; if (!(v >= -1 && v <= 1)) throw new Error('instr.' + key[u] + ' は -1〜+1: ' + v); o[q + u] = v; }
-    const mk = s.mark === undefined ? 0 : s.mark;
-    if (!Number.isInteger(mk) || mk < 0 || mk > 10) throw new Error('instr.mark は 0（なし）〜10（相手の持ち場番号）: ' + mk);
-    o[q + 3] = mk;
-  }
+  putInstr(m, i, pl.instr);
   const A = i * NAB; // 特性による能力の上乗せ（実効値に足す。判断の見込みと実行が同じ値を使う）
   if (bits & TRAIT_BIT.long_feed) { m.ab[A + AB.LNG] += K_TR_LF; if (m.slot[i] === 0) m.ab[A + AB.GKD] += K_TR_LF; }
   if (bits & TRAIT_BIT.free_kick) m.ab[A + AB.SET] += K_TR_FK;
+}
+
+// 個人指示 { stay, shoot, free, mark } を [stay, shoot, free, mark] の数値にする（省略・null = 0）。不正な値は例外
+function instrInput(s) {
+  const o = [0, 0, 0, 0];
+  if (s === undefined || s === null) return o;
+  const key = ['stay', 'shoot', 'free'];
+  for (let u = 0; u < 3; u++) { const v = s[key[u]] === undefined ? 0 : s[key[u]]; if (!(v >= -1 && v <= 1)) throw new Error('instr.' + key[u] + ' は -1〜+1: ' + v); o[u] = v; }
+  const mk = s.mark === undefined ? 0 : s.mark;
+  if (!Number.isInteger(mk) || mk < 0 || mk > 10) throw new Error('instr.mark は 0（なし）〜10（相手の持ち場番号）: ' + mk);
+  o[3] = mk;
+  return o;
+}
+function putInstr(m, i, s) { const o = instrInput(s); for (let u = 0; u < 4; u++) m.ins[i * 4 + u] = o[u]; }
+
+// チーム k のスロット slot の個人指示を、いまの tick から instr に替える（試合中の指示変更）。入力（m.input.changes）に記録する。
+// 不正な値は例外（状態は変えない）。同じ tick の変更は、足した順に効く。交代で入った選手には引き継がれない。
+export function setInstr(m, k, slot, instr) {
+  if (!(k === 0 || k === 1) || !Number.isInteger(slot) || slot < 0 || slot > 10) throw new Error('instr のチーム・持ち場の指定が不正です');
+  instrInput(instr); // 検査だけ（例外なら何も足さない）
+  const ch = { t: m.t, k, type: 'instr', slot, instr: instr === undefined || instr === null ? null : cloneInput(instr) };
+  m.input.changes.push(ch);
+  let p = 0; while (p < m.pchg.length && m.pchg[p].t <= m.t) p++; // 入力の順で並べ直したときと同じ位置（同じ t の最後）
+  m.pchg.splice(p, 0, ch);
+  putInstr(m, k * 11 + slot, ch.instr);
+}
+// この tick が時刻の個人指示の変更を効かせる（毎 tick の最初。同じ値の入れ直しなので、setInstr で入れ済みでも同じ）。交代はこのあとの処理なので、同じ tick の交代が上書きする
+function applyInstr(m) {
+  const c = m.pchg; for (let u = 0; u < c.length; u++) if (c[u].t === m.t) putInstr(m, c[u].k * 11 + c[u].slot, c[u].instr);
+}
+// 復元のあとに、いまの tick までの個人指示の変更を作り直す。出場者の入力（refreshOccupants）の上に、その持ち場の最後の交代（ログ）より後の変更だけを順に重ねる
+function refreshInstr(m) {
+  if (!m.pchg.length) return;
+  const last = new Int32Array(NP).fill(-1);
+  for (const e of m.log) if (e[1] === EV.SUB && e[5]) last[e[2] * 11 + e[3]] = e[0];
+  for (const c of m.pchg) { const i = c.k * 11 + c.slot; if (c.t <= m.t && c.t > last[i]) putInstr(m, i, c.instr); }
 }
 
 // 戦術浸透（v38）: players[s].fam・bench[b].fam（0〜1。省略 = 1 = 身についている = 従来と同じ）
@@ -674,7 +706,7 @@ export function stepMatch(m) {
   if (ph === PHASE.END) return false;
   if (m.mdOn || FT_ON) applyCond(m);
   if (ph === PHASE.PK) { stepPK(m); parkGone(m); m.t++; return true; }
-  applyTactics(m); applyZones(m);
+  applyTactics(m); applyZones(m); applyInstr(m);
   if (m.ichg.length) for (const c of m.ichg) if (c.t === m.t) applyInjSub(m, c); // 負傷交代の手動の決定（v41）
   think(m);
   movePlayers(m);
@@ -793,6 +825,7 @@ export function restore(m, s) {
   refreshOccupants(m); // 交代があったあとの能力などを作り直す
   refreshTactics(m); // 指示変更があったあとのチーム指示の数値を作り直す
   refreshZones(m); // 領域の表の変更があったあとの表を作り直す
+  refreshInstr(m); // 個人指示の変更があったあとの値を作り直す
   if (m.pOn) refreshFace(m);
 }
 export function snapshotToJSON(s) {

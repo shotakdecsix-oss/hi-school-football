@@ -60,7 +60,7 @@ export function startNextSeason(state) {
   updateStanding(next,year); // 学校の格を、今年度の成績へ寄せる
   const recruited=enrollRecruits(next,year+1),intake=intakeOf(next,'general');
   const general=addPlayers(next,NAME_MATERIALS,next.ownSchool,Array(recruited.roles.length).fill(1),year+1,recruited.roles,0,intake.thr,intake.shift);
-  if(next.meta.schemaVersion>=18)for(const id of general)recordTraitAdmission(next.persons[id],next.clock.day,next.meta.seed);
+  for(const id of general)recordTraitAdmission(next.persons[id],next.clock.day,next.meta.seed);
   const entrants=[...recruited.joined,...general];
   next.schools[next.ownSchool].roster.push(...general);
   for(const id of entrants)initializePlayerTraining(next,next.persons[id]);

@@ -8,7 +8,6 @@ export const RANKS = 'SABCDEFG';
 const r1 = x => Math.round(x * 10) / 10;
 
 export function recordGrowthHistory(state, day = state.clock.day) {
-  if (state.meta.schemaVersion < 17) return;
   const hist = state.archive.growth.hist ??= { players: {}, team: [] }, season = calendar(day).season;
   const all = ownPlayers(state).filter(p => Number.isInteger(p.grade)), rating = squadRatings(all);
   for (const p of all) {

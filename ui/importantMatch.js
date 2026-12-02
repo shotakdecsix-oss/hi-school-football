@@ -11,7 +11,7 @@ export function importantMatchCue(state, fixture) {
   if (left!==0 && left!==1) return null;
   let reward=left===0?'優勝':'決勝進出';
   // 全国大会は選手権優勝校が参加する。日程を過ぎた場合は生成されない。
-  if (left===0 && comp.code==='championship' && state.meta.schemaVersion>=12 && isKnownProfile(comp.profile)) {
+  if (left===0 && comp.code==='championship' && isKnownProfile(comp.profile)) {
     const [month,day]=WINTER_CUPS.national.dates[0];
     if (state.clock.day<=dayFromDate(comp.season+1,month,day) &&
         !seasonCompetitions(state,comp.season).some(c=>c.code==='national')) reward='優勝・全国大会出場';

@@ -21,7 +21,6 @@ export function isBirthday(p,day) {
   return b.month===today.month&&Math.min(b.date,daysInMonth(today.year,b.month))===today.date;
 }
 export function recordBirthdays(state) {
-  if(state.meta.schemaVersion<14)return;
   const day=state.clock.day;
   if(state.inbox.some(e=>e.kind==='birthday'&&e.day===day))return;
   const players=ownPlayers(state).filter(p=>isBirthday(p,day)).map(p=>p.id);

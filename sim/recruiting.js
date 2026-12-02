@@ -128,7 +128,7 @@ export function admissionChance(state,id) {
 export function choosesOwnSchool(player){return player.pers.local+player.pers.coop>=player.pers.amb+50;}
 export function enrollRecruits(state,year){
   const r=state.recruit,invited=r.pool.filter(id=>r.offers[id]==='invited');
-  const joined=invited.filter(id=>state.meta.schemaVersion<12||r.legacyOffers?.includes(id)
+  const joined=invited.filter(id=>r.legacyOffers?.includes(id)
     ?choosesOwnSchool(state.persons[id])
     :randomInt(state.meta.seed,PURPOSE.recruitRoll,id,year,0,99)<admissionChance(state,id));
   const declined=invited.filter(id=>!joined.includes(id)),roles=INTAKE_ROLES.slice();
@@ -138,7 +138,7 @@ export function enrollRecruits(state,year){
     p.play.no=nextShirtNumber(numbers);
     p.life.now={kind:'student',org:state.ownSchool,role:'player'};
     p.life.log.push([year,'admission',{day:state.clock.day,school:state.ownSchool,route:'contact'}]);
-    if(state.meta.schemaVersion>=18){startTraitLearning(p,state.clock.day);recordTraitAdmission(p,state.clock.day,state.meta.seed);}
+    startTraitLearning(p,state.clock.day);recordTraitAdmission(p,state.clock.day,state.meta.seed);
     const at=roles.indexOf(primaryPosition(p));roles.splice(at<0?roles.length-1:at,1);
     state.schools[state.ownSchool].roster.push(id);
   }

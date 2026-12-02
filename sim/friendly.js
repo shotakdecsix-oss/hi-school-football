@@ -174,7 +174,7 @@ export function validateSetup(state, setup, match=false) {
   if (setup.instr !== undefined && (!setup.instr || typeof setup.instr !== 'object' || Object.entries(setup.instr).some(([id, i]) => !state.persons[id] || !validInstr(i)))) throw new Error('個人指示が不正です');
   if (setup.benchPos !== undefined && !normBenchPos(setup.benchPos) && !(Array.isArray(setup.benchPos) && setup.benchPos.length === 7 && setup.benchPos.every(v => !v))) throw new Error('控えのポジションが不正です');
   slotPositions(setup.formation);
-  if(!validZones(setup.zones,state.meta.schemaVersion<9?10:ZONE_ROWS))throw new Error('ゾーン配置が不正です');
+  if(!validZones(setup.zones,ZONE_ROWS))throw new Error('ゾーン配置が不正です');
   const min=match?11:18;
   if (!Array.isArray(setup.selection) || setup.selection.length<min || setup.selection.length>18 || new Set(setup.selection).size!==setup.selection.length ||
       setup.selection.some(id=>state.persons[id]?.school!==state.ownSchool||!state.persons[id]?.play||!isActivePlayer(state.persons[id])||
@@ -213,7 +213,7 @@ export function prepareFriendly(state, setup) {
     inj:50, ab: p.ab.map((a, k) => Math.max(1, Math.min(20, a + (hash4(seed, PURPOSE.opponent, index, k) % 11 - 5) / 10))) });
   const away = { formation: setup.formation, tactics: normTactics(),
     players: home.players.map(opponent), bench: home.bench.map((p, i) => opponent(p, i + 11)) };
-  if(state.meta.schemaVersion>=18)for(const [i,p] of [...away.players,...away.bench].entries()){
+  for(const [i,p] of [...away.players,...away.bench].entries()){
     const traits=opponentTraits(seed,`practice:${id}:${i}`,i<11?positions[i]:i===11?'GK':positions[(i-11)%10+1],p.ab);
     if(traits.length)p.traits=traits;
   }

@@ -64,7 +64,7 @@ export function generateYouthAbility(seed,id,role,grade,important,level='weak',s
   return {ab,pot:Math.round(potential),growth:maturity,development:{ceiling,experience,maturity}};
 }
 export function ensureDevelopment(state,p) {
-  if(state.meta.schemaVersion<17||p.play.development)return;
+  if(p.play.development)return;
   const ceiling=p.play.ab.map((value,i)=>Math.min(200,Math.max(value,p.pot+
     randomInt(state.meta.seed,PURPOSE.youthLegacy,p.id,i,-20,20))));
   p.play.development={ceiling,experience:'legacy',maturity:p.growth};

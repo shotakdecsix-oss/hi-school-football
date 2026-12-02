@@ -11,7 +11,6 @@ export function teamGrowthPoint(state,day=state.clock.day) {
   return {day,ab,overall:average(active,roleScore),count:active.length};
 }
 export function recordTeamGrowth(state,day) {
-  if(state.meta.schemaVersion<16)return;
   const points=state.archive.growth.team??=[];
   const point=teamGrowthPoint(state,day);
   if(points.at(-1)?.day===day)points[points.length-1]=point;
@@ -34,7 +33,7 @@ export function acknowledgeBreakthrough(state,id) {
   return next;
 }
 export function playerBreakthrough(state,p,progress,day) {
-  if(state.meta.schemaVersion<16||p.play.breakthroughDay!==undefined)return null;
+  if(p.play.breakthroughDay!==undefined)return null;
   const trigger=p.play.cond.driveUntil>day?'challenge':progress.weekMinutes>=60?'match':
     progress.points.reduce((sum,n)=>sum+n,0)>=65000?'training':'spontaneous';
   // 活動した週は飛躍しやすく、きっかけが見えない飛躍も低確率で起こる。

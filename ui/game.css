@@ -97,6 +97,18 @@ dialog { width: min(560px, 92vw); max-height: 90dvh; padding: 20px; background: 
 .save-slot input { accent-color:var(--accent); }
 .school-strength-note {grid-column:1/-1;color:var(--text-muted);font-size:var(--font-caption);}
 .save-setup>button { justify-self:end; }
+.save-slot-list {display:grid;gap:5px;}
+dialog:has(.new-game-setup) {width:min(760px,92vw);padding:8px 16px;}
+dialog:has(.new-game-setup) .dialog-heading {padding:0;}
+dialog:has(.new-game-setup)>[role=status]:empty {display:none;}
+.new-game-setup {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px;margin:8px 0 0;}
+.new-game-setup fieldset {min-width:0;align-content:start;}
+.new-game-setup fieldset:first-of-type:has(input:not([type=radio])) {grid-template-columns:repeat(2,minmax(0,1fr));grid-row:span 2;align-self:start;}
+.new-game-setup fieldset:first-of-type label:first-of-type {grid-column:1/-1;}
+.new-game-setup .save-slot-list {max-height:min(240px,calc(90dvh - 140px));overflow:auto;}
+.new-game-setup .save-slot {min-height:34px;background:var(--surface-control);}
+.new-game-setup .save-slot:has(:checked) {background:var(--surface-hover);}
+.new-game-setup>button {grid-column:2;justify-self:stretch;}
 dialog::backdrop { background: #0009; }
 .dialog-heading { display: flex; justify-content: space-between; align-items: center; }
 .dialog-heading h2 { margin: 0; }

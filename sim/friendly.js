@@ -187,6 +187,9 @@ export function saveBaseSetup(state, setup) {
     team: normTactics(setup.tactics), ...(setup.zones?{zones:structuredClone(setup.zones)}:{}), ...(instrOf(setup)?{instr:instrOf(setup)}:{}), setp: {}, ...matchPlanFields(setup), plan: [] };
   next.club.tactics = [tactic, ...next.club.tactics.filter(t => t.id !== id)].slice(0, 3);
   next.club.lineup = { tactic: id, starters: Object.fromEntries(setup.selection.slice(0, 11).map((p, i) => [i, p])), subs: setup.selection.slice(11), ...(normBenchPos(setup.benchPos) ? { benchPos: normBenchPos(setup.benchPos) } : {}) };
+  const previous = state.club.tactics.find(t => t.id === state.club.lineup.tactic)?.shape?.def || '4-4-2';
+  const changed = previous !== setup.formation ? state.clock.day : state.club.lineup.formationChangedDay;
+  if (changed !== undefined) next.club.lineup.formationChangedDay = changed;
   return next;
 }
 export function prepareFriendly(state, setup) {

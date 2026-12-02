@@ -88,10 +88,21 @@ export function recruitRecommendation(state,id){
   const peers=ownPlayers(state).filter(q=>isActivePlayer(q)&&q.grade<=2&&primaryPosition(q)===position);
   const target=peers.length?peers.reduce((sum,q)=>sum+roleScore(q),0)/peers.length:55;
   const estimate=roleScore(p)+randomInt(state.meta.seed,PURPOSE.scoutBand,id,100, -12,12)*(1-observation/100);
-  const fit=estimate-target+(peers.length<=1?8:0);
-  const chance=admissionChance(state,id),score=fit+(chance-50)*.3;
-  return {label:score>=10?'強くおすすめ':score>=0?'おすすめ':'見送りも検討',
-    reason:`${peers.length<=1?position+'の補強候補。':fit>=0?'来季の戦力として期待。':'今の部員も含めて比較したい候補。'}${chance>=60?' 入部の見込みも高めです。':chance<35?' 入部の見込みは低めです。':''}`};
+  const fit=estimate-target,shortOnPlayers=peers.length<=1;
+  const chance=admissionChance(state,id),scoreWithoutDepth=fit+(chance-50)*.3;
+  const score=scoreWithoutDepth+(shortOnPlayers?8:0);
+  const developing='EFG'.includes(highSchoolRank(estimate));
+  const depthRaisedRecommendation=(score>=10&&scoreWithoutDepth<10)||(score>=0&&scoreWithoutDepth<0);
+  let label=score>=0?'おすすめ':'見送りも検討';
+  if(depthRaisedRecommendation)label='補強向き';
+  else if(score>=10&&fit>0&&!developing)label='戦力として期待';
+
+  let reason='今の部員も含めて比較したい候補です。';
+  if(developing)reason='現時点の力は発展途上と見ています。';
+  else if(fit>0)reason=peers.length?'同ポジションの1・2年生の平均を上回る見立てです。':'来季の戦力として期待できる見立てです。';
+  if(shortOnPlayers)reason=`${position}の人数補強を検討できます。${reason}`;
+  reason+=chance>=60?' 入部の見込みも高めです。':chance<35?' 入部の見込みは低めです。':'';
+  return {label,reason};
 }
 // 視察4回（100）で、高校レベル基準のランク（S〜G）が確定する。それまでは null。
 export const scoutRank=(state,id)=>(state.recruit.obs[id]||0)>=100?highSchoolRank(roleScore(state.persons[id])):null;

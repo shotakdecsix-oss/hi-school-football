@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {newGame,SCHEMA_VERSION} from '../state.js';
-import {migrate} from '../migrate.js';
 import {unpackRaw,serialize,deserialize} from '../save.js';
 import {advanceDay} from '../advance.js';
 import {changeDay,changeWeek,menuForDay,savePattern} from '../training.js';
@@ -13,17 +12,6 @@ import {AB} from '../../engine/abil.js';
 import {MatchSession} from '../matchSession.js';
 import {ownPlayers} from '../players.js';
 
-const old=unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v6.json',import.meta.url),'utf8'))), original=structuredClone(old);
-old.club.training.overrides[3]={menu:'shoot',intensity:'hard'};
-old.club.training.patterns=[{name:'旧予定',week:structuredClone(old.club.training.week)}];
-const next=migrate(old);
-assert.equal(next.meta.schemaVersion,SCHEMA_VERSION);
-assert.deepEqual(next.persons,old.persons);assert.deepEqual(next.matches,old.matches);
-for(const e of [...next.club.training.week,...Object.values(next.club.training.overrides),...next.club.training.patterns[0].week])assert.deepEqual(e.pm,{menu:e.menu,intensity:e.intensity});
-assert.deepEqual(next.club.training.progress,old.club.training.progress);assert.deepEqual(next.club.training.baseline,old.club.training.baseline);
-assert.deepEqual(deserialize(serialize(next)),next);assert.deepEqual(checkState(next),[]);
-assert.equal(original.meta.schemaVersion,6);assert.equal(old.meta.schemaVersion,6);
-const initial=newGame(123), pass={menu:'pass',intensity:'normal'},shoot={menu:'shoot',intensity:'normal'};
 for(const p of ownPlayers(initial))p.play.cond.fatigue=40;
 const mixed=changeDay(initial,0,{...pass,pm:shoot}), same=changeDay(initial,0,{...pass,pm:pass});
 assert.equal(menuForDay(mixed,0).menu,'pass');assert.equal(menuForDay(mixed,0).pm.menu,'shoot');

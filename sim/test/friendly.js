@@ -84,7 +84,7 @@ console.log('OK 結果の保存/読込/再生・壊れた入力拒否・二重�
 
   const partial = pack(loaded);
   delete partial.world.persons[member.id].play.no;
-  assert.equal(unpack(partial).persons[member.id].play.no, 1);
+  assert.throws(() => unpack(partial), /部員情報が不正/);
   const old = structuredClone(recorded);
   delete old.own.input.lineups[0].players[0].no;
   delete old.own.input.lineups[0].bench[0].no;

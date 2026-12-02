@@ -11,13 +11,7 @@ import {baseSetup} from '../friendly.js';
 import {serialize,deserialize,unpack} from '../save.js';
 import {graduateCareer} from '../generation.js';
 
-const raw=JSON.parse(await readFile(new URL('../fixtures/v16.json',import.meta.url),'utf8'));
-const up=unpack(raw);
-assert.equal(up.meta.schemaVersion,SCHEMA_VERSION);
-assert.deepEqual(up.persons,raw.world.persons);
-assert.deepEqual(up.matches,raw.world.matches);
-assert.deepEqual(up.schools,{...raw.world.schools,[up.ownSchool]:{...raw.world.schools[up.ownSchool],facility:up.schools[up.ownSchool].facility}});
-const oldPlayer=ownPlayers(up)[0],before=oldPlayer.play.ab.slice();
+const up=newGame(5),oldPlayer=ownPlayers(up)[0],before=oldPlayer.play.ab.slice();
 ensureDevelopment(up,oldPlayer);
 assert.deepEqual(oldPlayer.play.ab,before);
 assert.ok(oldPlayer.play.development.ceiling.every((v,i)=>v>=before[i]));

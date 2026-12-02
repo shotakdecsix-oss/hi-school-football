@@ -8,7 +8,6 @@ import { ownPlayers } from '../players.js';
 import { AB } from '../../engine/abil.js';
 import { checkState } from '../check.js';
 import { serialize,deserialize,unpackRaw } from '../save.js';
-import { migrate } from '../migrate.js';
 import { changeWeek,changeDay,changeRestThreshold,individualRestPlayers,savePattern,loadPattern,menuForDay,processTrainingDay,recordTrainingMatch,markGrowthRead } from '../training.js';
 import { engineAbilities,prepareFriendly,baseSetup,automaticLineup,matchRecord,officialPlayerStats } from '../friendly.js';
 import {readReports} from './reportHelpers.js';
@@ -70,12 +69,6 @@ const heavilyTired=structuredClone(prescribed);
 for(const p of ownPlayers(heavilyTired))p.play.cond.fatigue=50;
 assert.equal(menuForDay(heavilyTired,1).menu,'rest');
 assert.deepEqual(individualRestPlayers(heavilyTired,menuForDay(heavilyTired,1)),[]);
-const oldPlan=unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v10.json',import.meta.url),'utf8')));
-const newPlan=deserialize(serialize(migrate(oldPlan)));
-assert.deepEqual(newPlan.club.training,{...oldPlan.club.training,restThreshold:null});
-assert.deepEqual(newPlan.persons,oldPlan.persons);
-assert.equal(menuForDay(newPlan,0).intensity,'normal');
-assert.equal(menuForDay(newPlan,0).pm.intensity,'hard');
 console.log('OK v10予定保持・強度指定の往復・境界以上だけ個別休養・全体疲労で指定より回復優先');
 
 const first=days(changeWeek(initial,week('pass')),5);
@@ -126,13 +119,6 @@ assert.ok(Object.values(played.club.training.progress).every(p=>p.dayMinutes<=90
 assert.deepEqual(checkState(played),[]);
 console.log('OK 交代前後の出場分・得点/アシスト・出場者の疲労/経験・未出場は加算せず・経験上限');
 
-const fixture=JSON.parse(await readFile(new URL('../fixtures/v3.json',import.meta.url),'utf8'));
-const old=unpackRaw(fixture);old.clock.day=120;
-const migrated=migrate(old);
-assert.equal(migrated.meta.schemaVersion,SCHEMA_VERSION);assert.equal(old.meta.schemaVersion,3);
-assert.equal(migrated.clock.day,120);assert.equal(migrated.club.training.startedDay,120);
-assert.deepEqual(migrated.persons,old.persons);assert.deepEqual(migrated.matches,old.matches);assert.deepEqual(migrated.comps,old.comps);
-assert.deepEqual(checkState(migrated),[]);assert.deepEqual(migrate(migrated),migrated);
 const corrupt=structuredClone(first);corrupt.club.training.week[0].menu='unknown';
 assert.throws(()=>deserialize(serialize(corrupt)));
 const badReport=structuredClone(first);badReport.inbox[0].params.changes=null;

@@ -17,7 +17,7 @@ import { calendar, dateLabel } from '../sim/clock.js';
 import { checkState } from '../sim/check.js';
 import { createStore, GAME_SLOTS, slotLabel } from '../sim/store.js';
 import {GameSlots} from './startGame.js';
-import { exportSave, readSaveFile } from '../sim/save.js';
+import { exportSave, exportBundle, readSaveFile, statesOf } from '../sim/save.js';
 import {squadRatings} from '../sim/playerPresentation.js';
 import {ownPlayers} from '../sim/players.js';
 import { PlayersScreen } from './players.js';
@@ -59,7 +59,6 @@ function App() {
   const [slots, setSlots] = useState([]), [saveMs, setSaveMs] = useState(null);
   const [ready, setReady] = useState(false),[saveMode,setSaveMode]=useState('load'),[saveDialogVersion,setSaveDialogVersion]=useState(0);
   const importedFile=useRef(null);
-  const legacy=slots.some(s=>/^auto[01]$/.test(s.id));
   const fileInput = useRef(), dialog = useRef();
   const confirmDialog = useRef(), [question, setQuestion] = useState(null);
   const settings=useRef(),[animation,setAnimation]=useState(null);
@@ -156,13 +155,10 @@ function App() {
     if(saveMode==='new')return startNew(target,start);
     await perform(async()=>{
       if(saveMode==='import'){
-        const state=await store.loadData(await readSaveFile(importedFile.current));
-        await openGame(state,target,'ファイルから再開しました');
-      }else if(saveMode==='legacy'){
-        const result=await store.latest();
-        await openGame(result.state,target,result.recovered?'旧自動セーブの予備から復旧しました':'旧自動セーブを引き継ぎました');
+        await openGame(statesOf(importedFile.current)[0].state,target,'ファイルから再開しました');
       }else{
-        await openGame(await store.load(target.id),target,'保存した日から再開しました');
+        const result=await store.load(target.id);
+        await openGame(result.state,target,result.recovered?`保存を読めなかったため、前の日（${dateLabel(result.day)}）の保存から再開しました`:'保存した日から再開しました');
       }
     });
   }
@@ -223,11 +219,32 @@ function App() {
     });
   }
   async function importFile(e) {
-
     const file = e.currentTarget.files[0]; e.currentTarget.value = '';
     if (!file) return;
-    importedFile.current=file;
-    saves('import');
+    await perform(async () => {
+      const data = await readSaveFile(file), states = statesOf(data);
+      if (states.length === 1 && states[0].id === null) { importedFile.current = data; saves('import'); return; }
+      const targets = states.map(x => x.id).filter(id => GAME_SLOTS.includes(id));
+      if (targets.length !== states.length) throw new Error('一括セーブにスロット以外の枠が含まれています');
+      const used = entries => targets.filter(id => entries.find(s => s.id === id));
+      if (used(await store.list()).length && !await ask(`${used(await store.list()).map(slotLabel).join('・')}の保存データを上書きして、${targets.length}件を取り込みますか？`)) return;
+      for (const { id, state } of states) await store.save(state, id);
+      await refresh(); setMessage(`${targets.length}件のスロットを取り込みました`);
+    });
+  }
+  async function removeSlot(entry) {
+    if (!await ask(`${slotLabel(entry.id)}の保存データ（${entry.unusable ? `版 ${entry.schema || '不明'}` : '使えるセーブ'}）を削除します。元に戻せません。削除しますか？`)) return;
+    await perform(async () => { await store.remove(entry.id); await refresh(); });
+  }
+  async function downloadAll() {
+    await perform(async () => {
+      const slots = await store.exportAll();
+      if (!slots.length) throw new Error('書き出せるスロットがありません');
+      const url = URL.createObjectURL(await exportBundle(slots)), link = document.createElement('a');
+      link.href = url; link.download = `高校サッカー監督_全スロット.json.gz`; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setMessage(`${slots.length}件のスロットを書き出しました`);
+    });
   }
   async function title() {  await perform(async()=>{await save(current.current);display(null);flow.clearActive();settings.current?.close();setMessage('');setError('');}); }
   function saves(mode='load') { setSaveMode(mode);setSaveDialogVersion(n=>n+1);setError('');setMessage('');refresh().catch(e=>setError(e.message));if(!dialog.current.open)dialog.current.showModal(); }
@@ -298,7 +315,7 @@ function App() {
   }
   const titleActions=game?null:html`<div class="title-actions" role="group" aria-label="ゲーム開始">
           <button class="primary" disabled=${busy || !ready} onClick=${()=>saves('new')}>${TRIAL?'確認用データで始める':'新しく始める'}</button>
-          <button disabled=${busy || !ready || !(legacy||slots.some(s=>GAME_SLOTS.includes(s.id)))} onClick=${()=>saves()}>続きから</button>
+          <button disabled=${busy || !ready || !slots.some(s=>GAME_SLOTS.includes(s.id)&&!s.unusable)} onClick=${()=>saves()}>続きから</button>
           <button disabled=${busy} onClick=${() => fileInput.current.click()}>ファイルを読み込む</button>
           <p role="status" class=${error ? 'error' : 'notice'}>${error || message || (!ready ? '保存データを確認中…' : '')}</p>
     </div>`;
@@ -334,9 +351,9 @@ function App() {
       ${DEBUG&&game?html`<section class="debug"><h3>開発用</h3><p>保存：${saveMs?.toFixed(1)||'未計測'} ms</p><button disabled=${busy} onClick=${()=>setMessage(checkState(game).join('、')||'整合性チェック：問題なし')}>整合性チェック</button><button disabled=${busy} onClick=${()=>advance(true)}>強制進行</button><p>${message}</p></section>`:null}
     </dialog>
     <dialog ref=${dialog} aria-label="セーブスロット">
-      <div class="dialog-heading"><h2>${{new:'新しく始める',load:'セーブスロット',legacy:'旧自動セーブを引き継ぐ',import:'セーブファイルを取り込む'}[saveMode]}</h2><button onClick=${()=>dialog.current.close()}>閉じる</button></div>
-      <${GameSlots} key=${saveDialogVersion} entries=${slots} mode=${saveMode} active=${flow.active?.id} busy=${busy} trial=${TRIAL} onChoose=${selectSlot}/>
-      ${saveMode==='load'?html`<div class="actions">${legacy?html`<button disabled=${busy} onClick=${()=>saves('legacy')}>旧自動セーブを引き継ぐ</button>`:null}<button disabled=${busy||!game} onClick=${download}>ファイルへ書き出す</button><button disabled=${busy} onClick=${()=>fileInput.current.click()}>ファイルを読み込む</button></div>`:null}
+      <div class="dialog-heading"><h2>${{new:'新しく始める',load:'セーブスロット',import:'セーブファイルを取り込む'}[saveMode]}</h2><button onClick=${()=>dialog.current.close()}>閉じる</button></div>
+      <${GameSlots} key=${saveDialogVersion} entries=${slots} mode=${saveMode} active=${flow.active?.id} busy=${busy} trial=${TRIAL} onChoose=${selectSlot} onRemove=${removeSlot}/>
+      ${saveMode==='load'?html`<div class="actions"><button disabled=${busy||!game} onClick=${download}>ファイルへ書き出す</button><button disabled=${busy} onClick=${downloadAll}>全スロットを書き出す</button><button disabled=${busy} onClick=${()=>fileInput.current.click()}>ファイルを読み込む</button></div>`:null}
       <p role="status" class=${error?'error':'notice'}>${error||message}</p>
     </dialog>
     <dialog ref=${confirmDialog} aria-label="操作の確認" onCancel=${e => { e.preventDefault(); answer(false); }}>

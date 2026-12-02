@@ -148,7 +148,7 @@ export function createStore(factory = globalThis.indexedDB) {
   }
   async function loadSide(rec, key) {
     const { world, archive } = await readSide(rec.id, key, rec.revs[key]);
-    if (!world) throw new Error('保存データがありません');
+    if (!world?.meta || !world.world) throw new Error('保存データがありません');
     checkSchema(world.meta.schemaVersion);
     return assertState(joinState({ meta: world.meta, world: world.world, archive: await decompress(archive) }));
   }
@@ -159,7 +159,7 @@ export function createStore(factory = globalThis.indexedDB) {
     if (rec.layout !== LAYOUT) throw new SaveVersionError(await legacySchema(rec));
     try { return { state: await loadSide(rec, rec.cur), recovered: false }; }
     catch (error) {
-      if (error instanceof SaveVersionError || !rec.revs[other(rec.cur)]) throw error;
+      if (error instanceof SaveVersionError || rec.revs[other(rec.cur)] === undefined) throw error;
       return { state: await loadSide(rec, other(rec.cur)), recovered: true, day: rec.days[other(rec.cur)] };
     }
   }

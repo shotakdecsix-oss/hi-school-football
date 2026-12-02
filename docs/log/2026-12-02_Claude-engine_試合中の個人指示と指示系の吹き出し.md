@@ -1,6 +1,6 @@
 # 作業メモ: 2026-12-02 Claude-engine 試合中の個人指示の変更と指示系の吹き出し
 
-- 状態: 作業中（テスト・PR の結果は末尾に追記）
+- 状態: 完了（PR #214 を main にマージ。Vercel 成功）
 - 担当範囲: `engine/match.js`・`engine/brain.js`・`engine/cue.js`・`data/cues.js`・`sim/matchSession.js`（`instr` の呼び出しだけ）・`tools/`・`docs/log`
 - ブランチ: `ai/claude-engine-instr`
 - 依頼元: `docs/log/2026-12-02_Claude-success_エンジンへの依頼_試合中の個人指示と吹き出し.md` の ②③（SHO 決定: ①新特性・④B29 は今回やらない）
@@ -40,3 +40,8 @@
 
 ## 未解決・SHO への相談
 - 吹き出しの回数は間隔の上限に近い（条件が緩め）。もっと絞るなら条件を厳しくする（例: 得点に近い場面だけ）。サクセスの遊び心地を見て決めたい。
+
+## 結果（完了）
+- `npm test` フル: golden 一致・全件通過（吹き出しの試験の指示の組み合わせだけ直して再実行し通過）。`node sim/test/run.js`: PASS（9グループ）。`node tools/freeze.js 40`: 20秒超の固まり 0。
+- PR #214 の CI（test）成功・マージ直前に main が進んでいないことを確認。マージ後の Vercel 成功。本番反映あり（結果は変わらない）。
+- 未確認: 実機（スマホ）での動作。①新特性・④B29 は未着手（SHO 決定）。

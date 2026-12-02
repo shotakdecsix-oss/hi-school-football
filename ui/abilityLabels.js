@@ -4,3 +4,11 @@ export const ABILITY_LABELS = {
   SPD: 'スピード', ACC: '加速', AGI: '敏捷性', STM: 'スタミナ', STR: '筋力', JMP: 'ジャンプ', BAL: 'バランス',
   GKR: '反応', GKC: 'キャッチング', GK1: '1対1', GKH: 'ハイボール処理', GKD: '配球'
 };
+
+// 能力の表示は 20 段階。小数で表示する画面も整数に丸めて同じ境界を使う。
+export function abilityValueClass(value) {
+  const level = Math.round(value);
+  if (level >= 14) return 'ability-value ability-value-good';
+  if (level <= 6) return 'ability-value ability-value-caution';
+  return 'ability-value';
+}

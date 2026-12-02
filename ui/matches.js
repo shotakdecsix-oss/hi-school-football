@@ -80,7 +80,7 @@ export function MatchSummary({state,record,colors,onClose}) {
   const appearances=played?[...input.teams[0].players,...input.teams[0].bench].filter(p=>played.get(p.id)?.apps):[];
   const names = [schoolDisplayName(state, record.home), schoolDisplayName(state, record.away)];
   const engineNames = record.away===state.ownSchool ? [names[1], names[0]] : names;
-  return html`<dialog ref=${dialog} aria-label="試合サマリ" onCancel=${onClose}>
+  return html`<dialog ref=${dialog} class="match-summary" aria-label="試合サマリ" onCancel=${onClose}>
     <div class="dialog-heading"><h2>試合サマリ</h2><button onClick=${onClose}>閉じる</button></div><${LabelHelpLink}/>
     <p>${dateLabel(record.day)} · ${competitionTitle(state.comps[record.comp].name)}</p>
     <h3 class="fixture-score"><${ResultMark} outcome=${outcome}/> <${NamedScore} names=${engineNames} score=${score} colors=${colors}/></h3>

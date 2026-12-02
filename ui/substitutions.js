@@ -4,7 +4,7 @@ import { slotPositions } from '../sim/friendly.js';
 import { primaryPosition, roleAbilityKeys } from '../sim/players.js';
 import { AB } from '../engine/abil.js';
 import { starsLabel } from '../sim/playerPresentation.js';
-import { ABILITY_LABELS } from './abilityLabels.js';
+import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Portrait } from './portrait.js';
 import { PlayerLabel, LabelHelpLink, formArrow } from './playerLabel.js';
 import { TRAITS } from '../data/traits.js';
@@ -29,7 +29,7 @@ function PlayerCard({ row, person, rating, position, title, onChoose, stats }) {
   if (!row) return html`<section class="sub-player-card"><h3>${title}</h3><p>選べる選手がいません</p></section>`;
   const p = row.player, main = person ? primaryPosition(person) : '―';
   const keys = [...new Set([...roleAbilityKeys(position), 'SPD', 'STM'])];
-  const ability = key => person ? (person.play.ab[AB[key]] / 10).toFixed(1) : Number.isFinite(p.ab?.[AB[key]]) ? p.ab[AB[key]].toFixed(1) : '―';
+  const ability = key => person ? person.play.ab[AB[key]] / 10 : p.ab?.[AB[key]];
   const traits = TRAITS.filter(t => (person?.play.traits || p.traits || []).includes(t.id));
   return html`<section class="sub-player-card">
     <div class="sub-card-title"><h3>${title}</h3><button onClick=${onChoose}>選び直す</button></div>
@@ -38,7 +38,10 @@ function PlayerCard({ row, person, rating, position, title, onChoose, stats }) {
     <dl class="sub-facts"><div><dt>今回の出場</dt><dd>${row.minutes}分</dd></div><div><dt>${position}適性</dt><dd>${person?.play.pos?.[position] ?? p.pos?.[position] ?? '―'}/20</dd></div>
       <div><dt>試合前の疲労</dt><dd>${person ? Math.round(person.play.cond.fatigue) : '―'}/100</dd></div><div><dt>調子</dt><dd>${person ? formArrow(person) : '―'}</dd></div></dl>
     <p class="sub-match-stats">今回 ${row.goals}得点 · ${row.assists}アシスト · ${row.shots}シュート${main === 'GK' ? ` · ${row.saves}セーブ` : ''}</p>
-    <h4>選手の能力 <small>20段階・消耗前</small></h4><dl class="sub-abilities">${keys.map(key => html`<div><dt>${ABILITY_LABELS[key]}</dt><dd>${ability(key)}</dd></div>`)}</dl>
+    <h4>選手の能力 <small>20段階・消耗前</small></h4><dl class="sub-abilities">${keys.map(key => {
+      const value = ability(key);
+      return html`<div><dt>${ABILITY_LABELS[key]}</dt><dd class=${Number.isFinite(value) ? abilityValueClass(value) : null}>${Number.isFinite(value) ? value.toFixed(1) : '―'}</dd></div>`;
+    })}</dl>
     ${traits.length ? html`<details><summary>特性 ${traits.length}件</summary>${traits.map(t => html`<p class="sub-trait"><b>${t.name}</b> ${t.desc}</p>`)}</details>` : null}
     ${stats ? html`<p class="muted">今季公式戦 ${stats.apps ?? 0}試合 · ${stats.min ?? 0}分 · ${stats.g ?? 0}得点 · ${stats.a ?? 0}アシスト</p>` : null}
   </section>`;

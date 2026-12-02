@@ -3,7 +3,7 @@ import { html } from './vendor/preact-htm.js';
 import { SCENES } from '../sim/success/scenes.js';
 import { seasonSummary } from '../sim/success/summary.js';
 import { AB } from '../engine/abil.js';
-import { ABILITY_LABELS } from './abilityLabels.js';
+import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Meter, Table } from './successWeek.js';
 import { STATUS_NAMES, REQUEST_TEXT, PART_NAMES, ability, signed } from './successText.js';
 
@@ -22,7 +22,7 @@ export function Report({ state, report, onNext }) {
     <section class="card"><h3>監督の評価</h3><${Meter} label="評価" value=${report.eval.after} text=${`${report.eval.before} → ${report.eval.after}`}/>
       <ul class="sx-parts">${report.eval.parts ? Object.entries(report.eval.parts).filter(([, v]) => v).map(([k, v]) => html`<li>${PART_NAMES[k]} <b>${signed(v)}</b></li>`) :
         report.eval.after !== report.eval.before ? html`<li>${PART_NAMES.back} <b>${signed(report.eval.after - report.eval.before)}</b></li>` : html`<li>変化なし</li>`}</ul>
-      <h3>成長</h3>${report.gains.length ? html`<ul class="sx-parts">${report.gains.map(([k, a, b]) => html`<li>${abilityName(k)} ${ability(a)} → <b>${ability(b)}</b></li>`)}</ul>` : html`<p class="muted">能力の変化はありません。</p>`}
+      <h3>成長</h3>${report.gains.length ? html`<ul class="sx-parts">${report.gains.map(([k, a, b]) => html`<li>${abilityName(k)} <span class=${abilityValueClass(a / 10)}>${ability(a)}</span> → <b class=${abilityValueClass(b / 10)}>${ability(b)}</b></li>`)}</ul>` : html`<p class="muted">能力の変化はありません。</p>`}
       ${report.learned.map((id) => html`<p class="sx-learned">特性「${SCENES[id].name}」を習得！</p>`)}
       <p>順位 ${report.rank}位</p>
       <div class="sx-next"><button class="primary" onClick=${onNext}>${state.phase === 'seasonEnd' ? 'シーズン総括へ' : '次の週へ'}</button></div></section></div>`;

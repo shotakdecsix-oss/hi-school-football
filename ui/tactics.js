@@ -10,6 +10,7 @@ import {emptyMatchStats} from '../sim/training.js';
 import {orderedPlayers} from '../sim/coach.js';
 import {ZONE_ROWS,ZONE_COLUMNS,region,zoneCoverage} from '../sim/zoneLayout.js';
 import {Radar,radarValues} from './players.js';
+import {abilityValueClass} from './abilityLabels.js';
 import {squadRatings,starsLabel} from '../sim/playerPresentation.js';
 import {fatigueLabel} from './playerMood.js';
 import {Portrait} from './portrait.js';
@@ -100,7 +101,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   const shape=FORMATIONS[formation],points=lineupPoints(shape);
   const links=lineupLinks(formation,selection.slice(0,11),cohesion?.link??[],swapMode?swapFrom:slot);
   const average=starters.length?starters.reduce((sum,id)=>sum+roleScore(state.persons[id]),0)/(starters.length*10):null;
-  const summary=`スタメン ${starters.length}/11${average===null?'':` · 平均 ${average.toFixed(1)}`}`;
+  const summary=html`スタメン ${starters.length}/11${average===null?null:html` · 平均 <span class=${abilityValueClass(average)}>${average.toFixed(1)}</span>`}`;
   const reserves=selection.slice(11).filter(Boolean).length;
 
   function recommend(mode){onChange({...setup,selection:automaticLineup(state,formation,eligible,mode,setup.benchPos)});}

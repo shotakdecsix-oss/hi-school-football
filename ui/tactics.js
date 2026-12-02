@@ -14,7 +14,7 @@ import {abilityValueClass} from './abilityLabels.js';
 import {squadRatings,starsLabel} from '../sim/playerPresentation.js';
 import {fatigueLabel} from './playerMood.js';
 import {Portrait} from './portrait.js';
-import {PlayerLabel,LabelHelpLink,formArrow,playerTypeShort,traitIcons} from './playerLabel.js';
+import {PlayerLabel,LabelHelpLink,formArrow,playerTypeShort,traitIcons,usePlayerTypeReference} from './playerLabel.js';
 import {PersonalInstructions} from './personalInstr.js';
 import {SetPieces} from './matchPlans.js';
 import {FitnessPlanning} from './fitnessPlanning.js';
@@ -41,6 +41,7 @@ export function TacticControls({value,onChange,disabled=false}) {
 const fullName=p=>p.name.join(' ');
 const focusPickerClose=button=>button?.focus({preventScroll:true});
 export function PlayerPin({player,position,selected,onClick,style,stars,role,roleChanged,familiarity=1,compact=false}) {
+  const typeReference = usePlayerTypeReference();
   if(!player)return html`<button class="player-pin vacant" style=${style} aria-pressed=${!!selected} onClick=${onClick} aria-label=${`${position} 空き枠`}><b>${position}</b><small>空き枠</small></button>`;
   const fatigue = player.play.cond.fatigue;
   const pinClass=`player-pin ${selected?'selected':''} ${fatigue>=50?'tired':''}${compact?' pin-wide':''}`;
@@ -48,7 +49,7 @@ export function PlayerPin({player,position,selected,onClick,style,stars,role,rol
   return html`<button class=${pinClass} style=${style} aria-pressed=${!!selected} onClick=${onClick} aria-label=${label}>
     <i class="pin-pos">${position}</i>${role?html`<i class=${`pin-role${roleChanged?' changed':''}`} aria-label=${`役割 ${ROLE_NAME[role]||role}`}>${role}</i>`:null}
     <span class="pin-head"><${Portrait} player=${player} size=${28}/><span class="pin-no"><span class="pin-nog"><b>${player.play.no}</b><small class="pin-grade">${player.grade}年</small></span><small class="pin-stars">${starsLabel(stars)}</small></span></span>
-    <small class=${`pin-name${fullName(player).length>8?' xlong':fullName(player).length>6?' long':''}`}>${fullName(player)}</small><small class="pin-type">${playerTypeShort(player)}</small>
+    <small class=${`pin-name${fullName(player).length>8?' xlong':fullName(player).length>6?' long':''}`}>${fullName(player)}</small><small class="pin-type">${playerTypeShort(player, typeReference)}</small>
     <small class="pin-marks">${traitIcons(player).map(t=>html`<span role="img" aria-label=${`${t.kind==='weapon'?'武器':'特性'} ${t.name}`} title=${`${t.name}：${t.desc}`}>${t.icon}</span>`)}${formArrow(player)}</small>
     <${FamiliarityMeter} value=${familiarity}/>
     <span class="pin-fatigue-row"><span>疲労</span><i class="pin-fatigue"><i style=${{width:`${fatigue}%`}}/></i></span>

@@ -137,7 +137,9 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   }
   const swapStatus=swapFrom===null?'入れ替える1人目の枠をタップ':`${state.persons[selection[swapFrom]]?.name.join(' ')||'空き枠'}（${swapFrom<11?positions[swapFrom]:`控え${swapFrom-10}`}）と入れ替える相手をタップ`;
   const swapGuide=swapMode?html`<p class="lineup-swap-note" role="status">${swapStatus}${swapNote?html`<br/>${swapNote}`:''}</p>`:null;
-  const pitchTools=html`<div class="lineup-pitch-tools"><${LinkLegend}/>${editingStarter&&!compactPitch?html`<button type="button" onClick=${()=>picker.current?.scrollIntoView({block:'start'})}>候補へ ↓</button>`:null}</div>`;
+  const pitchSummary=html`<span class="pitch-corner"><small>${summary}</small><${LabelHelpLink}/></span>`;
+  const pitchTools=html`<div class="lineup-pitch-tools"><${LinkLegend}/>
+    ${compactPitch?pitchSummary:editingStarter?html`<button type="button" onClick=${()=>picker.current?.scrollIntoView({block:'start'})}>候補へ ↓</button>`:null}</div>`;
   return html`<section class=${compactPitch?'lineup-workspace compact-lineup':'lineup-workspace'}>
     <div class="lineup-toolbar">
       <label>フォメ <select aria-label="フォメ" value=${formation} disabled=${busy} onChange=${e=>onChange({...setup,formation:e.currentTarget.value,zones:undefined,zones10:undefined,roles:undefined})}>${Object.keys(FORMATIONS).map(f=>html`<option>${f}</option>`)}</select></label>
@@ -148,7 +150,8 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
       ${bench?html`<small>${summary}</small>`:null}
       <button aria-pressed=${swapMode} disabled=${busy} onClick=${toggleSwap}>${swapMode?'入れ替えを終える':'選手を入れ替える'}</button>
       <button aria-pressed=${bench} onClick=${()=>setBench(!bench)}>${bench?'スタメンへ':`控え ${reserves}/7`}</button>
-      ${bench?html`<${LabelHelpLink}/>`:null}<${FormationFamiliarity} state=${state} setup=${setup}/>
+      ${bench?html`<${LabelHelpLink}/>`:null}
+      ${compactPitch&&swapMode&&!bench?html`<p class="pitch-swap-status" role="status">${swapNote||swapStatus}</p>`:html`<${FormationFamiliarity} state=${state} setup=${setup}/>`}
     </div>
     ${!compactPitch||bench?swapGuide:null}
     ${bench?html`<div class="bench-grid">${Array.from({length:7},(_,i)=>{
@@ -156,7 +159,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
       return html`<div class="bench-slot"><select class="bench-pos" aria-label=${`控え${i+1}のポジション`} value=${benchPos[i]||''} disabled=${busy} onChange=${e=>setBenchPos(i,e.currentTarget.value)}><option value="">ポジション指定なし</option>${BENCH_POSITIONS.map(x=>html`<option value=${x}>${x}</option>`)}</select><button aria-pressed=${swapFrom===i+11} onClick=${event=>tap(i+11,event)}>${p?html`<${Portrait} player=${p}/><span class="bench-copy"><${PlayerLabel} player=${p} number=${true}/> <b class="bench-stars">${starsLabel(ratings[p.id].stars)}</b><small>${primaryPosition(p)} · ${p.grade}年 · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100</small><${FamiliarityMeter} value=${familiarity(p.id)}/></span>`:html`<span>控え${i+1} · 空き枠</span>`}</button></div>`;
     })}</div>`:html`${compactPitch?null:pitchTools}
     <div class="lineup-pitch-scroll"><div class="team-pitch" aria-label="スタメンの配置"><div class="pitch-markings"></div><span class="attack-direction">攻める向き →</span>
-      ${compactPitch&&swapMode?html`<p class="pitch-swap-status" role="status">${swapNote||swapStatus}</p>`:html`<span class="pitch-corner"><small>${summary}</small><${LabelHelpLink}/></span>`}
+      ${compactPitch?null:pitchSummary}
       <div class="lineup-slots"><${LineupLines} points=${points} links=${links}/>
       ${points.map(([x,y],i)=>html`<${PlayerPin} key=${i} player=${state.persons[selection[i]]} position=${positions[i]} stars=${ratings[selection[i]]?.stars} familiarity=${familiarity(selection[i])} selected=${slot===i||swapFrom===i} role=${roleOf(i)} roleChanged=${i>=1&&!!setup.roles?.[i]} compact=${compactPitch} onClick=${event=>tap(i,event)} style=${{left:`${x}%`,top:`${y}%`}}/>`)}</div>
     </div></div>${compactPitch?pitchTools:null}

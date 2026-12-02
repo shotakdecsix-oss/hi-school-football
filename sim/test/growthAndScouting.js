@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {newGame,SCHEMA_VERSION} from '../state.js';
-import {ownPlayers} from '../players.js';
+import {ownPlayers,primaryPosition} from '../players.js';
 import {AB} from '../../engine/abil.js';
 import {squadRatings} from '../playerPresentation.js';
 import {manOfTheMatch,EVENT} from '../matchSession.js';
@@ -11,7 +11,7 @@ import {playerBreakthrough,todayBreakthrough,acknowledgeBreakthrough} from '../g
 import {advanceDay} from '../advance.js';
 import {changeWeek} from '../training.js';
 import {syncCoach} from '../coach.js';
-import {ensureCandidates,discoverRecruit,setRecruitHidden,recruitmentAction,recruitRecommendation} from '../recruiting.js';
+import {ensureCandidates,discoverRecruit,setRecruitHidden,recruitmentAction,recruitRecommendation,scoutRank} from '../recruiting.js';
 import {calendar,dayFromDate} from '../clock.js';
 import {acknowledgeReport} from '../seasonReview.js';
 import {randomInt,PURPOSE} from '../rng.js';
@@ -70,6 +70,40 @@ const hidden=setRecruitHidden(scout,id,true);
 assert.throws(()=>recruitmentAction(hidden,id,'scout'),/候補/);
 const seen=recruitmentAction(setRecruitHidden(hidden,id,false),id,'scout');
 assert.notEqual(recruitRecommendation(seen,id).label,'視察してから判断');
+
+const evaluation=structuredClone(seen),candidate=evaluation.persons[id];
+const peers=ownPlayers(evaluation).filter(p=>p.grade<=2&&primaryPosition(p)===primaryPosition(candidate));
+assert.equal(peers.length,2);
+peers.forEach(p=>p.play.ab.fill(10));
+Object.assign(candidate.pers,{local:50,coop:30,amb:40});
+for(const [ability,rank] of [[50,'E'],[38,'F'],[28,'G']]){
+  candidate.play.ab.fill(ability);
+  evaluation.recruit.obs[id]=100;
+  assert.equal(scoutRank(evaluation,id),rank);
+  for(const observation of [100,75]){
+    evaluation.recruit.obs[id]=observation;
+    const {label,reason}=recruitRecommendation(evaluation,id);
+    assert.equal(label,'おすすめ');
+    assert.match(reason,/発展途上.* 入部の見込みも高めです。$/);
+  }
+}
+
+evaluation.recruit.obs[id]=100;
+Object.assign(candidate.pers,{local:40,coop:20,amb:40}); // 入部見込み50%
+peers.forEach(p=>p.play.ab.fill(50));
+candidate.play.ab.fill(60);
+assert.equal(recruitRecommendation(evaluation,id).label,'戦力として期待');
+candidate.play.ab.fill(54);
+assert.equal(recruitRecommendation(evaluation,id).label,'おすすめ');
+peers[1].grade=3;
+assert.deepEqual(recruitRecommendation(evaluation,id),{
+  label:'補強向き',
+  reason:`${primaryPosition(candidate)}の人数補強を検討できます。現時点の力は発展途上と見ています。`
+});
+Object.assign(candidate.pers,{local:0,coop:0,amb:30});
+assert.equal(recruitRecommendation(evaluation,id).label,'見送りも検討');
+assert.match(recruitRecommendation(evaluation,id).reason,/ 入部の見込みは低めです。$/);
+
 for(const success of [true,false]){
   const next=structuredClone(scout);
   while((randomInt(next.meta.seed,PURPOSE.discoverRecruit,next.ownSchool,next.clock.day,0,99)<35)!==success)next.meta.seed++;

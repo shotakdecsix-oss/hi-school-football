@@ -18,6 +18,8 @@ import {equipmentMonth} from './equipment.js';
 import {finalizeGoal,payReward} from './yearGoals.js';
 import {endConversion} from './conversion.js';
 import {recordTraitAdmission} from './traits.js';
+import {foldChanges,foldOldReports} from './foldReports.js';
+import {touchArchive} from './cold.js';
 
 export function transitionReason(state) {
   if(!seasonEnded(state))return '年度末の3月31日だけ更新できます';
@@ -41,6 +43,9 @@ export function startNextSeason(state) {
   const review=seasonReview(next,year),squad=ownPlayers(next).map(p=>[p.id,p.play.no,primaryPosition(p),p.grade]);
   next.archive.seasons.push({year,results:review.competitions.map(c=>({comp:c.id,...(c.rank?{rank:c.rank}:{round:c.played})})),squad,captain:null,awards:[],notes:[]});
   next.archive.records[`season:${year}`]={...structuredClone(review),playSec:next.meta.playSec};
+  next.archive.records[`season:${year}`].summary.changes=foldChanges(review.summary.changes); // 年の成長は選手・能力ごとの差だけ残す
+  foldOldReports(next,year); // 去年度より前の週報・月報を年の集計へ
+  touchArchive(next);
   advanceAlumni(next,year); // すでに卒業した人を1年進める（昇格・移籍・代表・引退）
   recordGrowthHistory(next,next.clock.day-1); // 卒業前の最後の足跡（3月31日の日付。卒業生の最終値を残す）
   const graduates=ownPlayers(next).filter(p=>p.grade===3).map(p=>p.id);

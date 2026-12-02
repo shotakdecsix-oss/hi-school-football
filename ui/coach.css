@@ -442,6 +442,16 @@ button,select {font-size:var(--font-caption);}
 .opponent-info {grid-column:1 / -1;padding:9px 12px;background:var(--t29,#122d20);border:1px solid #aac6a433;border-radius:10px;}
 .opponent-info h3,.opponent-info h4 {margin:4px 0;}
 .opponent-info h4 {font-size:13px;}
+.scout-action {grid-column:1 / -1;}
+.scout-action h3,.scout-action p {margin:4px 0;}
+.scout-action button,.scout-action summary {min-height:44px;}
+.scout-action summary {align-content:center;cursor:pointer;}
+.scout-bands {display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:4px;margin:4px 0 8px;}
+.opponent-notable li:has(.scout-bands) {flex-wrap:wrap;row-gap:0;}
+.scout-bands {flex:1 0 100%;}
+.scout-bands>div {padding:3px 5px;background:var(--t6,#142c20);border-radius:4px;}
+.scout-bands dt {font-size:var(--font-caption);color:var(--t5,#a7bbac);}
+.scout-bands dd {margin:0;}
 .opponent-tactics {margin:4px 0;} .opponent-tactics b {color:var(--t0,#ffcf33);margin-left:10px;} .opponent-tactics b:first-child {margin-left:0;}
 .opponent-notable {list-style:none;margin:4px 0;padding:0;display:grid;gap:4px;}
 .opponent-notable li {display:flex;gap:8px;align-items:baseline;} .opponent-notable b {min-width:2.2em;color:var(--t0,#ffcf33);}

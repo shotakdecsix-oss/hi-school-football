@@ -117,6 +117,12 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 /* 交代中はピッチの領域も使い、一覧と2人の比較を同じ配置で見せる。 */
 .match-score { grid-row: 1; }
 .match-pitch { grid-column: 1; grid-row: 2; }
+.match-pitch-stage { grid-column: 1; grid-row: 2; min-width: 0; min-height: 0; margin-left: 6px; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.match-pitch-stage > .match-pitch { grid-row: 1; margin-left: 0; }
+.match-story { margin: 0; font-size: var(--font-body, 14px); line-height: 1.35; }
+.match-story > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; margin-top: 4px; padding: 5px 10px; border-radius: 8px; background: #06100ce6; }
+.match-screen.pitch-max .match-story { position: fixed; z-index: 54; left: 12px; right: 12px; bottom: calc(66px + env(safe-area-inset-bottom)); pointer-events: none; }
+.match-screen.bare .match-story, .match-screen.substitution-open .match-story { display: none; }
 .match-side { grid-column: 2; grid-row: 2; }
 .match-bottom { grid-row: 3; }
 .match-screen.substitution-open .match-side { grid-column: 1 / -1; grid-row: 1 / -1; margin: 6px; z-index: 5; }

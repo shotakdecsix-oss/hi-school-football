@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {newGame} from '../state.js';
+import {createSeason} from '../competitions.js';
+import {recordGrowthHistory} from '../growthHistory.js';
+import {ownPlayers,primaryPosition,roleAbilityKeys} from '../players.js';
+import {playerGrowthReadout,prefectureAbilityReadout} from '../growthReadout.js';
+import {futureWeaponTraits} from '../traits.js';
+import {AB} from '../../engine/abil.js';
+
+const state=createSeason(newGame(57));
+const first=ownPlayers(state).find(p=>p.grade===1),older=ownPlayers(state).find(p=>p.grade===2);
+assert.deepEqual(playerGrowthReadout(state,first),{from:'入部時',delta:0});
+assert.equal(playerGrowthReadout(state,older),null);
+recordGrowthHistory(state);
+for (const p of [first,older]) for (const key of roleAbilityKeys(primaryPosition(p))) p.play.ab[AB[key]]+=5;
+assert.deepEqual(playerGrowthReadout(state,first),{from:'入部時',delta:5});
+assert.ok(Math.abs(playerGrowthReadout(state,older).delta-5)<.06);
+const before=structuredClone(state), rank=prefectureAbilityReadout(state,first);
+assert.deepEqual(prefectureAbilityReadout(state,first),rank);
+assert.ok(rank.percent>=0 && rank.percent<=100);
+assert.deepEqual(state,before);
+
+const p=structuredClone(ownPlayers(state).find(p=>primaryPosition(p)==='CB'));
+p.play.ab.fill(40);p.play.traits=[];p.play.body.h=175;
+p.play.ab[AB.LNG]=60;p.play.ab[AB.SET]=59;p.play.ab[AB.STR]=60;
+const untouched=structuredClone(p);
+assert.deepEqual(futureWeaponTraits(p),['long_feed','long_throw']);
+assert.deepEqual(p,untouched);
+p.play.body.h=174;p.play.traits=['long_feed'];
+assert.deepEqual(futureWeaponTraits(p),[]);
+console.log('OK 入部時・初回計測からの伸び、県内の目安、特殊スタイルの0.5境界と身長条件');

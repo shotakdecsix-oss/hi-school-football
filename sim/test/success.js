@@ -34,7 +34,7 @@ import { planSubs } from '../success/subs.js';
 import { matchFacts, requestMet, fruits } from '../success/judge.js';
 import { rating, evaluate, evalReturn } from '../success/rating.js';
 import { matchRequest, seasonSummary } from '../success/state.js';
-import { CUE, RESC, TRAIT_IDX } from '../../engine/cue.js';
+import { CUE, RESC, INSTRC, TRAIT_IDX } from '../../engine/cue.js';
 import { ROLES } from '../success/consts.js';
 import { SCENES as ALL } from '../success/scenes.js';
 
@@ -448,9 +448,11 @@ await test('判定: 練習の成果は吹き出しと記録の突き合わせ', 
   assert.deepEqual(fruits('long_feed', matchFacts({ events: [[90 * MIN, 5, 0, 0]], cues: [cue(100, 'long_feed')], stats: {}, spell: { slot: 9, from: 0, to: Infinity }, min: 90, received: [100] }), {}), [100]);
   assert.deepEqual(fruits('body_block', made([], { cues: [cue(100, 'body_block')] }), {}), [100]);
   assert.deepEqual(fruits('pk_master', made([shot(100, 9, { type: 2 }), [105, 1, 0, 9, -1, 0]]), {}), [100]);
-  const back = made([], { cues: [[300, CUE.RESULT, RESC.TACKLE, 0]] });
+  // 指示系は吹き出し（CUE.INSTR）のあとの結果。詳しくは successInstr.js
+  const back = made([], { cues: [[290, CUE.INSTR, INSTRC.STAY_BACK, 0], [300, CUE.RESULT, RESC.TACKLE, 0]] });
   assert.deepEqual(fruits('instr_back', back, { instr: { stay: -1 } }), [300]);
-  assert.deepEqual(fruits('instr_back', back, { instr: null }), []); // 指示を渡していなければ数えない
+  assert.deepEqual(fruits('instr_back', back, { instr: null }), [300]); // 試合中に替えた指示も、吹き出しがあれば数える
+  assert.deepEqual(fruits('instr_back', made([], { cues: [[300, CUE.RESULT, RESC.TACKLE, 0]] }), { instr: null }), []); // 吹き出しが無く、指示も渡していなければ数えない
   assert.deepEqual(fruits(undefined, run, {}), []);
 });
 await test('採点と評価: 範囲・刻み・上下の向き・下限', () => {

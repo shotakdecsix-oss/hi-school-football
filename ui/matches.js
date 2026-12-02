@@ -24,7 +24,7 @@ import {FitnessPlanning} from './fitnessPlanning.js';
 import {usePreference} from './preferences.js';
 import {MatchFitness} from './matchFitness.js';
 import {FatigueBubble} from './fatigueBubble.js';
-import {MatchStatsDialog,LiveStats} from './matchStats.js';
+import {MatchStatsDialog,LiveStats,MatchTacticReadout} from './matchStats.js';
 import {fatigueSuggestion,FATIGUE_LIMIT} from '../sim/fatigueSuggest.js';
 import {banOf,WHY_LABEL} from '../sim/suspensions.js';
 import {diagNote,diagScoutTiming} from './diag.js';
@@ -40,6 +40,7 @@ import {NamedScore,useMatchMax,useGoalQueue,GoalOverlay,AttackBadge,PitchButtons
 import {importantMatchCue} from './importantMatch.js';
 import {ResultOverlay,resultInfo,resultCue,RESULT_ANIM_KEY,fixtureScore,ResultMark} from './resultOverlay.js';
 import {matchPlayerStats} from '../sim/training.js';
+import {recordedOutlook,outlookResult} from '../sim/matchOutlook.js';
 
 const extremeKinds = { T: 'チーム連携', C: '特性の組', TC: 'チーム連携＋特性の組' };
 const EXTREME_WATCH_MAX_SPEED = 10;
@@ -74,6 +75,7 @@ export function MatchSummary({state,record,colors,onClose}) {
   const mom=input&&sum?manOfTheMatch(input,sum.ev):null;
   const face=mom&&(state.persons[mom.player.id]||{name:[mom.player.name],face:{seed:hashStr(mom.player.id)},play:{cond:{form:0}}});
   const {score,penalties,outcome}=fixtureScore(record,state.ownSchool);
+  const outlook=state.comps[record.comp].code==='friendly'?null:recordedOutlook(input);
   const shots=sum?.st?.shots;
   const xg=sum?matchXg(sum.ev,record.own.engine):[null,null];
   const played=input&&sum?matchPlayerStats(input,sum.ev):null;
@@ -85,8 +87,10 @@ export function MatchSummary({state,record,colors,onClose}) {
     <p>${dateLabel(record.day)} · ${competitionTitle(state.comps[record.comp].name)}</p>
     <h3 class="fixture-score"><${ResultMark} outcome=${outcome}/> <${NamedScore} names=${engineNames} score=${score} colors=${colors}/></h3>
     ${penalties?html`<p>PK ${penalties.join(' – ')}</p>`:null}
+    ${outlook?html`<p class="match-outlook"><b>${outlookResult(outlook,score,outcome)}</b> · 当日の下馬評 ${outlook.score.join('–')}前後</p>`:null}
     ${shots?html`<p>シュート ${shots.join(' – ')}</p>`:null}
     <p>xG ${xg.map(n=>n===null?'未計測':n.toFixed(2)).join(' – ')} <small>各シュートの得点見込みの合計</small></p>
+    ${input&&sum?html`<${MatchTacticReadout} input=${input} events=${sum.ev} ownStats=${record.own.stats?.teams?.[0]?.s}/>`:null}
     ${record.own?.stats&&input?html`<p><button onClick=${()=>setStatsOpen(true)}>詳しいデータ（走行距離・ヒートマップなど）</button></p>`:null}
     ${statsOpen?html`<${MatchStatsDialog} stats=${record.own.stats} input=${input} names=${engineNames} persons=${state.persons} onClose=${()=>setStatsOpen(false)}/>`:null}
     ${mom?html`<div class="match-award"><${Portrait} player=${face}/><div><b>MOM · <${PlayerLabel} player=${state.persons[mom.player.id]||mom.player} name=${`${mom.player.no} ${mom.player.name}`} grade=${true}/></b><p>${mom.team===0?'自校':'相手'} · ${slotPositions(input.teams[mom.team].formation)[mom.slot]} · ${mom.goals}得点 ${mom.assists}アシスト ${mom.saves}セーブ ${mom.shots}シュート</p></div></div>`:sum?html`<p>MOM：記録なし</p>`:null}
@@ -374,7 +378,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
       ${cards.length?html`<div class="match-cards" aria-label="警告と退場">${cards.map(({p,k,red})=>html`<span><b class=${red?'red-card':'yellow-card'}>${red?'退場':'警告'}</b> ${names[k]} ${p.no}番 ${p.name}</span>`)}</div>`:null}
       ${injuries.length?html`<div class="match-cards" aria-label="試合中の怪我">${injuries.map(r=>html`<span>${names[r.team]} ${r.player.no}番 ${r.player.name}：${INJURY_LABEL[r.kindCode]}${r.noSub?' · 交代できず離脱':r.out?' · 離脱':' · 続行'}</span>`)}</div>`:null}
       <div class=${`match-panel${panel==='交代'?' sub-panel':''}`}>
-      ${panel === 'スタッツ' ? (view&&!replay ? html`<${LiveStats} load=${()=>client.current.send('stats')} tick=${f?.t} finished=${view.finished} input=${view.input} names=${names} persons=${persons}/>` : html`<p class="muted">スタッツは試合中・直後に見られます（保存済みの試合は「試合後データ」）。</p>`) : panel === '体力' ? html`<${MatchFitness} view=${view} persons=${persons} onChoose=${slot=>{setRunning(false);setSubSlot(slot);setPanel('交代');}}/>` : panel === '実況' ? html`<p>シュート ${shots[0]} - ${shots[1]} · xG ${xg.map(n=>n===null?'―':n.toFixed(2)).join(' - ')}</p>${view&&!replay?html`<p class="muted">パス・保持率は「スタッツ」で確認できます。</p>`:null}
+      ${panel === 'スタッツ' ? (view&&!replay ? html`<${LiveStats} load=${()=>client.current.send('stats')} tick=${f?.t} finished=${view.finished} input=${view.input} names=${names} persons=${persons} events=${view.events}/>` : html`<p class="muted">スタッツは試合中・直後に見られます（保存済みの試合は「試合後データ」）。</p>`) : panel === '体力' ? html`<${MatchFitness} view=${view} persons=${persons} onChoose=${slot=>{setRunning(false);setSubSlot(slot);setPanel('交代');}}/>` : panel === '実況' ? html`<p>シュート ${shots[0]} - ${shots[1]} · xG ${xg.map(n=>n===null?'―':n.toFixed(2)).join(' - ')}</p>${view&&!replay?html`<p class="muted">パス・保持率は「スタッツ」で確認できます。</p>`:null}
         <${Commentary} rules=${rules} events=${view?.events||record?.own.sum.ev||[]} lines=${view ? log : commentary(session.input, record?.own.sum.ev || [])}/>` : panel === '指示' ? html`
           <button disabled=${!canIntervene||redSlots.length!==1||redSlots[0]===0} onClick=${()=>setZoneGone(redSlots[0])}>退場後の配置を変更</button><p class="muted">外野手1人の退場時に配置を編集できます。GK・複数退場の個別配置は未対応です。</p><p class="muted">停止中に変更して適用します。PK戦中の変更はできません。試合中の陣形変更は後で追加します。</p><${LateModeBar} mode=${lateMode} disabled=${!canIntervene||!view||f?.half===5||view.finished} onChoose=${chooseLate}/><${TacticControls} value=${tactics} disabled=${!canIntervene} onChange=${setTactics} /><button class="primary" disabled=${!canIntervene} onClick=${() => request('tactics', { tactics }, 'チーム指示を変更しました')}>指示を適用</button>` : panel === '交代' ? html`
           <${SubstitutionPanel} session=${session} view=${view} persons=${persons} ratings=${ratings} stats=${stats} slot=${subSlot} bench=${subBench} onSlot=${setSubSlot} onBench=${setSubBench} onReserve=${(slot, bench) => request('sub', { slot, bench }, '交代を予約しました。次の中断で入ります。')} onDone=${() => { setPanel('実況'); setSide(false); setRunning(true); setStatus('観戦中'); }} canIntervene=${canIntervene} onBack=${() => { setPanel('実況'); setSide(false); }} error=${error}/>` : html`

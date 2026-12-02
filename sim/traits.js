@@ -37,6 +37,24 @@ export function validTraits(ids) {
     ids.every(id=>IDS.has(id))&&ids.filter(isNewTrait).length<=1&&!CONFLICTS.some(pair=>pair.every(id=>ids.includes(id)));
 }
 
+function weaponCandidates({ab,body={}}, keeper, mean) {
+  const threshold = Math.max(65,mean+8);
+  return [
+    {id:'long_feed',gap:threshold-ab[AB.LNG],weight:20,menus:['pass','tactics']},
+    {id:'free_kick',gap:threshold-ab[AB.SET],weight:15,menus:['setplay'],excluded:keeper},
+    {id:'pk_master',gap:threshold-(ab[AB.SHT]+ab[AB.CMP])/2,weight:12,menus:['shoot','setplay'],excluded:keeper},
+    {id:'long_throw',gap:65-ab[AB.STR],weight:12,menus:['physical','setplay'],excluded:keeper||!(body.h>=175)},
+  ].filter(c=>!c.excluded);
+}
+
+export function futureWeaponTraits(player) {
+  const {ab,body,traits=[]}=player.play;
+  if(traits.length>=MAX_TRAITS)return [];
+  const mean=ab.slice(0,27).reduce((sum,n)=>sum+n,0)/27;
+  return weaponCandidates({ab,body},primary(player)==='GK',mean)
+    .filter(c=>c.gap<=5&&!traits.includes(c.id)).map(c=>c.id);
+}
+
 function newCandidates(pos,{ab,pers={}}) {
   const mean=ab.slice(0,27).reduce((sum,n)=>sum+n,0)/27;
   return NEW_TRAITS.filter(c=>c.positions ? c.positions.includes(pos) : (pers.coop??50)>=58 && ab[AB.LDR]>=mean)
@@ -67,10 +85,7 @@ function candidates(profile,pos) {
     on('one_touch',!keeper,Math.max(5,Math.round(avg(['PAS','TRP','DEC'])/3)),['pass','tactics','scrimmage']),
     on('hold_ball',!keeper,Math.max(5,Math.round(avg(['DRI','BAL'])/3)),['basic','scrimmage']),
     on('cut_in',!keeper&&['LB','RB','LW','RW','AM'].includes(pos),Math.max(5,Math.round(avg(['DRI','ACC'])/3)),['basic','scrimmage']),
-    on('long_feed',ab[AB.LNG]>=Math.max(65,mean+8),20,['pass','tactics']),
-    on('free_kick',!keeper&&ab[AB.SET]>=Math.max(65,mean+8),15,['setplay']),
-    on('pk_master',!keeper&&avg(['SHT','CMP'])>=Math.max(65,mean+8),12,['shoot','setplay']),
-    on('long_throw',!keeper&&body.h>=175&&ab[AB.STR]>=65,12,['physical','setplay']),
+    ...weaponCandidates({ab,body},keeper,mean).map(c=>on(c.id,c.gap<=0,c.weight,c.menus)),
     on('clutch',clutch>=50,Math.max(5,clutch-20),['scrimmage','tactics']),
     on('late_hero',true,Math.max(5,Math.round(avg(['STM','CON'])/4)),['running','scrimmage']),
     on('big_stage',clutch>=50,Math.max(5,clutch-25),['scrimmage','tactics']),

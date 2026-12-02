@@ -2,6 +2,8 @@ import {html,useState,useEffect,useRef} from './vendor/preact-htm.js';
 import {PlayerLabel} from './playerLabel.js';
 import {expandStats} from '../sim/matchStats.js';
 import {slotPositions} from '../sim/friendly.js';
+import {tacticReadout} from '../sim/tacticReadout.js';
+import {matchTimeLabel} from '../sim/matchClock.js';
 
 // 試合後データ（追J）。チーム比較・選手別の表・ヒートマップ。保存された要約（record.own.stats）か、試合直後の view.stats を渡す。
 // 走行距離は現実の目安と並べず、チーム・選手どうしの比較に使う（エンジンの水準は現実より多め）。
@@ -90,7 +92,22 @@ export function MatchStatsDialog({stats: compact, input, names, persons, sides =
 const LIVE_LABELS = ['保持率', 'シュート', 'xG（得点見込み）', 'パス（成功）', 'ファウル', 'コーナー', 'オフサイド'];
 const LIVE_ROWS = LIVE_LABELS.map(l => TEAM_ROWS.find(r => r[0] === l));
 const SORTS = {pos: ['出場順', null], dist: ['走行', r => r.dist], pas: ['パス', r => r.pas], shots: ['シュート', r => r.shots], tkl: ['タックル', r => r.tkl]};
-export function LiveStats({load, tick, finished, input, names, persons}) {
+export function MatchTacticReadout({input, events, ownStats, tick, finished=true}) {
+  const {line,press}=tacticReadout(input,events,ownStats,tick);
+  if(!line.length&&!press)return null;
+  const pressLabel=press?.changed?'途中変更あり':[
+    press?.zone>0?'敵陣から':press?.zone<0?'自陣から':null,
+    press?.power>0?'強め':press?.power<0?'弱め':null,
+  ].filter(Boolean).join('・');
+  return html`<section class="match-tactic-readout" aria-label="チーム指示と試合記録">
+    <h3>チーム指示と試合記録</h3>
+    ${line.map(({height,ticks})=>html`<div key=${height}><b>ライン ${height>0?'高め':'低め'}</b> · 指示中の相手オフサイド ${ticks.length}回
+      ${ticks.length?html`<small>（${ticks.length>3?'直近 ':''}${ticks.slice(-3).map(t=>matchTimeLabel(input.rules,events,t)).join('、')}）</small>`:null}</div>`)}
+    ${press?html`<div><b>プレス（${pressLabel}）</b> · ${press.tackles===null||press.interceptions===null?'集計なし':html`成功タックル ${press.tackles}回 ／ インターセプト ${press.interceptions}回 <small>（${finished?'試合全体':'試合開始からここまで'}）</small>`}</div>`:null}
+  </section>`;
+}
+
+export function LiveStats({load, tick, finished, input, names, persons, events}) {
   const [data, setData] = useState(null), [sort, setSort] = useState('pos'), [sel, setSel] = useState(null), last = useRef(0), seq = useRef(0);
   useEffect(() => {
     const now = performance.now();
@@ -102,7 +119,9 @@ export function LiveStats({load, tick, finished, input, names, persons}) {
   let rows = rowsFor(data, input, 0, persons);
   const get = SORTS[sort][1]; if (get) rows = rows.slice().sort((a, b) => get(b) - get(a));
   const chosen = rows.find(r => r.id === sel);
-  return html`<div class="live-stats"><${TeamTable} stats=${data} names=${names} rows=${LIVE_ROWS} note=${false}/>
+  return html`<div class="live-stats">
+    ${events?html`<${MatchTacticReadout} input=${input} events=${events} ownStats=${data.teams[0].stats} tick=${tick} finished=${finished}/>`:null}
+    <${TeamTable} stats=${data} names=${names} rows=${LIVE_ROWS} note=${false}/>
     <p class="muted stats-note">試合開始からの集計です。${finished ? '（試合終了）' : ''}</p>
     <div class="live-sort" role="group" aria-label="選手の並び替え">${Object.entries(SORTS).map(([k, [label]]) => html`<button aria-pressed=${sort === k} onClick=${() => setSort(k)}>${label}</button>`)}</div>
     <div class="stats-scroll"><table class="stats-players live-players" aria-label="自校の選手"><thead><tr><th>選手</th><th>走行<small>km</small></th><th>パス<small>成功/本</small></th><th>シュート</th><th>タックル<small>成功/回</small></th></tr></thead><tbody>

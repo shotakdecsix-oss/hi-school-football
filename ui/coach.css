@@ -599,12 +599,22 @@ button,select {font-size:var(--font-caption);}
 .home-prompts .season-setup-prompt {padding:4px 6px 4px 9px;border:1px solid var(--border-subtle);border-radius:8px;background:var(--surface-raised);font-size:var(--font-small);}
 .home-prompts button {flex:none;padding-inline:8px;min-height:44px;font-size:var(--font-small);}
 
-.compact-lineup .team-pitch {min-height:228px;height:clamp(228px,calc(100dvh - 162px),460px);}
-.compact-lineup .lineup-slots {inset:23px 34px;}
-.compact-lineup .player-pin {width:54px;height:44px;min-height:44px;flex-direction:row;justify-content:center;gap:2px;
-  padding:2px;border-color:var(--border);background:var(--surface);color:var(--text);}
+.compact-lineup .team-pitch {min-width:740px;min-height:316px;height:clamp(316px,calc(100dvh - 162px),460px);}
+.compact-lineup .lineup-slots {inset:32px 76px;}
+.compact-lineup .player-pin {width:140px;min-height:48px;padding:2px 4px;display:grid;grid-template-columns:30px auto minmax(0,1fr);grid-template-rows:repeat(4,12px);
+  column-gap:3px;align-items:center;justify-items:start;border-color:var(--border);background:var(--surface);color:var(--text);text-align:left;}
+.compact-lineup .player-pin>.pin-head {display:contents;}
+.compact-lineup .player-pin .face {grid-area:1/1/4/2;width:28px;height:28px;align-self:center;}
+.compact-lineup .player-pin .pin-no {grid-area:1/2/2/4;flex-direction:row;align-items:baseline;gap:4px;}
+.compact-lineup .player-pin .pin-nog {gap:2px;}
 .compact-lineup .player-pin b {color:inherit;font-size:var(--font-small);}
-.compact-lineup .player-pin.vacant {flex-direction:column;}
+.compact-lineup .player-pin .pin-name {grid-area:2/2/3/4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;}
+.compact-lineup .player-pin .pin-type {grid-area:3/2/4/3;}
+.compact-lineup .player-pin .pin-marks {grid-area:3/3/4/4;min-height:0;justify-content:flex-start;}
+.compact-lineup .player-pin .pin-familiarity {grid-area:4/1/5/3;width:auto;}
+.compact-lineup .player-pin .pin-fatigue-row {grid-area:4/3/5/4;width:auto;min-width:0;}
+.compact-lineup .player-pin .pin-familiarity meter {width:28px;}
+.compact-lineup .player-pin.vacant {display:flex;flex-direction:column;justify-content:center;align-items:center;width:140px;}
 .compact-lineup .player-pin.tired {border:2px solid var(--caution);}
 .compact-lineup .player-pin[aria-pressed=true] {border:2px solid var(--accent);background:var(--surface-hover);}
 .compact-lineup .attack-direction {color:var(--text);line-height:18px;}

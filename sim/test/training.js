@@ -72,9 +72,10 @@ assert.deepEqual(individualRestPlayers(heavilyTired,menuForDay(heavilyTired,1)),
 console.log('OK v10予定保持・強度指定の往復・境界以上だけ個別休養・全体疲労で指定より回復優先');
 
 const first=days(changeWeek(initial,week('pass')),5);
-assert.equal(first.inbox.at(-1).day,5); assert.equal(first.inbox.at(-1).kind,'growth');
-assert.ok(first.inbox.at(-1).params.changes.length>0);
-assert.ok(first.inbox.at(-1).params.changes.every(([,k,a,b])=>k>=0&&k<32&&a<=b&&b<=200));
+const firstGrowth=first.inbox.find(e=>e.kind==='growth');
+assert.equal(firstGrowth.day,5);
+assert.ok(firstGrowth.params.changes.length>0);
+assert.ok(firstGrowth.params.changes.every(([,k,a,b])=>k>=0&&k<32&&a<=b&&b<=200));
 const once=structuredClone(first);processTrainingDay(once,4);assert.deepEqual(once,first);
 const read=markGrowthRead(first);assert.ok(read.inbox.filter(e=>e.kind==='growth').every(e=>e.done));
 assert.ok(first.inbox.some(e=>e.done===false));
@@ -121,7 +122,7 @@ console.log('OK 交代前後の出場分・得点/アシスト・出場者の疲
 
 const corrupt=structuredClone(first);corrupt.club.training.week[0].menu='unknown';
 assert.throws(()=>deserialize(serialize(corrupt)));
-const badReport=structuredClone(first);badReport.inbox[0].params.changes=null;
+const badReport=structuredClone(first);badReport.inbox.find(e=>e.kind==='growth').params.changes=null;
 assert.ok(checkState(badReport).includes('成長報告が不正です'));
 console.log('OK v3→v4は過去の成長・経験を捏造せず日付/部員/大会/履歴を保持・壊れた練習/報告を拒否');
 

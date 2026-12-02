@@ -14,14 +14,14 @@ export const TALK = Object.freeze({
 const light = ['encourage', 'watch'];
 const concerns = ['listen', 'encourage', 'challenge', 'watch'];
 export const TALK_TOPICS = Object.freeze({
-  recovery: { priority: 0, choices: ['listen', 'challenge', 'watch'], consultation: true },
-  postMatch: { priority: 1, choices: light },
+  returnFromInjury: { priority: 0, choices: ['listen', 'challenge', 'watch'], consultation: true },
+  afterMatch: { priority: 1, choices: light },
   playingTime: { priority: 2, choices: concerns, consultation: true, concern: 'playingTime' },
   workload: { priority: 2, choices: ['listen', 'encourage', 'watch'], consultation: true, concern: 'workload' },
-  formation: { priority: 2, choices: ['assign', 'encourage', 'watch'], consultation: true },
-  competition: { priority: 2, choices: ['challenge', 'assign', 'listen', 'watch'], consultation: true, concern: 'playingTime' },
-  preMatch: { priority: 3, choices: light },
-  newcomer: { priority: 4, choices: light },
+  newFormation: { priority: 2, choices: ['assign', 'encourage', 'watch'], consultation: true },
+  positionCompetition: { priority: 2, choices: ['challenge', 'assign', 'listen', 'watch'], consultation: true, concern: 'playingTime' },
+  beforeBigMatch: { priority: 3, choices: light },
+  settlingIn: { priority: 4, choices: light },
 });
 
 const affinities = {
@@ -48,19 +48,19 @@ export function talkCandidates({ day, players, recent, matchIn, blocked, weekSta
     const add = (topic, trigger) => {
       if (!history.some(e => e.topic === topic && day - e.day < TALK.topicGap)) {
         candidates.push({ player: p.id, topic, trigger, prior: TALK_TOPICS[topic].priority,
-          weight: topic === 'preMatch' && p.bigStageWeak ? TALK.bigStageDrawWeight : TALK.neutral });
+          weight: topic === 'beforeBigMatch' && p.bigStageWeak ? TALK.bigStageDrawWeight : TALK.neutral });
       }
     };
     const nearMatch = matchIn > 0 && matchIn <= TALK.beforeMatchDays;
-    if (!nearMatch && p.recovered) add('recovery', 'recovered');
-    if (p.afterMatch) add('postMatch', p.afterMatch);
-    if (matchIn === TALK.beforeMatchDays && p.starter) add('preMatch', 'starter');
-    if (p.grade === 1 && p.daysSinceJoining >= 0 && p.daysSinceJoining < TALK.newcomerDays) add('newcomer', 'joined');
+    if (!nearMatch && p.recovered) add('returnFromInjury', 'recovered');
+    if (p.afterMatch) add('afterMatch', p.afterMatch);
+    if (matchIn === TALK.beforeMatchDays && p.starter) add('beforeBigMatch', 'starter');
+    if (p.grade === 1 && p.daysSinceJoining >= 0 && p.daysSinceJoining < TALK.newcomerDays) add('settlingIn', 'joined');
     if (nearMatch) continue;
     if (p.playingTime >= TALK.minConcern) add('playingTime', 'concern');
     if (p.workload >= TALK.minConcern) add('workload', 'concern');
-    if (p.daysSinceFormation >= 0 && p.daysSinceFormation < TALK.formationDays && p.fam < TALK.unfamiliar) add('formation', 'unfamiliar');
-    if (p.rival) add('competition', 'higherScore');
+    if (p.daysSinceFormation >= 0 && p.daysSinceFormation < TALK.formationDays && p.fam < TALK.unfamiliar) add('newFormation', 'unfamiliar');
+    if (p.rival) add('positionCompetition', 'higherScore');
   }
   return candidates;
 }
@@ -70,7 +70,7 @@ export function selectTalk(facts) {
   if (!talkDrawToday(facts)) return null;
   const candidates = talkCandidates(facts);
   if (!candidates.length) return null;
-  const priority = c => c.topic === 'preMatch' && matchIn === TALK.beforeMatchDays ? -1 : c.prior;
+  const priority = c => c.topic === 'beforeBigMatch' && matchIn === TALK.beforeMatchDays ? -1 : c.prior;
   const draw = c => randomInt(seed, PURPOSE.talk, c.player + ':' + c.topic, day, 0, 0xffffffff) / c.weight;
   const compareId = (a, b) => a < b ? -1 : a > b ? 1 : 0;
   const { player, topic, trigger } = candidates.sort((a, b) => priority(a) - priority(b) ||
@@ -83,10 +83,12 @@ export function talkDrawToday({ seed, day, camp }) {
 }
 
 export function peekDays({ seed, weekStart, practiceDays }) {
-  const days = [...new Set(practiceDays)].filter(day => day >= weekStart && day < weekStart + TALK.weekDays);
+  // 先に日を固定し、練習のない日だけ外す。週の途中で予定を変えても、他の日に振り替わらない。
+  const days = Array.from({ length: TALK.weekDays }, (_, i) => weekStart + i);
   const roll = day => randomInt(seed, PURPOSE.peek, 'practice', day, 0, 0xffffffff);
   const count = randomInt(seed, PURPOSE.peek, 'count', weekStart, TALK.peekMin, TALK.peekMax);
-  return days.sort((a, b) => roll(a) - roll(b) || a - b).slice(0, count).sort((a, b) => a - b);
+  return days.sort((a, b) => roll(a) - roll(b) || a - b).slice(0, count)
+    .filter(day => practiceDays.includes(day)).sort((a, b) => a - b);
 }
 
 export function selectPeek({ seed, day, pairs }) {
@@ -94,9 +96,9 @@ export function selectPeek({ seed, day, pairs }) {
   for (const pair of pairs) {
     const ids = pair.ids.slice().sort();
     const add = topic => options.push({ day, ids, topic });
-    if (pair.bothStart && pair.link < TALK.shallowLink) add('shallowLink');
+    if (pair.bothStart && pair.link < TALK.shallowLink) add('newPair');
     if (pair.sameGrade) add('sameGrade');
-    if (pair.samePosition && !pair.sameGrade) add('seniorJunior');
+    if (pair.samePosition && !pair.sameGrade) add('upperLower');
     if (pair.rivals) add('rivals');
   }
   if (!options.length) return null;
@@ -114,7 +116,7 @@ export function talkEffect({ topic, choice, personality, moraleRoom, encourageme
   if (choice === 'watch' || coolingDown) return {};
   const mult = affinities[personality]?.[choice] ?? TALK.neutral;
   const { consultation, concern } = TALK_TOPICS[topic];
-  if (choice === 'encourage' || choice === 'listen' && topic === 'recovery') {
+  if (choice === 'encourage' || choice === 'listen' && topic === 'returnFromInjury') {
     const cap = consultation ? TALK.consultationMorale : TALK.lightMorale;
     return { morale: Math.min(moraleRoom, cap, Math.round(encouragement * mult)) };
   }
@@ -122,7 +124,7 @@ export function talkEffect({ topic, choice, personality, moraleRoom, encourageme
   if (choice === 'challenge') return { driveDays: Math.round(TALK.driveDays * mult) };
   const effect = {};
   if (pair) effect.link = { ids: pair.ids, gain: linkGain(pair, mult) };
-  if (topic === 'formation' && familiarityRoom > 0) {
+  if (topic === 'newFormation' && familiarityRoom > 0) {
     effect.fam = Math.min(familiarityRoom, TALK.familiarityGain, TALK.familiarityGain * mult);
   }
   return effect;
@@ -142,12 +144,14 @@ const placeholder = /\{([^{}]*)\}/g;
 export function selectTalkLine({ seed, day, speaker, lines = [], name, grade, position, formation, opponent,
   recent = [], peek = false }) {
   const facts = { name, grade, position, formation, opponent };
-  const usable = lines.filter(line => [...line.matchAll(placeholder)].every(([, key]) =>
-    placeholders.has(key) && typeof facts[key] === 'string' && facts[key].trim()));
+  const usableLine = line => typeof line === 'string' && [...line.matchAll(placeholder)].every(([, key]) =>
+    placeholders.has(key) && typeof facts[key] === 'string' && facts[key].trim());
+  const usable = lines.filter(option => Array.isArray(option) ? option.length && option.every(usableLine) : usableLine(option));
   const fresh = usable.filter(line => !recent.includes(line));
   const pool = fresh.length ? fresh : usable;
   if (!pool.length) return null;
   const index = randomInt(seed, peek ? PURPOSE.peek : PURPOSE.talk, `line:${speaker}`, day, 0, pool.length - 1);
   const template = pool[index];
-  return { template, text: template.replace(placeholder, (_, key) => facts[key]) };
+  const render = line => line.replace(placeholder, (_, key) => facts[key]);
+  return { template, text: Array.isArray(template) ? template.map(render) : render(template) };
 }

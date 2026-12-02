@@ -4,7 +4,7 @@ import { isOwnMatch, eligibleFor, opponentId } from './competitions.js';
 import { baseSetup, replayInput, selectionScore } from './friendly.js';
 import { addGenerationNotice } from './generation.js';
 import { ownPlayers, isActivePlayer, primaryPosition } from './players.js';
-import { matchPlayerStats, planForDay } from './training.js';
+import { matchPlayerStats, menuForDay } from './training.js';
 import { isCampDay } from './clubActivities.js';
 import { addFam, addLink, famOf, linkOf, pairKey, tacticKey } from './cohesion.js';
 import { listenRelief, motivationGain } from './playerMood.js';
@@ -20,6 +20,7 @@ const isNotice = e => e.kind === 'talk';
 const priorityNotice = e => ['birthday', 'camp', 'campOpen', 'compEnd', 'retirement', 'generation'].includes(e.kind) ||
   e.kind === 'growth' && e.params?.breakthroughs?.length;
 const compareId = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+const hasPractice = plan => plan.menu !== 'match' && (plan.menu !== 'rest' || (plan.pm && plan.pm.menu !== 'rest'));
 
 function lineupOf(match) {
   return match.own?.input?.lineups?.[0] ?? match.own?.input?.teams?.[0];
@@ -124,12 +125,12 @@ export function recordClubTalk(state) {
 export function talkDisplayFacts(state, notice) {
   const { player, topic } = notice.params, p = state.persons[player];
   if (!p?.play) return null;
-  const matchDay = topic === 'postMatch' ? notice.day - 1 : topic === 'preMatch' ? notice.day + TALK.beforeMatchDays : null;
+  const matchDay = topic === 'afterMatch' ? notice.day - 1 : topic === 'beforeBigMatch' ? notice.day + TALK.beforeMatchDays : null;
   const matches = matchDay === null ? [] : Object.values(state.matches).filter(m => isOwnMatch(state, m));
-  const after = topic === 'postMatch' ? postMatchFacts(state, matches, notice.day).get(player) : null;
+  const after = topic === 'afterMatch' ? postMatchFacts(state, matches, notice.day).get(player) : null;
   const match = after?.match ?? matches.find(m => m.day === matchDay && official(state, m));
   return {
-    name: p.name.join(''), grade: p.grade ? String(p.grade) : undefined, position: primaryPosition(p),
+    name: p.name.join(''), grade: p.grade ? `${p.grade}年生` : undefined, position: primaryPosition(p),
     formation: tacticKey(state), opponent: match ? state.schools[opponentId(state, match)]?.name : undefined,
     personality: personalityOf(p).type, trigger: after?.trigger,
   };
@@ -171,7 +172,7 @@ export function respondToTalk(state, noticeId, choice) {
   if (choice === 'assign') {
     const positions = positionsOf(rosterOf(state)), own = positions.find(row => row.p.id === player);
     const top = topByPosition(positions).get(own.position);
-    const partner = topic === 'formation' ? positions.filter(r => r.position === own.position && r.p.grade > p.grade)
+    const partner = topic === 'newFormation' ? positions.filter(r => r.position === own.position && r.p.grade > p.grade)
       .sort((a, b) => b.p.grade - a.p.grade || b.score - a.score || compareId(a.p.id, b.p.id))[0]?.p :
       top.score > own.score ? top.p : undefined;
     if (partner && state.club.cohesion) {
@@ -179,7 +180,7 @@ export function respondToTalk(state, noticeId, choice) {
       if (!facts.coolingDown) pair = facts;
     }
   }
-  const noRecentAssignment = !hist.some(([d, t, c]) => t === 'formation' && c === 'assign' && day - d < TALK.familiarityGap);
+  const noRecentAssignment = !hist.some(([d, t, c]) => t === 'newFormation' && c === 'assign' && day - d < TALK.familiarityGap);
   const effect = talkEffect({ topic, choice, personality: personalityOf(p).type,
     moraleRoom: TALK.moraleMax - cond.morale, encouragement: motivationGain(p, consultation ? TALK.consultationMorale : TALK.lightMorale),
     listening: listenRelief(p), concernValue: cond.concerns?.[concern], pair,
@@ -200,12 +201,7 @@ export function respondToTalk(state, noticeId, choice) {
 // ホームから読むたび同じ事実で再計算する。練習メニュー・先発・所属などが変われば候補も変わる。
 export function homePeek(state) {
   const day = state.clock.day, weekStart = weekStartOf(day), seed = state.meta.seed;
-  const practiceDays = [];
-  for (let d = Math.max(0, weekStart); d < weekStart + TALK.weekDays; d++) {
-    const plan = planForDay(state, d);
-    if (plan.menu !== 'match' && (plan.menu !== 'rest' || (plan.pm && plan.pm.menu !== 'rest'))) practiceDays.push(d);
-  }
-  if (!peekDays({ seed, weekStart, practiceDays }).includes(day)) return null;
+  if (!peekDays({ seed, weekStart, practiceDays: [day] }).length || !hasPractice(menuForDay(state, day))) return null;
   const starters = new Set(baseSetup(state).selection.slice(0, 11)), positions = positionsOf(rosterOf(state));
   const pairs = [];
   for (let i = 0; i < positions.length; i++) {
@@ -231,4 +227,13 @@ export function joinPeek(state, candidate) {
   const next = cloneState(state), effect = peekEffect(pairFacts(state, ...current.ids.map(id => state.persons[id])));
   applyLink(next, effect.link);
   return { state: next, effect };
+}
+
+export function peekDisplayFacts(state, { ids, topic }) {
+  let [speaker, partner] = ids.map(id => state.persons[id]);
+  if (topic === 'upperLower' && speaker.grade > partner.grade) [speaker, partner] = [partner, speaker];
+  const position = primaryPosition(speaker);
+  return { speaker: speaker.id, partner: partner.id, name: partner.name.join(''),
+    grade: speaker.grade ? `${speaker.grade}年生` : undefined,
+    position: position === primaryPosition(partner) ? position : undefined, formation: tacticKey(state) };
 }

@@ -13,16 +13,16 @@ import { TALK, TALK_TOPICS, peekDays, selectPeek, selectTalk, selectTalkLine, ta
 const activeFacts = { day: 20, weekStart: 14, recent: [], players: [{ id: 'a', grade: 1, daysSinceJoining: 20,
   recovered: true, afterMatch: 'goal', playingTime: 30, workload: 30, daysSinceFormation: 13, fam: .599, rival: true, starter: true }] };
 const topics = facts => talkCandidates(facts).map(c => c.topic);
-assert.deepEqual(topics(activeFacts), ['recovery', 'postMatch', 'newcomer', 'playingTime', 'workload', 'formation', 'competition']);
-assert.deepEqual(topics({ ...activeFacts, matchIn: 2 }), ['postMatch', 'preMatch', 'newcomer']);
-assert.deepEqual(topics({ ...activeFacts, matchIn: 1 }), ['postMatch', 'newcomer']);
+assert.deepEqual(topics(activeFacts), ['returnFromInjury', 'afterMatch', 'settlingIn', 'playingTime', 'workload', 'newFormation', 'positionCompetition']);
+assert.deepEqual(topics({ ...activeFacts, matchIn: 2 }), ['afterMatch', 'beforeBigMatch', 'settlingIn']);
+assert.deepEqual(topics({ ...activeFacts, matchIn: 1 }), ['afterMatch', 'settlingIn']);
 assert.deepEqual(topics({ ...activeFacts, matchIn: 0 }), []);
 assert.deepEqual(topics({ ...activeFacts, blocked: true }), []);
-assert.deepEqual(topics({ ...activeFacts, recent: [{ day: 14, player: 'a', topic: 'formation' }] }), []);
-assert.ok(!topics({ ...activeFacts, recent: [{ day: 13, player: 'a', topic: 'formation' }] }).includes('formation'));
-assert.ok(topics({ ...activeFacts, recent: [{ day: 6, player: 'a', topic: 'formation' }] }).includes('formation'));
-assert.ok(!topics({ ...activeFacts, players: [{ ...activeFacts.players[0], fam: TALK.unfamiliar }] }).includes('formation'));
-assert.ok(!topics({ ...activeFacts, players: [{ ...activeFacts.players[0], daysSinceFormation: TALK.formationDays }] }).includes('formation'));
+assert.deepEqual(topics({ ...activeFacts, recent: [{ day: 14, player: 'a', topic: 'newFormation' }] }), []);
+assert.ok(!topics({ ...activeFacts, recent: [{ day: 13, player: 'a', topic: 'newFormation' }] }).includes('newFormation'));
+assert.ok(topics({ ...activeFacts, recent: [{ day: 6, player: 'a', topic: 'newFormation' }] }).includes('newFormation'));
+assert.ok(!topics({ ...activeFacts, players: [{ ...activeFacts.players[0], fam: TALK.unfamiliar }] }).includes('newFormation'));
+assert.ok(!topics({ ...activeFacts, players: [{ ...activeFacts.players[0], daysSinceFormation: TALK.formationDays }] }).includes('newFormation'));
 
 const players = Array.from({ length: 16 }, (_, i) => ({ id: 'p' + i, playingTime: 50, rival: true }));
 const recent = [];
@@ -39,9 +39,9 @@ for (let day = 0; day < 140; day++) {
 }
 assert.ok(recent.length > 0);
 const priorities = Array.from({ length: 16 }, (_, seed) => selectTalk({ ...activeFacts, seed })).filter(Boolean);
-assert.ok(priorities.length > 0 && priorities.every(c => c.topic === 'recovery'));
+assert.ok(priorities.length > 0 && priorities.every(c => c.topic === 'returnFromInjury'));
 assert.ok(Array.from({ length: 16 }, (_, seed) => selectTalk({ ...activeFacts, seed, matchIn: 2 })).filter(Boolean)
-  .every(c => c.topic === 'preMatch'));
+  .every(c => c.topic === 'beforeBigMatch'));
 
 const lineFacts = { seed: 3, day: 2, speaker: 'a', name: '試験', grade: '1', position: 'GK',
   formation: '4-4-2', lines: ['{name} {grade} {position} {formation}', '{opponent}', '{unknown}'] };
@@ -49,15 +49,17 @@ assert.deepEqual(selectTalkLine(lineFacts), { template: lineFacts.lines[0], text
 assert.equal(selectTalkLine({ ...lineFacts, lines: ['{opponent}'] }), null);
 assert.equal(selectTalkLine({ ...lineFacts, opponent: '相手', recent: [lineFacts.lines[0]] }).text, '相手');
 assert.equal(selectTalkLine({ ...lineFacts, lines: [] }), null);
+assert.deepEqual(selectTalkLine({ ...lineFacts, peek: true,
+  lines: [['{name}', '{opponent}'], ['{name}', '{formation}']] }).text, ['試験', '4-4-2']);
 for (let seed = 0; seed < 10; seed++) {
-  const facts = { seed, weekStart: 7, practiceDays: [7, 8, 11, 12, 13] };
+  const facts = { seed, weekStart: 7, practiceDays: [7, 8, 9, 10, 11, 12, 13] };
   const dates = peekDays(facts);
   assert.ok(dates.length >= TALK.peekMin && dates.length <= TALK.peekMax);
   assert.ok(dates.every(d => facts.practiceDays.includes(d)));
   assert.deepEqual(peekDays({ ...facts, practiceDays: facts.practiceDays.toReversed() }), dates);
   assert.deepEqual(peekDays({ ...facts, practiceDays: [] }), []);
 }
-assert.equal(selectPeek({ seed: 5, day: 10, pairs: [{ ids: ['b', 'a'], bothStart: true, link: .199 }] }).topic, 'shallowLink');
+assert.equal(selectPeek({ seed: 5, day: 10, pairs: [{ ids: ['b', 'a'], bothStart: true, link: .199 }] }).topic, 'newPair');
 assert.equal(selectPeek({ seed: 5, day: 10, pairs: [{ ids: ['a', 'b'], bothStart: true, link: .2 }] }), null);
 
 const types = ['competitive', 'careful', 'jolly', 'diligent', 'steady', 'leader'];
@@ -75,8 +77,8 @@ for (const personality of types) {
     }
   }
 }
-assert.equal(talkEffect({ topic: 'recovery', choice: 'challenge', personality: 'competitive' }).driveDays, 11);
-assert.equal(talkEffect({ topic: 'recovery', choice: 'challenge', personality: 'careful' }).driveDays, 4);
+assert.equal(talkEffect({ topic: 'returnFromInjury', choice: 'challenge', personality: 'competitive' }).driveDays, 11);
+assert.equal(talkEffect({ topic: 'returnFromInjury', choice: 'challenge', personality: 'careful' }).driveDays, 4);
 
 const original = newGame(31);
 assert.equal(original.meta.schemaVersion, 21);
@@ -93,13 +95,13 @@ const notice = (state, topic) => {
     params: { player: id, topic, expires: day + TALK.expiresAfter } });
   return copy;
 };
-const light = notice(original, 'newcomer');
+const light = notice(original, 'settlingIn');
 assert.equal(eventsToday(light), false);
 const reply = respondToTalk(light, 'talk-test', 'encourage');
 assert.ok(reply.effect.morale > 0 && reply.effect.morale <= 5);
 assert.equal(reply.state.persons[id].play.cond.form, light.persons[id].play.cond.form);
 assert.deepEqual(reply.state.club.actions, light.club.actions);
-assert.deepEqual(reply.state.persons[id].play.talk.hist, [[0, 'newcomer', 'encourage']]);
+assert.deepEqual(reply.state.persons[id].play.talk.hist, [[0, 'settlingIn', 'encourage']]);
 assert.deepEqual(checkState(reply.state), []);
 assert.throws(() => respondToTalk(reply.state, 'talk-test', 'encourage'), /会話がありません/);
 assert.throws(() => coachAction(reply.state, 'meeting', id), /会話で励ましました/);
@@ -113,7 +115,7 @@ let formation = saveBaseSetup(original, { ...baseSetup(original), formation: '4-
 assert.equal(formation.club.lineup.formationChangedDay, 0);
 formation = saveBaseSetup({ ...formation, clock: { day: 2 } }, baseSetup(formation));
 assert.equal(formation.club.lineup.formationChangedDay, 0);
-formation = notice(formation, 'formation');
+formation = notice(formation, 'newFormation');
 const watched = respondToTalk(formation, 'talk-test', 'watch');
 assert.deepEqual(watched.effect, {});
 assert.deepEqual(watched.state.club.actions, formation.club.actions);
@@ -130,7 +132,7 @@ const badNotice = structuredClone(formation);
 badNotice.inbox.at(-1).params.topic = 'unknown';
 assert.ok(checkState(badNotice).includes('交流のお知らせが不正です'));
 
-const peekState = Array.from({ length: 7 }, (_, i) => ({ ...original, clock: { day: 35 + i } }))
+const peekState = Array.from({ length: 28 }, (_, i) => ({ ...original, clock: { day: 35 + i } }))
   .find(s => homePeek(s)?.canJoin);
 assert.ok(peekState);
 const peek = homePeek(peekState);

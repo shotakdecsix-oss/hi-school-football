@@ -10,7 +10,7 @@ import { BALL_EV, stepBall } from './ball.js';
 import { normal4, f4, hash4 } from './core/rng.js';
 import { TRAIT_BIT } from '../data/traits.js';
 import { statsAir, statsTackle } from './stats.js';
-import { cue, cueT, CUE, RESC } from './cue.js';
+import { cue, cueT, CUE, RESC, INSTRC, CUE_INSTR_GAP } from './cue.js';
 import { atan2, cos, sin, exp, clamp } from './core/math.js';
 import { K_LUNGE, CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
 import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide } from './decide.js';
@@ -224,20 +224,27 @@ function assignAttack(m, k, dir, c, cpx, cpy, bfx, line) {
   if (c >= 0 && cpx * dir > -25 - (wa > 0 ? 25 * wa : 0) - 25 * lu) { // 縦に速く: 自陣深くからでも前線が走り出す。人数も増える（最大4人）。キープ: 走る人数が減る
     const nRun = Math.max(0, (wa > 0 ? 2 + (wa > 0.35 ? 1 : 0) + (wa > 0.8 ? 1 : 0) : wa < -0.3 ? (wa < -0.8 ? 0 : 1) : 2) + m.tac[k].runPlus + (lu > 0.3 ? 1 : 0) + (lu > 0.7 ? 1 : 0));
     for (let n = 0; n < nRun; n++) {
-      let a = -1, ba = -1e9;
+      let a = -1, ba = -1e9, a0 = -1, ba0 = -1e9;
       for (let s = 1; s < 11; s++) {
         const i = j0 + s, r = role[i];
-        if (act[i] !== ACT.HOME || i === c || held(i)) continue;
-        if (r !== ROLE.F && r !== ROLE.W && r !== ROLE.A) continue;
-        if (px[i] * dir < bfx - 6) continue; // ボールよりだいぶ後ろの選手は走らない
+        if (act[i] !== ACT.HOME || i === c) continue;
+        const hd = held(i);
+        if (!hd || m.cues) { // 演出キューが有効なときだけ、指示で残された選手も調べる（結果は変えない）
+          if (r !== ROLE.F && r !== ROLE.W && r !== ROLE.A) continue;
+          if (px[i] * dir < bfx - 6) continue; // ボールよりだいぶ後ろの選手は走らない
+        }
+        if (hd && !m.cues) continue;
         const dx = px[i] - cpx, dy = py[i] - cpy, d = Math.sqrt(dx * dx + dy * dy);
         if (d > 45) continue;
         const sc = ab[i * NAB + AB.OFF] + 0.5 * ab[i * NAB + AB.SPD] - 0.12 * d + ((m.trt[i] & TRAIT_BIT.run_behind) ? 6 : 0) + 3 * m.ins[i * 4]; // 特性「裏へ抜けたがる」・個人指示「上がる」は、走る役に選ばれやすい
+        if (hd) { if (sc > ba && cpx * dir > 10 && !(rest[i] >= 0 && rest[i] < rn)) cue(m, CUE.INSTR, i, INSTRC.STAY_BACK, 0, CUE_INSTR_GAP); continue; } // 指示「残る」で走らなかった（指示が無ければ走る役だった）
         if (sc > ba) { ba = sc; a = i; }
+        if (m.cues && sc - 3 * m.ins[i * 4] > ba0) { ba0 = sc - 3 * m.ins[i * 4]; a0 = i; } // 指示の加点が無かったときの1番手
       }
       if (a < 0) break;
       act[a] = ACT.RUN;
       if (m.cues && (m.trt[a] & TRAIT_BIT.run_behind)) cueT(m, a, 'run_behind', 0, 240);
+      if (m.cues && m.ins[a * 4] > 0.5 && a0 !== a && cpx * dir > 10) cue(m, CUE.INSTR, a, INSTRC.STAY_FWD, 0, CUE_INSTR_GAP); // 指示「上がる」で、走る役に選ばれた
       runSpot(m, k, a, dir, cpx, cpy, line);
     }
   }
@@ -369,6 +376,7 @@ function applyTargets(m, k, dir, att, own, bx, by, bfx, bfy) {
         const q = tgt[i], des = m.ins[i * 4 + 3] > 0 && q === (1 - k) * 11 + m.ins[i * 4 + 3]; // マーク指定された相手は、持ち場から離れても付いていく
         let ox = px[q], oy = py[q];
         if (m.pOn) { const lg = lagOf(m, i, q); ox -= m.vx[q] * lg; oy -= m.vy[q] * lg; } // 認知: 見えていない相手は、少し前の位置にいるつもりで守る（背後の走り込みに遅れる）
+        if (m.cues && des && (ox - hx[i]) * (ox - hx[i]) + (oy - hy[i]) * (oy - hy[i]) > 225 && (bx - ox) * (bx - ox) + (by - oy) * (by - oy) < 625) cue(m, CUE.INSTR, i, INSTRC.MARK, 0, CUE_INSTR_GAP); // 指示のマークで、持ち場から 15m 以上離れ、ボールの近く（25m 以内）で付いていく離れて付いていく
         const ux = gx - ox, uy = -oy, L = Math.sqrt(ux * ux + uy * uy) || 1;
         const wx = bx - ox, wy = by - oy, L2 = Math.sqrt(wx * wx + wy * wy) || 1;
         const gs = (L2 < 12 ? 2 : L2 < 25 ? 3.5 : 5) * tc.gsK * m.mkL[i]; // ボールから遠い相手ほど、ゆるく（深めに）見る。マークが上手いほど寄せる
@@ -546,6 +554,10 @@ function planTeam(m, k, P, own, live) {
       g = clamp(g + (sfy - g) * (att ? ZFAR0 : ZSH0), -HW + 2, HW - 2); // ボール側へ寄る（標準の指示では 攻撃: 逆サイドの選手の寄る割合 ZFAR0・守備 ZSH0）
       gx = clamp(gx + (sfy - gx) * (att ? ap.farShift : tc.shiftY), -HW + 2, HW - 2); // いまの指示（攻撃: 指示 幅。守備: 指示 コンパクトさ）
       const f0 = clamp(f, zr[i * 4], zr[i * 4 + 1]), g0 = clamp(g, zr[i * 4 + 2], zr[i * 4 + 3]); // 標準の動きは領域の中へ
+      if (m.cues && (m.ins[i * 4 + 2] > 0.5 || m.ins[i * 4 + 2] < -0.5)) { // 演出キュー: 個人指示の余白が無ければ領域の枠に収まっていた動き（結果は変えない）
+        const dm = K_IN_FREE * m.ins[i * 4 + 2], fs = clamp(f, zr[i * 4] + dm, zr[i * 4 + 1] - dm), gs = clamp(g, zr[i * 4 + 2] + dm, zr[i * 4 + 3] - dm);
+        if (Math.abs(fs - f0) + Math.abs(gs - g0) > 3) cue(m, CUE.INSTR, i, m.ins[i * 4 + 2] > 0 ? INSTRC.FREE : INSTRC.KEEP, 0, CUE_INSTR_GAP);
+      }
       f = f0 + (fx - f) + fo; g = clamp(g0 + (gx - g), -HW + 2, HW - 2);
     } else f += fo;
     if (wB > 0) { // 後ろからつなぐ: CBが外へ開く（GKから見て横へ出る）・守備的MFがCBの前（ボール側寄り）へ降りる

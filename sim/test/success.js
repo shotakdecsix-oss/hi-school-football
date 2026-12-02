@@ -542,3 +542,17 @@ await test('画面: success.html はアプリの manifest を指定する', asyn
   const page = await readFile(new URL('../../success.html', import.meta.url), 'utf8');
   assert.match(page, /<link rel="manifest" href="game\.webmanifest">/);
 });
+await test('採点: 得点の加点は1点+0.5・上限+1.5（案A）', () => {
+  const made = (goals) => rating({ stats: { goals }, spell: { slot: 9 }, min: 90, score: [0, 0], conceded: [], events: [], goals: [], on: () => true }, 'FW', false);
+  const zero = made(0);
+  assert.deepEqual([made(1) - zero, made(2) - zero, made(3) - zero, made(5) - zero], [0.5, 1, 1.5, 1.5]);
+});
+await test('画面: 試合中の指示パネルの言葉と途中経過', async () => {
+  const { instrWords, heroNumbers } = await import('../../ui/successLive.js');
+  assert.deepEqual(instrWords(null), []);
+  assert.deepEqual(instrWords({ stay: -1, shoot: 1, mark: 3 }, 'CB 青木'), ['後ろに残る', '撃つ', 'マンマーク CB 青木']);
+  assert.equal(heroNumbers(null), null);
+  assert.equal(heroNumbers({ teams: [{ players: [{ id: HERO_ID, min: 0 }] }] }), null);
+  const rows = heroNumbers({ teams: [{ players: [{ id: HERO_ID, min: 30.4, shots: 3, sot: 2, goals: 1, ast: 0, tklW: 2, int: 1, pasOk: 8, pas: 10, key: 1 }] }] });
+  assert.deepEqual(rows.map((r) => r[1]), ['30分', '3（枠内2）', '1・0', '3', '8/10（80%）', '1']);
+});

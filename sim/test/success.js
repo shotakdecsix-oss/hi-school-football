@@ -14,6 +14,7 @@ import { squadStrength } from '../success/club.js';
 import { checkSuccess } from '../success/check.js';
 import { pack, serialize, deserialize } from '../success/save.js';
 import { createSuccessStore, DB_NAME } from '../success/store.js';
+import { exportSuccess, exportName, readSuccessFile, summarize } from '../success/file.js';
 import { P } from '../success/rng.js';
 import { THRESH, REQUESTS, TIER, SQUAD_COUNT } from '../success/consts.js';
 import { PURPOSE } from '../rng.js';
@@ -55,6 +56,28 @@ const joined = (seed, options) => { const s = newSuccess(seed, options); return 
 // 指定した起用になる入団直後の状態を探す
 const withStatus = (status) => joined(seedWhere(1, (seed) => prepareMatch(joined(seed)).status === status, { max: 500, label: status }));
 // 試験用の最小の IndexedDB。DB ごとの中身を覗ける。
+await test('B32 ファイル: 書き出し→読み込みで一致・gzip なしも可・壊れたファイルは理由つきで弾く', async () => {
+  let s = joined(3);
+  for (let i = 0; i < 3; i++) s = quick(s);
+  const blob = await exportSuccess(s), bytes = new Uint8Array(await blob.arrayBuffer());
+  assert.deepEqual([bytes[0], bytes[1]], [0x1f, 0x8b]); // 高校モードの書き出しと同じ gzip
+  assert.match(exportName(s), /^サクセス_1季3節\.json\.gz$/);
+  assert.deepEqual(await readSuccessFile(new File([blob], 'a.json.gz')), s);
+  assert.deepEqual(await readSuccessFile(new File([serialize(s)], 'a.json')), s);
+  assert.deepEqual(summarize(s), { name: s.hero.name.join(' '), club: s.club.name, season: 1, round: 3, phase: 'season' });
+  const bad = (content, pattern) => assert.rejects(readSuccessFile(new File([content], 'x')), pattern);
+  await bad(new Uint8Array([0x1f, 0x8b, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), /読めません/); // gzip の途中が壊れている
+  await bad('これはセーブではありません', /JSON ではありません/);
+  await bad(JSON.stringify({ format: 'hsf-save', schemaVersion: 1 }), /高校モードのセーブです/);
+  await bad(JSON.stringify({ format: 'other' }), /サクセスのセーブではありません/);
+  await bad(JSON.stringify({ ...JSON.parse(serialize(s)), version: 99 }), /新しい版/);
+  await bad(JSON.stringify(Object.assign(JSON.parse(serialize(s)), { hero: { ...s.hero, eval: 999 } })), /評価が不正/);
+  await bad(JSON.stringify({ ...JSON.parse(serialize(s)), hero: null }), /壊れています|不正/);
+  await bad(JSON.stringify(Object.assign(JSON.parse(serialize(s)), { round: 5 })), /不正|合いません/);
+  await bad('null', /サクセスのセーブではありません/);
+  await assert.rejects(readSuccessFile({ size: 40 * 1024 * 1024 }), /大きすぎます/);
+  assert.deepEqual(s, joined(3) && s); // 書き出しで状態は変わらない
+});
 function fakeIdb() {
   const dbs = new Map();
   const open = (name) => {

@@ -15,7 +15,7 @@ export const ROOKIE_COHORT = [0, 0, 30, 80];
 export const SCOUT_NOISE = 4;
 // 期待される立場: 総合力 − クラブの強さ がこの値以上
 export const ROLE_GAP = { main: 2, rotation: -8 };
-export const ROLES = { main: { name: '主力', eval: 60 }, rotation: { name: 'ローテーション', eval: 45 }, young: { name: '若手枠', eval: 30 } };
+export const ROLES = { main: { name: '主力', eval: 60 }, rotation: { name: 'ローテーション', eval: 45 }, young: { name: '若手枠', eval: 35 } };
 
 // 自クラブの人数（主人公を含めて25人）
 export const SQUAD_COUNT = { GK: 3, CB: 4, LB: 2, RB: 2, DM: 2, CM: 4, AM: 2, LW: 2, RW: 2, FW: 2 };

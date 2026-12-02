@@ -17,7 +17,8 @@ export function rating(facts, position, requestOk) {
   const def = (stats.tklW ?? 0) + (stats.int ?? 0);
   let r = 6;
   if (requestOk) r += 1;
-  r += (stats.goals ?? 0) * 1 + (stats.ast ?? 0) * 0.5;
+  // 得点は1点+0.5・上限+1.5（FW の採点が高すぎたため。SHO 2026-12-02 案A）
+  r += Math.min(1.5, (stats.goals ?? 0) * 0.5) + (stats.ast ?? 0) * 0.5;
   r += Math.min(0.5, (stats.xg ?? 0) * 0.5) + Math.min(0.5, (stats.key ?? 0) * 0.25);
   r += clamp((def - (DEF_BASE[position] ?? 3) * share) * (back ? 0.15 : 0.1), -0.5, 0.75);
   if ((stats.pas ?? 0) >= 5) r += clamp(((stats.pasOk ?? 0) / stats.pas - 0.85) * 4, -0.75, 0.5);

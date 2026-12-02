@@ -99,7 +99,7 @@ export function recordCampDay(state,day,participants) {
 export function recordCampOpen(state) {
   const day=state.clock.day,date=calendar(day);
   const period=date.month===7&&date.date===20?'summer':date.month===3&&date.date===1?'spring':'';
-  if(state.meta.schemaVersion<17||!period)return;
+  if(!period)return;
   if(state.inbox.some(e=>e.kind==='campOpen'&&calendar(e.day).season===date.season&&(e.params?.period||'summer')===period))return;
   addGenerationNotice(state,'campOpen',period==='spring'?{year:date.season,period}:{year:date.season},false);
 }

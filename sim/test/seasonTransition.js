@@ -11,7 +11,6 @@ import {startNextSeason,transitionReason} from '../seasonTransition.js';
 import {ownPlayers,isActivePlayer} from '../players.js';
 import {baseSetup,prepareFriendly,completeFriendly,replayInput,validateSetup} from '../friendly.js';
 import {MatchSession} from '../matchSession.js';
-import {migrate} from '../migrate.js';
 import {serialize,deserialize,unpackRaw,pack} from '../save.js';
 import {checkState} from '../check.js';
 
@@ -38,10 +37,6 @@ export function finishYear(initial,{lose=false}={}){
   if(retiredAbilities)for(const [id,ab] of retiredAbilities)assert.deepEqual(s.persons[id].play.ab,ab);
   return readReports(s);
 }
-const legacy=unpackRaw(JSON.parse(await readFile(new URL('../fixtures/v4.json',import.meta.url),'utf8'))),old=structuredClone(legacy);
-const migrated=migrate(legacy);assert.equal(migrated.meta.schemaVersion,SCHEMA_VERSION);const expected=structuredClone(legacy);expected.meta.schemaVersion=SCHEMA_VERSION;expected.club.training.restThreshold=null;expected.recruit.year=2026;expected.club.coach={friendly:"monthly",goal:null};expected.club.training.week=expected.club.training.week.map(e=>({...e,pm:{menu:e.menu,intensity:e.intensity}}));upgradeSchoolNames(expected);expected.club.finance=migrated.club.finance;expected.schools[expected.ownSchool].facility=0;assert.deepEqual(migrated,expected);assert.deepEqual(legacy,old);
-assert.deepEqual(migrated.persons,legacy.persons);assert.deepEqual(checkState(migrated),[]);
-console.log('OK v4→v5は日付・人物・練習・過去試合を保持し過去の引退/卒業を捏造しない');
 
 let state=createSeason(newGame(100021));const initial=structuredClone(state), originalIds=ownPlayers(state).map(p=>p.id);
 assert.throws(()=>startNextSeason(state),/年度末/);

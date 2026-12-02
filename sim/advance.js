@@ -1,3 +1,4 @@
+import { cloneState } from './cold.js';
 import { calendar } from './clock.js';
 import { dueMatch, isOwnMatch, resolveOtherMatches,processRetirement } from './competitions.js';
 import { processTrainingDay } from './training.js';
@@ -25,7 +26,7 @@ export function advanceDay(state, { force = false, hooks = {} } = {}) {
   if (seasonEnded(state)) return {state,advanced:false,stop:true,reason:'年度末です。振り返りから「卒業・入部して翌年度へ」を選んでください'};
   if (!force && needsResponse(state)) return { state, advanced: false, stop: true, reason: '要対応の通知があります' };
   if (!force && dueMatch(state)) return { state, advanced: false, stop: true, reason: '未消化の公式戦があります。「試合」から対戦してください' };
-  const next = structuredClone(state);
+  const next = cloneState(state);
   next.clock.day++;
   const before = calendar(state.clock.day), after = calendar(next.clock.day);
   next.club.actions = { day: next.clock.day, slots: [] };

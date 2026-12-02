@@ -4,8 +4,7 @@ import { newGame ,SCHEMA_VERSION} from '../state.js';
 import { calendar, isLeapYear } from '../clock.js';
 import { advanceDay, nextEventDay } from '../advance.js';
 import { checkState } from '../check.js';
-import { pack, unpack, unpackRaw, serialize, deserialize, exportSave, readSaveFile } from '../save.js';
-import { migrate } from '../migrate.js';
+import { pack, unpack, unpackRaw, serialize, deserialize, exportSave, readSaveFile, SaveVersionError } from '../save.js';
 import { ownPlayers, primaryPosition, addOwnSquad } from '../players.js';
 import { NAME_MATERIALS } from '../materials.js';
 import { dayFromDate } from '../clock.js';
@@ -84,17 +83,11 @@ await test('週報の学年・調子・能力変化を保存し、当時値を�
   const reopened = unpack(await readSaveFile(new Blob([serialize(legacy)])));
   assert.deepEqual(reopened.inbox.find(e=>e.id===report.id),oldReport);
 });
-await test('v1セーブを原本・日付を保って移行し、旧版と同じ部員を復元', async () => {
-  const fixture = JSON.parse(await readFile(new URL('../fixtures/v1.json', import.meta.url), 'utf8'));
-  const before = unpackRaw(fixture); before.clock.day = 120;
-  const upgraded = migrate(before);
-  assert.equal(upgraded.meta.schemaVersion, SCHEMA_VERSION); assert.equal(before.meta.schemaVersion, 1);
-  assert.equal(upgraded.clock.day, 120); assert.deepEqual(checkState(upgraded), []);
-  assert.deepEqual(upgraded.persons, migrate(before,11).persons);
-  assert.equal(fixture.meta.schemaVersion, 1); assert.deepEqual(fixture.world.persons, {});
-  assert.deepEqual(migrate(upgraded), upgraded);
-  assert.throws(() => migrate(before, 2, {}));
-  assert.throws(() => migrate(before, 2, { 1: s => s }));
+await test('旧版のセーブは使えない（読まない・書き換えない・自動で消さない）', async () => {
+  const fixture = JSON.parse(await readFile(new URL('../fixtures/v1.json', import.meta.url), 'utf8')), text = JSON.stringify(fixture);
+  assert.throws(() => unpack(fixture), e => e instanceof SaveVersionError && e.schema === 1 && e.message === 'この版のセーブは使えません（版 1）');
+  await assert.rejects(readSaveFile(new Blob([text])), /この版のセーブは使えません（版 1）/);
+  assert.equal(JSON.stringify(fixture), text);
 });
 await test('36人・学年別12人・A/B・位置と能力の保存形式', () => {
   const state = newGame(12345), players = ownPlayers(state);
@@ -191,5 +184,6 @@ await import('./pwa.js');
 await import('./resultCue.js');
 await import('./matchCalculation.js');
 await import('./session.js');
+await import('./cold.js');
 await import('./refreshPwa.js');
 console.log(`PASS ${passed} core groups + friendly/competition/training integration`);

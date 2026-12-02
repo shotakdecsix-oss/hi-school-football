@@ -90,7 +90,7 @@ export function addOwnSquad(state, materials, schoolName='') {
   const schoolId = `s${state.meta.nextId.s.toString(36)}`;
   state.meta.nextId.s++;
   const roster = addPlayers(state,materials,schoolId,Array.from({length:36},(_,i)=>Math.floor(i/12)+1),2026,null,startingAbility[state.meta.start.level]??0,null,startingShift[state.meta.start.level]??0);
-  if(state.meta.schemaVersion>=18)for(const id of roster)recordTraitAdmission(state.persons[id],state.clock.day,state.meta.seed);
+  for(const id of roster)recordTraitAdmission(state.persons[id],state.clock.day,state.meta.seed);
   fillRosterNumbers(roster.map(id => state.persons[id]), true);
   assignSquads(state,roster);
   state.ownSchool = schoolId;
@@ -126,7 +126,7 @@ export function addPlayers(state,materials,schoolId,grades,year,roles=null,abili
     const strengths = IMPORTANT[role].map(k => AB[k]);
     const best = strengths[random(P.strength, 0, 0, strengths.length - 1)];
     const weak = random(P.weakness, 0, 0, 26);
-    const varied=state.meta.schemaVersion>=12;
+    const varied=true;
     const base = random(P.ability, 100, varied?33:40, varied?63:55) + (grade - 2) * 4;
     const profile=varied?random(P.strength,1,0,4):-1;
     const signatures=[
@@ -145,7 +145,7 @@ export function addPlayers(state,materials,schoolId,grades,year,roles=null,abili
       return clamp(value+abilityBonus, 10, varied?125+abilityBonus:105);
     });
     const level=cohort??(abilityBonus>=36?'strong':abilityBonus>=18?'standard':state.meta.start.level);
-    const youth=state.meta.schemaVersion>=17?generateYouthAbility(seed,id,role,grade,IMPORTANT[role],level,coreShift):null;
+    const youth=generateYouthAbility(seed,id,role,grade,IMPORTANT[role],level,coreShift);
     if(youth)ab=youth.ab;
     const pos = Object.fromEntries(POSITIONS.map((p, k) => [p, p === role ? 20 :
       p === 'GK' || role === 'GK' ? 0 : random(P.position, k, 1, 7)]));
@@ -167,7 +167,7 @@ export function addPlayers(state,materials,schoolId,grades,year,roles=null,abili
         mentor: null, obs: 100, season: { apps: 0, min: 0, g: 0, a: 0 } },
       life: { now: { kind: 'student', org: schoolId, role: 'player' }, log: [] }, tags: []
     };
-    if(state.meta.schemaVersion>=18){
+    {
       const p=state.persons[id];p.play.traits=initialTraits(seed,id,role,{ab:p.play.ab,body:p.play.body,pers:p.pers},grade===1);
       ensureTraitProgress(p,state.clock.day);
     }

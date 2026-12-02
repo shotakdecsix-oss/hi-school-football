@@ -135,7 +135,6 @@ function addWinterCup(state,qualifier,code,teams,days) {
   cupRound(state,comp,draw(state,teams,id));
 }
 export function ensureWinterCompetitions(state) {
-  if(state.meta.schemaVersion<12)return;
   const comps=seasonCompetitions(state).filter(c=>isKnownProfile(c.profile));
   for(const [qualifierCode,code] of [['championship','national'],['rookie','winterKanto']]){
     const q=comps.find(c=>c.code===qualifierCode);
@@ -335,7 +334,6 @@ function opponentName(state,opp,i) {
   return [surnames[hash4(state.meta.seed,PURPOSE.surname,key,i)%surnames.length].name,givenNames[hash4(state.meta.seed,PURPOSE.given,key,i)%givenNames.length].name].join(' ');
 }
 function opponentTraitIds(state,fixture,opp,i) {
-  if(state.meta.schemaVersion<18)return [];
   const positions=slotPositions('4-4-2'),pos=i<11?positions[i]:i===11?'GK':positions[(i-11)%10+1];
   const id=`${opp}-${i}:${calendar(fixture.day).season}`;
   const grade=randomInt(state.meta.seed,PURPOSE.opponentTraitGrade,id,0,1,3);
@@ -353,7 +351,7 @@ export function previewOpponent(state,fixture) {
 }
 function opponentAbilities(state,fixture,slot,formation='4-4-2',grade=Math.min(3,state.comps[fixture.comp]?.plan?.maxGrade??3)) {
   const school=opponentId(state,fixture),power=state.schools[school].power;
-  if(state.meta.schemaVersion>=17){
+  {
     const positions=slotPositions(formation),pos=slot<11?positions[slot]:slot===11?'GK':positions[(slot-11)%10+1];
     const level=power>=8?'strong':power>=6?'standard':'weak';
     const profile=generateYouthAbility(state.meta.seed,`${school}:${calendar(fixture.day).season}:${slot}`,pos,grade,roleAbilityKeys(pos),level);

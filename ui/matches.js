@@ -129,7 +129,8 @@ class MatchClient {
   close() { this.worker.terminate(); this.fail('試合画面を閉じました'); }
 }
 
-export function MatchScreen({ session, record, persons, stats, ratings, onFinish, onClose }) {
+const LIVE_MS = 180000; // 公式戦の途中保存: 開始時・交代や指示のたび・あとは約3分おき（実時間）
+export function MatchScreen({ session, record, persons, stats, ratings, onFinish, onClose, onLive }) {
   const replay = !!record;
   const matchDay = record?.day ?? session.fixtureDay ?? session.day; // 公式戦の日付は、保存した日程と揃える。
   const rules = session.input.rules, maxMinute = 2 * (rules.half + rules.et);
@@ -156,8 +157,13 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const [lateOn]=usePreference(LATE_SUGGEST_KEY,true,{valid:v=>typeof v==='boolean'}),[latePop,setLatePop]=useState(false),[lateMode,setLateMode]=useState('stay'),lateShown=useRef(false),latePre=useRef(null); // 終盤の戦い方（提案は1回だけ）
   const [subSlot, setSubSlot] = useState(0), [subBench, setSubBench] = useState(0), [saved, setSaved] = useState(replay);
   const recovering = useRef(false), client = useRef(null), mounted = useRef(false), locked = useRef(true), latest = useRef(null);
+  const liveMark = useRef(null);
   function display(v, celebrate = false) {
     latest.current = v; setView(v);
+    if (onLive && session.official && !session.practice && !replay && !v.finished) {
+      const n = v.input?.changes?.length ?? 0, now = Date.now(), mark = liveMark.current;
+      if (!mark || mark.n !== n || now - mark.at >= LIVE_MS) { liveMark.current = { n, at: now }; onLive({ fixture: session.id, input: v.input, t: v.frame.t, day: matchDay }); }
+    }
     diagScoutTiming(v.scoutTiming);
     if (v.interventionError) { setError(v.interventionError); setRunning(false); }
     if (celebrate && !skipping.current) {

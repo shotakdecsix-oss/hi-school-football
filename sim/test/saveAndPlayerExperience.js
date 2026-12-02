@@ -11,10 +11,6 @@ import {baseSetup,slotPositions} from '../friendly.js';
 import {recordTrainingMatch,POSITION_TICKS_PER_LEVEL} from '../training.js';
 import {serialize,deserialize,unpack} from '../save.js';
 
-const legacy=JSON.parse(await readFile(new URL('../fixtures/v14.json',import.meta.url),'utf8'));
-const migrated=unpack(legacy);
-assert.equal(migrated.meta.schemaVersion,SCHEMA_VERSION);
-assert.deepEqual(migrated.persons,legacy.world.persons);
 
 const weak=newGame(4),strong=newGame(4,{pref:'kanagawa',schoolKind:'private',level:'strong',schoolName:'川崎帆風'});
 assert.equal(strong.schools[strong.ownSchool].name,'川崎帆風高校');

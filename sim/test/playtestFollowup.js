@@ -17,11 +17,6 @@ import {baseSetup,prepareFriendly} from '../friendly.js';
 import {graduateCareer,careerLabel} from '../generation.js';
 import {randomInt,PURPOSE} from '../rng.js';
 
-const legacy=JSON.parse(await readFile(new URL('../fixtures/v11.json',import.meta.url),'utf8'));
-const restored=unpack(legacy);
-assert.equal(restored.meta.schemaVersion,SCHEMA_VERSION);
-assert.deepEqual(restored.persons,legacy.world.persons);
-assert.deepEqual(restored.club.training,legacy.world.club.training);
 assert.ok(Math.abs((1-trainingFatigueFactor(50))*100-22.73)<.02);
 
 let rated=advanceDay(newGame(340)).state;

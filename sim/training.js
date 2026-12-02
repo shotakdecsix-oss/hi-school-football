@@ -75,7 +75,7 @@ export function initializeTraining(state) {
   if (Array.isArray(t.week)) return state;
   Object.assign(t,{week:defaults.map(menu=>({menu,intensity:'normal'})),overrides:{},patterns:[],
     startedDay:state.clock.day,lastDay:state.clock.day-1,progress:{},baseline:{},weekLog:{}});
-  if(state.meta.schemaVersion>=11)t.restThreshold=null;
+  t.restThreshold=null;
   for (const p of ownPlayers(state)) {
     initializePlayerTraining(state,p);
   }
@@ -177,9 +177,9 @@ export function processTrainingDay(state,day) {
   if (day!==t.lastDay+1) throw new Error('練習日の連続性が崩れました');
   const entry=menuForDay(state,day);
   if(!state.archive.growth.team?.length)recordTeamGrowth(state,day);
-  if(state.meta.schemaVersion>=12&&(t.ratingSnapshot===undefined||state.meta.schemaVersion>=16&&t.ratingModel!==state.meta.schemaVersion)){
+  if(t.ratingSnapshot===undefined||t.ratingModel!==state.meta.schemaVersion){
     t.ratingSnapshot=squadRatings(ownPlayers(state));
-    if(state.meta.schemaVersion>=16)t.ratingModel=state.meta.schemaVersion;
+    t.ratingModel=state.meta.schemaVersion;
   }
   const parts=sessions(entry),guided=sessions(planForDay(state,day)).map(e=>e.menu==='manager');
   const normalSession=parts.findIndex(e=>e.menu!=='rest'&&e.menu!=='camp');
@@ -203,7 +203,7 @@ export function processTrainingDay(state,day) {
     else if(restIds.has(p.id)||injured(p,day))cond.fatigue=clamp(cond.fatigue-REST_RECOVERY,0,100);
     else {
       const conversionSession=normalSession>=0&&trainConversion(state,p,day)?normalSession:-1;
-      if(state.meta.schemaVersion>=18)recordTraitTraining(p,parts,day);
+      recordTraitTraining(p,parts,day);
       cohIds.push(p.id);
       const quality=trainingFatigueFactor(cond.fatigue)*moodTrainingFactor(p,day), work=.5+p.pers.work/100;
       const focus=focusKeys(p.play.focus,p).map(key=>AB[key]),guide=focus.length||!guided.some(Boolean)?[]:focusKeys('weakness',p).map(key=>AB[key]);
@@ -217,9 +217,9 @@ export function processTrainingDay(state,day) {
         const weight=parts.reduce((sum,e,pi)=>{
           const extra=e.menu==='rest'||e.menu==='camp'?0:focus.includes(k)?FOCUS_EXTRA/focus.length:guided[pi]&&guide.includes(k)?MANAGER_FOCUS*FOCUS_EXTRA/guide.length:0;
           const training=e.menu!=='rest';
-          const foundation=state.meta.schemaVersion>=16&&training&&applicableAbility(keeper,k)?42:0;
+          const foundation=training&&applicableAbility(keeper,k)?42:0;
           const individual=training&&k===instruction?65:0;
-          const specific=weightFor(keeper,e,k)*(state.meta.schemaVersion>=16?1.12:1);
+          const specific=weightFor(keeper,e,k)*1.12;
           const multiplier=equipped[pi];
           const normalShare=pi===conversionSession ? .75 : 1;
           return sum+(specific+foundation+extra+individual)*INTENSITIES[e.intensity].gain/2*(typeof multiplier==='number'?multiplier:multiplier[k])*normalShare;
@@ -265,7 +265,7 @@ function growWeek(state) {
       progress.bank[k]%=1000000; progress.points[k]=0;
       if (p.play.ab[k]!==before) changes.push([p.id,k,before,p.play.ab[k]]);
     }
-    if(state.meta.schemaVersion>=13){
+    {
       const teamPlayed=games.length>0&&(progress.weekMinutes>0||games.some(m=>
         p.grade<=(state.comps[m.comp]?.plan?.maxGrade??3)&&
         !absences.some(e=>e.params.id===p.id&&m.day>=e.day&&m.day<e.params.until)));
@@ -345,14 +345,14 @@ export function recordTrainingMatch(state,result,matchId=result.input.seed) {
   const t=state.club.training;
   if(!t.week) return;
   const positions=slotPositions(result.input.teams[0].formation);
-  const appearances=matchPlayerStats(result.input,result.events,state.meta.schemaVersion>=15?
-    (id,slot,ticks)=>addPositionExperience(state,state.persons[id],positions[slot],ticks):undefined);
+  const appearances=matchPlayerStats(result.input,result.events,
+    (id,slot,ticks)=>addPositionExperience(state,state.persons[id],positions[slot],ticks));
   for(const [id,stats] of appearances) {
     const p=state.persons[id], progress=t.progress[id], minutes=stats.ticks/1200;
     if(!p)continue;
     for(const key of Object.keys(emptyMatchStats()))p.play.season[key]+=stats[key];
     if(!stats.apps)continue;
-    if(state.meta.schemaVersion>=18)recordTraitMatch(p,matchId,stats.ticks,state.clock.day);
+    recordTraitMatch(p,matchId,stats.ticks,state.clock.day);
     p.play.cond.fatigue=clamp(p.play.cond.fatigue+matchFatigueIncrease(minutes),0,100);
     if(progress.matchDay!==state.clock.day) {progress.matchDay=state.clock.day;progress.dayMinutes=0;}
     const credit=Math.max(0,Math.min(minutes,90-progress.dayMinutes,180-progress.weekMinutes));
@@ -376,9 +376,8 @@ export function markGrowthRead(state) {
 }
 export function validateTraining(state) {
   const t=state.club.training, integer=n=>Number.isSafeInteger(n)&&n>=0;
-  const valid=e=>validPlan(e)&&(state.meta.schemaVersion<7||validEntry(e.pm))&&
-    sessions(e).every(p=>(state.meta.schemaVersion>=10||p.menu!=='manager')&&(state.meta.schemaVersion>=11||p.fixedIntensity===undefined));
-  if(state.meta.schemaVersion>=11&&!validRestThreshold(t.restThreshold))return false;
+  const valid=e=>validPlan(e)&&validEntry(e.pm);
+  if(!validRestThreshold(t.restThreshold))return false;
   if(t.bulk!==undefined&&!validBulk(t.bulk))return false;
   if(t.camp!==undefined&&(!t.camp||!Number.isInteger(t.camp.start)||t.camp.start<0||t.camp.start>state.clock.day||
     !t.camp.attendance||Array.isArray(t.camp.attendance)||typeof t.camp.attendance!=='object'||

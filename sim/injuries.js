@@ -14,7 +14,6 @@ export function validateInjury(value) {
   return value==null||Object.hasOwn(INJURIES,value.kind)&&Number.isInteger(value.until)&&value.until>=0;
 }
 export function recordInjuries(state,day,participants,match=false) {
-  if(state.meta.schemaVersion<12)return;
   const players=ownPlayers(state).filter(isActivePlayer);
   for(const [id,effort] of participants) {
     const p=state.persons[id];

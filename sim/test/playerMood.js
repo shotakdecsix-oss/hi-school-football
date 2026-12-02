@@ -12,10 +12,6 @@ import {changeWeek} from '../training.js';
 import {unpack,serialize,deserialize} from '../save.js';
 import {readReports} from './reportHelpers.js';
 
-const v12=JSON.parse(await readFile(new URL('../fixtures/v12.json',import.meta.url),'utf8')), migrated=unpack(v12);
-assert.equal(migrated.meta.schemaVersion,SCHEMA_VERSION);
-assert.deepEqual(migrated.persons,v12.world.persons);
-assert.equal(playerMood(ownPlayers(migrated)[0],0).motivation,63);
 
 const start=changeWeek(newGame(601),Array(7).fill({menu:'pass',intensity:'normal'}));
 const p=ownPlayers(start).find(p=>!baseSetup(start).selection.includes(p.id));

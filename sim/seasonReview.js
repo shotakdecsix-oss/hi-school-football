@@ -34,7 +34,7 @@ export function processReports(state,beforeDay) {
   if(before.month!==after.month) {
     const from=dayFromDate(before.year,before.month,1), to=state.clock.day;
     let id; do{id=`e${(state.meta.nextId.e++).toString(36)}`;}while(state.inbox.some(e=>e.id===id));
-    const traits=state.meta.schemaVersion>=18?reviewTraitMonth(state,from,to):[];
+    const traits=reviewTraitMonth(state,from,to);
     state.inbox.push({id,day:to,kind:'monthly',params:{...periodSummary(state,from,to),...(traits.length?{traits}:{})},need:true,done:false});
   }
   for(const e of state.inbox) if(e.kind==='growth'&&e.day===state.clock.day) {

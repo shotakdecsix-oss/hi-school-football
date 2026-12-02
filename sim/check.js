@@ -45,8 +45,8 @@ export function checkState(s) {
     if (typeof id !== 'string' || !Object.hasOwn(table, id)) errors.push(`${label}の参照先がありません`);
   };
   ref(s.schools, s.ownSchool, '自校', true);
-  if (s.meta.schemaVersion >= 2 && s.ownSchool === null) errors.push('自校がありません');
-  if (s.meta.schemaVersion >= 20 && !validFinance(s)) errors.push('運営の記録が不正です');
+  if (s.ownSchool === null) errors.push('自校がありません');
+  if (!validFinance(s)) errors.push('運営の記録が不正です');
   if (!validEquipment(s)) errors.push('装備の記録が不正です');
   ref(s.persons, s.manager.person, '監督', true);
   for (const [id, school] of Object.entries(s.schools)) {
@@ -72,12 +72,12 @@ export function checkState(s) {
       if (!object(play.pos) || Object.values(play.pos).some(x => !Number.isInteger(x) || x < 0 || x > 20)) errors.push('位置適性が不正です');
       if(play.mainPosition!==undefined&&!POSITIONS.includes(play.mainPosition)||play.positionExperience!==undefined&&
         (!object(play.positionExperience)||Object.entries(play.positionExperience).some(([pos,ticks])=>!POSITIONS.includes(pos)||!Number.isInteger(ticks)||ticks<0||ticks>=POSITION_TICKS_PER_LEVEL)))errors.push('位置の出場経験が不正です');
-      const outside=p.status==='graduate'&&s.meta.schemaVersion>=5||p.status==='prospect'&&s.meta.schemaVersion>=6;
+      const outside=p.status==='graduate'||p.status==='prospect';
       if ((outside ? p.grade!==null||p.school!==null : !Number.isInteger(p.grade)||p.grade<1||p.grade>3) || !Number.isInteger(play.no) || play.no < 1 || !['A', 'B'].includes(play.squad)) errors.push('部員情報が不正です');
       if (!object(play.body) || !Number.isFinite(play.body.h) || !Number.isFinite(play.body.w) || !['left', 'right'].includes(play.body.foot)) errors.push('身体情報が不正です');
       if (!object(play.cond) || !Number.isFinite(play.cond.form) || !Number.isFinite(play.cond.fatigue) || play.cond.fatigue < 0 || play.cond.fatigue > 100) errors.push('状態が不正です');
-      if(s.meta.schemaVersion>=12&&!validateInjury(play.cond?.injury))errors.push('怪我の記録が不正です');
-      if(s.meta.schemaVersion>=13&&!validPlayerMood(play.cond))errors.push('意欲・不満の記録が不正です');
+      if(!validateInjury(play.cond?.injury))errors.push('怪我の記録が不正です');
+      if(!validPlayerMood(play.cond))errors.push('意欲・不満の記録が不正です');
       if(play.breakthroughDay!==undefined&&(!Number.isInteger(play.breakthroughDay)||play.breakthroughDay<0||play.breakthroughDay>s.clock.day))errors.push('飛躍の記録が不正です');
       if(play.focus!==undefined&&!validFocus(play.focus))errors.push('個人の重点テーマが不正です');
       let lastActionDay=-1;
@@ -153,10 +153,10 @@ export function checkState(s) {
   }
   if (!Array.isArray(s.recruit.pool) || !Array.isArray(s.archive.seasons) ||
       !object(s.archive.records) || !object(s.archive.numbers) || !object(s.archive.growth) || !validTeamGrowth(s.archive.growth?.team,s.clock.day) || !validGrowthHistory(s.archive.growth?.hist) || !validAlumni(s.archive.alumni, s) || !validDiscipline(s.archive.discipline, s) || !validCohesion(s.club.cohesion) || !object(s.archive.replays)) errors.push('未使用の入れ物が不正です');
-  if(s.meta.schemaVersion>=4 && !validateTraining(s)) errors.push('練習・成長の記録が不正です');
-  if(s.meta.schemaVersion>=6&&!validateRecruiting(s))errors.push('視察・勧誘の記録が不正です');
-  if(s.meta.schemaVersion>=8&&!validateCoach(s))errors.push('監督の設定・目標が不正です');
-  if(s.meta.schemaVersion>=5){
+  if(!validateTraining(s)) errors.push('練習・成長の記録が不正です');
+  if(!validateRecruiting(s))errors.push('視察・勧誘の記録が不正です');
+  if(!validateCoach(s))errors.push('監督の設定・目標が不正です');
+  {
     const roster=s.schools[s.ownSchool]?.roster||[];
     if(roster.some(id=>s.persons[id]?.status!=='student')||new Set(roster.map(id=>s.persons[id]?.play?.no)).size!==roster.length)errors.push('現役名簿・背番号が不正です');
     if(Array.isArray(s.archive.seasons)&&object(s.archive.records)){

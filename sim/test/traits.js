@@ -58,9 +58,6 @@ const stopped=ready();for(const p of ownPlayers(stopped))p.life.now.role='retire
 for(const mutate of [p=>p.play.traits.push('unknown'),p=>p.play.traitProgress.practice.pass=-1,p=>p.play.traitProgress.matchTicks=Infinity,p=>p.play.traitProgress.lastMonth=999999,p=>p.play.traitProgress.history=[{trait:'one_touch',day:99999,reason:'pass'}]]){
   const bad=structuredClone(initial);mutate(ownPlayers(bad)[0]);assert.ok(checkState(bad).length);assert.throws(()=>serialize(bad));
 }
-const legacy=pack(initial);legacy.schemaVersion=legacy.meta.schemaVersion=17;
-for(const p of Object.values(legacy.world.persons)){p.play.traits=[];delete p.play.traitProgress;}
-const legacyPlayers=structuredClone(legacy.world.persons),up=unpack(legacy);assert.equal(up.meta.schemaVersion,SCHEMA_VERSION);assert.deepEqual(up.persons,legacyPlayers,'旧人物に初期特性・過去経験を後付けしない');
 
 const intake=newGame(71);intake.clock.day=dayFromDate(2026,10,1);ensureCandidates(intake);
 const recruit=intake.persons[intake.recruit.pool[0]],originalTraits=recruit.play.traits.slice();

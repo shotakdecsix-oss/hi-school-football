@@ -495,7 +495,7 @@ await test('試合後: ゲージ+2は週の更新の前・出場なしは立場�
 await test('別の保存先: 往復で一致し、高校モードのセーブに触らない', async () => {
   const idb = fakeIdb();
   const school = createStore(idb), success = createSuccessStore(idb);
-  await school.save(newGame(1));
+  await school.save(newGame(1), 'manual1');
   const snapshot = () => JSON.stringify([...idb.dbs.get('hsf-game')].map(([n, s]) => [n, [...s.rows]]));
   const before = snapshot();
   assert.notEqual(DB_NAME, 'hsf-game');

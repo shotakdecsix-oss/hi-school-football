@@ -1,0 +1,73 @@
+import { EV, SP } from '../engine/consts.js';
+import { matchXg } from './matchEvents.js';
+
+const CHANCE_XG = 0.20;
+const TICKS_PER_SECOND = 20;
+const SET_PIECES = { [SP.CORNER]: 'CK', [SP.FK]: 'FK', [SP.DFK]: 'FK' };
+const PAUSES = new Set([EV.OUT, EV.OFFSIDE, EV.FOUL, EV.HALF, EV.ET, EV.FULL, EV.PK]);
+
+function compare(label, [own, other]) {
+  return own === other ? `${label}は両校とも${own}本。` : `${label}は自校が${own}本、相手が${other}本。`;
+}
+
+function goalSources(events) {
+  let restart, shot, period = 0;
+  const goals = [new Map(), new Map()];
+  for (const e of events) {
+    const [tick, type, team, player] = e;
+    if (type === EV.RESTART) {
+      restart = e;
+      shot = null;
+    } else if (type === EV.SHOT) {
+      shot = e;
+    } else if (type === EV.MISS || type === EV.SAVE) {
+      shot = null;
+    } else if (PAUSES.has(type)) {
+      restart = shot = null;
+      if (type === EV.HALF || type === EV.ET) period++;
+    } else if (type === EV.GOAL) {
+      const direct = shot?.[2] === team && shot[3] === player && tick - shot[0] <= 3 * TICKS_PER_SECOND;
+      const setPiece = restart?.[3] >= 0 && Math.floor(restart[3] / 11) === team && tick - restart[0] <= 10 * TICKS_PER_SECOND;
+      const origin = e[5] ? 'オウンゴールで'
+        : direct && shot[7] === 2 ? '試合中のPKで'
+        : direct && shot[7] === 1 ? '直接FKで'
+        : setPiece && SET_PIECES[restart[2]] ? `${team === 0 ? '自校' : '相手'}の${SET_PIECES[restart[2]]}の直後に`
+        : `${['前半', '後半', '延長前半', '延長後半'][period]}に`;
+      goals[team].set(origin, (goals[team].get(origin) ?? 0) + 1);
+      restart = shot = null;
+    }
+  }
+  return goals;
+}
+
+function summarizeGoals(sources, total, label) {
+  const found = [...sources.values()].reduce((sum, n) => sum + n, 0);
+  if (found !== total) return null;
+  const main = [...sources].sort((a, b) => b[1] - a[1]).slice(0, 2);
+  return main.map(([origin, count]) => `${origin}${count}${label}`).join('、') + (sources.size > main.length ? 'など。' : '。');
+}
+
+export function matchReview(sum, engine, stats, score, penalties) {
+  if (!Array.isArray(sum?.ev) || !sum.ev.some(e => e[1] === EV.FULL)) return [];
+  const lines = [], events = sum.ev;
+  const shots = [0, 0], chances = [0, 0];
+  for (const e of events) {
+    if (e[1] !== EV.SHOT) continue;
+    shots[e[2]]++;
+    if (e.length >= 8 && e[4] >= CHANCE_XG) chances[e[2]]++;
+  }
+  const completeShots = !sum.st?.shots || shots.every((count, k) => count === sum.st.shots[k]);
+  if (completeShots && matchXg(events, engine).every(Number.isFinite)) lines.push(compare('決定機', chances));
+  else if (sum.st?.shots?.every(Number.isFinite)) lines.push(compare('シュート', sum.st.shots));
+  else if (shots.some(Boolean)) lines.push(compare('シュート', shots));
+
+  const [scored, conceded] = goalSources(events);
+  const defending = score[1] === 0 ? '相手を無得点に抑えた。' : summarizeGoals(conceded, score[1], '失点');
+  const attacking = score[0] > 0 ? summarizeGoals(scored, score[0], '得点') : null;
+  if (defending) lines.push(defending);
+  if (penalties) lines.push(`PK戦は自校が${penalties[0]}本成功、相手が${penalties[1]}本成功。`);
+  if (attacking && (score[1] > 0 || [...scored.keys()].some(origin => !origin.endsWith('半に')))) lines.push(attacking);
+  const onTarget = [0, 1].map(k => stats?.teams?.[k]?.s?.sot);
+  if (onTarget.every(Number.isFinite)) lines.push(compare('枠内シュート', onTarget));
+  return lines.slice(0, 3);
+}

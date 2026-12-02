@@ -5,7 +5,8 @@
 // - 保持中: 球を持ち主の足元（走る向き）になめらかに置き、走りの歩調に合わせてドリブルのタッチ（前へ押し出して追いつく）を作る。
 //   相手が近い・ラインが近いときは押し出しを弱め、球を相手の体の中やラインの向こうに描かない。エンジンの位置からのずれは最大 MAX_DEV。
 // - 保持の始まり（受ける・奪う）と終わり（蹴る・離れる）: 直前の描画位置からつなぎ、差を短い時間で消す（瞬間移動しない）。
-//   浮いた球を受けたときは、重力で足元へ落とす。
+//   浮いた球を受けたときは、重力で足元へ落とす。胸・もも・頭で受けるとき（持ち主の rcvAt。view3d.js の rcvPoint）は、
+//   先に体の当たる所へ運んでから（受けた球の勢いのまま）、そこから跳ね返して落とす（体の中・頭の後ろを通らない）。
 // - 自由な球（飛ぶ・転がる）: つなぎの差が消えたあとはエンジンの位置そのもの（シュート・セーブ・カット・ブロック・ラインは結果どおり）。
 // three・DOM に触らない純粋な部品。座標はエンジンと同じ（x・y=横・h=球の中心の高さ。地面で BALL_R）。
 export const BV = {
@@ -36,6 +37,9 @@ export const BV = {
   VREL_H: 9,        // 手へ収まる・手から離す球の速さの上限（m/s）
   T_REL: 0.3,       // 配球の前に、手から放す点へ寄せる時間（秒）
   T_DROP: 0.35,     // パントキック: 手から落としてから蹴るまで（秒）
+  // 胸・もも・頭で受けるとき（p.rcvAt）: 体の当たる所へ運ぶ速さ（受けた球の速さを、この範囲に収める）・運ぶ時間の上限
+  VHIT0: 6, VHIT1: 14, T_HIT: 0.15,
+  H_KEEP: 0.95,     // 体から跳ね返った球は、この高さ（中心）より下へ落ちるまで横へ動かさない
 };
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -43,9 +47,9 @@ const wrap = (a) => a - TAU * Math.round(a / TAU);
 
 // HL・HW: ピッチの半分の長さ・幅。BALL_R: エンジンの球の半径（地面の球の中心の高さ）
 export function createBallView({ HL, HW, BALL_R }) {
-  const s = { ok: false, mode: 0, holder: -1, x: 0, y: 0, h: BALL_R, vx: 0, vy: 0, vh: 0, ex: 0, ey: 0, ox: 0, oy: 0, oh: 0, air: 0, fall: 0, ang: 0, r: 0.42, rx: 0, ry: 0, t0: 0, A: 0, n: 0, cyc: 1 };
+  const s = { ok: false, mode: 0, holder: -1, x: 0, y: 0, h: BALL_R, vx: 0, vy: 0, vh: 0, ex: 0, ey: 0, ox: 0, oy: 0, oh: 0, air: 0, fall: 0, hit: 0, hv: 0, ang: 0, r: 0.42, rx: 0, ry: 0, t0: 0, A: 0, n: 0, cyc: 1 };
   const out = { x: 0, y: 0, h: BALL_R, vx: 0, vy: 0, vh: 0, tap: -1, dev: 0 };
-  function reset() { s.ok = false; s.mode = 0; s.holder = -1; s.air = 0; s.A = 0; }
+  function reset() { s.ok = false; s.mode = 0; s.holder = -1; s.air = 0; s.hit = 0; s.A = 0; }
   // 足元の球の位置（持ち主 p の向き・速さ・歩調から）。外から tap（タッチの瞬間）を受け取る
   // fx, fy: 保持の始まりに、球がいまある位置（そこから持ち主のまわりを回って足元へ収まる。体を突き抜けない）
   function carry(p, i, team, pl, ex, ey, dt, time, fresh, fx, fy) { // ex, ey: 保持しているコマのエンジンの球（貼り付けの位置）
@@ -113,7 +117,7 @@ export function createBallView({ HL, HW, BALL_R }) {
     const px = s.x, py = s.y, ph = s.h;
     s.ex = ex; s.ey = ey;
     if (!fine || !s.ok || jump) { // つながない: エンジンの位置（保持中は足元）へ置く
-      s.ok = true; s.air = 0; s.ox = s.oy = s.oh = 0;
+      s.ok = true; s.air = 0; s.hit = 0; s.ox = s.oy = s.oh = 0;
       if (holder >= 0 && fine) { const c = carry(pl[holder], holder, team, pl, gx, gy, 0, time, true); s.x = c[0]; s.y = c[1]; s.rx = c[0] - pl[holder].x; s.ry = c[1] - pl[holder].z; s.h = BALL_R; s.mode = 1; s.holder = holder; }
       else { s.x = ex; s.y = ey; s.h = eh; s.mode = 0; s.holder = -1; }
       s.vx = s.vy = s.vh = 0;
@@ -123,8 +127,13 @@ export function createBallView({ HL, HW, BALL_R }) {
       if (fresh) s.t0 = time;
       const c = carry(P, holder, team, pl, gx, gy, dt, time, fresh, far ? undefined : px, far ? undefined : py);
       if (fresh) { // 保持の始まり（受ける・奪う・再開）: いまの描画位置からつなぐ
-        if (far) { s.rx = c[0] - P.x; s.ry = c[1] - P.z; s.air = 0; s.h = P.hands ? c[2] : BALL_R; }
-        else { s.rx = px - P.x; s.ry = py - P.z; s.air = !P.hands && ph > BALL_R + 0.25 ? 1 : 0; s.fall = Math.min(0, s.vh) * 0.2; }
+        if (far) { s.rx = c[0] - P.x; s.ry = c[1] - P.z; s.air = 0; s.hit = 0; s.h = P.hands ? c[2] : BALL_R; }
+        else {
+          s.rx = px - P.x; s.ry = py - P.z; s.air = !P.hands && ph > BALL_R + 0.25 ? 1 : 0; s.fall = Math.min(0, s.vh) * 0.2;
+          // 胸・もも・頭で受ける: 球が体の前の側（向きから約100°以内）から来るときだけ、当たる所へ運ぶ
+          s.hit = s.air && P.rcvAt && s.rx * Math.cos(P.h || 0) + s.ry * Math.sin(P.h || 0) > -0.2 * Math.hypot(s.rx, s.ry) ? 1 : 0;
+          if (s.hit) s.hv = clamp(Math.hypot(s.vx, s.vy, s.vh), BV.VHIT0, BV.VHIT1);
+        }
         s.mode = 1; s.holder = holder;
       }
       if (P.hands) { // GK が手で持つ: 胸の前（配球の前は放す点）へ、高さも含めて寄せる。配球の間は目標そのもの（いまの位置から滑らかに動く）を追う
@@ -134,9 +143,18 @@ export function createBallView({ HL, HW, BALL_R }) {
         if (L > Lm) { mx *= Lm / L; my *= Lm / L; mh *= Lm / L; }
         s.rx += mx; s.ry += my; s.h += mh; s.air = 0;
         s.x = P.x + s.rx; s.y = P.z + s.ry;
+      } else if (s.hit) { // 胸・もも・頭で受ける: 体の当たる所（P.rcvAt）へ、受けた球の勢いで運ぶ。着いたら跳ね返って落ちる（次から s.air）
+        const R = P.rcvAt;
+        if (!R) { s.hit = 0; s.x = P.x + s.rx; s.y = P.z + s.ry; }
+        else {
+          let mx = R[0] - s.x, my = R[1] - s.y, mh = R[2] - s.h; const L = Math.hypot(mx, my, mh), Lm = s.hv * dt;
+          if (L > Lm) { mx *= Lm / L; my *= Lm / L; mh *= Lm / L; }
+          s.x += mx; s.y += my; s.h += mh; s.rx = s.x - P.x; s.ry = s.y - P.z;
+          if (L <= Lm + 0.02 || time - s.t0 > BV.T_HIT) { s.hit = 0; s.air = 2; s.fall = R[3]; } // air=2: 体から跳ね返った球（高いうちは横へ寄せない）
+        }
       } else {
         // 持ち主から見た球の位置を、目標（足元・タッチ・蹴る位置）へ寄せる。速さに上限（跳ねは滑らかに・受けた球は勢いを殺して足元へ）
-        const k = 1 - Math.exp(-dt / (s.air ? BV.TAU_AIR : BV.TAU_HOLD));
+        const k = s.air === 2 && s.h > BV.H_KEEP ? 0 : 1 - Math.exp(-dt / (s.air ? BV.TAU_AIR : BV.TAU_HOLD)); // 頭・胸から落ちる球は、胸の高さより下へ落ちるまで足元へ寄せない（顔・体の中を通らない）
         let mx = (c[0] - P.x - s.rx) * k, my = (c[1] - P.z - s.ry) * k;
         const L = Math.hypot(mx, my), Lm = BV.VREL * dt;
         if (L > Lm) { mx *= Lm / L; my *= Lm / L; }
@@ -155,13 +173,29 @@ export function createBallView({ HL, HW, BALL_R }) {
         if (fl > fm) { fx *= fm / fl; fy *= fm / fl; }
         s.x += fx; s.y += fy;
         s.rx = s.x - P.x; s.ry = s.y - P.z;
-        if (s.air) { // 浮いた球を受けた: 重力で足元へ落ち、小さく弾む
-          s.fall -= 9.8 * dt; s.h += s.fall * dt;
+        if (s.air) { // 浮いた球を受けた: 重力で足元へ落ち、小さく弾む。すぐ蹴るときは、蹴る瞬間までに足元へ落とす
+          s.fall -= 9.8 * dt;
+          const st = P.strike, rem = st ? st.time - 0.03 - time : 0;
+          if (rem > 0.005 && s.h > BALL_R) s.fall = Math.min(s.fall, -(s.h - BALL_R) / rem);
+          s.h += s.fall * dt;
           if (s.h <= BALL_R) { s.h = BALL_R; if (s.fall < -1.2) s.fall = -s.fall * 0.3; else { s.fall = 0; s.air = 0; } }
+          const R = P.rcvAt; // 体から跳ね返った球: 当たった部分（頭・胸・もも）の中に入れない（体が動いても、横へ押し出す。1コマの動きは VHIT1 まで）
+          if (s.air === 2 && R && R.length > 7) {
+            const ddx = s.x - R[4], ddy = s.y - R[5], dz = s.h - R[6], hd = Math.hypot(ddx, ddy);
+            if (Math.abs(dz) < R[7]) {
+              const need = Math.sqrt(R[7] * R[7] - dz * dz);
+              if (hd < need) {
+                const ux = hd > 1e-3 ? ddx / hd : Math.cos(P.h || 0), uy = hd > 1e-3 ? ddy / hd : Math.sin(P.h || 0);
+                let mx = R[4] + ux * need - s.x, my = R[5] + uy * need - s.y; const L = Math.hypot(mx, my), Lm = BV.VHIT1 * dt;
+                if (L > Lm) { mx *= Lm / L; my *= Lm / L; }
+                s.x += mx; s.y += my; s.rx = s.x - P.x; s.ry = s.y - P.z;
+              }
+            }
+          }
         } else s.h = BALL_R;
       }
     } else {
-      if (s.mode !== 0) { s.ox = px - ex; s.oy = py - ey; s.oh = ph - eh; s.mode = 0; s.holder = -1; s.air = 0; } // 離れる: いまの描画位置からつなぐ
+      if (s.mode !== 0) { s.ox = px - ex; s.oy = py - ey; s.oh = ph - eh; s.mode = 0; s.holder = -1; s.air = 0; s.hit = 0; } // 離れる: いまの描画位置からつなぐ
       const k = 1 - Math.exp(-dt / BV.TAU_FREE);
       s.ox -= s.ox * k; s.oy -= s.oy * k; s.oh -= s.oh * k;
       s.x = ex + s.ox; s.y = ey + s.oy; s.h = Math.max(BALL_R, eh + s.oh);

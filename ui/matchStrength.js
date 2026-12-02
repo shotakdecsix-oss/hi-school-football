@@ -3,6 +3,7 @@ import {AB} from '../engine/abil.js';
 import {previewLineups} from '../sim/competitions.js';
 import {FIELD_AXES} from '../sim/playerPresentation.js';
 import {roleAbilityAverage} from '../sim/players.js';
+import {abilityValueClass} from './abilityLabels.js';
 import {Radar} from './players.js';
 
 function fieldAverages(lineup) {
@@ -19,7 +20,7 @@ export function MatchStrength({state,fixture,setup,compact=false}) {
   const ratio=own+other>0?100*own/(own+other):50;
   return html`<section class="match-strength">
     <h3>スタメンの能力比較</h3>
-    <div class="strength-labels"><span>自校 <b>${own.toFixed(1)}</b></span><span>相手 <b>${other.toFixed(1)}</b></span></div>
+    <div class="strength-labels"><span>自校 <b class=${abilityValueClass(own)}>${own.toFixed(1)}</b></span><span>相手 <b class=${abilityValueClass(other)}>${other.toFixed(1)}</b></span></div>
     <div class="strength-ratio" role="img" aria-label=${`スタメン能力の構成比 自校${Math.round(ratio)}、相手${100-Math.round(ratio)}`}>
       <span style=${{width:ratio+'%'}}></span><i></i>
     </div>

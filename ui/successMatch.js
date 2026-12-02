@@ -1,4 +1,5 @@
 // 試合前（起用・要求・個人指示・見方）と、試合（観戦・ハイライト・スキップ）。
+import { abilityValueClass } from './abilityLabels.js';
 import { html, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { commentary } from '../sim/matchSession.js';
 import { heroSpell } from '../sim/success/match.js';
@@ -23,7 +24,7 @@ import { STATUS_NAMES, STYLE_TEXT, ability } from './successText.js';
 const SEGMENTS = [['stay', '位置どり', ['後ろに残る', '指示なし', '前に残る']], ['shoot', '仕掛け', ['つなぐ', '指示なし', '撃つ']], ['free', '動き', ['持ち場を守る', '指示なし', '自由に動く']]];
 function Lineup({ title, lineup, style }) {
   const positions = slotPositions(lineup.formation);
-  const row = (p, pos) => html`<li class=${p.id === HERO_ID ? 'own-row' : ''}><b>${pos}</b><span>${p.id === HERO_ID ? '★' : ''}${p.name.join(' ')}</span><small>${ability(overall(p))}</small></li>`;
+  const row = (p, pos) => html`<li class=${p.id === HERO_ID ? 'own-row' : ''}><b>${pos}</b><span>${p.id === HERO_ID ? '★' : ''}${p.name.join(' ')}</span><small class=${abilityValueClass(overall(p) / 10)}>${ability(overall(p))}</small></li>`;
   return html`<details open><summary>${title}（${lineup.formation}・${STYLE_TEXT[style]}）</summary><ol class="sx-lineup">${lineup.starters.map((p, i) => row(p, positions[i]))}</ol>
     <p class="muted">ベンチ</p><ol class="sx-lineup">${lineup.bench.map((p) => row(p, p.play.mainPosition))}</ol></details>`;
 }

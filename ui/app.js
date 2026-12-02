@@ -144,9 +144,10 @@ function App() {
       await openGame(state,target,'新しいシーズンを始めました');
     });
   }
-  async function openGame(state,target,notice) {
+  async function openGame(state,target,notice,keepLive=false) {
     const synced=openState(state);
     await save(synced,target);
+    if(!keepLive)await store.clearLive(target.id).catch(()=>{});
     display(synced);setPage('ホーム');setActionPlayer(null);setNewsId(null);setSummaryId(null);setChosenFixture(null);setReviewOpen(false);
     dialog.current.close();settings.current.close();setMessage(notice);
   }
@@ -158,7 +159,7 @@ function App() {
         await openGame(statesOf(importedFile.current)[0].state,target,'ファイルから再開しました');
       }else{
         const result=await store.load(target.id);
-        await openGame(result.state,target,result.recovered?`保存を読めなかったため、前の日（${dateLabel(result.day)}）の保存から再開しました`:'保存した日から再開しました');
+        await openGame(result.state,target,result.recovered?`保存を読めなかったため、前の日（${dateLabel(result.day)}）の保存から再開しました`:'保存した日から再開しました',true);
       }
     });
   }
@@ -281,13 +282,15 @@ function App() {
      setMatch({ record, from:page, session: { id: record.id, input: replayInput(record), home: record.home,
       day: record.day, colors: replayColors(game, record), venue: record.own?.venue, title: competitionTitle(game.comps[record.comp].name), homeName: schoolDisplayName(game,game.ownSchool), awayName: schoolDisplayName(game,opponentId(game,record)) } });
   }
+  // 公式戦の途中保存（練習試合は対象外）。保存できなくても試合は止めない。
+  function saveLive(data) { if (flow.active) store.saveLive(flow.active.id, { ...data, savedAt: Date.now() }).catch(() => {}); }
   async function finishMatch(result) {
     if(lock.current)throw new Error('保存中です。少し待って再試行してください');
     lock.current=true;setBusy(true);
     try {
       measure();
       const state = finishMatchState(current.current, match.session, result);
-      await save(state); display(state); setMessage(match.session.official ? '公式戦の結果を保存し、大会へ反映しました' : '練習試合の結果を保存しました');
+      await save(state); if (match.session.official) await store.clearLive(flow.active.id).catch(() => {}); display(state); setMessage(match.session.official ? '公式戦の結果を保存し、大会へ反映しました' : '練習試合の結果を保存しました');
     }finally{lock.current=false;setBusy(false);}
   }
   async function closeMatch(saved) {
@@ -322,7 +325,7 @@ function App() {
   return html`
 
     <input ref=${fileInput} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${importFile} />
-    ${match ? html`<${MatchScreen} ratings=${squadRatings(ownPlayers(game))} session=${match.session} record=${match.record} persons=${game.persons} stats=${match.stats} onFinish=${finishMatch} onClose=${closeMatch} />` : !game ? html`
+    ${match ? html`<${MatchScreen} ratings=${squadRatings(ownPlayers(game))} session=${match.session} record=${match.record} persons=${game.persons} stats=${match.stats} onFinish=${finishMatch} onClose=${closeMatch} onLive=${saveLive} />` : !game ? html`
       <main class=${TRIAL?'title-screen':'title-screen title-modes'}><button class="title-settings" onClick=${()=>settings.current.showModal()}>設定</button>
         <section class=${TRIAL?'':'title-mode'} aria-label="高校監督"><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>${TRIAL?'高校サッカー監督':'高校監督'}</h1><p>${TRIAL?'動作確認専用・通常のセーブとは別保存です。':'春から始まる、監督の一年。'}</p><p class="muted">神奈川<br />${TRIAL?TRIAL==='recruiting'?'10月1日から視察・勧誘を試します。':'3月31日から年度更新を試します。':'2026年4月1日から'}</p><p class="muted">${TRIAL?'過去の試合結果は確認用です。':'実在校が登場します。戦力はゲーム内の設定です。'}</p>${(TRIAL||DEBUG)?html`<div class="trial-links">${TRIAL?html`<a href="./game.html">通常のゲームへ戻る</a>`:html`<a href="./game.html?debug=1&trial=recruiting">10月の勧誘をすぐ試す</a><a href="./game.html?debug=1&trial=year-end">年度末をすぐ試す</a>`}</div>`:null}${TRIAL?null:titleActions}</section>
         ${TRIAL?titleActions:html`<section class="title-mode" aria-label="専属コーチ（サクセス）"><div class="eyebrow">SUCCESS MODE</div><h2>専属コーチ（サクセス）</h2><p>高卒でプロに入った選手を、専属コーチとして1シーズン支えます。</p><p class="muted">横向きで遊びます。</p><div class="title-actions"><a class="title-link" href="./success.html">サクセスへ</a></div></section>`}

@@ -43,5 +43,6 @@ export function splitState(state, share = false) {
 export function joinState({ meta, world, archive }) {
   const { archiveHot, matches, ...rest } = world, { pastMatches, records, ...coldRest } = archive;
   return { ...rest, meta, matches: { ...pastMatches, ...matches },
-    archive: { ...coldRest, growth: archiveHot.growth, discipline: archiveHot.discipline, records: { ...records, ...archiveHot.setup } } };
+    archive: { ...coldRest, ...(archiveHot.growth !== undefined ? { growth: archiveHot.growth } : {}), ...(archiveHot.discipline !== undefined ? { discipline: archiveHot.discipline } : {}),
+      records: { ...records, ...archiveHot.setup } } };
 }

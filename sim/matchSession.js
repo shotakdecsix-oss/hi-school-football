@@ -2,7 +2,7 @@ import { enableCues, drainCues } from '../engine/cue.js';
 import { enableStats, getStats, snapshotStats, restoreStats } from '../engine/stats.js';
 import { enableExtreme, snapshotExtreme, restoreExtreme } from '../engine/extreme.js';
 import { compactStats } from './matchStats.js';
-import { createMatch, frame, frameLite, snapshot, restore, run, setTactics, setZones, injurySubCheck, setInjurySub, digestMatch } from '../engine/match.js';
+import { createMatch, frame, frameLite, snapshot, restore, run, setTactics, setInstr, setZones, injurySubCheck, setInjurySub, digestMatch } from '../engine/match.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { normTactics } from '../data/tactics.js';
 import { dayFromDate } from './clock.js';
@@ -140,6 +140,13 @@ export class MatchSession {
     const normalized = normTactics(tactics), t = frame(this.match).t;
     setTactics(this.match, 0, normalized);
     this.input.changes.push({ t, k: 0, type: 'tac', tactics: normalized });
+    return this.view();
+  }
+  instr(slot, instr) { // 自校の選手の個人指示を、いまから替える（instr は players[s].instr と同じ形。null = 指示なし）
+    const t = frame(this.match).t;
+    setInstr(this.match, 0, slot, instr); // 不正な値は例外（入力は変わらない）。エンジンの入力へ記録する
+    this.input.changes.push({ t, k: 0, type: 'instr', slot, instr: instr === undefined || instr === null ? null : structuredClone(instr) });
+    this.preview = null; this.chance = null;
     return this.view();
   }
   zones(zones, gone) {

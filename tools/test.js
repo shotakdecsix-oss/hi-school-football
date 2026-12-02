@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as M from '../engine/core/math.js';
 import { hash4, f4, normal4, Stream } from '../engine/core/rng.js';
-import { enableCues, drainCues, CUE, RESC } from '../engine/cue.js';
-import { createMatch, stepMatch, run, snapshot, restore, snapshotToJSON, digestMatch, winner, staminaOf, frame, setTactics, setZones, setInjurySub, injurySubCheck } from '../engine/match.js';
+import { enableCues, drainCues, CUE, RESC, INSTRC } from '../engine/cue.js';
+import { createMatch, stepMatch, run, snapshot, restore, snapshotToJSON, digestMatch, winner, staminaOf, frame, setTactics, setInstr, setZones, setInjurySub, injurySubCheck } from '../engine/match.js';
 import { enableStats, getStats, snapshotStats, restoreStats } from '../engine/stats.js';
 import { enableExtreme, snapshotExtreme, restoreExtreme, teamTier, XT_WINDOW, XT_BASE, XT_TIERS } from '../engine/extreme.js';
 import { createScout, XT_LEAD } from '../engine/extremeScout.js';
@@ -1884,6 +1884,41 @@ await test('cue: 演出キュー（吹き出し）— 結果に影響しない�
   assert.equal(qb.filter((e) => e[1] === CUE.RESULT && e[4] === RESC.SAVE).length, b.log.filter((e) => e[1] === EV.SAVE).length, 'セーブのキュー = ログ');
   assert.equal(qb.filter((e) => e[1] === CUE.RESULT && e[4] === RESC.GOAL).length, b.log.filter((e) => e[1] === EV.GOAL && !e[5]).length, 'ゴールのキュー = ログ（オウンゴールを除く）');
   assert.ok(qb.some((e) => e[1] === CUE.TRAIT) && qb.some((e) => e[1] === CUE.PLAY), '特性とプレーのキューが出る');
+});
+
+await test('instr: 試合中の個人指示の変更（sim 対応①）— t=0 は最初から同じ指示と同じ・途中変更→復元/再生で同じ・交代で外れる・不正は例外で入力不変・吹き出しのオン/オフで同じ', () => {
+  const I1 = { stay: 1, shoot: 0.6, free: -1 }, I2 = { stay: -1, free: 1, mark: 3 }, T = 20 * 60;
+  const mkI = (seed, f) => { const inp = sampleInput(seed, OPT); f(inp); return createMatch(inp); };
+  // 1. t=0 の変更 = 最初から同じ指示
+  const a = mkI(7, (i) => { i.teams[0].players[9].instr = I1; i.teams[0].players[4].instr = I2; });
+  const b = mk(7); setInstr(b, 0, 9, I1); setInstr(b, 0, 4, I2); run(a, 3 * T); run(b, 3 * T);
+  assert.equal(digestMatch(a), digestMatch(b), 't=0 の変更が、最初から同じ指示を入れた試合と同じ');
+  // 2. 途中変更（同じ tick に2回＝あとの方が効く・null で解除）→ 復元・記録の再生が同じ
+  const mid = (m) => { run(m, T); setInstr(m, 0, 9, I1); setInstr(m, 0, 4, I2); setInstr(m, 1, 6, { stay: 1 }); run(m, 2 * T); setInstr(m, 0, 9, { stay: 0.2, shoot: 1 }); setInstr(m, 0, 9, null); };
+  const x = mk(8); mid(x); const sn = snapshot(x); run(x, 5 * T); const dx = digestMatch(x);
+  const y = mk(8); mid(y); run(y, 5 * T); assert.equal(digestMatch(y), dx, '同じ操作は同じ');
+  restore(x, sn); run(x, 5 * T); assert.equal(digestMatch(x), dx, '途中変更のあとの snapshot/restore で同じ');
+  const z = createMatch(JSON.parse(JSON.stringify(x.input))); run(z, 5 * T); assert.equal(digestMatch(z), dx, '記録の再生（最初の入力 + changes）で同じ');
+  assert.ok(x.input.changes.filter((c) => c.type === 'instr').length === 5, 'changes に instr が記録される');
+  const base = mk(8); run(base, 5 * T); assert.notEqual(digestMatch(base), dx, '指示を替えると試合が変わる');
+  // 3. 交代で入った選手には引き継がれない（変更は交代の前→外れる・後→効く）。復元しても同じ
+  const subs = (f) => { const inp = sampleInput(9, OPT); inp.changes = [{ t: 2 * T, k: 0, type: 'sub', slot: 9, bench: 6 }]; const m = createMatch(inp); f(m); return m; };
+  const s1 = subs((m) => { setInstr(m, 0, 9, I1); }), s0 = subs(() => {});
+  run(s1, 6 * T); run(s0, 6 * T); const subAt = s1.log.find((e) => e[1] === EV.SUB && e[5]);
+  if (subAt) { assert.equal(digestMatch(s1) === digestMatch(s0), false, '交代の前は、指示の分だけ試合が違う（交代前の動きが違う）'); assert.equal(s1.ins[9 * 4], s0.ins[9 * 4], '交代のあとは控えの指示（指示なし）になる'); }
+  const s2 = subs((m) => { run(m, 3 * T); setInstr(m, 0, 9, I1); }); const sn2 = snapshot(s2); run(s2, 6 * T); const d2 = digestMatch(s2);
+  restore(s2, sn2); run(s2, 6 * T); assert.equal(digestMatch(s2), d2, '交代のあとの変更も復元で同じ');
+  // 4. 不正は例外で、入力も状態も変わらない
+  const w = mk(10), n0 = w.input.changes.length, d0 = digestMatch(w);
+  for (const bad of [[0, 9, { stay: 2 }], [0, 9, { mark: 11 }], [0, 9, { mark: 1.5 }], [2, 9, {}], [0, 11, {}], [0, -1, {}], [0, 1.5, {}]]) assert.throws(() => setInstr(w, ...bad), '不正な個人指示は例外');
+  assert.equal(w.input.changes.length, n0); assert.equal(digestMatch(w), d0);
+  const bi = sampleInput(10, OPT); bi.changes = [{ t: 5, k: 0, type: 'instr', slot: 3, instr: { stay: 5 } }]; assert.throws(() => createMatch(bi), '入力の不正な instr 変更は createMatch が例外');
+  // 5. 吹き出し: オン/オフで digest が同じ。新しい吹き出しが出る
+  const cuesRun = (on) => { const inp = sampleInput(11, OPT); for (const [q, ins] of [[5, { stay: 1, free: 1 }], [8, { free: -1, mark: 7 }], [10, { stay: -1 }]]) inp.teams[0].players[q].instr = ins;
+    const m = createMatch(inp); if (on) enableCues(m); const q = []; while (stepMatch(m)) if (on) q.push(...drainCues(m)); return { d: digestMatch(m), q }; };
+  const c0 = cuesRun(false), c1 = cuesRun(true); assert.equal(c0.d, c1.d, '吹き出しのオン/オフで digest が同じ');
+  const codes = new Set(c1.q.filter((e) => e[1] === CUE.INSTR).map((e) => e[4]));
+  assert.ok([INSTRC.STAY_FWD, INSTRC.STAY_BACK, INSTRC.FREE, INSTRC.KEEP, INSTRC.MARK].every((c) => codes.has(c)), '新しい指示系の吹き出しが出る: ' + [...codes]);
 });
 
 await test('ten: 退場時の領域（v34）— 退場者の領域は近い味方2人が引き継ぐ・指定した表（zones10）が使われる・復元で同じ', () => {

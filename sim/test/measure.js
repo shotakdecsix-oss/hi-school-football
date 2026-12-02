@@ -12,6 +12,7 @@ import { seasonEnded, acknowledgeReport, pendingReports } from '../seasonReview.
 import { startNextSeason } from '../seasonTransition.js';
 import { syncCoach } from '../coach.js';
 import { pack } from '../save.js';
+import { splitState, cloneState } from '../cold.js';
 import { baseSetup, prepareFriendly, completeFriendly } from '../friendly.js';
 import { MatchSession } from '../matchSession.js';
 
@@ -43,6 +44,12 @@ function snapshot(label, state, days, extra = {}) {
   const [jsonMs, json] = ms(() => JSON.stringify(data));
   const [cloneMs] = ms(() => structuredClone(data));
   const [gzMs, gz] = ms(() => gzipSync(json));
+  // 保存先（熱い側＝毎日書く・冷たい側＝年度更新でだけ書く）と、毎日の複製
+  const [splitMs, parts] = ms(() => splitState(state, true));
+  const hot = JSON.stringify({ meta: parts.meta, world: parts.world }), cold = JSON.stringify(parts.archive);
+  const [cloneStateMs] = ms(() => cloneState(state));
+  extra = { ...extra, hotKB: round(hot.length / 1024, 0), coldKB: round(cold.length / 1024, 0), coldGzKB: round(gzipSync(cold).length / 1024, 0),
+    splitMs: round(splitMs), cloneStateMs: round(cloneStateMs) };
   return { label, ...extra, jsonKB: round(json.length / 1024, 0), gzipKB: round(gz.length / 1024, 0),
     packMs: round(packMs), stringifyMs: round(jsonMs), cloneMs: round(cloneMs), gzipMs: round(gzMs), sections: sections(state) };
 }

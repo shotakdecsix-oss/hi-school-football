@@ -12,6 +12,7 @@ import {AB} from '../../engine/abil.js';
 import {MatchSession} from '../matchSession.js';
 import {ownPlayers} from '../players.js';
 
+const initial=newGame(123), pass={menu:'pass',intensity:'normal'},shoot={menu:'shoot',intensity:'normal'};
 for(const p of ownPlayers(initial))p.play.cond.fatigue=40;
 const mixed=changeDay(initial,0,{...pass,pm:shoot}), same=changeDay(initial,0,{...pass,pm:pass});
 assert.equal(menuForDay(mixed,0).menu,'pass');assert.equal(menuForDay(mixed,0).pm.menu,'shoot');

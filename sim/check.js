@@ -23,9 +23,16 @@ import {validTraits,validTraitProgress,validTraitGains} from './traits.js';
 import {validFinance} from './finance.js';
 import {validEquipment} from './equipment.js';
 import {isConversionPosition,validConversion,validConversionInteraction,validConversionUsage,validPositionChanges} from './conversion.js';
+import {TALK,TALK_TOPICS,allowedChoice} from './talk.js';
 const validCampGains = (g, s) => g === undefined || object(g) && Object.entries(g).every(([id, list]) => s.persons[id] && Array.isArray(list) &&
   list.every(x => Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < 32 && Number.isInteger(x[1]) && x[1] >= 1));
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+const validThrough = (n, day) => Number.isSafeInteger(n) && n >= 0 && n <= day;
+function validTalkHistory(talk, day) {
+  return talk === undefined || object(talk) && Array.isArray(talk.hist) && talk.hist.length <= TALK.historyLimit &&
+    talk.hist.every((entry, i, history) => Array.isArray(entry) && entry.length === 3 &&
+      validThrough(entry[0], day) && (i === 0 || entry[0] > history[i - 1][0]) && allowedChoice(entry[1], entry[2]));
+}
 export function checkState(s) {
   const errors = [];
   if (!object(s)) return ['状態がオブジェクトではありません'];
@@ -78,12 +85,13 @@ export function checkState(s) {
       if (!object(play.cond) || !Number.isFinite(play.cond.form) || !Number.isFinite(play.cond.fatigue) || play.cond.fatigue < 0 || play.cond.fatigue > 100) errors.push('状態が不正です');
       if(!validateInjury(play.cond?.injury))errors.push('怪我の記録が不正です');
       if(!validPlayerMood(play.cond))errors.push('意欲・不満の記録が不正です');
+      if(!validTalkHistory(play.talk,s.clock.day))errors.push('交流の履歴が不正です');
       if(play.breakthroughDay!==undefined&&(!Number.isInteger(play.breakthroughDay)||play.breakthroughDay<0||play.breakthroughDay>s.clock.day))errors.push('飛躍の記録が不正です');
       if(play.focus!==undefined&&!validFocus(play.focus))errors.push('個人の重点テーマが不正です');
       let lastActionDay=-1;
       if(play.interactions!==undefined&&(!Array.isArray(play.interactions)||play.interactions.some((e,i,list)=>{
         if(!object(e)||!Number.isInteger(e.day)||e.day<0||e.day>s.clock.day||i>0&&e.day<list[i-1]?.day||
-          (!Object.hasOwn(ACTIONS,e.kind)&&e.kind!=='conversionComplete')||e.kind==='camp'||
+          (!Object.hasOwn(ACTIONS,e.kind)&&e.kind!=='conversionComplete')||['camp','talk'].includes(e.kind)||
           typeof e.said!=='string'||e.said.length>100||e.reversal!==undefined&&(e.kind!=='challenge'||e.reversal!==true)||
           (e.kind==='instruction'? !Number.isInteger(e.ability)||e.ability<0||e.ability>=32 : e.ability!==undefined)||
           !validConversionInteraction(e))return true;
@@ -100,6 +108,16 @@ export function checkState(s) {
   if(s.club.actions?.slots?.some?.(e=>e?.kind==='conversion'&&(!isConversionPosition(e.position)||
     !s.persons[e.target]?.play?.interactions?.some?.(h=>h?.kind==='conversion'&&h.day===s.club.actions.day&&h.position===e.position))))
     errors.push('コンバート指導の行動枠が不正です');
+  if(s.club.actions?.slots?.some?.(e=>e?.kind==='talk'&&
+    !s.persons[e.target]?.play?.talk?.hist?.some?.(h=>h?.[0]===s.club.actions.day&&
+      Object.hasOwn(TALK_TOPICS,h[1])&&TALK_TOPICS[h[1]].consultation&&h[2]!=='watch'&&allowedChoice(h[1],h[2]))))
+    errors.push('交流の行動枠が不正です');
+  const changed=s.club.lineup?.formationChangedDay, links=s.club.talkLinks;
+  if(changed!==undefined&&!validThrough(changed,s.clock.day))errors.push('陣形を変更した日が不正です');
+  if(links!==undefined&&(!object(links)||Object.entries(links).some(([pair,day])=>{
+    const ids=pair.split('|');
+    return ids.length!==2||ids[0]>=ids[1]||ids.some(id=>!Object.hasOwn(s.persons,id))||!validThrough(day,s.clock.day);
+  })))errors.push('交流による連携の記録が不正です');
   for (const [id, c] of Object.entries(s.comps)) {
     if (!object(c) || c.id !== id || !Array.isArray(c.teams) || !Array.isArray(c.rounds)) { errors.push(`大会${id}が不正です`); continue; }
     for (const team of c.teams) ref(s.schools, team, '大会参加校');
@@ -175,6 +193,12 @@ export function checkState(s) {
   for (const item of s.inbox) {
     if (!object(item) || !Number.isSafeInteger(item.day) || item.day < 0 || typeof item.need !== 'boolean' || typeof item.done !== 'boolean') errors.push('通知が不正です');
     if(['generation','retirement'].includes(item?.kind)&&!validGenerationNotice(item,s))errors.push('世代交代の報告が不正です');
+    if(item?.kind==='talk'){
+      const p=item.params;
+      if(item.need!==false||!object(p)||!Object.hasOwn(s.persons,p.player)||!s.persons[p.player]?.play||
+        !Object.hasOwn(TALK_TOPICS,p.topic)||!validThrough(item.day,s.clock.day)||
+        !Number.isSafeInteger(p.expires)||p.expires<=item.day)errors.push('交流のお知らせが不正です');
+    }
     if(item?.kind==='injury'&&(!s.persons[item.params?.id]||!Object.hasOwn(INJURIES,item.params?.kind)||
       (item.params.recovered!==true&&(!Number.isInteger(item.params.until)||item.params.until<=item.day))))errors.push('怪我の報告が不正です');
     if(item?.kind==='camp'&&(!Array.isArray(item.params?.players)||!item.params.players.every(id=>s.persons[id])||

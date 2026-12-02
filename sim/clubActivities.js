@@ -10,7 +10,7 @@ import {isBirthday} from './birthdays.js';
 import {startConversion} from './conversion.js';
 
 export const CAMP_DAYS=3;
-export const ACTIONS={meeting:'励ます',listen:'不満を聞く',challenge:'奮起を促す',birthday:'誕生日を祝う',instruction:'個別指導',conversion:'コンバート指導を開始',camp:'合宿を始める'};
+export const ACTIONS={meeting:'励ます',listen:'不満を聞く',challenge:'奮起を促す',birthday:'誕生日を祝う',instruction:'個別指導',conversion:'コンバート指導を開始',camp:'合宿を始める',talk:'相談に乗る'};
 export function playerVoice(player,day) {
   if(isBirthday(player,day))return '今日は僕の誕生日です。';
   const concern=playerMood(player,day).concerns[0]?.key;
@@ -40,7 +40,7 @@ export function campReason(state) {
   return '';
 }
 export function coachAction(state,kind,id,key) {
-  if(!Object.hasOwn(ACTIONS,kind))throw new Error('行動を選んでください');
+  if(!Object.hasOwn(ACTIONS,kind)||kind==='talk')throw new Error('行動を選んでください');
   if(state.inbox.some(e=>e.need&&!e.done))throw new Error('先に届いた報告を確認してください');
   if(state.club.actions.day===state.clock.day&&state.club.actions.slots.length)throw new Error('今日の行動は使用済みです');
   const next=structuredClone(state),day=next.clock.day;

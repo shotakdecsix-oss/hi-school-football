@@ -26,12 +26,14 @@ function seed(state, key) {
 }
 export const linkOf = (state, a, b) => state.club.cohesion?.link?.[pairKey(a, b)] || 0;
 const mult = (state, a, b) => state.persons[a]?.grade === state.persons[b]?.grade ? K_LINK.same : K_LINK.mixed;
-function addFam(state, id, tactic, d) {
+export function addFam(state, id, tactic, d, direct = false) {
   const c = state.club.cohesion; if (!c || !tactic) return;
+  if (direct) seed(state, tactic);
   const t = c.fam[tactic] ??= {};
-  const f = t[id] ?? FAM_NEW; t[id] = r4(clamp(f + d * FAM_RATE * (1 - f), 0, 1)); // 残りに比例して伸びる＝100%に近いほど伸びにくい
+  const f = t[id] ?? FAM_NEW;
+  t[id] = r4(clamp(f + (direct ? d : d * FAM_RATE * (1 - f)), 0, 1)); // 練習・試合では残りに比例して伸びる
 }
-function addLink(state, a, b, d) {
+export function addLink(state, a, b, d) {
   const c = state.club.cohesion; if (!c || a === b) return;
   const k = pairKey(a, b), v = r4(clamp((c.link[k] || 0) + d, 0, 1));
   if (v < .0005) delete c.link[k]; else c.link[k] = v;

@@ -10,15 +10,19 @@ import {recordCampOpen} from './clubActivities.js';
 import {recordGrowthHistoryDaily} from './growthHistory.js';
 import {financeMonth} from './finance.js';
 import {equipmentMonth} from './equipment.js';
+import {recordClubTalk} from './clubTalk.js';
+
+// B22 の画面が入るまでは、表示されない通知で長押し進行を止めない。
+const stopsAdvance = item => !item.done && item.kind !== 'talk';
 
 export function needsResponse(state) { return state.inbox.some(item => item.need && !item.done); }
 export function nextEventDay(state) {
   const days = [...Object.values(state.matches).filter(m => m.res === null && isOwnMatch(state, m)).map(m => m.day),
-    ...state.inbox.filter(i => !i.done).map(i => i.day)].filter(day => day > state.clock.day);
+    ...state.inbox.filter(stopsAdvance).map(i => i.day)].filter(day => day > state.clock.day);
   return days.length ? Math.min(...days) : null;
 }
 export function eventsToday(state) {
-  return state.inbox.some(i => !i.done && i.day === state.clock.day) ||
+  return state.inbox.some(i => stopsAdvance(i) && i.day === state.clock.day) ||
     Object.values(state.matches).some(m => m.res === null && isOwnMatch(state, m) && m.day === state.clock.day);
 }
 // 純粋な更新。将来の毎日・成長・月次処理はhooksを通して足す。
@@ -41,6 +45,7 @@ export function advanceDay(state, { force = false, hooks = {} } = {}) {
   recordBirthdays(next);
   recordCampOpen(next);
   recordGrowthHistoryDaily(next);
+  recordClubTalk(next);
   hooks.daily?.(next);
   if (after.weekday === 1) hooks.weekly?.(next);
   if (before.month !== after.month) hooks.monthly?.(next);

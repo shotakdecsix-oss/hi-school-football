@@ -20,6 +20,7 @@ import {endConversion} from './conversion.js';
 import {recordTraitAdmission} from './traits.js';
 import {foldChanges,foldOldReports} from './foldReports.js';
 import {touchArchive} from './cold.js';
+import {recordClubTalk} from './clubTalk.js';
 
 export function transitionReason(state) {
   if(!seasonEnded(state))return '年度末の3月31日だけ更新できます';
@@ -92,5 +93,6 @@ export function startNextSeason(state) {
   const proEntries=graduates.filter(id=>prepared.archive.alumni?.[id]?.grad.role==='professionalFootball').map(id=>({id,note:'gradpro',from:0,to:prepared.archive.alumni[id].cur.lv,age:18}));
   if(proEntries.length)addGenerationNotice(prepared,'alumni',{year,items:proEntries},false);
   addGenerationNotice(prepared,'generation',{year:year+1,graduates,entrants,recruited:recruited.joined});
+  recordClubTalk(prepared);
   return prepared;
 }

@@ -18,6 +18,8 @@ export function playerMood(player,day) {
 }
 export function moodActionReason(player,kind,day) {
   if(!player)return '選手を選んでください';
+  const lastTalk=player.play.talk?.hist.at(-1);
+  if(kind==='meeting'&&lastTalk?.[0]===day&&lastTalk[2]==='encourage')return '今日はすでに会話で励ましました';
   if(kind==='meeting'&&player.play.cond.meetUntil>day)return `励ましは${player.play.cond.meetUntil-day}日後にまた使えます`;
   if(kind==='listen'&&!playerMood(player,day).dissatisfied)return '現在の不満はありません';
   if(kind==='challenge'&&playerMood(player,day).driveDays)return 'すでに奮起しています';
@@ -25,6 +27,7 @@ export function moodActionReason(player,kind,day) {
 }
 const trait=(player,key)=>player.pers?.[key]??50;
 export const motivationGain=(player,amount)=>Math.round(amount*(.65+(trait(player,'coop')+trait(player,'work'))/300));
+export const listenRelief=player=>Math.round(15+trait(player,'coop')*.3);
 export const challengeChance=player=>20+Math.round((trait(player,'clutch')+trait(player,'work'))/8);
 export function instructionReason(player,day) {
   if(player?.play.conversion)return 'コンバート指導中です';
@@ -40,7 +43,7 @@ export function applyMoodAction(player,kind,day,roll=100) {
     cond.meetUntil=day+MEETING_COOLDOWN;
   }else if(kind==='listen'){
     const [{key}]=playerMood(player,day).concerns;
-    cond.concerns[key]=clamp(cond.concerns[key]-Math.round(15+trait(player,'coop')*.3));
+    cond.concerns[key]=clamp(cond.concerns[key]-listenRelief(player));
     cond.morale=clamp(cond.morale+motivationGain(player,5));
   }else if(kind==='challenge'){
     const reverses=playerMood(player,day).dissatisfied>0&&roll<challengeChance(player);

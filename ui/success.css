@@ -3,7 +3,7 @@
 .sx > .title-screen { min-height: 0; flex: 1; overflow: auto; }
 :where(.sx:not(.screen-match)) button { min-height: 40px; padding: 6px 12px; }
 .sx button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: #ffcf331c; }
-:where(.sx:not(.screen-match)) input, :where(.sx:not(.screen-match)) select { min-height: 40px; padding: 4px 8px; font: inherit; color: inherit; background: var(--t97,#0b1a13); border: 1px solid var(--t7,#49615a); border-radius: 8px; }
+:where(.sx:not(.screen-match)) input, :where(.sx:not(.screen-match)) select { min-height: 40px; padding: 4px 8px; font: inherit; color: inherit; background: var(--surface-inset); border: 1px solid var(--border); border-radius: 8px; }
 .sx-bar { display: flex; align-items: center; gap: 12px; padding: 4px 12px; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
 .sx-bar span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 .sx-bar small { color: var(--text-muted); font-size: var(--font-caption); }

@@ -204,6 +204,9 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 /* スタッツは右側だけに重ねる（試合を止めず、ピッチも見える） */
 .match-screen.pitch-max.side-open.stats-open .match-side { inset: 0 0 64px auto; width: min(58vw, 480px); border-width: 0 0 0 1px; }
 .live-stats .stats-note { margin: 2px 0 6px; }
+.match-tactic-readout { margin: 6px 0; font-size: var(--font-small); }
+.match-tactic-readout h3 { margin: 0 0 3px; font-size: var(--font-small); }
+.match-tactic-readout small { color: var(--text-muted); }
 .live-sort { display: flex; gap: 4px; flex-wrap: wrap; margin: 4px 0; }
 .live-sort button { min-height: 32px; padding: 2px 8px; font: inherit; font-size: 12px; }
 .live-players th button { font-size: 12px; text-align: left; }

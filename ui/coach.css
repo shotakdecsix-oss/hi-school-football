@@ -45,9 +45,6 @@ button,select {font-size:var(--font-caption);}
 .screen-tabs .match-tabs button {padding:6px 12px;}
 .screen-tabs>small {margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-size:10px;color:var(--t5,#a7bbac);}
 .screen-tabs>button:last-child {margin-left:auto;}
-.home-screen .world-match-open {flex:none;min-height:44px;}
-.world-match-cards {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
-.world-match-cards button {display:grid;gap:4px;min-height:64px;text-align:left;}
 .screen-tabs>span[role=status] {color:#bdd9a7;font-size:10px;}
 .screen-body {flex:1;min-height:0;min-width:0;overflow:auto;position:relative;}
 .screen-tabs input {max-width:140px;min-width:70px;width:25%;min-height:36px;background:var(--t6,#142c20);border:1px solid var(--t7,#49615a);color:inherit;border-radius:6px;padding:6px;}

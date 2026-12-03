@@ -191,6 +191,7 @@ await import('./matchReview.js');
 await import('./matchWorkerReady.js');
 await import('./tacticReadout.js');
 await import('./matchCalculation.js');
+await import('./matchStory.js');
 await import('./session.js');
 await import('./cold.js');
 await import('./talk.js');

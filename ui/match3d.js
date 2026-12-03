@@ -13,7 +13,7 @@ const IDLE_AFTER_MS = 600;
 const RESOLUTION_SCALES = [1, 0.85, 0.7];
 
 // 動画を描いている間だけ負荷を見る。1秒以上の遅れで1段下げ、余裕が4秒続けば戻す。
-function resolutionBudget(view) {
+function resolutionBudget() {
   let level = 0, since = 0, draws = 0, cost = 0, good = 0;
   return (now, ms, interval, active) => {
     if (!active || (since && now - since > 2000)) {
@@ -34,13 +34,12 @@ function resolutionBudget(view) {
     } else if (cadence <= interval * 1.1 && work < interval * 0.5) {
       if (++good === 4) { next = Math.max(0, level - 1); good = 0; }
     } else good = 0;
-    if (next !== level) {
-      level = next;
-      view.setResolutionScale(RESOLUTION_SCALES[level]);
-    }
+    const scale = next === level ? null : RESOLUTION_SCALES[next];
+    level = next;
     since = now;
     draws = 1;
     cost = ms;
+    return scale;
   };
 }
 
@@ -162,7 +161,8 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, in
         api.current = view; window.view3d = view; // 確認用
         setOpts({ cams: CAMERAS.map(c => [c.id, c.name]), quals: QUALITY.map(x => x.name) });
         let last = performance.now(), nextDraw = last, buffered = null, previousInterval = 0;
-        const adjustResolution = resolutionBudget(view);
+        const adjustResolution = resolutionBudget();
+        let pendingScale = null;
         const loop = now => {
           raf = requestAnimationFrame(loop);
           const r = feed.current;
@@ -176,11 +176,13 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, in
           }
           if (now + 1 < nextDraw) return;
           nextDraw = Math.max(nextDraw + interval, now + interval / 2);
+          // サイズ変更で消える描画バッファは、次の描画の直前に切り替える。
+          if (pendingScale !== null) { view.setResolutionScale(pendingScale); pendingScale = null; }
           const { a, b, u } = sampleFrames(r.seq, r.at ? (now - r.at) / 1000 / r.gap : 1);
           // 動作も表示中の試合時刻から進める。通信待ち・停止中は足踏みしない。
           const begin = performance.now();
           view.update(a, b, u, (now - last) / 1000);
-          adjustResolution(now, performance.now() - begin, interval, active);
+          pendingScale = adjustResolution(now, performance.now() - begin, interval, active) ?? null;
           const deg = view.attackAngle(); // 画面上の矢印は、カメラの向きに合わせて回す
           if (deg !== null && attackArrow?.current) attackArrow.current.style.transform = `rotate(${deg.toFixed(0)}deg)`;
           last = now;

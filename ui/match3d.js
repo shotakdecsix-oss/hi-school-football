@@ -17,7 +17,7 @@ function lineups(input, players, persons, events) {
     names: pitchNames(teams),
     looks: teams.flatMap((team, side) => team.map(p => {
       if (!p) return null;
-      const person = side === 0 ? persons?.[p.id] : null;
+      const person = persons?.[p.id];
       // 練習相手の op 番号は試合間で再利用されるため、表示名も本人の識別に使う。
       const identity = !p.id || (side === 1 && /^op\d+$/.test(p.id)) ? `${side}:${p.id ?? p.no}:${p.name}` : p.id;
       const seed = person?.face?.seed ?? hashStr(identity);
@@ -46,13 +46,13 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, in
   cb.current = onReplay; // 親の関数は描画のたびに替わるので、最新のものを ref から呼ぶ
   useEffect(() => { api.current?.setEvents(events); }, [events, frame]); // エンジンのイベント記録を動き・自動カメラへ
   useEffect(() => { if (cues && cues.length) api.current?.addCues(cues); }, [cues]); // 選手の吹き出し（エンジンの演出キュー）
-  const [panel, setPanel] = useState(false), [nm, setNm] = usePreference('match.names','all',{legacy:'fb3d:names',valid:v=>['all','own','holder','none'].includes(v)}), [bl, setBl] = usePreference('match.bub','all',{legacy:'fb3d:bub',valid:v=>['all','few','none'].includes(v)}), [sw, setSw] = usePreference('match.sweat','on',{legacy:'fb3d:sweat',valid:v=>['on','off'].includes(v)});
+  const [panel, setPanel] = useState(false), [nm, setNm] = usePreference('match.names','near',{legacy:'fb3d:names',valid:v=>['near','all','own','holder','none'].includes(v)}), [bl, setBl] = usePreference('match.bub','all',{legacy:'fb3d:bub',valid:v=>['all','few','none'].includes(v)}), [sw, setSw] = usePreference('match.sweat','on',{legacy:'fb3d:sweat',valid:v=>['on','off'].includes(v)});
   // ワーカーからコマが届くたびには作り直さず、出場選手や交代が替わったときだけ更新する。
   const roster = useRef({ key: '', list: [] });
   const rosterKey = JSON.stringify([players?.map(team => team.map(p => [p?.id, p?.name, p?.no])),
     events?.filter(e => e[1] === EVENT.SUB && e[5] === 1)]);
-  if (roster.current.key !== rosterKey || roster.current.persons !== persons) {
-    roster.current = { key: rosterKey, persons, list: lineups(input, players, persons, events) };
+  if (roster.current.key !== rosterKey || roster.current.persons !== persons || (!roster.current.hasInput && input)) {
+    roster.current = { key: rosterKey, persons, hasInput: Boolean(input), list: lineups(input, players, persons, events) };
   }
   const kits = useRef(colors);
   kits.current = colors;
@@ -151,7 +151,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, in
       <button aria-expanded=${panel} aria-controls="pitch3d-panel" onClick=${() => setPanel(v => !v)}>⚙ 表示設定</button>
       ${rp ? html`<button onClick=${() => api.current?.stopReplay()}>リプレイ中 ▶| スキップ</button>` : goal ? html`<button onClick=${() => api.current?.startReplay()}>⏪ ゴールをもう一度</button>` : null}` : null}</div>
     ${opts && panel ? html`<div class="pitch3d-panel" id="pitch3d-panel" role="group" aria-label="表示設定">
-      <label>選手名<select aria-label="選手名" value=${nm} onChange=${e => { const v = e.currentTarget.value; setNm(v); }}><option value="all">全員</option><option value="own">自校のみ</option><option value="holder">保持者のみ（下部表示）</option><option value="none">なし</option></select></label>
+      <label>選手名<select aria-label="選手名" value=${nm} onChange=${e => { const v = e.currentTarget.value; setNm(v); }}><option value="near">ボール周辺</option><option value="all">全員</option><option value="own">自校のみ</option><option value="holder">保持者のみ（下部表示）</option><option value="none">なし</option></select></label>
       <label>吹き出し<select aria-label="吹き出し" value=${bl} onChange=${e => { const v = e.currentTarget.value; setBl(v); }}><option value="all">すべて</option><option value="few">少なめ（見せ場だけ）</option><option value="none">なし</option></select></label>
       <label>汗（消耗）<select aria-label="汗" value=${sw} onChange=${e => { const v = e.currentTarget.value; setSw(v); }}><option value="on">あり</option><option value="off">なし</option></select></label>
       <label>画質<select aria-label="画質" value=${q} onChange=${e => { const v = +e.currentTarget.value; setQ(v); }}>${opts.quals.map((n, i) => html`<option value=${i}>${n}</option>`)}</select></label>

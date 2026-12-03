@@ -7,11 +7,16 @@ import {addGenerationNotice} from './generation.js';
 import {abilityValues} from './playerPresentation.js';
 import {randomInt,PURPOSE} from './rng.js';
 import {startTraitLearning,recordTraitAdmission} from './traits.js';
+import {JUNIOR_SCHOOL_NAMES} from '../data/junior-school-names.js';
 
 export const INTAKE_ROLES=['GK','CB','CB','LB','RB','DM','CM','CM','AM','LW','RW','FW'];
 export const recruitingOpen=state=>{const m=calendar(state.clock.day).month;return m>=10||m<=3;};
 // 旧セーブに残る仮の名前を表示だけ新しい名前にする（保存は変えない）
-export const jhsDisplayName = n => String(n||'').replace(/^県内・試験中学(\d+)（仮）$/, '県内中学$1');
+export function jhsDisplayName(name) {
+  const label = String(name || '');
+  const legacy = /^(?:県内中学(\d+)|県内・試験中学(\d+)（仮）)$/.exec(label);
+  return legacy ? JUNIOR_SCHOOL_NAMES[Number(legacy[1] ?? legacy[2]) - 1] ?? label : label;
+}
 export function initializeRecruiting(state){
   state.recruit.year??=calendar(state.clock.day).season;
   if(!Number.isSafeInteger(state.club.actions.day))state.club.actions={day:state.clock.day,slots:[]};
@@ -33,7 +38,7 @@ function addCandidates(state,year,roles) {
   const intake=intakeOf(state,'pool'),ids=addPlayers(state,NAME_MATERIALS,state.ownSchool,roles.map(()=>1),year+1,roles,0,intake.thr,intake.shift);
   ids.forEach((id,i)=>{
     const number=offset+i+1,p=state.persons[id],jhs=`j${year}-${number}`;
-    state.jhs[jhs]={name:`県内中学${String(number).padStart(2,'0')}`,area:'kanagawa'};
+    state.jhs[jhs]={name:JUNIOR_SCHOOL_NAMES[number - 1],area:'kanagawa'};
     p.status='prospect';p.school=null;p.grade=null;p.play.obs=0;
     p.life.now={kind:'jhs',org:jhs,role:'player'};
     state.recruit.obs[id]=0;

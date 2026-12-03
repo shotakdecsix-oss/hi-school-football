@@ -1,3 +1,4 @@
+import {ScreenHelp} from './coachHelp.js';
 import {PlayerLabel,playerLabelText,usePlayerTypeReference} from './playerLabel.js';
 import {html,useState} from './vendor/preact-htm.js';
 import {campReason,coachAction,isCampDay,playerVoice,campName,campWindow} from '../sim/clubActivities.js';
@@ -36,7 +37,7 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
       setNotice(found?`候補に${found.name.join(' ')}を追加しました。`:'今日は新しい候補が見つかりませんでした。');
     }
   }
-  return html`<main class="coach-screen"><header class="screen-tabs"><h2>行動</h2><span>今日の行動 ${used?'使用済み':'残り1回'}</span></header>
+  return html`<main class="coach-screen"><header class="screen-tabs"><h2>行動</h2><${ScreenHelp} topic="行動"/><span>今日の行動 ${used?'使用済み':'残り1回'}</span></header>
     <div class="screen-body action-panel"><${CampCallout} state=${state} busy=${busy} onChange=${onChange} onNotice=${setNotice}/><section class="scout-action"><h3>対戦相手の偵察</h3>
       ${fixture?html`<p>${dateLabel(fixture.day)} · ${schoolDisplayName(state,opponentId(state,fixture))}</p>
         ${report?html`<details><summary>偵察結果を見る</summary><${OpponentInfo} state=${state} fixture=${fixture}/></details>`:html`<button disabled=${busy||used} onClick=${()=>onChange(s=>scoutOpponent(s,fixture.id))}>偵察する（行動1回）</button>

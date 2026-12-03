@@ -1,28 +1,23 @@
-// 保存形式。版を上げるときは、ここに古い版からの移行を足す。
+// 保存形式（版5）。移行コードは持たない（SHO 2026-12-03）。版が違うセーブは、読まない・書き換えない・自動で消さない（削除は本人の操作だけ）。
+// 高校モード（sim/save.js の SaveVersionError）と同じ考え方で、コードはサクセス側に持つ。
 import { FORMAT, VERSION } from './consts.js';
-import { heroTraining } from './state.js';
 import { assertSuccess } from './check.js';
 
-// 版1（第1回）: 試合の記録が無い。過ぎた節の記録は空のまま始める。
-function migrate(data) {
-  if (data.version === 1) Object.assign(data, { version: 2, matches: [], lastMatch: null });
-  // 版2（第2回まで）: 練習・意識・習得ゲージ・成長の端数が無い
-  if (data.version === 2) {
-    Object.assign(data, { version: 3, plan: null });
-    Object.assign(data.hero, heroTraining());
+export class SuccessVersionError extends Error {
+  constructor(schema) {
+    super(schema > VERSION ? '新しい版のセーブです。アプリを更新してください' : `この版のセーブは使えません（版 ${schema}）`);
+    this.name = 'SuccessVersionError'; this.schema = schema; this.newer = schema > VERSION;
   }
-  // 版3（第3回まで）: 要求・採点・評価の記録が無い。過ぎた節のレポートは無しのまま
-  if (data.version === 3) {
-    data.version = 4;
-    for (const m of data.matches) m.report = null;
-  }
-  return data;
+}
+export function checkVersion(version) {
+  if (!Number.isSafeInteger(version) || version < 1) throw new Error('セーブの版が不正です');
+  if (version !== VERSION) throw new SuccessVersionError(version);
 }
 export const pack = (state) => structuredClone(assertSuccess(state));
 export function unpack(data) {
   if (data?.format !== FORMAT) throw new Error('サクセスのセーブではありません');
-  if (data.version > VERSION) throw new Error('新しい版のセーブです。アプリを更新してください');
-  return assertSuccess(migrate(structuredClone(data)));
+  checkVersion(data.version);
+  return assertSuccess(structuredClone(data));
 }
 export const serialize = (state) => JSON.stringify(pack(state));
 export const deserialize = (text) => unpack(JSON.parse(text));

@@ -12,10 +12,10 @@ export function clubProfile(seed, level, name) {
     style: styles[rand(seed, P.clubStyle, name, 0, 0, styles.length - 1)] };
 }
 // 円卓法。前半19節のあと、ホームとアウェーを入れ替えて後半19節。戻り値: [節][試合] = [ホーム番号, アウェー番号]
-export function createSchedule(seed, level, n = CLUBS) {
+export function createSchedule(seed, level, n = CLUBS, season = 1) {
   const order = Array.from({ length: n }, (_, i) => i);
   for (let i = n - 1; i > 0; i--) {
-    const j = rand(seed, P.fixture, `${level}`, i, 0, i);
+    const j = rand(seed, P.fixture, season > 1 ? `${level}:${season}` : `${level}`, i, 0, i);
     [order[i], order[j]] = [order[j], order[i]];
   }
   const first = [];
@@ -30,9 +30,13 @@ export function createSchedule(seed, level, n = CLUBS) {
   }
   return [...first, ...first.map((round) => round.map(([h, a]) => [a, h]))];
 }
-export function createLeague(seed, level) {
-  return { level, clubs: POOLS[level].map((name) => clubProfile(seed, level, name)), schedule: createSchedule(seed, level), results: [] };
+// clubs を省くと、段階の標準のクラブ表（1年目）。2年目以降は world（年度更新で動いたクラブ表）を渡す。
+export function createLeague(seed, level, { clubs, season = 1 } = {}) {
+  return { level, clubs: (clubs ?? POOLS[level].map((name) => clubProfile(seed, level, name))).map((c) => ({ ...c })),
+    schedule: createSchedule(seed, level, CLUBS, season), results: [] };
 }
+// 3つのリーグのクラブ表（名前・強さ・スタイル）。年度更新で入れ替わる。
+export const createWorld = (seed) => Object.fromEntries(Object.keys(POOLS).map((level) => [level, POOLS[level].map((name) => clubProfile(seed, Number(level), name))]));
 
 // ── 簡易モデル ──
 // 強さの差 d（エンジンの能力の単位 = 総合力10 が 1）から、合計得点の期待値と得点比の対数を表で引く。

@@ -28,16 +28,20 @@ function moveForm(state, p, day) {
   p.play.cond.form = nextForm(p.play.cond.form, rand(state.seed, P.form, `${state.season}:${p.id}`, day, -3, 3));
 }
 // 同じ怪我が重なっても、復帰は早めない
-function hurt(p, kind, until) {
+// from は怪我をした日。主人公は、その季の離脱日数（hero.absent）に新しく増えた日数を足す（引退の確率に使う）
+function hurt(p, kind, until, from) {
   const old = p.play.cond.injury;
-  if (!old || old.until < until) p.play.cond.injury = { kind, until };
+  if (!old || old.until < until) {
+    if (p.id === HERO_ID) p.absent += until - Math.max(from, old?.until ?? 0);
+    p.play.cond.injury = { kind, until };
+  }
 }
 function trainingInjury(state, p, day, effort) {
   const risk = 5 * effort * (0.5 + p.pers.inj / 100) * (1 + 3 * (p.play.cond.fatigue / 100) ** 2);
   const roll = (offset, hi = 9999) => rand(state.seed, P.trainInjury, `${state.season}:${p.id}`, day * 3 + offset, 0, hi);
   if (roll(0) >= risk) return;
   const severity = roll(1), kind = severity < 7000 ? 'bruise' : severity < 9400 ? 'sprain' : 'strain', type = INJURIES[kind];
-  hurt(p, kind, day + 1 + type.min + roll(2, type.max - type.min));
+  hurt(p, kind, day + 1 + type.min + roll(2, type.max - type.min), day);
 }
 // 主人公の1日の練習で貯まる成長の点（training.js の式。学年の代わりに年齢）
 function practiceDay(hero, scene, intensity, day) {
@@ -96,7 +100,7 @@ export function finishWeek(state, played) {
     const row = injuries.get(p.id);
     if (row) {
       const type = INJURIES[row.kind];
-      hurt(p, row.kind, day + 1 + rand(state.seed, P.matchInjury, `${state.season}:${state.round}:${p.id}`, row.t, type.min, type.max));
+      hurt(p, row.kind, day + 1 + rand(state.seed, P.matchInjury, `${state.season}:${state.round}:${p.id}`, row.t, type.min, type.max), day);
     }
     cond.fatigue = clamp(cond.fatigue - (out ? REST_RECOVERY : min > 0 ? MATCH_PLAYED_RECOVERY : MATCH_UNUSED_RECOVERY), 0, 100);
     moveForm(state, p, day);

@@ -11,7 +11,8 @@ export async function exportSuccess(state) {
   const stream = new Blob([serialize(state)]).stream().pipeThrough(new CompressionStream('gzip'));
   return new Blob([await new Response(stream).arrayBuffer()], { type: 'application/gzip' });
 }
-export const exportName = (state) => `サクセス_${state.season}季${state.round}節.json.gz`;
+const WHERE = { offer: () => '入団前', offseason: (s) => `${s.season}季オフ`, camp: (s) => `${s.season}季キャンプ`, retired: (s) => `${s.season}季引退` };
+export const exportName = (state) => `サクセス_${WHERE[state.phase]?.(state) ?? `${state.season}季${state.round}節`}.json.gz`;
 
 // ファイルを読んで確認済みの状態を返す。壊れている・別のファイル・新しい版は、理由つきの例外にする（保存領域には触れない）。
 export async function readSuccessFile(file) {

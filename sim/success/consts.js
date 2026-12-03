@@ -1,6 +1,6 @@
 // サクセスモードの定数（設計: docs/サクセスモード設計.md）。数値は目安で、作りながら調整する。
 export const FORMAT = 'hsf-success';
-export const VERSION = 4; // 高校モードの schemaVersion とは別の版番号。2: 試合の記録（matches・lastMatch） 3: 練習・意識・習得・成長 4: 要求・採点・評価・レポート
+export const VERSION = 5; // 高校モードの schemaVersion とは別の版番号。2: 試合の記録（matches・lastMatch） 3: 練習・意識・習得・成長 4: 要求・採点・評価・レポート 5: 年度またぎ（phase・暦・world・history・契約・キャンプの枠）。版1〜4は使えない（移行なし）
 
 // 段階（careers.js の LEVELS と同じ番号）。段階1は J3・J2・J1。
 export const TIER = { J3: 1, J2: 2, J1: 3 };
@@ -8,6 +8,25 @@ export const TIER = { J3: 1, J2: 2, J1: 3 };
 export const THRESH = [0, 84, 98, 112, 126, 140, 154];
 // クラブの強さ（先発11人の総合力の平均）の中心＝目安 + CENTER、クラブ間の幅 ±SPREAD
 export const CLUB_CENTER = 7, CLUB_SPREAD = 7;
+
+// ── 年度またぎ（段階2・設計 docs/設計/サクセス年度またぎ.md）。数値は案 ──
+// 暦: 1年 = 364日。季の始めからキャンプ21日 → 38節（266日）→ オフ（残り77日）。clock.day の式は check.js の dayOf
+export const DAYS_PER_YEAR = 364, CAMP_DAYS = 21, CAMP_WEEKS = 3;
+export const PHASES = ['offer', 'season', 'seasonEnd', 'offseason', 'camp', 'retired'];
+export const CAMP_FOCUS = ['body', 'tech', 'trait']; // 重点（段階2の Y4 で効きを作る。いまは形だけ）
+// 契約: 入団時の年数（立場別）と、更新で延びる年数。解雇は「全部」に当てはまるとき（評価・直近の出場・総合力）
+export const CONTRACT_YEARS = { main: 3, rotation: 2, young: 2 }, CONTRACT_RENEW = 2;
+export const DISMISS = { eval: 35, minShare: 0.1, gap: 10, seasons: 2 };
+// 引退: 33歳から 年12%ずつ＋段階の目安を下回る分×4%（最大+30）＋離脱60日以上で+10%。上限90%・38歳で必ず
+export const RETIRE = { from: 33, perYear: 12, abilityK: 4, abilityMax: 30, absentDays: 60, absentAdd: 10, force: 38, cap: 90 };
+// 昇降格: 上のリーグの下位 count ↔ 下のリーグの上位 count（J1↔J2=3・J2↔J3=2）
+export const PROMOTION = [{ upper: TIER.J1, lower: TIER.J2, count: 3 }, { upper: TIER.J2, lower: TIER.J3, count: 2 }];
+export const WORLD_PULL = 0.3, WORLD_NOISE = 3; // 他クラブの強さの翌年: 段階の中心へ戻る割合・ノイズ幅
+export const MANAGER_CHANGE = { relegated: 40, other: 8 }; // 監督交代の確率（%）
+export const MANAGER_EVAL_PULL = 0.7; // 監督交代のとき、評価を立場の初期値へ寄せる割合
+export const TURNOVER = [3, 5], YOUTH_HIRES = [3, 4]; // チームの入れ替え人数（引退を含む）・そのうち高卒18歳の人数
+export const SQUAD_PULL = 0.5, SQUAD_SHIFT_MAX = 5; // 補強後、チームの強さを新しい水準へ寄せる割合と、1年の最大のずれ
+export const MORALE_BASE = 50;
 
 // 高卒ルーキーの素質（youthAbility.js の母集団の区切り %）。下から 0%・0%・30%・50%・20%
 export const ROOKIE_COHORT = [0, 0, 30, 80];

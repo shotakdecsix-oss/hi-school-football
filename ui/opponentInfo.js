@@ -1,3 +1,4 @@
+import {ScreenHelp} from './coachHelp.js';
 import {html} from './vendor/preact-htm.js';
 import {PlayerLabel,LabelHelpLink} from './playerLabel.js';
 import {previewOpponent,opponentId} from '../sim/competitions.js';
@@ -11,7 +12,7 @@ export function OpponentInfo({state,fixture}) {
   if(!fixture)return null;
   const info=previewOpponent(state,fixture),opp=opponentId(state,fixture),rv=rivalOf(state),isRv=rv?.id===opp;
   return html`<section class="opponent-info" aria-label="対戦相手の情報">
-    <h3>対戦相手の情報${isRv?html` <span class="rival-badge">ライバル</span>`:null}</h3>
+    <div class="coach-help-title"><h3>対戦相手の情報${isRv?html` <span class="rival-badge">ライバル</span>`:null}</h3><${ScreenHelp} topic="試合"/></div>
     ${isRv?html`<p class="rival-note">${rivalSummary(state,opp)}。接戦・再戦・番狂わせの記録から決まったライバルです。</p>`:null}
     <p class="opponent-tactics"><b>陣形</b> ${info.formation} <b>スタイル</b> ${info.styleName}</p>
     <p class="opponent-instr"><b>主な指示</b> ${info.notes.length?info.notes.map(n=>html`<span class="opponent-instr-item">${n.name}：${n.text}</span>`):'すべて標準'}</p>

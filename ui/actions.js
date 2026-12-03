@@ -1,3 +1,4 @@
+import {ScreenHelp} from './coachHelp.js';
 import {PlayerLabel,playerLabelText} from './playerLabel.js';
 import {html,useState} from './vendor/preact-htm.js';
 import {campReason,coachAction,isCampDay,playerVoice,campName,campWindow} from '../sim/clubActivities.js';
@@ -30,7 +31,7 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
       setNotice(found?`候補に${found.name.join(' ')}を追加しました。`:'今日は新しい候補が見つかりませんでした。');
     }
   }
-  return html`<main class="coach-screen"><header class="screen-tabs"><h2>行動</h2><span>今日の行動 ${used?'使用済み':'残り1回'}</span></header>
+  return html`<main class="coach-screen"><header class="screen-tabs"><h2>行動</h2><${ScreenHelp} topic="行動"/><span>今日の行動 ${used?'使用済み':'残り1回'}</span></header>
     <div class="screen-body action-panel"><${CampCallout} state=${state} busy=${busy} onChange=${onChange} onNotice=${setNotice}/><section><h3>選手と話す・教える</h3>
       <label>選手 <select value=${player?.id||''} onChange=${e=>{setSelected(e.currentTarget.value);setNotice('');}}>
         ${roster.map(p=>html`<option value=${p.id}>${playerLabelText(p)} · ${p.grade}年 ${primaryPosition(p)} · ${starsLabel(ratings[p.id].stars)}${isBirthday(p,day)?' · 誕生日':concerns(p)?' · '+dissatisfactionLabel(concerns(p)):''}</option>`)}

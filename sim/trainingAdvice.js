@@ -7,7 +7,7 @@ export const THEMES={balanced:'バランス',attack:'攻撃',defense:'守備',te
 export const ADVICE_REST_FATIGUE=50;
 export const ADVICE_REST_DAYS=[0,3]; // 毎週の休養日（曜日。0=日・3=水。既定の週と同じ。2026-11-29 おすすめの怪我を既定の週の水準へ）
 const choices={balanced:['basic','pass','defense','tactics'],attack:['shoot','setplay','pass','tactics'],defense:['defense','tactics'],technique:['basic','pass'],physical:['physical','running'],recovery:['rest']};
-const ownMatch=(s,d)=>Object.values(s.matches).some(m=>m.day===d&&(m.home===s.ownSchool||m.away===s.ownSchool));
+const ownMatch=(s,d,includeFriendly=true)=>Object.values(s.matches).some(m=>m.day===d&&(m.home===s.ownSchool||m.away===s.ownSchool)&&(includeFriendly||s.comps[m.comp]?.code!=='friendly'));
 // v2（2026-11-29）: 重点の候補のうち、チームの弱い能力に効くメニューを上位2つから交互に選ぶ（以前は決まった順の巡回）。
 // 弱い能力 = 外野手の能力のチーム平均が全体の平均より低い分（最低 1）。メニューの点 = 重み付きの平均。
 export function pickMenu(players,pool,turn) {
@@ -23,9 +23,9 @@ export function pickMenu(players,pool,turn) {
 export function recommendSession(state,day,index,theme,fixedIntensity) {
   if(!Object.hasOwn(THEMES,theme))throw new Error('重点テーマが不正です');
   const players=ownPlayers(state).filter(isActivePlayer),fatigue=players.reduce((n,p)=>n+p.play.cond.fatigue,0)/Math.max(1,players.length);
-  const afterMatch=ownMatch(state,day-1);
+  const afterMatch=ownMatch(state,day-1,false);
   const restDay=ADVICE_REST_DAYS.includes(calendar(day).weekday);
-  if(theme==='recovery'||fatigue>=ADVICE_REST_FATIGUE||afterMatch||restDay)return {menu:'rest',intensity:'normal',reason:theme==='recovery'?'回復重点':afterMatch?'試合翌日の回復':restDay?'週に2日は休養（怪我を防ぐ）':'疲労の回復を優先'};
+  if(theme==='recovery'||fatigue>=ADVICE_REST_FATIGUE||afterMatch||restDay)return {menu:'rest',intensity:'normal',reason:theme==='recovery'?'回復重点':afterMatch?'公式戦翌日の回復':restDay?'週に2日は休養（怪我を防ぐ）':'疲労の回復を優先'};
   if(ownMatch(state,day+1))return {menu:'tactics',intensity:fixedIntensity??'light',reason:'試合前日の調整'};
   const pool=choices[theme],menu=pickMenu(players,pool,calendar(day).weekday*2+index);
   return {menu,intensity:fixedIntensity??(fatigue>=30?'light':'normal'),

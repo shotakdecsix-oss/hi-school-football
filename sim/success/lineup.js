@@ -15,18 +15,27 @@ export function createScorer(players) {
     Math.max(0, p.play.cond.fatigue - REST_FROM) * REST_K;
 }
 // 戻り値: starters[枠0〜10]・bench（先頭は控えGK）。forceBench の選手はメンバー外にしない。
+// forceStart の選手は必ず先発にする（怪我で離脱中なら対象外）。
 // day を渡すと、その日に怪我で離脱中の選手は選ばない（健康な GK がいないときだけ、離脱中の GK を使う）。
-export function selectLineup(all, style, { forceBench, day } = {}) {
+export function selectLineup(all, style, { forceBench, forceStart, day } = {}) {
   const formation = STYLE_FORMATION[style], positions = slotPositions(formation), score = createScorer(all);
   const isGk = (p) => p.play.mainPosition === 'GK';
   const healthy = all.filter((p) => day === undefined || !injured(p, day));
   const players = healthy.some(isGk) ? healthy : [...healthy, ...all.filter(isGk)];
   const best = (list, pos) => list.reduce((a, b) => { const d = score(b, pos) - score(a, pos); return d > 0 || d === 0 && b.id < a.id ? b : a; });
   const starters = Array(11).fill(null);
-  starters[0] = best(players.filter(isGk), 'GK');
-  let pool = players.filter((p) => !isGk(p));
+  // forceStart の選手（サブ組の試合の主人公）は、先に一番合う枠へ入れる
+  const forcedStart = forceStart && players.find((p) => p.id === forceStart);
+  const forcedGk = forcedStart && isGk(forcedStart);
+  starters[0] = forcedGk ? forcedStart : best(players.filter(isGk), 'GK');
+  let pool = players.filter((p) => !isGk(p) && p !== forcedStart);
   // 空いている枠と残りの選手の組で、点数が一番高いものから決める
   const open = new Set(positions.map((_, i) => i).slice(1));
+  if (forcedStart && !forcedGk) {
+    const slot = [...open].reduce((a, b) => (score(forcedStart, positions[b]) > score(forcedStart, positions[a]) ? b : a));
+    starters[slot] = forcedStart;
+    open.delete(slot);
+  }
   while (open.size) {
     let pick;
     for (const slot of open) {

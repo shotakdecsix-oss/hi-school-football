@@ -4,10 +4,11 @@ import { MatchSession, HZ } from '../matchSession.js';
 import { snapshot, restore, digestMatch } from '../../engine/match.js';
 import { getStats, snapshotStats, restoreStats, STAT_KEYS } from '../../engine/stats.js';
 import { snapshotExtreme, restoreExtreme } from '../../engine/extreme.js';
-import { SUB_WINDOWS, SUB_RETRY, OUT_STREAK, LATE_MIN } from './consts.js';
+import { SUB_WINDOWS, SUB_RETRY, OUT_STREAK, LATE_MIN, SUB_MATCH_MIN, SUB_OPP_GAP } from './consts.js';
 import { HERO_ID } from './player.js';
 import { createTeammates } from './club.js';
-import { squad, ownIndex, nextFixture } from './fixture.js';
+import { squad, ownIndex, nextFixture, clubStrength } from './fixture.js';
+import { simpleScore } from './league.js';
 import { selectLineup } from './lineup.js';
 import { matchInput, inputTeam, matchAbilities } from './matchInput.js';
 import { planSubs } from './subs.js';
@@ -19,6 +20,7 @@ import { matchFacts, requestMet, fruits, RECEIVE } from './judge.js';
 import { CUE, TRAIT_IDX } from '../../engine/cue.js';
 import { rating } from './rating.js';
 import { injured } from '../injuries.js';
+import { matchInjuries } from '../matchEvents.js';
 
 const MIN = 60 * HZ;
 // 記録に残す出来事: 得点・シュート・ハーフ/終了・延長・セーブ・交代・カード・外れたシュート・怪我
@@ -31,10 +33,16 @@ export function outStreak(state) {
   for (let i = state.matches.length - 1; i >= 0 && state.matches[i].hero.status === 'out'; i--) n++;
   return n;
 }
+export const subMatchSeed = (state) => rand(state.seed, P.subSeed, `${state.season}:${state.round}`, 0, 0, 999999999);
 // 相手クラブの25人。強さ値とシードから毎回同じ。
 export function opponentSquad(state, index) {
   const club = state.league.clubs[index];
   return createTeammates(state.seed, club.name, club.strength);
+}
+// 簡易モデルの自クラブの結果 [自クラブ, 相手]。他クラブの試合（state.js の advanceWeek）と同じ式・同じ鍵
+function simpleOwnScore(state, fixture) {
+  const [h, a] = simpleScore(state.seed, `${state.season}:${state.round}:${fixture.home}-${fixture.away}`, clubStrength(state, fixture.home), clubStrength(state, fixture.away));
+  return fixture.isHome ? [h, a] : [a, h];
 }
 // 試合前: 今週の練習を済ませた状態で、起用の発表とエンジンの入力を作る。
 // instr: 主人公が変える個人指示（省略は意識の初期値。null は指示なし）
@@ -51,8 +59,11 @@ export function prepareMatch(state, { instr } = {}) {
   const seed = matchSeed(state);
   const initial = defaultInstr(hero, opponentLineup.starters);
   const heroInstr = instr === undefined ? initial : checkInstr(instr);
+  const status = has(lineup.starters) ? 'start' : has(lineup.bench) ? 'bench' : heroOut ? 'injured' : 'out';
   return { season: state.season, round: state.round, day: state.clock.day, fixture, opponent: state.league.clubs[opponentIndex].name,
-    status: has(lineup.starters) ? 'start' : has(lineup.bench) ? 'bench' : heroOut ? 'injured' : 'out',
+    status,
+    // メンバー外・欠場の週は、本戦をエンジンで回さず簡易モデルにする（設計 §3）。結果は他クラブの試合と同じ式・同じ鍵
+    ...(status === 'out' || status === 'injured' ? { simple: { score: simpleOwnScore(state, fixture) } } : {}),
     plan: structuredClone(state.plan), focus: structuredClone(hero.focus), instr: heroInstr ?? null, defaultInstr: initial ?? null,
     request: { match: matchRequest(state), season: state.manager.seasonRequest },
     markSlot: heroInstr?.mark ?? centralSlot(opponentLineup.starters),
@@ -114,7 +125,14 @@ export function createMatchRunner(prepared) {
   }
   return { advance, result, get session() { return session; } };
 }
+// 簡易モデルの試合の結果。エンジンを回さない。出場は先発11人の90分扱い（疲労・調子は本戦と同じ式）。再生記録は無い。
+export function simpleMatch(prepared) {
+  return { simple: true, season: prepared.season, round: prepared.round, plan: structuredClone(prepared.plan), score: [...prepared.simple.score],
+    hero: { status: prepared.status, min: 0, stats: null, cues: [] }, judge: null, lateDefense: 0,
+    minutes: Object.fromEntries(prepared.lineups[0].starters.map((p) => [p.id, 90])), replay: null };
+}
 export function runMatch(prepared) {
+  if (prepared.simple) return simpleMatch(prepared);
   const runner = createMatchRunner(prepared);
   runner.advance();
   return runner.result();
@@ -175,4 +193,33 @@ function summarize(prepared, session, view, cues, early) {
     judge,
     replay: { engine: view.engine, check: digestMatch(session.match), input, events: view.events.filter((e) => KEEP.has(e[1])).map((e) => e.map((v) => v + 0)) }, // -0 は保存すると 0 になるので、そろえる
   };
+}
+
+// ── サブ組の試合（設計 §3）──
+// 本戦の出場が30分未満の週に、自クラブの先発から外れた選手（主人公を先発に）で、別クラブのサブ組と90分戦。
+// main: 本戦の prepareMatch の戻り値、played: 本戦の結果。組めないとき（怪我・人数不足）は null。状態を変えない。
+export function prepareSubMatch(state, main, played, { instr } = {}) {
+  if (state.phase !== 'season' || main.status === 'injured' || played.hero.min >= SUB_MATCH_MIN) return null;
+  // 本戦で怪我をしたら出られない
+  if (played.replay && matchInjuries(played.replay.input, played.replay.events).some((x) => x.team === 0 && x.id === HERO_ID)) return null;
+  const week = practiced(state), day = matchDay(state), hero = week.hero;
+  if (injured(hero, day)) return null;
+  const used = new Set(main.lineups[0].starters.map((p) => p.id)), rest = squad(week).filter((p) => !used.has(p.id));
+  const healthy = rest.filter((p) => !injured(p, day));
+  if (healthy.length < 11 || !healthy.some((p) => p.play.mainPosition === 'GK') || !healthy.some((p) => p.id === HERO_ID)) return null;
+  const lineup = selectLineup(rest, state.manager.style, { day, forceStart: HERO_ID });
+  // 相手: 自クラブと本戦の相手を除くクラブから1つ。そのクラブのサブ組 = 強さ −4 の別の25人
+  const own = ownIndex(state), mainIndex = main.fixture.isHome ? main.fixture.away : main.fixture.home;
+  const choices = state.league.clubs.map((_, i) => i).filter((i) => i !== own && i !== mainIndex);
+  const index = choices[rand(state.seed, P.subOpp, `${state.season}:${state.round}`, 0, 0, choices.length - 1)], club = state.league.clubs[index];
+  const other = createTeammates(state.seed, `${club.name}サブ`, club.strength + SUB_OPP_GAP, null, { season: state.season });
+  const opponentLineup = selectLineup(other, club.style);
+  const initial = defaultInstr(hero, opponentLineup.starters), heroInstr = instr === undefined ? initial : checkInstr(instr);
+  return { sub: true, season: state.season, round: state.round, day: state.clock.day, opponent: club.name, opponentIndex: index,
+    fixture: { round: state.round, isHome: true, sub: true }, status: 'start',
+    plan: structuredClone(state.plan), focus: structuredClone(hero.focus), instr: heroInstr ?? null, defaultInstr: initial ?? null,
+    request: { match: matchRequest(state), season: state.manager.seasonRequest },
+    markSlot: heroInstr?.mark ?? centralSlot(opponentLineup.starters),
+    lineups: [lineup, opponentLineup], rosters: structuredClone([squad(week), other]),
+    input: matchInput(subMatchSeed(state), inputTeam(lineup, state.manager.style, heroInstr), inputTeam(opponentLineup, club.style)) };
 }

@@ -208,12 +208,13 @@ export function faceTex(seed, S = 128, smile = 0) {
 export function setExpression(tex, smile, open) { const { f, S } = tex.userData; drawFace(tex.image.getContext('2d'), S, f, smile, open); tex.needsUpdate = true; }
 
 // ---- 背番号（背中に貼る板の絵）----
-export function numberTex(no, shirt) {
+export function numberTex(no, shirt, patternColor = shirt) {
   const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d'), col = new T.Color(shirt), lum = 0.3 * col.r + 0.59 * col.g + 0.11 * col.b;
+  const g = c.getContext('2d'), col = new T.Color(shirt), sub = new T.Color(patternColor);
+  const light = (0.3 * (col.r + sub.r) + 0.59 * (col.g + sub.g) + 0.11 * (col.b + sub.b)) / 2 > 0.4;
   g.font = 'bold 46px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineWidth = 5; g.strokeStyle = lum > 0.55 ? 'rgba(20,20,20,.55)' : 'rgba(255,255,255,.45)'; g.strokeText(String(no), 32, 34);
-  g.fillStyle = lum > 0.55 ? '#1c1c1c' : '#ffffff'; g.fillText(String(no), 32, 34);
+  g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = light ? '#ffffff' : '#151515'; g.strokeText(String(no), 32, 34);
+  g.fillStyle = light ? '#151515' : '#ffffff'; g.fillText(String(no), 32, 34);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
   return t;
 }

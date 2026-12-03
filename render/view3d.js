@@ -200,6 +200,9 @@ export function createView3D(canvas, opt = {}) {
     dress(p, lookOf(seed, h, w, no));
     return true;
   }
+  function setLooks(list) {
+    if (Array.isArray(list)) for (let i = 0; i < 22; i++) setFigureLook(pl[i], list[i]);
+  }
   const mkFigure = (kit, ph) => { // 人形1体（選手・審判共通）。関節の Group だけ作り、形（Mesh）は dress が付ける
     const root = new T.Group(), body = new T.Group(), mk = (parent, x, y, z) => { const g = new T.Group(); g.position.set(x, y, z); parent.add(g); return g; };
     root.add(body);
@@ -238,8 +241,8 @@ export function createView3D(canvas, opt = {}) {
       add(p.head, headGeo(SEG), new T.MeshLambertMaterial({ map: p.faceT }));
       add(p.head, bake([...hairP, ...bits]));
       if (L.no) {
-        const m = add(p.chest, new T.PlaneGeometry(0.2, 0.2), new T.MeshLambertMaterial({ map: numberTex(L.no, kit.shirt), transparent: true, alphaTest: 0.2 }));
-        m.position.set(-0.13 * W.t, 0.3, 0); m.rotation.y = -Math.PI / 2;
+        const m = add(p.chest, new T.PlaneGeometry(0.32, 0.32), new T.MeshBasicMaterial({ map: numberTex(L.no, kit.shirt, kit.sub), transparent: true, alphaTest: 0.2 }));
+        m.position.set(-0.135 * W.t, 0.31, 0); m.rotation.y = -Math.PI / 2;
       }
     } else { // 低画質: 胴と頭を1つにまとめる（頭は首を振れない）
       const ny = DIM.neck, eye = (z) => [new T.BoxGeometry(0.01, 0.014, 0.022), '#1c1c1c', 0.103, DIM.headY + 0.012, z];
@@ -253,10 +256,10 @@ export function createView3D(canvas, opt = {}) {
   for (let i = 0; i < 22; i++) {
     const k = i < 11 ? 0 : 1, kit = kitAt(opt.kits, i);
     const f = mkFigure(kit, i * 1.3);
-    setFigureLook(f, activeLineup?.looks[i] ?? { seed: defSeed(i), h: 160 + defSeed(i) % 27, no: i % 11 + 1 });
     f.h = k ? Math.PI : 0;
     pl.push(f);
   }
+  setLooks(pl.map((_, i) => activeLineup?.looks[i] ?? { seed: defSeed(i), h: 160 + defSeed(i) % 27, no: i % 11 + 1 }));
   // 審判（エンジンにはいない。見た目だけ。ボールの少し後ろを追い、ファウル・カードの場所へ寄る）
   const ref = mkFigure(THEME.referee, 0);
   dress(ref, lookOf(defSeed(99), 178, 0, 0));
@@ -280,7 +283,7 @@ export function createView3D(canvas, opt = {}) {
   scene.add(ballBlob);
 
   const nmt = makeNameTags(T, scene, cam); // 選手名（render/nametags.js）
-  if (opt.kits) nmt.setColors(pl.map(p => p.kit.shirt));
+  if (opt.kits) nmt.setColors(pl.map((_, i) => opt.kits[i < 11 ? 0 : 1]?.shirt));
   if (activeLineup) nmt.setNames(activeLineup.names);
   function showLineup(tick) {
     const lineup = lineupAt(tick);
@@ -1062,7 +1065,7 @@ export function createView3D(canvas, opt = {}) {
   return {
     update, resize, startReplay, stopReplay, setVenue, setSky,
     addFrames(frames) { appendFrames(st.buf, frames); }, // UIが受け取った20Hzの途中コマ（読み取りのみ）
-    setLooks(list) { if (Array.isArray(list)) for (let i = 0; i < 22; i++) setFigureLook(pl[i], list[i]); },
+    setLooks,
     setLineups(list) { lineups = list; },
     setExpression(smile, open) { for (const p of pl) face(p, smile, open); }, // 全員の表情（確認用。smile -1〜1・open 0〜1）
     isReplay: () => !!st.rp, hasGoal: () => st.lastGoal >= 0,
@@ -1070,10 +1073,10 @@ export function createView3D(canvas, opt = {}) {
       if (!Array.isArray(kits) || kits.length < 2) return;
       atkM.color.set(kits[0].shirt);
       for (let i = 0; i < 22; i++) { const p = pl[i], kit = kitAt(kits, i); if (JSON.stringify(p.kit) !== JSON.stringify(kit)) { p.kit = kit; dress(p, p.look); } }
-      nmt.setColors(pl.map(p => p.kit.shirt));
+      nmt.setColors(pl.map((_, i) => kits[i < 11 ? 0 : 1].shirt));
     },
     setNames(list) { nmt.setNames(list); }, // 22人の {no,name}（自校11・相手11）
-    setNameMode(v) { nmt.setMode(v); }, // 'all'|'own'|'none'
+    setNameMode(v) { nmt.setMode(v); }, // 'near'|'all'|'own'|'none'
     addCues(list) { if (list && list.length) bub.push(list); }, // 演出キュー（engine/cue.js の drainCues の結果）を吹き出しに。試合の結果には影響しない
     clearCues() { bub.clear(); },
     setGoalNet(v) { gnetOpt = v === 'full' ? 2 : v === 'simple' ? 1 : v === 'off' ? 0 : null; }, goalBallInfo: () => st.gb ? { x: st.gb.x, z: st.gb.z, h: st.gb.h, hit: st.gb.hit, age: st.gb.age } : null, // 確認用 // 'full'|'simple'|'off'|null(画質に合わせる)

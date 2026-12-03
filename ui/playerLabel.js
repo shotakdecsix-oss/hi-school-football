@@ -1,8 +1,11 @@
-import {html} from './vendor/preact-htm.js';
+import {createContext,html,useContext} from './vendor/preact-htm.js';
 import {formPercent as condPercent} from '../sim/condition.js';
 import {playerType} from '../sim/playerPresentation.js';
 import {TRAITS} from '../data/traits.js';
 import {isNewTrait} from '../sim/traits.js';
+
+export const PlayerTypeContext = createContext(null);
+export const usePlayerTypeReference = () => useContext(PlayerTypeContext);
 
 // 調子は -3〜3。5種類の矢印にまとめ、実際の値は別にそのまま表示する。
 const arrowForForm = n => !Number.isFinite(n)?'':n>=2?'⬆️':n===1?'↗️':n===0?'➡️':n===-1?'↘️':'⬇️';
@@ -17,26 +20,27 @@ export function traitDescription(t) {
 }
 // ピッチ上の小さなカード用の略称。例: 攻撃的スピード系 LW → 攻スピLW。意味は設定の「選手のアイコンと調子の見方」（PlayerLabelLegend）に書く。
 const TYPE_ABBR={'スピード系':'スピ','パワー系':'パワ','スタミナ系':'スタ','テクニック系':'テク','頭脳系':'頭脳','バランス型':'バ'};
-export function playerTypeShort(player) {
+export function playerTypeShort(player, reference) {
   const p=player?.play;if(!p?.ab||!p?.pos)return '';
-  const [kind,pos]=playerType(player).split(' '),dir=kind.startsWith('攻撃的')?'攻':kind.startsWith('守備的')?'守':'',strength=kind.replace(/^(攻撃的|守備的)/,'');
+  const [kind,pos]=playerType(player, reference).split(' '),dir=kind.startsWith('攻撃的')?'攻':kind.startsWith('守備的')?'守':'',strength=kind.replace(/^(攻撃的|守備的)/,'');
   return `${dir}${TYPE_ABBR[strength]||strength}${pos||''}`;
 }
 export function traitIcons(player) {
   return (player?.play?.traits||player?.traits||[]).map(id=>TRAITS.find(t=>t.id===id)).filter(Boolean).map(t=>({id:t.id,name:t.name,kind:t.kind,icon:ICONS[t.id]||'◆',desc:traitDescription(t)}));
 }
-export function playerLabelText(player) {
+export function playerLabelText(player, reference) {
   if(!player)return '選手情報なし';
   const name=Array.isArray(player.name)?player.name.join(' '):player.name||'',p=player.play;
-  const type=p?.ab&&p?.pos?playerType(player):'',traits=(p?.traits||player.traits||[]).filter(id=>ICONS[id]).map(id=>ICONS[id]).join('');
+  const type=p?.ab&&p?.pos?playerType(player, reference):'',traits=(p?.traits||player.traits||[]).filter(id=>ICONS[id]).map(id=>ICONS[id]).join('');
   const form=formPercent(player);
   return [name,type,traits,form===null?'':`${formArrow(player)}${form}%`].filter(Boolean).join(' ');
 }
 export function PlayerLabel({player,name,number=false,short=false,limited=false,noForm=false,grade=false,snapshot}) {
+  const reference = usePlayerTypeReference();
   if(!player)return html`<span>${name||'選手情報なし'}</span>`;
   const display=name??(Array.isArray(player.name)?player.name.join(' '):player.name||''),p=player.play;
   if(limited)return html`<span class="player-label"><span class="player-label-name">${display}</span></span>`;
-  const type=p?.ab&&p?.pos?playerType(player):'',traits=(p?.traits||player.traits||[]).map(id=>TRAITS.find(t=>t.id===id)).filter(Boolean);
+  const type=p?.ab&&p?.pos?playerType(player, reference):'',traits=(p?.traits||player.traits||[]).map(id=>TRAITS.find(t=>t.id===id)).filter(Boolean);
   const schoolGrade=snapshot?.grade??player.grade,form=snapshot?.form??p?.cond?.form,arrow=arrowForForm(form),percent=condPercent(form);
   return html`<span class=${`player-label${short?' player-label-short':''}`}><span class="player-label-name">${number&&p?.no!=null?`${p.no} `:''}${display}${grade&&schoolGrade?html` <small class="player-label-grade">${schoolGrade}年</small>`:''}</span>${type?html`<span class="player-label-type">${type}</span>`:null}<span class="player-label-marks">${traits.map(t=>html`<span class="player-label-icon" role="img" aria-label=${`${t.kind==='weapon'?'武器':'特性'} ${t.name}`} title=${`${t.name}：${traitDescription(t)}`}>${ICONS[t.id]||'◆'}</span>`)}${!noForm&&arrow?html`<span class="player-label-form" title=${`調子による試合能力の倍率 ${percent}%`} aria-label=${`調子 ${percent}%`}>${arrow}<small>${percent}%</small></span>`:null}</span></span>`;
 }

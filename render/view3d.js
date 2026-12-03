@@ -38,8 +38,9 @@ function canvasTex(w, h, draw, repeat) {
 // 観客席（斜面）。地面の2点 p0,p1 から out 方向へ run m 進みながら rise m 上がる
 export function createView3D(canvas, opt = {}) {
   const q = QUALITY[clamp(opt.quality | 0, 0, QUALITY.length - 1)];
-  const renderer = new T.WebGLRenderer({ canvas, antialias: q.aa, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pr));
+  const renderer = new T.WebGLRenderer({ canvas, antialias: q.aa });
+  const maxPixelRatio = Math.min(window.devicePixelRatio || 1, q.pr);
+  renderer.setPixelRatio(maxPixelRatio);
   const scene = new T.Scene();
   scene.background = new T.Color(THEME.bg);
   const cam = new T.PerspectiveCamera(40, 1.6, 0.15, 500);
@@ -1064,6 +1065,7 @@ export function createView3D(canvas, opt = {}) {
   }
   return {
     update, resize, startReplay, stopReplay, setVenue, setSky,
+    setResolutionScale(scale) { renderer.setPixelRatio(maxPixelRatio * scale); },
     addFrames(frames) { appendFrames(st.buf, frames); }, // UIが受け取った20Hzの途中コマ（読み取りのみ）
     setLooks,
     setLineups(list) { lineups = list; },

@@ -8,6 +8,8 @@ import { slotPositions, baseSetup, prepareFriendly, automaticLineup, saveBaseSet
 import { createMatch, stepMatch } from '../../engine/match.js';
 import { buildZones, zonesMinus } from '../../engine/zones.js';
 import { checkState } from '../check.js';
+import { famOf, initialFormationFamiliarity } from '../cohesion.js';
+import { deserialize, serialize } from '../save.js';
 // 陣形は11種類（既存4＋4-4-1-1・4-1-4-1・4-3-1-2・3-4-3・3-4-2-1・5-3-2・5-4-1）。配置・位置・自動選出・保存・試合入力・退場時の領域が全部通る
 const NEW = ['4-4-1-1', '4-1-4-1', '4-3-1-2', '3-4-3', '3-4-2-1', '5-3-2', '5-4-1'];
 assert.equal(Object.keys(FORMATIONS).length, 11); for (const f of NEW) assert.ok(FORMATIONS[f] && ZONES[f], f);
@@ -25,3 +27,45 @@ for (const f of Object.keys(FORMATIONS)) {
   const Z = buildZones(f); for (let r = 1; r < 11; r++) assert.ok(zonesMinus(Z, 1 << r), `${f} 退場 ${r}`);
 }
 console.log('OK 陣形11種（配置・位置・自動選出・保存・試合入力・退場時の領域）');
+
+{
+  const fresh = saveBaseSetup(s, { ...baseSetup(s), formation: '4-2-3-1' });
+  assert.deepEqual(fresh.club.cohesion.fam, {});
+  const setup = baseSetup(fresh);
+  const [a, b, c, d] = setup.selection;
+  const saved = structuredClone(fresh);
+  saved.club.cohesion.fam = {
+    '4-2-3-1': { [a]: .7252, [b]: .6 },
+    '4-1-4-1': { [b]: .9 },
+    '3-4-3': { [a]: 1, [d]: 1 },
+  };
+  assert.equal(saved.meta.schemaVersion, 21);
+  const restored = deserialize(serialize(saved));
+  assert.deepEqual(restored.club.cohesion, saved.club.cohesion);
+  const change = (state, formation) => saveBaseSetup(state, { ...baseSetup(state), formation });
+  const expected = { [a]: .5563, [b]: .6 };
+  assert.deepEqual(initialFormationFamiliarity(restored, '4-3-3'), expected);
+  const switched = change(restored, '4-3-3');
+  assert.deepEqual(switched, change(restored, '4-3-3'));
+  assert.deepEqual(restored, saved);
+  assert.deepEqual(switched.club.cohesion.fam['4-3-3'], expected);
+  assert.equal(famOf(switched, c, '4-3-3'), .5);
+  assert.equal(famOf(switched, d, '4-3-3'), .5);
+  assert.equal(prepareFriendly(switched, baseSetup(switched)).input.teams[0].players[0].fam, .56);
+  assert.deepEqual(checkState(switched), []);
+  assert.deepEqual(deserialize(serialize(switched)).club.cohesion, switched.club.cohesion);
+
+  const back = change(switched, '4-2-3-1');
+  assert.deepEqual(back.club.cohesion.fam['4-2-3-1'], saved.club.cohesion.fam['4-2-3-1']);
+  back.club.cohesion.fam['4-2-3-1'][a] = 1;
+  assert.deepEqual(change(back, '4-3-3').club.cohesion.fam['4-3-3'], expected);
+
+  const far = change(restored, '5-3-2');
+  assert.deepEqual(far.club.cohesion.fam['5-3-2'], {});
+  assert.equal(famOf(far, a, '5-3-2'), .5);
+  const farAgain = change(far, '5-4-1');
+  farAgain.club.cohesion.fam['5-4-1'][a] = 1;
+  assert.deepEqual(change(farAgain, '5-3-2').club.cohesion.fam['5-3-2'], {});
+  assert.deepEqual(prepareFriendly(restored, { ...setup, formation: '4-3-3' }).input.teams[0].players.map(p => p.fam), Array(11).fill(.5));
+}
+console.log('OK 戦術浸透の初回引き継ぎ（決定性・近さ・最高値・再切替・セーブ版21）');

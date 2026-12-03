@@ -1,8 +1,10 @@
 // 戦術浸透と連携の育成（SHO の指示 2026-11-22。エンジンの入力 fam・link は v38 で用意済み）。
 // state.club.cohesion = { fam: {戦術id: {選手id: 0〜1}}, link: {'idA|idB': 0〜1（idA<idB）} }。無い（古いセーブ）ときは全部「身についている」＝従来と同じ。
 // 浸透: 使う陣形（'4-4-2' など。戦術の「型」）ごとの選手の理解度。練習（戦術練習・紅白戦が大きい）と、その陣形で出た試合で伸び、
-//   使わない陣形は毎週少しずつ下がる。陣形を替える・新入生は低い値（FAM_NEW）から。最初の陣形は全員 FAM_START。相手校は常に 1。
+//   使わない陣形は毎週少しずつ下がる。未記録の陣形は FAM_NEW が基準。相手校は常に 1。
 // 連携: 選手2人の息の合い方。練習を一緒にする・同じ試合に同時に出ると伸び（同学年は速い）、毎週少しずつ下がる。
+import { FORMATIONS, ROLE } from '../data/formations.js';
+
 export const FAM_START = .5, FAM_NEW = .5, LINK_MIN = .02; // SHO 2026-11-23: 初期50%・半年で75%・1年で90%・2年で100%に近づく（下の FAM_RATE で指数的に近づける）
 export const FAM_RATE = .9; // 標準的な練習量（週に戦術練習3コマ＋試合1つ）で、残り(1-f)の約2.6%/週＝半年で50→75%
 export const K_FAM = { tactics: .0035, scrimmage: .0025, other: .0004, match: .015, decay: .004 }; // 1コマ・90分・1週あたりの増減
@@ -15,6 +17,34 @@ export const emptyCohesion = () => ({ fam: {}, link: {} });
 export const tacticKey = state => state.club.tactics.find(t => t.id === state.club.lineup.tactic)?.shape?.def || '4-4-2';
 const here = (state, p) => p.school === state.ownSchool && p.status !== 'graduate';
 const defaultFam = c => Object.keys(c.fam).length === 0 ? FAM_START : FAM_NEW; // 最初に使う陣形だけ高い
+const formationRoles = Object.fromEntries(Object.entries(FORMATIONS).map(([key, rows]) => {
+  const counts = Array(Object.keys(ROLE).length).fill(0);
+  for (const [, , role] of rows) if (role !== ROLE.G) counts[role]++;
+  return [key, counts];
+}));
+
+function closeFormation(a, b) {
+  if (!a || !b || a[ROLE.C] !== b[ROLE.C] || a[ROLE.S] !== b[ROLE.S]) return false;
+  return a.reduce((shared, count, role) => shared + Math.min(count, b[role]), 0) >= 8;
+}
+
+// 基本陣形を替えるときだけ。空の記録も初回を使った印として扱う。
+export function initialFormationFamiliarity(state, formation) {
+  const fam = state.club.cohesion?.fam;
+  if (!fam || tacticKey(state) === formation || Object.hasOwn(fam, formation)) return;
+  const keys = Object.keys(fam);
+  if (!keys.length) return;
+  const sources = keys.filter(key => closeFormation(formationRoles[key], formationRoles[formation]));
+  const initial = {};
+  for (const p of Object.values(state.persons)) {
+    if (!here(state, p)) continue;
+    const best = Math.max(FAM_NEW, ...sources.map(key => fam[key][p.id] ?? FAM_NEW));
+    const value = r4(FAM_NEW + .25 * (best - FAM_NEW));
+    if (value > FAM_NEW) initial[p.id] = value;
+  }
+  return initial;
+}
+
 export const famOf = (state, id, key) => {
   const c = state.club.cohesion;
   return !c || !key ? 1 : c.fam[key]?.[id] ?? defaultFam(c);

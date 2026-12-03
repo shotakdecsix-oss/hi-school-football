@@ -92,3 +92,7 @@
 .sx-live-table { width: 100%; border-collapse: collapse; }
 .sx-live-table th { text-align: left; font-weight: normal; color: var(--muted, #888); padding: 3px 0; }
 .sx-live-table td { text-align: right; padding: 3px 0; }
+/* 年度またぎ（オフ・キャリア総括・旧版の削除） */
+.sx-scroll { overflow: auto; }
+.sx-slot { flex-wrap: wrap; }
+.sx-two h3 { margin: 8px 0 2px; }

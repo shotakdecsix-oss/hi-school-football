@@ -12,7 +12,7 @@ import { standings, simpleScore, createSchedule } from '../success/league.js';
 import { createOffers } from '../success/offers.js';
 import { squadStrength } from '../success/club.js';
 import { checkSuccess } from '../success/check.js';
-import { pack, serialize, deserialize } from '../success/save.js';
+import { pack, unpack, serialize, deserialize, SuccessVersionError } from '../success/save.js';
 import { createSuccessStore, DB_NAME } from '../success/store.js';
 import { exportSuccess, exportName, readSuccessFile, summarize } from '../success/file.js';
 import { P } from '../success/rng.js';
@@ -98,6 +98,7 @@ function fakeIdb() {
               getAll: () => request(() => structuredClone([...s.rows.values()])),
               get: (key) => request(() => structuredClone(s.rows.get(JSON.stringify(key)))),
               put: (v) => { s.rows.set(JSON.stringify(v[s.keyPath]), structuredClone(v)); },
+              delete: (key) => { s.rows.delete(JSON.stringify(key)); },
             };
           };
           setTimeout(() => (tx.aborted ? tx.onabort?.() : tx.oncomplete?.()), 0);
@@ -189,7 +190,7 @@ await test('38節後の順位表: 勝ち点・得失点の合計が合う', () =
   for (const seed of [1, 2, 3]) {
     const s = season(seed), table = standings(s.league, s.seed), results = s.league.results.flat();
     assert.equal(s.phase, 'seasonEnd');
-    assert.equal(s.clock.day, 38 * 7);
+    assert.equal(s.clock.day, 21 + 38 * 7);
     assert.equal(results.length, 380);
     const draws = results.filter(([h, a]) => h === a).length, sum = (k) => table.reduce((n, t) => n + t[k], 0);
     assert.equal(sum('points'), (380 - draws) * 3 + draws * 2);
@@ -227,29 +228,19 @@ await test('保存形式: 途中の保存→復元で一致し、続きも一致
   const bad = structuredClone(s); bad.round = 3;
   assert.throws(() => pack(bad));
 });
-await test('版1〜3のセーブ: 版4へ移して続けられる', () => {
+await test('旧版（版1〜4）のセーブ: 「使えません（版N）」で拒否・元のデータは変えない・新しい版は別の文言', () => {
   let s = joined(31);
   for (let i = 0; i < 5; i++) s = quick(s);
-  for (const old of [newSuccess(31), s]) for (const version of [1, 2, 3]) {
+  for (const old of [newSuccess(31), s]) for (const version of [1, 2, 3, 4]) {
     const data = structuredClone(old);
-    for (const m of data.matches) delete m.report;
-    if (version < 3) {
-      delete data.plan;
-      for (const key of ['focus', 'gauge', 'bank']) delete data.hero[key];
-    }
-    if (version === 1) { delete data.matches; delete data.lastMatch; }
     data.version = version;
-    const loaded = deserialize(JSON.stringify(data));
-    assert.equal(loaded.version, 4);
-    if (version < 3) assert.deepEqual([loaded.plan, loaded.hero.focus, loaded.hero.gauge], [null, null, {}]);
-    else assert.deepEqual([loaded.hero.gauge, loaded.hero.eval], [data.hero.gauge, data.hero.eval]);
-    assert.ok(loaded.matches.every((m) => m.report === null));
-    assert.equal(loaded.matches.length, version === 1 ? 0 : old.matches.length);
-    if (loaded.phase === 'season') {
-      const next = quick(setTraining(loaded, { scene: 'cut_in' }));
-      assert.deepEqual(deserialize(serialize(next)), next);
-    }
+    const before = JSON.stringify(data);
+    assert.throws(() => deserialize(JSON.stringify(data)), (e) => e instanceof SuccessVersionError && e.schema === version && !e.newer && e.message === `この版のセーブは使えません（版 ${version}）`);
+    assert.throws(() => unpack(data), SuccessVersionError);
+    assert.equal(JSON.stringify(data), before);
   }
+  assert.throws(() => deserialize(JSON.stringify({ ...s, version: 6 })), (e) => e instanceof SuccessVersionError && e.newer && /新しい版/.test(e.message));
+  assert.throws(() => deserialize(JSON.stringify({ ...s, version: 0 })), /版が不正/);
 });
 await test('相手クラブ: 主人公なしの25人を毎回同じに生成・強さが合う', () => {
   const s = joined(12);
@@ -262,7 +253,7 @@ await test('相手クラブ: 主人公なしの25人を毎回同じに生成・�
   }
 });
 await test('起用: 先発11・ベンチ7（控えGK）・重複なし・メンバー外が1節続いたら次はベンチ入り', () => {
-  let s = withStatus('out');
+  let s = withStatus('out'), previous = null;
   for (let i = 0; i < 6; i++) {
     const p = prepareMatch(s);
     for (const t of p.input.teams) {
@@ -270,7 +261,9 @@ await test('起用: 先発11・ベンチ7（控えGK）・重複なし・メン�
       assert.equal(t.bench.length, 7);
       assert.equal(new Set([...t.players, ...t.bench].map((x) => x.id)).size, 18);
     }
-    assert.equal(p.status, i % 2 ? 'bench' : 'out', `${i}節`);
+    // 最初はメンバー外。メンバー外が1節続いたら、次の節は必ずベンチ入り（そのあとの起用は怪我・疲労・調子で変わる）
+    if (i === 0) assert.equal(p.status, 'out'); else if (previous === 'out') assert.equal(p.status, 'bench', `${i}節`);
+    previous = p.status;
     s = quick(s);
   }
 });
@@ -515,6 +508,49 @@ await test('別の保存先: 往復で一致し、高校モードのセーブに
   await assert.rejects(success.save(next, 'manual1', 999), /別の操作/);
   assert.equal(snapshot(), before);
   assert.equal((await school.list()).length, 1);
+});
+await test('旧版のセーブ（保存先）: 一覧に「使えません」・最新が旧版なら古い枠へ黙って戻らない・旧版の枠は上書きしない・削除は本人の操作だけ', async () => {
+  const idb = fakeIdb(), success = createSuccessStore(idb);
+  const rows = () => idb.dbs.get('hsf-success').get('slots').rows;
+  const s = joined(8), next = quick(s);
+  await success.save(s); // 今の版の auto0（revision 1）
+  const old = (id, revision, version) => rows().set(JSON.stringify(id), { id, revision, savedAt: 0, name: '旧', club: null, season: 1, round: 0, data: { ...pack(s), version } });
+  // 最新の自動枠が旧版（版4）: 一覧は使えない印・latest は「使えません」・古い枠へ戻らない・読み込みも拒否
+  old('auto1', 2, 4);
+  const list = await success.list(), by = Object.fromEntries(list.map((e) => [e.id, e]));
+  assert.deepEqual([by.auto0.unusable, by.auto0.schema, by.auto1.unusable, by.auto1.schema, by.auto1.newer], [false, 5, true, 4, false]);
+  await assert.rejects(success.latest(), (e) => e instanceof SuccessVersionError && e.schema === 4 && /使えません（版 4）/.test(e.message));
+  await assert.rejects(success.load('auto1'), SuccessVersionError);
+  const frozen = JSON.stringify([...rows()]);
+  // 保存: 旧版の枠は上書きせず、使える枠（auto0）へ
+  assert.equal((await success.save(next)).id, 'auto0');
+  assert.deepEqual(rows().get(JSON.stringify('auto1')).data.version, 4);
+  // 手動枠が旧版: 上書きしない
+  old('manual1', 9, 3);
+  await assert.rejects(success.save(next, 'manual1'), /削除してください/);
+  assert.equal(rows().get(JSON.stringify('manual1')).data.version, 3);
+  // 自動枠がどちらも旧版: 保存しない（書き換えない）
+  old('auto0', 10, 2);
+  const before = JSON.stringify([...rows()]);
+  await assert.rejects(success.save(next), (e) => e.code === 'blocked' && /削除してください/.test(e.message));
+  assert.equal(JSON.stringify([...rows()]), before);
+  assert.notEqual(before, frozen);
+  // 新しい版（版6）も同じ扱い（読めない・消さない）
+  old('auto0', 11, 6);
+  const newer = (await success.list()).find((e) => e.id === 'auto0');
+  assert.deepEqual([newer.unusable, newer.newer], [true, true]);
+  await assert.rejects(success.latest(), (e) => e.newer && /新しい版/.test(e.message));
+  // 削除は remove だけ。消すと保存できるようになり、今の版の枠は残る
+  await assert.rejects(success.remove('slot9'), /保存枠/);
+  await success.remove('auto0'); await success.remove('auto1'); await success.remove('manual1');
+  assert.equal((await success.list()).length, 0);
+  await success.remove('auto0'); // 無い枠の削除は何も起きない
+  assert.equal((await success.save(s)).id, 'auto0');
+  assert.deepEqual((await success.latest()).state, s);
+  // 最新が壊れた今の版なら、古い今の版の枠へ戻る（旧版の枠は飛ばす）
+  rows().set(JSON.stringify('auto1'), { id: 'auto1', revision: 20, savedAt: 0, name: 'x', club: null, season: 1, round: 0, data: { ...pack(s), version: 5, hero: null } });
+  const rec = await success.latest();
+  assert.deepEqual([rec.recovered, rec.state], [true, s]);
 });
 await test('高校モードと乱数の用途番号が重ならない・高校の状態と保存を読み込まない・THRESH の写しが一致', async () => {
   const used = new Set(Object.values(PURPOSE));

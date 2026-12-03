@@ -25,6 +25,7 @@ import {playerTypeReference,squadRatings} from '../sim/playerPresentation.js';
 import {ownPlayers} from '../sim/players.js';
 import { PlayersScreen } from './players.js';
 import { MatchesHub, MatchScreen, MatchSummary } from './matches.js';
+import {prepareWorldMatch} from '../sim/worldMatch.js';
 import { resultInfo } from './resultOverlay.js';
 import { replayInput, officialPlayerStats } from '../sim/friendly.js';
 import { dueMatch, opponentId } from '../sim/competitions.js';
@@ -72,10 +73,11 @@ function App() {
   const [reviewOpen,setReviewOpen]=useState(false),[newsId,setNewsId]=useState(null),[chosenFixture,setChosenFixture]=useState(null);
   const measuredAt=useRef(performance.now());
   const visible=useRef(!document.hidden);
+  const worldWatching=useRef(false);
   function measure() {
     const now=performance.now(), elapsed=(now-measuredAt.current)/1000;
     measuredAt.current=now;
-    if(current.current && visible.current) addPlayTime(current.current,elapsed);
+    if(current.current && visible.current && !worldWatching.current) addPlayTime(current.current,elapsed);
   }
 
   function ask(text, graduation=null) {
@@ -90,7 +92,7 @@ function App() {
   const themeMain=game?.schools?.[game.ownSchool]?schoolKit(game.schools[game.ownSchool],game.ownSchool).main:null;
   useEffect(()=>{applyTheme(document.documentElement,themeMain,kitTheme&&!!themeMain);},[themeMain,kitTheme]);
   useEffect(() => { if (question) confirmDialog.current.showModal(); }, [question]);
-  useEffect(()=>{const open=()=>{const d=settings.current;if(!d)return;if(!d.open)d.showModal();requestAnimationFrame(()=>d.querySelector('#player-label-help')?.scrollIntoView({block:'start'}));};window.addEventListener(LABEL_HELP_EVENT,open);return()=>window.removeEventListener(LABEL_HELP_EVENT,open);},[]);
+  useEffect(()=>{const open=()=>{const d=settings.current;if(!d||worldWatching.current)return;if(!d.open)d.showModal();requestAnimationFrame(()=>d.querySelector('#player-label-help')?.scrollIntoView({block:'start'}));};window.addEventListener(LABEL_HELP_EVENT,open);return()=>window.removeEventListener(LABEL_HELP_EVENT,open);},[]);
   function stopHolding() {
     if(!advancePress.current)return;
     clearTimeout(advancePress.current.timer);
@@ -135,7 +137,7 @@ function App() {
     if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
     const visibility = () => { measure(); visible.current=!document.hidden; if (document.hidden) { flushTime();} };
     async function flushTime() {
-      if(current.current&&!lock.current) await perform(async()=>{await save(current.current);});
+      if(current.current&&!lock.current&&!worldWatching.current) await perform(async()=>{await save(current.current);});
     }
     document.addEventListener('visibilitychange', visibility);
     return () => document.removeEventListener('visibilitychange', visibility);
@@ -287,6 +289,19 @@ function App() {
     if(await perform(async()=>{await save(current.current);}))setMatch({session,record:null,stats:officialPlayerStats(current.current,calendar(current.current.clock.day).season)});
   }
   function replayColors(g, r) { if (Array.isArray(r.own?.colors) && r.own.colors.length === 2) return r.own.colors; const opp = opponentId(g, r); return matchKits([schoolKit(g.schools[g.ownSchool]), schoolKit(g.schools[opp], opp)], r.home === g.ownSchool ? 0 : 1); }
+  function startWorldMatch(card) {
+    if (lock.current) return;
+    const session=prepareWorldMatch(card);
+    measure();
+    worldWatching.current=true;
+    setMatch({session,spectator:true});
+  }
+  function closeWorldMatch() {
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(()=>{});
+    measuredAt.current=performance.now();
+    worldWatching.current=false;
+    setMatch(null);
+  }
   function replayMatch(record) {
      setMatch({ record, from:page, session: { id: record.id, input: replayInput(record), home: record.home,
       day: record.day, colors: replayColors(game, record), venue: record.own?.venue, title: competitionTitle(game.comps[record.comp].name), homeName: schoolDisplayName(game,game.ownSchool), awayName: schoolDisplayName(game,opponentId(game,record)) } });
@@ -363,7 +378,7 @@ function App() {
   return html`<${PlayerTypeContext.Provider} value=${playerTypeReference(game)}>
 
     <input ref=${fileInput} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${importFile} />
-    ${match ? html`<${MatchScreen} ratings=${squadRatings(ownPlayers(game))} session=${match.session} record=${match.record} persons=${game.persons} stats=${match.stats} onFinish=${finishMatch} onClose=${closeMatch} onLive=${saveLive} />` : !game ? html`
+    ${match?.spectator ? html`<${MatchScreen} key=${match.session.id} session=${match.session} spectator=${true} onClose=${closeWorldMatch}/>` : match ? html`<${MatchScreen} ratings=${squadRatings(ownPlayers(game))} session=${match.session} record=${match.record} persons=${game.persons} stats=${match.stats} onFinish=${finishMatch} onClose=${closeMatch} onLive=${saveLive} />` : !game ? html`
       <main class=${TRIAL?'title-screen':'title-screen title-modes'}><button class="title-settings" onClick=${()=>settings.current.showModal()}>設定</button>
         <section class=${TRIAL?'':'title-mode'} aria-label="高校監督"><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>${TRIAL?'高校サッカー監督':'高校監督'}</h1><p>${TRIAL?'動作確認専用・通常のセーブとは別保存です。':'春から始まる、監督の一年。'}</p><p class="muted">神奈川<br />${TRIAL?TRIAL==='recruiting'?'10月1日から視察・勧誘を試します。':'3月31日から年度更新を試します。':'2026年4月1日から'}</p><p class="muted">${TRIAL?'過去の試合結果は確認用です。':'実在校が登場します。戦力はゲーム内の設定です。'}</p>${(TRIAL||DEBUG)?html`<div class="trial-links">${TRIAL?html`<a href="./game.html">通常のゲームへ戻る</a>`:html`<a href="./game.html?debug=1&trial=recruiting">10月の勧誘をすぐ試す</a><a href="./game.html?debug=1&trial=year-end">年度末をすぐ試す</a>`}</div>`:null}${TRIAL?null:titleActions}</section>
         ${TRIAL?titleActions:html`<section class="title-mode" aria-label="専属コーチ（サクセス）"><div class="eyebrow">SUCCESS MODE</div><h2>専属コーチ（サクセス）</h2><p>高卒でプロに入った選手を、専属コーチとして1シーズン支えます。</p><p class="muted">横向きで遊びます。</p><div class="title-actions"><a class="title-link" href="./success.html">サクセスへ</a></div></section>`}
@@ -372,7 +387,7 @@ function App() {
         <header class="bar"><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day)}</strong></div><span class="bar-next" title=${nextOfficialLabel}>次の公式戦 ${nextOfficialLabel}</span><button class="settings-button" aria-label="設定" onClick=${()=>settings.current.showModal()}>⚙</button><button class="primary advance-button" disabled=${busy&&!holding} aria-disabled=${holding||null} onPointerDown=${pressAdvance} onLostPointerCapture=${event=>{if(advancePress.current?.id===event.pointerId)stopHolding();}} onContextMenu=${event=>event.preventDefault()} onClick=${clickAdvance}>${holding?'連続進行中…':busy?'処理中…':pending?'確認して続ける':today?(game.comps[today.comp].code==='friendly'?'練習試合へ →':'公式戦へ →'):ended?reviewOpen?'翌年度へ →':'年度末を確認':needsResponse(game)?'要対応を確認':'1日進める →'}</button></header>
         <nav class="nav" aria-label="画面切り替え">${NAV.map((n,i)=>html`<button class=${page===n?'active':''} aria-current=${page===n?'page':null} onClick=${()=>{setNewsId(null);setPage(n);}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]}/></svg>${n}</button>`)}</nav>
         ${error?html`<div class="app-error" role="alert">${error}<button aria-label="エラーを閉じる" onClick=${()=>setError('')}>閉じる</button></div>`:null}
-        ${pending?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} onAct=${openPlayerAction} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} onEquip=${changeTraining} busy=${busy}/>`:page==='行動'?html`<${ActionsScreen} key=${actionPlayer||'default'} initialPlayerId=${actionPlayer} state=${game} busy=${busy} onChange=${changeTraining} onRecruit=${()=>setPage('勧誘')}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} onChange=${changeTraining} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onSummary=${m=>setSummaryId(m.id)} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} onConfirm=${ask} busy=${busy} onChange=${changeTraining} state=${game}/>`:page==='戦術'?html`<${TacticsScreen} state=${game} busy=${busy} onSave=${saveSetup}/>`:page==='試合'?html`<${MatchesHub} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId} talk=${talkHome}/>`}
+        ${pending?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} onAct=${openPlayerAction} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} onEquip=${changeTraining} busy=${busy}/>`:page==='行動'?html`<${ActionsScreen} key=${actionPlayer||'default'} initialPlayerId=${actionPlayer} state=${game} busy=${busy} onChange=${changeTraining} onRecruit=${()=>setPage('勧誘')}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} onChange=${changeTraining} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onSummary=${m=>setSummaryId(m.id)} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} onConfirm=${ask} busy=${busy} onChange=${changeTraining} state=${game}/>`:page==='戦術'?html`<${TacticsScreen} state=${game} busy=${busy} onSave=${saveSetup}/>`:page==='試合'?html`<${MatchesHub} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId} talk=${talkHome} busy=${busy} onWorldMatch=${startWorldMatch}/>`}
       </div>`}
     ${breakthrough?html`<${BreakthroughPopup} key=${breakthrough.id} state=${game} report=${breakthrough} busy=${busy} error=${error} onClose=${()=>changeTraining(s=>acknowledgeBreakthrough(s,breakthrough.id))}/>`:null}
     ${campOpen?html`<${CampOpenPopup} key=${campOpen.id} report=${campOpen} busy=${busy} onClose=${()=>dismissCampOpen(false)} onPlan=${()=>dismissCampOpen(true)}/>`:null}

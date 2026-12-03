@@ -6,7 +6,8 @@ import { createMatch, frame, frameLite, snapshot, restore, run, setTactics, setI
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { normTactics } from '../data/tactics.js';
 import { dayFromDate } from './clock.js';
-import { validMatchInput, validZones } from './friendly.js';
+import { validMatchInput, validRules, validZones } from './friendly.js';
+import { WORLD_MATCH_RULES } from './worldMatch.js';
 import { sentOffSlots } from './matchClock.js';
 import {matchXg,INJURY_LABEL,disciplineEvent,disciplineText} from './matchEvents.js';
 import {substitutionReadout} from './matchReadout.js';
@@ -48,7 +49,7 @@ export function participants(input, events) {
   for (const e of events) if (e[1] === EVENT.SUB && e[5] === 1) teams[e[2]][e[3]] = input.teams[e[2]].bench[e[4]];
   return teams;
 }
-export function commentary(input, events = [], { shotXg = true } = {}) {
+export function commentary(input, events = [], { shotXg = true, names = ['自校', '相手'] } = {}) {
   const teams = input.teams.map(t => t.players.slice());
   const label = p => p ? `${p.no} ${p.name}` : '選手';
   let half = 1;
@@ -56,7 +57,7 @@ export function commentary(input, events = [], { shotXg = true } = {}) {
     const [t, type, k, slot, bench, ok] = e;
     const name = index => index >= 0 ? label(teams[Math.floor(index / 11)]?.[index % 11]) : '選手';
     let text = '';
-    if (type === EVENT.GOAL) text = `${k === 0 ? '自校' : '相手'}のゴール！ ${name(e[3])}${e[5] ? '（オウンゴール）' : ''}`;
+    if (type === EVENT.GOAL) text = `${names[k]}のゴール！ ${name(e[3])}${e[5] ? '（オウンゴール）' : ''}`;
     if (type === EVENT.SHOT) {
       const details = [];
       if (e.length >= 8) {
@@ -67,7 +68,7 @@ export function commentary(input, events = [], { shotXg = true } = {}) {
       text = `${name(e[3])}がシュート${details.length ? `（${details.join(' · ')}）` : ''}`;
     }
     if (type === EVENT.SAVE) text = 'GKがシュートを防いだ';
-    if (type === EVENT.MISS) text = `${e[3] >= 0 ? name(e[3]) : k === 0 ? '自校' : '相手'}のシュートは枠の外`;
+    if (type === EVENT.MISS) text = `${e[3] >= 0 ? name(e[3]) : names[k]}のシュートは枠の外`;
     if (type === EVENT.ADDED) text = `${['','前半','後半','延長前半','延長後半'][k]}の追加時間は${e[3]}分`;
     if (disciplineEvent(e)) text = disciplineText(e, events[i - 1], events[i + 1], half, name);
     if (type === EVENT.INJURY) text = `${name(e[3])}：${INJURY_LABEL[e[4]]}${e[5]===2?'。交代できず人数を減らして続行':e[5]?'で離脱。交代を待ちます':'。治療後に続行'}`;
@@ -75,7 +76,7 @@ export function commentary(input, events = [], { shotXg = true } = {}) {
     if (type === EVENT.FULL) text = '試合終了';
     if (type === EVENT.ET) { half = 3; text = '同点。延長戦に入ります'; }
     if (type === EVENT.PK) text = '同点。PK戦に入ります';
-    if (type === EVENT.PKK) text = `${k === 0 ? '自校' : '相手'}のPK：${e[4] === 1 ? '成功' : e[4] === 2 ? 'GKがセーブ' : '失敗'}`;
+    if (type === EVENT.PKK) text = `${names[k]}のPK：${e[4] === 1 ? '成功' : e[4] === 2 ? 'GKがセーブ' : '失敗'}`;
     if (type === EVENT.SUB) {
       const outgoing = teams[k][slot], incoming = input.teams[k].bench[bench];
       text = ok ? `${label(outgoing)} → ${label(incoming)} ${e[6]===1?'負傷による交代':'交代'}` : '交代できませんでした（人数・機会・出場済みを確認）';
@@ -84,9 +85,15 @@ export function commentary(input, events = [], { shotXg = true } = {}) {
     return { t, type, text };
   }).filter(e => e.text);
 }
+// 90分＋30分延長の規定は観戦の実行時だけ受け付ける。セーブの入力検査は従来の規定を使う。
+function playableRules(rules) {
+  return validRules(rules) || !!rules && rules.injury === undefined &&
+    ['half','et','pk','ko','subs','subTimes'].every(key => rules[key] === WORLD_MATCH_RULES[key]);
+}
+
 export class MatchSession {
   constructor(input, { day } = {}) {
-    if (!validMatchInput(input)) throw new Error('試合入力が不正です');
+    if (!validMatchInput(input, ENGINE_VERSION, playableRules)) throw new Error('試合入力が不正です');
     this.input = structuredClone(input);
     this.unlockT = extremeUnlock(day);
     this.match = createSessionMatch(this.input, this.unlockT); this.computeMs = 0;

@@ -42,8 +42,8 @@ export function useGoalQueue() {
   useEffect(()=>{if(!queue.length)return;const t=setTimeout(()=>setQueue(q=>q.slice(1)),2200);return()=>clearTimeout(t);},[queue[0]]);
   return [queue,setQueue];
 }
-export function GoalOverlay({goal}) {
-  return goal?html`<div class=${`goal-overlay ${goal.team===0?'goal-own':'goal-away'}`} role="status"><div><strong>${goal.team===0?'GOAL!':'失点'}</strong><span>${goal.name}${goal.ownGoal?'（オウンゴール）':''}</span><small>${goal.time}</small></div></div>`:null;
+export function GoalOverlay({goal,names}) {
+  return goal?html`<div class=${`goal-overlay ${goal.team===0?'goal-own':'goal-away'}`} role="status"><div><strong>${names?`${names[goal.team]} GOAL!`:goal.team===0?'GOAL!':'失点'}</strong><span>${goal.name}${goal.ownGoal?'（オウンゴール）':''}</span><small>${goal.time}</small></div></div>`:null;
 }
 
 // 自校の攻める向き。ex が 0（試合前・PK戦）なら出さない。3D の矢印の角度は Pitch3D が arrowRef に書く。

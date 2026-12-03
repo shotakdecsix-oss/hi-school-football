@@ -20,7 +20,7 @@ import {moodMatchFactor} from './playerMood.js';
 const FORM_SELECT=.03;
 import {validSetPieces,validTenZones,matchPlanFields} from './matchPlans.js';
 import {opponentTraits} from './traits.js';
-import {cohesionInput} from './cohesion.js';
+import {cohesionInput,initialFormationFamiliarity,tacticKey} from './cohesion.js';
 
 // FORMATIONSの役割・左右から、保存済みplay.posの位置へ変換する。
 export function slotPositions(formation) {
@@ -209,9 +209,11 @@ export function saveBaseSetup(state, setup) {
   if (index === -1) presets.push(tactic);
   else presets[index] = tactic;
   next.club.lineup = { tactic: id, starters: Object.fromEntries(setup.selection.slice(0, 11).map((p, i) => [i, p])), subs: setup.selection.slice(11), ...(normBenchPos(setup.benchPos) ? { benchPos: normBenchPos(setup.benchPos) } : {}) };
-  const previous = state.club.tactics.find(t => t.id === state.club.lineup.tactic)?.shape?.def || '4-4-2';
+  const previous = tacticKey(state);
   const changed = previous !== setup.formation ? state.clock.day : state.club.lineup.formationChangedDay;
   if (changed !== undefined) next.club.lineup.formationChangedDay = changed;
+  const initialFam = initialFormationFamiliarity(state, setup.formation);
+  if (initialFam) next.club.cohesion.fam[setup.formation] = initialFam;
   return next;
 }
 export const TACTIC_PRESET_LIMIT = 3;

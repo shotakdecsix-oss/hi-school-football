@@ -8,7 +8,7 @@ import { normTactics } from '../data/tactics.js';
 import { dayFromDate } from './clock.js';
 import { validMatchInput, validZones } from './friendly.js';
 import { sentOffSlots } from './matchClock.js';
-import {matchXg,INJURY_LABEL} from './matchEvents.js';
+import {matchXg,INJURY_LABEL,disciplineEvent,disciplineText} from './matchEvents.js';
 import {substitutionReadout} from './matchReadout.js';
 
 // 公開イベントの番号（engine/consts.jsの記録形式）。内部のF/Nは読まない。
@@ -48,10 +48,11 @@ export function participants(input, events) {
   for (const e of events) if (e[1] === EVENT.SUB && e[5] === 1) teams[e[2]][e[3]] = input.teams[e[2]].bench[e[4]];
   return teams;
 }
-export function commentary(input, events, { shotXg = true } = {}) {
+export function commentary(input, events = [], { shotXg = true } = {}) {
   const teams = input.teams.map(t => t.players.slice());
   const label = p => p ? `${p.no} ${p.name}` : '選手';
-  return events.map(e => {
+  let half = 1;
+  return events.map((e, i) => {
     const [t, type, k, slot, bench, ok] = e;
     const name = index => index >= 0 ? label(teams[Math.floor(index / 11)]?.[index % 11]) : '選手';
     let text = '';
@@ -68,11 +69,11 @@ export function commentary(input, events, { shotXg = true } = {}) {
     if (type === EVENT.SAVE) text = 'GKがシュートを防いだ';
     if (type === EVENT.MISS) text = `${e[3] >= 0 ? name(e[3]) : k === 0 ? '自校' : '相手'}のシュートは枠の外`;
     if (type === EVENT.ADDED) text = `${['','前半','後半','延長前半','延長後半'][k]}の追加時間は${e[3]}分`;
-    if (type === EVENT.CARD) text = `${name(e[3])}：${e[4]===1?'警告':e[4]===3?'2枚目の警告で退場':'退場'}`;
+    if (disciplineEvent(e)) text = disciplineText(e, events[i - 1], events[i + 1], half, name);
     if (type === EVENT.INJURY) text = `${name(e[3])}：${INJURY_LABEL[e[4]]}${e[5]===2?'。交代できず人数を減らして続行':e[5]?'で離脱。交代を待ちます':'。治療後に続行'}`;
-    if (type === EVENT.HALF) text = '前半終了。ハーフタイム';
+    if (type === EVENT.HALF) { half++; text = '前半終了。ハーフタイム'; }
     if (type === EVENT.FULL) text = '試合終了';
-    if (type === EVENT.ET) text = '同点。延長戦に入ります';
+    if (type === EVENT.ET) { half = 3; text = '同点。延長戦に入ります'; }
     if (type === EVENT.PK) text = '同点。PK戦に入ります';
     if (type === EVENT.PKK) text = `${k === 0 ? '自校' : '相手'}のPK：${e[4] === 1 ? '成功' : e[4] === 2 ? 'GKがセーブ' : '失敗'}`;
     if (type === EVENT.SUB) {

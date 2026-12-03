@@ -48,7 +48,7 @@ export function participants(input, events) {
   for (const e of events) if (e[1] === EVENT.SUB && e[5] === 1) teams[e[2]][e[3]] = input.teams[e[2]].bench[e[4]];
   return teams;
 }
-export function commentary(input, events) {
+export function commentary(input, events, { shotXg = true } = {}) {
   const teams = input.teams.map(t => t.players.slice());
   const label = p => p ? `${p.no} ${p.name}` : '選手';
   return events.map(e => {
@@ -56,7 +56,15 @@ export function commentary(input, events) {
     const name = index => index >= 0 ? label(teams[Math.floor(index / 11)]?.[index % 11]) : '選手';
     let text = '';
     if (type === EVENT.GOAL) text = `${k === 0 ? '自校' : '相手'}のゴール！ ${name(e[3])}${e[5] ? '（オウンゴール）' : ''}`;
-    if (type === EVENT.SHOT) text = `${name(e[3])}がシュート${e.length>=8?`（xG ${e[4].toFixed(2)}${e[7]===2?' · PK':e[7]===1?' · 直接FK':''}）`:''}`;
+    if (type === EVENT.SHOT) {
+      const details = [];
+      if (e.length >= 8) {
+        if (shotXg) details.push(`xG ${e[4].toFixed(2)}`);
+        if (e[7] === 2) details.push('PK');
+        if (e[7] === 1) details.push('直接FK');
+      }
+      text = `${name(e[3])}がシュート${details.length ? `（${details.join(' · ')}）` : ''}`;
+    }
     if (type === EVENT.SAVE) text = 'GKがシュートを防いだ';
     if (type === EVENT.MISS) text = `${e[3] >= 0 ? name(e[3]) : k === 0 ? '自校' : '相手'}のシュートは枠の外`;
     if (type === EVENT.ADDED) text = `${['','前半','後半','延長前半','延長後半'][k]}の追加時間は${e[3]}分`;

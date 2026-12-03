@@ -2,6 +2,8 @@ import {EV} from '../engine/consts.js';
 export const INJURY_KIND = ['', 'bruise', 'sprain', 'strain'];
 export const INJURY_LABEL = ['', '打撲', '捻挫', '肉離れ'];
 
+export const recordedChance = e => e[1] === EV.SHOT && e.length >= 8 && e[4] >= 0.20 && e[4] <= 1;
+
 // スロットにその時点でいた人物へ帰属させる。交代なしの追記（離脱=2）は同じ怪我にまとめる。
 export function matchInjuries(input, events, until = Infinity) {
   const teams=input.teams.map(t=>t.players.slice()), injuries=new Map();

@@ -26,6 +26,15 @@ try {
   const pong = await page.evaluate(() => new Promise((done) => { const w = new Worker('/sim/matchWorker.js', { type: 'module' }); w.onmessage = (e) => { w.terminate(); done(e.data); }; w.onerror = () => done('error'); w.postMessage({ id: 1, type: 'ping' }); setTimeout(() => done('timeout'), 15000); }));
   if (pong?.value !== 1) throw new Error('試合ワーカーが最初の要求に返事しない: ' + JSON.stringify(pong));
   console.log('OK 試合ワーカーの最初の要求');
+  // 応答しないワーカーでも、開始の待ち（START_MS）のうちに「試合を始められませんでした」で失敗し、診断情報に残ること
+  const dead = await page.evaluate(async () => {
+    const { MatchClient, START_MS, START_FAIL } = await import('/ui/matchClient.js'), { diagSnapshot } = await import('/ui/diag.js');
+    const url = URL.createObjectURL(new Blob(['self.onmessage=()=>{}'], { type: 'text/javascript' })), t = performance.now();
+    const c = new MatchClient(() => new Worker(url));
+    try { await c.send('start', {}); return { ok: false }; } catch (e) { return { ok: true, ms: performance.now() - t, msg: e.message, fail: START_FAIL, limit: START_MS, notes: diagSnapshot().notes }; }
+  });
+  if (!dead.ok || dead.msg !== dead.fail || dead.ms > dead.limit + 2000 || !dead.notes.some((n) => /応答しません/.test(n))) throw new Error('応答しないワーカーの開始失敗が画面・診断情報に出ない: ' + JSON.stringify(dead));
+  console.log(`OK 応答しないワーカーは${(dead.ms / 1000).toFixed(1)}秒で開始失敗`);
   const phase = async (name) => {
     await page.waitForFunction(() => /PASS |FAIL /.test(document.getElementById('result')?.textContent || ''), null, { timeout: 600000 });
     const text = await page.innerText('#result'); console.log(text);

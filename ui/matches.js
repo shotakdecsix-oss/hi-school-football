@@ -41,6 +41,7 @@ import {importantMatchCue} from './importantMatch.js';
 import {ResultOverlay,resultInfo,resultCue,RESULT_ANIM_KEY,fixtureScore,ResultMark} from './resultOverlay.js';
 import {matchPlayerStats} from '../sim/training.js';
 import {recordedOutlook,outlookResult} from '../sim/matchOutlook.js';
+import {matchReview} from '../sim/matchReview.js';
 
 const extremeKinds = { T: 'チーム連携', C: '特性の組', TC: 'チーム連携＋特性の組' };
 const EXTREME_WATCH_MAX_SPEED = 10;
@@ -75,6 +76,7 @@ export function MatchSummary({state,record,colors,onClose}) {
   const mom=input&&sum?manOfTheMatch(input,sum.ev):null;
   const face=mom&&(state.persons[mom.player.id]||{name:[mom.player.name],face:{seed:hashStr(mom.player.id)},play:{cond:{form:0}}});
   const {score,penalties,outcome}=fixtureScore(record,state.ownSchool);
+  const review=matchReview(sum,record.own?.engine,record.own?.stats,score,penalties);
   const outlook=state.comps[record.comp].code==='friendly'?null:recordedOutlook(input);
   const shots=sum?.st?.shots;
   const xg=sum?matchXg(sum.ev,record.own.engine):[null,null];
@@ -88,6 +90,7 @@ export function MatchSummary({state,record,colors,onClose}) {
     <h3 class="fixture-score"><${ResultMark} outcome=${outcome}/> <${NamedScore} names=${engineNames} score=${score} colors=${colors}/></h3>
     ${penalties?html`<p>PK ${penalties.join(' – ')}</p>`:null}
     ${outlook?html`<p class="match-outlook"><b>${outlookResult(outlook,score,outcome)}</b> · 当日の下馬評 ${outlook.score.join('–')}前後</p>`:null}
+    ${review.length?html`<section class="match-review"><h4>試合の振り返り</h4><ul>${review.map(line=>html`<li>${line}</li>`)}</ul></section>`:null}
     ${shots?html`<p>シュート ${shots.join(' – ')}</p>`:null}
     <p>xG ${xg.map(n=>n===null?'未計測':n.toFixed(2)).join(' – ')} <small>各シュートの得点見込みの合計</small></p>
     ${input&&sum?html`<${MatchTacticReadout} input=${input} events=${sum.ev} ownStats=${record.own.stats?.teams?.[0]?.s}/>`:null}

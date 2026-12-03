@@ -147,6 +147,7 @@ await import('./rivals.js');
 await import('./benchPos.js');
 await import('./competitions.js');
 await import('./venue.js');
+await import('./matchSky.js');
 await import('./standing.js');
 await import('./campRank.js');
 await import('./growthHistory.js');

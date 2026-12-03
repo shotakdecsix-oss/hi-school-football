@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { newGame ,SCHEMA_VERSION} from '../state.js';
-import { createSeason, seasonCompetitions, dueMatch, isOwnMatch, prepareOfficial, completeOfficial,
+import { createSeason, seasonCompetitions, dueMatch, isOwnMatch, prepareOfficial, previewOpponent, completeOfficial,
   resolveOtherMatches, settleCompetitions, winnerOf, eligibleFor, simpleResult } from '../competitions.js';
 import { TEST_PROFILE } from '../seasonProfile.js';
 import { advanceDay } from '../advance.js';
@@ -13,6 +13,7 @@ import { RULES } from '../../data/rules.js';
 import { ENGINE_VERSION } from '../../engine/consts.js';
 import {readReports} from './reportHelpers.js';
 import {SEASON_END,seasonReview} from '../seasonReview.js';
+import {dayFromDate} from '../clock.js';
 
 const initial = newGame(32026), world = createSeason(initial), before = structuredClone(world);
 assert.deepEqual(createSeason(initial), world); assert.equal(Object.keys(initial.schools).length,1);
@@ -75,6 +76,25 @@ console.log('OK 設定を24校へ変更して不戦勝を含むカップ進行�
 const fixture = Object.values(world.matches).find(m => isOwnMatch(world,m));
 world.clock.day = fixture.day;
 const session = prepareOfficial(world,baseSetup(world),fixture.id), match = new MatchSession(session.input);
+const opponent = previewOpponent(world,fixture).players;
+const followingYear = previewOpponent(world,{...fixture,day:dayFromDate(2027,4,1)}).players;
+assert.deepEqual(previewOpponent(world,{...fixture,id:'別の試合'}).players,opponent);
+assert.deepEqual(new Set(opponent.map(p=>p.grade)),new Set([1,2,3]));
+assert.equal(new Set(opponent.map(p=>p.id)).size,opponent.length);
+for (const [slot, player] of opponent.entries()) {
+  const input = session.input.teams[1].players[slot], next = followingYear[slot];
+  assert.deepEqual([input.id,input.name,input.ab,input.traits??[]],[player.id,player.name,player.ab,player.traits]);
+  if (player.grade === 3) {
+    assert.equal(next.grade,1);
+    assert.ok(followingYear.every(p=>p.id!==player.id));
+  } else {
+    assert.equal(next.grade,player.grade+1);
+    assert.equal(next.id,player.id);
+    assert.equal(next.name,player.name);
+    assert.ok(next.ab.every((value,i)=>value>=player.ab[i]));
+  }
+}
+console.log('OK 他校の入学・進級・卒業、対戦相手の表示と公式戦入力の一致');
 match.advance(Infinity); const result = match.result();
 const completed = completeOfficial(world,session,result), saved = deserialize(serialize(completed));
 assert.deepEqual(checkState(saved),[]); assert.ok(saved.matches[fixture.id].own);
@@ -107,7 +127,10 @@ const rookieState = structuredClone(before); rookieState.clock.day = rookie.day;
 assert.throws(() => prepareOfficial(rookieState,baseSetup(rookieState),rookie.id),/1・2年生/);
 const young = baseSetup(rookieState,eligibleFor(rookieState,rookie));
 assert.ok(young.selection.every(id => rookieState.persons[id].grade < 3));
-assert.ok(prepareOfficial(rookieState,young,rookie.id));
+const youngSession = prepareOfficial(rookieState,young,rookie.id);
+const youngOpponent = previewOpponent(rookieState,rookie).players;
+assert.ok(youngOpponent.every(p=>p.grade<=2));
+assert.deepEqual(youngSession.input.teams[1].players.map(p=>p.id),youngOpponent.map(p=>p.id));
 const corrupt = structuredClone(saved); corrupt.matches[fixture.id].day++;
 assert.ok(checkState(corrupt).includes('公式戦の日程が不正です'));
 assert.deepEqual(simpleResult(before,before.matches[fixture.id]),simpleResult(before,before.matches[fixture.id]));

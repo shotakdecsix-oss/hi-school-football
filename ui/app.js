@@ -31,6 +31,7 @@ import { dueMatch, opponentId } from '../sim/competitions.js';
 import { TrainingScreen } from './training.js';
 import {pendingReports,acknowledgeReport,seasonEnded} from '../sim/seasonReview.js';
 import {ReportScreen,SeasonReviewScreen,playTimeLabel} from './seasonReview.js';
+import {GraduationCeremony} from './ceremonies.js';
 import {PwaStatus} from './pwa.js';
 import {PlayerLabelLegend,LABEL_HELP_EVENT} from './playerLabel.js';
 import {schoolKit,matchKits} from '../data/kits.js';
@@ -77,9 +78,9 @@ function App() {
     if(current.current && visible.current) addPlayTime(current.current,elapsed);
   }
 
-  function ask(text) {
+  function ask(text, graduation=null) {
 
-    return new Promise(resolve => setQuestion({ text, resolve }));
+    return new Promise(resolve => setQuestion({ text, graduation, resolve }));
   }
   function answer(value) {
     question?.resolve(value); setQuestion(null); confirmDialog.current.close();
@@ -262,10 +263,12 @@ function App() {
      return perform(async()=>{const state=changeState(current.current,action);await save(state);display(state);});
   }
   async function nextSeason() {
-
-    if(!await ask('今季の記録を残し、3年生の卒業・在校生の進級・新入生12人の入部を行って翌年度へ進みます。進めますか？'))return;
     await perform(async()=>{
-      const next=nextSeasonState(current.current);
+      const previous=current.current, year=calendar(previous.clock.day).season;
+      const next=nextSeasonState(previous);
+      if(!await ask('',next))return;
+      measure();
+      next.meta.playSec=next.archive.records[`season:${year}`].playSec=previous.meta.playSec;
       await save(next);display(next);setReviewOpen(false);setPage('ホーム');setMessage('卒業・入部を保存して翌年度を始めました');
     });
   }
@@ -395,8 +398,8 @@ function App() {
       ${saveMode==='load'?html`<div class="actions"><button disabled=${busy||!game} onClick=${download}>ファイルへ書き出す</button><button disabled=${busy} onClick=${downloadAll}>全スロットを書き出す</button><button disabled=${busy} onClick=${()=>fileInput.current.click()}>ファイルを読み込む</button></div>`:null}
       <p role="status" class=${error?'error':'notice'}>${error||message}</p>
     </dialog>
-    <dialog ref=${confirmDialog} aria-label="操作の確認" onCancel=${e => { e.preventDefault(); answer(false); }}>
-      <h2>操作の確認</h2><p>${question?.text}</p><div class="actions"><button onClick=${() => answer(false)}>キャンセル</button><button class="primary" onClick=${() => answer(true)}>続ける</button></div>
+    <dialog ref=${confirmDialog} class=${question?.graduation?'graduation-ceremony':undefined} aria-label=${question?.graduation?'卒業式':'操作の確認'} onCancel=${e => { e.preventDefault(); answer(false); }}>
+      ${question?.graduation?html`<${GraduationCeremony} state=${question.graduation} onAnswer=${answer}/>`:html`<h2>操作の確認</h2><p>${question?.text}</p><div class="actions"><button onClick=${() => answer(false)}>キャンセル</button><button class="primary" onClick=${() => answer(true)}>続ける</button></div>`}
     </dialog>`;
 }
 const root = document.getElementById('app');

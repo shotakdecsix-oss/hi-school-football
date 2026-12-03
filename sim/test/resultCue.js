@@ -4,6 +4,8 @@ import {topChanges} from '../../ui/seasonReview.js';
 import {newGame} from '../state.js';
 import {createSeason,processRetirement,seasonCompetitions} from '../competitions.js';
 import {ownPlayers} from '../players.js';
+import {retirementCeremony} from '../ceremonies.js';
+import {EVENT} from '../matchSession.js';
 const base = {competition: '選手権予選', ko: true, final: false, reward: '決勝進出', seniors: ['山田', '佐藤'], color: '#f2c200'};
 const w = resultCue(base, [2, 1], [0, 0]); assert.equal(w.type, 'win'); assert.equal(w.special, false); assert.equal(w.score, '2 - 1');
 const f = resultCue({...base, final: true, reward: '優勝'}, [1, 0], null); assert.equal(f.type, 'win'); assert.ok(f.special && f.title === '優勝！' && f.sub === '優勝');
@@ -27,6 +29,21 @@ for(const code of ['interhigh','championship','national']) {
   match.res={h:score[1],a:score[0],pk:pk&&[pk[1],pk[0]]};
   state.matches.retirementTest=match;
   assert.equal(processRetirement(state),retires,code);
+  const report=state.inbox.find(e=>e.kind==='retirement');
+  if(retires){
+    const ceremony=retirementCeremony(state,report);
+    assert.equal(ceremony.lastMatch,match);
+    assert.equal(ceremony.cards.length,12);
+    const card=ceremony.cards.find(c=>c.player.id===senior.id);
+    assert.equal(card.apps,0);
+    assert.equal(card.highlight,null);
+    assert.ok(card.quote);
+    const input={teams:[{players:[{id:senior.id}],bench:[]},{players:[],bench:[]}],rules:{half:40}};
+    match.own={input,sum:{ev:[[100,EVENT.GOAL,0,0,-1,0],[200,EVENT.FULL]]}};
+    const withStats=retirementCeremony(state,report).cards.find(c=>c.player.id===senior.id);
+    assert.deepEqual([withStats.apps,withStats.goals,withStats.highlight.isMom],[1,1,true]);
+    assert.equal(withStats.highlight.match,match);
+  }else assert.equal(report,undefined);
 }
 
 const away={home:'h',away:'a'};

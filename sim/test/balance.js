@@ -67,6 +67,16 @@ import { calendar } from '../clock.js';
   const others = days.filter(d => !ADVICE_REST_DAYS.includes(calendar(d).weekday) && d > 0);
   assert.ok(others.some(d => recommendSession(st, d, 0, 'balanced').menu !== 'rest'), '他の日は練習する');
   console.log('OK おすすめの週の休養日');
+
+  const day = others.find(d => recommendSession(st, d, 0, 'balanced').menu !== 'rest');
+  const fixture = { day: day - 1, home: st.ownSchool, comp: 'practice', res: { h: 1, a: 0 } };
+  const state = { ...st, matches: { fixture }, comps: { practice: { code: 'friendly' } } };
+  for (const i of [0, 1]) {
+    assert.deepEqual(recommendSession(state, day, i, 'balanced'), recommendSession(st, day, i, 'balanced'));
+    const official = { ...state, comps: { practice: { code: 'league' } } };
+    assert.equal(recommendSession(official, day, i, 'balanced').menu, 'rest');
+  }
+  console.log('OK おすすめ練習は練習試合の翌日も通常どおり');
 }
 
 // --- おすすめのメニュー選び: チームの弱点に合うものが上位 ---

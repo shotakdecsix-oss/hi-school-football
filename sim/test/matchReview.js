@@ -22,11 +22,16 @@ assert.deepEqual(matchReview(win, 52, null, [1, 0]), [
 const draw = record([20, EV.RESTART, SP.CORNER, 12], [30, EV.OUT], goal(40, 1),
   [400, EV.HALF], shot(510, 0, .8, 2), goal(530, 0), [800, EV.PK], [900, EV.PKK, 0, 1, 1]);
 assert.deepEqual(matchReview(draw, 52, stats, [1, 1], [4, 3]), [
-  '決定機は自校が1本、相手が0本。', '前半に1失点。', 'PK戦は自校が4本成功、相手が3本成功。',
+  '決定機は両校とも1本。', '前半に1失点。', 'PK戦は自校が4本成功、相手が3本成功。',
 ]);
-assert.equal(matchReview(record(goal(10, 1, 1)), 52, null, [0, 1])[1], 'オウンゴールで1失点。');
+const longShot = record(shot(10, 0, .02), goal(60, 0));
+assert.equal(matchReview(longShot, 52, null, [1, 0])[0], '決定機は自校が1本、相手が0本。');
+const rebound = record(shot(10, 0, .25), [25, EV.SAVE, 1, 11], goal(40, 0));
+assert.equal(matchReview(rebound, 52, null, [1, 0])[0], '決定機は自校が2本、相手が0本。');
+assert.deepEqual(matchReview(record(goal(10, 1, 1)), 52, null, [0, 1]), ['オウンゴールで1失点。']);
+assert.deepEqual(matchReview(record(goal(10, 0, 1)), 52, null, [1, 0]), ['相手を無得点に抑えた。', 'オウンゴールで1得点。']);
 assert.equal(matchReview(record(), 52, null, [0, 0])[0], '決定機は両校とも0本。');
-const old = { ...record([10, EV.SHOT, 0, 1]), st: { shots: [2, 1] } };
+const old = { ...record([10, EV.SHOT, 0, 1], [20, EV.GOAL, 0, 1]), st: { shots: [2, 1] } };
 assert.equal(matchReview(old, 39, null, [1, 1])[0], 'シュートは自校が2本、相手が1本。');
 assert.deepEqual(matchReview(undefined, 52, stats, [0, 0]), []);
 assert.deepEqual(matchReview({ ev: [shot(10, 0, .2)] }, 52, stats, [0, 0]), []);

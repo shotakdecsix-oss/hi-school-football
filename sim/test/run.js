@@ -185,6 +185,7 @@ await import('./playerType.js');
 await import('./matchMotion.js');
 await import('./extremePlayback.js');
 await import('./success.js');
+await import('./successSeason.js');
 await import('./pwa.js');
 await import('./resultCue.js');
 await import('./matchOutlook.js');

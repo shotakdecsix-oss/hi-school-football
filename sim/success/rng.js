@@ -9,5 +9,6 @@ export const P = {
   request: 2040, matchRequest: 2041, fixture: 2050, score: 2051, tableTie: 2052,
   matchSeed: 2060, subTime: 2061,
   form: 2070, trainInjury: 2071, matchInjury: 2072,
+  retire: 2080, mateGrow: 2081, worldNoise: 2082, mgrChange: 2083, mgrStyle: 2084, turnover: 2085, hireAge: 2086, hirePick: 2087,
 };
 export const rand = (seed, purpose, target, field, lo, hi) => randomInt(seed, purpose, target, field, lo, hi);

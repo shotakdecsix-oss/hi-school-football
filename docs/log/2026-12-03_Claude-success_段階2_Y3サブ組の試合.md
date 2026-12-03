@@ -1,6 +1,6 @@
 # 作業メモ: 2026-12-03 Claude-success 段階2 Y3 サブ組の試合（簡易モデル・試合経験・評価・90分戦・画面）
 
-- 状態: 完了（PR・マージは報告参照）
+- 状態: 完了（PR #254・SHO のマージ待ち。権限でマージを止められたため）
 - 担当範囲: sim/success/（consts・rng・match・state・week・rating・lineup・check）、ui/successApp.js・successMatch.js・successReport.js・success.css、sim/test/success*.js、docs/log
 - ブランチ: ai/claude-success-stage2-subteam（main から）
 - 目的: 設計 docs/設計/サクセス年度またぎ.md の Y3（§2.1 試合経験・§3 サブ組の試合）

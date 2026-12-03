@@ -315,60 +315,52 @@ export function prepareOfficial(state, setup, fixtureId) {
   session.input.importance = matchImportance(state.comps[fixture.comp], fixture.round);
   // 相手校ごとの陣形・指示（学校から決まる。保存はしない）。相手の選手は陣形の位置に合わせて作る。
   const tac = schoolTactics(state, opp); session.input.teams[1].formation = tac.formation; session.input.teams[1].tactics = structuredClone(tac.tactics);
+  const positions = slotPositions(tac.formation);
   for (const [i, p] of [...session.input.teams[1].players, ...session.input.teams[1].bench].entries()) {
-    p.id = `${opp}-${i}`;
-    p.name = opponentName(state,opp,i);
-    p.ab = opponentAbilities(state,fixture,i,session.input.teams[1].formation);
+    const pos = positions[i] ?? (i === 11 ? 'GK' : positions[(i - 11) % 10 + 1]);
+    const {id, name, ab, traits} = opponentPlayer(state, fixture, opp, i, pos);
+    Object.assign(p, {id, name, ab});
     // 練習相手用の仮特性を消し、この学校・年度・人物の固定特性へ置き換える。
     delete p.traits;
-    // 簡易校の基準配置から生成し、自校の当日陣形を変えても同じ人物の特性は変えない。
-    const traits=opponentTraitIds(state,fixture,opp,i);
-    if(traits.length)p.traits=traits;
+    if (traits.length) p.traits = traits;
   }
   return session;
 }
-// 相手の選手の名前・特性は、学校・席・年度で決まる（試合の種や自校の陣形に依らない）。
-// 試合前の「対戦相手」画面と、試合の入力（prepareOfficial）が同じ人物になるよう、ここに共通化する。
-function opponentName(state,opp,i) {
-  const key=hashStr(opp),{surnames,givenNames}=NAME_MATERIALS;
-  return [surnames[hash4(state.meta.seed,PURPOSE.surname,key,i)%surnames.length].name,givenNames[hash4(state.meta.seed,PURPOSE.given,key,i)%givenNames.length].name].join(' ');
-}
-function opponentTraitIds(state,fixture,opp,i) {
-  const positions=slotPositions('4-4-2'),pos=i<11?positions[i]:i===11?'GK':positions[(i-11)%10+1];
-  const id=`${opp}-${i}:${calendar(fixture.day).season}`;
-  const grade=randomInt(state.meta.seed,PURPOSE.opponentTraitGrade,id,0,1,3);
-  return opponentTraits(state.meta.seed,id,pos,opponentAbilities(state,fixture,i),{
-    months:(grade-1)*(i<11?9:5), abilities:opponentAbilities(state,fixture,i,'4-4-2',grade),
+function opponentPlayer(state, fixture, school, slot, pos) {
+  const seed = state.meta.seed, season = calendar(fixture.day).season;
+  // 席ごとに世代交代の年をずらす。新人戦では3年の席を同じ役割の下級生が埋める。
+  const grade = Math.min(1 + (season + slot) % 3, state.comps[fixture.comp]?.plan?.maxGrade ?? 3);
+  const id = `${school}:${season - grade + 1}:${slot}`;
+  const {surnames, givenNames} = NAME_MATERIALS;
+  const surname = surnames[randomInt(seed, PURPOSE.surname, id, 0, 0, surnames.length - 1)];
+  const given = givenNames[randomInt(seed, PURPOSE.given, id, 0, 0, givenNames.length - 1)];
+  const power = state.schools[school].power;
+  const level = power >= 8 ? 'strong' : power >= 6 ? 'standard' : 'weak';
+  const abilities = year => generateYouthAbility(seed, id, pos, year, roleAbilityKeys(pos), level).ab.map(n => n / 10);
+  const ab = abilities(grade);
+  const traits = opponentTraits(seed, id, pos, grade === 1 ? ab : abilities(1), {
+    months: (grade - 1) * (slot < 11 ? 9 : 5), abilities: ab,
   });
+  return {id, grade, name: `${surname.name} ${given.name}`, ab, traits};
 }
 // 試合前に見せる相手の先発11人（名前・背番号・位置・特性・選手評に使う能力）と、能力が高い順の注目選手。能力値そのものは画面に出さない。
 export function previewOpponent(state,fixture) {
   const opp=opponentId(state,fixture),tac=schoolTactics(state,opp),formation=tac.formation,positions=slotPositions(formation);
-  const players=positions.map((pos,i)=>{const ab=opponentAbilities(state,fixture,i,formation);
-    return {slot:i,pos,no:i+1,name:opponentName(state,opp,i),ab,traits:opponentTraitIds(state,fixture,opp,i),score:roleAbilityAverage(ab,pos)};});
+  const players = positions.map((pos, i) => {
+    const player = opponentPlayer(state, fixture, opp, i, pos);
+    return {...player, slot:i, pos, no:i+1, score:roleAbilityAverage(player.ab, pos)};
+  });
   const notable=players.slice().sort((a,b)=>b.score-a.score||a.slot-b.slot).slice(0,3);
   return {school:opp,formation,style:tac.style,styleName:tac.styleName,tactics:tac.tactics,notes:tac.notes,players,notable};
 }
-function opponentAbilities(state,fixture,slot,formation='4-4-2',grade=Math.min(3,state.comps[fixture.comp]?.plan?.maxGrade??3)) {
-  const school=opponentId(state,fixture),power=state.schools[school].power;
-  {
-    const positions=slotPositions(formation),pos=slot<11?positions[slot]:slot===11?'GK':positions[(slot-11)%10+1];
-    const level=power>=8?'strong':power>=6?'standard':'weak';
-    const profile=generateYouthAbility(state.meta.seed,`${school}:${calendar(fixture.day).season}:${slot}`,pos,grade,roleAbilityKeys(pos),level);
-    return profile.ab.map(n=>n/10);
-  }
-  const seed=hash4(state.meta.seed,PURPOSE.match,hashStr(fixture.id),fixture.day);
-  return Array.from({length:32},(_,k)=>Math.max(1,Math.min(20,power+
-    (hash4(seed,PURPOSE.opponent,slot,k)%31-15)/10+(slot===0&&k>=27?3:0))));
-}
-
 export function previewLineups(state,fixture,setup=baseSetup(state,eligibleFor(state,fixture))) {
   if(!hasStartingEleven(setup.selection))return null;
-  const positions=slotPositions(setup.formation),opposing=schoolTactics(state,opponentId(state,fixture)).formation,otherPositions=slotPositions(opposing);
+  const opp = opponentId(state, fixture);
+  const positions=slotPositions(setup.formation),otherPositions=slotPositions(schoolTactics(state,opp).formation);
   return {
     positions,otherPositions,
     own:positions.map((pos,i)=>engineAbilities(state.persons[setup.selection[i]],pos)),
-    other:otherPositions.map((_,i)=>opponentAbilities(state,fixture,i,opposing))
+    other:otherPositions.map((pos,i)=>opponentPlayer(state,fixture,opp,i,pos).ab)
   };
 }
 

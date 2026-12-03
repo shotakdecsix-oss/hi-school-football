@@ -22,6 +22,10 @@ try {
   await page.waitForTimeout(2000);
   if (errors.length || !(await page.innerText('body')).trim()) throw new Error('game.html が開けない: ' + errors.join(' / '));
   console.log('OK game.html の表示');
+  // 試合ワーカーは作った直後に送った要求にも返事すること（読み込み経路のトップレベル await で最初の 'start' が失われた不具合 2026-12-03）
+  const pong = await page.evaluate(() => new Promise((done) => { const w = new Worker('/sim/matchWorker.js', { type: 'module' }); w.onmessage = (e) => { w.terminate(); done(e.data); }; w.onerror = () => done('error'); w.postMessage({ id: 1, type: 'ping' }); setTimeout(() => done('timeout'), 15000); }));
+  if (pong?.value !== 1) throw new Error('試合ワーカーが最初の要求に返事しない: ' + JSON.stringify(pong));
+  console.log('OK 試合ワーカーの最初の要求');
   const phase = async (name) => {
     await page.waitForFunction(() => /PASS |FAIL /.test(document.getElementById('result')?.textContent || ''), null, { timeout: 600000 });
     const text = await page.innerText('#result'); console.log(text);

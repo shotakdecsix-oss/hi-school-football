@@ -188,6 +188,7 @@ await import('./pwa.js');
 await import('./resultCue.js');
 await import('./matchOutlook.js');
 await import('./matchReview.js');
+await import('./matchWorkerReady.js');
 await import('./tacticReadout.js');
 await import('./matchCalculation.js');
 await import('./session.js');

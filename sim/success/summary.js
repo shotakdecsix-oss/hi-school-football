@@ -20,6 +20,8 @@ export function seasonSummary(state) {
     eval: { start: ROLES[state.club.role].eval, now: state.hero.eval, rounds: records.filter((m) => m.report).map((m) => [m.round, m.report.eval.after]) },
     request: { match: { met: records.filter((m) => m.report?.request?.met).length, judged: records.filter((m) => m.report?.request).length },
       season: { id: state.manager.seasonRequest, met, judged: judged.length, achieved: judged.length > 0 && met >= judged.length * SEASON_MET } },
+    // サブ組の試合（出場30分未満の週）。本戦の記録とは別
+    sub: { games: state.subMatches.length, min: Math.round(state.subMatches.reduce((n, m) => n + m.hero.min, 0)), met: state.subMatches.filter((m) => m.report.request.met).length },
     fruits: count((m) => m.report?.fruits.length ?? 0),
     learned: records.flatMap((m) => (m.report?.learned ?? []).map((id) => [m.round, id])),
     traits: [...state.hero.play.traits], table: own };

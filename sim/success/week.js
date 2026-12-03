@@ -9,7 +9,7 @@ import { nextForm } from '../condition.js';
 import { moodTrainingFactor, reviewPlayerMood } from '../playerMood.js';
 import { abilityCeiling, developmentRate } from '../youthAbility.js';
 import { TRAIN_DAYS, MATCH_OFFSET, DAYS_PER_WEEK, FOCUS_WEEKS, GAUGE_MAX, GAUGE_PRACTICE, LEARN_MAX, TEAM_LOAD,
-  AGE_RATE, GROWTH, MIN_HEALTHY, FATIGUE_FREE } from './consts.js';
+  AGE_RATE, GROWTH, MIN_HEALTHY, FATIGUE_FREE, MATCH_EXP } from './consts.js';
 import { HERO_ID } from './player.js';
 import { SCENES } from './scenes.js';
 import { addGauge } from './practice.js';
@@ -89,18 +89,36 @@ export function practiced(state) {
   }
   return next;
 }
-// 試合と週の残りを反映する。state は practiced の戻り値（書き換える）。played は試合の結果。
-export function finishWeek(state, played) {
-  const { input, events } = played.replay, day = matchDay(state), players = squad(state);
-  const minutes = matchPlayerStats(input, events);
-  const injuries = new Map(matchInjuries(input, events).filter((x) => x.team === 0).map((x) => [x.id, x]));
+// 試合（本戦またはサブ組）で、チームの選手ごとの出場 tick。簡易モデルの試合は先発の90分扱い
+function ticksOf(played) {
+  if (played.simple) return new Map(Object.entries(played.minutes).map(([id, min]) => [id, min * 1200]));
+  return new Map([...matchPlayerStats(played.replay.input, played.replay.events)].map(([id, row]) => [id, row.ticks]));
+}
+const injuriesOf = (played) => (played.replay ? matchInjuries(played.replay.input, played.replay.events).filter((x) => x.team === 0) : []);
+// 試合経験（設計 §2.1）: 出場時間ぶん、その週の練習1日と同じ式の成長の点（hero.points）を MATCH_EXP 倍で足す。式そのものは変えない。
+// 練習の場面は今週の予定（無ければ土台だけ）・強度は通常。疲労は試合の前の値で見る。
+function matchExperience(state, minutes, day) {
+  if (minutes <= 0) return;
+  const scene = state.plan ? SCENES[state.plan.scene] : { weights: {} }, temp = { ...state.hero, points: Array(NAB).fill(0) };
+  practiceDay(temp, scene, 'normal', day);
+  for (let k = 0; k < NAB; k++) state.hero.points[k] += Math.round(temp.points[k] * MATCH_EXP * Math.min(1, minutes / 90));
+}
+// 試合と週の残りを反映する。state は practiced の戻り値（書き換える）。played は本戦の結果、sub はサブ組の試合の結果（無ければ null）。
+// 出場時間・怪我は2試合ぶんを合わせる（疲労・調子・士気・試合経験の式は本戦と同じ）。
+export function finishWeek(state, played, sub = null) {
+  const day = matchDay(state), players = squad(state);
+  const ticks = ticksOf(played), subTicks = sub ? ticksOf(sub) : new Map();
+  const total = (id) => ((ticks.get(id) ?? 0) + (subTicks.get(id) ?? 0)) / 1200;
+  const injuries = [['', injuriesOf(played)], ...(sub ? [['sub:', injuriesOf(sub)]] : [])];
+  matchExperience(state, total(HERO_ID), day);
   for (const p of players) {
-    const cond = p.play.cond, min = (minutes.get(p.id)?.ticks ?? 0) / 1200, out = injured(p, day);
+    const cond = p.play.cond, min = total(p.id), out = injured(p, day);
     cond.fatigue = clamp(cond.fatigue + matchFatigueIncrease(min), 0, 100);
-    const row = injuries.get(p.id);
-    if (row) {
+    for (const [tag, rows] of injuries) {
+      const row = rows.find((x) => x.id === p.id);
+      if (!row) continue;
       const type = INJURIES[row.kind];
-      hurt(p, row.kind, day + 1 + rand(state.seed, P.matchInjury, `${state.season}:${state.round}:${p.id}`, row.t, type.min, type.max), day);
+      hurt(p, row.kind, day + 1 + rand(state.seed, P.matchInjury, `${state.season}:${state.round}:${tag}${p.id}`, row.t, type.min, type.max), day);
     }
     cond.fatigue = clamp(cond.fatigue - (out ? REST_RECOVERY : min > 0 ? MATCH_PLAYED_RECOVERY : MATCH_UNUSED_RECOVERY), 0, 100);
     moveForm(state, p, day);

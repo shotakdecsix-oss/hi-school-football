@@ -54,10 +54,11 @@ export function createView3D(canvas, opt = {}) {
   const own = (o) => (owned.push(o), o);
 
   // 会場（路面・観客席・まわりの設備。設備レベルに応じて replace 可能。render/venue.js）
-  let venue = null;
+  let venue = null, venueKits = opt.kits;
   const setVenue = (v) => {
     if (venue) { scene.remove(venue.group); venue.dispose(); }
     venue = buildVenue(T, normVenue(v), q, renderer, THEME);
+    venue.setBenchKits(venueKits);
     scene.add(venue.group);
     if (sky) sky.tintVenue(venue.group);
   };
@@ -1071,6 +1072,8 @@ export function createView3D(canvas, opt = {}) {
     isReplay: () => !!st.rp, hasGoal: () => st.lastGoal >= 0,
     setKits(kits) { // 2チームの色 [{shirt,shorts,socks,gk:{…}}×2]（data/kits.js の matchKits）。着せ替えて、名前プレートの色にも使う
       if (!Array.isArray(kits) || kits.length < 2) return;
+      venueKits = kits;
+      venue.setBenchKits(kits);
       atkM.color.set(kits[0].shirt);
       for (let i = 0; i < 22; i++) { const p = pl[i], kit = kitAt(kits, i); if (JSON.stringify(p.kit) !== JSON.stringify(kit)) { p.kit = kit; dress(p, p.look); } }
       nmt.setColors(pl.map((_, i) => kits[i < 11 ? 0 : 1].shirt));

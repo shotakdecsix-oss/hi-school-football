@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { newGame } from '../state.js';
-import { prepareFriendly, baseSetup, saveBaseSetup, completeFriendly, engineAbilities, validMatchInput, replayInput } from '../friendly.js';
+import { prepareFriendly, baseSetup, saveBaseSetup, loadTacticPreset, completeFriendly, engineAbilities, validMatchInput, replayInput } from '../friendly.js';
 import { MatchSession, EVENT, participants, commentary } from '../matchSession.js';
 import { AB } from '../../engine/abil.js';
 import { serialize, deserialize, pack, unpack } from '../save.js';
@@ -11,6 +11,24 @@ const state = newGame(20261115), setup = baseSetup(state), original = structured
 assert.equal(new Set(setup.selection).size, 18);
 const base = saveBaseSetup(state, setup);
 assert.deepEqual(baseSetup(base), setup); assert.deepEqual(state, original);
+{
+  const existing = deserialize(serialize(base));
+  assert.equal(existing.meta.schemaVersion, 21);
+  const other = saveBaseSetup(existing, { ...setup, formation: '4-3-3', tactics: { line: 1 }, preset: { add: true, name: '前から守る' } });
+  const full = deserialize(serialize(saveBaseSetup(other, { ...setup, preset: { add: true, name: '低く守る' } })));
+  assert.deepEqual(full.club.tactics.map(t => t.name), ['基本戦術', '前から守る', '低く守る']);
+  assert.throws(() => saveBaseSetup(full, { ...setup, preset: { add: true, name: '4つ目' } }), /3つまで/);
+  const tactic = full.club.tactics[1];
+  const recalled = loadTacticPreset(full, { ...setup, instr: { [setup.selection[1]]: { shoot: 1 } } }, tactic);
+  assert.equal(recalled.formation, '4-3-3');
+  assert.equal(recalled.tactics.line, 1);
+  assert.equal(recalled.instr, undefined);
+  assert.deepEqual(recalled.selection, setup.selection);
+  const applied = saveBaseSetup(full, { ...recalled, preset: { id: tactic.id } });
+  assert.equal(applied.club.lineup.tactic, tactic.id);
+  assert.deepEqual(applied.club.tactics, full.club.tactics);
+  assert.deepEqual(checkState(applied), []);
+}
 const session = prepareFriendly(base, setup);
 assert.deepEqual(session, prepareFriendly(base, setup));
 assert.equal(validMatchInput(session.input), true);

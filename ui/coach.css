@@ -389,6 +389,13 @@ button,select {font-size:var(--font-caption);}
 .tactics-screen .screen-tabs .match-tabs,.match-preparation .screen-tabs .match-tabs {flex:1;min-width:0;overflow-x:auto;}
 .tactics-screen .screen-tabs .match-tabs button,.match-preparation .screen-tabs .match-tabs button {flex:none;min-height:44px;}
 .tactics-screen .screen-tabs>button,.match-preparation .screen-tabs>button {flex:none;}
+.tactic-presets {display:grid;gap:4px;max-width:640px;padding:4px 0;}
+.tactic-presets h2,.tactic-presets p {margin:0;}
+.tactic-presets h2 small {color:var(--t5,#a7bbac);font-size:var(--font-caption);}
+.tactic-presets>div {display:flex;align-items:center;flex-wrap:wrap;gap:8px;}
+.tactic-presets>div>span {flex:1;min-width:0;overflow-wrap:anywhere;}
+.tactic-presets input {max-width:100%;min-height:44px;padding:6px;color:inherit;background:var(--t6,#142c20);border:1px solid var(--t7,#49615a);border-radius:6px;}
+.tactic-presets button {min-height:44px;}
 .match-plans,.fitness-planning,.ten-zones {padding:10px;}
 .setpiece-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
 .setpiece-grid fieldset {min-width:0;border:1px solid var(--t7,#49615a);border-radius:8px;padding:10px;display:grid;gap:10px;align-content:start;}

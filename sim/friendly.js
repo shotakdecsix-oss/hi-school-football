@@ -130,12 +130,22 @@ export function baseSetup(state, eligible = () => true) {
   const formation = tactic?.shape?.def || '4-4-2';
   const saved = [...Array.from({ length: 11 }, (_, i) => state.club.lineup.starters[i]), ...state.club.lineup.subs];
   const roles0 = savedRoles(formation, tactic?.roles);
-  const out = { formation, tactics: normTactics(tactic?.team), ...matchPlanFields(tactic||{}), ...(tactic?.zones?{zones:structuredClone(tactic.zones)}:{}),
-    selection: saved.length === 18 && new Set(saved).size === 18 && saved.every(id => state.persons[id]?.school === state.ownSchool && isActivePlayer(state.persons[id]) && eligible(state.persons[id]))
-      ? saved : (arguments.length > 1 && repairLineup(state, formation, roles0, saved, eligible, state.club.lineup.benchPos)) || automaticLineup(state, formation, eligible, 'base', state.club.lineup.benchPos) };
-  const instr = instrOf({ instr: tactic?.instr }), roles = savedRoles(formation, tactic?.roles);
+  const selection = saved.length === 18 && new Set(saved).size === 18 && saved.every(id => state.persons[id]?.school === state.ownSchool && isActivePlayer(state.persons[id]) && eligible(state.persons[id]))
+    ? saved : (arguments.length > 1 && repairLineup(state, formation, roles0, saved, eligible, state.club.lineup.benchPos)) || automaticLineup(state, formation, eligible, 'base', state.club.lineup.benchPos);
   const benchPos = normBenchPos(state.club.lineup.benchPos);
-  return { ...out, ...(instr ? { instr } : {}), ...(roles ? { roles } : {}), ...(benchPos ? { benchPos } : {}) };
+  return { ...presetSetup(state, tactic), selection, ...(benchPos ? { benchPos } : {}) };
+}
+
+function presetSetup(state, tactic) {
+  const formation = tactic?.shape?.def || '4-4-2';
+  const roles = savedRoles(formation, tactic?.roles);
+  const instr = instrOf({ instr: Object.fromEntries(Object.entries(tactic?.instr || {}).filter(([id]) => state.persons[id])) });
+  return { formation, tactics: normTactics(tactic?.team), ...matchPlanFields(tactic || {}),
+    ...(tactic?.zones ? { zones: structuredClone(tactic.zones) } : {}), ...(instr ? { instr } : {}), ...(roles ? { roles } : {}) };
+}
+
+export function loadTacticPreset(state, { selection, benchPos }, tactic) {
+  return { ...presetSetup(state, tactic), selection, ...(benchPos ? { benchPos } : {}) };
 }
 export const hasStartingEleven=selection=>selection.length>=11&&selection.slice(0,11).every(Boolean);
 
@@ -182,16 +192,29 @@ export function validateSetup(state, setup, match=false) {
 }
 export function saveBaseSetup(state, setup) {
   validateSetup(state, setup);
-  const next = structuredClone(state), id = 'base';
-  const tactic = { id, name: '基本戦術', shape: { atk: setup.formation, def: setup.formation }, roles: normRoles(setup.formation, setup.roles) || {},
+  const next = structuredClone(state), presets = next.club.tactics;
+  const request = setup.preset;
+  let id = request?.id ?? next.club.lineup.tactic ?? 'base';
+  if (request?.add) {
+    if (presets.length >= TACTIC_PRESET_LIMIT) throw new Error('戦術は3つまで保存できます');
+    id = ['base', 'preset-2', 'preset-3'].find(candidate => !presets.some(t => t.id === candidate));
+  }
+  const index = presets.findIndex(t => t.id === id);
+  if (index === -1 && presets.length >= TACTIC_PRESET_LIMIT) throw new Error('戦術は3つまで保存できます');
+  const name = request?.name === undefined ? presets[index]?.name ?? '基本戦術' : request.name.trim();
+  if (request?.name !== undefined && (!name || name.length > 24)) throw new Error('戦術名は1〜24文字で入力してください');
+  if (request?.name !== undefined && presets.some(t => t.id !== id && t.name === name)) throw new Error('同じ名前の戦術があります');
+  const tactic = { id, name, shape: { atk: setup.formation, def: setup.formation }, roles: normRoles(setup.formation, setup.roles) || {},
     team: normTactics(setup.tactics), ...(setup.zones?{zones:structuredClone(setup.zones)}:{}), ...(instrOf(setup)?{instr:instrOf(setup)}:{}), setp: {}, ...matchPlanFields(setup), plan: [] };
-  next.club.tactics = [tactic, ...next.club.tactics.filter(t => t.id !== id)].slice(0, 3);
+  if (index === -1) presets.push(tactic);
+  else presets[index] = tactic;
   next.club.lineup = { tactic: id, starters: Object.fromEntries(setup.selection.slice(0, 11).map((p, i) => [i, p])), subs: setup.selection.slice(11), ...(normBenchPos(setup.benchPos) ? { benchPos: normBenchPos(setup.benchPos) } : {}) };
   const previous = state.club.tactics.find(t => t.id === state.club.lineup.tactic)?.shape?.def || '4-4-2';
   const changed = previous !== setup.formation ? state.clock.day : state.club.lineup.formationChangedDay;
   if (changed !== undefined) next.club.lineup.formationChangedDay = changed;
   return next;
 }
+export const TACTIC_PRESET_LIMIT = 3;
 export function prepareFriendly(state, setup) {
   validateSetup(state, setup,true);
   const id = `m${state.meta.nextId.m.toString(36)}`;

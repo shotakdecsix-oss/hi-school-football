@@ -188,7 +188,13 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   useEffect(()=>{if(!view||readOnly||calc||latePop||view.frame.t===calculatedAt.current)return;if(lateGameDue({rules,frame:view.frame,enabled:lateOn,live:true,shown:lateShown.current,finished:view.finished})){lateShown.current=true;setRunning(false);setLatePop(true);}},[view?.frame.t]);
   useEffect(()=>{if(!banner)return;const t=setTimeout(()=>setBanner(''),3500);return()=>clearTimeout(t);},[banner]);
   useEffect(()=>{if(!story||goalQueue.length)return;const t=setTimeout(()=>setStory(null),5000);return()=>clearTimeout(t);},[story,goalQueue.length]);
-  useEffect(()=>{if(!view?.finished||resultSeen.current||readOnly||!resultAnim)return;resultSeen.current=true;const c=resultCue(session.resultInfo,view.frame.score,view.frame.pk);if(c)setResultShown(c);},[view?.finished]);
+  useEffect(()=>{
+    if(spectator)return;
+    if(!view?.finished||resultSeen.current||replay||record||!resultAnim)return;
+    resultSeen.current=true;
+    const cue=resultCue(session.resultInfo,view.frame.score,view.frame.pk);
+    if(cue)setResultShown(cue);
+  },[view?.finished]);
   useEffect(()=>{if(!preMatchCue)return;const t=setTimeout(()=>setPreMatchCue(null),3500);return()=>clearTimeout(t);},[preMatchCue]);
   useEffect(()=>{if(running)setPreMatchCue(null);},[running]);
   useEffect(()=>{if(injurySlot===null||!client.current)return;let active=true;client.current.send('injuryOptions',{slot:injurySlot}).then(v=>{if(active)setInjuryOptions(v);}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[injurySlot]);

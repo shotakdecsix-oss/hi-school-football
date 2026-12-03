@@ -18,6 +18,7 @@ assert.equal(matchStory(input, [shot], [], 0).text, '4 加藤がシュート');
 assert.equal(matchStory(input, [[355, EV.OUT], shot], cues, 0).text, '4 加藤がシュート');
 assert.equal(matchStory(input, [shot], [...cues, play(360, 12, PLAYC.FORWARD)], 0).text, '4 加藤がシュート');
 assert.equal(matchStory(input, [[280, EV.SUB, 0, 1, 0, 1], shot], cues, 1).text, '西村がボールを運び、安藤がクロス、加藤がシュート！');
+assert.equal(matchStory(input, [shot, [400, EV.SUB, 0, 3, 0, 1]], cues, 0).text, '柴田がボールを運び、安藤がクロス、加藤がシュート！');
 assert.equal(matchStory(input, [[431, EV.GOAL, 1, 3, -1, 1]], cues, 0).text, '相手のゴール！ 4 加藤（オウンゴール）');
 assert.equal(matchStory(input, [[400, EV.SHOT, 0, 3]], cues, 0), null);
 assert.equal(matchStory(input, [shot], cues, 1), null);

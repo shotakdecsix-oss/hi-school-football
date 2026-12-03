@@ -27,7 +27,8 @@ export function matchStory(input, events, cues, from) {
   if (index < from) return null;
   const [tick, type, team, slot, assist, ownGoal] = events[index];
   const goal = type === EV.GOAL;
-  const lineupAt = t => participants(input, events.filter(e => e[1] === EV.SUB && e[0] <= t));
+  const substitutions = events.slice(0, index).filter(e => e[1] === EV.SUB);
+  const lineupAt = t => participants(input, substitutions.filter(e => e[0] <= t));
   const nameAt = (p, t) => p >= 0 ? lineupAt(t)[Math.floor(p / 11)]?.[p % 11]?.name : null;
   const player = nameAt(slot, tick);
   const setPlay = !goal && events[index][7];

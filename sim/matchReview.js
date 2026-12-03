@@ -9,9 +9,10 @@ function compare(label, [own, other]) {
   return own === other ? `${label}は両校とも${own}本。` : `${label}は自校が${own}本、相手が${other}本。`;
 }
 
-function goalSources(events) {
+function reviewEvents(events) {
   let restart, shot, period = 0;
   const goals = [new Map(), new Map()];
+  const shots = [0, 0], chances = [0, 0];
   for (const e of events) {
     const [tick, type, team, player] = e;
     if (type === EV.RESTART) {
@@ -19,13 +20,18 @@ function goalSources(events) {
       shot = null;
     } else if (type === EV.SHOT) {
       shot = e;
+      shots[team]++;
+      if (recordedChance(e)) chances[team]++;
     } else if (type === EV.MISS || type === EV.SAVE) {
       shot = null;
     } else if (PAUSES.has(type)) {
       restart = shot = null;
       if (type === EV.HALF || type === EV.ET) period++;
     } else if (type === EV.GOAL) {
-      const direct = shot?.[2] === team && shot[3] === player && tick - shot[0] <= 3 * TICKS_PER_SECOND;
+      const fromShot = shot?.[2] === team && shot[3] === player;
+      // ゴールは xG にかかわらず数え、すでに数えたシュートとは重ねない。
+      if (!e[5] && !(fromShot && recordedChance(shot))) chances[team]++;
+      const direct = fromShot && tick - shot[0] <= 3 * TICKS_PER_SECOND;
       const setPiece = restart?.[3] >= 0 && Math.floor(restart[3] / 11) === team && tick - restart[0] <= 10 * TICKS_PER_SECOND;
       const origin = e[5] ? 'オウンゴールで'
         : direct && shot[7] === 2 ? '試合中のPKで'
@@ -36,7 +42,7 @@ function goalSources(events) {
       restart = shot = null;
     }
   }
-  return goals;
+  return { goals, shots, chances };
 }
 
 function summarizeGoals(sources, total, label) {
@@ -49,18 +55,14 @@ function summarizeGoals(sources, total, label) {
 export function matchReview(sum, engine, stats, score, penalties) {
   if (!Array.isArray(sum?.ev) || !sum.ev.some(e => e[1] === EV.FULL)) return [];
   const lines = [], events = sum.ev;
-  const shots = [0, 0], chances = [0, 0];
-  for (const e of events) {
-    if (e[1] !== EV.SHOT) continue;
-    shots[e[2]]++;
-    if (recordedChance(e)) chances[e[2]]++;
-  }
+  const { goals: [scored, conceded], shots, chances } = reviewEvents(events);
   const completeShots = !sum.st?.shots || shots.every((count, k) => count === sum.st.shots[k]);
-  if (completeShots && matchXg(events, engine).every(Number.isFinite)) lines.push(compare('決定機', chances));
+  // オウンゴールだけで得点した試合では、決定機がゼロなら得点経緯を優先する。
+  const showChances = chances.some(Boolean) || score.every(n => n === 0);
+  if (showChances && completeShots && matchXg(events, engine).every(Number.isFinite)) lines.push(compare('決定機', chances));
   else if (sum.st?.shots?.every(Number.isFinite)) lines.push(compare('シュート', sum.st.shots));
   else if (shots.some(Boolean)) lines.push(compare('シュート', shots));
 
-  const [scored, conceded] = goalSources(events);
   const defending = score[1] === 0 ? '相手を無得点に抑えた。' : summarizeGoals(conceded, score[1], '失点');
   const attacking = score[0] > 0 ? summarizeGoals(scored, score[0], '得点') : null;
   if (defending) lines.push(defending);

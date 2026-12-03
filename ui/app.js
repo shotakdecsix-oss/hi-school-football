@@ -263,8 +263,9 @@ function App() {
       const initialFam = initialFormationFamiliarity(current.current, setup.formation);
       const starters = setup.selection.slice(0,11);
       const extra = starters.reduce((sum,id)=>sum+((initialFam?.[id]??FAM_NEW)-FAM_NEW),0)/starters.length;
-      const percent = (extra*100).toFixed(2);
-      const text = html`${previous} から ${setup.formation} に変更しますか？${+percent>0?html`<br/>近い陣形から${percent}%を引き継ぐ（先発平均）`:null}`;
+      const percent = extra*100;
+      const amount = percent<.01?'0.01%未満':`${percent.toFixed(2)}%`;
+      const text = html`${previous} から ${setup.formation} に変更しますか？${percent>0?html`<br/>近い陣形から${amount}を引き継ぐ（先発平均）`:null}`;
       if (!await ask(text)) return false;
     }
     return perform(async () => { const state = setupState(current.current, setup); await save(state); display(state); });

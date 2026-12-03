@@ -1,7 +1,6 @@
 import { EV, SP } from '../engine/consts.js';
-import { matchXg } from './matchEvents.js';
+import { matchXg, recordedChance } from './matchEvents.js';
 
-const CHANCE_XG = 0.20;
 const TICKS_PER_SECOND = 20;
 const SET_PIECES = { [SP.CORNER]: 'CK', [SP.FK]: 'FK', [SP.DFK]: 'FK' };
 const PAUSES = new Set([EV.OUT, EV.OFFSIDE, EV.FOUL, EV.HALF, EV.ET, EV.FULL, EV.PK]);
@@ -54,7 +53,7 @@ export function matchReview(sum, engine, stats, score, penalties) {
   for (const e of events) {
     if (e[1] !== EV.SHOT) continue;
     shots[e[2]]++;
-    if (e.length >= 8 && e[4] >= CHANCE_XG) chances[e[2]]++;
+    if (recordedChance(e)) chances[e[2]]++;
   }
   const completeShots = !sum.st?.shots || shots.every((count, k) => count === sum.st.shots[k]);
   if (completeShots && matchXg(events, engine).every(Number.isFinite)) lines.push(compare('決定機', chances));

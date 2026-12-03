@@ -260,6 +260,14 @@ button,select {font-size:var(--font-caption);}
 .coach-report>header small {font-size:10px;color:var(--t45,#a5bcab);}
 .coach-report .report-body {padding:6px 0;}
 .coach-report .report-body>p {font-size:12px;max-width:700px;}
+.farewell-card {display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;padding:12px;max-width:660px;background:var(--surface-raised);border:1px solid var(--border);border-radius:12px;}
+.farewell-card h3,.farewell-card p,.farewell-card blockquote {margin:4px 0;}
+.farewell-card blockquote {color:var(--text-muted);margin-top:8px;}
+.graduation-ceremony[open] {display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:8px;padding:12px;}
+.graduation-ceremony h2,.graduation-ceremony p,.graduation-list {margin:0;}
+.graduation-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));align-content:start;gap:4px;list-style:none;padding:0;overflow:auto;}
+.graduation-list li {display:flex;align-items:center;gap:6px;padding:4px 6px;border:1px solid var(--border);border-radius:8px;}
+.graduation-list small {display:block;}
 .report-highlight {padding:15px;background:var(--t46,#153321);border-radius:8px;max-width:700px;}
 .report-highlight b {font-size:16px;color:#c2e99e;}
 .report-highlight p {font-size:11px;margin:5px 0 0;}

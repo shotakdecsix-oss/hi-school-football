@@ -146,6 +146,40 @@ export function buildVenue(T, def, q, renderer, THEME) {
   pitch.rotation.x = -Math.PI / 2;
   pitch.userData.kind = 'pitch';
 
+  // チームのベンチは中継の奥側。控えと監督は静止した形をまとめ、衣服の色だけ別に持つ。
+  const benchParts = [], benchShirts = [];
+  const benchBox = (w, h, d, color, x, y, z) => benchParts.push([new T.BoxGeometry(w, h, d), color, x, y, z]);
+  const benchHead = (x, y, z, i) => {
+    benchParts.push([new T.SphereGeometry(0.18, 6, 4), THEME.skin[i % THEME.skin.length], x, y, z]);
+    benchParts.push([new T.SphereGeometry(0.16, 6, 4), THEME.hair[i % THEME.hair.length], x, y + 0.09, z - 0.03]);
+  };
+  const benchZ = -HW - 2.6;
+  for (const [side, center] of [[0, -11], [1, 11]]) {
+    const frame = '#aebbc0', seats = '#47555d', pants = '#253139';
+    benchBox(7.6, 0.1, 0.65, seats, center, 0.48, benchZ);
+    benchBox(7.6, 0.3, 0.09, seats, center, 0.76, benchZ - 0.34);
+    for (const dx of [-3.45, 0, 3.45]) benchBox(0.13, 0.45, 0.52, frame, center + dx, 0.23, benchZ);
+    const bibs = [];
+    for (let i = 0; i < 7; i++) {
+      const x = center + (i - 3) * 1.02;
+      benchHead(x, 1.23, benchZ, i + side);
+      bibs.push([new T.BoxGeometry(0.45, 0.48, 0.31), '#ffffff', x, 0.9, benchZ]);
+      for (const dx of [-0.13, 0.13]) {
+        benchBox(0.19, 0.17, 0.45, pants, x + dx, 0.54, benchZ + 0.23);
+        benchBox(0.17, 0.42, 0.17, pants, x + dx, 0.27, benchZ + 0.43);
+      }
+    }
+    const coachX = center + (side === 0 ? 4.8 : -4.8), coachZ = benchZ + 0.65;
+    benchHead(coachX, 1.7, coachZ, side + 2);
+    benchBox(0.54, 0.73, 0.33, '#343d46', coachX, 1.16, coachZ);
+    for (const dx of [-0.13, 0.13]) benchBox(0.21, 0.8, 0.24, pants, coachX + dx, 0.43, coachZ);
+    const shirt = own(new T.MeshLambertMaterial({ color: THEME.kit[side].shirt }));
+    add(new T.Mesh(own(merge(T, bibs)), shirt)).userData.noTint = true; // 照明で色が変わる
+    benchShirts.push(shirt);
+  }
+  add(new T.Mesh(own(merge(T, benchParts)), own(new T.MeshBasicMaterial({ vertexColors: true }))));
+  const setBenchKits = (kits) => benchShirts.forEach((mat, i) => mat.color.set(kits?.[i]?.shirt ?? THEME.kit[i].shirt));
+
   const X0 = HL + MG, Z0 = HW + MG; // ピッチの外の縁（観客席・フェンスの起点）
   const BX = HL + 3.6, BZ = HW + 3.6; // 広告板・フェンスの位置（監督目線・サイド低のカメラ（z=HW+3）より外）
 
@@ -250,5 +284,5 @@ export function buildVenue(T, def, q, renderer, THEME) {
   // 得点の歓声: 観客席の模様を揺らす（k=0〜1の強さ。0 で元に戻す）
   const crowd = owned.filter((o) => o.isMaterial && o.map && o.map.userData.crowd);
   const cheer = (k, t) => { for (const m of crowd) { m.map.offset.y = k * 0.05 * Math.abs(Math.sin(t * 9)); m.map.offset.x = k * 0.02 * Math.sin(t * 5); } };
-  return { group, cheer, dispose() { for (const o of owned) o.dispose?.(); } };
+  return { group, cheer, setBenchKits, dispose() { for (const o of owned) o.dispose?.(); } };
 }

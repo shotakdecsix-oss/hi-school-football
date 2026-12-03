@@ -10,6 +10,40 @@ import {usePreference} from './preferences.js';
 import {pitchNames} from './pitchNames.js';
 import {sinceResume} from './diag.js';
 const RESUME_GUARD_MS = 1000; // 実機の復帰時にキャンバスがタップを受ける問題の暫定対策
+const IDLE_FPS = 15;
+const IDLE_AFTER_MS = 600;
+const RESOLUTION_SCALES = [1, 0.85, 0.7];
+
+// 動画を描いている間だけ負荷を見る。1秒以上の遅れで1段下げ、余裕が4秒続けば戻す。
+function resolutionBudget() {
+  let level = 0, since = 0, draws = 0, cost = 0, good = 0;
+  return (now, ms, interval, active) => {
+    if (!active || (since && now - since > 2000)) {
+      since = now;
+      draws = cost = good = 0;
+      return;
+    }
+    since ||= now;
+    draws++;
+    cost += ms;
+    const elapsed = now - since;
+    if (elapsed < 1000) return;
+    const cadence = elapsed / Math.max(1, draws - 1), work = cost / draws;
+    let next = level;
+    if (cadence > interval * 1.2 || work > interval * 0.8) {
+      next = Math.min(level + 1, RESOLUTION_SCALES.length - 1);
+      good = 0;
+    } else if (cadence <= interval * 1.1 && work < interval * 0.5) {
+      if (++good === 4) { next = Math.max(0, level - 1); good = 0; }
+    } else good = 0;
+    const scale = next === level ? null : RESOLUTION_SCALES[next];
+    level = next;
+    since = now;
+    draws = 1;
+    cost = ms;
+    return scale;
+  };
+}
 
 function lineups(input, players, persons, events) {
   const teams = input?.teams.map(team => team.players.slice()) ?? players;
@@ -44,6 +78,9 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, matchDay, m
   const box = useRef(null), api = useRef(null);
   const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
   const [cam, setCam] = usePreference('match.cam','tv',{legacy:'fb3d:cam',valid:v=>['auto','tv','high','low','goal','diag','full','coach','player','chase'].includes(v)}), [q, setQ] = usePreference('match.q',1,{legacy:'fb3d:q',parse:Number,valid:v=>Number.isInteger(v)&&v>=0&&v<=2});
+  const [fps, setFps] = usePreference('match.fps',30,{valid:v=>v===30||v===60});
+  const fpsRef = useRef(fps);
+  fpsRef.current = fps;
   const camRef = useRef(cam), cb = useRef(onReplay), [rp, setRp] = useState(false), [goal, setGoal] = useState(false);
   cb.current = onReplay; // 親の関数は描画のたびに替わるので、最新のものを ref から呼ぶ
   useEffect(() => { api.current?.setEvents(events); }, [events, frame]); // エンジンのイベント記録を動き・自動カメラへ
@@ -129,16 +166,32 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, matchDay, m
         view.setSelected(targets.current[camRef.current] ?? -1);
         api.current = view; window.view3d = view; // 確認用
         setOpts({ cams: CAMERAS.map(c => [c.id, c.name]), quals: QUALITY.map(x => x.name) });
-        let last = performance.now(), buffered = null;
+        let last = performance.now(), nextDraw = last, buffered = null, previousInterval = 0;
+        const adjustResolution = resolutionBudget();
+        let pendingScale = null;
         const loop = now => {
+          raf = requestAnimationFrame(loop);
           const r = feed.current;
           if (buffered !== r.seq) { view.addFrames(r.seq); buffered = r.seq; }
+          const active = (r.at > 0 && now - r.at < IDLE_AFTER_MS) || view.isReplay();
+          const interval = 1000 / (active ? fpsRef.current : IDLE_FPS);
+          if (interval !== previousInterval) {
+            previousInterval = interval;
+            nextDraw = last + interval;
+            adjustResolution(now, 0, interval, false);
+          }
+          if (now + 1 < nextDraw) return;
+          nextDraw = Math.max(nextDraw + interval, now + interval / 2);
+          // サイズ変更で消える描画バッファは、次の描画の直前に切り替える。
+          if (pendingScale !== null) { view.setResolutionScale(pendingScale); pendingScale = null; }
           const { a, b, u } = sampleFrames(r.seq, r.at ? (now - r.at) / 1000 / r.gap : 1);
           // 動作も表示中の試合時刻から進める。通信待ち・停止中は足踏みしない。
+          const begin = performance.now();
           view.update(a, b, u, (now - last) / 1000);
+          pendingScale = adjustResolution(now, performance.now() - begin, interval, active) ?? null;
           const deg = view.attackAngle(); // 画面上の矢印は、カメラの向きに合わせて回す
           if (deg !== null && attackArrow?.current) attackArrow.current.style.transform = `rotate(${deg.toFixed(0)}deg)`;
-          last = now; raf = requestAnimationFrame(loop);
+          last = now;
         };
         raf = requestAnimationFrame(loop);
       } catch (e) { if (!dead) setErr(`3Dを開始できません（${e.message}）。2Dに切り替えてください`); }
@@ -162,6 +215,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, matchDay, m
       <label>汗（消耗）<select aria-label="汗" value=${sw} onChange=${e => { const v = e.currentTarget.value; setSw(v); }}><option value="on">あり</option><option value="off">なし</option></select></label>
       ${sky ? html`<small>開始 ${Math.floor(sky.minute / 60)}:${String(sky.minute % 60).padStart(2, '0')} · ${sky.season}・${TIME_NAMES[sky.time]}・${WEATHER_NAMES[sky.weather]}</small>` : null}
       <label>画質<select aria-label="画質" value=${q} onChange=${e => { const v = +e.currentTarget.value; setQ(v); }}>${opts.quals.map((n, i) => html`<option value=${i}>${n}</option>`)}</select></label>
+      <label>描画上限<select aria-label="描画上限" value=${fps} onChange=${e => setFps(+e.currentTarget.value)}><option value="30">30 fps</option><option value="60">60 fps</option></select></label>
       <button onClick=${() => setPanel(false)}>閉じる</button></div>` : null}
     ${hint && !err ? html`<div class="pitch3d-hint">指で回転・2本でズーム・ダブルタップで戻す${cam === 'player' && !rp ? '・選手タップで目線' : ''}</div>` : null}
     ${err ? html`<div class="pitch3d-error" role="alert">${err}</div>` : null}`;

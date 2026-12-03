@@ -1,3 +1,4 @@
+import {ScreenHelp} from './coachHelp.js';
 import {html,useState} from './vendor/preact-htm.js';
 import {rankName} from '../sim/playerPresentation.js';
 import {PlayerLabel} from './playerLabel.js';
@@ -10,7 +11,7 @@ export function RecruitingScreen({state,busy,onChange,onTrialEnd}){
   const recommendation=p?recruitRecommendation(state,p.id):null,excluded=hidden.includes(p?.id);
   const message=msg.day===state.clock.day?msg.text:'',setMessage=text=>setMsg({day:state.clock.day,text}); // 日が替われば前日の「使いました」は消える
   async function act(kind){if(await onChange(s=>recruitmentAction(s,p.id,kind)))setMessage(kind==='scout'?'視察しました。今日の行動を使いました。':'入部の声をかけました。本人の希望を尊重し、入部の確約はしません。');}
-  return html`<section class="recruit-layout" aria-label="視察・勧誘"><main class="recruit-list card"><h2>視察・勧誘</h2><p>${state.recruit.year}年度 · 今日の行動：${used?'使用済み':'未使用'}</p>
+  return html`<section class="recruit-layout" aria-label="視察・勧誘"><main class="recruit-list card"><div class="coach-help-title"><h2>視察・勧誘</h2><${ScreenHelp} topic="視察・勧誘"/></div><p>${state.recruit.year}年度 · 今日の行動：${used?'使用済み':'未使用'}</p>
     ${onTrialEnd?html`<button disabled=${busy} onClick=${onTrialEnd}>確認用：声かけを残して年度末へ</button>`:null}
     <p class="muted">10月〜翌3月。1日1回、候補探し・視察・声かけができます。</p>
     ${hidden.length?html`<label><input type="checkbox" checked=${showHidden} onChange=${e=>setShowHidden(e.currentTarget.checked)}/>非表示の候補も表示</label>`:null}

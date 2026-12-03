@@ -38,8 +38,9 @@ function canvasTex(w, h, draw, repeat) {
 // 観客席（斜面）。地面の2点 p0,p1 から out 方向へ run m 進みながら rise m 上がる
 export function createView3D(canvas, opt = {}) {
   const q = QUALITY[clamp(opt.quality | 0, 0, QUALITY.length - 1)];
-  const renderer = new T.WebGLRenderer({ canvas, antialias: q.aa, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pr));
+  const renderer = new T.WebGLRenderer({ canvas, antialias: q.aa });
+  const maxPixelRatio = Math.min(window.devicePixelRatio || 1, q.pr);
+  renderer.setPixelRatio(maxPixelRatio);
   const scene = new T.Scene();
   scene.background = new T.Color(THEME.bg);
   const cam = new T.PerspectiveCamera(40, 1.6, 0.15, 500);
@@ -54,10 +55,11 @@ export function createView3D(canvas, opt = {}) {
   const own = (o) => (owned.push(o), o);
 
   // 会場（路面・観客席・まわりの設備。設備レベルに応じて replace 可能。render/venue.js）
-  let venue = null;
+  let venue = null, venueKits = opt.kits;
   const setVenue = (v) => {
     if (venue) { scene.remove(venue.group); venue.dispose(); }
     venue = buildVenue(T, normVenue(v), q, renderer, THEME);
+    venue.setBenchKits(venueKits);
     scene.add(venue.group);
     if (sky) sky.tintVenue(venue.group);
   };
@@ -1067,6 +1069,7 @@ export function createView3D(canvas, opt = {}) {
   }
   return {
     update, resize, startReplay, stopReplay, setVenue, setSky,
+    setResolutionScale(scale) { renderer.setPixelRatio(maxPixelRatio * scale); },
     addFrames(frames) { appendFrames(st.buf, frames); }, // UIが受け取った20Hzの途中コマ（読み取りのみ）
     setLooks,
     setLineups(list) { lineups = list; },
@@ -1074,6 +1077,8 @@ export function createView3D(canvas, opt = {}) {
     isReplay: () => !!st.rp, hasGoal: () => st.lastGoal >= 0,
     setKits(kits) { // 2チームの色 [{shirt,shorts,socks,gk:{…}}×2]（data/kits.js の matchKits）。着せ替えて、名前プレートの色にも使う
       if (!Array.isArray(kits) || kits.length < 2) return;
+      venueKits = kits;
+      venue.setBenchKits(kits);
       atkM.color.set(kits[0].shirt);
       for (let i = 0; i < 22; i++) { const p = pl[i], kit = kitAt(kits, i); if (JSON.stringify(p.kit) !== JSON.stringify(kit)) { p.kit = kit; dress(p, p.look); } }
       nmt.setColors(pl.map((_, i) => kits[i < 11 ? 0 : 1].shirt));

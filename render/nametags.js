@@ -1,4 +1,4 @@
-// 選手名の表示（3D）。吹き出しではなく、頭の少し上に「背番号 名字」を、枠も背景もない文字だけで出す。文字の色はチームカラー（シャツの色）で、縁取りで読みやすくする。見た目だけで、試合の結果には関わらない。
+// 選手名の表示（3D）。頭上に「背番号 名字」を出す。背景の色帯は所属チームを示す。
 // 使い方: setColors・setNames・setMode で見た目を決め、毎コマ選手・保持者・球の位置を渡す。
 import { lum } from '../data/kits.js';
 const FONT = '800 38px "Hiragino Sans","Yu Gothic","Noto Sans JP","Meiryo",sans-serif';
@@ -11,9 +11,11 @@ export function makeNameTags(T, scene, cam) {
   function tex(text, color) {
     const key = color + '|' + text; let e = cache.get(key); if (e) return e;
     const light = lum(color) > 0.6, c = document.createElement('canvas'), g = c.getContext('2d'); g.font = FONT;
-    const w = Math.ceil(g.measureText(text).width) + 20, h = 58; c.width = w; c.height = h; g.font = FONT; // 枠・背景なし。文字だけ（縁取りで読みやすくする）
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = light ? '#111111e6' : '#ffffffe6'; g.strokeText(text, w / 2, h / 2 + 2);
-    g.fillStyle = color; g.fillText(text, w / 2, h / 2 + 2);
+    const w = Math.ceil(g.measureText(text).width) + 30, h = 58; c.width = w; c.height = h; g.font = FONT;
+    g.fillStyle = light ? '#f4f7f4f5' : '#101b17f5'; g.fillRect(0, 0, w, h);
+    g.fillStyle = color; g.fillRect(0, h - 8, w, 8);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = light ? '#101b17' : '#ffffff'; g.fillText(text, w / 2, (h - 8) / 2 + 2);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
     e = { t, aspect: w / h }; cache.set(key, e); return e;
   }
@@ -43,7 +45,7 @@ export function makeNameTags(T, scene, cam) {
   return {
     setNames(list) { names = Array.isArray(list) ? list : null; build(); }, // 交代で背番号・名前が替わったときも呼び直す
     setColors(list) { colors = Array.isArray(list) ? list : null; if (names) build(); }, // 22人のシャツの色
-    setMode(v) { mode = v === 'own' || v === 'none' ? v : 'all'; },
+    setMode(v) { mode = v === 'near' || v === 'own' || v === 'none' ? v : 'all'; },
     dispose() {
       for (const tag of tags) if (tag) { scene.remove(tag.mesh); tag.m.dispose(); }
       for (const entry of cache.values()) entry.t.dispose();
@@ -61,25 +63,38 @@ export function makeNameTags(T, scene, cam) {
       const bySize = 20 / Math.max(1, height), bxSize = bySize / cam.aspect;
       for (let i = 0; i < tags.length; i++) {
         const s = tags[i]; if (!s) continue;
-        const show = mode === 'all' || (mode === 'own' && i < 11);
         const p = players[i];
+        const show = mode === 'all' || (mode === 'own' && i < 11)
+          || (mode === 'near' && (i === holder || Math.hypot(p.x - ball.x, p.z - ball.z) <= 10));
         if (!show || !p.root.visible) { s.mesh.visible = false; continue; }
-        const d = Math.hypot(cam.position.x - p.x, cam.position.z - p.z), h = Math.min(1.4, Math.max(0.3, d * 0.02));
-        s.mesh.position.set(p.x, 2.1 * p.look.sy + h * 0.5, p.z);
+        s.mesh.position.set(p.x, 2.1 * p.look.sy, p.z);
         projected.copy(s.mesh.position).applyMatrix4(cam.matrixWorldInverse);
         if (projected.z >= -cam.near) { s.mesh.visible = false; continue; }
         s.scale = cam.projectionMatrix.elements[5] / -projected.z;
+        const h = (i === holder ? 40 : 34) / (Math.max(1, height) * s.scale);
+        const offset = h * 0.6;
+        s.mesh.position.addScaledVector(up, offset);
         projected.applyMatrix4(cam.projectionMatrix);
-        s.x = projected.x; s.y = projected.y;
+        s.x = projected.x; s.y = projected.y + offset * s.scale;
         s.sy = h * s.scale * 0.5; s.sx = s.sy * s.aspect / cam.aspect;
         s.mesh.visible = true; s.mesh.renderOrder = 10;
         s.mesh.scale.set(h, h, 1);
         if (ballOnScreen) avoid(s, bx, by, bxSize, bySize);
       }
       const priority = tags[holder];
+      if (priority?.mesh.visible) priority.mesh.renderOrder = 11;
+      const placed = priority?.mesh.visible ? [priority] : [];
       for (const s of tags) if (s?.mesh.visible) {
-        if (priority?.mesh.visible && s !== priority && avoid(s, priority.x, priority.y, priority.sx, priority.sy)) priority.mesh.renderOrder = 11;
         if (ballOnScreen) avoid(s, bx, by, bxSize, bySize);
+        if (mode === 'near' && s !== priority) {
+          if (placed.some(p => Math.abs(s.x - p.x) < s.sx + p.sx && Math.abs(s.y - p.y) < s.sy + p.sy)) {
+            s.mesh.visible = false;
+            continue;
+          }
+          placed.push(s);
+        } else if (s !== priority && priority?.mesh.visible) {
+          avoid(s, priority.x, priority.y, priority.sx, priority.sy);
+        }
         s.mesh.quaternion.copy(cam.quaternion);
       }
     },

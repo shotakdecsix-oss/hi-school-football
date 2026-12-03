@@ -61,10 +61,10 @@ const guide = [
   ['保存','プレイは自動保存されます。「設定 → セーブスロット」で続きから再開したり、ファイルを書き出したりできます。公式戦を中断した場合は「続きから」で途中に戻れます。']
 ];
 
-export function ScreenHelp({topic}) {
+export function ScreenHelp({topic,onOpen}) {
   const dialog=useRef(null), [full,setFull]=useState(false);
   return html`
-    <button type="button" class="coach-help-button" aria-label=${`${topic}のヘルプ`} onClick=${()=>{setFull(false);dialog.current.showModal();}}>？</button>
+    <button type="button" class="coach-help-button" aria-label=${`${topic}のヘルプ`} onClick=${()=>{onOpen?.();setFull(false);dialog.current.showModal();}}>？</button>
     <dialog ref=${dialog} class="coach-help-dialog" aria-label=${full?'高校監督の遊び方':`${topic}のヘルプ`}>
       <div class="dialog-heading">
         <h2>${full?'高校監督の遊び方':`${topic}のヘルプ`}</h2>

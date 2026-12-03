@@ -1,8 +1,14 @@
-import { MatchSession } from './matchSession.js';
-import { MatchPlayback } from './matchPlayback.js';
+// 受信口を先に開く。静的 import だと、読み込み経路にトップレベル await（sim/materials.js の名前データ取得）が混ざったとき、
+// 準備前に届いた最初の 'start' が失われて試合が始まらない（2026-12-03 不具合）。重いモジュールは動的に読み、届いた要求は読み込み後に順番に処理する。
 let session, playback;
+const ready = Promise.all([import('./matchSession.js'), import('./matchPlayback.js')]);
+let queue = Promise.resolve();
 self.onmessage = ({ data }) => {
+  queue = queue.then(() => handle(data));
+};
+async function handle(data) {
   try {
+    const [{ MatchSession }, { MatchPlayback }] = await ready;
     let value;
     if (data.type === 'ping') value = 1;
     else if (data.type === 'start') { session = new MatchSession(data.input, { day: data.day }); playback = new MatchPlayback(session); value = playback.view(session.view()); }
@@ -15,4 +21,4 @@ self.onmessage = ({ data }) => {
     else throw new Error('不明な試合操作です');
     self.postMessage({ id: data.id, value });
   } catch (e) { self.postMessage({ id: data.id, error: e.message }); }
-};
+}

@@ -29,6 +29,7 @@ import {MatchStatsDialog,LiveStats,MatchTacticReadout} from './matchStats.js';
 import {fatigueSuggestion,FATIGUE_LIMIT} from '../sim/fatigueSuggest.js';
 import {banOf,WHY_LABEL} from '../sim/suspensions.js';
 import {diagNote,diagScoutTiming} from './diag.js';
+import {MatchClient} from './matchClient.js';
 import {matchTimeLabel,matchClockLabel,matchClockLong,matchTargetTick,sentOffSlots,periodBreaks} from '../sim/matchClock.js';
 import {competitionTitle} from './competitionTitle.js';
 import {calculateToMinute} from './matchCalculation.js';
@@ -115,29 +116,6 @@ export function MatchesHub({state,busy,onStart,onSchedule,fixtureId:chosen}) {
     <p class="inline-notice" role="status">${complete?notice:'試合を始めるにはスタメン11人を選んでください'}</p></div></main>`;
 }
 
-class MatchClient {
-  constructor() {
-    this.worker = new Worker(new URL('../sim/matchWorker.js', import.meta.url), { type: 'module' });
-    this.serial = 0; this.pending = new Map();
-    this.worker.onmessage = ({ data }) => {
-      const p = this.pending.get(data.id); if (!p) return;
-      this.pending.delete(data.id); clearTimeout(p.timer);
-      if (data.error) p.reject(new Error(data.error)); else p.resolve(data.value);
-    };
-    this.worker.onerror = () => this.fail('試合の計算を開始できません。ページを更新して再試行してください');
-  }
-  fail(message) { for (const p of this.pending.values()) { clearTimeout(p.timer); const e = new Error(message); e.dead = true; p.reject(e); } this.pending.clear(); }
-  send(type, args = {}, timeout = 60000) {
-    return new Promise((resolve, reject) => {
-      if (this.dead) { const e = new Error('試合計算が停止しています'); e.dead = true; reject(e); return; }
-      const id = ++this.serial;
-      const timer = setTimeout(() => { this.pending.delete(id); const e = new Error('試合計算が時間内に応答しませんでした'); e.dead = true; this.dead = true; reject(e); this.worker.terminate(); }, timeout);
-      this.pending.set(id, { resolve, reject, timer }); this.worker.postMessage({ id, type, ...args });
-    });
-  }
-  close() { this.worker.terminate(); this.fail('試合画面を閉じました'); }
-}
-
 const LIVE_MS = 180000; // 公式戦の途中保存: 開始時・交代や指示のたび・あとは約3分おき（実時間）
 export function MatchScreen({ session, record, persons, stats, ratings, onFinish, onClose, onLive }) {
   const replay = !!record;
@@ -146,7 +124,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const [view, setView] = useState(null), [running, setRunning] = useState(false), [busy, setBusy] = useState(true);
   const runningRef = useRef(false), rpWas = useRef(false); runningRef.current = running;
   const onReplay = on => { if (on) { rpWas.current = runningRef.current; setRunning(false); } else if (rpWas.current) { rpWas.current = false; setRunning(true); } }; // 3Dのリプレイ中は試合を止める
-  const [error, setError] = useState(''), [status, setStatus] = useState(replay ? '記録を照合中…' : 'キックオフの準備中…');
+  const [attempt, setAttempt] = useState(0), [error, setError] = useState(''), [status, setStatus] = useState(replay ? '記録を照合中…' : 'キックオフの準備中…');
   const [speed, setSpeed] = useState(10), [stops, setStops] = useState({ [EVENT.HALF]: true });
   const [zoneGone,setZoneGone]=useState(null),seenReds=useRef(new Set());
   const [extremeOpen, setExtremeOpen] = useState(false);
@@ -256,7 +234,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     }
     start();
     return () => { mounted.current = false; client.current?.close(); };
-  }, []);
+  }, [attempt]);
   useEffect(() => {
     if (!running || !view || view.finished) return;
     const timer = setTimeout(async () => {
@@ -407,6 +385,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     <footer class="match-bottom"><div role="status" class=${error ? 'error' : 'muted'}>${error || (busy ? '計算・保存中…' : status)}${view?.finished ? html`<br/>計算 ${view.computeMs.toFixed(0)} ms（描画・通信を除く）` : null}</div>
       ${recapButton}
       ${view?.finished&&view.stats?html`<button onClick=${()=>setStatsOpen(true)}>試合後データ</button>`:!view&&record?.own?.stats?html`<button onClick=${()=>setStatsOpen(true)}>試合後データ</button>`:null}
+      ${!view && error ? html`<button class="primary" onClick=${() => { setError(''); setBusy(true); locked.current = true; setStatus(replay ? '記録を照合中…' : 'キックオフの準備中…'); setAttempt(n => n + 1); }}>再試行</button>` : null}
       ${saved || !view ? html`<button disabled=${busy&&!!view} onClick=${() => { setRunning(false); onClose(saved || replay); }}>戻る</button>` : null}
       ${view?.finished ? !saved ? html`<button class="primary" disabled=${busy} onClick=${saveResult}>結果を保存</button>` : null : html`<button disabled=${busy||!calculationMinutes.length} onClick=${openCalculation}>指定分まで計算</button><button disabled=${busy || !view} onClick=${()=>finishCalculation()}>終了まで計算</button><button class="primary" disabled=${!view || busy && !running && !loopBusy} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running ? '止める' : '再開'}</button>`}
     </footer>

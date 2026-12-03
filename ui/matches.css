@@ -359,3 +359,6 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .late-chip{position:absolute;left:8px;top:44px;z-index:5;padding:2px 8px;font-size:12px;font-weight:700;color:#fff;background:#06100ccc;border:1px solid var(--t93,#e8c95f);border-radius:9px}
 
 .match-summary small { font-size: var(--font-caption); }
+.match-review h4 { margin: 0 0 4px; }
+.match-review ul { margin: 0; padding-inline-start: 1.3em; }
+.match-review li { line-height: 1.4; }

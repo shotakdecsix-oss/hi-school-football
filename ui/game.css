@@ -86,6 +86,18 @@ p { margin: 8px 0; }
 .slot p { font-size: 12px; }
 .slot .actions button { flex: 1; padding-inline: 8px; }
 dialog { width: min(560px, 92vw); max-height: 90dvh; padding: 20px; background: var(--surface-raised); color: inherit; border: 1px solid var(--border); border-radius: 12px; }
+.coach-help-button {flex:none;min-width:44px;min-height:44px;padding:4px 8px;}
+.coach-help-title {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.coach-help-title h2 {margin:0;}
+.coach-help-dialog {width:min(640px,94vw);max-height:calc(100dvh - 16px);padding:10px 14px;overflow:hidden;}
+.coach-help-dialog[open] {display:flex;flex-direction:column;gap:8px;}
+.coach-help-dialog .dialog-heading h2 {margin:0;}
+.coach-help-dialog button {min-height:44px;}
+.coach-help-dialog>button {align-self:flex-start;}
+.coach-help-body {min-height:0;overflow:auto;line-height:1.5;}
+.coach-help-body ul {margin:0;padding-inline-start:1.3em;}
+.coach-help-body li+li,.coach-help-body section+section {margin-top:6px;}
+.coach-help-body h3,.coach-help-body p {margin:0;}
 .save-setup { display:grid;gap:10px;margin:10px 0; }
 .save-setup fieldset { display:grid;gap:5px;margin:0;padding:7px;border:1px solid var(--border);border-radius:7px; }
 .save-setup fieldset:first-of-type:has(input:not([type=radio])) { grid-template-columns:minmax(0,2fr) 1fr 1fr; }

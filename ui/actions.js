@@ -1,3 +1,4 @@
+import {ScreenHelp} from './coachHelp.js';
 import {PlayerLabel,playerLabelText,usePlayerTypeReference} from './playerLabel.js';
 import {html,useState} from './vendor/preact-htm.js';
 import {campReason,coachAction,isCampDay,playerVoice,campName,campWindow} from '../sim/clubActivities.js';
@@ -13,6 +14,10 @@ import {MoodReadout,fatigueLabel,dissatisfactionLabel} from './playerMood.js';
 import {InteractionHistory} from './interactionHistory.js';
 import {Portrait} from './portrait.js';
 import {CampCallout} from './campCallout.js';
+import {nextOwnMatch,opponentId} from '../sim/competitions.js';
+import {schoolDisplayName} from '../sim/coach.js';
+import {opponentScoutReport,scoutOpponent} from '../sim/opponentScouting.js';
+import {OpponentInfo} from './opponentInfo.js';
 
 export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
   const typeReference = usePlayerTypeReference();
@@ -24,6 +29,7 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
   roster.sort((a,b)=>Number(isBirthday(b,day))-Number(isBirthday(a,day))||concerns(b)-concerns(a)||a.play.no-b.play.no);
   const player=roster.find(p=>p.id===selected)||roster[0];
   const used=actionUsed(state),reason=campReason(state),camp=state.club.training.camp;
+  const fixture=nextOwnMatch(state),report=opponentScoutReport(state,fixture);
   async function search(){
     let next;
     if(await onChange(s=>{next=discoverRecruit(s);return next;})){
@@ -31,8 +37,12 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
       setNotice(found?`候補に${found.name.join(' ')}を追加しました。`:'今日は新しい候補が見つかりませんでした。');
     }
   }
-  return html`<main class="coach-screen"><header class="screen-tabs"><h2>行動</h2><span>今日の行動 ${used?'使用済み':'残り1回'}</span></header>
-    <div class="screen-body action-panel"><${CampCallout} state=${state} busy=${busy} onChange=${onChange} onNotice=${setNotice}/><section><h3>選手と話す・教える</h3>
+  return html`<main class="coach-screen"><header class="screen-tabs"><h2>行動</h2><${ScreenHelp} topic="行動"/><span>今日の行動 ${used?'使用済み':'残り1回'}</span></header>
+    <div class="screen-body action-panel"><${CampCallout} state=${state} busy=${busy} onChange=${onChange} onNotice=${setNotice}/><section class="scout-action"><h3>対戦相手の偵察</h3>
+      ${fixture?html`<p>${dateLabel(fixture.day)} · ${schoolDisplayName(state,opponentId(state,fixture))}</p>
+        ${report?html`<details><summary>偵察結果を見る</summary><${OpponentInfo} state=${state} fixture=${fixture}/></details>`:html`<button disabled=${busy||used} onClick=${()=>onChange(s=>scoutOpponent(s,fixture.id))}>偵察する（行動1回）</button>
+        <p>注目選手の能力の目安が試合まで見られます。</p>`}`:html`<p>次の対戦相手が決まると偵察できます。</p>`}
+    </section><section><h3>選手と話す・教える</h3>
       <label>選手 <select value=${player?.id||''} onChange=${e=>{setSelected(e.currentTarget.value);setNotice('');}}>
         ${roster.map(p=>html`<option value=${p.id}>${playerLabelText(p, typeReference)} · ${p.grade}年 ${primaryPosition(p)} · ${starsLabel(ratings[p.id].stars)}${isBirthday(p,day)?' · 誕生日':concerns(p)?' · '+dissatisfactionLabel(concerns(p)):''}</option>`)}
       </select></label>

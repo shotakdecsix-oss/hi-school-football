@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { newGame ,SCHEMA_VERSION} from '../state.js';
 import { createSeason, seasonCompetitions, dueMatch, isOwnMatch, prepareOfficial, previewOpponent, completeOfficial,
-  resolveOtherMatches, settleCompetitions, winnerOf, eligibleFor, simpleResult } from '../competitions.js';
+  resolveOtherMatches, settleCompetitions, winnerOf, eligibleFor, simpleResult, nextOwnMatch } from '../competitions.js';
+import { opponentScoutReport, scoutOpponent } from '../opponentScouting.js';
+import { actionUsed } from '../recruiting.js';
 import { TEST_PROFILE } from '../seasonProfile.js';
-import { advanceDay } from '../advance.js';
+import { advanceDay, eventsToday } from '../advance.js';
 import { checkState } from '../check.js';
 import { serialize, deserialize, unpackRaw } from '../save.js';
 import { baseSetup, replayInput, prepareFriendly } from '../friendly.js';
@@ -18,6 +20,24 @@ import {dayFromDate} from '../clock.js';
 const initial = newGame(32026), world = createSeason(initial), before = structuredClone(world);
 assert.deepEqual(createSeason(initial), world); assert.equal(Object.keys(initial.schools).length,1);
 assert.equal(Object.keys(world.schools).length,32); assert.deepEqual(checkState(world),[]);
+{
+  const fixture=nextOwnMatch(world);
+  assert.equal(opponentScoutReport(world,fixture),null);
+  assert.throws(()=>scoutOpponent(world,'missing'),/対戦相手/);
+  const used=structuredClone(world);
+  used.club.actions={day:used.clock.day,slots:[{kind:'camp'}]};
+  assert.throws(()=>scoutOpponent(used,fixture.id),/使用済み/);
+  const scouted=scoutOpponent(world,fixture.id);
+  assert.equal(actionUsed(scouted),true);
+  assert.equal(actionUsed(world),false);
+  assert.throws(()=>scoutOpponent(scouted,fixture.id),/偵察済み/);
+  const saved=deserialize(serialize(scouted)), tomorrow=advanceDay(saved).state;
+  assert.equal(saved.meta.schemaVersion,21);
+  assert.equal(actionUsed(tomorrow),false);
+  assert.ok(opponentScoutReport(tomorrow,tomorrow.matches[fixture.id]));
+  assert.equal(opponentScoutReport(saved,{...fixture,res:{h:0,a:0}}),null);
+  assert.equal(eventsToday(scouted),eventsToday(world));
+}
 const league = seasonCompetitions(world).find(c => c.kind === 'league');
 assert.equal(league.rounds.length,18); assert.equal(league.teams.length,10);
 for (const team of league.teams) {

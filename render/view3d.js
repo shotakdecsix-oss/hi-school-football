@@ -62,10 +62,13 @@ export function createView3D(canvas, opt = {}) {
     if (sky) sky.tintVenue(venue.group);
   };
   // 時間帯・天候（render/sky.js。会場・画質とは独立）
-  let sky = null;
+  let sky = null, skyDef;
   const setSky = (d) => {
+    const next = normSky(d);
+    if (skyDef?.time === next.time && skyDef.weather === next.weather) return;
     if (sky) { scene.remove(sky.group); sky.dispose(); }
-    sky = buildSky(T, normSky(d), { scene, hemi, sun, q, THEME });
+    sky = buildSky(T, next, { scene, hemi, sun, q, THEME });
+    skyDef = next;
     scene.add(sky.group);
     if (venue) sky.tintVenue(venue.group);
   };

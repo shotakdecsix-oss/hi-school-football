@@ -1,8 +1,10 @@
 // 試合画面の3D表示（render/view3d.js を試合画面に載せる部品）。3D一式は、3Dに切り替えたときに初めて読み込む。
-import {html,useState,useEffect,useRef} from './vendor/preact-htm.js';
+import {html,useState,useEffect,useMemo,useRef} from './vendor/preact-htm.js';
 import { sampleFrames } from '../render/motion.js';
 import { hashStr } from '../engine/core/rng.js';
 import { EVENT } from '../sim/matchSession.js';
+import { matchSky } from '../sim/matchSky.js';
+import { TIME_NAMES, WEATHER_NAMES } from '../render/sky.js';
 
 import {usePreference} from './preferences.js';
 import {pitchNames} from './pitchNames.js';
@@ -38,7 +40,7 @@ function lineups(input, players, persons, events) {
 
 // frame = 試合画面が受け取った最新のコマ。trail = その手前までの途中のコマ（早送りでもなめらかに見せる）。
 // 届いたコマを、次の返事が来るまでの時間（実測の平均）をかけて順に再生する。
-export function Pitch3D({ frame, trail, events, cues, colors, venue, players, input, persons, onReplay, onBlankTap, attack, attackArrow, hero }) {
+export function Pitch3D({ frame, trail, events, cues, colors, venue, matchDay, matchId, players, input, persons, onReplay, onBlankTap, attack, attackArrow, hero }) {
   const box = useRef(null), api = useRef(null);
   const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
   const [cam, setCam] = usePreference('match.cam','tv',{legacy:'fb3d:cam',valid:v=>['auto','tv','high','low','goal','diag','full','coach','player','chase'].includes(v)}), [q, setQ] = usePreference('match.q',1,{legacy:'fb3d:q',parse:Number,valid:v=>Number.isInteger(v)&&v>=0&&v<=2});
@@ -56,6 +58,9 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, in
   }
   const kits = useRef(colors);
   kits.current = colors;
+  const sky = useMemo(() => matchSky(matchDay, venue ?? 'turf', matchId), [matchDay, venue, matchId]);
+  const skyRef = useRef(sky);
+  skyRef.current = sky;
   const [opts, setOpts] = useState(null), [err, setErr] = useState(''), [sel, setSel] = useState(-1), [hint, setHint] = useState(true);
   const targets = useRef({player: -1, chase: -1});
   const selectTarget = i => {
@@ -78,6 +83,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, in
   useEffect(() => { api.current?.setAttack(attack); }, [attack, opts]); // 自校の攻める向き
   useEffect(() => { api.current?.setHero(hero ?? -1); }, [hero, opts]); // 目印を付ける選手（指定が無ければ出さない）
   useEffect(() => { if (venue) api.current?.setVenue(venue); }, [venue, opts]); // 会場（設備・大会で決まる。無ければ既定の芝）
+  useEffect(() => { api.current?.setSky(sky); }, [sky, opts]);
   useEffect(() => { if (colors) api.current?.setKits(colors); }, [colors, opts]); // ユニフォームの色（学校ごと）
   useEffect(() => {
     const r = feed.current, now = performance.now();
@@ -119,7 +125,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, in
       try {
         const [{ createView3D }, { CAMERAS, QUALITY }] = await Promise.all([import('../render/view3d.js'), import('../render/theme3d.js')]);
         if (dead) return;
-        view = createView3D(cv, { quality: q, camera: camRef.current, kits: kits.current, lineups: roster.current.list, tick: feed.current.last.t, pickCameraTargetOnly: true, onPlayerTap: () => { pickAt.current = performance.now(); }, onPick: selectTarget, onGoal: () => setGoal(true), onReplay: on => { setRp(on); cb.current?.(on); }, onLost: () => setErr('3Dの描画が中断されました。復帰を待っています（戻らなければ2Dに切り替えてください）'), onRestored: () => setErr('') });
+        view = createView3D(cv, { quality: q, camera: camRef.current, kits: kits.current, sky: skyRef.current, lineups: roster.current.list, tick: feed.current.last.t, pickCameraTargetOnly: true, onPlayerTap: () => { pickAt.current = performance.now(); }, onPick: selectTarget, onGoal: () => setGoal(true), onReplay: on => { setRp(on); cb.current?.(on); }, onLost: () => setErr('3Dの描画が中断されました。復帰を待っています（戻らなければ2Dに切り替えてください）'), onRestored: () => setErr('') });
         view.setSelected(targets.current[camRef.current] ?? -1);
         api.current = view; window.view3d = view; // 確認用
         setOpts({ cams: CAMERAS.map(c => [c.id, c.name]), quals: QUALITY.map(x => x.name) });
@@ -154,6 +160,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, players, in
       <label>選手名<select aria-label="選手名" value=${nm} onChange=${e => { const v = e.currentTarget.value; setNm(v); }}><option value="near">ボール周辺</option><option value="all">全員</option><option value="own">自校のみ</option><option value="holder">保持者のみ（下部表示）</option><option value="none">なし</option></select></label>
       <label>吹き出し<select aria-label="吹き出し" value=${bl} onChange=${e => { const v = e.currentTarget.value; setBl(v); }}><option value="all">すべて</option><option value="few">少なめ（見せ場だけ）</option><option value="none">なし</option></select></label>
       <label>汗（消耗）<select aria-label="汗" value=${sw} onChange=${e => { const v = e.currentTarget.value; setSw(v); }}><option value="on">あり</option><option value="off">なし</option></select></label>
+      ${sky ? html`<small>開始 ${Math.floor(sky.minute / 60)}:${String(sky.minute % 60).padStart(2, '0')} · ${sky.season}・${TIME_NAMES[sky.time]}・${WEATHER_NAMES[sky.weather]}</small>` : null}
       <label>画質<select aria-label="画質" value=${q} onChange=${e => { const v = +e.currentTarget.value; setQ(v); }}>${opts.quals.map((n, i) => html`<option value=${i}>${n}</option>`)}</select></label>
       <button onClick=${() => setPanel(false)}>閉じる</button></div>` : null}
     ${hint && !err ? html`<div class="pitch3d-hint">指で回転・2本でズーム・ダブルタップで戻す${cam === 'player' && !rp ? '・選手タップで目線' : ''}</div>` : null}

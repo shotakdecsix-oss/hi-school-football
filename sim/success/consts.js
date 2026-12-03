@@ -28,6 +28,12 @@ export const TURNOVER = [3, 5], YOUTH_HIRES = [3, 4]; // チームの入れ替�
 export const SQUAD_PULL = 0.5, SQUAD_SHIFT_MAX = 5; // 補強後、チームの強さを新しい水準へ寄せる割合と、1年の最大のずれ
 export const MORALE_BASE = 50;
 
+// ── サブ組の試合・試合経験（段階2 Y3・設計 §2.1・§3）。数値は案 ──
+export const SUB_MATCH_MIN = 30; // 本戦の出場がこの分未満の週に、サブ組の90分戦を1本組む
+export const SUB_OPP_GAP = -4; // 相手（別クラブ）のサブ組の強さ = そのクラブの強さ + この値
+export const SUB_EVAL = { request: 5, great: 2, greatAt: 7, cap: 10 }; // 評価の増え。上がるのは「立場の初期値 + cap」まで（下がらない）
+export const MATCH_EXP = 0.5; // 90分出場の試合経験 = その週の練習1日ぶんの成長の点 × この倍率（出場時間に比例）
+
 // 高卒ルーキーの素質（youthAbility.js の母集団の区切り %）。下から 0%・0%・30%・50%・20%
 export const ROOKIE_COHORT = [0, 0, 30, 80];
 // オファー: スカウトの見立ての揺れ。総合力+揺れ が段階の目安以上なら、その段階のオファーが出うる

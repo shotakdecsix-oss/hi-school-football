@@ -96,3 +96,6 @@
 .sx-scroll { overflow: auto; }
 .sx-slot { flex-wrap: wrap; }
 .sx-two h3 { margin: 8px 0 2px; }
+/* サブ組の試合（本戦の出場が30分未満の週）。試合後レポートの中の区切り */
+.sx-sub { margin-top: 10px; padding-top: 8px; border-top: 1px dashed #e8f2e244; }
+.sx-sub h3 { margin: 2px 0 4px; }

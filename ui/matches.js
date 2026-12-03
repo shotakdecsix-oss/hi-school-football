@@ -36,7 +36,7 @@ import {calculateToMinute} from './matchCalculation.js';
 import {PkBoard} from './pkBoard.js';
 import {LiveZones} from './liveZones.js';
 import {substitutionReadout} from '../sim/matchReadout.js';
-import {matchXg,matchInjuries,INJURY_LABEL} from '../sim/matchEvents.js';
+import {matchXg,matchInjuries,INJURY_LABEL,matchDiscipline,disciplineKey} from '../sim/matchEvents.js';
 import {matchStory,recentStoryCues} from '../sim/matchStory.js';
 import {goalNotices} from './goalOverlay.js';
 import {NamedScore,useMatchMax,useGoalQueue,GoalOverlay,AttackBadge,PitchButtons,pitch2d,BallHolder,Commentary,StatsMenuButton} from './matchView.js';
@@ -75,7 +75,8 @@ export function MatchSummary({state,record,colors,onClose}) {
   const dialog=useRef(null),[statsOpen,setStatsOpen]=useState(false);
   useEffect(()=>{dialog.current.showModal();},[]);
   const input=replayInput(record),sum=record.own?.sum;
-  const events=input&&sum?commentary(input,sum.ev).filter(e=>[EVENT.GOAL,EVENT.ET,EVENT.PKK].includes(e.type)):[];
+  const discipline=sum?matchDiscipline(sum.ev,record.own.stats,record.own.engine):null;
+  const events=input&&sum?commentary(input,sum.ev).filter(e=>[EVENT.GOAL,EVENT.ET,EVENT.PKK].includes(e.type)||discipline.important.has(disciplineKey(e))):[];
   const mom=input&&sum?manOfTheMatch(input,sum.ev):null;
   const face=mom&&(state.persons[mom.player.id]||{name:[mom.player.name],face:{seed:hashStr(mom.player.id)},play:{cond:{form:0}}});
   const {score,penalties,outcome}=fixtureScore(record,state.ownSchool);
@@ -96,11 +97,15 @@ export function MatchSummary({state,record,colors,onClose}) {
     ${review.length?html`<section class="match-review"><h4>試合の振り返り</h4><ul>${review.map(line=>html`<li>${line}</li>`)}</ul></section>`:null}
     ${shots?html`<p>シュート ${shots.join(' – ')}</p>`:null}
     <p>xG ${xg.map(n=>n===null?'未計測':n.toFixed(2)).join(' – ')} <small>各シュートの得点見込みの合計</small></p>
+    ${discipline?.rows.length?html`<section class="match-tactic-readout" aria-label="反則とカード">
+      <h3>反則とカード <small>（自校 – 相手）</small></h3>
+      <div>${discipline.rows.map(({label,values})=>`${label} ${values.map(n=>n??'―').join(' – ')}`).join(' ／ ')}</div>
+    </section>`:null}
     ${input&&sum?html`<${MatchTacticReadout} input=${input} events=${sum.ev} ownStats=${record.own.stats?.teams?.[0]?.s}/>`:null}
     ${record.own?.stats&&input?html`<p><button onClick=${()=>setStatsOpen(true)}>詳しいデータ（走行距離・ヒートマップなど）</button></p>`:null}
     ${statsOpen?html`<${MatchStatsDialog} stats=${record.own.stats} input=${input} names=${engineNames} persons=${state.persons} onClose=${()=>setStatsOpen(false)}/>`:null}
     ${mom?html`<div class="match-award"><${Portrait} player=${face}/><div><b>MOM · <${PlayerLabel} player=${state.persons[mom.player.id]||mom.player} name=${`${mom.player.no} ${mom.player.name}`} grade=${true}/></b><p>${mom.team===0?'自校':'相手'} · ${slotPositions(input.teams[mom.team].formation)[mom.slot]} · ${mom.goals}得点 ${mom.assists}アシスト ${mom.saves}セーブ ${mom.shots}シュート</p></div></div>`:sum?html`<p>MOM：記録なし</p>`:null}
-    ${events.length?html`<ul>${events.map(e=>html`<li>${matchTimeLabel(input.rules,sum.ev,e.t)} ${e.text}</li>`)}</ul>`:!sum?html`<p>この試合の詳しい記録はありません。</p>`:null}
+    ${events.length?html`<ul>${events.map(e=>html`<li>${matchTimeLabel(input.rules,sum.ev,e.t)} ${e.text}${discipline.beforeGoal.has(disciplineKey(e))?'（得点直前）':''}</li>`)}</ul>`:!sum?html`<p>この試合の詳しい記録はありません。</p>`:null}
     ${input && record.own?.extreme?.length ? html`<details><summary>連携の認定（${record.own.extreme.length}件）</summary><${ExtremeRecap} scenes=${record.own.extreme} names=${engineNames} input=${input} events=${sum.ev}/></details>` : null}
     ${appearances.length?html`<details><summary>自校の出場記録（${appearances.length}人）</summary><ul>${appearances.map(p=>html`<li>${p.no} ${p.name} · ${played.get(p.id).min}分</li>`)}</ul></details>`:null}
   </dialog>`;
@@ -367,7 +372,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
       ${max && view?.interventionError ? html`<div class="extreme-pending" role="alert">${view.interventionError}</div>` : null}
       ${!f && record ? html`<div class="summary-overlay"><h2><${ResultMark} outcome=${savedResult.outcome}/> ${savedResult.label}</h2><p>保存された試合結果</p></div>` : null}
     </section>
-    <p class="match-story" role="status">${story?html`<span>${story.text}</span>`:null}</p>
+    <p class="match-story" role="status">${story&&!(max&&(barMenu||side))?html`<span>${story.text}</span>`:null}</p>
     </div>
     <aside class="match-side">${max&&side?html`<button class="side-close" onClick=${()=>setSide(false)}>✕ 閉じて観戦に戻る</button>`:null}<div class="match-tabs">${['実況', '体力', '指示', '交代', '停止', 'スタッツ'].map(p => html`<button aria-pressed=${panel === p} onClick=${() => { if (p !== 'スタッツ') setRunning(false); setPanel(p); }}>${p}</button>`)}</div>
       ${pendingNotice && side ? html`<p class="muted" role="status">${pendingNotice}</p>` : null}

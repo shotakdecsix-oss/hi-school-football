@@ -1,7 +1,7 @@
 // 採点（4.0〜10.0、0.5刻み）と監督の評価（設計書 6.3）。
 import { EV } from '../../engine/consts.js';
 import { HZ } from '../matchSession.js';
-import { EVAL_MIN, EVAL_MAX, EVAL_RETURN, EVAL_GAIN } from './consts.js';
+import { EVAL_MIN, EVAL_MAX, EVAL_RETURN, EVAL_GAIN, SUB_EVAL } from './consts.js';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const BACK = ['CB', 'LB', 'RB', 'DM'];
@@ -49,4 +49,11 @@ export function evaluate(before, base, { requestOk, seasonOk, rating: r, fruits 
   const raw = clamp(before + parts.request + parts.season + parts.rating + parts.fruit, EVAL_MIN, EVAL_MAX);
   parts.back = evalReturn(raw, base);
   return { before, after: clamp(raw + parts.back, EVAL_MIN, EVAL_MAX), parts };
+}
+// サブ組の試合の評価の変化（設計 §3）: 要求の達成 +5・採点7.0以上 +2・それ以外 0。下がらない。
+// 上がるのは「立場の初期値 + 10」まで（サブ組の試合だけで主力にはなれない）。すでに上限を超えていれば変わらない。
+export function evaluateSub(before, base, { requestOk, rating: r }) {
+  const parts = { request: requestOk ? SUB_EVAL.request : 0, great: r !== null && r >= SUB_EVAL.greatAt ? SUB_EVAL.great : 0 };
+  const cap = Math.min(EVAL_MAX, base + SUB_EVAL.cap), gain = parts.request + parts.great;
+  return { before, after: gain ? Math.max(before, Math.min(before + gain, cap)) : before, parts };
 }

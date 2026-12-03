@@ -1,9 +1,8 @@
 import { CUE, PLAYC, RESC } from '../engine/cue.js';
 import { EV, SP } from '../engine/consts.js';
 import { commentary, HZ, participants } from './matchSession.js';
-import { recordedChance } from './matchEvents.js';
+import { recordedChance, disciplineEvent, STORY_WINDOW as WINDOW } from './matchEvents.js';
 
-const WINDOW = 10 * HZ;
 const ACTION = {
   [PLAYC.THROUGH]: 'がスルーパス', [PLAYC.CROSS]: 'がクロス',
   [PLAYC.LOB]: 'が浮き球を送り', [PLAYC.ONETOUCH]: 'がワンタッチで合わせ',
@@ -17,22 +16,23 @@ export function recentStoryCues(previous, cues, tick) {
   return previous.concat(cues ?? []).filter(c => c[0] >= tick - WINDOW && c[0] <= tick && playCue(c));
 }
 
-export function matchStory(input, events, cues, from) {
+export function matchStory(input, events = [], cues = [], from = 0) {
   let index = events.length - 1;
   while (index >= from) {
     const e = events[index];
-    if (e[1] === EV.GOAL || recordedChance(e)) break;
+    if (e[1] === EV.GOAL || recordedChance(e) || disciplineEvent(e)) break;
     index--;
   }
   if (index < from) return null;
   const [tick, type, team, slot, assist, ownGoal] = events[index];
+  const fallback = () => commentary(input, events.slice(0, index + 1), { shotXg: false }).at(-1)?.text;
+  if (disciplineEvent(events[index])) return { tick, text: fallback() };
   const goal = type === EV.GOAL;
   const substitutions = events.slice(0, index).filter(e => e[1] === EV.SUB);
   const lineupAt = t => participants(input, substitutions.filter(e => e[0] <= t));
   const nameAt = (p, t) => p >= 0 ? lineupAt(t)[Math.floor(p / 11)]?.[p % 11]?.name : null;
   const player = nameAt(slot, tick);
   const setPlay = !goal && events[index][7];
-  const fallback = () => commentary(input, events.slice(0, index + 1), { shotXg: false }).at(-1)?.text;
   if (!player || goal && ownGoal) return { tick, text: fallback() };
 
   let start = tick - WINDOW, restart = null, directShot = null;

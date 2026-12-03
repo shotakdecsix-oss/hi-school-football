@@ -1,6 +1,6 @@
 // サクセスモードの画面の土台: 状態・別セーブ・画面の切り替え。高校モードの保存には触らない。
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
-import { newSuccess, joinClub, advanceWeek, setTraining, prepareMatch, advanceYear, beginOffers, startSeason } from '../sim/success/state.js';
+import { newSuccess, joinClub, advanceWeek, setTraining, prepareMatch, prepareSubMatch, runMatch, advanceYear, beginOffers, startSeason } from '../sim/success/state.js';
 import { createSuccessStore, SUCCESS_SLOTS } from '../sim/success/store.js';
 import { exportSuccess, exportName, readSuccessFile, summarize } from '../sim/success/file.js';
 import { standings } from '../sim/success/league.js';
@@ -75,7 +75,7 @@ function Saves({ state, onLoad, onClose, onChanged }) {
 function App() {
   const [state, setState] = useState(null), [screen, setScreen] = useState('title'), [latest, setLatest] = useState(undefined);
   const [saves, setSaves] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState(''), [legacy, setLegacy] = useState([]), [blocked, setBlocked] = useState(false);
-  const [prepared, setPrepared] = useState(null), [mode, setMode] = useState('watch'), [report, setReport] = useState(null);
+  const [prepared, setPrepared] = useState(null), [mode, setMode] = useState('watch'), [report, setReport] = useState(null), [main, setMain] = useState(null); // main: サブ組の試合の前に済ませた本戦（週の更新はサブ組の試合のあと）
   const current = useRef(null);
   const refreshLegacy = () => store.list().then((l) => setLegacy(l.filter((e) => e.unusable))).catch(() => setLegacy([]));
   useEffect(() => { refreshLegacy(); store.latest().then(setLatest).catch((e) => { setLatest(null); if (!e.message.includes('ありません') && e.schema === undefined) setError(e.message); }); }, []);
@@ -92,7 +92,7 @@ function App() {
   }
   const home = (s) => (s.phase === 'offer' ? 'offers' : s.phase === 'seasonEnd' ? 'summary' : s.phase === 'offseason' || s.phase === 'camp' ? 'offseason' : s.phase === 'retired' ? 'career' : 'week');
   const guard = (fn) => (...args) => { try { return fn(...args); } catch (e) { setError(e.message); } };
-  const resume = (s) => { current.current = s; setState(s); setPrepared(null); setReport(null); setScreen(home(s)); };
+  const resume = (s) => { current.current = s; setState(s); setPrepared(null); setMain(null); setReport(null); setScreen(home(s)); };
   const start = guard((options) => {
     const seed = crypto.getRandomValues(new Uint32Array(1))[0];
     const s = newSuccess(seed, options);
@@ -104,20 +104,31 @@ function App() {
   const next = guard(() => { const s = state.report.dismissed ? beginOffers(state) : startSeason(state); setScreen(home(s)); commit(s); });
   const toPre = guard((plan) => {
     const s = setTraining(state, plan);
-    setPrepared(prepareMatch(s)); setScreen('pre'); commit(s);
+    setMain(null); setPrepared(prepareMatch(s)); setScreen('pre'); commit(s);
   });
-  const instr = guard((value) => setPrepared(prepareMatch(current.current, { instr: value })));
-  const play = (m) => { setMode(m); setScreen('match'); };
-  // 試合結果を反映して週を進める
+  const instr = guard((value) => setPrepared(prepared.sub ? prepareSubMatch(current.current, main.prepared, main.result, { instr: value }) : prepareMatch(current.current, { instr: value })));
+  // メンバー外・欠場の週は簡易モデル（エンジンを回さない）なので、その場で結果を出す
+  const play = guard((m) => {
+    if (prepared.simple) { finish(runMatch(prepared)); return; }
+    setMode(m); setScreen('match');
+  });
+  // 週を終える: 本戦（とサブ組の試合）の結果を反映して週を進める
+  const complete = (mainResult, mainPrepared, subResult) => {
+    const before = current.current, out = advanceWeek(before, mainResult, subResult);
+    setReport({ ...out.report, round: before.round, own: out.own, hero: mainResult.hero, opponent: mainPrepared.opponent, simple: !!mainResult.simple, sub: out.sub });
+    setScreen('report'); setPrepared(null); setMain(null); commit(out.state);
+  };
+  // 試合が終わったとき。本戦のあと、出場30分未満ならサブ組の試合へ（週の更新はそのあと）
   const finish = guard((result) => {
-    const before = current.current, out = advanceWeek(before, result);
-    setReport({ ...out.report, round: before.round, own: out.own, hero: result.hero, opponent: prepared.opponent });
-    setScreen('report'); setPrepared(null); commit(out.state);
+    if (prepared.sub) { complete(main.result, main.prepared, result); return; }
+    const sub = prepareSubMatch(current.current, prepared, result);
+    if (sub) { setMain({ prepared, result }); setPrepared(sub); setScreen('subPre'); return; }
+    complete(result, prepared);
   });
   const lastReport = guard(() => {
     const m = state.matches.at(-1), own = state.league.clubs.findIndex((c) => c.name === state.club.name);
     setReport({ ...m.report, round: m.round, own: { home: m.home, away: m.away, isHome: m.home === own, score: m.score }, hero: m.hero,
-      opponent: state.league.clubs[m.home === own ? m.away : m.home].name });
+      opponent: state.league.clubs[m.home === own ? m.away : m.home].name, simple: !!m.simple, sub: state.subMatches.find((x) => x.round === m.round) ?? null });
     setScreen('report');
   });
   const rank = state?.league ? standings(state.league, state.seed).find((t) => t.name === state.club.name).rank : null;
@@ -132,7 +143,8 @@ function App() {
       screen === 'offers' ? html`<${Offers} state=${state} onJoin=${join}/>` :
       screen === 'week' ? html`<${Week} state=${state} onNext=${toPre} onReport=${state.matches.at(-1)?.report ? lastReport : null}/>` :
       screen === 'pre' ? html`<${PreMatch} state=${state} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${() => setScreen('week')}/>` :
-      screen === 'match' ? html`<${MatchView} prepared=${prepared} mode=${mode} onFinish=${finish} onBack=${() => setScreen('pre')}/>` :
+      screen === 'subPre' ? html`<${PreMatch} state=${state} prepared=${prepared} main=${main} onInstr=${instr} onPlay=${play}/>` :
+      screen === 'match' ? html`<${MatchView} prepared=${prepared} mode=${mode} onFinish=${finish} onBack=${() => setScreen(prepared.sub ? 'subPre' : 'pre')}/>` :
       screen === 'report' ? html`<${Report} state=${state} report=${report} onNext=${() => setScreen(home(state))}/>` :
       screen === 'offseason' ? html`<${Offseason} state=${state} onNext=${next}/>` :
       screen === 'career' ? html`<${Career} state=${state} onTitle=${() => { setScreen('title'); store.latest().then(setLatest).catch(() => setLatest(null)); }}/>` :

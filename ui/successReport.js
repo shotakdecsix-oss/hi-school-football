@@ -9,12 +9,21 @@ import { STATUS_NAMES, REQUEST_TEXT, PART_NAMES, ability, signed } from './succe
 
 const abilityName = (k) => ABILITY_LABELS[Object.keys(AB).find((key) => AB[key] === k)];
 const Request = ({ title, r }) => (r ? html`<p class=${r.met ? 'sx-met' : 'sx-miss'}><span class="eyebrow">${title}</span><strong>${r.met ? '達成' : '未達'}：${SCENES[r.id].name}</strong><small>${REQUEST_TEXT[r.id]}</small></p>` : null);
+// サブ組の試合（本戦の出場が30分未満の週）。評価の変化は下の「監督の評価」の前後に含まれる
+function SubReport({ sub }) {
+  const h = sub.hero, s = h.stats ?? {}, r = sub.report, result = sub.score[0] > sub.score[1] ? '勝ち' : sub.score[0] < sub.score[1] ? '負け' : '引き分け', gain = r.eval.after - r.eval.before;
+  return html`<div class="sx-sub"><span class="eyebrow">サブ組の試合</span><h3>${result} ${sub.score[0]} - ${sub.score[1]} vs ${sub.opponent}サブ組</h3>
+    <p>出場 ${Math.round(h.min)}分${r.rating !== null ? html` ・ 採点 <strong>${r.rating.toFixed(1)}</strong>` : ''} ・ 得点 ${s.goals ?? 0} ・ アシスト ${s.ast ?? 0} ・ 奪取 ${(s.tklW ?? 0) + (s.int ?? 0)}</p>
+    <${Request} title="今節の要求（サブ組）" r=${r.request}/>
+    ${r.focus ? html`<p class=${r.fruits.length ? 'sx-met' : ''}><strong>練習の成果 ${r.fruits.length}回</strong>（${SCENES[r.focus].name}）</p>` : null}
+    <p>監督の評価 ${r.eval.before} → ${r.eval.after}${gain ? ` （${signed(gain)}）` : '（変化なし）'}</p></div>`;
+}
 export function Report({ state, report, onNext }) {
   const { own, hero } = report, score = own.isHome ? own.score : [own.score[1], own.score[0]], s = hero.stats ?? {};
   const result = score[0] > score[1] ? '勝ち' : score[0] < score[1] ? '負け' : '引き分け';
   return html`<div class="sx-body sx-two"><section class="card">
       <span class="eyebrow">第${report.round + 1}節 試合後レポート</span><h2>${result} ${score[0]} - ${score[1]} vs ${report.opponent}</h2>
-      <p>${STATUS_NAMES[hero.status]}${hero.min > 0 ? ` ・ 出場 ${Math.round(hero.min)}分` : ' ・ 出場なし'}</p>
+      <p>${STATUS_NAMES[hero.status]}${hero.min > 0 ? ` ・ 出場 ${Math.round(hero.min)}分` : ' ・ 出場なし'}${report.simple ? ' ・ 結果のみ（簡易）' : ''}</p>
       ${report.rating !== null ? html`<p class="sx-rating">採点 <strong>${report.rating.toFixed(1)}</strong></p>
         <p>得点 ${s.goals ?? 0} ・ アシスト ${s.ast ?? 0} ・ シュート ${s.shots ?? 0} ・ 決定的なパス ${s.key ?? 0}<br/>パス ${s.pasOk ?? 0}/${s.pas ?? 0} ・ 奪取 ${(s.tklW ?? 0) + (s.int ?? 0)}</p>` : null}
       <div class="sx-request"><${Request} title="今節の要求" r=${report.request}/><${Request} title="シーズンの要求" r=${report.season}/></div>
@@ -22,6 +31,7 @@ export function Report({ state, report, onNext }) {
     <section class="card"><h3>監督の評価</h3><${Meter} label="評価" value=${report.eval.after} text=${`${report.eval.before} → ${report.eval.after}`}/>
       <ul class="sx-parts">${report.eval.parts ? Object.entries(report.eval.parts).filter(([, v]) => v).map(([k, v]) => html`<li>${PART_NAMES[k]} <b>${signed(v)}</b></li>`) :
         report.eval.after !== report.eval.before ? html`<li>${PART_NAMES.back} <b>${signed(report.eval.after - report.eval.before)}</b></li>` : html`<li>変化なし</li>`}</ul>
+      ${report.sub ? html`<${SubReport} sub=${report.sub}/>` : null}
       <h3>成長</h3>${report.gains.length ? html`<ul class="sx-parts">${report.gains.map(([k, a, b]) => html`<li>${abilityName(k)} <span class=${abilityValueClass(a / 10)}>${ability(a)}</span> → <b class=${abilityValueClass(b / 10)}>${ability(b)}</b></li>`)}</ul>` : html`<p class="muted">能力の変化はありません。</p>`}
       ${report.learned.map((id) => html`<p class="sx-learned">特性「${SCENES[id].name}」を習得！</p>`)}
       <p>順位 ${report.rank}位</p>
@@ -34,6 +44,7 @@ export function Summary({ state, onYear }) {
       <p>${s.table.win}勝 ${s.table.draw}分 ${s.table.loss}敗 ・ 勝点 ${s.table.points}</p>
       <p>出場 <strong>${s.apps}</strong>試合（${s.min}分）・ 得点 <strong>${s.goals}</strong> ・ アシスト <strong>${s.assists}</strong></p>
       <p>先発 ${s.status.start} ・ ベンチ ${s.status.bench} ・ メンバー外 ${s.status.out} ・ 欠場 ${s.status.injured}</p>
+      ${s.sub.games ? html`<p>サブ組の試合 ${s.sub.games}試合（${s.sub.min}分）・ 要求の達成 ${s.sub.met}回</p>` : null}
       <p class="sx-rating">平均採点 <strong>${s.rating?.toFixed(2) ?? '−'}</strong></p>
       <p class=${req.season.achieved ? 'sx-met' : 'sx-miss'}>シーズンの要求「${SCENES[req.season.id].name}」：<strong>${req.season.achieved ? '達成' : '未達'}</strong>（${req.season.met}/${req.season.judged}試合）</p>
       <p>試合の要求 ${req.match.met}/${req.match.judged} ・ 練習の成果 ${s.fruits}回</p>

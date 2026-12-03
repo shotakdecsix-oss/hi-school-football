@@ -6,6 +6,7 @@ import { validDevelopment } from '../youthAbility.js';
 import { validMatchInput } from '../friendly.js';
 import { validateInjury } from '../injuries.js';
 import { validPlayerMood } from '../playerMood.js';
+import { SUB_MATCH_MIN } from './consts.js';
 import { FORMAT, VERSION, PHASES, ROLES, REQUESTS, CLUBS, ROUNDS, DAYS_PER_WEEK, SQUAD_COUNT, FOCUS_WEEKS, GAUGE_MAX, LEARN_MAX, CAMP_WEEKS, CAMP_FOCUS } from './consts.js';
 import { seasonStartDay, openingDay } from './days.js';
 import { SCENES } from './scenes.js';
@@ -33,17 +34,25 @@ const report = (r, position) => r === null || obj(r) && request(r.request, posit
   int(r.rank, 1, CLUBS) && Array.isArray(r.gains) && r.gains.every((g) => Array.isArray(g) && g.length === 3 && int(g[0], 0, NAB - 1) && int(g[1], 0, 200) && int(g[2], 0, 200)) &&
   Array.isArray(r.learned) && r.learned.every((id) => SCENES[id]?.kind === 'trait');
 // 試合の記録は節の順で、今季ぶんだけ（前の季は history に要約して捨てる）。直近の1本の再生記録 lastMatch は前の季のものが残ってよい。
+// 簡易モデルの試合（simple: true。メンバー外・欠場の週）は再生記録を持たないので、lastMatch はエンジンで回した最後の節（無ければ前の季のまま）。
 function matchRecords(s) {
   const position = s.hero.play.mainPosition;
   if (!Array.isArray(s.matches) || s.matches.some((m, i) => !obj(m) || !report(m.report, position) || !int(m.round, 0, s.round - 1) || m.season !== s.season || i && m.round <= s.matches[i - 1].round ||
-      !score(m.score) || !heroRecord(m.hero))) return false;
+      !score(m.score) || !heroRecord(m.hero) || m.simple !== undefined && (m.simple !== true || !['out', 'injured'].includes(m.hero.status) || m.hero.min !== 0))) return false;
   if (s.matches.length && s.matches.at(-1).round !== s.round - 1) return false;
-  const last = s.lastMatch;
-  if (last === null) return s.matches.length === 0 && s.season === 1;
+  const last = s.lastMatch, real = s.matches.filter((m) => !m.simple);
+  if (last === null) return real.length === 0;
   return obj(last) && Number.isInteger(last.engine) && typeof last.check === 'string' && int(last.season, 1, s.season) && int(last.round, 0, ROUNDS - 1) &&
-    (s.matches.length === 0 ? last.season < s.season : last.season === s.season && last.round === s.round - 1) &&
+    (real.length === 0 ? last.season < s.season : last.season === s.season && last.round === real.at(-1).round) &&
     validMatchInput(last.input, last.engine) && Array.isArray(last.events);
 }
+// サブ組の試合の記録（今季ぶん・節の順）。本戦の出場が30分未満だった節にだけある
+const subReport = (r, position) => obj(r) && (r.focus === null || Object.hasOwn(SCENES, r.focus)) && r.request !== null && request(r.request, position) &&
+  (r.rating === null || r.rating >= 4 && r.rating <= 10 && Number.isInteger(r.rating * 2)) && Array.isArray(r.fruits) && r.fruits.every((t) => int(t, 0, 1e7)) &&
+  obj(r.eval) && int(r.eval.before, 0, 100) && int(r.eval.after, 0, 100) && r.eval.after >= r.eval.before && obj(r.eval.parts) && Object.values(r.eval.parts).every(Number.isInteger);
+const subRecords = (s) => s.subMatches.every((m, i) => obj(m) && m.season === s.season && int(m.round, 0, s.round - 1) && (!i || m.round > s.subMatches[i - 1].round) &&
+  typeof m.opponent === 'string' && score(m.score) && heroRecord(m.hero) && m.hero.status === 'start' && subReport(m.report, s.hero.play.mainPosition) &&
+  s.matches.find((x) => x.round === m.round)?.hero.min < SUB_MATCH_MIN);
 // 3つのリーグのクラブ表（各20クラブ・名前は全部で重複なし）
 const worldOk = (w) => obj(w) && ['1', '2', '3'].every((l) => Array.isArray(w[l]) && w[l].length === CLUBS &&
   w[l].every((c) => obj(c) && typeof c.name === 'string' && Number.isFinite(c.strength) && Object.hasOwn(STYLES, c.style))) &&
@@ -86,6 +95,7 @@ export function checkSuccess(s) {
   if (phase === 'offer' && first) return s.club === null && s.league === null && s.manager === null && s.round === 0 &&
     Array.isArray(s.matches) && !s.matches.length && s.lastMatch === null ? [] : ['入団前の状態が不正です'];
   if (!matchRecords(s)) bad.push('試合の記録が不正です');
+  else if (!subRecords(s)) bad.push('サブ組の記録が不正です');
   const { club, manager, league } = s;
   if (!obj(club) || !Array.isArray(club.players) || club.players.length !== Object.values(SQUAD_COUNT).reduce((a, b) => a + b) - 1 ||
       !club.players.every(player) || new Set([...club.players, s.hero].map((p) => p.id)).size !== club.players.length + 1) bad.push('クラブが不正です');

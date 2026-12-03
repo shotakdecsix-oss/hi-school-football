@@ -74,7 +74,7 @@ export function createSuccessStore(factory = globalThis.indexedDB) {
           return;
         }
         saved = { id, revision: (rows[0]?.revision || 0) + 1, savedAt: Date.now(), name: data.hero.name.join(' '),
-          club: data.club?.name ?? null, season: data.season, round: data.round };
+          club: data.club?.name ?? null, season: data.season, round: data.round, phase: data.phase };
         slots.put({ ...saved, data });
       };
       tx.oncomplete = () => resolve(saved);

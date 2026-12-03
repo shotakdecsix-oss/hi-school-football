@@ -1,4 +1,4 @@
-import {PlayerLabel,playerLabelText} from './playerLabel.js';
+import {PlayerLabel,playerLabelText,usePlayerTypeReference} from './playerLabel.js';
 import {html,useState} from './vendor/preact-htm.js';
 import {campReason,coachAction,isCampDay,playerVoice,campName,campWindow} from '../sim/clubActivities.js';
 import {actionUsed,recruitingOpen,discoverRecruit,RECRUIT_LIMIT} from '../sim/recruiting.js';
@@ -19,6 +19,7 @@ import {opponentScoutReport,scoutOpponent} from '../sim/opponentScouting.js';
 import {OpponentInfo} from './opponentInfo.js';
 
 export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
+  const typeReference = usePlayerTypeReference();
   const [selected,setSelected]=useState(initialPlayerId||''),[notice,setNotice]=useState('');
   const day=state.clock.day;
   const roster=ownPlayers(state).filter(isActivePlayer);
@@ -42,7 +43,7 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
         <p>注目選手の能力の目安が試合まで見られます。</p>`}`:html`<p>次の対戦相手が決まると偵察できます。</p>`}
     </section><section><h3>選手と話す・教える</h3>
       <label>選手 <select value=${player?.id||''} onChange=${e=>{setSelected(e.currentTarget.value);setNotice('');}}>
-        ${roster.map(p=>html`<option value=${p.id}>${playerLabelText(p)} · ${p.grade}年 ${primaryPosition(p)} · ${starsLabel(ratings[p.id].stars)}${isBirthday(p,day)?' · 誕生日':concerns(p)?' · '+dissatisfactionLabel(concerns(p)):''}</option>`)}
+        ${roster.map(p=>html`<option value=${p.id}>${playerLabelText(p, typeReference)} · ${p.grade}年 ${primaryPosition(p)} · ${starsLabel(ratings[p.id].stars)}${isBirthday(p,day)?' · 誕生日':concerns(p)?' · '+dissatisfactionLabel(concerns(p)):''}</option>`)}
       </select></label>
       ${player?html`<div class="action-conversation"><${Portrait} player=${player} size=${68}/><div>
         <strong><${PlayerLabel} player=${player} grade=${true}/> · ${starsLabel(ratings[player.id].stars)}</strong>

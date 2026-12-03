@@ -3,16 +3,18 @@ import { html, useState } from './vendor/preact-htm.js';
 import { HERO_POSITIONS, overall } from '../sim/success/player.js';
 import { ROLES } from '../sim/success/consts.js';
 import { Portrait } from './portrait.js';
-import { POSITION_NAMES, LEVEL_NAMES, STYLE_TEXT, ability } from './successText.js';
+import { POSITION_NAMES, LEVEL_NAMES, STYLE_TEXT, ability, where } from './successText.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { AB } from '../engine/abil.js';
 import { roleAbilityKeys } from '../sim/players.js';
+import { heroAge } from '../sim/success/week.js';
 
-export function Title({ latest, onContinue, onNew, onSaves }) {
+export function Title({ latest, legacy = [], onContinue, onNew, onSaves }) {
   return html`<section class="title-screen"><div><span class="eyebrow">SUCCESS MODE</span><h1>専属コーチ</h1>
     <p>高卒でプロに入った選手を、パーソナルコーチとして1シーズン支えます。練習を決め、個人指示を出し、監督の信頼を勝ち取ろう。</p></div>
     <div class="title-actions">
-      <button class="primary" disabled=${!latest} onClick=${onContinue}>${latest === undefined ? '確認中…' : latest ? `続きから（${latest.state.hero.name.join(' ')}・${latest.state.round}節終了）` : '続きのセーブはありません'}</button>
+      <button class="primary" disabled=${!latest} onClick=${onContinue}>${latest === undefined ? '確認中…' : latest ? `続きから（${latest.state.hero.name.join(' ')}・${where(latest.state)}）` : '続きのセーブはありません'}</button>
+      ${legacy.length ? html`<p class="inline-notice" role="alert">使えない旧版のセーブがあります（${legacy.map((e) => e.newer ? '新しい版' : `版${e.schema}`).join('・')}）。「セーブを読み込む」の一覧から削除できます。</p>` : null}
       ${latest?.recovered ? html`<p class="inline-notice">最新の自動保存が読めないため、1つ前の自動保存です。</p>` : null}
       <button onClick=${onNew}>はじめから</button><button onClick=${onSaves}>セーブを読み込む</button>
       <a href="game.html">高校モードへ</a></div></section>`;
@@ -32,13 +34,14 @@ export function Create({ hasSave, onStart, onBack }) {
     <div class="sx-row"><button type="button" onClick=${onBack}>戻る</button><button class="primary" disabled=${half}>入団オファーを見る</button></div></form></div>`;
 }
 export function Offers({ state, onJoin }) {
+  const again = state.season > 1; // 契約満了で退団したあとの入団オファー
   const hero = state.hero, role = hero.play.mainPosition;
   const [chosen, setChosen] = useState(null);
   return html`<div class="sx-body sx-offers">
     <section class="card sx-hero"><${Portrait} player=${hero} size=${64}/><div><h2>${hero.name.join(' ')}</h2>
-      <p>18歳 ・ ${POSITION_NAMES[role]} ・ 総合 <span class=${abilityValueClass(overall(hero) / 10)}>${ability(overall(hero))}</span></p></div>
+      <p>${heroAge(hero, state.clock.day)}歳 ・ ${POSITION_NAMES[role]} ・ 総合 <span class=${abilityValueClass(overall(hero) / 10)}>${ability(overall(hero))}</span></p></div>
       <dl class="sx-abil">${roleAbilityKeys(role).map((k) => html`<div><dt>${ABILITY_LABELS[k]}</dt><dd class=${abilityValueClass(hero.play.ab[AB[k]] / 10)}>${ability(hero.play.ab[AB[k]])}</dd></div>`)}</dl></section>
-    <section><h2>入団オファー</h2><div class="sx-cards">${state.offers.map((o) => html`<button class="card sx-offer" key=${o.id} aria-pressed=${chosen === o.id} onClick=${() => setChosen(o.id)}>
+    <section><h2>入団オファー</h2>${again ? html`<p class="muted">契約が満了し、${state.club.name}を退団しました。新しいクラブを選びます。</p>` : null}<div class="sx-cards">${state.offers.map((o) => html`<button class="card sx-offer" key=${o.id} aria-pressed=${chosen === o.id} onClick=${() => setChosen(o.id)}>
       <span class="eyebrow">${LEVEL_NAMES[o.level]}</span><strong>${o.club}</strong><span>期待される立場：${ROLES[o.role].name}</span>
       <span>クラブの強さ ${ability(o.strength)}</span><span>監督：${STYLE_TEXT[o.style]}</span></button>`)}</div>
     <button class="primary" disabled=${!chosen} onClick=${() => onJoin(chosen)}>このクラブに入団する</button></section></div>`;

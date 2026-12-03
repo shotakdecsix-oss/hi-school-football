@@ -27,7 +27,7 @@ export function Report({ state, report, onNext }) {
       <p>順位 ${report.rank}位</p>
       <div class="sx-next"><button class="primary" onClick=${onNext}>${state.phase === 'seasonEnd' ? 'シーズン総括へ' : '次の週へ'}</button></div></section></div>`;
 }
-export function Summary({ state, onTitle }) {
+export function Summary({ state, onYear }) {
   const s = seasonSummary(state), points = s.eval.rounds, req = s.request;
   const line = [[0, s.eval.start], ...points.map(([r, v]) => [r + 1, v])].map(([r, v]) => `${(r / 38 * 300).toFixed(1)},${(100 - v).toFixed(1)}`).join(' ');
   return html`<div class="sx-body sx-two"><section class="card"><span class="eyebrow">シーズン総括</span><h2>${state.club.name} ${s.table.rank}位</h2>
@@ -39,6 +39,6 @@ export function Summary({ state, onTitle }) {
       <p>試合の要求 ${req.match.met}/${req.match.judged} ・ 練習の成果 ${s.fruits}回</p>
       <h3>監督の評価 ${s.eval.start} → ${s.eval.now}</h3><svg class="sx-chart" viewBox="0 0 300 100" role="img" aria-label="評価の推移" preserveAspectRatio="none"><polyline points=${line}/></svg>
       <h3>習得した特性</h3><p>${s.learned.map(([r, id]) => `${SCENES[id].name}（第${r + 1}節）`).join('・') || 'なし'}</p>
-      <p class="muted">段階1はここまでです。</p><div class="sx-next"><button class="primary" onClick=${onTitle}>タイトルへ</button></div></section>
+      <p class="muted">年度更新で、昇降格・加齢・契約・チームの入れ替えが一度に進みます。</p><div class="sx-next"><button class="primary" onClick=${onYear}>年度更新へ</button></div></section>
     <${Table} state=${state}/></div>`;
 }

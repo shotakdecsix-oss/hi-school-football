@@ -1,4 +1,4 @@
-import {PlayerLabel,playerLabelText} from './playerLabel.js';
+import {PlayerLabel,playerLabelText,usePlayerTypeReference} from './playerLabel.js';
 import {html,useState} from './vendor/preact-htm.js';
 import {campReason,coachAction,isCampDay,playerVoice,campName,campWindow} from '../sim/clubActivities.js';
 import {actionUsed,recruitingOpen,discoverRecruit,RECRUIT_LIMIT} from '../sim/recruiting.js';
@@ -15,6 +15,7 @@ import {Portrait} from './portrait.js';
 import {CampCallout} from './campCallout.js';
 
 export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
+  const typeReference = usePlayerTypeReference();
   const [selected,setSelected]=useState(initialPlayerId||''),[notice,setNotice]=useState('');
   const day=state.clock.day;
   const roster=ownPlayers(state).filter(isActivePlayer);
@@ -33,7 +34,7 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
   return html`<main class="coach-screen"><header class="screen-tabs"><h2>行動</h2><span>今日の行動 ${used?'使用済み':'残り1回'}</span></header>
     <div class="screen-body action-panel"><${CampCallout} state=${state} busy=${busy} onChange=${onChange} onNotice=${setNotice}/><section><h3>選手と話す・教える</h3>
       <label>選手 <select value=${player?.id||''} onChange=${e=>{setSelected(e.currentTarget.value);setNotice('');}}>
-        ${roster.map(p=>html`<option value=${p.id}>${playerLabelText(p)} · ${p.grade}年 ${primaryPosition(p)} · ${starsLabel(ratings[p.id].stars)}${isBirthday(p,day)?' · 誕生日':concerns(p)?' · '+dissatisfactionLabel(concerns(p)):''}</option>`)}
+        ${roster.map(p=>html`<option value=${p.id}>${playerLabelText(p, typeReference)} · ${p.grade}年 ${primaryPosition(p)} · ${starsLabel(ratings[p.id].stars)}${isBirthday(p,day)?' · 誕生日':concerns(p)?' · '+dissatisfactionLabel(concerns(p)):''}</option>`)}
       </select></label>
       ${player?html`<div class="action-conversation"><${Portrait} player=${player} size=${68}/><div>
         <strong><${PlayerLabel} player=${player} grade=${true}/> · ${starsLabel(ratings[player.id].stars)}</strong>

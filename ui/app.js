@@ -21,7 +21,7 @@ import { checkState } from '../sim/check.js';
 import { createStore, GAME_SLOTS, slotLabel } from '../sim/store.js';
 import {GameSlots} from './startGame.js';
 import { exportSave, exportBundle, readSaveFile, statesOf } from '../sim/save.js';
-import {squadRatings} from '../sim/playerPresentation.js';
+import {playerTypeReference,squadRatings} from '../sim/playerPresentation.js';
 import {ownPlayers} from '../sim/players.js';
 import { PlayersScreen } from './players.js';
 import { MatchesHub, MatchScreen, MatchSummary } from './matches.js';
@@ -33,7 +33,7 @@ import {pendingReports,acknowledgeReport,seasonEnded} from '../sim/seasonReview.
 import {ReportScreen,SeasonReviewScreen,playTimeLabel} from './seasonReview.js';
 import {GraduationCeremony} from './ceremonies.js';
 import {PwaStatus} from './pwa.js';
-import {PlayerLabelLegend,LABEL_HELP_EVENT} from './playerLabel.js';
+import {PlayerLabelLegend,LABEL_HELP_EVENT,PlayerTypeContext} from './playerLabel.js';
 import {schoolKit,matchKits} from '../data/kits.js';
 import {applyTheme} from './theme.js';
 import {usePreference} from './preferences.js';
@@ -360,7 +360,7 @@ function App() {
           <button disabled=${busy} onClick=${() => fileInput.current.click()}>ファイルを読み込む</button>
           <p role="status" class=${error ? 'error' : 'notice'}>${error || message || (!ready ? '保存データを確認中…' : '')}</p>
     </div>`;
-  return html`
+  return html`<${PlayerTypeContext.Provider} value=${playerTypeReference(game)}>
 
     <input ref=${fileInput} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${importFile} />
     ${match ? html`<${MatchScreen} ratings=${squadRatings(ownPlayers(game))} session=${match.session} record=${match.record} persons=${game.persons} stats=${match.stats} onFinish=${finishMatch} onClose=${closeMatch} onLive=${saveLive} />` : !game ? html`
@@ -400,7 +400,7 @@ function App() {
     </dialog>
     <dialog ref=${confirmDialog} class=${question?.graduation?'graduation-ceremony':undefined} aria-label=${question?.graduation?'卒業式':'操作の確認'} onCancel=${e => { e.preventDefault(); answer(false); }}>
       ${question?.graduation?html`<${GraduationCeremony} state=${question.graduation} onAnswer=${answer}/>`:html`<h2>操作の確認</h2><p>${question?.text}</p><div class="actions"><button onClick=${() => answer(false)}>キャンセル</button><button class="primary" onClick=${() => answer(true)}>続ける</button></div>`}
-    </dialog>`;
+    </dialog></${PlayerTypeContext.Provider}>`;
 }
 const root = document.getElementById('app');
 root.replaceChildren();

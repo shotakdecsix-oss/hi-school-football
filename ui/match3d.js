@@ -74,18 +74,18 @@ function lineups(input, players, persons, events) {
 
 // frame = 試合画面が受け取った最新のコマ。trail = その手前までの途中のコマ（早送りでもなめらかに見せる）。
 // 届いたコマを、次の返事が来るまでの時間（実測の平均）をかけて順に再生する。
-export function Pitch3D({ frame, trail, events, cues, colors, venue, matchDay, matchId, players, input, persons, onReplay, onBlankTap, attack, attackArrow, hero }) {
+export function Pitch3D({ frame, trail, events, cues, colors, venue, matchDay, matchId, players, input, persons, onReplay, onBlankTap, attack, attackArrow, hero, transient = false }) {
   const box = useRef(null), api = useRef(null);
   const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
-  const [cam, setCam] = usePreference('match.cam','tv',{legacy:'fb3d:cam',valid:v=>['auto','tv','high','low','goal','diag','full','coach','player','chase'].includes(v)}), [q, setQ] = usePreference('match.q',1,{legacy:'fb3d:q',parse:Number,valid:v=>Number.isInteger(v)&&v>=0&&v<=2});
-  const [fps, setFps] = usePreference('match.fps',30,{valid:v=>v===30||v===60});
+  const [cam, setCam] = usePreference('match.cam','tv',{persist:!transient,legacy:'fb3d:cam',valid:v=>['auto','tv','high','low','goal','diag','full','coach','player','chase'].includes(v)}), [q, setQ] = usePreference('match.q',1,{persist:!transient,legacy:'fb3d:q',parse:Number,valid:v=>Number.isInteger(v)&&v>=0&&v<=2});
+  const [fps, setFps] = usePreference('match.fps',30,{persist:!transient,valid:v=>v===30||v===60});
   const fpsRef = useRef(fps);
   fpsRef.current = fps;
   const camRef = useRef(cam), cb = useRef(onReplay), [rp, setRp] = useState(false), [goal, setGoal] = useState(false);
   cb.current = onReplay; // 親の関数は描画のたびに替わるので、最新のものを ref から呼ぶ
   useEffect(() => { api.current?.setEvents(events); }, [events, frame]); // エンジンのイベント記録を動き・自動カメラへ
   useEffect(() => { if (cues && cues.length) api.current?.addCues(cues); }, [cues]); // 選手の吹き出し（エンジンの演出キュー）
-  const [panel, setPanel] = useState(false), [nm, setNm] = usePreference('match.names','near',{legacy:'fb3d:names',valid:v=>['near','all','own','holder','none'].includes(v)}), [bl, setBl] = usePreference('match.bub','all',{legacy:'fb3d:bub',valid:v=>['all','few','none'].includes(v)}), [sw, setSw] = usePreference('match.sweat','on',{legacy:'fb3d:sweat',valid:v=>['on','off'].includes(v)});
+  const [panel, setPanel] = useState(false), [nm, setNm] = usePreference('match.names','near',{persist:!transient,legacy:'fb3d:names',valid:v=>['near','all','own','holder','none'].includes(v)}), [bl, setBl] = usePreference('match.bub','all',{persist:!transient,legacy:'fb3d:bub',valid:v=>['all','few','none'].includes(v)}), [sw, setSw] = usePreference('match.sweat','on',{persist:!transient,legacy:'fb3d:sweat',valid:v=>['on','off'].includes(v)});
   // ワーカーからコマが届くたびには作り直さず、出場選手や交代が替わったときだけ更新する。
   const roster = useRef({ key: '', list: [] });
   const rosterKey = JSON.stringify([players?.map(team => team.map(p => [p?.id, p?.name, p?.no])),

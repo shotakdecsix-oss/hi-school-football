@@ -1,10 +1,10 @@
 import {useState} from './vendor/preact-htm.js';
 
-export function readPreference(key,initial,{legacy,parse=x=>x,valid=()=>true}={},storage) {
+export function readPreference(key,initial,{legacy,parse=x=>x,valid=()=>true,persist=true}={},storage) {
   try {
     const target=storage??globalThis.localStorage,raw=target.getItem('hsf:ui:'+key);
     if(raw!==null){try{const value=JSON.parse(raw);if(value!==null&&valid(value))return value;}catch{}}
-    if(legacy){const old=target.getItem(legacy);if(old!==null){const value=parse(old);if(valid(value)){try{target.setItem('hsf:ui:'+key,JSON.stringify(value));}catch{}return value;}}}
+    if(legacy){const old=target.getItem(legacy);if(old!==null){const value=parse(old);if(valid(value)){if(persist)try{target.setItem('hsf:ui:'+key,JSON.stringify(value));}catch{}return value;}}}
   }catch{}
   return initial;
 }
@@ -14,7 +14,7 @@ export function usePreference(key,initial,options={}) {
   return [value,next=>{
     setValue(previous=>{const resolved=typeof next==='function'?next(previous):next;
       if(options.valid&&!options.valid(resolved))return previous;
-      try { localStorage.setItem(storageKey,JSON.stringify(resolved)); } catch {}
+      if(options.persist!==false)try { localStorage.setItem(storageKey,JSON.stringify(resolved)); } catch {}
       return resolved;
     });
   }];

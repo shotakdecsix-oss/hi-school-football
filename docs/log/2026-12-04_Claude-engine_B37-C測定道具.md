@@ -31,7 +31,7 @@
 - 守備の PRESS の「向かわず」27% は、PRESS 役がパスの行き先に立つ（原因候補 1）の裏づけの一つだが、この道具だけでは原因は切り分けられない。
 
 ## 確認
-- `npm run test:quick`: 下に記す。engine/・data/・golden は未変更。
+- `npm run test:quick`: 99件 全部通った（648秒。golden・決定性を含む。engine/・data/・golden は未変更＝digest 不変）。
 
 ## 次
 - 案 A（`predictBall` の icT を timeToCoverV＋補間）の前後で `node tools/reaction.js 20 1` を比べる。

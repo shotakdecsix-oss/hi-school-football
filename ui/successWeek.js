@@ -36,18 +36,18 @@ function Status({ state }) {
     <p>習得した特性：${hero.play.traits.map((id) => SCENES[id].name).join('・') || 'なし'}</p>
     ${gauges.map(([id, n]) => html`<${Meter} label=${SCENES[id].name} value=${n} max=${GAUGE_MAX} text=${`${n}/${GAUGE_MAX}`}/>`)}</section>`;
 }
-function Menu({ state, onNext }) {
+export function Menu({ state, onNext, label = '練習して試合前へ', title = '今週の練習' }) {
   const [scene, setScene] = useState(state.plan?.scene ?? null), [intensity, setIntensity] = useState(state.plan?.intensity ?? 'normal');
-  const hero = state.hero, request = matchRequest(state);
+  const hero = state.hero, request = state.phase === 'camp' ? null : matchRequest(state);
   const group = (kind, title) => html`<h3>${title}</h3><div class="sx-scenes">${Object.values(SCENES).filter((s) => s.kind === kind).map((s) => html`
     <button key=${s.id} aria-pressed=${scene === s.id} onClick=${() => setScene(s.id)}>${s.name}
       <small>${s.id === request ? '今節の要求 ' : s.id === state.manager.seasonRequest ? '年間の要求 ' : ''}${hero.play.traits.includes(s.id) ? '習得済' : hero.gauge[s.id] ? `${hero.gauge[s.id]}/${GAUGE_MAX}` : ''}</small></button>`)}</div>`;
-  return html`<section class="card"><h2>今週の練習</h2>
+  return html`<section class="card"><h2>${title}</h2>
     ${group('trait', '特性系（積み重ねると習得）')}${group('instr', '指示系（意識の間、個人指示の初期値）')}
     <div class="sx-pick">${scene ? html`<p><strong>${SCENES[scene].name}</strong>：伸びやすい能力 ${Object.entries(SCENES[scene].weights).map(([k]) => ABILITY_LABELS[k]).join('・')}</p>
       <p class="muted">練習の成果：${FRUIT_TEXT[scene]}</p>` : html`<p class="muted">場面を1つ選んでください。</p>`}</div>
     <div class="sx-next"><div class="sx-seg" role="group" aria-label="強度">${Object.entries(INTENSITIES).map(([id, v]) => html`<button aria-pressed=${intensity === id} onClick=${() => setIntensity(id)}>${v.name}</button>`)}</div>
-      <button class="primary" disabled=${!scene} onClick=${() => onNext({ scene, intensity })}>練習して試合前へ</button></div></section>`;
+      <button class="primary" disabled=${!scene} onClick=${() => onNext({ scene, intensity })}>${label}</button></div></section>`;
 }
 function Player({ state }) {
   const hero = state.hero, important = new Set(roleAbilityKeys(hero.play.mainPosition));

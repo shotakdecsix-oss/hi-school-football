@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import * as M from '../engine/core/math.js';
 import { hash4, f4, normal4, Stream } from '../engine/core/rng.js';
 import { enableCues, drainCues, CUE, RESC, INSTRC } from '../engine/cue.js';
-import { createMatch, stepMatch, run, snapshot, restore, snapshotToJSON, digestMatch, winner, staminaOf, frame, setTactics, setInstr, setZones, setInjurySub, injurySubCheck } from '../engine/match.js';
+import { frameLite, createMatch, stepMatch, run, snapshot, restore, snapshotToJSON, digestMatch, winner, staminaOf, frame, setTactics, setInstr, setZones, setInjurySub, injurySubCheck } from '../engine/match.js';
 import { enableStats, getStats, snapshotStats, restoreStats } from '../engine/stats.js';
 import { enableExtreme, snapshotExtreme, restoreExtreme, teamTier, XT_WINDOW, XT_BASE, XT_TIERS } from '../engine/extreme.js';
 import { createScout, XT_LEAD } from '../engine/extremeScout.js';
@@ -35,6 +35,7 @@ import { poke3d, poke2d, chin3d } from './haircheck.js';
 import { attackSign, attackSvg, screenAngle } from '../render/attackdir.js';
 import { predictShot, planDive, diveVals, diveA, handPos, guessMiss, GD } from '../render/gkdive.js';
 import { BV, createBallView } from '../render/ballview.js';
+import { pkRoles, pkHeading, lastPkKicks } from '../render/pkview.js';
 import { AP, airTouch, planAir, airVals, hitDir } from '../render/airplay.js';
 import { checkBall } from './ballcheck.js';
 import { ZMAX, tabOk, tabClone, tabOk10, tabTo6, cellsTo6, tabDefault, toggleCell, regionOf, tabText, gridSvg, slotLabel, slotColor, coverage, coverCount, coverLegend } from '../render/zoneedit.js';
@@ -2366,6 +2367,25 @@ await test('gkdive: GKの飛びつき（見た目だけ）— 通り道の見積
   assert.ok(diveVals(L, 1.75).knee < -1.2, '起きるとき膝を曲げる');
   assert.ok(diveVals({ ...L, parry: true }, 0.4).armB < diveVals(L, 0.4).armB - 0.5, 'はじくときは逆の腕を低く');
   for (const [lat, hg, tt, miss] of [[3.6, 0.0, 0.25, true], [-3.6, 2.6, 1.2, false], [1.0, 1.0, 0.1, true], [0, 0, 0.3, false], [9, 9, 0.12, true]]) { const p = planDive(lat, hg, tt, miss, 3); for (let t = 0; t <= p.dur; t += 0.05) { const q = diveVals(p, t); assert.ok([q.shift, q.tilt, q.y, q.arm].every(Number.isFinite) && Math.abs(q.shift) <= GD.SHIFT_MAX + 1e-9 && Math.abs(q.tilt) <= GD.TILT_MAX + 1e-9, `値が範囲内 ${lat},${hg},${tt}`); } }
+});
+
+await test('pkview（B48）: PK戦の体の向き（見た目だけ）— キッカーとGKを engine の記録（TAKER・PKK）と取り違えない・キッカーはゴール・GKはキッカーを向く・キッカー不明は数tickだけ', () => {
+  for (const seed of [1, 3]) {
+    const m = createMatch(sampleInput(seed, { rules: { half: 2, et: 0, pk: true, ko: true, subs: 5, subTimes: 3 } }));
+    let n = 0, pxy = null, tot = 0, none = 0, run = 0, maxRun = 0;
+    while (stepMatch(m) && n++ < 400000) {
+      if (m.N[I.PHASE] !== PHASE.PK) continue;
+      const f = frameLite(m), r = pkRoles(f.xy, m.t, ...lastPkKicks(m.log, m.t), pxy), kk = m.N[I.PKK]; pxy = f.xy; tot++;
+      assert.equal(r.gk, (1 - kk) * 11, `守るGK 種${seed} t=${m.t}`);
+      if (r.kicker === -1) { none++; run++; maxRun = Math.max(maxRun, run); continue; }
+      run = 0; assert.equal(r.kicker, m.N[I.TAKER], `キッカー 種${seed} t=${m.t}`);
+      const k = r.kicker, kx = f.xy[2 * k], kz = f.xy[2 * k + 1], gx = f.xy[2 * r.gk], gz = f.xy[2 * r.gk + 1];
+      const dd = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+      assert.ok(dd(pkHeading(k, r, f.xy, f.ball, kx, kz), Math.atan2(-kz, 52.5 - kx)) < 1e-9, 'キッカーはゴールの向き');
+      assert.ok(dd(pkHeading(r.gk, r, f.xy, f.ball, gx, gz), Math.atan2(kz - gz, kx - gx)) < 1e-9, 'GKはキッカーの向き');
+    }
+    assert.ok(tot > 1000, `PK戦が流れた 種${seed}`); assert.ok(maxRun <= 12, `キッカー不明の連続 ${maxRun}tick（歩き出す前の数tickだけ）`);
+  }
 });
 
 await test('ballview: 球の描画（見た目だけ）— 保持中の跳ねを抑える・ずれは 0.8m まで・瞬間移動しない・離れたらエンジンの位置・相手の足元とラインの外に描かない', () => {

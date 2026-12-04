@@ -1,6 +1,6 @@
 # 作業メモ: 2026-12-04 Claude-success 段階2 Y4-a キャンプの土台
 
-- 状態: 作業中
+- 状態: 完了（PR #261 を main にマージ・Vercel 成功。ブランチ ai/claude-success-stage2-camp）
 - 担当範囲: `sim/success/`（camp.js 新規・state/week/consts/rng/practice）・`ui/successCamp.js`（新規）・`ui/successApp.js`・`ui/successWeek.js`・`ui/successYear.js`・`sim/test/successCamp.js`（新規）・`sim/test/successJoin.js`（新規・試験用）・既存の `sim/test/success*.js`（入団・開幕の入口を直しただけ）・docs/log。`engine/`・試合開始の経路（matchSession.js・ui/matches.js・ワーカー）は触っていない。
 - ブランチ: ai/claude-success-stage2-camp
 - 目的: 設計 `docs/設計/サクセス年度またぎ.md` §5 のキャンプ（Y4-a）。入団直後／オフのあとに3週、重点3択、最後に飛躍の抽選。保存は版5のまま（移行なし）。
@@ -18,3 +18,9 @@
 - `node sim/test/successCamp.js`: 6件通過（初年度の流れ・2年目以降の流れ・重点の効き・飛躍の式・分布 2000回・保存→復元と旧版）。
 - 分布（2000回、体づくり/技術半々）: 成功 820/2000（期待 793、3σ以内）。成功時の総合力 +2.38（目安 +2〜3）。不発 +0.41。
 - `node sim/test/successSeason.js`・`success.js`・`successSub.js`・`successInstr.js`: 通過（入団・開幕の入口は試験用の `successJoin.js` でキャンプを飛ばす）。
+- `npm run test:quick`・`node sim/test/run.js`（PASS 9 core groups）・`node sim/test/refreshPwa.js`（260 assets）: 通過。PR の Actions（test）: 成功。
+- 未確認: スマホ実機・ブラウザでのキャンプ画面の見た目と操作（Chrome 通し試験は未実施。画面は `ui/successCamp.js`・Node では構文と読み込みだけ確認）。
+## 未解決・SHO への相談
+- 特性の重点の扱い（※の2点）: 特性系の場面を選ばないと効かない／飛躍の群は最終週の場面の能力。ほかの案があれば。
+- 飛躍の平均の確率が約41%（18〜21歳が多いため）。設計 §8-5「18〜22歳で10年に平均2〜4回」の確認は Y5 の試算で。
+## 次: Y4-b（最後の週の練習試合・プレースタイル変更）

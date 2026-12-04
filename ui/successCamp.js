@@ -1,12 +1,13 @@
 // キャンプの画面（段階2 Y4-a）: 重点を選ぶ → 1週ずつ練習（段階1の練習の画面を流用）→ 週のあとのお知らせ。最終週のあとは飛躍の結果。
-import { html } from './vendor/preact-htm.js';
-import { CAMP_WEEKS, CAMP_TRAIT_GAUGE } from '../sim/success/consts.js';
+import { html, useState } from './vendor/preact-htm.js';
+import { CAMP_WEEKS, CAMP_TRAIT_GAUGE, STYLE_FIT } from '../sim/success/consts.js';
+import { styleFit } from '../sim/success/style.js';
 import { SCENES } from '../sim/success/scenes.js';
 import { AB } from '../engine/abil.js';
 import { breakChance } from '../sim/success/state.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Meter, Menu } from './successWeek.js';
-import { FORM_NAMES, ability } from './successText.js';
+import { FORM_NAMES, STYLE_TEXT, ability, signed } from './successText.js';
 import { injured, INJURIES } from '../sim/injuries.js';
 
 const FOCUS = {
@@ -16,6 +17,16 @@ const FOCUS = {
 };
 const abilityName = (k) => ABILITY_LABELS[Object.keys(AB).find((key) => AB[key] === k)];
 
+// スタイル（保持・標準・直接）。今週を練習にあてず、スタイル調整にあてて変える
+function StyleCard({ state, onWeek }) {
+  const [open, setOpen] = useState(false), hero = state.hero, mine = state.manager.style, last = state.camp.week === CAMP_WEEKS - 1;
+  const fit = (style) => styleFit({ style }, mine) - styleFit(hero, mine);
+  return html`<section class="card"><h3>プレースタイル：${STYLE_TEXT[hero.style] ?? STYLE_TEXT.std}</h3>
+    <p class="muted">監督（${STYLE_TEXT[mine]}）と一致すると評価の初期値 +${STYLE_FIT.same}、不一致 ${STYLE_FIT.diff}。標準は効きなし。得意なスタイルが重い場面の練習は成長 +10%。</p>
+    ${open ? html`<div class="sx-scenes">${Object.keys(STYLE_TEXT).filter((s) => s !== hero.style).map((s) => html`<button key=${s} onClick=${() => onWeek(null, s)}>${STYLE_TEXT[s]}<small>評価 ${signed(fit(s))}</small></button>`)}</div>
+      <p class="muted">今週は練習の場面を選べません。変えた直後の${STYLE_FIT.rounds}節は、評価の増えが半分になります。${last ? '最終週でも練習試合は行います。' : ''}</p>
+      <button onClick=${() => setOpen(false)}>やめる</button>` : html`<button onClick=${() => setOpen(true)}>今週を使ってスタイルを変える</button>`}</section>`;
+}
 export function Camp({ state, onFocus, onWeek }) {
   const { week, focus } = state.camp, hero = state.hero, cond = hero.play.cond, out = injured(hero, state.clock.day + 5);
   return html`<div class="sx-body sx-two"><section class="card">
@@ -27,15 +38,18 @@ export function Camp({ state, onFocus, onWeek }) {
       <${Meter} label="疲労" value=${cond.fatigue}/>
       <p>調子：${FORM_NAMES[cond.form]}${out ? html` ・ <b class="sx-warn">${INJURIES[cond.injury.kind].name}で離脱中</b>` : null}</p>
       <p>習得した特性：${hero.play.traits.map((id) => SCENES[id].name).join('・') || 'なし'}</p></section>
-    ${focus ? html`<${Menu} key=${week} state=${state} label=${week === CAMP_WEEKS - 1 ? '最後の週を練習して開幕へ' : '今週を練習する'} title=${`キャンプ ${week + 1}週目の練習`} onNext=${onWeek}/>` :
+    ${focus ? html`<div><${Menu} key=${week} state=${state} label=${week === CAMP_WEEKS - 1 ? '練習して練習試合へ' : '今週を練習する'} title=${`キャンプ ${week + 1}週目の練習`} onNext=${(plan) => onWeek(plan)}/><${StyleCard} key=${`s${week}`} state=${state} onWeek=${onWeek}/></div>` :
       html`<section class="card"><p class="muted">重点を選ぶと、練習を決められます。</p></section>`}</div>`;
 }
 
 // 週のあと: 能力の変化と習得。最終週は飛躍の結果
 export function CampReport({ state, out, onNext }) {
-  const { week, camp } = out, line = ([k, a, b]) => html`<li>${abilityName(k)} <span class=${abilityValueClass(a / 10)}>${ability(a)}</span> → <b class=${abilityValueClass(b / 10)}>${ability(b)}</b></li>`;
+  const { week, camp, match, style } = out, line = ([k, a, b]) => html`<li>${abilityName(k)} <span class=${abilityValueClass(a / 10)}>${ability(a)}</span> → <b class=${abilityValueClass(b / 10)}>${ability(b)}</b></li>`;
   return html`<div class="sx-body"><section class="card"><span class="eyebrow">キャンプ ${out.number}/${CAMP_WEEKS}週目のまとめ</span>
     <h2>${camp ? (camp.success ? '飛躍！' : 'キャンプ終了') : `${out.number}週目が終わりました`}</h2>
+    ${style ? html`<p><strong>プレースタイルを「${STYLE_TEXT[style]}」に変えました。</strong>直後の${STYLE_FIT.rounds}節は、評価の増えが半分です。</p>` : null}
+    ${match ? html`<h3>練習試合 ${match.score[0] > match.score[1] ? '勝ち' : match.score[0] < match.score[1] ? '負け' : '引き分け'} ${match.score[0]}-${match.score[1]} vs ${match.opponent}サブ組</h3>
+      <p>出場 ${Math.round(match.hero.min)}分${match.report.rating !== null ? html` ・ 採点 <strong>${match.report.rating.toFixed(1)}</strong>` : ''} ・ 監督の評価 ${match.report.eval.before} → <b>${match.report.eval.after}</b>${match.report.eval.gain ? ` （${signed(match.report.eval.gain)}）` : '（変化なし）'}</p>` : null}
     ${week.gains.length ? html`<h3>今週の成長</h3><ul class="sx-parts">${week.gains.map(line)}</ul>` : html`<p class="muted">今週、能力の目に見える変化はありません。</p>`}
     ${week.learned.length ? html`<p><strong>新しい特性を習得：</strong>${week.learned.map((id) => SCENES[id].name).join('・')}</p>` : null}
     ${camp ? html`<h3>飛躍の抽選（${camp.chance}%）</h3>

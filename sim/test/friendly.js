@@ -51,7 +51,8 @@ match.tactics(tact);
 v = match.advance(108000, { [EVENT.HALF]: true });
 assert.equal(v.stopped, EVENT.HALF); assert.ok(v.frame.t >= 54000 && v.frame.t <= 54000 + 7 * 1200, '前半はアディショナルタイム（v39）のあとに終わる');
 assert.ok(v.events.some(e => e[1] === EVENT.SUB && e[5] === 1));
-for (let b = 1; b < 7; b++) { try { v = match.substitute(9, b); break; } catch (e) { if (!/交代済み|予約中|負傷/.test(String(e.message))) throw e; } } // 交代済みのsnapshotから別の交代を予約（試合の流れで使われた控えは避ける。エンジンの版で試合が変わる）
+let usedBench = -1; // 交代に使えた控え（試合の展開で負傷・交代済みの控えは使えないので、使えた番号で確かめる）
+for (let b = 1; b < 7; b++) { try { v = match.substitute(9, b); usedBench = b; break; } catch (e) { if (!/交代済み|予約中|負傷/.test(String(e.message))) throw e; } } // 交代済みのsnapshotから別の交代を予約（試合の流れで使われた控えは避ける。エンジンの版で試合が変わる）
 match.tactics({ ...tact, build: 1 });
 v = match.advance(Infinity);
 assert.equal(v.finished, true); assert.ok(v.frame.t >= 108000 && v.frame.t <= 108000 + 14 * 1200, '後半もアディショナルタイム（v39）のあとに終わる');
@@ -63,7 +64,8 @@ assert.deepEqual(replay.result().events, result.events);
 assert.deepEqual(replay.result().score, result.score);
 const occupants = participants(result.input, result.events);
 assert.equal(occupants[0][1].id, session.input.teams[0].bench[0].id);
-assert.equal(occupants[0][9].id, session.input.teams[0].bench[1].id);
+assert.ok(usedBench >= 1, '交代できる控えがいない');
+assert.equal(occupants[0][9].id, session.input.teams[0].bench[usedBench].id);
 assert.ok(commentary(result.input, result.events).some(e => e.text.includes('交代')));
 assert.ok(result.shots[0] >= result.score[0]);
 console.log(`OK 90分・HT停止・途中交代/指示変更→通し再生の完全一致（計算${result.computeMs.toFixed(0)}ms）`);

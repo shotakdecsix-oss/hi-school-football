@@ -28,6 +28,15 @@ export const TURNOVER = [3, 5], YOUTH_HIRES = [3, 4]; // チームの入れ替�
 export const SQUAD_PULL = 0.5, SQUAD_SHIFT_MAX = 5; // 補強後、チームの強さを新しい水準へ寄せる割合と、1年の最大のずれ
 export const MORALE_BASE = 50;
 
+// ── キャンプ（段階2 Y4-a・設計 §5）。数値は案 ──
+// 重点の効き: 身体系・技術系の成長 +50%（growth）。体づくりは疲労と怪我の危険も上がる。特性は、練習の場面が特性系なら習得ゲージを毎週 +3
+export const CAMP_EFFECT = { body: { growth: 1.5, fatigue: 1.25, injury: 1.5 }, tech: { growth: 1.5 } };
+export const CAMP_TRAIT_GAUGE = 3;
+export const BODY_ABILITIES = ['SPD', 'ACC', 'AGI', 'STM', 'STR', 'JMP', 'BAL'], TECH_ABILITIES = ['PAS', 'LNG', 'TRP', 'DRI', 'SHT', 'CRS', 'HED', 'TCK', 'MRK', 'SET'];
+// 飛躍の抽選（最終日）。確率(%) = base + 年齢(≤youngAge)+遅咲き+伸びしろ(潜在−総合力 ≥ gap)+努力(work ≥ workMin) − 疲労60以上か怪我中。0〜cap
+// 飛躍: 重点の能力ごとに 伸びしろ（その能力の上限 − 現在）の rate を min〜max 伸ばす（上限は超えない）。不発: 重点の能力ごとに +miss
+export const BREAK = { base: 15, young: 10, youngAge: 21, late: 10, gap: 10, gapAdd: 10, work: 5, workMin: 60, tired: -10, tiredFatigue: 60, cap: 50, rate: 0.3, min: 3, max: 8, miss: 1 };
+
 // ── サブ組の試合・試合経験（段階2 Y3・設計 §2.1・§3）。数値は案 ──
 export const SUB_MATCH_MIN = 30; // 本戦の出場がこの分未満の週に、サブ組の90分戦を1本組む
 export const SUB_OPP_GAP = -4; // 相手（別クラブ）のサブ組の強さ = そのクラブの強さ + この値

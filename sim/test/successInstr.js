@@ -1,6 +1,7 @@
 // サクセス: 試合中の個人指示の変更（第8回）。変更→保存→復元・再生で同じ／不正値の拒否／吹き出しの有効化と回数
 import assert from 'node:assert/strict';
-import { newSuccess, joinClub, advanceWeek } from '../success/state.js';
+import { newSuccess, advanceWeek } from '../success/state.js';
+import { joinClub } from './successJoin.js';
 import { prepareMatch, createMatchRunner, runMatch } from '../success/match.js';
 import { checkSuccess } from '../success/check.js';
 import { pack, serialize, deserialize } from '../success/save.js';

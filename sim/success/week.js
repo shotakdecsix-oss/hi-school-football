@@ -9,7 +9,7 @@ import { nextForm } from '../condition.js';
 import { moodTrainingFactor, reviewPlayerMood } from '../playerMood.js';
 import { abilityCeiling, developmentRate } from '../youthAbility.js';
 import { TRAIN_DAYS, MATCH_OFFSET, DAYS_PER_WEEK, FOCUS_WEEKS, GAUGE_MAX, GAUGE_PRACTICE, LEARN_MAX, TEAM_LOAD,
-  AGE_RATE, GROWTH, MIN_HEALTHY, FATIGUE_FREE, MATCH_EXP } from './consts.js';
+  AGE_RATE, GROWTH, MIN_HEALTHY, FATIGUE_FREE, MATCH_EXP, CAMP_EFFECT, BODY_ABILITIES, TECH_ABILITIES } from './consts.js';
 import { HERO_ID } from './player.js';
 import { SCENES } from './scenes.js';
 import { addGauge } from './practice.js';
@@ -20,6 +20,8 @@ export const matchDay = (state) => state.clock.day + MATCH_OFFSET;
 export const heroAge = (hero, day) => Math.floor((day - hero.born) / 365.25);
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const keys = Object.keys(AB);
+// キャンプの重点が効く能力群（能力の番号）。特性の重点は能力群を持たない
+export const campGroup = (focus) => (focus === 'body' ? BODY_ABILITIES : focus === 'tech' ? TECH_ABILITIES : []).map((n) => AB[n]);
 
 function recover(p, day) {
   if (p.play.cond.injury && p.play.cond.injury.until <= day) p.play.cond.injury = null;
@@ -44,7 +46,7 @@ function trainingInjury(state, p, day, effort) {
   hurt(p, kind, day + 1 + type.min + roll(2, type.max - type.min), day);
 }
 // 主人公の1日の練習で貯まる成長の点（training.js の式。学年の代わりに年齢）
-function practiceDay(hero, scene, intensity, day) {
+function practiceDay(hero, scene, intensity, day, boost) {
   const age = heroAge(hero, day), ageRate = AGE_RATE.find(([max]) => age <= max)[1];
   const quality = trainingFatigueFactor(Math.max(0, hero.play.cond.fatigue - FATIGUE_FREE)) * moodTrainingFactor(hero, day), work = 0.5 + hero.pers.work / 100;
   // 高卒直後は youthAbility.js の高校3年の成長の型を使う
@@ -53,7 +55,7 @@ function practiceDay(hero, scene, intensity, day) {
     if (k >= AB.GKR) continue; // 段階1の主人公は GK ではない
     const room = clamp((abilityCeiling(hero, k) - hero.play.ab[k]) / 45, 0, 1.25);
     const weight = ((scene.weights[keys[k]] ?? 0) * GROWTH.specific + GROWTH.foundation) * INTENSITIES[intensity].gain;
-    hero.points[k] += Math.round(weight * 100 * quality * work * developmentRate(youth, k) * ageRate * room * GROWTH.mult);
+    hero.points[k] += Math.round(weight * 100 * quality * work * developmentRate(youth, k) * ageRate * room * GROWTH.mult * (boost?.[k] ?? 1));
   }
 }
 // 試合の前まで（練習4日と休み1日）を進めた写し。同じ状態からは必ず同じ結果になる。
@@ -63,6 +65,7 @@ export function practiced(state) {
   const intensity = next.plan?.intensity ?? 'normal';
   const scene = next.plan ? SCENES[next.plan.scene] : { weights: {}, load: MENUS.tactics.load };
   next.hero.points = Array(NAB).fill(0);
+  const camp = CAMP_EFFECT[next.camp?.focus] ?? null, boost = camp?.growth ? Array.from({ length: NAB }, (_, k) => (campGroup(next.camp.focus).includes(k) ? camp.growth : 1)) : null;
   let trained = false;
   for (let offset = 0; offset < MATCH_OFFSET; offset++) {
     const day = next.clock.day + offset;
@@ -72,12 +75,12 @@ export function practiced(state) {
       if (!TRAIN_DAYS.includes(offset) || injured(p, day)) cond.fatigue = clamp(cond.fatigue - REST_RECOVERY, 0, 100);
       else {
         const level = hero ? intensity : 'normal', load = hero ? scene.load : TEAM_LOAD;
-        if (hero) { practiceDay(p, scene, level, day); trained = true; }
-        cond.fatigue = clamp(cond.fatigue + Math.round(load * INTENSITIES[level].load * 2) - 4, 0, 100);
+        if (hero) { practiceDay(p, scene, level, day, boost); trained = true; }
+        cond.fatigue = clamp(cond.fatigue + Math.round(load * INTENSITIES[level].load * 2 * (hero ? camp?.fatigue ?? 1 : 1)) - 4, 0, 100);
         const healthy = players.filter((q) => !injured(q, day));
         const keepers = healthy.filter((q) => q.play.mainPosition === 'GK').length;
         if (hero || healthy.length > MIN_HEALTHY && (p.play.mainPosition !== 'GK' || keepers > 1))
-          trainingInjury(next, p, day, INTENSITIES[level].load);
+          trainingInjury(next, p, day, INTENSITIES[level].load * (hero ? camp?.injury ?? 1 : 1));
       }
       moveForm(next, p, day);
     }
@@ -125,6 +128,18 @@ export function finishWeek(state, played, sub = null) {
     cond.fatigue = clamp(cond.fatigue - REST_RECOVERY, 0, 100);
     moveForm(state, p, day + 1);
     reviewPlayerMood(p, state.clock.day + DAYS_PER_WEEK, { teamPlayed: !out, minutes: Math.round(min) });
+    recover(p, state.clock.day + DAYS_PER_WEEK);
+  }
+  return growHero(state.hero);
+}
+// キャンプの1週の残り（試合の代わりに休み2日）と、成長の反映。state は practiced の戻り値（書き換える）。試合も士気の見直しも無い
+export function finishCampWeek(state) {
+  const day = matchDay(state);
+  for (const p of squad(state)) {
+    const cond = p.play.cond;
+    cond.fatigue = clamp(cond.fatigue - 2 * REST_RECOVERY, 0, 100);
+    moveForm(state, p, day);
+    moveForm(state, p, day + 1);
     recover(p, state.clock.day + DAYS_PER_WEEK);
   }
   return growHero(state.hero);

@@ -11,5 +11,6 @@ export const P = {
   form: 2070, trainInjury: 2071, matchInjury: 2072,
   retire: 2080, mateGrow: 2081, worldNoise: 2082, mgrChange: 2083, mgrStyle: 2084, turnover: 2085, hireAge: 2086, hirePick: 2087,
   subSeed: 2090, subOpp: 2091,
+  campBreak: 2100,
 };
 export const rand = (seed, purpose, target, field, lo, hi) => randomInt(seed, purpose, target, field, lo, hi);

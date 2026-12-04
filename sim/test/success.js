@@ -1,7 +1,8 @@
 // サクセスモード段階1の土台（sim/success/）の試験。
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
-import { newSuccess, joinClub, advanceWeek, squad, nextFixture, setTraining } from '../success/state.js';
+import { newSuccess, advanceWeek, squad, nextFixture, setTraining } from '../success/state.js';
+import { joinClub } from './successJoin.js';
 import { SCENES } from '../success/scenes.js';
 import { practiced } from '../success/week.js';
 import { matchTraits } from '../success/practice.js';

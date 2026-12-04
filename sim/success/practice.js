@@ -8,7 +8,7 @@ import { overall } from './player.js';
 export const validPlan = (p) => !!p && Object.hasOwn(SCENES, p.scene) && Object.hasOwn(INTENSITIES, p.intensity);
 // 今週以降の練習（場面1つと強度）。変えるまで毎週同じ。
 export function setTraining(state, { scene, intensity = 'normal' }) {
-  if (state.phase !== 'season') throw new Error('練習を決められる状態ではありません');
+  if (state.phase !== 'season' && state.phase !== 'camp') throw new Error('練習を決められる状態ではありません');
   if (!validPlan({ scene, intensity })) throw new Error('練習が不正です');
   return { ...structuredClone(state), plan: { scene, intensity } };
 }

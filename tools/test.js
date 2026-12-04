@@ -269,6 +269,25 @@ await test('rules: ノックアウト戦は、同点なら延長（前後半）�
 });
 
 // ── 再開（スローイン・ゴールキック・コーナー）──
+await test('rules(v53): 体力はハーフタイム（前半→後半）だけ回復する。延長に入る前・延長前半→延長後半では回復しない', () => {
+  const mean = (m) => { let a = 0; for (let i = 0; i < NP; i++) a += m.F[F_STA + i]; return a / NP; };
+  const tire = (m) => { for (let i = 0; i < NP; i++) m.F[F_STA + i] = 0.5; return mean(m); };
+  let nExtra = 0;
+  for (let seed = 1; seed <= 80 && nExtra < 2; seed++) {
+    const m = mkR(seed, SHORT);
+    run(m, m.pEnd[0] - 1); const a0 = tire(m); run(m, m.pEnd[0] + 1);
+    assert.ok(mean(m) > a0 + 0.12, `ハーフタイムは回復する（${a0} → ${mean(m)}）`);
+    run(m, m.pEnd[1] - 1); const a1 = tire(m); run(m, m.pEnd[1] + 1);
+    if (m.N[I.HALF] !== 3) continue; // 規定の時間で決着した
+    nExtra++;
+    assert.ok(mean(m) < a1 + 0.005, `延長に入る前は回復しない（${a1} → ${mean(m)}）`);
+    run(m, m.pEnd[2] - 1); const a2 = tire(m); run(m, m.pEnd[2] + 1);
+    assert.equal(m.N[I.HALF], 4);
+    assert.ok(mean(m) < a2 + 0.005, `延長前半→延長後半は回復しない（${a2} → ${mean(m)}）`);
+  }
+  assert.ok(nExtra >= 1, '延長に入った試合がない');
+  return `延長 ${nExtra} 試合`;
+});
 await test('restart: 再開は正しいチームの選手がボールを持って始め、相手は規定の距離（スロー2m・コーナー9.15m・GKはエリア外）の外', () => {
   const cnt = [0, 0, 0, 0]; let nm = 0;
   // コーナーは1試合に 1 本前後と少ない（現実は約10。クロスを入れる③で増える）ので、2本見るまで試合を足す（種は決まった順）

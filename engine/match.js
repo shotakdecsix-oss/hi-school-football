@@ -783,7 +783,7 @@ const tossTeam = (m) => hash4(m.seed, 0, 0, 800) & 1;
 function endPeriod(m) {
   const { N, rules } = m, p = N[I.HALF], s0 = N[I.SCORE], s1 = N[I.SCORE + 1], level = s0 === s1;
   N[I.SHIFT] = m.t - m.pEnd[p - 1]; N[I.STOPT] = 0; // 追加時間で延びた分は、次の区間の終わりにも持ち越す
-  const go = (half, kteam) => { rest(m); N[I.HALF] = half; placeKickoff(m, kteam); }; // 区間の間の休憩（ハーフタイムなど）で、少し回復する
+  const go = (half, kteam) => { if (half === 2) rest(m); N[I.HALF] = half; placeKickoff(m, kteam); }; // ハーフタイム（前半→後半）だけ少し回復する。延長に入る前・延長前半→延長後半の間は回復しない（v53）
   const finish = () => { N[I.PHASE] = PHASE.END; m.log.push([m.t, EV.FULL, s0, s1]); };
   if (p === 1) { m.log.push([m.t, EV.HALF, s0, s1]); applySubs(m, true); go(2, 1); }
   else if (p === 2) {

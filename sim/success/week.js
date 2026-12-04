@@ -14,6 +14,7 @@ import { HERO_ID } from './player.js';
 import { SCENES } from './scenes.js';
 import { addGauge } from './practice.js';
 import { squad } from './fixture.js';
+import { styleGrowth } from './style.js';
 import { P, rand } from './rng.js';
 
 export const matchDay = (state) => state.clock.day + MATCH_OFFSET;
@@ -55,7 +56,7 @@ function practiceDay(hero, scene, intensity, day, boost) {
     if (k >= AB.GKR) continue; // 段階1の主人公は GK ではない
     const room = clamp((abilityCeiling(hero, k) - hero.play.ab[k]) / 45, 0, 1.25);
     const weight = ((scene.weights[keys[k]] ?? 0) * GROWTH.specific + GROWTH.foundation) * INTENSITIES[intensity].gain;
-    hero.points[k] += Math.round(weight * 100 * quality * work * developmentRate(youth, k) * ageRate * room * GROWTH.mult * (boost?.[k] ?? 1));
+    hero.points[k] += Math.round(weight * 100 * quality * work * developmentRate(youth, k) * ageRate * room * GROWTH.mult * (boost?.[k] ?? 1) * styleGrowth(hero, scene.id));
   }
 }
 // 試合の前まで（練習4日と休み1日）を進めた写し。同じ状態からは必ず同じ結果になる。

@@ -12,7 +12,7 @@ import { TRAIT_BIT } from '../data/traits.js';
 import { statsAir, statsTackle } from './stats.js';
 import { cue, cueT, CUE, RESC, INSTRC, CUE_INSTR_GAP } from './cue.js';
 import { atan2, cos, sin, exp, clamp } from './core/math.js';
-import { K_LUNGE, CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
+import { K_LUNGE, CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, timeToCoverV, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
 import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide } from './decide.js';
 import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
@@ -51,8 +51,9 @@ function tcOf(m, k) {
 // 空中のボール（浮き球・バウンド中）は、実際のボール物理（ball.js の stepBall）を同じ刻み（1tick）で進めて求める。空気抵抗・バウンドが実際と同じになる
 // （v13までは転がり抵抗の式で空中も予測していて、浮き球の落下点が22〜24%手前になっていた）。地面を転がり始めたら、転がり抵抗の式で先まで一気に求める。誰かに先に触られることは考えない
 export function predictBall(m) {
-  const { F, N, px, py, vmax, acc, ab, team, bpx, bpy, bpz, bpb, icT, icX, icY } = m;
+  const { F, N, px, py, vx, vy, vmax, acc, ab, team, bpx, bpy, bpz, bpb, icT, icX, icY } = m;
   for (let q = 0; q < 6; q++) bpb[q] = F[F_B + q];
+  bpx[0] = F[F_B]; bpy[0] = F[F_B + 1]; bpz[0] = F[F_B + 2]; // s=0 はいまの位置（最短点の補間に使う）
   let s = 1;
   while (s <= PRED_N && !(bpb[2] <= BALL_R + 1e-9 && bpb[5] <= 0)) {
     let dead = false; // ラインを越えたら、そこで止まったとみなす
@@ -74,10 +75,20 @@ export function predictBall(m) {
     icT[i] = 99;
     const rs = (team[i] === pk ? 0.1 : REACT_BASE - 0.1 + 0.02 * (20 - ab[i * NAB + AB.ANT])) - el;
     if (rs > 0) continue; // まだ反応していない
+    // v53: 走っている速さ（向かう向きの成分）を初速にして着く時間を出す（decide.js の見込みと同じ timeToCoverV）。刻みの内側は線形補間する
+    let gp = -1; // 一つ前の刻みの「間に合う余裕」（s×0.25 − 着く時間。0 未満は間に合わない）。s=0 はいまのボールの位置
+    if (bpz[0] <= 1.8) { const dx = bpx[0] - px[i], dy = bpy[0] - py[i], d = Math.sqrt(dx * dx + dy * dy); gp = -timeToCoverV(d - R_CTRL, d > 0.5 ? Math.max(0, (vx[i] * dx + vy[i] * dy) / d) : 0, vmax[i], acc[i]); }
     for (let s = 1; s <= PRED_N; s++) {
-      if (bpz[s] > 1.8) continue;
-      const dx = bpx[s] - px[i], dy = bpy[s] - py[i];
-      if (timeToCover(Math.sqrt(dx * dx + dy * dy) - R_CTRL, vmax[i], acc[i]) <= s * PRED_DT) { icT[i] = s * PRED_DT; icX[i] = bpx[s]; icY[i] = bpy[s]; break; }
+      if (bpz[s] > 1.8) { gp = -1; continue; }
+      const dx = bpx[s] - px[i], dy = bpy[s] - py[i], d = Math.sqrt(dx * dx + dy * dy);
+      const g = s * PRED_DT - timeToCoverV(d - R_CTRL, d > 0.5 ? Math.max(0, (vx[i] * dx + vy[i] * dy) / d) : 0, vmax[i], acc[i]);
+      if (g >= 0) {
+        const f = gp < 0 && bpz[s - 1] <= 1.8 ? -gp / (g - gp) : 0; // 前の刻みで間に合わなかった分だけ、手前へ戻す（0〜1）
+        icT[i] = (s - 1 + f) * PRED_DT; icX[i] = bpx[s - 1] + (bpx[s] - bpx[s - 1]) * f; icY[i] = bpy[s - 1] + (bpy[s] - bpy[s - 1]) * f;
+        if (f === 0) { icT[i] = s * PRED_DT; icX[i] = bpx[s]; icY[i] = bpy[s]; }
+        break;
+      }
+      gp = g;
     }
   }
 }

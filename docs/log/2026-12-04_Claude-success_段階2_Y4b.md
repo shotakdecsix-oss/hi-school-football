@@ -1,6 +1,6 @@
 # 作業メモ: 2026-12-04 Claude-success 段階2 Y4-b キャンプの仕上げ
 
-- 状態: 作業中
+- 状態: 完了（PR #264 を main にマージ・Vercel 成功）
 - 担当範囲: `sim/success/`（camp・style〔新規〕・rating・state・week・season・check・consts）・`ui/successCamp.js`・`ui/successApp.js`・`ui/successMatch.js`（練習試合の見出しだけ）・`sim/test/successCamp.js`・`successJoin.js`・game-sw.js。`engine/`・試合開始の経路（matchSession.js・ui/matches.js・ワーカー）・高校の保存は未変更。
 - ブランチ: ai/claude-success-stage2-camp-b
 - 目的: 設計 §5 の残り（最終週の練習試合・プレースタイル）。保存は版5のまま。
@@ -17,3 +17,9 @@
 
 ## 確認したこと
 - `node sim/test/successCamp.js`: 11件通過（練習試合・評価の式・実エンジン1本・スタイル3つの効き・adapt・旧セーブ・保存→復元）。
+- `node sim/test/run.js`（PASS 9 core groups。#263 取り込み後に再実行）・`npm run test:quick`・`node sim/test/refreshPwa.js`（263 assets）・PR の Actions（test）: 通過。
+- 未確認: スマホ実機・ブラウザでのキャンプ画面（スタイル変更・練習試合の導線）の操作。練習試合は `ui/successMatch.js` の見出しと `successApp.js` の導線のみ変更し、試合開始の経路（matchSession.js・ui/matches.js・ワーカー）は触っていない。
+## 未解決・SHO への相談
+- 練習試合の評価の式（採点 8/7/6 以上で +3/+2/+1）とスタイルの標準=効きなしは私の案。
+- 練習試合・飛躍の結果は保存しない（再読み込みで結果画面は出ない）。
+## 次: Y5（試算ツール・較正）

@@ -64,16 +64,18 @@ try {
   assert(equal(statesOf(data)[0].state, state), 'gzip書き出し・読み込み');
   const future = pack(state); future.schemaVersion = future.meta.schemaVersion = 99;
   assert(await rejects(() => readSaveFile(new Blob([JSON.stringify(future)])), e => e instanceof SaveVersionError && e.newer), '新しい版のファイルを拒否');
-  const old = pack(state); old.schemaVersion = old.meta.schemaVersion = SCHEMA_VERSION - 1;
-  assert(await rejects(() => readSaveFile(new Blob([JSON.stringify(old)])), e => e.message === `この版のセーブは使えません（版 ${SCHEMA_VERSION - 1}）`), '旧版のファイルを拒否');
+  const old = pack(state); old.schemaVersion = old.meta.schemaVersion = SCHEMA_VERSION - 2;
+  assert(await rejects(() => readSaveFile(new Blob([JSON.stringify(old)])), e => e.message === `この版のセーブは使えません（版 ${SCHEMA_VERSION - 2}）`), '版20以下のファイルを拒否');
+  const prev = pack(state); prev.schemaVersion = prev.meta.schemaVersion = SCHEMA_VERSION - 1; delete prev.world.club.captain; delete prev.world.club.fmgr;
+  assert(statesOf(await readSaveFile(new Blob([JSON.stringify(prev)])))[0].state.club.captain === null, '版21のファイルは移行して読める');
   const broken = pack(state); broken.world.ownSchool = 's404';
   assert(await rejects(() => readSaveFile(new Blob([JSON.stringify(broken)]))), '参照破損のファイルを拒否');
   // 旧版のスロット（旧い入れ物の形）: 一覧には出す・開かない・上書きしない・自動で消さない・利用者の操作でだけ削除
-  const oldWorld = { key: ['manual5', 'world'], value: { format: 'hsf-save', schemaVersion: SCHEMA_VERSION - 1, meta: { schemaVersion: SCHEMA_VERSION - 1 }, world: {} } };
+  const oldWorld = { key: ['manual5', 'world'], value: { format: 'hsf-save', schemaVersion: SCHEMA_VERSION - 2, meta: { schemaVersion: SCHEMA_VERSION - 2 }, world: {} } };
   await rawPut('chunks', oldWorld); await rawPut('chunks', { key: ['manual5', 'archive'], value: {} });
   await rawPut('slots', { id: 'manual5', revision: 9999, savedAt: 1, day: 10, school: '旧校' });
   const slot5 = (await store.list()).find(s => s.id === 'manual5');
-  assert(slot5.unusable && slot5.schema === SCHEMA_VERSION - 1 && slot5.school === '旧校', '旧版スロットを「使えない」として一覧に出す');
+  assert(slot5.unusable && slot5.schema === SCHEMA_VERSION - 2 && slot5.school === '旧校', '旧版スロットを「使えない」として一覧に出す');
   const before = JSON.stringify(await chunkKeys());
   assert(await rejects(() => store.load('manual5'), e => e instanceof SaveVersionError && e.message.includes('使えません')), '旧版スロットは開かない');
   assert(await rejects(() => store.save(state, 'manual5')), '旧版スロットへは上書き保存しない');
@@ -81,6 +83,29 @@ try {
   assert(JSON.stringify(await chunkKeys()).includes('manual5/world') && (await store.list()).some(s => s.id === 'manual5'), '他の保存で旧版スロットは消えない');
   await store.remove('manual5');
   assert(!(await store.list()).some(s => s.id === 'manual5') && !(await chunkKeys()).some(k => k.startsWith('manual5/')), '利用者の削除操作で旧版スロットを消す');
+  // 版21のスロット: 一覧に出る（使える）・開くと移行して返す・変換前の原本を1回だけ退避・開いただけでは保存先を書き換えない
+  {
+    const C = GAME_SLOTS[3];
+    await store.save(state, C);
+    const rec = (await store.list()).find(s => s.id === C), side = rec.cur;
+    const db = await rawDb();
+    const world = await new Promise((resolve, reject) => { const r = db.transaction('chunks').objectStore('chunks').get([C, 'world', side]); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
+    db.close();
+    const v21 = structuredClone(world); v21.value.meta.schemaVersion = SCHEMA_VERSION - 1; delete v21.value.world.club.captain; delete v21.value.world.club.fmgr;
+    await rawPut('chunks', v21); await rawPut('slots', { ...rec, schema: SCHEMA_VERSION - 1 });
+    const listed = (await store.list()).find(s => s.id === C);
+    assert(!listed.unusable && listed.schema === SCHEMA_VERSION - 1, '版21のスロットは使えるものとして一覧に出す');
+    const keysBefore = (await chunkKeys()).filter(k => !k.includes('/backup/')).join();
+    const loaded = (await store.load(C)).state;
+    assert(loaded.meta.schemaVersion === SCHEMA_VERSION && loaded.club.captain === null && loaded.club.fmgr === null && equal(loaded, state), '版21のスロットは移行して開く（中身は同じ）');
+    assert((await chunkKeys()).includes(`${C}/backup/${SCHEMA_VERSION - 1}`), '変換前の原本を退避する');
+    await store.load(C);
+    assert((await chunkKeys()).filter(k => k.includes('/backup/')).length === 1 && (await chunkKeys()).filter(k => !k.includes('/backup/')).join() === keysBefore, '退避は1回だけ・開いただけでは保存先を書き換えない');
+    await store.save(loaded, C);
+    assert((await store.load(C)).state.meta.schemaVersion === SCHEMA_VERSION, '保存し直すと版22になる');
+    await store.remove(C);
+    assert(!(await chunkKeys()).some(k => k.startsWith(`${C}/`)), '削除で退避も消える');
+  }
   // 公式戦の途中保存
   await store.saveLive(A, { day: state.clock.day, fixture: 'm1', note: 'x' });
   assert(equal(await store.loadLive(A), { day: state.clock.day, fixture: 'm1', note: 'x' }), '公式戦の途中保存を保存・読込');

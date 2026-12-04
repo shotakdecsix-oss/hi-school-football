@@ -39,7 +39,7 @@ console.log('OK 陣形11種（配置・位置・自動選出・保存・試合�
     '4-1-4-1': { [b]: .9 },
     '3-4-3': { [a]: 1, [d]: 1 },
   };
-  assert.equal(saved.meta.schemaVersion, 21);
+  assert.equal(saved.meta.schemaVersion, 22);
   const restored = deserialize(serialize(saved));
   assert.deepEqual(restored.club.cohesion, saved.club.cohesion);
   const change = (state, formation) => saveBaseSetup(state, { ...baseSetup(state), formation });

@@ -2,6 +2,7 @@ import { checkSchema, SaveVersionError } from './save.js';
 import { assertState } from './check.js';
 import { SCHEMA_VERSION } from './state.js';
 import { splitState, joinState } from './cold.js';
+import { readableSchema, migrateState } from './migrate.js';
 
 export const GAME_SLOTS = ['manual1', 'manual2', 'manual3', 'manual4', 'manual5'];
 export const slotLabel = id => GAME_SLOTS.includes(id) ? `スロット ${GAME_SLOTS.indexOf(id) + 1}` : '旧セーブ';
@@ -13,6 +14,7 @@ const slotRange = id => IDBKeyRange.bound([id], [id, []]);
 //   [id,'world',a|b]  熱い側（毎日変わる）。日が替わるたびに a/b を入れ替え、前の日の最後の保存を残す（2世代）。
 //   [id,'archive',rev] 冷たい側（終わった年度の記録）。年度更新で rev が変わるときだけ書く（gzip）。
 //   [id,'live']        公式戦の途中保存（試合の終わりに消す）。
+//   [id,'backup',版]  古い版のセーブを初めて開くとき、変換の前の中身を1回だけ退避（スロットの削除で一緒に消える）。
 export function createStore(factory = globalThis.indexedDB) {
   let opening, connected;
   function invalidate(db) {
@@ -93,7 +95,7 @@ export function createStore(factory = globalThis.indexedDB) {
     const all = await rawSlots();
     return Promise.all(all.map(async rec => {
       const schema = rec.layout === LAYOUT ? rec.schema : await legacySchema(rec);
-      return { ...rec, schema, unusable: schema !== SCHEMA_VERSION, newer: schema > SCHEMA_VERSION };
+      return { ...rec, schema, unusable: !readableSchema(schema, SCHEMA_VERSION) || rec.layout !== LAYOUT, newer: schema > SCHEMA_VERSION };
     }));
   }
 
@@ -150,13 +152,33 @@ export function createStore(factory = globalThis.indexedDB) {
     const { world, archive } = await readSide(rec.id, key, rec.revs[key]);
     if (!world?.meta || !world.world) throw new Error('保存データがありません');
     checkSchema(world.meta.schemaVersion);
-    return assertState(joinState({ meta: world.meta, world: world.world, archive: await decompress(archive) }));
+    // 古い版（21 以降）は現在の版まで移行して返す。保存し直すまで保存先の中身は書き換えない。
+    return assertState(migrateState(joinState({ meta: world.meta, world: world.world, archive: await decompress(archive) }), SCHEMA_VERSION));
+  }
+  // 変換の前の原本を、版ごとに1回だけ退避する（両側 a/b とその冷たい側をそのまま写す）。
+  function backupLegacy(rec) {
+    return enqueue(() => transact('chunks', 'readwrite', (tx, resolve, reject) => {
+      const chunks = tx.objectStore('chunks'), key = [rec.id, 'backup', rec.schema];
+      const have = chunks.get(key);
+      have.onsuccess = () => {
+        if (have.result) return;
+        const keys = [...Object.keys(rec.revs).map(k => [rec.id, 'world', k]), ...Object.values(rec.revs).map(r => [rec.id, 'archive', r])];
+        const got = keys.map(k => chunks.get(k));
+        let left = got.length;
+        for (const req of got) req.onsuccess = () => {
+          if (--left === 0) chunks.put({ key, value: { from: rec.schema, backedUpAt: Date.now(), slot: rec, chunks: got.map((r, i) => ({ key: keys[i], value: r.result?.value })).filter(c => c.value !== undefined) } });
+        };
+      };
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error || new Error('移行前の退避ができませんでした'));
+    }));
   }
   // 読めなければ前の日の保存へ戻り、recovered で知らせる（黙って戻さない）。版違いは戻さない。
   async function load(id) {
     const rec = (await rawSlots()).find(s => s.id === id);
     if (!rec) throw new Error('保存データがありません');
     if (rec.layout !== LAYOUT) throw new SaveVersionError(await legacySchema(rec));
+    if (rec.schema < SCHEMA_VERSION) await backupLegacy(rec);
     try { return { state: await loadSide(rec, rec.cur), recovered: false }; }
     catch (error) {
       if (error instanceof SaveVersionError || rec.revs[other(rec.cur)] === undefined) throw error;

@@ -1,6 +1,7 @@
 // サクセス段階2 Y3: 簡易モデル（メンバー外の週）・試合経験・サブ組の試合・評価。
 import assert from 'node:assert/strict';
-import { newSuccess, joinClub, advanceWeek, prepareMatch, prepareSubMatch, runMatch, squad, seasonSummary } from '../success/state.js';
+import { newSuccess, advanceWeek, prepareMatch, prepareSubMatch, runMatch, squad, seasonSummary } from '../success/state.js';
+import { joinClub } from './successJoin.js';
 import { checkSuccess } from '../success/check.js';
 import { evaluateSub } from '../success/rating.js';
 import { subMatchSeed } from '../success/match.js';

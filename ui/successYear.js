@@ -9,7 +9,7 @@ const abilityName = (k) => ABILITY_LABELS[Object.keys(AB).find((key) => AB[key] 
 const arrow = (from, to) => `${LEVEL_NAMES[from]} → ${LEVEL_NAMES[to]}`;
 const names = (list) => (list.length ? list.join('・') : 'なし');
 
-// オフ: 年度更新のまとめを読む。「次へ」は開幕（startSeason）、解雇なら入団オファー（beginOffers）。
+// オフ: 年度更新のまとめを読む。「次へ」はキャンプ（startCamp）、解雇なら入団オファー（beginOffers）。
 export function Offseason({ state, onNext }) {
   const r = state.report, level = r.level, dismissed = r.dismissed, club = r.moves.filter(([, from, to]) => from !== to);
   const moves = (from, to) => club.filter((m) => m[1] === from && m[2] === to).map((m) => m[0]);

@@ -1,6 +1,7 @@
 // サクセス段階2 Y1: 年度更新（sim/success/season.js）・暦・版5の状態の試験。エンジンは回さない（1週は試合の中身が仮の値）。
 import assert from 'node:assert/strict';
-import { newSuccess, joinClub, advanceWeek, prepareMatch, advanceYear, beginOffers, startSeason, seasonStartDay, openingDay } from '../success/state.js';
+import { newSuccess, advanceWeek, prepareMatch, advanceYear, beginOffers, seasonStartDay, openingDay } from '../success/state.js';
+import { joinClub, startSeason } from './successJoin.js';
 import { checkSuccess } from '../success/check.js';
 import { serialize, deserialize } from '../success/save.js';
 import { retireChance } from '../success/season.js';
@@ -136,7 +137,7 @@ await test('契約: 満了で更新（既定）・出番がなく評価が低く
   assert.deepEqual([d.phase, d.report.dismissed, d.report.contract.dismissed, d.history[0].min], ['offseason', true, true, 0]);
   assert.ok(d.offers.length >= 2 && d.offers.length <= 3 && d.offers.every((o) => o.club !== t.club.name));
   ok(d);
-  assert.throws(() => startSeason(d), /開幕できる状態/);
+  assert.throws(() => startSeason(d), /キャンプを始められる状態/);
   const o = beginOffers(d);
   assert.equal(o.phase, 'offer');
   ok(o);

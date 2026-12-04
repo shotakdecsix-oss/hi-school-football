@@ -3,6 +3,7 @@
 import { FORMAT, VERSION, ROLES, ROUNDS, DAYS_PER_WEEK, CONTRACT_YEARS, GAUGE_FRUIT } from './consts.js';
 import { seasonStartDay, openingDay } from './days.js';
 import { advanceYear } from './season.js';
+import { enterCamp, setCampFocus, advanceCamp, breakChance } from './camp.js';
 import { createRookie } from './player.js';
 import { createOffers } from './offers.js';
 import { createLeague, createWorld, simpleScore } from './league.js';
@@ -17,7 +18,7 @@ import { standings } from './league.js';
 import { practiced, finishWeek } from './week.js';
 import { NAB } from '../../engine/abil.js';
 
-export { squad, ownIndex, nextFixture, clubStrength, prepareMatch, prepareSubMatch, runMatch, setTraining, matchRequest, seasonSummary, advanceYear, seasonStartDay, openingDay };
+export { squad, ownIndex, nextFixture, clubStrength, prepareMatch, prepareSubMatch, runMatch, setTraining, matchRequest, seasonSummary, advanceYear, seasonStartDay, openingDay, setCampFocus, advanceCamp, breakChance };
 // 練習・成長の状態（主人公）。保存の版3で追加
 export const heroTraining = () => ({ focus: null, gauge: {}, bank: Array(NAB).fill(0) });
 // 年度またぎ（版5）: 契約（満了の季。入団で決まる）・プレースタイル（保持・標準・直接。段階2の初期値は標準）・その季の離脱日数
@@ -30,7 +31,7 @@ export function newSuccess(seed, options = {}) {
     hero, offers: createOffers(seed, hero), plan: null, club: null, manager: null, league: null, matches: [], lastMatch: null,
     world: createWorld(seed), history: [], camp: null, subMatches: [], report: null };
 }
-// 入団（1年目の入団、または契約満了の解雇のあとの入団）。キャンプは Y4 まで作らないので、そのまま開幕の日になる。
+// 入団（1年目の入団、または契約満了の解雇のあとの入団）。入団したらキャンプ3週（phase 'camp'）、そのあと開幕。
 export function joinClub(state, offerId) {
   if (state.phase !== 'offer') throw new Error('入団先はすでに決まっています');
   const offer = state.offers.find((o) => o.id === offerId);
@@ -42,26 +43,17 @@ export function joinClub(state, offerId) {
   next.manager = { style: offer.style, seasonRequest: seasonRequest(next.seed, offer.club, offer.style, next.hero.play.mainPosition, season) };
   next.hero.eval = ROLES[offer.role].eval;
   next.hero.contract = { until: season + CONTRACT_YEARS[offer.role] - 1 };
-  next.plan = null;
-  next.report = null;
-  next.round = 0;
-  next.clock.day = openingDay(season);
-  next.phase = 'season';
-  return next;
+  return enterCamp(next);
 }
 // 契約満了で解雇されたあと: オフの画面（年度更新のまとめ）を読み終えて、入団オファーの画面へ
 export function beginOffers(state) {
   if (state.phase !== 'offseason' || !state.report?.dismissed) throw new Error('入団オファーを選ぶ状態ではありません');
   return { ...structuredClone(state), phase: 'offer' };
 }
-// オフを終えて開幕へ。Y4 でキャンプ（phase 'camp'）をここの前に入れる。
-export function startSeason(state) {
-  if (state.phase !== 'offseason' || state.report?.dismissed) throw new Error('開幕できる状態ではありません');
-  const next = structuredClone(state);
-  next.clock.day = openingDay(next.season);
-  next.report = null;
-  next.phase = 'season';
-  return next;
+// オフを読み終えてキャンプへ（開幕はキャンプ3週のあと）。
+export function startCamp(state) {
+  if (state.phase !== 'offseason' || state.report?.dismissed) throw new Error('キャンプを始められる状態ではありません');
+  return enterCamp(state);
 }
 // 1週（1節）進める: 練習 → 自クラブの試合（エンジン。メンバー外・欠場の週は簡易モデル。他クラブは簡易モデル）→ サブ組の試合（本戦の出場が30分未満の週）→ 週の更新。
 // result・sub は match.js の runMatch・createMatchRunner の結果（画面で試合を見たあとに渡す）。

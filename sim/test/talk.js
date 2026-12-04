@@ -82,7 +82,7 @@ assert.equal(talkEffect({ topic: 'returnFromInjury', choice: 'challenge', person
 assert.equal(talkEffect({ topic: 'returnFromInjury', choice: 'challenge', personality: 'careful' }).driveDays, 4);
 
 const original = newGame(31);
-assert.equal(original.meta.schemaVersion, 21);
+assert.equal(original.meta.schemaVersion, 22);
 assert.equal(original.club.lineup.formationChangedDay, undefined);
 assert.equal(original.club.talkLinks, undefined);
 assert.ok(ownPlayers(original).every(p => p.play.talk === undefined));

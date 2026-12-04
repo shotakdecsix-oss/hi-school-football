@@ -269,7 +269,7 @@ function growWeek(state) {
       const teamPlayed=games.length>0&&(progress.weekMinutes>0||games.some(m=>
         p.grade<=(state.comps[m.comp]?.plan?.maxGrade??3)&&
         !absences.some(e=>e.params.id===p.id&&m.day>=e.day&&m.day<e.params.until)));
-      reviewPlayerMood(p,day,{teamPlayed,minutes:progress.weekMinutes});
+      reviewPlayerMood(p,day,{teamPlayed,minutes:progress.weekMinutes,fmgr:!!state.club.fmgr});
     }
     progress.weekMinutes=0;
   }

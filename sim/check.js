@@ -177,12 +177,16 @@ export function checkState(s) {
   {
     const roster=s.schools[s.ownSchool]?.roster||[];
     if(roster.some(id=>s.persons[id]?.status!=='student')||new Set(roster.map(id=>s.persons[id]?.play?.no)).size!==roster.length)errors.push('現役名簿・背番号が不正です');
+    const cap=s.club.captain,fm=s.club.fmgr;
+    if(!(cap===null||typeof cap==='string'&&roster.includes(cap)))errors.push('主将が不正です');
+    if(!(fm===null||object(fm)&&Object.keys(fm).join()==='day'&&Number.isSafeInteger(fm.day)&&fm.day>=0&&fm.day<=s.clock.day))errors.push('女性マネージャーが不正です');
+    if(object(s.archive.numbers)&&!Object.entries(s.archive.numbers).every(([year,row])=>/^[0-9]{4}$/.test(year)&&object(row)&&Object.entries(row).every(([no,id])=>/^[1-9][0-9]?$/.test(no)&&Object.hasOwn(s.persons,id))))errors.push('年度の背番号記録が不正です');
     if(Array.isArray(s.archive.seasons)&&object(s.archive.records)){
       const valid=a=>{
         if(!a||!Number.isSafeInteger(a.year)||a.year<2026||!Array.isArray(a.squad)||!Array.isArray(a.results))return false;
         const r=s.archive.records[`season:${a.year}`];
         return a.squad.every(row=>Array.isArray(row)&&row.length===4&&s.persons[row[0]]&&Number.isSafeInteger(row[1])&&row[1]>0&&Number.isInteger(row[3])&&row[3]>=1&&row[3]<=3)&&
-          new Set(a.squad.map(row=>row[0])).size===a.squad.length&&a.results.every(result=>s.comps[result?.comp]?.season===a.year)&&
+          new Set(a.squad.map(row=>row[0])).size===a.squad.length&&(a.captain===null||a.squad.some(row=>row[0]===a.captain))&&a.results.every(result=>s.comps[result?.comp]?.season===a.year)&&
           r?.year===a.year&&validPeriodSummary(r.summary,s.persons)&&Number.isFinite(r.playSec)&&r.playSec>=0&&
           Array.isArray(r.growth)&&r.growth.every(p=>s.persons[p?.id]&&Number.isFinite(p.gain)&&p.gain>=0)&&
           Array.isArray(r.competitions)&&r.competitions.every(c=>s.comps[c?.id]?.season===a.year&&typeof c.name==='string');

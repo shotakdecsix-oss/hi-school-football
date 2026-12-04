@@ -39,7 +39,7 @@ try{
   await wait(()=>lastView&&!document.querySelector('.match-bottom .primary')?.disabled);
   assert(document.querySelector('select[aria-label="再生速度"]').value==='10','初期速度10倍');
   for(const name of [session.homeName,session.awayName])assert(document.querySelector('.named-score').textContent.includes(name),'校名表示 '+name);
-  if(mode==='added')assert(document.querySelector('.match-clock').textContent.includes('45+'),'追加時間の時計');
+  if(mode==='added')assert(document.querySelector('.match-clock').textContent.includes('45:00 +'),'追加時間の時計');
   if(mode==='miss'){assert(lastView.events.some(e=>e[1]===15),'外れたシュートの記録');assert(document.querySelector('.commentary').textContent.includes('枠の外'),'外れたシュートを表示');}
   if(mode==='live'){
    if(!document.querySelector('.pitch-max-bar')){document.querySelector('.pitch-full').click();await pause(100);} // 既定がピッチ最大（プレイメモ）なので、最大でなければ最大にする

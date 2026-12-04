@@ -1,0 +1,10 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>B49 練習アニメーションのボタン位置</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/dashboard.css"><link rel="stylesheet" href="../../ui/trainingScene.css">
+<div id="app"></div>
+<script type="module">
+import {html,render} from '../../ui/vendor/preact-htm.js';
+import {TrainingAnimation} from '../../ui/trainingPicture.js';
+const plan={menu:'basic',intensity:'normal',pm:{menu:'shoot',intensity:'normal'}};
+render(html`<header class="bar"><div class="bar-date"><small>2026年度</small><strong>4月10日</strong></div><span class="bar-next">次の公式戦 5/3</span><button class="settings-button">⚙</button><button class="primary advance-button" id="ref">1日進める →</button></header>
+<${TrainingAnimation} day=${100} plan=${plan} restCount=${0} nextOfficial="5/3" state=${{persons:{}}} changes=${[]} onDismiss=${()=>{}}/>`,document.querySelector('#app'));
+</script></html>

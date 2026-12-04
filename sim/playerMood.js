@@ -56,7 +56,8 @@ export function applyMoodAction(player,kind,day,roll=100) {
     return reverses;
   }
 }
-export function reviewPlayerMood(player,day,{teamPlayed,minutes}) {
+export const FMGR_CUT=.1; // 女性マネージャーがいると、不満によるやる気の低下が1割やわらぐ（SHO 2026-12-04 推奨案）
+export function reviewPlayerMood(player,day,{teamPlayed,minutes,fmgr=false}) {
   const cond=player.play.cond;
   const concerns=cond.concerns??=emptyConcerns();
   if(teamPlayed){
@@ -72,7 +73,7 @@ export function reviewPlayerMood(player,day,{teamPlayed,minutes}) {
   concerns.workload=clamp(concerns.workload+(cond.fatigue>=70?Math.round(20-trait(player,'stab')*.16):cond.fatigue<=35?-Math.round(6+trait(player,'stab')*.12):cond.fatigue<55?-5:0));
   const {dissatisfied,motivation}=playerMood(player,day);
   const drift=Math.sign(50-motivation)*Math.min(trait(player,'stab')>=60?1:trait(player,'stab')<40?3:2,Math.abs(50-motivation));
-  cond.morale=clamp(motivation+drift-Math.floor(dissatisfied/(15+trait(player,'stab')/5)));
+  cond.morale=clamp(motivation+drift-Math.floor(dissatisfied*(fmgr?1-FMGR_CUT:1)/(15+trait(player,'stab')/5)));
 }
 export const MOOD_TRAIN=.008; // 士気 1 点あたりの練習の効きの増減（調整: docs/design/gd-balance-2026-11-29.md）
 export function moodTrainingFactor(player,day) {

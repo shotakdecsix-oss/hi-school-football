@@ -1,5 +1,6 @@
 import { assertState } from './check.js';
 import { SCHEMA_VERSION } from './state.js';
+import { readableSchema, migrateState } from './migrate.js';
 export const FORMAT = 'hsf-save';
 export const BUNDLE_FORMAT = 'hsf-saves';
 const MAX_BYTES = 32 * 1024 * 1024;
@@ -13,7 +14,7 @@ export class SaveVersionError extends Error {
 }
 export function checkSchema(version) {
   if (!Number.isSafeInteger(version) || version < 1) throw new Error('セーブの版が不正です');
-  if (version !== SCHEMA_VERSION) throw new SaveVersionError(version);
+  if (!readableSchema(version, SCHEMA_VERSION)) throw new SaveVersionError(version);
 }
 
 // ファイル形式は全体を1つにまとめた形（保存先の熱い側・冷たい側の分割は保存先だけの話）。
@@ -26,7 +27,8 @@ export function unpackRaw(data) {
   if (data?.format !== FORMAT || data.schemaVersion !== data.meta?.schemaVersion ||
       !data.world || !data.archive || Object.hasOwn(data.world, 'meta') || Object.hasOwn(data.world, 'archive')) throw new Error('高校サッカー監督のセーブではありません');
   checkSchema(data.schemaVersion);
-  return structuredClone({ ...data.world, meta: data.meta, archive: data.archive });
+  // 版 21 以降は、現在の版まで 1 つずつ移行して返す（版 20 以下は上で「使えません」）。
+  return migrateState(structuredClone({ ...data.world, meta: data.meta, archive: data.archive }), SCHEMA_VERSION);
 }
 export function unpack(data) { return assertState(unpackRaw(data)); }
 export function serialize(state) { return JSON.stringify(pack(state)); }

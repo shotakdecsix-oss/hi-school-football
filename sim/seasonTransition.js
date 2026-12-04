@@ -42,7 +42,8 @@ export function startNextSeason(state) {
   processReports(next,state.clock.day);
   if(next.club.coach?.goal){finalizeGoal(next,year);payReward(next,year);next.club.coach.goal=null;} // 年度目標の最終判定（3月31日の練習のあと・卒業前）。年度キーで一度だけ
   const review=seasonReview(next,year),squad=ownPlayers(next).map(p=>[p.id,p.play.no,primaryPosition(p),p.grade]);
-  next.archive.seasons.push({year,results:review.competitions.map(c=>({comp:c.id,...(c.rank?{rank:c.rank}:{round:c.played})})),squad,captain:null,awards:[],notes:[]});
+  next.archive.seasons.push({year,results:review.competitions.map(c=>({comp:c.id,...(c.rank?{rank:c.rank}:{round:c.played})})),squad,captain:next.club.captain??null,awards:[],notes:[]});
+  next.archive.numbers[year]=Object.fromEntries(squad.map(row=>[row[1],row[0]])); // 年度の背番号（番号→人物）
   next.archive.records[`season:${year}`]={...structuredClone(review),playSec:next.meta.playSec};
   next.archive.records[`season:${year}`].summary.changes=foldChanges(review.summary.changes); // 年の成長は選手・能力ごとの差だけ残す
   foldOldReports(next,year); // 去年度より前の週報・月報を年の集計へ
@@ -58,6 +59,7 @@ export function startNextSeason(state) {
     delete next.club.training.progress[id];delete next.club.training.baseline[id];
   }
   next.schools[next.ownSchool].roster=next.schools[next.ownSchool].roster.filter(id=>!graduates.includes(id));
+  if(graduates.includes(next.club.captain))next.club.captain=null; // 卒業で主将は空席（新年度の前に監督が任命）
   for(const p of ownPlayers(next)){
     p.grade++;p.play.season={apps:0,min:0,g:0,a:0};
     p.life.log.push([year+1,'promotion',{day:next.clock.day,grade:p.grade}]);

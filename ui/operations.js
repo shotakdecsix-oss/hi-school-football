@@ -1,10 +1,12 @@
-import {calendar} from '../sim/clock.js';
+import {calendar,dateLabel} from '../sim/clock.js';
 import {html,useState} from './vendor/preact-htm.js';
 import {FINANCE,groundGrowth,groundLabel,nextGroundUpgrade,upgradeGround} from '../sim/finance.js';
 import {EQUIP_SLOTS,EQUIP_CAP,ENV_CAP,ITEMS,SLOT_NAMES} from '../data/equipment-upgrades.js';
 import {slotOf,equipActions,buyEquipment,upgradeEquipment,repairEquipment,setStandardUse,dueSlots,repairCost,conditionLabel,durabilityLeft,slotBonus} from '../sim/equipment.js';
 import {MENUS} from '../sim/training.js';
 import {ABILITY_LABELS} from './abilityLabels.js';
+import {welcomeFemaleManager,hasFemaleManager} from '../sim/captain.js';
+import {FMGR_CUT} from '../sim/playerMood.js';
 
 const pct=value=>Number((value*100).toFixed(3));
 const targetName=({menu,abilities})=>MENUS[menu].name+(abilities?`（${abilities.map(key=>ABILITY_LABELS[key]).join('・')}）`:'');
@@ -49,6 +51,13 @@ export function EquipmentCard({state,busy,onChange}) {
   </section>`;
 }
 
+function ManagerCard({state,busy,onChange}) {
+  const [ask,setAsk]=useState(false),on=hasFemaleManager(state);
+  return html`<section class="manager-card" aria-label="女性マネージャー"><h3>女性マネージャー</h3>
+    ${on?html`<p>在籍中（${dateLabel(state.club.fmgr.day)}から）。部員の不満によるやる気の低下が${pct(FMGR_CUT)}%やわらぎます。</p>`:html`<p>迎えると、部員の不満によるやる気の低下が${pct(FMGR_CUT)}%やわらぎます（0〜1人・費用なし・年度が替わっても残ります）。</p>
+      <button disabled=${busy} onClick=${async()=>{if(!ask){setAsk(true);return;}if(await onChange(welcomeFemaleManager))setAsk(false);}}>${ask?'もう一度押して迎える':'迎える'}</button>${ask?html` <button disabled=${busy} onClick=${()=>setAsk(false)}>取り消す</button>`:null}`}
+  </section>`;
+}
 export function Operations({state,busy,onChange}) {
   const [confirm,setConfirm]=useState(false),f=state.club.finance,school=state.schools[state.ownSchool];
   if(!f)return html`<p>運営情報を読み込めません。</p>`;
@@ -67,5 +76,6 @@ export function Operations({state,busy,onChange}) {
       <p>${work.after<0?`積立金が ${-work.after}万円不足しています。`:`支払い後の積立金 ${work.after}万円`}</p>
     `:html`<p>グラウンドは最高段階です。</p>`}
     <${EquipmentCard} state=${state} busy=${busy} onChange=${onChange}/>
+    <${ManagerCard} state=${state} busy=${busy} onChange=${onChange}/>
   </section>`;
 }

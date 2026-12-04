@@ -22,6 +22,7 @@
 //   seed=種 t=場面の tick who=見る選手（0〜21。0・11 がGK） cam=front|side|back|top（t の時点の体の向きから決める。az=ラジアンで直接）
 //   dist=カメラの距離(m) ch=カメラの高さ(m) pre/post=t の前後に撮る tick 数 step=撮る間隔(tick) q=画質(0 低・1 中・2 高)
 //   w/h=1コマの大きさ cols=横に並べる数 fps=描画の回数（既定 30） lead=先のコマをどこまで渡すか（tick。既定 8）
+//   pk=1: 短い試合（half 2・PK あり）で試合を作る。PK戦の場面を撮る（種1: PK戦は t=7526 から。1本目 t=7794 キッカー9）
 //   perf=1: 中継カメラで dur 秒を描き、1コマの計算時間（view.update から gl.finish まで。中央値・95%）と描画回数を測る
 //   airchk=1: 描かずに（noRender）dur 秒を流し、空中の球の動き（render/airplay.js の姿勢 air）ごとに、触る時刻の「頭（胸）と描画の球の距離」と
 //     姿勢の間の最も近い距離を役（hit・duel・trap・rival）ごとにまとめる（触った選手は届く・競った相手は届かない・頭の中を球が通らない）
@@ -29,14 +30,14 @@
 const qs = new URLSearchParams(location.search), num = (k, d) => (qs.has(k) ? +qs.get(k) : d);
 const seed = num('seed', 1), T0 = num('t', 2000), who = num('who', 0), pre = num('pre', 20), post = num('post', 20), step = Math.max(1, num('step', 2));
 const q = num('q', 1), W = num('w', 320), H = num('h', 240), cols = num('cols', 6), fps = num('fps', 30), lead = num('lead', 8), warm = num('warm', 60);
-const camMode = qs.get('cam') || 'side', dist = num('dist', 6), ch = num('ch', 1.7), perf = qs.get('perf') === '1', dur = num('dur', 30), airchk = qs.get('airchk') === '1';
+const camMode = qs.get('cam') || 'side', dist = num('dist', 6), ch = num('ch', 1.7), perf = qs.get('perf') === '1', dur = num('dur', 30), airchk = qs.get('airchk') === '1', gbchk = qs.get('gbchk') === '1';
 const info = document.getElementById('info');
 const [{ createMatch, stepMatch, frameLite }, { sampleInput }, { createView3D }, { CAMERAS }] = await Promise.all([
   import('../engine/match.js'), import('../engine/sample.js'), import('../render/view3d.js'), import('../render/theme3d.js')]);
 
 // 試合を進めて、必要な区間のコマを持つ（frameLite＝試合画面の3Dと同じ形）
-const tStart = Math.max(1, T0 - pre - warm), tEnd = perf || airchk ? T0 + dur * 20 + lead + 4 : T0 + post + lead + 4;
-const m = createMatch(sampleInput(seed, {})), F = new Map();
+const tStart = Math.max(1, T0 - pre - warm), tEnd = perf || airchk || gbchk ? T0 + dur * 20 + lead + 4 : T0 + post + lead + 4;
+const m = createMatch(sampleInput(seed, qs.get('pk') === '1' ? { rules: { half: 2, et: 0, pk: true, ko: true, subs: 5, subTimes: 3 } } : {})), F = new Map(); // pk=1: 短い試合で同点→PK戦（B46/B48 の確認用）
 const t00 = performance.now();
 while (m.t < tEnd && stepMatch(m)) if (m.t >= tStart - 2) { const f = frameLite(m); F.set(f.t, f); }
 const engMs = performance.now() - t00;
@@ -76,7 +77,11 @@ function tickOnce() { // 1回描く。描いた tick（表示は先読みのた�
   return ms;
 }
 
-if (airchk) {
+if (gbchk) { // gbchk=1: t から dur 秒、ゴールの球（view.goalBallInfo）の位置を毎コマ記録する（B46: ゴール後にライン上で止まらない・ネットへ入る）
+  const rec = []; while (Tn < T0) tickOnce();
+  while (Tn < T0 + dur * 20) { tickOnce(); const g = view.goalBallInfo(); rec.push(g ? [+(Tn - T0).toFixed(1), +g.x.toFixed(2), +g.z.toFixed(2), +g.h.toFixed(2), g.hit] : null); }
+  const r = { seed, t: T0, rec }; info.textContent = 'gbchk'; window.__done = { info: r };
+} else if (airchk) {
   const seen = new Map(), t0 = performance.now();
   while (Tn < T0) tickOnce();
   while (Tn < T0 + dur * 20) {

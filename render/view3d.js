@@ -647,6 +647,16 @@ export function createView3D(canvas, opt = {}) {
         else { p.body.rotation.z += 0.38 * a; p.root.position.y += 0.06 * a; p.armL.rotation.x = 0.9 * a; p.armR.rotation.x = -0.9 * a; p.kneeL.rotation.z -= 0.2 * a; p.kneeR.rotation.z -= 0.2 * a; }
       }
     }
+    // 止まっているときのしぐさ（見た目だけ）: 呼吸・重心の揺れ・ときどき手を腰に。位相と周期は選手ごとにずらす（全員が同じ周期で動かない）。止まって 0.8秒かけて出し、動き出すと 0.3秒で消す。毎フレームは sin を 3つ・選手が止まっている間だけ
+    const still = !p.pose && spd < 0.3 && p.look && !p.kick && !p.downMotion;
+    p.idle = clamp((p.idle || 0) + (still ? sdt * g : -sdt * g * 3), 0, 4);
+    if (p.idle > 0.03) {
+      const w = clamp(p.idle / 0.8, 0, 1), sd = p.look.seed, ph = (sd % 97) * 0.37, ib = Math.sin(TAU * (0.22 + (sd % 7) * 0.012) * time + ph), isw = Math.sin(TAU * (0.085 + (sd % 5) * 0.011) * time + ph * 1.7);
+      p.chest.rotation.z -= 0.03 * w * ib; p.armL.rotation.x += 0.03 * w * ib; p.armR.rotation.x -= 0.03 * w * ib; // 呼吸: 胸が上下に起き、肩が少し動く
+      p.body.position.z += 0.028 * w * isw; p.body.rotation.x += 0.035 * w * isw; // 重心を左右へ移す（足は接地のまま）
+      const hip = clamp((Math.sin(TAU * 0.055 * time + ph * 2.3) - 0.3) * 2.5, 0, 1) * clamp((p.idle - 2) / 1.5, 0, 1); // 長く止まったときだけ、ときどき片手を腰へ
+      if (hip > 0.01) { const R = sd & 2, ar = R ? p.armR : p.armL, el = R ? p.elbR : p.elbL; ar.rotation.z += (0.35 - ar.rotation.z) * hip; el.rotation.z += (1.2 - el.rotation.z) * hip; }
+    }
     if (cardUp) { p.armR.rotation.z = 3.0; p.elbR.rotation.z = 0; } // 審判がカードを掲げる・オフサイドの合図で腕を上げる
   }
 

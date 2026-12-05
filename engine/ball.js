@@ -6,6 +6,10 @@ const C_AIR = 0.0135; // 空気抵抗の係数 (1/m)。加速度 = -C·|v|·v
 const K_ROLL = 0.5; // 転がり抵抗 (1/s)。芝の上を20m/sで転がすと約40mで止まる
 const E_BOUNCE = 0.6; // バウンドの反発
 const BOUNCE_H = 0.75; // バウンドのとき水平の速さが残る割合（芝との摩擦。v19: 0.9→0.75）
+// 回転（E3-a）。マグヌス効果: 加速度 = K_MG × (ω × v)。ω = 横回転 ws（鉛直軸）＋ 縦回転 wt（水平で進行方向に直角な軸。+ = トップスピン＝下へ落ちる）。
+// K_MG = ρ·A·r / (2m) ≒ 0.0058（空気 1.2・ボール半径 0.11m・質量 0.43kg）。秒速 25m・回転 60rad/s（約10回転/秒）で横 約 8.7m/s²（1秒で 約4m 曲がる）。
+// 回転は空中で K_SPIN_DEC（1/s）ずつ減る。地面に着く（バウンド）と SPIN_BOUNCE 倍・転がり出したら 0。回転が 0 の球は従来と同じ計算（このブロックを通らない）
+export const K_MG = 0.0058, K_SPIN_DEC = 0.15, SPIN_BOUNCE = 0.5;
 const SUB = 4; // 1tickを何分割して積分するか（高速のボールが選手をすり抜けないように）
 // ゴールの枠（v55 B8）: 2本のポストとクロスバーを、半径 POST_RAD の棒として、ボールの中心との距離が BALL_R + POST_RAD 以下で当たる（連続で調べる＝速いシュートがすり抜けない）。
 // 当たると、枠の法線方向は POST_E 倍で跳ね返り、接線方向は POST_T 倍に落ちる。GOAL_HW・GOAL_H はゴールの内側の幅・高さ（ポストの内面）なので、棒の中心はその外側 POST_RAD。
@@ -33,6 +37,7 @@ const DEAD_BX = 5, DEAD_BY = 3;
 // post が 1 のとき、ゴールの枠（ポスト・バー）に当たって跳ね返る（v55）。hits（Int32Array(2) 任意）には当たった数を足す [0]=ポスト [1]=バー（計測用。状態ではない）
 export function stepBall(F, o, h, dead = false, post = false, hits = null) {
   let x = F[o], y = F[o + 1], z = F[o + 2], vx = F[o + 3], vy = F[o + 4], vz = F[o + 5];
+  let ws = F[o + 8] || 0, wt = F[o + 9] || 0; // 回転（短い作業用の配列では 0）
   const dt = h / SUB;
   let ev = BALL_EV.NONE;
   for (let s = 0; s < SUB; s++) {
@@ -40,7 +45,7 @@ export function stepBall(F, o, h, dead = false, post = false, hits = null) {
     if (z <= BALL_R + 1e-9 && vz <= 0) {
       // 地面を転がる
       const f = 1 - K_ROLL * dt;
-      vx *= f; vy *= f; vz = 0; z = BALL_R;
+      vx *= f; vy *= f; vz = 0; z = BALL_R; ws = 0; wt = 0;
       if (vx * vx + vy * vy < 0.0004) { vx = 0; vy = 0; }
     } else {
       // 空中
@@ -48,6 +53,12 @@ export function stepBall(F, o, h, dead = false, post = false, hits = null) {
       vx -= k * vx * dt;
       vy -= k * vy * dt;
       vz -= (G + k * vz) * dt;
+      if (ws !== 0 || wt !== 0) { // マグヌス: a = K_MG·(ws·(−vy, vx, 0) + wt·(vx·vz, vy·vz, −vh²)/vh)
+        const vh2 = vx * vx + vy * vy, vh = Math.sqrt(vh2);
+        const ax = -K_MG * ws * vy, ay = K_MG * ws * vx; // 横回転（速度の左向き）
+        if (vh > 1e-6) { const q = K_MG * wt / vh; vx += (ax + q * vx * vz) * dt; vy += (ay + q * vy * vz) * dt; vz -= K_MG * wt * vh * dt; } else { vx += ax * dt; vy += ay * dt; }
+        const dec = 1 - K_SPIN_DEC * dt; ws *= dec; wt *= dec;
+      }
     }
     x += vx * dt; y += vy * dt; z += vz * dt;
     if (post && !dead && (x > HL - 0.5 || x < -HL + 0.5) && z < BAR_Z + 0.3 && (y < POST_Y + 0.3 && y > -POST_Y - 0.3)) {
@@ -78,7 +89,7 @@ export function stepBall(F, o, h, dead = false, post = false, hits = null) {
       if (vz < 0) {
         vz = -vz * E_BOUNCE;
         if (vz < 0.8) vz = 0;
-        vx *= BOUNCE_H; vy *= BOUNCE_H;
+        vx *= BOUNCE_H; vy *= BOUNCE_H; ws *= SPIN_BOUNCE; wt *= SPIN_BOUNCE;
       }
     }
     if (dead) {
@@ -98,5 +109,6 @@ export function stepBall(F, o, h, dead = false, post = false, hits = null) {
     if (y > HW || y < -HW) { ev = y > 0 ? BALL_EV.OUT_PY : BALL_EV.OUT_NY; break; }
   }
   F[o] = x; F[o + 1] = y; F[o + 2] = z; F[o + 3] = vx; F[o + 4] = vy; F[o + 5] = vz;
+  if (F.length > o + 9) { F[o + 8] = ws; F[o + 9] = wt; }
   return ev;
 }

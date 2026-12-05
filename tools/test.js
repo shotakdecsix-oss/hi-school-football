@@ -137,6 +137,26 @@ await test('rng: Stream は状態を保存・復元できる', () => {
 });
 
 // ── ボール物理 ──
+await test('ball: 回転（E3-a）— 0 は従来と同じ・横回転は曲がる・縦回転は落ちる／浮く・保存/復元・利き足の入力', () => {
+  const fly = (ws, wt, z0, vz0, T, len = 10) => { const F = new Float64Array(len); F[2] = z0; F[3] = 25; F[5] = vz0; if (len > 9) { F[8] = ws; F[9] = wt; } for (let q = 0; q < T * 60; q++) stepBall(F, 0, 1 / 60); return F; };
+  const a = fly(0, 0, 5, 3, 1), b = fly(0, 0, 5, 3, 1, 6);
+  for (let k = 0; k < 6; k++) assert.equal(a[k], b[k], '回転 0 は、回転の枠がない配列と同じ軌道（ビットまで）');
+  const L = fly(60, 0, 5, 3, 1), R = fly(-60, 0, 5, 3, 1);
+  assert.ok(L[1] > 2.5 && L[1] < 5, `横回転 +60rad/s の1秒で左へ曲がる y=${L[1]}`);
+  assert.ok(Math.abs(L[1] + R[1]) < 1e-9 && Math.abs(L[0] - R[0]) < 1e-9, '左右対称');
+  const T0 = fly(0, 0, 15, 0, 1), TS = fly(0, 60, 15, 0, 1), BS = fly(0, -60, 15, 0, 1);
+  assert.ok(T0[2] - TS[2] > 2.5, `トップスピンは余計に落ちる ${T0[2] - TS[2]}`); assert.ok(BS[2] - T0[2] > 2.5, 'バックスピンは浮く');
+  assert.ok(Math.abs(TS[1]) < 1e-9, '縦回転は横にそらさない');
+  assert.ok(L[8] > 0 && L[8] < 60, '回転は空中で少しずつ減る');
+  const G = new Float64Array(10); G[2] = BALL_R; G[3] = 5; G[8] = 40; G[9] = 20; stepBall(G, 0, 1 / 60); assert.equal(G[8] + G[9], 0, '転がり出したら回転は 0');
+  const m = createMatch(sampleInput(5, OPT)); run(m, 3000); m.F[F_B + 8] = 30; m.F[F_B + 9] = -20;
+  const snap = snapshot(m), d0 = digestMatch(m); run(m, 3200); restore(m, snap);
+  assert.equal(digestMatch(m), d0, '保存・復元で回転も戻る'); assert.equal(m.F[F_B + 8], 30);
+  const bad = (f) => assert.throws(() => { const i = sampleInput(5, OPT); f(i.teams[0].players[0]); createMatch(i); });
+  bad((p) => { p.foot = 2; }); bad((p) => { p.weak = 1.5; }); bad((p) => { p.weak = -0.1; });
+  const ok = sampleInput(5, OPT); ok.teams[0].players[3].foot = -1; ok.teams[0].players[3].weak = 0.4; const mm = createMatch(ok); assert.equal(mm.foot[3], -1); assert.equal(mm.weakF[3], 0.4); assert.equal(mm.foot[4], 0);
+});
+
 await test('ball: 転がり・バウンド・ゴール判定', () => {
   const F = new Float64Array(8);
   F[0] = -45; F[2] = 0.11; F[3] = 20;

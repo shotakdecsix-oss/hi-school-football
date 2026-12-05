@@ -56,6 +56,7 @@ const B37_V0 = 0.5, B37_PW = 0.15, B37_PR = 0.5;
 export function predictBall(m) {
   const { F, N, px, py, vx, vy, vmax, acc, ab, team, bpx, bpy, bpz, bpb, icT, icX, icY } = m;
   for (let q = 0; q < 6; q++) bpb[q] = F[F_B + q];
+  bpb[8] = F[F_B + 8]; bpb[9] = F[F_B + 9]; // 回転（実行と同じ式で予測する）
   bpx[0] = F[F_B]; bpy[0] = F[F_B + 1]; bpz[0] = F[F_B + 2]; // s=0 はいまの位置（最短点の補間に使う）
   let s = 1;
   while (s <= PRED_N && !(bpb[2] <= BALL_R + 1e-9 && bpb[5] <= 0)) {
@@ -827,7 +828,7 @@ export function carryBall(m) {
   const { F, N, px, py, vx, vy, tx, ty, team, ab, cd, t, seed } = m, o = N[I.OWN];
   if (N[I.SETP] > 0) { // 再開の準備中: ボールは置かれた位置から動かない
     F[F_B + 6] = F[F_B]; F[F_B + 7] = F[F_B + 1];
-    F[F_B] = F[F_R]; F[F_B + 1] = F[F_R + 1]; F[F_B + 2] = BALL_R; F[F_B + 3] = F[F_B + 4] = F[F_B + 5] = 0;
+    F[F_B] = F[F_R]; F[F_B + 1] = F[F_R + 1]; F[F_B + 2] = BALL_R; F[F_B + 3] = F[F_B + 4] = F[F_B + 5] = F[F_B + 8] = F[F_B + 9] = 0;
     return BALL_EV.NONE;
   }
   let dx = tx[o] - px[o], dy = ty[o] - py[o], d = Math.sqrt(dx * dx + dy * dy);

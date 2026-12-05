@@ -81,6 +81,13 @@ export function placeBench(state, selection, i, pos, eligible = () => true) {
   return next;
 }
 export function positionFactor(player, pos) { return .8 + (player.play.pos[pos] || 0) / 100; }
+// 利き足・逆足精度（E3-a の入口）: body.foot（'left'/'right'）→ -1/+1、body.weak（1〜10。無ければ入れない）→ 0〜1。エンジンは E3-b まで使わない
+export function footInput(p) {
+  const b = p.play?.body, o = {};
+  if (b?.foot === 'left') o.foot = -1; else if (b?.foot === 'right') o.foot = 1;
+  if (Number.isFinite(b?.weak)) o.weak = Math.max(0, Math.min(1, b.weak / 10));
+  return o;
+}
 export function engineAbilities(player, pos) {
   const factor = positionFactor(player, pos);
   // 上限は丸めない（調子 +20% で 20 超もそのまま渡す。エンジンは線形の実効値 effVec で受け、NaN・非決定・復元不一致が出ないことを24まで確認済み）。下限は 0。
@@ -251,7 +258,7 @@ export function prepareFriendly(state, setup) {
   const person = (id, pos) => {
     const p = state.persons[id];
     const traits = playerTraits(p), instr = normInstr(setup.instr?.[id]), fam = coh?.fam[id];
-    return { id, name: p.name.join(' '), no: p.play.no, inj:p.pers.inj, ab: engineAbilities(p, pos), ...(traits.length ? { traits } : {}), ...(instr ? { instr } : {}), ...(fam !== undefined ? { fam } : {}),
+    return { id, name: p.name.join(' '), no: p.play.no, inj:p.pers.inj, ...footInput(p), ab: engineAbilities(p, pos), ...(traits.length ? { traits } : {}), ...(instr ? { instr } : {}), ...(fam !== undefined ? { fam } : {}),
       // 控えをどの位置へ投入しても、その位置の適性を反映できる。元の能力は保存状態で不変。
       bySlot: positions.map(pos => engineAbilities(p, pos)), pos: { ...p.play.pos } };
   };

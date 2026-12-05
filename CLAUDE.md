@@ -59,6 +59,7 @@ engine/（試合エンジン・純粋JS）/ sim/（週進行など）/ data/ / u
 - `node sim/test/run.js`: 結果が変わる版では `npm test` のあとに必ず通す。sim の試験は特定のシードで退場・負傷が起きることに頼らない（`seedSearch.js` の `seedWhere`）。版の違う試合記録は再生しない。
 - PR では GitHub Actions が quick と sim を回す（`.github/workflows/test.yml`。`main` への push と文書だけの変更は対象外。変更が `ui/`・`sim/`・HTML・PWA・文書だけなら quick は省いて sim のみ）。Chrome の通し試験は手動（Actions の `browser` → Run workflow。`tools/browserflow.mjs`・`sim/test/flow.js`）。**フルは回さないので、手元の `npm test` は省かない。**
 - `node tools/freeze.js 40`: 動きを変えたら回す（20秒超の固まり 0）。
+- `npm run style` の既定は n=24。判定は n=96 で行う（n=24 の外れは誤差が大きい）。
 - 標準が動く修正のあと指示のテストが落ちたら、閾値を直す前に 40試合ほどで本当の効きを測る（10試合の標準誤差が約5pt の指標がある）。
 
 ### 合格の目安（結果が変わる版）

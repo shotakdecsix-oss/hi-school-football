@@ -1,4 +1,5 @@
 // 試合画面の3D表示（render/view3d.js を試合画面に載せる部品）。3D一式は、3Dに切り替えたときに初めて読み込む。
+import { initialCamera, autoCamera } from './camDefault.js';
 import {html,useState,useEffect,useMemo,useRef} from './vendor/preact-htm.js';
 import { sampleFrames } from '../render/motion.js';
 import { hashStr } from '../engine/core/rng.js';
@@ -74,14 +75,14 @@ function lineups(input, players, persons, events) {
 
 // frame = 試合画面が受け取った最新のコマ。trail = その手前までの途中のコマ（早送りでもなめらかに見せる）。
 // 届いたコマを、次の返事が来るまでの時間（実測の平均）をかけて順に再生する。
-export function Pitch3D({ frame, trail, events, cues, colors, venue, matchDay, matchId, players, input, persons, onReplay, onBlankTap, attack, attackArrow, hero, transient = false }) {
+export function Pitch3D({ frame, trail, events, cues, colors, venue, matchDay, matchId, players, input, persons, onReplay, onBlankTap, attack, attackArrow, hero, transient = false, defaultCam, followTarget = -1 }) {
   const box = useRef(null), api = useRef(null);
   const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
-  const [cam, setCam] = usePreference('match.cam','tv',{persist:!transient,legacy:'fb3d:cam',valid:v=>['auto','tv','high','low','goal','diag','full','coach','player','chase'].includes(v)}), [q, setQ] = usePreference('match.q',1,{persist:!transient,legacy:'fb3d:q',parse:Number,valid:v=>Number.isInteger(v)&&v>=0&&v<=2});
+  const [cam, setCam] = usePreference(defaultCam?'success.cam':'match.cam','tv',{persist:!transient,legacy:defaultCam?undefined:'fb3d:cam',valid:v=>['auto','tv','high','low','goal','diag','full','coach','player','chase'].includes(v)}), [q, setQ] = usePreference('match.q',1,{persist:!transient,legacy:'fb3d:q',parse:Number,valid:v=>Number.isInteger(v)&&v>=0&&v<=2});
   const [fps, setFps] = usePreference('match.fps',30,{persist:!transient,valid:v=>v===30||v===60});
   const fpsRef = useRef(fps);
   fpsRef.current = fps;
-  const camRef = useRef(cam), cb = useRef(onReplay), [rp, setRp] = useState(false), [goal, setGoal] = useState(false);
+  const camRef = useRef(initialCamera(cam, defaultCam, followTarget)), userChose = useRef(false), cb = useRef(onReplay), [rp, setRp] = useState(false), [goal, setGoal] = useState(false);
   cb.current = onReplay; // 親の関数は描画のたびに替わるので、最新のものを ref から呼ぶ
   useEffect(() => { api.current?.setEvents(events); }, [events, frame]); // エンジンのイベント記録を動き・自動カメラへ
   useEffect(() => { if (cues && cues.length) api.current?.addCues(cues); }, [cues]); // 選手の吹き出し（エンジンの演出キュー）
@@ -118,6 +119,13 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, matchDay, m
   useEffect(() => { api.current?.setBubbleLevel(bl); }, [bl, opts]); // 吹き出しの量
   useEffect(() => { api.current?.setSweat(sw); }, [sw, opts]); // 汗（体力の消耗）
   useEffect(() => { api.current?.setAttack(attack); }, [attack, opts]); // 自校の攻める向き
+  // 既定のカメラ（サクセス: 自選手追従）。観客が自分で選んだら以後は触らない。追従先が出場していない間は従来の既定
+  useEffect(() => {
+    if (!defaultCam || userChose.current || !opts) return;
+    const a = autoCamera(defaultCam, followTarget);
+    if (camRef.current !== a.cam) changeCamera(a.cam);
+    if (a.target >= 0) selectTarget(a.target);
+  }, [followTarget, opts]);
   useEffect(() => { api.current?.setHero(hero ?? -1); }, [hero, opts]); // 目印を付ける選手（指定が無ければ出さない）
   useEffect(() => { if (venue) api.current?.setVenue(venue); }, [venue, opts]); // 会場（設備・大会で決まる。無ければ既定の芝）
   useEffect(() => { api.current?.setSky(sky); }, [sky, opts]);
@@ -162,7 +170,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, matchDay, m
       try {
         const [{ createView3D }, { CAMERAS, QUALITY }] = await Promise.all([import('../render/view3d.js'), import('../render/theme3d.js')]);
         if (dead) return;
-        view = createView3D(cv, { quality: q, camera: camRef.current, kits: kits.current, sky: skyRef.current, lineups: roster.current.list, tick: feed.current.last.t, pickCameraTargetOnly: true, onPlayerTap: () => { pickAt.current = performance.now(); }, onPick: selectTarget, onGoal: () => setGoal(true), onReplay: on => { setRp(on); cb.current?.(on); }, onLost: () => setErr('3Dの描画が中断されました。復帰を待っています（戻らなければ2Dに切り替えてください）'), onRestored: () => setErr('') });
+        view = createView3D(cv, { quality: q, camera: camRef.current, kits: kits.current, sky: skyRef.current, lineups: roster.current.list, tick: feed.current.last.t, pickCameraTargetOnly: true, onPlayerTap: () => { pickAt.current = performance.now(); }, onPick: i => { userChose.current = true; selectTarget(i); }, onGoal: () => setGoal(true), onReplay: on => { setRp(on); cb.current?.(on); }, onLost: () => setErr('3Dの描画が中断されました。復帰を待っています（戻らなければ2Dに切り替えてください）'), onRestored: () => setErr('') });
         view.setSelected(targets.current[camRef.current] ?? -1);
         api.current = view; window.view3d = view; // 確認用
         setOpts({ cams: CAMERAS.map(c => [c.id, c.name]), quals: QUALITY.map(x => x.name) });
@@ -201,12 +209,12 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, matchDay, m
   const who = i => { const p = players?.[Math.floor(i / 11)]?.[i % 11]; return p ? `${i < 11 ? '自校' : '相手'} ${p.no} ${p.name}` : `${i}`; };
   return html`<div class="pitch3d" ref=${box}></div>
     <div class="pitch3d-tools">${opts ? html`
-      <select aria-label="カメラ" value=${cam} onChange=${e => changeCamera(e.currentTarget.value)}>${opts.cams.map(([id, name]) => html`<option value=${id}>${name}</option>`)}</select>
-      ${cam === 'player' && !rp ? html`<select aria-label="目線の選手" value=${sel} onChange=${e => selectTarget(+e.currentTarget.value)}>
+      <select aria-label="カメラ" value=${cam} onChange=${e => { userChose.current = true; changeCamera(e.currentTarget.value); }}>${opts.cams.map(([id, name]) => html`<option value=${id}>${name}</option>`)}</select>
+      ${cam === 'player' && !rp ? html`<select aria-label="目線の選手" value=${sel} onChange=${e => { userChose.current = true; selectTarget(+e.currentTarget.value); }}>
         <option value="-1">ボール保持者</option>
         ${players?.flatMap((team, side) => team.map((p, slot) => p ? html`<option value=${side * 11 + slot}>${who(side * 11 + slot)}</option>` : null))}
       </select>` : null}
-      ${cam === 'chase' && sel >= 0 && !rp ? html`<button aria-label="追従を解除" onClick=${() => selectTarget(-1)}>追従: ${who(sel)} ✕</button>` : null}
+      ${cam === 'chase' && sel >= 0 && !rp ? html`<button aria-label="追従を解除" onClick=${() => { userChose.current = true; selectTarget(-1); }}>追従: ${who(sel)} ✕</button>` : null}
       <button aria-expanded=${panel} aria-controls="pitch3d-panel" onClick=${() => setPanel(v => !v)}>⚙ 表示設定</button>
       ${rp ? html`<button onClick=${() => api.current?.stopReplay()}>リプレイ中 ▶| スキップ</button>` : goal ? html`<button onClick=${() => api.current?.startReplay()}>⏪ ゴールをもう一度</button>` : null}` : null}</div>
     ${opts && panel ? html`<div class="pitch3d-panel" id="pitch3d-panel" role="group" aria-label="表示設定">

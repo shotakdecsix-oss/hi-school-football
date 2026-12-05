@@ -1,6 +1,7 @@
 // サクセス段階2 Y5: 年度またぎの自動試算（設計 docs/設計/サクセス年度またぎ.md §8 の5項目）。
 //   node tools/successYears.js [--careers 40] [--from 1] [--workers 2] [--offer top|low] [--position FW] [--json 出力先]
 //   --transfer decline|up|all: 移籍オファーへの答え方（既定 decline = オファーを入れる前と同じ進み方。up = 上・飛び級だけ受ける。all = 来たら最初のを受ける）
+//   --talk off|mix|best|skip: 面談への答え方（段階4-b。既定 off = 面談を入れる前と同じ進み方。mix = 届いた話題の応じ方を順にまわす。best = 課題（challenge）があれば課題、なければ最初。skip = いつも「あとで」）
 //   node tools/successYears.js --engine [--careers 2] [--years 3] ...   … 実エンジンの数年版（件数を絞る。1季 約3分）
 // 簡易版（既定）: 試合は仮の結果（エンジンなし）。起用・怪我・練習・成長・年度更新・キャンプは本物の式。1季ずつ年度更新まで、引退まで回す。
 //   仮の結果: 採点 6.4 + 0.04×(主人公の総合力 − クラブの強さ) ± 1・要求/シーズン要求の達成 各50%・練習の成果 0〜2。ベンチは50%で終盤15分出る。
@@ -9,7 +10,7 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { writeFileSync } from 'node:fs';
 import { newSuccess, joinClub, beginOffers, startCamp, advanceWeek, advanceYear, setTraining, setCampFocus, advanceCamp,
-  prepareMatch, prepareSubMatch, prepareCampMatch, runMatch, clubStrength, ownIndex, cupFixture, acceptTransfer, declineTransfers } from '../sim/success/state.js';
+  prepareMatch, prepareSubMatch, prepareCampMatch, runMatch, clubStrength, ownIndex, cupFixture, acceptTransfer, declineTransfers, talkOffer, answerTalk } from '../sim/success/state.js';
 import { simpleScore, standings } from '../sim/success/league.js';
 import { overall } from '../sim/success/player.js';
 import { REQUESTS, ROLES, ROUNDS, THRESH, CLUB_CENTER, SUB_EVAL, CAMP_FOCUS, PROMOTION } from '../sim/success/consts.js';
@@ -78,7 +79,7 @@ function stubWeek(state) {
 
 // ── 1キャリア ──
 const SUB_CRASH = { n: 0 };
-let OPTIONS = {}, MODE = 'stub', OFFER = 'top', YEARS = 40, TRANSFER_POLICY = 'decline';
+let OPTIONS = {}, MODE = 'stub', OFFER = 'top', YEARS = 40, TRANSFER_POLICY = 'decline', TALK_POLICY = 'off';
 const pickOffer = (s) => (OFFER === 'low' ? s.offers.at(-1) : s.offers[0]).id;
 const worldMean = (world) => [1, 2, 3].map((l) => r1(mean(world[l].map((c) => c.strength))));
 
@@ -102,6 +103,14 @@ function playSeason(s, row, scenes) {
     s = setTraining(s, { scene: scenes[Math.floor(r / WEEKS_PER_SCENE) % scenes.length] });
     const before = s.hero.eval, out = MODE === 'stub' ? stubWeek(s) : advanceWeek(s), m = out.state.matches.at(-1), subMin = out.sub?.hero.min ?? 0;
     s = out.state;
+    const evalWeek = s.hero.eval; // 週の更新の直後の評価（面談の効きを足す前。サブ組の評価の上限の判定はこちらで見る）
+    if (TALK_POLICY !== 'off') { // 面談（段階4-b）: 節の合間に届いた話に、方針どおり答える（off のときは何も記録しない = 旧版と同じ進み方）
+      const offer = talkOffer(s);
+      if (offer) {
+        const picks = offer.choices.filter((c) => c !== 'later'), n = s.hero.talk?.log.length ?? 0;
+        s = answerTalk(s, TALK_POLICY === 'skip' ? 'later' : TALK_POLICY === 'best' ? (picks.includes('challenge') ? 'challenge' : picks[0]) : picks[n % picks.length]).state;
+      }
+    }
     const status = m.hero.status;
     if (out.cup) { w.cupGames++; if (out.cup.hero.min > 0) w.cupApps++; w.cupMin += out.cup.hero.min; }
     if (m.hero.min > 0 || subMin > 0) w.apps++;
@@ -110,13 +119,13 @@ function playSeason(s, row, scenes) {
     if (status === 'injured') w.injured++;
     if (status === 'out') w.out++;
     if (out.sub) w.sub++;
-    if (out.sub && m.hero.min === 0) { w.subOnly++; if (s.hero.eval > Math.max(before, base + SUB_EVAL.cap)) w.capBreak++; }
+    if (out.sub && m.hero.min === 0) { w.subOnly++; if (evalWeek > Math.max(before, base + SUB_EVAL.cap)) w.capBreak++; }
     if (s.hero.eval <= LOW_EVAL) w.low++;
     w.eval += s.hero.eval; w.min += m.hero.min + subMin;
     if (m.report?.rating != null) w.rating.push(m.report.rating);
   }
   Object.assign(row, { cupGames: w.cupGames, cupApps: w.cupApps, cupMin: w.cupMin, apps: w.apps, mainApps: w.main, starts: w.start, subGames: w.sub, subOnly: w.subOnly, injuredWeeks: w.injured, outWeeks: w.out, lowWeeks: w.low,
-    capBreak: w.capBreak, subCrash: SUB_CRASH.n, evalMean: r1(w.eval / ROUNDS), evalEnd: s.hero.eval, rating: w.rating.length ? mean(w.rating) : null, ms: Date.now() - t0 });
+    talks: (s.hero.talk?.log ?? []).filter((e) => e[0] === s.season).map((e) => e[2] + ':' + e[3]), capBreak: w.capBreak, subCrash: SUB_CRASH.n, evalMean: r1(w.eval / ROUNDS), evalEnd: s.hero.eval, rating: w.rating.length ? mean(w.rating) : null, ms: Date.now() - t0 });
   return s;
 }
 function career(seed) {
@@ -151,7 +160,7 @@ function career(seed) {
 }
 
 if (!isMainThread) {
-  ({ OPTIONS, MODE, OFFER, YEARS, TRANSFER_POLICY } = workerData.cfg);
+  ({ OPTIONS, MODE, OFFER, YEARS, TRANSFER_POLICY, TALK_POLICY } = workerData.cfg);
   applySets(workerData.sets); // ワーカーは親のコマンド引数を持たないので、差し替えは workerData で渡す
   for (const seed of workerData.seeds) {
     const t0 = Date.now();
@@ -164,7 +173,7 @@ if (!isMainThread) {
 const arg = (name, d) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? d : process.argv[i + 1]; };
 const flag = (name) => process.argv.includes(`--${name}`);
 const engine = flag('engine'), careersN = Number(arg('careers', engine ? 2 : 40)), from = Number(arg('from', 1)), workers = Number(arg('workers', 2));
-const cfg = { OPTIONS: arg('position', null) ? { position: arg('position') } : {}, MODE: engine ? 'engine' : 'stub', OFFER: arg('offer', 'top'), YEARS: Number(arg('years', engine ? 3 : 40)), TRANSFER_POLICY: arg('transfer', 'decline') };
+const cfg = { OPTIONS: arg('position', null) ? { position: arg('position') } : {}, MODE: engine ? 'engine' : 'stub', OFFER: arg('offer', 'top'), YEARS: Number(arg('years', engine ? 3 : 40)), TRANSFER_POLICY: arg('transfer', 'decline'), TALK_POLICY: arg('talk', 'off') };
 const seeds = Array.from({ length: careersN }, (_, i) => from + i), queues = Array.from({ length: workers }, () => []);
 seeds.forEach((sd, i) => queues[i % workers].push(sd));
 const t0 = Date.now(), results = [], errors = [];
@@ -276,6 +285,15 @@ if (engine) console.log(`1季あたり ${fmt(mean(rowsAll.map((r) => r.ms)) / 10
   console.log(`  種類別（その種類を含む季）: ${kinds.map((k) => `${k} ${per(k)}`).join(' ・ ')} ／ 1人でも飛び級のオファーが来たキャリア ${count((c) => c.rows.some((r) => r.offers?.includes('jump')))}/${n}`);
   console.log(`  移籍した回数: 計 ${moved.length}・1キャリアあたり ${fmt(mean(moves), 2)}（同 ${mk('same')}・上 ${mk('up')}・飛び級 ${mk('jump')}）／ 飛び級した割合 ${fmt(100 * jumpCareers / n)}%（${jumpCareers}/${n}。目安 100 キャリアに数件）`);
   out.items.transfer = { policy: cfg.TRANSFER_POLICY, offerSeasons: withOffer.length, seasons: years.length, perCareer: mean(offerCareers), moved: moved.length, movesPerCareer: mean(moves), jumpCareers, careers: n, byKind: Object.fromEntries(kinds.map((k) => [k, per(k)])) };
+}
+// ⑦ 面談（段階4-b。目安: 年に数回・多すぎない。off のときは出ない）
+{
+  const talks = rowsAll.map((r) => r.talks ?? []), per = talks.map((t) => t.length), topics = {}, choices = {};
+  for (const t of talks.flat()) { const [topic, choice] = t.split(':'); topics[topic] = (topics[topic] ?? 0) + 1; choices[choice] = (choices[choice] ?? 0) + 1; }
+  const ok = { few: cfg.TALK_POLICY === 'off' || mean(per) <= CONSTS.TALK.perSeason, cap: Math.max(0, ...per) <= CONSTS.TALK.perSeason };
+  console.log(`\n[⑦ 面談]（方針: ${cfg.TALK_POLICY}。簡易版は試合の得点・アシストを持たないので「goal」の話題は出ない）`);
+  console.log(`  1季あたり ${fmt(mean(per), 2)} 回（最大 ${Math.max(0, ...per)}・上限 ${CONSTS.TALK.perSeason}）${verdict(ok.few && ok.cap)} ／ 話題別: ${Object.entries(topics).map(([k, v]) => `${k} ${v}`).join(' ・ ') || 'なし'} ／ 応じ方別: ${Object.entries(choices).map(([k, v]) => `${k} ${v}`).join(' ・ ') || 'なし'}`);
+  out.items.talk = { policy: cfg.TALK_POLICY, perSeason: mean(per), topics, choices, ok };
 }
 const cupG = rowsAll.reduce((n, r) => n + (r.cupGames ?? 0), 0), cupA = rowsAll.reduce((n, r) => n + (r.cupApps ?? 0), 0);
 console.log(`カップ戦 ${fmt(cupG / seasonsN, 2)} 試合/季・主人公の出場 ${fmt(cupA / seasonsN, 2)} 試合/季`);

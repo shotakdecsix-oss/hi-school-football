@@ -23,6 +23,7 @@ import {ACTIONS} from './clubActivities.js';
 import {validTraits,validTraitProgress,validTraitGains} from './traits.js';
 import {validFinance} from './finance.js';
 import {validEquipment} from './equipment.js';
+import {validVendorVisit} from './vendorVisit.js';
 import {isConversionPosition,validConversion,validConversionInteraction,validConversionUsage,validPositionChanges} from './conversion.js';
 import {TALK,TALK_TOPICS,allowedChoice} from './talk.js';
 const validCampGains = (g, s) => g === undefined || object(g) && Object.entries(g).every(([id, list]) => s.persons[id] && Array.isArray(list) &&
@@ -198,6 +199,7 @@ export function checkState(s) {
   for (const item of s.inbox) {
     if (!object(item) || !Number.isSafeInteger(item.day) || item.day < 0 || typeof item.need !== 'boolean' || typeof item.done !== 'boolean') errors.push('通知が不正です');
     if(item?.kind==='yearEvent'&&!validYearEvent(item))errors.push('年度のお知らせが不正です');
+    if(item?.kind==='vendor'&&!validVendorVisit(item))errors.push('業者のお知らせが不正です');
     if(['generation','retirement'].includes(item?.kind)&&!validGenerationNotice(item,s))errors.push('世代交代の報告が不正です');
     if(item?.kind==='talk'){
       const p=item.params;

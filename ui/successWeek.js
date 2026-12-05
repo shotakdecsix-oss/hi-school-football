@@ -15,7 +15,7 @@ import { roleAbilityKeys } from '../sim/players.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Instructions } from './successMatch.js';
 import { Portrait } from './portrait.js';
-import { REQUEST_TEXT, FRUIT_TEXT, FORM_NAMES, STATUS_NAMES, POSITION_NAMES, ability, signed } from './successText.js';
+import { REQUEST_TEXT, FRUIT_TEXT, FORM_NAMES, STATUS_NAMES, POSITION_NAMES, ability, signed, traitCount, traitFull } from './successText.js';
 
 export const Meter = ({ value, max = 100, label, text }) => html`<div class="sx-meter"><span>${label}</span>
   <i role="meter" aria-label=${label} aria-valuenow=${value} aria-valuemin="0" aria-valuemax=${max}><b style=${{ width: `${Math.round(100 * value / max)}%` }}></b></i><span>${text ?? value}</span></div>`;
@@ -35,17 +35,17 @@ function Status({ state }) {
     <${Meter} label="疲労" value=${cond.fatigue}/>
     <p>調子：${FORM_NAMES[cond.form]}${out ? html` ・ <b class="sx-warn">${INJURIES[cond.injury.kind].name}で離脱中（あと${cond.injury.until - state.clock.day}日）</b>` : null}</p>
     <p>意識：${hero.focus ? `${SCENES[hero.focus.scene].name}（残り${hero.focus.weeks}週）` : 'なし'}</p>
-    <p>習得した特性：${hero.play.traits.map((id) => SCENES[id].name).join('・') || 'なし'}</p>
-    ${gauges.map(([id, n]) => html`<${Meter} label=${SCENES[id].name} value=${n} max=${GAUGE_MAX} text=${`${n}/${GAUGE_MAX}`}/>`)}</section>`;
+    <p>${traitCount(hero)}：${hero.play.traits.map((id) => SCENES[id].name).join('・') || 'なし'}</p>
+    ${traitFull(hero) ? null : gauges.map(([id, n]) => html`<${Meter} label=${SCENES[id].name} value=${n} max=${GAUGE_MAX} text=${`${n}/${GAUGE_MAX}`}/>`)}</section>`;
 }
 // 今週の選択: ①練習（場面と強度）②試合指示（個人指示。試合前画面と同じ部品）。保存は増やさず、決めた指示は試合前へ渡すだけ。
 export function Menu({ state, onNext, label = '練習して試合前へ', title = '今週の練習', withInstr = false }) {
   const [scene, setScene] = useState(state.plan?.scene ?? null), [intensity, setIntensity] = useState(state.plan?.intensity ?? 'normal');
   const [step, setStep] = useState('train'), [instr, setInstr] = useState(undefined); // instr: undefined=意識の初期値 / null=指示なし
-  const hero = state.hero, request = state.phase === 'camp' ? null : matchRequest(state);
+  const hero = state.hero, request = state.phase === 'camp' ? null : matchRequest(state), full = traitFull(hero);
   const group = (kind, title) => html`<h3>${title}</h3><div class="sx-scenes">${Object.values(SCENES).filter((s) => s.kind === kind).map((s) => html`
     <button key=${s.id} aria-pressed=${scene === s.id} onClick=${() => setScene(s.id)}>${s.name}
-      <small>${s.id === request ? '今節の要求 ' : s.id === state.manager.seasonRequest ? '年間の要求 ' : ''}${hero.play.traits.includes(s.id) ? '習得済' : hero.gauge[s.id] ? `${hero.gauge[s.id]}/${GAUGE_MAX}` : ''}</small></button>`)}</div>`;
+      <small>${s.id === request ? '今節の要求 ' : s.id === state.manager.seasonRequest ? '年間の要求 ' : ''}${hero.play.traits.includes(s.id) ? '習得済' : kind === 'trait' && full ? '上限' : hero.gauge[s.id] ? `${hero.gauge[s.id]}/${GAUGE_MAX}` : ''}</small></button>`)}</div>`;
   let preview = null, previewError = '';
   if (withInstr && step === 'instr') {
     try { preview = prepareMatch(setTraining(state, { scene: scene ?? Object.keys(SCENES)[0], intensity }), instr === undefined ? {} : { instr }); } catch (e) { previewError = e.message; }
@@ -54,7 +54,7 @@ export function Menu({ state, onNext, label = '練習して試合前へ', title 
       <button class="primary" disabled=${!scene} onClick=${() => onNext({ scene, intensity }, instr)}>${label}</button></div>`;
   return html`<section class="card"><h2>${title}</h2>
     ${withInstr ? html`<div class="sx-seg sx-steps" role="group" aria-label="今週の選択">${[['train', '① 練習'], ['instr', '② 試合指示']].map(([id, name]) => html`<button aria-pressed=${step === id} onClick=${() => setStep(id)}>${name}${id === 'instr' && instr !== undefined ? '（変更あり）' : ''}</button>`)}</div>` : null}
-    ${step === 'train' ? html`${group('trait', '特性系（積み重ねると習得）')}${group('instr', '指示系（意識の間、個人指示の初期値）')}
+    ${step === 'train' ? html`${group('trait', '特性系（積み重ねると習得）')}${full ? html`<p class="muted">${traitCount(hero)}。特性系を練習しても習得ゲージは増えません（意識と能力の成長だけ）。</p>` : null}${group('instr', '指示系（意識の間、個人指示の初期値）')}
     <div class="sx-pick">${scene ? html`<p><strong>${SCENES[scene].name}</strong>：伸びやすい能力 ${Object.entries(SCENES[scene].weights).map(([k]) => ABILITY_LABELS[k]).join('・')}</p>
       <p class="muted">練習の成果：${FRUIT_TEXT[scene]}</p>` : html`<p class="muted">場面を1つ選んでください。</p>`}</div>` :
       previewError ? html`<p class="sx-error" role="alert">${previewError}</p>` :

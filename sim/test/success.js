@@ -17,7 +17,7 @@ import { pack, unpack, serialize, deserialize, SuccessVersionError } from '../su
 import { createSuccessStore, DB_NAME } from '../success/store.js';
 import { exportSuccess, exportName, readSuccessFile, summarize } from '../success/file.js';
 import { P } from '../success/rng.js';
-import { THRESH, REQUESTS, TIER, SQUAD_COUNT } from '../success/consts.js';
+import { THRESH, REQUESTS, TIER, SQUAD_COUNT, GAUGE_MAX } from '../success/consts.js';
 import { PURPOSE } from '../rng.js';
 import { createStore } from '../store.js';
 import { newGame } from '../state.js';
@@ -345,7 +345,7 @@ await test('場面メニュー17種と練習の指定・同じ状態は同じ練
   const prepared = prepareMatch(set);
   assert.throws(() => advanceWeek(setTraining(s, { scene: 'one_touch' }), { season: 1, round: 0, plan: prepared.plan, replay: { input: prepared.input } }), /練習/);
 });
-await test('意識と習得: 5週残る・ゲージ+1・10で習得・最大3・特性は4つまで', () => {
+await test('意識と習得: 5週残る・ゲージ+1・満タンで習得・最大3・特性は4つまで', () => {
   let s = healthyRun('cut_in', 1);
   assert.deepEqual([s.hero.focus, s.hero.gauge.cut_in], [{ scene: 'cut_in', weeks: 4 }, 1]);
   // 離脱中は練習できず、意識は残り週だけ減って消える。ゲージは増えない
@@ -353,7 +353,10 @@ await test('意識と習得: 5週残る・ゲージ+1・10で習得・最大3・
   hurt.hero.play.cond.injury = { kind: 'strain', until: 999 };
   for (let i = 0; i < 4; i++) hurt = quick(hurt);
   assert.deepEqual([hurt.hero.focus, hurt.hero.gauge.cut_in], [null, 1]);
-  s = healthyRun('cut_in', 10);
+  s = structuredClone(healthyRun('cut_in', 1)); // 満タンの1つ手前から練習1週（+1）で習得（満タンが大きいので、週を重ねず設定する）
+  s.hero.gauge.cut_in = GAUGE_MAX - 1;
+  assert.ok(!practiced(s).hero.play.cond.injury);
+  s = quick(s);
   assert.deepEqual(s.hero.play.traits, ['cut_in']);
   assert.equal(s.hero.gauge.cut_in, undefined);
   const full = structuredClone(s);
@@ -465,7 +468,7 @@ await test('採点と評価: 範囲・刻み・上下の向き・下限', () => 
 await test('試合後: ゲージ+2は週の更新の前・出場なしは立場の初期値へ戻るだけ・レポートと総括・保存', () => {
   let s = healthyRun('cut_in', 1);
   s = structuredClone(s);
-  s.hero.gauge = { cut_in: 7 };
+  s.hero.gauge = { cut_in: GAUGE_MAX - 3 };
   const p = prepareMatch(s), role = ROLES[s.club.role].eval;
   assert.equal(p.request.match, matchRequest(s));
   assert.notEqual(p.request.match, p.request.season);
@@ -474,7 +477,7 @@ await test('試合後: ゲージ+2は週の更新の前・出場なしは立場�
     replay: { engine: ENGINE_VERSION, check: 'quick', input: p.input, events: [] } });
   const judge = { match: { id: p.request.match, met: true }, season: { id: p.request.season, met: false }, fruits: [500], rating: 7 };
   const { state: next, report } = advanceWeek(s, result(90, judge));
-  assert.deepEqual(report.learned, ['cut_in']); // 7 + 練習1 + 成果2 = 10
+  assert.deepEqual(report.learned, ['cut_in']); // 満タン-3 + 練習1 + 成果2 = 満タン
   assert.equal(next.hero.eval, s.hero.eval + 14 + evalReturn(s.hero.eval + 14, role));
   assert.deepEqual([report.rating, report.fruits, report.request.met], [7, [500], true]);
   assert.ok(report.rank >= 1 && report.rank <= 20 && report.gains.length >= 0);

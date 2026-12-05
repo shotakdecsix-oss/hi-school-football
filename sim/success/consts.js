@@ -102,7 +102,11 @@ export const TIRED_STA = 0.68; // 先発の外野手の平均体力がこれ未�
 // ── 週ループと練習（第3回）──
 // 1週の日の並び（clock.day からの日数）: 練習・練習・休み・練習・練習・試合・休み
 export const TRAIN_DAYS = [0, 1, 3, 4], MATCH_OFFSET = 5;
-export const FOCUS_WEEKS = 5, GAUGE_MAX = 10, GAUGE_PRACTICE = 1, LEARN_MAX = 3;
+export const FOCUS_WEEKS = 5, GAUGE_PRACTICE = 1, LEARN_MAX = 3;
+// 特性の習得の難しさ（B41。2026-12-05 SHO: 3つ揃えるのに特性練習だけで約2年が目安）。ゲージの増え方（練習 GAUGE_PRACTICE・成果 GAUGE_FRUIT・キャンプ CAMP_TRAIT_GAUGE）は変えず、満タンだけを大きくした。
+// 戻すときは GAUGE_MAX=10（以前の値）。保存形式は変えない。注意: check.js はゲージが GAUGE_MAX 以下であることを検査するので、下げる前に保存済みのゲージを確認する（上げるぶんには旧データも通る）。
+// 測定: node tools/successTraitPace.js model <成果の記録> --max N（最速で3つ揃うまで 10→約0.2年／60→約1.3年／100→約2.2年）
+export const GAUGE_MAX = 100;
 export const TEAM_LOAD = 6; // チームメイトの練習の負荷（高校の MENUS の load と同じ尺度）
 // 成長の年齢の係数: [この年齢以下, 倍率]
 export const AGE_RATE = [[21, 1], [24, 0.8], [27, 0.55], [30, 0.3], [99, 0.1]];

@@ -69,7 +69,7 @@ export function combosAmong(m, seats) {
   }
   return out;
 }
-const personId = (m, i) => { const o = m.N[I.OCC + i], T = m.input.teams[m.team[i]]; return (o < 0 ? T.players[m.slot[i]] : T.bench[o]).id; };
+const personId = (m, i) => { const o = m.N[I.OCC + i], T = m.input.teams[m.team[i]]; return (o >= 0 ? T.bench[o] : T.players[o === -1 ? m.slot[i] : -2 - o]).id; };
 
 // stepMatch の最後（m.t が進んだあと）に呼ぶ
 export function extremeTick(m) {

@@ -69,7 +69,7 @@ export const I = {
   SUBO: G + 37, // 各チームの交代の機会の回数（2つ。ハーフタイム・延長前の交代は数えない）
   SUBT: G + 39, // 各チームが最後に交代した中断の PAUSET（2つ。-1 = まだ）
   BUSED: G + 41, // 各チームの、出場済みの控えの印（ビット。2つ）
-  OCC: G + 43, // 22人それぞれの、いまの出場者（-1 = 先発、0以上 = 控えの番号）
+  OCC: G + 43, // 22人それぞれの、いまの出場者（-1 = 自分の持ち場の先発、0以上 = 控えの番号、-2 以下 = 入れ替えで別の持ち場の先発 j が立っている（-2-j。E2））
   CHGT: G + 65, // 直近にボールを保持するチームが入れ替わった（相手が奪った）tick。切り替えの窓（失った直後・奪った直後）の起点。中断・キックオフで消える
   TACI: G + 66, // 次に処理する指示変更（m.tchg の何番目か）
   T1: G + 67, // 各チームの、最後にボールに触れた選手（2つ。-1 = まだ）。得点者の判定用（engine/touchlog.js）
@@ -110,7 +110,7 @@ export const SP = { NONE: 0, THROW: 1, GKICK: 2, CORNER: 3, FK: 4, DFK: 5, PEN: 
 export const SP_WAIT = [0, 100, 140, 200, 140, 160, 220], GOAL_WAIT = 160;
 // 出来事の記録 [t, 種類, ...]。HALF=前半/延長前半が終わった [t,4,得点0,得点1]、ET=延長に入る、PK=PK戦に入る、FULL=試合終了、
 // OUT=ボールが出た [t,3,出た方向,再開するチーム]、RESTART=再開した [t,11,種類(SP),蹴る選手]
-export const EV = { GOAL: 1, SHOT: 2, OUT: 3, HALF: 4, FULL: 5, SAVE: 6, ET: 7, PK: 8, PKK: 9, SUB: 10, RESTART: 11, OFFSIDE: 12, FOUL: 13, CARD: 14, MISS: 15, ADDED: 16, INJURY: 17 }; // INJURY=[t,17,チーム,選手(0〜21),種類(1打撲・2捻挫・3肉離れ),離脱(0/1),交代で入る控え(-1=なし。離脱のときだけ)]。SHOT=[t,2,チーム,選手,xG,x,y,種類]（v40）。 // OFFSIDE=[t,12,反則したチーム,選手,x,y]、FOUL=[t,13,反則したチーム,反則した選手,受けた選手,x,y,PK(0/1)]
+export const EV = { GOAL: 1, SHOT: 2, OUT: 3, HALF: 4, FULL: 5, SAVE: 6, ET: 7, PK: 8, PKK: 9, SUB: 10, RESTART: 11, OFFSIDE: 12, FOUL: 13, CARD: 14, MISS: 15, ADDED: 16, INJURY: 17, SWAP: 18 }; // SWAP=[t,18,チーム,持ち場a,持ち場b,実行できたか(0/1)]（E2。出場中の2人の入れ替え。changes の type:'swap'）。 // INJURY=[t,17,チーム,選手(0〜21),種類(1打撲・2捻挫・3肉離れ),離脱(0/1),交代で入る控え(-1=なし。離脱のときだけ)]。SHOT=[t,2,チーム,選手,xG,x,y,種類]（v40）。 // OFFSIDE=[t,12,反則したチーム,選手,x,y]、FOUL=[t,13,反則したチーム,反則した選手,受けた選手,x,y,PK(0/1)]
 
 // 選手の役割（その場の動き方）
 export const ACT = { HOME: 0, CARRY: 1, PRESS: 2, COVER: 3, MARK: 4, SUPPORT: 5, RUN: 6, RECV: 7, FOLLOW: 8, CHASE: 9 };

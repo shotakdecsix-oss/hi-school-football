@@ -12,6 +12,7 @@ import { MatchSession } from '../matchSession.js';
 import { digestMatch } from '../../engine/match.js';
 import { ENGINE_VERSION } from '../../engine/consts.js';
 import { choiceOptions } from '../../ui/successChoice.js';
+import { segmentAhead, highlights } from '../../ui/successHighlight.js';
 import { seedWhere } from './seedSearch.js';
 
 async function test(name, fn) { await fn(); console.log(`OK successChoice: ${name}`); }
@@ -118,4 +119,52 @@ await test('保存の検査: changes の choice を受け、不正な値は拒�
   const o = choiceOptions(hold, 1, []);
   assert.deepEqual(o.map((x) => x.choice), ['shot', 'dribble', 'auto']);
   assert.match(o[0].detail, /12%/); assert.match(o[1].detail, /23m → 17m/);
+});
+
+// ハイライトの再生（画面と同じ進め方）: 区間を先読みし、見せ場は飛ばしてから再生、見せ場が尽きたら次の場面（止まる）か終わりまで飛ぶ。
+// 止まったら pick で選び、選んだ場面から次の区間を読む。startWatch: 最初の n 回は観戦で進めて選ぶ（観戦→ハイライトの切り替え）
+function highlightPlay(p0, pick, { startWatch = 0 } = {}) {
+  let prepared = p0;
+  const runner = createMatchRunner(prepared, { choice: true }), segs = [];
+  const choose = (h, n) => { const c = pick(h, n); prepared = { ...prepared, input: { ...prepared.input, changes: [...prepared.input.changes, runner.choose(c)] } }; };
+  let n = 0, v;
+  for (; n < startWatch; n++) { do v = runner.advance(); while (!v.choice && !v.finished); if (v.finished) break; choose(v.choice, n); }
+  let seg = segmentAhead(prepared, { from: runner.session.match.t, chosen: n ? prepared.input.changes.at(-1).t : null, scene: p0.focus?.scene ?? null });
+  for (;;) {
+    segs.push(seg);
+    let held = null;
+    for (const sc of seg.scenes) {
+      v = runner.advance(sc.from); if (v.choice) { held = v.choice; break; }
+      v = runner.advance(sc.to); if (v.choice) { held = v.choice; break; }
+    }
+    if (!held) { v = runner.advance(); held = v.choice; }
+    if (!held) { assert.ok(v.finished); assert.equal(seg.hold, null); return { result: runner.result(), segs, holds: n }; }
+    assert.equal(held.t, seg.hold, '先読みと本物の試合で、同じ時刻に止まる');
+    choose(held, n++);
+    seg = segmentAhead(prepared, { from: held.t, chosen: held.t, scene: p0.focus?.scene ?? null });
+  }
+}
+await test('ハイライトでも止まって選べる: 先読みと同じ場面で止まり、観戦で同じ選択をした試合と同じ結果（保存→読み込みの再生でも同じ）', () => {
+  const { s, p } = starter(), watched = watch(p, rotate), hl = highlightPlay(p, rotate);
+  assert.ok(hl.holds >= 1 && hl.holds <= CHOICE.max);
+  assert.equal(hl.holds, watched.holds.length);
+  assert.equal(hl.result.replay.check, watched.result.replay.check);
+  assert.deepEqual(hl.result.judge, watched.result.judge);
+  // 区間の見せ場は区間の中だけ。止まる区間の最後の見せ場は、止まる時刻で終わる（決定的場面へ向かう場面）
+  for (const seg of hl.segs) {
+    if (seg.hold === null) continue;
+    assert.ok(seg.scenes.length && seg.scenes.at(-1).to === seg.hold && seg.scenes.every((x) => x.to <= seg.hold));
+  }
+  const next = advanceWeek(s, hl.result).state, loaded = deserialize(serialize(pack(next)));
+  const replay = new MatchSession(loaded.lastMatch.input, { day: p.day });
+  replay.advance(Infinity);
+  assert.equal(digestMatch(replay.match), loaded.lastMatch.check);
+});
+await test('観戦→ハイライトの切り替えで結果が変わらない。選ばない試合の見せ場は従来と同じ', () => {
+  const { p } = starter(), watched = watch(p, rotate), mixed = highlightPlay(p, rotate, { startWatch: 1 });
+  assert.equal(mixed.result.replay.check, watched.result.replay.check);
+  // 止まらない区間（最後）は、終わった試合の見せ場と同じ作り方: 止めない試合では従来の highlights と一致
+  const base = runMatch(p), seg = segmentAhead(p, { choice: false, scene: p.focus?.scene ?? null });
+  assert.equal(seg.hold, null);
+  assert.deepEqual(seg.scenes, highlights(p, base));
 });

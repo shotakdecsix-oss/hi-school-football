@@ -1,8 +1,10 @@
 // サクセスの試合の計算。
 // ハイライト・スキップ: 最初に1試合を最後まで計算して結果（練習の成果の時刻を含む）を確定し、観戦は同じ入力をもう一度進めて見せる。
-// 観戦（live）: 主人公の決定的場面で止めて選ばせる（B29）。観戦で進めた試合が本物の試合で、結果（成果・採点・要求）は観戦の終わりに確定する。
+// 観戦・ハイライト（live）: 主人公の決定的場面で止めて選ばせる（B29）。進めた試合が本物の試合で、結果（成果・採点・要求）は試合の終わりに確定する。
+// ハイライトは segment で、いまから次の決定的場面（無ければ終わり）までを別に先読みして見せ場を作る（同じ入力・同じ選択なので、本物の試合と同じ流れ）。
 // prepared には、試合中の変更（指示・選択）を足していく（最初から計算し直したときに同じ試合になるように）。
 import { createMatchRunner } from '../sim/success/match.js';
+import { segmentAhead } from './successHighlight.js';
 
 let prepared, runner, live = false;
 const view = (v) => ({ frame: v.frame, trail: v.trail, events: v.events, cues: v.cues, input: v.input, players: v.players, finished: v.finished, stats: v.stats, choice: v.choice ?? null });
@@ -33,10 +35,8 @@ self.onmessage = ({ data }) => {
       if (!live) throw new Error('この試合では選べません');
       addChange(runner.choose(data.choice));
       value = true;
-    } else if (data.type === 'auto') {
-      // 観戦の途中でハイライトへ: 以後はおまかせ。見せ場を作るため、ここまでの選択を入れて最後まで計算する（観戦の続きと同じ試合）
-      autoRest();
-      value = full();
+    } else if (data.type === 'segment') {
+      value = segmentAhead(prepared, { from: data.from, chosen: data.chosen, scene: data.scene, choice: live });
     } else if (data.type === 'rest') {
       // 観戦の途中でスキップ: 以後はおまかせで、観戦中の試合を最後まで進めて結果を確定する
       autoRest();

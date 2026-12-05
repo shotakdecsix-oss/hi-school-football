@@ -22,8 +22,11 @@ export function canLineup(players, day) {
 // 戻り値: starters[枠0〜10]・bench（先頭は控えGK）。forceBench の選手はメンバー外にしない。
 // forceStart の選手は必ず先発にする（怪我で離脱中なら対象外）。
 // day を渡すと、その日に怪我で離脱中の選手は選ばない（健康な GK がいないときだけ、離脱中の GK を使う）。
-export function selectLineup(all, style, { forceBench, forceStart, day } = {}) {
-  const formation = STYLE_FORMATION[style], positions = slotPositions(formation), score = createScorer(all);
+// rotate（カップ戦のルヴァン杯）: 通常の先発11人に入らない選手の点数に、この値を足す（出番の少ない選手・若手を多く使う）。0 なら従来と同じ。
+export function selectLineup(all, style, { forceBench, forceStart, day, rotate = 0 } = {}) {
+  const formation = STYLE_FORMATION[style], positions = slotPositions(formation), base = createScorer(all);
+  const regular = rotate ? new Set(selectLineup(all, style, { forceBench, forceStart, day }).starters) : null;
+  const score = rotate ? (p, pos) => base(p, pos) + (regular.has(p) ? 0 : rotate) : base;
   const isGk = (p) => p.play.mainPosition === 'GK';
   const healthy = all.filter((p) => day === undefined || !injured(p, day));
   const players = healthy.some(isGk) ? healthy : [...healthy, ...all.filter(isGk)];

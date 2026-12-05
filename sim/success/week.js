@@ -108,12 +108,12 @@ function matchExperience(state, minutes, day) {
   for (let k = 0; k < NAB; k++) state.hero.points[k] += Math.round(temp.points[k] * MATCH_EXP * Math.min(1, minutes / 90));
 }
 // 試合と週の残りを反映する。state は practiced の戻り値（書き換える）。played は本戦の結果、sub はサブ組の試合の結果（無ければ null）。
-// 出場時間・怪我は2試合ぶんを合わせる（疲労・調子・士気・試合経験の式は本戦と同じ）。
-export function finishWeek(state, played, sub = null) {
+// 出場時間・怪我は、本戦・サブ組・カップ戦（その週にあれば）を合わせる（疲労・調子・士気・試合経験の式は本戦と同じ）。
+export function finishWeek(state, played, sub = null, cup = null) {
   const day = matchDay(state), players = squad(state);
-  const ticks = ticksOf(played), subTicks = sub ? ticksOf(sub) : new Map();
-  const total = (id) => ((ticks.get(id) ?? 0) + (subTicks.get(id) ?? 0)) / 1200;
-  const injuries = [['', injuriesOf(played)], ...(sub ? [['sub:', injuriesOf(sub)]] : [])];
+  const ticks = ticksOf(played), subTicks = sub ? ticksOf(sub) : new Map(), cupTicks = cup ? ticksOf(cup) : new Map();
+  const total = (id) => ((ticks.get(id) ?? 0) + (subTicks.get(id) ?? 0) + (cupTicks.get(id) ?? 0)) / 1200;
+  const injuries = [['', injuriesOf(played)], ...(sub ? [['sub:', injuriesOf(sub)]] : []), ...(cup ? [['cup:', injuriesOf(cup)]] : [])];
   matchExperience(state, total(HERO_ID), day);
   for (const p of players) {
     const cond = p.play.cond, min = total(p.id), out = injured(p, day);

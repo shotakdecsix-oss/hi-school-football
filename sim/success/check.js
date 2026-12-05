@@ -6,7 +6,7 @@ import { validDevelopment } from '../youthAbility.js';
 import { validMatchInput } from '../friendly.js';
 import { validateInjury } from '../injuries.js';
 import { validPlayerMood } from '../playerMood.js';
-import { SUB_MATCH_MIN } from './consts.js';
+import { SUB_MATCH_MIN, CUPS, CUP_STAGES } from './consts.js';
 import { FORMAT, VERSION, PHASES, ROLES, REQUESTS, CLUBS, ROUNDS, DAYS_PER_WEEK, SQUAD_COUNT, FOCUS_WEEKS, GAUGE_MAX, LEARN_MAX, CAMP_WEEKS, CAMP_FOCUS } from './consts.js';
 import { seasonStartDay, openingDay } from './days.js';
 import { SCENES } from './scenes.js';
@@ -53,6 +53,27 @@ const subReport = (r, position) => obj(r) && (r.focus === null || Object.hasOwn(
 const subRecords = (s) => s.subMatches.every((m, i) => obj(m) && m.season === s.season && int(m.round, 0, s.round - 1) && (!i || m.round > s.subMatches[i - 1].round) &&
   typeof m.opponent === 'string' && score(m.score) && heroRecord(m.hero) && m.hero.status === 'start' && subReport(m.report, s.hero.play.mainPosition) &&
   s.matches.find((x) => x.round === m.round)?.hero.min < SUB_MATCH_MIN);
+// カップ戦の記録（今季ぶん）。score は [自クラブ, 相手]。大会ごとに、段階の順に続けて（敗退のあとは無い）、日程の週が過ぎた段階ぶんだけ（勝ち残っているかぎり全部）ある
+const cupReport = (r, position) => r === null || obj(r) && (r.focus === null || Object.hasOwn(SCENES, r.focus)) && request(r.request, position) && Array.isArray(r.fruits) &&
+  (r.rating === null || r.rating >= 4 && r.rating <= 10 && Number.isInteger(r.rating * 2)) && obj(r.eval) && int(r.eval.before, 0, 100) && int(r.eval.after, 0, 100) && r.eval.after >= r.eval.before;
+function cupRecords(s) {
+  if (!Array.isArray(s.cupMatches)) return false;
+  const ok = s.cupMatches.every((m, i) => obj(m) && m.season === s.season && Object.hasOwn(CUPS, m.cup) && int(m.stage, 0, CUP_STAGES.length - 1) && CUPS[m.cup].weeks[m.stage] === m.week &&
+    int(m.week, 0, s.round - 1) && (!i || m.week > s.cupMatches[i - 1].week) && int(m.home, 0, CLUBS - 1) && int(m.away, 0, CLUBS - 1) && m.home !== m.away && score(m.score) &&
+    (m.pk === null || score(m.pk) && m.pk[0] !== m.pk[1] && m.score[0] === m.score[1]) && typeof m.won === 'boolean' && (m.score[0] === m.score[1] || m.won === m.score[0] > m.score[1]) &&
+    (m.pk === null || m.won === m.pk[0] > m.pk[1]) && heroRecord(m.hero) && cupReport(m.report, s.hero.play.mainPosition) && (m.simple === undefined || m.simple === true && m.hero.min === 0));
+  if (!ok) return false;
+  if (!s.round) return !s.cupMatches.length;
+  // 大会ごと: 段階 0,1,2… と続く。最後の記録が勝ちなら、その次の段階の週は、まだ来ていない（来ていれば記録がある）
+  for (const id of Object.keys(CUPS)) {
+    const rec = s.cupMatches.filter((m) => m.cup === id);
+    if (rec.some((m, i) => m.stage !== i || i && !rec[i - 1].won)) return false;
+    if (rec.length && !rec.at(-1).won) continue;
+    const next = CUPS[id].weeks[rec.length];
+    if (next !== undefined && next < s.round && rec.length < CUP_STAGES.length) return false;
+  }
+  return true;
+}
 // 3つのリーグのクラブ表（各20クラブ・名前は全部で重複なし）
 const worldOk = (w) => obj(w) && ['1', '2', '3'].every((l) => Array.isArray(w[l]) && w[l].length === CLUBS &&
   w[l].every((c) => obj(c) && typeof c.name === 'string' && Number.isFinite(c.strength) && Object.hasOwn(STYLES, c.style))) &&
@@ -93,9 +114,10 @@ export function checkSuccess(s) {
   if (offseason && s.report?.dismissed && s.offers.some((o) => o.club === s.club?.name)) bad.push('オファーが不正です');
   if (bad.length) return bad;
   if (phase === 'offer' && first) return s.club === null && s.league === null && s.manager === null && s.round === 0 &&
-    Array.isArray(s.matches) && !s.matches.length && s.lastMatch === null ? [] : ['入団前の状態が不正です'];
+    Array.isArray(s.matches) && !s.matches.length && Array.isArray(s.cupMatches) && !s.cupMatches.length && s.lastMatch === null ? [] : ['入団前の状態が不正です'];
   if (!matchRecords(s)) bad.push('試合の記録が不正です');
   else if (!subRecords(s)) bad.push('サブ組の記録が不正です');
+  else if (!cupRecords(s)) bad.push('カップ戦の記録が不正です');
   const { club, manager, league } = s;
   if (!obj(club) || !Array.isArray(club.players) || club.players.length !== Object.values(SQUAD_COUNT).reduce((a, b) => a + b) - 1 ||
       !club.players.every(player) || new Set([...club.players, s.hero].map((p) => p.id)).size !== club.players.length + 1) bad.push('クラブが不正です');

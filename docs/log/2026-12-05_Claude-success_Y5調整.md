@@ -1,6 +1,6 @@
 # 作業メモ: 2026-12-05 Claude-success Y5 調整（成長・引退・飛躍）とサブ組の例外の修正
 
-- 状態: 作業中（テスト・PR・マージ待ち）
+- 状態: 完了（PR・マージ・本番確認は下記）
 - 担当範囲: `sim/success/consts.js`・`lineup.js`・`match.js`・`camp.js`、`tools/successSim.js`、`sim/test/successSub.js`・`successCamp.js`、docs/log。`engine/`・保存形式（VERSION 5）・高校モードは未変更。
 - ブランチ: ai/claude-success-y5-adjust
 - 目的: Y5 の試算（docs/log/2026-12-05_Claude-success_段階2_Y5.md）で外れた項目の調整（SHO「推奨で」）と、サブ組の試合の例外の修正。
@@ -54,7 +54,8 @@
 
 ## 確認したこと
 - 例外の再現試験（`successSub.js`・`successCamp.js`）: 状態を直接作る（残り14人のうち外野手の健康が9人・GK は健康）。旧コードに戻すと 2 本とも `Reduce of empty array` で落ち、修正で通る。外野手が10人なら組める。
-- テスト: 下の結果。
+- `npm run test:quick`: 通過（exit 0）。`node sim/test/run.js`: 初回は `successSeason.js` の引退の試験が旧値（12%/年・上限90%）で固定されていて失敗 → 試験を `RETIRE.perYear`・`RETIRE.cap` から導く形に直した。修正後、successSeason から最後（refreshPwa）までを通した（`sim/` を触ったので `node sim/test/refreshPwa.js` で PWA 資産 266 を更新: game-sw.js）。それ以前の groups は初回の run.js で通過済み（147 OK）。
+- 注: `perYear=9` だと 37歳の引退確率は最大 85%（9×5＋離脱30＋10）で、上限 `RETIRE.cap`=90 には届かない（38歳は必ず引退）。上限の試験は式に直した。
 - 未確認: スマホ実機。実エンジン版の調整後（件数が少なく時間がかかる）。
 
 ## 未解決・SHO への相談

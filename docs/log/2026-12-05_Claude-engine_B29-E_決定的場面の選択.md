@@ -1,10 +1,23 @@
 # 作業メモ: 2026-12-05 Claude-engine B29-E 決定的場面の選択（エンジン側）
 
-- 状態: 作業中
+- 状態: 完了
 - 担当範囲（触るフォルダ・ファイル）: engine/match.js・engine/decide.js・tools/（試験）・docs/design/・docs/log/
 - ブランチ: ai/claude-engine-b29-choice
 - 目的: 主人公にボールが来た決定的場面で試合を止め、シュート・パス・ドリブルを選べる入口を作る（選ばない試合は golden 不変・ENGINE_VERSION 55 のまま）
 - 変えたファイル:
+  - engine/match.js: `setChoiceStops`・`choiceHold`・`setChoice`（公開）、止める判定 `choiceStop`、stepMatch を判断の直前で止めて次の呼び出しで続ける（tick の残りは `endTick`）、`run` が止まった場面を返す、止まっている間の `snapshot` は例外、`restore` は止まりを捨てる。changes の `type:'choice'` を `createMatch` が検査して `m.cchg` に並べる
+  - engine/decide.js: `consider` が種類別の最良（シュート・パス・運ぶ）を作業用 `m.cq` に覚える（選択の入口があるときだけ。乱数・tag の使い方は不変）。`decide(m,i,ot,peek)`: peek は採点だけ。選択があれば、その tick・その選手のときだけ選んだ種類の最良を実行
+  - tools/test.js: 試験3件（choice:）
+  - docs/design/b29-choice-api.md: サクセス側への仕様
+- 方式の要点: 印は log・snapshot・digest に入れない。止まるのは tick の途中（判断の直前）で、次の stepMatch がその判断から tick を続けるので、止めても選ばなければ止めない試合と同じ。止まったあと選ばずに進めると 'auto' を記録（回数・間を changes から数えるため。結果は不変）
 - 確認したこと:
+  - `npm test`（フル）: 全部通った。golden・selfcheck 一致（ENGINE_VERSION 55 のまま）。`node sim/test/run.js` も通した（PWA 資産の更新 `refreshPwa.js` を実行）
+  - 追加の試験: ①「最初の入力 + changes」から再生で一致 ②途中の snapshot→restore（JSON 経由も）で一致 ③上限（3・1）と間（100 tick 以上） ④選んだあと同じ tick で二重に止まらない・ワンタッチでは止めない（止める判定は ot なしの入口だけ） ⑤エンジン自身と同じ種類を選ぶと選ばない試合と同じ・途中から止める設定を有効にしても同じ場面・同じ候補
+  - 種1〜3×持ち場9・10 の90分: 止めて「おまかせ」で続けた試合の digest が止めない試合と一致（6試合とも）
+  - `node tools/freeze.js 40`: 20秒超 0（最長 0.9 秒）
+  - 結果が変わらないので calib・得点・style は回していない
 - 未解決・SHO への相談:
-- 次にやる人への引き継ぎ:
+  - 決定的の条件の既定値（30m・xG 0.06・パス成功 0.55 で 5m 前進・上限3・間5秒）は仮。種1〜3で 90分に4回の上限に達する程度に止まる。画面で触ってから調整（エンジンの結果は変わらない）
+  - パスの候補は「種類の中で最良」のため、後ろへのパスのこともある
+  - 止まっている間は snapshot できない（tick の途中）。保存は直前の snapshot から（同じ場面でまた止まる）
+- 次にやる人への引き継ぎ: B29-S（サクセス側）は docs/design/b29-choice-api.md を読む。保存の `replay.input.changes` に `type:'choice'` が入る

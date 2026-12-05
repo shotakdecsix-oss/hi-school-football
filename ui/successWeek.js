@@ -3,6 +3,8 @@ import { html, useState } from './vendor/preact-htm.js';
 import { matchRequest } from '../sim/success/request.js';
 import { nextFixture } from '../sim/success/fixture.js';
 import { standings } from '../sim/success/league.js';
+import { cupBracket, cupFixture } from '../sim/success/cup.js';
+import { CUPS, CUP_STAGES } from '../sim/success/consts.js';
 import { SCENES } from '../sim/success/scenes.js';
 import { ROLES, GAUGE_MAX, EVAL_MIN } from '../sim/success/consts.js';
 import { overall } from '../sim/success/player.js';
@@ -24,11 +26,12 @@ export function Requests({ match, season }) {
     <p><span class="eyebrow">シーズンの要求</span><strong>${SCENES[season].name}</strong><small>${REQUEST_TEXT[season]}</small></p></div>`;
 }
 function Status({ state }) {
-  const hero = state.hero, cond = hero.play.cond, out = injured(hero, matchDay(state)), fixture = nextFixture(state);
+  const hero = state.hero, cond = hero.play.cond, out = injured(hero, matchDay(state)), fixture = nextFixture(state), cup = cupFixture(state);
   const opponent = state.league.clubs[fixture.isHome ? fixture.away : fixture.home];
   const gauges = Object.entries(hero.gauge);
   return html`<section class="card">
     <p><strong>第${state.round + 1}節</strong> ${fixture.isHome ? 'ホーム' : 'アウェー'} vs ${opponent.name}</p>
+    ${cup ? html`<p><strong>${CUPS[cup.cup].name} ${CUP_STAGES[cup.stage]}</strong>（週の3日目）vs ${state.league.clubs[cup.isHome ? cup.away : cup.home].name}</p>` : null}
     <${Requests} match=${matchRequest(state)} season=${state.manager.seasonRequest}/>
     <${Meter} label="監督の評価" value=${hero.eval}/>
     <p class="muted">立場：${ROLES[state.club.role].name}（基準 ${ROLES[state.club.role].eval}・下限 ${EVAL_MIN}）</p>
@@ -76,10 +79,22 @@ export function Table({ state }) {
   return html`<section class="card"><h2>順位表</h2><table class="sx-table"><tr><th>順位</th><th>クラブ</th><th>試合</th><th>勝</th><th>分</th><th>敗</th><th>得失</th><th>勝点</th></tr>
     ${standings(state.league, state.seed).map((t) => html`<tr class=${t.name === state.club.name ? 'own-row' : ''}><td>${t.rank}</td><td>${t.name}</td><td>${t.played}</td><td>${t.win}</td><td>${t.draw}</td><td>${t.loss}</td><td>${signed(t.gf - t.ga)}</td><td>${t.points}</td></tr>`)}</table></section>`;
 }
+// カップ戦（ルヴァン杯・天皇杯）: 自クラブの日程と結果。試合は節の週の3日目（リーグ戦は5日目）
+export function Cups({ state }) {
+  const name = (i) => state.league.clubs[i].name, own = state.league.clubs.findIndex((c) => c.name === state.club.name);
+  return html`${Object.keys(CUPS).map((id) => {
+    const b = cupBracket(state, id), rows = b.stages.flatMap((st, i) => st.ties.filter((t) => t.own).map((t) => ({ stage: i, tie: t })));
+    return html`<section class="card"><h2>${b.name}</h2>
+      <p class="muted">${CUP_STAGES.length}回勝つと優勝（16クラブの1発勝負。同点は${CUPS[id].rules.et ? '延長・' : ''}PK）。${CUPS[id].rotate ? '若手・出番の少ない選手を多く使います。' : ''}${b.champion ? ' 優勝！' : b.out !== null ? ` ${CUP_STAGES[b.out]}で敗退。` : ''}</p>
+      <table class="sx-table"><tr><th>段階</th><th>日程</th><th>相手</th><th>結果</th></tr>
+        ${rows.map(({ stage, tie }) => html`<tr class=${tie.winner === own ? 'own-row' : ''}><td>${CUP_STAGES[stage]}</td><td>第${CUPS[id].weeks[stage] + 1}節の週</td><td>${name(tie.home === own ? tie.away : tie.home)}</td>
+          <td>${tie.score ? `${tie.winner === own ? '勝ち' : '負け'} ${tie.home === own ? tie.score[0] : tie.score[1]} - ${tie.home === own ? tie.score[1] : tie.score[0]}${tie.pk ? `（PK ${tie.home === own ? tie.pk[0] : tie.pk[1]} - ${tie.home === own ? tie.pk[1] : tie.pk[0]}）` : ''}` : '予定'}</td></tr>`)}</table></section>`;
+  })}`;
+}
 export function Week({ state, onNext, onReport }) {
   const [tab, setTab] = useState('week');
-  return html`<nav class="sx-tabs">${[['week', '今週'], ['player', '選手'], ['table', '順位表']].map(([id, name]) => html`<button aria-pressed=${tab === id} onClick=${() => setTab(id)}>${name}</button>`)}
+  return html`<nav class="sx-tabs">${[['week', '今週'], ['player', '選手'], ['table', '順位表'], ['cups', 'カップ戦']].map(([id, name]) => html`<button aria-pressed=${tab === id} onClick=${() => setTab(id)}>${name}</button>`)}
       ${onReport ? html`<button onClick=${onReport}>前節のレポート</button>` : null}</nav>
     ${tab === 'week' ? html`<div class="sx-body sx-two"><${Status} state=${state}/><${Menu} key=${state.round} state=${state} onNext=${onNext} withInstr/></div>` :
-      html`<div class="sx-body">${tab === 'player' ? html`<${Player} state=${state}/>` : html`<${Table} state=${state}/>`}</div>`}`;
+      html`<div class="sx-body">${tab === 'player' ? html`<${Player} state=${state}/>` : tab === 'cups' ? html`<${Cups} state=${state}/>` : html`<${Table} state=${state}/>`}</div>`}`;
 }

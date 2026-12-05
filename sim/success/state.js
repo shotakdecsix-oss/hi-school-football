@@ -5,12 +5,13 @@ import { seasonStartDay, openingDay } from './days.js';
 import { advanceYear } from './season.js';
 import { enterCamp, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp, breakChance } from './camp.js';
 import { initialStyle, styleFit } from './style.js';
-import { createRookie } from './player.js';
+import { createRookie, HERO_ID } from './player.js';
 import { createOffers } from './offers.js';
 import { createLeague, createWorld, simpleScore } from './league.js';
 import { createTeammates, seasonRequest, squadStrength } from './club.js';
 import { squad, ownIndex, nextFixture, clubStrength } from './fixture.js';
-import { prepareMatch, prepareSubMatch, runMatch, matchSeed } from './match.js';
+import { prepareMatch, prepareSubMatch, runMatch, simpleMatch, matchSeed } from './match.js';
+import { cupFixture, cupWon, cupName } from './cup.js';
 import { setTraining, addGauge } from './practice.js';
 import { matchRequest } from './request.js';
 import { evaluate, evaluateSub, evalReturn } from './rating.js';
@@ -19,7 +20,7 @@ import { standings } from './league.js';
 import { practiced, finishWeek } from './week.js';
 import { NAB } from '../../engine/abil.js';
 
-export { squad, ownIndex, nextFixture, clubStrength, prepareMatch, prepareSubMatch, runMatch, setTraining, matchRequest, seasonSummary, advanceYear, seasonStartDay, openingDay, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp, breakChance };
+export { squad, ownIndex, nextFixture, clubStrength, cupFixture, prepareMatch, prepareSubMatch, runMatch, setTraining, matchRequest, seasonSummary, advanceYear, seasonStartDay, openingDay, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp, breakChance };
 // 練習・成長の状態（主人公）。保存の版3で追加
 export const heroTraining = () => ({ focus: null, gauge: {}, bank: Array(NAB).fill(0) });
 // 年度またぎ（版5）: 契約（満了の季。入団で決まる）・プレースタイル（保持・標準・直接。段階2の初期値は標準）・その季の離脱日数
@@ -31,7 +32,7 @@ export function newSuccess(seed, options = {}) {
   const rookie = createRookie(seed, options), hero = { ...rookie, ...heroTraining(), ...heroCareer(initialStyle(rookie)) };
   return { format: FORMAT, version: VERSION, seed, phase: 'offer', season: 1, clock: { day: 0 }, round: 0,
     hero, offers: createOffers(seed, hero), plan: null, club: null, manager: null, league: null, matches: [], lastMatch: null,
-    world: createWorld(seed), history: [], camp: null, subMatches: [], report: null };
+    world: createWorld(seed), history: [], camp: null, subMatches: [], cupMatches: [], report: null };
 }
 // 入団（1年目の入団、または契約満了の解雇のあとの入団）。入団したらキャンプ3週（phase 'camp'）、そのあと開幕。
 export function joinClub(state, offerId) {
@@ -58,9 +59,11 @@ export function startCamp(state) {
   return enterCamp(state);
 }
 // 1週（1節）進める: 練習 → 自クラブの試合（エンジン。メンバー外・欠場の週は簡易モデル。他クラブは簡易モデル）→ サブ組の試合（本戦の出場が30分未満の週）→ 週の更新。
-// result・sub は match.js の runMatch・createMatchRunner の結果（画面で試合を見たあとに渡す）。
-// result を省くと、本戦もサブ組の試合も、ここで実行する。result だけ渡したときは、サブ組の試合は行わない。
-export function advanceWeek(state, result, sub) {
+// result・sub・cup は match.js の runMatch・createMatchRunner の結果（画面で試合を見たあとに渡す）。
+// result を省くと、本戦もサブ組の試合もカップ戦（その週にあれば）も、ここで実行する。result だけ渡したときは、サブ組の試合は行わない。
+// カップ戦の週に result だけ渡して cup を省くと、カップ戦は主人公の出番なしの簡易の結果にする（試験・試算用）。
+// 週の流れ: カップ戦（週の3日目）→ 本戦（5日目）→ サブ組の試合（本戦とカップ戦の出場が合わせて30分未満のとき）→ 週の更新。
+export function advanceWeek(state, result, sub, cup) {
   if (state.phase !== 'season') throw new Error('進められる節がありません');
   const fixture = nextFixture(state), r = state.round;
   const main = result && !result.simple && !sub ? null : prepareMatch(state);
@@ -68,7 +71,12 @@ export function advanceWeek(state, result, sub) {
   if (played.round !== r || played.season !== state.season) throw new Error('この節の試合結果ではありません');
   if (played.simple ? !main.simple || JSON.stringify(main.simple.score) !== JSON.stringify(played.score) : played.replay.input.seed !== matchSeed(state)) throw new Error('この節の試合結果ではありません');
   if (JSON.stringify(played.plan) !== JSON.stringify(state.plan)) throw new Error('試合のあとに練習が変わっています');
-  const subPrepared = !result || sub ? prepareSubMatch(state, main, played) : null;
+  const tie = cupFixture(state), cupPrepared = tie ? prepareMatch(state, { cup: true }) : null;
+  if (cup && !cupPrepared) throw new Error('今週はカップ戦がありません');
+  const cupPlayed = !cupPrepared ? null : cup ?? (result ? (cupPrepared.simple ? runMatch(cupPrepared) : fallbackCup(state, cupPrepared, tie)) : runMatch(cupPrepared));
+  if (cupPlayed && (cupPlayed.round !== r || cupPlayed.season !== state.season || (cupPlayed.fallback ? false : cupPlayed.simple ? !cupPrepared.simple || JSON.stringify(cupPlayed.score) !== JSON.stringify(cupPrepared.simple.score) :
+    cupPrepared.simple || cupPlayed.replay.input.seed !== cupPrepared.input.seed))) throw new Error('このカップ戦の結果ではありません');
+  const subPrepared = !result || sub ? prepareSubMatch(state, main, played, { cupMin: cupPlayed?.hero.min ?? 0 }) : null;
   if (sub && (!subPrepared || sub.round !== r || sub.season !== state.season || sub.replay.input.seed !== subPrepared.input.seed)) throw new Error('サブ組の試合結果ではありません');
   const subPlayed = sub ?? (!result && subPrepared ? runMatch(subPrepared) : null);
   const next = practiced(state);
@@ -78,16 +86,40 @@ export function advanceWeek(state, result, sub) {
   if (!played.simple) next.lastMatch = { season: next.season, round: r, ...structuredClone(played.replay) };
   const half = next.hero.adapt > 0; // スタイルを変えた直後の節は、評価の増えが半分
   const report = afterMatch(next, played, half), subRecord = subPlayed ? afterSubMatch(next, subPlayed, subPrepared, half) : null;
-  const week = finishWeek(next, played, subPlayed);
+  const cupRecord = cupPlayed ? afterCupMatch(next, cupPlayed, tie, half) : null;
+  const week = finishWeek(next, played, subPlayed, cupPlayed);
   Object.assign(report, structuredClone(week), { rank: standings(next.league, next.seed).find((t) => t.name === next.club.name).rank });
   next.matches.push({ season: next.season, round: r, home: fixture.home, away: fixture.away, score: [...ownScore], hero: structuredClone(played.hero), report,
     ...(played.simple ? { simple: true } : {}) });
   if (subRecord) next.subMatches.push(subRecord);
+  if (cupRecord) next.cupMatches.push(cupRecord);
   if (next.hero.adapt > 0) next.hero.adapt--;
   next.round++;
   next.clock.day += DAYS_PER_WEEK;
   if (next.round === ROUNDS) next.phase = 'seasonEnd';
-  return { state: next, own: { ...fixture, score: [...ownScore] }, week, report: structuredClone(report), sub: subRecord && structuredClone(subRecord) };
+  return { state: next, own: { ...fixture, score: [...ownScore] }, week, report: structuredClone(report), sub: subRecord && structuredClone(subRecord), cup: cupRecord && structuredClone(cupRecord) };
+}
+// カップ戦の結果を反映する（週の更新の前）: 勝ち負け（同点は PK・抽選）・練習の成果のゲージ・監督の評価（サブ組の試合と同じ: 増えるだけ・上限は立場の初期値+SUB_EVAL.cap）。
+// 記録（cupMatches の1件）を返す。score は [自クラブ, 相手]。シーズンの要求の達成率には数えない。出番が無かった試合は、評価もゲージも動かさない。
+function afterCupMatch(state, played, tie, half) {
+  const judge = played.judge, hero = state.hero, appeared = !!judge && judge.rating !== null, fruits = appeared ? judge.fruits : [];
+  let report = null;
+  if (appeared) {
+    if (hero.focus) addGauge(hero, hero.focus.scene, fruits.length * GAUGE_FRUIT);
+    const change = evaluateSub(hero.eval, ROLES[state.club.role].eval, { requestOk: judge.match.met, rating: judge.rating, half });
+    hero.eval = change.after;
+    report = { focus: hero.focus?.scene ?? null, request: { ...judge.match }, rating: judge.rating, fruits: [...fruits], eval: change };
+  }
+  const pk = played.pk ? [...played.pk] : null;
+  return { season: state.season, cup: tie.cup, stage: tie.stage, week: tie.round, home: tie.home, away: tie.away, score: [...played.score], pk,
+    won: cupWon(state, tie, played.score, pk), hero: structuredClone(played.hero), report, ...(played.simple ? { simple: true } : {}) };
+}
+// 試験・試算用: result だけ渡されたカップ戦の週の結果。出番なしの簡易の結果（先発の90分扱い・主人公は含めない）。再生記録は無い
+function fallbackCup(state, prepared, tie) {
+  const [h, a] = simpleScore(state.seed, `${state.season}:cup:${tie.cup}:${tie.stage}:${tie.home}-${tie.away}`, clubStrength(state, tie.home), clubStrength(state, tie.away));
+  return { simple: true, fallback: true, season: prepared.season, round: prepared.round, plan: structuredClone(prepared.plan), score: tie.isHome ? [h, a] : [a, h],
+    hero: { status: 'out', min: 0, stats: null, cues: [] }, judge: null, lateDefense: 0, replay: null,
+    minutes: Object.fromEntries(prepared.lineups[0].starters.filter((p) => p.id !== HERO_ID).map((p) => [p.id, 90])) };
 }
 // サブ組の試合の判定を反映する（週の更新の前）: 練習の成果のゲージと、監督の評価（増えるだけ・上限あり）。記録（subMatches の1件）を返す。
 // 要求は本戦と同じ今週の要求。シーズンの要求の達成率には数えない。

@@ -4,7 +4,9 @@ import { MatchSession, HZ } from '../matchSession.js';
 import { snapshot, restore, digestMatch } from '../../engine/match.js';
 import { getStats, snapshotStats, restoreStats, STAT_KEYS } from '../../engine/stats.js';
 import { snapshotExtreme, restoreExtreme } from '../../engine/extreme.js';
-import { SUB_WINDOWS, SUB_RETRY, OUT_STREAK, LATE_MIN, SUB_MATCH_MIN, SUB_OPP_GAP } from './consts.js';
+import { SUB_WINDOWS, SUB_RETRY, OUT_STREAK, LATE_MIN, SUB_MATCH_MIN, SUB_OPP_GAP, CUPS } from './consts.js';
+import { cupFixture, cupRules, cupSeed, cupName } from './cup.js';
+import { pkKicks } from '../matchClock.js';
 import { HERO_ID } from './player.js';
 import { createTeammates } from './club.js';
 import { squad, ownIndex, nextFixture, clubStrength } from './fixture.js';
@@ -40,35 +42,39 @@ export function opponentSquad(state, index) {
   return createTeammates(state.seed, club.name, club.strength);
 }
 // 簡易モデルの自クラブの結果 [自クラブ, 相手]。他クラブの試合（state.js の advanceWeek）と同じ式・同じ鍵
-function simpleOwnScore(state, fixture) {
-  const [h, a] = simpleScore(state.seed, `${state.season}:${state.round}:${fixture.home}-${fixture.away}`, clubStrength(state, fixture.home), clubStrength(state, fixture.away));
+function simpleOwnScore(state, fixture, key = `${state.season}:${state.round}:${fixture.home}-${fixture.away}`) {
+  const [h, a] = simpleScore(state.seed, key, clubStrength(state, fixture.home), clubStrength(state, fixture.away));
   return fixture.isHome ? [h, a] : [a, h];
 }
 // 試合前: 今週の練習を済ませた状態で、起用の発表とエンジンの入力を作る。
 // instr: 主人公が変える個人指示（省略は意識の初期値。null は指示なし）
-export function prepareMatch(state, { instr } = {}) {
-  const fixture = nextFixture(state);
+// cup: true のとき、今週のカップ戦（cup.js の cupFixture）の試合。日・疲労は同じ週の練習のあとの状態、メンバー外の連続は数えない
+export function prepareMatch(state, { instr, cup } = {}) {
+  const tie = cup ? cupFixture(state) : null;
+  if (cup && !tie) throw new Error('今週はカップ戦がありません');
+  const fixture = tie ?? nextFixture(state);
   if (!fixture) throw new Error('次の試合がありません');
   const opponentIndex = fixture.isHome ? fixture.away : fixture.home;
   const week = practiced(state), own = squad(week), other = opponentSquad(state, opponentIndex), day = matchDay(state);
   const hero = week.hero, heroOut = injured(hero, day);
-  const lineup = selectLineup(own, state.manager.style, { day, forceBench: outStreak(state) >= OUT_STREAK ? HERO_ID : undefined });
+  const lineup = selectLineup(own, state.manager.style, { day, forceBench: !tie && outStreak(state) >= OUT_STREAK ? HERO_ID : undefined, rotate: tie ? CUPS[tie.cup].rotate : 0 });
   const opponentStyle = state.league.clubs[opponentIndex].style;
   const opponentLineup = selectLineup(other, opponentStyle);
   const has = (list) => list.some((p) => p.id === HERO_ID);
-  const seed = matchSeed(state);
+  const seed = tie ? cupSeed(state, tie) : matchSeed(state);
   const initial = defaultInstr(hero, opponentLineup.starters);
   const heroInstr = instr === undefined ? initial : checkInstr(instr);
   const status = has(lineup.starters) ? 'start' : has(lineup.bench) ? 'bench' : heroOut ? 'injured' : 'out';
   return { season: state.season, round: state.round, day: state.clock.day, fixture, opponent: state.league.clubs[opponentIndex].name,
     status,
     // メンバー外・欠場の週は、本戦をエンジンで回さず簡易モデルにする（設計 §3）。結果は他クラブの試合と同じ式・同じ鍵
-    ...(status === 'out' || status === 'injured' ? { simple: { score: simpleOwnScore(state, fixture) } } : {}),
+    ...(status === 'out' || status === 'injured' ? { simple: { score: simpleOwnScore(state, fixture, tie ? `${state.season}:cup:${tie.cup}:${tie.stage}:${fixture.home}-${fixture.away}` : undefined) } } : {}),
+    ...(tie ? { cup: { id: tie.cup, stage: tie.stage, name: cupName(tie.cup, tie.stage) } } : {}),
     plan: structuredClone(state.plan), focus: structuredClone(hero.focus), instr: heroInstr ?? null, defaultInstr: initial ?? null,
     request: { match: matchRequest(state), season: state.manager.seasonRequest },
     markSlot: heroInstr?.mark ?? centralSlot(opponentLineup.starters),
     lineups: [lineup, opponentLineup], rosters: structuredClone([own, other]),
-    input: matchInput(seed, inputTeam(lineup, state.manager.style, heroInstr), inputTeam(opponentLineup, opponentStyle)) };
+    input: matchInput(seed, inputTeam(lineup, state.manager.style, heroInstr), inputTeam(opponentLineup, opponentStyle), tie ? cupRules(tie.cup) : undefined) };
 }
 // 試合を進める。交代は決まった分（時刻）で CPU が決めるので、どんな刻みで進めても同じ結果になる。
 // 画面は runner.session.view() などを読み、進めるときは runner.advance を使う（session.advance を直接呼ばない）。
@@ -182,11 +188,13 @@ function summarize(prepared, session, view, cues, early) {
   const lateDefense = early === null ? 0 : defense(row) - early;
   const received = prepared.focus?.scene === 'long_feed' ?
     receivedFeeds(input, prepared.day, heroCues.filter((c) => c[1] === CUE.TRAIT && c[2] === TRAIT_IDX.long_feed).map((c) => c[0])) : [];
+  const kicks = pkKicks(view.events), pk = kicks[0].length ? kicks.map((k) => k.filter((v) => v === 1).length) : null; // PK戦があれば [自校, 相手] の成功数
   const judge = judgeHero(prepared, { events: view.events, cues: heroCues, stats, spell, min: row ? row.min : 0, lateDefense, received });
   return {
     lateDefense, // 保存しない（測定用）
     season: prepared.season, round: prepared.round, plan: structuredClone(prepared.plan),
     score: [...view.score], // [自クラブ, 相手]
+    ...(pk ? { pk } : {}),
     // 吹き出しは主人公の分だけ: [tick, 種類, コード, 補助]
     hero: { status: prepared.status, min: row ? round2(row.min) : 0, stats,
       cues: heroCues },
@@ -198,8 +206,9 @@ function summarize(prepared, session, view, cues, early) {
 // ── サブ組の試合（設計 §3）──
 // 本戦の出場が30分未満の週に、自クラブの先発から外れた選手（主人公を先発に）で、別クラブのサブ組と90分戦。
 // main: 本戦の prepareMatch の戻り値、played: 本戦の結果。組めないとき（怪我・人数不足）は null。状態を変えない。
-export function prepareSubMatch(state, main, played, { instr } = {}) {
-  if (state.phase !== 'season' || main.status === 'injured' || played.hero.min >= SUB_MATCH_MIN) return null;
+// cupMin: 同じ週のカップ戦での主人公の出場分（本戦と合わせて30分以上なら、サブ組の試合は組まない）
+export function prepareSubMatch(state, main, played, { instr, cupMin = 0 } = {}) {
+  if (state.phase !== 'season' || main.status === 'injured' || played.hero.min + cupMin >= SUB_MATCH_MIN) return null;
   // 本戦で怪我をしたら出られない
   if (played.replay && matchInjuries(played.replay.input, played.replay.events).some((x) => x.team === 0 && x.id === HERO_ID)) return null;
   const week = practiced(state), day = matchDay(state), hero = week.hero;

@@ -140,7 +140,7 @@ export function advanceYear(state) {
   // ⑧ 持ち越し: 調子・疲労・怪我はリセット、士気は半分戻す。意識・練習の予定は切れる
   for (const p of squad(next)) Object.assign(p.play.cond, { form: 0, fatigue: 0, injury: null, morale: Math.round((p.play.cond.morale + MORALE_BASE) / 2) });
   hero.focus = null; hero.absent = 0; hero.adapt = 0; hero.contract = contract;
-  next.plan = null; next.camp = null; next.subMatches = [];
+  next.plan = null; next.camp = null; next.subMatches = []; next.cupMatches = [];
   // 評価: 前年末と新しい立場の初期値の平均。監督交代のときは初期値へ寄せる
   const strengthAfter = squadStrength(squad(next)), role = expectedRole(overall(hero), strengthAfter), evalBefore = hero.eval;
   hero.eval = clamp(Math.round(evalBefore + (managerChanged ? MANAGER_EVAL_PULL : 0.5) * (ROLES[role].eval - evalBefore)) + (dismissed ? 0 : styleFit(hero, style)), EVAL_MIN, EVAL_MAX);

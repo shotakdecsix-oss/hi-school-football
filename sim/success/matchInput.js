@@ -20,4 +20,5 @@ export function inputTeam(lineup, style, heroInstr) {
     bench: lineup.bench.map((p) => inputPlayer(p, p.play.mainPosition, heroInstr)) };
 }
 // 試合中の怪我あり。自クラブの怪我は週の更新で持ち越す（week.js）。
-export const matchInput = (seed, own, opponent) => ({ seed, teams: [own, opponent], changes: [], rules: { ...RULES.league, injury: true } });
+// rules を省くとリーグ戦。カップ戦は cup.js の cupRules を渡す。
+export const matchInput = (seed, own, opponent, rules = RULES.league) => ({ seed, teams: [own, opponent], changes: [], rules: { ...rules, injury: true } });

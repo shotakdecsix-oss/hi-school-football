@@ -3,6 +3,7 @@ import { html } from './vendor/preact-htm.js';
 import { SCENES } from '../sim/success/scenes.js';
 import { seasonSummary } from '../sim/success/summary.js';
 import { AB } from '../engine/abil.js';
+import { CUPS, CUP_STAGES } from '../sim/success/consts.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Meter, Table } from './successWeek.js';
 import { STATUS_NAMES, REQUEST_TEXT, PART_NAMES, ability, signed } from './successText.js';
@@ -18,6 +19,15 @@ function SubReport({ sub }) {
     ${r.focus ? html`<p class=${r.fruits.length ? 'sx-met' : ''}><strong>練習の成果 ${r.fruits.length}回</strong>（${SCENES[r.focus].name}）</p>` : null}
     <p>監督の評価 ${r.eval.before} → ${r.eval.after}${gain ? ` （${signed(gain)}）` : '（変化なし）'}</p></div>`;
 }
+// カップ戦（週の3日目）。評価の変化は右の「監督の評価」の前後に含まれる
+function CupReport({ cup }) {
+  const h = cup.hero, s = h.stats ?? {}, r = cup.report, last = cup.stage === CUP_STAGES.length - 1;
+  return html`<div class="sx-sub"><span class="eyebrow">${CUPS[cup.cup].name} ${CUP_STAGES[cup.stage]}</span>
+    <h3>${cup.won ? '勝ち' : '負け'} ${cup.score[0]} - ${cup.score[1]}${cup.pk ? `（PK ${cup.pk[0]} - ${cup.pk[1]}）` : ''} vs ${cup.opponent}</h3>
+    <p>${cup.won ? (last ? '優勝です！' : `${CUP_STAGES[cup.stage + 1]}へ`) : `敗退（${CUPS[cup.cup].name}は終わり）`}</p>
+    <p>${STATUS_NAMES[h.status]}${h.min > 0 ? ` ・ 出場 ${Math.round(h.min)}分` : ' ・ 出場なし'}${r ? html` ・ 採点 <strong>${r.rating.toFixed(1)}</strong> ・ 得点 ${s.goals ?? 0} ・ アシスト ${s.ast ?? 0}` : ''}</p>
+    ${r ? html`<p>監督の評価 ${r.eval.before} → ${r.eval.after}${r.eval.after !== r.eval.before ? ` （${signed(r.eval.after - r.eval.before)}）` : '（変化なし）'}</p>` : null}</div>`;
+}
 export function Report({ state, report, onNext }) {
   const { own, hero } = report, score = own.isHome ? own.score : [own.score[1], own.score[0]], s = hero.stats ?? {};
   const result = score[0] > score[1] ? '勝ち' : score[0] < score[1] ? '負け' : '引き分け';
@@ -31,6 +41,7 @@ export function Report({ state, report, onNext }) {
     <section class="card"><h3>監督の評価</h3><${Meter} label="評価" value=${report.eval.after} text=${`${report.eval.before} → ${report.eval.after}`}/>
       <ul class="sx-parts">${report.eval.parts ? Object.entries(report.eval.parts).filter(([, v]) => v).map(([k, v]) => html`<li>${PART_NAMES[k]} <b>${signed(v)}</b></li>`) :
         report.eval.after !== report.eval.before ? html`<li>${PART_NAMES.back} <b>${signed(report.eval.after - report.eval.before)}</b></li>` : html`<li>変化なし</li>`}</ul>
+      ${report.cup ? html`<${CupReport} cup=${report.cup}/>` : null}
       ${report.sub ? html`<${SubReport} sub=${report.sub}/>` : null}
       <h3>成長</h3>${report.gains.length ? html`<ul class="sx-parts">${report.gains.map(([k, a, b]) => html`<li>${abilityName(k)} <span class=${abilityValueClass(a / 10)}>${ability(a)}</span> → <b class=${abilityValueClass(b / 10)}>${ability(b)}</b></li>`)}</ul>` : html`<p class="muted">能力の変化はありません。</p>`}
       ${report.learned.map((id) => html`<p class="sx-learned">特性「${SCENES[id].name}」を習得！</p>`)}
@@ -44,6 +55,8 @@ export function Summary({ state, onYear }) {
       <p>${s.table.win}勝 ${s.table.draw}分 ${s.table.loss}敗 ・ 勝点 ${s.table.points}</p>
       <p>出場 <strong>${s.apps}</strong>試合（${s.min}分）・ 得点 <strong>${s.goals}</strong> ・ アシスト <strong>${s.assists}</strong></p>
       <p>先発 ${s.status.start} ・ ベンチ ${s.status.bench} ・ メンバー外 ${s.status.out} ・ 欠場 ${s.status.injured}</p>
+      ${s.cup.results.map((c) => html`<p>${c.name}：<strong>${c.played ? `${c.reached}まで（${c.status}）` : '出番なし'}</strong>${s.cup.apps ? '' : ''}</p>`)}
+      ${s.cup.apps ? html`<p>カップ戦の出場 ${s.cup.apps}試合（${s.cup.min}分）・ 得点 ${s.cup.goals}</p>` : null}
       ${s.sub.games ? html`<p>サブ組の試合 ${s.sub.games}試合（${s.sub.min}分）・ 要求の達成 ${s.sub.met}回</p>` : null}
       <p class="sx-rating">平均採点 <strong>${s.rating?.toFixed(2) ?? '−'}</strong></p>
       <p class=${req.season.achieved ? 'sx-met' : 'sx-miss'}>シーズンの要求「${SCENES[req.season.id].name}」：<strong>${req.season.achieved ? '達成' : '未達'}</strong>（${req.season.met}/${req.season.judged}試合）</p>

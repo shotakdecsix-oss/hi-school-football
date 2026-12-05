@@ -28,7 +28,7 @@ function Lineup({ title, lineup, style }) {
   return html`<details open><summary>${title}（${lineup.formation}・${STYLE_TEXT[style]}）</summary><ol class="sx-lineup">${lineup.starters.map((p, i) => row(p, positions[i]))}</ol>
     <p class="muted">ベンチ</p><ol class="sx-lineup">${lineup.bench.map((p) => row(p, p.play.mainPosition))}</ol></details>`;
 }
-function Instructions({ prepared, onInstr }) {
+export function Instructions({ prepared, onInstr }) {
   const value = prepared.instr ?? {}, opp = prepared.lineups[1], positions = slotPositions(opp.formation);
   const set = (key, v) => { const next = { ...value }; if (v === undefined) delete next[key]; else next[key] = v; onInstr(Object.keys(next).length ? next : null); };
   return html`<div class="sx-instr"><h3>個人指示</h3>
@@ -47,8 +47,8 @@ export function PreMatch({ state, prepared, main, onInstr, onPlay, onBack }) {
         <p class="muted">サブ組の試合は、要求の達成で評価 +5・採点7.0以上で +2（下がらない。立場の初期値 +10 まで）。</p>` :
         html`<p class=${`sx-status sx-${prepared.status}`}>監督の発表：<strong>${STATUS_NAMES[prepared.status]}</strong></p>`}
       <p class="muted">練習後の疲労 ${cond.fatigue} ・ 意識 ${prepared.focus ? SCENES[prepared.focus.scene].name : 'なし'}</p>
-      <${Requests} match=${prepared.request.match} season=${prepared.request.season}/>
       ${plays ? html`<${Instructions} prepared=${prepared} onInstr=${onInstr}/>` : html`<p>今節は出番がありません。${prepared.simple ? '結果だけ確認します（簡易の結果）。' : '結果だけ確認します。'}</p>`}
+      <${Requests} match=${prepared.request.match} season=${prepared.request.season}/>
       <div class="sx-next">${onBack ? html`<button onClick=${onBack}>練習に戻る</button>` : null}
         ${plays ? html`<button onClick=${() => onPlay('watch')}>観戦</button><button class="primary" onClick=${() => onPlay('highlight')}>ハイライト</button><button onClick=${() => onPlay('skip')}>スキップ</button>` :
           html`<button class="primary" onClick=${() => onPlay('skip')}>結果を見る</button>`}</div></section>

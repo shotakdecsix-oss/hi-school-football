@@ -115,9 +115,9 @@ function App() {
     if (p) { setPrepared(p); setScreen('campPre'); commit(s); return; }
     campDone(s);
   });
-  const toPre = guard((plan) => {
+  const toPre = guard((plan, weekInstr) => {
     const s = setTraining(state, plan);
-    setMain(null); setPrepared(prepareMatch(s)); setScreen('pre'); commit(s);
+    setMain(null); setPrepared(prepareMatch(s, weekInstr === undefined ? {} : { instr: weekInstr })); setScreen('pre'); commit(s);
   });
   const instr = guard((value) => setPrepared(prepared.camp ? prepareCampMatch(current.current, { instr: value }) : prepared.sub ? prepareSubMatch(current.current, main.prepared, main.result, { instr: value }) : prepareMatch(current.current, { instr: value })));
   // メンバー外・欠場の週は簡易モデル（エンジンを回さない）なので、その場で結果を出す

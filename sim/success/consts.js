@@ -32,7 +32,9 @@ export const MORALE_BASE = 50;
 // ── 移籍オファーと飛び級（段階4-a・設計 docs/設計/サクセス移籍とオファー.md）。数値は案 ──
 // 共通: 在籍 minTenure 季以上・その季末の評価 minEval 以上・その季の出場が minShare 以上。種類ごとの確率(%) に、契約の残りで kK[0, 1, 2以上] を掛ける。
 // 上: 見立て(総合力±SCOUT_NOISE) が上の段階の目安以上。飛び級（2つ上）: 見立て が 上の段階の目安 + jumpMargin 以上で、jumpAge 歳以下。
-export const TRANSFER = { minTenure: 2, minEval: 45, minShare: 0.3, chance: { same: 6, up: 30, jump: 50 }, contractK: [1.5, 1, 0.4], jumpMargin: 10, jumpAge: 22, maxCount: 3 };
+// 調整（2026-12-05 SHO「オファーは2年に1回程度」）。旧値（4-a 初版）: minEval 45・minShare 0.3・chance {same 6, up 30, jump 50}・contractK [1.5, 1, 0.4]・coolK なし。
+// coolK: 前の季にオファーを断っていたら、その年の確率にこの倍率を掛ける（毎年続いて単調になるのを避ける。状態は offerLog を読むだけ）。
+export const TRANSFER = { minTenure: 2, minEval: 35, minShare: 0.15, chance: { same: 45, up: 60, jump: 50 }, contractK: [1.3, 1, 0.8], coolK: 0.7, jumpMargin: 10, jumpAge: 22, maxCount: 3 };
 export const TRANSFER_KINDS = ['jump', 'up', 'same']; // 行き先の高い順
 
 // ── キャンプの仕上げ（Y4-b）。数値は案 ──

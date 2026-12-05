@@ -83,14 +83,17 @@ await test('発生条件: 在籍・評価・出場・段階・年齢・契約の
   const jump = craft(y, { level: TIER.J3, age: 20 });
   for (let seed = 1; seed <= 600; seed++) { jump.seed = seed; for (const o of scoutTransfers(jump, 0)) assert.ok(o.kind !== 'jump' || o.level === TIER.J1); }
 });
-await test('頻度: 同じ段階は数%・上は約3割・飛び級は約5割（条件を満たす選手で）。契約が長いと減る', () => {
+await test('頻度: 同じ段階は約45%・上は約60%・飛び級は約50%（条件を満たす選手で）。契約が長いと減る・断った翌年は減る', () => {
   const has = (k) => (o) => o.some((x) => x.kind === k), ge = (a, b) => (r) => assert.ok(r >= a && r <= b, `${r} が ${a}〜${b} の外`);
-  ge(0.03, 0.10)(rate(craft(base, { level: TIER.J2, power: 10 }), 1, has('same')));
-  ge(0.22, 0.38)(rate(craft(base, { level: TIER.J2 }), 1, has('up')));
-  ge(0.40, 0.60)(rate(craft(base, { level: TIER.J3, age: 20 }), 1, has('jump')));
+  ge(0.36, 0.55)(rate(craft(base, { level: TIER.J2, power: 10 }), 1, has('same')));
+  ge(0.50, 0.70)(rate(craft(base, { level: TIER.J2 }), 1, has('up')));
+  ge(0.42, 0.58)(rate(craft(base, { level: TIER.J3, age: 20 }), 1, has('jump')));
   const y = craft(base, { level: TIER.J2 }), r = (left) => rate(y, left, (o) => o.length > 0);
   assert.ok(r(0) > r(1) && r(1) > r(2) && r(2) > r(5) * 0.99, '契約の残りが短いほどオファーが来やすい');
-  assert.ok(r(2) < r(1) * 0.6);
+  assert.ok(r(2) < r(1));
+  // 断った翌年（offerLog の最後が前の季の「残留」）は、その年だけ確率が下がる。断った年と同じ季なら変わらない
+  const cool = (gap) => { const c = craft(base, { level: TIER.J2 }); const s = c.history.at(-1).season; c.offerLog = [{ season: s - gap, age: 20, offers: [], chosen: null }]; return rate(c, 1, (o) => o.length > 0); };
+  assert.ok(cool(1) < cool(2) * 0.85 && cool(1) > cool(2) * 0.4, '断った翌年は少し減る');
   // 件数は 1〜3
   const counts = new Set(); const z = craft(base, { level: TIER.J3 }); for (let seed = 1; seed <= 300; seed++) { z.seed = seed; counts.add(scoutTransfers(z, 0).length); }
   assert.deepEqual([...counts].filter((n) => n).sort(), [1, 2, 3]);

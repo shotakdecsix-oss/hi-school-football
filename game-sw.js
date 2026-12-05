@@ -1,6 +1,6 @@
 // オフライン資産を変更したら node sim/test/refreshPwa.js を実行する。
 // BEGIN ASSETS
-const VERSION='94630f015a98358d';
+const VERSION='dd46983d46481c8f';
 const ASSETS=[
   "data/combos.js",
   "data/cues.js",
@@ -165,6 +165,7 @@ const ASSETS=[
   "sim/traits.js",
   "sim/venue.js",
   "sim/worldMatch.js",
+  "sim/yearCycle.js",
   "sim/yearGoals.js",
   "sim/youthAbility.js",
   "sim/zoneLayout.js",
@@ -265,7 +266,8 @@ const ASSETS=[
   "ui/vendor/hooks.module.js",
   "ui/vendor/htm.module.js",
   "ui/vendor/preact-htm.js",
-  "ui/vendor/preact.module.js"
+  "ui/vendor/preact.module.js",
+  "ui/yearCycle.js"
 ];
 // END ASSETS
 const CACHE=`hsf-game-${VERSION}`;

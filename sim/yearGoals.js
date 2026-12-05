@@ -112,7 +112,7 @@ export function extraCandidates(state) {
       target:{id:younger.p.id,ab:younger.k,gain},baseline:younger.p.play.ab[AB[younger.k]],startDay:day,deadlineDay:end,note:`現在値から+${gain}。成長上限までの余地に合わせた幅です。`});}
   const positions=[...new Set(seniors.map(primaryPosition))];
   if(positions.length)out.push({id:'scout',kind:'scout',title:`来年の穴を埋める候補を${SCOUT_COUNT}人視察`,speaker:SPOKEN.scout[0],line:SPOKEN.scout[1],
-    target:{positions,n:SCOUT_COUNT},baseline:{},startDay:day,deadlineDay:end,note:`引退する3年生のポジション（${positions.join('・')}）の候補が対象。視察は10月〜3月。再視察は数えません。`});
+    target:{positions,n:SCOUT_COUNT},baseline:{},startDay:day,deadlineDay:end,note:`引退する3年生のポジション（${positions.join('・')}）の候補が対象。視察は10月〜1月末。再視察は数えません。`});
   const rv=rivalOf(state);
   if(rv&&state.schools[rv.id])out.push({id:'rival',kind:'rival',title:`ライバル${state.schools[rv.id].name}に勝つ（公式戦）`,speaker:'ライバルを知る部員',line:`${state.schools[rv.id].name}にだけは負けたくない。`,target:{school:rv.id},baseline:null,startDay:day,deadlineDay:end,note:'直近2年度の公式戦の対戦から決まったライバルです。公式戦で当たって勝てば達成。当たらなければ対象外で、減点はありません。'});
   const base=officialAverageGoals(state,seasonOf(state)-1);

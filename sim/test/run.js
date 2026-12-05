@@ -177,6 +177,7 @@ await import('./uiFix3.js'); await import('./clockBroadcast.js');
 await import('./compEnd.js');
 await import('./springCamp.js');
 await import('./finance.js');
+await import('./yearCycle.js');
 await import('./equipment.js');
 await import('./diag.js');
 await import('./traits.js');

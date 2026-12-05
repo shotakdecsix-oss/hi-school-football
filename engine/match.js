@@ -13,7 +13,7 @@ import { hash4, f4 } from './core/rng.js';
 import { AB, NAB, effVec } from './abil.js';
 import { stepBall, BALL_EV } from './ball.js';
 import { think, movePlayers, carryBall, touches, takeControl, takerReady, standSpot, keepOut } from './brain.js';
-import { decide } from './decide.js';
+import { decide, choiceBuf, CHOICES } from './decide.js';
 import { tacParams } from './tactic.js';
 import { pkOrder, startPK, stepPK } from './pk.js';
 import { fatigue, tire, rest, drainK, recoverK } from './stamina.js';
@@ -141,6 +141,9 @@ export function createMatch(inp) {
   for (const c of m.pchg) { if (!(c.k === 0 || c.k === 1) || !Number.isInteger(c.slot) || c.slot < 0 || c.slot > 10) throw new Error('instr は { t, k, slot, instr }: ' + JSON.stringify(c)); instrInput(c.instr); }
   for (const c of m.changes) if (c.type === 'swap') swapCheck(c);
   m.zchg = sortedChanges(input.changes, 'zones').map((c) => zoneChange(m, c)); // 領域の表の変更（不正な入力はここで例外）
+  m.cchg = sortedChanges(input.changes, 'choice'); // B29: 決定的場面の選択（t の順。入力から決まる値。無ければ decide は分岐に入らない）
+  for (const c of m.cchg) choiceCheck(c);
+  m.chs = null; m.hold = null; m.cq = m.cchg.length ? choiceBuf() : null; // 止める設定・いま止まっている場面・種類別の最良（作業用。状態ではない。digest・snapshot の対象外）
   placeKickoff(m, 0);
   return m;
 }
@@ -810,8 +813,71 @@ function applyCond(m) {
   }
 }
 
+// --- B29: 決定的場面で止めて、選択（シュート・パス・ドリブル）を注入する（仕様 docs/design/b29-choice-api.md）---
+// 止まるのは tick の途中（保持者の判断の直前）。m.hold が場面の情報。次の stepMatch が、その判断から tick を続ける（止めない試合と同じ結果）。
+// 選択は changes の { t, k, type:'choice', slot, choice }（choice = 'shot'|'pass'|'dribble'|'auto'）。decide がその tick・その選手のときだけ、選んだ種類の最良を実行する。
+const CH_DEF = { max: 3, dist: 30, xg: 0.06, passP: 0.55, fwd: 5, gap: 100 }; // 止める設定の既定: 上限回数・相手ゴールまでの距離(m)・シュートの xG・前に出せるパスの成功率と前進(m)・前の選択からの間(tick。100=5秒)
+function choiceCheck(c) {
+  if (!(c.k === 0 || c.k === 1) || !Number.isInteger(c.slot) || c.slot < 1 || c.slot > 10 || !Number.isInteger(c.t) || c.t < 0 || !(CHOICES.includes(c.choice) || c.choice === 'auto')) throw new Error("choice は { t, k, type:'choice', slot(1〜10), choice: 'shot'|'pass'|'dribble'|'auto' }: " + JSON.stringify(c));
+}
+// 主人公（チーム k の持ち場 slot）が決定的場面で判断するとき、試合を止める。opt = { k, slot, max, dist, xg, passP, fwd, gap }（k・slot 以外は省略で CH_DEF）。null で止めない。
+// 結果には影響しない（止めても止めなくても、選ばなければ同じ試合）。入力・記録には入らない（再生には要らない）。
+export function setChoiceStops(m, opt) {
+  if (opt === null || opt === undefined) { m.chs = null; return; }
+  if (!(opt.k === 0 || opt.k === 1) || !Number.isInteger(opt.slot) || opt.slot < 1 || opt.slot > 10) throw new Error('setChoiceStops: k は 0/1・slot は 1〜10（GK は対象外）');
+  const c = Object.assign({}, CH_DEF);
+  for (const key of Object.keys(CH_DEF)) if (opt[key] !== undefined) { if (!(typeof opt[key] === 'number' && opt[key] >= 0)) throw new Error('setChoiceStops: ' + key + ' は 0 以上の数'); c[key] = opt[key]; }
+  c.k = opt.k; c.slot = opt.slot;
+  m.chs = c; if (!m.cq) m.cq = choiceBuf();
+}
+// いま止まっている場面（止まっていなければ null）
+export function choiceHold(m) { return m.hold; }
+// 止まっている場面の選択を記録する（choice = 'shot'|'pass'|'dribble'|'auto'＝おまかせ）。入力（m.input.changes）に足す。次の stepMatch / run で、その判断から続く
+export function setChoice(m, choice) {
+  const h = m.hold;
+  if (!h) throw new Error('setChoice: 止まっていない（choiceHold(m) が null）');
+  const ch = { t: m.t, k: h.k, type: 'choice', slot: h.slot, choice };
+  choiceCheck(ch);
+  if (choice !== 'auto' && !h.cands[choice]) throw new Error('setChoice: この場面に ' + choice + ' の候補は無い');
+  for (const c of m.cchg) if (c.t === m.t && c.k === h.k && c.slot === h.slot) throw new Error('setChoice: この場面はもう選んである');
+  m.input.changes.push(ch);
+  let p = 0; while (p < m.cchg.length && m.cchg[p].t <= m.t) p++; // 入力の順で並べ直したときと同じ位置
+  m.cchg.splice(p, 0, ch);
+}
+// 保持者 o の判断の直前: 止める場面なら場面の情報を返す（状態は変えない）
+function choiceStop(m, o) {
+  const c = m.chs, { N } = m, k = m.team[o];
+  if (k !== c.k || m.slot[o] !== c.slot || N[I.SETP] !== SP.NONE) return null;
+  const dir = dirOf(N, k), fx = m.px[o] * dir, fy = m.py[o] * dir, dg = Math.sqrt((HL - fx) * (HL - fx) + fy * fy);
+  if (dg > c.dist) return null;
+  let n = 0, last = -1e9;
+  for (const ch of m.cchg) {
+    if (ch.k !== k || ch.slot !== c.slot) continue;
+    if (ch.t === m.t) return null; // もう選んである（再生・止めたあとの続き）
+    if (ch.t < m.t) { n++; if (ch.t > last) last = ch.t; }
+  }
+  if (n >= c.max || m.t - last < c.gap) return null; // 上限・続けて止めない（運ぶ途中の再判断）
+  decide(m, o, undefined, true);
+  const q = m.cq, shot = q.w[0] > -1e9 && q.p[0] >= c.xg, pass = q.w[1] > -1e9 && q.p[1] >= c.passP && q.dx[1] * dir - fx >= c.fwd;
+  if (!shot && !pass) return null;
+  const r2 = (v) => Math.round(v * 100) / 100, cands = { shot: null, pass: null, dribble: null };
+  if (q.w[0] > -1e9) cands.shot = { xg: r2(q.p[0]) };
+  if (q.w[1] > -1e9) { const j = q.j[1]; cands.pass = { p: r2(q.p[1]), to: m.slot[j], x: r2(q.dx[1]), y: r2(q.dy[1]), lob: q.bt[1] === 3, cross: q.cr[1] === 1, through: q.sp[1] === 1 }; }
+  if (q.w[2] > -1e9) cands.dribble = { x: r2(q.dx[2]), y: r2(q.dy[2]), dist: r2(q.dist[2]) };
+  const auto = q.ebt === 1 ? 'shot' : q.ebj >= 0 ? 'pass' : q.ebt === 4 ? 'dribble' : 'other';
+  return { t: m.t, k, slot: c.slot, i: o, x: r2(m.px[o]), y: r2(m.py[o]), dist: r2(dg), n: n + 1, max: c.max, auto, cands };
+}
+
 export function stepMatch(m) {
   const { F, N } = m, ph = N[I.PHASE];
+  if (m.hold) { // B29: 止まっていた判断から tick を続ける（選んでいなければ「おまかせ」を記録して、上限・間の数え方をそろえる）
+    const h = m.hold; m.hold = null;
+    let got = false; for (const c of m.cchg) if (c.t === m.t && c.k === h.k && c.slot === h.slot) got = true;
+    if (!got) { m.hold = h; setChoice(m, 'auto'); m.hold = null; }
+    decide(m, h.i);
+    endTick(m, m.holdPh);
+    return true;
+  }
   if (ph === PHASE.END) return false;
   if (m.mdOn || FT_ON) applyCond(m);
   if (ph === PHASE.PK) { stepPK(m); parkGone(m); m.t++; return true; }
@@ -832,13 +898,21 @@ export function stepMatch(m) {
     }
     if (N[I.LOCK] > 0) N[I.LOCK]--;
     const o = N[I.OWN];
-    if (o >= 0 && N[N_TMR + o] <= 0) decide(m, o); // 保持者が次の行動を決める
+    if (o >= 0 && N[N_TMR + o] <= 0) { // 保持者が次の行動を決める
+      if (m.chs) { const h = choiceStop(m, o); if (h) { m.hold = h; m.holdPh = ph; return true; } } // B29: 決定的場面なら、判断の直前で止める（tick の残りは次の stepMatch）
+      decide(m, o);
+    }
   } else {
     const sp = N[I.SETP];
     if ((sp === SP.THROW || sp === SP.GKICK || sp === SP.CORNER) && (F[F_B + 3] !== 0 || F[F_B + 4] !== 0 || F[F_B + 5] !== 0 || F[F_B + 2] > BALL_R + 1e-9)) stepBall(F, F_B, DT, true); // 外へ出たボールは、ラインの上で止まらず外へ転がる（v39。ゴールのあと・ファウルの再開は従来どおり止まったまま）
     if (m.injOn) injuryTick(m);
     if (--N[I.TIMER] <= 0 && (N[I.SETP] === SP.NONE || N[I.TIMER] <= -240 || takerReady(m)) && (N[I.TIMER] <= -600 || !anyDown(m))) resume(m); // 再開は、蹴る選手がボールの脇に着くまで待つ（最大12秒）
   }
+  endTick(m, ph);
+  return true;
+}
+// tick の終わり（B29 で止まった tick も、ここから続ける）
+function endTick(m, ph) {
   parkGone(m);
   if (m.stats) statsTick(m, ph); // 試合の統計（結果には影響しない）
   m.t++;
@@ -921,15 +995,18 @@ export function run(m, until = Infinity, stop = null) {
     const n0 = m.log.length;
     stepMatch(m);
     if (stop !== null) for (let j = n0; j < m.log.length; j++) if (stop[m.log[j][1]]) return m.log[j];
+    if (m.hold) return m.hold; // B29: 決定的場面で止まった（setChoiceStops のときだけ）。場面の情報を返す（log の出来事ではない）
   }
   return null;
 }
 
 // 保存と復元（途中経過の保存、介入後の再計算の起点に使う）。入力(input)は含まない。
 export function snapshot(m) {
+  if (m.hold) throw new Error('snapshot: 決定的場面で止まっている間（tick の途中）は保存できない。setChoice のあと1つ進めるか、止まる前の snapshot を使う（復元して進めると同じ場面でまた止まる）');
   return { t: m.t, F: m.F.slice(), N: m.N.slice(), log: m.log.map((e) => e.slice()) };
 }
 export function restore(m, s) {
+  m.hold = null; // B29: 止まっていた場面は捨てる（復元した位置から進めれば、同じ場面でまた止まる）
   m.t = s.t; m.F.set(s.F); m.N.set(s.N); m.log = s.log.map((e) => e.slice());
   refreshOccupants(m); // 交代があったあとの能力などを作り直す
   refreshTactics(m); // 指示変更があったあとのチーム指示の数値を作り直す

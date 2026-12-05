@@ -10,6 +10,7 @@ import { PlayerLabel, LabelHelpLink, formArrow } from './playerLabel.js';
 import { TRAITS } from '../data/traits.js';
 import {INJURY_LABEL} from '../sim/matchEvents.js';
 import {matchTimeLabel} from '../sim/matchClock.js';
+import {SwapPanel,Reservations} from './swapPanel.js';
 
 const pct = n => n === undefined ? '―' : `${n}%`;
 export function Fitness({ value, detailed = false, compact = false }) {
@@ -47,8 +48,8 @@ function PlayerCard({ row, person, rating, position, title, onChoose, stats }) {
   </section>`;
 }
 
-export function SubstitutionPanel({ session, view, persons, ratings, stats, slot, bench, onSlot, onBench, onReserve, onDone, canIntervene, onBack, error }) {
-  const [list, setList] = useState('current'),[order,setOrder]=useState('aptitude'),[staged,setStaged]=useState([]),[deciding,setDeciding]=useState(false);
+export function SubstitutionPanel({ session, view, persons, ratings, stats, slot, bench, onSlot, onBench, onReserve, onSwap, onCancel, onDone, canIntervene, onBack, error }) {
+  const [mode, setMode] = useState('sub'), [list, setList] = useState('current'),[order,setOrder]=useState('aptitude'),[staged,setStaged]=useState([]),[deciding,setDeciding]=useState(false);
   const data = substitutionReadout(view?.input || session.input, view?.frame, view?.events || []);
   const out = data.current[slot], incoming = data.bench[bench], position = slotPositions(session.input.teams[0].formation)[slot];
   const aptitude=row=>persons?.[row.id]?.play.pos?.[position]??row.player.pos?.[position]??0;
@@ -66,8 +67,9 @@ export function SubstitutionPanel({ session, view, persons, ratings, stats, slot
     try { for (const x of todo) { if (!(await onReserve(x.slot, x.bench))) return; } setStaged([]); onDone?.(); } finally { setDeciding(false); }
   };
   return html`<section class="substitution-panel" aria-label="選手交代">
-    <header class="sub-toolbar"><div><b>選手交代 · ${view?matchTimeLabel(session.input.rules,view.events,view.frame.t,view.frame):'0:00'}${view?.frame.score ? ` · ${view.frame.score.join(' – ')}` : ''}</b><${LabelHelpLink}/><small>予約含む ${used}/${limit}人 · 通常${session.input.rules.subTimes}機会（HTを除く、延長は追加）</small></div><button onClick=${onBack}>観戦へ戻る</button></header>
-    <div class="sub-workbench"><section class="sub-roster" aria-label="交代する選手の一覧"><div class="sub-list-tabs">${[['current', '出場中'], ['bench', '控え']].map(([key, text]) => html`<button aria-pressed=${list === key} onClick=${() => setList(key)}>${text} ${key === 'current' ? data.current.length : data.bench.length}</button>`)}</div>
+    <header class="sub-toolbar"><div><b>選手交代 · ${view?matchTimeLabel(session.input.rules,view.events,view.frame.t,view.frame):'0:00'}${view?.frame.score ? ` · ${view.frame.score.join(' – ')}` : ''}</b><${LabelHelpLink}/><small>予約含む ${used}/${limit}人 · 通常${session.input.rules.subTimes}機会（HTを除く、延長は追加）</small></div>
+      <div class="sub-mode" role="group" aria-label="操作の種類">${[['sub','交代'],['swap','入れ替え']].map(([key,text])=>html`<button aria-pressed=${mode===key} onClick=${()=>setMode(key)}>${text}</button>`)}</div><button onClick=${onBack}>観戦へ戻る</button></header>
+    ${mode==='swap'?html`<${SwapPanel} data=${data} view=${view} persons=${persons} ratings=${ratings} canIntervene=${canIntervene} onReserve=${onSwap} onCancel=${onCancel} onDone=${onDone} onBack=${onBack} error=${error}/>`:html`<div class="sub-workbench"><section class="sub-roster" aria-label="交代する選手の一覧"><div class="sub-list-tabs">${[['current', '出場中'], ['bench', '控え']].map(([key, text]) => html`<button aria-pressed=${list === key} onClick=${() => setList(key)}>${text} ${key === 'current' ? data.current.length : data.bench.length}</button>`)}</div>
       ${list==='bench'?html`<label class="sub-list-sort">控えの順<select aria-label="控えの並び順" value=${order} onChange=${e=>setOrder(e.currentTarget.value)}><option value="aptitude">選んだ枠の適性</option><option value="stars">★が多い順</option></select></label>`:null}<div class="sub-roster-scroll">${rows.map(row => { const p = row.player, person = persons?.[p.id], selected = list === 'current' ? slot === row.slot : bench === row.index;
         const unavailable = list === 'current' ? row.card === 2 || row.out || row.pending : row.used;
         return html`<button class="sub-roster-row" aria-pressed=${selected} disabled=${unavailable} onClick=${() => { if (list === 'current') { onSlot(row.slot); setList('bench'); } else onBench(row.index); }}>
@@ -76,11 +78,11 @@ export function SubstitutionPanel({ session, view, persons, ratings, stats, slot
         </button>`; })}</div></section>
       <div class="sub-detail"><div class="sub-comparison"><${PlayerCard} row=${out} person=${persons?.[out?.id]} rating=${ratings?.[out?.id]} position=${position} title="下げる選手" onChoose=${() => setList('current')} stats=${stats?.get(out?.id)}/><${PlayerCard} row=${incoming} person=${persons?.[incoming?.id]} rating=${ratings?.[incoming?.id]} position=${position} title="入れる控え" onChoose=${() => setList('bench')} stats=${stats?.get(incoming?.id)}/></div>
       <p class="sub-help">体力50%以下は交代の確認候補。残り時間・適性・警告も見て判断してください。試合中の体力と、試合前からの疲労は別です。体力はハーフタイムなどに回復します。能力は選手の基礎値で、位置適性・調子・消耗による補正前です。</p>
-      ${data.changes.length ? html`<details class="sub-queue" open><summary>交代の予約・履歴</summary>${data.changes.map(c => {const p=session.input.teams[0].bench[c.bench];return html`<p><${PlayerLabel} player=${persons?.[p.id]||p} name=${`${p.no} ${p.name}`} grade=${true}/>: ${c.injury?'負傷による交代済み':{ pending: '次の中断待ち', done: '交代済み', failed: '交代不成立' }[c.status]}</p>`;})}</details>` : null}</div>
+      <${Reservations} data=${data} input=${view?.input || session.input} persons=${persons} onCancel=${onCancel} enabled=${canIntervene}/></div>
     </div>${staged.length ? html`<div class="sub-staged" role="status"><b>決定待ち</b>${staged.map((x, i) => html`<span>${stagedLabel(x)} <button aria-label="取り消し" onClick=${() => setStaged(staged.filter((_, j) => j !== i))}>✕</button></span>`)}</div>` : null}
     <footer class="sub-reserve"><div role=${error ? 'alert' : 'status'}>${error ? html`<span class="error">${error}</span><br/>` : null}${reason || html`${labelFor(out)} → ${labelFor(incoming)}（次の中断で交代）`}</div>
       <button onClick=${() => { setStaged([]); onBack(); }}>キャンセル</button>
       <button disabled=${!!reason || deciding} onClick=${add}>もう1人追加</button>
-      <button class="primary" disabled=${deciding || !canIntervene || (!staged.length && !!reason)} onClick=${decide}>決定${staged.length + (!reason ? 1 : 0) > 1 ? `（${staged.length + (!reason ? 1 : 0)}人）` : ''}</button></footer>
+      <button class="primary" disabled=${deciding || !canIntervene || (!staged.length && !!reason)} onClick=${decide}>決定${staged.length + (!reason ? 1 : 0) > 1 ? `（${staged.length + (!reason ? 1 : 0)}人）` : ''}</button></footer>`}
   </section>`;
 }

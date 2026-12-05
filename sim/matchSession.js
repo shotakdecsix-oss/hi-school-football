@@ -31,7 +31,8 @@ export function manOfTheMatch(input,events) {
     row[key]++;
     contributions.set(player.id,row);
   }
-  for(const [,type,team,player,other,flag] of events){
+  for(const e of events){
+    const [,type,team,player,other,flag]=e;
     if(applyLineupEvent(lineups,e,input))continue;
     const slot=player-team*11;
     if(type===EVENT.GOAL){

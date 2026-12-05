@@ -143,11 +143,19 @@ export function admissionChance(state,id) {
 }
 // ゲーム用の暫定的な進路モデル。確率の再抽選はせず、本人の既存の志向で選ぶ。
 export function choosesOwnSchool(player){return player.pers.local+player.pers.coop>=player.pers.amb+50;}
+// 入部するかどうか。種・人物・年・視察量と志向だけで決まる（保存なし）。年度更新（3/31）の実際の判定も、2月の結果発表も、この関数を使う。year は入部する年度
+export const admissionResult=(state,id,year)=>state.recruit.legacyOffers?.includes(id)
+  ?choosesOwnSchool(state.persons[id])
+  :randomInt(state.meta.seed,PURPOSE.recruitRoll,id,year,0,99)<admissionChance(state,id);
+// 視察量に応じてぼかした能力ランクの見立て（視察100で確定。recruitRecommendation と同じ式）
+export function estimatedRank(state,id){
+  const p=state.persons[id],obs=state.recruit.obs[id]||0;
+  if(!obs)return null;
+  return highSchoolRank(roleScore(p)+randomInt(state.meta.seed,PURPOSE.scoutBand,id,100,-12,12)*(1-obs/100));
+}
 export function enrollRecruits(state,year){
   const r=state.recruit,invited=r.pool.filter(id=>r.offers[id]==='invited');
-  const joined=invited.filter(id=>r.legacyOffers?.includes(id)
-    ?choosesOwnSchool(state.persons[id])
-    :randomInt(state.meta.seed,PURPOSE.recruitRoll,id,year,0,99)<admissionChance(state,id));
+  const joined=invited.filter(id=>admissionResult(state,id,year));
   const declined=invited.filter(id=>!joined.includes(id)),roles=INTAKE_ROLES.slice();
   const numbers=new Set(state.schools[state.ownSchool].roster.map(id=>state.persons[id].play.no));
   for(const id of joined){

@@ -100,3 +100,9 @@
 .sx-sub { margin-top: 10px; padding-top: 8px; border-top: 1px dashed #e8f2e244; }
 .sx-sub h3 { margin: 2px 0 4px; }
 .sx-steps button { flex: 1; }
+
+/* 面談（段階4-b）: 横844×390 で収まる1枚のカード。応じ方は横に並べて1回押せば決まる */
+.sx-talk { max-width: 640px; margin: 0 auto; }
+.sx-talk h2 { margin: 2px 0; }
+.sx-say { margin: 6px 0 10px; font-size: 1.05em; }
+.sx-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 8px; }

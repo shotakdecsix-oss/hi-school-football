@@ -13,6 +13,7 @@ export const P = {
   subSeed: 2090, subOpp: 2091,
   campBreak: 2100,
   xferScout: 2120, xferRoll: 2121, xferCount: 2122, xferClub: 2123,
+  talkRoll: 2130, talkPick: 2131, talkMate: 2132,
   cupDraw: 2110, cupPk: 2111, cupSeed: 2112,
 };
 export const rand = (seed, purpose, target, field, lo, hi) => randomInt(seed, purpose, target, field, lo, hi);

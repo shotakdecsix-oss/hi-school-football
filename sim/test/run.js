@@ -196,6 +196,7 @@ await import('./successWeekPlan.js');
 await import('./successCamera.js');
 await import('./successCup.js');
 await import('./successTransfer.js');
+await import('./successInterview.js');
 await import('./pwa.js');
 await import('./resultCue.js');
 await import('./matchOutlook.js');

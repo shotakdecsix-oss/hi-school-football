@@ -8,6 +8,7 @@ import { initialStyle, styleFit } from './style.js';
 import { createRookie, HERO_ID } from './player.js';
 import { createOffers } from './offers.js';
 import { acceptTransfer, declineTransfers } from './transfer.js';
+import { talkOffer, answerTalk, carryTalk } from './interview.js';
 import { createLeague, createWorld, simpleScore } from './league.js';
 import { createTeammates, seasonRequest, squadStrength } from './club.js';
 import { squad, ownIndex, nextFixture, clubStrength } from './fixture.js';
@@ -21,7 +22,7 @@ import { standings } from './league.js';
 import { practiced, finishWeek } from './week.js';
 import { NAB } from '../../engine/abil.js';
 
-export { acceptTransfer, declineTransfers, squad, ownIndex, nextFixture, clubStrength, cupFixture, prepareMatch, prepareSubMatch, runMatch, setTraining, matchRequest, seasonSummary, advanceYear, seasonStartDay, openingDay, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp, breakChance };
+export { talkOffer, answerTalk, acceptTransfer, declineTransfers, squad, ownIndex, nextFixture, clubStrength, cupFixture, prepareMatch, prepareSubMatch, runMatch, setTraining, matchRequest, seasonSummary, advanceYear, seasonStartDay, openingDay, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp, breakChance };
 // 練習・成長の状態（主人公）。保存の版3で追加
 export const heroTraining = () => ({ focus: null, gauge: {}, bank: Array(NAB).fill(0) });
 // 年度またぎ（版5）: 契約（満了の季。入団で決まる）・プレースタイル（保持・標準・直接。段階2の初期値は標準）・その季の離脱日数
@@ -47,6 +48,7 @@ export function joinClub(state, offerId) {
   next.manager = { style: offer.style, seasonRequest: seasonRequest(next.seed, offer.club, offer.style, next.hero.play.mainPosition, season) };
   next.hero.eval = clampEval(ROLES[offer.role].eval + styleFit(next.hero, offer.style));
   next.hero.contract = { until: season + CONTRACT_YEARS[offer.role] - 1 };
+  if (next.hero.talk) next.hero.talk = carryTalk(next.hero.talk, { manager: false, mates: [] });
   return enterCamp(next);
 }
 // 契約満了で解雇されたあと: オフの画面（年度更新のまとめ）を読み終えて、入団オファーの画面へ

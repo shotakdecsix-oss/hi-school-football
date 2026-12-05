@@ -1,6 +1,6 @@
 # 作業メモ: 2026-12-05 Claude-engine E2（役割 S3・入れ替え B10・ポスト／バー B8）
 
-- 状態: 完了（PR・マージ・本番確認は下記）
+- 状態: 完了（PR #289 を squash でマージ・Vercel 成功を確認）
 - 担当範囲: `engine/`（match.js・ball.js・brain.js・stats.js・extreme.js・consts.js）・`tools/`（test.js・新しい測定）・`docs/`
 - ブランチ: `ai/claude-engine-e2-roles-swap-post`
 - 目的: 役割の選択 S3（試合中の役割の変更・退場時の役割）、B10 試合中の入れ替え入力、B8 ポスト・バーの跳ね返り。画面（G6）は別担当。

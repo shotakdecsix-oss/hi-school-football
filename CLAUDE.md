@@ -22,7 +22,7 @@ engine/（試合エンジン・純粋JS）/ sim/（週進行など）/ data/ / u
 - 乱数は `hash4(種, tick, 選手, 用途)`。状態を持たせない。
 - 試合の状態は `F`・`N`・`log` だけ（AIの内部状態も）。`snapshot`/`restore` で完全に戻せること。`m.zn`・`m.zr`・`m.zw`・`m.ldv` などの作業用は入力と F・N から毎回決まる値にする。
 - 統計（`stats.js`）・演出キュー（`cue.js`）・連携の認定（`extreme.js`）は既定オフで、digest・snapshot の対象外。結果に影響させない。
-- 入力は `createMatch` で複製される。試合中の変更は入力の `changes` に記録する（`setTactics`・`setZones`・`setInjurySub`。試合の記録 = 最初の入力 + changes。復元でも同じになること）。
+- 入力は `createMatch` で複製される。試合中の変更は入力の `changes` に記録する（`setTactics`・`setZones`〔`roles`・`abs` で役割も〕・`setSwap`〔入れ替え。E2〕・`setInjurySub`。試合の記録 = 最初の入力 + changes。復元でも同じになること）。
 - ボールに触れる処理は `N[I.LAST]` を直接書かず `markTouch(m,p,t)`（`touchlog.js`）。ゴールの記録は `[t, EV.GOAL, 得点側, 得点者, アシスト(-1=なし), オウンゴール(0/1)]`。
 - チェック値（`Digest`）は全ビット。実機の自己診断 `selfCheck()` の基準 `data/selfcheck.js` は `npm run golden` が書く（手で編集しない）。
 - engine/ から render/・ui/・tools/・sim/ を import しない。
@@ -100,6 +100,8 @@ engine/（試合エンジン・純粋JS）/ sim/（週進行など）/ data/ / u
 | v42〜v50（GK の飛び出し・クリアの向き・FK の距離・オフサイド・トラップ・配球・シュート再配分と質・終盤） | `engine/consts.js` の版コメントと該当日の `docs/log/` |
 | v51 足を伸ばす守備 | `K_LUNGE`=0（geom.js） |
 | v52 GK の蹴り出し前の確認 | `gkBlocked` を常に false（`GKC_D`=0 では足元の相手が残る）・brain.js のエリア内 GK の運ぶタッチの除外を外す（decide.js・brain.js） |
+| v55 ゴールの枠（B8） | 入力 `post: 0`（`match.js` の `m.post`）。測定 `tools/post.js` |
+| E2 試合中の役割・入れ替え | 使わない（`changes` に `roles`・`abs`・`swap` を入れない）と従来と同じ。`N[I.OCC]` ≤-2 は入れ替えで別の持ち場の先発（-2-j） |
 | v54 スルーパスの最短点（B37） | `B37_V0`=0・`B37_PR`=0・`B37_PW` を大きな負（brain.js `predictBall`／`applyTargets` の PRESS。補間だけは残る） |
 | B51 試合後の決定機 | `CHANCE_XG`（sim/matchReview.js）。0.20 で旧来（得点だけ）に戻る。エンジンを変えて xG の分布が動いたら `tools/chances.js` で測り直す |
 

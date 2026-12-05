@@ -4,6 +4,7 @@ import { newSuccess, joinClub, advanceWeek, setTraining, prepareMatch, prepareSu
 import { createSuccessStore, SUCCESS_SLOTS } from '../sim/success/store.js';
 import { exportSuccess, exportName, readSuccessFile, summarize } from '../sim/success/file.js';
 import { standings } from '../sim/success/league.js';
+import { matchChances } from '../sim/matchReview.js';
 import { Title, Create, Offers } from './successTitle.js';
 import { Week } from './successWeek.js';
 import { PreMatch, MatchView } from './successMatch.js';
@@ -128,7 +129,9 @@ function App() {
   // 週を終える: 本戦（とサブ組の試合）の結果を反映して週を進める
   const complete = (mainResult, mainPrepared, subResult) => {
     const before = current.current, out = advanceWeek(before, mainResult, subResult);
-    setReport({ ...out.report, round: before.round, own: out.own, hero: mainResult.hero, opponent: mainPrepared.opponent, simple: !!mainResult.simple, sub: out.sub });
+    // 決定機は試合の記録から数える（保存はしない。簡易モデルの週は記録なし）
+    const chances = mainResult.simple ? null : matchChances(mainResult.replay?.events, mainResult.replay?.engine)?.line ?? null;
+    setReport({ ...out.report, round: before.round, own: out.own, hero: mainResult.hero, opponent: mainPrepared.opponent, simple: !!mainResult.simple, sub: out.sub, chances });
     setScreen('report'); setPrepared(null); setMain(null); commit(out.state);
   };
   // 試合が終わったとき。本戦のあと、出場30分未満ならサブ組の試合へ（週の更新はそのあと）
@@ -141,7 +144,9 @@ function App() {
   });
   const lastReport = guard(() => {
     const m = state.matches.at(-1), own = state.league.clubs.findIndex((c) => c.name === state.club.name);
-    setReport({ ...m.report, round: m.round, own: { home: m.home, away: m.away, isHome: m.home === own, score: m.score }, hero: m.hero,
+    // 保存されているのは直近の1試合の記録（lastMatch）だけ。それ以前の週は決定機を出さない
+    const last = state.lastMatch, chances = !m.simple && last?.season === m.season && last.round === m.round ? matchChances(last.events, last.engine)?.line ?? null : null;
+    setReport({ ...m.report, round: m.round, own: { home: m.home, away: m.away, isHome: m.home === own, score: m.score }, hero: m.hero, chances,
       opponent: state.league.clubs[m.home === own ? m.away : m.home].name, simple: !!m.simple, sub: state.subMatches.find((x) => x.round === m.round) ?? null });
     setScreen('report');
   });

@@ -26,6 +26,7 @@ export function Report({ state, report, onNext }) {
       <p>${STATUS_NAMES[hero.status]}${hero.min > 0 ? ` ・ 出場 ${Math.round(hero.min)}分` : ' ・ 出場なし'}${report.simple ? ' ・ 結果のみ（簡易）' : ''}</p>
       ${report.rating !== null ? html`<p class="sx-rating">採点 <strong>${report.rating.toFixed(1)}</strong></p>
         <p>得点 ${s.goals ?? 0} ・ アシスト ${s.ast ?? 0} ・ シュート ${s.shots ?? 0} ・ 決定的なパス ${s.key ?? 0}<br/>パス ${s.pasOk ?? 0}/${s.pas ?? 0} ・ 奪取 ${(s.tklW ?? 0) + (s.int ?? 0)}</p>` : null}
+      ${report.chances ? html`<p class="sx-chances">${report.chances}</p>` : null}
       <div class="sx-request"><${Request} title="今節の要求" r=${report.request}/><${Request} title="シーズンの要求" r=${report.season}/></div>
       ${report.focus ? html`<p class=${report.fruits.length ? 'sx-met' : ''}><strong>練習の成果 ${report.fruits.length}回</strong>（${SCENES[report.focus].name}）</p>` : null}</section>
     <section class="card"><h3>監督の評価</h3><${Meter} label="評価" value=${report.eval.after} text=${`${report.eval.before} → ${report.eval.after}`}/>

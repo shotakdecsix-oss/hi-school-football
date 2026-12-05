@@ -101,5 +101,6 @@ engine/（試合エンジン・純粋JS）/ sim/（週進行など）/ data/ / u
 | v51 足を伸ばす守備 | `K_LUNGE`=0（geom.js） |
 | v52 GK の蹴り出し前の確認 | `gkBlocked` を常に false（`GKC_D`=0 では足元の相手が残る）・brain.js のエリア内 GK の運ぶタッチの除外を外す（decide.js・brain.js） |
 | v54 スルーパスの最短点（B37） | `B37_V0`=0・`B37_PR`=0・`B37_PW` を大きな負（brain.js `predictBall`／`applyTargets` の PRESS。補間だけは残る） |
+| B51 試合後の決定機 | `CHANCE_XG`（sim/matchReview.js）。0.20 で旧来（得点だけ）に戻る。エンジンを変えて xG の分布が動いたら `tools/chances.js` で測り直す |
 
 その他の定数: 型は `data/styles.js`、組み立て `build` は `tactic.js` の `atkParams`（`bsK`・`lureK`）と brain.js の `BS_*`、試合規定は `data/rules.js`、陣形は `data/formations.js`。型を変えたら `npm run style` で外れた項目を見る。

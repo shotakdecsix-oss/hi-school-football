@@ -28,6 +28,9 @@ const PRESET = [
   ['carry_', { cam: 'side', dist: 5, ch: 1.4, pre: 16, post: 16, step: 2 }],
   ['slide', { cam: 'side', dist: 6, ch: 1.5, pre: 14, post: 14, step: 2 }],
   ['down', { cam: 'side', dist: 6, ch: 1.6, pre: 4, post: 100, step: 8 }],
+  ['tk_', { cam: 'side', dist: 5, ch: 1.4, pre: 16, post: 14, step: 2 }],
+  ['celeb_', { cam: 'front', dist: 13, ch: 2.4, pre: 2, post: 110, step: 10 }],
+  ['idle_', { cam: 'front', dist: 7, ch: 1.5, pre: 0, post: 120, step: 12 }],
   ['restart_', { cam: 'side', dist: 6, ch: 1.6, pre: 20, post: 28, step: 4 }],
   ['', { cam: 'side', dist: 6, ch: 1.6, pre: 20, post: 20, step: 2 }],
 ];

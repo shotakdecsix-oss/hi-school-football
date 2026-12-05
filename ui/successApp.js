@@ -1,6 +1,6 @@
 // サクセスモードの画面の土台: 状態・別セーブ・画面の切り替え。高校モードの保存には触らない。
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
-import { newSuccess, joinClub, advanceWeek, setTraining, prepareMatch, prepareSubMatch, runMatch, advanceYear, beginOffers, startCamp, setCampFocus, advanceCamp } from '../sim/success/state.js';
+import { newSuccess, joinClub, advanceWeek, setTraining, prepareMatch, prepareSubMatch, runMatch, advanceYear, beginOffers, startCamp, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp } from '../sim/success/state.js';
 import { createSuccessStore, SUCCESS_SLOTS } from '../sim/success/store.js';
 import { exportSuccess, exportName, readSuccessFile, summarize } from '../sim/success/file.js';
 import { standings } from '../sim/success/league.js';
@@ -105,15 +105,21 @@ function App() {
   const next = guard(() => { const s = state.report.dismissed ? beginOffers(state) : startCamp(state); setScreen(home(s)); commit(s); });
   // キャンプ: 重点を決める → 1週ずつ練習（場面と強度）→ 最後の週のあと、飛躍の抽選と開幕
   const focus = guard((f) => commit(setCampFocus(state, f)));
-  const campWeek = guard((plan) => {
-    const out = advanceCamp(setTraining(state, plan));
-    setCampOut({ ...out, week: { ...out.week }, number: state.camp.week + 1 }); setScreen('campReport'); commit(out.state);
+  // 週を終える。最終週は練習試合（組めるとき）を見てから。style を渡すと、今週はスタイル調整（練習なし）
+  const campDone = (before, result) => {
+    const out = advanceCamp(before, result);
+    setCampOut({ ...out, number: before.camp.week + 1 }); setScreen('campReport'); setPrepared(null); commit(out.state);
+  };
+  const campWeek = guard((plan, style) => {
+    const s = style ? startStyleWeek(state, style) : setTraining(state, plan), p = prepareCampMatch(s);
+    if (p) { setPrepared(p); setScreen('campPre'); commit(s); return; }
+    campDone(s);
   });
   const toPre = guard((plan) => {
     const s = setTraining(state, plan);
     setMain(null); setPrepared(prepareMatch(s)); setScreen('pre'); commit(s);
   });
-  const instr = guard((value) => setPrepared(prepared.sub ? prepareSubMatch(current.current, main.prepared, main.result, { instr: value }) : prepareMatch(current.current, { instr: value })));
+  const instr = guard((value) => setPrepared(prepared.camp ? prepareCampMatch(current.current, { instr: value }) : prepared.sub ? prepareSubMatch(current.current, main.prepared, main.result, { instr: value }) : prepareMatch(current.current, { instr: value })));
   // メンバー外・欠場の週は簡易モデル（エンジンを回さない）なので、その場で結果を出す
   const play = guard((m) => {
     if (prepared.simple) { finish(runMatch(prepared)); return; }
@@ -127,6 +133,7 @@ function App() {
   };
   // 試合が終わったとき。本戦のあと、出場30分未満ならサブ組の試合へ（週の更新はそのあと）
   const finish = guard((result) => {
+    if (prepared.camp) { campDone(current.current, result); return; }
     if (prepared.sub) { complete(main.result, main.prepared, result); return; }
     const sub = prepareSubMatch(current.current, prepared, result);
     if (sub) { setMain({ prepared, result }); setPrepared(sub); setScreen('subPre'); return; }
@@ -151,9 +158,10 @@ function App() {
       screen === 'week' ? html`<${Week} state=${state} onNext=${toPre} onReport=${state.matches.at(-1)?.report ? lastReport : null}/>` :
       screen === 'pre' ? html`<${PreMatch} state=${state} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${() => setScreen('week')}/>` :
       screen === 'subPre' ? html`<${PreMatch} state=${state} prepared=${prepared} main=${main} onInstr=${instr} onPlay=${play}/>` :
-      screen === 'match' ? html`<${MatchView} prepared=${prepared} mode=${mode} onFinish=${finish} onBack=${() => setScreen(prepared.sub ? 'subPre' : 'pre')}/>` :
+      screen === 'match' ? html`<${MatchView} prepared=${prepared} mode=${mode} onFinish=${finish} onBack=${() => setScreen(prepared.camp ? 'campPre' : prepared.sub ? 'subPre' : 'pre')}/>` :
       screen === 'report' ? html`<${Report} state=${state} report=${report} onNext=${() => setScreen(home(state))}/>` :
       screen === 'camp' ? html`<${Camp} state=${state} onFocus=${focus} onWeek=${campWeek}/>` :
+      screen === 'campPre' ? html`<${PreMatch} state=${state} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${() => setScreen('camp')}/>` :
       screen === 'campReport' ? html`<${CampReport} state=${state} out=${campOut} onNext=${() => setScreen(home(state))}/>` :
       screen === 'offseason' ? html`<${Offseason} state=${state} onNext=${next}/>` :
       screen === 'career' ? html`<${Career} state=${state} onTitle=${() => { setScreen('title'); store.latest().then(setLatest).catch(() => setLatest(null)); }}/>` :

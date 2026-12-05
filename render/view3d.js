@@ -2,6 +2,7 @@
 // 見た目の設定は theme3d.js。エンジンの状態は読むだけで書き換えない（試合の結果に影響しない）。
 // 座標: エンジンの (x, y, z高さ) → three の (x, z, y)。体の前は +x 方向（向き h は (cos h, sin h) が (x, z)）。
 import * as T from './vendor/three.min.js';
+import { pkRoles, pkHeading, lastPkKicks } from './pkview.js';
 import { HL, HW, GOAL_HW, GOAL_H, PA_D, PA_HW, GA_D, GA_HW, PEN_X, CIRCLE_R, DT, EV, SP, BALL_R } from '../engine/consts.js';
 import { attackSign, screenAngle } from './attackdir.js';
 import { THEME, QUALITY, CAMERAS } from './theme3d.js';
@@ -865,6 +866,7 @@ export function createView3D(canvas, opt = {}) {
     shotBall.set(bx0, Math.max(0, bh0 - BALL_R) + BR, bz0); // 描画の球の中心（下端が地面）
     gkRefine();
     // 選手
+    const pkR = cur.half === 5 ? pkRoles(cur.xy, cur.t, ...lastPkKicks(st.log, cur.t), prev.xy) : null; // PK戦の役（B48）
     for (let i = 0; i < 22; i++) {
       const p = pl[i], x0 = prev.xy[2 * i], y0 = prev.xy[2 * i + 1], x1 = cur.xy[2 * i], y1 = cur.xy[2 * i + 1];
       const x = lerp(x0, x1, u), z = lerp(y0, y1, u), vx = (x1 - x0) / span, vz = (y1 - y0) / span, spd = Math.hypot(vx, vz);
@@ -872,6 +874,7 @@ export function createView3D(canvas, opt = {}) {
       if (p.strike && tick * DT > p.strike.time + 0.24) { p.strike = null; p.kick = 0; }
       let ht = p.h;
       if (cur.face && prev.face) { const d = wrap(cur.face[i] - prev.face[i]); ht = prev.face[i] + d * u; } else if (spd > 0.6) ht = Math.atan2(vz, vx);
+      if (cur.half === 5) ht = pkHeading(i, pkR, cur.xy, cur.ball, x, z); // PK戦は engine が体の向き（F_FACE）を更新しない（stepPK）ので、描画側で決める（B48）
       const h0 = p.h;
       if (!p.hSet || clock.reset) { p.h = ht; p.hSet = true; } else if (p.pose && p.pose.plan) p.h = p.pose.plan.h0; else p.h += wrap(ht - p.h) * (1 - Math.exp(-Math.min(8, adt * 14))); // 飛びつき中は向きを変えない
       if (adt > 0) p.om += (clamp(wrap(p.h - h0) / adt, -8, 8) - p.om) * (1 - Math.exp(-adt * 12)); // 曲がるとき体を内側へ傾ける
@@ -916,7 +919,7 @@ export function createView3D(canvas, opt = {}) {
     ballBlob.position.set(hd ? hd[0] : bx, 0.035, hd ? hd[2] : bz);
     ballBlob.scale.setScalar(0.35 * (1 + (bh - BALL_R) * 0.12));
     // エンジンのイベント（ゴール・セーブ・ファウル・カード）に合わせた動き。再生のコマの時刻に達したら出す
-    while (!rp && st.evq.length && st.evq[0][0] <= (st.evq[0][1] === EV.GOAL ? wholeTick : cur.t + (st.evq[0][1] === EV.SAVE ? 4 : 0))) {
+    while (!rp && st.evq.length && st.evq[0][0] <= (st.evq[0][1] === EV.GOAL || st.evq[0][1] === EV.PKK ? wholeTick : cur.t + (st.evq[0][1] === EV.SAVE ? 4 : 0))) {
       const e = st.evq.shift();
       if (cur.t - e[0] > 40) continue; // 古いイベント（途中から3Dにしたとき・早送りで過ぎたもの）は出さない
       if (e[1] === EV.RESTART) { // 再開（e[2]=種類・e[3]=蹴る人）。投げ入れは両手で頭の上、コーナー・フリーキック・PKはゴール裏のカメラ、審判は近くへ
@@ -927,6 +930,7 @@ export function createView3D(canvas, opt = {}) {
       }
       if (e[1] === EV.SHOT) { st.auto = { id: 'goal', until: cur.t + 50, who: -1 }; shotGK(e, tick); }
       if (e[1] === EV.GOAL) { startGoalBall(st.bx >= 0 ? 1 : -1, st.bx, st.bz, st.bh - BALL_R, st.bvv || [0, 0, 0]); st.lastGoal = e[0]; st.rpWait = 2.8; if (opt.onGoal) opt.onGoal(e[0]); }
+      if (e[1] === EV.PKK && e[4] === 1) startGoalBall(st.bx >= 0 ? 1 : -1, st.bx, st.bz, st.bh - BALL_R, st.bvv || [0, 0, 0]); // PK戦のゴールは EV.GOAL が無い（engine/pk.js は EV.PKK の結果 1 だけ）。球がライン上で止まって見えないよう、ネットへ入れる（B46。見た目だけ）
       if (e[1] === EV.GOAL && e[3] >= 0) st.auto = { id: 'chase', until: cur.t + 90, who: e[3] };
       if (e[1] === EV.GOAL) { // 得点の側は近くの味方が一緒に喜び、相手は落ち込む。観客席も揺れる
         st.cheer = 5;

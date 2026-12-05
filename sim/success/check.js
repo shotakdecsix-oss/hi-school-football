@@ -63,7 +63,7 @@ const historyOk = (h, last) => Array.isArray(h) && h.length === last && h.every(
   int(e.assists, 0, 999) && (e.rating === null || Number.isFinite(e.rating)) && int(e.eval, 0, 100) && Number.isFinite(e.ovr) && e.ovr >= 0 && e.ovr <= 200 && int(e.learned, 0, 99) && int(e.absent, 0, 9999) && typeof e.seasonMet === 'boolean');
 const yearReport = (r, retired, dismissed) => obj(r) && int(r.season, 1, 99) && r.retired === retired && int(r.age, 10, 60) && int(r.rank, 1, CLUBS) &&
   Array.isArray(r.gains) && (retired || obj(r.level) && int(r.level.from, 1, 3) && int(r.level.to, 1, 3) && Array.isArray(r.moves) && obj(r.contract) && r.dismissed === dismissed);
-const campOk = (c) => obj(c) && int(c.week, 0, CAMP_WEEKS - 1) && (c.focus === null || CAMP_FOCUS.includes(c.focus));
+const campOk = (c) => obj(c) && int(c.week, 0, CAMP_WEEKS - 1) && (c.focus === null || CAMP_FOCUS.includes(c.focus)) && (c.style === undefined || Object.hasOwn(STYLES, c.style));
 
 export function checkSuccess(s) {
   const bad = [];
@@ -79,7 +79,7 @@ export function checkSuccess(s) {
   if (s.clock?.day !== day || (playing ? (phase === 'season') === (s.round === ROUNDS) : s.round !== 0)) bad.push('日付が不正です');
   if (!player(s.hero) || !validDevelopment(s.hero.play.development, s.hero.play.ab) || !training(s.hero)) bad.push('主人公が不正です');
   const h = s.hero;
-  if (!(h.contract === null ? phase === 'offer' && first : obj(h.contract) && int(h.contract.until, 1, 99)) || !Object.hasOwn(STYLES, h.style) || !int(h.absent, 0, 9999)) bad.push('契約・スタイルが不正です');
+  if (!(h.contract === null ? phase === 'offer' && first : obj(h.contract) && int(h.contract.until, 1, 99)) || !Object.hasOwn(STYLES, h.style) || !int(h.absent, 0, 9999) || h.adapt !== undefined && !int(h.adapt, 0, 3)) bad.push('契約・スタイルが不正です');
   if (s.plan !== null && !validPlan(s.plan)) bad.push('練習が不正です');
   if (!Array.isArray(s.offers) || s.offers.length < 2 || s.offers.length > 3 ||
       s.offers.some((o) => !obj(o) || !int(o.level, 1, 3) || typeof o.club !== 'string' || !Object.hasOwn(ROLES, o.role) || !Object.hasOwn(STYLES, o.style))) bad.push('オファーが不正です');

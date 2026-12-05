@@ -28,6 +28,15 @@ export const TURNOVER = [3, 5], YOUTH_HIRES = [3, 4]; // チームの入れ替�
 export const SQUAD_PULL = 0.5, SQUAD_SHIFT_MAX = 5; // 補強後、チームの強さを新しい水準へ寄せる割合と、1年の最大のずれ
 export const MORALE_BASE = 50;
 
+// ── キャンプの仕上げ（Y4-b）。数値は案 ──
+// 最終週の練習試合: 採点がこの値以上で、監督の評価（その季の初期値）に +n（0〜3）。上がるのは「立場の初期値 + SUB_EVAL.cap」まで（下がらない）
+export const CAMP_MATCH_EVAL = [[8, 3], [7, 2], [6, 1]];
+// プレースタイル（保持・標準・直接）。標準は効きなし。監督のスタイルと一致で評価の初期値 +same、不一致で +diff。
+// 得意スタイルが重い場面（STYLE_WEIGHT > 1）の練習は成長 ×growth。変えたら直後の rounds 節は、評価の増えが半分
+export const STYLE_FIT = { same: 5, diff: -5, growth: 1.1, rounds: 3 };
+// 初期スタイル: 保持の素質（パス・トラップ・視野・判断）と直接の素質（速さ・加速・ロングパス・動き出し）の平均の差から、母集団の偏り（BIAS。測定 平均 −14.6）を引いて、±GAP 以上ならその型
+export const STYLE_PICK_GAP = 10, STYLE_PICK_BIAS = -15;
+
 // ── キャンプ（段階2 Y4-a・設計 §5）。数値は案 ──
 // 重点の効き: 身体系・技術系の成長 +50%（growth）。体づくりは疲労と怪我の危険も上がる。特性は、練習の場面が特性系なら習得ゲージを毎週 +3
 export const CAMP_EFFECT = { body: { growth: 1.5, fatigue: 1.25, injury: 1.5 }, tech: { growth: 1.5 } };

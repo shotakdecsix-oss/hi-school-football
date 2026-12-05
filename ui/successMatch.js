@@ -41,8 +41,9 @@ export function PreMatch({ state, prepared, main, onInstr, onPlay, onBack }) {
   const table = standings(state.league, state.seed), opponent = table.find((t) => t.name === prepared.opponent), plays = prepared.status === 'start' || prepared.status === 'bench';
   const cond = prepared.rosters[0].find((p) => p.id === HERO_ID).play.cond, sub = !!prepared.sub, tag = sub ? 'サブ組' : '';
   return html`<div class="sx-body sx-two"><section class="card">
-      <h2>${sub ? `サブ組の試合 第${prepared.round + 1}節 vs ${prepared.opponent}サブ組` : `第${prepared.round + 1}節 ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'} vs ${prepared.opponent}${state.round ? `（${opponent.rank}位）` : ''}`}</h2>
-      ${sub ? html`<p class="sx-status sx-start">本戦の出場は <strong>${Math.round(main.result.hero.min)}分</strong>。出場30分未満の週は、控え組の90分戦で試合経験を積みます（先発）。</p>
+      <h2>${prepared.camp ? `キャンプ最終週の練習試合 vs ${prepared.opponent}サブ組` : sub ? `サブ組の試合 第${prepared.round + 1}節 vs ${prepared.opponent}サブ組` : `第${prepared.round + 1}節 ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'} vs ${prepared.opponent}${state.round ? `（${opponent.rank}位）` : ''}`}</h2>
+      ${prepared.camp ? html`<p class="sx-status sx-start">開幕前の練習試合です（先発・90分）。</p>
+        <p class="muted">採点に応じて、監督の評価（シーズンの初期値）が +0〜+3 上がります（下がりません）。</p>` : sub ? html`<p class="sx-status sx-start">本戦の出場は <strong>${Math.round(main.result.hero.min)}分</strong>。出場30分未満の週は、控え組の90分戦で試合経験を積みます（先発）。</p>
         <p class="muted">サブ組の試合は、要求の達成で評価 +5・採点7.0以上で +2（下がらない。立場の初期値 +10 まで）。</p>` :
         html`<p class=${`sx-status sx-${prepared.status}`}>監督の発表：<strong>${STATUS_NAMES[prepared.status]}</strong></p>`}
       <p class="muted">練習後の疲労 ${cond.fatigue} ・ 意識 ${prepared.focus ? SCENES[prepared.focus.scene].name : 'なし'}</p>
@@ -164,7 +165,7 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
   const colors = matchKits([schoolKit(null, 'success-own'), schoolKit(null, prepared.opponent)], prepared.fixture.isHome ? 0 : 1);
   const persons = Object.fromEntries(prepared.rosters[0].map((p) => [p.id, p]));
   const names = prepared.sub ? ['自クラブ サブ組', `${prepared.opponent} サブ組`] : ['自クラブ', prepared.opponent], rules = view.input.rules, done = view.finished;
-  const title = prepared.sub ? `サブ組の試合 第${prepared.round + 1}節` : `第${prepared.round + 1}節 ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'}`;
+  const title = prepared.camp ? 'キャンプ最終週の練習試合' : prepared.sub ? `サブ組の試合 第${prepared.round + 1}節` : `第${prepared.round + 1}節 ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'}`;
   const clock = done ? '試合終了' : matchClockLong(rules, view.events, f.t, f);
   const atkEx = attackSign(f.half), color = colors?.[0]?.shirt;
   let two = '';

@@ -106,3 +106,12 @@
 .sx-talk h2 { margin: 2px 0; }
 .sx-say { margin: 6px 0 10px; font-size: 1.05em; }
 .sx-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 8px; }
+/* 決定的場面の選択（B29） */
+.sx-choice { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; width: min(92%, 560px); padding: 14px 18px; border-radius: 14px; background: #06100cf0; border: 2px solid #d4a017; }
+.sx-choice h2 { margin: 0 0 10px; font-size: 20px; }
+.sx-choice h2 small { font-size: 13px; font-weight: 400; opacity: .8; }
+.sx-choice-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sx-choice-list button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; text-align: left; }
+.sx-choice-list button b { font-size: 17px; }
+.sx-choice-list button small { font-size: 12px; opacity: .9; white-space: normal; }
+.sx-choice .muted { margin: 8px 0 0; font-size: 12px; }

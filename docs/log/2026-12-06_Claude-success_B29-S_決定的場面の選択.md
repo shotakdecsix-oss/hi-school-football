@@ -1,0 +1,27 @@
+# 作業メモ: 2026-12-06 Claude-success B29-S 決定的場面の選択（サクセス側）
+
+- 状態: 完了
+- 担当範囲（触るフォルダ・ファイル）: sim/success/（match・rating・judge・consts・state）、ui/successMatch.js・successWorker.js・successReport.js・success.css、sim/matchSession.js（止まっている間の読み取りだけ）、sim/friendly.js（changes の検査に choice を足す）、sim/test/、docs/log
+- ブランチ: ai/claude-success-b29-choice
+- 目的: B29 案A を観戦・採点・評価・保存の流れに入れる（docs/design/b29-choice-api.md）
+- 変えたファイル:
+  - sim/success/match.js: `createMatchRunner(prepared, { choice: true })`（主人公の持ち場・残り時間で `setChoiceStops` を毎回合わせる。交代で作り直した試合・途中出場・退いたあとも）、`runner.choose`・`setChoiceOn`・`held`、`choiceMax`、`choiceOutcomes`（同じ入力を再生し、選んだ時刻と8秒後の主人公の統計の差で良し悪し）
+  - sim/success/rating.js: `choiceOutcome`・`choiceRating`（1回 ±0.25・1試合 ±1.0）・`choiceEval`（差×1・±3）。採点・evaluate・evaluateSub の内訳に `choice`
+  - sim/success/consts.js: `CHOICE`。judge.js: facts に choices。state.js: 評価に choices を渡す
+  - ui/successWorker.js: 観戦は `live`（prepare で最後まで計算しない。結果は試合終了後の `result`）。`choose`・`auto`（ハイライトへ切替＝以後おまかせ）・`rest`（スキップ＝以後おまかせで最後まで）
+  - ui/successMatch.js: 止まったら選択の画面、終了後に結果を確定。観戦中の吹き出しは届いた吹き出しから。ui/successChoice.js（新規）・success.css・successText.js（内訳の名前）
+  - sim/matchSession.js: 止まっている間に snapshot を呼ばない（log の写しを直接作る。結果は同じ）・止まった場面を view の `choice` で返す
+  - sim/friendly.js: 試合入力の検査で changes の `type:'choice'` を受ける（保存の lastMatch もこの検査）
+  - sim/test/successChoice.js（新規）・run.js、game-sw.js（PWA 資産）
+- 保存: 形式・版（7）は変えていない。`lastMatch.input.changes` に choice が入るだけで、検査を広げた。評価の内訳 `parts.choice` は既存の検査（整数）のまま通る。旧セーブはそのまま読める
+- 確認したこと:
+  - `node sim/test/run.js`: 全部通った（PWA 資産は refreshPwa で更新）。`npm run test:quick`: 全部通った
+  - 追加の試験: 選択あり→最初の入力+選択で同じ試合・保存→読み込みの再生で digest 一致／おまかせ・選ばない・途中でおまかせ切替で従来と同じ／採点 ±1.0・評価 ±3 の上限／良し悪しの判定／検査
+  - ヘッドレス Chrome（手元）: worker で観戦→3回止まる→選ぶ→結果。MatchView を直接描いて選択の画面が出て、選ぶと閉じて続く（画面の写しで確認）
+  - GitHub Actions は無料枠切れ（1/1 まで）のため、手元の試験を正本にした
+- 未解決・SHO への相談:
+  - 数値は仮: 評価の増減（良い−悪いの差×1、±3）・判定（枠内・得点・アシスト・パス成功・ファウルをもらう＝良い／ボールを失う・パス失敗・枠外＝悪い）・8秒
+  - 観戦中は結果が無いので、練習の成果のバナーは観戦の途中では出ない（終了画面に回数）。ハイライトへ切り替えた試合は以後おまかせ（選べない）。ハイライトで始めて観戦に切り替えた試合も選べない
+  - 結果の確定で、選択がある試合はもう1試合分の計算（良し悪しの判定。数秒）
+  - 候補のシュートは xG が低くても出る（エンジンの仕様。パスで止まった場面）。ドリブルの最良が後ろ向きのこともある
+- 次にやる人への引き継ぎ: 止める条件（30m・xG 0.06 など）はエンジンの既定のまま。触ってみて回数・場面を調整するなら `setChoiceStops` の opt（sim/success/match.js の arm）で渡せる

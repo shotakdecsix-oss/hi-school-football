@@ -9,8 +9,8 @@
 .sx-bar small { color: var(--text-muted); font-size: var(--font-caption); }
 .sx-tabs { display: flex; gap: 6px; padding: 4px 12px 0; }
 .sx-body { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px; }
-.sx-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 10px; overflow: hidden; }
-.sx-two > section { min-height: 0; overflow: auto; margin: 0; }
+.sx-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: minmax(0, 1fr); gap: 10px; overflow: hidden; }
+.sx-two > section, .sx-two > div { min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; margin: 0; }
 .sx-wait { display: grid; place-content: center; gap: 12px; text-align: center; }
 .sx-row, .sx-next { display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
 .sx-next { position: sticky; bottom: -12px; padding: 8px 0; background: var(--surface); }

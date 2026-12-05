@@ -1,31 +1,56 @@
-// サクセスの試合の計算。最初に1試合を最後まで計算して結果（練習の成果の時刻を含む）を確定し、
-// 観戦・ハイライトは同じ入力をもう一度進めて見せる（同じ入力なので同じ試合になる）。
+// サクセスの試合の計算。
+// ハイライト・スキップ: 最初に1試合を最後まで計算して結果（練習の成果の時刻を含む）を確定し、観戦は同じ入力をもう一度進めて見せる。
+// 観戦（live）: 主人公の決定的場面で止めて選ばせる（B29）。観戦で進めた試合が本物の試合で、結果（成果・採点・要求）は観戦の終わりに確定する。
+// prepared には、試合中の変更（指示・選択）を足していく（最初から計算し直したときに同じ試合になるように）。
 import { createMatchRunner } from '../sim/success/match.js';
 
-let prepared, runner;
-const view = (v) => ({ frame: v.frame, trail: v.trail, events: v.events, cues: v.cues, input: v.input, players: v.players, finished: v.finished, stats: v.stats });
+let prepared, runner, live = false;
+const view = (v) => ({ frame: v.frame, trail: v.trail, events: v.events, cues: v.cues, input: v.input, players: v.players, finished: v.finished, stats: v.stats, choice: v.choice ?? null });
+const addChange = (change) => { prepared = { ...prepared, input: { ...prepared.input, changes: [...prepared.input.changes, change] } }; };
+const full = () => { const first = createMatchRunner(prepared); first.advance(); return first.result(); };
+// 観戦の試合を、以後は止めずに（おまかせで）進める。止まっていれば、その場面はおまかせ
+function autoRest() {
+  if (!live) return;
+  if (runner.held) addChange(runner.choose('auto'));
+  runner.setChoiceOn(false); live = false;
+}
 self.onmessage = ({ data }) => {
   try {
     let value;
     if (data.type === 'prepare') {
-      prepared = data.prepared;
-      const first = createMatchRunner(prepared);
-      first.advance();
-      value = first.result();
+      prepared = data.prepared; live = false;
+      value = full();
     } else if (data.type === 'open') {
       runner = createMatchRunner(prepared);
       value = view(runner.advance(0));
+    } else if (data.type === 'live') {
+      prepared = data.prepared; live = true;
+      runner = createMatchRunner(prepared, { choice: true });
+      value = view(runner.advance(0));
     } else if (data.type === 'advance') {
       value = view(runner.advance(data.until, {}, data.trail));
+    } else if (data.type === 'choose') {
+      if (!live) throw new Error('この試合では選べません');
+      addChange(runner.choose(data.choice));
+      value = true;
+    } else if (data.type === 'auto') {
+      // 観戦の途中でハイライトへ: 以後はおまかせ。見せ場を作るため、ここまでの選択を入れて最後まで計算する（観戦の続きと同じ試合）
+      autoRest();
+      value = full();
+    } else if (data.type === 'rest') {
+      // 観戦の途中でスキップ: 以後はおまかせで、観戦中の試合を最後まで進めて結果を確定する
+      autoRest();
+      runner.advance();
+      value = runner.result();
+    } else if (data.type === 'result') {
+      value = runner.result(); // 観戦の終わり（試合終了のあと）
     } else if (data.type === 'instr') {
-      // 試合中に主人公の個人指示を替える。観戦中の試合に入れ（不正な値は例外）、同じ変更を最初の入力に足して最後まで計算し直す
-      // （成果・得点・保存する記録を、替えたあとの試合のものにするため。同じ入力なので観戦の続きと同じ試合になる）
+      // 試合中に主人公の個人指示を替える。観戦中の試合に入れ（不正な値は例外）、同じ変更を最初の入力に足す。
+      // ハイライト・スキップで始めた試合は、最後まで計算し直して結果を差し替える（成果・得点・保存する記録を、替えたあとの試合のものにするため）
+      if (runner.held) throw new Error('決定的場面を選んでから指示を変えてください');
       const v = runner.session.instr(data.slot, data.instr);
-      const change = runner.session.input.changes.at(-1);
-      prepared = { ...prepared, input: { ...prepared.input, changes: [...prepared.input.changes, change] } };
-      const first = createMatchRunner(prepared);
-      first.advance();
-      value = { view: view(v), result: first.result() };
+      addChange(runner.session.input.changes.at(-1));
+      value = { view: view(v), result: live ? null : full() };
     } else if (data.type === 'stats') value = runner.session.liveStats();
     else throw new Error('不明な試合操作です');
     self.postMessage({ id: data.id, value });

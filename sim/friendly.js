@@ -372,6 +372,7 @@ export function validMatchInput(input,engine=ENGINE_VERSION,checkRules=validRule
 const validAb = x => Array.isArray(x) && x.length === NAB && x.every(Number.isFinite);
 function validChange(c, input, engine) {
   if (c.type === 'tac') return true;
+  if (c.type === 'choice') return Number.isInteger(c.slot) && c.slot >= 1 && c.slot <= 10 && ['shot', 'pass', 'dribble', 'auto'].includes(c.choice); // 決定的場面の選択（B29。engine/match.js の setChoice）
   if (c.type === 'zones') { // 試合中の配置の変更。zones は省ける（役割だけの変更。E2）。roles・abs はエンジンの入力の形（{スロット: 役割}・{スロット: 能力}）
     const f = input.teams[c.k].formation;
     if (!(c.gone === undefined || Number.isInteger(c.gone) && c.gone >= 0 && c.gone <= 10)) return false;

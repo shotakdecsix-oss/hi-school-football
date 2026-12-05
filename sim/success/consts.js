@@ -141,6 +141,10 @@ export const MIN_HEALTHY = 18; // 健康な選手がこれ以下なら、チー�
 export const GAUGE_FRUIT = 2; // 練習の成果1回で足すゲージ
 export const EVAL_MIN = 20, EVAL_MAX = 100, EVAL_RETURN = 0.2; // 毎週、立場の初期値との差のこの割合だけ戻る（差があれば最低1）
 export const EVAL_GAIN = { request: 10, season: 3, great: 3, good: 1, bad: -3, fruit: 1, fruitMax: 3 };
+// 決定的場面の選択（B29 案A。docs/design/b29-choice-api.md）。観戦の試合だけ止める。
+// max: フル出場で止まる上限（途中出場は残り時間に比例）。window: 選んだ時刻から良し悪しを見る秒。rating: 1回の採点の増減（1試合 ±ratingCap まで）。
+// eval: 監督の評価の増減（良い −悪い の差 × eval。±evalMax まで。要求と同じく評価の内訳に入る）。おまかせは数えない
+export const CHOICE = { max: 3, window: 8, rating: 0.25, ratingCap: 1, eval: 1, evalMax: 3 };
 export const SEASON_MET = 0.5; // シーズンの要求は、出場した試合の達成率がこれ以上で「達成」
 export const LATE_MIN = 67.5; // 終盤（最後の約1/4）の始まりの分。前半の追加時間は足す
 

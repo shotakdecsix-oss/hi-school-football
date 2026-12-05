@@ -13,7 +13,7 @@ export const FAR = 16; // ミドルシュート: ゴール中央からの距離�
 const MIND_SPAN = { clutch: 90 * SEC, late_hero: 120 * SEC }; // 気質の吹き出しが続く時間（engine/match.js の間隔）
 
 // 主人公の出場中の出来事を、判定しやすい形にまとめる
-export function matchFacts({ events, cues, stats, spell, min, lateDefense = 0, received = [] }) {
+export function matchFacts({ events, cues, stats, spell, min, lateDefense = 0, received = [], choices = [] }) {
   const end = events.find((e) => e[1] === EV.FULL)?.[0] ?? events.at(-1)?.[0] ?? 0;
   const from = spell ? spell.from : 0, to = spell ? Math.min(spell.to, end) : 0;
   const on = (t) => !!spell && t >= from && t <= to;
@@ -40,7 +40,7 @@ export function matchFacts({ events, cues, stats, spell, min, lateDefense = 0, r
   const keys = cues.filter((c) => c[1] === CUE.PLAY && (c[2] === PLAYC.THROUGH || c[2] === PLAYC.CROSS) && mates.some((s) => s.t >= c[0] && s.t - c[0] <= NEAR)).map((c) => c[0]);
   const scoreAt = (t) => goals.filter((g) => g.t < t).reduce((a, g) => (a[g.team]++, a), [0, 0]);
   const conceded = goals.filter((g) => g.team === 1 && on(g.t));
-  return { hasCues: cues.length > 0, received, events, cue, stats: stats ?? {}, spell, min, end, from, to, on, shots, mine, mates, tackles, keys, goals, conceded, score, scoreAt,
+  return { hasCues: cues.length > 0, received, choices, events, cue, stats: stats ?? {}, spell, min, end, from, to, on, shots, mine, mates, tackles, keys, goals, conceded, score, scoreAt,
     // 終盤の始まり（前半の追加時間のぶん後ろへ）と、終盤に奪った・インターセプトした数
     late: (events.find((e) => e[1] === EV.HALF)?.[0] ?? 45 * MIN) + (LATE_MIN - 45) * MIN, lateDefense };
 }

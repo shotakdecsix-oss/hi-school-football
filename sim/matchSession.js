@@ -107,7 +107,7 @@ export class MatchSession {
     this.match = createSessionMatch(this.input, this.unlockT); this.computeMs = 0;
   }
   view() {
-    const f = frame(this.match), events = snapshot(this.match).log;
+    const f = frame(this.match), events = this.match.log.map(e => e.slice()); // snapshot と同じ写し（B29 の決定的場面で止まっている間は snapshot できない）
     const finished = events.some(e => e[1] === EVENT.FULL);
     const shots = [0, 0];
     for (const e of events) if (e[1] === EVENT.SHOT) shots[e[2]]++;
@@ -124,9 +124,10 @@ export class MatchSession {
       // 退場時だけ必ず止める。警告は通常の停止指定がなければ続ける。
       const stopAt = { ...stops, ...(stops.ownRed?{[EVENT.CARD]:true}:{}), ...(stops.ownInjury?{[EVENT.INJURY]:true}:{}) };
       for (;;) {
-        const before=snapshot(this.match).log.length, event=run(this.match,target,stopAt);
+        const before=this.match.log.length, event=run(this.match,target,stopAt);
         if (!event) return null;
-        const urgent=snapshot(this.match).log.slice(before).find(e=>e[2]===0&&(stops.ownRed&&e[1]===EVENT.CARD&&(e[4]===2||e[4]===3)||stops.ownInjury&&e[1]===EVENT.INJURY&&e[5]>0));
+        if (!Array.isArray(event)) return event; // B29: 決定的場面で止まった（場面の情報。engine の choiceHold）
+        const urgent=this.match.log.slice(before).find(e=>e[2]===0&&(stops.ownRed&&e[1]===EVENT.CARD&&(e[4]===2||e[4]===3)||stops.ownInjury&&e[1]===EVENT.INJURY&&e[5]>0));
         if (urgent) return urgent;
         if (event[1]!==EVENT.CARD&&event[1]!==EVENT.INJURY || stops[event[1]]) return event;
       }
@@ -138,7 +139,8 @@ export class MatchSession {
     }
     if (!stop) stop = advanceTo(until);
     this.computeMs += performance.now() - before;
-    return { ...this.view(), stopped: stop?.[1] || null, ...(trail > 0 ? { trail: frames } : {}) };
+    const choice = stop && !Array.isArray(stop) ? stop : null;
+    return { ...this.view(), stopped: choice ? null : stop?.[1] || null, ...(choice ? { choice } : {}), ...(trail > 0 ? { trail: frames } : {}) };
   }
   // 公開スナップショットを使う先読み。表示中の試合には未来のイベントを混ぜない。
   watch(speed, chanceSpeed, target = Infinity, stops = {}, trail = 0) {

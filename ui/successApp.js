@@ -1,12 +1,13 @@
 // サクセスモードの画面の土台: 状態・別セーブ・画面の切り替え。高校モードの保存には触らない。
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
-import { newSuccess, joinClub, advanceWeek, setTraining, cupFixture, prepareMatch, prepareSubMatch, runMatch, advanceYear, beginOffers, startCamp, acceptTransfer, declineTransfers, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp } from '../sim/success/state.js';
+import { newSuccess, joinClub, advanceWeek, setTraining, cupFixture, prepareMatch, prepareSubMatch, runMatch, advanceYear, beginOffers, startCamp, talkOffer, answerTalk, acceptTransfer, declineTransfers, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp } from '../sim/success/state.js';
 import { createSuccessStore, SUCCESS_SLOTS } from '../sim/success/store.js';
 import { exportSuccess, exportName, readSuccessFile, summarize } from '../sim/success/file.js';
 import { standings } from '../sim/success/league.js';
 import { matchChances } from '../sim/matchReview.js';
 import { Title, Create, Offers } from './successTitle.js';
 import { Week } from './successWeek.js';
+import { Talk } from './successTalk.js';
 import { PreMatch, MatchView } from './successMatch.js';
 import { Report, Summary } from './successReport.js';
 import { Offseason, Career } from './successYear.js';
@@ -77,6 +78,7 @@ function Saves({ state, onLoad, onClose, onChanged }) {
 function App() {
   const [state, setState] = useState(null), [screen, setScreen] = useState('title'), [latest, setLatest] = useState(undefined);
   const [saves, setSaves] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState(''), [legacy, setLegacy] = useState([]), [blocked, setBlocked] = useState(false);
+  const [talkOut, setTalkOut] = useState(null); // 面談に答えた直後の結果（{ offer, result }）。閉じるまで表示する
   const [campOut, setCampOut] = useState(null), [prepared, setPrepared] = useState(null), [mode, setMode] = useState('watch'), [report, setReport] = useState(null), [main, setMain] = useState(null), [cup, setCup] = useState(null), [weekInstr, setWeekInstr] = useState(undefined); // main: サブ組の試合の前に済ませた本戦。cup: 本戦の前に済ませたカップ戦（週の3日目）戦（週の更新はサブ組の試合のあと）
   const current = useRef(null);
   const refreshLegacy = () => store.list().then((l) => setLegacy(l.filter((e) => e.unusable))).catch(() => setLegacy([]));
@@ -94,7 +96,7 @@ function App() {
   }
   const home = (s) => (s.phase === 'offer' ? 'offers' : s.phase === 'seasonEnd' ? 'summary' : s.phase === 'offseason' ? 'offseason' : s.phase === 'camp' ? 'camp' : s.phase === 'retired' ? 'career' : 'week');
   const guard = (fn) => (...args) => { try { return fn(...args); } catch (e) { setError(e.message); } };
-  const resume = (s) => { current.current = s; setState(s); setPrepared(null); setMain(null); setReport(null); setScreen(home(s)); };
+  const resume = (s) => { current.current = s; setTalkOut(null); setState(s); setPrepared(null); setMain(null); setReport(null); setScreen(home(s)); };
   const start = guard((options) => {
     const seed = crypto.getRandomValues(new Uint32Array(1))[0];
     const s = newSuccess(seed, options);
@@ -104,6 +106,12 @@ function App() {
   // 年度更新（シーズン総括のあと）→ オフ（または引退）。オフを読み終えたら開幕、解雇なら入団オファー
   const year = guard(() => { const s = advanceYear(current.current); setScreen(home(s)); commit(s); });
   const next = guard(() => { const s = state.report.dismissed ? beginOffers(state) : startCamp(state); setScreen(home(s)); commit(s); });
+  // 面談（節の合間）。選んだ結果を見せてから、つづける。見送り（later）は結果を出さずにそのまま進む
+  const talk = guard((choice) => {
+    const offer = talkOffer(current.current), { state: s, result } = answerTalk(current.current, choice);
+    if (choice !== 'later') setTalkOut({ offer, result });
+    commit(s);
+  });
   // 移籍オファーへの答え（null = 残留）
   const answer = guard((id) => commit(id ? acceptTransfer(state, id) : declineTransfers(state)));
   // キャンプ: 重点を決める → 1週ずつ練習（場面と強度）→ 最後の週のあと、飛躍の抽選と開幕
@@ -168,6 +176,8 @@ function App() {
     ${screen === 'title' ? html`<${Title} latest=${latest} legacy=${legacy} onContinue=${() => resume(latest.state)} onNew=${() => setScreen('create')} onSaves=${() => setSaves(true)}/>` :
       screen === 'create' ? html`<${Create} hasSave=${!!latest} onStart=${start} onBack=${() => setScreen('title')}/>` :
       screen === 'offers' ? html`<${Offers} state=${state} onJoin=${join}/>` :
+      screen === 'week' && talkOut ? html`<${Talk} out=${talkOut} onClose=${() => setTalkOut(null)}/>` :
+      screen === 'week' && talkOffer(state) ? html`<${Talk} offer=${talkOffer(state)} onChoose=${talk}/>` :
       screen === 'week' ? html`<${Week} state=${state} onNext=${toPre} onReport=${state.matches.at(-1)?.report ? lastReport : null}/>` :
       screen === 'pre' ? html`<${PreMatch} state=${state} prepared=${prepared} cup=${cup} onInstr=${instr} onPlay=${play} onBack=${cup ? null : () => setScreen('week')}/>` :
       screen === 'cupPre' ? html`<${PreMatch} state=${state} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${() => setScreen('week')}/>` :

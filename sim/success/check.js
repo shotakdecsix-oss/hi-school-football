@@ -11,6 +11,7 @@ import { FORMAT, VERSION, PHASES, ROLES, REQUESTS, CLUBS, ROUNDS, DAYS_PER_WEEK,
 import { seasonStartDay, openingDay } from './days.js';
 import { SCENES } from './scenes.js';
 import { validPlan } from './practice.js';
+import { validTalk } from './interview.js';
 
 const int = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
 const obj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -113,6 +114,7 @@ export function checkSuccess(s) {
   if (s.plan !== null && !validPlan(s.plan)) bad.push('練習が不正です');
   if (!Array.isArray(s.offers) || s.offers.length < 2 || s.offers.length > 3 ||
       s.offers.some((o) => !obj(o) || !int(o.level, 1, 3) || typeof o.club !== 'string' || !Object.hasOwn(ROLES, o.role) || !Object.hasOwn(STYLES, o.style))) bad.push('オファーが不正です');
+  if (!validTalk(h.talk, s.season, s.round)) bad.push('面談の記録が不正です');
   if (!worldOk(s.world)) bad.push('リーグの表が不正です');
   if (!historyOk(s.history, phase === 'retired' ? s.season : s.season - 1)) bad.push('履歴が不正です');
   if (!Array.isArray(s.subMatches) || s.subMatches.some((m) => !obj(m))) bad.push('サブ組の記録が不正です');

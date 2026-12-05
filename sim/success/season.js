@@ -16,6 +16,7 @@ import { heroAge } from './week.js';
 import { styleFit } from './style.js';
 import { seasonStartDay, openingDay } from './days.js';
 import { scoutTransfers } from './transfer.js';
+import { carryTalk } from './interview.js';
 import { P, rand } from './rng.js';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -141,6 +142,7 @@ export function advanceYear(state) {
   // ⑧ 持ち越し: 調子・疲労・怪我はリセット、士気は半分戻す。意識・練習の予定は切れる
   for (const p of squad(next)) Object.assign(p.play.cond, { form: 0, fatigue: 0, injury: null, morale: Math.round((p.play.cond.morale + MORALE_BASE) / 2) });
   hero.focus = null; hero.absent = 0; hero.adapt = 0; hero.contract = contract;
+  if (hero.talk) hero.talk = carryTalk(hero.talk, { manager: !managerChanged, mates: club.players.map((p) => p.id) }); // 信頼: 監督が替われば監督ぶんを、去った選手ぶんを外す
   next.plan = null; next.camp = null; next.subMatches = []; next.cupMatches = [];
   // 評価: 前年末と新しい立場の初期値の平均。監督交代のときは初期値へ寄せる
   const strengthAfter = squadStrength(squad(next)), role = expectedRole(overall(hero), strengthAfter), evalBefore = hero.eval;

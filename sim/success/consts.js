@@ -37,6 +37,19 @@ export const MORALE_BASE = 50;
 export const TRANSFER = { minTenure: 2, minEval: 35, minShare: 0.15, chance: { same: 45, up: 60, jump: 50 }, contractK: [1.3, 1, 0.8], coolK: 0.7, jumpMargin: 10, jumpAge: 22, maxCount: 3 };
 export const TRANSFER_KINDS = ['jump', 'up', 'same']; // 行き先の高い順
 
+// ── 面談（段階4-b・設計 docs/設計/サクセス面談.md）。数値は案。保存は版7のまま（hero.talk は任意の項目）──
+// 発生: シーズン中の節の合間（第 fromRound〜toRound 節のあと）。毎週 chance% で抽選し、チーム全体で gap 週あけ・1季 perSeason 回まで・同じ話題は topicGap 週あける。
+// きっかけ（事実）: minutes = 出場機会の不満 minutesAt 以上／fatigue = 疲労 fatigueAt 以上／praise = 直近 praiseWeeks 節の採点の平均 praiseAvg 以上／
+//   contract = 契約の最終年の第 contractFrom〜contractTo 節／rival = 同じポジションに自分以上の総合力のチームメイト／goal = 前節で得点かアシスト。
+// 効き（gain）: 士気は motivationGain（性格で増減）を通す。評価 eval は監督との面談の「課題」だけ。rapport は相手ごとの信頼の下地（上限 rapportMax。4-c の進言・相性値が使う）。
+// 性格との相性 fit: ◎ ×1.5・△ ×0.5（それ以外 ×1）。「あとで」は効き 0・ペナルティなし。drive = 課題をもらうと練習の効き ×1.2 が driveDays 日。rest = 疲労の相談で下がる疲労。
+// 戻すとき: chance=0 で面談は出ない（保存済みの記録は残るが効かない）。
+export const TALK = { fromRound: 3, toRound: 35, chance: 30, gap: 6, perSeason: 4, topicGap: 12, logMax: 24, rapportMax: 30,
+  minutesAt: 15, fatigueAt: 65, praiseWeeks: 3, praiseAvg: 7, contractFrom: 15, contractTo: 25, driveDays: 7, rest: 10,
+  gain: { listen: { morale: 5, rapport: 2, eval: 0 }, challenge: { morale: 3, rapport: 1, eval: 1 }, cheer: { morale: 8, rapport: 1, eval: 0 }, bond: { morale: 2, rapport: 3, eval: 0 } },
+  fit: { competitive: { challenge: 1.5, cheer: 0.5 }, careful: { listen: 1.5, challenge: 0.5 }, jolly: { cheer: 1.5, listen: 0.5 },
+    diligent: { challenge: 1.5, cheer: 0.5 }, steady: { listen: 1.5, bond: 0.5 }, leader: { bond: 1.5, listen: 0.5 } } };
+
 // ── キャンプの仕上げ（Y4-b）。数値は案 ──
 // 最終週の練習試合: 採点がこの値以上で、監督の評価（その季の初期値）に +n（0〜3）。上がるのは「立場の初期値 + SUB_EVAL.cap」まで（下がらない）
 export const CAMP_MATCH_EVAL = [[8, 3], [7, 2], [6, 1]];

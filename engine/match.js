@@ -103,6 +103,7 @@ export function createMatch(inp) {
     fcx: new Float64Array(NP), fcy: new Float64Array(NP), aw: new Float64Array(NP), // 認知: 向きの cos/sin（毎tick作り直す）、判断のたびに作る見えている度合い（作業用）
     tac: [tacParams(input.teams[0].tactics), tacParams(input.teams[1].tactics)], // チーム指示から作った数値（engine/tactic.js）
     changes: sortedChanges(input.changes, 'sub', 'swap'), // 交代と入れ替え（E2。t の順。入力から決まる値。入れ替えは持ち場の2人が入れ替わるだけで交代の枠は使わない）
+    post: input.post === undefined ? 1 : input.post | 0, bh: new Int32Array(2), // ゴールの枠（ポスト・バー）の跳ね返り（v55 B8。入力 post: 0 で従来＝枠は無いものとして扱う、2 は測定用＝当たりを数えるだけ）・当たった数 [ポスト, バー]（計測用。状態ではない）
     abx: new Array(NP).fill(null), // 役割を変えた・入れ替えたときの能力の差し替え（E2。null = 出場者の入力の能力。入力と記録から毎回決まる値）
     tchg: sortedChanges(input.changes, 'tac'), // 試合中の指示変更（t の順。入力から決まる値）
     pchg: sortedChanges(input.changes, 'instr'), // 試合中の個人指示の変更（t の順。入力から決まる値。状態は持たず、m.t とログの交代から毎回決まる）
@@ -823,7 +824,7 @@ export function stepMatch(m) {
   if (ph === PHASE.LIVE) {
     let ev;
     if (N[I.OWN] >= 0) ev = carryBall(m);
-    else { F[F_B + 6] = F[F_B]; F[F_B + 7] = F[F_B + 1]; ev = stepBall(F, F_B, DT); }
+    else { F[F_B + 6] = F[F_B]; F[F_B + 7] = F[F_B + 1]; ev = stepBall(F, F_B, DT, false, m.post, m.bh); }
     if (ev !== BALL_EV.NONE) onBallEvent(m, ev); else { touches(m); if (N[I.OFFP]) callOffside(m); else if (N[I.FOULP]) callFoul(m); }
     for (let i = 0; i < NP; i++) {
       if (N[N_CD + i] > 0) N[N_CD + i]--;

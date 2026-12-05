@@ -19,7 +19,8 @@ import { Digest } from '../engine/core/digest.js';
 import { startPK, pkDecided } from '../engine/pk.js';
 import { AB, NAB, abVec, effVec } from '../engine/abil.js';
 import { sampleInput } from '../engine/sample.js';
-import { stepBall } from '../engine/ball.js';
+import { stepBall, BALL_EV } from '../engine/ball.js';
+const BALL_EV_OUT_PX = () => BALL_EV.OUT_PX;
 import { FULL_TICKS, HALF_TICKS, HL, HW, NP, I, PHASE, EV, F_B, F_R, F_STA, F_PASS, F_LEN, F_LEN_P, F_FACE, F_SCN, N_LS, N_LEN, NEVER_SEEN, BALL_R, PRED_N, PRED_TICKS, DT, PA_D, PA_HW, SP, ST, ST_N, ACT, dirOf } from '../engine/consts.js';
 import { K_TR_LF, K_TR_FK, K_LUNGE, R_CTRL } from '../engine/geom.js';
 import { looseTouch } from '../engine/brain.js';
@@ -1828,7 +1829,12 @@ await test('traits: プレー特性・個人指示（v38）— 不正な入力�
       while (m.t < 30 * 60 * 20 && stepMatch(m)) for (; ll < m.log.length; ll++) { const e = m.log[ll]; if (e[1] === EV.RESTART && e[2] === SP.THROW && m.team[m.N[I.TAKER]] === 0 && m.F[F_R] * dirOf(m.N, 0) > HL - 38) { att++; if (m.N[I.TAKER] === 5) byT++; } } }
     assert.ok(att >= 6 && byT >= att * 0.7, `ロングスロー: 敵陣のスローインはこの選手が投げる（${byT}/${att}）`); }
   // 交代（控えが特性・個人指示付き）と保存復元
-  const sbInp = sampleInput(6, OPT); sbInp.teams[0].players[9].traits = ['one_touch']; sbInp.teams[0].bench[6].traits = ['long_shot', 'hold_ball']; sbInp.teams[0].bench[6].instr = { shoot: 0.5, free: 1 }; sbInp.changes = (sbInp.changes || []).concat([{ t: 2 * 60 * 20, k: 0, type: 'sub', slot: 9, bench: 6 }]); const sb = createMatch(sbInp); // v40: 4分だと、そのあと3分以上ボールが切れない試合（種 6）で7分までに交代が起きなかったので 2分
+  let sb = null; // 種に頼らない: 7分までに交代が実行される試合を探す（切れ目が来ない種があるため。B8 で展開が変わり、種 6 がそうなった）
+  for (let seed = 6; seed < 40 && !sb; seed++) {
+    const sbInp = sampleInput(seed, OPT); sbInp.teams[0].players[9].traits = ['one_touch']; sbInp.teams[0].bench[6].traits = ['long_shot', 'hold_ball']; sbInp.teams[0].bench[6].instr = { shoot: 0.5, free: 1 }; sbInp.changes = (sbInp.changes || []).concat([{ t: 2 * 60 * 20, k: 0, type: 'sub', slot: 9, bench: 6 }]); 
+    const c = createMatch(sbInp); run(c, 7 * 60 * 20); if (c.log.some((e) => e[1] === EV.SUB && e[5])) sb = createMatch(sbInp);
+  }
+  assert.ok(sb, '7分までに交代が実行される種がある'); // v40: 4分だと、そのあと3分以上ボールが切れない試合（種 6）で7分までに交代が起きなかったので 2分
   run(sb, 7 * 60 * 20); assert.ok(sb.trt[9] !== 0 && sb.ins[9 * 4 + 1] === 0.5, '交代で入った選手の特性・個人指示に替わる'); const sn = snapshot(sb); run(sb, 11 * 60 * 20); const da = digestMatch(sb);
   restore(sb, sn); run(sb, 11 * 60 * 20); assert.equal(digestMatch(sb), da, '交代のあとの保存→復元→再開が通しと一致');
   return '入力・上乗せ・残る・マーク・ロングスロー・交代復元OK';
@@ -2028,6 +2034,23 @@ await test('role: 役割の選択（S1・S2）— 標準の役割は陣形・表
   const fit1 = roleZoneFit('4-4-2', 9, 'CF', down); assert.ok(fit1.warn, 'FW の役割のまま領域を最終ライン付近へ下げると警告'); assert.ok(['DM', 'CM'].includes(fit1.nearest), '近いのは守備的な役割（' + fit1.nearest + '）');
   const fit2 = roleZoneFit('4-4-2', 9, fit1.nearest, down); assert.ok(fit2.dd < fit1.dd, '近い役割にすると奥行のずれが減る');
   return '役割 ' + ROLES.length + '種・8組・検証・digest 一致・復元 OK';
+});
+await test('post: ゴールの枠（v55 B8）— ポスト・バーの真正面に当たると跳ね返る・すれすれは当たる・離れていれば通る/場外・速い球もすり抜けない・post なし（既定）は従来どおり', () => {
+  const shoot = (x, y, z, vx, vy, vz, post) => { const F = new Float64Array(6); F.set([x, y, z, vx, vy, vz]); const h = new Int32Array(2); let ev = 0; for (let n = 0; n < 40 && !ev; n++) { ev = stepBall(F, 0, 0.05, false, post, h); if (h[0] + h[1] && ev === 0) break; } return { ev, F, h }; };
+  const mid = shoot(40, 0, 1, 25, 0, 0, 1); assert.equal(mid.ev, 1, '真ん中は入る'); assert.equal(mid.h[0] + mid.h[1], 0);
+  const p1 = shoot(46, 3.72, 0.5, 25, 0, 0, 1); assert.equal(p1.h[0], 1, 'ポストの真正面に当たる'); assert.ok(p1.F[3] < -10 && p1.F[3] > -17, '真正面は 0.6 倍で戻る ' + p1.F[3]); assert.equal(p1.ev, 0);
+  const p0 = shoot(46, 3.72, 0.5, 25, 0, 0, 0); assert.equal(p0.ev, BALL_EV_OUT_PX(), '枠なし（既定）は従来どおり、そのまま場外'); assert.equal(p0.h[0], 0);
+  const edge = shoot(46, 3.6, 0.5, 25, 0, 0, 1); assert.equal(edge.h[0], 1, '内側すれすれ（中心が枠から 0.12m）も当たる');
+  const far = shoot(46, 4.05, 0.5, 25, 0, 0, 1); assert.equal(far.h[0], 0, '0.17m より離れた外側は当たらず'); assert.equal(far.ev, BALL_EV_OUT_PX());
+  const nin = shoot(46, 3.45, 0.5, 25, 0, 0, 1); assert.equal(nin.h[0], 0); assert.equal(nin.ev, 1, '枠から 0.27m 内側は入る');
+  const bar = shoot(50, 0, 2.5, 20, 0, 0, 1); assert.equal(bar.h[1], 1, 'バーの真正面に当たる'); assert.ok(bar.F[3] < 0, 'バーに当たって戻る');
+  const under = shoot(50, 0, 2.15, 20, 0, 0, 1); assert.equal(under.h[1], 0); assert.equal(under.ev, 1, 'バーの下は入る');
+  const fast = shoot(40, 3.72, 0.5, 60, 0, 0, 1); assert.equal(fast.h[0], 1, '秒速 60m でもすり抜けない');
+  const left = shoot(-46, -3.72, 0.5, -25, 0, 0, 1); assert.equal(left.h[0], 1, '反対側のゴール・反対側のポストも同じ'); assert.ok(left.F[3] > 10);
+  // 試合: 既定は枠あり。post:0 は従来（跳ね返りなし＝当たりを数えない）・post:2 は動きを変えずに当たりを数える（0 と同じチェック値）
+  const mk = (post) => { const inp = sampleInput(3, { rules: { half: 12, et: 0, pk: false, ko: false, subs: 5, subTimes: 3, stoppage: false } }); if (post !== undefined) inp.post = post; return createMatch(inp); };
+  const a = mk(0), b = mk(2); run(a, 9000); run(b, 9000); assert.equal(digestMatch(a), digestMatch(b), 'post:2 は動きを変えない'); assert.equal(a.bh[0] + a.bh[1], 0);
+  const c = mk(), d = mk(1); run(c, 9000); run(d, 9000); assert.equal(digestMatch(c), digestMatch(d), '既定は post:1');
 });
 await test('e2b: 退場時の役割（zones10.roles）— 1人目の退場で役割が替わる・復元で同じ・不正は例外', () => {
   const mk = (roles) => { const inp = sampleInput(20, { home: '4-4-2' }); if (roles) inp.teams[0].zones10 = { 8: { att: ZONES['4-4-2'].att, def: ZONES['4-4-2'].def, roles } }; return createMatch(inp); }; // 種20: チーム0の持ち場8が 38644 tick に退場

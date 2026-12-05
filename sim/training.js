@@ -313,6 +313,11 @@ export function matchPlayerStats(input,events,onAppearance) {
       const slot=e[3], tick=Math.min(end,e[0]); add(lineup[slot],tick-starts[slot],slot);
       lineup[slot]=input.teams[0].bench[e[4]].id; starts[slot]=tick;
     }
+    if(e[1]===18 && e[2]===0 && e[5]===1) { // 入れ替え（E2）: 出場時間は選手について行く。持ち場ごとの位置経験のため、2枠とも区切って入れ替える
+      const a=e[3], b=e[4], tick=Math.min(end,e[0]);
+      add(lineup[a],tick-starts[a],a); add(lineup[b],tick-starts[b],b);
+      [lineup[a],lineup[b]]=[lineup[b],lineup[a]]; starts[a]=tick; starts[b]=tick;
+    }
     // 退場後を出場扱いにせず、疲労・位置経験・特性の学習分を実際の出場時刻で止める。
     if(e[1]===14 && e[2]===0 && e[4]>=2) {
       const slot=e[3],tick=Math.min(end,e[0]);add(lineup[slot],tick-starts[slot],slot);

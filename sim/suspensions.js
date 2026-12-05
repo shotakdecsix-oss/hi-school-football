@@ -3,6 +3,7 @@
 // 停止は「同じ大会の次の自校の試合」で消化される（その大会が終わる・年度が替わると消える）。
 // archive.discipline = { yel: {大会id: {選手id: 枚数}}, ban: {選手id: {comp, why: 'yellow'|'red'}} }。
 import { addGenerationNotice } from './generation.js';
+import { applyLineupEvent } from './lineup.js';
 
 export const YELLOW_LIMIT = 2;
 const EV_SUB = 10, EV_CARD = 14;
@@ -13,7 +14,7 @@ export const disciplineOf = state => state.archive.discipline ??= { yel: {}, ban
 export function ownCards(input, events) {
   const lineup = input.teams[0].players.slice(), out = [];
   for (const e of events) {
-    if (e[1] === EV_SUB && e[2] === 0 && e[5] === 1) lineup[e[3]] = input.teams[0].bench[e[4]];
+    if (e[2] === 0 && applyLineupEvent([lineup], [e[0], e[1], 0, e[3], e[4], e[5]], input)) { /* 交代・入れ替え（E2）を反映 */ }
     else if (e[1] === EV_CARD && e[2] === 0 && lineup[e[3]]) out.push({ id: lineup[e[3]].id, kind: e[4] });
   }
   return out;

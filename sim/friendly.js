@@ -34,6 +34,31 @@ export function slotAptitude(formation, slot, roles, player) {
   if (!role || role === std) return pos[slotPositions(formation)[slot]] || 0;
   return roleAptitude(role, pos, FORMATIONS[formation][slot][1]);
 }
+// 持ち場 slot（1〜10）に、いま立っている役割。入力 teams[k].roles に、changes の zones の roles（時刻の順に、t 以前のもの）を重ねる。標準のままの枠は標準の役割
+export function currentRoles(input, k = 0, t = Infinity) {
+  const f = input.teams[k].formation, out = {};
+  STD_ROLES[f]?.forEach((r, i) => { out[i + 1] = r; });
+  const apply = roles => { if (roles) for (const [s, r] of Object.entries(roles)) out[s] = r; };
+  apply(input.teams[k].roles);
+  for (const c of input.changes) if (c.type === 'zones' && c.k === k && c.t <= t && c.roles) apply(c.roles);
+  return out;
+}
+// 選手の位置ごとの適性 pos（0〜20）での、持ち場 slot（役割 role）の適性。標準の役割なら従来の位置の適性
+export function aptitudeAtRole(pos, formation, slot, role) {
+  const std = slot >= 1 && STD_ROLES[formation]?.[slot - 1];
+  if (!role || role === std || slot < 1) return pos?.[slotPositions(formation)[slot]] || 0;
+  return roleAptitude(role, pos || {}, FORMATIONS[formation][slot][1]);
+}
+// 試合の入力の選手（bySlot・pos を持つ）が、持ち場 slot で役割 role を担うときの能力。標準の役割なら bySlot[slot] そのもの。
+// 技術・判断の項目（AB.CON まで）は、適性の倍率（0.8 + 適性/100）の比で替える（調子・疲労の補正は bySlot に入っている）
+export function abilityAtRole(player, formation, slot, role) {
+  const base = (player.bySlot?.[slot] ?? player.ab).slice();
+  if (!player.pos || slot < 1) return base;
+  const std = STD_ROLES[formation]?.[slot - 1];
+  if (!role || role === std) return base;
+  const oldF = .8 + aptitudeAtRole(player.pos, formation, slot, std) / 100, newF = .8 + aptitudeAtRole(player.pos, formation, slot, role) / 100;
+  return base.map((v, i) => i <= AB.CON ? v * newF / oldF : v);
+}
 // 控え7枠それぞれに任意で付けるポジション（保存は club.lineup.benchPos＝長さ7。null・空＝未設定で従来どおり）
 export const BENCH_POSITIONS = ['GK', 'CB', 'LB', 'RB', 'DM', 'CM', 'LW', 'RW', 'AM', 'FW'];
 export const normBenchPos = x => (Array.isArray(x) && x.length === 7 && x.every(v => v === null || v === undefined || BENCH_POSITIONS.includes(v))
@@ -342,11 +367,23 @@ export function validMatchInput(input,engine=ENGINE_VERSION,checkRules=validRule
         Array.isArray(p.ab) && p.ab.length === NAB && p.ab.every(a => Number.isFinite(a) && a >= 0 && a <= 20)&&
         (p.traits===undefined||Array.isArray(p.traits)&&p.traits.length<=MAX_TRAITS&&new Set(p.traits).size===p.traits.length&&p.traits.every(id=>TRAIT_IDS.has(id))))) &&
     checkRules(input.rules) && Array.isArray(input.changes) &&
-    input.changes.every(c => Number.isSafeInteger(c.t) && c.t >= 0 && (c.k === 0 || c.k === 1) &&
-      (c.type === 'tac' || c.type === 'zones' && !!c.zones && validZones(c.zones,engine<23?10:ZONE_ROWS) &&
-        (c.gone === undefined || Number.isInteger(c.gone) && c.gone >= 0 && c.gone <= 10) || (c.type === 'sub' || c.type === 'injsub') && Number.isInteger(c.slot) && c.slot >= 0 && c.slot < 11 &&
-        Number.isInteger(c.bench) && c.bench >= 0 && c.bench < input.teams[c.k].bench.length ||
-      c.type === 'instr' && Number.isInteger(c.slot) && c.slot >= 0 && c.slot < 11 && (c.instr === null || validInstr(c.instr)))); // 試合中の個人指示の変更（null = 指示なし）
+    input.changes.every(c => Number.isSafeInteger(c.t) && c.t >= 0 && (c.k === 0 || c.k === 1) && validChange(c, input, engine)); // 試合中の変更（交代・指示・配置・入れ替え）
+}
+const validAb = x => Array.isArray(x) && x.length === NAB && x.every(Number.isFinite);
+function validChange(c, input, engine) {
+  if (c.type === 'tac') return true;
+  if (c.type === 'zones') { // 試合中の配置の変更。zones は省ける（役割だけの変更。E2）。roles・abs はエンジンの入力の形（{スロット: 役割}・{スロット: 能力}）
+    const f = input.teams[c.k].formation;
+    if (!(c.gone === undefined || Number.isInteger(c.gone) && c.gone >= 0 && c.gone <= 10)) return false;
+    if (c.zones === undefined ? c.roles === undefined || c.roles === null : !c.zones || !validZones(c.zones, engine < 23 ? 10 : ZONE_ROWS)) return false;
+    if (c.roles !== undefined && c.roles !== null) { try { resolveRoles(f, c.roles); } catch { return false; } }
+    if (c.abs !== undefined && c.abs !== null && !(typeof c.abs === 'object' && Object.entries(c.abs).every(([k, a]) => Number.isInteger(+k) && +k >= 1 && +k <= 10 && validAb(a)))) return false;
+    return true;
+  }
+  if (c.type === 'sub' || c.type === 'injsub') return Number.isInteger(c.slot) && c.slot >= 0 && c.slot < 11 && Number.isInteger(c.bench) && c.bench >= 0 && c.bench < input.teams[c.k].bench.length;
+  if (c.type === 'swap') return [c.a, c.b].every(n => Number.isInteger(n) && n >= 0 && n <= 10) && c.a !== c.b && // 入れ替え（E2）。ab = [a に立つ選手の能力, b に立つ選手の能力]
+    (c.ab === undefined || c.ab === null || Array.isArray(c.ab) && c.ab.length === 2 && c.ab.every(x => x === null || validAb(x)));
+  return c.type === 'instr' && Number.isInteger(c.slot) && c.slot >= 0 && c.slot < 11 && (c.instr === null || validInstr(c.instr)); // 試合中の個人指示の変更（null = 指示なし）
 }
 export function validExtremeRecap(scenes) {
   return scenes === undefined || Array.isArray(scenes) && scenes.every(e =>

@@ -1,4 +1,5 @@
 import {EV, SP, HL, PA_D, PA_HW, TICK_HZ} from '../engine/consts.js';
+import {applyLineupEvent} from './lineup.js';
 export const INJURY_KIND = ['', 'bruise', 'sprain', 'strain'];
 export const INJURY_LABEL = ['', '打撲', '捻挫', '肉離れ'];
 
@@ -88,7 +89,7 @@ export function matchInjuries(input, events, until = Infinity) {
       const p=teams[e[2]]?.[e[3]-e[2]*11];if(!p||!INJURY_KIND[e[4]])continue;
       const key=`${e[2]}:${p.id}`,old=injuries.get(key);
       injuries.set(key,{id:p.id,player:p,team:e[2],slot:e[3]-e[2]*11,kind:INJURY_KIND[e[4]],kindCode:e[4],t:old?.t??e[0],out:e[5],noSub:e[5]===2||!!old?.noSub});
-    }else if(e[1]===EV.SUB&&e[5]===1)teams[e[2]][e[3]]=input.teams[e[2]].bench[e[4]];
+    }else applyLineupEvent(teams,e,input);
   }
   return [...injuries.values()];
 }

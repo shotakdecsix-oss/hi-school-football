@@ -1,6 +1,7 @@
 // 試合中の交代判断用の表示。入力・公開frame・イベントだけを読み、試合やセーブを変えない。
 import { EV } from '../engine/consts.js';
 import { K_FT_S, K_FT_C } from '../engine/geom.js';
+import { applyLineupEvent } from './lineup.js';
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 
 export function staminaReadout(value) {
@@ -24,6 +25,8 @@ export function substitutionReadout(input, frame, events = [], team = 0) {
     if (e[1] === EV.SUB && e[5] === 1) {
       const outgoing = rows.get(lineups[e[2]][e[3]].id), incoming = input.teams[e[2]].bench[e[4]];
       outgoing.exited ??= e[0]; rows.get(incoming.id).entered = e[0]; lineups[e[2]][e[3]] = incoming;
+    } else if (e[1] === EV.SWAP && e[5] === 1) {
+      applyLineupEvent(lineups, e, input); // 入れ替え（E2）: 交代枠は使わない・出場時間は選手について行く
     } else if (e[1] === EV.CARD) {
       const p = at(e[2], e[3]);
       if (p) { p.card = e[4] === 1 ? 1 : 2; if (p.card === 2) p.exited = e[0]; }
@@ -40,17 +43,22 @@ export function substitutionReadout(input, frame, events = [], team = 0) {
     const result = events.find(e => e[0] >= c.t && e[0] <= now && e[1] === EV.SUB && e[2] === team && e[3] === c.slot && e[4] === c.bench);
     return { ...c, status: !result ? 'pending' : result[5] === 1 ? 'done' : 'failed' };
   });
+  const swaps = input.changes.filter(c => c.type === 'swap' && c.k === team).map(c => {
+    const result = events.find(e => e[0] >= c.t && e[0] <= now && e[1] === EV.SWAP && e[2] === team && e[3] === c.a && e[4] === c.b);
+    return { ...c, status: !result ? 'pending' : result[5] === 1 ? 'done' : 'failed' };
+  });
   for(const e of events)if(e[0]<=now&&e[1]===EV.SUB&&e[2]===team&&e[5]===1&&e[6]===1)
     changes.push({t:e[0],k:team,type:'sub',slot:e[3],bench:e[4],status:'done',injury:true});
   for (const row of rows.values()) row.minutes = row.entered === null ? 0 : Math.max(0, Math.floor(((row.exited ?? now) - row.entered) / 1200));
   return {
     current: lineups[team].map((p, slot) => ({ ...rows.get(p.id), player: p, slot, fitness: staminaReadout(frame?.sta?.[team*11+slot]),
-      down:!!frame?.dn?.[team*11+slot],pending: changes.some(c => c.slot === slot && c.status === 'pending') })),
+      down:!!frame?.dn?.[team*11+slot],pending: changes.some(c => c.slot === slot && c.status === 'pending'),
+      swapPending: swaps.some(c => (c.a === slot || c.b === slot) && c.status === 'pending') })),
     bench: input.teams[team].bench.map((p, index) => {
       const activeSlot = lineups[team].findIndex(player => player.id === p.id);
       return { ...rows.get(p.id), player: p, index,
         fitness: activeSlot >= 0 ? staminaReadout(frame?.sta?.[team*11+activeSlot]) : rows.get(p.id).entered === null ? staminaReadout(1) : null,
         used: changes.some(c => c.bench === index) };
-    }), changes,
+    }), changes, swaps,
   };
 }

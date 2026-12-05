@@ -1,5 +1,6 @@
 // サクセス段階2 Y5: 年度またぎの自動試算（設計 docs/設計/サクセス年度またぎ.md §8 の5項目）。
 //   node tools/successYears.js [--careers 40] [--from 1] [--workers 2] [--offer top|low] [--position FW] [--json 出力先]
+//   --transfer decline|up|all: 移籍オファーへの答え方（既定 decline = オファーを入れる前と同じ進み方。up = 上・飛び級だけ受ける。all = 来たら最初のを受ける）
 //   node tools/successYears.js --engine [--careers 2] [--years 3] ...   … 実エンジンの数年版（件数を絞る。1季 約3分）
 // 簡易版（既定）: 試合は仮の結果（エンジンなし）。起用・怪我・練習・成長・年度更新・キャンプは本物の式。1季ずつ年度更新まで、引退まで回す。
 //   仮の結果: 採点 6.4 + 0.04×(主人公の総合力 − クラブの強さ) ± 1・要求/シーズン要求の達成 各50%・練習の成果 0〜2。ベンチは50%で終盤15分出る。
@@ -8,7 +9,7 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { writeFileSync } from 'node:fs';
 import { newSuccess, joinClub, beginOffers, startCamp, advanceWeek, advanceYear, setTraining, setCampFocus, advanceCamp,
-  prepareMatch, prepareSubMatch, prepareCampMatch, runMatch, clubStrength, ownIndex, cupFixture } from '../sim/success/state.js';
+  prepareMatch, prepareSubMatch, prepareCampMatch, runMatch, clubStrength, ownIndex, cupFixture, acceptTransfer, declineTransfers } from '../sim/success/state.js';
 import { simpleScore, standings } from '../sim/success/league.js';
 import { overall } from '../sim/success/player.js';
 import { REQUESTS, ROLES, ROUNDS, THRESH, CLUB_CENTER, SUB_EVAL, CAMP_FOCUS, PROMOTION } from '../sim/success/consts.js';
@@ -77,7 +78,7 @@ function stubWeek(state) {
 
 // ── 1キャリア ──
 const SUB_CRASH = { n: 0 };
-let OPTIONS = {}, MODE = 'stub', OFFER = 'top', YEARS = 40;
+let OPTIONS = {}, MODE = 'stub', OFFER = 'top', YEARS = 40, TRANSFER_POLICY = 'decline';
 const pickOffer = (s) => (OFFER === 'low' ? s.offers.at(-1) : s.offers[0]).id;
 const worldMean = (world) => [1, 2, 3].map((l) => r1(mean(world[l].map((c) => c.strength))));
 
@@ -132,6 +133,7 @@ function career(seed) {
     s = advanceYear(s);
     const rep = s.report;
     if (!rep.retired) {
+      row.offers = s.transferOffers.map((o) => o.kind);
       row.worldMean = worldMean(s.world);
       row.moves = Object.fromEntries(PROMOTION.flatMap(({ upper, lower }) => [[`${upper}>${lower}`, rep.moves.filter((m) => m[1] === upper && m[2] === lower).length], [`${lower}>${upper}`, rep.moves.filter((m) => m[1] === lower && m[2] === upper).length]]));
       row.dismissed = rep.dismissed; row.managerChanged = rep.manager.changed; row.levelAfter = rep.level.to;
@@ -139,13 +141,17 @@ function career(seed) {
     rows.push(row);
     if (rep.retired) { retired = { age: rep.age, chance: rep.chance, seasons: rep.seasons }; break; }
     if (rows.length >= YEARS) { truncated = true; row.ovrNext = overall(s.hero); break; }
+    if (!rep.dismissed && s.transferOffers.length) {
+      const pick = TRANSFER_POLICY === 'all' ? s.transferOffers[0] : TRANSFER_POLICY === 'up' ? s.transferOffers.find((o) => o.kind !== 'same') : undefined;
+      if (pick) { s = acceptTransfer(s, pick.id); row.moved = pick.kind; } else s = declineTransfers(s);
+    }
     s = rep.dismissed ? joinClub(beginOffers(s), pickOffer(beginOffers(s))) : startCamp(s);
   }
   return { seed, position, startLevel, rows, retired, truncated };
 }
 
 if (!isMainThread) {
-  ({ OPTIONS, MODE, OFFER, YEARS } = workerData.cfg);
+  ({ OPTIONS, MODE, OFFER, YEARS, TRANSFER_POLICY } = workerData.cfg);
   applySets(workerData.sets); // ワーカーは親のコマンド引数を持たないので、差し替えは workerData で渡す
   for (const seed of workerData.seeds) {
     const t0 = Date.now();
@@ -158,7 +164,7 @@ if (!isMainThread) {
 const arg = (name, d) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? d : process.argv[i + 1]; };
 const flag = (name) => process.argv.includes(`--${name}`);
 const engine = flag('engine'), careersN = Number(arg('careers', engine ? 2 : 40)), from = Number(arg('from', 1)), workers = Number(arg('workers', 2));
-const cfg = { OPTIONS: arg('position', null) ? { position: arg('position') } : {}, MODE: engine ? 'engine' : 'stub', OFFER: arg('offer', 'top'), YEARS: Number(arg('years', engine ? 3 : 40)) };
+const cfg = { OPTIONS: arg('position', null) ? { position: arg('position') } : {}, MODE: engine ? 'engine' : 'stub', OFFER: arg('offer', 'top'), YEARS: Number(arg('years', engine ? 3 : 40)), TRANSFER_POLICY: arg('transfer', 'decline') };
 const seeds = Array.from({ length: careersN }, (_, i) => from + i), queues = Array.from({ length: workers }, () => []);
 seeds.forEach((sd, i) => queues[i % workers].push(sd));
 const t0 = Date.now(), results = [], errors = [];
@@ -257,6 +263,19 @@ if (engine) console.log(`1季あたり ${fmt(mean(rowsAll.map((r) => r.ms)) / 10
   console.log(`  特性の重点の飛躍（最終週の場面しだいで群が変わる）: 成功 ${fmt(100 * mean(camp.filter((r) => r.breakTrait).map((r) => (r.breakOk ? 1 : 0))), 0)}%・伸び ${fmt(mean(camp.filter((r) => r.breakTrait && r.breakOk).map((r) => r.breakGain)), 2)}`);
   console.log(`  総合力が潜在を ${TOL} 超えて上回った季: ${over}/${seasonsN}（目安 0。わずかでも上回った季 ${overAny.length}・最大 +${fmt(overMax, 2)}。潜在は整数に丸めた値）${verdict(ok.over)}`);
   out.items.breakthrough = { rate, per10: rate * 10, gain: mean(gainOk), over, ok };
+}
+// ⑥ 移籍オファー（段階4-a。目安は設計メモ: 生涯で数回・毎年は来ない・飛び級は100キャリアに数件）
+{
+  const kinds = ['same', 'up', 'jump'], years = rowsAll.filter((r) => r.offers), n = results.length;
+  const count = (f) => results.filter(f).length, per = (k) => years.filter((r) => r.offers.includes(k)).length;
+  const withOffer = years.filter((r) => r.offers.length), moved = rowsAll.filter((r) => r.moved), jumpCareers = count((c) => c.rows.some((r) => r.moved === 'jump'));
+  const offerCareers = results.map((c) => c.rows.filter((r) => r.offers?.length).length), moves = results.map((c) => c.rows.filter((r) => r.moved).length);
+  const cnt = withOffer.map((r) => r.offers.length), mk = (k) => moved.filter((r) => r.moved === k).length;
+  console.log(`\n[⑥ 移籍オファー]（方針: ${cfg.TRANSFER_POLICY === 'decline' ? '全部断る = オファーを入れる前と同じ進み方' : cfg.TRANSFER_POLICY === 'up' ? '上・飛び級だけ受ける' : '来たら最初のを受ける'}）`);
+  console.log(`  オファーが届いた季 ${withOffer.length}/${years.length}（${fmt(100 * withOffer.length / (years.length || 1))}%）・1キャリアあたり ${fmt(mean(offerCareers), 2)} 回（最大 ${Math.max(...offerCareers)}）・届いた季の件数 平均 ${fmt(mean(cnt), 2)}`);
+  console.log(`  種類別（その種類を含む季）: ${kinds.map((k) => `${k} ${per(k)}`).join(' ・ ')} ／ 1人でも飛び級のオファーが来たキャリア ${count((c) => c.rows.some((r) => r.offers?.includes('jump')))}/${n}`);
+  console.log(`  移籍した回数: 計 ${moved.length}・1キャリアあたり ${fmt(mean(moves), 2)}（同 ${mk('same')}・上 ${mk('up')}・飛び級 ${mk('jump')}）／ 飛び級した割合 ${fmt(100 * jumpCareers / n)}%（${jumpCareers}/${n}。目安 100 キャリアに数件）`);
+  out.items.transfer = { policy: cfg.TRANSFER_POLICY, offerSeasons: withOffer.length, seasons: years.length, perCareer: mean(offerCareers), moved: moved.length, movesPerCareer: mean(moves), jumpCareers, careers: n, byKind: Object.fromEntries(kinds.map((k) => [k, per(k)])) };
 }
 const cupG = rowsAll.reduce((n, r) => n + (r.cupGames ?? 0), 0), cupA = rowsAll.reduce((n, r) => n + (r.cupApps ?? 0), 0);
 console.log(`カップ戦 ${fmt(cupG / seasonsN, 2)} 試合/季・主人公の出場 ${fmt(cupA / seasonsN, 2)} 試合/季`);

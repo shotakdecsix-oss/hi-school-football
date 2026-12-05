@@ -15,6 +15,7 @@ import { seasonSummary } from './summary.js';
 import { heroAge } from './week.js';
 import { styleFit } from './style.js';
 import { seasonStartDay, openingDay } from './days.js';
+import { scoutTransfers } from './transfer.js';
 import { P, rand } from './rng.js';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -156,5 +157,8 @@ export function advanceYear(state) {
     dismissed, manager: { changed: managerChanged, style }, role: { from: state.club.role, to: club.role }, eval: { from: evalBefore, to: hero.eval },
     strength: { from: strengthBefore, to: strengthAfter },
     sign: level < TIER.J1 && overall(hero) >= THRESH[level + 1] };
+  // 移籍オファー（段階4-a）。解雇の年は入団オファーの画面なので出さない。兆し（sign）のうち実際にオファーになったものを数える
+  next.transferOffers = dismissed ? [] : scoutTransfers(next, Math.max(0, state.hero.contract.until - s));
+  next.report.offers = next.transferOffers.length;
   return next;
 }

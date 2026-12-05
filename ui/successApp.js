@@ -1,6 +1,6 @@
 // サクセスモードの画面の土台: 状態・別セーブ・画面の切り替え。高校モードの保存には触らない。
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
-import { newSuccess, joinClub, advanceWeek, setTraining, cupFixture, prepareMatch, prepareSubMatch, runMatch, advanceYear, beginOffers, startCamp, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp } from '../sim/success/state.js';
+import { newSuccess, joinClub, advanceWeek, setTraining, cupFixture, prepareMatch, prepareSubMatch, runMatch, advanceYear, beginOffers, startCamp, acceptTransfer, declineTransfers, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp } from '../sim/success/state.js';
 import { createSuccessStore, SUCCESS_SLOTS } from '../sim/success/store.js';
 import { exportSuccess, exportName, readSuccessFile, summarize } from '../sim/success/file.js';
 import { standings } from '../sim/success/league.js';
@@ -104,6 +104,8 @@ function App() {
   // 年度更新（シーズン総括のあと）→ オフ（または引退）。オフを読み終えたら開幕、解雇なら入団オファー
   const year = guard(() => { const s = advanceYear(current.current); setScreen(home(s)); commit(s); });
   const next = guard(() => { const s = state.report.dismissed ? beginOffers(state) : startCamp(state); setScreen(home(s)); commit(s); });
+  // 移籍オファーへの答え（null = 残留）
+  const answer = guard((id) => commit(id ? acceptTransfer(state, id) : declineTransfers(state)));
   // キャンプ: 重点を決める → 1週ずつ練習（場面と強度）→ 最後の週のあと、飛躍の抽選と開幕
   const focus = guard((f) => commit(setCampFocus(state, f)));
   // 週を終える。最終週は練習試合（組めるとき）を見てから。style を渡すと、今週はスタイル調整（練習なし）
@@ -175,7 +177,7 @@ function App() {
       screen === 'camp' ? html`<${Camp} state=${state} onFocus=${focus} onWeek=${campWeek}/>` :
       screen === 'campPre' ? html`<${PreMatch} state=${state} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${() => setScreen('camp')}/>` :
       screen === 'campReport' ? html`<${CampReport} state=${state} out=${campOut} onNext=${() => setScreen(home(state))}/>` :
-      screen === 'offseason' ? html`<${Offseason} state=${state} onNext=${next}/>` :
+      screen === 'offseason' ? html`<${Offseason} state=${state} onNext=${next} onAnswer=${answer}/>` :
       screen === 'career' ? html`<${Career} state=${state} onTitle=${() => { setScreen('title'); store.latest().then(setLatest).catch(() => setLatest(null)); }}/>` :
       html`<${Summary} state=${state} onYear=${year}/>`}
     ${saves ? html`<${Saves} state=${screen === 'title' ? null : state} onChanged=${changed} onClose=${() => setSaves(false)} onLoad=${async (s) => { setSaves(false); resume(s); await commit(s); }}/>` : null}

@@ -6,7 +6,7 @@ import { validDevelopment } from '../youthAbility.js';
 import { validMatchInput } from '../friendly.js';
 import { validateInjury } from '../injuries.js';
 import { validPlayerMood } from '../playerMood.js';
-import { SUB_MATCH_MIN, CUPS, CUP_STAGES } from './consts.js';
+import { SUB_MATCH_MIN, CUPS, CUP_STAGES, TRANSFER, TRANSFER_KINDS } from './consts.js';
 import { FORMAT, VERSION, PHASES, ROLES, REQUESTS, CLUBS, ROUNDS, DAYS_PER_WEEK, SQUAD_COUNT, FOCUS_WEEKS, GAUGE_MAX, LEARN_MAX, CAMP_WEEKS, CAMP_FOCUS } from './consts.js';
 import { seasonStartDay, openingDay } from './days.js';
 import { SCENES } from './scenes.js';
@@ -84,6 +84,15 @@ const historyOk = (h, last) => Array.isArray(h) && h.length === last && h.every(
   int(e.assists, 0, 999) && (e.rating === null || Number.isFinite(e.rating)) && int(e.eval, 0, 100) && Number.isFinite(e.ovr) && e.ovr >= 0 && e.ovr <= 200 && int(e.learned, 0, 99) && int(e.absent, 0, 9999) && typeof e.seasonMet === 'boolean');
 const yearReport = (r, retired, dismissed) => obj(r) && int(r.season, 1, 99) && r.retired === retired && int(r.age, 10, 60) && int(r.rank, 1, CLUBS) &&
   Array.isArray(r.gains) && (retired || obj(r.level) && int(r.level.from, 1, 3) && int(r.level.to, 1, 3) && Array.isArray(r.moves) && obj(r.contract) && r.dismissed === dismissed);
+// 移籍オファー（答え待ち）・移籍の履歴・オファーの記録（版7）
+const levelClub = (c) => obj(c) && typeof c.club === 'string' && int(c.level, 1, 3);
+const offerOk = (o) => levelClub(o) && /^t[1-3]$/.test(o.id) && TRANSFER_KINDS.includes(o.kind) && Number.isFinite(o.strength) && Object.hasOwn(ROLES, o.role) && Object.hasOwn(STYLES, o.style);
+const transferRecords = (s) => Array.isArray(s.transfers) && Array.isArray(s.offerLog) && s.offerLog.length <= 99 &&
+  s.offerLog.every((e, i) => obj(e) && int(e.season, 1, s.season) && int(e.age, 10, 60) && (!i || e.season > s.offerLog[i - 1].season) && Array.isArray(e.offers) && e.offers.length >= 1 && e.offers.length <= TRANSFER.maxCount &&
+    e.offers.every((o) => levelClub(o) && TRANSFER_KINDS.includes(o.kind)) && (e.chosen === null || e.offers.some((o) => o.club === e.chosen))) &&
+  s.transfers.every((t, i) => obj(t) && int(t.season, 1, s.season) && int(t.age, 10, 60) && (!i || t.season > s.transfers[i - 1].season) && levelClub({ club: t.from?.club, level: t.from?.level }) && levelClub({ club: t.to?.club, level: t.to?.level }) &&
+    t.from.club !== t.to.club && TRANSFER_KINDS.includes(t.kind) && Number.isFinite(t.ovr) && s.offerLog.some((e) => e.season === t.season && e.chosen === t.to.club)) &&
+  s.offerLog.filter((e) => e.chosen !== null).length === s.transfers.length;
 const campOk = (c) => obj(c) && int(c.week, 0, CAMP_WEEKS - 1) && (c.focus === null || CAMP_FOCUS.includes(c.focus)) && (c.style === undefined || Object.hasOwn(STYLES, c.style));
 
 export function checkSuccess(s) {
@@ -112,6 +121,10 @@ export function checkSuccess(s) {
   const dismissedOffer = phase === 'offer' && !first, offseason = phase === 'offseason';
   if (phase === 'retired' ? !yearReport(s.report, true, false) : offseason || dismissedOffer ? !yearReport(s.report, false, dismissedOffer || s.report?.dismissed === true) : s.report !== null) bad.push('年度更新のまとめが不正です');
   if (offseason && s.report?.dismissed && s.offers.some((o) => o.club === s.club?.name)) bad.push('オファーが不正です');
+  // 移籍オファーは、オフ（解雇でない）のあいだだけ。入団前・キャンプ以降は空
+  if (!transferRecords(s)) bad.push('移籍の記録が不正です');
+  if (!Array.isArray(s.transferOffers) || s.transferOffers.length > TRANSFER.maxCount || s.transferOffers.length && (!offseason || s.report?.dismissed || !s.transferOffers.every(offerOk) ||
+      s.transferOffers.some((o) => o.club === s.club?.name || !s.world?.[o.level]?.some((c) => c.name === o.club)))) bad.push('移籍オファーが不正です');
   if (bad.length) return bad;
   if (phase === 'offer' && first) return s.club === null && s.league === null && s.manager === null && s.round === 0 &&
     Array.isArray(s.matches) && !s.matches.length && Array.isArray(s.cupMatches) && !s.cupMatches.length && s.lastMatch === null ? [] : ['入団前の状態が不正です'];

@@ -190,6 +190,7 @@ await import('./successSeason.js');
 await import('./successSub.js');
 await import('./successCamp.js');
 await import('./successWeekPlan.js');
+await import('./successCamera.js');
 await import('./pwa.js');
 await import('./resultCue.js');
 await import('./matchOutlook.js');

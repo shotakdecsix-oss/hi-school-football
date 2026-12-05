@@ -186,7 +186,7 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
   return html`<div class=${`match-screen sx-match${max ? ' pitch-max' : ''}${max && side ? ' side-open' : ''}${panel === 'スタッツ' ? ' stats-open' : ''}${max && bare ? ' bare' : ''}`}>
     <${GoalOverlay} goal=${goals[0]}/>
     <header class="match-score"><span class="match-title" title=${title}>${title}</span><${NamedScore} names=${names} score=${f.score} colors=${colors}/><span class="match-clock">${clock}</span>${badge}${speedSelect}</header>
-    <section class="match-pitch">${mode3d ? html`<${Pitch3D} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${colors} players=${shown.players} input=${shown.input} persons=${persons} onReplay=${onReplay} onBlankTap=${blankTap} attack=${bare ? 'off' : atk} attackArrow=${atkArrow} hero=${heroAt}/>` :
+    <section class="match-pitch">${mode3d ? html`<${Pitch3D} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${colors} players=${shown.players} input=${shown.input} persons=${persons} onReplay=${onReplay} onBlankTap=${blankTap} attack=${bare ? 'off' : atk} attackArrow=${atkArrow} hero=${heroAt} defaultCam="chase" followTarget=${heroAt}/>` :
         html`<svg onClick=${blankTap} viewBox=${VIEWBOX} role="img" aria-label="試合の2Dピッチ" preserveAspectRatio="xMidYMid meet"><g dangerouslySetInnerHTML=${{ __html: two }}/></svg>`}
       <${AttackBadge} ex=${atkEx} on=${atk} onToggle=${() => setAtk(atk === 'on' ? 'off' : 'on')} arrowRef=${atkArrow} mode3d=${mode3d} color=${color}/>
       <${PitchButtons} mode3d=${mode3d} onMode=${() => setMode3d(!mode3d)} max=${max} onMax=${() => toggleMax(!max)}/>

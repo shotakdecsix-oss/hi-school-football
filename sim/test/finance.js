@@ -4,7 +4,7 @@ import {newGame,SCHEMA_VERSION} from '../state.js';
 import {deserialize,serialize} from '../save.js';
 import {checkState} from '../check.js';
 import {dayFromDate} from '../clock.js';
-import {FINANCE,financeMonth,upgradeGround,groundGrowth,nextGroundUpgrade} from '../finance.js';
+import {FINANCE,FMGR_MONTHLY,fmgrMonthly,financeMonth,upgradeGround,groundGrowth,nextGroundUpgrade} from '../finance.js';
 import {venueOf} from '../venue.js';
 import {processTrainingDay} from '../training.js';
 import {MatchSession} from '../matchSession.js';
@@ -58,5 +58,16 @@ const poor=newGame(5);poor.schools[poor.ownSchool].facility=3;poor.club.finance.
 const monthly=FINANCE.public.monthly;try{FINANCE.public.monthly=0;poor.clock.day=dayFromDate(2026,5,1);financeMonth(poor);assert.equal(poor.club.finance.active,false);assert.equal(groundGrowth(poor),1);assert.equal(poor.club.finance.savings,0);}finally{FINANCE.public.monthly=monthly;}
 const fallback=newGame(8);fallback.schools[fallback.ownSchool].facility=3;fallback.club.finance.budget=0;fallback.club.finance.savings=5;
 try{FINANCE.public.monthly=0;fallback.clock.day=dayFromDate(2026,5,1);financeMonth(fallback);assert.equal(fallback.club.finance.savings,2);assert.equal(fallback.club.finance.active,true);}finally{FINANCE.public.monthly=monthly;}
+// B52 女性マネージャーの固定費
+{
+  const a=newGame(21),b=structuredClone(a);b.club.fmgr={day:b.clock.day};
+  assert.equal(fmgrMonthly(a),0);assert.equal(fmgrMonthly(b),FMGR_MONTHLY);
+  for(const x of [a,b]){x.clock.day=dayFromDate(2026,5,1);financeMonth(x);}
+  assert.equal(a.club.finance.budget-b.club.finance.budget,FMGR_MONTHLY,'いる月だけ毎月の費用が引かれる（なしは従来どおり）');
+  const c=structuredClone(b);financeMonth(c);assert.deepEqual(c.club.finance,b.club.finance,'同月の二重引きなし');
+  const p=newGame(22);p.club.fmgr={day:p.clock.day};p.club.finance.budget=0;p.club.finance.savings=FMGR_MONTHLY-1;
+  const m=FINANCE.public.monthly;try{FINANCE.public.monthly=0;p.clock.day=dayFromDate(2026,5,1);financeMonth(p);assert.equal(p.club.finance.active,false,'払えない月は他の固定費と同じく停止');assert.equal(p.club.finance.savings,FMGR_MONTHLY-1,'払えない月は引かれない');}finally{FINANCE.public.monthly=m;}
+  assert.deepEqual(checkState(b),[]);
+}
 const broken=structuredClone(s);broken.club.finance.savings=-1;assert.ok(checkState(broken).includes('運営の記録が不正です'));
 console.log('OK 旧v19試合・会場・人物保持、予算・整備・月次重複防止と練習効果');

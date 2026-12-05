@@ -6,6 +6,9 @@ export const FINANCE = {
   public:{annual:120,monthly:10,savings:0}, private:{annual:180,monthly:20,savings:240},
   standingSavingsPerPoint:1, maintenance:{0:0,1:0,2:12,3:36}, growth:{0:1,1:1,2:1.03,3:1.06}
 };
+// 女性マネージャーの固定費（万円／月）。整数。案 1（推奨・年12万＝専用グラウンドの維持費並み）／2／3。
+export const FMGR_MONTHLY=1;
+export const fmgrMonthly=state=>state.club.fmgr?FMGR_MONTHLY:0;
 const GROUND_WORK={2:{price:240,count:5},3:{price:300,count:8}};
 export const groundLabel=level=>level<2?'土':level===2?'専用':'人工芝';
 const nextFacility=level=>level<2?2:level===2?3:null;
@@ -41,8 +44,9 @@ export function financeMonth(state) {
     f.budget+=cfg.monthly;
     const annual=FINANCE.maintenance[school.facility],index=(month+8)%12;
     const due=Math.floor(annual*(index+1)/12)-Math.floor(annual*index/12);
-    if(f.budget+f.savings<due)f.active=false;
-    else {const fromBudget=Math.min(f.budget,due);f.budget-=fromBudget;f.savings-=due-fromBudget;f.active=true;}
+    const total=due+fmgrMonthly(state); // 他の固定費と同じ扱い: 払えない月は払わず効果停止
+    if(f.budget+f.savings<total)f.active=false;
+    else {const fromBudget=Math.min(f.budget,total);f.budget-=fromBudget;f.savings-=total-fromBudget;f.active=true;}
     f.lastMonth=step;
   }
 }

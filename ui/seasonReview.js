@@ -1,4 +1,5 @@
 import {weeklyTalkLine} from '../sim/talkView.js';
+import {YearEventReport} from './yearEvent.js';
 import {competitionTitle} from './competitionTitle.js';
 import {PlayerLabel,LabelHelpLink} from './playerLabel.js';
 import {compEndText} from './compEndPopup.js';
@@ -60,9 +61,10 @@ function WeekChange({state,summary,changes,weekly,playerSnapshots}) {
   return html`<div class="week-change"><h3>${weekly?'今週':'今月'}の変化 <small>${dateLabel(summary.from)}〜${dateLabel(Math.max(summary.from,summary.to-1))}</small></h3>
     ${top.length?html`<ul>${top.map(t=>html`<li><${Portrait} player=${state.persons[t.id]} size=${28}/><b><${PlayerLabel} player=${state.persons[t.id]} grade=${true} snapshot=${playerSnapshots?.[t.id]}/></b><span>${t.list.map(([k,gain])=>`${labels[k]} ${growthArrows(gain)}`).join('　')}</span></li>`)}</ul>`:html`<p>能力の変化はありませんでした。練習を積み重ねています。</p>`}</div>`;
 }
-export function ReportScreen({state,report,busy,onAcknowledge,onAct,readOnly=false}) {
+export function ReportScreen({state,report,busy,onAcknowledge,onAct,onPage,readOnly=false}) {
   const [tab,setTab]=useState('概要'),[group,setGroup]=useState('入部'),[member,setMember]=useState(null);
   if(!report)return null;
+  if(report.kind==='yearEvent')return html`<${YearEventReport} state=${state} report=${report} onAcknowledge=${onAcknowledge} onPage=${onPage||(()=>onAcknowledge(report.id))}/>`;
   if(report.kind==='retirement')return html`<${RetirementCeremony} key=${report.id} state=${state} report=${report} busy=${busy} readOnly=${readOnly} onAcknowledge=${onAcknowledge}/>`;
   const weekly=report.kind==='growth',monthly=report.kind==='monthly',generation=report.kind==='generation';
   const summary=weekly?report.params.summary:monthly?report.params:null,changes=weekly?report.params.changes:monthly?report.params.changes:[],ids=[...new Set(changes.map(c=>c[0]))];

@@ -4,6 +4,7 @@ import { validateTraining } from './training.js';
 import {validMatchStats} from './matchStats.js';
 import {validPeriodSummary} from './seasonReview.js';
 import {validGenerationNotice} from './generation.js';
+import {validYearEvent} from './yearEvents.js';
 import {validateRecruiting} from './recruiting.js';
 import {validateCoach} from './coach.js';
 import {validDevelopment} from './youthAbility.js';
@@ -196,6 +197,7 @@ export function checkState(s) {
   }
   for (const item of s.inbox) {
     if (!object(item) || !Number.isSafeInteger(item.day) || item.day < 0 || typeof item.need !== 'boolean' || typeof item.done !== 'boolean') errors.push('通知が不正です');
+    if(item?.kind==='yearEvent'&&!validYearEvent(item))errors.push('年度のお知らせが不正です');
     if(['generation','retirement'].includes(item?.kind)&&!validGenerationNotice(item,s))errors.push('世代交代の報告が不正です');
     if(item?.kind==='talk'){
       const p=item.params;

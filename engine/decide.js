@@ -427,7 +427,17 @@ function xgCal(r) {
   for (let q = 1; q < XG_CAL.length; q++) if (r <= XG_CAL[q][0]) { const a = XG_CAL[q - 1], b = XG_CAL[q]; return a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]); }
   return XG_CAL[XG_CAL.length - 1][1];
 }
-export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouch から {pf, vb, bz}）があるときは、止めずに蹴るほうが良ければ蹴って true を返す（ボールの扱いの記録も済ませる）。そうでなければ false（このあと onTouch が止める）
+// B29: 選択の入口（決定的場面で、主人公のシュート・パス・ドリブルを選ぶ）。種類の番号 0=シュート 1=パス 2=ドリブル（運ぶ）
+export const CHOICES = ['shot', 'pass', 'dribble'];
+export function choiceBuf() { // 種類別の最良を覚える作業用（状態ではない）
+  return { w: new Float64Array(3), bt: new Int8Array(3), j: new Int16Array(3), dx: new Float64Array(3), dy: new Float64Array(3), pc: new Float64Array(3), dist: new Float64Array(3), cr: new Uint8Array(3), sp: new Uint8Array(3), p: new Float64Array(3), ebt: 0, ebj: -1 };
+}
+function choiceOf(m, i) { // この tick・この選手の選択（無い・おまかせは -1）。状態は持たず、入力の changes から毎回決まる
+  const c = m.cchg;
+  for (let u = 0; u < c.length; u++) if (c[u].t === m.t && c[u].k * 11 + c[u].slot === i) return CHOICES.indexOf(c[u].choice);
+  return -1;
+}
+export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して種類別の最良を m.cq に書くだけ（実行しない・状態を変えない） // ot（ワンタッチ。brain.js の onTouch から {pf, vb, bz}）があるときは、止めずに蹴るほうが良ければ蹴って true を返す（ボールの扱いの記録も済ませる）。そうでなければ false（このあと onTouch が止める）
   const { px, py, vx, vy, team, slot, role, ab, vmax, acc, F, N, t, seed } = m;
   const k = team[i], dir = dirOf(N, k), A = i * NAB, gk = slot[i] === 0, j0 = k * 11, o0 = (1 - k) * 11;
   if (ot && gk) return false;
@@ -459,10 +469,14 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
 
   let bV = -1e9, bt = 0, bj = -1, bdx = 0, bdy = 0, bpc = 0.5, bdist = 0, tag = 0, ob = 0, crossing = false, bcr = false; // ob: ワンタッチの加点 OT_B
   const pBon = -K_IN_PB * inS - ((trI & TRAIT_BIT.hold_ball) ? 0.75 * K_TR_HB : 0), cBon = (trI & TRAIT_BIT.hold_ball) ? K_TR_HB : 0; // パスの加点（パス優先・持ちすぎる）・運ぶ加点（持ちすぎる）
+  const cq = !ot && m.cq ? m.cq : null; // B29: 種類別の最良（シュート・パス・運ぶ）を別に覚える（作業用。選択の入口があるときだけ。結果は変えない）
+  if (cq) cq.w.fill(-1e9);
+  let cqP = 0, cqS = false; // 直前に採点した候補の見込み（パスの成功率・シュートの xG）と、スペースへのパスか
   const consider = (V, type, j, dx, dy, pace, dist) => {
     const w = V * (1 + sig * normal4(seed, t, i, 100 + tag)) + 0.002 * normal4(seed, t, i, 200 + tag) + ob + sb + (j >= 0 ? pBon : type === 4 ? cBon : 0);
     tag++;
     if (w > bV) { bV = w; bt = type; bj = j; bdx = dx; bdy = dy; bpc = pace; bdist = dist; bcr = crossing; }
+    if (cq) { const c = type === 1 ? 0 : j >= 0 ? 1 : type === 4 ? 2 : -1; if (c >= 0 && w > cq.w[c]) { cq.w[c] = w; cq.bt[c] = type; cq.j[c] = j; cq.dx[c] = dx; cq.dy[c] = dy; cq.pc[c] = pace === undefined ? 0.5 : pace; cq.dist[c] = dist === undefined ? 0 : dist; cq.cr[c] = crossing ? 1 : 0; cq.sp[c] = c === 1 && cqS ? 1 : 0; cq.p[c] = c === 2 ? 0 : cqP; } }
   };
 
   // --- パス（足元・スペース）---
@@ -527,7 +541,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
     let swn = 0;
     if (gk && GKL_W > 0) { swn = gkLean(px[j], py[j]); if (swn > 0) V += GKL_W * swn * gkSwF; }
     if (gk && gkBlocked(m, i, dx, dy, !(D <= 26 && !air), (D <= 26 && !air) ? pas : lng, pe)) return; // v52: 目の前の相手に当たる先は選ばない
-    if (!gk) { sb = stBon(!(D <= 26 && !air), false); consider(V, D <= 26 && !air ? 2 : 3, j, dx, dy); sb = 0; }
+    if (!gk) { sb = stBon(!(D <= 26 && !air), false); cqP = p; cqS = !!space; consider(V, D <= 26 && !air ? 2 : 3, j, dx, dy); sb = 0; }
     else if (D <= 26 && !air) { if (V > gkS[0]) { gkS[0] = V; gkS[1] = j; gkS[2] = dx; gkS[3] = dy; } if (p > gkShortP) gkShortP = p; const pk = p + GKL_SK * swn; if (pk > gkSP[0] + 1e-9 || (pk > gkSP[0] - 1e-9 && V > gkSP[1])) { gkSP[0] = pk; gkSP[1] = V; gkSP[2] = j; gkSP[3] = dx; gkSP[4] = dy; } }
     else if (V > gkL[0]) { gkL[0] = V; gkL[1] = j; gkL[2] = dx; gkL[3] = dy; } // GK: 短いパスの最良と、長いキックの最良を取っておく（下で、確率で選ぶ）
   };
@@ -574,7 +588,7 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
         if (dfk) { // 直接FK: 角度の形（正面＝1）× 距離ごとの得点率 × 能力 × 相手・圧力の織り込み。そこへフリーで撃てる加点 DFK_B
           const dd = Math.sqrt(dgx * dgx + fy * fy), pf = fkConv(dd) * (xgAt(dgx, fy) / xgAt(dgx, 0)) * shtF * (raw > 0 ? xg0 / raw : 0);
           sb = stBon(false, true); consider((pf + DFK_B) * ap.shtK * (1 + K_IN_SH * inS), 1, -1, HL * dir, 0); sb = 0;
-        } else if ((raw >= shMin && (isOT || dgx > SHOT_QD || xg0 >= SHOT_QB)) || sp === SP.PEN) { sb = stBon(false, true); consider(xg * ap.shtK * (1 + K_IN_SH * inS) + ((trI & TRAIT_BIT.long_shot) ? K_TR_LS * clamp((dgx - 16) / 10, 0, 1) : 0) + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); sb = 0; } // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
+        } else if ((raw >= shMin && (isOT || dgx > SHOT_QD || xg0 >= SHOT_QB)) || sp === SP.PEN) { sb = stBon(false, true); if (cq) cqP = xgCal(clamp(xg0, 0, 0.95)); consider(xg * ap.shtK * (1 + K_IN_SH * inS) + ((trI & TRAIT_BIT.long_shot) ? K_TR_LS * clamp((dgx - 16) / 10, 0, 1) : 0) + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); sb = 0; } // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
       }
     }
 
@@ -596,6 +610,12 @@ export function decide(m, i, ot) { // ot（ワンタッチ。brain.js の onTouc
     }
   };
   gen(1, false);
+  if (cq) { // B29: エンジン自身の選択を覚える。peek（止めるかの判定）はここで戻る（状態は変えていない）。選択の入力があれば、その種類の最良に替える
+    cq.ebt = bt; cq.ebj = bj;
+    if (peek) return null;
+    const c = choiceOf(m, i);
+    if (c >= 0 && cq.w[c] > -1e9) { bt = cq.bt[c]; bj = cq.j[c]; bdx = cq.dx[c]; bdy = cq.dy[c]; bpc = cq.pc[c]; bdist = cq.dist[c]; bcr = cq.cr[c] === 1; }
+  }
   if (ot) { // ワンタッチ: 止める価値と、止めずに蹴る価値を比べる
     const nV = bt === 0 ? -0.05 : bV; // 止めたあとの最良の選択（選択肢が無ければ低い値）
     bV = -1e9; bt = 0; bj = -1; bdx = 0; bdy = 0; bpc = 0.5; bdist = 0; bcr = false;

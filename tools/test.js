@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import * as M from '../engine/core/math.js';
 import { hash4, f4, normal4, Stream } from '../engine/core/rng.js';
 import { enableCues, drainCues, CUE, RESC, INSTRC } from '../engine/cue.js';
-import { frameLite, createMatch, stepMatch, run, snapshot, restore, snapshotToJSON, digestMatch, winner, staminaOf, frame, setTactics, setInstr, setZones, setSwap, setInjurySub, injurySubCheck } from '../engine/match.js';
+import { frameLite, createMatch, stepMatch, run, snapshot, restore, snapshotToJSON, digestMatch, winner, staminaOf, frame, setTactics, setInstr, setZones, setSwap, setInjurySub, injurySubCheck, setChoiceStops, setChoice, choiceHold } from '../engine/match.js';
 import { enableStats, getStats, snapshotStats, restoreStats } from '../engine/stats.js';
 import { enableExtreme, snapshotExtreme, restoreExtreme, teamTier, XT_WINDOW, XT_BASE, XT_TIERS } from '../engine/extreme.js';
 import { createScout, XT_LEAD } from '../engine/extremeScout.js';
@@ -2277,6 +2277,54 @@ await test('selfcheck: 実機の自己診断の基準（data/selfcheck.js）と�
   return r.got;
 });
 
+
+// ── B29: 決定的場面で止めて選ぶ（docs/design/b29-choice-api.md）──
+{
+  const CO = { home: '4-4-2', away: '4-3-3', abilHome: 11, abilAway: 9 }, CT = 24000; // 種1・チーム0の持ち場10 は 20分までに3回止まる
+  const runStops = (m, until, pick) => { const hs = []; let h; while ((h = run(m, until))) { hs.push(h); if (pick) setChoice(m, pick(h, hs.length)); } return hs; };
+  const other = (h) => ['shot', 'pass', 'dribble'].find((c) => c !== h.auto && h.cands[c]) || 'auto';
+  await test('choice: 止めても選ばなければ同じ試合（上限・間・二重に止まらない・状態に印を残さない）', () => {
+    const a = createMatch(sampleInput(1, CO)); run(a, CT);
+    const b = createMatch(sampleInput(1, CO)); setChoiceStops(b, { k: 0, slot: 10, max: 3 });
+    const hs = runStops(b, CT);
+    assert.equal(digestMatch(b), digestMatch(a), '止めて「おまかせ」で続けた試合が、止めない試合と違う');
+    assert.ok(hs.length === 3, '止まった回数 ' + hs.length + '（上限 3）');
+    for (let u = 0; u < hs.length; u++) { assert.equal(hs[u].n, u + 1); if (u) assert.ok(hs[u].t - hs[u - 1].t >= 100, '続けて止まった'); }
+    assert.equal(b.input.changes.filter((c) => c.type === 'choice' && c.choice === 'auto').length, 3, 'おまかせが記録されていない');
+    const c = createMatch(sampleInput(1, CO)); setChoiceStops(c, { k: 0, slot: 10, max: 1 });
+    assert.equal(runStops(c, CT).length, 1, '上限 1 が守られない');
+    const d = createMatch(sampleInput(1, CO)); setChoiceStops(d, { k: 0, slot: 10 });
+    const h = run(d, CT); assert.ok(h && choiceHold(d) === h && d.t === h.t);
+    assert.throws(() => snapshot(d), /止まっている/); assert.throws(() => setChoice(d, 'kick'));
+    const s0 = Array.from(d.N); setChoice(d, h.auto === 'other' ? 'auto' : h.auto); stepMatch(d);
+    assert.ok(!choiceHold(d) && d.t === h.t + 1, '選んだあとに同じ tick で二重に止まった');
+    assert.ok(s0.length === d.N.length);
+  });
+  await test('choice: 選んだ試合を「最初の入力 + changes」から再生・途中の保存/復元で同じ', () => {
+    const inp = sampleInput(1, CO);
+    const b = createMatch(inp); setChoiceStops(b, { k: 0, slot: 10, max: 3 });
+    const hs = runStops(b, 6000, other);
+    assert.ok(hs.length >= 1 && b.input.changes.some((c) => c.type === 'choice' && c.choice !== 'auto'), '選択が入っていない');
+    const snap = snapshot(b); runStops(b, CT, other); const dEnd = digestMatch(b);
+    const a = createMatch(sampleInput(1, CO)); run(a, CT); assert.notEqual(dEnd, digestMatch(a), '選んでも結果が変わらない');
+    const r = createMatch({ ...inp, changes: b.input.changes }); assert.equal(run(r, CT), null); assert.equal(digestMatch(r), dEnd, '再生が合わない');
+    const r2 = createMatch({ ...inp, changes: b.input.changes }); setChoiceStops(r2, { k: 0, slot: 10, max: 3 }); assert.equal(run(r2, CT), null, '選び済みの場面でまた止まった'); assert.equal(digestMatch(r2), dEnd);
+    const q = createMatch({ ...inp, changes: b.input.changes }); restore(q, JSON.parse(JSON.stringify(snapshotToJSON(snap)))); run(q, CT); assert.equal(digestMatch(q), dEnd, '保存/復元のあとが合わない');
+    restore(b, snap); run(b, CT); assert.equal(digestMatch(b), dEnd, '同じ試合で復元したあとが合わない');
+  });
+  await test('choice: 選択を注入しても他の乱数は乱れない（エンジン自身の選択を選べば同じ試合・選ぶ前は同じ）', () => {
+    const a = createMatch(sampleInput(1, CO)); run(a, CT);
+    const b = createMatch(sampleInput(1, CO)); setChoiceStops(b, { k: 0, slot: 10, max: 3 });
+    const hs = runStops(b, CT, (h) => h.auto === 'other' ? 'auto' : h.auto);
+    assert.ok(hs.some((h) => h.auto !== 'other'));
+    assert.equal(digestMatch(b), digestMatch(a), 'エンジンと同じ種類を選んだのに結果が違う');
+    const c = createMatch(sampleInput(1, CO)); setChoiceStops(c, { k: 0, slot: 10, max: 3 });
+    const h1 = run(c, CT); const e = createMatch(sampleInput(1, CO)); run(e, h1.t); setChoiceStops(e, { k: 0, slot: 10, max: 3 }); const h2 = run(e, CT);
+    assert.deepEqual(h2, h1, '同じ場面の候補が違う'); // 止める判定は途中から有効にしても同じ（状態から決まる）
+    setChoice(c, other(h1)); const g = createMatch(sampleInput(1, CO)); run(g, h1.t); stepMatch(c);
+    assert.ok(c.t === h1.t + 1 && g.t === h1.t);
+  });
+}
 
 // ── 基準値（端末間の一致確認と同じもの）──
 await test('golden: 基準値（tools/golden.json）と一致', async () => {

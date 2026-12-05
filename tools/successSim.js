@@ -5,11 +5,24 @@
 // 4キャリア×3立場×38節 = 456試合で、並列2なら約16分（1試合 約4秒）。種は --from 以降（調整は 1〜99999、確認は 100000 以上）。
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { writeFileSync } from 'node:fs';
-import { newSuccess, joinClub, advanceWeek, setTraining, prepareMatch } from '../sim/success/state.js';
-import { REQUESTS, ROLES, ROUNDS, EVAL_MIN } from '../sim/success/consts.js';
+import { newSuccess, joinClub, advanceWeek, setTraining, setCampFocus, advanceCamp, prepareMatch } from '../sim/success/state.js';
+import { REQUESTS, ROLES, ROUNDS, EVAL_MIN, CAMP_FOCUS } from '../sim/success/consts.js';
 import { SCENES } from '../sim/success/scenes.js';
 import { AB, NAB } from '../engine/abil.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
+import * as CONSTS from '../sim/success/consts.js';
+
+// --set 定数.項目=値（例: --set GROWTH.mult=0.8）: 試算の中だけ consts.js のオブジェクトの定数を差し替える（ファイルは変えない）。ワーカーは親の引数を持たないので workerData で渡す
+const applySets = (sets) => {
+  for (const spec of sets) {
+    const [path, value] = spec.split('='), keys = path.split('.'), last = keys.pop();
+    let o = CONSTS[keys[0]]; for (const k of keys.slice(1)) o = o?.[k];
+    if (!o || typeof o !== 'object' || !(last in o)) throw new Error(`--set ${spec}: オブジェクトの定数ではありません`);
+    o[last] = Number(value);
+  }
+};
+const SETS = process.argv.flatMap((a, i, v) => (a === '--set' ? [v[i + 1]] : []));
+applySets(SETS);
 
 const KEYS = Object.keys(AB);
 const WEEKS_PER_SCENE = 6;
@@ -47,7 +60,10 @@ function season(role, job) {
 
 // 目安1: 同じ主人公で配分を変えた2通りの1シーズン。試合は回さない（先発の90分扱い）。
 function stubSeason(job, scene) {
-  let s = setTraining(join(job), { scene });
+  let s = join(job);
+  // 入団後は3週のキャンプ（Y4）。同じ重点・同じ場面で通す（最終週の練習試合はここで実行）
+  if (s.phase === 'camp') { s = setTraining(setCampFocus(s, CAMP_FOCUS[0]), { scene }); for (let w = 0; w < 3; w++) s = advanceCamp(s).state; }
+  s = setTraining(s, { scene });
   while (s.phase === 'season') {
     const p = prepareMatch(s);
     s = advanceWeek(s, { season: p.season, round: p.round, plan: p.plan, score: [0, 0], hero: { status: p.status, min: 0, stats: null, cues: [] },
@@ -69,6 +85,7 @@ function growth(job) {
 
 if (!isMainThread) {
   OPTIONS = workerData.options;
+  applySets(workerData.sets);
   for (const j of workerData.jobs) parentPort.postMessage(j.kind === 'growth' ? growth(j) : season(j.role, j));
   process.exit(0);
 }
@@ -87,7 +104,7 @@ const queues = Array.from({ length: workers }, () => []);
 [...interleaved, ...growthSeeds].forEach((j, i) => queues[i % workers].push(j));
 const t0 = Date.now(), results = [];
 await Promise.all(queues.map((q) => new Promise((resolve, reject) => {
-  const w = new Worker(new URL(import.meta.url), { workerData: { jobs: q, options: OPTIONS } });
+  const w = new Worker(new URL(import.meta.url), { workerData: { jobs: q, options: OPTIONS, sets: SETS } });
   w.on('message', (r) => { results.push(r); process.stderr.write(`  [${Math.round((Date.now() - t0) / 1000)}s] ${r.kind} ${r.role ?? ''} seed ${r.seed}\n`); });
   w.on('error', reject); w.on('exit', resolve);
 })));

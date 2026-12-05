@@ -229,10 +229,10 @@ await test('保存形式: 途中の保存→復元で一致し、続きも一致
   const bad = structuredClone(s); bad.round = 3;
   assert.throws(() => pack(bad));
 });
-await test('旧版（版1〜5）のセーブ: 「使えません（版N）」で拒否・元のデータは変えない・新しい版は別の文言', () => {
+await test('旧版（版1〜6）のセーブ: 「使えません（版N）」で拒否・元のデータは変えない・新しい版は別の文言', () => {
   let s = joined(31);
   for (let i = 0; i < 5; i++) s = quick(s);
-  for (const old of [newSuccess(31), s]) for (const version of [1, 2, 3, 4, 5]) {
+  for (const old of [newSuccess(31), s]) for (const version of [1, 2, 3, 4, 5, 6]) {
     const data = structuredClone(old);
     data.version = version;
     const before = JSON.stringify(data);

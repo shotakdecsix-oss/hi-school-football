@@ -39,6 +39,7 @@ import { BV, createBallView } from '../render/ballview.js';
 import { pkRoles, pkHeading, lastPkKicks } from '../render/pkview.js';
 import { AP, airTouch, planAir, airVals, hitDir } from '../render/airplay.js';
 import { checkBall } from './ballcheck.js';
+import { checkRestart } from './restartcheck.js';
 import { ZMAX, tabOk, tabClone, tabOk10, tabTo6, cellsTo6, tabDefault, toggleCell, regionOf, tabText, gridSvg, slotLabel, slotColor, coverage, coverCount, coverLegend } from '../render/zoneedit.js';
 import { tacParams } from '../engine/tactic.js';
 import { RULES, normRules } from '../data/rules.js';
@@ -2544,6 +2545,21 @@ await test('airplay: 空中の球（見た目だけ）— 本当に触ったと�
   return `2.0m で跳ぶ ${J20.toFixed(2)}m・触るときの頭と球 ${reach(plan(1.9), 1.9).toFixed(2)}m・競った相手 ${rr.toFixed(2)}m`;
 });
 
+await test('restartview: 再開の見せ方（見た目だけ）— 蹴る人の推定・助走（蹴る瞬間にずらし 0）・中断中の球の置き直しとスローインの頭上の球が瞬間移動しない・手渡しのずれは小さい', () => {
+  const r = checkRestart(1, 24000); // 本物の試合の20分を、試合画面と同じ細かさ（1tick を3回）で流す（tools/restartcheck.js）
+  let n = 0;
+  for (const [k, v] of Object.entries(r)) {
+    if (k.startsWith('__')) continue;
+    n += v.n;
+    assert.equal(v.wrong, 0, `${k}: 計画の蹴る人が記録と違う ${v.wrong}回`);
+    assert.ok(v.takerO < 0.02, `${k}: 蹴る瞬間のずらし ${v.takerO.toFixed(3)}m（0 であること）`);
+    assert.ok(v.takerStep < 0.2, `${k}: 蹴る人の1コマの移動 ${v.takerStep.toFixed(2)}m`);
+    assert.ok(v.ballStep < 0.5, `${k}: 演出の球の1コマの移動 ${v.ballStep.toFixed(2)}m（瞬間移動）`);
+    assert.ok(v.hoffMax < 1.0, `${k}: 手渡しの水平のずれ ${v.hoffMax.toFixed(2)}m`);
+  }
+  assert.ok(n >= 8, `再開 ${n}回（少なすぎる）`);
+  return `再開 ${n}回・ずらしの最大 ${Math.max(...Object.entries(r).filter(([k]) => !k.startsWith('__')).map(([, v]) => v.takerOmax)).toFixed(1)}m`;
+});
 await test('ballview_air: 胸・頭で受ける球（見た目だけ）— 体の当たる所へ運んでから落とす・瞬間移動しない・体（頭）の中を通らない・足元へ落ちる・ずれは 0.8m まで', () => {
   // 合成の場面: 選手3（向き +x）へ、球が +x の側から 10m/s で胸（頭）の高さに飛んでくる。0.9m で受け、エンジンは球を足元（0.45m 前）へ置く
   const run = (part) => {

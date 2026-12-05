@@ -134,8 +134,9 @@ function KitSettings({state,busy,onChange}) {
       </div>
     </div></div>`;
 }
+export const clubTab={next:null}; // 他の画面から開くときの最初のタブ（1回だけ使う）
 export function ClubScreen({state,onExport,busy,onRecruit,onChange}) {
-  const [selected,setSelected]=useState(null),[tab,setTab]=useState('年度'),[graduate,setGraduate]=useState(null);
+  const [selected,setSelected]=useState(null),[tab,setTab]=useState(()=>{const t=clubTab.next||'年度';clubTab.next=null;return t;}),[graduate,setGraduate]=useState(null);
   const record=state.archive.records[`season:${selected}`];
   if(record)return html`<${SeasonReviewScreen} state=${state} record=${record} onClose=${()=>setSelected(null)} onExport=${onExport} busy=${busy}/>`;
   if(graduate)return html`<${GraduateDetail} state=${state} player=${state.persons[graduate]} onClose=${()=>setGraduate(null)}/>`;

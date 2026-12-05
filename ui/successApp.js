@@ -1,9 +1,10 @@
 // サクセスモードの画面の土台: 状態・別セーブ・画面の切り替え。高校モードの保存には触らない。
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
-import { newSuccess, joinClub, advanceWeek, setTraining, cupFixture, prepareMatch, prepareSubMatch, runMatch, advanceYear, beginOffers, startCamp, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp } from '../sim/success/state.js';
+import { newSuccess, joinClub, advanceWeek, setTraining, cupFixture, prepareMatch, prepareSubMatch, runMatch, advanceYear, beginOffers, startCamp, acceptTransfer, declineTransfers, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp } from '../sim/success/state.js';
 import { createSuccessStore, SUCCESS_SLOTS } from '../sim/success/store.js';
 import { exportSuccess, exportName, readSuccessFile, summarize } from '../sim/success/file.js';
 import { standings } from '../sim/success/league.js';
+import { matchChances } from '../sim/matchReview.js';
 import { Title, Create, Offers } from './successTitle.js';
 import { Week } from './successWeek.js';
 import { PreMatch, MatchView } from './successMatch.js';
@@ -103,6 +104,8 @@ function App() {
   // 年度更新（シーズン総括のあと）→ オフ（または引退）。オフを読み終えたら開幕、解雇なら入団オファー
   const year = guard(() => { const s = advanceYear(current.current); setScreen(home(s)); commit(s); });
   const next = guard(() => { const s = state.report.dismissed ? beginOffers(state) : startCamp(state); setScreen(home(s)); commit(s); });
+  // 移籍オファーへの答え（null = 残留）
+  const answer = guard((id) => commit(id ? acceptTransfer(state, id) : declineTransfers(state)));
   // キャンプ: 重点を決める → 1週ずつ練習（場面と強度）→ 最後の週のあと、飛躍の抽選と開幕
   const focus = guard((f) => commit(setCampFocus(state, f)));
   // 週を終える。最終週は練習試合（組めるとき）を見てから。style を渡すと、今週はスタイル調整（練習なし）
@@ -131,7 +134,9 @@ function App() {
   // 週を終える: 本戦（とサブ組の試合）の結果を反映して週を進める
   const complete = (mainResult, mainPrepared, subResult) => {
     const before = current.current, out = advanceWeek(before, mainResult, subResult, cup?.result);
-    setReport({ ...out.report, round: before.round, own: out.own, hero: mainResult.hero, opponent: mainPrepared.opponent, simple: !!mainResult.simple, sub: out.sub, cup: out.cup && { ...out.cup, opponent: cup.prepared.opponent } });
+    // 決定機は試合の記録から数える（保存はしない。簡易モデルの週は記録なし）
+    const chances = mainResult.simple ? null : matchChances(mainResult.replay?.events, mainResult.replay?.engine)?.line ?? null;
+    setReport({ ...out.report, round: before.round, own: out.own, hero: mainResult.hero, opponent: mainPrepared.opponent, simple: !!mainResult.simple, sub: out.sub, chances, cup: out.cup && { ...out.cup, opponent: cup.prepared.opponent } });
     setScreen('report'); setPrepared(null); setMain(null); setCup(null); commit(out.state);
   };
   // 試合が終わったとき。本戦のあと、出場30分未満ならサブ組の試合へ（週の更新はそのあと）
@@ -147,7 +152,9 @@ function App() {
   });
   const lastReport = guard(() => {
     const m = state.matches.at(-1), own = state.league.clubs.findIndex((c) => c.name === state.club.name);
-    setReport({ ...m.report, round: m.round, own: { home: m.home, away: m.away, isHome: m.home === own, score: m.score }, hero: m.hero,
+    // 保存されているのは直近の1試合の記録（lastMatch）だけ。それ以前の週は決定機を出さない
+    const last = state.lastMatch, chances = !m.simple && last?.season === m.season && last.round === m.round ? matchChances(last.events, last.engine)?.line ?? null : null;
+    setReport({ ...m.report, round: m.round, own: { home: m.home, away: m.away, isHome: m.home === own, score: m.score }, hero: m.hero, chances,
       opponent: state.league.clubs[m.home === own ? m.away : m.home].name, simple: !!m.simple, sub: state.subMatches.find((x) => x.round === m.round) ?? null });
     setScreen('report');
   });
@@ -170,7 +177,7 @@ function App() {
       screen === 'camp' ? html`<${Camp} state=${state} onFocus=${focus} onWeek=${campWeek}/>` :
       screen === 'campPre' ? html`<${PreMatch} state=${state} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${() => setScreen('camp')}/>` :
       screen === 'campReport' ? html`<${CampReport} state=${state} out=${campOut} onNext=${() => setScreen(home(state))}/>` :
-      screen === 'offseason' ? html`<${Offseason} state=${state} onNext=${next}/>` :
+      screen === 'offseason' ? html`<${Offseason} state=${state} onNext=${next} onAnswer=${answer}/>` :
       screen === 'career' ? html`<${Career} state=${state} onTitle=${() => { setScreen('title'); store.latest().then(setLatest).catch(() => setLatest(null)); }}/>` :
       html`<${Summary} state=${state} onYear=${year}/>`}
     ${saves ? html`<${Saves} state=${screen === 'title' ? null : state} onChanged=${changed} onClose=${() => setSaves(false)} onLoad=${async (s) => { setSaves(false); resume(s); await commit(s); }}/>` : null}

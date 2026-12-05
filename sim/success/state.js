@@ -7,6 +7,7 @@ import { enterCamp, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp,
 import { initialStyle, styleFit } from './style.js';
 import { createRookie, HERO_ID } from './player.js';
 import { createOffers } from './offers.js';
+import { acceptTransfer, declineTransfers } from './transfer.js';
 import { createLeague, createWorld, simpleScore } from './league.js';
 import { createTeammates, seasonRequest, squadStrength } from './club.js';
 import { squad, ownIndex, nextFixture, clubStrength } from './fixture.js';
@@ -20,7 +21,7 @@ import { standings } from './league.js';
 import { practiced, finishWeek } from './week.js';
 import { NAB } from '../../engine/abil.js';
 
-export { squad, ownIndex, nextFixture, clubStrength, cupFixture, prepareMatch, prepareSubMatch, runMatch, setTraining, matchRequest, seasonSummary, advanceYear, seasonStartDay, openingDay, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp, breakChance };
+export { acceptTransfer, declineTransfers, squad, ownIndex, nextFixture, clubStrength, cupFixture, prepareMatch, prepareSubMatch, runMatch, setTraining, matchRequest, seasonSummary, advanceYear, seasonStartDay, openingDay, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp, breakChance };
 // 練習・成長の状態（主人公）。保存の版3で追加
 export const heroTraining = () => ({ focus: null, gauge: {}, bank: Array(NAB).fill(0) });
 // 年度またぎ（版5）: 契約（満了の季。入団で決まる）・プレースタイル（保持・標準・直接。段階2の初期値は標準）・その季の離脱日数
@@ -32,7 +33,7 @@ export function newSuccess(seed, options = {}) {
   const rookie = createRookie(seed, options), hero = { ...rookie, ...heroTraining(), ...heroCareer(initialStyle(rookie)) };
   return { format: FORMAT, version: VERSION, seed, phase: 'offer', season: 1, clock: { day: 0 }, round: 0,
     hero, offers: createOffers(seed, hero), plan: null, club: null, manager: null, league: null, matches: [], lastMatch: null,
-    world: createWorld(seed), history: [], camp: null, subMatches: [], cupMatches: [], report: null };
+    world: createWorld(seed), history: [], camp: null, subMatches: [], cupMatches: [], report: null, transferOffers: [], transfers: [], offerLog: [] };
 }
 // 入団（1年目の入団、または契約満了の解雇のあとの入団）。入団したらキャンプ3週（phase 'camp'）、そのあと開幕。
 export function joinClub(state, offerId) {
@@ -56,6 +57,7 @@ export function beginOffers(state) {
 // オフを読み終えてキャンプへ（開幕はキャンプ3週のあと）。
 export function startCamp(state) {
   if (state.phase !== 'offseason' || state.report?.dismissed) throw new Error('キャンプを始められる状態ではありません');
+  if (state.transferOffers.length) throw new Error('移籍オファーに答えてください');
   return enterCamp(state);
 }
 // 1週（1節）進める: 練習 → 自クラブの試合（エンジン。メンバー外・欠場の週は簡易モデル。他クラブは簡易モデル）→ サブ組の試合（本戦の出場が30分未満の週）→ 週の更新。

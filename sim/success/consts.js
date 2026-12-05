@@ -1,6 +1,6 @@
 // サクセスモードの定数（設計: docs/サクセスモード設計.md）。数値は目安で、作りながら調整する。
 export const FORMAT = 'hsf-success';
-export const VERSION = 6; // 高校モードの schemaVersion とは別の版番号。2: 試合の記録（matches・lastMatch） 3: 練習・意識・習得・成長 4: 要求・採点・評価・レポート 5: 年度またぎ（phase・暦・world・history・契約・キャンプの枠） 6: カップ戦の記録（cupMatches。B31・SHO 2026-12-05）。版1〜5は使えない（移行なし）
+export const VERSION = 7; // 高校モードの schemaVersion とは別の版番号。2: 試合の記録（matches・lastMatch） 3: 練習・意識・習得・成長 4: 要求・採点・評価・レポート 5: 年度またぎ（phase・暦・world・history・契約・キャンプの枠） 6: カップ戦の記録（cupMatches。B31・SHO 2026-12-05）。7: 移籍オファーと移籍の記録（transferOffers・transfers・offerLog。段階4-a・SHO 2026-12-05）。版1〜6は使えない（移行なし）
 
 // 段階（careers.js の LEVELS と同じ番号）。段階1は J3・J2・J1。
 export const TIER = { J3: 1, J2: 2, J1: 3 };
@@ -28,6 +28,12 @@ export const MANAGER_EVAL_PULL = 0.7; // 監督交代のとき、評価を立場
 export const TURNOVER = [3, 5], YOUTH_HIRES = [3, 4]; // チームの入れ替え人数（引退を含む）・そのうち高卒18歳の人数
 export const SQUAD_PULL = 0.5, SQUAD_SHIFT_MAX = 5; // 補強後、チームの強さを新しい水準へ寄せる割合と、1年の最大のずれ
 export const MORALE_BASE = 50;
+
+// ── 移籍オファーと飛び級（段階4-a・設計 docs/設計/サクセス移籍とオファー.md）。数値は案 ──
+// 共通: 在籍 minTenure 季以上・その季末の評価 minEval 以上・その季の出場が minShare 以上。種類ごとの確率(%) に、契約の残りで kK[0, 1, 2以上] を掛ける。
+// 上: 見立て(総合力±SCOUT_NOISE) が上の段階の目安以上。飛び級（2つ上）: 見立て が 上の段階の目安 + jumpMargin 以上で、jumpAge 歳以下。
+export const TRANSFER = { minTenure: 2, minEval: 45, minShare: 0.3, chance: { same: 6, up: 30, jump: 50 }, contractK: [1.5, 1, 0.4], jumpMargin: 10, jumpAge: 22, maxCount: 3 };
+export const TRANSFER_KINDS = ['jump', 'up', 'same']; // 行き先の高い順
 
 // ── キャンプの仕上げ（Y4-b）。数値は案 ──
 // 最終週の練習試合: 採点がこの値以上で、監督の評価（その季の初期値）に +n（0〜3）。上がるのは「立場の初期値 + SUB_EVAL.cap」まで（下がらない）

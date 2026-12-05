@@ -1,6 +1,6 @@
 // サクセスモードの定数（設計: docs/サクセスモード設計.md）。数値は目安で、作りながら調整する。
 export const FORMAT = 'hsf-success';
-export const VERSION = 5; // 高校モードの schemaVersion とは別の版番号。2: 試合の記録（matches・lastMatch） 3: 練習・意識・習得・成長 4: 要求・採点・評価・レポート 5: 年度またぎ（phase・暦・world・history・契約・キャンプの枠）。版1〜4は使えない（移行なし）
+export const VERSION = 6; // 高校モードの schemaVersion とは別の版番号。2: 試合の記録（matches・lastMatch） 3: 練習・意識・習得・成長 4: 要求・採点・評価・レポート 5: 年度またぎ（phase・暦・world・history・契約・キャンプの枠） 6: カップ戦の記録（cupMatches。B31・SHO 2026-12-05）。版1〜5は使えない（移行なし）
 
 // 段階（careers.js の LEVELS と同じ番号）。段階1は J3・J2・J1。
 export const TIER = { J3: 1, J2: 2, J1: 3 };
@@ -122,3 +122,14 @@ export const EVAL_MIN = 20, EVAL_MAX = 100, EVAL_RETURN = 0.2; // 毎週、立�
 export const EVAL_GAIN = { request: 10, season: 3, great: 3, good: 1, bad: -3, fruit: 1, fruitMax: 3 };
 export const SEASON_MET = 0.5; // シーズンの要求は、出場した試合の達成率がこれ以上で「達成」
 export const LATE_MIN = 67.5; // 終盤（最後の約1/4）の始まりの分。前半の追加時間は足す
+
+// ── カップ戦（B31 案A・SHO 2026-12-05）。数値は案 ──
+// 所属リーグの20クラブから16クラブの1発勝負トーナメント（自クラブは必ず出る。ラウンド16→準々決勝→準決勝→決勝）。
+// 日程: 指定した節の週の3日目（練習と練習の間の休み。CUP_OFFSET）。リーグ戦は5日目なので重ならず、2つの大会の週も別（weeks は 0 始めの節の番号）。
+// ルヴァン杯（検証中は実名。B39 で公開前にもじる）: 通常の先発11人に入らない選手の点数に rotate を足して、出番の少ない選手・若手を多く使う（lineup.js）。測定（立場別の主人公 120人の第6節の週・先発の数）: 若手枠 7→11/22・ローテーション 30→28/54・主力 33→32/44。30 以上にすると主力が休み始める（30 で 23/44）。90分で同点は PK。
+// 天皇杯: 通常の起用。90分で同点は延長10分×2 → PK（延長を15分にするには data/rules.js の規定の追加が要る。エンジンの入力検査が許す規定は決まっている）。
+export const CUP_FIELD = 16, CUP_STAGES = ['ラウンド16', '準々決勝', '準決勝', '決勝'], CUP_OFFSET = 2;
+export const CUPS = {
+  levain: { name: 'ルヴァン杯', weeks: [5, 13, 21, 29], rotate: 25, rules: { half: 45, et: 0, pk: true, ko: true, subs: 5, subTimes: 3 } },
+  emperor: { name: '天皇杯', weeks: [9, 17, 25, 33], rotate: 0, rules: { half: 45, et: 10, pk: true, ko: true, subs: 5, subTimes: 3 } },
+};

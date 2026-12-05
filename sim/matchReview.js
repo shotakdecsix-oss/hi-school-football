@@ -1,5 +1,12 @@
 import { EV, SP } from '../engine/consts.js';
-import { matchXg, recordedChance } from './matchEvents.js';
+import { matchXg } from './matchEvents.js';
+
+// 「決定機」= xG がこの値以上のシュート（得点したシュートは xG にかかわらず数える）。高校モード・サクセス共通（B51）。
+// 標準どうし120試合の実測（tools/chances.js）: PK 以外の xG は最大 0.18 付近で、0.2 以上は PK と得点だけ。
+// 0.15 で1試合あたり両チーム約7本（得点3＋防がれた4）。0.13 は 0.12 との段差が大きく、0.17 は少なすぎる。
+// 戻し方: 0.20 にすると B35 の状態（決定機≒得点だけ）に戻る。エンジンが変わって xG の分布が動いたら tools/chances.js で測り直す。
+export const CHANCE_XG = 0.15;
+const isChance = e => e[1] === EV.SHOT && e.length >= 8 && e[4] >= CHANCE_XG && e[4] <= 1;
 
 const TICKS_PER_SECOND = 20;
 const SET_PIECES = { [SP.CORNER]: 'CK', [SP.FK]: 'FK', [SP.DFK]: 'FK' };
@@ -9,10 +16,17 @@ function compare(label, [own, other]) {
   return own === other ? `${label}は両校とも${own}本。` : `${label}は自校が${own}本、相手が${other}本。`;
 }
 
+// 決定機の本数と内訳（得点・防がれた。枠外・ブロックも「防がれた」に含める）。counts=[自校, 相手]、goals=得点になった数
+export function chanceLine(counts, goals) {
+  const side = (n, g) => n === 0 ? '0本' : `${n}本（${[g && `得点${g}`, n > g && `防がれた${n - g}`].filter(Boolean).join('・')}）`;
+  const a = side(counts[0], goals[0]), b = side(counts[1], goals[1]);
+  return a === b ? `決定機は両校とも${a}。` : `決定機は自校が${a}、相手が${b}。`;
+}
+
 function reviewEvents(events) {
   let restart, shot, period = 0;
   const goals = [new Map(), new Map()];
-  const shots = [0, 0], chances = [0, 0];
+  const shots = [0, 0], chances = [0, 0], chanceGoals = [0, 0];
   for (const e of events) {
     const [tick, type, team, player] = e;
     if (type === EV.RESTART) {
@@ -21,7 +35,7 @@ function reviewEvents(events) {
     } else if (type === EV.SHOT) {
       shot = e;
       shots[team]++;
-      if (recordedChance(e)) chances[team]++;
+      if (isChance(e)) chances[team]++;
     } else if (type === EV.MISS || type === EV.SAVE) {
       shot = null;
     } else if (PAUSES.has(type)) {
@@ -29,8 +43,11 @@ function reviewEvents(events) {
       if (type === EV.HALF || type === EV.ET) period++;
     } else if (type === EV.GOAL) {
       const fromShot = shot?.[2] === team && shot[3] === player;
-      // ゴールは xG にかかわらず数え、すでに数えたシュートとは重ねない。
-      if (!e[5] && !(fromShot && recordedChance(shot))) chances[team]++;
+      // ゴールは xG にかかわらず数え、すでに数えたシュートとは重ねない（サクセスの記録は SAVE・RESTART を持たないので、10秒を超えた古いシュートとは結ばない）。
+      if (!e[5]) {
+        chanceGoals[team]++;
+        if (!(fromShot && isChance(shot) && tick - shot[0] <= 10 * TICKS_PER_SECOND)) chances[team]++;
+      }
       const direct = fromShot && tick - shot[0] <= 3 * TICKS_PER_SECOND;
       const setPiece = restart?.[3] >= 0 && Math.floor(restart[3] / 11) === team && tick - restart[0] <= 10 * TICKS_PER_SECOND;
       const origin = e[5] ? 'オウンゴールで'
@@ -42,7 +59,14 @@ function reviewEvents(events) {
       restart = shot = null;
     }
   }
-  return { goals, shots, chances };
+  return { goals, shots, chances, chanceGoals };
+}
+
+// 試合の記録（events）から決定機を数える。xG の記録が無い旧い記録・途中までの記録は null。両モード共通。
+export function matchChances(events, engine) {
+  if (!Array.isArray(events) || !events.some(e => e[1] === EV.FULL) || !matchXg(events, engine).every(Number.isFinite)) return null;
+  const { chances, chanceGoals } = reviewEvents(events);
+  return { counts: chances, goals: chanceGoals, line: chanceLine(chances, chanceGoals) };
 }
 
 function summarizeGoals(sources, total, label) {
@@ -55,11 +79,11 @@ function summarizeGoals(sources, total, label) {
 export function matchReview(sum, engine, stats, score, penalties) {
   if (!Array.isArray(sum?.ev) || !sum.ev.some(e => e[1] === EV.FULL)) return [];
   const lines = [], events = sum.ev;
-  const { goals: [scored, conceded], shots, chances } = reviewEvents(events);
+  const { goals: [scored, conceded], shots, chances, chanceGoals } = reviewEvents(events);
   const completeShots = !sum.st?.shots || shots.every((count, k) => count === sum.st.shots[k]);
   // オウンゴールだけで得点した試合では、決定機がゼロなら得点経緯を優先する。
   const showChances = chances.some(Boolean) || score.every(n => n === 0);
-  if (showChances && completeShots && matchXg(events, engine).every(Number.isFinite)) lines.push(compare('決定機', chances));
+  if (showChances && completeShots && matchXg(events, engine).every(Number.isFinite)) lines.push(chanceLine(chances, chanceGoals));
   else if (sum.st?.shots?.every(Number.isFinite)) lines.push(compare('シュート', sum.st.shots));
   else if (shots.some(Boolean)) lines.push(compare('シュート', shots));
 

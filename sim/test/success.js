@@ -17,7 +17,7 @@ import { pack, unpack, serialize, deserialize, SuccessVersionError } from '../su
 import { createSuccessStore, DB_NAME } from '../success/store.js';
 import { exportSuccess, exportName, readSuccessFile, summarize } from '../success/file.js';
 import { P } from '../success/rng.js';
-import { THRESH, REQUESTS, TIER, SQUAD_COUNT, GAUGE_MAX } from '../success/consts.js';
+import { THRESH, REQUESTS, TIER, SQUAD_COUNT, GAUGE_MAX, VERSION } from '../success/consts.js';
 import { PURPOSE } from '../rng.js';
 import { createStore } from '../store.js';
 import { newGame } from '../state.js';
@@ -229,10 +229,10 @@ await test('保存形式: 途中の保存→復元で一致し、続きも一致
   const bad = structuredClone(s); bad.round = 3;
   assert.throws(() => pack(bad));
 });
-await test('旧版（版1〜4）のセーブ: 「使えません（版N）」で拒否・元のデータは変えない・新しい版は別の文言', () => {
+await test('旧版（版1〜5）のセーブ: 「使えません（版N）」で拒否・元のデータは変えない・新しい版は別の文言', () => {
   let s = joined(31);
   for (let i = 0; i < 5; i++) s = quick(s);
-  for (const old of [newSuccess(31), s]) for (const version of [1, 2, 3, 4]) {
+  for (const old of [newSuccess(31), s]) for (const version of [1, 2, 3, 4, 5]) {
     const data = structuredClone(old);
     data.version = version;
     const before = JSON.stringify(data);
@@ -240,7 +240,7 @@ await test('旧版（版1〜4）のセーブ: 「使えません（版N）」で
     assert.throws(() => unpack(data), SuccessVersionError);
     assert.equal(JSON.stringify(data), before);
   }
-  assert.throws(() => deserialize(JSON.stringify({ ...s, version: 6 })), (e) => e instanceof SuccessVersionError && e.newer && /新しい版/.test(e.message));
+  assert.throws(() => deserialize(JSON.stringify({ ...s, version: VERSION + 1 })), (e) => e instanceof SuccessVersionError && e.newer && /新しい版/.test(e.message));
   assert.throws(() => deserialize(JSON.stringify({ ...s, version: 0 })), /版が不正/);
 });
 await test('相手クラブ: 主人公なしの25人を毎回同じに生成・強さが合う', () => {
@@ -522,7 +522,7 @@ await test('旧版のセーブ（保存先）: 一覧に「使えません」・
   // 最新の自動枠が旧版（版4）: 一覧は使えない印・latest は「使えません」・古い枠へ戻らない・読み込みも拒否
   old('auto1', 2, 4);
   const list = await success.list(), by = Object.fromEntries(list.map((e) => [e.id, e]));
-  assert.deepEqual([by.auto0.unusable, by.auto0.schema, by.auto1.unusable, by.auto1.schema, by.auto1.newer], [false, 5, true, 4, false]);
+  assert.deepEqual([by.auto0.unusable, by.auto0.schema, by.auto1.unusable, by.auto1.schema, by.auto1.newer], [false, VERSION, true, 4, false]);
   await assert.rejects(success.latest(), (e) => e instanceof SuccessVersionError && e.schema === 4 && /使えません（版 4）/.test(e.message));
   await assert.rejects(success.load('auto1'), SuccessVersionError);
   const frozen = JSON.stringify([...rows()]);
@@ -539,8 +539,8 @@ await test('旧版のセーブ（保存先）: 一覧に「使えません」・
   await assert.rejects(success.save(next), (e) => e.code === 'blocked' && /削除してください/.test(e.message));
   assert.equal(JSON.stringify([...rows()]), before);
   assert.notEqual(before, frozen);
-  // 新しい版（版6）も同じ扱い（読めない・消さない）
-  old('auto0', 11, 6);
+  // 新しい版（今の版+1）も同じ扱い（読めない・消さない）
+  old('auto0', 11, VERSION + 1);
   const newer = (await success.list()).find((e) => e.id === 'auto0');
   assert.deepEqual([newer.unusable, newer.newer], [true, true]);
   await assert.rejects(success.latest(), (e) => e.newer && /新しい版/.test(e.message));
@@ -552,7 +552,7 @@ await test('旧版のセーブ（保存先）: 一覧に「使えません」・
   assert.equal((await success.save(s)).id, 'auto0');
   assert.deepEqual((await success.latest()).state, s);
   // 最新が壊れた今の版なら、古い今の版の枠へ戻る（旧版の枠は飛ばす）
-  rows().set(JSON.stringify('auto1'), { id: 'auto1', revision: 20, savedAt: 0, name: 'x', club: null, season: 1, round: 0, data: { ...pack(s), version: 5, hero: null } });
+  rows().set(JSON.stringify('auto1'), { id: 'auto1', revision: 20, savedAt: 0, name: 'x', club: null, season: 1, round: 0, data: { ...pack(s), version: VERSION, hero: null } });
   const rec = await success.latest();
   assert.deepEqual([rec.recovered, rec.state], [true, s]);
 });

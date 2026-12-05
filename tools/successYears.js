@@ -8,7 +8,7 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { writeFileSync } from 'node:fs';
 import { newSuccess, joinClub, beginOffers, startCamp, advanceWeek, advanceYear, setTraining, setCampFocus, advanceCamp,
-  prepareMatch, prepareSubMatch, prepareCampMatch, runMatch, clubStrength, ownIndex } from '../sim/success/state.js';
+  prepareMatch, prepareSubMatch, prepareCampMatch, runMatch, clubStrength, ownIndex, cupFixture } from '../sim/success/state.js';
 import { simpleScore, standings } from '../sim/success/league.js';
 import { overall } from '../sim/success/player.js';
 import { REQUESTS, ROLES, ROUNDS, THRESH, CLUB_CENTER, SUB_EVAL, CAMP_FOCUS, PROMOTION } from '../sim/success/consts.js';
@@ -32,7 +32,7 @@ function applySets(sets) {
 }
 const SETS = process.argv.flatMap((a, i, v) => (a === '--set' ? [v[i + 1]] : []));
 applySets(SETS);
-const WEEKS_PER_SCENE = 6, LOW_EVAL = 30, STICK_SHARE = 0.5;
+const WEEKS_PER_SCENE = 6, LOW_EVAL = 30, STICK_SHARE = 0.5, NO_CUP = process.argv.includes('--no-cup');
 const mean = (a) => (a.length ? a.reduce((n, v) => n + v, 0) / a.length : NaN);
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : NaN; };
 const r1 = (n) => Math.round(n * 10) / 10;
@@ -52,7 +52,7 @@ function stubPlayed(state, prepared, kind) {
   }
   const appeared = min > 0;
   const own = kind === 'camp' || kind === 'sub' ? strength : clubStrength(state, ownIndex(state));
-  const oppIdx = kind === 'main' ? (prepared.fixture.isHome ? prepared.fixture.away : prepared.fixture.home) : prepared.opponentIndex;
+  const oppIdx = kind === 'main' || kind === 'cup' ? (prepared.fixture.isHome ? prepared.fixture.away : prepared.fixture.home) : prepared.opponentIndex;
   const score = simpleScore(state.seed, `stub:${state.season}:${state.round}:${kind}`, own, state.league.clubs[oppIdx].strength);
   const rating = appeared ? Math.max(4, Math.min(10, Math.round((6.4 + 0.04 * (overall(hero) - strength) + noise(state, key, 1, -2, 2) * 0.5) * 2) / 2)) : null;
   const fruits = appeared && hero.focus ? Array.from({ length: noise(state, key, 2, 0, 99) < 55 ? (noise(state, key, 3, 0, 99) < 25 ? 2 : 1) : 0 }, (_, i) => `f${i}`) : [];
@@ -64,13 +64,15 @@ function stubPlayed(state, prepared, kind) {
 function stubWeek(state) {
   const prepared = prepareMatch(state);
   const played = prepared.simple ? runMatch(prepared) : stubPlayed(state, prepared, 'main');
+  // カップ戦（B31）: その週にあれば、仮の結果で週に加える（--no-cup で外すと、カップ戦のない旧版の週と同じ）
+  const cup = NO_CUP || !cupFixture(state) ? undefined : (() => { const cp = prepareMatch(state, { cup: true }); return cp.simple ? runMatch(cp) : stubPlayed(state, cp, 'cup'); })();
   let subPrepared;
-  try { subPrepared = prepareSubMatch(state, prepared, played); } catch (e) {
-    if (MODE === 'stub' && /empty array/.test(e.message)) { SUB_CRASH.n++; return advanceWeek(state, played); } // 既知の不具合（サブ組の相手の選手が組めない）。数えて、サブ組なしで進める
+  try { subPrepared = prepareSubMatch(state, prepared, played, { cupMin: cup?.hero.min ?? 0 }); } catch (e) {
+    if (MODE === 'stub' && /empty array/.test(e.message)) { SUB_CRASH.n++; return advanceWeek(state, played, undefined, cup); } // 既知の不具合（サブ組の相手の選手が組めない）。数えて、サブ組なしで進める
     const used = new Set(prepared.lineups[0].starters.map((p) => p.id)), rest = squad(state).filter((p) => !used.has(p.id));
     throw new Error(`${e.message} [${state.season}季${state.round}節 本戦${prepared.status} 残り${rest.length}人: 負傷中 ${rest.filter((p) => p.play.cond.injury).length}・GK ${rest.filter((p) => p.play.mainPosition === 'GK').length}・外野 ${rest.filter((p) => p.play.mainPosition !== 'GK').length}]`);
   }
-  return advanceWeek(state, played, subPrepared ? stubPlayed(state, subPrepared, 'sub') : undefined);
+  return advanceWeek(state, played, subPrepared ? stubPlayed(state, subPrepared, 'sub') : undefined, cup);
 }
 
 // ── 1キャリア ──
@@ -93,13 +95,14 @@ function playCamp(s, row, scenes) {
   return s;
 }
 function playSeason(s, row, scenes) {
-  const base = ROLES[s.club.role].eval, w = { apps: 0, main: 0, start: 0, sub: 0, subOnly: 0, injured: 0, out: 0, low: 0, capBreak: 0, eval: 0, rating: [], min: 0 };
+  const base = ROLES[s.club.role].eval, w = { cupGames: 0, cupApps: 0, cupMin: 0, apps: 0, main: 0, start: 0, sub: 0, subOnly: 0, injured: 0, out: 0, low: 0, capBreak: 0, eval: 0, rating: [], min: 0 };
   const t0 = Date.now();
   for (let r = 0; r < ROUNDS; r++) {
     s = setTraining(s, { scene: scenes[Math.floor(r / WEEKS_PER_SCENE) % scenes.length] });
     const before = s.hero.eval, out = MODE === 'stub' ? stubWeek(s) : advanceWeek(s), m = out.state.matches.at(-1), subMin = out.sub?.hero.min ?? 0;
     s = out.state;
     const status = m.hero.status;
+    if (out.cup) { w.cupGames++; if (out.cup.hero.min > 0) w.cupApps++; w.cupMin += out.cup.hero.min; }
     if (m.hero.min > 0 || subMin > 0) w.apps++;
     if (m.hero.min > 0) w.main++;
     if (status === 'start') w.start++;
@@ -111,7 +114,7 @@ function playSeason(s, row, scenes) {
     w.eval += s.hero.eval; w.min += m.hero.min + subMin;
     if (m.report?.rating != null) w.rating.push(m.report.rating);
   }
-  Object.assign(row, { apps: w.apps, mainApps: w.main, starts: w.start, subGames: w.sub, subOnly: w.subOnly, injuredWeeks: w.injured, outWeeks: w.out, lowWeeks: w.low,
+  Object.assign(row, { cupGames: w.cupGames, cupApps: w.cupApps, cupMin: w.cupMin, apps: w.apps, mainApps: w.main, starts: w.start, subGames: w.sub, subOnly: w.subOnly, injuredWeeks: w.injured, outWeeks: w.out, lowWeeks: w.low,
     capBreak: w.capBreak, subCrash: SUB_CRASH.n, evalMean: r1(w.eval / ROUNDS), evalEnd: s.hero.eval, rating: w.rating.length ? mean(w.rating) : null, ms: Date.now() - t0 });
   return s;
 }
@@ -255,6 +258,8 @@ if (engine) console.log(`1季あたり ${fmt(mean(rowsAll.map((r) => r.ms)) / 10
   console.log(`  総合力が潜在を ${TOL} 超えて上回った季: ${over}/${seasonsN}（目安 0。わずかでも上回った季 ${overAny.length}・最大 +${fmt(overMax, 2)}。潜在は整数に丸めた値）${verdict(ok.over)}`);
   out.items.breakthrough = { rate, per10: rate * 10, gain: mean(gainOk), over, ok };
 }
+const cupG = rowsAll.reduce((n, r) => n + (r.cupGames ?? 0), 0), cupA = rowsAll.reduce((n, r) => n + (r.cupApps ?? 0), 0);
+console.log(`カップ戦 ${fmt(cupG / seasonsN, 2)} 試合/季・主人公の出場 ${fmt(cupA / seasonsN, 2)} 試合/季`);
 const sub = rowsAll.reduce((n, r) => n + r.subGames, 0), crash = rowsAll.reduce((n, r) => n + (r.subCrash ?? 0), 0);
 if (crash) console.log(`※ サブ組の試合が組めず例外になる週 ${crash} 回（簡易版はサブ組なしで進めた）`);
 console.log(`\nサブ組の試合 ${fmt(sub / seasonsN)} 本/季・本戦の評価の平均 ${fmt(mean(rowsAll.map((r) => r.evalMean)))}・平均採点 ${fmt(mean(rowsAll.filter((r) => r.rating !== null).map((r) => r.rating)), 2)}・ポジション ${[...new Set(results.map((c) => c.position))].join('/')}`);

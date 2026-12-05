@@ -8,6 +8,7 @@ import { expectedRole } from './offers.js';
 import { openingDay } from './days.js';
 import { heroAge } from './week.js';
 import { styleFit } from './style.js';
+import { carryTalk } from './interview.js';
 import { P, rand } from './rng.js';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -64,6 +65,7 @@ export function acceptTransfer(state, offerId) {
   next.manager = { style: offer.style, seasonRequest: seasonRequest(seed, offer.club, offer.style, hero.play.mainPosition, season) };
   hero.eval = clamp(Math.round(last.eval + MANAGER_EVAL_PULL * (ROLES[offer.role].eval - last.eval)) + styleFit(hero, offer.style), EVAL_MIN, EVAL_MAX);
   hero.contract = { until: season + CONTRACT_YEARS[offer.role] - 1 };
+  if (hero.talk) hero.talk = carryTalk(hero.talk, { manager: false, mates: [] }); // 面談の信頼は新しい監督・チームメイトとは 0 から（選手 id は別のクラブでも m1〜 が重なるので引き継がない）
   next.transferOffers = [];
   return next;
 }

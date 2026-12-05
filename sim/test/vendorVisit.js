@@ -25,6 +25,11 @@ function countYear(s) {
   for(let d=dayFromDate(2026,4,1);d<=dayFromDate(2027,3,31);d++){x.clock.day=d;equipmentMonth(x);}
   return visits(x);
 }
+// 受信箱の検査（高校モード）: 正しい売り込みは通り、改ざんは弾く。無い（旧セーブ）なら従来どおり
+{const x=at(s0,2026,5,12);recordVendorVisit(x);assert.deepEqual(checkState(x),[]);
+ const t=structuredClone(x);t.inbox.find(n=>n.kind==='vendor').params.price=-1;assert.ok(checkState(t).includes('業者のお知らせが不正です'));
+ const u=structuredClone(x);u.inbox.find(n=>n.kind==='vendor').params.itemId='nothing';assert.ok(checkState(u).includes('業者のお知らせが不正です'));
+ const w=structuredClone(x);w.inbox=w.inbox.filter(n=>n.kind!=='vendor');assert.deepEqual(checkState(w),[]);}
 const full=countYear(base(5,500));
 assert.ok(full.length>=3&&full.length<=4,`年3〜4回（実測 ${full.length}）`);
 assert.equal(new Set(full.map(n=>n.params.visit)).size,full.length);

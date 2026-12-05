@@ -93,6 +93,7 @@ export function createMatch(inp) {
     xt: null, // 連携の認定（engine/extreme.js。状態ではない・既定オフ）
     ab0: new Float64Array(NP * NAB), md: new Float64Array(NP), mdOn: false, // 気質（v38）: 能力の元の値・今の気分（毎tick作り直す作業用）・気質の特性を持つ選手がいるか
     trt: new Int32Array(NP), ins: new Float64Array(NP * 4), imp: 0, // 特性のビット・個人指示（stay・shoot・free・mark）・試合の重さ（入力から決まる値。v38）
+    foot: new Int8Array(NP), weakF: new Float64Array(NP).fill(1), // 利き足（-1 左・+1 右・0 指定なし）・逆足の精度（入力から決まる値。E3-a）
     inj: new Float64Array(NP).fill(50), injOn: !!rules.injury, // 怪我のしやすさ（選手ごと 0〜100。入力から決まる値。v40）・試合中の怪我を起こすか（rules.injury）
     fam: new Float64Array(NP).fill(1), lk: new Float64Array(NP * NP), lkN: new Float64Array(NP), // 戦術浸透（選手ごと 0〜1。1=従来と同じ）・連携（2人の組ごと -1〜+1。0=従来と同じ）・近くの味方との連携の平均（入力と出場者から決まる値。v38）
     zc: [new Map(), new Map()], zn10: [{}, {}], // 退場者がいるときの領域の表（v34。入力から決まる値）: zc=作った表のしまい場所（退場した持ち場のビットごと）・zn10=入力 zones10 の表（1人退場のとき）
@@ -114,7 +115,7 @@ export function createMatch(inp) {
     rest: new Int8Array(NP).fill(-1), // 攻撃中に後ろへ残す優先順（CB以外の外野手を持ち場の深い順に 0,1,2…。CB・GK は -1）。リスクの指示で、先頭から何人を残すかが決まる（入力から決まる値）
     // 毎tick作り直す作業用（状態ではない）
     hx: new Float64Array(NP), hy: new Float64Array(NP), icT: new Float64Array(NP), icX: new Float64Array(NP), icY: new Float64Array(NP),
-    bpx: new Float64Array(PRED_N + 1), bpy: new Float64Array(PRED_N + 1), bpz: new Float64Array(PRED_N + 1), bpb: new Float64Array(6),
+    bpx: new Float64Array(PRED_N + 1), bpy: new Float64Array(PRED_N + 1), bpz: new Float64Array(PRED_N + 1), bpb: new Float64Array(10),
     zn: [null, null], zr: new Float64Array(NP * 4), zw: new Float64Array(3), // ゾーン配置（v21）: 陣形の領域の表（入力 zones が 0 でなく表があるときだけ）・毎tick作り直す各選手の領域（作業用）・局面の混ぜ具合（作業用）
     pa: new Uint8Array(NP), mpi: new Int16Array(128), mpo: new Int16Array(128), mpd: new Float64Array(128), usedO: new Uint8Array(NP),
   };
@@ -317,6 +318,10 @@ function applyPlayerInput(m, i, pl) {
   m.trt[i] = bits;
   if (pl.inj !== undefined && !(pl.inj >= 0 && pl.inj <= 100)) throw new Error('inj は 0〜100（怪我のしやすさ）: ' + pl.inj);
   m.inj[i] = pl.inj === undefined ? 50 : pl.inj;
+  // 利き足（E3-a）: foot = -1 左・+1 右（省略・0 = 指定なし = 従来と同じ）。weak = 逆足の精度 0〜1（1 = 利き足と同じ。省略 = 1）。b 段階で蹴りのカーブの向きと精度に使う
+  if (pl.foot !== undefined && pl.foot !== -1 && pl.foot !== 0 && pl.foot !== 1) throw new Error('foot は -1（左）・0（指定なし）・1（右）: ' + pl.foot);
+  if (pl.weak !== undefined && !(pl.weak >= 0 && pl.weak <= 1)) throw new Error('weak（逆足の精度）は 0〜1: ' + pl.weak);
+  m.foot[i] = pl.foot === undefined ? 0 : pl.foot; m.weakF[i] = pl.weak === undefined ? 1 : pl.weak;
   putInstr(m, i, pl.instr);
   const A = i * NAB; // 特性による能力の上乗せ（実効値に足す。判断の見込みと実行が同じ値を使う）
   if (bits & TRAIT_BIT.long_feed) { m.ab[A + AB.LNG] += K_TR_LF; if (m.slot[i] === 0) m.ab[A + AB.GKD] += K_TR_LF; }
@@ -607,7 +612,7 @@ function placeKickoff(m, kteam) {
   const f = kteam * 11 + m.kick[kteam], dk = dirOf(N, kteam); // キックオフ側の最前線の選手をボールの後ろに置く
   px[f] = tx[f] = -dk * 0.5;
   py[f] = ty[f] = 0;
-  F[F_B] = F[F_B + 1] = F[F_B + 3] = F[F_B + 4] = F[F_B + 5] = F[F_B + 6] = F[F_B + 7] = 0;
+  F[F_B] = F[F_B + 1] = F[F_B + 3] = F[F_B + 4] = F[F_B + 5] = F[F_B + 6] = F[F_B + 7] = F[F_B + 8] = F[F_B + 9] = 0;
   F[F_B + 2] = BALL_R;
   N[I.LOCK] = 40; N[I.LOCKT] = kteam; N[I.PHASE] = PHASE.LIVE;
   N[I.OWN] = -1; N[I.RECV] = -1; N[I.PASSK] = -1; N[I.SHOTK] = -1; N[I.POSS] = kteam; N[I.KICKT] = m.t; N[I.SETP] = SP.NONE; N[I.CHGT] = NO_CHG; N[I.POSST] = -1;
@@ -630,7 +635,7 @@ function resume(m) {
   F[F_B] = F[F_B + 6] = F[F_R];
   F[F_B + 1] = F[F_B + 7] = F[F_R + 1];
   F[F_B + 2] = BALL_R;
-  F[F_B + 3] = F[F_B + 4] = F[F_B + 5] = 0;
+  F[F_B + 3] = F[F_B + 4] = F[F_B + 5] = F[F_B + 8] = F[F_B + 9] = 0;
   N[I.LOCK] = 30; N[I.LOCKT] = N[I.RTEAM]; N[I.PHASE] = PHASE.LIVE; N[I.KICKT] = m.t;
   const sp = N[I.SETP];
   if (sp > 0) { // 再開: 相手を規定の距離の外へ出し、蹴る選手がボールを持つ（蹴るまでボールは動かない）

@@ -23,8 +23,8 @@ export const NP = 22;
 // 状態 F（Float64Array）の並び
 export const F_PX = 0, F_PY = NP, F_VX = 2 * NP, F_VY = 3 * NP, F_TX = 4 * NP, F_TY = 5 * NP;
 export const F_PC = 6 * NP; // 走る強さ（最高速度に対する割合 0〜1）
-export const F_B = 7 * NP; // ボール: x, y, z, vx, vy, vz, 前tickのx, 前tickのy
-export const F_R = F_B + 8; // 再開位置 x, y
+export const F_B = 7 * NP; // ボール: x, y, z, vx, vy, vz, 前tickのx, 前tickのy, 横回転（鉛直軸まわり rad/s。カーブ）, 縦回転（進行方向に直角の水平軸まわり rad/s。+ トップスピン／- バックスピン）。回転が両方 0 なら従来と同じ軌道（E3-a）
+export const F_R = F_B + 10; // 再開位置 x, y
 export const F_PASS = F_R + 2; // 直近のパスの狙い x, y
 export const F_SB = F_PASS + 2; // 陣形が基準にする「ならしたボール位置」（チームごとに x, y）。ボールにゆっくり追従する
 export const F_STA = F_SB + 4; // 選手ごとのスタミナ（1=万全〜0）。走ると減り、ゆっくり動くと回復する。減るほど最高速度・加速度が落ちる（engine/stamina.js）

@@ -11,15 +11,15 @@ assert.equal(matchPeriodName(ev,110000),'延長前半');
 assert.equal(matchPeriodName(ev,130000),'延長後半');
 assert.equal(matchPeriodName(ev,150000),'PK戦');
 assert.match(matchClockLabel(rules,ev,100),/^\d+:\d\d（前半）$/);
-assert.match(matchClockLabel(rules,ev,110000),/^\d+(?:\+\d+)?:\d\d（延長前半）$/);
+assert.match(matchClockLabel(rules,ev,110000),/^\d+(?::\d\d(?: \+\d+:\d\d)?)（延長前半）$/);
 assert.equal(matchClockLabel(rules,[[57000,4]],83400),'67:00（後半）');
-assert.equal(matchClockLabel(rules,[],55800),'45+1:30（前半）');
+assert.equal(matchClockLabel(rules,[],55800),'45:00 +1:30（前半）');
 assert.equal(matchClockLabel(rules,ev,150000),'PK戦');
 // 観戦画面の時計: 区間・時刻・1区間の長さ（35/40/45分ハーフ・延長）
 assert.match(matchClockLong(rules,ev,100),/^前半 \d+:\d\d（45分ハーフ）$/);
 assert.match(matchClockLong({half:35,et:10},[],100),/^前半 \d+:\d\d（35分ハーフ）$/);
 assert.equal(matchClockLong(rules,[[57000,4]],83400),'後半 67:00（45分ハーフ）');
-assert.equal(matchClockLong(rules,[],55800),'前半 45+1:30（45分ハーフ）');
+assert.equal(matchClockLong(rules,[],55800),'前半 45:00 +1:30（45分ハーフ）');
 assert.match(matchClockLong(rules,ev,110000),/^延長前半 .+（延長15分）$/);
 assert.equal(matchClockLong(rules,ev,150000),'PK戦');
 

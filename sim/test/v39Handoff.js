@@ -10,14 +10,14 @@ import {seedWhere} from './seedSearch.js';
 
 const min=n=>n*1200,rules={half:45,et:15},events=[[min(45),EVENT.ADDED,1,2],[min(47.5),EVENT.HALF,0,0],
   [min(92.5),EVENT.ADDED,2,3],[min(96),EVENT.ET,0,0],[min(112),EVENT.HALF,0,0],[min(128),EVENT.PK,0,0]];
-assert.equal(matchTimeLabel(rules,events,min(46.5),{half:1,pend:min(45),added:2}),'45+1:30');
+assert.equal(matchTimeLabel(rules,events,min(46.5),{half:1,pend:min(45),added:2}),'45:00 +1:30');
 assert.equal(matchTimeLabel(rules,events,min(48.5),{half:2,pend:min(92.5),added:0}),'46:00');
-assert.equal(matchTimeLabel(rules,events,min(94.5)),'90+2:00');
+assert.equal(matchTimeLabel(rules,events,min(94.5)),'90:00 +2:00');
 assert.equal(matchTimeLabel(rules,events,min(97)),'91:00');
 assert.equal(matchTimeLabel(rules,events,min(113)),'106:00');
 assert.equal(matchTimeLabel(rules,events,min(129)),'PK戦');
-assert.equal(matchTimeLabel(rules,events,min(47.5)),'45+2:30','前半終了そのものは前半の時計');
-assert.equal(matchTimeLabel({half:35,et:10},[],min(36)),'35+1:00');
+assert.equal(matchTimeLabel(rules,events,min(47.5)),'45:00 +2:30','前半終了そのものは前半の時計');
+assert.equal(matchTimeLabel({half:35,et:10},[],min(36)),'35:00 +1:00');
 assert.equal(matchTimeLabel(rules,[[min(45),EVENT.HALF,0,0],[min(90),EVENT.FULL,0,0]],min(90)+1,{half:2,pend:min(90)+1,added:0}),'90:00','笛の直後の1tickを追加時間と表示しない');
 assert.equal(matchTargetTick(rules,{half:2,t:min(48),pend:min(92.5)},50),min(52.5));
 assert.equal(matchTargetTick(rules,{half:1,t:min(46),pend:min(45)},50),Infinity);

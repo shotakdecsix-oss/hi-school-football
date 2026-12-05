@@ -1,4 +1,5 @@
-// 試合の実行tickを、各区間の追加時間を分けた表示へ変換する。
+// 試合の実行tickを、中継の表示へ変換する（B47）。通し 0:00〜（ハーフ長はその試合の規定）、追加時間は「45:00 +1:23」、延長は続きから。表示だけで、試合の進み方は変えない。
+// 観戦画面・サクセスの試合・実況・得点表示は、すべてこの関数を使う。
 const MINUTE = 1200;
 const plain = ticks => `${Math.floor(ticks / MINUTE)}:${String(Math.floor(ticks / 20) % 60).padStart(2, '0')}`;
 function periodAt(events, tick) {
@@ -23,7 +24,7 @@ export function matchTimeLabel(rules, events, tick, frame = null) {
   const elapsed = Math.max(0, tick - start);
   const overtime = Math.floor(elapsed / 20) - duration / 20;
   return overtime > 0 || overtime === 0 && frame?.added > 0
-    ? `${base + duration / MINUTE}+${plain(elapsed - duration)}` : plain(base * MINUTE + elapsed);
+    ? `${base + duration / MINUTE}:00 +${plain(elapsed - duration)}` : plain(base * MINUTE + elapsed);
 }
 
 // 区間の名前。延長突入・PK戦が時計だけでは分からない、というSHOの指摘。
@@ -38,7 +39,7 @@ export function matchClockLabel(rules, events, tick, frame = null) {
   return name === 'PK戦' ? name : `${time}（${name}）`;
 }
 
-// 観戦画面の時計用: 「前半 12:30（45分ハーフ）」「前半 45+2（45分ハーフ）」「延長前半 95:00（延長15分）」。PK戦は名前だけ。
+// 観戦画面の時計用: 「前半 12:30（45分ハーフ）」「前半 45:00 +2:10（45分ハーフ）」「延長前半 95:00（延長15分）」。PK戦は名前だけ。
 export function matchClockLong(rules, events, tick, frame = null) {
   const name = matchPeriodName(events, tick, frame);
   if (name === 'PK戦') return name;

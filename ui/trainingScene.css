@@ -85,3 +85,6 @@
 .training-animation>section>small {font-size:10px;}
 @media(max-width:750px){.training-screen .training-edit article{padding:8px;gap:6px}.training-screen .training-edit h2{font-size:14px;line-height:1.25;margin-bottom:0}.training-screen .training-edit .training-scene{max-height:110px}.training-animation>section{padding:10px 14px}.training-animation .training-scene{max-height:130px}.training-animation .animation-sessions{gap:10px}}
 @media(prefers-reduced-motion:reduce){.training-scene.animated *{animation:none!important}}
+
+/* B49: 日またぎの練習アニメーションの閉じる（進める）ボタンは、直前画面の進行ボタン（ヘッダー右上）と同じ位置に置く */
+.training-animation>section>button.advance-button {position:fixed;top:5px;right:12px;min-width:142px;margin:0;z-index:13;}

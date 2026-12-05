@@ -120,22 +120,22 @@ console.log('OK 結果の保存/読込/再生・壊れた入力拒否・二重�
 }
 
 { // ユニフォームの色（見た目だけ。入力・結果には影響しない）
-  const { matchKits, dist, schoolKit } = await import('../../data/kits.js');
-  assert.ok(session.colors?.length === 2 && session.colors[0].shirt === schoolKit(state.schools[state.ownSchool]).main);
+  const { matchKits, dist, lum, schoolKit, KIT_PALETTE, KIT_PRESETS, validKit } = await import('../../data/kits.js');
+  assert.deepEqual(session.colors, matchKits([schoolKit(state.schools[state.ownSchool]), session.awayKit]));
+  const minDistance = 175;
   const near = matchKits([{ main: '#ffcf33', alt: '#8fd3ff' }, { main: '#f2c200', alt: '#1d1d1d' }], 0);
-  assert.ok(dist(near[0].shirt, near[1].shirt) >= 150, '近い色ならアウェーが替わる');
-  for (const k of near) assert.ok(dist(k.gk.shirt, near[0].shirt) >= 150 && dist(k.gk.shirt, near[1].shirt) >= 150, 'GKは両チームと被らない');
+  assert.equal(near[1].shirt, matchKits([{ main: '#1d1d1d', alt: '#f2c200' }])[0].shirt, '似た黄色ならアウェーに替わる');
   assert.deepEqual(schoolKit(null, 's9'), schoolKit(null, 's9'));
   const part = matchKits([{ main: '#ffcf33', alt: '#8fd3ff', mainShorts: '#1d1d1d', mainSocks: '#ffffff' }, { main: '#2a2a9a', alt: '#fff' }], 0);
   assert.equal(part[0].shorts, '#1d1d1d'); assert.equal(part[0].socks, '#ffffff'); assert.equal(schoolKit({ kit: { main: '#ffffff', alt: '#000000', mainShorts: 'zzz' } }).mainShorts, undefined);
   const pt = matchKits([{ main: '#e8453c', alt: '#ffffff', mainPat: 'v', mainSub: '#ffffff' }, { main: '#1f2d6b', alt: '#ffffff' }], 0)[0];
   assert.equal(pt.pat, 'v'); assert.equal(pt.sub, '#ffffff'); assert.equal(schoolKit({ kit: { main: '#ffffff', alt: '#000000', mainPat: 'zz' } }).mainPat, undefined);
-  const { KIT_PRESETS, validKit } = await import('../../data/kits.js');
   for (const pr of KIT_PRESETS) { assert.ok(validKit(pr.kit), pr.name); assert.deepEqual(schoolKit({ kit: pr.kit }), pr.kit, `${pr.name}: 無効な項目が無い`); }
   const free = { main: '#3b7bf0', alt: '#454678', mainShorts: '#0fbc91', mainSocks: '#fb78e1' };
   const purple = { main: '#7146ad', alt: '#ffffff' };
-  assert.equal(matchKits([free, purple], 1)[0].shirt, free.main, '青と紫の自由色で自校アウェーが白にならない');
-  assert.equal(matchKits([free, purple], 1)[0].shorts, free.mainShorts);
+  const away = matchKits([free, purple], 1);
+  assert.ok(dist(away[0].shirt, away[1].shirt) >= minDistance, '調整後も青と紫が近ければ着替える');
+  assert.equal(matchKits([free, { main: '#ffcf33', alt: '#ffffff' }], 1)[0].shorts, free.mainShorts);
   const red = { main: '#cd362b', alt: '#232366' };
   const striped = { ...red, mainPat: 'v', mainSub: '#f7ebdc' };
   for (const mainPat of ['v', 'h', 'half']) {
@@ -146,8 +146,32 @@ console.log('OK 結果の保存/読込/再生・壊れた入力拒否・二重�
     assert.equal(matchKits([reversed, striped], 1)[0].pat, undefined, '柄色を入れ替えても配色が同じなら着替える');
   }
   const { actorsSvg } = await import('../../render/view2d.js'); const { frame, createMatch } = await import('../../engine/match.js');
-  assert.ok(actorsSvg(frame(createMatch(session.input)), false, { colors: near }).includes('fill="#ffcf33"'), '2Dにもチームの色が出る');
+  assert.ok(actorsSvg(frame(createMatch(session.input)), false, { colors: near }).includes(`fill="${near[0].shirt}"`), '2Dにもチームの色が出る');
   assert.ok(actorsSvg(frame(createMatch(session.input)), false, { colors: [pt, pt] }).includes('<path d="M'), '2Dに柄が出る');
+  const channels = color => color.slice(1).match(/../g).map(c => parseInt(c, 16));
+  const spread = color => Math.max(...channels(color)) - Math.min(...channels(color));
+  const colorsOf = kit => kit.pat ? [kit.shirt, kit.sub] : [kit.shirt];
+  const average = kit => '#' + channels(kit.shirt).map((r, i) => Math.round((r + channels(kit.sub ?? kit.shirt)[i]) / 2).toString(16).padStart(2, '0')).join('');
+  const solids = KIT_PALETTE.flatMap(main => KIT_PALETTE.map(alt => ({ main, alt })));
+  const candidates = [...solids, ...KIT_PRESETS.map(p => p.kit), { ...striped, altPat: 'half', altSub: '#ffffdd' }];
+  for (const main of [...KIT_PALETTE, '#000001', '#0000ff', '#fffecc', '#ffefff', '#fff0f0']) {
+    const shown = matchKits([{ main, alt: '#ffffff' }])[0].shirt;
+    assert.ok(lum(shown) >= 0.45, `明度: ${main} → ${shown}`);
+    if (spread(main) >= 26) assert.ok(spread(shown) >= 80, `彩度: ${main} → ${shown}`);
+  }
+  for (const home of [...KIT_PALETTE.map(main => ({ main, alt: '#ffffff' })), ...KIT_PRESETS.map(p => p.kit)]) {
+    for (const away of candidates) {
+      const [a, b] = matchKits([home, away]);
+      assert.ok(dist(average(a), average(b)) >= minDistance, `配色が近い: ${home.main} 対 ${away.main}/${away.alt}`);
+      const field = [...colorsOf(a), ...colorsOf(b)];
+      assert.ok(field.every(c => lum(c) >= 0.45 && (spread(c) < 26 || spread(c) >= 80)));
+      for (const { gk: { shirt } } of [a, b]) {
+        assert.ok(lum(shirt) >= 0.45 && (spread(shirt) < 26 || spread(shirt) >= 80));
+        assert.ok(field.every(c => dist(c, shirt) >= minDistance), 'GKは両チームの柄を含む全色と被らない');
+      }
+      assert.ok(dist(a.gk.shirt, b.gk.shirt) >= minDistance, 'GK同士も被らない');
+    }
+  }
   console.log('OK ユニフォームの色（近い色の切替・GK・校IDからの固定色・パンツ/ソックス・柄・2D）');
 }
 

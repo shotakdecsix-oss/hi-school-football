@@ -1,4 +1,5 @@
 // サクセス画面の文言。判定の数値は sim/success/judge.js に合わせる（変えたらここも直す）。
+import { LEARN_MAX } from '../sim/success/consts.js';
 export const POSITION_NAMES = { GK: 'GK', CB: 'センターバック', LB: '左サイドバック', RB: '右サイドバック', DM: '守備的MF', CM: 'セントラルMF', AM: '攻撃的MF', LW: '左ウイング', RW: '右ウイング', FW: 'フォワード' };
 export const LEVEL_NAMES = { 1: 'J3', 2: 'J2', 3: 'J1' };
 export const STATUS_NAMES = { start: '先発', bench: 'ベンチ', out: 'メンバー外', injured: '怪我で欠場' };
@@ -27,3 +28,7 @@ export const where = (s) => (s.phase === 'offseason' ? `${s.season - 1}季終了
   s.phase === 'seasonEnd' ? `${s.season}季終了` : s.phase === 'camp' ? `${s.season}季・キャンプ` : `${s.season}季 ${s.round}節終了`);
 export const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
 export const ability = (v) => (v / 10).toFixed(1);
+
+// 特性の習得数と上限の表示（B43）。上限に達したら、これ以上覚えられないことを示す
+export const traitFull = (hero) => hero.play.traits.length >= LEARN_MAX;
+export const traitCount = (hero) => `特性 ${hero.play.traits.length}/${LEARN_MAX}${traitFull(hero) ? '（これ以上は覚えられません）' : ''}`;

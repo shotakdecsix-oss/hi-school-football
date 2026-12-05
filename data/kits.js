@@ -4,7 +4,10 @@ import { hashStr } from '../engine/core/rng.js';
 
 export const KIT_PALETTE = ['#e8453c', '#3b7bf0', '#ffcf33', '#2fa84f', '#f28c28', '#7b3fc4', '#1f2d6b', '#8c1d2f', '#18a0a8', '#e85d9b', '#6b4a2b', '#9aa3ad', '#ffffff', '#1d1d1d'];
 export const DEFAULT_KIT = { main: '#e8453c', alt: '#3b7bf0' };
-const GK_COLORS = ['#ffd60a', '#6fdc4a', '#ff8a3c', '#d94fd0', '#35c8e8', '#222222'];
+const GK_COLORS = ['#ffd60a', '#6fdc4a', '#ff8a3c', '#d94fd0', '#35c8e8'];
+// 予備同士は redmean の各重みの下限で測っても 350 以上離れている。
+// 柄を含むフィールドの最大4色と先に決めるGK色は、各1候補までしか塞がない。
+const RESERVE_SHIRTS = ['#ffffff', '#ffff00', '#2d96d2', '#00f000', '#f04b0f', '#f01eff'];
 const hex = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 export const lum = c => { const [r, g, b] = rgb(c); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
@@ -12,7 +15,7 @@ export function dist(a, b) { // 色の違い（redmean 近似。0〜約765）
   const [r1, g1, b1] = rgb(a), [r2, g2, b2] = rgb(b), rm = (r1 + r2) / 2, dr = r1 - r2, dg = g1 - g2, db = b1 - b2;
   return Math.sqrt((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db);
 }
-const NEAR = 150; // これより近い色は見分けにくい
+const NEAR = 175; // 調整後の表示色で比べる（redmean）
 export function validKit(k) { return !!k && hex(k.main) && hex(k.alt); }
 // パンツ・ソックスの色は任意（mainShorts・mainSocks・altShorts・altSocks。無ければシャツから自動）。
 export const KIT_PARTS = ['mainShorts', 'mainSocks', 'altShorts', 'altSocks', 'mainSub', 'altSub']; // 色。mainSub・altSub は柄のもう1色
@@ -26,33 +29,46 @@ export function schoolKit(school, id = '') {
   return { main: a, alt: b };
 }
 const outfit = (shirt, shorts, socks, pat, sub) => ({ shirt, shorts: shorts || (lum(shirt) > 0.6 ? '#222222' : '#f2f2f2'), socks: socks || shirt, ...(pat && sub ? { pat, sub } : {}) });
-// ホーム・アウェーとも main を優先し、シャツの配色が近いときだけアウェーを着替える。
-// kits=[team0の{main,alt}, team1の{main,alt}]、homeIdx=ホーム側（0=自校）。返り値は [{shirt,shorts,socks,gk:{...}}×2]
-export const lift = (c, k = 0.3) => { // 暗い色は少し白へ寄せる（暗い芝・影で黒っぽく潰れるため。色相は保つ）
-  const l = lum(c); if (l >= 0.3) return c;
-  const t = k * (0.3 - l) / 0.3 + 0.12, [r, g, b] = rgb(c);
-  return '#' + [r, g, b].map(v => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0')).join('');
-};
-const retone = (o, f) => ({ ...o, shirt: f(o.shirt), socks: o.socks === o.shirt ? f(o.shirt) : o.socks });
+const toHex = (channels) => '#' + channels.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+function shirtTone(color) {
+  const channels = rgb(color), low = Math.min(...channels), high = Math.max(...channels);
+  const base = lum(color) * 255, spread = high - low;
+  // 雨や逆光でシャツが沈む分を補う。白・灰・黒に近い色は無彩色のまま明るくする。
+  const bright = Math.min(255, Math.max(120, base + (spread < 26 ? 30 : 20)));
+  if (spread < 26) return toHex(channels.map(v => Math.min(255, v + bright - base)));
+  const target = Math.min(bright, 255 - (high - base) * 82 / spread);
+  const gain = Math.min(Math.max(82, spread + 36) / spread, target / (base - low), (255 - target) / (high - base));
+  return toHex(channels.map(v => target + (v - base) * gain));
+}
+function matchOutfit(kit, side) {
+  const shirt = shirtTone(kit[side]), pat = kit[side + 'Pat'], sub = kit[side + 'Sub'];
+  const original = outfit(kit[side], kit[side + 'Shorts']);
+  return outfit(shirt, original.shorts, kit[side + 'Socks'], pat, pat && hex(sub) ? shirtTone(sub) : null);
+}
 const shirtColors = o => o.pat ? [o.shirt, o.sub] : [o.shirt];
+// 小さな選手では柄の2色が混ざって見えるため、シャツ全体の色も比べる。
+function shirtAverage(o) {
+  if (!o.pat) return o.shirt;
+  const sub = rgb(o.sub);
+  return toHex(rgb(o.shirt).map((v, i) => (v + sub[i]) / 2));
+}
 function shirtsClash(a, b) {
   const colorsA = shirtColors(a), colorsB = shirtColors(b);
   const covered = (from, to) => from.every(c => to.some(d => dist(c, d) < NEAR));
-  // 縞の向きだけでは遠目に区別しにくいが、どちらかに明確に違う柄色があれば使える。
-  return covered(colorsA, colorsB) && covered(colorsB, colorsA);
+  return dist(shirtAverage(a), shirtAverage(b)) < NEAR || (covered(colorsA, colorsB) && covered(colorsB, colorsA));
 }
+// ホーム・アウェーとも main を優先し、近いときはアウェーから着替える。
 export function matchKits(kits, homeIdx = 0) {
   const k = [kits?.[0] && validKit(kits[0]) ? kits[0] : DEFAULT_KIT, kits?.[1] && validKit(kits[1]) ? kits[1] : { main: '#3b7bf0', alt: '#ffffff' }];
   const away = 1 - homeIdx, wear = [];
-  wear[homeIdx] = retone(outfit(k[homeIdx].main, k[homeIdx].mainShorts, k[homeIdx].mainSocks, k[homeIdx].mainPat, k[homeIdx].mainSub), lift);
-  const a = k[away], main = outfit(a.main, a.mainShorts, a.mainSocks, a.mainPat, a.mainSub), alt = outfit(a.alt, a.altShorts, a.altSocks, a.altPat, a.altSub);
-  const cand = [retone(main, lift), retone(alt, lift), retone(main, c => lift(c, 0.6)), retone(alt, c => lift(c, 0.6)), outfit('#ffffff'), outfit('#ffe14d'), outfit('#1d1d1d')];
+  wear[homeIdx] = matchOutfit(k[homeIdx], 'main');
+  const a = k[away], main = matchOutfit(a, 'main'), alt = matchOutfit(a, 'alt');
+  const cand = [main, alt, ...RESERVE_SHIRTS.map(c => outfit(c))];
   const home = wear[homeIdx];
-  // 予備の3色は互いに NEAR の2倍以上離れているため、ホームの最大2色ですべて塞がることはない。
   wear[away] = cand.find(c => !shirtsClash(c, home));
   const used = wear.flatMap(shirtColors), gk = [];
   for (let t = 0; t < 2; t++) {
-    const c = GK_COLORS.find(g => !gk.includes(g) && used.every(u => dist(g, u) >= NEAR)) || GK_COLORS.find(g => !gk.includes(g));
+    const c = [...GK_COLORS, ...RESERVE_SHIRTS].find(g => [...used, ...gk].every(u => dist(g, u) >= NEAR));
     gk[t] = c;
   }
   return [0, 1].map(t => ({ ...wear[t], gk: { shirt: gk[t], shorts: '#222222', socks: gk[t] } }));

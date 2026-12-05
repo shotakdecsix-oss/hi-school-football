@@ -632,3 +632,7 @@ button,select {font-size:var(--font-caption);}
   min-height:0;max-height:none;box-shadow:0 4px 20px #0008;}
 .compact-lineup .candidate-legend {align-items:center;color:var(--text-muted);font-size:var(--font-small);}
 .player-focus .radar text {font-size:var(--font-small);fill:var(--text);}
+
+.year-cycle {grid-column:1/-1;font-size:.85em;}
+.year-cycle ol {margin:.2em 0 0;padding-left:1.2em;}
+.year-cycle time {opacity:.7;margin-right:.3em;}

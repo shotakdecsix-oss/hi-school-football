@@ -1,5 +1,6 @@
 import {ScreenHelp} from './coachHelp.js';
 import {html,useState} from './vendor/preact-htm.js';
+import {calendar} from '../sim/clock.js';
 import {rankName} from '../sim/playerPresentation.js';
 import {PlayerLabel} from './playerLabel.js';
 import {primaryPosition} from '../sim/players.js';
@@ -13,9 +14,9 @@ export function RecruitingScreen({state,busy,onChange,onTrialEnd}){
   async function act(kind){if(await onChange(s=>recruitmentAction(s,p.id,kind)))setMessage(kind==='scout'?'視察しました。今日の行動を使いました。':'入部の声をかけました。本人の希望を尊重し、入部の確約はしません。');}
   return html`<section class="recruit-layout" aria-label="視察・勧誘"><main class="recruit-list card"><div class="coach-help-title"><h2>視察・勧誘</h2><${ScreenHelp} topic="視察・勧誘"/></div><p>${state.recruit.year}年度 · 今日の行動：${used?'使用済み':'未使用'}</p>
     ${onTrialEnd?html`<button disabled=${busy} onClick=${onTrialEnd}>確認用：声かけを残して年度末へ</button>`:null}
-    <p class="muted">10月〜翌3月。1日1回、候補探し・視察・声かけができます。</p>
+    <p class="muted">10月〜翌1月末。1日1回、候補探し・視察・声かけができます。</p>
     ${hidden.length?html`<label><input type="checkbox" checked=${showHidden} onChange=${e=>setShowHidden(e.currentTarget.checked)}/>非表示の候補も表示</label>`:null}
-    ${!open?html`<p class="notice">今は準備期間です。10月から候補を確認できます。</p>`:!ids.length?state.recruit.pool.length?html`<p>表示中の候補はいません。</p>`:html`<button disabled=${busy} onClick=${()=>onChange(openRecruiting)}>候補を確認する</button>`:ids.map(id=>{
+    ${!open?html`<p class="notice">${[2,3].includes(calendar(state.clock.day).month)?'視察・声かけは1月末で締め切りました。入部の結果は2月上旬に発表されます。':'今は準備期間です。10月から候補を確認できます。'}</p>`:!ids.length?state.recruit.pool.length?html`<p>表示中の候補はいません。</p>`:html`<button disabled=${busy} onClick=${()=>onChange(openRecruiting)}>候補を確認する</button>`:ids.map(id=>{
       const q=state.persons[id],obs=state.recruit.obs[id];
       return html`<button class="recruit-candidate" aria-pressed=${q.id===p?.id} onClick=${()=>{setSelected(id);setMessage('');}}><strong><${PlayerLabel} player=${q} limited=${true}/> · ${primaryPosition(q)}</strong><span>${hidden.includes(id)?'非表示':state.recruit.offers[id]?'声かけ済み':obs?`視察 ${obs/25}回`:'未視察'}${scoutRank(state,id)?` · ${rankName(scoutRank(state,id))}`:''}</span></button>`;})}
     <p class="muted">「行動」から新しい候補を探せます。</p>${onTrialEnd?html`<p class="muted">年度末への即時進行は確認用だけです。以降の試合は簡易計算で進め、通常のゲームには影響しません。</p>`:null}</main>

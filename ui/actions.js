@@ -61,6 +61,6 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
     </section><section><h3>視察・勧誘</h3>
       <button disabled=${!recruitingOpen(state)} onClick=${onRecruit}>視察・勧誘へ</button>
       <button disabled=${busy||used||!recruitingOpen(state)||state.recruit.pool.length>=RECRUIT_LIMIT} onClick=${search}>新しい候補を探しに行く</button>
-      <p>10月から翌年3月。候補探し・視察・声かけは今日の行動を1回使います。</p>
+      <p>10月から翌年1月末まで。候補探し・視察・声かけは今日の行動を1回使います。</p>
     </section><p role="status">${notice}</p></div></main>`;
 }

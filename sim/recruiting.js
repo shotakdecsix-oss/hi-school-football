@@ -10,7 +10,8 @@ import {startTraitLearning,recordTraitAdmission} from './traits.js';
 import {JUNIOR_SCHOOL_NAMES} from '../data/junior-school-names.js';
 
 export const INTAKE_ROLES=['GK','CB','CB','LB','RB','DM','CM','CM','AM','LW','RW','FW'];
-export const recruitingOpen=state=>{const m=calendar(state.clock.day).month;return m>=10||m<=3;};
+// 視察・声かけは10月1日〜1月31日（2月以降は締切。入部の決定は3月31日の年度更新で、結果は日付と既存の状態から先に分かる）
+export const recruitingOpen=state=>{const m=calendar(state.clock.day).month;return m>=10||m<=1;};
 // 旧セーブに残る仮の名前を表示だけ新しい名前にする（保存は変えない）
 export function jhsDisplayName(name) {
   const label = String(name || '');
@@ -49,7 +50,7 @@ function addCandidates(state,year,roles) {
 export function openRecruiting(state){return ensureCandidates(structuredClone(state));}
 export function actionUsed(state){return state.club.actions.day===state.clock.day&&state.club.actions.slots.length>0;}
 function checkRecruitAction(state){
-  if(!recruitingOpen(state))throw new Error('視察・声かけは10月から翌年3月までです');
+  if(!recruitingOpen(state))throw new Error('視察・声かけは10月から翌年1月末までです');
   if(state.inbox.some(e=>e.need&&!e.done))throw new Error('先に届いた報告を確認してください');
   if(actionUsed(state))throw new Error('今日の行動は使用済みです。翌日また行動できます');
 }

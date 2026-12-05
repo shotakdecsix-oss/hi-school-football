@@ -12,6 +12,7 @@ import {Portrait} from './portrait.js';
 import {MatchStrength} from './matchStrength.js';
 import {CampCallout} from './campCallout.js';
 import {TalkHomeCard} from './talk.js';
+import {YearCycle} from './yearCycle.js';
 
 const newsTitles={growth:'週次の練習・成長報告',monthly:'月次の活動報告',retirement:'3年生の引退',generation:'卒業・新入生の入部',recruiting:'視察・勧誘の開始',injury:'怪我・復帰',camp:'合宿の報告',birthday:'選手の誕生日',alumni:'卒業生のキャリア',league:'県リーグの昇降格',suspension:'出場停止',compEnd:'大会の優勝・準優勝'};
 export function Dashboard({state,onNavigate,onNews,talk}) {
@@ -33,6 +34,7 @@ export function Dashboard({state,onNavigate,onNews,talk}) {
         ${goalPrompt?html`<aside class="season-setup-prompt"><span>今年度の目標を決められます（任意）。</span><button onClick=${()=>onNavigate('部')}>部 → 目標</button></aside>`:achieved?html`<aside class="season-setup-prompt"><span>追加の目標を達成しました。</span><button onClick=${()=>onNavigate('部')}>部で確認</button></aside>`:null}
       </div>`:null}
       ${talk?html`<${TalkHomeCard} state=${state} busy=${talk.busy} seen=${talk.seen} onJoin=${talk.onJoin} onSeen=${talk.onSeen} onOpen=${talk.onOpen}/>`:null}
+      <${YearCycle} state=${state}/>
       <div class="home-week-notes"><${CampCallout} state=${state} onNavigate=${onNavigate}/>
         ${dueSlots(state).length?html`<small class="equip-home-note">用具が整備時期です（部 → 運営）。直すまでは加点が止まります。</small>`:null}
         ${hasAdvice?html`<small class="advice-preview-note">おすすめの予定は現在の状態による見込みです。当日の疲労に合わせて調整します。</small>`:null}

@@ -1,6 +1,7 @@
 import {EQUIP_SLOTS,EQUIP_PRICE,EQUIP_CAP,ENV_CAP,WEAR_WARN,WEAR_DUE,WORN_EFFECT,ITEMS,STANDARD,BUY_CHOICES,itemPrice,currentUpgradeId} from '../data/equipment-upgrades.js';
 import {calendar} from './clock.js';
 import {groundGrowth} from './finance.js';
+import {recordVendorVisit} from './vendorVisit.js';
 
 // 保存は club.gear?。購入した枠だけを記録し、記録のない枠は標準品。
 const monthKey=c=>c.year*12+c.month;
@@ -146,6 +147,7 @@ export function recordEquipmentUse(state,menus,keeperTrained,outfieldTrained) {
 }
 // 月初に、使用コマ数から 良好／消耗／整備時期 へ反映する（lastWearMonth で二重処理を防ぐ）
 export function equipmentMonth(state) {
+  recordVendorVisit(state); // 業者の売り込み（来訪日だけ。保存はお知らせのみ）
   const g=state.club.gear;if(!g)return;
   const key=monthKey(calendar(state.clock.day));
   if(g.lastWearMonth!==undefined&&key<=g.lastWearMonth)return;

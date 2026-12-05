@@ -18,6 +18,7 @@ import { motionClock, strideLength, appendFrames, advancePose } from './motion.j
 import { createFootwork } from './footwork.js';
 import { createBallView, BV } from './ballview.js';
 import { AP, airTouch, planAir, airVals } from './airplay.js';
+import { createRestartView } from './restartview.js';
 import { HEAD_K, DIM, loft, bake, torsoGeo, pelvisGeo, thighGeo, shankGeo, bootGeo, armUpGeo, armLowGeo, headGeo, hairParts, headBits, faceTex, setExpression, numberTex, lookOf } from './looks.js';
 
 const MG = 4; // ピッチの外の余白（m）
@@ -259,6 +260,7 @@ export function createView3D(canvas, opt = {}) {
   const pl = [];
   const feet = createFootwork(), animation = motionClock();
   const bview = createBallView({ HL, HW, BALL_R }); // 球の描画位置（見た目だけ。render/ballview.js）
+  const rview = createRestartView(); // 再開（スロー・CK・FK・ゴールキック）の見せ方: 球を再開位置へ置く・助走・スローインの構えと投げ（見た目だけ。render/restartview.js）
   for (let i = 0; i < 22; i++) {
     const k = i < 11 ? 0 : 1, kit = kitAt(opt.kits, i);
     const f = mkFigure(kit, i * 1.3);
@@ -733,6 +735,15 @@ export function createView3D(canvas, opt = {}) {
     return { F1, F2, v2x, v2z, v2h: (F2.ball[2] - F1.ball[2]) / DT, s1: Math.hypot(v1x, v1z), s2: Math.hypot(v2x, v2z), dv: Math.hypot(v2x - v1x, v2z - v1z) };
   };
   const side = (k, bx, bz) => ((bz - k.z) * Math.cos(k.h) - (bx - k.x) * Math.sin(k.h) >= 0 ? 1 : -1); // 選手の体の右（+1）・左（-1）のどちらにボールがあるか
+  function throwPose(p, v) { // スローイン: 両手で頭の上に構え、振りかぶり（後ろへ反る）→ 振り抜き（前へ）→ 戻る。見た目だけ（球は render/restartview.js の ball）
+    const e = v.rise * (1 - v.rel); if (e <= 0.001) return;
+    const az = 2.9 + 0.5 * v.wind - 1.4 * v.swing, ez = 0.3 + 0.9 * v.wind - 0.1 * v.swing;
+    p.armL.rotation.z += (az - p.armL.rotation.z) * e; p.armR.rotation.z += (az - p.armR.rotation.z) * e;
+    p.armL.rotation.x += (0.12 - p.armL.rotation.x) * e; p.armR.rotation.x += (-0.12 - p.armR.rotation.x) * e;
+    p.elbL.rotation.z += (ez - p.elbL.rotation.z) * e; p.elbR.rotation.z += (ez - p.elbR.rotation.z) * e;
+    p.body.rotation.z += (0.3 * v.wind - 0.28 * v.swing) * e; // 振りかぶりで反り・振り抜きで前へ
+    p.kneeL.rotation.z -= 0.2 * v.wind * e; p.kneeR.rotation.z -= 0.2 * v.wind * e;
+  }
   function lookKick(E, early) { // early: 先読みのいちばん先（約0.25秒前）で、手で持つ GK の配球だけを知る（投げる腕の振りかぶり・パントで球を落とす時間をとる）
     const o = bfs(E); if (!o || o.dv <= 3.5 || o.s1 > 45 || o.s2 > 45) return; // 置き直し（再開・前後半）の移動は蹴りではない
     const h1 = o.F1.ball[2]; if (h1 > AP.H_HEAD) return; // 頭の高さはヘディング（lookAir）
@@ -743,6 +754,7 @@ export function createView3D(canvas, opt = {}) {
     const holder = o.F1.own;
     for (let i = 0; i < 22; i++) { if (holder >= 0 && i !== holder) continue; const d = (o.F1.xy[2 * i] - bx) ** 2 + (o.F1.xy[2 * i + 1] - bz) ** 2; if (d < bd) { bd = d; bi = i; } }
     if (bi < 0 || pl[bi].pose || pl[bi].kick > 0) return;
+    const rp0 = rview.plan(); if (rp0 && rp0.type === SP.THROW && bi === rp0.taker && Math.abs(E - rp0.fK) <= 2) return; // スローインの投げは、手を離れる動き（throwPose）
     const k = pl[bi];
     if (h1 > 0.85 && h1 > AP.H_CHEST * (k.look?.sy || 1)) return; // 胸の高さは胸で当てる（lookAir。腰の高さまでは足で蹴る＝高いボレー）
     if (early) { if ((bi === 0 || bi === 11) && k.hands && !k.rel) { const punt = o.v2h > 2.5 || o.s2 > 17; k.rel = { time: (E - 1) * DT, t0: st.nowT, bx, bz, rh: punt ? 0.46 : 0.3, punt }; } return; }
@@ -846,7 +858,7 @@ export function createView3D(canvas, opt = {}) {
     const tick = lerp(prev.t, cur.t, u), clock = animation.step(tick), adt = clock.dt, wholeTick = Math.floor(tick);
     showLineup(tick);
     const skipDown = clock.reset || span >= .3 || adt >= .3;
-    if (clock.reset) { for (const p of pl) { feet.reset(p); p.pose = null; p.kick = 0; p.touch = 0; p.rel = null; p.rcv = null; if (p.smile) face(p, 0, 0); } st.lastT = -1; bview.reset(); }
+    if (clock.reset) { for (const p of pl) { feet.reset(p); p.pose = null; p.kick = 0; p.touch = 0; p.rel = null; p.rcv = null; if (p.smile) face(p, 0, 0); } st.lastT = -1; bview.reset(); rview.reset(); }
     // 描画する前に先読み動作を用意し、表示tickに接触を合わせる。
     if (wholeTick !== st.lastT) {
       if (span < 0.2 && st.lastT >= 0 && wholeTick - st.lastT <= 3) {
@@ -865,15 +877,25 @@ export function createView3D(canvas, opt = {}) {
     const bx0 = lerp(prev.ball[0], cur.ball[0], u), bz0 = lerp(prev.ball[1], cur.ball[1], u), bh0 = Math.max(0, lerp(prev.ball[2], cur.ball[2], u));
     shotBall.set(bx0, Math.max(0, bh0 - BALL_R) + BR, bz0); // 描画の球の中心（下端が地面）
     gkRefine();
+    // 再開の見せ方の計画（中断の始まり〜蹴るまで。細かく進めているときだけ）
+    const rplan = !rp && !clock.reset && span < 0.2 && adt < 0.3 ? rview.track(st.log, cur, fb) : (rview.reset(), null);
+    if (rplan && rplan.taker >= 0) { const k = rplan.taker; rview.runup(rplan, tick * DT, sdt, lerp(prev.xy[2 * k], cur.xy[2 * k], u), lerp(prev.xy[2 * k + 1], cur.xy[2 * k + 1], u)); }
     // 選手
     const pkR = cur.half === 5 ? pkRoles(cur.xy, cur.t, ...lastPkKicks(st.log, cur.t), prev.xy) : null; // PK戦の役（B48）
     for (let i = 0; i < 22; i++) {
       const p = pl[i], x0 = prev.xy[2 * i], y0 = prev.xy[2 * i + 1], x1 = cur.xy[2 * i], y1 = cur.xy[2 * i + 1];
-      const x = lerp(x0, x1, u), z = lerp(y0, y1, u), vx = (x1 - x0) / span, vz = (y1 - y0) / span, spd = Math.hypot(vx, vz);
+      let x = lerp(x0, x1, u), z = lerp(y0, y1, u), vx = (x1 - x0) / span, vz = (y1 - y0) / span, spd = Math.hypot(vx, vz), offB = 0;
+      if (rplan && (i === rplan.taker || i === rplan.fadeI)) { // 蹴る人の助走（見た目の位置を後ろへずらす。エンジンの位置・蹴る瞬間は変わらない）
+        const o = i === rplan.taker ? rplan.O : rplan.fadeO;
+        if (o > 0) { x += rplan.backX * o; z += rplan.backZ * o; offB = o > 0.02 ? 1 : 0; }
+        if (i === rplan.taker) { vx += rplan.backX * rplan.dO; vz += rplan.backZ * rplan.dO; spd = Math.hypot(vx, vz); }
+      }
       p.x = x; p.z = z; p.spd = spd; p.vx = vx; p.vz = vz;
       if (p.strike && tick * DT > p.strike.time + 0.24) { p.strike = null; p.kick = 0; }
       let ht = p.h;
       if (cur.face && prev.face) { const d = wrap(cur.face[i] - prev.face[i]); ht = prev.face[i] + d * u; } else if (spd > 0.6) ht = Math.atan2(vz, vx);
+      if (offB) ht = Math.atan2(rplan.ry - z, rplan.rx - x); // 助走の間は球を見る
+      else if (rplan && rplan.type === SP.THROW && i === rplan.taker && rplan.rise >= 0) ht = Math.atan2(rplan.ry > 0 ? -1 : 1, -x * 0.02); // スローインはピッチの内側（わずかに中央寄り）を向いて構える（エンジンの向きはラインに沿う）
       if (cur.half === 5) ht = pkHeading(i, pkR, cur.xy, cur.ball, x, z); // PK戦は engine が体の向き（F_FACE）を更新しない（stepPK）ので、描画側で決める（B48）
       const h0 = p.h;
       if (!p.hSet || clock.reset) { p.h = ht; p.hSet = true; } else if (p.pose && p.pose.plan) p.h = p.pose.plan.h0; else p.h += wrap(ht - p.h) * (1 - Math.exp(-Math.min(8, adt * 14))); // 飛びつき中は向きを変えない
@@ -883,6 +905,7 @@ export function createView3D(canvas, opt = {}) {
       const down = downAt(prev, cur, u, i);
       if (down) { p.pose = null; p.kick = 0; p.touch = 0; feet.reset(p); if (p.smile) face(p, 0, 0); }
       runPose(p, down ? 0 : spd, adt, 1, false, down ? 0 : vx * Math.cos(p.h) + vz * Math.sin(p.h), down ? 0 : -vx * Math.sin(p.h) + vz * Math.cos(p.h), sdt, tick * DT);
+      if (rplan && rplan.type === SP.THROW && i === rplan.taker && !down) throwPose(p, rview.throwVals(rplan, tick * DT));
       const canPlant = down || p.downMotion ? updateDownPose(p, i, !!down, tick, skipDown) : true;
       const bs0 = bview.state; // 首は描画の球（直前の描画位置）を見る
       lookHead(p, bs0.ok ? bs0.x : bx0, bs0.ok ? bs0.y : bz0, bs0.ok ? bs0.h : bh0, cur.scn ? cur.scn[i] : 0, i === cur.own, adt, 1, tick);
@@ -898,7 +921,9 @@ export function createView3D(canvas, opt = {}) {
     const evx = (cur.ball[0] - prev.ball[0]) / span, evz = (cur.ball[1] - prev.ball[1]) / span, evh = (cur.ball[2] - prev.ball[2]) / span;
     if (Math.hypot(evx, evz) > 2 && !st.gb) st.bvv = [evx, evz, evh]; // ゴール直前の速さを覚えておく（ネットへ入れる向き・速さ）
     for (let i = 0; i < 22; i++) { const p = pl[i]; if (p.rcv && tick * DT > (i === cur.own ? p.rcv.until : p.rcv.t + 0.15)) p.rcv = null; p.rcvAt = p.rcv && i === cur.own ? rcvPoint(p) : null; } // 胸・もも・頭で受ける球の当たる所
-    const bv = bview.update(ebx, ebz, ebh, cur.ball[0], cur.ball[1], cur.own, pl, (i) => (i < 11 ? 0 : 1), adt, tick * DT, !clock.reset && span < 0.2 && adt < 0.3);
+    let ro = null; // 再開の演出の球（中断中の置き直し・スローインの頭上）。無ければ通常の描画
+    if (rplan && rplan.taker >= 0) { const tk = pl[rplan.taker]; ro = rview.ball(rplan, tick * DT, adt, { bs: bview.state, ex: ebx, ey: ebz, tx: tk.x, tz: tk.z, th: tk.h, lift: BR - BALL_R, BALL_R }); }
+    const bv = ro ? bview.place(ebx, ebz, ebh, ro.x, ro.y, ro.h) : bview.update(ebx, ebz, ebh, cur.ball[0], cur.ball[1], cur.own, pl, (i) => (i < 11 ? 0 : 1), adt, tick * DT, !clock.reset && span < 0.2 && adt < 0.3);
     if (bv.tap >= 0) { const k = pl[bv.tap]; if (JT >= 1) k.tap = { t0: tick * DT, dur: BV.TAP, right: true, b: bview.state }; else { k.touch = 0.2; k.touchR = 1; } } // ドリブルのタッチ（足を球の後ろへ。低画質は脚を前へ出す 0.2秒の動き）
     let bx = bv.x, bz = bv.y, bh = bv.h, bvx = bv.vx, bvz = bv.vy;
     if (rp && st.rp && !st.rp.gbs && st.rp.tr >= st.rp.goalT) { st.rp.gbs = 1; startGoalBall(bx >= 0 ? 1 : -1, bx, bz, bh - BALL_R, st.bvv || [0, 0, 0]); } // リプレイでも、ゴールの時刻にネットへ入れる
@@ -911,11 +936,6 @@ export function createView3D(canvas, opt = {}) {
     if (hd) ball.position.set(hd[0], hd[1], hd[2]);
     const bs = Math.hypot(bvx, bvz);
     if (bs > 0.05) { v3.set(bvz, 0, -bvx).normalize(); ball.rotateOnWorldAxis(v3, bs * adt / BR); }
-    if (!rp && st.thr) { // 投げ入れ: ボールが動き出すまで、両手を上げてボールを頭の上に構える
-      const q = pl[st.thr.who];
-      if (cur.t >= st.thr.until || bs > 2.5) st.thr = null;
-      else { q.armL.rotation.z = q.armR.rotation.z = 2.9; q.elbL.rotation.z = q.elbR.rotation.z = 0.3; q.legL.rotation.z = q.legR.rotation.z = 0; q.kneeL.rotation.z = q.kneeR.rotation.z = -0.1; ball.position.set(q.x + Math.cos(q.h) * 0.12, 2.1, q.z + Math.sin(q.h) * 0.12); }
-    }
     ballBlob.position.set(hd ? hd[0] : bx, 0.035, hd ? hd[2] : bz);
     ballBlob.scale.setScalar(0.35 * (1 + (bh - BALL_R) * 0.12));
     // エンジンのイベント（ゴール・セーブ・ファウル・カード）に合わせた動き。再生のコマの時刻に達したら出す
@@ -923,8 +943,7 @@ export function createView3D(canvas, opt = {}) {
       const e = st.evq.shift();
       if (cur.t - e[0] > 40) continue; // 古いイベント（途中から3Dにしたとき・早送りで過ぎたもの）は出さない
       if (e[1] === EV.RESTART) { // 再開（e[2]=種類・e[3]=蹴る人）。投げ入れは両手で頭の上、コーナー・フリーキック・PKはゴール裏のカメラ、審判は近くへ
-        if (e[2] === SP.THROW) st.thr = { who: e[3], until: cur.t + 170 };
-        else if (e[2] === SP.CORNER) st.auto = { id: 'goal', until: cur.t + 150, who: -1 };
+        if (e[2] === SP.CORNER) st.auto = { id: 'goal', until: cur.t + 150, who: -1 };
         else if (e[2] === SP.PEN || e[2] === SP.DFK) st.auto = { id: 'goal', until: cur.t + 200, who: -1 };
         ref.tx = clamp(bx + 4, -HL + 2, HL - 2); ref.tz = clamp(bz + (bz > 0 ? -4 : 4), -HW - 1, HW + 1); ref.hold = 3;
       }

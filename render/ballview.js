@@ -205,5 +205,14 @@ export function createBallView({ HL, HW, BALL_R }) {
     out.x = s.x; out.y = s.y; out.h = s.h; out.vx = s.vx; out.vy = s.vy; out.vh = s.vh; out.dev = holder >= 0 ? Math.hypot(s.x - gx, s.y - gy) : Math.hypot(s.x - ex, s.y - ey);
     return out;
   }
-  return { update, reset, state: s };
+  // 描画の球を、ここへ置く（再開の演出: 中断中の置き直し・スローインで頭の上へ。つながずに置く）。エンジンの球 (ex, ey, eh) との差を覚え、
+  // 演出が終わった次の update が、自由な球としてその差を消してエンジンの位置へつなぐ（瞬間移動しない）
+  function place(ex, ey, eh, x, y, h) {
+    s.ok = true; s.mode = 0; s.holder = -1; s.air = 0; s.hit = 0; s.ex = ex; s.ey = ey;
+    s.vx = (x - s.x) * 0; s.vy = 0; s.vh = 0;
+    s.x = x; s.y = y; s.h = h; s.ox = x - ex; s.oy = y - ey; s.oh = h - eh;
+    out.x = x; out.y = y; out.h = h; out.vx = out.vy = out.vh = 0; out.tap = -1; out.dev = Math.hypot(x - ex, y - ey);
+    return out;
+  }
+  return { update, place, reset, state: s };
 }

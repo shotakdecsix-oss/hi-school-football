@@ -2,7 +2,9 @@ import { createScout } from '../engine/extremeScout.js';
 
 const commands = {
   tactics: (session, data) => session.tactics(data.tactics),
-  zones: (session, data) => session.zones(data.zones, data.gone),
+  zones: (session, data) => session.zones(data.zones, data.gone, data.roles),
+  swap: (session, data) => session.swap(data.a, data.b),
+  cancel: (session, data) => session.cancel(data.ref),
   sub: (session, data) => session.substitute(data.slot, data.bench),
   injurySub: (session, data) => session.injurySub(data.slot, data.bench),
 };

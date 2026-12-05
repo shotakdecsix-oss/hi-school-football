@@ -63,10 +63,9 @@ function lineups(input, players, persons, events) {
   });
   const list = [lineup(0)];
   if (input) for (const [tick, type, side, slot, bench, ok] of events ?? []) {
-    if (type !== EVENT.SUB || ok !== 1) continue;
-    const player = input.teams[side]?.bench[bench];
-    if (!player) continue;
-    teams[side][slot] = player;
+    if ((type !== EVENT.SUB && type !== EVENT.SWAP) || ok !== 1) continue;
+    if (type === EVENT.SWAP) { const x = teams[side][slot]; teams[side][slot] = teams[side][bench]; teams[side][bench] = x; } // 入れ替え（E2）。bench は持ち場 b
+    else { const player = input.teams[side]?.bench[bench]; if (!player) continue; teams[side][slot] = player; }
     if (list.at(-1).tick === tick) list.pop();
     list.push(lineup(tick));
   }
@@ -90,7 +89,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, matchDay, m
   // ワーカーからコマが届くたびには作り直さず、出場選手や交代が替わったときだけ更新する。
   const roster = useRef({ key: '', list: [] });
   const rosterKey = JSON.stringify([players?.map(team => team.map(p => [p?.id, p?.name, p?.no])),
-    events?.filter(e => e[1] === EVENT.SUB && e[5] === 1)]);
+    events?.filter(e => (e[1] === EVENT.SUB || e[1] === EVENT.SWAP) && e[5] === 1)]);
   if (roster.current.key !== rosterKey || roster.current.persons !== persons || (!roster.current.hasInput && input)) {
     roster.current = { key: rosterKey, persons, hasInput: Boolean(input), list: lineups(input, players, persons, events) };
   }

@@ -362,3 +362,44 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .match-review h4 { margin: 0 0 4px; }
 .match-review ul { margin: 0; padding-inline-start: 1.3em; }
 .match-review li { line-height: 1.4; }
+
+/* G6: 試合中の入れ替え（交代画面のタブ）・10人配置の役割選択。横844×390でも1画面で操作できる大きさ */
+.sub-mode { display: flex; gap: 0; flex: none; }
+.sub-mode button { border-radius: 0; min-width: 72px; }
+.sub-mode button:first-child { border-radius: 8px 0 0 8px; }
+.sub-mode button:last-child { border-radius: 0 8px 8px 0; }
+.sub-mode button[aria-pressed=true] { background: var(--t0,#ffcf33); color: #101a14; }
+.swap-hint { flex: 1; padding: 8px 10px; font-size: 12px; color: var(--t99,#ffce70); }
+.swap-mark { display: inline-block; min-width: 18px; margin-right: 5px; text-align: center; border-radius: 9px; background: var(--t0,#ffcf33); color: #101a14; font-size: 11px; }
+.swap-card h3 { margin: 0 0 4px; font-size: 13px; }
+.swap-card .swap-name { margin: 2px 0; font-size: 12px; }
+.swap-card .swap-move { margin: 2px 0 4px; font-size: 12px; color: var(--t62,#afc2b6); }
+.swap-card .swap-move b { color: var(--t0,#ffcf33); }
+.swap-up { color: #70d397; }
+.swap-down { color: #ff8c83; }
+.swap-abilities { margin: 4px 0; }
+.swap-reservation { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; }
+.swap-confirm { display: flex; gap: 6px; flex: none; }
+.swap-confirm .danger { background: #8b2f2a; color: #fff; }
+.live-roles { display: flex; gap: 6px; overflow-x: auto; flex: none; padding: 2px 0 4px; }
+.live-role { flex: none; min-width: 112px; display: flex; flex-direction: column; gap: 2px; padding: 4px 6px; border: 1px solid var(--t7,#49615a); border-radius: 8px; font-size: 11px; }
+.live-role.warn { border-color: var(--t0,#ffcf33); }
+.live-role select { min-height: 36px; font-size: 12px; }
+.live-role small { color: var(--t62,#afc2b6); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-role-warn { min-height: 32px; font-size: 10px; padding: 2px 4px; color: var(--t0,#ffcf33); }
+.live-zones-dialog .live-roles { flex: none; }
+
+.live-zones-dialog .dialog-heading h2 { font-size: 14px; }
+.live-zones-dialog > p { font-size: 11px; margin: 2px 0; }
+.live-zones-dialog .live-role { min-width: 118px; padding: 2px 6px; gap: 1px; }
+.live-zones-dialog .live-role select { min-height: 34px; }
+.live-zones-dialog > button.primary { min-height: 40px; padding-block: 4px; }
+
+.live-roles-cap { flex: none; align-self: center; font-size: 10px; line-height: 1.3; color: var(--t62,#afc2b6); }
+.swap-detail-queue summary, .sub-queue summary { min-height: 32px; }
+@media (max-height: 450px) {
+  /* 横向きスマホ: 説明文と「?」を畳んで、編集欄を広く取る（役割の帯に「枠ごと」と出ている） */
+  .live-zones-dialog > p { display: none; }
+  .live-zones-dialog > .label-help-link { position: absolute; top: 8px; right: 84px; min-height: 32px; }
+  .live-zones-dialog .dialog-heading { margin: 0; }
+}

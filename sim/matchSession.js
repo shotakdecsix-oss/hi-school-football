@@ -6,14 +6,16 @@ import { createMatch, frame, frameLite, snapshot, restore, run, setTactics, setI
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { normTactics } from '../data/tactics.js';
 import { dayFromDate } from './clock.js';
-import { validMatchInput, validRules, validZones } from './friendly.js';
+import { validMatchInput, validRules, validZones, currentRoles, abilityAtRole } from './friendly.js';
+import { resolveRoles } from '../data/roles.js';
 import { WORLD_MATCH_RULES } from './worldMatch.js';
 import { sentOffSlots } from './matchClock.js';
 import {matchXg,INJURY_LABEL,disciplineEvent,disciplineText} from './matchEvents.js';
 import {substitutionReadout} from './matchReadout.js';
+import {applyLineupEvent} from './lineup.js';
 
 // 公開イベントの番号（engine/consts.jsの記録形式）。内部のF/Nは読まない。
-export const EVENT = { GOAL: 1, SHOT: 2, HALF: 4, FULL: 5, SAVE: 6, ET: 7, PK: 8, PKK: 9, SUB: 10, CARD: 14, MISS: 15, ADDED: 16, INJURY:17 };
+export const EVENT = { GOAL: 1, SHOT: 2, HALF: 4, FULL: 5, SAVE: 6, ET: 7, PK: 8, PKK: 9, SUB: 10, CARD: 14, MISS: 15, ADDED: 16, INJURY:17, SWAP: 18 };
 export const HZ = 20;
 const OWN_EXTREME_UNLOCK_DAY = dayFromDate(2027, 10, 1);
 export const extremeUnlock = day => [day >= OWN_EXTREME_UNLOCK_DAY, true];
@@ -29,8 +31,9 @@ export function manOfTheMatch(input,events) {
     row[key]++;
     contributions.set(player.id,row);
   }
-  for(const [,type,team,player,other,flag] of events){
-    if(type===EVENT.SUB&&flag===1){lineups[team][player]=input.teams[team].bench[other];continue;}
+  for(const e of events){
+    const [,type,team,player,other,flag]=e;
+    if(applyLineupEvent(lineups,e,input))continue;
     const slot=player-team*11;
     if(type===EVENT.GOAL){
       goals[team]++;
@@ -46,7 +49,7 @@ export function manOfTheMatch(input,events) {
 }
 export function participants(input, events) {
   const teams = input.teams.map(t => t.players.slice());
-  for (const e of events) if (e[1] === EVENT.SUB && e[5] === 1) teams[e[2]][e[3]] = input.teams[e[2]].bench[e[4]];
+  for (const e of events) applyLineupEvent(teams, e, input);
   return teams;
 }
 export function commentary(input, events = [], { shotXg = true, names = ['自校', '相手'] } = {}) {
@@ -81,6 +84,11 @@ export function commentary(input, events = [], { shotXg = true, names = ['自校
       const outgoing = teams[k][slot], incoming = input.teams[k].bench[bench];
       text = ok ? `${label(outgoing)} → ${label(incoming)} ${e[6]===1?'負傷による交代':'交代'}` : '交代できませんでした（人数・機会・出場済みを確認）';
       if (ok) teams[k][slot] = incoming;
+    }
+    if (type === EVENT.SWAP) { // 入れ替え（E2）: 持ち場 slot と bench（この記録では持ち場 b）の2人が入れ替わる
+      const pa = teams[k][slot], pb = teams[k][bench];
+      text = ok ? `入れ替え: ${label(pa)} ⇄ ${label(pb)}` : '入れ替えできませんでした（退場・負傷・倒れている選手は対象外）';
+      if (ok) { teams[k][slot] = pb; teams[k][bench] = pa; }
     }
     return { t, type, text };
   }).filter(e => e.text);
@@ -165,14 +173,24 @@ export class MatchSession {
     this.preview = null; this.chance = null;
     return this.view();
   }
-  zones(zones, gone) {
+  // roles = 変更後の全体 { スロット(1〜10): 役割 }（省略 = 役割は変えない。E2）。役割を変えた枠の出場者の能力 abs は、ここで入力の bySlot・適性から作る
+  zones(zones, gone, roles) {
     const v = this.view(), dismissed = sentOffSlots(v.events, v.frame.t);
     if (v.finished || v.frame.half === 5) throw new Error('現在は配置を変更できません');
     if (dismissed.length !== 1 || dismissed[0] !== gone || gone < 1 || gone > 10) throw new Error('外野手が1人退場したときに変更できます');
     if (!zones || !validZones(zones)) throw new Error('配置が不正です');
-    setZones(this.match, 0, zones, gone);
+    const opt = {}, change = { t: v.frame.t, k: 0, type: 'zones', zones: structuredClone(zones), gone };
+    if (roles) {
+      const f = this.input.teams[0].formation, now = currentRoles(this.input, 0, v.frame.t), cur = substitutionReadout(this.input, v.frame, v.events).current;
+      resolveRoles(f, roles); // 不正は例外（入力は変わらない）
+      const full = { ...now, ...roles }, abs = {};
+      for (let s = 1; s <= 10; s++) if (s !== gone && full[s] !== now[s]) abs[s] = abilityAtRole(cur[s].player, f, s, full[s]);
+      const changed = Object.keys(abs).length > 0;
+      if (changed) { opt.roles = full; opt.abs = abs; change.roles = structuredClone(full); change.abs = structuredClone(abs); }
+    }
+    setZones(this.match, 0, zones, gone, opt.roles ? opt : null);
     // setZonesはエンジンの入力へ記録する。画面・保存用の入力も同じ記録を持つ。
-    this.input.changes.push({ t: v.frame.t, k: 0, type: 'zones', zones: structuredClone(zones), gone });
+    this.input.changes.push(change);
     this.preview = null; this.chance = null;
     return this.view();
   }
@@ -195,6 +213,7 @@ export class MatchSession {
     if (half === 5) throw new Error('PK戦中は交代できません');
     if (used.filter(c=>c.status!=='failed').length >= limit) throw new Error(`交代予約を含め${limit}人までです`);
     if(readout.current[slot].pending) throw new Error('この位置は交代予約中です');
+    if(readout.current[slot].swapPending) throw new Error('この位置は入れ替え予約中です（取り消してから交代してください）');
     const next = structuredClone(this.input), p = next.teams[0].bench[bench];
     if (p.bySlot) p.ab = p.bySlot[slot].slice();
     // HT終了のtickと同じ時刻に予約すると、通し再生では過去のHTに遡って実行される。
@@ -205,6 +224,43 @@ export class MatchSession {
     restoreStats(this.match, stats); restoreExtreme(this.match, extreme); this.input = next;
     this.preview=null;this.chance=null;
     return this.view();
+  }
+  // 入れ替え（E2）: 持ち場 a・b に立つ2人を、次の中断で入れ替える。交代の枠は使わない。役割・領域は持ち場のまま。新しい持ち場での能力 ab は入力の bySlot・適性から作る
+  swap(a, b) {
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 1 || a > 10 || b < 1 || b > 10 || a === b) throw new Error('入れ替えの指定が不正です（GK以外の2人を選んでください）');
+    const v = this.view(), f = v.frame;
+    if (v.finished || f.half === 5) throw new Error('現在は入れ替えできません');
+    const readout = substitutionReadout(this.input, f, v.events), A = readout.current[a], B = readout.current[b];
+    for (const r of [A, B]) {
+      if (r.card === 2 || r.out) throw new Error('退場・負傷離脱した選手は入れ替えできません');
+      if (r.pending) throw new Error('交代予約中の持ち場は入れ替えできません');
+      if (r.swapPending) throw new Error('入れ替え予約中の持ち場です（取り消してからやり直してください）');
+    }
+    const form = this.input.teams[0].formation, roles = currentRoles(this.input, 0, f.t);
+    const next = structuredClone(this.input);
+    next.changes.push({ t: f.t + 1, k: 0, type: 'swap', a, b, ab: [abilityAtRole(B.player, form, a, roles[a]), abilityAtRole(A.player, form, b, roles[b])] });
+    this.rebuild(next);
+    return this.view();
+  }
+  // 予約の取り消し: まだ実行されていない（記録に結果が無い）交代・入れ替えの予約を外す。ref = { type:'sub', slot, bench } か { type:'swap', a, b }
+  cancel(ref) {
+    const v = this.view(), readout = substitutionReadout(this.input, v.frame, v.events);
+    const same = c => c.k === 0 && c.type === ref.type && (ref.type === 'swap' ? c.a === ref.a && c.b === ref.b : c.slot === ref.slot && c.bench === ref.bench);
+    const pending = (ref.type === 'swap' ? readout.swaps : readout.changes).filter(c => same(c) && c.status === 'pending' && !c.injury);
+    if (!pending.length) throw new Error('取り消せる予約がありません（実行済みか、すでにありません）');
+    const target = pending[pending.length - 1], next = structuredClone(this.input);
+    const idx = next.changes.findLastIndex(c => same(c) && c.t === target.t);
+    if (idx < 0) throw new Error('取り消せる予約がありません');
+    next.changes.splice(idx, 1);
+    this.rebuild(next);
+    return this.view();
+  }
+  // 入力を差し替えて試合を作り直し、いまの状態へ戻す（予約は未実行の changes なので、復元しても同じ。substitute と同じ手順）
+  rebuild(next) {
+    const s = snapshot(this.match), stats = snapshotStats(this.match), extreme = snapshotExtreme(this.match);
+    this.match = createSessionMatch(next, this.unlockT); restore(this.match, s);
+    restoreStats(this.match, stats); restoreExtreme(this.match, extreme); this.input = next;
+    this.preview = null; this.chance = null;
   }
   // 試合後データ（圧縮した要約）。終わった試合では動かないので、1回だけ作って使い回す。
   liveStats() { return compactStats(getStats(this.match)); } // 試合中の途中経過（画面のスタッツパネル用。状態は変えない）

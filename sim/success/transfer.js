@@ -23,7 +23,8 @@ export function scoutTransfers(state, contractLeft) {
   if (tenure(state) < TRANSFER.minTenure || last.eval < TRANSFER.minEval || share < TRANSFER.minShare) return [];
   const score = overall(hero), seen = score + rand(seed, P.xferScout, `${s}:${hero.id}`, 0, -SCOUT_NOISE, SCOUT_NOISE);
   const can = { same: true, up: level < TIER.J1 && seen >= THRESH[level + 1], jump: level === TIER.J3 && age <= TRANSFER.jumpAge && seen >= THRESH[level + 1] + TRANSFER.jumpMargin };
-  const k = TRANSFER.contractK[Math.min(contractLeft, TRANSFER.contractK.length - 1)];
+  const declined = state.offerLog.at(-1)?.season === s - 1 && state.offerLog.at(-1).chosen === null;
+  const k = TRANSFER.contractK[Math.min(contractLeft, TRANSFER.contractK.length - 1)] * (declined ? TRANSFER.coolK : 1);
   const live = TRANSFER_KINDS.filter((kind) => can[kind] && rand(seed, P.xferRoll, `${s}:${hero.id}:${kind}`, 0, 0, 9999) < TRANSFER.chance[kind] * k * 100);
   if (!live.length) return [];
   const order = live.includes('same') ? live : [...live, 'same'];

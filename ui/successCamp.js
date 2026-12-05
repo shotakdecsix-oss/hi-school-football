@@ -7,7 +7,7 @@ import { AB } from '../engine/abil.js';
 import { breakChance } from '../sim/success/state.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Meter, Menu } from './successWeek.js';
-import { FORM_NAMES, STYLE_TEXT, ability, signed } from './successText.js';
+import { FORM_NAMES, STYLE_TEXT, ability, signed, traitCount, traitFull } from './successText.js';
 import { injured, INJURIES } from '../sim/injuries.js';
 
 const FOCUS = {
@@ -34,10 +34,10 @@ export function Camp({ state, onFocus, onWeek }) {
       <p class="muted">開幕前の${CAMP_WEEKS}週。最後に「飛躍」の抽選があります（いまの確率 ${focus ? `約${breakChance(state)}%` : '重点を選ぶと表示'}）。</p>
       <h3>重点</h3>
       <div class="sx-scenes">${Object.entries(FOCUS).map(([id, [name]]) => html`<button key=${id} aria-pressed=${focus === id} disabled=${week > 0} onClick=${() => onFocus(id)}>${name}</button>`)}</div>
-      <p>${focus ? FOCUS[focus][1] : '最初に重点を1つ選びます（キャンプのあいだは変えられません）。'}</p>
+      <p>${focus ? FOCUS[focus][1] : '最初に重点を1つ選びます（キャンプのあいだは変えられません）。'}${traitFull(hero) && (!focus || focus === 'trait') ? ' ※特性は上限まで習得済みなので、「特性」を選んでも習得ゲージは増えません。' : ''}</p>
       <${Meter} label="疲労" value=${cond.fatigue}/>
       <p>調子：${FORM_NAMES[cond.form]}${out ? html` ・ <b class="sx-warn">${INJURIES[cond.injury.kind].name}で離脱中</b>` : null}</p>
-      <p>習得した特性：${hero.play.traits.map((id) => SCENES[id].name).join('・') || 'なし'}</p></section>
+      <p>${traitCount(hero)}：${hero.play.traits.map((id) => SCENES[id].name).join('・') || 'なし'}</p></section>
     ${focus ? html`<div><${Menu} key=${week} state=${state} label=${week === CAMP_WEEKS - 1 ? '練習して練習試合へ' : '今週を練習する'} title=${`キャンプ ${week + 1}週目の練習`} onNext=${(plan) => onWeek(plan)}/><${StyleCard} key=${`s${week}`} state=${state} onWeek=${onWeek}/></div>` :
       html`<section class="card"><p class="muted">重点を選ぶと、練習を決められます。</p></section>`}</div>`;
 }

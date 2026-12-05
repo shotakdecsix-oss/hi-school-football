@@ -7,6 +7,21 @@ const K_ROLL = 0.5; // 転がり抵抗 (1/s)。芝の上を20m/sで転がすと�
 const E_BOUNCE = 0.6; // バウンドの反発
 const BOUNCE_H = 0.75; // バウンドのとき水平の速さが残る割合（芝との摩擦。v19: 0.9→0.75）
 const SUB = 4; // 1tickを何分割して積分するか（高速のボールが選手をすり抜けないように）
+// ゴールの枠（v55 B8）: 2本のポストとクロスバーを、半径 POST_RAD の棒として、ボールの中心との距離が BALL_R + POST_RAD 以下で当たる（連続で調べる＝速いシュートがすり抜けない）。
+// 当たると、枠の法線方向は POST_E 倍で跳ね返り、接線方向は POST_T 倍に落ちる。GOAL_HW・GOAL_H はゴールの内側の幅・高さ（ポストの内面）なので、棒の中心はその外側 POST_RAD。
+const POST_RAD = 0.06, POST_E = 0.6, POST_T = 0.9, POST_Y = GOAL_HW + POST_RAD, BAR_Z = GOAL_H + POST_RAD, POST_RR = BALL_R + POST_RAD;
+// 平面の点 (ax, ay) → (bx, by) を動くボール（半径 POST_RR の円）が、点 (cx, cy) の棒に最初に当たる位置の割合 u（0〜1）。当たらない・離れていく動きなら -1
+function sweep(ax, ay, bx, by, cx, cy) {
+  const dx = bx - ax, dy = by - ay, fx = ax - cx, fy = ay - cy;
+  const a = dx * dx + dy * dy, c = fx * fx + fy * fy - POST_RR * POST_RR;
+  if (a < 1e-12) return -1;
+  const b = fx * dx + fy * dy;
+  if (c <= 0) return b < 0 ? 0 : -1; // すでに触れている: 向かっているときだけ当たり
+  const disc = b * b - a * c;
+  if (b >= 0 || disc < 0) return -1;
+  const u = (-b - Math.sqrt(disc)) / a;
+  return u >= 0 && u <= 1 ? u : -1;
+}
 
 // stepBall の戻り値
 export const BALL_EV = { NONE: 0, GOAL_PX: 1, GOAL_NX: 2, OUT_PX: 3, OUT_NX: 4, OUT_PY: 5, OUT_NY: 6 };
@@ -15,7 +30,8 @@ export const BALL_EV = { NONE: 0, GOAL_PX: 1, GOAL_NX: 2, OUT_PX: 3, OUT_NX: 4, 
 // dead=true（v39）: 外へ出たあとの転がり。ゴールライン・タッチラインの判定をせず、広告板（ゴールラインの外 5m・タッチラインの外 3m）で止める。
 // 外れたシュートがラインの上で止まって入ったように見えるのを防ぐ（ボールが外へ転がっていく）
 const DEAD_BX = 5, DEAD_BY = 3;
-export function stepBall(F, o, h, dead = false) {
+// post が 1 のとき、ゴールの枠（ポスト・バー）に当たって跳ね返る（v55）。hits（Int32Array(2) 任意）には当たった数を足す [0]=ポスト [1]=バー（計測用。状態ではない）
+export function stepBall(F, o, h, dead = false, post = false, hits = null) {
   let x = F[o], y = F[o + 1], z = F[o + 2], vx = F[o + 3], vy = F[o + 4], vz = F[o + 5];
   const dt = h / SUB;
   let ev = BALL_EV.NONE;
@@ -34,6 +50,29 @@ export function stepBall(F, o, h, dead = false) {
       vz -= (G + k * vz) * dt;
     }
     x += vx * dt; y += vy * dt; z += vz * dt;
+    if (post && !dead && (x > HL - 0.5 || x < -HL + 0.5) && z < BAR_Z + 0.3 && (y < POST_Y + 0.3 && y > -POST_Y - 0.3)) {
+      const xg = x > 0 ? HL : -HL;
+      // ポスト（縦の棒。平面 x-y。高さ BAR_Z まで）
+      let bu = 2, bk = 0, cy = 0;
+      if (z0 < BAR_Z && z < BAR_Z + POST_RR) {
+        for (const sy of [-POST_Y, POST_Y]) { const u = sweep(x0, y0, x, y, xg, sy); if (u >= 0 && u < bu) { bu = u; bk = 1; cy = sy; } }
+      }
+      // クロスバー（横の棒。平面 x-z。ポストの間）
+      if ((y < POST_Y && y > -POST_Y) || (y0 < POST_Y && y0 > -POST_Y)) { const u = sweep(x0, z0, x, z, xg, BAR_Z); if (u >= 0 && u < bu) { bu = u; bk = 2; } }
+      if (bk && hits && vx * vx + vy * vy + vz * vz > 25) hits[bk - 1]++; // 数えるのは秒速 5m 以上の当たりだけ（シュート・クロス。ゆっくり転がって触れただけは数えない）
+      if (post === 2) { /* 数えるだけ */ } // 測定用（入力 post: 2）: 当たりを数えるだけで、動きは変えない（従来の動きで、枠に当たる数を測る）
+      else if (bk === 1) { // 平面 x-y で反射
+        const px = x0 + (x - x0) * bu, py = y0 + (y - y0) * bu, nx0 = px - xg, ny0 = py - cy, nl = Math.sqrt(nx0 * nx0 + ny0 * ny0) || 1, nx = nx0 / nl, ny = ny0 / nl;
+        const vn = vx * nx + vy * ny, tx = vx - vn * nx, ty = vy - vn * ny;
+        vx = POST_T * tx - POST_E * vn * nx; vy = POST_T * ty - POST_E * vn * ny;
+        x = xg + nx * POST_RR + vx * dt * (1 - bu); y = cy + ny * POST_RR + vy * dt * (1 - bu);
+      } else if (bk === 2) { // 平面 x-z で反射
+        const px = x0 + (x - x0) * bu, pz = z0 + (z - z0) * bu, nx0 = px - xg, nz0 = pz - BAR_Z, nl = Math.sqrt(nx0 * nx0 + nz0 * nz0) || 1, nx = nx0 / nl, nz = nz0 / nl;
+        const vn = vx * nx + vz * nz, tx = vx - vn * nx, tz = vz - vn * nz;
+        vx = POST_T * tx - POST_E * vn * nx; vz = POST_T * tz - POST_E * vn * nz;
+        x = xg + nx * POST_RR + vx * dt * (1 - bu); z = BAR_Z + nz * POST_RR + vz * dt * (1 - bu);
+      }
+    }
     if (z < BALL_R) {
       z = BALL_R;
       if (vz < 0) {

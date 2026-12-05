@@ -30,7 +30,7 @@ export const STAT_KEYS = K.slice();
 const HM = HM_W * HM_H;
 
 // 席 i にいま立っている出場者の番号（チームの中での番号: 先発 0〜10・控え 11+b）
-const slotPerson = (m, i) => { const o = m.N[I.OCC + i]; return o < 0 ? m.slot[i] : 11 + o; };
+const slotPerson = (m, i) => { const o = m.N[I.OCC + i]; return o >= 0 ? 11 + o : o === -1 ? m.slot[i] : -2 - o; }; // 入れ替えのあと（o ≤ -2）は、先発 -2-o
 
 export function enableStats(m) {
   const off = [0, 0], n = [0, 0];

@@ -1,6 +1,6 @@
 # 作業メモ: 2026-12-05 Claude-success カップ戦（B31 案A）
 
-- 状態: 作業中
+- 状態: 完了（マージ後に更新）
 - 担当範囲（触るフォルダ・ファイル）: `sim/success/`（cup.js 新規・consts・match・state・week・lineup・check・summary・season・matchInput・rng）、`ui/success*`（App・Match・Report・Week）、`sim/test/success*.js`、`docs/`。`engine/`・高校モードの保存・`data/` は触らない。
 - ブランチ: ai/claude-success-cup
 - 目的: サクセスに、リーグ戦と別のカップ戦（ルヴァン杯・天皇杯）を足す。若手が起用され、主人公の出番が増える。
@@ -10,7 +10,14 @@
   - 保存するのは自クラブの試合の記録だけ（`cupMatches`）。組み合わせ・他クラブの結果は毎回同じに決まる（`cup.js`）。
   - ルヴァン杯は通常の先発11人の外の選手に +25（`rotate`）。天皇杯は通常の起用。同点はPK（天皇杯は延長10分×2のあとPK。engine の入力検査が許す規定に合わせた）。
   - 週の流れ: カップ戦 → 本戦 → サブ組（本戦とカップ戦の出場が合わせて30分未満のとき）→ 週の更新。疲労・怪我・試合経験は3試合を合わせて数える。評価はサブ組と同じ（増えるだけ）。
-- 変えたファイル: （完了時に追記）
-- 確認したこと: （完了時に追記）
-- 未解決・SHO への相談: （完了時に追記）
-- 次にやる人への引き継ぎ: （完了時に追記）
+- 変えたファイル: `sim/success/cup.js`（新規）・`consts.js`（版6・`CUPS`）・`match.js`（`prepareMatch` の `cup`・PK の記録）・`state.js`（`advanceWeek` の第4引数）・`week.js`・`lineup.js`（`rotate`）・`check.js`（`cupMatches`）・`summary.js`・`season.js`・`matchInput.js`・`rng.js`／`ui/successApp.js`・`successMatch.js`・`successReport.js`・`successWeek.js`／`sim/test/successCup.js`（新規・run.js に登録）・`sim/test/success.js`（版の期待値）／`tools/successYears.js`（カップ戦の仮の結果・`--no-cup`）／`game-sw.js`（refreshPwa）／docs（設計書 §13・年度またぎ・指摘台帳）。
+- 確認したこと:
+  - `node sim/test/successCup.js` 9件通過（日程の重なり0・組み合わせ・勝ち上がり・保存の改ざん・起用・エンジンでの1試合）。
+  - 10年級の試算（`node tools/successYears.js --careers 60`・簡易版・カップ戦なし=main と あり=この PR）: 種 1〜60 / 100000〜100059。引退年齢の分布・シーズン数（平均17.1 / 17.4 で同じ）・段階の滞在（3.85→3.82 / 4.23→4.16）・昇降格の枠（965/965→964/964）・出場した週（99.6→99.0%）は大きく変わらない。カップ戦は 3.9 試合/季・主人公の出場 約3.0〜3.1 試合/季。
+  - 画面（`ui/`）はコンポーネントを Node で呼んで例外が出ないことだけ確認。**ブラウザでの表示・操作は未確認**。
+- 未解決・SHO への相談:
+  - 天皇杯の延長は10分（エンジンの規定の制約。15分にするなら data/rules.js に規定が要る）。
+  - カップ戦で怪我をしても、同じ週の本戦の起用発表には反映されない（週の更新で怪我が付く）。
+  - ルヴァン杯の起用の強さ（`rotate` 25）と、J2・J3 の主人公にもルヴァン杯を出す点（実際のルヴァン杯は J1 中心）は案。
+  - カップ戦のハイライトの再生記録は保存しない（本戦だけ）。
+- 次にやる人への引き継ぎ: 実機（スマホ）でカップ戦の週の流れ（カップ戦の試合前→観戦→本戦の試合前→レポート）を確認する。

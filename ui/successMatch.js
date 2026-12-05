@@ -20,6 +20,7 @@ import { usePreference } from './preferences.js';
 import { Requests } from './successWeek.js';
 import { highlights, heroBubble, timedFruits, starView, heroState } from './successHighlight.js';
 import { STATUS_NAMES, STYLE_TEXT, ability } from './successText.js';
+import { ChoicePanel } from './successChoice.js';
 
 const SEGMENTS = [['stay', '位置どり', ['後ろに残る', '指示なし', '前に残る']], ['shoot', '仕掛け', ['つなぐ', '指示なし', '撃つ']], ['free', '動き', ['持ち場を守る', '指示なし', '自由に動く']]];
 function Lineup({ title, lineup, style }) {
@@ -73,6 +74,8 @@ class Client {
   close() { this.worker.terminate(); }
 }
 const SPEEDS = [1, 2, 5, 10, 30, 60];
+// 観戦（live）の間は結果が無いので、主人公の吹き出しは届いた吹き出し（エンジンの [t, 種類, チーム, 持ち場, コード, 補助]）から作る
+const liveCues = (v, t) => { const slot = heroState(v.input, v.events, t).slot; return { hero: { cues: v.cues.filter((c) => c[2] === 0 && c[3] === slot).map((c) => [c[0], c[1], c[4], c[5]]) } }; };
 const HERO_LABEL = { on: '★ 出場中', bench: '★ ベンチ', off: '★ 出場終了' };
 export function MatchView({ prepared, mode: first, onFinish, onBack }) {
   const [mode, setMode] = useState(first), [result, setResult] = useState(null), [view, setView] = useState(null), [error, setError] = useState('');
@@ -85,11 +88,21 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
   const [attempt, setAttempt] = useState(0);
   const [panel, setPanel] = useState('実況'), [statsOpen, setStatsOpen] = useState(false);
   const [liveInstr, setLiveInstr] = useState(prepared.instr ?? null);
+  // 観戦・ハイライトの試合は、決定的場面で止めて選ばせる（B29）。live の間は結果が無く、試合の終わりに確定する。スキップすると、以後はおまかせ
+  // ハイライトは、止まる場面ごとの区間を先読みして見せ場を作る（seg: 区間の読み込み中は進めない。segFruits: 最後の区間の練習の成果の時刻）
+  const [live, setLive] = useState(first !== 'skip'), [segBusy, setSegBusy] = useState(false), segFruits = useRef([]), [hold, setHold] = useState(null), [busy, setBusy] = useState(false), [holdError, setHoldError] = useState('');
   const finish = (r) => { if (!sent.current) { sent.current = true; onFinish(r); } };
   useEffect(() => {
     alive.current = true; client.current = new Client(); setError('');
     (async () => {
       try {
+        setHold(null); setResult(null); setLive(first !== 'skip'); setMode(first); segFruits.current = [];
+        if (first !== 'skip') {
+          const v = await client.current.send('live', { prepared });
+          if (first === 'highlight') await loadSegment(0, null);
+          if (alive.current) setView(v);
+          return;
+        }
         const r = await client.current.send('prepare', { prepared });
         if (!alive.current) return;
         if (first === 'skip') { finish(r); return; }
@@ -100,13 +113,23 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
     })();
     return () => { alive.current = false; client.current.close(); };
   }, [attempt]);
+  // ハイライト: いま（from）から次の決定的場面（無ければ試合終了）までの見せ場を先読みする。chosen: from で選んだ場面の時刻
+  async function loadSegment(from, chosen) {
+    setSegBusy(true);
+    try {
+      const r = await client.current.send('segment', { from, chosen, scene: prepared.focus?.scene ?? null });
+      if (!alive.current) return;
+      scenes.current = r.scenes; scene.current = 0; segFruits.current = r.fruits;
+    } finally { if (alive.current) setSegBusy(false); }
+  }
   // 試合中の個人指示の変更。替えたあとの試合の結果に差し替える（成果・ハイライトも）。例外は呼び出し側（指示パネル）が表示する
   const changeInstr = async (instr) => {
     const slot = heroState(view.input, view.events, view.frame.t).slot;
     const r = await client.current.send('instr', { slot, instr });
     if (!alive.current) return;
-    scenes.current = highlights(prepared, r.result); scene.current = 0; seen.current = r.view.events.length;
-    setResult(r.result); setView(r.view); setLiveInstr(instr);
+    if (r.result) { scenes.current = highlights(prepared, r.result); scene.current = 0; setResult(r.result); }
+    seen.current = r.view.events.length;
+    setView(r.view); setLiveInstr(instr);
   };
   // 3Dのゴールのリプレイ中は試合を止める（高校モードと同じ）
   const runningRef = useRef(running), replayWas = useRef(false); runningRef.current = running;
@@ -114,7 +137,7 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
   // 他のアプリへ移っている間は止める
   useEffect(() => { const pause = () => { if (document.hidden) setRunning(false); }; document.addEventListener('visibilitychange', pause); return () => document.removeEventListener('visibilitychange', pause); }, []);
   useEffect(() => {
-    if (!running || !view || view.finished || !result) return;
+    if (!running || !view || view.finished || hold || segBusy || !result && !live) return;
     let cancelled = false;
     const timer = setTimeout(async () => {
       try {
@@ -128,7 +151,7 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
           else { until = Math.min(until, s.to); setLabel(s.label); }
         }
         // 途中出場の時刻は飛び越さない（入った時に知らせる）
-        const enter = heroSpell(result.replay.input, result.replay.events)?.from;
+        const enter = result ? heroSpell(result.replay.input, result.replay.events)?.from : undefined;
         if (enter > t && enter < until) until = enter;
         const v = await client.current.send('advance', { until, trail: !jump && mode3d ? 16 : 0 });
         if (cancelled || !alive.current) return;
@@ -137,16 +160,43 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
         else {
           const scored = goalNotices(v.input, v.events, seen.current, end);
           if (scored.length) setGoals((q) => [...q, ...scored]);
-          const b = heroBubble(result, t, end);
+          const b = heroBubble(result ?? liveCues(v, end), t, end);
           if (b) setBubble({ ...b, key: end });
-          if (timedFruits(prepared.focus?.scene, result).some((f) => f > t && f <= end)) setFruit((n) => n + 1);
+          if ((result ? timedFruits(prepared.focus?.scene, result) : segFruits.current).some((f) => f > t && f <= end)) setFruit((n) => n + 1);
         }
         seen.current = v.events.length;
+        if (v.choice) { setHoldError(''); setHold(v.choice); if (mode === 'highlight') setLabel('決定的場面'); }
         setView(v);
       } catch (e) { if (alive.current) setError(e.message); }
     }, 50);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [running, view, speed, mode, result]);
+  }, [running, view, speed, mode, result, hold, live, segBusy]);
+  // 観戦の試合が終わったら、結果（成果・採点・要求）を確定する
+  useEffect(() => {
+    if (!live || !view?.finished || result) return;
+    client.current.send('result').then((r) => { if (alive.current) setResult(r); }).catch((e) => { if (alive.current) setError(e.message); });
+  }, [live, view?.finished, result]);
+  const pick = async (choice) => {
+    setBusy(true); setHoldError('');
+    try {
+      const t = hold.t;
+      await client.current.send('choose', { choice });
+      if (mode === 'highlight') await loadSegment(t, t); // 選んだ場面から、次の区間の見せ場
+      if (alive.current) { setHold(null); setRunning(true); }
+    }
+    catch (e) { if (alive.current) setHoldError(e.message); }
+    finally { if (alive.current) setBusy(false); }
+  };
+  // 途中でスキップ: 以後はおまかせ（止めない）で最後まで進めて結果へ
+  const toRest = async () => {
+    setBusy(true);
+    try {
+      const r = await client.current.send('rest');
+      if (!alive.current) return;
+      setLive(false); setHold(null); finish(r);
+    } catch (e) { if (alive.current) setError(e.message); }
+    finally { if (alive.current) setBusy(false); }
+  };
   useEffect(() => { if (!bubble) return; const t = setTimeout(() => setBubble(null), 2200); return () => clearTimeout(t); }, [bubble?.key]);
   const [banner, setBanner] = useState(false);
   useEffect(() => { if (!fruit) return; setBanner(true); const t = setTimeout(() => setBanner(false), 2800); return () => clearTimeout(t); }, [fruit]);
@@ -162,7 +212,7 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
   // 得点の全画面表示と重なる間は待ってから出す
   useEffect(() => { if (!entry || goals.length) return; const t = setTimeout(() => setEntry(''), 3500); return () => clearTimeout(t); }, [entry, goals.length]);
   if (error) return html`<div class="sx-body"><p class="sx-error" role="alert">${error}</p><button onClick=${() => setAttempt((n) => n + 1)}>もう一度</button><button onClick=${onBack}>試合前に戻る</button></div>`;
-  if (!view || !result) return html`<div class="sx-body sx-wait"><p role="status">試合を計算しています…</p><button onClick=${onBack}>試合前に戻る</button></div>`;
+  if (!view || !result && !live) return html`<div class="sx-body sx-wait"><p role="status">試合を計算しています…</p><button onClick=${onBack}>試合前に戻る</button></div>`;
   const colors = matchKits([schoolKit(null, 'success-own'), schoolKit(null, prepared.opponent)], prepared.fixture.isHome ? 0 : 1);
   const persons = Object.fromEntries(prepared.rosters[0].map((p) => [p.id, p]));
   const names = prepared.sub ? ['自クラブ サブ組', `${prepared.opponent} サブ組`] : ['自クラブ', prepared.opponent], rules = view.input.rules, done = view.finished;
@@ -179,9 +229,14 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
   const badge = html`<span class=${`sx-hero-state sx-hero-${hero.state}`}>${HERO_LABEL[hero.state]}</span>`;
   const playButton = html`<button class="primary" onClick=${() => setRunning(!running)}>${running ? '⏸ 止める' : '▶ 再開'}</button>`;
   const speedSelect = html`<select aria-label="再生速度" value=${speed} onClick=${(e) => e.stopPropagation()} onChange=${(e) => { setSpeed(+e.currentTarget.value); setMenu(false); }}>${SPEEDS.map((n) => html`<option value=${n}>×${n}</option>`)}</select>`;
-  const modeButton = html`<button onClick=${() => { setMode(mode === 'watch' ? 'highlight' : 'watch'); setSpeed(mode === 'watch' ? 2 : 10); setLabel(''); scene.current = 0; }}>${mode === 'watch' ? 'ハイライトに切替' : '観戦に切替'}</button>`;
-  const skipButton = html`<button onClick=${() => finish(result)}>⏭ スキップして結果へ</button>`;
-  const reportButton = html`<button class="primary" onClick=${() => finish(result)}>試合後レポートへ</button>`;
+  // 観戦↔ハイライト。観戦からハイライトへは、いまから次の区間の見せ場を先読みする（止まっている場面があれば、選んだあとに読む）
+  const switchMode = async () => {
+    if (mode === 'watch' && live && !hold && !view.finished) { setBusy(true); try { await loadSegment(view.frame.t, null); } catch (e) { if (alive.current) setError(e.message); } finally { if (alive.current) setBusy(false); } }
+    setMode(mode === 'watch' ? 'highlight' : 'watch'); setSpeed(mode === 'watch' ? 2 : 10); setLabel(''); scene.current = 0;
+  };
+  const modeButton = html`<button disabled=${busy} onClick=${switchMode}>${mode === 'watch' ? 'ハイライトに切替' : '観戦に切替'}</button>`;
+  const skipButton = html`<button disabled=${busy} onClick=${() => (live ? toRest() : finish(result))}>⏭ スキップして結果へ</button>`;
+  const reportButton = html`<button class="primary" disabled=${!result} onClick=${() => finish(result)}>${result ? '試合後レポートへ' : '集計中…'}</button>`;
   const openLog = () => { setRunning(false); setPanel('実況'); setSide(true); };
   const statsButton = done && view.stats ? html`<button onClick=${() => setStatsOpen(true)}>試合後データ</button>` : null;
   return html`<div class=${`match-screen sx-match${max ? ' pitch-max' : ''}${max && side ? ' side-open' : ''}${panel === 'スタッツ' ? ' stats-open' : ''}${max && bare ? ' bare' : ''}`}>
@@ -198,12 +253,13 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
       ${entry && !goals.length ? html`<div class="sx-entry" role="status">★ 途中出場！<small>${entry}</small></div>` : null}
       ${banner ? html`<div class="sx-fruit" role="status">練習の成果！<small>${SCENES[prepared.focus.scene].name}</small></div>` : null}
       ${bubble && !done ? html`<p class=${`sx-bubble sx-bubble-${bubble.style}`} role="status">★ ${bubble.text}</p>` : null}
-      ${done ? html`<div class="sx-fulltime"><h2>試合終了 ${f.score.join(' - ')}</h2>${result.judge.fruits.length ? html`<p>練習の成果 ${result.judge.fruits.length}回！</p>` : null}${statsButton}${reportButton}</div>` : null}</section>
+      ${hold && !done ? html`<${ChoicePanel} hold=${hold} half=${f.half} players=${shown.players[0]} busy=${busy} error=${holdError} onPick=${pick}/>` : null}
+      ${done ? html`<div class="sx-fulltime"><h2>試合終了 ${f.score.join(' - ')}</h2>${result?.judge.fruits.length ? html`<p>練習の成果 ${result.judge.fruits.length}回！</p>` : null}${statsButton}${reportButton}</div>` : null}</section>
     <aside class="match-side">${max && side ? html`<button class="side-close" onClick=${() => setSide(false)}>✕ 閉じて観戦に戻る</button>` : null}
       <div class="match-tabs">${['実況', 'スタッツ', '指示'].map((p) => html`<button aria-pressed=${panel === p} onClick=${() => setPanel(p)}>${p}</button>`)}</div>
       <div class="match-panel">${panel === 'スタッツ' ? html`<${LiveStats} load=${() => client.current.send('stats')} tick=${f.t} finished=${done} input=${shown.input} names=${names} persons=${persons}/>` : panel === '指示' ? html`<${HeroLive} load=${() => client.current.send('stats')} tick=${f.t} finished=${done} prepared=${prepared} instr=${liveInstr} heroState=${hero.state} onInstr=${changeInstr}/>` :
         html`<p>${badge}</p><${Commentary} rules=${rules} events=${view.events} lines=${commentary(view.input, view.events)}/>`}</div></aside>
-    <footer class="match-bottom"><div role="status" class="muted">${done ? '試合終了' : running ? '観戦中' : '停止しました'}</div>
+    <footer class="match-bottom"><div role="status" class="muted">${done ? '試合終了' : hold ? '決定的場面：選んでください' : running ? '観戦中' : '停止しました'}</div>
       ${done ? html`${statsButton}${reportButton}` : html`${modeButton}${skipButton}${playButton}`}</footer>
     ${statsOpen ? html`<${MatchStatsDialog} stats=${view.stats} input=${shown.input} names=${names} persons=${persons} sides=${['', '']} onClose=${() => setStatsOpen(false)}/>` : null}</div>`;
 }

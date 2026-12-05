@@ -22,7 +22,7 @@ export const FRUIT_TEXT = {
   instr_forward: '自分のシュート1本ごと', instr_back: 'きれいにボールを奪うごと', instr_shoot: '指示どおり撃ったシュートが枠内',
   instr_keep: '成功パス10本ごと（成功率85%以上。最大3回）', instr_free: '決定的なパス1本ごと（最大3回）', instr_mark: '30分以上出て、相手にシュートを打たせない',
 };
-export const PART_NAMES = { request: '試合の要求', season: 'シーズンの要求', rating: '採点', fruit: '練習の成果', back: '毎週の戻り' };
+export const PART_NAMES = { request: '試合の要求', season: 'シーズンの要求', rating: '採点', fruit: '練習の成果', choice: '決定的場面の選択', great: '採点7.0以上', back: '毎週の戻り' };
 // セーブの場所の表示（状態・保存一覧の要約・ファイルの要約のどれも phase・season・round を持つ）
 export const where = (s) => (s.phase === 'offseason' ? `${s.season - 1}季終了・オフ` : s.phase === 'retired' ? `${s.season}季・引退` : s.phase === 'offer' ? (s.season > 1 ? `${s.season - 1}季終了・移籍先を選ぶ` : '入団前') :
   s.phase === 'seasonEnd' ? `${s.season}季終了` : s.phase === 'camp' ? `${s.season}季・キャンプ` : `${s.season}季 ${s.round}節終了`);

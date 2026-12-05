@@ -1,10 +1,10 @@
 // 自クラブの試合。試合前（prepareMatch: 起用の発表）と試合の実行（createMatchRunner・runMatch）は別々に呼べる。
 // どちらも状態を変えない。結果は state.js の advanceWeek に渡して記録する。
 import { MatchSession, HZ } from '../matchSession.js';
-import { snapshot, restore, digestMatch } from '../../engine/match.js';
+import { snapshot, restore, digestMatch, setChoiceStops, setChoice } from '../../engine/match.js';
 import { getStats, snapshotStats, restoreStats, STAT_KEYS } from '../../engine/stats.js';
 import { snapshotExtreme, restoreExtreme } from '../../engine/extreme.js';
-import { SUB_WINDOWS, SUB_RETRY, OUT_STREAK, LATE_MIN, SUB_MATCH_MIN, SUB_OPP_GAP, CUPS } from './consts.js';
+import { SUB_WINDOWS, SUB_RETRY, OUT_STREAK, LATE_MIN, SUB_MATCH_MIN, SUB_OPP_GAP, CUPS, CHOICE } from './consts.js';
 import { cupFixture, cupRules, cupSeed, cupName } from './cup.js';
 import { pkKicks } from '../matchClock.js';
 import { HERO_ID } from './player.js';
@@ -20,7 +20,7 @@ import { defaultInstr, checkInstr, centralSlot } from './practice.js';
 import { matchRequest } from './request.js';
 import { matchFacts, requestMet, fruits, RECEIVE } from './judge.js';
 import { CUE, TRAIT_IDX } from '../../engine/cue.js';
-import { rating } from './rating.js';
+import { rating, choiceOutcome } from './rating.js';
 import { injured } from '../injuries.js';
 import { matchInjuries } from '../matchEvents.js';
 
@@ -76,10 +76,14 @@ export function prepareMatch(state, { instr, cup } = {}) {
     lineups: [lineup, opponentLineup], rosters: structuredClone([own, other]),
     input: matchInput(seed, inputTeam(lineup, state.manager.style, heroInstr), inputTeam(opponentLineup, opponentStyle), tie ? cupRules(tie.cup) : undefined) };
 }
+// 主人公の決定的場面で止まる上限（B29）。フル出場で CHOICE.max、途中出場は残り時間に比例（from: 入った tick）
+export const choiceMax = (from) => Math.round(CHOICE.max * Math.max(0, Math.min(1, (90 - from / MIN) / 90)));
 // 試合を進める。交代は決まった分（時刻）で CPU が決めるので、どんな刻みで進めても同じ結果になる。
 // 画面は runner.session.view() などを読み、進めるときは runner.advance を使う（session.advance を直接呼ばない）。
-export function createMatchRunner(prepared) {
-  let session = new MatchSession(prepared.input, { day: prepared.day });
+// choice: true のとき、主人公の決定的場面で止まる（B29。advance の戻り値に choice = 場面の情報）。runner.choose で選んでから advance で続ける。
+// 止まっても「おまかせ」で続ければ、止めない試合と同じ結果（エンジンの約束）。runner.setChoiceOn(false) で以後は止めない。
+export function createMatchRunner(prepared, { choice = false } = {}) {
+  let session = new MatchSession(prepared.input, { day: prepared.day }), choiceOn = choice;
   let shift = null, next = 0, queue = null, early = null; // early: 終盤に入る前までの、主人公の「奪う＋インターセプト」
   const cues = [], PROBE = 55 * MIN; // 55分の tick は必ず後半。前半の追加時間のずれをここで読む
   function schedule() {
@@ -108,9 +112,23 @@ export function createMatchRunner(prepared) {
     restoreStats(session.match, stats); restoreExtreme(session.match, extreme);
     session.match.cueG.set(old.cueG); session.match.cueP.set(old.cueP);
   }
+  // 止める設定を、いまの主人公の持ち場と残り時間に合わせる（交代で作り直した試合・途中出場・退いたあと）。止まっている間は呼ばない
+  function arm() {
+    const spell = choiceOn ? heroSpell(session.input, session.match.log) : null, m = session.match;
+    const max = spell && spell.slot > 0 && spell.to === Infinity && m.t >= spell.from ? choiceMax(spell.from) : 0;
+    setChoiceStops(m, max > 0 ? { k: 0, slot: spell.slot, max } : null);
+  }
+  function choose(pick) {
+    const m = session.match;
+    setChoice(m, pick); // 止まっていない・候補の無い種類・二重の選択は例外
+    const change = structuredClone(m.input.changes.at(-1));
+    session.input.changes.push(change); // 交代で試合を作り直しても、選択が残るように（MatchSession.instr と同じ）
+    return change;
+  }
   function advance(until = Infinity, stops = {}, trail = 0) {
     const frames = [], fresh = cues.length;
     for (;;) {
+      if (!session.match.hold) arm();
       const point = shift === null ? PROBE : next < queue.length ? queue[next].minute * MIN + shift : Infinity;
       const view = session.advance(Math.min(until, point), stops, trail);
       cues.push(...view.cues);
@@ -119,7 +137,7 @@ export function createMatchRunner(prepared) {
         if (shift === null) { shift = view.frame.pend - 90 * MIN; schedule(); }
         else if (queue[next].k === 2) { early = defense(heroRow(session)); next++; }
         else substitute(queue[next++]);
-        if (!view.stopped && view.frame.t < until) continue;
+        if (!view.stopped && !view.choice && view.frame.t < until) continue;
       }
       return { ...view, cues: cues.slice(fresh), ...(trail > 0 ? { trail: frames } : {}) };
     }
@@ -129,7 +147,8 @@ export function createMatchRunner(prepared) {
     cues.push(...view.cues);
     return summarize(prepared, session, view, cues, early);
   }
-  return { advance, result, get session() { return session; } };
+  return { advance, result, choose, setChoiceOn(on) { choiceOn = !!on; if (!on) setChoiceStops(session.match, null); },
+    get held() { return session.match.hold ?? null; }, get session() { return session; } };
 }
 // 簡易モデルの試合の結果。エンジンを回さない。出場は先発11人の90分扱い（疲労・調子は本戦と同じ式）。再生記録は無い。
 export function simpleMatch(prepared) {
@@ -169,12 +188,30 @@ export function receivedFeeds(input, day, times) {
     return (heroRow(replay)?.pasOk ?? 0) > before;
   });
 }
+// 決定的場面の選択（おまかせ以外）の良し悪し（B29）。同じ入力をもう一度進めて、選んだ時刻と CHOICE.window 秒後の主人公の統計の差を見る
+// （パスの成功・ボールを失った、は記録に無いため。receivedFeeds と同じやり方。選択が無ければ計算しない）。戻り値 [{ t, choice, out: 1|0|-1 }]
+const CHOICE_KEYS = ['goals', 'ast', 'shots', 'sot', 'pas', 'pasOk', 'disp', 'fouled'];
+export function choiceOutcomes(input, day) {
+  const picks = input.changes.filter((c) => c.type === 'choice' && c.k === 0 && c.choice !== 'auto').sort((a, b) => a.t - b.t);
+  if (!picks.length) return [];
+  const span = CHOICE.window * HZ, times = [...new Set(picks.flatMap((c) => [c.t, c.t + span]))].sort((a, b) => a - b);
+  const replay = new MatchSession(input, { day }), rows = new Map();
+  for (const t of times) {
+    replay.advance(t);
+    const row = heroRow(replay);
+    rows.set(t, Object.fromEntries(CHOICE_KEYS.map((k) => [k, row?.[k] ?? 0])));
+  }
+  return picks.map((c) => {
+    const a = rows.get(c.t), b = rows.get(c.t + span);
+    return { t: c.t, choice: c.choice, out: choiceOutcome(Object.fromEntries(CHOICE_KEYS.map((k) => [k, b[k] - a[k]]))) };
+  });
+}
 // 要求・練習の成果・採点。成果は、意識している場面（試合前の focus）だけ。
 function judgeHero(prepared, match) {
   const facts = matchFacts(match), ctx = { markSlot: prepared.markSlot, instr: prepared.instr };
   const position = prepared.rosters[0].find((p) => p.id === HERO_ID).play.mainPosition;
   const request = Object.fromEntries(Object.entries(prepared.request).map(([k, id]) => [k, { id, met: requestMet(id, facts, ctx) }]));
-  return { ...request, fruits: fruits(prepared.focus?.scene, facts, ctx), rating: rating(facts, position, request.match.met) };
+  return { ...request, fruits: fruits(prepared.focus?.scene, facts, ctx), rating: rating(facts, position, request.match.met), choices: match.choices };
 }
 const round2 = (n) => Math.round(n * 100) / 100;
 const heroRow = (session) => getStats(session.match).teams[0].players.find((p) => p.id === HERO_ID);
@@ -189,7 +226,8 @@ function summarize(prepared, session, view, cues, early) {
   const received = prepared.focus?.scene === 'long_feed' ?
     receivedFeeds(input, prepared.day, heroCues.filter((c) => c[1] === CUE.TRAIT && c[2] === TRAIT_IDX.long_feed).map((c) => c[0])) : [];
   const kicks = pkKicks(view.events), pk = kicks[0].length ? kicks.map((k) => k.filter((v) => v === 1).length) : null; // PK戦があれば [自校, 相手] の成功数
-  const judge = judgeHero(prepared, { events: view.events, cues: heroCues, stats, spell, min: row ? row.min : 0, lateDefense, received });
+  const choices = row ? choiceOutcomes(input, prepared.day) : [];
+  const judge = judgeHero(prepared, { events: view.events, cues: heroCues, stats, spell, min: row ? row.min : 0, lateDefense, received, choices });
   return {
     lateDefense, // 保存しない（測定用）
     season: prepared.season, round: prepared.round, plan: structuredClone(prepared.plan),

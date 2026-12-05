@@ -110,7 +110,7 @@ function afterCupMatch(state, played, tie, half) {
   let report = null;
   if (appeared) {
     if (hero.focus) addGauge(hero, hero.focus.scene, fruits.length * GAUGE_FRUIT);
-    const change = evaluateSub(hero.eval, ROLES[state.club.role].eval, { requestOk: judge.match.met, rating: judge.rating, half });
+    const change = evaluateSub(hero.eval, ROLES[state.club.role].eval, { requestOk: judge.match.met, rating: judge.rating, choices: judge.choices, half });
     hero.eval = change.after;
     report = { focus: hero.focus?.scene ?? null, request: { ...judge.match }, rating: judge.rating, fruits: [...fruits], eval: change };
   }
@@ -130,7 +130,7 @@ function fallbackCup(state, prepared, tie) {
 function afterSubMatch(state, played, prepared, half) {
   const judge = played.judge, hero = state.hero, fruits = judge.rating !== null ? judge.fruits : [];
   if (hero.focus) addGauge(hero, hero.focus.scene, fruits.length * GAUGE_FRUIT);
-  const change = evaluateSub(hero.eval, ROLES[state.club.role].eval, { requestOk: judge.match.met, rating: judge.rating, half });
+  const change = evaluateSub(hero.eval, ROLES[state.club.role].eval, { requestOk: judge.match.met, rating: judge.rating, choices: judge.choices, half });
   hero.eval = change.after;
   return { season: state.season, round: state.round, opponent: prepared.opponent, score: [...played.score], hero: structuredClone(played.hero),
     report: { focus: hero.focus?.scene ?? null, request: { ...judge.match }, rating: judge.rating, fruits: [...fruits], eval: change } };
@@ -142,7 +142,7 @@ function afterMatch(state, played, half) {
   const done = appeared ? judge.fruits : [];
   if (hero.focus) addGauge(hero, hero.focus.scene, done.length * GAUGE_FRUIT);
   const change = appeared ? evaluate(hero.eval, ROLES[state.club.role].eval,
-    { requestOk: judge.match.met, seasonOk: judge.season.met, rating: judge.rating, fruits: done.length, half }) :
+    { requestOk: judge.match.met, seasonOk: judge.season.met, rating: judge.rating, fruits: done.length, choices: judge.choices, half }) :
     { before: hero.eval, after: hero.eval + evalReturn(hero.eval, ROLES[state.club.role].eval), parts: null };
   hero.eval = change.after;
   return { focus: hero.focus?.scene ?? null, request: appeared ? { ...judge.match } : null, season: appeared ? { ...judge.season } : null,

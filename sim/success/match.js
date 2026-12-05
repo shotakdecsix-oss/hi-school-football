@@ -11,7 +11,7 @@ import { HERO_ID } from './player.js';
 import { createTeammates } from './club.js';
 import { squad, ownIndex, nextFixture, clubStrength } from './fixture.js';
 import { simpleScore } from './league.js';
-import { selectLineup } from './lineup.js';
+import { selectLineup, canLineup } from './lineup.js';
 import { matchInput, inputTeam, matchAbilities } from './matchInput.js';
 import { planSubs } from './subs.js';
 import { P, rand } from './rng.js';
@@ -214,8 +214,8 @@ export function prepareSubMatch(state, main, played, { instr, cupMin = 0 } = {})
   const week = practiced(state), day = matchDay(state), hero = week.hero;
   if (injured(hero, day)) return null;
   const used = new Set(main.lineups[0].starters.map((p) => p.id)), rest = squad(week).filter((p) => !used.has(p.id));
-  const healthy = rest.filter((p) => !injured(p, day));
-  if (healthy.length < 11 || !healthy.some((p) => p.play.mainPosition === 'GK') || !healthy.some((p) => p.id === HERO_ID)) return null;
+  // 負傷者が重なって先発（GK1＋外野手10）を組めないときは、サブ組の試合なし（進行は止めない）
+  if (!rest.some((p) => p.id === HERO_ID) || !canLineup(rest, day)) return null;
   const lineup = selectLineup(rest, state.manager.style, { day, forceStart: HERO_ID });
   // 相手: 自クラブと本戦の相手を除くクラブから1つ。そのクラブのサブ組 = 強さ −4 の別の25人
   const own = ownIndex(state), mainIndex = main.fixture.isHome ? main.fixture.away : main.fixture.home;

@@ -7,6 +7,7 @@ import {ensureCandidates} from './recruiting.js';
 import {recoverInjuries} from './injuries.js';
 import {recordBirthdays} from './birthdays.js';
 import {recordCampOpen} from './clubActivities.js';
+import {recordYearEvents} from './yearEvents.js';
 import {recordGrowthHistoryDaily} from './growthHistory.js';
 import {financeMonth} from './finance.js';
 import {equipmentMonth} from './equipment.js';
@@ -45,6 +46,7 @@ export function advanceDay(state, { force = false, hooks = {} } = {}) {
   processReports(next,state.clock.day);
   recordBirthdays(next);
   recordCampOpen(next);
+  recordYearEvents(next);
   recordGrowthHistoryDaily(next);
   recordClubTalk(next);
   hooks.daily?.(next);

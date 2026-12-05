@@ -10,7 +10,7 @@ import { squadStrength } from '../success/club.js';
 import { squad } from '../success/fixture.js';
 import { heroAge } from '../success/week.js';
 import { standings } from '../success/league.js';
-import { THRESH, CLUBS, ROUNDS, DAYS_PER_YEAR, CAMP_DAYS, PROMOTION } from '../success/consts.js';
+import { THRESH, CLUBS, ROUNDS, DAYS_PER_YEAR, CAMP_DAYS, PROMOTION, RETIRE } from '../success/consts.js';
 import { ENGINE_VERSION } from '../../engine/consts.js';
 import { seedWhere } from './seedSearch.js';
 
@@ -91,14 +91,15 @@ await test('昇降格: J1↔J2 が3枠・J2↔J3 が2枠・各リーグ20のま�
     ok(y);
   }
 });
-await test('引退の確率: 33歳から12%ずつ・38歳で必ず・段階の目安を下回る分と離脱60日以上で上がる・上限90%', () => {
+await test('引退の確率: 33歳から RETIRE.perYear（%）ずつ・38歳で必ず・段階の目安を下回る分と離脱60日以上で上がる・上限90%', () => {
   const l = 1, hi = THRESH[l] + 20;
-  assert.deepEqual([32, 33, 34, 35, 36, 37, 38, 40].map((a) => retireChance(a, hi, l)), [0, 12, 24, 36, 48, 60, 100, 100]);
-  assert.equal(retireChance(35, THRESH[l] - 5, l), 36 + 20);
-  assert.equal(retireChance(35, THRESH[l] - 50, l), 36 + 30);
-  assert.equal(retireChance(35, hi, l, 59), 36);
-  assert.equal(retireChance(35, hi, l, 60), 46);
-  assert.equal(retireChance(37, THRESH[l] - 50, l, 90), 90);
+  const y = RETIRE.perYear, at35 = y * 3; // 定数を調整しても通る（Y5 の調整で 12 → 9）
+  assert.deepEqual([32, 33, 34, 35, 36, 37, 38, 40].map((a) => retireChance(a, hi, l)), [0, y, 2 * y, 3 * y, 4 * y, 5 * y, 100, 100]);
+  assert.equal(retireChance(35, THRESH[l] - 5, l), at35 + 20);
+  assert.equal(retireChance(35, THRESH[l] - 50, l), at35 + 30);
+  assert.equal(retireChance(35, hi, l, 59), at35);
+  assert.equal(retireChance(35, hi, l, 60), at35 + 10);
+  assert.equal(retireChance(37, THRESH[l] - 50, l, 90), Math.min(RETIRE.cap, y * 5 + 30 + 10)); // 上限 RETIRE.cap。perYear=9 では 37歳の最大が 85 で、上限 90 には届かない（38歳は必ず引退）
   assert.equal(retireChance(25, THRESH[l] - 50, l, 90), 0);
 });
 await test('引退: 38歳は必ず引退・若いうちは引退しない・引退後はキャリア総括の状態（続きは進められない）・実際の確率が式に合う', () => {

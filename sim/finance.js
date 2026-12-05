@@ -6,8 +6,8 @@ export const FINANCE = {
   public:{annual:120,monthly:10,savings:0}, private:{annual:180,monthly:20,savings:240},
   standingSavingsPerPoint:1, maintenance:{0:0,1:0,2:12,3:36}, growth:{0:1,1:1,2:1.03,3:1.06}
 };
-// 女性マネージャーの固定費（万円／月）。整数。案 1（推奨・年12万＝専用グラウンドの維持費並み）／2／3。
-export const FMGR_MONTHLY=1;
+// 女性マネージャーの固定費（万円／月）。SHO 決定 2026-12-05: 月5万円（年60万円）。
+export const FMGR_MONTHLY=5;
 export const fmgrMonthly=state=>state.club.fmgr?FMGR_MONTHLY:0;
 const GROUND_WORK={2:{price:240,count:5},3:{price:300,count:8}};
 export const groundLabel=level=>level<2?'土':level===2?'専用':'人工芝';

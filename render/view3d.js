@@ -533,21 +533,44 @@ export function createView3D(canvas, opt = {}) {
       if (k >= 1) { p.pose = null; if (p.smile) face(p, 0, 0); }
       else if (q.type === 'fall') { const a = ease(k, 0.12, 0.7); p.body.rotation.x = a * 1.45 * q.s; p.root.position.y = a * 0.22; p.legL.rotation.z = p.legR.rotation.z = 0; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.9 * a; p.armL.rotation.z = a * 0.7; p.armR.rotation.z = a * 0.5; }
       else if (q.type === 'celebrate' && k > 0) {
-        const right = p.look.seed & 1, arm = right ? p.armR : p.armL, elbow = right ? p.elbR : p.elbL;
+        const right = p.look.seed & 1, arm = right ? p.armR : p.armL, elbow = right ? p.elbR : p.elbL, kd = q.kind || (q.scorer ? 'fist' : 'hop');
         const a = ease(k, q.scorer ? .08 : .18, .65);
         if (!p.smile) face(p, 1, q.scorer ? 1 : .55);
-        arm.rotation.z += (q.scorer ? 2.55 : 1.16) * a;
-        elbow.rotation.z = (q.scorer ? .70 : .48) * a;
-        if (!q.scorer) {
-          const hop = Math.sin(Math.PI * clamp((q.t - .12) / .45, 0, 1));
-          p.root.position.y += .13 * hop;
-          p.kneeL.rotation.z -= .19 * hop; p.kneeR.rotation.z -= .19 * hop;
-          p.chest.rotation.y += q.turn * a * .42;
-        } else {
-          p.chest.rotation.y += (right ? -.14 : .14) * a;
+        if (kd === 'fist' || kd === 'hop') { // 片手を突き上げる（得点者）・小さく跳ねて片手を上げる（味方）
+          arm.rotation.z += (q.scorer ? 2.55 : 1.16) * a;
+          elbow.rotation.z = (q.scorer ? .70 : .48) * a;
+          if (!q.scorer) {
+            const hop = Math.sin(Math.PI * clamp((q.t - .12) / .45, 0, 1));
+            p.root.position.y += .13 * hop;
+            p.kneeL.rotation.z -= .19 * hop; p.kneeR.rotation.z -= .19 * hop;
+            p.chest.rotation.y += q.turn * a * .42;
+          } else {
+            p.chest.rotation.y += (right ? -.14 : .14) * a;
+          }
+        }
+        else if (kd === 'both') { // 両手を上げる（得点者）
+          p.armL.rotation.z += 2.35 * a; p.armR.rotation.z += 2.35 * a; p.elbL.rotation.z = p.elbR.rotation.z = .45 * a; p.body.rotation.z += .08 * a;
+          p.root.position.y += .07 * Math.sin(Math.PI * clamp((q.t - .1) / .5, 0, 1));
+        }
+        else if (kd === 'wide') { // 両腕を横へ広げ、胸を張る（得点者）
+          p.armL.rotation.x += 1.25 * a; p.armR.rotation.x -= 1.25 * a; p.armL.rotation.z += .95 * a; p.armR.rotation.z += .95 * a; p.elbL.rotation.z = p.elbR.rotation.z = .25 * a; p.body.rotation.z += .14 * a;
+        }
+        else if (kd === 'open') { // 腕を広げて得点者のほうへ向く（近くの味方。抱き合いに行く）
+          p.armL.rotation.z += .95 * a; p.armR.rotation.z += .95 * a; p.armL.rotation.x += .45 * a; p.armR.rotation.x -= .45 * a; p.elbL.rotation.z = p.elbR.rotation.z = .35 * a; p.chest.rotation.y += q.turn * a * .5;
+        }
+        else if (kd === 'clap') { // 胸の前で拍手（離れた味方）
+          p.armL.rotation.z += 1.0 * a; p.armR.rotation.z += 1.0 * a; p.elbL.rotation.z = p.elbR.rotation.z = (1.35 + .45 * Math.sin(q.t * 17)) * a; p.chest.rotation.y += q.turn * a * .3;
+        }
+        else if (kd === 'assist') { // アシスト: 得点者を片手で指し、うなずく（派手に跳ねない）
+          arm.rotation.z += 1.55 * a; elbow.rotation.z = .12 * a; p.chest.rotation.y += q.turn * a * .55; p.body.rotation.z -= .06 * a;
         }
       }
-      else if (q.type === 'sad') { const a = ease(k, 0.2, 0.8); p.sadK = a; p.body.rotation.z -= 0.42 * a; p.armL.rotation.z = p.armR.rotation.z = 0.35 * a; p.elbL.rotation.z = p.elbR.rotation.z = 1.2 * a; p.root.position.y -= 0.03 * a; } // 手を腰に・うつむく
+      else if (q.type === 'sad') { // 落胆: 手を腰に・うつむく／両手を頭へ／膝に手をついてかがむ
+        const a = ease(k, 0.2, 0.8), kd = q.kind || 'hip'; p.sadK = a; p.root.position.y -= 0.03 * a;
+        if (kd === 'head') { p.armL.rotation.z = p.armR.rotation.z = 2.55 * a; p.elbL.rotation.z = p.elbR.rotation.z = 2.0 * a; p.armL.rotation.x += 0.3 * a; p.armR.rotation.x -= 0.3 * a; p.body.rotation.z += 0.1 * a; }
+        else if (kd === 'knees') { p.body.rotation.z -= 0.72 * a; p.armL.rotation.z = p.armR.rotation.z = 0.8 * a; p.elbL.rotation.z = p.elbR.rotation.z = 0.15 * a; p.kneeL.rotation.z -= 0.28 * a; p.kneeR.rotation.z -= 0.28 * a; p.root.position.y -= 0.05 * a; }
+        else { p.body.rotation.z -= 0.42 * a; p.armL.rotation.z = p.armR.rotation.z = 0.35 * a; p.elbL.rotation.z = p.elbR.rotation.z = 1.2 * a; }
+      }
       else if (q.type === 'sorry') { const a = ease(k, 0.2, 0.7); p.armL.rotation.z = p.armR.rotation.z = 1.15 * a; p.elbL.rotation.z = p.elbR.rotation.z = 0.25 * a; p.body.rotation.z += 0.08 * a; } // 両手を広げる（わざとじゃない）
       else if (q.type === 'dive' && q.plan) { // 球の通り道へ飛びつく（render/gkdive.js）。踏み出し・体を倒す・腕を伸ばす。記録で届く/届かないが変わったら 0.25 秒でなめらかに移る
         let v = diveVals(q.plan, q.t); if (q.from) { const w = clamp((q.t - q.mixT0) / 0.25, 0, 1), f = q.from; const n = v; v = {}; for (const k in n) v[k] = f[k] + (n[k] - f[k]) * w; }
@@ -599,6 +622,23 @@ export function createView3D(canvas, opt = {}) {
         }
       }
       else if (q.type === 'tackle') { const a = Math.sin(k * Math.PI); p.body.rotation.z = 1.0 * a; p.root.position.y = 0.12 * a; p.legR.rotation.z = 1.3 * a; p.kneeR.rotation.z = -0.1 * a; p.legL.rotation.z = -0.3 * a; p.kneeL.rotation.z = -1.5 * a; p.armL.rotation.z = 1.0 * a; p.armR.rotation.z = -0.6 * a; }
+      else if (q.type === 'tkStand') { // 立ったままのタックル: 体を前へ入れ、片足を球へ伸ばす（逆の脚は膝で支える）
+        const a = Math.sin(k * Math.PI), R = q.s > 0, lg = R ? p.legR : p.legL, kn = R ? p.kneeR : p.kneeL, sl = R ? p.legL : p.legR, sk = R ? p.kneeL : p.kneeR;
+        lg.rotation.z = lg.rotation.z * (1 - a) + 1.05 * a; kn.rotation.z = kn.rotation.z * (1 - a) - 0.15 * a; (R ? p.footR : p.footL).rotation.z = -0.3 * a;
+        sl.rotation.z *= 1 - 0.7 * a; sk.rotation.z -= 0.45 * a; p.body.rotation.z -= 0.3 * a; p.root.position.y -= 0.05 * a;
+        p.armL.rotation.x += 0.55 * a; p.armR.rotation.x -= 0.55 * a;
+      }
+      else if (q.type === 'tkShoulder') { // 肩を入れる: 当たる側の肩を相手へ入れ、腕をたたむ。逆の腕は広げて釣り合いを取る
+        const a = Math.sin(k * Math.PI), R = q.s > 0;
+        p.body.rotation.x += -q.s * 0.4 * a; p.body.rotation.z -= 0.12 * a; p.chest.rotation.y += q.s * 0.3 * a;
+        (R ? p.armR : p.armL).rotation.z += 0.5 * a; (R ? p.elbR : p.elbL).rotation.z = 1.3 * a; (R ? p.armL : p.armR).rotation.x += (R ? 0.7 : -0.7) * a;
+        p.kneeL.rotation.z -= 0.25 * a; p.kneeR.rotation.z -= 0.25 * a; p.root.position.y -= 0.03 * a;
+      }
+      else if (q.type === 'stagger') { // 奪われた側のよろめき: 当たった側と逆へ傾き、後ろへ反って腕を広げ、片足を踏み換える
+        const a = Math.sin(k * Math.PI) * (q.pw || 0.7);
+        p.body.rotation.x += q.s * 0.3 * a; p.body.rotation.z += 0.34 * a; p.armL.rotation.x += 1.0 * a; p.armR.rotation.x -= 1.0 * a; p.armL.rotation.z += 0.3 * a; p.armR.rotation.z += 0.3 * a;
+        p.legL.rotation.z += 0.55 * a; p.kneeR.rotation.z -= 0.3 * a; p.root.position.y += 0.02 * a;
+      }
       else if (q.type === 'bump') { const a = Math.sin(k * Math.PI); p.body.rotation.x += -q.s * 0.28 * a; p.body.rotation.z += 0.08 * a; if (q.s > 0) { p.armR.rotation.x = -0.6 * a; p.armL.rotation.z += 0.4 * a; } else { p.armL.rotation.x = 0.6 * a; p.armR.rotation.z += 0.4 * a; } p.root.position.y += 0.02 * a; }
       else if (q.type === 'trapF' || q.type === 'trapT' || q.type === 'trapC') { // トラップ: 足の甲・太もも・胸でボールの勢いを殺す
         const a = Math.sin(k * Math.PI), R = q.s > 0, lg = R ? p.legR : p.legL, kn = R ? p.kneeR : p.kneeL;
@@ -726,6 +766,7 @@ export function createView3D(canvas, opt = {}) {
     }
   };
   // 先読み: 表示を遅らせた分、バッファに「これから」のコマがある。tick E の出来事を調べて、E の少し前（LD_* tick 前）から動きを始める
+  const TK = { SLIDE_CL: 3.5, SLIDE_SP: 4.5, POKE_CL: 0.8, SIDE_SP: 2.5 }; // タックルの振り分け（近づく速さ m/s・寄せる速さ・並走の速さ m/s）
   const LA = 6, LD_KICK = 4, LD_TRAP = 4, LD_TACKLE = 5, LD_BUMP = 4;
   const fb = (t) => { const B = st.rp ? st.rp.fr : st.buf; for (let i = B.length - 1; i >= 0 && B[i].t >= t; i--) if (B[i].t === t) return B[i]; return null; }; // リプレイ中は記録（全コマある）から先読み
   const bfs = (E) => { // E の1つ前と E のボールの速さ。無ければ null
@@ -783,11 +824,16 @@ export function createView3D(canvas, opt = {}) {
     pose(k, type, 0.4); k.pose.s = side(k, o.F2.ball[0], o.F2.ball[1]); k.kick = 0; k.touch = 0;
     if (type !== 'trapF') k.rcv = { part: type === 'trapC' ? 'chest' : 'thigh', s: k.pose.s, t: (E - 0.5) * DT, until: (E + 10) * DT }; // 球を胸・ももへ運んでから落とす（rcvPoint・render/ballview.js）
   }
-  function lookTackle(E) { // 相手チームのボールになった → 近ければタックル
+  function lookTackle(E) { // 相手チームのボールになった → 近ければタックル。寄せる勢いで振り分ける（勢いよく詰めた: スライディング・並んで寄せた: 肩を入れる・それ以外: 足を出す）。奪われた側はよろめく（見た目だけ。tools/tacklescan.js で割合を確認）
     const F1 = fb(E - 1), F2 = fb(E); if (!F1 || !F2) return;
     const a = F2.own; let b = -1; for (let t = E - 1; t >= E - 3 && b < 0; t--) { const F = fb(t); if (F && F.own >= 0) b = F.own; }
-    if (a < 0 || b < 0 || (a < 11) === (b < 11) || pl[a].pose) return;
-    if ((F2.xy[2 * a] - F2.xy[2 * b]) ** 2 + (F2.xy[2 * a + 1] - F2.xy[2 * b + 1]) ** 2 < 1.8 * 1.8) pose(pl[a], 'tackle', 0.55);
+    if (a < 0 || b < 0 || (a < 11) === (b < 11) || (pl[a].pose && pl[a].pose.type !== 'bump')) return; // ぶつかりの途中なら、タックルの動きへ置き換える
+    const ax = F2.xy[2 * a], az = F2.xy[2 * a + 1], bx = F2.xy[2 * b], bz = F2.xy[2 * b + 1], d = Math.hypot(ax - bx, az - bz);
+    if (d >= 1.8) return;
+    const F0 = fb(E - 3) || F1, k = (F0 === F1 ? 1 : 3) * DT, sa = Math.hypot(ax - F0.xy[2 * a], az - F0.xy[2 * a + 1]) / k, sb = Math.hypot(bx - F0.xy[2 * b], bz - F0.xy[2 * b + 1]) / k, cl = (Math.hypot(F0.xy[2 * a] - F0.xy[2 * b], F0.xy[2 * a + 1] - F0.xy[2 * b + 1]) - d) / k; // 寄せる速さ・奪われる側の速さ・近づく速さ
+    const kind = a % 11 === 0 ? 'tackle' : cl >= TK.SLIDE_CL && sa >= TK.SLIDE_SP ? 'tackle' : cl < TK.POKE_CL && sb >= TK.SIDE_SP ? 'tkShoulder' : 'tkStand';
+    pose(pl[a], kind, kind === 'tackle' ? 0.55 : 0.5); pl[a].pose.s = side(pl[a], bx, bz);
+    if ((!pl[b].pose || pl[b].pose.type === 'bump') && !gone(pl[b])) { pose(pl[b], 'stagger', 0.6); pl[b].pose.s = side(pl[b], ax, az); pl[b].pose.pw = clamp(0.45 + cl / 7, 0.45, 1); } // 奪われた側: 当たりの強さに合わせて後ろへ反り、腕を広げて足を踏み換える
   }
   function lookBump(E) { // 体のぶつかり: 相手チームの外野手どうしが 0.75m 以内へ速く寄る → 当たる側へ体を預け、反動で離れる（エンジンの接触の記録は無いので、位置から見た目だけ）
     const F1 = fb(E - 1), F2 = fb(E); if (!F1 || !F2) return;
@@ -954,17 +1000,20 @@ export function createView3D(canvas, opt = {}) {
       if (e[1] === EV.GOAL) { // 得点の側は近くの味方が一緒に喜び、相手は落ち込む。観客席も揺れる
         st.cheer = 5;
         const scorer = !e[5] ? pl[e[3]] : null;
-        if (scorer) { pose(scorer, 'celebrate', 2.8); scorer.pose.scorer = true; }
-        const gp = e[3] >= 0 ? pl[e[3]] : { x: bx, z: bz }, mates = [], opp = [];
-        for (let i = 0; i < 22; i++) { if (pl[i] === scorer || gone(pl[i])) continue; const d = Math.hypot(pl[i].x - gp.x, pl[i].z - gp.z); ((i < 11 ? 0 : 1) === e[2] ? mates : opp).push([d, i]); }
+        if (scorer) { pose(scorer, 'celebrate', 2.8); scorer.pose.scorer = true; scorer.pose.kind = ['fist', 'both', 'wide'][(scorer.look.seed >>> 5) % 3]; } // 喜び方は選手ごとに決まった3種
+        const gp = e[3] >= 0 ? pl[e[3]] : { x: bx, z: bz }, mates = [], opp = [], turnTo = (p) => clamp(-wrap(Math.atan2(gp.z - p.z, gp.x - p.x) - p.h), -1, 1);
+        const asst = !e[5] && e[4] >= 0 && e[4] !== e[3] ? pl[e[4]] : null; // アシストした選手は、得点者を指す
+        if (asst && !gone(asst) && !asst.pose) { pose(asst, 'celebrate', 2.0); asst.pose.t = -.2; asst.pose.kind = 'assist'; asst.pose.turn = turnTo(asst); }
+        for (let i = 0; i < 22; i++) { if (pl[i] === scorer || pl[i] === asst || gone(pl[i])) continue; const d = Math.hypot(pl[i].x - gp.x, pl[i].z - gp.z); ((i < 11 ? 0 : 1) === e[2] ? mates : opp).push([d, i]); }
         mates.sort((a, b) => a[0] - b[0]);
         for (const [d, i] of mates.slice(0, 4)) if (d < 35 && !pl[i].pose) {
           const p = pl[i], seed = p.look.seed;
           pose(p, 'celebrate', 1.8 + (seed % 3) * .12);
           p.pose.t = -.34 - ((seed >>> 8) % 5) * .07;
-          p.pose.turn = clamp(-wrap(Math.atan2(gp.z - p.z, gp.x - p.x) - p.h), -1, 1);
+          p.pose.turn = turnTo(p);
+          p.pose.kind = d < 9 ? 'open' : (seed >>> 3) % 2 ? 'clap' : 'hop'; // 近い味方は抱き合いに向かい、離れた味方は拍手か小さく跳ぶ
         }
-        for (const [d, i] of opp) if (d < 32 && !pl[i].pose) pose(pl[i], 'sad', 2.4 + (pl[i].look.seed % 3) * .15);
+        for (const [d, i] of opp) if (d < 32 && !pl[i].pose) { pose(pl[i], 'sad', 2.4 + (pl[i].look.seed % 3) * .15); pl[i].pose.kind = i % 11 === 0 ? 'head' : ['hip', 'knees', 'head'][(pl[i].look.seed >>> 6) % 3]; } // 失点側: 手を腰・膝に手・頭を抱える
       }
       else if (e[1] === EV.SAVE && pl[e[3]].pose && pl[e[3]].pose.plan) { /* 飛びつきは SHOT で始まっている */ }
       else if (e[1] === EV.SAVE) { const F = fb(e[0]); pose(pl[e[3]], 'dive', 1.2, F ? { bx: F.ball[0], bz: F.ball[1] } : { bx, bz }); }

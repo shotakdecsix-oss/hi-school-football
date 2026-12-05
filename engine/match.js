@@ -42,8 +42,8 @@ import { buildZones, roleZones } from './zones.js';
 // 入力は createMatch で複製する（呼び出し側があとで書き換えても、この試合には影響しない）。試合の記録 = 最初の入力 + m.input.changes（指示変更が足されていく）。
 // teams[k].setp = { ck, fk, pk: キッカーの持ち場番号（1〜10。省略・0=自動）, ckStyle: 'auto'|'short'|'cross', fkStyle: 'auto'|'short'|'cross'|'shoot' }（v34。セットプレーの設定。省略 = 自動）
 // 種類 type の変更を、t の順（同じ t は入力の順）に並べる
-function sortedChanges(changes, type) {
-  return changes.filter((c) => c.type === type).map((c, n) => [c, n]).sort((a, b) => a[0].t - b[0].t || a[1] - b[1]).map((a) => a[0]);
+function sortedChanges(changes, type, type2 = type) {
+  return changes.filter((c) => c.type === type || c.type === type2).map((c, n) => [c, n]).sort((a, b) => a[0].t - b[0].t || a[1] - b[1]).map((a) => a[0]);
 }
 
 // 入力の複製（配列・数値配列・オブジェクト。あとから呼び出し側が書き換えても、復元で能力が変わったりしないように）
@@ -102,7 +102,9 @@ export function createMatch(inp) {
     cIn: new Float64Array(NP), cOut: new Float64Array(NP), cInH: new Float64Array(NP), cOutH: new Float64Array(NP), wTurn: new Float64Array(NP), tLag: new Float64Array(NP), sepK: new Float64Array(NP), rdK: new Float64Array(NP), mkL: new Float64Array(NP), ofL: new Float64Array(NP), wrkK: new Float64Array(NP), rScan: new Float64Array(NP), fov: new Float64Array(NP), // 認知: 視野の内側・外側の cos、向きを変える速さ、気づくまでの遅れ、気づきの上がる速さ、視野の半角（rad）（能力から決まる）
     fcx: new Float64Array(NP), fcy: new Float64Array(NP), aw: new Float64Array(NP), // 認知: 向きの cos/sin（毎tick作り直す）、判断のたびに作る見えている度合い（作業用）
     tac: [tacParams(input.teams[0].tactics), tacParams(input.teams[1].tactics)], // チーム指示から作った数値（engine/tactic.js）
-    changes: sortedChanges(input.changes, 'sub'), // 交代（t の順。入力から決まる値）
+    changes: sortedChanges(input.changes, 'sub', 'swap'), // 交代と入れ替え（E2。t の順。入力から決まる値。入れ替えは持ち場の2人が入れ替わるだけで交代の枠は使わない）
+    post: input.post === undefined ? 1 : input.post | 0, bh: new Int32Array(2), // ゴールの枠（ポスト・バー）の跳ね返り（v55 B8。入力 post: 0 で従来＝枠は無いものとして扱う、2 は測定用＝当たりを数えるだけ）・当たった数 [ポスト, バー]（計測用。状態ではない）
+    abx: new Array(NP).fill(null), // 役割を変えた・入れ替えたときの能力の差し替え（E2。null = 出場者の入力の能力。入力と記録から毎回決まる値）
     tchg: sortedChanges(input.changes, 'tac'), // 試合中の指示変更（t の順。入力から決まる値）
     pchg: sortedChanges(input.changes, 'instr'), // 試合中の個人指示の変更（t の順。入力から決まる値。状態は持たず、m.t とログの交代から毎回決まる）
     ichg: sortedChanges(input.changes, 'injsub'), // 負傷交代の手動の決定（v41。t の順。入力から決まる値）
@@ -118,39 +120,12 @@ export function createMatch(inp) {
   };
   for (let i = 0; i < NP; i++) F[F_STA + i] = 1; // 全員が万全で始まる
   for (let k = 0; k < 2; k++) {
-    const T = input.teams[k], form = formWithRoles(T.formation, T.roles); // 役割の選択（teams[k].roles。省略・標準のままなら陣形そのもの）
+    const T = input.teams[k];
     checkLink(T);
     initZones(m, k);
     m.spk.set(setpInput(T.setp), k * 5);
-    let sx = 0, deepest = -1;
-    for (let s = 0; s < 11; s++) {
-      const i = k * 11 + s;
-      m.team[i] = k; m.slot[i] = s; m.role[i] = form[s][2];
-      m.fd[i] = form[s][0]; m.fl[i] = form[s][1];
-      applyPlayerInput(m, i, T.players[s]);
-      if (s > 0) {
-        sx += -HL + form[s][0] * 2 * HL;
-        if (form[s][0] > deepest) { deepest = form[s][0]; m.kick[k] = s; } // キックオフで使う、最前線の選手
-      }
-    }
-    m.cx0[k] = sx / 10; // 外野手の持ち場の平均（動的な陣形の基準）
-    const back = [];
-    for (let s = 1; s < 11; s++) if (form[s][2] !== ROLE.C) back.push(s);
-    back.sort((a, b) => form[a][0] - form[b][0] || a - b);
-    back.forEach((s, r) => { m.rest[k * 11 + s] = r; });
-    for (let s = 1; s < 11; s++) { // 持ち場が近い3人を「隣」にする（近いほど強く影響し合う）
-      const i = k * 11 + s, xi = form[s][0] * 2 * HL, yi = form[s][1] * HW * 0.9;
-      let c0 = -1, c1 = -1, c2 = -1, d0 = 1e9, d1 = 1e9, d2 = 1e9;
-      for (let q = 1; q < 11; q++) {
-        if (q === s) continue;
-        const dx = form[q][0] * 2 * HL - xi, dy = form[q][1] * HW * 0.9 - yi, d = Math.sqrt(dx * dx + dy * dy);
-        if (d < d0) { c2 = c1; d2 = d1; c1 = c0; d1 = d0; c0 = q; d0 = d; }
-        else if (d < d1) { c2 = c1; d2 = d1; c1 = q; d1 = d; }
-        else if (d < d2) { c2 = q; d2 = d; }
-      }
-      const cs = [c0, c1, c2], ds = [d0, d1, d2];
-      for (let u = 0; u < 3; u++) { m.nb[i * 3 + u] = k * 11 + cs[u]; m.nw[i * 3 + u] = 1 / (1 + (ds[u] * ds[u]) / 196); }
-    }
+    setupForm(m, k, T.roles);
+    for (let s = 0; s < 11; s++) applyPlayerInput(m, k * 11 + s, T.players[s]);
   }
   m.pkOrder = pkOrder(m); // PK戦のキッカー順（出場者の能力から決まる値）
   N[I.SUBT] = N[I.SUBT + 1] = -1; N[I.PAUSET] = -1;
@@ -164,9 +139,45 @@ export function createMatch(inp) {
   N[I.HALF] = 1;
   for (const c of m.ichg) if (!(c.k === 0 || c.k === 1) || !Number.isInteger(c.slot) || c.slot < 0 || c.slot > 10 || !Number.isInteger(c.bench) || c.bench < 0) throw new Error('injsub は { t, k, slot, bench }: ' + JSON.stringify(c));
   for (const c of m.pchg) { if (!(c.k === 0 || c.k === 1) || !Number.isInteger(c.slot) || c.slot < 0 || c.slot > 10) throw new Error('instr は { t, k, slot, instr }: ' + JSON.stringify(c)); instrInput(c.instr); }
+  for (const c of m.changes) if (c.type === 'swap') swapCheck(c);
   m.zchg = sortedChanges(input.changes, 'zones').map((c) => zoneChange(m, c)); // 領域の表の変更（不正な入力はここで例外）
   placeKickoff(m, 0);
   return m;
+}
+
+// 陣形と役割から決まる値（クラス・持ち場・攻撃中に後ろへ残す順・隣・キックオフで使う選手・外野手の持ち場の平均）をチーム k に作る（E2: 試合中の役割の変更でも呼ぶので、入力と changes から毎回決まる値だけを作る）。
+// roles は teams[k].roles と同じ形（省略・標準のままなら陣形そのもの）。
+function setupForm(m, k, roles) {
+  const T = m.input.teams[k], form = formWithRoles(T.formation, roles); // 役割の選択（teams[k].roles。省略・標準のままなら陣形そのもの）
+  let sx = 0, deepest = -1;
+  for (let s = 0; s < 11; s++) {
+    const i = k * 11 + s;
+    m.team[i] = k; m.slot[i] = s; m.role[i] = form[s][2];
+    m.fd[i] = form[s][0]; m.fl[i] = form[s][1];
+    m.rest[i] = -1;
+    if (s > 0) {
+      sx += -HL + form[s][0] * 2 * HL;
+      if (form[s][0] > deepest) { deepest = form[s][0]; m.kick[k] = s; } // キックオフで使う、最前線の選手
+    }
+  }
+  m.cx0[k] = sx / 10; // 外野手の持ち場の平均（動的な陣形の基準）
+  const back = [];
+  for (let s = 1; s < 11; s++) if (form[s][2] !== ROLE.C) back.push(s);
+  back.sort((a, b) => form[a][0] - form[b][0] || a - b);
+  back.forEach((s, r) => { m.rest[k * 11 + s] = r; });
+  for (let s = 1; s < 11; s++) { // 持ち場が近い3人を「隣」にする（近いほど強く影響し合う）
+    const i = k * 11 + s, xi = form[s][0] * 2 * HL, yi = form[s][1] * HW * 0.9;
+    let c0 = -1, c1 = -1, c2 = -1, d0 = 1e9, d1 = 1e9, d2 = 1e9;
+    for (let q = 1; q < 11; q++) {
+      if (q === s) continue;
+      const dx = form[q][0] * 2 * HL - xi, dy = form[q][1] * HW * 0.9 - yi, d = Math.sqrt(dx * dx + dy * dy);
+      if (d < d0) { c2 = c1; d2 = d1; c1 = c0; d1 = d0; c0 = q; d0 = d; }
+      else if (d < d1) { c2 = c1; d2 = d1; c1 = q; d1 = d; }
+      else if (d < d2) { c2 = q; d2 = d; }
+    }
+    const cs = [c0, c1, c2], ds = [d0, d1, d2];
+    for (let u = 0; u < 3; u++) { m.nb[i * 3 + u] = k * 11 + cs[u]; m.nw[i * 3 + u] = 1 / (1 + (ds[u] * ds[u]) / 196); }
+  }
 }
 
 // 領域の表（v21・v34）を、入力の最初の状態にする。試合中の表の変更（v39 の changes type:'zones'）は、このあと applyZones が重ねる
@@ -177,6 +188,7 @@ function initZones(m, k) {
   if (T.zones10 && m.zn[k]) for (const key of Object.keys(T.zones10)) { // 1人退場（持ち場 key の選手）のときの領域の表（teams[k].zones10 = { '5': {att, def}, ... }。形は zones と同じ。退場者の行は使われない）
     const r = Number(key);
     if (!Number.isInteger(r) || r < 1 || r > 10) throw new Error('zones10 のキーは退場する持ち場番号（1〜10）: ' + key);
+    if (T.zones10[key] && T.zones10[key].roles !== undefined) formWithRoles(T.formation, T.zones10[key].roles); // 退場したときの役割（E2。不正は例外）
     m.zn10[k][1 << r] = buildZones(T.formation, T.zones10[key]);
   }
 }
@@ -187,10 +199,25 @@ function initZones(m, k) {
 function zoneChange(m, c) {
   if (!c || (c.k !== 0 && c.k !== 1)) throw new Error('zones の変更の k は 0 か 1');
   if (c.gone !== undefined && (!Number.isInteger(c.gone) || c.gone < 0 || c.gone > 10)) throw new Error('zones の変更の gone は 0（11人のとき）〜10（退場した持ち場番号）');
-  return { t: c.t, k: c.k, gone: c.gone | 0, tab: buildZones(m.input.teams[c.k].formation, c.zones) }; // 不正な表は buildZones が例外にする
+  const f = m.input.teams[c.k].formation;
+  let roles, abs;
+  if (c.roles !== undefined && c.roles !== null) { formWithRoles(f, c.roles); roles = cloneInput(c.roles); } // 役割（変更後の全体 { スロット: 役割 }。省略 = そのまま）。不正は例外
+  if (c.abs !== undefined && c.abs !== null) { // 新しい役割での能力 { スロット: [能力…] }（その枠の出場者の能力を替える）
+    abs = {};
+    for (const key of Object.keys(c.abs)) {
+      const q = Number(key), a = c.abs[key];
+      if (!Number.isInteger(q) || q < 1 || q > 10 || String(q) !== key || !Array.isArray(a) || a.length !== NAB) throw new Error('abs は { スロット番号(1〜10): 能力の配列(' + NAB + '個) }');
+      abs[q] = Array.from(a);
+    }
+  }
+  const tab = c.zones === undefined && roles !== undefined ? buildZones(f, roleZones(f, null, roles) || undefined) : buildZones(f, c.zones); // 表を省いて役割だけのときは、標準の表＋役割の差分（不正な表は buildZones が例外にする）
+  return { t: c.t, k: c.k, gone: c.gone | 0, tab, roles, abs };
 }
-export function setZones(m, k, zones, gone = 0) {
-  const ch = { t: m.t, k, type: 'zones', zones: cloneInput(zones), gone };
+export function setZones(m, k, zones, gone = 0, opt = null) { // opt = { roles, abs }（E2。試合中の役割の変更。zones を省く（undefined）と役割の差分の表）
+  const ch = { t: m.t, k, type: 'zones', gone };
+  if (zones !== undefined) ch.zones = cloneInput(zones);
+  if (opt && opt.roles !== undefined) ch.roles = cloneInput(opt.roles);
+  if (opt && opt.abs !== undefined) ch.abs = cloneInput(opt.abs);
   const z = zoneChange(m, ch);
   m.input.changes.push(ch);
   let p = m.N[I.ZCHI];
@@ -202,17 +229,32 @@ function applyZones(m) {
   const { N, zchg } = m;
   while (N[I.ZCHI] < zchg.length && zchg[N[I.ZCHI]].t <= m.t) {
     const c = zchg[N[I.ZCHI]++];
+    if (c.roles !== undefined) setupForm(m, c.k, c.roles); // 役割を替える（クラス・持ち場・隣など）。領域の表を使わない試合（input.zones = 0）でも効く
+    if (c.abs) for (const key of Object.keys(c.abs)) putAbx(m, c.k * 11 + Number(key), c.abs[key]);
     if (!m.zn[c.k]) continue; // 領域の表を使わない試合（input.zones = 0）では効かない
     if (c.gone) m.zn10[c.k][1 << c.gone] = c.tab; else m.zn[c.k] = c.tab;
     m.zc[c.k].clear();
   }
 }
-function refreshZones(m) {
-  for (let k = 0; k < 2; k++) initZones(m, k);
-  const n = m.N[I.ZCHI]; m.N[I.ZCHI] = 0;
-  while (m.N[I.ZCHI] < n) { const c = m.zchg[m.N[I.ZCHI]++]; if (!m.zn[c.k]) continue; if (c.gone) m.zn10[c.k][1 << c.gone] = c.tab; else m.zn[c.k] = c.tab; }
+// 1人目の退場（持ち場 slot）のとき、入力 zones10[slot].roles があればその役割にする（E2）。表（zones10）と同じ「退場したとき」の入力で、試合中の編集（zones の変更）はこのあとに重なる
+function redRoles(m, k, slot) {
+  const z = (m.input.teams[k].zones10 || {})[slot];
+  if (z && z.roles !== undefined) setupForm(m, k, z.roles);
 }
-
+function refreshZones(m) {
+  for (let k = 0; k < 2; k++) { initZones(m, k); setupForm(m, k, m.input.teams[k].roles); }
+  const n = m.N[I.ZCHI]; m.N[I.ZCHI] = 0;
+  const reds = m.log.filter((e) => e[1] === EV.CARD && e[4] >= 2), cnt = [0, 0]; // 退場の記録（同じ tick では領域の表の変更が先）
+  let r = 0;
+  const redTo = (t) => { while (r < reds.length && reds[r][0] < t) { const e = reds[r++]; if (++cnt[e[2]] === 1) redRoles(m, e[2], e[3] % 11); } };
+  while (m.N[I.ZCHI] < n) {
+    const c = m.zchg[m.N[I.ZCHI]++]; redTo(c.t); // c.t より前の退場を先に
+    if (c.roles !== undefined) setupForm(m, c.k, c.roles);
+    if (!m.zn[c.k]) continue;
+    if (c.gone) m.zn10[c.k][1 << c.gone] = c.tab; else m.zn[c.k] = c.tab;
+  } // 能力（abs）は refreshOccupants が作り直す
+  redTo(Infinity);
+}
 // チーム k の指示を、いまの tick から tactics に替える。入力（m.input.changes）に記録するので、記録を最初の入力と合わせれば再現できる。
 // 同じ tick の指示変更は、足した順に効く。
 export function setTactics(m, k, tactics) {
@@ -263,7 +305,7 @@ function setPlayerAb(m, i, ab, fam = 1) {
 // 選手1人の入力（能力・戦術浸透・特性・個人指示）を作業用の値にする。出場者が替わるたびに呼ぶ（v38）
 // players[s].traits = [特性id…]（data/traits.js。0〜4個）／.instr = { stay: 残る-1〜上がる+1, shoot: パス優先-1〜シュート優先+1, free: 位置を守る-1〜自由+1, mark: 相手の持ち場番号 1〜10（0・省略 = 指定なし） }
 function applyPlayerInput(m, i, pl) {
-  setPlayerAb(m, i, pl.ab, famOf(pl));
+  setPlayerAb(m, i, m.abx[i] || pl.ab, famOf(pl)); // abx: 試合中に役割を変えた・入れ替えた枠の能力（E2。無ければ出場者の入力のまま）
   let bits = 0;
   if (pl.traits !== undefined) {
     if (!Array.isArray(pl.traits) || pl.traits.length > MAX_TRAITS) throw new Error('traits は 特性id の配列（最大 ' + MAX_TRAITS + ' 個）');
@@ -310,7 +352,7 @@ function applyInstr(m) {
 function refreshInstr(m) {
   if (!m.pchg.length) return;
   const last = new Int32Array(NP).fill(-1);
-  for (const e of m.log) if (e[1] === EV.SUB && e[5]) last[e[2] * 11 + e[3]] = e[0];
+  for (const e of m.log) { if (e[1] === EV.SUB && e[5]) last[e[2] * 11 + e[3]] = e[0]; else if (e[1] === EV.SWAP && e[5]) last[e[2] * 11 + e[3]] = last[e[2] * 11 + e[4]] = e[0]; } // 交代・入れ替えで立つ選手が替わると、個人指示はその選手の入力に戻る
   for (const c of m.pchg) { const i = c.k * 11 + c.slot; if (c.t <= m.t && c.t > last[i]) putInstr(m, i, c.instr); }
 }
 
@@ -327,7 +369,7 @@ function buildLinks(m) {
     const T = m.input.teams[k];
     if (!T.link || !T.link.length) continue;
     const idx = new Map();
-    for (let s = 0; s < 11; s++) { const i = k * 11 + s, occ = m.N[I.OCC + i]; idx.set((occ < 0 ? T.players[s] : T.bench[occ]).id, i); }
+    for (let s = 0; s < 11; s++) { const i = k * 11 + s, occ = m.N[I.OCC + i]; idx.set(occPlayer(T, s, occ).id, i); }
     for (const e of T.link) {
       const a = idx.get(e[0]), b = idx.get(e[1]);
       if (a === undefined || b === undefined || a === b) continue;
@@ -343,13 +385,39 @@ function checkLink(T) {
   for (const e of T.link) if (!Array.isArray(e) || e.length !== 3 || !ids.has(e[0]) || !ids.has(e[1]) || e[0] === e[1] || !(e[2] >= -1 && e[2] <= 1)) throw new Error('link の要素は [players・bench の id, 別の id, -1〜+1]: ' + JSON.stringify(e));
 }
 
+// 枠 i の能力を ab に替える（試合中の役割の変更・入れ替え。E2）。個人指示は出場者の入力で上書きされないよう、そのまま残す
+function putAbx(m, i, ab) {
+  m.abx[i] = ab;
+  const T = m.input.teams[m.team[i]], occ = m.N[I.OCC + i], keep = m.ins.slice(i * 4, i * 4 + 4);
+  applyPlayerInput(m, i, occPlayer(T, m.slot[i], occ));
+  m.ins.set(keep, i * 4);
+}
+// 出場者の入力（OCC: -1 = 自分の持ち場の先発・0以上 = 控え・-2 以下 = 別の持ち場の先発 j（-2-j。入れ替えのあと。E2））
+function occPlayer(T, s, occ) { return occ >= 0 ? T.bench[occ] : T.players[occ === -1 ? s : -2 - occ]; }
+const occStarter = (occ, s) => occ >= 0 ? -1 : occ === -1 ? s : -2 - occ; // 先発の持ち場番号（控えは -1）
+const occOf = (j, s) => j === s ? -1 : -2 - j; // 持ち場 s に立つ先発 j の符号
+// 復元のあとに、能力の差し替え（abx）を作り直す。差し替えは「zones の変更の abs」と「入れ替えの ab」で入り、その枠の次の交代・入れ替えで消える。
+// 出来事の順（同じ tick では zones の変更が先）に重ねる。変更の数は m.zchg の ZCHI 未満・m.changes の SUBI 未満（記録の SUB・SWAP と1対1）
+function rebuildAbx(m) {
+  m.abx.fill(null);
+  const ev = [];
+  for (let u = 0; u < m.N[I.ZCHI]; u++) { const c = m.zchg[u]; if (c.abs) for (const key of Object.keys(c.abs)) ev.push([c.t, 0, c.k * 11 + Number(key), c.abs[key]]); }
+  let sw = 0; const swaps = []; for (let u = 0; u < m.N[I.SUBI]; u++) if (m.changes[u].type === 'swap') swaps.push(m.changes[u]);
+  for (const e of m.log) {
+    if (e[1] === EV.SUB && e[5]) ev.push([e[0], 1, e[2] * 11 + e[3], null]);
+    else if (e[1] === EV.SWAP) { const c = swaps[sw++]; if (e[5]) { const ab = c.ab || []; ev.push([e[0], 1, e[2] * 11 + e[3], ab[0] ? Array.from(ab[0]) : null], [e[0], 1, e[2] * 11 + e[4], ab[1] ? Array.from(ab[1]) : null]); } }
+  }
+  ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]); // 安定ソート（同じ時刻・同じ種類は入れた順）
+  for (const e of ev) m.abx[e[2]] = e[3];
+}
+
 // 状態 N の出場者（OCC）に合わせて、能力などの入力から決まる値を作り直す（復元のあとに必要）
 function refreshOccupants(m) {
   const T = m.input.teams;
+  rebuildAbx(m);
   for (let i = 0; i < NP; i++) {
     const occ = m.N[I.OCC + i], k = m.team[i], s = m.slot[i];
-    const pl = occ < 0 ? T[k].players[s] : T[k].bench[occ];
-    applyPlayerInput(m, i, pl);
+    applyPlayerInput(m, i, occPlayer(T[k], s, occ));
   }
   buildLinks(m);
   m.pkOrder = pkOrder(m);
@@ -361,6 +429,7 @@ function applySubs(m, brk) {
   const { N, changes, rules } = m, inEt = N[I.HALF] >= 3;
   while (N[I.SUBI] < changes.length && changes[N[I.SUBI]].t <= m.t) {
     const ch = changes[N[I.SUBI]++], k = ch.k, s = ch.slot, b = ch.bench, bench = (m.input.teams[k] || {}).bench;
+    if (ch.type === 'swap') { m.log.push([m.t, EV.SWAP, k, ch.a, ch.b, swapPlayers(m, k, ch.a, ch.b, ch.ab) ? 1 : 0]); continue; } // 入れ替え（E2）: 交代の枠・機会は使わない
     let ok = 0;
     if ((k === 0 || k === 1) && bench && b >= 0 && b < bench.length && s >= 0 && s < 11 && !((N[I.BUSED + k] >> b) & 1) && N[I.CARD + k * 11 + s] !== 2) { // 退場した選手の席には入れない（v31）
       const newOcc = !brk && N[I.SUBT + k] !== N[I.PAUSET];
@@ -375,11 +444,50 @@ function applySubs(m, brk) {
   }
 }
 
+// 入れ替え（E2。changes の { t, k, type:'swap', a, b, ab? }。a・b は持ち場番号 1〜10）。持ち場（役割・領域・指示）はそのままで、立っている選手だけが入れ替わる。
+// 中断（交代と同じ機会）に行う。できないとき（GK・同じ持ち場・退場者・離脱の怪我・倒れている）は 0 を返して何も変えない。
+// 選手に付く状態（位置・速度・向き・気づき・体力・警告・怪我・倒れ・触れない待ち・視野の記憶）は選手について行く。入れ替わった2人は、いまの場所から新しい持ち場へ歩いて向かう。
+// ab = [新しく a に立つ選手の能力, 新しく b に立つ選手の能力]（新しい役割での能力。省略 = その選手の入力のまま）
+function swapPlayers(m, k, a, b, ab) {
+  const { N, F } = m, ia = k * 11 + a, ib = k * 11 + b;
+  if (!(a >= 1 && a <= 10 && b >= 1 && b <= 10 && a !== b)) return false;
+  for (const i of [ia, ib]) if (N[I.CARD + i] === 2 || (N[I.HURT + i] & 3) >= 2 || N[I.DOWN + i] > m.t) return false;
+  const T = m.input.teams[k], oa = N[I.OCC + ia], ob = N[I.OCC + ib], sa = occStarter(oa, a), sb = occStarter(ob, b);
+  N[I.OCC + ia] = ob >= 0 ? ob : occOf(sb, a); N[I.OCC + ib] = oa >= 0 ? oa : occOf(sa, b);
+  const fs = [F_PX, F_PY, F_VX, F_VY, F_STA]; if (m.pOn) fs.push(F_FACE, F_SCN);
+  for (const o of fs) { const x = F[o + ia]; F[o + ia] = F[o + ib]; F[o + ib] = x; }
+  for (const o of [I.CARD, I.HURT, I.DOWN, N_CD]) { const x = N[o + ia]; N[o + ia] = N[o + ib]; N[o + ib] = x; }
+  const sw = (v) => v === ia ? ib : v === ib ? ia : v; // 人を指す値の付け替え
+  N[I.LAST] = sw(N[I.LAST]); N[I.OWN] = sw(N[I.OWN]); N[I.RECV] = sw(N[I.RECV]); N[I.TAKER] = sw(N[I.TAKER]);
+  for (let q = 0; q < 2; q++) { N[I.T1 + q] = sw(N[I.T1 + q]); N[I.T2 + q] = sw(N[I.T2 + q]); }
+  if (m.pOn) { // 味方を最後に見た tick の記憶（行・列とも）
+    for (let j = 0; j < NP; j++) { let o = N_LS + ia * NP + j, p = N_LS + ib * NP + j, x = N[o]; N[o] = N[p]; N[p] = x; }
+    for (let j = 0; j < NP; j++) { let o = N_LS + j * NP + ia, p = N_LS + j * NP + ib, x = N[o]; N[o] = N[p]; N[p] = x; }
+  }
+  m.abx[ia] = ab && ab[0] ? Array.from(ab[0]) : null; m.abx[ib] = ab && ab[1] ? Array.from(ab[1]) : null;
+  applyPlayerInput(m, ia, occPlayer(T, a, N[I.OCC + ia])); applyPlayerInput(m, ib, occPlayer(T, b, N[I.OCC + ib]));
+  buildLinks(m); m.pkOrder = pkOrder(m);
+  return true;
+}
+// 入れ替えの予約（試合中）。入力（m.input.changes）に記録する。実行は次の中断。ab は swapPlayers を見る
+export function setSwap(m, k, a, b, ab) {
+  const ch = { t: m.t, k, type: 'swap', a, b };
+  if (ab !== undefined && ab !== null) ch.ab = cloneInput(ab);
+  swapCheck(ch);
+  m.input.changes.push(ch);
+  let p = 0; while (p < m.changes.length && m.changes[p].t <= m.t) p++; // 入力の順で並べ直したときと同じ位置（同じ t の最後）
+  m.changes.splice(p, 0, ch);
+}
+function swapCheck(c) {
+  if (!(c.k === 0 || c.k === 1) || !Number.isInteger(c.a) || !Number.isInteger(c.b) || c.a < 0 || c.a > 10 || c.b < 0 || c.b > 10 || c.a === c.b) throw new Error('swap は { t, k, a, b }（持ち場 0〜10・a ≠ b）: ' + JSON.stringify(c));
+  if (c.ab !== undefined && c.ab !== null && (!Array.isArray(c.ab) || c.ab.length !== 2 || c.ab.some((x) => x !== null && (!Array.isArray(x) || x.length !== NAB)))) throw new Error('swap の ab は [能力の配列 または null, 同] （' + NAB + '個）');
+}
+
 // 控え b を、チーム k の持ち場 s に入れる。入った選手は警告なし・万全・怪我なし（出場者が替わると、能力・特性・組の値も替わる）
 function putSub(m, k, s, b) {
   const N = m.N, i = k * 11 + s;
   N[I.BUSED + k] |= 1 << b; N[I.OCC + i] = b; N[I.CARD + i] = 0; N[I.HURT + i] = 0; N[I.DOWN + i] = 0;
-  m.F[F_STA + i] = 1;
+  m.F[F_STA + i] = 1; m.abx[i] = null;
   applyPlayerInput(m, i, m.input.teams[k].bench[b]);
   buildLinks(m);
 }
@@ -401,7 +509,7 @@ function benchFits(m, k, s, b) {
 function pickInjSub(m, k, s) {
   const N = m.N, T = m.input.teams[k], bench = T.bench, inEt = N[I.HALF] >= 3;
   if (!bench || N[I.SUBN + k] >= m.rules.subs + (inEt ? 1 : 0)) return -1;
-  const occ = N[I.OCC + k * 11 + s], cur = (occ < 0 ? T.players[s] : bench[occ]).ab;
+  const occ = N[I.OCC + k * 11 + s], cur = occPlayer(T, s, occ).ab;
   let best = -1, bs = 1e18;
   for (let b = 0; b < bench.length; b++) {
     if (!benchFits(m, k, s, b)) continue;
@@ -612,6 +720,7 @@ function giveCard(m, j, o, kj, pk) {
   N[I.CARD + j] = type === 1 ? 1 : 2;
   N[I.ST + kj * ST_N + (type === 1 ? ST.YEL : ST.RED)]++;
   m.log.push([m.t, EV.CARD, kj, j, type]);
+  if (type >= 2) { let ng = 0; for (let q = 0; q < 11; q++) if (N[I.CARD + kj * 11 + q] === 2) ng++; if (ng === 1) redRoles(m, kj, j % 11); } // 1人目の退場: 入力 zones10 の役割（E2）
 }
 
 // 退場した選手は、攻める向きのずっと先（相手ゴールの後ろ・タッチラインの外）に置いておく（相手の最終ライン・距離の計算に入らない。位置は毎tick作り直す＝状態ではない）
@@ -715,7 +824,7 @@ export function stepMatch(m) {
   if (ph === PHASE.LIVE) {
     let ev;
     if (N[I.OWN] >= 0) ev = carryBall(m);
-    else { F[F_B + 6] = F[F_B]; F[F_B + 7] = F[F_B + 1]; ev = stepBall(F, F_B, DT); }
+    else { F[F_B + 6] = F[F_B]; F[F_B + 7] = F[F_B + 1]; ev = stepBall(F, F_B, DT, false, m.post, m.bh); }
     if (ev !== BALL_EV.NONE) onBallEvent(m, ev); else { touches(m); if (N[I.OFFP]) callOffside(m); else if (N[I.FOULP]) callFoul(m); }
     for (let i = 0; i < NP; i++) {
       if (N[N_CD + i] > 0) N[N_CD + i]--;

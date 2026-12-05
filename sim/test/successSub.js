@@ -9,6 +9,9 @@ import { SUB_EVAL, SUB_MATCH_MIN, ROLES } from '../success/consts.js';
 import { HERO_ID } from '../success/player.js';
 import { ENGINE_VERSION } from '../../engine/consts.js';
 import { seedWhere } from './seedSearch.js';
+import { selectLineup } from '../success/lineup.js';
+import { matchDay } from '../success/week.js';
+import { squad as squadOf } from '../success/fixture.js';
 
 let passed = 0;
 async function test(name, fn) { await fn(); console.log(`OK successSub: ${name}`); passed++; }
@@ -124,5 +127,40 @@ await test('1週で簡易モデルと実エンジンの本数: メンバー外�
   assert.ok(out.sub.score.every(Number.isInteger) && out.sub.hero.min > 0);
   ok(out.state);
   console.log(`  サブ組1本＋簡易の1週 ${ms}ms`);
+});
+// 負傷者が重なって、サブ組の先発（GK1＋外野手10）を組めないとき: 例外にせず試合なし・進行は止まらない（Y5 の不具合）。
+// 状態を直接作る（特定のシードで負傷が起きることに頼らない）。残り14人のうち、GK 2人は健康・外野手は健康 keep 人だけにする。
+function hurtRest(s, p, keep) {
+  const t = structuredClone(s), used = new Set(p.lineups[0].starters.map((x) => x.id));
+  let left = keep;
+  for (const x of squadOf(t)) {
+    if (used.has(x.id) || x.id === HERO_ID || x.play.mainPosition === 'GK') continue;
+    if (left > 0) left--; else x.play.cond.injury = { kind: 'strain', until: 9999 };
+  }
+  return t;
+}
+await test('サブ組の試合: 負傷で外野手が10人に足りない（GK が2人いて健康な人数は11以上）でも例外にせず、試合なしで週が進む', () => {
+  const seed = seedFor('out', 'young'), s = joined(seed, 'young'), p = prepareMatch(s), m = runMatch(p);
+  const day = matchDay(s);
+  // 外野手の健康が 9 人（主人公を含む）。GK は残り全員が健康
+  const t9 = hurtRest(s, p, 8), rest9 = squadOf(t9).filter((x) => !p.lineups[0].starters.some((y) => y.id === x.id));
+  const healthy = rest9.filter((x) => x.play.cond.injury === null || x.play.cond.injury === undefined);
+  const gks = healthy.filter((x) => x.play.mainPosition === 'GK').length;
+  // 前提: 旧条件（健康 ≥11 かつ GK あり）なら通ってしまう形で、selectLineup は落ちる（不具合の再現）
+  if (gks >= 2) {
+    assert.ok(healthy.length >= 11);
+    assert.throws(() => selectLineup(rest9, t9.manager.style, { day, forceStart: HERO_ID }));
+  }
+  assert.equal(prepareSubMatch(t9, p, m), null);
+  const out = advanceWeek(t9, m, undefined); // 試合なしで進む
+  assert.equal(out.state.round, t9.round + 1);
+  ok(out.state);
+  // 外野手の健康が 10 人なら組める
+  const t10 = hurtRest(s, p, 9), sp = prepareSubMatch(t10, p, m);
+  assert.ok(sp && sp.lineups[0].starters.length === 11);
+  // GK が全員負傷なら試合なし
+  const noGk = structuredClone(s);
+  for (const x of squadOf(noGk)) if (x.play.mainPosition === 'GK' && x.id !== HERO_ID && !p.lineups[0].starters.some((y) => y.id === x.id)) x.play.cond.injury = { kind: 'strain', until: 9999 };
+  assert.ok(prepareSubMatch(noGk, p, m) === null || squadOf(noGk).some((x) => x.play.mainPosition === 'GK' && !p.lineups[0].starters.some((y) => y.id === x.id) && !x.play.cond.injury));
 });
 console.log(`successSub: ${passed} 件通過`);

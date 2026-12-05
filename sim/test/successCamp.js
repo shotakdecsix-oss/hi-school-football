@@ -150,6 +150,16 @@ await test('最終週の練習試合: 最終週・重点ありだけ組む・怪
   assert.equal(prepareCampMatch(noFocus), null);
   const hurt = structuredClone(last); hurt.hero.play.cond.injury = { kind: 'strain', until: 99 };
   assert.ok(injured(hurt.hero, 19) && prepareCampMatch(hurt) === null);
+  // 負傷者が重なって先発（GK1＋外野手10）を組めないときは、例外にせず練習試合なし（Y5）。状態を直接作る
+  const gkOf = (x) => x.play.mainPosition === 'GK', hurtOut = (st, keep) => {
+    const t = structuredClone(st); let left = keep;
+    for (const x of [...t.club.players, t.hero]) if (!gkOf(x) && x.id !== HERO_ID) { if (left > 0) left--; else x.play.cond.injury = { kind: 'strain', until: 9999 }; }
+    return t;
+  };
+  const few = hurtOut(last, 9); // 外野手の健康は 主人公＋9 = 10人
+  assert.ok(prepareCampMatch(few) && prepareCampMatch(few).lineups[0].starters.length === 11);
+  const short = hurtOut(last, 8); // 9人: GK が複数いれば健康な人数は 11 以上でも、先発は組めない
+  assert.equal(prepareCampMatch(short), null);
   // 評価の式
   assert.deepEqual([9, 8, 7.5, 7, 6.5, 6, 5.5, null].map((r) => campEval(50, 45, r).gain), [3, 3, 2, 2, 1, 1, 0, 0]);
   assert.deepEqual(CAMP_MATCH_EVAL.map(([, n]) => n), [3, 2, 1]);

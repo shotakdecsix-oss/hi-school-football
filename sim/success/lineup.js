@@ -14,6 +14,11 @@ export function createScorer(players) {
   return (p, pos) => roleAbilityAverage(p.play.ab, pos) * positionFactor(p, pos) * formFactor(p.play.cond.form) + evals.get(p.id) * EVAL_K -
     Math.max(0, p.play.cond.fatigue - REST_FROM) * REST_K;
 }
+// 健康な選手だけで 11人（GK1＋外野手10）の先発を組めるか。足りないまま selectLineup に渡すと例外になるので、組む前に見る（サブ組の試合・キャンプの練習試合）。
+export function canLineup(players, day) {
+  const healthy = players.filter((p) => !injured(p, day));
+  return healthy.some((p) => p.play.mainPosition === 'GK') && healthy.filter((p) => p.play.mainPosition !== 'GK').length >= 10;
+}
 // 戻り値: starters[枠0〜10]・bench（先頭は控えGK）。forceBench の選手はメンバー外にしない。
 // forceStart の選手は必ず先発にする（怪我で離脱中なら対象外）。
 // day を渡すと、その日に怪我で離脱中の選手は選ばない（健康な GK がいないときだけ、離脱中の GK を使う）。

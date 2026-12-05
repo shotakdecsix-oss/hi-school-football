@@ -9,7 +9,7 @@ import { practiced, finishCampWeek, finishWeek, matchDay, campGroup, heroAge } f
 import { runMatch } from './match.js';
 import { createTeammates } from './club.js';
 import { squad, ownIndex } from './fixture.js';
-import { selectLineup } from './lineup.js';
+import { selectLineup, canLineup } from './lineup.js';
 import { matchInput, inputTeam } from './matchInput.js';
 import { matchRequest } from './request.js';
 import { campEval } from './rating.js';
@@ -75,8 +75,8 @@ export function prepareCampMatch(state, { instr } = {}) {
   if (state.phase !== 'camp' || state.camp.week !== CAMP_WEEKS - 1 || !state.camp.focus) return null;
   const week = practiced(state), day = matchDay(state), hero = week.hero;
   if (injured(hero, day)) return null;
-  const own = squad(week), healthy = own.filter((p) => !injured(p, day));
-  if (healthy.length < 11 || !healthy.some((p) => p.play.mainPosition === 'GK')) return null;
+  const own = squad(week);
+  if (!canLineup(own, day)) return null; // 負傷者が重なって先発を組めないときは、練習試合なし（進行は止めない）
   const lineup = selectLineup(own, state.manager.style, { day, forceStart: HERO_ID });
   const choices = state.league.clubs.map((_, i) => i).filter((i) => i !== ownIndex(state));
   const index = choices[rand(state.seed, P.subOpp, `${state.season}:camp`, 0, 0, choices.length - 1)], club = state.league.clubs[index];

@@ -18,7 +18,8 @@ export const CAMP_FOCUS = ['body', 'tech', 'trait']; // 重点（段階2の Y4 �
 export const CONTRACT_YEARS = { main: 3, rotation: 2, young: 2 }, CONTRACT_RENEW = 2;
 export const DISMISS = { eval: 35, minShare: 0.1, gap: 10, seasons: 2 };
 // 引退: 33歳から 年12%ずつ＋段階の目安を下回る分×4%（最大+30）＋離脱60日以上で+10%。上限90%・38歳で必ず
-export const RETIRE = { from: 33, perYear: 12, abilityK: 4, abilityMax: 30, absentDays: 60, absentAdd: 10, force: 38, cap: 90 };
+// Y5調整（2026-12-05 SHO）: 戻すときは RETIRE.perYear=12・BREAK.rate=0.3・GROWTH.mult=1.65（調整前。docs/log/2026-12-05_Claude-success_Y5調整.md に前後の表）
+export const RETIRE = { from: 33, perYear: 9, abilityK: 4, abilityMax: 30, absentDays: 60, absentAdd: 10, force: 38, cap: 90 };
 // 昇降格: 上のリーグの下位 count ↔ 下のリーグの上位 count（J1↔J2=3・J2↔J3=2）
 export const PROMOTION = [{ upper: TIER.J1, lower: TIER.J2, count: 3 }, { upper: TIER.J2, lower: TIER.J3, count: 2 }];
 export const WORLD_PULL = 0.3, WORLD_NOISE = 3; // 他クラブの強さの翌年: 段階の中心へ戻る割合・ノイズ幅
@@ -44,7 +45,7 @@ export const CAMP_TRAIT_GAUGE = 3;
 export const BODY_ABILITIES = ['SPD', 'ACC', 'AGI', 'STM', 'STR', 'JMP', 'BAL'], TECH_ABILITIES = ['PAS', 'LNG', 'TRP', 'DRI', 'SHT', 'CRS', 'HED', 'TCK', 'MRK', 'SET'];
 // 飛躍の抽選（最終日）。確率(%) = base + 年齢(≤youngAge)+遅咲き+伸びしろ(潜在−総合力 ≥ gap)+努力(work ≥ workMin) − 疲労60以上か怪我中。0〜cap
 // 飛躍: 重点の能力ごとに 伸びしろ（その能力の上限 − 現在）の rate を min〜max 伸ばす（上限は超えない）。不発: 重点の能力ごとに +miss
-export const BREAK = { base: 15, young: 10, youngAge: 21, late: 10, gap: 10, gapAdd: 10, work: 5, workMin: 60, tired: -10, tiredFatigue: 60, cap: 50, rate: 0.3, min: 3, max: 8, miss: 1 };
+export const BREAK = { base: 15, young: 10, youngAge: 21, late: 10, gap: 10, gapAdd: 10, work: 5, workMin: 60, tired: -10, tiredFatigue: 60, cap: 50, rate: 0.4, min: 3, max: 8, miss: 1 };
 
 // ── サブ組の試合・試合経験（段階2 Y3・設計 §2.1・§3）。数値は案 ──
 export const SUB_MATCH_MIN = 30; // 本戦の出場がこの分未満の週に、サブ組の90分戦を1本組む
@@ -110,7 +111,7 @@ export const GAUGE_MAX = 100;
 export const TEAM_LOAD = 6; // チームメイトの練習の負荷（高校の MENUS の load と同じ尺度）
 // 成長の年齢の係数: [この年齢以下, 倍率]
 export const AGE_RATE = [[21, 1], [24, 0.8], [27, 0.55], [30, 0.3], [99, 0.1]];
-export const GROWTH = { foundation: 42, specific: 1.12, mult: 1.65 }; // training.js の式の値
+export const GROWTH = { foundation: 42, specific: 1.12, mult: 0.8 }; // training.js の式の値
 // 練習の効きが落ちるのは、疲労がこの値を超えた分だけ（高校の式は 0 から落ちる。そのままだと強めの成長が通常と同じになる）
 export const FATIGUE_FREE = 50;
 export const MIN_HEALTHY = 18; // 健康な選手がこれ以下なら、チームメイトに練習の怪我を起こさない

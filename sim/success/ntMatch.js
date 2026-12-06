@@ -70,5 +70,6 @@ export function ntRunFromResults(state, call, results) {
     if (!r || r.simple || r.season !== state.season || r.round !== state.round || r.replay?.input?.seed !== prepared[g].input.seed) throw new Error('この代表の試合の結果ではありません');
     return ntGameOf(prepared[g], r);
   });
-  return { team: call.team, first: call.first, week: call.week, games, min: games.reduce((n, g) => n + g.min, 0), goals: games.reduce((n, g) => n + g.goals, 0), apps: games.filter((g) => g.min > 0).length };
+  const fruits = results.reduce((n, r) => n + (r.judge?.rating != null ? (r.judge.fruits?.length ?? 0) : 0), 0); // 練習の成果（特性ゲージ。B65 N-4）
+  return { team: call.team, first: call.first, week: call.week, games, fruits, min: games.reduce((n, g) => n + g.min, 0), goals: games.reduce((n, g) => n + g.goals, 0), apps: games.filter((g) => g.min > 0).length };
 }

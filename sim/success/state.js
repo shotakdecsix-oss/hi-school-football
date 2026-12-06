@@ -19,8 +19,11 @@ import { matchRequest } from './request.js';
 import { evaluate, evaluateSub, evalReturn } from './rating.js';
 import { seasonSummary } from './summary.js';
 import { standings } from './league.js';
-import { practiced, finishWeek } from './week.js';
+import { practiced, finishWeek, matchDay } from './week.js';
 import { NAB } from '../../engine/abil.js';
+import { ntWeek, ntJudge, ntPlay, ntApply } from './nt.js';
+import { ntRunFromResults } from './ntMatch.js';
+import { injured } from '../injuries.js';
 
 export { talkOffer, answerTalk, acceptTransfer, declineTransfers, squad, ownIndex, nextFixture, clubStrength, cupFixture, prepareMatch, prepareSubMatch, runMatch, setTraining, matchRequest, seasonSummary, advanceYear, seasonStartDay, openingDay, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp, breakChance };
 // 練習・成長の状態（主人公）。保存の版3で追加
@@ -67,7 +70,9 @@ export function startCamp(state) {
 // result を省くと、本戦もサブ組の試合もカップ戦（その週にあれば）も、ここで実行する。result だけ渡したときは、サブ組の試合は行わない。
 // カップ戦の週に result だけ渡して cup を省くと、カップ戦は主人公の出番なしの簡易の結果にする（試験・試算用）。
 // 週の流れ: カップ戦（週の3日目）→ 本戦（5日目）→ サブ組の試合（本戦とカップ戦の出場が合わせて30分未満のとき）→ 週の更新。
-export function advanceWeek(state, result, sub, cup) {
+// 代表の窓の週（B65 N-1。招集済みで怪我なし）: 主人公はクラブの試合に出ない（本戦は簡易・サブ組なし）。代わりに代表の親善試合が記録され、戻り値の nt に入る。怪我で辞退した週は nt.out。
+// nt（N-2）: 代表の試合の結果の配列（NT.games 本。prepareMatch(state, { nt: true, game }) の試合を観戦・実行した結果を順に）。省くと簡易の結果（N-1。観戦しない選択）。
+export function advanceWeek(state, result, sub, cup, nt) {
   if (state.phase !== 'season') throw new Error('進められる節がありません');
   const fixture = nextFixture(state), r = state.round;
   const main = result && !result.simple && !sub ? null : prepareMatch(state);
@@ -84,15 +89,19 @@ export function advanceWeek(state, result, sub, cup) {
   if (sub && (!subPrepared || sub.round !== r || sub.season !== state.season || sub.replay.input.seed !== subPrepared.input.seed)) throw new Error('サブ組の試合結果ではありません');
   const subPlayed = sub ?? (!result && subPrepared ? runMatch(subPrepared) : null);
   const next = practiced(state);
+  const call = ntWeek(state), ntOut = !call || injured(next.hero, matchDay(next));
+  if (nt && ntOut) throw new Error('今週は代表の試合がありません');
+  const ntRun = ntOut ? null : nt ? ntRunFromResults(state, call, nt) : ntPlay(next, call, next.hero);
   const ownScore = fixture.isHome ? [...played.score] : [played.score[1], played.score[0]];
   next.league.results.push(next.league.schedule[r].map(([h, a], i) => (i === fixture.match ? ownScore :
     simpleScore(next.seed, `${next.season}:${r}:${h}-${a}`, clubStrength(next, h), clubStrength(next, a)))));
   if (!played.simple) next.lastMatch = { season: next.season, round: r, ...structuredClone(played.replay) };
   const half = next.hero.adapt > 0; // スタイルを変えた直後の節は、評価の増えが半分
-  const report = afterMatch(next, played, half), subRecord = subPlayed ? afterSubMatch(next, subPlayed, subPrepared, half) : null;
+  const report = afterMatch(next, played, half, !!ntRun), subRecord = subPlayed ? afterSubMatch(next, subPlayed, subPrepared, half) : null;
   const cupRecord = cupPlayed ? afterCupMatch(next, cupPlayed, tie, half) : null;
-  const week = finishWeek(next, played, subPlayed, cupPlayed);
+  const week = finishWeek(next, played, subPlayed, cupPlayed, ntRun);
   Object.assign(report, structuredClone(week), { rank: standings(next.league, next.seed).find((t) => t.name === next.club.name).rank });
+  if (call) ntApply(next, call, ntRun, report);
   next.matches.push({ season: next.season, round: r, home: fixture.home, away: fixture.away, score: [...ownScore], hero: structuredClone(played.hero), report,
     ...(played.simple ? { simple: true } : {}) });
   if (subRecord) next.subMatches.push(subRecord);
@@ -101,7 +110,8 @@ export function advanceWeek(state, result, sub, cup) {
   next.round++;
   next.clock.day += DAYS_PER_WEEK;
   if (next.round === ROUNDS) next.phase = 'seasonEnd';
-  return { state: next, own: { ...fixture, score: [...ownScore] }, week, report: structuredClone(report), sub: subRecord && structuredClone(subRecord), cup: cupRecord && structuredClone(cupRecord) };
+  ntJudge(next); // 代表の招集の判定（窓の2週間前）
+  return { state: next, own: { ...fixture, score: [...ownScore] }, week, report: structuredClone(report), sub: subRecord && structuredClone(subRecord), cup: cupRecord && structuredClone(cupRecord), nt: report.nt && structuredClone(report.nt) };
 }
 // カップ戦の結果を反映する（週の更新の前）: 勝ち負け（同点は PK・抽選）・練習の成果のゲージ・監督の評価（サブ組の試合と同じ: 増えるだけ・上限は立場の初期値+SUB_EVAL.cap）。
 // 記録（cupMatches の1件）を返す。score は [自クラブ, 相手]。シーズンの要求の達成率には数えない。出番が無かった試合は、評価もゲージも動かさない。
@@ -136,14 +146,14 @@ function afterSubMatch(state, played, prepared, half) {
     report: { focus: hero.focus?.scene ?? null, request: { ...judge.match }, rating: judge.rating, fruits: [...fruits], eval: change } };
 }
 // 試合の判定を反映する（週の更新の前）: 練習の成果のゲージと、監督の評価。state は書き換える。
-// 出場なしの週は、立場の初期値への戻りだけ。
-function afterMatch(state, played, half) {
+// 出場なしの週は、立場の初期値への戻りだけ（代表の窓の週 away は戻りも止める）。
+function afterMatch(state, played, half, away = false) {
   const judge = played.judge, hero = state.hero, appeared = !!judge && judge.rating !== null;
   const done = appeared ? judge.fruits : [];
   if (hero.focus) addGauge(hero, hero.focus.scene, done.length * GAUGE_FRUIT);
   const change = appeared ? evaluate(hero.eval, ROLES[state.club.role].eval,
     { requestOk: judge.match.met, seasonOk: judge.season.met, rating: judge.rating, fruits: done.length, choices: judge.choices, half }) :
-    { before: hero.eval, after: hero.eval + evalReturn(hero.eval, ROLES[state.club.role].eval), parts: null };
+    { before: hero.eval, after: away ? hero.eval : hero.eval + evalReturn(hero.eval, ROLES[state.club.role].eval), parts: null }; // 代表の週は戻りを止める（B65）
   hero.eval = change.after;
   return { focus: hero.focus?.scene ?? null, request: appeared ? { ...judge.match } : null, season: appeared ? { ...judge.season } : null,
     fruits: [...done], rating: appeared ? judge.rating : null, eval: change };

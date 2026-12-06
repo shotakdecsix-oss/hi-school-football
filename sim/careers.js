@@ -20,7 +20,7 @@ export function nationalRank(score) {
 }
 export const PRO_SLOTS = 60, UNIV_SLOTS = 12000, COMM_SLOTS = 24000; // 高校卒でプロへ進む人数・大学サッカー・社会人サッカーの順位の限度（全国の同学年）
 const THRESH = [0, 84, 98, 112, 126, 140, 154]; // 各段階にいられる総合力の目安
-const NT_MIN = 122; // 日本代表の目安（J1 以上で）
+export const NT_MIN = 122; // 日本代表の目安（J1 以上で）。サクセスの代表（sim/success/ntCall.js）も同じ値を使う
 const r1 = x => Math.round(x * 10) / 10;
 
 // 卒業時の進路: 全国の同学年での順位（nr）＋志向（amb）・学力（acad）。

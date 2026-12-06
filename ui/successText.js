@@ -2,7 +2,7 @@
 import { LEARN_MAX } from '../sim/success/consts.js';
 export const POSITION_NAMES = { GK: 'GK', CB: 'センターバック', LB: '左サイドバック', RB: '右サイドバック', DM: '守備的MF', CM: 'セントラルMF', AM: '攻撃的MF', LW: '左ウイング', RW: '右ウイング', FW: 'フォワード' };
 export const LEVEL_NAMES = { 1: 'J3', 2: 'J2', 3: 'J1' };
-export const STATUS_NAMES = { start: '先発', bench: 'ベンチ', out: 'メンバー外', injured: '怪我で欠場' };
+export const STATUS_NAMES = { start: '先発', bench: 'ベンチ', out: 'メンバー外', injured: '怪我で欠場', nt: '日本代表に招集' };
 export const FORM_NAMES = { '-3': '絶不調', '-2': '不調', '-1': 'やや不調', 0: '普通', 1: 'やや好調', 2: '好調', 3: '絶好調' };
 export const STYLE_TEXT = { std: '標準（バランス型）', hold: '保持（つないで崩す）', direct: '直接（縦に速い）' };
 // 場面ごとの要求の条件。「90分換算」は出場時間で割り戻す（下限10分）
@@ -22,7 +22,7 @@ export const FRUIT_TEXT = {
   instr_forward: '自分のシュート1本ごと', instr_back: 'きれいにボールを奪うごと', instr_shoot: '指示どおり撃ったシュートが枠内',
   instr_keep: '成功パス10本ごと（成功率85%以上。最大3回）', instr_free: '決定的なパス1本ごと（最大3回）', instr_mark: '30分以上出て、相手にシュートを打たせない',
 };
-export const PART_NAMES = { request: '試合の要求', season: 'シーズンの要求', rating: '採点', fruit: '練習の成果', choice: '決定的場面の選択', great: '採点7.0以上', back: '毎週の戻り' };
+export const PART_NAMES = { request: '試合の要求', season: 'シーズンの要求', rating: '採点', fruit: '練習の成果', choice: '決定的場面の選択', great: '採点7.0以上', back: '毎週の戻り', nt: '日本代表への招集' };
 // セーブの場所の表示（状態・保存一覧の要約・ファイルの要約のどれも phase・season・round を持つ）
 export const where = (s) => (s.phase === 'offseason' ? `${s.season - 1}季終了・オフ` : s.phase === 'retired' ? `${s.season}季・引退` : s.phase === 'offer' ? (s.season > 1 ? `${s.season - 1}季終了・移籍先を選ぶ` : '入団前') :
   s.phase === 'seasonEnd' ? `${s.season}季終了` : s.phase === 'camp' ? `${s.season}季・キャンプ` : `${s.season}季 ${s.round}節終了`);

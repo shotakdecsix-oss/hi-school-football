@@ -316,7 +316,7 @@ if (engine) console.log(`1季あたり ${fmt(mean(rowsAll.map((r) => r.ms)) / 10
   console.log(`  資格のある窓の招集率の分布（10%刻み 10〜90）: ${hist.join(' / ')}（平均 ${fmt(mean(rates))}%）`);
   console.log(`  年齢別の1季あたり招集回数: ${Object.keys(byAge).map(Number).sort((a, b) => a - b).map((a) => `${a}歳${fmt(mean(byAge[a]), 2)}(${byAge[a].length})`).join(' ')}`);
   const teamN = Object.fromEntries(['u20', 'u23', 'a'].map((t) => [t, calls.filter((c) => c.team === t).length]));
-  console.log(`  招集の内訳: U-20 ${teamN.u20} ・ U-23 ${teamN.u23} ・ A代表 ${teamN.a}（初招集 ${calls.filter((c) => c.first).length}）`);
+  console.log(`  招集の内訳: U-20 ${teamN.u20} ・ U-23 ${teamN.u23} ・ A代表 ${teamN.a}（初招集 ${calls.filter((c) => c.first).length}: U-20 ${calls.filter((c) => c.first && c.team === 'u20').length} ・ U-23 ${calls.filter((c) => c.first && c.team === 'u23').length} ・ A ${calls.filter((c) => c.first && c.team === 'a').length}）`);
   out.items.nt = { careers: n, reached, perSeason: mean(perSeason), calls: teamN, rateHist: hist, rateMean: mean(rates), firstAge: Object.fromEntries(['u20', 'u23', 'a'].map((t) => [t, median(firstAge(t))])) };
 }
 const cupG = rowsAll.reduce((n, r) => n + (r.cupGames ?? 0), 0), cupA = rowsAll.reduce((n, r) => n + (r.cupApps ?? 0), 0);

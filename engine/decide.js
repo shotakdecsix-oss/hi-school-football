@@ -14,6 +14,7 @@ import { TRAIT_BIT } from '../data/traits.js';
 import { CV_NOISE, CV_MIN_D, CV_AIM, curvePlan } from './curve.js';
 import { statsPass, statsClear, statsShot } from './stats.js';
 import { cuePlay } from './cue.js';
+import { reqBonus } from './order.js';
 
 const LOSS_W = 0.75; // ボールを失ったとき、相手がそこから得る価値の重み
 const KEEP = 0.008; // ボールを持ち続けること自体の価値（失うと同じ分を失う）
@@ -509,8 +510,9 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
   const cq = !ot && m.cq ? m.cq : null; // B29: 種類別の最良（シュート・パス・運ぶ）を別に覚える（作業用。選択の入口があるときだけ。結果は変えない）
   if (cq) { cq.w.fill(-1e9); cq.ps.w.fill(-1e9); cq.dr.w.fill(-1e9); }
   let cqP = 0, cqS = false, cqU = 0, cqK = 0; // 直前に採点した候補の見込み（パスの成功率・シュートの xG）と、スペースへのパスか
+  let rbn = 0; // E4-b: いま採点しているパスの受け手への「要求」の加点（パス以外の候補では 0）
   const consider = (V, type, j, dx, dy, pace, dist) => {
-    const w = V * (1 + sig * normal4(seed, t, i, 100 + tag)) + 0.002 * normal4(seed, t, i, 200 + tag) + ob + sb + (j >= 0 ? pBon : type === 4 ? cBon : 0);
+    const w = V * (1 + sig * normal4(seed, t, i, 100 + tag)) + 0.002 * normal4(seed, t, i, 200 + tag) + ob + sb + (j >= 0 ? pBon + rbn : type === 4 ? cBon : 0);
     tag++;
     if (w > bV) { bV = w; bt = type; bj = j; bdx = dx; bdy = dy; bpc = pace; bdist = dist; bcr = crossing; }
     if (cq) { const c = type === 1 ? 0 : j >= 0 ? 1 : type === 4 ? 2 : -1; if (c >= 0 && w > cq.w[c]) { cq.w[c] = w; cq.bt[c] = type; cq.j[c] = j; cq.dx[c] = dx; cq.dy[c] = dy; cq.pc[c] = pace === undefined ? 0.5 : pace; cq.dist[c] = dist === undefined ? 0 : dist; cq.cr[c] = crossing ? 1 : 0; cq.sp[c] = c === 1 && cqS ? 1 : 0; cq.p[c] = c === 2 ? 0 : cqP; }
@@ -580,8 +582,10 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
     if (lu > 0) { const sb = lu * clamp((dfx - line + 8) / 8, 0, 1); xtv *= 1 + LURE_X * sb; lp *= 1 - sb; } // 擬似カウンター: ライン裏への行き先を高く、長いパスの減点を外す
     let V = K_PASS * (p * (gainCap(zoneCap(m, k, dir, dfx, dfy, pd, xtv * prsF(pd) * wv * latM(ap, dfx, dfy), cross ? CRX_H * (0.4 + 0.06 * (0.6 * ab[B + AB.HED] + 0.4 * ab[B + AB.SHT])) : 0.4 + 0.06 * ab[B + AB.SHT], aw, wv * latM(ap, dfx, dfy)), vh0, HL - fx, GAIN_KP) + KEEP) - (1 - p) * (lw * xt(-dfx, dfy) + KEEP)) + 0.012 * ap.reliefK * press * p - lp + (cross ? CRX_B : 0) + (D < 14 ? ap.shortB : 0) + (dfx < fx - 3 ? ap.backB : 0) - ap.passCost + PRG_B * Math.max(0, 2 * wv - 1) * p * prsF(pd) * clamp((dfx - fx - PRG_G0) / PRG_GW, 0, 1) * clamp(1 - (fx - PRG_Z0) / (PRG_Z1 - PRG_Z0), 0, 1);
     let swn = 0;
+    rbn = m.ochg.length ? reqBonus(m, j) : 0; // E4-b: 「要求」中の味方へのパスの加点。実行・見込み・choiceEval は同じ候補の点数（consider の w）を使うので、同じ値になる
     if (gk && GKL_W > 0) { swn = gkLean(px[j], py[j]); if (swn > 0) V += GKL_W * swn * gkSwF; }
     if (gk && gkBlocked(m, i, dx, dy, !(D <= 26 && !air), (D <= 26 && !air) ? pas : lng, pe)) return; // v52: 目の前の相手に当たる先は選ばない
+    if (gk) V += rbn; // GK の配球（consider を通らない）にも同じ加点
     if (!gk) { sb = stBon(!(D <= 26 && !air), false); cqP = p; cqS = !!space; consider(V, D <= 26 && !air ? 2 : 3, j, dx, dy); sb = 0; }
     else if (D <= 26 && !air) { if (V > gkS[0]) { gkS[0] = V; gkS[1] = j; gkS[2] = dx; gkS[3] = dy; } if (p > gkShortP) gkShortP = p; const pk = p + GKL_SK * swn; if (pk > gkSP[0] + 1e-9 || (pk > gkSP[0] - 1e-9 && V > gkSP[1])) { gkSP[0] = pk; gkSP[1] = V; gkSP[2] = j; gkSP[3] = dx; gkSP[4] = dy; } }
     else if (V > gkL[0]) { gkL[0] = V; gkL[1] = j; gkL[2] = dx; gkL[3] = dy; } // GK: 短いパスの最良と、長いキックの最良を取っておく（下で、確率で選ぶ）

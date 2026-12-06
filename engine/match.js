@@ -23,6 +23,7 @@ import { Digest } from './core/digest.js';
 import { clamp, exp } from './core/math.js';
 import { CL_WAIT, K_CS, K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W, K_TR_LF, K_TR_FK, K_TR_PK, K_MD, K_MD_INS, K_MD_BIG, MD_MAX, MD_LATE, LD_R, K_FT_J, K_FT_A, K_FT_D } from './geom.js';
 import { TRAIT_BIT, MAX_TRAITS } from '../data/traits.js';
+import { orderCheck, ORDER_DUR } from './order.js';
 import { statsTick } from './stats.js';
 import { extremeTick } from './extreme.js';
 import { cue, cueT, CUE, RESC } from './cue.js';
@@ -144,6 +145,8 @@ export function createMatch(inp) {
   m.zchg = sortedChanges(input.changes, 'zones').map((c) => zoneChange(m, c)); // 領域の表の変更（不正な入力はここで例外）
   m.cchg = sortedChanges(input.changes, 'choice'); // B29: 決定的場面の選択（t の順。入力から決まる値。無ければ decide は分岐に入らない）
   for (const c of m.cchg) choiceCheck(c);
+  m.ochg = sortedChanges(input.changes, 'order'); // E4-b: オフザボールの指示（t の順。入力から決まる値。無ければ brain・decide は分岐に入らない）
+  for (const c of m.ochg) orderCheck(c);
   m.chs = null; m.hold = null; m.cq = m.cchg.length ? choiceBuf() : null; // 止める設定・いま止まっている場面・種類別の最良（作業用。状態ではない。digest・snapshot の対象外）
   placeKickoff(m, 0);
   return m;
@@ -853,6 +856,19 @@ export function setChoiceStops(m, opt) { // opt.next=true なら、そのあと�
 }
 // いま止まっている場面（止まっていなければ null）
 export function choiceHold(m) { return m.hold; }
+// E4-b: オフザボールの指示を、いまの tick から記録する（tick の間で呼ぶ。止まっている場面〔m.hold〕の間は呼べない）。
+// act: 'run'（x,y へ走り込む）・'behind'（j=0左/1中/2右 の裏へ）・'request'（下がって受ける・ボールを要求）・'press'（寄せる）・'mark'（相手の持ち場 j につく）・'back'（自陣へ戻る）。dur は tick（省略 80=約4秒）。
+// 不正な値は例外（状態は変えない）。入力（m.input.changes）に記録するので、記録の再生・snapshot/restore でも同じ試合になる。
+export function setOrder(m, k, slot, act, o = {}) {
+  if (m.hold) throw new Error('setOrder: 決定的場面で止まっている間は呼べない（setChoice のあと1つ進めてから）');
+  const ch = { t: m.t, k, type: 'order', slot, act, dur: o.dur === undefined ? ORDER_DUR : o.dur };
+  if (o.x !== undefined) ch.x = o.x; if (o.y !== undefined) ch.y = o.y; if (o.j !== undefined) ch.j = o.j;
+  orderCheck(ch);
+  m.input.changes.push(ch);
+  let p = 0; while (p < m.ochg.length && m.ochg[p].t <= m.t) p++; // 入力の順で並べ直したときと同じ位置（同じ t の最後）
+  m.ochg.splice(p, 0, ch);
+}
+
 // 止まっている場面の選択を記録する（choice = 'shot'|'pass'|'dribble'|'auto'＝おまかせ）。入力（m.input.changes）に足す。次の stepMatch / run で、その判断から続く
 export function setChoice(m, choice) { // choice は文字列、または { act, aim, kind }（E4-a。狙い付き）。パス: aim=受け手の持ち場・kind='foot'|'space'|'lob'。シュート: aim=0〜5・kind='normal'|'power'|'place'。ドリブル: aim=向き 0〜6
   const h = m.hold;

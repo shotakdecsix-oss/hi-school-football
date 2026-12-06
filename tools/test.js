@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import * as M from '../engine/core/math.js';
 import { hash4, f4, normal4, Stream } from '../engine/core/rng.js';
 import { enableCues, drainCues, CUE, RESC, INSTRC } from '../engine/cue.js';
-import { frameLite, createMatch, stepMatch, run, snapshot, restore, snapshotToJSON, digestMatch, winner, staminaOf, frame, setTactics, setInstr, setZones, setSwap, setInjurySub, injurySubCheck, setChoiceStops, setChoice, choiceHold } from '../engine/match.js';
+import { frameLite, createMatch, stepMatch, run, snapshot, restore, snapshotToJSON, digestMatch, winner, staminaOf, frame, setTactics, setInstr, setZones, setSwap, setInjurySub, injurySubCheck, setChoiceStops, setChoice, choiceHold, choiceEval } from '../engine/match.js';
 import { enableStats, getStats, snapshotStats, restoreStats } from '../engine/stats.js';
 import { enableExtreme, snapshotExtreme, restoreExtreme, teamTier, XT_WINDOW, XT_BASE, XT_TIERS } from '../engine/extreme.js';
 import { createScout, XT_LEAD } from '../engine/extremeScout.js';
@@ -23,7 +23,7 @@ import { AB, NAB, abVec, effVec } from '../engine/abil.js';
 import { sampleInput } from '../engine/sample.js';
 import { stepBall, BALL_EV } from '../engine/ball.js';
 const BALL_EV_OUT_PX = () => BALL_EV.OUT_PX;
-import { FULL_TICKS, HALF_TICKS, HL, HW, NP, I, PHASE, EV, F_B, F_R, F_STA, F_PASS, F_LEN, F_LEN_P, F_FACE, F_SCN, N_LS, N_LEN, NEVER_SEEN, BALL_R, PRED_N, PRED_TICKS, DT, PA_D, PA_HW, SP, ST, ST_N, ACT, dirOf } from '../engine/consts.js';
+import { FULL_TICKS, HALF_TICKS, HL, HW, NP, I, PHASE, EV, F_B, F_R, F_STA, F_PASS, F_LEN, F_LEN_P, F_FACE, F_SCN, N_LS, N_LEN, NEVER_SEEN, BALL_R, PRED_N, PRED_TICKS, DT, PA_D, PA_HW, SP, ST, ST_N, ACT, dirOf, GOAL_HW, GOAL_H, N_TMR } from '../engine/consts.js';
 import { K_TR_LF, K_TR_FK, K_LUNGE, R_CTRL } from '../engine/geom.js';
 import { looseTouch } from '../engine/brain.js';
 import { decide, lureOf, offsideLine, lobSafe, aerialP, setOffsideMask } from '../engine/decide.js';
@@ -2363,6 +2363,122 @@ await test('selfcheck: 実機の自己診断の基準（data/selfcheck.js）と�
     assert.deepEqual(h2, h1, '同じ場面の候補が違う'); // 止める判定は途中から有効にしても同じ（状態から決まる）
     setChoice(c, other(h1)); const g = createMatch(sampleInput(1, CO)); run(g, h1.t); stepMatch(c);
     assert.ok(c.t === h1.t + 1 && g.t === h1.t);
+  });
+}
+
+// ── E4-a: 次の判断で止める・狙い付きの選択・choiceEval（docs/design/b29-choice-api.md §E4-a）──
+{
+  const CO = { home: '4-4-2', away: '4-3-3', abilHome: 11, abilAway: 9 }, CT = 24000, HERO = 10;
+  await test('choice: opt.next は次の判断の直前で一度だけ止まる（位置・押した印・上限に数えない・結果は変えない）', () => {
+    const a = createMatch(sampleInput(1, CO)); run(a, CT);
+    const b = createMatch(sampleInput(1, CO)); setChoiceStops(b, { k: 0, slot: HERO, max: 0, next: true });
+    const h = run(b, CT);
+    assert.ok(h && h.push === 1 && h.n === 0, '押した止まりに印が無い');
+    assert.ok(b.N[I.OWN] === HERO && b.N[N_TMR + HERO] <= 1, '主人公が判断する直前ではない');
+    const c = createMatch(sampleInput(1, CO)); // 止めない試合で、それより前に主人公が判断していないこと（ボールを持って、次の tick で判断する状態が無い）
+    while (c.t < h.t) { assert.ok(!(c.N[I.OWN] === HERO && c.N[N_TMR + HERO] <= 1 && c.N[I.PHASE] === PHASE.LIVE && c.N[I.SETP] === SP.NONE), '主人公の判断より前に止まるべきだった t=' + c.t); stepMatch(c); }
+    assert.ok(h.dist > 30 || h.cands.shot === null, '距離に関わらず止まるはず（この場面は遠い）');
+    setChoice(b, 'auto'); const ent = b.input.changes.filter((c) => c.type === 'choice'); assert.equal(ent.length, 1); assert.equal(ent[0].push, 1, 'changes に push の印が無い');
+    assert.equal(run(b, CT), null, 'next は一度だけ（max 0 なので自動では止まらない）');
+    assert.equal(digestMatch(b), digestMatch(a), '止めて「おまかせ」で続けても試合は変わらない');
+    assert.throws(() => setChoiceStops(b, { k: 0, slot: HERO, next: 1 }), /next/);
+  });
+  await test('choice: 押して止まった分は max・gap に数えない（自動の止まりは変わらない）', () => {
+    const base = createMatch(sampleInput(1, CO)); setChoiceStops(base, { k: 0, slot: HERO, max: 2 });
+    const hb = []; let h; while ((h = run(base, CT))) { hb.push(h); setChoice(base, 'auto'); }
+    assert.equal(hb.length, 2);
+    const m = createMatch(sampleInput(1, CO)); setChoiceStops(m, { k: 0, slot: HERO, max: 2 });
+    const hs = []; let armed = false;
+    while ((h = run(m, CT))) {
+      hs.push(h); setChoice(m, 'auto');
+      if (!armed && !h.push) { armed = true; setChoiceStops(m, { k: 0, slot: HERO, max: 2, next: true }); } // 1回目の自動の止まりのあとで、押して止める
+      else if (h.push) setChoiceStops(m, { k: 0, slot: HERO, max: 2 });
+    }
+    const pushed = hs.filter((x) => x.push), auto = hs.filter((x) => !x.push);
+    assert.equal(pushed.length, 1, '押して止まった回数');
+    assert.deepEqual(auto.map((x) => x.t), hb.map((x) => x.t), '押した止まりのせいで、自動の止まりの場所が変わった');
+    assert.deepEqual(auto.map((x) => x.n), [1, 2], '自動の数え方に押した分が入っている');
+    assert.equal(pushed[0].n, 1, '押した止まりの n は、それまでの自動の回数');
+    assert.equal(m.input.changes.filter((c) => c.type === 'choice' && c.push === 1).length, 1);
+  });
+  // 狙い付きの選択: 場面の集め方（止まる場面を 1 回ずつ。同じ試合を途中から何度でも選び直す）
+  const scenes = []; const SC_SEEDS = 18;
+  for (let seed = 1; seed <= SC_SEEDS; seed++) {
+    const m = createMatch(sampleInput(seed, CO)); setChoiceStops(m, { k: 0, slot: HERO, max: 4, dist: 30, xg: 0, gap: 600 });
+    let h; while ((h = run(m, 30000))) { if (h.cands.shot) scenes.push({ seed, t: h.t }); setChoice(m, 'auto'); }
+  }
+  const STOP = { k: 0, slot: HERO, max: 4, dist: 30, xg: 0, gap: 600 };
+  const atScene = (sc) => { const m = createMatch(sampleInput(sc.seed, CO)); run(m, sc.t); return { m, sn: snapshot(m) }; };
+  const pick = (m, sn, ch) => { restore(m, sn); m.cchg.length = 0; m.input.changes = m.input.changes.filter((c) => c.type !== 'choice'); setChoiceStops(m, STOP); const h = run(m, m.t + 5); assert.ok(h, '場面で止まらない'); return h; };
+  const goalPt = (m) => { const B = new Float64Array(10); for (let q = 0; q < 10; q++) B[q] = m.F[F_B + q]; const dir = B[3] >= 0 ? 1 : -1; for (let n = 0; n < 200; n++) { stepBall(B, 0, DT); if (B[0] * dir >= HL) return [B[1] * dir, B[2]]; } return null; }; // ゴールラインでの（撃つ側から見て左が正の）横位置と高さ。自由飛行（相手・GK は無視）
+  const cellAt = (gp) => { if (!gp || Math.abs(gp[0]) >= GOAL_HW || gp[1] >= GOAL_H) return -1; return (gp[1] >= GOAL_H / 2 ? 3 : 0) + (gp[0] > GOAL_HW / 3 ? 0 : gp[0] < -GOAL_HW / 3 ? 2 : 1); };
+  await test('choice: 狙い付きシュートの実行と choiceEval の見込みが合う（6分割の頻度・枠内率・種類）', () => {
+    assert.ok(scenes.length >= 40, '場面が足りない: ' + scenes.length);
+    const use = scenes.slice(0, 70), agg = new Map();
+    for (const sc of use) {
+      const { m, sn } = atScene(sc);
+      for (const kind of ['normal', 'power', 'place']) for (let aim = 0; aim < 6; aim++) {
+        if (kind !== 'normal' && aim % 3 === 1) continue; // 種類は、左右の隅だけ測る（時間を抑える）
+        pick(m, sn); const ev = choiceEval(m, { act: 'shot', aim, kind }); assert.ok(ev && !ev.approx && ev.cells.length === 6);
+        let s = 0; for (const c of ev.cells) s += c; assert.ok(Math.abs(s - ev.pFrame) < 2e-3, '6つの升の合計が枠内率と合わない');
+        setChoice(m, { act: 'shot', aim, kind }); stepMatch(m);
+        const cell = cellAt(goalPt(m)), key = kind + aim, a = agg.get(key) || { n: 0, pc: 0, pf: 0, hit: 0, fr: 0, aim, kind }; a.n++; a.pc += ev.pCell; a.pf += ev.pFrame; a.hit += cell === aim ? 1 : 0; a.fr += cell >= 0 ? 1 : 0; agg.set(key, a);
+      }
+    }
+    let tn = 0, tpf = 0, tfr = 0, tpc = 0, thit = 0;
+    for (const a of agg.values()) { tn += a.n; tpf += a.pf; tfr += a.fr; tpc += a.pc; thit += a.hit; assert.ok(Math.abs(a.pc - a.hit) / a.n < 0.2, a.kind + a.aim + ' の升の頻度が見込みと合わない: 見込み ' + (a.pc / a.n).toFixed(3) + ' 実行 ' + (a.hit / a.n).toFixed(3)); }
+    assert.ok(Math.abs(tpf - tfr) / tn < 0.05, '枠内率が合わない: 見込み ' + (tpf / tn).toFixed(3) + ' 実行 ' + (tfr / tn).toFixed(3));
+    assert.ok(Math.abs(tpc - thit) / tn < 0.04, '狙った升に入る率が合わない: 見込み ' + (tpc / tn).toFixed(3) + ' 実行 ' + (thit / tn).toFixed(3));
+    const fr = (kind) => { let n = 0, f = 0; for (const a of agg.values()) if (a.kind === kind && a.aim % 3 !== 1) { n += a.n; f += a.pf; } return f / n; };
+    assert.ok(fr('place') > fr('power'), '丁寧に（place）は強く（power）より枠に行く見込みが高いはず');
+    return `場面 ${use.length}・枠内 見込み ${(tpf / tn).toFixed(3)} 実行 ${(tfr / tn).toFixed(3)}・狙った升 見込み ${(tpc / tn).toFixed(3)} 実行 ${(thit / tn).toFixed(3)}`;
+  });
+  await test('choice: パスの受け手・種類とドリブルの向きを選べる（選んだものがそのまま実行される・choiceEval と一致）', () => {
+    let nPass = 0, nDrib = 0, nKind = new Set();
+    for (const sc of scenes.slice(0, 24)) {
+      const { m, sn } = atScene(sc);
+      const h0 = pick(m, sn); const passes = h0.all.passes.slice(), dribs = h0.all.dribbles.slice();
+      for (const pa of passes.slice(0, 4)) {
+        const h = pick(m, sn); const ev = choiceEval(m, { act: 'pass', aim: pa.to, kind: pa.kind });
+        assert.ok(ev && ev.aim === pa.to && ev.kind === pa.kind && Math.abs(ev.p - pa.p) < 0.006);
+        setChoice(m, { act: 'pass', aim: pa.to, kind: pa.kind }); stepMatch(m);
+        assert.equal(m.N[I.RECV] - 0, pa.to, '選んだ受け手に蹴っていない'); assert.ok(Math.abs(m.F[F_PASS] - pa.x) < 0.011 && Math.abs(m.F[F_PASS + 1] - pa.y) < 0.011, '選んだ行き先に蹴っていない'); nPass++; nKind.add(pa.kind);
+      }
+      for (const d of dribs.slice(0, 3)) {
+        const h = pick(m, sn); const ev = choiceEval(m, { act: 'dribble', aim: d.aim }); assert.ok(ev && Math.abs(ev.x - d.x) < 0.011 && Math.abs(ev.keep - d.keep) < 0.006);
+        setChoice(m, { act: 'dribble', aim: d.aim }); stepMatch(m);
+        assert.ok(Math.abs(m.tx[HERO] - d.x) < 0.011 && Math.abs(m.ty[HERO] - d.y) < 0.011, '選んだ向きに運んでいない'); nDrib++;
+      }
+    }
+    assert.ok(nPass >= 30 && nDrib >= 20 && nKind.size >= 2, `選べた数 パス ${nPass}・運ぶ ${nDrib}・種類 ${[...nKind]}`);
+  });
+  await test('choice: 狙い・種類の不正な入力は例外（createMatch・setChoice・choiceEval）', () => {
+    const inp = sampleInput(1, CO), bad = (c) => assert.throws(() => createMatch({ ...inp, changes: [{ t: 10, k: 0, type: 'choice', slot: HERO, ...c }] }), /choice/);
+    bad({ choice: 'shot', aim: 6 }); bad({ choice: 'shot', aim: -1 }); bad({ choice: 'shot', aim: 1.5 }); bad({ choice: 'shot', kind: 'curve' }); bad({ choice: 'shot', kind: 'foot' });
+    bad({ choice: 'pass', aim: 11 }); bad({ choice: 'pass', kind: 'power' }); bad({ choice: 'dribble', aim: 7 }); bad({ choice: 'dribble', kind: 'foot' }); bad({ choice: 'auto', aim: 1 }); bad({ choice: 'pass', push: 2 });
+    createMatch({ ...inp, changes: [{ t: 10, k: 0, type: 'choice', slot: HERO, choice: 'pass', aim: 10, kind: 'lob', push: 1 }] });
+    const { m, sn } = atScene(scenes[0]); const h = pick(m, sn);
+    assert.throws(() => setChoice(m, { act: 'shot', kind: 'curve' }), /カーブ/); assert.throws(() => setChoice(m, { act: 'shot', aim: 9 }));
+    const miss = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find((s) => !h.all.passes.some((p) => p.to === s));
+    if (miss !== undefined) assert.throws(() => setChoice(m, { act: 'pass', aim: miss }), /候補は無い/);
+    assert.throws(() => choiceEval(m, { act: 'shot', aim: 7 })); assert.equal(choiceEval(m, { act: 'pass', aim: miss === undefined ? 0 : miss }) === null || miss === undefined, true);
+    restore(m, sn); assert.throws(() => choiceEval(m, 'shot'), /止まっていない/);
+  });
+  await test('choice: 狙い付きの選択を入れた試合の再生・保存/復元・checksum が同じ（止まっている間は保存できない）', () => {
+    const inp = sampleInput(2, CO), m = createMatch(inp); setChoiceStops(m, { k: 0, slot: HERO, max: 4, dist: 30, xg: 0, gap: 300, next: true });
+    let h, n = 0, snap = null;
+    while ((h = run(m, 12000))) {
+      assert.throws(() => snapshot(m), /止まっている/);
+      const p = h.all.passes[n % Math.max(1, h.all.passes.length)], d = h.all.dribbles[0];
+      const c = h.cands.shot && n % 3 === 0 ? { act: 'shot', aim: (n * 2) % 6, kind: ['normal', 'power', 'place'][n % 3] } : p && n % 3 === 1 ? { act: 'pass', aim: p.to, kind: p.kind } : d ? { act: 'dribble', aim: d.aim } : 'auto';
+      setChoice(m, c); n++;
+      if (n === 2) { stepMatch(m); snap = snapshot(m); }
+    }
+    assert.ok(n >= 3 && m.input.changes.some((c) => c.type === 'choice' && (c.aim !== undefined || c.kind !== undefined)), '狙い付きの選択が入っていない');
+    const dEnd = digestMatch(m);
+    const r = createMatch({ ...inp, changes: m.input.changes }); assert.equal(run(r, 12000), null); assert.equal(digestMatch(r), dEnd, '再生が合わない');
+    const q = createMatch({ ...inp, changes: m.input.changes }); restore(q, JSON.parse(JSON.stringify(snapshotToJSON(snap)))); run(q, 12000); assert.equal(digestMatch(q), dEnd, '保存/復元のあとが合わない');
+    const j = JSON.parse(JSON.stringify(m.input.changes)); const r2 = createMatch({ ...inp, changes: j }); run(r2, 12000); assert.equal(digestMatch(r2), dEnd, 'JSON を通しても同じ');
   });
 }
 

@@ -2,7 +2,7 @@
 // 状態は2つの型付き配列（F=小数、N=整数）と出来事の記録（log）だけ。保存・復元・比較が簡単になる。
 // 時間は固定刻み（20Hz）の整数 tick。乱数は (試合の種, tick, 選手, 用途) から作るので、状態を持たない。
 import {
-  ENGINE_VERSION, DT, TICK_HZ, NP, HL, HW, BALL_R, PRED_N, PA_D, PA_HW, PEN_X,
+  ENGINE_VERSION, DT, TICK_HZ, NP, HL, HW, GOAL_HW, GOAL_H, BALL_R, PRED_N, PA_D, PA_HW, PEN_X,
   F_PX, F_PY, F_VX, F_VY, F_TX, F_TY, F_PC, F_B, F_R, F_STA, F_LEN, F_LEN_P, F_FACE, F_SCN,
   I, N_CD, N_ACT, N_TGT, N_TMR, N_LEN, N_LEN_P, N_LS, NEVER_SEEN, PHASE, NEXT, EV, ACT, SP, SP_WAIT, GOAL_WAIT, ST, ST_N, dirOf,
 } from './consts.js';
@@ -12,16 +12,16 @@ import { normRules } from '../data/rules.js';
 import { hash4, f4 } from './core/rng.js';
 import { AB, NAB, effVec } from './abil.js';
 import { stepBall, BALL_EV } from './ball.js';
-import { think, movePlayers, carryBall, touches, takeControl, takerReady, standSpot, keepOut } from './brain.js';
-import { decide, choiceBuf, CHOICES } from './decide.js';
+import { think, movePlayers, carryBall, touches, takeControl, takerReady, standSpot, keepOut, GK_R0, GK_R1 } from './brain.js';
+import { decide, choiceBuf, CHOICES, PASS_KINDS, SHOT_KINDS, aimPlan, arrZ, choiceFindPass } from './decide.js';
 import { tacParams } from './tactic.js';
 import { pkOrder, startPK, stepPK } from './pk.js';
 import { fatigue, tire, rest, drainK, recoverK } from './stamina.js';
 import { setLook, initLook, look, refreshFace, seeAt, senseAt, memOf, fovOf, NEAR_T1 } from './percept.js';
 export { staminaOf } from './stamina.js';
 import { Digest } from './core/digest.js';
-import { clamp } from './core/math.js';
-import { CL_WAIT, K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W, K_TR_LF, K_TR_FK, K_TR_PK, K_MD, K_MD_INS, K_MD_BIG, MD_MAX, MD_LATE, LD_R, K_FT_J, K_FT_A, K_FT_D } from './geom.js';
+import { clamp, exp } from './core/math.js';
+import { CL_WAIT, K_CS, K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W, K_TR_LF, K_TR_FK, K_TR_PK, K_MD, K_MD_INS, K_MD_BIG, MD_MAX, MD_LATE, LD_R, K_FT_J, K_FT_A, K_FT_D } from './geom.js';
 import { TRAIT_BIT, MAX_TRAITS } from '../data/traits.js';
 import { statsTick } from './stats.js';
 import { extremeTick } from './extreme.js';
@@ -823,27 +823,52 @@ function applyCond(m) {
 // 選択は changes の { t, k, type:'choice', slot, choice }（choice = 'shot'|'pass'|'dribble'|'auto'）。decide がその tick・その選手のときだけ、選んだ種類の最良を実行する。
 const CH_DEF = { max: 3, dist: 30, xg: 0.06, passP: 0.55, fwd: 5, gap: 100 }; // 止める設定の既定: 上限回数・相手ゴールまでの距離(m)・シュートの xG・前に出せるパスの成功率と前進(m)・前の選択からの間(tick。100=5秒)
 function choiceCheck(c) {
-  if (!(c.k === 0 || c.k === 1) || !Number.isInteger(c.slot) || c.slot < 1 || c.slot > 10 || !Number.isInteger(c.t) || c.t < 0 || !(CHOICES.includes(c.choice) || c.choice === 'auto')) throw new Error("choice は { t, k, type:'choice', slot(1〜10), choice: 'shot'|'pass'|'dribble'|'auto' }: " + JSON.stringify(c));
+  if (!(c.k === 0 || c.k === 1) || !Number.isInteger(c.slot) || c.slot < 1 || c.slot > 10 || !Number.isInteger(c.t) || c.t < 0 || !(CHOICES.includes(c.choice) || c.choice === 'auto')) throw new Error("choice は { t, k, type:'choice', slot(1〜10), choice: 'shot'|'pass'|'dribble'|'auto', aim?, kind? }: " + JSON.stringify(c));
+  const bad = (why) => { throw new Error('choice の ' + why + ': ' + JSON.stringify(c)); };
+  if (c.push !== undefined && c.push !== 1) bad('push は 1 だけ');
+  if (c.aim === undefined && c.kind === undefined) return;
+  if (c.choice === 'auto') bad("'auto' に aim・kind は付けられない");
+  if (c.aim !== undefined && !Number.isInteger(c.aim)) bad('aim は整数');
+  if (c.choice === 'shot') {
+    if (c.aim !== undefined && (c.aim < 0 || c.aim > 5)) bad('シュートの aim は 0〜5（行×3+列。行 0=下 1=上・列 0=左 1=中 2=右）');
+    if (c.kind !== undefined && !SHOT_KINDS.includes(c.kind)) bad(c.kind === 'curve' ? 'カーブは選べない（E4 の範囲外。S-c）' : "シュートの kind は 'normal'|'power'|'place'");
+  } else if (c.choice === 'pass') {
+    if (c.aim !== undefined && (c.aim < 0 || c.aim > 10)) bad('パスの aim は受け手の持ち場 0〜10');
+    if (c.kind !== undefined && !PASS_KINDS.includes(c.kind)) bad("パスの kind は 'foot'|'space'|'lob'");
+  } else {
+    if (c.aim !== undefined && (c.aim < 0 || c.aim > 6)) bad('ドリブルの aim は向き 0〜6（前・前左・前右・左・右・後左・後右）');
+    if (c.kind !== undefined) bad('ドリブルに kind は無い');
+  }
 }
 // 主人公（チーム k の持ち場 slot）が決定的場面で判断するとき、試合を止める。opt = { k, slot, max, dist, xg, passP, fwd, gap }（k・slot 以外は省略で CH_DEF）。null で止めない。
 // 結果には影響しない（止めても止めなくても、選ばなければ同じ試合）。入力・記録には入らない（再生には要らない）。
-export function setChoiceStops(m, opt) {
+export function setChoiceStops(m, opt) { // opt.next=true なら、そのあと主人公が次に判断するとき、距離・xG・上限・間に関わらず一度だけ止める（E4-a。「プレーしたい」ボタン。印 push=1 で記録され、max・gap の数には入らない）
   if (opt === null || opt === undefined) { m.chs = null; return; }
   if (!(opt.k === 0 || opt.k === 1) || !Number.isInteger(opt.slot) || opt.slot < 1 || opt.slot > 10) throw new Error('setChoiceStops: k は 0/1・slot は 1〜10（GK は対象外）');
   const c = Object.assign({}, CH_DEF);
   for (const key of Object.keys(CH_DEF)) if (opt[key] !== undefined) { if (!(typeof opt[key] === 'number' && opt[key] >= 0)) throw new Error('setChoiceStops: ' + key + ' は 0 以上の数'); c[key] = opt[key]; }
-  c.k = opt.k; c.slot = opt.slot;
+  if (opt.next !== undefined && typeof opt.next !== 'boolean') throw new Error('setChoiceStops: next は true/false');
+  c.k = opt.k; c.slot = opt.slot; c.next = opt.next === true;
   m.chs = c; if (!m.cq) m.cq = choiceBuf();
 }
 // いま止まっている場面（止まっていなければ null）
 export function choiceHold(m) { return m.hold; }
 // 止まっている場面の選択を記録する（choice = 'shot'|'pass'|'dribble'|'auto'＝おまかせ）。入力（m.input.changes）に足す。次の stepMatch / run で、その判断から続く
-export function setChoice(m, choice) {
+export function setChoice(m, choice) { // choice は文字列、または { act, aim, kind }（E4-a。狙い付き）。パス: aim=受け手の持ち場・kind='foot'|'space'|'lob'。シュート: aim=0〜5・kind='normal'|'power'|'place'。ドリブル: aim=向き 0〜6
   const h = m.hold;
   if (!h) throw new Error('setChoice: 止まっていない（choiceHold(m) が null）');
-  const ch = { t: m.t, k: h.k, type: 'choice', slot: h.slot, choice };
+  const o = typeof choice === 'string' ? { act: choice } : choice;
+  if (!o || typeof o !== 'object') throw new Error('setChoice: 文字列か { act, aim, kind }');
+  const ch = { t: m.t, k: h.k, type: 'choice', slot: h.slot, choice: o.act };
+  if (o.aim !== undefined) ch.aim = o.aim;
+  if (o.kind !== undefined) ch.kind = o.kind;
+  if (h.push) ch.push = 1;
   choiceCheck(ch);
-  if (choice !== 'auto' && !h.cands[choice]) throw new Error('setChoice: この場面に ' + choice + ' の候補は無い');
+  if (ch.choice !== 'auto' && !h.cands[ch.choice]) throw new Error('setChoice: この場面に ' + ch.choice + ' の候補は無い');
+  if (ch.aim !== undefined || ch.kind !== undefined) {
+    if (ch.choice === 'pass' && choiceFindPass(m.cq.ps, ch) < 0) throw new Error('setChoice: この場面にその受け手・種類のパスの候補は無い（h.all.passes を見る）');
+    if (ch.choice === 'dribble' && !(m.cq.dr.w[ch.aim] > -1e9)) throw new Error('setChoice: この場面にその向きの運ぶ候補は無い（h.all.dribbles を見る）');
+  }
   for (const c of m.cchg) if (c.t === m.t && c.k === h.k && c.slot === h.slot) throw new Error('setChoice: この場面はもう選んである');
   m.input.changes.push(ch);
   let p = 0; while (p < m.cchg.length && m.cchg[p].t <= m.t) p++; // 入力の順で並べ直したときと同じ位置
@@ -851,26 +876,85 @@ export function setChoice(m, choice) {
 }
 // 保持者 o の判断の直前: 止める場面なら場面の情報を返す（状態は変えない）
 function choiceStop(m, o) {
-  const c = m.chs, { N } = m, k = m.team[o];
+  const c = m.chs, { N } = m, k = m.team[o], nx = c.next === true; // nx: 「次の判断で止める」（E4-a）
   if (k !== c.k || m.slot[o] !== c.slot || N[I.SETP] !== SP.NONE) return null;
   const dir = dirOf(N, k), fx = m.px[o] * dir, fy = m.py[o] * dir, dg = Math.sqrt((HL - fx) * (HL - fx) + fy * fy);
-  if (dg > c.dist) return null;
+  if (!nx && dg > c.dist) return null;
   let n = 0, last = -1e9;
   for (const ch of m.cchg) {
     if (ch.k !== k || ch.slot !== c.slot) continue;
     if (ch.t === m.t) return null; // もう選んである（再生・止めたあとの続き）
-    if (ch.t < m.t) { n++; if (ch.t > last) last = ch.t; }
+    if (ch.t < m.t && !ch.push) { n++; if (ch.t > last) last = ch.t; } // 押して止めた分（push）は上限・間に数えない
   }
-  if (n >= c.max || m.t - last < c.gap) return null; // 上限・続けて止めない（運ぶ途中の再判断）
+  if (!nx && (n >= c.max || m.t - last < c.gap)) return null; // 上限・続けて止めない（運ぶ途中の再判断）
   decide(m, o, undefined, true);
   const q = m.cq, shot = q.w[0] > -1e9 && q.p[0] >= c.xg, pass = q.w[1] > -1e9 && q.p[1] >= c.passP && q.dx[1] * dir - fx >= c.fwd;
-  if (!shot && !pass) return null;
+  if (!nx && !shot && !pass) return null;
+  if (nx && !(q.w[0] > -1e9 || q.w[1] > -1e9 || q.w[2] > -1e9)) return null; // 選べるものが何も無いときは止めない（次の判断まで持ち越す）
   const r2 = (v) => Math.round(v * 100) / 100, cands = { shot: null, pass: null, dribble: null };
   if (q.w[0] > -1e9) cands.shot = { xg: r2(q.p[0]) };
   if (q.w[1] > -1e9) { const j = q.j[1]; cands.pass = { p: r2(q.p[1]), to: m.slot[j], x: r2(q.dx[1]), y: r2(q.dy[1]), lob: q.bt[1] === 3, cross: q.cr[1] === 1, through: q.sp[1] === 1 }; }
   if (q.w[2] > -1e9) cands.dribble = { x: r2(q.dx[2]), y: r2(q.dy[2]), dist: r2(q.dist[2]) };
+  const passes = [], dribbles = [], ps = q.ps, dr = q.dr; // E4-a: 狙いを選べる全候補（パス=受け手×種類・運ぶ=向き）
+  for (let u = 0; u < 33; u++) if (ps.w[u] > -1e9) passes.push({ to: u / 3 | 0, kind: PASS_KINDS[u % 3], p: r2(ps.p[u]), x: r2(ps.dx[u]), y: r2(ps.dy[u]), lob: ps.bt[u] === 3, cross: ps.cr[u] === 1, through: ps.sp[u] === 1 });
+  for (let u = 0; u < 7; u++) if (dr.w[u] > -1e9) dribbles.push({ aim: u, x: r2(dr.dx[u]), y: r2(dr.dy[u]), dist: r2(dr.dist[u]), keep: r2(dr.p[u]) });
   const auto = q.ebt === 1 ? 'shot' : q.ebj >= 0 ? 'pass' : q.ebt === 4 ? 'dribble' : 'other';
-  return { t: m.t, k, slot: c.slot, i: o, x: r2(m.px[o]), y: r2(m.py[o]), dist: r2(dg), n: n + 1, max: c.max, auto, cands };
+  const h = { t: m.t, k, slot: c.slot, i: o, x: r2(m.px[o]), y: r2(m.py[o]), dist: r2(dg), n: nx ? n : n + 1, max: c.max, auto, cands, all: { passes, dribbles } };
+  if (nx) { h.push = 1; c.next = false; } // 一度だけ
+  return h;
+}
+
+// E4-a: 止まっている場面で、候補の見込みを返す（実行と同じ式。選ぶ前に画面に出す・テストで実行と突き合わせる）。cand は choice と同じ { act, aim, kind }（文字列も可）。状態は変えない
+const Phi = (z) => { const a = Math.abs(z) / 1.4142135623730951, t = 1 / (1 + 0.3275911 * a), e = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * exp(-a * a); return z < 0 ? 0.5 * (1 - e) : 0.5 * (1 + e); };
+export function choiceEval(m, cand) {
+  const h = m.hold, q = m.cq;
+  if (!h || !q) throw new Error('choiceEval: 止まっていない（choiceHold(m) が null）');
+  const o = typeof cand === 'string' ? { act: cand } : cand;
+  const ch = { t: m.t, k: h.k, type: 'choice', slot: h.slot, choice: o.act };
+  if (o.aim !== undefined) ch.aim = o.aim;
+  if (o.kind !== undefined) ch.kind = o.kind;
+  choiceCheck(ch);
+  const i = h.i, k = h.k, dir = dirOf(m.N, k), r4 = (v) => Math.round(v * 10000) / 10000;
+  if (ch.choice === 'pass') {
+    const u = choiceFindPass(q.ps, ch);
+    if (u < 0) return null;
+    const b = q.ps;
+    return { act: 'pass', aim: u / 3 | 0, kind: PASS_KINDS[u % 3], p: r4(b.p[u]), v: r4(b.w[u]), x: b.dx[u], y: b.dy[u], lob: b.bt[u] === 3, cross: b.cr[u] === 1, through: b.sp[u] === 1 };
+  }
+  if (ch.choice === 'dribble') {
+    const u = ch.aim === undefined ? -1 : ch.aim;
+    if (u < 0 ? !(q.w[2] > -1e9) : !(q.dr.w[u] > -1e9)) return null;
+    const b = q.dr;
+    return u < 0 ? { act: 'dribble', aim: null, v: r4(q.w[2]), x: q.dx[2], y: q.dy[2], dist: q.dist[2] } : { act: 'dribble', aim: u, keep: r4(b.p[u]), v: r4(b.w[u]), x: b.dx[u], y: b.dy[u], dist: b.dist[u] };
+  }
+  if (ch.choice !== 'shot' || !(q.w[0] > -1e9)) return null;
+  const A = i * NAB, sh = q.sh, x = m.px[i], y = m.py[i];
+  let aim = ch.aim, kd = ch.kind === undefined ? 0 : SHOT_KINDS.indexOf(ch.kind), approx = false;
+  if (aim === undefined) { // 標準の狙い: GK と反対側の下の隅に近い升で見積もる（実行は標準の弾道。近似）
+    const gyf = m.py[(1 - k) * 11] * dir; aim = gyf > 0.3 ? 2 : gyf < -0.3 ? 0 : 0; approx = true;
+  }
+  const pl = aimPlan({ x, y, dir, sht: sh[2], press: sh[0], oE: sh[1], hi: sh[3] === 1 }, aim, kd);
+  const cs = clamp(1 - K_CS * (m.ab[A + AB.CON] - 10) * (1 + 2 * (1 - m.F[F_STA + i])), 0.5, 1.5);
+  const sdLat = pl.D * pl.sigA * cs, z0 = arrZ(pl.D, pl.v0, pl.vz); // 横: 角度の誤差 → ゴールラインでの広がり（正規）
+  const lat = [GOAL_HW, GOAL_HW / 3, -GOAL_HW / 3, -GOAL_HW], mu = (aim % 3 === 0 ? 1 : aim % 3 === 2 ? -1 : 0) * 2.44, pc = []; // 列 0=左（fy>0）
+  for (let c = 0; c < 3; c++) pc.push(Phi((lat[c] - mu) / sdLat) - Phi((lat[c + 1] - mu) / sdLat));
+  // 高さ: 上向きの速さの誤差（正規）と初速の誤差を、実行と同じボールの物理（arrZ。弾みも含む）で数値積分する（高さは誤差に対して線形ではない）
+  const pr = [0, 0], sdz = [], wz = [], ws = [];
+  let ez = 0, ez2 = 0, wt = 0, pzf = 0;
+  for (let a = -3; a <= 3.01; a += 0.5) { sdz.push(a); wz.push(exp(-0.5 * a * a)); }
+  for (let b = -2; b <= 2.01; b += 1) ws.push(exp(-0.5 * b * b));
+  let sw = 0; for (const w of wz) sw += w; let sw2 = 0; for (const w of ws) sw2 += w;
+  for (let u = 0; u < sdz.length; u++) for (let v = 0; v < ws.length; v++) {
+    const w = (wz[u] / sw) * (ws[v] / sw2), z = arrZ(pl.D, pl.v0 * (1 + pl.sigS * (v - 2)), Math.max(0, pl.vz + pl.sdz * sdz[u]));
+    ez += w * z; ez2 += w * z * z; wt += w;
+    if (z < GOAL_H) pzf += w;
+    if (z < GOAL_H / 2) pr[0] += w; else if (z < GOAL_H) pr[1] += w;
+  }
+  const sdZ = Math.sqrt(Math.max(0, ez2 / wt - (ez / wt) * (ez / wt)));
+  const cells = []; for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) cells.push(r4(pr[r] * pc[c]));
+  const g = (1 - k) * 11, gfy = m.py[g] * dir, afy = mu, te = pl.D / (pl.v0 * 0.9), react = (GK_R0 + GK_R1 * (20 - m.ab[g * NAB + AB.GKR])) * DT;
+  const reach = m.vmax[g] * Math.max(0, te - react) * 0.8 + 1.0, gd = Math.abs(gfy - afy);
+  return { act: 'shot', aim, kind: SHOT_KINDS[kd], approx, D: r4(pl.D), pFrame: r4((Phi((GOAL_HW - mu) / sdLat) - Phi((-GOAL_HW - mu) / sdLat)) * pzf), pCell: cells[aim], cells, sdLat: r4(sdLat), sdZ: r4(sdZ), zMean: r4(z0), gk: { dist: r4(gd), reach: r4(reach), margin: r4(reach - gd) } };
 }
 
 export function stepMatch(m) {

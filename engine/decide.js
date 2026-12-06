@@ -11,7 +11,7 @@ import { xt, xtA, xgAt, groundPass, lobPlan, rollRoom, timeToCover, timeToCoverV
 import { seeAll } from './percept.js';
 import { markTouch, receiveBook } from './touchlog.js';
 import { TRAIT_BIT } from '../data/traits.js';
-import { K_CURVE, CV_W0, CV_MIN_D, CV_NOISE, curveAim } from './curve.js';
+import { CV_NOISE, CV_MIN_D, CV_AIM, curvePlan } from './curve.js';
 import { statsPass, statsClear, statsShot } from './stats.js';
 import { cuePlay } from './cue.js';
 
@@ -417,20 +417,14 @@ function gkHoldBall(m, i) {
 // 終点が目標に着くよう、狙いを curveAim（実行と同じ stepBall）で回す。回転の量の誤差は蹴りの誤差とは別に足す。
 function kick(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg, cvq = 0) {
   const { F, N } = m, bx = F[F_B], by = F[F_B + 1];
-  let ws = 0;
-  if (cvq > 0 && K_CURVE > 0 && (m.trt[i] & TRAIT_BIT.curve) && m.foot[i] !== 0) {
-    const ex = dx - bx, ey = dy - by, D = Math.sqrt(ex * ex + ey * ey);
-    if (D >= CV_MIN_D) {
-      const dir = dirOf(N, m.team[i]), want = Math.abs(by) > 2 ? (by > 0 ? -dir : dir) : m.foot[i]; // ゴール中心へ向かう向き（+1 = 進行方向の左へ曲がる）
-      const nat = want === m.foot[i], w = nat ? 1 : m.weakF[i];
-      const W = K_CURVE * CV_W0 * clamp(0.7 + 0.03 * (cvq - 10), 0.45, 1.25) * (nat ? 1 : 0.5 + 0.5 * w) * want;
-      const psi = curveAim(bx, by, F[F_B + 2], dx, dy, v0, vz, W);
-      const c = cos(psi), s = sin(psi);
-      dx = bx + c * ex - s * ey; dy = by + s * ex + c * ey;
-      ws = W * (1 + normal4(m.seed, m.t, i, tg + 2) * (CV_NOISE + (nat ? 0 : 0.25 * (1 - w))));
-    }
+  let ws = 0, sm = 1;
+  const cp = cvq > 0 ? curvePlan(m, i, bx, by, dx, dy, cvq, v0, vz, false) : null;
+  if (cp) { // 狙いを回して終点を目標に合わせ、散らばりを小さく（利き足）／回転の量の誤差は蹴りの誤差とは別に足す
+    const ex = dx - bx, ey = dy - by, c = cos(cp.psi), s = sin(cp.psi);
+    dx = bx + c * ex - s * ey; dy = by + s * ex + c * ey;
+    ws = cp.W * (1 + normal4(m.seed, m.t, i, tg + 2) * (CV_NOISE + (cp.nat ? 0 : 0.25 * (1 - m.weakF[i])))); sm = cp.sig;
   }
-  const v = kickVel(m, i, dx, dy, v0, vz, sigAng * (ws !== 0 && m.foot[i] !== (ws > 0 ? 1 : -1) ? 1 + 2 * (1 - m.weakF[i]) : 1), sigSpd, tg);
+  const v = kickVel(m, i, dx, dy, v0, vz, sigAng * sm, sigSpd * sm, tg);
   F[F_B + 3] = v[0]; F[F_B + 4] = v[1]; F[F_B + 5] = v[2];
   F[F_B + 6] = bx; F[F_B + 7] = by;
   N[I.OWN] = -1; markTouch(m, i, m.t); F[F_B + 8] = ws; F[F_B + 9] = 0; N[I.KICKT] = m.t; m.cd[i] = 10; m.act[i] = ACT.HOME; m.tmr[i] = 0;
@@ -548,10 +542,11 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
       const lp = lobMemo(D); // 浮き球: 着地点で、空中の競り合いに勝つ（aerialP）→ 浮いたボールを止める（onTouch と同じ式）
       const tm = touchMean(ab[B + AB.TRP], ab[B + AB.CMP], 0.9 * lp.vh, PA0 + PA1 * pd, true, K_LQ * ((cross || sp === SP.CORNER ? crsQ : lng) - (gk ? GK_ANCHOR.GKD : 10)) + K_LK_Q * lkv) + 0.2 * ab[B + AB.HED] - AIR_H;
       p = clamp(aerialP(m, j, dx, dy, lp.T, k, aw), 0.02, 1) * clamp(1 / (1 + exp(-0.681 * tm)), cross ? CRX_T : 0.05, 0.99) * LOB_K; // クロスは、止めずに頭・足で合わせる（ワンタッチ）ので、止められる確率の下限 CRX_T
-      const sg = D * Math.max(0.03, 0.12 - 0.005 * (cross || sp === SP.CORNER ? crsQ : lng)) * pe;
+      const isCr = cross || sp === SP.CORNER, cp = isCr ? curvePlan(m, i, x, y, dx, dy, crsQ, lp.vh, lp.vz, true) : null; // カーブ（特性）: 実行（kick）と同じ式で、散らばりと蹴った直後の経路を見積もる
+      const sg = D * Math.max(0.03, 0.12 - 0.005 * (isCr ? crsQ : lng)) * pe * (cp ? cp.sig : 1);
       p *= 1 / (1 + (sg * sg) / 20.25);
       p *= landIn(dx, dy, ex / D, ey / D, sg, 0.06 * D); // ラインを割る
-      p *= lobSafe(m, o0, x, y, dx, dy, aw); // 蹴り出しで止められる
+      p *= cp ? lobSafe(m, o0, x, y, x + cos(cp.psi) * ex - sin(cp.psi) * ey, y + sin(cp.psi) * ex + cos(cp.psi) * ey, aw) : lobSafe(m, o0, x, y, dx, dy, aw); // 蹴り出しで止められる（カーブは回した狙いの向き）
     }
     let xtv = xt(dfx, dfy), lp = D > 26 ? ap.longPen - ap.longBon : 0;
     if (lu > 0) { const sb = lu * clamp((dfx - line + 8) / 8, 0, 1); xtv *= 1 + LURE_X * sb; lp *= 1 - sb; } // 擬似カウンター: ライン裏への行き先を高く、長いパスの減点を外す
@@ -661,7 +656,8 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
     const gyf = py[o0] * dir;
     const side = gyf > 0.3 ? -1 : gyf < -0.3 ? 1 : (normal4(seed, t, i, 30) > 0 ? 1 : -1);
     const sht = shtA;
-    const ay = side * (GOAL_HW - Math.max(0.35, 1.7 - 0.08 * sht)) * dir, ax = HL * dir;
+    const cvAim = sp === SP.DFK && (trI & TRAIT_BIT.curve) && m.foot[i] !== 0 && Math.abs(HL - fx) >= CV_MIN_D ? CV_AIM : 1; // カーブ（特性）の直接FK: 散らばりが小さいので、隅をより深く狙う（E3-b2）
+    const ay = side * (GOAL_HW - Math.max(0.35 * cvAim, (1.7 - 0.08 * sht) * cvAim)) * dir, ax = HL * dir;
     const D = Math.sqrt((ax - x) * (ax - x) + (ay - y) * (ay - y));
     const fv = sp === SP.DFK ? DFK_VA + (DFK_VB - DFK_VA) * clamp((D - DFK_D0) / DFK_DW, 0, 1) : 0; // 直接FK: 近いほど山なりで遅く（壁を越す）・遠いほど速く（v41）
     const v0 = clamp(16 + SHT_V + sht + fv, 18 + SHT_V, 32 + SHT_V + fv) + (sp === SP.DFK ? 0 : SHT_VF * clamp((D - SHT_VD0) / SHT_VDW, 0, 1)), te = D / (v0 * 0.9);

@@ -4,6 +4,7 @@
 // 使い方: createView3D(canvas, { venue: 'turf' }) か { venue: { pitch: 'grass', stands: 'grand' } }。試合中でも view.setVenue(...) で替えられる。
 // 見た目だけ（エンジン・試合の結果には関係しない）。ゴール・コーナーフラッグ・選手は view3d.js。
 import { HL, HW, PA_D, PA_HW, GA_D, GA_HW, PEN_X, CIRCLE_R } from '../engine/consts.js';
+import { bake, DIM, headGeo, HR, lookOf, torsoGeo } from './looks.js';
 
 export const MG = 4; // ピッチの外の余白（m）
 const TAU = Math.PI * 2;
@@ -149,35 +150,54 @@ export function buildVenue(T, def, q, renderer, THEME) {
   // チームのベンチは中継の奥側。控えと監督は静止した形をまとめ、衣服の色だけ別に持つ。
   const benchParts = [], benchShirts = [];
   const benchBox = (w, h, d, color, x, y, z) => benchParts.push([new T.BoxGeometry(w, h, d), color, x, y, z]);
-  const benchHead = (x, y, z, i) => {
-    benchParts.push([new T.SphereGeometry(0.18, 6, 4), THEME.skin[i % THEME.skin.length], x, y, z]);
-    benchParts.push([new T.SphereGeometry(0.16, 6, 4), THEME.hair[i % THEME.hair.length], x, y + 0.09, z - 0.03]);
-  };
   const benchZ = -HW - 2.6;
   for (const [side, center] of [[0, -11], [1, 11]]) {
-    const frame = '#aebbc0', seats = '#47555d', pants = '#253139';
+    const frame = '#6d868e', seats = '#47555d', pants = '#253139', jacket = '#343d46';
+    benchParts.push([new T.BoxGeometry(7.9, 0.10, 1.65).rotateX(-0.11), '#afc5c6', center, 1.94, benchZ + 0.08]);
+    benchBox(7.9, 0.13, 0.07, frame, center, 2.02, benchZ + 0.90);
+    benchBox(7.6, 0.94, 0.07, '#78959c', center, 1.21, benchZ - 0.61);
+    for (const dx of [-3.78, 3.78]) {
+      benchBox(0.09, 1.89, 0.09, frame, center + dx, 0.945, benchZ - 0.61);
+      benchBox(0.09, 2.01, 0.09, frame, center + dx, 1.005, benchZ + 0.73);
+    }
     benchBox(7.6, 0.1, 0.65, seats, center, 0.48, benchZ);
     benchBox(7.6, 0.3, 0.09, seats, center, 0.76, benchZ - 0.34);
     for (const dx of [-3.45, 0, 3.45]) benchBox(0.13, 0.45, 0.52, frame, center + dx, 0.23, benchZ);
     const bibs = [];
-    for (let i = 0; i < 7; i++) {
-      const x = center + (i - 3) * 1.02;
-      benchHead(x, 1.23, benchZ, i + side);
-      bibs.push([new T.BoxGeometry(0.45, 0.48, 0.31), '#ffffff', x, 0.9, benchZ]);
-      for (const dx of [-0.13, 0.13]) {
-        benchBox(0.19, 0.17, 0.45, pants, x + dx, 0.54, benchZ + 0.23);
-        benchBox(0.17, 0.42, 0.17, pants, x + dx, 0.27, benchZ + 0.43);
+    const inner = side === 0 ? 1 : -1;
+    for (let seat = 0; seat < 8; seat++) {
+      const coach = seat === 7, x = center + inner * (seat - 3.5) * 0.94;
+      const look = lookOf(381 + side * 137 + seat * 7919), waist = 0.58, headScale = 1.65;
+      const shirtColor = coach ? jacket : '#ffffff', clothing = coach ? benchParts : bibs;
+      const torso = torsoGeo({ shirt: shirtColor }, coach ? look.skin : '#ffffff', look.W, 5);
+      clothing.push([torso.rotateY(-Math.PI / 2), null, x, waist, benchZ]);
+      const headBase = waist + DIM.neck;
+      benchParts.push([headGeo(4).scale(headScale, headScale, headScale).rotateY(-Math.PI / 2), look.skin, x, headBase, benchZ]);
+      const hair = new T.SphereGeometry(1, 6, 3, 0, TAU, 0, Math.PI * 0.56);
+      hair.scale(HR.z * 1.13 * headScale, HR.y * 1.12 * headScale, HR.x * 1.12 * headScale).rotateX(0.2);
+      benchParts.push([hair, THEME.hair[look.f.hair % THEME.hair.length], x, headBase + DIM.headY * headScale, benchZ - 0.014]);
+      for (const dx of [-1, 1]) {
+        benchBox(0.15, 0.15, 0.43, pants, x + dx * 0.11, 0.55, benchZ + 0.20);
+        benchBox(0.12, 0.41, 0.13, coach ? pants : '#d8dfe4', x + dx * 0.11, 0.28, benchZ + 0.36);
+        benchBox(0.13, 0.08, 0.25, '#252c33', x + dx * 0.11, 0.05, benchZ + 0.41);
+        const sleeve = new T.BoxGeometry(0.105, 0.30, 0.12).rotateX(-0.34);
+        clothing.push([sleeve, shirtColor, x + dx * 0.22, 0.88, benchZ + 0.065]);
+        const forearm = new T.BoxGeometry(0.085, 0.24, 0.095).rotateX(-0.96);
+        benchParts.push([forearm, coach ? jacket : look.skin, x + dx * 0.18, 0.688, benchZ + 0.21]);
+        benchBox(0.079, 0.065, 0.09, look.skin, x + dx * 0.18, 0.61, benchZ + 0.32);
       }
     }
-    const coachX = center + (side === 0 ? 4.8 : -4.8), coachZ = benchZ + 0.65;
-    benchHead(coachX, 1.7, coachZ, side + 2);
-    benchBox(0.54, 0.73, 0.33, '#343d46', coachX, 1.16, coachZ);
-    for (const dx of [-0.13, 0.13]) benchBox(0.21, 0.8, 0.24, pants, coachX + dx, 0.43, coachZ);
-    const shirt = own(new T.MeshLambertMaterial({ color: THEME.kit[side].shirt }));
-    add(new T.Mesh(own(merge(T, bibs)), shirt)).userData.noTint = true; // 照明で色が変わる
+    const gearX = center - inner * 4.47;
+    benchBox(0.58, 0.34, 0.40, '#3f6171', gearX, 0.17, benchZ + 0.12);
+    benchBox(0.62, 0.07, 0.43, '#dce5e3', gearX, 0.37, benchZ + 0.12);
+    for (const dx of [0, inner * 0.28]) {
+      benchParts.push([new T.ConeGeometry(0.14, 0.24, 5), '#d99046', gearX + dx, 0.13, benchZ + 0.67]);
+    }
+    const shirt = own(new T.MeshLambertMaterial({ color: THEME.kit[side].shirt, vertexColors: true }));
+    add(new T.Mesh(own(bake(bibs)), shirt)).userData.noTint = true;
     benchShirts.push(shirt);
   }
-  add(new T.Mesh(own(merge(T, benchParts)), own(new T.MeshBasicMaterial({ vertexColors: true }))));
+  add(new T.Mesh(own(bake(benchParts)), own(new T.MeshBasicMaterial({ vertexColors: true }))));
   const setBenchKits = (kits) => benchShirts.forEach((mat, i) => mat.color.set(kits?.[i]?.shirt ?? THEME.kit[i].shirt));
 
   const X0 = HL + MG, Z0 = HW + MG; // ピッチの外の縁（観客席・フェンスの起点）

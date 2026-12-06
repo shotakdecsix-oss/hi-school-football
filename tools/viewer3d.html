@@ -47,7 +47,7 @@ const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const PERIOD = ['', '前半', '後半', '延長前半', '延長後半', 'PK戦'], BREAK = ['', 'ハーフタイム', '延長へ', '延長ハーフタイム', 'PK戦へ'];
 
-let view = null, m = null, prev, cur, acc = 0, speed = 1, paused = false, quality = +(qs.get('q') ?? 0), camId = qs.get('cam') || 'tv', venueId = qs.get('venue') || 'turf', skyT = qs.get('time') || 'day', skyW = qs.get('weather') || 'clear', holdUntil = 0, banner = '', ended = false;
+let view = null, m = null, prev, cur, acc = 0, speed = 1, paused = false, quality = +(qs.get('q') ?? 0), camId = qs.get('cam') || 'tv', venueId = qs.get('venue') || 'turf', skyT = qs.get('time') || 'day', skyW = qs.get('weather') || 'clear', holdUntil = 0, banner = '', ended = false; const skyS = new URLSearchParams(location.search).get('season') || null; // ?season=spring|summer|autumn|winter（任意）。?weather=rain|clear|cloudy|snow・?wind=速さ m/s・?winddir=向き 度（0=+x・90=+z）（E3-d の確認用）
 $('seed').value = qs.get('seed') || 1;
 if (qs.get('ui') === '0') document.body.classList.add('hide');
 
@@ -58,7 +58,7 @@ function mount() { // 画質を変えるときは canvas ごと作り直す（�
   const cv = document.createElement('canvas');
   $('stage').append(cv);
   try {
-    view = createView3D(cv, { quality, camera: camId, venue: venueId, sky: { time: skyT, weather: skyW }, onPick: whoRender, onLost: () => { banner = '描画が中断されました（再読み込みしてください）'; } });
+    view = createView3D(cv, { quality, camera: camId, venue: venueId, sky: { time: skyT, weather: skyW, season: skyS }, onPick: whoRender, onLost: () => { banner = '描画が中断されました（再読み込みしてください）'; } });
     { const bq = new URLSearchParams(location.search).get('bub'); if (bq) view.setBubbleLevel(bq); } // ?bub=all|few|none
     { const kq = new URLSearchParams(location.search).get('kits'); if (kq) { const [a, b] = kq.split(',').map((x) => '#' + x); import('../data/kits.js').then(({ matchKits }) => view.setKits(matchKits([{ main: a, alt: '#ffffff', ...(new URLSearchParams(location.search).get('pat') ? { mainPat: 'v', mainSub: '#ffffff' } : {}) }, { main: b, alt: '#1d1d1d', ...(new URLSearchParams(location.search).get('pat') ? { mainPat: new URLSearchParams(location.search).get('pat'), mainSub: '#ffd60a' } : {}) }], 0))); } } // 例: ?kits=ffcf33,f2c200（近い色→相手がアウェー色に）
     if (new URLSearchParams(location.search).get('names')) { const NM = ['山田','佐藤','鈴木','高橋','田中','伊藤','渡辺','中村','小林','加藤','吉田']; view.setNames(Array.from({ length: 22 }, (_, k) => ({ no: (k % 11) + 1, name: NM[k % 11] + ' 太郎' }))); }
@@ -67,6 +67,7 @@ function mount() { // 画質を変えるときは canvas ごと作り直す（�
     throw e;
   }
   for (const b of $('qual').children) b.classList.toggle('on', +b.dataset.q === quality);
+  { const u = new URLSearchParams(location.search); view.setWind(+u.get('wind') || 0, +u.get('winddir') || 0); }
   window.view3d = view; Object.defineProperty(window, 'mm', { get: () => m, configurable: true }); // 確認用
 }
 function start() {
@@ -106,8 +107,8 @@ QUALITY.forEach((q, i) => {
 const VN = { yard: '校庭（土・校舎）', dirt: '土＋簡易席', turf: '芝＋簡易席', turf2: '芝＋立派な席', pro: 'プロ仕様' };
 const fill = (id, list, names, cur, fn) => { const el = $(id); for (const k of list) el.append(new Option(names[k], k)); el.value = cur; el.onchange = () => fn(el.value); };
 fill('venue', Object.keys(VENUES), VN, venueId, (v) => { venueId = v; view.setVenue(v); });
-fill('stime', TIMES, TIME_NAMES, skyT, (v) => { skyT = v; view.setSky({ time: skyT, weather: skyW }); });
-fill('swea', WEATHERS, WEATHER_NAMES, skyW, (v) => { skyW = v; view.setSky({ time: skyT, weather: skyW }); });
+fill('stime', TIMES, TIME_NAMES, skyT, (v) => { skyT = v; view.setSky({ time: skyT, weather: skyW, season: skyS }); });
+fill('swea', WEATHERS, WEATHER_NAMES, skyW, (v) => { skyW = v; view.setSky({ time: skyT, weather: skyW, season: skyS }); });
 $('pz').onclick = () => { paused = !paused; $('pz').textContent = paused ? '再開' : '一時停止'; };
 $('go').onclick = start;
 $('whoBack').onclick = () => { view.setSelected(-1); whoRender(); };

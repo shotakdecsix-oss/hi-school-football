@@ -17,6 +17,7 @@ import { predictShot, planDive, diveVals, armDistanceSq } from './gkdive.js';
 import { motionClock, strideLength, appendFrames, advancePose } from './motion.js';
 import { createFootwork } from './footwork.js';
 import { createBallView, BV } from './ballview.js';
+import { createWeatherFx } from './weatherfx.js'; // 雨のしぶき・濡れた芝・風でなびく旗／のぼり／ネット（見た目だけ。E3-d）
 import { createBallSpin } from './ballspin.js'; // 球の回転・曲がる軌道の尾（見た目だけ。E3-c）
 import { AP, airTouch, planAir, airVals } from './airplay.js';
 import { createRestartView } from './restartview.js';
@@ -70,7 +71,7 @@ export function createView3D(canvas, opt = {}) {
   let sky = null, skyDef;
   const setSky = (d) => {
     const next = normSky(d);
-    if (skyDef?.time === next.time && skyDef.weather === next.weather) return;
+    if (skyDef?.time === next.time && skyDef.weather === next.weather && skyDef.season === next.season) return;
     if (sky) { scene.remove(sky.group); sky.dispose(); }
     sky = buildSky(T, next, { scene, hemi, sun, q, THEME });
     skyDef = next;
@@ -160,11 +161,12 @@ export function createView3D(canvas, opt = {}) {
       if ((g.x - e * HL) * e < 0.1) { g.x = e * HL + e * 0.1; if (g.vx * e < 0) g.vx = 0; } // ゴールの外へ戻らない
     }
   }
+  const wfx = createWeatherFx(T, scene, { quality: q.joints | 0, own, HL, HW, BALL_R, nets, getSky: () => skyDef }); // 天気・風の見た目（風 0・晴れは何も変えない）
   const flagM = own(new T.MeshBasicMaterial({ color: '#ffd23a' }));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const pole = new T.Mesh(own(new T.CylinderGeometry(0.03, 0.03, 1.5, 5)), postM); pole.position.set(sx * HL, 0.75, sz * HW);
     const flag = new T.Mesh(own(new T.ConeGeometry(0.2, 0.4, 3)), flagM); flag.position.set(sx * HL - sx * 0.2, 1.35, sz * HW); flag.rotation.z = sx * Math.PI / 2;
-    scene.add(pole, flag);
+    scene.add(pole, flag); wfx.addFlag(flag, sx);
   }
 
   // 自校の攻める向き（見た目だけ）: 攻めるゴールの上の帯と下向きの矢印・両タッチラインの外の矢印。+x 向きに作り、－側は水平に半回転する
@@ -1105,7 +1107,8 @@ export function createView3D(canvas, opt = {}) {
     swt.update(dt, cur.sta, (i) => pl[i].head.getWorldPosition(hv), (i) => !pl[i].root.visible, (i) => pl[i].h);
     if (!rp) bub.update(cur.t, dt, (i) => pl[i], 2.6); // 吹き出し
     if (st.cheer > 0) { st.cheer -= Math.min(dt, 0.1); if (venue.cheer) venue.cheer(clamp(st.cheer / 1.5, 0, 1), performance.now() / 1000); if (st.cheer <= 0 && venue.cheer) venue.cheer(0, 0); }
-    if (sky) sky.update(Math.min(dt, 0.1), cam.position, st.Lk);
+    if (sky) sky.update(Math.min(dt, 0.1), cam.position, st.Lk, wfx.wind);
+    wfx.update(Math.min(dt, 0.1), cam.position, st.Lk, { x: st.bx, y: st.bh, z: st.bz });
     if (!st.lost && !opt.noRender) renderer.render(scene, cam); // noRender: 描画試験（動きの数字だけ）
   }
 
@@ -1152,7 +1155,7 @@ export function createView3D(canvas, opt = {}) {
     draw(a, b, b === a ? 1 : clamp((st.dispT - a.t) / Math.max(1, b.t - a.t), 0, 1), dt, sp, false);
   }
   return {
-    update, resize, startReplay, stopReplay, setVenue, setSky,
+    update, resize, startReplay, stopReplay, setVenue, setSky, setWind: (speed, dirDeg) => wfx.setWind(speed, dirDeg), // 風 = 速さ m/s・吹いていく向き 度（0=+x・90=+z）。見た目だけ
     setResolutionScale(scale) { renderer.setPixelRatio(maxPixelRatio * scale); },
     addFrames(frames) { appendFrames(st.buf, frames); }, // UIが受け取った20Hzの途中コマ（読み取りのみ）
     setLooks,

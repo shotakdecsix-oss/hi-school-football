@@ -1,6 +1,6 @@
 # E3-c 球の回転・曲がる軌道の表示（見た目のみ・結果不変）— 作業メモ
 
-- 状態: 完了（PR 後に更新）
+- 状態: 完了（PR #324 を squash マージ・Vercel 成功。main 取り込みで #321〜#323 の game-sw.js 衝突を 2 回解消）
 - 担当範囲: render/ballspin.js（新規）、render/view3d.js（呼び出し 数か所）、tools/（確認用）、docs/log/。engine/・sim/・data/ は触らない
 - ブランチ: ai/claude-engine-E3c-ballspin
 - 目的: 球の回転（横回転 ws・縦回転 wt）が見える／曲がるキックの直後に数秒だけ軌跡の尾を出す。軽い画質では尾を省く
@@ -23,3 +23,10 @@
 - tools/spinfind.js: 回転のある飛行の曲がる向き（初速の向きからのずれの符号）と ws の符号が一致 92%（右足 183/199・左足 178/187。残りは途中で触れた球）。
 - 撮影（ヘッドレス Chrome・画質 高・中継の背後カメラ）: 右足の直接FK（種 100000・tick 71735。ws=+33＝左へ約 2.0m 曲がる）と左足（tick 36825。ws=−35＝右へ約 5.4m）で、球の後ろに曲がる尾が出ることを確認。画質 低は尾なし・中はエラーなし。
 - `npm run test:quick` 110 件すべて通過（975 秒）。
+- `node sim/test/run.js` PASS（main #322 取り込み後・refreshPwa 後）。そのあと #323・#326 を取り込んだ分（game-sw.js と国の強さ表）は refreshPwa と `node sim/test/nations.js` のみ確認（全体の run.js はマージ後に別途）。GitHub Actions は枠切れ（手元が正本）。
+
+## 未解決・引き継ぎ
+- 縦回転 wt（トップ／バック）は E3-b が与えないため、推定の精度は未測定（横回転 ws だけ測った）。wt を与える蹴りが入ったら tools/spincheck.js で測り直す（`THR_WT`・`A_MAX`）。
+- frameLite の ball に ω を足す小PR（案B）が入ったら、コマに `spin: [ws, wt]`（Float32Array(2)）を付けるだけで ballspin.js は自動で exact に切り替わる。
+- 球の回転の見え方（アニメの速さ・尾の太さ）は実機（スマホ）の 60fps で未確認。ヘッドレスは約5FPS で姿勢と軌道だけ。
+- 戻し方: render/view3d.js の `bsp.step(...)` の行を従来の転がり 1 行に戻す（または `BS.THR_WS`・`THR_WT` を大きくして回転ありと判定させない）。

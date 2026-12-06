@@ -784,6 +784,9 @@ button,select {font-size:var(--font-caption);}
 }
 
 /* 試合準備でも使うピッチと設定部品は、戦術画面の中で装飾する。 */
+.tactics-screen .screen-tabs .soft-tabs { gap: 3px; }
+.tactics-screen .screen-tabs .soft-tabs button { padding-inline: 5px; gap: 3px; }
+.tactics-screen .soft-tabs .line-icon { width: 12px; height: 12px; }
 .tactics-screen :is(.compact-pitch, .style-grid button, .instruction-grid label, .setpiece-grid fieldset) {
   border-radius: 12px;
   border-color: var(--soft-line);

@@ -37,6 +37,7 @@ export function markTouch(m, p, t) {
   const { N, team } = m, k = team[p], o = 1 - k;
   if (m.stats) statsTouch(m, p); // 試合の統計（直前に触れた選手 N[I.LAST] を見るので、書き換える前に）
   N[I.LAST] = p;
+  m.F[F_B + 8] = 0; m.F[F_B + 9] = 0; // 誰かが触れたら回転は消える（回転をかけるキックは、この後で与える。E3-b）
   if (N[I.OFFM] !== 0) offsideTouch(m, p, t, k);
   const broken = N[I.T1T + o] > N[I.T1T + k]; // 前に触れてから、相手が触れた
   if (N[I.T1 + k] !== p) {

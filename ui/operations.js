@@ -6,7 +6,7 @@ import {slotOf,equipActions,buyEquipment,upgradeEquipment,repairEquipment,setSta
 import {MENUS} from '../sim/training.js';
 import {ABILITY_LABELS} from './abilityLabels.js';
 import {welcomeFemaleManager,dismissFemaleManager,femaleManagerCount} from '../sim/captain.js';
-import {FMGR_MAX,fmgrCut} from '../sim/playerMood.js';
+import {FMGR_MAX,fmgrBoost,fmgrBoostOf} from '../sim/playerMood.js';
 
 const pct=value=>Number((value*100).toFixed(3));
 const targetName=({menu,abilities})=>MENUS[menu].name+(abilities?`（${abilities.map(key=>ABILITY_LABELS[key]).join('・')}）`:'');
@@ -54,9 +54,9 @@ export function EquipmentCard({state,busy,onChange}) {
 function ManagerCard({state,busy,onChange}) {
   // 立ち絵（GPT担当）は、ここの女性マネージャー人数ぶんのカード（n 枚）に置く想定。
   const [ask,setAsk]=useState(false),n=femaleManagerCount(state),full=n>=FMGR_MAX;
-  const rule=`${FMGR_MAX}人まで・1人あたり毎月${FMGR_MONTHLY}万円・2人目からは効きが逓減（1人${pct(fmgrCut(1))}%→${FMGR_MAX}人${pct(fmgrCut(FMGR_MAX))}%）・年度が替わっても残ります`;
+  const rule=`${FMGR_MAX}人まで・1人あたり毎月${FMGR_MONTHLY}万円・全部員のやる気が1人 +${fmgrBoost(1)}／2人 +${fmgrBoost(2)}／${FMGR_MAX}人 +${fmgrBoost(FMGR_MAX)}・年度が替わっても残ります`,stopped=n>0&&fmgrBoostOf(state)===0;
   return html`<section class="manager-card" aria-label="女性マネージャー"><h3>女性マネージャー <small>${n}／${FMGR_MAX}人</small></h3>
-    ${n?html`<p>在籍中（${dateLabel(state.club.fmgr.day)}から）。部員の不満によるやる気の低下が${pct(fmgrCut(n))}%やわらぎます。毎月の費用 ${n*FMGR_MONTHLY}万円（運営費から）。${full?'':`あと1人迎えると${pct(fmgrCut(n+1))}%（効きの増え方は小さくなります）。`}</p>`:html`<p>迎えると、部員の不満によるやる気の低下が${pct(fmgrCut(1))}%やわらぎます（${rule}）。</p>`}
+    ${n?html`<p>在籍中（${dateLabel(state.club.fmgr.day)}から）。全部員のやる気が +${fmgrBoost(n)}（試合・練習に効きます。部員の気持ちの画面の表示にも含まれます）。毎月の費用 ${n*FMGR_MONTHLY}万円（運営費から）。${full?'':`あと1人迎えると +${fmgrBoost(n+1)}。`}${stopped?'費用が払えない月は、グラウンドと同じく効果が止まります（いま停止中）。':''}</p>`:html`<p>迎えると、全部員のやる気が +${fmgrBoost(1)} されます（${rule}）。費用が払えない月は効果が止まります。</p>`}
     ${full?null:html`<button disabled=${busy} onClick=${async()=>{if(!ask){setAsk(true);return;}if(await onChange(welcomeFemaleManager))setAsk(false);}}>${ask?'もう一度押して迎える':n?'もう1人迎える':'迎える'}</button>`}${ask&&!full?html` <button disabled=${busy} onClick=${()=>setAsk(false)}>取り消す</button>`:null}
     ${n?html` <button disabled=${busy} onClick=${()=>onChange(dismissFemaleManager)}>1人減らす</button>`:null}
   </section>`;

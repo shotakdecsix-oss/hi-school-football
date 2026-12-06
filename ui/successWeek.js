@@ -9,6 +9,8 @@ import { SCENES } from '../sim/success/scenes.js';
 import { ROLES, GAUGE_MAX, EVAL_MIN } from '../sim/success/consts.js';
 import { overall } from '../sim/success/player.js';
 import { matchDay } from '../sim/success/week.js';
+import { ntNotices, ntSummary } from '../sim/success/nt.js';
+import { NT_TEAMS } from '../sim/success/consts.js';
 import { setTraining, prepareMatch } from '../sim/success/state.js';
 import { injured, INJURIES } from '../sim/injuries.js';
 import { INTENSITIES } from '../sim/training.js';
@@ -35,6 +37,7 @@ function Status({ state }) {
     <header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name="week"/></span><div>
       <span class="eyebrow">第${state.round + 1}節</span><h2>${fixture.isHome ? 'ホーム' : 'アウェー'} vs ${opponent.name}</h2>
     </div></header>
+    ${ntNotices(state).map((n) => html`<p class=${n.kind === 'next' ? 'muted' : 'sx-met'}><strong>${n.kind === 'next' ? '代表' : '日本代表'}</strong> ${n.text}</p>`)}
     ${cup ? html`<p><strong>${CUPS[cup.cup].name} ${CUP_STAGES[cup.stage]}</strong>（週の3日目）vs ${state.league.clubs[cup.isHome ? cup.away : cup.home].name}</p>` : null}
     <${Requests} match=${matchRequest(state)} season=${state.manager.seasonRequest} icons/>
     <div class="sx-player-status">
@@ -73,11 +76,20 @@ export function Menu({ state, onNext, label = '練習して試合前へ', title 
       html`<p class="muted">今節は出番が見込めないため、指示はありません（練習後の発表で出番があれば試合前に決められます）。</p>`}
     ${go}</section>`;
 }
+// 日本代表の記録（hero.nt があるときだけ）
+function NtRecord({ hero }) {
+  const nt = ntSummary(hero);
+  if (!nt) return null;
+  return html`<h3>日本代表</h3><p>招集 ${nt.n}回 ・ 出場 ${nt.apps}試合 ・ 得点 ${nt.goals} ・ 採点平均 ${nt.rating?.toFixed(1) ?? '−'}${nt.out ? ` ・ 怪我で辞退 ${nt.out}回` : ''}${nt.last ? ` ・ 直近 ${nt.last[0]}季第${nt.last[1] + 1}節の週（${NT_TEAMS[nt.last[2]].name}）` : ''}</p>
+    <table class="sx-table"><tr><th>季</th><th>代表</th><th>相手</th><th>結果</th><th>分</th><th>得点</th><th>採点</th></tr>
+      ${nt.log.slice().reverse().map((e) => html`<tr><td>${e.season}</td><td>${NT_TEAMS[e.team].name}</td><td>${e.opp}</td><td>${e.score[0]} - ${e.score[1]}</td><td>${e.min}</td><td>${e.goals}</td><td>${e.rating?.toFixed(1) ?? '−'}</td></tr>`)}</table>`;
+}
 export function Player({ state }) {
   const hero = state.hero, important = new Set(roleAbilityKeys(hero.play.mainPosition));
   const apps = state.matches.filter((m) => m.hero.min > 0);
   return html`<section class="card"><div class="sx-hero"><${Portrait} player=${hero}/><div><h2>${hero.name.join(' ')}</h2><p>${POSITION_NAMES[hero.play.mainPosition]} ・ 総合 <span class=${abilityValueClass(overall(hero) / 10)}>${ability(overall(hero))}</span></p></div></div>
     <dl class="sx-abil">${Object.entries(AB).filter(([k]) => !k.startsWith('GK') && ABILITY_LABELS[k]).map(([k, i]) => html`<div class=${important.has(k) ? 'key' : ''}><dt>${ABILITY_LABELS[k]}</dt><dd class=${abilityValueClass(hero.play.ab[i] / 10)}>${ability(hero.play.ab[i])}</dd></div>`)}</dl>
+    <${NtRecord} hero=${hero}/>
     ${state.matches.length ? html`<h3>出場記録（${apps.length}試合）</h3>
     <table class="sx-table"><tr><th>節</th><th>起用</th><th>分</th><th>得点</th><th>採点</th><th>評価</th></tr>
       ${state.matches.slice().reverse().map((m) => html`<tr><td>${m.round + 1}</td><td>${STATUS_NAMES[m.hero.status]}</td><td>${Math.round(m.hero.min)}</td><td>${m.hero.stats?.goals ?? 0}</td><td>${m.report?.rating?.toFixed(1) ?? '−'}</td><td>${m.report ? `${m.report.eval.after}（${signed(m.report.eval.after - m.report.eval.before)}）` : '−'}</td></tr>`)}</table>` : null}</section>`;

@@ -3,7 +3,7 @@ import { html } from './vendor/preact-htm.js';
 import { SCENES } from '../sim/success/scenes.js';
 import { seasonSummary } from '../sim/success/summary.js';
 import { AB } from '../engine/abil.js';
-import { CUPS, CUP_STAGES } from '../sim/success/consts.js';
+import { CUPS, CUP_STAGES, NT_TEAMS } from '../sim/success/consts.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Meter, Table } from './successWeek.js';
 import { SuccessHeading, SuccessIcon } from './successIcons.js';
@@ -29,6 +29,13 @@ function CupReport({ cup }) {
     <p>${STATUS_NAMES[h.status]}${h.min > 0 ? ` ・ 出場 ${Math.round(h.min)}分` : ' ・ 出場なし'}${r ? html` ・ 採点 <strong>${r.rating.toFixed(1)}</strong> ・ 得点 ${s.goals ?? 0} ・ アシスト ${s.ast ?? 0}` : ''}</p>
     ${r ? html`<p>監督の評価 ${r.eval.before} → ${r.eval.after}${r.eval.after !== r.eval.before ? ` （${signed(r.eval.after - r.eval.before)}）` : '（変化なし）'}</p>` : null}</div>`;
 }
+// 日本代表の親善試合（窓の週。簡易の結果）。評価の変化は右の「監督の評価」に含まれる
+function NtReport({ nt }) {
+  if (nt.out) return html`<div class="sx-sub"><span class="eyebrow">${NT_TEAMS[nt.team].name}</span><p>怪我のため、招集を辞退しました。</p></div>`;
+  return html`<div class="sx-sub"><span class="eyebrow">${NT_TEAMS[nt.team].name}${nt.first ? '（初招集・追加招集）' : ''}</span>
+    ${nt.games.map((g, i) => html`<p key=${i}>${g.score[0] > g.score[1] ? '勝ち' : g.score[0] < g.score[1] ? '負け' : '引き分け'} ${g.score[0]} - ${g.score[1]} vs ${g.opp} ・ ${g.min > 0 ? `出場 ${g.min}分 ・ 得点 ${g.goals} ・ 採点 ${g.rating.toFixed(1)}` : '出場なし'}</p>`)}
+    <p class="muted">簡易の結果です（遊べる代表の試合は今後）。</p></div>`;
+}
 export function Report({ state, report, onNext }) {
   const { own, hero } = report, score = own.isHome ? own.score : [own.score[1], own.score[0]], s = hero.stats ?? {};
   const result = score[0] > score[1] ? '勝ち' : score[0] < score[1] ? '負け' : '引き分け';
@@ -46,6 +53,7 @@ export function Report({ state, report, onNext }) {
     <section class="card"><${SuccessHeading} icon="player">監督の評価<//><${Meter} label="評価" value=${report.eval.after} text=${`${report.eval.before} → ${report.eval.after}`}/>
       <ul class="sx-parts">${report.eval.parts ? Object.entries(report.eval.parts).filter(([, v]) => v).map(([k, v]) => html`<li>${PART_NAMES[k]} <b>${signed(v)}</b></li>`) :
         report.eval.after !== report.eval.before ? html`<li>${PART_NAMES.back} <b>${signed(report.eval.after - report.eval.before)}</b></li>` : html`<li>変化なし</li>`}</ul>
+      ${report.nt ? html`<${NtReport} nt=${report.nt}/>` : null}
       ${report.cup ? html`<${CupReport} cup=${report.cup}/>` : null}
       ${report.sub ? html`<${SubReport} sub=${report.sub}/>` : null}
       <h3 class="sx-icon-title"><${SuccessIcon} name="trait"/>成長</h3>${report.gains.length ? html`<ul class="sx-parts">${report.gains.map(([k, a, b]) => html`<li>${abilityName(k)} <span class=${abilityValueClass(a / 10)}>${ability(a)}</span> → <b class=${abilityValueClass(b / 10)}>${ability(b)}</b></li>`)}</ul>` : html`<p class="muted">能力の変化はありません。</p>`}

@@ -17,6 +17,7 @@ import { REQUESTS, ROLES, ROUNDS, THRESH, CLUB_CENTER, SUB_EVAL, CAMP_FOCUS, PRO
 import { SCENES } from '../sim/success/scenes.js';
 import { openingDay } from '../sim/success/days.js';
 import { heroAge } from '../sim/success/week.js';
+import { ntOdds } from '../sim/success/nt.js';
 import { squadStrength } from '../sim/success/club.js';
 import { squad } from '../sim/success/fixture.js';
 import { randomInt } from '../sim/rng.js';
@@ -103,6 +104,8 @@ function playSeason(s, row, scenes) {
     s = setTraining(s, { scene: scenes[Math.floor(r / WEEKS_PER_SCENE) % scenes.length] });
     const before = s.hero.eval, out = MODE === 'stub' ? stubWeek(s) : advanceWeek(s), m = out.state.matches.at(-1), subMin = out.sub?.hero.min ?? 0;
     s = out.state;
+    if (CONSTS.NT.windows.some((x) => x - CONSTS.NT.notice === s.round) && s.phase === 'season') { const odds = ntOdds(s); if (odds.length) (row.ntOdds ??= []).push(odds.map((o) => `${o.team}:${o.rate}`)); } // 代表: 判定のときの資格と招集率
+    if (out.nt) (row.nt ??= []).push(out.nt.out ? `${out.nt.team}:out` : `${out.nt.team}:${out.nt.first ? 'first' : 'call'}:${out.nt.games.filter((g) => g.min > 0).length}`);
     const evalWeek = s.hero.eval; // 週の更新の直後の評価（面談の効きを足す前。サブ組の評価の上限の判定はこちらで見る）
     if (TALK_POLICY !== 'off') { // 面談（段階4-b）: 節の合間に届いた話に、方針どおり答える（off のときは何も記録しない = 旧版と同じ進み方）
       const offer = talkOffer(s);
@@ -294,6 +297,27 @@ if (engine) console.log(`1季あたり ${fmt(mean(rowsAll.map((r) => r.ms)) / 10
   console.log(`\n[⑦ 面談]（方針: ${cfg.TALK_POLICY}。簡易版は試合の得点・アシストを持たないので「goal」の話題は出ない）`);
   console.log(`  1季あたり ${fmt(mean(per), 2)} 回（最大 ${Math.max(0, ...per)}・上限 ${CONSTS.TALK.perSeason}）${verdict(ok.few && ok.cap)} ／ 話題別: ${Object.entries(topics).map(([k, v]) => `${k} ${v}`).join(' ・ ') || 'なし'} ／ 応じ方別: ${Object.entries(choices).map(([k, v]) => `${k} ${v}`).join(' ・ ') || 'なし'}`);
   out.items.talk = { policy: cfg.TALK_POLICY, perSeason: mean(per), topics, choices, ok };
+}
+// ⑧ 日本代表（B65 N-1。設計案の数値は案: 基本40%・活躍で10〜90%。測って外れが大きければ報告してから決める）
+{
+  const rank = { u20: 1, u23: 2, a: 3 }, name = { u20: 'U-20', u23: 'U-23', a: 'A代表' }, n = results.length;
+  const calls = rowsAll.flatMap((r) => (r.nt ?? []).filter((x) => !x.endsWith(':out')).map((x) => ({ age: r.age, team: x.split(':')[0], first: x.endsWith(':first') || x.split(':')[1] === 'first' })));
+  const top = (c) => Math.max(0, ...c.rows.flatMap((r) => (r.nt ?? []).filter((x) => !x.endsWith(':out')).map((x) => rank[x.split(':')[0]])));
+  const reached = [0, 1, 2, 3].map((k) => results.filter((c) => top(c) === k).length);
+  const firstAge = (team) => results.map((c) => { const r = c.rows.find((x) => (x.nt ?? []).some((v) => v.startsWith(`${team}:`) && !v.endsWith(':out'))); return r ? r.age : null; }).filter((v) => v !== null);
+  const eligible = rowsAll.filter((r) => r.ntOdds), rates = eligible.flatMap((r) => r.ntOdds.map((w) => Number(w[0].split(':')[1])));
+  const hist = Array.from({ length: 9 }, (_, i) => rates.filter((v) => v >= 10 + i * 10 && v < 20 + i * 10 + (i === 8 ? 1 : 0)).length);
+  const perSeason = rowsAll.map((r) => (r.nt ?? []).filter((x) => !x.endsWith(':out')).length), byAge = {};
+  for (const r of rowsAll) { const k = Math.min(r.age, 34); (byAge[k] ??= []).push((r.nt ?? []).filter((x) => !x.endsWith(':out')).length); }
+  console.log(`\n[⑧ 日本代表]（簡易版の試合は仮の結果。活躍の補正は仮の採点・出場に依存する）`);
+  console.log(`  到達（キャリア ${n} 人中）: 代表なし ${reached[0]} ・ 最高が U-20 ${reached[1]} ・ U-23 ${reached[2]} ・ A代表 ${reached[3]}（${fmt(100 * reached[3] / n)}%）`);
+  console.log(`  初招集の年齢（中央値/件数）: ${['u20', 'u23', 'a'].map((t) => { const a = firstAge(t); return `${name[t]} ${a.length ? fmt(median(a)) : '-'}歳/${a.length}`; }).join(' ・ ')}`);
+  console.log(`  1季あたりの招集 ${fmt(mean(perSeason), 2)} 回（窓は年${CONSTS.NT.windows.length}回）・招集のあった季 ${fmt(100 * perSeason.filter((v) => v > 0).length / seasonsN)}%・招集を判定した窓（資格あり）${rates.length} 回`);
+  console.log(`  資格のある窓の招集率の分布（10%刻み 10〜90）: ${hist.join(' / ')}（平均 ${fmt(mean(rates))}%）`);
+  console.log(`  年齢別の1季あたり招集回数: ${Object.keys(byAge).map(Number).sort((a, b) => a - b).map((a) => `${a}歳${fmt(mean(byAge[a]), 2)}(${byAge[a].length})`).join(' ')}`);
+  const teamN = Object.fromEntries(['u20', 'u23', 'a'].map((t) => [t, calls.filter((c) => c.team === t).length]));
+  console.log(`  招集の内訳: U-20 ${teamN.u20} ・ U-23 ${teamN.u23} ・ A代表 ${teamN.a}（初招集 ${calls.filter((c) => c.first).length}）`);
+  out.items.nt = { careers: n, reached, perSeason: mean(perSeason), calls: teamN, rateHist: hist, rateMean: mean(rates), firstAge: Object.fromEntries(['u20', 'u23', 'a'].map((t) => [t, median(firstAge(t))])) };
 }
 const cupG = rowsAll.reduce((n, r) => n + (r.cupGames ?? 0), 0), cupA = rowsAll.reduce((n, r) => n + (r.cupApps ?? 0), 0);
 console.log(`カップ戦 ${fmt(cupG / seasonsN, 2)} 試合/季・主人公の出場 ${fmt(cupA / seasonsN, 2)} 試合/季`);

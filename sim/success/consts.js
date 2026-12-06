@@ -129,6 +129,8 @@ export const FOCUS_WEEKS = 5, GAUGE_PRACTICE = 1, LEARN_MAX = 3;
 // 戻すときは GAUGE_MAX=10（以前の値）。保存形式は変えない。注意: check.js はゲージが GAUGE_MAX 以下であることを検査するので、下げる前に保存済みのゲージを確認する（上げるぶんには旧データも通る）。
 // 測定: node tools/successTraitPace.js model <成果の記録> --max N（最速で3つ揃うまで 10→約0.2年／60→約1.3年／100→約2.2年）
 export const GAUGE_MAX = 100;
+// 練習日の疲労 = round(場面の負荷×強度×2) − PRACTICE_RELIEF。B63（SHO 2026-12-06）: 4→6。先発（毎週90分）の週の回復は約−64なので、負荷×強度が5を超えると毎週積み上がって64付近で頭打ちになっていた。6にすると軽めは全場面で毎週±0以下・通常は負荷6まで釣り合う。戻すときは 4。測定: node tools/successFatigue.js
+export const PRACTICE_RELIEF = 6;
 export const TEAM_LOAD = 6; // チームメイトの練習の負荷（高校の MENUS の load と同じ尺度）
 // 成長の年齢の係数: [この年齢以下, 倍率]
 export const AGE_RATE = [[21, 1], [24, 0.8], [27, 0.55], [30, 0.3], [99, 0.1]];

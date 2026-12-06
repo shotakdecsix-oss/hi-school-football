@@ -9,7 +9,7 @@ import { nextForm } from '../condition.js';
 import { moodTrainingFactor, reviewPlayerMood } from '../playerMood.js';
 import { abilityCeiling, developmentRate } from '../youthAbility.js';
 import { TRAIN_DAYS, MATCH_OFFSET, DAYS_PER_WEEK, FOCUS_WEEKS, GAUGE_MAX, GAUGE_PRACTICE, LEARN_MAX, TEAM_LOAD,
-  AGE_RATE, GROWTH, MIN_HEALTHY, FATIGUE_FREE, MATCH_EXP, CAMP_EFFECT, BODY_ABILITIES, TECH_ABILITIES } from './consts.js';
+  AGE_RATE, GROWTH, MIN_HEALTHY, FATIGUE_FREE, MATCH_EXP, CAMP_EFFECT, PRACTICE_RELIEF, BODY_ABILITIES, TECH_ABILITIES } from './consts.js';
 import { HERO_ID } from './player.js';
 import { SCENES } from './scenes.js';
 import { addGauge } from './practice.js';
@@ -77,7 +77,7 @@ export function practiced(state) {
       else {
         const level = hero ? intensity : 'normal', load = hero ? scene.load : TEAM_LOAD;
         if (hero) { practiceDay(p, scene, level, day, boost); trained = true; }
-        cond.fatigue = clamp(cond.fatigue + Math.round(load * INTENSITIES[level].load * 2 * (hero ? camp?.fatigue ?? 1 : 1)) - 4, 0, 100);
+        cond.fatigue = clamp(cond.fatigue + Math.round(load * INTENSITIES[level].load * 2 * (hero ? camp?.fatigue ?? 1 : 1)) - PRACTICE_RELIEF, 0, 100);
         const healthy = players.filter((q) => !injured(q, day));
         const keepers = healthy.filter((q) => q.play.mainPosition === 'GK').length;
         if (hero || healthy.length > MIN_HEALTHY && (p.play.mainPosition !== 'GK' || keepers > 1))

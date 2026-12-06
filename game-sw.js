@@ -1,6 +1,6 @@
 // オフライン資産を変更したら node sim/test/refreshPwa.js を実行する。
 // BEGIN ASSETS
-const VERSION='41d1145cfe7f1036';
+const VERSION='14eace2bf7afb6d7';
 const ASSETS=[
   "data/combos.js",
   "data/cues.js",

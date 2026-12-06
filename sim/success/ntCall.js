@@ -1,7 +1,7 @@
 // 日本代表の招集の判定と、親善試合の簡易の結果（B65 N-1）。どちらも「入力 → 結果」の純関数で、サクセスの状態（hero.nt・主人公）を知らない。
 // B23（日本代表監督モード）と共有する前提。N-5 で sim/national/ に切り出す（いまは依存を増やさない: 使うのは consts.js・rng.js・league.js の simpleScore・careers.js の NT_MIN だけ）。
 // 乱数は状態を持たない rand（用途 2140 番台）。同じ入力からは同じ結果になる。
-import { NT, NT_TEAMS, NT_ORDER, NT_FOES, NT_STRENGTH_ADD, NT_GOAL, THRESH } from './consts.js';
+import { NT, NT_TEAMS, NT_ORDER, NT_FOES, NT_FOE_CODES, NT_STRENGTH_ADD, NT_GOAL, THRESH } from './consts.js';
 import { NT_MIN } from '../careers.js';
 import { simpleScore } from './league.js';
 import { P, rand } from './rng.js';
@@ -48,14 +48,27 @@ export function pickCall({ seed, season, window, age, level, overall, recent }) 
 
 // 親善試合の簡易の結果（窓の週の NT.games 本）。相手は仮の国リスト（N-2 で強さ表に置き換え）。score は [日本, 相手]
 // first: 初招集（追加招集）。出番はベンチから。min は出場分、rating は出ていなければ null
-export function ntGames({ seed, season, window, team, first, overall, position }) {
-  const key = `${season}:${window}`, mine = ntStrength(team), diff = overall - ntMin(team), games = [];
+// 窓の週の対戦国（NT_FOE_CODES の番号。同じ窓の中で続けて同じ国にならない）。簡易の結果も遊べる試合も同じ相手
+export function ntOpponents({ seed, season, window }) {
+  const key = `${season}:${window}`, list = [];
   let prev = -1;
   for (let g = 0; g < NT.games; g++) {
     let f = rand(seed, P.ntGame, key, g * 10, 0, NT_FOES.length - 1);
     if (f === prev) f = (f + 1) % NT_FOES.length;
-    prev = f;
-    const [opp, gap] = NT_FOES[f], roll = (field, lo, hi) => rand(seed, P.ntGame, key, g * 10 + field, lo, hi);
+    prev = f; list.push(f);
+  }
+  return list.map((f) => ({ code: NT_FOE_CODES[f], name: NT_FOES[f][0], gap: NT_FOES[f][1] }));
+}
+// 遊べる試合の出番（先発 / ベンチ）。初招集は必ずベンチ、2回目からは簡易の結果と同じ先発率（総合力の差）の抽選
+export function ntStart({ seed, season, window, game, team, first, overall }) {
+  if (first) return false;
+  const diff = overall - ntMin(team);
+  return rand(seed, P.ntGame, `${season}:${window}`, game * 10 + 1, 0, 99) < clamp(NT.startBase + NT.startK * diff, NT.startLo, NT.startHi);
+}
+export function ntGames({ seed, season, window, team, first, overall, position }) {
+  const key = `${season}:${window}`, mine = ntStrength(team), diff = overall - ntMin(team), games = [], foes = ntOpponents({ seed, season, window });
+  for (let g = 0; g < NT.games; g++) {
+    const { name: opp, gap } = foes[g], roll = (field, lo, hi) => rand(seed, P.ntGame, key, g * 10 + field, lo, hi);
     const score = simpleScore(seed, `${season}:nt:${window}:${g}`, mine, mine + gap);
     // 出番: 初招集は途中出場だけ（出ない試合もある）。2回目からは先発率に総合力の差が効く
     let min = 0;

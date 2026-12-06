@@ -12,6 +12,7 @@ import { seasonStartDay, openingDay } from './days.js';
 import { SCENES } from './scenes.js';
 import { validPlan } from './practice.js';
 import { validTalk } from './interview.js';
+import { validNt } from './nt.js';
 
 const int = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
 const obj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -25,7 +26,7 @@ const training = (h) => (h.focus === null || obj(h.focus) && Object.hasOwn(SCENE
   Array.isArray(h.bank) && h.bank.length === NAB && h.bank.every((n) => int(n, 0, 999999));
 
 const score = (g) => Array.isArray(g) && g.length === 2 && g.every((n) => int(n, 0, 99));
-const heroRecord = (h) => obj(h) && ['start', 'bench', 'out', 'injured'].includes(h.status) && Number.isFinite(h.min) && h.min >= 0 &&
+const heroRecord = (h) => obj(h) && ['start', 'bench', 'out', 'injured', 'nt'].includes(h.status) && Number.isFinite(h.min) && h.min >= 0 &&
   (h.stats === null || obj(h.stats) && Object.values(h.stats).every(Number.isFinite)) && Array.isArray(h.cues) && h.cues.every((c) => Array.isArray(c) && c.every(Number.isFinite));
 const request = (q, position) => q === null || obj(q) && REQUESTS[position].includes(q.id) && typeof q.met === 'boolean';
 const report = (r, position) => r === null || obj(r) && request(r.request, position) && request(r.season, position) &&
@@ -39,7 +40,7 @@ const report = (r, position) => r === null || obj(r) && request(r.request, posit
 function matchRecords(s) {
   const position = s.hero.play.mainPosition;
   if (!Array.isArray(s.matches) || s.matches.some((m, i) => !obj(m) || !report(m.report, position) || !int(m.round, 0, s.round - 1) || m.season !== s.season || i && m.round <= s.matches[i - 1].round ||
-      !score(m.score) || !heroRecord(m.hero) || m.simple !== undefined && (m.simple !== true || !['out', 'injured'].includes(m.hero.status) || m.hero.min !== 0))) return false;
+      !score(m.score) || !heroRecord(m.hero) || m.simple !== undefined && (m.simple !== true || !['out', 'injured', 'nt'].includes(m.hero.status) || m.hero.min !== 0))) return false;
   if (s.matches.length && s.matches.at(-1).round !== s.round - 1) return false;
   const last = s.lastMatch, real = s.matches.filter((m) => !m.simple);
   if (last === null) return real.length === 0;
@@ -115,6 +116,7 @@ export function checkSuccess(s) {
   if (!Array.isArray(s.offers) || s.offers.length < 2 || s.offers.length > 3 ||
       s.offers.some((o) => !obj(o) || !int(o.level, 1, 3) || typeof o.club !== 'string' || !Object.hasOwn(ROLES, o.role) || !Object.hasOwn(STYLES, o.style))) bad.push('オファーが不正です');
   if (!validTalk(h.talk, s.season, s.round)) bad.push('面談の記録が不正です');
+  if (!validNt(h.nt, s)) bad.push('代表の記録が不正です');
   if (!worldOk(s.world)) bad.push('リーグの表が不正です');
   if (!historyOk(s.history, phase === 'retired' ? s.season : s.season - 1)) bad.push('履歴が不正です');
   if (!Array.isArray(s.subMatches) || s.subMatches.some((m) => !obj(m))) bad.push('サブ組の記録が不正です');

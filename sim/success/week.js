@@ -109,26 +109,27 @@ function matchExperience(state, minutes, day) {
 }
 // 試合と週の残りを反映する。state は practiced の戻り値（書き換える）。played は本戦の結果、sub はサブ組の試合の結果（無ければ null）。
 // 出場時間・怪我は、本戦・サブ組・カップ戦（その週にあれば）を合わせる（疲労・調子・士気・試合経験の式は本戦と同じ）。
-export function finishWeek(state, played, sub = null, cup = null) {
+// nt: 代表の窓の週の ntPlay の結果（B65）。主人公の疲労は代表の出場分を足して同じ式で見る。出場機会の不満（面談の minutes）は、この週を分母から除く（チームが試合をした週に数えない）。試合経験・怪我は N-4
+export function finishWeek(state, played, sub = null, cup = null, nt = null) {
   const day = matchDay(state), players = squad(state);
   const ticks = ticksOf(played), subTicks = sub ? ticksOf(sub) : new Map(), cupTicks = cup ? ticksOf(cup) : new Map();
   const total = (id) => ((ticks.get(id) ?? 0) + (subTicks.get(id) ?? 0) + (cupTicks.get(id) ?? 0)) / 1200;
   const injuries = [['', injuriesOf(played)], ...(sub ? [['sub:', injuriesOf(sub)]] : []), ...(cup ? [['cup:', injuriesOf(cup)]] : [])];
   matchExperience(state, total(HERO_ID), day);
   for (const p of players) {
-    const cond = p.play.cond, min = total(p.id), out = injured(p, day);
-    cond.fatigue = clamp(cond.fatigue + matchFatigueIncrease(min), 0, 100);
+    const cond = p.play.cond, min = total(p.id), out = injured(p, day), away = !!nt && p.id === HERO_ID, played90 = away ? min + nt.min : min;
+    cond.fatigue = clamp(cond.fatigue + matchFatigueIncrease(played90), 0, 100);
     for (const [tag, rows] of injuries) {
       const row = rows.find((x) => x.id === p.id);
       if (!row) continue;
       const type = INJURIES[row.kind];
       hurt(p, row.kind, day + 1 + rand(state.seed, P.matchInjury, `${state.season}:${state.round}:${tag}${p.id}`, row.t, type.min, type.max), day);
     }
-    cond.fatigue = clamp(cond.fatigue - (out ? REST_RECOVERY : min > 0 ? MATCH_PLAYED_RECOVERY : MATCH_UNUSED_RECOVERY), 0, 100);
+    cond.fatigue = clamp(cond.fatigue - (out ? REST_RECOVERY : played90 > 0 ? MATCH_PLAYED_RECOVERY : MATCH_UNUSED_RECOVERY), 0, 100);
     moveForm(state, p, day);
     cond.fatigue = clamp(cond.fatigue - REST_RECOVERY, 0, 100);
     moveForm(state, p, day + 1);
-    reviewPlayerMood(p, state.clock.day + DAYS_PER_WEEK, { teamPlayed: !out, minutes: Math.round(min) });
+    reviewPlayerMood(p, state.clock.day + DAYS_PER_WEEK, { teamPlayed: !out && !away, minutes: Math.round(min) });
     recover(p, state.clock.day + DAYS_PER_WEEK);
   }
   return growHero(state.hero);

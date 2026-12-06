@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { newGame } from '../state.js';
+import { newGame, SCHEMA_VERSION } from '../state.js';
 import { createSeason } from '../competitions.js';
 import { ownPlayers } from '../players.js';
 import { FORMATIONS } from '../../data/formations.js';
@@ -39,7 +39,7 @@ console.log('OK 陣形11種（配置・位置・自動選出・保存・試合�
     '4-1-4-1': { [b]: .9 },
     '3-4-3': { [a]: 1, [d]: 1 },
   };
-  assert.equal(saved.meta.schemaVersion, 22);
+  assert.equal(saved.meta.schemaVersion, SCHEMA_VERSION);
   const restored = deserialize(serialize(saved));
   assert.deepEqual(restored.club.cohesion, saved.club.cohesion);
   const change = (state, formation) => saveBaseSetup(state, { ...baseSetup(state), formation });

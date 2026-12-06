@@ -5,8 +5,8 @@ import {EQUIP_SLOTS,EQUIP_CAP,ENV_CAP,ITEMS,SLOT_NAMES} from '../data/equipment-
 import {slotOf,equipActions,buyEquipment,upgradeEquipment,repairEquipment,setStandardUse,dueSlots,repairCost,conditionLabel,durabilityLeft,slotBonus} from '../sim/equipment.js';
 import {MENUS} from '../sim/training.js';
 import {ABILITY_LABELS} from './abilityLabels.js';
-import {welcomeFemaleManager,hasFemaleManager} from '../sim/captain.js';
-import {FMGR_CUT} from '../sim/playerMood.js';
+import {welcomeFemaleManager,dismissFemaleManager,femaleManagerCount} from '../sim/captain.js';
+import {FMGR_MAX,fmgrCut} from '../sim/playerMood.js';
 
 const pct=value=>Number((value*100).toFixed(3));
 const targetName=({menu,abilities})=>MENUS[menu].name+(abilities?`（${abilities.map(key=>ABILITY_LABELS[key]).join('・')}）`:'');
@@ -52,10 +52,13 @@ export function EquipmentCard({state,busy,onChange}) {
 }
 
 function ManagerCard({state,busy,onChange}) {
-  const [ask,setAsk]=useState(false),on=hasFemaleManager(state);
-  return html`<section class="manager-card" aria-label="女性マネージャー"><h3>女性マネージャー</h3>
-    ${on?html`<p>在籍中（${dateLabel(state.club.fmgr.day)}から）。部員の不満によるやる気の低下が${pct(FMGR_CUT)}%やわらぎます。毎月の費用 ${FMGR_MONTHLY}万円（運営費から）。</p>`:html`<p>迎えると、部員の不満によるやる気の低下が${pct(FMGR_CUT)}%やわらぎます（0〜1人・毎月${FMGR_MONTHLY}万円・年度が替わっても残ります）。</p>
-      <button disabled=${busy} onClick=${async()=>{if(!ask){setAsk(true);return;}if(await onChange(welcomeFemaleManager))setAsk(false);}}>${ask?'もう一度押して迎える':'迎える'}</button>${ask?html` <button disabled=${busy} onClick=${()=>setAsk(false)}>取り消す</button>`:null}`}
+  // 立ち絵（GPT担当）は、ここの女性マネージャー人数ぶんのカード（n 枚）に置く想定。
+  const [ask,setAsk]=useState(false),n=femaleManagerCount(state),full=n>=FMGR_MAX;
+  const rule=`${FMGR_MAX}人まで・1人あたり毎月${FMGR_MONTHLY}万円・2人目からは効きが逓減（1人${pct(fmgrCut(1))}%→${FMGR_MAX}人${pct(fmgrCut(FMGR_MAX))}%）・年度が替わっても残ります`;
+  return html`<section class="manager-card" aria-label="女性マネージャー"><h3>女性マネージャー <small>${n}／${FMGR_MAX}人</small></h3>
+    ${n?html`<p>在籍中（${dateLabel(state.club.fmgr.day)}から）。部員の不満によるやる気の低下が${pct(fmgrCut(n))}%やわらぎます。毎月の費用 ${n*FMGR_MONTHLY}万円（運営費から）。${full?'':`あと1人迎えると${pct(fmgrCut(n+1))}%（効きの増え方は小さくなります）。`}</p>`:html`<p>迎えると、部員の不満によるやる気の低下が${pct(fmgrCut(1))}%やわらぎます（${rule}）。</p>`}
+    ${full?null:html`<button disabled=${busy} onClick=${async()=>{if(!ask){setAsk(true);return;}if(await onChange(welcomeFemaleManager))setAsk(false);}}>${ask?'もう一度押して迎える':n?'もう1人迎える':'迎える'}</button>`}${ask&&!full?html` <button disabled=${busy} onClick=${()=>setAsk(false)}>取り消す</button>`:null}
+    ${n?html` <button disabled=${busy} onClick=${()=>onChange(dismissFemaleManager)}>1人減らす</button>`:null}
   </section>`;
 }
 export function Operations({state,busy,onChange}) {
@@ -68,7 +71,7 @@ export function Operations({state,busy,onChange}) {
     <p>学校予算 ${cfg.annual}万円／年・部費等 ${cfg.monthly}万円／月。年度末の予算残額は積立金へ移ります。</p>
     ${showReward?html`<p>年度目標の追加支給: 前年度 <strong>${lastReward.amount}万円</strong>（${lastReward.items.map(i=>i.what).join('・')}。年間上限 ${lastReward.cap}万円）。未達でも減点はありません。</p>`:null}
     <p>グラウンド <strong>${groundLabel(school.facility)}</strong> · ${f.active?'稼働中':'維持費不足で効果停止中'} · 維持費 ${FINANCE.maintenance[school.facility]}万円／年</p>
-    ${state.club.fmgr?html`<p>毎月の固定費 女性マネージャー ${FMGR_MONTHLY}万円（年間${FMGR_MONTHLY*12}万円）</p>`:null}
+    ${state.club.fmgr?html`<p>毎月の固定費 女性マネージャー ${state.club.fmgr.n}人 ${state.club.fmgr.n*FMGR_MONTHLY}万円（年間${state.club.fmgr.n*FMGR_MONTHLY*12}万円）</p>`:null}
     <p>現在の練習ポイント +${bonus}%</p>
     ${work?html`
       <p>${groundLabel(work.target)}へ改修 ${work.step}／${work.count} · ${work.price}万円 · 改修後の練習 +${pct(work.growth-1)}%（稼働時） · 維持費 ${work.maintenance}万円／年</p>

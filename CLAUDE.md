@@ -105,6 +105,7 @@ engine/（試合エンジン・純粋JS）/ sim/（週進行など）/ data/ / u
 | v54 スルーパスの最短点（B37） | `B37_V0`=0・`B37_PR`=0・`B37_PW` を大きな負（brain.js `predictBall`／`applyTargets` の PRESS。補間だけは残る） |
 | E3-a/b/b2 ボールの回転・カーブ | `K_CURVE`=0（curve.js。特性「カーブ」を持つ選手の直接FK・CK・クロスの回転が無くなり従来と同じ）。E3-b2 の価値は `CV_SIG`=1（散らばり）・`CV_AIM`=1（FK の狙いの深さ）・`CV_GKD`=0（GK の読みの遅れ）で外れる。回転そのものは ball.js の `K_MG`=0 でマグヌス無効。特性なし・利き足なしは元から回転なし |
 | E4-a 次の判断で止める・狙い付きの選択 | 結果不変（定数なし）。`setChoiceStops` の `next` を使わない／`setChoice` に `aim`・`kind` を付けない／`choiceEval` を呼ばない、で従来と同じ。仕様 `docs/design/b29-choice-api.md`「E4-a の追加」 |
+| E4-b オフザボールの指示 order | 結果不変（定数なし）。`changes` に `type:'order'`・`setOrder` を使わなければ従来と同じ。加点は `REQ_B`（engine/order.js。0 で要求の加点なし）。仕様 `docs/design/b29-choice-api.md`「E4-b の追加」 |
 | B51 試合後の決定機 | `CHANCE_XG`（sim/matchReview.js）。0.20 で旧来（得点だけ）に戻る。エンジンを変えて xG の分布が動いたら `tools/chances.js` で測り直す |
 
 その他の定数: 型は `data/styles.js`、組み立て `build` は `tactic.js` の `atkParams`（`bsK`・`lureK`）と brain.js の `BS_*`、試合規定は `data/rules.js`、陣形は `data/formations.js`。型を変えたら `npm run style` で外れた項目を見る。

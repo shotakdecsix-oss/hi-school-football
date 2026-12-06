@@ -177,12 +177,15 @@ export const NT = { windows: [7, 19, 31], notice: 2, games: 2, logMax: 24,
 // 代表。age は年齢の範囲・level はクラブの段階（TIER）の下限。A代表は年齢の制限なし・J1 のみ
 export const NT_TEAMS = { u20: { name: 'U-20日本代表', age: [18, 20], level: 1 }, u23: { name: 'U-23日本代表', age: [21, 23], level: 2 }, a: { name: '日本代表', age: [18, 99], level: 3 } };
 export const NT_ORDER = ['a', 'u23', 'u20']; // 資格のある代表のうち、上から先に抽選する
-// 対戦国（B65 N-2）: 国の強さ表 data/nations.js（24か国。a・u23・u20 は日本の各代表を 50 としたときの相対値）。
-// 簡易の結果・遊べる試合の相手の強さ = その代表チームの強さ（ntStrength）+ (表の値 − 50) × NT_GAP_K。0.25 は、N-1 の仮リスト（差 −5〜+10）と同じ幅に収まる換算（弱い国 −4.5・最強 +10）
-export const NT_NATIONS = NATIONS;
+// 対戦国（B65 N-2）: 国の強さ表 data/nations.js。a・u23・u20 は世代横断の絶対値（日本の A代表 = 50 の1つの物差し）。日本は id 'jpn' で表に入る（相手には出さない）。
+// 相手の強さは表の値をそのまま使い、主人公のいる日本代表の強さは 'jpn' の同じカテゴリの値（無い表なら 50）。差 = (相手の値 − 日本の値) × NT_GAP_K を、代表チームの強さ（ntStrength）に足す。
+// 0.25 は、N-1 の仮リスト（差 −5〜+10）と同じ幅に収まる換算の係数。
+export const NT_JPN = NATIONS.find((n) => n.id === 'jpn') ?? null;
+export const NT_NATIONS = NATIONS.filter((n) => n.id !== 'jpn');
 export const NT_GAP_K = 0.25;
+export const ntRef = (team) => NT_JPN?.[team] ?? 50;
 // 日本代表のユニフォーム（見た目だけ）・チームの戦い方（N-4 で監督の相性を足すまでは標準）
-export const NT_KIT = { main: '#1f4fbf', alt: '#ffffff' };
+export const NT_KIT = NT_JPN ? { main: NT_JPN.color[0], alt: NT_JPN.color[1] } : { main: '#1f4fbf', alt: '#ffffff' };
 export const NT_STYLE = 'std';
 export const NT_STRENGTH_ADD = 8; // 代表チームの強さ = 目安 + この値
 // 試合の得点の目安（90分あたり）

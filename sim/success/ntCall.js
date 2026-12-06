@@ -1,7 +1,7 @@
 // 日本代表の招集の判定と、親善試合の簡易の結果（B65 N-1）。どちらも「入力 → 結果」の純関数で、サクセスの状態（hero.nt・主人公）を知らない。
 // B23（日本代表監督モード）と共有する前提。N-5 で sim/national/ に切り出す（いまは依存を増やさない: 使うのは consts.js・rng.js・league.js の simpleScore・careers.js の NT_MIN だけ）。
 // 乱数は状態を持たない rand（用途 2140 番台）。同じ入力からは同じ結果になる。
-import { NT, NT_TEAMS, NT_ORDER, NT_NATIONS, NT_GAP_K, NT_STRENGTH_ADD, NT_GOAL, THRESH } from './consts.js';
+import { NT, NT_TEAMS, NT_ORDER, NT_NATIONS, NT_GAP_K, ntRef, NT_STRENGTH_ADD, NT_GOAL, THRESH } from './consts.js';
 import { NT_MIN } from '../careers.js';
 import { simpleScore } from './league.js';
 import { P, rand } from './rng.js';
@@ -49,6 +49,8 @@ export function pickCall({ seed, season, window, age, level, overall, recent }) 
 // 親善試合の簡易の結果（窓の週の NT.games 本）。相手は仮の国リスト（N-2 で強さ表に置き換え）。score は [日本, 相手]
 // first: 初招集（追加招集）。出番はベンチから。min は出場分、rating は出ていなければ null
 // 窓の週の対戦国（国の強さ表から。同じ窓の中で続けて同じ国にならない）。簡易の結果も遊べる試合も同じ相手。gap = その代表の強さとの差。team は代表（u20・u23・a）
+// 相手の強さの差（代表チームの強さとの差）。ref は日本のそのカテゴリの値（省くと表の 'jpn'、無ければ 50）
+export const nationGap = (nation, team, ref = ntRef(team)) => Math.round((nation[team] - ref) * NT_GAP_K * 10) / 10;
 export function ntOpponents({ seed, season, window, team }) {
   const key = `${season}:${window}`, list = [];
   let prev = -1;
@@ -57,7 +59,7 @@ export function ntOpponents({ seed, season, window, team }) {
     if (f === prev) f = (f + 1) % NT_NATIONS.length;
     prev = f; list.push(f);
   }
-  return list.map((f) => { const n = NT_NATIONS[f]; return { code: n.id, name: n.name, gap: Math.round((n[team] - 50) * NT_GAP_K * 10) / 10, color: [...n.color] }; });
+  return list.map((f) => { const n = NT_NATIONS[f]; return { code: n.id, name: n.name, gap: nationGap(n, team), color: [...n.color] }; });
 }
 // 遊べる試合の出番（先発 / ベンチ）。初招集は必ずベンチ、2回目からは簡易の結果と同じ先発率（総合力の差）の抽選
 export function ntStart({ seed, season, window, game, team, first, overall }) {

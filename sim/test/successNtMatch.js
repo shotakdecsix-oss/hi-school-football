@@ -4,9 +4,9 @@ import { newSuccess, advanceWeek, prepareMatch, runMatch } from '../success/stat
 import { createMatchRunner } from '../success/match.js';
 import { joinClub } from './successJoin.js';
 import { checkSuccess } from '../success/check.js';
-import { NT, NT_NATIONS, NT_GAP_K, NT_TEAMS, ROLES, SUB_EVAL } from '../success/consts.js';
+import { NT, NT_NATIONS, NT_GAP_K, NT_TEAMS, NT_JPN, ntRef, ROLES, SUB_EVAL } from '../success/consts.js';
 import { NATIONS } from '../../data/nations.js';
-import { ntOpponents, ntStart, ntGames } from '../success/ntCall.js';
+import { ntOpponents, ntStart, ntGames, nationGap } from '../success/ntCall.js';
 import { ntWeek } from '../success/nt.js';
 import { RULES } from '../../data/rules.js';
 import { HERO_ID, overall } from '../success/player.js';
@@ -36,15 +36,22 @@ function windowWeek(seed, { team = 'u20', first = 1, ab } = {}) {
 const heroIn = (list) => list.some((p) => p.id === HERO_ID);
 
 await test('国の強さ表: 簡易の結果の相手も遊べる試合の相手も同じ表・同じ順（続けて同じ国にならない）', () => {
-  assert.equal(NT_NATIONS, NATIONS); // data/nations.js（24か国）をそのまま読む
+  assert.deepEqual(NT_NATIONS.map((n) => n.id), NATIONS.filter((n) => n.id !== 'jpn').map((n) => n.id)); // data/nations.js を読む（日本 'jpn' は相手に出さない）
+  assert.ok(NT_NATIONS.length >= 15);
   for (const team of Object.keys(NT_TEAMS)) for (let seed = 1; seed <= 20; seed++) {
     const foes = ntOpponents({ seed, season: 1, window: W, team });
-    for (const f of foes) { const n = NATIONS.find((x) => x.id === f.code); assert.equal(f.name, n.name); assert.ok(Math.abs(f.gap - (n[team] - 50) * NT_GAP_K) <= 0.06); assert.ok(f.color.length === 2); } // 強さの差 = (表の値 − 50) × 係数
+    for (const f of foes) { const n = NATIONS.find((x) => x.id === f.code); assert.equal(f.name, n.name); assert.ok(Math.abs(f.gap - (n[team] - ntRef(team)) * NT_GAP_K) <= 0.06); assert.ok(f.color.length === 2); } // 強さの差 = (表の値 − 50) × 係数
     assert.equal(foes.length, NT.games);
     for (let i = 1; i < foes.length; i++) assert.notEqual(foes[i].code, foes[i - 1].code);
     const games = ntGames({ seed, season: 1, window: W, team, first: 1, overall: 100, position: 'FW' });
     assert.deepEqual(games.map((g) => g.opp), foes.map((f) => f.name));
   }
+});
+await test('強さの差: 相手の値をそのまま使い、日本の値は表の jpn の同じカテゴリ（無ければ 50）から引く', () => {
+  const n = { id: 'xxx', a: 80, u23: 60, u20: 40 };
+  assert.equal(nationGap(n, 'a', 50), 7.5); assert.equal(nationGap(n, 'u20', 50), -2.5);
+  assert.equal(nationGap(n, 'a', 70), 2.5); assert.equal(nationGap(n, 'u23', 60), 0); assert.equal(nationGap(n, 'u20', 40), 0); // 日本の値が上がるぶん、同じ相手は相対的に弱くなる
+  for (const t of Object.keys(NT_TEAMS)) assert.equal(ntRef(t), NT_JPN ? NT_JPN[t] : 50);
 });
 await test('代表の試合の準備: 初招集は両試合ともベンチ・相手は国の表・規定は90分（同点は引き分け）・状態を変えない', () => {
   const s = windowWeek(11, { first: 1 }), snap = JSON.stringify(s);

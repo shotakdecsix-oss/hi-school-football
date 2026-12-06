@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { newGame } from '../state.js';
 import { prepareFriendly, baseSetup } from '../friendly.js';
 import { EV } from '../../engine/consts.js';
-import { fatigueSuggestion, FATIGUE_COOLDOWN, FATIGUE_LIMIT } from '../fatigueSuggest.js';
+import { primaryPosition, positionScore } from '../players.js';
+import { aptitudeAtRole } from '../friendly.js';
+import { fatigueSuggestion, benchScore, FATIGUE_COOLDOWN, FATIGUE_LIMIT } from '../fatigueSuggest.js';
 
 const state = newGame(842), input = prepareFriendly(state, baseSetup(state)).input, persons = state.persons;
 const min = n => n * 1200;
@@ -51,5 +53,18 @@ const g = fatigueSuggestion(args(mk(min(60), { 0: .3 })));
 if (g) assert.equal(persons[g.inId].play.pos.GK >= persons[g.inId].play.pos.CB, true);
 const o = fatigueSuggestion(args(mk(min(60), { 5: .3 })));
 assert.ok(o && persons[o.inId].play.pos.GK < 20, '外野手の席にGKの控えを出さない');
+// B57: 本職RBがFW枠に入っている（入れ替え済み）。候補はRBでなくFW枠の適性で選ぶ
+{ const swapped = [[min(40), EV.SWAP, 0, 4, 9, 1]], r = fatigueSuggestion(args(mk(min(60), { 9: .3 }), { events: swapped }));
+  assert.ok(r && r.slot === 9 && r.position === 'FW', 'FW枠の疲れには枠の位置（FW）で選ぶ');
+  const fw = persons[r.outId]; assert.equal(r.outId, input.teams[0].players[4].id, '9番の枠に立つのは入れ替え後の本職RB');
+  const best = Math.max(...input.teams[0].bench.map(b => persons[b.id]?.play && (primaryPosition(persons[b.id]) === 'GK') === false ? benchScore(persons[b.id], 'FW') : -Infinity));
+  assert.equal(r.score, best, 'FW枠の適性が最高の控えを出す（疲れたRBの本職には引かれない）'); void fw; }
+// B57: 試合中に役割を変えた枠は、その役割の適性で選ぶ（右SB枠をWGに変更）
+{ const inp2 = structuredClone(input); inp2.changes = [...inp2.changes, { t: min(30), k: 0, type: 'zones', roles: { 4: 'WG' } }];
+  const r = fatigueSuggestion({ input: inp2, frame: mk(min(60), { 4: .3 }), events: [], persons });
+  assert.ok(r && r.slot === 4);
+  const sc = b => positionScore(persons[b.id], r.position) * (.8 + aptitudeAtRole(persons[b.id].play.pos, inp2.teams[0].formation, 4, 'WG') / 100);
+  const ranked = inp2.teams[0].bench.map((b, i) => ({ i, v: primaryPosition(persons[b.id]) === 'GK' ? -Infinity : sc(b) })).sort((x, y) => y.v - x.v || x.i - y.i);
+  assert.equal(r.bench, ranked[0].i, '役割を変えた枠は役割の適性で選ぶ'); }
 assert.deepEqual({ input, persons }, before, '提案は入力・選手を変えない');
 console.log('fatigueSuggest: ok');

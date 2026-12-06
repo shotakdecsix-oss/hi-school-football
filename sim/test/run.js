@@ -202,6 +202,7 @@ await import('./successTransfer.js');
 await import('./successInterview.js');
 await import('./successNt.js');
 await import('./successNtMatch.js');
+await import('./successNtCup.js');
 await import('./successChoice.js');
 await import('./pwa.js');
 await import('./resultCue.js');

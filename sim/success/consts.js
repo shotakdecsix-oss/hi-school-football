@@ -170,7 +170,7 @@ export const CUPS = {
 // 出番: 初招集（追加招集）はベンチから。2回目からは先発率 = startBase + startK×(総合力−目安)。評価: 初招集 +evalFirst・以後は招集ごと +evalNext・年1回まで・上限は立場の初期値 + SUB_EVAL.cap（下がらない）。
 // 戻すとき: windows を [] にすると代表は出ない（保存済みの hero.nt は残るが効かない）。
 export const NT = { windows: [7, 19, 31], notice: 2, games: 2, logMax: 24,
-  base: 30, diffK: 2, rateMin: 10, rateMax: 90, margin: { u20: 15, u23: 15 }, // margin: 年代別の資格の総合力に足す上乗せ（目安 + margin 以上で候補。U-20=99・U-23=113。A代表は NT_MIN のまま）。SHO 2026-12-06: base 40→30・margin 0→15（N-1 の測定の推奨案）
+  base: 30, diffK: 1, rateMin: 10, rateMax: 90, margin: { u20: 20, u23: 15 }, // margin: 年代別の資格の総合力に足す上乗せ（目安 + margin 以上で候補。U-20=104・U-23=113。A代表は NT_MIN のまま）。SHO 2026-12-06: base 40→30・margin 0→15（N-1）、N-3 で U-20 margin 15→20・diffK 2→1
   recent: 8, ratingBase: 6, ratingK: 20, ratingLo: -20, ratingHi: 25, shareBase: 0.5, shareK: 40, shareLo: -20, shareHi: 20, scoreK: 30, scoreHi: 15,
   extraAppear: 50, extraMin: [5, 20], startBase: 35, startK: 3, startLo: 10, startHi: 90, startMin: [60, 90], subAppear: 70, subMin: [10, 35],
   evalFirst: 3, evalNext: 1 };
@@ -190,3 +190,18 @@ export const NT_STYLE = 'std';
 export const NT_STRENGTH_ADD = 8; // 代表チームの強さ = 目安 + この値
 // 試合の得点の目安（90分あたり）
 export const NT_GOAL = { FW: 0.45, LW: 0.3, RW: 0.3, AM: 0.25, CM: 0.1, DM: 0.05, CB: 0.05, LB: 0.05, RB: 0.05, GK: 0 };
+
+// ── 代表の大会（B65 N-3）。オフ（年度更新のあと・キャンプの前）に出る。数値は案 ──
+// 大会の年は、終えた季 s の s % 4 で決まる（0=ワールドカップ・1=アジアカップ＋U-20W杯・2=U-23アジアカップ・3=U-20W杯）。招集の抽選はその大会の代表だけ、ntCall.js の招集率の式（活躍は終えた季）。同じ年に2つ呼ばれることはない（A→U-23→U-20 の順）。
+// 出場国: quota（地域ごとの枠）を強さ（表の値 ± 6 の揺らぎ）の上位から取り、足りない分は残りの上位で埋める。日本は必ず入る。size 国を4か国ずつの組に分け（強さの順に4つのポット）、各組の上位2か国＋成績上位の3位 third か国が決勝トーナメント。
+// 決勝トーナメントは強さではなく成績順の種（1位組→2位組→3位組）で、上の種と下の種が当たる（勝ち上がりごとに組み直し）。同点は延長・PK（天皇杯と同じ規定）、組の試合は90分で引き分けあり。
+export const NT_CUPS = {
+  wc: { name: 'ワールドカップ', team: 'a', size: 48, third: 8, quota: { UEFA: 16, AFC: 8, CAF: 9, CONMEBOL: 6, CONCACAF: 6, OFC: 1 } },
+  ac: { name: 'アジアカップ', team: 'a', size: 24, third: 4, quota: { AFC: 24 } },
+  u23ac: { name: 'U-23アジアカップ', team: 'u23', size: 16, third: 0, quota: { AFC: 16 } },
+  u20wc: { name: 'U-20ワールドカップ', team: 'u20', size: 24, third: 4, quota: { AFC: 4, UEFA: 5, CAF: 4, CONMEBOL: 4, CONCACAF: 4, OFC: 1 } },
+};
+export const NT_CUP_CYCLE = [['wc'], ['ac', 'u20wc'], ['u23ac'], ['u20wc']];
+export const NT_CUP_RESULT = ['グループ敗退', 'ラウンド32敗退', 'ラウンド16敗退', '準々決勝敗退', '準決勝敗退', '準優勝', '優勝']; // hero.nt.cups の r（0〜6）
+export const NT_KO_NAMES = { 32: 'ラウンド32', 16: 'ラウンド16', 8: '準々決勝', 4: '準決勝', 2: '決勝' };
+export const NT_CUP_LOG = 12; // hero.nt.cups の最大件数

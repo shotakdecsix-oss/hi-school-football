@@ -38,25 +38,27 @@ export function Instructions({ prepared, onInstr }) {
       ${opp.starters.map((p, i) => (i ? html`<option value=${i}>${positions[i]} ${p.name.join(' ')}（${ability(overall(p))}）</option>` : null))}</select></label>
     <p class="muted">試合中も「指示」タブから変えられます。</p></div>`;
 }
-export function PreMatch({ state, prepared, main, cup, onInstr, onPlay, onBack }) {
+export function PreMatch({ state, prepared, main, cup, onInstr, onPlay, onBack, onSimple }) {
   const table = standings(state.league, state.seed), opponent = table.find((t) => t.name === prepared.opponent), plays = prepared.status === 'start' || prepared.status === 'bench';
   const cond = prepared.rosters[0].find((p) => p.id === HERO_ID).play.cond, sub = !!prepared.sub, tag = sub ? 'サブ組' : '';
   return html`<div class="sx-body sx-two"><section class="card">
-      <h2>${prepared.cup ? `${prepared.cup.name} ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'} vs ${prepared.opponent}` : prepared.camp ? `キャンプ最終週の練習試合 vs ${prepared.opponent}サブ組` : sub ? `サブ組の試合 第${prepared.round + 1}節 vs ${prepared.opponent}サブ組` : `第${prepared.round + 1}節 ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'} vs ${prepared.opponent}${state.round ? `（${opponent.rank}位）` : ''}`}</h2>
+      <h2>${prepared.ntGame !== undefined ? `${prepared.teamName} 親善試合（第${prepared.ntGame + 1}試合） vs ${prepared.opponent}` : prepared.cup ? `${prepared.cup.name} ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'} vs ${prepared.opponent}` : prepared.camp ? `キャンプ最終週の練習試合 vs ${prepared.opponent}サブ組` : sub ? `サブ組の試合 第${prepared.round + 1}節 vs ${prepared.opponent}サブ組` : `第${prepared.round + 1}節 ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'} vs ${prepared.opponent}${state.round ? `（${opponent.rank}位）` : ''}`}</h2>
       ${prepared.cup ? html`${prepared.simple ? null : html`<p class=${`sx-status sx-${prepared.status}`}>監督の発表：<strong>${STATUS_NAMES[prepared.status]}</strong></p>`}<p class="muted">週の3日目の1発勝負です（同点は${prepared.input.rules.et ? '延長・' : ''}PK）。負けたら、この大会は終わりです。この試合のあと、同じ週のリーグ戦に進みます。</p>` : prepared.camp ? html`<p class="sx-status sx-start">開幕前の練習試合です（先発・90分）。</p>
         <p class="muted">採点に応じて、監督の評価（シーズンの初期値）が +0〜+3 上がります（下がりません）。</p>` : sub ? html`<p class="sx-main-result">トップチームの結果：<strong>${main.prepared.opponent}${main.result.score[0] === main.result.score[1] ? ' と引き分け' : main.result.score[0] > main.result.score[1] ? ' に勝ち' : ' に負け'} ${main.result.score[0]} - ${main.result.score[1]}</strong>${main.result.simple ? '（簡易の結果）' : ''}</p>
         <p class="sx-status sx-start">${STATUS_NAMES[main.prepared.status]}・出場は <strong>${Math.round(main.result.hero.min)}分</strong>。出場30分未満の週は、控え組の90分戦で試合経験を積みます（先発）。</p>
         <p class="muted">サブ組の試合は、要求の達成で評価 +5・採点7.0以上で +2（下がらない。立場の初期値 +10 まで）。</p>` :
         html`<p class=${`sx-status sx-${prepared.status}`}>監督の発表：<strong>${STATUS_NAMES[prepared.status]}</strong></p>`}
+      ${prepared.ntGame !== undefined ? html`<p class="muted">90分・同点は引き分けの親善試合です。クラブの試合には出ません（この週のクラブの試合は簡易の結果）。出場・得点・採点は代表の記録に入り、監督の評価は増えるだけです。</p>` : null}
       ${cup ? html`<p class="muted">この週のカップ戦：${cup.prepared.cup.name} ${cup.result.score[0]} - ${cup.result.score[1]}${cup.result.pk ? `（PK ${cup.result.pk[0]}-${cup.result.pk[1]}）` : ''} vs ${cup.prepared.opponent}・出場 ${Math.round(cup.result.hero.min)}分</p>` : null}
       <p class="muted">練習後の疲労 ${cond.fatigue} ・ 意識 ${prepared.focus ? SCENES[prepared.focus.scene].name : 'なし'}</p>
       ${plays ? html`<${Instructions} prepared=${prepared} onInstr=${onInstr}/>` : html`<p>今節は出番がありません。${prepared.simple ? '結果だけ確認します（簡易の結果）。' : '結果だけ確認します。'}</p>`}
       <${Requests} match=${prepared.request.match} season=${prepared.request.season}/>
       <div class="sx-next">${onBack ? html`<button onClick=${onBack}>練習に戻る</button>` : null}
         ${plays ? html`<button onClick=${() => onPlay('watch')}>観戦</button><button class="primary" onClick=${() => onPlay('highlight')}>ハイライト</button><button onClick=${() => onPlay('skip')}>スキップ</button>` :
-          html`<button class="primary" onClick=${() => onPlay('skip')}>結果を見る</button>`}</div></section>
-    <section class="card"><${Lineup} title=${`自クラブ${sub ? '（サブ組）' : ''}`} lineup=${prepared.lineups[0]} style=${state.manager.style}/>
-      <${Lineup} title=${`${prepared.opponent}${tag}`} lineup=${prepared.lineups[1]} style=${state.league.clubs.find((c) => c.name === prepared.opponent).style}/></section></div>`;
+          html`<button class="primary" onClick=${() => onPlay('skip')}>結果を見る</button>`}
+        ${onSimple ? html`<button onClick=${onSimple}>代表の試合は簡易の結果で進める</button>` : null}</div></section>
+    <section class="card"><${Lineup} title=${prepared.teamName ?? `自クラブ${sub ? '（サブ組）' : ''}`} lineup=${prepared.lineups[0]} style=${prepared.styles?.[0] ?? state.manager.style}/>
+      <${Lineup} title=${`${prepared.opponent}${tag}`} lineup=${prepared.lineups[1]} style=${prepared.styles?.[1] ?? state.league.clubs.find((c) => c.name === prepared.opponent).style}/></section></div>`;
 }
 
 class Client {
@@ -214,10 +216,10 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
   useEffect(() => { if (!entry || goals.length) return; const t = setTimeout(() => setEntry(''), 3500); return () => clearTimeout(t); }, [entry, goals.length]);
   if (error) return html`<div class="sx-body"><p class="sx-error" role="alert">${error}</p><button onClick=${() => setAttempt((n) => n + 1)}>もう一度</button><button onClick=${onBack}>試合前に戻る</button></div>`;
   if (!view || !result && !live) return html`<div class="sx-body sx-wait"><p role="status">試合を計算しています…</p><button onClick=${onBack}>試合前に戻る</button></div>`;
-  const colors = matchKits([schoolKit(null, 'success-own'), schoolKit(null, prepared.opponent)], prepared.fixture.isHome ? 0 : 1);
+  const colors = matchKits(prepared.kits ?? [schoolKit(null, 'success-own'), schoolKit(null, prepared.opponent)], prepared.fixture.isHome ? 0 : 1);
   const persons = Object.fromEntries(prepared.rosters[0].map((p) => [p.id, p]));
-  const names = prepared.sub ? ['自クラブ サブ組', `${prepared.opponent} サブ組`] : ['自クラブ', prepared.opponent], rules = view.input.rules, done = view.finished;
-  const title = prepared.cup ? prepared.cup.name : prepared.camp ? 'キャンプ最終週の練習試合' : prepared.sub ? `サブ組の試合 第${prepared.round + 1}節` : `第${prepared.round + 1}節 ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'}`;
+  const names = prepared.sub ? ['自クラブ サブ組', `${prepared.opponent} サブ組`] : [prepared.teamName ?? '自クラブ', prepared.opponent], rules = view.input.rules, done = view.finished;
+  const title = prepared.ntGame !== undefined ? `${prepared.teamName} 親善試合` : prepared.cup ? prepared.cup.name : prepared.camp ? 'キャンプ最終週の練習試合' : prepared.sub ? `サブ組の試合 第${prepared.round + 1}節` : `第${prepared.round + 1}節 ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'}`;
   const clock = done ? '試合終了' : matchClockLong(rules, view.events, f.t, f);
   const atkEx = attackSign(f.half), color = colors?.[0]?.shirt;
   let two = '';

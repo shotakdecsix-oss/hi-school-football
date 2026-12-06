@@ -22,6 +22,7 @@ import { standings } from './league.js';
 import { practiced, finishWeek, matchDay } from './week.js';
 import { NAB } from '../../engine/abil.js';
 import { ntWeek, ntJudge, ntPlay, ntApply } from './nt.js';
+import { ntRunFromResults } from './ntMatch.js';
 import { injured } from '../injuries.js';
 
 export { talkOffer, answerTalk, acceptTransfer, declineTransfers, squad, ownIndex, nextFixture, clubStrength, cupFixture, prepareMatch, prepareSubMatch, runMatch, setTraining, matchRequest, seasonSummary, advanceYear, seasonStartDay, openingDay, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp, breakChance };
@@ -69,8 +70,9 @@ export function startCamp(state) {
 // result を省くと、本戦もサブ組の試合もカップ戦（その週にあれば）も、ここで実行する。result だけ渡したときは、サブ組の試合は行わない。
 // カップ戦の週に result だけ渡して cup を省くと、カップ戦は主人公の出番なしの簡易の結果にする（試験・試算用）。
 // 週の流れ: カップ戦（週の3日目）→ 本戦（5日目）→ サブ組の試合（本戦とカップ戦の出場が合わせて30分未満のとき）→ 週の更新。
-// 代表の窓の週（B65 N-1。招集済みで怪我なし）: 主人公はクラブの試合に出ない（本戦は簡易・サブ組なし）。代わりに代表の親善試合（簡易の結果）が記録され、戻り値の nt に入る。怪我で辞退した週は nt.out。
-export function advanceWeek(state, result, sub, cup) {
+// 代表の窓の週（B65 N-1。招集済みで怪我なし）: 主人公はクラブの試合に出ない（本戦は簡易・サブ組なし）。代わりに代表の親善試合が記録され、戻り値の nt に入る。怪我で辞退した週は nt.out。
+// nt（N-2）: 代表の試合の結果の配列（NT.games 本。prepareMatch(state, { nt: true, game }) の試合を観戦・実行した結果を順に）。省くと簡易の結果（N-1。観戦しない選択）。
+export function advanceWeek(state, result, sub, cup, nt) {
   if (state.phase !== 'season') throw new Error('進められる節がありません');
   const fixture = nextFixture(state), r = state.round;
   const main = result && !result.simple && !sub ? null : prepareMatch(state);
@@ -87,7 +89,9 @@ export function advanceWeek(state, result, sub, cup) {
   if (sub && (!subPrepared || sub.round !== r || sub.season !== state.season || sub.replay.input.seed !== subPrepared.input.seed)) throw new Error('サブ組の試合結果ではありません');
   const subPlayed = sub ?? (!result && subPrepared ? runMatch(subPrepared) : null);
   const next = practiced(state);
-  const call = ntWeek(state), ntRun = call && !injured(next.hero, matchDay(next)) ? ntPlay(next, call, next.hero) : null;
+  const call = ntWeek(state), ntOut = !call || injured(next.hero, matchDay(next));
+  if (nt && ntOut) throw new Error('今週は代表の試合がありません');
+  const ntRun = ntOut ? null : nt ? ntRunFromResults(state, call, nt) : ntPlay(next, call, next.hero);
   const ownScore = fixture.isHome ? [...played.score] : [played.score[1], played.score[0]];
   next.league.results.push(next.league.schedule[r].map(([h, a], i) => (i === fixture.match ? ownScore :
     simpleScore(next.seed, `${next.season}:${r}:${h}-${a}`, clubStrength(next, h), clubStrength(next, a)))));

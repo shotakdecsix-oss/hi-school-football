@@ -18,6 +18,7 @@ import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard,
 import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
 import { markTouch, receiveBook } from './touchlog.js';
+import { activeOrder, orderMask, BEHIND_D, BEHIND_W, BACK_D } from './order.js';
 import { phaseW, ZC, zonesMinus } from './zones.js';
 
 const OT_MEAN = 99, OT_ZONE = 30; // ワンタッチを比べるのは、ファーストタッチの平均がこれ未満（失敗確率 約4%以上）のときと、ゴールから OT_ZONE m 以内のとき
@@ -357,6 +358,7 @@ function famSlip(m, i, u) {
   const ny = (hash4(m.seed, seg, i, 95) / 4294967296 - 0.5) * (1 - f) + (hash4(m.seed, seg + 1, i, 95) / 4294967296 - 0.5) * f;
   m.tx[i] = clamp(m.tx[i] + 2 * A * nx, -HL, HL); m.ty[i] = clamp(m.ty[i] + 2 * A * ny, -HW, HW);
 }
+const ordIs = (m, i, a) => { const o = activeOrder(m, i); return o !== null && o.act === a; };
 function applyTargets(m, k, dir, att, own, bx, by, bfx, bfy) {
   const { F, px, py, tx, ty, pc, act, tgt, tmr, hx, hy, icT, icX, icY, ab, role } = m;
   const j0 = k * 11, gx = -dir * HL, tc = tcOf(m, k);
@@ -394,7 +396,7 @@ function applyTargets(m, k, dir, att, own, bx, by, bfx, bfy) {
         break;
       }
       case ACT.MARK: {
-        const q = tgt[i], des = m.ins[i * 4 + 3] > 0 && q === (1 - k) * 11 + m.ins[i * 4 + 3]; // マーク指定された相手は、持ち場から離れても付いていく
+        const q = tgt[i], des = (m.ins[i * 4 + 3] > 0 && q === (1 - k) * 11 + m.ins[i * 4 + 3]) || (m.ochg.length > 0 && ordIs(m, i, 'mark')); // マーク指定された相手は、持ち場から離れても付いていく
         let ox = px[q], oy = py[q];
         if (m.pOn) { const lg = lagOf(m, i, q); ox -= m.vx[q] * lg; oy -= m.vy[q] * lg; } // 認知: 見えていない相手は、少し前の位置にいるつもりで守る（背後の走り込みに遅れる）
         if (m.cues && des && (ox - hx[i]) * (ox - hx[i]) + (oy - hy[i]) * (oy - hy[i]) > 225 && (bx - ox) * (bx - ox) + (by - oy) * (by - oy) < 625) cue(m, CUE.INSTR, i, INSTRC.MARK, 0, CUE_INSTR_GAP); // 指示のマークで、持ち場から 15m 以上離れ、ボールの近く（25m 以内）で付いていく離れて付いていく
@@ -432,6 +434,7 @@ function applyTargets(m, k, dir, att, own, bx, by, bfx, bfy) {
         tx[i] = hx[i]; ty[i] = hy[i];
         const dx = hx[i] - px[i], dy = hy[i] - py[i], d2 = dx * dx + dy * dy;
         pc[i] = d2 > 144 ? 0.65 : 0.45;
+        if (m.ochg.length && ordIs(m, i, 'back')) pc[i] = 1; // E4-b: order「戻る」は全力
         if (tc.recPc > 0 && d2 > 25 && pc[i] < tc.recPc) pc[i] = tc.recPc;
       }
     }
@@ -595,6 +598,9 @@ function planTeam(m, k, P, own, live) {
     hx[i] = f * dir; hy[i] = g * dir;
   }
 
+  if (!att && m.ochg.length) { // E4-b: order「戻る」: 持ち場を、ボールより BACK_D m 以上自陣側へ下げる（持ち場がもっと深ければそのまま）
+    for (let s = 1; s < 11; s++) { const i = j0 + s, o = activeOrder(m, i); if (o && o.act === 'back') hx[i] = clamp(Math.min(hx[i] * dir, bfx - BACK_D), -HL + 4, HL - 3) * dir; }
+  }
   if (!att) { // ライン統率（v30）: 最終ライン（GKの統率も数える）の統率が高いほど前後が揃い、低いと乱れる
     let n = 0, sm = 0, ld = 0;
     for (let s = 0; s < 11; s++) {
@@ -625,7 +631,7 @@ function planTeam(m, k, P, own, live) {
   }
 
   // 役割の割り当て（8tickごと。ボールの状況が変わったときはすぐ）
-  const key = (P + 1) + 4 * (loose ? 1 : 0) + 8 * (recv >= 0 ? 1 : 0) + 16 * (N[I.LOCK] > 0 ? 1 : 0) + 32 * (live ? 1 : 0);
+  const key = (P + 1) + 4 * (loose ? 1 : 0) + 8 * (recv >= 0 ? 1 : 0) + 16 * (N[I.LOCK] > 0 ? 1 : 0) + 32 * (live ? 1 : 0) + (m.ochg.length ? 64 * orderMask(m, k, att, own) : 0); // E4-b: order が始まる・終わるときも作り直す
   const replan = (m.t + (loose ? k : 4 * k)) % (loose ? 2 : REPLAN) === 0 || N[I.PLANK + k] !== key;
   N[I.PLANK + k] = key;
   if (replan) {
@@ -642,8 +648,34 @@ function planTeam(m, k, P, own, live) {
       const c = own >= 0 ? own : (recv >= 0 && team[recv] === k ? recv : -1);
       assignAttack(m, k, dir, c, c >= 0 ? px[c] : bx, c >= 0 ? py[c] : by, bfx, line);
     } else assignDefense(m, k, dir, bx, by, own);
+    if (m.ochg.length) applyOrders(m, k, dir, att, own, line);
   }
   applyTargets(m, k, dir, att, own, bx, by, bfx, bfy);
+}
+
+// E4-b: オフザボールの指示 order を、役割の割り当ての上に重ねる（割り当ての作り直しのたび。order が始まる・終わるときは必ず作り直す）。
+// 走り込む・裏へ抜ける・要求は、味方が持っているとき（持ち主が他の選手のとき）だけ。寄せる・マークは相手が持っているとき。戻るは hx を下げるだけ（planTeam）で、全力で戻る（applyTargets）。
+// 持ち主・退場者・ボールを追う／受ける役の選手には重ねない。持っている／持っていないが合わない間は、order は効かない（通常の動き）
+function applyOrders(m, k, dir, att, own, line) {
+  const { N, act, tgt, tx, ty, px, py } = m, j0 = k * 11;
+  for (let s = 1; s < 11; s++) {
+    const i = j0 + s, o = activeOrder(m, i);
+    if (!o || i === own || N[I.CARD + i] === 2 || act[i] === ACT.CHASE || act[i] === ACT.RECV) continue;
+    switch (o.act) {
+      case 'run': if (!att) break; act[i] = ACT.RUN; tx[i] = o.x; ty[i] = o.y; break;
+      case 'behind': if (!att) break; act[i] = ACT.RUN; tx[i] = Math.min(line + BEHIND_D, HL - 3) * dir; ty[i] = (1 - o.j) * BEHIND_W * HW * dir; break;
+      case 'request': if (!att || own < 0 || m.team[own] !== k) break; act[i] = ACT.SUPPORT; supportSpot(m, k, i, dir, px[own], py[own], line, 1e9, -1e9); break;
+      case 'press': if (att) break; act[i] = ACT.PRESS; tgt[i] = -1; break;
+      case 'mark': {
+        const q = (1 - k) * 11 + o.j;
+        if (att || N[I.CARD + q] === 2) break;
+        for (let u = j0 + 1; u < j0 + 11; u++) if (u !== i && act[u] === ACT.MARK && tgt[u] === q) { act[u] = ACT.HOME; tgt[u] = -1; } // 同じ相手に付いていた別の選手は持ち場へ
+        act[i] = ACT.MARK; tgt[i] = q; break;
+      }
+      case 'back': if (att) break; act[i] = ACT.HOME; tgt[i] = -1; break; // 持ち場（planTeam が下げた hx）へ全力で。マーク・寄せを外す
+      default: break;
+    }
+  }
 }
 
 // 全員の役割と目標を更新する

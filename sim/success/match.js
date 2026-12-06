@@ -24,6 +24,7 @@ import { rating, choiceOutcome } from './rating.js';
 import { injured } from '../injuries.js';
 import { matchInjuries } from '../matchEvents.js';
 import { ntWeek } from './nt.js';
+import { prepareNtMatch } from './ntMatch.js';
 
 const MIN = 60 * HZ;
 // 記録に残す出来事: 得点・シュート・ハーフ/終了・延長・セーブ・交代・カード・外れたシュート・怪我
@@ -51,7 +52,9 @@ function simpleOwnScore(state, fixture, key = `${state.season}:${state.round}:${
 // instr: 主人公が変える個人指示（省略は意識の初期値。null は指示なし）
 // cup: true のとき、今週のカップ戦（cup.js の cupFixture）の試合。日・疲労は同じ週の練習のあとの状態、メンバー外の連続は数えない
 // 代表の窓の週（B65。招集済みで、練習のあとに怪我をしていない）は status 'nt': 主人公はクラブの試合に出ず（先発・ベンチに入れない）、本戦は簡易モデル。prepared.nt に招集の内容
-export function prepareMatch(state, { instr, cup } = {}) {
+// nt: true のとき、窓の週の代表の親善試合（game 本目。ntMatch.js の prepareNtMatch）。招集済みで怪我をしていない週だけ
+export function prepareMatch(state, { instr, cup, nt, game } = {}) {
+  if (nt) return prepareNtMatch(state, game ?? 0, { instr });
   const tie = cup ? cupFixture(state) : null;
   if (cup && !tie) throw new Error('今週はカップ戦がありません');
   const fixture = tie ?? nextFixture(state);

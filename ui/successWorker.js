@@ -35,6 +35,14 @@ self.onmessage = ({ data }) => {
       if (!live) throw new Error('この試合では選べません');
       addChange(runner.choose(data.choice));
       value = true;
+    } else if (data.type === 'push') {
+      // 「指示」ボタン（B64）: 主人公の次の判断で止める。観戦の試合（live）だけ。止まっていれば false
+      if (!live) throw new Error('この試合では指示できません');
+      value = runner.push();
+    } else if (data.type === 'eval') {
+      // 止まっている間の候補の見込み（engine の choiceEval。状態は変えない）
+      if (!live || !runner.held) throw new Error('決定的場面で止まっていません');
+      value = (Array.isArray(data.cand) ? data.cand : [data.cand]).map((c) => runner.evalChoice(c)); // 常に配列で返す（候補が無ければ null）
     } else if (data.type === 'segment') {
       value = segmentAhead(prepared, { from: data.from, chosen: data.chosen, scene: data.scene, choice: live });
     } else if (data.type === 'rest') {

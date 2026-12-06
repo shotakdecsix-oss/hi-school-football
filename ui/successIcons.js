@@ -14,6 +14,9 @@ const paths = {
   body: 'M4 10v4m3-6v8m10-8v8m3-6v4M7 12h10',
   tech: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zm-9-3 3 2-1 4h-4l-1-4zM12 9V3m3 8 5-2m-6 6 3 4m-7-4-3 4m2-8L4 9',
   report: 'M6 4h12v16H6zM9 8h6m-6 4h6m-6 4h4',
+  talk: 'M4 5h16v11h-8l-5 4v-4H4zM8 9h8m-8 4h5',
+  next: 'm10 6 6 6-6 6',
+  transfer: 'M3 7h16m-4-4 4 4-4 4m6 6H5m4-4-4 4 4 4',
 };
 
 export function SuccessIcon({ name }) {
@@ -21,4 +24,10 @@ export function SuccessIcon({ name }) {
     stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d=${paths[name]}/>
   </svg>`;
+}
+
+export function SuccessHeading({ icon, label, children }) {
+  return html`<header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name=${icon}/></span>
+    <div>${label ? html`<span class="eyebrow">${label}</span>` : null}<h2>${children}</h2></div>
+  </header>`;
 }

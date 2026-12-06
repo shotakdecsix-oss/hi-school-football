@@ -9,6 +9,7 @@ import { overall } from '../sim/success/player.js';
 import { heroAge } from '../sim/success/week.js';
 import { POSITIONS } from '../sim/players.js';
 import { abilityValueClass } from './abilityLabels.js';
+import { SuccessIcon } from './successIcons.js';
 import { LEVEL_NAMES, STYLE_TEXT, REQUEST_TEXT, ability, signed } from './successText.js';
 
 // 監督が好む場面（要求に選ばれやすい場面）と、求めない場面
@@ -21,17 +22,22 @@ export function TeamInfo({ state }) {
   const liked = likes(mine).filter(([, w]) => w > 1), disliked = likes(mine).filter(([, w]) => w === 0), fit = styleFit(hero, mine);
   const order = (p) => POSITIONS.indexOf(p.play.mainPosition);
   const players = squad(state).sort((a, b) => order(a) - order(b) || overall(b) - overall(a));
-  return html`<div class="sx-body sx-two"><div>
-      <section class="card"><h2>${club.name}</h2>
+  return html`<div class="sx-body sx-two sx-team"><div>
+      <section class="card">
+        <header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name="team"/></span><h2>${club.name}</h2></header>
         <p>${LEVEL_NAMES[club.level]} ・ あなたの立場：${ROLES[club.role].name}</p>
-        <p>チームの強さ <b>${ability(strengths[own])}</b>（先発11人の総合力の平均）・ リーグ ${league.clubs.length}クラブ中 ${rank}番目</p></section>
-      <section class="card"><h3>監督：${STYLE_TEXT[mine]}</h3>
+        <dl class="sx-team-metrics">
+          <div><dt>チームの強さ</dt><dd><b>${ability(strengths[own])}</b><small>（先発11人の総合力の平均）</small></dd></div>
+          <div><dt>リーグ ${league.clubs.length}クラブ中</dt><dd><b>${rank}</b>番目</dd></div>
+        </dl>
+      </section>
+      <section class="card"><h3 class="sx-icon-title"><${SuccessIcon} name="player"/>監督：${STYLE_TEXT[mine]}</h3>
         <p>${liked.length ? html`好む場面：${names(liked)}` : '好む場面：とくになし（標準）'}${disliked.length ? html`<br/>求めない場面：${names(disliked)}` : null}</p>
-        <p>今季の要求：<strong>${SCENES[manager.seasonRequest].name}</strong><br/><small class="muted">${REQUEST_TEXT[manager.seasonRequest]}</small></p>
+        <p class="sx-team-request">今季の要求：<strong>${SCENES[manager.seasonRequest].name}</strong><br/><small class="muted">${REQUEST_TEXT[manager.seasonRequest]}</small></p>
         <p>あなたのスタイル：${STYLE_TEXT[hero.style] ?? STYLE_TEXT.std}
           <br/><small class="muted">${fit === 0 ? '標準は評価に効きません。' : `監督との${fit > 0 ? '一致' : '不一致'}で評価の初期値 ${signed(fit)}（一致 +${STYLE_FIT.same}・不一致 ${STYLE_FIT.diff}）。`}</small></p></section></div>
-    <section class="card"><h3>選手（${players.length}人）</h3>
-      <table class="sx-table"><tr><th>番号</th><th>名前</th><th>位置</th><th>年齢</th><th>総合</th></tr>
-        ${players.map((p) => html`<tr key=${p.id} class=${p.id === hero.id ? 'own-row' : ''}><td>${p.play.no}</td><td>${p.name.join(' ')}</td><td>${p.play.mainPosition}</td><td>${heroAge(p, state.clock.day)}</td>
-          <td class=${abilityValueClass(overall(p) / 10)}>${ability(overall(p))}</td></tr>`)}</table></section></div>`;
+    <section class="card"><header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name="player"/></span><h2>選手（${players.length}人）</h2></header>
+      <table class="sx-table sx-squad"><thead><tr><th>番号</th><th>名前</th><th>位置</th><th>年齢</th><th>総合</th></tr></thead>
+        <tbody>${players.map((p) => html`<tr key=${p.id} class=${p.id === hero.id ? 'own-row' : ''}><td>${p.play.no}</td><td>${p.name.join(' ')}</td><td><span class="sx-position">${p.play.mainPosition}</span></td><td>${heroAge(p, state.clock.day)}</td>
+          <td class=${abilityValueClass(overall(p) / 10)}>${ability(overall(p))}</td></tr>`)}</tbody></table></section></div>`;
 }

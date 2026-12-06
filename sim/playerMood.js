@@ -6,13 +6,13 @@ const clamp=n=>Math.max(0,Math.min(100,n));
 const matchAbilities=new Set([AB.DEC,AB.CMP,AB.CON,AB.WRK,AB.OFF,AB.POS]);
 const emptyConcerns=()=>({playingTime:0,workload:0,missedWeeks:0});
 
-export function playerMood(player,day) {
+export function playerMood(player,day,boost=0) {
   const cond=player.play.cond;
   const concerns=Object.entries(CONCERNS).flatMap(([key,label])=>{
     const value=cond.concerns?.[key]??0;
     return value>0?[{key,label,value}]:[];
   }).sort((a,b)=>b.value-a.value);
-  const motivation=cond.morale??50, dissatisfied=clamp(concerns.reduce((sum,c)=>sum+c.value,0));
+  const motivation=clamp((cond.morale??50)+boost), dissatisfied=clamp(concerns.reduce((sum,c)=>sum+c.value,0));
   const driveDays=Math.max(0,(cond.driveUntil??day)-day);
   return {motivation,dissatisfied,concerns,driveDays};
 }
@@ -57,10 +57,11 @@ export function applyMoodAction(player,kind,day,roll=100) {
   }
 }
 export const FMGR_MAX=3; // 女性マネージャーは最大3人（SHO 2026-12-06 B55）
-export const FMGR_CUTS=[0,.10,.17,.22]; // 人数別の「不満によるやる気の低下」のやわらぎ。1人目1割・2人目以降は逓減（追加ぶんが×0.7ずつ）
-export const FMGR_CUT=FMGR_CUTS[1]; // 1人のとき（従来と同じ。SHO 2026-12-04 推奨案）
-export const fmgrCut=n=>FMGR_CUTS[Math.max(0,Math.min(FMGR_MAX,Math.trunc(Number(n))||0))];
-export function reviewPlayerMood(player,day,{teamPlayed,minutes,fmgr=false}) { // fmgr: 人数（true は1人・false/省略は0人）
+export const FMGR_BOOST=[0,3,6,9]; // 人数別の「全選手のやる気への下駄」（0〜100の点。直線。SHO 2026-12-06 案B）
+export const fmgrBoost=n=>FMGR_BOOST[Math.max(0,Math.min(FMGR_MAX,Math.trunc(Number(n))||0))];
+// 下駄は保存値（cond.morale）を変えず、読むときだけ足す。払えない月は効果停止（グラウンド効果と同じ finance.active の判定）。
+export const fmgrBoostOf=state=>state.club.finance?.active===false?0:fmgrBoost(state.club.fmgr?.n??0);
+export function reviewPlayerMood(player,day,{teamPlayed,minutes}) { // 保存値の更新。女性マネージャーの下駄は含めない（読むときだけ足す）
   const cond=player.play.cond;
   const concerns=cond.concerns??=emptyConcerns();
   if(teamPlayed){
@@ -76,15 +77,15 @@ export function reviewPlayerMood(player,day,{teamPlayed,minutes,fmgr=false}) { /
   concerns.workload=clamp(concerns.workload+(cond.fatigue>=70?Math.round(20-trait(player,'stab')*.16):cond.fatigue<=35?-Math.round(6+trait(player,'stab')*.12):cond.fatigue<55?-5:0));
   const {dissatisfied,motivation}=playerMood(player,day);
   const drift=Math.sign(50-motivation)*Math.min(trait(player,'stab')>=60?1:trait(player,'stab')<40?3:2,Math.abs(50-motivation));
-  cond.morale=clamp(motivation+drift-Math.floor(dissatisfied*(1-fmgrCut(fmgr===true?1:fmgr))/(15+trait(player,'stab')/5)));
+  cond.morale=clamp(motivation+drift-Math.floor(dissatisfied/(15+trait(player,'stab')/5)));
 }
 export const MOOD_TRAIN=.008; // 士気 1 点あたりの練習の効きの増減（調整: docs/design/gd-balance-2026-11-29.md）
-export function moodTrainingFactor(player,day) {
-  const {motivation,dissatisfied,driveDays}=playerMood(player,day);
+export function moodTrainingFactor(player,day,boost=0) {
+  const {motivation,dissatisfied,driveDays}=playerMood(player,day,boost);
   return (1+(motivation-50)*MOOD_TRAIN-dissatisfied*.001)*(driveDays>0?1.2:1);
 }
-export function moodMatchFactor(player) {
-  const {motivation,dissatisfied}=playerMood(player,0);
+export function moodMatchFactor(player,boost=0) {
+  const {motivation,dissatisfied}=playerMood(player,0,boost);
   return 1+(motivation-50)*.001-dissatisfied*.0005;
 }
 export const moodAffectsAbility=index=>matchAbilities.has(index);

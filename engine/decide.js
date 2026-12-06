@@ -11,6 +11,7 @@ import { xt, xtA, xgAt, groundPass, lobPlan, rollRoom, timeToCover, timeToCoverV
 import { seeAll } from './percept.js';
 import { markTouch, receiveBook } from './touchlog.js';
 import { TRAIT_BIT } from '../data/traits.js';
+import { K_CURVE, CV_W0, CV_MIN_D, CV_NOISE, curveAim } from './curve.js';
 import { statsPass, statsClear, statsShot } from './stats.js';
 import { cuePlay } from './cue.js';
 
@@ -411,11 +412,28 @@ function gkHoldBall(m, i) {
   m.tx[i] = tx; m.ty[i] = ty; m.pc[i] = GKH_PC; m.tmr[i] = GKH_T;
 }
 
-function kick(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg) {
-  const { F, N } = m, bx = F[F_B], by = F[F_B + 1], v = kickVel(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg);
+// cvq > 0 のとき、特性「カーブ」を持つ選手が（利き足があれば）回転をかけて蹴る（E3-b。cvq = そのキックの能力。直接FK・CK・クロスだけが渡す）。
+// 回転の向きは「ゴールの中心へ向かって曲がる」（中央付近は利き足の自然な向き）。利き足と同じ向きなら全量・逆の向きは逆足で、weak に応じて量が減り誤差が増える。
+// 終点が目標に着くよう、狙いを curveAim（実行と同じ stepBall）で回す。回転の量の誤差は蹴りの誤差とは別に足す。
+function kick(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg, cvq = 0) {
+  const { F, N } = m, bx = F[F_B], by = F[F_B + 1];
+  let ws = 0;
+  if (cvq > 0 && K_CURVE > 0 && (m.trt[i] & TRAIT_BIT.curve) && m.foot[i] !== 0) {
+    const ex = dx - bx, ey = dy - by, D = Math.sqrt(ex * ex + ey * ey);
+    if (D >= CV_MIN_D) {
+      const dir = dirOf(N, m.team[i]), want = Math.abs(by) > 2 ? (by > 0 ? -dir : dir) : m.foot[i]; // ゴール中心へ向かう向き（+1 = 進行方向の左へ曲がる）
+      const nat = want === m.foot[i], w = nat ? 1 : m.weakF[i];
+      const W = K_CURVE * CV_W0 * clamp(0.7 + 0.03 * (cvq - 10), 0.45, 1.25) * (nat ? 1 : 0.5 + 0.5 * w) * want;
+      const psi = curveAim(bx, by, F[F_B + 2], dx, dy, v0, vz, W);
+      const c = cos(psi), s = sin(psi);
+      dx = bx + c * ex - s * ey; dy = by + s * ex + c * ey;
+      ws = W * (1 + normal4(m.seed, m.t, i, tg + 2) * (CV_NOISE + (nat ? 0 : 0.25 * (1 - w))));
+    }
+  }
+  const v = kickVel(m, i, dx, dy, v0, vz, sigAng * (ws !== 0 && m.foot[i] !== (ws > 0 ? 1 : -1) ? 1 + 2 * (1 - m.weakF[i]) : 1), sigSpd, tg);
   F[F_B + 3] = v[0]; F[F_B + 4] = v[1]; F[F_B + 5] = v[2];
   F[F_B + 6] = bx; F[F_B + 7] = by;
-  N[I.OWN] = -1; markTouch(m, i, m.t); N[I.KICKT] = m.t; m.cd[i] = 10; m.act[i] = ACT.HOME; m.tmr[i] = 0;
+  N[I.OWN] = -1; markTouch(m, i, m.t); F[F_B + 8] = ws; F[F_B + 9] = 0; N[I.KICKT] = m.t; m.cd[i] = 10; m.act[i] = ACT.HOME; m.tmr[i] = 0;
 }
 
 // ボールを持っている選手 i が次の行動を決めて実行する
@@ -652,7 +670,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
     if (wz > 0) vz += wz * (solveVz(D, v0, 0.5, 12) - vz);
     vz += normal4(seed, t, i, 34) * (F[F_B + 2] > 0.9 ? SHT_HVZ : 1.8); // 頭・胸の高さからのシュート（ヘディング・ボレー）は上下の誤差を小さく（バーを越える・地面に叩きつけるのが多すぎた）
     if (vz < 0) vz = 0;
-    kick(m, i, ax, ay, v0, vz, SHT_SG * Math.max(0.045, 0.45 - 0.018 * sht) * (1 + 0.35 * press) * (1 - SHT_FREE * clamp(1 - press / 0.35, 0, 1)) * clamp(D / 18, 0.6, 1.4) * oE, 0.06, 36);
+    kick(m, i, ax, ay, v0, vz, SHT_SG * Math.max(0.045, 0.45 - 0.018 * sht) * (1 + 0.35 * press) * (1 - SHT_FREE * clamp(1 - press / 0.35, 0, 1)) * clamp(D / 18, 0.6, 1.4) * oE, 0.06, 36, sp === SP.DFK ? sht : 0);
     N[I.SHOTS + k]++; N[I.SHOTK] = k; N[I.SHOTT] = t; N[I.SHOTD] = sp === SP.DFK ? 0 : D; // 直接FK は v41 で別に合わせてある（GKB の対象外）
     if (sp === SP.NONE || sp === SP.FK || sp === SP.DFK) setOffsideMask(m, i, k); // v45: シュートも対象（こぼれ球をオフサイドの位置の味方が触れたら反則）
     { // 試合の記録: シュートごとの xG（v40）。位置・圧力・コースの相手・シュート能力を織り込んだ、エンジンの得点の見込み（PK は一定）。x,y はピッチの座標・種類 0=プレー中 1=直接FK 2=PK
@@ -672,7 +690,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
     N[I.ST + k * ST_N + (bj >= 0 ? ST.LOB : ST.CLR)]++;
     if (bcr) N[I.ST + k * ST_N + ST.CRS]++;
     if (bj < 0) { N[I.POSST] = -1; if (m.stats) statsClear(m, i); } // クリアで保持の連なりは終わり（拾えば、そこから数え直す）
-    kick(m, i, bdx, bdy, kk[0], kk[1], kk[2], kk[3], 30);
+    kick(m, i, bdx, bdy, kk[0], kk[1], kk[2], kk[3], 30, bcr || (sp === SP.CORNER && bj >= 0) ? crsQ : 0);
   }
   if (bj < 0 && bt !== 2 && (sp === SP.NONE || sp === SP.FK || sp === SP.DFK)) setOffsideMask(m, i, k); // v45: クリア・目標のない浮き球も対象
   if (bj >= 0) {

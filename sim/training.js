@@ -8,7 +8,7 @@ import { PURPOSE } from './rng.js';
 import {squadRatings} from './playerPresentation.js';
 import {injured,recordInjuries,recordMatchInjuries} from './injuries.js';
 import {isCampDay,recordCampDay} from './clubActivities.js';
-import {moodTrainingFactor,moodMatchFactor,moodAffectsAbility,reviewPlayerMood} from './playerMood.js';
+import {moodTrainingFactor,moodMatchFactor,moodAffectsAbility,reviewPlayerMood,fmgrBoostOf} from './playerMood.js';
 import {focusKeys} from './trainingFocus.js';
 import {formFactor,nextForm} from './condition.js';
 import {groundGrowth} from './finance.js';
@@ -205,7 +205,7 @@ export function processTrainingDay(state,day) {
       const conversionSession=normalSession>=0&&trainConversion(state,p,day)?normalSession:-1;
       recordTraitTraining(p,parts,day);
       cohIds.push(p.id);
-      const quality=trainingFatigueFactor(cond.fatigue)*moodTrainingFactor(p,day), work=.5+p.pers.work/100;
+      const quality=trainingFatigueFactor(cond.fatigue)*moodTrainingFactor(p,day,fmgrBoostOf(state)), work=.5+p.pers.work/100;
       const focus=focusKeys(p.play.focus,p).map(key=>AB[key]),guide=focus.length||!guided.some(Boolean)?[]:focusKeys('weakness',p).map(key=>AB[key]);
       const keeper=primaryPosition(p)==='GK',instruction=cond.instruction?.until>day?cond.instruction.ability:-1;
       if(keeper)keeperTrained=true;
@@ -269,7 +269,7 @@ function growWeek(state) {
       const teamPlayed=games.length>0&&(progress.weekMinutes>0||games.some(m=>
         p.grade<=(state.comps[m.comp]?.plan?.maxGrade??3)&&
         !absences.some(e=>e.params.id===p.id&&m.day>=e.day&&m.day<e.params.until)));
-      reviewPlayerMood(p,day,{teamPlayed,minutes:progress.weekMinutes,fmgr:state.club.fmgr?.n??0});
+      reviewPlayerMood(p,day,{teamPlayed,minutes:progress.weekMinutes});
     }
     progress.weekMinutes=0;
   }
@@ -368,10 +368,10 @@ export function recordTrainingMatch(state,result,matchId=result.input.seed) {
   if(result.input.rules.injury)recordMatchInjuries(state,result,matchId);
   else recordInjuries(state,state.clock.day,[...appearances].map(([id,stats])=>[id,Math.min(1.34,stats.ticks/108000)]),true);
 }
-export function conditionFactor(player,k) {
+export function conditionFactor(player,k,boost=0) {
   const {fatigue,form}=player.play.cond;
   const tired=[AB.SPD,AB.ACC,AB.AGI,AB.STM,AB.WRK,AB.DEC,AB.CON,AB.GKR,AB.GKC,AB.GK1,AB.GKH,AB.GKD].includes(k);
-  return (tired ? abilityFatigueFactor(fatigue) : 1)*formFactor(form)*(moodAffectsAbility(k)?moodMatchFactor(player):1);
+  return (tired ? abilityFatigueFactor(fatigue) : 1)*formFactor(form)*(moodAffectsAbility(k)?moodMatchFactor(player,boost):1);
 }
 export function growthReports(state) {return state.inbox.filter(e=>e.kind==='growth').slice().reverse();}
 export function markGrowthRead(state) {

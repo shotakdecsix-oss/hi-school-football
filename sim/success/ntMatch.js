@@ -18,7 +18,7 @@ import { P, rand } from './rng.js';
 
 const STYLE_IDS = ['std', 'hold', 'direct'];
 // 国ごとの戦い方（表には無いので、国のIDから決める。同じ国は同じ戦い方）
-const nationStyle = (seed, code) => STYLE_IDS[rand(seed, P.ntGame, `style:${code}`, 0, 0, STYLE_IDS.length - 1)];
+export const nationStyle = (seed, code) => STYLE_IDS[rand(seed, P.ntGame, `style:${code}`, 0, 0, STYLE_IDS.length - 1)];
 
 // 代表チームの名簿（架空名・24人＋主人公）。同じ季・同じ代表なら同じ顔ぶれ
 export function ntSquad(state, team, hero) {

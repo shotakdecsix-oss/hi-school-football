@@ -23,6 +23,7 @@ import { practiced, finishWeek, matchDay } from './week.js';
 import { NAB } from '../../engine/abil.js';
 import { ntWeek, ntJudge, ntPlay, ntApply } from './nt.js';
 import { ntRunFromResults } from './ntMatch.js';
+import { ntCupSkip } from './ntCup.js';
 import { injured } from '../injuries.js';
 
 export { talkOffer, answerTalk, acceptTransfer, declineTransfers, squad, ownIndex, nextFixture, clubStrength, cupFixture, prepareMatch, prepareSubMatch, runMatch, setTraining, matchRequest, seasonSummary, advanceYear, seasonStartDay, openingDay, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp, breakChance };
@@ -63,7 +64,7 @@ export function beginOffers(state) {
 export function startCamp(state) {
   if (state.phase !== 'offseason' || state.report?.dismissed) throw new Error('キャンプを始められる状態ではありません');
   if (state.transferOffers.length) throw new Error('移籍オファーに答えてください');
-  return enterCamp(state);
+  return enterCamp(ntCupSkip(state)); // 進めていない代表の大会は簡易の結果で終える
 }
 // 1週（1節）進める: 練習 → 自クラブの試合（エンジン。メンバー外・欠場の週は簡易モデル。他クラブは簡易モデル）→ サブ組の試合（本戦の出場が30分未満の週）→ 週の更新。
 // result・sub・cup は match.js の runMatch・createMatchRunner の結果（画面で試合を見たあとに渡す）。

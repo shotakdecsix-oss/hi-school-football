@@ -2,7 +2,7 @@
 // 点数式・簡易の試合は ntCall.js（純関数）。ここは hero.nt（任意の項目。無ければ代表なし = 旧セーブと同じ）と週の進行のつなぎだけ。
 // hero.nt = { next: [季, 窓の節, 代表, 初招集1/0] | null（判定済みの招集。窓の週が来るまで）, n: 応じた回数, out: 怪我で辞退した回数, apps: 出た試合, goals, rated: 採点のついた試合, rsum: 採点×2の合計,
 //   last: [季, 窓の節, 代表] | null（直近の招集）, bonus: 評価を足した最後の季, log: [{ season, week, team, opp, score: [日本, 相手], min, goals, rating }…最大 NT.logMax 件] }
-import { NT, NT_TEAMS, ROLES, SUB_EVAL, EVAL_MAX, ROUNDS } from './consts.js';
+import { NT, NT_TEAMS, NT_CUPS, NT_CUP_RESULT, NT_CUP_LOG, ROLES, SUB_EVAL, EVAL_MAX, ROUNDS } from './consts.js';
 import { overall } from './player.js';
 import { heroAge } from './week.js';
 import { injured } from '../injuries.js';
@@ -10,7 +10,7 @@ import { pickCall, callOdds, ntGames, recentForm } from './ntCall.js';
 
 const int = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
 const obj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const emptyNt = () => ({ next: null, n: 0, out: 0, apps: 0, goals: 0, rated: 0, rsum: 0, last: null, bonus: 0, log: [] });
+export const emptyNt = () => ({ next: null, n: 0, out: 0, apps: 0, goals: 0, rated: 0, rsum: 0, last: null, bonus: 0, log: [] });
 const ntCodes = (c) => Object.hasOwn(NT_TEAMS, c);
 
 // 今週が代表の窓の週で、判定済みの招集があれば { season, week, team, first }。無ければ null
@@ -85,10 +85,22 @@ export function ntSummary(hero) {
   const nt = hero.nt;
   return nt ? { n: nt.n, out: nt.out, apps: nt.apps, goals: nt.goals, rating: nt.rated ? Math.round(nt.rsum / nt.rated * 50) / 100 : null, last: nt.last, log: nt.log } : null;
 }
+// 大会の日本の1試合の記録の検査（hero.nt.cup.res）
+const validCupGame = (g) => obj(g) && Array.isArray(g.score) && g.score.length === 2 && g.score.every((v) => int(v, 0, 99)) && (g.pk === null || (Array.isArray(g.pk) && g.pk.length === 2 && g.pk.every((v) => int(v, 0, 30)) && g.pk[0] !== g.pk[1] && g.score[0] === g.score[1])) &&
+  int(g.min, 0, 120) && int(g.goals, 0, 9) && (g.rating === null ? g.min === 0 && g.goals === 0 : g.min > 0 && g.rating >= 4 && g.rating <= 10 && Number.isInteger(g.rating * 2));
+// 大会の記録（B65 N-3）。cup: 呼ばれた大会の途中・結果。cups: 終わった大会の成績
+function validCups(nt, s) {
+  const c = nt.cup;
+  if (c !== undefined && !(obj(c) && Object.hasOwn(NT_CUPS, c.id) && int(c.season, 1, s.season) && c.team === NT_CUPS[c.id].team && (c.first === 0 || c.first === 1) && (c.done === 0 || c.done === 1) &&
+    Array.isArray(c.res) && c.res.length <= 8 && c.res.every(validCupGame))) return false;
+  const l = nt.cups;
+  return l === undefined || (Array.isArray(l) && l.length <= NT_CUP_LOG && l.every((e) => obj(e) && Object.hasOwn(NT_CUPS, e.id) && int(e.season, 1, s.season) && e.team === NT_CUPS[e.id].team && int(e.r, 0, NT_CUP_RESULT.length - 1) && int(e.apps, 0, 8) && int(e.goals, 0, 99)));
+}
 // 保存の検査（check.js から）。無ければ従来（代表なし）で通る
 export function validNt(nt, s) {
   if (nt === undefined) return true;
   if (!obj(nt) || !int(nt.n, 0, 999) || !int(nt.out, 0, 999) || !int(nt.apps, 0, 9999) || !int(nt.goals, 0, 9999) || !int(nt.rated, 0, nt.apps) || !int(nt.rsum, nt.rated * 8, nt.rated * 20) || !int(nt.bonus, 0, s.season)) return false;
+  if (!validCups(nt, s)) return false;
   const next = nt.next;
   if (next !== null && !(Array.isArray(next) && next.length === 4 && s.phase === 'season' && next[0] === s.season && NT.windows.includes(next[1]) && ntCodes(next[2]) && (next[3] === 0 || next[3] === 1) &&
     s.round >= next[1] - NT.notice && s.round <= next[1])) return false;

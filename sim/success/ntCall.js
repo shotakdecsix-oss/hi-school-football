@@ -67,22 +67,27 @@ export function ntStart({ seed, season, window, game, team, first, overall }) {
   const diff = overall - ntMin(team);
   return rand(seed, P.ntGame, `${season}:${window}`, game * 10 + 1, 0, 99) < clamp(NT.startBase + NT.startK * diff, NT.startLo, NT.startHi);
 }
+// 1試合の主人公の出番・得点・採点（簡易の結果。親善試合も大会も同じ式）。key は乱数の鍵・g は試合の番号。score は [日本, 相手]（簡易の結果）。戻り値の us は主人公の得点を入れた日本の得点
+export function ntLine({ seed, key, g, team, first, overall, position, score }) {
+  const mine = ntStrength(team), diff = overall - ntMin(team), roll = (field, lo, hi) => rand(seed, P.ntGame, key, g * 10 + field, lo, hi);
+  // 出番: 初招集は途中出場だけ（出ない試合もある）。2回目からは先発率に総合力の差が効く
+  let min = 0;
+  if (first) min = roll(1, 0, 99) < NT.extraAppear ? roll(2, ...NT.extraMin) : 0;
+  else if (roll(1, 0, 99) < clamp(NT.startBase + NT.startK * diff, NT.startLo, NT.startHi)) min = roll(2, ...NT.startMin);
+  else if (roll(3, 0, 99) < NT.subAppear) min = roll(2, ...NT.subMin);
+  // 得点: 90分あたりの目安 × 出場時間 × 力の差。1点目と、まれな2点目
+  const mean = (NT_GOAL[position] ?? 0) * (min / 90) * clamp(1 + 0.02 * diff, 0.5, 2);
+  const goals = min > 0 ? (roll(4, 0, 999) < mean * 1000 ? 1 : 0) + (roll(5, 0, 999) < mean * 200 ? 1 : 0) : 0;
+  const us = Math.max(score[0], goals);
+  // 採点の見込み: 6.0 + 力の差 0.04/点 ± 1・勝敗 ±0.3・得点 +0.5/点（上限 +1.5）
+  const rating = min > 0 ? clamp(Math.round((6 + 0.04 * (overall - mine) + roll(6, -2, 2) * 0.5 + (us > score[1] ? 0.3 : us < score[1] ? -0.3 : 0) + Math.min(1.5, goals * 0.5)) * 2) / 2, 4, 10) : null;
+  return { us, min, goals, rating };
+}
 export function ntGames({ seed, season, window, team, first, overall, position }) {
-  const key = `${season}:${window}`, mine = ntStrength(team), diff = overall - ntMin(team), games = [], foes = ntOpponents({ seed, season, window, team });
+  const key = `${season}:${window}`, mine = ntStrength(team), games = [], foes = ntOpponents({ seed, season, window, team });
   for (let g = 0; g < NT.games; g++) {
-    const { name: opp, gap } = foes[g], roll = (field, lo, hi) => rand(seed, P.ntGame, key, g * 10 + field, lo, hi);
-    const score = simpleScore(seed, `${season}:nt:${window}:${g}`, mine, mine + gap);
-    // 出番: 初招集は途中出場だけ（出ない試合もある）。2回目からは先発率に総合力の差が効く
-    let min = 0;
-    if (first) min = roll(1, 0, 99) < NT.extraAppear ? roll(2, ...NT.extraMin) : 0;
-    else if (roll(1, 0, 99) < clamp(NT.startBase + NT.startK * diff, NT.startLo, NT.startHi)) min = roll(2, ...NT.startMin);
-    else if (roll(3, 0, 99) < NT.subAppear) min = roll(2, ...NT.subMin);
-    // 得点: 90分あたりの目安 × 出場時間 × 力の差。1点目と、まれな2点目
-    const mean = (NT_GOAL[position] ?? 0) * (min / 90) * clamp(1 + 0.02 * diff, 0.5, 2);
-    const goals = min > 0 ? (roll(4, 0, 999) < mean * 1000 ? 1 : 0) + (roll(5, 0, 999) < mean * 200 ? 1 : 0) : 0;
-    const us = Math.max(score[0], goals);
-    // 採点の見込み: 6.0 + 力の差 0.04/点 ± 1・勝敗 ±0.3・得点 +0.5/点（上限 +1.5）
-    const rating = min > 0 ? clamp(Math.round((6 + 0.04 * (overall - mine) + roll(6, -2, 2) * 0.5 + (us > score[1] ? 0.3 : us < score[1] ? -0.3 : 0) + Math.min(1.5, goals * 0.5)) * 2) / 2, 4, 10) : null;
+    const { name: opp, gap } = foes[g], score = simpleScore(seed, `${season}:nt:${window}:${g}`, mine, mine + gap);
+    const { us, min, goals, rating } = ntLine({ seed, key, g, team, first, overall, position, score });
     games.push({ opp, score: [us, score[1]], min, goals, rating });
   }
   return games;

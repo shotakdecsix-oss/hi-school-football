@@ -6,6 +6,7 @@ import { AB } from '../engine/abil.js';
 import { CUPS, CUP_STAGES } from '../sim/success/consts.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Meter, Table } from './successWeek.js';
+import { SuccessHeading, SuccessIcon } from './successIcons.js';
 import { STATUS_NAMES, REQUEST_TEXT, PART_NAMES, ability, signed } from './successText.js';
 
 const abilityName = (k) => ABILITY_LABELS[Object.keys(AB).find((key) => AB[key] === k)];
@@ -31,20 +32,23 @@ function CupReport({ cup }) {
 export function Report({ state, report, onNext }) {
   const { own, hero } = report, score = own.isHome ? own.score : [own.score[1], own.score[0]], s = hero.stats ?? {};
   const result = score[0] > score[1] ? '勝ち' : score[0] < score[1] ? '負け' : '引き分け';
-  return html`<div class="sx-body sx-two"><section class="card">
-      <span class="eyebrow">第${report.round + 1}節 試合後レポート</span><h2>${result} ${score[0]} - ${score[1]} vs ${report.opponent}</h2>
+  return html`<div class="sx-body sx-two sx-result"><section class="card">
+      <${SuccessHeading} icon="report" label=${`第${report.round + 1}節 試合後レポート`}>${result} ${score[0]} - ${score[1]} vs ${report.opponent}<//>
       <p>${STATUS_NAMES[hero.status]}${hero.min > 0 ? ` ・ 出場 ${Math.round(hero.min)}分` : ' ・ 出場なし'}${report.simple ? ' ・ 結果のみ（簡易）' : ''}</p>
       ${report.rating !== null ? html`<p class="sx-rating">採点 <strong>${report.rating.toFixed(1)}</strong></p>
-        <p>得点 ${s.goals ?? 0} ・ アシスト ${s.ast ?? 0} ・ シュート ${s.shots ?? 0} ・ 決定的なパス ${s.key ?? 0}<br/>パス ${s.pasOk ?? 0}/${s.pas ?? 0} ・ 奪取 ${(s.tklW ?? 0) + (s.int ?? 0)}</p>` : null}
+        <dl class="sx-stats">${[
+          ['得点', s.goals ?? 0], ['アシスト', s.ast ?? 0], ['シュート', s.shots ?? 0], ['決定的なパス', s.key ?? 0],
+          ['パス', `${s.pasOk ?? 0}/${s.pas ?? 0}`], ['奪取', (s.tklW ?? 0) + (s.int ?? 0)],
+        ].map(([label, value]) => html`<div key=${label}><dt>${label}</dt><dd>${value}</dd></div>`)}</dl>` : null}
       ${report.chances ? html`<p class="sx-chances">${report.chances}</p>` : null}
       <div class="sx-request"><${Request} title="今節の要求" r=${report.request}/><${Request} title="シーズンの要求" r=${report.season}/></div>
       ${report.focus ? html`<p class=${report.fruits.length ? 'sx-met' : ''}><strong>練習の成果 ${report.fruits.length}回</strong>（${SCENES[report.focus].name}）</p>` : null}</section>
-    <section class="card"><h3>監督の評価</h3><${Meter} label="評価" value=${report.eval.after} text=${`${report.eval.before} → ${report.eval.after}`}/>
+    <section class="card"><${SuccessHeading} icon="player">監督の評価<//><${Meter} label="評価" value=${report.eval.after} text=${`${report.eval.before} → ${report.eval.after}`}/>
       <ul class="sx-parts">${report.eval.parts ? Object.entries(report.eval.parts).filter(([, v]) => v).map(([k, v]) => html`<li>${PART_NAMES[k]} <b>${signed(v)}</b></li>`) :
         report.eval.after !== report.eval.before ? html`<li>${PART_NAMES.back} <b>${signed(report.eval.after - report.eval.before)}</b></li>` : html`<li>変化なし</li>`}</ul>
       ${report.cup ? html`<${CupReport} cup=${report.cup}/>` : null}
       ${report.sub ? html`<${SubReport} sub=${report.sub}/>` : null}
-      <h3>成長</h3>${report.gains.length ? html`<ul class="sx-parts">${report.gains.map(([k, a, b]) => html`<li>${abilityName(k)} <span class=${abilityValueClass(a / 10)}>${ability(a)}</span> → <b class=${abilityValueClass(b / 10)}>${ability(b)}</b></li>`)}</ul>` : html`<p class="muted">能力の変化はありません。</p>`}
+      <h3 class="sx-icon-title"><${SuccessIcon} name="trait"/>成長</h3>${report.gains.length ? html`<ul class="sx-parts">${report.gains.map(([k, a, b]) => html`<li>${abilityName(k)} <span class=${abilityValueClass(a / 10)}>${ability(a)}</span> → <b class=${abilityValueClass(b / 10)}>${ability(b)}</b></li>`)}</ul>` : html`<p class="muted">能力の変化はありません。</p>`}
       ${report.learned.map((id) => html`<p class="sx-learned">特性「${SCENES[id].name}」を習得！</p>`)}
       <p>順位 ${report.rank}位</p>
       <div class="sx-next"><button class="primary" onClick=${onNext}>${state.phase === 'seasonEnd' ? 'シーズン総括へ' : '次の週へ'}</button></div></section></div>`;
@@ -52,7 +56,7 @@ export function Report({ state, report, onNext }) {
 export function Summary({ state, onYear }) {
   const s = seasonSummary(state), points = s.eval.rounds, req = s.request;
   const line = [[0, s.eval.start], ...points.map(([r, v]) => [r + 1, v])].map(([r, v]) => `${(r / 38 * 300).toFixed(1)},${(100 - v).toFixed(1)}`).join(' ');
-  return html`<div class="sx-body sx-two"><section class="card"><span class="eyebrow">シーズン総括</span><h2>${state.club.name} ${s.table.rank}位</h2>
+  return html`<div class="sx-body sx-two sx-result"><section class="card"><${SuccessHeading} icon="cups" label="シーズン総括">${state.club.name} ${s.table.rank}位<//>
       <p>${s.table.win}勝 ${s.table.draw}分 ${s.table.loss}敗 ・ 勝点 ${s.table.points}</p>
       <p>出場 <strong>${s.apps}</strong>試合（${s.min}分）・ 得点 <strong>${s.goals}</strong> ・ アシスト <strong>${s.assists}</strong></p>
       <p>先発 ${s.status.start} ・ ベンチ ${s.status.bench} ・ メンバー外 ${s.status.out} ・ 欠場 ${s.status.injured}</p>

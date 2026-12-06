@@ -2,6 +2,7 @@
 // 見送り（あとで）は何も変えない・ペナルティなし。発生・効きは sim/success/interview.js。ここは文面と見た目だけ。
 import { html } from './vendor/preact-htm.js';
 import { POSITION_NAMES } from './successText.js';
+import { SuccessIcon } from './successIcons.js';
 
 const SAY = {
   minutes: () => 'ここ数週、出番が回っていないな。気になっていることはあるか。',
@@ -28,13 +29,15 @@ const effects = (r) => [r.morale && `士気 ${r.morale > 0 ? '+' : ''}${r.morale
 export function Talk({ offer, out, onChoose, onClose }) {
   const o = out?.offer ?? offer, r = out?.result;
   return html`<div class="sx-body"><section class="card sx-talk">
-    <span class="eyebrow">${TITLE[o.who]} ・ 第${o.round}節のあと</span>
-    <h2>${o.partner.name}${o.who === 'mate' ? html` <small>（${POSITION_NAMES[o.partner.position]}）</small>` : null}</h2>
+    <header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name="talk"/></span><div>
+      <span class="eyebrow">${TITLE[o.who]} ・ 第${o.round}節のあと</span>
+      <h2>${o.partner.name}${o.who === 'mate' ? html` <small>（${POSITION_NAMES[o.partner.position]}）</small>` : null}</h2>
+    </div></header>
     <p class="sx-say">「${SAY[o.topic](o)}」</p>
-    ${r ? html`<p><b>${REPLY[r.choice]}</b>${r.fit ? (r.fit === 'good' ? '（性格に合った応じ方で、よく響いた）' : '（今ひとつ響かなかったようだ）') : ''}</p>
-      <p class="muted">${effects(r).join(' ・ ') || '何も変わらなかった（ペナルティもありません）'}</p>
+    ${r ? html`<div class="sx-talk-result"><p><b>${REPLY[r.choice]}</b>${r.fit ? (r.fit === 'good' ? '（性格に合った応じ方で、よく響いた）' : '（今ひとつ響かなかったようだ）') : ''}</p>
+      <p class="muted">${effects(r).join(' ・ ') || '何も変わらなかった（ペナルティもありません）'}</p></div>
       <div class="sx-row"><button class="primary" onClick=${onClose}>つづける</button></div>` :
-      html`<div class="sx-choices">${offer.choices.filter((c) => c !== 'later').map((c) => html`<button key=${c} onClick=${() => onChoose(c)}>${CHOICE[o.topic][c]}</button>`)}</div>
+      html`<div class="sx-choices">${offer.choices.filter((c) => c !== 'later').map((c) => html`<button key=${c} onClick=${() => onChoose(c)}>${CHOICE[o.topic][c]}<${SuccessIcon} name="next"/></button>`)}</div>
       <div class="sx-row"><button onClick=${() => onChoose('later')}>あとで（何も変えない）</button></div>`}
   </section></div>`;
 }

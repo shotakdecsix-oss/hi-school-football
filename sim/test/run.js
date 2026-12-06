@@ -195,6 +195,7 @@ await import('./successSeason.js');
 await import('./successSub.js');
 await import('./successCamp.js');
 await import('./successWeekPlan.js');
+await import('./successFatigue.js');
 await import('./successCamera.js');
 await import('./successCup.js');
 await import('./successTransfer.js');

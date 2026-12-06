@@ -1,4 +1,6 @@
 // 自動テスト。node tools/test.js（または npm test）
+import { curveAim } from '../engine/curve.js';
+import { cos, sin } from '../engine/core/math.js';
 import { TRAITS } from '../data/traits.js';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -155,6 +157,24 @@ await test('ball: 回転（E3-a）— 0 は従来と同じ・横回転は曲が�
   const bad = (f) => assert.throws(() => { const i = sampleInput(5, OPT); f(i.teams[0].players[0]); createMatch(i); });
   bad((p) => { p.foot = 2; }); bad((p) => { p.weak = 1.5; }); bad((p) => { p.weak = -0.1; });
   const ok = sampleInput(5, OPT); ok.teams[0].players[3].foot = -1; ok.teams[0].players[3].weak = 0.4; const mm = createMatch(ok); assert.equal(mm.foot[3], -1); assert.equal(mm.weakF[3], 0.4); assert.equal(mm.foot[4], 0);
+});
+
+await test('curve: 特性「カーブ」（E3-b）— 特性なしは回転なし・利き足だけでも結果は同じ・特性ありだけ回転・狙いの補正で終点が合う・保存復元', () => {
+  const mk = (seed, f) => { const inp = sampleInput(seed, OPT); for (const t of inp.teams) for (const p of t.players) f(p); return inp; };
+  const logKey = (m) => JSON.stringify(m.log);
+  const base = createMatch(sampleInput(11, OPT)); run(base, 2400);
+  const foot = createMatch(mk(11, (p) => { p.foot = 1; p.weak = 0.5; })); let sp = 0; for (let q = 0; q < 2400; q++) { run(foot, foot.t + 1); if (foot.F[F_B + 8] !== 0) sp++; }
+  assert.equal(sp, 0, '特性なしは利き足があっても回転なし'); assert.equal(logKey(foot), logKey(base), '特性なしなら利き足を入れても同じ試合');
+  const cv = createMatch(mk(11, (p) => { p.foot = 1; p.weak = 0.5; p.traits = ['curve']; })); let spc = 0; for (let q = 0; q < 5400; q++) { run(cv, cv.t + 1); if (cv.F[F_B + 8] !== 0) spc++; }
+  assert.ok(spc > 0, '特性ありは回転をかけて蹴る場面がある（直接FK・CK・クロス）');
+  const none = createMatch(mk(11, (p) => { p.traits = ['curve']; })); let spn = 0; for (let q = 0; q < 5400; q++) { run(none, none.t + 1); if (none.F[F_B + 8] !== 0) spn++; }
+  assert.equal(spn, 0, '利き足の指定がなければ曲げない');
+  for (const [D, vh, vz, ws] of [[25, 22, 6, 60], [30, 26, 8, -60], [16, 15, 5, 60]]) {
+    const psi = curveAim(0, 0, BALL_R, D, 0, vh, vz, ws), B = new Float64Array(10); B[2] = BALL_R; B[3] = vh * cos(psi); B[4] = vh * sin(psi); B[5] = vz; B[8] = ws;
+    for (let n = 0; n < 400; n++) { stepBall(B, 0, 1 / 60); if (B[0] >= D || (n > 3 && B[2] <= BALL_R + 1e-6)) break; }
+    assert.ok(Math.abs(B[1]) < 0.8, `補正で終点が目標の脇に着く D=${D} y=${B[1]}`);
+  }
+  const m2 = createMatch(mk(12, (p) => { p.foot = -1; p.weak = 0.7; p.traits = ['curve']; })); run(m2, 3000); const snap = snapshot(m2), d0 = digestMatch(m2); run(m2, 4500); const d1 = digestMatch(m2); restore(m2, snap); assert.equal(digestMatch(m2), d0); run(m2, 4500); assert.equal(digestMatch(m2), d1, '復元して続けても同じ');
 });
 
 await test('ball: 転がり・バウンド・ゴール判定', () => {

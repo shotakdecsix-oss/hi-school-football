@@ -27,6 +27,8 @@ export const TRAITS = [
   { id: 'press_resist', name: 'プレス耐性', kind: 'weapon', desc: '寄せられても外せる。いまは連携の認定にだけ関わる' },
   { id: 'second_ball', name: 'こぼれ球狙い', kind: 'act', desc: 'こぼれ球に先に反応する。いまは連携の認定にだけ関わる' },
   { id: 'captain', name: 'キャプテンシー', kind: 'mind', desc: 'チームをまとめる。いまは効果なし' },
+  // E3（SHO 2026-12-06）: 曲げて蹴れる選手だけが意図したカーブ（ボールの回転）をかけられる。能力値にはしない。特性なしの蹴りは回転なし（従来と同じ）。ビットの位置は固定（後ろへ足す）
+  { id: 'curve', name: 'カーブ', kind: 'weapon', desc: '曲げて蹴れる。直接FK・CK・クロス・ミドル・ロングパスで利き足にカーブ（回転）をかけて蹴る。逆足は精度が落ちる。いまは効果なし（E3-b から）' },
 ];
 export const TRAIT_BIT = Object.fromEntries(TRAITS.map((t, n) => [t.id, 1 << n]));
 export const MAX_TRAITS = 4;

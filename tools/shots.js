@@ -31,12 +31,13 @@ const zero = () => ({
 async function part(n, s0) {
   const { createMatch, stepMatch } = await import(R + 'engine/match.js');
   const { sampleInput } = await import(R + 'engine/sample.js');
+const withCurve = (inp) => { if (process.env.CURVE) for (const t of inp.teams) for (const p of t.players) { p.foot = (p.slot ?? 0) % 3 === 0 ? -1 : 1; p.weak = 0.5; if (process.env.CURVE === '1') p.traits = (p.traits || []).slice(0, 3).concat(['curve']); } return inp; }; // 試験用: CURVE=1 全員に特性「カーブ」＋利き足（3人に1人が左）／CURVE=f 利き足だけ（E3-b）
   const { I, ST, ST_N, F_B, EV, HL, PA_D, PA_HW, dirOf } = await import(R + 'engine/consts.js');
   const parse = (s) => (s ? Object.fromEntries(s.split(',').map((x) => x.split('=')).map(([k, v]) => [k, +v])) : {});
   const o = { home: process.env.FH || '4-4-2', away: process.env.FA || '4-4-2', abilHome: +(process.env.AH || 10), abilAway: +(process.env.AA || 10), homeTac: parse(process.env.TACH), awayTac: parse(process.env.TACA) };
   const T = [zero(), zero()];
   for (let s = 0; s < n; s++) {
-    const m = createMatch(sampleInput(s0 + s, o)); const { N, F, team, slot } = m;
+    const m = createMatch(withCurve(sampleInput(s0 + s, o))); const { N, F, team, slot } = m;
     let li = 0, last = -1; const open = [], crs = [], pc = [0, 0], inBox = [false, false];
     while (stepMatch(m)) {
       const t = m.t, bx = F[F_B], by = F[F_B + 1];

@@ -3,7 +3,7 @@ import { BALL_R, HL, HW, GOAL_HW, GOAL_H } from './consts.js';
 
 const G = 9.80665; // 重力 (m/s²)
 const C_AIR = 0.0135; // 空気抵抗の係数 (1/m)。加速度 = -C·|v|·v
-const K_ROLL = 0.5; // 転がり抵抗 (1/s)。芝の上を20m/sで転がすと約40mで止まる
+export const K_ROLL = 0.5; // 転がり抵抗 (1/s)。芝の上を20m/sで転がすと約40mで止まる
 const E_BOUNCE = 0.6; // バウンドの反発
 const BOUNCE_H = 0.75; // バウンドのとき水平の速さが残る割合（芝との摩擦。v19: 0.9→0.75）
 // 回転（E3-a）。マグヌス効果: 加速度 = K_MG × (ω × v)。ω = 横回転 ws（鉛直軸）＋ 縦回転 wt（水平で進行方向に直角な軸。+ = トップスピン＝下へ落ちる）。
@@ -35,7 +35,8 @@ export const BALL_EV = { NONE: 0, GOAL_PX: 1, GOAL_NX: 2, OUT_PX: 3, OUT_NX: 4, 
 // 外れたシュートがラインの上で止まって入ったように見えるのを防ぐ（ボールが外へ転がっていく）
 const DEAD_BX = 5, DEAD_BY = 3;
 // post が 1 のとき、ゴールの枠（ポスト・バー）に当たって跳ね返る（v55）。hits（Int32Array(2) 任意）には当たった数を足す [0]=ポスト [1]=バー（計測用。状態ではない）
-export function stepBall(F, o, h, dead = false, post = false, hits = null) {
+// kr（E3-e）: 転がり抵抗の係数。省略は K_ROLL（晴れ）。雨の試合は m.kr（geom.js K_WET_ROLL）
+export function stepBall(F, o, h, dead = false, post = false, hits = null, kr = K_ROLL) {
   let x = F[o], y = F[o + 1], z = F[o + 2], vx = F[o + 3], vy = F[o + 4], vz = F[o + 5];
   let ws = F[o + 8] || 0, wt = F[o + 9] || 0; // 回転（短い作業用の配列では 0）
   const dt = h / SUB;
@@ -44,7 +45,7 @@ export function stepBall(F, o, h, dead = false, post = false, hits = null) {
     const x0 = x, y0 = y, z0 = z;
     if (z <= BALL_R + 1e-9 && vz <= 0) {
       // 地面を転がる
-      const f = 1 - K_ROLL * dt;
+      const f = 1 - kr * dt;
       vx *= f; vy *= f; vz = 0; z = BALL_R; ws = 0; wt = 0;
       if (vx * vx + vy * vy < 0.0004) { vx = 0; vy = 0; }
     } else {

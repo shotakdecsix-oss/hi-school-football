@@ -6,7 +6,7 @@ import { cupResults } from './cup.js';
 export function seasonSummary(state) {
   const records = state.matches.filter((m) => m.season === state.season);
   const count = (f) => records.reduce((n, m) => n + f(m), 0);
-  const status = { start: 0, bench: 0, out: 0, injured: 0 };
+  const status = { start: 0, bench: 0, out: 0, injured: 0, nt: 0 };
   for (const m of records) status[m.hero.status]++;
   const rated = records.filter((m) => m.report?.rating != null);
   const judged = records.filter((m) => m.report?.season);

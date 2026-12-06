@@ -7,7 +7,7 @@ import {checkState} from '../check.js';
 import {advanceDay} from '../advance.js';
 import {ownPlayers,isActivePlayer} from '../players.js';
 import {setCaptain,isCaptain,welcomeFemaleManager,hasFemaleManager} from '../captain.js';
-import {playerMood,reviewPlayerMood,FMGR_CUT} from '../playerMood.js';
+import {playerMood,reviewPlayerMood} from '../playerMood.js';
 import {createSeason,dueMatch,resolveOtherMatches,processRetirement} from '../competitions.js';
 import {seasonEnded} from '../seasonReview.js';
 import {readReports} from './reportHelpers.js';
@@ -68,22 +68,17 @@ for(const v of [1,19,20]){
   assert.equal(hasFemaleManager(s),false);assert.equal(hasFemaleManager(m),true);assert.deepEqual(m.club.fmgr,{day:s.clock.day,n:1});
   assert.deepEqual(deserialize(serialize(m)),m);
 }
-// 6. やる気: 女性マネージャーなし（省略・false）は従来の式と同じ。いると下がる量が減る。
+// 6. やる気の更新式は女性マネージャーの有無に関わらず従来と同じ（下駄は読むときだけ足す。B55 案B）
 {
-  const base=ownPlayers(newGame(5))[0];let lower=0;
+  const base=ownPlayers(newGame(5))[0];
   for(const dis of [0,10,30,60,100]){
     const mk=()=>{const p=structuredClone(base);p.play.cond.morale=70;p.play.cond.concerns={playingTime:dis,workload:0,missedWeeks:0};return p;};
     const ref=mk(),{motivation,dissatisfied}=playerMood(ref,7),stab=ref.pers?.stab??50;
     const drift=Math.sign(50-motivation)*Math.min(stab>=60?1:stab<40?3:2,Math.abs(50-motivation));
     const expected=Math.max(0,Math.min(100,motivation+drift-Math.floor(dissatisfied/(15+stab/5))));
-    const none=mk(),off=mk(),on=mk();
-    reviewPlayerMood(none,7,{teamPlayed:false,minutes:0});reviewPlayerMood(off,7,{teamPlayed:false,minutes:0,fmgr:false});reviewPlayerMood(on,7,{teamPlayed:false,minutes:0,fmgr:true});
+    const none=mk();reviewPlayerMood(none,7,{teamPlayed:false,minutes:0});
     assert.equal(none.play.cond.morale,expected,`従来の式と同じ（不満${dis}）`);
-    assert.deepEqual(off.play,none.play);
-    assert.ok(on.play.cond.morale>=none.play.cond.morale);
-    if(on.play.cond.morale>none.play.cond.morale)lower++;
   }
-  assert.ok(lower>0&&FMGR_CUT===.1,'女性マネージャーで下がる量が減る場合がある');
 }
 // 7. 年度更新: 主将と背番号を年度の記録に残す。卒業した主将は空席、残る主将は続ける。
 {

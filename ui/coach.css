@@ -441,6 +441,9 @@ button,select {font-size:var(--font-caption);}
 .club-screen .screen-tabs .match-tabs {flex:1;min-width:0;overflow-x:auto;}
 .club-screen .screen-tabs .match-tabs button {flex:none;min-height:44px;}
 .club-screen .screen-tabs>button {flex:none;}
+.manager-portraits {display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,108px));gap:8px;margin:8px 0;}
+.manager-portrait {display:grid;place-items:center;min-width:0;border:1px solid var(--border-subtle);border-radius:14px;background:linear-gradient(var(--surface-raised),var(--surface-inset));}
+.manager-portrait svg {display:block;max-width:100%;height:auto;}
 
 /* スタメンのピッチ上のカード: 名字・選手評の略称・特性/武器のアイコン（SHO指摘 C） */
 .player-pin {width:70px;min-height:62px;}

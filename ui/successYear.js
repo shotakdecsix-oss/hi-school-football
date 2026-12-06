@@ -5,6 +5,7 @@ import { ROLES } from '../sim/success/consts.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { SuccessHeading, SuccessIcon } from './successIcons.js';
 import { OfferCard } from './successTitle.js';
+import { NtCupCard, NtCupHistory } from './successNtCup.js';
 import { LEVEL_NAMES, STYLE_TEXT, ability } from './successText.js';
 
 const abilityName = (k) => ABILITY_LABELS[Object.keys(AB).find((key) => AB[key] === k)];
@@ -13,7 +14,7 @@ const KIND_TEXT = { same: '同じカテゴリー', up: '上のカテゴリー', 
 const names = (list) => (list.length ? list.join('・') : 'なし');
 
 // オフ: 年度更新のまとめを読む。移籍オファーが来ていれば、移籍する（行き先を選ぶ）か残留するかを答えてから、「次へ」はキャンプ（startCamp）。解雇なら入団オファー（beginOffers）。
-export function Offseason({ state, onNext, onAnswer }) {
+export function Offseason({ state, onNext, onAnswer, onNtCup, onNtSkip }) {
   const r = state.report, level = r.level, dismissed = r.dismissed, club = r.moves.filter(([, from, to]) => from !== to);
   const moves = (from, to) => club.filter((m) => m[1] === from && m[2] === to).map((m) => m[0]);
   const result = level.to > level.from ? `昇格 ${arrow(level.from, level.to)}` : level.to < level.from ? `降格 ${arrow(level.from, level.to)}` : `${LEVEL_NAMES[level.to]} 残留`;
@@ -32,6 +33,7 @@ export function Offseason({ state, onNext, onAnswer }) {
       ${offers.length ? html`<section class="sx-transfer"><h3 class="sx-icon-title"><${SuccessIcon} name="transfer"/>移籍オファー</h3><p class="muted">行き先を選ぶか、残留します。契約の条件はクラブと自動で決まります。移籍すると監督の評価は新しい立場から始まります。</p>
         <div class="sx-cards">${offers.map((o) => html`<${OfferCard} key=${o.id} offer=${o} category=${KIND_TEXT[o.kind]} selected=${chosen === o.id} onSelect=${() => setChosen(o.id)}/>`)}</div>
         <div class="sx-row"><button onClick=${() => onAnswer(null)}>残留する</button><button class="primary" disabled=${!chosen} onClick=${() => onAnswer(chosen)}>このクラブへ移籍する</button></div></section>` : null}
+      <${NtCupCard} state=${state} onPlay=${onNtCup} onSkip=${onNtSkip}/>
       <${SuccessHeading} icon="table">リーグの動き<//>
       <p>J1 → J2：${names(moves(3, 2))}</p><p>J2 → J1：${names(moves(2, 3))}</p><p>J2 → J3：${names(moves(2, 1))}</p><p>J3 → J2：${names(moves(1, 2))}</p>
       ${dismissed || moved ? null : html`<h3>チーム</h3><p>監督：${r.manager.changed ? `交代しました（${STYLE_TEXT[r.manager.style]}）` : `続投（${STYLE_TEXT[r.manager.style]}）`}</p>
@@ -50,5 +52,6 @@ export function Career({ state, onTitle }) {
     <div class="sx-scroll"><table class="sx-table"><thead><tr><th>季</th><th>年齢</th><th>クラブ</th><th>順位</th><th>出場</th><th>得点</th><th>A</th><th>採点</th><th>評価</th><th>総合</th></tr></thead>
       <tbody>${h.map((e) => html`<tr key=${e.season}><td>${e.season}</td><td>${e.age}</td><td>${e.club}（${LEVEL_NAMES[e.level]}）</td><td>${e.rank}</td><td>${e.apps}</td><td>${e.goals}</td><td>${e.assists}</td>
         <td>${e.rating === null ? '−' : e.rating.toFixed(2)}</td><td>${e.eval}</td><td>${ability(e.ovr)}</td></tr>`)}</tbody></table></div>
+    <${NtCupHistory} hero=${state.hero}/>
     <div class="sx-next"><button class="primary" onClick=${onTitle}>タイトルへ</button></div></section></div>`;
 }

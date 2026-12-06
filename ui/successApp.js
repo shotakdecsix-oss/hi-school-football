@@ -13,6 +13,8 @@ import { Talk } from './successTalk.js';
 import { PreMatch, MatchView } from './successMatch.js';
 import { Report, Summary } from './successReport.js';
 import { Offseason, Career } from './successYear.js';
+import { NtCupPre } from './successNtCup.js';
+import { prepareNtCupMatch, ntCupPlay, ntCupSkip } from '../sim/success/ntCup.js';
 import { Camp, CampReport } from './successCamp.js';
 import { where } from './successText.js';
 
@@ -107,6 +109,8 @@ function App() {
   const join = guard((id) => { const s = joinClub(state, id); setScreen('camp'); commit(s); });
   // 年度更新（シーズン総括のあと）→ オフ（または引退）。オフを読み終えたら開幕、解雇なら入団オファー
   const year = guard(() => { const s = advanceYear(current.current); setScreen(home(s)); commit(s); });
+  const ntCupGo = guard(() => { setPrepared(prepareNtCupMatch(state)); setScreen('ntcPre'); });
+  const ntCupRest = guard(() => commit(ntCupSkip(state)));
   const next = guard(() => { const s = state.report.dismissed ? beginOffers(state) : startCamp(state); setScreen(home(s)); commit(s); });
   // 面談（節の合間）。選んだ結果を見せてから、つづける。見送り（later）は結果を出さずにそのまま進む
   const talk = guard((choice) => {
@@ -137,7 +141,7 @@ function App() {
     if (cupFixture(s)) { setPrepared(prepareMatch(s, { ...options, cup: true })); setScreen('cupPre'); commit(s); return; }
     setPrepared(prepareMatch(s, options)); setScreen('pre'); commit(s);
   });
-  const instr = guard((value) => setPrepared(prepared.ntGame !== undefined ? prepareMatch(current.current, { instr: value, nt: true, game: prepared.ntGame }) : prepared.camp ? prepareCampMatch(current.current, { instr: value }) : prepared.cup ? prepareMatch(current.current, { instr: value, cup: true }) : prepared.sub ? prepareSubMatch(current.current, main.prepared, main.result, { instr: value, cupMin: cup?.result.hero.min ?? 0 }) : prepareMatch(current.current, { instr: value })));
+  const instr = guard((value) => setPrepared(prepared.ntCup ? prepareNtCupMatch(current.current, { instr: value }) : prepared.ntGame !== undefined ? prepareMatch(current.current, { instr: value, nt: true, game: prepared.ntGame }) : prepared.camp ? prepareCampMatch(current.current, { instr: value }) : prepared.cup ? prepareMatch(current.current, { instr: value, cup: true }) : prepared.sub ? prepareSubMatch(current.current, main.prepared, main.result, { instr: value, cupMin: cup?.result.hero.min ?? 0 }) : prepareMatch(current.current, { instr: value })));
   // メンバー外・欠場の週は簡易モデル（エンジンを回さない）なので、その場で結果を出す
   const play = guard((m) => {
     if (prepared.simple) { finish(runMatch(prepared)); return; }
@@ -154,6 +158,7 @@ function App() {
   // 試合が終わったとき。本戦のあと、出場30分未満ならサブ組の試合へ（週の更新はそのあと）
   const finish = guard((result) => {
     if (prepared.camp) { campDone(current.current, result); return; }
+    if (prepared.ntCup) { const next = ntCupPlay(current.current, result); commit(next); setPrepared(null); setScreen('offseason'); return; } // 代表の大会の試合のあと、オフの画面へ（次の試合はそこから）
     if (prepared.ntGame !== undefined) { // 代表の試合のあと、次の試合へ。全部済んだら、クラブの簡易の結果と合わせて週を進める
       const done = [...ntRes, result];
       if (done.length < NT.games) { setNtRes(done); setPrepared(prepareMatch(current.current, { nt: true, game: done.length, ...(weekInstr === undefined ? {} : { instr: weekInstr }) })); setScreen('ntPre'); return; }
@@ -194,12 +199,13 @@ function App() {
       screen === 'ntPre' ? html`<${PreMatch} state=${state} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${ntRes.length ? null : () => setScreen('week')} onSimple=${ntSimple}/>` :
       screen === 'cupPre' ? html`<${PreMatch} state=${state} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${() => setScreen('week')}/>` :
       screen === 'subPre' ? html`<${PreMatch} state=${state} prepared=${prepared} main=${main} onInstr=${instr} onPlay=${play}/>` :
-      screen === 'match' ? html`<${MatchView} prepared=${prepared} mode=${mode} onFinish=${finish} onBack=${() => setScreen(prepared.camp ? 'campPre' : prepared.ntGame !== undefined ? 'ntPre' : prepared.cup ? 'cupPre' : prepared.sub ? 'subPre' : 'pre')}/>` :
+      screen === 'match' ? html`<${MatchView} prepared=${prepared} mode=${mode} onFinish=${finish} onBack=${() => setScreen(prepared.ntCup ? 'ntcPre' : prepared.camp ? 'campPre' : prepared.ntGame !== undefined ? 'ntPre' : prepared.cup ? 'cupPre' : prepared.sub ? 'subPre' : 'pre')}/>` :
       screen === 'report' ? html`<${Report} state=${state} report=${report} onNext=${() => setScreen(home(state))}/>` :
       screen === 'camp' ? html`<${Camp} state=${state} onFocus=${focus} onWeek=${campWeek}/>` :
+      screen === 'ntcPre' ? html`<${NtCupPre} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${() => setScreen('offseason')}/>` :
       screen === 'campPre' ? html`<${PreMatch} state=${state} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${() => setScreen('camp')}/>` :
       screen === 'campReport' ? html`<${CampReport} state=${state} out=${campOut} onNext=${() => setScreen(home(state))}/>` :
-      screen === 'offseason' ? html`<${Offseason} state=${state} onNext=${next} onAnswer=${answer}/>` :
+      screen === 'offseason' ? html`<${Offseason} state=${state} onNext=${next} onAnswer=${answer} onNtCup=${ntCupGo} onNtSkip=${ntCupRest}/>` :
       screen === 'career' ? html`<${Career} state=${state} onTitle=${() => { setScreen('title'); store.latest().then(setLatest).catch(() => setLatest(null)); }}/>` :
       html`<${Summary} state=${state} onYear=${year}/>`}
     ${saves ? html`<${Saves} state=${screen === 'title' ? null : state} onChanged=${changed} onClose=${() => setSaves(false)} onLoad=${async (s) => { setSaves(false); resume(s); await commit(s); }}/>` : null}

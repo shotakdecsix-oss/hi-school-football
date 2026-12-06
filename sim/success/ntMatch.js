@@ -18,7 +18,7 @@ import { P, rand } from './rng.js';
 
 const STYLE_IDS = ['std', 'hold', 'direct'];
 // 国ごとの戦い方（表には無いので、国のIDから決める。同じ国は同じ戦い方）
-const nationStyle = (seed, code) => STYLE_IDS[rand(seed, P.ntGame, `style:${code}`, 0, 0, STYLE_IDS.length - 1)];
+export const nationStyle = (seed, code) => STYLE_IDS[rand(seed, P.ntGame, `style:${code}`, 0, 0, STYLE_IDS.length - 1)];
 
 // 代表チームの名簿（架空名・24人＋主人公）。同じ季・同じ代表なら同じ顔ぶれ
 export function ntSquad(state, team, hero) {
@@ -70,5 +70,6 @@ export function ntRunFromResults(state, call, results) {
     if (!r || r.simple || r.season !== state.season || r.round !== state.round || r.replay?.input?.seed !== prepared[g].input.seed) throw new Error('この代表の試合の結果ではありません');
     return ntGameOf(prepared[g], r);
   });
-  return { team: call.team, first: call.first, week: call.week, games, min: games.reduce((n, g) => n + g.min, 0), goals: games.reduce((n, g) => n + g.goals, 0), apps: games.filter((g) => g.min > 0).length };
+  const fruits = results.reduce((n, r) => n + (r.judge?.rating != null ? (r.judge.fruits?.length ?? 0) : 0), 0); // 練習の成果（特性ゲージ。B65 N-4）
+  return { team: call.team, first: call.first, week: call.week, games, fruits, min: games.reduce((n, g) => n + g.min, 0), goals: games.reduce((n, g) => n + g.goals, 0), apps: games.filter((g) => g.min > 0).length };
 }

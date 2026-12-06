@@ -1,4 +1,5 @@
 /* サクセスモードの画面（横向き基準）。色と部品は game.css に合わせる。 */
+@import './softCards.css';
 .sx { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 .sx > .title-screen { min-height: 0; flex: 1; overflow: auto; }
 :where(.sx:not(.screen-match)) button { min-height: 40px; padding: 6px 12px; }
@@ -115,6 +116,22 @@
 .sx-choice-list button b { font-size: 17px; }
 .sx-choice-list button small { font-size: 12px; opacity: .9; white-space: normal; }
 .sx-choice .muted { margin: 8px 0 0; font-size: 12px; }
+/* 2段目（狙い。B64 S-a）。スマホ横 844×390 に収める: 横に縮図（左）と操作（右） */
+.sx-choice2 { width: min(96%, 700px); max-height: 94%; overflow: auto; padding: 10px 14px; }
+.sx-choice2 h2 { margin: 0 0 6px; font-size: 17px; }
+.sx-aim { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+.sx-mini { width: 100%; height: auto; max-height: 220px; border-radius: 8px; background: #145530; touch-action: manipulation; }
+.sx-spot { cursor: pointer; } .sx-spot.on circle:nth-of-type(2) { stroke-width: 0.9; } .sx-spot.off { opacity: .35; }
+.sx-aim-side { display: flex; flex-direction: column; gap: 6px; }
+.sx-goal { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.sx-goal button { display: flex; flex-direction: column; align-items: center; min-height: 54px; padding: 4px; }
+.sx-goal button b { font-size: 14px; } .sx-goal button small { font-size: 13px; }
+.sx-kinds { display: flex; flex-wrap: wrap; gap: 6px; } .sx-kinds button { min-height: 44px; padding: 4px 10px; font-size: 14px; }
+.sx-who { margin: 0; font-size: 13px; } .sx-eval { margin: 0; font-size: 13px; line-height: 1.4; min-height: 2.8em; }
+.sx-aim-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; } .sx-aim-actions button { min-height: 44px; min-width: 96px; }
+/* 試合画面の右下の「指示」ボタン（B64 S-a）。親指で押せる大きさ */
+.sx-order { position: absolute; right: 12px; bottom: 12px; z-index: 6; min-width: 88px; min-height: 56px; padding: 6px 14px; border-radius: 14px; background: #d4a017; color: #1a1200; border: 2px solid #fff8; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.sx-order b { font-size: 20px; } .sx-order small { font-size: 11px; } .sx-order.wait { background: #06100cf0; color: #ffd23f; border-color: #d4a017; }
 
 /* タブで隠す本体（.sx-two の display:grid に負けないように）／練習の「上がる能力」（B58）／チーム情報（B60） */
 .sx [hidden] { display: none !important; }
@@ -122,9 +139,9 @@
 
 /* 週・キャンプ共通の練習パネル */
 .sx {
-  --sx-mint: #b9e4d2;
-  --sx-lilac: #d9c9f4;
-  --sx-soft-line: color-mix(in srgb, var(--sx-mint) 20%, transparent);
+  --sx-mint: var(--soft-mint);
+  --sx-lilac: var(--soft-lilac);
+  --sx-soft-line: var(--soft-line);
 }
 .sx-plan-tabs { gap: 5px; padding-top: 6px; }
 .sx .sx-plan-tabs button, .sx-planning .sx-steps button, .sx-planning .sx-focus-scenes button {

@@ -18,6 +18,7 @@ import { seasonStartDay, openingDay } from './days.js';
 import { scoutTransfers } from './transfer.js';
 import { carryTalk } from './interview.js';
 import { P, rand } from './rng.js';
+import { ntCupJudge } from './ntCup.js';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const DECLINE = ['SPD', 'ACC', 'AGI', 'STM'].map((n) => AB[n]);
@@ -160,6 +161,7 @@ export function advanceYear(state) {
     strength: { from: strengthBefore, to: strengthAfter },
     sign: level < TIER.J1 && overall(hero) >= THRESH[level + 1] };
   // 移籍オファー（段階4-a）。解雇の年は入団オファーの画面なので出さない。兆し（sign）のうち実際にオファーになったものを数える
+  if (!dismissed) ntCupJudge(next, { s, age, matches: state.matches }); // 代表の大会の招集（B65 N-3。移籍の見立てより先）。呼ばれたら hero.nt.cup
   next.transferOffers = dismissed ? [] : scoutTransfers(next, Math.max(0, state.hero.contract.until - s));
   next.report.offers = next.transferOffers.length;
   return next;

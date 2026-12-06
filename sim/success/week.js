@@ -9,12 +9,13 @@ import { nextForm } from '../condition.js';
 import { moodTrainingFactor, reviewPlayerMood } from '../playerMood.js';
 import { abilityCeiling, developmentRate } from '../youthAbility.js';
 import { TRAIN_DAYS, MATCH_OFFSET, DAYS_PER_WEEK, FOCUS_WEEKS, GAUGE_MAX, GAUGE_PRACTICE, LEARN_MAX, TEAM_LOAD,
-  AGE_RATE, GROWTH, MIN_HEALTHY, FATIGUE_FREE, MATCH_EXP, CAMP_EFFECT, PRACTICE_RELIEF, BODY_ABILITIES, TECH_ABILITIES } from './consts.js';
+  AGE_RATE, GROWTH, MIN_HEALTHY, FATIGUE_FREE, MATCH_EXP, NT_EXP, CAMP_EFFECT, PRACTICE_RELIEF, BODY_ABILITIES, TECH_ABILITIES } from './consts.js';
 import { HERO_ID } from './player.js';
 import { SCENES } from './scenes.js';
 import { addGauge } from './practice.js';
 import { squad } from './fixture.js';
 import { styleGrowth } from './style.js';
+import { ntWeek } from './nt.js';
 import { P, rand } from './rng.js';
 
 export const matchDay = (state) => state.clock.day + MATCH_OFFSET;
@@ -66,7 +67,8 @@ export function practiced(state) {
   const intensity = next.plan?.intensity ?? 'normal';
   const scene = next.plan ? SCENES[next.plan.scene] : { weights: {}, load: MENUS.tactics.load };
   next.hero.points = Array(NAB).fill(0);
-  const camp = CAMP_EFFECT[next.camp?.focus] ?? null, boost = camp?.growth ? Array.from({ length: NAB }, (_, k) => (campGroup(next.camp.focus).includes(k) ? camp.growth : 1)) : null;
+  const camp = CAMP_EFFECT[next.camp?.focus] ?? null, boost0 = camp?.growth ? Array.from({ length: NAB }, (_, k) => (campGroup(next.camp.focus).includes(k) ? camp.growth : 1)) : null;
+  const ntBoost = ntWeek(state) && !injured(next.hero, next.clock.day) ? NT_EXP.camp : 1, boost = ntBoost === 1 ? boost0 : Array.from({ length: NAB }, (_, k) => (boost0?.[k] ?? 1) * ntBoost); // 代表の窓の週は合宿の重点継続（B65 N-4）
   let trained = false;
   for (let offset = 0; offset < MATCH_OFFSET; offset++) {
     const day = next.clock.day + offset;
@@ -101,11 +103,11 @@ function ticksOf(played) {
 const injuriesOf = (played) => (played.replay ? matchInjuries(played.replay.input, played.replay.events).filter((x) => x.team === 0) : []);
 // 試合経験（設計 §2.1）: 出場時間ぶん、その週の練習1日と同じ式の成長の点（hero.points）を MATCH_EXP 倍で足す。式そのものは変えない。
 // 練習の場面は今週の予定（無ければ土台だけ）・強度は通常。疲労は試合の前の値で見る。
-function matchExperience(state, minutes, day) {
+function matchExperience(state, minutes, day, mult = 1) {
   if (minutes <= 0) return;
   const scene = state.plan ? SCENES[state.plan.scene] : { weights: {} }, temp = { ...state.hero, points: Array(NAB).fill(0) };
   practiceDay(temp, scene, 'normal', day);
-  for (let k = 0; k < NAB; k++) state.hero.points[k] += Math.round(temp.points[k] * MATCH_EXP * Math.min(1, minutes / 90));
+  for (let k = 0; k < NAB; k++) state.hero.points[k] += Math.round(temp.points[k] * MATCH_EXP * mult * Math.min(1, minutes / 90));
 }
 // 試合と週の残りを反映する。state は practiced の戻り値（書き換える）。played は本戦の結果、sub はサブ組の試合の結果（無ければ null）。
 // 出場時間・怪我は、本戦・サブ組・カップ戦（その週にあれば）を合わせる（疲労・調子・士気・試合経験の式は本戦と同じ）。
@@ -116,9 +118,11 @@ export function finishWeek(state, played, sub = null, cup = null, nt = null) {
   const total = (id) => ((ticks.get(id) ?? 0) + (subTicks.get(id) ?? 0) + (cupTicks.get(id) ?? 0)) / 1200;
   const injuries = [['', injuriesOf(played)], ...(sub ? [['sub:', injuriesOf(sub)]] : []), ...(cup ? [['cup:', injuriesOf(cup)]] : [])];
   matchExperience(state, total(HERO_ID), day);
+  if (nt) for (const g of nt.games) matchExperience(state, g.min, day, NT_EXP.match); // 代表の試合の経験（B65 N-4）
   for (const p of players) {
     const cond = p.play.cond, min = total(p.id), out = injured(p, day), away = !!nt && p.id === HERO_ID, played90 = away ? min + nt.min : min;
     cond.fatigue = clamp(cond.fatigue + matchFatigueIncrease(played90), 0, 100);
+    if (away) cond.fatigue = clamp(cond.fatigue + NT_EXP.travel, 0, 100); // 遠征の疲労（B65 N-4）
     for (const [tag, rows] of injuries) {
       const row = rows.find((x) => x.id === p.id);
       if (!row) continue;
@@ -166,4 +170,21 @@ function growHero(hero) {
     learned.push(scene);
   }
   return { gains, learned };
+}
+
+// 代表の大会（オフ。B65 N-4）の1試合の効き。hero は書き換える。経験は週の成長と同じ式（土台だけ）を bank へ直接
+export function ntCupExperience(hero, minutes, day) {
+  if (minutes <= 0) return;
+  const temp = { ...hero, points: Array(NAB).fill(0) };
+  practiceDay(temp, { weights: {} }, 'normal', day);
+  for (let k = 0; k < NAB; k++) hero.bank[k] += Math.round(temp.points[k] * MATCH_EXP * NT_EXP.match * Math.min(1, minutes / 90)) * 6;
+}
+export function ntCupFatigue(hero, minutes, travel) {
+  const cond = hero.play.cond;
+  cond.fatigue = clamp(cond.fatigue + matchFatigueIncrease(minutes) + (travel ? NT_EXP.travel : 0), 0, 100);
+}
+// 試合中の負傷（matchInjuries の行）を主人公に反映。戻り値: 離脱の終わりの日
+export function ntCupHurt(state, hero, row, key, day) {
+  const type = INJURIES[row.kind];
+  hurt(hero, row.kind, day + 1 + rand(state.seed, P.matchInjury, key, row.t, type.min, type.max), day);
 }

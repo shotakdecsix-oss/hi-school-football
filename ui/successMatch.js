@@ -93,7 +93,7 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
   const [liveInstr, setLiveInstr] = useState(prepared.instr ?? null);
   // 観戦・ハイライトの試合は、決定的場面で止めて選ばせる（B29）。live の間は結果が無く、試合の終わりに確定する。スキップすると、以後はおまかせ
   // ハイライトは、止まる場面ごとの区間を先読みして見せ場を作る（seg: 区間の読み込み中は進めない。segFruits: 最後の区間の練習の成果の時刻）
-  const [live, setLive] = useState(first !== 'skip'), [segBusy, setSegBusy] = useState(false), segFruits = useRef([]), [hold, setHold] = useState(null), [busy, setBusy] = useState(false), [holdError, setHoldError] = useState('');
+  const [live, setLive] = useState(first !== 'skip'), [segBusy, setSegBusy] = useState(false), segFruits = useRef([]), [hold, setHold] = useState(null), [busy, setBusy] = useState(false), [holdError, setHoldError] = useState(''), [pushed, setPushed] = useState(false);
   const finish = (r) => { if (!sent.current) { sent.current = true; onFinish(r); } };
   useEffect(() => {
     alive.current = true; client.current = new Client(); setError('');
@@ -168,7 +168,7 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
           if ((result ? timedFruits(prepared.focus?.scene, result) : segFruits.current).some((f) => f > t && f <= end)) setFruit((n) => n + 1);
         }
         seen.current = v.events.length;
-        if (v.choice) { setHoldError(''); setHold(v.choice); if (mode === 'highlight') setLabel('決定的場面'); }
+        if (v.choice) { setHoldError(''); setHold(v.choice); if (v.choice.push) setPushed(false); if (mode === 'highlight') setLabel(v.choice.push ? '指示' : '決定的場面'); }
         setView(v);
       } catch (e) { if (alive.current) setError(e.message); }
     }, 50);
@@ -190,6 +190,18 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
     catch (e) { if (alive.current) setHoldError(e.message); }
     finally { if (alive.current) setBusy(false); }
   };
+  // 「指示」ボタン（B64）: 主人公が次にボールを持って判断するとき、試合を止めて選ばせる（回数は無制限）。ハイライト中は観戦に切り替え、その時点から止める
+  const order = async () => {
+    setBusy(true);
+    try {
+      await client.current.send('push');
+      if (!alive.current) return;
+      if (mode === 'highlight') { setMode('watch'); setSpeed(10); setLabel(''); scene.current = 0; }
+      setPushed(true); setRunning(true);
+    } catch (e) { if (alive.current) setHoldError(e.message); }
+    finally { if (alive.current) setBusy(false); }
+  };
+  const evaluate = (cand) => client.current.send('eval', { cand });
   // 途中でスキップ: 以後はおまかせ（止めない）で最後まで進めて結果へ
   const toRest = async () => {
     setBusy(true);
@@ -256,7 +268,8 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
       ${entry && !goals.length ? html`<div class="sx-entry" role="status">★ 途中出場！<small>${entry}</small></div>` : null}
       ${banner ? html`<div class="sx-fruit" role="status">練習の成果！<small>${SCENES[prepared.focus.scene].name}</small></div>` : null}
       ${bubble && !done ? html`<p class=${`sx-bubble sx-bubble-${bubble.style}`} role="status">★ ${bubble.text}</p>` : null}
-      ${hold && !done ? html`<${ChoicePanel} hold=${hold} half=${f.half} players=${shown.players[0]} busy=${busy} error=${holdError} onPick=${pick}/>` : null}
+      ${hold && !done ? html`<${ChoicePanel} key=${hold.t} hold=${hold} half=${f.half} frame=${f} players=${shown.players[0]} busy=${busy} error=${holdError} onPick=${pick} evaluate=${evaluate}/>` : null}
+      ${live && !hold && !done && hero.state === 'on' ? html`<button class=${`sx-order${pushed ? ' wait' : ''}`} disabled=${busy || pushed} onClick=${order} aria-label="指示（次にボールを持ったとき、試合を止めてプレーを選ぶ）">${pushed ? html`<b>指示待ち</b><small>ボールを持つと止まります</small>` : html`<b>指示</b>`}</button>` : null}
       ${done ? html`<div class="sx-fulltime"><h2>試合終了 ${f.score.join(' - ')}</h2>${result?.judge.fruits.length ? html`<p>練習の成果 ${result.judge.fruits.length}回！</p>` : null}${statsButton}${reportButton}</div>` : null}</section>
     <aside class="match-side">${max && side ? html`<button class="side-close" onClick=${() => setSide(false)}>✕ 閉じて観戦に戻る</button>` : null}
       <div class="match-tabs">${['実況', 'スタッツ', '指示'].map((p) => html`<button aria-pressed=${panel === p} onClick=${() => setPanel(p)}>${p}</button>`)}</div>

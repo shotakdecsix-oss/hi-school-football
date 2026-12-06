@@ -7,7 +7,9 @@ import {checkState} from '../check.js';
 import {advanceDay} from '../advance.js';
 import {ownPlayers} from '../players.js';
 import {welcomeFemaleManager,dismissFemaleManager,femaleManagerCount,hasFemaleManager} from '../captain.js';
-import {playerMood,reviewPlayerMood,FMGR_CUT,FMGR_CUTS,FMGR_MAX,fmgrCut} from '../playerMood.js';
+import {playerMood,reviewPlayerMood,moodTrainingFactor,moodMatchFactor,moodAffectsAbility,FMGR_BOOST,FMGR_MAX,fmgrBoost,fmgrBoostOf} from '../playerMood.js';
+import {engineAbilities,prepareFriendly,baseSetup} from '../friendly.js';
+import {primaryPosition} from '../players.js';
 import {FMGR_MONTHLY,fmgrMonthly,financeMonth,FINANCE} from '../finance.js';
 import {dayFromDate} from '../clock.js';
 import {readReports} from './reportHelpers.js';
@@ -44,16 +46,15 @@ const grow=(s,k)=>{for(let i=0;i<k;i++)s=welcomeFemaleManager(s);return s;};
 // 2. 版22の保存は従来と同じ動き（1人: やる気の式・固定費・日が進んだ結果）
 {
   const base=newGame(32);
-  // やる気: n=1 は従来の式 floor(不満×0.9/…) と一致
+  // やる気の保存値の更新は、人数にかかわらず従来の式（下駄は保存しない。読むときだけ足す）
   const p0=ownPlayers(base)[0];
   for(const dis of [0,10,30,60,100]){
     const mk=()=>{const p=structuredClone(p0);p.play.cond.morale=70;p.play.cond.concerns={playingTime:dis,workload:0,missedWeeks:0};return p;};
     const ref=mk(),{motivation,dissatisfied}=playerMood(ref,7),stab=ref.pers?.stab??50;
     const drift=Math.sign(50-motivation)*Math.min(stab>=60?1:stab<40?3:2,Math.abs(50-motivation));
-    const old=Math.max(0,Math.min(100,motivation+drift-Math.floor(dissatisfied*(1-.1)/(15+stab/5))));
-    for(const arg of [1,true]){const p=mk();reviewPlayerMood(p,7,{teamPlayed:false,minutes:0,fmgr:arg});assert.equal(p.play.cond.morale,old,`1人は従来の式と同じ（不満${dis}・fmgr=${arg}）`);}
+    const old=Math.max(0,Math.min(100,motivation+drift-Math.floor(dissatisfied/(15+stab/5))));
+    const p=mk();reviewPlayerMood(p,7,{teamPlayed:false,minutes:0});assert.equal(p.play.cond.morale,old,`従来の式と同じ（不満${dis}）`);
   }
-  assert.equal(FMGR_CUT,.1);
   // 固定費・日が進んだ結果: 版22から移行した状態と、版23で n=1 を直接作った状態は、同じ日数を進めても一致
   const direct=withN(base,1),d=pack(direct);
   d.schemaVersion=d.meta.schemaVersion=22;d.world.club.fmgr={day:direct.clock.day};
@@ -89,35 +90,47 @@ const grow=(s,k)=>{for(let i=0;i<k;i++)s=welcomeFemaleManager(s);return s;};
   for(const n of [1,2,3])assert.deepEqual(chk({day:0,n}),[]);
   assert.deepEqual(chk({n:2,day:0}),[],'キーの順は問わない');
   assert.deepEqual(chk(null),[]);
-  // 人数の関数: 0〜3 は表どおり、範囲外は端に丸める
-  assert.deepEqual([0,1,2,3].map(fmgrCut),FMGR_CUTS);
-  assert.equal(fmgrCut(-1),0);assert.equal(fmgrCut(4),FMGR_CUTS[3]);assert.equal(fmgrCut(undefined),0);
 }
 
-// 4. やる気の逓減: 人数が多いほど下がる量は減るが、増える幅は小さくなる。
+// 4. やる気の下駄（案B）: 保存値は変えず、読むときだけ +3/+6/+9（直線）。上限100。払えない月は止まる。
 {
-  assert.equal(fmgrCut(0),0);assert.equal(fmgrCut(1),.1);
-  const gain=[1,2,3].map(n=>fmgrCut(n)-fmgrCut(n-1));
-  assert.ok(gain[0]>gain[1]&&gain[1]>gain[2]&&gain[2]>0,`追加1人ぶんの効きは逓減: ${gain}`);
-  assert.ok(fmgrCut(3)<.3,'上限3人でも3割に届かない（やりすぎ防止）');
-  const p0=ownPlayers(newGame(34))[0];let strict=0;
-  for(const dis of [0,10,30,60,100,150]){
-    const m=[0,1,2,3].map(n=>{const p=structuredClone(p0);p.play.cond.morale=70;p.play.cond.concerns={playingTime:dis,workload:0,missedWeeks:0};reviewPlayerMood(p,7,{teamPlayed:false,minutes:0,fmgr:n});return p.play.cond.morale;});
-    for(let n=1;n<=3;n++)assert.ok(m[n]>=m[n-1],`人数が増えても悪化しない（不満${dis}: ${m}）`);
-    if(m[3]>m[1])strict++;
+  assert.deepEqual(FMGR_BOOST,[0,3,6,9]);assert.deepEqual([0,1,2,3].map(fmgrBoost),[0,3,6,9]);
+  assert.equal(fmgrBoost(-1),0);assert.equal(fmgrBoost(undefined),0);assert.equal(fmgrBoost(4),9,'範囲外は端に丸める');
+  const base=newGame(34),p0=ownPlayers(base)[0];
+  const at=(m,o={})=>{const p=structuredClone(p0);p.play.cond.morale=m;p.play.cond.concerns={playingTime:o.dis??0,workload:0,missedWeeks:0};return p;};
+  // 読む値: 保存値+下駄（0〜100）。保存値は変わらない。下駄なし（省略）は従来と同じ。
+  for(const [m,b,want] of [[50,0,50],[50,3,53],[50,9,59],[91,9,100],[100,9,100],[0,3,3],[98,3,100]]){
+    const p=at(m);assert.equal(playerMood(p,7,b).motivation,want,`保存${m}+下駄${b}`);assert.equal(p.play.cond.morale,m,'保存値は変わらない');
   }
-  assert.ok(strict>0,'3人のほうが1人より下がる量が小さくなる場合がある');
-  // 省略・false・0 は同じ（従来の式）
-  const a=structuredClone(p0),b=structuredClone(p0),c=structuredClone(p0);
-  for(const p of [a,b,c]){p.play.cond.morale=70;p.play.cond.concerns={playingTime:60,workload:0,missedWeeks:0};}
-  reviewPlayerMood(a,7,{teamPlayed:false,minutes:0});reviewPlayerMood(b,7,{teamPlayed:false,minutes:0,fmgr:false});reviewPlayerMood(c,7,{teamPlayed:false,minutes:0,fmgr:0});
-  assert.deepEqual(a.play,b.play);assert.deepEqual(a.play,c.play);
-  // 週の処理（training.js）が人数 n を渡している: 3人の週明けは0人より悪くならず、検査も通る
-  const base=newGame(35);let z=withN(base,0),t=withN(base,3);
-  for(let i=0;i<28;i++){z=advanceDay(readReports(z)).state;t=advanceDay(readReports(t)).state;}
-  const sum=s=>ownPlayers(s).reduce((acc,p)=>acc+p.play.cond.morale,0);
-  assert.ok(sum(t)>=sum(z),`3人の士気合計 ${sum(t)} ≥ 0人 ${sum(z)}`);
-  assert.deepEqual(checkState(t),[]);
+  assert.deepEqual(playerMood(at(60),7),playerMood(at(60),7,0));assert.equal(playerMood(at(60),7).motivation,60);
+  // 練習・試合の効きは「読む値」で決まる（上限100で止まる）
+  for(const [m,b] of [[50,3],[50,6],[50,9],[30,9],[95,9],[100,9]]){
+    const eff=Math.min(100,m+b);
+    assert.equal(moodTrainingFactor(at(m),7,b),moodTrainingFactor(at(eff),7),`練習 保存${m}+下駄${b}`);
+    assert.equal(moodMatchFactor(at(m),b),moodMatchFactor(at(eff)),`試合 保存${m}+下駄${b}`);
+  }
+  assert.ok(moodTrainingFactor(at(50),7,9)>moodTrainingFactor(at(50),7,6)&&moodTrainingFactor(at(50),7,6)>moodTrainingFactor(at(50),7,3)&&moodTrainingFactor(at(50),7,3)>moodTrainingFactor(at(50),7,0));
+  assert.ok(Math.abs(moodTrainingFactor(at(50),7,9)-1.072)<1e-9,'練習は 1点あたり0.8%（3人で×1.072）');
+  assert.equal(moodTrainingFactor(at(100),7,9),moodTrainingFactor(at(100),7),'100に張り付いた選手は下駄で増えない');
+  // 人数と払えない月（グラウンド効果と同じ finance.active の判定）
+  for(const n of [0,1,2,3]){const x=withN(base,n);assert.equal(fmgrBoostOf(x),FMGR_BOOST[n]);x.club.finance.active=false;assert.equal(fmgrBoostOf(x),0,`払えない月は止まる（${n}人）`);}
+  { const x=withN(base,2);delete x.club.finance;assert.equal(fmgrBoostOf(x),6,'運営の記録がない状態でも壊れない'); }
+  // 試合の入力: 自校の選手の判断・集中などだけに下駄が乗る（身体・GKなどは同じ）
+  const pos=primaryPosition(p0),e0=engineAbilities(p0,pos),e9=engineAbilities(p0,pos,9);let up=0;
+  e0.forEach((v,i)=>{if(moodAffectsAbility(i)){assert.ok(e9[i]>=v);if(e9[i]>v)up++;}else assert.equal(e9[i],v);});
+  assert.ok(up>0);
+  { const a=prepareFriendly(withN(base,0),baseSetup(base)),b=prepareFriendly(withN(base,3),baseSetup(base));
+    const sum=m=>m.input.teams[0].players.reduce((t,q)=>t+q.ab.reduce((x,y)=>x+y,0),0);
+    assert.ok(sum(b)>sum(a),'3人のとき自校の先発の能力の合計が上がる');
+    assert.equal(JSON.stringify(a.input.teams[1]),JSON.stringify(b.input.teams[1]),'相手には乗らない'); }
+  // 週の練習: 3人は0人より練習の積み上がりが大きい。払えない状態では同じ。
+  const run=(n,active)=>{let z=withN(newGame(35),n);z.club.finance.active=active;for(let i=0;i<14;i++)z=advanceDay(readReports(z)).state;return z;};
+  const bank=z=>Object.values(z.club.training.progress).reduce((t,pr)=>t+pr.bank.reduce((x,y)=>x+y,0)+pr.points.reduce((x,y)=>x+y,0),0);
+  const z0=run(0,true),z3=run(3,true);assert.ok(bank(z3)>bank(z0),`練習の積み上がり 3人 ${bank(z3)} > 0人 ${bank(z0)}`);
+  const s0=run(0,false),s3=run(3,false);assert.equal(bank(s3),bank(s0),'払えない状態では下駄なし（練習も同じ）');
+  assert.deepEqual(checkState(z3),[]);
+  // 保存値のやる気は人数に影響されない（読むときだけ足すため。不満・疲労の流れは同じ）
+  const mor=z=>ownPlayers(z).map(p=>p.play.cond.morale).join();assert.equal(mor(z3),mor(z0));
 }
 
 // 5. 固定費の月次: 人数×5万円。同月の二重引きなし。払えない月は効果停止（引かれない）。
@@ -136,10 +149,10 @@ const grow=(s,k)=>{for(let i=0;i<k;i++)s=welcomeFemaleManager(s);return s;};
     for(const n of [1,2,3]){
       const p=withN(newGame(38),n);p.club.finance.budget=0;p.club.finance.savings=n*FMGR_MONTHLY-1;
       p.clock.day=dayFromDate(2026,5,1);financeMonth(p);
-      assert.equal(p.club.finance.active,false,`${n}人ぶん払えない月は効果停止`);assert.equal(p.club.finance.savings,n*FMGR_MONTHLY-1,'払えない月は引かれない');
+      assert.equal(p.club.finance.active,false,`${n}人ぶん払えない月は効果停止`);assert.equal(p.club.finance.savings,n*FMGR_MONTHLY-1,'払えない月は引かれない');assert.equal(fmgrBoostOf(p),0,'払えない月は下駄も止まる');
     }
     const q=withN(newGame(38),3);q.club.finance.budget=0;q.club.finance.savings=15;q.clock.day=dayFromDate(2026,5,1);financeMonth(q);
-    assert.equal(q.club.finance.active,true);assert.equal(q.club.finance.savings,0,'ちょうど払える月は払う');
+    assert.equal(q.club.finance.active,true);assert.equal(q.club.finance.savings,0,'ちょうど払える月は払う');assert.equal(fmgrBoostOf(q),9,'払えた月は下駄あり');
   }finally{FINANCE.public.monthly=monthly;}
 }
 

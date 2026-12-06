@@ -22,6 +22,7 @@ if (isMainThread) {
   parentPort.on('message', (seed) => {
     const inp = sampleInput(seed, { home: '4-4-2', away: '4-4-2', abilHome: 10 + d, abilAway: 10, rules: { ...RULES.league } });
     [0, 1].forEach((k) => { for (const p of [...inp.teams[k].players, ...inp.teams[k].bench]) p.ab = Array.from({ length: 32 }, () => (k === 0 ? 10 + d : 10)); }); // 全能力を同じ値に（batch.js の --flat）
+    if (process.env.WEATHER) inp.weather = +process.env.WEATHER; // E3-e: WEATHER=1 で雨
     const m = createMatch(inp); run(m);
     const gl = [0, 0]; for (const e of m.log) if (e[1] === EV.GOAL) gl[e[2]]++;
     parentPort.postMessage(gl);

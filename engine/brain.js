@@ -320,7 +320,7 @@ function assignDefense(m, k, dir, bx, by, own) {
 
 // GK: 通常はゴール中央とボールを結ぶ線上。ボールが自ゴールへ向かっているときは、通過点へ飛ぶ。
 // GKの反応（v39。SHO「キーパーの動きがとろい」）: 撃たれてから動き出すまでの遅れ GK_R0+GK_R1×(20−GKR) tick（v38 は 4+0.55×。GKR 10 で 9.5→7 tick＝0.35秒）・ゴールへ来る球へ動く範囲 GK_TC 秒先まで（v38 は 1.8。いまは 2.0）
-const GK_R0 = 2.5, GK_R1 = 0.45, GK_TC = 2.0;
+export const GK_R0 = 2.5, GK_R1 = 0.45, GK_TC = 2.0;
 function planGK(m, k, dir, own, att, bfx, bfy) {
   const { F, N, tx, ty, pc, act, ab, icT, icX, icY } = m, i = k * 11;
   if (i === own) return;

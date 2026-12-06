@@ -7,7 +7,7 @@ import { AB } from '../engine/abil.js';
 import { breakChance } from '../sim/success/state.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Meter, Menu, Player } from './successWeek.js';
-import { SuccessIcon } from './successIcons.js';
+import { SuccessHeading, SuccessIcon } from './successIcons.js';
 import { TeamInfo } from './successTeam.js';
 import { FORM_NAMES, STYLE_TEXT, ability, signed, traitCount, traitFull } from './successText.js';
 import { injured, INJURIES } from '../sim/injuries.js';
@@ -57,8 +57,8 @@ export function Camp({ state, onFocus, onWeek }) {
 // 週のあと: 能力の変化と習得。最終週は飛躍の結果
 export function CampReport({ state, out, onNext }) {
   const { week, camp, match, style } = out, line = ([k, a, b]) => html`<li>${abilityName(k)} <span class=${abilityValueClass(a / 10)}>${ability(a)}</span> → <b class=${abilityValueClass(b / 10)}>${ability(b)}</b></li>`;
-  return html`<div class="sx-body"><section class="card"><span class="eyebrow">キャンプ ${out.number}/${CAMP_WEEKS}週目のまとめ</span>
-    <h2>${camp ? (camp.success ? '飛躍！' : 'キャンプ終了') : `${out.number}週目が終わりました`}</h2>
+  return html`<div class="sx-body"><section class="card sx-result"><${SuccessHeading} icon="camp" label=${`キャンプ ${out.number}/${CAMP_WEEKS}週目のまとめ`}>
+    ${camp ? (camp.success ? '飛躍！' : 'キャンプ終了') : `${out.number}週目が終わりました`}<//>
     ${style ? html`<p><strong>プレースタイルを「${STYLE_TEXT[style]}」に変えました。</strong>直後の${STYLE_FIT.rounds}節は、評価の増えが半分です。</p>` : null}
     ${match ? html`<h3>練習試合 ${match.score[0] > match.score[1] ? '勝ち' : match.score[0] < match.score[1] ? '負け' : '引き分け'} ${match.score[0]}-${match.score[1]} vs ${match.opponent}サブ組</h3>
       <p>出場 ${Math.round(match.hero.min)}分${match.report.rating !== null ? html` ・ 採点 <strong>${match.report.rating.toFixed(1)}</strong>` : ''} ・ 監督の評価 ${match.report.eval.before} → <b>${match.report.eval.after}</b>${match.report.eval.gain ? ` （${signed(match.report.eval.gain)}）` : '（変化なし）'}</p>` : null}

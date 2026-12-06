@@ -121,7 +121,7 @@
 .sx-scenes small.sx-gain { min-height: 0; color: var(--accent); }
 
 /* 週・キャンプ共通の練習パネル */
-.sx-plan-tabs, .sx-planning {
+.sx {
   --sx-mint: #b9e4d2;
   --sx-lilac: #d9c9f4;
   --sx-soft-line: color-mix(in srgb, var(--sx-mint) 20%, transparent);
@@ -153,7 +153,7 @@
   border-color: var(--sx-soft-line); background: #b9e4d20d; border-radius: 10px;
 }
 .sx-planning .sx-request p:nth-child(2) { background: #d9c9f40f; }
-.sx-planning .sx-request .eyebrow, .sx-planning .sx-icon-title {
+.sx-planning .sx-request .eyebrow, .sx-icon-title {
   display: flex; align-items: center; gap: 5px; color: var(--sx-mint);
 }
 .sx-planning .sx-request p:nth-child(2) .eyebrow { color: var(--sx-lilac); }
@@ -179,3 +179,89 @@
   bottom: -10px; border-top: 1px solid var(--sx-soft-line); padding: 4px 0;
 }
 .sx-plan-empty { display: grid; place-content: center; justify-items: center; gap: 4px; }
+
+.sx :is(.sx-team, .sx-offer-screen, .sx-offseason, .sx-result) .card,
+.sx .sx-talk, .sx section.card.sx-result {
+  border-radius: 16px; border-color: var(--sx-soft-line);
+}
+.sx-team-metrics, .sx-stats { display: grid; gap: 5px; margin: 6px 0; }
+.sx-team-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sx-team-metrics > div, .sx-stats > div {
+  padding: 5px 8px; background: var(--surface-inset); border: 1px solid var(--sx-soft-line); border-radius: 9px;
+}
+.sx-team-metrics dt, .sx-stats dt { color: var(--text-muted); }
+.sx-team-metrics dd, .sx-stats dd { margin: 0; color: var(--sx-mint); font-variant-numeric: tabular-nums; }
+.sx-team-metrics b, .sx-stats dd { font-size: 16px; font-weight: 700; }
+.sx-team-metrics small { display: block; color: var(--text-muted); }
+.sx-team-request { border-radius: 10px; padding: 6px 8px; background: #d9c9f414; }
+.sx-team-request strong { color: var(--sx-lilac); }
+.sx-squad th { color: var(--text-muted); }
+.sx-squad tbody tr:nth-child(odd):not(.own-row) { background: #b9e4d208; }
+.sx-position {
+  display: inline-block; min-width: 2.6em; padding: 1px 4px; text-align: center;
+  background: var(--surface-inset); border-radius: 6px; color: var(--sx-mint); font-size: var(--font-caption);
+}
+
+.sx-talk { padding: 10px; }
+.sx-talk .sx-say {
+  margin: 0 0 9px; padding: 10px 12px;
+  border-radius: 4px 12px 12px; background: #d9c9f415; border-inline-start: 2px solid var(--sx-lilac);
+}
+.sx-talk .sx-choices button {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; text-align: left;
+  border-radius: 11px; border-color: var(--sx-soft-line);
+}
+.sx-talk .sx-choices .sx-icon { color: var(--sx-mint); }
+.sx-talk-result { margin-bottom: 8px; padding: 5px 10px; border-radius: 10px; background: var(--surface-inset); }
+.sx-talk-result p { margin: 3px 0; }
+
+.sx-offer-screen .sx-hero { align-content: start; }
+.sx .sx-cards .sx-offer {
+  margin: 0; min-width: 0; padding: 8px; border-color: var(--sx-soft-line); border-radius: 12px;
+  background: var(--surface-raised);
+}
+.sx-offer .eyebrow { display: flex; align-items: center; gap: 5px; color: var(--sx-mint); }
+.sx .sx-cards .sx-offer[aria-pressed=true] {
+  background: #b9e4d21a; border-color: var(--sx-mint); color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--sx-mint);
+}
+.sx .sx-cards .sx-offer:hover:not([aria-pressed=true]) { background: var(--surface-hover); }
+.sx-transfer { padding: 8px; margin-bottom: 8px; border-radius: 12px; background: #d9c9f410; }
+.sx-transfer h3 { margin-top: 0; color: var(--sx-lilac); }
+
+.sx-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sx-result .sx-rating { margin: 0 0 5px; }
+.sx-result .sx-rating strong { color: var(--sx-mint); font-size: 22px; }
+.sx-result .sx-parts li { border-radius: 7px; background: var(--surface-inset); padding: 2px 7px; }
+.sx-result .sx-sub {
+  padding: 7px 8px; border: 1px solid var(--sx-soft-line); border-radius: 10px; background: #b9e4d208;
+}
+.sx-result .sx-meter b { background: var(--sx-mint); }
+
+/* リーグ・カップ・サブ組・キャンプの試合前に共通する表示。 */
+.sx:is(.screen-pre, .screen-cupPre, .screen-subPre, .screen-campPre) .sx-two > .card {
+  border-radius: 16px; border-color: var(--sx-soft-line); padding: 10px;
+}
+.sx:is(.screen-pre, .screen-cupPre, .screen-subPre, .screen-campPre) .sx-two > .card > h2 {
+  margin: 0 0 6px; padding: 8px 9px; border-radius: 11px; background: linear-gradient(115deg, #b9e4d223, #b9e4d208);
+  font-size: 16px;
+}
+.sx:is(.screen-pre, .screen-cupPre, .screen-subPre, .screen-campPre) :is(.sx-status, .sx-instr) {
+  border-radius: 10px; padding: 6px 8px; background: var(--surface-inset);
+}
+.sx:is(.screen-pre, .screen-cupPre, .screen-subPre, .screen-campPre) .sx-instr .sx-seg {
+  display: grid; grid-template-columns: 3.8em repeat(3, minmax(0, 1fr)); align-items: stretch;
+}
+.sx:is(.screen-pre, .screen-cupPre, .screen-subPre, .screen-campPre) .sx-instr .sx-seg > span {
+  align-self: center; width: auto;
+}
+.sx:is(.screen-pre, .screen-cupPre, .screen-subPre, .screen-campPre) .sx-instr .sx-seg button {
+  white-space: normal; padding-inline: 3px;
+}
+.sx:is(.screen-pre, .screen-cupPre, .screen-subPre, .screen-campPre) .sx-lineup li { gap: 5px; }
+.sx:is(.screen-pre, .screen-cupPre, .screen-subPre, .screen-campPre) .sx-lineup li:nth-child(odd):not(.own-row) {
+  background: #b9e4d208;
+}
+.sx:is(.screen-pre, .screen-cupPre, .screen-subPre, .screen-campPre) .card summary {
+  border-radius: 9px; background: #b9e4d217; padding: 6px 8px; color: var(--sx-mint); cursor: pointer;
+}

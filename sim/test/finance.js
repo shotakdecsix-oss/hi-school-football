@@ -60,12 +60,12 @@ const fallback=newGame(8);fallback.schools[fallback.ownSchool].facility=3;fallba
 try{FINANCE.public.monthly=0;fallback.clock.day=dayFromDate(2026,5,1);financeMonth(fallback);assert.equal(fallback.club.finance.savings,2);assert.equal(fallback.club.finance.active,true);}finally{FINANCE.public.monthly=monthly;}
 // B52 女性マネージャーの固定費
 {
-  const a=newGame(21),b=structuredClone(a);b.club.fmgr={day:b.clock.day};
+  const a=newGame(21),b=structuredClone(a);b.club.fmgr={day:b.clock.day,n:1};
   assert.equal(fmgrMonthly(a),0);assert.equal(fmgrMonthly(b),FMGR_MONTHLY);
   for(const x of [a,b]){x.clock.day=dayFromDate(2026,5,1);financeMonth(x);}
   assert.equal(a.club.finance.budget-b.club.finance.budget,FMGR_MONTHLY,'いる月だけ毎月の費用が引かれる（なしは従来どおり）');
   const c=structuredClone(b);financeMonth(c);assert.deepEqual(c.club.finance,b.club.finance,'同月の二重引きなし');
-  const p=newGame(22);p.club.fmgr={day:p.clock.day};p.club.finance.budget=0;p.club.finance.savings=FMGR_MONTHLY-1;
+  const p=newGame(22);p.club.fmgr={day:p.clock.day,n:1};p.club.finance.budget=0;p.club.finance.savings=FMGR_MONTHLY-1;
   const m=FINANCE.public.monthly;try{FINANCE.public.monthly=0;p.clock.day=dayFromDate(2026,5,1);financeMonth(p);assert.equal(p.club.finance.active,false,'払えない月は他の固定費と同じく停止');assert.equal(p.club.finance.savings,FMGR_MONTHLY-1,'払えない月は引かれない');}finally{FINANCE.public.monthly=m;}
   assert.deepEqual(checkState(b),[]);
 }

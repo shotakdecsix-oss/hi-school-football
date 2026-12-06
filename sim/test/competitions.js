@@ -32,7 +32,7 @@ assert.equal(Object.keys(world.schools).length,32); assert.deepEqual(checkState(
   assert.equal(actionUsed(world),false);
   assert.throws(()=>scoutOpponent(scouted,fixture.id),/偵察済み/);
   const saved=deserialize(serialize(scouted)), tomorrow=advanceDay(saved).state;
-  assert.equal(saved.meta.schemaVersion,22);
+  assert.equal(saved.meta.schemaVersion,SCHEMA_VERSION);
   assert.equal(actionUsed(tomorrow),false);
   assert.ok(opponentScoutReport(tomorrow,tomorrow.matches[fixture.id]));
   assert.equal(opponentScoutReport(saved,{...fixture,res:{h:0,a:0}}),null);

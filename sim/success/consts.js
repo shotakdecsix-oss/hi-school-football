@@ -1,4 +1,4 @@
-import { NATIONS } from './ntNations.js';
+import { NATIONS } from '../../data/nations.js';
 // サクセスモードの定数（設計: docs/サクセスモード設計.md）。数値は目安で、作りながら調整する。
 export const FORMAT = 'hsf-success';
 export const VERSION = 7; // 高校モードの schemaVersion とは別の版番号。2: 試合の記録（matches・lastMatch） 3: 練習・意識・習得・成長 4: 要求・採点・評価・レポート 5: 年度またぎ（phase・暦・world・history・契約・キャンプの枠） 6: カップ戦の記録（cupMatches。B31・SHO 2026-12-05）。7: 移籍オファーと移籍の記録（transferOffers・transfers・offerLog。段階4-a・SHO 2026-12-05）。版1〜6は使えない（移行なし）
@@ -177,9 +177,10 @@ export const NT = { windows: [7, 19, 31], notice: 2, games: 2, logMax: 24,
 // 代表。age は年齢の範囲・level はクラブの段階（TIER）の下限。A代表は年齢の制限なし・J1 のみ
 export const NT_TEAMS = { u20: { name: 'U-20日本代表', age: [18, 20], level: 1 }, u23: { name: 'U-23日本代表', age: [21, 23], level: 2 }, a: { name: '日本代表', age: [18, 99], level: 3 } };
 export const NT_ORDER = ['a', 'u23', 'u20']; // 資格のある代表のうち、上から先に抽選する
-// 対戦国（B65 N-2）: 国の強さ表（ntNations.js。data/nations.js が入ったらそちらを読む）から。[国名, その代表チームの強さとの差]。簡易の結果・遊べる試合の両方で同じ相手
-export const NT_FOES = Object.values(NATIONS).map((n) => [n.name, n.gap]);
-export const NT_FOE_CODES = Object.keys(NATIONS);
+// 対戦国（B65 N-2）: 国の強さ表 data/nations.js（24か国。a・u23・u20 は日本の各代表を 50 としたときの相対値）。
+// 簡易の結果・遊べる試合の相手の強さ = その代表チームの強さ（ntStrength）+ (表の値 − 50) × NT_GAP_K。0.25 は、N-1 の仮リスト（差 −5〜+10）と同じ幅に収まる換算（弱い国 −4.5・最強 +10）
+export const NT_NATIONS = NATIONS;
+export const NT_GAP_K = 0.25;
 // 日本代表のユニフォーム（見た目だけ）・チームの戦い方（N-4 で監督の相性を足すまでは標準）
 export const NT_KIT = { main: '#1f4fbf', alt: '#ffffff' };
 export const NT_STYLE = 'std';

@@ -4,7 +4,7 @@ import { newSuccess, advanceWeek, prepareMatch, prepareSubMatch, runMatch, advan
 import { joinClub } from './successJoin.js';
 import { checkSuccess } from '../success/check.js';
 import { pack, serialize, deserialize } from '../success/save.js';
-import { NT, NT_TEAMS, NT_FOES, CUPS, ROUNDS, ROLES, SUB_EVAL, THRESH } from '../success/consts.js';
+import { NT, NT_TEAMS, NT_NATIONS, CUPS, ROUNDS, ROLES, SUB_EVAL, THRESH } from '../success/consts.js';
 import { ntMin, ntEligible, callRate, formBonus, recentForm, pickCall, ntGames } from '../success/ntCall.js';
 import { ntJudge, ntWeek, ntNotices, ntSummary, validNt } from '../success/nt.js';
 import { outStreak } from '../success/match.js';
@@ -83,7 +83,7 @@ await test('親善試合の簡易の結果: 同じ入力は同じ・初招集は
     assert.equal(games.length, NT.games);
     assert.notEqual(games[0].opp, games[1].opp);
     for (const g of games) {
-      assert.ok(NT_FOES.some(([n]) => n === g.opp));
+      assert.ok(NT_NATIONS.some((n) => n.name === g.opp));
       assert.ok(g.score.every(Number.isInteger) && g.goals <= g.score[0]);
       assert.equal(g.rating === null, g.min === 0);
       if (g.rating !== null) assert.ok(g.rating >= 4 && g.rating <= 10 && Number.isInteger(g.rating * 2));

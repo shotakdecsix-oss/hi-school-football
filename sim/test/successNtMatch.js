@@ -4,8 +4,8 @@ import { newSuccess, advanceWeek, prepareMatch, runMatch } from '../success/stat
 import { createMatchRunner } from '../success/match.js';
 import { joinClub } from './successJoin.js';
 import { checkSuccess } from '../success/check.js';
-import { NT, NT_FOES, ROLES, SUB_EVAL } from '../success/consts.js';
-import { NATIONS } from '../success/ntNations.js';
+import { NT, NT_NATIONS, NT_GAP_K, NT_TEAMS, ROLES, SUB_EVAL } from '../success/consts.js';
+import { NATIONS } from '../../data/nations.js';
 import { ntOpponents, ntStart, ntGames } from '../success/ntCall.js';
 import { ntWeek } from '../success/nt.js';
 import { RULES } from '../../data/rules.js';
@@ -36,19 +36,20 @@ function windowWeek(seed, { team = 'u20', first = 1, ab } = {}) {
 const heroIn = (list) => list.some((p) => p.id === HERO_ID);
 
 await test('国の強さ表: 簡易の結果の相手も遊べる試合の相手も同じ表・同じ順（続けて同じ国にならない）', () => {
-  assert.deepEqual(NT_FOES.map(([n]) => n), Object.values(NATIONS).map((n) => n.name));
-  for (let seed = 1; seed <= 20; seed++) {
-    const foes = ntOpponents({ seed, season: 1, window: W });
+  assert.equal(NT_NATIONS, NATIONS); // data/nations.js（24か国）をそのまま読む
+  for (const team of Object.keys(NT_TEAMS)) for (let seed = 1; seed <= 20; seed++) {
+    const foes = ntOpponents({ seed, season: 1, window: W, team });
+    for (const f of foes) { const n = NATIONS.find((x) => x.id === f.code); assert.equal(f.name, n.name); assert.ok(Math.abs(f.gap - (n[team] - 50) * NT_GAP_K) <= 0.06); assert.ok(f.color.length === 2); } // 強さの差 = (表の値 − 50) × 係数
     assert.equal(foes.length, NT.games);
     for (let i = 1; i < foes.length; i++) assert.notEqual(foes[i].code, foes[i - 1].code);
-    const games = ntGames({ seed, season: 1, window: W, team: 'u20', first: 1, overall: 100, position: 'FW' });
+    const games = ntGames({ seed, season: 1, window: W, team, first: 1, overall: 100, position: 'FW' });
     assert.deepEqual(games.map((g) => g.opp), foes.map((f) => f.name));
   }
 });
 await test('代表の試合の準備: 初招集は両試合ともベンチ・相手は国の表・規定は90分（同点は引き分け）・状態を変えない', () => {
   const s = windowWeek(11, { first: 1 }), snap = JSON.stringify(s);
   assert.ok(ntWeek(s));
-  const foes = ntOpponents({ seed: s.seed, season: s.season, window: W });
+  const foes = ntOpponents({ seed: s.seed, season: s.season, window: W, team: 'u20' });
   for (let g = 0; g < NT.games; g++) {
     const p = prepareMatch(s, { nt: true, game: g });
     assert.equal(p.status, 'bench'); assert.equal(p.ntGame, g); assert.equal(p.nt.game, g); assert.equal(p.nt.foe, foes[g].code); assert.equal(p.opponent, foes[g].name);

@@ -216,5 +216,6 @@ await import('./session.js');
 await import('./cold.js');
 await import('./talk.js');
 await import('./talkView.js');
+await import('./nations.js');
 await import('./refreshPwa.js');
 console.log(`PASS ${passed} core groups + friendly/competition/training integration`);

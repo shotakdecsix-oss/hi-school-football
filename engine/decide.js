@@ -40,13 +40,13 @@ const SHT_SG = 1.0, SHT_V = 0, SHT_FREE = 0.5;
 //  ①SHT_VF: ゴールまで SHT_VD0(14m) から SHT_VDW(12m) かけて、初速に最大 SHT_VF(m/s) を上乗せ（強く振り抜く）②ゴールまでの距離が SHT_ZD0(12m) を超えるほど、上向きの速さ vz を、ゴールの前で高さ SHT_ZT(0.9m) になる値（stepBall で解く）へ寄せる
 const SHT_HVZ = 1.0, SHT_VF = 4, SHT_VD0 = 14, SHT_VDW = 12, SHT_ZD0 = 12, SHT_ZDW = 6, SHT_ZT = 0.9;
 const SC = new Float64Array(8); // 弾道の計算用の作業領域（状態ではない）
-function arrZ(D, v0, vz) { // ゴールの前 D m から、水平 v0・上向き vz で蹴ったボールが、ゴールラインを通る高さ（stepBall と同じ刻み）
+export function arrZ(D, v0, vz) { // ゴールの前 D m から、水平 v0・上向き vz で蹴ったボールが、ゴールラインを通る高さ（stepBall と同じ刻み）
   SC[0] = HL - D; SC[1] = 0; SC[2] = BALL_R; SC[3] = v0; SC[4] = 0; SC[5] = vz;
   for (let q = 0; q < 100; q++) if (stepBall(SC, 0, 0.05) !== 0) return SC[2];
   return BALL_R;
 }
-function solveVz(D, v0, lo, hi) { // 高さ SHT_ZT で着く vz（二分法。高さは vz に対して増える）
-  for (let q = 0; q < 7; q++) { const mid = 0.5 * (lo + hi); if (arrZ(D, v0, mid) < SHT_ZT) lo = mid; else hi = mid; }
+function solveVz(D, v0, lo, hi, zt = SHT_ZT) { // 高さ zt（省略は SHT_ZT）で着く vz（二分法。高さは vz に対して増える）
+  for (let q = 0; q < 7; q++) { const mid = 0.5 * (lo + hi); if (arrZ(D, v0, mid) < zt) lo = mid; else hi = mid; }
   return 0.5 * (lo + hi);
 } // v48: SHT_V を 0 に戻した（得点水準の調整値ではなく、ブロック・質の足切りで直す。v47 までは +1.0）
 // 見込み（位置と能力だけ）が SHOT_MIN 未満の位置からは撃たない（コーナーフラッグ際・遠すぎる位置。SHOの指摘: 絶対に入らない所から撃つ）。ペナルティキックを除く
@@ -313,7 +313,7 @@ export function carryOptions(m, i, press, hold, cb, aw, fresh) { // aw: 認知�
       const mom = m.pOn ? MOM * (0.4 + 0.6 * (sp > 5 ? 1 : sp / 5)) * (dist > 0.1 ? (m.fcx[i] * ex + m.fcy[i] * ey) / dist : -1)
         : sp > 1.5 ? MOM * (sp > 5 ? 1 : sp / 5) * (dist > 0.1 ? (vx[i] * ex + vy[i] * ey) / (sp * dist) : -1) : 0;
       const V = K_DRIB * (keep * (gainCap(zoneCap(m, k, dir, dfx, dfy, pd, xt(dfx, dfy) * prsF(pd) * wv * latM(ap, dfx, dfy), shtF, aw, wv * latM(ap, dfx, dfy)), vh, HL - fx, GAIN_KC) + KEEP + RELIEF * (press - pd)) - (1 - keep) * lossV) + mom - (li < 0 ? 0 : CARRY_COST + CARRY_M * dist + tired);
-      cb(V, dx, dy, pace, dist);
+      cb(V, dx, dy, pace, dist, li < 0 ? 7 : u, keep);
     }
   }
 }
@@ -441,13 +441,38 @@ function xgCal(r) {
 }
 // B29: 選択の入口（決定的場面で、主人公のシュート・パス・ドリブルを選ぶ）。種類の番号 0=シュート 1=パス 2=ドリブル（運ぶ）
 export const CHOICES = ['shot', 'pass', 'dribble'];
-export function choiceBuf() { // 種類別の最良を覚える作業用（状態ではない）
-  return { w: new Float64Array(3), bt: new Int8Array(3), j: new Int16Array(3), dx: new Float64Array(3), dy: new Float64Array(3), pc: new Float64Array(3), dist: new Float64Array(3), cr: new Uint8Array(3), sp: new Uint8Array(3), p: new Float64Array(3), ebt: 0, ebj: -1 };
+function catBuf(n) { return { w: new Float64Array(n).fill(-1e9), bt: new Int8Array(n), j: new Int16Array(n), dx: new Float64Array(n), dy: new Float64Array(n), pc: new Float64Array(n), dist: new Float64Array(n), cr: new Uint8Array(n), sp: new Uint8Array(n), p: new Float64Array(n) }; }
+export function choiceBuf() { // 種類別の最良を覚える作業用（状態ではない）。ps=パス（受け手の持ち場 0〜10 × 種類 3）・dr=運ぶ（向き 0〜6 と「その場」7）・sh=シュートの前提（E4-a）
+  return { w: new Float64Array(3), bt: new Int8Array(3), j: new Int16Array(3), dx: new Float64Array(3), dy: new Float64Array(3), pc: new Float64Array(3), dist: new Float64Array(3), cr: new Uint8Array(3), sp: new Uint8Array(3), p: new Float64Array(3), ebt: 0, ebj: -1, ps: catBuf(33), dr: catBuf(8), sh: new Float64Array(8) };
 }
-function choiceOf(m, i) { // この tick・この選手の選択（無い・おまかせは -1）。状態は持たず、入力の changes から毎回決まる
+function catSet(b, c, w, type, j, dx, dy, pace, dist, cr, sp, p) { if (w > b.w[c]) { b.w[c] = w; b.bt[c] = type; b.j[c] = j; b.dx[c] = dx; b.dy[c] = dy; b.pc[c] = pace === undefined ? 0.5 : pace; b.dist[c] = dist === undefined ? 0 : dist; b.cr[c] = cr; b.sp[c] = sp; b.p[c] = p; } }
+export function choiceFindPass(b, ce) { // パスの指定（aim=受け手の持ち場 0〜10・kind）に合う候補の表の番号（無ければ -1）。受け手だけ・種類だけの指定なら、合うものの最良
+  const kd = ce.kind === undefined ? -1 : PASS_KINDS.indexOf(ce.kind);
+  let best = -1;
+  for (let n = 0; n < 33; n++) {
+    if (b.w[n] <= -1e9) continue;
+    if (ce.aim !== undefined && (n / 3 | 0) !== ce.aim) continue;
+    if (kd >= 0 && n % 3 !== kd) continue;
+    if (best < 0 || b.w[n] > b.w[best]) best = n;
+  }
+  return best;
+}
+function choiceEnt(m, i) { // この tick・この選手の選択の記録（無ければ null）
   const c = m.cchg;
-  for (let u = 0; u < c.length; u++) if (c[u].t === m.t && c[u].k * 11 + c[u].slot === i) return CHOICES.indexOf(c[u].choice);
-  return -1;
+  for (let u = 0; u < c.length; u++) if (c[u].t === m.t && c[u].k * 11 + c[u].slot === i) return c[u];
+  return null;
+}
+// E4-a: 狙い付きの選択。パスの種類 0=足元 1=スペース（スルー）2=浮き球（クロス含む）。シュートの狙いは 0〜5 = 行×3+列（行 0=下 1=上・列 0=左 1=中 2=右。撃つ選手がゴールに向かって見た左右）。種類 normal=標準 power=強く（速い・散らばる）place=丁寧に（遅い・散らばらない）
+export const PASS_KINDS = ['foot', 'space', 'lob'], SHOT_KINDS = ['normal', 'power', 'place'];
+const SH_KM = [1, 1.12, 0.88], SH_KS = [1, 1.25, 0.8], SH_CX = 2.44, SH_Z = [0.6, 1.83]; // 種類ごとの初速・散らばりの倍率／ゴールの三分の一の中心（横）・下半分と上半分の中心の高さ
+// 狙いを指定したシュートの計画（実行と choiceEval が同じ式）。c = { x, y, dir, sht, press, oE, hi（頭・胸の高さから）}
+export function aimPlan(c, aim, kind) {
+  const col = aim % 3, row = (aim - col) / 3, dir = c.dir;
+  const ax = HL * dir, ay = (col === 0 ? 1 : col === 2 ? -1 : 0) * SH_CX * dir, D = Math.sqrt((ax - c.x) * (ax - c.x) + (ay - c.y) * (ay - c.y));
+  const v0 = (clamp(16 + SHT_V + c.sht, 18 + SHT_V, 32 + SHT_V) + SHT_VF * clamp((D - SHT_VD0) / SHT_VDW, 0, 1)) * SH_KM[kind], zt = SH_Z[row];
+  const vz = solveVz(D, v0, 0, 12, zt);
+  const sigA = SHT_SG * Math.max(0.045, 0.45 - 0.018 * c.sht) * (1 + 0.35 * c.press) * (1 - SHT_FREE * clamp(1 - c.press / 0.35, 0, 1)) * clamp(D / 18, 0.6, 1.4) * c.oE * SH_KS[kind];
+  return { ax, ay, D, v0, vz, sigA, sigS: 0.06, sdz: c.hi ? SHT_HVZ : 1.8, zt };
 }
 export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して種類別の最良を m.cq に書くだけ（実行しない・状態を変えない） // ot（ワンタッチ。brain.js の onTouch から {pf, vb, bz}）があるときは、止めずに蹴るほうが良ければ蹴って true を返す（ボールの扱いの記録も済ませる）。そうでなければ false（このあと onTouch が止める）
   const { px, py, vx, vy, team, slot, role, ab, vmax, acc, F, N, t, seed } = m;
@@ -482,13 +507,16 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
   let bV = -1e9, bt = 0, bj = -1, bdx = 0, bdy = 0, bpc = 0.5, bdist = 0, tag = 0, ob = 0, crossing = false, bcr = false; // ob: ワンタッチの加点 OT_B
   const pBon = -K_IN_PB * inS - ((trI & TRAIT_BIT.hold_ball) ? 0.75 * K_TR_HB : 0), cBon = (trI & TRAIT_BIT.hold_ball) ? K_TR_HB : 0; // パスの加点（パス優先・持ちすぎる）・運ぶ加点（持ちすぎる）
   const cq = !ot && m.cq ? m.cq : null; // B29: 種類別の最良（シュート・パス・運ぶ）を別に覚える（作業用。選択の入口があるときだけ。結果は変えない）
-  if (cq) cq.w.fill(-1e9);
-  let cqP = 0, cqS = false; // 直前に採点した候補の見込み（パスの成功率・シュートの xG）と、スペースへのパスか
+  if (cq) { cq.w.fill(-1e9); cq.ps.w.fill(-1e9); cq.dr.w.fill(-1e9); }
+  let cqP = 0, cqS = false, cqU = 0, cqK = 0; // 直前に採点した候補の見込み（パスの成功率・シュートの xG）と、スペースへのパスか
   const consider = (V, type, j, dx, dy, pace, dist) => {
     const w = V * (1 + sig * normal4(seed, t, i, 100 + tag)) + 0.002 * normal4(seed, t, i, 200 + tag) + ob + sb + (j >= 0 ? pBon : type === 4 ? cBon : 0);
     tag++;
     if (w > bV) { bV = w; bt = type; bj = j; bdx = dx; bdy = dy; bpc = pace; bdist = dist; bcr = crossing; }
-    if (cq) { const c = type === 1 ? 0 : j >= 0 ? 1 : type === 4 ? 2 : -1; if (c >= 0 && w > cq.w[c]) { cq.w[c] = w; cq.bt[c] = type; cq.j[c] = j; cq.dx[c] = dx; cq.dy[c] = dy; cq.pc[c] = pace === undefined ? 0.5 : pace; cq.dist[c] = dist === undefined ? 0 : dist; cq.cr[c] = crossing ? 1 : 0; cq.sp[c] = c === 1 && cqS ? 1 : 0; cq.p[c] = c === 2 ? 0 : cqP; } }
+    if (cq) { const c = type === 1 ? 0 : j >= 0 ? 1 : type === 4 ? 2 : -1; if (c >= 0 && w > cq.w[c]) { cq.w[c] = w; cq.bt[c] = type; cq.j[c] = j; cq.dx[c] = dx; cq.dy[c] = dy; cq.pc[c] = pace === undefined ? 0.5 : pace; cq.dist[c] = dist === undefined ? 0 : dist; cq.cr[c] = crossing ? 1 : 0; cq.sp[c] = c === 1 && cqS ? 1 : 0; cq.p[c] = c === 2 ? 0 : cqP; }
+      if (c === 1) catSet(cq.ps, (j - k * 11) * 3 + (type === 3 ? 2 : cqS ? 1 : 0), w, type, j, dx, dy, pace, dist, crossing ? 1 : 0, type !== 3 && cqS ? 1 : 0, cqP); // E4-a: 受け手×種類の表
+      else if (c === 2) catSet(cq.dr, cqU, w, type, j, dx, dy, pace, dist, 0, 0, cqK); // 向き別の表
+    }
   };
 
   // --- パス（足元・スペース）---
@@ -607,7 +635,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
 
     // --- ドリブル（運ぶ）---
     if (isOT) tag = tagCarry; // ワンタッチでは運ばない。次の候補（クリア）の乱数の番号は、標準の候補と同じにそろえる
-    else if (!gk && sp === SP.NONE) { carryOptions(m, i, press, false, (V, dx, dy, pace, dist) => consider((trI & TRAIT_BIT.cut_in) && Math.abs(y) > 12 && (dx - x) * dir > 1 ? V + K_TR_CI * clamp((Math.abs(y) - Math.abs(dy)) / 6, 0, 1) : V, 4, -1, dx, dy, pace, dist), aw, !!ot); tagCarry = tag; } // カットイン: 外から中へ運ぶ
+    else if (!gk && sp === SP.NONE) { carryOptions(m, i, press, false, (V, dx, dy, pace, dist, u, kp) => { cqU = u; cqK = kp; consider((trI & TRAIT_BIT.cut_in) && Math.abs(y) > 12 && (dx - x) * dir > 1 ? V + K_TR_CI * clamp((Math.abs(y) - Math.abs(dy)) / 6, 0, 1) : V, 4, -1, dx, dy, pace, dist); }, aw, !!ot); tagCarry = tag; } // カットイン: 外から中へ運ぶ
 
     // --- クリア（自陣で強く寄せられているとき）---
     // 最後の手段。蹴り出しても、相手のボールになることが多い（取り返せるのは3割強）ので、価値は低い（CLR_B）。圧力が強いほど高くなる（CLR_P）。
@@ -623,11 +651,19 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
     }
   };
   gen(1, false);
+  let shAim = -1, shKd = 0; // E4-a: シュートの狙い（0〜5。-1=標準）と種類
   if (cq) { // B29: エンジン自身の選択を覚える。peek（止めるかの判定）はここで戻る（状態は変えていない）。選択の入力があれば、その種類の最良に替える
-    cq.ebt = bt; cq.ebj = bj;
+    cq.ebt = bt; cq.ebj = bj; cq.sh[0] = press; cq.sh[1] = oE; cq.sh[2] = shtA; cq.sh[3] = F[F_B + 2] > 0.9 ? 1 : 0;
     if (peek) return null;
-    const c = choiceOf(m, i);
-    if (c >= 0 && cq.w[c] > -1e9) { bt = cq.bt[c]; bj = cq.j[c]; bdx = cq.dx[c]; bdy = cq.dy[c]; bpc = cq.pc[c]; bdist = cq.dist[c]; bcr = cq.cr[c] === 1; }
+    const ce = choiceEnt(m, i), c = ce ? CHOICES.indexOf(ce.choice) : -1;
+    if (c >= 0 && cq.w[c] > -1e9) {
+      bt = cq.bt[c]; bj = cq.j[c]; bdx = cq.dx[c]; bdy = cq.dy[c]; bpc = cq.pc[c]; bdist = cq.dist[c]; bcr = cq.cr[c] === 1;
+      if (ce.aim !== undefined || ce.kind !== undefined) { // E4-a: 狙い・種類の指定
+        if (c === 1) { const n = choiceFindPass(cq.ps, ce); if (n >= 0) { const b = cq.ps; bt = b.bt[n]; bj = b.j[n]; bdx = b.dx[n]; bdy = b.dy[n]; bpc = b.pc[n]; bdist = b.dist[n]; bcr = b.cr[n] === 1; } }
+        else if (c === 2) { const n = ce.aim; if (n !== undefined && cq.dr.w[n] > -1e9) { const b = cq.dr; bt = 4; bj = -1; bdx = b.dx[n]; bdy = b.dy[n]; bpc = b.pc[n]; bdist = b.dist[n]; bcr = false; } }
+        else { shAim = ce.aim === undefined ? -1 : ce.aim; shKd = ce.kind === undefined ? 0 : SHOT_KINDS.indexOf(ce.kind); }
+      }
+    }
   }
   if (ot) { // ワンタッチ: 止める価値と、止めずに蹴る価値を比べる
     const nV = bt === 0 ? -0.05 : bV; // 止めたあとの最良の選択（選択肢が無ければ低い値）
@@ -657,16 +693,25 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
     const side = gyf > 0.3 ? -1 : gyf < -0.3 ? 1 : (normal4(seed, t, i, 30) > 0 ? 1 : -1);
     const sht = shtA;
     const cvAim = sp === SP.DFK && (trI & TRAIT_BIT.curve) && m.foot[i] !== 0 && Math.abs(HL - fx) >= CV_MIN_D ? CV_AIM : 1; // カーブ（特性）の直接FK: 散らばりが小さいので、隅をより深く狙う（E3-b2）
-    const ay = side * (GOAL_HW - Math.max(0.35 * cvAim, (1.7 - 0.08 * sht) * cvAim)) * dir, ax = HL * dir;
-    const D = Math.sqrt((ax - x) * (ax - x) + (ay - y) * (ay - y));
+    let ay = side * (GOAL_HW - Math.max(0.35 * cvAim, (1.7 - 0.08 * sht) * cvAim)) * dir, ax = HL * dir;
+    let D = Math.sqrt((ax - x) * (ax - x) + (ay - y) * (ay - y));
+    if (shAim < 0 && shKd > 0) shAim = (side > 0 ? 0 : 2); // 種類だけの指定: 標準の狙いの側の下の隅
+    let vz = 0;
+    if (shAim >= 0) { // E4-a: 狙い付き（choiceEval と同じ aimPlan）
+      const ap2 = aimPlan({ x, y, dir, sht, press, oE, hi: F[F_B + 2] > 0.9 }, shAim, shKd);
+      vz = ap2.vz + normal4(seed, t, i, 34) * ap2.sdz; if (vz < 0) vz = 0;
+      D = ap2.D; ay = ap2.ay;
+      kick(m, i, ap2.ax, ap2.ay, ap2.v0, vz, ap2.sigA, ap2.sigS, 36, 0);
+    } else {
     const fv = sp === SP.DFK ? DFK_VA + (DFK_VB - DFK_VA) * clamp((D - DFK_D0) / DFK_DW, 0, 1) : 0; // 直接FK: 近いほど山なりで遅く（壁を越す）・遠いほど速く（v41）
     const v0 = clamp(16 + SHT_V + sht + fv, 18 + SHT_V, 32 + SHT_V + fv) + (sp === SP.DFK ? 0 : SHT_VF * clamp((D - SHT_VD0) / SHT_VDW, 0, 1)), te = D / (v0 * 0.9);
-    let vz = clamp((0.9 + 4.9 * te * te - BALL_R) / te, 0.5, 9);
+    vz = clamp((0.9 + 4.9 * te * te - BALL_R) / te, 0.5, 9);
     const wz = sp === SP.DFK ? 0 : clamp((D - SHT_ZD0) / SHT_ZDW, 0, 1); // 直接FK は v41 で合わせた弾道のまま
     if (wz > 0) vz += wz * (solveVz(D, v0, 0.5, 12) - vz);
     vz += normal4(seed, t, i, 34) * (F[F_B + 2] > 0.9 ? SHT_HVZ : 1.8); // 頭・胸の高さからのシュート（ヘディング・ボレー）は上下の誤差を小さく（バーを越える・地面に叩きつけるのが多すぎた）
     if (vz < 0) vz = 0;
     kick(m, i, ax, ay, v0, vz, SHT_SG * Math.max(0.045, 0.45 - 0.018 * sht) * (1 + 0.35 * press) * (1 - SHT_FREE * clamp(1 - press / 0.35, 0, 1)) * clamp(D / 18, 0.6, 1.4) * oE, 0.06, 36, sp === SP.DFK ? sht : 0);
+    }
     N[I.SHOTS + k]++; N[I.SHOTK] = k; N[I.SHOTT] = t; N[I.SHOTD] = sp === SP.DFK ? 0 : D; // 直接FK は v41 で別に合わせてある（GKB の対象外）
     if (sp === SP.NONE || sp === SP.FK || sp === SP.DFK) setOffsideMask(m, i, k); // v45: シュートも対象（こぼれ球をオフサイドの位置の味方が触れたら反則）
     { // 試合の記録: シュートごとの xG（v40）。位置・圧力・コースの相手・シュート能力を織り込んだ、エンジンの得点の見込み（PK は一定）。x,y はピッチの座標・種類 0=プレー中 1=直接FK 2=PK

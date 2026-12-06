@@ -3,7 +3,6 @@
 // match.js の prepareMatch（{ nt: true, game }）から呼ぶ。match.js を import しない（循環を避ける）。状態を変えない。
 import { RULES } from '../../data/rules.js';
 import { NT, NT_TEAMS, NT_KIT, NT_STYLE } from './consts.js';
-import { NATIONS } from './ntNations.js';
 import { ntOpponents, ntStart, ntStrength } from './ntCall.js';
 import { ntWeek } from './nt.js';
 import { createTeammates } from './club.js';
@@ -16,6 +15,10 @@ import { HERO_ID, overall } from './player.js';
 import { practiced, matchDay } from './week.js';
 import { injured } from '../injuries.js';
 import { P, rand } from './rng.js';
+
+const STYLE_IDS = ['std', 'hold', 'direct'];
+// 国ごとの戦い方（表には無いので、国のIDから決める。同じ国は同じ戦い方）
+const nationStyle = (seed, code) => STYLE_IDS[rand(seed, P.ntGame, `style:${code}`, 0, 0, STYLE_IDS.length - 1)];
 
 // 代表チームの名簿（架空名・24人＋主人公）。同じ季・同じ代表なら同じ顔ぶれ
 export function ntSquad(state, team, hero) {
@@ -35,21 +38,21 @@ export function prepareNtMatch(state, game = 0, { instr } = {}) {
   if (!Number.isInteger(game) || game < 0 || game >= NT.games) throw new Error('代表の試合の番号が不正です');
   const week = practiced(state), day = matchDay(state), hero = week.hero;
   if (injured(hero, day)) throw new Error('怪我のため代表の試合に出られません');
-  const foe = ntOpponents({ seed: state.seed, season: state.season, window: call.week })[game], nation = NATIONS[foe.code];
+  const foe = ntOpponents({ seed: state.seed, season: state.season, window: call.week, team: call.team })[game];
   const start = ntStart({ seed: state.seed, season: state.season, window: call.week, game, team: call.team, first: call.first, overall: overall(hero) });
-  const own = ntSquad(state, call.team, hero), other = createTeammates(state.seed, `${nation.name}代表`, ntStrength(call.team) + foe.gap, null, { season: state.season, day: openingDay(state.season) });
+  const own = ntSquad(state, call.team, hero), other = createTeammates(state.seed, `${foe.name}代表`, ntStrength(call.team) + foe.gap, null, { season: state.season, day: openingDay(state.season) });
   const lineup = start ? selectLineup(own, NT_STYLE, { day, forceStart: HERO_ID }) : benchLineup(own, NT_STYLE, day);
-  const opponentLineup = selectLineup(other, nation.style);
+  const style = nationStyle(state.seed, foe.code), opponentLineup = selectLineup(other, style);
   const initial = defaultInstr(hero, opponentLineup.starters), heroInstr = instr === undefined ? initial : checkInstr(instr);
   const seed = rand(state.seed, P.ntGame, `${state.season}:${call.week}`, 100 + game, 0, 999999999);
-  return { season: state.season, round: state.round, day: state.clock.day, opponent: nation.name, fixture: { round: state.round, isHome: true, nt: true },
+  return { season: state.season, round: state.round, day: state.clock.day, opponent: foe.name, fixture: { round: state.round, isHome: true, nt: true },
     status: start ? 'start' : 'bench', nt: { ...call, game, foe: foe.code }, ntGame: game,
-    kits: [{ ...NT_KIT }, { ...nation.kit }], styles: [NT_STYLE, nation.style], teamName: NT_TEAMS[call.team].name,
+    kits: [{ ...NT_KIT }, { main: foe.color[0], alt: foe.color[1] }], styles: [NT_STYLE, style], teamName: NT_TEAMS[call.team].name,
     plan: structuredClone(state.plan), focus: structuredClone(hero.focus), instr: heroInstr ?? null, defaultInstr: initial ?? null,
     request: { match: matchRequest(state), season: state.manager.seasonRequest },
     markSlot: heroInstr?.mark ?? centralSlot(opponentLineup.starters),
     lineups: [lineup, opponentLineup], rosters: structuredClone([own, other]),
-    input: matchInput(seed, inputTeam(lineup, NT_STYLE, heroInstr), inputTeam(opponentLineup, nation.style), RULES.league) };
+    input: matchInput(seed, inputTeam(lineup, NT_STYLE, heroInstr), inputTeam(opponentLineup, style), RULES.league) };
 }
 // 窓の週の全試合（advanceWeek が結果の検査に使う）
 export const prepareNtMatches = (state) => Array.from({ length: NT.games }, (_, g) => prepareNtMatch(state, g));

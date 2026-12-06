@@ -10,6 +10,7 @@ import { TEST_PROFILE,WINTER_CUPS,isKnownProfile } from './seasonProfile.js';
 import { planStaged,arrangeRound } from './stagedCup.js';
 import { hasTiers,assignInitialTiers,blockTeams,tierName } from './leagueTiers.js';
 import { REAL_SCHOOLS } from '../data/real-schools.js';
+import {fmgrBoostOf} from './playerMood.js';
 import { prepareFriendly, matchRecord, baseSetup, saveBaseSetup, slotPositions,engineAbilities,hasStartingEleven } from './friendly.js';
 import {retireSeniors} from './generation.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
@@ -359,7 +360,7 @@ export function previewLineups(state,fixture,setup=baseSetup(state,eligibleFor(s
   const positions=slotPositions(setup.formation),otherPositions=slotPositions(schoolTactics(state,opp).formation);
   return {
     positions,otherPositions,
-    own:positions.map((pos,i)=>engineAbilities(state.persons[setup.selection[i]],pos)),
+    own:positions.map((pos,i)=>engineAbilities(state.persons[setup.selection[i]],pos,fmgrBoostOf(state))),
     other:otherPositions.map((pos,i)=>opponentPlayer(state,fixture,opp,i,pos).ab)
   };
 }

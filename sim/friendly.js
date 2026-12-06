@@ -15,7 +15,7 @@ import {ZONE_ROWS} from './zoneLayout.js';
 import {matchAvailable} from './injuries.js';
 import { schoolKit, matchKits } from '../data/kits.js';
 import {NATIONAL_RULES} from './seasonProfile.js';
-import {moodMatchFactor} from './playerMood.js';
+import {moodMatchFactor,fmgrBoostOf} from './playerMood.js';
 // 自動選出での調子の重み（試合での効き FORM_STEP の約半分。調子だけで決まらないよう旧のまま 3%/段階）
 const FORM_SELECT=.03;
 import {validSetPieces,validTenZones,matchPlanFields} from './matchPlans.js';
@@ -88,11 +88,11 @@ export function footInput(p) {
   if (Number.isFinite(b?.weak)) o.weak = Math.max(0, Math.min(1, b.weak / 10));
   return o;
 }
-export function engineAbilities(player, pos) {
+export function engineAbilities(player, pos, boost = 0) {
   const factor = positionFactor(player, pos);
   // 上限は丸めない（調子 +20% で 20 超もそのまま渡す。エンジンは線形の実効値 effVec で受け、NaN・非決定・復元不一致が出ないことを24まで確認済み）。下限は 0。
   // 技術10項目と判断DEC/VIS/OFF/POS/ANT/CMP/CONのみ。運動量・気質・GK・身体は維持。
-  return player.play.ab.map((value, i) => Math.max(0, value / 10 * (i <= AB.CON ? factor : 1) * conditionFactor(player,i)));
+  return player.play.ab.map((value, i) => Math.max(0, value / 10 * (i <= AB.CON ? factor : 1) * conditionFactor(player,i,boost)));
 }
 export function automaticLineup(state, formation = '4-4-2', eligible = () => true, mode = 'base', benchPos) {
   const score = (p,pos) => {
@@ -255,12 +255,13 @@ export function prepareFriendly(state, setup) {
   const seed = hash4(state.meta.seed, PURPOSE.match, hashStr(id), state.clock.day);
   const positions = slotPositions(setup.formation);
   const coh = cohesionInput(state, setup.selection, setup.formation); // 戦術浸透・連携（古いセーブは無し＝従来どおり）
+  const boost = fmgrBoostOf(state); // 女性マネージャーの下駄（自校の選手だけ）
   const person = (id, pos) => {
     const p = state.persons[id];
     const traits = playerTraits(p), instr = normInstr(setup.instr?.[id]), fam = coh?.fam[id];
-    return { id, name: p.name.join(' '), no: p.play.no, inj:p.pers.inj, ...footInput(p), ab: engineAbilities(p, pos), ...(traits.length ? { traits } : {}), ...(instr ? { instr } : {}), ...(fam !== undefined ? { fam } : {}),
+    return { id, name: p.name.join(' '), no: p.play.no, inj:p.pers.inj, ...footInput(p), ab: engineAbilities(p, pos, boost), ...(traits.length ? { traits } : {}), ...(instr ? { instr } : {}), ...(fam !== undefined ? { fam } : {}),
       // 控えをどの位置へ投入しても、その位置の適性を反映できる。元の能力は保存状態で不変。
-      bySlot: positions.map(pos => engineAbilities(p, pos)), pos: { ...p.play.pos } };
+      bySlot: positions.map(pos => engineAbilities(p, pos, boost)), pos: { ...p.play.pos } };
   };
   const home = { formation: setup.formation, tactics: normTactics(setup.tactics), ...matchPlanFields(setup,true), ...(setup.zones?{zones:structuredClone(setup.zones)}:{}), ...(normRoles(setup.formation, setup.roles)?{roles:normRoles(setup.formation, setup.roles)}:{}),
     players: setup.selection.slice(0, 11).map((id, i) => person(id, positions[i])),
@@ -272,7 +273,8 @@ export function prepareFriendly(state, setup) {
     namePool[hash4(seed,PURPOSE.opponent,index,1002)%namePool.length].name[1]].join(' '), no: index + 1,
     inj:50, ab: p.ab.map((a, k) => Math.max(1, Math.min(20, a + (hash4(seed, PURPOSE.opponent, index, k) % 11 - 5) / 10))) });
   const away = { formation: setup.formation, tactics: normTactics(),
-    players: home.players.map(opponent), bench: home.bench.map((p, i) => opponent(p, i + 11)) };
+    // 仮相手は下駄なしの能力を土台にする（女性マネージャーの効果は自校だけ）
+    players: home.players.map((p, i) => opponent({ ab: engineAbilities(state.persons[p.id], positions[i]) }, i)), bench: home.bench.map((p, i) => opponent({ ab: engineAbilities(state.persons[p.id], 'CM') }, i + 11)) };
   for(const [i,p] of [...away.players,...away.bench].entries()){
     const traits=opponentTraits(seed,`practice:${id}:${i}`,i<11?positions[i]:i===11?'GK':positions[(i-11)%10+1],p.ab);
     if(traits.length)p.traits=traits;

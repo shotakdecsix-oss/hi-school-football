@@ -1,0 +1,24 @@
+:where(.sx, .home-screen, .operations) {
+  --soft-mint: #b9e4d2;
+  --soft-lilac: #d9c9f4;
+  --soft-line: color-mix(in srgb, var(--soft-mint) 20%, transparent);
+  --soft-radius: 16px;
+}
+
+.line-icon { flex: none; vertical-align: middle; }
+.soft-card {
+  padding: 9px 10px;
+  border: 1px solid var(--soft-line);
+  border-radius: var(--soft-radius);
+  background: var(--surface);
+}
+.soft-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: var(--card-tint, var(--soft-mint));
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}

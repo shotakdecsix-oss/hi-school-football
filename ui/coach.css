@@ -782,3 +782,22 @@ button,select {font-size:var(--font-caption);}
   }
   .soft-ui .kit-controls { position: static; }
 }
+
+/* 試合準備でも使うピッチと設定部品は、戦術画面の中で装飾する。 */
+.tactics-screen :is(.compact-pitch, .style-grid button, .instruction-grid label, .setpiece-grid fieldset) {
+  border-radius: 12px;
+  border-color: var(--soft-line);
+}
+.tactics-screen .style-grid button[aria-pressed=true] {
+  border-color: var(--soft-mint);
+  background: color-mix(in srgb, var(--soft-mint) 12%, var(--surface));
+}
+.tactics-screen .style-grid b, .tactics-screen .tactic-presets h2 .line-icon { color: var(--soft-mint); }
+.tactics-screen .tactic-presets.soft-card { padding: 9px 10px; }
+.tactics-screen .setpiece-grid legend { color: var(--soft-lilac); }
+.tactics-screen .zone-legend {
+  padding: 5px 8px;
+  border: 1px solid var(--soft-line);
+  border-radius: 9px;
+  background: var(--surface);
+}

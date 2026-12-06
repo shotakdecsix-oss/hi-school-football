@@ -24,7 +24,12 @@ import {cohesionInput} from '../sim/cohesion.js';
 import {FamiliarityMeter,LineupLines,LinkLegend,lineupLinks,lineupPoints} from './lineupCohesion.js';
 import {toggleCell} from '../render/zoneedit.js';
 import {STD_ROLES,ROLE_NAME,roleOptions} from '../data/roles.js';
+import {LineIcon} from './lineIcon.js';
 
+const TACTIC_TAB_ICONS={
+  スタメン:'team',来季の先発:'week',スタイル:'target',ポジショニング:'instr',
+  セットプレー:'tech',個人指示:'player',プリセット:'report'
+};
 const STYLES=[
   ['ポジショナル','つないで押し上げ、失ったら奪い返す',{build:-1,width:.5,tempo:-.5,onWin:-.5,onLose:.5,compact:.5}],
   ['ゲーゲンプレス','前から追い、奪ったら縦へ速く',{line:.5,pressZone:1,pressPower:1,compact:1,onLose:1,onWin:.5,tempo:.5}],
@@ -229,8 +234,8 @@ export function TacticsScreen({state,busy,onSave}) {
     setName(tactic.name);
     setNotice(`「${tactic.name}」を呼び出しました。適用するには設定を保存してください`);
   }
-  const presetTab=html`<section class="tactic-presets">
-    <h2>戦術プリセット <small>${presets.length} / ${TACTIC_PRESET_LIMIT}</small></h2>
+  const presetTab=html`<section class="tactic-presets soft-card">
+    <h2><${LineIcon} name="report"/> 戦術プリセット <small>${presets.length} / ${TACTIC_PRESET_LIMIT}</small></h2>
     ${presets.map(t=>html`<div key=${t.id}><span><strong>${t.name}</strong> · ${t.shape.def}${t.id===state.club.lineup.tactic?' · 使用中':''}</span><button disabled=${busy} onClick=${()=>load(t)}>呼び出す</button></div>`)}
     <div><label>戦術名 <input value=${name} maxLength="24" onInput=${e=>setName(e.currentTarget.value)}/></label>
       <button disabled=${busy||!complete||!name.trim()||presets.length>=TACTIC_PRESET_LIMIT} onClick=${()=>save({add:true,name})}>新規保存</button>
@@ -239,7 +244,7 @@ export function TacticsScreen({state,busy,onSave}) {
     <p>呼び出すと陣形と指示が切り替わります。先発・控えの選手は引き継ぎます。</p>
     <p role="status">${complete?notice:'保存するにはスタメン11人・控え7人を選んでください'}</p>
   </section>`;
-  return html`<main class="coach-screen tactics-screen"><header class="screen-tabs"><div class="match-tabs">${['スタメン','来季の先発','スタイル','ポジショニング','セットプレー','個人指示','プリセット'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}>${t}</button>`)}</div><${ScreenHelp} topic="戦術"/><span role="status">${tab==='来季の先発'||tab==='プリセット'?'':complete?notice:'保存するにはスタメン11人・控え7人を選んでください'}</span><button class="primary" hidden=${tab==='来季の先発'} disabled=${busy||!complete} onClick=${()=>save(current?{id:current.id}:undefined)}>設定を保存</button></header><div class="screen-body">${tab==='プリセット'?presetTab:tab==='スタメン'?html`<${LineupEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} compactPitch=${true}/>`:tab==='来季の先発'?html`<${NextSeasonLineup} state=${state} setup=${setup}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} base=${true} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`}</div></main>`;
+  return html`<main class="coach-screen tactics-screen soft-ui"><header class="screen-tabs"><div class="match-tabs soft-tabs">${['スタメン','来季の先発','スタイル','ポジショニング','セットプレー','個人指示','プリセット'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}><${LineIcon} name=${TACTIC_TAB_ICONS[t]}/> ${t}</button>`)}</div><${ScreenHelp} topic="戦術"/><span role="status">${tab==='来季の先発'||tab==='プリセット'?'':complete?notice:'保存するにはスタメン11人・控え7人を選んでください'}</span><button class="primary" hidden=${tab==='来季の先発'} disabled=${busy||!complete} onClick=${()=>save(current?{id:current.id}:undefined)}>設定を保存</button></header><div class="screen-body">${tab==='プリセット'?presetTab:tab==='スタメン'?html`<${LineupEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} compactPitch=${true}/>`:tab==='来季の先発'?html`<${NextSeasonLineup} state=${state} setup=${setup}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} base=${true} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`}</div></main>`;
 }
 
 export function TenPlayerZones({state,setup,onChange,busy}) {

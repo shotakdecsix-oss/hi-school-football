@@ -7,6 +7,7 @@ import {
 import { AB, NAB, GK_ANCHOR } from './abil.js';
 import { ROLE } from '../data/formations.js';
 import { BALL_EV, stepBall } from './ball.js';
+import { CV_GKD } from './curve.js';
 import { normal4, f4, hash4 } from './core/rng.js';
 import { TRAIT_BIT } from '../data/traits.js';
 import { statsAir, statsTackle } from './stats.js';
@@ -338,7 +339,7 @@ function planGK(m, k, dir, own, att, bfx, bfy) {
     if (bvx < -5) {
       const tc = ((F[F_B] * dir + HL) / -bvx) * 1.15, yc = F[F_B + 1] * dir + bvy * tc * 0.85;
       const react = GK_R0 + GK_R1 * (20 - ab[i * NAB + AB.GKR]) - (dg < 14 ? 0.3 * (ab[i * NAB + AB.GK1] - GK_ANCHOR.GK1) : 0); // 1対1: 近い距離のシュートへは、GK1 で反応が変わる
-      const seen = N[I.SHOTK] !== 1 - k || m.t - N[I.SHOTT] >= react; // 撃たれてから反応するまでの遅れ
+      const seen = N[I.SHOTK] !== 1 - k || m.t - N[I.SHOTT] >= react + (Math.abs(F[F_B + 8]) > 10 ? CV_GKD : 0); // 回転のある球（カーブ）は読みにくい（E3-b2） // 撃たれてから反応するまでの遅れ
       if (seen && tc < GK_TC && Math.abs(yc) < GOAL_HW + 3) { fx = -HL + 0.8; fy = clamp(yc, -GOAL_HW - 1, GOAL_HW + 1); pc[i] = 1; }
     }
   }

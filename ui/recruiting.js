@@ -4,6 +4,7 @@ import {calendar} from '../sim/clock.js';
 import {rankName} from '../sim/playerPresentation.js';
 import {PlayerLabel} from './playerLabel.js';
 import {primaryPosition} from '../sim/players.js';
+import {legacyReason} from '../sim/legacy.js';
 import {recruitingOpen,jhsDisplayName,actionUsed,recruitmentAction,openRecruiting,scoutingNotes,scoutingRanges,scoutRank,admissionChance,recruitRecommendation,setRecruitHidden} from '../sim/recruiting.js';
 export function RecruitingScreen({state,busy,onChange,onTrialEnd}){
   const [selected,setSelected]=useState(null),[msg,setMsg]=useState({day:null,text:''}),[showHidden,setShowHidden]=useState(false);
@@ -22,7 +23,7 @@ export function RecruitingScreen({state,busy,onChange,onTrialEnd}){
     <p class="muted">「行動」から新しい候補を探せます。</p>${onTrialEnd?html`<p class="muted">年度末への即時進行は確認用だけです。以降の試合は簡易計算で進め、通常のゲームには影響しません。</p>`:null}</main>
     <aside class="recruit-detail card">${p?html`<h2><${PlayerLabel} player=${p} limited=${true}/></h2><p>${jhsDisplayName(state.jhs[p.life.now.org].name)} · 中学3年 · ${primaryPosition(p)}</p>
       <h3>マネージャーの声かけおすすめ度</h3><p><strong>${recommendation.label}</strong> · ${recommendation.reason}</p><h3>視察メモ</h3>${scoutRank(state,p.id)?html`<p><strong>高校レベル基準 ${scoutRank(state,p.id)}</strong>（視察4回で確定。S〜G）</p>`:null}${state.recruit.obs[p.id]?scoutingNotes(state,p.id).map(note=>html`<p>${note}</p>`):html`<p>能力や志向の目安は視察で分かります。</p>`}
-      ${state.recruit.obs[p.id]?html`<p><strong>声かけ後の入部見込み ${state.recruit.legacyOffers?.includes(p.id)?'旧方式で判定':admissionChance(state,p.id)+'%'}</strong></p><div class="scouting-ranges">${scoutingRanges(state,p.id).map(r=>html`<span>${r.label} <b>${r.low===r.high?r.low:r.low+'〜'+r.high}</b></span>`)}</div>`:null}
+      ${state.recruit.obs[p.id]?html`<p><strong>声かけ後の入部見込み ${state.recruit.legacyOffers?.includes(p.id)?'旧方式で判定':admissionChance(state,p.id)+'%'}</strong></p>${legacyReason(state)&&!state.recruit.legacyOffers?.includes(p.id)?html`<p class="muted">${legacyReason(state)}</p>`:null}<div class="scouting-ranges">${scoutingRanges(state,p.id).map(r=>html`<span>${r.label} <b>${r.low===r.high?r.low:r.low+'〜'+r.high}</b></span>`)}</div>`:null}
       <div class="actions"><button disabled=${busy||used||!open||excluded||state.recruit.obs[p.id]>=100} onClick=${()=>act('scout')}>視察する</button><button disabled=${busy||used||!open||excluded||!state.recruit.obs[p.id]||!!state.recruit.offers[p.id]||Object.keys(state.recruit.offers).length>=12} onClick=${()=>act('invite')}>入部の声をかける</button><button disabled=${busy} onClick=${()=>onChange(s=>setRecruitHidden(s,p.id,!excluded))}>${excluded?'候補に戻す':'候補から外す'}</button></div>
       <p class="notice" role="status">${message|| (used?'今日の行動は使用済みです。翌日また行動できます。':'')}</p>
       <p class="muted">声かけで本人の関心を高めます。声かけ後も本人が進学先を選び、入部した選手を翌春の12人に含めます。残りは一般入部です。</p><p class="muted">視察を重ねると能力の幅が狭まり、声かけ後の入部見込みが上がります。</p>`:html`<h2>翌春の戦力を考える</h2><p>候補から選手を選ぶと、視察の記録や声かけ状況を見られます。</p>`}</aside></section>`;

@@ -158,7 +158,7 @@ await import('./careers.js'); await import('./realSchools.js'); await import('./
 await import('./training.js');
 await import('./reports.js');
 await import('./seasonTransition.js');
-await import('./recruiting.js');
+await import('./recruiting.js'); await import('./legacy.js');
 await import('./dashboardTraining.js');
 await import('./coach.js');
 await import('./coachFeedback.js');

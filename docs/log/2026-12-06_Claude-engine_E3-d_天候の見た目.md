@@ -1,6 +1,6 @@
 # E3-d 天候の見た目（雨・濡れた芝・風でなびく旗／ネット・季節）— 作業メモ
 
-- 状態: 完了（PR 後に更新）
+- 状態: 完了（PR #331 を squash マージ・Vercel 成功。main の #327 取り込みで game-sw.js 衝突を解消し refreshPwa のみ再確認）
 - 担当範囲: render/weatherfx.js（新規）、render/sky.js（季節・風で雨を傾ける）、render/view3d.js（呼び出し）、tools/（確認用）、docs/log/。engine/・sim/・data/・ui/ は触らない
 - ブランチ: ai/claude-engine-E3d-weatherfx
 - 決定（SHO 2026-12-06）: E3-d は見た目だけ（A）。結果が変わる天候・風（転がり・空気抵抗・風が球に効く）は E3-e として別に出す。天候・風の値は render 側の入力（view.setWind・setSky・ビューアの URL）で与える。sim で天候を持たせるのは別の依頼

@@ -8,7 +8,7 @@ export const FINANCE = {
 };
 // 女性マネージャーの固定費（万円／月）。SHO 決定 2026-12-05: 月5万円（年60万円）。
 export const FMGR_MONTHLY=5;
-export const fmgrMonthly=state=>state.club.fmgr?FMGR_MONTHLY:0;
+export const fmgrMonthly=state=>(state.club.fmgr?.n??0)*FMGR_MONTHLY; // 人数×月5万円（直線）
 const GROUND_WORK={2:{price:240,count:5},3:{price:300,count:8}};
 export const groundLabel=level=>level<2?'土':level===2?'専用':'人工芝';
 const nextFacility=level=>level<2?2:level===2?3:null;

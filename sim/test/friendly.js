@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { newGame } from '../state.js';
+import { newGame, SCHEMA_VERSION } from '../state.js';
 import { prepareFriendly, baseSetup, saveBaseSetup, loadTacticPreset, completeFriendly, engineAbilities, validMatchInput, replayInput } from '../friendly.js';
 import { MatchSession, EVENT, participants, commentary } from '../matchSession.js';
 import { AB } from '../../engine/abil.js';
@@ -13,7 +13,7 @@ const base = saveBaseSetup(state, setup);
 assert.deepEqual(baseSetup(base), setup); assert.deepEqual(state, original);
 {
   const existing = deserialize(serialize(base));
-  assert.equal(existing.meta.schemaVersion, 22);
+  assert.equal(existing.meta.schemaVersion, SCHEMA_VERSION);
   const other = saveBaseSetup(existing, { ...setup, formation: '4-3-3', tactics: { line: 1 }, preset: { add: true, name: '前から守る' } });
   const full = deserialize(serialize(saveBaseSetup(other, { ...setup, preset: { add: true, name: '低く守る' } })));
   assert.deepEqual(full.club.tactics.map(t => t.name), ['基本戦術', '前から守る', '低く守る']);

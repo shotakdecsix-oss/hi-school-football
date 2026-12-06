@@ -1,4 +1,5 @@
 /* サクセスモードの画面（横向き基準）。色と部品は game.css に合わせる。 */
+@import './softCards.css';
 .sx { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 .sx > .title-screen { min-height: 0; flex: 1; overflow: auto; }
 :where(.sx:not(.screen-match)) button { min-height: 40px; padding: 6px 12px; }
@@ -122,9 +123,9 @@
 
 /* 週・キャンプ共通の練習パネル */
 .sx {
-  --sx-mint: #b9e4d2;
-  --sx-lilac: #d9c9f4;
-  --sx-soft-line: color-mix(in srgb, var(--sx-mint) 20%, transparent);
+  --sx-mint: var(--soft-mint);
+  --sx-lilac: var(--soft-lilac);
+  --sx-soft-line: var(--soft-line);
 }
 .sx-plan-tabs { gap: 5px; padding-top: 6px; }
 .sx .sx-plan-tabs button, .sx-planning .sx-steps button, .sx-planning .sx-focus-scenes button {

@@ -1,3 +1,5 @@
+@import './softCards.css';
+
 .pin-stars { color: var(--accent); font-size: var(--font-caption) !important; line-height: 1; }
 .action-conversation { display: flex; gap: 10px; align-items: start; margin: 8px 0; }
 .action-conversation p { margin: 3px 0; }
@@ -639,3 +641,96 @@ button,select {font-size:var(--font-caption);}
 .year-cycle {grid-column:1/-1;font-size:.85em;}
 .year-cycle ol {margin:.2em 0 0;padding-left:1.2em;}
 .year-cycle time {opacity:.7;margin-right:.3em;}
+
+/* 高校モードのホームと運営 */
+.home-screen .screen-tabs .match-tabs { gap: 5px; }
+.home-screen .screen-tabs .match-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--surface);
+  border: 1px solid var(--soft-line);
+  border-radius: 999px;
+}
+.home-screen .screen-tabs .match-tabs button:hover { background: var(--surface-hover); }
+.home-screen .screen-tabs .match-tabs button[aria-pressed=true] {
+  color: #16352b;
+  border-color: var(--soft-mint);
+  background: var(--soft-mint);
+  box-shadow: none;
+}
+.home-week .fatigue-impact {
+  gap: 4px 6px;
+  padding-inline: 6px;
+  color: var(--soft-lilac);
+  border: 1px solid color-mix(in srgb, var(--soft-lilac) 21%, transparent);
+  background: color-mix(in srgb, var(--soft-lilac) 8%, var(--surface));
+  border-radius: 11px;
+}
+.home-week .fatigue-impact .line-icon { width: 14px; height: 14px; }
+.home-screen .week-day { border-color: var(--soft-line); border-radius: 12px; }
+.home-screen .week-day.today {
+  border-color: color-mix(in srgb, var(--soft-mint) 62%, transparent);
+  background: color-mix(in srgb, var(--soft-mint) 13%, var(--surface));
+}
+.home-screen .week-day.today strong { color: var(--soft-mint); }
+.home-screen .week-day.official-day {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface));
+}
+.home-screen .home-match-summary { padding: 8px; }
+.home-screen .next-official {
+  border-radius: 10px;
+  background: linear-gradient(110deg, #b9e4d216, #b9e4d207);
+}
+.home-screen .next-official .eyebrow { color: var(--soft-mint); }
+.home-screen .next-official-empty { display: flex; align-items: center; gap: 7px; margin: 0 0 5px; }
+.home-screen .home-match-summary .next-fixture-line { padding: 3px 6px; }
+.home-screen .home-prompts .season-setup-prompt { border-radius: 12px; border-color: var(--soft-line); }
+.home-screen .news-pages > button { border-color: var(--soft-line); border-radius: 12px; }
+.home-screen .news-person .line-icon { color: var(--soft-mint); }
+
+.operations { display: grid; gap: 8px; }
+.operations .soft-card {
+  margin: 0;
+  border-radius: var(--soft-radius);
+  border-color: var(--soft-line);
+}
+.operations .operations-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 0 7px;
+  padding: 5px 7px;
+  border-radius: 10px;
+  font-size: 15px;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--card-tint, var(--soft-mint)) 14%, transparent), transparent);
+}
+.operations .manager-card { --card-tint: var(--soft-lilac); }
+.operations p { margin: 4px 0; }
+.operations-overview, .operations .equip-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 7px;
+}
+.operations-overview > div, .operations .equip-slot {
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--soft-line);
+  border-radius: 10px;
+  background: var(--surface-inset);
+}
+.operations-money { display: flex; flex-wrap: wrap; gap: 5px; }
+.operations-money span {
+  display: grid;
+  gap: 2px;
+  min-width: 92px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--soft-mint) 8%, var(--surface));
+}
+.operations-money strong { color: var(--soft-mint); font-variant-numeric: tabular-nums; }
+.operations .equip-actions button { max-width: 100%; overflow-wrap: anywhere; }
+.operations .manager-portraits { grid-template-columns: repeat(3, minmax(0, 108px)); }
+.operations .manager-portrait { border-color: var(--soft-line); }

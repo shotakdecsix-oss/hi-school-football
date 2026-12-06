@@ -10,6 +10,14 @@ export const MIGRATIONS = {
     if (s.club.training?.ratingModel === 21) s.club.training.ratingModel = 22;
     s.meta.schemaVersion = 22;
     return s;
+  },
+  // 版23（B55）: 女性マネージャーの人数 n を足す。版22の {day} は n=1 として読む（やる気・固定費とも従来と同じ動き）。
+  22(s) {
+    if (s.club.fmgr) s.club.fmgr = { day: s.club.fmgr.day, n: 1 };
+    // 評価の見込みは版が変わると作り直す仕組み。保存の項目を足しただけなので、作り直さない。
+    if (s.club.training?.ratingModel === 22) s.club.training.ratingModel = 23;
+    s.meta.schemaVersion = 23;
+    return s;
   }
 };
 export const readableSchema = (version, current) => Number.isSafeInteger(version) && version >= MIN_SCHEMA && version <= current;

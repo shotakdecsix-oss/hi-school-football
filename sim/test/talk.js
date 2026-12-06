@@ -7,7 +7,7 @@ import { famOf, linkOf, pairKey } from '../cohesion.js';
 import { baseSetup, saveBaseSetup } from '../friendly.js';
 import { ownPlayers } from '../players.js';
 import { deserialize, serialize } from '../save.js';
-import { newGame } from '../state.js';
+import { newGame, SCHEMA_VERSION } from '../state.js';
 import { TALK, TALK_TOPICS, peekDays, selectPeek, selectTalk, selectTalkLine, talkCandidates, talkEffect } from '../talk.js';
 
 const activeFacts = { day: 20, weekStart: 14, recent: [], players: [{ id: 'a', grade: 1, daysSinceJoining: 20,
@@ -82,7 +82,7 @@ assert.equal(talkEffect({ topic: 'returnFromInjury', choice: 'challenge', person
 assert.equal(talkEffect({ topic: 'returnFromInjury', choice: 'challenge', personality: 'careful' }).driveDays, 4);
 
 const original = newGame(31);
-assert.equal(original.meta.schemaVersion, 22);
+assert.equal(original.meta.schemaVersion, SCHEMA_VERSION);
 assert.equal(original.club.lineup.formationChangedDay, undefined);
 assert.equal(original.club.talkLinks, undefined);
 assert.ok(ownPlayers(original).every(p => p.play.talk === undefined));

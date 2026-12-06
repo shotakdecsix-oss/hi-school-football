@@ -15,7 +15,7 @@ import {startNextSeason} from '../seasonTransition.js';
 import {calendar} from '../clock.js';
 
 const fixture=()=>JSON.parse(readFileSync(new URL('../fixtures/v21.json',import.meta.url),'utf8'));
-assert.equal(SCHEMA_VERSION,22);
+assert.equal(SCHEMA_VERSION,23); // 版23（B55）に上げた。版22の移行の中身は saveV23.js が見る
 
 // 1. 版21の見本 → 22。主将なし・女性マネージャーなし以外は、新規ゲームと同じ（従来と同じ動き）。
 {
@@ -23,12 +23,12 @@ assert.equal(SCHEMA_VERSION,22);
   assert.equal(raw.schemaVersion,21);
   const s=unpack(raw);
   assert.equal(JSON.stringify(raw),before,'移行で入力を書き換えない');
-  assert.equal(s.meta.schemaVersion,22);
+  assert.equal(s.meta.schemaVersion,SCHEMA_VERSION);
   assert.equal(s.club.captain,null);assert.equal(s.club.fmgr,null);
   assert.deepEqual(s,newGame(7));
   assert.deepEqual(checkState(s),[]);
   assert.deepEqual(deserialize(serialize(s)),s);
-  assert.equal(pack(s).schemaVersion,22);
+  assert.equal(pack(s).schemaVersion,SCHEMA_VERSION);
   assert.deepEqual(deserialize(JSON.stringify(raw)),s);
   // 一括書き出し（版21の枠）も読める
   const bundle=unpackBundle({format:'hsf-saves',schemaVersion:21,slots:[{id:'manual1',data:fixture()}]});
@@ -37,7 +37,7 @@ assert.equal(SCHEMA_VERSION,22);
 // 2. 日が進んだ版22 → 版21の形に戻して移行すると、元と一致する（評価の見込みも作り直さない）
 {
   let s=newGame(21);for(let i=0;i<10;i++)s=advanceDay(readReports(s)).state;
-  assert.ok(s.club.training.ratingSnapshot!==undefined&&s.club.training.ratingModel===22);
+  assert.ok(s.club.training.ratingSnapshot!==undefined&&s.club.training.ratingModel===SCHEMA_VERSION);
   const d=pack(s);d.schemaVersion=d.meta.schemaVersion=21;
   delete d.world.club.captain;delete d.world.club.fmgr;d.world.club.training.ratingModel=21;
   assert.deepEqual(unpack(d),s);
@@ -48,7 +48,7 @@ for(const v of [1,19,20]){
   assert.throws(()=>unpack(d),e=>e instanceof SaveVersionError&&e.schema===v&&!e.newer&&e.message===`この版のセーブは使えません（版 ${v}）`);
   assert.throws(()=>unpackBundle({format:'hsf-saves',schemaVersion:v,slots:[]}),SaveVersionError);
 }
-{const d=fixture();d.schemaVersion=d.meta.schemaVersion=23;assert.throws(()=>unpack(d),e=>e instanceof SaveVersionError&&e.newer);}
+{const d=fixture();d.schemaVersion=d.meta.schemaVersion=SCHEMA_VERSION+1;assert.throws(()=>unpack(d),e=>e instanceof SaveVersionError&&e.newer);}
 // 4. 主将: 任命・解除・不正な指定・検証
 {
   const s=newGame(5),[a,b]=ownPlayers(s);
@@ -62,11 +62,10 @@ for(const v of [1,19,20]){
   const bad2=structuredClone(s);bad2.club.fmgr={day:0,x:1};assert.ok(checkState(bad2).includes('女性マネージャーが不正です'));
   const bad3=structuredClone(s);bad3.archive.numbers={2026:{0:a.id}};assert.ok(checkState(bad3).includes('年度の背番号記録が不正です'));
 }
-// 5. 女性マネージャー: 迎える（1回だけ）・保存
+// 5. 女性マネージャー: 迎える・保存（複数人は saveV23.js）
 {
   const s=newGame(5),m=welcomeFemaleManager(s);
-  assert.equal(hasFemaleManager(s),false);assert.equal(hasFemaleManager(m),true);assert.deepEqual(m.club.fmgr,{day:s.clock.day});
-  assert.throws(()=>welcomeFemaleManager(m),/すでに/);
+  assert.equal(hasFemaleManager(s),false);assert.equal(hasFemaleManager(m),true);assert.deepEqual(m.club.fmgr,{day:s.clock.day,n:1});
   assert.deepEqual(deserialize(serialize(m)),m);
 }
 // 6. やる気: 女性マネージャーなし（省略・false）は従来の式と同じ。いると下がる量が減る。

@@ -1,6 +1,6 @@
 // 移籍オファーと飛び級（段階4-a・設計 docs/設計/サクセス移籍とオファー.md）。
 // オファーは年度更新（season.js）の最後に付き、オフの画面で答える（移籍する／残留）。乱数は状態を持たない rand（用途 2120 番台）。
-import { TIER, THRESH, ROLES, ROUNDS, CONTRACT_YEARS, EVAL_MIN, EVAL_MAX, MANAGER_EVAL_PULL, TRANSFER, TRANSFER_KINDS, SCOUT_NOISE } from './consts.js';
+import { NT_EXP, TIER, THRESH, ROLES, ROUNDS, CONTRACT_YEARS, EVAL_MIN, EVAL_MAX, MANAGER_EVAL_PULL, TRANSFER, TRANSFER_KINDS, SCOUT_NOISE } from './consts.js';
 import { overall } from './player.js';
 import { createTeammates, seasonRequest } from './club.js';
 import { createLeague } from './league.js';
@@ -12,6 +12,13 @@ import { carryTalk } from './interview.js';
 import { P, rand } from './rng.js';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+// 代表の実績（B65 N-4）: 直近 NT_EXP.xferSeasons 季（終えた季 s まで）に呼ばれた最上位の代表の点。窓の招集（log）と大会（cups・途中の cup）を見る。代表の記録が無ければ 0
+export function ntRepute(hero, s) {
+  const nt = hero.nt;
+  if (!nt) return 0;
+  const from = s - NT_EXP.xferSeasons + 1, teams = [...(nt.log ?? []), ...(nt.cups ?? []), ...(nt.cup ? [nt.cup] : [])].filter((e) => e.season >= from && e.season <= s).map((e) => e.team);
+  return Math.max(0, ...teams.map((t) => NT_EXP.xfer[t] ?? 0));
+}
 // いまのクラブの在籍季数（履歴の末尾で同じクラブが続く数）
 export const tenure = (state) => { let n = 0; for (let i = state.history.length - 1; i >= 0 && state.history[i].club === state.club.name; i--) n++; return n; };
 // その種類の行き先の段階。出せないときは null
@@ -22,7 +29,7 @@ export function scoutTransfers(state, contractLeft) {
   const { seed, hero, club, world, history } = state, last = history.at(-1), s = last.season, level = club.level;
   const share = last.min / (ROUNDS * 90), age = heroAge(hero, openingDay(state.season));
   if (tenure(state) < TRANSFER.minTenure || last.eval < TRANSFER.minEval || share < TRANSFER.minShare) return [];
-  const score = overall(hero), seen = score + rand(seed, P.xferScout, `${s}:${hero.id}`, 0, -SCOUT_NOISE, SCOUT_NOISE);
+  const score = overall(hero), seen = score + rand(seed, P.xferScout, `${s}:${hero.id}`, 0, -SCOUT_NOISE, SCOUT_NOISE) + ntRepute(hero, s);
   const can = { same: true, up: level < TIER.J1 && seen >= THRESH[level + 1], jump: level === TIER.J3 && age <= TRANSFER.jumpAge && seen >= THRESH[level + 1] + TRANSFER.jumpMargin };
   const declined = state.offerLog.at(-1)?.season === s - 1 && state.offerLog.at(-1).chosen === null;
   const k = TRANSFER.contractK[Math.min(contractLeft, TRANSFER.contractK.length - 1)] * (declined ? TRANSFER.coolK : 1);

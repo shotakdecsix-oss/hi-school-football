@@ -5,7 +5,7 @@
 // season は大会の年（終えた季 s）。オフの画面の state.season は s + 1。呼ばれなかった大会は「見るだけ」（結果は同じ式で毎回出し、保存しない）。
 import { NATIONS } from '../../data/nations.js';
 import { RULES } from '../../data/rules.js';
-import { NT_CUPS, NT_CUP_CYCLE, NT_CUP_RESULT, NT_KO_NAMES, NT_TEAMS, NT_ORDER, NT_KIT, NT_STYLE, NT_CUP_LOG, CUPS } from './consts.js';
+import { NT_CUPS, NT_CUP_CYCLE, NT_CUP_RESULT, NT_KO_NAMES, NT_TEAMS, NT_ORDER, NT_KIT, NT_STYLE, NT_CUP_LOG, CUPS, GAUGE_FRUIT } from './consts.js';
 import { ntStrength, nationGap, ntStart, ntLine, ntEligible, callRate, recentForm, } from './ntCall.js';
 import { emptyNt } from './nt.js';
 import { ntSquad, ntGameOf, nationStyle } from './ntMatch.js';
@@ -18,6 +18,9 @@ import { defaultInstr, checkInstr, centralSlot } from './practice.js';
 import { matchRequest } from './request.js';
 import { HERO_ID, overall } from './player.js';
 import { injured } from '../injuries.js';
+import { matchInjuries } from '../matchEvents.js';
+import { ntCupExperience, ntCupFatigue, ntCupHurt } from './week.js';
+import { addGauge } from './practice.js';
 import { P, rand } from './rng.js';
 
 const GAMES_MAX = 8;
@@ -154,21 +157,24 @@ export function ntCupViews(state) {
   if (state.phase !== 'offseason' || state.report?.dismissed) return [];
   const s = state.season - 1, rec = state.hero.nt?.cup;
   return ntCupIds(s).map((id) => {
-    const called = !!rec && rec.id === id && rec.season === s, bracket = ntCupBracket(state.seed, s, id, called ? rec.res : [], !called);
-    return { id, name: NT_CUPS[id].name, team: NT_TEAMS[NT_CUPS[id].team].name, called, first: called && rec.first === 1, res: called ? rec.res : [], bracket, active: called && !rec.done && !!bracket.next };
+    const called = !!rec && rec.id === id && rec.season === s, bracket = ntCupBracket(state.seed, s, id, called ? rec.res : [], !called || rec.done === 1);
+    return { id, name: NT_CUPS[id].name, team: NT_TEAMS[NT_CUPS[id].team].name, called, first: called && rec.first === 1, res: called ? rec.res : [], bracket, hurt: called && rec.hurt === 1, active: called && !rec.done && !!bracket.next };
   });
 }
 // 日本の1試合を hero.nt に反映（state は書き換える）。終わったら cups に成績を足す
-function record(state, cup, game) {
-  const nt = state.hero.nt;
+function record(state, cup, game, { hurt = null, fruits = 0 } = {}) {
+  const nt = state.hero.nt, hero = state.hero;
   cup.res.push(game);
+  ntCupExperience(hero, game.min, state.clock.day); ntCupFatigue(hero, game.min, cup.res.length === 1); // 経験・疲労（遠征は最初の試合。B65 N-4）
+  if (hero.focus && fruits) addGauge(hero, hero.focus.scene, fruits * GAUGE_FRUIT);
+  if (hurt) { ntCupHurt(state, hero, hurt, `${cup.season}:cup:${cup.id}:${cup.res.length}`, state.clock.day); cup.hurt = 1; }
   if (game.min > 0) nt.apps++;
   nt.goals += game.goals;
   if (game.rating !== null) { nt.rated++; nt.rsum += game.rating * 2; }
   const b = ntCupBracket(state.seed, cup.season, cup.id, cup.res, false);
-  if (b.next && cup.res.length < GAMES_MAX) return;
+  if (b.next && cup.res.length < GAMES_MAX && !hurt) return;
   cup.done = 1;
-  (nt.cups ??= []).push({ season: cup.season, id: cup.id, team: cup.team, r: ntCupResult(b) ?? 0, apps: cup.res.filter((g) => g.min > 0).length, goals: cup.res.reduce((n, g) => n + g.goals, 0) });
+  (nt.cups ??= []).push({ season: cup.season, id: cup.id, team: cup.team, r: ntCupResult(b) ?? 0, ...(hurt ? { h: 1 } : {}), apps: cup.res.filter((g) => g.min > 0).length, goals: cup.res.reduce((n, g) => n + g.goals, 0) });
   if (nt.cups.length > NT_CUP_LOG) nt.cups.splice(0, nt.cups.length - NT_CUP_LOG);
 }
 // 次の試合の準備（遊べる試合。ntMatch.js の prepareNtMatch と同じ作り）
@@ -201,7 +207,9 @@ export function ntCupPlay(state, result) {
   const pk = ko && g.score[0] === g.score[1] ? (result.pk && result.pk[0] !== result.pk[1] ? [...result.pk] : null) : null;
   if (ko && g.score[0] === g.score[1] && !pk) throw new Error('同点のままです（決着していません）');
   const next = structuredClone(state), cup = next.hero.nt.cup;
-  record(next, cup, { ...g, pk });
+  // 試合中の負傷: 代表は負傷の通知を出して帰す（辞退。大会はそこで終わり。設計 §10）
+  const row = matchInjuries(result.replay.input, result.replay.events).find((x) => x.team === 0 && x.id === HERO_ID) ?? null;
+  record(next, cup, { ...g, pk }, { hurt: row, fruits: result.judge?.rating != null ? (result.judge.fruits?.length ?? 0) : 0 });
   return next;
 }
 // 残りの日本の試合を簡易の結果で進める（「簡易で進める」・キャンプへ進むとき）。大会が無ければ state をそのまま返す

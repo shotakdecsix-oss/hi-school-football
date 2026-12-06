@@ -269,7 +269,7 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
       ${banner ? html`<div class="sx-fruit" role="status">練習の成果！<small>${SCENES[prepared.focus.scene].name}</small></div>` : null}
       ${bubble && !done ? html`<p class=${`sx-bubble sx-bubble-${bubble.style}`} role="status">★ ${bubble.text}</p>` : null}
       ${hold && !done ? html`<${ChoicePanel} key=${hold.t} hold=${hold} half=${f.half} frame=${f} players=${shown.players[0]} busy=${busy} error=${holdError} onPick=${pick} evaluate=${evaluate}/>` : null}
-      ${live && !hold && !done && hero.state === 'on' ? html`<button class=${`sx-order${pushed ? ' wait' : ''}`} disabled=${busy || pushed} onClick=${order} aria-label="指示（次にボールを持ったとき、試合を止めてプレーを選ぶ）">${pushed ? html`<b>指示待ち</b><small>ボールを持つと止まります</small>` : html`<b>指示</b>`}</button>` : null}
+      ${live && !hold && !done && hero.state === 'on' ? html`<button class=${`sx-order${pushed ? ' wait' : ''}`} disabled=${busy || pushed} onClick=${order} aria-label=${pushed ? '指示待ち（ボールを持つと試合が止まります）' : '指示（次にボールを持ったとき、試合を止めてプレーを選ぶ）'} title=${pushed ? 'ボールを持つと止まります' : ''}>${pushed ? html`<b>指示待ち</b>` : html`<b>指示</b>`}</button>` : null}
       ${done ? html`<div class="sx-fulltime"><h2>試合終了 ${f.score.join(' - ')}</h2>${result?.judge.fruits.length ? html`<p>練習の成果 ${result.judge.fruits.length}回！</p>` : null}${statsButton}${reportButton}</div>` : null}</section>
     <aside class="match-side">${max && side ? html`<button class="side-close" onClick=${() => setSide(false)}>✕ 閉じて観戦に戻る</button>` : null}
       <div class="match-tabs">${['実況', 'スタッツ', '指示'].map((p) => html`<button aria-pressed=${panel === p} onClick=${() => setPanel(p)}>${p}</button>`)}</div>

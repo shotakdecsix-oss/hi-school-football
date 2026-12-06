@@ -121,18 +121,19 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
   const cur = step === 'shot' ? (sel.aim === undefined ? null : ev?.[SHOT_CELLS.findIndex(([a]) => a === sel.aim)]) : ev?.[0];
   const ready = step === 'shot' ? sel.aim !== undefined : step === 'pass' ? sel.aim !== undefined && !!sel.kind : step === 'dribble' && sel.aim !== undefined;
   const confirm = () => onPick(step === 'shot' ? { act: 'shot', aim: sel.aim, kind: sel.kind } : step === 'pass' ? { act: 'pass', aim: sel.aim, kind: sel.kind } : { act: 'dribble', aim: sel.aim });
-  const title = hold.push ? html`指示 <small>ボールを持っています・ゴールまで ${Math.round(hold.dist)}m</small>` : html`決定的場面！ <small>${hold.n}/${hold.max}回目・ゴールまで ${Math.round(hold.dist)}m</small>`;
+  const [help, setHelp] = useState(false);
+  const title = hold.push ? html`指示 <small>ゴールまで ${Math.round(hold.dist)}m</small>` : html`決定的場面 <small>${hold.n}/${hold.max}回目・ゴールまで ${Math.round(hold.dist)}m</small>`;
   const note = html`${error ? html`<p class="sx-error" role="alert">${error}</p>` : null}${evErr ? html`<p class="sx-error" role="alert">${evErr}</p>` : null}`;
   if (!step) {
     return html`<div class="sx-choice" role="dialog" aria-label=${hold.push ? '指示' : '決定的場面'}>
-      <h2>${title}</h2>
+      <h2>${title}<button class="sx-help" aria-label="説明" aria-pressed=${help} onClick=${() => setHelp(!help)}>?</button></h2>
       <div class="sx-choice-list">${choiceOptions(hold, half, players).map((o) => html`<button class=${o.choice === 'auto' ? '' : 'primary'} disabled=${busy} onClick=${() => (o.choice === 'auto' ? onPick('auto') : enter(o.choice))}>
         <b>${o.label}</b><small>${o.detail}</small></button>`)}</div>
-      ${note}<p class="muted">能力・調子で結果は変わります。選んでもうまくいくとは限りません。結果は採点と監督の評価に響きます。</p></div>`;
+      ${note}${help ? html`<p class="muted">能力・調子で結果は変わります。選んでもうまくいくとは限りません。結果は採点と監督の評価に響きます。おまかせは評価に数えません。</p>` : null}</div>`;
   }
   const evLine = cur ? evalText(cur) : '見込みを計算しています…';
   return html`<div class="sx-choice sx-choice2" role="dialog" aria-label=${`${KIND[step]}の狙い`}>
-    <h2>${KIND[step]}の狙い <small>${step === 'shot' ? '撃つ側から見た6分割' : step === 'pass' ? '受け手をタップ' : '向きをタップ'}</small></h2>
+    <h2>${KIND[step]} <small>${step === 'shot' ? '撃つ側から見た6分割' : step === 'pass' ? '受け手をタップ' : '向きをタップ'}</small></h2>
     <div class="sx-aim">
       ${step === 'shot' ? html`<div class="sx-goal" role="group" aria-label="ゴールの6分割">${SHOT_CELLS.map(([aim, name], idx) => html`<button class=${sel.aim === aim ? 'primary' : ''} aria-pressed=${sel.aim === aim} disabled=${busy} onClick=${() => setSel({ ...sel, aim })}>
           <b>${name}</b><small>${ev?.[idx] ? pct(ev[idx].pCell) : '…'}</small></button>`)}</div>` :

@@ -269,7 +269,7 @@ function growWeek(state) {
       const teamPlayed=games.length>0&&(progress.weekMinutes>0||games.some(m=>
         p.grade<=(state.comps[m.comp]?.plan?.maxGrade??3)&&
         !absences.some(e=>e.params.id===p.id&&m.day>=e.day&&m.day<e.params.until)));
-      reviewPlayerMood(p,day,{teamPlayed,minutes:progress.weekMinutes,fmgr:state.club.fmgr?.n??0});
+      reviewPlayerMood(p,day,{teamPlayed,minutes:progress.weekMinutes,fmgr:state.club.finance?.active===false?0:(state.club.fmgr?.n??0)}); // 払えない月は効果停止（B55）
     }
     progress.weekMinutes=0;
   }

@@ -60,3 +60,27 @@
   margin: 6px 0;
   font-size: var(--font-small);
 }
+
+/* B66 選手層分析（ui/depth.js）。色は能力の色分け（B26）と同じ --good / --neutral / --caution */
+.depth-screen{display:grid;gap:10px;padding:8px 0;}
+.depth-lead{margin:0;font-size:var(--font-small);color:var(--text-muted);}
+.depth-pitch{position:relative;height:min(62vh,460px);min-height:340px;border:1px solid var(--border);border-radius:14px;background:linear-gradient(#17402c,#12331f);overflow:hidden;}
+.depth-spot{position:absolute;transform:translate(-50%,-50%);width:88px;padding:6px 6px 5px;border:1px solid var(--border);border-radius:12px;background:var(--surface-inset);color:var(--text);display:grid;gap:3px;justify-items:center;cursor:pointer;}
+.depth-spot[aria-pressed=true]{outline:2px solid var(--accent);border-color:var(--accent);}
+.depth-spot b{font-size:var(--font-body);}
+.depth-spot small{font-size:var(--font-caption);color:var(--text-muted);white-space:nowrap;}
+.depth-bar{display:block;width:100%;height:8px;border-radius:4px;background:var(--surface-control);overflow:hidden;}
+.depth-bar i{display:block;height:100%;border-radius:4px;background:var(--neutral);}
+.depth-thick .depth-bar i{background:var(--good);}
+.depth-thin .depth-bar i,.depth-none .depth-bar i{background:var(--caution);}
+.depth-none{opacity:.75;}
+.depth-detail{border:1px solid var(--divider);border-radius:12px;background:var(--surface);padding:8px 10px;}
+.depth-detail h3,.depth-detail h4{margin:4px 0;font-size:var(--font-heading);}
+.depth-detail h4{font-size:var(--font-body);margin-top:10px;}
+.depth-detail small{font-weight:400;color:var(--text-muted);font-size:var(--font-caption);}
+.depth-detail ol{list-style:none;margin:0;padding:0;display:grid;gap:4px;}
+.depth-detail li{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;font-size:var(--font-small);}
+.depth-detail .depth-who{flex:1 1 140px;}
+.depth-out{opacity:.6;}
+.depth-out em{font-style:normal;color:var(--bad);}
+.depth-empty{margin:4px 0;color:var(--text-muted);font-size:var(--font-small);}

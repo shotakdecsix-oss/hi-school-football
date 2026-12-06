@@ -6,7 +6,8 @@ import { SCENES } from '../sim/success/scenes.js';
 import { AB } from '../engine/abil.js';
 import { breakChance } from '../sim/success/state.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
-import { Meter, Menu } from './successWeek.js';
+import { Meter, Menu, Player } from './successWeek.js';
+import { TeamInfo } from './successTeam.js';
 import { FORM_NAMES, STYLE_TEXT, ability, signed, traitCount, traitFull } from './successText.js';
 import { injured, INJURIES } from '../sim/injuries.js';
 
@@ -15,6 +16,8 @@ const FOCUS = {
   tech: ['技術', '技術系（パス・ドリブル・シュートなど）の成長が +50%。'],
   trait: ['特性', `特性系の練習なら、習得ゲージが毎週 +${CAMP_TRAIT_GAUGE}。特性系の場面を選んでください。`],
 };
+// 飛躍の見込みは％を出さず、ぼかした言い方にする（B59）
+const breakFeel = (state) => { const c = breakChance(state); return c >= 35 ? '手応えあり' : c >= 20 ? 'まずまず' : '厳しめ'; };
 const abilityName = (k) => ABILITY_LABELS[Object.keys(AB).find((key) => AB[key] === k)];
 
 // スタイル（保持・標準・直接）。今週を練習にあてず、スタイル調整にあてて変える
@@ -28,10 +31,14 @@ function StyleCard({ state, onWeek }) {
       <button onClick=${() => setOpen(false)}>やめる</button>` : html`<button onClick=${() => setOpen(true)}>今週を使ってスタイルを変える</button>`}</section>`;
 }
 export function Camp({ state, onFocus, onWeek }) {
+  const [tab, setTab] = useState('camp');
   const { week, focus } = state.camp, hero = state.hero, cond = hero.play.cond, out = injured(hero, state.clock.day + 5);
-  return html`<div class="sx-body sx-two"><section class="card">
+  // タブを替えても、選びかけの練習が消えないよう、キャンプの本体は隠すだけにする
+  return html`<nav class="sx-tabs">${[['camp', 'キャンプ'], ['player', '選手'], ['team', 'チーム情報']].map(([id, name]) => html`<button key=${id} aria-pressed=${tab === id} onClick=${() => setTab(id)}>${name}</button>`)}</nav>
+    ${tab === 'player' ? html`<div class="sx-body"><${Player} state=${state}/></div>` : tab === 'team' ? html`<${TeamInfo} state=${state}/>` : null}
+    <div class="sx-body sx-two" hidden=${tab !== 'camp'}><section class="card">
       <span class="eyebrow">${state.season}季 シーズン前キャンプ ・ ${week + 1}/${CAMP_WEEKS}週目</span><h2>${state.club.name} キャンプ</h2>
-      <p class="muted">開幕前の${CAMP_WEEKS}週。最後に「飛躍」の抽選があります（いまの確率 ${focus ? `約${breakChance(state)}%` : '重点を選ぶと表示'}）。</p>
+      <p class="muted">開幕前の${CAMP_WEEKS}週。最後に「飛躍」の抽選があります（いまの見込み：${focus ? breakFeel(state) : '重点を選ぶと表示'}）。</p>
       <h3>重点</h3>
       <div class="sx-scenes">${Object.entries(FOCUS).map(([id, [name]]) => html`<button key=${id} aria-pressed=${focus === id} disabled=${week > 0} onClick=${() => onFocus(id)}>${name}</button>`)}</div>
       <p>${focus ? FOCUS[focus][1] : '最初に重点を1つ選びます（キャンプのあいだは変えられません）。'}${traitFull(hero) && (!focus || focus === 'trait') ? ' ※特性は上限まで習得済みなので、「特性」を選んでも習得ゲージは増えません。' : ''}</p>
@@ -52,7 +59,7 @@ export function CampReport({ state, out, onNext }) {
       <p>出場 ${Math.round(match.hero.min)}分${match.report.rating !== null ? html` ・ 採点 <strong>${match.report.rating.toFixed(1)}</strong>` : ''} ・ 監督の評価 ${match.report.eval.before} → <b>${match.report.eval.after}</b>${match.report.eval.gain ? ` （${signed(match.report.eval.gain)}）` : '（変化なし）'}</p>` : null}
     ${week.gains.length ? html`<h3>今週の成長</h3><ul class="sx-parts">${week.gains.map(line)}</ul>` : html`<p class="muted">今週、能力の目に見える変化はありません。</p>`}
     ${week.learned.length ? html`<p><strong>新しい特性を習得：</strong>${week.learned.map((id) => SCENES[id].name).join('・')}</p>` : null}
-    ${camp ? html`<h3>飛躍の抽選（${camp.chance}%）</h3>
+    ${camp ? html`<h3>飛躍の抽選</h3>
       ${camp.success ? html`<p class="sx-hit"><strong>大きく伸びました。</strong>総合力 ${ability(camp.ovr[0])} → <b>${ability(camp.ovr[1])}</b></p>` :
         html`<p>今回は飛躍に届きませんでした。手応えはあります${camp.gains.length ? '（重点の能力が少し伸びました）' : ''}。</p>`}
       ${camp.gains.length ? html`<ul class="sx-parts">${camp.gains.map(line)}</ul>` : null}` : null}

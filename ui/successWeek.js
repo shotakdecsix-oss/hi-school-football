@@ -17,6 +17,7 @@ import { roleAbilityKeys } from '../sim/players.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Instructions } from './successMatch.js';
 import { Portrait } from './portrait.js';
+import { TeamInfo } from './successTeam.js';
 import { REQUEST_TEXT, FRUIT_TEXT, FORM_NAMES, STATUS_NAMES, POSITION_NAMES, ability, signed, traitCount, traitFull } from './successText.js';
 
 export const Meter = ({ value, max = 100, label, text }) => html`<div class="sx-meter"><span>${label}</span>
@@ -48,7 +49,8 @@ export function Menu({ state, onNext, label = '練習して試合前へ', title 
   const hero = state.hero, request = state.phase === 'camp' ? null : matchRequest(state), full = traitFull(hero);
   const group = (kind, title) => html`<h3>${title}</h3><div class="sx-scenes">${Object.values(SCENES).filter((s) => s.kind === kind).map((s) => html`
     <button key=${s.id} aria-pressed=${scene === s.id} onClick=${() => setScene(s.id)}>${s.name}
-      <small>${s.id === request ? '今節の要求 ' : s.id === state.manager.seasonRequest ? '年間の要求 ' : ''}${hero.play.traits.includes(s.id) ? '習得済' : kind === 'trait' && full ? '上限' : hero.gauge[s.id] ? `${hero.gauge[s.id]}/${GAUGE_MAX}` : ''}</small></button>`)}</div>`;
+      <small>${s.id === request ? '今節の要求 ' : s.id === state.manager.seasonRequest ? '年間の要求 ' : ''}${hero.play.traits.includes(s.id) ? '習得済' : kind === 'trait' && full ? '上限' : hero.gauge[s.id] ? `${hero.gauge[s.id]}/${GAUGE_MAX}` : ''}</small>
+    <small class="sx-gain">↑${Object.keys(s.weights).slice(0, 2).map((k) => ABILITY_LABELS[k]).join('・')}</small></button>`)}</div>`;
   let preview = null, previewError = '';
   if (withInstr && step === 'instr') {
     try { preview = prepareMatch(setTraining(state, { scene: scene ?? Object.keys(SCENES)[0], intensity }), instr === undefined ? {} : { instr }); } catch (e) { previewError = e.message; }
@@ -66,14 +68,14 @@ export function Menu({ state, onNext, label = '練習して試合前へ', title 
       html`<p class="muted">今節は出番が見込めないため、指示はありません（練習後の発表で出番があれば試合前に決められます）。</p>`}
     ${go}</section>`;
 }
-function Player({ state }) {
+export function Player({ state }) {
   const hero = state.hero, important = new Set(roleAbilityKeys(hero.play.mainPosition));
   const apps = state.matches.filter((m) => m.hero.min > 0);
   return html`<section class="card"><div class="sx-hero"><${Portrait} player=${hero}/><div><h2>${hero.name.join(' ')}</h2><p>${POSITION_NAMES[hero.play.mainPosition]} ・ 総合 <span class=${abilityValueClass(overall(hero) / 10)}>${ability(overall(hero))}</span></p></div></div>
     <dl class="sx-abil">${Object.entries(AB).filter(([k]) => !k.startsWith('GK') && ABILITY_LABELS[k]).map(([k, i]) => html`<div class=${important.has(k) ? 'key' : ''}><dt>${ABILITY_LABELS[k]}</dt><dd class=${abilityValueClass(hero.play.ab[i] / 10)}>${ability(hero.play.ab[i])}</dd></div>`)}</dl>
-    <h3>出場記録（${apps.length}試合）</h3>
+    ${state.matches.length ? html`<h3>出場記録（${apps.length}試合）</h3>
     <table class="sx-table"><tr><th>節</th><th>起用</th><th>分</th><th>得点</th><th>採点</th><th>評価</th></tr>
-      ${state.matches.slice().reverse().map((m) => html`<tr><td>${m.round + 1}</td><td>${STATUS_NAMES[m.hero.status]}</td><td>${Math.round(m.hero.min)}</td><td>${m.hero.stats?.goals ?? 0}</td><td>${m.report?.rating?.toFixed(1) ?? '−'}</td><td>${m.report ? `${m.report.eval.after}（${signed(m.report.eval.after - m.report.eval.before)}）` : '−'}</td></tr>`)}</table></section>`;
+      ${state.matches.slice().reverse().map((m) => html`<tr><td>${m.round + 1}</td><td>${STATUS_NAMES[m.hero.status]}</td><td>${Math.round(m.hero.min)}</td><td>${m.hero.stats?.goals ?? 0}</td><td>${m.report?.rating?.toFixed(1) ?? '−'}</td><td>${m.report ? `${m.report.eval.after}（${signed(m.report.eval.after - m.report.eval.before)}）` : '−'}</td></tr>`)}</table>` : null}</section>`;
 }
 export function Table({ state }) {
   return html`<section class="card"><h2>順位表</h2><table class="sx-table"><tr><th>順位</th><th>クラブ</th><th>試合</th><th>勝</th><th>分</th><th>敗</th><th>得失</th><th>勝点</th></tr>
@@ -93,8 +95,8 @@ export function Cups({ state }) {
 }
 export function Week({ state, onNext, onReport }) {
   const [tab, setTab] = useState('week');
-  return html`<nav class="sx-tabs">${[['week', '今週'], ['player', '選手'], ['table', '順位表'], ['cups', 'カップ戦']].map(([id, name]) => html`<button aria-pressed=${tab === id} onClick=${() => setTab(id)}>${name}</button>`)}
+  return html`<nav class="sx-tabs">${[['week', '今週'], ['player', '選手'], ['table', '順位表'], ['cups', 'カップ戦'], ['team', 'チーム情報']].map(([id, name]) => html`<button aria-pressed=${tab === id} onClick=${() => setTab(id)}>${name}</button>`)}
       ${onReport ? html`<button onClick=${onReport}>前節のレポート</button>` : null}</nav>
-    ${tab === 'week' ? html`<div class="sx-body sx-two"><${Status} state=${state}/><${Menu} key=${state.round} state=${state} onNext=${onNext} withInstr/></div>` :
-      html`<div class="sx-body">${tab === 'player' ? html`<${Player} state=${state}/>` : tab === 'cups' ? html`<${Cups} state=${state}/>` : html`<${Table} state=${state}/>`}</div>`}`;
+    <div class="sx-body sx-two" hidden=${tab !== 'week'}><${Status} state=${state}/><${Menu} key=${state.round} state=${state} onNext=${onNext} withInstr/></div>
+    ${tab === 'team' ? html`<${TeamInfo} state=${state}/>` : tab !== 'week' ? html`<div class="sx-body">${tab === 'player' ? html`<${Player} state=${state}/>` : tab === 'cups' ? html`<${Cups} state=${state}/>` : html`<${Table} state=${state}/>`}</div>` : null}`;
 }

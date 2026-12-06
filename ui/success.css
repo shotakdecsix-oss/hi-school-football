@@ -115,3 +115,7 @@
 .sx-choice-list button b { font-size: 17px; }
 .sx-choice-list button small { font-size: 12px; opacity: .9; white-space: normal; }
 .sx-choice .muted { margin: 8px 0 0; font-size: 12px; }
+
+/* タブで隠す本体（.sx-two の display:grid に負けないように）／練習の「上がる能力」（B58）／チーム情報（B60） */
+.sx [hidden] { display: none !important; }
+.sx-scenes small.sx-gain { min-height: 0; color: var(--accent); }

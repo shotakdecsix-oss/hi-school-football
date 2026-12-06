@@ -17,6 +17,7 @@ import { predictShot, planDive, diveVals, armDistanceSq } from './gkdive.js';
 import { motionClock, strideLength, appendFrames, advancePose } from './motion.js';
 import { createFootwork } from './footwork.js';
 import { createBallView, BV } from './ballview.js';
+import { createBallSpin } from './ballspin.js'; // 球の回転・曲がる軌道の尾（見た目だけ。E3-c）
 import { AP, airTouch, planAir, airVals } from './airplay.js';
 import { createRestartView } from './restartview.js';
 import { HEAD_K, DIM, loft, bake, torsoGeo, pelvisGeo, thighGeo, shankGeo, bootGeo, armUpGeo, armLowGeo, headGeo, hairParts, headBits, faceTex, setExpression, numberTex, lookOf } from './looks.js';
@@ -289,6 +290,7 @@ export function createView3D(canvas, opt = {}) {
   scene.add(ball);
   const ballBlob = new T.Mesh(blobG, blobM); ballBlob.rotation.x = -Math.PI / 2; ballBlob.position.y = 0.035; ballBlob.scale.setScalar(0.35);
   scene.add(ballBlob);
+  const bsp = createBallSpin(T, scene, { ball, BR, quality: JT, own }); // 回転して見える・曲がるキックの尾（画質 低は尾なし）
 
   const nmt = makeNameTags(T, scene, cam); // 選手名（render/nametags.js）
   if (opt.kits) nmt.setColors(pl.map((_, i) => opt.kits[i < 11 ? 0 : 1]?.shirt));
@@ -991,7 +993,7 @@ export function createView3D(canvas, opt = {}) {
     if (!hd && !st.gb) hd = gkHands(bx, bz, bh - BALL_R + BR, cur.own, tick * DT);
     if (hd) ball.position.set(hd[0], hd[1], hd[2]);
     const bs = Math.hypot(bvx, bvz);
-    if (bs > 0.05) { v3.set(bvz, 0, -bvx).normalize(); ball.rotateOnWorldAxis(v3, bs * adt / BR); }
+    if (!bsp.step(rp ? st.rp.fr : st.buf, cur.t, ball.position.x, ball.position.z, ball.position.y, !!hd, adt) && bs > 0.05) { v3.set(bvz, 0, -bvx).normalize(); ball.rotateOnWorldAxis(v3, bs * adt / BR); } // 回転のある球は回転で回す（無ければ従来の転がり）
     ballBlob.position.set(hd ? hd[0] : bx, 0.035, hd ? hd[2] : bz);
     ballBlob.scale.setScalar(0.35 * (1 + (bh - BALL_R) * 0.12));
     // エンジンのイベント（ゴール・セーブ・ファウル・カード）に合わせた動き。再生のコマの時刻に達したら出す

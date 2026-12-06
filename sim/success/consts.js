@@ -1,3 +1,4 @@
+import { NATIONS } from '../../data/nations.js';
 // サクセスモードの定数（設計: docs/サクセスモード設計.md）。数値は目安で、作りながら調整する。
 export const FORMAT = 'hsf-success';
 export const VERSION = 7; // 高校モードの schemaVersion とは別の版番号。2: 試合の記録（matches・lastMatch） 3: 練習・意識・習得・成長 4: 要求・採点・評価・レポート 5: 年度またぎ（phase・暦・world・history・契約・キャンプの枠） 6: カップ戦の記録（cupMatches。B31・SHO 2026-12-05）。7: 移籍オファーと移籍の記録（transferOffers・transfers・offerLog。段階4-a・SHO 2026-12-05）。版1〜6は使えない（移行なし）
@@ -169,15 +170,23 @@ export const CUPS = {
 // 出番: 初招集（追加招集）はベンチから。2回目からは先発率 = startBase + startK×(総合力−目安)。評価: 初招集 +evalFirst・以後は招集ごと +evalNext・年1回まで・上限は立場の初期値 + SUB_EVAL.cap（下がらない）。
 // 戻すとき: windows を [] にすると代表は出ない（保存済みの hero.nt は残るが効かない）。
 export const NT = { windows: [7, 19, 31], notice: 2, games: 2, logMax: 24,
-  base: 40, diffK: 2, rateMin: 10, rateMax: 90, margin: { u20: 0, u23: 0 }, // margin: 年代別の資格の総合力に足す上乗せ（目安 + margin 以上で候補。A代表は NT_MIN のまま）
+  base: 30, diffK: 2, rateMin: 10, rateMax: 90, margin: { u20: 15, u23: 15 }, // margin: 年代別の資格の総合力に足す上乗せ（目安 + margin 以上で候補。U-20=99・U-23=113。A代表は NT_MIN のまま）。SHO 2026-12-06: base 40→30・margin 0→15（N-1 の測定の推奨案）
   recent: 8, ratingBase: 6, ratingK: 20, ratingLo: -20, ratingHi: 25, shareBase: 0.5, shareK: 40, shareLo: -20, shareHi: 20, scoreK: 30, scoreHi: 15,
   extraAppear: 50, extraMin: [5, 20], startBase: 35, startK: 3, startLo: 10, startHi: 90, startMin: [60, 90], subAppear: 70, subMin: [10, 35],
   evalFirst: 3, evalNext: 1 };
 // 代表。age は年齢の範囲・level はクラブの段階（TIER）の下限。A代表は年齢の制限なし・J1 のみ
 export const NT_TEAMS = { u20: { name: 'U-20日本代表', age: [18, 20], level: 1 }, u23: { name: 'U-23日本代表', age: [21, 23], level: 2 }, a: { name: '日本代表', age: [18, 99], level: 3 } };
 export const NT_ORDER = ['a', 'u23', 'u20']; // 資格のある代表のうち、上から先に抽選する
-// 仮の対戦国（N-2 で data/ の国の強さ表に置き換える）。数値は、その代表チームの強さ（ntStrength）との差
-export const NT_FOES = [['韓国', 2], ['オーストラリア', 0], ['サウジアラビア', -3], ['イラン', 1], ['カタール', -5], ['ウズベキスタン', -4], ['ブラジル', 10], ['ドイツ', 10], ['メキシコ', 4]];
+// 対戦国（B65 N-2）: 国の強さ表 data/nations.js。a・u23・u20 は世代横断の絶対値（日本の A代表 = 50 の1つの物差し）。日本は id 'jpn' で表に入る（相手には出さない）。
+// 相手の強さは表の値をそのまま使い、主人公のいる日本代表の強さは 'jpn' の同じカテゴリの値（無い表なら 50）。差 = (相手の値 − 日本の値) × NT_GAP_K を、代表チームの強さ（ntStrength）に足す。
+// 0.25 は、N-1 の仮リスト（差 −5〜+10）と同じ幅に収まる換算の係数。
+export const NT_JPN = NATIONS.find((n) => n.id === 'jpn') ?? null;
+export const NT_NATIONS = NATIONS.filter((n) => n.id !== 'jpn');
+export const NT_GAP_K = 0.25;
+export const ntRef = (team) => NT_JPN?.[team] ?? 50;
+// 日本代表のユニフォーム（見た目だけ）・チームの戦い方（N-4 で監督の相性を足すまでは標準）
+export const NT_KIT = NT_JPN ? { main: NT_JPN.color[0], alt: NT_JPN.color[1] } : { main: '#1f4fbf', alt: '#ffffff' };
+export const NT_STYLE = 'std';
 export const NT_STRENGTH_ADD = 8; // 代表チームの強さ = 目安 + この値
 // 試合の得点の目安（90分あたり）
 export const NT_GOAL = { FW: 0.45, LW: 0.3, RW: 0.3, AM: 0.25, CM: 0.1, DM: 0.05, CB: 0.05, LB: 0.05, RB: 0.05, GK: 0 };

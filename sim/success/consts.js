@@ -205,3 +205,8 @@ export const NT_CUP_CYCLE = [['wc'], ['ac', 'u20wc'], ['u23ac'], ['u20wc']];
 export const NT_CUP_RESULT = ['グループ敗退', 'ラウンド32敗退', 'ラウンド16敗退', '準々決勝敗退', '準決勝敗退', '準優勝', '優勝']; // hero.nt.cups の r（0〜6）
 export const NT_KO_NAMES = { 32: 'ラウンド32', 16: 'ラウンド16', 8: '準々決勝', 4: '準決勝', 2: '決勝' };
 export const NT_CUP_LOG = 12; // hero.nt.cups の最大件数
+
+// ── 代表の経験の効き（B65 N-4）。代表に呼ばれない選手は従来と同じ（1か所の定数）──
+// match: 代表の試合の経験 = 通常の試合経験（MATCH_EXP）× この倍率。camp: 代表の窓の週のクラブの練習の成長 × この倍率（合宿の重点継続）。travel: 遠征の疲労（窓の週・大会の最初の試合に +）。
+// xfer: 移籍の見立て（強さの見込み）に足す点（直近 xferSeasons 季に呼ばれた最上位の代表）。0 にすると効かない。戻すとき: match=1・camp=1・travel=0・xfer を全部 0。
+export const NT_EXP = { match: 1.5, camp: 1.1, travel: 8, xfer: { a: 4, u23: 2, u20: 1 }, xferSeasons: 2 };

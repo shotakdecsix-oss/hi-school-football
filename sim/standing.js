@@ -4,6 +4,7 @@ import { seasonCompetitions } from './competitions.js';
 import { profileOfState } from './seasonProfile.js';
 
 import { STANDING_ANCHOR } from './startConditions.js';
+import { poolBonus } from './legacy.js';
 export { STANDING_ANCHOR };
 const TIERS = { 0: [28, 86, 98, 99.8], 50: [12, 65, 95, 99.5], 100: [3, 22, 83, 98.5] }; // 経験者の層の境目（youthAbility.js の弱小・標準・強豪と同じ）
 export const POOL_BONUS = 25; // 勧誘候補は、格がこれだけ高い学校の一般入部と同じ質（県内の候補から選べるぶん）
@@ -19,7 +20,7 @@ export const lowStartOn = state => state.schools?.[state.ownSchool]?.rep?.sh ===
 
 // 入部者の生成条件。kind: 'general'（一般入部）| 'pool'（勧誘候補）。返す thr は層の境目、shift は能力の下げ幅。
 export function intakeOf(state, kind) {
-  const x = Math.min(100, Math.max(0, standingOf(state) + (kind === 'pool' ? POOL_BONUS : 0)));
+  const x = Math.min(100, Math.max(0, standingOf(state) + (kind === 'pool' ? POOL_BONUS + poolBonus(state) : 0))); // 候補は過去の実績・OB でも少し上がる（B56。記録が空なら 0）
   const [a, b, w] = x <= 50 ? [TIERS[0], TIERS[50], x / 50] : [TIERS[50], TIERS[100], (x - 50) / 50];
   return { thr: a.map((v, i) => +(v + (b[i] - v) * w).toFixed(3)), shift: lowStartOn(state) ? +(SHIFT_MAX * Math.max(0, 1 - x / 50)).toFixed(2) : 0 };
 }

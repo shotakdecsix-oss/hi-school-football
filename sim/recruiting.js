@@ -2,6 +2,7 @@ import {calendar} from './clock.js';
 import {addPlayers,primaryPosition,ownPlayers,isActivePlayer,roleScore,nextShirtNumber} from './players.js';
 import {NAME_MATERIALS} from './materials.js';
 import {intakeOf} from './standing.js';
+import {legacyOf} from './legacy.js';
 import {highSchoolRank} from './playerPresentation.js';
 import {addGenerationNotice} from './generation.js';
 import {abilityValues} from './playerPresentation.js';
@@ -139,7 +140,8 @@ export function scoutingRanges(state,id){
 }
 export function admissionChance(state,id) {
   const {local,coop,amb}=state.persons[id].pers,obs=state.recruit.obs[id]||0;
-  return Math.max(0,Math.min(100,local+coop-amb+Math.max(0,obs/25-1)*10));
+  // 学校の実績・OB の加点（sim/legacy.js。記録から毎回計算、最大 +15pt。記録が空なら 0）
+  return Math.max(0,Math.min(100,local+coop-amb+Math.max(0,obs/25-1)*10+legacyOf(state).bonus));
 }
 // ゲーム用の暫定的な進路モデル。確率の再抽選はせず、本人の既存の志向で選ぶ。
 export function choosesOwnSchool(player){return player.pers.local+player.pers.coop>=player.pers.amb+50;}

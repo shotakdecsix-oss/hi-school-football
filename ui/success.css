@@ -108,27 +108,35 @@
 .sx-say { margin: 6px 0 10px; font-size: 1.05em; }
 .sx-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 8px; }
 /* 決定的場面の選択（B29） */
-.sx-choice { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; width: min(92%, 560px); padding: 14px 18px; border-radius: 14px; background: #06100cf0; border: 2px solid #d4a017; }
-.sx-choice h2 { margin: 0 0 10px; font-size: 20px; }
-.sx-choice h2 small { font-size: 13px; font-weight: 400; opacity: .8; }
-.sx-choice-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.sx-choice-list button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; text-align: left; }
-.sx-choice-list button b { font-size: 17px; }
-.sx-choice-list button small { font-size: 12px; opacity: .9; white-space: normal; }
-.sx-choice .muted { margin: 8px 0 0; font-size: 12px; }
-/* 2段目（狙い。B64 S-a）。スマホ横 844×390 に収める: 横に縮図（左）と操作（右） */
-.sx-choice2 { width: min(96%, 700px); max-height: 94%; overflow: auto; padding: 10px 14px; }
-.sx-choice2 h2 { margin: 0 0 6px; font-size: 17px; }
-.sx-aim { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; align-items: start; }
-.sx-mini { width: 100%; height: auto; max-height: 220px; border-radius: 8px; background: #145530; touch-action: manipulation; }
+/* 指示のパネル（B64 S-a）。横向き=右端の縦のパネル（幅 約30%・最大35%）、縦向き=下端の帯（高さ 最大35%）。ピッチは覆わない（左側は見える）。
+   下のバー（再開・≡）の上に載せる（pitch-max のバーの高さ 60px 分あける） */
+.sx-choice { position: absolute; top: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom)); left: auto; transform: none; z-index: 8; box-sizing: border-box; width: clamp(220px, 30%, 35%); overflow: auto; padding: 8px 10px; border-radius: 0; background: rgba(6, 16, 12, .85); border: 0; border-left: 2px solid #d4a017; }
+.sx-choice h2 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 15px; line-height: 1.2; }
+.sx-choice h2 small { flex: 1; min-width: 0; font-size: 11px; font-weight: 400; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sx-help { flex: none; min-width: 32px; min-height: 32px; padding: 0; border-radius: 50%; font-size: 14px; }
+.sx-choice-list { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.sx-choice-list button { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 44px; padding: 5px 10px; text-align: left; }
+.sx-choice-list button b { font-size: 15px; }
+.sx-choice-list button small { max-width: 100%; font-size: 11px; opacity: .9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sx-choice-list button:not(.primary) { min-height: 36px; } .sx-choice-list button:not(.primary) b { font-size: 13px; }
+.sx-choice .muted { margin: 6px 0 0; font-size: 11px; line-height: 1.4; }
+.sx-choice .sx-error { margin: 4px 0 0; font-size: 12px; }
+/* 2段目（狙い）も同じパネルの中。縮図→種類→見込み→ボタンの縦並びで、最小の高さ */
+.sx-aim { display: flex; flex-direction: column; gap: 6px; }
+.sx-mini { width: 100%; height: auto; max-height: 130px; border-radius: 8px; background: #145530; touch-action: manipulation; }
 .sx-spot { cursor: pointer; } .sx-spot.on circle:nth-of-type(2) { stroke-width: 0.9; } .sx-spot.off { opacity: .35; }
-.sx-aim-side { display: flex; flex-direction: column; gap: 6px; }
-.sx-goal { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.sx-goal button { display: flex; flex-direction: column; align-items: center; min-height: 54px; padding: 4px; }
-.sx-goal button b { font-size: 14px; } .sx-goal button small { font-size: 13px; }
-.sx-kinds { display: flex; flex-wrap: wrap; gap: 6px; } .sx-kinds button { min-height: 44px; padding: 4px 10px; font-size: 14px; }
-.sx-who { margin: 0; font-size: 13px; } .sx-eval { margin: 0; font-size: 13px; line-height: 1.4; min-height: 2.8em; }
-.sx-aim-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; } .sx-aim-actions button { min-height: 44px; min-width: 96px; }
+.sx-aim-side { display: flex; flex-direction: column; gap: 4px; }
+.sx-goal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.sx-goal button { display: flex; flex-direction: column; align-items: center; min-height: 44px; padding: 2px; }
+.sx-goal button b { font-size: 12px; } .sx-goal button small { font-size: 12px; }
+.sx-kinds { display: flex; flex-wrap: wrap; gap: 4px; } .sx-kinds button { flex: 1; min-height: 40px; padding: 2px 6px; font-size: 12px; }
+.sx-who { margin: 0; font-size: 12px; } .sx-eval { margin: 0; font-size: 11px; line-height: 1.35; }
+.sx-aim-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; } .sx-aim-actions button { flex: 1; min-height: 44px; padding: 2px 8px; }
+@media (orientation: portrait) {
+  .sx-choice { top: auto; left: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom)); width: auto; max-height: 35%; border-left: 0; border-top: 2px solid #d4a017; }
+  .sx-choice-list { grid-template-columns: repeat(2, 1fr); }
+  .sx-aim { flex-direction: row; align-items: flex-start; } .sx-aim > * { flex: 1; min-width: 0; }
+}
 /* 試合画面の右下の「指示」ボタン（B64 S-a）。親指で押せる大きさ */
 .sx-order { position: absolute; right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); z-index: 6; min-width: 84px; min-height: 48px; padding: 4px 14px; border-radius: 14px; background: #d4a017; color: #1a1200; border: 2px solid #fff8; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
 .sx-order b { font-size: 18px; } .sx-order.wait { min-width: 0; min-height: 40px; padding: 2px 12px; background: #06100cf0; color: #ffd23f; border-color: #d4a017; } .sx-order.wait b { font-size: 14px; }

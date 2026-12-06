@@ -7,6 +7,7 @@ import { AB } from '../engine/abil.js';
 import { breakChance } from '../sim/success/state.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Meter, Menu, Player } from './successWeek.js';
+import { SuccessIcon } from './successIcons.js';
 import { TeamInfo } from './successTeam.js';
 import { FORM_NAMES, STYLE_TEXT, ability, signed, traitCount, traitFull } from './successText.js';
 import { injured, INJURIES } from '../sim/injuries.js';
@@ -24,7 +25,7 @@ const abilityName = (k) => ABILITY_LABELS[Object.keys(AB).find((key) => AB[key] 
 function StyleCard({ state, onWeek }) {
   const [open, setOpen] = useState(false), hero = state.hero, mine = state.manager.style, last = state.camp.week === CAMP_WEEKS - 1;
   const fit = (style) => styleFit({ style }, mine) - styleFit(hero, mine);
-  return html`<section class="card"><h3>プレースタイル：${STYLE_TEXT[hero.style] ?? STYLE_TEXT.std}</h3>
+  return html`<section class="card"><h3 class="sx-icon-title"><${SuccessIcon} name="instr"/>プレースタイル：${STYLE_TEXT[hero.style] ?? STYLE_TEXT.std}</h3>
     <p class="muted">監督（${STYLE_TEXT[mine]}）と一致すると評価の初期値 +${STYLE_FIT.same}、不一致 ${STYLE_FIT.diff}。標準は効きなし。得意なスタイルが重い場面の練習は成長 +10%。</p>
     ${open ? html`<div class="sx-scenes">${Object.keys(STYLE_TEXT).filter((s) => s !== hero.style).map((s) => html`<button key=${s} onClick=${() => onWeek(null, s)}>${STYLE_TEXT[s]}<small>評価 ${signed(fit(s))}</small></button>`)}</div>
       <p class="muted">今週は練習の場面を選べません。変えた直後の${STYLE_FIT.rounds}節は、評価の増えが半分になります。${last ? '最終週でも練習試合は行います。' : ''}</p>
@@ -34,19 +35,23 @@ export function Camp({ state, onFocus, onWeek }) {
   const [tab, setTab] = useState('camp');
   const { week, focus } = state.camp, hero = state.hero, cond = hero.play.cond, out = injured(hero, state.clock.day + 5);
   // タブを替えても、選びかけの練習が消えないよう、キャンプの本体は隠すだけにする
-  return html`<nav class="sx-tabs">${[['camp', 'キャンプ'], ['player', '選手'], ['team', 'チーム情報']].map(([id, name]) => html`<button key=${id} aria-pressed=${tab === id} onClick=${() => setTab(id)}>${name}</button>`)}</nav>
+  return html`<nav class="sx-tabs sx-plan-tabs">${[['camp', 'キャンプ'], ['player', '選手'], ['team', 'チーム情報']].map(([id, name]) => html`<button key=${id} aria-pressed=${tab === id} onClick=${() => setTab(id)}><${SuccessIcon} name=${id}/>${name}</button>`)}</nav>
     ${tab === 'player' ? html`<div class="sx-body"><${Player} state=${state}/></div>` : tab === 'team' ? html`<${TeamInfo} state=${state}/>` : null}
-    <div class="sx-body sx-two" hidden=${tab !== 'camp'}><section class="card">
-      <span class="eyebrow">${state.season}季 シーズン前キャンプ ・ ${week + 1}/${CAMP_WEEKS}週目</span><h2>${state.club.name} キャンプ</h2>
+    <div class="sx-body sx-two sx-planning" hidden=${tab !== 'camp'}><section class="card">
+      <header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name="camp"/></span><div>
+        <span class="eyebrow">${state.season}季 シーズン前キャンプ ・ ${week + 1}/${CAMP_WEEKS}週目</span><h2>${state.club.name} キャンプ</h2>
+      </div></header>
       <p class="muted">開幕前の${CAMP_WEEKS}週。最後に「飛躍」の抽選があります（いまの見込み：${focus ? breakFeel(state) : '重点を選ぶと表示'}）。</p>
-      <h3>重点</h3>
-      <div class="sx-scenes">${Object.entries(FOCUS).map(([id, [name]]) => html`<button key=${id} aria-pressed=${focus === id} disabled=${week > 0} onClick=${() => onFocus(id)}>${name}</button>`)}</div>
+      <h3 class="sx-icon-title"><${SuccessIcon} name="target"/>重点</h3>
+      <div class="sx-scenes sx-focus-scenes">${Object.entries(FOCUS).map(([id, [name]]) => html`<button key=${id} aria-pressed=${focus === id} disabled=${week > 0} onClick=${() => onFocus(id)}><${SuccessIcon} name=${id}/>${name}</button>`)}</div>
       <p>${focus ? FOCUS[focus][1] : '最初に重点を1つ選びます（キャンプのあいだは変えられません）。'}${traitFull(hero) && (!focus || focus === 'trait') ? ' ※特性は上限まで習得済みなので、「特性」を選んでも習得ゲージは増えません。' : ''}</p>
-      <${Meter} label="疲労" value=${cond.fatigue}/>
-      <p>調子：${FORM_NAMES[cond.form]}${out ? html` ・ <b class="sx-warn">${INJURIES[cond.injury.kind].name}で離脱中</b>` : null}</p>
-      <p>${traitCount(hero)}：${hero.play.traits.map((id) => SCENES[id].name).join('・') || 'なし'}</p></section>
+      <div class="sx-player-status">
+        <${Meter} label="疲労" value=${cond.fatigue}/>
+        <p>調子：${FORM_NAMES[cond.form]}${out ? html` ・ <b class="sx-warn">${INJURIES[cond.injury.kind].name}で離脱中</b>` : null}</p>
+        <p>${traitCount(hero)}：${hero.play.traits.map((id) => SCENES[id].name).join('・') || 'なし'}</p>
+      </div></section>
     ${focus ? html`<div><${Menu} key=${week} state=${state} label=${week === CAMP_WEEKS - 1 ? '練習して練習試合へ' : '今週を練習する'} title=${`キャンプ ${week + 1}週目の練習`} onNext=${(plan) => onWeek(plan)}/><${StyleCard} key=${`s${week}`} state=${state} onWeek=${onWeek}/></div>` :
-      html`<section class="card"><p class="muted">重点を選ぶと、練習を決められます。</p></section>`}</div>`;
+      html`<section class="card sx-plan-empty"><span class="sx-card-icon"><${SuccessIcon} name="train"/></span><p class="muted">重点を選ぶと、練習を決められます。</p></section>`}</div>`;
 }
 
 // 週のあと: 能力の変化と習得。最終週は飛躍の結果

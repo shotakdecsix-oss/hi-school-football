@@ -119,3 +119,63 @@
 /* タブで隠す本体（.sx-two の display:grid に負けないように）／練習の「上がる能力」（B58）／チーム情報（B60） */
 .sx [hidden] { display: none !important; }
 .sx-scenes small.sx-gain { min-height: 0; color: var(--accent); }
+
+/* 週・キャンプ共通の練習パネル */
+.sx-plan-tabs, .sx-planning {
+  --sx-mint: #b9e4d2;
+  --sx-lilac: #d9c9f4;
+  --sx-soft-line: color-mix(in srgb, var(--sx-mint) 20%, transparent);
+}
+.sx-plan-tabs { gap: 5px; padding-top: 6px; }
+.sx .sx-plan-tabs button, .sx-planning .sx-steps button, .sx-planning .sx-focus-scenes button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 999px;
+}
+.sx .sx-plan-tabs button { background: var(--surface); border-color: var(--sx-soft-line); }
+.sx .sx-plan-tabs button[aria-pressed=true], .sx-planning .sx-steps button[aria-pressed=true] {
+  background: var(--sx-mint); color: #16352b; border-color: var(--sx-mint);
+}
+.sx-icon { flex: none; vertical-align: middle; }
+.sx-planning { grid-template-columns: minmax(0, .9fr) minmax(0, 1.35fr); gap: 10px; }
+.sx-planning .card { padding: 10px; border-radius: 16px; border-color: var(--sx-soft-line); }
+.sx-card-head {
+  display: flex; align-items: center; gap: 10px; padding: 7px 9px; margin-bottom: 8px;
+  border-radius: 11px; background: linear-gradient(115deg, #b9e4d223, #b9e4d208);
+}
+.sx-card-head h2 { margin: 0; font-size: 16px; line-height: 1.3; }
+.sx-card-head .eyebrow { color: var(--sx-mint); }
+.sx-card-icon {
+  display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px;
+  border-radius: 10px; background: #b9e4d226; color: var(--sx-mint);
+}
+.sx-card-icon .sx-icon { width: 21px; height: 21px; }
+.sx-planning .sx-request p {
+  border-color: var(--sx-soft-line); background: #b9e4d20d; border-radius: 10px;
+}
+.sx-planning .sx-request p:nth-child(2) { background: #d9c9f40f; }
+.sx-planning .sx-request .eyebrow, .sx-planning .sx-icon-title {
+  display: flex; align-items: center; gap: 5px; color: var(--sx-mint);
+}
+.sx-planning .sx-request p:nth-child(2) .eyebrow { color: var(--sx-lilac); }
+.sx-planning .sx-icon-title { margin: 7px 0 5px; font-size: 13px; }
+.sx-planning .sx-player-status {
+  margin-top: 8px; padding: 5px 8px; border-radius: 10px; background: var(--surface-inset);
+}
+.sx-player-status p { margin: 4px 0; }
+.sx-planning .sx-meter { grid-template-columns: 8em minmax(0, 1fr) auto; }
+.sx-planning .sx-meter b { background: var(--sx-mint); }
+.sx-planning .sx-focus-scenes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sx-planning .sx-training-scenes { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+.sx-planning .sx-training-scenes button {
+  padding: 5px 7px; text-align: left; align-content: start; row-gap: 2px;
+  border-radius: 10px; border-color: var(--sx-soft-line); background: var(--surface-raised);
+}
+.sx-planning .sx-training-scenes button[aria-pressed=true] {
+  border-color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, var(--surface-raised));
+}
+.sx-training-scenes small:empty { display: none; }
+.sx-planning .sx-training-scenes .sx-gain { color: var(--sx-mint); margin-top: auto; }
+.sx-planning .sx-training-next {
+  bottom: -10px; border-top: 1px solid var(--sx-soft-line); padding: 4px 0;
+}
+.sx-plan-empty { display: grid; place-content: center; justify-items: center; gap: 4px; }

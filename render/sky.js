@@ -1,17 +1,27 @@
 // 時間帯（昼・夕・夜）と天候（晴・曇・雨・雪）。会場（venue.js）・画質とは独立。
-// 使い方: createView3D(canvas, { sky: 'night-rain' })（'時間帯-天候' の文字列か { time, weather }）。実行中は view.setSky(...)。
+// 使い方: createView3D(canvas, { sky: 'night-rain-autumn' })（'時間帯-天候-季節' の文字列か { time, weather, season }。季節は省略可）。実行中は view.setSky(...)。
 // 画質は雨・雪の粒の数（細かさ）にだけ効く。晴・昼が従来の見た目。
 export const TIMES = ['day', 'dusk', 'night'];
 export const WEATHERS = ['clear', 'cloudy', 'rain', 'snow'];
+export const SEASONS = ['spring', 'summer', 'autumn', 'winter']; // 季節の色合い（任意。省略 = 変えない）
+export const SEASON_NAMES = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' };
 export const TIME_NAMES = { day: '昼', dusk: '夕方', night: '夜' };
 export const WEATHER_NAMES = { clear: '晴れ', cloudy: '曇り', rain: '雨', snow: '雪' };
 
 export function normSky(d) {
-  let time = 'day', weather = 'clear';
-  if (typeof d === 'string') { const [a, b] = d.split('-'); if (TIMES.includes(a)) time = a; if (WEATHERS.includes(b)) weather = b; else if (WEATHERS.includes(a)) weather = a; }
-  else if (d) { if (TIMES.includes(d.time)) time = d.time; if (WEATHERS.includes(d.weather)) weather = d.weather; }
-  return { time, weather };
+  let time = 'day', weather = 'clear', season = null;
+  if (typeof d === 'string') for (const a of d.split('-')) { if (TIMES.includes(a)) time = a; else if (WEATHERS.includes(a)) weather = a; else if (SEASONS.includes(a)) season = a; }
+  else if (d) { if (TIMES.includes(d.time)) time = d.time; if (WEATHERS.includes(d.weather)) weather = d.weather; if (SEASONS.includes(d.season)) season = d.season; }
+  return { time, weather, season };
 }
+
+// 季節（軽く）: tint=観客席・フェンスなどの色づけ、pitch=芝、ground=外の地面、sky=空へ寄せる色と度合い
+const SEASON = {
+  spring: { tint: [1.02, 1.03, 1.0], pitch: [0.98, 1.06, 0.97], ground: [1.0, 1.03, 0.98], sky: ['#f3d5e0', 0.1] },
+  summer: { tint: [1.04, 1.02, 0.96], pitch: [0.95, 1.08, 0.9], ground: [1.02, 1.02, 0.94], sky: ['#5fb4ff', 0.12] },
+  autumn: { tint: [1.06, 0.96, 0.86], pitch: [1.06, 0.96, 0.8], ground: [1.05, 0.92, 0.8], sky: ['#f0b070', 0.14] },
+  winter: { tint: [0.92, 0.97, 1.06], pitch: [0.98, 0.93, 0.84], ground: [0.95, 0.97, 1.0], sky: ['#a8c0d8', 0.16] },
+};
 
 // 時間帯: top/hor=空の上・地平線の色、hemi*/sun*=光、tint=観客席などの色づけ、pitch/ground=ピッチ・外の地面（夜はナイター照明でピッチだけ明るい）、lum=明るさ
 const TIME = {
@@ -38,8 +48,10 @@ export function buildSky(T, def, ctx) {
   const own = (o) => (owned.push(o), o);
   const mix = (a, b, k) => new T.Color(a).lerp(new T.Color(b), k);
   const grayK = W.gray, lum = S.lum;
-  const top = mix(S.top, new T.Color(GRAY_TOP).multiplyScalar(Math.max(lum, 0.08) * 1.0), grayK);
-  const hor = mix(S.hor, new T.Color(GRAY_HOR).multiplyScalar(Math.max(lum, 0.1) * 1.0), grayK);
+  const SE = def.season ? SEASON[def.season] : null, seK = SE ? SE.sky[1] * Math.max(lum, 0.15) : 0;
+  let top = mix(S.top, new T.Color(GRAY_TOP).multiplyScalar(Math.max(lum, 0.08) * 1.0), grayK);
+  let hor = mix(S.hor, new T.Color(GRAY_HOR).multiplyScalar(Math.max(lum, 0.1) * 1.0), grayK);
+  if (SE) { top = top.lerp(new T.Color(SE.sky[0]).multiplyScalar(Math.max(lum, 0.1)), seK * 0.6); hor = hor.lerp(new T.Color(SE.sky[0]).multiplyScalar(Math.max(lum, 0.1)), seK); }
 
   // 光
   hemi.color.set(S.hs); hemi.groundColor.set(S.hg); hemi.intensity = S.hemi * (def.weather === 'clear' ? 1 : 0.5 + 0.5 * W.li);
@@ -101,7 +113,7 @@ export function buildSky(T, def, ctx) {
 
   let clock = 0;
   // 毎フレーム: 空をカメラへ、雨雪の箱を見ている所へ。dt 秒（実時間）
-  function update(dt, cam, look) {
+  function update(dt, cam, look, wind = null) { // wind = { x, z }（風の速度 m/s。省略 = 従来の傾き）
     dome.position.copy(cam);
     if (!parts) return;
     clock += dt;
@@ -114,8 +126,9 @@ export function buildSky(T, def, ctx) {
       if (y < 0) { y += H; }
       P[i * 3 + 1] = y;
       if (kind === 'rain') {
-        const x = P[i * 3] - 3 * (y / H), z = P[i * 3 + 2], L = 0.9 + 0.5 * V[i];
-        A[i * 6] = x; A[i * 6 + 1] = y; A[i * 6 + 2] = z; A[i * 6 + 3] = x + 0.1 * L; A[i * 6 + 4] = y + L; A[i * 6 + 5] = z;
+        const wx = wind ? wind.x : 0, wz = wind ? wind.z : 0; // 風下へ流れる雨: 高いほど風上側にずれる（風 0 は従来と同じ）
+        const x = P[i * 3] - (3 + 0.45 * wx) * (y / H), z = P[i * 3 + 2] - 0.45 * wz * (y / H), L = 0.9 + 0.5 * V[i];
+        A[i * 6] = x; A[i * 6 + 1] = y; A[i * 6 + 2] = z; A[i * 6 + 3] = x + (0.1 + 0.03 * wx) * L; A[i * 6 + 4] = y + L; A[i * 6 + 5] = z + 0.03 * wz * L;
       } else {
         A[i * 3] = P[i * 3] + Math.sin(clock * 0.9 + V[i] * 40) * 0.7; A[i * 3 + 1] = y; A[i * 3 + 2] = P[i * 3 + 2] + Math.cos(clock * 0.7 + V[i] * 30) * 0.7;
       }
@@ -124,7 +137,7 @@ export function buildSky(T, def, ctx) {
   }
 
   // 会場の色づけ（観客席・フェンス・校舎などは tint、ピッチ・外の地面は別。noTint は触らない）。何度呼んでも元の色から計算する
-  const tn = W.tn, tintC = new T.Color(...S.tint.map((v) => v * tn)), pitchC = new T.Color(...S.pitch.map((v) => v * W.pn)), groundC = new T.Color(...S.ground.map((v) => v * tn));
+  const tn = W.tn, sm = (a, b) => (b ? a.map((v, i) => v * b[i]) : a), tintC = new T.Color(...sm(S.tint, SE?.tint).map((v) => v * tn)), pitchC = new T.Color(...sm(S.pitch, SE?.pitch).map((v) => v * W.pn)), groundC = new T.Color(...sm(S.ground, SE?.ground).map((v) => v * tn));
   function tintVenue(vg) {
     vg.traverse((o) => {
       if (!o.isMesh || o.userData.noTint) return;

@@ -1,3 +1,4 @@
+import {validRegPos} from './regPosition.js';
 import { calendar } from './clock.js';
 import { validMatchInput, validMatchSummary, validExtremeRecap, validateSetup, replayInput, validRules } from './friendly.js';
 import { validateTraining } from './training.js';
@@ -81,6 +82,7 @@ export function checkState(s) {
       if (!object(play.pos) || Object.values(play.pos).some(x => !Number.isInteger(x) || x < 0 || x > 20)) errors.push('位置適性が不正です');
       if(play.mainPosition!==undefined&&!POSITIONS.includes(play.mainPosition)||play.positionExperience!==undefined&&
         (!object(play.positionExperience)||Object.entries(play.positionExperience).some(([pos,ticks])=>!POSITIONS.includes(pos)||!Number.isInteger(ticks)||ticks<0||ticks>=POSITION_TICKS_PER_LEVEL)))errors.push('位置の出場経験が不正です');
+      if(!validRegPos(play.regPos,s.clock.day))errors.push('登録ポジションの記録が不正です');
       const outside=p.status==='graduate'||p.status==='prospect';
       if ((outside ? p.grade!==null||p.school!==null : !Number.isInteger(p.grade)||p.grade<1||p.grade>3) || !Number.isInteger(play.no) || play.no < 1 || !['A', 'B'].includes(play.squad)) errors.push('部員情報が不正です');
       if (!object(play.body) || !Number.isFinite(play.body.h) || !Number.isFinite(play.body.w) || !['left', 'right'].includes(play.body.foot)) errors.push('身体情報が不正です');

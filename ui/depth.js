@@ -3,6 +3,7 @@ import {html,useState,useMemo} from './vendor/preact-htm.js';
 import {squadDepth,DEPTH} from '../sim/depth.js';
 import {abilityValueClass} from './abilityLabels.js';
 import {PlayerLabel} from './playerLabel.js';
+import {RegBadge} from './regBadge.js';
 
 // ピッチ上の位置（左=0〜100、上=0〜100）。横長で、左が自陣ゴール・右が敵陣ゴール（戦術画面の「攻める向き →」と同じ）。
 // 上下は戦術画面のピッチ図と同じ向き（左サイド=LB・LW が上、右サイド=RB・RW が下）。6列は 16% 間隔で、カードの幅（CSS）は 15% 以下
@@ -17,7 +18,7 @@ function Spot({d,selected,onClick}) {
     <b>${d.pos}</b><span class="depth-bar"><i style=${{width:`${width}%`}}/></span><small>${d.stage}</small><small>${d.count}人</small>
   </button>`;
 }
-const Row=({r,note})=>html`<li class=${r.out?'depth-out':''}><span class="depth-who"><${PlayerLabel} player=${r.player} number=${true} grade=${true}/>${r.out?html` <em>離脱中</em>`:null}</span>
+const Row=({r,note})=>html`<li class=${r.out?'depth-out':''}><span class="depth-who"><${PlayerLabel} player=${r.player} number=${true} grade=${true}/> <${RegBadge} player=${r.player}/>${r.out?html` <em>離脱中</em>`:null}</span>
   <span>適性 <b>${r.apt}</b>/20</span><span>能力 <b class=${abilityValueClass(r.ability)}>${r.ability.toFixed(1)}</b></span>${note?html`<small>${note}</small>`:null}</li>`;
 
 export function DepthScreen({state}) {

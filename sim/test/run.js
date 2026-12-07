@@ -223,5 +223,6 @@ await import('./talk.js');
 await import('./talkView.js');
 await import('./nations.js');
 await import('./depth.js');
+await import('./regPosition.js');
 await import('./refreshPwa.js');
 console.log(`PASS ${passed} core groups + friendly/competition/training integration`);

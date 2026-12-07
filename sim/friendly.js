@@ -1,4 +1,5 @@
 import { TRAITS, MAX_TRAITS } from '../data/traits.js';
+import { matchWeather } from './weather.js';
 import { venueOf } from './venue.js';
 import { resolveRoles, roleAptitude, STD_ROLES } from '../data/roles.js';
 import { FORMATIONS } from '../data/formations.js';
@@ -251,6 +252,8 @@ export function saveBaseSetup(state, setup) {
   return next;
 }
 export const TACTIC_PRESET_LIMIT = 3;
+// 自校の試合の天候・風（日付と会場から。試合前の予報も同じ値）
+export const highSchoolWeather = (state, day, venue) => matchWeather({ seed: state.meta.seed, month: calendar(day).month, day, venue });
 export function prepareFriendly(state, setup) {
   validateSetup(state, setup,true);
   const id = `m${state.meta.nextId.m.toString(36)}`;
@@ -283,7 +286,7 @@ export function prepareFriendly(state, setup) {
   }
   const awayKit = schoolKit(null, `practice-${id}`); // ユニフォームの色（見た目だけ）
   return { id, day: state.clock.day, home: state.ownSchool, homeName: state.schools[state.ownSchool].name,
-    awayName: '練習相手（仮）', awayKit: awayKit, venue: venueOf(state, null, 1, state.ownSchool), colors: matchKits([schoolKit(state.schools[state.ownSchool]), awayKit], 0), input: { seed, teams: [home, away], changes: [], rules: { ...RULES.league,injury:true } } };
+    awayName: '練習相手（仮）', awayKit: awayKit, venue: venueOf(state, null, 1, state.ownSchool), colors: matchKits([schoolKit(state.schools[state.ownSchool]), awayKit], 0), input: { seed, teams: [home, away], changes: [], rules: { ...RULES.league,injury:true }, ...highSchoolWeather(state, state.clock.day, venueOf(state, null, 1, state.ownSchool)) } };
 }
 export function completeFriendly(state, session, result) {
   if (session.day !== state.clock.day || session.home !== state.ownSchool || session.id !== `m${state.meta.nextId.m.toString(36)}` || state.matches[session.id]) throw new Error('試合の保存先が変わりました');
@@ -307,12 +310,15 @@ export function matchRecord(result) {
   return { seed: input.seed, engine: result.engine, check: result.check,
     input: { lineups: input.teams.map(({ tactics, ...team }) => team), tactics: input.teams.map(t => t.tactics),
       changes: input.changes.map(({ t, ...action }) => [t, action]), rules: input.rules,
+      ...weatherFields(input),
       ...(input.importance !== undefined ? { importance: input.importance } : {}) }, // 試合の重要度（気質の特性に効く。無いと再生で digest がずれる）
     // JSONは-0を0にする。保存前から揃え、生ログや試合計算には触れない。
     sum: { ev: result.events.map(e => e.map(n=>n===0?0:n)), st: { shots: result.shots, passes: null, possession: null }, pl: [] },
     ...(result.stats ? { stats: result.stats } : {}),
     ...(result.extreme ? { extreme: structuredClone(result.extreme) } : {}) }; // 試合後データ（任意項目。古い記録には無い）
 }
+// 天候・風は任意項目（無い記録は無いまま＝従来と同じ再生）
+const weatherFields = input => ({ ...(input.weather !== undefined ? { weather: input.weather } : {}), ...(input.wind !== undefined ? { wind: [...input.wind] } : {}) });
 export function validRules(rules) {
   return !!rules && (rules.injury===undefined||typeof rules.injury==='boolean') && [...Object.values(RULES),...NATIONAL_RULES].some(r => ['half','et','pk','ko','subs','subTimes'].every(k => r[k] === rules[k]));
 }
@@ -323,7 +329,7 @@ export function replayInput(record) {
   if (!Array.isArray(input?.lineups) || !Array.isArray(input.tactics) || !Array.isArray(input.changes) ||
       input.changes.some(c => !Array.isArray(c) || c.length !== 2 || !c[1] || typeof c[1] !== 'object')) return null;
   return withReplayNumbers({ seed: record.own.seed, teams: input.lineups.map((t, i) => ({ ...t, tactics: input.tactics[i] })),
-    changes: input.changes.map(([t, action]) => ({ ...action, t })), rules: input.rules,
+    changes: input.changes.map(([t, action]) => ({ ...action, t })), rules: input.rules, ...weatherFields(input),
     ...(input.importance !== undefined ? { importance: input.importance } : {}) });
 }
 function withReplayNumbers(input) {
@@ -377,6 +383,8 @@ export function validMatchInput(input,engine=ENGINE_VERSION,checkRules=validRule
         (p.inj===undefined||Number.isFinite(p.inj)&&p.inj>=0&&p.inj<=100) &&
         Array.isArray(p.ab) && p.ab.length === NAB && p.ab.every(a => Number.isFinite(a) && a >= 0 && a <= 20)&&
         (p.traits===undefined||Array.isArray(p.traits)&&p.traits.length<=MAX_TRAITS&&new Set(p.traits).size===p.traits.length&&p.traits.every(id=>TRAIT_IDS.has(id))))) &&
+    (input.weather===undefined||input.weather===0||input.weather===1) &&
+    (input.wind===undefined||Array.isArray(input.wind)&&input.wind.length===2&&input.wind.every(v=>Number.isFinite(v)&&Math.abs(v)<=20)) &&
     checkRules(input.rules) && Array.isArray(input.changes) &&
     input.changes.every(c => Number.isSafeInteger(c.t) && c.t >= 0 && (c.k === 0 || c.k === 1) && validChange(c, input, engine)); // 試合中の変更（交代・指示・配置・入れ替え）
 }

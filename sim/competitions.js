@@ -11,7 +11,7 @@ import { planStaged,arrangeRound } from './stagedCup.js';
 import { hasTiers,assignInitialTiers,blockTeams,tierName } from './leagueTiers.js';
 import { REAL_SCHOOLS } from '../data/real-schools.js';
 import {fmgrBoostOf} from './playerMood.js';
-import { prepareFriendly, matchRecord, baseSetup, saveBaseSetup, slotPositions,engineAbilities,hasStartingEleven } from './friendly.js';
+import { prepareFriendly, highSchoolWeather, matchRecord, baseSetup, saveBaseSetup, slotPositions,engineAbilities,hasStartingEleven } from './friendly.js';
 import {retireSeniors} from './generation.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { recordTrainingMatch } from './training.js';
@@ -300,6 +300,8 @@ export function matchImportance(comp, round) {
   const total = Math.max(1, Math.ceil(Math.log2(Math.max(2, comp?.teams?.length || 2))));
   return +(0.55 + 0.45 * (total > 1 ? Math.min(1, (round - 1) / (total - 1)) : 1)).toFixed(3);
 }
+// 日程の試合の天候（予報も試合も、試合の日と会場から）
+export const fixtureWeather = (state, fixture) => highSchoolWeather(state, fixture.day, venueOf(state, state.comps[fixture.comp], fixture.round, fixture.home));
 export function prepareOfficial(state, setup, fixtureId) {
   const fixture = state.matches[fixtureId];
   if (!fixture || fixture.res || !isOwnMatch(state, fixture) || fixture.day > state.clock.day) throw new Error('今日までの未消化試合を選んでください');
@@ -310,7 +312,8 @@ export function prepareOfficial(state, setup, fixtureId) {
   session.title = state.comps[fixture.comp].name;
   const opp = opponentId(state, fixture); session.awayName = state.schools[opp].name;
   session.awayKit = schoolKit(state.schools[opp], opp); session.colors = matchKits([schoolKit(state.schools[state.ownSchool]), session.awayKit], session.selfAway ? 1 : 0); // ユニフォームの色（見た目だけ）
-  session.venue = venueOf(state, state.comps[fixture.comp], fixture.round, fixture.home); // 会場（見た目だけ）
+  session.venue = venueOf(state, state.comps[fixture.comp], fixture.round, fixture.home); // 会場（見た目と天候の鍵）
+  Object.assign(session.input, fixtureWeather(state, fixture));
   session.input.seed = hash4(state.meta.seed, PURPOSE.match, hashStr(fixture.id), fixture.day);
   session.input.rules = {...structuredClone(fixture.rules),injury:true};
   session.input.importance = matchImportance(state.comps[fixture.comp], fixture.round);

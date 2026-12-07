@@ -1,6 +1,6 @@
 // 卒業生のキャリア（SHO の指示 2026-11-22）。進路は「年代全体（全国の同学年）での能力の順位」で決め、卒業後は毎年度末に追跡する。
 // 段階 lv: 0 大学・社会人 → 1 J3 → 2 J2 → 3 J1 → 4 海外中堅 → 5 海外トップ → 6 世界のトップクラブ（日本代表は別に nt で持つ）。
-// archive.alumni[id] = { grad: {year, score, rank, role, nr}, cur: {age, lv, nt, score, role, year}, log: [[年度, lv, nt, 総合力, 出来事], …], end?: 引退年度 }
+// archive.alumni[id] = { grad: {year, score, rank, role, nr, ab?}, cur: {age, lv, nt, score, role, year}, log: [[年度, lv, nt, 総合力, 出来事], …], end?: 引退年度 }
 import { AB } from '../engine/abil.js';
 import { randomInt, PURPOSE } from './rng.js';
 import { roleScore, roleAbilityKeys, primaryPosition } from './players.js';
@@ -41,7 +41,7 @@ export function startAlumni(state, p, year) {
   const alumni = state.archive.alumni ??= {}, { role, nr, score } = graduateRole(p);
   const football = ['professionalFootball', 'universityFootball', 'communityFootball'].includes(role);
   const lv = role === 'professionalFootball' ? startLv(nr) : 0;
-  alumni[p.id] = { grad: { year, score: r1(score), rank: highSchoolRank(score), role, nr }, cur: { age: 18, lv, nt: 0, score: r1(score), role, year },
+  alumni[p.id] = { grad: { year, score: r1(score), rank: highSchoolRank(score), role, nr, ab: [...p.play.ab] }, cur: { age: 18, lv, nt: 0, score: r1(score), role, year },
     log: [[year, lv, 0, r1(score), role === 'professionalFootball' ? 'pro' : role === 'employment' || role === 'vocational' || role === 'university' ? 'work' : '']] };
   return role;
 }
@@ -118,7 +118,9 @@ export function destinationOf(state, id, year) {
   const pool = POOLS[lv];
   return pool[randomInt(state.meta.seed, PURPOSE.careerStep, id, 2000 + a.log[j][0] * 10 + lv, 0, pool.length - 1)];
 }
+// grad.ab: 卒業時の能力（B69）。記録する前に卒業した人には無い。
+const validGradAb = ab => ab === undefined || Array.isArray(ab) && ab.length === 32 && ab.every(v => Number.isInteger(v) && v >= 10 && v <= 200);
 export function validAlumni(a, s) {
-  return a === undefined || !!a && typeof a === 'object' && Object.entries(a).every(([id, r]) => s.persons[id] && Number.isInteger(r?.grad?.year) && Number.isFinite(r.grad.score) && Array.isArray(r.log) &&
+  return a === undefined || !!a && typeof a === 'object' && Object.entries(a).every(([id, r]) => s.persons[id] && Number.isInteger(r?.grad?.year) && Number.isFinite(r.grad.score) && validGradAb(r.grad.ab) && Array.isArray(r.log) &&
     r.log.every(l => Array.isArray(l) && l.length === 5 && Number.isInteger(l[0]) && Number.isInteger(l[1]) && l[1] >= 0 && l[1] <= 6));
 }

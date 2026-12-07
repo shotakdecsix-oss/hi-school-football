@@ -4,6 +4,28 @@
 .recruit-candidate {display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;text-align:left;margin:5px 0;padding:8px;}
 .recruit-candidate span {font-size:11px;color:var(--t23,#9fb3a6);}
 .recruit-candidate[aria-pressed=true] {border-color:var(--t0,#ffcf33);background:var(--t111,#243b26);}
+.recruit-layout.soft-ui .recruit-candidate { border-color: var(--soft-line); border-radius: 11px; }
+.recruit-layout.soft-ui .recruit-candidate[aria-pressed=true] {
+  border-color: var(--soft-mint);
+  background: color-mix(in srgb, var(--soft-mint) 14%, var(--surface));
+}
+.recruit-layout.soft-ui :is(h2,h3) .line-icon { color: var(--soft-mint); }
+.recruit-layout .recruit-recommendation {
+  padding: 7px 9px;
+  margin-block: 6px;
+  border: 1px solid color-mix(in srgb, var(--soft-lilac) 22%, transparent);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--soft-lilac) 8%, var(--surface));
+}
+.recruit-layout .recruit-recommendation h3 { margin: 0; color: var(--soft-lilac); }
+.recruit-layout .recruit-recommendation .line-icon { color: inherit; }
+.recruit-layout .recruit-recommendation p { margin: 4px 0 0; }
+.recruit-layout .scouting-ranges span {
+  padding: 4px 6px;
+  border: 1px solid var(--soft-line);
+  border-radius: 8px;
+  background: var(--surface-inset);
+}
 .trial-links {font-size:12px;display:flex;flex-wrap:wrap;gap:8px;}
 .trial-links a {display:flex;min-height:44px;align-items:center;color:var(--t0,#ffcf33);}
 

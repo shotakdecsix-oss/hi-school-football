@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {newGame} from '../state.js';
+import {serialize,deserialize} from '../save.js';
+import {checkState} from '../check.js';
+import {SPONSOR,sponsorTierOf,sponsorOf,offerSponsor,answerSponsor} from '../sponsor.js';
+import {calendar} from '../clock.js';
+
+assert.deepEqual([[0,0],[29.9,2],[30,0],[0,3],[69.9,9],[70,0]].map(a=>sponsorTierOf(...a)),[0,0,1,1,1,2]);
+const s=newGame(1),season=calendar(s.clock.day).season;
+assert.equal(s.club.sponsor,undefined,'開始した年度・既存の保存は打診なし');
+assert.throws(()=>answerSponsor(s,true),/打診/);
+offerSponsor(s,season,0);offerSponsor(s,season,9);
+assert.equal(sponsorOf(s).tier,0);
+assert.equal(s.inbox.filter(e=>e.kind==='sponsor').length,1,'同じ年度は1社だけ');
+assert.deepEqual(checkState(deserialize(serialize(s))),[]);
+const yes=answerSponsor(s,true),no=answerSponsor(s,false);
+assert.equal(yes.club.finance.budget,s.club.finance.budget+SPONSOR.amount[0]);
+assert.equal(yes.archive.records[`sponsor:${season}`].amount,SPONSOR.amount[0]);
+assert.equal(no.club.finance.budget,s.club.finance.budget);
+assert.equal(sponsorOf(s).status,'offer','元の状態は不変');
+assert.throws(()=>answerSponsor(yes,true),/打診/,'二重に受け取らない');
+assert.deepEqual(checkState(deserialize(serialize(yes))),[]);
+const bad=structuredClone(s);bad.club.sponsor.tier=3;
+assert.ok(checkState(bad).includes('スポンサーの記録が不正です'));
+offerSponsor(yes,season+1,3);
+assert.deepEqual([yes.club.sponsor.year,yes.club.sponsor.tier,yes.club.sponsor.status],[season+1,1,'offer'],'1年契約');
+console.log('スポンサー: OK');

@@ -24,6 +24,7 @@ import {ACTIONS} from './clubActivities.js';
 import {validTraits,validTraitProgress,validTraitGains} from './traits.js';
 import {validFinance} from './finance.js';
 import {validEquipment} from './equipment.js';
+import {validSponsor,validSponsorNotice} from './sponsor.js';
 import {validVendorVisit} from './vendorVisit.js';
 import {isConversionPosition,validConversion,validConversionInteraction,validConversionUsage,validPositionChanges} from './conversion.js';
 import {TALK,TALK_TOPICS,allowedChoice} from './talk.js';
@@ -58,6 +59,7 @@ export function checkState(s) {
   if (s.ownSchool === null) errors.push('自校がありません');
   if (!validFinance(s)) errors.push('運営の記録が不正です');
   if (!validEquipment(s)) errors.push('装備の記録が不正です');
+  if (!validSponsor(s.club?.sponsor)) errors.push('スポンサーの記録が不正です');
   ref(s.persons, s.manager.person, '監督', true);
   for (const [id, school] of Object.entries(s.schools)) {
     if (!object(school) || school.id !== id || !Array.isArray(school.roster)) { errors.push(`学校${id}が不正です`); continue; }
@@ -201,6 +203,7 @@ export function checkState(s) {
   for (const item of s.inbox) {
     if (!object(item) || !Number.isSafeInteger(item.day) || item.day < 0 || typeof item.need !== 'boolean' || typeof item.done !== 'boolean') errors.push('通知が不正です');
     if(item?.kind==='yearEvent'&&!validYearEvent(item))errors.push('年度のお知らせが不正です');
+    if(item?.kind==='sponsor'&&!validSponsorNotice(item))errors.push('スポンサーのお知らせが不正です');
     if(item?.kind==='vendor'&&!validVendorVisit(item))errors.push('業者のお知らせが不正です');
     if(['generation','retirement'].includes(item?.kind)&&!validGenerationNotice(item,s))errors.push('世代交代の報告が不正です');
     if(item?.kind==='talk'){

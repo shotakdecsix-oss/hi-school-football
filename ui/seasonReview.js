@@ -1,6 +1,7 @@
 import {weeklyTalkLine} from '../sim/talkView.js';
 import {YearEventReport} from './yearEvent.js';
 import {VendorVisitReport} from './vendorVisit.js';
+import {SponsorReport} from './sponsor.js';
 import {competitionTitle} from './competitionTitle.js';
 import {PlayerLabel,LabelHelpLink} from './playerLabel.js';
 import {compEndText} from './compEndPopup.js';
@@ -73,6 +74,7 @@ export function ReportScreen({state,report,busy,onAcknowledge,onAct,onPage,onSuc
   if(!report)return null;
   if(report.kind==='yearEvent')return html`<${YearEventReport} state=${state} report=${report} onAcknowledge=${onAcknowledge} onPage=${onPage||(()=>onAcknowledge(report.id))}/>`;
   if(report.kind==='vendor')return html`<${VendorVisitReport} state=${state} report=${report} onAcknowledge=${onAcknowledge} onPage=${onPage||(()=>onAcknowledge(report.id))}/>`;
+  if(report.kind==='sponsor')return html`<${SponsorReport} state=${state} report=${report} onAcknowledge=${onAcknowledge} onPage=${onPage||(()=>onAcknowledge(report.id))}/>`;
   if(report.kind==='retirement')return html`<${RetirementCeremony} key=${report.id} state=${state} report=${report} busy=${busy} readOnly=${readOnly} onAcknowledge=${onAcknowledge}/>`;
   const targets=onSuccess?successTargets(state,report):[];
   const weekly=report.kind==='growth',monthly=report.kind==='monthly',generation=report.kind==='generation';

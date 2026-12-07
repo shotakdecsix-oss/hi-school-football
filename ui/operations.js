@@ -10,6 +10,7 @@ import {ABILITY_LABELS} from './abilityLabels.js';
 import {welcomeFemaleManager,dismissFemaleManager,femaleManagerCount} from '../sim/captain.js';
 import {FMGR_MAX,fmgrBoost,fmgrBoostOf} from '../sim/playerMood.js';
 import {INCOME} from '../sim/clubIncome.js';
+import {SponsorCard} from './sponsor.js';
 import {ManagerPortrait} from './managerPortrait.js';
 import {LineIcon} from './lineIcon.js';
 
@@ -78,6 +79,7 @@ export function Operations({state,busy,onChange}) {
       <p>${work.after<0?`積立金が ${-work.after}万円不足しています。`:`支払い後の積立金 ${work.after}万円`}</p>
     `:html`<p>グラウンドは最高段階です。</p>`}
     </div></div></section>
+    <${SponsorCard} state=${state} busy=${busy} onChange=${onChange}/>
     <${EquipmentCard} state=${state} busy=${busy} onChange=${onChange}/>
     <${ManagerCard} state=${state} busy=${busy} onChange=${onChange}/>
   </section>`;

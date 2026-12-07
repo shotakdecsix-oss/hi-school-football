@@ -36,10 +36,11 @@ export const BALL_EV = { NONE: 0, GOAL_PX: 1, GOAL_NX: 2, OUT_PX: 3, OUT_NX: 4, 
 const DEAD_BX = 5, DEAD_BY = 3;
 // post が 1 のとき、ゴールの枠（ポスト・バー）に当たって跳ね返る（v55）。hits（Int32Array(2) 任意）には当たった数を足す [0]=ポスト [1]=バー（計測用。状態ではない）
 // kr（E3-e）: 転がり抵抗の係数。省略は K_ROLL（晴れ）。雨の試合は m.kr（geom.js K_WET_ROLL）
-export function stepBall(F, o, h, dead = false, post = false, hits = null, kr = K_ROLL) {
+// wd（E3-f）: 風 [wx, wy]（m/s。Float64Array(2)）。空気抵抗は「球の速度 − 風」で計算する。null は無風（従来と同じ。0 の風も同じ値）。風は水平のみ・空中のみ（転がる球は受けない）
+export function stepBall(F, o, h, dead = false, post = false, hits = null, kr = K_ROLL, wd = null) {
   let x = F[o], y = F[o + 1], z = F[o + 2], vx = F[o + 3], vy = F[o + 4], vz = F[o + 5];
   let ws = F[o + 8] || 0, wt = F[o + 9] || 0; // 回転（短い作業用の配列では 0）
-  const dt = h / SUB;
+  const dt = h / SUB, wx = wd ? wd[0] : 0, wy = wd ? wd[1] : 0;
   let ev = BALL_EV.NONE;
   for (let s = 0; s < SUB; s++) {
     const x0 = x, y0 = y, z0 = z;
@@ -50,9 +51,10 @@ export function stepBall(F, o, h, dead = false, post = false, hits = null, kr = 
       if (vx * vx + vy * vy < 0.0004) { vx = 0; vy = 0; }
     } else {
       // 空中
-      const k = C_AIR * Math.sqrt(vx * vx + vy * vy + vz * vz);
-      vx -= k * vx * dt;
-      vy -= k * vy * dt;
+      const rx = vx - wx, ry = vy - wy;
+      const k = C_AIR * Math.sqrt(rx * rx + ry * ry + vz * vz);
+      vx -= k * rx * dt;
+      vy -= k * ry * dt;
       vz -= (G + k * vz) * dt;
       if (ws !== 0 || wt !== 0) { // マグヌス: a = K_MG·(ws·(−vy, vx, 0) + wt·(vx·vz, vy·vz, −vh²)/vh)
         const vh2 = vx * vx + vy * vy, vh = Math.sqrt(vh2);

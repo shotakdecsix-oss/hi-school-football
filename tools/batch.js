@@ -46,6 +46,7 @@ const mkInput = (seed) => {
   }
   if (zonesOff) inp.zones = 0;
   if (process.env.WEATHER) inp.weather = +process.env.WEATHER; // E3-e: WEATHER=1 で雨
+  if (process.env.WIND) inp.wind = process.env.WIND.split(',').map(Number); // E3-f: WIND=x,y（m/s）
   return inp;
 };
 

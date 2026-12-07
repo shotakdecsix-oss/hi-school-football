@@ -24,6 +24,7 @@ import { rating, choiceOutcome } from './rating.js';
 import { injured } from '../injuries.js';
 import { matchInjuries } from '../matchEvents.js';
 import { ntWeek } from './nt.js';
+import { successWeather } from './weather.js';
 import { prepareNtMatch } from './ntMatch.js';
 
 const MIN = 60 * HZ;
@@ -80,7 +81,9 @@ export function prepareMatch(state, { instr, cup, nt, game } = {}) {
     request: { match: matchRequest(state), season: state.manager.seasonRequest },
     markSlot: heroInstr?.mark ?? centralSlot(opponentLineup.starters),
     lineups: [lineup, opponentLineup], rosters: structuredClone([own, other]),
-    input: matchInput(seed, inputTeam(lineup, state.manager.style, heroInstr), inputTeam(opponentLineup, opponentStyle), tie ? cupRules(tie.cup) : undefined) };
+    // 天候は公式戦（リーグ・カップ）だけ。カップは週の3日目、リーグは試合日
+    input: { ...matchInput(seed, inputTeam(lineup, state.manager.style, heroInstr), inputTeam(opponentLineup, opponentStyle), tie ? cupRules(tie.cup) : undefined),
+      ...successWeather(state, tie ? state.clock.day + 2 : day, state.league.clubs[fixture.home].name) } };
 }
 // 主人公の決定的場面で止まる上限（B29）。フル出場で CHOICE.max、途中出場は残り時間に比例（from: 入った tick）
 export const choiceMax = (from) => Math.round(CHOICE.max * Math.max(0, Math.min(1, (90 - from / MIN) / 90)));

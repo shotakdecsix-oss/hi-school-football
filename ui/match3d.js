@@ -5,6 +5,7 @@ import { sampleFrames } from '../render/motion.js';
 import { hashStr } from '../engine/core/rng.js';
 import { EVENT } from '../sim/matchSession.js';
 import { matchSky } from '../sim/matchSky.js';
+import { skyForMatch, viewWind } from '../sim/weather.js';
 import { TIME_NAMES, WEATHER_NAMES } from '../render/sky.js';
 
 import {usePreference} from './preferences.js';
@@ -74,7 +75,7 @@ function lineups(input, players, persons, events) {
 
 // frame = 試合画面が受け取った最新のコマ。trail = その手前までの途中のコマ（早送りでもなめらかに見せる）。
 // 届いたコマを、次の返事が来るまでの時間（実測の平均）をかけて順に再生する。
-export function Pitch3D({ frame, trail, events, cues, colors, venue, matchDay, matchId, players, input, persons, onReplay, onBlankTap, attack, attackArrow, hero, transient = false, defaultCam, followTarget = -1 }) {
+export function Pitch3D({ frame, trail, events, cues, colors, venue, matchDay, matchId, players, input, persons, onReplay, onBlankTap, attack, attackArrow, hero, transient = false, defaultCam, followTarget = -1, skySeason }) {
   const box = useRef(null), api = useRef(null);
   const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
   const [cam, setCam] = usePreference(defaultCam?'success.cam':'match.cam','tv',{persist:!transient,legacy:defaultCam?undefined:'fb3d:cam',valid:v=>['auto','tv','high','low','goal','diag','full','coach','player','chase'].includes(v)}), [q, setQ] = usePreference('match.q',1,{persist:!transient,legacy:'fb3d:q',parse:Number,valid:v=>Number.isInteger(v)&&v>=0&&v<=2});
@@ -95,7 +96,8 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, matchDay, m
   }
   const kits = useRef(colors);
   kits.current = colors;
-  const sky = useMemo(() => matchSky(matchDay, venue ?? 'turf', matchId), [matchDay, venue, matchId]);
+  const weather = input?.weather, windX = input?.wind?.[0] ?? 0, windY = input?.wind?.[1] ?? 0; // 試合の入力と同じ天候・風を見せる
+  const sky = useMemo(() => skyForMatch(matchSky(matchDay, venue ?? 'turf', matchId), weather, skySeason), [matchDay, venue, matchId, weather, skySeason]);
   const skyRef = useRef(sky);
   skyRef.current = sky;
   const [opts, setOpts] = useState(null), [err, setErr] = useState(''), [sel, setSel] = useState(-1), [hint, setHint] = useState(true);
@@ -128,6 +130,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, matchDay, m
   useEffect(() => { api.current?.setHero(hero ?? -1); }, [hero, opts]); // 目印を付ける選手（指定が無ければ出さない）
   useEffect(() => { if (venue) api.current?.setVenue(venue); }, [venue, opts]); // 会場（設備・大会で決まる。無ければ既定の芝）
   useEffect(() => { api.current?.setSky(sky); }, [sky, opts]);
+  useEffect(() => { api.current?.setWind(...viewWind([windX, windY])); }, [windX, windY, opts]);
   useEffect(() => { if (colors) api.current?.setKits(colors); }, [colors, opts]); // ユニフォームの色（学校ごと）
   useEffect(() => {
     const r = feed.current, now = performance.now();
@@ -220,7 +223,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, matchDay, m
       <label>選手名<select aria-label="選手名" value=${nm} onChange=${e => { const v = e.currentTarget.value; setNm(v); }}><option value="near">ボール周辺</option><option value="all">全員</option><option value="own">自校のみ</option><option value="holder">保持者のみ（下部表示）</option><option value="none">なし</option></select></label>
       <label>吹き出し<select aria-label="吹き出し" value=${bl} onChange=${e => { const v = e.currentTarget.value; setBl(v); }}><option value="all">すべて</option><option value="few">少なめ（見せ場だけ）</option><option value="none">なし</option></select></label>
       <label>汗（消耗）<select aria-label="汗" value=${sw} onChange=${e => { const v = e.currentTarget.value; setSw(v); }}><option value="on">あり</option><option value="off">なし</option></select></label>
-      ${sky ? html`<small>開始 ${Math.floor(sky.minute / 60)}:${String(sky.minute % 60).padStart(2, '0')} · ${sky.season}・${TIME_NAMES[sky.time]}・${WEATHER_NAMES[sky.weather]}</small>` : null}
+      ${sky?.minute !== undefined ? html`<small>開始 ${Math.floor(sky.minute / 60)}:${String(sky.minute % 60).padStart(2, '0')} · ${sky.season}・${TIME_NAMES[sky.time]}・${WEATHER_NAMES[sky.weather]}</small>` : null}
       <label>画質<select aria-label="画質" value=${q} onChange=${e => { const v = +e.currentTarget.value; setQ(v); }}>${opts.quals.map((n, i) => html`<option value=${i}>${n}</option>`)}</select></label>
       <label>描画上限<select aria-label="描画上限" value=${fps} onChange=${e => setFps(+e.currentTarget.value)}><option value="30">30 fps</option><option value="60">60 fps</option></select></label>
       <button onClick=${() => setPanel(false)}>閉じる</button></div>` : null}

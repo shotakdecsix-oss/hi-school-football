@@ -14,6 +14,8 @@ import { attackSign, attackSvg } from '../render/attackdir.js';
 import { schoolKit, matchKits } from '../data/kits.js';
 import { pitchSvg, VIEWBOX } from '../render/view2d.js';
 import { Pitch3D } from './match3d.js';
+import { WeatherForecast } from './weatherForecast.js';
+import { successSeason } from '../sim/success/weather.js';
 import { LiveStats, MatchStatsDialog } from './matchStats.js';
 import { HeroLive } from './successLive.js';
 import { usePreference } from './preferences.js';
@@ -50,6 +52,7 @@ export function PreMatch({ state, prepared, main, cup, onInstr, onPlay, onBack, 
         html`<p class=${`sx-status sx-${prepared.status}`}>監督の発表：<strong>${STATUS_NAMES[prepared.status]}</strong></p>`}
       ${prepared.ntGame !== undefined ? html`<p class="muted">90分・同点は引き分けの親善試合です。クラブの試合には出ません（この週のクラブの試合は簡易の結果）。出場・得点・採点は代表の記録に入り、監督の評価は増えるだけです。</p>` : null}
       ${cup ? html`<p class="muted">この週のカップ戦：${cup.prepared.cup.name} ${cup.result.score[0]} - ${cup.result.score[1]}${cup.result.pk ? `（PK ${cup.result.pk[0]}-${cup.result.pk[1]}）` : ''} vs ${cup.prepared.opponent}・出場 ${Math.round(cup.result.hero.min)}分</p>` : null}
+      ${prepared.simple ? null : html`<${WeatherForecast} weather=${prepared.input}/>`}
       <p class="muted">練習後の疲労 ${cond.fatigue} ・ 意識 ${prepared.focus ? SCENES[prepared.focus.scene].name : 'なし'}</p>
       ${plays ? html`<${Instructions} prepared=${prepared} onInstr=${onInstr}/>` : html`<p>今節は出番がありません。${prepared.simple ? '結果だけ確認します（簡易の結果）。' : '結果だけ確認します。'}</p>`}
       <${Requests} match=${prepared.request.match} season=${prepared.request.season}/>
@@ -257,7 +260,7 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
   return html`<div class=${`match-screen sx-match${max ? ' pitch-max' : ''}${max && side ? ' side-open' : ''}${panel === 'スタッツ' ? ' stats-open' : ''}${max && bare ? ' bare' : ''}`}>
     <${GoalOverlay} goal=${goals[0]}/>
     <header class="match-score"><span class="match-title" title=${title}>${title}</span><${NamedScore} names=${names} score=${f.score} colors=${colors}/><span class="match-clock">${clock}</span>${badge}${speedSelect}</header>
-    <section class="match-pitch">${mode3d ? html`<${Pitch3D} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${colors} players=${shown.players} input=${shown.input} persons=${persons} onReplay=${onReplay} onBlankTap=${blankTap} attack=${bare ? 'off' : atk} attackArrow=${atkArrow} hero=${heroAt} defaultCam="chase" followTarget=${heroAt}/>` :
+    <section class="match-pitch">${mode3d ? html`<${Pitch3D} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${colors} players=${shown.players} input=${shown.input} persons=${persons} onReplay=${onReplay} onBlankTap=${blankTap} attack=${bare ? 'off' : atk} attackArrow=${atkArrow} hero=${heroAt} skySeason=${successSeason(prepared.season, prepared.day)} defaultCam="chase" followTarget=${heroAt}/>` :
         html`<svg onClick=${blankTap} viewBox=${VIEWBOX} role="img" aria-label="試合の2Dピッチ" preserveAspectRatio="xMidYMid meet"><g dangerouslySetInnerHTML=${{ __html: two }}/></svg>`}
       <${AttackBadge} ex=${atkEx} on=${atk} onToggle=${() => setAtk(atk === 'on' ? 'off' : 'on')} arrowRef=${atkArrow} mode3d=${mode3d} color=${color}/>
       <${PitchButtons} mode3d=${mode3d} onMode=${() => setMode3d(!mode3d)} max=${max} onMax=${() => toggleMax(!max)}/>

@@ -9,8 +9,8 @@ async function collect(dir,recursive=false) {
     else if(e.isFile()&&/\.(js|css|png)$/.test(name))assets.push(name);
   }
 }
-assets.push('render/downPose.js','render/gkdive.js','render/attackdir.js','render/ballview.js','render/airplay.js','render/heromark.js');
-await collect('ui',true);await collect('sim');await collect('sim/success');await collect('engine',true);await collect('data');
+assets.push('render/downPose.js','render/gkdive.js','render/attackdir.js','render/ballview.js','render/airplay.js','render/heromark.js','render/weatherfx.js','render/ballspin.js','render/pkview.js','render/restartview.js');
+await collect('ui',true);await collect('sim');await collect('sim/success');await collect('sim/national');await collect('engine',true);await collect('data');
 assets.sort();const hash=createHash('sha256');
 for(const path of assets){
   const data=await readFile(new URL(path,root));

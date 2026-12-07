@@ -195,6 +195,28 @@ await test('E3-e 天候: 雨は転がりが伸びる・晴れ/省略は従来と
   assert.throws(() => createMatch({ ...base, weather: 'rain' }), /weather/);
 });
 
+await test('E3-f 風: 風なし/0 の風は従来と同じ・向かい風で強く蹴る・横風の流れを補正して着地を合わせる・保存/復元・不正な入力は例外', async () => {
+  const { lobPlan } = await import('../engine/geom.js');
+  const land = (D, wa, wc) => { // 蹴る向きを x、左を y として、lobPlan の蹴りを stepBall（風つき）で飛ばした着地点
+    const p = lobPlan(D, wa, wc), B = new Float64Array(10), w = new Float64Array([wa, wc]), c = Math.cos(p.psi), s = Math.sin(p.psi);
+    B[2] = BALL_R; B[3] = p.vh * c; B[4] = p.vh * s; B[5] = p.vz;
+    for (let n = 0; n < 400; n++) { const pv = B[5]; stepBall(B, 0, 0.05, false, false, null, undefined, w); if (pv < 0 && B[5] > 0) break; } // 最初の弾みで着地とする
+    return { x: B[0], y: B[1], vh: p.vh };
+  };
+  const calm = land(30, 0, 0), head = land(30, -6, 0), tail = land(30, 6, 0), cross = land(30, 0, 6);
+  assert.ok(head.vh > calm.vh && tail.vh < calm.vh, '向かい風は強く・追い風は弱く蹴る');
+  for (const r of [head, tail, cross]) assert.ok(Math.abs(r.x - calm.x) < 1.2 && Math.abs(r.y) < 1, '風を見込んだ蹴りは狙いの近くに着く ' + r.x.toFixed(2) + ',' + r.y.toFixed(2));
+  const base = sampleInput(5, {});
+  const a = createMatch(base), z = createMatch({ ...base, wind: [0, 0] }), w = createMatch({ ...base, wind: [6, -3] });
+  assert.equal(a.wd, null); assert.equal(z.wd, null); assert.ok(w.wd && w.wdD);
+  run(a, 1500); run(z, 1500); run(w, 1500);
+  assert.equal(digestMatch(a), digestMatch(z), 'wind: [0,0] は省略と同じ試合');
+  assert.notEqual(digestMatch(a), digestMatch(w), '風は試合が変わる');
+  const snap = snapshot(w); run(w, 2200); const d1 = digestMatch(w); restore(w, snap); run(w, 2200);
+  assert.equal(digestMatch(w), d1, '風の試合も保存/復元で同じ');
+  for (const bad of [[1], 'x', [1, NaN], [30, 0], [0, 'a'], 5]) assert.throws(() => createMatch({ ...base, wind: bad }), /wind/);
+});
+
 await test('ball: 転がり・バウンド・ゴール判定', () => {
   const F = new Float64Array(8);
   F[0] = -45; F[2] = 0.11; F[3] = 20;

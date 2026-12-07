@@ -1,4 +1,5 @@
 import {SchedulePanel} from './schedule.js';
+import {LineIcon} from './lineIcon.js';
 import {competitionTitle} from './competitionTitle.js';
 import {nextOfficial,shortComp,schoolDisplayName} from '../sim/coach.js';
 import {DEPLOY_TIME} from './deployInfo.js';
@@ -390,7 +391,7 @@ function App() {
     <input ref=${fileInput} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${importFile} />
     ${watchingWorld ? html`<${MatchScreen} key=${match.session.id} session=${match.session} spectator=${true} onClose=${closeWorldMatch}/>` : match ? html`<${MatchScreen} ratings=${squadRatings(ownPlayers(game))} session=${match.session} record=${match.record} persons=${game.persons} stats=${match.stats} onFinish=${finishMatch} onClose=${closeMatch} onLive=${saveLive} />` : !game ? html`
       <main class=${TRIAL?'title-screen':'title-screen title-modes'}><button class="title-settings" onClick=${()=>settings.current.showModal()}>設定</button>
-        <section class=${TRIAL?'':'title-mode'} aria-label="高校監督"><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>${TRIAL?'高校サッカー監督':'高校監督'}</h1><p>${TRIAL?'動作確認専用・通常のセーブとは別保存です。':'春から始まる、監督の一年。'}</p><p class="muted">神奈川<br />${TRIAL?TRIAL==='recruiting'?'10月1日から視察・勧誘を試します。':'3月31日から年度更新を試します。':'2026年4月1日から'}</p><p class="muted">${TRIAL?'過去の試合結果は確認用です。':'実在校が登場します。戦力はゲーム内の設定です。'}</p>${(TRIAL||DEBUG)?html`<div class="trial-links">${TRIAL?html`<a href="./game.html">通常のゲームへ戻る</a>`:html`<a href="./game.html?debug=1&trial=recruiting">10月の勧誘をすぐ試す</a><a href="./game.html?debug=1&trial=year-end">年度末をすぐ試す</a>`}</div>`:null}${TRIAL?null:titleActions}</section>
+        <section class=${TRIAL?'':'title-mode coach-title-mode soft-ui'} aria-label="高校監督"><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>${TRIAL?'高校サッカー監督':'高校監督'}</h1><p>${TRIAL?'動作確認専用・通常のセーブとは別保存です。':'春から始まる、監督の一年。'}</p><p class="muted">神奈川<br />${TRIAL?TRIAL==='recruiting'?'10月1日から視察・勧誘を試します。':'3月31日から年度更新を試します。':'2026年4月1日から'}</p><p class="muted">${TRIAL?'過去の試合結果は確認用です。':'実在校が登場します。戦力はゲーム内の設定です。'}</p>${(TRIAL||DEBUG)?html`<div class="trial-links">${TRIAL?html`<a href="./game.html">通常のゲームへ戻る</a>`:html`<a href="./game.html?debug=1&trial=recruiting">10月の勧誘をすぐ試す</a><a href="./game.html?debug=1&trial=year-end">年度末をすぐ試す</a>`}</div>`:null}${TRIAL?null:titleActions}</section>
         ${TRIAL?titleActions:html`<section class="title-mode" aria-label="専属コーチ（サクセス）"><div class="eyebrow">SUCCESS MODE</div><h2>専属コーチ（サクセス）</h2><p>高卒でプロに入った選手を、専属コーチとして1シーズン支えます。</p><p class="muted">横向きで遊びます。</p><div class="title-actions"><a class="title-link" href="./success.html">サクセスへ</a></div></section>`}
         ${!TRIAL?html`
           <button class="world-match-open" disabled=${busy} aria-haspopup="dialog" onClick=${()=>worldPicker.current.showModal()}>世界最高峰の試合を観戦</button>
@@ -415,7 +416,7 @@ function App() {
     ${talkNotice?html`<${TalkPopup} key=${talkNotice.id} state=${game} notice=${talkNotice} result=${talkResult} busy=${busy} error=${error} onChoose=${answerTalk} onLater=${laterTalkNow} onClose=${closeTalkResult}/>`:null}
     ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} restCount=${animation.restCount} nextOfficial=${nextOfficialLabel} state=${game} changes=${animation.changes} onDismiss=${animation.dismiss}/>`:null}
     ${summaryId&&game?.matches[summaryId]?.res?html`<${MatchSummary} state=${game} record=${game.matches[summaryId]} colors=${game.matches[summaryId].own?replayColors(game,game.matches[summaryId]):null} onClose=${()=>setSummaryId(null)}/>`:null}
-    <dialog ref=${settings} aria-label="設定"><div class="dialog-heading"><h2>設定</h2><button onClick=${()=>settings.current.close()}>閉じる</button></div>
+    <dialog ref=${settings} class="coach-settings soft-ui" aria-label="設定"><div class="dialog-heading"><h2><${LineIcon} name="instr"/> 設定</h2><button onClick=${()=>settings.current.close()}>閉じる</button></div>
       ${game?html`<p>${slotLabel(flow.active.id)}に自動保存 · プレイ時間 ${playTimeLabel(game.meta.playSec)}</p><div class="actions"><button disabled=${busy} onClick=${()=>saves()}>セーブスロット</button><button disabled=${busy} onClick=${title}>タイトルへ戻る</button></div>`:null}
       <${PwaStatus} busy=${busy} playing=${!!match} onSave=${()=>perform(async()=>{if(current.current)await save(current.current);})}/>
       <label class="muted"><input type="checkbox" checked=${kitTheme} onChange=${e=>setKitTheme(e.target.checked)}/> 画面の色を校のユニフォーム色に合わせる</label>
@@ -426,8 +427,8 @@ function App() {
       <small class="muted">配信版の更新：${DEPLOY_TIME}</small>
       ${DEBUG&&game?html`<section class="debug"><h3>開発用</h3><p>保存：${saveMs?.toFixed(1)||'未計測'} ms</p><button disabled=${busy} onClick=${()=>setMessage(checkState(game).join('、')||'整合性チェック：問題なし')}>整合性チェック</button><button disabled=${busy} onClick=${()=>advance(true)}>強制進行</button><p>${message}</p></section>`:null}
     </dialog>
-    <dialog ref=${dialog} aria-label="セーブスロット">
-      <div class="dialog-heading"><h2>${{new:'新しく始める',load:'セーブスロット',import:'セーブファイルを取り込む'}[saveMode]}</h2><button onClick=${()=>dialog.current.close()}>閉じる</button></div>
+    <dialog ref=${dialog} class="coach-saves soft-ui" aria-label="セーブスロット">
+      <div class="dialog-heading"><h2><${LineIcon} name="report"/> ${{new:'新しく始める',load:'セーブスロット',import:'セーブファイルを取り込む'}[saveMode]}</h2><button onClick=${()=>dialog.current.close()}>閉じる</button></div>
       ${slots?html`<${GameSlots} key=${saveDialogVersion} entries=${slots} mode=${saveMode} active=${flow.active?.id} busy=${busy} trial=${TRIAL} onChoose=${selectSlot} onRemove=${removeSlot}/>`:null}
       ${saveMode==='load'?html`<div class="actions"><button disabled=${busy||!game} onClick=${download}>ファイルへ書き出す</button><button disabled=${busy} onClick=${downloadAll}>全スロットを書き出す</button><button disabled=${busy} onClick=${()=>fileInput.current.click()}>ファイルを読み込む</button></div>`:null}
       <p role="status" class=${error?'error':'notice'}>${error||message||(!slots?'保存データを確認中…':saveMode==='load'&&!slots.length?'保存データがありません。':'')}</p>

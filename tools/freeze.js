@@ -8,7 +8,7 @@ const n = +process.argv[2] || 40, seed0 = +process.argv[3] || 1;
 const OPTS = [{ home: '4-4-2', away: '4-4-2', abilHome: 10, abilAway: 10 }, { home: '4-4-2', away: '4-3-3', abilHome: 11, abilAway: 9 }, { home: '4-4-2', away: '4-4-2', abilHome: 10, abilAway: 10, homeTac: { line: 1, pressZone: 1, pressPower: 1, onLose: 1 } }];
 let worst = 0, bad = 0;
 for (let s = 0; s < n; s++) {
-  const m = createMatch(((i) => { if (process.env.WEATHER) i.weather = +process.env.WEATHER; return i; })(sampleInput(seed0 + s, OPTS[s % 3]))); const { F, N } = m;
+  const m = createMatch(((i) => { if (process.env.WEATHER) i.weather = +process.env.WEATHER; if (process.env.WIND) i.wind = process.env.WIND.split(',').map(Number); return i; })(sampleInput(seed0 + s, OPTS[s % 3]))); const { F, N } = m;
   let run = 0, mx = 0;
   while (stepMatch(m)) {
     const still = F[F_B + 3] * F[F_B + 3] + F[F_B + 4] * F[F_B + 4] < 0.01 && N[I.OWN] < 0 && N[I.SETP] === 0 && F[F_B + 2] < 0.4;

@@ -4,8 +4,9 @@ import {squadDepth,DEPTH} from '../sim/depth.js';
 import {abilityValueClass} from './abilityLabels.js';
 import {PlayerLabel} from './playerLabel.js';
 
-// ピッチ上の位置（左=0〜100、上=0〜100。上が敵陣）。ポジション名はゲームの適性の定義（POSITIONS）のまま
-const SPOTS={FW:[50,11],LW:[15,25],RW:[85,25],AM:[50,33],CM:[50,48],DM:[50,62],LB:[13,70],CB:[50,77],RB:[87,70],GK:[50,92]};
+// ピッチ上の位置（左=0〜100、上=0〜100）。横長で、左が自陣ゴール・右が敵陣ゴール（戦術画面の「攻める向き →」と同じ）。
+// 上下は戦術画面のピッチ図と同じ向き（左サイド=LB・LW が上、右サイド=RB・RW が下）。6列は 16% 間隔で、カードの幅（CSS）は 15% 以下
+export const SPOTS={GK:[8,50],CB:[25,50],LB:[25,14],RB:[25,86],DM:[42,50],CM:[58,50],AM:[75,50],LW:[75,14],RW:[75,86],FW:[92,50]};
 const NAMES={GK:'ゴールキーパー',CB:'センターバック',LB:'左サイドバック',RB:'右サイドバック',DM:'守備的MF',CM:'中盤',AM:'攻撃的MF',LW:'左ウイング',RW:'右ウイング',FW:'FW'};
 const STAGE_CLASS={なし:'none',薄い:'thin',ふつう:'mid',厚い:'thick'};
 
@@ -13,7 +14,7 @@ function Spot({d,selected,onClick}) {
   const [x,y]=SPOTS[d.pos],width=Math.min(100,Math.max(4,d.score/20*100*1.6));
   return html`<button class=${`depth-spot depth-${STAGE_CLASS[d.stage]}`} style=${{left:`${x}%`,top:`${y}%`}} aria-pressed=${selected} onClick=${onClick}
     aria-label=${`${NAMES[d.pos]} ${d.stage} 適任${d.count}人 厚さ${d.score.toFixed(1)}`}>
-    <b>${d.pos}</b><span class="depth-bar"><i style=${{width:`${width}%`}}/></span><small>${d.stage} · ${d.count}人</small>
+    <b>${d.pos}</b><span class="depth-bar"><i style=${{width:`${width}%`}}/></span><small>${d.stage}</small><small>${d.count}人</small>
   </button>`;
 }
 const Row=({r,note})=>html`<li class=${r.out?'depth-out':''}><span class="depth-who"><${PlayerLabel} player=${r.player} number=${true} grade=${true}/>${r.out?html` <em>離脱中</em>`:null}</span>
@@ -26,7 +27,7 @@ export function DepthScreen({state}) {
   return html`<section class="depth-screen">
     <p class="depth-lead">各ポジションの選手層（適性${DEPTH.APT_OK}以上の選手の能力と人数から算出）。タップで選手一覧。</p>
     <div class="depth-pitch" role="group" aria-label="ポジション別の選手層">
-      <div class="pitch-markings"></div>
+      <div class="pitch-markings"></div><span class="attack-direction">攻める向き →</span>
       ${Object.values(depth).map(x=>html`<${Spot} key=${x.pos} d=${x} selected=${x.pos===pos} onClick=${()=>setPos(x.pos)}/>`)}
     </div>
     <div class="depth-detail">

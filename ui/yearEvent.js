@@ -5,6 +5,7 @@ import {careerLabel} from '../sim/generation.js';
 import {YEAR_EVENT_TITLE,intakeResult,nextYearOutlook,captainOutlook,careerOutlook} from '../sim/yearEvents.js';
 import {conversionPositionLabel} from './conversion.js';
 import {dateLabel} from '../sim/clock.js';
+import {LineIcon} from './lineIcon.js';
 
 const P=pos=>conversionPositionLabel(pos);
 function Result({state,onPage}) {
@@ -36,8 +37,8 @@ function Review({state,onPage}) {
 }
 export function YearEventReport({state,report,onAcknowledge,onPage}) {
   const e=report.params.event,Body={result:Result,captain:Captain,career:Career,review:Review}[e];
-  return html`<section class="period-report coach-report year-event" aria-label=${YEAR_EVENT_TITLE[e]}>
-    <header><h2>${YEAR_EVENT_TITLE[e]}</h2><small>${dateLabel(report.day)}</small></header>
+  return html`<section class="period-report coach-report year-event soft-ui" aria-label=${YEAR_EVENT_TITLE[e]}>
+    <header><h2><${LineIcon} name="week"/> ${YEAR_EVENT_TITLE[e]}</h2><small>${dateLabel(report.day)}</small></header>
     <${Body} state=${state} onPage=${onPage}/>
     <footer><button onClick=${()=>onAcknowledge(report.id)}>ニュースへ戻る</button></footer></section>`;
 }

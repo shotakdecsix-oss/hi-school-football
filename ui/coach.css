@@ -734,3 +734,124 @@ button,select {font-size:var(--font-caption);}
 .operations .equip-actions button { max-width: 100%; overflow-wrap: anywhere; }
 .operations .manager-portraits { grid-template-columns: repeat(3, minmax(0, 108px)); }
 .operations .manager-portrait { border-color: var(--soft-line); }
+
+/* 選手一覧の列と詳細タブの横スクロールを保つ。 */
+.squad-screen .squad-filters { flex-wrap: wrap; column-gap: 12px; row-gap: 5px; }
+.squad-screen .squad-table-head { border-radius: 9px 9px 0 0; }
+.squad-screen .squad-table > button {
+  border-color: var(--soft-line);
+  border-radius: 11px;
+  background: var(--surface-raised);
+}
+.squad-screen .squad-table > button:hover { background: var(--surface-hover); }
+.squad-screen .squad-table .face {
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--soft-mint) 10%, var(--surface));
+}
+.player-focus > header.soft-card { align-items: start; margin-bottom: 5px; }
+.player-profile-actions { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.squad-screen .screen-tabs .detail-tabs button { padding-inline: 8px; }
+.squad-screen .detail-tabs .line-icon { width: 14px; height: 14px; }
+.player-focus > header .face, .soft-ui .person-profile .face {
+  align-self: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--soft-lilac) 12%, var(--surface));
+}
+.player-focus .stat-tiles article {
+  border: 1px solid var(--soft-line);
+  border-radius: 12px;
+}
+.player-focus .stat-tiles strong { color: var(--soft-mint); }
+
+.soft-ui .goal-options h2 .line-icon, .soft-ui .goal-progress h2 .line-icon { color: var(--soft-mint); }
+.soft-ui .story-goal h3 { color: var(--soft-lilac); }
+.soft-ui .goal-options article { border-color: var(--soft-line); border-radius: var(--soft-radius); }
+.soft-ui .goal-progress article.soft-card { border-radius: var(--soft-radius); }
+.soft-ui .alumni-card-grid > button { border-color: var(--soft-line); border-radius: 12px; }
+.soft-ui .compact-fixture.soft-card { border-color: var(--soft-line); border-radius: 12px; }
+.soft-ui .kit-color-group { padding: 5px; border-radius: 9px; background: var(--surface-inset); }
+.soft-ui :is(.kit-preview, .kit-parts) button[aria-pressed=true] {
+  color: var(--soft-mint);
+  border-color: var(--soft-mint);
+  background: color-mix(in srgb, var(--soft-mint) 12%, var(--surface));
+}
+
+@media (max-width: 520px) {
+  .soft-ui .goal-options > div, .soft-ui .goal-progress > div, .soft-ui .kit-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .soft-ui .kit-controls { position: static; }
+}
+
+/* 試合準備でも使うピッチと設定部品は、戦術画面の中で装飾する。 */
+.tactics-screen .screen-tabs .soft-tabs { gap: 3px; }
+.tactics-screen .screen-tabs .soft-tabs button { padding-inline: 5px; gap: 3px; }
+.tactics-screen .soft-tabs .line-icon { width: 12px; height: 12px; }
+.tactics-screen :is(.compact-pitch, .style-grid button, .instruction-grid label, .setpiece-grid fieldset) {
+  border-radius: 12px;
+  border-color: var(--soft-line);
+}
+.tactics-screen .style-grid button[aria-pressed=true] {
+  border-color: var(--soft-mint);
+  background: color-mix(in srgb, var(--soft-mint) 12%, var(--surface));
+}
+.tactics-screen .style-grid b, .tactics-screen .tactic-presets h2 .line-icon { color: var(--soft-mint); }
+.tactics-screen .tactic-presets.soft-card { padding: 9px 10px; }
+.tactics-screen .setpiece-grid legend { color: var(--soft-lilac); }
+.tactics-screen .zone-legend {
+  padding: 5px 8px;
+  border: 1px solid var(--soft-line);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.match-preparation .screen-tabs .soft-tabs button { padding-inline: 7px; gap: 4px; }
+.match-preparation .soft-tabs .line-icon { width: 14px; height: 14px; }
+.match-preparation .opponent-preview.soft-card { min-height: 0; align-items: start; }
+.match-preparation .opponent-preview .eyebrow { color: var(--soft-mint); }
+.match-preparation .opponent-info { border-color: var(--soft-line); border-radius: 12px; }
+
+.period-report.soft-ui > header h2 .line-icon,
+#graduation-title .line-icon { color: var(--soft-mint); }
+.period-report.soft-ui .soft-tabs { flex-wrap: wrap; padding-block: 3px; }
+.period-report.soft-ui :is(.report-menu-grid article, .report-member-grid > *, .generation-counts > span) {
+  border: 1px solid var(--soft-line);
+  border-radius: 11px;
+}
+.period-report.soft-ui .report-highlight {
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--soft-lilac) 8%, var(--surface));
+}
+.period-report.soft-ui .farewell-card blockquote { color: var(--soft-lilac); }
+.graduation-list.soft-ui li {
+  border-color: var(--soft-line);
+  border-radius: 11px;
+  background: var(--surface);
+}
+
+.schedule-screen .home-competition-progress > span {
+  padding: 4px 7px;
+  border: 1px solid var(--soft-line);
+  border-radius: 8px;
+  background: var(--surface-raised);
+}
+.schedule-screen .home-competition-progress b,
+.schedule-screen .compact-standings thead,
+.schedule-screen .friendly-settings h2 .line-icon { color: var(--soft-mint); }
+.schedule-screen .cup-bracket section .compact-fixture { border-radius: 10px; }
+.training-screen .screen-tabs .soft-tabs { min-width: 0; overflow-x: auto; }
+.training-screen .screen-tabs .soft-tabs button { flex: none; padding-inline: 8px; }
+.training-screen .daily-menu-cards article {
+  border: 1px solid var(--soft-line);
+  border-radius: var(--soft-radius);
+}
+.training-screen .daily-menu-cards article > div > b { color: var(--soft-lilac); }
+.action-screen .action-panel > section {
+  border: 1px solid var(--soft-line);
+  border-radius: var(--soft-radius);
+  background: var(--surface-raised);
+}
+.action-screen .action-panel h3 .line-icon { color: var(--soft-mint); }
+.coach-title-mode.soft-ui { border-color: var(--soft-line); border-radius: var(--soft-radius); }
+.coach-title-mode .eyebrow,
+:is(.coach-settings,.coach-saves) .dialog-heading h2 .line-icon { color: var(--soft-mint); }

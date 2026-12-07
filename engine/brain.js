@@ -63,7 +63,7 @@ export function predictBall(m) {
   let s = 1;
   while (s <= PRED_N && !(bpb[2] <= BALL_R + 1e-9 && bpb[5] <= 0)) {
     let dead = false; // ラインを越えたら、そこで止まったとみなす
-    for (let q = 0; q < PRED_TICKS; q++) if (stepBall(bpb, 0, DT, false, m.post, null, m.kr) !== BALL_EV.NONE) { dead = true; break; }
+    for (let q = 0; q < PRED_TICKS; q++) if (stepBall(bpb, 0, DT, false, m.post, null, m.kr, m.wd) !== BALL_EV.NONE) { dead = true; break; }
     bpx[s] = clamp(bpb[0], -HL, HL); bpy[s] = clamp(bpb[1], -HW, HW); bpz[s] = bpb[2]; s++;
     if (dead) for (; s <= PRED_N; s++) { bpx[s] = bpx[s - 1]; bpy[s] = bpy[s - 1]; bpz[s] = bpz[s - 1]; }
   }

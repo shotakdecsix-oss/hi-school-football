@@ -37,7 +37,10 @@ function runTask(t, min) {
   const o = { home: '4-4-2', away: '4-4-2', abilHome: t.side === 0 ? aA : 10, abilAway: t.side === 1 ? aA : 10 };
   o[t.side === 0 ? 'homeTac' : 'awayTac'] = STYLES[t.a].tac; // A=スタイルを試すチーム
   o[t.side === 0 ? 'awayTac' : 'homeTac'] = STYLES[t.b].tac; // B=相手
-  const m = createMatch(sampleInput(t.seed, o));
+  const inp = sampleInput(t.seed, o);
+  if (process.env.WEATHER) inp.weather = +process.env.WEATHER; // E3-e: WEATHER=1 で雨
+  if (process.env.WIND) inp.wind = process.env.WIND.split(',').map(Number); // E3-f: WIND=x,y（m/s）
+  const m = createMatch(inp);
   const T = [mk(), mk()];
   let prev = -1, live = 0, lastK = -1, lastS = m.N[I.SHOTT];
   const lastSh = [0, 0];

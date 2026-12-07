@@ -8,6 +8,7 @@ import {baseSetup,saveBaseSetup} from './friendly.js';
 import {NAME_MATERIALS} from './materials.js';
 import {ensureCandidates,enrollRecruits} from './recruiting.js';
 import {updateStanding,intakeOf} from './standing.js';
+import {payClubIncome} from './clubIncome.js';
 import {profileOfState} from './seasonProfile.js';
 import {hasTiers,promoteRelegate,tierName} from './leagueTiers.js';
 import {recordGrowthHistory} from './growthHistory.js';
@@ -87,6 +88,7 @@ export function startNextSeason(state) {
       leagueNotice={year,...rec,k1Up:moves.filter(m=>m[2]===0).map(m=>m[0]),k1Down:moves.filter(m=>m[1]===0).map(m=>m[0])};
     }
   }
+  payClubIncome(next,year,leagueNotice?.move==='up'); // 部費の増額（評判・後援会・OB。4月の予算へ）
   resetDiscipline(next); // 警告の累積・出場停止は年度でリセット
   let prepared=createSeason(next,profile);
   prepared=saveBaseSetup(prepared,baseSetup(prepared));

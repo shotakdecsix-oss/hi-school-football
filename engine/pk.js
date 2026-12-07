@@ -149,7 +149,7 @@ function flight(m) {
   const prog = Math.min(1, tk / DIVE_TICKS);
   px[g] = GK_X; py[g] = N[I.PKD] * (DIVE0 + DIVE1 * ab[g * NAB + AB.GKR]) * prog * (2 - prog); vx[g] = vy[g] = 0;
   F[F_B + 6] = F[F_B]; F[F_B + 7] = F[F_B + 1];
-  const ev = stepBall(F, F_B, DT);
+  const ev = stepBall(F, F_B, DT, false, false, null, undefined, m.wd);
   let res = -1;
   if (ev === BALL_EV.GOAL_PX) res = 1;
   else if (ev !== BALL_EV.NONE) res = 0;

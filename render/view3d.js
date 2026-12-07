@@ -231,7 +231,7 @@ export function createView3D(canvas, opt = {}) {
     for (const m of p.meshes) { m.parent.remove(m); m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); if (m.material !== bodyM) m.material.dispose(); }
     p.meshes.length = 0;
     const add = (parent, geo, mat = bodyM) => { const m = new T.Mesh(geo, mat); parent.add(m); p.meshes.push(m); return m; };
-    const kit = p.kit, W = L.W, hairP = hairParts(L.f.hair, L.band), bits = headBits(L.skin, L.earBig);
+    const kit = p.kit, W = L.W, hairP = hairParts(L.f.hair, L.band, L.hair), bits = headBits(L.skin, L.earBig);
     p.look = L; p.body.scale.set(L.sx, L.sy, L.sx);
     // 脚
     for (const [leg, knee, foot] of [[p.legL, p.kneeL, p.footL], [p.legR, p.kneeR, p.footR]]) {

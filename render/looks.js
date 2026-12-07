@@ -2,7 +2,7 @@
 // 顔は sim の顔の種（data/faceparts.js。選手画像 ui/portrait.js と同じ特徴）から canvas に描いて頭に貼る。
 // 寸法はメートル。原点は足の付け根・肩など関節（view3d.js の mkFigure が組み立てる）。体の前は +x。
 import * as T from './vendor/three.min.js';
-import { faceFeatures, hairPaths, FACE_SKIN, FACE_HAIR } from '../data/faceparts.js';
+import { faceFeatures, hairPaths, hairColor, FACE_SKIN, FACE_HAIR } from '../data/faceparts.js';
 
 const TAU = Math.PI * 2;
 export const DIM = { hip: 0.88, thigh: 0.41, shank: 0.39, ankle: 0.08, waist: 0.10, shoulder: 0.455, neck: 0.55, headY: 0.11, hipZ: 0.095, shZ: 0.235, upArm: 0.29, foreArm: 0.26 };
@@ -149,7 +149,7 @@ export const CAPS = [[0.48, 1.06, 0.5], [0.48, 1.06, 0.42], [0.44, 1.035, 0.5], 
 const capG = ([th, sc, tilt]) => { const g = new T.SphereGeometry(1, 24, 12, 0, TAU, 0, th * Math.PI); g.rotateZ(tilt); g.scale(HR.x * sc, HR.y * sc, HR.z * sc); g.translate(0, DIM.headY, 0); return g; };
 const blob = (sx, sy, sz, x, y, z, rz = 0) => { const g = new T.SphereGeometry(1, 8, 6); g.scale(sx, sy, sz); g.rotateZ(rz); return [g, FACE_HAIR, x, y + DIM.headY, z]; };
 // 髪型9種（faceFeatures の hair。ツンツン・長い前髪・坊主・センター分け・横流し・スポーツ刈り・くせ毛・逆立て・ロン毛）
-export function hairParts(style, band) { // 帽子のような殻（前の生え際は高く・後ろは低く）に、髪型ごとの束をのせる
+export function hairParts(style, band, color = FACE_HAIR) { // 帽子のような殻（前の生え際は高く・後ろは低く）に、髪型ごとの束をのせる
   const P = [], C = Math.PI, H = FACE_HAIR;
   const ring = (n, el0, h, r, a0 = 0.5) => { for (let i = 0; i < n; i++) P.push(spike(1.15 + (C * 2 - 2.3) * (i + 0.5) / n, el0 + ((i * 7) % 3) * 0.1, r, h)); }; // 前（az=0 付近）は避ける
   if (style === 0) { P.push([capG(CAPS[style]), H, 0, 0, 0]); ring(9, 0.95, 0.085, 0.03, 0.7); }
@@ -165,7 +165,8 @@ export function hairParts(style, band) { // 帽子のような殻（前の生え
     P.push(blob(0.036, 0.095, 0.078, -0.064, -0.082, 0)); // 背中の真ん中にかかる髪。胴より細く後ろなので、正面からは胴に隠れる（試験 hair:）
   }
   if (band) { const t = new T.CylinderGeometry(0.1, 0.1, 0.024, 18, 1, true); t.scale(1.05, 1, 0.95); P.push([t, '#e5e8d2', 0, DIM.headY + 0.04, 0]); } // 白い鉢巻き（開いた輪。同梱の three に Torus は無い）
-  return P;
+  const out = color === FACE_HAIR ? P : P.map((a) => (a[1] === FACE_HAIR ? [a[0], color, ...a.slice(2)] : a)); // 髪の色を差し替え（鉢巻きはそのまま）
+  return out;
 }
 // 耳・鼻（頭に付ける小さな出っ張り。肌色）
 export function headBits(skin, earBig) {
@@ -224,5 +225,5 @@ export function lookOf(seed, h = 175, w = 0, no = 0) {
   const f = faceFeatures(seed), hh = clamp(h, 150, 195), bulk = w > 0 ? clamp(w / ((hh - 100) * 0.82), 0.85, 1.2) : 1;
   const bd = ((seed >>> 3) % 21 - 10) / 10; // -1（細身）〜+1（がっしり）
   const sy = hh / 177, sx = sy * (0.97 + 0.03 * bulk) * (1 + 0.035 * bd);
-  return { seed, f, skin: FACE_SKIN[f.skin], sx, sy, W: { t: 1 + 0.07 * bd + 0.5 * (bulk - 1), l: 1 + 0.06 * bd + 0.5 * (bulk - 1) }, boot: BOOTS[(seed >>> 7) % BOOTS.length], no, band: f.mark === 3, earBig: f.mark === 0 };
+  return { seed, f, skin: FACE_SKIN[f.skin], hair: hairColor(f), sx, sy, W: { t: 1 + 0.07 * bd + 0.5 * (bulk - 1), l: 1 + 0.06 * bd + 0.5 * (bulk - 1) }, boot: BOOTS[(seed >>> 7) % BOOTS.length], no, band: f.mark === 3, earBig: f.mark === 0 };
 }

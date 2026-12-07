@@ -14,6 +14,7 @@ import { matchRequest } from './request.js';
 import { HERO_ID, overall } from './player.js';
 import { practiced, matchDay } from './week.js';
 import { injured } from '../injuries.js';
+import { successWeather } from './weather.js';
 import { P, rand } from './rng.js';
 
 const STYLE_IDS = ['std', 'hold', 'direct'];
@@ -52,7 +53,7 @@ export function prepareNtMatch(state, game = 0, { instr } = {}) {
     request: { match: matchRequest(state), season: state.manager.seasonRequest },
     markSlot: heroInstr?.mark ?? centralSlot(opponentLineup.starters),
     lineups: [lineup, opponentLineup], rosters: structuredClone([own, other]),
-    input: matchInput(seed, inputTeam(lineup, NT_STYLE, heroInstr), inputTeam(opponentLineup, style), RULES.league) };
+    input: { ...matchInput(seed, inputTeam(lineup, NT_STYLE, heroInstr), inputTeam(opponentLineup, style), RULES.league), ...successWeather(state, day + game, `nt:${foe.code}`) } };
 }
 // 窓の週の全試合（advanceWeek が結果の検査に使う）
 export const prepareNtMatches = (state) => Array.from({ length: NT.games }, (_, g) => prepareNtMatch(state, g));

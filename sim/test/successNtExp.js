@@ -88,7 +88,7 @@ await test('大会中の負傷: 主人公が試合中に怪我をすると大会
   const s = cupState(16), p = prepareNtCupMatch(s), r = runMatch(p), slot = p.input.teams[0].players.findIndex((x) => x.id === HERO_ID);
   assert.ok(slot >= 0);
   if (p.ntCup.ko && r.score[0] === r.score[1] && !r.pk) r.pk = [4, 3];
-  const hurt = { ...r, replay: { ...r.replay, events: [...r.replay.events, [100, EV.INJURY, 0, slot, 1, 1]] } };
+  const hurt = { ...r, replay: { ...r.replay, events: [[100, EV.INJURY, 0, slot, 1, 1], ...r.replay.events] } }; // 時刻順（後ろに足すと、交代のあとは別の選手の怪我になる）
   const t = ntCupPlay(s, hurt), c = t.hero.nt.cup;
   assert.equal(c.done, 1); assert.equal(c.hurt, 1); assert.equal(c.res.length, 1); assert.equal(t.hero.nt.cups.at(-1).h, 1);
   assert.ok(t.hero.play.cond.injury); ok(t);

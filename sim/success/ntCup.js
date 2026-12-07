@@ -12,6 +12,7 @@ import { ntSquad, ntGameOf, nationStyle } from './ntMatch.js';
 import { simpleScore } from './league.js';
 import { createTeammates } from './club.js';
 import { openingDay } from './days.js';
+import { successWeather } from './weather.js';
 import { selectLineup } from './lineup.js';
 import { matchInput, inputTeam } from './matchInput.js';
 import { defaultInstr, checkInstr, centralSlot } from './practice.js';
@@ -97,7 +98,7 @@ export function prepareNtCupMatch(state, { instr } = {}) {
     request: { match: matchRequest(state), season: state.manager.seasonRequest },
     markSlot: heroInstr?.mark ?? centralSlot(opponentLineup.starters),
     lineups: [lineup, opponentLineup], rosters: structuredClone([own, other]),
-    input: matchInput(seed, inputTeam(lineup, NT_STYLE, heroInstr), inputTeam(opponentLineup, style), next.ko ? koRules() : RULES.league) };
+    input: { ...matchInput(seed, inputTeam(lineup, NT_STYLE, heroInstr), inputTeam(opponentLineup, style), next.ko ? koRules() : RULES.league), ...successWeather(state, day + cup.res.length, `ntcup:${cup.id}`) } };
 }
 // 試合の結果を反映した新しい state。result は runMatch・MatchView の結果（準備した試合と同じ入力のもの。違えば例外）
 export function ntCupPlay(state, result) {

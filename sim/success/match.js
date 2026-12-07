@@ -1,7 +1,7 @@
 // 自クラブの試合。試合前（prepareMatch: 起用の発表）と試合の実行（createMatchRunner・runMatch）は別々に呼べる。
 // どちらも状態を変えない。結果は state.js の advanceWeek に渡して記録する。
 import { MatchSession, HZ } from '../matchSession.js';
-import { snapshot, restore, digestMatch, setChoiceStops, setChoice } from '../../engine/match.js';
+import { snapshot, restore, digestMatch, setChoiceStops, setChoice, choiceEval } from '../../engine/match.js';
 import { getStats, snapshotStats, restoreStats, STAT_KEYS } from '../../engine/stats.js';
 import { snapshotExtreme, restoreExtreme } from '../../engine/extreme.js';
 import { SUB_WINDOWS, SUB_RETRY, OUT_STREAK, LATE_MIN, SUB_MATCH_MIN, SUB_OPP_GAP, CUPS, CHOICE } from './consts.js';
@@ -90,7 +90,8 @@ export const choiceMax = (from) => Math.round(CHOICE.max * Math.max(0, Math.min(
 // 止まっても「おまかせ」で続ければ、止めない試合と同じ結果（エンジンの約束）。runner.setChoiceOn(false) で以後は止めない。
 export function createMatchRunner(prepared, { choice = false } = {}) {
   let session = new MatchSession(prepared.input, { day: prepared.day }), choiceOn = choice;
-  let shift = null, next = 0, queue = null, early = null; // early: 終盤に入る前までの、主人公の「奪う＋インターセプト」
+  let shift = null, next = 0, queue = null, early = null, pushOn = false; // pushOn: 「指示」ボタンで押した「次の判断で止める」（止まるまで保つ。交代で試合を作り直しても arm が入れ直す）
+  // early: 終盤に入る前までの、主人公の「奪う＋インターセプト」
   const cues = [], PROBE = 55 * MIN; // 55分の tick は必ず後半。前半の追加時間のずれをここで読む
   function schedule() {
     queue = [];
@@ -121,8 +122,9 @@ export function createMatchRunner(prepared, { choice = false } = {}) {
   // 止める設定を、いまの主人公の持ち場と残り時間に合わせる（交代で作り直した試合・途中出場・退いたあと）。止まっている間は呼ばない
   function arm() {
     const spell = choiceOn ? heroSpell(session.input, session.match.log) : null, m = session.match;
-    const max = spell && spell.slot > 0 && spell.to === Infinity && m.t >= spell.from ? choiceMax(spell.from) : 0;
-    setChoiceStops(m, max > 0 ? { k: 0, slot: spell.slot, max } : null);
+    const on = !!spell && spell.slot > 0 && spell.to === Infinity && m.t >= spell.from, max = on ? choiceMax(spell.from) : 0;
+    // 押した「次の判断で止める」は上限 0 でも止まる（B64: 押した発動は無制限。自動の最大 3 回・間には数えない）
+    setChoiceStops(m, on && (max > 0 || pushOn) ? { k: 0, slot: spell.slot, max, ...(pushOn ? { next: true } : {}) } : null);
   }
   function choose(pick) {
     const m = session.match;
@@ -137,6 +139,7 @@ export function createMatchRunner(prepared, { choice = false } = {}) {
       if (!session.match.hold) arm();
       const point = shift === null ? PROBE : next < queue.length ? queue[next].minute * MIN + shift : Infinity;
       const view = session.advance(Math.min(until, point), stops, trail);
+      if (view.choice?.push) pushOn = false; // 押した分で止まった（使い切り）
       cues.push(...view.cues);
       if (view.trail) frames.push(...view.trail);
       if (!view.finished && view.frame.t >= point) {
@@ -153,7 +156,16 @@ export function createMatchRunner(prepared, { choice = false } = {}) {
     cues.push(...view.cues);
     return summarize(prepared, session, view, cues, early);
   }
-  return { advance, result, choose, setChoiceOn(on) { choiceOn = !!on; if (!on) setChoiceStops(session.match, null); },
+  // 「指示」ボタン（B64）: 主人公の次の判断で止める。止まるまで有効（ボールを持つまで待つ）。何度押しても同じ。観戦（止める設定が入っている試合）だけ
+  function push() {
+    if (!choiceOn) throw new Error('この試合では指示できません');
+    if (session.match.hold) return false; // もう止まっている
+    pushOn = true; arm();
+    return true;
+  }
+  // 止まっている間の候補の見込み（engine の choiceEval。状態を変えない）。候補が無ければ null
+  const evalChoice = (cand) => choiceEval(session.match, cand);
+  return { advance, result, choose, push, evalChoice, get pushing() { return pushOn; }, setChoiceOn(on) { choiceOn = !!on; if (!on) pushOn = false; if (!on) setChoiceStops(session.match, null); },
     get held() { return session.match.hold ?? null; }, get session() { return session; } };
 }
 // 簡易モデルの試合の結果。エンジンを回さない。出場は先発11人の90分扱い（疲労・調子は本戦と同じ式）。再生記録は無い。

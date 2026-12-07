@@ -168,3 +168,106 @@ await test('観戦→ハイライトの切り替えで結果が変わらない�
   assert.equal(seg.hold, null);
   assert.deepEqual(seg.scenes, highlights(p, base));
 });
+
+// ── B64 S-a: 「指示」ボタン（任意に押す発動）・狙い付きの選択（aim・kind）──
+import { passTargets, dribbleDirs, miniScene, miniPoint, evalText, bestPassKind, SHOT_CELLS, SHOT_KINDS } from '../../ui/successChoice.js';
+// 観戦＋「指示」: 1分ごとに、押していなければ押す（pushes 回まで）。止まったら pick(場面, 通し番号)。押した場面は h.push
+function playPush(prepared, pushes, pick) {
+  const runner = createMatchRunner(prepared, { choice: true }), holds = [];
+  let left = pushes;
+  for (;;) {
+    if (left > 0 && !runner.pushing && !runner.held) { runner.push(); left--; }
+    const v = runner.advance(runner.session.match.t + 1200);
+    if (v.choice) { holds.push(v.choice); runner.choose(pick(v.choice, holds.length - 1)); continue; }
+    if (v.finished) return { runner, holds, result: runner.result() };
+  }
+}
+// 狙い付きで選ぶ（場面にある候補から。種類を回す）。おまかせにするなら 'auto'
+function aimed(h, n) {
+  const acts = ['shot', 'pass', 'dribble'];
+  for (let j = 0; j < 3; j++) {
+    const act = acts[(n + j) % 3];
+    if (act === 'shot' && h.cands.shot) return { act, aim: (n * 2) % 6, kind: SHOT_KINDS[n % 3][0] };
+    if (act === 'pass' && h.cands.pass) { const t = passTargets(h)[0]; return { act, aim: t.to, kind: t.kinds[0].kind }; }
+    if (act === 'dribble' && h.cands.dribble && h.all.dribbles.length) return { act, aim: h.all.dribbles[0].aim };
+  }
+  return 'auto';
+}
+await test('指示（押した発動）: 止まる場面に push 印・狙い付きの選択が記録され、保存→読み込み→再生で同じ。評価には数える', () => {
+  const { s, p } = starter(), { holds, result } = playPush(p, 3, aimed);
+  const pushed = holds.filter((h) => h.push);
+  assert.ok(pushed.length >= 1, '押した場面で止まる');
+  const recs = choicesOf(result.replay.input);
+  assert.equal(recs.filter((c) => c.push === 1).length, pushed.length);
+  assert.ok(recs.some((c) => c.aim !== undefined), '狙いが記録に付く');
+  assert.ok(validMatchInput(result.replay.input, ENGINE_VERSION));
+  // worker と同じ: 選択を最初の入力に足して最後まで計算 → 同じ試合
+  const again = runMatch({ ...p, input: { ...p.input, changes: [...p.input.changes, ...recs] } });
+  assert.equal(again.replay.check, result.replay.check); assert.deepEqual(again.judge, result.judge);
+  assert.equal(result.judge.choices.length, recs.filter((c) => c.choice !== 'auto').length);
+  const next = advanceWeek(s, result).state;
+  assert.deepEqual(checkSuccess(next), []);
+  const loaded = deserialize(serialize(pack(next))), replay = new MatchSession(loaded.lastMatch.input, { day: p.day });
+  replay.advance(Infinity);
+  assert.equal(digestMatch(replay.match), loaded.lastMatch.check);
+});
+await test('押した発動は B29 の自動の最大3回に数えず、回数の上限も無い。押してもおまかせなら従来と同じ試合', () => {
+  const { p } = starter(), base = watch(p, () => 'auto'), autoTimes = base.holds.map((h) => h.t);
+  const many = playPush(p, 12, () => 'auto'), pushed = many.holds.filter((h) => h.push), autos = many.holds.filter((h) => !h.push);
+  assert.ok(pushed.length >= 4, `上限なしで4回以上押せる（${pushed.length}回）`);
+  // 押した場面は自動の回数に数えない: 自動の止まりは、押した止まりと同じ判断に重なった分（その場面は1回の止まり）を除いて同じ場所。回数は最大3のまま
+  for (const t of autoTimes) assert.ok(autos.some((h) => h.t === t) || pushed.some((h) => h.t === t), `自動の止まり ${t} が消えた`);
+  assert.ok(autos.length <= CHOICE.max && autos.length >= autoTimes.length - pushed.filter((h) => autoTimes.includes(h.t)).length);
+  assert.ok(autos.every((h, i) => h.n === i + 1), '自動の止まりの通し番号に、押した分は入らない');
+  assert.equal(many.result.replay.check, base.result.replay.check, 'おまかせで進めれば結果は変わらない');
+  assert.deepEqual(many.result.judge.choices, [], 'おまかせは評価に数えない（減点もない）');
+  // 実際に狙い付きで選んだ場合も、押した分は評価の上限（採点 ±1.0・評価 ±3）の中
+  const real = playPush(p, 12, aimed), cs = real.result.judge.choices;
+  assert.ok(real.holds.filter((h) => h.push).length >= 4);
+  assert.ok(Math.abs(choiceRating(cs)) <= CHOICE.ratingCap && Math.abs(choiceEval(cs)) <= CHOICE.evalMax);
+});
+await test('ハイライトの先読みは、押した選択が入った入力でも、観戦と同じ場面（自動の止まり）で止まる', () => {
+  const { p } = starter(), watched = playPush(p, 4, aimed), recs = choicesOf(watched.result.replay.input), autoHold = watched.holds.find((h) => !h.push);
+  // 最初の自動の止まりより前の選択（押した分）だけを入れた入力で先読み → その自動の止まりで止まる（観戦と同じ）
+  const before = { ...p, input: { ...p.input, changes: [...p.input.changes, ...recs.filter((c) => c.t < (autoHold?.t ?? Infinity))] } };
+  const seg = segmentAhead(before, { from: 0, scene: p.focus?.scene ?? null });
+  assert.equal(seg.hold, autoHold ? autoHold.t : null);
+  const prepared = { ...p, input: { ...p.input, changes: [...p.input.changes, ...recs] } }, again = runMatch(prepared);
+  assert.equal(again.replay.check, watched.result.replay.check);
+});
+await test('不正な aim・kind は保存の検査と setChoice で例外・拒否（カーブは選べない）。正しい値は通る', () => {
+  const { p } = starter(), base = structuredClone(p.input), ok = (c) => { const x = structuredClone(base); x.changes.push({ t: 100, k: 0, type: 'choice', slot: 9, ...c }); return validMatchInput(x, ENGINE_VERSION); };
+  for (const good of [{ choice: 'shot', aim: 5, kind: 'power' }, { choice: 'shot', aim: 0 }, { choice: 'pass', aim: 10, kind: 'lob', push: 1 }, { choice: 'dribble', aim: 6 }, { choice: 'auto', push: 1 }, { choice: 'pass', kind: 'space' }]) assert.ok(ok(good), JSON.stringify(good));
+  for (const bad of [{ choice: 'shot', aim: 6 }, { choice: 'shot', aim: -1 }, { choice: 'shot', aim: 1.5 }, { choice: 'shot', kind: 'curve' }, { choice: 'pass', aim: 11 }, { choice: 'pass', kind: 'cross' }, { choice: 'dribble', aim: 7 }, { choice: 'dribble', kind: 'foot' }, { choice: 'auto', aim: 1 }, { choice: 'auto', kind: 'normal' }, { choice: 'shot', aim: 1, push: 2 }]) assert.equal(ok(bad), false, JSON.stringify(bad));
+  const runner = createMatchRunner(p, { choice: true });
+  let v; do v = runner.advance(); while (!v.choice && !v.finished);
+  assert.ok(v.choice);
+  for (const bad of [{ act: 'shot', aim: 9 }, { act: 'shot', aim: 1, kind: 'curve' }, { act: 'auto', aim: 2 }, { act: 'dribble', aim: 2, kind: 'foot' }, { act: 'pass', aim: 10.5 }]) assert.throws(() => runner.choose(bad), JSON.stringify(bad));
+  assert.ok(runner.held, '例外のあとも止まったまま（選び直せる）');
+  runner.choose('auto');
+});
+await test('見込みと画面の部品: choiceEval（approx は近似と出す）・受け手と向きの一覧・縮図の座標', () => {
+  const { p } = starter(), runner = createMatchRunner(p, { choice: true });
+  runner.push();
+  let v; do v = runner.advance(); while (!v.choice && !v.finished);
+  const h = v.choice; assert.ok(h);
+  const t = passTargets(h), d = dribbleDirs(h);
+  assert.ok(t.every((x) => x.kinds.length && x.p === Math.max(...x.kinds.map((k) => k.p))));
+  assert.ok(d.every((x) => x.name && x.keep >= 0 && x.keep <= 1));
+  if (h.cands.pass) assert.ok(t.some((x) => x.to === h.cands.pass.to) && bestPassKind(h));
+  for (const [aim] of SHOT_CELLS) { // シュートは6升とも見込みが出る（候補がある場面）
+    if (!h.cands.shot) break;
+    const e = runner.evalChoice({ act: 'shot', aim, kind: 'normal' });
+    assert.ok(e && e.pCell >= 0 && e.pCell <= 1 && e.cells.length === 6 && !e.approx);
+    assert.match(evalText(e), /^見込み：枠内 \d+%・この升 \d+%/);
+  }
+  if (h.cands.shot) { const e = runner.evalChoice('shot'); assert.equal(e.approx, true); assert.match(evalText(e), /^見込み（近似）/); }
+  if (t[0]) { const e = runner.evalChoice({ act: 'pass', aim: t[0].to, kind: t[0].kinds[0].kind }); assert.ok(Math.abs(e.p - t[0].kinds[0].p) <= 0.005 + 1e-9, '場面の一覧（2桁）と choiceEval（4桁）は同じ式'); assert.match(evalText(e), /成功 \d+%/); }
+  if (d[0]) { const e = runner.evalChoice({ act: 'dribble', aim: d[0].aim }); assert.ok(Math.abs(e.keep - d[0].keep) <= 0.005 + 1e-9); assert.match(evalText(e), /運びきる \d+%/); }
+  // 縮図: 攻める向きを右にそろえる（向きが逆の区間でも主人公は自分のゴールの反対＝右の側にいる）
+  const sc = miniScene(h, v.frame, v.frame.half);
+  assert.equal(sc.players.length, 22);
+  assert.deepEqual(sc.hero, miniPoint(sc.dir, h.x, h.y));
+  assert.deepEqual(miniPoint(-1, 10, 5), { x: -10, y: 5 }); assert.deepEqual(miniPoint(1, 10, 5), { x: 10, y: -5 });
+  runner.choose('auto');
+});

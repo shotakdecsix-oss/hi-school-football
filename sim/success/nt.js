@@ -91,10 +91,10 @@ const validCupGame = (g) => obj(g) && Array.isArray(g.score) && g.score.length =
 // 大会の記録（B65 N-3）。cup: 呼ばれた大会の途中・結果。cups: 終わった大会の成績
 function validCups(nt, s) {
   const c = nt.cup;
-  if (c !== undefined && !(obj(c) && Object.hasOwn(NT_CUPS, c.id) && int(c.season, 1, s.season) && c.team === NT_CUPS[c.id].team && (c.first === 0 || c.first === 1) && (c.done === 0 || c.done === 1) &&
+  if (c !== undefined && !(obj(c) && Object.hasOwn(NT_CUPS, c.id) && int(c.season, 1, s.season) && c.team === NT_CUPS[c.id].team && (c.first === 0 || c.first === 1) && (c.done === 0 || c.done === 1) && (c.hurt === undefined || c.hurt === 1) &&
     Array.isArray(c.res) && c.res.length <= 8 && c.res.every(validCupGame))) return false;
   const l = nt.cups;
-  return l === undefined || (Array.isArray(l) && l.length <= NT_CUP_LOG && l.every((e) => obj(e) && Object.hasOwn(NT_CUPS, e.id) && int(e.season, 1, s.season) && e.team === NT_CUPS[e.id].team && int(e.r, 0, NT_CUP_RESULT.length - 1) && int(e.apps, 0, 8) && int(e.goals, 0, 99)));
+  return l === undefined || (Array.isArray(l) && l.length <= NT_CUP_LOG && l.every((e) => obj(e) && Object.hasOwn(NT_CUPS, e.id) && int(e.season, 1, s.season) && e.team === NT_CUPS[e.id].team && int(e.r, 0, NT_CUP_RESULT.length - 1) && (e.h === undefined || e.h === 1) && int(e.apps, 0, 8) && int(e.goals, 0, 99)));
 }
 // 保存の検査（check.js から）。無ければ従来（代表なし）で通る
 export function validNt(nt, s) {

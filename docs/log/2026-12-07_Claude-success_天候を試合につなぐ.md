@@ -1,6 +1,6 @@
 # 作業メモ: 2026-12-07 Claude-success 天候と風を自校の試合につなぐ
 
-- 状態: 完了
+- 状態: 作業中（PR #355。実装と試験は完了、main へのマージ待ち）
 - 担当範囲: sim/weather.js・sim/success/weather.js・ui/weatherForecast.js（新規）、試合の準備（sim/friendly.js・competitions.js・success/）、ui/ の試合前と ui/match3d.js
 - ブランチ: ai/claude-weather
 - 目的: E3-e（雨）・E3-f（風）の入力を自校の試合に渡し、試合前に予報を出し、3D の見た目を合わせる（engine/・render/ は変更なし）

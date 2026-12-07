@@ -41,13 +41,13 @@ const SHT_SG = 1.0, SHT_V = 0, SHT_FREE = 0.5;
 //  ①SHT_VF: ゴールまで SHT_VD0(14m) から SHT_VDW(12m) かけて、初速に最大 SHT_VF(m/s) を上乗せ（強く振り抜く）②ゴールまでの距離が SHT_ZD0(12m) を超えるほど、上向きの速さ vz を、ゴールの前で高さ SHT_ZT(0.9m) になる値（stepBall で解く）へ寄せる
 const SHT_HVZ = 1.0, SHT_VF = 4, SHT_VD0 = 14, SHT_VDW = 12, SHT_ZD0 = 12, SHT_ZDW = 6, SHT_ZT = 0.9;
 const SC = new Float64Array(8); // 弾道の計算用の作業領域（状態ではない）
-export function arrZ(D, v0, vz, kr = K_ROLL) { // ゴールの前 D m から、水平 v0・上向き vz で蹴ったボールが、ゴールラインを通る高さ（stepBall と同じ刻み）
+export function arrZ(D, v0, vz, kr = K_ROLL, wd = null) { // ゴールの前 D m から、水平 v0・上向き vz で蹴ったボールが、ゴールラインを通る高さ（stepBall と同じ刻み）
   SC[0] = HL - D; SC[1] = 0; SC[2] = BALL_R; SC[3] = v0; SC[4] = 0; SC[5] = vz;
-  for (let q = 0; q < 100; q++) if (stepBall(SC, 0, 0.05, false, false, null, kr) !== 0) return SC[2];
+  for (let q = 0; q < 100; q++) if (stepBall(SC, 0, 0.05, false, false, null, kr, wd) !== 0) return SC[2];
   return BALL_R;
 }
-function solveVz(D, v0, lo, hi, zt = SHT_ZT, kr = K_ROLL) { // 高さ zt（省略は SHT_ZT）で着く vz（二分法。高さは vz に対して増える）
-  for (let q = 0; q < 7; q++) { const mid = 0.5 * (lo + hi); if (arrZ(D, v0, mid, kr) < zt) lo = mid; else hi = mid; }
+function solveVz(D, v0, lo, hi, zt = SHT_ZT, kr = K_ROLL, wd = null) { // 高さ zt（省略は SHT_ZT）で着く vz（二分法。高さは vz に対して増える）
+  for (let q = 0; q < 7; q++) { const mid = 0.5 * (lo + hi); if (arrZ(D, v0, mid, kr, wd) < zt) lo = mid; else hi = mid; }
   return 0.5 * (lo + hi);
 } // v48: SHT_V を 0 に戻した（得点水準の調整値ではなく、ブロック・質の足切りで直す。v47 までは +1.0）
 // 見込み（位置と能力だけ）が SHOT_MIN 未満の位置からは撃たない（コーナーフラッグ際・遠すぎる位置。SHOの指摘: 絶対に入らない所から撃つ）。ペナルティキックを除く
@@ -143,7 +143,14 @@ const landIn = (dx, dy, ux, uy, sp, sr) => {
   return lgs((HW - Math.abs(dy) - ROLL * Math.abs(uy)) / sy) * lgs((HL - Math.abs(dx) - ROLL * Math.abs(ux)) / sx);
 };
 const lobC = []; // 浮き球の計画（着地までの時間・水平の初速）は距離だけで決まるので、0.5m刻みで覚えておく
-const lobMemo = (D) => { const i = Math.round(D * 2); return lobC[i] || (lobC[i] = lobPlan(i / 2)); };
+const lobW = new Map(); // 風のある試合（E3-f）: 距離 0.5m 刻み・風（向きに沿う／左向き）0.25m/s 刻み
+const lobMemo = (m, D, ux, uy) => {
+  const i = Math.round(D * 2);
+  if (!m.wd) return lobC[i] || (lobC[i] = lobPlan(i / 2));
+  const wa = Math.round((m.wd[0] * ux + m.wd[1] * uy) * 4), wc = Math.round((-m.wd[0] * uy + m.wd[1] * ux) * 4), key = (i * 512 + wa + 256) * 512 + wc + 256;
+  let r = lobW.get(key); if (r === undefined) { r = lobPlan(i / 2, wa / 4, wc / 4); lobW.set(key, r); }
+  return r;
+};
 const CK_LOB_MIN = 16, SPS_B = 1; // セットプレー（v34）。コーナーの浮き球は落下点まで CK_LOB_MIN m 以上（近い味方への短い浮き球をやめる。v33 までは約4割が15m未満）。SPS_B=設定したやり方（短く・クロス・直接）の加点（価値は 0.1 前後なので、設定どおりになる）
 const CRX_X = 38, CRX_Y = 13, CRX_BX = 22, CRX_BY = 17, CRX_D0 = 8, CRX_D1 = 40, CRX_H = 0.85, CRX_T = 0.75, CRX_B = 0.016; // CRX_B: クロスを上げること自体の価値（こぼれ球・コーナー。シュートの SHOT_B と同じ） // クロス（v26）: 蹴る位置（ゴールから 38m 以内・横 13m 以上外）・受け手の落下点（ゴールから 22m 以内・横 17m 以内）・距離の範囲・ヘディングの見込みの倍率
 const LOB_K = 1.0, AIR_H = 1.9; // 浮き球の見込みの調整・接触の高さ 1.5m での空中の難しさ（brain.js の onTouch: 1.5×(1.5-0.9)+1）
@@ -336,10 +343,10 @@ export function startCarry(m, p, press) {
 
 // 蹴る。向きと強さに誤差が乗る。dx,dy=狙い点、v0=水平方向の初速、vz=上向きの初速
 const KV = new Float64Array(3); // kickVel の結果（作業用。使う直前に毎回書くので状態ではない）
-function kickVel(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg) { // 蹴った直後のボールの速度（誤差込み）。kick と GK の蹴り出し前の確認が同じ式を使う
+function kickVel(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg, wpsi = 0) { // 蹴った直後のボールの速度（誤差込み）。kick と GK の蹴り出し前の確認が同じ式を使う
   const { F, t, seed } = m, bx = F[F_B], by = F[F_B + 1];
   const cs = clamp(1 - K_CS * (m.ab[i * NAB + AB.CON] - 10) * (1 + 2 * (1 - F[F_STA + i])), 0.5, 1.5); // 集中力: 疲れるほど、集中力の差が蹴りの誤差に出る
-  const a = atan2(dy - by, dx - bx) + normal4(seed, t, i, tg) * sigAng * cs;
+  const a = atan2(dy - by, dx - bx) + normal4(seed, t, i, tg) * sigAng * cs + wpsi;
   const v = v0 * (1 + normal4(seed, t, i, tg + 1) * sigSpd);
   KV[0] = cos(a) * v; KV[1] = sin(a) * v; KV[2] = vz;
   return KV;
@@ -349,8 +356,8 @@ function kickVel(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg) { // 蹴った直後�
 function passKick(m, x, y, tx, ty, lob, q, pe) {
   const D = Math.sqrt((tx - x) * (tx - x) + (ty - y) * (ty - y));
   if (!lob) return [groundPass(D, rollRoom(tx, ty, (tx - x) / D, (ty - y) / D), m.kr).v0, 0, Math.max(0.02, 0.1 - 0.0045 * q) * pe, 0.05];
-  const l = lobPlan(D);
-  return [l.vh, l.vz, Math.max(0.03, 0.12 - 0.005 * q) * pe, 0.06];
+  const l = m.wd ? lobPlan(D, m.wd[0] * (tx - x) / D + m.wd[1] * (ty - y) / D, -m.wd[0] * (ty - y) / D + m.wd[1] * (tx - x) / D) : lobPlan(D);
+  return [l.vh, l.vz, Math.max(0.03, 0.12 - 0.005 * q) * pe, 0.06, l.psi]; // [4]=横風で流される分の狙いの回転（rad。風なしは 0）
 }
 
 // GK の蹴りが目の前の相手に当たるか（v52）。実際に蹴る速度で、実行と同じ ball.js の物理を GKC_D m 先まで進め、
@@ -361,11 +368,11 @@ const GKC_D = 7.5, GKC_M = 0.15, GKC_MA = 1.0, GKC_T = 24;
 const GKB = new Float64Array(6); // 作業用
 function gkBlocked(m, i, tx, ty, lob, q, pe) {
   const { F, N, px, py, vx, vy, acc, team, slot, rdK } = m, k = team[i], o0 = (1 - k) * 11, j0 = k * 11;
-  const bx = F[F_B], by = F[F_B + 1], kk = passKick(m, px[i], py[i], tx, ty, lob, q, pe), v = kickVel(m, i, tx, ty, kk[0], kk[1], kk[2], kk[3], 30);
+  const bx = F[F_B], by = F[F_B + 1], kk = passKick(m, px[i], py[i], tx, ty, lob, q, pe), v = kickVel(m, i, tx, ty, kk[0], kk[1], kk[2], kk[3], 30, kk[4] || 0);
   GKB[0] = bx; GKB[1] = by; GKB[2] = F[F_B + 2]; GKB[3] = v[0]; GKB[4] = v[1]; GKB[5] = v[2];
   for (let n = 1; n <= GKC_T; n++) {
     const ax = GKB[0], ay = GKB[1];
-    stepBall(GKB, 0, DT, false, false, null, m.kr);
+    stepBall(GKB, 0, DT, false, false, null, m.kr, m.wd);
     const cx = GKB[0], cy = GKB[1], z = GKB[2], ex = cx - ax, ey = cy - ay, ee = ex * ex + ey * ey, tt = n * DT;
     for (let o = o0; o < o0 + 11; o++) {
       const gk = slot[o] === 0;
@@ -416,7 +423,7 @@ function gkHoldBall(m, i) {
 // cvq > 0 のとき、特性「カーブ」を持つ選手が（利き足があれば）回転をかけて蹴る（E3-b。cvq = そのキックの能力。直接FK・CK・クロスだけが渡す）。
 // 回転の向きは「ゴールの中心へ向かって曲がる」（中央付近は利き足の自然な向き）。利き足と同じ向きなら全量・逆の向きは逆足で、weak に応じて量が減り誤差が増える。
 // 終点が目標に着くよう、狙いを curveAim（実行と同じ stepBall）で回す。回転の量の誤差は蹴りの誤差とは別に足す。
-function kick(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg, cvq = 0) {
+function kick(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg, cvq = 0, wpsi = 0) {
   const { F, N } = m, bx = F[F_B], by = F[F_B + 1];
   let ws = 0, sm = 1;
   const cp = cvq > 0 ? curvePlan(m, i, bx, by, dx, dy, cvq, v0, vz, false) : null;
@@ -425,7 +432,7 @@ function kick(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg, cvq = 0) {
     dx = bx + c * ex - s * ey; dy = by + s * ex + c * ey;
     ws = cp.W * (1 + normal4(m.seed, m.t, i, tg + 2) * (CV_NOISE + (cp.nat ? 0 : 0.25 * (1 - m.weakF[i])))); sm = cp.sig;
   }
-  const v = kickVel(m, i, dx, dy, v0, vz, sigAng * sm, sigSpd * sm, tg);
+  const v = kickVel(m, i, dx, dy, v0, vz, sigAng * sm, sigSpd * sm, tg, cp ? 0 : wpsi); // カーブの補正角は風の流れも含めて測る（curveAim）ので、風の補正は重ねない
   F[F_B + 3] = v[0]; F[F_B + 4] = v[1]; F[F_B + 5] = v[2];
   F[F_B + 6] = bx; F[F_B + 7] = by;
   N[I.OWN] = -1; markTouch(m, i, m.t); F[F_B + 8] = ws; F[F_B + 9] = 0; N[I.KICKT] = m.t; m.cd[i] = 10; m.act[i] = ACT.HOME; m.tmr[i] = 0;
@@ -471,7 +478,7 @@ export function aimPlan(c, aim, kind) {
   const col = aim % 3, row = (aim - col) / 3, dir = c.dir;
   const ax = HL * dir, ay = (col === 0 ? 1 : col === 2 ? -1 : 0) * SH_CX * dir, D = Math.sqrt((ax - c.x) * (ax - c.x) + (ay - c.y) * (ay - c.y));
   const v0 = (clamp(16 + SHT_V + c.sht, 18 + SHT_V, 32 + SHT_V) + SHT_VF * clamp((D - SHT_VD0) / SHT_VDW, 0, 1)) * SH_KM[kind], zt = SH_Z[row];
-  const vz = solveVz(D, v0, 0, 12, zt, c.kr);
+  const vz = solveVz(D, v0, 0, 12, zt, c.kr, c.wd);
   const sigA = SHT_SG * Math.max(0.045, 0.45 - 0.018 * c.sht) * (1 + 0.35 * c.press) * (1 - SHT_FREE * clamp(1 - c.press / 0.35, 0, 1)) * clamp(D / 18, 0.6, 1.4) * c.oE * SH_KS[kind];
   return { ax, ay, D, v0, vz, sigA, sigS: 0.06, sdz: c.hi ? SHT_HVZ : 1.8, zt };
 }
@@ -569,7 +576,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
       const sg = D * Math.max(0.02, 0.1 - 0.0045 * pas) * pe;
       p *= 1 / (1 + (sg * sg) / 10.24);
     } else {
-      const lp = lobMemo(D); // 浮き球: 着地点で、空中の競り合いに勝つ（aerialP）→ 浮いたボールを止める（onTouch と同じ式）
+      const lp = lobMemo(m, D, (dx - x) / D, (dy - y) / D); // 浮き球: 着地点で、空中の競り合いに勝つ（aerialP）→ 浮いたボールを止める（onTouch と同じ式）
       const tm = touchMean(ab[B + AB.TRP], ab[B + AB.CMP], 0.9 * lp.vh, PA0 + PA1 * pd, true, K_LQ * ((cross || sp === SP.CORNER ? crsQ : lng) - (gk ? GK_ANCHOR.GKD : 10)) + K_LK_Q * lkv) + 0.2 * ab[B + AB.HED] - AIR_H;
       p = clamp(aerialP(m, j, dx, dy, lp.T, k, aw), 0.02, 1) * clamp(1 / (1 + exp(-0.681 * tm)), cross ? CRX_T : 0.05, 0.99) * LOB_K; // クロスは、止めずに頭・足で合わせる（ワンタッチ）ので、止められる確率の下限 CRX_T
       const isCr = cross || sp === SP.CORNER, cp = isCr ? curvePlan(m, i, x, y, dx, dy, crsQ, lp.vh, lp.vz, true) : null; // カーブ（特性）: 実行（kick）と同じ式で、散らばりと蹴った直後の経路を見積もる
@@ -702,7 +709,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
     if (shAim < 0 && shKd > 0) shAim = (side > 0 ? 0 : 2); // 種類だけの指定: 標準の狙いの側の下の隅
     let vz = 0;
     if (shAim >= 0) { // E4-a: 狙い付き（choiceEval と同じ aimPlan）
-      const ap2 = aimPlan({ x, y, dir, sht, press, oE, hi: F[F_B + 2] > 0.9, kr: m.kr }, shAim, shKd);
+      const ap2 = aimPlan({ x, y, dir, sht, press, oE, hi: F[F_B + 2] > 0.9, kr: m.kr, wd: m.wdD ? m.wdD[dir > 0 ? 1 : 0] : null }, shAim, shKd);
       vz = ap2.vz + normal4(seed, t, i, 34) * ap2.sdz; if (vz < 0) vz = 0;
       D = ap2.D; ay = ap2.ay;
       kick(m, i, ap2.ax, ap2.ay, ap2.v0, vz, ap2.sigA, ap2.sigS, 36, 0);
@@ -711,7 +718,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
     const v0 = clamp(16 + SHT_V + sht + fv, 18 + SHT_V, 32 + SHT_V + fv) + (sp === SP.DFK ? 0 : SHT_VF * clamp((D - SHT_VD0) / SHT_VDW, 0, 1)), te = D / (v0 * 0.9);
     vz = clamp((0.9 + 4.9 * te * te - BALL_R) / te, 0.5, 9);
     const wz = sp === SP.DFK ? 0 : clamp((D - SHT_ZD0) / SHT_ZDW, 0, 1); // 直接FK は v41 で合わせた弾道のまま
-    if (wz > 0) vz += wz * (solveVz(D, v0, 0.5, 12, SHT_ZT, m.kr) - vz);
+    if (wz > 0) vz += wz * (solveVz(D, v0, 0.5, 12, SHT_ZT, m.kr, m.wdD ? m.wdD[dir > 0 ? 1 : 0] : null) - vz);
     vz += normal4(seed, t, i, 34) * (F[F_B + 2] > 0.9 ? SHT_HVZ : 1.8); // 頭・胸の高さからのシュート（ヘディング・ボレー）は上下の誤差を小さく（バーを越える・地面に叩きつけるのが多すぎた）
     if (vz < 0) vz = 0;
     kick(m, i, ax, ay, v0, vz, SHT_SG * Math.max(0.045, 0.45 - 0.018 * sht) * (1 + 0.35 * press) * (1 - SHT_FREE * clamp(1 - press / 0.35, 0, 1)) * clamp(D / 18, 0.6, 1.4) * oE, 0.06, 36, sp === SP.DFK ? sht : 0);
@@ -735,7 +742,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
     N[I.ST + k * ST_N + (bj >= 0 ? ST.LOB : ST.CLR)]++;
     if (bcr) N[I.ST + k * ST_N + ST.CRS]++;
     if (bj < 0) { N[I.POSST] = -1; if (m.stats) statsClear(m, i); } // クリアで保持の連なりは終わり（拾えば、そこから数え直す）
-    kick(m, i, bdx, bdy, kk[0], kk[1], kk[2], kk[3], 30, bcr || (sp === SP.CORNER && bj >= 0) ? crsQ : 0);
+    kick(m, i, bdx, bdy, kk[0], kk[1], kk[2], kk[3], 30, bcr || (sp === SP.CORNER && bj >= 0) ? crsQ : 0, kk[4] || 0);
   }
   if (bj < 0 && bt !== 2 && (sp === SP.NONE || sp === SP.FK || sp === SP.DFK)) setOffsideMask(m, i, k); // v45: クリア・目標のない浮き球も対象
   if (bj >= 0) {

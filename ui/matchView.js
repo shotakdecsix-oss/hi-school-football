@@ -1,10 +1,11 @@
 // 試合画面の共通部品（高校モードの ui/matches.js と、サクセスの ui/successMatch.js で使う）。見た目は ui/matches.css。
+import {Emblem} from './emblem.js';
 import {html,useState,useEffect} from './vendor/preact-htm.js';
 import {EVENT} from '../sim/matchSession.js';
 import {matchTimeLabel} from '../sim/matchClock.js';
 import {actorsSvg} from '../render/view2d.js';
 
-function SchoolColor({name, shirt}) {
+function SchoolColor({name, shirt, emblem}) {
   let style;
   if (typeof shirt === 'string' && /^#[0-9a-f]{6}$/i.test(shirt)) {
     const [r,g,b] = [1,3,5].map(i => {
@@ -14,10 +15,11 @@ function SchoolColor({name, shirt}) {
     const color = .2126*r+.7152*g+.0722*b > .179 ? '#000' : '#fff';
     style = {backgroundColor:shirt,color,borderColor:color};
   }
-  return html`<span class=${`score-school${style?' score-school-color':''}`} title=${name} style=${style}>${name}</span>`;
+  return html`<span class=${`score-school${style?' score-school-color':''}`} title=${name} style=${style}>${emblem?html`<${Emblem} emblem=${emblem}/> `:null}${name}</span>`;
 }
-export function NamedScore({names, score, colors}) {
-  return html`<strong class="named-score"><${SchoolColor} name=${names[0]} shirt=${colors?.[0]?.shirt}/><span>${score[0]} - ${score[1]}</span><${SchoolColor} name=${names[1]} shirt=${colors?.[1]?.shirt}/></strong>`;
+export function NamedScore({names, score, colors, emblem}) {
+  // emblem: 自校（0番側）の校章。他校には付けない
+  return html`<strong class="named-score"><${SchoolColor} name=${names[0]} shirt=${colors?.[0]?.shirt} emblem=${emblem}/><span>${score[0]} - ${score[1]}</span><${SchoolColor} name=${names[1]} shirt=${colors?.[1]?.shirt}/></strong>`;
 }
 
 // 画面最大の状態。既定は最大。交代・指示などは最大のまま上にかぶせて開く（side）。

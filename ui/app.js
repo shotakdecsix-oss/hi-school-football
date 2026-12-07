@@ -1,4 +1,6 @@
 import {SchedulePanel} from './schedule.js';
+import {emblemOf} from '../data/emblem.js';
+import {Emblem,EmblemContext} from './emblem.js';
 import {LineIcon} from './lineIcon.js';
 import {competitionTitle} from './competitionTitle.js';
 import {nextOfficial,shortComp,schoolDisplayName} from '../sim/coach.js';
@@ -390,7 +392,9 @@ function App() {
           <button disabled=${busy} onClick=${() => fileInput.current.click()}>ファイルを読み込む</button>
           ${error||message?html`<p role="status" class=${error?'error':'notice'}>${error||message}</p>`:null}
     </div>`;
+  const emblem=game?.schools?.[game.ownSchool]?emblemOf(game.schools[game.ownSchool],game.ownSchool):null;
   return html`<${PlayerTypeContext.Provider} value=${playerTypeReference(game)}>
+    <${EmblemContext.Provider} value=${emblem}>
 
     <input ref=${fileInput} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${importFile} />
     ${watchingWorld ? html`<${MatchScreen} key=${match.session.id} session=${match.session} spectator=${true} onClose=${closeWorldMatch}/>` : match ? html`<${MatchScreen} ratings=${squadRatings(ownPlayers(game))} session=${match.session} record=${match.record} persons=${game.persons} stats=${match.stats} onFinish=${finishMatch} onClose=${closeMatch} onLive=${saveLive} />` : !game ? html`
@@ -408,7 +412,7 @@ function App() {
           </dialog>`:null}
       </main>` : html`
       <div class="shell" data-report=${!!pending} inert=${animation?true:null}>
-        <header class="bar"><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day)}</strong></div><span class="bar-next" title=${nextOfficialLabel}>次の公式戦 ${nextOfficialLabel}</span><button class="settings-button" aria-label="設定" onClick=${()=>settings.current.showModal()}>⚙</button><button class="primary advance-button" disabled=${busy&&!holding} aria-disabled=${holding||null} onPointerDown=${pressAdvance} onLostPointerCapture=${event=>{if(advancePress.current?.id===event.pointerId)stopHolding();}} onContextMenu=${event=>event.preventDefault()} onClick=${clickAdvance}>${holding?'連続進行中…':busy?'処理中…':pending?'確認して続ける':today?(game.comps[today.comp].code==='friendly'?'練習試合へ →':'公式戦へ →'):ended?reviewOpen?'翌年度へ →':'年度末を確認':needsResponse(game)?'要対応を確認':'1日進める →'}</button></header>
+        <header class="bar"><${Emblem} emblem=${emblem} size=${30}/><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day)}</strong></div><span class="bar-next" title=${nextOfficialLabel}>次の公式戦 ${nextOfficialLabel}</span><button class="settings-button" aria-label="設定" onClick=${()=>settings.current.showModal()}>⚙</button><button class="primary advance-button" disabled=${busy&&!holding} aria-disabled=${holding||null} onPointerDown=${pressAdvance} onLostPointerCapture=${event=>{if(advancePress.current?.id===event.pointerId)stopHolding();}} onContextMenu=${event=>event.preventDefault()} onClick=${clickAdvance}>${holding?'連続進行中…':busy?'処理中…':pending?'確認して続ける':today?(game.comps[today.comp].code==='friendly'?'練習試合へ →':'公式戦へ →'):ended?reviewOpen?'翌年度へ →':'年度末を確認':needsResponse(game)?'要対応を確認':'1日進める →'}</button></header>
         <nav class="nav" aria-label="画面切り替え">${NAV.map((n,i)=>html`<button class=${page===n?'active':''} aria-current=${page===n?'page':null} onClick=${()=>{setNewsId(null);setPage(n);}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]}/></svg>${n}</button>`)}</nav>
         ${error?html`<div class="app-error" role="alert">${error}<button aria-label="エラーを閉じる" onClick=${()=>setError('')}>閉じる</button></div>`:null}
         ${pending?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} onAct=${openPlayerAction} onPage=${p=>{setNewsId(null);setPage(p);}} onSuccess=${TRIAL?null:openSuccess} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='行動'?html`<${ActionsScreen} key=${actionPlayer||'default'} initialPlayerId=${actionPlayer} state=${game} busy=${busy} onChange=${changeTraining} onRecruit=${()=>setPage('勧誘')}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} onChange=${changeTraining} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onSummary=${m=>setSummaryId(m.id)} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} onConfirm=${ask} busy=${busy} onChange=${changeTraining} state=${game}/>`:page==='戦術'?html`<${TacticsScreen} state=${game} busy=${busy} onSave=${saveSetup}/>`:page==='試合'?html`<${MatchesHub} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId} talk=${talkHome}/>`}
@@ -439,7 +443,7 @@ function App() {
     </dialog>
     <dialog ref=${confirmDialog} class=${question?.graduation?'graduation-ceremony':undefined} aria-label=${question?.graduation?'卒業式':'操作の確認'} onCancel=${e => { e.preventDefault(); answer(false); }}>
       ${question?.graduation?html`<${GraduationCeremony} state=${question.graduation} onAnswer=${answer}/>`:html`<h2>操作の確認</h2><p>${question?.text}</p><div class="actions"><button onClick=${() => answer(false)}>キャンセル</button><button class="primary" onClick=${() => answer(true)}>続ける</button></div>`}
-    </dialog></${PlayerTypeContext.Provider}>`;
+    </dialog></${EmblemContext.Provider}></${PlayerTypeContext.Provider}>`;
 }
 const root = document.getElementById('app');
 root.replaceChildren();

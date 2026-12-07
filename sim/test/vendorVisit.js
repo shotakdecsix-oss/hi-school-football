@@ -3,9 +3,9 @@ import {newGame} from '../state.js';
 import {dayFromDate,calendar} from '../clock.js';
 import {checkState} from '../check.js';
 import {deserialize,serialize} from '../save.js';
-import {buyEquipment,equipmentMonth,slotOf} from '../equipment.js';
+import {equipmentMonth} from '../equipment.js';
+import {PLANS,EQUIP_SLOTS,setEquipPlan} from '../equipPlans.js';
 import {VENDOR_VISITS,VENDOR_RESERVE,pickOffer,recordVendorVisit,validVendorVisit,vendorStatus} from '../vendorVisit.js';
-import {EQUIP_PRICE} from '../../data/equipment-upgrades.js';
 
 const at=(s,y,m,d)=>{const x=structuredClone(s);x.clock.day=dayFromDate(y,m,d);return x;};
 const base=(seed=5,budget=60)=>{const s=newGame(seed);s.club.finance.budget=budget;return s;};
@@ -28,30 +28,30 @@ function countYear(s) {
 // 受信箱の検査（高校モード）: 正しい売り込みは通り、改ざんは弾く。無い（旧セーブ）なら従来どおり
 {const x=at(s0,2026,5,12);recordVendorVisit(x);assert.deepEqual(checkState(x),[]);
  const t=structuredClone(x);t.inbox.find(n=>n.kind==='vendor').params.price=-1;assert.ok(checkState(t).includes('業者のお知らせが不正です'));
- const u=structuredClone(x);u.inbox.find(n=>n.kind==='vendor').params.itemId='nothing';assert.ok(checkState(u).includes('業者のお知らせが不正です'));
+ const u=structuredClone(x);u.inbox.find(n=>n.kind==='vendor').params.level=9;assert.ok(checkState(u).includes('業者のお知らせが不正です'));
  const w=structuredClone(x);w.inbox=w.inbox.filter(n=>n.kind!=='vendor');assert.deepEqual(checkState(w),[]);}
 const full=countYear(base(5,500));
 assert.ok(full.length>=3&&full.length<=4,`年3〜4回（実測 ${full.length}）`);
 assert.equal(new Set(full.map(n=>n.params.visit)).size,full.length);
-// 予算が足りないときは出ない（修理も買えない額）
-const poor=base(5,EQUIP_PRICE.repair-1);
+// 予算が足りないときは出ない（上げたあとの月額3か月分＋残し）
+const poor=base(5,VENDOR_RESERVE);
 assert.equal(countYear(poor).length,0,'予算不足なら来ない');
 assert.equal(pickOffer(poor,2026,'spring'),null);
-// 買えるが残りが少ないときは、購入・強化は出ない（予算 < 価格+残し）
-const thin=base(5,8+VENDOR_RESERVE-1);assert.equal(pickOffer(thin,2026,'spring'),null,'買うと残りが少ない提案は出さない');
-// 予算が十分なら、提案は買える範囲に収まり、加点が増えない（上限）物は出さない
+// 予算が十分なら、低い段階への引き上げを勧める。全部強なら来ない
 for(let seed=1;seed<=12;seed++){
-  const s=base(seed,40),o=pickOffer(s,2026,'spring');
-  assert.ok(o&&o.price<=40-VENDOR_RESERVE,'提案は予算内');assert.equal(o.kind,'buy');
+  const o=pickOffer(base(seed,100),2026,'spring');
+  assert.ok(o&&o.kind==='plan'&&o.level===1&&o.price===PLANS[o.slot].price[1]);
 }
-// 劣化した物があれば、手入れを優先（整備時期 > 消耗）。購入しても勝手に買わない（予算は変わらない）
-let w=buyEquipment(base(5,60),'shoes','shoes_1');w.club.gear.shoes.condition='due';
-const o=pickOffer(w,2026,'autumn');assert.equal(o.kind,'repair');assert.equal(o.slot,'shoes');assert.equal(o.price,EQUIP_PRICE.repair);
-const before=w.club.finance.budget;const x=at(w,2026,11,10);recordVendorVisit(x);assert.equal(x.club.finance.budget,before,'お知らせだけ。自動購入しない');
-// 状況の確認: 提案後に買うと「導入済み」
-let t=at(base(5,60),2026,5,12);recordVendorVisit(t);const p=visits(t)[0].params;
+const maxed=EQUIP_SLOTS.reduce((x,slot)=>setEquipPlan(x,slot,3),base(5,500));
+assert.equal(pickOffer(maxed,2026,'spring'),null);
+// お知らせだけ。自動では変えない。提案どおり選ぶと「選択済み」
+let t=at(base(5,100),2026,5,12);recordVendorVisit(t);const p=visits(t)[0].params;
+assert.equal(t.club.finance.budget,100);assert.equal(t.club.equipSub,undefined);
 assert.equal(vendorStatus(t,p).open,true);
-t=buyEquipment(t,p.slot,p.itemId);assert.equal(vendorStatus(t,p).open,false);
+t=setEquipPlan(t,p.slot,p.level);assert.equal(vendorStatus(t,p).open,false);
+// 旧い提案（購入）のお知らせも読める
+const legacy={year:2026,visit:'spring',slot:'shoes',kind:'buy',itemId:'shoes_1',price:12,vendor:0,line:0};
+assert.ok(validVendorVisit({need:false,params:legacy}));assert.equal(vendorStatus(t,legacy).old,true);
 // 旧セーブ（お知らせなし・gear なし・finance なし）でも壊れない
 const old=newGame(7);delete old.club.gear;assert.deepEqual(checkState(deserialize(serialize(old))),[]);equipmentMonth(old);recordVendorVisit(at(old,2026,5,12));
 const nofin=at(newGame(8),2026,5,12);delete nofin.club.finance;recordVendorVisit(nofin);assert.equal(visits(nofin).length,0);

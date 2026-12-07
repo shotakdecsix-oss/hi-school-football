@@ -12,7 +12,7 @@ import {deserialize,serialize} from '../save.js';
 import {baseSetup,completeFriendly,prepareFriendly,slotPositions,positionFactor} from '../friendly.js';
 import {retireSeniors} from '../generation.js';
 import {startNextSeason} from '../seasonTransition.js';
-import {buyEquipment} from '../equipment.js';
+import {setEquipPlan} from '../equipPlans.js';
 import {processTrainingDay,recordTrainingMatch,POSITION_TICKS_PER_LEVEL} from '../training.js';
 import {makeDemo} from '../demo.js';
 
@@ -146,7 +146,8 @@ const environment=newGame(425);
 const pupil=roster(environment,'CM',1);
 pupil.play.pos.AM=8;
 environment.club.training.week[2]=plan({menu:'pass',intensity:'normal'},rest);
-const schoolType=structuredClone(environment),facility=structuredClone(environment),equipment=buyEquipment(environment,'reboundBoard','rebound_board_1');
+const schoolType=structuredClone(environment),facility=structuredClone(environment),equipment=setEquipPlan(environment,'reboundBoard',1);
+equipment.club.equipSub.now={...equipment.club.equipSub.next}; // 今月から効く状態を直接作る
 schoolType.schools[schoolType.ownSchool].kind='private';
 facility.schools[facility.ownSchool].facility=3;
 const compared=[environment,schoolType,facility,equipment].map(s=>{

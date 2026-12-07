@@ -3,7 +3,7 @@ import {PlayerLabel} from './playerLabel.js';
 import {html,useState} from './vendor/preact-htm.js';
 import {dateLabel,calendar} from '../sim/clock.js';
 import {opponentId} from '../sim/competitions.js';
-import {dueSlots} from '../sim/equipment.js';
+import {equipSubOf} from '../sim/equipPlans.js';
 import {menuForDay,planForDay,sessions,sessionLabel} from '../sim/training.js';
 import {nextOfficial,ownFixtures,shortComp,firstTeamCondition,teamFatigueImpact,schoolDisplayName} from '../sim/coach.js';
 import {actionUsed} from '../sim/recruiting.js';
@@ -37,7 +37,7 @@ export function Dashboard({state,onNavigate,onNews,talk}) {
       ${talk?html`<${TalkHomeCard} state=${state} busy=${talk.busy} seen=${talk.seen} onJoin=${talk.onJoin} onSeen=${talk.onSeen} onOpen=${talk.onOpen}/>`:null}
       <${YearCycle} state=${state}/>
       <div class="home-week-notes"><${CampCallout} state=${state} onNavigate=${onNavigate}/>
-        ${dueSlots(state).length?html`<small class="equip-home-note">用具が整備時期です（部 → 運営）。直すまでは加点が止まります。</small>`:null}
+        ${equipSubOf(state).stopped?html`<small class="equip-home-note">用具の月額が払えず、今月は効果が止まっています（部 → 運営）。</small>`:null}
         ${hasAdvice?html`<small class="advice-preview-note">おすすめの予定は現在の状態による見込みです。当日の疲労に合わせて調整します。</small>`:null}
       </div></div>`:tab==='ニュース'?html`<div class="news-pages">${news.map(n=>{
         const player=n.kind==='birthday'?state.persons[n.params.players[0]]:n.kind==='injury'?state.persons[n.params.id]:null;

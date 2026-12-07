@@ -600,14 +600,13 @@ button,select {font-size:var(--font-caption);}
 .equipment-card h3 { margin: 0 0 6px; font-size: 15px; } .equipment-card h3 small { font-weight: 400; opacity: .85; }
 .equip-slot { padding: 6px 0; border-top: 1px solid rgba(255,255,255,.12); } .equip-slot:first-of-type { border-top: 0; }
 .equip-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; } .equip-head em { font-style: normal; font-weight: 700; }
-.cond-worn .equip-head em { color: #ffd45e; } .cond-due .equip-head em { color: #ff9a8a; }
 .equip-slot p { margin: 2px 0 4px; font-size: 13px; }
-.equip-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .equip-actions button, .equip-due button { min-height: 44px; }
-.equip-offer { display: grid; justify-items: start; gap: 3px; }
-.equip-cap-note { color: #ffd45e; }
-.equip-std { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 13px; }
-.equip-due { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
-.season-equip { padding: 6px 8px; border: 1px solid rgba(255,212,94,.5); border-radius: 8px; } .season-equip small { flex-basis: 100%; opacity: .85; }
+.equip-levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin: 5px 0; }
+.equip-levels button { display: grid; justify-items: center; gap: 1px; min-height: 48px; padding: 3px 2px; border-radius: 9px; }
+.equip-levels small { font-size: 11px; }
+.equip-focus { display: flex; align-items: center; gap: 6px; font-size: 13px; } .equip-focus button { min-height: 44px; }
+.equip-levels button[aria-pressed="true"], .equip-focus button[aria-pressed="true"] { border-color: var(--soft-mint); background: color-mix(in srgb, var(--soft-mint) 22%, var(--surface)); }
+.equip-cap-note { color: #ffd45e; } .equip-stopped { color: #ff9a8a; }
 .equip-home-note { display: block; margin: 4px 0; color: #ffd45e; }
 .diag-info { margin: 6px 0; font-size: 12px; } .diag-info summary { min-height: 44px; display: flex; align-items: center; } .diag-info h4 { margin: 6px 0 2px; font-size: 12px; } .diag-info ul { margin: 0; padding-left: 16px; }
 
@@ -731,7 +730,6 @@ button,select {font-size:var(--font-caption);}
   background: color-mix(in srgb, var(--soft-mint) 8%, var(--surface));
 }
 .operations-money strong { color: var(--soft-mint); font-variant-numeric: tabular-nums; }
-.operations .equip-actions button { max-width: 100%; overflow-wrap: anywhere; }
 .operations .manager-portraits { grid-template-columns: repeat(3, minmax(0, 108px)); }
 .operations .manager-portrait { border-color: var(--soft-line); }
 

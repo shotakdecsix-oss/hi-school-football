@@ -1,8 +1,10 @@
 import {calendar,dateLabel} from '../sim/clock.js';
 import {html,useState} from './vendor/preact-htm.js';
 import {FINANCE,FMGR_MONTHLY,groundGrowth,groundLabel,nextGroundUpgrade,upgradeGround} from '../sim/finance.js';
-import {EQUIP_SLOTS,EQUIP_CAP,ENV_CAP,ITEMS,SLOT_NAMES} from '../data/equipment-upgrades.js';
-import {slotOf,equipActions,buyEquipment,upgradeEquipment,repairEquipment,setStandardUse,dueSlots,repairCost,conditionLabel,durabilityLeft,slotBonus} from '../sim/equipment.js';
+import {EQUIP_CAP,ENV_CAP,SLOT_NAMES} from '../data/equipment-upgrades.js';
+import {cappedTargets} from '../sim/equipment.js';
+import {EQUIP_SLOTS,PLAN_NAMES,PLANS,FOCUSES,planItem,equipSubOf,planCost,setEquipPlan} from '../sim/equipPlans.js';
+import {equipOutlook} from '../sim/equipOutlook.js';
 import {MENUS} from '../sim/training.js';
 import {ABILITY_LABELS} from './abilityLabels.js';
 import {welcomeFemaleManager,dismissFemaleManager,femaleManagerCount} from '../sim/captain.js';
@@ -15,41 +17,27 @@ const targetName=({menu,abilities})=>MENUS[menu].name+(abilities?`（${abilities
 const itemTargets=item=>item.menus.map(menu=>targetName({menu,abilities:item.abilities})).join('・')+
   (item.keeper===true?' · GKのみ':item.keeper===false?' · 外野手のみ':'');
 
-function EquipmentOffer({slot,offer,busy,ask,setAsk,run}) {
-  const item=ITEMS[offer.itemId],key=slot+item.id,open=ask===key;
-  const operate=offer.kind==='buy'?buyEquipment:upgradeEquipment;
-  return html`<div class="equip-offer">
-    <button class=${open?'primary':''} disabled=${busy||!offer.ok} onClick=${()=>open?run(s=>operate(s,slot,item.id)):setAsk(key)}>${open?'もう一度押して決定':offer.label} ${offer.price}万円（残り${offer.after}万円）</button>
-    <small>${offer.kind==='buy'?itemTargets(item)+' · ':''}新品 +${pct(item.bonus)}% · 耐久 ${item.dur}コマ</small>
-    ${offer.capped.length?html`<small class="equip-cap-note" role="note">現在の組み合わせでは上限のため加点は増えません（${offer.capped.map(targetName).join('・')}）。</small>`:null}
-  </div>`;
-}
-
 export function EquipmentCard({state,busy,onChange}) {
-  const [ask,setAsk]=useState(null),budget=state.club.finance?.budget??0,due=dueSlots(state);
-  const run=async(fn)=>{if(await onChange(fn))setAsk(null);};
-  const purchased=EQUIP_SLOTS.filter(slot=>slotOf(state,slot).level>0);
-  const upkeep=repairCost(state,purchased),dueCost=repairCost(state);
+  const sub=equipSubOf(state),now=planCost(sub.now),next=planCost(sub.next),outlook=equipOutlook(state);
+  const changed=EQUIP_SLOTS.some(slot=>sub.now[slot]!==sub.next[slot])||sub.now.focus!==sub.next.focus;
   return html`<section class="equipment-card soft-card" aria-label="用具">
-    <h3 class="operations-heading"><span class="soft-icon"><${LineIcon} name="kit"/></span> 用具 <small>用具 最大 +${pct(EQUIP_CAP)}% · グラウンド込み 最大 +${pct(ENV_CAP-1)}%</small></h3>
+    <h3 class="operations-heading"><span class="soft-icon"><${LineIcon} name="kit"/></span> 用具（月額制） <small>用具 最大 +${pct(EQUIP_CAP)}% · グラウンド込み 最大 +${pct(ENV_CAP-1)}%</small></h3>
+    <p class="operations-money"><span>今月の月額 <strong>${sub.stopped?0:now}万円</strong></span>${changed?html`<span>来月から <strong>${next}万円</strong></span>`:null}
+      <span>見通し <strong>${!next?'支払いなし':outlook?`${outlook.months}か月`:'12か月以上'}</strong></span></p>
+    ${sub.stopped?html`<p class="equip-stopped" role="alert">月額 ${now}万円が払えないため、今月は用具の効果が止まっています。段階は下がりません。</p>`:null}
+    ${next&&outlook?html`<p class="equip-cap-note">このままだと${outlook.month}月に払えず、効果が止まります。</p>`:null}
     <div class="equip-slots">${EQUIP_SLOTS.map(slot=>{
-      const gear=slotOf(state,slot),item=ITEMS[gear.itemId],owned=item.level>0,left=durabilityLeft(gear);
-      return html`<div class=${`equip-slot cond-${gear.condition}`} key=${slot}>
-        <div class="equip-head"><b>${SLOT_NAMES[slot]}</b>${owned&&item.name!==SLOT_NAMES[slot]?html`<span>${item.name}</span>`:null}
-          <em>${owned?conditionLabel(gear.condition):'標準品'}${left!==null?` · 耐久${left}%`:''}</em>
-        </div>
-        ${owned?html`<p>${itemTargets(item)} · 単体の加点 +${pct(slotBonus(gear))}%${gear.std?'（標準品を使用中）':''}</p>`:null}
-        <div class="equip-actions">
-          ${equipActions(state,slot).filter(offer=>offer.kind!=='repair').map(offer=>html`<${EquipmentOffer} key=${offer.itemId} slot=${slot} offer=${offer} busy=${busy} ask=${ask} setAsk=${setAsk} run=${run}/>`)}
-          ${owned?html`<label class="equip-std"><input type="checkbox" checked=${!!gear.std} disabled=${busy} onChange=${e=>onChange(s=>setStandardUse(s,slot,e.currentTarget.checked))}/> 標準品を使う</label>`:null}
-        </div>
+      const level=sub.next[slot],item=planItem(slot,sub.next.focus),capped=cappedTargets(state,slot,level);
+      return html`<div class="equip-slot" key=${slot}>
+        <div class="equip-head"><b>${SLOT_NAMES[slot]}</b><em>${PLAN_NAMES[level]}${level!==sub.now[slot]?'（来月から）':''}</em></div>
+        <div class="equip-levels" role="group" aria-label=${`${SLOT_NAMES[slot]}の段階`}>${PLAN_NAMES.map((name,i)=>html`<button key=${i} aria-pressed=${level===i} disabled=${busy} onClick=${()=>onChange(s=>setEquipPlan(s,slot,i))}>
+          <b>${name}</b><small>${i?`月${PLANS[slot].price[i]}万`:'0円'}</small><small>+${pct(PLANS[slot].bonus[i])}%</small></button>`)}</div>
+        ${slot==='gear'?html`<div class="equip-focus" role="group" aria-label="練習器具の重点">重点 ${Object.entries(FOCUSES).map(([key,name])=>html`<button key=${key} aria-pressed=${sub.next.focus===key} disabled=${busy} onClick=${()=>onChange(s=>setEquipPlan(s,'gear',equipSubOf(s).next.gear,key))}>${name}</button>`)}</div>`:null}
+        <p>${itemTargets(item)}</p>
+        ${capped.length?html`<small class="equip-cap-note" role="note">1つ下の段階と加点が同じ練習があります（上限のため）: ${capped.map(targetName).join('・')}</small>`:null}
       </div>`;
     })}</div>
-    ${due.length?html`<div class="equip-due"><b>整備時期の用具 ${due.length}枠</b>
-      <button class=${ask==='repair'?'primary':''} disabled=${busy||budget<dueCost} onClick=${()=>ask==='repair'?run(s=>repairEquipment(s)):setAsk('repair')}>${ask==='repair'?'もう一度押して整備':'まとめて整備'} ${dueCost}万円（残り${budget-dueCost}万円）</button>
-    </div>`:upkeep?html`<div class="equip-due"><button disabled=${busy||budget<upkeep} onClick=${()=>run(s=>repairEquipment(s,purchased))}>手入れ ${upkeep}万円</button></div>`:null}
-    ${ask?html`<button class="link" onClick=${()=>setAsk(null)}>取り消す</button>`:null}
-    <p class="muted">用具は年度予算から支払います。使った分は月初に消耗へ反映され、整備時期になると加点が止まります。</p>
+    <p class="muted">月額は毎月はじめに年度予算から払います（積立金は使いません）。段階の変更は翌月から。払えない月は用具の効果だけが止まります。</p>
   </section>`;
 }
 

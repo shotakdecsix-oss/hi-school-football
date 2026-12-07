@@ -1,5 +1,6 @@
 import {calendar} from './clock.js';
 import {facilityOf} from './venue.js';
+import {equipPlanMonth} from './equipPlans.js';
 
 // 万円単位。金額と成長への効果はゲーム用の仮置き。
 export const FINANCE = {
@@ -47,6 +48,7 @@ export function financeMonth(state) {
     const total=due+fmgrMonthly(state); // 他の固定費と同じ扱い: 払えない月は払わず効果停止
     if(f.budget+f.savings<total)f.active=false;
     else {const fromBudget=Math.min(f.budget,total);f.budget-=fromBudget;f.savings-=total-fromBudget;f.active=true;}
+    equipPlanMonth(state); // 用具の月額。払えない月は用具だけ止める（f.active は変えない）
     f.lastMonth=step;
   }
 }

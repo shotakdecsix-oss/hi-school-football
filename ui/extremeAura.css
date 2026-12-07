@@ -1,0 +1,13 @@
+/* エクストリームの縁のオーラ。縁だけを mask で残す。色は回転だけ（6秒で1周。明滅しない） */
+.extreme-aura { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s;
+  -webkit-mask-image: linear-gradient(to right, #000, #0000 44px, #0000 calc(100% - 44px), #000), linear-gradient(to bottom, #000, #0000 36px, #0000 calc(100% - 36px), #000);
+  mask-image: linear-gradient(to right, #000, #0000 44px, #0000 calc(100% - 44px), #000), linear-gradient(to bottom, #000, #0000 36px, #0000 calc(100% - 36px), #000); }
+.extreme-aura.on { opacity: .85; visibility: visible; transition: opacity .3s; }
+.extreme-aura i { position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax; background: conic-gradient(#ff4d6d, #ffb000, #f6f34a, #38e27d, #2fd0ff, #6a6bff, #d95bff, #ff4d6d); }
+.extreme-aura.on i { animation: extreme-aura-turn 6s linear infinite; }
+.extreme-aura.lite, .extreme-aura.lite.on { opacity: 0; }
+.extreme-aura.lite.on { opacity: .65; }
+.extreme-aura.lite i { animation: none; }
+.extreme-aura.on:not(.lite) i { will-change: transform; }
+@keyframes extreme-aura-turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .extreme-aura.on i { animation: none; } }

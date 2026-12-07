@@ -18,6 +18,7 @@ import { motionClock, strideLength, appendFrames, advancePose } from './motion.j
 import { createFootwork } from './footwork.js';
 import { createBallView, BV } from './ballview.js';
 import { createWeatherFx } from './weatherfx.js'; // 雨のしぶき・濡れた芝・風でなびく旗／のぼり／ネット（見た目だけ。E3-d）
+import { createExtremeTrail } from './extremefx.js'; // エクストリーム発動中の虹色の尾
 import { createBallSpin } from './ballspin.js'; // 球の回転・曲がる軌道の尾（見た目だけ。E3-c）
 import { AP, airTouch, planAir, airVals } from './airplay.js';
 import { createRestartView } from './restartview.js';
@@ -293,6 +294,7 @@ export function createView3D(canvas, opt = {}) {
   const ballBlob = new T.Mesh(blobG, blobM); ballBlob.rotation.x = -Math.PI / 2; ballBlob.position.y = 0.035; ballBlob.scale.setScalar(0.35);
   scene.add(ballBlob);
   const bsp = createBallSpin(T, scene, { ball, BR, quality: JT, own }); // 回転して見える・曲がるキックの尾（画質 低は尾なし）
+  const xfx = createExtremeTrail(T, scene, { camera: cam, quality: JT, own });
 
   const nmt = makeNameTags(T, scene, cam); // 選手名（render/nametags.js）
   if (opt.kits) nmt.setColors(pl.map((_, i) => opt.kits[i < 11 ? 0 : 1]?.shirt));
@@ -996,6 +998,8 @@ export function createView3D(canvas, opt = {}) {
     if (hd) ball.position.set(hd[0], hd[1], hd[2]);
     const bs = Math.hypot(bvx, bvz);
     if (!bsp.step(rp ? st.rp.fr : st.buf, cur.t, ball.position.x, ball.position.z, ball.position.y, !!hd, adt) && bs > 0.05) { v3.set(bvz, 0, -bvx).normalize(); ball.rotateOnWorldAxis(v3, bs * adt / BR); } // 回転のある球は回転で回す（無ければ従来の転がり）
+    if (rp) xfx.clear(); // リプレイには出さない
+    else { xfx.step(ball.position.x, ball.position.y, ball.position.z, tick * DT, sdt); const st0 = bsp.tail(); if (st0 && xfx.mesh.visible) st0.visible = false; } // 発動中は回転の尾を虹色の帯に置き換える
     ballBlob.position.set(hd ? hd[0] : bx, 0.035, hd ? hd[2] : bz);
     ballBlob.scale.setScalar(0.35 * (1 + (bh - BALL_R) * 0.12));
     // エンジンのイベント（ゴール・セーブ・ファウル・カード）に合わせた動き。再生のコマの時刻に達したら出す
@@ -1156,6 +1160,7 @@ export function createView3D(canvas, opt = {}) {
   }
   return {
     update, resize, startReplay, stopReplay, setVenue, setSky, setWind: (speed, dirDeg) => wfx.setWind(speed, dirDeg), // 風 = 速さ m/s・吹いていく向き 度（0=+x・90=+z）。見た目だけ
+    setExtreme(v) { xfx.set(v); }, extremeInfo: () => xfx.info(), // エクストリーム発動中の見た目
     setResolutionScale(scale) { renderer.setPixelRatio(maxPixelRatio * scale); },
     addFrames(frames) { appendFrames(st.buf, frames); }, // UIが受け取った20Hzの途中コマ（読み取りのみ）
     setLooks,

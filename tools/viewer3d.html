@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>3D ビューア（試作）</title>
+<link rel="stylesheet" href="../ui/extremeAura.css">
 <style>
   html, body { margin: 0; height: 100%; background: #0a1a13; color: #e6edf3; font: 13px/1.4 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
   #stage { position: fixed; inset: 0; }
@@ -68,6 +69,7 @@ function mount() { // 画質を変えるときは canvas ごと作り直す（�
   }
   for (const b of $('qual').children) b.classList.toggle('on', +b.dataset.q === quality);
   { const u = new URLSearchParams(location.search); view.setWind(+u.get('wind') || 0, +u.get('winddir') || 0); }
+  if (qs.get('extreme') === '1') { view.setExtreme(true); document.querySelector('.extreme-aura')?.remove(); const a = document.createElement('div'); a.className = 'extreme-aura on' + (quality === 0 ? ' lite' : ''); a.append(document.createElement('i')); $('stage').after(a); } // ?extreme=1: 発動中の見た目を常に出す（確認用）
   window.view3d = view; Object.defineProperty(window, 'mm', { get: () => m, configurable: true }); // 確認用
 }
 function start() {

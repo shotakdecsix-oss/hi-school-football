@@ -1,6 +1,6 @@
 // オフライン資産を変更したら node sim/test/refreshPwa.js を実行する。
 // BEGIN ASSETS
-const VERSION='4167dc3db2e4d627';
+const VERSION='07560e013305bc6f';
 const ASSETS=[
   "data/combos.js",
   "data/cues.js",
@@ -57,6 +57,7 @@ const ASSETS=[
   "render/ballview.js",
   "render/bubbles.js",
   "render/downPose.js",
+  "render/extremefx.js",
   "render/footwork.js",
   "render/gkdive.js",
   "render/heromark.js",
@@ -147,6 +148,7 @@ const ASSETS=[
   "sim/startConditions.js",
   "sim/state.js",
   "sim/store.js",
+  "sim/success/alumni.js",
   "sim/success/camp.js",
   "sim/success/check.js",
   "sim/success/club.js",
@@ -224,6 +226,8 @@ const ASSETS=[
   "ui/deployInfo.js",
   "ui/depth.js",
   "ui/diag.js",
+  "ui/extremeAura.css",
+  "ui/extremeAura.js",
   "ui/fatigueBubble.js",
   "ui/fitnessPlanning.js",
   "ui/focusPicker.js",

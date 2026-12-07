@@ -33,11 +33,17 @@ export const heroTraining = () => ({ focus: null, gauge: {}, bank: Array(NAB).fi
 export const heroCareer = (style = 'std') => ({ contract: null, style, absent: 0, adapt: 0 });
 
 const clampEval = (n) => Math.max(EVAL_MIN, Math.min(EVAL_MAX, n));
+const checkSeed = (seed) => { if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('シードが不正です'); };
 export function newSuccess(seed, options = {}) {
-  if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('シードが不正です');
+  checkSeed(seed);
   const rookie = createRookie(seed, options), hero = { ...rookie, ...heroTraining(), ...heroCareer(initialStyle(rookie)) };
+  return successState(seed, hero, createOffers(seed, hero));
+}
+// 入団前の状態。新規生成と卒業生（alumni.js）で共通
+export function successState(seed, hero, offers) {
+  checkSeed(seed);
   return { format: FORMAT, version: VERSION, seed, phase: 'offer', season: 1, clock: { day: 0 }, round: 0,
-    hero, offers: createOffers(seed, hero), plan: null, club: null, manager: null, league: null, matches: [], lastMatch: null,
+    hero, offers, plan: null, club: null, manager: null, league: null, matches: [], lastMatch: null,
     world: createWorld(seed), history: [], camp: null, subMatches: [], cupMatches: [], report: null, transferOffers: [], transfers: [], offerLog: [] };
 }
 // 入団（1年目の入団、または契約満了の解雇のあとの入団）。入団したらキャンプ3週（phase 'camp'）、そのあと開幕。

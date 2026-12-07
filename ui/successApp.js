@@ -3,7 +3,9 @@ import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.j
 import { ntWeek } from '../sim/success/nt.js';
 import { NT } from '../sim/success/consts.js';
 import { newSuccess, joinClub, advanceWeek, setTraining, cupFixture, prepareMatch, prepareSubMatch, runMatch, advanceYear, beginOffers, startCamp, talkOffer, answerTalk, acceptTransfer, declineTransfers, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp } from '../sim/success/state.js';
-import { createSuccessStore, SUCCESS_SLOTS } from '../sim/success/store.js';
+import { createSuccessStore, SUCCESS_SLOTS, DB_NAME, DEBUG_DB_NAME } from '../sim/success/store.js';
+import { isDebugNt, debugSetAbility, debugToWindow, debugToOffseason, debugForceWindow, debugForceCup } from '../sim/success/debugNt.js';
+import { DebugNt } from './successDebug.js';
 import { exportSuccess, exportName, readSuccessFile, summarize } from '../sim/success/file.js';
 import { standings } from '../sim/success/league.js';
 import { matchChances } from '../sim/matchReview.js';
@@ -18,7 +20,9 @@ import { prepareNtCupMatch, ntCupPlay, ntCupSkip } from '../sim/success/ntCup.js
 import { Camp, CampReport } from './successCamp.js';
 import { where } from './successText.js';
 
-const store = createSuccessStore();
+// テスト用（?debug=nt）は別の保存枠。通常のセーブは読むだけ（複製のとき）
+const DEBUG = isDebugNt(globalThis.location?.search ?? '');
+const store = createSuccessStore(globalThis.indexedDB, DEBUG ? DEBUG_DB_NAME : DB_NAME);
 const SLOT_NAMES = { auto0: '自動A', auto1: '自動B', manual1: '手動1', manual2: '手動2', manual3: '手動3' };
 
 function Saves({ state, onLoad, onClose, onChanged }) {
@@ -109,7 +113,7 @@ function App() {
   const join = guard((id) => { const s = joinClub(state, id); setScreen('camp'); commit(s); });
   // 年度更新（シーズン総括のあと）→ オフ（または引退）。オフを読み終えたら開幕、解雇なら入団オファー
   const year = guard(() => { const s = advanceYear(current.current); setScreen(home(s)); commit(s); });
-  const ntCupGo = guard(() => { setPrepared(prepareNtCupMatch(state)); setScreen('ntcPre'); });
+  const ntCupGo = guard((base = state) => { setPrepared(prepareNtCupMatch(base)); setScreen('ntcPre'); });
   const ntCupRest = guard(() => commit(ntCupSkip(state)));
   const next = guard(() => { const s = state.report.dismissed ? beginOffers(state) : startCamp(state); setScreen(home(s)); commit(s); });
   // 面談（節の合間）。選んだ結果を見せてから、つづける。見送り（later）は結果を出さずにそのまま進む
@@ -132,8 +136,8 @@ function App() {
     if (p) { setPrepared(p); setScreen('campPre'); commit(s); return; }
     campDone(s);
   });
-  const toPre = guard((plan, instrChoice) => {
-    const s = setTraining(state, plan), options = instrChoice === undefined ? {} : { instr: instrChoice };
+  const toPre = guard((plan, instrChoice, base = state) => {
+    const s = setTraining(base, plan), options = instrChoice === undefined ? {} : { instr: instrChoice };
     setMain(null); setCup(null); setNtRes([]); setWeekInstr(instrChoice);
     // 代表の窓の週（招集済み）は、週の3日目と5日目の代表の親善試合 → クラブの試合は簡易の結果（怪我で辞退の週は通常の流れ）
     if (ntWeek(s)) { try { setPrepared(prepareMatch(s, { ...options, nt: true, game: 0 })); setScreen('ntPre'); commit(s); return; } catch { /* 辞退の週 */ } }
@@ -182,6 +186,16 @@ function App() {
       opponent: state.league.clubs[m.home === own ? m.away : m.home].name, simple: !!m.simple, sub: state.subMatches.find((x) => x.round === m.round) ?? null });
     setScreen('report');
   });
+  // テスト用パネルの操作（?debug=nt のときだけ）
+  const debugGo = (fn) => guard(() => { const s = fn(current.current); resume(s); commit(s); })();
+  const debug = DEBUG ? {
+    onCopy: () => createSuccessStore().latest().then(({ state: s }) => { resume(s); return commit(s); }).catch((e) => setError(`複製できません：${e.message}`)),
+    onAbility: (team) => guard(() => commit(debugSetAbility(current.current, team)))(),
+    onWindow: () => debugGo(debugToWindow),
+    onOffseason: () => debugGo(debugToOffseason),
+    onForceWindow: guard((team) => { const out = debugForceWindow(current.current, team); resume(out.state); toPre(out.plan, undefined, out.state); }),
+    onForceCup: guard((id) => { const s = debugForceCup(current.current, id); resume(s); commit(s); ntCupGo(s); }),
+  } : null;
   const rank = state?.league ? standings(state.league, state.seed).find((t) => t.name === state.club.name).rank : null;
 
   return html`<main class=${`sx screen-${screen}`}>
@@ -205,9 +219,10 @@ function App() {
       screen === 'ntcPre' ? html`<${NtCupPre} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${() => setScreen('offseason')}/>` :
       screen === 'campPre' ? html`<${PreMatch} state=${state} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${() => setScreen('camp')}/>` :
       screen === 'campReport' ? html`<${CampReport} state=${state} out=${campOut} onNext=${() => setScreen(home(state))}/>` :
-      screen === 'offseason' ? html`<${Offseason} state=${state} onNext=${next} onAnswer=${answer} onNtCup=${ntCupGo} onNtSkip=${ntCupRest}/>` :
+      screen === 'offseason' ? html`<${Offseason} state=${state} onNext=${next} onAnswer=${answer} onNtCup=${() => ntCupGo()} onNtSkip=${ntCupRest}/>` :
       screen === 'career' ? html`<${Career} state=${state} onTitle=${() => { setScreen('title'); store.latest().then(setLatest).catch(() => setLatest(null)); }}/>` :
       html`<${Summary} state=${state} onYear=${year}/>`}
+    ${debug && ['title', 'week', 'camp', 'offseason', 'summary'].includes(screen) ? html`<${DebugNt} state=${screen === 'title' ? null : state} ...${debug}/>` : null}
     ${saves ? html`<${Saves} state=${screen === 'title' ? null : state} onChanged=${changed} onClose=${() => setSaves(false)} onLoad=${async (s) => { setSaves(false); resume(s); await commit(s); }}/>` : null}
   </main>`;
 }

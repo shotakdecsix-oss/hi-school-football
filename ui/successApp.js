@@ -23,6 +23,8 @@ import { where } from './successText.js';
 // テスト用（?debug=nt）は別の保存枠。通常のセーブは読むだけ（複製のとき）
 const DEBUG = isDebugNt(globalThis.location?.search ?? '');
 const store = createSuccessStore(globalThis.indexedDB, DEBUG ? DEBUG_DB_NAME : DB_NAME);
+// 高校の報告などからの入口（success.html?alumni=1）。卒業生を選ぶ画面から始める
+const ALUMNI = new URLSearchParams(globalThis.location?.search ?? '').get('alumni') === '1';
 const SLOT_NAMES = { auto0: '自動A', auto1: '自動B', manual1: '手動1', manual2: '手動2', manual3: '手動3' };
 
 function Saves({ state, onLoad, onClose, onChanged }) {
@@ -84,11 +86,16 @@ function Saves({ state, onLoad, onClose, onChanged }) {
 }
 
 function App() {
-  const [state, setState] = useState(null), [screen, setScreen] = useState('title'), [latest, setLatest] = useState(undefined);
+  const [state, setState] = useState(null), [screen, setScreen] = useState(ALUMNI ? 'alumni' : 'title'), [latest, setLatest] = useState(undefined);
   const [saves, setSaves] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState(''), [legacy, setLegacy] = useState([]), [blocked, setBlocked] = useState(false);
   const [talkOut, setTalkOut] = useState(null); // 面談に答えた直後の結果（{ offer, result }）。閉じるまで表示する
   const [campOut, setCampOut] = useState(null), [prepared, setPrepared] = useState(null), [mode, setMode] = useState('watch'), [report, setReport] = useState(null), [main, setMain] = useState(null), [cup, setCup] = useState(null), [weekInstr, setWeekInstr] = useState(undefined), [ntRes, setNtRes] = useState([]); // ntRes: 代表の窓の週に済ませた代表の試合の結果（順に）。 // main: サブ組の試合の前に済ませた本戦。cup: 本戦の前に済ませたカップ戦（週の3日目）戦（週の更新はサブ組の試合のあと）
   const current = useRef(null);
+  const [AlumniPick, setAlumniPick] = useState(null); // 高校側のコードは、この画面を開くときだけ読み込む
+  useEffect(() => {
+    if (screen !== 'alumni' || AlumniPick) return;
+    import('./successAlumni.js').then((m) => setAlumniPick(() => m.AlumniPick)).catch((e) => { setScreen('title'); setError(`読み込みに失敗しました：${e.message}`); });
+  }, [screen]);
   const refreshLegacy = () => store.list().then((l) => setLegacy(l.filter((e) => e.unusable))).catch(() => setLegacy([]));
   useEffect(() => { refreshLegacy(); store.latest().then(setLatest).catch((e) => { setLatest(null); if (!e.message.includes('ありません') && e.schema === undefined) setError(e.message); }); }, []);
   // 状態を差し替えて自動保存する。保存に失敗しても続けられる（画面に出す）
@@ -110,6 +117,7 @@ function App() {
     const s = newSuccess(seed, options);
     setScreen('offers'); commit(s);
   });
+  const startAlumnus = guard((s) => { setNtRes([]); setTalkOut(null); setScreen('offers'); commit(s); });
   const join = guard((id) => { const s = joinClub(state, id); setScreen('camp'); commit(s); });
   // 年度更新（シーズン総括のあと）→ オフ（または引退）。オフを読み終えたら開幕、解雇なら入団オファー
   const year = guard(() => { const s = advanceYear(current.current); setScreen(home(s)); commit(s); });
@@ -199,12 +207,13 @@ function App() {
   const rank = state?.league ? standings(state.league, state.seed).find((t) => t.name === state.club.name).rank : null;
 
   return html`<main class=${`sx screen-${screen}`}>
-    ${screen !== 'match' && screen !== 'title' && state ? html`<header class="sx-bar"><strong>${state.hero.name.join(' ')}</strong>
+    ${!['match', 'title', 'alumni'].includes(screen) && state ? html`<header class="sx-bar"><strong>${state.hero.name.join(' ')}</strong>
       <span>${!state.club ? '入団先を選ぶ' : ['season', 'seasonEnd'].includes(state.phase) ? `${state.club.name} ・ ${state.season}季 ${state.round}/38節終了 ・ ${state.round ? `${rank}位` : '開幕前'}` : `${state.club.name} ・ ${where(state)}`}</span>
       <small role="status">${notice}</small><button onClick=${() => setSaves(true)}>セーブ</button><button onClick=${() => { setScreen('title'); setPrepared(null); store.latest().then(setLatest).catch(() => setLatest(null)); }}>タイトル</button></header>` : null}
     ${error ? html`<p class="sx-error" role="alert">${error} ${blocked ? html`<button onClick=${() => setSaves(true)}>旧版のセーブを削除する</button>` : null}<button onClick=${() => setError('')}>閉じる</button></p>` : null}
     ${screen === 'title' ? html`<${Title} latest=${latest} legacy=${legacy} onContinue=${() => resume(latest.state)} onNew=${() => setScreen('create')} onSaves=${() => setSaves(true)}/>` :
-      screen === 'create' ? html`<${Create} hasSave=${!!latest} onStart=${start} onBack=${() => setScreen('title')}/>` :
+      screen === 'create' ? html`<${Create} hasSave=${!!latest} onStart=${start} onBack=${() => setScreen('title')} onAlumni=${() => setScreen('alumni')}/>` :
+      screen === 'alumni' ? (AlumniPick ? html`<${AlumniPick} hasSave=${!!latest} onStart=${startAlumnus} onBack=${() => setScreen('create')}/>` : html`<p class="loading">読み込み中…</p>`) :
       screen === 'offers' ? html`<${Offers} state=${state} onJoin=${join}/>` :
       screen === 'week' && talkOut ? html`<${Talk} out=${talkOut} onClose=${() => setTalkOut(null)}/>` :
       screen === 'week' && talkOffer(state) ? html`<${Talk} offer=${talkOffer(state)} onChoose=${talk}/>` :

@@ -292,3 +292,12 @@
 .sx:is(.screen-pre, .screen-cupPre, .screen-subPre, .screen-campPre) .card summary {
   border-radius: 9px; background: #b9e4d217; padding: 6px 8px; color: var(--sx-mint); cursor: pointer;
 }
+
+/* 高校の卒業生を選ぶ画面（B69 段階3） */
+.sx-alumni { max-width: 760px; margin: 0 auto; }
+.sx-alumni h3 { margin: 10px 0 4px; }
+.sx-alumni-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px; margin-bottom: 8px; }
+.sx .sx-alumni-list .sx-alumnus { display: flex; gap: 8px; align-items: center; min-width: 0; text-align: left; padding: 6px 8px; }
+.sx-alumnus .face { flex: none; }
+.sx-alumnus span { min-width: 0; overflow-wrap: anywhere; }
+.sx-alumnus small { display: block; color: var(--text-muted); }

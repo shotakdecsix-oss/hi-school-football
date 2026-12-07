@@ -828,3 +828,30 @@ button,select {font-size:var(--font-caption);}
   border-radius: 11px;
   background: var(--surface);
 }
+
+.schedule-screen .home-competition-progress > span {
+  padding: 4px 7px;
+  border: 1px solid var(--soft-line);
+  border-radius: 8px;
+  background: var(--surface-raised);
+}
+.schedule-screen .home-competition-progress b,
+.schedule-screen .compact-standings thead,
+.schedule-screen .friendly-settings h2 .line-icon { color: var(--soft-mint); }
+.schedule-screen .cup-bracket section .compact-fixture { border-radius: 10px; }
+.training-screen .screen-tabs .soft-tabs { min-width: 0; overflow-x: auto; }
+.training-screen .screen-tabs .soft-tabs button { flex: none; padding-inline: 8px; }
+.training-screen .daily-menu-cards article {
+  border: 1px solid var(--soft-line);
+  border-radius: var(--soft-radius);
+}
+.training-screen .daily-menu-cards article > div > b { color: var(--soft-lilac); }
+.action-screen .action-panel > section {
+  border: 1px solid var(--soft-line);
+  border-radius: var(--soft-radius);
+  background: var(--surface-raised);
+}
+.action-screen .action-panel h3 .line-icon { color: var(--soft-mint); }
+.coach-title-mode.soft-ui { border-color: var(--soft-line); border-radius: var(--soft-radius); }
+.coach-title-mode .eyebrow,
+:is(.coach-settings,.coach-saves) .dialog-heading h2 .line-icon { color: var(--soft-mint); }

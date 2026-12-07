@@ -8,6 +8,7 @@ import { RULES } from '../data/rules.js';
 import { AB, NAB } from '../engine/abil.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
+import {regPickFactor} from './regPosition.js';
 import { ownPlayers, roleScore, positionScore, primaryPosition, isActivePlayer, nextShirtNumber } from './players.js';
 import { PURPOSE } from './rng.js';
 import { calendar } from './clock.js';
@@ -67,7 +68,7 @@ export const normBenchPos = x => (Array.isArray(x) && x.length === 7 && x.every(
 // 枠のポジション pos に合う選手を pool から選ぶ。GKの枠はGK、それ以外はGK以外を優先し、適性（play.pos）の高い順
 function benchPick(pool, pos, tie = () => 0) {
   const gkSlot = pos === 'GK', sp = pool.filter(p => (primaryPosition(p) === 'GK') === gkSlot), cand = sp.length ? sp : pool;
-  return cand.slice().sort((a, b) => (b.play.pos[pos] || 0) - (a.play.pos[pos] || 0) || tie(b) - tie(a) || a.id.localeCompare(b.id))[0];
+  return cand.slice().sort((a, b) => (b.play.pos[pos] || 0) * regPickFactor(b, pos) - (a.play.pos[pos] || 0) * regPickFactor(a, pos) || tie(b) - tie(a) || a.id.localeCompare(b.id))[0];
 }
 // 控え枠 i（0〜6）のポジションを変えたとき、その枠にスタメン外の適性最上位の選手を置く（他の控え枠にいればその枠と入れ替える）
 export function placeBench(state, selection, i, pos, eligible = () => true) {
@@ -96,7 +97,8 @@ export function engineAbilities(player, pos, boost = 0) {
   return player.play.ab.map((value, i) => Math.max(0, value / 10 * (i <= AB.CON ? factor : 1) * conditionFactor(player,i,boost)));
 }
 export function automaticLineup(state, formation = '4-4-2', eligible = () => true, mode = 'base', benchPos) {
-  const score = (p,pos) => {
+  const score = (p,pos) => baseScore(p,pos)*regPickFactor(p,pos);
+  const baseScore = (p,pos) => {
     const ability = positionScore(p,pos)*positionFactor(p,pos);
     if (mode==='base') return ability;
     const {fatigue}=p.play.cond;
@@ -113,7 +115,7 @@ export function automaticLineup(state, formation = '4-4-2', eligible = () => tru
     selected.push(candidates[0].id);
   }
   const rest = pool.filter(p => !selected.includes(p.id)).sort((a, b) =>
-    (b.play.pos.GK === 20 ? 1 : 0) - (a.play.pos.GK === 20 ? 1 : 0) || score(b,primaryPosition(b))-score(a,primaryPosition(a)));
+    (b.play.pos.GK === 20 ? 1 : 0) - (a.play.pos.GK === 20 ? 1 : 0) || baseScore(b,primaryPosition(b))-baseScore(a,primaryPosition(a)));
   const reserveGK = rest.find(p => p.play.pos.GK === 20), bp = normBenchPos(benchPos);
   if (!bp) return [...selected, ...(reserveGK ? [reserveGK.id] : []), ...rest.filter(p => p.play.pos.GK !== 20).map(p => p.id)].slice(0, 18);
   // 枠にポジションがあれば、残りの選手からその適性順に置く。ポジションのない枠は従来の並び（控えGK→能力順）
@@ -135,7 +137,7 @@ export function repairLineup(state, formation, roles, saved, eligible, benchPos)
   const sel = saved.map(id => (ok(id) ? id : null));
   const outside = () => ownPlayers(state).filter(isActivePlayer).filter(eligible).filter(p => !sel.includes(p.id));
   const isGK = p => primaryPosition(p) === 'GK';
-  const best = (pool, slot) => pool.slice().sort((a, b) => slotAptitude(formation, slot, roles, b) - slotAptitude(formation, slot, roles, a) || a.id.localeCompare(b.id))[0];
+  const best = (pool, slot) => pool.slice().sort((a, b) => slotAptitude(formation, slot, roles, b) * regPickFactor(b, slotPositions(formation)[slot]) - slotAptitude(formation, slot, roles, a) * regPickFactor(a, slotPositions(formation)[slot]) || a.id.localeCompare(b.id))[0];
   for (let slot = 0; slot < 11; slot++) {
     if (sel[slot]) continue;
     const fit = pool => { const sp = pool.filter(p => (slot === 0) === isGK(p)); return sp.length ? sp : (slot === 0 ? [] : pool); };

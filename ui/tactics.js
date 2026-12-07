@@ -5,6 +5,8 @@ import {FORMATIONS} from '../data/formations.js';
 import {ZONES} from '../data/zones.js';
 import {TACTICS,normTactics} from '../data/tactics.js';
 import {ownPlayers,primaryPosition,isActivePlayer,roleScore} from '../sim/players.js';
+import {RegBadge} from './regBadge.js';
+import {regPosition} from '../sim/regPosition.js';
 import {baseSetup,loadTacticPreset,TACTIC_PRESET_LIMIT,automaticLineup,slotPositions,officialPlayerStats,slotAptitude,BENCH_POSITIONS,normBenchPos,placeBench} from '../sim/friendly.js';
 import {calendar} from '../sim/clock.js';
 import {emptyMatchStats} from '../sim/training.js';
@@ -52,12 +54,12 @@ export function PlayerPin({player,position,selected,onClick,style,stars,role,rol
   if(!player)return html`<button class="player-pin vacant" style=${style} aria-pressed=${!!selected} onClick=${onClick} aria-label=${`${position} 空き枠`}><b>${position}</b><small>空き枠</small></button>`;
   const fatigue = player.play.cond.fatigue;
   const pinClass=`player-pin ${selected?'selected':''} ${fatigue>=50?'tired':''}`;
-  const label=`${player.play.no} ${fullName(player)} ${position} ${starsLabel(stars)} 戦術理解度 ${Math.round(familiarity*100)}% 疲労 ${Math.round(fatigue)}/100 調子${formArrow(player)}`;
+  const label=`${player.play.no} ${fullName(player)} ${position} ${starsLabel(stars)} 戦術理解度 ${Math.round(familiarity*100)}% 疲労 ${Math.round(fatigue)}/100 調子${formArrow(player)}${regPosition(player)?` 登録 ${regPosition(player)}`:''}`;
   return html`<button class=${pinClass} style=${style} aria-pressed=${!!selected} onClick=${onClick} aria-label=${label}>
     <i class="pin-pos">${position}</i>${role?html`<i class=${`pin-role${roleChanged?' changed':''}`} aria-label=${`役割 ${ROLE_NAME[role]||role}`}>${role}</i>`:null}
     <span class="pin-head"><${Portrait} player=${player} size=${28}/><span class="pin-no"><span class="pin-nog"><b>${player.play.no}</b><small class="pin-grade">${player.grade}年</small></span><small class="pin-stars">${starsLabel(stars)}</small></span></span>
     <small class=${`pin-name${fullName(player).length>8?' xlong':fullName(player).length>6?' long':''}`}>${fullName(player)}</small><small class="pin-type">${playerTypeShort(player, typeReference)}</small>
-    <small class="pin-marks">${traitIcons(player).map(t=>html`<span role="img" aria-label=${`${t.kind==='weapon'?'武器':'特性'} ${t.name}`} title=${`${t.name}：${t.desc}`}>${t.icon}</span>`)}${formArrow(player)}</small>
+    <small class="pin-marks"><${RegBadge} player=${player} short=${true}/>${traitIcons(player).map(t=>html`<span role="img" aria-label=${`${t.kind==='weapon'?'武器':'特性'} ${t.name}`} title=${`${t.name}：${t.desc}`}>${t.icon}</span>`)}${formArrow(player)}</small>
     <${FamiliarityMeter} value=${familiarity}/>
     <span class="pin-fatigue-row"><span>疲労</span><i class="pin-fatigue"><i style=${{width:`${fatigue}%`}}/></i></span>
   </button>`;
@@ -161,7 +163,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
     ${!compactPitch||bench?swapGuide:null}
     ${bench?html`<div class="bench-grid">${Array.from({length:7},(_,i)=>{
       const p=state.persons[selection[11+i]];
-      return html`<div class="bench-slot"><select class="bench-pos" aria-label=${`控え${i+1}のポジション`} value=${benchPos[i]||''} disabled=${busy} onChange=${e=>setBenchPos(i,e.currentTarget.value)}><option value="">ポジション指定なし</option>${BENCH_POSITIONS.map(x=>html`<option value=${x}>${x}</option>`)}</select><button aria-pressed=${swapFrom===i+11} onClick=${event=>tap(i+11,event)}>${p?html`<${Portrait} player=${p}/><span class="bench-copy"><${PlayerLabel} player=${p} number=${true}/> <b class="bench-stars">${starsLabel(ratings[p.id].stars)}</b><small>${primaryPosition(p)} · ${p.grade}年 · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100</small><${FamiliarityMeter} value=${familiarity(p.id)}/></span>`:html`<span>控え${i+1} · 空き枠</span>`}</button></div>`;
+      return html`<div class="bench-slot"><select class="bench-pos" aria-label=${`控え${i+1}のポジション`} value=${benchPos[i]||''} disabled=${busy} onChange=${e=>setBenchPos(i,e.currentTarget.value)}><option value="">ポジション指定なし</option>${BENCH_POSITIONS.map(x=>html`<option value=${x}>${x}</option>`)}</select><button aria-pressed=${swapFrom===i+11} onClick=${event=>tap(i+11,event)}>${p?html`<${Portrait} player=${p}/><span class="bench-copy"><${PlayerLabel} player=${p} number=${true}/> <b class="bench-stars">${starsLabel(ratings[p.id].stars)}</b><small>${primaryPosition(p)} <${RegBadge} player=${p}/> · ${p.grade}年 · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100</small><${FamiliarityMeter} value=${familiarity(p.id)}/></span>`:html`<span>控え${i+1} · 空き枠</span>`}</button></div>`;
     })}</div>`:html`${compactPitch?null:pitchTools}
     <div class="lineup-pitch-scroll"><div class="team-pitch" aria-label="スタメンの配置"><div class="pitch-markings"></div><span class="attack-direction">攻める向き →</span>
       ${compactPitch?null:pitchSummary}
@@ -187,7 +189,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
           const selectionLabel=chosen<0?'ベンチ外':chosen<11?`${positions[chosen]}で選択済み`:'控え';
           return html`<button key=${p.id} disabled=${busy} aria-pressed=${current?.id===p.id} onClick=${()=>select(p.id)}>
             <${Portrait} player=${p}/>
-            <div class="candidate-details"><b><${PlayerLabel} player=${p} number=${true}/> · ${p.grade}年 ${primaryPosition(p)} · ${starsLabel(ratings[p.id].stars)}</b>
+            <div class="candidate-details"><b><${PlayerLabel} player=${p} number=${true}/> · ${p.grade}年 ${primaryPosition(p)} <${RegBadge} player=${p}/> · ${starsLabel(ratings[p.id].stars)}</b>
               <small><strong class="candidate-status">${selectionLabel}</strong> · 適性${editingStarter?apt(slot,p):'—'} · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100 · 公式戦 ${stats.apps}試合 ${stats.min}分 · ${stats.g}G ${stats.a}A</small></div>
             <${Radar} values=${radarValues(p,keeper??(primaryPosition(p)==='GK'))} comparison=${reference} compact=${true}
               label=${reference?`${p.name.join(' ')}と${current.name.join(' ')}の能力比較`:undefined}/>

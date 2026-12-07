@@ -15,6 +15,7 @@ import {TalkHomeCard} from './talk.js';
 import {YearCycle} from './yearCycle.js';
 import {LineIcon} from './lineIcon.js';
 
+import {successTargets} from './seasonReview.js';
 const newsTitles={vendor:'業者の売り込み',yearEvent:'次の代づくり・年度のしめくくり',growth:'週次の練習・成長報告',monthly:'月次の活動報告',retirement:'3年生の引退',generation:'卒業・新入生の入部',recruiting:'視察・勧誘の開始',injury:'怪我・復帰',camp:'合宿の報告',birthday:'選手の誕生日',alumni:'卒業生のキャリア',league:'県リーグの昇降格',suspension:'出場停止',compEnd:'大会の優勝・準優勝'};
 export function Dashboard({state,onNavigate,onNews,talk}) {
   const [tab,setTab]=useState('今後7日');
@@ -41,6 +42,6 @@ export function Dashboard({state,onNavigate,onNews,talk}) {
         ${hasAdvice?html`<small class="advice-preview-note">おすすめの予定は現在の状態による見込みです。当日の疲労に合わせて調整します。</small>`:null}
       </div></div>`:tab==='ニュース'?html`<div class="news-pages">${news.map(n=>{
         const player=n.kind==='birthday'?state.persons[n.params.players[0]]:n.kind==='injury'?state.persons[n.params.id]:null;
-        return html`<button onClick=${()=>onNews(n.id)}><time>${dateLabel(n.day).slice(5)}</time><strong class="news-person">${player?html`<${Portrait} player=${player} size=${28}/><span><${PlayerLabel} player=${player} grade=${true}/> · ${newsTitles[n.kind]}</span>`:html`<${LineIcon} name="report"/> ${newsTitles[n.kind]}`}</strong><span>${n.done?'確認済み':n.need?'要確認':''} →</span></button>`;
+        return html`<button onClick=${()=>onNews(n.id)}><time>${dateLabel(n.day).slice(5)}</time><strong class="news-person">${player?html`<${Portrait} player=${player} size=${28}/><span><${PlayerLabel} player=${player} grade=${true}/> · ${newsTitles[n.kind]}</span>`:html`<${LineIcon} name="report"/> ${newsTitles[n.kind]}`}${successTargets(state,n).length?html` <b class="success-mark">サクセス対象</b>`:null}</strong><span>${n.done?'確認済み':n.need?'要確認':''} →</span></button>`;
       })}${!news.length?html`<p>ニュースはまだありません。</p>`:null}</div>`:null}  </div></main>`;
 }

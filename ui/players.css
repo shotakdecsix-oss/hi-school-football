@@ -64,11 +64,13 @@
 /* B66 選手層分析（ui/depth.js）。色は能力の色分け（B26）と同じ --good / --neutral / --caution */
 .depth-screen{display:grid;gap:10px;padding:8px 0;}
 .depth-lead{margin:0;font-size:var(--font-small);color:var(--text-muted);}
-.depth-pitch{position:relative;height:min(62vh,460px);min-height:340px;border:1px solid var(--border);border-radius:14px;background:linear-gradient(#17402c,#12331f);overflow:hidden;}
-.depth-spot{position:absolute;transform:translate(-50%,-50%);width:88px;padding:6px 6px 5px;border:1px solid var(--border);border-radius:12px;background:var(--surface-inset);color:var(--text);display:grid;gap:3px;justify-items:center;cursor:pointer;}
+.depth-pitch{position:relative;height:min(52vh,400px);min-height:330px;border:1px solid var(--border);border-radius:14px;background:linear-gradient(#17402c,#12331f);overflow:hidden;}
+.depth-spot{position:absolute;transform:translate(-50%,-50%);box-sizing:border-box;width:min(15%,92px);padding:4px 2px;border:1px solid var(--border);border-radius:10px;background:var(--surface-inset);color:var(--text);display:grid;gap:3px;justify-items:center;cursor:pointer;}
 .depth-spot[aria-pressed=true]{outline:2px solid var(--accent);border-color:var(--accent);}
 .depth-spot b{font-size:var(--font-body);}
-.depth-spot small{font-size:var(--font-caption);color:var(--text-muted);white-space:nowrap;}
+.depth-spot small{font-size:var(--font-caption);line-height:1.15;color:var(--text-muted);white-space:nowrap;}
+.depth-spot b{line-height:1.1;}
+.depth-spot .depth-bar{width:84%;}
 .depth-bar{display:block;width:100%;height:8px;border-radius:4px;background:var(--surface-control);overflow:hidden;}
 .depth-bar i{display:block;height:100%;border-radius:4px;background:var(--neutral);}
 .depth-thick .depth-bar i{background:var(--good);}

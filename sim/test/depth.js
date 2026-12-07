@@ -7,7 +7,7 @@ import {checkState} from '../check.js';
 import {ownPlayers,POSITIONS} from '../players.js';
 import {AB} from '../../engine/abil.js';
 import {DEPTH,positionDepth,squadDepth,depthStage,effectiveLevel} from '../depth.js';
-import {DepthScreen} from '../../ui/depth.js';
+import {DepthScreen,SPOTS} from '../../ui/depth.js';
 
 assert.equal(SCHEMA_VERSION,23);
 assert.equal(typeof DepthScreen,'function');
@@ -87,5 +87,17 @@ assert.equal(depthStage(DEPTH.THICK_MIN-.6,2),'ふつう');assert.equal(depthSta
 {
   const old=unpack(JSON.parse(await readFile(new URL('../fixtures/v21.json',import.meta.url),'utf8')));assert.deepEqual(checkState(old),[]);
   const d=squadDepth(old);assert.deepEqual(Object.keys(d),POSITIONS);
+}
+// ピッチ図: 全ポジションがあり、左から GK→DF→DM→CM→AM・WG→FW、上下は LB・LW が上。幅 320〜1000・高さ 330〜400 でカードが重ならず、枠からはみ出さない
+{
+  assert.deepEqual(Object.keys(SPOTS).sort(),[...POSITIONS].sort());
+  const x=p=>SPOTS[p][0],y=p=>SPOTS[p][1];
+  assert.ok(x('GK')<x('CB')&&x('CB')===x('LB')&&x('LB')===x('RB')&&x('RB')<x('DM')&&x('DM')<x('CM')&&x('CM')<x('AM')&&x('AM')===x('LW')&&x('LW')===x('RW')&&x('RW')<x('FW'));
+  assert.ok(y('LB')<y('CB')&&y('CB')<y('RB')&&y('LW')<y('AM')&&y('AM')<y('RW'));
+  for(const W of [320,360,480,700,1000])for(const H of [330,360,400]){
+    const w=Math.min(W*.15,92),h=72,box=p=>({l:x(p)/100*W-w/2,r:x(p)/100*W+w/2,t:y(p)/100*H-h/2,b:y(p)/100*H+h/2});
+    for(const a of POSITIONS){const A=box(a);assert.ok(A.l>=0&&A.r<=W&&A.t>=0&&A.b<=H,`はみ出し ${a} ${W}x${H}`);
+      for(const b of POSITIONS)if(a<b){const B=box(b);assert.ok(A.r<=B.l||B.r<=A.l||A.b<=B.t||B.b<=A.t,`重なり ${a}/${b} ${W}x${H}`);}}
+  }
 }
 console.log('OK depth');

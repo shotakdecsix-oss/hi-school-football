@@ -362,6 +362,10 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .match-review h4 { margin: 0 0 4px; }
 .match-review ul { margin: 0; padding-inline-start: 1.3em; }
 .match-review li { line-height: 1.4; }
+.match-summary.soft-ui .dialog-heading h2 .line-icon { color: var(--soft-mint); }
+.match-summary .fixture-score.soft-card { margin-block: 6px; }
+.match-summary .match-review.soft-card { margin-block: 8px; }
+.match-summary .match-review h4 { color: var(--soft-lilac); }
 
 /* G6: 試合中の入れ替え（交代画面のタブ）・10人配置の役割選択。横844×390でも1画面で操作できる大きさ */
 .sub-mode { display: flex; gap: 0; flex: none; }

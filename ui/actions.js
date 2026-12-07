@@ -1,4 +1,5 @@
 import {ScreenHelp} from './coachHelp.js';
+import {LineIcon} from './lineIcon.js';
 import {PlayerLabel,playerLabelText,usePlayerTypeReference} from './playerLabel.js';
 import {html,useState} from './vendor/preact-htm.js';
 import {campReason,coachAction,isCampDay,playerVoice,campName,campWindow} from '../sim/clubActivities.js';
@@ -37,8 +38,8 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
       setNotice(found?`候補に${found.name.join(' ')}を追加しました。`:'今日は新しい候補が見つかりませんでした。');
     }
   }
-  return html`<main class="coach-screen"><header class="screen-tabs"><h2>行動</h2><${ScreenHelp} topic="行動"/><span>今日の行動 ${used?'使用済み':'残り1回'}</span></header>
-    <div class="screen-body action-panel"><${CampCallout} state=${state} busy=${busy} onChange=${onChange} onNotice=${setNotice}/><section class="scout-action"><h3>対戦相手の偵察</h3>
+  return html`<main class="coach-screen action-screen soft-ui"><header class="screen-tabs"><h2>行動</h2><${ScreenHelp} topic="行動"/><span>今日の行動 ${used?'使用済み':'残り1回'}</span></header>
+    <div class="screen-body action-panel"><${CampCallout} state=${state} busy=${busy} onChange=${onChange} onNotice=${setNotice}/><section class="scout-action"><h3><${LineIcon} name="target"/> 対戦相手の偵察</h3>
       ${fixture?html`<p>${dateLabel(fixture.day)} · ${schoolDisplayName(state,opponentId(state,fixture))}</p>
         ${report?html`<details><summary>偵察結果を見る</summary><${OpponentInfo} state=${state} fixture=${fixture}/></details>`:html`<button disabled=${busy||used} onClick=${()=>onChange(s=>scoutOpponent(s,fixture.id))}>偵察する（行動1回）</button>
         <p>注目選手の能力の目安が試合まで見られます。</p>`}`:html`<p>次の対戦相手が決まると偵察できます。</p>`}
@@ -54,11 +55,11 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
       </div></div><${MoodReadout} player=${player} day=${day} boost=${fmgrBoostOf(state)}/>`:null}
       ${player?html`<${PlayerActions} key=${player.id} player=${player} state=${state} busy=${busy} onChange=${onChange}/>`:null}
       ${player?html`<details><summary>やり取りの履歴</summary><${InteractionHistory} player=${player}/></details>`:null}
-    </section><section><h3>${campWindow(state.clock.day)?campName(state.clock.day):'合宿（夏・春）'}</h3>
+    </section><section><h3><${LineIcon} name="camp"/> ${campWindow(state.clock.day)?campName(state.clock.day):'合宿（夏・春）'}</h3>
       <p>3日間の集中練習。全日参加した選手に成長の飛躍の機会があります。</p>
       <button disabled=${busy||used||!!reason} onClick=${async()=>{if(await onChange(s=>coachAction(s,'camp')))setNotice(`${campName(state.clock.day)}を手配しました。`);}}>${campWindow(state.clock.day)?campName(state.clock.day):'合宿'}を始める</button>
       <p>${isCampDay(state,state.clock.day)?`${dateLabel(camp.start)}から合宿中`:reason}</p>
-    </section><section><h3>視察・勧誘</h3>
+    </section><section><h3><${LineIcon} name="player"/> 視察・勧誘</h3>
       <button disabled=${!recruitingOpen(state)} onClick=${onRecruit}>視察・勧誘へ</button>
       <button disabled=${busy||used||!recruitingOpen(state)||state.recruit.pool.length>=RECRUIT_LIMIT} onClick=${search}>新しい候補を探しに行く</button>
       <p>10月から翌年1月末まで。候補探し・視察・声かけは今日の行動を1回使います。</p>

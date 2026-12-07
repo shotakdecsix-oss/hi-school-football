@@ -8,6 +8,7 @@ import {careerLabel} from '../sim/generation.js';
 import {primaryPosition} from '../sim/players.js';
 import {competitionTitle} from './competitionTitle.js';
 import {Portrait} from './portrait.js';
+import {LineIcon} from './lineIcon.js';
 
 function matchLabel(state, match) {
   const comp = competitionTitle(state.comps[match.comp].name);
@@ -18,10 +19,10 @@ export function RetirementCeremony({state,report,onAcknowledge,busy,readOnly}) {
   const [index,setIndex] = useState(0);
   const {lastMatch,cards} = useMemo(()=>retirementCeremony(state,report),[state,report]);
   const card = cards[index], done = ()=>onAcknowledge(report.id);
-  return html`<section class="period-report coach-report" aria-label="引退の日">
-    <header><h2>引退の日</h2><small>${dateLabel(report.day)}${lastMatch?` · ${matchLabel(state,lastMatch)}`:''}</small></header>
+  return html`<section class="period-report coach-report soft-ui" aria-label="引退の日">
+    <header><h2><${LineIcon} name="team"/> 引退の日</h2><small>${dateLabel(report.day)}${lastMatch?` · ${matchLabel(state,lastMatch)}`:''}</small></header>
     <div class="report-body">
-      ${card?html`<article class="farewell-card">
+      ${card?html`<article class="farewell-card soft-card">
         <${Portrait} player=${card.player} size=${72}/>
         <div><small>3年生 · ${primaryPosition(card.player)} · ${index+1} / ${cards.length}人</small>
           <h3>${card.player.name.join(' ')}</h3>
@@ -43,9 +44,9 @@ export function RetirementCeremony({state,report,onAcknowledge,busy,readOnly}) {
 
 export function GraduationCeremony({state,onAnswer}) {
   const notice = graduationNotice(state), year = notice.params.year-1;
-  return html`<h2 id="graduation-title">卒業式</h2>
+  return html`<h2 id="graduation-title" class="soft-ui"><${LineIcon} name="team"/> 卒業式</h2>
     <p>${dateLabel(state.clock.day-1)} · ${notice.params.graduates.length}人が卒業</p>
-    <ul class="graduation-list" aria-label="卒業生の進路">
+    <ul class="graduation-list soft-ui" aria-label="卒業生の進路">
       ${notice.params.graduates.map(id=>{
         const player = state.persons[id], role = careerLabel(player), destination = destinationOf(state,id,year);
         return html`<li key=${id}><${Portrait} player=${player} size=${35}/>

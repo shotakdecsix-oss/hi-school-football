@@ -1,4 +1,5 @@
 import {ScreenHelp} from './coachHelp.js';
+import {LineIcon} from './lineIcon.js';
 import {html,useState} from './vendor/preact-htm.js';
 import {calendar} from '../sim/clock.js';
 import {rankName} from '../sim/playerPresentation.js';
@@ -13,7 +14,7 @@ export function RecruitingScreen({state,busy,onChange,onTrialEnd}){
   const recommendation=p?recruitRecommendation(state,p.id):null,excluded=hidden.includes(p?.id);
   const message=msg.day===state.clock.day?msg.text:'',setMessage=text=>setMsg({day:state.clock.day,text}); // 日が替われば前日の「使いました」は消える
   async function act(kind){if(await onChange(s=>recruitmentAction(s,p.id,kind)))setMessage(kind==='scout'?'視察しました。今日の行動を使いました。':'入部の声をかけました。本人の希望を尊重し、入部の確約はしません。');}
-  return html`<section class="recruit-layout" aria-label="視察・勧誘"><main class="recruit-list card"><div class="coach-help-title"><h2>視察・勧誘</h2><${ScreenHelp} topic="視察・勧誘"/></div><p>${state.recruit.year}年度 · 今日の行動：${used?'使用済み':'未使用'}</p>
+  return html`<section class="recruit-layout soft-ui" aria-label="視察・勧誘"><main class="recruit-list card soft-card"><div class="coach-help-title"><h2><${LineIcon} name="target"/> 視察・勧誘</h2><${ScreenHelp} topic="視察・勧誘"/></div><p>${state.recruit.year}年度 · 今日の行動：${used?'使用済み':'未使用'}</p>
     ${onTrialEnd?html`<button disabled=${busy} onClick=${onTrialEnd}>確認用：声かけを残して年度末へ</button>`:null}
     <p class="muted">10月〜翌1月末。1日1回、候補探し・視察・声かけができます。</p>
     ${hidden.length?html`<label><input type="checkbox" checked=${showHidden} onChange=${e=>setShowHidden(e.currentTarget.checked)}/>非表示の候補も表示</label>`:null}
@@ -21,8 +22,8 @@ export function RecruitingScreen({state,busy,onChange,onTrialEnd}){
       const q=state.persons[id],obs=state.recruit.obs[id];
       return html`<button class="recruit-candidate" aria-pressed=${q.id===p?.id} onClick=${()=>{setSelected(id);setMessage('');}}><strong><${PlayerLabel} player=${q} limited=${true}/> · ${primaryPosition(q)}</strong><span>${hidden.includes(id)?'非表示':state.recruit.offers[id]?'声かけ済み':obs?`視察 ${obs/25}回`:'未視察'}${scoutRank(state,id)?` · ${rankName(scoutRank(state,id))}`:''}</span></button>`;})}
     <p class="muted">「行動」から新しい候補を探せます。</p>${onTrialEnd?html`<p class="muted">年度末への即時進行は確認用だけです。以降の試合は簡易計算で進め、通常のゲームには影響しません。</p>`:null}</main>
-    <aside class="recruit-detail card">${p?html`<h2><${PlayerLabel} player=${p} limited=${true}/></h2><p>${jhsDisplayName(state.jhs[p.life.now.org].name)} · 中学3年 · ${primaryPosition(p)}</p>
-      <h3>マネージャーの声かけおすすめ度</h3><p><strong>${recommendation.label}</strong> · ${recommendation.reason}</p><h3>視察メモ</h3>${scoutRank(state,p.id)?html`<p><strong>高校レベル基準 ${scoutRank(state,p.id)}</strong>（視察4回で確定。S〜G）</p>`:null}${state.recruit.obs[p.id]?scoutingNotes(state,p.id).map(note=>html`<p>${note}</p>`):html`<p>能力や志向の目安は視察で分かります。</p>`}
+    <aside class="recruit-detail card soft-card">${p?html`<h2><${LineIcon} name="player"/> <${PlayerLabel} player=${p} limited=${true}/></h2><p>${jhsDisplayName(state.jhs[p.life.now.org].name)} · 中学3年 · ${primaryPosition(p)}</p>
+      <div class="recruit-recommendation"><h3><${LineIcon} name="talk"/> マネージャーの声かけおすすめ度</h3><p><strong>${recommendation.label}</strong> · ${recommendation.reason}</p></div><h3><${LineIcon} name="report"/> 視察メモ</h3>${scoutRank(state,p.id)?html`<p><strong>高校レベル基準 ${scoutRank(state,p.id)}</strong>（視察4回で確定。S〜G）</p>`:null}${state.recruit.obs[p.id]?scoutingNotes(state,p.id).map(note=>html`<p>${note}</p>`):html`<p>能力や志向の目安は視察で分かります。</p>`}
       ${state.recruit.obs[p.id]?html`<p><strong>声かけ後の入部見込み ${state.recruit.legacyOffers?.includes(p.id)?'旧方式で判定':admissionChance(state,p.id)+'%'}</strong></p>${legacyReason(state)&&!state.recruit.legacyOffers?.includes(p.id)?html`<p class="muted">${legacyReason(state)}</p>`:null}<div class="scouting-ranges">${scoutingRanges(state,p.id).map(r=>html`<span>${r.label} <b>${r.low===r.high?r.low:r.low+'〜'+r.high}</b></span>`)}</div>`:null}
       <div class="actions"><button disabled=${busy||used||!open||excluded||state.recruit.obs[p.id]>=100} onClick=${()=>act('scout')}>視察する</button><button disabled=${busy||used||!open||excluded||!state.recruit.obs[p.id]||!!state.recruit.offers[p.id]||Object.keys(state.recruit.offers).length>=12} onClick=${()=>act('invite')}>入部の声をかける</button><button disabled=${busy} onClick=${()=>onChange(s=>setRecruitHidden(s,p.id,!excluded))}>${excluded?'候補に戻す':'候補から外す'}</button></div>
       <p class="notice" role="status">${message|| (used?'今日の行動は使用済みです。翌日また行動できます。':'')}</p>

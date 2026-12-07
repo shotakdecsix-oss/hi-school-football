@@ -181,6 +181,7 @@ await import('./uiFix3.js'); await import('./clockBroadcast.js');
 await import('./compEnd.js');
 await import('./springCamp.js');
 await import('./finance.js');
+await import('./clubIncome.js');
 await import('./yearCycle.js');
 await import('./yearEvents.js');
 await import('./vendorVisit.js');

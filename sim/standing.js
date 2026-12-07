@@ -36,6 +36,12 @@ export function leagueScore(c, own, tiers) {
   const pos = i / (n - 1);
   return Number.isInteger(c.tier) && tiers > 1 ? 100 * (1 - (c.tier + pos) / tiers) : 100 * (1 - pos);
 }
+// その大会で自校が勝った試合数（PK 勝ちを含む）。部費の増額（clubIncome.js）も同じ数え方。
+export const cupWins = (state, c) => {
+  const own = state.ownSchool;
+  return Object.values(state.matches)
+    .filter(m => m.comp === c.id && m.res && (m.home === own || m.away === own) && (m.home === own ? m.res.h > m.res.a || (m.res.h === m.res.a && m.res.pk && m.res.pk[0] > m.res.pk[1]) : m.res.a > m.res.h || (m.res.h === m.res.a && m.res.pk && m.res.pk[1] > m.res.pk[0]))).length;
+};
 export const cupScore = (won, total) => Math.min(99, 100 * Math.sqrt(Math.max(0, won) / Math.max(1, total)));
 export function seasonScore(state, year) {
   const own = state.ownSchool, lg = [], cups = [], tiers = profileOfState(state)?.tiers?.length || 0;
@@ -43,9 +49,8 @@ export function seasonScore(state, year) {
     if (!c.teams.includes(own)) continue;
     if (c.kind === 'league') { const v = leagueScore(c, own, tiers); if (v !== null) lg.push(v); continue; }
     if (c.champion === own) { cups.push(100); continue; }
-    const total = Math.max(1, Math.ceil(Math.log2(Math.max(2, c.teams.length)))), won = Object.values(state.matches)
-      .filter(m => m.comp === c.id && m.res && (m.home === own || m.away === own) && (m.home === own ? m.res.h > m.res.a || (m.res.h === m.res.a && m.res.pk && m.res.pk[0] > m.res.pk[1]) : m.res.a > m.res.h || (m.res.h === m.res.a && m.res.pk && m.res.pk[1] > m.res.pk[0]))).length;
-    cups.push(cupScore(won, total));
+    const total = Math.max(1, Math.ceil(Math.log2(Math.max(2, c.teams.length))));
+    cups.push(cupScore(cupWins(state, c), total));
   }
   const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
   if (lg.length && cups.length) return W_LEAGUE * avg(lg) + (1 - W_LEAGUE) * avg(cups);

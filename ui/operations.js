@@ -9,6 +9,7 @@ import {MENUS} from '../sim/training.js';
 import {ABILITY_LABELS} from './abilityLabels.js';
 import {welcomeFemaleManager,dismissFemaleManager,femaleManagerCount} from '../sim/captain.js';
 import {FMGR_MAX,fmgrBoost,fmgrBoostOf} from '../sim/playerMood.js';
+import {INCOME} from '../sim/clubIncome.js';
 import {ManagerPortrait} from './managerPortrait.js';
 import {LineIcon} from './lineIcon.js';
 
@@ -57,11 +58,14 @@ export function Operations({state,busy,onChange}) {
   const work=nextGroundUpgrade(state),bonus=pct(groundGrowth(state)-1);
   const cfg=FINANCE[school.kind]||FINANCE.public;
   const lastReward=state.archive.records[`goal:${calendar(state.clock.day).season-1}`]?.final?.reward,showReward=lastReward&&lastReward.amount>0;
+  const income=state.archive.records[`income:${calendar(state.clock.day).season-1}`];
   return html`<section class="operations"><section class="soft-card">
     <h2 class="operations-heading"><span class="soft-icon"><${LineIcon} name="wallet"/></span> 予算・グラウンド</h2>
     <div class="operations-overview"><div>
     <p class="operations-money"><span>年間予算 <strong>${f.budget}万円</strong></span>　<span>積立金 <strong>${f.savings}万円</strong></span></p>
     <p>学校予算 ${cfg.annual}万円／年・部費等 ${cfg.monthly}万円／月。年度末の予算残額は積立金へ移ります。</p>
+    <p>部費の増額（毎年4月に予算へ）: 評判（学校の格×${INCOME.standing}）・後援会（カップ1勝${INCOME.win}万円、優勝は+${INCOME.champion}万円、リーグ昇格+${INCOME.promotion}万円）・OB寄付（卒業生の活躍に応じて、上限${INCOME.alumniCap}万円）。</p>
+    ${income?html`<p>今年度の増額 <strong>${income.total}万円</strong>（評判 ${income.standing}・後援会 ${income.support}・OB寄付 ${income.alumni}万円）</p>`:null}
     ${showReward?html`<p>年度目標の追加支給: 前年度 <strong>${lastReward.amount}万円</strong>（${lastReward.items.map(i=>i.what).join('・')}。年間上限 ${lastReward.cap}万円）。未達でも減点はありません。</p>`:null}
     </div><div class="operations-ground">
     <p>グラウンド <strong>${groundLabel(school.facility)}</strong> · ${f.active?'稼働中':'維持費不足で効果停止中'} · 維持費 ${FINANCE.maintenance[school.facility]}万円／年</p>

@@ -9,6 +9,7 @@ import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Meter, Menu, Player } from './successWeek.js';
 import { SuccessHeading, SuccessIcon } from './successIcons.js';
 import { TeamInfo } from './successTeam.js';
+import { Feel, Reveal, breakCard, traitCards } from './successFeel.js';
 import { FORM_NAMES, STYLE_TEXT, ability, signed, traitCount, traitFull } from './successText.js';
 import { injured, INJURIES } from '../sim/injuries.js';
 
@@ -54,15 +55,19 @@ export function Camp({ state, onFocus, onWeek }) {
       html`<section class="card sx-plan-empty"><span class="sx-card-icon"><${SuccessIcon} name="train"/></span><p class="muted">重点を選ぶと、練習を決められます。</p></section>`}</div>`;
 }
 
-// 週のあと: 能力の変化と習得。最終週は飛躍の結果
+// 週のあと: 手応え（ゲージ）と習得。最終週は飛躍の結果。特性の発現と飛躍は、先に発表の画面で見せる
 export function CampReport({ state, out, onNext }) {
+  const cards = [...traitCards(out.week.learned, state.hero.play.traits.length), ...(out.camp ? [breakCard(out.camp)] : [])];
+  return html`<${Reveal} key=${out.number} cards=${cards} hero=${state.hero}><${CampResult} out=${out} onNext=${onNext}/><//>`;
+}
+function CampResult({ out, onNext }) {
   const { week, camp, match, style } = out, line = ([k, a, b]) => html`<li>${abilityName(k)} <span class=${abilityValueClass(a / 10)}>${ability(a)}</span> → <b class=${abilityValueClass(b / 10)}>${ability(b)}</b></li>`;
   return html`<div class="sx-body"><section class="card sx-result"><${SuccessHeading} icon="camp" label=${`キャンプ ${out.number}/${CAMP_WEEKS}週目のまとめ`}>
     ${camp ? (camp.success ? '飛躍！' : 'キャンプ終了') : `${out.number}週目が終わりました`}<//>
     ${style ? html`<p><strong>プレースタイルを「${STYLE_TEXT[style]}」に変えました。</strong>直後の${STYLE_FIT.rounds}節は、評価の増えが半分です。</p>` : null}
     ${match ? html`<h3>練習試合 ${match.score[0] > match.score[1] ? '勝ち' : match.score[0] < match.score[1] ? '負け' : '引き分け'} ${match.score[0]}-${match.score[1]} vs ${match.opponent}サブ組</h3>
       <p>出場 ${Math.round(match.hero.min)}分${match.report.rating !== null ? html` ・ 採点 <strong>${match.report.rating.toFixed(1)}</strong>` : ''} ・ 監督の評価 ${match.report.eval.before} → <b>${match.report.eval.after}</b>${match.report.eval.gain ? ` （${signed(match.report.eval.gain)}）` : '（変化なし）'}</p>` : null}
-    ${week.gains.length ? html`<h3>今週の成長</h3><ul class="sx-parts">${week.gains.map(line)}</ul>` : html`<p class="muted">今週、能力の目に見える変化はありません。</p>`}
+    <h3>今週の手応え</h3><${Feel} feel=${out.feel}/>
     ${week.learned.length ? html`<p><strong>新しい特性を習得：</strong>${week.learned.map((id) => SCENES[id].name).join('・')}</p>` : null}
     ${camp ? html`<h3>飛躍の抽選</h3>
       ${camp.success ? html`<p class="sx-hit"><strong>大きく伸びました。</strong>総合力 ${ability(camp.ovr[0])} → <b>${ability(camp.ovr[1])}</b></p>` :

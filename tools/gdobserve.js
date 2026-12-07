@@ -19,7 +19,7 @@ import { setTeamFocus } from '../sim/trainingFocus.js';
 import { coachAction } from '../sim/clubActivities.js';
 import { ownPlayers, isActivePlayer } from '../sim/players.js';
 import { calendar } from '../sim/clock.js';
-import { buyEquipment, upgradeEquipment, repairEquipment, dueSlots, slotOf } from '../sim/equipment.js';
+import { setEquipPlan, equipSubOf, EQUIP_SLOTS } from '../sim/equipPlans.js';
 import { writeFile, readFile } from 'node:fs/promises';
 
 const START = { strong: { pref: 'kanagawa', schoolKind: 'private', level: 'strong' }, weak: { pref: 'kanagawa', schoolKind: 'public', level: 'weak' }, mid: { pref: 'kanagawa', schoolKind: 'private', level: 'standard' } };
@@ -61,17 +61,11 @@ function cleverAction(state) {
 }
 const weakestAb = p => { let k = 0; p.play.ab.forEach((v, i) => { if (i < 27 && v < p.play.ab[k]) k = i; }); return k; };
 
-// 装備の方針（条件名の後ろに +none / +buy / +up / +neglect / +late をつける。例: weekdef+buy）
-//   none=買わない / buy=予算が足りれば購入（靴＋器具〔技術〕）し、整備時期は修理 / up=購入のあと高性能へ強化し、修理 / neglect=買うが修理しない / late=2年目から buy
-function equipPolicy(s, mode, y) {
-  if (!mode || mode === 'none') return s;
-  if (mode === 'late' && y < 1) return s;
-  const tryDo = fn => { try { return fn(s); } catch { return s; } };
-  for (const [slot, id, up] of [['shoes', 'shoes_1', 'shoes_pro'], ['gear', 'gear_tech', 'gear_tech_pro']]) {
-    if (slotOf(s, slot).level === 0) s = tryDo(x => buyEquipment(x, slot, id));
-    else if (mode === 'up' && slotOf(s, slot).level === 1) s = tryDo(x => upgradeEquipment(x, slot, up));
-  }
-  if (mode !== 'neglect' && dueSlots(s).length) s = tryDo(x => repairEquipment(x));
+// 用具の方針（条件名の後ろに +none / +weak / +core / +allmid / +max。例: weekdef+core）
+//   none=全部なし / weak=靴と器具を弱 / core=靴と器具（技術）を中 / allmid=全部中 / max=全部強
+const EQUIP_MODES = { weak: { shoes: 1, gear: 1 }, core: { shoes: 2, gear: 2 }, allmid: Object.fromEntries(EQUIP_SLOTS.map(k => [k, 2])), max: Object.fromEntries(EQUIP_SLOTS.map(k => [k, 3])) };
+function equipPolicy(s, mode) {
+  for (const [slot, level] of Object.entries(EQUIP_MODES[mode] ?? {})) if (equipSubOf(s).next[slot] !== level) s = setEquipPlan(s, slot, level);
   return s;
 }
 export function runOne({ seed, school = 'weak', cond = 'idle', years = 3, engine = false, trace = false }) {
@@ -82,6 +76,7 @@ export function runOne({ seed, school = 'weak', cond = 'idle', years = 3, engine
   const out = { seed, school, cond, years: [], std0: standingOf(s), ab0: abMean(s) };
   let injuries = 0;
   const seen = new Set();
+  let paidMonths = 0, stopMonths = 0, month = '';
   for (let y = 0; y < years; y++) {
     const startAb = abMean(s), startMap = Object.fromEntries(ownPlayers(s).filter(isActivePlayer).map(p => [p.id, mean(p.play.ab)]));
     while (!seasonEnded(s)) {
@@ -93,9 +88,11 @@ export function runOne({ seed, school = 'weak', cond = 'idle', years = 3, engine
         resolveOtherMatches(s); processRetirement(s);
       } else {
         if (baseCond === 'clever' || baseCond === 'clever2' || baseCond === 'clever3') s = cleverAction(s);
-        if (eqMode) s = equipPolicy(s, eqMode, y);
+        if (eqMode) s = equipPolicy(s, eqMode);
         const r = advanceDay(s); if (!r.advanced) throw new Error('進めません: ' + JSON.stringify(r).slice(0, 120));
         s = r.state;
+        const c = calendar(s.clock.day), key = c.year + '-' + c.month;
+        if (key !== month) { month = key; if (s.club.equipSub) s.club.equipSub.stopped ? stopMonths++ : paidMonths++; }
       }
       for (const p of ownPlayers(s)) { const u = p.play.cond.injury?.until; if (u && !seen.has(p.id + ':' + u)) { seen.add(p.id + ':' + u); injuries++; } }
     }
@@ -113,6 +110,7 @@ export function runOne({ seed, school = 'weak', cond = 'idle', years = 3, engine
     s = startNextSeason(s);
     rec.stdAfter = standingOf(s); rec.members = ownPlayers(s).filter(isActivePlayer).length; rec.injuriesCum = injuries;
     rec.tierNext = s.schools[own].tier;
+    rec.paidMonths = paidMonths; rec.stopMonths = stopMonths;
     out.years.push(rec);
     if (trace) console.log(JSON.stringify(rec));
   }

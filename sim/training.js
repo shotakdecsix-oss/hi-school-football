@@ -12,7 +12,7 @@ import {moodTrainingFactor,moodMatchFactor,moodAffectsAbility,reviewPlayerMood,f
 import {focusKeys} from './trainingFocus.js';
 import {formFactor,nextForm} from './condition.js';
 import {groundGrowth} from './finance.js';
-import {equipProfile,equipBonusFor,recordEquipmentUse} from './equipment.js';
+import {equipProfile,equipBonusFor} from './equipment.js';
 import {ENV_CAP} from '../data/equipment-upgrades.js';
 import {recordTeamGrowth,playerBreakthrough} from './growthTracking.js';
 import {ensureDevelopment,abilityCeiling,developmentRate} from './youthAbility.js';
@@ -194,7 +194,6 @@ export function processTrainingDay(state,day) {
   });
   const restIds=new Set(individualRestPlayers(state,entry,day).map(p=>p.id));
   const participants=[],cohIds=[];
-  let keeperTrained=false,outfieldTrained=false;
   for(const part of parts)t.weekLog[part.menu]=(t.weekLog[part.menu]||0)+.5;
   for (const p of ownPlayers(state)) {
     const progress=t.progress[p.id], cond=p.play.cond;
@@ -209,8 +208,6 @@ export function processTrainingDay(state,day) {
       const quality=trainingFatigueFactor(cond.fatigue)*moodTrainingFactor(p,day,fmgrBoostOf(state)), work=.5+p.pers.work/100;
       const focus=focusKeys(p.play.focus,p).map(key=>AB[key]),guide=focus.length||!guided.some(Boolean)?[]:focusKeys('weakness',p).map(key=>AB[key]);
       const keeper=primaryPosition(p)==='GK',instruction=cond.instruction?.until>day?cond.instruction.ability:-1;
-      if(keeper)keeperTrained=true;
-      else outfieldTrained=true;
       const equipped=equipment.map(part=>part.byRole?.[Number(keeper)]??part.base);
       for(let k=0;k<NAB;k++) {
         const cap=Math.max(t.baseline[p.id][k],abilityCeiling(p,k)),room=clamp((cap-p.play.ab[k])/(p.play.development?45:30),0,1.25);
@@ -235,7 +232,6 @@ export function processTrainingDay(state,day) {
     const target=hash4(state.meta.seed,PURPOSE.form,hashStr(p.id),day)%7-3;
     cond.form=nextForm(cond.form,target);
   }
-  if(entry.menu!=='match')recordEquipmentUse(state,parts.filter(e=>e.menu!=='rest'&&e.menu!=='camp').map(e=>e.menu),keeperTrained,outfieldTrained);
   recordCampDay(state,day,entry.camp?participants.map(([id])=>id):[]);
   recordInjuries(state,day,participants);
   trainCohesion(state,parts,cohIds); // 戦術浸透・連携の育成

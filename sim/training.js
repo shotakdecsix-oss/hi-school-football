@@ -17,6 +17,7 @@ import {ENV_CAP} from '../data/equipment-upgrades.js';
 import {recordTeamGrowth,playerBreakthrough} from './growthTracking.js';
 import {ensureDevelopment,abilityCeiling,developmentRate} from './youthAbility.js';
 import {slotPositions} from './friendly.js';
+import {regGrowFactor} from './regPosition.js';
 import {recordTraitTraining,recordTraitMatch} from './traits.js';
 import {trainCohesion,matchCohesion,decayCohesion} from './cohesion.js';
 import {recordConversionGain,trainConversion,endConversion} from './conversion.js';
@@ -340,7 +341,7 @@ function addPositionExperience(state,player,pos,ticks) {
   const play=player.play;
   play.mainPosition??=primaryPosition(player);
   const experience=play.positionExperience??={};
-  const total=(experience[pos]||0)+ticks,before=play.pos[pos];
+  const total=(experience[pos]||0)+Math.round(ticks*regGrowFactor(player,pos,state.clock.day)),before=play.pos[pos];
   play.pos[pos]=Math.min(20,before+Math.floor(total/POSITION_TICKS_PER_LEVEL));
   if(play.pos[pos]===20)delete experience[pos];
   else experience[pos]=total%POSITION_TICKS_PER_LEVEL;

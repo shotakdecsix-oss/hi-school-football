@@ -40,3 +40,17 @@
   color: var(--card-tint, var(--soft-mint));
   background: color-mix(in srgb, currentColor 15%, transparent);
 }
+
+/* B68 登録ポジション */
+.reg-badge {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-style: normal;
+  font-size: .85em;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: #2a2140;
+  background: var(--soft-lilac, #d9c9f4);
+}
+.reg-picker { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px; }

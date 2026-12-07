@@ -4,15 +4,16 @@ import { VERSION } from './consts.js';
 import { pack, unpack, SuccessVersionError } from './save.js';
 
 export const DB_NAME = 'hsf-success';
+export const DEBUG_DB_NAME = 'hsf-success-debug'; // テスト用（?debug=nt）。通常のセーブとは別のデータベース
 const AUTO = ['auto0', 'auto1'];
 export const SUCCESS_SLOTS = ['manual1', 'manual2', 'manual3'];
 
-export function createSuccessStore(factory = globalThis.indexedDB) {
+export function createSuccessStore(factory = globalThis.indexedDB, dbName = DB_NAME) {
   let opening;
   function open() {
     if (!factory) return Promise.reject(new Error('このブラウザでは端末への保存が使えません'));
     if (!opening) opening = new Promise((resolve, reject) => {
-      const req = factory.open(DB_NAME, 1);
+      const req = factory.open(dbName, 1);
       let abandoned = false;
       req.onupgradeneeded = () => { req.result.createObjectStore('slots', { keyPath: 'id' }); };
       req.onsuccess = () => {

@@ -379,9 +379,21 @@ export function validMatchInput(input,engine=ENGINE_VERSION,checkRules=validRule
     input.changes.every(c => Number.isSafeInteger(c.t) && c.t >= 0 && (c.k === 0 || c.k === 1) && validChange(c, input, engine)); // 試合中の変更（交代・指示・配置・入れ替え）
 }
 const validAb = x => Array.isArray(x) && x.length === NAB && x.every(Number.isFinite);
+// 決定的場面の選択（B29・E4-a）。engine/match.js の choiceCheck と同じ範囲（保存形式は変えず、検査だけ aim・kind・push に対応）
+const SHOT_KIND = ['normal', 'power', 'place'], PASS_KIND = ['foot', 'space', 'lob']; // 'curve' は選べない（S-c）
+function validChoiceChange(c) {
+  if (!(Number.isInteger(c.slot) && c.slot >= 1 && c.slot <= 10 && ['shot', 'pass', 'dribble', 'auto'].includes(c.choice))) return false;
+  if (c.push !== undefined && c.push !== 1) return false;
+  if (c.aim === undefined && c.kind === undefined) return true;
+  if (c.choice === 'auto') return false;
+  if (c.aim !== undefined && !Number.isInteger(c.aim)) return false;
+  if (c.choice === 'shot') return (c.aim === undefined || c.aim >= 0 && c.aim <= 5) && (c.kind === undefined || SHOT_KIND.includes(c.kind));
+  if (c.choice === 'pass') return (c.aim === undefined || c.aim >= 0 && c.aim <= 10) && (c.kind === undefined || PASS_KIND.includes(c.kind));
+  return (c.aim === undefined || c.aim >= 0 && c.aim <= 6) && c.kind === undefined; // dribble
+}
 function validChange(c, input, engine) {
   if (c.type === 'tac') return true;
-  if (c.type === 'choice') return Number.isInteger(c.slot) && c.slot >= 1 && c.slot <= 10 && ['shot', 'pass', 'dribble', 'auto'].includes(c.choice); // 決定的場面の選択（B29。engine/match.js の setChoice）
+  if (c.type === 'choice') return validChoiceChange(c); // 決定的場面の選択（B29。engine/match.js の setChoice。E4-a の aim・kind・push を含む）
   if (c.type === 'zones') { // 試合中の配置の変更。zones は省ける（役割だけの変更。E2）。roles・abs はエンジンの入力の形（{スロット: 役割}・{スロット: 能力}）
     const f = input.teams[c.k].formation;
     if (!(c.gone === undefined || Number.isInteger(c.gone) && c.gone >= 0 && c.gone <= 10)) return false;

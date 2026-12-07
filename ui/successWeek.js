@@ -10,6 +10,7 @@ import { ROLES, GAUGE_MAX, EVAL_MIN } from '../sim/success/consts.js';
 import { overall } from '../sim/success/player.js';
 import { matchDay } from '../sim/success/week.js';
 import { ntNotices, ntSummary } from '../sim/success/nt.js';
+import { NtCupHistory } from './successNtCup.js';
 import { NT_TEAMS } from '../sim/success/consts.js';
 import { setTraining, prepareMatch } from '../sim/success/state.js';
 import { injured, INJURIES } from '../sim/injuries.js';
@@ -89,7 +90,7 @@ export function Player({ state }) {
   const apps = state.matches.filter((m) => m.hero.min > 0);
   return html`<section class="card"><div class="sx-hero"><${Portrait} player=${hero}/><div><h2>${hero.name.join(' ')}</h2><p>${POSITION_NAMES[hero.play.mainPosition]} ・ 総合 <span class=${abilityValueClass(overall(hero) / 10)}>${ability(overall(hero))}</span></p></div></div>
     <dl class="sx-abil">${Object.entries(AB).filter(([k]) => !k.startsWith('GK') && ABILITY_LABELS[k]).map(([k, i]) => html`<div class=${important.has(k) ? 'key' : ''}><dt>${ABILITY_LABELS[k]}</dt><dd class=${abilityValueClass(hero.play.ab[i] / 10)}>${ability(hero.play.ab[i])}</dd></div>`)}</dl>
-    <${NtRecord} hero=${hero}/>
+    <${NtRecord} hero=${hero}/><${NtCupHistory} hero=${hero}/>
     ${state.matches.length ? html`<h3>出場記録（${apps.length}試合）</h3>
     <table class="sx-table"><tr><th>節</th><th>起用</th><th>分</th><th>得点</th><th>採点</th><th>評価</th></tr>
       ${state.matches.slice().reverse().map((m) => html`<tr><td>${m.round + 1}</td><td>${STATUS_NAMES[m.hero.status]}</td><td>${Math.round(m.hero.min)}</td><td>${m.hero.stats?.goals ?? 0}</td><td>${m.report?.rating?.toFixed(1) ?? '−'}</td><td>${m.report ? `${m.report.eval.after}（${signed(m.report.eval.after - m.report.eval.before)}）` : '−'}</td></tr>`)}</table>` : null}</section>`;

@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 import * as M from '../engine/core/math.js';
 import { hash4, f4, normal4, Stream } from '../engine/core/rng.js';
 import { enableCues, drainCues, CUE, RESC, INSTRC } from '../engine/cue.js';
-import { frameLite, createMatch, stepMatch, run, snapshot, restore, snapshotToJSON, digestMatch, winner, staminaOf, frame, setTactics, setInstr, setZones, setSwap, setInjurySub, injurySubCheck, setChoiceStops, setChoice, choiceHold, choiceEval } from '../engine/match.js';
+import { frameLite, createMatch, stepMatch, run, snapshot, restore, snapshotToJSON, digestMatch, winner, staminaOf, frame, setTactics, setInstr, setZones, setSwap, setInjurySub, injurySubCheck, setChoiceStops, setChoice, choiceHold, choiceEval, setOrder } from '../engine/match.js';
+import { activeOrder, REQ_B } from '../engine/order.js';
 import { enableStats, getStats, snapshotStats, restoreStats } from '../engine/stats.js';
 import { enableExtreme, snapshotExtreme, restoreExtreme, teamTier, XT_WINDOW, XT_BASE, XT_TIERS } from '../engine/extreme.js';
 import { createScout, XT_LEAD } from '../engine/extremeScout.js';
@@ -175,6 +176,23 @@ await test('curve: 特性「カーブ」（E3-b）— 特性なしは回転な�
     assert.ok(Math.abs(B[1]) < 0.8, `補正で終点が目標の脇に着く D=${D} y=${B[1]}`);
   }
   const m2 = createMatch(mk(12, (p) => { p.foot = -1; p.weak = 0.7; p.traits = ['curve']; })); run(m2, 3000); const snap = snapshot(m2), d0 = digestMatch(m2); run(m2, 4500); const d1 = digestMatch(m2); restore(m2, snap); assert.equal(digestMatch(m2), d0); run(m2, 4500); assert.equal(digestMatch(m2), d1, '復元して続けても同じ');
+});
+
+await test('E3-e 天候: 雨は転がりが伸びる・晴れ/省略は従来と同じ・保存/復元・AI の見込みも同じ kr', async () => {
+  const { K_ROLL, K_WET_ROLL } = await import('../engine/geom.js');
+  const roll = (kr) => { const B = new Float64Array(10); B[2] = BALL_R; B[3] = 15; for (let n = 0; n < 400; n++) stepBall(B, 0, 0.05, false, false, null, kr); return B[0]; };
+  assert.equal(roll(K_ROLL), roll(undefined), 'kr 省略は晴れと同じ');
+  assert.ok(roll(K_ROLL * (1 - K_WET_ROLL)) > roll(K_ROLL) * 1.1, '雨の転がりは晴れより遠くまで止まらない');
+  const base = sampleInput(5, {});
+  const a = createMatch(base), b = createMatch({ ...base, weather: 0 }), r = createMatch({ ...base, weather: 1 });
+  assert.equal(a.kr, K_ROLL); assert.equal(b.kr, K_ROLL); assert.equal(r.kr, K_ROLL * (1 - K_WET_ROLL), '雨は m.kr が弱まる');
+  run(a, 1500); run(b, 1500); run(r, 1500);
+  assert.equal(digestMatch(a), digestMatch(b), 'weather: 0 は省略と同じ試合');
+  assert.notEqual(digestMatch(a), digestMatch(r), '雨は試合が変わる');
+  const snap = snapshot(r); run(r, 2200); const d1 = digestMatch(r); restore(r, snap); run(r, 2200);
+  assert.equal(digestMatch(r), d1, '雨の試合も保存/復元で同じ');
+  assert.throws(() => createMatch({ ...base, weather: 2 }), /weather/);
+  assert.throws(() => createMatch({ ...base, weather: 'rain' }), /weather/);
 });
 
 await test('ball: 転がり・バウンド・ゴール判定', () => {
@@ -2479,6 +2497,143 @@ await test('selfcheck: 実機の自己診断の基準（data/selfcheck.js）と�
     const r = createMatch({ ...inp, changes: m.input.changes }); assert.equal(run(r, 12000), null); assert.equal(digestMatch(r), dEnd, '再生が合わない');
     const q = createMatch({ ...inp, changes: m.input.changes }); restore(q, JSON.parse(JSON.stringify(snapshotToJSON(snap)))); run(q, 12000); assert.equal(digestMatch(q), dEnd, '保存/復元のあとが合わない');
     const j = JSON.parse(JSON.stringify(m.input.changes)); const r2 = createMatch({ ...inp, changes: j }); run(r2, 12000); assert.equal(digestMatch(r2), dEnd, 'JSON を通しても同じ');
+  });
+  // ── E4-b: オフザボールの指示 order（docs/design/b29-choice-api.md §E4-b）──
+  const OSL = 9; // 動かす持ち場
+  const noOrd = (m) => { m.ochg.length = 0; m.input.changes = m.input.changes.filter((c) => c.type !== 'order'); };
+  const ordScene = (seed, att, from = 3000) => { // 攻撃（自チームが持っている・持ち主は OSL 以外）か守備（相手が持っている）の、tick の境目まで進める
+    const m = createMatch(sampleInput(seed, CO));
+    while (m.t < from || !(m.N[I.PHASE] === PHASE.LIVE && m.N[I.OWN] >= 0 && m.N[I.OWN] !== OSL && (m.team[m.N[I.OWN]] === 0) === att && m.t % 8 === 3)) stepMatch(m);
+    return { m, sn: snapshot(m) };
+  };
+  const activeOrderOf = (m) => activeOrder(m, OSL);
+  const OSEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
+  const trace = (m, sn, setup, n, f) => { restore(m, sn); noOrd(m); if (setup) setup(m); const o = []; for (let q = 0; q < n; q++) { stepMatch(m); o.push(f(m, q)); } return o; };
+  await test('order: 走り込むは指定の場所へ向かい、dur が過ぎると通常の動きに戻る', () => {
+    let reach = 0, n = 0, ret = 0;
+    for (const seed of OSEEDS) {
+      const { m, sn } = ordScene(seed, true); const dir = dirOf(m.N, 0);
+      const sx = Math.max(-HL + 5, Math.min(HL - 5, m.px[OSL] + 14 * dir)), sy = m.py[OSL] > 0 ? m.py[OSL] - 12 : m.py[OSL] + 12, DUR = 80;
+      // dur のあと: 目標が指定の場所のままではない（replan は dur の最後の tick で行われる）
+      restore(m, sn); noOrd(m); setOrder(m, 0, OSL, 'run', { x: sx, y: sy, dur: DUR }); for (let q = 0; q < DUR + 1; q++) stepMatch(m);
+      assert.equal(activeOrderOf(m), null, 'dur のあとも効いている');
+      if (!(m.tx[OSL] === sx && m.ty[OSL] === sy)) ret++;
+      const dd = (mm) => [Math.hypot(mm.px[OSL] - sx, mm.py[OSL] - sy), mm.N[I.OWN] >= 0 && mm.team[mm.N[I.OWN]] === 1 || mm.act[OSL] !== ACT.RUN ? 1 : 0];
+      const dx = trace(m, sn, (mm) => setOrder(mm, 0, OSL, 'run', { x: sx, y: sy, dur: DUR }), DUR, dd), d = dx.map((x) => x[0]);
+      const base = trace(m, sn, null, DUR, dd).map((x) => x[0]);
+      assert.ok(Math.min(...d) <= Math.min(...base) + 0.5, '指示した方が遠い');
+      if (dx.some((x) => x[1])) continue; // 相手に持たれる・ボールを追う／受ける役になったら、指示は効かなくなる。ずっと走り込み続けた試合だけ数える
+      n++; if (Math.min(...d) < 3.5) reach++;
+    }
+    assert.ok(n >= 3 && reach === n, `指定の場所に着いた ${reach}/${n}`); assert.ok(ret >= 7, `dur のあと通常の動きに戻った ${ret}/8`);
+    return `ずっと走り込み続けた ${n} 試合すべて指定の場所に着いた・dur 後に通常の動きに戻った ${ret}/8`;
+  });
+  await test('order: 裏へ抜ける（相手の最終ラインの先・横の位置は j。オフサイドの線は守らない）', () => {
+    let n = 0;
+    for (const seed of OSEEDS) {
+      const { m, sn } = ordScene(seed, true); const dir = dirOf(m.N, 0);
+      for (const j of [0, 1, 2]) {
+        restore(m, sn); noOrd(m); setOrder(m, 0, OSL, 'behind', { j }); stepMatch(m);
+        if (m.team[m.N[I.OWN]] !== 0 || m.act[OSL] !== ACT.RUN) continue;
+        const line = offsideLine(m, 0); n++;
+        assert.ok(m.tx[OSL] * dir > line + 1 || m.tx[OSL] * dir >= HL - 3.5, '最終ラインの先ではない'); assert.ok(Math.abs(m.ty[OSL] - (1 - j) * 0.55 * HW * dir) < 1e-9, '横の位置が j と合わない');
+      }
+    }
+    assert.ok(n >= 12, `場面が少ない ${n}`);
+    return `${n}場面で最終ラインの先へ`;
+  });
+  await test('order: 要求 — 持っている味方のパスの見込み（候補の点）に同じ加点が足され、実際に出る頻度が上がる。見込みと実行が同じ値', () => {
+    // (a) 見込み: 同じ状態（止まった場面）で order を足すと、受け手 OSL の候補の点だけが REQ_B 上がる（choiceEval は 4 桁に丸める）。おまかせの実行は、加点後の最良のパスの受け手へ出る
+    let nS = 0, nBest = 0, nFlip = 0;
+    for (const sc of scenes.slice(0, 40)) {
+      const { m, sn } = atScene(sc);
+      restore(m, sn); m.cchg.length = 0; m.input.changes = m.input.changes.filter((c) => c.type !== 'choice'); noOrd(m); setChoiceStops(m, STOP);
+      const h0 = run(m, m.t + 5); if (!h0 || h0.slot !== HERO) continue;
+      const ev = () => h0.all.passes.map((p) => choiceEval(m, { act: 'pass', aim: p.to, kind: p.kind }));
+      const v0 = ev(), b0 = choiceEval(m, { act: 'pass' });
+      m.ochg.push({ t: m.t, k: 0, type: 'order', slot: OSL, act: 'request', dur: 5 }); decide(m, h0.i, false, true); // 試験用: 止まったまま足して、候補を採点し直す（setOrder は止まっている間は呼べない）
+      const v1 = ev(), b1 = choiceEval(m, { act: 'pass' });
+      h0.all.passes.forEach((p, n) => { const d = v1[n].v - v0[n].v; if (p.to === OSL) { assert.ok(Math.abs(d - REQ_B) < 2.5e-4, '要求の加点が REQ_B ではない: ' + d); nS++; } else assert.ok(Math.abs(d) < 2.5e-4, '要求の無い受け手の点が変わった'); assert.equal(v1[n].p, v0[n].p, '成功の見込みは変わらない'); });
+      if (b1 && b0 && b1.aim === OSL && b0.aim !== OSL) nFlip++;
+      if (h0.auto === 'pass' && b1) { setChoice(m, 'auto'); stepMatch(m); assert.equal(m.N[I.RECV], b1.aim, 'おまかせの受け手が、加点後の最良と違う'); nBest++; }
+    }
+    assert.ok(nS >= 20, '比べた候補が少ない: ' + nS);
+    // (b) 頻度: 要求を出し続けた選手へのパスの割合が、出さない試合より大きく上がる。ただし全部ではない（味方の判断で出ないこともある）
+    let tot0 = 0, r0 = 0, tot1 = 0, r1 = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) for (const ord of [false, true]) {
+      const m = createMatch(sampleInput(seed, CO)); let kt = -1;
+      while (m.t < 12000 && m.N[I.PHASE] !== PHASE.END) {
+        if (ord && m.t % 60 === 0) setOrder(m, 0, OSL, 'request', { dur: 80 });
+        stepMatch(m);
+        if (m.N[I.KICKT] !== kt) { kt = m.N[I.KICKT]; const r = m.N[I.RECV]; if (r >= 0 && m.team[r] === 0 && m.N[I.PASSK] === 0) { if (ord) { tot1++; if (r === OSL) r1++; } else { tot0++; if (r === OSL) r0++; } } }
+      }
+    }
+    assert.ok(r1 / tot1 > 1.8 * (r0 / tot0), `要求で受け手になる割合が上がらない: ${(r0 / tot0).toFixed(3)} → ${(r1 / tot1).toFixed(3)}`);
+    assert.ok(r1 / tot1 < 0.8, '要求で他の味方への判断が消えた（味方の判断で出ないこともあるはず）');
+    return `候補 ${nS} 件で加点 +${REQ_B} と一致・おまかせの受け手は加点後の最良 ${nBest} 件（最良が入れ替わった ${nFlip}）・受け手になる割合 ${(r0 / tot0).toFixed(3)} → ${(r1 / tot1).toFixed(3)}`;
+  });
+  await test('order: 寄せる・マークにつく・戻る（相手が持つとき）', () => {
+    const SL = 5, mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+    let press = 0, mark = 0, back = 0, markOk = 0, n = 0;
+    for (const seed of OSEEDS) {
+      const { m, sn } = ordScene(seed, false); const dir = dirOf(m.N, 0), TQ = 11 + 9; // 相手の持ち場 9
+      const bd = (mm) => Math.hypot(mm.px[SL] - mm.F[F_B], mm.py[SL] - mm.F[F_B + 1]);
+      const md = (mm) => Math.hypot(mm.px[SL] - mm.px[TQ], mm.py[SL] - mm.py[TQ]);
+      const bf = trace(m, sn, null, 100, (mm) => [bd(mm), md(mm), mm.px[SL] * dir]);
+      const pr = trace(m, sn, (mm) => setOrder(mm, 0, SL, 'press', { dur: 100 }), 100, (mm) => bd(mm));
+      const mk = trace(m, sn, (mm) => setOrder(mm, 0, SL, 'mark', { j: 9, dur: 100 }), 100, (mm) => [md(mm), mm.act[SL], mm.tgt[SL], mm.N[I.OWN]]);
+      const bk = trace(m, sn, (mm) => setOrder(mm, 0, SL, 'back', { dur: 100 }), 100, (mm) => mm.px[SL] * dir);
+      n++;
+      if (mean(pr) < mean(bf.map((x) => x[0])) - 0.5) press++;
+      const dm = mean(mk.map((x) => x[0])) - mean(bf.map((x) => x[1])); if (dm < -0.5) mark++; assert.ok(dm < 1, 'マークで相手から離れた');
+      if (mk.some((x) => x[1] === ACT.MARK && x[2] === TQ)) markOk++;
+      if (mean(bk) < mean(bf.map((x) => x[2])) - 0.5) back++;
+    }
+    assert.ok(press >= n - 2, `寄せる ${press}/${n}`); assert.ok(mark >= n - 3 && markOk >= n - 1, `マーク ${mark}/${n}（役割 ${markOk}）`); assert.ok(back >= n - 2, `戻る ${back}/${n}`);
+    return `寄せる ${press}/${n}・マーク ${mark}/${n}・戻る ${back}/${n}`;
+  });
+  await test('order: 持つ・持たないが合わない指示は効かない（相手が持つときの「走り込む」・味方が持つときの「寄せる」は通常の動きのまま）', () => {
+    for (const [att, act, o] of [[false, 'run', { x: 10, y: 5 }], [false, 'behind', { j: 1 }], [false, 'request', {}], [true, 'press', {}], [true, 'mark', { j: 3 }], [true, 'back', {}]]) {
+      const { m, sn } = ordScene(3, att); restore(m, sn);
+      const a = trace(m, sn, null, 50, (mm) => [mm.px[OSL], mm.py[OSL]]), b = trace(m, sn, (mm) => setOrder(mm, 0, OSL, act, { ...o, dur: 50 }), 50, (mm) => [mm.px[OSL], mm.py[OSL]]);
+      // 合わない指示は役割の割り当てを作り直さない＝同じ動き（持ち主が変わるより前の数 tick）
+      assert.deepEqual(b.slice(0, 4), a.slice(0, 4), act + ' が持つ側に合わないのに効いている');
+    }
+  });
+  await test('order: 保存→復元・記録の再生・JSON を通しても、order を入れた試合が同じになる。固まらない', () => {
+    const inp = sampleInput(5, CO), rnd = (t, u) => hash4(5, t, u, 777) >>> 0;
+    const m = createMatch(inp); let snap = null, frozen = 0, still = 0, n = 0;
+    const acts = ['run', 'behind', 'request', 'press', 'mark', 'back'];
+    while (m.N[I.PHASE] !== PHASE.END && m.t < 30000) {
+      if (m.t % 90 === 0) {
+        const r = rnd(m.t, 1), k = r % 2, slot = 1 + ((r >>> 4) % 10), act = acts[(r >>> 8) % 6];
+        const o = act === 'run' ? { x: ((r >>> 12) % 100) - 50, y: ((r >>> 20) % 60) - 30 } : act === 'behind' ? { j: (r >>> 12) % 3 } : act === 'mark' ? { j: (r >>> 12) % 11 } : {};
+        setOrder(m, k, slot, act, { ...o, dur: 20 + ((r >>> 24) % 100) }); n++;
+      }
+      if (!snap && m.t >= 6000 && m.ochg.some((o) => o.t <= m.t && m.t < o.t + o.dur)) snap = snapshot(m); // order が効いている最中の保存
+      stepMatch(m);
+      const s = m.F[F_B + 3] ** 2 + m.F[F_B + 4] ** 2 < 0.01 && m.N[I.OWN] < 0 && m.N[I.SETP] === 0 && m.F[F_B + 2] < 0.4; still = s ? still + 1 : 0; if (still > frozen) frozen = still;
+    }
+    assert.ok(frozen * DT < 20, '固まった: ' + frozen * DT + ' 秒'); assert.ok(n > 200);
+    const dEnd = digestMatch(m), ch = JSON.parse(JSON.stringify(m.input.changes));
+    const r = createMatch({ ...inp, changes: ch }); while (r.N[I.PHASE] !== PHASE.END && r.t < 30000) stepMatch(r); assert.equal(digestMatch(r), dEnd, '再生が合わない');
+    const q = createMatch({ ...inp, changes: ch }); restore(q, JSON.parse(JSON.stringify(snapshotToJSON(snap)))); while (q.N[I.PHASE] !== PHASE.END && q.t < 30000) stepMatch(q); assert.equal(digestMatch(q), dEnd, '保存→復元が合わない');
+    assert.ok(snap, 'order の最中の保存が取れていない');
+    return `指示 ${n} 回・最長停止 ${(frozen * DT).toFixed(1)} 秒`;
+  });
+  await test('order: 不正な入力は例外（範囲外の場所・存在しない持ち場や相手・不正な行動・dur）。状態は変えない', () => {
+    const m = createMatch(sampleInput(1, CO)), len = m.input.changes.length;
+    const bad = [[0, 0, 'run', { x: 10, y: 5 }], [0, 11, 'run', { x: 10, y: 5 }], [2, 5, 'run', { x: 10, y: 5 }], [0, 5, 'run', { x: HL + 1, y: 0 }], [0, 5, 'run', { x: 0, y: HW + 1 }], [0, 5, 'run', { x: 0 }], [0, 5, 'run', { x: 0, y: 0, j: 1 }],
+      [0, 5, 'behind', { j: 3 }], [0, 5, 'behind', {}], [0, 5, 'behind', { j: 1, x: 0 }], [0, 5, 'mark', { j: 11 }], [0, 5, 'mark', {}], [0, 5, 'mark', { j: 1.5 }], [0, 5, 'press', { x: 1 }], [0, 5, 'back', { j: 0 }],
+      [0, 5, 'dance', {}], [0, 5, 'press', { dur: 0 }], [0, 5, 'press', { dur: 1000 }], [0, 5, 'press', { dur: 2.5 }], [0, 1.5, 'press', {}]];
+    for (const [k, s, a, o] of bad) assert.throws(() => setOrder(m, k, s, a, o), /order/, `${k},${s},${a},${JSON.stringify(o)}`);
+    assert.equal(m.input.changes.length, len); assert.equal(m.ochg.length, 0);
+    for (const c of [{ t: 0, k: 0, type: 'order', slot: 5, act: 'run', x: 99999, y: 0, dur: 80 }, { t: 0, k: 0, type: 'order', slot: 5, act: 'press' }, { t: -1, k: 0, type: 'order', slot: 5, act: 'press', dur: 80 }, { t: 0, k: 0, type: 'order', slot: 5, act: 'mark', j: 12, dur: 80 }])
+      assert.throws(() => createMatch({ ...sampleInput(1, CO), changes: [c] }), /order/, JSON.stringify(c));
+    assert.doesNotThrow(() => createMatch({ ...sampleInput(1, CO), changes: [{ t: 0, k: 1, type: 'order', slot: 10, act: 'mark', j: 0, dur: 80 }] }));
+    const h = createMatch(sampleInput(1, CO)); setChoiceStops(h, { k: 0, slot: HERO, max: 1, next: true }); assert.ok(run(h, CT)); assert.throws(() => setOrder(h, 0, 5, 'press'), /止まっている/);
+    // 退場した選手・退場した相手への指示は、実行時に無視される（例外にしない）
+    const e = createMatch(sampleInput(2, CO)); e.N[I.CARD + 5] = 2; setOrder(e, 0, 5, 'press'); assert.doesNotThrow(() => { for (let q = 0; q < 200; q++) stepMatch(e); });
   });
 }
 

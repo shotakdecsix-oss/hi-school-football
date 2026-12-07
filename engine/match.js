@@ -21,8 +21,9 @@ import { setLook, initLook, look, refreshFace, seeAt, senseAt, memOf, fovOf, NEA
 export { staminaOf } from './stamina.js';
 import { Digest } from './core/digest.js';
 import { clamp, exp } from './core/math.js';
-import { CL_WAIT, K_CS, K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W, K_TR_LF, K_TR_FK, K_TR_PK, K_MD, K_MD_INS, K_MD_BIG, MD_MAX, MD_LATE, LD_R, K_FT_J, K_FT_A, K_FT_D } from './geom.js';
+import { K_ROLL, K_WET_ROLL, CL_WAIT, K_CS, K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W, K_TR_LF, K_TR_FK, K_TR_PK, K_MD, K_MD_INS, K_MD_BIG, MD_MAX, MD_LATE, LD_R, K_FT_J, K_FT_A, K_FT_D } from './geom.js';
 import { TRAIT_BIT, MAX_TRAITS } from '../data/traits.js';
+import { orderCheck, ORDER_DUR } from './order.js';
 import { statsTick } from './stats.js';
 import { extremeTick } from './extreme.js';
 import { cue, cueT, CUE, RESC } from './cue.js';
@@ -104,6 +105,7 @@ export function createMatch(inp) {
     fcx: new Float64Array(NP), fcy: new Float64Array(NP), aw: new Float64Array(NP), // 認知: 向きの cos/sin（毎tick作り直す）、判断のたびに作る見えている度合い（作業用）
     tac: [tacParams(input.teams[0].tactics), tacParams(input.teams[1].tactics)], // チーム指示から作った数値（engine/tactic.js）
     changes: sortedChanges(input.changes, 'sub', 'swap'), // 交代と入れ替え（E2。t の順。入力から決まる値。入れ替えは持ち場の2人が入れ替わるだけで交代の枠は使わない）
+    weather: input.weather === undefined ? 0 : input.weather | 0, kr: K_ROLL * (1 - (input.weather === 1 ? K_WET_ROLL : 0)), // 天候（E3-e。0 晴れ・1 雨。雨は転がり抵抗が K_WET_ROLL だけ弱い。省略・0 は従来と同じ。kr は実行も見込みも使う転がり抵抗の係数＝入力から決まる値）
     post: input.post === undefined ? 1 : input.post | 0, bh: new Int32Array(2), // ゴールの枠（ポスト・バー）の跳ね返り（v55 B8。入力 post: 0 で従来＝枠は無いものとして扱う、2 は測定用＝当たりを数えるだけ）・当たった数 [ポスト, バー]（計測用。状態ではない）
     abx: new Array(NP).fill(null), // 役割を変えた・入れ替えたときの能力の差し替え（E2。null = 出場者の入力の能力。入力と記録から毎回決まる値）
     tchg: sortedChanges(input.changes, 'tac'), // 試合中の指示変更（t の順。入力から決まる値）
@@ -133,6 +135,7 @@ export function createMatch(inp) {
   for (let i = 0; i < NP; i++) N[I.OCC + i] = -1; // 全員が先発
   buildLinks(m);
   for (const t of input.teams) for (const pl of (t.players || []).concat(t.bench || [])) for (const id of (pl.traits || [])) if (MIND_BIT[id]) m.mdOn = true;
+  if (input.weather !== undefined && input.weather !== 0 && input.weather !== 1) throw new Error('weather は 0（晴れ）か 1（雨）');
   if (input.importance !== undefined) { if (!(input.importance >= 0 && input.importance <= 1)) throw new Error('importance（試合の重さ）は 0〜1'); m.imp = input.importance; } // 気質の特性（大舞台に弱い等）が使う予定の入力。いまは持つだけ
   N[I.LAST] = -1;
   N[I.CHGT] = NO_CHG; N[I.POSST] = -1;
@@ -144,6 +147,8 @@ export function createMatch(inp) {
   m.zchg = sortedChanges(input.changes, 'zones').map((c) => zoneChange(m, c)); // 領域の表の変更（不正な入力はここで例外）
   m.cchg = sortedChanges(input.changes, 'choice'); // B29: 決定的場面の選択（t の順。入力から決まる値。無ければ decide は分岐に入らない）
   for (const c of m.cchg) choiceCheck(c);
+  m.ochg = sortedChanges(input.changes, 'order'); // E4-b: オフザボールの指示（t の順。入力から決まる値。無ければ brain・decide は分岐に入らない）
+  for (const c of m.ochg) orderCheck(c);
   m.chs = null; m.hold = null; m.cq = m.cchg.length ? choiceBuf() : null; // 止める設定・いま止まっている場面・種類別の最良（作業用。状態ではない。digest・snapshot の対象外）
   placeKickoff(m, 0);
   return m;
@@ -853,6 +858,19 @@ export function setChoiceStops(m, opt) { // opt.next=true なら、そのあと�
 }
 // いま止まっている場面（止まっていなければ null）
 export function choiceHold(m) { return m.hold; }
+// E4-b: オフザボールの指示を、いまの tick から記録する（tick の間で呼ぶ。止まっている場面〔m.hold〕の間は呼べない）。
+// act: 'run'（x,y へ走り込む）・'behind'（j=0左/1中/2右 の裏へ）・'request'（下がって受ける・ボールを要求）・'press'（寄せる）・'mark'（相手の持ち場 j につく）・'back'（自陣へ戻る）。dur は tick（省略 80=約4秒）。
+// 不正な値は例外（状態は変えない）。入力（m.input.changes）に記録するので、記録の再生・snapshot/restore でも同じ試合になる。
+export function setOrder(m, k, slot, act, o = {}) {
+  if (m.hold) throw new Error('setOrder: 決定的場面で止まっている間は呼べない（setChoice のあと1つ進めてから）');
+  const ch = { t: m.t, k, type: 'order', slot, act, dur: o.dur === undefined ? ORDER_DUR : o.dur };
+  if (o.x !== undefined) ch.x = o.x; if (o.y !== undefined) ch.y = o.y; if (o.j !== undefined) ch.j = o.j;
+  orderCheck(ch);
+  m.input.changes.push(ch);
+  let p = 0; while (p < m.ochg.length && m.ochg[p].t <= m.t) p++; // 入力の順で並べ直したときと同じ位置（同じ t の最後）
+  m.ochg.splice(p, 0, ch);
+}
+
 // 止まっている場面の選択を記録する（choice = 'shot'|'pass'|'dribble'|'auto'＝おまかせ）。入力（m.input.changes）に足す。次の stepMatch / run で、その判断から続く
 export function setChoice(m, choice) { // choice は文字列、または { act, aim, kind }（E4-a。狙い付き）。パス: aim=受け手の持ち場・kind='foot'|'space'|'lob'。シュート: aim=0〜5・kind='normal'|'power'|'place'。ドリブル: aim=向き 0〜6
   const h = m.hold;
@@ -933,9 +951,9 @@ export function choiceEval(m, cand) {
   if (aim === undefined) { // 標準の狙い: GK と反対側の下の隅に近い升で見積もる（実行は標準の弾道。近似）
     const gyf = m.py[(1 - k) * 11] * dir; aim = gyf > 0.3 ? 2 : gyf < -0.3 ? 0 : 0; approx = true;
   }
-  const pl = aimPlan({ x, y, dir, sht: sh[2], press: sh[0], oE: sh[1], hi: sh[3] === 1 }, aim, kd);
+  const pl = aimPlan({ x, y, dir, sht: sh[2], press: sh[0], oE: sh[1], hi: sh[3] === 1, kr: m.kr }, aim, kd);
   const cs = clamp(1 - K_CS * (m.ab[A + AB.CON] - 10) * (1 + 2 * (1 - m.F[F_STA + i])), 0.5, 1.5);
-  const sdLat = pl.D * pl.sigA * cs, z0 = arrZ(pl.D, pl.v0, pl.vz); // 横: 角度の誤差 → ゴールラインでの広がり（正規）
+  const sdLat = pl.D * pl.sigA * cs, z0 = arrZ(pl.D, pl.v0, pl.vz, m.kr); // 横: 角度の誤差 → ゴールラインでの広がり（正規）
   const lat = [GOAL_HW, GOAL_HW / 3, -GOAL_HW / 3, -GOAL_HW], mu = (aim % 3 === 0 ? 1 : aim % 3 === 2 ? -1 : 0) * 2.44, pc = []; // 列 0=左（fy>0）
   for (let c = 0; c < 3; c++) pc.push(Phi((lat[c] - mu) / sdLat) - Phi((lat[c + 1] - mu) / sdLat));
   // 高さ: 上向きの速さの誤差（正規）と初速の誤差を、実行と同じボールの物理（arrZ。弾みも含む）で数値積分する（高さは誤差に対して線形ではない）
@@ -945,7 +963,7 @@ export function choiceEval(m, cand) {
   for (let b = -2; b <= 2.01; b += 1) ws.push(exp(-0.5 * b * b));
   let sw = 0; for (const w of wz) sw += w; let sw2 = 0; for (const w of ws) sw2 += w;
   for (let u = 0; u < sdz.length; u++) for (let v = 0; v < ws.length; v++) {
-    const w = (wz[u] / sw) * (ws[v] / sw2), z = arrZ(pl.D, pl.v0 * (1 + pl.sigS * (v - 2)), Math.max(0, pl.vz + pl.sdz * sdz[u]));
+    const w = (wz[u] / sw) * (ws[v] / sw2), z = arrZ(pl.D, pl.v0 * (1 + pl.sigS * (v - 2)), Math.max(0, pl.vz + pl.sdz * sdz[u]), m.kr);
     ez += w * z; ez2 += w * z * z; wt += w;
     if (z < GOAL_H) pzf += w;
     if (z < GOAL_H / 2) pr[0] += w; else if (z < GOAL_H) pr[1] += w;
@@ -979,7 +997,7 @@ export function stepMatch(m) {
   if (ph === PHASE.LIVE) {
     let ev;
     if (N[I.OWN] >= 0) ev = carryBall(m);
-    else { F[F_B + 6] = F[F_B]; F[F_B + 7] = F[F_B + 1]; ev = stepBall(F, F_B, DT, false, m.post, m.bh); }
+    else { F[F_B + 6] = F[F_B]; F[F_B + 7] = F[F_B + 1]; ev = stepBall(F, F_B, DT, false, m.post, m.bh, m.kr); }
     if (ev !== BALL_EV.NONE) onBallEvent(m, ev); else { touches(m); if (N[I.OFFP]) callOffside(m); else if (N[I.FOULP]) callFoul(m); }
     for (let i = 0; i < NP; i++) {
       if (N[N_CD + i] > 0) N[N_CD + i]--;
@@ -993,7 +1011,7 @@ export function stepMatch(m) {
     }
   } else {
     const sp = N[I.SETP];
-    if ((sp === SP.THROW || sp === SP.GKICK || sp === SP.CORNER) && (F[F_B + 3] !== 0 || F[F_B + 4] !== 0 || F[F_B + 5] !== 0 || F[F_B + 2] > BALL_R + 1e-9)) stepBall(F, F_B, DT, true); // 外へ出たボールは、ラインの上で止まらず外へ転がる（v39。ゴールのあと・ファウルの再開は従来どおり止まったまま）
+    if ((sp === SP.THROW || sp === SP.GKICK || sp === SP.CORNER) && (F[F_B + 3] !== 0 || F[F_B + 4] !== 0 || F[F_B + 5] !== 0 || F[F_B + 2] > BALL_R + 1e-9)) stepBall(F, F_B, DT, true, false, null, m.kr); // 外へ出たボールは、ラインの上で止まらず外へ転がる（v39。ゴールのあと・ファウルの再開は従来どおり止まったまま）
     if (m.injOn) injuryTick(m);
     if (--N[I.TIMER] <= 0 && (N[I.SETP] === SP.NONE || N[I.TIMER] <= -240 || takerReady(m)) && (N[I.TIMER] <= -600 || !anyDown(m))) resume(m); // 再開は、蹴る選手がボールの脇に着くまで待つ（最大12秒）
   }

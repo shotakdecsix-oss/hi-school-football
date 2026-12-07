@@ -6,6 +6,7 @@ import { AB } from '../engine/abil.js';
 import { CUPS, CUP_STAGES, NT_TEAMS } from '../sim/success/consts.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Meter, Table } from './successWeek.js';
+import { Feel, Reveal, traitCards } from './successFeel.js';
 import { SuccessHeading, SuccessIcon } from './successIcons.js';
 import { STATUS_NAMES, REQUEST_TEXT, PART_NAMES, ability, signed } from './successText.js';
 
@@ -36,7 +37,12 @@ function NtReport({ nt }) {
     ${nt.games.map((g, i) => html`<p key=${i}>${g.score[0] > g.score[1] ? '勝ち' : g.score[0] < g.score[1] ? '負け' : '引き分け'} ${g.score[0]} - ${g.score[1]} vs ${g.opp} ・ ${g.min > 0 ? `出場 ${g.min}分 ・ 得点 ${g.goals} ・ 採点 ${g.rating.toFixed(1)}` : '出場なし'}</p>`)}
     <p class="muted">簡易の結果です（遊べる代表の試合は今後）。</p></div>`;
 }
+// 週を終えた直後（report.feel がある）に特性が発現したら、先に発表する。「前節のレポート」では出さない
 export function Report({ state, report, onNext }) {
+  const cards = report.feel ? traitCards(report.learned, state.hero.play.traits.length) : [];
+  return html`<${Reveal} cards=${cards} hero=${state.hero}><${ReportBody} state=${state} report=${report} onNext=${onNext}/><//>`;
+}
+function ReportBody({ state, report, onNext }) {
   const { own, hero } = report, score = own.isHome ? own.score : [own.score[1], own.score[0]], s = hero.stats ?? {};
   const result = score[0] > score[1] ? '勝ち' : score[0] < score[1] ? '負け' : '引き分け';
   return html`<div class="sx-body sx-two sx-result"><section class="card">
@@ -53,11 +59,12 @@ export function Report({ state, report, onNext }) {
     <section class="card"><${SuccessHeading} icon="player">監督の評価<//><${Meter} label="評価" value=${report.eval.after} text=${`${report.eval.before} → ${report.eval.after}`}/>
       <ul class="sx-parts">${report.eval.parts ? Object.entries(report.eval.parts).filter(([, v]) => v).map(([k, v]) => html`<li>${PART_NAMES[k]} <b>${signed(v)}</b></li>`) :
         report.eval.after !== report.eval.before ? html`<li>${PART_NAMES.back} <b>${signed(report.eval.after - report.eval.before)}</b></li>` : html`<li>変化なし</li>`}</ul>
+      <h3 class="sx-icon-title"><${SuccessIcon} name="trait"/>${report.feel ? '今週の手応え' : '成長'}</h3>
+      ${report.feel ? html`<${Feel} feel=${report.feel}/>` : report.gains.length ? html`<ul class="sx-parts">${report.gains.map(([k, a, b]) => html`<li>${abilityName(k)} <span class=${abilityValueClass(a / 10)}>${ability(a)}</span> → <b class=${abilityValueClass(b / 10)}>${ability(b)}</b></li>`)}</ul>` : html`<p class="muted">0.1に届いた能力はありません（途中の貯まりは「選手」タブで見られます）。</p>`}
+      ${report.learned.map((id) => html`<p class="sx-learned">特性「${SCENES[id].name}」を習得！</p>`)}
       ${report.nt ? html`<${NtReport} nt=${report.nt}/>` : null}
       ${report.cup ? html`<${CupReport} cup=${report.cup}/>` : null}
       ${report.sub ? html`<${SubReport} sub=${report.sub}/>` : null}
-      <h3 class="sx-icon-title"><${SuccessIcon} name="trait"/>成長</h3>${report.gains.length ? html`<ul class="sx-parts">${report.gains.map(([k, a, b]) => html`<li>${abilityName(k)} <span class=${abilityValueClass(a / 10)}>${ability(a)}</span> → <b class=${abilityValueClass(b / 10)}>${ability(b)}</b></li>`)}</ul>` : html`<p class="muted">能力の変化はありません。</p>`}
-      ${report.learned.map((id) => html`<p class="sx-learned">特性「${SCENES[id].name}」を習得！</p>`)}
       <p>順位 ${report.rank}位</p>
       <div class="sx-next"><button class="primary" onClick=${onNext}>${state.phase === 'seasonEnd' ? 'シーズン総括へ' : '次の週へ'}</button></div></section></div>`;
 }

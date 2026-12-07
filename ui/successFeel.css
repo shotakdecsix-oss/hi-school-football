@@ -8,6 +8,10 @@
 .sx-fbar em { background: var(--t0,#ffcf33); transform-origin: left; animation: sx-fill .8s ease-out .15s both; }
 .sx-feel li.trait .sx-fbar em { background: #b69cff; }
 .sx-step { margin: 4px 0; padding: 6px 10px; border: 2px solid var(--t0,#ffcf33); border-radius: 10px; background: #ffcf3322; font-size: 18px; font-weight: 700; }
+@keyframes sx-spark { from { transform: scale(.7); opacity: 0; } }
+.sx-step.sx-spark { border-color: #b69cff; background: #b69cff22; animation: sx-spark .45s ease-out; }
+.sx-step.sx-spark > span:first-child { color: #cdbbff; }
+@media (prefers-reduced-motion: reduce) { .sx-step.sx-spark { animation: none; } }
 .sx-step > span:first-child { color: var(--t0,#ffcf33); margin-right: 6px; }
 .sx-abil div.sx-prog { background: linear-gradient(var(--t0,#ffcf33), var(--t0,#ffcf33)) left bottom / var(--p) 2px no-repeat; }
 .sx-reveal { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 10px; background: #07130ff5; overflow: auto; }

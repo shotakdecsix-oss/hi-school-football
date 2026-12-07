@@ -30,6 +30,8 @@ export const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
 export const ability = (v) => (v / 10).toFixed(1);
 
 // 特性の習得数と上限の表示（B43）。上限に達したら、これ以上覚えられないことを示す
+// 習得ゲージの表示は10刻み（B71）
+export const gaugeStep = (n) => Math.floor(n / 10) * 10;
 export const traitFull = (hero) => hero.play.traits.length >= LEARN_MAX;
 export const traitCount = (hero) => `特性 ${hero.play.traits.length}/${LEARN_MAX}${traitFull(hero) ? '（これ以上は覚えられません）' : ''}`;
 // 卒業生の経路（B69）

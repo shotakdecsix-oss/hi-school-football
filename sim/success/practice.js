@@ -1,9 +1,10 @@
 // 練習の設定と、意識・習得ゲージ・個人指示（設計書 4.1・6.2）。関数は元の状態を変えない。
 import { INTENSITIES } from '../training.js';
 import { normInstr } from '../friendly.js';
-import { GAUGE_MAX, LEARN_MAX } from './consts.js';
+import { GAUGE_MAX, LEARN_MAX, SPARK } from './consts.js';
 import { SCENES } from './scenes.js';
 import { overall } from './player.js';
+import { P, rand } from './rng.js';
 
 export const validPlan = (p) => !!p && Object.hasOwn(SCENES, p.scene) && Object.hasOwn(INTENSITIES, p.intensity);
 // 今週以降の練習（場面1つと強度）。変えるまで毎週同じ。
@@ -13,9 +14,25 @@ export function setTraining(state, { scene, intensity = 'normal' }) {
   return { ...structuredClone(state), plan: { scene, intensity } };
 }
 // 習得ゲージを足す（特性系だけ。習得済み・枠が一杯なら増えない）。第4回の練習の成果（+2）もこれを使う。
+const learnable = (hero, scene) => SCENES[scene]?.kind === 'trait' && !hero.play.traits.includes(scene) && hero.play.traits.length < LEARN_MAX;
 export function addGauge(hero, scene, n) {
-  if (SCENES[scene]?.kind !== 'trait' || hero.play.traits.includes(scene) || hero.play.traits.length >= LEARN_MAX) return;
+  if (n <= 0 || !learnable(hero, scene)) return; // 0 は書かない（保存の検査はゲージが1以上）
   hero.gauge[scene] = Math.min(GAUGE_MAX, (hero.gauge[scene] ?? 0) + n);
+}
+// n 回目（1始まり）の特性の練習で、ひらめくか。1回目から数え直すので、状態は回数だけでよい
+export function sparkHit(seed, n) {
+  let miss = 0, hit = false;
+  for (let i = 1; i <= n; i++) {
+    hit = miss >= SPARK.pity - 1 || rand(seed, P.spark, 'hero', i, 0, 9999) < SPARK.chance;
+    miss = hit ? 0 : miss + 1;
+  }
+  return hit;
+}
+// 特性の練習1週ぶん。base は以前なら毎週入っていた量。覚えられない特性・0 の週は回数に数えない。hero は書き換える
+export function drillTrait(hero, seed, scene, base) {
+  if (base <= 0 || !learnable(hero, scene)) return;
+  hero.traitDrills = (hero.traitDrills ?? 0) + 1;
+  if (sparkHit(seed, hero.traitDrills)) addGauge(hero, scene, base * SPARK.mult);
 }
 // 試合に渡す特性: 習得済み（最大3）＋意識（特性系。残りの1枠）
 export function matchTraits(hero) {

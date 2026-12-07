@@ -130,6 +130,11 @@ export const FOCUS_WEEKS = 5, GAUGE_PRACTICE = 1, LEARN_MAX = 3;
 // 戻すときは GAUGE_MAX=10（以前の値）。保存形式は変えない。注意: check.js はゲージが GAUGE_MAX 以下であることを検査するので、下げる前に保存済みのゲージを確認する（上げるぶんには旧データも通る）。
 // 測定: node tools/successTraitPace.js model <成果の記録> --max N（最速で3つ揃うまで 10→約0.2年／60→約1.3年／100→約2.2年）
 export const GAUGE_MAX = 100;
+// ひらめき（B71。SHO 2026-12-08）: 練習とキャンプのゲージは毎週ではなく、発生した週に mult 倍まとめて入る。外れの週は 0。
+// 抽選は種と「特性を練習した回数」（hero.traitDrills。任意項目）だけで決まるので、読み直しても引き直せない。chance は1万分率、pity 回目は必ず発生。
+// chance は、満タンで余りが消えるぶんを含めて習得の速さが以前と同じになる値（tools/successTraitPace.js model で測る）。試合の成果（GAUGE_FRUIT）は従来どおり。
+// 戻すときは pity=1・mult=1（毎週発生し、従来と同じ量）。
+export const SPARK = { chance: 1800, pity: 10, mult: 5 };
 // 練習日の疲労 = round(場面の負荷×強度×2) − PRACTICE_RELIEF。B63（SHO 2026-12-06）: 4→6。先発（毎週90分）の週の回復は約−64なので、負荷×強度が5を超えると毎週積み上がって64付近で頭打ちになっていた。6にすると軽めは全場面で毎週±0以下・通常は負荷6まで釣り合う。戻すときは 4。測定: node tools/successFatigue.js
 export const PRACTICE_RELIEF = 6;
 export const TEAM_LOAD = 6; // チームメイトの練習の負荷（高校の MENUS の load と同じ尺度）

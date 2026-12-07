@@ -1,6 +1,6 @@
 // キャンプの画面（段階2 Y4-a）: 重点を選ぶ → 1週ずつ練習（段階1の練習の画面を流用）→ 週のあとのお知らせ。最終週のあとは飛躍の結果。
 import { html, useState } from './vendor/preact-htm.js';
-import { CAMP_WEEKS, CAMP_TRAIT_GAUGE, STYLE_FIT } from '../sim/success/consts.js';
+import { CAMP_WEEKS, STYLE_FIT } from '../sim/success/consts.js';
 import { styleFit } from '../sim/success/style.js';
 import { SCENES } from '../sim/success/scenes.js';
 import { AB } from '../engine/abil.js';
@@ -16,7 +16,7 @@ import { injured, INJURIES } from '../sim/injuries.js';
 const FOCUS = {
   body: ['体づくり', '身体系（走力・加速・敏捷・スタミナ・強さ・ジャンプ・バランス）の成長が +50%。疲労と怪我の危険も上がります。'],
   tech: ['技術', '技術系（パス・ドリブル・シュートなど）の成長が +50%。'],
-  trait: ['特性', `特性系の練習なら、習得ゲージが毎週 +${CAMP_TRAIT_GAUGE}。特性系の場面を選んでください。`],
+  trait: ['特性', '特性系の練習で「ひらめき」が起きると、習得ゲージがふだんより大きく進みます。特性系の場面を選んでください。'],
 };
 // 飛躍の見込みは％を出さず、ぼかした言い方にする（B59）
 const breakFeel = (state) => { const c = breakChance(state); return c >= 35 ? '手応えあり' : c >= 20 ? 'まずまず' : '厳しめ'; };

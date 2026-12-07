@@ -32,3 +32,5 @@ export const ability = (v) => (v / 10).toFixed(1);
 // 特性の習得数と上限の表示（B43）。上限に達したら、これ以上覚えられないことを示す
 export const traitFull = (hero) => hero.play.traits.length >= LEARN_MAX;
 export const traitCount = (hero) => `特性 ${hero.play.traits.length}/${LEARN_MAX}${traitFull(hero) ? '（これ以上は覚えられません）' : ''}`;
+// 卒業生の経路（B69）
+export const FROM_NAMES = { high: '高卒プロ', univ: '大学経由', community: '社会人経由' };

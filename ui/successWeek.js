@@ -53,6 +53,8 @@ function Status({ state }) {
     </div></section>`;
 }
 // 今週の選択: ①練習（場面と強度）②試合指示（個人指示。試合前画面と同じ部品）。保存は増やさず、決めた指示は試合前へ渡すだけ。
+// タブの左端に主人公の顔を常に出す（週の画面・キャンプ共通。表情は調子）
+export const HeroFace = ({ hero }) => html`<span class="sx-hero-face" title=${`${hero.name.join(' ')}（調子：${FORM_NAMES[hero.play.cond.form]}）`}><${Portrait} player=${hero} size=${40}/></span>`;
 export function Menu({ state, onNext, label = '練習して試合前へ', title = '今週の練習', withInstr = false }) {
   const [scene, setScene] = useState(state.plan?.scene ?? null), [intensity, setIntensity] = useState(state.plan?.intensity ?? 'normal');
   const [step, setStep] = useState('train'), [instr, setInstr] = useState(undefined); // instr: undefined=意識の初期値 / null=指示なし
@@ -115,7 +117,7 @@ export function Cups({ state }) {
 }
 export function Week({ state, onNext, onReport }) {
   const [tab, setTab] = useState('week');
-  return html`<nav class="sx-tabs sx-plan-tabs">${[['week', '今週'], ['player', '選手'], ['table', '順位表'], ['cups', 'カップ戦'], ['team', 'チーム情報']].map(([id, name]) => html`<button aria-pressed=${tab === id} onClick=${() => setTab(id)}><${SuccessIcon} name=${id}/>${name}</button>`)}
+  return html`<nav class="sx-tabs sx-plan-tabs"><${HeroFace} hero=${state.hero}/>${[['week', '今週'], ['player', '選手'], ['table', '順位表'], ['cups', 'カップ戦'], ['team', 'チーム情報']].map(([id, name]) => html`<button aria-pressed=${tab === id} onClick=${() => setTab(id)}><${SuccessIcon} name=${id}/>${name}</button>`)}
       ${onReport ? html`<button onClick=${onReport}><${SuccessIcon} name="report"/>前節のレポート</button>` : null}</nav>
     <div class="sx-body sx-two sx-planning" hidden=${tab !== 'week'}><${Status} state=${state}/><${Menu} key=${state.round} state=${state} onNext=${onNext} withInstr/></div>
     ${tab === 'team' ? html`<${TeamInfo} state=${state}/>` : tab !== 'week' ? html`<div class="sx-body">${tab === 'player' ? html`<${Player} state=${state}/>` : tab === 'cups' ? html`<${Cups} state=${state}/>` : html`<${Table} state=${state}/>`}</div>` : null}`;

@@ -6,7 +6,7 @@ import { SCENES } from '../sim/success/scenes.js';
 import { AB } from '../engine/abil.js';
 import { breakChance } from '../sim/success/state.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
-import { Meter, Menu, Player } from './successWeek.js';
+import { Meter, Menu, Player, HeroFace } from './successWeek.js';
 import { SuccessHeading, SuccessIcon } from './successIcons.js';
 import { TeamInfo } from './successTeam.js';
 import { Feel, Reveal, breakCard, traitCards } from './successFeel.js';
@@ -36,7 +36,7 @@ export function Camp({ state, onFocus, onWeek }) {
   const [tab, setTab] = useState('camp');
   const { week, focus } = state.camp, hero = state.hero, cond = hero.play.cond, out = injured(hero, state.clock.day + 5);
   // タブを替えても、選びかけの練習が消えないよう、キャンプの本体は隠すだけにする
-  return html`<nav class="sx-tabs sx-plan-tabs">${[['camp', 'キャンプ'], ['player', '選手'], ['team', 'チーム情報']].map(([id, name]) => html`<button key=${id} aria-pressed=${tab === id} onClick=${() => setTab(id)}><${SuccessIcon} name=${id}/>${name}</button>`)}</nav>
+  return html`<nav class="sx-tabs sx-plan-tabs"><${HeroFace} hero=${hero}/>${[['camp', 'キャンプ'], ['player', '選手'], ['team', 'チーム情報']].map(([id, name]) => html`<button key=${id} aria-pressed=${tab === id} onClick=${() => setTab(id)}><${SuccessIcon} name=${id}/>${name}</button>`)}</nav>
     ${tab === 'player' ? html`<div class="sx-body"><${Player} state=${state}/></div>` : tab === 'team' ? html`<${TeamInfo} state=${state}/>` : null}
     <div class="sx-body sx-two sx-planning" hidden=${tab !== 'camp'}><section class="card">
       <header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name="camp"/></span><div>

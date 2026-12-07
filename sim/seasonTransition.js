@@ -8,7 +8,8 @@ import {baseSetup,saveBaseSetup} from './friendly.js';
 import {NAME_MATERIALS} from './materials.js';
 import {ensureCandidates,enrollRecruits} from './recruiting.js';
 import {updateStanding,intakeOf} from './standing.js';
-import {payClubIncome} from './clubIncome.js';
+import {payClubIncome,clubIncomeOf} from './clubIncome.js';
+import {offerSponsor} from './sponsor.js';
 import {profileOfState} from './seasonProfile.js';
 import {hasTiers,promoteRelegate,tierName} from './leagueTiers.js';
 import {recordGrowthHistory} from './growthHistory.js';
@@ -89,6 +90,7 @@ export function startNextSeason(state) {
     }
   }
   payClubIncome(next,year,leagueNotice?.move==='up'); // 部費の増額（評判・後援会・OB。4月の予算へ）
+  const cupWinCount=clubIncomeOf(next,year).wins; // スポンサーの条件に使う（大会を作り直す前に数える）
   resetDiscipline(next); // 警告の累積・出場停止は年度でリセット
   let prepared=createSeason(next,profile);
   prepared=saveBaseSetup(prepared,baseSetup(prepared));
@@ -97,6 +99,7 @@ export function startNextSeason(state) {
   const proEntries=graduates.filter(id=>prepared.archive.alumni?.[id]?.grad.role==='professionalFootball').map(id=>({id,note:'gradpro',from:0,to:prepared.archive.alumni[id].cur.lv,age:18}));
   if(proEntries.length)addGenerationNotice(prepared,'alumni',{year,items:proEntries},false);
   addGenerationNotice(prepared,'generation',{year:year+1,graduates,entrants,recruited:recruited.joined});
+  offerSponsor(prepared,year+1,cupWinCount); // スポンサーの打診（1年契約）
   recordClubTalk(prepared);
   return prepared;
 }

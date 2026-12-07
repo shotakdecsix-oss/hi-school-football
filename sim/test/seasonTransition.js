@@ -52,6 +52,7 @@ assert.equal(processRetirement(end),false);
 const corrupt=structuredClone(end);corrupt.comps[seasonCompetitions(corrupt)[0].id].status='active';assert.match(transitionReason(corrupt),/未消化/);
 const blocked=structuredClone(end);blocked.inbox.push({id:'test',day:364,kind:'test',need:true,done:false});assert.match(transitionReason(blocked),/報告/);
 const prior=structuredClone(end),next=startNextSeason(end);
+assert.deepEqual([next.club.sponsor.year,next.club.sponsor.status,next.inbox.filter(e=>e.kind==='sponsor').length],[calendar(next.clock.day).season,'offer',1],'年度替わりにスポンサーの打診');
 // メモ10: 自校の卒業生のうち、卒業後すぐプロ入りした人は通知（alumni・gradpro）に入る。プロ以外は入らない
 {const y=calendar(end.clock.day).season,grads=ownPlayers(end).filter(p=>p.grade===3).map(p=>p.id),items=next.inbox.filter(e=>e.kind==='alumni'&&e.params.year===y&&e.params.items.some(i=>i.note==='gradpro')).flatMap(e=>e.params.items);
  const pros=grads.filter(id=>next.archive.alumni[id].grad.role==='professionalFootball');

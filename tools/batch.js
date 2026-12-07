@@ -45,6 +45,7 @@ const mkInput = (seed) => {
     if (!o.percept) inp.percept = 0;
   }
   if (zonesOff) inp.zones = 0;
+  if (process.env.WEATHER) inp.weather = +process.env.WEATHER; // E3-e: WEATHER=1 で雨
   return inp;
 };
 

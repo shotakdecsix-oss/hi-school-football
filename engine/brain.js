@@ -63,14 +63,14 @@ export function predictBall(m) {
   let s = 1;
   while (s <= PRED_N && !(bpb[2] <= BALL_R + 1e-9 && bpb[5] <= 0)) {
     let dead = false; // ラインを越えたら、そこで止まったとみなす
-    for (let q = 0; q < PRED_TICKS; q++) if (stepBall(bpb, 0, DT, false, m.post) !== BALL_EV.NONE) { dead = true; break; }
+    for (let q = 0; q < PRED_TICKS; q++) if (stepBall(bpb, 0, DT, false, m.post, null, m.kr) !== BALL_EV.NONE) { dead = true; break; }
     bpx[s] = clamp(bpb[0], -HL, HL); bpy[s] = clamp(bpb[1], -HW, HW); bpz[s] = bpb[2]; s++;
     if (dead) for (; s <= PRED_N; s++) { bpx[s] = bpx[s - 1]; bpy[s] = bpy[s - 1]; bpz[s] = bpz[s - 1]; }
   }
   if (s <= PRED_N) { // 転がっている: 位置 = いまの位置 + 速度 × (1 − e^(−K·t)) / K
     const x1 = bpb[0], y1 = bpb[1], vx1 = bpb[3], vy1 = bpb[4];
     for (let s0 = s; s <= PRED_N; s++) {
-      const tt = (s - s0 + 1) * PRED_DT, g = (1 - exp(-K_ROLL * tt)) / K_ROLL;
+      const tt = (s - s0 + 1) * PRED_DT, g = (1 - exp(-m.kr * tt)) / m.kr;
       bpx[s] = clamp(x1 + vx1 * g, -HL, HL); bpy[s] = clamp(y1 + vy1 * g, -HW, HW); bpz[s] = BALL_R;
     }
   }
@@ -106,7 +106,7 @@ function supportSpot(m, k, i, dir, cpx, cpy, line, bl0, bl1) {
   const o0 = (1 - k) * 11, j0 = k * 11;
   let best = -1e9, bx = tx[i], by = ty[i];
   for (let ri = 0; ri < 3; ri++) {
-    const r = ri === 0 ? 7 : ri === 1 ? 12 : 17, v0 = passV0(r);
+    const r = ri === 0 ? 7 : ri === 1 ? 12 : 17, v0 = passV0(r, m.kr);
     for (let u = 0; u < 8; u++) {
       const wx = cpx + UR[u][0] * r * dir, wy = cpy + UR[u][1] * r * dir;
       if (Math.abs(wy) > HW - 2 || Math.abs(wx) > HL - 2) continue;
@@ -146,7 +146,7 @@ function runSpot(m, k, i, dir, cpx, cpy, line) {
     for (let di = 0; di < 2; di++) {
       const f = line - (di === 0 ? 1 : 6.5), g = CH[ci] * HW, wx = f * dir, wy = g * dir;
       const ex = wx - cpx, ey = wy - cpy, D = Math.sqrt(ex * ex + ey * ey);
-      const safe = D > 45 ? 0.3 : laneSafe(m, k, cpx, cpy, wx, wy, passV0(D));
+      const safe = D > 45 ? 0.3 : laneSafe(m, k, cpx, cpy, wx, wy, passV0(D, m.kr));
       let dm = 1e9;
       for (let q = o0; q < o0 + 11; q++) { const dx = px[q] - wx, dy = py[q] - wy, d2 = dx * dx + dy * dy; if (d2 < dm) dm = d2; }
       const open = clamp((Math.sqrt(dm) - 1.5) / 5, 0, 1);
@@ -881,7 +881,7 @@ export function carryBall(m) {
       const a = atan2(vy[o], vx[o]) + normal4(seed, t, o, 68) * 0.5, ca = cos(a), sa = sin(a);
       let v = sp + 2.5 + f4(seed, t, o, 69);
       const room = rollRoom(gx, gy, ca, sa); // ライン際では、ほとんどの場合ボールを外へ出さずに収める（止まるまでの距離がラインの内側に収まる強さに抑える）
-      if (v / K_ROLL > room && f4(seed, t, o, 70) < 0.8) { v = K_ROLL * room; if (v < sp + 1) return BALL_EV.NONE; }
+      if (v / m.kr > room && f4(seed, t, o, 70) < 0.8) { v = m.kr * room; if (v < sp + 1) return BALL_EV.NONE; }
       F[F_B + 3] = ca * v; F[F_B + 4] = sa * v; F[F_B + 5] = 0;
       N[I.OWN] = -1; markTouch(m, o, t); N[I.KICKT] = t; N[I.PASSK] = -1; N[I.RECV] = -1; cd[o] = 6;
       N[I.ST + k * ST_N + ST.HEAVY]++;

@@ -210,6 +210,7 @@ await import('./successNtExp.js');
 await import('./successNational.js');
 await import('./successDebugNt.js');
 await import('./successChoice.js');
+await import('./successAlumni.js');
 await import('./pwa.js');
 await import('./resultCue.js');
 await import('./matchOutlook.js');

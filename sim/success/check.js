@@ -25,6 +25,9 @@ const training = (h) => (h.focus === null || obj(h.focus) && Object.hasOwn(SCENE
   h.play.traits.length <= LEARN_MAX && h.play.traits.every((id) => SCENES[id]?.kind === 'trait') &&
   Array.isArray(h.bank) && h.bank.length === NAB && h.bank.every((n) => int(n, 0, 999999));
 
+// 出身（卒業生で始めた主人公だけが持つ。B69）
+const originOk = (o) => o === undefined || obj(o) && typeof o.school === 'string' && int(o.year, 1, 9999) && ['high', 'univ', 'community'].includes(o.from) &&
+  typeof o.club === 'string' && int(o.level, 1, 3) && ['grad', 'pro', 'current'].includes(o.start);
 const score = (g) => Array.isArray(g) && g.length === 2 && g.every((n) => int(n, 0, 99));
 const heroRecord = (h) => obj(h) && ['start', 'bench', 'out', 'injured', 'nt'].includes(h.status) && Number.isFinite(h.min) && h.min >= 0 &&
   (h.stats === null || obj(h.stats) && Object.values(h.stats).every(Number.isFinite)) && Array.isArray(h.cues) && h.cues.every((c) => Array.isArray(c) && c.every(Number.isFinite));
@@ -115,6 +118,7 @@ export function checkSuccess(s) {
   if (s.plan !== null && !validPlan(s.plan)) bad.push('練習が不正です');
   if (!Array.isArray(s.offers) || s.offers.length < 2 || s.offers.length > 3 ||
       s.offers.some((o) => !obj(o) || !int(o.level, 1, 3) || typeof o.club !== 'string' || !Object.hasOwn(ROLES, o.role) || !Object.hasOwn(STYLES, o.style))) bad.push('オファーが不正です');
+  if (!originOk(h.origin)) bad.push('出身の記録が不正です');
   if (!validTalk(h.talk, s.season, s.round)) bad.push('面談の記録が不正です');
   if (!validNt(h.nt, s)) bad.push('代表の記録が不正です');
   if (!worldOk(s.world)) bad.push('リーグの表が不正です');

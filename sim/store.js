@@ -174,17 +174,21 @@ export function createStore(factory = globalThis.indexedDB) {
     }));
   }
   // 読めなければ前の日の保存へ戻り、recovered で知らせる（黙って戻さない）。版違いは戻さない。
-  async function load(id) {
+  async function read(id, backup) {
     const rec = (await rawSlots()).find(s => s.id === id);
     if (!rec) throw new Error('保存データがありません');
     if (rec.layout !== LAYOUT) throw new SaveVersionError(await legacySchema(rec));
-    if (rec.schema < SCHEMA_VERSION) await backupLegacy(rec);
+    if (backup && rec.schema < SCHEMA_VERSION) await backupLegacy(rec);
     try { return { state: await loadSide(rec, rec.cur), recovered: false }; }
     catch (error) {
       if (error instanceof SaveVersionError || rec.revs[other(rec.cur)] === undefined) throw error;
       return { state: await loadSide(rec, other(rec.cur)), recovered: true, day: rec.days[other(rec.cur)] };
     }
   }
+
+  const load = id => read(id, true);
+  // 読むだけ（サクセスが高校のセーブを読む。B69）。load と同じ結果を返し、移行前の退避も含めて何も書かない。
+  const peek = id => read(id, false);
 
   function remove(id) {
     return enqueue(() => transact(['slots', 'chunks'], 'readwrite', (tx, resolve, reject) => {
@@ -214,7 +218,7 @@ export function createStore(factory = globalThis.indexedDB) {
 
   function check(id) { if (!GAME_SLOTS.includes(id)) throw new Error('保存枠が不正です'); }
   return {
-    list, load, remove, loadLive,
+    list, load, peek, remove, loadLive,
     save(state, id, expectedRevision) { check(id); return write(state, id, expectedRevision); },
     saveLive(id, value) { check(id); return putLive(id, value); },
     clearLive(id) { check(id); return putLive(id, null); },

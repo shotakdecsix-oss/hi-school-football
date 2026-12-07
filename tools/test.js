@@ -178,6 +178,23 @@ await test('curve: 特性「カーブ」（E3-b）— 特性なしは回転な�
   const m2 = createMatch(mk(12, (p) => { p.foot = -1; p.weak = 0.7; p.traits = ['curve']; })); run(m2, 3000); const snap = snapshot(m2), d0 = digestMatch(m2); run(m2, 4500); const d1 = digestMatch(m2); restore(m2, snap); assert.equal(digestMatch(m2), d0); run(m2, 4500); assert.equal(digestMatch(m2), d1, '復元して続けても同じ');
 });
 
+await test('E3-e 天候: 雨は転がりが伸びる・晴れ/省略は従来と同じ・保存/復元・AI の見込みも同じ kr', async () => {
+  const { K_ROLL, K_WET_ROLL } = await import('../engine/geom.js');
+  const roll = (kr) => { const B = new Float64Array(10); B[2] = BALL_R; B[3] = 15; for (let n = 0; n < 400; n++) stepBall(B, 0, 0.05, false, false, null, kr); return B[0]; };
+  assert.equal(roll(K_ROLL), roll(undefined), 'kr 省略は晴れと同じ');
+  assert.ok(roll(K_ROLL * (1 - K_WET_ROLL)) > roll(K_ROLL) * 1.1, '雨の転がりは晴れより遠くまで止まらない');
+  const base = sampleInput(5, {});
+  const a = createMatch(base), b = createMatch({ ...base, weather: 0 }), r = createMatch({ ...base, weather: 1 });
+  assert.equal(a.kr, K_ROLL); assert.equal(b.kr, K_ROLL); assert.equal(r.kr, K_ROLL * (1 - K_WET_ROLL), '雨は m.kr が弱まる');
+  run(a, 1500); run(b, 1500); run(r, 1500);
+  assert.equal(digestMatch(a), digestMatch(b), 'weather: 0 は省略と同じ試合');
+  assert.notEqual(digestMatch(a), digestMatch(r), '雨は試合が変わる');
+  const snap = snapshot(r); run(r, 2200); const d1 = digestMatch(r); restore(r, snap); run(r, 2200);
+  assert.equal(digestMatch(r), d1, '雨の試合も保存/復元で同じ');
+  assert.throws(() => createMatch({ ...base, weather: 2 }), /weather/);
+  assert.throws(() => createMatch({ ...base, weather: 'rain' }), /weather/);
+});
+
 await test('ball: 転がり・バウンド・ゴール判定', () => {
   const F = new Float64Array(8);
   F[0] = -45; F[2] = 0.11; F[3] = 20;

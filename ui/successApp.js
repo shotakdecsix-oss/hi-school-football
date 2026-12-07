@@ -18,6 +18,7 @@ import { Offseason, Career } from './successYear.js';
 import { NtCupPre } from './successNtCup.js';
 import { prepareNtCupMatch, ntCupPlay, ntCupSkip } from '../sim/success/ntCup.js';
 import { Camp, CampReport } from './successCamp.js';
+import { weekFeel } from './successFeel.js';
 import { where } from './successText.js';
 
 // テスト用（?debug=nt）は別の保存枠。通常のセーブは読むだけ（複製のとき）
@@ -137,7 +138,7 @@ function App() {
   // 週を終える。最終週は練習試合（組めるとき）を見てから。style を渡すと、今週はスタイル調整（練習なし）
   const campDone = (before, result) => {
     const out = advanceCamp(before, result);
-    setCampOut({ ...out, number: before.camp.week + 1 }); setScreen('campReport'); setPrepared(null); commit(out.state);
+    setCampOut({ ...out, number: before.camp.week + 1, feel: weekFeel(before.hero, out.state.hero, out.week.gains, out.state.clock.day) }); setScreen('campReport'); setPrepared(null); commit(out.state);
   };
   const campWeek = guard((plan, style) => {
     const s = style ? startStyleWeek(state, style) : setTraining(state, plan), p = prepareCampMatch(s);
@@ -164,7 +165,7 @@ function App() {
     const before = current.current, out = advanceWeek(before, mainResult, subResult, cup?.result, ntResults);
     // 決定機は試合の記録から数える（保存はしない。簡易モデルの週は記録なし）
     const chances = mainResult.simple ? null : matchChances(mainResult.replay?.events, mainResult.replay?.engine)?.line ?? null;
-    setReport({ ...out.report, round: before.round, own: out.own, hero: mainResult.hero, opponent: mainPrepared.opponent, simple: !!mainResult.simple, sub: out.sub, chances, cup: out.cup && { ...out.cup, opponent: cup.prepared.opponent } });
+    setReport({ ...out.report, feel: weekFeel(before.hero, out.state.hero, out.report.gains, out.state.clock.day), round: before.round, own: out.own, hero: mainResult.hero, opponent: mainPrepared.opponent, simple: !!mainResult.simple, sub: out.sub, chances, cup: out.cup && { ...out.cup, opponent: cup.prepared.opponent } });
     setScreen('report'); setPrepared(null); setMain(null); setCup(null); commit(out.state);
   };
   // 試合が終わったとき。本戦のあと、出場30分未満ならサブ組の試合へ（週の更新はそのあと）

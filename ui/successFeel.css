@@ -1,0 +1,33 @@
+/* 手応えのゲージと、発表（溜め→光る） */
+.sx-feel ul { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 3px; }
+.sx-feel li { display: grid; grid-template-columns: minmax(6em, 8em) 2.8em minmax(40px, 1fr) 6.5em; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.sx-feel li.up small { color: var(--t0,#ffcf33); font-weight: 700; }
+.sx-fbar { position: relative; height: 9px; border-radius: 5px; background: #e8f2e222; overflow: hidden; }
+.sx-fbar b, .sx-fbar em { position: absolute; top: 0; bottom: 0; left: 0; }
+.sx-fbar b { background: #e8f2e266; }
+.sx-fbar em { background: var(--t0,#ffcf33); transform-origin: left; animation: sx-fill .8s ease-out .15s both; }
+.sx-feel li.trait .sx-fbar em { background: #b69cff; }
+.sx-step { margin: 4px 0; padding: 6px 10px; border: 2px solid var(--t0,#ffcf33); border-radius: 10px; background: #ffcf3322; font-size: 18px; font-weight: 700; }
+.sx-step > span:first-child { color: var(--t0,#ffcf33); margin-right: 6px; }
+.sx-abil div.sx-prog { background: linear-gradient(var(--t0,#ffcf33), var(--t0,#ffcf33)) left bottom / var(--p) 2px no-repeat; }
+.sx-reveal { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 10px; background: #07130ff5; overflow: auto; }
+.sx-reveal-card { display: grid; justify-items: center; gap: 6px; width: min(460px, 100%); padding: 14px 16px; text-align: center; border: 2px solid #e8f2e255; border-radius: 16px; background: var(--surface); }
+.sx-reveal-card h2 { margin: 0; }
+.sx-reveal-card p { margin: 2px 0; }
+.sx-reveal-card .sx-parts { justify-content: center; }
+.sx-reveal.charge .sx-reveal-card { animation: sx-charge .6s ease-in-out infinite alternate; }
+.sx-reveal.gold .sx-reveal-card { border-color: #ffcf33; box-shadow: 0 0 42px #ffcf3399; animation: sx-flip .5s ease-out; }
+.sx-reveal.trait .sx-reveal-card { border-color: #b69cff; box-shadow: 0 0 42px #b69cff99; animation: sx-flip .5s ease-out; }
+.sx-reveal.plain .sx-reveal-card { animation: sx-flip .5s ease-out; }
+.sx-reveal.gold h2, .sx-reveal.trait h2 { font-size: 30px; }
+.sx-reveal.gold h2 { color: #ffcf33; }
+.sx-reveal.trait h2 { color: #cdbbff; }
+.sx-reveal-ovr { font-size: 19px; }
+.sx-dots i { display: inline-block; width: 8px; height: 8px; margin: 0 4px; border-radius: 50%; background: var(--t0,#ffcf33); animation: sx-dot .9s infinite; }
+.sx-dots i:nth-child(2) { animation-delay: .2s; }
+.sx-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes sx-fill { from { transform: scaleX(0); } }
+@keyframes sx-charge { to { box-shadow: 0 0 32px #e8f2e266; transform: scale(1.015); } }
+@keyframes sx-flip { from { transform: rotateY(90deg); } }
+@keyframes sx-dot { 50% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .sx-reveal-card, .sx-dots i, .sx-fbar em { animation: none !important; } }

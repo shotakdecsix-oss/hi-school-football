@@ -22,6 +22,7 @@ import { Instructions } from './successMatch.js';
 import { Portrait } from './portrait.js';
 import { SuccessIcon } from './successIcons.js';
 import { TeamInfo } from './successTeam.js';
+import { BANK_FULL, remain } from './successFeel.js';
 import { REQUEST_TEXT, FRUIT_TEXT, FORM_NAMES, STATUS_NAMES, POSITION_NAMES, ability, signed, traitCount, traitFull } from './successText.js';
 
 export const Meter = ({ value, max = 100, label, text }) => html`<div class="sx-meter"><span>${label}</span>
@@ -89,7 +90,8 @@ export function Player({ state }) {
   const hero = state.hero, important = new Set(roleAbilityKeys(hero.play.mainPosition));
   const apps = state.matches.filter((m) => m.hero.min > 0);
   return html`<section class="card"><div class="sx-hero"><${Portrait} player=${hero}/><div><h2>${hero.name.join(' ')}</h2><p>${POSITION_NAMES[hero.play.mainPosition]} ・ 総合 <span class=${abilityValueClass(overall(hero) / 10)}>${ability(overall(hero))}</span></p></div></div>
-    <dl class="sx-abil">${Object.entries(AB).filter(([k]) => !k.startsWith('GK') && ABILITY_LABELS[k]).map(([k, i]) => html`<div class=${important.has(k) ? 'key' : ''}><dt>${ABILITY_LABELS[k]}</dt><dd class=${abilityValueClass(hero.play.ab[i] / 10)}>${ability(hero.play.ab[i])}</dd></div>`)}</dl>
+    <dl class="sx-abil">${Object.entries(AB).filter(([k]) => !k.startsWith('GK') && ABILITY_LABELS[k]).map(([k, i]) => html`<div key=${k} class=${`sx-prog${important.has(k) ? ' key' : ''}`} style=${`--p:${Math.floor(hero.bank[i] / 10000)}%`} title=${`次の0.1まで あと${remain(hero.bank[i] / BANK_FULL)}%`}><dt>${ABILITY_LABELS[k]}</dt><dd class=${abilityValueClass(hero.play.ab[i] / 10)}>${ability(hero.play.ab[i])}</dd></div>`)}</dl>
+    <p class="muted">下の線は、次の0.1までの貯まりです。</p>
     <${NtRecord} hero=${hero}/><${NtCupHistory} hero=${hero}/>
     ${state.matches.length ? html`<h3>出場記録（${apps.length}試合）</h3>
     <table class="sx-table"><tr><th>節</th><th>起用</th><th>分</th><th>得点</th><th>採点</th><th>評価</th></tr>

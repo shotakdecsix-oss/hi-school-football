@@ -192,6 +192,7 @@ await import('./playerLabel.js');
 await import('./playerType.js');
 await import('./matchMotion.js');
 await import('./extremePlayback.js');
+await import('./extremeFx.js');
 await import('./success.js');
 await import('./successSeason.js');
 await import('./successSub.js');

@@ -1,6 +1,6 @@
 // 幾何と「価値」の関数（純粋関数）。fx, fy は攻める向きを +x に揃えた座標。
 import { HL, HW, GOAL_HW, BALL_R } from './consts.js';
-import { atan2, log, exp } from './core/math.js';
+import { atan2, log, exp, cos, sin } from './core/math.js';
 
 const c01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 // ファーストタッチの出来の目安（大きいほど良い。σ=2.5 のばらつきが乗って、負ならタッチが乱れる）。
@@ -43,6 +43,7 @@ export const otErr = (trp, cmp, hed, vb, bz) => { const e = 1 + OT_E * (vb / 9) 
 // ファーストタッチの失敗確率（平均 mean は touchMean の値。onTouch は σ=2.5 の乱数を足して、負なら失敗）
 export const touchPf = (mean) => 1 - 1 / (1 + exp(-0.681 * mean));
 export const K_ROLL = 0.5; // ball.js の転がり抵抗と同じ
+export const K_WIND = 1; // E3-f: 入力 wind（風 [x, y] m/s）の倍率。0 で風があっても従来と同じ（m.wd が null）
 export const K_WET_ROLL = 0.15; // E3-e: 雨（入力 weather=1）の試合の転がり抵抗は K_ROLL×(1−この値)。0 で雨でも従来と同じ。m.kr に入り、実行（stepBall）も AI の見込みも同じ値を使う
 export const K_LUNGE = 0.25; // v51: 相手のパスを追って取りに行っている（CHASE）守備の外野手が、足を伸ばして届く範囲の上乗せ (m)。0 で v50 と同じ
 export const K_SBLK = 0.8; // v48: 相手のシュートに対して外野手の足・体が届く範囲の倍率（1 で従来。ブロックされる割合 36%→約25%）
@@ -118,12 +119,36 @@ function lobRange(v) {
   LT = t;
   return x;
 }
-export function lobPlan(D) {
-  let lo = 8, hi = 45;
-  for (let n = 0; n < 12; n++) { const mid = 0.5 * (lo + hi); if (lobRange(mid) < D) lo = mid; else hi = mid; }
-  const v = 0.5 * (lo + hi);
-  lobRange(v);
-  return { vh: v * CA, vz: v * SA, T: LT }; // vh = 水平方向の初速
+// 風つき（E3-f）: 蹴る向きを x、その左を y として、風 (wa, wc)（m/s。向きに沿う成分・左向きの成分）を受ける 3 次元の飛び。空気抵抗は ball.js stepBall と同じ「球の速度 − 風」
+let LAT = 0;
+function lobRangeW(v, psi, wa, wc) {
+  const c = cos(psi), s = sin(psi);
+  let x = 0, y = 0, z = BALL_R, vx = v * CA * c, vy = v * CA * s, vz = v * SA, t = 0;
+  const h = 0.05;
+  for (let n = 0; n < 160; n++) {
+    const rx = vx - wa, ry = vy - wc, k = 0.0135 * Math.sqrt(rx * rx + ry * ry + vz * vz);
+    vx -= k * rx * h; vy -= k * ry * h; vz -= (9.80665 + k * vz) * h;
+    x += vx * h; y += vy * h; z += vz * h; t += h;
+    if (z <= BALL_R && vz < 0) break;
+  }
+  LT = t; LAT = y;
+  return x;
+}
+const lobSolve = (D, psi, wa, wc) => { let lo = 8, hi = 45; for (let n = 0; n < 12; n++) { const mid = 0.5 * (lo + hi); if (lobRangeW(mid, psi, wa, wc) < D) lo = mid; else hi = mid; } return 0.5 * (lo + hi); };
+// wa・wc: 蹴る向きに沿う風・左向きの風（m/s）。省略（0）は無風で従来と同じ。風があるときは、向かい風で強く・追い風で弱く蹴り、横風で流される分だけ狙いを風上へ回す（psi・rad。蹴る向きに足す）
+export function lobPlan(D, wa = 0, wc = 0) {
+  if (wa === 0 && wc === 0) {
+    let lo = 8, hi = 45;
+    for (let n = 0; n < 12; n++) { const mid = 0.5 * (lo + hi); if (lobRange(mid) < D) lo = mid; else hi = mid; }
+    const v = 0.5 * (lo + hi);
+    lobRange(v);
+    return { vh: v * CA, vz: v * SA, T: LT, psi: 0 }; // vh = 水平方向の初速
+  }
+  let psi = 0;
+  for (let it = 0; it < 3; it++) { const v = lobSolve(D, psi, wa, wc); lobRangeW(v, psi, wa, wc); psi -= LAT / D; if (psi > 0.5) psi = 0.5; else if (psi < -0.5) psi = -0.5; }
+  const v = lobSolve(D, psi, wa, wc);
+  lobRangeW(v, psi, wa, wc);
+  return { vh: v * CA, vz: v * SA, T: LT, psi };
 }
 
 // 終盤の戦い方（v50）。クロージング: 再開の待ちを延ばす tick・自陣ゴール前のブロックの届く範囲の増え。パワープレー: 前線へ上げる長身CBの人数・上がる距離（m）

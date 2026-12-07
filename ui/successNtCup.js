@@ -18,7 +18,7 @@ function CupView({ v, onPlay, onSkip }) {
   const b = v.bracket, final = b.stages.at(-1)?.ties[0], champ = b.done && final ? final.winner : null;
   const label = b.done || b.out !== null ? NT_CUP_RESULT[b.out ?? 0] : null;
   return html`<div class="sx-ntcup"><h4>${v.name}（${v.team}）</h4>
-    ${v.called ? html`<p>${v.first ? '初招集で' : ''}大会メンバーに招集されました。${v.active ? '' : `日本は${label}でした。`}</p>`
+    ${v.called ? html`<p>${v.first ? '初招集で' : ''}大会メンバーに招集されました。${v.active ? '' : v.hurt ? `試合中の怪我で離脱しました（日本は${label}）。` : `日本は${label}でした。`}</p>`
       : html`<p class="muted">今回は招集されていません（見るだけ）。日本は<strong>${label}</strong>。${champ ? `優勝は${name(champ)}。` : ''}</p>`}
     ${b.groups[b.jpnGroup] ? html`<${GroupTable} group=${b.groups[b.jpnGroup]}/>` : null}
     <table class="sx-table"><tr><th>段階</th><th>相手</th><th>結果</th>${v.called ? html`<th>分</th><th>得点</th><th>採点</th>` : null}</tr>
@@ -49,5 +49,5 @@ export function NtCupHistory({ hero }) {
   const list = hero.nt?.cups;
   if (!list?.length) return null;
   return html`<h3>代表の大会</h3><table class="sx-table"><tr><th>季</th><th>大会</th><th>結果</th><th>出場</th><th>得点</th></tr>
-    ${list.slice().reverse().map((e, i) => html`<tr key=${i}><td>${e.season}</td><td>${NT_CUPS[e.id].name}</td><td>${NT_CUP_RESULT[e.r]}</td><td>${e.apps}</td><td>${e.goals}</td></tr>`)}</table>`;
+    ${list.slice().reverse().map((e, i) => html`<tr key=${i}><td>${e.season}</td><td>${NT_CUPS[e.id].name}</td><td>${NT_CUP_RESULT[e.r]}${e.h ? '（負傷離脱）' : ''}</td><td>${e.apps}</td><td>${e.goals}</td></tr>`)}</table>`;
 }

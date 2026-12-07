@@ -37,7 +37,7 @@ export function EquipmentCard({state,busy,onChange}) {
         ${capped.length?html`<small class="equip-cap-note" role="note">1つ下の段階と加点が同じ練習があります（上限のため）: ${capped.map(targetName).join('・')}</small>`:null}
       </div>`;
     })}</div>
-    <p class="muted">月額は毎月はじめに年度予算（足りなければ積立金）から払います。段階の変更は翌月から。払えない月は用具の効果だけが止まります。</p>
+    <p class="muted">月額は毎月はじめに年度予算から払います（積立金は使いません）。段階の変更は翌月から。払えない月は用具の効果だけが止まります。</p>
   </section>`;
 }
 

@@ -60,7 +60,7 @@ assert.deepEqual(checkState(stopped).filter(e=>e.includes('装備')),[]);
 const back=structuredClone(stopped);back.club.finance.budget=cost;
 assert.equal(month(back,7).club.equipSub.stopped,false);assert.ok(equipBonus(month(back,7),'physical')>0);
 const bySavings=structuredClone(poor);bySavings.club.finance.savings=cost;
-const paid=month(bySavings,6);assert.equal(paid.club.equipSub.stopped,false);assert.equal(paid.club.finance.budget+paid.club.finance.savings,10,'予算の次に積立金');
+const paid=month(bySavings,6);assert.equal(paid.club.equipSub.stopped,true,'積立金からは払わない');assert.equal(paid.club.finance.savings,cost);assert.equal(paid.club.finance.budget,10);
 // 見通し: 払えなくなる月を返す。足りる組み合わせは null
 const out=equipOutlook(choose(base(60),all(3)));assert.ok(out&&out.months>=2&&out.months<12,JSON.stringify(out));
 assert.equal(equipOutlook(setEquipPlan(base(),'shotTarget',1)),null);assert.equal(equipOutlook(base()),null);
@@ -78,7 +78,7 @@ assert.deepEqual(deserialize(serialize(migrated)).club.equipSub,migrated.club.eq
 assert.equal(setEquipPlan(loaded,'shoes',3).club.gear,undefined);
 const bad=structuredClone(migrated);bad.club.equipSub.now.shoes=9;assert.equal(validEquipment(bad),false);
 // 上限のため増えない段階を知らせる
-assert.ok(cappedTargets(setEquipPlan(setEquipPlan(none,'gear',1,'body'),'shoes',2),'shoes',2).some(t=>t.menu==='physical'));
+assert.ok(cappedTargets(setEquipPlan(setEquipPlan(none,'gear',3,'body'),'shoes',3),'shoes',3).some(t=>t.menu==='physical'));
 assert.deepEqual(cappedTargets(setEquipPlan(none,'shoes',1),'shoes',1),[]);
 // 効果: 用具なし・停止中は従来と同じ（ビット一致）。ありは増え、ENV_CAP を超えない
 const train=(st,days)=>{st=changeWeek(st,Array.from({length:7},()=>({menu:'physical',intensity:'normal'})));for(let i=0;i<days;i++)st=advanceDay(st,{force:true}).state;return st;};

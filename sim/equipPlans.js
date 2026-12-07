@@ -4,8 +4,8 @@ import {EQUIP_SLOTS,ITEMS} from '../data/equipment-upgrades.js';
 
 export {EQUIP_SLOTS};
 export const PLAN_NAMES=['なし','弱','中','強'];
-const MAIN={price:[0,2,4,8],bonus:[0,0.05,0.055,0.06]};   // 靴・練習器具（万円／月・加点）
-const SMALL={price:[0,1,2,4],bonus:[0,0.02,0.025,0.03]};  // GK・リバウンド・ターゲット
+const MAIN={price:[0,2,4,8],bonus:[0,0.03,0.045,0.06]};   // 靴・練習器具（万円／月・加点）
+const SMALL={price:[0,1,2,4],bonus:[0,0.01,0.02,0.03]};  // GK・リバウンド・ターゲット
 export const PLANS={shoes:MAIN,gear:MAIN,gkGloves:SMALL,reboundBoard:SMALL,shotTarget:SMALL};
 export const FOCUSES={tech:'技術',body:'身体'};
 const BODY_MENUS=['physical','running','defense','scrimmage'];
@@ -55,7 +55,7 @@ export function setEquipPlan(state,slot,level,focus) {
   if(slot==='gear'&&focus)sub.next.focus=focus;
   return next;
 }
-// 月次処理（financeMonth から。state を直接書き換える）。ほかの固定費のあとに、予算→積立金の順で払う。
+// 月次処理（financeMonth から。state を直接書き換える）。ほかの固定費のあとに、予算からだけ払う（積立金は使わない）。
 export function equipPlanMonth(state) {
   const finance=state.club.finance;
   const before=equipSubOf(state);
@@ -63,10 +63,8 @@ export function equipPlanMonth(state) {
   const sub=ensureSub(state);
   sub.now={...sub.next};
   const cost=planCost(sub.now);
-  sub.stopped=finance.budget+finance.savings<cost;
-  if(sub.stopped)return;
-  const fromBudget=Math.min(finance.budget,cost);
-  finance.budget-=fromBudget;finance.savings-=cost-fromBudget;
+  sub.stopped=finance.budget<cost;
+  if(!sub.stopped)finance.budget-=cost;
 }
 export function validEquipSub(sub) {
   if(sub===undefined)return true;

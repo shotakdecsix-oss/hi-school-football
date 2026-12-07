@@ -43,6 +43,7 @@ export const otErr = (trp, cmp, hed, vb, bz) => { const e = 1 + OT_E * (vb / 9) 
 // ファーストタッチの失敗確率（平均 mean は touchMean の値。onTouch は σ=2.5 の乱数を足して、負なら失敗）
 export const touchPf = (mean) => 1 - 1 / (1 + exp(-0.681 * mean));
 export const K_ROLL = 0.5; // ball.js の転がり抵抗と同じ
+export const K_WET_ROLL = 0.15; // E3-e: 雨（入力 weather=1）の試合の転がり抵抗は K_ROLL×(1−この値)。0 で雨でも従来と同じ。m.kr に入り、実行（stepBall）も AI の見込みも同じ値を使う
 export const K_LUNGE = 0.25; // v51: 相手のパスを追って取りに行っている（CHASE）守備の外野手が、足を伸ばして届く範囲の上乗せ (m)。0 で v50 と同じ
 export const K_SBLK = 0.8; // v48: 相手のシュートに対して外野手の足・体が届く範囲の倍率（1 で従来。ブロックされる割合 36%→約25%）
 export const R_CTRL = 0.8; // 足元のボールに触れられる距離 (m)
@@ -87,7 +88,7 @@ export function xgAt(dx, dy) {
 
 // 地面のパス: 着く時の速さ vA を決めると、初速は vA + K・距離（転がり抵抗の分）。かかる時間は ln(v0/vA)/K。
 const arrive = (D) => (D < 4 ? 8.5 : D > 32 ? 13 : 8.5 + 0.15 * D);
-export function passV0(D) { return arrive(D) + K_ROLL * D; }
+export function passV0(D, kr = K_ROLL) { return arrive(D) + kr * D; }
 // 点 (x,y) から単位ベクトル (ux,uy) の向きに、ラインの0.5m内側までフィールド内を進める距離
 export function rollRoom(x, y, ux, uy) {
   let s = 1e9, s2 = 1e9;
@@ -97,9 +98,9 @@ export function rollRoom(x, y, ux, uy) {
   return s > 0 ? s : 0;
 }
 // room: 狙い点のさきでボールが転がれる距離。着く速さは「止まるまでにラインを割らない」強さ(K_ROLL×room)までに抑える（下限 2.5m/s）
-export function groundPass(D, room = 1e9) {
-  const vA = Math.min(arrive(D), Math.max(2.5, K_ROLL * room)), v0 = vA + K_ROLL * D;
-  return { v0, vA, T: log(v0 / vA) / K_ROLL };
+export function groundPass(D, room = 1e9, kr = K_ROLL) {
+  const vA = Math.min(arrive(D), Math.max(2.5, kr * room)), v0 = vA + kr * D;
+  return { v0, vA, T: log(v0 / vA) / kr };
 }
 
 // 浮き球: 打ち出し角を固定して、狙いの距離 D に着地する初速を二分法で求める（空気抵抗つきの簡易シミュレーション）。

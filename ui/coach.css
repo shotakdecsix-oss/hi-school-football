@@ -810,3 +810,21 @@ button,select {font-size:var(--font-caption);}
 .match-preparation .opponent-preview.soft-card { min-height: 0; align-items: start; }
 .match-preparation .opponent-preview .eyebrow { color: var(--soft-mint); }
 .match-preparation .opponent-info { border-color: var(--soft-line); border-radius: 12px; }
+
+.period-report.soft-ui > header h2 .line-icon,
+#graduation-title .line-icon { color: var(--soft-mint); }
+.period-report.soft-ui .soft-tabs { flex-wrap: wrap; padding-block: 3px; }
+.period-report.soft-ui :is(.report-menu-grid article, .report-member-grid > *, .generation-counts > span) {
+  border: 1px solid var(--soft-line);
+  border-radius: 11px;
+}
+.period-report.soft-ui .report-highlight {
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--soft-lilac) 8%, var(--surface));
+}
+.period-report.soft-ui .farewell-card blockquote { color: var(--soft-lilac); }
+.graduation-list.soft-ui li {
+  border-color: var(--soft-line);
+  border-radius: 11px;
+  background: var(--surface);
+}

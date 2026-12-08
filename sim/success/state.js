@@ -109,7 +109,8 @@ export function advanceWeek(state, result, sub, cup, nt) {
   if (ntRun?.fruits && next.hero.focus) addGauge(next.hero, next.hero.focus.scene, ntRun.fruits * GAUGE_FRUIT); // 代表の試合の成果（B65 N-4）
   const cupRecord = cupPlayed ? afterCupMatch(next, cupPlayed, tie, half) : null;
   const week = finishWeek(next, played, subPlayed, cupPlayed, ntRun);
-  Object.assign(report, structuredClone(week), { rank: standings(next.league, next.seed).find((t) => t.name === next.club.name).rank });
+  const { leveled, ...kept } = week; // leveled は保存しない（試合の記録の形は変えない。画面は週の前後の hero.traitLv から出す）
+  Object.assign(report, structuredClone(kept), { rank: standings(next.league, next.seed).find((t) => t.name === next.club.name).rank });
   if (call) ntApply(next, call, ntRun, report);
   next.matches.push({ season: next.season, round: r, home: fixture.home, away: fixture.away, score: [...ownScore], hero: structuredClone(played.hero), report,
     ...(played.simple ? { simple: true } : {}) });

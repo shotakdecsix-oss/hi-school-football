@@ -4,7 +4,7 @@ import { html, useState, useEffect } from './vendor/preact-htm.js';
 import { AB } from '../engine/abil.js';
 import { SCENES } from '../sim/success/scenes.js';
 import { GAUGE_MAX, LEARN_MAX } from '../sim/success/consts.js';
-import { sparkHit } from '../sim/success/practice.js';
+import { sparkHit, traitLevel } from '../sim/success/practice.js';
 import { injured, INJURIES } from '../sim/injuries.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Portrait } from './portrait.js';
@@ -38,7 +38,9 @@ export function weekFeel(before, after, gains, day, seed, scene) {
   const spark = drilled && sparkHit(seed, after.traitDrills) ? scene : null;
   const hurt = injured(after, day) ? INJURIES[after.play.cond.injury.kind].name : null;
   const miss = drilled && !spark ? scene : null;
-  return { rows, traits, hurt, spark, miss };
+  // この週に上がった特性のレベル（週の前後の比較。保存はしない）
+  const leveled = after.play.traits.filter((id) => traitLevel(after, id) > traitLevel(before, id)).map((id) => ({ id, lv: traitLevel(after, id) }));
+  return { rows, traits, hurt, spark, miss, leveled };
 }
 // 次の 0.1 までの残り（%）。表示は 1〜100
 export const remain = (frac) => Math.max(1, 100 - Math.floor(frac * 100));
@@ -50,6 +52,7 @@ export function Feel({ feel }) {
   const steps = feel.rows.filter((r) => r.step), rows = feel.rows.slice(0, SHOWN), rest = feel.rows.length - rows.length;
   return html`<div class="sx-feel">
     ${feel.spark ? html`<p class="sx-step sx-spark"><span>ひらめき！</span> ${SCENES[feel.spark].name}の感覚を大きくつかんだ</p>` : null}
+    ${feel.leveled.map((t) => html`<p class="sx-step" key=${`lv-${t.id}`}><span>レベルアップ！</span> ${SCENES[t.id].name}が Lv${t.lv} になった</p>`)}
     ${feel.miss ? html`<p class="muted">今週はひらめきなし（${SCENES[feel.miss].name}の特性練習）</p>` : null}
     ${steps.map((r) => html`<p class="sx-step" key=${r.k}><span>段アップ！</span> ${r.name}
       <span class=${abilityValueClass(r.before / 10)}>${ability(r.before)}</span> → <b class=${abilityValueClass(r.value / 10)}>${ability(r.value)}</b></p>`)}

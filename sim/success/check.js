@@ -7,7 +7,7 @@ import { validMatchInput } from '../friendly.js';
 import { validateInjury } from '../injuries.js';
 import { validPlayerMood } from '../playerMood.js';
 import { SUB_MATCH_MIN, CUPS, CUP_STAGES, TRANSFER, TRANSFER_KINDS } from './consts.js';
-import { FORMAT, VERSION, PHASES, ROLES, REQUESTS, CLUBS, ROUNDS, DAYS_PER_WEEK, SQUAD_COUNT, FOCUS_WEEKS, GAUGE_MAX, LEARN_MAX, CAMP_WEEKS, CAMP_FOCUS } from './consts.js';
+import { FORMAT, VERSION, PHASES, ROLES, REQUESTS, CLUBS, ROUNDS, DAYS_PER_WEEK, SQUAD_COUNT, FOCUS_WEEKS, GAUGE_MAX, LEARN_MAX, CAMP_WEEKS, CAMP_FOCUS, LV_MAX, LV_GAUGE } from './consts.js';
 import { seasonStartDay, openingDay } from './days.js';
 import { validGrowth } from './growth.js';
 import { SCENES } from './scenes.js';
@@ -21,10 +21,16 @@ const player = (p) => obj(p) && typeof p.id === 'string' && Array.isArray(p.name
   POSITIONS.includes(p.play.mainPosition) && obj(p.play.pos) && POSITIONS.every((k) => int(p.play.pos[k], 0, 20)) &&
   Array.isArray(p.play.ab) && p.play.ab.length === NAB && p.play.ab.every((v) => int(v, 0, 200)) && obj(p.play.cond) && Array.isArray(p.play.traits) &&
   int(p.play.cond.form, -3, 3) && int(p.play.cond.fatigue, 0, 100) && validPlayerMood(p.play.cond) && validateInjury(p.play.cond.injury);
+// 特性のレベル（任意項目。B41）。キーは習得済みの特性。無いセーブは全部 Lv1
+const levels = (h) => (h.traitLv === undefined || obj(h.traitLv) && Object.entries(h.traitLv).every(([id, n]) => h.play.traits.includes(id) && int(n, 2, LV_MAX))) &&
+  (h.lvGauge === undefined || obj(h.lvGauge) && Object.entries(h.lvGauge).every(([id, n]) => {
+    const lv = h.traitLv?.[id] ?? 1;
+    return h.play.traits.includes(id) && lv < LV_MAX && int(n, 1, LV_GAUGE[lv - 1]);
+  }));
 const training = (h) => (h.focus === null || obj(h.focus) && Object.hasOwn(SCENES, h.focus.scene) && int(h.focus.weeks, 1, FOCUS_WEEKS)) &&
   obj(h.gauge) && Object.entries(h.gauge).every(([id, n]) => SCENES[id]?.kind === 'trait' && int(n, 1, GAUGE_MAX)) &&
   (h.traitDrills === undefined || int(h.traitDrills, 0, 100000)) && // 特性を練習した回数（任意項目。無いセーブは 0 回。B71）
-  h.play.traits.length <= LEARN_MAX && h.play.traits.every((id) => SCENES[id]?.kind === 'trait') &&
+  h.play.traits.length <= LEARN_MAX && h.play.traits.every((id) => SCENES[id]?.kind === 'trait') && levels(h) &&
   Array.isArray(h.bank) && h.bank.length === NAB && h.bank.every((n) => int(n, 0, 999999));
 
 // 出身（卒業生で始めた主人公だけが持つ。B69）

@@ -43,10 +43,12 @@ if (mode === 'collect') {
   const pick = (t, i) => pool[(hash4(7, t, i, 1) >>> 0) % pool.length];
   // ひらめき（B71）: 実装の sparkHit をそのまま使う。--nospark は導入前（毎週加算）。余りは本物と同じく持ち越さない
   const spark = !args.includes('--nospark'), share = +opt('share', 1);
-  const years = [], firstWeeks = [];
+  const years = [], firstWeeks = [], allYears = [], firstUps = [];
+  // レベル（B41 第2段）: 習得3つのあと、各特性の Lv2・Lv3 を順に埋める（合計の年数は順番によらない）
+  const targets = [...Array(LEARN_MAX).fill(GAUGE_MAX), ...C.LV_GAUGE.flatMap((v) => Array(LEARN_MAX).fill(v))];
   let maxMiss = 0, drills = 0, hits = 0;
   for (let t = 0; t < trials; t++) {
-    let learned = 0, gauge = 0, week = 0, i = 0, first = null, n = 0, miss = 0;
+    let step = 0, gauge = 0, week = 0, i = 0, first = null, n = 0, miss = 0, learnedAt = null, upAt = null;
     const addWeek = (extra) => { // 1週ぶん: 練習 + 成果
       const trait = extra > 0 || (hash4(9, t, week, 2) >>> 0) % 1000 < share * 1000;
       let add = 0;
@@ -58,22 +60,29 @@ if (mode === 'collect') {
           else { add = 0; maxMiss = Math.max(maxMiss, ++miss); }
         }
       }
-      gauge = Math.min(GAUGE_MAX, gauge + add + GAUGE_FRUIT * pick(t, i++));
+      gauge = Math.min(targets[step], gauge + add + GAUGE_FRUIT * pick(t, i++));
       week++;
-      if (gauge >= GAUGE_MAX && learned < LEARN_MAX) { learned++; gauge = 0; first ??= week; }
+      if (gauge >= targets[step]) {
+        step++; gauge = 0; first ??= week;
+        if (step === LEARN_MAX) learnedAt = week;
+        if (step === LEARN_MAX + 1) upAt = week;
+      }
     };
     // 1年: キャンプ3週（特性重点） + 38節
-    for (let y = 0; learned < LEARN_MAX && y < 30; y++) {
-      for (let w = 0; w < CAMP_WEEKS && learned < LEARN_MAX; w++) addWeek(CAMP_TRAIT_GAUGE);
-      for (let w = 0; w < ROUNDS && learned < LEARN_MAX; w++) addWeek(0);
+    for (let y = 0; step < targets.length && y < 60; y++) {
+      for (let w = 0; w < CAMP_WEEKS && step < targets.length; w++) addWeek(CAMP_TRAIT_GAUGE);
+      for (let w = 0; w < ROUNDS && step < targets.length; w++) addWeek(0);
     }
-    years.push(week / (ROUNDS + CAMP_WEEKS)); firstWeeks.push(first);
+    years.push(learnedAt / (ROUNDS + CAMP_WEEKS)); firstWeeks.push(first);
+    allYears.push(week / (ROUNDS + CAMP_WEEKS)); firstUps.push((upAt - learnedAt) / (ROUNDS + CAMP_WEEKS));
   }
-  years.sort((a, b) => a - b);
+  years.sort((a, b) => a - b); allYears.sort((a, b) => a - b);
   const q = (a, p) => a[Math.floor(p * (a.length - 1))];
   console.log(`定数: ゲージ満タン ${GAUGE_MAX} / 練習 +${GAUGE_PRACTICE}/週 / 成果 +${GAUGE_FRUIT}/回 / キャンプ特性 +${CAMP_TRAIT_GAUGE}/週 / 上限 ${LEARN_MAX}`);
   console.log(`1週あたりの成果 平均 ${mean(pool).toFixed(2)}（${rows.length}シーズン ${pool.length}週）`);
   if (spark) console.log(`ひらめき: ${(drills / hits).toFixed(2)}回に1回 / 無発生の最長 ${maxMiss}週（特性を練習した週で数える）`);
   console.log(`1つ目の習得: 平均 ${mean(firstWeeks).toFixed(1)} 週`);
   console.log(`3つ揃うまで（特性練習を続けた最速）: 平均 ${mean(years).toFixed(2)} 年 / 中央 ${q(years, 0.5).toFixed(2)} / 10%点 ${q(years, 0.1).toFixed(2)} / 90%点 ${q(years, 0.9).toFixed(2)}（1年=キャンプ${CAMP_WEEKS}週+${ROUNDS}節）`);
+  console.log(`3つ揃ってから最初の Lv2 まで: 平均 ${mean(firstUps).toFixed(2)} 年`);
+  console.log(`全部 Lv3 まで（満タン ${C.LV_GAUGE.join(' / ')}）: 平均 ${mean(allYears).toFixed(2)} 年（18歳入団で約${Math.round(18 + mean(allYears))}歳）/ 10%点 ${q(allYears, 0.1).toFixed(2)} / 90%点 ${q(allYears, 0.9).toFixed(2)}`);
 } else console.log('collect か model');

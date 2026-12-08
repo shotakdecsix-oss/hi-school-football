@@ -25,7 +25,7 @@ import { SuccessIcon } from './successIcons.js';
 import { TeamInfo } from './successTeam.js';
 import { BANK_FULL, remain } from './successFeel.js';
 import { GrowthChart } from './successGrowth.js';
-import { REQUEST_TEXT, FRUIT_TEXT, FORM_NAMES, STATUS_NAMES, POSITION_NAMES, ability, signed, traitCount, traitFull, gaugeText } from './successText.js';
+import { REQUEST_TEXT, FRUIT_TEXT, FORM_NAMES, STATUS_NAMES, POSITION_NAMES, ability, signed, traitCount, traitFull, gaugeText, traitProgress, fullNote } from './successText.js';
 
 export const Meter = ({ value, max = 100, label, text }) => html`<div class="sx-meter"><span>${label}</span>
   <i role="meter" aria-label=${label} aria-valuenow=${value} aria-valuetext=${text} aria-valuemin="0" aria-valuemax=${max}><b style=${{ width: `${Math.round(100 * value / max)}%` }}></b></i><span>${text ?? value}</span></div>`;
@@ -61,9 +61,9 @@ export function Menu({ state, onNext, label = '練習して試合前へ', title 
   const [scene, setScene] = useState(state.plan?.scene ?? null), [intensity, setIntensity] = useState(state.plan?.intensity ?? 'normal');
   const [step, setStep] = useState('train'), [instr, setInstr] = useState(undefined); // instr: undefined=意識の初期値 / null=指示なし
   const hero = state.hero, request = state.phase === 'camp' ? null : matchRequest(state), full = traitFull(hero);
-  const group = (kind, title) => html`<h3 class="sx-icon-title"><${SuccessIcon} name=${kind}/>${title}</h3>${kind === 'trait' && full ? html`<p class="sx-warn">${traitCount(hero)}。特性系を練習しても習得ゲージは増えません（意識と能力の成長だけ）。</p>` : null}<div class="sx-scenes sx-training-scenes">${Object.values(SCENES).filter((s) => s.kind === kind).map((s) => html`
+  const group = (kind, title) => html`<h3 class="sx-icon-title"><${SuccessIcon} name=${kind}/>${title}</h3>${kind === 'trait' && full ? html`<p class="sx-warn">${traitCount(hero)}。${fullNote(hero)}</p>` : null}<div class="sx-scenes sx-training-scenes">${Object.values(SCENES).filter((s) => s.kind === kind).map((s) => html`
     <button key=${s.id} aria-pressed=${scene === s.id} onClick=${() => setScene(s.id)}><b>${s.name}</b>
-      <small>${s.id === request ? '今節の要求 ' : s.id === state.manager.seasonRequest ? '年間の要求 ' : ''}${hero.play.traits.includes(s.id) ? '習得済' : kind === 'trait' && full ? '上限' : hero.gauge[s.id] ? `${gaugeText(hero.gauge[s.id])}/${GAUGE_MAX}` : ''}</small>
+      <small>${s.id === request ? '今節の要求 ' : s.id === state.manager.seasonRequest ? '年間の要求 ' : ''}${hero.play.traits.includes(s.id) ? traitProgress(hero, s.id).text : kind === 'trait' && full ? '上限' : hero.gauge[s.id] ? `${gaugeText(hero.gauge[s.id])}/${GAUGE_MAX}` : ''}</small>
     <small class="sx-gain">↑${Object.keys(s.weights).slice(0, 2).map((k) => ABILITY_LABELS[k]).join('・')}</small></button>`)}</div>`;
   let preview = null, previewError = '';
   if (withInstr && step === 'instr') {
@@ -94,7 +94,8 @@ export function Player({ state }) {
   const hero = state.hero, important = new Set(roleAbilityKeys(hero.play.mainPosition));
   const apps = state.matches.filter((m) => m.hero.min > 0);
   return html`<section class="card"><div class="sx-hero"><${Portrait} player=${hero}/><div><h2>${hero.name.join(' ')}</h2><p>${POSITION_NAMES[hero.play.mainPosition]} ・ 総合 <span class=${abilityValueClass(overall(hero) / 10)}>${ability(overall(hero))}</span></p></div></div>
-    <p class=${traitFull(hero) ? 'sx-warn' : ''}>${traitCount(hero)}：${hero.play.traits.map((id) => SCENES[id].name).join('・') || 'なし'}</p>
+    <p class=${traitFull(hero) ? 'sx-warn' : ''}>${traitCount(hero)}：${hero.play.traits.map((id) => `${SCENES[id].name} Lv${traitProgress(hero, id).lv}`).join('・') || 'なし'}</p>
+    ${hero.play.traits.map((id) => { const p = traitProgress(hero, id); return html`<${Meter} key=${`lv-${id}`} label=${SCENES[id].name} value=${p.max === null ? 1 : p.n} max=${p.max ?? 1} text=${p.text}/>`; })}
     ${traitFull(hero) ? null : Object.entries(hero.gauge).map(([id, n]) => html`<${Meter} key=${id} label=${SCENES[id].name} value=${n} max=${GAUGE_MAX} text=${`${gaugeText(n)}/${GAUGE_MAX}`}/>`)}
     <dl class="sx-abil">${Object.entries(AB).filter(([k]) => !k.startsWith('GK') && ABILITY_LABELS[k]).map(([k, i]) => html`<div key=${k} class=${`sx-prog${important.has(k) ? ' key' : ''}`} style=${`--p:${Math.floor(hero.bank[i] / 10000)}%`} title=${`次の0.1まで あと${remain(hero.bank[i] / BANK_FULL)}%`}><dt>${ABILITY_LABELS[k]}</dt><dd class=${abilityValueClass(hero.play.ab[i] / 10)}>${ability(hero.play.ab[i])}</dd></div>`)}</dl>
     <p class="muted">下の線は、次の0.1までの貯まりです。</p>

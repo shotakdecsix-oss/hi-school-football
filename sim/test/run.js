@@ -220,6 +220,7 @@ await import('./successGrowth.js');
 await import('./hsFeel.js');
 await import('./hsReveal.js');
 await import('./successSpark.js');
+await import('./successTraitLv.js');
 await import('./pwa.js');
 await import('./resultCue.js');
 await import('./cutIn.js');

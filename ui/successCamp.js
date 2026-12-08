@@ -10,7 +10,7 @@ import { Meter, Menu, Player, HeroFace } from './successWeek.js';
 import { SuccessHeading, SuccessIcon } from './successIcons.js';
 import { TeamInfo } from './successTeam.js';
 import { Feel, Reveal, breakCard, traitCards } from './successFeel.js';
-import { FORM_NAMES, STYLE_TEXT, ability, signed, traitCount, traitFull } from './successText.js';
+import { FORM_NAMES, STYLE_TEXT, ability, signed, traitCount, traitFull, fullNote } from './successText.js';
 import { injured, INJURIES } from '../sim/injuries.js';
 
 const FOCUS = {
@@ -45,7 +45,7 @@ export function Camp({ state, onFocus, onWeek }) {
       <p class="muted">開幕前の${CAMP_WEEKS}週。最後に「飛躍」の抽選があります（いまの見込み：${focus ? breakFeel(state) : '重点を選ぶと表示'}）。</p>
       <h3 class="sx-icon-title"><${SuccessIcon} name="target"/>重点</h3>
       <div class="sx-scenes sx-focus-scenes">${Object.entries(FOCUS).map(([id, [name]]) => html`<button key=${id} aria-pressed=${focus === id} disabled=${week > 0} onClick=${() => onFocus(id)}><${SuccessIcon} name=${id}/>${name}</button>`)}</div>
-      <p>${focus ? FOCUS[focus][1] : '最初に重点を1つ選びます（キャンプのあいだは変えられません）。'}${traitFull(hero) && (!focus || focus === 'trait') ? ' ※特性は上限まで習得済みなので、「特性」を選んでも習得ゲージは増えません。' : ''}</p>
+      <p>${focus ? FOCUS[focus][1] : '最初に重点を1つ選びます（キャンプのあいだは変えられません）。'}${traitFull(hero) && (!focus || focus === 'trait') ? ` ※${fullNote(hero)}` : ''}</p>
       <div class="sx-player-status">
         <${Meter} label="疲労" value=${cond.fatigue}/>
         <p>調子：${FORM_NAMES[cond.form]}${out ? html` ・ <b class="sx-warn">${INJURIES[cond.injury.kind].name}で離脱中</b>` : null}</p>

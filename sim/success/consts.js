@@ -130,6 +130,9 @@ export const FOCUS_WEEKS = 5, GAUGE_PRACTICE = 1, LEARN_MAX = 3;
 // 戻すときは GAUGE_MAX=10（以前の値）。保存形式は変えない。注意: check.js はゲージが GAUGE_MAX 以下であることを検査するので、下げる前に保存済みのゲージを確認する（上げるぶんには旧データも通る）。
 // 測定: node tools/successTraitPace.js model <成果の記録> --max N（最速で3つ揃うまで 10→約0.2年／60→約1.3年／100→約2.2年）
 export const GAUGE_MAX = 100;
+// 特性のレベル（B41 第2段。SHO 2026-12-08）。LV_GAUGE は [Lv1→2, Lv2→3] の満タン。ゲージの入り方は習得と同じ。保存は任意項目 hero.traitLv・hero.lvGauge（版7のまま）。
+// 戻し方: data/traitTiers.js の TIER_BONUS を全部 0 にすると、試合の効きは今までと同じ（保存した項目は残ってよい）。
+export const LV_MAX = 3, LV_GAUGE = [100, 250];
 // ひらめき（B71。SHO 2026-12-08）: 練習とキャンプのゲージは毎週ではなく、発生した週に mult 倍まとめて入る。外れの週は 0。
 // 抽選は種と「特性を練習した回数」（hero.traitDrills。任意項目）だけで決まるので、読み直しても引き直せない。chance は1万分率、pity 回目は必ず発生。
 // chance は、満タンで余りが消えるぶんを含めて習得の速さが以前と同じになる値（tools/successTraitPace.js model で測る）。試合の成果（GAUGE_FRUIT）は従来どおり。

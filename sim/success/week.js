@@ -9,10 +9,10 @@ import { nextForm } from '../condition.js';
 import { moodTrainingFactor, reviewPlayerMood } from '../playerMood.js';
 import { abilityCeiling, developmentRate } from '../youthAbility.js';
 import { TRAIN_DAYS, MATCH_OFFSET, DAYS_PER_WEEK, FOCUS_WEEKS, GAUGE_MAX, GAUGE_PRACTICE, LEARN_MAX, TEAM_LOAD,
-  AGE_RATE, GROWTH, MIN_HEALTHY, CAMP_TRAIT_GAUGE, FATIGUE_FREE, MATCH_EXP, NT_EXP, CAMP_EFFECT, PRACTICE_RELIEF, BODY_ABILITIES, TECH_ABILITIES } from './consts.js';
+  AGE_RATE, GROWTH, MIN_HEALTHY, CAMP_TRAIT_GAUGE, FATIGUE_FREE, MATCH_EXP, NT_EXP, CAMP_EFFECT, PRACTICE_RELIEF, BODY_ABILITIES, TECH_ABILITIES, LV_GAUGE } from './consts.js';
 import { HERO_ID } from './player.js';
 import { SCENES } from './scenes.js';
-import { drillTrait } from './practice.js';
+import { drillTrait, traitLevel } from './practice.js';
 import { squad } from './fixture.js';
 import { styleGrowth } from './style.js';
 import { ntWeek } from './nt.js';
@@ -171,7 +171,16 @@ function growHero(hero) {
     delete hero.gauge[scene];
     learned.push(scene);
   }
-  return { gains, learned };
+  const leveled = [];
+  for (const [id, value] of Object.entries(hero.lvGauge ?? {})) {
+    const lv = traitLevel(hero, id);
+    if (value < LV_GAUGE[lv - 1]) continue;
+    (hero.traitLv ??= {})[id] = lv + 1;
+    delete hero.lvGauge[id]; // 余りは持ち越さない（習得と同じ）
+    leveled.push({ id, lv: lv + 1 });
+  }
+  if (hero.lvGauge && !Object.keys(hero.lvGauge).length) delete hero.lvGauge;
+  return { gains, learned, leveled };
 }
 
 // 代表の大会（オフ。B65 N-4）の1試合の効き。hero は書き換える。経験は週の成長と同じ式（土台だけ）を bank へ直接

@@ -41,6 +41,25 @@ export function arrangeRound(state, spec, winners) {
   for (const w of winners) if (!used.has(w)) slots.push(w);
   return slots;
 }
+// 段のある大会が校数 count で最後まで組めるかを開始前に確かめる（組は5〜8校・決勝まで端数なし）。合わなければ例外
+export function checkStages(def, count) {
+  const fail = () => { throw new Error(`大会の段が校数に合いません（${def.name}・${count}校）`); };
+  let n = count - def.stages.slice(1).reduce((a, st) => a + (st.direct || 0), 0);
+  def.stages.forEach((st, i) => {
+    if (i) n += st.direct || 0;
+    if (st.type === 'blocks') {
+      if (st.rounds !== 3 || Math.floor(n / st.n) < 5 || Math.ceil(n / st.n) > 8) fail();
+      n = st.n;
+    } else if (st.type === 'entry') {
+      if (n % 2 || (st.direct || 0) * 2 > n) fail();
+      n /= 2;
+    } else { // seeded・adjacent: 端数なしで半分ずつ
+      if (n % (2 ** st.rounds)) fail();
+      n /= 2 ** st.rounds;
+    }
+  });
+  if (n !== 1) fail();
+}
 // 開始時: 強さの順位（強い順）から各段へ振り分ける。後の段ほど強い学校が直接入る。
 // stages は [{type, rounds, direct?, n?}]（seasonProfile.js）。先頭の段は全員のうち残りが入る（blocks）
 export function planStaged(state, def, teams) {

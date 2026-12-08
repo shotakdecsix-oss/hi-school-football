@@ -7,7 +7,7 @@ import { hash4, hashStr } from '../engine/core/rng.js';
 import { PURPOSE, randomInt } from './rng.js';
 import { ownPlayers, roleScore, isActivePlayer, roleAbilityAverage } from './players.js';
 import { TEST_PROFILE,WINTER_CUPS,isKnownProfile } from './seasonProfile.js';
-import { planStaged,arrangeRound } from './stagedCup.js';
+import { planStaged,arrangeRound,checkStages } from './stagedCup.js';
 import { hasTiers,assignInitialTiers,blockTeams,tierName } from './leagueTiers.js';
 import { prefData } from './prefs.js';
 import {fmgrBoostOf} from './playerMood.js';
@@ -175,6 +175,9 @@ export function createSeason(initial, profile = TEST_PROFILE) {
   const state = structuredClone(initial), year = calendar(state.clock.day).season;
   const toDay = ([m, d]) => dayFromDate(m < 4 ? year + 1 : year, m, d);
   const known=[...new Set(Object.values(state.comps).filter(c=>c.profile===profile.id&&c.code!=='national').flatMap(c=>c.teams))].filter(id=>id!==state.ownSchool);
+  // ブロックに分ける大会がある構成（東京）は、相手ブロックの学校が大会に出ないので、段を持つ学校も引き継ぐ
+  if(profile.cups.some(c=>c.blocks))for(const s of Object.values(state.schools))
+    if(s.id!==state.ownSchool&&s.tier!==undefined&&!s.nationalGuest&&!known.includes(s.id))known.push(s.id);
   const teams = [state.ownSchool,...known.slice(0,profile.schoolCount-1)], areas = prefData(state).areas;
   for (let i = teams.length; i < profile.schoolCount; i++) {
     const id = alloc(state, 's'); teams.push(id);
@@ -204,11 +207,19 @@ export function createSeason(initial, profile = TEST_PROFILE) {
     league.rounds.push(pairs.map(([a,b]) => addMatch(state, league, r+1, league.plan.days[r], a, b, league.plan.rules)));
   });
   for (const def of profile.cups) {
+    // 2代表の県: 年度ごとの抽選で同じ数のブロックに分け、自校のブロックだけを大会にする
+    let entrants = teams, blockName = '';
+    if (def.blocks) {
+      const order = draw(state, teams, `${def.code}-block-${year}`), mine = order.indexOf(state.ownSchool) % def.blocks;
+      entrants = [state.ownSchool, ...order.filter((id, i) => i % def.blocks === mine && id !== state.ownSchool)];
+      blockName = ` ${'ABCD'[mine]}ブロック`;
+    }
     if (def.stages) {
       if (def.dates.length !== def.stages.reduce((a, st) => a + st.rounds, 0)) throw new Error('カップ構成が不正です');
+      checkStages(def, entrants.length);
     } else if (def.size > teams.length || def.size < 2 || def.dates.length !== Math.ceil(Math.log2(def.size))) throw new Error('カップ構成が不正です');
-    const participants = def.stages ? teams.slice() : [state.ownSchool, ...draw(state, teams.slice(1), def.code).slice(0, def.size-1)];
-    const comp = { id: alloc(state, 'c'), code: def.code, name: def.name, kind: 'cup', season: year, level: 0,
+    const participants = def.stages ? entrants.slice() : [state.ownSchool, ...draw(state, teams.slice(1), def.code).slice(0, def.size-1)];
+    const comp = { id: alloc(state, 'c'), code: def.code, name: def.name + blockName, kind: 'cup', season: year, level: 0,
       teams: participants, rounds: [], bracket: [], table: [], status: 'active', champion: null, profile: profile.id,
       plan: { days: def.dates.map(toDay), rules: structuredClone(def.rules), finalRules: structuredClone(def.finalRules || def.rules),
         maxGrade: def.maxGrade || 3, source: def.source, note: profile.note, profileLabel: profile.label,sourceYear:2026 } };

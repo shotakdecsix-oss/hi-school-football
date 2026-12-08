@@ -52,6 +52,14 @@
 .sx-rating strong { font-size: 28px; color: var(--t0,#ffcf33); }
 .sx-parts { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .sx-learned { font-size: 17px; font-weight: 700; color: var(--t0,#ffcf33); }
+.sx-trait-level { margin: 6px 0 4px; }
+.sx-trait-level summary { min-height: 40px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-raised); cursor: pointer; }
+.sx-trait-level summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sx-trait-level.gold summary { color: #fff; background: #7a5a10e6; border-color: #ffcf33; }
+.sx-trait-level p { margin: 4px 12px; }
+.sx-trait-level + .sx-meter { grid-template-columns: 8em minmax(0, 1fr) auto; }
+.sx-trait-stars { color: #cdbbff; white-space: nowrap; }
+.sx-trait-level.gold .sx-trait-stars { color: #ffcf33; }
 .sx-chart { width: 100%; height: 80px; background: #e8f2e20d; border-radius: 8px; }
 .sx-chart polyline { fill: none; stroke: var(--t0,#ffcf33); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .sx-overlay { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #000a; padding: 10px; }
@@ -201,6 +209,12 @@
   border-color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, var(--surface-raised));
 }
 .sx-training-scenes small:empty { display: none; }
+.sx-training-level span { display: block; white-space: nowrap; }
+.sx-training-level i {
+  display: block; height: 4px; margin: 3px 0; border-radius: 4px;
+  background: linear-gradient(90deg, var(--sx-lilac) var(--level-progress), var(--surface-inset) var(--level-progress));
+}
+.sx-training-scenes small.sx-training-max { color: #ffcf33; font-weight: 700; }
 .sx-planning .sx-training-scenes .sx-gain { color: var(--sx-mint); margin-top: auto; }
 .sx-planning .sx-training-next {
   bottom: -10px; border-top: 1px solid var(--sx-soft-line); padding: 4px 0;

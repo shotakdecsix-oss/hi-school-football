@@ -8,7 +8,7 @@ import { sparkHit } from '../sim/success/practice.js';
 import { injured, INJURIES } from '../sim/injuries.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Portrait } from './portrait.js';
-import { ability, gaugeStep } from './successText.js';
+import { ability, gaugeText } from './successText.js';
 
 export const BANK_FULL = 1000000;
 const SHOWN = 5;
@@ -29,15 +29,16 @@ export function weekFeel(before, after, gains, day, seed, scene) {
       moved, step: Math.floor(b / 10) > Math.floor(a / 10) });
   }
   rows.sort((x, y) => (y.value - y.before) - (x.value - x.before) || y.moved - x.moved);
-  // 特性: ゲージは10刻みの表示。今週練習した特性は、進まなくても出す。ひらめきは回数から分かる
+  // 特性: from・to は実数（数字の表示は gaugeText）。今週練習した特性は、進まなくても出す。ひらめきは回数から分かる
   const drilled = (after.traitDrills ?? 0) > (before.traitDrills ?? 0), traits = [];
   for (const id of new Set([...Object.keys(after.gauge), ...(drilled && !after.play.traits.includes(scene) ? [scene] : [])])) {
-    const old = gaugeStep(before.gauge[id] ?? 0), n = gaugeStep(after.gauge[id] ?? 0);
+    const old = before.gauge[id] ?? 0, n = after.gauge[id] ?? 0;
     if (n > old || drilled && id === scene) traits.push({ id, from: old, to: n });
   }
   const spark = drilled && sparkHit(seed, after.traitDrills) ? scene : null;
   const hurt = injured(after, day) ? INJURIES[after.play.cond.injury.kind].name : null;
-  return { rows, traits, hurt, spark };
+  const miss = drilled && !spark ? scene : null;
+  return { rows, traits, hurt, spark, miss };
 }
 // 次の 0.1 までの残り（%）。表示は 1〜100
 export const remain = (frac) => Math.max(1, 100 - Math.floor(frac * 100));
@@ -49,6 +50,7 @@ export function Feel({ feel }) {
   const steps = feel.rows.filter((r) => r.step), rows = feel.rows.slice(0, SHOWN), rest = feel.rows.length - rows.length;
   return html`<div class="sx-feel">
     ${feel.spark ? html`<p class="sx-step sx-spark"><span>ひらめき！</span> ${SCENES[feel.spark].name}の感覚を大きくつかんだ</p>` : null}
+    ${feel.miss ? html`<p class="muted">今週はひらめきなし（${SCENES[feel.miss].name}の特性練習）</p>` : null}
     ${steps.map((r) => html`<p class="sx-step" key=${r.k}><span>段アップ！</span> ${r.name}
       <span class=${abilityValueClass(r.before / 10)}>${ability(r.before)}</span> → <b class=${abilityValueClass(r.value / 10)}>${ability(r.value)}</b></p>`)}
     ${rows.length ? html`<ul>${rows.map((r) => html`<li key=${r.k} class=${r.value > r.before ? 'up' : ''}>
@@ -60,7 +62,7 @@ export function Feel({ feel }) {
     ${feel.traits.length ? html`<ul>${feel.traits.map((t) => html`<li key=${t.id} class="trait">
         <span>${SCENES[t.id].name}</span><b>特性</b>
         <${Bar} from=${t.from / GAUGE_MAX} to=${t.to / GAUGE_MAX} label=${`${SCENES[t.id].name}の習得ゲージ`}/>
-        <small>${t.to}/${GAUGE_MAX}</small></li>`)}</ul>` : null}
+        <small>${gaugeText(t.to)}/${GAUGE_MAX}</small></li>`)}</ul>` : null}
   </div>`;
 }
 

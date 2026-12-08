@@ -58,12 +58,12 @@ export function Feel({ feel }) {
   return html`<div class="sx-feel">
     ${feel.spark ? html`<p class="sx-step sx-spark"><span>ひらめき！</span> ${SCENES[feel.spark].name}の感覚を大きくつかんだ</p>` : null}
     ${feel.miss ? html`<p class="muted">今週はひらめきなし（${SCENES[feel.miss].name}の特性練習）</p>` : null}
-    ${steps.map((r) => html`<p class="sx-step" key=${r.k}><span>段アップ！</span> ${r.name}
+    ${steps.map((r) => html`<p class="sx-step" key=${r.k}><span>能力アップ！</span> ${r.name}
       <span class=${abilityValueClass(r.before / 10)}>${ability(r.before)}</span> → <b class=${abilityValueClass(r.value / 10)}>${ability(r.value)}</b></p>`)}
     ${rows.length ? html`<ul>${rows.map((r) => html`<li key=${r.k} class=${r.value > r.before ? 'up' : ''}>
         <span>${r.name}</span><b class=${abilityValueClass(r.value / 10)}>${ability(r.value)}</b>
-        <${Bar} from=${r.from} to=${r.to} label=${`${r.name}の次の0.1まで`}/>
-        <small>${r.value > r.before ? `↑ ${ability(r.before)}から` : `あと${remain(r.to)}%`}</small></li>`)}</ul>
+        <${Bar} from=${r.from} to=${r.to} label=${`${r.name}の次の数値まで`}/>
+        <small>${r.value > r.before ? `↑ ${ability(r.before)}から` : `次の数値まで あと${remain(r.to)}%`}</small></li>`)}</ul>
       ${rest > 0 ? html`<p class="muted">ほか${rest}項目も前進しました。</p>` : null}` :
       html`<p class="muted">${feel.hurt ? `${feel.hurt}で離脱中のため、能力の前進はありません。` : '今週は能力の前進がありませんでした。'}</p>`}
     ${feel.traits.length ? html`<ul>${feel.traits.map((t) => html`<li key=${t.id} class="trait">

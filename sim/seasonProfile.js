@@ -84,7 +84,42 @@ export const FUKUOKA_REAL = {
   leagueSource: 'https://fukuoka-fa.jp/wp-content/uploads/2025/11/②R8一次トーナメント要項.pdf',
   note: '検証用の日程・参加数・方式です。校名は実在校ですが、強さはイメージで、県の実際の組合せ・成績ではありません。'
 };
-export const PROFILES = [TEST_PROFILE, KANAGAWA_REAL, FUKUOKA_REAL];
+// 東京（B92 N3）。選手権・総体は2代表: A・B の2ブロックに分け、自校のブロックだけ試合をする（cups[].blocks。分け方は年度ごとのゲーム内抽選）。
+// 全国選手権へは自校のブロックの優勝校が出る（もう一方の代表は N4 の全国大会48校で扱う）。段・形式・日程は仮置き（未確認）。
+const TOKYO_STAGES = {
+  stages: [{type:'blocks',n:20,rounds:3},{type:'seeded',rounds:5,direct:12}],
+  stageNames: ['1次予選','決勝トーナメント'], blocks: 2
+};
+export const TOKYO_REAL = {
+  ...TEST_PROFILE,
+  id: 'pref-tokyo-v1', label: '東京・実在校名294校の検証版', schoolCount: 294, realSchools: true,
+  tiers: [{code:'T1',blocks:1},{code:'T2',blocks:2},{code:'T3',blocks:4},{code:'T4',blocks:8}],
+  leagueDates: FUKUOKA_REAL.leagueDates,
+  cups: [
+    { ...TEST_PROFILE.cups[0], ...TOKYO_STAGES, name: '総体都予選', source: 'https://www.iezo.net/forum/soccer-h/145616/',
+      dates: [[4,5],[4,12],[4,19],[4,29],[5,3],[5,10],[5,30],[6,14]] },
+    { ...TEST_PROFILE.cups[1], ...TOKYO_STAGES, name: '選手権都予選', source: 'https://tokyosoccer-u18.com/SEN26/sen26_1j.pdf',
+      dates: [[6,13],[6,20],[6,27],[9,26],[10,4],[10,24],[11,1],[11,8]] },
+    { ...TEST_PROFILE.cups[2], name: '新人戦・都', size: 64, dates: [[9,5],[9,13],[9,20],[11,15],[11,22],[12,6]] }
+  ],
+  leagueSource: 'https://tokyosoccer-u18.com/',
+  note: FUKUOKA_REAL.note
+};
+// 鳥取（B92 N3）。20校: 県リーグは 1部・2部の2段、総体・選手権は段なしのトーナメント。段の呼び名・形式・日程は仮置き（未確認）。
+export const TOTTORI_REAL = {
+  ...TEST_PROFILE,
+  id: 'pref-tottori-v1', label: '鳥取・実在校名20校の検証版', schoolCount: 20, realSchools: true,
+  tiers: [{code:'1部',blocks:1},{code:'2部',blocks:1}],
+  leagueDates: FUKUOKA_REAL.leagueDates,
+  cups: [
+    { ...TEST_PROFILE.cups[0], size: 20, source: 'https://www.fa-tottori.com/?cat=3', dates: [[4,29],[5,3],[5,30],[6,7],[6,14]] },
+    { ...TEST_PROFILE.cups[1], size: 20, source: 'https://www.fa-tottori.com/?cat=3', dates: [[10,17],[10,18],[10,24],[11,1],[11,8]] },
+    { ...TEST_PROFILE.cups[2], name: '新人戦・県', size: 16, source: 'https://www.fa-tottori.com/?cat=3', dates: [[9,5],[9,13],[11,15],[12,6]] }
+  ],
+  leagueSource: 'https://www.fa-tottori.com/?cat=3',
+  note: FUKUOKA_REAL.note
+};
+export const PROFILES = [TEST_PROFILE, KANAGAWA_REAL, FUKUOKA_REAL, TOKYO_REAL, TOTTORI_REAL];
 export const isKnownProfile = id => PROFILES.some(p => p.id === id);
 // 県の新規開始の構成（県データの profile の構成ID）
 export function profileForPref(code) {

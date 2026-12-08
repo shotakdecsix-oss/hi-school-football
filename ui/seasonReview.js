@@ -58,7 +58,7 @@ function ReportHeadline({state,report,summary,changes}) {
   const injured=state.inbox.filter(e=>e.kind==='injury'&&!e.params.recovered&&e.day>=summary.from&&e.day<=report.day&&e.params.until>report.day).length;
   const losses=summary.tally.loss+summary.tally.pkLoss;
   const caution=injured?`負傷離脱 ${injured}件`:losses?`敗戦 ${losses}試合`:'注意事項なし';
-  const growth=name?`最も伸びた選手 ${name} ${Object.values(ABILITY_LABELS)[top.list[0][0]]}${growthArrows(top.list[0][1])}`:'能力の変化なし';
+  const growth=name?`最も伸びた選手 ${name} ${Object.values(ABILITY_LABELS)[top.list[0][0]]}${report.kind==='growth'?weekArrows(state.inbox,report)(top.id,top.list[0][0]):growthArrows(top.list[0][1])}`:'能力の変化なし';
   const talkLine=report.kind==='growth'?weeklyTalkLine(state,report):null;
   return html`<p class="report-headline"><strong>${growth}</strong> ／ ${caution}</p>${talkLine?html`<p class="report-talk">${talkLine}</p>`:null}`;
 }

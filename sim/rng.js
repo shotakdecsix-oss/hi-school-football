@@ -5,7 +5,7 @@ export const PURPOSE = { surname: 100, given: 101, ability: 102, strength: 103, 
   school: 113, draw: 114, simpleMatch: 115, form: 116, growthRound: 117,
   recruitRoll:118, scoutBand:119, injury:120, camp:121, motivationTurn:122, discoverRecruit:123, playerBreakthrough:124, breakthroughGain:125, youthProfile:126, youthLegacy:127, careerGrow:128, careerStep:129,
   schoolTactic:144,traitCount:140,traitPick:141,traitEmerge:142,traitKind:143,
-  comboTraitRoll:145,comboTraitPick:146,opponentTraitGrade:147,talk:148,peek:149,prefRep:150 };
+  comboTraitRoll:145,comboTraitPick:146,opponentTraitGrade:147,talk:148,peek:149,prefRep:150,regionRep:151,interhighRep:152 };
 export function randomInt(seed, purpose, target, field, min, max) {
   return min + hash4(seed, purpose, hashStr(String(target)), field) % (max - min + 1);
 }

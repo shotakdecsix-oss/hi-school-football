@@ -13,6 +13,7 @@ import { ntNotices, ntSummary } from '../sim/success/nt.js';
 import { NtCupHistory } from './successNtCup.js';
 import { NT_TEAMS } from '../sim/success/consts.js';
 import { setTraining, prepareMatch } from '../sim/success/state.js';
+import { ClubMark } from './clubMark.js';
 import { injured, INJURIES } from '../sim/injuries.js';
 import { INTENSITIES } from '../sim/training.js';
 import { AB } from '../engine/abil.js';
@@ -37,7 +38,7 @@ function Status({ state }) {
   const gauges = Object.entries(hero.gauge);
   return html`<section class="card">
     <header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name="week"/></span><div>
-      <span class="eyebrow">第${state.round + 1}節</span><h2>${fixture.isHome ? 'ホーム' : 'アウェー'} vs ${opponent.name}</h2>
+      <span class="eyebrow">第${state.round + 1}節</span><h2>${fixture.isHome ? 'ホーム' : 'アウェー'} vs <${ClubMark} name=${opponent.name}/>${opponent.name}</h2>
     </div></header>
     ${ntNotices(state).map((n) => html`<p class=${n.kind === 'next' ? 'muted' : 'sx-met'}><strong>${n.kind === 'next' ? '代表' : '日本代表'}</strong> ${n.text}</p>`)}
     ${cup ? html`<p><strong>${CUPS[cup.cup].name} ${CUP_STAGES[cup.stage]}</strong>（週の3日目）vs ${state.league.clubs[cup.isHome ? cup.away : cup.home].name}</p>` : null}
@@ -103,7 +104,7 @@ export function Player({ state }) {
 }
 export function Table({ state }) {
   return html`<section class="card"><h2>順位表</h2><table class="sx-table"><tr><th>順位</th><th>クラブ</th><th>試合</th><th>勝</th><th>分</th><th>敗</th><th>得失</th><th>勝点</th></tr>
-    ${standings(state.league, state.seed).map((t) => html`<tr class=${t.name === state.club.name ? 'own-row' : ''}><td>${t.rank}</td><td>${t.name}</td><td>${t.played}</td><td>${t.win}</td><td>${t.draw}</td><td>${t.loss}</td><td>${signed(t.gf - t.ga)}</td><td>${t.points}</td></tr>`)}</table></section>`;
+    ${standings(state.league, state.seed).map((t) => html`<tr class=${t.name === state.club.name ? 'own-row' : ''}><td>${t.rank}</td><td><${ClubMark} name=${t.name}/>${t.name}</td><td>${t.played}</td><td>${t.win}</td><td>${t.draw}</td><td>${t.loss}</td><td>${signed(t.gf - t.ga)}</td><td>${t.points}</td></tr>`)}</table></section>`;
 }
 // カップ戦（ルヴァン杯・天皇杯）: 自クラブの日程と結果。試合は節の週の3日目（リーグ戦は5日目）
 export function Cups({ state }) {

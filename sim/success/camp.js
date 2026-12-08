@@ -19,6 +19,7 @@ import { addGauge, defaultInstr, checkInstr, centralSlot } from './practice.js';
 import { SCENES } from './scenes.js';
 import { overall, HERO_ID } from './player.js';
 import { P, rand } from './rng.js';
+import { clubKits } from './kits.js';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 // キャンプを始める（入団直後・オフのあと）。重点はまだ無い
@@ -82,7 +83,7 @@ export function prepareCampMatch(state, { instr } = {}) {
   const index = choices[rand(state.seed, P.subOpp, `${state.season}:camp`, 0, 0, choices.length - 1)], club = state.league.clubs[index];
   const other = createTeammates(state.seed, `${club.name}サブ`, club.strength + SUB_OPP_GAP, null, { season: state.season });
   const opponentLineup = selectLineup(other, club.style), initial = defaultInstr(hero, opponentLineup.starters), heroInstr = instr === undefined ? initial : checkInstr(instr);
-  return { sub: true, camp: true, season: state.season, round: 0, day: state.clock.day, opponent: club.name, opponentIndex: index,
+  return { sub: true, camp: true, season: state.season, round: 0, day: state.clock.day, opponent: club.name, opponentIndex: index, kits: clubKits(state, club.name),
     fixture: { round: 0, isHome: true, camp: true }, status: 'start',
     plan: structuredClone(state.plan), focus: structuredClone(hero.focus), instr: heroInstr ?? null, defaultInstr: initial ?? null,
     request: { match: matchRequest(state), season: state.manager.seasonRequest }, markSlot: heroInstr?.mark ?? centralSlot(opponentLineup.starters),

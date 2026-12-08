@@ -301,3 +301,4 @@
 .sx-alumnus .face { flex: none; }
 .sx-alumnus span { min-width: 0; overflow-wrap: anywhere; }
 .sx-alumnus small { display: block; color: var(--text-muted); }
+.sx-club-mark { display: inline-block; width: .7em; height: .7em; margin-right: .4em; border-radius: 2px; border: 1px solid #ffffff80; }

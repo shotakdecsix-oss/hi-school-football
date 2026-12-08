@@ -1,0 +1,28 @@
+// サクセスのプロクラブのチームカラー（data/clubColors.js）。エンジンは回さない。
+import assert from 'node:assert/strict';
+import { UNIVERSITIES, COMMUNITY, J1, J2, J3, OVERSEAS_MID, OVERSEAS_TOP, OVERSEAS_GIANT } from '../../data/destinations.js';
+import { CLUB_COLORS, CLUB_UNVERIFIED, clubKit } from '../../data/clubColors.js';
+import { validKit, matchKits, dist } from '../../data/kits.js';
+import { newSuccess, prepareMatch, setTraining } from '../success/state.js';
+import { joinClub } from './successJoin.js';
+import { SCENES } from '../success/scenes.js';
+
+const clubs = [...J1, ...J2, ...J3, ...COMMUNITY, ...OVERSEAS_MID, ...OVERSEAS_TOP, ...OVERSEAS_GIANT];
+for (const name of clubs) assert.ok(validKit(clubKit(name)), `色が無い: ${name}`);
+assert.equal(Object.keys(CLUB_COLORS).length, new Set(clubs).size, '表に余分な名前');
+assert.equal(clubKit(UNIVERSITIES[0]), null);
+for (const name of [...J1, ...J2, ...J3]) assert.ok(CLUB_COLORS[name][2] || CLUB_UNVERIFIED.includes(name));
+// Jの全対戦で、シャツと GK が見分けられる
+const pro = [...J1, ...J2, ...J3];
+for (const h of pro) for (const a of pro) {
+  if (h === a) continue;
+  const [x, y] = matchKits([clubKit(h), clubKit(a)], 0);
+  assert.ok(dist(x.shirt, y.shirt) >= 175, `${h} - ${a}`);
+}
+// 試合の準備に自クラブ・相手の色が入り、エンジンの入力には入らない
+let s = newSuccess(11);
+s = joinClub(s, s.offers[0].id);
+const p = prepareMatch(setTraining(s, { scene: Object.keys(SCENES)[0], intensity: 'normal' }));
+assert.deepEqual(p.kits, [clubKit(s.club.name), clubKit(p.opponent)]);
+assert.ok(!('kits' in p.input));
+console.log(`OK サクセスのチームカラー（${clubs.length}クラブ・未確認 ${CLUB_UNVERIFIED.length}）`);

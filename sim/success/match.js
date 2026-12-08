@@ -25,6 +25,7 @@ import { injured } from '../injuries.js';
 import { matchInjuries } from '../matchEvents.js';
 import { ntWeek } from './nt.js';
 import { successWeather } from './weather.js';
+import { clubKits } from './kits.js';
 import { prepareNtMatch } from './ntMatch.js';
 
 const MIN = 60 * HZ;
@@ -72,6 +73,7 @@ export function prepareMatch(state, { instr, cup, nt, game } = {}) {
   const heroInstr = instr === undefined ? initial : checkInstr(instr);
   const status = away ? 'nt' : has(lineup.starters) ? 'start' : has(lineup.bench) ? 'bench' : heroOut ? 'injured' : 'out';
   return { season: state.season, round: state.round, day: state.clock.day, fixture, opponent: state.league.clubs[opponentIndex].name,
+    kits: clubKits(state, state.league.clubs[opponentIndex].name),
     status,
     // メンバー外・欠場の週は、本戦をエンジンで回さず簡易モデルにする（設計 §3）。結果は他クラブの試合と同じ式・同じ鍵
     ...(status === 'out' || status === 'injured' || status === 'nt' ? { simple: { score: simpleOwnScore(state, fixture, tie ? `${state.season}:cup:${tie.cup}:${tie.stage}:${fixture.home}-${fixture.away}` : undefined) } } : {}),
@@ -283,7 +285,7 @@ export function prepareSubMatch(state, main, played, { instr, cupMin = 0 } = {})
   const other = createTeammates(state.seed, `${club.name}サブ`, club.strength + SUB_OPP_GAP, null, { season: state.season });
   const opponentLineup = selectLineup(other, club.style);
   const initial = defaultInstr(hero, opponentLineup.starters), heroInstr = instr === undefined ? initial : checkInstr(instr);
-  return { sub: true, season: state.season, round: state.round, day: state.clock.day, opponent: club.name, opponentIndex: index,
+  return { sub: true, season: state.season, round: state.round, day: state.clock.day, opponent: club.name, opponentIndex: index, kits: clubKits(state, club.name),
     fixture: { round: state.round, isHome: true, sub: true }, status: 'start',
     plan: structuredClone(state.plan), focus: structuredClone(hero.focus), instr: heroInstr ?? null, defaultInstr: initial ?? null,
     request: { match: matchRequest(state), season: state.manager.seasonRequest },

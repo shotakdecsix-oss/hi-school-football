@@ -60,7 +60,31 @@ export const KANAGAWA_REAL = {
   ],
   note: '検証用の日程・参加数・方式です。校名は実在校ですが、強さはイメージで、県の実際の組合せ・成績ではありません。'
 };
-export const PROFILES = [TEST_PROFILE, KANAGAWA_REAL];
+// 福岡（B92 N2。L2＝共通の型＋県の数値）。実在校名の検証版。
+// 県リーグ: U-18リーグ福岡の 1部・2部・3部（3部は地区の組。組の数は推定）。
+// 選手権県予選: 一次トーナメント（16組）→ 二次トーナメント（40チーム・8組）→ 決勝トーナメント（16チーム。シード8）。福岡県サッカー協会の要項（令和8年度）の形。日程は要項の日付に近い仮置き。
+// 総体県予選・新人戦の形式と日程は仮置き（未確認）。
+export const FUKUOKA_REAL = {
+  ...TEST_PROFILE,
+  id: 'pref-fukuoka-v1', label: '福岡・実在校名115校の検証版', schoolCount: 115, realSchools: true,
+  tiers: [{code:'1部',blocks:1},{code:'2部',blocks:1},{code:'3部',blocks:4}],
+  leagueDates: [[4,11],[4,26],[5,9],[5,23],[6,3],[6,24],[7,4],[7,18],[8,1],[8,15],[8,29],[9,12],[9,19],[10,3],[10,31],[11,14],[11,28],[12,19]],
+  cups: [
+    { ...TEST_PROFILE.cups[0], name: '総体県予選', source: 'https://fukuoka-fa.jp/post-414/',
+      stages: [{type:'blocks',n:16,rounds:3},{type:'seeded',rounds:5,direct:16}],
+      stageNames: ['地区予選','県大会'],
+      dates: [[4,18],[4,25],[4,29],[5,3],[5,10],[5,16],[5,24],[5,31]] },
+    { ...TEST_PROFILE.cups[1], name: '選手権県予選', source: 'https://fukuoka-fa.jp/post-3041/',
+      stages: [{type:'blocks',n:16,rounds:3},{type:'blocks',n:8,rounds:3,direct:24},{type:'seeded',rounds:4,direct:8}],
+      stageNames: ['一次トーナメント','二次トーナメント','決勝トーナメント'],
+      dates: [[6,13],[6,20],[6,27],[9,26],[10,4],[10,10],[10,17],[10,24],[11,1],[11,8]] },
+    { ...TEST_PROFILE.cups[2], name: '新人戦・県', size: 64, source: 'https://fukuoka-fa.jp/post-1533/',
+      dates: [[9,5],[9,13],[9,20],[11,15],[11,22],[12,6]] }
+  ],
+  leagueSource: 'https://fukuoka-fa.jp/wp-content/uploads/2025/11/②R8一次トーナメント要項.pdf',
+  note: '検証用の日程・参加数・方式です。校名は実在校ですが、強さはイメージで、県の実際の組合せ・成績ではありません。'
+};
+export const PROFILES = [TEST_PROFILE, KANAGAWA_REAL, FUKUOKA_REAL];
 export const isKnownProfile = id => PROFILES.some(p => p.id === id);
 // 県の新規開始の構成（県データの profile の構成ID）
 export function profileForPref(code) {

@@ -12,7 +12,7 @@ import { heroAge } from '../sim/success/week.js';
 
 export function Title({ latest, legacy = [], onContinue, onNew, onSaves }) {
   return html`<section class="title-screen"><div><span class="eyebrow">SUCCESS MODE</span><h1>専属コーチ</h1>
-    <p>プロ入りした選手を、パーソナルコーチとして1シーズン支えます。練習を決め、個人指示を出し、監督の信頼を勝ち取ろう。</p></div>
+    <p>プロ入りした選手を、パーソナルコーチとして引退まで支えます。練習を決め、個人指示を出し、監督の信頼を勝ち取ろう。</p></div>
     <div class="title-actions">
       <button class="primary" disabled=${!latest} onClick=${onContinue}>${latest === undefined ? '確認中…' : latest ? `続きから（${latest.state.hero.name.join(' ')}・${where(latest.state)}）` : '続きのセーブはありません'}</button>
       ${legacy.length ? html`<p class="inline-notice" role="alert">使えない旧版のセーブがあります（${legacy.map((e) => e.newer ? '新しい版' : `版${e.schema}`).join('・')}）。「セーブを読み込む」の一覧から削除できます。</p>` : null}

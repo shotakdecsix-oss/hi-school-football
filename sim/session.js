@@ -5,7 +5,8 @@ import { newGame } from './state.js';
 import { advanceDay } from './advance.js';
 import { calendar } from './clock.js';
 import { createSeason, completeOfficial } from './competitions.js';
-import { KANAGAWA_REAL } from './seasonProfile.js';
+import { profileForPref } from './seasonProfile.js';
+import { loadPref, prefCode } from './prefs.js';
 import { completeFriendly, saveBaseSetup } from './friendly.js';
 import { startNextSeason } from './seasonTransition.js';
 import { menuForDay, individualRestPlayers } from './training.js';
@@ -29,7 +30,10 @@ export function createSession(store) {
 }
 
 export const addPlayTime = (state, seconds) => { state.meta.playSec += seconds; };
-export const newSeasonState = (seed, start) => createSeason(newGame(seed, start), KANAGAWA_REAL);
+// 県データは先に loadPref で読む（prepareStart・prepareOpen）。神奈川は読み込み済み。
+export const newSeasonState = (seed, start) => createSeason(newGame(seed, start), profileForPref(start?.pref ?? 'kanagawa'));
+export const prepareStart = start => loadPref(start?.pref ?? 'kanagawa');
+export const prepareOpen = state => loadPref(prefCode(state));
 export const openState = state => syncCoach(state);
 export const changeState = (state, action) => syncCoach(action(state));
 export const finishMatchState = (state, session, result) =>

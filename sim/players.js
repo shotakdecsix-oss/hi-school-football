@@ -2,6 +2,7 @@ import {generateYouthAbility} from './youthAbility.js';
 import {startingAbility,startingShift,STANDING_ANCHOR} from './startConditions.js';
 
 import {nameSchool} from './schoolNames.js';
+import {prefCode} from './prefs.js';
 import { AB, NAB } from '../engine/abil.js';
 import { randomInt, PURPOSE as P } from './rng.js';
 import { dayFromDate } from './clock.js';
@@ -95,7 +96,7 @@ export function addOwnSquad(state, materials, schoolName='') {
   assignSquads(state,roster);
   state.ownSchool = schoolId;
   state.schools[schoolId] = {
-    id: schoolId, name: '自校（校名未設定）', area: 'kanagawa', kind: state.meta.start.schoolKind, detail: 'full',
+    id: schoolId, name: '自校（校名未設定）', area: prefCode(state), kind: state.meta.start.schoolKind, detail: 'full',
     rep: { pref: 0, nat: 0, std: STANDING_ANCHOR[state.meta.start.level] ?? 0, sh: 1 }, money: { level: 0 }, fac: {}, trad: {}, mgr: null, staff: [], roster,
     league: null, rivals: {}, kit: { main: '#ffcf33', alt: '#8fd3ff' }
   };
@@ -156,7 +157,7 @@ export function addPlayers(state,materials,schoolId,grades,year,roles=null,abili
     const no=nextShirtNumber(usedNumbers);
     state.persons[id] = {
       id, name: [surname.name, given.name], kana: [surname.kana, given.kana], sex: 'male',
-      born: dayFromDate(year - 15 - grade, 4, 2) + random(P.birth, 0, 0, 364), from: 'kanagawa',
+      born: dayFromDate(year - 15 - grade, 4, 2) + random(P.birth, 0, 0, 364), from: prefCode(state),
       face: { seed: random(P.face, 0, 0, 0xffffffff), inherit: null },
       pers: Object.fromEntries(['amb', 'coop', 'local', 'acad', 'work', 'clutch', 'stab', 'inj'].map((k, n) => [k, random(P.personality, n, 30, 70)])),
       pot: youth?.pot??random(P.potential, 0, 80, 140), growth: youth?.growth??'normal', fam: { parents: [], children: [] },

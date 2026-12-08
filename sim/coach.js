@@ -1,3 +1,4 @@
+import {regionalShort} from './prefs.js';
 import {calendar,dayFromDate} from './clock.js';
 import {ownPlayers,roleScore,isActivePlayer,primaryPosition,POSITIONS} from './players.js';
 import {baseSetup} from './friendly.js';
@@ -12,7 +13,7 @@ import {randomInt,PURPOSE} from './rng.js';
 import {schoolTactics} from './schoolTactics.js';
 
 export const coachDefaults=()=>({friendly:'monthly',goal:null});
-export const shortComp=c=>({league:'県L',interhigh:'総体',championship:'選手権',rookie:'新人戦',friendly:'練習試合',national:'全国選手権',winterKanto:'冬の関東予選'}[c?.code]||c?.name||'試合');
+export const shortComp=c=>({league:'県L',interhigh:'総体',championship:'選手権',rookie:'新人戦',friendly:'練習試合',national:'全国選手権',winterKanto:regionalShort(c)||'冬の関東予選'}[c?.code]||c?.name||'試合');
 export function orderedPlayers(players,order='学年') {
   const pos=p=>POSITIONS.indexOf(primaryPosition(p));
   return players.slice().sort((a,b)=>(order==='位置'?pos(a)-pos(b)||b.grade-a.grade:b.grade-a.grade||pos(a)-pos(b))||a.play.no-b.play.no);

@@ -12,12 +12,16 @@ for (const name of clubs) assert.ok(validKit(clubKit(name)), `色が無い: ${na
 assert.equal(Object.keys(CLUB_COLORS).length, new Set(clubs).size, '表に余分な名前');
 assert.equal(clubKit(UNIVERSITIES[0]), null);
 for (const name of [...J1, ...J2, ...J3]) assert.ok(CLUB_COLORS[name][2] || CLUB_UNVERIFIED.includes(name));
+for (const n of ['ガンバ大阪', 'FC東京', '北海道コンサドーレ札幌']) assert.equal(matchKits([clubKit(n), clubKit(J1[0])], 0)[0].pat, 'v', n);
+assert.deepEqual([clubKit('大宮アルディージャ').main, clubKit('大宮アルディージャ').alt], ['#00164b', '#ff6600']);
+// 柄は2色の平均で比べる（data/kits.js と同じ）
+const avg = (o) => (o.pat ? '#' + [1, 3, 5].map((i) => Math.round((parseInt(o.shirt.slice(i, i + 2), 16) + parseInt(o.sub.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('') : o.shirt);
 // Jの全対戦で、シャツと GK が見分けられる
 const pro = [...J1, ...J2, ...J3];
 for (const h of pro) for (const a of pro) {
   if (h === a) continue;
   const [x, y] = matchKits([clubKit(h), clubKit(a)], 0);
-  assert.ok(dist(x.shirt, y.shirt) >= 175, `${h} - ${a}`);
+  assert.ok(dist(avg(x), avg(y)) >= 175, `${h} - ${a}`);
 }
 // 試合の準備に自クラブ・相手の色が入り、エンジンの入力には入らない
 let s = newSuccess(11);

@@ -1,4 +1,4 @@
-// B109 P1: プロモード。高校の状態は直接作る（年送りの抽選に頼らない）。
+// B109 P1: Jリーグモード。高校の状態は直接作る（年送りの抽選に頼らない）。
 import assert from 'node:assert/strict';
 import { newGame } from '../state.js';
 import { ownPlayers, primaryPosition } from '../players.js';
@@ -54,15 +54,15 @@ await test('写し取り: 28人・id は pro:・能力は卒業生のまま・�
   assert.equal(JSON.stringify(school), frozen);
   assert.deepEqual(checkState(school), checkState(JSON.parse(frozen)));
 });
-await test('架空の穴埋め: 卒業生なしは3部の平均・GK は2人以上・25人まで', () => {
+await test('架空の穴埋め: 卒業生なしはJ3の平均・GK は2人以上・25人まで', () => {
   const s = newPro(7, { clubName: '試験FC' });
   assert.ok(Math.abs(squadStrength(s.players) - (THRESH[1] + CLUB_CENTER)) <= 3, String(squadStrength(s.players)));
   for (const ids of [[], grads, grads.slice(1)]) assert.ok(buildRoster(3, school, ids).filter((p) => p.play.mainPosition === 'GK').length >= 2);
   assert.throws(() => buildRoster(3, school, Array(26).fill(grads[0])));
   assert.throws(() => buildRoster(3, school, ['nobody']));
 });
-await test('クラブ名と架空クラブ表: 60クラブが重複なし・3部に自クラブ', () => {
-  assert.equal(new Set(PRO_DIVISIONS.flat()).size, 60);
+await test('クラブ名とクラブ表: J1〜J3 が各20で重複なし・J3 に自クラブ', () => {
+  assert.deepEqual(PRO_DIVISIONS.map((d) => d.length), [20, 20, 20]); assert.equal(new Set(PRO_DIVISIONS.flat()).size, 60);
   const s = make();
   assert.equal(s.league.clubs.length, 20);
   assert.throws(() => newPro(1, { clubName: PRO_DIVISIONS[0][0] }));
@@ -124,4 +124,4 @@ await test('高校の保存領域: peek → 写し取り → 保存の前後で�
   await createProStore(idb).save(newPro(1, { school: state, clubName: '試験FC' }));
   assert.equal(dump(), before);
 });
-console.log(`プロモード ${passed}件 OK`);
+console.log(`Jリーグモード ${passed}件 OK`);

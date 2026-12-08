@@ -1,4 +1,4 @@
-// プロモードの試合の計算。同じ入力なら、どんな刻みで進めても同じ結果になる。
+// Jリーグモードの試合の計算。同じ入力なら、どんな刻みで進めても同じ結果になる。
 import { createRunner, runMatch } from '../sim/pro/match.js';
 
 let runner;

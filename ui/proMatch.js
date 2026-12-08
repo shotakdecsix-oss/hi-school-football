@@ -1,4 +1,4 @@
-// プロモードの観戦（3D/2D・実況・スタッツ）と「結果だけ」。
+// Jリーグモードの観戦（3D/2D・実況・スタッツ）と「結果だけ」。
 import { html, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { commentary } from '../sim/matchSession.js';
 import { matchClockLabel, matchClockLong } from '../sim/matchClock.js';

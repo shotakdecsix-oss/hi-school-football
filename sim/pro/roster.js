@@ -39,7 +39,7 @@ function copyGraduate(school, row, no) {
     origin: { id: row.id, school: schoolNameOf(school), year: row.year, blank: row.blank },
   };
 }
-// 3部の平均にそろえた架空の28人（ポジションごとの厚み順）。実際に使うのは足りない枠だけ。
+// J3の平均にそろえた架空の28人（ポジションごとの厚み順）。実際に使うのは足りない枠だけ。
 function fictional(seed, used) {
   const base = THRESH[START_LEVEL] + CLUB_CENTER, out = [];
   let n = 0;
@@ -50,7 +50,7 @@ function fictional(seed, used) {
     p.play.season = { apps: 0, g: 0, a: 0 };
     out.push({ role, depth, player: p });
   }
-  // 相手クラブ（createTeammates）と同じく、28人そろいの先発の平均が3部の中心になるよう一律にずらす（GK専用の能力は外野手では動かさない）
+  // 相手クラブ（createTeammates）と同じく、28人そろいの先発の平均がJ3の中心になるよう一律にずらす（GK専用の能力は外野手では動かさない）
   const shift = Math.round(base - squadStrength(out.map((f) => f.player)));
   for (const { player: p } of out) p.play.ab = p.play.ab.map((v, i) => (i >= AB.GKR && p.play.mainPosition !== 'GK' ? v : Math.max(10, Math.min(200, v + shift))));
   return out;

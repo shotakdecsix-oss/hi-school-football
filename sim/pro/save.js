@@ -11,7 +11,7 @@ export class ProVersionError extends Error {
 }
 const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 export function assertPro(s) {
-  const bad = (what) => { throw new Error(`プロモードのセーブが壊れています（${what}）`); };
+  const bad = (what) => { throw new Error(`Jリーグモードのセーブが壊れています（${what}）`); };
   if (s?.format !== FORMAT || s.version !== VERSION) bad('形式');
   if (!int(s.seed, 0, 0xffffffff) || !s.club?.name || !int(s.club.level, 1, 3)) bad('クラブ');
   if (!Array.isArray(s.players) || s.players.length !== SQUAD_SIZE || new Set(s.players.map((p) => p.id)).size !== SQUAD_SIZE) bad('名簿');
@@ -24,7 +24,7 @@ export function assertPro(s) {
 }
 export const pack = (state) => structuredClone(assertPro(state));
 export function unpack(data) {
-  if (data?.format !== FORMAT) throw new Error('プロモードのセーブではありません');
+  if (data?.format !== FORMAT) throw new Error('Jリーグモードのセーブではありません');
   if (!Number.isSafeInteger(data.version) || data.version < 1) throw new Error('セーブの版が不正です');
   if (data.version !== VERSION) throw new ProVersionError(data.version);
   return assertPro(structuredClone(data));

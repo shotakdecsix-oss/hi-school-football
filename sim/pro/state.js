@@ -1,4 +1,4 @@
-// プロモードの状態と週の進行。JSON にそのまま保存できる値だけを持つ。関数は元の状態を変えず、新しい状態を返す。
+// Jリーグモードの状態と週の進行。JSON にそのまま保存できる値だけを持つ。関数は元の状態を変えず、新しい状態を返す。
 // 自クラブの試合は本物のエンジン（match.js）、他クラブどうしは簡易モデル（simpleScore）。P1 は1季38節まで。
 import { createSchedule, clubProfile, simpleScore, standings } from '../success/league.js';
 import { selectLineup } from '../success/lineup.js';
@@ -11,7 +11,7 @@ import { FORMAT, VERSION, START_LEVEL, ROUNDS, BENCH_MAX, CLUB_NAME_MAX } from '
 import { buildRoster, schoolNameOf, schoolYear } from './roster.js';
 
 export { standings };
-// 部（level）のクラブ表。level 1=3部 が PRO_DIVISIONS の最後
+// 部（level）のクラブ表。level 1=J3 が PRO_DIVISIONS の最後。自クラブは J3 の表の最後の1クラブと入れ替わる
 export const divisionClubs = (seed, level) => PRO_DIVISIONS[3 - level].map((name) => clubProfile(seed, level, name));
 export const ownIndex = (state) => state.league.clubs.findIndex((c) => c.name === state.club.name);
 

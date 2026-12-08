@@ -1,4 +1,4 @@
-// プロモードの入口。読み込みに失敗しても真っ白な画面にしない。
+// Jリーグモードの入口。読み込みに失敗しても真っ白な画面にしない。
 import('./proApp.js').catch((error) => {
   const root = document.getElementById('app');
   root.replaceChildren();

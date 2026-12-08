@@ -1,4 +1,4 @@
-// プロモードの自クラブの試合。試合前（prepareMatch）と実行（createRunner・runMatch）は別。どちらも状態を変えない。
+// Jリーグモードの自クラブの試合。試合前（prepareMatch）と実行（createRunner・runMatch）は別。どちらも状態を変えない。
 // 交代は両チームとも CPU（サクセスの planSubs）。決まった分で決めるので、どんな刻みで進めても同じ結果になる。
 import { MatchSession, HZ, EVENT, participants } from '../matchSession.js';
 import { snapshot, restore } from '../../engine/match.js';
@@ -11,6 +11,7 @@ import { matchInput, inputTeam, matchAbilities } from '../success/matchInput.js'
 import { planSubs } from '../success/subs.js';
 import { SUB_WINDOWS } from '../success/consts.js';
 import { successWeather } from '../success/weather.js';
+import { clubKit } from '../../data/clubColors.js';
 import { schoolKit } from '../../data/kits.js';
 import { applyLineupEvent } from '../lineup.js';
 import { randomInt } from '../rng.js';
@@ -32,7 +33,7 @@ export function prepareMatch(state) {
   const day = 21 + state.round * 7 + 5; // 季の始めから3週間後に開幕、節は週1
   return {
     season: state.season, round: state.round, day, fixture, opponent: club.name,
-    kits: [structuredClone(state.club.kit), schoolKit(null, club.name)],
+    kits: [structuredClone(state.club.kit), clubKit(club.name) ?? schoolKit(null, club.name)],
     lineups: [own, opp], rosters: structuredClone([state.players, other]),
     input: { ...matchInput(seed, { ...inputTeam(own, 'std'), tactics: structuredClone(state.setup.tactics) }, inputTeam(opp, club.style)),
       ...successWeather(state, day, state.league.clubs[fixture.home].name) },

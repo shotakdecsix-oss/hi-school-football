@@ -1,4 +1,4 @@
-// プロモードの画面の土台: 状態・別セーブ（hsf-pro）・画面の切り替え。高校のセーブは読むだけ。
+// Jリーグモードの画面の土台: 状態・別セーブ（hsf-pro）・画面の切り替え。高校のセーブは読むだけ。
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { newPro, setSetup, advanceWeek, ownRank } from '../sim/pro/state.js';
 import { prepareMatch } from '../sim/pro/match.js';
@@ -11,7 +11,7 @@ import { MatchView } from './proMatch.js';
 
 const store = createProStore();
 const SLOT_NAMES = { auto0: '自動A', auto1: '自動B', manual1: '手動1', manual2: '手動2', manual3: '手動3' };
-const TABS = [['home', 'ホーム'], ['tactics', '先発と戦術'], ['roster', '名簿'], ['table', '順位表']];
+const TABS = [['home', '🏠', 'ホーム'], ['tactics', '⚽', '先発'], ['roster', '👥', '名簿'], ['table', '📊', '順位']];
 
 function Saves({ state, onLoad, onClose, onChanged }) {
   const [list, setList] = useState(null), [notice, setNotice] = useState(''), [confirm, setConfirm] = useState('');
@@ -52,7 +52,7 @@ function App() {
   useEffect(() => { refreshLatest(); }, []);
   async function commit(next) {
     current.current = next; setState(next);
-    try { await store.save(next); setNotice('自動保存しました'); }
+    try { await store.save(next); setNotice('✓保存'); }
     catch (e) { setNotice(''); setError(`自動保存できませんでした：${e.message}`); }
   }
   const guard = (fn) => (...args) => { try { setError(''); return fn(...args); } catch (e) { setError(e.message); } };
@@ -66,16 +66,16 @@ function App() {
 
   return html`<main class=${`sx pro screen-${screen}`}>
     ${inClub ? html`<header class="sx-bar"><strong>${state.club.name}</strong>
-      <nav class="pro-nav">${TABS.map(([id, label]) => html`<button aria-pressed=${screen === id} onClick=${() => setScreen(id)}>${label}</button>`)}</nav>
-      <span>${divisionName(state.club.level)} ・ ${state.round}/${ROUNDS}節${state.round ? ` ・ ${ownRank(state)}位` : ''}</span>
-      <small role="status">${notice}</small><button onClick=${() => setSaves(true)}>セーブ</button><button onClick=${title}>タイトル</button></header>` : null}
+      <nav class="pro-nav">${TABS.map(([id, icon, label]) => html`<button aria-pressed=${screen === id} onClick=${() => setScreen(id)}><span aria-hidden="true">${icon}</span> ${label}</button>`)}</nav>
+      <span class="pro-season">${divisionName(state.club.level)}${state.round ? ` ${ownRank(state)}位` : ''} <progress max=${ROUNDS} value=${state.round} aria-label=${`${state.round}/${ROUNDS}節`}/></span>
+      <small role="status">${notice}</small><button aria-label="セーブ" title="セーブ" onClick=${() => setSaves(true)}>💾</button><button aria-label="タイトル" title="タイトル" onClick=${title}>⏏</button></header>` : null}
     ${error ? html`<p class="sx-error" role="alert">${error} <button onClick=${() => setError('')}>閉じる</button></p>` : null}
-    ${screen === 'title' ? html`<section class="title-screen"><div><span class="eyebrow">PRO MODE</span><h1>プロモード</h1><p>卒業生を集めて、GM兼監督としてプロリーグを戦う。</p></div>
+    ${screen === 'title' ? html`<section class="title-screen"><div><span class="eyebrow">J.LEAGUE MODE</span><h1>Jリーグモード</h1><p>卒業生と J3 から。</p></div>
         <div class="title-actions">${latest ? html`<button class="primary" onClick=${() => resume(latest.state)}>続きから（${latest.state.club.name}・${latest.state.round}節）</button>` : null}
           ${latest?.recovered ? html`<p class="inline-notice">最新の自動保存が読めないため、1つ前の自動保存です。</p>` : null}
           <button class=${latest === null ? 'primary' : ''} onClick=${() => setScreen('setup')}>はじめから</button><button onClick=${() => setSaves(true)}>セーブを読み込む</button>
           <a href="game.html">高校モードへ</a></div></section>` :
-      screen === 'setup' ? html`<${Setup} hasSave=${!!latest} onStart=${start} onBack=${title}/>` :
+      screen === 'setup' ? html`<${Setup} onStart=${start} onBack=${title}/>` :
       screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName=${state.club.name} mode=${mode} onFinish=${finish} onBack=${() => setScreen('home')}/>` :
       screen === 'tactics' ? html`<${Tactics} state=${state} onSetup=${setup}/>` :
       screen === 'roster' ? html`<${Roster} state=${state}/>` :

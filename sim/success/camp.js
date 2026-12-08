@@ -20,6 +20,7 @@ import { SCENES } from './scenes.js';
 import { overall, HERO_ID } from './player.js';
 import { P, rand } from './rng.js';
 import { clubKits } from './kits.js';
+import { recordGrowth } from './growth.js';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 // キャンプを始める（入団直後・オフのあと）。重点はまだ無い
@@ -125,5 +126,6 @@ export function advanceCamp(state, played) {
     next.phase = 'season';
     next.clock.day = openingDay(next.season);
   }
+  recordGrowth(next, state); // 月ごとの成長の記録（B94。表示用）
   return { state: next, week, match, camp, style: styleWeek ?? null };
 }

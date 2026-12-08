@@ -504,8 +504,6 @@ button,select {font-size:var(--font-caption);}
 .player-pin .pin-name {font-size:var(--font-caption);overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;}
 .player-pin .pin-nog {display:flex;align-items:baseline;gap:3px;}
 .player-pin .pin-grade {font-size:var(--font-caption);color:var(--accent-soft);font-weight:700;}
-.player-pin.projected-pin {justify-content:center;gap:2px;}
-.player-pin.projected-pin.graduating {border-color:#ffe0a0;background:#312612e6;color:#ffe0a0;}
 .lineup-pitch-scroll {overflow-x:auto;}
 .lineup-workspace .team-pitch {min-width:560px;min-height:500px;height:clamp(500px,calc(100dvh - 96px),620px);}
 .lineup-slots {position:absolute;inset:57px 47px 49px;}

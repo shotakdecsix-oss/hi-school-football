@@ -9,7 +9,8 @@ import { checkSuccess } from '../success/check.js';
 import { serialize, deserialize, unpack } from '../success/save.js';
 import { overall } from '../success/player.js';
 import { campGroup, practiced } from '../success/week.js';
-import { CAMP_WEEKS, CAMP_TRAIT_GAUGE, BREAK, STYLE_FIT, ROLES, SUB_EVAL, CAMP_MATCH_EVAL } from '../success/consts.js';
+import { CAMP_WEEKS, CAMP_TRAIT_GAUGE, BREAK, STYLE_FIT, ROLES, SUB_EVAL, CAMP_MATCH_EVAL, SPARK } from '../success/consts.js';
+import { sparkHit } from '../success/practice.js';
 import { ENGINE_VERSION } from '../../engine/consts.js';
 import { SCENES } from '../success/scenes.js';
 import { HERO_ID } from '../success/player.js';
@@ -83,9 +84,10 @@ await test('重点の効き: 体づくり・技術は群の成長が約+50%、�
   // 疲労: 体づくりは技術より1週目の主人公の疲労が高い（同じ場面・強度）
   const f = (focus) => practiced(camp(21, focus, 'run_behind')).hero.play.cond.fatigue; // 週の終わりの休みの前
   assert.ok(f('body') > f('tech'), `${f('body')} ${f('tech')}`);
-  // 特性: 特性系の場面なら +1（練習）+3（重点）。ほかの重点は +1
-  const g = (focus) => adv(camp(21, focus, 'one_touch')).state.hero.gauge.one_touch ?? 0;
-  assert.deepEqual([g('trait'), g('tech'), g('body')], [1 + CAMP_TRAIT_GAUGE, 1, 1]);
+  // 特性: ひらめく週は (1（練習）+3（重点）)×倍率。ほかの重点は 1×倍率。外れの週は 0（B71）
+  const lucky = (focus) => { const s = camp(21, focus, 'one_touch'); let n = 0; while (!sparkHit(s.seed, n + 1)) n++; s.hero.traitDrills = n; return s; };
+  const g = (focus) => adv(lucky(focus)).state.hero.gauge.one_touch ?? 0;
+  assert.deepEqual([g('trait'), g('tech'), g('body')], [(1 + CAMP_TRAIT_GAUGE) * SPARK.mult, SPARK.mult, SPARK.mult]);
   assert.equal(SCENES.one_touch.kind, 'trait');
   void bodyT; void techT;
 });

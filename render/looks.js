@@ -2,6 +2,7 @@
 // 顔は sim の顔の種（data/faceparts.js。選手画像 ui/portrait.js と同じ特徴）から canvas に描いて頭に貼る。
 // 寸法はメートル。原点は足の付け根・肩など関節（view3d.js の mkFigure が組み立てる）。体の前は +x。
 import * as T from './vendor/three.min.js';
+import { EMBLEM_SHAPES, EMBLEM_MARKS } from '../data/emblem.js';
 import { faceFeatures, hairPaths, hairColor, FACE_SKIN, FACE_HAIR } from '../data/faceparts.js';
 
 const TAU = Math.PI * 2;
@@ -216,6 +217,17 @@ export function numberTex(no, shirt, patternColor = shirt) {
   g.font = 'bold 46px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = light ? '#ffffff' : '#151515'; g.strokeText(String(no), 32, 34);
   g.fillStyle = light ? '#151515' : '#ffffff'; g.fillText(String(no), 32, 34);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
+  return t;
+}
+
+// ---- 自校の校章（胸に貼る板の絵）----
+export function emblemTex(e) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'); g.scale(2, 2); g.lineJoin = 'round';
+  const shape = new Path2D(EMBLEM_SHAPES[e.shape]);
+  g.fillStyle = e.field; g.fill(shape); g.strokeStyle = e.edge; g.lineWidth = 2.4; g.stroke(shape);
+  g.fillStyle = e.mark; g.fill(new Path2D(EMBLEM_MARKS[e.sign]));
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
   return t;
 }

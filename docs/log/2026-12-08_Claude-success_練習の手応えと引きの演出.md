@@ -1,6 +1,6 @@
 # 作業メモ: 2026-12-08 Claude-success 練習の手応えと「引き」の演出（パワプロ基準レビュー 上位1・2）
 
-- 状態: 中断（PR1 は完了・本番反映 #369。PR2 は SHO の回答待ち）
+- 状態: 完了（PR1 #369・PR2。実機は未確認）
 - 担当範囲（触るフォルダ・ファイル）: `ui/successFeel.js`・`ui/successFeel.css`（新規）・`ui/successApp.js`・`ui/successCamp.js`・`ui/successReport.js`・`ui/successWeek.js`・`success.html`・`sim/test/`・`game-sw.js`
 - ブランチ: PR1 `ai/claude-success-feel`
 - 目的: PR1 表示だけ（sim の結果・保存形式は変えない）。サクセスの能力ごとの「次の 0.1 まで」のゲージ、整数の段が上がったときの大きな表示、飛躍・特性の発現の「溜め→発表」。PR2 は特性ゲージ（出来事で大きく進む・10刻み表示）
@@ -23,3 +23,15 @@
   - 今: 特性だけ練習して3つ揃うまで 2.46年。発生は確率18%・10週目は必ず・まとめて5倍 → 2.47年、無発生の最長 9週（10週目に必ず発生）
   - 保存を変えず暦の週で抽選すると、特性の練習が半分の人は無発生が最長42練習週になり、条件を満たせない
 - 結論: 条件を満たすには「特性を練習した回数」を持つ任意項目が1つ要る → SHO の承認待ち（実装は未着手）
+
+## PR2 の実装（2026-12-08・ブランチ `ai/claude-success-spark`）
+- SHO 承認: 保存の任意項目1つ（`hero.traitDrills`＝特性を練習した回数）。版は7のまま。ほかの保存形式は変えていない
+- 変えたファイル: `sim/success/{consts,rng,practice,week,camp,check}.js`、`ui/success{Text,Week,Camp,Feel,App}.js`・`successFeel.css`、`tools/successTraitPace.js`、`sim/test/{success,successCamp,successFeel,run}.js`・`successSpark.js`（新規）、`game-sw.js`、`docs/`
+- 戻し方: `SPARK` を pity=1・mult=1
+- 測定（`node tools/successTraitPace.js model <成果> --trials 20000`、`--nospark` が導入前。成果は種 100/101/203/205 の152週）:
+  - 特性だけ練習: 3つまで 2.46年→2.46年（10〜90%点 2.20〜2.73 → 2.07〜2.85）、無発生の最長 9週（10回目は必ず）
+  - 特性の練習が半分: 2.93年→2.94年、無発生の最長 9週（練習した週で数える）
+- 読み直し: 同じ保存からは同じ結果。特性・強度を変えても、その回の当たり外れは同じ（`sim/test/successSpark.js`）。旧セーブは0回・書き出し→読み込みで回数が残ることも同じ試験
+- 直した不具合（実装中に試験で検出）: 外れの週に成果0回だとゲージに0が入り、保存の検査で弾かれる → 0 は足さない
+- 画面: 844×390 でキャンプの外れの週・当たりの週・練習カードの10刻みを確認
+- 残る注意: 端末に古いアプリが残っていると、回数は数えられず従来の毎週加算で進む（保存は読める見込み。未確認）

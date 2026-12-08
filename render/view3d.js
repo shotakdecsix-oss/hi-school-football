@@ -22,7 +22,7 @@ import { createExtremeTrail } from './extremefx.js'; // エクストリーム発
 import { createBallSpin } from './ballspin.js'; // 球の回転・曲がる軌道の尾（見た目だけ。E3-c）
 import { AP, airTouch, planAir, airVals } from './airplay.js';
 import { createRestartView } from './restartview.js';
-import { HEAD_K, DIM, loft, bake, torsoGeo, pelvisGeo, thighGeo, shankGeo, bootGeo, armUpGeo, armLowGeo, headGeo, hairParts, headBits, faceTex, setExpression, numberTex, lookOf } from './looks.js';
+import { HEAD_K, DIM, loft, bake, torsoGeo, pelvisGeo, thighGeo, shankGeo, bootGeo, armUpGeo, armLowGeo, headGeo, hairParts, headBits, faceTex, setExpression, numberTex, emblemTex, lookOf } from './looks.js';
 
 const MG = 4; // ピッチの外の余白（m）
 const TAU = Math.PI * 2;
@@ -251,6 +251,10 @@ export function createView3D(canvas, opt = {}) {
       p.head.scale.setScalar(HEAD_K);
       add(p.head, headGeo(SEG), new T.MeshLambertMaterial({ map: p.faceT }));
       add(p.head, bake([...hairP, ...bits]));
+      if (p.emblem) { // 左胸の校章（自校だけ）
+        const m = add(p.chest, new T.PlaneGeometry(0.085, 0.085), new T.MeshBasicMaterial({ map: emblemTex(p.emblem), transparent: true, alphaTest: 0.2 }));
+        m.position.set(0.128 * W.t, 0.36, -0.085 * W.t); m.rotation.y = Math.PI / 2 + 0.3;
+      }
       if (L.no) {
         const m = add(p.chest, new T.PlaneGeometry(0.32, 0.32), new T.MeshBasicMaterial({ map: numberTex(L.no, kit.shirt, kit.sub), transparent: true, alphaTest: 0.2 }));
         m.position.set(-0.135 * W.t, 0.31, 0); m.rotation.y = -Math.PI / 2;
@@ -1174,6 +1178,10 @@ export function createView3D(canvas, opt = {}) {
       atkM.color.set(kits[0].shirt);
       for (let i = 0; i < 22; i++) { const p = pl[i], kit = kitAt(kits, i); if (JSON.stringify(p.kit) !== JSON.stringify(kit)) { p.kit = kit; dress(p, p.look); } }
       nmt.setColors(pl.map((_, i) => kits[i < 11 ? 0 : 1].shirt));
+    },
+    setEmblem(e) { // 自校（0〜10番）の胸の校章。null で外す。他校・審判には付けない。低画質は出さない
+      const key = JSON.stringify(e ?? null);
+      for (let i = 0; i < 11; i++) { const p = pl[i]; if (JSON.stringify(p.emblem ?? null) !== key) { p.emblem = e; dress(p, p.look); } }
     },
     setNames(list) { nmt.setNames(list); }, // 22人の {no,name}（自校11・相手11）
     setNameMode(v) { nmt.setMode(v); }, // 'near'|'all'|'own'|'none'

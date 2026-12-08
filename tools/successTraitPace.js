@@ -1,7 +1,7 @@
 // サクセスの特性の習得ペース（B41）。実エンジンで1シーズンずつ回して「週ごとの練習の成果の数」を集め、
 // その分布で「特性を3つ揃えるまでの年数」を試算する。習得の定数（GAUGE_MAX・GAUGE_PRACTICE・GAUGE_FRUIT・CAMP_TRAIT_GAUGE・LEARN_MAX）は consts.js から読む。
 //   集める: node tools/successTraitPace.js collect --from 1 --n 4 --out /tmp/fruits.json   （実試合 約3分/シーズン。種は 1〜99999 が調整、100000 以上が確認）
-//   試算:   node tools/successTraitPace.js model /tmp/fruits.json [--trials 2000] [--max 60 --practice 1 --fruit 2 --camp 3]            （定数を変えたら model だけ回し直す）
+//   試算:   node tools/successTraitPace.js model /tmp/fruits.json [--trials 2000] [--max 60 --practice 1 --fruit 2 --camp 3 --share 1 --nospark] （定数を変えたら model だけ回し直す。--share は特性を練習する週の割合、--nospark はひらめき導入前の毎週加算）
 // 前提: 毎週、特性系の場面を練習し続ける（最速）。1つ覚えたら次の特性へ。キャンプは重点=特性で、3週とも特性の場面。
 import { readFileSync, writeFileSync } from 'node:fs';
 import { newSuccess, joinClub, advanceWeek, setTraining } from '../sim/success/state.js';
@@ -9,6 +9,7 @@ import { setCampFocus, advanceCamp } from '../sim/success/camp.js';
 import * as C from '../sim/success/consts.js';
 import { SCENES } from '../sim/success/scenes.js';
 import { hash4 } from '../engine/core/rng.js';
+import { sparkHit } from '../sim/success/practice.js';
 
 const args = process.argv.slice(3), opt = (k, d) => { const i = args.indexOf(`--${k}`); return i < 0 ? d : args[i + 1]; };
 const mode = process.argv[2];
@@ -40,14 +41,26 @@ if (mode === 'collect') {
 } else if (mode === 'model') {
   const rows = JSON.parse(readFileSync(args[0], 'utf8')), pool = rows.flatMap((r) => r.weeks), trials = +opt('trials', 2000);
   const pick = (t, i) => pool[(hash4(7, t, i, 1) >>> 0) % pool.length];
+  // ひらめき（B71）: 実装の sparkHit をそのまま使う。--nospark は導入前（毎週加算）。余りは本物と同じく持ち越さない
+  const spark = !args.includes('--nospark'), share = +opt('share', 1);
   const years = [], firstWeeks = [];
+  let maxMiss = 0, drills = 0, hits = 0;
   for (let t = 0; t < trials; t++) {
-    let learned = 0, gauge = 0, week = 0, i = 0, first = null;
+    let learned = 0, gauge = 0, week = 0, i = 0, first = null, n = 0, miss = 0;
     const addWeek = (extra) => { // 1週ぶん: 練習 + 成果
-      gauge += GAUGE_PRACTICE + extra + GAUGE_FRUIT * pick(t, i++);
+      const trait = extra > 0 || (hash4(9, t, week, 2) >>> 0) % 1000 < share * 1000;
+      let add = 0;
+      if (trait) {
+        add = GAUGE_PRACTICE + extra;
+        if (spark) {
+          drills++;
+          if (sparkHit(t + 1, ++n)) { add *= C.SPARK.mult; hits++; miss = 0; }
+          else { add = 0; maxMiss = Math.max(maxMiss, ++miss); }
+        }
+      }
+      gauge = Math.min(GAUGE_MAX, gauge + add + GAUGE_FRUIT * pick(t, i++));
       week++;
-      while (gauge >= GAUGE_MAX && learned < LEARN_MAX) { learned++; gauge -= GAUGE_MAX; first ??= week; }
-      if (learned >= LEARN_MAX) gauge = 0;
+      if (gauge >= GAUGE_MAX && learned < LEARN_MAX) { learned++; gauge = 0; first ??= week; }
     };
     // 1年: キャンプ3週（特性重点） + 38節
     for (let y = 0; learned < LEARN_MAX && y < 30; y++) {
@@ -60,6 +73,7 @@ if (mode === 'collect') {
   const q = (a, p) => a[Math.floor(p * (a.length - 1))];
   console.log(`定数: ゲージ満タン ${GAUGE_MAX} / 練習 +${GAUGE_PRACTICE}/週 / 成果 +${GAUGE_FRUIT}/回 / キャンプ特性 +${CAMP_TRAIT_GAUGE}/週 / 上限 ${LEARN_MAX}`);
   console.log(`1週あたりの成果 平均 ${mean(pool).toFixed(2)}（${rows.length}シーズン ${pool.length}週）`);
+  if (spark) console.log(`ひらめき: ${(drills / hits).toFixed(2)}回に1回 / 無発生の最長 ${maxMiss}週（特性を練習した週で数える）`);
   console.log(`1つ目の習得: 平均 ${mean(firstWeeks).toFixed(1)} 週`);
   console.log(`3つ揃うまで（特性練習を続けた最速）: 平均 ${mean(years).toFixed(2)} 年 / 中央 ${q(years, 0.5).toFixed(2)} / 10%点 ${q(years, 0.1).toFixed(2)} / 90%点 ${q(years, 0.9).toFixed(2)}（1年=キャンプ${CAMP_WEEKS}週+${ROUNDS}節）`);
 } else console.log('collect か model');

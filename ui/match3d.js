@@ -76,7 +76,7 @@ function lineups(input, players, persons, events) {
 
 // frame = 試合画面が受け取った最新のコマ。trail = その手前までの途中のコマ（早送りでもなめらかに見せる）。
 // 届いたコマを、次の返事が来るまでの時間（実測の平均）をかけて順に再生する。
-export function Pitch3D({ frame, trail, events, cues, colors, venue, matchDay, matchId, players, input, persons, onReplay, onBlankTap, attack, attackArrow, hero, transient = false, defaultCam, followTarget = -1, skySeason, extreme }) {
+export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, matchDay, matchId, players, input, persons, onReplay, onBlankTap, attack, attackArrow, hero, transient = false, defaultCam, followTarget = -1, skySeason, extreme }) {
   const box = useRef(null), api = useRef(null);
   const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
   const [cam, setCam] = usePreference(defaultCam?'success.cam':'match.cam','tv',{persist:!transient,legacy:defaultCam?undefined:'fb3d:cam',valid:v=>['auto','tv','high','low','goal','diag','full','coach','player','chase'].includes(v)}), [q, setQ] = usePreference('match.q',1,{persist:!transient,legacy:'fb3d:q',parse:Number,valid:v=>Number.isInteger(v)&&v>=0&&v<=2});
@@ -137,6 +137,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, venue, matchDay, m
   useEffect(() => { api.current?.setSky(sky); }, [sky, opts]);
   useEffect(() => { api.current?.setWind(...viewWind([windX, windY])); }, [windX, windY, opts]);
   useEffect(() => { if (colors) api.current?.setKits(colors); }, [colors, opts]); // ユニフォームの色（学校ごと）
+  useEffect(() => { api.current?.setEmblem(emblem ?? null); }, [emblem?.shape, emblem?.sign, emblem?.field, emblem?.mark, opts]); // 自校の胸の校章
   useEffect(() => {
     const r = feed.current, now = performance.now();
     if (frame === r.last) return;

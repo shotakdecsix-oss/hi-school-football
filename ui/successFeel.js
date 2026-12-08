@@ -4,10 +4,11 @@ import { html, useState, useEffect } from './vendor/preact-htm.js';
 import { AB } from '../engine/abil.js';
 import { SCENES } from '../sim/success/scenes.js';
 import { GAUGE_MAX, LEARN_MAX } from '../sim/success/consts.js';
+import { sparkHit } from '../sim/success/practice.js';
 import { injured, INJURIES } from '../sim/injuries.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Portrait } from './portrait.js';
-import { ability } from './successText.js';
+import { ability, gaugeStep } from './successText.js';
 
 export const BANK_FULL = 1000000;
 const SHOWN = 5;
@@ -16,7 +17,7 @@ const nameOf = (k) => ABILITY_LABELS[KEYS[k]];
 
 // 週の前後の主人公と、週の成長（[能力, 前, 後]）から、能力ごとの進みと特性ゲージの進みを作る。
 // 週の後の能力は gains から取る（キャンプ最終週は、このあとの飛躍の抽選で能力がさらに上がるため）。
-export function weekFeel(before, after, gains, day) {
+export function weekFeel(before, after, gains, day, seed, scene) {
   const changed = new Map(gains.map(([k, , b]) => [k, b]));
   const rows = [];
   for (let k = 0; k < before.bank.length; k++) {
@@ -28,13 +29,15 @@ export function weekFeel(before, after, gains, day) {
       moved, step: Math.floor(b / 10) > Math.floor(a / 10) });
   }
   rows.sort((x, y) => (y.value - y.before) - (x.value - x.before) || y.moved - x.moved);
-  const traits = [];
-  for (const [id, n] of Object.entries(after.gauge)) {
-    const old = before.gauge[id] ?? 0;
-    if (n > old) traits.push({ id, from: old, to: n });
+  // 特性: ゲージは10刻みの表示。今週練習した特性は、進まなくても出す。ひらめきは回数から分かる
+  const drilled = (after.traitDrills ?? 0) > (before.traitDrills ?? 0), traits = [];
+  for (const id of new Set([...Object.keys(after.gauge), ...(drilled && !after.play.traits.includes(scene) ? [scene] : [])])) {
+    const old = gaugeStep(before.gauge[id] ?? 0), n = gaugeStep(after.gauge[id] ?? 0);
+    if (n > old || drilled && id === scene) traits.push({ id, from: old, to: n });
   }
+  const spark = drilled && sparkHit(seed, after.traitDrills) ? scene : null;
   const hurt = injured(after, day) ? INJURIES[after.play.cond.injury.kind].name : null;
-  return { rows, traits, hurt };
+  return { rows, traits, hurt, spark };
 }
 // 次の 0.1 までの残り（%）。表示は 1〜100
 export const remain = (frac) => Math.max(1, 100 - Math.floor(frac * 100));
@@ -45,6 +48,7 @@ const Bar = ({ from, to, label }) => html`<i class="sx-fbar" role="meter" aria-l
 export function Feel({ feel }) {
   const steps = feel.rows.filter((r) => r.step), rows = feel.rows.slice(0, SHOWN), rest = feel.rows.length - rows.length;
   return html`<div class="sx-feel">
+    ${feel.spark ? html`<p class="sx-step sx-spark"><span>ひらめき！</span> ${SCENES[feel.spark].name}の感覚を大きくつかんだ</p>` : null}
     ${steps.map((r) => html`<p class="sx-step" key=${r.k}><span>段アップ！</span> ${r.name}
       <span class=${abilityValueClass(r.before / 10)}>${ability(r.before)}</span> → <b class=${abilityValueClass(r.value / 10)}>${ability(r.value)}</b></p>`)}
     ${rows.length ? html`<ul>${rows.map((r) => html`<li key=${r.k} class=${r.value > r.before ? 'up' : ''}>

@@ -17,7 +17,8 @@ import { pack, unpack, serialize, deserialize, SuccessVersionError } from '../su
 import { createSuccessStore, DB_NAME } from '../success/store.js';
 import { exportSuccess, exportName, readSuccessFile, summarize } from '../success/file.js';
 import { P } from '../success/rng.js';
-import { THRESH, REQUESTS, TIER, SQUAD_COUNT, GAUGE_MAX, VERSION } from '../success/consts.js';
+import { THRESH, REQUESTS, TIER, SQUAD_COUNT, GAUGE_MAX, SPARK, VERSION } from '../success/consts.js';
+import { sparkHit } from '../success/practice.js';
 import { PURPOSE } from '../rng.js';
 import { createStore } from '../store.js';
 import { newGame } from '../state.js';
@@ -345,15 +346,18 @@ await test('場面メニュー17種と練習の指定・同じ状態は同じ練
   const prepared = prepareMatch(set);
   assert.throws(() => advanceWeek(setTraining(s, { scene: 'one_touch' }), { season: 1, round: 0, plan: prepared.plan, replay: { input: prepared.input } }), /練習/);
 });
-await test('意識と習得: 5週残る・ゲージ+1・満タンで習得・最大3・特性は4つまで', () => {
+// 次の特性の練習がひらめくように回数を合わせた写し（B71）
+const sparkNext = (s) => { const t = structuredClone(s); let n = t.hero.traitDrills ?? 0; while (!sparkHit(t.seed, n + 1)) n++; t.hero.traitDrills = n; return t; };
+await test('意識と習得: 5週残る・練習を数える・ひらめきで満タンなら習得・最大3・特性は4つまで', () => {
   let s = healthyRun('cut_in', 1);
-  assert.deepEqual([s.hero.focus, s.hero.gauge.cut_in], [{ scene: 'cut_in', weeks: 4 }, 1]);
+  const first = sparkHit(s.seed, 1) ? SPARK.mult : undefined;
+  assert.deepEqual([s.hero.focus, s.hero.traitDrills, s.hero.gauge.cut_in], [{ scene: 'cut_in', weeks: 4 }, 1, first]);
   // 離脱中は練習できず、意識は残り週だけ減って消える。ゲージは増えない
   let hurt = structuredClone(s);
   hurt.hero.play.cond.injury = { kind: 'strain', until: 999 };
   for (let i = 0; i < 4; i++) hurt = quick(hurt);
-  assert.deepEqual([hurt.hero.focus, hurt.hero.gauge.cut_in], [null, 1]);
-  s = structuredClone(healthyRun('cut_in', 1)); // 満タンの1つ手前から練習1週（+1）で習得（満タンが大きいので、週を重ねず設定する）
+  assert.deepEqual([hurt.hero.focus, hurt.hero.traitDrills, hurt.hero.gauge.cut_in], [null, 1, first]);
+  s = sparkNext(healthyRun('cut_in', 1)); // 満タンの1つ手前から、ひらめく練習1週で習得（満タンが大きいので、週を重ねず設定する）
   s.hero.gauge.cut_in = GAUGE_MAX - 1;
   assert.ok(!practiced(s).hero.play.cond.injury);
   s = quick(s);
@@ -363,11 +367,12 @@ await test('意識と習得: 5週残る・ゲージ+1・満タンで習得・最
   full.hero.play.traits = ['cut_in', 'one_touch', 'long_shot'];
   const next = quick(setTraining(full, { scene: 'clutch' }));
   assert.equal(next.hero.gauge.clutch, undefined);
+  assert.equal(next.hero.traitDrills, full.hero.traitDrills); // 覚えられないときは数えない
   assert.equal(matchTraits(next.hero).length, 4);
   assert.deepEqual(deserialize(serialize(next)), next);
   // 指示系は習得しない
   const instr = healthyRun('instr_shoot', 10);
-  assert.deepEqual([instr.hero.play.traits, instr.hero.gauge], [[], {}]);
+  assert.deepEqual([instr.hero.play.traits, instr.hero.gauge, instr.hero.traitDrills], [[], {}, undefined]);
 });
 await test('試合の入力: 意識の特性・個人指示の初期値・試合前の変更', () => {
   const heroOf = (p) => [...p.input.teams[0].players, ...p.input.teams[0].bench].find((x) => x.id === HERO_ID);
@@ -466,8 +471,7 @@ await test('採点と評価: 範囲・刻み・上下の向き・下限', () => 
   assert.equal(evaluate(100, 30, { requestOk: true, seasonOk: true, rating: 9, fruits: 3 }).after, 86);
 });
 await test('試合後: ゲージ+2は週の更新の前・出場なしは立場の初期値へ戻るだけ・レポートと総括・保存', () => {
-  let s = healthyRun('cut_in', 1);
-  s = structuredClone(s);
+  const s = sparkNext(healthyRun('cut_in', 1));
   s.hero.gauge = { cut_in: GAUGE_MAX - 3 };
   const p = prepareMatch(s), role = ROLES[s.club.role].eval;
   assert.equal(p.request.match, matchRequest(s));
@@ -477,7 +481,7 @@ await test('試合後: ゲージ+2は週の更新の前・出場なしは立場�
     replay: { engine: ENGINE_VERSION, check: 'quick', input: p.input, events: [] } });
   const judge = { match: { id: p.request.match, met: true }, season: { id: p.request.season, met: false }, fruits: [500], rating: 7 };
   const { state: next, report } = advanceWeek(s, result(90, judge));
-  assert.deepEqual(report.learned, ['cut_in']); // 満タン-3 + 練習1 + 成果2 = 満タン
+  assert.deepEqual(report.learned, ['cut_in']); // 満タン-3 + ひらめいた練習 + 成果2 で満タン
   assert.equal(next.hero.eval, s.hero.eval + 14 + evalReturn(s.hero.eval + 14, role));
   assert.deepEqual([report.rating, report.fruits, report.request.met], [7, [500], true]);
   assert.ok(report.rank >= 1 && report.rank <= 20 && report.gains.length >= 0);

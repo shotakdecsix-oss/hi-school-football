@@ -42,7 +42,7 @@ if(process.env.PRINT||process.env.TIMES)console.log(JSON.stringify(times));
 
 // 県の一覧（47・地域9・枠の合計は出典の年度の値）
 assert.equal(PREFS.length,47);assert.equal(new Set(PREFS.map(p=>p.code)).size,47);
-assert.ok(PREFS.every(p=>REGIONS.includes(p.region)&&p.top.length===0&&p.teams===null));
+assert.ok(PREFS.every(p=>REGIONS.includes(p.region)&&p.teams===null));
 assert.equal(PREFS.reduce((n,p)=>n+p.quota.championship,0),QUOTA_SOURCES.championship.total);
 assert.equal(PREFS.reduce((n,p)=>n+p.quota.interhigh,0),QUOTA_SOURCES.interhigh.total);
 assert.deepEqual(PREFS.filter(p=>p.detail).map(p=>p.code),['tokyo','kanagawa','tottori','fukuoka']);

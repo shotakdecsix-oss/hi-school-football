@@ -92,6 +92,7 @@ function App() {
   const [talkOut, setTalkOut] = useState(null); // 面談に答えた直後の結果（{ offer, result }）。閉じるまで表示する
   const [campOut, setCampOut] = useState(null), [prepared, setPrepared] = useState(null), [mode, setMode] = useState('watch'), [report, setReport] = useState(null), [main, setMain] = useState(null), [cup, setCup] = useState(null), [weekInstr, setWeekInstr] = useState(undefined), [ntRes, setNtRes] = useState([]); // ntRes: 代表の窓の週に済ませた代表の試合の結果（順に）。 // main: サブ組の試合の前に済ませた本戦。cup: 本戦の前に済ませたカップ戦（週の3日目）戦（週の更新はサブ組の試合のあと）
   const current = useRef(null);
+  const seasonLevels = useRef([]); // 総括に出す、今回のプレイ中のレベルアップ。保存しない
   const [AlumniPick, setAlumniPick] = useState(null); // 高校側のコードは、この画面を開くときだけ読み込む
   useEffect(() => {
     if (screen !== 'alumni' || AlumniPick) return;
@@ -112,16 +113,17 @@ function App() {
   }
   const home = (s) => (s.phase === 'offer' ? 'offers' : s.phase === 'seasonEnd' ? 'summary' : s.phase === 'offseason' ? 'offseason' : s.phase === 'camp' ? 'camp' : s.phase === 'retired' ? 'career' : 'week');
   const guard = (fn) => (...args) => { try { return fn(...args); } catch (e) { setError(e.message); } };
-  const resume = (s) => { current.current = s; setNtRes([]); setTalkOut(null); setState(s); setPrepared(null); setMain(null); setReport(null); setScreen(home(s)); };
+  const resume = (s) => { current.current = s; seasonLevels.current = []; setNtRes([]); setTalkOut(null); setState(s); setPrepared(null); setMain(null); setReport(null); setScreen(home(s)); };
   const start = guard((options) => {
     const seed = crypto.getRandomValues(new Uint32Array(1))[0];
     const s = newSuccess(seed, options);
+    seasonLevels.current = [];
     setScreen('offers'); commit(s);
   });
-  const startAlumnus = guard((s) => { setNtRes([]); setTalkOut(null); setScreen('offers'); commit(s); });
+  const startAlumnus = guard((s) => { seasonLevels.current = []; setNtRes([]); setTalkOut(null); setScreen('offers'); commit(s); });
   const join = guard((id) => { const s = joinClub(state, id); setScreen('camp'); commit(s); });
   // 年度更新（シーズン総括のあと）→ オフ（または引退）。オフを読み終えたら開幕、解雇なら入団オファー
-  const year = guard(() => { const s = advanceYear(current.current); setScreen(home(s)); commit(s); });
+  const year = guard(() => { const s = advanceYear(current.current); seasonLevels.current = []; setScreen(home(s)); commit(s); });
   const ntCupGo = guard((base = state) => { setPrepared(prepareNtCupMatch(base)); setScreen('ntcPre'); });
   const ntCupRest = guard(() => commit(ntCupSkip(state)));
   const next = guard(() => { const s = state.report.dismissed ? beginOffers(state) : startCamp(state); setScreen(home(s)); commit(s); });
@@ -138,7 +140,9 @@ function App() {
   // 週を終える。最終週は練習試合（組めるとき）を見てから。style を渡すと、今週はスタイル調整（練習なし）
   const campDone = (before, result) => {
     const out = advanceCamp(before, result);
-    setCampOut({ ...out, number: before.camp.week + 1, feel: weekFeel(before.hero, out.state.hero, out.week.gains, out.state.clock.day, before.seed, before.plan?.scene) }); setScreen('campReport'); setPrepared(null); commit(out.state);
+    const number = before.camp.week + 1;
+    seasonLevels.current.push(...out.week.leveled.map((entry) => ({ ...entry, when: `キャンプ第${number}週` })));
+    setCampOut({ ...out, number, feel: weekFeel(before.hero, out.state.hero, out.week.gains, out.state.clock.day, before.seed, before.plan?.scene) }); setScreen('campReport'); setPrepared(null); commit(out.state);
   };
   const campWeek = guard((plan, style) => {
     const s = style ? startStyleWeek(state, style) : setTraining(state, plan), p = prepareCampMatch(s);
@@ -165,6 +169,7 @@ function App() {
     const before = current.current, out = advanceWeek(before, mainResult, subResult, cup?.result, ntResults);
     // 決定機は試合の記録から数える（保存はしない。簡易モデルの週は記録なし）
     const chances = mainResult.simple ? null : matchChances(mainResult.replay?.events, mainResult.replay?.engine)?.line ?? null;
+    seasonLevels.current.push(...out.report.leveled.map((entry) => ({ ...entry, when: `第${before.round + 1}節` })));
     setReport({ ...out.report, feel: weekFeel(before.hero, out.state.hero, out.report.gains, out.state.clock.day, before.seed, before.plan?.scene), round: before.round, own: out.own, hero: mainResult.hero, opponent: mainPrepared.opponent, simple: !!mainResult.simple, sub: out.sub, chances, cup: out.cup && { ...out.cup, opponent: cup.prepared.opponent } });
     setScreen('report'); setPrepared(null); setMain(null); setCup(null); commit(out.state);
   };
@@ -231,7 +236,7 @@ function App() {
       screen === 'campReport' ? html`<${CampReport} state=${state} out=${campOut} onNext=${() => setScreen(home(state))}/>` :
       screen === 'offseason' ? html`<${Offseason} state=${state} onNext=${next} onAnswer=${answer} onNtCup=${() => ntCupGo()} onNtSkip=${ntCupRest}/>` :
       screen === 'career' ? html`<${Career} state=${state} onTitle=${() => { setScreen('title'); store.latest().then(setLatest).catch(() => setLatest(null)); }}/>` :
-      html`<${Summary} state=${state} onYear=${year}/>`}
+      html`<${Summary} state=${state} leveled=${seasonLevels.current} onYear=${year}/>`}
     ${debug && ['title', 'week', 'camp', 'offseason', 'summary'].includes(screen) ? html`<${DebugNt} state=${screen === 'title' ? null : state} ...${debug}/>` : null}
     ${saves ? html`<${Saves} state=${screen === 'title' ? null : state} onChanged=${changed} onClose=${() => setSaves(false)} onLoad=${async (s) => { setSaves(false); resume(s); await commit(s); }}/>` : null}
   </main>`;

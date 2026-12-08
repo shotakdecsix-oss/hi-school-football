@@ -91,15 +91,21 @@ function NtRecord({ hero }) {
     <table class="sx-table"><tr><th>季</th><th>代表</th><th>相手</th><th>結果</th><th>分</th><th>得点</th><th>採点</th></tr>
       ${nt.log.slice().reverse().map((e) => html`<tr><td>${e.season}</td><td>${NT_TEAMS[e.team].name}</td><td>${e.opp}</td><td>${e.score[0]} - ${e.score[1]}</td><td>${e.min}</td><td>${e.goals}</td><td>${e.rating?.toFixed(1) ?? '−'}</td></tr>`)}</table>`;
 }
+function TraitLevel({ hero, id }) {
+  const lv = traitLevel(hero, id), max = LV_GAUGE[lv - 1], name = traitName(id, lv);
+  return html`<details class=${lv === LV_MAX ? 'sx-trait-level gold' : 'sx-trait-level'}>
+    <summary><strong>${name}</strong> <span aria-hidden="true" class="sx-trait-stars">${'★'.repeat(lv)}</span> <small>Lv${lv}</small></summary>
+    <p>${lv > 1 ? `試合全体の加点：${levelEffect(id, lv)}（能力は20まで）` : `Lv1の加点はありません。Lv2で ${levelEffect(id, 2)}。`}</p>
+    ${id === 'long_throw' && lv > 1 ? html`<p class="muted">ロングスローの飛距離は36mです。</p>` : null}
+  </details>
+  ${max ? html`<${Meter} label=${`${name}の進み`} value=${hero.lvGauge?.[id] ?? 0} max=${max} text=${levelText(hero, id)}/>` : null}`;
+}
 export function Player({ state }) {
   const hero = state.hero, important = new Set(roleAbilityKeys(hero.play.mainPosition));
   const apps = state.matches.filter((m) => m.hero.min > 0);
   return html`<section class="card"><div class="sx-hero"><${Portrait} player=${hero}/><div><h2>${hero.name.join(' ')}</h2><p>${POSITION_NAMES[hero.play.mainPosition]} ・ 総合 <span class=${abilityValueClass(overall(hero) / 10)}>${ability(overall(hero))}</span></p></div></div>
-    <p class=${traitFull(hero) ? 'sx-warn' : ''}>${traitCount(hero)}：${traitList(hero)}</p>
-    ${hero.play.traits.length ? html`<p class="muted">習得済みの場面を練習すると、レベルが上がります（最大Lv${LV_MAX}）。</p>` : null}
-    ${hero.play.traits.map((id) => { const lv = traitLevel(hero, id), max = LV_GAUGE[lv - 1] ?? 1;
-      return html`<div key=${id}><${Meter} label=${traitName(id, lv)} value=${lv >= LV_MAX ? max : hero.lvGauge?.[id] ?? 0} max=${max} text=${levelText(hero, id)}/>
-        <p class="muted">${lv > 1 ? `試合の効き：${levelEffect(id, lv)}` : `Lv2で ${levelEffect(id, 2)}`}</p></div>`; })}
+    <p class=${traitFull(hero) ? 'sx-warn' : ''}>${traitCount(hero)}${hero.play.traits.length ? '' : '：なし'}</p>
+    ${hero.play.traits.map((id) => html`<${TraitLevel} key=${id} hero=${hero} id=${id}/>`)}
     ${traitFull(hero) ? null : Object.entries(hero.gauge).map(([id, n]) => html`<${Meter} key=${id} label=${SCENES[id].name} value=${n} max=${GAUGE_MAX} text=${`${gaugeText(n)}/${GAUGE_MAX}`}/>`)}
     <dl class="sx-abil">${Object.entries(AB).filter(([k]) => !k.startsWith('GK') && ABILITY_LABELS[k]).map(([k, i]) => html`<div key=${k} class=${`sx-prog${important.has(k) ? ' key' : ''}`} style=${`--p:${Math.floor(hero.bank[i] / 10000)}%`} title=${`次の0.1まで あと${remain(hero.bank[i] / BANK_FULL)}%`}><dt>${ABILITY_LABELS[k]}</dt><dd class=${abilityValueClass(hero.play.ab[i] / 10)}>${ability(hero.play.ab[i])}</dd></div>`)}</dl>
     <p class="muted">下の線は、次の0.1までの貯まりです。</p>

@@ -9,8 +9,8 @@ import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Meter, Menu, Player, HeroFace } from './successWeek.js';
 import { SuccessHeading, SuccessIcon } from './successIcons.js';
 import { TeamInfo } from './successTeam.js';
-import { Feel, Reveal, breakCard, traitCards } from './successFeel.js';
-import { FORM_NAMES, STYLE_TEXT, ability, signed, traitCount, traitFull, traitList, traitName, levelEffect } from './successText.js';
+import { Feel, Reveal, breakCard, traitCards, levelCards, LevelUps } from './successFeel.js';
+import { FORM_NAMES, STYLE_TEXT, ability, signed, traitCount, traitFull, traitList } from './successText.js';
 import { injured, INJURIES } from '../sim/injuries.js';
 
 const FOCUS = {
@@ -57,7 +57,7 @@ export function Camp({ state, onFocus, onWeek }) {
 
 // 週のあと: 手応え（ゲージ）と習得。最終週は飛躍の結果。特性の発現と飛躍は、先に発表の画面で見せる
 export function CampReport({ state, out, onNext }) {
-  const cards = [...traitCards(out.week.learned, state.hero.play.traits.length), ...(out.camp ? [breakCard(out.camp)] : [])];
+  const cards = [...traitCards(out.week.learned, state.hero.play.traits.length), ...levelCards(out.week.leveled), ...(out.camp ? [breakCard(out.camp)] : [])];
   return html`<${Reveal} key=${out.number} cards=${cards} hero=${state.hero}><${CampResult} out=${out} onNext=${onNext}/><//>`;
 }
 function CampResult({ out, onNext }) {
@@ -69,7 +69,7 @@ function CampResult({ out, onNext }) {
       <p>出場 ${Math.round(match.hero.min)}分${match.report.rating !== null ? html` ・ 採点 <strong>${match.report.rating.toFixed(1)}</strong>` : ''} ・ 監督の評価 ${match.report.eval.before} → <b>${match.report.eval.after}</b>${match.report.eval.gain ? ` （${signed(match.report.eval.gain)}）` : '（変化なし）'}</p>` : null}
     <h3>今週の手応え</h3><${Feel} feel=${out.feel}/>
     ${week.learned.length ? html`<p><strong>新しい特性を習得：</strong>${week.learned.map((id) => SCENES[id].name).join('・')}</p>` : null}
-    ${week.leveled.map(({ id, lv }) => html`<p class="sx-learned" key=${id}>特性がレベルアップ！ ${traitName(id, lv)}（${levelEffect(id, lv)}）</p>`)}
+    <${LevelUps} leveled=${week.leveled}/>
     ${camp ? html`<h3>飛躍の抽選</h3>
       ${camp.success ? html`<p class="sx-hit"><strong>大きく伸びました。</strong>総合力 ${ability(camp.ovr[0])} → <b>${ability(camp.ovr[1])}</b></p>` :
         html`<p>今回は飛躍に届きませんでした。手応えはあります${camp.gains.length ? '（重点の能力が少し伸びました）' : ''}。</p>`}

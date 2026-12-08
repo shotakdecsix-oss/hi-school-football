@@ -230,6 +230,7 @@ await import('./matchStory.js');
 await import('./session.js');
 await import('./prefParity.js');
 await import('./prefFukuoka.js');
+await import('./prefTokyoTottori.js');
 await import('./cold.js');
 await import('./talk.js');
 await import('./talkView.js');

@@ -1,5 +1,6 @@
 // チーム情報の画面（B60）: 監督のスタイルと好み・チームの戦力・他の選手。読むだけで、状態は変えない。
 // キャンプ（successCamp.js）と週の画面（successWeek.js）のタブから開く。
+import { ClubMark } from './clubMark.js';
 import { html } from './vendor/preact-htm.js';
 import { STYLE_WEIGHT, STYLE_FIT, ROLES } from '../sim/success/consts.js';
 import { SCENES } from '../sim/success/scenes.js';
@@ -24,7 +25,7 @@ export function TeamInfo({ state }) {
   const players = squad(state).sort((a, b) => order(a) - order(b) || overall(b) - overall(a));
   return html`<div class="sx-body sx-two sx-team"><div>
       <section class="card">
-        <header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name="team"/></span><h2>${club.name}</h2></header>
+        <header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name="team"/></span><h2><${ClubMark} name=${club.name}/>${club.name}</h2></header>
         <p>${LEVEL_NAMES[club.level]} ・ あなたの立場：${ROLES[club.role].name}</p>
         <dl class="sx-team-metrics">
           <div><dt>チームの強さ</dt><dd><b>${ability(strengths[own])}</b><small>（先発11人の総合力の平均）</small></dd></div>

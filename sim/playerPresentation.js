@@ -1,23 +1,19 @@
 import {calendar,dayFromDate,daysInMonth} from './clock.js';
 import {AB} from '../engine/abil.js';
 import {primaryPosition,roleScore,isActivePlayer} from './players.js';
-import {nicknameOf} from './playerTypes.js';
+import {nicknameOf,familyOf} from './playerTypes.js';
+import {SUCCESS_FAMILIES} from './successFamilies.js';
 // 上から時計回り。集計用の表示で、保存能力や試合入力は変更しない。
 export const FIELD_AXES=[['攻撃',['SHT','OFF','CRS','SET']],['視野・判断',['VIS','DEC','ANT']],['スピード',['SPD','ACC','AGI']],['身体',['STM','STR','BAL','WRK']],['守備',['TCK','MRK','POS']],['精神',['CMP','CON','AGG','LDR']],['空中戦',['HED','JMP']],['技術',['PAS','LNG','TRP','DRI']]];
 export const GK_AXES=[['反応',['GKR']],['判断',['DEC','ANT','VIS']],['俊敏',['SPD','ACC','AGI']],['体力',['STM','STR','BAL']],['1対1',['GK1']],['高い球',['GKH','JMP']],['捕球',['GKC']],['配球',['GKD','PAS','LNG']]];
 export const abilityValues=(player,gk=primaryPosition(player)==='GK')=>(gk?GK_AXES:FIELD_AXES).map(([label,keys])=>({label,value:keys.reduce((n,k)=>n+player.play.ab[AB[k]],0)/keys.length/10}));
-export const PLAYER_TYPE_THRESHOLD=1.0;
-const typeGroups=[['スピード系',['SPD','ACC','AGI']],['パワー系',['STR','BAL','JMP','HED']],['スタミナ系',['STM','WRK','AGG']],['テクニック系',['DRI','TRP','PAS','LNG']],['頭脳系',['DEC','VIS','ANT','POS']]];
-// 高校の画面かどうかの印。高校は二つ名（sim/playerTypes.js）、印の無い画面（サクセス）は従来の呼び名。
+// 高校の画面かどうかの印。高校は二つ名（特別タイプを優先）、印の無い画面（サクセス）は系統だけ。
 export const playerTypeReference=state=>state?.ownSchool?'hs':null;
 
 export function playerType(player, reference) {
-  if(reference)return `${nicknameOf(player)} ${primaryPosition(player)}`;
-  const mean=keys=>keys.reduce((sum,key)=>sum+player.play.ab[AB[key]],0)/keys.length/10;
-  const scores=typeGroups.map(([label,keys])=>({label,value:mean(keys)})).sort((a,b)=>b.value-a.value);
-  const strength=scores[0].value-scores[1].value>=PLAYER_TYPE_THRESHOLD?scores[0].label:'バランス型';
-  const direction=mean(['SHT','DRI','OFF','CRS'])-mean(['TCK','MRK','POS','ANT']);
-  return `${direction>=PLAYER_TYPE_THRESHOLD?'攻撃的':direction<=-PLAYER_TYPE_THRESHOLD?'守備的':''}${strength} ${primaryPosition(player)}`;
+  // サクセス: 主人公は高校と同じ作り方（development あり）なので高校の基準、クラブの選手は専用の基準。
+  const name=reference?nicknameOf(player):familyOf(player,player.play.development?undefined:SUCCESS_FAMILIES);
+  return `${name} ${primaryPosition(player)}`;
 }
 export function annualGrowth(state) {
   const {year,month,date}=calendar(state.clock.day);

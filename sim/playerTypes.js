@@ -7,7 +7,7 @@ const GROUP = { FW: 'FW', AM: 'AMW', LW: 'AMW', RW: 'AMW', DM: 'VO', CM: 'VO', L
 const FIELD_KEYS = Object.keys(AB).slice(0, AB.GKR), ALL_KEYS = Object.keys(AB);
 export const TRAIT_BONUS = 0.8;
 // 本人の全能力の平均（表示の尺度 1〜20）ごとの、系統の差の平均と標準偏差。間は直線で補う。
-const KNOTS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+const KNOT_FROM = 2; // 表の先頭の平均。以降は1刻み（高校の表は 2〜11）
 // [名前, 能力, 加点する特性, 平均, 標準偏差]
 export const FAMILIES = {
  FW: [
@@ -85,13 +85,14 @@ export const FAMILIES = {
 };
 const mean = (p, keys) => keys.reduce((sum, k) => sum + p.play.ab[AB[k]], 0) / keys.length / 10;
 const at = (row, x) => {
-  const c = Math.max(KNOTS[0], Math.min(KNOTS.at(-1), x)), i = Math.min(KNOTS.length - 2, Math.floor(c - KNOTS[0])), w = c - KNOTS[i];
+  const c = Math.max(KNOT_FROM, Math.min(KNOT_FROM + row.length - 1, x)), i = Math.min(row.length - 2, Math.floor(c - KNOT_FROM)), w = c - KNOT_FROM - i;
   return row[i] + (row[i + 1] - row[i]) * w;
 };
-export function familyOf(player) {
+// table を渡すと、系統の名前・能力・特性はそのままで基準値だけを差し替える（サクセスのクラブの選手）。
+export function familyOf(player, table = FAMILIES) {
   const group = GROUP[primaryPosition(player)], all = mean(player, group === 'GK' ? ALL_KEYS : FIELD_KEYS), traits = player.play.traits || [];
   let best = null, top = -Infinity;
-  for (const [name, keys, bonus, mu, sd] of FAMILIES[group]) {
+  for (const [name, keys, bonus, mu, sd] of table[group]) {
     const score = (mean(player, keys.split(' ')) - all - at(mu, all)) / at(sd, all) + (bonus.split(' ').some((t) => traits.includes(t)) ? TRAIT_BONUS : 0);
     if (score > top) { top = score; best = name; }
   }

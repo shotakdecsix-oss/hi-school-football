@@ -3,12 +3,12 @@
 import { html, useState, useEffect } from './vendor/preact-htm.js';
 import { AB } from '../engine/abil.js';
 import { SCENES } from '../sim/success/scenes.js';
-import { GAUGE_MAX, LEARN_MAX, LV_GAUGE } from '../sim/success/consts.js';
+import { GAUGE_MAX, LEARN_MAX, LV_GAUGE, LV_MAX } from '../sim/success/consts.js';
 import { sparkHit, traitLevel } from '../sim/success/practice.js';
 import { injured, INJURIES } from '../sim/injuries.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Portrait } from './portrait.js';
-import { ability, gaugeText } from './successText.js';
+import { ability, gaugeText, traitName, levelEffect } from './successText.js';
 
 export const BANK_FULL = 1000000;
 const SHOWN = 5;
@@ -99,6 +99,12 @@ export function Reveal({ cards, hero, children, skipLabel }) {
 // 特性の発現のカード。count は習得後の数
 export const traitCards = (learned, count) => learned.map((id, i) => ({ tone: 'trait', title: '特性の発現', lead: '体が、何かをつかみかけている…',
   head: SCENES[id].name, body: html`<p>特性を習得しました（${count - learned.length + i + 1}/${LEARN_MAX}）</p>` }));
+export const levelCards = (leveled = []) => leveled.map(({ id, lv }) => ({
+  tone: lv === LV_MAX ? 'gold' : 'trait', title: '特性のレベルアップ', lead: '積み重ねた練習が実を結ぶ…',
+  head: traitName(id, lv), body: html`<p>Lv${lv - 1} → Lv${lv}</p><p>試合の加点：${levelEffect(id, lv)}</p>`,
+}));
+export const LevelUps = ({ leveled = [] }) => leveled.map(({ id, lv }) => html`
+  <p class="sx-learned" key=${id}>特性がレベルアップ！ ${traitName(id, lv)} Lv${lv}（${levelEffect(id, lv)}）</p>`);
 // キャンプ最終日の飛躍の抽選のカード。見込みは％を出さない（B59）
 export function breakCard(camp) {
   const top = [...camp.gains].sort((a, b) => (b[2] - b[1]) - (a[2] - a[1])).slice(0, 3);

@@ -6,9 +6,9 @@ import { AB } from '../engine/abil.js';
 import { CUPS, CUP_STAGES, NT_TEAMS } from '../sim/success/consts.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Meter, Table } from './successWeek.js';
-import { Feel, Reveal, traitCards } from './successFeel.js';
+import { Feel, Reveal, traitCards, levelCards, LevelUps } from './successFeel.js';
 import { SuccessHeading, SuccessIcon } from './successIcons.js';
-import { STATUS_NAMES, REQUEST_TEXT, PART_NAMES, ability, signed, traitName, levelEffect } from './successText.js';
+import { STATUS_NAMES, REQUEST_TEXT, PART_NAMES, ability, signed, traitName } from './successText.js';
 
 const abilityName = (k) => ABILITY_LABELS[Object.keys(AB).find((key) => AB[key] === k)];
 const Request = ({ title, r }) => (r ? html`<p class=${r.met ? 'sx-met' : 'sx-miss'}><span class="eyebrow">${title}</span><strong>${r.met ? '達成' : '未達'}：${SCENES[r.id].name}</strong><small>${REQUEST_TEXT[r.id]}</small></p>` : null);
@@ -37,9 +37,9 @@ function NtReport({ nt }) {
     ${nt.games.map((g, i) => html`<p key=${i}>${g.score[0] > g.score[1] ? '勝ち' : g.score[0] < g.score[1] ? '負け' : '引き分け'} ${g.score[0]} - ${g.score[1]} vs ${g.opp} ・ ${g.min > 0 ? `出場 ${g.min}分 ・ 得点 ${g.goals} ・ 採点 ${g.rating.toFixed(1)}` : '出場なし'}</p>`)}
     <p class="muted">簡易の結果です（遊べる代表の試合は今後）。</p></div>`;
 }
-// 週を終えた直後（report.feel がある）に特性が発現したら、先に発表する。「前節のレポート」では出さない
+// 週を終えた直後（report.feel がある）は特性の習得とレベルアップを先に発表する
 export function Report({ state, report, onNext }) {
-  const cards = report.feel ? traitCards(report.learned, state.hero.play.traits.length) : [];
+  const cards = report.feel ? [...traitCards(report.learned, state.hero.play.traits.length), ...levelCards(report.leveled)] : [];
   return html`<${Reveal} cards=${cards} hero=${state.hero}><${ReportBody} state=${state} report=${report} onNext=${onNext}/><//>`;
 }
 function ReportBody({ state, report, onNext }) {
@@ -62,14 +62,14 @@ function ReportBody({ state, report, onNext }) {
       <h3 class="sx-icon-title"><${SuccessIcon} name="trait"/>${report.feel ? '今週の手応え' : '成長'}</h3>
       ${report.feel ? html`<${Feel} feel=${report.feel}/>` : report.gains.length ? html`<ul class="sx-parts">${report.gains.map(([k, a, b]) => html`<li>${abilityName(k)} <span class=${abilityValueClass(a / 10)}>${ability(a)}</span> → <b class=${abilityValueClass(b / 10)}>${ability(b)}</b></li>`)}</ul>` : html`<p class="muted">0.1に届いた能力はありません（途中の貯まりは「選手」タブで見られます）。</p>`}
       ${report.learned.map((id) => html`<p class="sx-learned">特性「${SCENES[id].name}」を習得！</p>`)}
-      ${(report.leveled ?? []).map(({ id, lv }) => html`<p class="sx-learned" key=${id}>特性がレベルアップ！ ${traitName(id, lv)}（${levelEffect(id, lv)}）</p>`)}
+      <${LevelUps} leveled=${report.leveled}/>
       ${report.nt ? html`<${NtReport} nt=${report.nt}/>` : null}
       ${report.cup ? html`<${CupReport} cup=${report.cup}/>` : null}
       ${report.sub ? html`<${SubReport} sub=${report.sub}/>` : null}
       <p>順位 ${report.rank}位</p>
       <div class="sx-next"><button class="primary" onClick=${onNext}>${state.phase === 'seasonEnd' ? 'シーズン総括へ' : '次の週へ'}</button></div></section></div>`;
 }
-export function Summary({ state, onYear }) {
+export function Summary({ state, leveled = [], onYear }) {
   const s = seasonSummary(state), points = s.eval.rounds, req = s.request;
   const line = [[0, s.eval.start], ...points.map(([r, v]) => [r + 1, v])].map(([r, v]) => `${(r / 38 * 300).toFixed(1)},${(100 - v).toFixed(1)}`).join(' ');
   return html`<div class="sx-body sx-two sx-result"><section class="card"><${SuccessHeading} icon="cups" label="シーズン総括">${state.club.name} ${s.table.rank}位<//>
@@ -84,6 +84,8 @@ export function Summary({ state, onYear }) {
       <p>試合の要求 ${req.match.met}/${req.match.judged} ・ 練習の成果 ${s.fruits}回</p>
       <h3>監督の評価 ${s.eval.start} → ${s.eval.now}</h3><svg class="sx-chart" viewBox="0 0 300 100" role="img" aria-label="評価の推移" preserveAspectRatio="none"><polyline points=${line}/></svg>
       <h3>習得した特性</h3><p>${s.learned.map(([r, id]) => `${SCENES[id].name}（第${r + 1}節）`).join('・') || 'なし'}</p>
+      ${leveled.length ? html`<h3>レベルが上がった特性（今回のプレイ分）</h3>
+        <ul class="sx-parts">${leveled.map(({ id, lv, when }) => html`<li key=${`${id}-${lv}`}>${traitName(id, lv)} Lv${lv}（${when}）</li>`)}</ul>` : null}
       <p class="muted">年度更新で、昇降格・加齢・契約・チームの入れ替えが一度に進みます。</p><div class="sx-next"><button class="primary" onClick=${onYear}>年度更新へ</button></div></section>
     <${Table} state=${state}/></div>`;
 }

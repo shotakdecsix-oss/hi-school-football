@@ -1,0 +1,46 @@
+// 保存形式 hsf-pro 版1。版が違うセーブは、読まない・書き換えない・自動で消さない。ファイルは .json.gz。
+import { FORMAT, VERSION, ROUNDS, SQUAD_SIZE } from './consts.js';
+import { setupProblem } from './state.js';
+import { NAB } from '../../engine/abil.js';
+
+export class ProVersionError extends Error {
+  constructor(schema) {
+    super(schema > VERSION ? '新しい版のセーブです。アプリを更新してください' : `この版のセーブは使えません（版 ${schema}）`);
+    this.name = 'ProVersionError'; this.schema = schema; this.newer = schema > VERSION;
+  }
+}
+const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+export function assertPro(s) {
+  const bad = (what) => { throw new Error(`プロモードのセーブが壊れています（${what}）`); };
+  if (s?.format !== FORMAT || s.version !== VERSION) bad('形式');
+  if (!int(s.seed, 0, 0xffffffff) || !s.club?.name || !int(s.club.level, 1, 3)) bad('クラブ');
+  if (!Array.isArray(s.players) || s.players.length !== SQUAD_SIZE || new Set(s.players.map((p) => p.id)).size !== SQUAD_SIZE) bad('名簿');
+  for (const p of s.players) if (!p.id.startsWith('pro:') || p.play?.ab?.length !== NAB || !p.play.ab.every(Number.isFinite) || !int(p.play.no, 1, 99)) bad('選手');
+  if (setupProblem(s)) bad('先発');
+  if (!int(s.round, 0, ROUNDS) || s.phase !== (s.round === ROUNDS ? 'seasonEnd' : 'season')) bad('進行');
+  if (s.league?.clubs?.length !== 20 || !s.league.clubs.some((c) => c.name === s.club.name) || s.league.schedule?.length !== ROUNDS ||
+    s.league.results?.length !== s.round || s.matches?.length !== s.round) bad('リーグ');
+  return s;
+}
+export const pack = (state) => structuredClone(assertPro(state));
+export function unpack(data) {
+  if (data?.format !== FORMAT) throw new Error('プロモードのセーブではありません');
+  if (!Number.isSafeInteger(data.version) || data.version < 1) throw new Error('セーブの版が不正です');
+  if (data.version !== VERSION) throw new ProVersionError(data.version);
+  return assertPro(structuredClone(data));
+}
+export const serialize = (state) => JSON.stringify(pack(state));
+export const deserialize = (text) => unpack(JSON.parse(text));
+export const exportName = (state) => `pro-${state.club.name}-${state.round}節.json.gz`;
+export async function exportPro(state) {
+  const stream = new Blob([serialize(state)]).stream().pipeThrough(new CompressionStream('gzip'));
+  return new Blob([await new Response(stream).arrayBuffer()], { type: 'application/gzip' });
+}
+export async function readProFile(file) {
+  if (file.size > 8 * 1024 * 1024) throw new Error('読み込みファイルが大きすぎます');
+  const magic = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+  const stream = magic[0] === 0x1f && magic[1] === 0x8b ? file.stream().pipeThrough(new DecompressionStream('gzip')) : file.stream();
+  let data;
+  try { data = JSON.parse(await new Response(stream).text()); } catch { throw new Error('ファイルが壊れているか、セーブではありません'); }
+  return unpack(data);
+}

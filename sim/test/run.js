@@ -205,6 +205,7 @@ await import('./successWeekPlan.js');
 await import('./successFatigue.js');
 await import('./successCamera.js');
 await import('./successCup.js');
+await import('./pro.js');
 await import('./successTransfer.js');
 await import('./successInterview.js');
 await import('./successNt.js');

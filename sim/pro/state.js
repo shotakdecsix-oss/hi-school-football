@@ -1,0 +1,92 @@
+// プロモードの状態と週の進行。JSON にそのまま保存できる値だけを持つ。関数は元の状態を変えず、新しい状態を返す。
+// 自クラブの試合は本物のエンジン（match.js）、他クラブどうしは簡易モデル（simpleScore）。P1 は1季38節まで。
+import { createSchedule, clubProfile, simpleScore, standings } from '../success/league.js';
+import { selectLineup } from '../success/lineup.js';
+import { STYLES } from '../../data/styles.js';
+import { FORMATIONS } from '../../data/formations.js';
+import { normTactics } from '../../data/tactics.js';
+import { schoolKit, validKit } from '../../data/kits.js';
+import { PRO_DIVISIONS } from '../../data/proClubs.js';
+import { FORMAT, VERSION, START_LEVEL, ROUNDS, BENCH_MAX, CLUB_NAME_MAX } from './consts.js';
+import { buildRoster, schoolNameOf, schoolYear } from './roster.js';
+
+export { standings };
+// 部（level）のクラブ表。level 1=3部 が PRO_DIVISIONS の最後
+export const divisionClubs = (seed, level) => PRO_DIVISIONS[3 - level].map((name) => clubProfile(seed, level, name));
+export const ownIndex = (state) => state.league.clubs.findIndex((c) => c.name === state.club.name);
+
+export function checkClubName(name) {
+  const n = typeof name === 'string' ? name.trim() : '';
+  if (!n || n.length > CLUB_NAME_MAX) throw new Error(`クラブ名は1〜${CLUB_NAME_MAX}文字です`);
+  if (PRO_DIVISIONS.flat().includes(n)) throw new Error('そのクラブ名は使われています');
+  return n;
+}
+export function autoSetup(players, formation = '4-4-2', tactics = {}) {
+  const lineup = selectLineup(players, 'std', { formation });
+  return { formation, starters: lineup.starters.map((p) => p.id), bench: lineup.bench.map((p) => p.id), tactics: normTactics(tactics) };
+}
+// school は null でもよい（卒業生なし）
+export function newPro(seed, { school = null, ids = [], clubName }) {
+  const name = checkClubName(clubName), players = buildRoster(seed, school, ids);
+  const kit = school?.schools[school.ownSchool]?.kit;
+  const clubs = divisionClubs(seed, START_LEVEL);
+  clubs[clubs.length - 1] = { name, strength: clubs.at(-1).strength, style: 'std' };
+  return {
+    format: FORMAT, version: VERSION, seed,
+    start: school ? { school: schoolNameOf(school), year: schoolYear(school), seed: school.meta.seed } : null,
+    club: { name, level: START_LEVEL, kit: structuredClone(validKit(kit) ? kit : schoolKit(null, name)) },
+    players, setup: autoSetup(players),
+    season: 1, round: 0, phase: 'season',
+    league: { level: START_LEVEL, clubs, schedule: createSchedule(seed, START_LEVEL), results: [] },
+    matches: [],
+  };
+}
+// 先発11人・控え・戦術の入れ替え
+export function setSetup(state, setup) {
+  const next = structuredClone(state);
+  next.setup = { formation: setup.formation, starters: [...setup.starters], bench: [...setup.bench], tactics: normTactics(setup.tactics) };
+  const problem = setupProblem(next);
+  if (problem) throw new Error(problem);
+  return next;
+}
+export function setupProblem(state) {
+  const { formation, starters, bench } = state.setup, ids = new Set(state.players.map((p) => p.id)), all = [...starters, ...bench];
+  if (!Object.hasOwn(FORMATIONS, formation)) return '陣形が不正です';
+  if (starters.length !== 11 || bench.length > BENCH_MAX) return '先発は11人、控えは7人までです';
+  if (new Set(all).size !== all.length || all.some((id) => !ids.has(id))) return 'メンバーが重複しているか、名簿にいません';
+  return null;
+}
+export function nextFixture(state) {
+  if (state.phase !== 'season') return null;
+  const own = ownIndex(state), match = state.league.schedule[state.round].findIndex((m) => m.includes(own));
+  const [home, away] = state.league.schedule[state.round][match];
+  return { round: state.round, match, home, away, isHome: home === own, opponent: state.league.clubs[home === own ? away : home].name };
+}
+const roundScores = (seed, level, clubs, round, r) => round.map(([h, a]) => simpleScore(seed, `pro:1:${level}:${r}:${h}-${a}`, clubs[h].strength, clubs[a].strength));
+// 1週進める。result は match.js の結果（score は [自, 相手]）
+export function advanceWeek(state, result) {
+  const fixture = nextFixture(state);
+  if (!fixture) throw new Error('次の試合がありません');
+  if (result.round !== state.round) throw new Error('この節の試合ではありません');
+  const next = structuredClone(state), r = state.round;
+  const scores = roundScores(state.seed, state.league.level, state.league.clubs, state.league.schedule[r], r);
+  scores[fixture.match] = fixture.isHome ? [...result.score] : [result.score[1], result.score[0]];
+  next.league.results.push(scores);
+  next.matches.push({ round: r, opponent: fixture.opponent, isHome: fixture.isHome, score: [...result.score], goals: structuredClone(result.goals), engine: result.engine });
+  for (const p of next.players) {
+    const s = result.players[p.id];
+    if (s) { p.play.season.apps += s.apps; p.play.season.g += s.g; p.play.season.a += s.a; }
+  }
+  next.round = r + 1;
+  if (next.round === ROUNDS) next.phase = 'seasonEnd';
+  return next;
+}
+// 任意の部の順位表。自分の部は保存した結果、他の部は同じ節まで簡易モデルで計算する（保存しない）
+export function tableOf(state, level) {
+  if (level === state.league.level) return standings(state.league, state.seed);
+  const clubs = divisionClubs(state.seed, level), schedule = createSchedule(state.seed, level);
+  const results = schedule.slice(0, state.round).map((round, r) => roundScores(state.seed, level, clubs, round, r));
+  return standings({ clubs, schedule, results }, state.seed);
+}
+export const ownRank = (state) => standings(state.league, state.seed).find((t) => t.name === state.club.name).rank;
+export const STYLE_NAMES = Object.fromEntries(Object.entries(STYLES).map(([k, v]) => [k, v.name]));

@@ -16,9 +16,9 @@ export function DayFeel({ state, rows }) {
     return html`<li key=${r.id} class=${r.step ? 'up' : ''}><${Portrait} player=${p} size=${34}/>
       <div><b><${PlayerLabel} player=${p} grade=${true}/></b>
         <span>${name} <strong class=${abilityValueClass(now)}>${now}</strong></span>
-        <i class="sx-fbar" role="meter" aria-label=${`${name}の次の段まで`} aria-valuenow=${Math.floor(r.to * 100)} aria-valuemin="0" aria-valuemax="100">
+        <i class="sx-fbar" role="meter" aria-label=${`${name}の次の数値まで`} aria-valuenow=${Math.floor(r.to * 100)} aria-valuemin="0" aria-valuemax="100">
           <b style=${{ width: `${r.from * 100}%` }}></b><em style=${{ left: `${r.from * 100}%`, width: `${Math.max(0, r.to - r.from) * 100}%` }}></em></i>
-        <small>${r.step ? '段アップ！' : r.reached ? '週明けに段アップ' : `次の段まで あと${remain(r.to)}%`}</small></div></li>`;
+        <small>${r.step ? '能力アップ！' : r.reached ? '週明けに能力アップ' : `次の数値まで あと${remain(r.to)}%`}</small></div></li>`;
   })}</ul>`;
 }
 
@@ -34,7 +34,7 @@ export function WeekSteps({ state, report }) {
   const rows = weekSteps(changes, ratings).filter((r) => state.persons[r.id]);
   if (!rows.length) return null;
   const list = (part) => html`<ul class="hs-steps">${part.map((r) => html`<${Step} key=${r.id} state=${state} row=${r} snapshot=${playerSnapshots?.[r.id]}/>`)}</ul>`;
-  return html`<section class="hs-step-block"><h3>段アップ！ <small>${rows.length}人</small></h3>
+  return html`<section class="hs-step-block"><h3>能力アップ！ <small>${rows.length}人</small></h3>
     ${list(rows.slice(0, SHOWN))}
-    ${rows.length > SHOWN ? html`<details><summary>ほか${rows.length - SHOWN}人の段アップ</summary>${list(rows.slice(SHOWN))}</details>` : null}</section>`;
+    ${rows.length > SHOWN ? html`<details><summary>ほか${rows.length - SHOWN}人の能力アップ</summary>${list(rows.slice(SHOWN))}</details>` : null}</section>`;
 }

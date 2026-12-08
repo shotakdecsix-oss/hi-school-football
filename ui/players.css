@@ -86,3 +86,5 @@
 .depth-out{opacity:.6;}
 .depth-out em{font-style:normal;color:var(--bad);}
 .depth-empty{margin:4px 0;color:var(--text-muted);font-size:var(--font-small);}
+/* B99: 横の低い画面（844×390）でも、ピッチ図の10ポジションがスクロールせずに見える高さにする */
+@media(max-height:460px){.depth-screen{gap:6px;padding:4px 0;}.depth-pitch{min-height:240px;height:calc(100dvh - 146px);}}

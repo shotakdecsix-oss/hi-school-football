@@ -302,3 +302,19 @@
 .sx-alumnus span { min-width: 0; overflow-wrap: anywhere; }
 .sx-alumnus small { display: block; color: var(--text-muted); }
 .sx-club-mark { display: inline-block; width: .7em; height: .7em; margin-right: .4em; border-radius: 2px; border: 1px solid #ffffff80; }
+/* 成長グラフ（B94） */
+.sx-growth-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.sx-growth-tabs button { padding: 4px 10px; font-size: 13px; }
+.sx-growth-tabs button[aria-pressed="true"] { outline: 2px solid var(--accent); }
+.sx-growth-value { font-variant-numeric: tabular-nums; margin: 6px 0; }
+.sx-growth svg { display: block; width: 100%; max-width: 720px; height: auto; touch-action: manipulation; }
+.sx-growth text { fill: currentColor; font-size: 12px; opacity: .8; }
+.sx-growth .grid { stroke: currentColor; opacity: .15; }
+.sx-growth line.move { stroke: var(--t0,#ffcf33); stroke-dasharray: 3 3; }
+.sx-growth text.move { fill: var(--t0,#ffcf33); opacity: 1; }
+.sx-growth path { fill: none; stroke-width: 2; }
+.sx-growth path.line { stroke: var(--accent); }
+.sx-growth path.past { stroke: currentColor; stroke-dasharray: 5 4; opacity: .6; }
+.sx-growth circle.month { fill: var(--accent); }
+.sx-growth circle.past { fill: none; stroke: currentColor; stroke-width: 1.5; }
+.sx-growth circle.picked { fill: none; stroke: currentColor; stroke-width: 2; }

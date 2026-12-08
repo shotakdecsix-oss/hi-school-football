@@ -1,5 +1,6 @@
 // ライバル校（設計6）。公式戦の対戦記録から導出する（新しい保存項目は作らない）。
 // 直近2年度に公式戦で2回以上当たった相手のうち、点数が最大の1校。決定性: 同点は直近の対戦が新しい方・校ID順。
+import {hashStr} from '../engine/core/rng.js';
 import {calendar} from './clock.js';
 import {isOwnMatch,powerOf,winnerOf} from './competitions.js';
 
@@ -44,12 +45,26 @@ export function rivalOf(state) {
   }
   return best;
 }
-// 過去の対戦の短い要約: 「公式戦 3回 · 1勝1分1敗 · 直近 2-2（PK 3-4）」
-export function rivalSummary(state,opp) {
-  const list=meetings(state)[opp]||[];if(!list.length)return '';
-  let w=0,d=0,l=0;
-  for(const m of list){const x=diff(state,m);if(x>0)w++;else if(x<0)l++;else{const win=winnerOf(m);if(win===state.ownSchool)w++;else if(win)l++;else d++;}}
-  const m=list[list.length-1],gf=m.home===state.ownSchool?m.res.h:m.res.a,ga=m.home===state.ownSchool?m.res.a:m.res.h;
-  return `公式戦${list.length}回 · ${w}勝${d?`${d}分`:''}${l}敗 · 直近 ${gf}-${ga}${m.res.pk?`（PK ${m.home===state.ownSchool?m.res.pk[0]:m.res.pk[1]}-${m.home===state.ownSchool?m.res.pk[1]:m.res.pk[0]}）`:m.res.et?'（延長）':''}`;
+// 通算の公式戦の記録（年度で切らない。ライバルの判定は変えず、表示だけに使う）。recent は新しい順
+export function rivalRecord(state,opp,limit=3) {
+  const list=Object.values(state.matches).filter(m=>isOwnMatch(state,m)&&m.res&&state.comps[m.comp]?.profile&&opponentOf(state,m)===opp)
+    .sort((a,b)=>b.day-a.day||b.id.localeCompare(a.id));
+  const rows=list.map(m=>{
+    const own=m.home===state.ownSchool,win=winnerOf(m),pk=m.res.pk&&(own?m.res.pk:[m.res.pk[1],m.res.pk[0]]);
+    return {id:m.id,season:state.comps[m.comp].season,comp:state.comps[m.comp].name||'',
+      result:win===state.ownSchool?'勝':win?'敗':'分',gf:own?m.res.h:m.res.a,ga:own?m.res.a:m.res.h,pk:pk||null,et:!!m.res.et};
+  });
+  const count=r=>rows.filter(x=>x.result===r).length;
+  return {total:rows.length,w:count('勝'),d:count('分'),l:count('敗'),recent:rows.slice(0,limit)};
+}
+// エースの試合前のひと言。直近の公式戦の結果で選び、同じ試合の前では同じ文になる。学年を問わず言える内容にする
+export const ACE_LINES={
+  勝:['この前の借りは、今日返す。','同じ相手に、何度も負けるつもりはない。'],
+  敗:['今日も、うちが勝つ。','前と同じだと思うなよ。うちはもっと強い。'],
+  分:['今度こそ、決着をつけよう。','引き分けは、もういらない。']
+};
+export function aceLine(record,key) {
+  const lines=ACE_LINES[record.recent[0]?.result];
+  return lines?lines[hashStr(String(key))%lines.length]:'';
 }
 export const isRival=(state,opp)=>rivalOf(state)?.id===opp;

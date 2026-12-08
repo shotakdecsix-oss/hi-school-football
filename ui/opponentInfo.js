@@ -1,7 +1,10 @@
 import {html} from './vendor/preact-htm.js';
 import {PlayerLabel,LabelHelpLink} from './playerLabel.js';
 import {previewOpponent,opponentId} from '../sim/competitions.js';
-import {rivalOf,rivalSummary} from '../sim/rivals.js';
+import {rivalOf,rivalRecord,aceLine} from '../sim/rivals.js';
+import {Portrait} from './portrait.js';
+import {competitionTitle} from './competitionTitle.js';
+import {hashStr} from '../engine/core/rng.js';
 import {opponentScoutReport} from '../sim/opponentScouting.js';
 import {abilityValues,highSchoolRank} from '../sim/playerPresentation.js';
 
@@ -14,13 +17,27 @@ function scoutLevel(value) {
 export function opponentPlayer(p) {
   return {id:`opp-${p.slot}`,name:p.name.split(' '),play:{no:p.no,mainPosition:p.pos,pos:{[p.pos]:20},ab:p.ab.map(n=>Math.round(n*10)),traits:p.traits}};
 }
+// ライバル校のエース（注目選手の1人目）。顔の種は試合の3D・MOM と同じ選手IDから作る。
+function RivalAce({state,fixture,school,ace}) {
+  const record=rivalRecord(state,school),line=aceLine(record,`${fixture.id}:${ace.id}`);
+  const face={name:ace.name.split(' '),face:{seed:hashStr(ace.id)},play:{cond:{form:0}}};
+  return html`<div class="rival-ace">
+    <${Portrait} player=${face} size=${64}/>
+    <div>
+      <p class="rival-ace-name"><b>エース</b> ${ace.pos} ${ace.no} ${ace.name}（${ace.grade}年）</p>
+      ${line?html`<p class="rival-ace-line">「${line}」</p>`:null}
+      <p>公式戦 通算${record.total}回 · ${record.w}勝${record.d?`${record.d}分`:''}${record.l}敗</p>
+      <ul>${record.recent.map(r=>html`<li key=${r.id}>${r.season}年度 ${competitionTitle(r.comp)} <b>${r.result} ${r.gf}-${r.ga}</b>${r.pk?`（PK ${r.pk[0]}-${r.pk[1]}）`:r.et?'（延長）':''}</li>`)}</ul>
+    </div>
+  </div>`;
+}
 export function OpponentInfo({state,fixture}) {
   if(!fixture)return null;
   const info=previewOpponent(state,fixture),opp=opponentId(state,fixture),rv=rivalOf(state),isRv=rv?.id===opp;
   const report=opponentScoutReport(state,fixture);
   return html`<section class="opponent-info" aria-label="対戦相手の情報">
     <h3>対戦相手の情報${isRv?html` <span class="rival-badge">ライバル</span>`:null}</h3>
-    ${isRv?html`<p class="rival-note">${rivalSummary(state,opp)}。接戦・再戦・番狂わせの記録から決まったライバルです。</p>`:null}
+    ${isRv?html`<p class="rival-note">直近2年度の接戦・再戦・番狂わせの記録から決まったライバルです。</p><${RivalAce} state=${state} fixture=${fixture} school=${opp} ace=${info.notable[0]}/>`:null}
     <p class="opponent-tactics"><b>陣形</b> ${info.formation} <b>スタイル</b> ${info.styleName}</p>
     <p class="opponent-instr"><b>主な指示</b> ${info.notes.length?info.notes.map(n=>html`<span class="opponent-instr-item">${n.name}：${n.text}</span>`):'すべて標準'}</p>
     <small class="muted">${report?'偵察済み · 高校年代を基準にした能力の目安です。':'「行動」で偵察すると、注目選手の能力の目安がわかります。'}</small>

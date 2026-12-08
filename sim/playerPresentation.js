@@ -69,7 +69,7 @@ export function annualGrowth(state) {
 // 日本の高校年代の総合値に対するゲーム用の固定評価基準。
 const rankLimits=[105,92,80,68,56,44,32];
 // 段階（S〜G。内部の値）の呼称。総合値（×10 の尺度）の閾値は上の rankLimits: S≥105・A≥92・B≥80・C≥68・D≥56・E≥44・F≥32・G未満
-export const RANK_NAMES={S:'全国トップ級',A:'全国上位',B:'県トップ級',C:'県上位',D:'県平均',E:'県下位',F:'発展途上',G:'入部したて'};
+export const RANK_NAMES={S:'全国トップ級',A:'全国上位',B:'県トップ級',C:'県上位',D:'県平均',E:'県下位',F:'発展途上',G:'基礎段階'};
 export const rankName=rank=>RANK_NAMES[rank]||String(rank??'');
 export function highSchoolRank(score) {
   const at=rankLimits.findIndex(min=>score>=min);

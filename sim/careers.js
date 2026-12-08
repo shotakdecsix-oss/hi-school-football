@@ -11,6 +11,8 @@ import { UNIVERSITIES, COMMUNITY, J1, J2, J3, OVERSEAS_MID, OVERSEAS_TOP, OVERSE
 
 export const LEVELS = ['大学・社会人', 'J3', 'J2', 'J1', '海外中堅リーグ', '海外トップリーグ', '世界のトップクラブ'];
 export const EVENT_LABEL = { pro: 'プロ入り', gradpro: '卒業後プロ入り', up: 'ステップアップ', jump: '飛び級でステップアップ', down: 'カテゴリー降格', nt: '日本代表に選出', retire: '現役を引退', turnpro: '大学からプロ入り', work: '社会人・就職へ' };
+// 経由組のプロ入り（turnpro）は卒業時の進路で呼び分ける（保存はしない）
+export const eventLabel = (note, gradRole) => note === 'turnpro' && gradRole === 'communityFootball' ? '社会人からプロ入り' : EVENT_LABEL[note] || '';
 // 全国の同学年（約5万人）での順位。総合力 → 順位の対応（高校レベル基準 S〜F の境目に合わせた）。点の間は順位の対数で直線に結ぶ。
 const NR = [[140, 1], [105, 60], [92, 1000], [80, 5000], [68, 15000], [56, 30000], [44, 42000], [32, 48000], [20, 50000]];
 export function nationalRank(score) {

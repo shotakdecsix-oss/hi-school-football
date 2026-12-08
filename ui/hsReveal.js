@@ -10,6 +10,7 @@ import { primaryPosition, roleScore } from '../sim/players.js';
 import { highSchoolRank, rankName } from '../sim/playerPresentation.js';
 import { EVENT_LABEL, LEVELS, destinationOf } from '../sim/careers.js';
 import { campName } from '../sim/clubActivities.js';
+import { newSpecials } from '../sim/playerTypes.js';
 
 const PRO = ['gradpro', 'turnpro', 'pro'];
 const fullName = (p) => (Array.isArray(p.name) ? p.name.join(' ') : p.name);
@@ -18,6 +19,7 @@ const traitName = (id) => TRAITS.find((t) => t.id === id)?.name;
 // 報告から発表のカードを作る。key は同じ出来事を二度見せないための目印。
 export function revealCards(state, report) {
   const p = report.params || {}, person = (id) => state.persons[id], cards = [];
+  const specials = newSpecials(state, report);
   const add = (key, id, card) => { const player = person(id); if (player) cards.push({ key, player, ...card(player) }); };
   if (report.kind === 'camp') for (const id of p.players || []) add(`camp:${report.id}:${id}`, id, (x) => ({
     tone: 'gold', title: `${campName(report.day)}の成果`, lead: '合宿で、ひとり目の色が変わった…', head: `${fullName(x)} 飛躍！`,
@@ -33,8 +35,12 @@ export function revealCards(state, report) {
     const scouted = (p.recruited || []).includes(id);
     return { tone: scouted ? 'gold' : 'plain', title: '入部の日', lead: scouted ? '声をかけた、あの選手が…' : '新しい部員が門をくぐる…', head: fullName(x),
       body: html`<p>${conversionPositionLabel(primaryPosition(x))}・推定ランク ${rank}（${rankName(rank)}）</p>
-        ${future.length ? html`<p>${future.map((n) => `未来の${n}`).join(' ／ ')}</p>` : null}` };
+        ${future.length ? html`<p>${future.map((n) => `未来の${n}`).join(' ／ ')}</p>` : null}
+        ${specials.filter((s) => s.id === id).map((s) => html`<p><b>特別タイプ: ${s.special}</b></p>`)}` };
   });
+  if (report.kind === 'growth' || report.kind === 'camp') for (const { id, special } of specials) add(`special:${id}`, id, (x) => ({
+    tone: 'gold', title: '特別タイプ', lead: `${fullName(x)}を、周りがこう呼び始めた…`, head: special,
+    body: html`<p>${fullName(x)}は特別タイプ「${special}」になりました。</p>` }));
   if (report.kind === 'alumni') for (const it of p.items || []) {
     if (!PRO.includes(it.note)) continue;
     add(`pro:${report.id}:${it.id}`, it.id, (x) => ({ tone: 'gold', title: 'OBのプロ入り', lead: 'あの卒業生から、知らせが届いた…', head: `${fullName(x)} プロ入り！`,

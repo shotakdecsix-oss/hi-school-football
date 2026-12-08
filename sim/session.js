@@ -9,6 +9,7 @@ import { KANAGAWA_REAL } from './seasonProfile.js';
 import { completeFriendly, saveBaseSetup } from './friendly.js';
 import { startNextSeason } from './seasonTransition.js';
 import { menuForDay, individualRestPlayers } from './training.js';
+import { dayFeel } from './trainingFeel.js';
 
 // 保存先（有効なスロットと世代番号）と、直近の保存にかかった時間を持つ。
 export function createSession(store) {
@@ -54,6 +55,7 @@ export function dayAnimation(before, after) {
   return {
     day: before.clock.day, plan,
     restCount: individualRestPlayers(before, plan).length,
-    changes: after.inbox.filter(e => e.kind === 'growth' && e.day === after.clock.day).flatMap(e => e.params.changes)
+    changes: after.inbox.filter(e => e.kind === 'growth' && e.day === after.clock.day).flatMap(e => e.params.changes),
+    feel: dayFeel(before, after)
   };
 }

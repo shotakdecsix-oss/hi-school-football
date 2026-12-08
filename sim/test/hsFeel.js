@@ -1,0 +1,24 @@
+// 高校の手応えの表示（sim/trainingFeel.js）。表示用の計算が状態を変えないこと・段の判定。エンジンは回さない。
+import assert from 'node:assert/strict';
+import { newSeasonState, openState, stepDay, dayAnimation } from '../session.js';
+import { dayFeel, weekSteps } from '../trainingFeel.js';
+
+let s = openState(newSeasonState(5)), days = 0;
+for (let i = 0; i < 14; i++) {
+  const out = stepDay(s, { force: true });
+  assert.ok(out.advanced);
+  const keep = JSON.stringify([out.before, out.state]);
+  const rows = dayAnimation(out.before, out.state).feel;
+  assert.equal(JSON.stringify([out.before, out.state]), keep);
+  assert.deepEqual(rows, dayFeel(out.before, out.state));
+  assert.ok(rows.length <= 3 && rows.every((r) => r.from >= 0 && r.from <= r.to && r.to <= 1));
+  if (rows.length === 3) days++;
+  s = out.state;
+}
+assert.ok(days >= 5, `手応えが出た日 ${days}`);
+
+const steps = weekSteps([['a', 0, 99, 100], ['a', 1, 101, 102], ['b', 0, 109, 110], ['b', 2, 119, 120], ['c', 0, 100, 101]],
+  [{ id: 'c', from: [2, 'E'], to: [3, 'D'] }, { id: 'a', from: [3, 'D'], to: [2, 'D'] }]);
+assert.deepEqual(steps.map((r) => r.id), ['c', 'b', 'a']);
+assert.deepEqual([steps[0].rank, steps[0].stars, steps[2].steps], [['E', 'D'], [2, 3], [[0, 9, 10]]]);
+console.log('OK hsFeel: 高校の手応えの計算（状態を変えない・段の判定）');

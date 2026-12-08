@@ -24,10 +24,12 @@ function finishYear(s){
   }
   return readReports(s);
 }
+// N4（2026-12-08 SHO 承認）: 年度替わり後の値だけ更新。自校が全国選手権48校を5〜6試合戦い、他県の代表47校が加わるため。
+// 全国大会の組合せを作る直前までの state は3つの種とも main（5d2ac3b）と一致を確認。新規開始の値は N1 のまま。
 const EXPECTED={
-  7:['7d82e5e436d8f9cb7d168f0f514c0e42a32d4d6860492ee39f761703a0d62fa6','d0a0980ccb35485eb95e287566fa1ba37d34b7f7ba259ec71bcca8e5f920c343'],
-  11:['bacf12f1f7fe47a998c484de8a19d7b1acdf9c2c98a9961248f9e858ae68b257','a1e01726a1651f920101a665b1348b246e414237dae37b309075116e8713b2d2'],
-  100001:['ddbac98077b11c2013be55c31958aea5b9b834f2c12fc1b7977e041bec9a0306','cc901317a0c9aaae26a8c8eee1cdfb946b46bcb48abec700ae4bc6d8b26cbe0b']
+  7:['7d82e5e436d8f9cb7d168f0f514c0e42a32d4d6860492ee39f761703a0d62fa6','c760a9ec6728a99842a7d6c6fad1871eda510f2d500423828daad3226b5b9ed8'],
+  11:['bacf12f1f7fe47a998c484de8a19d7b1acdf9c2c98a9961248f9e858ae68b257','e98386c3be5bfd3c8f2b5d5196c104b512c9f284066a18195765017c961f5351'],
+  100001:['ddbac98077b11c2013be55c31958aea5b9b834f2c12fc1b7977e041bec9a0306','e8f4e1045365bedbd2f35c560e8c55227dbee8a1afb1516ca000bbbac707b813']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){

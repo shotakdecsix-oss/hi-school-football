@@ -422,7 +422,7 @@ function App() {
     ${compEnd?html`<${CompEndPopup} key=${compEnd.id} state=${game} report=${compEnd} busy=${busy} onClose=${()=>changeTraining(s=>acknowledgeReport(s,compEnd.id))}/>`:null}
     ${birthday?html`<${BirthdayPopup} key=${birthday.id} state=${game} report=${birthday} busy=${busy} onClose=${()=>dismissBirthday()} onAct=${dismissBirthday}/>`:null}
     ${talkNotice?html`<${TalkPopup} key=${talkNotice.id} state=${game} notice=${talkNotice} result=${talkResult} busy=${busy} error=${error} onChoose=${answerTalk} onLater=${laterTalkNow} onClose=${closeTalkResult}/>`:null}
-    ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} restCount=${animation.restCount} nextOfficial=${nextOfficialLabel} state=${game} changes=${animation.changes} onDismiss=${animation.dismiss}/>`:null}
+    ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} restCount=${animation.restCount} nextOfficial=${nextOfficialLabel} state=${game} feel=${animation.feel} onDismiss=${animation.dismiss}/>`:null}
     ${summaryId&&game?.matches[summaryId]?.res?html`<${MatchSummary} state=${game} record=${game.matches[summaryId]} colors=${game.matches[summaryId].own?replayColors(game,game.matches[summaryId]):null} onClose=${()=>setSummaryId(null)}/>`:null}
     <dialog ref=${settings} class="coach-settings soft-ui" aria-label="設定"><div class="dialog-heading"><h2><${LineIcon} name="instr"/> 設定</h2><button onClick=${()=>settings.current.close()}>閉じる</button></div>
       ${game?html`<p>${slotLabel(flow.active.id)}に自動保存 · プレイ時間 ${playTimeLabel(game.meta.playSec)}</p><div class="actions"><button disabled=${busy} onClick=${()=>saves()}>セーブスロット</button><button disabled=${busy} onClick=${title}>タイトルへ戻る</button></div>`:null}

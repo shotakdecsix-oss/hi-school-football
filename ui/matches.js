@@ -20,6 +20,7 @@ import {MatchStrength} from './matchStrength.js';
 import {PersonalInstructions,traitName} from './personalInstr.js';
 import {Pitch3D} from './match3d.js';
 import {EmblemContext} from './emblem.js';
+import {CUT_MAX_SPEED,faceOf,weaponCuts,extremeCut} from './cutIn.js';
 import {WeatherForecast} from './weatherForecast.js';
 import {fixtureWeather} from '../sim/competitions.js';
 import {OpponentInfo} from './opponentInfo.js';
@@ -43,7 +44,7 @@ import {substitutionReadout} from '../sim/matchReadout.js';
 import {matchXg,matchInjuries,INJURY_LABEL,matchDiscipline,disciplineKey} from '../sim/matchEvents.js';
 import {matchStory,recentStoryCues} from '../sim/matchStory.js';
 import {goalNotices} from './goalOverlay.js';
-import {NamedScore,useMatchMax,useGoalQueue,GoalOverlay,AttackBadge,PitchButtons,pitch2d,BallHolder,Commentary,StatsMenuButton} from './matchView.js';
+import {NamedScore,useMatchMax,useGoalQueue,GoalOverlay,useCutQueue,CutIn,AttackBadge,PitchButtons,pitch2d,BallHolder,Commentary,StatsMenuButton} from './matchView.js';
 import {importantMatchCue} from './importantMatch.js';
 import {ResultOverlay,resultInfo,resultCue,RESULT_ANIM_KEY,fixtureScore,ResultMark} from './resultOverlay.js';
 import {matchPlayerStats} from '../sim/training.js';
@@ -144,6 +145,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const [statsOpen,setStatsOpen]=useState(false),[dismissed,setDismissed]=useState({}),[calc,setCalc]=useState(false); // 体力交代の提案を「あとで」にした選手（id→tick）・「終了まで計算」中
   const [banner,setBanner]=useState(''),seenBreaks=useRef(new Set());
   const [goalQueue,setGoalQueue]=useGoalQueue(),seenEvents=useRef(0),skipping=useRef(false);
+  const [cutQueue,setCutQueue]=useCutQueue(),cutExtreme=useRef({}); // 見せ場の帯（B77）
   const [story,setStory]=useState(null),storyCues=useRef([]);
   const [resultAnim]=usePreference(RESULT_ANIM_KEY,true,{valid:v=>typeof v==='boolean'}),[resultShown,setResultShown]=useState(null),resultSeen=useRef(false);
   const [preMatchCue,setPreMatchCue]=useState(()=>replay?null:session.preMatchCue);
@@ -169,7 +171,13 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     if (v.interventionError) { setError(v.interventionError); setRunning(false); }
     if (celebrate && !skipping.current) {
       const goals = goalNotices(v.input, v.events, seenEvents.current, v.frame.t);
-      if (goals.length) setGoalQueue(q => [...q, ...goals]);
+      // 自校の得点者は GOAL 画面に笑顔を添える（相手のオウンゴールには付けない）
+      if (goals.length) setGoalQueue(q => [...q, ...goals.map(g => !spectator && g.team === 0 && !g.ownGoal ? {...g, face: faceOf(persons, g, 3)} : g)]);
+      if (!spectator && speed <= CUT_MAX_SPEED) {
+        const cuts = weaponCuts(v.input, v.events, v.cues, persons), xt = extremeCut(cutExtreme.current, v, persons);
+        if (xt) cuts.unshift(xt);
+        if (cuts.length) setCutQueue(q => [...q, ...cuts]);
+      }
       const cues = storyCues.current.concat(v.cues ?? []);
       const latestStory = matchStory(v.input, v.events, cues, seenEvents.current);
       if (latestStory) setStory(latestStory);
@@ -278,7 +286,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     // 進行の要求が返事待ちのまま残っているとき（バックグラウンドで止まった）は、3.5秒待って返らなければ記録から作り直す。それまでも「再開」は押せる。
     const back = kind => () => {
       if (document.hidden) return;
-      setGoalQueue([]); setPreMatchCue(null); setBanner(''); setBarMenu(false); setRev(n => n + 1);
+      setGoalQueue([]); setCutQueue([]); setPreMatchCue(null); setBanner(''); setBarMenu(false); setRev(n => n + 1);
       diagNote(`${kind}: 返事待ち=${locked.current ? (loopRef.current ? '進行' : 'その他') : 'なし'}`);
       const again = resumeOnReturn.current; resumeOnReturn.current = false;
       checkAlive().then(() => { if (again && mounted.current && !recovering.current && !latest.current?.finished && !document.hidden) setRunning(true); });
@@ -293,7 +301,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   async function finishCalculation(target = null) {
     if(locked.current||!latest.current||latest.current.finished)return;
     setPreMatchCue(null);
-    skipping.current = true; setGoalQueue([]); setBanner('');
+    skipping.current = true; setGoalQueue([]); setCutQueue([]); setBanner('');
     setRunning(false); setCalc(true); setStatus(target===null?'終了まで計算中…':`${target}分まで計算中…`);
     try {
       // 途中の退場・負傷交代は「終了まで」と同じ自動処理。
@@ -366,6 +374,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     ${resultShown?html`<${ResultOverlay} cue=${resultShown} onDone=${()=>setResultShown(null)}/>`:null}
     ${preMatchCue?html`<div class="important-match-overlay" role="status"><div><span>${preMatchCue.competition} · ${preMatchCue.round}</span><strong>vs ${preMatchCue.opponent}</strong><b>勝てば ${preMatchCue.reward}</b></div></div>`:null}
     <${GoalOverlay} goal=${goalQueue[0]} names=${spectator ? names : undefined}/>
+    <${CutIn} cut=${speed <= CUT_MAX_SPEED ? cutQueue[0] : null}/>
     <header class="match-score"><span class="match-title" title=${matchTitle}>${replay ? '記録再生' : matchTitle}</span><${NamedScore} names=${names} score=${score} colors=${session.colors} emblem=${emblem}/><span class="match-clock">${clock} ${f?.added?`（追加${f.added}分）`:''} ${f?.half === 5 ? `${f.pk.join('-')} ` : ''}${view?.finished ? '終了' : running ? view?.chance?'チャンス ×'+view.watchSpeed:'進行中' : '停止'}</span>
       <select aria-label="再生速度" value=${speed} onChange=${e => setSpeed(+e.currentTarget.value)}>${[1, 2, 5, 10, 30, 60, 180, 600].map(n => html`<option value=${n}>×${n}</option>`)}</select>${!max?watchHelp:null}</header>
     <div class="match-pitch-stage">

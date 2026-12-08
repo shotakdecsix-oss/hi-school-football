@@ -9,7 +9,7 @@ import { ownPlayers, roleScore, isActivePlayer, roleAbilityAverage } from './pla
 import { TEST_PROFILE,WINTER_CUPS,isKnownProfile } from './seasonProfile.js';
 import { planStaged,arrangeRound } from './stagedCup.js';
 import { hasTiers,assignInitialTiers,blockTeams,tierName } from './leagueTiers.js';
-import { REAL_SCHOOLS } from '../data/real-schools.js';
+import { prefData } from './prefs.js';
 import {fmgrBoostOf} from './playerMood.js';
 import { prepareFriendly, highSchoolWeather, matchRecord, baseSetup, saveBaseSetup, slotPositions,engineAbilities,hasStartingEleven } from './friendly.js';
 import {retireSeniors} from './generation.js';
@@ -126,11 +126,11 @@ const nationalSchools=[
   ['新潟','新潟雪代野高校'],['愛知','名古屋千種野高校'],['大阪','大阪緑川台高校'],['福岡','福岡白波台高校']
 ];
 function addWinterCup(state,qualifier,code,teams,days) {
-  const def=WINTER_CUPS[code],id=alloc(state,'c');
-  const comp={id,code,name:def.name,kind:'cup',season:qualifier.season,level:0,teams,
+  const def=WINTER_CUPS[code],id=alloc(state,'c'),regional=code==='winterKanto'?prefData(state).regionalCup:null;
+  const comp={id,code,name:regional?.name??def.name,kind:'cup',season:qualifier.season,level:0,teams,
     rounds:[],bracket:[],table:[],status:'active',champion:null,profile:qualifier.profile,
     plan:{days,rules:structuredClone(def.rules),finalRules:structuredClone(def.roundRules?.at(-1)||def.rules),
-      ...(def.roundRules?{roundRules:structuredClone(def.roundRules)}:{}),maxGrade:def.maxGrade||3,source:def.source,
+      ...(def.roundRules?{roundRules:structuredClone(def.roundRules)}:{}),maxGrade:def.maxGrade||3,source:regional?.source??def.source,
       note:'8校に縮めた試験版です。日付の参考は2026年度のみ。',profileLabel:TEST_PROFILE.label,sourceYear:2026}};
   state.comps[id]=comp;
   cupRound(state,comp,draw(state,teams,id));
@@ -165,7 +165,7 @@ export function ensureWinterCompetitions(state) {
 // 未使用の実在校（検証用）を強い順に1校。自校と同名は飛ばす。
 function realSchoolFor(state) {
   const used = new Set(Object.values(state.schools).map(x => x.name));
-  return REAL_SCHOOLS.find(r => !used.has(r[0])) || null;
+  return prefData(state).schools.find(r => !used.has(r[0])) || null;
 }
 export function createSeason(initial, profile = TEST_PROFILE) {
   const date=calendar(initial.clock.day);
@@ -175,7 +175,7 @@ export function createSeason(initial, profile = TEST_PROFILE) {
   const state = structuredClone(initial), year = calendar(state.clock.day).season;
   const toDay = ([m, d]) => dayFromDate(m < 4 ? year + 1 : year, m, d);
   const known=[...new Set(Object.values(state.comps).filter(c=>c.profile===profile.id&&c.code!=='national').flatMap(c=>c.teams))].filter(id=>id!==state.ownSchool);
-  const teams = [state.ownSchool,...known.slice(0,profile.schoolCount-1)], areas = ['横浜','川崎','横須賀','藤沢','相模原','小田原'];
+  const teams = [state.ownSchool,...known.slice(0,profile.schoolCount-1)], areas = prefData(state).areas;
   for (let i = teams.length; i < profile.schoolCount; i++) {
     const id = alloc(state, 's'); teams.push(id);
     const real = profile.realSchools ? realSchoolFor(state) : null;

@@ -9,11 +9,12 @@ import {abilityValues} from './playerPresentation.js';
 import {randomInt,PURPOSE} from './rng.js';
 import {startTraitLearning,recordTraitAdmission} from './traits.js';
 import {JUNIOR_SCHOOL_NAMES} from '../data/junior-school-names.js';
+import {prefData,prefCode} from './prefs.js';
 
 export const INTAKE_ROLES=['GK','CB','CB','LB','RB','DM','CM','CM','AM','LW','RW','FW'];
 // 視察・声かけは10月1日〜1月31日（2月以降は締切。入部の決定は3月31日の年度更新で、結果は日付と既存の状態から先に分かる）
 export const recruitingOpen=state=>{const m=calendar(state.clock.day).month;return m>=10||m<=1;};
-// 旧セーブに残る仮の名前を表示だけ新しい名前にする（保存は変えない）
+// 旧セーブ（神奈川）に残る仮の名前を表示だけ新しい名前にする（保存は変えない）
 export function jhsDisplayName(name) {
   const label = String(name || '');
   const legacy = /^(?:県内中学(\d+)|県内・試験中学(\d+)（仮）)$/.exec(label);
@@ -40,7 +41,7 @@ function addCandidates(state,year,roles) {
   const intake=intakeOf(state,'pool'),ids=addPlayers(state,NAME_MATERIALS,state.ownSchool,roles.map(()=>1),year+1,roles,0,intake.thr,intake.shift);
   ids.forEach((id,i)=>{
     const number=offset+i+1,p=state.persons[id],jhs=`j${year}-${number}`;
-    state.jhs[jhs]={name:JUNIOR_SCHOOL_NAMES[number - 1],area:'kanagawa'};
+    state.jhs[jhs]={name:prefData(state).juniorSchoolNames[number - 1],area:prefCode(state)};
     p.status='prospect';p.school=null;p.grade=null;p.play.obs=0;
     p.life.now={kind:'jhs',org:jhs,role:'player'};
     state.recruit.obs[id]=0;

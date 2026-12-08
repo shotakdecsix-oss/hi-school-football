@@ -18,7 +18,7 @@ import {TacticsScreen} from './tactics.js';
 import {TrainingAnimation} from './trainingPicture.js';
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { needsResponse } from '../sim/advance.js';
-import { createSession, addPlayTime, newSeasonState, openState, changeState, finishMatchState, nextSeasonState, setupState, stepDay, dayAnimation } from '../sim/session.js';
+import { createSession, addPlayTime, newSeasonState, prepareStart, prepareOpen, openState, changeState, finishMatchState, nextSeasonState, setupState, stepDay, dayAnimation } from '../sim/session.js';
 import { calendar, dateLabel } from '../sim/clock.js';
 import { checkState } from '../sim/check.js';
 import { createStore, GAME_SLOTS, slotLabel } from '../sim/store.js';
@@ -154,6 +154,7 @@ function App() {
     await perform(async () => {
       if(TRIAL)setMessage('動作確認用のデータを準備中…');
       const seed=crypto.getRandomValues(new Uint32Array(1))[0];
+      await prepareStart(start); // 県データ（B92）
       const state = TRIAL?await makeDemo(TRIAL,seed,()=>new Promise(resolve=>setTimeout(resolve,0))):newSeasonState(seed,start);
       state.meta.createdAt = Date.now();
       await openGame(state,target,'新しいシーズンを始めました');
@@ -161,6 +162,7 @@ function App() {
   }
   async function openGame(state,target,notice,keepLive=false) {
     if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+    await prepareOpen(state); // 県データ（B92）
     const synced=openState(state);
     await save(synced,target);
     if(!keepLive)await store.clearLive(target.id).catch(()=>{});

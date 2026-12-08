@@ -1,5 +1,6 @@
 // 試合画面の共通部品（高校モードの ui/matches.js と、サクセスの ui/successMatch.js で使う）。見た目は ui/matches.css。
 import {Emblem} from './emblem.js';
+import {Portrait} from './portrait.js';
 import {html,useState,useEffect} from './vendor/preact-htm.js';
 import {EVENT} from '../sim/matchSession.js';
 import {matchTimeLabel} from '../sim/matchClock.js';
@@ -45,7 +46,17 @@ export function useGoalQueue() {
   return [queue,setQueue];
 }
 export function GoalOverlay({goal,names}) {
-  return goal?html`<div class=${`goal-overlay ${goal.team===0?'goal-own':'goal-away'}`} role="status"><div><strong>${names?`${names[goal.team]} GOAL!`:goal.team===0?'GOAL!':'失点'}</strong><span>${goal.name}${goal.ownGoal?'（オウンゴール）':''}</span><small>${goal.time}</small></div></div>`:null;
+  return goal?html`<div class=${`goal-overlay ${goal.team===0?'goal-own':'goal-away'}`} role="status"><div>${goal.face?html`<${Portrait} player=${goal.face} size=${96}/>`:null}<strong>${names?`${names[goal.team]} GOAL!`:goal.team===0?'GOAL!':'失点'}</strong><span>${goal.name}${goal.ownGoal?'（オウンゴール）':''}</span><small>${goal.time}</small></div></div>`:null;
+}
+
+// 見せ場の帯（B77。ui/cutIn.js の中身）。順に0.8秒ずつ
+export function useCutQueue() {
+  const [queue,setQueue]=useState([]);
+  useEffect(()=>{if(!queue.length)return;const t=setTimeout(()=>setQueue(q=>q.slice(1)),800);return()=>clearTimeout(t);},[queue[0]]);
+  return [queue,setQueue];
+}
+export function CutIn({cut}) {
+  return cut?html`<div key=${`${cut.kind}:${cut.title}:${cut.name}`} class=${`cut-in cut-${cut.kind}`} role="status"><${Portrait} player=${cut.face} size=${68}/><div><strong>${cut.title}</strong><span>${cut.no} ${cut.name}</span></div></div>`:null;
 }
 
 // 自校の攻める向き。ex が 0（試合前・PK戦）なら出さない。3D の矢印の角度は Pitch3D が arrowRef に書く。

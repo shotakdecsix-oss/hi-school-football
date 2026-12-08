@@ -1,6 +1,6 @@
 // オフライン資産を変更したら node sim/test/refreshPwa.js を実行する。
 // BEGIN ASSETS
-const VERSION='40bb3b3f0881deb2';
+const VERSION='2470f3bfcbac902c';
 const ASSETS=[
   "data/combos.js",
   "data/cues.js",
@@ -244,6 +244,7 @@ const ASSETS=[
   "ui/goalOverlay.js",
   "ui/growthChart.js",
   "ui/growthTrail.js",
+  "ui/hsReveal.js",
   "ui/icons/game-192.png",
   "ui/icons/game-512.png",
   "ui/importantMatch.js",

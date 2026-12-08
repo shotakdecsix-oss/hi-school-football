@@ -215,6 +215,7 @@ await import('./successChoice.js');
 await import('./successAlumni.js');
 await import('./successFeel.js');
 await import('./hsFeel.js');
+await import('./hsReveal.js');
 await import('./successSpark.js');
 await import('./pwa.js');
 await import('./resultCue.js');

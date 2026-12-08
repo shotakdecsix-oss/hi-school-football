@@ -1,6 +1,7 @@
 /* 手応えのゲージと、発表（溜め→光る） */
 .sx-feel ul { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 3px; }
-.sx-feel li { display: grid; grid-template-columns: minmax(6em, 8em) 2.8em minmax(40px, 1fr) 6.5em; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.sx-feel li { display: grid; grid-template-columns: minmax(6em, 8em) 2.8em minmax(40px, 1fr) 9.5em; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.sx-feel li small { white-space: nowrap; }
 .sx-feel li.up small { color: var(--t0,#ffcf33); font-weight: 700; }
 .sx-fbar { position: relative; height: 9px; border-radius: 5px; background: #e8f2e222; overflow: hidden; }
 .sx-fbar b, .sx-fbar em { position: absolute; top: 0; bottom: 0; left: 0; }

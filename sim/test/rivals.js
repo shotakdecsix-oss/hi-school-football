@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {newGame} from '../state.js';
 import {createSeason,powerOf} from '../competitions.js';
-import {rivalOf,rivalSummary,meetings,RIVAL_GAP} from '../rivals.js';
+import {rivalOf,rivalRecord,aceLine,ACE_LINES,meetings,RIVAL_GAP} from '../rivals.js';
 import {extraCandidates,chooseExtra,judgeExtra} from '../yearGoals.js';
 import {syncCoach} from '../coach.js';
 const base=syncCoach(createSeason(newGame(5)));
@@ -18,7 +18,13 @@ addMatch(s,'m2','c25',A,-100,2,2,{pk:[3,4]});
 const r=rivalOf(s);assert.equal(r.id,A);assert.equal(r.meets,2);
 assert.ok(r.score>=1+1.5+1);                                    // 接戦＋PK＋再戦
 assert.deepEqual(rivalOf(structuredClone(s)),r);               // 決定性
-assert.ok(/公式戦2回 · .*直近 1-0/.test(rivalSummary(s,A)));
+// 通算の記録: 年度で切らない・新しい順・自校から見た点とPK・練習試合は数えない
+const old=structuredClone(s);addComp(old,'c20',2020);addMatch(old,'m0','c20',A,-2000,0,3);
+const rec=rivalRecord(old,A);assert.deepEqual([rec.total,rec.w,rec.d,rec.l],[3,1,0,2]);
+assert.deepEqual(rec.recent.map(x=>x.id),['m1','m2','m0']);assert.deepEqual(rec.recent[1].pk,[3,4]);assert.equal(rivalRecord(old,A,1).recent.length,1);
+old.comps.c20.profile=false;assert.equal(rivalRecord(old,A).total,2);
+// ひと言: 直近の結果に応じ、同じ鍵なら同じ。記録が無ければ出さない
+assert.ok(ACE_LINES.勝.includes(aceLine(rec,'x')));assert.equal(aceLine(rec,'x'),aceLine(rec,'x'));assert.equal(aceLine(rivalRecord(old,B),'x'),'');
 // 点数が最大の1校だけ。別の相手が連戦・接戦で上回れば入れ替わる
 const s2=structuredClone(s);s2.comps.c26.teams=[own,A,B];addMatch(s2,'m3','c26',B,11,1,0);addMatch(s2,'m4','c25',B,-90,1,1,{pk:[5,4]});addMatch(s2,'m5','c26',B,40,2,1);
 assert.ok(['A','B'].length&&[A,B].includes(rivalOf(s2).id));assert.ok(rivalOf(s2).score>=r.score);

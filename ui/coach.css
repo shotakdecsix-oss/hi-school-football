@@ -462,6 +462,12 @@ button,select {font-size:var(--font-caption);}
 .opponent-info {grid-column:1 / -1;padding:9px 12px;background:var(--t29,#122d20);border:1px solid #aac6a433;border-radius:10px;}
 .opponent-info h3,.opponent-info h4 {margin:4px 0;}
 .opponent-info h4 {font-size:13px;}
+.rival-ace {display:flex;gap:10px;align-items:flex-start;margin:4px 0 8px;}
+.rival-ace>.face {flex:none;}
+.rival-ace p,.rival-ace ul {margin:2px 0;}
+.rival-ace ul {list-style:none;padding:0;font-size:var(--font-caption);color:var(--t5,#a7bbac);}
+.rival-ace-name>b {color:var(--t0,#ffcf33);margin-right:4px;}
+.rival-ace-line {font-weight:700;}
 .scout-action {grid-column:1 / -1;}
 .scout-action h3,.scout-action p {margin:4px 0;}
 .scout-action button,.scout-action summary {min-height:44px;}

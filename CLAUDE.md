@@ -108,6 +108,7 @@ engine/（試合エンジン・純粋JS）/ sim/（週進行など）/ data/ / u
 | E4-b オフザボールの指示 order | 結果不変（定数なし）。`changes` に `type:'order'`・`setOrder` を使わなければ従来と同じ。加点は `REQ_B`（engine/order.js。0 で要求の加点なし）。仕様 `docs/design/b29-choice-api.md`「E4-b の追加」 |
 | E3-e 天候（雨で転がりが伸びる。v58） | `K_WET_ROLL`=0（geom.js。雨でも従来と同じ）。入力 `weather` を省略/0 でも従来と同じ（`m.kr`＝転がり抵抗の係数。stepBall・AI の見込みが同じ値）。測定は環境変数 `WEATHER=1`（`tools/batch.js`・`calib.js`・`freeze.js`） |
 | E3-f 風（v59） | `K_WIND`=0（geom.js。風があっても従来と同じ）。入力 `wind`（[x,y] m/s）を省略/[0,0] でも従来と同じ（`m.wd`=null）。定義は `docs/design/weather-input.md`。測定は環境変数 `WIND=x,y`（`tools/batch.js`・`calib.js`・`freeze.js`） |
+| B90 特性4種（v60） | `K_TR_PM`（キラーパス）・`K_TR_FN`（仕上げ役）・`K_TR_PR`（プレス耐性）・`K_TR_SB`（こぼれ球狙い）を 0（geom.js）。持つ選手がいなければ元から従来と同じ。測定 `tools/trait.js N trait:id`（2行目が B90 の指標）・`TRAITS=id,id` で `calib.js`・`freeze.js` |
 | B51 試合後の決定機 | `CHANCE_XG`（sim/matchReview.js）。0.20 で旧来（得点だけ）に戻る。エンジンを変えて xG の分布が動いたら `tools/chances.js` で測り直す |
 
 その他の定数: 型は `data/styles.js`、組み立て `build` は `tactic.js` の `atkParams`（`bsK`・`lureK`）と brain.js の `BS_*`、試合規定は `data/rules.js`、陣形は `data/formations.js`。型を変えたら `npm run style` で外れた項目を見る。

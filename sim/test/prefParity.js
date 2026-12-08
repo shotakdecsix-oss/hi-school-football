@@ -2,7 +2,13 @@
 // 変更前の値は state の JSON の sha256 で持つ。自校の試合は既知の得点を入れる（seasonTransition.js の finishYear と同じ）。
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {newSeasonState,nextSeasonState} from '../session.js';
+import {newSeasonState,nextSeasonState,prepareOpen,prepareStart,openState,stepDay} from '../session.js';
+import {serialize,deserialize} from '../save.js';
+import {SCHEMA_VERSION} from '../state.js';
+import {validStart} from '../startConditions.js';
+import {PREFS,QUOTA_SOURCES,REGIONS} from '../../data/prefs/index.js';
+import {loadPref,prefData,prefCode,schoolPref,regionalShort} from '../prefs.js';
+import {shortComp} from '../coach.js';
 import {dueMatch,resolveOtherMatches,processRetirement} from '../competitions.js';
 import {advanceDay} from '../advance.js';
 import {seasonEnded} from '../seasonReview.js';
@@ -33,4 +39,29 @@ for(const seed of [7,11,100001]){
   else assert.deepEqual(got,EXPECTED[seed],`種${seed}: 変更前と同じ state`);
 }
 if(process.env.PRINT||process.env.TIMES)console.log(JSON.stringify(times));
+
+// 県の一覧（47・地域9・枠の合計は出典の年度の値）
+assert.equal(PREFS.length,47);assert.equal(new Set(PREFS.map(p=>p.code)).size,47);
+assert.ok(PREFS.every(p=>REGIONS.includes(p.region)&&p.top.length===0&&p.teams===null));
+assert.equal(PREFS.reduce((n,p)=>n+p.quota.championship,0),QUOTA_SOURCES.championship.total);
+assert.equal(PREFS.reduce((n,p)=>n+p.quota.interhigh,0),QUOTA_SOURCES.interhigh.total);
+assert.deepEqual(PREFS.filter(p=>p.detail).map(p=>p.code),['kanagawa']);
+// 開始条件: 詳細のある県だけ通す。詳細の無い県は読み込めない
+assert.equal(validStart(start),true);
+for(const pref of ['fukuoka','tokyo','tottori','nowhere'])assert.equal(validStart({...start,pref}),false);
+await assert.rejects(loadPref('fukuoka'));
+assert.equal(await prepareStart(start),prefData('kanagawa'));
+// 旧セーブ（版23）: 保存→読み込み→県の読み込み→1日進む。自校の area:'kanagawa' は県として読む（書き換えない）
+assert.equal(SCHEMA_VERSION,23);
+{
+  const s0=newSeasonState(7,start),text=serialize(s0),s=deserialize(text);
+  assert.equal(serialize(s),text);
+  assert.equal(await prepareOpen(s),prefData('kanagawa'));
+  const own=s.schools[s.ownSchool];assert.equal(own.area,'kanagawa');assert.equal(own.pref,undefined);
+  assert.equal(schoolPref(s,own),'kanagawa');assert.equal(schoolPref(s,Object.values(s.schools).find(x=>x.area==='川崎')),'kanagawa');
+  const noPref=structuredClone(s);delete noPref.meta.start.pref;assert.equal(prefCode(noPref),'kanagawa');
+  const r=stepDay(openState(s),{force:true});assert.equal(r.advanced,true);assert.equal(r.state.clock.day,s0.clock.day+1);
+}
+assert.equal(shortComp({code:'winterKanto',name:'冬の関東大会県予選'}),'冬の関東予選');
+assert.equal(regionalShort({name:'冬の関東大会県予選'}),'冬の関東予選');
 console.log('ok prefParity');

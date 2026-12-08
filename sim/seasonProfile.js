@@ -1,4 +1,6 @@
 import { RULES } from '../data/rules.js';
+import { PREF as KANAGAWA_PREF } from '../data/prefs/kanagawa.js';
+import { prefData } from './prefs.js';
 
 export const NATIONAL_RULES=[
   {...RULES.sensyuken,et:0},
@@ -8,8 +10,9 @@ export const NATIONAL_RULES=[
 export const WINTER_CUPS={
   national:{name:'全国選手権',dates:[[1,4],[1,9],[1,11]],rules:NATIONAL_RULES[0],
     roundRules:NATIONAL_RULES, source:'https://www.jfa.jp/news/00036941/'},
-  winterKanto:{name:'冬の関東大会県予選',dates:[[1,16],[1,30],[2,7]],rules:RULES.interhigh,maxGrade:2,
-    source:'https://kanagawa-fa.gr.jp/wp-content/uploads/2026/04/r08_keikaku.pdf?20260406='}
+  // 地域大会の県予選。名前と出典は県データ（regionalCup）。大会コードは保存との互換のため winterKanto のまま
+  winterKanto:{name:KANAGAWA_PREF.regionalCup.name,dates:[[1,16],[1,30],[2,7]],rules:RULES.interhigh,maxGrade:2,
+    source:KANAGAWA_PREF.regionalCup.source}
 };
 
 // 動作確認用。実際の校数・地区配分・K1〜K6を表す設定ではない。
@@ -59,6 +62,12 @@ export const KANAGAWA_REAL = {
 };
 export const PROFILES = [TEST_PROFILE, KANAGAWA_REAL];
 export const isKnownProfile = id => PROFILES.some(p => p.id === id);
+// 県の新規開始の構成（県データの profile の構成ID）
+export function profileForPref(code) {
+  const id = prefData(code).profile, profile = PROFILES.find(p => p.id === id);
+  if (!profile) throw new Error(`大会の構成（${id}）がありません`);
+  return profile;
+}
 // 進行中のゲームが使っている構成（大会に付いた構成IDから。無ければ既定）。
 export const profileOfState = state => {
   const ids = Object.values(state.comps || {}).filter(c => c.profile && c.code !== 'national' && c.code !== 'winterKanto').map(c => c.profile);

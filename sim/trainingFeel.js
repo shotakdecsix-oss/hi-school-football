@@ -53,3 +53,19 @@ export function weekSteps(changes, ratings = []) {
   const weight = (r) => (r.rank ? 2 : 0) + (r.stars ? 1 : 0);
   return [...by.values()].sort((x, y) => weight(y) - weight(x) || y.steps.length - x.steps.length || y.gain - x.gain || x.id.localeCompare(y.id));
 }
+
+// 週報の↑の数（表示だけ）。直近4週（この週報を含む28日）の週報から、能力ごとの伸びを足して分ける。
+// 保存値の1 = 表示の0.1。0.1=↑、0.2〜0.3=↑↑、0.4以上=↑↑↑。今週伸びていない能力には付けない。
+export function weekArrows(inbox, report) {
+  const sum = new Map(), now = new Map();
+  const add = (map, [id, k, a, b]) => map.set(`${id}:${k}`, (map.get(`${id}:${k}`) || 0) + b - a);
+  for (const e of inbox)
+    if (e.kind === 'growth' && e.day > report.day - 28 && e.day < report.day) e.params.changes.forEach((c) => add(sum, c));
+  for (const c of report.params.changes) { add(sum, c); add(now, c); }
+  return (id, k) => {
+    const key = `${id}:${k}`;
+    if (!(now.get(key) > 0)) return '';
+    const gain = sum.get(key);
+    return gain >= 4 ? '↑↑↑' : gain >= 2 ? '↑↑' : '↑';
+  };
+}

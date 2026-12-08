@@ -45,11 +45,11 @@ assert.equal(PREFS.length,47);assert.equal(new Set(PREFS.map(p=>p.code)).size,47
 assert.ok(PREFS.every(p=>REGIONS.includes(p.region)&&p.top.length===0&&p.teams===null));
 assert.equal(PREFS.reduce((n,p)=>n+p.quota.championship,0),QUOTA_SOURCES.championship.total);
 assert.equal(PREFS.reduce((n,p)=>n+p.quota.interhigh,0),QUOTA_SOURCES.interhigh.total);
-assert.deepEqual(PREFS.filter(p=>p.detail).map(p=>p.code),['kanagawa']);
+assert.deepEqual(PREFS.filter(p=>p.detail).map(p=>p.code),['kanagawa','fukuoka']);
 // 開始条件: 詳細のある県だけ通す。詳細の無い県は読み込めない
 assert.equal(validStart(start),true);
-for(const pref of ['fukuoka','tokyo','tottori','nowhere'])assert.equal(validStart({...start,pref}),false);
-await assert.rejects(loadPref('fukuoka'));
+for(const pref of ['tokyo','tottori','nowhere'])assert.equal(validStart({...start,pref}),false);
+await assert.rejects(loadPref('tokyo'));
 assert.equal(await prepareStart(start),prefData('kanagawa'));
 // 旧セーブ（版23）: 保存→読み込み→県の読み込み→1日進む。自校の area:'kanagawa' は県として読む（書き換えない）
 assert.equal(SCHEMA_VERSION,23);

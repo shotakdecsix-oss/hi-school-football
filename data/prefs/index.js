@@ -18,7 +18,7 @@ const ROWS = [
   ['shiga','滋賀','関西',1,1],['kyoto','京都','関西',1,1],['osaka','大阪','関西',1,2],['hyogo','兵庫','関西',1,1],['nara','奈良','関西',1,1],['wakayama','和歌山','関西',1,1],
   ['tottori','鳥取','中国',1,1],['shimane','島根','中国',1,1],['okayama','岡山','中国',1,1],['hiroshima','広島','中国',1,1],['yamaguchi','山口','中国',1,1],
   ['tokushima','徳島','四国',1,1],['kagawa','香川','四国',1,1],['ehime','愛媛','四国',1,1],['kochi','高知','四国',1,1],
-  ['fukuoka','福岡','九州',1,1],['saga','佐賀','九州',1,1],['nagasaki','長崎','九州',1,1],['kumamoto','熊本','九州',1,1],['oita','大分','九州',1,1],['miyazaki','宮崎','九州',1,1],['kagoshima','鹿児島','九州',1,1],['okinawa','沖縄','九州',1,1]
+  ['fukuoka','福岡','九州',1,1,true],['saga','佐賀','九州',1,1],['nagasaki','長崎','九州',1,1],['kumamoto','熊本','九州',1,1],['oita','大分','九州',1,1],['miyazaki','宮崎','九州',1,1],['kagoshima','鹿児島','九州',1,1],['okinawa','沖縄','九州',1,1]
 ];
 export const PREFS = Object.freeze(ROWS.map(([code, name, region, championship, interhigh, detail = false], no) => Object.freeze({
   code, no, name, region, detail,

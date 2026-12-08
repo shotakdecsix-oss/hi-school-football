@@ -69,7 +69,7 @@ export function roundLabel(comp, round) {
   const info = comp.plan.stageInfo?.find(g => round > g.from && round <= g.from + g.rounds);
   if (!info) return tail || `${round}回戦`;
   const local = round - info.from;
-  if (tail) return info.name === '決勝トーナメント' ? tail : `${info.name} ${tail}`;
+  if (tail) return ['決勝トーナメント','県大会'].includes(info.name) ? tail : `${info.name} ${tail}`;
   return `${info.name} ${info.blocks && local === info.rounds ? 'ブロック決勝' : local + '回戦'}`;
 }
 export function winnerOf(match) {

@@ -6,10 +6,11 @@ import { calendar, dayFromDate } from './clock.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
 import { PURPOSE, randomInt } from './rng.js';
 import { ownPlayers, roleScore, isActivePlayer, roleAbilityAverage } from './players.js';
-import { TEST_PROFILE,WINTER_CUPS,isKnownProfile } from './seasonProfile.js';
+import { TEST_PROFILE,WINTER_CUPS,isKnownProfile,winterCupDays } from './seasonProfile.js';
 import { planStaged,arrangeRound,checkStages } from './stagedCup.js';
 import { hasTiers,assignInitialTiers,blockTeams,tierName } from './leagueTiers.js';
-import { prefData } from './prefs.js';
+import { prefData,prefCode,schoolPref } from './prefs.js';
+import { PREFS,prefInfo } from '../data/prefs/index.js';
 import {fmgrBoostOf} from './playerMood.js';
 import { prepareFriendly, highSchoolWeather, matchRecord, baseSetup, saveBaseSetup, slotPositions,engineAbilities,hasStartingEleven } from './friendly.js';
 import {retireSeniors} from './generation.js';
@@ -121,38 +122,72 @@ export function settleCompetitions(state) {
   }
   ensureWinterCompetitions(state);
 }
-const nationalSchools=[
-  ['北海道','札幌星見台高校'],['宮城','仙台青嶺台高校'],['東京','東京みずき野高校'],
-  ['新潟','新潟雪代野高校'],['愛知','名古屋千種野高校'],['大阪','大阪緑川台高校'],['福岡','福岡白波台高校']
-];
+// B92 N4: 他県の代表。県の上位校 top の power に毎年の乱数（0〜2.5）を足した上位を、県の枠の数だけ。
+// 乱数は hash4(種, prefRep, 県番号×16＋順位, 年度)。同じ種・同じ年度なら同じ代表。
+const REP_NOISE=2.5;
+const repScore=(state,key,season,power)=>power+REP_NOISE*(hash4(state.meta.seed,PURPOSE.prefRep,key,season)%10001)/10000;
+// 他県の学校（全国大会だけに出る lazy 校）。同じ県・同じ名前の学校がいれば使い回す。県リーグ・県予選には入らない（nationalGuest）。
+function guestSchool(state,pref,name,power){
+  // 自県に同じ名前の別の学校があるとき（例: 福岡と群馬の常磐高校）は、県名を付けて分ける
+  const label=Object.values(state.schools).some(s=>s.name===name&&!(s.nationalGuest&&schoolPref(state,s)===pref.code))?`${name}（${pref.name}）`:name;
+  const existing=Object.values(state.schools).find(s=>s.id!==state.ownSchool&&s.nationalGuest&&schoolPref(state,s)===pref.code&&(s.name===name||s.name===label));
+  if(existing)return existing.id;
+  name=label;
+  const id=alloc(state,'s');
+  state.schools[id]={id,name,area:pref.name,pref:pref.code,kind:'public',detail:'lazy',roster:[],nationalGuest:true,power};
+  return id;
+}
+export function nationalEntrants(state,q){
+  const own=prefCode(state),season=q.season,teams=[q.champion];
+  // 自県が2枠: ブロック分けの県（東京）は、自校でない方のブロックの代表を1校。ブロックが無ければ決勝の敗者
+  if((prefInfo(own)?.quota.championship??1)>=2){
+    const inCup=new Set(q.teams),pool=Object.values(state.schools)
+      .filter(s=>!inCup.has(s.id)&&s.id!==state.ownSchool&&!s.nationalGuest&&schoolPref(state,s)===own&&Number.isFinite(s.power));
+    if(pool.length){
+      const pick=pool.map(s=>[repScore(state,hashStr(s.name),season,s.power),s.id]).sort((a,b)=>b[0]-a[0]||a[1].localeCompare(b[1]))[0][1];
+      teams.push(pick);
+    }else{
+      const f=state.matches[q.bracket.at(-1)?.[0]?.match];
+      if(f)teams.push(f.home===q.champion?f.away:f.home);
+    }
+  }
+  for(const pref of PREFS){
+    if(pref.code===own)continue;
+    const ranked=pref.top.map(([name,power],i)=>[repScore(state,pref.no*16+i,season,power),i,name,power])
+      .sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,pref.quota.championship);
+    for(const [, ,name,power] of ranked)teams.push(guestSchool(state,pref,name,power));
+  }
+  return teams;
+}
+// 2の累乗でない校数の組合せ: 抽選の先頭をシード（不戦勝）にし、シードと1回戦の勝者が2回戦で当たる並び
+function seededSlots(state,teams,id){
+  const order=draw(state,teams,id),size=2**Math.ceil(Math.log2(order.length)),byes=size-order.length;
+  const seeds=order.slice(0,byes),rest=order.slice(byes),slots=[];
+  for(let i=0;i<seeds.length;i++)slots.push(seeds[i],null,...rest.splice(0,2));
+  slots.push(...rest);
+  return slots;
+}
 function addWinterCup(state,qualifier,code,teams,days) {
   const def=WINTER_CUPS[code],id=alloc(state,'c'),regional=code==='winterKanto'?prefData(state).regionalCup:null;
   const comp={id,code,name:regional?.name??def.name,kind:'cup',season:qualifier.season,level:0,teams,
     rounds:[],bracket:[],table:[],status:'active',champion:null,profile:qualifier.profile,
     plan:{days,rules:structuredClone(def.rules),finalRules:structuredClone(def.roundRules?.at(-1)||def.rules),
       ...(def.roundRules?{roundRules:structuredClone(def.roundRules)}:{}),maxGrade:def.maxGrade||3,source:regional?.source??def.source,
-      note:'8校に縮めた試験版です。日付の参考は2026年度のみ。',profileLabel:TEST_PROFILE.label,sourceYear:2026}};
+      note:def.note,profileLabel:TEST_PROFILE.label,sourceYear:2026}};
   state.comps[id]=comp;
-  cupRound(state,comp,draw(state,teams,id));
+  cupRound(state,comp,teams.length&(teams.length-1)?seededSlots(state,teams,id):draw(state,teams,id));
 }
 export function ensureWinterCompetitions(state) {
   const comps=seasonCompetitions(state).filter(c=>isKnownProfile(c.profile));
   for(const [qualifierCode,code] of [['championship','national'],['rookie','winterKanto']]){
     const q=comps.find(c=>c.code===qualifierCode);
     if(!q?.champion||comps.some(c=>c.code===code))continue;
-    const days=WINTER_CUPS[code].dates.map(([m,d])=>dayFromDate(q.season+1,m,d));
+    const days=winterCupDays(code,q.season);
     if(state.clock.day>days[0])continue;
     let teams;
     if(code==='national'){
-      const others=nationalSchools.map(([area,name],i)=>{
-        const existing=Object.values(state.schools).find(s=>s.name===name);
-        if(existing)return existing.id;
-        const id=alloc(state,'s');
-        state.schools[id]={id,name,area,kind:'public',detail:'lazy',roster:[],nationalGuest:true,
-          power:(85+hash4(state.meta.seed,PURPOSE.school,i,1)%31)/10};
-        return id;
-      });
-      teams=[q.champion,...others];
+      teams=nationalEntrants(state,q);
+      if(teams.length!==WINTER_CUPS.national.size)throw new Error(`全国大会の出場校数が不正です（${teams.length}）`);
     }else{
       const semifinalists=q.rounds.at(-2).flatMap(id=>[state.matches[id].home,state.matches[id].away]);
       const pool=comps.find(c=>c.code==='championship')?.teams||[];

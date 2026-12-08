@@ -1,6 +1,7 @@
 import { RULES } from '../data/rules.js';
 import { PREF as KANAGAWA_PREF } from '../data/prefs/kanagawa.js';
 import { prefData } from './prefs.js';
+import { dayFromDate } from './clock.js';
 
 export const NATIONAL_RULES=[
   {...RULES.sensyuken,et:0},
@@ -8,12 +9,20 @@ export const NATIONAL_RULES=[
   {...RULES.sensyuken,half:45}
 ];
 export const WINTER_CUPS={
-  national:{name:'全国選手権',dates:[[1,4],[1,9],[1,11]],rules:NATIONAL_RULES[0],
-    roundRules:NATIONAL_RULES, source:'https://www.jfa.jp/news/00036941/'},
+  // B92 N4: 48校（1回戦16試合＋シード16校、6回戦）。日程は第105回（2026年度）、試合時間は要項
+  // （準々決勝まで80分・延長なし、準決勝90分・延長なし、決勝90分・延長あり。いずれも決しなければPK）。
+  // 開会式の日（12/28）の開幕戦1試合は、1回戦の日（12/29）にまとめた。
+  national:{name:'全国選手権',size:48,dates:[[12,29],[12,31],[1,2],[1,4],[1,9],[1,11]],rules:NATIONAL_RULES[0],
+    roundRules:[0,0,0,0,1,2].map(i=>NATIONAL_RULES[i]),sourceYear:2026,
+    source:'https://www.jfa.jp/news/00035659/',
+    sources:['https://www.jfa.jp/news/00035659/','https://l-tike.com/ntvzero/event/hs105.html','https://www.footballchannel.jp/?p=1057730'],
+    note:'48校（1回戦16試合・シード16校）。日程は第105回（2026年度）、試合時間は大会の要項に合わせた。開幕戦は1回戦の日にまとめた。'},
   // 地域大会の県予選。名前と出典は県データ（regionalCup）。大会コードは保存との互換のため winterKanto のまま
   winterKanto:{name:KANAGAWA_PREF.regionalCup.name,dates:[[1,16],[1,30],[2,7]],rules:RULES.interhigh,maxGrade:2,
-    source:KANAGAWA_PREF.regionalCup.source}
+    source:KANAGAWA_PREF.regionalCup.source,note:'8校に縮めた試験版です。日付の参考は2026年度のみ。'}
 };
+// 冬の大会の日（年度の日付。4月以降はその年、1〜3月は翌年）
+export const winterCupDays=(code,season)=>WINTER_CUPS[code].dates.map(([m,d])=>dayFromDate(m>=4?season:season+1,m,d));
 
 // 動作確認用。実際の校数・地区配分・K1〜K6を表す設定ではない。
 // 実規模化ではここを公式資料に基づく学校・チーム・大会定義へ置き換える。

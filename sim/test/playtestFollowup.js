@@ -87,7 +87,7 @@ finish(seasonCompetitions(world).find(c=>c.code==='championship'));
 finish(seasonCompetitions(world).find(c=>c.code==='rookie'));
 const national=seasonCompetitions(world).find(c=>c.code==='national'),kanto=seasonCompetitions(world).find(c=>c.code==='winterKanto');
 assert.ok(national.teams.includes(world.ownSchool)&&kanto.teams.includes(world.ownSchool));
-assert.equal(national.plan.days[0],dayFromDate(2027,1,4));
+assert.equal(national.plan.days[0],dayFromDate(2026,12,29));assert.equal(national.teams.length,48);
 assert.equal(eligibleFor(world,world.matches[kanto.rounds[0][0]])(ownPlayers(world).find(p=>p.grade===3)),false);
 assert.equal(processRetirement(world),false);
 finish(national,false);

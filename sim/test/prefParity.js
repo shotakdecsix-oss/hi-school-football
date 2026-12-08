@@ -48,8 +48,8 @@ assert.equal(PREFS.reduce((n,p)=>n+p.quota.interhigh,0),QUOTA_SOURCES.interhigh.
 assert.deepEqual(PREFS.filter(p=>p.detail).map(p=>p.code),['tokyo','kanagawa','tottori','fukuoka']);
 // 開始条件: 詳細のある県だけ通す。詳細の無い県は読み込めない
 assert.equal(validStart(start),true);
-for(const pref of ['tokyo','tottori','nowhere'])assert.equal(validStart({...start,pref}),false);
-await assert.rejects(loadPref('tokyo'));
+for(const pref of ['osaka','saitama','nowhere'])assert.equal(validStart({...start,pref}),false);
+await assert.rejects(loadPref('osaka'));
 assert.equal(await prepareStart(start),prefData('kanagawa'));
 // 旧セーブ（版23）: 保存→読み込み→県の読み込み→1日進む。自校の area:'kanagawa' は県として読む（書き換えない）
 assert.equal(SCHEMA_VERSION,23);

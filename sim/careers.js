@@ -24,6 +24,14 @@ export const PRO_SLOTS = 60, UNIV_SLOTS = 12000, COMM_SLOTS = 24000; // 高校�
 const THRESH = [0, 84, 98, 112, 126, 140, 154]; // 各段階にいられる総合力の目安
 export const NT_MIN = 122; // 日本代表の目安（J1 以上で）。サクセスの代表（sim/success/ntCall.js）も同じ値を使う
 const r1 = x => Math.round(x * 10) / 10;
+// 大学サッカー経由（B107。SHO 決定 2026-12-09）。GROWTH: プロ入り前（19〜22歳）の伸びの倍率。PRO: 22歳の [揺れを足した総合, プロ入りの確率%]（間は直線）。
+export const UNIV = { GROWTH: .6, PRO: [[92, 0], [98, 3], [105, 10], [112, 30], [120, 65], [130, 90]] };
+export function univProChance(noisy) {
+  const t = UNIV.PRO;
+  if (noisy < t[0][0]) return 0;
+  for (let i = 1; i < t.length; i++) if (noisy < t[i][0]) { const [x0, y0] = t[i - 1], [x1, y1] = t[i]; return y0 + (y1 - y0) * (noisy - x0) / (x1 - x0); }
+  return t.at(-1)[1];
+}
 
 // 卒業時の進路: 全国の同学年での順位（nr）＋志向（amb）・学力（acad）。
 export function graduateRole(player) {
@@ -49,12 +57,12 @@ export function startAlumni(state, p, year) {
 }
 
 // 能力の年間の変化: 20代前半まで上限へ近づき（段階が高いほど速い）、29歳から身体能力が落ちる。
-function growYear(state, p, age, lv, year) {
+function growYear(state, p, age, lv, year, rate = 1) {
   const gap = age <= 19 ? .28 : age === 20 ? .22 : age === 21 ? .16 : age === 22 ? .12 : age <= 24 ? .06 : 0, boost = 1 + .06 * lv;
   for (let k = 0; k < p.play.ab.length; k++) {
     if (k >= AB.GKR && primaryPosition(p) !== 'GK') continue;
     const cap = Math.max(p.play.ab[k], abilityCeiling(p, k)), noise = randomInt(state.meta.seed, PURPOSE.careerGrow, p.id, year * 32 + k, -3, 3) / 10;
-    let v = p.play.ab[k] + (cap - p.play.ab[k]) * Math.min(.6, gap * boost) + noise;
+    let v = p.play.ab[k] + (cap - p.play.ab[k]) * Math.min(.6, gap * boost) * rate + noise;
     if (age >= 29 && ['SPD', 'ACC', 'AGI', 'STM'].some(n => AB[n] === k)) v -= (age - 28) * 1.2;
     p.play.ab[k] = Math.max(10, Math.min(200, Math.round(v)));
   }
@@ -70,13 +78,14 @@ export function advanceAlumni(state, year) {
     const age = 18 + (year - a.grad.year), cur = a.cur;
     cur.age = age; cur.year = year;
     if (!football) continue; // 就職・進学（サッカーを続けない）は追跡しない
-    growYear(state, p, age, cur.lv, year);
+    const univ = a.grad.role === 'universityFootball' && cur.lv === 0 && cur.role !== 'professional' && age <= 22; // 大学にいる間（プロ入り前）
+    growYear(state, p, age, cur.lv, year, univ ? UNIV.GROWTH : 1);
     const score = roleScore(p), noisy = score + randomInt(state.meta.seed, PURPOSE.careerStep, id, year, -6, 6), roll = randomInt(state.meta.seed, PURPOSE.careerStep, id, year * 4 + 1, 0, 99);
     let note = '', lv = cur.lv;
     if (a.grad.role !== 'professionalFootball' && cur.lv === 0 && cur.role !== 'professional') {
-      // 大学・社会人から: 22歳（大学4年）でプロを目指す。J3 の水準に届けばプロ入り、届かなければ社会人・就職
+      // 大学・社会人から: 22歳（大学4年）でプロを目指す。大学は確率（UNIV.PRO）、外れたら社会人・就職
       if (age === 22 && a.grad.role === 'universityFootball') {
-        if (noisy >= THRESH[1] && nationalRank(score) <= 3000) { lv = noisy >= THRESH[2] + 4 && roll < 25 ? 2 : 1; note = 'turnpro'; cur.role = 'professional'; }
+        if (randomInt(state.meta.seed, PURPOSE.careerUnivPro, id, year, 0, 9999) < univProChance(noisy) * 100) { lv = noisy >= THRESH[2] + 4 && roll < 25 ? 2 : 1; note = 'turnpro'; cur.role = 'professional'; }
         else { note = 'work'; cur.role = 'employment'; a.end = year; }
       } else if (age === 22 && a.grad.role === 'communityFootball' && noisy >= THRESH[1] + 4 && roll < 20) { lv = 1; note = 'turnpro'; cur.role = 'professional'; }
     } else {

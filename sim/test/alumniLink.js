@@ -4,6 +4,7 @@ import { newGame } from '../state.js';
 import { ownPlayers, primaryPosition } from '../players.js';
 import { startAlumni, advanceAlumni } from '../careers.js';
 import { successTargets } from '../../ui/seasonReview.js';
+import { seedWhere } from './seedSearch.js';
 
 const s = newGame(62, { pref: 'kanagawa', schoolKind: 'public', level: 'strong' });
 const field = ownPlayers(s).find((p) => primaryPosition(p) !== 'GK'), keeper = ownPlayers(s).find((p) => primaryPosition(p) === 'GK');
@@ -14,7 +15,10 @@ field.play.development.ceiling = field.play.ab.map((v) => Math.min(200, v + 40))
 startAlumni(s, field, 2026);
 assert.equal(s.archive.alumni[field.id].grad.role, 'universityFootball');
 field.status = 'graduate'; field.school = null; field.grade = null; field.life.now = { kind: 'graduate', org: null, role: 'universityFootball' };
-for (let year = 2027; year <= 2030; year++) advanceAlumni(s, year);
+// 大学経由のプロ入りは確率（B107）なので、起きる種を探して使う
+const run = (state) => { for (let year = 2027; year <= 2030; year++) advanceAlumni(state, year); };
+s.meta.seed = seedWhere(1, (seed) => { const t = structuredClone(s); t.meta.seed = seed; run(t); return t.archive.alumni[field.id].log.at(-1)[4] === 'turnpro'; }, { max: 200, label: '大学からのプロ入り' });
+run(s);
 const notice = s.inbox.find((e) => e.kind === 'alumni' && e.params.items.some((i) => i.note === 'turnpro'));
 assert.ok(notice, 'プロ入りのお知らせがない');
 assert.equal(notice.need, false);

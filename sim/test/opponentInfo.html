@@ -45,7 +45,13 @@ try{
  if(/[0-9]+\.[0-9]/.test(info.querySelector('.opponent-notable').textContent))throw Error('能力値を出している');
  if(document.documentElement.scrollWidth>innerWidth+1)throw Error('横にはみ出し');
  if(rv&&!info.querySelector('.rival-badge'))throw Error('ライバル表示がない');
- info.scrollIntoView({block:'center'});
+ const ace=info.querySelector('.rival-ace');
+ if(!rv&&ace)throw Error('ライバルでないのにエースの欄がある');
+ if(rv){if(!ace?.querySelector('svg.face'))throw Error('エースの顔がない');
+  if(!ace.textContent.includes(prev.notable[0].name))throw Error('エースが注目選手の1人目でない');
+  if(!ace.querySelector('.rival-ace-line'))throw Error('ひと言がない');
+  if(!ace.textContent.includes('通算2回')||ace.querySelectorAll('li').length!==2)throw Error('対戦成績がない '+ace.textContent);}
+ (ace||info).scrollIntoView({block:'center'});
  document.querySelector('#result').textContent=`PASS ${innerWidth}×${innerHeight} 注目選手3人・実際の相手と一致・陣形表示`;
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.stack;}
 </script></html>

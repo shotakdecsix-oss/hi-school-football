@@ -32,7 +32,7 @@ export const CLUB_COLORS = {
   'モンテディオ山形': ['#1a1a7c', '#ffffff', 'a'],
   'いわきFC': ['#c01830', '#ffffff', 'a'],
   '水戸ホーリーホック': ['#1d2088', '#ffffff', 'o'],
-  '大宮アルディージャ': ['#ff6600', '#ffffff'],
+  '大宮アルディージャ': ['#00164b', '#ff6600', 'a'],
   'ジェフユナイテッド千葉': ['#ffdd00', '#ffffff', 'o'],
   'ヴァンフォーレ甲府': ['#005bac', '#ffffff', 'a'],
   'ジュビロ磐田': ['#6c9bd2', '#ffffff', 'a'],
@@ -127,9 +127,16 @@ export const CLUB_COLORS = {
   'アトレティコ・マドリード（スペイン）': ['#cb3524', '#ffffff'],
 };
 
+// ホームの柄と追加の色（data/kits.js の項目）。縦じまは象徴のクラブだけ。大宮は差し色の橙をソックスに（意匠は再現しない）
+const CLUB_EXTRA = {
+  'ガンバ大阪': { mainPat: 'v', mainSub: '#000000' },
+  'FC東京': { mainPat: 'v', mainSub: '#d80c18' },
+  '北海道コンサドーレ札幌': { mainPat: 'v', mainSub: '#1d1d1d' },
+  '大宮アルディージャ': { mainSocks: '#ff6600' },
+};
 export const CLUB_UNVERIFIED = Object.keys(CLUB_COLORS).filter((n) => !CLUB_COLORS[n][2]);
 // data/kits.js の kit の形。表に無い名前は null
 export function clubKit(name) {
   const c = Object.hasOwn(CLUB_COLORS, name) ? CLUB_COLORS[name] : null;
-  return c ? { main: c[0], alt: c[1] } : null;
+  return c ? { main: c[0], alt: c[1], ...CLUB_EXTRA[name] } : null;
 }

@@ -1,0 +1,15 @@
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:844px;height:390px;overflow:hidden;background:#0e1a15;color:#e8efe9;font-family:"Noto Sans CJK JP","Noto Sans JP",sans-serif;font-size:13px}
+.top{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;border-bottom:1px solid #24352c}
+.top b{font-size:14px}.sp{flex:1}
+.btn{border:1px solid #3b5547;border-radius:10px;padding:6px 12px;background:#17261e;color:#e8efe9;font-size:12px;white-space:nowrap}
+.cta{background:#f5cf4d;color:#1b1a10;border:0;font-weight:700;border-radius:12px;padding:9px 16px;font-size:14px}
+.dis{opacity:.45}
+.card{background:#16241d;border:1px solid #2b4236;border-radius:14px;padding:10px 12px}
+.t{font-size:11px;color:#9fb5a8}.big{font-size:22px;font-weight:800}.mid{font-size:16px;font-weight:700}
+.chip{display:inline-block;border-radius:999px;padding:3px 9px;background:#22382c;font-size:11px;margin:2px 3px 2px 0}
+.gold{color:#f5cf4d}.red{color:#ef8b7e}.grn{color:#8fe0b8}
+.bar{height:8px;border-radius:5px;background:#2a3b32;overflow:hidden}.bar i{display:block;height:100%;background:#8fe0b8}
+.side{position:absolute;left:0;top:44px;width:56px;bottom:0;border-right:1px solid #24352c;display:flex;flex-direction:column;align-items:center;gap:13px;padding-top:10px;font-size:10px;color:#9fb5a8}
+.main{position:absolute;left:64px;right:10px;top:52px;bottom:8px}
+.tag{position:absolute;right:8px;bottom:6px;font-size:10px;color:#f5cf4d;background:#0008;padding:2px 6px;border-radius:6px}

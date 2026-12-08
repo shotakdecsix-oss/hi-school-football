@@ -1,11 +1,12 @@
 // 代表の親善試合（B65 N-2）: 遊べる試合の準備と、結果を hero.nt の形にする変換。
-// 名簿は架空名（createTeammates）、対戦国は国の強さ表の実名（選手名は架空）。リーグ戦と同じ規定（90分・同点は引き分け）。
+// 名簿は架空名（createTeammates。相手国は ntNames.js で国の言語圏の名前に差し替え）、対戦国は国の強さ表の実名。リーグ戦と同じ規定（90分・同点は引き分け）。
 // match.js の prepareMatch（{ nt: true, game }）から呼ぶ。match.js を import しない（循環を避ける）。状態を変えない。
 import { RULES } from '../../data/rules.js';
 import { NT, NT_TEAMS, NT_KIT, NT_STYLE } from './consts.js';
 import { ntOpponents, ntStart, ntStrength } from './ntCall.js';
 import { ntWeek } from './nt.js';
 import { createTeammates } from './club.js';
+import { renameForeign } from './ntNames.js';
 import { openingDay } from './days.js';
 import { selectLineup } from './lineup.js';
 import { matchInput, inputTeam } from './matchInput.js';
@@ -41,7 +42,7 @@ export function prepareNtMatch(state, game = 0, { instr } = {}) {
   if (injured(hero, day)) throw new Error('怪我のため代表の試合に出られません');
   const foe = ntOpponents({ seed: state.seed, season: state.season, window: call.week, team: call.team })[game];
   const start = ntStart({ seed: state.seed, season: state.season, window: call.week, game, team: call.team, first: call.first, overall: overall(hero) });
-  const own = ntSquad(state, call.team, hero), other = createTeammates(state.seed, `${foe.name}代表`, ntStrength(call.team) + foe.gap, null, { season: state.season, day: openingDay(state.season) });
+  const own = ntSquad(state, call.team, hero), other = renameForeign(state.seed, state.season, foe.code, createTeammates(state.seed, `${foe.name}代表`, ntStrength(call.team) + foe.gap, null, { season: state.season, day: openingDay(state.season) }));
   const lineup = start ? selectLineup(own, NT_STYLE, { day, forceStart: HERO_ID }) : benchLineup(own, NT_STYLE, day);
   const style = nationStyle(state.seed, foe.code), opponentLineup = selectLineup(other, style);
   const initial = defaultInstr(hero, opponentLineup.starters), heroInstr = instr === undefined ? initial : checkInstr(instr);

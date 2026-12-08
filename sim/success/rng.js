@@ -17,5 +17,6 @@ export const P = {
   ntCall: 2140, ntGame: 2141, ntCup: 2142,
   cupDraw: 2110, cupPk: 2111, cupSeed: 2112,
   spark: 2150,
+  ntName: 2160,
 };
 export const rand = (seed, purpose, target, field, lo, hi) => randomInt(seed, purpose, target, field, lo, hi);

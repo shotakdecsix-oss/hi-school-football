@@ -11,6 +11,7 @@ import { emptyNt } from './nt.js';
 import { ntSquad, ntGameOf, nationStyle } from './ntMatch.js';
 import { simpleScore } from './league.js';
 import { createTeammates } from './club.js';
+import { renameForeign } from './ntNames.js';
 import { openingDay } from './days.js';
 import { successWeather } from './weather.js';
 import { selectLineup } from './lineup.js';
@@ -85,7 +86,7 @@ export function prepareNtCupMatch(state, { instr } = {}) {
   const { cup, bracket } = act, next = bracket.next, hero = state.hero, day = state.clock.day, team = cup.team, nation = byId[next.opp];
   if (injured(hero, day)) throw new Error('怪我のため代表の試合に出られません');
   const start = ntStart({ seed: state.seed, season: cup.season, window: cup.id, game: next.k, team, first: cup.first === 1 && next.k === 0, overall: overall(hero) });
-  const own = ntSquad(state, team, hero), other = createTeammates(state.seed, `${nation.name}代表`, ntStrength(team) + next.gap, null, { season: state.season, day: openingDay(state.season) });
+  const own = ntSquad(state, team, hero), other = renameForeign(state.seed, state.season, nation.id, createTeammates(state.seed, `${nation.name}代表`, ntStrength(team) + next.gap, null, { season: state.season, day: openingDay(state.season) }));
   const benchOf = (all) => { const l = selectLineup(all.filter((p) => p.id !== HERO_ID), NT_STYLE, { day }); l.bench[l.bench.length - 1] = all.find((p) => p.id === HERO_ID); return l; };
   const lineup = start ? selectLineup(own, NT_STYLE, { day, forceStart: HERO_ID }) : benchOf(own);
   const style = nationStyle(state.seed, nation.id), opponentLineup = selectLineup(other, style);

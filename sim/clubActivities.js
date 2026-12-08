@@ -1,4 +1,5 @@
 import {calendar} from './clock.js';
+import {seasonCompetitions,winnerOf} from './competitions.js';
 import {ownPlayers,isActivePlayer,primaryPosition,roleAbilityKeys} from './players.js';
 import {AB} from '../engine/abil.js';
 import {abilityCeiling} from './youthAbility.js';
@@ -34,6 +35,20 @@ export function campWindow(day) {
   if(date.month===3&&last.month===3)return 'spring';
   return '';
 }
+// 勝ち残っている大会の、まだ組まれていない回戦の日（B104）。後から自校の試合が入るかもしれない日は予約させない。
+// 段のある大会で自校があとの回戦から登場するときは、その回戦より前の日は数えない。
+function pendingRound(state,day) {
+  const own=state.ownSchool;
+  for(const comp of seasonCompetitions(state)){
+    if(comp.kind!=='cup'||comp.status==='complete'||!comp.teams.includes(own))continue;
+    if(comp.rounds.flat().some(id=>{const m=state.matches[id],w=(m.home===own||m.away===own)&&winnerOf(m);return w&&w!==own;}))continue;
+    const entry=Object.entries(comp.plan.entries||{}).find(([,e])=>e.ids.includes(own));
+    const from=Math.max(comp.rounds.length,entry?Number(entry[0]):0);
+    const next=comp.plan.days.slice(from).find(d=>d>=day&&d<day+CAMP_DAYS);
+    if(next!==undefined)return {comp,day:next};
+  }
+  return null;
+}
 export function campReason(state) {
   const day=state.clock.day, date=calendar(day), window=campWindow(day);
   if(!window)return '夏（7月20日〜8月31日）と春（3月）の、空いている3日間に実施できます';
@@ -41,6 +56,8 @@ export function campReason(state) {
   if(camp&&calendar(camp.start).season===date.season&&campWindow(camp.start)===window)return `今季の${campName(day)}は手配済みです`;
   if(Object.values(state.matches).some(m=>m.day>=day&&m.day<day+CAMP_DAYS&&
     (m.home===state.ownSchool||m.away===state.ownSchool)&&(!m.autoPractice||m.res)))return '試合がない3日間を選んでください';
+  const pending=pendingRound(state,day);
+  if(pending){const d=calendar(pending.day);return `${pending.comp.name}で勝ち残っています。${d.month}月${d.date}日に次の回戦が入るかもしれないので、ほかの3日間を選んでください`;}
   return '';
 }
 export function coachAction(state,kind,id,key) {

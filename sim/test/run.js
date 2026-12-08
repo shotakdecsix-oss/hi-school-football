@@ -182,6 +182,7 @@ await import('./uiFix3.js'); await import('./clockBroadcast.js');
 await import('./compEnd.js');
 await import('./springCamp.js');
 await import('./campBoost.js');
+await import('./campPendingRound.js');
 await import('./finance.js');
 await import('./clubIncome.js');
 await import('./sponsor.js');

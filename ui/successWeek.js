@@ -24,6 +24,7 @@ import { Portrait } from './portrait.js';
 import { SuccessIcon } from './successIcons.js';
 import { TeamInfo } from './successTeam.js';
 import { BANK_FULL, remain } from './successFeel.js';
+import { GrowthChart } from './successGrowth.js';
 import { REQUEST_TEXT, FRUIT_TEXT, FORM_NAMES, STATUS_NAMES, POSITION_NAMES, ability, signed, traitCount, traitFull, gaugeText } from './successText.js';
 
 export const Meter = ({ value, max = 100, label, text }) => html`<div class="sx-meter"><span>${label}</span>
@@ -97,6 +98,7 @@ export function Player({ state }) {
     ${traitFull(hero) ? null : Object.entries(hero.gauge).map(([id, n]) => html`<${Meter} key=${id} label=${SCENES[id].name} value=${n} max=${GAUGE_MAX} text=${`${gaugeText(n)}/${GAUGE_MAX}`}/>`)}
     <dl class="sx-abil">${Object.entries(AB).filter(([k]) => !k.startsWith('GK') && ABILITY_LABELS[k]).map(([k, i]) => html`<div key=${k} class=${`sx-prog${important.has(k) ? ' key' : ''}`} style=${`--p:${Math.floor(hero.bank[i] / 10000)}%`} title=${`次の0.1まで あと${remain(hero.bank[i] / BANK_FULL)}%`}><dt>${ABILITY_LABELS[k]}</dt><dd class=${abilityValueClass(hero.play.ab[i] / 10)}>${ability(hero.play.ab[i])}</dd></div>`)}</dl>
     <p class="muted">下の線は、次の0.1までの貯まりです。</p>
+    <${GrowthChart} state=${state}/>
     <${NtRecord} hero=${hero}/><${NtCupHistory} hero=${hero}/>
     ${state.matches.length ? html`<h3>出場記録（${apps.length}試合）</h3>
     <table class="sx-table"><tr><th>節</th><th>起用</th><th>分</th><th>得点</th><th>採点</th><th>評価</th></tr>

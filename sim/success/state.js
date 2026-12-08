@@ -20,6 +20,7 @@ import { evaluate, evaluateSub, evalReturn } from './rating.js';
 import { seasonSummary } from './summary.js';
 import { standings } from './league.js';
 import { practiced, finishWeek, matchDay } from './week.js';
+import { recordGrowth } from './growth.js';
 import { NAB } from '../../engine/abil.js';
 import { ntWeek, ntJudge, ntPlay, ntApply } from './nt.js';
 import { ntRunFromResults } from './ntMatch.js';
@@ -119,6 +120,7 @@ export function advanceWeek(state, result, sub, cup, nt) {
   next.clock.day += DAYS_PER_WEEK;
   if (next.round === ROUNDS) next.phase = 'seasonEnd';
   ntJudge(next); // 代表の招集の判定（窓の2週間前）
+  recordGrowth(next, state); // 月ごとの成長の記録（B94。表示用）
   return { state: next, own: { ...fixture, score: [...ownScore] }, week, report: structuredClone(report), sub: subRecord && structuredClone(subRecord), cup: cupRecord && structuredClone(cupRecord), nt: report.nt && structuredClone(report.nt) };
 }
 // カップ戦の結果を反映する（週の更新の前）: 勝ち負け（同点は PK・抽選）・練習の成果のゲージ・監督の評価（サブ組の試合と同じ: 増えるだけ・上限は立場の初期値+SUB_EVAL.cap）。

@@ -9,6 +9,7 @@ import { validPlayerMood } from '../playerMood.js';
 import { SUB_MATCH_MIN, CUPS, CUP_STAGES, TRANSFER, TRANSFER_KINDS } from './consts.js';
 import { FORMAT, VERSION, PHASES, ROLES, REQUESTS, CLUBS, ROUNDS, DAYS_PER_WEEK, SQUAD_COUNT, FOCUS_WEEKS, GAUGE_MAX, LEARN_MAX, CAMP_WEEKS, CAMP_FOCUS } from './consts.js';
 import { seasonStartDay, openingDay } from './days.js';
+import { validGrowth } from './growth.js';
 import { SCENES } from './scenes.js';
 import { validPlan } from './practice.js';
 import { validTalk } from './interview.js';
@@ -124,6 +125,7 @@ export function checkSuccess(s) {
   if (!validNt(h.nt, s)) bad.push('代表の記録が不正です');
   if (!worldOk(s.world)) bad.push('リーグの表が不正です');
   if (!historyOk(s.history, phase === 'retired' ? s.season : s.season - 1)) bad.push('履歴が不正です');
+  if (s.growth !== undefined && !validGrowth(s.growth, s.season)) bad.push('成長の記録が不正です');
   if (!Array.isArray(s.subMatches) || s.subMatches.some((m) => !obj(m))) bad.push('サブ組の記録が不正です');
   if ((phase === 'camp') !== (s.camp !== null) || s.camp !== null && !campOk(s.camp)) bad.push('キャンプが不正です');
   // 年度更新のまとめ: オフ（読む）・引退（総括）・解雇のオファー（2年目以降の入団前）だけが持つ

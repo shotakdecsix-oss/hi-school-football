@@ -29,6 +29,7 @@ import {ConversionReport} from './conversion.js';
 import {judgeTarget,judgeExtra} from '../sim/yearGoals.js';
 import {RetirementCeremony} from './ceremonies.js';
 import {LineIcon} from './lineIcon.js';
+import {WeekSteps} from './feel.js';
 export const playTimeLabel=seconds=>`${Math.floor(seconds/3600)}時間${Math.floor(seconds%3600/60)}分`;
 function Summary({summary,officialOnly=false}) {
   const t=summary.tally;
@@ -91,7 +92,7 @@ export function ReportScreen({state,report,busy,onAcknowledge,onAct,onPage,onSuc
   `;
   return html`<section class="period-report coach-report soft-ui" aria-label=${readOnly?'ニュースの本文':'定期報告'}>
     <header><h2><${LineIcon} name="report"/> ${title}</h2><small>${dateLabel(report.day)} · ${readOnly?'保存した報告':'上のボタンで確認して続けられます'}${playerSnapshots?' · 学年・調子は報告時点':''}</small></header>
-    <div class="report-body">${summary?html`<${ReportHeadline} state=${state} report=${report} summary=${summary} changes=${changes}/>
+    <div class="report-body">${weekly?html`<${WeekSteps} state=${state} report=${report}/>`:null}${summary?html`<${ReportHeadline} state=${state} report=${report} summary=${summary} changes=${changes}/>
       <details class="report-details"><summary>詳しく見る</summary>${detail}</details>`:detail}</div>
     ${readOnly?html`<footer><button onClick=${()=>onAcknowledge(report.id)}>ニュースへ戻る</button>${targets.length?html`<button class="primary success-open" disabled=${busy} onClick=${onSuccess}>サクセスで育てる</button>`:null}</footer>`:null}
   </section>`;

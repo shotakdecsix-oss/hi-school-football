@@ -21,10 +21,10 @@ export function WeeklyGrowth({state,report}) {
     byPlayer.get(id).push([k,before,after]);
   }
   return html`<section><h3>この週の成長 <small>（${dateLabel(report.day)}発行）</small></h3>
-    ${byPlayer.size?html`<div class="growth-chips">${[...byPlayer].map(([id,rows])=>html`
+    ${byPlayer.size?html`<details class="hs-growth-all"><summary>全員の変化を見る（${byPlayer.size}人）</summary><div class="growth-chips">${[...byPlayer].map(([id,rows])=>html`
       <article key=${id}><header><${Portrait} player=${state.persons[id]}/><b><${PlayerLabel} player=${state.persons[id]} grade=${true} snapshot=${playerSnapshots[id]}/></b></header>
         ${rows.map(([k,before,after])=>html`<span key=${k}>${labels[k]} ${growthArrows(after-before)}</span>`)}
-      </article>`)}</div>`:html`<p>この週は能力の変化がありませんでした。</p>`}
+      </article>`)}</div></details>`:html`<p>この週は能力の変化がありませんでした。</p>`}
   </section>`;
 }
 export function GrowthPeriod({state,through}) {

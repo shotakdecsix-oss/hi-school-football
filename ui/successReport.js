@@ -8,7 +8,7 @@ import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Meter, Table } from './successWeek.js';
 import { Feel, Reveal, traitCards } from './successFeel.js';
 import { SuccessHeading, SuccessIcon } from './successIcons.js';
-import { STATUS_NAMES, REQUEST_TEXT, PART_NAMES, ability, signed } from './successText.js';
+import { STATUS_NAMES, REQUEST_TEXT, PART_NAMES, ability, signed, traitName, levelEffect } from './successText.js';
 
 const abilityName = (k) => ABILITY_LABELS[Object.keys(AB).find((key) => AB[key] === k)];
 const Request = ({ title, r }) => (r ? html`<p class=${r.met ? 'sx-met' : 'sx-miss'}><span class="eyebrow">${title}</span><strong>${r.met ? '達成' : '未達'}：${SCENES[r.id].name}</strong><small>${REQUEST_TEXT[r.id]}</small></p>` : null);
@@ -62,6 +62,7 @@ function ReportBody({ state, report, onNext }) {
       <h3 class="sx-icon-title"><${SuccessIcon} name="trait"/>${report.feel ? '今週の手応え' : '成長'}</h3>
       ${report.feel ? html`<${Feel} feel=${report.feel}/>` : report.gains.length ? html`<ul class="sx-parts">${report.gains.map(([k, a, b]) => html`<li>${abilityName(k)} <span class=${abilityValueClass(a / 10)}>${ability(a)}</span> → <b class=${abilityValueClass(b / 10)}>${ability(b)}</b></li>`)}</ul>` : html`<p class="muted">0.1に届いた能力はありません（途中の貯まりは「選手」タブで見られます）。</p>`}
       ${report.learned.map((id) => html`<p class="sx-learned">特性「${SCENES[id].name}」を習得！</p>`)}
+      ${(report.leveled ?? []).map(({ id, lv }) => html`<p class="sx-learned" key=${id}>特性がレベルアップ！ ${traitName(id, lv)}（${levelEffect(id, lv)}）</p>`)}
       ${report.nt ? html`<${NtReport} nt=${report.nt}/>` : null}
       ${report.cup ? html`<${CupReport} cup=${report.cup}/>` : null}
       ${report.sub ? html`<${SubReport} sub=${report.sub}/>` : null}

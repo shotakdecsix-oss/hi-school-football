@@ -9,10 +9,10 @@ import { nextForm } from '../condition.js';
 import { moodTrainingFactor, reviewPlayerMood } from '../playerMood.js';
 import { abilityCeiling, developmentRate } from '../youthAbility.js';
 import { TRAIN_DAYS, MATCH_OFFSET, DAYS_PER_WEEK, FOCUS_WEEKS, GAUGE_MAX, GAUGE_PRACTICE, LEARN_MAX, TEAM_LOAD,
-  AGE_RATE, GROWTH, MIN_HEALTHY, CAMP_TRAIT_GAUGE, FATIGUE_FREE, MATCH_EXP, NT_EXP, CAMP_EFFECT, PRACTICE_RELIEF, BODY_ABILITIES, TECH_ABILITIES } from './consts.js';
+  LV_GAUGE, AGE_RATE, GROWTH, MIN_HEALTHY, CAMP_TRAIT_GAUGE, FATIGUE_FREE, MATCH_EXP, NT_EXP, CAMP_EFFECT, PRACTICE_RELIEF, BODY_ABILITIES, TECH_ABILITIES } from './consts.js';
 import { HERO_ID } from './player.js';
 import { SCENES } from './scenes.js';
-import { drillTrait } from './practice.js';
+import { drillTrait, traitLevel, levelable } from './practice.js';
 import { squad } from './fixture.js';
 import { styleGrowth } from './style.js';
 import { ntWeek } from './nt.js';
@@ -152,7 +152,7 @@ export function finishCampWeek(state) {
   }
   return growHero(state.hero);
 }
-// 貯まった点を能力にし、意識の残り週と習得を進める。戻り値: この週の主人公の変化
+// 貯まった点を能力にし、意識の残り週・習得・特性のレベルを進める。戻り値: この週の主人公の変化
 function growHero(hero) {
   const gains = [];
   for (let k = 0; k < NAB; k++) {
@@ -164,6 +164,15 @@ function growHero(hero) {
   }
   delete hero.points;
   if (hero.focus && --hero.focus.weeks === 0) hero.focus = null;
+  // レベル: 習得より先に見る（この週に習得した特性は、次の週から）
+  const leveled = [];
+  for (const [scene, value] of Object.entries(hero.lvGauge ?? {})) {
+    if (!levelable(hero, scene) || value < LV_GAUGE[traitLevel(hero, scene) - 1]) continue;
+    const lv = traitLevel(hero, scene) + 1;
+    (hero.traitLv ??= {})[scene] = lv;
+    delete hero.lvGauge[scene];
+    leveled.push({ id: scene, lv });
+  }
   const learned = [];
   for (const [scene, value] of Object.entries(hero.gauge)) {
     if (value < GAUGE_MAX || hero.play.traits.length >= LEARN_MAX) continue;
@@ -171,7 +180,7 @@ function growHero(hero) {
     delete hero.gauge[scene];
     learned.push(scene);
   }
-  return { gains, learned };
+  return { gains, learned, leveled };
 }
 
 // 代表の大会（オフ。B65 N-4）の1試合の効き。hero は書き換える。経験は週の成長と同じ式（土台だけ）を bank へ直接

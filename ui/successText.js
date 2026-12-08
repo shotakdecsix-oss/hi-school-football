@@ -1,5 +1,9 @@
 // サクセス画面の文言。判定の数値は sim/success/judge.js に合わせる（変えたらここも直す）。
-import { LEARN_MAX } from '../sim/success/consts.js';
+import { LEARN_MAX, LV_MAX, LV_GAUGE } from '../sim/success/consts.js';
+import { traitLevel } from '../sim/success/practice.js';
+import { SCENES } from '../sim/success/scenes.js';
+import { TRAIT_TIERS, tierBonus } from '../data/traitTiers.js';
+import { ABILITY_LABELS } from './abilityLabels.js';
 export const POSITION_NAMES = { GK: 'GK', CB: 'センターバック', LB: '左サイドバック', RB: '右サイドバック', DM: '守備的MF', CM: 'セントラルMF', AM: '攻撃的MF', LW: '左ウイング', RW: '右ウイング', FW: 'フォワード' };
 export const LEVEL_NAMES = { 1: 'J3', 2: 'J2', 3: 'J1' };
 export const STATUS_NAMES = { start: '先発', bench: 'ベンチ', out: 'メンバー外', injured: '怪我で欠場', nt: '日本代表に招集' };
@@ -33,6 +37,14 @@ export const ability = (v) => (v / 10).toFixed(1);
 // 習得ゲージの数字の表示は5刻み（B71 の10刻みから変更）。1〜4 は 0 と区別する。バーは実数で描く
 export const gaugeText = (n) => (n > 0 && n < 5 ? '5未満' : String(Math.floor(n / 5) * 5));
 export const traitFull = (hero) => hero.play.traits.length >= LEARN_MAX;
-export const traitCount = (hero) => `特性 ${hero.play.traits.length}/${LEARN_MAX}${traitFull(hero) ? '（これ以上は覚えられません）' : ''}`;
+export const traitCount = (hero) => `特性 ${hero.play.traits.length}/${LEARN_MAX}${traitFull(hero) ? '（新しい特性は覚えられません）' : ''}`;
+// 特性のレベル（B41 第2段）。Lv3 は上位の名前を添える
+export const traitName = (id, lv) => `${SCENES[id].name} Lv${lv}${lv >= LV_MAX ? `「${TRAIT_TIERS[id].top}」` : ''}`;
+export const traitList = (hero) => hero.play.traits.map((id) => traitName(id, traitLevel(hero, id))).join('・') || 'なし';
+export const levelText = (hero, id) => {
+  const lv = traitLevel(hero, id);
+  return lv >= LV_MAX ? `Lv${lv}（最大）` : `Lv${lv} ${gaugeText(hero.lvGauge?.[id] ?? 0)}/${LV_GAUGE[lv - 1]}`;
+};
+export const levelEffect = (id, lv) => tierBonus(id, lv).map(([name, n]) => `${ABILITY_LABELS[name]}+${n}`).join('・');
 // 卒業生の経路（B69）
 export const FROM_NAMES = { high: '高卒プロ', univ: '大学経由', community: '社会人経由' };

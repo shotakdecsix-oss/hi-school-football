@@ -7,7 +7,7 @@ import { validMatchInput } from '../friendly.js';
 import { validateInjury } from '../injuries.js';
 import { validPlayerMood } from '../playerMood.js';
 import { SUB_MATCH_MIN, CUPS, CUP_STAGES, TRANSFER, TRANSFER_KINDS } from './consts.js';
-import { FORMAT, VERSION, PHASES, ROLES, REQUESTS, CLUBS, ROUNDS, DAYS_PER_WEEK, SQUAD_COUNT, FOCUS_WEEKS, GAUGE_MAX, LEARN_MAX, CAMP_WEEKS, CAMP_FOCUS } from './consts.js';
+import { FORMAT, VERSION, PHASES, ROLES, REQUESTS, CLUBS, ROUNDS, DAYS_PER_WEEK, SQUAD_COUNT, FOCUS_WEEKS, GAUGE_MAX, LEARN_MAX, CAMP_WEEKS, CAMP_FOCUS, LV_MAX, LV_GAUGE } from './consts.js';
 import { seasonStartDay, openingDay } from './days.js';
 import { validGrowth } from './growth.js';
 import { SCENES } from './scenes.js';
@@ -21,6 +21,12 @@ const player = (p) => obj(p) && typeof p.id === 'string' && Array.isArray(p.name
   POSITIONS.includes(p.play.mainPosition) && obj(p.play.pos) && POSITIONS.every((k) => int(p.play.pos[k], 0, 20)) &&
   Array.isArray(p.play.ab) && p.play.ab.length === NAB && p.play.ab.every((v) => int(v, 0, 200)) && obj(p.play.cond) && Array.isArray(p.play.traits) &&
   int(p.play.cond.form, -3, 3) && int(p.play.cond.fatigue, 0, 100) && validPlayerMood(p.play.cond) && validateInjury(p.play.cond.injury);
+// 特性のレベルとレベルのゲージ（任意項目。無いセーブは全部 Lv1・0。B41 第2段）。キーは習得済みの特性
+const levels = (h) => (h.traitLv === undefined || obj(h.traitLv) && Object.entries(h.traitLv).every(([id, lv]) => h.play.traits.includes(id) && int(lv, 2, LV_MAX))) &&
+  (h.lvGauge === undefined || obj(h.lvGauge) && Object.entries(h.lvGauge).every(([id, n]) => {
+    const lv = h.traitLv?.[id] ?? 1;
+    return h.play.traits.includes(id) && lv < LV_MAX && int(n, 1, LV_GAUGE[lv - 1]);
+  }));
 const training = (h) => (h.focus === null || obj(h.focus) && Object.hasOwn(SCENES, h.focus.scene) && int(h.focus.weeks, 1, FOCUS_WEEKS)) &&
   obj(h.gauge) && Object.entries(h.gauge).every(([id, n]) => SCENES[id]?.kind === 'trait' && int(n, 1, GAUGE_MAX)) &&
   (h.traitDrills === undefined || int(h.traitDrills, 0, 100000)) && // 特性を練習した回数（任意項目。無いセーブは 0 回。B71）
@@ -114,7 +120,7 @@ export function checkSuccess(s) {
   const playing = ['season', 'seasonEnd', 'retired'].includes(phase);
   const day = playing ? openingDay(s.season) + s.round * DAYS_PER_WEEK : phase === 'camp' ? seasonStartDay(s.season) + (campOk(s.camp) ? s.camp.week * DAYS_PER_WEEK : -1) : seasonStartDay(s.season);
   if (s.clock?.day !== day || (playing ? (phase === 'season') === (s.round === ROUNDS) : s.round !== 0)) bad.push('日付が不正です');
-  if (!player(s.hero) || !validDevelopment(s.hero.play.development, s.hero.play.ab) || !training(s.hero)) bad.push('主人公が不正です');
+  if (!player(s.hero) || !validDevelopment(s.hero.play.development, s.hero.play.ab) || !training(s.hero) || !levels(s.hero)) bad.push('主人公が不正です');
   const h = s.hero;
   if (!(h.contract === null ? phase === 'offer' && first : obj(h.contract) && int(h.contract.until, 1, 99)) || !Object.hasOwn(STYLES, h.style) || !int(h.absent, 0, 9999) || h.adapt !== undefined && !int(h.adapt, 0, 3)) bad.push('契約・スタイルが不正です');
   if (s.plan !== null && !validPlan(s.plan)) bad.push('練習が不正です');

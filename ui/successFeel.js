@@ -3,8 +3,8 @@
 import { html, useState, useEffect } from './vendor/preact-htm.js';
 import { AB } from '../engine/abil.js';
 import { SCENES } from '../sim/success/scenes.js';
-import { GAUGE_MAX, LEARN_MAX } from '../sim/success/consts.js';
-import { sparkHit } from '../sim/success/practice.js';
+import { GAUGE_MAX, LEARN_MAX, LV_GAUGE } from '../sim/success/consts.js';
+import { sparkHit, traitLevel } from '../sim/success/practice.js';
 import { injured, INJURIES } from '../sim/injuries.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Portrait } from './portrait.js';
@@ -35,6 +35,13 @@ export function weekFeel(before, after, gains, day, seed, scene) {
     const old = before.gauge[id] ?? 0, n = after.gauge[id] ?? 0;
     if (n > old || drilled && id === scene) traits.push({ id, from: old, to: n });
   }
+  // 習得済みの特性のレベルのゲージ（この週にレベルが上がったぶんは、レポートの一言で出す）
+  for (const id of before.play.traits) {
+    const lv = traitLevel(after, id);
+    if (lv !== traitLevel(before, id) || !LV_GAUGE[lv - 1]) continue;
+    const old = before.lvGauge?.[id] ?? 0, n = after.lvGauge?.[id] ?? 0;
+    if (n > old || drilled && id === scene) traits.push({ id, from: old, to: n, lv, max: LV_GAUGE[lv - 1] });
+  }
   const spark = drilled && sparkHit(seed, after.traitDrills) ? scene : null;
   const hurt = injured(after, day) ? INJURIES[after.play.cond.injury.kind].name : null;
   const miss = drilled && !spark ? scene : null;
@@ -60,9 +67,9 @@ export function Feel({ feel }) {
       ${rest > 0 ? html`<p class="muted">ほか${rest}項目も前進しました。</p>` : null}` :
       html`<p class="muted">${feel.hurt ? `${feel.hurt}で離脱中のため、能力の前進はありません。` : '今週は能力の前進がありませんでした。'}</p>`}
     ${feel.traits.length ? html`<ul>${feel.traits.map((t) => html`<li key=${t.id} class="trait">
-        <span>${SCENES[t.id].name}</span><b>特性</b>
-        <${Bar} from=${t.from / GAUGE_MAX} to=${t.to / GAUGE_MAX} label=${`${SCENES[t.id].name}の習得ゲージ`}/>
-        <small>${gaugeText(t.to)}/${GAUGE_MAX}</small></li>`)}</ul>` : null}
+        <span>${SCENES[t.id].name}</span><b>${t.lv ? `Lv${t.lv}` : '特性'}</b>
+        <${Bar} from=${t.from / (t.max ?? GAUGE_MAX)} to=${t.to / (t.max ?? GAUGE_MAX)} label=${`${SCENES[t.id].name}の${t.lv ? 'レベル' : '習得'}ゲージ`}/>
+        <small>${gaugeText(t.to)}/${t.max ?? GAUGE_MAX}</small></li>`)}</ul>` : null}
   </div>`;
 }
 

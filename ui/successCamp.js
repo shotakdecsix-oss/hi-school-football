@@ -10,7 +10,7 @@ import { Meter, Menu, Player, HeroFace } from './successWeek.js';
 import { SuccessHeading, SuccessIcon } from './successIcons.js';
 import { TeamInfo } from './successTeam.js';
 import { Feel, Reveal, breakCard, traitCards } from './successFeel.js';
-import { FORM_NAMES, STYLE_TEXT, ability, signed, traitCount, traitFull } from './successText.js';
+import { FORM_NAMES, STYLE_TEXT, ability, signed, traitCount, traitFull, traitList, traitName, levelEffect } from './successText.js';
 import { injured, INJURIES } from '../sim/injuries.js';
 
 const FOCUS = {
@@ -45,11 +45,11 @@ export function Camp({ state, onFocus, onWeek }) {
       <p class="muted">開幕前の${CAMP_WEEKS}週。最後に「飛躍」の抽選があります（いまの見込み：${focus ? breakFeel(state) : '重点を選ぶと表示'}）。</p>
       <h3 class="sx-icon-title"><${SuccessIcon} name="target"/>重点</h3>
       <div class="sx-scenes sx-focus-scenes">${Object.entries(FOCUS).map(([id, [name]]) => html`<button key=${id} aria-pressed=${focus === id} disabled=${week > 0} onClick=${() => onFocus(id)}><${SuccessIcon} name=${id}/>${name}</button>`)}</div>
-      <p>${focus ? FOCUS[focus][1] : '最初に重点を1つ選びます（キャンプのあいだは変えられません）。'}${traitFull(hero) && (!focus || focus === 'trait') ? ' ※特性は上限まで習得済みなので、「特性」を選んでも習得ゲージは増えません。' : ''}</p>
+      <p>${focus ? FOCUS[focus][1] : '最初に重点を1つ選びます（キャンプのあいだは変えられません）。'}${traitFull(hero) && (!focus || focus === 'trait') ? ' ※新しい特性は覚えられませんが、習得済みの場面を練習するとレベルのゲージが増えます。' : ''}</p>
       <div class="sx-player-status">
         <${Meter} label="疲労" value=${cond.fatigue}/>
         <p>調子：${FORM_NAMES[cond.form]}${out ? html` ・ <b class="sx-warn">${INJURIES[cond.injury.kind].name}で離脱中</b>` : null}</p>
-        <p>${traitCount(hero)}：${hero.play.traits.map((id) => SCENES[id].name).join('・') || 'なし'}</p>
+        <p>${traitCount(hero)}：${traitList(hero)}</p>
       </div></section>
     ${focus ? html`<div><${Menu} key=${week} state=${state} label=${week === CAMP_WEEKS - 1 ? '練習して練習試合へ' : '今週を練習する'} title=${`キャンプ ${week + 1}週目の練習`} onNext=${(plan) => onWeek(plan)}/><${StyleCard} key=${`s${week}`} state=${state} onWeek=${onWeek}/></div>` :
       html`<section class="card sx-plan-empty"><span class="sx-card-icon"><${SuccessIcon} name="train"/></span><p class="muted">重点を選ぶと、練習を決められます。</p></section>`}</div>`;
@@ -69,6 +69,7 @@ function CampResult({ out, onNext }) {
       <p>出場 ${Math.round(match.hero.min)}分${match.report.rating !== null ? html` ・ 採点 <strong>${match.report.rating.toFixed(1)}</strong>` : ''} ・ 監督の評価 ${match.report.eval.before} → <b>${match.report.eval.after}</b>${match.report.eval.gain ? ` （${signed(match.report.eval.gain)}）` : '（変化なし）'}</p>` : null}
     <h3>今週の手応え</h3><${Feel} feel=${out.feel}/>
     ${week.learned.length ? html`<p><strong>新しい特性を習得：</strong>${week.learned.map((id) => SCENES[id].name).join('・')}</p>` : null}
+    ${week.leveled.map(({ id, lv }) => html`<p class="sx-learned" key=${id}>特性がレベルアップ！ ${traitName(id, lv)}（${levelEffect(id, lv)}）</p>`)}
     ${camp ? html`<h3>飛躍の抽選</h3>
       ${camp.success ? html`<p class="sx-hit"><strong>大きく伸びました。</strong>総合力 ${ability(camp.ovr[0])} → <b>${ability(camp.ovr[1])}</b></p>` :
         html`<p>今回は飛躍に届きませんでした。手応えはあります${camp.gains.length ? '（重点の能力が少し伸びました）' : ''}。</p>`}

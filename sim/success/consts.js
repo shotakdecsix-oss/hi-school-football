@@ -135,6 +135,9 @@ export const GAUGE_MAX = 100;
 // chance は、満タンで余りが消えるぶんを含めて習得の速さが以前と同じになる値（tools/successTraitPace.js model で測る）。試合の成果（GAUGE_FRUIT）は従来どおり。
 // 戻すときは pity=1・mult=1（毎週発生し、従来と同じ量）。
 export const SPARK = { chance: 1800, pity: 10, mult: 5 };
+// 特性のレベル（B41 第2段・SHO 2026-12-08）: 習得済みの特性の練習・成果・キャンプは hero.lvGauge に溜まり、満タン LV_GAUGE[今のLv-1] で次のレベル（余りは持ち越さない）。効きは data/traitTiers.js。
+// 戻すときは data/traitTiers.js の TIER_ADD を全部 0（レベルは残るが、試合の効きは以前と同じ）。
+export const LV_MAX = 3, LV_GAUGE = [100, 250];
 // 練習日の疲労 = round(場面の負荷×強度×2) − PRACTICE_RELIEF。B63（SHO 2026-12-06）: 4→6。先発（毎週90分）の週の回復は約−64なので、負荷×強度が5を超えると毎週積み上がって64付近で頭打ちになっていた。6にすると軽めは全場面で毎週±0以下・通常は負荷6まで釣り合う。戻すときは 4。測定: node tools/successFatigue.js
 export const PRACTICE_RELIEF = 6;
 export const TEAM_LOAD = 6; // チームメイトの練習の負荷（高校の MENUS の load と同じ尺度）

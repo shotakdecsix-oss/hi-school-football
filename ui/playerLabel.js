@@ -18,12 +18,14 @@ export function traitDescription(t) {
   if(t.id==='captain')return '統率と協調性を表す記録用の特性。試合中の能力効果・連携の組はありません。';
   return `${t.desc}。試合中の能力効果はありません。`;
 }
-// ピッチ上の小さなカード用の略称。例: 攻撃的スピード系 LW → 攻スピLW。意味は設定の「選手のアイコンと調子の見方」（PlayerLabelLegend）に書く。
-const TYPE_ABBR={'スピード系':'スピ','パワー系':'パワ','スタミナ系':'スタ','テクニック系':'テク','頭脳系':'頭脳','バランス型':'バ'};
+// ピッチ上の小さなカード用の略称。例: 裏抜け系 FW → 裏抜けFW。特別タイプはそのまま（ファンタジスタだけ短くする）。
+const TYPE_ABBR={'ポスト系':'ポスト','裏抜け系':'裏抜け','点取り屋系':'点取り','ドリブラー系':'ドリブ','司令塔系':'司令塔','チャンスメーカー系':'チャンス','突破系':'突破','シャドー系':'シャドー',
+  '潰し屋系':'潰し屋','アンカー系':'アンカー','ダイナモ系':'ダイナモ','展開系':'展開','攻撃参加系':'攻参加','守備専念系':'守専念','壁系':'壁','カバーリング系':'カバー','ビルドアップ系':'ビルド',
+  'シュートストッパー系':'ストッパ','飛び出し系':'飛出し','足元系':'足元','ファンタジスタ':'ファンタ'};
 export function playerTypeShort(player, reference) {
   const p=player?.play;if(!p?.ab||!p?.pos)return '';
-  const [kind,pos]=playerType(player, reference).split(' '),dir=kind.startsWith('攻撃的')?'攻':kind.startsWith('守備的')?'守':'',strength=kind.replace(/^(攻撃的|守備的)/,'');
-  return `${dir}${TYPE_ABBR[strength]||strength}${pos||''}`;
+  const [kind,pos]=playerType(player, reference).split(' ');
+  return `${TYPE_ABBR[kind]||kind}${pos||''}`;
 }
 export function traitIcons(player) {
   return (player?.play?.traits||player?.traits||[]).map(id=>TRAITS.find(t=>t.id===id)).filter(Boolean).map(t=>({id:t.id,name:t.name,kind:t.kind,icon:ICONS[t.id]||'◆',desc:traitDescription(t)}));
@@ -47,4 +49,4 @@ export function PlayerLabel({player,name,number=false,short=false,limited=false,
 export const LABEL_HELP_EVENT='open-label-help';
 // 見方の本体は設定ダイアログの1か所だけ。各画面は小さな「?」で開く（app.js が LABEL_HELP_EVENT を受ける）。
 export function LabelHelpLink(){return html`<button type="button" class="label-help-link" aria-label="選手のアイコンと調子の見方（設定を開く）" title="選手のアイコンと調子の見方" onClick=${e=>{e.stopPropagation();window.dispatchEvent(new CustomEvent(LABEL_HELP_EVENT));}}>?</button>`;}
-export function PlayerLabelLegend(){return html`<section class="player-label-legend" id="player-label-help" aria-label="選手のアイコンと調子の見方"><h3>選手のアイコンと調子の見方</h3><p>矢印は調子の5段階で、能力が80〜120%で試合に出ます。当時の記録がある週報では学年と調子を発行時の値で表示します。選手評と特性は現在の情報です。</p><p class="player-label-abbr">ピッチ上の略称: 先頭の「攻」「守」は攻撃的・守備的、続く「スピ・パワ・スタ・テク・頭脳」は得意な系統（スピード・パワー・スタミナ・テクニック・頭脳）、「バ」はバランス型、末尾は本職ポジションです。例: 攻スピLW＝攻撃的なスピード系のLW。</p><ul>${TRAITS.map(t=>html`<li><span role="img" aria-label=${t.name}>${ICONS[t.id]}</span> ${t.kind==='weapon'?'武器':'特性'}：${t.name} — ${traitDescription(t)}</li>`)}</ul></section>`;}
+export function PlayerLabelLegend(){return html`<section class="player-label-legend" id="player-label-help" aria-label="選手のアイコンと調子の見方"><h3>選手のアイコンと調子の見方</h3><p>矢印は調子の5段階で、能力が80〜120%で試合に出ます。当時の記録がある週報では学年と調子を発行時の値で表示します。選手評と特性は現在の情報です。</p><p class="player-label-abbr">呼び名は能力と特性から決まる持ち味の系統（例: 裏抜け系）です。まれに特別タイプ（クラッキ・守護神・怪物・ファンタジスタ・闘将）になると、系統より優先して表示します。ピッチ上は「系」を省いた略称に本職ポジションを付けます（例: 裏抜けFW。ストッパ＝シュートストッパー系、ファンタ＝ファンタジスタ）。</p><ul>${TRAITS.map(t=>html`<li><span role="img" aria-label=${t.name}>${ICONS[t.id]}</span> ${t.kind==='weapon'?'武器':'特性'}：${t.name} — ${traitDescription(t)}</li>`)}</ul></section>`;}

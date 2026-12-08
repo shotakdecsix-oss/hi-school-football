@@ -9,10 +9,10 @@ import { nextForm } from '../condition.js';
 import { moodTrainingFactor, reviewPlayerMood } from '../playerMood.js';
 import { abilityCeiling, developmentRate } from '../youthAbility.js';
 import { TRAIN_DAYS, MATCH_OFFSET, DAYS_PER_WEEK, FOCUS_WEEKS, GAUGE_MAX, GAUGE_PRACTICE, LEARN_MAX, TEAM_LOAD,
-  AGE_RATE, GROWTH, MIN_HEALTHY, FATIGUE_FREE, MATCH_EXP, NT_EXP, CAMP_EFFECT, PRACTICE_RELIEF, BODY_ABILITIES, TECH_ABILITIES } from './consts.js';
+  AGE_RATE, GROWTH, MIN_HEALTHY, CAMP_TRAIT_GAUGE, FATIGUE_FREE, MATCH_EXP, NT_EXP, CAMP_EFFECT, PRACTICE_RELIEF, BODY_ABILITIES, TECH_ABILITIES } from './consts.js';
 import { HERO_ID } from './player.js';
 import { SCENES } from './scenes.js';
-import { addGauge } from './practice.js';
+import { drillTrait } from './practice.js';
 import { squad } from './fixture.js';
 import { styleGrowth } from './style.js';
 import { ntWeek } from './nt.js';
@@ -91,8 +91,10 @@ export function practiced(state) {
   for (const p of players) recover(p, matchDay(next));
   if (trained && next.plan) {
     next.hero.focus = { scene: next.plan.scene, weeks: FOCUS_WEEKS };
-    addGauge(next.hero, next.plan.scene, GAUGE_PRACTICE);
   }
+  // 特性のゲージ: 練習ぶんと、キャンプの重点=特性の上乗せ（離脱で練習できなくても入る）をまとめて1回の抽選にする
+  const campTrait = next.phase === 'camp' && next.camp?.focus === 'trait' ? CAMP_TRAIT_GAUGE : 0;
+  if (next.plan) drillTrait(next.hero, next.seed, next.plan.scene, (trained ? GAUGE_PRACTICE : 0) + campTrait);
   return next;
 }
 // 試合（本戦またはサブ組）で、チームの選手ごとの出場 tick。簡易モデルの試合は先発の90分扱い

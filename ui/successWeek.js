@@ -23,7 +23,7 @@ import { Portrait } from './portrait.js';
 import { SuccessIcon } from './successIcons.js';
 import { TeamInfo } from './successTeam.js';
 import { BANK_FULL, remain } from './successFeel.js';
-import { REQUEST_TEXT, FRUIT_TEXT, FORM_NAMES, STATUS_NAMES, POSITION_NAMES, ability, signed, traitCount, traitFull } from './successText.js';
+import { REQUEST_TEXT, FRUIT_TEXT, FORM_NAMES, STATUS_NAMES, POSITION_NAMES, ability, signed, traitCount, traitFull, gaugeStep } from './successText.js';
 
 export const Meter = ({ value, max = 100, label, text }) => html`<div class="sx-meter"><span>${label}</span>
   <i role="meter" aria-label=${label} aria-valuenow=${value} aria-valuemin="0" aria-valuemax=${max}><b style=${{ width: `${Math.round(100 * value / max)}%` }}></b></i><span>${text ?? value}</span></div>`;
@@ -49,7 +49,7 @@ function Status({ state }) {
       <p>調子：${FORM_NAMES[cond.form]}${out ? html` ・ <b class="sx-warn">${INJURIES[cond.injury.kind].name}で離脱中（あと${cond.injury.until - state.clock.day}日）</b>` : null}</p>
       <p>意識：${hero.focus ? `${SCENES[hero.focus.scene].name}（残り${hero.focus.weeks}週）` : 'なし'}</p>
       <p>${traitCount(hero)}：${hero.play.traits.map((id) => SCENES[id].name).join('・') || 'なし'}</p>
-      ${traitFull(hero) ? null : gauges.map(([id, n]) => html`<${Meter} label=${SCENES[id].name} value=${n} max=${GAUGE_MAX} text=${`${n}/${GAUGE_MAX}`}/>`)}
+      ${traitFull(hero) ? null : gauges.map(([id, n]) => html`<${Meter} label=${SCENES[id].name} value=${gaugeStep(n)} max=${GAUGE_MAX} text=${`${gaugeStep(n)}/${GAUGE_MAX}`}/>`)}
     </div></section>`;
 }
 // 今週の選択: ①練習（場面と強度）②試合指示（個人指示。試合前画面と同じ部品）。保存は増やさず、決めた指示は試合前へ渡すだけ。
@@ -61,7 +61,7 @@ export function Menu({ state, onNext, label = '練習して試合前へ', title 
   const hero = state.hero, request = state.phase === 'camp' ? null : matchRequest(state), full = traitFull(hero);
   const group = (kind, title) => html`<h3 class="sx-icon-title"><${SuccessIcon} name=${kind}/>${title}</h3><div class="sx-scenes sx-training-scenes">${Object.values(SCENES).filter((s) => s.kind === kind).map((s) => html`
     <button key=${s.id} aria-pressed=${scene === s.id} onClick=${() => setScene(s.id)}><b>${s.name}</b>
-      <small>${s.id === request ? '今節の要求 ' : s.id === state.manager.seasonRequest ? '年間の要求 ' : ''}${hero.play.traits.includes(s.id) ? '習得済' : kind === 'trait' && full ? '上限' : hero.gauge[s.id] ? `${hero.gauge[s.id]}/${GAUGE_MAX}` : ''}</small>
+      <small>${s.id === request ? '今節の要求 ' : s.id === state.manager.seasonRequest ? '年間の要求 ' : ''}${hero.play.traits.includes(s.id) ? '習得済' : kind === 'trait' && full ? '上限' : hero.gauge[s.id] ? `${gaugeStep(hero.gauge[s.id])}/${GAUGE_MAX}` : ''}</small>
     <small class="sx-gain">↑${Object.keys(s.weights).slice(0, 2).map((k) => ABILITY_LABELS[k]).join('・')}</small></button>`)}</div>`;
   let preview = null, previewError = '';
   if (withInstr && step === 'instr') {

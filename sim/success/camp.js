@@ -3,7 +3,7 @@
 import { AB, NAB } from '../../engine/abil.js';
 import { abilityCeiling } from '../youthAbility.js';
 import { STYLES } from '../../data/styles.js';
-import { CAMP_FOCUS, CAMP_WEEKS, CAMP_TRAIT_GAUGE, BREAK, GAUGE_FRUIT, STYLE_FIT, SUB_OPP_GAP, ROLES, EVAL_MIN, EVAL_MAX } from './consts.js';
+import { CAMP_FOCUS, CAMP_WEEKS, BREAK, GAUGE_FRUIT, STYLE_FIT, SUB_OPP_GAP, ROLES, EVAL_MIN, EVAL_MAX } from './consts.js';
 import { seasonStartDay, openingDay } from './days.js';
 import { practiced, finishCampWeek, finishWeek, matchDay, campGroup, heroAge } from './week.js';
 import { runMatch } from './match.js';
@@ -97,7 +97,6 @@ export function advanceCamp(state, played) {
   if (!state.camp.focus) throw new Error('重点を選んでください');
   const styleWeek = state.camp.style, prepared = prepareCampMatch(state);
   const next = practiced(state);
-  if (next.camp.focus === 'trait') addGauge(next.hero, next.plan?.scene, CAMP_TRAIT_GAUGE);
   let week, match = null;
   if (prepared) {
     const result = played ?? runMatch(prepared);

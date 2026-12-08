@@ -7,7 +7,7 @@ export {THEMES} from './trainingAdvice.js';
 import { PURPOSE } from './rng.js';
 import {squadRatings} from './playerPresentation.js';
 import {injured,recordInjuries,recordMatchInjuries} from './injuries.js';
-import {isCampDay,recordCampDay} from './clubActivities.js';
+import {isCampDay,recordCampDay,CAMP_GAIN,CAMP_LOAD} from './clubActivities.js';
 import {moodTrainingFactor,moodMatchFactor,moodAffectsAbility,reviewPlayerMood,fmgrBoostOf} from './playerMood.js';
 import {focusKeys} from './trainingFocus.js';
 import {formFactor,nextForm} from './condition.js';
@@ -222,10 +222,10 @@ export function processTrainingDay(state,day) {
           const normalShare=pi===conversionSession ? .75 : 1;
           return sum+(specific+foundation+extra+individual)*INTENSITIES[e.intensity].gain/2*(typeof multiplier==='number'?multiplier:multiplier[k])*normalShare;
         },0);
-        progress.points[k]+=Math.round(weight*100*quality*work*timing*room*(p.play.development?1.65:1)*ground);
+        progress.points[k]+=Math.round(weight*100*quality*work*timing*room*(p.play.development?1.65:1)*ground*(entry.camp?CAMP_GAIN:1));
       }
       const load=parts.reduce((sum,e)=>sum+(e.menu==='rest'?-REST_RECOVERY:Math.round(MENUS[e.menu].load*INTENSITIES[e.intensity].load*2)-4)/2,0);
-      cond.fatigue=clamp(cond.fatigue+load,0,100);
+      cond.fatigue=clamp(cond.fatigue+(entry.camp?Math.round(load*CAMP_LOAD):load),0,100);
       const effort=parts.reduce((sum,e)=>sum+(e.menu==='rest'?0:INTENSITIES[e.intensity].load/2),0);
       if(effort>0)participants.push([p.id,effort]);
     }

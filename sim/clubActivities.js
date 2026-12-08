@@ -10,6 +10,10 @@ import {isBirthday} from './birthdays.js';
 import {startConversion} from './conversion.js';
 
 export const CAMP_DAYS=3;
+// 合宿の効き（B105）。戻すとき: CAMP_BREAK_MIN=2・CAMP_GAIN=1・CAMP_LOAD=1。
+export const CAMP_BREAK_MIN=5; // 飛躍の人数は CAMP_BREAK_MIN か、その+1人
+export const CAMP_GAIN=3;      // 合宿の日の練習の伸び（points）の倍率
+export const CAMP_LOAD=.5;     // 合宿の日の疲労の増えの倍率（怪我の抽選の式は変えない）
 export const ACTIONS={meeting:'励ます',listen:'不満を聞く',challenge:'奮起を促す',birthday:'誕生日を祝う',instruction:'個別指導',conversion:'コンバート指導を開始',camp:'合宿を始める',talk:'相談に乗る'};
 export function playerVoice(player,day) {
   if(isBirthday(player,day))return '今日は僕の誕生日です。';
@@ -73,8 +77,8 @@ export function recordCampDay(state,day,participants) {
   const camp=state.club.training.camp;
   for(const id of participants)camp.attendance[id]=(camp.attendance[id]||0)+1;
   if(day!==camp.start+CAMP_DAYS-1)return;
-  // 全日参加した部員から、2〜3人（くじで決まる）が飛躍的に伸びる。伸びしろ（上限との差）が大きい能力ほど大きく伸びる。
-  const seed=state.meta.seed,count=2+randomInt(seed,PURPOSE.camp,'count',camp.start,0,1);
+  // 全日参加した部員から、5〜6人（くじで決まる）が飛躍的に伸びる。伸びしろ（上限との差）が大きい能力ほど大きく伸びる。
+  const seed=state.meta.seed,count=CAMP_BREAK_MIN+randomInt(seed,PURPOSE.camp,'count',camp.start,0,1);
   const ranked=ownPlayers(state).filter(p=>isActivePlayer(p)&&camp.attendance[p.id]===CAMP_DAYS).map(p=>({
     p,roll:randomInt(seed,PURPOSE.camp,p.id,camp.start,0,9999)
   })).sort((x,y)=>x.roll-y.roll||x.p.id.localeCompare(y.p.id));

@@ -1,3 +1,4 @@
+import { prefCode } from './prefs.js';
 import { TRAITS, MAX_TRAITS } from '../data/traits.js';
 import { matchWeather } from './weather.js';
 import { venueOf } from './venue.js';
@@ -295,7 +296,7 @@ export function completeFriendly(state, session, result) {
   const away = `s${next.meta.nextId.s.toString(36)}`, comp = `c${next.meta.nextId.c.toString(36)}`;
   next.meta.nextId.s++; next.meta.nextId.c++; next.meta.nextId.m++;
   next.meta.engineVersion = result.engine;
-  next.schools[away] = { id: away, name: session.awayName, area: 'kanagawa', kind: 'public', detail: 'lazy', roster: [], power: 0, ...(session.awayKit ? { kit: session.awayKit } : {}) };
+  next.schools[away] = { id: away, name: session.awayName, area: prefCode(next), kind: 'public', detail: 'lazy', roster: [], power: 0, ...(session.awayKit ? { kit: session.awayKit } : {}) };
   next.comps[comp] = { id: comp, kind: 'league', code: 'friendly', season: calendar(session.day).season, level: 0,
     teams: [next.ownSchool, away], rounds: [[session.id]], table: [], status: 'complete' };
   next.matches[session.id] = { id: session.id, comp, round: 1, day: session.day, home: session.home, away, venue: '練習場',

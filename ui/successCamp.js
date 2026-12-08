@@ -10,13 +10,13 @@ import { Meter, Menu, Player, HeroFace } from './successWeek.js';
 import { SuccessHeading, SuccessIcon } from './successIcons.js';
 import { TeamInfo } from './successTeam.js';
 import { Feel, Reveal, breakCard, traitCards, levelCards, LevelUps } from './successFeel.js';
-import { FORM_NAMES, STYLE_TEXT, ability, signed, traitCount, traitFull, traitList } from './successText.js';
+import { FORM_NAMES, STYLE_TEXT, ability, signed, traitCount, traitFull, traitList, traitsMaxed, traitLimitNote } from './successText.js';
 import { injured, INJURIES } from '../sim/injuries.js';
 
 const FOCUS = {
   body: ['体づくり', '身体系（走力・加速・敏捷・スタミナ・強さ・ジャンプ・バランス）の成長が +50%。疲労と怪我の危険も上がります。'],
   tech: ['技術', '技術系（パス・ドリブル・シュートなど）の成長が +50%。'],
-  trait: ['特性', '特性系の練習で「ひらめき」が起きると、習得ゲージがふだんより大きく進みます。特性系の場面を選んでください。'],
+  trait: ['特性', '特性系の練習で「ひらめき」が起きると、特性ゲージがふだんより大きく進みます。特性系の場面を選んでください。'],
 };
 // 飛躍の見込みは％を出さず、ぼかした言い方にする（B59）
 const breakFeel = (state) => { const c = breakChance(state); return c >= 35 ? '手応えあり' : c >= 20 ? 'まずまず' : '厳しめ'; };
@@ -45,7 +45,8 @@ export function Camp({ state, onFocus, onWeek }) {
       <p class="muted">開幕前の${CAMP_WEEKS}週。最後に「飛躍」の抽選があります（いまの見込み：${focus ? breakFeel(state) : '重点を選ぶと表示'}）。</p>
       <h3 class="sx-icon-title"><${SuccessIcon} name="target"/>重点</h3>
       <div class="sx-scenes sx-focus-scenes">${Object.entries(FOCUS).map(([id, [name]]) => html`<button key=${id} aria-pressed=${focus === id} disabled=${week > 0} onClick=${() => onFocus(id)}><${SuccessIcon} name=${id}/>${name}</button>`)}</div>
-      <p>${focus ? FOCUS[focus][1] : '最初に重点を1つ選びます（キャンプのあいだは変えられません）。'}${traitFull(hero) && (!focus || focus === 'trait') ? ' ※新しい特性は覚えられませんが、習得済みの場面を練習するとレベルのゲージが増えます。' : ''}</p>
+      <p>${focus === 'trait' && traitsMaxed(hero) ? '特性系の場面で能力を伸ばせます。' : focus ? FOCUS[focus][1] : '最初に重点を1つ選びます（キャンプのあいだは変えられません）。'}</p>
+      ${traitFull(hero) ? html`<p class="sx-warn">${traitLimitNote(hero)}</p>` : null}
       <div class="sx-player-status">
         <${Meter} label="疲労" value=${cond.fatigue}/>
         <p>調子：${FORM_NAMES[cond.form]}${out ? html` ・ <b class="sx-warn">${INJURIES[cond.injury.kind].name}で離脱中</b>` : null}</p>

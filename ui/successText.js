@@ -38,6 +38,8 @@ export const ability = (v) => (v / 10).toFixed(1);
 export const gaugeText = (n) => (n > 0 && n < 5 ? '5未満' : String(Math.floor(n / 5) * 5));
 export const traitFull = (hero) => hero.play.traits.length >= LEARN_MAX;
 export const traitCount = (hero) => `特性 ${hero.play.traits.length}/${LEARN_MAX}${traitFull(hero) ? '（新しい特性は覚えられません）' : ''}`;
+export const traitsMaxed = (hero) => traitFull(hero) && hero.play.traits.every((id) => traitLevel(hero, id) === LV_MAX);
+export const traitLimitNote = (hero) => traitsMaxed(hero) ? 'すべて最大レベルです。特性ゲージは増えません。' : '習得済みの場面を練習するとレベルのゲージが増えます。';
 // 特性のレベル（B41 第2段）。Lv3 は上位名で表示する
 export const traitName = (id, lv) => lv >= LV_MAX ? TRAIT_TIERS[id].top : SCENES[id].name;
 export const traitList = (hero) => hero.play.traits.map((id) => {
@@ -46,7 +48,7 @@ export const traitList = (hero) => hero.play.traits.map((id) => {
 }).join('・') || 'なし';
 export const levelText = (hero, id) => {
   const lv = traitLevel(hero, id);
-  return lv >= LV_MAX ? `Lv${lv}（最大）` : `Lv${lv} ${gaugeText(hero.lvGauge?.[id] ?? 0)}/${LV_GAUGE[lv - 1]}`;
+  return lv >= LV_MAX ? '最大' : `Lv${lv + 1}まで ${gaugeText(hero.lvGauge?.[id] ?? 0)}/${LV_GAUGE[lv - 1]}`;
 };
 export const levelEffect = (id, lv) => tierBonus(id, lv).map(([name, n]) => `${ABILITY_LABELS[name]}+${n}`).join('・');
 // 卒業生の経路（B69）

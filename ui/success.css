@@ -209,6 +209,12 @@
   border-color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, var(--surface-raised));
 }
 .sx-training-scenes small:empty { display: none; }
+.sx-training-level span { display: block; white-space: nowrap; }
+.sx-training-level i {
+  display: block; height: 4px; margin: 3px 0; border-radius: 4px;
+  background: linear-gradient(90deg, var(--sx-lilac) var(--level-progress), var(--surface-inset) var(--level-progress));
+}
+.sx-training-scenes small.sx-training-max { color: #ffcf33; font-weight: 700; }
 .sx-planning .sx-training-scenes .sx-gain { color: var(--sx-mint); margin-top: auto; }
 .sx-planning .sx-training-next {
   bottom: -10px; border-top: 1px solid var(--sx-soft-line); padding: 4px 0;

@@ -153,12 +153,13 @@ const D=FUKUOKA_REAL.cups.map(c=>c.dates); // 日程は福岡の並び（大会�
 const without=(dates,...days)=>dates.filter(d=>!days.includes(d.join('/')));
 const IH8=D[0],CH10=D[1],CH9=without(CH10,'10/10'),CH8=without(CH10,'10/10','11/1'),ROOKIE6=D[2];
 const lg=(...blocks)=>blocks.map((n,i)=>({code:`${i+1}部`,blocks:n}));
+const prefWord=code=>code==='osaka'||code==='kyoto'?'府':'県';
 function n6Profile(code,name,schoolCount,tiers,interhigh,championship,rookie,source){
   const cup=(i,def,title)=>({...TEST_PROFILE.cups[i],size:schoolCount,...def,name:title,source});
   return {...TEST_PROFILE,id:`pref-${code}-v1`,label:`${name}・実在校名${schoolCount}校の検証版`,schoolCount,realSchools:true,tiers,
     leagueDates:FUKUOKA_REAL.leagueDates,leagueSource:source,note:FUKUOKA_REAL.note,
-    cups:[cup(0,interhigh,code==='osaka'?'総体府予選':'総体県予選'),cup(1,championship,code==='osaka'?'選手権府予選':'選手権県予選'),
-      cup(2,rookie,code==='osaka'?'新人戦・府':'新人戦・県')]};
+    cups:[cup(0,interhigh,prefWord(code)==='府'?'総体府予選':'総体県予選'),cup(1,championship,prefWord(code)==='府'?'選手権府予選':'選手権県予選'),
+      cup(2,rookie,prefWord(code)==='府'?'新人戦・府':'新人戦・県')]};
 }
 const prelim=(n,direct)=>({stages:[{type:'blocks',n,rounds:3},{type:'seeded',rounds:5,direct}],stageNames:['地区予選','県大会'],dates:IH8});
 const ENTRY_NAMES=['1次予選','2次予選','2次予選','決勝トーナメント'];
@@ -178,8 +179,19 @@ export const SHIZUOKA_REAL=n6Profile('shizuoka','静岡',107,lg(1,1,4),
 export const MIYAGI_REAL=n6Profile('miyagi','宮城',57,lg(1,1,2),
   {dates:without(IH8,'4/18','4/25')},{dates:without(CH10,'6/13','6/20','6/27','9/26')},
   {size:32,dates:without(ROOKIE6,'9/20')},'https://koko-soccer.com/score/4467');
+// B92 N6 2回目（愛知・兵庫・京都・茨城）。段と日程は同じく仮置き。京都・茨城は段なしのトーナメント。
+export const AICHI_REAL=n6Profile('aichi','愛知',169,lg(1,2,4),prelim(24,8),
+  {stages:[{type:'blocks',n:24,rounds:3},{type:'seeded',rounds:6,direct:40}],stageNames:['地区予選','県大会'],dates:CH9},
+  rookie64,'https://www.juniorsoccer-news.com/post-1941139');
+export const HYOGO_REAL=n6Profile('hyogo','兵庫',141,lg(1,2,4),prelim(24,8),
+  {...prelim(24,8),stageNames:['予選ラウンド','決勝ラウンド'],dates:CH8},rookie64,'https://www.juniorsoccer-news.com/post-1958116');
+const open7={dates:without(IH8,'4/18')},open7ch={dates:without(CH10,'6/13','6/20','6/27')};
+export const KYOTO_REAL=n6Profile('kyoto','京都',66,lg(1,1,2),open7,open7ch,
+  {size:32,dates:without(ROOKIE6,'9/20')},'https://www.sposoku.com/koukousoccer-kyoto-026/'); // 新人戦は32: 冬の県予選に新人戦の外から4校要る
+export const IBARAKI_REAL=n6Profile('ibaraki','茨城',82,lg(1,1,2),open7,open7ch,rookie64,'https://koko-soccer.com/score/4465');
 export const PROFILES = [TEST_PROFILE, KANAGAWA_REAL, FUKUOKA_REAL, TOKYO_REAL, TOTTORI_REAL,
-  SAITAMA_REAL, CHIBA_REAL, OSAKA_REAL, SHIZUOKA_REAL, MIYAGI_REAL];
+  SAITAMA_REAL, CHIBA_REAL, OSAKA_REAL, SHIZUOKA_REAL, MIYAGI_REAL,
+  AICHI_REAL, HYOGO_REAL, KYOTO_REAL, IBARAKI_REAL];
 export const isKnownProfile = id => PROFILES.some(p => p.id === id);
 // 県の新規開始の構成（県データの profile の構成ID）
 export function profileForPref(code) {

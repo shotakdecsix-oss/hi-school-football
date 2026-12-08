@@ -1,4 +1,4 @@
-// B92 N6: 埼玉・千葉・大阪・静岡・宮城で 新規→総体本戦→全国選手権→地域大会→年度替わり→保存/読込→1日。
+// B92 N6: 埼玉・千葉・大阪・静岡・宮城・愛知・兵庫・京都・茨城で 新規→総体本戦→全国選手権→地域大会→年度替わり→保存/読込→1日。
 import assert from 'node:assert/strict';
 import {newSeasonState,nextSeasonState,prepareStart,prepareOpen,openState,stepDay} from '../session.js';
 import {serialize,deserialize} from '../save.js';
@@ -21,7 +21,7 @@ function finishYear(s){
   return readReports(s);
 }
 const times=[];
-for(const [pref,count] of [['saitama',147],['chiba',135],['osaka',175],['shizuoka',107],['miyagi',57]]){
+for(const [pref,count] of [['saitama',147],['chiba',135],['osaka',175],['shizuoka',107],['miyagi',57],['aichi',169],['hyogo',141],['kyoto',66],['ibaraki',82]]){
   const start={pref,schoolKind:'public',level:'weak'},PREF=await prepareStart(start);
   const names=PREF.schools.map(r=>r[0]);
   assert.equal(names.length,count-1,`${pref}: 校数`);

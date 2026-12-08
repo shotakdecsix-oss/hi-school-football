@@ -27,6 +27,15 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .goal-overlay small { font-size: 17px; }
 .goal-own strong { color: var(--t95,#ffdf65); }
 .goal-away { background: radial-gradient(ellipse, #202a32cc 0%, #071019bb 70%, #07101988 100%); }
+.goal-overlay .face { justify-self: center; }
+/* 見せ場の帯（B77）。操作は邪魔しない */
+.cut-in { position: fixed; left: 0; right: 0; top: 17%; z-index: 56; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 4px 12px; pointer-events: none; color: #fff; text-shadow: 0 1px 4px #000; background: linear-gradient(90deg, transparent, #7a5a10e6 22%, #7a5a10e6 78%, transparent); animation: cut-slide .8s ease-out both; }
+.cut-extreme { background: linear-gradient(90deg, transparent, #4b2a8ee6 22%, #14606ee6 78%, transparent); }
+.cut-in > div { display: grid; text-align: left; }
+.cut-in strong { font-size: clamp(22px, 5vw, 34px); line-height: 1.15; }
+.cut-in span { font-size: 16px; font-weight: bold; }
+@keyframes cut-slide { 0% { transform: translateX(-30%); opacity: 0; } 18% { transform: none; opacity: 1; } 85% { transform: none; opacity: 1; } 100% { transform: translateX(8%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cut-in { animation: none; } }
 .goal-away strong { color: #d7e2e8; font-size: clamp(32px, 7vw, 60px); }
 @keyframes goal-appear { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .goal-overlay { animation: none; } }

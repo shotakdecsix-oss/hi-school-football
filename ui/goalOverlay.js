@@ -9,8 +9,8 @@ export function goalNotices(input, events, from = 0, tick = Infinity) {
     if (e[0] > tick) return;
     applyLineupEvent(teams, e, input);
     if (i >= from && e[1] === EVENT.GOAL) {
-      const name = teams[Math.floor(e[3] / 11)]?.[e[3] % 11]?.name || '選手';
-      goals.push({team:e[2], name, ownGoal:!!e[5], time:matchTimeLabel(input.rules, events, e[0])});
+      const player = teams[Math.floor(e[3] / 11)]?.[e[3] % 11], name = player?.name || '選手';
+      goals.push({team:e[2], name, id:player?.id, ownGoal:!!e[5], time:matchTimeLabel(input.rules, events, e[0])});
     }
   });
   return goals;

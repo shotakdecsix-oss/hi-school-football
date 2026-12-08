@@ -3,6 +3,7 @@ import {html,useState} from './vendor/preact-htm.js';
 import {AB} from '../engine/abil.js';
 import {ABILITY_LABELS} from './abilityLabels.js';
 import {Portrait} from './portrait.js';
+import {weekArrows} from '../sim/trainingFeel.js';
 import {calendar,dayFromDate,daysInMonth,dateLabel} from '../sim/clock.js';
 export const growthDescription=delta=>delta>=10?'大きく成長した':delta>=4?'着実に成長した':delta>0?'少し成長した':'練習を積み重ねた';
 export const growthArrows=delta=>delta>=10?'↑↑↑':delta>=4?'↑↑':delta>0?'↑':'';
@@ -14,7 +15,7 @@ export function GrowthList({state,changes}) {
   return html`<div class="growth-chips">${ordered.map(p=>html`<article><header><${Portrait} player=${state.persons[p.id]}/><b><${PlayerLabel} player=${state.persons[p.id]} grade=${true}/></b></header>${[...p.abilities].sort((a,b)=>b[1]-a[1]||a[0]-b[0]).map(([k,delta])=>html`<span>${ABILITY_LABELS[labels[k]]} · ${growthDescription(delta)}</span>`)}</article>`)}</div>`;
 }
 export function WeeklyGrowth({state,report}) {
-  const {changes,playerSnapshots}=report.params,labels=Object.values(ABILITY_LABELS);
+  const {changes,playerSnapshots}=report.params,labels=Object.values(ABILITY_LABELS),arrows=weekArrows(state.inbox,report);
   const byPlayer=new Map();
   for(const [id,k,before,after] of changes) {
     if(!byPlayer.has(id))byPlayer.set(id,[]);
@@ -23,7 +24,7 @@ export function WeeklyGrowth({state,report}) {
   return html`<section><h3>この週の成長 <small>（${dateLabel(report.day)}発行）</small></h3>
     ${byPlayer.size?html`<details class="hs-growth-all"><summary>全員の変化を見る（${byPlayer.size}人）</summary><div class="growth-chips">${[...byPlayer].map(([id,rows])=>html`
       <article key=${id}><header><${Portrait} player=${state.persons[id]}/><b><${PlayerLabel} player=${state.persons[id]} grade=${true} snapshot=${playerSnapshots[id]}/></b></header>
-        ${rows.map(([k,before,after])=>html`<span key=${k}>${labels[k]} ${growthArrows(after-before)}</span>`)}
+        ${rows.map(([k,before,after])=>html`<span key=${k}>${labels[k]} ${arrows(id,k)}</span>`)}
       </article>`)}</div></details>`:html`<p>この週は能力の変化がありませんでした。</p>`}
   </section>`;
 }

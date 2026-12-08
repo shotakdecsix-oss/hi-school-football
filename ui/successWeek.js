@@ -23,10 +23,10 @@ import { Portrait } from './portrait.js';
 import { SuccessIcon } from './successIcons.js';
 import { TeamInfo } from './successTeam.js';
 import { BANK_FULL, remain } from './successFeel.js';
-import { REQUEST_TEXT, FRUIT_TEXT, FORM_NAMES, STATUS_NAMES, POSITION_NAMES, ability, signed, traitCount, traitFull, gaugeStep } from './successText.js';
+import { REQUEST_TEXT, FRUIT_TEXT, FORM_NAMES, STATUS_NAMES, POSITION_NAMES, ability, signed, traitCount, traitFull, gaugeText } from './successText.js';
 
 export const Meter = ({ value, max = 100, label, text }) => html`<div class="sx-meter"><span>${label}</span>
-  <i role="meter" aria-label=${label} aria-valuenow=${value} aria-valuemin="0" aria-valuemax=${max}><b style=${{ width: `${Math.round(100 * value / max)}%` }}></b></i><span>${text ?? value}</span></div>`;
+  <i role="meter" aria-label=${label} aria-valuenow=${value} aria-valuetext=${text} aria-valuemin="0" aria-valuemax=${max}><b style=${{ width: `${Math.round(100 * value / max)}%` }}></b></i><span>${text ?? value}</span></div>`;
 export function Requests({ match, season, icons = false }) {
   return html`<div class="sx-request"><p><span class="eyebrow">${icons ? html`<${SuccessIcon} name="target"/>` : null}今節の要求</span><strong>${SCENES[match].name}</strong><small>${REQUEST_TEXT[match]}</small></p>
     <p><span class="eyebrow">${icons ? html`<${SuccessIcon} name="week"/>` : null}シーズンの要求</span><strong>${SCENES[season].name}</strong><small>${REQUEST_TEXT[season]}</small></p></div>`;
@@ -49,7 +49,7 @@ function Status({ state }) {
       <p>調子：${FORM_NAMES[cond.form]}${out ? html` ・ <b class="sx-warn">${INJURIES[cond.injury.kind].name}で離脱中（あと${cond.injury.until - state.clock.day}日）</b>` : null}</p>
       <p>意識：${hero.focus ? `${SCENES[hero.focus.scene].name}（残り${hero.focus.weeks}週）` : 'なし'}</p>
       <p>${traitCount(hero)}：${hero.play.traits.map((id) => SCENES[id].name).join('・') || 'なし'}</p>
-      ${traitFull(hero) ? null : gauges.map(([id, n]) => html`<${Meter} label=${SCENES[id].name} value=${gaugeStep(n)} max=${GAUGE_MAX} text=${`${gaugeStep(n)}/${GAUGE_MAX}`}/>`)}
+      ${traitFull(hero) ? null : gauges.map(([id, n]) => html`<${Meter} label=${SCENES[id].name} value=${n} max=${GAUGE_MAX} text=${`${gaugeText(n)}/${GAUGE_MAX}`}/>`)}
     </div></section>`;
 }
 // 今週の選択: ①練習（場面と強度）②試合指示（個人指示。試合前画面と同じ部品）。保存は増やさず、決めた指示は試合前へ渡すだけ。
@@ -59,9 +59,9 @@ export function Menu({ state, onNext, label = '練習して試合前へ', title 
   const [scene, setScene] = useState(state.plan?.scene ?? null), [intensity, setIntensity] = useState(state.plan?.intensity ?? 'normal');
   const [step, setStep] = useState('train'), [instr, setInstr] = useState(undefined); // instr: undefined=意識の初期値 / null=指示なし
   const hero = state.hero, request = state.phase === 'camp' ? null : matchRequest(state), full = traitFull(hero);
-  const group = (kind, title) => html`<h3 class="sx-icon-title"><${SuccessIcon} name=${kind}/>${title}</h3><div class="sx-scenes sx-training-scenes">${Object.values(SCENES).filter((s) => s.kind === kind).map((s) => html`
+  const group = (kind, title) => html`<h3 class="sx-icon-title"><${SuccessIcon} name=${kind}/>${title}</h3>${kind === 'trait' && full ? html`<p class="sx-warn">${traitCount(hero)}。特性系を練習しても習得ゲージは増えません（意識と能力の成長だけ）。</p>` : null}<div class="sx-scenes sx-training-scenes">${Object.values(SCENES).filter((s) => s.kind === kind).map((s) => html`
     <button key=${s.id} aria-pressed=${scene === s.id} onClick=${() => setScene(s.id)}><b>${s.name}</b>
-      <small>${s.id === request ? '今節の要求 ' : s.id === state.manager.seasonRequest ? '年間の要求 ' : ''}${hero.play.traits.includes(s.id) ? '習得済' : kind === 'trait' && full ? '上限' : hero.gauge[s.id] ? `${gaugeStep(hero.gauge[s.id])}/${GAUGE_MAX}` : ''}</small>
+      <small>${s.id === request ? '今節の要求 ' : s.id === state.manager.seasonRequest ? '年間の要求 ' : ''}${hero.play.traits.includes(s.id) ? '習得済' : kind === 'trait' && full ? '上限' : hero.gauge[s.id] ? `${gaugeText(hero.gauge[s.id])}/${GAUGE_MAX}` : ''}</small>
     <small class="sx-gain">↑${Object.keys(s.weights).slice(0, 2).map((k) => ABILITY_LABELS[k]).join('・')}</small></button>`)}</div>`;
   let preview = null, previewError = '';
   if (withInstr && step === 'instr') {
@@ -71,7 +71,7 @@ export function Menu({ state, onNext, label = '練習して試合前へ', title 
       <button class="primary" disabled=${!scene} onClick=${() => onNext({ scene, intensity }, instr)}>${label}</button></div>`;
   return html`<section class="card"><header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name="train"/></span><h2>${title}</h2></header>
     ${withInstr ? html`<div class="sx-seg sx-steps" role="group" aria-label="今週の選択">${[['train', '① 練習'], ['instr', '② 試合指示']].map(([id, name]) => html`<button aria-pressed=${step === id} onClick=${() => setStep(id)}><${SuccessIcon} name=${id}/>${name}${id === 'instr' && instr !== undefined ? '（変更あり）' : ''}</button>`)}</div>` : null}
-    ${step === 'train' ? html`${group('trait', '特性系（積み重ねると習得）')}${full ? html`<p class="muted">${traitCount(hero)}。特性系を練習しても習得ゲージは増えません（意識と能力の成長だけ）。</p>` : null}${group('instr', '指示系（意識の間、個人指示の初期値）')}
+    ${step === 'train' ? html`${group('trait', '特性系（積み重ねると習得）')}${group('instr', '指示系（意識の間、個人指示の初期値）')}
     <div class="sx-pick">${scene ? html`<p><strong>${SCENES[scene].name}</strong>：伸びやすい能力 ${Object.entries(SCENES[scene].weights).map(([k]) => ABILITY_LABELS[k]).join('・')}</p>
       <p class="muted">練習の成果：${FRUIT_TEXT[scene]}</p>` : html`<p class="muted">場面を1つ選んでください。</p>`}</div>` :
       previewError ? html`<p class="sx-error" role="alert">${previewError}</p>` :
@@ -92,6 +92,8 @@ export function Player({ state }) {
   const hero = state.hero, important = new Set(roleAbilityKeys(hero.play.mainPosition));
   const apps = state.matches.filter((m) => m.hero.min > 0);
   return html`<section class="card"><div class="sx-hero"><${Portrait} player=${hero}/><div><h2>${hero.name.join(' ')}</h2><p>${POSITION_NAMES[hero.play.mainPosition]} ・ 総合 <span class=${abilityValueClass(overall(hero) / 10)}>${ability(overall(hero))}</span></p></div></div>
+    <p class=${traitFull(hero) ? 'sx-warn' : ''}>${traitCount(hero)}：${hero.play.traits.map((id) => SCENES[id].name).join('・') || 'なし'}</p>
+    ${traitFull(hero) ? null : Object.entries(hero.gauge).map(([id, n]) => html`<${Meter} key=${id} label=${SCENES[id].name} value=${n} max=${GAUGE_MAX} text=${`${gaugeText(n)}/${GAUGE_MAX}`}/>`)}
     <dl class="sx-abil">${Object.entries(AB).filter(([k]) => !k.startsWith('GK') && ABILITY_LABELS[k]).map(([k, i]) => html`<div key=${k} class=${`sx-prog${important.has(k) ? ' key' : ''}`} style=${`--p:${Math.floor(hero.bank[i] / 10000)}%`} title=${`次の0.1まで あと${remain(hero.bank[i] / BANK_FULL)}%`}><dt>${ABILITY_LABELS[k]}</dt><dd class=${abilityValueClass(hero.play.ab[i] / 10)}>${ability(hero.play.ab[i])}</dd></div>`)}</dl>
     <p class="muted">下の線は、次の0.1までの貯まりです。</p>
     <${NtRecord} hero=${hero}/><${NtCupHistory} hero=${hero}/>

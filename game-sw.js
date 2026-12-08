@@ -1,6 +1,6 @@
 // オフライン資産を変更したら node sim/test/refreshPwa.js を実行する。
 // BEGIN ASSETS
-const VERSION='098ed1a4de76aa59';
+const VERSION='01d803bb38bd0cd2';
 const ASSETS=[
   "data/clubColors.js",
   "data/combos.js",
@@ -71,6 +71,7 @@ const ASSETS=[
   "engine/zones.js",
   "game.html",
   "game.webmanifest",
+  "pro.html",
   "render/airplay.js",
   "render/attackdir.js",
   "render/ballspin.js",
@@ -156,6 +157,12 @@ const ASSETS=[
   "sim/playerTypes.js",
   "sim/players.js",
   "sim/prefs.js",
+  "sim/pro/consts.js",
+  "sim/pro/match.js",
+  "sim/pro/roster.js",
+  "sim/pro/save.js",
+  "sim/pro/state.js",
+  "sim/pro/store.js",
   "sim/recruiting.js",
   "sim/regPosition.js",
   "sim/rivals.js",
@@ -307,6 +314,13 @@ const ASSETS=[
   "ui/players.js",
   "ui/portrait.js",
   "ui/preferences.js",
+  "ui/pro.css",
+  "ui/proApp.js",
+  "ui/proMatch.js",
+  "ui/proScreens.js",
+  "ui/proSetup.js",
+  "ui/proStart.js",
+  "ui/proWorker.js",
   "ui/pwa.js",
   "ui/recruiting.css",
   "ui/recruiting.js",
@@ -380,8 +394,8 @@ self.addEventListener('message',event=>{
   if(event.data!=='activate')return;
   event.waitUntil((async()=>{
     const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-    // 高校モードとサクセスは同じ配布版を使うので、合わせて1画面のときだけ切り替える。
-    const pages=['./game.html','./success.html'].map(path=>new URL(path,self.location.href).pathname);
+    // 高校モード・サクセス・プロモードは同じ配布版を使うので、合わせて1画面のときだけ切り替える。
+    const pages=['./game.html','./success.html','./pro.html'].map(path=>new URL(path,self.location.href).pathname);
     const games=clients.filter(client=>pages.includes(new URL(client.url).pathname));
     if(games.length>1){event.ports[0]?.postMessage('busy');return;}
     await self.skipWaiting();
@@ -397,8 +411,8 @@ self.addEventListener('fetch',event=>{
   if(!urls.includes(canonical))return;
   event.respondWith((async()=>{
     const paths=names=>names.map(name=>new URL(name,self.location.href).pathname);
-    const pages=paths(['./game.html','./success.html']);
-    const workers=paths(['./sim/matchWorker.js','./ui/successWorker.js']);
+    const pages=paths(['./game.html','./success.html','./pro.html']);
+    const workers=paths(['./sim/matchWorker.js','./ui/successWorker.js','./ui/proWorker.js']);
     const client=event.clientId?await self.clients.get(event.clientId):null;
     const owner=client?new URL(client.url).pathname:'';
     // Workerの依存も配信するためscopeはルート。ツール・資料の要求は常に通常通信へ渡す。

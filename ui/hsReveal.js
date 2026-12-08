@@ -2,7 +2,6 @@
 // 報告を開いたときに見せるだけで、状態も保存も進行の止まり方も変えない。
 import { html, useState } from './vendor/preact-htm.js';
 import { Reveal } from './successFeel.js';
-import { ABILITY_LABELS } from './abilityLabels.js';
 import { conversionPositionLabel } from './conversion.js';
 import { TRAITS } from '../data/traits.js';
 import { NEGATIVE_TRAITS, futureWeaponTraits } from '../sim/traits.js';
@@ -10,6 +9,8 @@ import { primaryPosition, roleScore } from '../sim/players.js';
 import { highSchoolRank, rankName } from '../sim/playerPresentation.js';
 import { EVENT_LABEL, LEVELS, destinationOf } from '../sim/careers.js';
 import { campName } from '../sim/clubActivities.js';
+import { campResult } from '../sim/campReport.js';
+import { CampRows } from './campResult.js';
 import { newSpecials } from '../sim/playerTypes.js';
 
 const PRO = ['gradpro', 'turnpro', 'pro'];
@@ -21,9 +22,9 @@ export function revealCards(state, report) {
   const p = report.params || {}, person = (id) => state.persons[id], cards = [];
   const specials = newSpecials(state, report);
   const add = (key, id, card) => { const player = person(id); if (player) cards.push({ key, player, ...card(player) }); };
-  if (report.kind === 'camp') for (const id of p.players || []) add(`camp:${report.id}:${id}`, id, (x) => ({
-    tone: 'gold', title: `${campName(report.day)}の成果`, lead: '合宿で、ひとり目の色が変わった…', head: `${fullName(x)} 飛躍！`,
-    body: html`<p>${(p.gains?.[id] || []).map(([k, g]) => `${Object.values(ABILITY_LABELS)[k]} +${(g / 10).toFixed(1)}`).join('　') || '大きく成長しました。'}</p>` }));
+  if (report.kind === 'camp') for (const row of campResult(state, report)) add(`camp:${report.id}:${row.id}`, row.id, (x) => ({
+    tone: 'gold', title: `${campName(report.day)}の成果`, lead: '合宿で、目の色が変わった選手がいる…', head: `${fullName(x)} 飛躍！`,
+    body: html`<${CampRows} row=${row}/>` }));
   if (report.kind === 'growth' || report.kind === 'monthly') for (const g of p.traits || []) {
     if (!traitName(g.trait)) continue;
     const bad = NEGATIVE_TRAITS.includes(g.trait);

@@ -74,15 +74,16 @@ function GrowthHistory({state,player}) {
   const [individual,setIndividual]=useState(false);
   const groups=primaryPosition(player)==='GK'?GK_AXES:FIELD_AXES;
   const options=individual?Object.keys(AB).map(key=>[ABILITY_LABELS[key],[key]]):groups;
-  const reports=state.inbox.filter(r=>r.kind==='growth'&&r.params.changes.some(row=>row[0]===player.id)).sort((a,b)=>b.day-a.day);
+  // 同じ日は後に届いた報告から巻き戻す（合宿の報告は週報より先に届く）。
+  const reports=state.inbox.filter(r=>r.kind==='growth'&&r.params.changes.some(row=>row[0]===player.id)||r.kind==='camp'&&r.params.gains?.[player.id]).reverse().sort((a,b)=>b.day-a.day);
   const ab=player.play.ab.slice(), points=[{day:state.clock.day,ab:ab.slice()}];
   for(const report of reports) {
-    const changes=report.params.changes.filter(row=>row[0]===player.id);
     if(report.day!==points.at(-1).day)points.push({day:report.day,ab:ab.slice()});
-    for(const [,k,from] of changes) ab[k]=from;
+    if(report.kind==='camp')for(const [k,gain] of report.params.gains[player.id])ab[k]-=gain;
+    else for(const [id,k,from] of report.params.changes) if(id===player.id)ab[k]=from;
   }
   if(reports.length) {
-    const first=reports.at(-1),from=first.params.summary?.from??Math.max(0,first.day-7);
+    const first=reports.at(-1),from=first.params.summary?.from??Math.max(0,first.day-(first.kind==='camp'?3:7));
     points.push({day:from,ab:ab.slice()});
   }
   points.reverse();

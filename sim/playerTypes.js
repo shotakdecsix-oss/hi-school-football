@@ -115,7 +115,7 @@ export function specialOf(player) {
 export const nicknameOf = (player) => specialOf(player) ?? familyOf(player);
 
 // 報告の時点の能力。報告より後に届いた週報・合宿の伸びを、新しい順に巻き戻す。
-function abilitiesAt(state, report, id) {
+export function abilitiesAt(state, report, id) {
   const ab = state.persons[id].play.ab.slice(), at = state.inbox.findIndex((e) => e.id === report.id);
   if (at >= 0) for (let i = state.inbox.length - 1; i > at; i--) undo(ab, state.inbox[i], id);
   return ab;

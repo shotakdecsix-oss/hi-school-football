@@ -20,10 +20,12 @@ export function annualGrowth(state) {
   const from=Math.max(0,dayFromDate(year-1,month,Math.min(date,daysInMonth(year-1,month))));
   const totals=new Map();
   for(const report of state.inbox){
-    if(report.kind!=='growth'||report.day<=from||report.day>state.clock.day)continue;
-    for(const [id,k,before,after] of report.params.changes){
+    if(!['growth','camp'].includes(report.kind)||report.day<=from||report.day>state.clock.day)continue;
+    const rows=report.kind==='growth'?report.params.changes.map(([id,k,before,after])=>[id,k,after-before])
+      :Object.entries(report.params.gains||{}).flatMap(([id,list])=>list.map(([k,gain])=>[id,k,gain]));
+    for(const [id,k,gain] of rows){
       if(!totals.has(id))totals.set(id,Array(32).fill(0));
-      totals.get(id)[k]+=after-before;
+      totals.get(id)[k]+=gain;
     }
   }
   return totals;

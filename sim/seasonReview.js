@@ -1,20 +1,24 @@
 import { calendar, dayFromDate } from './clock.js';
 import { seasonCompetitions, isOwnMatch } from './competitions.js';
 import {isNewTrait,reviewTraitMonth} from './traits.js';
+import {campChanges} from './campReport.js';
 
 export const SEASON_END = dayFromDate(2027,3,31);
 export const seasonEndDay=state=>dayFromDate(calendar(state.clock.day).season+1,3,31);
 export function seasonEnded(state) { return seasonCompetitions(state).length>0 && state.clock.day>=seasonEndDay(state); }
 export function pendingReports(state) {
-  return state.inbox.filter(e=>['growth','monthly','retirement','generation','recruiting'].includes(e.kind)&&e.need&&!e.done);
+  // 合宿の報告は「要対応」にしない。届いた日だけ自動で開き、過去の日の分はニュースから読む（B105）。
+  return state.inbox.filter(e=>!e.done&&(e.kind==='camp'?e.day===state.clock.day:
+    e.need&&['growth','monthly','retirement','generation','recruiting'].includes(e.kind)));
 }
 export function acknowledgeReport(state,id) {
   const next=structuredClone(state), item=next.inbox.find(e=>e.id===id);
-  if (!item || !['growth','monthly','retirement','generation','recruiting','birthday','campOpen','compEnd'].includes(item.kind)) throw new Error('報告がありません');
+  if (!item || !['growth','monthly','retirement','generation','recruiting','birthday','camp','campOpen','compEnd'].includes(item.kind)) throw new Error('報告がありません');
   item.done=true; return next;
 }
 // 期間は開始日を含み終了日を含まない。試合は実際に確定した結果のみ集計。
-export function periodSummary(state,from,to,officialOnly=false) {
+// camp: 合宿の飛躍も changes に足す。週報は合宿の報告が別に開くので足さない。
+export function periodSummary(state,from,to,officialOnly=false,camp=true) {
   const games=Object.values(state.matches).filter(m=>isOwnMatch(state,m)&&m.res&&m.day>=from&&m.day<to&&(!officialOnly||state.comps[m.comp]?.profile));
   const tally={played:games.length,win:0,draw:0,loss:0,gf:0,ga:0,pkWin:0,pkLoss:0};
   for(const m of games) {
@@ -23,7 +27,8 @@ export function periodSummary(state,from,to,officialOnly=false) {
     tally[gf>ga?'win':gf<ga?'loss':'draw']++;
     if(m.res.pk) tally[m.res.pk[k]>m.res.pk[1-k]?'pkWin':'pkLoss']++;
   }
-  const changes=state.inbox.filter(e=>e.kind==='growth'&&e.day>from&&e.day<=to).flatMap(e=>e.params.changes);
+  const changes=state.inbox.filter(e=>(e.kind==='growth'||camp&&e.kind==='camp')&&e.day>from&&e.day<=to)
+    .flatMap(e=>e.kind==='camp'?campChanges(state,e):e.params.changes);
   const menus={};
   for(const e of state.inbox.filter(e=>e.kind==='growth'&&e.day>from&&e.day<=to))
     for(const [key,n] of Object.entries(e.params.menus)) menus[key]=(menus[key]||0)+n;
@@ -40,7 +45,7 @@ export function processReports(state,beforeDay) {
   for(const e of state.inbox) if(e.kind==='growth'&&e.day===state.clock.day) {
     e.need=true;
     const days=Object.values(e.params.menus).reduce((sum,n)=>sum+n,0);
-    e.params.summary=periodSummary(state,Math.max(state.club.training.startedDay,e.day-days),e.day);
+    e.params.summary=periodSummary(state,Math.max(state.club.training.startedDay,e.day-days),e.day,false,false);
     const from=Math.max(0,e.day-7);
     // 月次処理と同日の発現を含める。週報の発行後に同日入部した選手は次の週報で扱う。
     const reported=new Set(state.inbox.filter(r=>r.kind==='growth'&&r.day===from&&r.day<e.day)

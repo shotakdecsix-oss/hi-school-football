@@ -56,7 +56,7 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
       ${player?html`<${PlayerActions} key=${player.id} player=${player} state=${state} busy=${busy} onChange=${onChange}/>`:null}
       ${player?html`<details><summary>やり取りの履歴</summary><${InteractionHistory} player=${player}/></details>`:null}
     </section><section><h3><${LineIcon} name="camp"/> ${campWindow(state.clock.day)?campName(state.clock.day):'合宿（夏・春）'}</h3>
-      <p>3日間の集中練習。全日参加した選手に成長の飛躍の機会があります。</p>
+      <p>3日間の集中練習。いつもより大きく伸び、全日参加した5〜6人には飛躍の機会があります。</p>
       <button disabled=${busy||used||!!reason} onClick=${async()=>{if(await onChange(s=>coachAction(s,'camp')))setNotice(`${campName(state.clock.day)}を手配しました。`);}}>${campWindow(state.clock.day)?campName(state.clock.day):'合宿'}を始める</button>
       <p>${isCampDay(state,state.clock.day)?`${dateLabel(camp.start)}から合宿中`:reason}</p>
     </section><section><h3><${LineIcon} name="player"/> 視察・勧誘</h3>

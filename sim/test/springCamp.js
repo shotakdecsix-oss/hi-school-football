@@ -33,11 +33,11 @@ const again=structuredClone(booked);again.club.actions={day:0,slots:[]};again.cl
 assert.match(campReason(again),/春合宿は手配済み/);
 assert.match(campReason(Object.assign(structuredClone(s),{clock:{...s.clock,day:dayFromDate(2027,3,30)}})),/空いている3日間/);
 
-// 効果は夏と同じ（全日参加の2〜3人が飛躍）。報告は春合宿の日付で届く
+// 効果は夏と同じ（全日参加の5〜6人が飛躍）。報告は春合宿の日付で届く
 const ids=ownPlayers(booked).filter(isActivePlayer).map(p=>p.id);
 for(let d=0;d<CAMP_DAYS;d++){booked.clock.day=day+d;recordCampDay(booked,day+d,ids);}
 const rep=booked.inbox.findLast(e=>e.kind==='camp'),n=rep.params.players.length;
-assert.ok(n===2||n===3,`人数 ${n}`);assert.equal(calendar(rep.day).month,3);
+assert.ok(n===5||n===6,`人数 ${n}`);assert.equal(calendar(rep.day).month,3);
 assert.deepEqual(checkState(booked),[]);assert.deepEqual(deserialize(serialize(booked)),booked);
 acknowledgeReport(booked,opens[1].id);
 console.log(`OK 春合宿: 期間・案内・夏と別枠・飛躍${n}人`);

@@ -5,6 +5,7 @@ import {ABILITY_LABELS} from './abilityLabels.js';
 import {Portrait} from './portrait.js';
 import {weekArrows} from '../sim/trainingFeel.js';
 import {calendar,dayFromDate,daysInMonth,dateLabel} from '../sim/clock.js';
+import {campChanges} from '../sim/campReport.js';
 export const growthDescription=delta=>delta>=10?'大きく成長した':delta>=4?'着実に成長した':delta>0?'少し成長した':'練習を積み重ねた';
 export const growthArrows=delta=>delta>=10?'↑↑↑':delta>=4?'↑↑':delta>0?'↑':'';
 export function GrowthList({state,changes}) {
@@ -32,7 +33,8 @@ export function GrowthPeriod({state,through}) {
   const [months,setMonths]=useState(1),{year,month,date}=calendar(through);
   const offset=year*12+month-1-months,targetYear=Math.floor(offset/12),targetMonth=offset%12+1;
   const from=Math.max(0,dayFromDate(targetYear,targetMonth,Math.min(date,daysInMonth(targetYear,targetMonth))));
-  const changes=state.inbox.filter(r=>r.kind==='growth'&&r.day>from&&r.day<=through).flatMap(r=>r.params.changes);
+  const changes=state.inbox.filter(r=>(r.kind==='growth'||r.kind==='camp')&&r.day>from&&r.day<=through)
+    .flatMap(r=>r.kind==='camp'?campChanges(state,r):r.params.changes);
   return html`<div class="growth-period"><div class="match-tabs">${[[1,'短期（1ヶ月）'],[3,'中期（3ヶ月）'],[12,'長期（1年）']].map(([n,name])=>
     html`<button aria-pressed=${n===months} onClick=${()=>setMonths(n)}>${name}</button>`)}</div>
     <small>${dateLabel(from)}〜${dateLabel(through)}</small>

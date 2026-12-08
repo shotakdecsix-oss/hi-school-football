@@ -362,7 +362,8 @@ function App() {
   const official = game ? nextOfficial(game) : null;
   const nextOfficialLabel = official ? `${official.day<=day?'今日':`${official.day-day}日後`} · ${shortComp(game.comps[official.comp])} · ${schoolDisplayName(game,opponentId(game,official))}` : '未定';
   const pending=game?pendingReports(game)[0]:null, ended=game?seasonEnded(game):false;
-  const breakthrough=!animation&&!match&&todayBreakthrough(game);
+  // 合宿の報告を開いている間は、飛躍の通知を重ねない（閉じたあとに出る）。
+  const breakthrough=!animation&&!match&&pending?.kind!=='camp'&&todayBreakthrough(game);
   const birthday=!breakthrough&&!pending&&!animation&&!match&&game?.inbox.find(e=>e.kind==='birthday'&&e.day===day&&!e.done);
   const campOpen=!breakthrough&&!birthday&&!pending&&!animation&&!match&&game?.inbox.find(e=>e.kind==='campOpen'&&e.day===day&&!e.done);
   const compEnd=!breakthrough&&!birthday&&!campOpen&&!pending&&!animation&&!match&&game?.inbox.find(e=>e.kind==='compEnd'&&e.day===day&&!e.done);

@@ -66,25 +66,26 @@ export function Feel({ feel }) {
 
 // 発表の型: 伏せたカード（溜め）→ 光って発表。タップで溜めを飛ばせる。結果は決まっていて、見せ方だけ。
 const CHARGE_MS = 1800, GUARD_MS = 450; // 開いた直後は閉じられない（溜めを飛ばすタップの続きで、発表まで飛ばないように）
-function Card({ card, hero, onNext, last }) {
+function Card({ card, hero, onNext, last, skipLabel, onSkip }) {
   const [open, setOpen] = useState(false), [ready, setReady] = useState(false);
   useEffect(() => { const t = setTimeout(() => setOpen(true), CHARGE_MS); return () => clearTimeout(t); }, []);
   useEffect(() => { if (!open) return undefined; const t = setTimeout(() => setReady(true), GUARD_MS); return () => clearTimeout(t); }, [open]);
   const tone = !open ? 'charge' : card.tone;
   return html`<div class=${`sx-reveal ${tone}`} role="dialog" aria-modal="true" aria-label=${card.title} onClick=${() => setOpen(true)}>
     <div class="sx-reveal-card">
-      <${Portrait} player=${hero} size=${72}/>
+      <${Portrait} player=${card.player || hero} size=${72}/>
       ${!open ? html`<p class="eyebrow">${card.title}</p><h2>${card.lead}</h2><p class="sx-dots" aria-hidden="true"><i></i><i></i><i></i></p>
         <button key="skip" onClick=${() => setOpen(true)}>すぐ見る</button>` :
         html`<div class="sx-reveal-body" aria-live="assertive"><p class="eyebrow">${card.title}</p><h2>${card.head}</h2>${card.body}</div>
           <button key="next" class="primary" disabled=${!ready} onClick=${(e) => { e.stopPropagation(); onNext(); }}>${last ? '結果を見る' : '次の発表へ'}</button>`}
+      ${skipLabel ? html`<button key="all" class="sx-reveal-all" onClick=${(e) => { e.stopPropagation(); onSkip(); }}>${skipLabel}</button>` : null}
     </div></div>`;
 }
 // cards を順に見せて、終わったら children を出す（先に結果が見えないように、下の画面は出さない）
-export function Reveal({ cards, hero, children }) {
+export function Reveal({ cards, hero, children, skipLabel }) {
   const [at, setAt] = useState(0);
   if (at >= cards.length) return children;
-  return html`<${Card} key=${at} card=${cards[at]} hero=${hero} last=${at === cards.length - 1} onNext=${() => setAt(at + 1)}/>`;
+  return html`<${Card} key=${at} card=${cards[at]} hero=${hero} last=${at === cards.length - 1} skipLabel=${skipLabel} onSkip=${() => setAt(cards.length)} onNext=${() => setAt(at + 1)}/>`;
 }
 // 特性の発現のカード。count は習得後の数
 export const traitCards = (learned, count) => learned.map((id, i) => ({ tone: 'trait', title: '特性の発現', lead: '体が、何かをつかみかけている…',

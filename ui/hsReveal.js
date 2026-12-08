@@ -1,0 +1,55 @@
+// 高校モードの「溜め→発表」（B74）。型はサクセス（ui/successFeel.js の Reveal）と同じ。
+// 報告を開いたときに見せるだけで、状態も保存も進行の止まり方も変えない。
+import { html, useState } from './vendor/preact-htm.js';
+import { Reveal } from './successFeel.js';
+import { ABILITY_LABELS } from './abilityLabels.js';
+import { conversionPositionLabel } from './conversion.js';
+import { TRAITS } from '../data/traits.js';
+import { NEGATIVE_TRAITS, futureWeaponTraits } from '../sim/traits.js';
+import { primaryPosition, roleScore } from '../sim/players.js';
+import { highSchoolRank, rankName } from '../sim/playerPresentation.js';
+import { EVENT_LABEL, LEVELS, destinationOf } from '../sim/careers.js';
+import { campName } from '../sim/clubActivities.js';
+
+const PRO = ['gradpro', 'turnpro', 'pro'];
+const fullName = (p) => (Array.isArray(p.name) ? p.name.join(' ') : p.name);
+const traitName = (id) => TRAITS.find((t) => t.id === id)?.name;
+
+// 報告から発表のカードを作る。key は同じ出来事を二度見せないための目印。
+export function revealCards(state, report) {
+  const p = report.params || {}, person = (id) => state.persons[id], cards = [];
+  const add = (key, id, card) => { const player = person(id); if (player) cards.push({ key, player, ...card(player) }); };
+  if (report.kind === 'camp') for (const id of p.players || []) add(`camp:${report.id}:${id}`, id, (x) => ({
+    tone: 'gold', title: `${campName(report.day)}の成果`, lead: '合宿で、ひとり目の色が変わった…', head: `${fullName(x)} 飛躍！`,
+    body: html`<p>${(p.gains?.[id] || []).map(([k, g]) => `${Object.values(ABILITY_LABELS)[k]} +${(g / 10).toFixed(1)}`).join('　') || '大きく成長しました。'}</p>` }));
+  if (report.kind === 'growth' || report.kind === 'monthly') for (const g of p.traits || []) {
+    if (!traitName(g.trait)) continue;
+    const bad = NEGATIVE_TRAITS.includes(g.trait);
+    add(`trait:${g.id}:${g.trait}:${g.day}`, g.id, (x) => ({ tone: bad ? 'plain' : 'trait', title: bad ? '気になる変化' : '特性の発現',
+      lead: `${fullName(x)}の動きが変わった…`, head: traitName(g.trait), body: html`<p>${fullName(x)}（${x.grade}年）が身につけました。</p>` }));
+  }
+  if (report.kind === 'generation') for (const id of p.entrants || []) add(`join:${report.id}:${id}`, id, (x) => {
+    const rank = highSchoolRank(roleScore(x)), future = futureWeaponTraits(x).map(traitName).filter(Boolean);
+    const scouted = (p.recruited || []).includes(id);
+    return { tone: scouted ? 'gold' : 'plain', title: '入部の日', lead: scouted ? '声をかけた、あの選手が…' : '新しい部員が門をくぐる…', head: fullName(x),
+      body: html`<p>${conversionPositionLabel(primaryPosition(x))}・推定ランク ${rank}（${rankName(rank)}）</p>
+        ${future.length ? html`<p>${future.map((n) => `未来の${n}`).join(' ／ ')}</p>` : null}` };
+  });
+  if (report.kind === 'alumni') for (const it of p.items || []) {
+    if (!PRO.includes(it.note)) continue;
+    add(`pro:${report.id}:${it.id}`, it.id, (x) => ({ tone: 'gold', title: 'OBのプロ入り', lead: 'あの卒業生から、知らせが届いた…', head: `${fullName(x)} プロ入り！`,
+      body: html`<p>${EVENT_LABEL[it.note] || ''} · ${destinationOf(state, it.id, p.year) || LEVELS[it.to]}（${it.age}歳）</p>` }));
+  }
+  return cards;
+}
+
+// 見た目印はアプリを開いている間だけ覚える（保存しない）。
+const seen = new Set();
+export function ReportReveal({ state, report, children }) {
+  const [cards] = useState(() => {
+    const list = revealCards(state, report).filter((c) => !seen.has(`${state.meta.seed}:${c.key}`));
+    for (const c of list) seen.add(`${state.meta.seed}:${c.key}`);
+    return list;
+  });
+  return html`<${Reveal} cards=${cards} skipLabel=${cards.length > 1 ? 'まとめて飛ばす' : null}>${children}<//>`;
+}

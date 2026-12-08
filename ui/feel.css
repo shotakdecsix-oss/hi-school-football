@@ -1,9 +1,5 @@
-/* 高校モードの手応え（B72）。ゲージの形はサクセス（successFeel.css）と同じ */
-.sx-fbar { position: relative; display: block; height: 9px; border-radius: 5px; background: #e8f2e222; overflow: hidden; }
-.sx-fbar b, .sx-fbar em { position: absolute; top: 0; bottom: 0; left: 0; }
-.sx-fbar b { background: #e8f2e266; }
-.sx-fbar em { background: var(--t0,#ffcf33); transform-origin: left; animation: sx-fill .8s ease-out .15s both; }
-@keyframes sx-fill { from { transform: scaleX(0); } }
+/* 高校モードの手応え（B72）。ゲージと発表の形はサクセス（successFeel.css）を使う */
+.sx-fbar { display: block; }
 .hs-day-feel { list-style: none; margin: 8px 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; text-align: left; }
 .hs-day-feel li { display: flex; gap: 6px; align-items: center; padding: 5px 6px; border: 1px solid #e8f2e233; border-radius: 9px; font-size: 11px; }
 .hs-day-feel li.up { border: 2px solid var(--t0,#ffcf33); background: #ffcf3322; }
@@ -19,4 +15,3 @@
 .hs-steps strong { width: 100%; font-size: 15px; color: var(--t0,#ffcf33); }
 .hs-steps em { font-style: normal; font-weight: 700; font-size: 15px; }
 .hs-growth-all > summary, .hs-step-block summary { cursor: pointer; padding: 8px 0; }
-@media (prefers-reduced-motion: reduce) { .sx-fbar em { animation: none; } }

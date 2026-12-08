@@ -13,8 +13,8 @@ import { TRAIT_BIT } from '../data/traits.js';
 import { statsAir, statsTackle } from './stats.js';
 import { cue, cueT, CUE, RESC, INSTRC, CUE_INSTR_GAP } from './cue.js';
 import { atan2, cos, sin, exp, clamp } from './core/math.js';
-import { K_LUNGE, CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, timeToCoverV, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
-import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide } from './decide.js';
+import { K_LUNGE, CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, timeToCoverV, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, K_TR_SB, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
+import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide, prK } from './decide.js';
 import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
 import { markTouch, receiveBook } from './touchlog.js';
@@ -55,6 +55,8 @@ function tcOf(m, k) {
 // v54（B37）: スルーパスなどで、受け手・守備がボールの通り道の「触れる最短の点」へ向かう。B37_V0=走っている速さを初速に使う割合（0 で止まった状態からの見込み）、
 // B37_PW=PRESS が自分の最短点へ行く窓（受け手より何秒遅いまで。大きな負で行かない）、B37_PR=競えない PRESS が受け手の最短点を基準に寄せる割合（0 でパスの狙いの点を基準）
 const B37_V0 = 0.5, B37_PW = 0.15, B37_PR = 0.5;
+// こぼれ球（B90）: 誰も持たず、味方へのパスでもなく、撃ったチームの選手が最後に触ったシュートが飛んでいるのでもない球（クリア・弾いた球・ブロック・乱れたトラップ）
+function looseBall(m) { const N = m.N, sk = N[I.SHOTK], ls = N[I.LAST]; return N[I.OWN] < 0 && !(N[I.RECV] >= 0 && N[I.PASSK] >= 0) && !(sk >= 0 && ls >= 0 && m.team[ls] === sk); }
 export function predictBall(m) {
   const { F, N, px, py, vx, vy, vmax, acc, ab, team, bpx, bpy, bpz, bpb, icT, icX, icY } = m;
   for (let q = 0; q < 6; q++) bpb[q] = F[F_B + q];
@@ -77,9 +79,10 @@ export function predictBall(m) {
   // 触れる時刻 = 反応の遅れ + 走る時間（加速を考える）。パスを出した側は動きを知っているので遅れが小さい。
   // 反応し終えた選手の「いまの位置」は、走った結果をすでに含む。走れる時間は、いまから先の s×0.25 秒だけ（v13までは経過時間を足していた）
   const el = (m.t - N[I.KICKT]) * DT, pk = N[I.RECV] >= 0 ? N[I.PASSK] : -1;
+  const lo = looseBall(m); // こぼれ球（B90）: こぼれ球狙いは反応の遅れが K_TR_SB 秒短い
   for (let i = 0; i < NP; i++) {
     icT[i] = 99;
-    const rs = (team[i] === pk ? 0.1 : REACT_BASE - 0.1 + 0.02 * (20 - ab[i * NAB + AB.ANT])) - el;
+    const rs = (team[i] === pk ? 0.1 : REACT_BASE - 0.1 + 0.02 * (20 - ab[i * NAB + AB.ANT]) - (lo && (m.trt[i] & TRAIT_BIT.second_ball) ? K_TR_SB : 0)) - el;
     if (rs > 0) continue; // まだ反応していない
     // v53: 走っている速さ（向かう向きの成分）を初速にして着く時間を出す（decide.js の見込みと同じ timeToCoverV）。刻みの内側は線形補間する
     let gp = -1; // 一つ前の刻みの「間に合う余裕」（s×0.25 − 着く時間。0 未満は間に合わない）。s=0 はいまのボールの位置
@@ -947,7 +950,7 @@ function onTouch(m, p, bonus = 0) { // bonus: 空中の競り合いに大きく�
   if (slot[p] === 0 && !rcv) { keeperTouch(m, p, vb); return; } // GK は、味方のパス（バックパス）を手で捕れない。足で受ける（下の、外野手と同じファーストタッチ）
   let lkv = 0; // 連携（v38）: 蹴った人との組の値（なければ 0）
   if (rcv) { const ps0 = N[I.LAST]; if (ps0 >= 0 && ps0 !== p && team[ps0] === k) lkv = m.lk[ps0 * NP + p]; }
-  const press = pressureAt(m, px[p], py[p], k) * (rcv ? m.sepK[p] * (1 - K_LK_S * lkv) : 1); // 動き出しが上手い選手は、相手から離れて受ける（連携が深いと、さらに離れて受けやすい）
+  const press = pressureAt(m, px[p], py[p], k) * (rcv ? m.sepK[p] * (1 - K_LK_S * lkv) : 1) * prK(m, p); // プレス耐性（B90）は圧力 ×(1−K_TR_PR)（decide.js のパスの見込みと同じ） // 動き出しが上手い選手は、相手から離れて受ける（連携が深いと、さらに離れて受けやすい）
   const bz = F[F_B + 2], air = bz > 0.9 ? 1.5 * (bz - 0.9) + (bz > 1.4 ? 1 : 0) : 0; // 浮いたボールは難しい（ヘディング・胸）
   let pq = 0; // 味方のパスを受けるとき: 蹴った人のパスの質（浮き球は LNG・GKは配球 GKD、地面のパスは PAS）
   if (N[I.PASSK] === k) { const ps = N[I.LAST]; if (ps >= 0 && ps !== p && team[ps] === k) pq = bz > 0.5 ? K_LQ * (slot[ps] === 0 ? ab[ps * NAB + AB.GKD] - GK_ANCHOR.GKD : ab[ps * NAB + AB.LNG] - 10) : K_PQ * (ab[ps * NAB + AB.PAS] - 10); }
@@ -956,7 +959,7 @@ function onTouch(m, p, bonus = 0) { // bonus: 空中の競り合いに大きく�
   // ワンタッチ（v25）: 味方のパスを受けるとき・空中のボール（ヘディング・ボレー）は、止める前に、止めずに蹴るほうが良いか比べる（decide.js）。止められる見込みが高く、ゴールからも遠いときは比べない（止めるのが決まっている）
   if (m.otOn && slot[p] !== 0 && (rcv || bz > Z_AIR) && (mean < OT_MEAN || HL - px[p] * dirOf(N, k) < OT_ZONE) && decide(m, p, { pf: touchPf(mean), vb, bz })) return;
   const q = mean + 2.5 * normal4(seed, t, p, 60);
-  if (q >= 0) { takeControl(m, p); return; }
+  if (q >= 0) { if (m.cues && (m.trt[p] & TRAIT_BIT.press_resist) && press >= 0.4) cueT(m, p, 'press_resist', 0, 240); takeControl(m, p); return; } // プレス耐性: 寄せられても収めた
   const a = atan2(F[F_B + 4], F[F_B + 3]) + normal4(seed, t, p, 61), v = Math.max(2, vb * 0.45);
   F[F_B + 3] = cos(a) * v; F[F_B + 4] = sin(a) * v; F[F_B + 5] = 1.5;
   markTouch(m, p, t); N[I.KICKT] = t; m.cd[p] = 8; N[I.PASSK] = -1; N[I.RECV] = -1;
@@ -988,6 +991,7 @@ export function looseTouch(m) {
   if (best < 0) return;
   if (m.cues && shk >= 0 && team[best] !== shk && slot[best] !== 0 && nt !== 3) { if (m.trt[best] & TRAIT_BIT.body_block) cueT(m, best, 'body_block', 0, 60); else cue(m, CUE.RESULT, best, RESC.BLOCK); } // シュートを体で止めた
   TD2 = bd;
+  if (m.cues && (m.trt[best] & TRAIT_BIT.second_ball) && looseBall(m) && N[I.LAST] >= 0 && N[I.LAST] !== best) cueT(m, best, 'second_ball', 0, 240); // こぼれ球に先に触った
   if (nt === 3) aerialDuel(m, nc); else onTouch(m, best);
 }
 

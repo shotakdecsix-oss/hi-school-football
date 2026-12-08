@@ -17,18 +17,18 @@ export const TRAITS = [
   { id: 'big_stage_weak', name: '大舞台に弱い', kind: 'mind', desc: '短所。重要な試合ほど、プレーの質が下がる' },
   { id: 'inspire', name: '鼓舞する', kind: 'mind', desc: '近くの味方（約20m）のプレーの質を上げる。負けているときは特に' },
   { id: 'body_block', name: '体を張るブロック', kind: 'weapon', desc: '相手のシュートに体を投げ出し、止められる範囲が広い（足・体の届く範囲 +60%）' },
-  // 連携の認定（engine/extreme.js・data/combos.js の組）だけに使う特性。試合中の動き・能力への効きはまだ無い。ビットは後ろに足す
-  { id: 'playmaker', name: 'キラーパス', kind: 'act', desc: '決定的なパスを出す司令塔。いまは連携の認定にだけ関わる' },
+  // 連携の認定（engine/extreme.js・data/combos.js の組）にも使う特性。B90（v60）で playmaker・finisher・press_resist・second_ball は試合の動きに効く（engine/ の K_TR_PM・K_TR_FN・K_TR_PR・K_TR_SB）。残りの4種は、いまは連携の認定だけ（B90 の2回目）。captain は記録・表示用。ビットは後ろに足す
+  { id: 'playmaker', name: 'キラーパス', kind: 'act', desc: '決定的なパスを出す司令塔。裏・前方への決定的なパス（スルーパス・ライン裏へのパス）を選びやすい' },
   { id: 'link_up', name: 'つなぎ役', kind: 'act', desc: '味方の間に入ってつなぐ。いまは連携の認定にだけ関わる' },
   { id: 'target_man', name: 'ポストプレー', kind: 'weapon', desc: '前線で受けて起点になる。いまは連携の認定にだけ関わる' },
-  { id: 'finisher', name: '仕上げ役', kind: 'weapon', desc: '崩しを決めに行く。いまは連携の認定にだけ関わる' },
+  { id: 'finisher', name: '仕上げ役', kind: 'weapon', desc: '崩しを決めに行く。ゴールに近い（約11m以内、20mまでで弱まる）シュートの誤差が小さい（シュートの精度 +2 相当）' },
   { id: 'overlap', name: 'オーバーラップ', kind: 'act', desc: '外を追い越して攻め上がる。いまは連携の認定にだけ関わる' },
   { id: 'switch_play', name: 'サイドチェンジ', kind: 'weapon', desc: '逆サイドへ展開する。いまは連携の認定にだけ関わる' },
-  { id: 'press_resist', name: 'プレス耐性', kind: 'weapon', desc: '寄せられても外せる。いまは連携の認定にだけ関わる' },
-  { id: 'second_ball', name: 'こぼれ球狙い', kind: 'act', desc: 'こぼれ球に先に反応する。いまは連携の認定にだけ関わる' },
-  { id: 'captain', name: 'キャプテンシー', kind: 'mind', desc: 'チームをまとめる。いまは効果なし' },
+  { id: 'press_resist', name: 'プレス耐性', kind: 'weapon', desc: '寄せられても外せる。相手に寄せられた時のトラップが乱れにくい（受ける時の圧力の影響 −12%）' },
+  { id: 'second_ball', name: 'こぼれ球狙い', kind: 'act', desc: 'こぼれ球（クリア・弾いた球・ブロックの跳ね返りなど）への反応が速い（約0.08秒）' },
+  { id: 'captain', name: 'キャプテンシー', kind: 'mind', desc: 'チームをまとめる。記録・表示用で、試合の動きへの効きはない' },
   // E3（SHO 2026-12-06）: 曲げて蹴れる選手だけが意図したカーブ（ボールの回転）をかけられる。能力値にはしない。特性なしの蹴りは回転なし（従来と同じ）。ビットの位置は固定（後ろへ足す）
-  { id: 'curve', name: 'カーブ', kind: 'weapon', desc: '曲げて蹴れる。直接FK・CK・クロス・ミドル・ロングパスで利き足にカーブ（回転）をかけて蹴る。逆足は精度が落ちる。いまは効果なし（E3-b から）' },
+  { id: 'curve', name: 'カーブ', kind: 'weapon', desc: '曲げて蹴れる。直接FK・CK・クロスで利き足のカーブ（回転）をかけて蹴り、狙いの散らばりが小さい。利き足と逆の向きへ曲げると回転が弱く、ばらつきが大きい' },
 ];
 export const TRAIT_BIT = Object.fromEntries(TRAITS.map((t, n) => [t.id, 1 << n]));
 export const MAX_TRAITS = 4;

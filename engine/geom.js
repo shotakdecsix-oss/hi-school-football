@@ -27,6 +27,10 @@ export const K_IN_STAY = 6, K_IN_SH = 0.5, K_IN_PB = 0.0015, K_IN_FREE = 6;
 export const K_FT_S = 0.45, K_FT_C = 0.45, K_FT_J = 3.5, K_FT_A = 2.5, K_FT_D = 2.5, K_FT_F = 0.25;
 export const K_MD = 1.5, K_MD_INS = 0.6, K_MD_BIG = 0.35, MD_MAX = 1.5, MD_LATE = 0.25; // 気質（v38）: 能力の実効値への上乗せ(md=1 で+K_MD)・鼓舞の大きさ・上限・終盤の窓（前半の長さに対する割合）
 export const K_TR_LS = 0.004, K_TR_OT = 0.002, K_TR_HB = 0.004, K_TR_CI = 0.005, K_TR_LF = 3, K_TR_FK = 4, K_TR_PK = 4, K_TR_RB = 0.12, K_TR_BB = 0.3;
+// B90（v60。0 で従来と同じ）: キラーパス＝裏・前方へのパスの加点 K_TR_PM（成功見込み×前進の度合い×裏への度合い）／仕上げ役＝ゴールまで TR_FN0 m 以内で SHT の精度 +K_TR_FN 点（TR_FN1 m で 0。シュートの散らばり・撃つ見込み・パスの行き先の価値が同じ値）／
+// プレス耐性＝ファーストタッチの圧力 ×(1−K_TR_PR)（onTouch とパスの見込みが同じ式）／こぼれ球狙い＝こぼれ球（誰も持たず、パス・シュートが飛んでいない球）への反応の遅れ −K_TR_SB 秒（brain.js predictBall）
+export const K_TR_PM = 0.009, K_TR_FN = 2, TR_FN0 = 11, TR_FN1 = 20, K_TR_PR = 0.12, K_TR_SB = 0.08;
+export const finNear = (fx, fy) => { const d = Math.sqrt((HL - fx) * (HL - fx) + fy * fy); return d <= TR_FN0 ? 1 : d >= TR_FN1 ? 0 : (TR_FN1 - d) / (TR_FN1 - TR_FN0); }; // 攻める向きの座標 (fx, fy) のゴールへの近さ 0〜1
 export const K_RD = 0.1, K_MKL = 0.06, K_OFL = 0.08, K_WRK = 0.05, K_SEP = 0.08, K_CT = 0.4, K_CS = 0.03; // 動き出し（OFF）1点あたりの、パスを受けるときの圧力の減り・集中力（CON）1点あたりのファーストタッチの加点とパスの誤差の減り（疲れているほど効く） // 読み（POS・MRK）1点あたりのボールに届く範囲の増え・マークの見失いの減り・相手の動き出し（OFF）1点あたりの見失いの増え・運動量（WRK）1点あたりの寄せる走りの強さ
 // 空中の競り合い（v19）。ボールが Z_AIR m より高いところで、通り道の R_AIR m 以内に相手と味方が来ると、点数の高い選手が先に触る。
 // 点数 = JMP・HED・STR（実効値）の重み付き + ボールへの近さ + 乱数（σ=SG_AIR）。GKは手が使えるので K_GB だけ有利で、点数は JMP・GKH から。

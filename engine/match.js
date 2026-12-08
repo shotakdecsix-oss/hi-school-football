@@ -956,7 +956,7 @@ export function choiceEval(m, cand) {
     const gyf = m.py[(1 - k) * 11] * dir; aim = gyf > 0.3 ? 2 : gyf < -0.3 ? 0 : 0; approx = true;
   }
   const wdS = m.wdD ? m.wdD[dir > 0 ? 1 : 0] : null;
-  const pl = aimPlan({ x, y, dir, sht: sh[2], press: sh[0], oE: sh[1], hi: sh[3] === 1, kr: m.kr, wd: m.wdD ? m.wdD[dir > 0 ? 1 : 0] : null }, aim, kd);
+  const pl = aimPlan({ x, y, dir, sht: sh[2], fin: sh[4], press: sh[0], oE: sh[1], hi: sh[3] === 1, kr: m.kr, wd: m.wdD ? m.wdD[dir > 0 ? 1 : 0] : null }, aim, kd);
   const cs = clamp(1 - K_CS * (m.ab[A + AB.CON] - 10) * (1 + 2 * (1 - m.F[F_STA + i])), 0.5, 1.5);
   const sdLat = pl.D * pl.sigA * cs, z0 = arrZ(pl.D, pl.v0, pl.vz, m.kr, wdS); // 横: 角度の誤差 → ゴールラインでの広がり（正規）
   const lat = [GOAL_HW, GOAL_HW / 3, -GOAL_HW / 3, -GOAL_HW], mu = (aim % 3 === 0 ? 1 : aim % 3 === 2 ? -1 : 0) * 2.44, pc = []; // 列 0=左（fy>0）

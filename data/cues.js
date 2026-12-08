@@ -13,6 +13,7 @@ const SAY = { // 特性（data/traits.js の id）ごとの一言
   cut_in: ['中へ！', 'カットイン！'], long_feed: ['ロングフィード！', '見えてる！'], free_kick: ['見てろ！', '壁の上を！'], pk_master: ['決める！', 'PK、任せろ！'],
   long_throw: ['ロングスロー！', '届け！'], body_block: ['止める！', '体で止める！'], clutch: ['ここからだ！', 'まだ終わらない！'], late_hero: ['最後まで！', 'ここで決める！'],
   big_stage: ['この舞台で！', '燃えてきた！'], big_stage_weak: ['緊張する…', '手が震える…'], inspire: ['声を出せ！', 'まだいけるぞ！'],
+  playmaker: ['ここだ！', '通す！'], finisher: ['決める！', '仕留める！'], press_resist: ['寄せても無駄だ！', '収めた！'], second_ball: ['こぼれ球！', 'もらった！'],
 };
 const RES = { [RESC.GOAL]: ['よし！', 'やった！', '決めた！'], [RESC.SAVE]: ['止めた！', 'ナイスセーブ！'], [RESC.BLOCK]: ['ブロック！', 'させない！'], [RESC.TACKLE]: ['もらった！', '奪った！'] };
 const INSTR = {

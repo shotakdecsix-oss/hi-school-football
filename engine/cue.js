@@ -33,6 +33,7 @@ export function cuePlay(m, i, bt, bj, bdx, bdy, isOT, cross, sp, tr, inS, press,
     if (sp === SP.DFK && (tr & TRAIT_BIT.free_kick)) { cueT(m, i, 'free_kick'); return; }
     if (isOT && (tr & TRAIT_BIT.one_touch)) { cueT(m, i, 'one_touch'); return; }
     if (dgx > 20 && (tr & TRAIT_BIT.long_shot)) { cueT(m, i, 'long_shot'); return; }
+    if (sp === SP.NONE && dgx < 16 && (tr & TRAIT_BIT.finisher)) { cueT(m, i, 'finisher'); return; } // 仕上げ役（B90）: ゴール近くで撃つ
     if (inS > 0.3 && dgx > 12) { cue(m, CUE.INSTR, i, INSTRC.SHOOT, 0, 200); return; }
     cue(m, CUE.PLAY, i, isOT ? PLAYC.ONETOUCH : PLAYC.SHOOT);
   } else if (bt === 4) { // 運ぶ
@@ -44,6 +45,7 @@ export function cuePlay(m, i, bt, bj, bdx, bdy, isOT, cross, sp, tr, inS, press,
   } else if (bj >= 0) {
     if (isOT && (tr & TRAIT_BIT.one_touch)) { cueT(m, i, 'one_touch'); return; }
     if (sp === SP.THROW && (tr & TRAIT_BIT.long_throw) && dd > 26) { cueT(m, i, 'long_throw'); return; }
+    if ((tr & TRAIT_BIT.playmaker) && !cross && (sp === SP.NONE || sp === SP.FK) && (bdx - x) * dir > 8 && ((bdx - m.px[bj]) * dir > 5 || (bdx - x) * dir > 18)) { cueT(m, i, 'playmaker'); return; } // キラーパス（B90）: 裏・前方への決定的なパス
     if (bt === 3) { // 浮き球
       if (cross) cue(m, CUE.PLAY, i, PLAYC.CROSS);
       else if (dd > 35) { if (tr & TRAIT_BIT.long_feed) cueT(m, i, 'long_feed'); else cue(m, CUE.PLAY, i, PLAYC.LOB, 0, 200); }

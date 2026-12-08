@@ -1920,6 +1920,20 @@ await test('traits: プレー特性・個人指示（v38）— 不正な入力�
   restore(sb, sn); run(sb, 11 * 60 * 20); assert.equal(digestMatch(sb), da, '交代のあとの保存→復元→再開が通しと一致');
   return '入力・上乗せ・残る・マーク・ロングスロー・交代復元OK';
 });
+await test('b90: 特性4種（キラーパス・仕上げ役・プレス耐性・こぼれ球狙い。v60）— 持てば動きが変わる・吹き出しが出る・保存復元で一致', () => {
+  const ids = ['playmaker', 'finisher', 'press_resist', 'second_ball'], TI = Object.fromEntries(TRAITS.map((t, n) => [t.id, n]));
+  const withT = (seed, tr) => { const inp = sampleInput(seed, OPT); for (let q = 1; q < 11; q++) inp.teams[0].players[q].traits = tr; return createMatch(inp); };
+  const base = mk(21); run(base, 15 * 60 * 20); const d0 = digestMatch(base), seen = {};
+  for (const id of ids) {
+    const m = withT(21, [id]); enableCues(m); let n = 0;
+    while (m.t < 15 * 60 * 20 && stepMatch(m)) for (const c of drainCues(m)) if (c[1] === CUE.TRAIT && c[4] === TI[id]) n++;
+    seen[id] = n; assert.notEqual(digestMatch(m), d0, id + ': 持てば試合が変わる');
+  }
+  for (const id of ids) assert.ok(seen[id] > 0, `${id}: 吹き出しが出る（${JSON.stringify(seen)}）`);
+  const a = withT(22, ids); run(a, 5 * 60 * 20); const sn = snapshot(a); run(a, 12 * 60 * 20); const da = digestMatch(a);
+  restore(a, sn); run(a, 12 * 60 * 20); assert.equal(digestMatch(a), da, '保存→復元→再開が通しと一致');
+  return '15分の吹き出し ' + JSON.stringify(seen);
+});
 await test('mind: 気質の特性（v38）— 特性が無ければ従来と同じ・状況で能力の実効値が上下する・鼓舞は近くの味方だけ・保存復元で一致', () => {
   const mkT = (seed, traits, imp, slots = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) => { const inp = sampleInput(seed, OPT); if (imp !== undefined) inp.importance = imp; for (const sl of slots) inp.teams[0].players[sl].traits = traits; return createMatch(inp); };
   // 特性なし（重要度だけ入れても）は従来と同じ

@@ -13,8 +13,10 @@ export const formArrow = p => arrowForForm(p?.play?.cond?.form);
 export const formPercent = p => condPercent(p?.play?.cond?.form);
 const ICONS={run_behind:'🏃',long_shot:'🎯',one_touch:'⚡',hold_ball:'🌀',cut_in:'↪️',long_feed:'🚀',free_kick:'🦵',pk_master:'🥅',long_throw:'🤾',clutch:'🔥',late_hero:'⏱️',big_stage:'🌟',big_stage_weak:'💧',inspire:'📣',body_block:'🛡️',
   playmaker:'🎼',link_up:'🤝',target_man:'🧱',finisher:'👟',overlap:'🔁',switch_play:'↔️',press_resist:'🧲',second_ball:'🔎',captain:'🚩'};
+// B90: 試合の動きにまだ効かない新特性（2回目で効かせる予定。効かせたらここから外す）
+const NO_EFFECT=new Set(['link_up','target_man','overlap','switch_play']);
 export function traitDescription(t) {
-  if(!isNewTrait(t.id))return t.desc;
+  if(!isNewTrait(t.id)||(t.id!=='captain'&&!NO_EFFECT.has(t.id)))return t.desc;
   if(t.id==='captain')return '統率と協調性を表す記録用の特性。試合中の能力効果・連携の組はありません。';
   return `${t.desc}。試合中の能力効果はありません。`;
 }

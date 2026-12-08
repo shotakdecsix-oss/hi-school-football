@@ -3,12 +3,12 @@ import {rankName} from '../sim/playerPresentation.js';
 import {html,useState} from './vendor/preact-htm.js';
 import {Portrait} from './portrait.js';
 import {careerLabel} from '../sim/generation.js';
-import {LEVELS,EVENT_LABEL,destinationOf} from '../sim/careers.js';
+import {LEVELS,eventLabel,destinationOf} from '../sim/careers.js';
 
 const fmt=v=>(v/10).toFixed(1);
 export const alumniLine=(a,state,id)=>{ // 近況（最後の出来事）
   const last=[...a.log].reverse().find(l=>l[4]);
-  return last?`${last[0]+1}年春 ${EVENT_LABEL[last[4]]||''}${last[4]==='retire'||last[4]==='work'?'':`（${state?destinationOf(state,id,last[0])||LEVELS[last[1]]:LEVELS[last[1]]}）`}`:'';
+  return last?`${last[0]+1}年春 ${eventLabel(last[4],a.grad.role)}${last[4]==='retire'||last[4]==='work'?'':`（${state?destinationOf(state,id,last[0])||LEVELS[last[1]]:LEVELS[last[1]]}）`}`:'';
 };
 export function AlumniList({state,onlyId=null}) {
   const alumni=state.archive.alumni||{},ids=Object.keys(alumni).filter(id=>state.persons[id]&&(!onlyId||id===onlyId)).sort((a,b)=>alumni[b].grad.year-alumni[a].grad.year||alumni[b].cur.lv-alumni[a].cur.lv||state.persons[a].name.join('').localeCompare(state.persons[b].name.join('')));
@@ -22,5 +22,5 @@ export function AlumniList({state,onlyId=null}) {
         <${Portrait} player=${p} size=${44}/><span><b><${PlayerLabel} player=${p}/></b>　${a.grad.year}年卒<br/>
         <small>卒業時 ${fmt(a.grad.score)}（${rankName(a.grad.rank)}）· ${careerLabel({life:{now:{role:a.grad.role}}})}</small><br/>
         <small>現在 ${a.cur.age}歳 ${football?`総合 ${fmt(a.cur.score)}`:'能力は追跡なし'} · ${now}${alumniLine(a,state,id)?` · ${alumniLine(a,state,id)}`:''}</small></span></button>
-        ${open===id&&football?html`<ol class="alumni-log">${a.log.map(l=>html`<li>${l[0]+1}年春（${l[0]-a.grad.year+18}歳）${destinationOf(state,id,l[0])||LEVELS[l[1]]}${l[2]?' · 日本代表':''} · 総合力 ${fmt(l[3])}${l[4]?` · ${EVENT_LABEL[l[4]]||''}`:''}</li>`)}</ol>`:null}</li>`;})}</ul>`;
+        ${open===id&&football?html`<ol class="alumni-log">${a.log.map(l=>html`<li>${l[0]+1}年春（${l[0]-a.grad.year+18}歳）${destinationOf(state,id,l[0])||LEVELS[l[1]]}${l[2]?' · 日本代表':''} · 総合力 ${fmt(l[3])}${l[4]?` · ${eventLabel(l[4],a.grad.role)}`:''}</li>`)}</ol>`:null}</li>`;})}</ul>`;
 }

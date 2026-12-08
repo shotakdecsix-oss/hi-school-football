@@ -1,0 +1,56 @@
+// B92 N6: 埼玉・千葉・大阪・静岡・宮城で 新規→総体本戦→全国選手権→地域大会→年度替わり→保存/読込→1日。
+import assert from 'node:assert/strict';
+import {newSeasonState,nextSeasonState,prepareStart,prepareOpen,openState,stepDay} from '../session.js';
+import {serialize,deserialize} from '../save.js';
+import {checkState} from '../check.js';
+import {seasonCompetitions,dueMatch,resolveOtherMatches,processRetirement} from '../competitions.js';
+import {advanceDay} from '../advance.js';
+import {seasonEnded} from '../seasonReview.js';
+import {readReports} from './reportHelpers.js';
+import {calendar} from '../clock.js';
+import {checkStages} from '../stagedCup.js';
+import {PROFILES} from '../seasonProfile.js';
+
+function finishYear(s){
+  while(!seasonEnded(s)){
+    s=readReports(s);
+    const m=dueMatch(s);
+    if(m){const home=m.home===s.ownSchool;m.res={h:home?2:1,a:home?1:2,pk:null,et:false};resolveOtherMatches(s);processRetirement(s);}
+    else{const r=advanceDay(s);assert.equal(r.advanced,true);s=r.state;}
+  }
+  return readReports(s);
+}
+const times=[];
+for(const [pref,count] of [['saitama',147],['chiba',135],['osaka',175],['shizuoka',107],['miyagi',57]]){
+  const start={pref,schoolKind:'public',level:'weak'},PREF=await prepareStart(start);
+  const names=PREF.schools.map(r=>r[0]);
+  assert.equal(names.length,count-1,`${pref}: 校数`);
+  assert.equal(new Set(names).size,names.length,'学校一覧に重複なし');
+  assert.equal(new Set(names.map(n=>n.normalize('NFKC').replace(/[ヶケヵ]/g,'ケ'))).size,names.length,'表記ゆれの重複なし');
+  assert.ok(PREF.schools.every(r=>PREF.areas.includes(r[1])&&['public','private'].includes(r[2])&&r[3]>=3&&r[3]<=10));
+  assert.equal(new Set(PREF.juniorSchoolNames).size,24);
+  const profile=PROFILES.find(p=>p.id===PREF.profile);
+  for(const c of profile.cups){
+    if(c.stages){checkStages(c,count);assert.equal(c.dates.length,c.stages.reduce((a,x)=>a+x.rounds,0),`${pref} ${c.name}: 日数`);}
+    else assert.equal(c.dates.length,Math.ceil(Math.log2(c.size)),`${pref} ${c.name}: 日数`);
+  }
+  let t=performance.now();const s0=newSeasonState(7,start);const tNew=performance.now()-t;
+  assert.equal(Object.values(s0.schools).length,count);
+  assert.equal(new Set(Object.values(s0.schools).map(x=>x.name)).size,count);
+  const comps=seasonCompetitions(s0),days=comps.flatMap(c=>[...new Set(c.plan.days)]);
+  assert.equal(comps.find(c=>c.code==='league').teams.length,10);
+  assert.equal(new Set(days).size,days.length,`${pref}: 大会の日が重ならない`);
+  assert.deepEqual(checkState(s0),[]);
+  const season=calendar(s0.clock.day).season,s1=finishYear(structuredClone(s0));
+  const done=seasonCompetitions(s1,season);
+  for(const code of ['interhigh','championship','rookie','league','interhighNational','national','winterKanto','regional'])
+    assert.ok(done.some(c=>c.code===code&&c.status==='complete'),`${pref}: ${code} が終わる`);
+  t=performance.now();const s2=nextSeasonState(s1);const tNext=performance.now()-t;
+  assert.deepEqual(checkState(s2),[]);
+  assert.equal(Object.values(s2.schools).filter(x=>!x.nationalGuest).length,count);
+  const back=deserialize(serialize(s2));await prepareOpen(back);
+  assert.equal(stepDay(openState(back),{force:true}).advanced,true);
+  times.push({pref,new:Math.round(tNew),next:Math.round(tNext)});
+}
+if(process.env.TIMES)console.log(JSON.stringify(times));
+console.log('ok prefN6');

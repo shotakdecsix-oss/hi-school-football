@@ -148,7 +148,38 @@ export const TOTTORI_REAL = {
   leagueSource: 'https://www.fa-tottori.com/?cat=3',
   note: FUKUOKA_REAL.note
 };
-export const PROFILES = [TEST_PROFILE, KANAGAWA_REAL, FUKUOKA_REAL, TOKYO_REAL, TOTTORI_REAL];
+// B92 N6（埼玉・千葉・大阪・静岡・宮城）。L2＝共通の型＋県の数値。リーグの段・予選の段・日程は今の段の型に置き換えた仮置き（要項と未照合）。
+const D=FUKUOKA_REAL.cups.map(c=>c.dates); // 日程は福岡の並び（大会どうし・県リーグと重ならない）から必要な日だけ使う
+const without=(dates,...days)=>dates.filter(d=>!days.includes(d.join('/')));
+const IH8=D[0],CH10=D[1],CH9=without(CH10,'10/10'),CH8=without(CH10,'10/10','11/1'),ROOKIE6=D[2];
+const lg=(...blocks)=>blocks.map((n,i)=>({code:`${i+1}部`,blocks:n}));
+function n6Profile(code,name,schoolCount,tiers,interhigh,championship,rookie,source){
+  const cup=(i,def,title)=>({...TEST_PROFILE.cups[i],size:schoolCount,...def,name:title,source});
+  return {...TEST_PROFILE,id:`pref-${code}-v1`,label:`${name}・実在校名${schoolCount}校の検証版`,schoolCount,realSchools:true,tiers,
+    leagueDates:FUKUOKA_REAL.leagueDates,leagueSource:source,note:FUKUOKA_REAL.note,
+    cups:[cup(0,interhigh,code==='osaka'?'総体府予選':'総体県予選'),cup(1,championship,code==='osaka'?'選手権府予選':'選手権県予選'),
+      cup(2,rookie,code==='osaka'?'新人戦・府':'新人戦・県')]};
+}
+const prelim=(n,direct)=>({stages:[{type:'blocks',n,rounds:3},{type:'seeded',rounds:5,direct}],stageNames:['地区予選','県大会'],dates:IH8});
+const ENTRY_NAMES=['1次予選','2次予選','2次予選','決勝トーナメント'];
+const entryCup=(n,d1,d2)=>({stages:[{type:'blocks',n,rounds:3},{type:'entry',rounds:1,direct:d1},{type:'entry',rounds:1,direct:d2},{type:'adjacent',rounds:4}],
+  stageNames:ENTRY_NAMES,dates:CH9});
+const rookie64={size:64,dates:ROOKIE6};
+export const SAITAMA_REAL=n6Profile('saitama','埼玉',147,lg(1,2,4),prelim(24,8),entryCup(24,8,16),rookie64,'https://www.sfa2.jp/category/sensyuken-all/');
+export const CHIBA_REAL=n6Profile('chiba','千葉',135,lg(1,1,4),prelim(16,16),
+  {stages:[{type:'blocks',n:16,rounds:3},{type:'blocks',n:8,rounds:3,direct:24},{type:'seeded',rounds:4,direct:8}],
+    stageNames:['1次トーナメント','2次トーナメント','決勝トーナメント'],dates:CH10},rookie64,'https://koko-soccer.com/score/4461');
+export const OSAKA_REAL=n6Profile('osaka','大阪',175,lg(1,2,4),
+  {...prelim(24,8),stageNames:['1次予選','中央大会']},entryCup(20,12,16),rookie64,'https://shineestate.com/blog/article.php?id=471');
+export const SHIZUOKA_REAL=n6Profile('shizuoka','静岡',107,lg(1,1,4),
+  {dates:without(IH8,'4/18')}, // 総体は要項どおり段なしのトーナメント
+  {stages:[{type:'blocks',n:16,rounds:3},{type:'seeded',rounds:5,direct:16}],stageNames:['1次トーナメント','決勝トーナメント'],dates:CH8},
+  rookie64,'https://www.shizuoka-fa.com/app/uploads/2026/05/49c54e561e3386e24b71e9281efb9b9a.pdf');
+export const MIYAGI_REAL=n6Profile('miyagi','宮城',57,lg(1,1,2),
+  {dates:without(IH8,'4/18','4/25')},{dates:without(CH10,'6/13','6/20','6/27','9/26')},
+  {size:32,dates:without(ROOKIE6,'9/20')},'https://koko-soccer.com/score/4467');
+export const PROFILES = [TEST_PROFILE, KANAGAWA_REAL, FUKUOKA_REAL, TOKYO_REAL, TOTTORI_REAL,
+  SAITAMA_REAL, CHIBA_REAL, OSAKA_REAL, SHIZUOKA_REAL, MIYAGI_REAL];
 export const isKnownProfile = id => PROFILES.some(p => p.id === id);
 // 県の新規開始の構成（県データの profile の構成ID）
 export function profileForPref(code) {

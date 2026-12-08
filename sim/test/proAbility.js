@@ -5,6 +5,7 @@ import { ownPlayers } from '../players.js';
 import { startAlumni, advanceAlumni } from '../careers.js';
 import { checkState } from '../check.js';
 import { serialize, deserialize } from '../save.js';
+import { seedWhere } from './seedSearch.js';
 
 const base = newGame(62, { pref: 'kanagawa', schoolKind: 'public', level: 'strong' });
 // 能力の高い選手を卒業させる。amb が低ければ大学サッカー、高ければ高卒プロ
@@ -19,9 +20,11 @@ const graduate = (amb, seed = base.meta.seed) => {
 };
 const advance = (s, from, to) => { for (let y = from; y <= to; y++) advanceAlumni(s, y); };
 
+// 大学経由のプロ入りは確率（B107）なので、起きる種を探して使う
+const proSeed = seedWhere(1, seed => { const g = graduate(10, seed); advance(g.s, 2027, 2030); return g.a.log.at(-1)[4] === 'turnpro'; }, { max: 200, label: '大学からのプロ入り' });
 // 1. 大学経由: 22歳の年に記録（その年の成長後の能力の複製）。それまでは無く、後の年度で変わらない
 {
-  const { s, p, a } = graduate(10);
+  const { s, p, a } = graduate(10, proSeed);
   assert.equal(a.grad.role, 'universityFootball');
   advance(s, 2027, 2029); assert.equal(a.pro, undefined);
   advance(s, 2030, 2030);
@@ -50,7 +53,7 @@ const advance = (s, from, to) => { for (let y = from; y <= to; y++) advanceAlumn
 }
 // 4. 無くてもよい（記録を足す前のセーブ）。あれば形を検査
 {
-  const { s, p, a } = graduate(10);
+  const { s, p, a } = graduate(10, proSeed);
   advance(s, 2027, 2030);
   const chk = pro => { const t = structuredClone(s); if (pro === undefined) delete t.archive.alumni[p.id].pro; else t.archive.alumni[p.id].pro = pro; return checkState(t); };
   const ok = a.pro;

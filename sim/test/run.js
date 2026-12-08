@@ -237,6 +237,7 @@ await import('./prefFukuoka.js');
 await import('./prefTop.js');
 await import('./prefTokyoTottori.js');
 await import('./prefNational.js');
+await import('./prefRegional.js');
 await import('./cold.js');
 await import('./talk.js');
 await import('./talkView.js');

@@ -1,6 +1,7 @@
 import { RULES } from '../data/rules.js';
 import { PREF as KANAGAWA_PREF } from '../data/prefs/kanagawa.js';
 import { prefData } from './prefs.js';
+import { REGIONAL_CUPS } from '../data/prefs/index.js';
 import { dayFromDate } from './clock.js';
 
 export const NATIONAL_RULES=[
@@ -21,8 +22,27 @@ export const WINTER_CUPS={
   winterKanto:{name:KANAGAWA_PREF.regionalCup.name,dates:[[1,16],[1,30],[2,7]],rules:RULES.interhigh,maxGrade:2,
     source:KANAGAWA_PREF.regionalCup.source,note:'8校に縮めた試験版です。日付の参考は2026年度のみ。'}
 };
+// B92 N5: 総体の全国大会（インターハイ本戦）。51校（各都道府県1・東京・神奈川・大阪・開催県の福島は2）、6回戦（1回戦19試合・シード13校）。
+// 日程と試合時間は令和8年度（2026年度）の要項。70分・PK、決勝だけ延長（10分ハーフ）・PK。
+// 決勝は要項の 8/1 を 8/2 にずらした（県リーグの節 8/1 と重なるため。SHO 2026-12-08）。開催県の枠は年度つき（今は2026年度の値だけ）。
+WINTER_CUPS.interhighNational={name:'全国総体（インターハイ）',size:51,dates:[[7,25],[7,26],[7,28],[7,29],[7,31],[8,2]],rules:RULES.interhigh,
+  roundRules:[0,0,0,0,0,1].map(i=>i?RULES.interhighFinal:RULES.interhigh),sourceYear:2026,host:{2026:'fukushima'},
+  source:'https://www.jfa.jp/match/koukou_soutai_2026/men/about.html',
+  sources:['https://www.jfa.jp/match/koukou_soutai_2026/men/about.html','https://jfa.jp/attachment/6a3f76a7-2d08-4e04-82ce-5efbd3093d95/koukou_soutai_2026_men.pdf','https://www.footballchannel.jp/?p=951999'],
+  note:'51校（1回戦19試合・シード13校）。日程と試合時間は令和8年度の要項。決勝は県リーグの節と重ならないよう、要項の8/1を8/2にずらした。'};
 // 冬の大会の日（年度の日付。4月以降はその年、1〜3月は翌年）
-export const winterCupDays=(code,season)=>WINTER_CUPS[code].dates.map(([m,d])=>dayFromDate(m>=4?season:season+1,m,d));
+const seasonDays=(dates,season)=>dates.map(([m,d])=>dayFromDate(m>=4?season:season+1,m,d));
+export const winterCupDays=(code,season)=>seasonDays(WINTER_CUPS[code].dates,season);
+// B92 N5: 冬の地域大会の本戦（data/prefs/index.js の REGIONAL_CUPS）
+const REGIONAL_RULES={ko70:[RULES.interhigh,RULES.interhigh],ko70et:[RULES.interhighFinal,RULES.interhighFinal]};
+export function regionalCupDef(region){
+  const r=REGIONAL_CUPS[region],[rules,finalRules]=REGIONAL_RULES[r.rules];
+  return {name:r.name,short:r.short,size:r.size,dates:r.dates,rules,finalRules,maxGrade:2,source:r.source,
+    note:r.unconfirmed?`未確認: ${r.unconfirmed}`:'',sourceYear:2025};
+}
+export const regionalCupDays=(region,season)=>seasonDays(REGIONAL_CUPS[region].dates,season);
+// 地域大会の県予選（winterKanto）の日。本戦が既定の日程より前の地域（東北）だけ地域の値
+export const qualifierDays=(region,season)=>seasonDays(REGIONAL_CUPS[region]?.qualifierDates||WINTER_CUPS.winterKanto.dates,season);
 
 // 動作確認用。実際の校数・地区配分・K1〜K6を表す設定ではない。
 // 実規模化ではここを公式資料に基づく学校・チーム・大会定義へ置き換える。
@@ -138,6 +158,6 @@ export function profileForPref(code) {
 }
 // 進行中のゲームが使っている構成（大会に付いた構成IDから。無ければ既定）。
 export const profileOfState = state => {
-  const ids = Object.values(state.comps || {}).filter(c => c.profile && c.code !== 'national' && c.code !== 'winterKanto').map(c => c.profile);
+  const ids = Object.values(state.comps || {}).filter(c => c.profile && !['national','winterKanto','regional','interhighNational'].includes(c.code)).map(c => c.profile);
   return PROFILES.find(p => p.id === ids.at(-1)) || TEST_PROFILE;
 };

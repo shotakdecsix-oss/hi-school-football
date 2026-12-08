@@ -26,10 +26,12 @@ function finishYear(s){
 }
 // N4（2026-12-08 SHO 承認）: 年度替わり後の値だけ更新。自校が全国選手権48校を5〜6試合戦い、他県の代表47校が加わるため。
 // 全国大会の組合せを作る直前までの state は3つの種とも main（5d2ac3b）と一致を確認。新規開始の値は N1 のまま。
+// N5（2026-12-08 SHO 承認）: 年度替わり後の値だけ更新。6/17 に総体の全国大会（51校）、冬に地域大会の本戦が加わるため。
+// 総体本戦を作る直前（6/16 までの94手）の state は3つの種とも main（976d3b7）と一致を確認。新規開始の値は N1 のまま。
 const EXPECTED={
-  7:['7d82e5e436d8f9cb7d168f0f514c0e42a32d4d6860492ee39f761703a0d62fa6','c760a9ec6728a99842a7d6c6fad1871eda510f2d500423828daad3226b5b9ed8'],
-  11:['bacf12f1f7fe47a998c484de8a19d7b1acdf9c2c98a9961248f9e858ae68b257','e98386c3be5bfd3c8f2b5d5196c104b512c9f284066a18195765017c961f5351'],
-  100001:['ddbac98077b11c2013be55c31958aea5b9b834f2c12fc1b7977e041bec9a0306','e8f4e1045365bedbd2f35c560e8c55227dbee8a1afb1516ca000bbbac707b813']
+  7:['7d82e5e436d8f9cb7d168f0f514c0e42a32d4d6860492ee39f761703a0d62fa6','5461e2e0428283fb0f27c81ca8efce26e09b27b709c32464f7828fd728b7f0d3'],
+  11:['bacf12f1f7fe47a998c484de8a19d7b1acdf9c2c98a9961248f9e858ae68b257','6e0ad15004875fc812b44b7e770875a855d274da7e5db3583df99f0daf3d91a9'],
+  100001:['ddbac98077b11c2013be55c31958aea5b9b834f2c12fc1b7977e041bec9a0306','ae0af4cbcea175f68bd85681f0e24e970cf9c1323a95e8192551fcea16094ff7']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){

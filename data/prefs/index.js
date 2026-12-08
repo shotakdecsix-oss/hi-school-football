@@ -101,3 +101,42 @@ export const PREFS = Object.freeze(ROWS.map(([code, name, region, championship, 
 const BY_CODE = new Map(PREFS.map(p => [p.code, p]));
 export const prefInfo = code => BY_CODE.get(code) || null;
 export const isPrefCode = code => BY_CODE.has(code);
+// B92 N5: 冬の地域大会の本戦（大会コード regional。comps[].region に地域）。新人戦の上位 → 県予選（winterKanto）→ 本戦。
+// 出場: 自県は県予選の勝ち上がりの順（優勝・準優勝…）、同じ地域の他県は top の power＋乱数（hash4(種, regionRep, 県番号×16＋順位, 年度)）。
+// size: 出場校数。quota: 県ごとの枠（無ければ size を県の数で割り、余りは年度ごとに持ち回り）。dates: [月,日]（年度の翌年の1〜3月）。
+// rules: 'ko70'＝70分・PK（延長なし）、'ko70et'＝70分・延長・PK。qualifierDates: 県予選の日（本戦が県予選の既定の日程〔1/16・1/30・2/7〕より前の地域だけ）。
+// 予選リーグのある大会も、ゲームではノックアウトだけにした（共通の大会処理にリーグの段が無いため）。
+// confirmed: 要項・報道で確かめた項目。確かめられない地域は「未確認」で、仮の共通形（8校・2/14・2/15・2/21・ko70）。
+const TENTATIVE = Object.freeze({ size: 8, dates: [[2,14],[2,15],[2,21]], rules: 'ko70', confirmed: Object.freeze([]), unconfirmed: '大会名・校数・枠・日程・試合規定' });
+export const REGIONAL_CUPS = Object.freeze({
+  北海道: Object.freeze({ ...TENTATIVE, name: '北海道高校新人大会（仮）', short: '北海道新人', source: null }),
+  東北: Object.freeze({ name: '東北高校新人選手権', short: '東北新人', size: 16, rules: 'ko70et',
+    quota: Object.freeze({ fukushima: 3, aomori: 3, iwate: 3, miyagi: 3, akita: 2, yamagata: 2 }),
+    dates: [[1,31],[2,1],[2,2],[2,3]], qualifierDates: [[1,17],[1,24],[1,25]],
+    source: 'https://tohoku-fa.jp/wp-content/uploads/2025/04/6d7694ed0fe8d597957e4c34e3189bc4.pdf',
+    confirmed: Object.freeze(['16校（令和7年度。開催県3・県の枠は年ごとに持ち回り）','トーナメント・70分・延長・PK','1/31〜2/2']),
+    unconfirmed: '日ごとの回戦（要項に記載なし。16校の4回戦を4日に置き、決勝を2/3にした）・2026年度の県の枠（令和7年度の値）・県予選の日（仮）' }),
+  関東: Object.freeze({ ...TENTATIVE, name: '関東高校新人大会（仮）', short: '関東新人', source: null }),
+  北信越: Object.freeze({ ...TENTATIVE, name: '北信越高校新人大会（仮）', short: '北信越新人', source: null }),
+  東海: Object.freeze({ ...TENTATIVE, name: '東海高校新人大会（仮）', short: '東海新人', source: null }),
+  関西: Object.freeze({ ...TENTATIVE, name: '近畿高校新人大会（仮）', short: '近畿新人', source: null }),
+  中国: Object.freeze({ ...TENTATIVE, name: '中国高校新人大会', short: '中国新人', dates: [[3,7],[3,8],[3,15]],
+    source: 'https://web.gekisaka.jp/news/youth/detail/%3F447971-447971-fl',
+    confirmed: Object.freeze(['大会名（第18回中国高等学校サッカー新人大会）','決勝 3/15（令和7年度）']),
+    unconfirmed: '校数・県の枠・決勝のほかの日程・試合規定（仮の共通形）' }),
+  四国: Object.freeze({ ...TENTATIVE, name: '四国高校新人大会（仮）', short: '四国新人', source: null }),
+  九州: Object.freeze({ name: '九州高校U-17大会', short: '九州U-17', size: 16, rules: 'ko70',
+    quota: Object.freeze({ fukuoka: 2, saga: 2, nagasaki: 2, kumamoto: 2, oita: 2, miyazaki: 2, kagoshima: 2, okinawa: 2 }),
+    dates: [[2,14],[2,15],[2,16],[2,17]],
+    source: 'https://kyushu-fa.jp/class/hs/2025-2026/2026_47th_U17_m-league_youkou.pdf',
+    confirmed: Object.freeze(['16校（各県2）','2/14〜2/17（令和7年度）','決勝トーナメント70分・PK']),
+    unconfirmed: '予選リーグ（4組）はノックアウトに置き換えた（1回戦2/14・準々決勝2/15・準決勝2/16・決勝2/17）' })
+});
+// 地域大会の県の枠 {県コード: 校数}
+export function regionalQuota(region, season) {
+  const def = REGIONAL_CUPS[region], prefs = PREFS.filter(p => p.region === region);
+  if (def.quota) return { ...def.quota };
+  const base = Math.floor(def.size / prefs.length), rest = def.size - base * prefs.length, k = prefs.length, out = {};
+  prefs.forEach((p, i) => { out[p.code] = base + (((i - season % k) + k) % k < rest ? 1 : 0); });
+  return out;
+}

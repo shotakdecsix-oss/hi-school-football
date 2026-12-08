@@ -85,7 +85,7 @@ assert.ok(originalIds.every(id=>state.persons[id].status==='graduate'));
 assert.equal(state.archive.seasons.length,3);assert.equal(new Set(Object.keys(state.persons)).size,108);
 assert.deepEqual(state.matches[past.id],past);
 const replay=new MatchSession(replayInput(state.matches[past.id]));replay.advance(Infinity);assert.equal(replay.result().check,past.own.check);
-assert.equal(seasonCompetitions(state).length,4);assert.equal(Object.keys(state.comps).length,23);
+assert.equal(seasonCompetitions(state).length,4);assert.equal(Object.keys(state.comps).length,29);// N5: 過年度3季に総体本戦・地域大会が加わり 23→29
 console.log('OK 3回の年度更新・うるう年・全初期世代の卒業・過去の実エンジン試合の再生一致・今季と過年度の分離');
 
 // 翌年度最初の公式戦も本物のエンジンへ接続する。

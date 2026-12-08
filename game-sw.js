@@ -395,8 +395,8 @@ self.addEventListener('message',event=>{
   if(event.data!=='activate')return;
   event.waitUntil((async()=>{
     const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-    // 高校モードとサクセスは同じ配布版を使うので、合わせて1画面のときだけ切り替える。
-    const pages=['./game.html','./success.html'].map(path=>new URL(path,self.location.href).pathname);
+    // 高校モード・サクセス・Jリーグモードは同じ配布版を使うので、合わせて1画面のときだけ切り替える。
+    const pages=['./game.html','./success.html','./pro.html'].map(path=>new URL(path,self.location.href).pathname);
     const games=clients.filter(client=>pages.includes(new URL(client.url).pathname));
     if(games.length>1){event.ports[0]?.postMessage('busy');return;}
     await self.skipWaiting();
@@ -412,8 +412,8 @@ self.addEventListener('fetch',event=>{
   if(!urls.includes(canonical))return;
   event.respondWith((async()=>{
     const paths=names=>names.map(name=>new URL(name,self.location.href).pathname);
-    const pages=paths(['./game.html','./success.html']);
-    const workers=paths(['./sim/matchWorker.js','./ui/successWorker.js']);
+    const pages=paths(['./game.html','./success.html','./pro.html']);
+    const workers=paths(['./sim/matchWorker.js','./ui/successWorker.js','./ui/proWorker.js']);
     const client=event.clientId?await self.clients.get(event.clientId):null;
     const owner=client?new URL(client.url).pathname:'';
     // Workerの依存も配信するためscopeはルート。ツール・資料の要求は常に通常通信へ渡す。

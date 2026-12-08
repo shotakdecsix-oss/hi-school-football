@@ -34,7 +34,7 @@ export class MatchPlayback {
   view(view, interventionError = '') {
     const scene = this.observing && !view.finished ? this.scout.scene(this.session.match) : null;
     return { ...view, extremeActive: scene ? scene.kind === 'TC' ? 'special' : 'active' : null,
-      pendingActions: this.pending.length, interventionError,
+      extremeTeam: scene?.k, pendingActions: this.pending.length, interventionError,
       scoutTiming: { count: this.scoutCount, total: this.scoutTotal, max: this.scoutMax } };
   }
 

@@ -219,6 +219,7 @@ await import('./hsReveal.js');
 await import('./successSpark.js');
 await import('./pwa.js');
 await import('./resultCue.js');
+await import('./cutIn.js');
 await import('./matchOutlook.js');
 await import('./matchReview.js');
 await import('./matchWorkerReady.js');

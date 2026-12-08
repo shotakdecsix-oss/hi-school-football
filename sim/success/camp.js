@@ -93,7 +93,7 @@ export function prepareCampMatch(state, { instr } = {}) {
 }
 // キャンプを1週進める。重点が決まっていること。最終週は練習試合（played は画面で見たあとの結果。省くとここで実行）を経て、
 // 飛躍の抽選をして開幕（phase 'season'）へ。練習試合が組めない（怪我）ときは試合なし。
-// 戻り値: { state, week: {gains, learned}, match: 最終週だけ練習試合の記録（保存しない）, camp: 最終週だけ飛躍の結果（保存しない）, style: 変えたスタイル }
+// 戻り値: { state, week: {gains, learned, leveled}, match: 最終週だけ練習試合の記録（保存しない）, camp: 最終週だけ飛躍の結果（保存しない）, style: 変えたスタイル }
 export function advanceCamp(state, played) {
   if (state.phase !== 'camp') throw new Error('キャンプ中ではありません');
   if (!state.camp.focus) throw new Error('重点を選んでください');

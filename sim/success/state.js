@@ -109,7 +109,8 @@ export function advanceWeek(state, result, sub, cup, nt) {
   if (ntRun?.fruits && next.hero.focus) addGauge(next.hero, next.hero.focus.scene, ntRun.fruits * GAUGE_FRUIT); // 代表の試合の成果（B65 N-4）
   const cupRecord = cupPlayed ? afterCupMatch(next, cupPlayed, tie, half) : null;
   const week = finishWeek(next, played, subPlayed, cupPlayed, ntRun);
-  Object.assign(report, structuredClone(week), { rank: standings(next.league, next.seed).find((t) => t.name === next.club.name).rank });
+  const { leveled, ...saved } = week; // leveled は保存しない（上がった週の戻り値の report にだけ足す）
+  Object.assign(report, structuredClone(saved), { rank: standings(next.league, next.seed).find((t) => t.name === next.club.name).rank });
   if (call) ntApply(next, call, ntRun, report);
   next.matches.push({ season: next.season, round: r, home: fixture.home, away: fixture.away, score: [...ownScore], hero: structuredClone(played.hero), report,
     ...(played.simple ? { simple: true } : {}) });
@@ -121,7 +122,7 @@ export function advanceWeek(state, result, sub, cup, nt) {
   if (next.round === ROUNDS) next.phase = 'seasonEnd';
   ntJudge(next); // 代表の招集の判定（窓の2週間前）
   recordGrowth(next, state); // 月ごとの成長の記録（B94。表示用）
-  return { state: next, own: { ...fixture, score: [...ownScore] }, week, report: structuredClone(report), sub: subRecord && structuredClone(subRecord), cup: cupRecord && structuredClone(cupRecord), nt: report.nt && structuredClone(report.nt) };
+  return { state: next, own: { ...fixture, score: [...ownScore] }, week, report: structuredClone({ ...report, ...(leveled.length ? { leveled } : {}) }), sub: subRecord && structuredClone(subRecord), cup: cupRecord && structuredClone(cupRecord), nt: report.nt && structuredClone(report.nt) };
 }
 // カップ戦の結果を反映する（週の更新の前）: 勝ち負け（同点は PK・抽選）・練習の成果のゲージ・監督の評価（サブ組の試合と同じ: 増えるだけ・上限は立場の初期値+SUB_EVAL.cap）。
 // 記録（cupMatches の1件）を返す。score は [自クラブ, 相手]。シーズンの要求の達成率には数えない。出番が無かった試合は、評価もゲージも動かさない。

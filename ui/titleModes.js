@@ -35,7 +35,8 @@ export function TitleModes({ schoolHelp, actions, busy, saves }) {
     { key: 'league', name: 'Jリーグ', help: ['GM兼監督としてプロリーグを戦います。', '横向きで遊びます。'], body: entry('Jリーグ', 'pro.html', saves.league) },
     { key: 'national', name: '日本代表', soon: true },
   ];
-  const show = (m) => { setOpen(m); dialog.current.showModal(); };
+  // 版違いで「続きから」が使えないときは、理由を説明の先頭に出す
+  const show = (m) => { const why = saves.why?.[m.key]; setOpen(why ? { ...m, help: [why, ...m.help] } : m); dialog.current.showModal(); };
   return html`${modes.map((m) => html`<section key=${m.key} class=${m.soon ? 'title-mode soon' : 'title-mode'} aria-label=${m.name} aria-disabled=${m.soon ? 'true' : null}>
       ${m.help ? html`<button class="title-help" aria-label=${`${m.name}の説明`} aria-haspopup="dialog" onClick=${() => show(m)}>？</button>` : null}
       ${art(ART[m.key], 'title-art')}

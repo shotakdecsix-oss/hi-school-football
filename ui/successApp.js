@@ -22,7 +22,7 @@ import { weekFeel } from './successFeel.js';
 import { where } from './successText.js';
 
 // テスト用（?debug=nt）は別の保存枠。通常のセーブは読むだけ（複製のとき）
-import { TOP_URL, entryOf, dropEntry, hasAutoSave, ConfirmNew } from './topEntry.js';
+import { TOP_URL, entryOf, dropEntry, autoSave, ConfirmReplace, askNew, askLoad } from './topEntry.js';
 
 const DEBUG = isDebugNt(globalThis.location?.search ?? '');
 const store = createSuccessStore(globalThis.indexedDB, DEBUG ? DEBUG_DB_NAME : DB_NAME);
@@ -52,7 +52,7 @@ function Saves({ state, onLoad, onClose, onChanged }) {
     catch (e) { setNotice(e.message); }
   }
   async function load(id) {
-    if (state && confirm !== `load:${id}`) { setConfirm(`load:${id}`); return; }
+    setConfirm('');
     try { await onLoad(await store.load(id)); } catch (e) { setNotice(e.message); }
   }
   // ファイルへの書き出し（高校モードの書き出しと同じ .json.gz）
@@ -80,7 +80,6 @@ function Saves({ state, onLoad, onClose, onChanged }) {
       <button disabled=${!state} onClick=${download}>書き出す</button><button onClick=${() => picker.current.click()}>読み込む…</button>
       <input ref=${picker} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${pick}/></div>
     ${incoming ? html`<div class="sx-incoming"><p><strong>ファイルの内容</strong>：${info.name} ・ ${info.club ?? '入団前'} ・ ${where(info)}</p>
-      <p class="muted">${state ? 'いまの自動保存はこの内容で置き換わります（手動枠は残ります）。' : '読み込むと、この内容が自動保存の続きになります。'}</p>
       <button onClick=${accept}>この内容で続ける</button><button onClick=${() => setIncoming(null)}>やめる</button></div>` : null}
     <p role="status" class="inline-notice">${notice}</p>
     ${list === null ? html`<p>読み込み中…</p>` : rows.map(([id, s]) => html`<div class="sx-slot" key=${id}><strong>${SLOT_NAMES[id]}</strong>
@@ -88,7 +87,7 @@ function Saves({ state, onLoad, onClose, onChanged }) {
         s ? `${s.name} ・ ${s.club ?? '入団前'} ・ ${where(s)} ・ ${new Date(s.savedAt).toLocaleString('ja-JP')}` : '空き'}</span>
       ${state && SUCCESS_SLOTS.includes(id) ? html`<button disabled=${s?.unusable} onClick=${() => save(id, s)}>${confirm === `save:${id}` ? '上書きする' : '保存'}</button>` : null}
       ${s?.unusable && !s.newer ? html`<button onClick=${() => remove(id)}>${confirm === `del:${id}` ? '削除する（元に戻せません）' : '削除'}</button>` : null}
-      <button disabled=${!s || s.unusable} onClick=${() => load(id)}>${confirm === `load:${id}` ? '本当に読み込む' : '読み込む'}</button></div>`)}
+      <button disabled=${!s || s.unusable} onClick=${() => load(id)}>読み込む</button></div>`)}
 </section></div>`;
 }
 
@@ -134,7 +133,13 @@ function App() {
     else if (GO === 'continue') store.latest().then(({ state: s, recovered }) => { resume(s); if (recovered) setNotice('1つ前の自動保存から再開しました'); }).catch((e) => setError(e.message));
   }, []);
   // 新しいキャリアは自動保存を上書きするので、先に確かめる
-  const confirmNew = async (go) => { if (await hasAutoSave(store)) setAsking(() => go); else go(); };
+  const confirmNew = async (go) => { if (await autoSave(store)) setAsking(askNew(go)); else go(); };
+  // 読み込みも同じ。やめると読み込みの一覧に戻る
+  const label = (s) => (s.unknown ? '確認できません' : `${s.name} ・ ${s.club ?? '入団前'} ・ ${where(s)}`);
+  const load = async (s) => {
+    const go = async () => { setSaves(false); resume(s); await commit(s); }, now = await autoSave(store);
+    if (now) setAsking(askLoad(label(now), label(summarize(s)), go)); else await go();
+  };
   const start = guard((options) => {
     const seed = crypto.getRandomValues(new Uint32Array(1))[0];
     const s = newSuccess(seed, options);
@@ -259,8 +264,8 @@ function App() {
       screen === 'career' ? html`<${Career} state=${state} onTitle=${leave}/>` :
       html`<${Summary} state=${state} leveled=${seasonLevels.current} onYear=${year}/>`}
     ${debug && ['title', 'week', 'camp', 'offseason', 'summary'].includes(screen) ? html`<${DebugNt} state=${screen === 'title' ? null : state} ...${debug}/>` : null}
-    ${asking ? html`<${ConfirmNew} onNo=${() => setAsking(null)} onYes=${() => { setAsking(null); asking(); }}/>` : null}
-    ${saves ? html`<${Saves} state=${['title', 'boot'].includes(screen) ? null : state} onChanged=${changed} onClose=${() => { setSaves(false); if (screen === 'boot') leave(); }} onLoad=${async (s) => { setSaves(false); resume(s); await commit(s); }}/>` : null}
+    ${saves ? html`<${Saves} state=${['title', 'boot'].includes(screen) ? null : state} onChanged=${changed} onClose=${() => { setSaves(false); if (screen === 'boot') leave(); }} onLoad=${load}/>` : null}
+    ${asking ? html`<${ConfirmReplace} asking=${asking} onNo=${() => setAsking(null)} onYes=${() => { setAsking(null); asking.go(); }}/>` : null}
   </main>`;
 }
 render(html`<${App}/>`, (() => { const root = document.getElementById('app'); root.replaceChildren(); return root; })());

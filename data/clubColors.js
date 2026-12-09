@@ -5,6 +5,7 @@
 //   'a' aoma23.com/jleague-team-colors（非公式。ロゴから抽出した代表色）
 //   't' jleague.jp/j-tano/3002（色の名前だけ。値は近似）
 //   無し = 未確認（仮の色）
+import { CLUB_RENAMES } from './clubNames.js';
 export const CLUB_COLORS = {
   '鹿島アントラーズ': ['#b8193f', '#ffffff', 'o'],
   '浦和レッズ': ['#ed1a3b', '#ffffff', 'o'],
@@ -71,6 +72,8 @@ export const CLUB_COLORS = {
   'ヴェルスパ大分': ['#0054a7', '#ffffff'],
   'ヴィアティン三重': ['#f28c28', '#ffffff'],
   'FC大阪': ['#7fcaf1', '#1f2d6b', 'a'],
+  '高知ユナイテッドSC': ['#c8102e', '#ffffff'], // 未確認の仮色（B118 で名簿に入った）
+  '藤枝MYFC': ['#5b2a86', '#ffffff'], // 未確認の仮色（同上）
   '鈴鹿ポイントゲッターズ': ['#0054a7', '#ffffff'],
   '横河武蔵野FC': ['#0054a7', '#ffffff'],
   'クリアソン新宿': ['#1f2d6b', '#ffffff'],
@@ -136,7 +139,8 @@ const CLUB_EXTRA = {
 };
 export const CLUB_UNVERIFIED = Object.keys(CLUB_COLORS).filter((n) => !CLUB_COLORS[n][2]);
 // data/kits.js の kit の形。表に無い名前は null
+// 旧表記・新表記のどちらでも引ける（data/clubNames.js）
 export function clubKit(name) {
-  const c = Object.hasOwn(CLUB_COLORS, name) ? CLUB_COLORS[name] : null;
-  return c ? { main: c[0], alt: c[1], ...CLUB_EXTRA[name] } : null;
+  const key = [name, ...Object.keys(CLUB_RENAMES).filter((o) => CLUB_RENAMES[o] === name)].find((k) => Object.hasOwn(CLUB_COLORS, k));
+  return key === undefined ? null : { main: CLUB_COLORS[key][0], alt: CLUB_COLORS[key][1], ...CLUB_EXTRA[key] };
 }

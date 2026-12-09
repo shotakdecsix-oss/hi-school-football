@@ -194,7 +194,7 @@ function App() {
     const before = current.current, out = advanceWeek(before, mainResult, subResult, cup?.result, ntResults);
     // 決定機は試合の記録から数える（保存はしない。簡易モデルの週は記録なし）
     const chances = mainResult.simple ? null : matchChances(mainResult.replay?.events, mainResult.replay?.engine)?.line ?? null;
-    seasonLevels.current.push(...out.report.leveled.map((entry) => ({ ...entry, when: `第${before.round + 1}節` })));
+    seasonLevels.current.push(...(out.report.leveled ?? []).map((entry) => ({ ...entry, when: `第${before.round + 1}節` })));
     setReport({ ...out.report, feel: weekFeel(before.hero, out.state.hero, out.report.gains, out.state.clock.day, before.seed, before.plan?.scene), round: before.round, own: out.own, hero: mainResult.hero, opponent: mainPrepared.opponent, simple: !!mainResult.simple, sub: out.sub, chances, cup: out.cup && { ...out.cup, opponent: cup.prepared.opponent } });
     setScreen('report'); setPrepared(null); setMain(null); setCup(null); commit(out.state);
   };

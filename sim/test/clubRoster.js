@@ -1,7 +1,7 @@
 // B118 クラブ名簿の一本化: 高校・サクセス・Jリーグの3モードが同じ名簿（data/proClubs.js）を使うこと。旧名の古いセーブが続けられること。エンジンは回さない。
 import assert from 'node:assert/strict';
 import { PRO_DIVISIONS, LEGACY_DIVISIONS, divisionsOf, PRO_TABLE, proKit } from '../../data/proClubs.js';
-import { J1, J2, J3 } from '../../data/destinations.js';
+import { J1, J2, J3, COMMUNITY, UNIVERSITIES } from '../../data/destinations.js';
 import { CLUB_RENAMES, RETIRED_CLUBS, canonicalClub } from '../../data/clubNames.js';
 import { clubKit } from '../../data/clubColors.js';
 import { POOLS, createWorld, createLeague } from '../success/league.js';
@@ -32,6 +32,14 @@ await test('正本: 3モードの名簿（クラブ名・段）が proClubs.js �
       assert.deepEqual(divisionClubs(seed, level), world[level].map((c) => ({ ...c })));
     }
   }
+});
+await test('社会人・大学の一覧に、名簿（J1〜J3）と同名のクラブが無い・一覧の中でも重複しない', () => {
+  const pro = new Set(PRO_DIVISIONS.flat());
+  for (const [label, list] of [['社会人', COMMUNITY], ['大学', UNIVERSITIES]]) {
+    assert.deepEqual(list.filter((n) => pro.has(n)), [], `${label}に名簿と同名`);
+    assert.equal(new Set(list).size, list.length, `${label}の重複`);
+  }
+  assert.equal(COMMUNITY.length, 11); // 進路先の割合・添字を変えないため、差し替えは同じ位置で行う
 });
 await test('高校の進路先: 段ごとに、その段の名簿のクラブだけが出る（全クラブが出うる）', () => {
   const seen = { 1: new Set(), 2: new Set(), 3: new Set() };

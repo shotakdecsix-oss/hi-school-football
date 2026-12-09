@@ -24,6 +24,8 @@ assert.equal(await fetchText('engine/match.js','tools/viewer.html'),'network');
 assert.equal(await fetchText('docs/README.md','game.html'),'untouched');
 assert.equal(await fetchText('success.html','', 'navigate'),'cached');
 assert.equal(await fetchText('pro.html','', 'navigate'),'cached');
+for(const page of ['success.html','pro.html'])for(const go of ['new','continue','load'])assert.equal(await fetchText(`${page}?go=${go}`,'', 'navigate'),'cached');
+assert.equal(await fetchText('ui/topEntry.js','game.html'),'cached');
 assert.equal(await fetchText('ui/proWorker.js','pro.html','same-origin','worker'),'cached');
 assert.equal(await fetchText('sim/pro/match.js','pro.html'),'cached');
 assert.equal(await fetchText('ui/successApp.js','success.html'),'cached');

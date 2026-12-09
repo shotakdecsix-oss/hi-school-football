@@ -9,8 +9,11 @@ import { Setup } from './proSetup.js';
 import { Home, Roster, Tactics, Standings } from './proScreens.js';
 import { MatchView } from './proMatch.js';
 import { Offseason } from './proOff.js';
+import { TOP_URL, entryOf, dropEntry, hasAutoSave, ConfirmNew } from './topEntry.js';
 
 const store = createProStore();
+// トップ画面からの入口（?go=new|continue|load）。指定が無いときはトップ画面へ
+const GO = entryOf(globalThis.location?.search ?? '');
 const SLOT_NAMES = { auto0: '自動A', auto1: '自動B', manual1: '手動1', manual2: '手動2', manual3: '手動3' };
 const TABS = [['home', '🏠', 'ホーム'], ['tactics', '⚽', '先発'], ['roster', '👥', '名簿'], ['table', '📊', '順位']];
 
@@ -45,26 +48,36 @@ function Saves({ state, onLoad, onClose, onChanged }) {
 }
 
 function App() {
-  const [screen, setScreen] = useState('title'), [state, setState] = useState(null), [latest, setLatest] = useState(undefined);
+  const [screen, setScreen] = useState(GO === 'new' ? 'setup' : 'boot'), [state, setState] = useState(null);
   const [prepared, setPrepared] = useState(null), [mode, setMode] = useState('watch');
   const [saves, setSaves] = useState(false), [notice, setNotice] = useState(''), [error, setError] = useState('');
-  const current = useRef(null);
-  const refreshLatest = () => store.latest().then(setLatest).catch((e) => { setLatest(null); if (e.name === 'ProVersionError') setError(e.message); });
-  useEffect(() => { refreshLatest(); }, []);
+  const [asking, setAsking] = useState(null); // 自動保存を上書きする前の確認
+  const current = useRef(null), saving = useRef(Promise.resolve());
+  useEffect(() => {
+    dropEntry();
+    if (!GO) location.replace(TOP_URL);
+    else if (GO === 'load') setSaves(true);
+    else if (GO === 'continue') store.latest().then(({ state: s, recovered }) => { resume(s); if (recovered) setNotice('1つ前の自動保存から再開'); }).catch((e) => setError(e.message));
+  }, []);
   async function commit(next) {
     current.current = next; setState(next);
-    try { await store.save(next); setNotice('✓保存'); }
+    try { saving.current = store.save(next); await saving.current; setNotice('✓保存'); }
     catch (e) { setNotice(''); setError(`自動保存できませんでした：${e.message}`); }
   }
   const guard = (fn) => (...args) => { try { setError(''); return fn(...args); } catch (e) { setError(e.message); } };
   const resume = (s) => { current.current = s; setState(s); setPrepared(null); setScreen('home'); };
-  const start = guard((seed, options) => { const s = newPro(seed, options); resume(s); commit(s); });
+  // 新しいキャリアは自動保存を上書きするので、先に確かめる
+  const start = guard((seed, options) => {
+    const s = newPro(seed, options), go = () => { resume(s); commit(s); };
+    hasAutoSave(store).then((has) => { if (has) setAsking(() => go); else go(); });
+  });
   const play = guard((m) => { setPrepared(prepareMatch(current.current)); setMode(m); setScreen('match'); });
   const finish = guard((result) => { const s = advanceWeek(current.current, result); setPrepared(null); setScreen('home'); commit(s); });
   const setup = guard((value) => commit(setSetup(current.current, value)));
   const nextSeason = guard((make) => { const s = make(); resume(s); commit(s); });
-  const title = () => { setScreen('title'); setPrepared(null); refreshLatest(); };
-  const inClub = state && !['title', 'setup', 'match', 'off'].includes(screen);
+  // タイトルへ = トップ画面へ（保存の書き込みが終わってから移る）
+  const title = () => { saving.current.catch(() => {}).then(() => { location.href = TOP_URL; }); };
+  const inClub = state && !['boot', 'setup', 'match', 'off'].includes(screen);
 
   return html`<main class=${`sx pro screen-${screen}`}>
     ${inClub ? html`<header class="sx-bar"><strong>${state.club.name}</strong>
@@ -72,11 +85,7 @@ function App() {
       <span class="pro-season">${divisionName(state.club.level)}${state.round ? ` ${ownRank(state)}位` : ''} <progress max=${ROUNDS} value=${state.round} aria-label=${`${state.round}/${ROUNDS}節`}/></span>
       <small role="status">${notice}</small><button aria-label="セーブ" title="セーブ" onClick=${() => setSaves(true)}>💾</button><button aria-label="タイトル" title="タイトル" onClick=${title}>⏏</button></header>` : null}
     ${error ? html`<p class="sx-error" role="alert">${error} <button onClick=${() => setError('')}>閉じる</button></p>` : null}
-    ${screen === 'title' ? html`<section class="title-screen"><div><span class="eyebrow">J.LEAGUE MODE</span><h1>Jリーグモード</h1><p>卒業生と挑む。</p></div>
-        <div class="title-actions">${latest ? html`<button class="primary" onClick=${() => resume(latest.state)}>続きから（${latest.state.club.name}・${latest.state.season}季${latest.state.round}節）</button>` : null}
-          ${latest?.recovered ? html`<p class="inline-notice">最新の自動保存が読めないため、1つ前の自動保存です。</p>` : null}
-          <button class=${latest === null ? 'primary' : ''} onClick=${() => setScreen('setup')}>はじめから</button><button onClick=${() => setSaves(true)}>セーブを読み込む</button>
-          <a href="game.html">高校モードへ</a></div></section>` :
+    ${screen === 'boot' ? html`<div class="sx-body">${error ? html`<button onClick=${title}>タイトル</button>` : html`<p class="loading">読み込み中…</p>`}</div>` :
       screen === 'setup' ? html`<${Setup} onStart=${start} onBack=${title}/>` :
       screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName=${state.club.name} mode=${mode} onFinish=${finish} onBack=${() => setScreen('home')}/>` :
       screen === 'tactics' ? html`<${Tactics} state=${state} onSetup=${setup}/>` :
@@ -84,7 +93,8 @@ function App() {
       screen === 'table' ? html`<${Standings} state=${state}/>` :
       screen === 'off' ? html`<${Offseason} state=${state} onStart=${nextSeason}/>` :
       html`<${Home} state=${state} onPlay=${play} onTactics=${() => setScreen('tactics')} onSeasonEnd=${() => setScreen('off')}/>`}
-    ${saves ? html`<${Saves} state=${screen === 'title' ? null : state} onClose=${() => setSaves(false)} onChanged=${refreshLatest}
+    ${asking ? html`<${ConfirmNew} onNo=${() => setAsking(null)} onYes=${() => { setAsking(null); asking(); }}/>` : null}
+    ${saves ? html`<${Saves} state=${screen === 'boot' ? null : state} onClose=${() => { setSaves(false); if (screen === 'boot') title(); }} onChanged=${() => {}}
       onLoad=${async (s) => { setSaves(false); resume(s); await commit(s); }}/>` : null}
   </main>`;
 }

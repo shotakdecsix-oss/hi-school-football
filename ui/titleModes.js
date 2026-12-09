@@ -14,14 +14,25 @@ const ART = {
 const LOCK = 'M12 22h24v18H12zM17 22v-6a7 7 0 0 1 14 0v6';
 const art = (d, cls) => html`<svg class=${cls} viewBox="0 0 48 48" aria-hidden="true"><path d=${d}/></svg>`;
 
-// schoolHelp: 高校監督の「？」に出す文（県名・開始日・実在校の注記）。actions: 高校監督のボタン
-export function TitleModes({ schoolHelp, actions }) {
+// 3モード共通のボタン（位置と言葉は同じ）
+export function ModeActions({ label, busy, canContinue, onNew, onContinue, onLoad, status }) {
+  return html`<div class="title-actions" role="group" aria-label=${`${label}の開始`}>
+    <button class=${canContinue ? '' : 'primary'} disabled=${busy} onClick=${onNew}>はじめから</button>
+    <button class=${canContinue ? 'primary' : ''} disabled=${busy || !canContinue} onClick=${onContinue}>続きから</button>
+    <button disabled=${busy} onClick=${onLoad}>読み込む</button>${status}</div>`;
+}
+
+// schoolHelp: 高校監督の「？」に出す文（県名・開始日・実在校の注記）。actions: 高校監督のボタン。saves: 続きがあるか
+export function TitleModes({ schoolHelp, actions, busy, saves }) {
   const dialog = useRef(), [open, setOpen] = useState(null);
-  const link = (href, label) => html`<div class="title-actions"><a class="title-link" href=${href}>${label}</a></div>`;
+  const entry = (label, page, canContinue) => {
+    const go = (name) => () => { location.href = `./${page}?go=${name}`; };
+    return html`<${ModeActions} label=${label} busy=${busy} canContinue=${canContinue} onNew=${go('new')} onContinue=${go('continue')} onLoad=${go('load')}/>`;
+  };
   const modes = [
     { key: 'hs', name: '高校監督', help: ['春から始まる、監督の一年。', ...schoolHelp], body: actions },
-    { key: 'success', name: 'サクセス', help: ['専属コーチとして、プロ入りした選手を引退まで支えます。', '横向きで遊びます。'], body: link('./success.html', 'サクセスへ') },
-    { key: 'league', name: 'Jリーグ', help: ['GM兼監督としてプロリーグを戦います。', '横向きで遊びます。'], body: link('./pro.html', 'Jリーグへ') },
+    { key: 'success', name: 'サクセス', help: ['専属コーチとして、プロ入りした選手を引退まで支えます。', '横向きで遊びます。'], body: entry('サクセス', 'success.html', saves.success) },
+    { key: 'league', name: 'Jリーグ', help: ['GM兼監督としてプロリーグを戦います。', '横向きで遊びます。'], body: entry('Jリーグ', 'pro.html', saves.league) },
     { key: 'national', name: '日本代表', soon: true },
   ];
   const show = (m) => { setOpen(m); dialog.current.showModal(); };

@@ -1,4 +1,5 @@
-import { TitleModes } from './titleModes.js';
+import { TitleModes, ModeActions } from './titleModes.js';
+import {continuable,latestSchoolSlot} from './topEntry.js';
 import {SchedulePanel} from './schedule.js';
 import {emblemOf} from '../data/emblem.js';
 import {Emblem,EmblemContext} from './emblem.js';
@@ -121,6 +122,14 @@ function App() {
       window.removeEventListener('blur',stopHolding);
     };
   },[]);
+  const [canContinue,setCanContinue]=useState({hs:false,success:false,league:false});
+  useEffect(()=>{
+    if(game||TRIAL)return;
+    let alive=true;
+    const read=()=>continuable().then(v=>{if(alive)setCanContinue(v);});
+    read();window.addEventListener('pageshow',read); // ブラウザの「戻る」で復元されたとき
+    return ()=>{alive=false;window.removeEventListener('pageshow',read);};
+  },[game,slots]);
   function display(state) { current.current = state; measuredAt.current=performance.now(); setGame(state); }
   async function refresh() {
     const entries = await store.list();
@@ -177,11 +186,22 @@ function App() {
       if(saveMode==='import'){
         await openGame(statesOf(importedFile.current)[0].state,target,'ファイルから再開しました');
       }else{
-        const result=await store.load(target.id);
-        await openGame(result.state,target,result.recovered?`保存を読めなかったため、前の日（${dateLabel(result.day)}）の保存から再開しました`:'保存した日から再開しました',true);
-        await resumeLive(target);
+        await loadSlot(target);
       }
     });
+  }
+  async function continueGame() {
+    setMessage('');
+    await perform(async()=>{
+      const target=await latestSchoolSlot(store);
+      if(!target)throw new Error('続きの保存がありません');
+      await loadSlot(target);
+    });
+  }
+  async function loadSlot(target) {
+    const result=await store.load(target.id);
+    await openGame(result.state,target,result.recovered?`保存を読めなかったため、前の日（${dateLabel(result.day)}）の保存から再開しました`:'保存した日から再開しました',true);
+    await resumeLive(target);
   }
   function pressAdvance(event) {
     if(event.button!==0||!event.isPrimary)return;
@@ -351,7 +371,7 @@ function App() {
     }finally{lock.current=false;setBusy(false);}
   }
   async function closeMatch(saved) {
-    if (!saved && !await ask(match.session.official && !match.session.practice ? '試合を閉じます。公式戦は、保存画面の「続きから」で途中から再開できます。戻りますか？' : '試合を中止します。途中の経過は保存されません。戻りますか？')) return;
+    if (!saved && !await ask(match.session.official && !match.session.practice ? '試合を閉じます。公式戦は、タイトルの「続きから」か「読み込む」で途中から再開できます。戻りますか？' : '試合を中止します。途中の経過は保存されません。戻りますか？')) return;
     if (saved && !match.record) setSummaryId(match.session.id);
     setMatch(null); setPage(match.from || '試合');
   }
@@ -390,11 +410,12 @@ function App() {
   async function dismissBirthday(id){
     if(await changeTraining(s=>acknowledgeReport(s,birthday.id))&&id)openPlayerAction(id);
   }
-  const titleActions=game?null:html`<div class="title-actions" role="group" aria-label="ゲーム開始">
-          <button class="primary" disabled=${busy} onClick=${()=>saves('new')}>${TRIAL?'確認用データで始める':'新しく始める'}</button>
+  const status=error||message?html`<p role="status" class=${error?'error':'notice'}>${error||message}</p>`:null;
+  const titleActions=game?null:!TRIAL?html`<${ModeActions} label="高校監督" busy=${busy} canContinue=${canContinue.hs} onNew=${()=>saves('new')} onContinue=${continueGame} onLoad=${()=>saves()} status=${status}/>`:html`<div class="title-actions" role="group" aria-label="ゲーム開始">
+          <button class="primary" disabled=${busy} onClick=${()=>saves('new')}>確認用データで始める</button>
           <button disabled=${busy} onClick=${()=>saves()}>続きから</button>
           <button disabled=${busy} onClick=${() => fileInput.current.click()}>ファイルを読み込む</button>
-          ${error||message?html`<p role="status" class=${error?'error':'notice'}>${error||message}</p>`:null}
+          ${status}
     </div>`;
   const emblem=game?.schools?.[game.ownSchool]?emblemOf(game.schools[game.ownSchool],game.ownSchool):null;
   return html`<${PlayerTypeContext.Provider} value=${playerTypeReference(game)}>
@@ -403,7 +424,7 @@ function App() {
     <input ref=${fileInput} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${importFile} />
     ${watchingWorld ? html`<${MatchScreen} key=${match.session.id} session=${match.session} spectator=${true} onClose=${closeWorldMatch}/>` : match ? html`<${MatchScreen} ratings=${squadRatings(ownPlayers(game))} session=${match.session} record=${match.record} persons=${game.persons} stats=${match.stats} onFinish=${finishMatch} onClose=${closeMatch} onLive=${saveLive} />` : !game ? html`
       <main class=${TRIAL?'title-screen':'title-screen title-modes'}><div class="title-tools">${TRIAL?null:html`<button class="world-match-open" disabled=${busy} aria-haspopup="dialog" onClick=${()=>worldPicker.current.showModal()}>世界最高峰の試合を観戦</button>`}<button class="title-settings" onClick=${()=>settings.current.showModal()}>設定</button></div>
-        ${TRIAL?html`<section aria-label="高校監督"><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>高校サッカー監督</h1><p>動作確認専用・通常のセーブとは別保存です。</p><p class="muted">${PLAYABLE_PREFS.map(p=>p.name).join('・')}<br />${TRIAL==='recruiting'?'10月1日から視察・勧誘を試します。':'3月31日から年度更新を試します。'}</p><p class="muted">過去の試合結果は確認用です。</p><div class="trial-links"><a href="./game.html">通常のゲームへ戻る</a></div></section>${titleActions}`:html`<${TitleModes} schoolHelp=${[PLAYABLE_PREFS.map(p=>p.name).join('・'),'2026年4月1日から','実在校が登場します。戦力はゲーム内の設定です。']} actions=${html`${DEBUG?html`<div class="trial-links"><a href="./game.html?debug=1&trial=recruiting">10月の勧誘をすぐ試す</a><a href="./game.html?debug=1&trial=year-end">年度末をすぐ試す</a></div>`:null}${titleActions}`}/>`}
+        ${TRIAL?html`<section aria-label="高校監督"><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>高校サッカー監督</h1><p>動作確認専用・通常のセーブとは別保存です。</p><p class="muted">${PLAYABLE_PREFS.map(p=>p.name).join('・')}<br />${TRIAL==='recruiting'?'10月1日から視察・勧誘を試します。':'3月31日から年度更新を試します。'}</p><p class="muted">過去の試合結果は確認用です。</p><div class="trial-links"><a href="./game.html">通常のゲームへ戻る</a></div></section>${titleActions}`:html`<${TitleModes} busy=${busy} saves=${canContinue} schoolHelp=${[PLAYABLE_PREFS.map(p=>p.name).join('・'),'2026年4月1日から','実在校が登場します。戦力はゲーム内の設定です。']} actions=${html`${DEBUG?html`<div class="trial-links"><a href="./game.html?debug=1&trial=recruiting">10月の勧誘をすぐ試す</a><a href="./game.html?debug=1&trial=year-end">年度末をすぐ試す</a></div>`:null}${titleActions}`}/>`}
         ${!TRIAL?html`
           <dialog ref=${worldPicker} aria-labelledby="world-match-title">
             <div class="dialog-heading"><h2 id="world-match-title">世界最高峰の試合を観戦</h2><button onClick=${()=>worldPicker.current.close()}>閉じる</button></div>

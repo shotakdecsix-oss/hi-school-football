@@ -26,7 +26,7 @@ const info = await page.evaluate(async () => {
 });
 console.log(JSON.stringify(info));
 await page.reload(); await page.waitForTimeout(1200);
-await page.getByRole('button', { name: '続きから' }).click(); await page.getByText('スロット 1').click(); await page.getByRole('button', { name: '選んだスロットから再開' }).click(); await page.waitForTimeout(1500);
+await page.getByRole('group', { name: '高校監督の開始' }).getByRole('button', { name: '読み込む' }).click(); await page.getByText('スロット 1').click(); await page.getByRole('button', { name: '選んだスロットから再開' }).click(); await page.waitForTimeout(1500);
 console.log((await page.innerText('body')).slice(0, 300));
 await page.getByRole('button', { name: /公式戦へ/ }).click(); await page.waitForTimeout(1200);
 await page.getByRole('button', { name: /公式戦を始める|練習試合を始める/ }).click(); await page.waitForTimeout(3000);
@@ -35,7 +35,7 @@ const getLive = () => page.evaluate(async () => { const { createStore } = await 
 await page.evaluate(async () => { const { createStore } = await import('/sim/store.js'); const st = createStore(); const l = await st.loadLive('manual1'); l.t = 9000; await st.saveLive('manual1', l); });
 const live = await getLive(); console.log('LIVE', JSON.stringify(live));
 await page.reload(); await page.waitForTimeout(1500);
-await page.getByRole('button', { name: '続きから' }).click(); await page.getByText('スロット 1').click(); await page.getByRole('button', { name: '選んだスロットから再開' }).click(); await page.waitForTimeout(3000);
+await page.getByRole('group', { name: '高校監督の開始' }).getByRole('button', { name: '読み込む' }).click(); await page.getByText('スロット 1').click(); await page.getByRole('button', { name: '選んだスロットから再開' }).click(); await page.waitForTimeout(3000);
 const body = await page.innerText('body'); console.log('RESUMED', body.includes('前回の途中から戻りました'), (await page.innerText('.match-screen')).match(/前半 [\d:]+|後半 [\d:]+/)?.[0], body.slice(0, 200).replace(/\n/g, ' '));
 // 背景に回る→戻る（自動で続く）
 await page.getByRole('button', { name: '再開' }).first().click(); await page.waitForTimeout(1500);

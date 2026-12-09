@@ -110,6 +110,7 @@ engine/（試合エンジン・純粋JS）/ sim/（週進行など）/ data/ / u
 | E3-f 風（v59） | `K_WIND`=0（geom.js。風があっても従来と同じ）。入力 `wind`（[x,y] m/s）を省略/[0,0] でも従来と同じ（`m.wd`=null）。定義は `docs/design/weather-input.md`。測定は環境変数 `WIND=x,y`（`tools/batch.js`・`calib.js`・`freeze.js`） |
 | B90 特性4種（v60） | `K_TR_PM`（キラーパス）・`K_TR_FN`（仕上げ役）・`K_TR_PR`（プレス耐性）・`K_TR_SB`（こぼれ球狙い）を 0（geom.js）。持つ選手がいなければ元から従来と同じ。測定 `tools/trait.js N trait:id`（2行目が B90 の指標）・`TRAITS=id,id` で `calib.js`・`freeze.js` |
 | B90 2回目 特性4種（v61） | `K_TR_LU`（つなぎ役）・`K_TR_TM`/`K_TR_TP`（ポストプレー）・`K_TR_OV`（オーバーラップ）・`K_TR_SW`（サイドチェンジ）を 0（geom.js）。測定 `tools/trait.js N trait:id`（2行目が B90 2回目の指標） |
+| B106 ロングフィード（v62） | match.js `applyPlayerInput` の `up()` を `m.ab` だけに足す形に戻す（`m.ab0` に足さない＝消耗・気質の作り直しで LNG の上乗せが消える v61 の動き）。`K_TR_LF`=0 なら特性の上乗せ自体が無い |
 | B51 試合後の決定機 | `CHANCE_XG`（sim/matchReview.js）。0.20 で旧来（得点だけ）に戻る。エンジンを変えて xG の分布が動いたら `tools/chances.js` で測り直す |
 
 その他の定数: 型は `data/styles.js`、組み立て `build` は `tactic.js` の `atkParams`（`bsK`・`lureK`）と brain.js の `BS_*`、試合規定は `data/rules.js`、陣形は `data/formations.js`。型を変えたら `npm run style` で外れた項目を見る。

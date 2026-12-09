@@ -1895,7 +1895,9 @@ await test('traits: プレー特性・個人指示（v38）— 不正な入力�
   assert.throws(() => createMatch(Object.assign(sampleInput(1, OPT), { importance: 2 })), 'importance は 0〜1');
   { const x = withP(2, (T) => { for (const p of T.players) { p.traits = []; p.instr = {}; } }), y = mk(2); run(x, 60 * 20); run(y, 60 * 20); assert.equal(digestMatch(x), digestMatch(y), '空の特性・個人指示は従来と同じ'); }
   { const a = withP(3, (T) => { T.players[5].traits = ['long_feed', 'free_kick']; }), b = mk(3);
-    assert.equal(a.ab[5 * NAB + AB.LNG] - b.ab[5 * NAB + AB.LNG], K_TR_LF, 'ロングフィード: ロングキック +3'); assert.equal(a.ab[5 * NAB + AB.SET] - b.ab[5 * NAB + AB.SET], K_TR_FK, '無回転FK: セットプレー +4'); assert.ok(a.trt[5] !== 0 && b.trt[5] === 0); }
+    assert.equal(a.ab[5 * NAB + AB.LNG] - b.ab[5 * NAB + AB.LNG], K_TR_LF, 'ロングフィード: ロングキック +3'); assert.equal(a.ab[5 * NAB + AB.SET] - b.ab[5 * NAB + AB.SET], K_TR_FK, '無回転FK: セットプレー +4'); assert.ok(a.trt[5] !== 0 && b.trt[5] === 0);
+    run(a, 10 * 60 * 20); run(b, 10 * 60 * 20); const dl = a.ab[5 * NAB + AB.LNG] - b.ab[5 * NAB + AB.LNG]; // B106: 消耗の作り直しで消えない（体力の差の分だけずれる）
+    assert.ok(dl > K_TR_LF - 0.5, `ロングフィード: 試合が進んでも上乗せが残る（${dl.toFixed(2)}）`); }
   // 残る: 後ろに残る選手は、走る役（RUN）にならない
   const runTicks = (setup) => { const m = withP(4, setup); let n = 0; while (m.t < 4 * 60 * 20 && stepMatch(m)) for (let q = 1; q < 11; q++) if (m.act[q] === ACT.RUN) n++; return n; };
   const r0 = runTicks(() => {}), rS = runTicks((T) => { for (let q = 1; q < 11; q++) T.players[q].instr = { stay: -1 }; });

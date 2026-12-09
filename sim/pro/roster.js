@@ -10,6 +10,7 @@ import { AB } from '../../engine/abil.js';
 import { THRESH, CLUB_CENTER } from '../success/consts.js';
 import { QUOTA, SQUAD_SIZE, ALUMNI_MAX, START_LEVEL, PP } from './consts.js';
 import { randomInt } from '../rng.js';
+import { validKit } from '../../data/kits.js';
 
 const FOOTBALL = ['professionalFootball', 'universityFootball', 'communityFootball'];
 export const proId = (id) => `pro:${id}`;
@@ -37,7 +38,7 @@ function copyGraduate(school, row, no) {
       season: { apps: 0, g: 0, a: 0 },
       ...(dev ? { development: structuredClone(dev) } : {}),
     },
-    origin: { id: row.id, school: schoolNameOf(school), year: row.year, blank: row.blank },
+    origin: { id: row.id, school: schoolNameOf(school), year: row.year, blank: row.blank, ...(validKit(school.schools[school.ownSchool]?.kit) ? { kit: structuredClone(school.schools[school.ownSchool].kit) } : {}) }, // kit は P5 の任意項目（出身校の色）
   };
 }
 // 強さ base（先発の平均）にそろえた架空の28人（ポジションごとの厚み順）。実際に使うのは足りない枠だけ。

@@ -30,6 +30,11 @@ export const K_TR_LS = 0.004, K_TR_OT = 0.002, K_TR_HB = 0.004, K_TR_CI = 0.005,
 // B90（v60。0 で従来と同じ）: キラーパス＝裏・前方へのパスの加点 K_TR_PM（成功見込み×前進の度合い×裏への度合い）／仕上げ役＝ゴールまで TR_FN0 m 以内で SHT の精度 +K_TR_FN 点（TR_FN1 m で 0。シュートの散らばり・撃つ見込み・パスの行き先の価値が同じ値）／
 // プレス耐性＝ファーストタッチの圧力 ×(1−K_TR_PR)（onTouch とパスの見込みが同じ式）／こぼれ球狙い＝こぼれ球（誰も持たず、パス・シュートが飛んでいない球）への反応の遅れ −K_TR_SB 秒（brain.js predictBall）
 export const K_TR_PM = 0.009, K_TR_FN = 2, TR_FN0 = 11, TR_FN1 = 20, K_TR_PR = 0.12, K_TR_SB = 0.08;
+// B90 2回目（v61。0 で従来と同じ）: つなぎ役＝サポートの位置選びで、相手の中盤と最終ラインの間（ライン間）の空いた所に +K_TR_LU×open（指示「幅」の btwK と同じ加点。brain.js supportSpot）・中盤（|x|<LU_F）で受ける時のファーストタッチの圧力 ×(1−K_TR_LP)（prK）・ワンタッチの誤差 ×0.97（one_touch と同じ）／
+// ポストプレー＝敵陣（ボールの位置）で空中の競り合いの点数 +K_TR_TM（aerialDuel と aerialP が同じ tmA）・ファーストタッチの圧力 ×(1−K_TR_TP)（onTouch とパスの見込みが同じ prK）／
+// オーバーラップ＝SB の追い越しを、ボールが TR_OV_F m（敵陣側の x）から始め、届く距離 TR_OV_D m・ボールより K_TR_OV m 先まで走る（brain.js assignAttack）／
+// サイドチェンジ＝横に SW0 m 以上動かすパス（SW0+SWW m で満点）の散らばり ×(1−K_TR_SWA)（見込み evalPass と実行 passKick が同じ）と、加点 K_TR_SW×成功見込み×受ける所の空き
+export const K_TR_LU = 0.3, K_TR_LP = 0.1, LU_F = 20, K_TR_TM = 0.25, K_TR_TP = 0.1, K_TR_OV = 2, TR_OV_F = 0, TR_OV_D = 44, K_TR_SW = 0.01, K_TR_SWA = 0.25, SW0 = 20, SWW = 12;
 export const finNear = (fx, fy) => { const d = Math.sqrt((HL - fx) * (HL - fx) + fy * fy); return d <= TR_FN0 ? 1 : d >= TR_FN1 ? 0 : (TR_FN1 - d) / (TR_FN1 - TR_FN0); }; // 攻める向きの座標 (fx, fy) のゴールへの近さ 0〜1
 export const K_RD = 0.1, K_MKL = 0.06, K_OFL = 0.08, K_WRK = 0.05, K_SEP = 0.08, K_CT = 0.4, K_CS = 0.03; // 動き出し（OFF）1点あたりの、パスを受けるときの圧力の減り・集中力（CON）1点あたりのファーストタッチの加点とパスの誤差の減り（疲れているほど効く） // 読み（POS・MRK）1点あたりのボールに届く範囲の増え・マークの見失いの減り・相手の動き出し（OFF）1点あたりの見失いの増え・運動量（WRK）1点あたりの寄せる走りの強さ
 // 空中の競り合い（v19）。ボールが Z_AIR m より高いところで、通り道の R_AIR m 以内に相手と味方が来ると、点数の高い選手が先に触る。

@@ -17,13 +17,13 @@ export const TRAITS = [
   { id: 'big_stage_weak', name: '大舞台に弱い', kind: 'mind', desc: '短所。重要な試合ほど、プレーの質が下がる' },
   { id: 'inspire', name: '鼓舞する', kind: 'mind', desc: '近くの味方（約20m）のプレーの質を上げる。負けているときは特に' },
   { id: 'body_block', name: '体を張るブロック', kind: 'weapon', desc: '相手のシュートに体を投げ出し、止められる範囲が広い（足・体の届く範囲 +60%）' },
-  // 連携の認定（engine/extreme.js・data/combos.js の組）にも使う特性。B90（v60）で playmaker・finisher・press_resist・second_ball は試合の動きに効く（engine/ の K_TR_PM・K_TR_FN・K_TR_PR・K_TR_SB）。残りの4種は、いまは連携の認定だけ（B90 の2回目）。captain は記録・表示用。ビットは後ろに足す
+  // 連携の認定（engine/extreme.js・data/combos.js の組）にも使う特性。B90（v60）で playmaker・finisher・press_resist・second_ball、2回目（v61）で link_up・target_man・overlap・switch_play が試合の動きに効く（engine/ の K_TR_PM・K_TR_FN・K_TR_PR・K_TR_SB・K_TR_LU・K_TR_TM/K_TR_TP・K_TR_OV・K_TR_SW）。captain は記録・表示用。ビットは後ろに足す
   { id: 'playmaker', name: 'キラーパス', kind: 'act', desc: '決定的なパスを出す司令塔。裏・前方への決定的なパス（スルーパス・ライン裏へのパス）を選びやすい' },
-  { id: 'link_up', name: 'つなぎ役', kind: 'act', desc: '味方の間に入ってつなぐ。いまは連携の認定にだけ関わる' },
-  { id: 'target_man', name: 'ポストプレー', kind: 'weapon', desc: '前線で受けて起点になる。いまは連携の認定にだけ関わる' },
+  { id: 'link_up', name: 'つなぎ役', kind: 'act', desc: '味方の間に入ってつなぐ。保持者のサポートに入りやすく、相手から離れた場所（間）で受ける' },
+  { id: 'target_man', name: 'ポストプレー', kind: 'weapon', desc: '前線で受けて起点になる。敵陣では空中の競り合いに強く、寄せられた時のトラップが乱れにくい（受ける時の圧力の影響 −15%）' },
   { id: 'finisher', name: '仕上げ役', kind: 'weapon', desc: '崩しを決めに行く。ゴールに近い（約11m以内、20mまでで弱まる）シュートの誤差が小さい（シュートの精度 +2 相当）' },
-  { id: 'overlap', name: 'オーバーラップ', kind: 'act', desc: '外を追い越して攻め上がる。いまは連携の認定にだけ関わる' },
-  { id: 'switch_play', name: 'サイドチェンジ', kind: 'weapon', desc: '逆サイドへ展開する。いまは連携の認定にだけ関わる' },
+  { id: 'overlap', name: 'オーバーラップ', kind: 'act', desc: '外を追い越して攻め上がる（サイドバック）。早い段階から追い越し、遠くからでも、より前（約4m）まで走る' },
+  { id: 'switch_play', name: 'サイドチェンジ', kind: 'weapon', desc: '逆サイドへ展開する。横に大きく動かすパス（約22m以上）を選びやすい' },
   { id: 'press_resist', name: 'プレス耐性', kind: 'weapon', desc: '寄せられても外せる。相手に寄せられた時のトラップが乱れにくい（受ける時の圧力の影響 −12%）' },
   { id: 'second_ball', name: 'こぼれ球狙い', kind: 'act', desc: 'こぼれ球（クリア・弾いた球・ブロックの跳ね返りなど）への反応が速い（約0.08秒）' },
   { id: 'captain', name: 'キャプテンシー', kind: 'mind', desc: 'チームをまとめる。記録・表示用で、試合の動きへの効きはない' },

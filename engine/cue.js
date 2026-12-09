@@ -46,6 +46,8 @@ export function cuePlay(m, i, bt, bj, bdx, bdy, isOT, cross, sp, tr, inS, press,
     if (isOT && (tr & TRAIT_BIT.one_touch)) { cueT(m, i, 'one_touch'); return; }
     if (sp === SP.THROW && (tr & TRAIT_BIT.long_throw) && dd > 26) { cueT(m, i, 'long_throw'); return; }
     if ((tr & TRAIT_BIT.playmaker) && !cross && (sp === SP.NONE || sp === SP.FK) && (bdx - x) * dir > 8 && ((bdx - m.px[bj]) * dir > 5 || (bdx - x) * dir > 18)) { cueT(m, i, 'playmaker'); return; } // キラーパス（B90）: 裏・前方への決定的なパス
+    if ((tr & TRAIT_BIT.link_up) && isOT && !cross) { cueT(m, i, 'link_up'); return; } // つなぎ役（B90 2回目）: ダイレクトでつなぐ
+    if ((tr & TRAIT_BIT.switch_play) && !cross && (sp === SP.NONE || sp === SP.FK) && Math.abs(bdy - y) > 26) { cueT(m, i, 'switch_play'); return; } // サイドチェンジ（B90 2回目）
     if (bt === 3) { // 浮き球
       if (cross) cue(m, CUE.PLAY, i, PLAYC.CROSS);
       else if (dd > 35) { if (tr & TRAIT_BIT.long_feed) cueT(m, i, 'long_feed'); else cue(m, CUE.PLAY, i, PLAYC.LOB, 0, 200); }

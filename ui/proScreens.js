@@ -3,7 +3,7 @@ import { html, useState } from './vendor/preact-htm.js';
 import { ROUNDS, divisionName, divisionOf, BENCH_MAX } from '../sim/pro/consts.js';
 import { nextFixture, tableOf, ownRank, autoSetup } from '../sim/pro/state.js';
 import { Help, Gauge, Dot } from './proParts.js';
-import { CLUB_DATA_DATE } from '../data/proClubs.js';
+import { tableNote } from '../data/proClubs.js';
 import { overall } from '../sim/success/player.js';
 import { ageOn } from '../sim/success/born.js';
 import { PROMOTION } from '../sim/success/consts.js';
@@ -40,7 +40,7 @@ function Table({ rows, club }) {
 export function Standings({ state }) {
   const [level, setLevel] = useState(state.club.level);
   return html`<div class="sx-body"><section class="card">
-    <div class="sx-row pro-tabs">${[3, 2, 1].map((l) => html`<button aria-pressed=${level === l} onClick=${() => setLevel(l)}>J${divisionOf(l)}</button>`)}<${Help}>試＝試合数、差＝得失点差、点＝勝ち点（勝ち3・分け1）。クラブの所属は ${CLUB_DATA_DATE} 時点の参考です。<//></div>
+    <div class="sx-row pro-tabs">${[3, 2, 1].map((l) => html`<button aria-pressed=${level === l} onClick=${() => setLevel(l)}>J${divisionOf(l)}</button>`)}<${Help}>試＝試合数、差＝得失点差、点＝勝ち点（勝ち3・分け1）。クラブの所属は${tableNote(state.table)}。<//></div>
     <${Table} rows=${tableOf(state, level)} club=${state.club}/></section></div>`;
 }
 export function Roster({ state }) {

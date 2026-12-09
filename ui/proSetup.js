@@ -5,7 +5,7 @@ import { readSaveFile, statesOf } from '../sim/save.js';
 import { prefData } from '../sim/prefs.js';
 import { listGraduates, schoolNameOf } from '../sim/pro/roster.js';
 import { checkClubName, divisionClubs, levelOfClub } from '../sim/pro/state.js';
-import { PRO_DIVISIONS, CLUB_DATA_DATE } from '../data/proClubs.js';
+import { PRO_DIVISIONS, PRO_TABLE, tableNote } from '../data/proClubs.js';
 import { ALUMNI_MAX, SQUAD_SIZE, CLUB_NAME_MAX, divisionOf } from '../sim/pro/consts.js';
 import { Portrait } from './portrait.js';
 import { Help, Gauge, Dot } from './proParts.js';
@@ -85,7 +85,7 @@ function Club({ seed, initial, count, onStart, onBack }) {
   const clubs = custom ? [] : divisionClubs(seed, tab).sort((a, b) => b.strength - a.strength);
   const choose = (t) => { setTab(t); setPick(null); setError(''); };
   return html`<div class="sx-body"><form class="card sx-alumni" onSubmit=${submit}>
-    <h2>③ クラブ <${Help}>ゲージ＝相手にしたときの強さ。自分の選手は卒業生＋その部の平均の架空選手（どのクラブでも同じ）。自作は J3 の1クラブと入れ替わります。所属は ${CLUB_DATA_DATE} 時点の参考。ロゴ・実在の選手は使いません。自動保存は順に上書きされます。<//></h2>
+    <h2>③ クラブ <${Help}>ゲージ＝クラブの強さ。自分の架空の選手もこの強さになります（自作は J3 の平均で、J3 の1クラブと入れ替わります）。所属は${tableNote(PRO_TABLE)}。ロゴ・実在の選手は使いません。自動保存は順に上書きされます。<//></h2>
     <div class="sx-row pro-tabs">${[3, 2, 1].map((l) => html`<button type="button" aria-pressed=${tab === l} onClick=${() => choose(l)}>J${divisionOf(l)}</button>`)}
       <button type="button" aria-pressed=${custom} onClick=${() => choose(0)}>✏ 自作</button></div>
     ${custom ? html`<label>クラブ名<input value=${name} maxlength=${CLUB_NAME_MAX} onInput=${(e) => { setName(e.currentTarget.value); setError(''); }}/></label>`

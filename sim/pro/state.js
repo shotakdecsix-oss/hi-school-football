@@ -6,22 +6,21 @@ import { STYLES } from '../../data/styles.js';
 import { FORMATIONS } from '../../data/formations.js';
 import { normTactics } from '../../data/tactics.js';
 import { schoolKit, validKit } from '../../data/kits.js';
-import { clubKit } from '../../data/clubColors.js';
-import { PRO_DIVISIONS } from '../../data/proClubs.js';
+import { PRO_TABLE, divisionsOf, proKit } from '../../data/proClubs.js';
 import { FORMAT, VERSION, START_LEVEL, ROUNDS, BENCH_MAX, CLUB_NAME_MAX } from './consts.js';
 import { buildRoster, schoolNameOf, schoolYear } from './roster.js';
 
 export { standings };
 // 部（level）のクラブ表。level 1=J3 が PRO_DIVISIONS の最後。自作クラブは J3 の表の最後の1クラブと入れ替わる
-export const divisionClubs = (seed, level) => PRO_DIVISIONS[3 - level].map((name) => clubProfile(seed, level, name));
+export const divisionClubs = (seed, level, table = PRO_TABLE) => divisionsOf(table)[3 - level].map((name) => clubProfile(seed, level, name));
 // 実在クラブの部（level）。表に無ければ null
-export const levelOfClub = (name) => { const i = PRO_DIVISIONS.findIndex((d) => d.includes(name)); return i < 0 ? null : 3 - i; };
+export const levelOfClub = (name, table = PRO_TABLE) => { const i = divisionsOf(table).findIndex((d) => d.includes(name)); return i < 0 ? null : 3 - i; };
 export const ownIndex = (state) => state.league.clubs.findIndex((c) => c.name === state.club.name);
 
 export function checkClubName(name) {
   const n = typeof name === 'string' ? name.trim() : '';
   if (!n || n.length > CLUB_NAME_MAX) throw new Error(`クラブ名は1〜${CLUB_NAME_MAX}文字です`);
-  if (PRO_DIVISIONS.flat().includes(n)) throw new Error('そのクラブ名は使われています');
+  if (divisionsOf(PRO_TABLE).flat().includes(n)) throw new Error('そのクラブ名は使われています');
   return n;
 }
 export function autoSetup(players, formation = '4-4-2', tactics = {}) {
@@ -29,17 +28,17 @@ export function autoSetup(players, formation = '4-4-2', tactics = {}) {
   return { formation, starters: lineup.starters.map((p) => p.id), bench: lineup.bench.map((p) => p.id), tactics: normTactics(tactics) };
 }
 // school は null でもよい（卒業生なし）。pick（実在のクラブ名）を渡すとそのクラブの部で始め、無ければ clubName の自作クラブで J3 から。
-// 架空の選手の強さは始める部の平均（クラブごとの差は付けない）。
+// 架空の選手の強さは、実在クラブならそのクラブの強さ（クラブ選択のゲージと同じ値）、自作クラブは J3 の平均。
 export function newPro(seed, { school = null, ids = [], clubName, pick = null }) {
   const level = pick === null ? START_LEVEL : levelOfClub(pick);
   if (level === null) throw new Error('そのクラブは選べません');
-  const name = pick ?? checkClubName(clubName), players = buildRoster(seed, school, ids, level);
+  const name = pick ?? checkClubName(clubName), clubs = divisionClubs(seed, level);
+  const players = buildRoster(seed, school, ids, level, pick ? clubs.find((c) => c.name === pick).strength : undefined);
   const schoolColors = school?.schools[school.ownSchool]?.kit;
-  const kit = pick ? clubKit(pick) ?? schoolKit(null, pick) : validKit(schoolColors) ? schoolColors : schoolKit(null, name);
-  const clubs = divisionClubs(seed, level);
+  const kit = pick ? proKit(pick) ?? schoolKit(null, pick) : validKit(schoolColors) ? schoolColors : schoolKit(null, name);
   if (!pick) clubs[clubs.length - 1] = { name, strength: clubs.at(-1).strength, style: 'std' };
   return {
-    format: FORMAT, version: VERSION, seed,
+    format: FORMAT, version: VERSION, seed, table: PRO_TABLE, // table は版1の任意項目（クラブ表の版）
     start: school ? { school: schoolNameOf(school), year: schoolYear(school), seed: school.meta.seed } : null,
     // picked は版1の任意項目（実在クラブを選んだときだけ true。無いセーブは自作クラブ）
     club: { name, level, kit: structuredClone(kit), ...(pick ? { picked: true } : {}) },
@@ -92,7 +91,7 @@ export function advanceWeek(state, result) {
 // 任意の部の順位表。自分の部は保存した結果、他の部は同じ節まで簡易モデルで計算する（保存しない）
 export function tableOf(state, level) {
   if (level === state.league.level) return standings(state.league, state.seed);
-  const clubs = divisionClubs(state.seed, level), schedule = createSchedule(state.seed, level);
+  const clubs = divisionClubs(state.seed, level, state.table ?? null), schedule = createSchedule(state.seed, level);
   const results = schedule.slice(0, state.round).map((round, r) => roundScores(state.seed, level, clubs, round, r));
   return standings({ clubs, schedule, results }, state.seed);
 }

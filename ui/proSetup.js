@@ -1,14 +1,14 @@
-// はじめる: ① 高校のセーブを選ぶ（読むだけ） → ② 卒業生を選ぶ → ③ クラブ名。
+// はじめる: ① 高校のセーブを選ぶ（読むだけ） → ② 卒業生を選ぶ → ③ クラブ（実在のクラブか自作）。
 import { html, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { createStore, slotLabel } from '../sim/store.js';
 import { readSaveFile, statesOf } from '../sim/save.js';
 import { prefData } from '../sim/prefs.js';
 import { listGraduates, schoolNameOf } from '../sim/pro/roster.js';
-import { checkClubName } from '../sim/pro/state.js';
-import { PRO_DIVISIONS } from '../data/proClubs.js';
-import { ALUMNI_MAX, SQUAD_SIZE, CLUB_NAME_MAX } from '../sim/pro/consts.js';
+import { checkClubName, divisionClubs, levelOfClub } from '../sim/pro/state.js';
+import { PRO_DIVISIONS, CLUB_DATA_DATE } from '../data/proClubs.js';
+import { ALUMNI_MAX, SQUAD_SIZE, CLUB_NAME_MAX, divisionOf } from '../sim/pro/consts.js';
 import { Portrait } from './portrait.js';
-import { Help, Gauge } from './proParts.js';
+import { Help, Gauge, Dot } from './proParts.js';
 import { POSITION_NAMES } from './successText.js';
 
 const entryOf = (key, label, state) => ({ key, label: `${label} ・ ${schoolNameOf(state)}`, state, rows: listGraduates(state) });
@@ -74,24 +74,33 @@ function Graduates({ entry, chosen, onChange, onNext, onBack }) {
       <button onClick=${() => onChange(entry.rows.slice(0, ALUMNI_MAX).map((r) => r.id))}>★ 強い順</button><button onClick=${() => onChange([])}>解除</button>
       <button class="primary" onClick=${onNext}>次へ ▶</button></div></section></div>`;
 }
-function ClubName({ initial, count, onStart, onBack }) {
-  const [name, setName] = useState(initial), [error, setError] = useState('');
+// ③ クラブ: 部のタブで実在のクラブを選ぶか、自作の名前で J3 から。ゲージは相手として当たるときの強さ（seed はこの先の試合と同じ）
+function Club({ seed, initial, count, onStart, onBack }) {
+  const [tab, setTab] = useState(1), [pick, setPick] = useState(null), [name, setName] = useState(initial), [error, setError] = useState('');
+  const custom = tab === 0, level = custom ? 1 : pick ? levelOfClub(pick) : tab;
   function submit(e) {
     e.preventDefault();
-    try { onStart(checkClubName(name)); } catch (x) { setError(x.message); }
+    try { onStart(custom ? { clubName: checkClubName(name) } : { pick }); } catch (x) { setError(x.message); }
   }
-  return html`<div class="sx-body"><form class="card sx-form" onSubmit=${submit}>
-    <h2>③ クラブ名 <${Help}>J3 に参加します（J3 の実在の1クラブと入れ替わります）。自動保存は順に上書きされるので、残すセーブは先に手動枠へ。<//></h2>
-    <label>クラブ名<input value=${name} maxlength=${CLUB_NAME_MAX} onInput=${(e) => { setName(e.currentTarget.value); setError(''); }}/></label>
-    <p>🎓 ${count} ＋ 👤 ${SQUAD_SIZE - count} → <b>J3</b></p>
+  const clubs = custom ? [] : divisionClubs(seed, tab).sort((a, b) => b.strength - a.strength);
+  const choose = (t) => { setTab(t); setPick(null); setError(''); };
+  return html`<div class="sx-body"><form class="card sx-alumni" onSubmit=${submit}>
+    <h2>③ クラブ <${Help}>ゲージ＝相手にしたときの強さ。自分の選手は卒業生＋その部の平均の架空選手（どのクラブでも同じ）。自作は J3 の1クラブと入れ替わります。所属は ${CLUB_DATA_DATE} 時点の参考。ロゴ・実在の選手は使いません。自動保存は順に上書きされます。<//></h2>
+    <div class="sx-row pro-tabs">${[3, 2, 1].map((l) => html`<button type="button" aria-pressed=${tab === l} onClick=${() => choose(l)}>J${divisionOf(l)}</button>`)}
+      <button type="button" aria-pressed=${custom} onClick=${() => choose(0)}>✏ 自作</button></div>
+    ${custom ? html`<label>クラブ名<input value=${name} maxlength=${CLUB_NAME_MAX} onInput=${(e) => { setName(e.currentTarget.value); setError(''); }}/></label>`
+      : html`<div class="sx-alumni-list pro-clubs">${clubs.map((c) => html`<button type="button" key=${c.name} class="pro-club" aria-pressed=${pick === c.name} onClick=${() => setPick(c.name)}>
+        <${Dot} name=${c.name}/><span>${c.name}</span><${Gauge} ovr=${c.strength}/></button>`)}</div>`}
     ${error ? html`<p class="inline-notice" role="alert">${error}</p>` : null}
-    <div class="sx-row"><button type="button" onClick=${onBack}>戻る</button><button class="primary" disabled=${!name.trim()}>▶ 始める</button></div></form></div>`;
+    <div class="sx-next"><span>🎓 ${count} ＋ 👤 ${SQUAD_SIZE - count} → <b>J${divisionOf(level)}</b></span>
+      <button type="button" onClick=${onBack}>戻る</button><button class="primary" disabled=${custom ? !name.trim() : !pick}>▶ 始める</button></div></form></div>`;
 }
 export function Setup({ onStart, onBack }) {
   const [step, setStep] = useState('source'), [entry, setEntry] = useState(null), [chosen, setChosen] = useState([]);
-  if (step === 'source') return html`<${Source} onBack=${onBack} onNone=${() => { setEntry(null); setChosen([]); setStep('name'); }}
+  const [seed] = useState(() => crypto.getRandomValues(new Uint32Array(1))[0]);
+  if (step === 'source') return html`<${Source} onBack=${onBack} onNone=${() => { setEntry(null); setChosen([]); setStep('club'); }}
     onOpen=${(e) => { setEntry(e); setChosen([]); setStep('grads'); }}/>`;
-  if (step === 'grads') return html`<${Graduates} entry=${entry} chosen=${chosen} onChange=${setChosen} onNext=${() => setStep('name')} onBack=${() => setStep('source')}/>`;
-  return html`<${ClubName} initial=${defaultName(entry?.state)} count=${chosen.length} onBack=${() => setStep(entry ? 'grads' : 'source')}
-    onStart=${(clubName) => onStart({ school: entry?.state ?? null, ids: chosen, clubName })}/>`;
+  if (step === 'grads') return html`<${Graduates} entry=${entry} chosen=${chosen} onChange=${setChosen} onNext=${() => setStep('club')} onBack=${() => setStep('source')}/>`;
+  return html`<${Club} seed=${seed} initial=${defaultName(entry?.state)} count=${chosen.length} onBack=${() => setStep(entry ? 'grads' : 'source')}
+    onStart=${(club) => onStart(seed, { school: entry?.state ?? null, ids: chosen, ...club })}/>`;
 }

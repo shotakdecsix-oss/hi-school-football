@@ -39,9 +39,9 @@ function copyGraduate(school, row, no) {
     origin: { id: row.id, school: schoolNameOf(school), year: row.year, blank: row.blank },
   };
 }
-// J3の平均にそろえた架空の28人（ポジションごとの厚み順）。実際に使うのは足りない枠だけ。
-function fictional(seed, used) {
-  const base = THRESH[START_LEVEL] + CLUB_CENTER, out = [];
+// 部（level）の平均にそろえた架空の28人（ポジションごとの厚み順）。実際に使うのは足りない枠だけ。
+function fictional(seed, used, level) {
+  const base = THRESH[level] + CLUB_CENTER, out = [];
   let n = 0;
   for (const [role, count] of Object.entries(QUOTA)) for (let depth = 0; depth < count; depth++) {
     const id = proId(`f${++n}`), target = Math.round(base + DEPTH[Math.min(3, depth)] + randomInt(seed, PP.fill, id, 0, -4, 4));
@@ -50,20 +50,20 @@ function fictional(seed, used) {
     p.play.season = { apps: 0, g: 0, a: 0 };
     out.push({ role, depth, player: p });
   }
-  // 相手クラブ（createTeammates）と同じく、28人そろいの先発の平均がJ3の中心になるよう一律にずらす（GK専用の能力は外野手では動かさない）
+  // 相手クラブ（createTeammates）と同じく、28人そろいの先発の平均がその部の中心になるよう一律にずらす（GK専用の能力は外野手では動かさない）
   const shift = Math.round(base - squadStrength(out.map((f) => f.player)));
   for (const { player: p } of out) p.play.ab = p.play.ab.map((v, i) => (i >= AB.GKR && p.play.mainPosition !== 'GK' ? v : Math.max(10, Math.min(200, v + shift))));
   return out;
 }
 // 選んだ卒業生（最大25人）＋架空の選手で28人。背番号は GK→DF→MF→FW、同じ位置では総合力の順。
-export function buildRoster(seed, school, ids) {
+export function buildRoster(seed, school, ids, level = START_LEVEL) {
   const rows = school ? listGraduates(school) : [];
   const chosen = ids.map((id) => rows.find((r) => r.id === id));
   if (chosen.some((r) => !r) || new Set(ids).size !== ids.length) throw new Error('卒業生の指定が不正です');
   if (chosen.length > ALUMNI_MAX) throw new Error(`卒業生は${ALUMNI_MAX}人までです`);
   const players = chosen.map((r) => copyGraduate(school, r, 1));
   const have = Object.fromEntries(Object.keys(QUOTA).map((role) => [role, players.filter((p) => p.play.mainPosition === role).length]));
-  const pool = fictional(seed, new Set(players.map((p) => p.name.join('|'))));
+  const pool = fictional(seed, new Set(players.map((p) => p.name.join('|'))), level);
   // 足りない位置の1人目から順に。GK は最低2人になるように最初に確保する
   const open = pool.filter((f) => f.depth < QUOTA[f.role] - have[f.role]);
   const rank = (f) => (f.role === 'GK' && have.GK + f.depth < 2 ? -1 : have[f.role] + f.depth);

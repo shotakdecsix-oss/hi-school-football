@@ -25,3 +25,6 @@
 .pro-mark.m1 { background: #1d7a46; } .pro-mark.m-1 { background: #8a2f2f; }
 .pro-season progress { width: 70px; height: 8px; vertical-align: middle; }
 .pro .style-grid small { display: none; }
+.sx .pro-club { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px; min-height: 44px; text-align: left; }
+.pro-club .pro-gauge > i { width: 40px; }
+.pro-clubs { align-content: start; }

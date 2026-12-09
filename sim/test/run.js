@@ -136,6 +136,7 @@ await import('./gradAbility.js');
 await import('./proAbility.js');
 await import('./univPro.js');
 await import('./friendly.js');
+await import('./tacticPresets.js');
 await import('./successInstr.js');
 await import('./successReplay.js');
 await import('./roles.js');

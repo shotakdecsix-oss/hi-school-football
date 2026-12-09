@@ -51,15 +51,25 @@ p { margin: 8px 0; }
 .title-screen { min-height: 100dvh; display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; max-width: 1000px; margin: auto; padding: 24px max(24px, env(safe-area-inset-left)); }
 .title-actions { display: grid; gap: 12px; }
 .title-actions button { width: 100%; }
-/* 通常のタイトル画面 */
-.title-screen.title-modes { grid-template-columns: 1.25fr 1fr .9fr; gap: 16px; align-items: stretch; align-content: center; padding-top: 64px; padding-bottom: 8px; }
-.title-mode { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 12px; padding: 8px 16px; min-width: 0; }
-.title-mode h1, .title-mode h2 { font-size: var(--font-title); margin: 4px 0; }
-.title-mode p { margin: 4px 0; }
-.title-mode .title-actions { margin-top: auto; padding-top: 8px; grid-template-columns: 1fr 1fr; gap: 8px; }
-.title-mode .title-actions > .primary, .title-mode .title-actions > p, .title-mode .title-link { grid-column: 1 / -1; }
+/* 通常のタイトル画面: 同じ形のカード4枚 */
+.title-screen.title-modes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: stretch; align-content: center; padding: 64px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)); }
+.title-tools { position: absolute; right: 12px; top: 12px; display: flex; gap: 8px; }
+.title-tools button { min-height: 44px; }
+.title-tools .world-match-open { font-size: var(--font-caption); }
+.title-mode { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 300px; border: 1px solid var(--border); border-radius: 12px; padding: 8px; }
+.title-help { position: absolute; right: 4px; top: 4px; width: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
+.title-art, .title-lock { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.title-art { width: 64px; height: 64px; margin-top: 20px; }
+.title-mode h2 { font-size: var(--font-title); margin: 8px 0; white-space: nowrap; }
+.title-mode .title-actions { align-self: stretch; margin-top: auto; gap: 8px; }
+.title-mode .title-actions button, .title-mode .title-link { padding-inline: 4px; white-space: nowrap; }
+.title-mode .title-actions > p { margin: 0; font-size: var(--font-caption); }
 .title-link { display: flex; min-height: 44px; align-items: center; justify-content: center; border-radius: 10px; background: var(--accent); color: var(--background); font-weight: 700; text-decoration: none; }
-.title-modes > .world-match-open { align-self: center; min-height: 44px; }
+.title-mode.soon { border-style: dashed; color: var(--text-muted); opacity: .55; user-select: none; }
+.title-mode.soon .title-art, .title-lock { stroke: var(--text-muted); }
+.title-soon { display: grid; justify-items: center; gap: 4px; margin-top: auto; padding-bottom: 8px; white-space: nowrap; font-size: var(--font-caption); }
+.title-lock { width: 40px; height: 40px; }
+@media (max-height: 340px) { .title-screen.title-modes { padding-top: 60px; padding-bottom: 4px; } .title-mode { min-height: 0; padding-block: 4px; } .title-art { width: 40px; height: 40px; margin-top: 16px; } .title-mode h2 { margin: 2px 0; } }
 .world-match-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .world-match-cards button { display: grid; gap: 4px; min-height: 64px; text-align: left; }
 .shell { height: 100dvh; display: grid; grid-template: 34px minmax(0, 1fr) 64px / 64px minmax(260px, .95fr) minmax(300px, 1.05fr); padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }

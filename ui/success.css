@@ -153,7 +153,6 @@
 
 /* タブで隠す本体（.sx-two の display:grid に負けないように）／練習の「上がる能力」（B58）／チーム情報（B60） */
 .sx [hidden] { display: none !important; }
-.sx-scenes small.sx-gain { min-height: 0; color: var(--accent); }
 
 /* 週・キャンプ共通の練習パネル */
 .sx {
@@ -200,50 +199,64 @@
 .sx-planning .sx-meter { grid-template-columns: minmax(4.5em, auto) minmax(0, 1fr) auto; }
 .sx-planning .sx-meter b { background: var(--sx-mint); }
 .sx-planning .sx-focus-scenes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.sx-planning .sx-training-scenes { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+/* 練習カード: button の grid は iPhone で行が重なることがあるので、縦の flex にする。列は最小104px（7字の名前が1行に入る幅） */
+.sx-planning .sx-training-scenes { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 .sx-planning .sx-training-scenes button {
-  padding: 5px 7px; text-align: left; align-content: start; row-gap: 2px;
-  border-radius: 10px; border-color: var(--sx-soft-line); background: var(--surface-raised);
+  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 2px; min-width: 0; height: auto;
+  padding: 4px 5px; text-align: left; line-height: 1.25;
+  border: 2px solid var(--sx-soft-line); border-radius: 10px; background: var(--surface-raised);
 }
-.sx-planning .sx-training-scenes button[aria-pressed=true] {
-  border-color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, var(--surface-raised));
-}
-.sx-planning .sx-training-scenes button.asked { border-color: #ffcf33; }
-.sx-training-scenes b { display: flex; align-items: flex-start; gap: 3px; }
-.sx-training-scenes b .sx-icon { width: 13px; height: 13px; margin-top: 2px; opacity: .75; }
-.sx-training-scenes small { display: flex; align-items: center; gap: 3px; min-height: 0; }
-.sx-training-scenes small .sx-icon { width: 13px; height: 13px; }
-.sx-training-scenes small.sx-asked { color: #ffcf33; font-weight: 700; }
-.sx-planning .sx-training-scenes .sx-gain { color: var(--sx-mint); margin-top: auto; }
-.sx-card-foot { justify-content: space-between; }
+/* ★要求は左の金の帯、選択中は枠と✓（色以外でも分かる） */
+.sx-planning .sx-training-scenes button.asked { box-shadow: inset 4px 0 #ffcf33; padding-left: 8px; }
+.sx-planning .sx-training-scenes button[aria-pressed=true] { border-color: var(--sx-mint); color: inherit; background: color-mix(in srgb, var(--sx-mint) 18%, var(--surface-raised)); }
+.sx-check { display: inline-grid; place-items: center; flex: none; width: 13px; height: 13px; border-radius: 50%; background: var(--sx-mint); color: #16352b; font-size: 10px; font-weight: 700; }
+.sx-training-scenes b { display: flex; align-items: center; gap: 2px; font-size: 12px; white-space: nowrap; }
+.sx-training-scenes b.long { font-size: 11px; letter-spacing: -.02em; }
+.sx-training-scenes b .sx-icon { width: 12px; height: 12px; opacity: .75; }
+.sx-training-scenes small.sx-card-row { display: flex; align-items: center; gap: 5px; min-height: 16px; min-width: 0; white-space: nowrap; line-height: 16px; }
+.sx-training-scenes small .sx-icon { width: 12px; height: 12px; }
+.sx-asked { display: inline-flex; align-items: center; gap: 1px; color: #ffcf33; font-weight: 700; }
+.sx-gain { display: inline-flex; align-items: center; gap: 2px; color: var(--sx-mint); }
+.sx-training-scenes small.sx-card-foot { justify-content: space-between; gap: 3px; }
 .sx-load, .sx-state { display: inline-flex; align-items: center; gap: 3px; }
+.sx-state { min-width: 0; flex: 0 1 auto; }
 .sx-pips { display: inline-flex; gap: 2px; vertical-align: middle; }
 .sx-pips i { width: 6px; height: 6px; border: 1px solid currentColor; border-radius: 50%; }
 .sx-pips i.on { background: currentColor; }
 .sx-bar-mini {
-  display: inline-block; width: 26px; height: 5px; border-radius: 3px; border: 1px solid var(--sx-soft-line);
+  display: inline-block; box-sizing: border-box; flex: 0 1 22px; min-width: 8px; width: 22px; height: 5px; border-radius: 3px; border: 1px solid var(--sx-soft-line);
   background: linear-gradient(90deg, var(--sx-mint) var(--p), var(--surface-inset) var(--p));
 }
 .sx-bar-mini.level { background: linear-gradient(90deg, var(--sx-lilac) var(--p), var(--surface-inset) var(--p)); }
 .sx-state-max { color: #ffcf33; font-weight: 700; }
-.sx-menu-head { flex-wrap: wrap; gap: 6px; }
-.sx-menu-head h2 { flex: 1; white-space: nowrap; }
-.sx-menu-head .sx-steps { margin: 0; }
-.sx-menu-head .sx-steps button { padding-inline: 10px; }
+.sx-card-head.sx-menu-head { flex: none; flex-wrap: wrap; gap: 4px 6px; padding: 2px 4px 2px 8px; margin-bottom: 5px; }
+.sx-menu-head h2 { flex: 1; font-size: 14px; white-space: nowrap; }
+.sx-menu-head .sx-steps { margin: 0; flex: none; }
+.sx .sx-planning .sx-menu-head .sx-steps button { flex: none; padding-inline: 9px; gap: 4px; white-space: nowrap; }
 .sx-menu-head .sx-help { flex: none; min-width: 36px; border-radius: 999px; }
+/* 週の画面の練習欄: 見出しと下の操作は固定、中身だけスクロール（キャンプは外の列がスクロールする） */
+.sx-two > section.sx-menu { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 4px; }
+.sx-two > section.sx-menu > .sx-scroll-wrap { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.sx-two > section.sx-menu .sx-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.sx-two > section.sx-menu > .sx-next { position: static; flex: none; padding: 4px 0 0; }
+.sx .sx-two > section.sx-menu .sx-more { position: absolute; right: 4px; bottom: 2px; min-height: 24px; padding: 0 10px; border-radius: 999px; font-size: var(--font-caption); background: var(--sx-mint); color: #16352b; }
+.sx-sticky-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; background: var(--surface); }
 .sx-legend { list-style: none; margin: 0 0 8px; padding: 6px 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 3px 8px; font-size: var(--font-caption); background: var(--surface-inset); border-radius: 10px; }
 .sx-legend li { display: flex; align-items: center; gap: 5px; }
 .sx-folded { margin-bottom: 8px; }
-.sx-folded > summary { display: flex; align-items: center; gap: 5px; min-height: 36px; cursor: pointer; color: var(--text-muted); }
-.sx-folded > summary::after { content: '▸'; }
-.sx-folded[open] > summary::after { content: '▾'; }
+.sx-folded > summary { min-height: 36px; margin-bottom: 4px; cursor: pointer; color: var(--text-muted); border-bottom: 1px solid var(--sx-soft-line); }
+.sx-folded .sx-fold-mark::after { content: '▸ 開く'; }
+.sx-folded[open] .sx-fold-mark::after { content: '▾ 閉じる'; }
+.sx-word, .sx-request-chips strong { display: inline-block; white-space: nowrap; }
+.sx .sx-plan-tabs { overflow-x: auto; }
+.sx .sx-plan-tabs button { white-space: nowrap; flex: none; }
 .sx-q { margin-left: 4px; font-size: var(--font-caption); color: var(--text-muted); }
 .sx-planning summary { list-style: none; cursor: pointer; }
 .sx-planning summary::-webkit-details-marker { display: none; }
 .sx-planning .sx-request-chips details { padding: 6px 8px; margin: 4px 0; border: 1px solid var(--sx-soft-line); border-radius: 10px; background: #b9e4d20d; }
 .sx-planning .sx-request-chips details:nth-child(2) { background: #d9c9f40f; }
 .sx-request-chips details:nth-child(2) .eyebrow { color: var(--sx-lilac); }
-.sx-request-chips strong { display: block; }
+.sx-planning .sx-request-chips strong { display: block; }
 .sx-cup-line { display: flex; align-items: center; gap: 5px; margin: 4px 0; }
 .sx-meter > span .sx-icon { width: 14px; height: 14px; margin-right: 3px; }
 .sx-meter i { position: relative; }

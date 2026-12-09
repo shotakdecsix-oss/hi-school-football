@@ -3,3 +3,4 @@
 // 公開前の置き換え対象（指摘台帳 B39）。並びは [J1, J2, J3] の順に20クラブずつ。色は data/clubColors.js の clubKit。
 import { J1, J2, J3 } from './destinations.js';
 export const PRO_DIVISIONS = [J1, J2, J3];
+export const CLUB_DATA_DATE = '2026-11-22'; // クラブの所属の時点（画面の「？」に出す）

@@ -57,7 +57,7 @@ function App() {
   }
   const guard = (fn) => (...args) => { try { setError(''); return fn(...args); } catch (e) { setError(e.message); } };
   const resume = (s) => { current.current = s; setState(s); setPrepared(null); setScreen('home'); };
-  const start = guard((options) => { const s = newPro(crypto.getRandomValues(new Uint32Array(1))[0], options); resume(s); commit(s); });
+  const start = guard((seed, options) => { const s = newPro(seed, options); resume(s); commit(s); });
   const play = guard((m) => { setPrepared(prepareMatch(current.current)); setMode(m); setScreen('match'); });
   const finish = guard((result) => { const s = advanceWeek(current.current, result); setPrepared(null); setScreen('home'); commit(s); });
   const setup = guard((value) => commit(setSetup(current.current, value)));
@@ -70,7 +70,7 @@ function App() {
       <span class="pro-season">${divisionName(state.club.level)}${state.round ? ` ${ownRank(state)}位` : ''} <progress max=${ROUNDS} value=${state.round} aria-label=${`${state.round}/${ROUNDS}節`}/></span>
       <small role="status">${notice}</small><button aria-label="セーブ" title="セーブ" onClick=${() => setSaves(true)}>💾</button><button aria-label="タイトル" title="タイトル" onClick=${title}>⏏</button></header>` : null}
     ${error ? html`<p class="sx-error" role="alert">${error} <button onClick=${() => setError('')}>閉じる</button></p>` : null}
-    ${screen === 'title' ? html`<section class="title-screen"><div><span class="eyebrow">J.LEAGUE MODE</span><h1>Jリーグモード</h1><p>卒業生と J3 から。</p></div>
+    ${screen === 'title' ? html`<section class="title-screen"><div><span class="eyebrow">J.LEAGUE MODE</span><h1>Jリーグモード</h1><p>卒業生と挑む。</p></div>
         <div class="title-actions">${latest ? html`<button class="primary" onClick=${() => resume(latest.state)}>続きから（${latest.state.club.name}・${latest.state.round}節）</button>` : null}
           ${latest?.recovered ? html`<p class="inline-notice">最新の自動保存が読めないため、1つ前の自動保存です。</p>` : null}
           <button class=${latest === null ? 'primary' : ''} onClick=${() => setScreen('setup')}>はじめから</button><button onClick=${() => setSaves(true)}>セーブを読み込む</button>

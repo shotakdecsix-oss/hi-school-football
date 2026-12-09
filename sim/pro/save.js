@@ -1,6 +1,6 @@
 // 保存形式 hsf-pro 版1。版が違うセーブは、読まない・書き換えない・自動で消さない。ファイルは .json.gz。
 import { FORMAT, VERSION, ROUNDS, SQUAD_SIZE } from './consts.js';
-import { setupProblem } from './state.js';
+import { setupProblem, levelOfClub } from './state.js';
 import { NAB } from '../../engine/abil.js';
 
 export class ProVersionError extends Error {
@@ -14,6 +14,7 @@ export function assertPro(s) {
   const bad = (what) => { throw new Error(`Jリーグモードのセーブが壊れています（${what}）`); };
   if (s?.format !== FORMAT || s.version !== VERSION) bad('形式');
   if (!int(s.seed, 0, 0xffffffff) || !s.club?.name || !int(s.club.level, 1, 3)) bad('クラブ');
+  if (s.club.picked !== undefined && (s.club.picked !== true || levelOfClub(s.club.name) !== s.club.level)) bad('クラブ');
   if (!Array.isArray(s.players) || s.players.length !== SQUAD_SIZE || new Set(s.players.map((p) => p.id)).size !== SQUAD_SIZE) bad('名簿');
   for (const p of s.players) if (!p.id.startsWith('pro:') || p.play?.ab?.length !== NAB || !p.play.ab.every(Number.isFinite) || !int(p.play.no, 1, 99)) bad('選手');
   if (setupProblem(s)) bad('先発');

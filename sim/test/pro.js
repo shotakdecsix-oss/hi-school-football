@@ -68,6 +68,23 @@ await test('クラブ名とクラブ表: J1〜J3 が各20で重複なし・J3 �
   assert.throws(() => newPro(1, { clubName: PRO_DIVISIONS[0][0] }));
   assert.throws(() => newPro(1, { clubName: '  ' }));
 });
+await test('実在クラブを選ぶ: その部で始まり、架空の選手もその部の強さ。自作は J3 のまま', () => {
+  for (const level of [1, 2, 3]) {
+    const pick = PRO_DIVISIONS[3 - level][4], s = newPro(11, { pick });
+    assert.deepEqual([s.club.name, s.club.level, s.league.level, s.club.picked], [pick, level, level, true]);
+    assert.deepEqual(s.league.clubs.map((c) => c.name), PRO_DIVISIONS[3 - level]);
+    assert.ok(Math.abs(squadStrength(s.players) - (THRESH[level] + CLUB_CENTER)) < 2, `J${4 - level} の架空の強さ`);
+    const next = advanceWeek(s, { round: 0, score: [1, 0], goals: [], players: {}, engine: 1 });
+    assert.equal(tableOf(next, level).find((t) => t.name === pick).points, 3);
+    assert.deepEqual(deserialize(serialize(next)), next);
+    assert.ok(prepareMatch(s).input.teams.length === 2);
+  }
+  const own = newPro(11, { clubName: '試験FC' });
+  assert.ok(own.club.level === 1 && !('picked' in own.club)); // 版1の今のセーブと同じ形
+  assert.deepEqual(deserialize(serialize(own)), own);
+  assert.throws(() => newPro(1, { pick: '試験FC' }));
+  assert.throws(() => pack({ ...newPro(1, { pick: PRO_DIVISIONS[0][0] }), club: { ...own.club, picked: true } }));
+});
 await test('先発と戦術: 入れ替えられ、重複は拒否。元の状態は変えない', () => {
   const s = make(), before = JSON.stringify(s);
   const auto = autoSetup(s.players, '4-3-3', { build: 1 }), next = setSetup(s, auto);

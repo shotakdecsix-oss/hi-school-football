@@ -6,13 +6,16 @@ import { STYLES } from '../../data/styles.js';
 import { FORMATIONS } from '../../data/formations.js';
 import { normTactics } from '../../data/tactics.js';
 import { schoolKit, validKit } from '../../data/kits.js';
+import { clubKit } from '../../data/clubColors.js';
 import { PRO_DIVISIONS } from '../../data/proClubs.js';
 import { FORMAT, VERSION, START_LEVEL, ROUNDS, BENCH_MAX, CLUB_NAME_MAX } from './consts.js';
 import { buildRoster, schoolNameOf, schoolYear } from './roster.js';
 
 export { standings };
-// 部（level）のクラブ表。level 1=J3 が PRO_DIVISIONS の最後。自クラブは J3 の表の最後の1クラブと入れ替わる
+// 部（level）のクラブ表。level 1=J3 が PRO_DIVISIONS の最後。自作クラブは J3 の表の最後の1クラブと入れ替わる
 export const divisionClubs = (seed, level) => PRO_DIVISIONS[3 - level].map((name) => clubProfile(seed, level, name));
+// 実在クラブの部（level）。表に無ければ null
+export const levelOfClub = (name) => { const i = PRO_DIVISIONS.findIndex((d) => d.includes(name)); return i < 0 ? null : 3 - i; };
 export const ownIndex = (state) => state.league.clubs.findIndex((c) => c.name === state.club.name);
 
 export function checkClubName(name) {
@@ -25,19 +28,24 @@ export function autoSetup(players, formation = '4-4-2', tactics = {}) {
   const lineup = selectLineup(players, 'std', { formation });
   return { formation, starters: lineup.starters.map((p) => p.id), bench: lineup.bench.map((p) => p.id), tactics: normTactics(tactics) };
 }
-// school は null でもよい（卒業生なし）
-export function newPro(seed, { school = null, ids = [], clubName }) {
-  const name = checkClubName(clubName), players = buildRoster(seed, school, ids);
-  const kit = school?.schools[school.ownSchool]?.kit;
-  const clubs = divisionClubs(seed, START_LEVEL);
-  clubs[clubs.length - 1] = { name, strength: clubs.at(-1).strength, style: 'std' };
+// school は null でもよい（卒業生なし）。pick（実在のクラブ名）を渡すとそのクラブの部で始め、無ければ clubName の自作クラブで J3 から。
+// 架空の選手の強さは始める部の平均（クラブごとの差は付けない）。
+export function newPro(seed, { school = null, ids = [], clubName, pick = null }) {
+  const level = pick === null ? START_LEVEL : levelOfClub(pick);
+  if (level === null) throw new Error('そのクラブは選べません');
+  const name = pick ?? checkClubName(clubName), players = buildRoster(seed, school, ids, level);
+  const schoolColors = school?.schools[school.ownSchool]?.kit;
+  const kit = pick ? clubKit(pick) ?? schoolKit(null, pick) : validKit(schoolColors) ? schoolColors : schoolKit(null, name);
+  const clubs = divisionClubs(seed, level);
+  if (!pick) clubs[clubs.length - 1] = { name, strength: clubs.at(-1).strength, style: 'std' };
   return {
     format: FORMAT, version: VERSION, seed,
     start: school ? { school: schoolNameOf(school), year: schoolYear(school), seed: school.meta.seed } : null,
-    club: { name, level: START_LEVEL, kit: structuredClone(validKit(kit) ? kit : schoolKit(null, name)) },
+    // picked は版1の任意項目（実在クラブを選んだときだけ true。無いセーブは自作クラブ）
+    club: { name, level, kit: structuredClone(kit), ...(pick ? { picked: true } : {}) },
     players, setup: autoSetup(players),
     season: 1, round: 0, phase: 'season',
-    league: { level: START_LEVEL, clubs, schedule: createSchedule(seed, START_LEVEL), results: [] },
+    league: { level, clubs, schedule: createSchedule(seed, level), results: [] },
     matches: [],
   };
 }

@@ -2,6 +2,7 @@
 import { html, useEffect, useMemo, useRef } from './vendor/preact-htm.js';
 import { Portrait } from './portrait.js';
 import { PlayerLabel } from './playerLabel.js';
+import { LineIcon } from './lineIcon.js';
 import { talkView, peekView, openTalks, talkHistory, talkDayLabel, TOPIC_LABELS } from '../sim/talkView.js';
 
 // 通知と会話。誕生日と同じ形（顔・名前・学年・台詞・応じ方・あとで）。結果を出したら「閉じる」だけにする。
@@ -29,13 +30,11 @@ export function TalkHomeCard({ state, busy, seen, onJoin, onSeen, onOpen }) {
   const peek = useMemo(() => peekView(state), [state]), talks = useMemo(() => openTalks(state), [state]);
   const showPeek = peek && !seen.includes(peek.key);
   if (!showPeek && !talks.length) return null;
-  return html`<section class="club-talk" aria-label="部員の様子"><h3>部員の様子</h3>
-    ${talks.map(n => {
-      const p = state.persons[n.params.player];
-      return html`<div class="talk-pending" key=${n.id}><${Portrait} player=${p} size=${28}/><span><b>${p.name.join('')}</b>から${TOPIC_LABELS[n.params.topic]}の話</span>
-        <button disabled=${busy} onClick=${() => onOpen(n.id)}>聞く</button></div>`;
-    })}
-    ${showPeek ? html`<div class="talk-peek">${peek.lines.map(l => html`<p><${Portrait} player=${l.who} size=${24}/><b>${l.who.name.join('')}</b>「${l.text}」</p>`)}
+  const first = talks[0], line = showPeek ? peek.lines[0] : null;
+  return html`<section class="club-talk home-card" aria-label="今日の一人"><header><span class="home-eyebrow"><${LineIcon} name="talk"/>今日の一人</span></header>
+    ${first ? (() => { const p = state.persons[first.params.player]; return html`<div class="talk-pending" key=${first.id}><${Portrait} player=${p} size=${28}/><span class="talk-who"><b>${p.name.join('')}</b><small>${TOPIC_LABELS[first.params.topic]}${talks.length > 1 ? ` ほか${talks.length - 1}件` : ''}</small></span>
+        <button disabled=${busy} onClick=${() => onOpen(first.id)}>聞く</button></div>`; })() : null}
+    ${showPeek ? html`<div class="talk-peek"><p><${Portrait} player=${line.who} size=${24}/><span><b>${line.who.name.join('')}</b>「${line.text}」</span></p>
       <div class="talk-peek-actions">${peek.canJoin ? html`<button disabled=${busy} onClick=${() => onJoin(peek)}>間に入る</button>` : html`<small>今日は間に入れません</small>`}
         <button disabled=${busy} onClick=${() => onSeen(peek.key)}>見守る</button></div></div>` : null}
   </section>`;

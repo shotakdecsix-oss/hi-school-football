@@ -62,9 +62,8 @@ p { margin: 8px 0; }
 .title-art { width: 64px; height: 64px; margin-top: 20px; }
 .title-mode h2 { font-size: var(--font-title); margin: 8px 0; white-space: nowrap; }
 .title-mode .title-actions { align-self: stretch; margin-top: auto; gap: 8px; }
-.title-mode .title-actions button, .title-mode .title-link { padding-inline: 4px; white-space: nowrap; }
+.title-mode .title-actions button { padding-inline: 4px; white-space: nowrap; }
 .title-mode .title-actions > p { margin: 0; font-size: var(--font-caption); }
-.title-link { display: flex; min-height: 44px; align-items: center; justify-content: center; border-radius: 10px; background: var(--accent); color: var(--background); font-weight: 700; text-decoration: none; }
 .title-mode.soon { border-style: dashed; color: var(--text-muted); opacity: .55; user-select: none; }
 .title-mode.soon .title-art, .title-lock { stroke: var(--text-muted); }
 .title-soon { display: grid; justify-items: center; gap: 4px; margin-top: auto; padding-bottom: 8px; white-space: nowrap; font-size: var(--font-caption); }

@@ -22,10 +22,16 @@ import { weekFeel } from './successFeel.js';
 import { where } from './successText.js';
 
 // テスト用（?debug=nt）は別の保存枠。通常のセーブは読むだけ（複製のとき）
+import { TOP_URL, entryOf, dropEntry, hasAutoSave, ConfirmNew } from './topEntry.js';
+
 const DEBUG = isDebugNt(globalThis.location?.search ?? '');
 const store = createSuccessStore(globalThis.indexedDB, DEBUG ? DEBUG_DB_NAME : DB_NAME);
 // 高校の報告などからの入口（success.html?alumni=1）。卒業生を選ぶ画面から始める
 const ALUMNI = new URLSearchParams(globalThis.location?.search ?? '').get('alumni') === '1';
+// トップ画面からの入口（?go=new|continue|load）
+const GO = entryOf(globalThis.location?.search ?? '');
+// 指定が無いときはトップ画面へ。テスト用（?debug=nt）だけ、この画面のタイトルを使う
+const FIRST = ALUMNI ? 'alumni' : DEBUG ? 'title' : GO === 'new' ? 'create' : 'boot';
 const SLOT_NAMES = { auto0: '自動A', auto1: '自動B', manual1: '手動1', manual2: '手動2', manual3: '手動3' };
 
 function Saves({ state, onLoad, onClose, onChanged }) {
@@ -87,23 +93,24 @@ function Saves({ state, onLoad, onClose, onChanged }) {
 }
 
 function App() {
-  const [state, setState] = useState(null), [screen, setScreen] = useState(ALUMNI ? 'alumni' : 'title'), [latest, setLatest] = useState(undefined);
+  const [state, setState] = useState(null), [screen, setScreen] = useState(FIRST), [latest, setLatest] = useState(undefined);
   const [saves, setSaves] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState(''), [legacy, setLegacy] = useState([]), [blocked, setBlocked] = useState(false);
   const [talkOut, setTalkOut] = useState(null); // 面談に答えた直後の結果（{ offer, result }）。閉じるまで表示する
   const [campOut, setCampOut] = useState(null), [prepared, setPrepared] = useState(null), [mode, setMode] = useState('watch'), [report, setReport] = useState(null), [main, setMain] = useState(null), [cup, setCup] = useState(null), [weekInstr, setWeekInstr] = useState(undefined), [ntRes, setNtRes] = useState([]); // ntRes: 代表の窓の週に済ませた代表の試合の結果（順に）。 // main: サブ組の試合の前に済ませた本戦。cup: 本戦の前に済ませたカップ戦（週の3日目）戦（週の更新はサブ組の試合のあと）
-  const current = useRef(null);
+  const [asking, setAsking] = useState(null); // 自動保存を上書きする前の確認
+  const current = useRef(null), saving = useRef(Promise.resolve());
   const seasonLevels = useRef([]); // 総括に出す、今回のプレイ中のレベルアップ。保存しない
   const [AlumniPick, setAlumniPick] = useState(null); // 高校側のコードは、この画面を開くときだけ読み込む
   useEffect(() => {
     if (screen !== 'alumni' || AlumniPick) return;
-    import('./successAlumni.js').then((m) => setAlumniPick(() => m.AlumniPick)).catch((e) => { setScreen('title'); setError(`読み込みに失敗しました：${e.message}`); });
+    import('./successAlumni.js').then((m) => setAlumniPick(() => m.AlumniPick)).catch((e) => { setScreen(DEBUG ? 'title' : 'boot'); setError(`読み込みに失敗しました：${e.message}`); });
   }, [screen]);
   const refreshLegacy = () => store.list().then((l) => setLegacy(l.filter((e) => e.unusable))).catch(() => setLegacy([]));
   useEffect(() => { refreshLegacy(); store.latest().then(setLatest).catch((e) => { setLatest(null); if (!e.message.includes('ありません') && e.schema === undefined) setError(e.message); }); }, []);
   // 状態を差し替えて自動保存する。保存に失敗しても続けられる（画面に出す）
   async function commit(next) {
     current.current = next; setState(next); setError('');
-    try { await store.save(next); setNotice('自動保存しました'); setBlocked(false); }
+    try { saving.current = store.save(next); await saving.current; setNotice('自動保存しました'); setBlocked(false); }
     catch (e) { setNotice(''); setBlocked(e.code === 'blocked'); setError(`自動保存に失敗しました：${e.message}`); }
   }
   // 旧版のセーブを消したあと: 保存枠のふさがりがとけたら、いまの状態をそのまま自動保存する
@@ -114,13 +121,26 @@ function App() {
   const home = (s) => (s.phase === 'offer' ? 'offers' : s.phase === 'seasonEnd' ? 'summary' : s.phase === 'offseason' ? 'offseason' : s.phase === 'camp' ? 'camp' : s.phase === 'retired' ? 'career' : 'week');
   const guard = (fn) => (...args) => { try { return fn(...args); } catch (e) { setError(e.message); } };
   const resume = (s) => { current.current = s; seasonLevels.current = []; setNtRes([]); setTalkOut(null); setState(s); setPrepared(null); setMain(null); setReport(null); setScreen(home(s)); };
+  // タイトルへ = トップ画面へ（保存の書き込みが終わってから移る）
+  const leave = () => {
+    if (!DEBUG) { saving.current.catch(() => {}).then(() => { location.href = TOP_URL; }); return; }
+    setScreen('title'); setPrepared(null); store.latest().then(setLatest).catch(() => setLatest(null));
+  };
+  useEffect(() => {
+    dropEntry();
+    if (DEBUG || ALUMNI) return;
+    if (!GO) location.replace(TOP_URL);
+    else if (GO === 'load') setSaves(true);
+    else if (GO === 'continue') store.latest().then(({ state: s, recovered }) => { resume(s); if (recovered) setNotice('1つ前の自動保存から再開しました'); }).catch((e) => setError(e.message));
+  }, []);
+  // 新しいキャリアは自動保存を上書きするので、先に確かめる
+  const confirmNew = async (go) => { if (await hasAutoSave(store)) setAsking(() => go); else go(); };
   const start = guard((options) => {
     const seed = crypto.getRandomValues(new Uint32Array(1))[0];
     const s = newSuccess(seed, options);
-    seasonLevels.current = [];
-    setScreen('offers'); commit(s);
+    confirmNew(() => { seasonLevels.current = []; setScreen('offers'); commit(s); });
   });
-  const startAlumnus = guard((s) => { seasonLevels.current = []; setNtRes([]); setTalkOut(null); setScreen('offers'); commit(s); });
+  const startAlumnus = guard((s) => confirmNew(() => { seasonLevels.current = []; setNtRes([]); setTalkOut(null); setScreen('offers'); commit(s); }));
   const join = guard((id) => { const s = joinClub(state, id); setScreen('camp'); commit(s); });
   // 年度更新（シーズン総括のあと）→ オフ（または引退）。オフを読み終えたら開幕、解雇なら入団オファー
   const year = guard(() => { const s = advanceYear(current.current); seasonLevels.current = []; setScreen(home(s)); commit(s); });
@@ -213,12 +233,13 @@ function App() {
   const rank = state?.league ? standings(state.league, state.seed).find((t) => t.name === state.club.name).rank : null;
 
   return html`<main class=${`sx screen-${screen}`}>
-    ${!['match', 'title', 'alumni'].includes(screen) && state ? html`<header class="sx-bar"><strong>${state.hero.name.join(' ')}</strong>
+    ${!['match', 'title', 'alumni', 'boot'].includes(screen) && state ? html`<header class="sx-bar"><strong>${state.hero.name.join(' ')}</strong>
       <span>${!state.club ? '入団先を選ぶ' : ['season', 'seasonEnd'].includes(state.phase) ? `${state.club.name} ・ ${state.season}季 ${state.round}/38節終了 ・ ${state.round ? `${rank}位` : '開幕前'}` : `${state.club.name} ・ ${where(state)}`}</span>
-      <small role="status">${notice}</small><button onClick=${() => setSaves(true)}>セーブ</button><button onClick=${() => { setScreen('title'); setPrepared(null); store.latest().then(setLatest).catch(() => setLatest(null)); }}>タイトル</button></header>` : null}
+      <small role="status">${notice}</small><button onClick=${() => setSaves(true)}>セーブ</button><button onClick=${leave}>タイトル</button></header>` : null}
     ${error ? html`<p class="sx-error" role="alert">${error} ${blocked ? html`<button onClick=${() => setSaves(true)}>旧版のセーブを削除する</button>` : null}<button onClick=${() => setError('')}>閉じる</button></p>` : null}
-    ${screen === 'title' ? html`<${Title} latest=${latest} legacy=${legacy} onContinue=${() => resume(latest.state)} onNew=${() => setScreen('create')} onSaves=${() => setSaves(true)}/>` :
-      screen === 'create' ? html`<${Create} hasSave=${!!latest} onStart=${start} onBack=${() => setScreen('title')} onAlumni=${() => setScreen('alumni')}/>` :
+    ${screen === 'boot' ? html`<div class="sx-body">${error ? html`<button onClick=${leave}>タイトル</button>` : html`<p class="loading">読み込み中…</p>`}</div>` :
+      screen === 'title' ? html`<${Title} latest=${latest} legacy=${legacy} onContinue=${() => resume(latest.state)} onNew=${() => setScreen('create')} onSaves=${() => setSaves(true)}/>` :
+      screen === 'create' ? html`<${Create} hasSave=${!!latest} onStart=${start} onBack=${leave} onAlumni=${() => setScreen('alumni')}/>` :
       screen === 'alumni' ? (AlumniPick ? html`<${AlumniPick} hasSave=${!!latest} onStart=${startAlumnus} onBack=${() => setScreen('create')}/>` : html`<p class="loading">読み込み中…</p>`) :
       screen === 'offers' ? html`<${Offers} state=${state} onJoin=${join}/>` :
       screen === 'week' && talkOut ? html`<${Talk} out=${talkOut} onClose=${() => setTalkOut(null)}/>` :
@@ -235,10 +256,11 @@ function App() {
       screen === 'campPre' ? html`<${PreMatch} state=${state} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${() => setScreen('camp')}/>` :
       screen === 'campReport' ? html`<${CampReport} state=${state} out=${campOut} onNext=${() => setScreen(home(state))}/>` :
       screen === 'offseason' ? html`<${Offseason} state=${state} onNext=${next} onAnswer=${answer} onNtCup=${() => ntCupGo()} onNtSkip=${ntCupRest}/>` :
-      screen === 'career' ? html`<${Career} state=${state} onTitle=${() => { setScreen('title'); store.latest().then(setLatest).catch(() => setLatest(null)); }}/>` :
+      screen === 'career' ? html`<${Career} state=${state} onTitle=${leave}/>` :
       html`<${Summary} state=${state} leveled=${seasonLevels.current} onYear=${year}/>`}
     ${debug && ['title', 'week', 'camp', 'offseason', 'summary'].includes(screen) ? html`<${DebugNt} state=${screen === 'title' ? null : state} ...${debug}/>` : null}
-    ${saves ? html`<${Saves} state=${screen === 'title' ? null : state} onChanged=${changed} onClose=${() => setSaves(false)} onLoad=${async (s) => { setSaves(false); resume(s); await commit(s); }}/>` : null}
+    ${asking ? html`<${ConfirmNew} onNo=${() => setAsking(null)} onYes=${() => { setAsking(null); asking(); }}/>` : null}
+    ${saves ? html`<${Saves} state=${['title', 'boot'].includes(screen) ? null : state} onChanged=${changed} onClose=${() => { setSaves(false); if (screen === 'boot') leave(); }} onLoad=${async (s) => { setSaves(false); resume(s); await commit(s); }}/>` : null}
   </main>`;
 }
 render(html`<${App}/>`, (() => { const root = document.getElementById('app'); root.replaceChildren(); return root; })());

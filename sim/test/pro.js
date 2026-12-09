@@ -1,0 +1,127 @@
+// B109 P1: Jリーグモード。高校の状態は直接作る（年送りの抽選に頼らない）。
+import assert from 'node:assert/strict';
+import { newGame } from '../state.js';
+import { ownPlayers, primaryPosition } from '../players.js';
+import { createStore } from '../store.js';
+import { checkState } from '../check.js';
+import { listGraduates, buildRoster, proId } from '../pro/roster.js';
+import { newPro, setSetup, setupProblem, advanceWeek, nextFixture, tableOf, standings, autoSetup } from '../pro/state.js';
+import { prepareMatch, createRunner, runMatch } from '../pro/match.js';
+import { serialize, deserialize, exportPro, readProFile, pack, unpack, ProVersionError } from '../pro/save.js';
+import { createProStore, DB_NAME } from '../pro/store.js';
+import { SQUAD_SIZE, ROUNDS } from '../pro/consts.js';
+import { squadStrength } from '../success/club.js';
+import { THRESH, CLUB_CENTER } from '../success/consts.js';
+import { PRO_DIVISIONS } from '../../data/proClubs.js';
+import { fakeIdb } from './fakeIdb.js';
+
+let passed = 0;
+const test = async (name, fn) => { await fn(); console.log(`OK プロ: ${name}`); passed++; };
+
+// 卒業生を直接作る（12人。うち就職1人・引退1人）
+const school = newGame(63, { pref: 'kanagawa', schoolKind: 'public', level: 'strong' });
+const players = ownPlayers(school);
+const grads = [players.find((p) => primaryPosition(p) === 'GK'), ...players.filter((p) => primaryPosition(p) !== 'GK').slice(0, 11)].map((p) => p.id);
+const [worker, retired] = grads.slice(-2);
+for (const id of grads) {
+  const p = school.persons[id], role = id === worker ? 'employment' : 'professionalFootball';
+  p.status = 'graduate'; p.school = null; p.grade = null; p.life.now = { kind: 'graduate', org: null, role };
+  p.life.log.push([2026, 'graduation', { day: 0, school: school.ownSchool }]);
+  school.schools[school.ownSchool].roster = school.schools[school.ownSchool].roster.filter((i) => i !== id);
+  delete p.play.traitProgress;
+  (school.archive.alumni ??= {})[id] = { grad: { year: 2026, score: 100, rank: 'S', role, nr: 20, ab: [...p.play.ab] },
+    cur: { age: 18, lv: 1, nt: 0, score: 100, role, year: 2026 }, log: [[2026, 1, 0, 100, '']], ...(id === retired ? { end: 2030 } : {}) };
+}
+const frozen = JSON.stringify(school);
+const make = (ids = grads) => newPro(7, { school, ids, clubName: '試験FC' });
+
+await test('卒業生の一覧: 全員が呼べる。就職・引退はブランク', () => {
+  const rows = listGraduates(school), by = Object.fromEntries(rows.map((r) => [r.id, r]));
+  assert.equal(rows.length, grads.length);
+  assert.ok(by[worker].blank && by[retired].blank && !by[grads[0]].blank);
+});
+await test('写し取り: 28人・id は pro:・能力は卒業生のまま・高校の状態は不変', () => {
+  const s = make();
+  assert.equal(s.players.length, SQUAD_SIZE);
+  assert.equal(new Set(s.players.map((p) => p.play.no)).size, SQUAD_SIZE);
+  assert.ok(s.players.every((p) => p.id.startsWith('pro:')));
+  for (const id of grads) {
+    const p = s.players.find((q) => q.id === proId(id));
+    assert.deepEqual(p.play.ab, school.persons[id].play.ab.map(Math.round));
+    assert.equal(p.origin.id, id);
+  }
+  s.players[0].play.ab[0] = 1; s.players.find((p) => p.origin).face.seed++; s.club.kit.main = '#000000';
+  assert.equal(JSON.stringify(school), frozen);
+  assert.deepEqual(checkState(school), checkState(JSON.parse(frozen)));
+});
+await test('架空の穴埋め: 卒業生なしはJ3の平均・GK は2人以上・25人まで', () => {
+  const s = newPro(7, { clubName: '試験FC' });
+  assert.ok(Math.abs(squadStrength(s.players) - (THRESH[1] + CLUB_CENTER)) <= 3, String(squadStrength(s.players)));
+  for (const ids of [[], grads, grads.slice(1)]) assert.ok(buildRoster(3, school, ids).filter((p) => p.play.mainPosition === 'GK').length >= 2);
+  assert.throws(() => buildRoster(3, school, Array(26).fill(grads[0])));
+  assert.throws(() => buildRoster(3, school, ['nobody']));
+});
+await test('クラブ名とクラブ表: J1〜J3 が各20で重複なし・J3 に自クラブ', () => {
+  assert.deepEqual(PRO_DIVISIONS.map((d) => d.length), [20, 20, 20]); assert.equal(new Set(PRO_DIVISIONS.flat()).size, 60);
+  const s = make();
+  assert.equal(s.league.clubs.length, 20);
+  assert.throws(() => newPro(1, { clubName: PRO_DIVISIONS[0][0] }));
+  assert.throws(() => newPro(1, { clubName: '  ' }));
+});
+await test('先発と戦術: 入れ替えられ、重複は拒否。元の状態は変えない', () => {
+  const s = make(), before = JSON.stringify(s);
+  const auto = autoSetup(s.players, '4-3-3', { build: 1 }), next = setSetup(s, auto);
+  assert.equal(next.setup.formation, '4-3-3'); assert.equal(next.setup.tactics.build, 1); assert.equal(setupProblem(next), null);
+  assert.throws(() => setSetup(s, { ...auto, bench: [auto.starters[0]] }));
+  assert.equal(JSON.stringify(s), before);
+});
+let afterOne;
+await test('自クラブの試合は本物のエンジン: 刻み方によらず同じ・戦術が入力に入る', () => {
+  const s = setSetup(make(), { ...make().setup, tactics: { build: 1 } }), prepared = prepareMatch(s);
+  assert.equal(prepared.input.teams[0].tactics.build, 1);
+  const once = runMatch(prepared), runner = createRunner(prepared);
+  let v = runner.advance(0);
+  while (!v.finished) v = runner.advance(v.frame.t + 977);
+  assert.deepEqual(runner.result(), once);
+  assert.ok(runner.session.input.changes.some((c) => c.type === 'sub'));
+  assert.ok(Object.values(once.players).filter((r) => r.apps).length >= 11);
+  afterOne = advanceWeek(s, once);
+  assert.equal(afterOne.round, 1);
+  assert.deepEqual(afterOne.matches[0].score, once.score);
+  const own = standings(afterOne.league, afterOne.seed).find((t) => t.name === '試験FC');
+  assert.deepEqual([own.played, own.gf, own.ga], [1, ...once.score]);
+  assert.ok(tableOf(afterOne, 3).every((t) => t.played === 1));
+});
+await test('38節で季が終わる', () => {
+  let s = afterOne;
+  while (s.phase === 'season') s = advanceWeek(s, { round: s.round, score: [1, 0], goals: [], players: {}, engine: 0 });
+  assert.equal(s.round, ROUNDS); assert.equal(nextFixture(s), null);
+  assert.ok(standings(s.league, s.seed).every((t) => t.played === ROUNDS));
+  assert.deepEqual(unpack(pack(s)), s);
+});
+await test('保存→読み込みが一致。版違いは読まない・書き換えない', async () => {
+  const s = afterOne;
+  assert.deepEqual(deserialize(serialize(s)), s);
+  assert.deepEqual(await readProFile(await exportPro(s)), s);
+  assert.throws(() => unpack({ ...s, version: 2 }), ProVersionError);
+  const idb = fakeIdb(), store = createProStore(idb);
+  await store.save(s); await store.save(s, 'manual1');
+  assert.deepEqual((await store.latest()).state, s);
+  assert.deepEqual(await store.load('manual1'), s);
+  const row = idb.dbs.get(DB_NAME).get('slots').rows.get(JSON.stringify('manual1'));
+  row.data.version = 9;
+  await assert.rejects(store.load('manual1'), ProVersionError);
+  await assert.rejects(store.save(s, 'manual1'), /旧版/);
+  assert.equal((await store.list()).find((e) => e.id === 'manual1').unusable, true);
+});
+await test('高校の保存領域: peek → 写し取り → 保存の前後で同じ', async () => {
+  const idb = fakeIdb(), high = createStore(idb), original = newGame(5);
+  await high.save(original, 'manual1');
+  const dump = () => JSON.stringify([...idb.dbs.get('hsf-game')].map(([n, t]) => [n, [...t.rows]]),
+    (_k, v) => (v instanceof Uint8Array ? [...v] : v));
+  const before = dump();
+  const { state } = await high.peek('manual1');
+  await createProStore(idb).save(newPro(1, { school: state, clubName: '試験FC' }));
+  assert.equal(dump(), before);
+});
+console.log(`Jリーグモード ${passed}件 OK`);

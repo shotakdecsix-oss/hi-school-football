@@ -1,7 +1,7 @@
 // 開発時だけ使う。実行時のビルド・依存追加はない。
 import {readdir,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-const root=new URL('../../',import.meta.url), assets=['game.html','success.html','game.webmanifest','render/view2d.js','render/zoneedit.js','render/view3d.js','render/motion.js','render/footwork.js','render/looks.js','render/bubbles.js','render/nametags.js','render/sweat.js','render/theme3d.js','render/venue.js','render/sky.js','render/vendor/three.min.js','data/person-name-materials.json'];
+const root=new URL('../../',import.meta.url), assets=['game.html','success.html','pro.html','game.webmanifest','render/view2d.js','render/zoneedit.js','render/view3d.js','render/motion.js','render/footwork.js','render/looks.js','render/bubbles.js','render/nametags.js','render/sweat.js','render/theme3d.js','render/venue.js','render/sky.js','render/vendor/three.min.js','data/person-name-materials.json'];
 async function collect(dir,recursive=false) {
   for(const e of await readdir(new URL(dir,root),{withFileTypes:true})) {
     const name=`${dir}/${e.name}`;
@@ -10,7 +10,7 @@ async function collect(dir,recursive=false) {
   }
 }
 assets.push('render/downPose.js','render/gkdive.js','render/attackdir.js','render/ballview.js','render/airplay.js','render/heromark.js','render/weatherfx.js','render/ballspin.js','render/pkview.js','render/restartview.js','render/extremefx.js');
-await collect('ui',true);await collect('sim');await collect('sim/success');await collect('sim/national');await collect('engine',true);await collect('data');await collect('data/prefs');
+await collect('ui',true);await collect('sim');await collect('sim/success');await collect('sim/pro');await collect('sim/national');await collect('engine',true);await collect('data');await collect('data/prefs');
 assets.sort();const hash=createHash('sha256');
 for(const path of assets){
   const data=await readFile(new URL(path,root));

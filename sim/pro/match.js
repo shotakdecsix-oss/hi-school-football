@@ -1,0 +1,107 @@
+// Jリーグモードの自クラブの試合。試合前（prepareMatch）と実行（createRunner・runMatch）は別。どちらも状態を変えない。
+// 交代は両チームとも CPU（サクセスの planSubs）。決まった分で決めるので、どんな刻みで進めても同じ結果になる。
+import { MatchSession, HZ, EVENT, participants } from '../matchSession.js';
+import { snapshot, restore } from '../../engine/match.js';
+import { snapshotStats, restoreStats } from '../../engine/stats.js';
+import { snapshotExtreme, restoreExtreme } from '../../engine/extreme.js';
+import { ENGINE_VERSION } from '../../engine/consts.js';
+import { createTeammates } from '../success/club.js';
+import { selectLineup } from '../success/lineup.js';
+import { matchInput, inputTeam, matchAbilities } from '../success/matchInput.js';
+import { planSubs } from '../success/subs.js';
+import { SUB_WINDOWS } from '../success/consts.js';
+import { successWeather } from '../success/weather.js';
+import { clubKit } from '../../data/clubColors.js';
+import { schoolKit } from '../../data/kits.js';
+import { applyLineupEvent } from '../lineup.js';
+import { randomInt } from '../rng.js';
+import { PP } from './consts.js';
+import { nextFixture, setupProblem } from './state.js';
+
+const MIN = 60 * HZ;
+
+export function prepareMatch(state) {
+  const fixture = nextFixture(state);
+  if (!fixture) throw new Error('次の試合がありません');
+  const problem = setupProblem(state);
+  if (problem) throw new Error(problem);
+  const byId = new Map(state.players.map((p) => [p.id, p]));
+  const own = { formation: state.setup.formation, starters: state.setup.starters.map((id) => byId.get(id)), bench: state.setup.bench.map((id) => byId.get(id)) };
+  const club = state.league.clubs.find((c) => c.name === fixture.opponent);
+  const other = createTeammates(state.seed, club.name, club.strength), opp = selectLineup(other, club.style);
+  const seed = randomInt(state.seed, PP.matchSeed, `${state.season}:${state.round}`, 0, 0, 999999999);
+  const day = 21 + state.round * 7 + 5; // 季の始めから3週間後に開幕、節は週1
+  return {
+    season: state.season, round: state.round, day, fixture, opponent: club.name,
+    kits: [structuredClone(state.club.kit), clubKit(club.name) ?? schoolKit(null, club.name)],
+    lineups: [own, opp], rosters: structuredClone([state.players, other]),
+    input: { ...matchInput(seed, { ...inputTeam(own, 'std'), tactics: structuredClone(state.setup.tactics) }, inputTeam(opp, club.style)),
+      ...successWeather(state, day, state.league.clubs[fixture.home].name) },
+  };
+}
+export function createRunner(prepared) {
+  let session = new MatchSession(prepared.input, { day: prepared.day }), shift = null, next = 0, queue = [];
+  const cues = [], PROBE = 55 * MIN; // 55分の tick は必ず後半。前半の追加時間のずれをここで読む
+  function schedule() {
+    for (let k = 0; k < 2; k++) SUB_WINDOWS.forEach(([from, span], window) =>
+      queue.push({ k, window, minute: from + randomInt(prepared.input.seed, PP.subTime, `${k}`, window, 0, span - 1) }));
+    queue.sort((a, b) => a.minute - b.minute || a.k - b.k);
+  }
+  function substitute({ k, window }) {
+    const view = session.view();
+    cues.push(...view.cues);
+    const subs = planSubs({ input: session.input, events: view.events, frame: view.frame, k, roster: prepared.rosters[k], window });
+    if (!subs.length) return;
+    const old = session.match, saved = snapshot(old), input = structuredClone(session.input);
+    for (const s of subs) {
+      input.teams[k].bench[s.bench].ab = matchAbilities(s.player, s.pos);
+      input.changes.push({ t: saved.t + 1, k, type: 'sub', slot: s.slot, bench: s.bench });
+    }
+    const stats = snapshotStats(old), extreme = snapshotExtreme(old);
+    session = new MatchSession(input, { day: prepared.day });
+    restore(session.match, saved);
+    restoreStats(session.match, stats); restoreExtreme(session.match, extreme);
+    session.match.cueG.set(old.cueG); session.match.cueP.set(old.cueP);
+  }
+  function advance(until = Infinity, trail = 0) {
+    const frames = [], fresh = cues.length;
+    for (;;) {
+      const point = shift === null ? PROBE : next < queue.length ? queue[next].minute * MIN + shift : Infinity;
+      const view = session.advance(Math.min(until, point), {}, trail);
+      cues.push(...view.cues);
+      if (view.trail) frames.push(...view.trail);
+      if (!view.finished && view.frame.t >= point) {
+        if (shift === null) { shift = view.frame.pend - 90 * MIN; schedule(); }
+        else substitute(queue[next++]);
+        if (view.frame.t < until) continue;
+      }
+      return { ...view, cues: cues.slice(fresh), ...(trail > 0 ? { trail: frames } : {}) };
+    }
+  }
+  const result = () => summarize(prepared, session.view());
+  return { advance, result, get session() { return session; } };
+}
+// 記録: スコア・得点者・出場と得点とアシスト（自クラブ）
+export function summarize(prepared, view) {
+  if (!view.finished) throw new Error('試合が終わっていません');
+  const { input, events } = view, teams = input.teams.map((t) => t.players.slice()), goals = [], players = {};
+  const row = (id) => (players[id] ??= { apps: 0, g: 0, a: 0 });
+  for (const p of teams[0]) row(p.id).apps = 1;
+  for (const e of events) {
+    if (applyLineupEvent(teams, e, input)) { if (e[1] === EVENT.SUB && e[2] === 0 && e[5] === 1) row(input.teams[0].bench[e[4]].id).apps = 1; continue; }
+    if (e[1] !== EVENT.GOAL) continue;
+    const [t, , side, scorer, assist, own] = e, at = (i) => teams[Math.floor(i / 11)]?.[i % 11];
+    goals.push([Math.floor(t / MIN) + 1, side, at(scorer)?.name ?? '', own ? 1 : 0]);
+    if (side === 0 && !own) {
+      if (at(scorer)) row(at(scorer).id).g++;
+      if (assist >= 0 && at(assist)) row(at(assist).id).a++;
+    }
+  }
+  return { round: prepared.round, score: [...view.frame.score], goals, players, engine: ENGINE_VERSION };
+}
+export const matchPlayers = (view) => participants(view.input, view.events);
+export function runMatch(prepared) {
+  const runner = createRunner(prepared);
+  runner.advance();
+  return runner.result();
+}

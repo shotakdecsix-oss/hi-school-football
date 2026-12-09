@@ -1,4 +1,5 @@
 // サクセスモード段階1の土台（sim/success/）の試験。
+import { fakeIdb } from './fakeIdb.js';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { newSuccess, advanceWeek, squad, nextFixture, setTraining } from '../success/state.js';
@@ -80,40 +81,6 @@ await test('B32 ファイル: 書き出し→読み込みで一致・gzip なし
   await assert.rejects(readSuccessFile({ size: 40 * 1024 * 1024 }), /大きすぎます/);
   assert.deepEqual(s, joined(3) && s); // 書き出しで状態は変わらない
 });
-function fakeIdb() {
-  const dbs = new Map();
-  const open = (name) => {
-    const req = {};
-    queueMicrotask(() => {
-      const fresh = !dbs.has(name);
-      if (fresh) dbs.set(name, new Map());
-      const stores = dbs.get(name);
-      req.result = {
-        createObjectStore: (n, { keyPath }) => stores.set(n, { keyPath, rows: new Map() }),
-        close() {},
-        transaction() {
-          const tx = { abort() { tx.aborted = true; } };
-          tx.objectStore = (n) => {
-            const s = stores.get(n);
-            const request = (value) => { const r = {}; queueMicrotask(() => { r.result = value(); r.onsuccess?.(); }); return r; };
-            return {
-              getAll: () => request(() => structuredClone([...s.rows.values()])),
-              get: (key) => request(() => structuredClone(s.rows.get(JSON.stringify(key)))),
-              put: (v) => { s.rows.set(JSON.stringify(v[s.keyPath]), structuredClone(v)); },
-              delete: (key) => { s.rows.delete(JSON.stringify(key)); },
-            };
-          };
-          setTimeout(() => (tx.aborted ? tx.onabort?.() : tx.oncomplete?.()), 0);
-          return tx;
-        },
-      };
-      if (fresh) req.onupgradeneeded?.();
-      req.onsuccess();
-    });
-    return req;
-  };
-  return { open, dbs };
-}
 
 await test('同じシードは同じ結果・元の状態を変えない', () => {
   assert.deepEqual(season(100), season(100));

@@ -1,0 +1,20 @@
+// Jリーグモードの試合の計算。同じ入力なら、どんな刻みで進めても同じ結果になる。
+import { createRunner, runMatch } from '../sim/pro/match.js';
+
+let runner;
+const view = (v) => ({ frame: v.frame, trail: v.trail, events: v.events, cues: v.cues, input: v.input, players: v.players, finished: v.finished, stats: v.stats });
+self.onmessage = ({ data }) => {
+  try {
+    let value;
+    if (data.type === 'skip') value = runMatch(data.prepared);
+    else if (data.type === 'open') { runner = createRunner(data.prepared); value = view(runner.advance(0)); }
+    else if (data.type === 'advance') value = view(runner.advance(data.until, data.trail));
+    else if (data.type === 'rest') { runner.advance(); value = runner.result(); }
+    else if (data.type === 'result') value = runner.result();
+    else if (data.type === 'stats') value = runner.session.liveStats();
+    else throw new Error('不明な試合操作です');
+    self.postMessage({ id: data.id, value });
+  } catch (e) { self.postMessage({ id: data.id, error: e.message }); }
+};
+// 読み込みが終わる前に送られた指示は届かないことがあるので、準備できたことを知らせる
+self.postMessage({ ready: true });

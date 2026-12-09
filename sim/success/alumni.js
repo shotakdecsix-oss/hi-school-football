@@ -3,13 +3,12 @@
 // 高校側のコードを読むので、新規開始の読み込みに影響しないよう state.js からは import しない（画面で必要なときに読む）。
 import { destinationOf } from '../careers.js';
 import { primaryPosition } from '../players.js';
-import { calendar, dayFromDate } from '../clock.js';
+import { bornFor } from './born.js';
 import { HERO_ID } from './player.js';
 import { SCENES } from './scenes.js';
 import { initialStyle } from './style.js';
 import { createOffers } from './offers.js';
 import { successState, heroTraining, heroCareer } from './state.js';
-import { heroAge } from './week.js';
 
 export const ORIGIN_FROM = { professionalFootball: 'high', universityFootball: 'univ', communityFootball: 'community' };
 export const TRAIT_CARRY = 2;
@@ -50,15 +49,6 @@ export function listAlumni(school) {
       year: c.a.grad.year, score: c.a.grad.score, from: c.origin.from, club: c.origin.club, level: c.origin.level,
       start: c.origin.start, age: c.point?.age ?? null, retired: c.a.end !== undefined, reason: c.reason }))
     .sort((x, y) => y.year - x.year || y.score - x.score || x.id.localeCompare(y.id));
-}
-// 月日はそのまま、通算日 0（2026-04-01）で age 歳になる年へ移す。
-function bornFor(born, age) {
-  const { month, date } = calendar(born + 146097); // 400年先は同じ月日（calendar は負の日を扱わない）
-  const year = 2026 - age - (month > 4 || month === 4 && date > 1 ? 1 : 0);
-  let day = dayFromDate(year, month, month === 2 && date === 29 ? 28 : date);
-  while (heroAge({ born: day }, 0) < age) day--; // 年齢は 365.25 日で数えるので、4月1日ごろの誕生日は1〜2日ずれる
-  while (heroAge({ born: day }, 0) > age) day++;
-  return day;
 }
 function heroOf(c) {
   const { p, point, position } = c, ab = [...point.ab], dev = p.play.development;

@@ -353,6 +353,11 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .pitch-max-bar > small { flex:none; } .pitch-max-bar .bar-more { min-width:44px; }
 .pitch-max-bar { position:absolute; } .bar-menu { display:none; position:absolute; right:6px; bottom:calc(100% + 6px); flex-direction:column; gap:4px; padding:6px; background:#06100cf2; border:1px solid #7b9a6580; border-radius:8px; z-index:6; } .bar-menu.open { display:flex; }
 .bar-menu button, .bar-menu select { min-height:44px; text-align:left; } .bar-menu label { display:flex; align-items:center; gap:6px; font-size:13px; }
+/* B114: 速度・指示・終了まで を帯へ。アイコン中心（44px 以上） */
+.pitch-max-bar .bar-speed, .pitch-max-bar .bar-icon { flex:none; min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; gap:4px; padding:2px 8px; }
+.pitch-max-bar .bar-speed { font-size:13px; font-variant-numeric:tabular-nums; }
+.pitch-max-bar .bar-finish.confirm { background:#8a2f2f; border-color:#e08a8a; color:#fff; font-size:13px; }
+@media (max-width:720px) { .pitch-max-bar { gap:4px; padding:6px 6px; } .pitch-max-bar .score-school { font-size:13px; padding-inline:6px; } .pitch-max-bar .bar-lbl, .pitch-max-bar .bar-speed .line-icon { display:none; } .pitch-max-bar > small { white-space:normal; max-width:74px; font-size:11px; line-height:1.2; } }
 .match-screen.pitch-max.bare .attack-badge { display: none; }
 /* 終盤の戦い方（ポップアップ・采配パネル・表示） */
 .late-pop-back{position:fixed;inset:0;z-index:1000;background:#000a;display:flex;align-items:center;justify-content:center;padding:8px}

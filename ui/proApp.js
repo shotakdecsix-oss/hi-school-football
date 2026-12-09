@@ -8,6 +8,7 @@ import { ROUNDS, divisionName } from '../sim/pro/consts.js';
 import { Setup } from './proSetup.js';
 import { Home, Roster, Tactics, Standings } from './proScreens.js';
 import { MatchView } from './proMatch.js';
+import { Offseason } from './proOff.js';
 
 const store = createProStore();
 const SLOT_NAMES = { auto0: '自動A', auto1: '自動B', manual1: '手動1', manual2: '手動2', manual3: '手動3' };
@@ -34,7 +35,7 @@ function Saves({ state, onLoad, onClose, onChanged }) {
   };
   return html`<div class="pro-overlay"><section class="card sx-saves"><header><h2>セーブ</h2><button onClick=${onClose}>閉じる</button></header>
     ${[...PRO_SLOTS, 'auto0', 'auto1'].map((id) => { const e = list?.find((s) => s.id === id); return html`<div class="sx-slot" key=${id}><strong>${SLOT_NAMES[id]}</strong>
-      <span>${!e ? '空き' : e.unusable ? (e.newer ? '新しい版のセーブ（使えません）' : `使えない版（版${e.schema}）`) : `${e.name} ・ ${e.round}/${ROUNDS}節`}</span>
+      <span>${!e ? '空き' : e.unusable ? (e.newer ? '新しい版のセーブ（使えません）' : `使えない版（版${e.schema}）`) : `${e.name} ・ ${e.season}季 ${e.round}/${ROUNDS}節`}</span>
       ${state && PRO_SLOTS.includes(id) && !e?.unusable ? html`<button onClick=${() => run(`save:${id}`, !!e, async () => { await store.save(state, id, e?.revision ?? null); setNotice(`${SLOT_NAMES[id]}に保存しました`); refresh(); })}>${confirm === `save:${id}` ? '上書きする' : '保存'}</button>` : null}
       ${e && !e.unusable ? html`<button onClick=${() => run(`load:${id}`, !!state, async () => onLoad(await store.load(id)))}>${confirm === `load:${id}` ? '本当に読む' : '読み込む'}</button>` : null}
       ${e ? html`<button onClick=${() => run(`del:${id}`, true, async () => { await store.remove(id); refresh(); onChanged(); })}>${confirm === `del:${id}` ? '本当に削除' : '削除'}</button>` : null}</div>`; })}
@@ -61,8 +62,9 @@ function App() {
   const play = guard((m) => { setPrepared(prepareMatch(current.current)); setMode(m); setScreen('match'); });
   const finish = guard((result) => { const s = advanceWeek(current.current, result); setPrepared(null); setScreen('home'); commit(s); });
   const setup = guard((value) => commit(setSetup(current.current, value)));
+  const nextSeason = guard((make) => { const s = make(); resume(s); commit(s); });
   const title = () => { setScreen('title'); setPrepared(null); refreshLatest(); };
-  const inClub = state && !['title', 'setup', 'match'].includes(screen);
+  const inClub = state && !['title', 'setup', 'match', 'off'].includes(screen);
 
   return html`<main class=${`sx pro screen-${screen}`}>
     ${inClub ? html`<header class="sx-bar"><strong>${state.club.name}</strong>
@@ -71,7 +73,7 @@ function App() {
       <small role="status">${notice}</small><button aria-label="セーブ" title="セーブ" onClick=${() => setSaves(true)}>💾</button><button aria-label="タイトル" title="タイトル" onClick=${title}>⏏</button></header>` : null}
     ${error ? html`<p class="sx-error" role="alert">${error} <button onClick=${() => setError('')}>閉じる</button></p>` : null}
     ${screen === 'title' ? html`<section class="title-screen"><div><span class="eyebrow">J.LEAGUE MODE</span><h1>Jリーグモード</h1><p>卒業生と挑む。</p></div>
-        <div class="title-actions">${latest ? html`<button class="primary" onClick=${() => resume(latest.state)}>続きから（${latest.state.club.name}・${latest.state.round}節）</button>` : null}
+        <div class="title-actions">${latest ? html`<button class="primary" onClick=${() => resume(latest.state)}>続きから（${latest.state.club.name}・${latest.state.season}季${latest.state.round}節）</button>` : null}
           ${latest?.recovered ? html`<p class="inline-notice">最新の自動保存が読めないため、1つ前の自動保存です。</p>` : null}
           <button class=${latest === null ? 'primary' : ''} onClick=${() => setScreen('setup')}>はじめから</button><button onClick=${() => setSaves(true)}>セーブを読み込む</button>
           <a href="game.html">高校モードへ</a></div></section>` :
@@ -80,7 +82,8 @@ function App() {
       screen === 'tactics' ? html`<${Tactics} state=${state} onSetup=${setup}/>` :
       screen === 'roster' ? html`<${Roster} state=${state}/>` :
       screen === 'table' ? html`<${Standings} state=${state}/>` :
-      html`<${Home} state=${state} onPlay=${play} onTactics=${() => setScreen('tactics')}/>`}
+      screen === 'off' ? html`<${Offseason} state=${state} onStart=${nextSeason}/>` :
+      html`<${Home} state=${state} onPlay=${play} onTactics=${() => setScreen('tactics')} onSeasonEnd=${() => setScreen('off')}/>`}
     ${saves ? html`<${Saves} state=${screen === 'title' ? null : state} onClose=${() => setSaves(false)} onChanged=${refreshLatest}
       onLoad=${async (s) => { setSaves(false); resume(s); await commit(s); }}/>` : null}
   </main>`;

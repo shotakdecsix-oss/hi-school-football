@@ -4,6 +4,7 @@ import { primaryPosition, roleScore } from '../players.js';
 import { playerTraits } from '../friendly.js';
 import { bornFor, ageOn } from '../success/born.js';
 import { createClubPlayer, overall } from '../success/player.js';
+import { entryOf, startPoint } from '../success/alumni.js';
 import { DEPTH, squadStrength } from '../success/club.js';
 import { AB } from '../../engine/abil.js';
 import { THRESH, CLUB_CENTER } from '../success/consts.js';
@@ -73,4 +74,34 @@ export function buildRoster(seed, school, ids, level = START_LEVEL, base = THRES
   players.sort((a, b) => order.indexOf(a.play.mainPosition) - order.indexOf(b.play.mainPosition) || overall(b) - overall(a) || a.id.localeCompare(b.id));
   players.forEach((p, i) => { p.play.no = i + 1; });
   return players;
+}
+
+// ── オフの獲得（B109 P2）: プロ入りした卒業生（高卒・大学経由）を、プロ入りしたときの年齢と能力で。記録が無い古いセーブは今の姿 ──
+function proEntry(school, id) {
+  const a = school.archive.alumni?.[id], p = school.persons[id];
+  if (!a || !p || !entryOf(a)) return null;
+  const point = startPoint(a, p);
+  return point && { a, p, point };
+}
+function entryPlayer(school, id, pid) {
+  const { a, p, point } = proEntry(school, id);
+  const row = { id, position: primaryPosition(p), age: point.age, year: a.grad.year, blank: false };
+  const player = copyGraduate(school, row, 1), ab = point.ab.map(Math.round);
+  player.id = pid; player.play.ab = ab; player.origin.seed = school.meta.seed;
+  if (player.play.development) player.play.development.ceiling = player.play.development.ceiling.map((v, i) => Math.max(v, ab[i]));
+  return player;
+}
+// もう獲得できない卒業生（`高校のシード:元id`）。開始時の名簿と、これまでに獲得した人
+export const takenKeys = (state) => new Set([...(state.signed ?? []),
+  ...state.players.filter((p) => p.origin).map((p) => `${p.origin.seed ?? state.start?.seed}:${p.origin.id}`)]);
+export function listProGraduates(school, state) {
+  const taken = takenKeys(state);
+  return Object.keys(school.archive.alumni ?? {}).filter((id) => proEntry(school, id) && !taken.has(`${school.meta.seed}:${id}`)).map((id) => {
+    const p = entryPlayer(school, id, proId(id));
+    return { id, name: [...p.name], face: p.face, position: p.play.mainPosition, age: ageOn(p.born, 0), ovr: Math.round(overall(p)), year: p.origin.year, blank: false };
+  }).sort((x, y) => y.ovr - x.ovr || x.id.localeCompare(y.id));
+}
+export function signPlayer(school, id, season, used) {
+  if (!proEntry(school, id)) throw new Error('プロ入りした卒業生ではありません');
+  return entryPlayer(school, id, used.has(proId(id)) ? `pro:s${season}:${id}` : proId(id));
 }

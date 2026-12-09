@@ -26,7 +26,7 @@ function Slots({ entries, onOpen }) {
     <span>${e.reason ?? (e.rows ? `🎓 ${e.rows.length}人` : '読み込み中…')}</span>
     <button class="primary" disabled=${!e.rows?.length} onClick=${() => onOpen(e)}>選ぶ</button></div>`);
 }
-function Source({ onOpen, onNone, onBack }) {
+export function Source({ onOpen, onNone, onBack, title = '① 高校のセーブ' }) {
   const [device, setDevice] = useState(null), [file, setFile] = useState(null), [error, setError] = useState('');
   const picker = useRef(null);
   useEffect(() => {
@@ -55,13 +55,13 @@ function Source({ onOpen, onNone, onBack }) {
     catch (x) { setError(`読み込めません：${x instanceof SyntaxError || x instanceof TypeError ? 'ファイルが壊れているか、セーブではありません' : x.message}`); }
   }
   return html`<div class="sx-body"><section class="card sx-alumni">
-    <h2>① 高校のセーブ <${Help}>卒業生を読み込むだけです。高校のデータは変わりません。<//></h2>
+    <h2>${title} <${Help}>卒業生を読み込むだけです。高校のデータは変わりません。<//></h2>
     ${device === null ? html`<p>読み込み中…</p>` : device.length ? html`<${Slots} entries=${device} onOpen=${onOpen}/>` : html`<p class="inline-notice">高校のセーブがありません</p>`}
     ${file ? html`<${Slots} entries=${file} onOpen=${onOpen}/>` : null}
     ${error ? html`<p class="inline-notice" role="alert">${error}</p>` : null}
     <input ref=${picker} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${pick}/>
     <div class="sx-next"><button onClick=${onBack}>戻る</button><button onClick=${() => picker.current.click()}>ファイルから読む</button>
-      <button onClick=${onNone}>卒業生なし</button></div></section></div>`;
+      ${onNone ? html`<button onClick=${onNone}>卒業生なし</button>` : null}</div></section></div>`;
 }
 function Graduates({ entry, chosen, onChange, onNext, onBack }) {
   const toggle = (id) => onChange(chosen.includes(id) ? chosen.filter((x) => x !== id) : chosen.length < ALUMNI_MAX ? [...chosen, id] : chosen);

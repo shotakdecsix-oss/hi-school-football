@@ -37,7 +37,7 @@ function decline(p, age) {
   for (const k of DECLINE) p.play.ab[k] = clamp(Math.round(p.play.ab[k] - (age - 28) * DECLINE_RATE), 10, 200);
 }
 // チームメイトの1年ぶんの成長・衰え（careers.js の growYear の写し。潜在に向かって近づく）
-function growMate(seed, season, club, p, age, level) {
+export function growMate(seed, season, club, p, age, level) {
   const gap = age <= 19 ? 0.28 : age === 20 ? 0.22 : age === 21 ? 0.16 : age === 22 ? 0.12 : age <= 24 ? 0.06 : 0, boost = 1 + 0.06 * level;
   for (let k = 0; k < NAB; k++) {
     if (k >= AB.GKR && p.play.mainPosition !== 'GK') continue;

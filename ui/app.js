@@ -50,7 +50,9 @@ import {LATE_SUGGEST_KEY} from './lateGame.js';
 import {ClubScreen} from './club.js';
 import {ActionsScreen} from './actions.js';
 import {installDiag,DiagInfo} from './diag.js';
+import {installViewportGuard} from './viewportGuard.js';
 installDiag();
+installViewportGuard();
 import {RecruitingScreen} from './recruiting.js';
 import {makeDemo,finishDemoYear} from '../sim/demo.js';
 

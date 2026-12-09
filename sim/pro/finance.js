@@ -20,6 +20,8 @@ const ageK = (age) => (age <= 20 ? 0.6 : age <= 23 ? 0.8 : age <= 30 ? 1 : age <
 export const salaryFor = (ovr, age, level) => Math.max(SALARY_MIN, round10(SALARY[level] * ageK(age) * 2 ** ((ovr - THRESH[level] - CLUB_CENTER) / DOUBLE)));
 // 降格後の年俸: 部の年俸の基準の比（約1/3）で下げる。下限より下げず、上がることはない（SHO 2026-12-09）
 export const relegated = (salary, from, to) => Math.min(salary, Math.max(SALARY_MIN, round10((salary * SALARY[to]) / SALARY[from])));
+// 昇格後の年俸: 部の基準の比で上げる（降格の逆。SHO 2026-12-09）
+export const promoted = (salary, from, to) => Math.max(salary, round10((salary * SALARY[to]) / SALARY[from]));
 export const salaryOf = (state, p) => p.salary ?? salaryFor(overall(p), ageOn(p.born, 0), state.club.level);
 export const payroll = (state, players = state.players) => players.reduce((n, p) => n + salaryOf(state, p), 0);
 

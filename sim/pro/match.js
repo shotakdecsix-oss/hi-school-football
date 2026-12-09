@@ -17,11 +17,16 @@ import { applyLineupEvent } from '../lineup.js';
 import { randomInt } from '../rng.js';
 import { PP } from './consts.js';
 import { nextFixture, setupProblem } from './state.js';
+import { cupFixture, cupRules, cupSeed, cupName } from './cup.js';
+import { pkKicks } from '../matchClock.js';
 
 const MIN = 60 * HZ;
 
-export function prepareMatch(state) {
-  const fixture = nextFixture(state);
+// cup: true のとき、今週のカップ戦（cup.js の cupFixture）。日はリーグ戦の2日前、規定はカップの規定（延長・PK）、先発はリーグ戦と同じ設定
+export function prepareMatch(state, { cup = false } = {}) {
+  const tie = cup ? cupFixture(state) : null;
+  if (cup && !tie) throw new Error('今週はカップ戦がありません');
+  const fixture = tie ?? nextFixture(state);
   if (!fixture) throw new Error('次の試合がありません');
   const problem = setupProblem(state);
   if (problem) throw new Error(problem);
@@ -29,13 +34,14 @@ export function prepareMatch(state) {
   const own = { formation: state.setup.formation, starters: state.setup.starters.map((id) => byId.get(id)), bench: state.setup.bench.map((id) => byId.get(id)) };
   const club = state.league.clubs.find((c) => c.name === fixture.opponent);
   const other = createTeammates(state.seed, club.name, club.strength), opp = selectLineup(other, club.style);
-  const seed = randomInt(state.seed, PP.matchSeed, `${state.season}:${state.round}`, 0, 0, 999999999);
-  const day = 21 + state.round * 7 + 5; // 季の始めから3週間後に開幕、節は週1
+  const seed = tie ? cupSeed(state, tie) : randomInt(state.seed, PP.matchSeed, `${state.season}:${state.round}`, 0, 0, 999999999);
+  const day = 21 + state.round * 7 + (tie ? 2 : 5); // 季の始めから3週間後に開幕、節は週1（リーグ戦は5日目・カップ戦は3日目）
   return {
     season: state.season, round: state.round, day, fixture, opponent: club.name,
+    ...(tie ? { cup: { id: tie.cup, stage: tie.stage, name: cupName(tie.cup, tie.stage) } } : {}),
     kits: [structuredClone(state.club.kit), proKit(club.name) ?? schoolKit(null, club.name)],
     lineups: [own, opp], rosters: structuredClone([state.players, other]),
-    input: { ...matchInput(seed, { ...inputTeam(own, 'std'), tactics: structuredClone(state.setup.tactics) }, inputTeam(opp, club.style)),
+    input: { ...matchInput(seed, { ...inputTeam(own, 'std'), tactics: structuredClone(state.setup.tactics) }, inputTeam(opp, club.style), tie ? cupRules(tie.cup) : undefined),
       ...successWeather(state, day, state.league.clubs[fixture.home].name) },
   };
 }
@@ -97,7 +103,9 @@ export function summarize(prepared, view) {
       if (assist >= 0 && at(assist)) row(at(assist).id).a++;
     }
   }
-  return { round: prepared.round, score: [...view.frame.score], goals, players, engine: ENGINE_VERSION };
+  // カップ戦: PK戦があれば [自クラブ, 相手] の成功数
+  const kicks = pkKicks(events), pk = kicks[0].length ? kicks.map((k) => k.filter((v) => v === 1).length) : null;
+  return { round: prepared.round, score: [...view.frame.score], goals, players, engine: ENGINE_VERSION, ...(prepared.cup ? { cup: { id: prepared.cup.id, stage: prepared.cup.stage }, pk } : {}) };
 }
 export const matchPlayers = (view) => participants(view.input, view.events);
 export function runMatch(prepared) {

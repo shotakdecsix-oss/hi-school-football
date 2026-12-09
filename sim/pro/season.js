@@ -12,6 +12,7 @@ import { tableOf, worldOf, autoSetup } from './state.js';
 import { signPlayer, takenKeys } from './roster.js';
 import { settle, salaryOf, salaryFor, targetFor, relegated, promoted, RAISE } from './finance.js';
 import { marketOf } from './market.js';
+import { cupResults } from './cup.js';
 
 // 契約の最後の季。記録の無い選手（開始時の名簿）は 1〜3 季目で決まる
 export const contractUntil = (state, p) => p.contract?.until ?? randomInt(state.seed, PP.contract, p.id, 0, 1, 3);
@@ -36,7 +37,8 @@ function summaryOf(state, level) {
   const own = tableOf(state, state.club.level).find((t) => t.name === state.club.name);
   const scorer = [...state.players].sort((a, b) => b.play.season.g - a.play.season.g || a.id.localeCompare(b.id))[0];
   return { season: state.season, level: state.club.level, to: level, rank: own.rank, win: own.win, draw: own.draw, loss: own.loss, gf: own.gf, ga: own.ga, points: own.points,
-    scorer: scorer.play.season.g ? [scorer.name.join(' '), scorer.play.season.g] : null };
+    scorer: scorer.play.season.g ? [scorer.name.join(' '), scorer.play.season.g] : null,
+    cups: cupResults(state).map((c) => ({ id: c.id, name: c.name, status: c.status, reached: c.reached })) }; // カップ戦の成績（P4。版1の任意項目）
 }
 // オフの中身: 総括・昇降格・加齢と成長（衰え）・引退・契約が満了した選手
 export function yearPreview(state) {
@@ -135,7 +137,7 @@ export function startNextSeason(state, choice = {}) {
   players.sort((a, b) => a.play.no - b.play.no);
   const next = structuredClone(state), level = preview.level;
   Object.assign(next, {
-    players, season, round: 0, phase: 'season', matches: [], world: preview.world, signed: [...signed],
+    players, season, round: 0, phase: 'season', matches: [], cupMatches: [], world: preview.world, signed: [...signed],
     history: [...(state.history ?? []), preview.summary],
     money: { budget: plan.budget, pop: preview.finance.pop, fees: plan.fees, misses: preview.finance.misses,
       target: targetFor(preview.world[level], state.club.name, players) },

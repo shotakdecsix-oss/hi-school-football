@@ -1,7 +1,7 @@
 // 復帰イベントと、復帰後の試合画面の入力を数件だけ覚える。
 // 設定の「診断情報」（閉じている。開くと見える）に出す。メモリだけ・保存しない。入力の邪魔をしない（capture・passive・何も止めない）。
 import {html,useState} from './vendor/preact-htm.js';
-const MAX = 6, ev = [], taps = [], notes = [];
+const MAX = 6, ev = [], taps = [], notes = [], vps = [];
 let installed = false, resumeAt = -1e9;
 let scoutTiming = null;
 const clock = () => { const d = new Date(); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':'); };
@@ -14,6 +14,9 @@ export function describe(el) {
   return `${b.tagName.toLowerCase()}${b.className && typeof b.className === 'string' ? '.' + b.className.split(' ')[0] : ''}${t ? '「' + t + '」' : ''}${b.disabled ? '・無効' : ''}`;
 }
 export function diagNote(text) { push(notes, `${clock()} ${text}`); }
+// 復帰時の表示位置（viewportGuard.js から）。sy=scrollY・top=visualViewport.offsetTop・ih=innerHeight・vh=表示域の高さ・bh=bodyの上端
+const fmt = s => `sy${s.sy} top${s.top} ih${s.ih} vh${s.vh} bh${s.bh}`;
+export function diagViewport(kind, before, mid, after, rebuilt) { push(vps, `${clock()} ${kind}: 復帰直後 ${fmt(before)} / 0.25秒後 ${fmt(mid)} / 補正後 ${fmt(after)}${rebuilt ? ' / 作り直した' : ''}`); }
 export function diagScoutTiming(timing) { if (timing?.count) scoutTiming = timing; }
 export function markResume(kind) { push(ev, `${clock()} ${kind}`); if (RESUME.has(kind)) resumeAt = performance.now(); }
 
@@ -51,13 +54,14 @@ export function installDiag() {
     window.addEventListener(type, inspectInput, { capture: true, passive: true });
   }
 }
-export const diagSnapshot = () => ({ ev: [...ev], taps: [...taps], notes: [...notes], scoutTiming });
+export const diagSnapshot = () => ({ ev: [...ev], taps: [...taps], notes: [...notes], vps: [...vps], scoutTiming });
 // 設定の中の「診断情報」。閉じている間は何も計算しない
 export function DiagInfo() {
   const [open, setOpen] = useState(false), d = open ? diagSnapshot() : null;
   return html`<details class="diag-info" onToggle=${e => setOpen(e.currentTarget.open)}><summary>診断情報</summary>${d ? html`
     <h4>復帰のイベント（新しい順）</h4><ul>${d.ev.length ? d.ev.map(x => html`<li>${x}</li>`) : html`<li>まだありません</li>`}</ul>
     <h4>復帰後20秒の試合画面の入力（新しい順）</h4><ul>${d.taps.length ? d.taps.map(x => html`<li>${x}</li>`) : html`<li>まだありません</li>`}</ul>
+    <h4>復帰時の表示位置（sy=スクロール top=表示域の上 ih=画面高 vh=表示域高 bh=bodyの上端）</h4><ul>${d.vps.length ? d.vps.map(x => html`<li>${x}</li>`) : html`<li>まだありません</li>`}</ul>
     <h4>試合画面の状態</h4><ul>${d.notes.length ? d.notes.map(x => html`<li>${x}</li>`) : html`<li>まだありません</li>`}</ul>
     <h4>連携の認定の先読み</h4>${d.scoutTiming ? html`<p>${d.scoutTiming.count}回 · 平均 ${(d.scoutTiming.total / d.scoutTiming.count).toFixed(2)} ms · 最大 ${d.scoutTiming.max.toFixed(2)} ms · 合計 ${d.scoutTiming.total.toFixed(0)} ms</p>` : html`<p>まだ計測されていません。</p>`}` : null}</details>`;
 }

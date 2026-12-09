@@ -4,6 +4,7 @@ import { overall } from '../success/player.js';
 import { squadStrength } from '../success/club.js';
 import { ageOn } from '../success/born.js';
 import { THRESH, CLUB_CENTER } from '../success/consts.js';
+import { cupPrizeRate } from './cup.js';
 
 // 部（level 1=J3・2=J2・3=J1）ごとの値。SALARY は部の平均的な強さ・全盛期の年俸、BASE は収入の基準額
 export const SALARY = { 1: 400, 2: 1200, 3: 3500 };
@@ -47,7 +48,8 @@ export function settle(state, rank, nextLevel) {
   const pop = clamp(Math.round(50 + (m.pop - 50) * 0.9 + popChange(rank, nextLevel - state.club.level)), 0, 100);
   const popK = 0.5 + pop / 100, rankK = 1.2 - ((rank - 1) * 0.35) / 19, base = BASE[nextLevel];
   const income = { share: round10(base * INCOME.share), gate: round10(base * INCOME.gate * rankK * popK), sponsor: round10(base * INCOME.sponsor * popK) };
-  income.total = income.share + income.gate + income.sponsor;
+  income.cup = round10(BASE[state.club.level] * cupPrizeRate(state)); // カップ戦の賞金（その季の部の基準）。無ければ 0
+  income.total = income.share + income.gate + income.sponsor + income.cup;
   const over = Math.max(0, spent - m.budget);
   const missed = rank >= m.target + MISS_BY, misses = missed ? m.misses + 1 : 0;
   return { income, spent, over, budget: Math.max(0, income.total - over), pop, popFrom: m.pop, target: m.target, rank, missed, misses, warn: misses >= WARN_AT };

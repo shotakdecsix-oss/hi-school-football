@@ -1,6 +1,6 @@
 /* サクセスモードの画面（横向き基準）。色と部品は game.css に合わせる。 */
 @import './softCards.css';
-.sx { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+.sx { height: var(--app-h, 100dvh); display: flex; flex-direction: column; overflow: hidden; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 .sx > .title-screen { min-height: 0; flex: 1; overflow: auto; }
 :where(.sx:not(.screen-match)) button { min-height: 40px; padding: 6px 12px; }
 .sx button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: #ffcf331c; }

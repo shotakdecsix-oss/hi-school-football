@@ -35,6 +35,9 @@
 :root { color-scheme: dark; font: var(--font-body)/1.4 'Hiragino Sans', 'Yu Gothic', sans-serif; color: var(--text); background: var(--background); }
 * { box-sizing: border-box; }
 body { margin: 0; }
+/* 固定高さの画面（ホーム・試合）ではページ自体をスクロールさせない（復帰時の下ずれ対策） */
+html { overscroll-behavior: none; }
+html:has(.shell, .match-screen), html:has(.shell, .match-screen) body { height: 100%; overflow: hidden; }
 button, input { font: inherit; }
 button { min-height: 44px; padding: 9px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-control); color: inherit; cursor: pointer; touch-action: manipulation; }
 button:hover { background: var(--surface-hover); }
@@ -71,7 +74,7 @@ p { margin: 8px 0; }
 @media (max-height: 340px) { .title-screen.title-modes { padding-top: 60px; padding-bottom: 4px; } .title-mode { min-height: 0; padding-block: 4px; } .title-art { width: 40px; height: 40px; margin-top: 16px; } .title-mode h2 { margin: 2px 0; } }
 .world-match-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .world-match-cards button { display: grid; gap: 4px; min-height: 64px; text-align: left; }
-.shell { height: 100dvh; display: grid; grid-template: 34px minmax(0, 1fr) 64px / 64px minmax(260px, .95fr) minmax(300px, 1.05fr); padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+.shell { height: var(--app-h, 100dvh); display: grid; grid-template: 34px minmax(0, 1fr) 64px / 64px minmax(260px, .95fr) minmax(300px, 1.05fr); padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 .bar-next { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .bar { grid-column: 2 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--border-subtle); font-size: var(--font-small); white-space: nowrap; }
 .nav { grid-row: 1 / 4; padding: 8px 6px; border-right: 1px solid var(--border-subtle); background: var(--surface-nav); display: flex; flex-direction: column; gap: 4px; overflow: auto; }

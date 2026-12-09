@@ -28,6 +28,8 @@ const paths = {
   kit: 'M4 9h16v10H4zM4 13h16M9 9V6h6v3m-4 4v2h2v-2',
   speed: 'M4 17a8 8 0 1 1 16 0M12 17l4-5M6.5 12.5h.01M12 9v.01M17.5 12.5h.01',
   skip: 'M5 5l9 7-9 7zM18 5v14',
+  flag: 'M6 21V3m0 2h12v9H6m4-9v9m4-9v9M6 9.5h12', // ゴールの旗（チェッカー）。「終了」を添えて使う
+  highlight: 'm12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z', // 見せ場（ハイライト）
 };
 
 export function LineIcon({ name, className = 'line-icon' }) {

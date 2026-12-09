@@ -231,6 +231,7 @@ await import('./resultCue.js');
 await import('./cutIn.js');
 await import('./matchOutlook.js');
 await import('./matchReview.js');
+await import('./matchHighlights.js');
 await import('./matchWorkerReady.js');
 await import('./matchStartFailure.js');
 await import('./tacticReadout.js');

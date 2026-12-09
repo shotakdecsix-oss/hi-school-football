@@ -1,9 +1,9 @@
 // サクセスの試合の計算。
-// ハイライト・スキップ: 最初に1試合を最後まで計算して結果（練習の成果の時刻を含む）を確定し、観戦は同じ入力をもう一度進めて見せる。
+// 場面の再生・スキップ: 最初に1試合を最後まで計算して結果（練習の成果の時刻を含む）を確定し、観戦は同じ入力をもう一度進めて見せる。
 // 観戦・ハイライト（live）: 主人公の決定的場面で止めて選ばせる（B29）。進めた試合が本物の試合で、結果（成果・採点・要求）は試合の終わりに確定する。
 // ハイライトは segment で、いまから次の決定的場面（無ければ終わり）までを別に先読みして見せ場を作る（同じ入力・同じ選択なので、本物の試合と同じ流れ）。
 // prepared には、試合中の変更（指示・選択）を足していく（最初から計算し直したときに同じ試合になるように）。
-import { createMatchRunner } from '../sim/success/match.js';
+import { createMatchRunner, runMatchMarks } from '../sim/success/match.js';
 import { segmentAhead } from './successHighlight.js';
 
 let prepared, runner, live = false;
@@ -22,6 +22,10 @@ self.onmessage = ({ data }) => {
     if (data.type === 'prepare') {
       prepared = data.prepared; live = false;
       value = full();
+    } else if (data.type === 'replay') {
+      // 場面の再生・非選択の観戦: 最後まで1回計算して結果と場面の時刻を確定し、見せるときは同じ入力を 'open' でもう一度進める
+      prepared = data.prepared; live = false;
+      value = runMatchMarks(prepared);
     } else if (data.type === 'open') {
       runner = createMatchRunner(prepared);
       value = view(runner.advance(0));
@@ -58,7 +62,8 @@ self.onmessage = ({ data }) => {
       if (runner.held) throw new Error('決定的場面を選んでから指示を変えてください');
       const v = runner.session.instr(data.slot, data.instr);
       addChange(runner.session.input.changes.at(-1));
-      value = { view: view(v), result: live ? null : full() };
+      if (live) value = { view: view(v), result: null };
+      else { const m = runMatchMarks(prepared); value = { view: view(v), result: m.result, marks: m.marks, events: m.events }; }
     } else if (data.type === 'stats') value = runner.session.liveStats();
     else throw new Error('不明な試合操作です');
     self.postMessage({ id: data.id, value });

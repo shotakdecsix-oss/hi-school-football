@@ -7,7 +7,7 @@ import {TACTICS,normTactics} from '../data/tactics.js';
 import {ownPlayers,primaryPosition,isActivePlayer,roleScore} from '../sim/players.js';
 import {RegBadge} from './regBadge.js';
 import {regPosition} from '../sim/regPosition.js';
-import {baseSetup,loadTacticPreset,TACTIC_PRESET_LIMIT,automaticLineup,slotPositions,officialPlayerStats,slotAptitude,BENCH_POSITIONS,normBenchPos,placeBench} from '../sim/friendly.js';
+import {baseSetup,loadTacticPreset,TACTIC_PRESET_LIMIT,tacticSlotId,tacticSlotNo,deleteTacticPreset,automaticLineup,slotPositions,officialPlayerStats,slotAptitude,BENCH_POSITIONS,normBenchPos,placeBench} from '../sim/friendly.js';
 import {calendar} from '../sim/clock.js';
 import {emptyMatchStats} from '../sim/training.js';
 import {orderedPlayers} from '../sim/coach.js';
@@ -197,17 +197,24 @@ export function ZoneEditor({state,setup,onChange,busy,excludedSlot=0}) {
       <g aria-label="GK・カバー集計の対象外"><circle cx="4" cy="34" r="3" fill="#153928" stroke="#b1d3b3" stroke-width=".4"/><foreignObject x="1.2" y="30.8" width="5.6" height="5.6">${keeper?html`<${Portrait} player=${keeper} size=${5.6}/>`:null}</foreignObject><text x="4" y="38.5" text-anchor="middle" fill="#fff" stroke="#102219" stroke-width=".5" paint-order="stroke" font-size="1.9">${keeper?`${keeper.play.no} ${keeper.name[0]} GK`:'GK 空き枠'}</text></g>
     </svg><footer class="zone-footer"><strong>${label(players[slot],slot)}：${rows[slot]}</strong><span>${edit?'升をタップして1〜3升を指定':'図は升の指定だけ。選手は右の「選手」欄で選ぶ'}</span><button disabled=${busy} onClick=${()=>{const z=structuredClone(zones);z[mode][phase]=structuredClone(ZONES[setup.formation][mode][phase]);onChange({...setup,zones:z});}}>この局面を標準に</button><button disabled=${busy} onClick=${()=>onChange({...setup,zones:undefined})}>全て標準に</button></footer></section>`;
 }
-export function TacticsScreen({state,busy,onSave}) {
+export function TacticsScreen({state,busy,onSave,onDelete}) {
   const [setup,setSetup]=useState(()=>baseSetup(state)),[tab,setTab]=useState('スタメン'),[notice,setNotice]=useState('');
   const [loaded,setLoaded]=useState(state.club.lineup.tactic);
   const presets=state.club.tactics;
-  const [name,setName]=useState(()=>presets.find(t=>t.id===loaded)?.name||'');
+  const byId=Object.fromEntries(presets.map(t=>[t.id,t]));
+  const slotNos=Array.from({length:TACTIC_PRESET_LIMIT},(_,i)=>i+1);
+  const [slot,setSlot]=useState(()=>tacticSlotNo(loaded)||slotNos.find(n=>!byId[tacticSlotId(n)])||1);
+  const [name,setName]=useState(()=>byId[tacticSlotId(slot)]?.name||'');
+  const [ask,setAsk]=useState(null);
   const complete=setup.selection.length===18&&setup.selection.every(Boolean);
-  const current=presets.find(t=>t.id===loaded)||(!loaded&&presets.find(t=>t.id===state.club.lineup.tactic));
+  const current=byId[loaded]||(!loaded&&byId[state.club.lineup.tactic]);
+  const slotId=tacticSlotId(slot),slotTactic=byId[slotId];
   async function save(preset) {
     if(!await onSave({...setup,preset}))return;
     setNotice('保存しました');
-    if(preset?.add){setLoaded(null);setName(preset.name.trim());}
+  }
+  function pick(n) {
+    setSlot(n);setAsk(null);setName(byId[tacticSlotId(n)]?.name||'');
   }
   function load(tactic) {
     setSetup(loadTacticPreset(state,setup,tactic));
@@ -215,15 +222,38 @@ export function TacticsScreen({state,busy,onSave}) {
     setName(tactic.name);
     setNotice(`「${tactic.name}」を呼び出しました。適用するには設定を保存してください`);
   }
+  async function saveSlot() {
+    setAsk(null);
+    const nm=name.trim()||slotTactic?.name||`戦術${slot}`;
+    if(!await onSave({...setup,preset:{id:slotId,name:nm}}))return;
+    setLoaded(slotId);setName(nm);setNotice(`枠${slot}に保存しました`);
+  }
+  async function removeSlot() {
+    setAsk(null);
+    if(!await onDelete(slotId))return;
+    const next=deleteTacticPreset(state,slotId);
+    if(state.club.lineup.tactic===slotId||loaded===slotId){setSetup(baseSetup(next));setLoaded(next.club.lineup.tactic);}
+    setName('');setNotice(`枠${slot}を削除しました`);
+  }
+  const inUse=state.club.lineup.tactic;
   const presetTab=html`<section class="tactic-presets soft-card">
-    <h2><${LineIcon} name="report"/> 戦術プリセット <small>${presets.length} / ${TACTIC_PRESET_LIMIT}</small></h2>
-    ${presets.map(t=>html`<div key=${t.id}><span><strong>${t.name}</strong> · ${t.shape.def}${t.id===state.club.lineup.tactic?' · 使用中':''}</span><button disabled=${busy} onClick=${()=>load(t)}>呼び出す</button></div>`)}
-    <div><label>戦術名 <input value=${name} maxLength="24" onInput=${e=>setName(e.currentTarget.value)}/></label>
-      <button disabled=${busy||!complete||!name.trim()||presets.length>=TACTIC_PRESET_LIMIT} onClick=${()=>save({add:true,name})}>新規保存</button>
-      ${current?html`<button disabled=${busy||!complete||!name.trim()} onClick=${()=>save({id:current.id,name})}>上書き保存</button>`:null}
+    <div class="slot-grid" role="group" aria-label="プリセットの枠">
+      ${slotNos.map(n=>{const t=byId[tacticSlotId(n)];return html`<button key=${n} class="slot-cell" data-empty=${t?'0':'1'} aria-pressed=${n===slot} aria-label=${t?`枠${n} ${t.name} ${t.shape.def}${t.id===inUse?' 使用中':''}`:`枠${n} 空き`} disabled=${busy} onClick=${()=>pick(n)}>
+        <b>${n}</b>${t?html`<span><strong>${t.name}</strong><small>${t.shape.def}</small></span>${t.id===inUse?html`<${LineIcon} name="check" className="line-icon slot-use"/>`:null}`:html`<${LineIcon} name="plus" className="line-icon slot-empty"/>`}
+      </button>`;})}
     </div>
-    <p>呼び出すと陣形と指示が切り替わります。先発・控えの選手は引き継ぎます。</p>
-    <p role="status">${complete?notice:'保存するにはスタメン11人・控え7人を選んでください'}</p>
+    <aside class="slot-panel" aria-label=${`枠${slot}の操作`}>
+      <p class="slot-count"><${LineIcon} name="report"/> <b>${slot}</b> <small>${presets.length}/${TACTIC_PRESET_LIMIT}</small></p>
+      <input value=${name} maxLength="10" placeholder=${`戦術${slot}`} aria-label="戦術の名前" onInput=${e=>setName(e.currentTarget.value)}/>
+      ${ask?html`<p class="slot-ask" role="alert">${ask==='over'?'上書きする？':slotTactic&&slotTactic.id===inUse&&presets.length>1?'使用中。削除する？':'削除する？'}</p>
+        <div class="slot-actions"><button class=${ask==='del'?'danger':'primary'} disabled=${busy} onClick=${ask==='over'?saveSlot:removeSlot}><${LineIcon} name="check"/> はい</button><button disabled=${busy} onClick=${()=>setAsk(null)}>やめる</button></div>`
+      :html`<div class="slot-actions">
+        <button disabled=${busy||!slotTactic} onClick=${()=>load(slotTactic)}><${LineIcon} name="load"/> 呼び出す</button>
+        <button disabled=${busy||!complete} onClick=${()=>slotTactic?setAsk('over'):saveSlot()}><${LineIcon} name="save"/> 保存</button>
+        <button class="danger" disabled=${busy||!slotTactic||presets.length<=1} onClick=${()=>setAsk('del')}><${LineIcon} name="trash"/> 削除</button>
+      </div>`}
+      <p role="status">${complete?notice:'スタメン11人・控え7人を選んでください'}</p>
+    </aside>
   </section>`;
   return html`<main class="coach-screen tactics-screen soft-ui"><header class="screen-tabs"><div class="match-tabs soft-tabs">${['スタメン','スタイル','ポジショニング','セットプレー','個人指示','プリセット'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}><${LineIcon} name=${TACTIC_TAB_ICONS[t]}/> ${t}</button>`)}</div><${ScreenHelp} topic="戦術"/><span role="status">${tab==='プリセット'?'':complete?notice:'保存するにはスタメン11人・控え7人を選んでください'}</span><button class="primary" disabled=${busy||!complete} onClick=${()=>save(current?{id:current.id}:undefined)}>設定を保存</button></header><div class="screen-body">${tab==='プリセット'?presetTab:tab==='スタメン'?html`<${LineupEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} compactPitch=${true}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} base=${true} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`}</div></main>`;
 }

@@ -27,7 +27,19 @@ const paths = {
   rest: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
   kit: 'M4 9h16v10H4zM4 13h16M9 9V6h6v3m-4 4v2h2v-2',
   speed: 'M4 17a8 8 0 1 1 16 0M12 17l4-5M6.5 12.5h.01M12 9v.01M17.5 12.5h.01',
+  plus: 'M12 5v14M5 12h14',
+  check: 'm5 12 5 5 9-10',
+  trash: 'M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v6m4-6v6',
+  save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
+  load: 'M12 4v10m-4-4 4 4 4-4M5 19h14',
   skip: 'M5 5l9 7-9 7zM18 5v14',
+  stairs: 'M3 20h5v-5h5v-5h5V5h3',
+  flag: 'M6 21V4m0 1h11l-2.5 4L17 13H6',
+  star: 'm12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7l-5.4 2.9 1.1-6-4.5-4.2 6.1-.8z',
+  medal: 'M8 3h8l-3 6m-2 0L8 3m4 18a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',
+  crown: 'M4 18h16l1-10-5 4-4-7-4 7-5-4z',
+  band: 'M5 8h14v8H5zM9 8v8m6-8v8',
+  ball: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zm-9-3 3.5 2.6-1.4 4.1H9.9l-1.4-4.1zM12 9V3m3.5 8.6L20 10m-5.9 5.7 2.7 3.8m-9.6 0 2.7-3.8M8.5 11.6 4 10',
 };
 
 export function LineIcon({ name, className = 'line-icon' }) {

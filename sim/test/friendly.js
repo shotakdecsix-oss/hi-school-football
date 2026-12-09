@@ -17,7 +17,7 @@ assert.deepEqual(baseSetup(base), setup); assert.deepEqual(state, original);
   const other = saveBaseSetup(existing, { ...setup, formation: '4-3-3', tactics: { line: 1 }, preset: { add: true, name: '前から守る' } });
   const full = deserialize(serialize(saveBaseSetup(other, { ...setup, preset: { add: true, name: '低く守る' } })));
   assert.deepEqual(full.club.tactics.map(t => t.name), ['基本戦術', '前から守る', '低く守る']);
-  assert.throws(() => saveBaseSetup(full, { ...setup, preset: { add: true, name: '4つ目' } }), /3つまで/);
+  assert.equal(saveBaseSetup(full, { ...setup, preset: { add: true, name: '4つ目' } }).club.tactics[3].id, 'preset-4');
   const tactic = full.club.tactics[1];
   const recalled = loadTacticPreset(full, { ...setup, instr: { [setup.selection[1]]: { shoot: 1 } } }, tactic);
   assert.equal(recalled.formation, '4-3-3');

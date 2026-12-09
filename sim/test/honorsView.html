@@ -1,0 +1,38 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>実績の棚・歴代の表示確認（B81）</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/players.css"><link rel="stylesheet" href="../../ui/matches.css"><link rel="stylesheet" href="../../ui/dashboard.css">
+<div id="app"></div><pre id="result" style="position:fixed;bottom:0;left:0;font-size:10px;margin:0">RUNNING</pre>
+<script type="module">
+// 状態は記録の形で直接作る（保存は増やさない）。?view=empty で記録なし、?tab=年度 で部の年度タブ、?pick=全国出場 で棚のタイルを開く
+import {html,render,useState} from '../../ui/vendor/preact-htm.js';
+import {ClubScreen} from '../../ui/club.js';
+import {newGame} from '../state.js';
+import {createSeason} from '../competitions.js';
+import {ownPlayers} from '../players.js';
+const q=new URLSearchParams(location.search),view=q.get('view')||'full',tab=q.get('tab')||'実績',pick=q.get('pick'),out=document.querySelector('#result');
+const s=createSeason(newGame(5)),own=s.ownSchool,ids=ownPlayers(s).map(p=>p.id);
+if(view==='full'){
+  const Y=[2026,2027,2028,2029,2030,2031];
+  Y.forEach((y,i)=>{
+    const cap=ids[(i*3)%ids.length],ten=ids[(i*3+1)%ids.length],top=ids[(i*5+2)%ids.length];
+    s.archive.seasons.push({year:y,results:[],squad:[[cap,1,'MF',3],[ten,10,'FW',3],[top,9,'FW',2]],captain:cap,awards:[],notes:[]});
+    s.archive.numbers[y]={1:cap,10:ten,9:top};
+    const cs=[];
+    const add=(id,code,kind,extra={})=>{s.comps[id]={id,code,name:id,kind,season:y,profile:true,teams:[own,'x'],status:'complete',plan:{days:[0,1,2,3,4,5]},...extra};cs.push({id,name:id,status:'complete',rank:kind==='league'?(i>=4?1:3):null,champion:extra.champion===own,played:5});};
+    add(`l${y}`,'league','league',{table:[[own,0],['x',0]]});
+    add(`i${y}`,'interhigh','cup',{champion:i>=3?own:'x'});add(`c${y}`,'championship','cup',{champion:i>=4?own:'x'});
+    if(i>=2)add(`n${y}`,'national','cup',{champion:i===5?own:'x'});
+    s.archive.records[`season:${y}`]={year:y,summary:{},competitions:cs,growth:[],playSec:0};
+    if(i===1||i===3)s.archive.records[`league:${y}`]={from:'K5',rank:1,to:'K4',move:'up'};
+    const slot=ids.indexOf(top)%11;
+    s.matches[`m${y}`]={id:`m${y}`,comp:`l${y}`,round:1,day:10,home:own,away:'x',res:{h:3,a:0},own:{input:{lineups:[{players:ids.slice(0,11).map(id=>({id})),bench:[]},{players:[],bench:[]}],rules:{half:40,et:0}},sum:{ev:Array.from({length:2+i%3},(_,k)=>[100+k,1,0,slot,-1,0])}}};
+  });
+  s.archive.alumni={[ids[0]]:{grad:{year:2028,score:90,rank:'A',role:'professionalFootball',nr:20},cur:{age:20,lv:3,nt:1,score:90,role:'professionalFootball',year:2028},log:[]}};
+}
+function App(){const [st,set]=useState(s);return html`<${ClubScreen} state=${st} busy=${false} onChange=${async fn=>{set(fn(st));return true;}} onRecruit=${()=>{}} onExport=${()=>{}}/>`;}
+const pause=ms=>new Promise(r=>setTimeout(r,ms)),click=t=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===t||b.getAttribute('aria-label')?.startsWith(t));if(!b)throw Error('ボタンなし '+t);b.click();};
+try{render(html`<${App}/>`,document.querySelector('#app'));await pause(120);
+  click(tab);await pause(120);if(pick){click(pick);await pause(100);}
+  if(document.documentElement.scrollWidth>innerWidth+1)throw Error('横にはみ出し');
+  out.textContent=`PASS ${innerWidth}×${innerHeight} ${view}/${tab}`;
+}catch(e){out.textContent='FAIL '+e.message;}
+</script></html>

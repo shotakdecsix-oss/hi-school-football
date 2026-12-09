@@ -226,17 +226,23 @@ export function validateSetup(state, setup, match=false) {
       setup.selection.some(id=>state.persons[id]?.school!==state.ownSchool||!state.persons[id]?.play||!isActivePlayer(state.persons[id])||
         match&&!matchAvailable(state.persons[id],state.clock.day))) throw new Error(match?'出場可能なスタメン11人と控えを重複なく選んでください':'出場可能なスタメン11人・控え7人を重複なく選んでください');
 }
+// 戦術プリセットの枠。枠 n の id（1=基本戦術。保存形式は従来のまま: club.tactics は id と name を持つ配列で、枠の番号は id から決まる）
+export const TACTIC_PRESET_LIMIT = 12;
+export const tacticSlotId = n => (n === 1 ? 'base' : `preset-${n}`);
+export const tacticSlotNo = id => (id === 'base' ? 1 : /^preset-([2-9]|[1-9]\d)$/.test(id) ? Number(id.slice(7)) : 0);
+const FULL_MSG = `戦術は${TACTIC_PRESET_LIMIT}つまで保存できます`;
 export function saveBaseSetup(state, setup) {
   validateSetup(state, setup);
   const next = structuredClone(state), presets = next.club.tactics;
   const request = setup.preset;
   let id = request?.id ?? next.club.lineup.tactic ?? 'base';
   if (request?.add) {
-    if (presets.length >= TACTIC_PRESET_LIMIT) throw new Error('戦術は3つまで保存できます');
-    id = ['base', 'preset-2', 'preset-3'].find(candidate => !presets.some(t => t.id === candidate));
+    if (presets.length >= TACTIC_PRESET_LIMIT) throw new Error(FULL_MSG);
+    id = Array.from({ length: TACTIC_PRESET_LIMIT }, (_, i) => tacticSlotId(i + 1)).find(candidate => !presets.some(t => t.id === candidate));
   }
+  if (request?.id !== undefined && !presets.some(t => t.id === id) && (tacticSlotNo(id) < 1 || tacticSlotNo(id) > TACTIC_PRESET_LIMIT)) throw new Error('戦術の枠が不正です');
   const index = presets.findIndex(t => t.id === id);
-  if (index === -1 && presets.length >= TACTIC_PRESET_LIMIT) throw new Error('戦術は3つまで保存できます');
+  if (index === -1 && presets.length >= TACTIC_PRESET_LIMIT) throw new Error(FULL_MSG);
   const name = request?.name === undefined ? presets[index]?.name ?? '基本戦術' : request.name.trim();
   if (request?.name !== undefined && (!name || name.length > 24)) throw new Error('戦術名は1〜24文字で入力してください');
   if (request?.name !== undefined && presets.some(t => t.id !== id && t.name === name)) throw new Error('同じ名前の戦術があります');
@@ -252,7 +258,17 @@ export function saveBaseSetup(state, setup) {
   if (initialFam) next.club.cohesion.fam[setup.formation] = initialFam;
   return next;
 }
-export const TACTIC_PRESET_LIMIT = 3;
+// プリセットの削除。使用中を消すときは、残りの先頭の戦術に切り替える（先発・控えはそのまま）。最後の1つは消せない
+export function deleteTacticPreset(state, id) {
+  const presets = state.club.tactics;
+  if (!presets.some(t => t.id === id)) throw new Error('その枠は空です');
+  if (presets.length <= 1) throw new Error('最後の1つは削除できません');
+  const next = structuredClone(state);
+  next.club.tactics = presets.filter(t => t.id !== id);
+  if (state.club.lineup.tactic !== id) return next;
+  const fallback = next.club.tactics[0];
+  return saveBaseSetup(next, { ...loadTacticPreset(state, baseSetup(state), fallback), preset: { id: fallback.id } });
+}
 // 自校の試合の天候・風（日付と会場から。試合前の予報も同じ値）
 export const highSchoolWeather = (state, day, venue) => matchWeather({ seed: state.meta.seed, month: calendar(day).month, day, venue });
 export function prepareFriendly(state, setup) {

@@ -1,6 +1,6 @@
 # 作業メモ: 2026-12-10 Claude-data クラブ名簿の一本化
 
-- 状態: 作業中
+- 状態: マージ待ち（試験通過後に完了）
 - 担当範囲: data/destinations.js・data/proClubs.js・data/clubColors.js・（新）data/clubNames.js、sim/careers.js・sim/success/league.js の参照、sim/test/、game-sw.js（refreshPwa）。engine/・保存形式は触らない
 - ブランチ: ai/claude-club-roster-unify
 - 目的: 高校・サクセス・Jリーグの3モードで、同じクラブ・同じ所属リーグの段・同じ表記にする（正本は proClubs.js = 2026/27 公式編成）
@@ -39,5 +39,27 @@
 - 旧名・旧表記の対応表は `data/clubNames.js`（依存なしの小さい表。`clubColors.js` と `proClubs.js` の両方から使うため、循環を避けて別ファイル）。
 - 名簿が一致する試験を追加。古いセーブの試験を追加。
 
-## 変えたファイル / 確認したこと / 未解決
-（作業後に追記）
+## 実装（決定）
+- 正本は `data/proClubs.js` の `PRO_DIVISIONS`。`destinations.js` の `J1/J2/J3` はそこから作る（高校の進路先・サクセスの `POOLS` が自動で一致）。
+- 旧表は `LEGACY_DIVISIONS`（固定）。表の無い古いJリーグのセーブは `divisionsOf` でこれを使う。
+- `data/clubNames.js`（新）: `CLUB_RENAMES`（大宮・レイラック）・`RETIRED_CLUBS`（いわて・YSCC・沼津）・`canonicalClub`。`clubKit` は旧表記・新表記のどちらでも色を引く。`proKit` は `clubKit` と同じ。
+- 色: 高知ユナイテッドSC・藤枝MYFC を追加（**未確認の仮色**。B39 の置き換え対象）。旧名キーは残す。
+- 保存形式・engine/・版は変えていない。サクセス VERSION 7・hsf-pro 版1・SCHEMA 23 のまま。
+- クラブ数: 各段20のまま（過不足なし）。埋める判断は不要だった。
+
+## 変えたファイル
+data/proClubs.js・destinations.js・clubColors.js・clubNames.js（新）／sim/test/clubRoster.js（新）・pro.js・successClubColors.js・run.js／game-sw.js（refreshPwa）／docs
+
+## 確認したこと
+- `node sim/test/clubRoster.js`: 5件通過（名簿一致・高校の進路先・対応表と旧表・古いサクセス・古いJリーグ）。
+- `node sim/test/run.js`（単独・全体）: exit 0（PASS 9 core groups。clubRoster 5件含む）。`node sim/test/successClubColors.js`: OK（旧名キーを残す形に試験を直した）。
+- `node sim/test/pro.js`: 23件OK。`npm run test:quick`: FAIL 0・exit 0。
+- `node sim/test/refreshPwa.js`: OK（ASSETS に clubNames.js を追加。397 件）。
+- ヘッドレス Chrome（Playwright・実 Chrome）: game/success/pro/index が開いて例外なし（game.html に 404 の資源が1件。今回の変更とは無関係と思われるが未特定）。ブラウザ内で サクセスの world・Jリーグの各部が正本と一致、関連モジュールの読み込みOK。クリックでの通し操作（卒業生開始・クラブ選択の画面）は **未実施**（画面は node の試験で状態を確認）。
+- 実機は未確認。
+
+## 未解決・SHO への相談
+- `COMMUNITY` に「FC大阪」が残っていて、Jリーグ J3 の FC大阪と同名（社会人の段と J3 の段で出る）。置き換え先の社会人クラブ名は決めていない。推奨: 社会人の一覧から外して別の実在クラブに差し替える（高校モードの進路先の表示だけ変わる）。
+- 高知ユナイテッドSC・藤枝MYFC の色は仮。公式の色が分かれば差し替え。
+- 高校モードの進路先は、同じ卒業生でもクラブ名が変わりうる（導出のため）。保存には影響なし。
+

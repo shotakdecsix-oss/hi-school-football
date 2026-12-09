@@ -41,7 +41,7 @@ function onResume(kind) {
 export function installViewportGuard() {
   if (installed || typeof document === 'undefined') return; installed = true;
   fixViewport();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { fixViewport(); onResume('visible'); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) onResume('visible'); });
   window.addEventListener('pageshow', () => onResume('pageshow'));
   window.addEventListener('focus', () => onResume('focus'));
   window.addEventListener('orientationchange', () => onResume('orientation'));

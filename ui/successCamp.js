@@ -42,6 +42,7 @@ export function Camp({ state, onFocus, onWeek }) {
       <header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name="camp"/></span><div>
         <span class="eyebrow">${state.season}季 シーズン前キャンプ ・ ${week + 1}/${CAMP_WEEKS}週目</span><h2>${state.club.name} キャンプ</h2>
       </div></header>
+      ${state.season === 1 && week === 0 && hero.origin?.club === state.club.name ? html`<p><b>${state.club.name}に入団</b></p>` : null}
       <p class="muted">開幕前の${CAMP_WEEKS}週。最後に「飛躍」の抽選があります（いまの見込み：${focus ? breakFeel(state) : '重点を選ぶと表示'}）。</p>
       <h3 class="sx-icon-title"><${SuccessIcon} name="target"/>重点</h3>
       <div class="sx-scenes sx-focus-scenes">${Object.entries(FOCUS).map(([id, [name]]) => html`<button key=${id} aria-pressed=${focus === id} disabled=${week > 0} onClick=${() => onFocus(id)}><${SuccessIcon} name=${id}/>${name}</button>`)}</div>

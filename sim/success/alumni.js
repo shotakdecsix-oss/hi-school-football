@@ -8,7 +8,8 @@ import { HERO_ID } from './player.js';
 import { SCENES } from './scenes.js';
 import { initialStyle } from './style.js';
 import { createOffers } from './offers.js';
-import { successState, heroTraining, heroCareer } from './state.js';
+import { POOLS } from './league.js';
+import { successState, heroTraining, heroCareer, joinClub } from './state.js';
 
 export const ORIGIN_FROM = { professionalFootball: 'high', universityFootball: 'univ', communityFootball: 'community' };
 export const TRAIT_CARRY = 2;
@@ -67,11 +68,16 @@ function heroOf(c) {
   };
   return { ...hero, ...heroTraining(), ...heroCareer(initialStyle(hero)) };
 }
-// 卒業生で始める（newSuccess の卒業生版）。戻り値は入団オファーを選ぶ状態。
+// 卒業生で始める（newSuccess の卒業生版）。高校モードでの進路先のクラブで自動的に入団し、オファーを選んだ後と同じ状態（キャンプの前）を返す。
+// 進路先がサクセスのリーグに無いときは、黙って別のクラブにせず、理由つきの例外にする。
 export function newSuccessFromAlumnus(seed, school, id) {
   const c = candidate(school, id);
   if (!c) throw new Error('プロ入りした卒業生ではありません');
   if (c.reason) throw new Error(c.reason);
-  const hero = heroOf(c);
-  return successState(seed, hero, createOffers(seed, hero, { record: { club: c.origin.club, level: c.origin.level } }));
+  const { club, level } = c.origin, hero = heroOf(c);
+  if (![1, 2, 3].includes(level) || !POOLS[level].includes(club)) throw new Error(`進路先のクラブ（${club || '不明'}）がサクセスのリーグにありません`);
+  const base = successState(seed, hero, createOffers(seed, hero, { record: { club, level } }));
+  const offer = base.offers.find((o) => o.club === club && o.level === level);
+  if (!offer) throw new Error('進路先のクラブのオファーを作れませんでした');
+  return joinClub(base, offer.id);
 }

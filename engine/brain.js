@@ -243,7 +243,6 @@ function assignAttack(m, k, dir, c, cpx, cpy, bfx, line) {
     }
     if (a < 0) break;
     act[a] = ACT.SUPPORT;
-    if (m.cues && (m.trt[a] & TRAIT_BIT.link_up) && c >= 0 && m.pa[a] !== ACT.SUPPORT) cueT(m, a, 'link_up', 0, 400); // つなぎ役: 間に顔を出す
     supportSpot(m, k, a, dir, cpx, cpy, line, bl0, bl1);
   }
   const lu = lureOf(m.tac[k], line); // 擬似カウンター: 相手を誘い込めた度合い（相手の最終ラインが高い）。強いほど、前線が自陣深くからでも裏へ走り出し、人数も増える

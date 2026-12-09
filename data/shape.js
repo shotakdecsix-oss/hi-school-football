@@ -133,8 +133,8 @@ export function shapeForm(shape) {
   return shape.map((p, s) => [p[0], p[1], cls[s]]);
 }
 
-// 6局面のゾーン表を位置から作る（tools/genzones.js の --eq --v21 と同じ方法: 従来の持ち場の式をボール -35/0/+35m で計算し、
-// ビルドアップの中盤を 27m までに・守備の最終ラインを局面ごとの高さ 47/36/16m にそろえて縦を 0.7 倍に詰め、近い1〜3升へ当てはめる）
+// 6局面のゾーン表を位置から作る（tools/genzones.js の --eq --v21 --rows 10 と render/zoneedit.js の cellsTo6 と同じ手順: 従来の持ち場の式をボール -35/0/+35m で計算し、
+// ビルドアップの中盤を 27m までに・守備の最終ラインを局面ごとの高さ 47/36/16m にそろえて縦を 0.7 倍に詰め、5×10 の近い1〜3升へ当てはめて 5×6 へ直す）
 function homes(form, att, sfx) {
   let sx = 0; for (let s = 1; s < 11; s++) sx += -HL + form[s][0] * 2 * HL;
   const cx0 = sx / 10, out = [];
@@ -157,10 +157,11 @@ function homes(form, att, sfx) {
   }
   return out;
 }
-const cellC = (r, l) => [(r + 0.5) * ZR, (l - 2) * ZL];
-function pick(pos) {
-  const r0 = clamp(Math.floor(pos.f / ZR), 0, NR - 1), l0 = clamp(Math.floor((pos.g + HW) / ZL), 0, 4);
-  const nb = []; for (let r = Math.max(0, r0 - 1); r <= r0 + 1; r++) for (let l = l0 - 1; l <= l0 + 1; l++) if (r >= 0 && r < NR && l >= 0 && l < 5) nb.push([r, l]);
+// 升の当てはめ（tools/genzones.js の pick）。nr 行（10 行のときは 0 行目＝GK の前を使わない）の升で、位置に近い1〜3升
+function pick(pos, nr) {
+  const zr = 2 * HL / nr, r00 = nr === 10 ? 1 : 0, cellC = (r, l) => [(r + 0.5) * zr, (l - 2) * ZL];
+  const r0 = clamp(Math.floor(pos.f / zr), r00, nr - 1), l0 = clamp(Math.floor((pos.g + HW) / ZL), 0, 4);
+  const nb = []; for (let r = Math.max(r00, r0 - 1); r <= r0 + 1; r++) for (let l = l0 - 1; l <= l0 + 1; l++) if (r >= 0 && r < nr && l >= 0 && l < 5) nb.push([r, l]);
   const adj = (a, b) => ab(a[0] - b[0]) + ab(a[1] - b[1]) === 1;
   const sets = nb.map((c) => [c]);
   for (const a of nb) for (const b of nb) if (adj(a, b) && (a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]))) sets.push([a, b]);
@@ -174,12 +175,44 @@ function pick(pos) {
     const df = af - pos.f, dg = ag - pos.g, sc = Math.sqrt(df * df + dg * dg) + 2.5 * (S.length - 1);
     if (sc < bs - 1e-9) { bs = sc; best = S; }
   }
-  return best.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([r, l]) => r + LANES[l]).join(' ');
+  return best.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 }
+// 5×10 の升 → 5×6 の升（render/zoneedit.js の cellsTo6 と同じ。v23 で元の4陣形の表を作った変換）
+const geom = (cells, rw) => {
+  let sf = 0, sg = 0, f0 = 1e9, f1 = -1e9, g0 = 1e9, g1 = -1e9;
+  for (const [r, l] of cells) { sf += (r + 0.5) * rw; sg += (l + 0.5) * ZL; f0 = Math.min(f0, r * rw); f1 = Math.max(f1, (r + 1) * rw); g0 = Math.min(g0, l * ZL); g1 = Math.max(g1, (l + 1) * ZL); }
+  return [sf / cells.length, sg / cells.length, f0, f1, g0, g1];
+};
+let CAND = null;
+function cand6() {
+  if (CAND) return CAND;
+  const all = [], out = [];
+  for (let r = 0; r < NR; r++) for (let l = 0; l < 5; l++) all.push([r, l]);
+  const adj = (a, b) => ab(a[0] - b[0]) + ab(a[1] - b[1]) === 1;
+  for (let i = 0; i < all.length; i++) {
+    out.push([all[i]]);
+    for (let j = i + 1; j < all.length; j++) {
+      if (adj(all[i], all[j])) out.push([all[i], all[j]]);
+      for (let k = j + 1; k < all.length; k++) { const a = all[i], b = all[j], c = all[k]; if ((adj(a, b) && (adj(b, c) || adj(a, c))) || (adj(a, c) && adj(b, c))) out.push([a, b, c]); }
+    }
+  }
+  return (CAND = out.map((c) => ({ c, v: geom(c, ZR) })));
+}
+function to6(cells) {
+  const o = geom(cells, 2 * HL / 10);
+  let best = null, bc = 1e9;
+  for (const { c, v } of cand6()) {
+    const d0 = v[0] - o[0], d1 = v[1] - o[1], cost = Math.sqrt(d0 * d0 + d1 * d1) + 0.12 * (ab(v[2] - o[2]) + ab(v[3] - o[3]) + ab(v[4] - o[4]) + ab(v[5] - o[5])) + 0.3 * c.length;
+    if (cost < bc - 1e-9) { bc = cost; best = c; }
+  }
+  return best;
+}
+const str = (cells) => cells.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([r, l]) => r + LANES[l]).join(' ');
+// 表を作る: 5×10 の升で当てはめてから 5×6 へ変換する（元の4陣形 4-4-2・4-3-3・4-2-3-1・3-5-2 の手書きの表と完全に一致する手順）
 export function genZones(form) {
-  const KF = [-35, 0, 35], out = { att: [], def: [] };
-  for (const q of [0, 1, 2]) out.att.push(homes(form, true, KF[q]).map(pick));
-  for (const q of [2, 1, 0]) out.def.push(homes(form, false, KF[q]).map(pick)); // 守備: 相手のビルドアップ（ボール敵陣）→ゴール前
+  const KF = [-35, 0, 35], out = { att: [], def: [] }, cell = (h) => str(to6(pick(h, 10)));
+  for (const q of [0, 1, 2]) out.att.push(homes(form, true, KF[q]).map(cell));
+  for (const q of [2, 1, 0]) out.def.push(homes(form, false, KF[q]).map(cell)); // 守備: 相手のビルドアップ（ボール敵陣）→ゴール前
   return out;
 }
 

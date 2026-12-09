@@ -8,9 +8,9 @@ export const SHAPESET = {
   'sweeper': [[0.03, 0], [0.09, 0], [0.19, -0.35], [0.19, 0.35], [0.3, -0.85], [0.3, 0.85], [0.42, -0.32], [0.4, 0], [0.44, 0.32], [0.72, -0.2], [0.72, 0.2]], // スイーパー風（深い位置に1人＋3バック＋WB）
 };
 // 環境変数 SHAPE の値 → 入力 teams[k] に足す。'auto:<陣形>' = その陣形の位置で、表は手書きでなく自動（生成）の表。それ以外は SHAPESET の名前
-export async function applyShape(team, spec, R = new URL('../', import.meta.url).href) {
+import * as S from '../data/shape.js';
+export function applyShape(team, spec) {
   if (!spec) return team;
-  const S = await import(R + 'data/shape.js');
   if (spec.startsWith('auto:')) { const f = spec.slice(5); team.formation = f; team.shape = S.formationShape(f); team.zones = S.genZones(S.shapeForm(team.shape)); return team; }
   if (!SHAPESET[spec]) throw new Error('SHAPE が不明: ' + spec);
   team.shape = SHAPESET[spec].map((p) => p.slice()); return team;

@@ -1461,7 +1461,8 @@ await test('shape: ベースポジションの入力。既存の陣形と同じ�
     assert.deepEqual(SH.shapeClasses(sh), FORMATIONS[f].map((r) => r[2]), f + ' のクラスは陣形の標準と同じ');
     assert.equal(SH.nearestFormation(sh).name, f, f + ' の近い陣形は自分');
     assert.equal(SH.shapeZones(sh), ZONES[f], f + ' は手書きの表');
-    buildZones(f, SH.genZones(FORMATIONS[f])); // 自動の表も正しい書式
+    const gz = SH.genZones(FORMATIONS[f]); buildZones(f, gz); // 自動の表も正しい書式
+    if (['4-4-2', '4-3-3', '4-2-3-1', '3-5-2'].includes(f)) assert.deepEqual(gz, ZONES[f], f + ' の自動の表は手書きの表（v21/v23 の手順）と同じ');
     const a = sampleInput(5, { home: f, away: '4-2-3-1' }), b = structuredClone(a);
     b.teams[0].shape = sh; b.teams[1].shape = SH.formationShape('4-2-3-1');
     const A = createMatch(a), B = createMatch(b); run(A, 1200); run(B, 1200);

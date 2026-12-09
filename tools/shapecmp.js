@@ -1,6 +1,6 @@
 // 自由なフォーメーション（段1）の測定。  node tools/shapecmp.js N A B [seed0=100000]
 //   A・B は 'hand:<陣形>'（名前で渡す＝手書きの表）・'auto:<陣形>'（同じ位置・自動の表）・tools/shapeset.js の名前（その配置。formation は 4-4-2）。
-//   全能力 10（calib.js と同じ）・league・種ごとに A と B の先攻/後攻（チーム0/1）を入れ替える。A から見た勝ち点率・得点・シュート・80分換算の合計得点・例外の数を出す。
+//   全能力 10（calib.js と同じ。FLAT=0 で sampleInput の能力のまま）・league・種ごとに A と B の先攻/後攻（チーム0/1）を入れ替える。A から見た勝ち点率・得点・シュート・80分換算の合計得点・例外の数を出す。
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 if (isMainThread) {
   const N = +process.argv[2], A = process.argv[3], B = process.argv[4], s0 = +(process.argv[5] || 100000);
@@ -30,8 +30,8 @@ if (isMainThread) {
     try {
       const sw = seed & 1, X = sw ? B : A, Y = sw ? A : B;
       const inp = sampleInput(seed, { home: form(X), away: form(Y), rules: { ...RULES.league } });
-      for (const t of inp.teams) for (const p of [...t.players, ...t.bench]) p.ab = Array.from({ length: 32 }, () => 10);
-      await applyShape(inp.teams[0], spec(X)); await applyShape(inp.teams[1], spec(Y));
+      if (process.env.FLAT !== '0') for (const t of inp.teams) for (const p of [...t.players, ...t.bench]) p.ab = Array.from({ length: 32 }, () => 10);
+      applyShape(inp.teams[0], spec(X)); applyShape(inp.teams[1], spec(Y));
       const m = createMatch(inp); run(m);
       const g = [0, 0]; for (const e of m.log) if (e[1] === EV.GOAL) g[e[2]]++;
       const s = [m.N[I.SHOTS], m.N[I.SHOTS + 1]];

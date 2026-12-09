@@ -35,3 +35,16 @@
 .pro-off-row { display: flex; gap: 8px; align-items: center; min-width: 0; padding: 3px 0; border-bottom: 1px solid var(--border-subtle); }
 .pro-off-row > span:first-of-type { flex: 1; min-width: 0; } .pro-off-row small { color: var(--text-muted); }
 .sx .pro-keep { min-width: 4.5em; } .sx .pro-keep[aria-pressed="true"] { background: #8a2f2f; color: #fff; }
+/* 経営（B109 P3） */
+.pro-front { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: var(--font-small); }
+.pro .line-icon { width: 1.1em; height: 1.1em; vertical-align: -.2em; }
+.pro-money { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-small); }
+.pro-money > i { width: 90px; height: 10px; background: #fff2; border-radius: 5px; overflow: hidden; }
+.pro-money > i > i { display: block; height: 100%; background: #4fc3f7; }
+.pro-money.over > i > i { background: #e0524f; } .pro-money.over b { color: #ff9d9a; }
+.pro-bar { display: grid; grid-template-columns: 3em minmax(0, 1fr) 5em; gap: 6px; align-items: center; font-size: var(--font-small); }
+.pro-bar > i { height: 10px; background: #fff2; border-radius: 5px; overflow: hidden; } .pro-bar > i > i { display: block; height: 100%; background: #1d7a46; }
+.pro-bar.out > i > i { background: #8a2f2f; } .pro-bar b { text-align: right; }
+.pro-nextbudget b { font-size: 1.25rem; }
+.pro-yen { min-width: 4.5em; text-align: right; }
+.sx .sx-alumnus:disabled { opacity: .45; }

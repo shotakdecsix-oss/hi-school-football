@@ -9,6 +9,7 @@ import { schoolKit, validKit } from '../../data/kits.js';
 import { PRO_TABLE, divisionsOf, proKit } from '../../data/proClubs.js';
 import { FORMAT, VERSION, START_LEVEL, ROUNDS, BENCH_MAX, CLUB_NAME_MAX } from './consts.js';
 import { buildRoster, schoolNameOf, schoolYear } from './roster.js';
+import { startMoney } from './finance.js';
 
 export { standings };
 // 部（level）のクラブ表。level 1=J3 が PRO_DIVISIONS の最後。自作クラブは J3 の表の最後の1クラブと入れ替わる
@@ -37,7 +38,7 @@ export function newPro(seed, { school = null, ids = [], clubName, pick = null })
   const schoolColors = school?.schools[school.ownSchool]?.kit;
   const kit = pick ? proKit(pick) ?? schoolKit(null, pick) : validKit(schoolColors) ? schoolColors : schoolKit(null, name);
   if (!pick) clubs[clubs.length - 1] = { name, strength: clubs.at(-1).strength, style: 'std' };
-  return {
+  return startMoney({
     format: FORMAT, version: VERSION, seed, table: PRO_TABLE, // table は版1の任意項目（クラブ表の版）
     start: school ? { school: schoolNameOf(school), year: schoolYear(school), seed: school.meta.seed } : null,
     // picked は版1の任意項目（実在クラブを選んだときだけ true。無いセーブは自作クラブ）
@@ -46,7 +47,7 @@ export function newPro(seed, { school = null, ids = [], clubName, pick = null })
     season: 1, round: 0, phase: 'season',
     league: { level, clubs, schedule: createSchedule(seed, level), results: [] },
     matches: [],
-  };
+  });
 }
 // 先発11人・控え・戦術の入れ替え
 export function setSetup(state, setup) {

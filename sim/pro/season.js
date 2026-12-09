@@ -10,6 +10,8 @@ import { randomInt } from '../rng.js';
 import { QUOTA, SQUAD_SIZE, CONTRACT_YEARS, PP } from './consts.js';
 import { tableOf, worldOf, autoSetup } from './state.js';
 import { signPlayer, takenKeys } from './roster.js';
+import { settle, salaryOf, salaryFor, targetFor, RAISE } from './finance.js';
+import { marketOf } from './market.js';
 
 // 契約の最後の季。記録の無い選手（開始時の名簿）は 1〜3 季目で決まる
 export const contractUntil = (state, p) => p.contract?.until ?? randomInt(state.seed, PP.contract, p.id, 0, 1, 3);
@@ -50,7 +52,15 @@ export function yearPreview(state) {
     (randomInt(state.seed, PP.retire, `${state.season}:${p.id}`, 0, 0, 99) < retireChance(age, overall(p), level) ? retired : players).push(p);
   }
   const expired = players.filter((p) => contractUntil(state, p) <= state.season).map((p) => p.id);
-  return { summary: summaryOf(state, level), champions, world, moves, level, players, retired, expired };
+  // 年俸: 残る契約はそのまま。満了の選手は更新後の額（式の1割増し。降格しなければ今より下がらない）
+  const before = new Map(state.players.map((p) => [p.id, salaryOf(state, p)]));
+  for (const p of players) {
+    const old = before.get(p.id);
+    p.salary = !expired.includes(p.id) ? old
+      : Math.round(Math.max(salaryFor(overall(p), ageOn(p.born, 0), level) * RAISE, level < state.club.level ? 0 : old * 1.05) / 10) * 10;
+  }
+  const summary = summaryOf(state, level), finance = settle(state, summary.rank, level);
+  return { summary: { ...summary, target: finance.target, income: finance.income.total }, finance, champions, world, moves, level, players, retired, expired };
 }
 // 足りない位置から順に、架空の新人（18〜22歳）
 function rookies(state, players, count, strength) {
@@ -67,27 +77,48 @@ function rookies(state, players, count, strength) {
   }
   return out;
 }
-// release: 放出する満了の選手の id。sign: [{ school, id }] 獲得する卒業生（school は読むだけ）
-export function startNextSeason(state, { release = [], sign = [] } = {}) {
-  const preview = yearPreview(state), season = state.season + 1;
+// オフの選択から翌季の名簿と支出を組み立てる（画面の残り予算と確定で同じ式を使う）。
+// release: 放出する満了の選手の id。sign: [{ school, id }] 卒業生（school は読むだけ）。buy: 市場の選手の id
+export function planSquad(state, preview, { release = [], sign = [], buy = [] } = {}, market = buy.length ? marketOf(state, preview) : []) {
+  const season = state.season + 1;
   const gone = new Set(release);
   if (gone.size !== release.length || release.some((id) => !preview.expired.includes(id))) throw new Error('放出できるのは契約が満了した選手だけです');
-  const players = preview.players.filter((p) => !gone.has(p.id));
+  const players = preview.players.filter((p) => !gone.has(p.id)).map((p) => ({ ...p, play: { ...p.play } }));
   for (const p of players) p.contract = { until: preview.expired.includes(p.id) ? state.season + CONTRACT_YEARS : contractUntil(state, p) };
   const open = SQUAD_SIZE - players.length;
-  if (sign.length > open) throw new Error(`獲得できるのはあと${open}人です`);
+  if (sign.length + buy.length > open) throw new Error(`獲得できるのはあと${open}人です`);
   const signed = takenKeys(state), ids = new Set(state.players.map((p) => p.id));
+  const join = (p) => { p.contract = { until: season + CONTRACT_YEARS - 1 }; players.push(p); };
   for (const { school, id } of sign) {
     const p = signPlayer(school, id, season, ids);
     const key = `${school.meta.seed}:${id}`;
     if (signed.has(key)) throw new Error('その卒業生はすでに獲得したことがあります');
     signed.add(key); ids.add(p.id);
-    p.contract = { until: season + CONTRACT_YEARS - 1 };
-    players.push(p);
+    p.salary = salaryFor(overall(p), ageOn(p.born, 0), preview.level);
+    join(p);
+  }
+  if (new Set(buy).size !== buy.length) throw new Error('市場の選手の指定が不正です');
+  let fees = 0;
+  for (const id of buy) {
+    const offer = market.find((o) => o.player.id === id);
+    if (!offer) throw new Error('市場にいない選手です');
+    fees += offer.fee;
+    join({ ...offer.player, play: { ...offer.player.play }, salary: offer.salary });
   }
   const strength = preview.world[preview.level].find((c) => c.name === state.club.name).strength;
-  for (const p of rookies(state, players, SQUAD_SIZE - players.length, strength)) { p.contract = { until: season + CONTRACT_YEARS - 1 }; players.push(p); }
+  const fresh = rookies(state, players, SQUAD_SIZE - players.length, strength);
+  for (const p of fresh) { p.salary = salaryFor(overall(p), ageOn(p.born, 0), preview.level); join(p); }
+  const salaries = players.reduce((n, p) => n + p.salary, 0), budget = preview.finance.budget;
+  return { players, signed, open, rookies: fresh.length, salaries, fees, budget, left: budget - salaries - fees };
+}
+export function startNextSeason(state, choice = {}) {
+  const preview = yearPreview(state), season = state.season + 1;
+  const { release = [], sign = [], buy = [] } = choice;
+  const plan = planSquad(state, preview, choice), { players, signed } = plan;
+  // 赤字の扱い（SHO 2026-12-09）: 予算を超える獲得はできない。更新で超えた分は翌季の予算から引く
+  if ((sign.length || buy.length) && plan.left < 0) throw new Error('予算が足りないので獲得できません');
   if (players.filter((p) => p.play.mainPosition === 'GK').length < 2) throw new Error('GKが2人必要です。放出か獲得を見直してください');
+  const gone = new Set(release);
   // 背番号: 残る選手はそのまま、新しい選手は空いた小さい番号
   const kept = new Set(preview.players.filter((p) => !gone.has(p.id)).map((p) => p.id));
   const numbers = new Set(players.filter((p) => kept.has(p.id)).map((p) => p.play.no));
@@ -102,6 +133,8 @@ export function startNextSeason(state, { release = [], sign = [] } = {}) {
   Object.assign(next, {
     players, season, round: 0, phase: 'season', matches: [], world: preview.world, signed: [...signed],
     history: [...(state.history ?? []), preview.summary],
+    money: { budget: plan.budget, pop: preview.finance.pop, fees: plan.fees, misses: preview.finance.misses,
+      target: targetFor(preview.world[level], state.club.name, players) },
     setup: autoSetup(players, state.setup.formation, state.setup.tactics),
     league: { level, clubs: structuredClone(preview.world[level]), schedule: createSchedule(state.seed, level, 20, season), results: [] },
   });

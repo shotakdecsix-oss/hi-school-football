@@ -202,8 +202,8 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   return html`<section class=${compactPitch?'lineup-workspace compact-lineup':'lineup-workspace'}>
     <div class="lineup-toolbar">
       <label>陣形 <select aria-label="フォメ" value=${formation} disabled=${busy} onChange=${e=>onChange({...setup,formation:e.currentTarget.value,zones:undefined,zones10:undefined,roles:undefined})}>${Object.keys(FORMATIONS).map(f=>html`<option>${f}</option>`)}</select></label>
-      <button disabled=${busy} onClick=${()=>recommend(matchDay?'win':'base')}>${matchDay?'勝ちに行く':'能力・適性で選出'}</button>
-      ${matchDay?html`<button disabled=${busy} onClick=${()=>recommend('experience')}>調整・経験を優先</button>`:null}
+      <button disabled=${busy} onClick=${()=>recommend(matchDay?'win':'base')}>${matchDay?'勝利優先':'能力・適性で選出'}</button>
+      ${matchDay?html`<button disabled=${busy} onClick=${()=>recommend('experience')}>調整・経験</button>`:null}
       <button disabled=${busy||!selection.some(Boolean)} onClick=${()=>{setUndoSel(selection.slice());onChange({...setup,selection:Array(18).fill(null)});}}>全枠を空にする</button>
       ${undoSel&&!selection.some(Boolean)?html`<button disabled=${busy} onClick=${()=>{onChange({...setup,selection:undoSel});setUndoSel(null);}}>元に戻す</button>`:null}
       ${bench?html`<small>${summary}</small>`:null}

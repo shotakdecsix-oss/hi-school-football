@@ -528,6 +528,7 @@ button,select {font-size:var(--font-caption);}
 @media (max-width:750px) {
   .lineup-toolbar select {width:64px;}
   .lineup-toolbar button {padding-inline:5px;}
+  .match-preparation .lineup-toolbar button {padding-inline:4px;}
   .lineup-toolbar .formation-familiarity {padding-inline:5px;}
 }
 
@@ -751,6 +752,9 @@ button,select {font-size:var(--font-caption);}
 }
 
 .match-preparation .screen-tabs .soft-tabs button { padding-inline: 7px; gap: 4px; }
+@media (max-width:750px) {
+  .match-preparation .screen-tabs .soft-tabs button {padding-inline:5px;}
+}
 .match-preparation .soft-tabs .line-icon { width: 14px; height: 14px; }
 .match-preparation .opponent-preview.soft-card { min-height: 0; align-items: start; }
 .match-preparation .opponent-preview .eyebrow { color: var(--soft-mint); }

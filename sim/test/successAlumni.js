@@ -84,6 +84,23 @@ for (const id of [retired, univOld, keeper, amateur, 'p404']) assert.throws(() =
 assert.equal(JSON.stringify(school), frozen, '高校の状態は変わらない');
 assert.deepEqual(checkState(school), []);
 
+// 2b. 進路先のクラブで自動的に入団済み（オファー画面なし）。開始は grad・pro・current のどれでも同じ
+for (const id of [high, univ, highNoAb]) {
+  const s = assertSuccess(newSuccessFromAlumnus(7, school, id)), o = s.hero.origin;
+  assert.equal(s.phase, 'camp'); assert.deepEqual(checkSuccess(s), []);
+  assert.deepEqual([s.club.name, s.club.level, s.league.level, s.hero.contract !== null], [o.club, by[id].level, by[id].level, true], id);
+  assert.ok(s.league.clubs.some((c) => c.name === o.club) && s.manager.style && s.hero.eval > 0);
+  assert.deepEqual([o.start, by[id].start], [picks[id][0], picks[id][0]]);
+}
+assert.deepEqual(new Set([high, univ, highNoAb].map((id) => newSuccessFromAlumnus(7, school, id).hero.origin.start)), new Set(['grad', 'pro', 'current']));
+// 進路先がリーグに無いとき（段階が範囲外）は、別のクラブにせず理由つきで止める
+{
+  const bad = structuredClone(school); bad.archive.alumni[high].log[0][1] = 4;
+  assert.throws(() => newSuccessFromAlumnus(7, bad, high), /リーグにありません/);
+  const odd = structuredClone(school); odd.archive.alumni[high].log[0][1] = 0;
+  assert.throws(() => newSuccessFromAlumnus(7, odd, high));
+}
+
 // 3. オファー: 件数は変わらず、記録の入団先は同じ段階の1件（無ければ一番下）と差し替わる
 {
   const hero = newSuccessFromAlumnus(7, school, high).hero;
@@ -123,8 +140,9 @@ function quick(s) {
 }
 for (const id of [high, univ]) {
   const first = newSuccessFromAlumnus(11, school, id), origin = structuredClone(first.hero.origin), age = picks[id][1];
-  const offer = first.offers.find((o) => o.club === origin.club);
-  let s = assertSuccess(throughCamp(assertSuccess(joinClub(first, offer.id))));
+  assert.equal(first.phase, 'camp');
+  assert.throws(() => joinClub(first, first.offers[0].id), /すでに決まっています/);
+  let s = assertSuccess(throughCamp(assertSuccess(first)));
   assert.equal(s.club.name, origin.club);
   s = assertSuccess(quick(s));
   if (id !== univ) continue;

@@ -145,7 +145,7 @@ function App() {
     const s = newSuccess(seed, options);
     confirmNew(() => { seasonLevels.current = []; setScreen('offers'); commit(s); });
   });
-  const startAlumnus = guard((s) => confirmNew(() => { seasonLevels.current = []; setNtRes([]); setTalkOut(null); setScreen('offers'); commit(s); }));
+  const startAlumnus = guard((s) => confirmNew(() => { seasonLevels.current = []; setNtRes([]); setTalkOut(null); setScreen(home(s)); commit(s); }));
   const join = guard((id) => { const s = joinClub(state, id); setScreen('camp'); commit(s); });
   // 年度更新（シーズン総括のあと）→ オフ（または引退）。オフを読み終えたら開幕、解雇なら入団オファー
   const year = guard(() => { const s = advanceYear(current.current); seasonLevels.current = []; setScreen(home(s)); commit(s); });

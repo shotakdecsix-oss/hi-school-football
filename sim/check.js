@@ -171,7 +171,7 @@ export function checkState(s) {
     if (s.club.lineup.benchPos !== undefined && !(Array.isArray(s.club.lineup.benchPos) && s.club.lineup.benchPos.length === 7 && s.club.lineup.benchPos.every(v => v === null || typeof v === 'string'))) errors.push('控えのポジションが不正です');
     if (s.club.lineup.tactic !== null) {
       const tactic = s.club.tactics.find(t => t?.id === s.club.lineup.tactic);
-      try { validateSetup(s, { formation: tactic?.shape?.def, zones:tactic?.zones, zones10:tactic?.zones10, setp:tactic?.setp, instr:tactic?.instr, selection: [...Object.values(s.club.lineup.starters), ...s.club.lineup.subs] }); }
+      try { validateSetup(s, { formation: tactic?.shape?.def, ...(tactic?.shape?.pos!==undefined?{shape:tactic.shape.pos}:{}), zones:tactic?.zones, zones10:tactic?.zones10, setp:tactic?.setp, instr:tactic?.instr, selection: [...Object.values(s.club.lineup.starters), ...s.club.lineup.subs] }); }
       catch { errors.push('基本スタメンが不正です'); }
     }
   }

@@ -14,7 +14,7 @@ import {FMGR_MONTHLY,fmgrMonthly,financeMonth,FINANCE} from '../finance.js';
 import {dayFromDate} from '../clock.js';
 import {readReports} from './reportHelpers.js';
 
-assert.equal(SCHEMA_VERSION,23);
+assert.equal(SCHEMA_VERSION,24);
 assert.equal(FMGR_MAX,3);
 assert.equal(FMGR_MONTHLY,5);
 const withN=(s,n)=>{const x=structuredClone(s);x.club.fmgr=n?{day:s.clock.day,n}:null;return x;};
@@ -23,7 +23,7 @@ const grow=(s,k)=>{for(let i=0;i<k;i++)s=welcomeFemaleManager(s);return s;};
 // 1. 版22の保存 → 23。fmgr {day} は n=1、null は null。評価の見込みは作り直さない。
 {
   let base=newGame(31);for(let i=0;i<10;i++)base=advanceDay(readReports(base)).state; // 評価の見込み（ratingModel）ができた状態
-  assert.equal(base.club.training.ratingModel,23);
+  assert.equal(base.club.training.ratingModel,SCHEMA_VERSION);
   for(const n of [0,1]){
     const s=withN(base,n),d=pack(s),before=JSON.stringify(d);
     d.schemaVersion=d.meta.schemaVersion=22;
@@ -31,9 +31,9 @@ const grow=(s,k)=>{for(let i=0;i<k;i++)s=welcomeFemaleManager(s);return s;};
     d.world.club.training.ratingModel=22;
     const raw=JSON.stringify(d),m=unpack(JSON.parse(raw));
     assert.equal(JSON.stringify(d),raw,'移行で入力を書き換えない');
-    assert.equal(m.meta.schemaVersion,23);
+    assert.equal(m.meta.schemaVersion,SCHEMA_VERSION);
     assert.deepEqual(m.club.fmgr,n?{day:s.clock.day,n:1}:null);
-    assert.equal(m.club.training.ratingModel,23);
+    assert.equal(m.club.training.ratingModel,SCHEMA_VERSION);
     assert.deepEqual(m,s,'版22から移行した状態は、同じ内容の版23の状態と一致');
     assert.deepEqual(checkState(m),[]);
     assert.notEqual(before,undefined);
@@ -162,7 +162,7 @@ const grow=(s,k)=>{for(let i=0;i<k;i++)s=welcomeFemaleManager(s);return s;};
     const s=withN(newGame(39),n);
     assert.deepEqual(deserialize(serialize(s)),s);
     assert.deepEqual(unpack(pack(s)),s);
-    assert.equal(pack(s).schemaVersion,23);
+    assert.equal(pack(s).schemaVersion,SCHEMA_VERSION);
     assert.deepEqual(unpack(JSON.parse(JSON.stringify(pack(s)))).club.fmgr,n?{day:s.clock.day,n}:null);
   }
   const g=grow(newGame(40),2);assert.deepEqual(deserialize(serialize(g)),g);

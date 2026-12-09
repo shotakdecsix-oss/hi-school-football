@@ -1,0 +1,78 @@
+// 自由なフォーメーション 段2（保存・試合の入力）: 自校の配置 shape を戦術プリセットの shape.pos に保存（SCHEMA 24）。
+// 状態を直接作る。特定のシードの出来事に頼らない。
+import assert from 'node:assert/strict';
+import {newGame,SCHEMA_VERSION} from '../state.js';
+import {pack,unpack,serialize,deserialize} from '../save.js';
+import {checkState} from '../check.js';
+import {baseSetup,saveBaseSetup,prepareFriendly,completeFriendly,validateSetup,validMatchInput,slotPositions,slotAptitude,currentRoles,automaticLineup,matchRecord,replayInput} from '../friendly.js';
+import {MatchSession} from '../matchSession.js';
+import {formationShape,nearestFormation,shapeName} from '../../data/shape.js';
+
+assert.equal(SCHEMA_VERSION,24);
+const state=newGame(4242),setup0=baseSetup(state);
+
+// 1. 位置名は近い陣形のスロットの対応で引く。既存の陣形の位置そのままなら従来と同じ。並べ替えても同じ人には同じ位置名
+assert.deepEqual(slotPositions('3-5-2',formationShape('3-5-2')),slotPositions('3-5-2'));
+const perm=[0,10,9,8,7,6,5,4,3,2,1],f352=formationShape('3-5-2'),shuffled=perm.map(i=>f352[i]);
+assert.equal(nearestFormation(shuffled).name,'3-5-2');
+assert.deepEqual(slotPositions('3-5-2',shuffled),perm.map(i=>slotPositions('3-5-2')[i]));
+
+// 2. 自由な配置（4-4-2 の右SBを中央の前へ＝3-4-1-2）を保存→読み込みで戻る。陣形の名前は近い陣形、役割・陣形用の表は持たない
+const shape=formationShape('4-4-2');shape[4]=[.62,0];
+assert.equal(shapeName(shape),'3-4-1-2');
+const near=nearestFormation(shape).name;
+const setup={...setup0,formation:near,shape,roles:undefined,zones:undefined};
+const saved=saveBaseSetup(state,setup);
+assert.deepEqual(saved.club.tactics[0].shape,{atk:near,def:near,pos:shape});
+assert.deepEqual(saved.club.tactics[0].roles,{});
+assert.deepEqual(checkState(saved),[]);
+const restored=deserialize(serialize(saved));
+assert.deepEqual(restored,saved,'保存→読み込みで同じ');
+assert.deepEqual(baseSetup(restored).shape,shape);
+assert.equal(baseSetup(restored).formation,near);
+assert.equal(baseSetup(restored).roles,undefined);
+
+// 3. 古いセーブ（版23）は shape なし＝従来どおり。移行で書き換えるものは無い
+{
+  const d=pack(state);d.schemaVersion=d.meta.schemaVersion=23;
+  if(d.world.club.training.ratingModel===24)d.world.club.training.ratingModel=23;
+  const m=unpack(JSON.parse(JSON.stringify(d)));
+  assert.equal(m.meta.schemaVersion,24);
+  assert.deepEqual(m,state,'版23から移行した状態は、同じ内容の版24の状態と一致');
+  assert.equal(baseSetup(m).shape,undefined);
+  assert.equal(m.club.tactics.every(t=>t.shape.pos===undefined),true);
+}
+
+// 4. roles と shape は同時に入らない。配置と陣形の名前が合わないもの・不正な配置は拒む
+assert.throws(()=>validateSetup(state,{...setup,roles:{1:'WB'}}),/役割/);
+assert.throws(()=>validateSetup(state,{...setup,formation:near==='4-4-2'?'4-3-3':'4-4-2'}),/合いません/);
+const bad=structuredClone(shape);bad[0]=[.1,0];
+assert.throws(()=>validateSetup(state,{...setup,shape:bad}),/配置が不正/);
+// 保存済みの配置が壊れていたら捨てて陣形の名前で読む（画面が開けなくならない）
+{const broken=structuredClone(saved);broken.club.tactics[0].shape.pos=bad;assert.equal(baseSetup(broken).shape,undefined);}
+
+// 5. 試合の入力: teams[0].shape に配置、formation は近い陣形の名前、roles・zones・zones10 は入れない
+const session=prepareFriendly(restored,baseSetup(restored)),home=session.input.teams[0];
+assert.deepEqual(home.shape,shape);assert.equal(home.formation,near);
+assert.equal(home.roles,undefined);assert.equal(home.zones,undefined);assert.equal(home.zones10,undefined);
+assert.equal(session.input.teams[1].shape,undefined,'相手は従来の陣形のまま');
+assert.ok(validMatchInput(session.input));
+assert.deepEqual(currentRoles(session.input,0),{},'自由な配置のチームは役割を持たない');
+assert.ok(!validMatchInput({...session.input,teams:[{...home,roles:{1:'WB'}},session.input.teams[1]]}),'roles と shape の同時入力は不正');
+assert.ok(!validMatchInput({...session.input,changes:[{t:10,k:0,type:'zones',roles:{1:'WB'}}]}),'試合中の役割の変更も不正');
+// 適性は枠の位置名で引く（右SBの枠は近い陣形の対応先の位置）
+const pos=slotPositions(near,shape),p=restored.persons[setup.selection[4]];
+assert.equal(slotAptitude(near,4,undefined,p,shape),p.play.pos[pos[4]]||0);
+assert.equal(automaticLineup(restored,near,()=>true,'base',undefined,shape).length,18);
+
+// 6. shape ありの練習試合が最後まで進み、記録から同じ結果を再生できる
+const game=new MatchSession(session.input);game.advance(Infinity);
+const result=game.result();assert.ok(result.finished);
+const record={own:matchRecord({...result,check:result.check})};
+assert.ok(validMatchInput(replayInput(record)));
+const replay=new MatchSession(replayInput(record));replay.advance(Infinity);
+assert.equal(replay.result().check,result.check,'自由な配置の試合を通し再生');
+const done=completeFriendly(restored,session,result);
+assert.deepEqual(checkState(done),[]);
+assert.deepEqual(baseSetup(done).shape,shape,'試合のあとも配置は残る');
+console.log('OK 自由なフォーメーション 段2（保存 SCHEMA 24・古いセーブ・試合の入力・通し）');

@@ -1,6 +1,6 @@
 # 作業メモ: 2026-12-10 Claude-data クラブ名簿の一本化
 
-- 状態: マージ待ち（試験通過後に完了）
+- 状態: 完了（PR #456）
 - 担当範囲: data/destinations.js・data/proClubs.js・data/clubColors.js・（新）data/clubNames.js、sim/careers.js・sim/success/league.js の参照、sim/test/、game-sw.js（refreshPwa）。engine/・保存形式は触らない
 - ブランチ: ai/claude-club-roster-unify
 - 目的: 高校・サクセス・Jリーグの3モードで、同じクラブ・同じ所属リーグの段・同じ表記にする（正本は proClubs.js = 2026/27 公式編成）

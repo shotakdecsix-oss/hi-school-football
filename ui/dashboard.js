@@ -1,4 +1,4 @@
-import {goalPromptNeeded,newlyAchieved} from '../sim/yearGoals.js';
+import {goalPromptNeeded,newlyAchieved,judgeTarget,judgeExtra} from '../sim/yearGoals.js';
 import {PlayerLabel} from './playerLabel.js';
 import {html,useState,useEffect,useRef} from './vendor/preact-htm.js';
 import {dateLabel,calendar} from '../sim/clock.js';
@@ -64,6 +64,27 @@ function ScrollBody({children,dep}) {
   return html`<div class="home-scroll-wrap"><div class="screen-body" ref=${ref} onScroll=${check} onClickCapture=${()=>setTimeout(check,60)}>${children}</div>
     ${more?html`<button type="button" class="home-more" onClick=${()=>ref.current.scrollBy({top:ref.current.clientHeight*.8,behavior:'smooth'})}>▼ 続き</button>`:null}</div>`;
 }
+// 「今日やること」: 戦術の保存・目標の促しを先頭の1行に集める（ボタンは44px、絵＋短い語）
+function TodayRow({todo,onNavigate}) {
+  return html`<section class="home-today" aria-label="今日やること"><span class="home-eyebrow"><${LineIcon} name="next"/>今日やること</span>
+    <div class="home-todo">${todo.length?todo.map(t=>html`<button class="home-chip" onClick=${()=>onNavigate(t.to)}><${LineIcon} name=${t.icon}/>${t.word}</button>`):html`<span class="home-chip done" role="status"><i aria-hidden="true">✓</i>急ぎはなし</span>`}</div>
+    <${Q} title="今日やること"><p>新年度の戦術とスタメンの保存、今年度の目標（任意）、追加の目標の達成を、ここにまとめます。</p><p>押すと、それぞれの画面に移ります。</p><//></section>`;
+}
+// 「次の目標」: 今年度の目標を印と短い語で。詳しい判定は「？」へ（sim/yearGoals.js は読むだけ）
+const GOAL_MARK={achieved:['✓','達成'],onTrack:['▲','順調'],pending:['●','これから'],missed:['×','届かず'],void:['－','対象外']};
+const targetWord=(state,t)=>`${shortComp(state.comps[t.comp])} ${t.kind==='rank'?`${t.value}位`:t.kind==='reach'?`ベスト${t.value}`:`${t.value}勝`}`;
+function GoalCard({state,onNavigate}) {
+  const g=state.club.coach?.goal,season=calendar(state.clock.day).season,has=g&&g.year===season&&g.targets?.length;
+  if(!has)return html`<section class="home-card home-goal" aria-label="次の目標"><header><span class="home-eyebrow"><${LineIcon} name="target"/>次の目標</span></header>
+    <p class="home-none">未設定（任意）</p><${Q} title="目標"><p>今年度の目標は4〜6月に部の画面で決められます。決めなくても進められます。</p><//></section>`;
+  const rows=g.targets.map(t=>({t,r:judgeTarget(state,t)})).sort((a,b)=>(a.r.status==='achieved')-(b.r.status==='achieved')).slice(0,2);
+  const ex=(g.extras||[]).map(x=>judgeExtra(state,x).status),exDone=ex.filter(x=>x==='achieved').length;
+  return html`<section class="home-card home-goal" aria-label="次の目標"><header><span class="home-eyebrow"><${LineIcon} name="target"/>次の目標</span></header>
+    <ul class="home-goals">${rows.map(({t,r})=>html`<li class=${`goal-${r.status}`} aria-label=${`${targetWord(state,t)} ${(GOAL_MARK[r.status]||GOAL_MARK.pending)[1]}`}><i aria-hidden="true">${(GOAL_MARK[r.status]||GOAL_MARK.pending)[0]}</i><span class="home-word">${targetWord(state,t)}</span></li>`)}</ul>
+    ${ex.length?html`<p class="home-extra" aria-label=${`追加の目標 ${exDone}／${ex.length}`}><${LineIcon} name="player"/>追加 ${exDone}/${ex.length}</p>`:null}
+    <${Q} title="目標"><p>${g.year}年度・${g.label}の目標です。✓達成 ▲順調 ●これから ×届かず。</p>${g.targets.map(t=>html`<p>${judgeTarget(state,t).text}</p>`)}<p>詳しくは 部 → 目標。</p><//>
+    <button class="home-link" onClick=${()=>onNavigate('部')}>部で見る</button></section>`;
+}
 export function Dashboard({state,onNavigate,onNews,talk}) {
   const [tab,setTab]=useState('今後7日');
   const day=state.clock.day,next=nextOfficial(state),fixtures=ownFixtures(state),condition=firstTeamCondition(state),impact=teamFatigueImpact(state);
@@ -74,8 +95,10 @@ export function Dashboard({state,onNavigate,onNews,talk}) {
   const setupPrompt=!state.archive.records[`setup:${calendar(day).season}`];
   const opp=next?schoolDisplayName(state,opponentId(state,next)):'',nextDate=next?`${calendar(next.day).month}/${calendar(next.day).date}（${WEEKDAY[calendar(next.day).weekday]}）`:'',outlook=next?outlookOf(state,next):null;
   const goalPrompt=goalPromptNeeded(state), achieved=!goalPrompt&&newlyAchieved(state).length>0;
+  const todo=[setupPrompt?{to:'戦術',icon:'team',word:'戦術を保存'}:null,goalPrompt?{to:'部',icon:'target',word:'目標を決める'}:achieved?{to:'部',icon:'target',word:'目標を確認'}:null].filter(Boolean);
   return html`<main class="coach-screen home-screen"><header class="screen-tabs"><div class="match-tabs">${['今後7日','ニュース'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}><${LineIcon} name=${t==='今後7日'?'week':'report'}/> ${t}</button>`)}</div><h1 class="home-school-name">${schoolDisplayName(state,state.ownSchool)}</h1></header><${ScrollBody} dep=${tab}>
     ${tab==='今後7日'?html`<div class="home-week">
+      <${TodayRow} todo=${todo} onNavigate=${onNavigate}/>
       <div class="home-top">
         <section class="home-card home-next" aria-label="次の公式戦">${next?html`<header><span class="home-eyebrow"><${LineIcon} name="cups"/>次の公式戦</span><b class="home-days">あと${Math.max(0,next.day-day)}日</b></header>
           <h2 class="home-opp" title=${opp}>${opp}</h2><p class="home-when">${nextDate} · ${shortComp(state.comps[next.comp])}</p>
@@ -95,12 +118,9 @@ export function Dashboard({state,onNavigate,onNews,talk}) {
         <button class="home-act home-action" onClick=${()=>onNavigate('行動')}>行動 ${actionUsed(state)?'使用済み':'残り1回'}</button>
         <${Q} title="7日の予定"><p>1日1枠。上が午前・下が午後（同じときは1つ）。線の数が強度です（1=軽め・2=通常・3=強め）。</p>${hasAdvice?html`<p>おすすめの予定は現在の状態による見込みです。当日の疲労に合わせて調整します。</p>`:null}<//></section>
 
-      ${setupPrompt||goalPrompt||achieved?html`<div class="home-prompts">
-        ${setupPrompt?html`<aside class="season-setup-prompt"><span>新年度の基本戦術とスタメンを見直しましょう。</span><button onClick=${()=>onNavigate('戦術')}>戦術を確認・保存</button></aside>`:null}
-        ${goalPrompt?html`<aside class="season-setup-prompt"><span>今年度の目標を決められます（任意）。</span><button onClick=${()=>onNavigate('部')}>部 → 目標</button></aside>`:achieved?html`<aside class="season-setup-prompt"><span>追加の目標を達成しました。</span><button onClick=${()=>onNavigate('部')}>部で確認</button></aside>`:null}
-      </div>`:null}
+      <div class="home-lower"><${GoalCard} state=${state} onNavigate=${onNavigate}/>
       ${talk?html`<${TalkHomeCard} state=${state} busy=${talk.busy} seen=${talk.seen} onJoin=${talk.onJoin} onSeen=${talk.onSeen} onOpen=${talk.onOpen}/>`:null}
-      <${YearCycle} state=${state}/>
+      <${YearCycle} state=${state}/></div>
       <div class="home-week-notes"><${CampCallout} state=${state} onNavigate=${onNavigate}/>
         ${sponsorOf(state)?.status==='offer'?html`<small class="equip-home-note">スポンサーの打診が届いています（部 → 運営）。</small>`:null}
         ${equipSubOf(state).stopped?html`<small class="equip-home-note">用具の月額が払えず、今月は効果が止まっています（部 → 運営）。</small>`:null}

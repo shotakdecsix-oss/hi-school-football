@@ -185,3 +185,41 @@
 .home-act .line-icon {width:14px;height:14px;flex:none;}
 @media(max-width:750px){.home-screen .home-top{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:6px;}.home-screen .home-card{padding:6px 38px 6px 8px;}.home-opp{font-size:15px;}.home-big{font-size:17px;margin:4px 0;}.home-ratio{margin:5px 0 3px;}}
 @media(max-height:400px){.home-day{min-height:52px;}}
+
+/* ---- B112-b: 今日やること・次の目標・一年のサイクル・今日の一人 ---- */
+.home-screen .home-today {position:relative;display:flex;align-items:center;gap:8px;min-width:0;padding:2px 44px 2px 2px;}
+.home-todo {display:flex;flex-wrap:wrap;gap:6px;min-width:0;}
+.home-chip {display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:4px 12px;border:1px solid var(--soft-mint);border-radius:999px;background:color-mix(in srgb,var(--soft-mint) 14%,var(--surface));font-size:var(--font-small);white-space:nowrap;}
+.home-chip .line-icon {width:15px;height:15px;flex:none;}
+.home-chip.done {border-color:var(--soft-line);background:transparent;color:var(--text-muted);}
+.home-chip.done i {font-style:normal;color:var(--soft-mint);}
+.home-screen .home-lower {display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;align-items:start;}
+.home-screen .home-lower .home-card {padding-right:40px;}
+.home-none {margin:6px 0 0;font-size:var(--font-small);color:var(--text-muted);}
+.home-goals {list-style:none;margin:5px 0 0;padding:0;display:grid;gap:3px;}
+.home-goals li {display:flex;align-items:center;gap:6px;font-size:var(--font-small);min-width:0;}
+.home-goals i {flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1px solid var(--soft-line);font-style:normal;font-size:var(--font-caption);}
+.home-goals .goal-achieved i {background:var(--soft-mint);color:#16352b;border-color:var(--soft-mint);}
+.home-goals .goal-missed i {color:var(--text-muted);}
+.home-extra {display:flex;align-items:center;gap:5px;margin:4px 0 0;font-size:var(--font-caption);color:var(--text-muted);}
+.home-extra .line-icon {width:13px;height:13px;}
+.home-link {position:absolute;right:6px;bottom:2px;min-height:44px;padding:0 6px;border:0;background:none;color:var(--soft-mint);font-size:var(--font-caption);}
+.home-screen .year-cycle {grid-column:auto;font-size:inherit;}
+.year-quarters {list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin:7px 0 5px;padding:0;}
+.year-quarters li {height:8px;border-radius:4px;background:#e8f2e222;}
+.year-quarters li.past {background:color-mix(in srgb,var(--soft-mint) 40%,transparent);}
+.year-quarters li.on {background:var(--soft-mint);}
+.year-next {list-style:none;margin:0;padding:0;display:grid;gap:2px;}
+.year-next li {display:flex;align-items:center;gap:5px;font-size:var(--font-small);min-width:0;}
+.year-next time {font-size:var(--font-caption);color:var(--text-muted);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.year-next .line-icon {width:14px;height:14px;flex:none;}
+.home-screen .club-talk {margin:0;}
+.home-screen .club-talk .talk-pending,.home-screen .club-talk .talk-peek p {font-size:var(--font-small);margin:4px 0 0;min-width:0;}
+.home-screen .club-talk .talk-peek p {display:flex;align-items:center;gap:6px;}
+.home-screen .club-talk .talk-peek p>span {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.home-screen .club-talk .talk-who {display:grid;min-width:0;}
+.home-screen .club-talk .talk-who small {color:var(--text-muted);font-size:var(--font-caption);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.home-screen .club-talk .talk-pending {display:flex;align-items:center;gap:6px;}
+.home-screen .club-talk button {min-height:44px;font-size:var(--font-small);}
+.home-screen .club-talk button {white-space:nowrap;padding-inline:10px;}
+@media(max-width:750px){.home-screen .home-lower{grid-template-columns:repeat(2,minmax(0,1fr));}.home-screen .home-lower .club-talk{grid-column:1/-1;order:3;}}

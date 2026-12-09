@@ -134,3 +134,54 @@
 .countdown span {white-space:nowrap;letter-spacing:.02em;font-size:10px;}
 @media(prefers-reduced-motion:reduce){.training-picture.animated * {animation:none!important;}}
 @media(max-width:750px){.dashboard{padding:8px;}.dashboard-lead{gap:8px;grid-template-columns:minmax(0,1.7fr) minmax(165px,1fr);}.fixture-hero{padding:12px;}.fixture-heading{gap:10px;}.countdown b{font-size:48px;}.fixture-meta{margin-block:10px;}.day-tile{padding:6px 3px;}.tile-session{font-size:9px;}.week-timeline{gap:4px;}.tactics-layout{padding:6px;gap:6px;grid-template-columns:minmax(0,1.6fr) minmax(205px,1fr);}.tactics-summary,.tactics-main{padding:8px;}.tactics-main>.match-tabs{top:-8px;}.match-hub .match-tabs{flex-wrap:wrap;}.match-hub .match-tabs button{flex:1 0 28%;}.bar{padding-inline:8px;}.bar-date strong{font-size:12px;}.advance-button{min-width:132px;padding-inline:9px;}}
+
+/* 高校ホーム（B112-a）。サクセス「今週」と同じ作り: 丸み16のカード・ゲージ・右上の「？」・▼続き。
+   疲労は1か所・1語、7日は1行の帯、下馬評は1行。語の途中では折り返さず、はみ出すものは省略記号。選択・強調は枠の太さ・印・字でも分かる。
+   coach.css は dashboard.css より後に読まれるので、ここは .home-screen を付けて勝たせる。 */
+.home-scroll-wrap {position:relative;flex:1;min-height:0;min-width:0;display:flex;}
+.home-scroll-wrap>.screen-body {flex:1;}
+.home-more {position:absolute;right:6px;bottom:4px;min-height:24px;padding:0 10px;border:0;border-radius:999px;font-size:var(--font-caption);background:var(--soft-mint);color:#16352b;}
+.home-screen .home-week {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start;}
+.home-screen .home-top {display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:8px;}
+.home-screen .home-card {position:relative;box-sizing:border-box;min-width:0;padding:8px 40px 8px 10px;border:1px solid var(--soft-line);border-radius:16px;background:var(--surface-raised);}
+.home-card>header {display:flex;align-items:center;gap:8px;min-width:0;}
+.home-eyebrow {display:inline-flex;align-items:center;gap:5px;color:var(--soft-mint);font-size:var(--font-caption);white-space:nowrap;}
+.home-eyebrow .line-icon {width:14px;height:14px;flex:none;}
+.home-days {margin-left:auto;font-size:var(--font-small);white-space:nowrap;font-variant-numeric:tabular-nums;}
+.home-word {display:inline-block;white-space:nowrap;}
+.home-opp {margin:3px 0 0;font-size:17px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.home-when,.home-practice {margin:2px 0 0;font-size:var(--font-small);color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.home-practice {font-size:var(--font-caption);}
+.home-ratio {height:8px;position:relative;margin:7px 0 4px;background:var(--accent-soft);border-radius:4px;overflow:hidden;}
+.home-ratio span {display:block;height:100%;background:#67ead3;}
+.home-ratio i {position:absolute;top:0;bottom:0;left:50%;border-left:1px dashed var(--surface-raised);}
+.home-outlook {display:flex;align-items:baseline;gap:6px;margin:0;font-size:var(--font-small);white-space:nowrap;overflow:hidden;}
+.home-big {display:block;margin:6px 0;font-size:20px;line-height:1.2;}
+.home-meter i {display:block;position:relative;height:8px;border-radius:4px;background:#e8f2e222;overflow:hidden;}
+.home-meter b {display:block;height:100%;background:var(--soft-mint);}
+.home-meter em {position:absolute;top:0;bottom:0;width:2px;background:var(--text-muted);}
+/* 「？」: カードの右上。押すと説明がカードの上に出る（行を増やさない） */
+.home-q {position:absolute;top:0;right:0;z-index:3;}
+.home-q>summary {list-style:none;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;}
+.home-q>summary::-webkit-details-marker {display:none;}
+.home-q>summary span {display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--soft-line);color:var(--text-muted);font-size:var(--font-caption);}
+.home-q[open]>summary span {background:var(--soft-mint);color:#16352b;border-color:var(--soft-mint);}
+.home-q-body {position:absolute;right:6px;top:40px;width:min(300px,70vw);box-sizing:border-box;padding:8px 10px;border:1px solid var(--soft-line);border-radius:12px;background:var(--surface);box-shadow:0 6px 18px #0009;font-size:var(--font-small);line-height:1.45;text-align:left;word-break:auto-phrase;overflow-wrap:break-word;}
+.home-q-body p {margin:0 0 4px;}
+/* 7日の帯 */
+.home-screen .home-band {display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:6px 8px;align-items:center;}
+.home-days-strip {grid-column:1/-1;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(62px,1fr));gap:4px;overflow-x:auto;}
+.home-day {display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;box-sizing:border-box;min-width:0;min-height:58px;padding:4px 2px;border:1px solid var(--soft-line);border-radius:12px;background:var(--surface);text-align:center;}
+.home-day strong {font-size:var(--font-caption);white-space:nowrap;}
+.home-day .home-word {display:inline-flex;align-items:center;gap:2px;font-size:var(--font-caption);}
+.home-day .line-icon {width:13px;height:13px;flex:none;}
+.home-day.today {border:2px solid var(--soft-mint);background:color-mix(in srgb,var(--soft-mint) 13%,var(--surface));}
+.home-day.today strong {color:var(--soft-mint);}
+.home-day.official {border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 11%,var(--surface));}
+.home-lv {display:flex;gap:2px;margin-top:auto;}
+.home-lv i {width:8px;height:3px;border-radius:2px;background:#e8f2e222;}
+.home-lv i.on {background:var(--soft-mint);}
+.home-act {display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:4px 10px;border:1px solid var(--soft-line);border-radius:999px;background:var(--surface);font-size:var(--font-small);white-space:nowrap;}
+.home-act .line-icon {width:14px;height:14px;flex:none;}
+@media(max-width:750px){.home-screen .home-top{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:6px;}.home-screen .home-card{padding:6px 38px 6px 8px;}.home-opp{font-size:15px;}.home-big{font-size:17px;margin:4px 0;}.home-ratio{margin:5px 0 3px;}}
+@media(max-height:400px){.home-day{min-height:52px;}}

@@ -1,4 +1,4 @@
-// B92 N6: 埼玉・千葉・大阪・静岡・宮城・愛知・兵庫・京都・茨城で 新規→総体本戦→全国選手権→地域大会→年度替わり→保存/読込→1日。
+// B92 N6: 埼玉・千葉・大阪・静岡・宮城・愛知・兵庫・京都・茨城・福島・栃木・群馬・新潟・広島で 新規→総体本戦→全国選手権→地域大会→年度替わり→保存/読込→1日。
 import assert from 'node:assert/strict';
 import {newSeasonState,nextSeasonState,prepareStart,prepareOpen,openState,stepDay} from '../session.js';
 import {serialize,deserialize} from '../save.js';
@@ -21,7 +21,7 @@ function finishYear(s){
   return readReports(s);
 }
 const times=[];
-for(const [pref,count] of [['saitama',147],['chiba',135],['osaka',175],['shizuoka',107],['miyagi',57],['aichi',169],['hyogo',141],['kyoto',66],['ibaraki',82]]){
+for(const [pref,count] of [['saitama',147],['chiba',135],['osaka',175],['shizuoka',107],['miyagi',57],['aichi',169],['hyogo',141],['kyoto',66],['ibaraki',82],['fukushima',52],['tochigi',54],['gunma',52],['niigata',57],['hiroshima',84]]){
   const start={pref,schoolKind:'public',level:'weak'},PREF=await prepareStart(start);
   const names=PREF.schools.map(r=>r[0]);
   assert.equal(names.length,count-1,`${pref}: 校数`);
@@ -30,6 +30,7 @@ for(const [pref,count] of [['saitama',147],['chiba',135],['osaka',175],['shizuok
   assert.ok(PREF.schools.every(r=>PREF.areas.includes(r[1])&&['public','private'].includes(r[2])&&r[3]>=3&&r[3]<=10));
   assert.equal(new Set(PREF.juniorSchoolNames).size,24);
   const profile=PROFILES.find(p=>p.id===PREF.profile);
+  assert.ok(profile.cups[2].size<=count-4,`${pref}: 新人戦の size は校数-4以下`);
   for(const c of profile.cups){
     if(c.stages){checkStages(c,count);assert.equal(c.dates.length,c.stages.reduce((a,x)=>a+x.rounds,0),`${pref} ${c.name}: 日数`);}
     else assert.equal(c.dates.length,Math.ceil(Math.log2(c.size)),`${pref} ${c.name}: 日数`);

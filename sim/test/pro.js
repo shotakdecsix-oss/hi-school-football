@@ -9,7 +9,8 @@ import { yearPreview, startNextSeason, planSquad } from '../pro/season.js';
 import { marketOf, FREE_COUNT, TRANSFER_COUNT } from '../pro/market.js';
 import { moneyOf, payroll, settle, yen, relegated, promoted, BASE, MISS_BY } from '../pro/finance.js';
 import { ageOn } from '../success/born.js';
-import { newPro, setSetup, setupProblem, advanceWeek, nextFixture, tableOf, standings, autoSetup } from '../pro/state.js';
+import { newPro, setSetup, setupProblem, advanceWeek, advanceCup, nextFixture, tableOf, standings, autoSetup } from '../pro/state.js';
+import { cupFixture, cupBracket, cupResults, cupDraw } from '../pro/cup.js';
 import { prepareMatch, createRunner, runMatch } from '../pro/match.js';
 import { serialize, deserialize, exportPro, readProFile, pack, unpack, ProVersionError } from '../pro/save.js';
 import { createProStore, DB_NAME } from '../pro/store.js';
@@ -266,5 +267,68 @@ await test('高校の保存領域: peek → 写し取り → 保存の前後で�
   const { state } = await high.peek('manual1');
   await createProStore(idb).save(newPro(1, { school: state, clubName: '試験FC' }));
   assert.equal(dump(), before);
+});
+
+// ── P4 カップ戦 ──
+const cupResult = (s, tie, score, pk = null) => ({ round: s.round, score, pk, goals: [], players: {}, engine: 1, cup: { id: tie.cup, stage: tie.stage } });
+const league = (s) => advanceWeek(s, { round: s.round, score: [1, 0], goals: [], players: {}, engine: 0 });
+await test('カップ: 16クラブに自クラブが入り、日程はリーグ戦と同じ週（ルヴァン5・13・21・29／天皇杯9・17・25・33）', () => {
+  const s = newPro(21, { school, ids: grads, clubName: '試験FC' }), weeks = {};
+  for (const id of ['levain', 'emperor']) {
+    const field = cupDraw(s, id);
+    assert.equal(new Set(field).size, 16); assert.ok(field.includes(s.league.clubs.findIndex((c) => c.name === '試験FC')));
+    assert.deepEqual(cupDraw(s, id), field); // 毎回同じ
+  }
+  let x = s;
+  while (x.phase === 'season') { const t = cupFixture(x); if (t) (weeks[t.cup] ??= []).push(x.round); if (t) x = advanceCup(x, cupResult(x, t, [1, 0])); x = league(x); }
+  assert.deepEqual(weeks, { levain: [5, 13, 21, 29], emperor: [9, 17, 25, 33] });
+  assert.deepEqual(cupResults(x).map((r) => r.status), ['優勝', '優勝']);
+});
+await test('カップ: 本物のエンジンで1試合（規定はカップ・先発はリーグ戦と同じ）。週は進まず、同じ週のリーグ戦は続けて遊べる', () => {
+  let s = newPro(21, { school, ids: grads, clubName: '試験FC' });
+  while (!cupFixture(s)) s = league(s);
+  const before = JSON.stringify(s), tie = cupFixture(s), prepared = prepareMatch(s, { cup: true });
+  assert.equal(JSON.stringify(s), before);
+  assert.ok(prepared.cup.name.includes('ルヴァン杯') && prepared.input.rules.ko && !prepared.input.rules.et);
+  assert.equal(prepared.day, 21 + s.round * 7 + 2);
+  assert.throws(() => prepareMatch(league(s), { cup: true })); // 週が進めばカップ戦は無い
+  const r = runMatch(prepared);
+  assert.deepEqual(r.cup, { id: tie.cup, stage: tie.stage });
+  assert.ok(r.pk === null || r.pk.length === 2);
+  const t = advanceCup(s, r);
+  assert.equal(t.round, s.round); assert.equal(t.cupMatches.length, 1); assert.equal(cupFixture(t), null); assert.ok(nextFixture(t));
+  assert.equal(t.cupMatches[0].won, r.score[0] !== r.score[1] ? r.score[0] > r.score[1] : t.cupMatches[0].won);
+  assert.deepEqual(deserialize(serialize(t)), t);
+  assert.equal(league(t).round, s.round + 1);
+  assert.throws(() => advanceCup(t, r)); assert.throws(() => advanceCup(s, { ...r, cup: { id: 'emperor', stage: 0 } }));
+});
+await test('カップ: 敗退したら以後は出ない・大会は続く。優勝で賞金（部の基準×0.085）が来季の予算に足される', () => {
+  const start = newPro(21, { school, ids: grads, clubName: '試験FC' });
+  let s = start;
+  while (s.phase === 'season') { const t = cupFixture(s); if (t) s = advanceCup(s, cupResult(s, t, t.cup === 'levain' ? [0, 1] : [2, 0])); s = league(s); }
+  const [lev, emp] = cupResults(s);
+  assert.deepEqual([lev.status, lev.reached, lev.played, emp.status, emp.played], ['敗退', 'ラウンド16', 1, '優勝', 4]);
+  // 記録は自クラブ目線、組み合わせの表は [ホーム, アウェー]（自クラブがアウェーなら逆になる）
+  const mine = cupBracket(s, 'levain').stages[0].ties.find((x) => x.own), me = s.league.clubs.findIndex((c) => c.name === '試験FC');
+  assert.deepEqual(mine.score, mine.home === me ? [0, 1] : [1, 0]);
+  assert.ok(cupBracket(s, 'levain').stages.length === 4 && cupBracket(s, 'levain').stages.at(-1).ties[0].winner !== null);
+  const off = yearPreview(s), plain = yearPreview({ ...s, cupMatches: [] });
+  assert.equal(off.finance.income.cup, Math.round(BASE[1] * 0.085 / 10) * 10);
+  assert.equal(plain.finance.income.cup, 0); // 記録が無ければ賞金なし
+  assert.deepEqual(off.summary.cups.map((c) => c.status), ['敗退', '優勝']);
+  const next = startNextSeason(s);
+  assert.deepEqual([next.cupMatches.length, next.history[0].cups.length], [0, 2]);
+  assert.deepEqual(deserialize(serialize(next)), next);
+});
+await test('カップ: この版より前のセーブ（記録なしで途中の季）は、過ぎた試合を不戦扱いにして続けられる', () => {
+  let s = newPro(21, { school, ids: grads, clubName: '試験FC' });
+  while (s.round < 20) s = league(s);
+  delete s.cupMatches; // 古いセーブを再現
+  assert.equal(cupFixture(s), null);
+  assert.deepEqual(cupResults(s).map((r) => r.status), ['不参加', '不参加']);
+  assert.ok(cupBracket(s, 'levain').stages[0].ties.find((t) => t.own).forfeit);
+  assert.equal(league(s).round, 21);
+  assert.deepEqual(deserialize(serialize(s)), s);
+  assert.throws(() => pack({ ...s, cupMatches: [{ season: 9, cup: 'levain', stage: 0, week: 5, home: 0, away: 1, score: [1, 0], won: true }] }));
 });
 console.log(`Jリーグモード ${passed}件 OK`);

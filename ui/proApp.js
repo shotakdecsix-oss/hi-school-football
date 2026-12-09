@@ -1,6 +1,7 @@
 // Jリーグモードの画面の土台: 状態・別セーブ（hsf-pro）・画面の切り替え。高校のセーブは読むだけ。
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
-import { newPro, setSetup, advanceWeek, ownRank } from '../sim/pro/state.js';
+import { newPro, setSetup, advanceWeek, advanceCup, ownRank } from '../sim/pro/state.js';
+import { Cups } from './proCup.js';
 import { prepareMatch } from '../sim/pro/match.js';
 import { createProStore, PRO_SLOTS } from '../sim/pro/store.js';
 import { exportPro, exportName, readProFile } from '../sim/pro/save.js';
@@ -15,7 +16,7 @@ const store = createProStore();
 // トップ画面からの入口（?go=new|continue|load）。指定が無いときはトップ画面へ
 const GO = entryOf(globalThis.location?.search ?? '');
 const SLOT_NAMES = { auto0: '自動A', auto1: '自動B', manual1: '手動1', manual2: '手動2', manual3: '手動3' };
-const TABS = [['home', '🏠', 'ホーム'], ['tactics', '⚽', '先発'], ['roster', '👥', '名簿'], ['table', '📊', '順位']];
+const TABS = [['home', '🏠', 'ホーム'], ['tactics', '⚽', '先発'], ['roster', '👥', '名簿'], ['table', '📊', '順位'], ['cup', '🏆', 'カップ']];
 
 function Saves({ state, onLoad, onClose, onChanged }) {
   const [list, setList] = useState(null), [notice, setNotice] = useState(''), [confirm, setConfirm] = useState('');
@@ -77,8 +78,9 @@ function App() {
     const go = async () => { setSaves(false); resume(s); await commit(s); }, now = await autoSave(store);
     if (now) setAsking(askLoad(now.unknown ? '確認できません' : label(now.name, now.season, now.round), label(s.club.name, s.season, s.round), go)); else await go();
   };
-  const play = guard((m) => { setPrepared(prepareMatch(current.current)); setMode(m); setScreen('match'); });
-  const finish = guard((result) => { const s = advanceWeek(current.current, result); setPrepared(null); setScreen('home'); commit(s); });
+  const play = guard((m, cup = false) => { setPrepared(prepareMatch(current.current, { cup })); setMode(m); setScreen('match'); });
+  // カップ戦はリーグ戦の前（同じ週）。カップ戦が済んでもホームに戻り、続けてリーグ戦を選ぶ
+  const finish = guard((result) => { const s = result.cup ? advanceCup(current.current, result) : advanceWeek(current.current, result); setPrepared(null); setScreen('home'); commit(s); });
   const setup = guard((value) => commit(setSetup(current.current, value)));
   const nextSeason = guard((make) => { const s = make(); resume(s); commit(s); });
   // タイトルへ = トップ画面へ（保存の書き込みが終わってから移る）
@@ -97,6 +99,7 @@ function App() {
       screen === 'tactics' ? html`<${Tactics} state=${state} onSetup=${setup}/>` :
       screen === 'roster' ? html`<${Roster} state=${state}/>` :
       screen === 'table' ? html`<${Standings} state=${state}/>` :
+      screen === 'cup' ? html`<${Cups} state=${state}/>` :
       screen === 'off' ? html`<${Offseason} state=${state} onStart=${nextSeason}/>` :
       html`<${Home} state=${state} onPlay=${play} onTactics=${() => setScreen('tactics')} onSeasonEnd=${() => setScreen('off')}/>`}
     ${saves ? html`<${Saves} state=${screen === 'boot' ? null : state} onClose=${() => { setSaves(false); if (screen === 'boot') title(); }} onChanged=${() => {}}

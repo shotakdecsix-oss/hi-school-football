@@ -2,6 +2,7 @@
 import { html, useState } from './vendor/preact-htm.js';
 import { ROUNDS, divisionName, divisionOf, BENCH_MAX } from '../sim/pro/consts.js';
 import { nextFixture, tableOf, ownRank, autoSetup } from '../sim/pro/state.js';
+import { cupFixture, cupName } from '../sim/pro/cup.js';
 import { Help, Gauge, Dot, Budget } from './proParts.js';
 import { moneyOf, payroll, salaryOf, yen, WARN_AT, MISS_BY } from '../sim/pro/finance.js';
 import { contractUntil } from '../sim/pro/season.js';
@@ -25,12 +26,16 @@ export function Home({ state, onPlay, onTactics, onSeasonEnd }) {
   // 順位表は自クラブの前後5行
   const at = Math.max(0, Math.min(table.length - 5, rank - 3));
   const scorers = last?.goals.filter((g) => g[1] === 0 && !g[3]) ?? [];
-  const money = moneyOf(state);
+  const money = moneyOf(state), tie = cupFixture(state); // 同じ週のカップ戦はリーグ戦の前
   return html`<div class="sx-body sx-two"><section class="card pro-next">
     <div class="pro-front"><${Budget} used=${payroll(state) + money.fees} budget=${money.budget}/>
       <span><${LineIcon} name="target"/> ${money.target}位以内${money.misses >= WARN_AT ? html` <b class="pro-mark m-1">⚠ 警告</b>` : null}</span>
       <${Help}>財布＝年俸と移籍金／今季の予算。的＝フロントの目標順位。目標より${MISS_BY}位以上下が${WARN_AT}季続くと警告が出ます（解任はありません）。金額はゲーム用の架空の値です。<//></div>
-    ${fixture ? html`<span class="eyebrow">第${fixture.round + 1}節 ${fixture.isHome ? '🏠' : '✈'}</span>
+    ${tie ? html`<span class="eyebrow"><${LineIcon} name="cups"/> ${cupName(tie.cup, tie.stage)} ${tie.isHome ? '🏠' : '✈'}</span>
+      <h2><${Dot} name=${tie.opponent}/>${tie.opponent}</h2>
+      <button class="primary pro-go" onClick=${() => onPlay('watch', true)}>▶ 観戦</button>
+      <div class="sx-row pro-sub"><button onClick=${onTactics}>⚽ 先発</button><button onClick=${() => onPlay('skip', true)}>⏩ 結果</button></div>` :
+    fixture ? html`<span class="eyebrow">第${fixture.round + 1}節 ${fixture.isHome ? '🏠' : '✈'}</span>
       <h2><${Dot} name=${fixture.opponent}/>${fixture.opponent}${state.round ? html` <small>${opp.rank}位</small>` : null}</h2>
       <button class="primary pro-go" onClick=${() => onPlay('watch')}>▶ 観戦</button>
       <div class="sx-row pro-sub"><button onClick=${onTactics}>⚽ 先発</button><button onClick=${() => onPlay('skip')}>⏩ 結果</button></div>`

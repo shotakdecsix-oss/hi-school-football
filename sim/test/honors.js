@@ -6,7 +6,7 @@ import {createSeason,isOwnMatch} from '../competitions.js';
 import {startNextSeason} from '../seasonTransition.js';
 import {serialize,deserialize} from '../save.js';
 import {checkState} from '../check.js';
-import {achievements,generations,yearHonors,generationName,scorerOf} from '../honors.js';
+import {achievements,generations,yearHonors,generationName,scorerOf,stairsOf,STAIRS} from '../honors.js';
 import {finishYear} from './seasonTransition.js';
 
 assert.equal(SCHEMA_VERSION,23);
@@ -76,5 +76,36 @@ const withGoals=(s,list)=>{ // list: [[選手番号 0..10, 得点数]]。自校�
   const old=structuredClone(base);delete old.archive.alumni;old.archive.numbers={};
   assert.doesNotThrow(()=>{achievements(old);generations(old);});
   assert.ok(achievements(old).every(v=>v.id!=='pro'||!v.done));
+}
+
+// 7. 長い階段（SHO 2026-12-10）: 達成なし・飛び級・最初から最上位・全部・古いセーブ
+{
+  const fresh=()=>{const x=createSeason(newGame(41));x.archive.records={};for(const c of Object.values(x.comps))c.champion=undefined;x.schools[x.ownSchool].tier=2;return x;};
+  const addCup=(x,code,round,champ)=>{const id=`t-${code}`;x.comps[id]={id,code,name:id,kind:'cup',season:2026,profile:true,teams:[x.ownSchool,'x'],status:'playing',plan:{days:[0,1,2,3,4,5]},champion:champ?x.ownSchool:undefined};
+    x.matches[`m-${id}-${round}`]={id:`m-${id}-${round}`,comp:id,round,day:1,home:x.ownSchool,away:'x'};};
+  // 達成なし: 現在の段は先頭（県リーグ昇格）、達成 0
+  { const x=fresh(),before=json(x),a=stairsOf(x);
+    assert.deepEqual(a.steps.map(v=>v.id),STAIRS.map(v=>v.id));assert.equal(a.current,'up');assert.equal(a.doneCount,0);assert.ok(a.steps.every(v=>!v.done&&v.years.length===0));
+    assert.equal(json(x),before);assert.deepEqual(stairsOf(structuredClone(x)),a); }
+  // 昇格の記録が一度でもあれば達成（県リーグは上位から降りても消えない）
+  { const x=fresh();x.archive.records['league:2026']={from:'K5',rank:1,to:'K4',move:'up'};x.archive.records['league:2027']={from:'K4',rank:10,to:'K5',move:'down'};
+    const a=stairsOf(x);assert.deepEqual(a.steps[0].years,[2026]);assert.equal(a.current,'p8'); }
+  // 最初から最上位（tier 0・昇格の記録なし）と、県リーグの段が無い県（tier なし）は、昇格の段を飛ばす（達成扱い・年度なし）
+  for(const t of [0,undefined]){const x=fresh();x.schools[x.ownSchool].tier=t;const a=stairsOf(x);
+    assert.ok(a.steps[0].skipped&&a.steps[0].done&&a.steps[0].years.length===0);assert.equal(a.current,'p8');assert.equal(a.doneCount,1);}
+  // 飛び級: 県の記録なしで全国の準々決勝（R=6 の4回戦）に出た → 全国・全国8強は達成、下の段（昇格・県8強・県4強）も達成、現在は全国制覇
+  { const x=fresh();addCup(x,'interhighNational',4,false);const a=stairsOf(x),d=Object.fromEntries(a.steps.map(v=>[v.id,v]));
+    assert.ok(d.nat.done&&d.n8.done&&d.up.done&&d.p8.done&&d.p4.done&&!d.nWin.done);assert.deepEqual(d.n8.years,[2026]);assert.deepEqual(d.p8.years,[]);assert.equal(a.current,'nWin'); }
+  // 県の4強（選手権予選の準決勝＝5回戦）: 県8強・4強は達成、全国はまだ。総体予選でも同じ
+  for(const code of ['championship','interhigh']){const x=fresh();addCup(x,code,5,false);const a=stairsOf(x);
+    assert.deepEqual(a.steps.filter(v=>v.done).map(v=>v.id),['up','p8','p4']);assert.equal(a.current,'nat');}
+  // 県の2回戦止まりでは県8強にならない
+  { const x=fresh();addCup(x,'championship',2,false);assert.equal(stairsOf(x).current,'up'); }
+  // 全国選手権で優勝: 全段達成、現在の段は null
+  { const x=fresh();addCup(x,'national',6,true);const a=stairsOf(x);assert.equal(a.current,null);assert.equal(a.doneCount,6);assert.equal(a.currentLabel,null); }
+  // 古いセーブ（年度の記録・大会・段の項目が無い）でも落ちない
+  { const x=fresh();delete x.archive.records;x.comps={};delete x.schools[x.ownSchool].tier;assert.doesNotThrow(()=>stairsOf(x));
+    const y=deserialize(serialize(base));assert.deepEqual(stairsOf(y),stairsOf(base));assert.doesNotThrow(()=>stairsOf(structuredClone(base)));
+    const z=structuredClone(base);delete z.archive;z.archive={seasons:[],records:{},numbers:{},alumni:{}};assert.doesNotThrow(()=>stairsOf(z)); }
 }
 console.log('OK honors（実績の棚・世代・歴代）');

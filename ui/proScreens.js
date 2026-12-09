@@ -7,6 +7,7 @@ import { Help, Gauge, Dot, Budget } from './proParts.js';
 import { moneyOf, payroll, salaryOf, yen, WARN_AT, MISS_BY } from '../sim/pro/finance.js';
 import { contractUntil } from '../sim/pro/season.js';
 import { LineIcon } from './lineIcon.js';
+import { gradGoal, originKit, schoolsOf } from '../sim/pro/records.js';
 import { tableNote } from '../data/proClubs.js';
 import { overall } from '../sim/success/player.js';
 import { ageOn } from '../sim/success/born.js';
@@ -26,7 +27,7 @@ export function Home({ state, onPlay, onTactics, onSeasonEnd }) {
   // 順位表は自クラブの前後5行
   const at = Math.max(0, Math.min(table.length - 5, rank - 3));
   const scorers = last?.goals.filter((g) => g[1] === 0 && !g[3]) ?? [];
-  const money = moneyOf(state), tie = cupFixture(state); // 同じ週のカップ戦はリーグ戦の前
+  const money = moneyOf(state), tie = cupFixture(state), grad = gradGoal(state); // 同じ週のカップ戦はリーグ戦の前
   return html`<div class="sx-body sx-two"><section class="card pro-next">
     <div class="pro-front"><${Budget} used=${payroll(state) + money.fees} budget=${money.budget}/>
       <span><${LineIcon} name="target"/> ${money.target}位以内${money.misses >= WARN_AT ? html` <b class="pro-mark m-1">⚠ 警告</b>` : null}</span>
@@ -42,7 +43,8 @@ export function Home({ state, onPlay, onTactics, onSeasonEnd }) {
       : html`<span class="eyebrow">シーズン終了</span><h2>${rank <= (PROMOTION.find((x) => x.lower === state.club.level)?.count ?? 0) ? '🎉 昇格圏 ' : ''}${divisionName(state.club.level)} ${rank}位</h2>
         <button class="primary pro-go" onClick=${onSeasonEnd}>▶ 総括</button>`}
     ${last ? html`<p class="pro-last"><span class=${`pro-mark m${Math.sign(last.score[0] - last.score[1])}`}>${scoreWord(last.score)}</span> <strong>${last.score.join(' - ')}</strong> <${Dot} name=${last.opponent}/>
-      ${scorers.length ? html`<small>⚽ ${scorers.map(([m, , name]) => `${name} ${m}'`).join('・')}</small>` : null}</p>` : null}</section>
+      ${scorers.length ? html`<small>⚽ ${scorers.map(([m, , name]) => `${name} ${m}'`).join('・')}</small>` : null}
+      ${grad ? html`<small class="pro-gradgoal" title=${grad.school}><${Dot} kit=${grad.kit}/>🎓 ${grad.name} 今季${grad.season}点目</small>` : null}</p>` : null}</section>
     <section class="card"><h3>${divisionName(state.club.level)}</h3><${Table} rows=${table.slice(at, at + 5)} club=${state.club}/></section></div>`;
 }
 function Table({ rows, club }) {
@@ -57,9 +59,9 @@ export function Standings({ state }) {
 }
 export function Roster({ state }) {
   const money = moneyOf(state);
-  return html`<div class="sx-body"><section class="card"><${Budget} used=${payroll(state) + money.fees} budget=${money.budget}/><table class="pro-table pro-roster"><thead><tr><th>番</th><th></th><th><${Help}>🎓 卒業生　💤 ブランク（卒業時の能力のまま）　ゲージ＝総合力（20が最高）　残＝契約の残り季<//></th><th>位置</th><th>齢</th><th>総合</th><th>年俸</th><th>残</th><th>⚽</th></tr></thead>
+  return html`<div class="sx-body"><section class="card"><${Budget} used=${payroll(state) + money.fees} budget=${money.budget}/><table class="pro-table pro-roster"><thead><tr><th>番</th><th></th><th><${Help}>🎓 卒業生（色の丸＝出身校${schoolsOf(state.players).map((x) => ` ${x.school}${x.count}人`)}）　💤 ブランク（卒業時の能力のまま）　ゲージ＝総合力（20が最高）　残＝契約の残り季<//></th><th>位置</th><th>齢</th><th>総合</th><th>年俸</th><th>残</th><th>⚽</th></tr></thead>
     <tbody>${state.players.map((p) => html`<tr class=${p.origin ? 'own-row' : ''}><td>${p.play.no}</td><td><${Portrait} player=${p} size=${28}/></td>
-      <td>${p.name.join(' ')}${p.origin ? html` <span title=${`${p.origin.year}年度卒`}>🎓${p.origin.blank ? '💤' : ''}</span>` : null}</td>
+      <td>${p.name.join(' ')}${p.origin ? html` <span title=${`${p.origin.school} ${p.origin.year}年度卒`}><${Dot} kit=${originKit(p)}/>🎓${p.origin.blank ? '💤' : ''}</span>` : null}</td>
       <td title=${POSITION_NAMES[p.play.mainPosition]}>${p.play.mainPosition}</td><td>${ageOn(p.born, 0)}</td><td><${Ovr} p=${p}/></td><td>${yen(salaryOf(state, p))}</td><td>${Math.max(1, contractUntil(state, p) - state.season + 1)}</td><td>${p.play.season.g}</td></tr>`)}</tbody></table></section></div>`;
 }
 // 先発と戦術: 2人を順にタップすると入れ替わる

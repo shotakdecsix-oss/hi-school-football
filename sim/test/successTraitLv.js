@@ -104,4 +104,12 @@ assert.deepEqual(wk.report.leveled, [{ id: 'cut_in', lv: 2 }]);
 assert.equal(wk.state.matches.at(-1).report.leveled, undefined);
 assert.deepEqual(checkSuccess(wk.state), []);
 
+// 回帰（サクセス 試合後クラッシュ修正）: レベルが上がらない週の戻り値は report.leveled が undefined。UI（successApp.js complete）と同じ (leveled ?? []).map で落ちない
+const flat = three();
+const wk2 = advanceWeek(setTraining(flat, { scene: 'cut_in', intensity: 'normal' }));
+assert.equal(wk2.report.leveled, undefined);
+assert.deepEqual((wk2.report.leveled ?? []).map((entry) => ({ ...entry, when: '第1節' })), []);
+assert.ok(Array.isArray(wk2.report.learned) && Array.isArray(wk2.report.gains));
+assert.deepEqual(checkSuccess(wk2.state), []);
+
 console.log('success trait levels OK');

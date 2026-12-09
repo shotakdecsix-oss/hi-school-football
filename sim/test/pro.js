@@ -17,8 +17,7 @@ import { createProStore, DB_NAME } from '../pro/store.js';
 import { SQUAD_SIZE, ROUNDS } from '../pro/consts.js';
 import { squadStrength } from '../success/club.js';
 import { THRESH, CLUB_CENTER } from '../success/consts.js';
-import { PRO_DIVISIONS } from '../../data/proClubs.js';
-import { J1, J2 } from '../../data/destinations.js';
+import { PRO_DIVISIONS, LEGACY_DIVISIONS } from '../../data/proClubs.js';
 import { fakeIdb } from './fakeIdb.js';
 import { clubRecords, seasonGrads, gradGoal, originKit, schoolsOf } from '../pro/records.js';
 
@@ -94,12 +93,12 @@ await test('実在クラブを選ぶ: その部で始まり、戦力はそのク
 });
 await test('クラブ表 2026/27: サクセスの表は別。表の無い今のセーブは当時の表のまま読めて進む', () => {
   assert.ok(PRO_DIVISIONS[1].includes('湘南ベルマーレ') && PRO_DIVISIONS[0].includes('水戸ホーリーホック') && PRO_DIVISIONS[2].includes('高知ユナイテッドSC'));
-  assert.ok(J1.includes('湘南ベルマーレ')); // 進路先の表は変えていない
+  assert.ok(LEGACY_DIVISIONS[0].includes('湘南ベルマーレ')); // 旧表（固定）。進路先の表は B118 で公式編成に一本化した
   const old = newPro(3, { clubName: '試験FC' }); // 表を持たない版1のセーブを再現: 当時の表（J1 に湘南）で J1 を選んだ状態
   delete old.table; old.club = { ...old.club, name: '湘南ベルマーレ', level: 3, picked: true };
-  old.league = { ...old.league, level: 3, clubs: J1.map((name) => ({ name, strength: 120, style: 'std' })) };
+  old.league = { ...old.league, level: 3, clubs: LEGACY_DIVISIONS[0].map((name) => ({ name, strength: 120, style: 'std' })) };
   const loaded = deserialize(serialize(old));
-  assert.deepEqual(tableOf(loaded, 2).map((t) => t.name).sort(), [...J2].sort());
+  assert.deepEqual(tableOf(loaded, 2).map((t) => t.name).sort(), [...LEGACY_DIVISIONS[1]].sort());
   assert.equal(advanceWeek(loaded, { round: 0, score: [0, 0], goals: [], players: {}, engine: 1 }).round, 1);
 });
 await test('先発と戦術: 入れ替えられ、重複は拒否。元の状態は変えない', () => {

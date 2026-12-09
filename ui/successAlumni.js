@@ -85,5 +85,5 @@ export function AlumniPick({ hasSave, onStart, onBack }) {
         <small>${r.reason ?? `開始 ${r.age}歳（${START_NAMES[r.start]}の能力）`}</small></span></button>`)}</div>
     ${hasSave ? html`<p class="muted">新しく始めると自動保存は順に上書きされます。残したいキャリアは先に手動枠へ保存してください。</p>` : null}
     ${fileError ? html`<p class="inline-notice" role="alert">${fileError}</p>` : null}
-    <div class="sx-next"><button onClick=${() => show(null)}>戻る</button><button class="primary" disabled=${!chosen} onClick=${start}>入団オファーを見る</button></div></section></div>`;
+    <div class="sx-next"><button onClick=${() => show(null)}>戻る</button><button class="primary" disabled=${!chosen} onClick=${start}>この選手で始める</button></div></section></div>`;
 }

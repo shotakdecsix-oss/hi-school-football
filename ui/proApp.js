@@ -9,7 +9,7 @@ import { Setup } from './proSetup.js';
 import { Home, Roster, Tactics, Standings } from './proScreens.js';
 import { MatchView } from './proMatch.js';
 import { Offseason } from './proOff.js';
-import { TOP_URL, entryOf, dropEntry, hasAutoSave, ConfirmNew } from './topEntry.js';
+import { TOP_URL, entryOf, dropEntry, autoSave, ConfirmReplace, askNew, askLoad } from './topEntry.js';
 
 const store = createProStore();
 // トップ画面からの入口（?go=new|continue|load）。指定が無いときはトップ画面へ
@@ -40,7 +40,7 @@ function Saves({ state, onLoad, onClose, onChanged }) {
     ${[...PRO_SLOTS, 'auto0', 'auto1'].map((id) => { const e = list?.find((s) => s.id === id); return html`<div class="sx-slot" key=${id}><strong>${SLOT_NAMES[id]}</strong>
       <span>${!e ? '空き' : e.unusable ? (e.newer ? '新しい版のセーブ（使えません）' : `使えない版（版${e.schema}）`) : `${e.name} ・ ${e.season}季 ${e.round}/${ROUNDS}節`}</span>
       ${state && PRO_SLOTS.includes(id) && !e?.unusable ? html`<button onClick=${() => run(`save:${id}`, !!e, async () => { await store.save(state, id, e?.revision ?? null); setNotice(`${SLOT_NAMES[id]}に保存しました`); refresh(); })}>${confirm === `save:${id}` ? '上書きする' : '保存'}</button>` : null}
-      ${e && !e.unusable ? html`<button onClick=${() => run(`load:${id}`, !!state, async () => onLoad(await store.load(id)))}>${confirm === `load:${id}` ? '本当に読む' : '読み込む'}</button>` : null}
+      ${e && !e.unusable ? html`<button onClick=${() => run('', false, async () => onLoad(await store.load(id)))}>読み込む</button>` : null}
       ${e ? html`<button onClick=${() => run(`del:${id}`, true, async () => { await store.remove(id); refresh(); onChanged(); })}>${confirm === `del:${id}` ? '本当に削除' : '削除'}</button>` : null}</div>`; })}
     <input ref=${picker} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${pick}/>
     <div class="sx-row">${state ? html`<button onClick=${download}>ファイルへ書き出す</button>` : null}<button onClick=${() => picker.current.click()}>ファイルから読む</button></div>
@@ -69,8 +69,14 @@ function App() {
   // 新しいキャリアは自動保存を上書きするので、先に確かめる
   const start = guard((seed, options) => {
     const s = newPro(seed, options), go = () => { resume(s); commit(s); };
-    hasAutoSave(store).then((has) => { if (has) setAsking(() => go); else go(); });
+    autoSave(store).then((has) => { if (has) setAsking(askNew(go)); else go(); });
   });
+  // 読み込みも自動保存を置き換えるので確かめる。やめると読み込みの一覧に戻る
+  const label = (name, season, round) => `${name} ・ ${season}季 ${round}/${ROUNDS}節`;
+  const load = async (s) => {
+    const go = async () => { setSaves(false); resume(s); await commit(s); }, now = await autoSave(store);
+    if (now) setAsking(askLoad(now.unknown ? '確認できません' : label(now.name, now.season, now.round), label(s.club.name, s.season, s.round), go)); else await go();
+  };
   const play = guard((m) => { setPrepared(prepareMatch(current.current)); setMode(m); setScreen('match'); });
   const finish = guard((result) => { const s = advanceWeek(current.current, result); setPrepared(null); setScreen('home'); commit(s); });
   const setup = guard((value) => commit(setSetup(current.current, value)));
@@ -93,9 +99,9 @@ function App() {
       screen === 'table' ? html`<${Standings} state=${state}/>` :
       screen === 'off' ? html`<${Offseason} state=${state} onStart=${nextSeason}/>` :
       html`<${Home} state=${state} onPlay=${play} onTactics=${() => setScreen('tactics')} onSeasonEnd=${() => setScreen('off')}/>`}
-    ${asking ? html`<${ConfirmNew} onNo=${() => setAsking(null)} onYes=${() => { setAsking(null); asking(); }}/>` : null}
     ${saves ? html`<${Saves} state=${screen === 'boot' ? null : state} onClose=${() => { setSaves(false); if (screen === 'boot') title(); }} onChanged=${() => {}}
-      onLoad=${async (s) => { setSaves(false); resume(s); await commit(s); }}/>` : null}
+      onLoad=${load}/>` : null}
+    ${asking ? html`<${ConfirmReplace} asking=${asking} onNo=${() => setAsking(null)} onYes=${() => { setAsking(null); asking.go(); }}/>` : null}
   </main>`;
 }
 render(html`<${App}/>`, (() => { const root = document.getElementById('app'); root.replaceChildren(); return root; })());

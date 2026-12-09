@@ -25,6 +25,10 @@ export function assertPro(s) {
   if (s.table !== undefined && s.table !== PRO_TABLE) bad('クラブ表');
   if (!Array.isArray(s.players) || s.players.length !== SQUAD_SIZE || new Set(s.players.map((p) => p.id)).size !== SQUAD_SIZE) bad('名簿');
   for (const p of s.players) if (!p.id.startsWith('pro:') || p.play?.ab?.length !== NAB || !p.play.ab.every(Number.isFinite) || !int(p.play.no, 1, 99) || (p.contract !== undefined && !int(p.contract?.until, 1, 999))) bad('選手');
+  // 経営の任意項目（版1のまま。P3）
+  const m = s.money;
+  if (m !== undefined && !(int(m?.budget, 0, 1e8) && int(m.pop, 0, 100) && int(m.fees, 0, 1e8) && int(m.target, 1, 20) && int(m.misses, 0, 999))) bad('経営');
+  if (s.players.some((p) => p.salary !== undefined && !int(p.salary, 0, 1e7))) bad('年俸');
   if (setupProblem(s)) bad('先発');
   if (!int(s.round, 0, ROUNDS) || s.phase !== (s.round === ROUNDS ? 'seasonEnd' : 'season')) bad('進行');
   if (s.league?.clubs?.length !== 20 || !s.league.clubs.some((c) => c.name === s.club.name) || s.league.schedule?.length !== ROUNDS ||

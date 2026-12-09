@@ -8,6 +8,6 @@ export const divisionName = (level) => `J${divisionOf(level)}`;
 export const ROUNDS = 38, BENCH_MAX = 7, CLUB_NAME_MAX = 16;
 // 28人のポジションの内訳（架空の選手で埋めるときの目標）
 export const QUOTA = { GK: 3, CB: 5, LB: 2, RB: 2, DM: 3, CM: 4, AM: 2, LW: 2, RW: 2, FW: 3 };
-export const CONTRACT_YEARS = 2; // 更新・獲得・新人の契約の季数（P2。年俸は P3）
+export const CONTRACT_YEARS = 2; // 更新・獲得・新人の契約の季数（P2）
 // 乱数の用途（高校・サクセスと重ならない 3000 番台。追加するだけ）
-export const PP = { matchSeed: 3001, subTime: 3002, fill: 3003, contract: 3004, retire: 3005, rookie: 3006, world: 3007 };
+export const PP = { matchSeed: 3001, subTime: 3002, fill: 3003, contract: 3004, retire: 3005, rookie: 3006, world: 3007, market: 3008 };

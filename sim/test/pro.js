@@ -5,7 +5,9 @@ import { ownPlayers, primaryPosition } from '../players.js';
 import { createStore } from '../store.js';
 import { checkState } from '../check.js';
 import { listGraduates, listProGraduates, buildRoster, proId } from '../pro/roster.js';
-import { yearPreview, startNextSeason } from '../pro/season.js';
+import { yearPreview, startNextSeason, planSquad } from '../pro/season.js';
+import { marketOf, FREE_COUNT, TRANSFER_COUNT } from '../pro/market.js';
+import { moneyOf, payroll, settle, yen, BASE, MISS_BY } from '../pro/finance.js';
 import { ageOn } from '../success/born.js';
 import { newPro, setSetup, setupProblem, advanceWeek, nextFixture, tableOf, standings, autoSetup } from '../pro/state.js';
 import { prepareMatch, createRunner, runMatch } from '../pro/match.js';
@@ -161,7 +163,8 @@ await test('昇降格: 実在クラブは J1 で負け続けると J2、J2 で�
   assert.deepEqual(deserialize(serialize(s)), s);
 });
 await test('卒業生の獲得: プロ入り時の年齢と能力・同じ人は1回だけ・高校の状態は不変', () => {
-  const end = finish(newPro(31, { clubName: '試験FC' }), false), off = yearPreview(end);
+  const ended = finish(newPro(31, { clubName: '試験FC' }), false);
+  const end = { ...ended, money: { ...moneyOf(ended), budget: 1e6 } }, off = yearPreview(end); // 予算の制限は別の試験
   const rows = listProGraduates(school, end);
   assert.equal(rows.length, grads.length - 1); // 就職した1人はプロ入りしていない
   assert.ok(rows.every((r) => r.age === 18));
@@ -170,9 +173,46 @@ await test('卒業生の獲得: プロ入り時の年齢と能力・同じ人は
   assert.deepEqual(p.play.ab, school.archive.alumni[id].grad.ab.map(Math.round));
   assert.equal(ageOn(p.born, 0), 18);
   assert.ok(!listProGraduates(school, next).some((r) => r.id === id));
-  const later = finish(next, false);
+  const later = finish({ ...next, money: { ...next.money, budget: 1e6 } }, false);
   assert.throws(() => startNextSeason(later, { release: yearPreview(later).expired, sign: [{ school, id }] }));
   assert.equal(JSON.stringify(school), frozen);
+});
+await test('経営: 開始の予算は年俸より多い。金額は億・万。経営の項目が無い版1のセーブはそのまま読めて同じ値になる', () => {
+  const s = make();
+  assert.ok(s.players.every((p) => p.salary >= 120) && s.money.budget > payroll(s) && s.money.target >= 1 && s.money.target <= 18);
+  assert.deepEqual([yen(800), yen(12500), yen(-30000)], ['800万', '1.25億', '−3億']);
+  const old = structuredClone(s); delete old.money; for (const p of old.players) delete p.salary;
+  const loaded = deserialize(serialize(old));
+  assert.deepEqual(loaded, old);
+  assert.deepEqual([moneyOf(loaded), payroll(loaded)], [s.money, payroll(s)]);
+  const next = startNextSeason(finish(loaded, true));
+  assert.ok(next.money && next.players.every((p) => Number.isInteger(p.salary)));
+  assert.deepEqual(deserialize(serialize(next)), next);
+  assert.throws(() => pack({ ...s, money: { ...s.money, budget: -1 } }));
+});
+await test('収支と目標: 超過は翌季の予算から引く。大きく下回る季が2回続くと警告', () => {
+  const s = make(), base = settle(s, 10, 1), over = settle({ ...s, money: { ...s.money, budget: payroll(s) - 500 } }, 10, 1);
+  assert.equal(over.over, 500);
+  assert.equal(over.budget, base.budget - 500);
+  assert.ok(settle(s, 1, 2).income.total > BASE[2] && settle(s, 20, 1).pop < base.pop);
+  const bad = { ...s, money: { ...s.money, target: 1 } }, once = settle(bad, 1 + MISS_BY, 1);
+  assert.deepEqual([once.missed, once.warn], [true, false]);
+  assert.ok(settle({ ...bad, money: { ...bad.money, misses: once.misses } }, 20, 1).warn);
+});
+await test('補強市場: 30人で毎回同じ。移籍金は予算から。予算超えの獲得は不可・更新は超えてもよい', () => {
+  const end = finish(newPro(41, { clubName: '試験FC' }), true), off = yearPreview(end), market = marketOf(end, off);
+  assert.equal(market.length, FREE_COUNT + TRANSFER_COUNT);
+  assert.deepEqual(marketOf(end, off), market);
+  assert.ok(market.slice(0, FREE_COUNT).every((o) => !o.from && o.fee === 0) && market.slice(FREE_COUNT).every((o) => o.from && o.fee > 0));
+  const rich = { ...end, money: { ...moneyOf(end), budget: 1e6 } }, release = yearPreview(rich).expired;
+  const offer = marketOf(rich, yearPreview(rich)).at(-1), next = startNextSeason(rich, { release, buy: [offer.player.id] });
+  const got = next.players.find((p) => p.id === offer.player.id);
+  assert.deepEqual([got.salary, next.money.fees, next.players.length], [offer.salary, offer.fee, SQUAD_SIZE]);
+  assert.deepEqual(deserialize(serialize(next)), next);
+  const poor = { ...end, money: { ...moneyOf(end), fees: 1e6 } }, poorOff = yearPreview(poor); // 大赤字で翌季の予算0
+  assert.ok(planSquad(poor, poorOff).left < 0);
+  assert.equal(startNextSeason(poor).season, 2); // 更新だけなら進める
+  assert.throws(() => startNextSeason(poor, { release: poorOff.expired, buy: [marketOf(poor, poorOff)[0].player.id] }), /予算/);
 });
 await test('保存→読み込みが一致。版違いは読まない・書き換えない', async () => {
   const s = afterOne;

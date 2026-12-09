@@ -5,13 +5,15 @@ import { CLUB_COLORS, CLUB_UNVERIFIED, clubKit } from '../../data/clubColors.js'
 import { validKit, matchKits, dist } from '../../data/kits.js';
 import { newSuccess, prepareMatch, setTraining } from '../success/state.js';
 import { joinClub } from './successJoin.js';
+import { CLUB_RENAMES, RETIRED_CLUBS } from '../../data/clubNames.js';
 import { SCENES } from '../success/scenes.js';
 
+const oldKey = (n) => Object.keys(CLUB_RENAMES).find((o) => CLUB_RENAMES[o] === n) ?? n; // 色の表は旧表記のキーも持つ
 const clubs = [...J1, ...J2, ...J3, ...COMMUNITY, ...OVERSEAS_MID, ...OVERSEAS_TOP, ...OVERSEAS_GIANT];
 for (const name of clubs) assert.ok(validKit(clubKit(name)), `色が無い: ${name}`);
-assert.equal(Object.keys(CLUB_COLORS).length, new Set(clubs).size, '表に余分な名前');
+assert.equal(Object.keys(CLUB_COLORS).length, new Set([...clubs.map(oldKey), ...RETIRED_CLUBS]).size, '表に余分な名前（旧表記・名簿から消えた名前の色は古いセーブのために残す）');
 assert.equal(clubKit(UNIVERSITIES[0]), null);
-for (const name of [...J1, ...J2, ...J3]) assert.ok(CLUB_COLORS[name][2] || CLUB_UNVERIFIED.includes(name));
+for (const name of [...J1, ...J2, ...J3]) assert.ok(CLUB_COLORS[oldKey(name)][2] || CLUB_UNVERIFIED.includes(oldKey(name)));
 for (const n of ['ガンバ大阪', 'FC東京', '北海道コンサドーレ札幌']) assert.equal(matchKits([clubKit(n), clubKit(J1[0])], 0)[0].pat, 'v', n);
 assert.deepEqual([clubKit('大宮アルディージャ').main, clubKit('大宮アルディージャ').alt], ['#00164b', '#ff6600']);
 // 柄は2色の平均で比べる（data/kits.js と同じ）

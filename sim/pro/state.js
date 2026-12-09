@@ -10,6 +10,7 @@ import { PRO_TABLE, divisionsOf, proKit } from '../../data/proClubs.js';
 import { FORMAT, VERSION, START_LEVEL, ROUNDS, BENCH_MAX, CLUB_NAME_MAX } from './consts.js';
 import { buildRoster, schoolNameOf, schoolYear } from './roster.js';
 import { startMoney } from './finance.js';
+import { cupFixture, cupWon } from './cup.js';
 
 export { standings };
 // 部（level）のクラブ表。level 1=J3 が PRO_DIVISIONS の最後。自作クラブは J3 の表の最後の1クラブと入れ替わる
@@ -71,8 +72,23 @@ export function nextFixture(state) {
   return { round: state.round, match, home, away, isHome: home === own, opponent: state.league.clubs[home === own ? away : home].name };
 }
 const roundScores = (seed, season, level, clubs, round, r) => round.map(([h, a]) => simpleScore(seed, `pro:${season}:${level}:${r}:${h}-${a}`, clubs[h].strength, clubs[a].strength));
-// 1週進める。result は match.js の結果（score は [自, 相手]）
+// カップ戦（P4）の結果を反映する。週は進めない（同じ週のリーグ戦は、カップ戦のあと）。result は match.js のカップ戦の結果
+// （score・pk は [自, 相手]、cup は { id, stage }）。result が null なら出番なしの簡易の結果（試験・試算用。advanceWeek が未消化のカップ戦に使う）。
+export function advanceCup(state, result = null) {
+  const tie = cupFixture(state);
+  if (!tie) throw new Error('今週はカップ戦がありません');
+  if (result && (result.round !== state.round || result.cup?.id !== tie.cup || result.cup.stage !== tie.stage)) throw new Error('このカップ戦の結果ではありません');
+  const strength = (i) => state.league.clubs[i].strength;
+  const [h, a] = result ? [0, 0] : simpleScore(state.seed, `${state.season}:cup:${tie.cup}:${tie.stage}:${tie.home}-${tie.away}`, strength(tie.home), strength(tie.away));
+  const score = result ? [...result.score] : tie.isHome ? [h, a] : [a, h], pk = result?.pk ? [...result.pk] : null;
+  const next = structuredClone(state);
+  (next.cupMatches ??= []).push({ season: state.season, cup: tie.cup, stage: tie.stage, week: tie.round, home: tie.home, away: tie.away, score, pk,
+    won: cupWon(state, tie, score, pk), goals: result ? structuredClone(result.goals) : [], ...(result ? {} : { simple: true }) });
+  return next;
+}
+// 1週進める。result は match.js の結果（score は [自, 相手]）。カップ戦の週に advanceCup が済んでいなければ、簡易の結果で済ませる
 export function advanceWeek(state, result) {
+  if (cupFixture(state)) state = advanceCup(state);
   const fixture = nextFixture(state);
   if (!fixture) throw new Error('次の試合がありません');
   if (result.round !== state.round) throw new Error('この節の試合ではありません');

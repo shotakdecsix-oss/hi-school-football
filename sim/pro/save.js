@@ -20,6 +20,9 @@ export function assertPro(s) {
   if (!int(s.season, 1, 999)) bad('季');
   if (s.world !== undefined && ![1, 2, 3].every((l) => s.world[l]?.length === 20 && s.world[l].every((c) => c.name && Number.isFinite(c.strength)))) bad('クラブ表');
   if (s.history !== undefined && !Array.isArray(s.history)) bad('記録');
+  // カップ戦の記録（P4。版1の任意項目）。その季の自クラブの試合だけ
+  if (s.cupMatches !== undefined && !(Array.isArray(s.cupMatches) && s.cupMatches.every((m) => m?.season === s.season && ['levain', 'emperor'].includes(m.cup) && int(m.stage, 0, 3) &&
+    int(m.week, 0, ROUNDS - 1) && int(m.home, 0, 19) && int(m.away, 0, 19) && Array.isArray(m.score) && m.score.length === 2 && m.score.every((v) => int(v, 0, 99)) && typeof m.won === 'boolean'))) bad('カップ戦');
   if (s.signed !== undefined && !(Array.isArray(s.signed) && s.signed.every((k) => typeof k === 'string'))) bad('獲得の記録');
   if (s.league?.level !== s.club.level) bad('リーグ');
   if (s.table !== undefined && s.table !== PRO_TABLE) bad('クラブ表');

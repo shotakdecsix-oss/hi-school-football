@@ -1,3 +1,4 @@
+import { TitleModes } from './titleModes.js';
 import {SchedulePanel} from './schedule.js';
 import {emblemOf} from '../data/emblem.js';
 import {Emblem,EmblemContext} from './emblem.js';
@@ -401,11 +402,9 @@ function App() {
 
     <input ref=${fileInput} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${importFile} />
     ${watchingWorld ? html`<${MatchScreen} key=${match.session.id} session=${match.session} spectator=${true} onClose=${closeWorldMatch}/>` : match ? html`<${MatchScreen} ratings=${squadRatings(ownPlayers(game))} session=${match.session} record=${match.record} persons=${game.persons} stats=${match.stats} onFinish=${finishMatch} onClose=${closeMatch} onLive=${saveLive} />` : !game ? html`
-      <main class=${TRIAL?'title-screen':'title-screen title-modes'}><button class="title-settings" onClick=${()=>settings.current.showModal()}>設定</button>
-        <section class=${TRIAL?'':'title-mode coach-title-mode soft-ui'} aria-label="高校監督"><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>${TRIAL?'高校サッカー監督':'高校監督'}</h1><p>${TRIAL?'動作確認専用・通常のセーブとは別保存です。':'春から始まる、監督の一年。'}</p><p class="muted">${PLAYABLE_PREFS.map(p=>p.name).join('・')}<br />${TRIAL?TRIAL==='recruiting'?'10月1日から視察・勧誘を試します。':'3月31日から年度更新を試します。':'2026年4月1日から'}</p><p class="muted">${TRIAL?'過去の試合結果は確認用です。':'実在校が登場します。戦力はゲーム内の設定です。'}</p>${(TRIAL||DEBUG)?html`<div class="trial-links">${TRIAL?html`<a href="./game.html">通常のゲームへ戻る</a>`:html`<a href="./game.html?debug=1&trial=recruiting">10月の勧誘をすぐ試す</a><a href="./game.html?debug=1&trial=year-end">年度末をすぐ試す</a>`}</div>`:null}${TRIAL?null:titleActions}</section>
-        ${TRIAL?titleActions:html`<section class="title-mode" aria-label="専属コーチ（サクセス）"><div class="eyebrow">SUCCESS MODE</div><h2>専属コーチ（サクセス）</h2><p>プロ入りした選手を、専属コーチとして引退まで支えます。</p><p class="muted">横向きで遊びます。</p><div class="title-actions"><a class="title-link" href="./success.html">サクセスへ</a><a class="title-link" href="./pro.html">Jリーグモードへ</a></div></section>`}
+      <main class=${TRIAL?'title-screen':'title-screen title-modes'}><div class="title-tools">${TRIAL?null:html`<button class="world-match-open" disabled=${busy} aria-haspopup="dialog" onClick=${()=>worldPicker.current.showModal()}>世界最高峰の試合を観戦</button>`}<button class="title-settings" onClick=${()=>settings.current.showModal()}>設定</button></div>
+        ${TRIAL?html`<section aria-label="高校監督"><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>高校サッカー監督</h1><p>動作確認専用・通常のセーブとは別保存です。</p><p class="muted">${PLAYABLE_PREFS.map(p=>p.name).join('・')}<br />${TRIAL==='recruiting'?'10月1日から視察・勧誘を試します。':'3月31日から年度更新を試します。'}</p><p class="muted">過去の試合結果は確認用です。</p><div class="trial-links"><a href="./game.html">通常のゲームへ戻る</a></div></section>${titleActions}`:html`<${TitleModes} schoolHelp=${[PLAYABLE_PREFS.map(p=>p.name).join('・'),'2026年4月1日から','実在校が登場します。戦力はゲーム内の設定です。']} actions=${html`${DEBUG?html`<div class="trial-links"><a href="./game.html?debug=1&trial=recruiting">10月の勧誘をすぐ試す</a><a href="./game.html?debug=1&trial=year-end">年度末をすぐ試す</a></div>`:null}${titleActions}`}/>`}
         ${!TRIAL?html`
-          <button class="world-match-open" disabled=${busy} aria-haspopup="dialog" onClick=${()=>worldPicker.current.showModal()}>世界最高峰の試合を観戦</button>
           <dialog ref=${worldPicker} aria-labelledby="world-match-title">
             <div class="dialog-heading"><h2 id="world-match-title">世界最高峰の試合を観戦</h2><button onClick=${()=>worldPicker.current.close()}>閉じる</button></div>
             <div class="world-match-cards">${WORLD_MATCHES.map(card=>html`

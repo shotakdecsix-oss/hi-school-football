@@ -15,7 +15,7 @@
 .app-error {position:absolute;z-index:8;left:74px;right:10px;top:60px;background:#4b2922;border:1px solid #ff8a6e;padding:6px 12px;display:flex;align-items:center;gap:12px;border-radius:8px;color:#ffe5dd;}
 .app-error button {margin-left:auto;flex:none;}
 .title-screen {position:relative;}
-.title-settings {position:absolute;right:18px;top:12px;}
+
 .dashboard {grid-column:2;grid-row:2;overflow:auto;min-height:0;padding:14px;}
 .dashboard-lead {display:grid;grid-template-columns:minmax(0,1.8fr) minmax(180px,1fr);gap:12px;margin-bottom:12px;}
 .fixture-hero {position:relative;overflow:hidden;border:1px solid #8c915650;border-radius:14px;background:linear-gradient(125deg,#203d2a,#102219);padding:16px;}

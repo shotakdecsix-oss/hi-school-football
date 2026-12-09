@@ -4,6 +4,7 @@ import { NATIONS } from '../data/nations.js';
 import { NT_CUP_RESULT, NT_CUPS } from '../sim/success/consts.js';
 import { ntCupViews } from '../sim/success/ntCup.js';
 import { Instructions } from './successMatch.js';
+import { ChoiceSetting, useChoiceSetting } from './successReplay.js';
 import { STATUS_NAMES } from './successText.js';
 
 const name = (id) => NATIONS.find((n) => n.id === id)?.name ?? id;
@@ -36,13 +37,13 @@ export function NtCupCard({ state, onPlay, onSkip }) {
 }
 // 大会の試合前（観戦・ハイライト・スキップ。成績の反映は successApp.js の finish）
 export function NtCupPre({ prepared, onInstr, onPlay, onBack }) {
-  const c = prepared.ntCup, plays = prepared.status === 'start' || prepared.status === 'bench';
+  const c = prepared.ntCup, plays = prepared.status === 'start' || prepared.status === 'bench', [choiceOn] = useChoiceSetting();
   return html`<div class="sx-body"><section class="card"><h2>${prepared.cup.name} vs ${prepared.opponent}</h2>
     <p class=${`sx-status sx-${prepared.status}`}>監督の発表：<strong>${STATUS_NAMES[prepared.status]}</strong></p>
     <p class="muted">${c.ko ? '決勝トーナメントの1発勝負です（同点は延長・PK）。負けたら、この大会は終わりです。' : 'グループの試合です（90分・引き分けあり）。'}出場・得点・採点は代表の記録に入ります。</p>
-    ${plays ? html`<${Instructions} prepared=${prepared} onInstr=${onInstr}/>` : null}
+    ${plays ? html`<${Instructions} prepared=${prepared} onInstr=${onInstr}/><${ChoiceSetting}/>` : null}
     <div class="sx-next"><button onClick=${onBack}>戻る</button>
-      ${plays ? html`<button onClick=${() => onPlay('watch')}>観戦</button><button class="primary" onClick=${() => onPlay('highlight')}>ハイライト</button><button onClick=${() => onPlay('skip')}>スキップ</button>` : html`<button class="primary" onClick=${() => onPlay('skip')}>結果を見る</button>`}</div></section></div>`;
+      ${plays ? html`<button class="primary" onClick=${() => onPlay('replay')}>場面の再生</button><button onClick=${() => onPlay('watch')}>全体観戦</button>${choiceOn ? html`<button onClick=${() => onPlay('highlight')}>ハイライト（選択あり）</button>` : null}<button onClick=${() => onPlay('skip')}>スキップ</button>` : html`<button class="primary" onClick=${() => onPlay('skip')}>結果を見る</button>`}</div></section></div>`;
 }
 // 代表の大会の成績の履歴（hero.nt.cups があるときだけ）
 export function NtCupHistory({ hero }) {

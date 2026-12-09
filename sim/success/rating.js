@@ -47,6 +47,30 @@ export function rating(facts, position, requestOk) {
   r += choiceRating(facts.choices); // 決定的場面の選択（B29）
   return clamp(Math.round(r * 2) / 2, 4, 10);
 }
+// 採点の内訳（再生で場面ごとに積み上げるため）。base + 全項目の合計 = rating() の丸める前の値（試験で一致を確認）。rating() 本体は変えない。
+// 出場していなければ null。項目: request 要求・goals 得点・ast アシスト・xg 決定機・key キーパス・def 奪う・pass パス成功率・result 勝敗・back 失点（無失点）・card 退場・foul 失点につながるファウル・og オウンゴール・choice 選択
+export function ratingParts(facts, position, requestOk) {
+  const { stats, spell, min } = facts;
+  if (!spell || min <= 0) return null;
+  const share = Math.min(1, min / 90), back = BACK.includes(position);
+  const def = (stats.tklW ?? 0) + (stats.int ?? 0), parts = {};
+  parts.request = requestOk ? 1 : 0;
+  parts.goals = Math.min(1.5, (stats.goals ?? 0) * 0.5);
+  parts.ast = (stats.ast ?? 0) * 0.5;
+  parts.xg = Math.min(0.5, (stats.xg ?? 0) * 0.5);
+  parts.key = Math.min(0.5, (stats.key ?? 0) * 0.25);
+  parts.def = clamp((def - (DEF_BASE[position] ?? 3) * share) * (back ? 0.15 : 0.1), -0.5, 0.75);
+  parts.pass = (stats.pas ?? 0) >= 5 ? clamp(((stats.pasOk ?? 0) / stats.pas - 0.85) * 4, -0.75, 0.5) : 0;
+  const [us, them] = facts.score;
+  parts.result = (us > them ? 0.3 : us < them ? -0.3 : 0) * share;
+  parts.back = back ? (facts.conceded.length ? -0.3 * Math.max(0, facts.conceded.length - share) : 0.5 * share) : 0;
+  const mine = (e) => e[2] === 0 && e[3] === spell.slot && facts.on(e[0]);
+  parts.card = facts.events.some((e) => e[1] === EV.CARD && e[4] >= 2 && mine(e)) ? -1.5 : 0;
+  parts.foul = facts.events.some((e) => e[1] === EV.FOUL && mine(e) && facts.goals.some((g) => g.team === 1 && g.t >= e[0] && g.t - e[0] <= FOUL_GOAL)) ? -1 : 0;
+  parts.og = -(stats.og ?? 0) * 1;
+  parts.choice = choiceRating(facts.choices);
+  return parts;
+}
 // 毎週の戻り: 立場の初期値との差の2割（差があれば最低1）
 export function evalReturn(value, base) {
   const d = base - value;

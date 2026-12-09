@@ -23,6 +23,8 @@ import { Requests } from './successWeek.js';
 import { highlights, heroBubble, timedFruits, starView, heroState } from './successHighlight.js';
 import { STATUS_NAMES, STYLE_TEXT, ability } from './successText.js';
 import { ChoicePanel } from './successChoice.js';
+import { replayPlan, shownRating } from '../sim/success/replay.js';
+import { SceneIcon, RatingHud, BeatCard, ChoiceSetting, useChoiceSetting, followBox } from './successReplay.js';
 
 const SEGMENTS = [['stay', '位置どり', ['後ろに残る', '指示なし', '前に残る']], ['shoot', '仕掛け', ['つなぐ', '指示なし', '撃つ']], ['free', '動き', ['持ち場を守る', '指示なし', '自由に動く']]];
 function Lineup({ title, lineup, style }) {
@@ -42,7 +44,7 @@ export function Instructions({ prepared, onInstr }) {
 }
 export function PreMatch({ state, prepared, main, cup, onInstr, onPlay, onBack, onSimple }) {
   const table = standings(state.league, state.seed), opponent = table.find((t) => t.name === prepared.opponent), plays = prepared.status === 'start' || prepared.status === 'bench';
-  const cond = prepared.rosters[0].find((p) => p.id === HERO_ID).play.cond, sub = !!prepared.sub, tag = sub ? 'サブ組' : '';
+  const cond = prepared.rosters[0].find((p) => p.id === HERO_ID).play.cond, sub = !!prepared.sub, tag = sub ? 'サブ組' : '', [choiceOn] = useChoiceSetting();
   return html`<div class="sx-body sx-two"><section class="card">
       <h2>${prepared.ntGame !== undefined ? `${prepared.teamName} 親善試合（第${prepared.ntGame + 1}試合） vs ${prepared.opponent}` : prepared.cup ? `${prepared.cup.name} ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'} vs ${prepared.opponent}` : prepared.camp ? `キャンプ最終週の練習試合 vs ${prepared.opponent}サブ組` : sub ? `サブ組の試合 第${prepared.round + 1}節 vs ${prepared.opponent}サブ組` : `第${prepared.round + 1}節 ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'} vs ${prepared.opponent}${state.round ? `（${opponent.rank}位）` : ''}`}</h2>
       ${prepared.cup ? html`${prepared.simple ? null : html`<p class=${`sx-status sx-${prepared.status}`}>監督の発表：<strong>${STATUS_NAMES[prepared.status]}</strong></p>`}<p class="muted">週の3日目の1発勝負です（同点は${prepared.input.rules.et ? '延長・' : ''}PK）。負けたら、この大会は終わりです。この試合のあと、同じ週のリーグ戦に進みます。</p>` : prepared.camp ? html`<p class="sx-status sx-start">開幕前の練習試合です（先発・90分）。</p>
@@ -56,8 +58,9 @@ export function PreMatch({ state, prepared, main, cup, onInstr, onPlay, onBack, 
       <p class="muted">練習後の疲労 ${cond.fatigue} ・ 意識 ${prepared.focus ? SCENES[prepared.focus.scene].name : 'なし'}</p>
       ${plays ? html`<${Instructions} prepared=${prepared} onInstr=${onInstr}/>` : html`<p>今節は出番がありません。${prepared.simple ? '結果だけ確認します（簡易の結果）。' : '結果だけ確認します。'}</p>`}
       <${Requests} match=${prepared.request.match} season=${prepared.request.season}/>
+      ${plays ? html`<${ChoiceSetting}/>` : null}
       <div class="sx-next">${onBack ? html`<button onClick=${onBack}>練習に戻る</button>` : null}
-        ${plays ? html`<button onClick=${() => onPlay('watch')}>観戦</button><button class="primary" onClick=${() => onPlay('highlight')}>ハイライト</button><button onClick=${() => onPlay('skip')}>スキップ</button>` :
+        ${plays ? html`<button class="primary" onClick=${() => onPlay('replay')}>場面の再生</button><button onClick=${() => onPlay('watch')}>全体観戦</button>${choiceOn ? html`<button onClick=${() => onPlay('highlight')}>ハイライト（選択あり）</button>` : null}<button onClick=${() => onPlay('skip')}>スキップ</button>` :
           html`<button class="primary" onClick=${() => onPlay('skip')}>結果を見る</button>`}
         ${onSimple ? html`<button onClick=${onSimple}>代表の試合は簡易の結果で進める</button>` : null}</div></section>
     <section class="card"><${Lineup} title=${prepared.teamName ?? `自クラブ${sub ? '（サブ組）' : ''}`} lineup=${prepared.lineups[0]} style=${prepared.styles?.[0] ?? state.manager.style}/>
@@ -84,8 +87,10 @@ const SPEEDS = [1, 2, 5, 10, 30, 60];
 const liveCues = (v, t) => { const slot = heroState(v.input, v.events, t).slot; return { hero: { cues: v.cues.filter((c) => c[2] === 0 && c[3] === slot).map((c) => [c[0], c[1], c[4], c[5]]) } }; };
 const HERO_LABEL = { on: '★ 出場中', bench: '★ ベンチ', off: '★ 出場終了' };
 export function MatchView({ prepared, mode: first, onFinish, onBack }) {
-  const [mode, setMode] = useState(first), [result, setResult] = useState(null), [view, setView] = useState(null), [error, setError] = useState('');
-  const [running, setRunning] = useState(true), [speed, setSpeed] = useState(first === 'highlight' ? 2 : 10), [bubble, setBubble] = useState(null), [fruit, setFruit] = useState(0), [label, setLabel] = useState('');
+  const [choiceOn] = useChoiceSetting(), useLive = choiceOn && (first === 'watch' || first === 'highlight'), start = first === 'highlight' && !useLive ? 'replay' : first;
+  const position = prepared.rosters[0].find((p) => p.id === HERO_ID).play.mainPosition;
+  const [mode, setMode] = useState(start), [result, setResult] = useState(null), [view, setView] = useState(null), [error, setError] = useState('');
+  const [running, setRunning] = useState(true), [speed, setSpeed] = useState(start === 'highlight' ? 2 : 10), [bubble, setBubble] = useState(null), [fruit, setFruit] = useState(0), [label, setLabel] = useState('');
   const [mode3d, setMode3d] = usePreference('success.3d', true, { valid: (v) => typeof v === 'boolean' });
   const { max, side, setSide, bare, blankTap, toggleMax } = useMatchMax();
   const [goals, setGoals] = useGoalQueue(), seen = useRef(0), [menu, setMenu] = useState(false);
@@ -96,25 +101,28 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
   const [liveInstr, setLiveInstr] = useState(prepared.instr ?? null);
   // 観戦・ハイライトの試合は、決定的場面で止めて選ばせる（B29）。live の間は結果が無く、試合の終わりに確定する。スキップすると、以後はおまかせ
   // ハイライトは、止まる場面ごとの区間を先読みして見せ場を作る（seg: 区間の読み込み中は進めない。segFruits: 最後の区間の練習の成果の時刻）
-  const [live, setLive] = useState(first !== 'skip'), [segBusy, setSegBusy] = useState(false), segFruits = useRef([]), [hold, setHold] = useState(null), [busy, setBusy] = useState(false), [holdError, setHoldError] = useState(''), [pushed, setPushed] = useState(false);
+  const plan = useRef(null), rp = useRef({ idx: 0, state: 'enter', e: 0, last: 0 }), [rate, setRate] = useState(6), [delta, setDelta] = useState(0), [beat, setBeat] = useState(null), [sceneNo, setSceneNo] = useState(null), [zoom, setZoom] = useState(false);
+  const [live, setLive] = useState(useLive), [segBusy, setSegBusy] = useState(false), segFruits = useRef([]), [hold, setHold] = useState(null), [busy, setBusy] = useState(false), [holdError, setHoldError] = useState(''), [pushed, setPushed] = useState(false);
   const finish = (r) => { if (!sent.current) { sent.current = true; onFinish(r); } };
   useEffect(() => {
     alive.current = true; client.current = new Client(); setError('');
     (async () => {
       try {
-        setHold(null); setResult(null); setLive(first !== 'skip'); setMode(first); segFruits.current = [];
-        if (first !== 'skip') {
+        setHold(null); setResult(null); setLive(useLive); setMode(start); segFruits.current = []; plan.current = null; rp.current = { idx: 0, state: 'enter', e: 0, last: 0 };
+        if (useLive) {
           const v = await client.current.send('live', { prepared });
           if (first === 'highlight') await loadSegment(0, null);
           if (alive.current) setView(v);
           return;
         }
-        const r = await client.current.send('prepare', { prepared });
+        if (first === 'skip') { const r = await client.current.send('prepare', { prepared }); if (alive.current) finish(r); return; }
+        // 場面の再生・全体の観戦（選択なし）: 最後まで計算して結果と場面の台本を作り、同じ入力をもう一度進めて見せる
+        const m = await client.current.send('replay', { prepared });
         if (!alive.current) return;
-        if (first === 'skip') { finish(r); return; }
-        scenes.current = highlights(prepared, r); scene.current = 0;
+        plan.current = replayPlan(prepared, m.result, m, position);
+        if (!plan.current && start === 'replay') { setMode('watch'); setSpeed(10); } // 出番が無かった試合は全体を観戦
         const v = await client.current.send('open');
-        if (alive.current) { setResult(r); setView(v); }
+        if (alive.current) { setResult(m.result); setView(v); setRate(plan.current?.base ?? 6); }
       } catch (e) { if (alive.current) setError(e.message); }
     })();
     return () => { alive.current = false; client.current.close(); };
@@ -133,7 +141,7 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
     const slot = heroState(view.input, view.events, view.frame.t).slot;
     const r = await client.current.send('instr', { slot, instr });
     if (!alive.current) return;
-    if (r.result) { scenes.current = highlights(prepared, r.result); scene.current = 0; setResult(r.result); }
+    if (r.result) { scenes.current = highlights(prepared, r.result); scene.current = 0; plan.current = replayPlan(prepared, r.result, r, position); setResult(r.result); }
     seen.current = r.view.events.length;
     setView(r.view); setLiveInstr(instr);
   };
@@ -148,8 +156,15 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
     const timer = setTimeout(async () => {
       try {
         const t = view.frame.t;
-        let until = t + speed, jump = false;
-        if (mode === 'highlight') {
+        let until = t + speed, jump = false, rsc = null;
+        if (mode === 'replay' && plan.current) {
+          // 場面の再生: 場面の頭へ飛び、触る1秒前から寄ってスローで見せる（速さは場面の台本 at(経過秒)。止めている間は進まない）
+          const R = rp.current, now = performance.now(), dt = Math.min(0.15, (now - (R.last || now)) / 1000);
+          R.last = now; rsc = plan.current.scenes[R.idx] ?? null;
+          if (!rsc) { until = Number.MAX_SAFE_INTEGER; jump = true; setLabel(''); setSceneNo(null); }
+          else if (R.state === 'enter') { until = rsc.from; jump = true; R.state = 'play'; R.e = 0; setSceneNo({ n: R.idx + 1, of: plan.current.scenes.length }); setRate(rsc.rateBefore); setDelta(0); setBeat(null); }
+          else { R.e += dt; until = Math.max(t + 1, rsc.at(R.e)); if (R.e >= rsc.dur) { R.idx++; R.state = 'enter'; } }
+        } else if (mode === 'highlight') {
           while (scene.current < scenes.current.length && scenes.current[scene.current].to <= t) scene.current++;
           const s = scenes.current[scene.current];
           if (!s) { until = Number.MAX_SAFE_INTEGER; jump = true; setLabel(''); }
@@ -166,10 +181,16 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
         else {
           const scored = goalNotices(v.input, v.events, seen.current, end);
           if (scored.length) setGoals((q) => [...q, ...scored]);
-          const b = heroBubble(result ?? liveCues(v, end), t, end);
-          if (b) setBubble({ ...b, key: end });
-          if ((result ? timedFruits(prepared.focus?.scene, result) : segFruits.current).some((f) => f > t && f <= end)) setFruit((n) => n + 1);
+          if (mode !== 'replay') {
+            const b = heroBubble(result ?? liveCues(v, end), t, end);
+            if (b) setBubble({ ...b, key: end });
+            if ((result ? timedFruits(prepared.focus?.scene, result) : segFruits.current).some((f) => f > t && f <= end)) setFruit((n) => n + 1);
+          }
         }
+        if (rsc) {
+          if (!jump) for (const b of rsc.beats) if (b.t > t && b.t <= end) { setBeat({ ...b, key: b.t }); setRate(b.after); setDelta(b.delta); }
+          setZoom(!jump && rsc.slow(end));
+        } else if (mode === 'replay') setZoom(false);
         seen.current = v.events.length;
         if (v.choice) { setHoldError(''); setHold(v.choice); if (v.choice.push) setPushed(false); if (mode === 'highlight') setLabel(v.choice.push ? '指示' : '決定的場面'); }
         setView(v);
@@ -177,6 +198,9 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
     }, 50);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [running, view, speed, mode, result, hold, live, segBusy]);
+  // 試合が終わったら、採点を最後の値（場面の分＋総合）にそろえる
+  useEffect(() => { if (view?.finished && plan.current) { setRate(plan.current.total); setDelta(plan.current.rest); setBeat(null); setZoom(false); } }, [view?.finished]);
+  useEffect(() => { if (!beat) return; const t = setTimeout(() => setBeat(null), 3200); return () => clearTimeout(t); }, [beat?.key]);
   // 観戦の試合が終わったら、結果（成果・採点・要求）を確定する
   useEffect(() => {
     if (!live || !view?.finished || result) return;
@@ -237,9 +261,10 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
   const title = prepared.ntGame !== undefined ? `${prepared.teamName} 親善試合` : prepared.cup ? prepared.cup.name : prepared.camp ? 'キャンプ最終週の練習試合' : prepared.sub ? `サブ組の試合 第${prepared.round + 1}節` : `第${prepared.round + 1}節 ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'}`;
   const clock = done ? '試合終了' : matchClockLong(rules, view.events, f.t, f);
   const atkEx = attackSign(f.half), color = colors?.[0]?.shirt;
-  let two = '';
+  let two = '', box = VIEWBOX;
   if (!mode3d) {
     const x = f.xy[2 * heroAt], y = f.xy[2 * heroAt + 1];
+    if (mode === 'replay' && heroAt >= 0 && !done) box = followBox(x, y, zoom); // 主人公を追う。触る瞬間は寄る
     two = pitchSvg() + (atk === 'on' && !bare ? attackSvg(atkEx, color || '#e8453c') : '')
       + (heroAt >= 0 ? `<circle class="sx-mark2d" cx="${x}" cy="${y}" r="3.2"/>` : '')
       + pitch2d(f, colors, (k, slot) => { const p = shown.players[k][slot]; return p?.id === HERO_ID ? '★' : p?.no ?? ''; });
@@ -249,36 +274,44 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
   const speedSelect = html`<select aria-label="再生速度" value=${speed} onClick=${(e) => e.stopPropagation()} onChange=${(e) => { setSpeed(+e.currentTarget.value); setMenu(false); }}>${SPEEDS.map((n) => html`<option value=${n}>×${n}</option>`)}</select>`;
   // 観戦↔ハイライト。観戦からハイライトへは、いまから次の区間の見せ場を先読みする（止まっている場面があれば、選んだあとに読む）
   const switchMode = async () => {
+    if (!live) { // 場面の再生 ↔ 全体の観戦（選択なし）
+      if (mode === 'replay') { setMode('watch'); setSpeed(10); setSceneNo(null); setBeat(null); setZoom(false); }
+      else if (plan.current) { const t = view.frame.t, i = plan.current.scenes.findIndex((s) => s.to > t); rp.current = { idx: i < 0 ? plan.current.scenes.length : i, state: 'enter', e: 0, last: 0 }; setMode('replay'); }
+      return;
+    }
     if (mode === 'watch' && live && !hold && !view.finished) { setBusy(true); try { await loadSegment(view.frame.t, null); } catch (e) { if (alive.current) setError(e.message); } finally { if (alive.current) setBusy(false); } }
     setMode(mode === 'watch' ? 'highlight' : 'watch'); setSpeed(mode === 'watch' ? 2 : 10); setLabel(''); scene.current = 0;
   };
-  const modeButton = html`<button disabled=${busy} onClick=${switchMode}>${mode === 'watch' ? 'ハイライトに切替' : '観戦に切替'}</button>`;
+  const modeButton = html`<button disabled=${busy || !live && mode !== 'replay' && !plan.current} onClick=${switchMode}>${live ? (mode === 'watch' ? 'ハイライトに切替' : '観戦に切替') : mode === 'replay' ? '全体を観戦' : '場面の再生'}</button>`;
   const skipButton = html`<button disabled=${busy} onClick=${() => (live ? toRest() : finish(result))}>⏭ スキップして結果へ</button>`;
   const reportButton = html`<button class="primary" disabled=${!result} onClick=${() => finish(result)}>${result ? '試合後レポートへ' : '集計中…'}</button>`;
   const openLog = () => { setRunning(false); setPanel('実況'); setSide(true); };
   const statsButton = done && view.stats ? html`<button onClick=${() => setStatsOpen(true)}>試合後データ</button>` : null;
   return html`<div class=${`match-screen sx-match${max ? ' pitch-max' : ''}${max && side ? ' side-open' : ''}${panel === 'スタッツ' ? ' stats-open' : ''}${max && bare ? ' bare' : ''}`}>
     <${GoalOverlay} goal=${goals[0]}/>
-    <header class="match-score"><span class="match-title" title=${title}>${title}</span><${NamedScore} names=${names} score=${f.score} colors=${colors}/><span class="match-clock">${clock}</span>${badge}${speedSelect}</header>
-    <section class="match-pitch">${mode3d ? html`<${Pitch3D} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${colors} players=${shown.players} input=${shown.input} persons=${persons} onReplay=${onReplay} onBlankTap=${blankTap} attack=${bare ? 'off' : atk} attackArrow=${atkArrow} hero=${heroAt} skySeason=${successSeason(prepared.season, prepared.day)} defaultCam="chase" followTarget=${heroAt}/>` :
-        html`<svg onClick=${blankTap} viewBox=${VIEWBOX} role="img" aria-label="試合の2Dピッチ" preserveAspectRatio="xMidYMid meet"><g dangerouslySetInnerHTML=${{ __html: two }}/></svg>`}
+    <header class="match-score"><span class="match-title" title=${title}>${title}</span><${NamedScore} names=${names} score=${f.score} colors=${colors}/><span class="match-clock">${clock}</span>${badge}${mode === 'replay' ? null : speedSelect}</header>
+    <section class=${`match-pitch${zoom && mode === 'replay' ? ' sx-zoom' : ''}`}>${mode3d ? html`<${Pitch3D} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${colors} players=${shown.players} input=${shown.input} persons=${persons} onReplay=${onReplay} onBlankTap=${blankTap} attack=${bare ? 'off' : atk} attackArrow=${atkArrow} hero=${heroAt} skySeason=${successSeason(prepared.season, prepared.day)} defaultCam="chase" followTarget=${heroAt}/>` :
+        html`<svg onClick=${blankTap} viewBox=${box} role="img" aria-label="試合の2Dピッチ" preserveAspectRatio="xMidYMid meet"><g dangerouslySetInnerHTML=${{ __html: two }}/></svg>`}
       <${AttackBadge} ex=${atkEx} on=${atk} onToggle=${() => setAtk(atk === 'on' ? 'off' : 'on')} arrowRef=${atkArrow} mode3d=${mode3d} color=${color}/>
       <${PitchButtons} mode3d=${mode3d} onMode=${() => setMode3d(!mode3d)} max=${max} onMax=${() => toggleMax(!max)}/>
       ${max ? html`<div class="pitch-max-bar"><${NamedScore} names=${names} score=${f.score} colors=${colors}/><small>${done ? '終了' : matchClockLabel(rules, view.events, f.t, f)}</small>${badge}${done ? reportButton : html`${playButton}<button class="bar-more" aria-label="操作メニュー" aria-expanded=${menu} onClick=${() => setMenu((m) => !m)}>☰</button>
-        <div class=${`bar-menu${menu ? ' open' : ''}`} role="menu" onClick=${() => setMenu(false)}><label>速度 ${speedSelect}</label>${modeButton}<button onClick=${openLog}>実況</button><${StatsMenuButton} panel=${panel} setPanel=${setPanel} setSide=${setSide}/>${skipButton}</div>`}</div>` : null}
+        <div class=${`bar-menu${menu ? ' open' : ''}`} role="menu" onClick=${() => setMenu(false)}>${mode === 'replay' ? null : html`<label>速度 ${speedSelect}</label>`}${modeButton}<button onClick=${openLog}>実況</button><${StatsMenuButton} panel=${panel} setPanel=${setPanel} setSide=${setSide}/>${skipButton}</div>`}</div>` : null}
       <${BallHolder} frame=${f} players=${shown.players}/>
       ${mode === 'highlight' && label && !done ? html`<p class="sx-scene">${label}</p>` : null}
+      ${mode === 'replay' && sceneNo && !done ? html`<p class="sx-scene">場面 ${sceneNo.n}/${sceneNo.of}</p>` : null}
+      ${mode === 'replay' && beat && !done && !goals.length ? html`<${BeatCard} key=${beat.key} beat=${beat}/>` : null}
+      ${mode === 'replay' && plan.current ? html`<${RatingHud} value=${done ? shownRating(rate) : rate} delta=${done ? 0 : delta} final=${done}/>` : null}
       ${entry && !goals.length ? html`<div class="sx-entry" role="status">★ 途中出場！<small>${entry}</small></div>` : null}
       ${banner ? html`<div class="sx-fruit" role="status">練習の成果！<small>${SCENES[prepared.focus.scene].name}</small></div>` : null}
       ${bubble && !done ? html`<p class=${`sx-bubble sx-bubble-${bubble.style}`} role="status">★ ${bubble.text}</p>` : null}
       ${hold && !done ? html`<${ChoicePanel} key=${hold.t} hold=${hold} half=${f.half} frame=${f} players=${shown.players[0]} busy=${busy} error=${holdError} onPick=${pick} evaluate=${evaluate}/>` : null}
       ${live && !hold && !done && hero.state === 'on' ? html`<button class=${`sx-order${pushed ? ' wait' : ''}`} disabled=${busy || pushed} onClick=${order} aria-label=${pushed ? '指示待ち（ボールを持つと試合が止まります）' : '指示（次にボールを持ったとき、試合を止めてプレーを選ぶ）'} title=${pushed ? 'ボールを持つと止まります' : ''}>${pushed ? html`<b>指示待ち</b>` : html`<b>指示</b>`}</button>` : null}
-      ${done ? html`<div class="sx-fulltime"><h2>試合終了 ${f.score.join(' - ')}</h2>${result?.judge.fruits.length ? html`<p>練習の成果 ${result.judge.fruits.length}回！</p>` : null}${statsButton}${reportButton}</div>` : null}</section>
+      ${done ? html`<div class="sx-fulltime"><h2>試合終了 ${f.score.join(' - ')}</h2>${result?.judge.fruits.length ? html`<p>練習の成果 ${result.judge.fruits.length}回！</p>` : null}${plan.current ? html`<p class="sx-final-rate"><${SceneIcon} kind="total" size=${18}/> 採点 <b>${result?.judge.rating?.toFixed(1)}</b>${Math.abs(plan.current.rest) > 0.04 ? html` <small>（総合 ${plan.current.rest > 0 ? '▲+' : '▼'}${plan.current.rest.toFixed(1)}）</small>` : null}</p>` : null}${statsButton}${reportButton}</div>` : null}</section>
     <aside class="match-side">${max && side ? html`<button class="side-close" onClick=${() => setSide(false)}>✕ 閉じて観戦に戻る</button>` : null}
-      <div class="match-tabs">${['実況', 'スタッツ', '指示'].map((p) => html`<button aria-pressed=${panel === p} onClick=${() => setPanel(p)}>${p}</button>`)}</div>
+      <div class="match-tabs">${['実況', 'スタッツ', '指示'].filter((p) => mode !== 'replay' || p !== '指示').map((p) => html`<button aria-pressed=${panel === p} onClick=${() => setPanel(p)}>${p}</button>`)}</div>
       <div class="match-panel">${panel === 'スタッツ' ? html`<${LiveStats} load=${() => client.current.send('stats')} tick=${f.t} finished=${done} input=${shown.input} names=${names} persons=${persons}/>` : panel === '指示' ? html`<${HeroLive} load=${() => client.current.send('stats')} tick=${f.t} finished=${done} prepared=${prepared} instr=${liveInstr} heroState=${hero.state} onInstr=${changeInstr}/>` :
         html`<p>${badge}</p><${Commentary} rules=${rules} events=${view.events} lines=${commentary(view.input, view.events)}/>`}</div></aside>
-    <footer class="match-bottom"><div role="status" class="muted">${done ? '試合終了' : hold ? '決定的場面：選んでください' : running ? '観戦中' : '停止しました'}</div>
+    <footer class="match-bottom"><div role="status" class="muted">${done ? '試合終了' : hold ? '決定的場面：選んでください' : running ? (mode === 'replay' ? '場面の再生中' : '観戦中') : '停止しました'}</div>
       ${done ? html`${statsButton}${reportButton}` : html`${modeButton}${skipButton}${playButton}`}</footer>
     ${statsOpen ? html`<${MatchStatsDialog} stats=${view.stats} input=${shown.input} names=${names} persons=${persons} sides=${['', '']} onClose=${() => setStatsOpen(false)}/>` : null}</div>`;
 }

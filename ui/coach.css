@@ -299,7 +299,6 @@ button,select {font-size:var(--font-caption);}
 .week-strip span {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:12px;}
 .selected-day-plan summary,.weekly-patterns summary {cursor:pointer;min-height:44px;display:flex;align-items:center;border-block:1px solid #a8c5aa30;}
 .selected-day-plan summary:before,.weekly-patterns summary:before {content:'▸';margin-right:6px;color:var(--t0,#ffcf33);}
-.season-setup-prompt {display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:var(--font-caption);padding:4px 0;}
 .growth-chips>article {background:var(--t44,#183725);padding:8px;color:#bce694;border-radius:7px;}
 .growth-chips article>header {display:flex;align-items:center;gap:8px;margin-bottom:5px;}
 .growth-chips article>span {display:block;font-size:11px;line-height:20px;}
@@ -603,9 +602,6 @@ button,select {font-size:var(--font-caption);}
 
 .home-week {display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:8px 12px;align-items:start;}
 .home-week :is(.week-strip,.home-week-notes) {grid-column:1/-1;}
-.home-prompts {display:grid;gap:6px;}
-.home-prompts .season-setup-prompt {padding:4px 6px 4px 9px;border:1px solid var(--border-subtle);border-radius:8px;background:var(--surface-raised);font-size:var(--font-small);}
-.home-prompts button {flex:none;padding-inline:8px;min-height:44px;font-size:var(--font-small);}
 
 .compact-lineup .attack-direction {color:var(--text);line-height:18px;}
 .compact-lineup .pitch-corner {position:static;color:var(--text);background:var(--surface-raised);}
@@ -616,9 +612,6 @@ button,select {font-size:var(--font-caption);}
 .compact-lineup .candidate-legend {align-items:center;color:var(--text-muted);font-size:var(--font-small);}
 .player-focus .radar text {font-size:var(--font-small);fill:var(--text);}
 
-.year-cycle {grid-column:1/-1;font-size:.85em;}
-.year-cycle ol {margin:.2em 0 0;padding-left:1.2em;}
-.year-cycle time {opacity:.7;margin-right:.3em;}
 
 /* 高校モードのホームと運営 */
 .home-screen .screen-tabs .match-tabs { gap: 5px; }
@@ -637,7 +630,6 @@ button,select {font-size:var(--font-caption);}
   background: var(--soft-mint);
   box-shadow: none;
 }
-.home-screen .home-prompts .season-setup-prompt { border-radius: 12px; border-color: var(--soft-line); }
 .home-screen .news-pages > button { border-color: var(--soft-line); border-radius: 12px; }
 .home-screen .news-person .line-icon { color: var(--soft-mint); }
 

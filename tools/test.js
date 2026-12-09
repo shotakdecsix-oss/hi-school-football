@@ -1450,6 +1450,53 @@ await test('zones-custom: teams[k].zones で領域の表を差し込める。陣
 });
 
 // ゾーン編集の部品（render/zoneedit.js。ビューアの「ゾーン配置（自分で設定）」）
+// 自由なフォーメーション 段1（teams[k].shape。data/shape.js）
+await test('shape: ベースポジションの入力。既存の陣形と同じ位置なら名前で渡したのと同じ試合・名前とクラスは既存の陣形どおり・不正は例外・自由な配置も保存/復元で同じ・zones と併用で表だけ差し替え', async () => {
+  const SH = await import('../data/shape.js'), { SHAPESET } = await import('./shapeset.js');
+  // 1) 既存の11陣形: 名前・クラス・近い陣形・表・試合
+  for (const f of Object.keys(FORMATIONS)) {
+    const sh = SH.formationShape(f);
+    SH.checkShape(sh);
+    assert.equal(SH.shapeName(sh), f, f + ' の名前');
+    assert.deepEqual(SH.shapeClasses(sh), FORMATIONS[f].map((r) => r[2]), f + ' のクラスは陣形の標準と同じ');
+    assert.equal(SH.nearestFormation(sh).name, f, f + ' の近い陣形は自分');
+    assert.equal(SH.shapeZones(sh), ZONES[f], f + ' は手書きの表');
+    const gz = SH.genZones(FORMATIONS[f]); buildZones(f, gz); // 自動の表も正しい書式
+    if (['4-4-2', '4-3-3', '4-2-3-1', '3-5-2'].includes(f)) assert.deepEqual(gz, ZONES[f], f + ' の自動の表は手書きの表（v21/v23 の手順）と同じ');
+    const a = sampleInput(5, { home: f, away: '4-2-3-1' }), b = structuredClone(a);
+    b.teams[0].shape = sh; b.teams[1].shape = SH.formationShape('4-2-3-1');
+    const A = createMatch(a), B = createMatch(b); run(A, 1200); run(B, 1200);
+    assert.equal(digestMatch(A), digestMatch(B), f + ' を shape で渡しても同じ試合');
+  }
+  // 2) 名前（調査 §4）
+  const NAMES = { '2back': '2-4-2-2', '2-3-2-2-1': '2-3-2-2-1', '3-3-1-3': '3-3-1-3', back1: '1-4-3-2', front6: '2-2-6', sweeper: '1-4-3-2' };
+  for (const [k, v] of Object.entries(NAMES)) { SH.checkShape(SHAPESET[k]); assert.equal(SH.shapeName(SHAPESET[k]), v, k + ' の名前'); }
+  // 3) 不正な入力は例外
+  const bad = (f, why) => { const inp = sampleInput(5); inp.teams[0].shape = SH.formationShape('4-4-2'); f(inp); assert.throws(() => createMatch(inp), undefined, why); };
+  bad((i) => { i.teams[0].shape.pop(); }, '11人でない');
+  bad((i) => { i.teams[0].shape[0] = [0.05, 0]; }, 'GK を動かした');
+  bad((i) => { i.teams[0].shape[9] = [0.9, -0.2]; }, '奥行が 0.85 を超える');
+  bad((i) => { i.teams[0].shape[5] = [0.5, -0.95]; }, '横が 0.9 を超える');
+  bad((i) => { i.teams[0].shape[10] = [0.72, -0.17]; }, '2人の間が 5m 未満');
+  bad((i) => { for (let s = 1; s < 5; s++) i.teams[0].shape[s] = [0.32, -0.8 + 0.53 * (s - 1)]; }, '奥行 0.30 以下に誰もいない');
+  bad((i) => { i.teams[0].roles = { 9: 'SS' }; }, 'shape と roles は併用できない');
+  const okIn = sampleInput(5); okIn.teams[0].shape = SHAPESET['2back']; const okM = createMatch(okIn);
+  assert.throws(() => setZones(okM, 0, undefined, 0, { roles: { 5: 'WG' } }), undefined, 'shape のチームは試合中の役割の変更を使えない');
+  // 4) 自由な配置: クラス・持ち場は shape から、表は自動。保存→復元で同じ。setZones（表だけ）も使える
+  const inp = sampleInput(9, { home: '4-4-2', away: '4-3-3' }); inp.teams[0].shape = SHAPESET.sweeper;
+  const m = createMatch(inp), cls = SH.shapeClasses(SHAPESET.sweeper);
+  for (let s = 0; s < 11; s++) { assert.equal(m.role[s], cls[s], 'クラスは位置から'); assert.equal(m.fd[s], SHAPESET.sweeper[s][0]); assert.equal(m.fl[s], SHAPESET.sweeper[s][1]); }
+  assert.deepEqual(Array.from(m.zn[0]), Array.from(buildZones('4-4-2', SH.genZones(SH.shapeForm(SHAPESET.sweeper)))), '表は位置から自動');
+  run(m, 6000); const sn = snapshot(m);
+  setZones(m, 0, ZONES['4-4-2']); run(m, 9000); const dg = digestMatch(m);
+  const m2 = createMatch(m.input); restore(m2, sn); run(m2, 9000);
+  assert.equal(digestMatch(m2), dg, '自由な配置と試合中の表の変更も、保存→復元で同じ');
+  // 5) shape と zones の併用（層2への備え）: 表は zones、位置とクラスは shape
+  const inZ = sampleInput(9); inZ.teams[0].shape = SHAPESET['2-3-2-2-1']; inZ.teams[0].zones = ZONES['4-2-3-1'];
+  const mz = createMatch(inZ), c2 = SH.shapeClasses(SHAPESET['2-3-2-2-1']);
+  assert.deepEqual(Array.from(mz.zn[0]), Array.from(buildZones('4-4-2', ZONES['4-2-3-1'])), '表は zones');
+  for (let s = 0; s < 11; s++) { assert.equal(mz.role[s], c2[s]); assert.equal(mz.fd[s], SHAPESET['2-3-2-2-1'][s][0]); }
+});
 await test('zoneedit: 升の足し外し・表の検査と書式・編集の図', () => {
   assert.equal(ZMAX, 3);
   assert.equal(toggleCell('3a 4a', '4b'), '3a 4a 4b', '足す');

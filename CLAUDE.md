@@ -70,7 +70,7 @@ engine/（試合エンジン・純粋JS）/ sim/（週進行など）/ data/ / u
 - 能力の効きに関わるときは `node tools/sens.js --n 480`（約14分。各群 β≥+0.04・空中は 0.02 程度・速さ ≤+0.15・合計 ≈0.8）。
 
 ### 測定の道具（`node tools/名前.js`。引数は各ファイルの冒頭）
-`batch`（一括。`--zones 0` で旧式と比較）・`calib`・`sens`・`contrast`（片方±能力）・`style`・`freeze`・`gk`（配球）・`gkmove`・`ot`（ワンタッチ）・`cross`・`fk`/`fklab`・`shots`・`throughtouch`・`offdiag`・`xgcal`・`xtfit`/`xttable`・`fam`（浸透・連携）・`trait`・`lategame`・`xtrun`→`xtsum`（認定）・`genzones`（表の下書き）。画面は `tools/viewer.html`・`check.html`。
+`batch`（一括。`--zones 0` で旧式と比較）・`calib`・`sens`・`contrast`（片方±能力）・`style`・`freeze`・`gk`（配球）・`gkmove`・`ot`（ワンタッチ）・`cross`・`fk`/`fklab`・`shots`・`throughtouch`・`offdiag`・`xgcal`・`xtfit`/`xttable`・`fam`（浸透・連携）・`trait`・`lategame`・`xtrun`→`xtsum`（認定）・`genzones`（表の下書き）・`shapecmp`（自由な配置の対戦）。画面は `tools/viewer.html`・`check.html`。
 
 ## 戻し方の索引
 当時の手順と注意は `docs/engine/版の記録.md` の版の項（後の版で値が変わっている。コードが正）。
@@ -111,6 +111,7 @@ engine/（試合エンジン・純粋JS）/ sim/（週進行など）/ data/ / u
 | B90 特性4種（v60） | `K_TR_PM`（キラーパス）・`K_TR_FN`（仕上げ役）・`K_TR_PR`（プレス耐性）・`K_TR_SB`（こぼれ球狙い）を 0（geom.js）。持つ選手がいなければ元から従来と同じ。測定 `tools/trait.js N trait:id`（2行目が B90 の指標）・`TRAITS=id,id` で `calib.js`・`freeze.js` |
 | B90 2回目 特性4種（v61） | `K_TR_LU`（つなぎ役）・`K_TR_TM`/`K_TR_TP`（ポストプレー）・`K_TR_OV`（オーバーラップ）・`K_TR_SW`（サイドチェンジ）を 0（geom.js）。測定 `tools/trait.js N trait:id`（2行目が B90 2回目の指標） |
 | B106 ロングフィード（v62） | match.js `applyPlayerInput` の `up()` を `m.ab` だけに足す形に戻す（`m.ab0` に足さない＝消耗・気質の作り直しで LNG の上乗せが消える v61 の動き）。`K_TR_LF`=0 なら特性の上乗せ自体が無い |
+| 自由なフォーメーション 段1（入力 shape） | 結果不変（定数なし）。入力 `teams[k].shape` を省略すると従来どおり `formation`。位置→クラス・名前・近い陣形・表は `data/shape.js`（表は genzones `--eq --v21 --rows 10`→6行の手順。元の4陣形の手書きの表と一致）。測定 `tools/shapecmp.js`・`SHAPE=`（`calib`・`freeze`。配置は `tools/shapeset.js`） |
 | B51 試合後の決定機 | `CHANCE_XG`（sim/matchReview.js）。0.20 で旧来（得点だけ）に戻る。エンジンを変えて xG の分布が動いたら `tools/chances.js` で測り直す |
 
 その他の定数: 型は `data/styles.js`、組み立て `build` は `tactic.js` の `atkParams`（`bsK`・`lureK`）と brain.js の `BS_*`、試合規定は `data/rules.js`、陣形は `data/formations.js`。型を変えたら `npm run style` で外れた項目を見る。

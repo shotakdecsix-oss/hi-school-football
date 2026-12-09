@@ -17,9 +17,9 @@ import { createProStore, DB_NAME } from '../pro/store.js';
 import { SQUAD_SIZE, ROUNDS } from '../pro/consts.js';
 import { squadStrength } from '../success/club.js';
 import { THRESH, CLUB_CENTER } from '../success/consts.js';
-import { PRO_DIVISIONS } from '../../data/proClubs.js';
-import { J1, J2 } from '../../data/destinations.js';
+import { PRO_DIVISIONS, LEGACY_DIVISIONS } from '../../data/proClubs.js';
 import { fakeIdb } from './fakeIdb.js';
+import { clubRecords, seasonGrads, gradGoal, originKit, schoolsOf } from '../pro/records.js';
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); console.log(`OK プロ: ${name}`); passed++; };
@@ -93,12 +93,12 @@ await test('実在クラブを選ぶ: その部で始まり、戦力はそのク
 });
 await test('クラブ表 2026/27: サクセスの表は別。表の無い今のセーブは当時の表のまま読めて進む', () => {
   assert.ok(PRO_DIVISIONS[1].includes('湘南ベルマーレ') && PRO_DIVISIONS[0].includes('水戸ホーリーホック') && PRO_DIVISIONS[2].includes('高知ユナイテッドSC'));
-  assert.ok(J1.includes('湘南ベルマーレ')); // 進路先の表は変えていない
+  assert.ok(LEGACY_DIVISIONS[0].includes('湘南ベルマーレ')); // 旧表（固定）。進路先の表は B118 で公式編成に一本化した
   const old = newPro(3, { clubName: '試験FC' }); // 表を持たない版1のセーブを再現: 当時の表（J1 に湘南）で J1 を選んだ状態
   delete old.table; old.club = { ...old.club, name: '湘南ベルマーレ', level: 3, picked: true };
-  old.league = { ...old.league, level: 3, clubs: J1.map((name) => ({ name, strength: 120, style: 'std' })) };
+  old.league = { ...old.league, level: 3, clubs: LEGACY_DIVISIONS[0].map((name) => ({ name, strength: 120, style: 'std' })) };
   const loaded = deserialize(serialize(old));
-  assert.deepEqual(tableOf(loaded, 2).map((t) => t.name).sort(), [...J2].sort());
+  assert.deepEqual(tableOf(loaded, 2).map((t) => t.name).sort(), [...LEGACY_DIVISIONS[1]].sort());
   assert.equal(advanceWeek(loaded, { round: 0, score: [0, 0], goals: [], players: {}, engine: 1 }).round, 1);
 });
 await test('先発と戦術: 入れ替えられ、重複は拒否。元の状態は変えない', () => {
@@ -330,5 +330,33 @@ await test('カップ: この版より前のセーブ（記録なしで途中の
   assert.equal(league(s).round, 21);
   assert.deepEqual(deserialize(serialize(s)), s);
   assert.throws(() => pack({ ...s, cupMatches: [{ season: 9, cup: 'levain', stage: 0, week: 5, home: 0, away: 1, score: [1, 0], won: true }] }));
+});
+await test('記録（P5）: 季末に卒業生の合計が history に入り、歴代・ホームの一言・出身校の色が古いセーブでも読める', () => {
+  let s = newPro(31, { school, ids: grads, clubName: '試験FC' });
+  assert.ok(s.players.filter((p) => p.origin).every((p) => originKit(p).main)); // 色は保存した色、無ければ校名から
+  assert.ok(schoolsOf(s.players).length >= 1);
+  assert.equal(gradGoal(s), null); // 試合の前は一言なし
+  while (s.round < 38) s = league(s);
+  const before = JSON.stringify(s);
+  const off = yearPreview(s), g = seasonGrads(s.players);
+  assert.deepEqual(off.summary.grads, g);
+  assert.equal(JSON.stringify(s), before); // 状態は変わらない
+  const next = startNextSeason(s), rec = clubRecords(next.history);
+  assert.deepEqual([rec.seasons, rec.rank.level, rec.rank.rank, rec.gradGoals], [1, s.club.level, off.summary.rank, g.g]);
+  assert.deepEqual(deserialize(serialize(next)), next);
+  // 古いセーブ（grads・origin.kit なし）: 0 として読める
+  const old = structuredClone(next); for (const h of old.history) delete h.grads; for (const p of old.players) if (p.origin) delete p.origin.kit;
+  assert.equal(clubRecords(old.history).gradGoals, 0);
+  assert.deepEqual(deserialize(serialize(old)), old);
+  assert.deepEqual(clubRecords([]), { seasons: 0, rank: null, points: null, goals: null, scorer: null, titles: 0, cupTitles: 0, promoted: 0, gradGoals: 0 });
+});
+await test('記録（P5）: 直近のリーグ戦で卒業生が決めたら一言が出る（同名が複数なら出さない）', () => {
+  let s = newPro(32, { school, ids: grads, clubName: '試験FC' });
+  const p = s.players.find((x) => x.origin);
+  s = { ...s, matches: [{ round: 0, opponent: 'x', isHome: true, score: [1, 0], goals: [[10, 0, p.name.join(' '), 0]], engine: 0 }] };
+  assert.equal(gradGoal(s).name, p.name.join(' '));
+  assert.equal(gradGoal({ ...s, matches: [{ ...s.matches[0], goals: [[10, 1, p.name.join(' '), 0]] }] }), null); // 相手の得点
+  assert.equal(gradGoal({ ...s, matches: [{ ...s.matches[0], goals: [[10, 0, p.name.join(' '), 1]] }] }), null); // オウンゴール
+  assert.equal(gradGoal({ ...s, players: [...s.players, { ...p, id: 'pro:dup' }] }), null);
 });
 console.log(`Jリーグモード ${passed}件 OK`);

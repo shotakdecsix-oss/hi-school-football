@@ -2,6 +2,7 @@
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { newPro, setSetup, advanceWeek, advanceCup, ownRank } from '../sim/pro/state.js';
 import { Cups } from './proCup.js';
+import { Records } from './proRecords.js';
 import { prepareMatch } from '../sim/pro/match.js';
 import { createProStore, PRO_SLOTS } from '../sim/pro/store.js';
 import { exportPro, exportName, readProFile } from '../sim/pro/save.js';
@@ -16,7 +17,7 @@ const store = createProStore();
 // トップ画面からの入口（?go=new|continue|load）。指定が無いときはトップ画面へ
 const GO = entryOf(globalThis.location?.search ?? '');
 const SLOT_NAMES = { auto0: '自動A', auto1: '自動B', manual1: '手動1', manual2: '手動2', manual3: '手動3' };
-const TABS = [['home', '🏠', 'ホーム'], ['tactics', '⚽', '先発'], ['roster', '👥', '名簿'], ['table', '📊', '順位'], ['cup', '🏆', 'カップ']];
+const TABS = [['home', '🏠', 'ホーム'], ['tactics', '⚽', '先発'], ['roster', '👥', '名簿'], ['table', '📊', '順位'], ['cup', '🏆', 'カップ'], ['records', '📜', '記録']];
 
 function Saves({ state, onLoad, onClose, onChanged }) {
   const [list, setList] = useState(null), [notice, setNotice] = useState(''), [confirm, setConfirm] = useState('');
@@ -100,6 +101,7 @@ function App() {
       screen === 'roster' ? html`<${Roster} state=${state}/>` :
       screen === 'table' ? html`<${Standings} state=${state}/>` :
       screen === 'cup' ? html`<${Cups} state=${state}/>` :
+      screen === 'records' ? html`<${Records} state=${state}/>` :
       screen === 'off' ? html`<${Offseason} state=${state} onStart=${nextSeason}/>` :
       html`<${Home} state=${state} onPlay=${play} onTactics=${() => setScreen('tactics')} onSeasonEnd=${() => setScreen('off')}/>`}
     ${saves ? html`<${Saves} state=${screen === 'boot' ? null : state} onClose=${() => { setSaves(false); if (screen === 'boot') title(); }} onChanged=${() => {}}

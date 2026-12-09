@@ -6,7 +6,7 @@ import { matchXg } from './matchEvents.js';
 // 0.15 で1試合あたり両チーム約7本（得点3＋防がれた4）。0.13 は 0.12 との段差が大きく、0.17 は少なすぎる。
 // 戻し方: 0.20 にすると B35 の状態（決定機≒得点だけ）に戻る。エンジンが変わって xG の分布が動いたら tools/chances.js で測り直す。
 export const CHANCE_XG = 0.15;
-const isChance = e => e[1] === EV.SHOT && e.length >= 8 && e[4] >= CHANCE_XG && e[4] <= 1;
+export const isChance = e => e[1] === EV.SHOT && e.length >= 8 && e[4] >= CHANCE_XG && e[4] <= 1;
 
 const TICKS_PER_SECOND = 20;
 const SET_PIECES = { [SP.CORNER]: 'CK', [SP.FK]: 'FK', [SP.DFK]: 'FK' };

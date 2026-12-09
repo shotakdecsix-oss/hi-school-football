@@ -52,7 +52,7 @@ export class MatchPlayback {
     return this.view(view);
   }
 
-  advance({ until, stops, trail, observe = false, speed, chanceSpeed, target }) {
+  advance({ until, stops, trail, observe = false, speed, chanceSpeed, target, highlight = false }) {
     const {session} = this;
     if (!observe && this.observing) this.scout.reset();
     this.observing = observe;
@@ -60,7 +60,8 @@ export class MatchPlayback {
     let view;
     for (;;) {
       const boundary = this.pending.length ? this.deadline : Infinity;
-      view = speed === undefined
+      view = highlight ? session.highlight(Math.min(target ?? Infinity, boundary), stops, trail)
+        : speed === undefined
         ? session.advance(Math.min(until, boundary), stops, trail)
         : session.watch(speed, chanceSpeed, Math.min(target ?? Infinity, boundary), stops, trail);
       cues.push(...view.cues);
@@ -79,7 +80,7 @@ export class MatchPlayback {
       }
       if (changed) view = { ...view, ...session.view() };
       if (view.finished) this.pending = [];
-      if (view.finished || view.stopped || speed !== undefined || view.frame.t >= until) break;
+      if (view.finished || view.stopped || speed !== undefined || highlight || view.frame.t >= until) break;
     }
     return this.view({ ...view, cues, ...(trail > 0 ? { trail: frames.slice(-trail) } : {}) }, errors.join('／'));
   }

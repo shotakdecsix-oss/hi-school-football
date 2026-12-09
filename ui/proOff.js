@@ -29,9 +29,10 @@ function Summary({ off, state, onNext }) {
         ${f.warn ? html` <b class="pro-mark m-1">⚠ 警告</b>` : null}</p>
       ${state.history?.length ? html`<p class="pro-history">${[...state.history, s].slice(-8).map((h) => html`<span title=${`${h.season}季目`}>J${4 - h.level}<b>${h.rank}</b></span>`)}</p>` : null}
       <button class="primary pro-go" onClick=${onNext}>オフへ ▶</button></section>
-    <section class="card"><h3><${LineIcon} name="wallet"/> 収支 <${Help}>収入は分配金・入場料・スポンサー。順位と人気で増減し、部は翌季のものです。使った額が予算を超えた分は翌季の予算から引きます。目標より${MISS_BY}位以上下が${WARN_AT}季続くと警告（解任なし）。<//></h3>
+    <section class="card"><h3><${LineIcon} name="wallet"/> 収支 <${Help}>収入は分配金・入場料・スポンサー。順位と人気で増減し、部は翌季のものです。使った額が予算を超えた分は翌季の予算から引きます。降格すると、年俸は部の相場の比（約3分の1）まで下がります。目標より${MISS_BY}位以上下が${WARN_AT}季続くと警告（解任なし）。<//></h3>
       ${bar('分配', f.income.share, 'in')}${bar('入場', f.income.gate, 'in')}${bar('協賛', f.income.sponsor, 'in')}${bar('支出', f.spent, 'out')}
       <p>人気 ${f.popFrom} → <b>${f.pop}</b> ${f.pop > f.popFrom ? '⬆' : f.pop < f.popFrom ? '⬇' : ''}</p>
+      ${off.cut ? html`<p>⬇ 降格で年俸 −${yen(off.cut)}</p>` : null}
       <p class="pro-nextbudget">来季の予算 <b>${yen(f.budget)}</b>${f.over ? html` <small>⚠ 超過 −${yen(f.over)}</small>` : null}</p>
       ${[[3, 2], [2, 1]].map(([up, low]) => html`<h3>J${4 - up} ⇄ J${4 - low}</h3>
       <p class="pro-moves">⬆ <${Names} list=${moved(low, up)}/></p><p class="pro-moves">⬇ <${Names} list=${moved(up, low)}/></p>`)}

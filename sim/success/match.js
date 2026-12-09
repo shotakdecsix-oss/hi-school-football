@@ -185,6 +185,24 @@ export function runMatch(prepared) {
   runner.advance();
   return runner.result();
 }
+// 再生用: 試合を1回だけ最後まで進めながら、主人公の統計の増えた時刻を拾う（試合の結果は runMatch と同じ。刻みを変えても同じ結果になる）。
+// 戻り値 { result, marks, events }。marks: [{ t, kind: 'key'|'tackle'|'lost'|'miss', n }]。t は増えた刻み（step）の真ん中。key=キーパス・tackle=奪う+インターセプト・lost=ボールを失う・miss=パスの失敗。保存しない。
+export function runMatchMarks(prepared, step = 2 * HZ) {
+  if (prepared.simple) return { result: simpleMatch(prepared), marks: [], events: [] };
+  const runner = createMatchRunner(prepared), marks = [];
+  const read = () => { const r = heroRow(runner.session); return r?.min > 0 ? { key: r.key, tackle: r.tklW + r.int, lost: r.disp, miss: r.pas - r.pasOk } : null; };
+  let before = null;
+  for (let t = step; ; t += step) {
+    const view = runner.advance(t), now = read();
+    if (now) {
+      for (const kind of ['key', 'tackle', 'lost', 'miss']) if (before && now[kind] > before[kind]) marks.push({ t: Math.max(0, view.frame.t - (step >> 1)), kind, n: now[kind] - before[kind] });
+      before = now;
+    }
+    if (view.finished) break;
+  }
+  const events = runner.session.view().events; // 記録に残さない出来事（セーブ・ファウル）も含む全部。再生の採点の割り当てに使う（保存しない）
+  return { result: runner.result(), marks, events };
+}
 // 主人公がピッチにいた枠と時間帯（出ていなければ null）
 export function heroSpell(input, events) {
   let slot = input.teams[0].players.findIndex((p) => p.id === HERO_ID), from = 0, to = Infinity;

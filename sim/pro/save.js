@@ -15,10 +15,16 @@ export function assertPro(s) {
   const bad = (what) => { throw new Error(`Jリーグモードのセーブが壊れています（${what}）`); };
   if (s?.format !== FORMAT || s.version !== VERSION) bad('形式');
   if (!int(s.seed, 0, 0xffffffff) || !s.club?.name || !int(s.club.level, 1, 3)) bad('クラブ');
-  if (s.club.picked !== undefined && (s.club.picked !== true || levelOfClub(s.club.name, s.table ?? null) !== s.club.level)) bad('クラブ');
+  if (s.club.picked !== undefined && (s.club.picked !== true || (s.season === 1 ? levelOfClub(s.club.name, s.table ?? null) !== s.club.level : levelOfClub(s.club.name, s.table ?? null) === null))) bad('クラブ');
+  // 2季目からの任意項目（版1のまま）
+  if (!int(s.season, 1, 999)) bad('季');
+  if (s.world !== undefined && ![1, 2, 3].every((l) => s.world[l]?.length === 20 && s.world[l].every((c) => c.name && Number.isFinite(c.strength)))) bad('クラブ表');
+  if (s.history !== undefined && !Array.isArray(s.history)) bad('記録');
+  if (s.signed !== undefined && !(Array.isArray(s.signed) && s.signed.every((k) => typeof k === 'string'))) bad('獲得の記録');
+  if (s.league?.level !== s.club.level) bad('リーグ');
   if (s.table !== undefined && s.table !== PRO_TABLE) bad('クラブ表');
   if (!Array.isArray(s.players) || s.players.length !== SQUAD_SIZE || new Set(s.players.map((p) => p.id)).size !== SQUAD_SIZE) bad('名簿');
-  for (const p of s.players) if (!p.id.startsWith('pro:') || p.play?.ab?.length !== NAB || !p.play.ab.every(Number.isFinite) || !int(p.play.no, 1, 99)) bad('選手');
+  for (const p of s.players) if (!p.id.startsWith('pro:') || p.play?.ab?.length !== NAB || !p.play.ab.every(Number.isFinite) || !int(p.play.no, 1, 99) || (p.contract !== undefined && !int(p.contract?.until, 1, 999))) bad('選手');
   if (setupProblem(s)) bad('先発');
   if (!int(s.round, 0, ROUNDS) || s.phase !== (s.round === ROUNDS ? 'seasonEnd' : 'season')) bad('進行');
   if (s.league?.clubs?.length !== 20 || !s.league.clubs.some((c) => c.name === s.club.name) || s.league.schedule?.length !== ROUNDS ||
@@ -34,7 +40,7 @@ export function unpack(data) {
 }
 export const serialize = (state) => JSON.stringify(pack(state));
 export const deserialize = (text) => unpack(JSON.parse(text));
-export const exportName = (state) => `pro-${state.club.name}-${state.round}節.json.gz`;
+export const exportName = (state) => `pro-${state.club.name}-${state.season}季${state.round}節.json.gz`;
 export async function exportPro(state) {
   const stream = new Blob([serialize(state)]).stream().pipeThrough(new CompressionStream('gzip'));
   return new Blob([await new Response(stream).arrayBuffer()], { type: 'application/gzip' });

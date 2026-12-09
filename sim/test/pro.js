@@ -4,7 +4,9 @@ import { newGame } from '../state.js';
 import { ownPlayers, primaryPosition } from '../players.js';
 import { createStore } from '../store.js';
 import { checkState } from '../check.js';
-import { listGraduates, buildRoster, proId } from '../pro/roster.js';
+import { listGraduates, listProGraduates, buildRoster, proId } from '../pro/roster.js';
+import { yearPreview, startNextSeason } from '../pro/season.js';
+import { ageOn } from '../success/born.js';
 import { newPro, setSetup, setupProblem, advanceWeek, nextFixture, tableOf, standings, autoSetup } from '../pro/state.js';
 import { prepareMatch, createRunner, runMatch } from '../pro/match.js';
 import { serialize, deserialize, exportPro, readProFile, pack, unpack, ProVersionError } from '../pro/save.js';
@@ -126,6 +128,51 @@ await test('38節で季が終わる', () => {
   assert.equal(s.round, ROUNDS); assert.equal(nextFixture(s), null);
   assert.ok(standings(s.league, s.seed).every((t) => t.played === ROUNDS));
   assert.deepEqual(unpack(pack(s)), s);
+});
+// 季末の状態を作る（試合はエンジンを使わず結果を入れる）
+const finish = (s, win) => { let x = s; while (x.phase === 'season') x = advanceWeek(x, { round: x.round, score: win ? [3, 0] : [0, 3], goals: [], players: { [x.players[0].id]: { apps: 1, g: 0, a: 0 } }, engine: 1 }); return x; };
+await test('年度更新: 加齢・引退・満了の放出・昇降格・新人で28人。元の状態は変えず、版1のまま保存できる', () => {
+  const end = finish(newPro(21, { school, ids: grads, clubName: '試験FC' }), true), before = JSON.stringify(end);
+  const off = yearPreview(end);
+  assert.equal(off.summary.rank, 1);
+  assert.equal(off.level, 2);
+  assert.ok(off.expired.length > 0 && off.players.length + off.retired.length === SQUAD_SIZE);
+  assert.equal(ageOn(off.players[0].born, 0), ageOn(end.players.find((p) => p.id === off.players[0].id).born, 0) + 1);
+  const release = off.expired.slice(0, 3), next = startNextSeason(end, { release });
+  assert.equal(JSON.stringify(end), before);
+  assert.deepEqual([next.season, next.round, next.phase, next.club.level, next.players.length, next.history.length], [2, 0, 'season', 2, SQUAD_SIZE, 1]);
+  assert.ok(!next.players.some((p) => release.includes(p.id)));
+  assert.equal(new Set(next.players.map((p) => p.play.no)).size, SQUAD_SIZE);
+  assert.equal(new Set([1, 2, 3].flatMap((l) => next.world[l].map((c) => c.name))).size, 60);
+  assert.equal(next.version, 1);
+  assert.deepEqual(deserialize(serialize(next)), next);
+  assert.ok(prepareMatch(next).input.teams.length === 2);
+  assert.throws(() => startNextSeason(end, { release: [off.players.find((p) => !off.expired.includes(p.id)).id] }));
+  assert.throws(() => yearPreview(next));
+});
+await test('昇降格: 実在クラブは J1 で負け続けると J2、J2 で勝ち続けると J1。J3 は落ちない。10季続けられる', () => {
+  assert.equal(yearPreview(finish(newPro(4, { pick: PRO_DIVISIONS[0][2] }), false)).level, 2);
+  assert.equal(yearPreview(finish(newPro(4, { pick: PRO_DIVISIONS[1][2] }), true)).level, 3);
+  assert.equal(yearPreview(finish(newPro(4, { clubName: '試験FC' }), false)).level, 1);
+  let s = newPro(5, { pick: PRO_DIVISIONS[2][0] });
+  for (let i = 0; i < 10; i++) s = startNextSeason(finish(s, i % 2 === 0), { release: yearPreview(finish(s, i % 2 === 0)).expired.slice(0, 5) });
+  assert.equal(s.season, 11);
+  assert.deepEqual([1, 2, 3].map((l) => s.world[l].length), [20, 20, 20]);
+  assert.deepEqual(deserialize(serialize(s)), s);
+});
+await test('卒業生の獲得: プロ入り時の年齢と能力・同じ人は1回だけ・高校の状態は不変', () => {
+  const end = finish(newPro(31, { clubName: '試験FC' }), false), off = yearPreview(end);
+  const rows = listProGraduates(school, end);
+  assert.equal(rows.length, grads.length - 1); // 就職した1人はプロ入りしていない
+  assert.ok(rows.every((r) => r.age === 18));
+  const id = rows[0].id, next = startNextSeason(end, { release: off.expired, sign: [{ school, id }] });
+  const p = next.players.find((q) => q.origin?.id === id);
+  assert.deepEqual(p.play.ab, school.archive.alumni[id].grad.ab.map(Math.round));
+  assert.equal(ageOn(p.born, 0), 18);
+  assert.ok(!listProGraduates(school, next).some((r) => r.id === id));
+  const later = finish(next, false);
+  assert.throws(() => startNextSeason(later, { release: yearPreview(later).expired, sign: [{ school, id }] }));
+  assert.equal(JSON.stringify(school), frozen);
 });
 await test('保存→読み込みが一致。版違いは読まない・書き換えない', async () => {
   const s = afterOne;

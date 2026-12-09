@@ -16,7 +16,7 @@ import { POSITION_NAMES } from './successText.js';
 const Ovr = ({ p }) => html`<${Gauge} ovr=${overall(p)}/>`;
 const scoreWord = (s) => (s[0] > s[1] ? '勝ち' : s[0] < s[1] ? '負け' : '引き分け');
 
-export function Home({ state, onPlay, onTactics }) {
+export function Home({ state, onPlay, onTactics, onSeasonEnd }) {
   const fixture = nextFixture(state), table = tableOf(state, state.club.level), rank = ownRank(state);
   const last = state.matches.at(-1), opp = fixture && table.find((t) => t.name === fixture.opponent);
   // 順位表は自クラブの前後5行
@@ -28,7 +28,7 @@ export function Home({ state, onPlay, onTactics }) {
       <button class="primary pro-go" onClick=${() => onPlay('watch')}>▶ 観戦</button>
       <div class="sx-row pro-sub"><button onClick=${onTactics}>⚽ 先発</button><button onClick=${() => onPlay('skip')}>⏩ 結果</button></div>`
       : html`<span class="eyebrow">シーズン終了</span><h2>${rank <= (PROMOTION.find((x) => x.lower === state.club.level)?.count ?? 0) ? '🎉 昇格圏 ' : ''}${divisionName(state.club.level)} ${rank}位</h2>
-        <${Help}>次のシーズンは今後の更新で追加します。このセーブは残ります。<//>`}
+        <button class="primary pro-go" onClick=${onSeasonEnd}>▶ 総括</button>`}
     ${last ? html`<p class="pro-last"><span class=${`pro-mark m${Math.sign(last.score[0] - last.score[1])}`}>${scoreWord(last.score)}</span> <strong>${last.score.join(' - ')}</strong> <${Dot} name=${last.opponent}/>
       ${scorers.length ? html`<small>⚽ ${scorers.map(([m, , name]) => `${name} ${m}'`).join('・')}</small>` : null}</p>` : null}</section>
     <section class="card"><h3>${divisionName(state.club.level)}</h3><${Table} rows=${table.slice(at, at + 5)} club=${state.club}/></section></div>`;

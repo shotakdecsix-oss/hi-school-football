@@ -1,5 +1,5 @@
 // Jリーグモードの状態と週の進行。JSON にそのまま保存できる値だけを持つ。関数は元の状態を変えず、新しい状態を返す。
-// 自クラブの試合は本物のエンジン（match.js）、他クラブどうしは簡易モデル（simpleScore）。P1 は1季38節まで。
+// 自クラブの試合は本物のエンジン（match.js）、他クラブどうしは簡易モデル（simpleScore）。1季38節。年度更新は season.js。
 import { createSchedule, clubProfile, simpleScore, standings } from '../success/league.js';
 import { selectLineup } from '../success/lineup.js';
 import { STYLES } from '../../data/styles.js';
@@ -69,14 +69,14 @@ export function nextFixture(state) {
   const [home, away] = state.league.schedule[state.round][match];
   return { round: state.round, match, home, away, isHome: home === own, opponent: state.league.clubs[home === own ? away : home].name };
 }
-const roundScores = (seed, level, clubs, round, r) => round.map(([h, a]) => simpleScore(seed, `pro:1:${level}:${r}:${h}-${a}`, clubs[h].strength, clubs[a].strength));
+const roundScores = (seed, season, level, clubs, round, r) => round.map(([h, a]) => simpleScore(seed, `pro:${season}:${level}:${r}:${h}-${a}`, clubs[h].strength, clubs[a].strength));
 // 1週進める。result は match.js の結果（score は [自, 相手]）
 export function advanceWeek(state, result) {
   const fixture = nextFixture(state);
   if (!fixture) throw new Error('次の試合がありません');
   if (result.round !== state.round) throw new Error('この節の試合ではありません');
   const next = structuredClone(state), r = state.round;
-  const scores = roundScores(state.seed, state.league.level, state.league.clubs, state.league.schedule[r], r);
+  const scores = roundScores(state.seed, state.season, state.league.level, state.league.clubs, state.league.schedule[r], r);
   scores[fixture.match] = fixture.isHome ? [...result.score] : [result.score[1], result.score[0]];
   next.league.results.push(scores);
   next.matches.push({ round: r, opponent: fixture.opponent, isHome: fixture.isHome, score: [...result.score], goals: structuredClone(result.goals), engine: result.engine });
@@ -88,11 +88,14 @@ export function advanceWeek(state, result) {
   if (next.round === ROUNDS) next.phase = 'seasonEnd';
   return next;
 }
+// 3つの部のクラブ表。1季目は開始時の表から作る（保存の world は2季目から）
+export const worldOf = (state) => Object.fromEntries([1, 2, 3].map((l) => [l,
+  l === state.league.level ? state.league.clubs : state.world?.[l] ?? divisionClubs(state.seed, l, state.table ?? null)]));
 // 任意の部の順位表。自分の部は保存した結果、他の部は同じ節まで簡易モデルで計算する（保存しない）
 export function tableOf(state, level) {
   if (level === state.league.level) return standings(state.league, state.seed);
-  const clubs = divisionClubs(state.seed, level, state.table ?? null), schedule = createSchedule(state.seed, level);
-  const results = schedule.slice(0, state.round).map((round, r) => roundScores(state.seed, level, clubs, round, r));
+  const clubs = worldOf(state)[level], schedule = createSchedule(state.seed, level, 20, state.season);
+  const results = schedule.slice(0, state.round).map((round, r) => roundScores(state.seed, state.season, level, clubs, round, r));
   return standings({ clubs, schedule, results }, state.seed);
 }
 export const ownRank = (state) => standings(state.league, state.seed).find((t) => t.name === state.club.name).rank;

@@ -1,0 +1,110 @@
+// 年度更新（B109 P2）。季末（phase 'seasonEnd'）の状態から、オフの中身（yearPreview）と翌季の状態（startNextSeason）を作る。
+// どちらも元の状態を変えない。オフの途中は保存しない（選んだ内容を startNextSeason に渡して一度に確定する）。
+import { growMate, retireChance } from '../success/season.js';
+import { createSchedule } from '../success/league.js';
+import { createClubPlayer, overall } from '../success/player.js';
+import { DEPTH } from '../success/club.js';
+import { bornFor, ageOn } from '../success/born.js';
+import { THRESH, CLUB_CENTER, PROMOTION, WORLD_PULL, WORLD_NOISE } from '../success/consts.js';
+import { randomInt } from '../rng.js';
+import { QUOTA, SQUAD_SIZE, CONTRACT_YEARS, PP } from './consts.js';
+import { tableOf, worldOf, autoSetup } from './state.js';
+import { signPlayer, takenKeys } from './roster.js';
+
+// 契約の最後の季。記録の無い選手（開始時の名簿）は 1〜3 季目で決まる
+export const contractUntil = (state, p) => p.contract?.until ?? randomInt(state.seed, PP.contract, p.id, 0, 1, 3);
+
+// 昇降格と、各クラブの強さの1年（サクセスの moveWorld と同じ式。順位は画面の順位表と同じもの）
+function moveWorld(state) {
+  const world = worldOf(state), order = Object.fromEntries([1, 2, 3].map((l) => [l, tableOf(state, l).map((t) => t.name)]));
+  const moved = new Map();
+  for (const { upper, lower, count } of PROMOTION) {
+    for (const name of order[upper].slice(-count)) moved.set(name, { name, from: upper, to: lower });
+    for (const name of order[lower].slice(0, count)) moved.set(name, { name, from: lower, to: upper });
+  }
+  const next = { 1: [], 2: [], 3: [] };
+  for (const level of [1, 2, 3]) for (const c of world[level]) {
+    const to = moved.get(c.name)?.to ?? level;
+    const base = c.strength + Math.round((THRESH[to] - THRESH[level]) / 2);
+    next[to].push({ ...c, strength: Math.round(base + WORLD_PULL * (THRESH[to] + CLUB_CENTER - base) + randomInt(state.seed, PP.world, `${state.season}:${c.name}`, 0, -WORLD_NOISE, WORLD_NOISE)) });
+  }
+  return { world: next, moves: [...moved.values()], champions: Object.fromEntries([1, 2, 3].map((l) => [l, order[l][0]])) };
+}
+function summaryOf(state, level) {
+  const own = tableOf(state, state.club.level).find((t) => t.name === state.club.name);
+  const scorer = [...state.players].sort((a, b) => b.play.season.g - a.play.season.g || a.id.localeCompare(b.id))[0];
+  return { season: state.season, level: state.club.level, to: level, rank: own.rank, win: own.win, draw: own.draw, loss: own.loss, gf: own.gf, ga: own.ga, points: own.points,
+    scorer: scorer.play.season.g ? [scorer.name.join(' '), scorer.play.season.g] : null };
+}
+// オフの中身: 総括・昇降格・加齢と成長（衰え）・引退・契約が満了した選手
+export function yearPreview(state) {
+  if (state.phase !== 'seasonEnd') throw new Error('年度更新できる状態ではありません');
+  const { world, moves, champions } = moveWorld(state);
+  const level = [1, 2, 3].find((l) => world[l].some((c) => c.name === state.club.name));
+  const players = [], retired = [];
+  for (const source of state.players) {
+    const p = structuredClone(source), age = ageOn(p.born, 0) + 1;
+    p.born = bornFor(p.born, age);
+    growMate(state.seed, state.season, state.club.name, p, age, level);
+    Object.assign(p.play.cond, { form: 0, fatigue: 0, injury: null });
+    (randomInt(state.seed, PP.retire, `${state.season}:${p.id}`, 0, 0, 99) < retireChance(age, overall(p), level) ? retired : players).push(p);
+  }
+  const expired = players.filter((p) => contractUntil(state, p) <= state.season).map((p) => p.id);
+  return { summary: summaryOf(state, level), champions, world, moves, level, players, retired, expired };
+}
+// 足りない位置から順に、架空の新人（18〜22歳）
+function rookies(state, players, count, strength) {
+  const season = state.season + 1, used = new Set(players.map((p) => p.name.join('|'))), out = [];
+  for (let i = 0; i < count; i++) {
+    const have = (role) => [...players, ...out].filter((p) => p.play.mainPosition === role).length;
+    const short = (role) => (role === 'GK' && have('GK') < 2 ? 100 : QUOTA[role] - have(role));
+    const role = Object.keys(QUOTA).sort((a, b) => short(b) - short(a))[0];
+    const id = `pro:s${season}r${i}`, age = 18 + randomInt(state.seed, PP.rookie, id, 0, 0, 4);
+    const target = Math.round(strength + DEPTH[Math.min(3, have(role))] - (25 - age) + randomInt(state.seed, PP.rookie, id, 1, -4, 4));
+    const p = createClubPlayer(state.seed, { key: `pro#${season}`, id, role, target, age, no: 1, usedNames: used });
+    p.play.season = { apps: 0, g: 0, a: 0 };
+    out.push(p);
+  }
+  return out;
+}
+// release: 放出する満了の選手の id。sign: [{ school, id }] 獲得する卒業生（school は読むだけ）
+export function startNextSeason(state, { release = [], sign = [] } = {}) {
+  const preview = yearPreview(state), season = state.season + 1;
+  const gone = new Set(release);
+  if (gone.size !== release.length || release.some((id) => !preview.expired.includes(id))) throw new Error('放出できるのは契約が満了した選手だけです');
+  const players = preview.players.filter((p) => !gone.has(p.id));
+  for (const p of players) p.contract = { until: preview.expired.includes(p.id) ? state.season + CONTRACT_YEARS : contractUntil(state, p) };
+  const open = SQUAD_SIZE - players.length;
+  if (sign.length > open) throw new Error(`獲得できるのはあと${open}人です`);
+  const signed = takenKeys(state), ids = new Set(state.players.map((p) => p.id));
+  for (const { school, id } of sign) {
+    const p = signPlayer(school, id, season, ids);
+    const key = `${school.meta.seed}:${id}`;
+    if (signed.has(key)) throw new Error('その卒業生はすでに獲得したことがあります');
+    signed.add(key); ids.add(p.id);
+    p.contract = { until: season + CONTRACT_YEARS - 1 };
+    players.push(p);
+  }
+  const strength = preview.world[preview.level].find((c) => c.name === state.club.name).strength;
+  for (const p of rookies(state, players, SQUAD_SIZE - players.length, strength)) { p.contract = { until: season + CONTRACT_YEARS - 1 }; players.push(p); }
+  if (players.filter((p) => p.play.mainPosition === 'GK').length < 2) throw new Error('GKが2人必要です。放出か獲得を見直してください');
+  // 背番号: 残る選手はそのまま、新しい選手は空いた小さい番号
+  const kept = new Set(preview.players.filter((p) => !gone.has(p.id)).map((p) => p.id));
+  const numbers = new Set(players.filter((p) => kept.has(p.id)).map((p) => p.play.no));
+  for (const p of players) {
+    p.play.season = { apps: 0, g: 0, a: 0 };
+    if (kept.has(p.id)) continue;
+    let no = 1; while (numbers.has(no)) no++;
+    p.play.no = no; numbers.add(no);
+  }
+  players.sort((a, b) => a.play.no - b.play.no);
+  const next = structuredClone(state), level = preview.level;
+  Object.assign(next, {
+    players, season, round: 0, phase: 'season', matches: [], world: preview.world, signed: [...signed],
+    history: [...(state.history ?? []), preview.summary],
+    setup: autoSetup(players, state.setup.formation, state.setup.tactics),
+    league: { level, clubs: structuredClone(preview.world[level]), schedule: createSchedule(state.seed, level, 20, season), results: [] },
+  });
+  next.club.level = level;
+  return next;
+}

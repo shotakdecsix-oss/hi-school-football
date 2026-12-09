@@ -15,10 +15,10 @@ export const TRAIT_CARRY = 2;
 const NO = 25;
 
 const turnproOf = (a) => a.log.find((l) => l[4] === 'turnpro');
-const entryOf = (a) => (a.grad.role === 'professionalFootball' ? a.log[0] : turnproOf(a)); // プロ入りの年の記録（未プロは undefined）
+export const entryOf = (a) => (a.grad.role === 'professionalFootball' ? a.log[0] : turnproOf(a)); // プロ入りの年の記録（未プロは undefined）
 
 // 開始時点（§3）。{ start: 'grad'|'pro'|'current', age, ab }。決められない（記録が無い引退者）は null
-function startPoint(a, p) {
+export function startPoint(a, p) {
   const high = a.grad.role === 'professionalFootball';
   if (high) {
     if (a.grad.ab) return { start: 'grad', age: 18, ab: a.grad.ab };

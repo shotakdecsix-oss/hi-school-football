@@ -28,3 +28,10 @@
 .sx .pro-club { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px; min-height: 44px; text-align: left; }
 .pro-club .pro-gauge > i { width: 40px; }
 .pro-clubs { align-content: start; }
+.pro-wdl { display: flex; gap: 2px; text-align: center; } .pro-wdl > span { min-width: 3em; }
+.pro-history { display: flex; gap: 6px; flex-wrap: wrap; font-size: var(--font-small); } .pro-history span { text-align: center; } .pro-history b { display: block; }
+.pro-moves { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 4px 0; font-size: var(--font-small); }
+.pro-chip { padding: 1px 6px; border: 1px solid var(--border-subtle); border-radius: 10px; white-space: nowrap; } .pro-chip.own { border-color: #ffd23f; font-weight: bold; }
+.pro-off-row { display: flex; gap: 8px; align-items: center; min-width: 0; padding: 3px 0; border-bottom: 1px solid var(--border-subtle); }
+.pro-off-row > span:first-of-type { flex: 1; min-width: 0; } .pro-off-row small { color: var(--text-muted); }
+.sx .pro-keep { min-width: 4.5em; } .sx .pro-keep[aria-pressed="true"] { background: #8a2f2f; color: #fff; }

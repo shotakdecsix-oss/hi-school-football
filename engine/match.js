@@ -333,8 +333,10 @@ function applyPlayerInput(m, i, pl) {
   m.foot[i] = pl.foot === undefined ? 0 : pl.foot; m.weakF[i] = pl.weak === undefined ? 1 : pl.weak;
   putInstr(m, i, pl.instr);
   const A = i * NAB; // 特性による能力の上乗せ（実効値に足す。判断の見込みと実行が同じ値を使う）
-  if (bits & TRAIT_BIT.long_feed) { m.ab[A + AB.LNG] += K_TR_LF; if (m.slot[i] === 0) m.ab[A + AB.GKD] += K_TR_LF; }
-  if (bits & TRAIT_BIT.free_kick) m.ab[A + AB.SET] += K_TR_FK;
+  // 元の値 ab0 にも足す（B106: 消耗・気質は毎tick ab0 から ab を作り直すので、ab だけに足すと LNG の上乗せが消えていた）
+  const up = (q, d) => { m.ab[A + q] += d; m.ab0[A + q] += d; };
+  if (bits & TRAIT_BIT.long_feed) { up(AB.LNG, K_TR_LF); if (m.slot[i] === 0) up(AB.GKD, K_TR_LF); }
+  if (bits & TRAIT_BIT.free_kick) up(AB.SET, K_TR_FK);
 }
 
 // 個人指示 { stay, shoot, free, mark } を [stay, shoot, free, mark] の数値にする（省略・null = 0）。不正な値は例外

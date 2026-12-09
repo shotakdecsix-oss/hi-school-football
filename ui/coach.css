@@ -826,3 +826,31 @@ button,select {font-size:var(--font-caption);}
 .camp-rows {list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:2px 14px;}
 .camp-rows li {white-space:nowrap;}
 .camp-rating {margin:4px 0 0;font-weight:700;}
+
+/* B81 部の「実績」タブ: 棚（絵のタイル）と歴代。横向きは2列、狭いときは縦に並べる。文字は短く、説明は「？」へ */
+.honors {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start;}
+@media (max-width:520px) {.honors {grid-template-columns:minmax(0,1fr);}}
+.honors section {position:relative;box-sizing:border-box;min-width:0;padding:8px 40px 8px 10px;border:1px solid var(--soft-line);border-radius:16px;background:var(--surface-raised);}
+.honors section>header {display:flex;align-items:center;gap:8px;min-width:0;}
+.honor-tiles {display:grid;grid-template-columns:repeat(4,minmax(44px,1fr));gap:6px;margin-top:6px;}
+.honor-tile {display:grid;justify-items:center;align-content:center;gap:1px;min-width:44px;min-height:44px;padding:4px;border:1px dashed var(--soft-line);border-radius:12px;background:transparent;color:var(--text-muted);opacity:.7;}
+.honor-tile .line-icon {width:22px;height:22px;}
+.honor-tile.done {border-style:solid;border-color:var(--soft-mint);color:var(--soft-mint);opacity:1;}
+.honor-tile.gold.done {border-color:#ffcf33;color:#ffcf33;}
+.honor-tile[aria-pressed=true] {background:var(--accent-soft);}
+.honor-tile b,.honor-tile i {font-size:var(--font-caption);font-style:normal;line-height:1;}
+.honor-detail {margin-top:8px;}
+.honor-head {display:flex;align-items:center;gap:6px;margin:0 0 4px;font-size:var(--font-small);}
+.honor-head .line-icon {width:16px;height:16px;flex:none;}
+.honor-head span {margin-left:auto;color:var(--text-muted);}
+.honor-detail ul,.honor-gens ol {list-style:none;margin:0;padding:0;display:grid;gap:4px;}
+.honor-detail li,.honor-gens li {display:flex;align-items:center;gap:8px;min-width:0;}
+.honor-detail time,.honor-gens time {flex:none;min-width:34px;font-size:var(--font-caption);color:var(--text-muted);font-variant-numeric:tabular-nums;}
+.honor-who {display:inline-flex;align-items:center;gap:2px;min-width:0;white-space:nowrap;}
+.honor-who .face {flex:none;}
+.honor-who small {font-size:var(--font-caption);overflow:hidden;text-overflow:ellipsis;}
+.honor-who.none {color:var(--text-muted);min-width:28px;justify-content:center;}
+.honor-role {display:inline-flex;align-items:center;justify-content:center;width:16px;color:var(--soft-mint);font-size:var(--font-caption);}
+.honor-role .line-icon {width:13px;height:13px;}
+.honor-gen {flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--font-small);}
+.honor-gens ol {max-height:230px;overflow-y:auto;margin-top:6px;}

@@ -50,3 +50,10 @@
 .sx .sx-alumnus:disabled { opacity: .45; }
 .pro-cuprows { list-style: none; margin: 0; padding: 0; } .pro-cuprows li { padding: 4px 0; border-top: 1px solid var(--border-subtle); } .pro-cuprows li:first-child { border-top: 0; }
 .pro-cup h3 { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.pro-recgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pro-rec { display: flex; flex-direction: column; align-items: center; padding: 4px; border: 1px solid var(--border-subtle); border-radius: 6px; text-align: center; line-height: 1.2; }
+.pro-rec b { font-size: 1.1rem; } .pro-rec small { color: var(--text-muted); font-size: var(--font-small); }
+.pro-gradline { margin: 8px 0 0; } .pro-gradline b { font-size: 1.25rem; } .pro-empty { color: var(--text-muted); }
+.pro-years { list-style: none; margin: 0; padding: 0; } .pro-years li { display: flex; gap: 8px; align-items: center; padding: 3px 0; border-top: 1px solid var(--border-subtle); } .pro-years li:first-child { border-top: 0; }
+.pro-years li.now { font-weight: bold; } .pro-years small { color: var(--text-muted); }
+.pro-gradgoal { color: var(--text) !important; }

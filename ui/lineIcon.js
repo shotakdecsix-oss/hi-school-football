@@ -26,6 +26,8 @@ const paths = {
   wind: 'M3 8h10a2.5 2.5 0 1 0-2.5-2.5M3 12h15a2.5 2.5 0 1 1-2.5 2.5M3 16h8',
   rest: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
   kit: 'M4 9h16v10H4zM4 13h16M9 9V6h6v3m-4 4v2h2v-2',
+  speed: 'M4 17a8 8 0 1 1 16 0M12 17l4-5M6.5 12.5h.01M12 9v.01M17.5 12.5h.01',
+  skip: 'M5 5l9 7-9 7zM18 5v14',
 };
 
 export function LineIcon({ name, className = 'line-icon' }) {

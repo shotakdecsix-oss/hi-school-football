@@ -21,7 +21,7 @@ const root=document.querySelector('#app'), result=document.querySelector('#resul
 const wait=()=>new Promise(resolve=>setTimeout(resolve,75));
 const check=(pass,message)=>{if(!pass) throw Error(message);};
 const buttons=()=>Array.from(root.querySelectorAll('button'));
-const click=async text=>{const button=buttons().find(b=>b.textContent.trim()===text);check(button&&!button.disabled,'操作不可 '+text);button.click();await wait();};
+const click=async text=>{const button=buttons().find(b=>b.getClientRects().length&&b.textContent.trim()===text);check(button&&!button.disabled,'操作不可 '+text);button.click();await wait();};
 const draw=content=>render(html`<div class="shell"><nav class="nav"></nav><header class="bar"></header>${content}</div>`,root);
 const longName=['とても長い複合姓のテスト','長い名前を折り返して全部表示'];
 const insideX=(a,b)=>a.left>=b.left-1&&a.right<=b.right+1;
@@ -123,10 +123,18 @@ try {
       };
       const chart=root.querySelector('.team-pitch'), scroller=chart.parentElement;
       check(chart.getBoundingClientRect().width>0,'スタメン画面が表示されない');
-      const names=()=>pins().map(p=>p.querySelector('.pin-name').textContent);
+      const names=()=>pins().map(p=>p.ariaLabel.split(' ').slice(1,3).join(' '));
       const startNames=names();
       check(startNames[2]===state.persons[ids[2]].name.join(' '),'長い選手名が欠けている');
-      const scale=(pin)=>pin.querySelector('meter').value;
+      const inspect=async pin=>{
+        pin.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'F2'}));await wait();
+        const detail=root.querySelector('.pin-details[open]');
+        check(detail,'カードの詳細を開けない');
+        const fields=Object.fromEntries([...detail.querySelectorAll('dt')].map(dt=>[dt.textContent,dt.nextElementSibling.textContent]));
+        detail.close();await wait();
+        return fields;
+      };
+      const scale=async pin=>parseInt((await inspect(pin)).戦術理解度)/100;
       check(select.options.length===Object.keys(expectedLinks).length,'検査対象の陣形数が違う');
       for(const option of select.options){
         await setFormation(option.value);
@@ -134,16 +142,16 @@ try {
         check(pairList()===expectedLinks[option.value],option.value+' の結線が違う '+pairList());
         checkLineLayout(lines(),rects,option.value);
         for(const [i,pin] of pins().entries()){
-          const r=rects[i],name=pin.querySelector('.pin-name'),stars=pin.querySelector('.pin-stars');
+          const r=rects[i],name=pin.querySelector('.pin-name');
           check(r.width>0&&insideX(r,chart.getBoundingClientRect()),option.value+' カードがピッチからはみ出す');
-          check(insideX(name.getBoundingClientRect(),r)&&name.scrollWidth<=name.clientWidth+1,option.value+' 名前がはみ出す '+i);
-          check(insideX(stars.getBoundingClientRect(),r)&&stars.textContent===starsLabel(ratings[ids[i]].stars),option.value+' ★が合わない '+i);
+          check(insideX(name.getBoundingClientRect(),r)&&name.scrollWidth<=name.clientWidth+1&&name.getBoundingClientRect().bottom<=r.bottom,option.value+' 名前がはみ出す '+i);
           check(rects.slice(i+1).every(other=>!touches(r,other)),option.value+' 枠が重なる '+i);
         }
       }
       await setFormation(original);
-      check(scale(pins()[0])===.54&&scale(pins()[1])===1,'理解度の丸め・省略規則');
-      check(pins()[0].querySelector('.pin-fatigue')&&pins()[0].querySelector('meter').ariaLabel==='戦術理解度','疲労・理解が区分されていない');
+      check(await scale(pins()[0])===.54&&await scale(pins()[1])===1,'理解度の丸め・省略規則');
+      const details=await inspect(pins()[0]);
+      check(details.体調.includes('疲労')&&details.評価.includes(starsLabel(ratings[ids[0]].stars)),'疲労・評価が詳細にない');
       check(lines().length>0&&getComputedStyle(lines()[0]).pointerEvents==='none','既定の連携線・タップ透過');
       const beforeSwap=value(0,2);
       if(innerWidth<560){scroller.scrollLeft=scroller.scrollWidth;check(scroller.scrollLeft>0,'縦向きで右端のカードへスクロールできない');scroller.scrollLeft=0;}
@@ -174,9 +182,9 @@ try {
       check(value(0,1)===.24&&value(0,2)===0,'入れ替えで線が更新されない');
       await click('閉じる');
       await setFormation(alternate);
-      check(scale(pins()[0])===.92&&scale(pins()[2])===.5,'フォメ切替で理解度が更新されない');
+      check(await scale(pins()[0])===.92&&await scale(pins()[2])===.5,'フォメ切替で理解度が更新されない');
       check(pairList()===expectedLinks[alternate],'フォメ切替で隣接するペアが更新されない');
-      const vals=pins().map(scale);
+      const vals=[];for(const pin of pins()) vals.push(await scale(pin));
       await click('控え 7/7');
       const benchVals=Array.from(root.querySelectorAll('.bench-slot meter'),meter=>meter.value);
       for(const [i,card] of Array.from(root.querySelectorAll('.bench-slot button')).entries()){

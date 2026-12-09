@@ -1,4 +1,4 @@
-// B92 N6: 埼玉・千葉・大阪・静岡・宮城・愛知・兵庫・京都・茨城・福島・栃木・群馬・新潟・広島で 新規→総体本戦→全国選手権→地域大会→年度替わり→保存/読込→1日。
+// B92 N6: 埼玉・千葉・大阪・静岡・宮城・愛知・兵庫・京都・茨城・福島・栃木・群馬・新潟・広島・山梨・長野・岐阜・三重・岡山で 新規→総体本戦→全国選手権→地域大会→年度替わり→保存/読込→1日。
 import assert from 'node:assert/strict';
 import {newSeasonState,nextSeasonState,prepareStart,prepareOpen,openState,stepDay} from '../session.js';
 import {serialize,deserialize} from '../save.js';
@@ -21,7 +21,7 @@ function finishYear(s){
   return readReports(s);
 }
 const times=[];
-for(const [pref,count] of [['saitama',147],['chiba',135],['osaka',175],['shizuoka',107],['miyagi',57],['aichi',169],['hyogo',141],['kyoto',66],['ibaraki',82],['fukushima',52],['tochigi',54],['gunma',52],['niigata',57],['hiroshima',84]]){
+for(const [pref,count] of [['saitama',147],['chiba',135],['osaka',175],['shizuoka',107],['miyagi',57],['aichi',169],['hyogo',141],['kyoto',66],['ibaraki',82],['fukushima',52],['tochigi',54],['gunma',52],['niigata',57],['hiroshima',84],['yamanashi',31],['nagano',67],['gifu',52],['mie',46],['okayama',57]]){
   const start={pref,schoolKind:'public',level:'weak'},PREF=await prepareStart(start);
   const names=PREF.schools.map(r=>r[0]);
   assert.equal(names.length,count-1,`${pref}: 校数`);

@@ -6,7 +6,7 @@ import { standings } from '../sim/success/league.js';
 import { cupBracket, cupFixture } from '../sim/success/cup.js';
 import { CUPS, CUP_STAGES } from '../sim/success/consts.js';
 import { SCENES } from '../sim/success/scenes.js';
-import { ROLES, GAUGE_MAX, EVAL_MIN, LV_MAX, LV_GAUGE } from '../sim/success/consts.js';
+import { ROLES, GAUGE_MAX, EVAL_MIN, LV_MAX, LV_GAUGE, LEARN_MAX, BODY_ABILITIES, TECH_ABILITIES } from '../sim/success/consts.js';
 import { traitLevel } from '../sim/success/practice.js';
 import { overall } from '../sim/success/player.js';
 import { matchDay } from '../sim/success/week.js';
@@ -28,65 +28,103 @@ import { BANK_FULL, remain } from './successFeel.js';
 import { GrowthChart } from './successGrowth.js';
 import { REQUEST_TEXT, FRUIT_TEXT, FORM_NAMES, STATUS_NAMES, POSITION_NAMES, ability, signed, traitCount, traitFull, traitLimitNote, gaugeText, traitName, traitList, levelText, levelEffect } from './successText.js';
 
-export const Meter = ({ value, max = 100, label, text }) => html`<div class="sx-meter"><span>${label}</span>
-  <i role="meter" aria-label=${label} aria-valuenow=${value} aria-valuetext=${text} aria-valuemin="0" aria-valuemax=${max}><b style=${{ width: `${Math.round(100 * value / max)}%` }}></b></i><span>${text ?? value}</span></div>`;
+export const Meter = ({ value, max = 100, label, text, icon, marks = [] }) => html`<div class="sx-meter"><span>${icon ? html`<${SuccessIcon} name=${icon}/>` : null}${label}</span>
+  <i role="meter" aria-label=${label} aria-valuenow=${value} aria-valuetext=${text} aria-valuemin="0" aria-valuemax=${max}><b style=${{ width: `${Math.round(100 * value / max)}%` }}></b>${marks.map((m) => html`<em style=${{ left: `${100 * m / max}%` }}></em>`)}</i><span>${text ?? value}</span></div>`;
 export function Requests({ match, season, icons = false }) {
   return html`<div class="sx-request"><p><span class="eyebrow">${icons ? html`<${SuccessIcon} name="target"/>` : null}今節の要求</span><strong>${SCENES[match].name}</strong><small>${REQUEST_TEXT[match]}</small></p>
     <p><span class="eyebrow">${icons ? html`<${SuccessIcon} name="week"/>` : null}シーズンの要求</span><strong>${SCENES[season].name}</strong><small>${REQUEST_TEXT[season]}</small></p></div>`;
 }
+// 週の画面の要求は名前だけ。条件は押すと出る（同じ絵を練習カードの★にも使う）
+function RequestChips({ match, season }) {
+  return html`<div class="sx-request sx-request-chips">${[['target', '今節', match], ['week', '年間', season]].map(([icon, label, id]) => html`<details key=${label}>
+    <summary><span class="eyebrow"><${SuccessIcon} name=${icon}/>${label}<span class="sx-q" aria-hidden="true">？</span></span><strong>${SCENES[id].name}</strong></summary>
+    <small>${REQUEST_TEXT[id]}</small></details>`)}</div>`;
+}
+const formMark = (form) => form > 0 ? '▲' : form < 0 ? '▼' : '●';
 function Status({ state }) {
   const hero = state.hero, cond = hero.play.cond, out = injured(hero, matchDay(state)), fixture = nextFixture(state), cup = cupFixture(state);
   const opponent = state.league.clubs[fixture.isHome ? fixture.away : fixture.home];
-  const gauges = Object.entries(hero.gauge);
+  const gauges = Object.entries(hero.gauge), role = ROLES[state.club.role];
   return html`<section class="card">
     <header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name="week"/></span><div>
-      <span class="eyebrow">第${state.round + 1}節</span><h2>${fixture.isHome ? 'ホーム' : 'アウェー'} vs <${ClubMark} name=${opponent.name}/>${opponent.name}</h2>
+      <span class="eyebrow">第${state.round + 1}節・${fixture.isHome ? 'ホーム' : 'アウェー'}</span><h2><${ClubMark} name=${opponent.name}/>${opponent.name}</h2>
     </div></header>
     ${ntNotices(state).map((n) => html`<p class=${n.kind === 'next' ? 'muted' : 'sx-met'}><strong>${n.kind === 'next' ? '代表' : '日本代表'}</strong> ${n.text}</p>`)}
-    ${cup ? html`<p><strong>${CUPS[cup.cup].name} ${CUP_STAGES[cup.stage]}</strong>（週の3日目）vs ${state.league.clubs[cup.isHome ? cup.away : cup.home].name}</p>` : null}
-    <${Requests} match=${matchRequest(state)} season=${state.manager.seasonRequest} icons/>
+    ${cup ? html`<p class="sx-cup-line"><${SuccessIcon} name="cups"/><span>${CUPS[cup.cup].name} ${CUP_STAGES[cup.stage]} vs ${state.league.clubs[cup.isHome ? cup.away : cup.home].name}</span></p>` : null}
+    <${RequestChips} match=${matchRequest(state)} season=${state.manager.seasonRequest}/>
     <div class="sx-player-status">
-      <${Meter} label="監督の評価" value=${hero.eval}/>
-      <p class="muted">立場：${ROLES[state.club.role].name}（基準 ${ROLES[state.club.role].eval}・下限 ${EVAL_MIN}）</p>
-      <${Meter} label="疲労" value=${cond.fatigue}/>
-      <p>調子：${FORM_NAMES[cond.form]}${out ? html` ・ <b class="sx-warn">${INJURIES[cond.injury.kind].name}で離脱中（あと${cond.injury.until - state.clock.day}日）</b>` : null}</p>
-      <p>意識：${hero.focus ? `${SCENES[hero.focus.scene].name}（残り${hero.focus.weeks}週）` : 'なし'}</p>
-      <p>${traitCount(hero)}：${traitList(hero)}</p>
+      <details class="sx-eval"><summary><${Meter} icon="talk" label="評価" value=${hero.eval} marks=${[EVAL_MIN, role.eval]} text=${`${hero.eval} ${role.name}`}/></summary>
+        <p class="muted">監督の評価。立場「${role.name}」の基準は ${role.eval}、下限は ${EVAL_MIN}（目盛りの位置）。</p></details>
+      <${Meter} icon="pulse" label="疲労" value=${cond.fatigue}/>
+      <p><span aria-hidden="true">${formMark(cond.form)}</span> ${FORM_NAMES[cond.form]}${hero.focus ? html` ・ 意識 ${SCENES[hero.focus.scene].name} ${hero.focus.weeks}週` : null}</p>
+      ${out ? html`<p><b class="sx-warn">${INJURIES[cond.injury.kind].name}で離脱中（あと${cond.injury.until - state.clock.day}日）</b></p>` : null}
+      <details class="sx-trait-count"><summary><${SuccessIcon} name="trait"/>特性 <span class="sx-pips" aria-hidden="true">${Array.from({ length: LEARN_MAX }, (_, i) => html`<i class=${i < hero.play.traits.length ? 'on' : ''}></i>`)}</span> ${hero.play.traits.length}/${LEARN_MAX}<span class="sx-q" aria-hidden="true">？</span></summary>
+        <p>${traitList(hero)}</p>${traitFull(hero) ? html`<p class="muted">新しい特性は覚えられません。${traitLimitNote(hero)}</p>` : null}</details>
       ${traitFull(hero) ? null : gauges.map(([id, n]) => html`<${Meter} label=${SCENES[id].name} value=${n} max=${GAUGE_MAX} text=${`${gaugeText(n)}/${GAUGE_MAX}`}/>`)}
     </div></section>`;
 }
 // 今週の選択: ①練習（場面と強度）②試合指示（個人指示。試合前画面と同じ部品）。保存は増やさず、決めた指示は試合前へ渡すだけ。
 // タブの左端に主人公の顔を常に出す（週の画面・キャンプ共通。表情は調子）
 export const HeroFace = ({ hero }) => html`<span class="sx-hero-face" title=${`${hero.name.join(' ')}（調子：${FORM_NAMES[hero.play.cond.form]}）`}><${Portrait} player=${hero} size=${40}/></span>`;
-function TrainingLevel({ hero, id }) {
-  const max = LV_GAUGE[traitLevel(hero, id) - 1];
-  return max ? html`<small class="sx-training-level">レベル上げ <span>${levelText(hero, id)}</span>
-    <i aria-hidden="true" style=${{ '--level-progress': `${(hero.lvGauge?.[id] ?? 0) / max * 100}%` }}></i></small>` :
-    html`<small class="sx-training-max">${levelText(hero, id)}</small>`;
+// 練習カードの絵: 能力の種類（体・技・心）と負荷（3段）。意味は「？」と、カードを押したときの説明に出す
+const abilityIcon = (k) => BODY_ABILITIES.includes(k) ? 'body' : TECH_ABILITIES.includes(k) ? 'tech' : 'mind';
+const abilityKind = (k) => ({ body: '体', tech: '技', mind: '頭' })[abilityIcon(k)];
+const loadStep = (load) => load <= 4 ? 1 : load <= 6 ? 2 : 3;
+const LOAD_NAMES = ['軽い', 'ふつう', '重い'];
+const LoadPips = ({ load }) => html`<span class="sx-load" role="img" aria-label=${`負荷 ${LOAD_NAMES[loadStep(load) - 1]}`}><${SuccessIcon} name="pulse"/><span class="sx-pips">${[1, 2, 3].map((i) => html`<i class=${i <= loadStep(load) ? 'on' : ''}></i>`)}</span></span>`;
+// 特性の状態: 習得済み=Lvとゲージ（最大は金）／未習得=ゲージ／枠が一杯=錠
+function TraitState({ hero, id }) {
+  if (hero.play.traits.includes(id)) {
+    const lv = traitLevel(hero, id), max = LV_GAUGE[lv - 1];
+    return max ? html`<span class="sx-state" role="img" aria-label=${`習得済み Lv${lv}。${levelText(hero, id)}`}>Lv${lv}<i class="sx-bar-mini level" style=${{ '--p': `${(hero.lvGauge?.[id] ?? 0) / max * 100}%` }}></i></span>` :
+      html`<span class="sx-state sx-state-max">最大</span>`;
+  }
+  if (traitFull(hero)) return html`<span class="sx-state" role="img" aria-label="特性の枠が一杯"><${SuccessIcon} name="lock"/></span>`;
+  const n = hero.gauge[id] ?? 0;
+  return html`<span class="sx-state" role="img" aria-label=${`習得まで ${gaugeText(n)}/${GAUGE_MAX}`}><i class="sx-bar-mini" style=${{ '--p': `${n / GAUGE_MAX * 100}%` }}></i></span>`;
 }
+const LEGEND = [['target', '★今節の要求に合う'], ['week', '★年間の要求に合う'], ['trait', '特性の練習（積むと習得・レベル上げ）'], ['instr', '指示の練習（意識の間、個人指示の初期値）'],
+  ['tech', '技：主に伸びる能力が技術'], ['body', '体：主に伸びる能力が身体'], ['mind', '頭：主に伸びる能力が判断・心'], ['pulse', '負荷（点が多いほど疲れる）'], ['lock', '特性の枠が一杯（新しくは覚えない）']];
+const Legend = () => html`<ul class="sx-legend">${LEGEND.map(([icon, text]) => html`<li key=${icon}><${SuccessIcon} name=${icon}/>${text}</li>`)}
+  <li><i class="sx-bar-mini" style=${{ '--p': '60%' }}></i>特性の習得・レベルの進み</li></ul>`;
 export function Menu({ state, onNext, label = '練習して試合前へ', title = '今週の練習', withInstr = false }) {
   const [scene, setScene] = useState(state.plan?.scene ?? null), [intensity, setIntensity] = useState(state.plan?.intensity ?? 'normal');
   const [step, setStep] = useState('train'), [instr, setInstr] = useState(undefined); // instr: undefined=意識の初期値 / null=指示なし
-  const hero = state.hero, request = state.phase === 'camp' ? null : matchRequest(state), full = traitFull(hero);
-  const group = (kind, title) => html`<h3 class="sx-icon-title"><${SuccessIcon} name=${kind}/>${title}</h3>
-    ${kind === 'trait' && full && state.phase !== 'camp' ? html`<p class="sx-warn">${traitCount(hero)}。${traitLimitNote(hero)}</p>` : null}
-    <div class="sx-scenes sx-training-scenes">${Object.values(SCENES).filter((s) => s.kind === kind).map((s) => html`
-    <button key=${s.id} aria-pressed=${scene === s.id} onClick=${() => setScene(s.id)}><b>${s.name}</b>
-      <small>${s.id === request ? '今節の要求' : s.id === state.manager.seasonRequest ? '年間の要求' : ''}</small>
-      ${hero.play.traits.includes(s.id) ? html`<${TrainingLevel} hero=${hero} id=${s.id}/>` :
-        html`<small>${kind === 'trait' && full ? '上限' : hero.gauge[s.id] ? `${gaugeText(hero.gauge[s.id])}/${GAUGE_MAX}` : ''}</small>`}
-    <small class="sx-gain">↑${Object.keys(s.weights).slice(0, 2).map((k) => ABILITY_LABELS[k]).join('・')}</small></button>`)}</div>`;
+  const [help, setHelp] = useState(false);
+  const hero = state.hero, request = state.phase === 'camp' ? null : matchRequest(state), season = state.manager.seasonRequest, full = traitFull(hero);
+  // 並び: 今節の要求 → 年間の要求 → 習得済み → ほかの特性 → 指示。枠が一杯なら、要求でない新特性は畳む
+  const rank = (s) => s.id === request ? 0 : s.id === season ? 1 : hero.play.traits.includes(s.id) ? 2 : s.kind === 'trait' ? 3 : 4;
+  const sorted = Object.values(SCENES).sort((a, b) => rank(a) - rank(b));
+  const folded = sorted.filter((s) => full && rank(s) === 3), shown = sorted.filter((s) => !folded.includes(s));
+  const card = (s) => {
+    const main = Object.keys(s.weights)[0];
+    const asked = s.id === request ? ['target', '今節'] : s.id === season ? ['week', '年間'] : null;
+    return html`<button key=${s.id} class=${asked ? 'asked' : ''} aria-pressed=${scene === s.id} onClick=${() => setScene(s.id)}>
+      ${asked ? html`<small class="sx-asked">★<${SuccessIcon} name=${asked[0]}/>${asked[1]}</small>` : null}
+      <b><${SuccessIcon} name=${s.kind}/>${s.name}</b>
+      <small class="sx-gain"><${SuccessIcon} name=${abilityIcon(main)}/>${asked ? ABILITY_LABELS[main] : abilityKind(main)}↑</small>
+      <small class="sx-card-foot"><${LoadPips} load=${s.load}/>${s.kind === 'trait' ? html`<${TraitState} hero=${hero} id=${s.id}/>` : null}</small></button>`;
+  };
+  const picked = scene ? SCENES[scene] : null;
   let preview = null, previewError = '';
   if (withInstr && step === 'instr') {
     try { preview = prepareMatch(setTraining(state, { scene: scene ?? Object.keys(SCENES)[0], intensity }), instr === undefined ? {} : { instr }); } catch (e) { previewError = e.message; }
   }
-  const go = html`<div class="sx-next sx-training-next"><div class="sx-seg" role="group" aria-label="強度">${Object.entries(INTENSITIES).map(([id, v]) => html`<button aria-pressed=${intensity === id} onClick=${() => setIntensity(id)}>${v.name}</button>`)}</div>
+  const go = html`<div class="sx-next sx-training-next">
+      ${step === 'train' && picked ? html`<details class="sx-pick" key=${picked.id}><summary><strong>${picked.name}</strong> ↑${Object.keys(picked.weights).slice(0, 3).map((k) => ABILITY_LABELS[k]).join('・')}<span class="sx-q" aria-hidden="true">？</span></summary>
+        <p>伸びやすい能力：${Object.keys(picked.weights).map((k) => ABILITY_LABELS[k]).join('・')}　負荷：${LOAD_NAMES[loadStep(picked.load) - 1]}</p>
+        <p class="muted">練習の成果：${FRUIT_TEXT[picked.id]}</p>
+        ${picked.kind !== 'trait' ? null : hero.play.traits.includes(picked.id) ? html`<p>${levelText(hero, picked.id)}</p>` :
+          full ? html`<p class="muted">特性の枠が一杯のため、習得はしません。</p>` : html`<p>習得まで ${gaugeText(hero.gauge[picked.id] ?? 0)}/${GAUGE_MAX}</p>`}</details>` : null}
+      <div class="sx-seg" role="group" aria-label="強度">${Object.entries(INTENSITIES).map(([id, v]) => html`<button aria-pressed=${intensity === id} onClick=${() => setIntensity(id)}>${v.name}</button>`)}</div>
       <button class="primary" disabled=${!scene} onClick=${() => onNext({ scene, intensity }, instr)}>${label}</button></div>`;
-  return html`<section class="card"><header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name="train"/></span><h2>${title}</h2></header>
-    ${withInstr ? html`<div class="sx-seg sx-steps" role="group" aria-label="今週の選択">${[['train', '① 練習'], ['instr', '② 試合指示']].map(([id, name]) => html`<button aria-pressed=${step === id} onClick=${() => setStep(id)}><${SuccessIcon} name=${id}/>${name}${id === 'instr' && instr !== undefined ? '（変更あり）' : ''}</button>`)}</div>` : null}
-    ${step === 'train' ? html`${group('trait', '特性系（積み重ねると習得）')}${group('instr', '指示系（意識の間、個人指示の初期値）')}
-    <div class="sx-pick">${scene ? html`<p><strong>${SCENES[scene].name}</strong>：伸びやすい能力 ${Object.entries(SCENES[scene].weights).map(([k]) => ABILITY_LABELS[k]).join('・')}</p>
-      <p class="muted">練習の成果：${FRUIT_TEXT[scene]}</p>` : html`<p class="muted">場面を1つ選んでください。</p>`}</div>` :
+  return html`<section class="card"><header class="sx-card-head sx-menu-head"><span class="sx-card-icon"><${SuccessIcon} name="train"/></span><h2>${title}</h2>
+      ${withInstr ? html`<div class="sx-seg sx-steps" role="group" aria-label="今週の選択">${[['train', '練習'], ['instr', '試合指示']].map(([id, name]) => html`<button aria-pressed=${step === id} onClick=${() => setStep(id)}><${SuccessIcon} name=${id}/>${name}${id === 'instr' && instr !== undefined ? '✓' : ''}</button>`)}</div>` : null}
+      <button class="sx-help" aria-label="アイコンの意味" aria-expanded=${help} onClick=${() => setHelp(!help)}>?</button></header>
+    ${help ? html`<${Legend}/>` : null}
+    ${step === 'train' ? html`<div class="sx-scenes sx-training-scenes">${shown.map(card)}</div>
+      ${folded.length ? html`<details class="sx-folded"><summary><${SuccessIcon} name="lock"/>新しい特性 ${folded.length}</summary>
+        <div class="sx-scenes sx-training-scenes">${folded.map(card)}</div></details>` : null}` :
       previewError ? html`<p class="sx-error" role="alert">${previewError}</p>` :
       preview && (preview.status === 'start' || preview.status === 'bench') ? html`<p class="muted">今節の相手：${preview.opponent}。ここで決めた指示が試合前に入ります（試合前・試合中も変えられます）。起用は練習後に発表されます。</p>
         <${Instructions} prepared=${preview} onInstr=${(v) => setInstr(v)}/>` :
@@ -144,7 +182,7 @@ export function Cups({ state }) {
 export function Week({ state, onNext, onReport }) {
   const [tab, setTab] = useState('week');
   return html`<nav class="sx-tabs sx-plan-tabs"><${HeroFace} hero=${state.hero}/>${[['week', '今週'], ['player', '選手'], ['table', '順位表'], ['cups', 'カップ戦'], ['team', 'チーム情報']].map(([id, name]) => html`<button aria-pressed=${tab === id} onClick=${() => setTab(id)}><${SuccessIcon} name=${id}/>${name}</button>`)}
-      ${onReport ? html`<button onClick=${onReport}><${SuccessIcon} name="report"/>前節のレポート</button>` : null}</nav>
+      ${onReport ? html`<button onClick=${onReport}><${SuccessIcon} name="report"/>レポート</button>` : null}</nav>
     <div class="sx-body sx-two sx-planning" hidden=${tab !== 'week'}><${Status} state=${state}/><${Menu} key=${state.round} state=${state} onNext=${onNext} withInstr/></div>
     ${tab === 'team' ? html`<${TeamInfo} state=${state}/>` : tab !== 'week' ? html`<div class="sx-body">${tab === 'player' ? html`<${Player} state=${state}/>` : tab === 'cups' ? html`<${Cups} state=${state}/>` : html`<${Table} state=${state}/>`}</div>` : null}`;
 }

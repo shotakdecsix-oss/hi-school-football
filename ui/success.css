@@ -197,7 +197,7 @@
   margin-top: 8px; padding: 5px 8px; border-radius: 10px; background: var(--surface-inset);
 }
 .sx-player-status p { margin: 4px 0; }
-.sx-planning .sx-meter { grid-template-columns: 8em minmax(0, 1fr) auto; }
+.sx-planning .sx-meter { grid-template-columns: minmax(4.5em, auto) minmax(0, 1fr) auto; }
 .sx-planning .sx-meter b { background: var(--sx-mint); }
 .sx-planning .sx-focus-scenes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .sx-planning .sx-training-scenes { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
@@ -208,14 +208,49 @@
 .sx-planning .sx-training-scenes button[aria-pressed=true] {
   border-color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, var(--surface-raised));
 }
-.sx-training-scenes small:empty { display: none; }
-.sx-training-level span { display: block; white-space: nowrap; }
-.sx-training-level i {
-  display: block; height: 4px; margin: 3px 0; border-radius: 4px;
-  background: linear-gradient(90deg, var(--sx-lilac) var(--level-progress), var(--surface-inset) var(--level-progress));
-}
-.sx-training-scenes small.sx-training-max { color: #ffcf33; font-weight: 700; }
+.sx-planning .sx-training-scenes button.asked { border-color: #ffcf33; }
+.sx-training-scenes b { display: flex; align-items: flex-start; gap: 3px; }
+.sx-training-scenes b .sx-icon { width: 13px; height: 13px; margin-top: 2px; opacity: .75; }
+.sx-training-scenes small { display: flex; align-items: center; gap: 3px; min-height: 0; }
+.sx-training-scenes small .sx-icon { width: 13px; height: 13px; }
+.sx-training-scenes small.sx-asked { color: #ffcf33; font-weight: 700; }
 .sx-planning .sx-training-scenes .sx-gain { color: var(--sx-mint); margin-top: auto; }
+.sx-card-foot { justify-content: space-between; }
+.sx-load, .sx-state { display: inline-flex; align-items: center; gap: 3px; }
+.sx-pips { display: inline-flex; gap: 2px; vertical-align: middle; }
+.sx-pips i { width: 6px; height: 6px; border: 1px solid currentColor; border-radius: 50%; }
+.sx-pips i.on { background: currentColor; }
+.sx-bar-mini {
+  display: inline-block; width: 26px; height: 5px; border-radius: 3px; border: 1px solid var(--sx-soft-line);
+  background: linear-gradient(90deg, var(--sx-mint) var(--p), var(--surface-inset) var(--p));
+}
+.sx-bar-mini.level { background: linear-gradient(90deg, var(--sx-lilac) var(--p), var(--surface-inset) var(--p)); }
+.sx-state-max { color: #ffcf33; font-weight: 700; }
+.sx-menu-head { flex-wrap: wrap; gap: 6px; }
+.sx-menu-head h2 { flex: 1; white-space: nowrap; }
+.sx-menu-head .sx-steps { margin: 0; }
+.sx-menu-head .sx-steps button { padding-inline: 10px; }
+.sx-menu-head .sx-help { flex: none; min-width: 36px; border-radius: 999px; }
+.sx-legend { list-style: none; margin: 0 0 8px; padding: 6px 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 3px 8px; font-size: var(--font-caption); background: var(--surface-inset); border-radius: 10px; }
+.sx-legend li { display: flex; align-items: center; gap: 5px; }
+.sx-folded { margin-bottom: 8px; }
+.sx-folded > summary { display: flex; align-items: center; gap: 5px; min-height: 36px; cursor: pointer; color: var(--text-muted); }
+.sx-folded > summary::after { content: '▸'; }
+.sx-folded[open] > summary::after { content: '▾'; }
+.sx-q { margin-left: 4px; font-size: var(--font-caption); color: var(--text-muted); }
+.sx-planning summary { list-style: none; cursor: pointer; }
+.sx-planning summary::-webkit-details-marker { display: none; }
+.sx-planning .sx-request-chips details { padding: 6px 8px; margin: 4px 0; border: 1px solid var(--sx-soft-line); border-radius: 10px; background: #b9e4d20d; }
+.sx-planning .sx-request-chips details:nth-child(2) { background: #d9c9f40f; }
+.sx-request-chips details:nth-child(2) .eyebrow { color: var(--sx-lilac); }
+.sx-request-chips strong { display: block; }
+.sx-cup-line { display: flex; align-items: center; gap: 5px; margin: 4px 0; }
+.sx-meter > span .sx-icon { width: 14px; height: 14px; margin-right: 3px; }
+.sx-meter i { position: relative; }
+.sx-meter em { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text-muted); }
+.sx-trait-count summary { display: flex; align-items: center; gap: 5px; min-height: 28px; }
+.sx-pick { flex-basis: 100%; max-height: 38vh; overflow: auto; }
+.sx-pick summary { min-height: 24px; }
 .sx-planning .sx-training-next {
   bottom: -10px; border-top: 1px solid var(--sx-soft-line); padding: 4px 0;
 }

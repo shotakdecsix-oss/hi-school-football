@@ -7,7 +7,7 @@ import { checkState } from '../check.js';
 import { listGraduates, listProGraduates, buildRoster, proId } from '../pro/roster.js';
 import { yearPreview, startNextSeason, planSquad } from '../pro/season.js';
 import { marketOf, FREE_COUNT, TRANSFER_COUNT } from '../pro/market.js';
-import { moneyOf, payroll, settle, yen, relegated, BASE, MISS_BY } from '../pro/finance.js';
+import { moneyOf, payroll, settle, yen, relegated, promoted, BASE, MISS_BY } from '../pro/finance.js';
 import { ageOn } from '../success/born.js';
 import { newPro, setSetup, setupProblem, advanceWeek, nextFixture, tableOf, standings, autoSetup } from '../pro/state.js';
 import { prepareMatch, createRunner, runMatch } from '../pro/match.js';
@@ -227,6 +227,20 @@ await test('降格: 年俸は部の基準の比で下がる（上がらない）
   assert.deepEqual(deserialize(serialize(next)), next);
   const stay = yearPreview(finish(newPro(4, { clubName: '試験FC' }), false));
   assert.equal(stay.cut, 0);
+});
+await test('昇格: 年俸は部の基準の比で上がる（下がらない）。昇格直後の使用率が通常に近い。表の無い今のセーブも同じ', () => {
+  const start = newPro(4, { pick: PRO_DIVISIONS[1][2] }), end = finish(start, true), off = yearPreview(end);
+  assert.equal(off.level, 3);
+  const kept = off.players.filter((p) => !off.expired.includes(p.id)), old = (p) => start.players.find((q) => q.id === p.id).salary;
+  assert.ok(kept.every((p) => p.salary === promoted(old(p), 2, 3) && p.salary > old(p)));
+  assert.deepEqual([promoted(400, 1, 2), promoted(1200, 2, 3), promoted(1000, 2, 2)], [1200, 3500, 1000]);
+  assert.equal(off.rise, kept.reduce((n, p) => n + p.salary - old(p), 0));
+  const use = planSquad(end, off).salaries / off.finance.budget;
+  assert.ok(use > 0.5 && use < 1, String(use));
+  const legacy = structuredClone(end); delete legacy.money; for (const p of legacy.players) delete p.salary;
+  assert.ok(yearPreview(deserialize(serialize(legacy))).rise > 0);
+  assert.deepEqual(deserialize(serialize(startNextSeason(end))).season, 2);
+  assert.equal(yearPreview(finish(newPro(4, { clubName: '試験FC' }), false)).rise, 0);
 });
 await test('保存→読み込みが一致。版違いは読まない・書き換えない', async () => {
   const s = afterOne;

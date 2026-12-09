@@ -10,7 +10,7 @@ import { randomInt } from '../rng.js';
 import { QUOTA, SQUAD_SIZE, CONTRACT_YEARS, PP } from './consts.js';
 import { tableOf, worldOf, autoSetup } from './state.js';
 import { signPlayer, takenKeys } from './roster.js';
-import { settle, salaryOf, salaryFor, targetFor, relegated, RAISE } from './finance.js';
+import { settle, salaryOf, salaryFor, targetFor, relegated, promoted, RAISE } from './finance.js';
 import { marketOf } from './market.js';
 
 // 契約の最後の季。記録の無い選手（開始時の名簿）は 1〜3 季目で決まる
@@ -52,19 +52,19 @@ export function yearPreview(state) {
     (randomInt(state.seed, PP.retire, `${state.season}:${p.id}`, 0, 0, 99) < retireChance(age, overall(p), level) ? retired : players).push(p);
   }
   const expired = players.filter((p) => contractUntil(state, p) <= state.season).map((p) => p.id);
-  // 年俸: 残る契約はそのまま。降格したら部の基準の比で下げる（finance.js の relegated）。
-  // 満了の選手は更新後の額（式の1割増しで今より下がらない。降格したときは下げた額の1割増し）
+  // 年俸: 残る契約はそのまま。降格・昇格したら部の基準の比で下げる・上げる（finance.js の relegated・promoted）。
+  // 満了の選手は更新後の額（式の1割増しで今より下がらない。降格・昇格したときは動かした額の1割増し）
   const before = new Map(state.players.map((p) => [p.id, salaryOf(state, p)]));
-  const down = level < state.club.level;
-  let cut = 0; // 残る契約の引き下げの合計
+  const down = level < state.club.level, up = level > state.club.level, moved = down || up;
+  let cut = 0, rise = 0; // 残る契約の引き下げ・引き上げの合計
   for (const p of players) {
-    const old = before.get(p.id), low = down ? relegated(old, state.club.level, level) : old;
-    if (!expired.includes(p.id)) { p.salary = low; cut += old - low; continue; }
-    const value = down ? low * RAISE : Math.max(salaryFor(overall(p), ageOn(p.born, 0), level) * RAISE, old * 1.05);
+    const old = before.get(p.id), low = down ? relegated(old, state.club.level, level) : up ? promoted(old, state.club.level, level) : old;
+    if (!expired.includes(p.id)) { p.salary = low; cut += Math.max(0, old - low); rise += Math.max(0, low - old); continue; }
+    const value = moved ? low * RAISE : Math.max(salaryFor(overall(p), ageOn(p.born, 0), level) * RAISE, old * 1.05);
     p.salary = Math.round(value / 10) * 10;
   }
   const summary = summaryOf(state, level), finance = settle(state, summary.rank, level);
-  return { summary: { ...summary, target: finance.target, income: finance.income.total }, finance, cut, champions, world, moves, level, players, retired, expired };
+  return { summary: { ...summary, target: finance.target, income: finance.income.total }, finance, cut, rise, champions, world, moves, level, players, retired, expired };
 }
 // 足りない位置から順に、架空の新人（18〜22歳）
 function rookies(state, players, count, strength) {

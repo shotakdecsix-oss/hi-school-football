@@ -111,7 +111,7 @@ function judge(m, k, hist, e) {
   if (first > 0) { const t0 = hist[first].t - 2 * TICK_HZ; while (hist[a].t < t0) a++; }
   const h0 = hist[a], h1 = hist[hist.length - 1], seats = [];
   for (let q = a; q < hist.length; q++) { const i = hist[q].touch; if (i >= 0 && !seats.includes(i)) seats.push(i); }
-  const s = { start: h0.t, shot: e[0], passes: h1.pass - h0.pass, oneTouch: h1.ot - h0.ot, beaten: h0.ahead - h1.ahead, adv: Math.round(h1.bx - h0.bx), xg: e[4] };
+  const s = { start: h0.t, shot: e[0], passes: h1.pass - h0.pass, oneTouch: h1.ot - h0.ot, beaten: h0.ahead - h1.ahead, adv: Math.round(h1.bx - h0.bx) || 0 /* -0 を 0 に（JSON で -0 が 0 になり、記録の再生と比べて食い違うため） */, xg: e[4] };
   const tier = x.unlockT[k] ? teamTier(m, k, x.tiers) : 0;
   if (x.seqs) { x.seqs.push({ k, ...s, seats, tier }); return; }
   if (s.passes < XT_MIN_PASS || s.oneTouch < XT_MIN_OT) return;

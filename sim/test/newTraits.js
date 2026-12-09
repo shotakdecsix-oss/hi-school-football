@@ -22,7 +22,7 @@ assert.ok(validTraits(['captain','long_feed','free_kick','big_stage']));
 assert.ok(!COMBOS.some(c=>c.a==='captain'||c.b==='captain'));
 for(const t of traitIcons({traits:ids})){
   assert.notEqual(t.icon,'◆');
-  if(['playmaker','finisher','press_resist','second_ball'].includes(t.id))assert.doesNotMatch(t.desc,/能力効果|いまは/); // B90（v60）で試合に効く
+  if(t.id!=='captain')assert.doesNotMatch(t.desc,/能力効果|いまは/); // B90（v60・v61）で試合に効く
   else assert.match(t.desc,/能力効果/);
 }
 
@@ -106,11 +106,11 @@ assert.deepEqual(official.input.teams[1].players.map(p=>(p.traits||[]).filter(is
 
 const base=prepareFriendly(intake,baseSetup(intake)).input;
 for(const t of base.teams)for(const p of [...t.players,...t.bench])p.traits=(p.traits||[]).filter(id=>!isNewTrait(id));
-const ACTIVE=['playmaker','finisher','press_resist','second_ball']; // B90（v60）で試合に効く。残りはまだ効かない
+const ACTIVE=['playmaker','finisher','press_resist','second_ball','link_up','target_man','overlap','switch_play']; // B90（v60・v61）で試合に効く。captain だけ効かない
 const addIds=list=>{const x=structuredClone(base);for(const t of x.teams)list.forEach((id,i)=>t.players[i+1].traits.push(id));return x;};
 const baseline=createMatch(base), extra=createMatch(addIds(ids.filter(id=>!ACTIVE.includes(id)))), active=createMatch(addIds(ACTIVE));
 run(baseline);run(extra);run(active);
-assert.equal(digestMatch(extra),digestMatch(baseline),'まだ効かない新特性（5件）の追加で試合結果は変わらない');
-assert.notEqual(digestMatch(active),digestMatch(baseline),'B90 の4件は試合結果を変える');
+assert.equal(digestMatch(extra),digestMatch(baseline),'効かない新特性（captain）の追加で試合結果は変わらない');
+assert.notEqual(digestMatch(active),digestMatch(baseline),'B90 の8件は試合結果を変える');
 assert.deepEqual(extra.log,baseline.log);
 console.log('OK 新特性：入部・練習と出場・枠の共用・報告と保存・簡易校の固定・結果一致');

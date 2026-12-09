@@ -13,8 +13,8 @@ import { TRAIT_BIT } from '../data/traits.js';
 import { statsAir, statsTackle } from './stats.js';
 import { cue, cueT, CUE, RESC, INSTRC, CUE_INSTR_GAP } from './cue.js';
 import { atan2, cos, sin, exp, clamp } from './core/math.js';
-import { K_LUNGE, CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, timeToCoverV, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, K_TR_SB, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
-import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide, prK } from './decide.js';
+import { K_LUNGE, CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, timeToCoverV, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, K_TR_SB, K_TR_LU, K_TR_OV, TR_OV_F, TR_OV_D, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
+import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide, prK, tmA } from './decide.js';
 import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
 import { markTouch, receiveBook } from './touchlog.js';
@@ -105,7 +105,7 @@ export function predictBall(m) {
 // ボール保持者(cpx,cpy)へのサポート位置: 保持者の周り（7/12/17m × 8方向）から、パスコースが空いていて、
 // 相手に離れていて、前へ進めて、持ち場から遠すぎず、味方と重ならない場所を選ぶ。
 function supportSpot(m, k, i, dir, cpx, cpy, line, bl0, bl1) {
-  const { px, py, tx, ty, hx, hy } = m, ap = m.tac[k], zr = m.zn[k] ? m.zr : null;
+  const { px, py, tx, ty, hx, hy } = m, ap = m.tac[k], zr = m.zn[k] ? m.zr : null, luB = (m.trt[i] & TRAIT_BIT.link_up) ? K_TR_LU : 0;
   const o0 = (1 - k) * 11, j0 = k * 11;
   let best = -1e9, bx = tx[i], by = ty[i];
   for (let ri = 0; ri < 3; ri++) {
@@ -127,7 +127,7 @@ function supportSpot(m, k, i, dir, cpx, cpy, line, bl0, bl1) {
         hp = ZS_C * Math.sqrt(hdx * hdx + hdy * hdy) + ZS_OUT * Math.sqrt(ox * ox + oy * oy);
       }
       sc -= hp + 0.02 * Math.abs(r - ap.supR) + 0.015 * Math.sqrt(cdx * cdx + cdy * cdy);
-      if (f < bl1 - 1 && f > bl0 + 1) sc += ap.btwK * open; // ライン間（相手の中盤の線と最終ラインのあいだ）で受ける（幅が広い指示のとき。bl0=1e9 なら無効）
+      if (f < bl1 - 1 && f > bl0 + 1) sc += (ap.btwK + luB) * open; // つなぎ役（B90 2回目）は +K_TR_LU。 ライン間（相手の中盤の線と最終ラインのあいだ）で受ける（幅が広い指示のとき。bl0=1e9 なら無効）
       for (let jj = j0 + 1; jj < j0 + 11; jj++) {
         if (jj === i) continue;
         const ax = wx - tx[jj], ay = wy - ty[jj], d2 = ax * ax + ay * ay;
@@ -205,26 +205,31 @@ function assignAttack(m, k, dir, c, cpx, cpy, bfx, line) {
   const { px, py, role, ab, act, fl, tx, ty, rest } = m, j0 = k * 11, o0 = (1 - k) * 11;
   const rn = m.tac[k].restN, wa = winMode(m, k);
   let bl0 = 1e9, bl1 = -1e9; // ライン間: 相手の中盤の線(深い順に5〜8人目の平均)〜最終ライン(深い4人の平均)。指示 幅 が広いときだけ使う
-  if (m.tac[k].btwK > 0) {
+  let luT = false; // つなぎ役（B90 2回目）がいればライン間を計算する（持つ選手だけが使う）
+  if (K_TR_LU > 0) for (let s = 1; s < 11; s++) if (m.trt[j0 + s] & TRAIT_BIT.link_up) luT = true;
+  if (m.tac[k].btwK > 0 || luT) {
     const fs = [];
     for (let q = o0; q < o0 + 11; q++) if (m.slot[q] !== 0) fs.push(m.px[q] * dir);
     fs.sort((a, b) => b - a);
     bl1 = (fs[0] + fs[1] + fs[2] + fs[3]) / 4; bl0 = (fs[4] + fs[5] + fs[6] + fs[7]) / 4;
   } // rn: 後ろに残す追加の人数（リスク）、wa: 奪った直後の窓の指示値
   const held = (i) => (rest[i] >= 0 && rest[i] < rn) || m.ins[i * 4] < -0.5; // 個人指示「残る」は、後ろに残す選手
-  if (c >= 0 && bfx > 5) { // SBのオーバーラップ: ボールが自分の側の敵陣にあるとき、保持者の外側・前へ走り込む（1人）
+  const ovB = (i) => K_TR_OV > 0 && (m.trt[i] & TRAIT_BIT.overlap) !== 0; // オーバーラップ（B90 2回目）: 早い段階から・遠くからでも・より前まで追い越す
+  if (c >= 0 && bfx > (K_TR_OV > 0 ? TR_OV_F : 5)) { // SBのオーバーラップ: ボールが自分の側の敵陣にあるとき、保持者の外側・前へ走り込む（1人）
     let a = -1, bd = 1e9;
     for (let s = 1; s < 11; s++) {
       const i = j0 + s;
       if (role[i] !== ROLE.S || act[i] !== ACT.HOME || i === c || held(i)) continue;
+      const ov = ovB(i);
+      if (!ov && bfx <= 5) continue;
       const side = fl[i] > 0 ? 1 : -1;
       if (cpy * dir * side < -4 || px[i] * dir > bfx + 2) continue; // 反対サイドのボール／すでにボールより前
       const dx = px[i] - cpx, dy = py[i] - cpy, d2 = dx * dx + dy * dy;
-      if (d2 < 1444 && d2 < bd) { bd = d2; a = i; }
+      if (d2 < (ov ? TR_OV_D * TR_OV_D : 1444) && d2 < bd) { bd = d2; a = i; }
     }
     if (a >= 0) {
-      const side = fl[a] > 0 ? 1 : -1, f = Math.min(line - 1, bfx + 9);
-      if (f > px[a] * dir + 3) { act[a] = ACT.RUN; tx[a] = f * dir; ty[a] = side * (HW - 6) * dir; }
+      const side = fl[a] > 0 ? 1 : -1, f = Math.min(line - 1, bfx + 9 + (ovB(a) ? K_TR_OV : 0));
+      if (f > px[a] * dir + 3) { act[a] = ACT.RUN; tx[a] = f * dir; ty[a] = side * (HW - 6) * dir; if (m.cues && ovB(a) && m.pa[a] !== ACT.RUN) cueT(m, a, 'overlap', 0, 400); }
     }
   }
   for (let n = 0; n < (wa < -0.3 ? 4 : 3); n++) { // キープの指示では、保持者の近くに 4 人がサポートに入る
@@ -950,7 +955,7 @@ function onTouch(m, p, bonus = 0) { // bonus: 空中の競り合いに大きく�
   if (slot[p] === 0 && !rcv) { keeperTouch(m, p, vb); return; } // GK は、味方のパス（バックパス）を手で捕れない。足で受ける（下の、外野手と同じファーストタッチ）
   let lkv = 0; // 連携（v38）: 蹴った人との組の値（なければ 0）
   if (rcv) { const ps0 = N[I.LAST]; if (ps0 >= 0 && ps0 !== p && team[ps0] === k) lkv = m.lk[ps0 * NP + p]; }
-  const press = pressureAt(m, px[p], py[p], k) * (rcv ? m.sepK[p] * (1 - K_LK_S * lkv) : 1) * prK(m, p); // プレス耐性（B90）は圧力 ×(1−K_TR_PR)（decide.js のパスの見込みと同じ） // 動き出しが上手い選手は、相手から離れて受ける（連携が深いと、さらに離れて受けやすい）
+  const press = pressureAt(m, px[p], py[p], k) * (rcv ? m.sepK[p] * (1 - K_LK_S * lkv) : 1) * prK(m, p, px[p] * dirOf(N, k)); // プレス耐性（B90）・ポストプレー（敵陣。B90 2回目）は圧力 ×(1−K_TR_PR)（decide.js のパスの見込みと同じ） // 動き出しが上手い選手は、相手から離れて受ける（連携が深いと、さらに離れて受けやすい）
   const bz = F[F_B + 2], air = bz > 0.9 ? 1.5 * (bz - 0.9) + (bz > 1.4 ? 1 : 0) : 0; // 浮いたボールは難しい（ヘディング・胸）
   let pq = 0; // 味方のパスを受けるとき: 蹴った人のパスの質（浮き球は LNG・GKは配球 GKD、地面のパスは PAS）
   if (N[I.PASSK] === k) { const ps = N[I.LAST]; if (ps >= 0 && ps !== p && team[ps] === k) pq = bz > 0.5 ? K_LQ * (slot[ps] === 0 ? ab[ps * NAB + AB.GKD] - GK_ANCHOR.GKD : ab[ps * NAB + AB.LNG] - 10) : K_PQ * (ab[ps * NAB + AB.PAS] - 10); }
@@ -959,7 +964,7 @@ function onTouch(m, p, bonus = 0) { // bonus: 空中の競り合いに大きく�
   // ワンタッチ（v25）: 味方のパスを受けるとき・空中のボール（ヘディング・ボレー）は、止める前に、止めずに蹴るほうが良いか比べる（decide.js）。止められる見込みが高く、ゴールからも遠いときは比べない（止めるのが決まっている）
   if (m.otOn && slot[p] !== 0 && (rcv || bz > Z_AIR) && (mean < OT_MEAN || HL - px[p] * dirOf(N, k) < OT_ZONE) && decide(m, p, { pf: touchPf(mean), vb, bz })) return;
   const q = mean + 2.5 * normal4(seed, t, p, 60);
-  if (q >= 0) { if (m.cues && (m.trt[p] & TRAIT_BIT.press_resist) && press >= 0.4) cueT(m, p, 'press_resist', 0, 240); takeControl(m, p); return; } // プレス耐性: 寄せられても収めた
+  if (q >= 0) { if (m.cues && press >= 0.4) { if (m.trt[p] & TRAIT_BIT.press_resist) cueT(m, p, 'press_resist', 0, 240); else if (prK(m, p, px[p] * dirOf(N, k)) < 1) cueT(m, p, 'target_man', 0, 240); } takeControl(m, p); return; } // プレス耐性: 寄せられても収めた
   const a = atan2(F[F_B + 4], F[F_B + 3]) + normal4(seed, t, p, 61), v = Math.max(2, vb * 0.45);
   F[F_B + 3] = cos(a) * v; F[F_B + 4] = sin(a) * v; F[F_B + 5] = 1.5;
   markTouch(m, p, t); N[I.KICKT] = t; m.cd[p] = 8; N[I.PASSK] = -1; N[I.RECV] = -1;
@@ -1002,11 +1007,12 @@ function aerialDuel(m, nc) {
   let w = -1, ws = -1e9, w2 = -1e9;
   for (let c = 0; c < nc; c++) {
     const i = CND[c], A = i * NAB, d = Math.sqrt(CDS[c]);
-    const sc = (slot[i] === 0 && N[I.PASSK] !== team[i] ? airScoreGK(ab[A + AB.JMP], ab[A + AB.GKH], d, rgk[i]) : airScore(ab[A + AB.HED], ab[A + AB.JMP], ab[A + AB.STR], d)) + SG_AIR * normal4(seed, t, i, 71);
+    const sc = (slot[i] === 0 && N[I.PASSK] !== team[i] ? airScoreGK(ab[A + AB.JMP], ab[A + AB.GKH], d, rgk[i]) : airScore(ab[A + AB.HED], ab[A + AB.JMP], ab[A + AB.STR], d) + tmA(m, i, m.F[F_B])) + SG_AIR * normal4(seed, t, i, 71); // ポストプレー（B90 2回目）: 敵陣では点数 +K_TR_TM（decide.js aerialP と同じ tmA）
     if (sc > ws) { w2 = ws; ws = sc; w = i; } else if (sc > w2) w2 = sc;
   }
   N[I.ST + ST.AIRD]++; N[I.ST + ST_N + ST.AIRD]++; // 両チームが加わった競り合い
   N[I.ST + team[w] * ST_N + ST.AIRW]++;
+  if (m.cues && tmA(m, w, m.F[F_B]) > 0) cueT(m, w, 'target_man', 0, 240); // ポストプレー: 敵陣で競り勝った
   if (m.stats) for (let c = 0; c < nc; c++) statsAir(m, CND[c], CND[c] === w); // 試合の統計
   onTouch(m, w, K_AM * (ws - w2));
 }

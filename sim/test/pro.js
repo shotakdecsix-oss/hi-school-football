@@ -7,7 +7,7 @@ import { checkState } from '../check.js';
 import { listGraduates, listProGraduates, buildRoster, proId } from '../pro/roster.js';
 import { yearPreview, startNextSeason, planSquad } from '../pro/season.js';
 import { marketOf, FREE_COUNT, TRANSFER_COUNT } from '../pro/market.js';
-import { moneyOf, payroll, settle, yen, BASE, MISS_BY } from '../pro/finance.js';
+import { moneyOf, payroll, settle, yen, relegated, BASE, MISS_BY } from '../pro/finance.js';
 import { ageOn } from '../success/born.js';
 import { newPro, setSetup, setupProblem, advanceWeek, nextFixture, tableOf, standings, autoSetup } from '../pro/state.js';
 import { prepareMatch, createRunner, runMatch } from '../pro/match.js';
@@ -213,6 +213,20 @@ await test('補強市場: 30人で毎回同じ。移籍金は予算から。予�
   assert.ok(planSquad(poor, poorOff).left < 0);
   assert.equal(startNextSeason(poor).season, 2); // 更新だけなら進める
   assert.throws(() => startNextSeason(poor, { release: poorOff.expired, buy: [marketOf(poor, poorOff)[0].player.id] }), /予算/);
+});
+await test('降格: 年俸は部の基準の比で下がる（上がらない）。降格直後の予算が0にならない。降格しなければそのまま', () => {
+  const start = newPro(4, { pick: PRO_DIVISIONS[0][2] }), end = finish(start, false), off = yearPreview(end);
+  assert.equal(off.level, 2);
+  const kept = off.players.filter((p) => !off.expired.includes(p.id)), old = (p) => start.players.find((q) => q.id === p.id).salary;
+  assert.ok(kept.every((p) => p.salary === relegated(old(p), 3, 2) && p.salary < old(p)));
+  assert.deepEqual([relegated(3500, 3, 2), relegated(1200, 2, 1), relegated(130, 2, 1), relegated(100, 2, 1)], [1200, 400, 120, 100]);
+  assert.ok(planSquad(end, off).left > -off.finance.budget * 0.2 && off.finance.budget > 0);
+  assert.equal(off.cut, kept.reduce((n, p) => n + old(p) - p.salary, 0));
+  const next = startNextSeason(end);
+  assert.ok(kept.every((p) => next.players.find((q) => q.id === p.id).salary === p.salary));
+  assert.deepEqual(deserialize(serialize(next)), next);
+  const stay = yearPreview(finish(newPro(4, { clubName: '試験FC' }), false));
+  assert.equal(stay.cut, 0);
 });
 await test('保存→読み込みが一致。版違いは読まない・書き換えない', async () => {
   const s = afterOne;

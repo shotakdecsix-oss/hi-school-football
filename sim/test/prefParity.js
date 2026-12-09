@@ -32,10 +32,14 @@ function finishYear(s){
 // 総体本戦を作る直前（6/16 までの94手）の state は3つの種とも main（40b2f72）と一致を確認。旧 top に戻すと旧値と一致。新規開始の値は N1 のまま。
 // N6 2回目（2026-12-08 SHO 承認）: 同じ理由（愛知・兵庫・京都・茨城の top）で年度替わり後の値だけ更新。
 // 3つの種とも 6/16 までの94手は main（19c9c6c）と一致、旧 top に戻すと旧値と一致を確認。
+// N6 3回目（2026-12-09 SHO 承認）: 同じ理由（福島・栃木・群馬・新潟・広島の top）で年度替わり後の値だけ更新。
+// 3つの種とも 6/16 までの94手は main（efc2bff）と一致、最初の差は他県の代表の校名・power だけ、旧 top に戻すと旧値と一致を確認。
+// N6 4回目（2026-12-09 SHO 承認）: 同じ理由（山梨・長野・岐阜・三重・岡山の top）で年度替わり後の値だけ更新。
+// 3つの種とも 6/16 までの94手は main（752d888）と一致、最初の差（94手目）は他県の代表の校名・power だけ、旧 top に戻すと 年度替わり後まで main と同じ値を確認。
 const EXPECTED={
-  7:['7d82e5e436d8f9cb7d168f0f514c0e42a32d4d6860492ee39f761703a0d62fa6','1e0c681d837b6351df816a374f5def281aad06ad9f2d465f5094e3b9fa2bdcfa'],
-  11:['bacf12f1f7fe47a998c484de8a19d7b1acdf9c2c98a9961248f9e858ae68b257','25c5a52319b3dd8b76e65528fe364a7d7dd93959b2d3748c9217f024337aeba7'],
-  100001:['ddbac98077b11c2013be55c31958aea5b9b834f2c12fc1b7977e041bec9a0306','c0182df510efa542e4116e4c42112a3ba86b22d2949f8584b57db7758e86b28d']
+  7:['7d82e5e436d8f9cb7d168f0f514c0e42a32d4d6860492ee39f761703a0d62fa6','e05629d997765192cb07b9735e4435a78829565c4939f27b59192359b5fba566'],
+  11:['bacf12f1f7fe47a998c484de8a19d7b1acdf9c2c98a9961248f9e858ae68b257','f02e0b75c3df0db03e8481a30485169a2b40448982c7619e63fa6429f6af6837'],
+  100001:['ddbac98077b11c2013be55c31958aea5b9b834f2c12fc1b7977e041bec9a0306','366b7b9870ee14cae1c29662e2c03d24ee854eb21782c81cb4d384b67ee555ce']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){
@@ -53,11 +57,11 @@ assert.equal(PREFS.length,47);assert.equal(new Set(PREFS.map(p=>p.code)).size,47
 assert.ok(PREFS.every(p=>REGIONS.includes(p.region)&&p.teams===null));
 assert.equal(PREFS.reduce((n,p)=>n+p.quota.championship,0),QUOTA_SOURCES.championship.total);
 assert.equal(PREFS.reduce((n,p)=>n+p.quota.interhigh,0),QUOTA_SOURCES.interhigh.total);
-assert.deepEqual(PREFS.filter(p=>p.detail).map(p=>p.code),['miyagi','ibaraki','saitama','chiba','tokyo','kanagawa','shizuoka','aichi','kyoto','osaka','hyogo','tottori','fukuoka']);
+assert.deepEqual(PREFS.filter(p=>p.detail).map(p=>p.code),['miyagi','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','yamanashi','niigata','nagano','shizuoka','aichi','mie','gifu','kyoto','osaka','hyogo','tottori','okayama','hiroshima','fukuoka']);
 // 開始条件: 詳細のある県だけ通す。詳細の無い県は読み込めない
 assert.equal(validStart(start),true);
-for(const pref of ['mie','nara','nowhere'])assert.equal(validStart({...start,pref}),false);
-await assert.rejects(loadPref('mie'));
+for(const pref of ['shiga','nara','nowhere'])assert.equal(validStart({...start,pref}),false);
+await assert.rejects(loadPref('shiga'));
 assert.equal(await prepareStart(start),prefData('kanagawa'));
 // 旧セーブ（版23）: 保存→読み込み→県の読み込み→1日進む。自校の area:'kanagawa' は県として読む（書き換えない）
 assert.equal(SCHEMA_VERSION,23);

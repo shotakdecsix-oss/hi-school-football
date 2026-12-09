@@ -9,7 +9,8 @@ import { THRESH, CLUB_CENTER } from '../success/consts.js';
 export const SALARY = { 1: 400, 2: 1200, 3: 3500 };
 export const BASE = { 1: 10000, 2: 30000, 3: 88000 };
 const INCOME = { share: 0.4, gate: 0.35, sponsor: 0.25 }; // 分配金・入場料・スポンサーの割合
-const SALARY_MIN = 120, DOUBLE = 14; // 総合力が DOUBLE 上がると年俸は2倍
+export const SALARY_MIN = 120;
+const DOUBLE = 14; // 総合力が DOUBLE 上がると年俸は2倍
 export const RAISE = 1.1; // 契約更新の上乗せ
 export const MISS_BY = 5, WARN_AT = 2; // 目標より MISS_BY 位以上下が「大きく下回る」。WARN_AT 季続くと警告
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -17,6 +18,8 @@ const round10 = (v) => Math.round(v / 10) * 10;
 
 const ageK = (age) => (age <= 20 ? 0.6 : age <= 23 ? 0.8 : age <= 30 ? 1 : age <= 33 ? 0.85 : 0.7);
 export const salaryFor = (ovr, age, level) => Math.max(SALARY_MIN, round10(SALARY[level] * ageK(age) * 2 ** ((ovr - THRESH[level] - CLUB_CENTER) / DOUBLE)));
+// 降格後の年俸: 部の年俸の基準の比（約1/3）で下げる。下限より下げず、上がることはない（SHO 2026-12-09）
+export const relegated = (salary, from, to) => Math.min(salary, Math.max(SALARY_MIN, round10((salary * SALARY[to]) / SALARY[from])));
 export const salaryOf = (state, p) => p.salary ?? salaryFor(overall(p), ageOn(p.born, 0), state.club.level);
 export const payroll = (state, players = state.players) => players.reduce((n, p) => n + salaryOf(state, p), 0);
 

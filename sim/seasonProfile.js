@@ -189,9 +189,25 @@ const open7={dates:without(IH8,'4/18')},open7ch={dates:without(CH10,'6/13','6/20
 export const KYOTO_REAL=n6Profile('kyoto','京都',66,lg(1,1,2),open7,open7ch,
   {size:32,dates:without(ROOKIE6,'9/20')},'https://www.sposoku.com/koukousoccer-kyoto-026/'); // 新人戦は32: 冬の県予選に新人戦の外から4校要る
 export const IBARAKI_REAL=n6Profile('ibaraki','茨城',82,lg(1,1,2),open7,open7ch,rookie64,'https://koko-soccer.com/score/4465');
+// B92 N6 3回目（福島・栃木・群馬・新潟・広島）。段なしのトーナメントの仮置き。校数68未満の新人戦は32（校数-4以下）。
+const open6={dates:without(IH8,'4/18','4/25')},open6ch={dates:without(CH10,'6/13','6/20','6/27','9/26')},rookie32={size:32,dates:without(ROOKIE6,'9/20')};
+export const FUKUSHIMA_REAL=n6Profile('fukushima','福島',52,lg(1,1,2),open6,open6ch,rookie32,'https://koko-soccer.com/score/4472');
+export const TOCHIGI_REAL=n6Profile('tochigi','栃木',54,lg(1,1,2),open6,open6ch,rookie32,'https://koko-soccer.com/score/4407');
+export const GUNMA_REAL=n6Profile('gunma','群馬',52,lg(1,1,2),open6,open6ch,rookie32,'https://koko-soccer.com/score/4406');
+export const NIIGATA_REAL=n6Profile('niigata','新潟',57,lg(1,1,2),open6,open6ch,rookie32,'https://koko-soccer.com/score/4399');
+export const HIROSHIMA_REAL=n6Profile('hiroshima','広島',84,lg(1,1,2),open7,open7ch,rookie64,'https://koko-soccer.com/score/4383');
+// B92 N6 4回目（山梨・長野・岐阜・三重・岡山）。段なしのトーナメントの仮置き。山梨（31校）は5回戦、新人戦は16（校数-4以下）。
+const open5={dates:without(IH8,'4/18','4/25','4/29')},open5ch={dates:without(CH10,'6/13','6/20','6/27','9/26','10/4')},rookie16={size:16,dates:without(ROOKIE6,'9/13','9/20')};
+export const YAMANASHI_REAL=n6Profile('yamanashi','山梨',31,lg(1,1,1),open5,open5ch,rookie16,'https://koko-soccer.com/score/4490');
+export const NAGANO_REAL=n6Profile('nagano','長野',67,lg(1,1,2),open7,open7ch,rookie32,'https://koko-soccer.com/score/4395');
+export const GIFU_REAL=n6Profile('gifu','岐阜',52,lg(1,1,2),open6,open6ch,rookie32,'https://koko-soccer.com/score/4394');
+export const MIE_REAL=n6Profile('mie','三重',46,lg(1,1,2),open6,open6ch,rookie32,'https://koko-soccer.com/score/4448');
+export const OKAYAMA_REAL=n6Profile('okayama','岡山',57,lg(1,1,2),open6,open6ch,rookie32,'https://koko-soccer.com/score/4438');
 export const PROFILES = [TEST_PROFILE, KANAGAWA_REAL, FUKUOKA_REAL, TOKYO_REAL, TOTTORI_REAL,
   SAITAMA_REAL, CHIBA_REAL, OSAKA_REAL, SHIZUOKA_REAL, MIYAGI_REAL,
-  AICHI_REAL, HYOGO_REAL, KYOTO_REAL, IBARAKI_REAL];
+  AICHI_REAL, HYOGO_REAL, KYOTO_REAL, IBARAKI_REAL,
+  FUKUSHIMA_REAL, TOCHIGI_REAL, GUNMA_REAL, NIIGATA_REAL, HIROSHIMA_REAL,
+  YAMANASHI_REAL, NAGANO_REAL, GIFU_REAL, MIE_REAL, OKAYAMA_REAL];
 export const isKnownProfile = id => PROFILES.some(p => p.id === id);
 // 県の新規開始の構成（県データの profile の構成ID）
 export function profileForPref(code) {

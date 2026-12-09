@@ -48,3 +48,5 @@
 .pro-nextbudget b { font-size: 1.25rem; }
 .pro-yen { min-width: 4.5em; text-align: right; }
 .sx .sx-alumnus:disabled { opacity: .45; }
+.pro-cuprows { list-style: none; margin: 0; padding: 0; } .pro-cuprows li { padding: 4px 0; border-top: 1px solid var(--border-subtle); } .pro-cuprows li:first-child { border-top: 0; }
+.pro-cup h3 { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }

@@ -6,7 +6,7 @@ export const TRAITS = [
   { id: 'one_touch', name: 'ワンタッチ', kind: 'act', desc: '止めずにつなぐ・撃つ選択が増え、その蹴りの誤差も少し小さい' },
   { id: 'hold_ball', name: '持ちすぎる', kind: 'act', desc: '短所。パスより運ぶ（ドリブル）を選びやすい' },
   { id: 'cut_in', name: 'カットイン', kind: 'act', desc: '外から中へ運ぶ・中へ運んでから撃つ選択が増える' },
-  { id: 'long_feed', name: 'ロングフィード', kind: 'weapon', desc: '浮き球のパスの質が上がる（ロングキック +3）' },
+  { id: 'long_feed', name: 'ロングフィード', kind: 'weapon', desc: '浮き球のパスの質が上がる（ロングキック +3。GK は配球も +3）' },
   { id: 'free_kick', name: '無回転FK', kind: 'weapon', desc: 'セットプレー（直接FK・CK）の能力 +4' },
   { id: 'pk_master', name: 'PK職人', kind: 'weapon', desc: 'PK・PK戦の精度が上がる' },
   { id: 'long_throw', name: 'ロングスロー', kind: 'weapon', desc: 'スローインを遠く（最大約36m）まで投げられ、敵陣ではこの選手が投げる' },

@@ -6,6 +6,7 @@ import { newSuccess, joinClub, advanceWeek, setTraining, cupFixture, prepareMatc
 import { createSuccessStore, SUCCESS_SLOTS, DB_NAME, DEBUG_DB_NAME } from '../sim/success/store.js';
 import { isDebugNt, debugSetAbility, debugToWindow, debugToOffseason, debugForceWindow, debugForceCup } from '../sim/success/debugNt.js';
 import { DebugNt } from './successDebug.js';
+import { DiagInfo } from './diag.js';
 import { exportSuccess, exportName, readSuccessFile, summarize } from '../sim/success/file.js';
 import { standings } from '../sim/success/league.js';
 import { matchChances } from '../sim/matchReview.js';
@@ -88,6 +89,7 @@ function Saves({ state, onLoad, onClose, onChanged }) {
       ${state && SUCCESS_SLOTS.includes(id) ? html`<button disabled=${s?.unusable} onClick=${() => save(id, s)}>${confirm === `save:${id}` ? '上書きする' : '保存'}</button>` : null}
       ${s?.unusable && !s.newer ? html`<button onClick=${() => remove(id)}>${confirm === `del:${id}` ? '削除する（元に戻せません）' : '削除'}</button>` : null}
       <button disabled=${!s || s.unusable} onClick=${() => load(id)}>読み込む</button></div>`)}
+    <${DiagInfo}/>
 </section></div>`;
 }
 

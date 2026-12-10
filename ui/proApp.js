@@ -10,6 +10,7 @@ import { ROUNDS, divisionName } from '../sim/pro/consts.js';
 import { Setup } from './proSetup.js';
 import { Home, Roster, Tactics, Standings } from './proScreens.js';
 import { MatchView } from './proMatch.js';
+import { DiagInfo } from './diag.js';
 import { Offseason } from './proOff.js';
 import { TOP_URL, entryOf, dropEntry, autoSave, ConfirmReplace, askNew, askLoad } from './topEntry.js';
 
@@ -46,7 +47,7 @@ function Saves({ state, onLoad, onClose, onChanged }) {
       ${e ? html`<button onClick=${() => run(`del:${id}`, true, async () => { await store.remove(id); refresh(); onChanged(); })}>${confirm === `del:${id}` ? '本当に削除' : '削除'}</button>` : null}</div>`; })}
     <input ref=${picker} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${pick}/>
     <div class="sx-row">${state ? html`<button onClick=${download}>ファイルへ書き出す</button>` : null}<button onClick=${() => picker.current.click()}>ファイルから読む</button></div>
-    <p role="status">${notice}</p></section></div>`;
+    <p role="status">${notice}</p><${DiagInfo}/></section></div>`;
 }
 
 function App() {

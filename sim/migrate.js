@@ -58,6 +58,13 @@ export const MIGRATIONS = {
     if (s.club.training?.ratingModel === 27) s.club.training.ratingModel = 28;
     s.meta.schemaVersion = 28;
     return s;
+  },
+  // 版29（B100 段2）: 学校の特別な背番号 club.aceNos（最大3つ）を足す。旧版は初期値 [10]（背番号・やる気は書き換えない）。
+  28(s) {
+    s.club.aceNos ??= [10];
+    if (s.club.training?.ratingModel === 28) s.club.training.ratingModel = 29;
+    s.meta.schemaVersion = 29;
+    return s;
   }
 };
 export const readableSchema = (version, current) => Number.isSafeInteger(version) && version >= MIN_SCHEMA && version <= current;

@@ -11,7 +11,7 @@ import { planStaged,arrangeRound,checkStages } from './stagedCup.js';
 import { hasTiers,assignInitialTiers,blockTeams,tierName } from './leagueTiers.js';
 import { prefData,prefCode,schoolPref } from './prefs.js';
 import { PREFS,prefInfo,regionalQuota,QUOTA_SOURCES } from '../data/prefs/index.js';
-import {fmgrBoostOf} from './playerMood.js';
+import {fmgrBoostOf,teamMoodBoostOf} from './playerMood.js';
 import { prepareFriendly, highSchoolWeather, matchRecord, baseSetup, saveBaseSetup, slotPositions,engineAbilities,hasStartingEleven } from './friendly.js';
 import {retireSeniors} from './generation.js';
 import { ENGINE_VERSION } from '../engine/consts.js';
@@ -440,7 +440,7 @@ export function previewLineups(state,fixture,setup=baseSetup(state,eligibleFor(s
   const positions=slotPositions(setup.formation,setup.shape),otherPositions=slotPositions(schoolTactics(state,opp).formation);
   return {
     positions,otherPositions,
-    own:positions.map((pos,i)=>engineAbilities(state.persons[setup.selection[i]],pos,fmgrBoostOf(state))),
+    own:positions.map((pos,i)=>engineAbilities(state.persons[setup.selection[i]],pos,teamMoodBoostOf(state))),
     other:otherPositions.map((pos,i)=>opponentPlayer(state,fixture,opp,i,pos).ab)
   };
 }

@@ -16,7 +16,7 @@ import {startNextSeason} from '../seasonTransition.js';
 import {calendar} from '../clock.js';
 
 const fixture=()=>JSON.parse(readFileSync(new URL('../fixtures/v21.json',import.meta.url),'utf8'));
-assert.equal(SCHEMA_VERSION,28); // 版23（B55）に上げた。版22の移行の中身は saveV23.js が見る
+assert.equal(SCHEMA_VERSION,29); // 版23（B55）に上げた。版22の移行の中身は saveV23.js が見る
 
 // 1. 版21の見本 → 22。主将なし・女性マネージャーなし以外は、新規ゲームと同じ（従来と同じ動き）。
 {
@@ -26,7 +26,8 @@ assert.equal(SCHEMA_VERSION,28); // 版23（B55）に上げた。版22の移行�
   assert.equal(JSON.stringify(raw),before,'移行で入力を書き換えない');
   assert.equal(s.meta.schemaVersion,SCHEMA_VERSION);
   assert.equal(s.club.captain,null);assert.equal(s.club.fmgr,null);
-  assert.deepEqual(s,newGame(7));
+  // 版29（B100 段2）から新規ゲームは先発へ 1〜11 を振る。古いセーブの背番号は変えないので、背番号だけ見本に合わせて比べる
+  {const g=newGame(7);for(const [id,p] of Object.entries(s.persons))if(g.persons[id]?.play&&p.play)g.persons[id].play.no=p.play.no;assert.deepEqual(s,g);}
   assert.deepEqual(checkState(s),[]);
   assert.deepEqual(deserialize(serialize(s)),s);
   assert.equal(pack(s).schemaVersion,SCHEMA_VERSION);

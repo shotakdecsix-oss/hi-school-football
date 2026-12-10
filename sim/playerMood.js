@@ -61,6 +61,21 @@ export const FMGR_BOOST=[0,3,6,9]; // 人数別の「全選手のやる気への
 export const fmgrBoost=n=>FMGR_BOOST[Math.max(0,Math.min(FMGR_MAX,Math.trunc(Number(n))||0))];
 // 下駄は保存値（cond.morale）を変えず、読むときだけ足す。払えない月は効果停止（グラウンド効果と同じ finance.active の判定）。
 export const fmgrBoostOf=state=>state.club.finance?.active===false?0:fmgrBoost(state.club.fmgr?.n??0);
+// B100 段2: 主将の「全選手のやる気への下駄」0〜+4（女性マネージャーと同じく読むときだけ足す。SHO 2026-12-11）。
+// 主将の統率（LDR。20段階の 5〜15 を 0〜1）を6割、協調性（coop 0〜100）を4割で混ぜて 4 倍し、四捨五入。空席・現役でない主将は 0。
+// 統率10・協調性50（ふつう）で +2、統率15・協調性100 で +4。お金の停止（finance.active）とは無関係（未決。作業メモ）。
+export const CAPTAIN_BOOST_MAX=4;
+export function captainBoost(p) {
+  if(!p?.play?.ab||p.status!=='student'||p.life?.now?.role==='retired-player')return 0;
+  const ldr=Math.max(0,Math.min(1,(p.play.ab[AB.LDR]/10-5)/10));
+  return Math.round(CAPTAIN_BOOST_MAX*(.6*ldr+.4*trait(p,'coop')/100));
+}
+export const captainBoostOf=state=>state.club.captain?captainBoost(state.persons[state.club.captain]):0;
+// 試合・練習・画面で使う下駄の合計（女性マネージャー＋主将）
+export const teamMoodBoostOf=state=>fmgrBoostOf(state)+captainBoostOf(state);
+// B100 段2: 一度きりのやる気の増減（保存値 cond.morale を直接変える）。主将の任命 +5・外す −8、特別な番号を渡す +5・外れる −5（設計書 b1）。
+export const MOOD_CAPTAIN_ON=5,MOOD_CAPTAIN_OFF=-8,MOOD_ACE_ON=5,MOOD_ACE_OFF=-5;
+export function bumpMorale(player,d){const c=player.play.cond;c.morale=clamp((c.morale??50)+d);}
 export function reviewPlayerMood(player,day,{teamPlayed,minutes}) { // 保存値の更新。女性マネージャーの下駄は含めない（読むときだけ足す）
   const cond=player.play.cond;
   const concerns=cond.concerns??=emptyConcerns();

@@ -9,7 +9,7 @@ import { MatchSession } from '../matchSession.js';
 import { shapeZones, nearestFormation } from '../../data/shape.js';
 import { shapeSlots } from '../../data/roles.js';
 
-assert.equal(SCHEMA_VERSION, 28);
+assert.equal(SCHEMA_VERSION,29);
 const state = newGame(4242), setup0 = baseSetup(state);
 const shape = [[0.03, 0], [0.18, -0.3], [0.18, 0.3], [0.34, -0.6], [0.34, 0], [0.34, 0.6], [0.48, -0.35], [0.48, 0.35], [0.62, -0.6], [0.62, 0.6], [0.77, 0]];
 const near = nearestFormation(shape).name, S = shapeSlots(shape), auto = shapeZones(shape);

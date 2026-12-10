@@ -108,3 +108,17 @@
 .shirt-card.picked {outline:3px solid var(--accent,#2f7d4f);outline-offset:1px;}
 .shirt-card.empty {opacity:.45;border-style:dashed;justify-items:center;grid-template-columns:1fr;}
 .shirt-card.empty:not(:disabled) {opacity:.8;}
+/* B100 段2: 操作の切り替え・特別な番号・歴代 */
+.shirt-modes {display:inline-flex;gap:.2rem;}
+.shirt-modes button {min-height:40px;display:inline-flex;align-items:center;gap:.2rem;padding:0 .5rem;}
+.shirt-modes button[aria-pressed=true] {background:#d8efe0;color:#153928;font-weight:600;}
+.shirt-ace-count {display:inline-flex;gap:.3rem;}
+.shirt-ace-count b {display:inline-grid;place-items:center;min-width:1.8em;height:1.6em;border:2px solid #c9a227;border-radius:6px;}
+.shirt-history {margin:.2rem 0 .4rem;padding:.35rem .5rem;}
+.shirt-history header {display:flex;align-items:center;gap:.4rem;}
+.shirt-history header .shirt-no {font-size:1.3rem;}
+.shirt-history header button {margin-left:auto;min-width:40px;min-height:40px;}
+.shirt-history ol {list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem .8rem;}
+.shirt-history li {display:inline-flex;align-items:center;gap:.3rem;}
+.shirt-history time {font-variant-numeric:tabular-nums;color:var(--text-muted);font-size:.8rem;}
+.shirt-history .shirt-band svg {width:14px;height:14px;color:#c0392b;}

@@ -17,7 +17,7 @@ import {validCohesion} from './cohesion.js';
 import {validateInjury,INJURIES} from './injuries.js';
 import {validPlayerMood,FMGR_MAX} from './playerMood.js';
 import {validFocus} from './trainingFocus.js';
-import {POSITIONS} from './players.js';
+import {POSITIONS,validAceNumbers} from './players.js';
 import {POSITION_TICKS_PER_LEVEL} from './training.js';
 import {validStart} from './startConditions.js';
 import {ACTIONS} from './clubActivities.js';
@@ -185,6 +185,7 @@ export function checkState(s) {
     if(roster.some(id=>s.persons[id]?.status!=='student')||new Set(roster.map(id=>s.persons[id]?.play?.no)).size!==roster.length)errors.push('現役名簿・背番号が不正です');
     const cap=s.club.captain,fm=s.club.fmgr;
     if(!(cap===null||typeof cap==='string'&&roster.includes(cap)))errors.push('主将が不正です');
+    if(!validAceNumbers(s.club.aceNos))errors.push('特別な背番号が不正です'); // B100 段2（最大3つ・1〜99・重複なし）
     if(!(fm===null||object(fm)&&Object.keys(fm).sort().join()==='day,n'&&Number.isSafeInteger(fm.day)&&fm.day>=0&&fm.day<=s.clock.day&&Number.isSafeInteger(fm.n)&&fm.n>=1&&fm.n<=FMGR_MAX))errors.push('女性マネージャーが不正です');
     if(object(s.archive.numbers)&&!Object.entries(s.archive.numbers).every(([year,row])=>/^[0-9]{4}$/.test(year)&&object(row)&&Object.entries(row).every(([no,id])=>/^[1-9][0-9]?$/.test(no)&&Object.hasOwn(s.persons,id))))errors.push('年度の背番号記録が不正です');
     if(Array.isArray(s.archive.seasons)&&object(s.archive.records)){

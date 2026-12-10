@@ -258,6 +258,7 @@ await import('./interrupts.js');
 await import('./nations.js');
 await import('./japanWc2010.js');
 await import('./depth.js');
+await import('./shirtNumbers.js');
 await import('./regPosition.js');
 await import('./weather.js');
 await import('./alumniLink.js');

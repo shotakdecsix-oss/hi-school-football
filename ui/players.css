@@ -88,3 +88,23 @@
 .depth-empty{margin:4px 0;color:var(--text-muted);font-size:var(--font-small);}
 /* B99: 横の低い画面（844×390）でも、ピッチ図の10ポジションがスクロールせずに見える高さにする */
 @media(max-height:460px){.depth-screen{gap:6px;padding:4px 0;}.depth-pitch{min-height:240px;height:calc(100dvh - 146px);}}
+/* B100 段1: 背番号タブ */
+.shirt-board-head {position:relative;display:flex;align-items:center;gap:.5rem;padding:.25rem 2.75rem .35rem 0;min-height:44px;}
+.shirt-board-head>button {min-height:40px;display:inline-flex;align-items:center;gap:.25rem;}
+.shirt-board-hint {font-size:var(--font-caption);color:var(--text-muted);}
+.shirt-board-hint b {font-size:1rem;}
+.shirt-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:.35rem;}
+.shirt-card {position:relative;display:grid;grid-template-columns:auto auto minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:.3rem;padding:.3rem .35rem;min-height:56px;border:1px solid var(--soft-line);border-radius:10px;background:var(--surface,#fff);text-align:left;}
+.shirt-card .shirt-no {grid-row:1/3;font-size:1.35rem;line-height:1;min-width:1.6em;text-align:center;font-variant-numeric:tabular-nums;}
+.shirt-card svg.face {grid-row:1/3;grid-column:2;}
+.shirt-card .shirt-name,.shirt-card small {grid-column:3;}
+.shirt-card .shirt-name {font-weight:600;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.shirt-card small {display:flex;gap:.25rem;align-items:center;font-size:.7rem;color:var(--text-muted);}
+.shirt-card .shirt-grade {display:inline-flex;gap:2px;}
+.shirt-card .shirt-grade i {width:4px;height:9px;border-radius:1px;border:1px solid currentColor;opacity:.7;}
+.shirt-card .shirt-grade.g1 i:nth-child(-n+1),.shirt-card .shirt-grade.g2 i:nth-child(-n+2),.shirt-card .shirt-grade.g3 i {background:currentColor;}
+.shirt-card .shirt-band svg {width:14px;height:14px;color:#c0392b;}
+.shirt-card.ace {border:2px solid #c9a227;box-shadow:0 0 0 1px #f3dc8a inset;}
+.shirt-card.picked {outline:3px solid var(--accent,#2f7d4f);outline-offset:1px;}
+.shirt-card.empty {opacity:.45;border-style:dashed;justify-items:center;grid-template-columns:1fr;}
+.shirt-card.empty:not(:disabled) {opacity:.8;}

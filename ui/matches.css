@@ -425,3 +425,8 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .hl-seek { position:absolute; left:50%; bottom:10px; transform:translateX(-50%); display:flex; align-items:center; gap:6px; padding:4px 10px; border-radius:14px; background:rgba(0,0,0,.65); color:#fff; font-size:13px; z-index:5; white-space:nowrap; pointer-events:none; }
 .hl-seek progress { width:56px; height:6px; }
 @media (max-width:720px) { .pitch-max-bar .bar-speed.hl .line-icon { display:inline-block; } .pitch-max-bar .hl-lbl { display:none; } }
+/* B96 退場・負傷・交代のカットイン（型は B77 と同じ。帯の色＋左の印で見分ける） */
+.cut-red { background: linear-gradient(90deg, transparent, #8a1a17e6 22%, #8a1a17e6 78%, transparent); }
+.cut-injury { background: linear-gradient(90deg, transparent, #5a4a3ae6 22%, #5a4a3ae6 78%, transparent); }
+.cut-sub { background: linear-gradient(90deg, transparent, #1d6a3ae6 22%, #1d6a3ae6 78%, transparent); }
+.cut-mark { flex: none; filter: drop-shadow(0 1px 3px #000); }

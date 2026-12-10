@@ -7,6 +7,7 @@ import {ZONES} from '../../data/zones.js';
 import {serialize,deserialize} from '../save.js';
 import {checkState} from '../check.js';
 import {seedWhere} from './seedSearch.js';
+import {incidentCuts} from '../../ui/cutIn.js';
 
 const min=n=>n*1200,rules={half:45,et:15},events=[[min(45),EVENT.ADDED,1,2],[min(47.5),EVENT.HALF,0,0],
   [min(92.5),EVENT.ADDED,2,3],[min(96),EVENT.ET,0,0],[min(112),EVENT.HALF,0,0],[min(128),EVENT.PK,0,0]];
@@ -33,6 +34,7 @@ const before=structuredClone(input);
 const {g:game,r:red,gone:goneSlot}=redOf(input.seed);
 assert.throws(()=>game.zones(ZONES[input.teams[0].formation],goneSlot===6?7:6),/退場/);
 assert.equal(red.stopped,EVENT.CARD);assert.equal(red.finished,false);
+{const cuts=incidentCuts(input,red.events,0,{});const no=input.teams[0].players[goneSlot].no;assert.deepEqual(cuts.filter(c=>c.kind==='red').map(c=>c.no),[no],'B96 退場のカットインは退場者だけ（警告では出ない）');}
 assert.deepEqual(sentOffSlots(red.events,red.frame.t),[goneSlot]);
 assert.ok(red.events.filter(e=>e[1]===EVENT.CARD&&e[4]===1).length,'警告では停止しない');
 const zones=structuredClone(ZONES[input.teams[0].formation]);zones.def[2][0]='0a 1a';

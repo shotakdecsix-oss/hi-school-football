@@ -9,18 +9,21 @@
 //   start・shot は tick（m.t が start 以上 shot 以下の間が「発動中」。必ず shot のシュートで終わる）。goal はシュートから 5 秒以内の得点で true になる。
 import { I, ST, ST_N, SP, PHASE, EV, NP, TICK_HZ, F_B, dirOf } from './consts.js';
 import { TRAIT_BIT } from '../data/traits.js';
+import { effVec, AB, NAB, GK_ANCHOR } from './abil.js';
 import { COMBOS } from '../data/combos.js';
 
 export const XT_WINDOW = 12 * TICK_HZ; // 崩しの長さの上限（tick）
 export const XT_CAP = 3; // 1チーム1試合の回数の上限（早い順）。段階ごとの上限は XT_TIERS の cap
 export const XT_MIN_PASS = 3, XT_MIN_OT = 1;
-// 基準。T（戦術理解 fam・連携 link の平均）の段階 tier が上がるほど、守備を外す数・xG がゆるくなる。
+// 基準。T（連携 link の平均と能力の水準 abil。E1 SHOの決定 2026-12-11: 戦術理解は外した）の段階 tier が上がるほど、守備を外す数・xG がゆるくなる。
 // base は T に届かないチーム（C だけで認定する）の基準。cap は、その段階のチームの回数の上限（省略は XT_CAP）。
 export const XT_BASE = { beaten: 4, xg: 0.08 };
+// 能力の水準の境目（lineupLevel。標準の強さ = 10）。値は tools/xtab.js で測って決めた（標準 10.0 は従来と同じ回数・生の差−2＝9.3 以下は T なし。docs/log/2026-12-11 の作業メモ）
+export const ABIL1 = 9.5, ABIL2 = 9.7, ABIL3 = 9.9;
 export const XT_TIERS = [
-  { fam: 0.88, link: 0.65, beaten: 4, xg: 0.08 },
-  { fam: 0.93, link: 0.75, beaten: 3, xg: 0.08 },
-  { fam: 0.97, link: 0.85, beaten: 2, xg: 0.03, cap: 5 }, // SHOの決定 2026-12-01
+  { link: 0.65, abil: ABIL1, beaten: 4, xg: 0.08 },
+  { link: 0.75, abil: ABIL2, beaten: 3, xg: 0.08 },
+  { link: 0.85, abil: ABIL3, beaten: 2, xg: 0.03, cap: 5 }, // SHOの決定 2026-12-01
 ];
 const GOAL_T = 5 * TICK_HZ, EPS = 1e-9;
 
@@ -46,19 +49,36 @@ export function restoreExtreme(m, s) {
 }
 function structuredCloneJson(v) { return JSON.parse(JSON.stringify(v)); }
 
+// 能力の水準（E1）: 選手1人 = 実効値 effVec の平均。外野手は GK 専用5項目を除く27項目、GK（持ち場0）は GK 専用5項目を「基準 − 10」だけ下げた値
+// （標準の選手・標準の GK = 10）。v は effVec の結果（32個）。入力の能力（調子・疲労・適性を含む試合の入力そのもの）から作り、特性の上乗せは入れない。
+const GK_K = Object.keys(GK_ANCHOR).map((n) => AB[n]), GK_OFF = Object.values(GK_ANCHOR).reduce((a, b) => a + b - 10, 0);
+export function playerLevel(v, gk) {
+  let s = 0;
+  if (gk) { for (const q of GK_K) s += v[q]; return (s - GK_OFF) / GK_K.length; }
+  for (let q = 0; q < NAB; q++) if (!GK_K.includes(q)) s += v[q];
+  return s / (NAB - GK_K.length);
+}
+// 11人の能力（入力の 32 個の配列か数値。枠 0 = GK）の水準の平均
+export function lineupLevel(abs) { let s = 0; for (let n = 0; n < 11; n++) s += playerLevel(effVec(abs[n]), n === 0); return s / 11; }
+// T の段階（0 = 届かない）。link = 11人の組の連携の平均（55組）、abil = lineupLevel。試合の判定（teamTier）とスタメンの見込み（sim）が同じこの式を使う
+export function tierOf(link, abil, tiers = XT_TIERS) {
+  let t = 0;
+  while (t < tiers.length && link >= tiers[t].link - EPS && abil >= tiers[t].abil - EPS) t++;
+  return t;
+}
+// 出場中の席 i の入力の能力（役割の変更・入れ替えの差し替え abx が優先。setPlayerAb と同じ）
+const inputAb = (m, i) => { const o = m.N[I.OCC + i], T = m.input.teams[m.team[i]]; return m.abx?.[i] || (o >= 0 ? T.bench[o] : T.players[o === -1 ? m.slot[i] : -2 - o]).ab; };
 // チーム k の T の段階（0 = 届かない）。退場などで11人そろわないときは 0
 export function teamTier(m, k, tiers = XT_TIERS) {
-  let fam = 0, link = 0;
+  let link = 0;
+  const abs = [];
   for (let s = 0; s < 11; s++) {
     const i = k * 11 + s;
     if (m.N[I.CARD + i] === 2) return 0;
-    fam += m.fam[i];
+    abs.push(inputAb(m, i));
     for (let u = s + 1; u < 11; u++) link += m.lk[i * NP + k * 11 + u];
   }
-  fam /= 11; link /= 55;
-  let t = 0;
-  while (t < tiers.length && fam >= tiers[t].fam - EPS && link >= tiers[t].link - EPS) t++;
-  return t;
+  return tierOf(link / 55, lineupLevel(abs), tiers);
 }
 // 触れた選手（席）の中で成立する組。2人が別々で、それぞれ組の片方の特性を持つ
 export function combosAmong(m, seats) {

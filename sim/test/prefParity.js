@@ -40,10 +40,11 @@ function finishYear(s){
 // 3つの種とも、この2つを23に戻すと旧値と一致を確認。
 // N6 5回目-a（2026-12-10 SHO 承認）: 青森・岩手の top の更新に伴い、年度替わり後の値を更新。
 // N6 5回目-b（2026-12-10 SHO 承認）: 秋田・山形・富山の top の更新に伴い、年度替わり後の値を更新。
+// N6 6回目-a（2026-12-10 SHO 承認）: 石川・福井・滋賀の top の更新に伴い、年度替わり後の値を更新。
 const EXPECTED={
-  7:['2dab312a93ab6eb65769a220a9c5f336163dea9d505e2c0215d77a4ba253261f','696a0953994bb8f93534d8fda0a1f3e82338ab200bcbb9ab5b0acebc84054d30'],
-  11:['a667b8c5a024fcb7b39f43cf940a03855ebd913d81df078807cfcf1d2e36dfc3','d6eb6461ed6feef64b4e00926585a50089eee22ddb2455a4dc603a97a2166ead'],
-  100001:['8001bc496dad75b5481271063dc2a1300e137ea53ea2686104396206ab43a1ae','dbdc136be6c826508d6c03f7e8a04bead319e66599baa875b9dc50e7ffa38eb0']
+  7:['2dab312a93ab6eb65769a220a9c5f336163dea9d505e2c0215d77a4ba253261f','158450f2ca457d01dd40d7d3ad6aaa5379ec6fae6159cf69200b946918b0c0ee'],
+  11:['a667b8c5a024fcb7b39f43cf940a03855ebd913d81df078807cfcf1d2e36dfc3','39ba0063fd2e5350417c4a2e418b91c43eed64fe08bed55b9ac9048932007116'],
+  100001:['8001bc496dad75b5481271063dc2a1300e137ea53ea2686104396206ab43a1ae','950e2198ad58154526dcd1370bc4d968d72e897b52ce56002afb782dc74400eb']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){
@@ -61,11 +62,11 @@ assert.equal(PREFS.length,47);assert.equal(new Set(PREFS.map(p=>p.code)).size,47
 assert.ok(PREFS.every(p=>REGIONS.includes(p.region)&&p.teams===null));
 assert.equal(PREFS.reduce((n,p)=>n+p.quota.championship,0),QUOTA_SOURCES.championship.total);
 assert.equal(PREFS.reduce((n,p)=>n+p.quota.interhigh,0),QUOTA_SOURCES.interhigh.total);
-assert.deepEqual(PREFS.filter(p=>p.detail).map(p=>p.code),['aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','yamanashi','niigata','toyama','nagano','shizuoka','aichi','mie','gifu','kyoto','osaka','hyogo','tottori','okayama','hiroshima','fukuoka']);
+assert.deepEqual(PREFS.filter(p=>p.detail).map(p=>p.code),['aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','yamanashi','niigata','toyama','ishikawa','fukui','nagano','shizuoka','aichi','mie','gifu','shiga','kyoto','osaka','hyogo','tottori','okayama','hiroshima','fukuoka']);
 // 開始条件: 詳細のある県だけ通す。詳細の無い県は読み込めない
 assert.equal(validStart(start),true);
-for(const pref of ['shiga','nara','nowhere'])assert.equal(validStart({...start,pref}),false);
-await assert.rejects(loadPref('shiga'));
+for(const pref of ['wakayama','nara','nowhere'])assert.equal(validStart({...start,pref}),false);
+await assert.rejects(loadPref('wakayama'));
 assert.equal(await prepareStart(start),prefData('kanagawa'));
 // 保存→読み込み→県の読み込み→1日進む。自校の area:'kanagawa' は県として読む（書き換えない）
 assert.equal(SCHEMA_VERSION,24);

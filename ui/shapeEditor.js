@@ -7,7 +7,7 @@ import {LineIcon} from './lineIcon.js';
 // 自由なフォーメーション 段2: 配置の編集（ゾーン配置 ZoneEditor と同じ作り。押し間違い対策 No.2）。
 // 選手は右の「選手」欄で選ぶ。場所は図の升（10レーン×12行）をタップ。図の選手マーカーは押せない。GK は固定。
 export const SHAPE_LANES = 10, SHAPE_ROWS = 12;
-const L = 105, W = 68, CW = L / SHAPE_ROWS, CH = W / SHAPE_LANES, LAT = 34 * .9; // 横 ±1 = ±30.6m（data/shape.js の meters と同じ）
+const L = 105, W = 68, LAT = 34 * .9, Y0 = W / 2 - LAT, CW = L / SHAPE_ROWS, CH = 2 * LAT / SHAPE_LANES; // 横 ±1 = ±30.6m（data/shape.js の meters と同じ）。レーンは横 ±1 を10等分（幅6.1m）
 const r3 = v => Math.round(v * 1000) / 1000;
 // 升の中心の配置。奥行は全長、横は ±1 を10等分（中心は ±0.1〜±0.9）。最前と最後尾の行は置けない（奥行の範囲外）
 export function cellPoint(r, l) {
@@ -54,7 +54,7 @@ export function ShapeEditor({state,setup,onChange,busy,onClose}) {
   const cells = [];
   for (let r = 0; r < SHAPE_ROWS; r++) for (let l = 0; l < SHAPE_LANES; l++) {
     const ok = !!cellPoint(r, l), here = r === sr && l === sl;
-    cells.push(html`<rect x=${r * CW} y=${l * CH} width=${CW} height=${CH} fill=${!ok ? 'url(#shape-hatch)' : (r + .5) / SHAPE_ROWS <= SH_BACK ? '#173f2b' : '#123323'} stroke="#aac5a333" stroke-width=".15"
+    cells.push(html`<rect x=${r * CW} y=${Y0 + l * CH} width=${CW} height=${CH} fill=${!ok ? 'url(#shape-hatch)' : (r + .5) / SHAPE_ROWS <= SH_BACK ? '#173f2b' : '#123323'} stroke="#aac5a333" stroke-width=".15"
       role=${ok ? 'button' : null} tabindex=${ok ? 0 : -1} aria-label=${ok ? `升 ${r + 1}行${l + 1}列${here ? '（いまの場所）' : ''}` : null}
       onClick=${() => ok && tap(r, l)} onKeyDown=${e => { if (ok && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tap(r, l); } }}/>`);
   }
@@ -62,16 +62,16 @@ export function ShapeEditor({state,setup,onChange,busy,onClose}) {
     <div class="zone-toolbar">
       <p class="shape-name" role="status"><b>${shapeName(shape)}</b><small>近い陣形 ${near.name}</small></p>
       <select aria-label="選手" value=${slot} disabled=${busy} onChange=${e => { setSlot(+e.currentTarget.value); setNote(''); }}>${positions.slice(1).map((pos, i) => html`<option value=${i + 1}>${label(i + 1)}（${pos}）</option>`)}</select>
-      <button disabled=${busy || !undo.length} onClick=${back}><${LineIcon} name="load"/> 1つ戻す</button>
-      <button disabled=${busy || !setup.shape} onClick=${reset}><${LineIcon} name="trash"/> 元の陣形に戻す</button>
+      <button disabled=${busy || !undo.length} onClick=${back}>1つ戻す</button>
+      <button disabled=${busy || !setup.shape} onClick=${reset}>元の陣形に戻す</button>
       ${onClose ? html`<button onClick=${onClose}><${LineIcon} name="check"/> 編集を終える</button>` : null}
     </div>
-    <svg class="coverage-pitch shape-pitch" viewBox="-2 -2 109 72" role="group" aria-label="配置の升。升をタップして選んだ選手を動かす">
+    <svg class="coverage-pitch shape-pitch" viewBox="-1 2.4 107 63.2" role="group" aria-label="配置の升。升をタップして選んだ選手を動かす">
       <defs><pattern id="shape-hatch" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 2 2 0" stroke="#4d5f55" stroke-width=".3"/></pattern></defs>
       <rect width="105" height="68" fill="#102b20"/>${cells}
       <line x1=${SH_BACK * L} y1="0" x2=${SH_BACK * L} y2="68" stroke="#8fddff" stroke-width=".3" stroke-dasharray="1 1" pointer-events="none"/>
       <path d="M0 0h105v68H0z M52.5 0v68 M0 14h16.5v40H0 M105 14H88.5v40H105" fill="none" stroke="#c6d9bf90" stroke-width=".3" pointer-events="none"/>
-      <rect x=${sr * CW + .4} y=${sl * CH + .4} width=${CW - .8} height=${CH - .8} fill="none" stroke="#ffcf33" stroke-width=".6" pointer-events="none"/>
+      <rect x=${sr * CW + .4} y=${Y0 + sl * CH + .4} width=${CW - .8} height=${CH - .8} fill="none" stroke="#ffcf33" stroke-width=".6" pointer-events="none"/>
       <g pointer-events="none">${shape.map((p, i) => { const [x, y] = toXY(p), sel = i === slot; return html`<g aria-label=${`配置 ${label(i)}${sel ? ' 選択中' : ''}`}>
         <circle cx=${x} cy=${y} r=${sel ? 3.6 : 3.1} fill=${sel ? '#ffcf33' : i === 0 ? '#2a3c55' : '#153928'} stroke=${sel ? '#fff' : '#b1d3b3'} stroke-width=${sel ? .7 : .4}/>
         <foreignObject x=${x - 2.6} y=${y - 2.9} width="5.2" height="5.2">${players[i] ? html`<${Portrait} player=${players[i]} size=${5.2}/>` : null}</foreignObject>

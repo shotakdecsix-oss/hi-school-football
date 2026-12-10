@@ -75,4 +75,15 @@ assert.equal(replay.result().check,result.check,'自由な配置の試合を通�
 const done=completeFriendly(restored,session,result);
 assert.deepEqual(checkState(done),[]);
 assert.deepEqual(baseSetup(done).shape,shape,'試合のあとも配置は残る');
+// 7. 画面の升（10レーン×12行）: 升の中心へ動かす。近すぎ・後ろが空く・置けない升は元のまま（理由を返す）
+{
+  const {cellPoint,moveSlot}=await import('../../ui/shapeEditor.js');
+  assert.equal(cellPoint(0,0),null);assert.equal(cellPoint(11,5),null);assert.deepEqual(cellPoint(10,9),[.85,.9]);
+  const base=formationShape('4-4-2'),moved=moveSlot(base,4,7,4);
+  assert.deepEqual(moved.shape[4],[.625,-.1]);assert.equal(shapeName(moved.shape),'3-4-1-2');assert.deepEqual(base,formationShape('4-4-2'),'元の配置は書き換えない');
+  assert.match(moveSlot(moved.shape,3,7,4).error,/近すぎ/);
+  const fwd=structuredClone(base);fwd[1]=[.4,-.9];fwd[2]=[.4,-.5];fwd[3]=[.4,.5];
+  assert.match(moveSlot(fwd,4,6,9).error,/後ろ/);
+  assert.match(moveSlot(base,0,6,5).error,/置けません/,'GK は動かせない');
+}
 console.log('OK 自由なフォーメーション 段2（保存 SCHEMA 24・古いセーブ・試合の入力・通し）');

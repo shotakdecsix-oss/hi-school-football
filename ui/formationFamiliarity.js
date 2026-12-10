@@ -10,7 +10,7 @@ export function FormationFamiliarity({state,setup}) {
   if(!input)return html`<p class="formation-familiarity">陣形の浸透率：このセーブでは育成未導入です。</p>`;
   if(!ids.length)return html`<p class="formation-familiarity">陣形の浸透率：先発を選ぶと表示します。</p>`;
   const values=ids.map(id=>input.fam[id]??1),percent=v=>`${Math.round(v*100)}%`;
-  const average=values.reduce((a,b)=>a+b,0)/values.length,positions=slotPositions(setup.formation);
+  const average=values.reduce((a,b)=>a+b,0)/values.length,positions=slotPositions(setup.formation,setup.shape);
   return html`<details class="formation-familiarity">
     <summary>${setup.formation} の浸透率 · 先発平均 <b>${percent(average)}</b> <small>（${ids.length}/11人 · 個別を見る）</small></summary>
     <p>選択中の陣形への習熟です。範囲 ${percent(Math.min(...values))}〜${percent(Math.max(...values))}。練習と出場で伸びます。</p>

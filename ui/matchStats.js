@@ -53,7 +53,7 @@ export function HeatPitch({heat, label}) {
 }
 
 function rowsFor(stats, input, k, persons) {
-  const T = input.teams[k], formation = slotPositions(T.formation);
+  const T = input.teams[k], formation = slotPositions(T.formation, T.shape);
   return stats.teams[k].players.map(p => {
     const slot = p.ref[0] === 's' ? +p.ref.slice(1) : -1, src = [...T.players, ...T.bench].find(q => q.id === p.id);
     return {...p, src, person: persons?.[p.id] || src, pos: slot >= 0 ? formation[slot] : '控え', order: slot >= 0 ? slot : 11 + p.tin / 1e7};

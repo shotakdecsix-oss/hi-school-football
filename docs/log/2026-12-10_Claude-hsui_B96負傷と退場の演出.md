@@ -1,6 +1,6 @@
 # 作業メモ: 2026-12-10 Claude-hsui B96 負傷交代とレッドカード退場の演出
 
-- 状態: 作業中
+- 状態: 完了（PR #488）
 - 担当範囲: ui/cutIn.js（関数の追加だけ）・ui/matchView.js（CutIn に印を足す）・ui/matches.js・ui/match3d.js・ui/matches.css・sim/test/・tools/b96shots.mjs
 - ブランチ: ai/claude-b96-incident-cutin
 - 目的: 自校の退場・負傷交代に B77 の型のカットイン、退場の場面の3Dスロー再生（1回）。試合結果・engine/・保存形式は変えない
@@ -18,6 +18,7 @@
 - 「終了まで計算」・「◯分まで計算」中は出さない（skipping）。復帰時は他のカットインと一緒に捨てる。
 
 ## 確認したこと
+- `npm run test:quick` 全部通過。`node sim/test/run.js` 通過（最後の PWA 資産の検査は `node sim/test/refreshPwa.js` で更新して通過）。
 - `node sim/test/cutIn.js`: 擬似の記録で、出る・出ない（相手・警告・続行・通常の交代・出来事なし）。
 - `sim/test/injuryManual.js`・`sim/test/v39Handoff.js`: 実際の試合（seedWhere で探す）で、負傷と交代で入る選手、退場者だけのカットインが出る。
 - 画像 `docs/log/img_2026-12-10_B96/`（`node tools/b96shots.mjs <出力> b96`。カットイン単体・アニメの途中で止めて撮影）。844×390・667×375 とも、切れ・重なり・はみ出しなし、1行に収まる。見える字数 退場7・負傷9・交代10（名前の長さで変わる）。

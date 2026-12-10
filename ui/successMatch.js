@@ -19,52 +19,83 @@ import { successSeason } from '../sim/success/weather.js';
 import { LiveStats, MatchStatsDialog } from './matchStats.js';
 import { HeroLive } from './successLive.js';
 import { usePreference } from './preferences.js';
-import { Requests } from './successWeek.js';
+import { RequestChips, Meter } from './successWeek.js';
+import { SuccessIcon } from './successIcons.js';
+import { describeWeather } from '../sim/weather.js';
 import { highlights, heroBubble, timedFruits, starView, heroState } from './successHighlight.js';
 import { STATUS_NAMES, STYLE_TEXT, ability } from './successText.js';
 import { ChoicePanel } from './successChoice.js';
 import { replayPlan, shownRating } from '../sim/success/replay.js';
 import { SceneIcon, RatingHud, BeatCard, ChoiceSetting, useChoiceSetting, followBox } from './successReplay.js';
 
-const SEGMENTS = [['stay', '位置どり', ['後ろに残る', '指示なし', '前に残る']], ['shoot', '仕掛け', ['つなぐ', '指示なし', '撃つ']], ['free', '動き', ['持ち場を守る', '指示なし', '自由に動く']]];
-function Lineup({ title, lineup, style }) {
-  const positions = slotPositions(lineup.formation);
+const SEGMENTS = [['stay', '位置どり', ['後ろに残る', '指示なし', '前に残る'], '位置', ['後ろ', 'なし', '前']], ['shoot', '仕掛け', ['つなぐ', '指示なし', '撃つ'], '仕掛け', ['つなぐ', 'なし', '撃つ']], ['free', '動き', ['持ち場を守る', '指示なし', '自由に動く'], '動き', ['守る', 'なし', '自由']]];
+const avg = (lineup) => lineup.starters.reduce((t, p) => t + overall(p), 0) / lineup.starters.length;
+const styleWord = (style) => STYLE_TEXT[style].split('（')[0];
+// 起用（B113）: 見出しは チーム名・陣形・型・先発の平均（ゲージ）。名簿は押すと開く
+function Lineup({ title, lineup, style, open = false, scale }) {
+  const positions = slotPositions(lineup.formation), mean = avg(lineup);
   const row = (p, pos) => html`<li class=${p.id === HERO_ID ? 'own-row' : ''}><b>${pos}</b><span>${p.id === HERO_ID ? '★' : ''}${p.name.join(' ')}</span><small class=${abilityValueClass(overall(p) / 10)}>${ability(overall(p))}</small></li>`;
-  return html`<details open><summary>${title}（${lineup.formation}・${STYLE_TEXT[style]}）</summary><ol class="sx-lineup">${lineup.starters.map((p, i) => row(p, positions[i]))}</ol>
+  return html`<details class="sx-team" open=${open}><summary><span class="sx-team-name"><${SuccessIcon} name="team"/><b>${title}</b></span><small>${lineup.formation}・${styleWord(style)}</small>
+      <i class="sx-team-bar" role="meter" aria-label=${`${title} 先発の平均`} aria-valuenow=${mean.toFixed(1)}><b style=${{ width: `${Math.max(4, Math.min(100, (mean - scale[0]) / (scale[1] - scale[0]) * 100))}%` }}></b></i><strong class=${abilityValueClass(mean / 10)}>${ability(mean)}</strong></summary>
+    <ol class="sx-lineup">${lineup.starters.map((p, i) => row(p, positions[i]))}</ol>
     <p class="muted">ベンチ</p><ol class="sx-lineup">${lineup.bench.map((p) => row(p, p.play.mainPosition))}</ol></details>`;
 }
-export function Instructions({ prepared, onInstr }) {
+// short: 試合前の画面（B113）。指示の名前を短い語にし、正式な名前は読み上げ用に残す
+export function Instructions({ prepared, onInstr, short = false }) {
   const value = prepared.instr ?? {}, opp = prepared.lineups[1], positions = slotPositions(opp.formation);
   const set = (key, v) => { const next = { ...value }; if (v === undefined) delete next[key]; else next[key] = v; onInstr(Object.keys(next).length ? next : null); };
-  return html`<div class="sx-instr"><h3>個人指示</h3>
-    ${SEGMENTS.map(([key, name, labels]) => html`<div class="sx-seg" role="group" aria-label=${name}><span>${name}</span>${[-1, 0, 1].map((v, i) => html`<button aria-pressed=${(value[key] ?? 0) === v} onClick=${() => set(key, v || undefined)}>${labels[i]}</button>`)}</div>`)}
-    <label>マンマーク<select value=${value.mark ?? ''} onChange=${(e) => set('mark', e.currentTarget.value === '' ? undefined : +e.currentTarget.value)}><option value="">指示なし</option>
+  return html`<div class=${`sx-instr${short ? ' sx-instr-short' : ''}`}><h3>${short ? html`<${SuccessIcon} name="instr"/>` : null}個人指示${short ? html`<details class="sx-q-help"><summary aria-label="個人指示の説明"><span class="sx-q" aria-hidden="true">？</span></summary><p>位置どり（後ろに残る・前に残る）・仕掛け（つなぐ・撃つ）・動き（持ち場を守る・自由に動く）・マンマーク。「なし」は指示なし。試合中も「指示」タブから変えられます。</p></details>` : null}</h3>
+    ${SEGMENTS.map(([key, name, labels, sname, slabels]) => html`<div class="sx-seg" role="group" aria-label=${name}><span>${short ? sname : name}</span>${[-1, 0, 1].map((v, i) => html`<button aria-pressed=${(value[key] ?? 0) === v} aria-label=${short ? labels[i] : null} onClick=${() => set(key, v || undefined)}>${short ? slabels[i] : labels[i]}</button>`)}</div>`)}
+    <label>${short ? 'マーク' : 'マンマーク'}<select aria-label="マンマーク" value=${value.mark ?? ''} onChange=${(e) => set('mark', e.currentTarget.value === '' ? undefined : +e.currentTarget.value)}><option value="">${short ? 'なし' : '指示なし'}</option>
       ${opp.starters.map((p, i) => (i ? html`<option value=${i}>${positions[i]} ${p.name.join(' ')}（${ability(overall(p))}）</option>` : null))}</select></label>
-    <p class="muted">試合中も「指示」タブから変えられます。</p></div>`;
+    ${short ? null : html`<p class="muted">試合中も「指示」タブから変えられます。</p>`}</div>`;
 }
+// 試合前（B113）: 見える文字は250字まで。説明は「？」、疲労はゲージ、天気・意識・設定は絵と短い語。起用は平均のゲージで比べ、名簿は押すと開く
+function PreHelp({ children }) {
+  return html`<details class="sx-q-help sx-pre-q"><summary aria-label="この試合の説明"><span class="sx-q" aria-hidden="true">？</span></summary><div>${children}</div></details>`;
+}
+function PreWeather({ weather }) {
+  if (weather?.weather === undefined) return null;
+  const d = describeWeather(weather);
+  return html`<span class="sx-chip" title="天気予報"><${SuccessIcon} name=${d.rain ? 'rain' : 'sun'}/>${d.sky}<${SuccessIcon} name="wind"/>${d.wind}${d.level ? ` ${d.first}` : ''}</span>`;
+}
+const outcome = (r) => r.score[0] === r.score[1] ? '引分' : r.score[0] > r.score[1] ? '勝ち' : '負け';
 export function PreMatch({ state, prepared, main, cup, onInstr, onPlay, onBack, onSimple }) {
   const table = standings(state.league, state.seed), opponent = table.find((t) => t.name === prepared.opponent), plays = prepared.status === 'start' || prepared.status === 'bench';
   const cond = prepared.rosters[0].find((p) => p.id === HERO_ID).play.cond, sub = !!prepared.sub, tag = sub ? 'サブ組' : '', [choiceOn] = useChoiceSetting();
-  return html`<div class="sx-body sx-two"><section class="card">
-      <h2>${prepared.ntGame !== undefined ? `${prepared.teamName} 親善試合（第${prepared.ntGame + 1}試合） vs ${prepared.opponent}` : prepared.cup ? `${prepared.cup.name} ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'} vs ${prepared.opponent}` : prepared.camp ? `キャンプ最終週の練習試合 vs ${prepared.opponent}サブ組` : sub ? `サブ組の試合 第${prepared.round + 1}節 vs ${prepared.opponent}サブ組` : `第${prepared.round + 1}節 ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'} vs ${prepared.opponent}${state.round ? `（${opponent.rank}位）` : ''}`}</h2>
-      ${prepared.cup ? html`${prepared.simple ? null : html`<p class=${`sx-status sx-${prepared.status}`}>監督の発表：<strong>${STATUS_NAMES[prepared.status]}</strong></p>`}<p class="muted">週の3日目の1発勝負です（同点は${prepared.input.rules.et ? '延長・' : ''}PK）。負けたら、この大会は終わりです。この試合のあと、同じ週のリーグ戦に進みます。</p>` : prepared.camp ? html`<p class="sx-status sx-start">開幕前の練習試合です（先発・90分）。</p>
-        <p class="muted">採点に応じて、監督の評価（シーズンの初期値）が +0〜+3 上がります（下がりません）。</p>` : sub ? html`<p class="sx-main-result">トップチームの結果：<strong>${main.prepared.opponent}${main.result.score[0] === main.result.score[1] ? ' と引き分け' : main.result.score[0] > main.result.score[1] ? ' に勝ち' : ' に負け'} ${main.result.score[0]} - ${main.result.score[1]}</strong>${main.result.simple ? '（簡易の結果）' : ''}</p>
-        <p class="sx-status sx-start">${STATUS_NAMES[main.prepared.status]}・出場は <strong>${Math.round(main.result.hero.min)}分</strong>。出場30分未満の週は、控え組の90分戦で試合経験を積みます（先発）。</p>
-        <p class="muted">サブ組の試合は、要求の達成で評価 +5・採点7.0以上で +2（下がらない。立場の初期値 +10 まで）。</p>` :
-        html`<p class=${`sx-status sx-${prepared.status}`}>監督の発表：<strong>${STATUS_NAMES[prepared.status]}</strong></p>`}
-      ${prepared.ntGame !== undefined ? html`<p class="muted">90分・同点は引き分けの親善試合です。クラブの試合には出ません（この週のクラブの試合は簡易の結果）。出場・得点・採点は代表の記録に入り、監督の評価は増えるだけです。</p>` : null}
-      ${cup ? html`<p class="muted">この週のカップ戦：${cup.prepared.cup.name} ${cup.result.score[0]} - ${cup.result.score[1]}${cup.result.pk ? `（PK ${cup.result.pk[0]}-${cup.result.pk[1]}）` : ''} vs ${cup.prepared.opponent}・出場 ${Math.round(cup.result.hero.min)}分</p>` : null}
-      ${prepared.simple ? null : html`<${WeatherForecast} weather=${prepared.input}/>`}
-      <p class="muted">練習後の疲労 ${cond.fatigue} ・ 意識 ${prepared.focus ? SCENES[prepared.focus.scene].name : 'なし'}</p>
-      ${plays ? html`<${Instructions} prepared=${prepared} onInstr=${onInstr}/>` : html`<p>今節は出番がありません。${prepared.simple ? '結果だけ確認します（簡易の結果）。' : '結果だけ確認します。'}</p>`}
-      <${Requests} match=${prepared.request.match} season=${prepared.request.season}/>
-      ${plays ? html`<${ChoiceSetting}/>` : null}
-      <div class="sx-next">${onBack ? html`<button onClick=${onBack}>練習に戻る</button>` : null}
-        ${plays ? html`<button class="primary" onClick=${() => onPlay('replay')}>場面の再生</button><button onClick=${() => onPlay('watch')}>全体観戦</button>${choiceOn ? html`<button onClick=${() => onPlay('highlight')}>ハイライト（選択あり）</button>` : null}<button onClick=${() => onPlay('skip')}>スキップ</button>` :
-          html`<button class="primary" onClick=${() => onPlay('skip')}>結果を見る</button>`}
-        ${onSimple ? html`<button onClick=${onSimple}>代表の試合は簡易の結果で進める</button>` : null}</div></section>
-    <section class="card"><${Lineup} title=${prepared.teamName ?? `自クラブ${sub ? '（サブ組）' : ''}`} lineup=${prepared.lineups[0]} style=${prepared.styles?.[0] ?? state.manager.style}/>
-      <${Lineup} title=${`${prepared.opponent}${tag}`} lineup=${prepared.lineups[1]} style=${prepared.styles?.[1] ?? state.league.clubs.find((c) => c.name === prepared.opponent).style}/></section></div>`;
+  const nt = prepared.ntGame !== undefined, ha = prepared.fixture?.isHome ? 'ホーム' : 'アウェー';
+  const title = nt ? `${prepared.teamName} 親善 第${prepared.ntGame + 1}試合 vs ${prepared.opponent}` : prepared.cup ? `${prepared.cup.name} vs ${prepared.opponent}` : prepared.camp ? `練習試合 vs ${prepared.opponent}サブ組` : sub ? `サブ組 第${prepared.round + 1}節 vs ${prepared.opponent}サブ組` : `第${prepared.round + 1}節 vs ${prepared.opponent}${state.round ? `（${opponent.rank}位）` : ''}`;
+  const status = sub || prepared.camp ? 'start' : prepared.status;
+  const help = [
+    prepared.cup ? `週の3日目の1発勝負です（同点は${prepared.input.rules.et ? '延長・' : ''}PK）。負けたら、この大会は終わりです。この試合のあと、同じ週のリーグ戦に進みます。` : null,
+    prepared.camp ? '開幕前の練習試合です（先発・90分）。採点に応じて、監督の評価（シーズンの初期値）が +0〜+3 上がります（下がりません）。' : null,
+    sub ? '出場30分未満の週は、控え組の90分戦で試合経験を積みます（先発）。サブ組の試合は、要求の達成で評価 +5・採点7.0以上で +2（下がらない。立場の初期値 +10 まで）。' : null,
+    nt ? '90分・同点は引き分けの親善試合です。クラブの試合には出ません（この週のクラブの試合は簡易の結果）。出場・得点・採点は代表の記録に入り、監督の評価は増えるだけです。' : null,
+    !plays ? `今節は出番がありません。${prepared.simple ? '結果だけ確認します（簡易の結果）。' : '結果だけ確認します。'}` : null,
+    '「場面の再生」は自分の場面を順に、「全体観戦」は試合全体を見ます。「スキップ」は結果だけ。',
+  ].filter(Boolean);
+  const own = prepared.lineups[0], opp = prepared.lineups[1], lo = Math.min(avg(own), avg(opp)) - 10, hi = Math.max(avg(own), avg(opp)) + 10;
+  return html`<div class="sx-body sx-two"><section class="card sx-pre">
+      <h2>${title.split(' vs ').map((t, i) => i ? html` <span class="sx-word">vs ${t}</span>` : t)}</h2>
+      <div class="sx-pre-top">
+        ${prepared.cup || nt ? null : html`<span class="sx-chip"><${SuccessIcon} name="flag"/>${prepared.camp || sub ? 'ホーム' : ha}</span>`}
+        ${prepared.cup ? html`<span class="sx-chip"><${SuccessIcon} name="cups"/>1発勝負・${ha}</span>` : null}
+        ${prepared.simple && prepared.cup ? null : html`<span class=${`sx-chip sx-status-chip sx-${status}`}><${SuccessIcon} name="player"/><strong>${STATUS_NAMES[status]}</strong></span>`}
+        ${prepared.simple ? null : html`<${PreWeather} weather=${prepared.input}/>`}
+        <${PreHelp}>${help.map((t) => html`<p>${t}</p>`)}<//></div>
+      ${sub ? html`<p class="sx-pre-line"><${SuccessIcon} name="report"/>トップ <strong>${outcome(main.result)} ${main.result.score[0]}-${main.result.score[1]}</strong> ・ ${STATUS_NAMES[main.prepared.status]} ${Math.round(main.result.hero.min)}分${main.result.simple ? '（簡易）' : ''}</p>` : null}
+      ${cup ? html`<p class="sx-pre-line"><${SuccessIcon} name="cups"/>${cup.prepared.cup.name} <strong>${outcome(cup.result)} ${cup.result.score[0]}-${cup.result.score[1]}${cup.result.pk ? `（PK ${cup.result.pk[0]}-${cup.result.pk[1]}）` : ''}</strong> ・ ${Math.round(cup.result.hero.min)}分</p>` : null}
+      <div class="sx-pre-cond"><${Meter} icon="pulse" label="疲労" value=${cond.fatigue} text=${`${cond.fatigue}`}/><span class="sx-chip"><${SuccessIcon} name="mind"/>${prepared.focus ? SCENES[prepared.focus.scene].name : '意識なし'}</span></div>
+      <${RequestChips} match=${prepared.request.match} season=${prepared.request.season}/>
+      ${plays ? html`<${ChoiceSetting} short=${true}/>` : null}
+      <div class="sx-next">${onBack ? html`<button onClick=${onBack}><${SuccessIcon} name="train"/>練習へ</button>` : null}
+        ${plays ? html`<button class="primary" onClick=${() => onPlay('replay')}><${SuccessIcon} name="highlight"/>場面の再生</button><button onClick=${() => onPlay('watch')}><${SuccessIcon} name="ball"/>全体観戦</button>${choiceOn ? html`<button onClick=${() => onPlay('highlight')}><${SuccessIcon} name="instr"/>選択あり</button>` : null}<button onClick=${() => onPlay('skip')}><${SuccessIcon} name="skip"/>スキップ</button>` :
+          html`<button class="primary" onClick=${() => onPlay('skip')}><${SuccessIcon} name="skip"/>結果を見る</button>`}
+        ${onSimple ? html`<button onClick=${onSimple}>代表は簡易の結果で</button>` : null}</div></section>
+    <section class="card sx-pre-teams"><${Lineup} title=${prepared.teamName ?? `自クラブ${sub ? '（サブ組）' : ''}`} lineup=${own} style=${prepared.styles?.[0] ?? state.manager.style} scale=${[lo, hi]}/>
+      <${Lineup} title=${`${prepared.opponent}${tag}`} lineup=${opp} style=${prepared.styles?.[1] ?? state.league.clubs.find((c) => c.name === prepared.opponent).style} scale=${[lo, hi]}/>
+      <p class="sx-team-note muted">数字＝先発11人の平均。押すと名簿</p>
+      ${plays ? html`<${Instructions} prepared=${prepared} onInstr=${onInstr} short=${true}/>` : null}</section></div>`;
 }
 
 class Client {

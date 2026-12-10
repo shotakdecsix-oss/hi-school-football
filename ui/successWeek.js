@@ -35,7 +35,7 @@ export function Requests({ match, season, icons = false }) {
     <p><span class="eyebrow">${icons ? html`<${SuccessIcon} name="week"/>` : null}シーズンの要求</span><strong>${SCENES[season].name}</strong><small>${REQUEST_TEXT[season]}</small></p></div>`;
 }
 // 週の画面の要求は名前だけ。条件は押すと出る（同じ絵を練習カードの★にも使う）
-function RequestChips({ match, season }) {
+export function RequestChips({ match, season }) {
   return html`<div class="sx-request sx-request-chips">${[['target', '今節', match], ['week', '年間', season]].map(([icon, label, id]) => html`<details key=${label}>
     <summary><span class="eyebrow"><${SuccessIcon} name=${icon}/>${label}<span class="sx-q" aria-hidden="true">？</span></span><strong>${SCENES[id].name}</strong></summary>
     <small>${REQUEST_TEXT[id]}</small></details>`)}</div>`;

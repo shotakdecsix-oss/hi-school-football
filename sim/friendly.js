@@ -20,7 +20,7 @@ import {ZONE_ROWS} from './zoneLayout.js';
 import {matchAvailable} from './injuries.js';
 import { schoolKit, matchKits } from '../data/kits.js';
 import {NATIONAL_RULES} from './seasonProfile.js';
-import {moodMatchFactor,fmgrBoostOf} from './playerMood.js';
+import {moodMatchFactor,fmgrBoostOf,teamMoodBoostOf} from './playerMood.js';
 // 自動選出での調子の重み（試合での効き FORM_STEP の約半分。調子だけで決まらないよう旧のまま 3%/段階）
 const FORM_SELECT=.03;
 import {validSetPieces,validTenZones,matchPlanFields} from './matchPlans.js';
@@ -332,7 +332,7 @@ export function prepareFriendly(state, setup) {
   const seed = hash4(state.meta.seed, PURPOSE.match, hashStr(id), state.clock.day);
   const free = setup.shape !== undefined, positions = slotPositions(setup.formation, setup.shape);
   const coh = cohesionInput(state, setup.selection, setup.tactics); // 戦術浸透（チーム指示のスタイル）・連携（古いセーブは無し＝従来どおり）
-  const boost = fmgrBoostOf(state); // 女性マネージャーの下駄（自校の選手だけ）
+  const boost = teamMoodBoostOf(state); // 女性マネージャー＋主将の下駄（自校の選手だけ。B100 段2）
   const person = (id, pos) => {
     const p = state.persons[id];
     const traits = playerTraits(p), instr = normInstr(setup.instr?.[id]), fam = coh?.fam[id];

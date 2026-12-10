@@ -46,10 +46,12 @@ function finishYear(s){
 // 年度替わり後の syncCoach が足す物語の目標（club.coach.goal = {level:null,targets:[],extras}）だけ。3つの種とも、版を25に・その goal を null に戻すと旧値と一致を確認。
 // 配置と役割 B-4（2026-12-10 SHO 承認の SCHEMA 27）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion・ratingModel 26→27）だけ。3つの種とも、版を26に戻すと旧値と一致を確認。
 // 層3 L3-2（2026-12-11 SHO 承認の SCHEMA 28）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion・ratingModel 27→28）だけ。3つの種とも、版を27に戻すと旧値と一致を確認。
+// B100 段2（2026-12-11 SHO 承認の SCHEMA 29）: 新規開始・年度替わりとも値を更新。差は、新規開始で先発へ 1〜11 を振る背番号（とそれに続く年度の値）・club.aceNos・セーブ版の数字（28→29）。
+// 3つの種とも、開始時の振り直しを外し・aceNos を消し・版を28に戻すと旧値と一致を確認。
 const EXPECTED={
-  7:['dfda0edb4f1f8208223efae931070ccf8c0980f97f6cd6442346ce194df8bc35','4d01d87cbb94071342a0f395ed06b6376dc39dd2a888d1f1bd18a04372d5b860'],
-  11:['20a90b4e87ac7c4222f3c6c0b41111d50fdeb2e7eb32c40629c598ae89c68f52','f2795dac99966befb97ad4222e993ac1a0a1a3d9fa7850c3b5d272a9a763b611'],
-  100001:['4fdf38ad2900440b74a87a797790b75499bd07cbca32b43ac6ace9764fc39b25','edf31cc4a04ad4b91d9112fa412f7f4744e9cf28e9f81a67e5ea1951c263931d']
+  7:['4e40c200fe35deda10deb49a922db9348865e273eee77fa4b9f0826087e76795','6d69927d24a7de61ac38c6f9b618ff2a2f1186153ed4b906365d81ab44c7195d'],
+  11:['9797e50868ee5451ed6d929e5153d1f36bf096d8294f518c23997ffc65752ef9','5b5e5628cd6c12105ccb800d5ebfb27ecb3f4b6bfcbe7d1317d1b9d814f2e6b6'],
+  100001:['048525754d830cce5857fe68e2065ae10d3c5ee1ca0de1c0845e30cb82193732','d511f77315c45c8cd12f8d4e9602de03a9df21534a41ed92417ef37429c4ff20']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){
@@ -74,7 +76,7 @@ for(const pref of ['shiga','nara','nowhere'])assert.equal(validStart({...start,p
 await assert.rejects(loadPref('shiga'));
 assert.equal(await prepareStart(start),prefData('kanagawa'));
 // 保存→読み込み→県の読み込み→1日進む。自校の area:'kanagawa' は県として読む（書き換えない）
-assert.equal(SCHEMA_VERSION,28);
+assert.equal(SCHEMA_VERSION,29);
 {
   const s0=newSeasonState(7,start),text=serialize(s0),s=deserialize(text);
   assert.equal(serialize(s),text);

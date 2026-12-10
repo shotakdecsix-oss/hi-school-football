@@ -8,7 +8,7 @@ import { PURPOSE } from './rng.js';
 import {squadRatings} from './playerPresentation.js';
 import {injured,recordInjuries,recordMatchInjuries} from './injuries.js';
 import {isCampDay,recordCampDay,CAMP_GAIN,CAMP_LOAD} from './clubActivities.js';
-import {moodTrainingFactor,moodMatchFactor,moodAffectsAbility,reviewPlayerMood,fmgrBoostOf} from './playerMood.js';
+import {moodTrainingFactor,moodMatchFactor,moodAffectsAbility,reviewPlayerMood,fmgrBoostOf,teamMoodBoostOf} from './playerMood.js';
 import {focusKeys} from './trainingFocus.js';
 import {formFactor,nextForm} from './condition.js';
 import {groundGrowth} from './finance.js';
@@ -205,7 +205,7 @@ export function processTrainingDay(state,day) {
       const conversionSession=normalSession>=0&&trainConversion(state,p,day)?normalSession:-1;
       recordTraitTraining(p,parts,day);
       cohIds.push(p.id);
-      const quality=trainingFatigueFactor(cond.fatigue)*moodTrainingFactor(p,day,fmgrBoostOf(state)), work=.5+p.pers.work/100;
+      const quality=trainingFatigueFactor(cond.fatigue)*moodTrainingFactor(p,day,teamMoodBoostOf(state)), work=.5+p.pers.work/100;
       const focus=focusKeys(p.play.focus,p).map(key=>AB[key]),guide=focus.length||!guided.some(Boolean)?[]:focusKeys('weakness',p).map(key=>AB[key]);
       const keeper=primaryPosition(p)==='GK',instruction=cond.instruction?.until>day?cond.instruction.ability:-1;
       const equipped=equipment.map(part=>part.byRole?.[Number(keeper)]??part.base);

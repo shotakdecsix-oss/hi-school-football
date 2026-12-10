@@ -8,7 +8,7 @@ import {baseSetup,saveBaseSetup,prepareFriendly,completeFriendly,validateSetup,v
 import {MatchSession} from '../matchSession.js';
 import {formationShape,nearestFormation,shapeName} from '../../data/shape.js';
 
-assert.equal(SCHEMA_VERSION,28);
+assert.equal(SCHEMA_VERSION,29);
 const state=newGame(4242),setup0=baseSetup(state);
 
 // 1. 位置名は近い陣形のスロットの対応で引く。既存の陣形の位置そのままなら従来と同じ。並べ替えても同じ人には同じ位置名

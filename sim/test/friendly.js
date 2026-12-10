@@ -90,9 +90,9 @@ console.log('OK 結果の保存/読込/再生・壊れた入力拒否・二重�
 {
   const byNumber = new Map(ownPlayers(state).map(p => [p.play.no, p]));
   assert.equal(byNumber.size, 36);
-  const positions = ['GK', 'CB', 'CB', 'LB', 'RB', 'DM', 'CM', 'CM', 'FW', 'AM'];
-  positions.forEach((pos, i) => assert.equal(primaryPosition(byNumber.get(i + 1)), pos));
-  assert.match(primaryPosition(byNumber.get(11)), /^(LW|RW)$/);
+  // 版29（B100 段2）: 開始時は先発へ 1〜11（位置の順。本職の先発がいない番号は残りの先発へ）
+  assert.deepEqual([...Array(11)].map((_, i) => byNumber.get(i + 1).id).sort(), setup.selection.slice(0, 11).slice().sort());
+  assert.equal(primaryPosition(byNumber.get(1)), 'GK');
   const member = byNumber.get(1), other = byNumber.get(2);
   assert.throws(() => changeShirtNumber(state, member.id, 2), /確認し直してください/);
   assert.throws(() => changeShirtNumber(state, member.id, 100), /整数/);

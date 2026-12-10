@@ -133,11 +133,57 @@ function slope(T, p0, p1, out, off, run, y0, y1, mat, texLen = 9) {
   return new T.Mesh(geo, mat);
 }
 
+// 座席の段、階段状の通路、観客を同じテクスチャに描く。
+function drawCrowdRows(g, w, h, n, bg, cols, R) {
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  const rows = 10, step = h / rows, aisle = w * 0.14;
+  for (let row = 0; row < rows; row++) {
+    const y = row * step;
+    g.fillStyle = '#475155'; g.fillRect(0, y, w, 2);
+    g.fillStyle = '#778082'; g.fillRect(0, y, aisle, step);
+    g.fillStyle = '#596367'; g.fillRect(0, y + step - 2, aisle, 2);
+  }
+  for (let i = 0; i < n; i++) {
+    const row = Math.floor(R() * rows), y = row * step;
+    const x = aisle + 2 + R() * (w - aisle - 12);
+    g.fillStyle = cols[Math.floor(R() * cols.length)]; g.fillRect(x, y + 9, 7, 10);
+    g.fillStyle = R() < 0.5 ? '#ceb196' : '#a47d67'; g.fillRect(x + 2, y + 5, 4, 5);
+  }
+}
+
+function addPennants(T, parts, z, count) {
+  const colors = ['#176b72', '#225888'];
+  for (const side of [-1, 1]) for (let i = 0; i < count; i++) {
+    const x = side * (17 + i * 4.6), y = 3.2 + (i % 2) * 0.28;
+    parts.push([new T.BoxGeometry(0.09, y, 0.09), '#aeb8b4', x, y / 2, z]);
+    const flag = new T.BufferGeometry();
+    flag.setAttribute('position', new T.Float32BufferAttribute([
+      0, 0, 0, 1.66, -0.10, 0.12, 1.40, -0.87, 0.12,
+      0, 0, 0, 1.40, -0.87, 0.12, 0, -0.95, 0,
+    ], 3));
+    parts.push([flag, colors[i % colors.length], x, y - 0.12, z]);
+    // 小さく映っても旗と分かるよう、旗の根元に明るい帯を入れる。
+    parts.push([new T.BoxGeometry(0.19, 0.91, 0.03), '#ece7d6', x + 0.14, y - 0.58, z + 0.011]);
+  }
+}
+
+function addTree(T, parts, x, z, height, spread, broadleaf) {
+  parts.push([new T.CylinderGeometry(0.16, 0.32, height * 0.52, 5), '#645444', x, height * 0.26, z]);
+  if (broadleaf) {
+    parts.push([new T.SphereGeometry(1, 7, 5).scale(spread, height * 0.29, spread * 0.86), '#467449', x, height * 0.68, z]);
+    parts.push([new T.SphereGeometry(1, 6, 4).scale(spread * 0.63, height * 0.19, spread * 0.64), '#5f8751', x - spread * 0.27, height * 0.82, z + spread * 0.30]);
+  } else {
+    parts.push([new T.ConeGeometry(spread, height * 0.61, 7), '#335f40', x, height * 0.53, z]);
+    parts.push([new T.ConeGeometry(spread * 0.78, height * 0.57, 7), '#46754a', x, height * 0.72, z]);
+  }
+}
+
 export function buildVenue(T, def, q, renderer, THEME) {
   const group = new T.Group(), owned = [];
   const own = (o) => (owned.push(o), o);
   const add = (o) => { group.add(o); return o; };
   const { pitch: ps, stands: ss } = def, P = PITCH[ps];
+  const detail = q.joints;
 
   // 地面とピッチ
   const ground = add(new T.Mesh(own(new T.PlaneGeometry(420, 320)), own(new T.MeshBasicMaterial({ color: P.ground || THEME.ground }))));
@@ -227,10 +273,14 @@ export function buildVenue(T, def, q, renderer, THEME) {
 
   // 観客席・校舎・照明は画質に関係なく会場の種類どおり出す（画質は絵の細かさ・解像度だけ。形は全部まとめた少数のメッシュで軽い）
 
-  // 観客席の人（模様）。密度と色は種類で変える
-  const crowdTex = (n, bg, cols, seed) => own(canvasTex(T, 128, 64, (g, w, h) => {
-    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  // 観客席の人（模様）。低は従来の模様、中・高は通路と段を同じ面に描く。
+  const crowdTex = (n, bg, cols, seed) => own(canvasTex(T, detail ? 256 : 128, detail ? 256 : 64, (g, w, h) => {
     const R = rng(seed);
+    if (detail) {
+      drawCrowdRows(g, w, h, Math.min(n, detail > 1 ? 380 : 240), bg, cols, R);
+      return;
+    }
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
     for (let i = 0; i < n; i++) { g.fillStyle = cols[Math.floor(R() * cols.length)]; g.fillRect(R() * w, R() * h, 5, 5); }
   }, true));
   const crowdMat = (n, bg, cols, seed, tint = '#d6d6d6') => { const t = crowdTex(n, bg, cols, seed); t.userData.crowd = true; return own(new T.MeshBasicMaterial({ map: t, color: tint, side: T.DoubleSide })); };
@@ -292,13 +342,33 @@ export function buildVenue(T, def, q, renderer, THEME) {
       const a = R() * TAU, x = Math.cos(a) * (X0 + 14 + R() * 16), z = Math.sin(a) * (Z0 + 10 + R() * 14);
       if (Math.abs(z - bz) < 9 && Math.abs(x + 8) < 40) continue; // 校舎と重ねない
       const h = 5 + R() * 4;
-      tr.push([new T.CylinderGeometry(0.25, 0.35, h * 0.45, 5), '#5b4630', x, h * 0.22, z]);
-      tr.push([new T.ConeGeometry(2.1 + R() * 0.8, h * 0.9, 7), R() < 0.5 ? '#2f6b34' : '#3f7d3a', x, h * 0.45 + h * 0.45, z]);
+      const spread = 2.1 + R() * 0.8, variant = R();
+      if (detail) addTree(T, tr, x, z, h, spread, variant < 0.62);
+      else {
+        tr.push([new T.CylinderGeometry(0.25, 0.35, h * 0.45, 5), '#5b4630', x, h * 0.22, z]);
+        tr.push([new T.ConeGeometry(spread, h * 0.9, 7), variant < 0.5 ? '#2f6b34' : '#3f7d3a', x, h * 0.45 + h * 0.45, z]);
+      }
     }
     add(new T.Mesh(own(merge(T, tr)), own(new T.MeshBasicMaterial({ vertexColors: true }))));
     // 校庭の端の簡易ベンチ（ベンチと数人）
     const cm = crowdMat(40, '#7d878d', THEME.crowd, 9);
     add(slope(T, [-14, Z0 + 1.6], [14, Z0 + 1.6], [0, 1], 0, 2.6, 0.4, 1.6, cm));
+  }
+
+  if (detail) {
+    const flags = [];
+    addPennants(T, flags, -BZ + 0.5, detail > 1 ? 3 : 2);
+    add(new T.Mesh(own(merge(T, flags)), own(new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }))));
+    if (ss === 'school' || ss === 'basic') {
+      const trees = [], R = rng(436);
+      const count = detail > 1 ? 10 : 7;
+      for (const side of [-1, 1]) for (let i = 0; i < count; i++) {
+        const x = side * ((ss === 'school' ? 46 : 24) + i * 4.8 + R() * 2);
+        const z = -Z0 - 11 - R() * 7;
+        addTree(T, trees, x, z, 5.2 + R() * 3.7, 2.1 + R() * 0.8, i % 3 !== 1);
+      }
+      add(new T.Mesh(own(merge(T, trees)), own(new T.MeshBasicMaterial({ vertexColors: true }))));
+    }
   }
 
   // 得点の歓声: 観客席の模様を揺らす（k=0〜1の強さ。0 で元に戻す）

@@ -75,15 +75,35 @@ assert.equal(replay.result().check,result.check,'自由な配置の試合を通�
 const done=completeFriendly(restored,session,result);
 assert.deepEqual(checkState(done),[]);
 assert.deepEqual(baseSetup(done).shape,shape,'試合のあとも配置は残る');
-// 7. 画面の升（10レーン×12行）: 升の中心へ動かす。近すぎ・後ろが空く・置けない升は元のまま（理由を返す）
+// 7. 画面の升（9レーン×12行。段2-b）: 横の中心は左右対称で真ん中のレーンは横0、±0.9 以内。升の中心へ動かす。近すぎ・後ろが空く・置けない升は元のまま（理由を返す）
 {
-  const {cellPoint,moveSlot}=await import('../../ui/shapeEditor.js');
-  assert.equal(cellPoint(0,0),null);assert.equal(cellPoint(11,5),null);assert.deepEqual(cellPoint(10,9),[.85,.9]);
+  const {cellPoint,moveSlot,cellOf,SHAPE_LANES,SHAPE_ROWS}=await import('../../ui/shapeEditor.js');
+  assert.equal(SHAPE_LANES,9);assert.equal(SHAPE_ROWS,12);
+  const lanes=Array.from({length:9},(_,l)=>cellPoint(5,l)[1]);
+  assert.deepEqual(lanes,[-.9,-.675,-.45,-.225,0,.225,.45,.675,.9]);
+  assert.ok(Object.is(cellPoint(5,4)[1],0),'真ん中は横0（-0 でない）');
+  assert.equal(cellPoint(0,0),null);assert.equal(cellPoint(11,4),null);assert.equal(cellPoint(5,9),null);assert.deepEqual(cellPoint(10,8),[.85,.9]);
+  for(let r=1;r<11;r++)for(let l=0;l<9;l++){const [d,x]=cellPoint(r,l);assert.ok(d>=.08&&d<=.85&&Math.abs(x)<=.9,`升${r},${l}`);}
   const base=formationShape('4-4-2'),moved=moveSlot(base,4,7,4);
-  assert.deepEqual(moved.shape[4],[.625,-.1]);assert.equal(shapeName(moved.shape),'3-4-1-2');assert.deepEqual(base,formationShape('4-4-2'),'元の配置は書き換えない');
+  assert.deepEqual(moved.shape[4],[.625,0]);assert.equal(shapeName(moved.shape),'3-4-1-2');assert.deepEqual(base,formationShape('4-4-2'),'元の配置は書き換えない');
   assert.match(moveSlot(moved.shape,3,7,4).error,/近すぎ/);
   const fwd=structuredClone(base);fwd[1]=[.4,-.9];fwd[2]=[.4,-.5];fwd[3]=[.4,.5];
-  assert.match(moveSlot(fwd,4,6,9).error,/後ろ/);
-  assert.match(moveSlot(base,0,6,5).error,/置けません/,'GK は動かせない');
+  assert.match(moveSlot(fwd,4,6,8).error,/後ろ/);
+  assert.match(moveSlot(base,0,6,4).error,/置けません/,'GK は動かせない');
+  // 10レーンで保存した配置（段2の横 -0.1 など）は、最も近い升に出す（壊れない）
+  assert.deepEqual(cellOf([.625,-.1]),[7,4]);assert.deepEqual(cellOf([.4,-.7]),[4,1]);assert.deepEqual(cellOf([.5,.9]),[6,8]);
+  // 全11陣形: 行ごとに同じ行の升へ、横は最も近いレーン（重なれば隣）に置くと、名前と近い陣形が元と同じ
+  const {FORMATIONS}=await import('../../data/formations.js'),{shapeRows,checkShape}=await import('../../data/shape.js');
+  for(const f of Object.keys(FORMATIONS)){
+    const o=formationShape(f);let s=o;
+    for(const row of shapeRows(o)){
+      const r=Math.min(10,Math.max(1,Math.floor(row.reduce((a,q)=>a+o[q][0],0)/row.length*12))),used=new Set();
+      for(const q of row.slice().sort((a,b)=>Math.abs(o[a][1])-Math.abs(o[b][1]))){
+        const k=Math.round((o[q][1]+.9)/.225),l=[k,k+1,k-1,k+2,k-2].find(n=>n>=0&&n<9&&!used.has(n));used.add(l);
+        const next=s.map(p=>p.slice());next[q]=cellPoint(r,l);s=next;
+      }
+    }
+    checkShape(s);assert.equal(shapeName(s),f,f);assert.equal(nearestFormation(s).name,f,f);
+  }
 }
 console.log('OK 自由なフォーメーション 段2（保存 SCHEMA 24・古いセーブ・試合の入力・通し）');

@@ -257,6 +257,7 @@ await import('./regPosition.js');
 await import('./weather.js');
 await import('./alumniLink.js');
 await import('./honors.js');
+await import('./awayScorer.js');
 await import('./comboDex.js'); // B83 連携コンビの図鑑
 await import('./extremeOutlook.js'); // スタメンの連携の見込み
 await import('./topEntry.js');

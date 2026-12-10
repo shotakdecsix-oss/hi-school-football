@@ -53,11 +53,12 @@ if(want.length>=2){v.recruit.obs[want[0]]=25;assert.equal(judgeExtra(v,sx).value
  const fill=ownPlayers(w).map(p=>p.id).filter(id=>!starters.includes(id)).slice(0,11-starters.length);
  const xi=[...starters,...fill],benchIds=[...bench,...ownPlayers(w).map(p=>p.id).filter(id=>!xi.includes(id)&&!bench.includes(id))].slice(0,5);
  const subbed=ids.length>starters.length;
- const rec=(side,ev)=>({input:{lineups:side===0?[{players:xi.map(id=>({id})),bench:benchIds.map(id=>({id}))},{players:[],bench:[]}]:[{players:[],bench:[]},{players:xi.map(id=>({id})),bench:benchIds.map(id=>({id}))}],rules:{half:45,et:0}},sum:{ev}});
+ // 自校は試合の中で常にチーム0（アウェイでも同じ。selfAway は表示と結果の向きだけ）
+ const rec=(selfAway,ev)=>({selfAway,input:{lineups:[{players:xi.map(id=>({id})),bench:benchIds.map(id=>({id}))},{players:[],bench:[]}],rules:{half:45,et:0}},sum:{ev}});
  w.comps.o1={id:'o1',code:'interhigh',kind:'cup',season:2026,profile:true,teams:[own,'x'],status:'active',plan:{days:[0,1,2]}};
  const subEv=side=>[[60000,10,side,0,0,1]];
- w.matches.a={id:'a',comp:'o1',round:1,day:x.startDay+3,home:own,away:'x',res:{h:2,a:2,pk:[3,4]},own:rec(0,subEv(0))};
- w.matches.b={id:'b',comp:'o1',round:2,day:x.startDay+10,home:'x',away:own,res:{h:0,a:1},own:rec(1,[[1000,1,1,1,2,0],...subEv(1)])};
+ w.matches.a={id:'a',comp:'o1',round:1,day:x.startDay+3,home:own,away:'x',res:{h:2,a:2,pk:[3,4]},own:rec(false,subEv(0))};
+ w.matches.b={id:'b',comp:'o1',round:2,day:x.startDay+10,home:'x',away:own,res:{h:0,a:1},own:rec(true,[[1000,1,0,1,2,0],...subEv(0)])};
  const {ownMatchPlayers}=await import('../yearGoals.js');
  const ma=ownMatchPlayers(w,w.matches.a),mb=ownMatchPlayers(w,w.matches.b);
  assert.equal(ma.get(xi[1]).min,90);assert.equal(ma.get(xi[0]).min,50);assert.equal(ma.get(benchIds[0]).min,40);

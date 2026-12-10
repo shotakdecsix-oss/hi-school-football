@@ -21,14 +21,13 @@ const seasonOf=state=>calendar(state.clock.day).season;
 export const officialOwn=(state,from=-Infinity,to=Infinity)=>Object.values(state.matches).filter(m=>isOwnMatch(state,m)&&m.res&&state.comps[m.comp]?.profile&&m.day>=from&&m.day<=to).sort((a,b)=>a.day-b.day);
 
 // 試合記録から、自校の選手ごとの出場分・得点を取り出す（記録のない試合は空）
+// 自校は試合の中で常にチーム0（prepareFriendly が自校を teams[0] に置く。アウェイでも同じ。selfAway は表示と結果の向きだけ）
 export function ownMatchPlayers(state,m) {
   const rec=m.own?.input,ev=m.own?.sum?.ev;
   if(!rec?.lineups||!ev)return new Map();
-  const side=m.home===state.ownSchool?0:1,lineup=rec.lineups[side];
+  const lineup=rec.lineups[0];
   if(!lineup?.players||!lineup.bench)return new Map();
-  const events=side===0?ev:ev.map(e=>[1,10,14,17].includes(e[1])?[e[0],e[1],1-e[2],...e.slice(3)]:e);
-  const out=matchPlayerStats({teams:[lineup],rules:rec.rules},events);
-  return out;
+  return matchPlayerStats({teams:[lineup],rules:rec.rules},ev);
 }
 const goalsFor=(state,m)=>m.home===state.ownSchool?m.res.h:m.res.a;
 export function officialAverageGoals(state,year) {

@@ -16,7 +16,7 @@ import {TalkPopup} from './talk.js';
 import {respondToTalk,joinPeek} from '../sim/clubTalk.js';
 import {resultView,introLine,talkNoticeOpen} from '../sim/talkView.js';
 import {Dashboard} from './dashboard.js';
-import {TacticsScreen} from './tactics.js';
+import {TacticsScreen,UnsavedMark} from './tactics.js';
 import {TrainingAnimation} from './trainingPicture.js';
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { needsResponse } from '../sim/advance.js';
@@ -75,6 +75,7 @@ function App() {
   const importedFile=useRef(null);
   const fileInput = useRef(), dialog = useRef(), worldPicker = useRef();
   const confirmDialog = useRef(), [question, setQuestion] = useState(null);
+  const [tacticDraft,setTacticDraft]=useState(null),[draftEpoch,setDraftEpoch]=useState(0); // 戦術の下書き（画面の状態だけ。保存形式は変えない）
   const settings=useRef(),[animation,setAnimation]=useState(null);
   const [laterTalk,setLaterTalk]=useState([]),[talkOpen,setTalkOpen]=useState(null),[talkResult,setTalkResult]=useState(null),[peekSeen,setPeekSeen]=useState([]);
   const [holding,setHolding]=useState(false), advancePress=useRef(null), heldClick=useRef(false);
@@ -91,6 +92,21 @@ function App() {
   function ask(text, graduation=null) {
 
     return new Promise(resolve => setQuestion({ text, graduation, resolve }));
+  }
+  function askChoice(text, choices) {
+    return new Promise(resolve => setQuestion({ text, choices, resolve }));
+  }
+  // 未保存の戦術があるまま日付・試合へ進むときの確認。true なら進んでよい
+  async function draftGate() {
+    const draft=tacticDraft;if(!draft)return true;
+    const g=current.current,complete=draft.setup.selection.length===18&&draft.setup.selection.every(Boolean);
+    const v=await askChoice(html`<${UnsavedMark}/> 戦術に未保存の変更があります。${complete?'':html`<br/>スタメン11人・控え7人がそろわないため保存できません。`}`,
+      [{value:false,label:'戻る'},{value:'discard',label:'破棄して進む'},{value:'save',label:'保存して進む',primary:true,disabled:!complete}]);
+    if(v==='discard'){setTacticDraft(null);setDraftEpoch(n=>n+1);return true;}
+    if(v!=='save')return false;
+    const byId=Object.fromEntries(g.club.tactics.map(t=>[t.id,t])),cur=byId[draft.loaded]||(!draft.loaded&&byId[g.club.lineup.tactic]);
+    if(!await saveSetup({...draft.setup,preset:cur?{id:cur.id}:undefined}))return false;
+    setTacticDraft(null);setDraftEpoch(n=>n+1);return true;
   }
   function answer(value) {
     question?.resolve(value); setQuestion(null); confirmDialog.current.close();
@@ -177,7 +193,7 @@ function App() {
     const synced=openState(state);
     await save(synced,target);
     if(!keepLive)await store.clearLive(target.id).catch(()=>{});
-    display(synced);setPage('ホーム');setActionPlayer(null);setNewsId(null);setSummaryId(null);setChosenFixture(null);setReviewOpen(false);
+    display(synced);setTacticDraft(null);setPage('ホーム');setActionPlayer(null);setNewsId(null);setSummaryId(null);setChosenFixture(null);setReviewOpen(false);
     dialog.current.close();settings.current.close();setMessage(notice);
   }
   async function selectSlot(target,start) {
@@ -207,7 +223,7 @@ function App() {
   function pressAdvance(event) {
     if(event.button!==0||!event.isPrimary)return;
     heldClick.current=false;
-    if(lock.current||pending||today||ended||needsResponse(game))return;
+    if(lock.current||pending||today||ended||needsResponse(game)||tacticDraft)return;
     const press={id:event.pointerId,timer:setTimeout(async()=>{
       if(advancePress.current!==press||lock.current)return;
       heldClick.current=true;
@@ -218,11 +234,12 @@ function App() {
     advancePress.current=press;
     event.currentTarget.setPointerCapture?.(event.pointerId);
   }
-  function clickAdvance(event) {
+  async function clickAdvance(event) {
     if(heldClick.current&&event.detail!==0){heldClick.current=false;return;}
     if(lock.current)return;
     if(pending)return changeTraining(s=>acknowledgeReport(s,pending.id));
     if(today)return openOfficial();
+    if(!await draftGate())return;
     if(ended)return reviewOpen?nextSeason():setReviewOpen(true);
     if(needsResponse(game))return setError('要対応の通知を確認してください');
     return advance();
@@ -377,7 +394,7 @@ function App() {
     setMatch(null); setPage(match.from || '試合');
   }
   function openPlayerAction(id){setNewsId(null);setActionPlayer(id);setPage('行動');}
-  function openOfficial(id=null){setChosenFixture(typeof id==='string'?id:null);setMatchEntry(v=>v+1);setPage('試合');}
+  async function openOfficial(id=null){if(!await draftGate())return;setChosenFixture(typeof id==='string'?id:null);setMatchEntry(v=>v+1);setPage('試合');}
   const day = game?.clock.day;
   const season = game ? calendar(day).season : null;
   const today = game ? dueMatch(game) : null;
@@ -437,9 +454,9 @@ function App() {
       </main>` : html`
       <div class="shell" data-report=${!!pending} inert=${animation?true:null}>
         <header class="bar"><${Emblem} emblem=${emblem} size=${30}/><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day)}</strong></div><span class="bar-next" title=${nextOfficialLabel}>次の公式戦 ${nextOfficialLabel}</span><button class="settings-button" aria-label="設定" onClick=${()=>settings.current.showModal()}>⚙</button><button class="primary advance-button" disabled=${busy&&!holding} aria-disabled=${holding||null} onPointerDown=${pressAdvance} onLostPointerCapture=${event=>{if(advancePress.current?.id===event.pointerId)stopHolding();}} onContextMenu=${event=>event.preventDefault()} onClick=${clickAdvance}>${holding?'連続進行中…':busy?'処理中…':pending?'確認して続ける':today?(game.comps[today.comp].code==='friendly'?'練習試合へ →':'公式戦へ →'):ended?reviewOpen?'翌年度へ →':'年度末を確認':needsResponse(game)?'要対応を確認':'1日進める →'}</button></header>
-        <nav class="nav" aria-label="画面切り替え">${NAV.map((n,i)=>html`<button class=${page===n?'active':''} aria-current=${page===n?'page':null} onClick=${()=>{setNewsId(null);setPage(n);}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]}/></svg>${n}</button>`)}</nav>
+        <nav class="nav" aria-label="画面切り替え">${NAV.map((n,i)=>html`<button class=${page===n?'active':''} aria-current=${page===n?'page':null} onClick=${async()=>{if(n==='試合'&&!await draftGate())return;setNewsId(null);setPage(n);}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]}/></svg>${n}${n==='戦術'&&tacticDraft?html`<${UnsavedMark}/>`:null}</button>`)}</nav>
         ${error?html`<div class="app-error" role="alert">${error}<button aria-label="エラーを閉じる" onClick=${()=>setError('')}>閉じる</button></div>`:null}
-        ${pending?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} onAct=${openPlayerAction} onPage=${p=>{setNewsId(null);setPage(p);}} onSuccess=${TRIAL?null:openSuccess} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='行動'?html`<${ActionsScreen} key=${actionPlayer||'default'} initialPlayerId=${actionPlayer} state=${game} busy=${busy} onChange=${changeTraining} onRecruit=${()=>setPage('勧誘')}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} onChange=${changeTraining} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onSummary=${m=>setSummaryId(m.id)} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} onConfirm=${ask} busy=${busy} onChange=${changeTraining} state=${game}/>`:page==='戦術'?html`<${TacticsScreen} state=${game} busy=${busy} onSave=${saveSetup} onDelete=${id=>changeTraining(s=>deleteTacticPreset(s,id))}/>`:page==='試合'?html`<${MatchesHub} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId} talk=${talkHome}/>`}
+        ${pending?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} onAct=${openPlayerAction} onPage=${p=>{setNewsId(null);setPage(p);}} onSuccess=${TRIAL?null:openSuccess} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='行動'?html`<${ActionsScreen} key=${actionPlayer||'default'} initialPlayerId=${actionPlayer} state=${game} busy=${busy} onChange=${changeTraining} onRecruit=${()=>setPage('勧誘')}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} onChange=${changeTraining} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onSummary=${m=>setSummaryId(m.id)} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} onConfirm=${ask} busy=${busy} onChange=${changeTraining} state=${game}/>`:page==='戦術'?html`<${TacticsScreen} key=${draftEpoch} draft=${tacticDraft} onDraft=${setTacticDraft} state=${game} busy=${busy} onSave=${saveSetup} onDelete=${id=>changeTraining(s=>deleteTacticPreset(s,id))}/>`:page==='試合'?html`<${MatchesHub} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId} talk=${talkHome}/>`}
       </div>`}
     ${breakthrough?html`<${BreakthroughPopup} key=${breakthrough.id} state=${game} report=${breakthrough} busy=${busy} error=${error} onClose=${()=>changeTraining(s=>acknowledgeBreakthrough(s,breakthrough.id))}/>`:null}
     ${campOpen?html`<${CampOpenPopup} key=${campOpen.id} report=${campOpen} busy=${busy} onClose=${()=>dismissCampOpen(false)} onPlan=${()=>dismissCampOpen(true)}/>`:null}
@@ -466,7 +483,7 @@ function App() {
       <p role="status" class=${error?'error':'notice'}>${error||message||(!slots?'保存データを確認中…':saveMode==='load'&&!slots.length?'保存データがありません。':'')}</p>
     </dialog>
     <dialog ref=${confirmDialog} class=${question?.graduation?'graduation-ceremony':undefined} aria-label=${question?.graduation?'卒業式':'操作の確認'} onCancel=${e => { e.preventDefault(); answer(false); }}>
-      ${question?.graduation?html`<${GraduationCeremony} state=${question.graduation} onAnswer=${answer}/>`:html`<h2>操作の確認</h2><p>${question?.text}</p><div class="actions"><button onClick=${() => answer(false)}>キャンセル</button><button class="primary" onClick=${() => answer(true)}>続ける</button></div>`}
+      ${question?.graduation?html`<${GraduationCeremony} state=${question.graduation} onAnswer=${answer}/>`:question?.choices?html`<h2>操作の確認</h2><p>${question.text}</p><div class="actions">${question.choices.map(c=>html`<button class=${c.primary?'primary':undefined} disabled=${c.disabled} onClick=${() => answer(c.value)}>${c.label}</button>`)}</div>`:html`<h2>操作の確認</h2><p>${question?.text}</p><div class="actions"><button onClick=${() => answer(false)}>キャンセル</button><button class="primary" onClick=${() => answer(true)}>続ける</button></div>`}
     </dialog></${EmblemContext.Provider}></${PlayerTypeContext.Provider}>`;
 }
 const root = document.getElementById('app');

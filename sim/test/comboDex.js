@@ -1,5 +1,5 @@
 // B83 連携コンビの図鑑: 保存済みの認定（own.extreme）から、組ごとの回数と選手ごとのコンビを数え直す。
-// 2人が決まらない場面（同じ特性の人が2人以上触れた）は、組の回数には数え、選手のコンビには載せない。保存形式は変えない（版23）。
+// 2人が決まらない場面（同じ特性の人が2人以上触れた）は、組の回数には数え、選手のコンビには載せない。保存形式は変えない（この作業では版を上げない）。
 import assert from 'node:assert/strict';
 import {SCHEMA_VERSION,newGame} from '../state.js';
 import {comboDex,comboPair,playerCombos} from '../comboDex.js';
@@ -11,7 +11,7 @@ import {matchRecord} from '../friendly.js';
 import {MatchSession} from '../matchSession.js';
 import {seedWhere} from './seedSearch.js';
 
-assert.equal(SCHEMA_VERSION,23);
+assert.equal(SCHEMA_VERSION,24); // この作業では版を上げない（段2 #470 で 24）
 const C=id=>COMBOS.find(c=>c.id===id);
 // 組1 = long_feed × run_behind、組3 = playmaker × finisher
 assert.deepEqual([C(1).a,C(1).b,C(3).a,C(3).b],['long_feed','run_behind','playmaker','finisher']);

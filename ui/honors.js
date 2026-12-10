@@ -35,7 +35,7 @@ function ComboPair({a,b}){
 function ComboDetail({state,r}){
   const x=traitOf(r.a),y=traitOf(r.b),pairs=r.pairs.filter(p=>state.persons[p.a]&&state.persons[p.b]).slice(0,3);
   return html`<div class="honor-detail" role="region" aria-label=${`${x?.name}と${y?.name}`}>
-    <p class="honor-head"><${ComboPair} a=${r.a} b=${r.b}/><b>${x?.name} × ${y?.name}</b><span>${r.n}回${r.goals?html` · <${LineIcon} name="ball"/>${r.goals}`:''}</span></p>
+    <p class="honor-head"><${ComboPair} a=${r.a} b=${r.b}/><b class="combo-names"><span>${x?.name}</span> × <span>${y?.name}</span></b><span class="combo-count">${r.n}回${r.goals?html` <${LineIcon} name="ball"/>${r.goals}`:''}</span></p>
     ${r.first?html`<p class="combo-first"><${LineIcon} name="flag"/><time>${dateLabel(r.first.day)}</time></p>`:null}
     ${pairs.length?html`<ul>${pairs.map(p=>html`<li key=${p.a+p.b}><${Who} state=${state} id=${p.a} role="star"/><${Who} state=${state} id=${p.b} role="star"/><span class="combo-n">${p.n}</span></li>`)}</ul>`:null}</div>`;
 }

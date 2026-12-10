@@ -122,3 +122,30 @@
 .shirt-history li {display:inline-flex;align-items:center;gap:.3rem;}
 .shirt-history time {font-variant-numeric:tabular-nums;color:var(--text-muted);font-size:.8rem;}
 .shirt-history .shirt-band svg {width:14px;height:14px;color:#c0392b;}
+/* B100 段3 引き継ぎ（ui/succession.js） */
+.succ-popup {width:min(560px,96vw);max-height:calc(100dvh - 12px);padding:8px 12px;overflow:auto;}
+.succ-popup .dialog-heading {margin:0 0 2px;align-items:center;}
+.succ-popup .dialog-heading button {min-height:40px;padding:4px 14px;}
+.succ-more {min-height:40px;margin-right:.4rem;}
+.succ-popup h2 {display:flex;align-items:center;gap:.3rem;margin:0;font-size:1.05rem;}
+.succ-body {display:grid;grid-template-columns:1fr;gap:.4rem;}
+@media (min-width:600px){.succ-body {grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;} .succ-lead {grid-column:1/-1;}}
+.succ-lead {position:relative;margin:0;padding-right:44px;min-height:24px;font-size:.9rem;}
+.succ-lead p {margin:0;}
+.succ-lead .home-q {top:-6px;}
+.succ-part {position:relative;padding:.35rem .5rem;border:1px solid var(--soft-line,var(--border));border-radius:10px;}
+.succ-part h3 {display:flex;align-items:center;gap:.35rem;margin:0 0 .25rem;min-height:32px;font-size:.95rem;}
+.succ-part .home-q {top:-4px;}
+.succ-part h3 svg {width:18px;height:18px;}
+.succ-no {display:inline-grid;place-items:center;min-width:1.9em;height:1.7em;border:2px solid #c9a227;border-radius:6px;font-variant-numeric:tabular-nums;}
+.succ-hist {margin-left:auto;min-height:40px;display:inline-flex;align-items:center;gap:.2rem;}
+.succ-legend {display:grid;grid-template-columns:repeat(3,1fr);gap:.35rem;margin-left:calc(26px + 6em + 1.05rem);padding-right:6px;font-size:.7rem;color:var(--text-muted);text-align:center;}
+.succ-cands {list-style:none;margin:0 0 .25rem;padding:0;display:flex;flex-direction:column;gap:.15rem;}
+.succ-cand {width:100%;min-height:40px;display:grid;grid-template-columns:26px 3.6em 2.4em repeat(3,minmax(0,1fr));align-items:center;gap:.35rem;padding:2px 6px;text-align:left;}
+.succ-cand[aria-pressed=true] {outline:2px solid #c9a227;}
+.succ-cand small {color:var(--text-muted);}
+.succ-bar {display:block;height:7px;border-radius:4px;background:var(--soft-line,rgba(127,127,127,.25));overflow:hidden;}
+.succ-bar i {display:block;height:100%;background:#4c9a6a;}
+.succ-give {display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;}
+.succ-give select {min-height:40px;flex:1 1 9em;}
+.succ-give button,.succ-part > button {min-height:40px;}

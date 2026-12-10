@@ -263,6 +263,7 @@ await import('./nations.js');
 await import('./depth.js');
 await import('./shirtNumbers.js');
 await import('./shirtStage2.js');
+await import('./succession.js');
 await import('./regPosition.js');
 await import('./weather.js');
 await import('./alumniLink.js');

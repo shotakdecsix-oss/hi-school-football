@@ -15,6 +15,9 @@ import {TalkPopup} from './talk.js';
 import {respondToTalk,joinPeek} from '../sim/clubTalk.js';
 import {resultView,introLine,talkNoticeOpen} from '../sim/talkView.js';
 import {isPopupTalk} from '../sim/interrupts.js';
+import {SuccessionPopup} from './succession.js';
+import {successionPending,inheritAceNumber} from '../sim/succession.js';
+import {setCaptain} from '../sim/captain.js';
 import {Dashboard} from './dashboard.js';
 import {TacticsScreen,UnsavedMark} from './tactics.js';
 import {TrainingAnimation} from './trainingPicture.js';
@@ -77,7 +80,7 @@ function App() {
   const confirmDialog = useRef(), [question, setQuestion] = useState(null);
   const [tacticDraft,setTacticDraft]=useState(null),[draftEpoch,setDraftEpoch]=useState(0); // 戦術の下書き（画面の状態だけ。保存形式は変えない）
   const settings=useRef(),[animation,setAnimation]=useState(null);
-  const [laterTalk,setLaterTalk]=useState([]),[talkOpen,setTalkOpen]=useState(null),[talkResult,setTalkResult]=useState(null),[peekSeen,setPeekSeen]=useState([]);
+  const [succOpen,setSuccOpen]=useState(false),[succClosed,setSuccClosed]=useState(null),[laterTalk,setLaterTalk]=useState([]),[talkOpen,setTalkOpen]=useState(null),[talkResult,setTalkResult]=useState(null),[peekSeen,setPeekSeen]=useState([]);
   const [holding,setHolding]=useState(false), advancePress=useRef(null), heldClick=useRef(false);
   const [reviewOpen,setReviewOpen]=useState(false),[newsId,setNewsId]=useState(null),[chosenFixture,setChosenFixture]=useState(null);
   const measuredAt=useRef(performance.now());
@@ -401,8 +404,17 @@ function App() {
   const birthday=null;
   const campOpen=!breakthrough&&!birthday&&!pending&&!animation&&!match&&game?.inbox.find(e=>e.kind==='campOpen'&&e.day===day&&!e.done);
   const compEnd=!breakthrough&&!birthday&&!campOpen&&!pending&&!animation&&!match&&game?.inbox.find(e=>e.kind==='compEnd'&&e.day===day&&!e.done);
+  // B100 段3: 引き継ぎ（次期主将・先輩の特別な番号）。引退の日（引退の式のあと）と 2/15 の「次期主将・背番号の検討」に自動で出す。閉じたらホームの「今日やること」から開く。
+  const succYear=pending?.kind==='yearEvent'&&pending.params?.event==='captain';
+  const succAuto=game&&game.inbox.some(e=>e.kind==='retirement'&&e.day===day)&&succClosed!==day;
+  const succession=game&&!animation&&!match&&!breakthrough&&!campOpen&&!compEnd&&(succYear||!pending&&(succOpen||succAuto))&&successionPending(game);
+  async function closeSuccession(){
+    setError('');setSuccOpen(false);setSuccClosed(day);
+    if(succYear)await changeTraining(s=>acknowledgeReport(s,pending.id));
+  }
+  const succAct=f=>{setError('');try{f(game);}catch(e){setError(e.message);return;}changeTraining(f);};
   // 会話の通知は他の通知より後。自動で出すのは大事な話（ポジション争い・大一番の前。sim/interrupts.js）だけ。ほかはホームの「今日の一人」から開く。
-  const talkNotice=game&&!animation&&!match&&!pending&&!breakthrough&&!birthday&&!campOpen&&!compEnd?(talkResult?game.inbox.find(e=>e.id===talkResult.id)
+  const talkNotice=game&&!succession&&!animation&&!match&&!pending&&!breakthrough&&!birthday&&!campOpen&&!compEnd?(talkResult?game.inbox.find(e=>e.id===talkResult.id)
     :game.inbox.find(e=>e.kind==='talk'&&talkNoticeOpen(game,e)&&(e.id===talkOpen||e.day===day&&isPopupTalk(e)&&!laterTalk.includes(e.id))&&introLine(game,e))):null;
   async function answerTalk(choice){
     const notice=talkNotice;let effect={};
@@ -416,7 +428,7 @@ function App() {
   async function joinPeekNow(peek){
     if(await changeTraining(s=>joinPeek(s,peek.cand).state))setPeekSeen(v=>[...v,peek.key]);
   }
-  const talkHome={busy,seen:peekSeen,onJoin:joinPeekNow,onSeen:key=>setPeekSeen(v=>[...v,key]),onOpen:id=>{setError('');setTalkOpen(id);},onBirthday:celebrate};
+  const talkHome={busy,seen:peekSeen,onJoin:joinPeekNow,onSeen:key=>setPeekSeen(v=>[...v,key]),onOpen:id=>{setError('');setTalkOpen(id);},onBirthday:celebrate,succession:game&&successionPending(game),onSuccession:()=>{setError('');setSuccOpen(true);}};
   async function dismissCampOpen(plan){
     if(await changeTraining(s=>acknowledgeReport(s,campOpen.id))&&plan)setPage('行動');
   }
@@ -451,9 +463,10 @@ function App() {
         <header class="bar"><${Emblem} emblem=${emblem} size=${30}/><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day)}</strong></div><span class="bar-next" title=${nextOfficialLabel}>次の公式戦 ${nextOfficialLabel}</span><button class="settings-button" aria-label="設定" onClick=${()=>settings.current.showModal()}>⚙</button><button class="primary advance-button" disabled=${busy&&!holding} aria-disabled=${holding||null} onPointerDown=${pressAdvance} onLostPointerCapture=${event=>{if(advancePress.current?.id===event.pointerId)stopHolding();}} onContextMenu=${event=>event.preventDefault()} onClick=${clickAdvance}>${holding?'連続進行中…':busy?'処理中…':pending?'確認して続ける':today?(game.comps[today.comp].code==='friendly'?'練習試合へ →':'公式戦へ →'):ended?reviewOpen?'翌年度へ →':'年度末を確認':needsResponse(game)?'要対応を確認':'1日進める →'}</button></header>
         <nav class="nav" aria-label="画面切り替え">${NAV.map((n,i)=>html`<button class=${page===n?'active':''} aria-current=${page===n?'page':null} onClick=${async()=>{if(n==='試合'&&!await draftGate())return;setNewsId(null);setPage(n);}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]}/></svg>${n}${n==='戦術'&&tacticDraft?html`<${UnsavedMark}/>`:null}</button>`)}</nav>
         ${error?html`<div class="app-error" role="alert">${error}<button aria-label="エラーを閉じる" onClick=${()=>setError('')}>閉じる</button></div>`:null}
-        ${pending?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} onAct=${openPlayerAction} onPage=${p=>{setNewsId(null);setPage(p);}} onSuccess=${TRIAL?null:openSuccess} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='行動'?html`<${ActionsScreen} key=${actionPlayer||'default'} initialPlayerId=${actionPlayer} state=${game} busy=${busy} onChange=${changeTraining} onRecruit=${()=>setPage('勧誘')}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} onChange=${changeTraining} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onSummary=${m=>setSummaryId(m.id)} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} onConfirm=${ask} busy=${busy} onChange=${changeTraining} state=${game}/>`:page==='戦術'?html`<${TacticsScreen} key=${draftEpoch} draft=${tacticDraft} onDraft=${setTacticDraft} state=${game} busy=${busy} onSave=${saveSetup} onDelete=${id=>changeTraining(s=>deleteTacticPreset(s,id))}/>`:page==='試合'?html`<${MatchesHub} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId} talk=${talkHome}/>`}
+        ${pending&&!(succYear&&succession)?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} onAct=${openPlayerAction} onPage=${p=>{setNewsId(null);setPage(p);}} onSuccess=${TRIAL?null:openSuccess} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='行動'?html`<${ActionsScreen} key=${actionPlayer||'default'} initialPlayerId=${actionPlayer} state=${game} busy=${busy} onChange=${changeTraining} onRecruit=${()=>setPage('勧誘')}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} onChange=${changeTraining} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onSummary=${m=>setSummaryId(m.id)} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} onConfirm=${ask} busy=${busy} onChange=${changeTraining} state=${game}/>`:page==='戦術'?html`<${TacticsScreen} key=${draftEpoch} draft=${tacticDraft} onDraft=${setTacticDraft} state=${game} busy=${busy} onSave=${saveSetup} onDelete=${id=>changeTraining(s=>deleteTacticPreset(s,id))}/>`:page==='試合'?html`<${MatchesHub} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId} talk=${talkHome}/>`}
       </div>`}
     ${breakthrough?html`<${BreakthroughPopup} key=${breakthrough.id} state=${game} report=${breakthrough} busy=${busy} error=${error} onClose=${()=>changeTraining(s=>acknowledgeBreakthrough(s,breakthrough.id))}/>`:null}
+    ${succession?html`<${SuccessionPopup} key="succ" state=${game} busy=${busy} error=${error} onClose=${closeSuccession} onCaptain=${id=>succAct(s=>setCaptain(s,id))} onInherit=${(no,to)=>succAct(s=>inheritAceNumber(s,no,to))}/>`:null}
     ${campOpen?html`<${CampOpenPopup} key=${campOpen.id} report=${campOpen} busy=${busy} onClose=${()=>dismissCampOpen(false)} onPlan=${()=>dismissCampOpen(true)}/>`:null}
     ${compEnd?html`<${CompEndPopup} key=${compEnd.id} state=${game} report=${compEnd} busy=${busy} onClose=${()=>changeTraining(s=>acknowledgeReport(s,compEnd.id))}/>`:null}
     ${talkNotice?html`<${TalkPopup} key=${talkNotice.id} state=${game} notice=${talkNotice} result=${talkResult} busy=${busy} error=${error} onChoose=${answerTalk} onLater=${laterTalkNow} onClose=${closeTalkResult}/>`:null}

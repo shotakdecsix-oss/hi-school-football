@@ -6,7 +6,7 @@ import {initializeRecruiting} from './recruiting.js';
 import {validStart,customSchoolName} from './startConditions.js';
 import {emptyCohesion} from './cohesion.js';
 import {initFinance} from './finance.js';
-export const SCHEMA_VERSION = 30;
+export const SCHEMA_VERSION = 31;
 export function newGame(seed, start = { pref: 'kanagawa', schoolKind: 'public', level: 'weak' }) {
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('種が不正です');
   if (!validStart(start)) throw new Error('開始条件が不正です');
@@ -21,7 +21,7 @@ export function newGame(seed, start = { pref: 'kanagawa', schoolKind: 'public', 
     club: { tactics: [], lineup: { tactic: null, starters: {}, subs: [] }, training: { alloc: {}, focus: [] },
       actions: { day: 0, slots: [] }, delegate: {}, equipment: [],coach:{friendly:'monthly',goal:null}, cohesion: emptyCohesion(), captain: null, fmgr: null, aceNos: [10], arcs: { run: [], done: [] } },
     comps: {}, matches: {}, recruit: { pool: [], obs: {}, offers: {}, pipes: {} }, inbox: [], arcs: [],
-    archive: { seasons: [], records: {}, numbers: {}, growth: {}, replays: {} }
+    archive: { seasons: [], records: {}, numbers: {}, growth: {}, replays: {}, retired: {} }
   }, NAME_MATERIALS,schoolName))),{newGame:true});
   // B100 段2: 開始時の先発へ 1〜11（「先発の順に 1〜11」と同じ割り当て。やる気は変えない）
   return assignShirtNumbers(s, starterShirtNumbers(s, baseSetup(s).selection.slice(0, 11)), { mood: false });

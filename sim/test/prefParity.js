@@ -49,10 +49,12 @@ function finishYear(s){
 // B100 段2（2026-12-11 SHO 承認の SCHEMA 29）: 新規開始・年度替わりとも値を更新。差は、新規開始で先発へ 1〜11 を振る背番号（とそれに続く年度の値）・club.aceNos・セーブ版の数字（28→29）。
 // 3つの種とも、開始時の振り直しを外し・aceNos を消し・版を28に戻すと旧値と一致を確認。
 // B79-A2（2026-12-11 SHO 承認の版上げ。SCHEMA 30）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion・ratingModel 29→30）と club.arcs（空）だけ。3つの種とも、版を29に戻し club.arcs を消すと旧値と一致を確認（続きものはスイッチ off）。
+// B100 段3（2026-12-11 SHO 承認の SCHEMA 31）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（30→31）と archive.retired（新規は空、年度替わり後は引退時の背番号）だけ。
+// 3つの種とも、版を30に戻し archive.retired を消すと旧値と一致を確認。
 const EXPECTED={
-  7:['e4a9001f70703bf2f3d20174650e9bbd41679251eeb85a6fa661881da95f5c08','1a610665c8925f08954687c8a2ec5834f3529a9b2dadc316e6c1f39d2aa5dd33'],
-  11:['ced8b64955394caa95fd42497c33215a9ea8a7da43ec50323c82c10b08c96e1c','06d706938e3fad1977dba93bf4d6c0ede297c519e7e7f8af57841a7100e850bd'],
-  100001:['5f96c218e597d04e2ef7ca75ef8f749464ed28e9b3b730d3ad063eb15fb365bc','e4560a1c36e18df3c7eaef19c471e0bf4a7bad5779e521099bf7d6addcb89c7f']
+  7:['f7573d5a8778c8c8f5811a477a1d7b22cbad5e6733d86c3f846d0a07d715d7fb','e36e57ec62d89629f20b96a7bc14abcb76c187daac50040dd953e74c3a9189e5'],
+  11:['f032976289b287a5f3dc80588352da36924a96121b9e0623eb5e29a922f558e9','1477e5a20b4d0eaccc72a0a957c616b91b36ab4ece7e9ace0f493cf0c21eb3c7'],
+  100001:['f8a814ec7c517b8f59e41ae34c2b9a3b9b8b15269796f67f17747f7ee51ac0b8','cf718b8bc30972765f9427ff2c5125f48b50571c7f0cdcf3fec9088b0841f6f3']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){
@@ -77,7 +79,7 @@ for(const pref of ['shiga','nara','nowhere'])assert.equal(validStart({...start,p
 await assert.rejects(loadPref('shiga'));
 assert.equal(await prepareStart(start),prefData('kanagawa'));
 // 保存→読み込み→県の読み込み→1日進む。自校の area:'kanagawa' は県として読む（書き換えない）
-assert.equal(SCHEMA_VERSION,30);
+assert.equal(SCHEMA_VERSION,31);
 {
   const s0=newSeasonState(7,start),text=serialize(s0),s=deserialize(text);
   assert.equal(serialize(s),text);

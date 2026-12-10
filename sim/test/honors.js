@@ -38,11 +38,11 @@ const h0=yearHonors(base,Y);
 const own=base.ownSchool,m=Object.values(base.matches).find(x=>isOwnMatch(base,x)&&x.res&&base.comps[x.comp]?.profile&&base.comps[x.comp].season===Y);
 assert.ok(m);
 const withGoals=(s,list)=>{ // list: [[選手番号 0..10, 得点数]]。自校側の得点として記録の形で直接足す
-  const x=structuredClone(s),mm=x.matches[m.id],side=mm.home===own?0:1;
+  const x=structuredClone(s),mm=x.matches[m.id],side=0; // 自校は試合の中で常にチーム0（アウェイでも同じ）
   const ids=[...Object.keys(x.persons)].filter(id=>x.persons[id].school===own).sort().slice(0,11);
   const team={players:ids.map(id=>({id})),bench:[]},ev=[];
   list.forEach(([slot,n])=>{for(let i=0;i<n;i++)ev.push([100+ev.length,1,side,slot,-1,0]);});
-  mm.own={input:{lineups:[team,team],rules:{half:40,et:0}},sum:{ev}};
+  mm.own={input:{lineups:[team,{players:[],bench:[]}],rules:{half:40,et:0}},sum:{ev}};
   return {x,ids};
 };
 {

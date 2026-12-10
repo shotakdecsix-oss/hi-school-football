@@ -19,6 +19,12 @@ import {html,render,useState} from '/ui/vendor/preact-htm.js';
 import {PlayersScreen} from '/ui/players.js';
 import {newSeasonState} from '/sim/session.js';
 let state=newSeasonState(20261115);
+if(new URLSearchParams(location.search).get('stress')){ // 長い名前・長い二つ名・ランクなしの行を先頭に作る（表示の確認用）
+  const ps=state.schools[state.ownSchool].roster.map(id=>state.persons[id]).filter(p=>p.grade===3).slice(0,3);
+  ps[0].name=['長谷川部','健太郎之助'];ps[0].play.no=99;
+  ps[1].name=['勅使河原','龍之介'];ps[1].play.traits=['playmaker','link_up','one_touch'];
+  ps[2].play.ab=ps[2].play.ab.map(()=>NaN);
+}
 function App(){const [s,setS]=useState(state);
   return html\`<\${PlayersScreen} state=\${s} busy=\${false} onConfirm=\${async()=>true} onChange=\${async f=>{try{setS(f(s));return true;}catch(e){return false;}}}/>\`;}
 render(html\`<\${App}/>\`,document.getElementById('app'));window.__ready=1;`);
@@ -51,7 +57,7 @@ const check = () => { // はみ出し（横）と、文字の重なり（兄弟�
   for (const e of document.querySelectorAll('#app button, #app summary, #app strong, #app b')) { if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible') bad.push('切れ:' + (e.textContent || '').trim().slice(0, 12)); }
   return bad.slice(0, 12);
 };
-const shots = [['players', '/__players.html']];
+const shots = [['players', '/__players.html'], ...(process.env.STRESS ? [['stress', '/__players.html?stress=1']] : [])];
 const result = {};
 try {
   for (const [name, url, act] of shots) for (const [w, h] of [[844, 390], [667, 375]]) {

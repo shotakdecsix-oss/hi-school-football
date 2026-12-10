@@ -214,7 +214,7 @@ try{
    const old=structuredClone(state);delete old.club.cohesion;
    draw(html`<${FormationFamiliarity} state=${old} setup=${setup}/>`);await wait();check(document.body.textContent.includes('育成未導入'),'旧セーブを誤表示');
    draw(html`<${FormationFamiliarity} state=${state} setup=${{...setup,selection:[ids[0],null,ids[1]]}}/>`);await wait();
-   check(document.querySelector('summary').textContent.includes('2/11人')&&document.querySelector('summary b').textContent==='91%','未選択枠や控えを平均に混ぜた');
+   check(document.querySelector('summary').getAttribute('aria-label').includes('2/11人')&&document.querySelector('summary b').textContent==='91%','未選択枠や控えを平均に混ぜた');
    draw(html`<${TacticsScreen} state=${state}/>`);await wait();document.querySelector('.formation-familiarity summary').click();await wait();
  }
  await wait();check(document.documentElement.scrollWidth<=innerWidth+1,'画面全体が横にはみ出す');

@@ -12,7 +12,8 @@ export function FormationFamiliarity({state,setup}) {
   const values=ids.map(id=>input.fam[id]??1),percent=v=>`${Math.round(v*100)}%`;
   const average=values.reduce((a,b)=>a+b,0)/values.length,positions=slotPositions(setup.formation,setup.shape);
   return html`<details class="formation-familiarity">
-    <summary>${setup.formation} の浸透率 · 先発平均 <b>${percent(average)}</b> <small>（${ids.length}/11人 · 個別を見る）</small></summary>
+    <summary aria-label=${`${setup.formation} の浸透率 先発平均 ${percent(average)}（${ids.length}/11人）`}>浸透 <b>${percent(average)}</b></summary>
+    <p>${setup.formation} の浸透率・先発平均 ${percent(average)}（${ids.length}/11人）。</p>
     <p>選択中の陣形への習熟です。範囲 ${percent(Math.min(...values))}〜${percent(Math.max(...values))}。練習と出場で伸びます。</p>
     <ul>${setup.selection.slice(0,11).map((id,i)=>state.persons[id]?html`<li key=${id}><span>${positions[i]} · <${PlayerLabel} player=${state.persons[id]} grade=${true}/></span><b>${percent(input.fam[id]??1)}</b></li>`:null)}</ul>
   </details>`;

@@ -162,7 +162,7 @@ try {
       const picker=root.querySelector('.starter-picker').getBoundingClientRect();
       check(picker.top<innerHeight&&picker.bottom>0,'候補一覧に移動できない');
       await click('閉じる');
-      await click('選手を入れ替える');
+      await click('入れ替え');
       pins()[1].click();await wait();
       check(lines().length===10,'入れ替えモードで選択中の線が出ない');
       pins()[2].click();await wait();
@@ -191,7 +191,7 @@ try {
       check(team.players.every((p,i)=>(p.fam??1)===vals[i]),'カードの全理解度が実際の先発入力と合わない');
       check(benchVals.length===7&&team.bench.every((p,i)=>(p.fam??1)===benchVals[i]),'控えカードの理解度が実際の入力と合わない');
       check(team.link.some(([a,b,v])=>pairKey(a,b)===pairKey(ids[0],ids[2])&&v===.24),'実際の試合に連携が渡らない');
-      await click('選手を入れ替える');
+      await click('入れ替え');
       const prior=names()[4];
       pins()[4].click();await wait();
       await click('控え 7/7');

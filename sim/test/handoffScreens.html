@@ -36,7 +36,7 @@ let started;
 const draw=content=>render(html`<div class="test-shell">${content}</div>`,root);
 const wait=()=>new Promise(r=>setTimeout(r,70));
 const check=(ok,message)=>{if(!ok)throw Error(message);};
-const button=text=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===text);check(b,'ボタンなし '+text);b.click();};
+const button=text=>{const b=[...document.querySelectorAll('button')].find(b=>(b.textContent.trim()===text||b.getAttribute('aria-label')===text));check(b,'ボタンなし '+text);b.click();};
 const choose=async(label,value)=>{const el=document.querySelector(`select[aria-label="${label}"]`);check(el,'選択なし '+label);el.value=value;el.dispatchEvent(new Event('change',{bubbles:true}));await wait();};
 try{
  if(view==='schedule'){
@@ -185,9 +185,9 @@ try{
  }else if(view==='lineup-swap'){
    draw(html`<${TacticsScreen} state=${state}/>`);await wait();
    const numbers=()=>[...document.querySelectorAll('.team-pitch .player-pin')].map(b=>b.querySelector('.pin-no b')?.textContent.trim());
-   const btn=t=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===t);
+   const btn=t=>[...document.querySelectorAll('button')].find(b=>(b.textContent.trim()===t||b.getAttribute('aria-label')===t));
    const before=numbers();check(before.length===11&&before[1]&&before[2]&&before[1]!==before[2],'スタメンの一覧');
-   btn('選手を入れ替える').click();await wait();check(document.querySelector('.pitch-swap-status'),'入れ替えの案内なし');
+   btn('入れ替え').click();await wait();check(document.querySelector('.pitch-swap-status'),'入れ替えの案内なし');
    const list=()=>[...document.querySelectorAll('.team-pitch .player-pin')];
    list()[1].click();await wait();check(list()[1].getAttribute('aria-pressed')==='true','1人目が選ばれた表示なし');
    list()[2].click();await wait();

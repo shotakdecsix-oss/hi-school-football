@@ -63,10 +63,12 @@ export function lineupPoints(formation) {
 }
 
 const LEVELS = ['未連携', '1〜32%', '33〜66%', '67〜100%'];
+// 図の凡例は短い語（B116）。範囲は読み上げと title で示す。
+const SHORT = ['未', '低', '中', '高'];
 const linkLevel = value => value >= .67 ? 3 : value >= .33 ? 2 : value > 0 ? 1 : 0;
 export function LinkLegend() {
   return html`<div class="lineup-link-legend" aria-label="連携線の凡例"><span>連携</span>${LEVELS.map((label, i) =>
-    html`<span><svg viewBox="0 0 22 8" aria-hidden="true"><line class=${`lineup-link level-${i}`} x1="1" y1="4" x2="21" y2="4"/></svg>${label}</span>`)}</div>`;
+    html`<span title=${label} aria-label=${label}><svg viewBox="0 0 22 8" aria-hidden="true"><line class=${`lineup-link level-${i}`} x1="1" y1="4" x2="21" y2="4"/></svg><span aria-hidden="true">${SHORT[i]}</span></span>`)}</div>`;
 }
 export function LineupLines({points, links}) {
   return html`<svg class="lineup-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${links.map(({a, b, value}) => {
@@ -76,7 +78,9 @@ export function LineupLines({points, links}) {
   })}</svg>`;
 }
 
-export function FamiliarityMeter({value}) {
+export function FamiliarityMeter({value,bare=false}) {
   const percent = Math.round(value * 100);
+  // カードでは語と％を出さず細いバーだけ（B116）。意味は図の「？」と読み上げで示す。
+  if(bare)return html`<span class="pin-familiarity bare" title=${`戦術理解度 ${percent}%`}><meter min="0" max="1" value=${value} aria-label=${`戦術理解度 ${percent}%`}></meter></span>`;
   return html`<span class="pin-familiarity"><span>理解</span><meter min="0" max="1" value=${value} aria-label="戦術理解度"></meter><span>${percent}%</span></span>`;
 }

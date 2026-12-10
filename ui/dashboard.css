@@ -223,3 +223,12 @@
 .home-screen .club-talk button {min-height:44px;font-size:var(--font-small);}
 .home-screen .club-talk button {white-space:nowrap;padding-inline:10px;}
 @media(max-width:750px){.home-screen .home-lower{grid-template-columns:repeat(2,minmax(0,1fr));}.home-screen .home-lower .club-talk{grid-column:1/-1;order:3;}}
+
+/* B81 長い階段の1行（次の目標の上）。✓達成 ●今の段 ・まだ。色だけに頼らず記号でも示す */
+.home-stairs {display:flex;align-items:center;gap:6px;margin:0 40px 4px 0;min-width:0;font-size:var(--font-small);white-space:nowrap;}
+.home-stairs .line-icon {width:16px;height:16px;flex:none;}
+.home-stairs b {overflow:hidden;text-overflow:ellipsis;}
+.home-stair-pips {display:inline-flex;gap:2px;margin-left:auto;font-size:var(--font-caption);}
+.home-stair-pips i {font-style:normal;width:12px;text-align:center;color:var(--text-muted);}
+.home-stair-pips i.done {color:var(--soft-mint);}
+.home-stair-pips i.cur {color:var(--text);}

@@ -36,10 +36,12 @@ function finishYear(s){
 // 3つの種とも 6/16 までの94手は main（efc2bff）と一致、最初の差は他県の代表の校名・power だけ、旧 top に戻すと旧値と一致を確認。
 // N6 4回目（2026-12-09 SHO 承認）: 同じ理由（山梨・長野・岐阜・三重・岡山の top）で年度替わり後の値だけ更新。
 // 3つの種とも 6/16 までの94手は main（752d888）と一致、最初の差（94手目）は他県の代表の校名・power だけ、旧 top に戻すと 年度替わり後まで main と同じ値を確認。
+// 自由なフォーメーション 段2（2026-12-10 SHO 承認の SCHEMA 24）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion と評価の見込みの版 ratingModel の 23→24）だけ。
+// 3つの種とも、この2つを23に戻すと旧値と一致を確認。
 const EXPECTED={
-  7:['7d82e5e436d8f9cb7d168f0f514c0e42a32d4d6860492ee39f761703a0d62fa6','e05629d997765192cb07b9735e4435a78829565c4939f27b59192359b5fba566'],
-  11:['bacf12f1f7fe47a998c484de8a19d7b1acdf9c2c98a9961248f9e858ae68b257','f02e0b75c3df0db03e8481a30485169a2b40448982c7619e63fa6429f6af6837'],
-  100001:['ddbac98077b11c2013be55c31958aea5b9b834f2c12fc1b7977e041bec9a0306','366b7b9870ee14cae1c29662e2c03d24ee854eb21782c81cb4d384b67ee555ce']
+  7:['2dab312a93ab6eb65769a220a9c5f336163dea9d505e2c0215d77a4ba253261f','6e87cfae54ad59eed6cbc064342ef0fa71adbace39c09327067b3ecb901d049c'],
+  11:['a667b8c5a024fcb7b39f43cf940a03855ebd913d81df078807cfcf1d2e36dfc3','f374eac67d2472aa17da755fd67fd729049fbff6ec0441ab34d5bcd77fc93ad2'],
+  100001:['8001bc496dad75b5481271063dc2a1300e137ea53ea2686104396206ab43a1ae','c0fad6032bed18602ee26e608a24c820cb68f281eddfb38a5765243bb1473f15']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){

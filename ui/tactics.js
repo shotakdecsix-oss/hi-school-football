@@ -216,9 +216,18 @@ export function ZoneEditor({state,setup,onChange,busy,excludedSlot=0,readOnly=fa
       <g aria-label="GK・カバー集計の対象外"><circle cx="4" cy="34" r="3" fill="#153928" stroke="#b1d3b3" stroke-width=".4"/><foreignObject x="1.2" y="30.8" width="5.6" height="5.6">${keeper?html`<${Portrait} player=${keeper} size=${5.6}/>`:null}</foreignObject><text x="4" y="38.5" text-anchor="middle" fill="#fff" stroke="#102219" stroke-width=".5" paint-order="stroke" font-size="1.9">${keeper?`${keeper.play.no} ${keeper.name[0]} GK`:'GK 空き枠'}</text></g>
     </svg><footer class="zone-footer"><strong>${label(players[slot],slot)}：${rows[slot]}</strong><span>${readOnly?'自由な配置では位置から自動':edit?'升をタップして1〜3升を指定':'図は升の指定だけ。選手は右の「選手」欄で選ぶ'}</span>${readOnly?null:html`<button disabled=${busy} onClick=${()=>{const z=structuredClone(zones);z[mode][phase]=structuredClone(std[mode][phase]);onChange({...setup,zones:z});}}>この局面を標準に</button><button disabled=${busy} onClick=${()=>onChange({...setup,zones:undefined})}>全て標準に</button>`}</footer></section>`;
 }
-export function TacticsScreen({state,busy,onSave,onDelete}) {
-  const [setup,setSetup]=useState(()=>baseSetup(state)),[tab,setTab]=useState('スタメン'),[notice,setNotice]=useState('');
-  const [loaded,setLoaded]=useState(state.club.lineup.tactic);
+// 未保存の印（戦術のナビと「設定を保存」で同じ絵。色だけに頼らず形と読み上げで示す）
+export function UnsavedMark(){return html`<span class="unsaved-mark" role="img" aria-label="未保存" title="未保存の変更あり"><${LineIcon} name="save"/></span>`;}
+// draft: 保存前の編集（{setup,loaded}。画面の状態として App が持つ。再読み込みで消える）。onDraft(null) で確定・破棄。
+export function TacticsScreen({state,busy,onSave,onDelete,draft=null,onDraft=()=>{}}) {
+  const [setup,setSetupRaw]=useState(()=>draft?.setup??baseSetup(state)),[tab,setTab]=useState('スタメン'),[notice,setNotice]=useState('');
+  const [loaded,setLoadedRaw]=useState(()=>draft?draft.loaded:state.club.lineup.tactic);
+  const edit=useRef({setup,loaded});
+  // 編集はどのタブからでも同じ下書きへ入る
+  function setSetup(v){edit.current={...edit.current,setup:v};setSetupRaw(v);onDraft(edit.current);}
+  function setLoaded(id){edit.current={...edit.current,loaded:id};setLoadedRaw(id);}
+  function settle(next){edit.current={setup:next,loaded:edit.current.loaded};setSetupRaw(next);onDraft(null);}
+  const unsaved=!!draft;
   const presets=state.club.tactics;
   const byId=Object.fromEntries(presets.map(t=>[t.id,t]));
   const slotNos=Array.from({length:TACTIC_PRESET_LIMIT},(_,i)=>i+1);
@@ -230,14 +239,14 @@ export function TacticsScreen({state,busy,onSave,onDelete}) {
   const slotId=tacticSlotId(slot),slotTactic=byId[slotId];
   async function save(preset) {
     if(!await onSave({...setup,preset}))return;
-    setNotice('保存しました');
+    onDraft(null);setNotice('保存しました');
   }
   function pick(n) {
     setSlot(n);setAsk(null);setName(byId[tacticSlotId(n)]?.name||'');
   }
   function load(tactic) {
     setSetup(loadTacticPreset(state,setup,tactic));
-    setLoaded(tactic.id);
+    setLoaded(tactic.id);onDraft(edit.current);
     setName(tactic.name);
     setNotice(`「${tactic.name}」を呼び出しました。適用するには設定を保存してください`);
   }
@@ -245,13 +254,13 @@ export function TacticsScreen({state,busy,onSave,onDelete}) {
     setAsk(null);
     const nm=name.trim()||slotTactic?.name||`戦術${slot}`;
     if(!await onSave({...setup,preset:{id:slotId,name:nm}}))return;
-    setLoaded(slotId);setName(nm);setNotice(`枠${slot}に保存しました`);
+    setLoaded(slotId);onDraft(null);setName(nm);setNotice(`枠${slot}に保存しました`);
   }
   async function removeSlot() {
     setAsk(null);
     if(!await onDelete(slotId))return;
     const next=deleteTacticPreset(state,slotId);
-    if(state.club.lineup.tactic===slotId||loaded===slotId){setSetup(baseSetup(next));setLoaded(next.club.lineup.tactic);}
+    if(state.club.lineup.tactic===slotId||loaded===slotId){setLoaded(next.club.lineup.tactic);settle(baseSetup(next));}
     setName('');setNotice(`枠${slot}を削除しました`);
   }
   const inUse=state.club.lineup.tactic;
@@ -274,7 +283,7 @@ export function TacticsScreen({state,busy,onSave,onDelete}) {
       <p role="status">${complete?notice:'スタメン11人・控え7人を選んでください'}</p>
     </aside>
   </section>`;
-  return html`<main class="coach-screen tactics-screen soft-ui"><header class="screen-tabs"><div class="match-tabs soft-tabs">${['スタメン','スタイル','ポジショニング','セットプレー','個人指示','プリセット'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}><${LineIcon} name=${TACTIC_TAB_ICONS[t]}/> ${t}</button>`)}</div><${ScreenHelp} topic="戦術"/><span role="status">${tab==='プリセット'?'':complete?notice:'保存するにはスタメン11人・控え7人を選んでください'}</span><button class="primary" disabled=${busy||!complete} onClick=${()=>save(current?{id:current.id}:undefined)}>設定を保存</button></header><div class="screen-body">${tab==='プリセット'?presetTab:tab==='スタメン'?html`<${LineupEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} compactPitch=${true}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} base=${true} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} readOnly=${setup.shape!==undefined}/>`}</div></main>`;
+  return html`<main class="coach-screen tactics-screen soft-ui"><header class="screen-tabs"><div class="match-tabs soft-tabs">${['スタメン','スタイル','ポジショニング','セットプレー','個人指示','プリセット'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}><${LineIcon} name=${TACTIC_TAB_ICONS[t]}/> ${t}</button>`)}</div><${ScreenHelp} topic="戦術"/><span role="status">${tab==='プリセット'?'':complete?notice:'保存するにはスタメン11人・控え7人を選んでください'}</span><button class=${unsaved?'primary unsaved':'primary'} disabled=${busy||!complete} onClick=${()=>save(current?{id:current.id}:undefined)}>${unsaved?html`<${UnsavedMark}/> `:null}設定を保存</button></header><div class="screen-body">${tab==='プリセット'?presetTab:tab==='スタメン'?html`<${LineupEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} compactPitch=${true}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} base=${true} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} readOnly=${setup.shape!==undefined}/>`}</div></main>`;
 }
 
 export function TenPlayerZones({state,setup,onChange,busy}) {

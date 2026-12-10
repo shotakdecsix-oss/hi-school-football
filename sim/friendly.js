@@ -4,7 +4,7 @@ import { matchWeather } from './weather.js';
 import { venueOf } from './venue.js';
 import { resolveRoles, roleAptitude, STD_ROLES } from '../data/roles.js';
 import { FORMATIONS } from '../data/formations.js';
-import { checkShape, nearestFormation } from '../data/shape.js';
+import { checkShape, nearestFormation, shapeForm } from '../data/shape.js';
 import { normTactics } from '../data/tactics.js';
 import { RULES } from '../data/rules.js';
 import { AB, NAB } from '../engine/abil.js';
@@ -37,12 +37,14 @@ export function shapeNearest(shape) {
 }
 // 配置が正しければその配置、不正・省略なら undefined（保存済みの配置の読み込み用）
 export const validShape = shape => { if (shape === undefined) return undefined; try { shapeNearest(shape); return shape; } catch { return undefined; } };
-// 枠ごとの位置名。shape があれば、近い陣形の位置名をスロットの対応で並べ替える（浸透率・適性・控えとの比較・交代の提案はこの位置名で引く）
+// 枠ごとの位置名（クラスと横の位置から。左が負）
+const posName = ([, side, role]) => ['GK', 'CB', side < 0 ? 'LB' : 'RB', 'DM', 'CM', side < 0 ? 'LW' : 'RW', 'AM', 'FW'][role];
+// 枠ごとの位置名（浸透率・適性・控えとの比較・交代の提案・位置の経験はこの位置名で引く）。
+// shape があれば、配置の位置から決まるクラス（エンジンと同じ data/shape.js の shapeForm）の名前（2026-12-10 SHO。以前は近い陣形の枠の名前で、同じ列の2人が CB と CM に分かれた）
 export function slotPositions(formation, shape) {
-  if (shape !== undefined) { const n = shapeNearest(shape), base = slotPositions(n.name); return n.slots.map((q, s) => base[s === 0 ? 0 : q]); }
+  if (shape !== undefined) { shapeNearest(shape); return shapeForm(shape).map(posName); }
   if (!Object.hasOwn(FORMATIONS, formation)) throw new Error('陣形が不正です');
-  return FORMATIONS[formation].map(([, side, role]) =>
-    ['GK', 'CB', side < 0 ? 'LB' : 'RB', 'DM', 'CM', side < 0 ? 'LW' : 'RW', 'AM', 'FW'][role]);
+  return FORMATIONS[formation].map(posName);
 }
 // 枠 slot（0=GK〜10）の適性。選んだ役割（roles[slot]）があればその役割の適性（roleAptitude）、標準のままなら従来の位置の適性（並びは従来と同じ）
 // shape（自由な配置）のときは役割を持たず、枠の位置名（近い陣形の対応）の適性

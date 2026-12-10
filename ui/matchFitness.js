@@ -7,7 +7,7 @@ import {INJURY_LABEL} from '../sim/matchEvents.js';
 
 export function MatchFitness({view,onChoose,persons,names=['自校','相手']}) {
   const [team,setTeam]=useState(0);if(!view)return html`<p>準備中…</p>`;
-  const data=substitutionReadout(view.input,view.frame,view.events,team),positions=slotPositions(view.input.teams[team].formation);
+  const data=substitutionReadout(view.input,view.frame,view.events,team),positions=slotPositions(view.input.teams[team].formation,view.input.teams[team].shape);
   const available=data.current.filter(r=>r.slot>0&&r.card!==2&&!r.out&&r.fitness),average=available.length?Math.round(available.reduce((n,r)=>n+r.fitness.percent,0)/available.length):null;
   const watch=data.current.filter(r=>r.card!==2&&!r.out&&r.fitness&&r.fitness.percent<=50).sort((a,b)=>a.fitness.percent-b.fitness.percent);
   return html`<section class="match-fitness"><div class="match-tabs">${names.map((name,i)=>html`<button aria-pressed=${team===i} onClick=${()=>setTeam(i)}>${name}</button>`)}</div>${onChoose?html`<${LabelHelpLink}/>`:null}<p>外野手の平均 ${average??'―'}% · 退場者を除く</p>${onChoose?html`<p class="muted">50%以下は交代の確認候補。位置・残り時間・警告も見て判断します。</p>`:null}

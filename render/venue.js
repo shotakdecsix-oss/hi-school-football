@@ -282,19 +282,19 @@ export function buildVenue(T, def, q, renderer, THEME) {
 
   // 地面とピッチ
   const groundColor = P.ground || THEME.ground;
-  const ground = add(new T.Mesh(own(new T.PlaneGeometry(420, 320)), own(new T.MeshBasicMaterial({ color: groundColor }))));
+  const ground = add(new T.Mesh(own(new T.PlaneGeometry(580, 560)), own(new T.MeshBasicMaterial({ color: groundColor }))));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.04; ground.userData.kind = 'ground';
   const pt = own(pitchTexture(T, ps, q.tex, renderer, THEME));
   const pitch = add(new T.Mesh(own(new T.PlaneGeometry(2 * HL + 2 * MG, 2 * HW + 2 * MG)), own(new T.MeshBasicMaterial({ map: pt }))));
   pitch.rotation.x = -Math.PI / 2;
   pitch.userData.kind = 'pitch';
 
-  // 開いた円筒の内側に遠景を描く。地面の端より手前に置き、下端を地面へ埋める。
+  // 引いた全景カメラも囲むよう、地面の端より手前に円筒を置き、下端を地面へ埋める。
   const sceneryTexture = own(canvasTex(T, 1024, 128, (g, w, h) => drawScenery(g, w, h, ss, groundColor)));
-  const scenery = add(new T.Mesh(own(new T.CylinderGeometry(144, 144, 51, 24, 1, true)), own(new T.MeshBasicMaterial({
+  const scenery = add(new T.Mesh(own(new T.CylinderGeometry(255, 255, 85, 24, 1, true)), own(new T.MeshBasicMaterial({
     map: sceneryTexture, side: T.BackSide, alphaTest: 0.5,
   }))));
-  scenery.position.y = 21.5;
+  scenery.position.y = 38.5;
 
   if (detail) {
     const parts = [];

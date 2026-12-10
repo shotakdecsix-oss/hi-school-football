@@ -33,7 +33,7 @@ assert.ok(ownFixtures(syncCoach(holiday)).some(m=>m.autoPractice&&m.day===dayFro
 const person=ownPlayers(initial)[1],fresh=structuredClone(person),tired=structuredClone(person);fresh.play.cond.fatigue=0;tired.play.cond.fatigue=90;
 assert.ok(selectionScore(fresh,'CB')>selectionScore(tired,'CB'));tired.play.cond.fatigue=0;tired.play.cond.form=-3;fresh.play.cond.form=3;assert.ok(selectionScore(fresh,'CB')>selectionScore(tired,'CB'));
 assert.ok(orderedPlayers(ownPlayers(initial)).slice(0,12).every(p=>p.grade===3));assert.equal(orderedPlayers(ownPlayers(initial),'位置')[0].play.pos.GK,20);
-for(const option of goalOptions(planned)){const chosen=chooseGoal(planned,option.level);assert.deepEqual(checkState(chosen),[]);assert.deepEqual(deserialize(serialize(chosen)),chosen);assert.equal(planned.club.coach.goal,null);}
+for(const option of goalOptions(planned)){const chosen=chooseGoal(planned,option.level);assert.deepEqual(checkState(chosen),[]);assert.deepEqual(deserialize(serialize(chosen)),chosen);assert.ok(!planned.club.coach.goal?.targets?.length);} // B101: 物語の目標だけの goal は自動で付く
 const damaged=structuredClone(planned);damaged.club.coach.friendly='bad';assert.throws(()=>deserialize(serialize(damaged)));
 assert.equal(region('1a 3c').r1,3);const coverage=zoneCoverage(Array(10).fill('1a 3c'));assert.equal(coverage.filter(n=>n>0).length,9);assert.equal(coverage[2*5+1],10);
 assert.equal(zoneCoverage(Array(10).fill('1a 3c'),6).length,30);assert.throws(()=>zoneCoverage(Array(10).fill('9a'),6));

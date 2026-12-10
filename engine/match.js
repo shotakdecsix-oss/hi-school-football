@@ -7,7 +7,7 @@ import {
   I, N_CD, N_ACT, N_TGT, N_TMR, N_LEN, N_LEN_P, N_LS, NEVER_SEEN, PHASE, NEXT, EV, ACT, SP, SP_WAIT, GOAL_WAIT, ST, ST_N, dirOf,
 } from './consts.js';
 import { FORMATIONS, ROLE } from '../data/formations.js';
-import { formWithRoles } from '../data/roles.js';
+import { formWithRoles, shapeFormWithRoles } from '../data/roles.js';
 import { normRules } from '../data/rules.js';
 import { hash4, f4 } from './core/rng.js';
 import { AB, NAB, effVec } from './abil.js';
@@ -29,7 +29,7 @@ import { extremeTick } from './extreme.js';
 import { cue, cueT, CUE, RESC } from './cue.js';
 import { goalCredit } from './touchlog.js';
 import { buildZones, roleZones } from './zones.js';
-import { checkShape, shapeForm, shapeZones } from '../data/shape.js';
+import { checkShape, shapeZones } from '../data/shape.js';
 
 // input = { seed, teams: [ { formation, tactics, players: [ { id, ab } x11 ], bench: [ { id, ab } ... ] } x2 ], changes: [], rules }
 // players の並びがスロット（0=GK）。ab は能力32個の配列（engine/abil.js の順）。数値なら全能力が同じ値。bench は控え（省略可）。
@@ -41,7 +41,8 @@ import { checkShape, shapeForm, shapeZones } from '../data/shape.js';
 //   { t, k, type: 'tac', tactics }: t(tick)からチームkのチーム指示を tactics に替える（試合中の指示変更）。setTactics が、いまの tick で m.input.changes に足す。
 // teams[k].zones = { att: [3局面][10人の升], def: [...] }: そのチームの領域の表を、陣形の表（data/zones.js）の代わりに使う（ゾーン編集用。省略 = 陣形の表）。入力 zones: 0 は従来の持ち場の式。
 // teams[k].shape = [[奥行, 横] × 11]（自由なフォーメーション 段1）: 陣形の代わりのベースポジション（GK は [0.03, 0] で固定。data/shape.js の checkShape）。クラスと領域の表は位置から作る（既存の陣形と同じ位置ならその陣形のクラスと手書きの表）。
-//   zones があれば表だけ差し替える（位置とクラスは shape から）。roles・zones10 の roles・試合中の役割の変更とは併用できない（例外。段1）。省略 = 従来どおり formation。
+//   zones があれば表だけ差し替える（位置とクラスは shape から）。省略 = 従来どおり formation。
+//   roles・zones10 の roles・試合中の役割の変更（roles・abs）も使える（番号は shape の順番。B2′: 役割はクラスだけを変え、持ち場・表は位置のまま。data/roles.js の shapeFormWithRoles）。
 // teams[k].zones10 = { 持ち場番号: {att, zones と同じ形} }（v34）: その持ち場の選手が退場して10人になったときの領域の表（省略 = 陣形の表を、近い味方2人が引き継ぐ形に自動で組み替える）
 // 入力は createMatch で複製する（呼び出し側があとで書き換えても、この試合には影響しない）。試合の記録 = 最初の入力 + m.input.changes（指示変更が足されていく）。
 // teams[k].setp = { ck, fk, pk: キッカーの持ち場番号（1〜10。省略・0=自動）, ckStyle: 'auto'|'short'|'cross', fkStyle: 'auto'|'short'|'cross'|'shoot' }（v34。セットプレーの設定。省略 = 自動）
@@ -133,8 +134,6 @@ export function createMatch(inp) {
     checkLink(T);
     if (T.shape !== undefined) { // 自由なフォーメーション（段1）
       checkShape(T.shape);
-      if (T.roles !== undefined) throw new Error('shape と roles は併用できません');
-      if (T.zones10) for (const key of Object.keys(T.zones10)) if (T.zones10[key] && T.zones10[key].roles !== undefined) throw new Error('shape と zones10 の roles は併用できません');
     }
     initZones(m, k);
     m.spk.set(setpInput(T.setp), k * 5);
@@ -169,7 +168,7 @@ export function createMatch(inp) {
 // 陣形と役割から決まる値（クラス・持ち場・攻撃中に後ろへ残す順・隣・キックオフで使う選手・外野手の持ち場の平均）をチーム k に作る（E2: 試合中の役割の変更でも呼ぶので、入力と changes から毎回決まる値だけを作る）。
 // roles は teams[k].roles と同じ形（省略・標準のままなら陣形そのもの）。
 function setupForm(m, k, roles) {
-  const T = m.input.teams[k], form = T.shape !== undefined ? shapeForm(T.shape) : formWithRoles(T.formation, roles); // 自由なフォーメーション（shape）／役割の選択（teams[k].roles。省略・標準のままなら陣形そのもの）
+  const T = m.input.teams[k], form = T.shape !== undefined ? shapeFormWithRoles(T.shape, roles) : formWithRoles(T.formation, roles); // 自由なフォーメーション（shape。役割はクラスだけ）／役割の選択（teams[k].roles。省略・標準のままなら陣形・配置そのもの）
   let sx = 0, deepest = -1;
   for (let s = 0; s < 11; s++) {
     const i = k * 11 + s;
@@ -209,7 +208,7 @@ function initZones(m, k) {
   if (T.zones10 && m.zn[k]) for (const key of Object.keys(T.zones10)) { // 1人退場（持ち場 key の選手）のときの領域の表（teams[k].zones10 = { '5': {att, def}, ... }。形は zones と同じ。退場者の行は使われない）
     const r = Number(key);
     if (!Number.isInteger(r) || r < 1 || r > 10) throw new Error('zones10 のキーは退場する持ち場番号（1〜10）: ' + key);
-    if (T.zones10[key] && T.zones10[key].roles !== undefined) formWithRoles(T.formation, T.zones10[key].roles); // 退場したときの役割（E2。不正は例外）
+    if (T.zones10[key] && T.zones10[key].roles !== undefined) (T.shape !== undefined ? shapeFormWithRoles(T.shape, T.zones10[key].roles) : formWithRoles(T.formation, T.zones10[key].roles)); // 退場したときの役割（E2。不正は例外）
     m.zn10[k][1 << r] = buildZones(T.formation, T.zones10[key]);
   }
 }
@@ -221,9 +220,8 @@ function zoneChange(m, c) {
   if (!c || (c.k !== 0 && c.k !== 1)) throw new Error('zones の変更の k は 0 か 1');
   if (c.gone !== undefined && (!Number.isInteger(c.gone) || c.gone < 0 || c.gone > 10)) throw new Error('zones の変更の gone は 0（11人のとき）〜10（退場した持ち場番号）');
   const f = m.input.teams[c.k].formation, sh = m.input.teams[c.k].shape;
-  if (sh !== undefined && ((c.roles !== undefined && c.roles !== null) || (c.abs !== undefined && c.abs !== null))) throw new Error('shape のチームは試合中の役割の変更（roles・abs）を使えません');
   let roles, abs;
-  if (c.roles !== undefined && c.roles !== null) { formWithRoles(f, c.roles); roles = cloneInput(c.roles); } // 役割（変更後の全体 { スロット: 役割 }。省略 = そのまま）。不正は例外
+  if (c.roles !== undefined && c.roles !== null) { if (sh !== undefined) shapeFormWithRoles(sh, c.roles); else formWithRoles(f, c.roles); roles = cloneInput(c.roles); } // 役割（変更後の全体 { スロット: 役割 }。省略 = そのまま）。不正は例外
   if (c.abs !== undefined && c.abs !== null) { // 新しい役割での能力 { スロット: [能力…] }（その枠の出場者の能力を替える）
     abs = {};
     for (const key of Object.keys(c.abs)) {

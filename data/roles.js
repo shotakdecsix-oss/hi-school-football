@@ -4,6 +4,7 @@
 // このファイルは画面・sim・エンジンのどこからも使える純関数だけ（DOM・乱数・時刻なし）。入力が無ければ（roles 省略）従来と同じ動き。
 import { FORMATIONS, ROLE } from './formations.js';
 import { ZONES } from './zones.js';
+import { shapeClasses, shapeRows, exactFormation, shapeForm } from './shape.js';
 import { HL, HW } from '../engine/consts.js';
 
 export const ROLES = ['GK', 'CB', 'SB', 'WB', 'DM', 'CM', 'AM', 'SMF', 'WG', 'SS', 'CF'];
@@ -95,6 +96,49 @@ export function formWithRoles(formation, roles) {
     r[1] = Math.max(-LAT_MAX, Math.min(LAT_MAX, r[1] * c.shift.lf));
     r[2] = c.cls;
   }
+  return out;
+}
+
+// ---- 配置（teams[k].shape）の役割（B2′。設計 docs/design/shape-roles.md・SHO 2026-12-10）----
+// 配置では、置いた点にそのまま立つ（持ち場・ゾーン表は位置から作る shapeForm・shapeZones のまま。ROLE_DELTA・横の倍率は付けない）。
+// 役割は、動きの土台（クラス。ROLE_CLS）と適性の名前だけを決める。位置の違いはゾーンポジショニング（6局面）で作る。
+const CLS_STD = ['GK', 'CB', 'SB', 'DM', 'CM', 'SMF', 'AM', 'CF']; // クラス（ROLE の数値）→ 標準の役割（W は最前列なら WG）
+// 配置の各位置（1〜10。0=GK は空き）の { std: 標準の役割, kind: 枠の種類, opts: 選べる役割 }。既存の陣形と同じ位置・同じ順なら、その陣形の STD_ROLES・slotKind をそのまま使う
+export function shapeSlots(shape) {
+  const ex = exactFormation(shape), out = [null];
+  if (ex && STD_ROLES[ex]) { for (let s = 1; s <= 10; s++) out.push({ std: STD_ROLES[ex][s - 1], kind: slotKind(ex, s), opts: roleOptions(ex, s) }); return out; }
+  const cls = shapeClasses(shape), rows = shapeRows(shape), last = rows[rows.length - 1];
+  for (let s = 1; s <= 10; s++) {
+    const c = cls[s];
+    let std = CLS_STD[c];
+    if (c === ROLE.W && last.includes(s)) std = 'WG';
+    const kind = c === ROLE.G || c === ROLE.C ? 'fixed' : c === ROLE.S || c === ROLE.W ? 'side' : 'center';
+    out.push({ std, kind, opts: kind === 'fixed' ? [std] : kind === 'side' ? SIDE_OPT.slice() : CENTER_OPT.slice() });
+  }
+  return out;
+}
+// 入力 teams[k].roles（shape があるとき。番号は shape の順番 1〜10）を検証する。不正は例外。標準と違う位置だけ { slot, role, std, cls } の配列で返す
+export function resolveShapeRoles(shape, roles) {
+  if (roles === undefined || roles === null) return [];
+  if (typeof roles !== 'object' || Array.isArray(roles)) throw new Error('roles は { 番号: 役割 } の形です');
+  const keys = Object.keys(roles);
+  if (!keys.length) return [];
+  const S = shapeSlots(shape), out = [];
+  for (const key of keys.sort((a, b) => a - b)) {
+    const slot = Number(key), role = roles[key];
+    if (!Number.isInteger(slot) || slot < 1 || slot > 10 || String(slot) !== key) throw new Error('roles のキーは配置の番号（1〜10）: ' + key);
+    if (!ROLES.includes(role)) throw new Error('未知の役割: ' + role);
+    if (!S[slot].opts.includes(role)) throw new Error('配置の ' + slot + '（標準 ' + S[slot].std + '）では ' + role + ' を選べません');
+    if (role !== S[slot].std) out.push({ slot, role, std: S[slot].std, cls: ROLE[ROLE_CLS[role]] });
+  }
+  return out;
+}
+// 役割を反映した配置の持ち場（[奥行, 横, クラス]×11）。位置は shape のまま、変えた位置のクラスだけ役割から。変更が無ければ shapeForm そのもの（従来と同じ動き）
+export function shapeFormWithRoles(shape, roles) {
+  const base = shapeForm(shape), ch = resolveShapeRoles(shape, roles);
+  if (!ch.length) return base;
+  const out = base.map((r) => r.slice());
+  for (const c of ch) out[c.slot][2] = c.cls;
   return out;
 }
 

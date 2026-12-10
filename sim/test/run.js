@@ -253,6 +253,7 @@ await import('./cold.js');
 await import('./talk.js');
 await import('./cohesionStyle.js');
 await import('./talkView.js');
+await import('./interrupts.js');
 await import('./nations.js');
 await import('./depth.js');
 await import('./regPosition.js');

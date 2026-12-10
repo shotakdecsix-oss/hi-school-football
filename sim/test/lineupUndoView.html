@@ -8,7 +8,7 @@ import {newGame} from '../state.js';
 import {baseSetup} from '../friendly.js';
 const state=newGame(3),first=baseSetup(state),out=document.querySelector('#result');let latest=first;
 function App(){const [s,set]=useState(first);latest=s;return html`<${LineupEditor} state=${state} setup=${s} onChange=${set} busy=${false}/>`;}
-const pause=ms=>new Promise(r=>setTimeout(r,ms)),btn=t=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===t);
+const pause=ms=>new Promise(r=>setTimeout(r,ms)),btn=t=>[...document.querySelectorAll('button')].find(b=>(b.textContent.trim()===t||b.getAttribute('aria-label')===t));
 try{render(html`<${App}/>`,document.querySelector('#app'));await pause(150);
   if(btn('元に戻す'))throw Error('空にする前から出ている');
   btn('全枠を空にする').click();await pause(100);

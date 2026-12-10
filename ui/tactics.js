@@ -64,7 +64,7 @@ export function PlayerPin({player,position,selected,onClick,style,stars,role,rol
     <span class="pin-head"><${Portrait} player=${player} size=${28}/><span class="pin-no"><span class="pin-nog"><b>${player.play.no}</b><small class="pin-grade">${player.grade}年</small></span><small class="pin-stars">${starsLabel(stars)}</small></span></span>
     <small class=${`pin-name${fullName(player).length>8?' xlong':fullName(player).length>6?' long':''}`}>${fullName(player)}</small><small class="pin-type">${playerTypeShort(player, typeReference)}</small>
     <small class="pin-marks"><${RegBadge} player=${player} short=${true}/>${traitIcons(player).map(t=>html`<span role="img" aria-label=${`${t.kind==='weapon'?'武器':'特性'} ${t.name}`} title=${`${t.name}：${t.desc}`}>${t.icon}</span>`)}${formArrow(player)}</small>
-    <${FamiliarityMeter} value=${familiarity}/>
+    <${FamiliarityMeter} value=${familiarity} bare=${true}/>
     <span class="pin-fatigue-row"><span>疲労</span><i class="pin-fatigue"><i style=${{width:`${fatigue}%`}}/></i></span>
   </button>`;
 }
@@ -106,7 +106,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   const links=free?shapeLinks(setup.shape,formation,selection.slice(0,11),cohesion?.link??[],swapMode?swapFrom:slot):lineupLinks(formation,selection.slice(0,11),cohesion?.link??[],swapMode?swapFrom:slot);
   const outlook=lineupOutlook(state,setup); // 連携の見込み（戦術・試合前で同じ。選手を替えるたびに作り直す）
   const average=starters.length?starters.reduce((sum,id)=>sum+roleScore(state.persons[id]),0)/(starters.length*10):null;
-  const summary=html`スタメン ${starters.length}/11${average===null?null:html` · 平均 <span class=${abilityValueClass(average)}>${average.toFixed(1)}</span>`}`;
+  const summary=html`${starters.length}/11${average===null?null:html` · 平均 <span class=${abilityValueClass(average)}>${average.toFixed(1)}</span>`}`;
   const reserves=selection.slice(11).filter(Boolean).length;
 
   function recommend(mode){onChange({...setup,selection:automaticLineup(state,formation,eligible,mode,setup.benchPos,setup.shape)});}
@@ -142,14 +142,14 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   if(shapeEdit)return html`<section class=${compactPitch?'lineup-workspace compact-lineup shape-mode':'lineup-workspace shape-mode'}><${ShapeEditor} state=${state} setup=${setup} onChange=${onChange} busy=${busy} onClose=${()=>setShapeEdit(false)}/></section>`;
   return html`<section class=${compactPitch?'lineup-workspace compact-lineup':'lineup-workspace'}>
     <div class="lineup-toolbar">
-      <label>フォメ <select aria-label="フォメ" value=${formation} disabled=${busy} onChange=${e=>onChange({...setup,formation:e.currentTarget.value,shape:undefined,zones:undefined,zones10:undefined,roles:undefined})}>${Object.keys(FORMATIONS).map(f=>html`<option>${f}</option>`)}</select></label>
+      <label><select aria-label="フォメ" value=${formation} disabled=${busy} onChange=${e=>onChange({...setup,formation:e.currentTarget.value,shape:undefined,zones:undefined,zones10:undefined,roles:undefined})}>${Object.keys(FORMATIONS).map(f=>html`<option>${f}</option>`)}</select></label>
       <button aria-pressed=${shapeEdit} disabled=${busy} onClick=${()=>{setShapeEdit(!shapeEdit);setSlot(null);setSwapMode(false);setSwapFrom(null);setBench(false);}}><${LineIcon} name="team"/> ${shapeEdit?'配置を閉じる':free?`配置 ${shapeName(setup.shape)}`:'配置を編集'}</button>
-      <button disabled=${busy} onClick=${()=>recommend(matchDay?'win':'base')}>${matchDay?'勝ちに行く':'能力・適性で選出'}</button>
+      <button disabled=${busy} onClick=${()=>recommend(matchDay?'win':'base')} title=${matchDay?null:'能力・適性で選出'}>${matchDay?'勝ちに行く':'自動選出'}</button>
       ${matchDay?html`<button disabled=${busy} onClick=${()=>recommend('experience')}>調整・経験を優先</button>`:null}
-      <button disabled=${busy||!selection.some(Boolean)} onClick=${()=>{setUndoSel(selection.slice());onChange({...setup,selection:Array(18).fill(null)});}}>全枠を空にする</button>
+      <button disabled=${busy||!selection.some(Boolean)} onClick=${()=>{setUndoSel(selection.slice());onChange({...setup,selection:Array(18).fill(null)});}} aria-label="全枠を空にする" title="全枠を空にする"><${LineIcon} name="trash"/></button>
       ${undoSel&&!selection.some(Boolean)?html`<button disabled=${busy} onClick=${()=>{onChange({...setup,selection:undoSel});setUndoSel(null);}}>元に戻す</button>`:null}
       ${bench?html`<small>${summary}</small>`:null}
-      <button aria-pressed=${swapMode} disabled=${busy} onClick=${()=>{toggleSwap();setShapeEdit(false);}}>${swapMode?'入れ替えを終える':'選手を入れ替える'}</button>
+      <button aria-pressed=${swapMode} aria-label=${swapMode?'入れ替えを終える':'選手を入れ替える'} disabled=${busy} onClick=${()=>{toggleSwap();setShapeEdit(false);}}>${swapMode?'入れ替えを終える':html`<${LineIcon} name="transfer"/> 入れ替え`}</button>
       <button aria-pressed=${bench} onClick=${()=>{setBench(!bench);setShapeEdit(false);}}>${bench?'スタメンへ':`控え ${reserves}/7`}</button>
       ${bench?html`<${LabelHelpLink}/>`:null}
       <${ExtremeOutlook} state=${state} outlook=${outlook}/>
@@ -160,7 +160,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
       const p=state.persons[selection[11+i]];
       return html`<div class="bench-slot"><select class="bench-pos" aria-label=${`控え${i+1}のポジション`} value=${benchPos[i]||''} disabled=${busy} onChange=${e=>setBenchPos(i,e.currentTarget.value)}><option value="">ポジション指定なし</option>${BENCH_POSITIONS.map(x=>html`<option value=${x}>${x}</option>`)}</select><button aria-pressed=${swapFrom===i+11} onClick=${event=>tap(i+11,event)}>${p?html`<${Portrait} player=${p}/><span class="bench-copy"><${PlayerLabel} player=${p} number=${true}/> <b class="bench-stars">${starsLabel(ratings[p.id].stars)}</b><small>${primaryPosition(p)} <${RegBadge} player=${p}/> · ${p.grade}年 · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100</small><${FamiliarityMeter} value=${familiarity(p.id)}/></span>`:html`<span>控え${i+1} · 空き枠</span>`}</button></div>`;
     })}</div>`:html`${compactPitch?null:pitchTools}
-    <div class="lineup-pitch-scroll"><div class="team-pitch" aria-label="スタメンの配置"><div class="pitch-markings"></div><span class="attack-direction">攻める向き →</span>
+    <div class="lineup-pitch-scroll"><div class="team-pitch" aria-label="スタメンの配置"><div class="pitch-markings"></div><span class="attack-direction" aria-label="攻める向き">→</span>
       ${compactPitch?null:pitchSummary}
       <div class="lineup-slots"><${LineupLines} points=${points} links=${links}/><${ComboLines} points=${points} combos=${outlook.combos}/>
       ${points.map(([x,y],i)=>html`<${PlayerPin} key=${i} player=${state.persons[selection[i]]} position=${positions[i]} stars=${ratings[selection[i]]?.stars} familiarity=${familiarity(selection[i])} selected=${slot===i||swapFrom===i} role=${roleOf(i)} roleChanged=${i>=1&&!!setup.roles?.[i]} compact=${compactPitch} onClick=${event=>tap(i,event)} style=${{left:`${x}%`,top:`${y}%`}}/>`)}</div>

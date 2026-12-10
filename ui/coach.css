@@ -541,6 +541,7 @@ button,select {font-size:var(--font-caption);}
 .player-pin .pin-familiarity,.player-pin .pin-fatigue-row {width:100%;}
 .pin-familiarity {color:#c6edff;}
 .pin-familiarity meter {width:34px;min-width:0;height:7px;}
+.pin-familiarity.bare meter {flex:1;width:auto;height:4px;}
 .pin-familiarity meter::-webkit-meter-bar {background:#abc89633;border:0;}
 .pin-familiarity meter::-webkit-meter-optimum-value {background:#78cff1;}
 .pin-familiarity meter::-moz-meter-bar {background:#78cff1;}
@@ -949,3 +950,13 @@ button,select {font-size:var(--font-caption);}
 .combo-count {flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:2px;}
 .combo-count .line-icon {width:14px;height:14px;}
 .combo-tiles .honor-tile[aria-pressed=true] {background:transparent;border-width:2px;box-shadow:0 0 0 2px var(--soft-mint) inset;}
+
+/* B116 選手一覧（状態）: 1行を低くし、名前・学年・位置・星・選考・調子・疲労のゲージだけにする。 */
+.squad-screen .squad-filters > .label-help-link, .squad-screen .squad-filters > a { align-self: center; }
+.squad-screen .squad-table.mode-状態 > button { min-height: 34px; padding: 1px 8px; margin-bottom: 3px; }
+.squad-screen .squad-table.mode-状態 .squad-identity > span { display: flex; align-items: baseline; gap: 8px; }
+.squad-screen .squad-table.mode-状態 .squad-identity small { display: inline; }
+.squad-screen .squad-table.mode-状態 .squad-identity { gap: 8px; }
+.squad-screen .squad-table.mode-状態 .squad-identity b, .squad-screen .squad-table.mode-状態 .squad-identity small { white-space: nowrap; }
+.squad-screen .squad-table.mode-状態 .squad-stars { color: #ffcf33; }
+.squad-screen .squad-table.mode-状態 meter { width: 70px; margin: 0; }

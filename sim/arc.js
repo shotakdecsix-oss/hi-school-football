@@ -6,14 +6,20 @@ import { PURPOSE, randomInt } from './rng.js';
 import { MAX_TRAITS } from '../data/traits.js';
 import { compatibleTrait, isNewTrait, NEGATIVE_TRAITS } from './traits.js';
 
-export const ARC = Object.freeze({
+// enabled はスイッチ（B79-A2）。false の間は続きものが一切起きず、月の発現も従来の値（試験・測定だけが書き換える）。
+export const ARC = {
+  enabled: false,
   episodes: 3,
   replaceShare: .2, // 月ごとの発現の何割をアークに回すか（SHO 決定）。確率への反映は A2
   gap: { hs: [14, 28], success: [4, 8] }, // 次の話までの間隔（高校は日・サクセスは週）
   maxRun: { hs: 2, success: 1 },
   base: 500, perFit: 150, minChance: 200, maxChance: 900, // 3話目の成功率（1000分率）
   successGauge: 30, // サクセスで成功したときのゲージ加算（案）
-});
+  // 高校のつなぎ込み（B79-A2。sim/arcClub.js）。startChance は測定（sim/test/arcBalance.js）で合わせる値。
+  monthlyChance: 16, // オンのときの月の発現（1000分率。従来 20 の 80%。SHO 決定の置き換え 20%）
+  startChance: 12, // 1日に新しい続きものを始める確率（1000分率）。sim/test/arcBalance.js で調整（種 1〜200）
+  expiresAfter: 3, longInjuryDays: 28, wallWindow: 14, doneMax: 12,
+};
 
 const BOLD = 'bold', CAREFUL = 'careful';
 export const ARC_PATHS = [BOLD, CAREFUL];

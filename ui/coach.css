@@ -1037,3 +1037,17 @@ button,select {font-size:var(--font-caption);}
 .role-q[open]>summary span {background:#8fe3b8;color:#16352b;border-color:#8fe3b8;}
 .role-q-body {position:absolute;left:0;top:44px;z-index:5;width:min(280px,70vw);box-sizing:border-box;padding:8px 10px;border:1px solid #aac5a366;border-radius:12px;background:#10261c;color:#e3f0e6;box-shadow:0 6px 18px #0009;font-size:14px;line-height:1.45;font-weight:normal;}
 .role-q-body p {margin:0 0 4px;}
+/* 層3 L3-2: 配置の編集の3段・役割らしく */
+.shape-steps {display:grid;grid-template-columns:1fr 1fr 1fr 34px;gap:2px;margin-bottom:2px;}
+.zone-toolbar .shape-steps button {min-height:36px;height:36px;padding:2px;display:grid;place-items:center;gap:0;font-size:10px;line-height:1;}
+.zone-toolbar .shape-steps button svg {width:14px;height:14px;}
+.zone-row {display:grid;grid-template-columns:1fr 1fr;gap:2px;align-items:center;}
+.zone-row.zone-all {grid-template-columns:1fr 44px;}
+.zone-row .zone-q {justify-self:center;}
+.zone-q .zone-q-body {left:auto;right:0;}
+.zone-toolbar .zone-row button svg {width:12px;height:12px;vertical-align:-2px;margin-right:1px;}
+.zone-note {font-size:10px;color:#ffd38a;line-height:1.3;}
+.role-chips {display:flex;flex-wrap:wrap;gap:2px;}
+.zone-toolbar .role-chips button {width:calc(50% - 1px);display:grid;place-items:center;line-height:1.05;font-size:11px;font-weight:bold;}
+.role-chips button small {font-size:8px;font-weight:normal;}
+.role-step .role-q {justify-self:start;}

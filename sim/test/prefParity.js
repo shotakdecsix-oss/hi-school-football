@@ -45,10 +45,14 @@ function finishYear(s){
 // B101（2026-12-10 SHO 承認の SCHEMA 26）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion・ratingModel 25→26）と、
 // 年度替わり後の syncCoach が足す物語の目標（club.coach.goal = {level:null,targets:[],extras}）だけ。3つの種とも、版を25に・その goal を null に戻すと旧値と一致を確認。
 // 配置と役割 B-4（2026-12-10 SHO 承認の SCHEMA 27）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion・ratingModel 26→27）だけ。3つの種とも、版を26に戻すと旧値と一致を確認。
+// 層3 L3-2（2026-12-11 SHO 承認の SCHEMA 28）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion・ratingModel 27→28）だけ。3つの種とも、版を27に戻すと旧値と一致を確認。
+// B100 段2（2026-12-11 SHO 承認の SCHEMA 29）: 新規開始・年度替わりとも値を更新。差は、新規開始で先発へ 1〜11 を振る背番号（とそれに続く年度の値）・club.aceNos・セーブ版の数字（28→29）。
+// 3つの種とも、開始時の振り直しを外し・aceNos を消し・版を28に戻すと旧値と一致を確認。
+// B79-A2（2026-12-11 SHO 承認の版上げ。SCHEMA 30）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion・ratingModel 29→30）と club.arcs（空）だけ。3つの種とも、版を29に戻し club.arcs を消すと旧値と一致を確認（続きものはスイッチ off）。
 const EXPECTED={
-  7:['5cc4629fa8cef29b01d0d7cc956118196a2b7f230c509d18e6f582f0d138abb3','c22ada74d3c6aba2be5f092266442e25553b098e489494e43ad55701be16108b'],
-  11:['d74194d1d3d10a954c318b94df0f89554f8cb6ae55a35606256140ea987c53d7','a85457bd13e5c38db1de4fdda9cbe68cd25f23da3fbbcb669d2ea53d8bba6f03'],
-  100001:['d5c410606666afffbc5b2952532c1105407485732d27cbaaa4834e1b400f6b5b','3ce70d2a78ed2116d57490f20dc0f4de7da8f835601cdb8b0d2b615e3c710858']
+  7:['e4a9001f70703bf2f3d20174650e9bbd41679251eeb85a6fa661881da95f5c08','1a610665c8925f08954687c8a2ec5834f3529a9b2dadc316e6c1f39d2aa5dd33'],
+  11:['ced8b64955394caa95fd42497c33215a9ea8a7da43ec50323c82c10b08c96e1c','06d706938e3fad1977dba93bf4d6c0ede297c519e7e7f8af57841a7100e850bd'],
+  100001:['5f96c218e597d04e2ef7ca75ef8f749464ed28e9b3b730d3ad063eb15fb365bc','e4560a1c36e18df3c7eaef19c471e0bf4a7bad5779e521099bf7d6addcb89c7f']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){
@@ -73,7 +77,7 @@ for(const pref of ['shiga','nara','nowhere'])assert.equal(validStart({...start,p
 await assert.rejects(loadPref('shiga'));
 assert.equal(await prepareStart(start),prefData('kanagawa'));
 // 保存→読み込み→県の読み込み→1日進む。自校の area:'kanagawa' は県として読む（書き換えない）
-assert.equal(SCHEMA_VERSION,27);
+assert.equal(SCHEMA_VERSION,30);
 {
   const s0=newSeasonState(7,start),text=serialize(s0),s=deserialize(text);
   assert.equal(serialize(s),text);

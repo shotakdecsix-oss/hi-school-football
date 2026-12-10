@@ -960,3 +960,10 @@ button,select {font-size:var(--font-caption);}
 .squad-screen .squad-table.mode-状態 .squad-identity b, .squad-screen .squad-table.mode-状態 .squad-identity small { white-space: nowrap; }
 .squad-screen .squad-table.mode-状態 .squad-stars { color: #ffcf33; }
 .squad-screen .squad-table.mode-状態 meter { width: 70px; margin: 0; }
+
+/* 戦術の下書き: 未保存の印（ナビの「戦術」と「設定を保存」） */
+.unsaved-mark { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: #ff9f43; color: #1a1205; vertical-align: -3px; }
+.unsaved-mark .line-icon { width: 12px; height: 12px; }
+.nav button { position: relative; }
+.nav button .unsaved-mark { position: absolute; top: 2px; right: 4px; }
+.tactics-draft-ask .actions { flex-wrap: wrap; }

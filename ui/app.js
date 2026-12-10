@@ -9,12 +9,12 @@ import {nextOfficial,shortComp,schoolDisplayName} from '../sim/coach.js';
 import {DEPLOY_TIME} from './deployInfo.js';
 import {todayBreakthrough,acknowledgeBreakthrough} from '../sim/growthTracking.js';
 import {BreakthroughPopup} from './breakthroughPopup.js';
-import {BirthdayPopup} from './birthdayPopup.js';
 import {CampOpenPopup} from './campPopup.js';
 import {CompEndPopup} from './compEndPopup.js';
 import {TalkPopup} from './talk.js';
 import {respondToTalk,joinPeek} from '../sim/clubTalk.js';
 import {resultView,introLine,talkNoticeOpen} from '../sim/talkView.js';
+import {isPopupTalk} from '../sim/interrupts.js';
 import {Dashboard} from './dashboard.js';
 import {TacticsScreen,UnsavedMark} from './tactics.js';
 import {TrainingAnimation} from './trainingPicture.js';
@@ -397,12 +397,13 @@ function App() {
   const pending=game?pendingReports(game)[0]:null, ended=game?seasonEnded(game):false;
   // 合宿の報告を開いている間は、飛躍の通知を重ねない（閉じたあとに出る）。
   const breakthrough=!animation&&!match&&pending?.kind!=='camp'&&todayBreakthrough(game);
-  const birthday=!breakthrough&&!pending&&!animation&&!match&&game?.inbox.find(e=>e.kind==='birthday'&&e.day===day&&!e.done);
+  // B115（SHO 決定 C）: 誕生日はポップアップにせず、ホームの「今日の一人」と「今日やること」に出す。
+  const birthday=null;
   const campOpen=!breakthrough&&!birthday&&!pending&&!animation&&!match&&game?.inbox.find(e=>e.kind==='campOpen'&&e.day===day&&!e.done);
   const compEnd=!breakthrough&&!birthday&&!campOpen&&!pending&&!animation&&!match&&game?.inbox.find(e=>e.kind==='compEnd'&&e.day===day&&!e.done);
-  // 会話の通知は他の通知より後（誕生日などを優先）。「あとで」は画面内だけで覚え、ホームの「部員の様子」から開き直せる。
+  // 会話の通知は他の通知より後。自動で出すのは大事な話（ポジション争い・大一番の前。sim/interrupts.js）だけ。ほかはホームの「今日の一人」から開く。
   const talkNotice=game&&!animation&&!match&&!pending&&!breakthrough&&!birthday&&!campOpen&&!compEnd?(talkResult?game.inbox.find(e=>e.id===talkResult.id)
-    :game.inbox.find(e=>e.kind==='talk'&&talkNoticeOpen(game,e)&&(e.id===talkOpen||e.day===day&&!laterTalk.includes(e.id))&&introLine(game,e))):null;
+    :game.inbox.find(e=>e.kind==='talk'&&talkNoticeOpen(game,e)&&(e.id===talkOpen||e.day===day&&isPopupTalk(e)&&!laterTalk.includes(e.id))&&introLine(game,e))):null;
   async function answerTalk(choice){
     const notice=talkNotice;let effect={};
     if(!notice||talkResult)return;
@@ -415,12 +416,12 @@ function App() {
   async function joinPeekNow(peek){
     if(await changeTraining(s=>joinPeek(s,peek.cand).state))setPeekSeen(v=>[...v,peek.key]);
   }
-  const talkHome={busy,seen:peekSeen,onJoin:joinPeekNow,onSeen:key=>setPeekSeen(v=>[...v,key]),onOpen:id=>{setError('');setTalkOpen(id);}};
+  const talkHome={busy,seen:peekSeen,onJoin:joinPeekNow,onSeen:key=>setPeekSeen(v=>[...v,key]),onOpen:id=>{setError('');setTalkOpen(id);},onBirthday:celebrate};
   async function dismissCampOpen(plan){
     if(await changeTraining(s=>acknowledgeReport(s,campOpen.id))&&plan)setPage('行動');
   }
-  async function dismissBirthday(id){
-    if(await changeTraining(s=>acknowledgeReport(s,birthday.id))&&id)openPlayerAction(id);
+  async function celebrate(noticeId,id){
+    if(await changeTraining(s=>acknowledgeReport(s,noticeId))&&id)openPlayerAction(id);
   }
   const status=error||message?html`<p role="status" class=${error?'error':'notice'}>${error||message}</p>`:null;
   const titleActions=game?null:!TRIAL?html`<${ModeActions} label="高校監督" busy=${busy} canContinue=${canContinue.hs} onNew=${()=>saves('new')} onContinue=${continueGame} onLoad=${()=>saves()} status=${status}/>`:html`<div class="title-actions" role="group" aria-label="ゲーム開始">
@@ -455,7 +456,6 @@ function App() {
     ${breakthrough?html`<${BreakthroughPopup} key=${breakthrough.id} state=${game} report=${breakthrough} busy=${busy} error=${error} onClose=${()=>changeTraining(s=>acknowledgeBreakthrough(s,breakthrough.id))}/>`:null}
     ${campOpen?html`<${CampOpenPopup} key=${campOpen.id} report=${campOpen} busy=${busy} onClose=${()=>dismissCampOpen(false)} onPlan=${()=>dismissCampOpen(true)}/>`:null}
     ${compEnd?html`<${CompEndPopup} key=${compEnd.id} state=${game} report=${compEnd} busy=${busy} onClose=${()=>changeTraining(s=>acknowledgeReport(s,compEnd.id))}/>`:null}
-    ${birthday?html`<${BirthdayPopup} key=${birthday.id} state=${game} report=${birthday} busy=${busy} onClose=${()=>dismissBirthday()} onAct=${dismissBirthday}/>`:null}
     ${talkNotice?html`<${TalkPopup} key=${talkNotice.id} state=${game} notice=${talkNotice} result=${talkResult} busy=${busy} error=${error} onChoose=${answerTalk} onLater=${laterTalkNow} onClose=${closeTalkResult}/>`:null}
     ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} restCount=${animation.restCount} nextOfficial=${nextOfficialLabel} state=${game} feel=${animation.feel} onDismiss=${animation.dismiss}/>`:null}
     ${summaryId&&game?.matches[summaryId]?.res?html`<${MatchSummary} state=${game} record=${game.matches[summaryId]} colors=${game.matches[summaryId].own?replayColors(game,game.matches[summaryId]):null} onClose=${()=>setSummaryId(null)}/>`:null}

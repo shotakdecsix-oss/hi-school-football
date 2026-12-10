@@ -346,7 +346,7 @@ function addPositionExperience(state,player,pos,ticks) {
 export function recordTrainingMatch(state,result,matchId=result.input.seed) {
   const t=state.club.training;
   if(!t.week) return;
-  const positions=slotPositions(result.input.teams[0].formation);
+  const positions=slotPositions(result.input.teams[0].formation,result.input.teams[0].shape);
   const appearances=matchPlayerStats(result.input,result.events,
     (id,slot,ticks)=>addPositionExperience(state,state.persons[id],positions[slot],ticks));
   for(const [id,stats] of appearances) {

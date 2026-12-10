@@ -18,10 +18,10 @@ const diffClass = (a, b) => (b - a >= .5 ? 'swap-up' : a - b >= .5 ? 'swap-down'
 
 // 入れ替え後の姿: 選手 row（いま持ち場 from）が、持ち場 to（役割 role）に立つとき。適性と、新しい持ち場で大事な能力の前後
 export function swapOutlook(input, row, from, to, roles) {
-  const form = input.teams[0].formation, positions = slotPositions(form), p = row.player;
+  const form = input.teams[0].formation, sh = input.teams[0].shape, positions = slotPositions(form, sh), p = row.player;
   const keys = (ROLE_IMPORTANT[roles[to]] || roleAbilityKeys(positions[to])).slice(0, 4);
   const now = abilityAtRole(p, form, from, roles[from]), next = abilityAtRole(p, form, to, roles[to]);
-  return { aptNow: aptitudeAtRole(p.pos, form, from, roles[from]), aptNext: aptitudeAtRole(p.pos, form, to, roles[to]),
+  return { aptNow: aptitudeAtRole(p.pos, form, from, roles[from], sh), aptNext: aptitudeAtRole(p.pos, form, to, roles[to], sh),
     keys: keys.map(k => ({ key: k, now: now[AB[k]], next: next[AB[k]] })) };
 }
 
@@ -60,7 +60,7 @@ export function Reservations({ data, input, persons, onCancel, enabled }) {
 
 export function SwapPanel({ data, view, persons, ratings, canIntervene, onReserve, onCancel, onDone, onBack, error }) {
   const [pick, setPick] = useState([]), [deciding, setDeciding] = useState(false);
-  const input = view.input, form = input.teams[0].formation, positions = slotPositions(form), roles = currentRoles(input, 0, view.frame.t);
+  const input = view.input, form = input.teams[0].formation, positions = slotPositions(form, input.teams[0].shape), roles = currentRoles(input, 0, view.frame.t);
   const [a, b] = pick, A = data.current[a], B = data.current[b];
   const blocked = row => row.slot === 0 ? 'GK' : row.card === 2 ? '退場' : row.out ? `${INJURY_LABEL[row.injury]}・離脱` : row.pending ? '交代予約中' : row.swapPending ? '入れ替え予約中' : '';
   const choose = slot => setPick(pick.includes(slot) ? pick.filter(s => s !== slot) : pick.length >= 2 ? [pick[0], slot] : [...pick, slot]);

@@ -437,7 +437,7 @@ export function previewOpponent(state,fixture) {
 export function previewLineups(state,fixture,setup=baseSetup(state,eligibleFor(state,fixture))) {
   if(!hasStartingEleven(setup.selection))return null;
   const opp = opponentId(state, fixture);
-  const positions=slotPositions(setup.formation),otherPositions=slotPositions(schoolTactics(state,opp).formation);
+  const positions=slotPositions(setup.formation,setup.shape),otherPositions=slotPositions(schoolTactics(state,opp).formation);
   return {
     positions,otherPositions,
     own:positions.map((pos,i)=>engineAbilities(state.persons[setup.selection[i]],pos,fmgrBoostOf(state))),

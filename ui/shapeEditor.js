@@ -5,17 +5,19 @@ import {Portrait} from './portrait.js';
 import {LineIcon} from './lineIcon.js';
 
 // 自由なフォーメーション 段2: 配置の編集（ゾーン配置 ZoneEditor と同じ作り。押し間違い対策 No.2）。
-// 選手は右の「選手」欄で選ぶ。場所は図の升（10レーン×12行）をタップ。図の選手マーカーは押せない。GK は固定。
-export const SHAPE_LANES = 10, SHAPE_ROWS = 12;
-const L = 105, W = 68, LAT = 34 * .9, Y0 = W / 2 - LAT, CW = L / SHAPE_ROWS, CH = 2 * LAT / SHAPE_LANES; // 横 ±1 = ±30.6m（data/shape.js の meters と同じ）。レーンは横 ±1 を10等分（幅6.1m）
-const r3 = v => Math.round(v * 1000) / 1000;
-// 升の中心の配置。奥行は全長、横は ±1 を10等分（中心は ±0.1〜±0.9）。最前と最後尾の行は置けない（奥行の範囲外）
+// 選手は右の「選手」欄で選ぶ。場所は図の升（9レーン×12行。段2-b）をタップ。図の選手マーカーは押せない。GK は固定。
+export const SHAPE_LANES = 9, SHAPE_ROWS = 12, LANE_STEP = 1.8 / (SHAPE_LANES - 1); // 横の中心は -0.9〜+0.9 を8等分（真ん中のレーン＝横0。左右対称）
+const L = 105, W = 68, LAT = 34 * .9, CW = L / SHAPE_ROWS, CH = LANE_STEP * LAT, Y0 = W / 2 - (.9 + LANE_STEP / 2) * LAT; // 横 ±1 = ±30.6m（data/shape.js の meters と同じ）。レーンの幅は横 0.225（約6.9m）
+const r3 = v => Math.round(v * 1000) / 1000 || 0; // -0 を 0 に
+// 升の中心の配置。奥行は全長を12等分、横の中心は -0.9・-0.675・-0.45・-0.225・0・…・0.9。最前と最後尾の行は置けない（奥行の範囲外）
 export function cellPoint(r, l) {
-  const d = (r + .5) / SHAPE_ROWS, lat = -.9 + .2 * l;
+  const d = (r + .5) / SHAPE_ROWS, lat = -.9 + LANE_STEP * l;
+  if (l < 0 || l >= SHAPE_LANES || r < 0) return null;
   if (d < SH_D0 || r === SHAPE_ROWS - 1) return null;
   return [r3(Math.min(d, SH_D1)), r3(lat)];
 }
-const cellOf = ([d, lat]) => [Math.min(SHAPE_ROWS - 1, Math.max(0, Math.floor(d * SHAPE_ROWS))), Math.min(SHAPE_LANES - 1, Math.max(0, Math.round((lat + .9) / .2)))];
+// いまの場所の升（連続値なので、10レーンで保存した配置や陣形の元の位置も、最も近い升に出す）
+export const cellOf = ([d, lat]) => [Math.min(SHAPE_ROWS - 1, Math.max(0, Math.floor(d * SHAPE_ROWS))), Math.min(SHAPE_LANES - 1, Math.max(0, Math.round((lat + .9) / LANE_STEP)))];
 const toXY = ([d, lat]) => [d * L, W / 2 + lat * LAT];
 // 置けなかった理由（短く）
 export function shapeError(e) {

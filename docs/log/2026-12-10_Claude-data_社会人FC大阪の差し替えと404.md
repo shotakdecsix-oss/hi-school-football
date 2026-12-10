@@ -1,6 +1,6 @@
 # 作業メモ: 2026-12-10 Claude-data 社会人 FC大阪の差し替えと game.html の 404
 
-- 状態: 作業中
+- 状態: 完了（PR #462）
 - 担当範囲: data/destinations.js（社会人の一覧）・sim/test/clubRoster.js・game/success/pro/index.html の icon・game-sw.js（refreshPwa）。engine/・保存形式・色は触らない
 - ブランチ: ai/claude-community-fc-osaka
 - 競合確認: 開いている PR は #453（UI・無関係）だけ。名簿のデータを触る「着手」行なし。#456 は main にある

@@ -6,6 +6,7 @@ import {prefCode} from './prefs.js';
 import { AB, NAB } from '../engine/abil.js';
 import { randomInt, PURPOSE as P } from './rng.js';
 import { dayFromDate } from './clock.js';
+import { bumpMorale, MOOD_ACE_ON, MOOD_ACE_OFF } from './playerMood.js';
 import {initialTraits,ensureTraitProgress,recordTraitAdmission} from './traits.js';
 
 export const POSITIONS = ['GK', 'CB', 'LB', 'RB', 'DM', 'CM', 'AM', 'LW', 'RW', 'FW'];
@@ -68,6 +69,26 @@ export function fillMissingShirtNumbers(state) {
   return state;
 }
 export const MAX_EDITABLE_SHIRT_NUMBER = 99;
+// B100 段2: 学校の特別な番号（club.aceNos。最大3つ・1〜99・重複なし。初期値 [10]。SHO 2026-12-11）。
+export const ACE_MAX = 3, ACE_DEFAULT = [10];
+export const aceNumbers = state => state.club?.aceNos ?? ACE_DEFAULT;
+export const isAceNumber = (state, no) => aceNumbers(state).includes(no);
+export const validAceNumbers = a => Array.isArray(a) && a.length <= ACE_MAX && new Set(a).size === a.length && a.every(n => Number.isInteger(n) && n >= 1 && n <= MAX_EDITABLE_SHIRT_NUMBER);
+// 特別な番号の設定・解除（やる気は変えない＝番号を持っている選手に効果は無い。未決のため作業メモ）
+export function toggleAceNumber(state, no) {
+  const cur = aceNumbers(state), list = cur.includes(no) ? cur.filter(n => n !== no) : [...cur, no].sort((a, b) => a - b);
+  if (!validAceNumbers(list)) throw new Error(cur.length >= ACE_MAX && !cur.includes(no) ? `特別な番号は${ACE_MAX}つまでです` : '番号は1〜99です');
+  const next = structuredClone(state);
+  next.club.aceNos = list;
+  return next;
+}
+// 番号の変更に伴う、特別な番号のやる気の増減（渡された +5・外れた −5。特別な番号どうしの移動は変えない）。next の現役だけ。
+function aceMoodOnChange(state, next, ids) {
+  for (const id of ids) {
+    const was = isAceNumber(state, state.persons[id].play.no), now = isAceNumber(state, next.persons[id].play.no);
+    if (was !== now && isActivePlayer(next.persons[id])) bumpMorale(next.persons[id], now ? MOOD_ACE_ON : MOOD_ACE_OFF);
+  }
+}
 export function shirtNumberHolder(state, no, except) {
   return ownPlayers(state).find(p => p.id !== except && p.play.no === no);
 }
@@ -81,11 +102,28 @@ export function changeShirtNumber(state, id, no, swapId = null) {
   const next = structuredClone(state);
   next.persons[id].play.no = no;
   if (holder) next.persons[holder.id].play.no = p.play.no;
+  aceMoodOnChange(state, next, holder ? [id, holder.id] : [id]);
   return next;
 }
 
+// B100 段2: その番号を背負った歴代の選手（年度の記録から。古い年度から順）。
+// archive.seasons[].squad の [ID, 番号, 位置, 学年] と captain を使う。squad に無い年度は archive.numbers[年度] から（学年は null）。
+export function numberHistory(state, no) {
+  const out = [], seen = new Set();
+  for (const a of [...(state.archive?.seasons || [])].sort((x, y) => x.year - y.year)) {
+    const row = (a.squad || []).find(r => r[1] === no);
+    if (row) { out.push({ year: a.year, id: row[0], grade: row[3] ?? null, pos: row[2] ?? null, captain: a.captain === row[0] }); seen.add(a.year); }
+  }
+  for (const [year, row] of Object.entries(state.archive?.numbers || {})) {
+    const id = row?.[no];
+    if (id && !seen.has(+year)) out.push({ year: +year, id, grade: null, pos: null, captain: (state.archive.seasons || []).some(a => a.year === +year && a.captain === id) });
+  }
+  return out.sort((a, b) => a.year - b.year);
+}
+
 // B100 段1: 背番号の一括変更。changes = {人物ID: 番号}。現役の自校部員だけ・1〜99・変更後に自校の名簿で重複なし。不正は例外（状態は変えない）。
-export function assignShirtNumbers(state, changes) {
+// mood: false で特別な番号のやる気の増減をしない（新しいゲームの開始時の割り当て）。
+export function assignShirtNumbers(state, changes, { mood = true } = {}) {
   const roster = ownPlayers(state), byId = new Map(roster.map(p => [p.id, p]));
   const entries = Object.entries(changes || {});
   for (const [id, no] of entries) {
@@ -98,6 +136,7 @@ export function assignShirtNumbers(state, changes) {
   if (!entries.some(([id, no]) => byId.get(id).play.no !== no)) return state;
   const next = structuredClone(state);
   for (const [id, no] of entries) next.persons[id].play.no = no;
+  if (mood) aceMoodOnChange(state, next, entries.map(([id]) => id));
   return next;
 }
 // B100 段1:「先発の順に 1〜11」の案。starters は先発11人のID（画面が baseSetup から渡す）。

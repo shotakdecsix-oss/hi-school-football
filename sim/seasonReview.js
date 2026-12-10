@@ -1,6 +1,7 @@
 import { calendar, dayFromDate } from './clock.js';
 import { seasonCompetitions, isOwnMatch } from './competitions.js';
-import {isNewTrait,reviewTraitMonth} from './traits.js';
+import {isNewTrait,reviewTraitMonth,NEW_TRAIT_MONTHLY_CHANCE,TRAIT_MONTHLY_CHANCE} from './traits.js';
+import {ARC} from './arc.js';
 import {campChanges} from './campReport.js';
 
 export const SEASON_END = dayFromDate(2027,3,31);
@@ -39,7 +40,7 @@ export function processReports(state,beforeDay) {
   if(before.month!==after.month) {
     const from=dayFromDate(before.year,before.month,1), to=state.clock.day;
     let id; do{id=`e${(state.meta.nextId.e++).toString(36)}`;}while(state.inbox.some(e=>e.id===id));
-    const traits=reviewTraitMonth(state,from,to);
+    const traits=reviewTraitMonth(state,from,to,NEW_TRAIT_MONTHLY_CHANCE,ARC.enabled?ARC.monthlyChance:TRAIT_MONTHLY_CHANCE);
     state.inbox.push({id,day:to,kind:'monthly',params:{...periodSummary(state,from,to),...(traits.length?{traits}:{})},need:true,done:false});
   }
   for(const e of state.inbox) if(e.kind==='growth'&&e.day===state.clock.day) {

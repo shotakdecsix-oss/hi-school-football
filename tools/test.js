@@ -12,7 +12,7 @@ import { enableCues, drainCues, CUE, RESC, INSTRC } from '../engine/cue.js';
 import { frameLite, createMatch, stepMatch, run, snapshot, restore, snapshotToJSON, digestMatch, winner, staminaOf, frame, setTactics, setInstr, setZones, setSwap, setInjurySub, injurySubCheck, setChoiceStops, setChoice, choiceHold, choiceEval, setOrder } from '../engine/match.js';
 import { activeOrder, REQ_B } from '../engine/order.js';
 import { enableStats, getStats, snapshotStats, restoreStats } from '../engine/stats.js';
-import { enableExtreme, snapshotExtreme, restoreExtreme, teamTier, XT_WINDOW, XT_BASE, XT_TIERS } from '../engine/extreme.js';
+import { enableExtreme, snapshotExtreme, restoreExtreme, teamTier, tierOf, lineupLevel, playerLevel, XT_WINDOW, XT_BASE, XT_TIERS } from '../engine/extreme.js';
 import { createScout, XT_LEAD } from '../engine/extremeScout.js';
 import { COMBOS } from '../data/combos.js';
 import { predictBall, touches, takerReady } from '../engine/brain.js';
@@ -3228,8 +3228,8 @@ await test('stats: 統計の保存→復元（試合の保存と一緒に）が�
 
 // ── 連携の認定（engine/extreme.js）。試合の結果は変えない ──
 const XT_IDS = [...new Set(COMBOS.flatMap((c) => [c.a, c.b]))];
-const xtInput = (seed, { fam = 0.98, link = 0.9, traits = true, changes = [] } = {}) => {
-  const inp = sampleInput(seed, { ...OPT, abilHome: 11, abilAway: 10, rules: { half: 20, et: 0, pk: false, ko: false, subs: 5, subTimes: 3 }, changes });
+const xtInput = (seed, { fam = 0.98, link = 0.9, traits = true, changes = [], abil = 11 } = {}) => {
+  const inp = sampleInput(seed, { ...OPT, abilHome: abil, abilAway: 10, rules: { half: 20, et: 0, pk: false, ko: false, subs: 5, subTimes: 3 }, changes });
   for (const T of inp.teams) {
     const all = [...T.players, ...(T.bench || [])];
     for (const p of all) p.fam = fam;
@@ -3266,17 +3266,49 @@ await test('xt: 認定は試合の結果を変えない・同じ入力で同じ�
   return `${XT_SEEDS.length}試合: 認定 ${total}・条件なし ${loose}`;
 });
 
-await test('xt: 条件の段階 — 戦術理解・連携が低く組も無ければ認定なし・高ければ T・低くても組があれば C・退場で11人を欠くと T なし', () => {
+await test('xt: 条件の段階 — 連携が低く組も無ければ認定なし・高ければ T・低くても組があれば C・退場で11人を欠くと T なし', () => {
   const count = (o) => { const kinds = { T: 0, C: 0, TC: 0 }; let tiers = new Set(); for (const s of XT_SEEDS) for (const e of xtRun(xtInput(s, o), XT_LOOSE).xt.events) { kinds[e.kind]++; tiers.add(e.tier); } return { kinds, tiers }; };
   const none = count({ fam: 0.5, link: 0, traits: false }); assert.deepEqual(none.kinds, { T: 0, C: 0, TC: 0 });
   const t = count({ traits: false }); assert.ok(t.kinds.T > 0 && t.kinds.C === 0 && t.kinds.TC === 0 && t.tiers.has(3), 'T だけ');
   const c = count({ fam: 0.5, link: 0 }); assert.ok(c.kinds.C > 0 && c.kinds.T === 0 && c.kinds.TC === 0, 'C だけ');
   const tc = count({}); assert.ok(tc.kinds.TC > 0 && tc.kinds.C === 0, 'T と C');
-  for (const [fam, link, tier] of [[0.87, 0.9, 0], [0.88, 0.65, 1], [0.93, 0.75, 2], [0.97, 0.85, 3], [1, 0.64, 0]]) {
+  for (const [fam, link, tier] of [[0.5, 0.9, 3], [0.88, 0.65, 1], [0.93, 0.75, 2], [0.97, 0.85, 3], [1, 0.64, 0]]) { // E1: 戦術理解は効かない（能力 11 は全段階に届く）
     const m = createMatch(xtInput(1, { fam, link })); assert.equal(teamTier(m, 0), tier, `段階 ${fam}/${link}`);
     m.N[I.CARD + 5] = 2; assert.equal(teamTier(m, 0), 0, '10人');
   }
-  assert.ok(XT_TIERS.every((x, n) => n === 0 || (x.beaten <= XT_TIERS[n - 1].beaten && x.xg <= XT_TIERS[n - 1].xg && x.fam > XT_TIERS[n - 1].fam)) && XT_TIERS[0].beaten === XT_BASE.beaten, '段階が上がるほどゆるい');
+  assert.ok(XT_TIERS.every((x, n) => n === 0 || (x.beaten <= XT_TIERS[n - 1].beaten && x.xg <= XT_TIERS[n - 1].xg && x.link > XT_TIERS[n - 1].link && x.abil >= XT_TIERS[n - 1].abil)) && XT_TIERS[0].beaten === XT_BASE.beaten, '段階が上がるほどゆるい');
+});
+
+await test('xt: T の段階は「連携 × 能力の水準」（E1）— 境目・能力だけ足りない・入力の能力（入れ替えの差し替え込み）で判定・試合の結果は同じ', () => {
+  for (const [n, t] of XT_TIERS.entries()) {
+    assert.equal(tierOf(t.link, t.abil), n + 1, `段階${n + 1}ちょうど`);
+    assert.equal(tierOf(t.link - 0.01, t.abil), n, `段階${n + 1}の連携が足りない`);
+    assert.equal(tierOf(t.link, t.abil - 0.01), n, `段階${n + 1}の能力が足りない`);
+  }
+  assert.equal(tierOf(1, 0), 0, '能力が低いと連携が満点でも T なし'); assert.equal(tierOf(0, 99), 0, '連携が無いと能力が高くても T なし');
+  // 能力の水準: 標準の選手・標準の GK = 10 前後（sampleInput の 10）、一律の差で単調に上がる
+  const lv = (a) => lineupLevel(sampleInput(1, { ...OPT, abilHome: a, abilAway: 10 }).teams[0].players.map((p) => p.ab));
+  assert.ok(Math.abs(lv(10) - 10) < 0.1 && lv(8) < lv(9) && lv(9) < lv(10) && lv(10) < lv(12), `水準 ${lv(8).toFixed(2)} ${lv(10).toFixed(2)} ${lv(12).toFixed(2)}`);
+  assert.equal(playerLevel(effVec(10), false), 10); assert.equal(playerLevel(effVec([...Array(27).fill(10), 14, 14, 13, 13, 12]), true), 10, 'GK は GK 専用5項目（基準を引く）');
+  for (const [abil, link] of [[12, 0.9], [10, 0.9], [8, 0.9], [12, 0.7], [6, 0.9]]) {
+    const m = createMatch(xtInput(1, { abil, link })), want = tierOf(link, lv(abil));
+    assert.equal(teamTier(m, 0), want, `試合の判定 = tierOf 能力${abil} 連携${link}`);
+  }
+  assert.equal(teamTier(createMatch(xtInput(1, { abil: 6, link: 0.9 })), 0), 0, '弱いチームは T なし');
+  // 試合中の入れ替えの能力の差し替え（abx）も入力の能力として数える
+  const m = createMatch(xtInput(1, { abil: 12, link: 0.9 })), before = teamTier(m, 0);
+  for (let s = 0; s < 11; s++) m.abx[s] = 1; assert.equal(teamTier(m, 0), 0, '差し替えた能力で判定');
+  for (let s = 0; s < 11; s++) m.abx[s] = null; assert.equal(teamTier(m, 0), before);
+  // 既定オフは従来と同じ・認定ありでも結果は同じ・保存と復元で同じ認定
+  for (const abil of [12, 8]) {
+    const inp = xtInput(2, { abil }), off = createMatch(inp); run(off);
+    const a = xtRun(inp, XT_LOOSE); assert.equal(off.xt ?? null, null, '既定オフ'); assert.equal(digestMatch(a), digestMatch(off), '結果は同じ');
+    const b = enableExtreme(createMatch(inp), XT_LOOSE); run(b, 20000);
+    const sm = JSON.parse(JSON.stringify(snapshotToJSON(snapshot(b)))), sx = JSON.parse(JSON.stringify(snapshotExtreme(b)));
+    const c = enableExtreme(createMatch(inp), XT_LOOSE); restore(c, sm); restoreExtreme(c, sx); run(c); run(b);
+    assert.deepEqual(c.xt.events, b.xt.events, '保存と復元で同じ'); assert.deepEqual(b.xt.events, a.xt.events);
+  }
+  assert.ok(xtRun(xtInput(2, { abil: 6, traits: false }), XT_LOOSE).xt.events.filter((e) => e.k === 0).length === 0, '弱いチームで組もなければ認定なし');
 });
 
 await test('xt: 回数の上限は段階ごと（段階3は5・他は3）・unlockT で T を止めたチームは C だけ（結果は同じ・先読みも同じ指定）', () => {

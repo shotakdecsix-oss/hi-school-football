@@ -31,9 +31,9 @@ import {ROLE_NAME,ROLE_CLS} from '../data/roles.js';
 import {LineIcon} from './lineIcon.js';
 import {ExtremeOutlook,ComboLines} from './extremeOutlook.js';
 import {lineupOutlook} from '../sim/extremeOutlook.js';
-import {ShapeEditor} from './shapeEditor.js';
+import {ShapeEditor,RoleStep} from './shapeEditor.js';
 import {shapeZones,shapeName} from '../data/shape.js';
-import {shapeNearest,stdRoleAt,roleChoicesAt} from '../sim/friendly.js';
+import {shapeNearest,stdRoleAt,roleChoicesAt,roleLikeZones,autoShapeZones} from '../sim/friendly.js';
 
 const TACTIC_TAB_ICONS={
   スタメン:'team',スタイル:'target',ポジショニング:'instr',
@@ -76,6 +76,14 @@ function shapeLinks(shape,formation,ids,link,selected){
   const slots=shapeNearest(shape).slots,inv=[];slots.forEach((q,s)=>{inv[q]=s;});
   const idsF=[];slots.forEach((q,s)=>{idsF[q]=ids[s];});
   return lineupLinks(formation,idsF,link,selected===null||selected===undefined||selected>10?selected:slots[selected]).map(x=>({...x,a:inv[x.a],b:inv[x.b]}));
+}
+// 層3 L3-2: 配置の編集の3段（配置 → 役割 → 局面）。同じ図の場所で切り替える
+const SHAPE_STEPS=[['配置','team'],['役割','player'],['局面','instr']];
+function ShapeSteps({state,setup,onChange,busy,onClose}){
+  const [step,setStep]=useState('配置');
+  const head=html`<div class="shape-steps" role="group" aria-label="配置の編集の段">${SHAPE_STEPS.map(([s,icon],i)=>html`<button aria-pressed=${step===s} onClick=${()=>setStep(s)} aria-label=${`${i+1} ${s}`}><${LineIcon} name=${icon}/>${s}</button>`)}<button onClick=${onClose} aria-label="編集を終える" title="編集を終える"><${LineIcon} name="check"/></button></div>`;
+  const p={state,setup,onChange,busy,head};
+  return step==='配置'?html`<${ShapeEditor} ...${p}/>`:step==='役割'?html`<${RoleStep} ...${p}/>`:html`<${ZoneEditor} ...${p}/>`;
 }
 export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchDay=false,compactPitch=false}) {
   const [shapeEdit,setShapeEdit]=useState(false),[undoSel,setUndoSel]=useState(null),[slot,setSlot]=useState(null),[bench,setBench]=useState(false),[swapMode,setSwapMode]=useState(false),[swapFrom,setSwapFrom]=useState(null),[swapNote,setSwapNote]=useState('');
@@ -145,7 +153,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   const pitchTools=html`<div class="lineup-pitch-tools"><${LinkLegend}/>
     ${compactPitch?pitchSummary:editingStarter?html`<button type="button" onClick=${()=>picker.current?.scrollIntoView({block:'start'})}>候補へ ↓</button>`:null}</div>`;
   // 配置の編集は図を広く使う（スタメンの道具は閉じるまで隠す）
-  if(shapeEdit)return html`<section class=${compactPitch?'lineup-workspace compact-lineup shape-mode':'lineup-workspace shape-mode'}><${ShapeEditor} state=${state} setup=${setup} onChange=${onChange} busy=${busy} onClose=${()=>setShapeEdit(false)}/></section>`;
+  if(shapeEdit)return html`<section class=${compactPitch?'lineup-workspace compact-lineup shape-mode':'lineup-workspace shape-mode'}><${ShapeSteps} state=${state} setup=${setup} onChange=${onChange} busy=${busy} onClose=${()=>setShapeEdit(false)}/></section>`;
   return html`<section class=${compactPitch?'lineup-workspace compact-lineup':'lineup-workspace'}>
     <div class="lineup-toolbar">
       <label><select aria-label="フォメ" value=${formation} disabled=${busy} onChange=${e=>onChange({...setup,formation:e.currentTarget.value,shape:undefined,zones:undefined,zones10:undefined,roles:undefined})}>${Object.keys(FORMATIONS).map(f=>html`<option>${f}</option>`)}</select></label>
@@ -200,8 +208,9 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
     </div>`:null}
   </section>`;
 }
-export function ZoneEditor({state,setup,onChange,busy,excludedSlot=0,readOnly=false}) {
-  const [mode,setMode]=useState('att'),[phase,setPhase]=useState(1),[slot,setSlot]=useState(excludedSlot===1?1:0),[edit,setEdit]=useState(false);
+export function ZoneEditor({state,setup,onChange,busy,excludedSlot=0,readOnly=false,head=null}) {
+  const [mode,setMode]=useState('att'),[phase,setPhase]=useState(1),[slot,setSlot]=useState(excludedSlot===1?1:0),[edit,setEdit]=useState(false),[note,setNote]=useState('');
+  const free=setup.shape!==undefined&&!excludedSlot&&!readOnly; // 層3 L3-2: 配置のチームも編集できる。役割らしく・位置から自動（退場時の表は対象外）
   // 自由な配置（shape）の標準の表は位置から作った表（shapeZones）
   const std=setup.shape!==undefined?shapeZones(setup.shape):ZONES[setup.formation];
   const zones=setup.zones||std,rows=zones[mode][phase],counts=zoneCoverage(rows.filter((_,i)=>i!==excludedSlot-1)),mine=region(rows[slot]);
@@ -210,8 +219,13 @@ export function ZoneEditor({state,setup,onChange,busy,excludedSlot=0,readOnly=fa
   const label=(p,i)=>p?`${p.play.no} ${p.name.join(' ')}`:`${positions[i+1]} 空き枠`;
   const optLabel=(p,i)=>p?`${label(p,i)}（${positions[i+1]}${p.grade?`・${p.grade}年`:''}）`:label(p,i);
   const legends=[counts.filter(n=>n===0).length,counts.filter(n=>n===1).length,counts.filter(n=>n>1).length];
-  function cell(code){if(!edit||busy)return;const z=structuredClone(zones);z[mode][phase][slot]=toggleCell(rows[slot],code);onChange({...setup,zones:z});}
-  return html`<section class="zone-workspace"><div class="zone-toolbar"><select aria-label="ポジショニングの攻守" value=${mode} onChange=${e=>setMode(e.currentTarget.value)}><option value="att">攻撃</option><option value="def">守備</option></select><select aria-label="ポジショニングの局面" value=${phase} onChange=${e=>setPhase(+e.currentTarget.value)}>${(mode==='att'?['自陣・ビルドアップ','中盤・運び','敵陣・仕上げ']:['敵陣・前から守る','中盤・守備','自陣・低いブロック']).map((p,i)=>html`<option value=${i}>${p}</option>`)}</select>${readOnly?null:html`<button aria-pressed=${edit} onClick=${()=>setEdit(!edit)}>${edit?'全体を確認':'担当範囲を編集'}</button>`}<select aria-label="ポジショニングの選手" value=${slot} onChange=${e=>setSlot(+e.currentTarget.value)}>${players.map((p,i)=>html`<option disabled=${i===excludedSlot-1} value=${i}>${optLabel(p,i)}</option>`)}</select></div>
+  // 役割らしく（slots: 表の番号 1〜10）。差が1マス（縦17.5m）より小さいと表は変わらない
+  function like(slots){const z=roleLikeZones(setup.shape,setup.zones,setup.roles,slots);setNote(JSON.stringify(z)===JSON.stringify(setup.zones)?'変わりません（差が1マスより小さい）':slots.length>1?'全員を役割らしくしました':'役割らしくしました');onChange({...setup,zones:z});}
+  function auto(){setNote('位置から自動に戻しました');onChange({...setup,zones:autoShapeZones(setup.shape,setup.zones,[slot+1])});}
+    function cell(code){if(!edit||busy)return;const z=structuredClone(zones);z[mode][phase][slot]=toggleCell(rows[slot],code);onChange({...setup,zones:z});}
+  return html`<section class="zone-workspace"><div class="zone-toolbar">${head}<select aria-label="ポジショニングの攻守" value=${mode} onChange=${e=>setMode(e.currentTarget.value)}><option value="att">攻撃</option><option value="def">守備</option></select><select aria-label="ポジショニングの局面" value=${phase} onChange=${e=>setPhase(+e.currentTarget.value)}>${(mode==='att'?['自陣・ビルドアップ','中盤・運び','敵陣・仕上げ']:['敵陣・前から守る','中盤・守備','自陣・低いブロック']).map((p,i)=>html`<option value=${i}>${p}</option>`)}</select>${readOnly?null:html`<button aria-pressed=${edit} onClick=${()=>setEdit(!edit)}>${edit?'全体を確認':'担当範囲を編集'}</button>`}<select aria-label="ポジショニングの選手" value=${slot} onChange=${e=>setSlot(+e.currentTarget.value)}>${players.map((p,i)=>html`<option disabled=${i===excludedSlot-1} value=${i}>${optLabel(p,i)}</option>`)}</select>
+    ${free?html`<div class="zone-row"><button disabled=${busy} onClick=${()=>like([slot+1])} aria-label="この選手を役割らしく"><${LineIcon} name="target"/>役割らしく</button><button disabled=${busy||!setup.zones} onClick=${auto} aria-label="この選手を位置から自動" title="位置から自動"><${LineIcon} name="skip"/>自動に</button></div>
+    <div class="zone-row zone-all"><button disabled=${busy} onClick=${()=>like([1,2,3,4,5,6,7,8,9,10])}>全員を役割らしく</button><details class="role-q zone-q"><summary aria-label="役割らしくの説明"><span aria-hidden="true">？</span></summary><div class="role-q-body zone-q-body"><p>役割らしく：選手の役割（ウイングなど）に合う立ち位置を当てます。押した選手の分だけ上書きします。</p><p>1マスは縦17.5m。役割の差が数mだと表は変わりません（動き方は役割で変わります）。</p><p>配置を動かすと、動かした選手だけ位置から自動に戻ります。</p><p>前や後ろに偏った配置で全員に当てると、強さが大きく変わることがあります。</p></div></details></div>${note?html`<small class="zone-note" role="status">${note}</small>`:null}`:null}</div>
     <div class="zone-legend"><span class="zone-selected-legend">青：指定升 / 白点線：実カバー（外接四角）</span><span>斜線：未カバー ${legends[0]}</span><span>緑：1人 ${legends[1]}</span><span>黄〜橙：重複 ${legends[2]}</span><small>GKを除く担当範囲の升数 · 攻める向き →</small></div>
     <svg class="coverage-pitch" viewBox="-2 -2 109 72" role="img" aria-label="全員の配置とカバー状況"><defs><pattern id="coach-hatch" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 2 2 0" stroke="#885b60" stroke-width=".3"/></pattern></defs><rect width="105" height="68" fill="#102b20"/>
       ${counts.map((n,i)=>{const r=Math.floor(i/ZONE_COLUMNS),l=i%ZONE_COLUMNS,code=`${r}${'abcde'[l]}`;return html`<g><rect x=${r*cw} y=${l*ch} width=${cw} height=${ch} fill=${n===0?'url(#coach-hatch)':n===1?'#285e3d':n===2?'#88701e':'#ad5e26'} stroke="#aac5a330" stroke-width=".15" role=${edit?'button':null} tabindex=${edit?0:-1} aria-label=${`升${code} ${n}人カバー`} onClick=${()=>cell(code)} onKeyDown=${e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cell(code);}}}/>${n>1?html`<text x=${(r+1)*cw-1} y=${l*ch+2.5} text-anchor="end" fill="#ffe5ae" font-size="2" pointer-events="none">${n}</text>`:null}</g>`;})}
@@ -220,7 +234,7 @@ export function ZoneEditor({state,setup,onChange,busy,excludedSlot=0,readOnly=fa
       <rect x=${mine.r0*cw} y=${mine.l0*ch} width=${(mine.r1-mine.r0+1)*cw} height=${(mine.l1-mine.l0+1)*ch} fill="none" stroke="#fff" stroke-width=".5" stroke-dasharray="1 1" pointer-events="none"/>
       ${players.map((p,i)=>{if(i===excludedSlot-1)return null;const g=region(rows[i]),x=(g.r+.5)*cw,y=(g.l+.5)*ch;return html`<g role="img" aria-label=${`配置 ${label(p,i)}`} pointer-events=${edit?'none':'all'} style=${edit?'':'cursor:pointer'} data-pin=${i} onClick=${()=>{if(!edit)setSlot(i);}}><circle cx=${x} cy=${y} r="3.3" fill=${i===slot?'#ffcf33':'#153928'} stroke=${i===slot?'white':'#b1d3b3'} stroke-width=".4"/><foreignObject x=${x-2.8} y=${y-3.2} width="5.6" height="5.6" pointer-events="none">${p?html`<${Portrait} player=${p} size=${5.6}/>`:null}</foreignObject><text x=${x} y=${y+4.7} text-anchor="middle" font-size="2" fill="#fff" stroke="#102219" stroke-width=".5" paint-order="stroke" pointer-events="none">${p?`${p.play.no} ${p.name[0]}`:positions[i+1]}</text></g>`;})}
       <g aria-label="GK・カバー集計の対象外"><circle cx="4" cy="34" r="3" fill="#153928" stroke="#b1d3b3" stroke-width=".4"/><foreignObject x="1.2" y="30.8" width="5.6" height="5.6">${keeper?html`<${Portrait} player=${keeper} size=${5.6}/>`:null}</foreignObject><text x="4" y="38.5" text-anchor="middle" fill="#fff" stroke="#102219" stroke-width=".5" paint-order="stroke" font-size="1.9">${keeper?`${keeper.play.no} ${keeper.name[0]} GK`:'GK 空き枠'}</text></g>
-    </svg><footer class="zone-footer"><strong>${label(players[slot],slot)}：${rows[slot]}</strong><span>${readOnly?'自由な配置では位置から自動':edit?'升をタップして1〜3升を指定':'図は升の指定だけ。選手は右の「選手」欄で選ぶ'}</span>${readOnly?null:html`<button disabled=${busy} onClick=${()=>{const z=structuredClone(zones);z[mode][phase]=structuredClone(std[mode][phase]);onChange({...setup,zones:z});}}>この局面を標準に</button><button disabled=${busy} onClick=${()=>onChange({...setup,zones:undefined})}>全て標準に</button>`}</footer></section>`;
+    </svg><footer class="zone-footer"><strong>${label(players[slot],slot)}：${rows[slot]}</strong><span>${readOnly?'自由な配置では位置から自動':edit?'升をタップして1〜3升を指定':'図は升の指定だけ。選手は右の「選手」欄で選ぶ'}</span>${readOnly?null:html`<button disabled=${busy} onClick=${()=>{const z=structuredClone(zones);z[mode][phase]=structuredClone(std[mode][phase]);onChange({...setup,zones:z});}}>この局面を標準に</button><button disabled=${busy} onClick=${()=>{setNote('');onChange({...setup,zones:undefined});}}>${setup.shape!==undefined?'全て位置から自動':'全て標準に'}</button>`}</footer></section>`;
 }
 // 未保存の印（戦術のナビと「設定を保存」で同じ絵。色だけに頼らず形と読み上げで示す）
 // 戦術画面のスタイルの浸透（先発平均）。いま＝保存中の指示、変更後＝編集中の指示
@@ -294,7 +308,7 @@ export function TacticsScreen({state,busy,onSave,onDelete,draft=null,onDraft=()=
       <p role="status">${complete?notice:'スタメン11人・控え7人を選んでください'}</p>
     </aside>
   </section>`;
-  return html`<main class="coach-screen tactics-screen soft-ui"><header class="screen-tabs"><div class="match-tabs soft-tabs">${['スタメン','スタイル','ポジショニング','セットプレー','個人指示','プリセット'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}><${LineIcon} name=${TACTIC_TAB_ICONS[t]}/> ${t}</button>`)}</div><${ScreenHelp} topic="戦術"/><span role="status">${tab==='プリセット'?'':complete?notice:'保存するにはスタメン11人・控え7人を選んでください'}</span><button class=${unsaved?'primary unsaved':'primary'} disabled=${busy||!complete} onClick=${()=>save(current?{id:current.id}:undefined)}>${unsaved?html`<${UnsavedMark}/> `:null}設定を保存</button></header><div class="screen-body">${tab==='プリセット'?presetTab:tab==='スタメン'?html`<${LineupEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} compactPitch=${true}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} base=${true} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy} fam=${styleFam(state,setup)}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} readOnly=${setup.shape!==undefined}/>`}</div></main>`;
+  return html`<main class="coach-screen tactics-screen soft-ui"><header class="screen-tabs"><div class="match-tabs soft-tabs">${['スタメン','スタイル','ポジショニング','セットプレー','個人指示','プリセット'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}><${LineIcon} name=${TACTIC_TAB_ICONS[t]}/> ${t}</button>`)}</div><${ScreenHelp} topic="戦術"/><span role="status">${tab==='プリセット'?'':complete?notice:'保存するにはスタメン11人・控え7人を選んでください'}</span><button class=${unsaved?'primary unsaved':'primary'} disabled=${busy||!complete} onClick=${()=>save(current?{id:current.id}:undefined)}>${unsaved?html`<${UnsavedMark}/> `:null}設定を保存</button></header><div class="screen-body">${tab==='プリセット'?presetTab:tab==='スタメン'?html`<${LineupEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} compactPitch=${true}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} base=${true} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy} fam=${styleFam(state,setup)}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`}</div></main>`;
 }
 
 export function TenPlayerZones({state,setup,onChange,busy}) {

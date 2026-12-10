@@ -51,6 +51,27 @@ export const MIGRATIONS = {
     if (s.club.training?.ratingModel === 26) s.club.training.ratingModel = 27;
     s.meta.schemaVersion = 27;
     return s;
+  },
+  // 版28（層3 L3-2。docs/design/zones-layer3.md）: 自由な配置（shape.pos）の戦術プリセットにも表 zones（番号は配置の順番）を持てるようにする。
+  // 書き換えるものは無い（版27以前の配置には表が無い＝位置から自動）。版27以前のアプリが配置の表を読むと黙って捨てるため、版で分ける。
+  27(s) {
+    if (s.club.training?.ratingModel === 27) s.club.training.ratingModel = 28;
+    s.meta.schemaVersion = 28;
+    return s;
+  },
+  // 版29（B100 段2）: 学校の特別な背番号 club.aceNos（最大3つ）を足す。旧版は初期値 [10]（背番号・やる気は書き換えない）。
+  28(s) {
+    s.club.aceNos ??= [10];
+    if (s.club.training?.ratingModel === 28) s.club.training.ratingModel = 29;
+    s.meta.schemaVersion = 29;
+    return s;
+  },
+  // 版30（B79 3話の続きもの）: club.arcs（進行中と終わった記録）を空で足す。続きものはスイッチで止めているので動きは従来と同じ。
+  29(s) {
+    s.club.arcs ??= { run: [], done: [] };
+    if (s.club.training?.ratingModel === 29) s.club.training.ratingModel = 30;
+    s.meta.schemaVersion = 30;
+    return s;
   }
 };
 export const readableSchema = (version, current) => Number.isSafeInteger(version) && version >= MIN_SCHEMA && version <= current;

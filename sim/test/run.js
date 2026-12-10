@@ -251,6 +251,7 @@ await import('./prefRegional.js');
 await import('./prefN6.js');
 await import('./cold.js');
 await import('./talk.js');
+await import('./arc.js');
 await import('./cohesionStyle.js');
 await import('./talkView.js');
 await import('./interrupts.js');

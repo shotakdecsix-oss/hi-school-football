@@ -22,3 +22,5 @@ dialog.talk-popup{width:min(440px,94vw);max-height:92dvh;padding:12px 14px;overf
 .report-talk{margin:4px 0;font-size:.88rem}
 @media(max-height:520px){dialog.talk-popup{padding:8px 12px}.talk-line,.talk-result{margin:6px 0;font-size:.95rem}.talk-choices button{min-height:40px}}
 @media(max-width:420px){.talk-choices{grid-template-columns:1fr 1fr}}
+.talk-unread{margin-left:6px;display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent,#e8c46a);color:#10241a;font-size:.72rem}
+.club-talk header{display:flex;align-items:center}

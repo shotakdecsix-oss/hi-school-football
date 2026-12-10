@@ -204,6 +204,7 @@ export function createView3D(canvas, opt = {}) {
   }
   function setFigureLook(p, d) {
     if (!d) return false;
+    p.cw = ((Number.isFinite(d.str) ? d.str : 10) + (Number.isFinite(d.bal) ? d.bal : 10)) / 2; // 当たりの強さ（STR・BAL の平均。無ければ 10＝従来の動き）
     const seed = d.seed >>> 0, h = d.h || 175, w = d.w || 0, no = d.no | 0;
     const old = p.appearance;
     if (old && old.seed === seed && old.h === h && old.w === w && old.no === no) return false;
@@ -639,17 +640,19 @@ export function createView3D(canvas, opt = {}) {
         p.armL.rotation.x += 0.55 * a; p.armR.rotation.x -= 0.55 * a;
       }
       else if (q.type === 'tkShoulder') { // 肩を入れる: 当たる側の肩を相手へ入れ、腕をたたむ。逆の腕は広げて釣り合いを取る
-        const a = Math.sin(k * Math.PI), R = q.s > 0;
+        const g = q.g || 0, a = Math.sin(k * Math.PI) * (1 - CW.AMP * g), R = q.s > 0; // g: 強さの差（強いほど小さく踏ん張る・弱いほど大きく流れる）
+        if (g > 0) p.root.position.y -= CW.SET * g * a; else p.body.position.z += q.s * CW.BACK * -g * a;
         p.body.rotation.x += -q.s * 0.4 * a; p.body.rotation.z -= 0.12 * a; p.chest.rotation.y += q.s * 0.3 * a;
         (R ? p.armR : p.armL).rotation.z += 0.5 * a; (R ? p.elbR : p.elbL).rotation.z = 1.3 * a; (R ? p.armL : p.armR).rotation.x += (R ? 0.7 : -0.7) * a;
         p.kneeL.rotation.z -= 0.25 * a; p.kneeR.rotation.z -= 0.25 * a; p.root.position.y -= 0.03 * a;
       }
       else if (q.type === 'stagger') { // 奪われた側のよろめき: 当たった側と逆へ傾き、後ろへ反って腕を広げ、片足を踏み換える
-        const a = Math.sin(k * Math.PI) * (q.pw || 0.7);
+        const g = q.g || 0, a = Math.sin(k * Math.PI) * (q.pw || 0.7) * (1 - CW.AMP * g);
+        if (g < 0) p.body.position.z += q.s * CW.BACK * -g * Math.sin(k * Math.PI); // 弱い側は半歩下がる
         p.body.rotation.x += q.s * 0.3 * a; p.body.rotation.z += 0.34 * a; p.armL.rotation.x += 1.0 * a; p.armR.rotation.x -= 1.0 * a; p.armL.rotation.z += 0.3 * a; p.armR.rotation.z += 0.3 * a;
         p.legL.rotation.z += 0.55 * a; p.kneeR.rotation.z -= 0.3 * a; p.root.position.y += 0.02 * a;
       }
-      else if (q.type === 'bump') { const a = Math.sin(k * Math.PI); p.body.rotation.x += -q.s * 0.28 * a; p.body.rotation.z += 0.08 * a; if (q.s > 0) { p.armR.rotation.x = -0.6 * a; p.armL.rotation.z += 0.4 * a; } else { p.armL.rotation.x = 0.6 * a; p.armR.rotation.z += 0.4 * a; } p.root.position.y += 0.02 * a; }
+      else if (q.type === 'bump') { const g = q.g || 0, a = Math.sin(k * Math.PI) * (1 - CW.AMP * g); if (g > 0) p.root.position.y -= CW.SET * g * a; else p.body.position.z += q.s * CW.BACK * -g * a; p.body.rotation.x += -q.s * 0.28 * a; p.body.rotation.z += 0.08 * a; if (q.s > 0) { p.armR.rotation.x = -0.6 * a; p.armL.rotation.z += 0.4 * a; } else { p.armL.rotation.x = 0.6 * a; p.armR.rotation.z += 0.4 * a; } p.root.position.y += 0.02 * a; }
       else if (q.type === 'trapF' || q.type === 'trapT' || q.type === 'trapC') { // トラップ: 足の甲・太もも・胸でボールの勢いを殺す
         const a = Math.sin(k * Math.PI), R = q.s > 0, lg = R ? p.legR : p.legL, kn = R ? p.kneeR : p.kneeL;
         if (q.type === 'trapF') { lg.rotation.z = 0.55 * a; kn.rotation.z = -0.5 * a; p.body.rotation.z += 0.06 * a; p.armL.rotation.x = 0.35 * a; p.armR.rotation.x = -0.35 * a; }
@@ -795,6 +798,8 @@ export function createView3D(canvas, opt = {}) {
     const v1x = (F1.ball[0] - F0.ball[0]) / DT, v1z = (F1.ball[1] - F0.ball[1]) / DT, v2x = (F2.ball[0] - F1.ball[0]) / DT, v2z = (F2.ball[1] - F1.ball[1]) / DT;
     return { F1, F2, v2x, v2z, v2h: (F2.ball[2] - F1.ball[2]) / DT, s1: Math.hypot(v1x, v1z), s2: Math.hypot(v2x, v2z), dv: Math.hypot(v2x - v1x, v2z - v1z) };
   };
+  const CW = { D: 8, AMP: 0.5, BACK: 0.2, SET: 0.03 }; // 当たりの強弱（見た目だけ）: 強さの差 D で ±1 に。動きの大きさ 1∓AMP・弱い側は半歩 BACK m 下がる・強い側は SET m 腰を落とす
+  const cwd = (a, b) => clamp(((a.cw ?? 10) - (b.cw ?? 10)) / CW.D, -1, 1); // a が b より強いほど +
   const side = (k, bx, bz) => ((bz - k.z) * Math.cos(k.h) - (bx - k.x) * Math.sin(k.h) >= 0 ? 1 : -1); // 選手の体の右（+1）・左（-1）のどちらにボールがあるか
   function throwPose(p, v) { // スローイン: 両手で頭の上に構え、振りかぶり（後ろへ反る）→ 振り抜き（前へ）→ 戻る。見た目だけ（球は render/restartview.js の ball）
     const e = v.rise * (1 - v.rel); if (e <= 0.001) return;
@@ -852,8 +857,8 @@ export function createView3D(canvas, opt = {}) {
     if (d >= 1.8) return;
     const F0 = fb(E - 3) || F1, k = (F0 === F1 ? 1 : 3) * DT, sa = Math.hypot(ax - F0.xy[2 * a], az - F0.xy[2 * a + 1]) / k, sb = Math.hypot(bx - F0.xy[2 * b], bz - F0.xy[2 * b + 1]) / k, cl = (Math.hypot(F0.xy[2 * a] - F0.xy[2 * b], F0.xy[2 * a + 1] - F0.xy[2 * b + 1]) - d) / k; // 寄せる速さ・奪われる側の速さ・近づく速さ
     const kind = a % 11 === 0 ? 'tackle' : cl >= TK.SLIDE_CL && sa >= TK.SLIDE_SP ? 'tackle' : cl < TK.POKE_CL && sb >= TK.SIDE_SP ? 'tkShoulder' : 'tkStand';
-    pose(pl[a], kind, kind === 'tackle' ? 0.55 : 0.5); pl[a].pose.s = side(pl[a], bx, bz);
-    if ((!pl[b].pose || pl[b].pose.type === 'bump') && !gone(pl[b])) { pose(pl[b], 'stagger', 0.6); pl[b].pose.s = side(pl[b], ax, az); pl[b].pose.pw = clamp(0.45 + cl / 7, 0.45, 1); } // 奪われた側: 当たりの強さに合わせて後ろへ反り、腕を広げて足を踏み換える
+    pose(pl[a], kind, kind === 'tackle' ? 0.55 : 0.5); pl[a].pose.s = side(pl[a], bx, bz); if (kind === 'tkShoulder') pl[a].pose.g = cwd(pl[a], pl[b]);
+    if ((!pl[b].pose || pl[b].pose.type === 'bump') && !gone(pl[b])) { pose(pl[b], 'stagger', 0.6); pl[b].pose.s = side(pl[b], ax, az); pl[b].pose.pw = clamp(0.45 + cl / 7, 0.45, 1); pl[b].pose.g = cwd(pl[b], pl[a]); } // 奪われた側: 当たりの強さに合わせて後ろへ反り、腕を広げて足を踏み換える
   }
   function lookBump(E) { // 体のぶつかり: 相手チームの外野手どうしが 0.75m 以内へ速く寄る → 当たる側へ体を預け、反動で離れる（エンジンの接触の記録は無いので、位置から見た目だけ）
     const F1 = fb(E - 1), F2 = fb(E); if (!F1 || !F2) return;
@@ -867,7 +872,7 @@ export function createView3D(canvas, opt = {}) {
         const d1 = Math.hypot(px - F1.xy[2 * j], pz - F1.xy[2 * j + 1]);
         if ((d1 - d2) / DT < 1.5) continue;
         const sa = side(a, F2.xy[2 * j], F2.xy[2 * j + 1]), sb = side(b, ax, az);
-        pose(a, 'bump', 0.4); a.pose.s = sa; pose(b, 'bump', 0.4); b.pose.s = sb;
+        pose(a, 'bump', 0.4); a.pose.s = sa; a.pose.g = cwd(a, b); pose(b, 'bump', 0.4); b.pose.s = sb; b.pose.g = cwd(b, a);
       }
     }
   }

@@ -84,6 +84,44 @@ export function changeShirtNumber(state, id, no, swapId = null) {
   return next;
 }
 
+// B100 段1: 背番号の一括変更。changes = {人物ID: 番号}。現役の自校部員だけ・1〜99・変更後に自校の名簿で重複なし。不正は例外（状態は変えない）。
+export function assignShirtNumbers(state, changes) {
+  const roster = ownPlayers(state), byId = new Map(roster.map(p => [p.id, p]));
+  const entries = Object.entries(changes || {});
+  for (const [id, no] of entries) {
+    if (!isActivePlayer(byId.get(id))) throw new Error('現役の部員の背番号を指定してください');
+    if (!Number.isInteger(no) || no < 1 || no > MAX_EDITABLE_SHIRT_NUMBER) throw new Error('背番号は1〜99の整数を指定してください');
+  }
+  const after = new Map(roster.map(p => [p.id, p.play.no]));
+  for (const [id, no] of entries) after.set(id, no);
+  if (new Set(after.values()).size !== after.size) throw new Error('背番号が重複しています');
+  if (!entries.some(([id, no]) => byId.get(id).play.no !== no)) return state;
+  const next = structuredClone(state);
+  for (const [id, no] of entries) next.persons[id].play.no = no;
+  return next;
+}
+// B100 段1:「先発の順に 1〜11」の案。starters は先発11人のID（画面が baseSetup から渡す）。
+// SHIRT_ROLES の順に、その位置が本職の先発へ 1〜11。残った先発は空いた 1〜11 を位置の順に。1〜11 を使っていた先発外の現役は 12 からの空き番号へ。
+// 引退者の番号は動かさない（その番号は先発外の扱いで飛ばす）。返り値は assignShirtNumbers に渡す {ID: 番号}（変わる人だけ）。
+export function starterShirtNumbers(state, starters) {
+  const roster = ownPlayers(state), byId = new Map(roster.map(p => [p.id, p]));
+  const ids = [...new Set(starters)].filter(id => isActivePlayer(byId.get(id))).slice(0, 11);
+  const fixed = new Set(roster.filter(p => !isActivePlayer(p)).map(p => p.play.no));
+  const want = new Map(), free = [];
+  SHIRT_ROLES.forEach((pos, i) => {
+    const no = i + 1;
+    if (fixed.has(no)) return;
+    const id = ids.find(id => !want.has(id) && (primaryPosition(byId.get(id)) === pos || pos === 'LW' && primaryPosition(byId.get(id)) === 'RW'));
+    if (id) want.set(id, no); else free.push(no);
+  });
+  ids.filter(id => !want.has(id)).sort((a, b) => POSITIONS.indexOf(primaryPosition(byId.get(a))) - POSITIONS.indexOf(primaryPosition(byId.get(b))))
+    .forEach(id => { const no = free.shift(); if (no !== undefined) want.set(id, no); });
+  const taken = new Set(want.values());
+  const used = new Set([...taken, ...roster.filter(p => !want.has(p.id) && !(taken.has(p.play.no) && isActivePlayer(p))).map(p => p.play.no)]);
+  for (const p of roster) if (!want.has(p.id) && isActivePlayer(p) && taken.has(p.play.no)) want.set(p.id, nextShirtNumber(used));
+  return Object.fromEntries([...want].filter(([id, no]) => byId.get(id).play.no !== no));
+}
+
 export function addOwnSquad(state, materials, schoolName='') {
   // 3-0で空だった自校だけを作る。既存の人物・所属・名簿を上書きしない。
   if (state.ownSchool !== null) return state;

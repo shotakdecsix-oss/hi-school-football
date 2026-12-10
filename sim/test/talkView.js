@@ -20,14 +20,19 @@ const push = (state, topic, extra = {}) => {
 const noticeOf = (state, nid) => state.inbox.find(e => e.id === nid);
 
 // 長押し停止: 会話が届いた日は止まり、応じて完了したら止まらない。表示できない会話では止まらない。
+// B115: 大事な話（ポジション争い）だけ止める。ほかの会話は止めない。
+const imp = push(original, 'positionCompetition');
+assert.ok(introLine(imp.state, noticeOf(imp.state, imp.id)), 'ポジション争いの文面が出る');
+assert.equal(eventsToday(imp.state), true, '大事な話が届いた日は進行が止まる');
+assert.equal(eventsToday(respondToTalk(imp.state, imp.id, 'watch').state), false, '応じたあとは止まらない');
 const a = push(original, 'settlingIn');
-assert.equal(eventsToday(a.state), true, '会話が届いた日は進行が止まる');
+assert.equal(eventsToday(a.state), false, '大事でない会話では止まらない（ホームに回す）');
 const handled = respondToTalk(a.state, a.id, 'watch').state;
 assert.equal(eventsToday(handled), false, '応じたあとは止まらない');
 assert.ok(nextEventDay(original) === null || nextEventDay(original) > 0);
-const broken = structuredClone(a.state); noticeOf(broken, a.id).params.player = 'absent';
+const broken = structuredClone(imp.state); noticeOf(broken, imp.id).params.player = 'absent';
 assert.equal(eventsToday(broken), false, '選手が見つからない会話では止まらない');
-const old = structuredClone(a.state); old.clock.day += TALK.expiresAfter;
+const old = structuredClone(imp.state); old.clock.day += TALK.expiresAfter;
 assert.equal(eventsToday(old), false, '期限切れの会話は止まらない');
 
 // 表示データ: 台詞は文面データのキー、応じ方は話題の選択肢、無料と行動枠。

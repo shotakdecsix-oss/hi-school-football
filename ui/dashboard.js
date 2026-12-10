@@ -12,6 +12,8 @@ import {effectArrow} from './playerMood.js';
 import {Portrait} from './portrait.js';
 import {CampCallout} from './campCallout.js';
 import {TalkHomeCard} from './talk.js';
+import {homeInterrupts} from '../sim/interrupts.js';
+import {openTalks} from '../sim/talkView.js';
 import {YearCycle} from './yearCycle.js';
 import {LineIcon} from './lineIcon.js';
 import {stairsOf} from '../sim/honors.js';
@@ -68,8 +70,8 @@ function ScrollBody({children,dep}) {
 // 「今日やること」: 戦術の保存・目標の促しを先頭の1行に集める（ボタンは44px、絵＋短い語）
 function TodayRow({todo,onNavigate}) {
   return html`<section class="home-today" aria-label="今日やること"><span class="home-eyebrow"><${LineIcon} name="next"/>今日やること</span>
-    <div class="home-todo">${todo.length?todo.map(t=>html`<button class="home-chip" onClick=${()=>onNavigate(t.to)}><${LineIcon} name=${t.icon}/>${t.word}</button>`):html`<span class="home-chip done" role="status"><i aria-hidden="true">✓</i>急ぎはなし</span>`}</div>
-    <${Q} title="今日やること"><p>新年度の戦術とスタメンの保存、今年度の目標（任意）、物語の目標の達成を、ここにまとめます。</p><p>押すと、それぞれの画面に移ります。</p><//></section>`;
+    <div class="home-todo">${todo.length?todo.map(t=>html`<button class="home-chip" onClick=${()=>t.act?t.act():onNavigate(t.to)}><${LineIcon} name=${t.icon}/>${t.word}${t.badge?html`<b class="talk-unread">${t.badge}</b>`:null}</button>`):html`<span class="home-chip done" role="status"><i aria-hidden="true">✓</i>急ぎはなし</span>`}</div>
+    <${Q} title="今日やること"><p>新年度の戦術とスタメンの保存、今年度の目標（任意）、物語の目標の達成、部員の話と誕生日（数字は未読）を、ここにまとめます。</p><p>押すと、それぞれの画面に移ります。</p><//></section>`;
 }
 // 「次の目標」: 今年度の目標を印と短い語で。詳しい判定は「？」へ（sim/yearGoals.js は読むだけ）
 const GOAL_MARK={achieved:['✓','達成'],onTrack:['▲','順調'],pending:['●','これから'],missed:['×','届かず'],void:['－','対象外']};
@@ -104,6 +106,9 @@ export function Dashboard({state,onNavigate,onNews,talk}) {
   const opp=next?schoolDisplayName(state,opponentId(state,next)):'',nextDate=next?`${calendar(next.day).month}/${calendar(next.day).date}（${WEEKDAY[calendar(next.day).weekday]}）`:'',outlook=next?outlookOf(state,next):null;
   const goalPrompt=goalPromptNeeded(state), achieved=!goalPrompt&&newlyAchieved(state).length>0;
   const todo=[setupPrompt?{to:'戦術',icon:'team',word:'戦術を保存'}:null,goalPrompt?{to:'部',icon:'target',word:'目標を決める'}:achieved?{to:'部',icon:'target',word:'目標を確認'}:null].filter(Boolean);
+  // B115: 大事でない会話と誕生日はポップアップにせず、ここ（と「今日の一人」）に未読の数で出す。
+  const home=talk?homeInterrupts(state,openTalks):null;
+  if(home?.unread)todo.push({icon:'talk',word:'部員の話',badge:home.unread,act:()=>home.talks.length?talk.onOpen(home.talks[0].id):talk.onBirthday?.(home.birthdays[0].notice,home.birthdays[0].player)});
   return html`<main class="coach-screen home-screen"><header class="screen-tabs"><div class="match-tabs">${['今後7日','ニュース'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}><${LineIcon} name=${t==='今後7日'?'week':'report'}/> ${t}</button>`)}</div><h1 class="home-school-name">${schoolDisplayName(state,state.ownSchool)}</h1></header><${ScrollBody} dep=${tab}>
     ${tab==='今後7日'?html`<div class="home-week">
       <${TodayRow} todo=${todo} onNavigate=${onNavigate}/>
@@ -127,7 +132,7 @@ export function Dashboard({state,onNavigate,onNews,talk}) {
         <${Q} title="7日の予定"><p>1日1枠。上が午前・下が午後（同じときは1つ）。線の数が強度です（1=軽め・2=通常・3=強め）。</p>${hasAdvice?html`<p>おすすめの予定は現在の状態による見込みです。当日の疲労に合わせて調整します。</p>`:null}<//></section>
 
       <div class="home-lower"><${GoalCard} state=${state} onNavigate=${onNavigate}/>
-      ${talk?html`<${TalkHomeCard} state=${state} busy=${talk.busy} seen=${talk.seen} onJoin=${talk.onJoin} onSeen=${talk.onSeen} onOpen=${talk.onOpen}/>`:null}
+      ${talk?html`<${TalkHomeCard} state=${state} busy=${talk.busy} seen=${talk.seen} onJoin=${talk.onJoin} onSeen=${talk.onSeen} onOpen=${talk.onOpen} onBirthday=${talk.onBirthday}/>`:null}
       <${YearCycle} state=${state}/></div>
       <div class="home-week-notes"><${CampCallout} state=${state} onNavigate=${onNavigate}/>
         ${sponsorOf(state)?.status==='offer'?html`<small class="equip-home-note">スポンサーの打診が届いています（部 → 運営）。</small>`:null}

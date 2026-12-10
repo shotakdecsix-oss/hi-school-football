@@ -1,0 +1,38 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>卒業生の詳細の表示確認（B108）</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/players.css"><link rel="stylesheet" href="../../ui/matches.css"><link rel="stylesheet" href="../../ui/dashboard.css">
+<div id="app"></div><pre id="result" style="position:fixed;bottom:0;right:0;font-size:10px;margin:0">RUNNING</pre>
+<script type="module">
+// 状態は直接作る（年送りの抽選に頼らない）。卒業生一覧の1人目を開いて、詳細の崩れを調べる
+import {render,html} from '../../ui/vendor/preact-htm.js';
+import {ClubScreen,clubTab} from '../../ui/club.js';
+import {newGame} from '../state.js';
+import {ownPlayers,primaryPosition} from '../players.js';
+import {startAlumni,advanceAlumni} from '../careers.js';
+const seen=root=>{let n=0;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);for(let t;(t=w.nextNode());){const r=document.createRange();r.selectNodeContents(t);const b=r.getBoundingClientRect();if(b.width&&b.bottom>0&&b.top<innerHeight&&b.right>0&&b.left<innerWidth&&!t.parentElement.closest('#result,select,script,style')&&getComputedStyle(t.parentElement).visibility!=='hidden'&&!(t.parentElement.closest('details:not([open])')&&!t.parentElement.closest('summary')))n+=t.textContent.replace(/\s/g,'').length;}return n;};
+const out=document.querySelector('#result');
+const s=newGame(62,{pref:'kanagawa',schoolKind:'public',level:'strong'});
+const p=ownPlayers(s).find(x=>primaryPosition(x)!=='GK');
+p.play.ab=p.play.ab.map(v=>Math.min(200,Math.round(v*3)));p.pers.amb=10;
+startAlumni(s,p,2026);p.status='graduate';p.school=null;p.grade=null;p.life.now={kind:'graduate',org:null,role:s.archive.alumni[p.id].grad.role};
+p.life.log.push([2026,'graduation',{day:s.clock.day,school:s.ownSchool}]);
+for(let y=2027;y<=2030;y++)advanceAlumni(s,y);
+clubTab.next='卒業生';
+render(html`<div class="shell"><header class="bar"></header><nav class="nav"></nav><${ClubScreen} state=${s} busy=${false} onExport=${()=>{}} onRecruit=${()=>{}} onChange=${()=>{}}/></div>`,document.querySelector('#app'));
+await new Promise(r=>setTimeout(r,50));
+document.querySelector('.alumni-card-grid>button').click();
+await new Promise(r=>setTimeout(r,50));
+const errs=[],list=document.querySelector('.graduate-detail .alumni-list');
+if(!list)errs.push('詳細が開かない');
+else{
+  if(getComputedStyle(list).listStyleType!=='none')errs.push('卒業生の行に「•」が付く');
+  for(const li of list.querySelectorAll(':scope>li'))if(getComputedStyle(li).display==='list-item'&&getComputedStyle(li).listStyleType!=='none')errs.push('行の印');
+}
+const head=document.querySelector('.graduate-detail>.screen-tabs'),root=document.querySelector('.graduate-detail');
+const body=document.querySelector('.graduate-detail>.screen-body'),card=body?.firstElementChild;
+if(card){const a=card.getBoundingClientRect(),b=body.getBoundingClientRect();if(a.top<b.top-0.5||a.left<b.left-0.5||a.right>b.right+0.5)errs.push('上部の枠が切れる');}
+if(head){const r=head.getBoundingClientRect(),q=root.getBoundingClientRect();if(r.top<q.top-0.5||r.top<-0.5)errs.push('上部の枠が切れる');
+  for(const el of head.querySelectorAll('*')){const b=el.getBoundingClientRect();if(b.width&&(b.top<r.top-0.5||b.right>innerWidth+0.5))errs.push('上部の中身がはみ出す');}}
+if(document.documentElement.scrollWidth>innerWidth+1)errs.push('横にはみ出す');
+const n=seen(document.body);if(n>250)errs.push(`見える字数 ${n}`);
+out.textContent=errs.length?'FAIL '+[...new Set(errs)].join(' / '):`PASS 見える字数${n}`;
+</script>

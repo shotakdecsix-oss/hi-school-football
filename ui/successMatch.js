@@ -69,7 +69,7 @@ export function PreMatch({ state, prepared, main, cup, onInstr, onPlay, onBack, 
   const help = [
     prepared.cup ? `週の3日目の1発勝負です（同点は${prepared.input.rules.et ? '延長・' : ''}PK）。負けたら、この大会は終わりです。この試合のあと、同じ週のリーグ戦に進みます。` : null,
     prepared.camp ? '開幕前の練習試合です（先発・90分）。採点に応じて、監督の評価（シーズンの初期値）が +0〜+3 上がります（下がりません）。' : null,
-    sub ? '出場30分未満の週は、控え組の90分戦で試合経験を積みます（先発）。サブ組の試合は、要求の達成で評価 +5・採点7.0以上で +2（下がらない。立場の初期値 +10 まで）。' : null,
+    sub && !prepared.camp ? '出場30分未満の週は、控え組の90分戦で試合経験を積みます（先発）。サブ組の試合は、要求の達成で評価 +5・採点7.0以上で +2（下がらない。立場の初期値 +10 まで）。' : null,
     nt ? '90分・同点は引き分けの親善試合です。クラブの試合には出ません（この週のクラブの試合は簡易の結果）。出場・得点・採点は代表の記録に入り、監督の評価は増えるだけです。' : null,
     !plays ? `今節は出番がありません。${prepared.simple ? '結果だけ確認します（簡易の結果）。' : '結果だけ確認します。'}` : null,
     '「場面の再生」は自分の場面を順に、「全体観戦」は試合全体を見ます。「スキップ」は結果だけ。',
@@ -83,7 +83,7 @@ export function PreMatch({ state, prepared, main, cup, onInstr, onPlay, onBack, 
         ${prepared.simple && prepared.cup ? null : html`<span class=${`sx-chip sx-status-chip sx-${status}`}><${SuccessIcon} name="player"/><strong>${STATUS_NAMES[status]}</strong></span>`}
         ${prepared.simple ? null : html`<${PreWeather} weather=${prepared.input}/>`}
         <${PreHelp}>${help.map((t) => html`<p>${t}</p>`)}<//></div>
-      ${sub ? html`<p class="sx-pre-line"><${SuccessIcon} name="report"/>トップ <strong>${outcome(main.result)} ${main.result.score[0]}-${main.result.score[1]}</strong> ・ ${STATUS_NAMES[main.prepared.status]} ${Math.round(main.result.hero.min)}分${main.result.simple ? '（簡易）' : ''}</p>` : null}
+      ${sub && main ? html`<p class="sx-pre-line"><${SuccessIcon} name="report"/>トップ <strong>${outcome(main.result)} ${main.result.score[0]}-${main.result.score[1]}</strong> ・ ${STATUS_NAMES[main.prepared.status]} ${Math.round(main.result.hero.min)}分${main.result.simple ? '（簡易）' : ''}</p>` : null}
       ${cup ? html`<p class="sx-pre-line"><${SuccessIcon} name="cups"/>${cup.prepared.cup.name} <strong>${outcome(cup.result)} ${cup.result.score[0]}-${cup.result.score[1]}${cup.result.pk ? `（PK ${cup.result.pk[0]}-${cup.result.pk[1]}）` : ''}</strong> ・ ${Math.round(cup.result.hero.min)}分</p>` : null}
       <div class="sx-pre-cond"><${Meter} icon="pulse" label="疲労" value=${cond.fatigue} text=${`${cond.fatigue}`}/><span class="sx-chip"><${SuccessIcon} name="mind"/>${prepared.focus ? SCENES[prepared.focus.scene].name : '意識なし'}</span></div>
       <${RequestChips} match=${prepared.request.match} season=${prepared.request.season}/>

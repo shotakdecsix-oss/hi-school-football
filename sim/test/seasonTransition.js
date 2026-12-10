@@ -101,7 +101,7 @@ console.log('OK 新入生を含む翌年度チームで公式戦を完了し保�
 
 // 年度目標: 年度更新で最終判定・報酬が一度だけ確定し、目標なしの更新と予算の差が報酬額に一致する
 {const {chooseGoal,goalOptions,syncCoach}=await import('../coach.js');
- let g0=syncCoach(createSeason(newGame(7)));const plain=finishYear(structuredClone(g0));
+ let g0=syncCoach(createSeason(newGame(7)));const p0=structuredClone(g0);p0.club.coach.goal=null;const plain=finishYear(p0); // 目標なし（B101 で物語の目標は自動で付くため外す）
  g0=chooseGoal(g0,goalOptions(g0)[1].level);g0.club.coach.goal.extras=[{id:'goals',kind:'goals',target:{perMatch:0},baseline:0,startDay:0,deadlineDay:99999999}];
  const endG=finishYear(g0),a=startNextSeason(endG),b=startNextSeason(plain),rec=a.archive.records['goal:2026'];
  assert.ok(rec.final&&rec.final.extras[0].status==='achieved'&&rec.final.paid);assert.equal(a.club.coach.goal,null);

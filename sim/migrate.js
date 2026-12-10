@@ -37,6 +37,13 @@ export const MIGRATIONS = {
     if (s.club.training?.ratingModel === 24) s.club.training.ratingModel = 25;
     s.meta.schemaVersion = 25;
     return s;
+  },
+  // 版26（B101 物語の目標の並行追跡）: club.coach.goal.extras を8件まで・各目標に任意の tier（難しさ1〜3）。書き換えるものは無い（版の番号だけ。
+  // 版25以前のアプリが目標2件以上のセーブを開くと検査で止まるため、版で分ける）。足りない目標は読み込み後の syncCoach が足す。
+  25(s) {
+    if (s.club.training?.ratingModel === 25) s.club.training.ratingModel = 26;
+    s.meta.schemaVersion = 26;
+    return s;
   }
 };
 export const readableSchema = (version, current) => Number.isSafeInteger(version) && version >= MIN_SCHEMA && version <= current;

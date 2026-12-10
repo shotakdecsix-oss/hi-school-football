@@ -15,7 +15,7 @@ import {dayFromDate} from '../clock.js';
 import {readReports} from './reportHelpers.js';
 import {sameStyles,cohesionV24} from './oldCohesion.js';
 
-assert.equal(SCHEMA_VERSION,25);
+assert.equal(SCHEMA_VERSION,26);
 assert.equal(FMGR_MAX,3);
 assert.equal(FMGR_MONTHLY,5);
 const withN=(s,n)=>{const x=structuredClone(s);x.club.fmgr=n?{day:s.clock.day,n}:null;return x;};

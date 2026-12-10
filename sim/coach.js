@@ -3,7 +3,7 @@ import {REGIONAL_CUPS} from '../data/prefs/index.js';
 import {calendar,dayFromDate} from './clock.js';
 import {ownPlayers,roleScore,isActivePlayer,primaryPosition,POSITIONS} from './players.js';
 import {baseSetup} from './friendly.js';
-import {validExtras,judgeTarget} from './yearGoals.js';
+import {validExtras,judgeTarget,fillExtras} from './yearGoals.js';
 import {seasonCompetitions,isOwnMatch,powerOf,winnerOf,roundLabel,ensureWinterCompetitions} from './competitions.js';
 import {trainingFatigueFactor,abilityFatigueFactor,isWinterBreak} from './training.js';
 import {RULES} from '../data/rules.js';
@@ -69,6 +69,7 @@ export function syncCoach(initial) {
   s.club.coach??=coachDefaults();
   const settings=s.club.coach;
   if(settings.goal&&settings.goal.year!==year){s.archive.records[`goal:${settings.goal.year}`]=settings.goal;settings.goal=null;}
+  fillExtras(s); // 物語の目標: 出ている候補を全部追う（足りない枠だけ足す。B101）
   const fixtures=ownFixtures(s),busyWeek=weekBusy(s);
   for(const m of fixtures.filter(m=>m.autoPractice)) {
     if(m.res){s.comps[m.comp].status='complete';continue;}
@@ -166,7 +167,7 @@ export function chooseGoal(state,level) {
 export function goalProgress(state,target) { return judgeTarget(state,target).text; }
 export function validateCoach(state) {
   const c=state.club.coach,g=c?.goal;
-  return !!c&&['monthly','weekly','none'].includes(c.friendly)&&(g===null||!!g&&Number.isInteger(g.year)&&g.year===calendar(state.clock.day).season&&Number.isInteger(g.level)&&g.level>=0&&
+  return !!c&&['monthly','weekly','none'].includes(c.friendly)&&(g===null||!!g&&Number.isInteger(g.year)&&g.year===calendar(state.clock.day).season&&(Number.isInteger(g.level)&&g.level>=0||g.level===null&&Array.isArray(g.targets)&&!g.targets.length)&&
     Array.isArray(g.targets)&&g.targets.every(t=>state.comps[t.comp]?.season===g.year&&['rank','wins','reach'].includes(t.kind)&&Number.isInteger(t.value)&&t.value>0)&&validExtras(g));
 }
 

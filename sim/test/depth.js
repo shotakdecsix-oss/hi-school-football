@@ -9,7 +9,7 @@ import {AB} from '../../engine/abil.js';
 import {DEPTH,positionDepth,squadDepth,depthStage,effectiveLevel} from '../depth.js';
 import {DepthScreen,SPOTS} from '../../ui/depth.js';
 
-assert.equal(SCHEMA_VERSION,25);
+assert.equal(SCHEMA_VERSION,26);
 assert.equal(typeof DepthScreen,'function');
 // 部員を作る: pos の適性と、そのポジションの重要能力（level 20段階）を指定。他の位置の適性は 0
 const IMP={FW:['SHT','OFF','ACC','HED'],CB:['TCK','MRK','POS','HED','STR']};

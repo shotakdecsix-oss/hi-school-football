@@ -56,7 +56,14 @@ export function useCutQueue() {
   return [queue,setQueue];
 }
 export function CutIn({cut}) {
-  return cut?html`<div key=${`${cut.kind}:${cut.title}:${cut.name}`} class=${`cut-in cut-${cut.kind}`} role="status"><${Portrait} player=${cut.face} size=${68}/><div><strong>${cut.title}</strong><span>${cut.no} ${cut.name}</span></div></div>`:null;
+  return cut?html`<div key=${`${cut.kind}:${cut.title}:${cut.name}`} class=${`cut-in cut-${cut.kind}`} role="status"><${Portrait} player=${cut.face} size=${68}/>${cut.mark?html`<${CutMark} kind=${cut.mark}/>`:null}<div><strong>${cut.title}</strong><span>${cut.no} ${cut.name}</span></div></div>`:null;
+}
+// 退場・負傷・交代の印（B96。自作の SVG。形で見分けられる＝色だけに頼らない）
+function CutMark({kind}) {
+  const body = kind === 'red' ? html`<rect x="13" y="6" width="22" height="32" rx="3" fill="#e5322d" stroke="#fff" stroke-width="2.5" transform="rotate(12 24 22)"/>`
+    : kind === 'injury' ? html`<circle cx="11" cy="31" r="5" fill="#fff"/><path d="M16 33 L40 33 M24 33 L30 25 M33 33 L38 27" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M33 6 h6 v6 h6 v6 h-6 v6 h-6 v-6 h-6 v-6 h6z" fill="#fff" stroke="#c22" stroke-width="1.5"/>`
+    : html`<path d="M6 16 H30 V8 L44 22 L30 36 V28 H6 Z" fill="#3fbf6a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>`;
+  return html`<svg class="cut-mark" viewBox="0 0 48 44" width="48" height="44" aria-hidden="true">${body}</svg>`;
 }
 
 // 自校の攻める向き。ex が 0（試合前・PK戦）なら出さない。3D の矢印の角度は Pitch3D が arrowRef に書く。

@@ -1,5 +1,6 @@
 // 見せ場のカットイン（B77）の中身を作る。演出キューと画面の値を読むだけで、試合には触らない。
 import {CUE} from '../engine/cue.js';
+import {EV} from '../engine/consts.js';
 import {TRAITS} from '../data/traits.js';
 import {applyLineupEvent} from '../sim/lineup.js';
 import {hashStr} from '../engine/core/rng.js';
@@ -38,4 +39,36 @@ export function extremeCut(state, view, persons) {
   if (!player) return null;
   state.shown = true;
   return cut('extreme', '連携発動', player, persons);
+}
+
+// 自校の退場・負傷交代（B96）。events の from 番目以降の新しい記録から作る。武器・連携とは別の関数（既存の動きは変えない）
+// red=退場（カードの印）・injury=負傷（倒れた印）・sub=負傷交代で入る選手（交代の印）
+const {CARD, INJURY, SUB} = EV;
+export function incidentCuts(input, events, from, persons) {
+  const out = [];
+  for (let i = Math.max(0, from); i < events.length; i++) {
+    const e = events[i], [t, type, team] = e;
+    if (team !== 0) continue;
+    if (type === CARD && (e[4] === 2 || e[4] === 3)) {
+      const player = ownPlayer(input, events, e[3], t);
+      if (player) out.push({...cut('red', '退場', player, persons), t, mark: 'red'});
+    } else if (type === INJURY && e[5] > 0) {
+      const player = ownPlayer(input, events, e[3], t);
+      if (player) out.push({...cut('injury', '負傷', player, persons), t, mark: 'injury'});
+    } else if (type === SUB && e[5] === 1 && injuredBefore(events, i, e[3])) {
+      const player = input.teams[0].bench[e[4]];
+      if (player) out.push({...cut('sub', '交代', player, persons), t, mark: 'sub'});
+    }
+  }
+  return out;
+}
+// i 番目の交代の前に、同じ持ち場で交代待ちの負傷があったか（あいだに同じ持ち場の交代が無い）
+function injuredBefore(events, i, slot) {
+  for (let j = i - 1; j >= 0; j--) {
+    const e = events[j];
+    if (e[2] !== 0) continue;
+    if (e[1] === SUB && e[3] === slot && e[5] === 1) return false;
+    if (e[1] === INJURY && e[3] === slot && e[5] === 1) return true;
+  }
+  return false;
 }

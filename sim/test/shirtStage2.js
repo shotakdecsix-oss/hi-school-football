@@ -26,10 +26,10 @@ const setMor=(s,id,v)=>{s.persons[id].play.cond.morale=v;};
   const s=toggleAceNumber(s0,7);
   assert.deepEqual(deserialize(serialize(s)),s);
   const d=pack(s0);d.schemaVersion=d.meta.schemaVersion=28;delete d.world.club.aceNos;
-  if(d.world.club.training?.ratingModel===29)d.world.club.training.ratingModel=28;
+  if(d.world.club.training?.ratingModel===SCHEMA_VERSION)d.world.club.training.ratingModel=28;
   const raw=JSON.stringify(d),m=unpack(JSON.parse(raw));
   assert.equal(JSON.stringify(d),raw,'移行で入力を書き換えない');
-  assert.equal(m.meta.schemaVersion,29);assert.deepEqual(m.club.aceNos,[10]);
+  assert.equal(m.meta.schemaVersion,SCHEMA_VERSION);assert.deepEqual(m.club.aceNos,[10]);
   assert.deepEqual(m,s0,'版28から移行した状態は、同じ内容の版29と一致');
   assert.deepEqual(checkState(m),[]);
 }

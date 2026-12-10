@@ -1,5 +1,6 @@
 // セーブの移行。n→n+1 の変換だけを書く（連鎖は migrateState が順に通す）。
 // 版 21 より前は移行しない（「使えません」）。保存のフリーズ後は、ここの関数を削除しない。
+import { TACTIC_STYLE_IDS } from '../data/tacticStyles.js';
 export const MIN_SCHEMA = 21;
 export const MIGRATIONS = {
   // 版22: 主将・女性マネージャーの保存項目を足す。既定値は従来と同じ動き（主将なし・女性マネージャーなし）。
@@ -23,6 +24,18 @@ export const MIGRATIONS = {
   23(s) {
     if (s.club.training?.ratingModel === 23) s.club.training.ratingModel = 24;
     s.meta.schemaVersion = 24;
+    return s;
+  },
+  // 版25（習熟度のスタイル別化。docs/design/cohesion-by-style.md の M2）: 浸透のキーを陣形名→6つのスタイルの id に。
+  // 使用中の陣形の値を6つ全部に写す（移行直後の試合の fam が変わらない）。使っていない陣形の値は捨てる。
+  24(s) {
+    const c = s.club.cohesion;
+    if (c?.fam) {
+      const def = s.club.tactics?.find(t => t.id === s.club.lineup?.tactic)?.shape?.def || '4-4-2', cur = c.fam[def];
+      c.fam = cur && Object.keys(cur).length ? Object.fromEntries(TACTIC_STYLE_IDS.map(id => [id, { ...cur }])) : {};
+    }
+    if (s.club.training?.ratingModel === 24) s.club.training.ratingModel = 25;
+    s.meta.schemaVersion = 25;
     return s;
   }
 };

@@ -13,8 +13,9 @@ import {primaryPosition} from '../players.js';
 import {FMGR_MONTHLY,fmgrMonthly,financeMonth,FINANCE} from '../finance.js';
 import {dayFromDate} from '../clock.js';
 import {readReports} from './reportHelpers.js';
+import {sameStyles,cohesionV24} from './oldCohesion.js';
 
-assert.equal(SCHEMA_VERSION,24);
+assert.equal(SCHEMA_VERSION,25);
 assert.equal(FMGR_MAX,3);
 assert.equal(FMGR_MONTHLY,5);
 const withN=(s,n)=>{const x=structuredClone(s);x.club.fmgr=n?{day:s.clock.day,n}:null;return x;};
@@ -24,11 +25,12 @@ const grow=(s,k)=>{for(let i=0;i<k;i++)s=welcomeFemaleManager(s);return s;};
 {
   let base=newGame(31);for(let i=0;i<10;i++)base=advanceDay(readReports(base)).state; // 評価の見込み（ratingModel）ができた状態
   assert.equal(base.club.training.ratingModel,SCHEMA_VERSION);
+  sameStyles(base);
   for(const n of [0,1]){
     const s=withN(base,n),d=pack(s),before=JSON.stringify(d);
     d.schemaVersion=d.meta.schemaVersion=22;
     d.world.club.fmgr=n?{day:s.clock.day}:null;
-    d.world.club.training.ratingModel=22;
+    d.world.club.training.ratingModel=22;cohesionV24(d.world);
     const raw=JSON.stringify(d),m=unpack(JSON.parse(raw));
     assert.equal(JSON.stringify(d),raw,'移行で入力を書き換えない');
     assert.equal(m.meta.schemaVersion,SCHEMA_VERSION);
@@ -57,7 +59,7 @@ const grow=(s,k)=>{for(let i=0;i<k;i++)s=welcomeFemaleManager(s);return s;};
   }
   // 固定費・日が進んだ結果: 版22から移行した状態と、版23で n=1 を直接作った状態は、同じ日数を進めても一致
   const direct=withN(base,1),d=pack(direct);
-  d.schemaVersion=d.meta.schemaVersion=22;d.world.club.fmgr={day:direct.clock.day};
+  d.schemaVersion=d.meta.schemaVersion=22;d.world.club.fmgr={day:direct.clock.day};cohesionV24(d.world);
   let a=unpack(d),b=direct;
   assert.equal(fmgrMonthly(a),FMGR_MONTHLY);
   for(let i=0;i<45;i++){a=advanceDay(readReports(a)).state;b=advanceDay(readReports(b)).state;}

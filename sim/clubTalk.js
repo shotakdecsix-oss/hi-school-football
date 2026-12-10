@@ -109,7 +109,7 @@ export function recordClubTalk(state) {
   const matchIn = next ? next.day - day : null;
   const starters = matchIn === TALK.beforeMatchDays ? baseSetup(state, eligibleFor(state, next)).selection.slice(0, 11) : [];
   const afterMatch = postMatchFacts(state, matches, day);
-  const yearStart = dayFromDate(calendar(day).season, 4, 1), formation = tacticKey(state);
+  const yearStart = dayFromDate(calendar(day).season, 4, 1);
   const formationChanged = state.club.lineup.formationChangedDay, positions = positionsOf(rosterOf(state));
     const players = positions.map(row => {
     const p = row.p, { playingTime, workload } = p.play.cond.concerns ?? {};
@@ -117,7 +117,7 @@ export function recordClubTalk(state) {
       recovered: recovered.has(p.id), afterMatch: afterMatch.get(p.id)?.trigger,
       starter: starters.includes(p.id), bigStageWeak: p.play.traits?.includes('big_stage_weak'),
       daysSinceFormation: formationChanged === undefined ? -1 : day - formationChanged,
-      fam: famOf(state, p.id, formation), rival: hasCloseRival(positions, row) };
+      fam: famOf(state, p.id), rival: hasCloseRival(positions, row) };
   });
   const offer = selectTalk({ seed, day, camp, recent, weekStart, matchIn, players });
   if (offer) {
@@ -171,7 +171,6 @@ export function respondToTalk(state, noticeId, choice) {
       day - d < TALK.playerGap && c === 'encourage' && !TALK_TOPICS[t].consultation) ||
     choice === 'challenge' && cond.driveUntil > day;
   if (coolingDown) throw new Error('同じ働きかけの効果が残っています');
-  const formation = tacticKey(state);
   let pair;
   if (choice === 'assign') {
     const positions = positionsOf(rosterOf(state)), own = positions.find(row => row.p.id === player);
@@ -188,13 +187,13 @@ export function respondToTalk(state, noticeId, choice) {
   const effect = talkEffect({ topic, choice, personality: personalityOf(p).type,
     moraleRoom: TALK.moraleMax - cond.morale, encouragement: motivationGain(p, consultation ? TALK.consultationMorale : TALK.lightMorale),
     listening: listenRelief(p), concernValue: cond.concerns?.[concern], pair,
-    familiarityRoom: noRecentAssignment ? 1 - famOf(state, player, formation) : 0 });
+    familiarityRoom: noRecentAssignment ? 1 - famOf(state, player) : 0 });
   const next = cloneState(state), play = next.persons[player].play;
   if (effect.morale) play.cond.morale += effect.morale;
   if (effect.relief) play.cond.concerns[effect.concern] -= effect.relief;
   if (effect.driveDays) play.cond.driveUntil = day + effect.driveDays;
   if (effect.link) applyLink(next, effect.link);
-  if (effect.fam) addFam(next, player, formation, effect.fam, true);
+  if (effect.fam) addFam(next, player, undefined, effect.fam, true);
   if (paid) next.club.actions = { day, slots: [{ kind: 'talk', target: player }] };
   if (choice === 'encourage' && consultation) play.cond.meetUntil = day + MEETING_COOLDOWN;
   play.talk = { hist: [...hist, [day, topic, choice]].slice(-TALK.historyLimit) };

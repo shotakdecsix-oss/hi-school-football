@@ -23,6 +23,7 @@ import {SetPieces} from './matchPlans.js';
 import {FitnessPlanning} from './fitnessPlanning.js';
 import {FormationFamiliarity} from './formationFamiliarity.js';
 import {cohesionInput} from '../sim/cohesion.js';
+import {TACTIC_STYLES} from '../data/tacticStyles.js';
 import {FamiliarityMeter,LineupLines,LinkLegend,lineupLinks,lineupPoints} from './lineupCohesion.js';
 import {toggleCell} from '../render/zoneedit.js';
 import {STD_ROLES,ROLE_NAME,roleOptions} from '../data/roles.js';
@@ -37,14 +38,7 @@ const TACTIC_TAB_ICONS={
   スタメン:'team',スタイル:'target',ポジショニング:'instr',
   セットプレー:'tech',個人指示:'player',プリセット:'report'
 };
-const STYLES=[
-  ['ポジショナル','つないで押し上げ、失ったら奪い返す',{build:-1,width:.5,tempo:-.5,onWin:-.5,onLose:.5,compact:.5}],
-  ['ゲーゲンプレス','前から追い、奪ったら縦へ速く',{line:.5,pressZone:1,pressPower:1,compact:1,onLose:1,onWin:.5,tempo:.5}],
-  ['堅守カウンター','低く守り、奪って前へ',{line:-1,pressZone:-1,compact:.5,onLose:-1,onWin:1,build:.5,risk:-.5}],
-  ['サイド展開','横幅を使い、外側から前進',{width:1,attack:1,tempo:.5,build:-.5}],
-  ['縦に速い攻撃','前線を使って素早く仕掛ける',{build:1,tempo:1,onWin:1,risk:.5}],
-  ['バランス','各指示を中間に戻す',{}]
-];
+const STYLES=TACTIC_STYLES.map(s=>[s.name,s.desc,s.tac]);
 export function TacticControls({value,onChange,disabled=false}) {
   const [tab,setTab]=useState('スタイル');
   const groups=['スタイル','攻撃','守備','切り替え'];
@@ -100,7 +94,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   const officialStats=slot!==null?officialPlayerStats(state,calendar(state.clock.day).season):new Map();
   const starters=selection.slice(0,11).filter(Boolean);
   // 公式戦も練習試合も prepareFriendly を通る。試合入力の丸めと省略規則をそのまま使う。
-  const cohesion=cohesionInput(state,selection.filter(Boolean),formation);
+  const cohesion=cohesionInput(state,selection.filter(Boolean),setup.tactics);
   const familiarity=id=>cohesion?.fam[id]??1;
   const points=lineupPoints(setup.shape||FORMATIONS[formation]);
   const links=free?shapeLinks(setup.shape,formation,selection.slice(0,11),cohesion?.link??[],swapMode?swapFrom:slot):lineupLinks(formation,selection.slice(0,11),cohesion?.link??[],swapMode?swapFrom:slot);
@@ -165,7 +159,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
       <div class="lineup-slots"><${LineupLines} points=${points} links=${links}/><${ComboLines} points=${points} combos=${outlook.combos}/>
       ${points.map(([x,y],i)=>html`<${PlayerPin} key=${i} player=${state.persons[selection[i]]} position=${positions[i]} stars=${ratings[selection[i]]?.stars} familiarity=${familiarity(selection[i])} selected=${slot===i||swapFrom===i} role=${roleOf(i)} roleChanged=${i>=1&&!!setup.roles?.[i]} compact=${compactPitch} onClick=${event=>tap(i,event)} style=${{left:`${x}%`,top:`${y}%`}}/>`)}</div>
     </div></div>${compactPitch?pitchTools:null}
-    <p class="pitch-caption">${compactPitch?'選手をタップして詳細と候補を見る':'カードをタップして連携と候補を見る · 右上は役割（色付きは変更中） · 理解は選択中の陣形への習熟'}</p>`}
+    <p class="pitch-caption">${compactPitch?'選手をタップして詳細と候補を見る':'カードをタップして連携と候補を見る · 右上は役割（色付きは変更中） · 理解は選択中のスタイルへの習熟'}</p>`}
     ${slot!==null?html`<div ref=${picker} class=${`roster-picker${editingStarter?' starter-picker':''}`}>
       <header><strong>${editingStarter?position:`控え${slot-10}`}の候補</strong>
         <select aria-label="候補の並び順" value=${order} onChange=${e=>setOrder(e.currentTarget.value)}><option>学年</option><option>位置</option><option>★が多い順</option></select>

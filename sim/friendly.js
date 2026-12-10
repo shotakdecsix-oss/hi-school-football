@@ -24,7 +24,7 @@ import {moodMatchFactor,fmgrBoostOf} from './playerMood.js';
 const FORM_SELECT=.03;
 import {validSetPieces,validTenZones,matchPlanFields} from './matchPlans.js';
 import {opponentTraits} from './traits.js';
-import {cohesionInput,initialFormationFamiliarity,tacticKey} from './cohesion.js';
+import {cohesionInput,tacticKey} from './cohesion.js';
 
 // FORMATIONSの役割・左右から、保存済みplay.posの位置へ変換する。
 // 自由な配置（shape。自由なフォーメーション 段2）: 近い陣形（nearestFormation）の名前とスロットの対応。同じ配置は1回だけ計算する
@@ -282,8 +282,6 @@ export function saveBaseSetup(state, setup) {
   const previous = tacticKey(state);
   const changed = previous !== setup.formation ? state.clock.day : state.club.lineup.formationChangedDay;
   if (changed !== undefined) next.club.lineup.formationChangedDay = changed;
-  const initialFam = initialFormationFamiliarity(state, setup.formation);
-  if (initialFam) next.club.cohesion.fam[setup.formation] = initialFam;
   return next;
 }
 // プリセットの削除。使用中を消すときは、残りの先頭の戦術に切り替える（先発・控えはそのまま）。最後の1つは消せない
@@ -304,7 +302,7 @@ export function prepareFriendly(state, setup) {
   const id = `m${state.meta.nextId.m.toString(36)}`;
   const seed = hash4(state.meta.seed, PURPOSE.match, hashStr(id), state.clock.day);
   const free = setup.shape !== undefined, positions = slotPositions(setup.formation, setup.shape);
-  const coh = cohesionInput(state, setup.selection, setup.formation); // 戦術浸透・連携（古いセーブは無し＝従来どおり）
+  const coh = cohesionInput(state, setup.selection, setup.tactics); // 戦術浸透（チーム指示のスタイル）・連携（古いセーブは無し＝従来どおり）
   const boost = fmgrBoostOf(state); // 女性マネージャーの下駄（自校の選手だけ）
   const person = (id, pos) => {
     const p = state.persons[id];

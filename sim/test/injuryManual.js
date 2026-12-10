@@ -9,6 +9,7 @@ import {tenZonesTab} from '../../engine/zones.js';
 import {snapshot,restore,digestMatch,createMatch,run} from '../../engine/match.js';
 import {ENGINE_VERSION} from '../../engine/consts.js';
 import {seedWhere} from './seedSearch.js';
+import {incidentCuts} from '../../ui/cutIn.js';
 
 const old=deserialize(readFileSync(new URL('../fixtures/v18-match.json',import.meta.url),'utf8'));
 assert.equal(old.meta.schemaVersion,SCHEMA_VERSION);
@@ -35,6 +36,7 @@ assert.equal(watched.stopped,EVENT.INJURY,'10倍速でも離脱で止まる');
 game.injurySub(slot,choice.bench);game.advance(Infinity);
 const result=game.result(),saved=deserialize(serialize(completeFriendly(state,session,result)));
 assert.ok(result.events.some(e=>e[1]===EVENT.SUB&&e[2]===0&&e[3]===slot&&e[4]===choice.bench&&e[6]===1),'指定した控えが負傷交代で入る');
+const cuts=incidentCuts(session.input,result.events,0,{});assert.ok(cuts.some(c=>c.kind==='injury'&&c.t===injury[0])&&cuts.some(c=>c.kind==='sub'&&c.no===session.input.teams[0].bench[choice.bench].no),'B96 負傷と交代で入る選手のカットイン');
 const rec=Object.values(saved.matches).find(m=>m.own),input=replayInput(rec);
 assert.ok(input.changes.some(c=>c.type==='injsub'&&c.slot===slot&&c.bench===choice.bench));
 const again=new MatchSession(input);again.advance(Infinity);assert.equal(again.result().check,result.check,'手動負傷交代の保存→再生');

@@ -123,7 +123,7 @@ assert.deepEqual(watched.state.club.actions, formation.club.actions);
 const assigned = respondToTalk(formation, 'talk-test', 'assign');
 assert.equal(assigned.state.club.actions.slots[0].kind, 'talk');
 assert.ok(assigned.effect.fam > 0 && assigned.effect.fam <= .02);
-assert.ok(Math.abs(famOf(assigned.state, id, '4-3-3') - famOf(formation, id, '4-3-3') - assigned.effect.fam) < 1e-9);
+assert.ok(Math.abs(famOf(assigned.state, id) - famOf(formation, id) - assigned.effect.fam) < 1e-9);
 assert.deepEqual(checkState(assigned.state), []);
 assert.deepEqual(deserialize(serialize(assigned.state)), assigned.state);
 const badSlot = structuredClone(assigned.state);

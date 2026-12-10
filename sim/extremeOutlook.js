@@ -26,7 +26,7 @@ export function lineupOutlook(state, setup, day = state.clock.day) {
   });
   const full = seats.length === 11;
   // 試合の入力と同じ値（cohesionInput: 古いセーブは null＝fam 1・連携 0）
-  const coh = cohesionInput(state, ids.filter((id, s) => traits[s]), setup.formation);
+  const coh = cohesionInput(state, ids.filter((id, s) => traits[s]), setup.tactics);
   ids.forEach((id, s) => { fam[s] = traits[s] ? coh?.fam[id] ?? 1 : 0; });
   const at = new Map(ids.map((id, s) => [id, s]));
   for (const [a, b, v] of coh?.link ?? []) {

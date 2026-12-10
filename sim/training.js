@@ -19,7 +19,7 @@ import {ensureDevelopment,abilityCeiling,developmentRate} from './youthAbility.j
 import {slotPositions} from './friendly.js';
 import {regGrowFactor} from './regPosition.js';
 import {recordTraitTraining,recordTraitMatch} from './traits.js';
-import {trainCohesion,matchCohesion,decayCohesion} from './cohesion.js';
+import {trainCohesion,matchCohesion,decayCohesion,matchStyleWeights} from './cohesion.js';
 import {recordConversionGain,trainConversion,endConversion} from './conversion.js';
 
 const menu = (name, load, weights, gk = {}) => ({ name, load, weights, gk });
@@ -297,7 +297,7 @@ function growWeek(state) {
 export const emptyMatchStats=()=>({apps:0,min:0,g:0,a:0});
 export function matchPlayerStats(input,events,onAppearance) {
   const lineup=input.teams[0].players.map(p=>p.id), starts=Array(11).fill(0), played=new Map();
-  const et=events.some(e=>e[1]===7), end=events.find(e=>e[1]===8||e[1]===5)?.[0]??2*(input.rules.half+(et?input.rules.et:0))*60*20;
+  const end=matchEndTick(input,events);
   const row=id=>{if(!played.has(id))played.set(id,{...emptyMatchStats(),ticks:0});return played.get(id);};
   const add=(id,ticks,slot)=>{if(id){row(id).ticks+=Math.max(0,ticks);if(ticks>0)onAppearance?.(id,slot,ticks);}};
   for(const e of events) {
@@ -343,6 +343,8 @@ function addPositionExperience(state,player,pos,ticks) {
   else experience[pos]=total%POSITION_TICKS_PER_LEVEL;
   recordConversionGain(state,player,pos,before,'match',state.clock.day);
 }
+// 試合の最後の tick（終了の記録。無ければ規定の時間）
+export const matchEndTick=(input,events)=>{const et=events.some(e=>e[1]===7);return events.find(e=>e[1]===8||e[1]===5)?.[0]??2*(input.rules.half+(et?input.rules.et:0))*60*20;};
 export function recordTrainingMatch(state,result,matchId=result.input.seed) {
   const t=state.club.training;
   if(!t.week) return;
@@ -361,7 +363,7 @@ export function recordTrainingMatch(state,result,matchId=result.input.seed) {
     progress.dayMinutes+=credit; progress.weekMinutes+=credit;
     for(const k of [AB.DEC,AB.ANT,AB.CMP,AB.CON]) progress.points[k]+=Math.round(credit/90*30000);
   }
-  matchCohesion(state,appearances,result.input.teams[0].formation); // 戦術浸透・連携
+  matchCohesion(state,appearances,matchStyleWeights(result.input,matchEndTick(result.input,result.events))); // 戦術浸透（使った時間でスタイルに配る）・連携
   if(result.input.rules.injury)recordMatchInjuries(state,result,matchId);
   else recordInjuries(state,state.clock.day,[...appearances].map(([id,stats])=>[id,Math.min(1.34,stats.ticks/108000)]),true);
 }

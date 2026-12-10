@@ -27,13 +27,13 @@ import {FamGauge,StyleFamRow,styleAverages,teamFam} from './styleFamiliarity.js'
 import {TACTIC_STYLES} from '../data/tacticStyles.js';
 import {FamiliarityMeter,LineupLines,LinkLegend,lineupLinks,lineupPoints} from './lineupCohesion.js';
 import {toggleCell} from '../render/zoneedit.js';
-import {STD_ROLES,ROLE_NAME,roleOptions} from '../data/roles.js';
+import {ROLE_NAME,ROLE_CLS} from '../data/roles.js';
 import {LineIcon} from './lineIcon.js';
 import {ExtremeOutlook,ComboLines} from './extremeOutlook.js';
 import {lineupOutlook} from '../sim/extremeOutlook.js';
 import {ShapeEditor} from './shapeEditor.js';
 import {shapeZones,shapeName} from '../data/shape.js';
-import {shapeNearest} from '../sim/friendly.js';
+import {shapeNearest,stdRoleAt,roleChoicesAt} from '../sim/friendly.js';
 
 const TACTIC_TAB_ICONS={
   スタメン:'team',スタイル:'target',ポジショニング:'instr',
@@ -65,6 +65,13 @@ export function PlayerPin({player,position,selected,onClick,style,stars,role,rol
   </button>`;
 }
 // 自由な配置の連携の線: 近い陣形の隣どうし（NEIGHBORS）をスロットの対応で配置の枠に移す
+// 役割の「？」: 役割で変わるのは動き方の土台と適性だけ（置いた場所は変わらない）。動きが同じ役割の組を示す
+function RoleQ({role,same,free}){
+  return html`<details class="role-q"><summary aria-label="役割の説明"><span aria-hidden="true">？</span></summary><div class="role-q-body">
+    <p>役割で変わるのは、動き方の土台と適性です。${free?'選手は置いた場所に立ちます（役割で場所は動きません）。':''}</p>
+    ${same.length?html`<p>${ROLE_NAME[role]}と${same.map(r=>ROLE_NAME[r]).join('・')}は動きが同じで、適性だけが違います。</p>`:null}
+  </div></details>`;
+}
 function shapeLinks(shape,formation,ids,link,selected){
   const slots=shapeNearest(shape).slots,inv=[];slots.forEach((q,s)=>{inv[q]=s;});
   const idsF=[];slots.forEach((q,s)=>{idsF[q]=ids[s];});
@@ -83,10 +90,13 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   function setBenchPos(i,pos){const bp=benchPos.slice();bp[i]=pos||null;const selection=pos?placeBench(state,setup.selection,i,pos,eligible):setup.selection;onChange({...setup,selection,benchPos:bp.some(Boolean)?bp:undefined});}
   const current=state.persons[selection[slot]];
   const apt=(i,p)=>slotAptitude(formation,i,setup.roles,p,setup.shape);
-  // 自由な配置のあいだは役割を持たない（エンジンが roles を受け付けない）。役割の表示と選択を隠す
-  const roleOf=i=>!free&&i>=1&&i<=10?(setup.roles?.[i]||STD_ROLES[formation]?.[i-1]):null;
-  const roleChoices=!free&&editingStarter&&slot>=1?roleOptions(formation,slot):[];
-  function setRole(r){const roles={...(setup.roles||{})};if(r===STD_ROLES[formation][slot-1])delete roles[slot];else roles[slot]=r;onChange({...setup,roles:Object.keys(roles).length?roles:undefined});}
+  // 役割（自由な配置でも。B2′: 標準と選べる役割は配置の位置から＝エンジンと同じ shapeSlots。番号は配置の順番）
+  const stdOf=i=>stdRoleAt(formation,i,setup.shape);
+  const roleOf=i=>i>=1&&i<=10?(setup.roles?.[i]||stdOf(i)):null;
+  const roleChoices=editingStarter&&slot>=1?roleChoicesAt(formation,slot,setup.shape):[];
+  // 動きの土台（クラス）が同じ役割は、動きは同じで適性だけ違う（SB/WB・SMF/WG・AM/SS）
+  const sameMove=r=>roleChoices.filter(x=>x!==r&&ROLE_CLS[x]===ROLE_CLS[r]);
+  function setRole(r){const roles={...(setup.roles||{})};if(r===stdOf(slot))delete roles[slot];else roles[slot]=r;onChange({...setup,roles:Object.keys(roles).length?roles:undefined});}
   // 比較する選手は、同じ枠の評価軸で揃える。
   const keeper=editingStarter?position==='GK':current?primaryPosition(current)==='GK':null;
   const reference=current?radarValues(current,keeper):undefined;
@@ -165,7 +175,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
     ${slot!==null?html`<div ref=${picker} class=${`roster-picker${editingStarter?' starter-picker':''}`}>
       <header><strong>${editingStarter?position:`控え${slot-10}`}の候補</strong>
         <select aria-label="候補の並び順" value=${order} onChange=${e=>setOrder(e.currentTarget.value)}><option>学年</option><option>位置</option><option>★が多い順</option></select>
-        ${roleChoices.length>1?html`<label>役割 <select aria-label="役割" value=${roleOf(slot)} disabled=${busy} onChange=${e=>setRole(e.currentTarget.value)}>${roleChoices.map(r=>html`<option value=${r}>${ROLE_NAME[r]}${r===STD_ROLES[formation][slot-1]?'（標準）':''}</option>`)}</select></label>`:null}
+        ${roleChoices.length>1?html`<label>役割 <select aria-label="役割" value=${roleOf(slot)} disabled=${busy} onChange=${e=>setRole(e.currentTarget.value)}>${roleChoices.map(r=>html`<option value=${r}>${ROLE_NAME[r]}${r===stdOf(slot)?'（標準）':''}</option>`)}</select></label><${RoleQ} role=${roleOf(slot)} same=${sameMove(roleOf(slot))} free=${free}/>`:null}
         <label>適性 <select aria-label="候補の最低適性" value=${minApt} disabled=${!editingStarter} onChange=${e=>setMinApt(+e.currentTarget.value)}>${Array.from({length:21},(_,n)=>html`<option value=${n}>${n}以上${n===0?'（全員）':''}</option>`)}</select></label>
         <button disabled=${busy||!current} onClick=${()=>select(null)}>この枠を空にする</button>
         <button ref=${compactPitch&&editingStarter?focusPickerClose:null} onClick=${closePicker}>閉じる</button>

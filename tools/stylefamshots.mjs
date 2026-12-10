@@ -1,4 +1,4 @@
-// 習熟度のスタイル別化 段階2: 戦術画面（スタメン・スタイル・指示の変更中）と選手詳細の連携の画像と「見える字数」を 844×390・667×375 で取る（2026-12-10）。
+// 習熟度のスタイル別化 段階2: 戦術画面（スタメン・スタイル・指示の変更中）・試合前の当日指示と選手詳細の連携の画像と「見える字数」を 844×390・667×375 で取る（2026-12-10）。
 //   node tools/stylefamshots.mjs 出力フォルダ 接頭辞
 // 画面は ui/tactics.js の TacticsScreen を単体で表示する（外側のナビは含まない）。ヘッドレス Chrome（playwright）が要る。
 import { createServer } from 'node:http';
@@ -18,6 +18,7 @@ import {newGame} from '/sim/state.js';
 import {baseSetup,saveBaseSetup,deleteTacticPreset} from '/sim/friendly.js';
 import {ownPlayers} from '/sim/players.js';
 import {CohesionDetails} from '/ui/cohesionReadout.js';
+import {MatchesHub} from '/ui/matches.js';
 let state=newGame(20261115);
 const setup=baseSetup(state);
 state=saveBaseSetup(state,{...setup,tactics:{line:.5,pressZone:1,pressPower:1,compact:1,onLose:1,onWin:.5,tempo:.5}});
@@ -26,7 +27,7 @@ const base={positional:.55,gegen:.84,counter:.5,wide:.62,direct:.71,balance:.66}
 state.club.cohesion.fam={};
 ownPlayers(state).forEach((p,i)=>{for(const [s,v] of Object.entries(base)){(state.club.cohesion.fam[s]??={})[p.id]=Math.min(1,Math.round((v+((i*7)%11-5)/100)*1e4)/1e4);}});
 const detail=new URLSearchParams(location.search).get('detail');
-function App(){if(detail){const p=ownPlayers(state)[0];return html\`<main class="coach-screen soft-ui"><div class="screen-body"><\${CohesionDetails} state=\${state} player=\${p}/></div></main>\`;}const [s,setS]=useState(state);window.__state=()=>s;
+function App(){if(new URLSearchParams(location.search).get('hub'))return html\`<\${MatchesHub} state=\${state} busy=\${false} onStart=\${()=>{}} onSchedule=\${()=>{}}/>\`;if(detail){const p=ownPlayers(state)[0];return html\`<main class="coach-screen soft-ui"><div class="screen-body"><\${CohesionDetails} state=\${state} player=\${p}/></div></main>\`;}const [s,setS]=useState(state);window.__state=()=>s;
   return html\`<\${TacticsScreen} state=\${s} busy=\${false} onSave=\${async x=>{try{setS(saveBaseSetup(s,x));return true;}catch(e){window.__err=e.message;return false;}}} onDelete=\${async id=>{try{setS(deleteTacticPreset(s,id));return true;}catch(e){window.__err=e.message;return false;}}}/>\`;}
 render(html\`<\${App}/>\`,document.getElementById('app'));window.__ready=1;
 </script></body></html>`;
@@ -67,6 +68,10 @@ try {
     await page.locator('.compact-tactics .match-tabs button', { hasText: '守備' }).click(); await page.waitForTimeout(100);
     await page.locator('.instruction-grid select').first().selectOption('-1'); await page.locator('.instruction-grid select').nth(1).selectOption('-1'); await shot('changing');
     await page.locator('.style-fam-row .mini-help summary').click(); await shot('help');
+    await page.goto(`${base}/__h.html?hub=1`); await page.waitForFunction(() => window.__ready); await page.waitForTimeout(300);
+    await page.locator('.match-preparation .soft-tabs button', { hasText: '当日指示' }).click(); await shot('matchday');
+    await page.locator('.compact-tactics .match-tabs button', { hasText: '守備' }).click(); await page.waitForTimeout(100);
+    await page.locator('.instruction-grid select').first().selectOption('-1'); await page.locator('.instruction-grid select').nth(1).selectOption('-1'); await shot('matchday-changing');
     await page.goto(`${base}/__h.html?detail=1`); await page.waitForFunction(() => window.__ready); await shot('detail');
     result[`errs_${w}`] = errs;
     await page.close();

@@ -20,7 +20,7 @@ const diffClass = (a, b) => (b - a >= .5 ? 'swap-up' : a - b >= .5 ? 'swap-down'
 export function swapOutlook(input, row, from, to, roles) {
   const form = input.teams[0].formation, sh = input.teams[0].shape, positions = slotPositions(form, sh), p = row.player;
   const keys = (ROLE_IMPORTANT[roles[to]] || roleAbilityKeys(positions[to])).slice(0, 4);
-  const now = abilityAtRole(p, form, from, roles[from]), next = abilityAtRole(p, form, to, roles[to]);
+  const now = abilityAtRole(p, form, from, roles[from], sh), next = abilityAtRole(p, form, to, roles[to], sh);
   return { aptNow: aptitudeAtRole(p.pos, form, from, roles[from], sh), aptNext: aptitudeAtRole(p.pos, form, to, roles[to], sh),
     keys: keys.map(k => ({ key: k, now: now[AB[k]], next: next[AB[k]] })) };
 }

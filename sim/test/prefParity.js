@@ -44,11 +44,13 @@ function finishYear(s){
 // セーブ版の数字（meta.schemaVersion・ratingModel）だけ。3つの種とも、キーを陣形名に・版を24に戻すと旧値と一致を確認。
 // B101（2026-12-10 SHO 承認の SCHEMA 26）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion・ratingModel 25→26）と、
 // 年度替わり後の syncCoach が足す物語の目標（club.coach.goal = {level:null,targets:[],extras}）だけ。3つの種とも、版を25に・その goal を null に戻すと旧値と一致を確認。
-// N6 6回目-a（SHO 承認）: SCHEMA 26 の main を基準に、石川・福井・滋賀の top 更新に伴う年度替わり後の値だけを更新。
+// 配置と役割 B-4（2026-12-10 SHO 承認の SCHEMA 27）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion・ratingModel 26→27）だけ。3つの種とも、版を26に戻すと旧値と一致を確認。
+// N6 6回目-a（2026-12-10 SHO 承認）: 石川・福井・滋賀の top の更新に伴い、年度替わり後の値を更新。
+// 3つの種とも新規開始は main（1f2a777）と一致。旧 top に戻すと年度替わり後の値も一致。
 const EXPECTED={
-  7:['736a842fb584edccb5064b600732901e0ba54d04d72a8e55cb725b7de2d38dd4','38c966e678642a02f2832346fa25b6b7ba5aefc1468c080b0954003a656ebbcb'],
-  11:['111e1bc3de6debefc5786b441679ccec51a099ae13c816ff7497247ab4d35d01','3a382ca2e6e2983121e24cf16331567b37c01c313e25f1bed4b42c09915a33f9'],
-  100001:['89355ae638bb096ba5f0329351c25826757bcb2e31d0fa22f819346044d7f637','a63ec208150c7f0bb131c8358c8e08cfac68580000800da0d60808cfccab3af4']
+  7:['5cc4629fa8cef29b01d0d7cc956118196a2b7f230c509d18e6f582f0d138abb3','19111b3cdda99dfbd4f4ca355f30241191baf7b08caa30b2903e6094ef2b5f8d'],
+  11:['d74194d1d3d10a954c318b94df0f89554f8cb6ae55a35606256140ea987c53d7','c6c8b3eae9aadb3d798c2766f64286d690d8ce5696f5a65a63e629899f3c41ca'],
+  100001:['d5c410606666afffbc5b2952532c1105407485732d27cbaaa4834e1b400f6b5b','9875cf2adea7355c94ccde06cab376a97e00288a1ca0a9c9b613486206da5feb']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){
@@ -73,7 +75,7 @@ for(const pref of ['wakayama','nara','nowhere'])assert.equal(validStart({...star
 await assert.rejects(loadPref('wakayama'));
 assert.equal(await prepareStart(start),prefData('kanagawa'));
 // 保存→読み込み→県の読み込み→1日進む。自校の area:'kanagawa' は県として読む（書き換えない）
-assert.equal(SCHEMA_VERSION,26);
+assert.equal(SCHEMA_VERSION,27);
 {
   const s0=newSeasonState(7,start),text=serialize(s0),s=deserialize(text);
   assert.equal(serialize(s),text);

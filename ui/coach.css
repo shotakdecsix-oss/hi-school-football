@@ -897,3 +897,5 @@ button,select {font-size:var(--font-caption);}
 .operations .ops-qcard { position: relative; }
 .operations .ops-qcard > .operations-heading { padding-right: 44px; }
 .operations .ops-work button.primary[disabled] { background: var(--surface-inset); color: var(--text-muted); border: 1px dashed var(--soft-line); opacity: 1; }
+/* B117: 部のタブ列が 667×375 で右端の「運営」が切れないよう、狭い画面ではタブの横の余白を詰める */
+@media(max-width:750px){.club-screen .screen-tabs{gap:4px;}.club-screen .screen-tabs .match-tabs{gap:3px;}.club-screen .screen-tabs .match-tabs button{padding:5px 6px;}}

@@ -178,6 +178,101 @@ function addTree(T, parts, x, z, height, spread, broadleaf) {
   }
 }
 
+// 全周の山と街を1枚に描く。左右の端がつながるよう、山の波形と街の座標を1周で折り返す。
+function drawScenery(g, w, h, stands, ground) {
+  const city = stands === 'grand' || stands === 'pro';
+  const seed = { school: 2, basic: 11, grand: 19, pro: 29 }[stands];
+  const R = rng(seed);
+  const ridge = (level, relief, phase, fill) => {
+    g.fillStyle = fill;
+    g.beginPath();
+    g.moveTo(0, h);
+    for (let x = 0; x <= w; x += 4) {
+      const a = x / w * TAU;
+      const y = level + relief * (0.46 * Math.sin(3 * a + phase) + 0.26 * Math.sin(7 * a - phase)
+        + 0.17 * Math.sin(13 * a + phase) + 0.08 * Math.sin(23 * a - phase) + 0.03 * Math.sin(47 * a));
+      g.lineTo(x, y);
+    }
+    g.lineTo(w, h);
+    g.closePath();
+    g.fill();
+  };
+  ridge(city ? 40 : 27, 20, seed, '#9aafb8');
+  ridge(city ? 59 : 46, 15, seed + 0.8, '#829da5');
+  ridge(70, 11, seed + 2.1, '#718c8c');
+
+  // 一周の町並み。低い住宅を広く、集合住宅は街の会場に多めに置く。
+  const spacing = city ? 14 : 25;
+  const walls = ['#9ea5a2', '#9caaaa', '#b0aba0', '#899a9f'];
+  for (let x = 0; x < w; x += spacing) {
+    const left = x + R() * 8 - 8, width = 6 + R() * 11;
+    const tall = R() < (city ? 0.55 : 0.03);
+    const top = 94 - (tall ? 13 + R() * 29 : 4 + R() * 11);
+    const wall = walls[Math.floor(R() * walls.length)];
+    for (const xx of [left - w, left, left + w]) {
+      if (xx >= w || xx + width <= 0) continue;
+      g.fillStyle = wall; g.fillRect(xx, top, width, 101 - top);
+      g.fillStyle = '#647983';
+      if (tall) {
+        for (let row = top + 4; row < 96; row += 5) g.fillRect(xx + 2, row, width - 4, 1);
+      } else {
+        g.beginPath();
+        g.moveTo(xx - 1, top + 1);
+        g.lineTo(xx + width * 0.48, top - 4);
+        g.lineTo(xx + width + 1, top + 1);
+        g.fill();
+      }
+    }
+  }
+  const foothill = g.createLinearGradient(0, 88, 0, h - 8);
+  foothill.addColorStop(0, '#668378');
+  foothill.addColorStop(1, ground);
+  ridge(98, 5, seed + 3.5, foothill);
+}
+
+// [種類, x, z]。最初の3棟を中に、残りの2棟を高に出す。ピッチ・既存スタンド・校舎の外に置く。
+const NEAR_BUILDINGS = {
+  school: [['gym', 51, -69], ['annex', -54, -69], ['house', -71, -58], ['house', 73, -50], ['annex', 41, 57]],
+  basic: [['gym', -14, -66], ['annex', 13, -64], ['house', -70, -35], ['house', 64, -64], ['shed', 35, -70]],
+  grand: [['annex', -68, -65], ['apartments', 63, -69], ['shed', -73, 24], ['house', 75, -30], ['apartments', 45, 65]],
+  pro: [['office', -91, -68], ['office', 90, -68], ['annex', -92, 27], ['shed', 97, -54], ['apartments', 53, 79]],
+};
+const BUILDING = {
+  // 幅・壁の高さ・奥行き・屋根の高さ・外壁・屋根・窓の段数
+  gym: [23, 8, 14, 2, '#d1c8ad', '#59747b', 1],
+  annex: [15, 7, 9, 0, '#d2c8b3', '#7c8987', 2],
+  house: [9, 5.5, 7, 1.8, '#c0b1a4', '#785f60', 2],
+  shed: [17, 5, 9, 1.3, '#a5b1ad', '#5e7278', 1],
+  apartments: [18, 17, 12, 0, '#c2beb2', '#8e9695', 5],
+  office: [15, 24, 13, 0, '#b3bfc0', '#798c92', 7],
+};
+
+function addBuilding(T, parts, kind, x, z) {
+  const [w, h, d, rise, wall, roof, floors] = BUILDING[kind];
+  const box = (w, h, d, color, x, y, z) => parts.push([new T.BoxGeometry(w, h, d), color, x, y, z]);
+  box(w, h, d, wall, x, h / 2, z);
+  if (rise) {
+    const gable = new T.CylinderGeometry(1, 1, w + 0.6, 3, 1, false, Math.PI / 2)
+      .rotateZ(Math.PI / 2).scale(1, rise * 2 / 3, (d + 0.6) / Math.sqrt(3));
+    parts.push([gable, roof, x, h + rise / 3, z]);
+  } else {
+    box(w + 0.45, 0.3, d + 0.45, roof, x, h + 0.15, z);
+  }
+  const front = z - Math.sign(z) * (d / 2 + 0.035);
+  const end = x - Math.sign(x) * (w / 2 + 0.035);
+  const windows = Math.floor(w / 3);
+  for (let floor = 0; floor < floors; floor++) {
+    const y = floors === 1 ? h * 0.70 : h * (floor + 1) / (floors + 1);
+    for (let i = 0; i < windows; i++) {
+      const windowX = x + w * ((i + 0.5) / windows - 0.5);
+      parts.push([new T.PlaneGeometry(kind === 'gym' ? 2.4 : 1.25, 0.85), '#637980', windowX, y, front]);
+    }
+    for (const offset of [-0.25, 0.25]) {
+      parts.push([new T.PlaneGeometry(1.3, 0.85).rotateY(Math.PI / 2), '#71858a', end, y, z + d * offset]);
+    }
+  }
+}
+
 export function buildVenue(T, def, q, renderer, THEME) {
   const group = new T.Group(), owned = [];
   const own = (o) => (owned.push(o), o);
@@ -186,12 +281,26 @@ export function buildVenue(T, def, q, renderer, THEME) {
   const detail = q.joints;
 
   // 地面とピッチ
-  const ground = add(new T.Mesh(own(new T.PlaneGeometry(420, 320)), own(new T.MeshBasicMaterial({ color: P.ground || THEME.ground }))));
+  const groundColor = P.ground || THEME.ground;
+  const ground = add(new T.Mesh(own(new T.PlaneGeometry(580, 560)), own(new T.MeshBasicMaterial({ color: groundColor }))));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.04; ground.userData.kind = 'ground';
   const pt = own(pitchTexture(T, ps, q.tex, renderer, THEME));
   const pitch = add(new T.Mesh(own(new T.PlaneGeometry(2 * HL + 2 * MG, 2 * HW + 2 * MG)), own(new T.MeshBasicMaterial({ map: pt }))));
   pitch.rotation.x = -Math.PI / 2;
   pitch.userData.kind = 'pitch';
+
+  // 引いた全景カメラも囲むよう、地面の端より手前に円筒を置き、下端を地面へ埋める。
+  const sceneryTexture = own(canvasTex(T, 1024, 128, (g, w, h) => drawScenery(g, w, h, ss, groundColor)));
+  const scenery = add(new T.Mesh(own(new T.CylinderGeometry(255, 255, 85, 24, 1, true)), own(new T.MeshBasicMaterial({
+    map: sceneryTexture, side: T.BackSide, alphaTest: 0.5,
+  }))));
+  scenery.position.y = 38.5;
+
+  if (detail) {
+    const parts = [];
+    for (const [kind, x, z] of NEAR_BUILDINGS[ss].slice(0, detail > 1 ? 5 : 3)) addBuilding(T, parts, kind, x, z);
+    add(new T.Mesh(own(merge(T, parts)), own(new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }))));
+  }
 
   // チームのベンチは中継の奥側。控えと監督は静止した形をまとめ、衣服の色だけ別に持つ。
   const benchParts = [], benchShirts = [];

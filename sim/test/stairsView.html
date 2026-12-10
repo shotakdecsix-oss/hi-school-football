@@ -1,0 +1,21 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>長い階段の1行の表示確認（B81）</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/players.css"><link rel="stylesheet" href="../../ui/matches.css"><link rel="stylesheet" href="../../ui/dashboard.css">
+<div id="app"></div><pre id="result" style="position:fixed;bottom:0;left:0;font-size:10px;margin:0">RUNNING</pre>
+<script type="module">
+// ?case=none（達成なし）・top（最初から最上位）・jump（県の記録なしで全国8強＝飛び級）・all（全国制覇）。?old=1 で一行を出さない前の画面は main の dashboard.js で見る
+import {html,render} from '../../ui/vendor/preact-htm.js';
+import {Dashboard} from '../../ui/dashboard.js';
+import {newGame} from '../state.js';
+import {createSeason} from '../competitions.js';
+const c=new URLSearchParams(location.search).get('case')||'none',out=document.querySelector('#result');
+const s=createSeason(newGame(41)),own=s.ownSchool;s.archive.records={};
+s.schools[own].tier=c==='top'?0:2;
+const cup=(code,round,champ)=>{const id=`t-${code}`;s.comps[id]={id,code,name:id,kind:'cup',season:2026,profile:true,teams:[own,'x'],status:'playing',plan:{days:[0,1,2,3,4,5]},champion:champ?own:undefined};s.matches[`m-${id}`]={id:`m-${id}`,comp:id,round,day:1,home:own,away:'x'};};
+if(c==='jump')cup('interhighNational',4,false);
+if(c==='all')cup('national',6,true);
+try{render(html`<${Dashboard} state=${s} onNavigate=${()=>{}} onNews=${()=>{}} talk=${null}/>`,document.querySelector('#app'));await new Promise(r=>setTimeout(r,150));
+  if(document.documentElement.scrollWidth>innerWidth+1)throw Error('横にはみ出し');
+  const el=document.querySelector('.home-stairs');if(!el)throw Error('階段の行なし');
+  out.textContent=`PASS ${innerWidth}×${innerHeight} ${c} 「${el.textContent.replace(/\s/g,'')}」`;
+}catch(e){out.textContent='FAIL '+e.message;}
+</script></html>

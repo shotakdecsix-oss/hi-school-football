@@ -1,6 +1,7 @@
 import {html,useState,useEffect,useRef} from './vendor/preact-htm.js';
 import {ZoneEditor} from './tactics.js';
 import {ZONES} from '../data/zones.js';
+import {shapeZones} from '../data/shape.js';
 import {tenZonesTab} from '../engine/zones.js';
 import {ROLE_NAME,roleOptions,roleZoneFit,slotKind} from '../data/roles.js';
 import {currentRoles,aptitudeAtRole} from '../sim/friendly.js';
@@ -20,19 +21,21 @@ function RoleBar({formation,gone,roles,onRole,players,tab,busy}) {
 export function LiveZones({view,persons,gone,busy,onApply,onClose}) {
   const dialog=useRef(null),team=view.input.teams[0];
   const last=view.input.changes.filter(c=>c.type==='zones'&&c.k===0&&c.gone===gone).at(-1);
-  const [setup,setSetup]=useState(()=>({formation:team.formation,selection:view.players[0].map(p=>p.id),
-    zones:structuredClone(last?.zones||tenZonesTab(team.formation,team.zones,gone)||team.zones||ZONES[team.formation])}));
+  // 自由な配置（shape）のチームは、土台の表を位置から作った表（shapeZones）にする。役割は持たない（エンジンが受け付けない）
+  const free=team.shape!==undefined,base=team.zones||(free?shapeZones(team.shape):undefined);
+  const [setup,setSetup]=useState(()=>({formation:team.formation,...(free?{shape:team.shape}:{}),selection:view.players[0].map(p=>p.id),
+    zones:structuredClone(last?.zones||tenZonesTab(team.formation,base,gone)||base||ZONES[team.formation])}));
   const now=currentRoles(view.input,0,view.frame.t),[roles,setRoles]=useState(()=>({...now}));
   useEffect(()=>{dialog.current.showModal();},[]);
   const p=view.players[0][gone];
   const injured=view.events.some(e=>e[1]===17&&e[2]===0&&e[3]===gone&&e[5]===2);
   const available=!!setup.zones;
-  const changed=Object.keys(roles).some(s=>Number(s)!==gone&&roles[s]!==now[s]);
+  const changed=!free&&Object.keys(roles).some(s=>Number(s)!==gone&&roles[s]!==now[s]);
   const setRole=(s,r)=>setRoles({...roles,[s]:r});
   return html`<dialog ref=${dialog} class="live-zones-dialog" aria-label="退場後の配置" onCancel=${e=>{e.preventDefault();if(!busy)onClose();}}>
     <div class="dialog-heading"><h2><${PlayerLabel} player=${persons?.[p.id]||p} name=${`${p.no}番 ${p.name}`} grade=${true}/>が${injured?'負傷で離脱':'退場'}したときの配置</h2><button disabled=${busy} onClick=${onClose}>閉じる</button></div><${LabelHelpLink}/>
-    <p>残る9人の担当範囲と役割を変更します（この試合だけ）。役割は枠ごとに選びます（領域から自動では決まりません）。閉じると現在の配置で続けます。</p>
-    ${available?html`<${RoleBar} formation=${team.formation} gone=${gone} roles=${roles} onRole=${setRole} players=${view.players[0]} tab=${setup.zones} busy=${busy}/><${ZoneEditor} state=${{persons}} setup=${setup} onChange=${setSetup} busy=${busy} excludedSlot=${gone}/>`:html`<p>この陣形には編集できる配置表がありません。現在の配置で続行します。</p>`}
+    <p>${free?'残る9人の担当範囲を変更します（この試合だけ）。閉じると現在の配置で続けます。':'残る9人の担当範囲と役割を変更します（この試合だけ）。役割は枠ごとに選びます（領域から自動では決まりません）。閉じると現在の配置で続けます。'}</p>
+    ${available?html`${free?null:html`<${RoleBar} formation=${team.formation} gone=${gone} roles=${roles} onRole=${setRole} players=${view.players[0]} tab=${setup.zones} busy=${busy}/>`}<${ZoneEditor} state=${{persons}} setup=${setup} onChange=${setSetup} busy=${busy} excludedSlot=${gone}/>`:html`<p>この陣形には編集できる配置表がありません。現在の配置で続行します。</p>`}
     <button class="primary" disabled=${busy||!available} onClick=${()=>onApply(setup.zones,changed?roles:undefined)}>この配置${changed?'と役割':''}を適用</button>
   </dialog>`;
 }

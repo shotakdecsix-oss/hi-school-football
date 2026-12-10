@@ -7,7 +7,7 @@ import {REST_RECOVERY,matchFatigueIncrease} from '../sim/training.js';
 import {Portrait} from './portrait.js';
 
 export function FitnessPlanning({state,setup}) {
-  const {recent,fixtures}=fitnessPlanning(state),positions=slotPositions(setup.formation);
+  const {recent,fixtures}=fitnessPlanning(state),positions=slotPositions(setup.formation,setup.shape);
   return html`<section class="fitness-planning"><h3>体調と連戦の確認</h3>
     <div class="fitness-calendar">${fixtures.map((m,i)=>html`<span>${dateLabel(m.day)} · ${m.day===state.clock.day?'今日':`あと${m.day-state.clock.day}日`}${i?` · 前の予定から${m.day-fixtures[i-1].day}日`:''}</span>`)}</div>
     <div class="fitness-table-scroll"><table class="fitness-table"><caption>先発・控え · 疲労が高い順 · 直近7日の出場</caption><thead><tr><th>選手／選考</th><th>蓄積疲労</th><th>疲労係数</th><th>スタミナ</th><th>直近出場</th><th>終日休養なら</th></tr></thead><tbody>${setup.selection.map((id,i)=>({id,i})).filter(row=>row.id).sort((a,b)=>state.persons[b.id].play.cond.fatigue-state.persons[a.id].play.cond.fatigue||a.i-b.i).map(({id,i})=>{const p=state.persons[id],r=readiness(p),load=recent.get(id);return html`<tr><th><${Portrait} player=${p}/><span><${PlayerLabel} player=${p} number=${true}/><small>${i<11?positions[i]:'控え'} · ${p.grade}年</small></span></th><td><meter min="0" max="100" value=${r.fatigue} aria-label=${`${p.name.join(' ')}の蓄積疲労`}/>${r.fatigue}/100</td><td>${r.factor}%</td><td>${r.stamina.toFixed(1)}/20</td><td>${load?.minutes??0}分<small>${load?`最後の出場から${state.clock.day-load.lastDay}日`:'出場記録なし'}</small></td><td>${r.afterRest}/100</td></tr>`;})}</tbody></table></div>

@@ -18,6 +18,12 @@ export const MIGRATIONS = {
     if (s.club.training?.ratingModel === 22) s.club.training.ratingModel = 23;
     s.meta.schemaVersion = 23;
     return s;
+  },
+  // 版24（自由なフォーメーション 段2）: 戦術プリセットに自校の配置 shape.pos を足せるようにする。版23には無い＝従来どおり陣形の名前（書き換えるものは無い）。
+  23(s) {
+    if (s.club.training?.ratingModel === 23) s.club.training.ratingModel = 24;
+    s.meta.schemaVersion = 24;
+    return s;
   }
 };
 export const readableSchema = (version, current) => Number.isSafeInteger(version) && version >= MIN_SCHEMA && version <= current;

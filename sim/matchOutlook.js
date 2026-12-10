@@ -27,7 +27,7 @@ export function recordedOutlook(input) {
   const teams = input?.teams;
   if (teams?.length !== 2 || teams.some(t => t.players?.length !== 11)) return null;
   // 公式戦の入力はホーム・アウェイにかかわらず自校が先。
-  return matchOutlook(...teams.map(t => lineupStrength(t.players.map(p => p.ab), slotPositions(t.formation))));
+  return matchOutlook(...teams.map(t => lineupStrength(t.players.map(p => p.ab), slotPositions(t.formation, t.shape))));
 }
 
 export function outlookResult(outlook, score, outcome) {

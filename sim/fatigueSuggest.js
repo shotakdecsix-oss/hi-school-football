@@ -40,7 +40,7 @@ export function fatigueSuggestion({ input, frame, events = [], persons = {}, dis
   if (used >= limit) return null;
   const timesLimit = input.rules.subTimes + (inEt ? 1 : 0);
   if (pending === 0 && usedOpportunities(input, events, now) >= timesLimit) return null; // 予約済みなら同じ中断に入るので機会は増えない
-  const positions = slotPositions(team.formation), roles = currentRoles(input, 0, now); // 枠の位置・役割は、疲れた選手でなく「いま入っている枠」のもの（入れ替えは枠が変わらない）
+  const positions = slotPositions(team.formation, team.shape), roles = currentRoles(input, 0, now); // 枠の位置・役割は、疲れた選手でなく「いま入っている枠」のもの（入れ替えは枠が変わらない）
   const tired = data.current
     .filter(r => r.card !== 2 && !r.out && !r.pending && r.fitness && r.fitness.remaining < FATIGUE_LIMIT
       && !(dismissed[r.id] !== undefined && now - dismissed[r.id] < FATIGUE_COOLDOWN))
@@ -49,7 +49,7 @@ export function fatigueSuggestion({ input, frame, events = [], persons = {}, dis
     const position = positions[out.slot], wantGK = out.slot === 0;
     const best = data.bench
       .filter(b => !b.used && b.card !== 2 && persons[b.id]?.play && (primaryPosition(persons[b.id]) === 'GK') === wantGK)
-      .map(b => ({ b, score: benchScore(persons[b.id], position, out.slot >= 1 ? aptitudeAtRole(persons[b.id].play.pos, team.formation, out.slot, roles[out.slot]) : undefined) }))
+      .map(b => ({ b, score: benchScore(persons[b.id], position, out.slot >= 1 ? aptitudeAtRole(persons[b.id].play.pos, team.formation, out.slot, roles[out.slot], team.shape) : undefined) }))
       .filter(x => Number.isFinite(x.score))
       .sort((x, y) => y.score - x.score || x.b.index - y.b.index)[0];
     if (best) return { slot: out.slot, bench: best.b.index, outId: out.id, inId: best.b.id, percent: out.fitness.percent, position, score: best.score };

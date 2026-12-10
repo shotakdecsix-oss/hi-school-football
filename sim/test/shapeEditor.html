@@ -1,0 +1,15 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>自由なフォーメーション 段2 配置の編集</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/players.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/matches.css">
+<style>.test-shell{display:grid;height:100dvh;grid-template:34px minmax(0,1fr) 64px / 64px minmax(0,1fr)}#result{position:fixed;bottom:0;left:0;font-size:10px;z-index:100;background:#000;color:#fff;margin:0}</style><div id="app"></div><pre id="result">RUNNING</pre>
+<script type="module">
+// 戦術画面の「配置を編集」（ヘッドレス Chrome で横画面を撮る。保存は saveBaseSetup をそのまま通す）
+import {html,render,useState} from '../../ui/vendor/preact-htm.js';
+import {TacticsScreen} from '../../ui/tactics.js';
+import {newGame} from '../state.js';
+import {saveBaseSetup,baseSetup} from '../friendly.js';
+let saved=null;
+function App(){const [state,setState]=useState(newGame(842));window.current=()=>state;return html`<div class="test-shell"><nav></nav><${TacticsScreen} state=${state} onSave=${async setup=>{saved=saveBaseSetup(state,setup);setState(saved);return true;}} onDelete=${async()=>false}/></div>`;}
+render(html`<${App}/>`,document.querySelector('#app'));
+window.savedShape=()=>saved&&baseSetup(saved).shape;
+document.querySelector('#result').textContent='READY';
+</script>

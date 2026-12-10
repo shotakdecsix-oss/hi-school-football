@@ -134,6 +134,7 @@ await import('./saveV22.js');
 await import('./saveV23.js');
 await import('./freeShape.js');
 await import('./shapeRoles.js');
+await import('./shapeZones.js');
 await import('./gradAbility.js');
 await import('./proAbility.js');
 await import('./univPro.js');

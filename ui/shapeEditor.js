@@ -1,6 +1,7 @@
 import {html,useRef,useState} from './vendor/preact-htm.js';
 import {checkShape,shapeName,formationShape,SH_D0,SH_D1,SH_BACK} from '../data/shape.js';
-import {shapeNearest,slotPositions,stdRoleAt,roleChoicesAt} from '../sim/friendly.js';
+import {shapeNearest,slotPositions,stdRoleAt,roleChoicesAt,movedShapeZones,roleLikeZones} from '../sim/friendly.js';
+import {ROLE_NAME} from '../data/roles.js';
 import {Portrait} from './portrait.js';
 import {LineIcon} from './lineIcon.js';
 
@@ -33,7 +34,7 @@ export function moveSlot(shape, slot, r, l) {
   return {shape: next};
 }
 
-export function ShapeEditor({state,setup,onChange,busy,onClose}) {
+export function ShapeEditor({state,setup,onChange,busy,onClose,head=null}) {
   const shape = setup.shape || formationShape(setup.formation), near = shapeNearest(shape);
   const origin = useRef(setup.shape ? near.name : setup.formation); // 「元の陣形」＝編集を始めたときの陣形
   const [slot,setSlot] = useState(1), [note,setNote] = useState(''), [undo,setUndo] = useState([]);
@@ -53,7 +54,8 @@ export function ShapeEditor({state,setup,onChange,busy,onClose}) {
   }
   function apply(next) {
     const n = shapeNearest(next), [roles, msg] = keepRoles(next, n.name);
-    onChange({...setup, shape: next, formation: n.name, roles, zones: undefined, zones10: undefined});
+    // 局面の立ち位置（表）は、動かした選手の行だけ「位置から自動」に戻す（層3 L3-2・SHO 2026-12-11）
+    onChange({...setup, shape: next, formation: n.name, roles, zones: movedShapeZones(setup.zones, shape, next), zones10: undefined});
     return msg;
   }
   function tap(r, l) {
@@ -72,7 +74,7 @@ export function ShapeEditor({state,setup,onChange,busy,onClose}) {
       onClick=${() => ok && tap(r, l)} onKeyDown=${e => { if (ok && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tap(r, l); } }}/>`);
   }
   return html`<section class="zone-workspace shape-workspace">
-    <div class="zone-toolbar">
+    <div class="zone-toolbar">${head}
       <p class="shape-name" role="status"><b>${shapeName(shape)}</b><small>近い陣形 ${near.name}</small></p>
       <select aria-label="選手" value=${slot} disabled=${busy} onChange=${e => { setSlot(+e.currentTarget.value); setNote(''); }}>${positions.slice(1).map((pos, i) => html`<option value=${i + 1}>${label(i + 1)}（${pos}）</option>`)}</select>
       <button disabled=${busy || !undo.length} onClick=${back}>1つ戻す</button>
@@ -91,5 +93,46 @@ export function ShapeEditor({state,setup,onChange,busy,onClose}) {
         <text x=${x} y=${y + 5} text-anchor="middle" font-size="2" fill="#fff" stroke="#102219" stroke-width=".5" paint-order="stroke">${label(i)}</text></g>`; })}</g>
     </svg>
     <footer class="zone-footer"><strong>${label(slot)}（${positions[slot]}）</strong><span role="alert">${note || '升をタップして動かす'}</span></footer>
+  </section>`;
+}
+
+// 層3 L3-2: 配置の編集の「役割」の段。配置と同じ図で、選手を押して役割を選ぶ（役割を選んでも立ち位置は自動では変えない。
+// 立ち位置は「役割らしく」で当てる。SHO 2026-12-11）。陣形のまま（配置をまだ動かしていない）でも役割は選べる
+export function RoleStep({state,setup,onChange,busy,head=null}) {
+  const free = setup.shape !== undefined, shape = setup.shape || formationShape(setup.formation);
+  const [slot,setSlot] = useState(1), [note,setNote] = useState('');
+  const positions = slotPositions(setup.formation, setup.shape);
+  const players = Array.from({length: 11}, (_, i) => state.persons[setup.selection[i]]);
+  const label = i => players[i] ? `${players[i].play.no} ${players[i].name[0]}` : positions[i];
+  const std = i => stdRoleAt(setup.formation, i, setup.shape), roleOf = i => i >= 1 ? setup.roles?.[i] || std(i) : 'GK';
+  const choices = roleChoicesAt(setup.formation, slot, setup.shape);
+  function setRole(r) {
+    const roles = {...(setup.roles || {})};
+    if (r === std(slot)) delete roles[slot]; else roles[slot] = r;
+    setNote(''); onChange({...setup, roles: Object.keys(roles).length ? roles : undefined});
+  }
+  function like() {
+    const zones = roleLikeZones(setup.shape, setup.zones, setup.roles, [slot]);
+    setNote(JSON.stringify(zones) === JSON.stringify(setup.zones) ? '立ち位置は変わりません（差が1マスより小さい）' : '立ち位置を役割らしくしました');
+    onChange({...setup, zones});
+  }
+  return html`<section class="zone-workspace shape-workspace role-step">
+    <div class="zone-toolbar">${head}
+      <select aria-label="選手" value=${slot} disabled=${busy} onChange=${e => { setSlot(+e.currentTarget.value); setNote(''); }}>${positions.slice(1).map((pos, i) => html`<option value=${i + 1}>${label(i + 1)}（${roleOf(i + 1)}）</option>`)}</select>
+      <div class="role-chips" role="group" aria-label="役割">${choices.length > 1 ? choices.map(r => html`<button aria-pressed=${roleOf(slot) === r} disabled=${busy} title=${ROLE_NAME[r]} aria-label=${`${ROLE_NAME[r]}${r === std(slot) ? '（標準）' : ''}`} onClick=${() => setRole(r)}>${r}${r === std(slot) ? html`<small>標準</small>` : null}</button>`) : html`<small>${roleOf(slot)}（固定）</small>`}</div>
+      ${free ? html`<button disabled=${busy || choices.length < 2} onClick=${like}><${LineIcon} name="target"/> 役割らしく</button>` : null}
+      <details class="role-q"><summary aria-label="役割の説明"><span aria-hidden="true">？</span></summary><div class="role-q-body"><p>役割で変わるのは、動き方と適性です。選んでも立ち位置は変わりません。</p>${free ? html`<p>「役割らしく」で、その役割に合う立ち位置（局面の段）を当てます。</p>` : html`<p>配置を動かすと「役割らしく」が使えます。</p>`}</div></details>
+      ${note ? html`<small class="zone-note" role="status">${note}</small>` : null}
+    </div>
+    <svg class="coverage-pitch shape-pitch" viewBox="-1 2.4 107 63.2" role="group" aria-label="役割。選手を押して選ぶ">
+      <rect width="105" height="68" fill="#102b20"/>
+      <path d="M0 0h105v68H0z M52.5 0v68 M0 14h16.5v40H0 M105 14H88.5v40H105" fill="none" stroke="#c6d9bf90" stroke-width=".3" pointer-events="none"/>
+      ${shape.map((p, i) => { const [x, y] = toXY(p), sel = i === slot, changed = i >= 1 && !!setup.roles?.[i]; return html`<g role=${i ? 'button' : 'img'} tabindex=${i ? 0 : -1} aria-label=${`${label(i)} 役割 ${ROLE_NAME[roleOf(i)] || roleOf(i)}${sel ? ' 選択中' : ''}`} style=${i ? 'cursor:pointer' : ''} onClick=${() => { if (i) { setSlot(i); setNote(''); } }} onKeyDown=${e => { if (i && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setSlot(i); } }}>
+        <circle cx=${x} cy=${y} r=${sel ? 3.6 : 3.1} fill=${sel ? '#ffcf33' : i === 0 ? '#2a3c55' : '#153928'} stroke=${sel ? '#fff' : '#b1d3b3'} stroke-width=${sel ? .7 : .4}/>
+        <foreignObject x=${x - 2.6} y=${y - 2.9} width="5.2" height="5.2" pointer-events="none">${players[i] ? html`<${Portrait} player=${players[i]} size=${5.2}/>` : null}</foreignObject>
+        <rect x=${x - 3} y=${y - 6.6} width="6" height="2.6" rx=".6" fill=${changed ? '#ffcf33' : '#0d2219'} stroke="#b1d3b3" stroke-width=".2" pointer-events="none"/>
+        <text x=${x} y=${y - 4.65} text-anchor="middle" font-size="1.8" font-weight="bold" fill=${changed ? '#102219' : '#e3f0e6'} pointer-events="none">${roleOf(i)}</text>
+        <text x=${x} y=${y + 5} text-anchor="middle" font-size="2" fill="#fff" stroke="#102219" stroke-width=".5" paint-order="stroke" pointer-events="none">${label(i)}</text></g>`; })}
+    </svg>
   </section>`;
 }

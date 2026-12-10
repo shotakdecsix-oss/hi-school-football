@@ -42,10 +42,12 @@ function finishYear(s){
 // N6 5回目-b（2026-12-10 SHO 承認）: 秋田・山形・富山の top の更新に伴い、年度替わり後の値を更新。
 // 習熟度のスタイル別化（2026-12-10 SHO 承認の SCHEMA 25）: 新規開始・年度替わりとも値を更新。差は浸透のキー（陣形名→スタイル id。自校は標準の指示＝balance）と
 // セーブ版の数字（meta.schemaVersion・ratingModel）だけ。3つの種とも、キーを陣形名に・版を24に戻すと旧値と一致を確認。
+// B101（2026-12-10 SHO 承認の SCHEMA 26）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion・ratingModel 25→26）と、
+// 年度替わり後の syncCoach が足す物語の目標（club.coach.goal = {level:null,targets:[],extras}）だけ。3つの種とも、版を25に・その goal を null に戻すと旧値と一致を確認。
 const EXPECTED={
-  7:['6e3946184bb375e2d9b293a23cb33d825ab4864c85e03b47a24fb19fb0d89512','51f9402de803d2d27318b8bd854122e90be4e37e1877d5235740ee8b83402c45'],
-  11:['2e0e03258a885e09e50264d63f22584891c432288dc7cd025ef7c1ea048f1017','5bcb9223bfb8ae867615a537aa641782f3c4f69f7ac7e87b4598ba2a0156b5e9'],
-  100001:['5bf0eafd3a88d8fcc928900bbb9e699f7cd7cfe2dd6d4792cab4fe9b5a61c5c2','225a89e4c872dfe1fb556534684238246f52f0ad0a42d5ad369d10cef0ad8acb']
+  7:['736a842fb584edccb5064b600732901e0ba54d04d72a8e55cb725b7de2d38dd4','c2fbf1c8af94ff7dee198e2916d5997bf6637a7a1d0ce771d48ec299ebfe5986'],
+  11:['111e1bc3de6debefc5786b441679ccec51a099ae13c816ff7497247ab4d35d01','3bf7bd5fc8471b01e1bd55a2e33f1b5a2b44d41d2a501fc81140aae029cfae1b'],
+  100001:['89355ae638bb096ba5f0329351c25826757bcb2e31d0fa22f819346044d7f637','1bf638738c4a6fc2cb0558077ab3980a3502020073239a0a3f3bd9dffc96bda0']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){
@@ -70,7 +72,7 @@ for(const pref of ['shiga','nara','nowhere'])assert.equal(validStart({...start,p
 await assert.rejects(loadPref('shiga'));
 assert.equal(await prepareStart(start),prefData('kanagawa'));
 // 保存→読み込み→県の読み込み→1日進む。自校の area:'kanagawa' は県として読む（書き換えない）
-assert.equal(SCHEMA_VERSION,25);
+assert.equal(SCHEMA_VERSION,26);
 {
   const s0=newSeasonState(7,start),text=serialize(s0),s=deserialize(text);
   assert.equal(serialize(s),text);

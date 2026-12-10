@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {newGame} from '../state.js';
 import {createSeason,powerOf} from '../competitions.js';
 import {rivalOf,rivalRecord,aceLine,ACE_LINES,meetings,RIVAL_GAP} from '../rivals.js';
-import {extraCandidates,chooseExtra,judgeExtra} from '../yearGoals.js';
+import {extraCandidates,judgeExtra} from '../yearGoals.js';
 import {syncCoach} from '../coach.js';
 const base=syncCoach(createSeason(newGame(5)));
 const own=base.ownSchool,ids=Object.keys(base.schools).filter(id=>id!==own);
@@ -35,7 +35,8 @@ const s4=structuredClone(s);s4.comps.c25.profile=false;assert.equal(rivalOf(s4),
 const s5=structuredClone(s);s5.schools[A].power=powerOf(s5,own)+RIVAL_GAP+1;assert.equal(rivalOf(s5),null);
 // 物語の目標の候補: ライバルに勝つ。当たって勝てば達成・当たらなければ対象外
 const cand=extraCandidates(s).find(c=>c.kind==='rival');assert.ok(cand&&cand.line);
-const g=chooseExtra(s,'rival'),x=g.club.coach.goal.extras[0];x.startDay=50;
+const g=structuredClone(s);g.club.coach.goal??={year:2026,label:'',level:null,targets:[]};g.club.coach.goal.extras=[structuredClone(cand)];const x=g.club.coach.goal.extras[0]; // B101: 候補はそのまま目標になる
+assert.ok([2,3].includes(cand.tier));x.startDay=50;
 assert.equal(judgeExtra(g,x).status,'pending');assert.equal(judgeExtra(g,x,true).status,'void');
 g.comps.c27={id:'c27',code:'championship',kind:'cup',season:2026,profile:true,teams:[own,A],status:'complete',plan:{days:[0]}};
 addMatch(g,'m9','c27',A,x.startDay+5,0,1);assert.equal(judgeExtra(g,x).status,'pending');assert.equal(judgeExtra(g,x,true).status,'missed');

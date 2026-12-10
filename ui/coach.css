@@ -598,6 +598,24 @@ button,select {font-size:var(--font-caption);}
 .goal-status {font-style:normal;font-size:9px;padding:1px 6px;border-radius:8px;background:#ffffff1a;margin-left:4px;}
 .goal-achieved .goal-status {background:#4f9d5a;color:#fff;}.goal-onTrack .goal-status {background:#d9a42a;color:#222;}.goal-missed .goal-status,.goal-void .goal-status {background:#7b7b7b;color:#fff;}
 .story-goal h3 {font-size:13px;margin:8px 0 2px;}
+/* 物語の目標（B101）: 1件1行。絵・短い名前・★・ゲージ・印。押すと詳しく */
+.story-goal {position:relative;}
+.story-goal h3 {display:flex;align-items:center;gap:6px;min-height:28px;padding-right:44px;}
+.story-count {font-size:12px;color:var(--soft-mint,#9fe0c0);}
+.story-rows {list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 8px;align-items:start;}
+.story-rows li {background:var(--t34,#123020);border-radius:8px;}
+.story-rows summary {list-style:none;cursor:pointer;display:grid;grid-template-columns:18px minmax(0,1fr) auto 56px 16px;align-items:center;gap:6px;min-height:36px;padding:0 8px;font-size:12px;}
+.story-rows summary::-webkit-details-marker {display:none;}
+.story-name {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.story-tier {color:#d9a42a;font-size:10px;letter-spacing:-1px;}
+.story-gauge {display:block;height:6px;border-radius:3px;background:#e8f2e222;overflow:hidden;}
+.story-gauge b {display:block;height:100%;background:#d9a42a;}
+.goal-achieved .story-gauge b {background:#4f9d5a;}
+.story-mark {font-style:normal;text-align:center;font-weight:700;}
+.goal-achieved .story-mark {color:#4f9d5a;}.goal-missed .story-mark,.goal-void .story-mark {color:#9a9a9a;}
+.story-detail {padding:0 8px 8px;display:grid;gap:3px;font-size:10px;}
+.story-detail header {display:flex;align-items:center;gap:4px;flex-wrap:wrap;}.story-detail header b {font-size:11px;color:inherit;}
+.story-detail p {margin:0;}.story-detail small {color:var(--t23,#9fb3a6);font-size:9px;}
 .story-goals {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;}
 .story-goals article,.goal-card {background:var(--t34,#123020);border-radius:8px;padding:8px;display:grid;gap:3px;font-size:10px;}
 .story-goals q {font-size:11px;color:var(--t0,#ffcf33);quotes:"「" "」";}.story-goals h4 {font-size:11px;margin:0;}.story-goals p,.goal-card p {margin:0;font-size:10px;}

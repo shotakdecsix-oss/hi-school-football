@@ -129,7 +129,7 @@ try{
      check(current?.textContent.includes(state.persons[ids[0]].name.join(' ')),'選択した選手の名前がない');
      check(current?.querySelector('.player-label-grade'),'選択した選手の学年がない');
      check(current?.querySelector('[aria-label="武器 ロングフィード"]'),'選択した選手の武器がない');
-     check(current?.querySelector('meter[aria-label="戦術理解度"]'),'選択した選手の理解度がない');
+     check(current?.querySelector('meter[aria-label="スタイル理解度"]'),'選択した選手の理解度がない');
      const row=document.querySelector('.compact-candidates .player-label');
      check(row?.querySelector('.player-label-form'),'候補の調子表示なし');
      const r=[...row.children].map(x=>x.getBoundingClientRect());

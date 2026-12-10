@@ -972,3 +972,39 @@ button,select {font-size:var(--font-caption);}
 .nav button { position: relative; }
 .nav button .unsaved-mark { position: absolute; top: 2px; right: 4px; }
 .tactics-draft-ask .actions { flex-wrap: wrap; }
+
+/* 習熟度のスタイル別化 段階2: 浸透のゲージ（いま→変更後）・「？」・選手詳細の6ゲージ */
+.fam-gauge {display:inline-flex;align-items:center;gap:4px;vertical-align:middle;white-space:nowrap;}
+.fam-bar {position:relative;display:inline-block;width:48px;height:6px;border-radius:3px;background:#ffffff22;overflow:hidden;flex:none;}
+.fam-bar>i {position:absolute;left:0;top:0;bottom:0;background:var(--soft-mint,#7fd6b4);border-radius:3px 0 0 3px;}
+.fam-bar>i.fam-delta {border-radius:0;}
+.fam-gauge.down .fam-delta {background:repeating-linear-gradient(135deg,#ff8a7a 0 3px,#ff8a7a55 3px 5px);}
+.fam-gauge.up .fam-delta {background:repeating-linear-gradient(135deg,#9ff0a0 0 3px,#9ff0a055 3px 5px);}
+.fam-gauge small {font-size:11px;color:var(--t8,#dce8d8);font-variant-numeric:tabular-nums;}
+.fam-gauge.down small b {color:#ff8a7a;margin:0 2px;font-size:9px;}
+.fam-gauge.up small b {color:#9ff0a0;margin:0 2px;font-size:9px;}
+.style-lean {font-size:11px;font-weight:700;color:var(--soft-mint,#7fd6b4);white-space:nowrap;}
+.mini-help {position:relative;display:inline-block;}
+.mini-help>summary {list-style:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--soft-line,#9cba9450);font-size:12px;cursor:pointer;}
+.mini-help>summary::-webkit-details-marker {display:none;}
+.mini-help-pop {position:absolute;left:0;top:28px;z-index:20;width:min(300px,80vw);padding:8px 10px;border-radius:10px;border:1px solid var(--soft-line,#9cba9450);background:var(--surface,#10211a);box-shadow:0 6px 18px #0008;font-size:11px;line-height:1.5;white-space:normal;}
+.mini-help-pop p {margin:0 0 6px;}
+.mini-help-pop ul {list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;}
+.mini-help-pop li {display:flex;justify-content:space-between;gap:6px;}
+.style-fam-row {flex:none;display:flex;align-items:center;gap:8px;padding:4px 2px 0;}
+.style-grid .fam-gauge {margin-top:auto;}
+.style-grid .fam-bar {width:100%;max-width:140px;}
+.lineup-toolbar .formation-familiarity summary {display:flex;align-items:center;gap:5px;}
+.formation-familiarity summary .fam-bar {width:36px;}
+.style-fam-list .style-fam-head {display:flex;align-items:center;gap:8px;margin:4px 0;}
+.style-fam-list ul {list-style:none;padding:0;margin:4px 0 10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 14px;}
+.style-fam-list li {display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;}
+.style-fam-list li.current {color:var(--soft-mint,#7fd6b4);font-weight:700;}
+.style-fam-list li .line-icon {width:13px;height:13px;margin-right:2px;vertical-align:-2px;}
+.style-fam-list .fam-bar {width:52px;}
+.style-fam-row .fam-bar {width:90px;height:7px;}
+.style-fam-list li>span {white-space:nowrap;flex:none;}
+.style-fam-list .fam-bar {width:40px;}
+.style-fam-list ul {grid-template-columns:repeat(3,max-content);justify-content:start;gap:4px 22px;}
+.formation-familiarity summary>.line-icon {width:12px;height:12px;opacity:.7;transition:transform .15s;}
+.formation-familiarity[open] summary>.line-icon {transform:rotate(90deg);}

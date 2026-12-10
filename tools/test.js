@@ -1536,6 +1536,45 @@ await test('shape-roles: 不正な入力（未知の役割・その位置で選�
   createMatch(ok); // 正しい入力は通る
   assert.throws(() => R.resolveShapeRoles(SH.formationShape('4-4-2'), { 2: 'SB' }), undefined, '陣形と同じ配置でも CB は固定');
 });
+await test('L3-1: 役割の雛形の純関数（shiftZonesRow・shapeRoleZones）。roleZones は前と同じ・標準なら表のまま・ずれる向き・不正は例外', async () => {
+  const SH = await import('../data/shape.js'), R = await import('../data/roles.js'), { SHAPESET } = await import('./shapeset.js');
+  const { shiftZonesRow, shapeRoleZones } = await import('../engine/zones.js');
+  // roleZones の結果が共通化の前と同じ（全陣形・全枠・全役割の JSON の指紋。2026-12-10 の main で計測）
+  let s = '';
+  for (const f of Object.keys(STD_ROLES)) for (let sl = 1; sl <= 10; sl++) for (const r of roleOptions(f, sl)) { const z = roleZones(f, null, { [sl]: r }); s += f + sl + r + ':' + (z ? JSON.stringify(z) : 'null') + '|'; }
+  let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  assert.equal(s.length + ':' + h, '171655:3884686159', 'roleZones が変わった');
+  // 1枠の変更は shiftZonesRow と同じ
+  const sh1 = R.roleShift('4-4-2', 5, 'WG');
+  assert.deepEqual(roleZones('4-4-2', null, { 5: 'WG' }), shiftZonesRow(ZONES['4-4-2'], 5, sh1.dd, sh1.lf));
+  // 標準の役割だけなら T のまま（省略は shapeZones）
+  for (const name of Object.keys(SHAPESET)) {
+    const sh = SHAPESET[name], S = R.shapeSlots(sh), all = {};
+    for (let q = 1; q <= 10; q++) all[q] = S[q].std;
+    const T = SH.shapeZones(sh);
+    assert.equal(shapeRoleZones(sh, T, all), T, name + ': 標準なら T のまま');
+    assert.equal(shapeRoleZones(sh, T, undefined), T); assert.equal(shapeRoleZones(sh, T, {}), T);
+    assert.deepEqual(shapeRoleZones(sh, undefined, all), T, name + ': T 省略は shapeZones');
+  }
+  // 向き: SB→WB は前（攻撃で少なくとも1局面は前・どの局面も後ろへは行かない）、CM→DM は後ろ。他の人の行は変わらない
+  const sh = SH.formationShape('4-4-2'), T = SH.shapeZones(sh), Z0 = buildZones('4-4-2', T);
+  const cen = (Z, side, q, sl) => Z[((side * 3 + q) * 10 + sl - 1) * ZC];
+  for (const [sl, role, sg] of [[1, 'WB', 1], [6, 'DM', -1]]) {
+    const out = shapeRoleZones(sh, T, { [sl]: role }), Z1 = buildZones('4-4-2', out);
+    let moved = 0;
+    for (let side = 0; side < 2; side++) for (let q = 0; q < 3; q++) {
+      const d = (cen(Z1, side, q, sl) - cen(Z0, side, q, sl)) * sg;
+      assert.ok(d >= -1e-9, role + ': 逆向きに動いた'); if (side === 0 && d > 1e-9) moved++;
+    }
+    assert.ok(moved >= 1, role + ': 攻撃で動かない');
+    for (const k of ['att', 'def']) for (let q = 0; q < 3; q++) for (let o = 1; o <= 10; o++) if (o !== sl) assert.equal(out[k][q][o - 1], T[k][q][o - 1]);
+    assert.notEqual(out, T); assert.equal(T.att[0][sl - 1], ZONES['4-4-2'].att[0][sl - 1], '土台の表を書き換えない');
+  }
+  // 不正は例外
+  assert.throws(() => shapeRoleZones(sh, T, { 1: 'XX' })); assert.throws(() => shapeRoleZones(sh, T, { 2: 'DM' }));
+  assert.throws(() => shapeRoleZones(sh, T, { 6: 'SB' })); assert.throws(() => shapeRoleZones(sh, T, { 11: 'CF' })); assert.throws(() => shapeRoleZones(sh, T, ['WG']));
+  assert.throws(() => shiftZonesRow(T, 0, [0, 0], 1)); assert.throws(() => shiftZonesRow(T, 1, [0], 1)); assert.throws(() => shiftZonesRow(null, 1, [0, 0], 1)); assert.throws(() => shiftZonesRow(T, 1, [NaN, 0], 1));
+});
 await test('shape-roles: 試合中の役割の変更（roles・abs）を挟んだ保存→復元と、記録の再生が通しと一致', async () => {
   const R = await import('../data/roles.js'), { SHAPESET } = await import('./shapeset.js');
   for (const name of ['2back', 'sweeper']) {

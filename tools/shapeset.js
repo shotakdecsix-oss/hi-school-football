@@ -17,11 +17,15 @@ export function applyShape(team, spec) {
 }
 // 環境変数 ROLES の値 → 配置（shape）のチームの roles（B2′。番号は shape の順番）。'5=WG,8=SMF' の形か、'front'（サイドは WG・中央は CF。全員を前の役割へ）・'back'（サイドは SB・中央は DM）。GK・CB は固定なので触らない
 import { shapeSlots } from '../data/roles.js';
+import { shapeRoleZones } from '../engine/zones.js';
+// 環境変数 ROLEZ=1: 役割に合わせて表も役割らしくずらす（層3 L3-1 の雛形 shapeRoleZones。エンジンは自動では使わない＝画面の「役割らしく」の模擬）
 export function applyRoles(team, spec) {
   if (!spec) return team;
   if (team.shape === undefined) throw new Error('ROLES は SHAPE（配置）のチームだけ');
   const roles = {};
   if (spec === 'front' || spec === 'back') { const S = shapeSlots(team.shape); for (let s = 1; s <= 10; s++) if (S[s].kind !== 'fixed') roles[s] = spec === 'front' ? (S[s].kind === 'side' ? 'WG' : 'CF') : (S[s].kind === 'side' ? 'SB' : 'DM'); }
   else for (const a of spec.split(',')) { const [k, r] = a.split('='); roles[k] = r; }
-  team.roles = roles; return team;
+  team.roles = roles;
+  if (process.env.ROLEZ === '1') team.zones = shapeRoleZones(team.shape, team.zones, roles);
+  return team;
 }

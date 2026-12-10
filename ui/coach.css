@@ -576,6 +576,9 @@ button,select {font-size:var(--font-caption);}
 .alumni-card-copy small {display:block;color:var(--t23,#9fb3a6);}
 .alumni-card-grid .player-label,.graduate-detail .player-label {display:inline-flex;flex-wrap:wrap;min-width:0;max-width:100%;white-space:normal;}
 .graduate-detail .screen-tabs>button {flex:none;}
+/* B108: 卒業生の行に「•」を付けない（ul の既定の印と字下げを外す） */
+.alumni-list {list-style:none;margin:8px 0;padding:0;display:grid;gap:6px;}
+.alumni-list>li {min-width:0;}
 
 @media (orientation:portrait) {
   #app:has(.shell > :is(.match-preparation,.club-screen,.graduate-detail)) {display:block;}

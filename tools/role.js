@@ -4,6 +4,7 @@
 //   node tools/role.js N "4-4-2:5=WG"   チーム0 だけ指定の役割（"4-4-2:5=WG,8=WG"。陣形はここで決める）にして、チーム1 は標準。能力は両チーム同じ（全能力10）。N 試合
 //     出力（チーム0 対 チーム1）: 勝ち点率・得点・シュート・パス成功率・その枠の選手の平均位置（攻める向きの奥行 x と |横| y。チーム1 の同じ枠が対照）・攻撃中の最前線
 //   node tools/role.js N "shape:2back:3=SB"  配置（tools/shapeset.js の名前か陣形の名前＝その陣形の位置）のチーム0 だけ役割を付ける（B2′。番号は配置の順番）。チーム1 は同じ配置で役割なし
+//     環境変数 ROLEZ=1: 配置の役割に合わせて表もずらす（層3 L3-1 の shapeRoleZones）。出力の「攻撃中の枠 x」はその枠の自チーム保持中の平均奥行
 //   node tools/role.js N shapepairs    配置でクラスが変わる役割の変更（B2′）の組を1つずつ測る
 //   node tools/role.js N pairs         SHO の8組を、標準→選べる側の向きと逆の向きで1つずつ（16通り）測る
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -40,25 +41,27 @@ if (isMainThread) {
   const { I, ST, ST_N, dirOf, EV } = await import(new URL('../engine/consts.js', import.meta.url).href);
   const { SHAPESET } = await import(new URL('./shapeset.js', import.meta.url).href);
   const { formationShape } = await import(new URL('../data/shape.js', import.meta.url).href);
+  const { shapeRoleZones } = await import(new URL('../engine/zones.js', import.meta.url).href);
   parentPort.on('message', ({ id, seed, f, roles, sh }) => {
     const inp = sampleInput(seed, { home: f, away: f, abilHome: 10, abilAway: 10, rules: { ...RULES.league } });
     for (const k of [0, 1]) for (const p of [...inp.teams[k].players, ...inp.teams[k].bench]) p.ab = Array.from({ length: 32 }, () => 10);
     if (sh) for (const k of [0, 1]) inp.teams[k].shape = (SHAPESET[sh] || formationShape(sh)).map((p) => p.slice()); // 配置（両チーム同じ。役割はチーム0 だけ）
     inp.teams[0].roles = roles;
+    if (sh && process.env.ROLEZ === '1') inp.teams[0].zones = shapeRoleZones(inp.teams[0].shape, undefined, roles);
     const m = createMatch(inp); const { N } = m;
     const slots = Object.keys(roles).map(Number);
-    const px = [0, 0], py = [0, 0], n = [0, 0]; let fx = [0, 0], fn = [0, 0];
+    const px = [0, 0], py = [0, 0], n = [0, 0], ax = [0, 0]; let fx = [0, 0], fn = [0, 0];
     while (stepMatch(m)) {
       for (let k = 0; k < 2; k++) { // 指定した枠の平均位置（攻める向きの奥行・|横|）。チーム1 の同じ枠が対照
         const dir = dirOf(N, k); let sx = 0, sy = 0;
         for (const s of slots) { sx += m.px[k * 11 + s] * dir; sy += Math.abs(m.py[k * 11 + s]); }
         px[k] += sx / slots.length; py[k] += sy / slots.length; n[k]++;
-        if (N[I.OWN] >= 0 && m.team[N[I.OWN]] === k) { let mx = -1e9; for (let s = 1; s < 11; s++) { const x = m.px[k * 11 + s] * dir; if (x > mx) mx = x; } fx[k] += mx; fn[k]++; }
+        if (N[I.OWN] >= 0 && m.team[N[I.OWN]] === k) { ax[k] += sx / slots.length; let mx = -1e9; for (let s = 1; s < 11; s++) { const x = m.px[k * 11 + s] * dir; if (x > mx) mx = x; } fx[k] += mx; fn[k]++; }
       }
     }
     const gl = [0, 0]; for (const e of m.log) if (e[1] === EV.GOAL) gl[e[2]]++;
     const st = (k, q) => N[I.ST + k * ST_N + q];
-    parentPort.postMessage({ id, r: [gl[0], gl[1], N[I.SHOTS], N[I.SHOTS + 1], st(0, ST.PASS), st(1, ST.PASS), st(0, ST.PASSOK), st(1, ST.PASSOK), px[0] / n[0], px[1] / n[1], py[0] / n[0], py[1] / n[1], fn[0] ? fx[0] / fn[0] : 0, fn[1] ? fx[1] / fn[1] : 0] });
+    parentPort.postMessage({ id, r: [gl[0], gl[1], N[I.SHOTS], N[I.SHOTS + 1], st(0, ST.PASS), st(1, ST.PASS), st(0, ST.PASSOK), st(1, ST.PASSOK), px[0] / n[0], px[1] / n[1], py[0] / n[0], py[1] / n[1], fn[0] ? fx[0] / fn[0] : 0, fn[1] ? fx[1] / fn[1] : 0, fn[0] ? ax[0] / fn[0] : 0, fn[1] ? ax[1] / fn[1] : 0] });
   });
 }
 
@@ -76,7 +79,7 @@ async function measure(N, which, s0) {
     const sum = (q) => rs.reduce((a, r) => a + r[q], 0), f = (q, d = 1) => (sum(q) / n).toFixed(d);
     const W = rs.filter((r) => r[0] > r[1]).length, D = rs.filter((r) => r[0] === r[1]).length, L = n - W - D;
     const mean = (sum(0) - sum(1)) / n, sd = Math.sqrt(rs.reduce((a, r) => a + (r[0] - r[1] - mean) ** 2, 0) / (n - 1)) / Math.sqrt(n);
-    console.log(name.padEnd(8) + spec.padEnd(18) + ' n=' + n + ' 勝' + W + ' 分' + D + ' 負' + L + ' 勝ち点率 ' + (100 * (3 * W + D) / (3 * n)).toFixed(1) + '%  得点 ' + f(0, 2) + '-' + f(1, 2) + '(差 ' + mean.toFixed(2) + '±' + sd.toFixed(2) + ')  シュート ' + f(2) + '-' + f(3) + '  パス成功 ' + (100 * sum(6) / sum(4)).toFixed(1) + '-' + (100 * sum(7) / sum(5)).toFixed(1) + '%  枠の平均位置 x ' + f(8) + '/' + f(9) + ' |y| ' + f(10) + '/' + f(11) + '  攻撃中の前線 ' + f(12) + '/' + f(13));
+    console.log(name.padEnd(8) + spec.padEnd(18) + ' n=' + n + ' 勝' + W + ' 分' + D + ' 負' + L + ' 勝ち点率 ' + (100 * (3 * W + D) / (3 * n)).toFixed(1) + '%  得点 ' + f(0, 2) + '-' + f(1, 2) + '(差 ' + mean.toFixed(2) + '±' + sd.toFixed(2) + ')  シュート ' + f(2) + '-' + f(3) + '  パス成功 ' + (100 * sum(6) / sum(4)).toFixed(1) + '-' + (100 * sum(7) / sum(5)).toFixed(1) + '%  枠の平均位置 x ' + f(8) + '/' + f(9) + ' |y| ' + f(10) + '/' + f(11) + '  攻撃中の前線 ' + f(12) + '/' + f(13) + '  攻撃中の枠 x ' + f(14) + '/' + f(15));
   }
 }
 

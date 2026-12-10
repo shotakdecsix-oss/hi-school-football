@@ -31,7 +31,7 @@ const evs = [
   [150, EV.INJURY, 1, 13, 2, 1, -1],// 相手の負傷 → 出さない
   [160, EV.INJURY, 0, 3, 3, 1, -1], // 自校の負傷（交代待ち）
   [170, EV.SUB, 0, 9, 0, 1],        // 負傷と関係ない交代 → 出さない
-  [180, EV.SUB, 0, 3, 1, 1],        // 負傷交代で入る
+  [180, EV.SUB, 0, 3, 1, 1, 1],     // 負傷交代で入る（7番目の 1）
 ];
 assert.deepEqual(incidentCuts(inp, evs, 0, {}).map(c => [c.kind, c.no, c.t]), [['red', 7, 120], ['red', 8, 130], ['injury', 4, 160], ['sub', 13, 180]]);
 assert.deepEqual(incidentCuts(inp, evs, 8, {}).map(c => c.kind), ['sub']); // 新しい記録だけ

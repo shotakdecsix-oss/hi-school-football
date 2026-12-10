@@ -55,20 +55,10 @@ export function incidentCuts(input, events, from, persons) {
     } else if (type === INJURY && e[5] > 0) {
       const player = ownPlayer(input, events, e[3], t);
       if (player) out.push({...cut('injury', '負傷', player, persons), t, mark: 'injury'});
-    } else if (type === SUB && e[5] === 1 && injuredBefore(events, i, e[3])) {
+    } else if (type === SUB && e[5] === 1 && e[6] === 1) { // 7番目の 1 = 負傷交代（engine/match.js）
       const player = input.teams[0].bench[e[4]];
       if (player) out.push({...cut('sub', '交代', player, persons), t, mark: 'sub'});
     }
   }
   return out;
-}
-// i 番目の交代の前に、同じ持ち場で交代待ちの負傷があったか（あいだに同じ持ち場の交代が無い）
-function injuredBefore(events, i, slot) {
-  for (let j = i - 1; j >= 0; j--) {
-    const e = events[j];
-    if (e[2] !== 0) continue;
-    if (e[1] === SUB && e[3] === slot && e[5] === 1) return false;
-    if (e[1] === INJURY && e[3] === slot && e[5] === 1) return true;
-  }
-  return false;
 }

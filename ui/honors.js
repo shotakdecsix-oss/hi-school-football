@@ -4,6 +4,9 @@ import {html,useState} from './vendor/preact-htm.js';
 import {LineIcon} from './lineIcon.js';
 import {Portrait} from './portrait.js';
 import {achievements,generations,yearHonors} from '../sim/honors.js';
+import {comboDex} from '../sim/comboDex.js';
+import {traitIcons} from './playerLabel.js';
+import {dateLabel} from '../sim/clock.js';
 
 function Q({title,children}){
   return html`<details class="home-q"><summary aria-label=${`${title}の説明`}><span aria-hidden="true">？</span></summary><div class="home-q-body">${children}</div></details>`;
@@ -23,6 +26,29 @@ function Detail({state,a}){
       :html`<li key=${r.year}><time>${r.year}</time><${Who} state=${state} id=${r.h?.captain} role="band"/><${Who} state=${state} id=${r.h?.scorer?.id} role="ball" extra=${r.h?.scorer?` ${r.h.scorer.g}`:''}/></li>`)}</ul>`
       :html`<p class="home-none">まだありません</p>`}</div>`;
 }
+// B83: 連携コンビの図鑑（15組）。取った組は特性の絵2つと回数、未取得は伏せる（「？」の絵だけ）
+const traitOf=id=>traitIcons({traits:[id]})[0];
+function ComboPair({a,b}){
+  const x=traitOf(a),y=traitOf(b);
+  return html`<span class="combo-pair" aria-hidden="true"><span>${x?.icon??'◆'}</span><span>${y?.icon??'◆'}</span></span>`;
+}
+function ComboDetail({state,r}){
+  const x=traitOf(r.a),y=traitOf(r.b),pairs=r.pairs.filter(p=>state.persons[p.a]&&state.persons[p.b]).slice(0,3);
+  return html`<div class="honor-detail" role="region" aria-label=${`${x?.name}と${y?.name}`}>
+    <p class="honor-head"><${ComboPair} a=${r.a} b=${r.b}/><b>${x?.name} × ${y?.name}</b><span>${r.n}回${r.goals?html` · <${LineIcon} name="ball"/>${r.goals}`:''}</span></p>
+    ${r.first?html`<p class="combo-first"><${LineIcon} name="flag"/><time>${dateLabel(r.first.day)}</time></p>`:null}
+    ${pairs.length?html`<ul>${pairs.map(p=>html`<li key=${p.a+p.b}><${Who} state=${state} id=${p.a} role="star"/><${Who} state=${state} id=${p.b} role="star"/><span class="combo-n">${p.n}</span></li>`)}</ul>`:null}</div>`;
+}
+function ComboShelf({state}){
+  const dex=comboDex(state),[sel,setSel]=useState(null),cur=dex.find(r=>r.id===sel&&r.done),got=dex.filter(r=>r.done).length;
+  return html`<section class="honor-combos" aria-label="連携コンビ">
+    <header><span class="home-eyebrow"><${LineIcon} name="team"/>連携 ${got}/${dex.length}</span>
+      <${Q} title="連携コンビ"><p>試合で認定された「特性の組」を集めます。絵＝2人の特性、数字＝回数、ボール＝得点につながった回数、旗＝初めての日。押すと、組んだ2人が見えます（2人が決まった場面だけ）。</p><p>自校の公式戦・練習試合の記録から毎回数えます。2026年12月より前の記録・他校どうし・サクセス・プロモードの試合は載りません。</p><//></header>
+    <div class="honor-tiles combo-tiles">${dex.map(r=>{const x=traitOf(r.a),y=traitOf(r.b);return html`<button key=${r.id} class=${`honor-tile${r.done?' done':''}`} disabled=${!r.done} aria-pressed=${sel===r.id} aria-label=${r.done?`${x?.name}と${y?.name} ${r.n}回`:'まだの組'} onClick=${()=>setSel(sel===r.id?null:r.id)}>
+      ${r.done?html`<${ComboPair} a=${r.a} b=${r.b}/><b>${r.n}</b>`:html`<i aria-hidden="true">－</i>`}</button>`;})}</div>
+    ${cur?html`<${ComboDetail} state=${state} r=${cur}/>`:null}
+  </section>`;
+}
 export function HonorsTab({state}){
   const list=achievements(state),[sel,setSel]=useState(null),cur=list.find(a=>a.id===sel),gens=generations(state);
   return html`<div class="honors">
@@ -33,6 +59,7 @@ export function HonorsTab({state}){
         <${LineIcon} name=${a.icon}/>${a.done?html`<b>${a.years.length}</b>`:html`<i aria-hidden="true">－</i>`}</button>`)}</div>
       ${cur?html`<${Detail} state=${state} a=${cur}/>`:null}
     </section>
+    <${ComboShelf} state=${state}/>
     <section class="honor-gens" aria-label="歴代">
       <header><span class="home-eyebrow"><${LineIcon} name="player"/>歴代</span>
         <${Q} title="歴代"><p>世代の名前は、その年度の得点王（いなければ主将、10番）の姓です。得点王は公式戦の得点の記録から数えます。</p><p>旗＝主将、10＝10番、ボール＝得点王（得点数）。</p><//></header>

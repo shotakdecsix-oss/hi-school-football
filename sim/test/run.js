@@ -257,6 +257,7 @@ await import('./regPosition.js');
 await import('./weather.js');
 await import('./alumniLink.js');
 await import('./honors.js');
+await import('./comboDex.js'); // B83 連携コンビの図鑑
 await import('./topEntry.js');
 await import('./pwaClosure.js');
 await import('./refreshPwa.js');

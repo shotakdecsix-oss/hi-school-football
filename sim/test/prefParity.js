@@ -39,10 +39,11 @@ function finishYear(s){
 // 自由なフォーメーション 段2（2026-12-10 SHO 承認の SCHEMA 24）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion と評価の見込みの版 ratingModel の 23→24）だけ。
 // 3つの種とも、この2つを23に戻すと旧値と一致を確認。
 // N6 5回目-a（2026-12-10 SHO 承認）: 青森・岩手の top の更新に伴い、年度替わり後の値を更新。
+// N6 5回目-b（2026-12-10 SHO 承認）: 秋田・山形・富山の top の更新に伴い、年度替わり後の値を更新。
 const EXPECTED={
-  7:['2dab312a93ab6eb65769a220a9c5f336163dea9d505e2c0215d77a4ba253261f','35294bc820438a040178c84384d09fcb1b0f52190cdcc2dcee89ada09a52c2e7'],
-  11:['a667b8c5a024fcb7b39f43cf940a03855ebd913d81df078807cfcf1d2e36dfc3','e99a95778c813bd72946dc82ee6a00c1235aea2ec929a34aa297fb94d519031a'],
-  100001:['8001bc496dad75b5481271063dc2a1300e137ea53ea2686104396206ab43a1ae','f3b37de1bbb8d96d671315c75d62bed560c0b29bc04342ff5bef8748c5d77f62']
+  7:['2dab312a93ab6eb65769a220a9c5f336163dea9d505e2c0215d77a4ba253261f','696a0953994bb8f93534d8fda0a1f3e82338ab200bcbb9ab5b0acebc84054d30'],
+  11:['a667b8c5a024fcb7b39f43cf940a03855ebd913d81df078807cfcf1d2e36dfc3','d6eb6461ed6feef64b4e00926585a50089eee22ddb2455a4dc603a97a2166ead'],
+  100001:['8001bc496dad75b5481271063dc2a1300e137ea53ea2686104396206ab43a1ae','dbdc136be6c826508d6c03f7e8a04bead319e66599baa875b9dc50e7ffa38eb0']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){
@@ -60,7 +61,7 @@ assert.equal(PREFS.length,47);assert.equal(new Set(PREFS.map(p=>p.code)).size,47
 assert.ok(PREFS.every(p=>REGIONS.includes(p.region)&&p.teams===null));
 assert.equal(PREFS.reduce((n,p)=>n+p.quota.championship,0),QUOTA_SOURCES.championship.total);
 assert.equal(PREFS.reduce((n,p)=>n+p.quota.interhigh,0),QUOTA_SOURCES.interhigh.total);
-assert.deepEqual(PREFS.filter(p=>p.detail).map(p=>p.code),['aomori','iwate','miyagi','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','yamanashi','niigata','nagano','shizuoka','aichi','mie','gifu','kyoto','osaka','hyogo','tottori','okayama','hiroshima','fukuoka']);
+assert.deepEqual(PREFS.filter(p=>p.detail).map(p=>p.code),['aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','yamanashi','niigata','toyama','nagano','shizuoka','aichi','mie','gifu','kyoto','osaka','hyogo','tottori','okayama','hiroshima','fukuoka']);
 // 開始条件: 詳細のある県だけ通す。詳細の無い県は読み込めない
 assert.equal(validStart(start),true);
 for(const pref of ['shiga','nara','nowhere'])assert.equal(validStart({...start,pref}),false);

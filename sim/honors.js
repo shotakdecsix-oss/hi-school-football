@@ -68,9 +68,33 @@ export function achievements(state){
   ].map(a=>({...a,done:a.years.length>0}));
 }
 
-// ---------- 長い階段（段の定義は SHO の決定待ち。reachedRound の使い方は judgeTarget の 'reach' と同じ） ----------
+// ---------- 長い階段（SHO 2026-12-10 の決定） ----------
+// 県リーグ昇格 → 県8強 → 県4強 → 全国 → 全国8強 → 全国制覇。達成は「一度でも」で消えない（記録から毎回数える。保存は増やさない）。
+// ・県8強・4強 = 総体予選か選手権予選のどちらかで届けば達成。全国系 = 全国選手権か全国総体のどちらでも。今年度の途中の成績も数える。
+// ・県リーグ昇格 = 昇格の記録が一度でもあれば達成。県リーグの段が無い県・最初から最上位で昇格の記録が無ければ、この段は飛ばす（達成扱い・年度なし）。
+// ・現在の段 = まだ達成していない最初の段（飛び級しても飛ばした段は達成）。全部達成なら null。
 // ベストN（N=8,4）に届いたか: 出場した最後の回戦が R-log2(N)+1 以上
 export const reachedBest=(state,c,n)=>{
   const R=c?.plan?.days?.length;if(!R)return false;
   const need=R-Math.log2(n)+1;return reachedRound(state,c)>=need;
 };
+export const STAIRS=[
+  {id:'up',label:'県リーグ昇格'},{id:'p8',label:'県8強'},{id:'p4',label:'県4強'},
+  {id:'nat',label:'全国'},{id:'n8',label:'全国8強'},{id:'nWin',label:'全国制覇'},
+];
+export function stairsOf(state){
+  const cs=Object.values(state.comps||{}).filter(c=>c.profile&&ownIn(state,c));
+  const years=f=>[...new Set(cs.filter(f).map(c=>c.season))].sort((a,b)=>a-b);
+  const pref=c=>PREF_CUPS.includes(c.code),nat=c=>NATIONAL_CUPS.includes(c.code);
+  const rec=state.archive?.records||{};
+  const up=Object.keys(rec).filter(k=>k.startsWith('league:')&&rec[k]?.move==='up').map(k=>+k.slice(7)).sort((a,b)=>a-b);
+  const tier=state.schools?.[state.ownSchool]?.tier;
+  const skipUp=!up.length&&(tier===undefined||tier===0);
+  const ys={up,p8:years(c=>pref(c)&&reachedBest(state,c,8)),p4:years(c=>pref(c)&&reachedBest(state,c,4)),
+    nat:years(nat),n8:years(c=>nat(c)&&reachedBest(state,c,8)),nWin:years(c=>nat(c)&&won(state,c))};
+  const reachedIdx=Math.max(-1,...STAIRS.map((st,i)=>ys[st.id].length?i:-1));
+  const steps=STAIRS.map((st,i)=>({...st,years:ys[st.id],skipped:st.id==='up'&&skipUp,
+    done:ys[st.id].length>0||(st.id==='up'&&skipUp)||i<reachedIdx}));   // 飛び級: 上の段に届いていれば下の段も達成
+  const cur=steps.find(x=>!x.done);
+  return {steps,current:cur?cur.id:null,currentLabel:cur?.label??null,doneCount:steps.filter(x=>x.done).length};
+}

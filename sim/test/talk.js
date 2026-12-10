@@ -97,7 +97,7 @@ const notice = (state, topic) => {
   return copy;
 };
 const light = notice(original, 'settlingIn');
-assert.equal(eventsToday(light), true); // B22-3: 会話が届いた日は長押し進行を止める（画面側は talkView.js で確認）
+assert.equal(eventsToday(light), false); // B115: 大事でない会話は長押し進行を止めない（大事な話は talkView.js・interrupts.js で確認）
 const reply = respondToTalk(light, 'talk-test', 'encourage');
 assert.ok(reply.effect.morale > 0 && reply.effect.morale <= 5);
 assert.equal(reply.state.persons[id].play.cond.form, light.persons[id].play.cond.form);

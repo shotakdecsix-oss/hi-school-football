@@ -18,6 +18,9 @@ const FOCUS = {
   tech: ['技術', '技術系（パス・ドリブル・シュートなど）の成長が +50%。'],
   trait: ['特性', '特性系の練習で「ひらめき」が起きると、特性ゲージがふだんより大きく進みます。特性系の場面を選んでください。'],
 };
+// B117: 重点の効きの短い語（正式な説明は「？」）
+const FOCUS_SHORT = { body: ['身体系 成長+50%', '疲労と怪我↑'], tech: ['技術系 成長+50%'], trait: ['ひらめきで', '特性ゲージ↑'] };
+const shortLines = (id) => FOCUS_SHORT[id].map((t) => html`<span class="sx-word">${t}</span>`);
 // 飛躍の見込みは％を出さず、ぼかした言い方にする（B59）
 const breakFeel = (state) => { const c = breakChance(state); return c >= 35 ? '手応えあり' : c >= 20 ? 'まずまず' : '厳しめ'; };
 const abilityName = (k) => ABILITY_LABELS[Object.keys(AB).find((key) => AB[key] === k)];
@@ -40,13 +43,13 @@ export function Camp({ state, onFocus, onWeek }) {
     ${tab === 'player' ? html`<div class="sx-body"><${Player} state=${state}/></div>` : tab === 'team' ? html`<${TeamInfo} state=${state}/>` : null}
     <div class="sx-body sx-two sx-planning" hidden=${tab !== 'camp'}><section class="card">
       <header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name="camp"/></span><div>
-        <span class="eyebrow">${state.season}季 シーズン前キャンプ ・ ${week + 1}/${CAMP_WEEKS}週目</span><h2>${state.club.name} キャンプ</h2>
+        <span class="eyebrow">${state.season}季 シーズン前キャンプ ・ <span class="sx-word">${week + 1}/${CAMP_WEEKS}週目</span></span><h2>${state.club.name} キャンプ</h2>
       </div></header>
       ${state.season === 1 && week === 0 && hero.origin?.club === state.club.name ? html`<p><b>${state.club.name}に入団</b></p>` : null}
-      <p class="muted">開幕前の${CAMP_WEEKS}週。最後に「飛躍」の抽選があります（いまの見込み：${focus ? breakFeel(state) : '重点を選ぶと表示'}）。</p>
-      <h3 class="sx-icon-title"><${SuccessIcon} name="target"/>重点</h3>
+      <p class="sx-camp-line"><span class="sx-chip"><${SuccessIcon} name="star"/>飛躍の見込み <strong>${focus ? breakFeel(state) : '－'}</strong></span><details class="sx-q-help sx-pre-q"><summary aria-label="キャンプの説明"><span class="sx-q" aria-hidden="true">？</span></summary><div><p>開幕前の${CAMP_WEEKS}週。最後に「飛躍」の抽選があります（見込みは重点を選ぶと表示）。</p><p>重点は最初に1つ選びます（キャンプのあいだは変えられません）。</p>${Object.values(FOCUS).map(([name, text]) => html`<p><b>${name}</b>：${text}</p>`)}</div></details></p>
+      ${focus ? html`<h3 class="sx-icon-title"><${SuccessIcon} name="target"/>重点</h3>
       <div class="sx-scenes sx-focus-scenes">${Object.entries(FOCUS).map(([id, [name]]) => html`<button key=${id} aria-pressed=${focus === id} disabled=${week > 0} onClick=${() => onFocus(id)}><${SuccessIcon} name=${id}/>${name}</button>`)}</div>
-      <p>${focus === 'trait' && traitsMaxed(hero) ? '特性系の場面で能力を伸ばせます。' : focus ? FOCUS[focus][1] : '最初に重点を1つ選びます（キャンプのあいだは変えられません）。'}</p>
+      <p class="sx-focus-effect">${focus === 'trait' && traitsMaxed(hero) ? '特性系の場面で能力を伸ばせます。' : FOCUS_SHORT[focus].join('・')}</p>` : null}
       ${traitFull(hero) ? html`<p class="sx-warn">${traitLimitNote(hero)}</p>` : null}
       <div class="sx-player-status">
         <${Meter} label="疲労" value=${cond.fatigue}/>
@@ -54,7 +57,9 @@ export function Camp({ state, onFocus, onWeek }) {
         <p>${traitCount(hero)}：${traitList(hero)}</p>
       </div></section>
     ${focus ? html`<div><${Menu} key=${week} state=${state} label=${week === CAMP_WEEKS - 1 ? '練習して練習試合へ' : '今週を練習する'} title=${`キャンプ ${week + 1}週目の練習`} onNext=${(plan) => onWeek(plan)}/><${StyleCard} key=${`s${week}`} state=${state} onWeek=${onWeek}/></div>` :
-      html`<section class="card sx-plan-empty"><span class="sx-card-icon"><${SuccessIcon} name="train"/></span><p class="muted">重点を選ぶと、練習を決められます。</p></section>`}</div>`;
+      html`<section class="card sx-focus-pick"><h3 class="sx-icon-title"><${SuccessIcon} name="target"/>重点を1つ選ぶ</h3>
+        <div class="sx-focus-cards">${Object.entries(FOCUS).map(([id, [name]]) => html`<button key=${id} onClick=${() => onFocus(id)}><span class="sx-card-icon"><${SuccessIcon} name=${id}/></span><b>${name}</b><small>${id === 'trait' && traitsMaxed(hero) ? '特性系の場面で能力' : shortLines(id)}</small></button>`)}</div>
+        <p class="sx-focus-note"><${SuccessIcon} name="lock"/>キャンプ中は変えられない ・ 選ぶと練習へ</p></section>`}</div>`;
 }
 
 // 週のあと: 手応え（ゲージ）と習得。最終週は飛躍の結果。特性の発現と飛躍は、先に発表の画面で見せる

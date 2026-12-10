@@ -27,6 +27,8 @@ import {FamiliarityMeter,LineupLines,LinkLegend,lineupLinks,lineupPoints} from '
 import {toggleCell} from '../render/zoneedit.js';
 import {STD_ROLES,ROLE_NAME,roleOptions} from '../data/roles.js';
 import {LineIcon} from './lineIcon.js';
+import {ExtremeOutlook,ComboLines} from './extremeOutlook.js';
+import {lineupOutlook} from '../sim/extremeOutlook.js';
 import {ShapeEditor} from './shapeEditor.js';
 import {shapeZones,shapeName} from '../data/shape.js';
 import {shapeNearest} from '../sim/friendly.js';
@@ -102,6 +104,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   const familiarity=id=>cohesion?.fam[id]??1;
   const points=lineupPoints(setup.shape||FORMATIONS[formation]);
   const links=free?shapeLinks(setup.shape,formation,selection.slice(0,11),cohesion?.link??[],swapMode?swapFrom:slot):lineupLinks(formation,selection.slice(0,11),cohesion?.link??[],swapMode?swapFrom:slot);
+  const outlook=lineupOutlook(state,setup); // 連携の見込み（戦術・試合前で同じ。選手を替えるたびに作り直す）
   const average=starters.length?starters.reduce((sum,id)=>sum+roleScore(state.persons[id]),0)/(starters.length*10):null;
   const summary=html`スタメン ${starters.length}/11${average===null?null:html` · 平均 <span class=${abilityValueClass(average)}>${average.toFixed(1)}</span>`}`;
   const reserves=selection.slice(11).filter(Boolean).length;
@@ -149,6 +152,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
       <button aria-pressed=${swapMode} disabled=${busy} onClick=${()=>{toggleSwap();setShapeEdit(false);}}>${swapMode?'入れ替えを終える':'選手を入れ替える'}</button>
       <button aria-pressed=${bench} onClick=${()=>{setBench(!bench);setShapeEdit(false);}}>${bench?'スタメンへ':`控え ${reserves}/7`}</button>
       ${bench?html`<${LabelHelpLink}/>`:null}
+      <${ExtremeOutlook} state=${state} outlook=${outlook}/>
       ${compactPitch&&swapMode&&!bench?html`<p class="pitch-swap-status" role="status">${swapNote||swapStatus}</p>`:html`<${FormationFamiliarity} state=${state} setup=${setup}/>`}
     </div>
     ${!compactPitch||bench?swapGuide:null}
@@ -158,7 +162,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
     })}</div>`:html`${compactPitch?null:pitchTools}
     <div class="lineup-pitch-scroll"><div class="team-pitch" aria-label="スタメンの配置"><div class="pitch-markings"></div><span class="attack-direction">攻める向き →</span>
       ${compactPitch?null:pitchSummary}
-      <div class="lineup-slots"><${LineupLines} points=${points} links=${links}/>
+      <div class="lineup-slots"><${LineupLines} points=${points} links=${links}/><${ComboLines} points=${points} combos=${outlook.combos}/>
       ${points.map(([x,y],i)=>html`<${PlayerPin} key=${i} player=${state.persons[selection[i]]} position=${positions[i]} stars=${ratings[selection[i]]?.stars} familiarity=${familiarity(selection[i])} selected=${slot===i||swapFrom===i} role=${roleOf(i)} roleChanged=${i>=1&&!!setup.roles?.[i]} compact=${compactPitch} onClick=${event=>tap(i,event)} style=${{left:`${x}%`,top:`${y}%`}}/>`)}</div>
     </div></div>${compactPitch?pitchTools:null}
     <p class="pitch-caption">${compactPitch?'選手をタップして詳細と候補を見る':'カードをタップして連携と候補を見る · 右上は役割（色付きは変更中） · 理解は選択中の陣形への習熟'}</p>`}

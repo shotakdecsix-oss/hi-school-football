@@ -517,6 +517,26 @@ button,select {font-size:var(--font-caption);}
 .lineup-link-legend {font-size:var(--font-caption);color:var(--text);}
 .lineup-link-legend span {display:inline-flex;align-items:center;gap:3px;}
 .lineup-link-legend svg {width:22px;height:8px;}
+/* 連携の見込み（C の可否・T の段階）。戦術・試合前のスタメンで共通 */
+.xo-row {display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap;font-size:var(--font-caption);margin-right:auto;}
+.xo-row>span {display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:10px;background:var(--surface-raised);white-space:nowrap;}
+.xo-row b {font-size:11px;opacity:.85;}
+.xo-c.on {box-shadow:inset 0 0 0 1px #ff9ee8;}
+.xo-c .combo-pair {font-size:13px;}
+.xo-gauge {display:inline-flex;gap:2px;}
+.xo-gauge i {width:7px;height:10px;border-radius:2px;border:1px solid #c9d5d1;background:transparent;}
+.xo-gauge i.on {border-color:transparent;}
+.xo-gauge i.on.t1 {background:#ffdb86;}
+.xo-gauge i.on.t2 {background:#8edaff;}
+.xo-gauge i.on.t3 {background:#9bffa9;}
+.xo-gauge.locked i {border-style:dashed;opacity:.6;}
+.xo-t .line-icon {width:12px;height:12px;}
+.xo-help {min-width:28px;min-height:28px;padding:0 6px;}
+.xo-dialog h3 {margin:6px 0 2px;font-size:14px;}
+.xo-dialog p,.xo-dialog li {font-size:13px;}
+.combo-link {fill:none;stroke:#ff9ee8;stroke-width:2.4;stroke-linecap:round;filter:drop-shadow(0 0 1px #000a);}
+.combo-mark {position:absolute;transform:translate(-50%,-50%);pointer-events:none;padding:0 2px;border-radius:8px;background:#06100cc0;box-shadow:0 0 0 1px #ff9ee8;}
+.combo-mark .combo-pair {font-size:11px;}
 .pin-familiarity,.player-pin .pin-fatigue-row {display:flex;align-items:center;gap:3px;font-size:var(--font-caption);line-height:12px;white-space:nowrap;}
 .player-pin .pin-familiarity,.player-pin .pin-fatigue-row {width:100%;}
 .pin-familiarity {color:#c6edff;}

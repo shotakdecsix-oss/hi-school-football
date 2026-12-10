@@ -13,7 +13,7 @@ import { extremeUnlock } from './matchSession.js';
 
 export const OUTLOOK_TIERS = XT_TIERS;
 
-// 戻り値 { combos: [{ id, a, b, pairs: [[枠i, 枠j]…] }], tier: 0〜3 | 'locked', full, fam, link }
+// 戻り値 { ids: スタメン11枠の選手id（空き枠は null）, combos: [{ id, a, b, pairs: [[枠i, 枠j]…] }], tier: 0〜3 | 'locked', full, fam, link }
 //   pairs は図の枠番号（selection の 0〜10）。[特性 a の人, 特性 b の人]。fam・link は11人の平均（11人そろわないときは null）
 export function lineupOutlook(state, setup, day = state.clock.day) {
   const ids = Array.from({ length: 11 }, (_, s) => setup.selection?.[s] ?? null);
@@ -48,5 +48,5 @@ export function lineupOutlook(state, setup, day = state.clock.day) {
     famAvg /= 11; linkAvg /= 55;
   }
   const tier = !extremeUnlock(day)[0] ? 'locked' : full ? teamTier(m, 0) : 0;
-  return { combos, tier, full, fam: famAvg, link: linkAvg };
+  return { ids, combos, tier, full, fam: famAvg, link: linkAvg };
 }

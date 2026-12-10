@@ -3,6 +3,8 @@
 //   node tools/role.js digest [試合数]  roles を省略／空／全部標準で指定したとき、試合のチェック値が従来と一致するか（既定 3 試合×全陣形の先頭）
 //   node tools/role.js N "4-4-2:5=WG"   チーム0 だけ指定の役割（"4-4-2:5=WG,8=WG"。陣形はここで決める）にして、チーム1 は標準。能力は両チーム同じ（全能力10）。N 試合
 //     出力（チーム0 対 チーム1）: 勝ち点率・得点・シュート・パス成功率・その枠の選手の平均位置（攻める向きの奥行 x と |横| y。チーム1 の同じ枠が対照）・攻撃中の最前線
+//   node tools/role.js N "shape:2back:3=SB"  配置（tools/shapeset.js の名前か陣形の名前＝その陣形の位置）のチーム0 だけ役割を付ける（B2′。番号は配置の順番）。チーム1 は同じ配置で役割なし
+//   node tools/role.js N shapepairs    配置でクラスが変わる役割の変更（B2′）の組を1つずつ測る
 //   node tools/role.js N pairs         SHO の8組を、標準→選べる側の向きと逆の向きで1つずつ（16通り）測る
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 
@@ -16,7 +18,15 @@ const PAIRS = [ // SHO の8組（設計書 §2.4）: [名前, 指定]
   ['SS→CF', '4-4-1-1:9=CF'], ['CF→SS', '4-4-2:9=SS'],
   ['SS→AM', '4-4-1-1:9=AM'], ['AM→SS', '4-2-3-1:8=SS'],
 ];
-const parseSpec = (spec) => { const [f, rest] = spec.split(':'); const roles = {}; for (const a of rest.split(',')) { const [s, r] = a.split('='); roles[s] = r; } return { f, roles }; };
+const SHAPE_PAIRS = [ // B2′: 配置でクラスが変わる役割の変更（同じクラスの SB→WB・SMF→WG・AM→SS は動きが変わらない）
+  ['SB→SMF', 'shape:4-4-2:1=SMF'], ['SMF→SB', 'shape:4-4-2:5=SB'], ['SMF→SS', 'shape:4-4-2:5=SS'],
+  ['CM→DM', 'shape:4-4-2:6=DM'], ['CM→AM', 'shape:4-4-2:6=AM'], ['CF→AM', 'shape:4-4-2:9=AM'],
+  ['自SMF→SB', 'shape:2back:3=SB'], ['自SB→WG', 'shape:sweeper:4=WG'], ['自DM→CF', 'shape:3-3-1-3:5=CF'],
+];
+const parseSpec = (spec) => {
+  let sh = null; if (spec.startsWith('shape:')) { const p = spec.split(':'); sh = p[1]; spec = '4-4-2:' + p.slice(2).join(':'); }
+  const [f, rest] = spec.split(':'); const roles = {}; for (const a of rest.split(',')) { const [s, r] = a.split('='); roles[s] = r; } return { f, roles, sh };
+};
 
 if (isMainThread) {
   const arg = process.argv[2] || 'list';
@@ -28,9 +38,12 @@ if (isMainThread) {
   const { sampleInput } = await import(new URL('../engine/sample.js', import.meta.url).href);
   const { RULES } = await import(new URL('../data/rules.js', import.meta.url).href);
   const { I, ST, ST_N, dirOf, EV } = await import(new URL('../engine/consts.js', import.meta.url).href);
-  parentPort.on('message', ({ id, seed, f, roles }) => {
+  const { SHAPESET } = await import(new URL('./shapeset.js', import.meta.url).href);
+  const { formationShape } = await import(new URL('../data/shape.js', import.meta.url).href);
+  parentPort.on('message', ({ id, seed, f, roles, sh }) => {
     const inp = sampleInput(seed, { home: f, away: f, abilHome: 10, abilAway: 10, rules: { ...RULES.league } });
     for (const k of [0, 1]) for (const p of [...inp.teams[k].players, ...inp.teams[k].bench]) p.ab = Array.from({ length: 32 }, () => 10);
+    if (sh) for (const k of [0, 1]) inp.teams[k].shape = (SHAPESET[sh] || formationShape(sh)).map((p) => p.slice()); // 配置（両チーム同じ。役割はチーム0 だけ）
     inp.teams[0].roles = roles;
     const m = createMatch(inp); const { N } = m;
     const slots = Object.keys(roles).map(Number);
@@ -50,9 +63,9 @@ if (isMainThread) {
 }
 
 async function measure(N, which, s0) {
-  const cases = which === 'pairs' ? PAIRS : [[which, which]];
+  const cases = which === 'pairs' ? PAIRS : which === 'shapepairs' ? SHAPE_PAIRS : [[which, which]];
   const jobs = []; let id = 0;
-  for (const [, spec] of cases) { const { f, roles } = parseSpec(spec); for (let i = 0; i < N; i++) jobs.push({ id: id++, seed: s0 + i, f, roles, spec }); }
+  for (const [, spec] of cases) { const { f, roles, sh } = parseSpec(spec); for (let i = 0; i < N; i++) jobs.push({ id: id++, seed: s0 + i, f, roles, sh, spec }); }
   const res = new Map(); let next = 0, alive = 2;
   await new Promise((resolve) => {
     const ws = [0, 1].map(() => new Worker(new URL(import.meta.url)));

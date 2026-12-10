@@ -1479,9 +1479,6 @@ await test('shape: ベースポジションの入力。既存の陣形と同じ�
   bad((i) => { i.teams[0].shape[5] = [0.5, -0.95]; }, '横が 0.9 を超える');
   bad((i) => { i.teams[0].shape[10] = [0.72, -0.17]; }, '2人の間が 5m 未満');
   bad((i) => { for (let s = 1; s < 5; s++) i.teams[0].shape[s] = [0.32, -0.8 + 0.53 * (s - 1)]; }, '奥行 0.30 以下に誰もいない');
-  bad((i) => { i.teams[0].roles = { 9: 'SS' }; }, 'shape と roles は併用できない');
-  const okIn = sampleInput(5); okIn.teams[0].shape = SHAPESET['2back']; const okM = createMatch(okIn);
-  assert.throws(() => setZones(okM, 0, undefined, 0, { roles: { 5: 'WG' } }), undefined, 'shape のチームは試合中の役割の変更を使えない');
   // 4) 自由な配置: クラス・持ち場は shape から、表は自動。保存→復元で同じ。setZones（表だけ）も使える
   const inp = sampleInput(9, { home: '4-4-2', away: '4-3-3' }); inp.teams[0].shape = SHAPESET.sweeper;
   const m = createMatch(inp), cls = SH.shapeClasses(SHAPESET.sweeper);
@@ -1496,6 +1493,80 @@ await test('shape: ベースポジションの入力。既存の陣形と同じ�
   const mz = createMatch(inZ), c2 = SH.shapeClasses(SHAPESET['2-3-2-2-1']);
   assert.deepEqual(Array.from(mz.zn[0]), Array.from(buildZones('4-4-2', ZONES['4-2-3-1'])), '表は zones');
   for (let s = 0; s < 11; s++) { assert.equal(mz.role[s], c2[s]); assert.equal(mz.fd[s], SHAPESET['2-3-2-2-1'][s][0]); }
+});
+// 配置にも役割（B-1〜B-3。B2′: 役割はクラスと適性の名前だけ。持ち場・表は位置のまま。docs/design/shape-roles.md）
+await test('shape-roles: 配置＋標準の役割は配置だけと同じ試合・同じクラスの役割も同じ・クラスは役割から・持ち場と表は位置のまま', async () => {
+  const SH = await import('../data/shape.js'), R = await import('../data/roles.js'), { SHAPESET } = await import('./shapeset.js');
+  const shapes = { ...SHAPESET, f442: SH.formationShape('4-4-2'), f352: SH.formationShape('3-5-2') };
+  for (const [name, sh] of Object.entries(shapes)) {
+    const S = R.shapeSlots(sh), std = {}; for (let s = 1; s <= 10; s++) std[s] = S[s].std;
+    const same = {}; for (let s = 1; s <= 10; s++) { const o = S[s].opts.find((r) => r !== S[s].std && ROLE[ROLE_CLS[r]] === ROLE[ROLE_CLS[S[s].std]]); if (o && S[s].std !== 'WB') same[s] = o; } // 同じクラスの別の役割（SB→WB・SMF→WG・AM→SS など）
+    const dg = (roles) => { const inp = sampleInput(7, { home: '4-4-2', away: '4-3-3' }); inp.teams[0].shape = sh.map((p) => p.slice()); if (roles !== null) inp.teams[0].roles = roles; const m = createMatch(inp); run(m, 2500); return digestMatch(m); };
+    const a = dg(null);
+    assert.equal(dg({}), a, name + ': 空の roles');
+    assert.equal(dg(std), a, name + ': 全部標準の roles');
+    if (Object.keys(same).length) assert.equal(dg(same), a, name + ': 同じクラスの役割はチェック値まで同じ（B2′）');
+    for (let s = 1; s <= 10; s++) { // クラスは役割から・持ち場は位置のまま
+      if (S[s].kind === 'fixed') { assert.deepEqual(S[s].opts, [S[s].std], name + ' ' + s + ': GK/CB は固定'); continue; }
+      const r = S[s].opts.find((x) => ROLE[ROLE_CLS[x]] !== ROLE[ROLE_CLS[S[s].std]]);
+      const inp = sampleInput(7); inp.teams[0].shape = sh; inp.teams[0].roles = { [s]: r };
+      const m = createMatch(inp);
+      assert.equal(m.role[s], ROLE[ROLE_CLS[r]], name + ' ' + s + ': クラスは役割から');
+      assert.equal(m.fd[s], sh[s][0]); assert.equal(m.fl[s], sh[s][1], '持ち場は置いた点');
+      assert.deepEqual(Array.from(m.zn[0]), Array.from(buildZones('4-4-2', SH.shapeZones(sh))), name + ': 表は位置のまま');
+      let cb = 0; for (let q = 1; q < 11; q++) if (m.role[q] === ROLE.C) cb++;
+      assert.ok(cb >= 1, 'CB が0人にならない');
+    }
+  }
+});
+await test('shape-roles: 不正な入力（未知の役割・その位置で選べない・GK/CB の変更・番号の範囲外）は例外。試合前・zones10・試合中のどれでも', async () => {
+  const SH = await import('../data/shape.js'), R = await import('../data/roles.js'), { SHAPESET } = await import('./shapeset.js');
+  const sh = SHAPESET['3-3-1-3'], S = R.shapeSlots(sh);
+  const cb = S.findIndex((x, s) => s > 0 && x.std === 'CB'), side = S.findIndex((x, s) => s > 0 && x.kind === 'side'), cen = S.findIndex((x, s) => s > 0 && x.kind === 'center');
+  const BAD = [[{ [side]: 'XX' }, '未知の役割'], [{ [cen]: 'SB' }, '中央で SB'], [{ [side]: 'CF' }, 'サイドで CF'], [{ [cb]: 'DM' }, 'CB の変更'], [{ 0: 'CB' }, 'GK（0）'], [{ 11: 'CF' }, '範囲外'], [{ [side]: 'CB' }, 'CB を増やす'], [['WG'], '配列']];
+  for (const [roles, why] of BAD) {
+    const inp = sampleInput(5); inp.teams[0].shape = sh; inp.teams[0].roles = roles;
+    assert.throws(() => createMatch(inp), undefined, '試合前: ' + why);
+    const i2 = sampleInput(5); i2.teams[0].shape = sh; i2.teams[0].zones10 = { [cen]: { ...ZONES['4-4-2'], roles } };
+    if (!Array.isArray(roles)) assert.throws(() => createMatch(i2), undefined, 'zones10: ' + why);
+    const ok = sampleInput(5); ok.teams[0].shape = sh; const m = createMatch(ok);
+    assert.throws(() => setZones(m, 0, undefined, 0, { roles }), undefined, '試合中: ' + why);
+  }
+  const ok = sampleInput(5); ok.teams[0].shape = sh; ok.teams[0].roles = { [side]: 'WG', [cen]: 'CF' }; ok.teams[0].zones10 = { [cen]: { ...ZONES['4-4-2'], roles: { [side]: 'SB' } } };
+  createMatch(ok); // 正しい入力は通る
+  assert.throws(() => R.resolveShapeRoles(SH.formationShape('4-4-2'), { 2: 'SB' }), undefined, '陣形と同じ配置でも CB は固定');
+});
+await test('shape-roles: 試合中の役割の変更（roles・abs）を挟んだ保存→復元と、記録の再生が通しと一致', async () => {
+  const R = await import('../data/roles.js'), { SHAPESET } = await import('./shapeset.js');
+  for (const name of ['2back', 'sweeper']) {
+    const sh = SHAPESET[name], S = R.shapeSlots(sh), sl = S.findIndex((x, s) => s > 0 && x.kind === 'side'), cl = S.findIndex((x, s) => s > 0 && x.kind === 'center');
+    const inp = sampleInput(11, { home: '4-4-2', away: '4-2-3-1' }); inp.teams[0].shape = sh; inp.teams[0].roles = { [cl]: 'AM' };
+    const m = createMatch(inp); run(m, 3000);
+    setZones(m, 0, undefined, 0, { roles: { [sl]: 'SS', [cl]: 'DM' }, abs: { [sl]: Array.from({ length: NAB }, () => 13) } });
+    assert.equal(m.role[sl], ROLE.A, '試合中の変更でクラスが変わる'); assert.equal(m.role[cl], ROLE.D);
+    assert.equal(m.fd[sl], sh[sl][0], '持ち場は置いた点のまま');
+    run(m, 6000); const sn = snapshot(m), js = JSON.parse(JSON.stringify(snapshotToJSON(sn)));
+    run(m); const dg = digestMatch(m);
+    const m2 = createMatch(m.input); restore(m2, sn); run(m2);
+    assert.equal(digestMatch(m2), dg, name + ': 保存→復元');
+    const m4 = createMatch(m.input); restore(m4, js); run(m4);
+    assert.equal(digestMatch(m4), dg, name + ': JSON 経由の保存→復元');
+    const m3 = createMatch(structuredClone(m.input)); run(m3);
+    assert.equal(digestMatch(m3), dg, name + ': 最初の入力＋changes の再生');
+  }
+});
+await test('shape-roles: 自由な配置（shapeset の6つ）に役割を付けても、例外が出ず試合が終わる（全員を前の役割へ・後ろの役割へ）', async () => {
+  const R = await import('../data/roles.js'), { SHAPESET } = await import('./shapeset.js');
+  for (const [name, sh] of Object.entries(SHAPESET)) {
+    const S = R.shapeSlots(sh);
+    for (const dir of ['front', 'back']) {
+      const roles = {};
+      for (let s = 1; s <= 10; s++) if (S[s].kind !== 'fixed') roles[s] = dir === 'front' ? (S[s].kind === 'side' ? 'WG' : 'CF') : (S[s].kind === 'side' ? 'SB' : 'DM');
+      const inp = sampleInput(100 + name.length, { home: '4-4-2', away: '4-3-3' }); inp.teams[0].shape = sh; inp.teams[0].roles = roles;
+      const m = createMatch(inp); run(m);
+      assert.ok(m.t >= FULL_TICKS, name + ' ' + dir + ': 最後まで進む');
+    }
+  }
 });
 await test('zoneedit: 升の足し外し・表の検査と書式・編集の図', () => {
   assert.equal(ZMAX, 3);

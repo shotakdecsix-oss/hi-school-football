@@ -4,7 +4,8 @@ import { matchWeather } from './weather.js';
 import { venueOf } from './venue.js';
 import { resolveRoles, resolveShapeRoles, shapeSlots, roleAptitude, roleOptions as roleOptionsF, STD_ROLES } from '../data/roles.js';
 import { FORMATIONS } from '../data/formations.js';
-import { checkShape, nearestFormation, shapeForm } from '../data/shape.js';
+import { checkShape, nearestFormation, shapeForm, shapeZones } from '../data/shape.js';
+import { shapeRoleZones } from '../engine/zones.js';
 import { normTactics } from '../data/tactics.js';
 import { RULES } from '../data/rules.js';
 import { AB, NAB } from '../engine/abil.js';
@@ -19,7 +20,7 @@ import {ZONE_ROWS} from './zoneLayout.js';
 import {matchAvailable} from './injuries.js';
 import { schoolKit, matchKits } from '../data/kits.js';
 import {NATIONAL_RULES} from './seasonProfile.js';
-import {moodMatchFactor,fmgrBoostOf} from './playerMood.js';
+import {moodMatchFactor,fmgrBoostOf,teamMoodBoostOf} from './playerMood.js';
 // 自動選出での調子の重み（試合での効き FORM_STEP の約半分。調子だけで決まらないよう旧のまま 3%/段階）
 const FORM_SELECT=.03;
 import {validSetPieces,validTenZones,matchPlanFields} from './matchPlans.js';
@@ -195,14 +196,39 @@ export function baseSetup(state, eligible = () => true) {
 }
 
 // 保存済みの自由な配置（tactic.shape.pos。SCHEMA 24〜）。不正なら捨てて従来の陣形。陣形の名前は近い陣形にそろえる
+// 表 zones は配置のときも持つ（SCHEMA 28〜。番号は配置の順番。L3-2）
 function presetSetup(state, tactic) {
   const shape = validShape(tactic?.shape?.pos);
   const formation = shape ? shapeNearest(shape).name : tactic?.shape?.def || '4-4-2';
   const roles = savedRoles(formation, shape ? tactic?.shape?.roles : tactic?.roles, shape); // 自由な配置の役割は tactic.shape.roles（SCHEMA 27〜。番号は配置の順番）
   const instr = instrOf({ instr: Object.fromEntries(Object.entries(tactic?.instr || {}).filter(([id]) => state.persons[id])) });
   return { formation, tactics: normTactics(tactic?.team), ...matchPlanFields(tactic || {}),
-    ...(tactic?.zones && !shape ? { zones: structuredClone(tactic.zones) } : {}), ...(instr ? { instr } : {}), ...(roles ? { roles } : {}), ...(shape ? { shape: structuredClone(shape) } : {}) };
+    ...(tactic?.zones ? { zones: structuredClone(tactic.zones) } : {}), ...(instr ? { instr } : {}), ...(roles ? { roles } : {}), ...(shape ? { shape: structuredClone(shape) } : {}) };
 }
+
+// 層3 L3-2（docs/design/zones-layer3.md）: 自由な配置の局面の立ち位置（表 zones。番号は配置の順番）。
+// 表が「位置から自動」（shapeZones）と同じなら undefined（保存しない）
+const sameZones = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const orAuto = (z, shape) => (z && !sameZones(z, shapeZones(shape)) ? z : undefined);
+function copyRows(dst, src, slots) {
+  const out = { att: dst.att.map(q => q.slice()), def: dst.def.map(q => q.slice()) };
+  for (const side of ['att', 'def']) for (let q = 0; q < 3; q++) for (const s of slots) out[side][q][s - 1] = src[side][q][s - 1];
+  return out;
+}
+// 配置を動かしたとき: 動かした選手（位置が変わった番号）の行だけ「位置から自動」に戻す（SHO 2026-12-11）。表が無ければ undefined のまま
+export function movedShapeZones(zones, prev, next) {
+  if (!zones) return undefined;
+  const moved = []; for (let s = 1; s <= 10; s++) if (!prev?.[s] || prev[s][0] !== next[s][0] || prev[s][1] !== next[s][1]) moved.push(s);
+  return orAuto(moved.length ? copyRows(zones, shapeZones(next), moved) : zones, next);
+}
+// 「役割らしく」: 選んだ番号（slots。省略＝全員）の行を、位置から自動の行を役割の差だけずらした行（engine/zones.js の shapeRoleZones）にする。
+// 何度押しても同じ。標準の役割の選手は位置から自動の行。ほかの選手の行は変えない
+export function roleLikeZones(shape, zones, roles, slots = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+  const auto = shapeZones(shape), full = shapeRoleZones(shape, auto, roles);
+  return orAuto(copyRows(zones || auto, full, slots), shape);
+}
+// 1人を「位置から自動」に戻す
+export function autoShapeZones(shape, zones, slots) { return zones ? orAuto(copyRows(zones, shapeZones(shape), slots), shape) : undefined; }
 
 export function loadTacticPreset(state, { selection, benchPos }, tactic) {
   return { ...presetSetup(state, tactic), selection, ...(benchPos ? { benchPos } : {}) };
@@ -275,10 +301,10 @@ export function saveBaseSetup(state, setup) {
   const name = request?.name === undefined ? presets[index]?.name ?? '基本戦術' : request.name.trim();
   if (request?.name !== undefined && (!name || name.length > 24)) throw new Error('戦術名は1〜24文字で入力してください');
   if (request?.name !== undefined && presets.some(t => t.id !== id && t.name === name)) throw new Error('同じ名前の戦術があります');
-  const free = setup.shape !== undefined; // 自由な配置: 位置を shape.pos・役割を shape.roles に（陣形の名前は近い陣形。SCHEMA 27〜）。陣形用の表・役割（tactic.roles）は持たない
+  const free = setup.shape !== undefined; // 自由な配置: 位置を shape.pos・役割を shape.roles に（陣形の名前は近い陣形。SCHEMA 27〜）。陣形用の役割（tactic.roles）は持たない。表 zones は配置の番号で持つ（SCHEMA 28〜）
   const sroles = free ? normRoles(setup.formation, setup.roles, setup.shape) : undefined;
   const tactic = { id, name, shape: { atk: setup.formation, def: setup.formation, ...(free ? { pos: structuredClone(setup.shape), ...(sroles ? { roles: sroles } : {}) } : {}) }, roles: free ? {} : normRoles(setup.formation, setup.roles) || {},
-    team: normTactics(setup.tactics), ...(setup.zones&&!free?{zones:structuredClone(setup.zones)}:{}), ...(instrOf(setup)?{instr:instrOf(setup)}:{}), setp: {}, ...matchPlanFields(setup), plan: [] };
+    team: normTactics(setup.tactics), ...(setup.zones?{zones:structuredClone(setup.zones)}:{}), ...(instrOf(setup)?{instr:instrOf(setup)}:{}), setp: {}, ...matchPlanFields(setup), plan: [] };
   if (index === -1) presets.push(tactic);
   else presets[index] = tactic;
   next.club.lineup = { tactic: id, starters: Object.fromEntries(setup.selection.slice(0, 11).map((p, i) => [i, p])), subs: setup.selection.slice(11), ...(normBenchPos(setup.benchPos) ? { benchPos: normBenchPos(setup.benchPos) } : {}) };
@@ -306,7 +332,7 @@ export function prepareFriendly(state, setup) {
   const seed = hash4(state.meta.seed, PURPOSE.match, hashStr(id), state.clock.day);
   const free = setup.shape !== undefined, positions = slotPositions(setup.formation, setup.shape);
   const coh = cohesionInput(state, setup.selection, setup.tactics); // 戦術浸透（チーム指示のスタイル）・連携（古いセーブは無し＝従来どおり）
-  const boost = fmgrBoostOf(state); // 女性マネージャーの下駄（自校の選手だけ）
+  const boost = teamMoodBoostOf(state); // 女性マネージャー＋主将の下駄（自校の選手だけ。B100 段2）
   const person = (id, pos) => {
     const p = state.persons[id];
     const traits = playerTraits(p), instr = normInstr(setup.instr?.[id]), fam = coh?.fam[id];
@@ -314,10 +340,10 @@ export function prepareFriendly(state, setup) {
       // 控えをどの位置へ投入しても、その位置の適性を反映できる。元の能力は保存状態で不変。
       bySlot: positions.map(pos => engineAbilities(p, pos, boost)), pos: { ...p.play.pos } };
   };
-  // 自由な配置: teams[0].shape に位置、formation は近い陣形の名前。陣形用の表（zones・zones10）は入れない（エンジンが位置から表を作る）。役割は shape の番号で roles に（B2′）
+  // 自由な配置: teams[0].shape に位置、formation は近い陣形の名前。編集した表（zones。配置の番号）があれば渡す（L3-2）。退場時の表（zones10）は入れない。役割は shape の番号で roles に（B2′）
   const plan = matchPlanFields(setup,true); if (free) delete plan.zones10;
   const roles = normRoles(setup.formation, setup.roles, setup.shape);
-  const home = { formation: setup.formation, ...(free ? { shape: structuredClone(setup.shape) } : {}), tactics: normTactics(setup.tactics), ...plan, ...(setup.zones&&!free?{zones:structuredClone(setup.zones)}:{}), ...(roles?{roles}:{}),
+  const home = { formation: setup.formation, ...(free ? { shape: structuredClone(setup.shape) } : {}), tactics: normTactics(setup.tactics), ...plan, ...(setup.zones?{zones:structuredClone(setup.zones)}:{}), ...(roles?{roles}:{}),
     players: setup.selection.slice(0, 11).map((id, i) => person(id, positions[i])),
     bench: setup.selection.slice(11).map(id => person(id, 'CM')), ...(coh?.link.length ? { link: coh.link } : {}) };
   // 仮相手。こちらの各位置の能力を土台にした固定の揺らぎ。実在校や未照合の校名は作らない。

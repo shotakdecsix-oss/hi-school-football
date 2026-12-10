@@ -9,7 +9,7 @@ export const effectArrow=factor=>{
   return amount<1?'→':(factor>1?'⬆️':'⬇️').repeat(amount>=25?3:amount>=10?2:1);
 };
 import {moodNote} from '../sim/personality.js';
-export const MANAGER_NOTE='（マネージャーの効果を含む）';
+export const MANAGER_NOTE='（マネージャー・主将の効果を含む）';
 export function MoodReadout({player,day,boost=0}) {
   const mood=playerMood(player,day,boost),note=moodNote(player,day);
   return html`<div class="player-mood"><p class="mood-line"><b>${note.name}</b> ${note.line}${note.tip?html` <small>${note.tip.text}</small>`:null}</p><p>モチベーション <b>${motivationLabel(mood.motivation)}</b>${boost>0?html` <small>${MANAGER_NOTE}</small>`:null}</p>

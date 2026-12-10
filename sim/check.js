@@ -17,7 +17,7 @@ import {validCohesion} from './cohesion.js';
 import {validateInjury,INJURIES} from './injuries.js';
 import {validPlayerMood,FMGR_MAX} from './playerMood.js';
 import {validFocus} from './trainingFocus.js';
-import {POSITIONS} from './players.js';
+import {POSITIONS,validAceNumbers} from './players.js';
 import {POSITION_TICKS_PER_LEVEL} from './training.js';
 import {validStart} from './startConditions.js';
 import {ACTIONS} from './clubActivities.js';
@@ -28,6 +28,7 @@ import {validSponsor,validSponsorNotice} from './sponsor.js';
 import {validVendorVisit} from './vendorVisit.js';
 import {isConversionPosition,validConversion,validConversionInteraction,validConversionUsage,validPositionChanges} from './conversion.js';
 import {TALK,TALK_TOPICS,allowedChoice} from './talk.js';
+import {validClubArcs,validArcNotice} from './arcClub.js';
 const validCampGains = (g, s) => g === undefined || object(g) && Object.entries(g).every(([id, list]) => s.persons[id] && Array.isArray(list) &&
   list.every(x => Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < 32 && Number.isInteger(x[1]) && x[1] >= 1));
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -58,6 +59,7 @@ export function checkState(s) {
   ref(s.schools, s.ownSchool, '自校', true);
   if (s.ownSchool === null) errors.push('自校がありません');
   if (!validFinance(s)) errors.push('運営の記録が不正です');
+  if (!validClubArcs(s)) errors.push('続きものの記録が不正です');
   if (!validEquipment(s)) errors.push('装備の記録が不正です');
   if (!validSponsor(s.club?.sponsor)) errors.push('スポンサーの記録が不正です');
   ref(s.persons, s.manager.person, '監督', true);
@@ -185,6 +187,7 @@ export function checkState(s) {
     if(roster.some(id=>s.persons[id]?.status!=='student')||new Set(roster.map(id=>s.persons[id]?.play?.no)).size!==roster.length)errors.push('現役名簿・背番号が不正です');
     const cap=s.club.captain,fm=s.club.fmgr;
     if(!(cap===null||typeof cap==='string'&&roster.includes(cap)))errors.push('主将が不正です');
+    if(!validAceNumbers(s.club.aceNos))errors.push('特別な背番号が不正です'); // B100 段2（最大3つ・1〜99・重複なし）
     if(!(fm===null||object(fm)&&Object.keys(fm).sort().join()==='day,n'&&Number.isSafeInteger(fm.day)&&fm.day>=0&&fm.day<=s.clock.day&&Number.isSafeInteger(fm.n)&&fm.n>=1&&fm.n<=FMGR_MAX))errors.push('女性マネージャーが不正です');
     if(object(s.archive.numbers)&&!Object.entries(s.archive.numbers).every(([year,row])=>/^[0-9]{4}$/.test(year)&&object(row)&&Object.entries(row).every(([no,id])=>/^[1-9][0-9]?$/.test(no)&&Object.hasOwn(s.persons,id))))errors.push('年度の背番号記録が不正です');
     if(Array.isArray(s.archive.seasons)&&object(s.archive.records)){
@@ -206,6 +209,7 @@ export function checkState(s) {
     if(item?.kind==='sponsor'&&!validSponsorNotice(item))errors.push('スポンサーのお知らせが不正です');
     if(item?.kind==='vendor'&&!validVendorVisit(item))errors.push('業者のお知らせが不正です');
     if(['generation','retirement'].includes(item?.kind)&&!validGenerationNotice(item,s))errors.push('世代交代の報告が不正です');
+    if(item?.kind==='arc'&&!validArcNotice(item,s))errors.push('続きもののお知らせが不正です');
     if(item?.kind==='talk'){
       const p=item.params;
       if(item.need!==false||!object(p)||!Object.hasOwn(s.persons,p.player)||!s.persons[p.player]?.play||

@@ -10,7 +10,7 @@ import {isBirthday,birthdayLabel} from '../sim/birthdays.js';
 import {injured} from '../sim/injuries.js';
 import {dateLabel} from '../sim/clock.js';
 import {PlayerActions} from './playerActions.js';
-import {playerMood,fmgrBoostOf} from '../sim/playerMood.js';
+import {playerMood,fmgrBoostOf,teamMoodBoostOf} from '../sim/playerMood.js';
 import {MoodReadout,fatigueLabel,dissatisfactionLabel} from './playerMood.js';
 import {InteractionHistory} from './interactionHistory.js';
 import {Portrait} from './portrait.js';
@@ -52,7 +52,7 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
         <p>${player.grade}年 · ${primaryPosition(player)} · ${injured(player,day)?'離脱中':fatigueLabel(player.play.cond.fatigue)}</p>
         <small>生年月日 ${birthdayLabel(player.born)}</small>
         <p class="player-voice">${playerVoice(player,day)}</p>
-      </div></div><${MoodReadout} player=${player} day=${day} boost=${fmgrBoostOf(state)}/>`:null}
+      </div></div><${MoodReadout} player=${player} day=${day} boost=${teamMoodBoostOf(state)}/>`:null}
       ${player?html`<${PlayerActions} key=${player.id} player=${player} state=${state} busy=${busy} onChange=${onChange}/>`:null}
       ${player?html`<details><summary>やり取りの履歴</summary><${InteractionHistory} player=${player}/></details>`:null}
     </section><section><h3><${LineIcon} name="camp"/> ${campWindow(state.clock.day)?campName(state.clock.day):'合宿（夏・春）'}</h3>

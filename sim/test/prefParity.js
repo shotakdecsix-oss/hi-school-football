@@ -45,12 +45,16 @@ function finishYear(s){
 // B101（2026-12-10 SHO 承認の SCHEMA 26）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion・ratingModel 25→26）と、
 // 年度替わり後の syncCoach が足す物語の目標（club.coach.goal = {level:null,targets:[],extras}）だけ。3つの種とも、版を25に・その goal を null に戻すと旧値と一致を確認。
 // 配置と役割 B-4（2026-12-10 SHO 承認の SCHEMA 27）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion・ratingModel 26→27）だけ。3つの種とも、版を26に戻すと旧値と一致を確認。
+// 層3 L3-2（2026-12-11 SHO 承認の SCHEMA 28）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion・ratingModel 27→28）だけ。3つの種とも、版を27に戻すと旧値と一致を確認。
+// B100 段2（2026-12-11 SHO 承認の SCHEMA 29）: 新規開始・年度替わりとも値を更新。差は、新規開始で先発へ 1〜11 を振る背番号（とそれに続く年度の値）・club.aceNos・セーブ版の数字（28→29）。
+// 3つの種とも、開始時の振り直しを外し・aceNos を消し・版を28に戻すと旧値と一致を確認。
+// B79-A2（2026-12-11 SHO 承認の版上げ。SCHEMA 30）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion・ratingModel 29→30）と club.arcs（空）だけ。3つの種とも、版を29に戻し club.arcs を消すと旧値と一致を確認（続きものはスイッチ off）。
 // N6 6回目-a（2026-12-10 SHO 承認）: 石川・福井・滋賀の top の更新に伴い、年度替わり後の値を更新。
-// 3つの種とも新規開始は main（1f2a777）と一致。旧 top に戻すと年度替わり後の値も一致。
+// 3つの種とも新規開始は main（6b511a2）と一致。旧 top に戻すと年度替わり後の値も一致。
 const EXPECTED={
-  7:['5cc4629fa8cef29b01d0d7cc956118196a2b7f230c509d18e6f582f0d138abb3','19111b3cdda99dfbd4f4ca355f30241191baf7b08caa30b2903e6094ef2b5f8d'],
-  11:['d74194d1d3d10a954c318b94df0f89554f8cb6ae55a35606256140ea987c53d7','c6c8b3eae9aadb3d798c2766f64286d690d8ce5696f5a65a63e629899f3c41ca'],
-  100001:['d5c410606666afffbc5b2952532c1105407485732d27cbaaa4834e1b400f6b5b','9875cf2adea7355c94ccde06cab376a97e00288a1ca0a9c9b613486206da5feb']
+  7:['e4a9001f70703bf2f3d20174650e9bbd41679251eeb85a6fa661881da95f5c08','3000bfb83e0ebd91fb80b4e22e69f893ac305e2ff2529524f94e27df06ada101'],
+  11:['ced8b64955394caa95fd42497c33215a9ea8a7da43ec50323c82c10b08c96e1c','604895263e156f9b8478c7b23fbc655253d3a817a49c1b7fd8fa19eec018a406'],
+  100001:['5f96c218e597d04e2ef7ca75ef8f749464ed28e9b3b730d3ad063eb15fb365bc','c1222936b50512449bba762b1f6a0cc56e10708fdac3f76c3ed7175f894c1be4']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){
@@ -75,7 +79,7 @@ for(const pref of ['wakayama','nara','nowhere'])assert.equal(validStart({...star
 await assert.rejects(loadPref('wakayama'));
 assert.equal(await prepareStart(start),prefData('kanagawa'));
 // 保存→読み込み→県の読み込み→1日進む。自校の area:'kanagawa' は県として読む（書き換えない）
-assert.equal(SCHEMA_VERSION,27);
+assert.equal(SCHEMA_VERSION,30);
 {
   const s0=newSeasonState(7,start),text=serialize(s0),s=deserialize(text);
   assert.equal(serialize(s),text);

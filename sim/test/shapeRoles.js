@@ -13,7 +13,7 @@ import { shapeSlots, roleAptitude, ROLE_CLS } from '../../data/roles.js';
 import { NAB } from '../../engine/abil.js';
 import { seedWhere } from './seedSearch.js';
 
-assert.equal(SCHEMA_VERSION, 27);
+assert.equal(SCHEMA_VERSION,30);
 const state = newGame(4242), setup0 = baseSetup(state);
 // 2-3-2-2-1 風の配置（tools/shapeset.js と同じ）
 const shape = [[0.03, 0], [0.18, -0.3], [0.18, 0.3], [0.34, -0.6], [0.34, 0], [0.34, 0.6], [0.48, -0.35], [0.48, 0.35], [0.62, -0.6], [0.62, 0.6], [0.77, 0]];
@@ -50,7 +50,7 @@ for (const bad of [{ [cen]: 'SB' }, { [cb]: 'DM' }, { 11: 'CF' }, { [side]: 'XX'
   const d = pack(state); d.schemaVersion = d.meta.schemaVersion = 26;
   if (d.world.club.training.ratingModel === SCHEMA_VERSION) d.world.club.training.ratingModel = 26;
   const m = unpack(JSON.parse(JSON.stringify(d)));
-  assert.equal(m.meta.schemaVersion, 27);
+  assert.equal(m.meta.schemaVersion, SCHEMA_VERSION);
   assert.deepEqual(m, state, '版26から移行した状態は、同じ内容の現行版の状態と一致');
   assert.equal(m.club.tactics.every(t => t.shape.roles === undefined), true);
   // 版26の配置付きセーブ（役割なし）も読める

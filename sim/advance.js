@@ -12,6 +12,7 @@ import {recordGrowthHistoryDaily} from './growthHistory.js';
 import {financeMonth} from './finance.js';
 import {equipmentMonth} from './equipment.js';
 import {recordClubTalk} from './clubTalk.js';
+import {recordClubArcs} from './arcClub.js';
 import {introLine,talkNoticeOpen} from './talkView.js';
 import {interruptMode} from './interrupts.js';
 
@@ -56,6 +57,7 @@ export function advanceDay(state, { force = false, hooks = {} } = {}) {
   recordYearEvents(next);
   recordGrowthHistoryDaily(next);
   recordClubTalk(next);
+  recordClubArcs(next);
   hooks.daily?.(next);
   if (after.weekday === 1) hooks.weekly?.(next);
   if (before.month !== after.month) hooks.monthly?.(next);

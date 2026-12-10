@@ -27,7 +27,7 @@ export const NEW_TRAIT_ENTRY_CHANCE = 50;
 export const NEW_TRAIT_MONTHLY_CHANCE = 35; // 1000分率
 export const TRAIT_REASONS={basic:'基礎技術の練習経験',pass:'パス回しの練習経験',shoot:'シュート練習の経験',
   defense:'守備組織の練習経験',physical:'フィジカル練習の経験',running:'走り込みの経験',setplay:'セットプレー練習の経験',
-  tactics:'戦術練習の経験',scrimmage:'紅白戦の経験',camp:'合宿の練習経験',admission:'入部時からの持ち味'};
+  tactics:'戦術練習の経験',scrimmage:'紅白戦の経験',camp:'合宿の練習経験',admission:'入部時からの持ち味',arc:'先輩から受け継いだ'};
 const monthOf=day=>{const c=calendar(day);return c.year*12+c.month-1;};
 const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
@@ -94,6 +94,28 @@ function candidates(profile,pos) {
     on('body_block',!keeper&&['CB','LB','RB','DM'].includes(pos),Math.max(5,Math.round(avg(['TCK','ANT','AGG'])/3)),['defense','physical']),
   ].filter(c=>c.ok);
 }
+// B79: 続きもの（sim/arcClub.js）が使う。練習の条件は reviewTraitMonth と同じ式。
+const practicedWith=(xp,menus)=>{const halves=menus.reduce((s,m)=>s+(xp.practice[m]||0),0)+(xp.practice.camp||0);
+  return (halves>=24&&xp.matchTicks>=108000)||halves>=80;};
+// 特性ごとの練習メニュー（candidates の表と同じ）。条件をすべて満たす仮の人物で一度だけ作る。
+const MENUS_OF=Object.fromEntries(['CM','FW','LW','CB'].flatMap(pos=>
+  candidates({ab:Array(32).fill(100),body:{h:190},pers:{clutch:99,coop:99}},pos)).map(c=>[c.id,c.menus]));
+export const traitHasMenus=id=>Object.hasOwn(MENUS_OF,id);
+export function traitPracticed(player,id,day) {
+  const xp=player.play.traitProgress;
+  return !!xp&&traitHasMenus(id)&&monthOf(xp.startDay)<=monthOf(day)&&practicedWith(xp,MENUS_OF[id]);
+}
+// 練習の条件を満たした、その選手の従来の候補（壁を越える）。
+export function practicedCandidates(player,day) {
+  const xp=player.play.traitProgress;if(!xp)return [];
+  return candidates({ab:player.play.ab,body:player.play.body,pers:player.pers},primary(player))
+    .filter(c=>practicedWith(xp,c.menus)).map(c=>c.id);
+}
+export const traitGainedInMonth=(player,day)=>!!player.play.traitProgress?.history.some(e=>monthOf(e.day)===monthOf(day));
+export function grantArcTrait(player,trait,day) {
+  player.play.traits=[...(player.play.traits||[]),trait];
+  ensureTraitProgress(player,day).history.push({trait,day,reason:'arc'});
+}
 function pick(seed,id,field,pool) {
   const negative=randomInt(seed,PURPOSE.traitKind,id,field,0,99)<20;
   const preferred=pool.filter(c=>NEGATIVE_TRAITS.includes(c.id)===negative),choices=preferred.length?preferred:pool;
@@ -150,19 +172,21 @@ export function recordTraitMatch(player,matchId,ticks,day) {
 const primary=p=>Object.keys(p.play.pos).reduce((best,pos)=>p.play.pos[pos]>p.play.pos[best]?pos:best,p.play.mainPosition||'GK');
 // 1人につき月に最大1個。従来の発現を先に判定する。
 export const TRAIT_MONTHLY_CHANCE=20; // 1000分率。B案の年間約2割を固定参加モデルで照合。
-export function reviewTraitMonth(state,from,to,newChance=NEW_TRAIT_MONTHLY_CHANCE) {
+// oldChance: 続きもの（B79）がオンのときは呼び出し側が ARC.monthlyChance を渡す。続きもので特性を得た月は、その人は月の発現を見ない（1人月1個）。
+export function reviewTraitMonth(state,from,to,newChance=NEW_TRAIT_MONTHLY_CHANCE,oldChance=TRAIT_MONTHLY_CHANCE) {
   const month=monthOf(from),gains=[];
   for(const id of state.schools[state.ownSchool].roster){
     const p=state.persons[id];if(p.status!=='student'||p.life.now.role==='retired-player')continue;
     const xp=ensureTraitProgress(p,to);if(xp.lastMonth>=month||monthOf(xp.startDay)>month)continue;
     xp.lastMonth=month;
     const ids=p.play.traits||[];if(ids.length>=MAX_TRAITS)continue;
+    if(xp.history.some(e=>e.reason==='arc'&&monthOf(e.day)===month))continue;
     const profile={ab:p.play.ab,body:p.play.body,pers:p.pers},pos=primary(p);
     const pool=candidates(profile,pos).filter(c=>{
       const halves=c.menus.reduce((s,m)=>s+(xp.practice[m]||0),0)+(xp.practice.camp||0);
       return compatibleTrait(ids,c.id)&&((halves>=24&&xp.matchTicks>=108000)||halves>=80);
     });
-    let chosen=pool.length&&randomInt(state.meta.seed,PURPOSE.traitEmerge,id,month,0,999)<TRAIT_MONTHLY_CHANCE
+    let chosen=pool.length&&randomInt(state.meta.seed,PURPOSE.traitEmerge,id,month,0,999)<oldChance
       ? pick(state.meta.seed,id,month*10,pool) : null;
     if(!chosen&&!ids.some(isNewTrait)&&xp.matchTicks>=108000&&randomInt(state.meta.seed,PURPOSE.comboTraitRoll,id,month,0,999)<newChance){
       const newPool=newCandidates(pos,profile).filter(c=>

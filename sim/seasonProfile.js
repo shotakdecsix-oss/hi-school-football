@@ -203,11 +203,14 @@ export const NAGANO_REAL=n6Profile('nagano','長野',67,lg(1,1,2),open7,open7ch,
 export const GIFU_REAL=n6Profile('gifu','岐阜',52,lg(1,1,2),open6,open6ch,rookie32,'https://koko-soccer.com/score/4394');
 export const MIE_REAL=n6Profile('mie','三重',46,lg(1,1,2),open6,open6ch,rookie32,'https://koko-soccer.com/score/4448');
 export const OKAYAMA_REAL=n6Profile('okayama','岡山',57,lg(1,1,2),open6,open6ch,rookie32,'https://koko-soccer.com/score/4438');
+// B92 N6 5回目-a。新人戦は自校込みの校数から冬の県予選の4校を引いた範囲で組む。
+export const AOMORI_REAL=n6Profile('aomori','青森',37,lg(1,1,1),open6,open6ch,rookie32,'https://kouryo-high-school.com/wp-content/uploads/2026/05/d78fb36958d56689f36dc7021a332b45.pdf');
+export const IWATE_REAL=n6Profile('iwate','岩手',35,lg(1,1,1),open6,open6ch,rookie16,'https://www.fa-iwate.com/documents/26/26_ken_2_kousoutai_sche.pdf');
 export const PROFILES = [TEST_PROFILE, KANAGAWA_REAL, FUKUOKA_REAL, TOKYO_REAL, TOTTORI_REAL,
   SAITAMA_REAL, CHIBA_REAL, OSAKA_REAL, SHIZUOKA_REAL, MIYAGI_REAL,
   AICHI_REAL, HYOGO_REAL, KYOTO_REAL, IBARAKI_REAL,
   FUKUSHIMA_REAL, TOCHIGI_REAL, GUNMA_REAL, NIIGATA_REAL, HIROSHIMA_REAL,
-  YAMANASHI_REAL, NAGANO_REAL, GIFU_REAL, MIE_REAL, OKAYAMA_REAL];
+  YAMANASHI_REAL, NAGANO_REAL, GIFU_REAL, MIE_REAL, OKAYAMA_REAL, AOMORI_REAL, IWATE_REAL];
 export const isKnownProfile = id => PROFILES.some(p => p.id === id);
 // 県の新規開始の構成（県データの profile の構成ID）
 export function profileForPref(code) {

@@ -143,7 +143,7 @@ try {
       }
       await setFormation(original);
       check(scale(pins()[0])===.54&&scale(pins()[1])===1,'理解度の丸め・省略規則');
-      check(pins()[0].querySelector('.pin-fatigue')&&pins()[0].querySelector('meter').ariaLabel==='戦術理解度','疲労・理解が区分されていない');
+      check(pins()[0].querySelector('.pin-fatigue')&&pins()[0].querySelector('meter').ariaLabel.startsWith('スタイル理解度'),'疲労・理解が区分されていない');
       check(lines().length>0&&getComputedStyle(lines()[0]).pointerEvents==='none','既定の連携線・タップ透過');
       const beforeSwap=value(0,2);
       if(innerWidth<560){scroller.scrollLeft=scroller.scrollWidth;check(scroller.scrollLeft>0,'縦向きで右端のカードへスクロールできない');scroller.scrollLeft=0;}

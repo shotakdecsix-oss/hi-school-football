@@ -81,6 +81,6 @@ export function LineupLines({points, links}) {
 export function FamiliarityMeter({value,bare=false}) {
   const percent = Math.round(value * 100);
   // カードでは語と％を出さず細いバーだけ（B116）。意味は図の「？」と読み上げで示す。
-  if(bare)return html`<span class="pin-familiarity bare" title=${`戦術理解度 ${percent}%`}><meter min="0" max="1" value=${value} aria-label=${`戦術理解度 ${percent}%`}></meter></span>`;
-  return html`<span class="pin-familiarity"><span>理解</span><meter min="0" max="1" value=${value} aria-label="戦術理解度"></meter><span>${percent}%</span></span>`;
+  if(bare)return html`<span class="pin-familiarity bare" title=${`スタイル理解度 ${percent}%`}><meter min="0" max="1" value=${value} aria-label=${`スタイル理解度 ${percent}%`}></meter></span>`;
+  return html`<span class="pin-familiarity"><span>理解</span><meter min="0" max="1" value=${value} aria-label="スタイル理解度"></meter><span>${percent}%</span></span>`;
 }

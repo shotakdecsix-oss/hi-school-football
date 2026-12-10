@@ -14,7 +14,8 @@ export function AlumniList({state,onlyId=null}) {
   const alumni=state.archive.alumni||{},ids=Object.keys(alumni).filter(id=>state.persons[id]&&(!onlyId||id===onlyId)).sort((a,b)=>alumni[b].grad.year-alumni[a].grad.year||alumni[b].cur.lv-alumni[a].cur.lv||state.persons[a].name.join('').localeCompare(state.persons[b].name.join('')));
   const [open,setOpen]=useState(onlyId);
   if(!ids.length)return html`<p>${onlyId?'この卒業生のキャリア記録はありません。':'卒業生はまだいません。3年生が卒業すると、進路とその後のキャリアを追跡して、年度末にお知らせします。'}</p>`;
-  return html`<p>卒業時の進路は、能力から推定した全国順位（上位60人相当がプロ候補）と志向で決まります。卒業後は毎年度末に進みます。</p>
+  // 詳細（onlyId）では説明を省く（B108。見える字数を抑える。説明は卒業生の一覧に出る）
+  return html`${onlyId?null:html`<p>卒業時の進路は、能力から推定した全国順位（上位60人相当がプロ候補）と志向で決まります。卒業後は毎年度末に進みます。</p>`}
     <ul class="alumni-list">${ids.map(id=>{
       const a=alumni[id],p=state.persons[id],football=['professionalFootball','universityFootball','communityFootball'].includes(a.grad.role);
       const now=a.end!==undefined?(a.cur.role==='retired'?'引退':a.cur.role==='employment'?'社会人・就職':'引退'):football?(destinationOf(state,id)||(a.cur.lv===0?(a.grad.role==='communityFootball'?'社会人サッカー':'大学サッカー'):LEVELS[a.cur.lv]))+(a.cur.nt?' · 日本代表':''):careerLabel({life:{now:{role:a.grad.role}}});

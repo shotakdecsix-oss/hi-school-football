@@ -133,6 +133,7 @@ await test('未来版・壊れた形式・参照・日付を拒否', () => {
 await import('./saveV22.js');
 await import('./saveV23.js');
 await import('./freeShape.js');
+await import('./shapeRoles.js');
 await import('./gradAbility.js');
 await import('./proAbility.js');
 await import('./univPro.js');
@@ -252,6 +253,7 @@ await import('./cold.js');
 await import('./talk.js');
 await import('./cohesionStyle.js');
 await import('./talkView.js');
+await import('./interrupts.js');
 await import('./nations.js');
 await import('./depth.js');
 await import('./regPosition.js');

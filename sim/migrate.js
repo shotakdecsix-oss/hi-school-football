@@ -44,6 +44,13 @@ export const MIGRATIONS = {
     if (s.club.training?.ratingModel === 25) s.club.training.ratingModel = 26;
     s.meta.schemaVersion = 26;
     return s;
+  },
+  // 版27（配置と役割 B-4。docs/design/shape-roles.md の B2′）: 戦術プリセットの自由な配置に役割 shape.roles = {番号: 役割} を足せるようにする。
+  // 書き換えるものは無い（版26以前には無い＝役割なし）。版26以前のアプリが役割付きの配置を読むと役割を捨てるため、版で分ける。
+  26(s) {
+    if (s.club.training?.ratingModel === 26) s.club.training.ratingModel = 27;
+    s.meta.schemaVersion = 27;
+    return s;
   }
 };
 export const readableSchema = (version, current) => Number.isSafeInteger(version) && version >= MIN_SCHEMA && version <= current;

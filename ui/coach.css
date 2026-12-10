@@ -576,6 +576,9 @@ button,select {font-size:var(--font-caption);}
 .alumni-card-copy small {display:block;color:var(--t23,#9fb3a6);}
 .alumni-card-grid .player-label,.graduate-detail .player-label {display:inline-flex;flex-wrap:wrap;min-width:0;max-width:100%;white-space:normal;}
 .graduate-detail .screen-tabs>button {flex:none;}
+/* B108: 卒業生の行に「•」を付けない（ul の既定の印と字下げを外す） */
+.alumni-list {list-style:none;margin:8px 0;padding:0;display:grid;gap:6px;}
+.alumni-list>li {min-width:0;}
 
 @media (orientation:portrait) {
   #app:has(.shell > :is(.match-preparation,.club-screen,.graduate-detail)) {display:block;}
@@ -1026,3 +1029,11 @@ button,select {font-size:var(--font-caption);}
 .style-fam-list ul {grid-template-columns:repeat(3,max-content);justify-content:start;gap:4px 22px;}
 .formation-familiarity summary>.line-icon {width:12px;height:12px;opacity:.7;transition:transform .15s;}
 .formation-familiarity[open] summary>.line-icon {transform:rotate(90deg);}
+/* 役割の「？」（配置と役割 B-4。選手の候補の見出しの中に並べる） */
+.role-q {position:relative;display:inline-block;}
+.role-q>summary {list-style:none;cursor:pointer;min-width:44px;min-height:44px;display:grid;place-items:center;}
+.role-q>summary::-webkit-details-marker {display:none;}
+.role-q>summary span {display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid #aac5a3;color:#e3f0e6;font-size:14px;font-weight:bold;}
+.role-q[open]>summary span {background:#8fe3b8;color:#16352b;border-color:#8fe3b8;}
+.role-q-body {position:absolute;left:0;top:44px;z-index:5;width:min(280px,70vw);box-sizing:border-box;padding:8px 10px;border:1px solid #aac5a366;border-radius:12px;background:#10261c;color:#e3f0e6;box-shadow:0 6px 18px #0009;font-size:14px;line-height:1.45;font-weight:normal;}
+.role-q-body p {margin:0 0 4px;}

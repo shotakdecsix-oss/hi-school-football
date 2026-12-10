@@ -8,7 +8,7 @@ import {baseSetup,saveBaseSetup,prepareFriendly,completeFriendly,validateSetup,v
 import {MatchSession} from '../matchSession.js';
 import {formationShape,nearestFormation,shapeName} from '../../data/shape.js';
 
-assert.equal(SCHEMA_VERSION,26);
+assert.equal(SCHEMA_VERSION,27);
 const state=newGame(4242),setup0=baseSetup(state);
 
 // 1. 位置名は近い陣形のスロットの対応で引く。既存の陣形の位置そのままなら従来と同じ。並べ替えても同じ人には同じ位置名
@@ -43,23 +43,23 @@ assert.equal(baseSetup(restored).roles,undefined);
   assert.equal(m.club.tactics.every(t=>t.shape.pos===undefined),true);
 }
 
-// 4. roles と shape は同時に入らない。配置と陣形の名前が合わないもの・不正な配置は拒む
-assert.throws(()=>validateSetup(state,{...setup,roles:{1:'WB'}}),/役割/);
+// 4. 配置の役割は配置の位置で選べるものだけ（B-4。B2′）。配置と陣形の名前が合わないもの・不正な配置は拒む
+assert.throws(()=>validateSetup(state,{...setup,roles:{1:'CF'}}),/役割/);
 assert.throws(()=>validateSetup(state,{...setup,formation:near==='4-4-2'?'4-3-3':'4-4-2'}),/合いません/);
 const bad=structuredClone(shape);bad[0]=[.1,0];
 assert.throws(()=>validateSetup(state,{...setup,shape:bad}),/配置が不正/);
 // 保存済みの配置が壊れていたら捨てて陣形の名前で読む（画面が開けなくならない）
 {const broken=structuredClone(saved);broken.club.tactics[0].shape.pos=bad;assert.equal(baseSetup(broken).shape,undefined);}
 
-// 5. 試合の入力: teams[0].shape に配置、formation は近い陣形の名前、roles・zones・zones10 は入れない
+// 5. 試合の入力: teams[0].shape に配置、formation は近い陣形の名前、zones・zones10 は入れない。役割を選んでいなければ roles も無い
 const session=prepareFriendly(restored,baseSetup(restored)),home=session.input.teams[0];
 assert.deepEqual(home.shape,shape);assert.equal(home.formation,near);
 assert.equal(home.roles,undefined);assert.equal(home.zones,undefined);assert.equal(home.zones10,undefined);
 assert.equal(session.input.teams[1].shape,undefined,'相手は従来の陣形のまま');
 assert.ok(validMatchInput(session.input));
-assert.deepEqual(currentRoles(session.input,0),{},'自由な配置のチームは役割を持たない');
-assert.ok(!validMatchInput({...session.input,teams:[{...home,roles:{1:'WB'}},session.input.teams[1]]}),'roles と shape の同時入力は不正');
-assert.ok(!validMatchInput({...session.input,changes:[{t:10,k:0,type:'zones',roles:{1:'WB'}}]}),'試合中の役割の変更も不正');
+assert.equal(currentRoles(session.input,0)[1],'SB','自由な配置のチームは位置の標準の役割');
+assert.ok(!validMatchInput({...session.input,teams:[{...home,roles:{1:'CF'}},session.input.teams[1]]}),'選べない役割は不正');
+assert.ok(!validMatchInput({...session.input,changes:[{t:10,k:0,type:'zones',roles:{1:'CF'}}]}),'試合中の選べない役割の変更も不正');
 // 適性は枠の位置名で引く（右SBの枠は近い陣形の対応先の位置）
 const pos=slotPositions(near,shape),p=restored.persons[setup.selection[4]];
 assert.equal(slotAptitude(near,4,undefined,p,shape),p.play.pos[pos[4]]||0);

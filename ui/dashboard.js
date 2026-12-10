@@ -28,7 +28,7 @@ const LEVEL={light:1,normal:2,hard:3},LEVEL_NAME={light:'軽め',normal:'通常'
 const WEEKDAY='日月火水木金土';
 const menuWord=e=>MENU_SHORT[e.menu]||sessionLabel(e);
 // 「？」: 押すと説明が出る（押し直すと閉じる）。位置はカードの右上で、行を増やさない
-function Q({title,children}) {
+export function Q({title,children}) {
   return html`<details class="home-q"><summary aria-label=${`${title}の説明`}><span aria-hidden="true">？</span></summary><div class="home-q-body">${children}</div></details>`;
 }
 function Gauge({label,value,marks,word}) {

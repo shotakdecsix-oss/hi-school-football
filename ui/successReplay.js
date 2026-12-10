@@ -1,6 +1,7 @@
 // 場面の再生の画面部品: 場面の絵・採点のゲージ・場面の札・試合中の選択の設定。DOM に触る処理は無い（純粋な描画と計算）。
 import { html } from './vendor/preact-htm.js';
 import { usePreference } from './preferences.js';
+import { LineIcon } from './lineIcon.js';
 import { HL, HW } from '../engine/consts.js';
 import { KINDS } from '../sim/success/replay.js';
 
@@ -32,9 +33,9 @@ export function BeatCard({ beat }) {
 }
 // 試合中の選択（決定的場面で止まる・「指示」ボタン）の設定。既定はオフ（SHO 2026-12-09）。試合の見方の選択に出す
 export const useChoiceSetting = () => usePreference('success.choice', false, { valid: (v) => typeof v === 'boolean' });
-export function ChoiceSetting() {
+export function ChoiceSetting({ short = false }) {
   const [on, set] = useChoiceSetting();
-  return html`<label class="sx-opt"><input type="checkbox" checked=${on} onChange=${(e) => set(e.currentTarget.checked)}/><span>試合中の選択を使う</span>
+  return html`<label class="sx-opt"><input type="checkbox" checked=${on} onChange=${(e) => set(e.currentTarget.checked)}/><span>${short ? html`<${LineIcon} name="instr" className="sx-icon"/>試合中の選択` : '試合中の選択を使う'}</span>
     <details class="sx-q-help"><summary aria-label="説明"><span class="sx-q" aria-hidden="true">？</span></summary><p>オンにすると、観戦中に決定的な場面で止まってプレーを選べます。ふだんはオフです。</p></details></label>`;
 }
 // 2D: 主人公を追うカメラ。zoom=true で寄る。ピッチの外へ出ない

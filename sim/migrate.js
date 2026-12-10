@@ -65,6 +65,13 @@ export const MIGRATIONS = {
     if (s.club.training?.ratingModel === 28) s.club.training.ratingModel = 29;
     s.meta.schemaVersion = 29;
     return s;
+  },
+  // 版30（B79 3話の続きもの）: club.arcs（進行中と終わった記録）を空で足す。続きものはスイッチで止めているので動きは従来と同じ。
+  29(s) {
+    s.club.arcs ??= { run: [], done: [] };
+    if (s.club.training?.ratingModel === 29) s.club.training.ratingModel = 30;
+    s.meta.schemaVersion = 30;
+    return s;
   }
 };
 export const readableSchema = (version, current) => Number.isSafeInteger(version) && version >= MIN_SCHEMA && version <= current;

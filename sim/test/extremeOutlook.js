@@ -5,6 +5,7 @@ import {newGame} from '../state.js';
 import {lineupOutlook} from '../extremeOutlook.js';
 import {baseSetup,prepareFriendly} from '../friendly.js';
 import {pairKey} from '../cohesion.js';
+import {TACTIC_STYLE_IDS} from '../../data/tacticStyles.js';
 import {dayFromDate} from '../clock.js';
 import {createMatch} from '../../engine/match.js';
 import {teamTier,combosAmong,XT_TIERS} from '../../engine/extreme.js';
@@ -17,7 +18,7 @@ function mini({count=11,traits={},fam=null,link=null,cohesion=true}={}){
   for(let i=0;i<18;i++){const id=`p${i}`;persons[id]={id,play:{traits:traits[id]||[]}};}
   const sel=Array.from({length:18},(_,i)=>i<count||i>=11?`p${i}`:null);
   const c={fam:{},link:{}};
-  if(fam!==null)c.fam['4-4-2']=Object.fromEntries(Object.keys(persons).map(id=>[id,fam]));
+  if(fam!==null)c.fam.balance=Object.fromEntries(Object.keys(persons).map(id=>[id,fam]));
   if(link!==null)for(let i=0;i<18;i++)for(let j=i+1;j<18;j++)c.link[pairKey(`p${i}`,`p${j}`)]=link;
   return {state:{persons,clock:{day:AFTER},club:{cohesion:cohesion?c:undefined}},setup:{formation:'4-4-2',selection:sel}};
 }
@@ -59,7 +60,7 @@ function mini({count=11,traits={},fam=null,link=null,cohesion=true}={}){
   const traitSets=[['long_feed'],['run_behind'],['playmaker','finisher'],['link_up'],['one_touch'],[]];
   ids.forEach((id,i)=>{state.persons[id].play.traits=traitSets[i%traitSets.length];});
   for(const [fam,link] of [[.95,.8],[.99,.9],[.9,.7],[.5,.2]]){
-    c.fam[setup.formation]=Object.fromEntries(setup.selection.map(id=>[id,fam]));
+    c.fam=Object.fromEntries(TACTIC_STYLE_IDS.map(s=>[s,Object.fromEntries(setup.selection.map(id=>[id,fam]))]));
     c.link={};for(let i=0;i<18;i++)for(let j=i+1;j<18;j++)c.link[pairKey(setup.selection[i],setup.selection[j])]=link;
     const m=createMatch(prepareFriendly(state,setup).input);
     const o=lineupOutlook(state,setup,AFTER);

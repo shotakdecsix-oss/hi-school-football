@@ -28,7 +28,7 @@ import {GameSlots,PLAYABLE_PREFS} from './startGame.js';
 import { exportSave, exportBundle, readSaveFile, statesOf } from '../sim/save.js';
 import {playerTypeReference,squadRatings} from '../sim/playerPresentation.js';
 import {ownPlayers} from '../sim/players.js';
-import {FAM_NEW,initialFormationFamiliarity,tacticKey} from '../sim/cohesion.js';
+import {tacticKey} from '../sim/cohesion.js';
 import { PlayersScreen } from './players.js';
 import { MatchesHub, MatchScreen, MatchSummary } from './matches.js';
 import {prepareWorldMatch} from '../sim/worldMatch.js';
@@ -314,13 +314,7 @@ function App() {
   async function saveSetup(setup) {
     const previous = tacticKey(current.current);
     if (previous !== setup.formation) {
-      const initialFam = initialFormationFamiliarity(current.current, setup.formation);
-      const starters = setup.selection.slice(0,11);
-      const extra = starters.reduce((sum,id)=>sum+((initialFam?.[id]??FAM_NEW)-FAM_NEW),0)/starters.length;
-      const percent = extra*100;
-      const amount = percent<.01?'0.01%未満':`${percent.toFixed(2)}%`;
-      const text = html`${previous} から ${setup.formation} に変更しますか？${percent>0?html`<br/>近い陣形から${amount}を引き継ぐ（先発平均）`:null}`;
-      if (!await ask(text)) return false;
+      if (!await ask(html`${previous} から ${setup.formation} に変更しますか？`)) return false;
     }
     return perform(async () => { const state = setupState(current.current, setup); await save(state); display(state); });
   }

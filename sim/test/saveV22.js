@@ -11,11 +11,12 @@ import {playerMood,reviewPlayerMood} from '../playerMood.js';
 import {createSeason,dueMatch,resolveOtherMatches,processRetirement} from '../competitions.js';
 import {seasonEnded} from '../seasonReview.js';
 import {readReports} from './reportHelpers.js';
+import {sameStyles,cohesionV24} from './oldCohesion.js';
 import {startNextSeason} from '../seasonTransition.js';
 import {calendar} from '../clock.js';
 
 const fixture=()=>JSON.parse(readFileSync(new URL('../fixtures/v21.json',import.meta.url),'utf8'));
-assert.equal(SCHEMA_VERSION,24); // 版23（B55）に上げた。版22の移行の中身は saveV23.js が見る
+assert.equal(SCHEMA_VERSION,25); // 版23（B55）に上げた。版22の移行の中身は saveV23.js が見る
 
 // 1. 版21の見本 → 22。主将なし・女性マネージャーなし以外は、新規ゲームと同じ（従来と同じ動き）。
 {
@@ -38,7 +39,8 @@ assert.equal(SCHEMA_VERSION,24); // 版23（B55）に上げた。版22の移行�
 {
   let s=newGame(21);for(let i=0;i<10;i++)s=advanceDay(readReports(s)).state;
   assert.ok(s.club.training.ratingSnapshot!==undefined&&s.club.training.ratingModel===SCHEMA_VERSION);
-  const d=pack(s);d.schemaVersion=d.meta.schemaVersion=21;
+  sameStyles(s);
+  const d=pack(s);d.schemaVersion=d.meta.schemaVersion=21;cohesionV24(d.world);
   delete d.world.club.captain;delete d.world.club.fmgr;d.world.club.training.ratingModel=21;
   assert.deepEqual(unpack(d),s);
 }

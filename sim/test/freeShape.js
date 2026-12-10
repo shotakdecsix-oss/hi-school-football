@@ -8,7 +8,7 @@ import {baseSetup,saveBaseSetup,prepareFriendly,completeFriendly,validateSetup,v
 import {MatchSession} from '../matchSession.js';
 import {formationShape,nearestFormation,shapeName} from '../../data/shape.js';
 
-assert.equal(SCHEMA_VERSION,24);
+assert.equal(SCHEMA_VERSION,25);
 const state=newGame(4242),setup0=baseSetup(state);
 
 // 1. 位置名は近い陣形のスロットの対応で引く。既存の陣形の位置そのままなら従来と同じ。並べ替えても同じ人には同じ位置名
@@ -35,10 +35,10 @@ assert.equal(baseSetup(restored).roles,undefined);
 // 3. 古いセーブ（版23）は shape なし＝従来どおり。移行で書き換えるものは無い
 {
   const d=pack(state);d.schemaVersion=d.meta.schemaVersion=23;
-  if(d.world.club.training.ratingModel===24)d.world.club.training.ratingModel=23;
+  if(d.world.club.training.ratingModel===SCHEMA_VERSION)d.world.club.training.ratingModel=23;
   const m=unpack(JSON.parse(JSON.stringify(d)));
-  assert.equal(m.meta.schemaVersion,24);
-  assert.deepEqual(m,state,'版23から移行した状態は、同じ内容の版24の状態と一致');
+  assert.equal(m.meta.schemaVersion,SCHEMA_VERSION);
+  assert.deepEqual(m,state,'版23から移行した状態は、同じ内容の現行版の状態と一致');
   assert.equal(baseSetup(m).shape,undefined);
   assert.equal(m.club.tactics.every(t=>t.shape.pos===undefined),true);
 }

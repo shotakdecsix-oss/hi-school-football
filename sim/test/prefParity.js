@@ -45,10 +45,11 @@ function finishYear(s){
 // B101（2026-12-10 SHO 承認の SCHEMA 26）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion・ratingModel 25→26）と、
 // 年度替わり後の syncCoach が足す物語の目標（club.coach.goal = {level:null,targets:[],extras}）だけ。3つの種とも、版を25に・その goal を null に戻すと旧値と一致を確認。
 // 配置と役割 B-4（2026-12-10 SHO 承認の SCHEMA 27）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion・ratingModel 26→27）だけ。3つの種とも、版を26に戻すと旧値と一致を確認。
+// 層3 L3-2（2026-12-11 SHO 承認の SCHEMA 28）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion・ratingModel 27→28）だけ。3つの種とも、版を27に戻すと旧値と一致を確認。
 const EXPECTED={
-  7:['5cc4629fa8cef29b01d0d7cc956118196a2b7f230c509d18e6f582f0d138abb3','c22ada74d3c6aba2be5f092266442e25553b098e489494e43ad55701be16108b'],
-  11:['d74194d1d3d10a954c318b94df0f89554f8cb6ae55a35606256140ea987c53d7','a85457bd13e5c38db1de4fdda9cbe68cd25f23da3fbbcb669d2ea53d8bba6f03'],
-  100001:['d5c410606666afffbc5b2952532c1105407485732d27cbaaa4834e1b400f6b5b','3ce70d2a78ed2116d57490f20dc0f4de7da8f835601cdb8b0d2b615e3c710858']
+  7:['dfda0edb4f1f8208223efae931070ccf8c0980f97f6cd6442346ce194df8bc35','4d01d87cbb94071342a0f395ed06b6376dc39dd2a888d1f1bd18a04372d5b860'],
+  11:['20a90b4e87ac7c4222f3c6c0b41111d50fdeb2e7eb32c40629c598ae89c68f52','f2795dac99966befb97ad4222e993ac1a0a1a3d9fa7850c3b5d272a9a763b611'],
+  100001:['4fdf38ad2900440b74a87a797790b75499bd07cbca32b43ac6ace9764fc39b25','edf31cc4a04ad4b91d9112fa412f7f4744e9cf28e9f81a67e5ea1951c263931d']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){
@@ -73,7 +74,7 @@ for(const pref of ['shiga','nara','nowhere'])assert.equal(validStart({...start,p
 await assert.rejects(loadPref('shiga'));
 assert.equal(await prepareStart(start),prefData('kanagawa'));
 // 保存→読み込み→県の読み込み→1日進む。自校の area:'kanagawa' は県として読む（書き換えない）
-assert.equal(SCHEMA_VERSION,27);
+assert.equal(SCHEMA_VERSION,28);
 {
   const s0=newSeasonState(7,start),text=serialize(s0),s=deserialize(text);
   assert.equal(serialize(s),text);

@@ -51,6 +51,13 @@ export const MIGRATIONS = {
     if (s.club.training?.ratingModel === 26) s.club.training.ratingModel = 27;
     s.meta.schemaVersion = 27;
     return s;
+  },
+  // 版28（層3 L3-2。docs/design/zones-layer3.md）: 自由な配置（shape.pos）の戦術プリセットにも表 zones（番号は配置の順番）を持てるようにする。
+  // 書き換えるものは無い（版27以前の配置には表が無い＝位置から自動）。版27以前のアプリが配置の表を読むと黙って捨てるため、版で分ける。
+  27(s) {
+    if (s.club.training?.ratingModel === 27) s.club.training.ratingModel = 28;
+    s.meta.schemaVersion = 28;
+    return s;
   }
 };
 export const readableSchema = (version, current) => Number.isSafeInteger(version) && version >= MIN_SCHEMA && version <= current;

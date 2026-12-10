@@ -610,7 +610,7 @@ button,select {font-size:var(--font-caption);}
 .equip-levels button[aria-pressed="true"], .equip-focus button[aria-pressed="true"] { border-color: var(--soft-mint); background: color-mix(in srgb, var(--soft-mint) 22%, var(--surface)); }
 .equip-cap-note { color: #ffd45e; } .equip-stopped { color: #ff9a8a; }
 .equip-home-note { display: block; margin: 4px 0; color: #ffd45e; }
-.diag-info { margin: 6px 0; font-size: 12px; } .diag-info summary { min-height: 44px; display: flex; align-items: center; } .diag-info h4 { margin: 6px 0 2px; font-size: 12px; } .diag-info ul { margin: 0; padding-left: 16px; }
+/* .diag-info は game.css（3モード共通） */
 
 .lineup-workspace :is(.pitch-corner, .lineup-toolbar, .candidate-details) small {font-size:var(--font-caption);}
 

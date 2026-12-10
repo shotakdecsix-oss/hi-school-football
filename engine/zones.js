@@ -1,7 +1,8 @@
 // ゾーン配置（v21。v23 で 5×10 → 5×6）: data/zones.js の升の表を、エンジンが使う数値（領域の中心・範囲）にする。入力から決まる値（状態ではない）。
 // 升は 5レーン × 6行（1行 17.5m・1レーン 13.6m）。2行ずつで自陣・中盤・敵陣の3分の1。領域 = 選手の升の集まりの外側の四角、中心 = 升の中心の平均。
 import { ZONES } from '../data/zones.js';
-import { resolveRoles } from '../data/roles.js';
+import { resolveRoles, resolveShapeRoles } from '../data/roles.js';
+import { shapeZones } from '../data/shape.js';
 import { HL, HW } from './consts.js';
 
 export const ZNR = 6; // 行の数（自陣ゴールライン側が 0）
@@ -113,22 +114,48 @@ export function tenZonesTab(name, custom, gone) {
   return out;
 }
 
+// 表 T（{att, def}）の1人ぶん（番号 slot 1〜10）の6局面を、奥行 dd = [攻撃時, 守備時]（m。前が＋）・横 lf 倍へ動かして、近い1〜3升に当てはめ直す純関数。
+// 他の人の升の書き方はそのまま。T は変えず、新しい表を返す（役割の雛形。陣形は roleZones、配置は shapeRoleZones から）
+export function shiftZonesRow(T, slot, dd, lf) {
+  if (!T || !T.att || !T.def) throw new Error('表は {att, def} の形です');
+  if (!Number.isInteger(slot) || slot < 1 || slot > 10) throw new Error('番号は 1〜10 の整数です');
+  if (!Array.isArray(dd) || dd.length !== 2 || !dd.every(Number.isFinite) || !Number.isFinite(lf)) throw new Error('ずれは dd=[攻撃, 守備]・lf=横の倍率の数です');
+  const out = { att: T.att.map((q) => q.slice()), def: T.def.map((q) => q.slice()) };
+  shiftRow(out, slot, dd, lf);
+  return out;
+}
+function shiftRow(out, slot, dd, lf) {
+  const cl = (x) => Math.max(-HW, Math.min(HW, x));
+  for (const side of ['att', 'def']) for (let q = 0; q < 3; q++) {
+    const v = region(out[side][q][slot - 1]), d = dd[side === 'att' ? 0 : 1];
+    let lo = v[2] + d, hi = v[3] + d; // 奥行の範囲を動かす（ピッチの外へは出さず、幅を保つ）
+    if (hi > HL) { lo -= hi - HL; hi = HL; }
+    if (lo < -HL) { hi += -HL - lo; lo = -HL; }
+    out[side][q][slot - 1] = fitCells([v[0] + (lo - v[2]), cl(v[1] * lf), lo, hi, cl(v[4] * lf), cl(v[5] * lf)]);
+  }
+}
+
 // 役割を変えた枠の領域を、標準の表＋役割の差分（data/roles.js の ROLE_DELTA）から作り直す（役割の選択 S1）。
 // name = 陣形・roles = { '5': 'WG', … }（標準と同じ・空なら変更なし）・custom = 土台の表（省略は陣形の標準の表）。
-// 変えた枠だけ、各局面の領域を奥行 dd（攻撃・守備）・横 lf 倍へ動かして、近い1〜3升に当てはめ直す（tenZonesTab と同じ fitCells）。他の枠の升の書き方はそのまま。
+// 変えた枠だけ shiftZonesRow と同じ式で動かす。他の枠の升の書き方はそのまま。
 // 変更が無い・表の無い陣形は null（従来の表を使う）。返す表は data/zones.js と同じ書式 {att, def}（ゾーン編集の初期値・エンジン入力 zones にそのまま使える）
 export function roleZones(name, custom, roles) {
   const ch = resolveRoles(name, roles), T = custom || ZONES[name];
   if (!ch.length || !T) return null;
   const out = { att: T.att.map((q) => q.slice()), def: T.def.map((q) => q.slice()) };
-  for (const c of ch) for (const side of ['att', 'def']) for (let q = 0; q < 3; q++) {
-    const v = region(out[side][q][c.slot - 1]), d = c.shift.dd[side === 'att' ? 0 : 1], lf = c.shift.lf;
-    let lo = v[2] + d, hi = v[3] + d; // 奥行の範囲を動かす（ピッチの外へは出さず、幅を保つ）
-    if (hi > HL) { lo -= hi - HL; hi = HL; }
-    if (lo < -HL) { hi += -HL - lo; lo = -HL; }
-    const cl = (x) => Math.max(-HW, Math.min(HW, x));
-    out[side][q][c.slot - 1] = fitCells([v[0] + (lo - v[2]), cl(v[1] * lf), lo, hi, cl(v[4] * lf), cl(v[5] * lf)]);
-  }
+  for (const c of ch) shiftRow(out, c.slot, c.shift.dd, c.shift.lf);
+  return out;
+}
+
+// 配置（teams[k].shape）の役割らしい表の雛形（層3 L3-1。docs/design/zones-layer3.md §3・§5）。
+// T = 土台の表（省略は位置からの表 shapeZones(shape)）。roles = { 番号: 役割 }（番号は shape の順番。検査は resolveShapeRoles と同じ・不正は例外）。
+// 標準と違う役割の人の行だけ ROLE_DELTA・横の倍率でずらす。変更が無ければ T（省略時は shapeZones の表）をそのまま返す。
+// エンジンは自動では使わない（B2′: 配置の役割はクラスだけ）。画面の「役割らしく」で入力 zones に入れる用
+export function shapeRoleZones(shape, T, roles) {
+  const ch = resolveShapeRoles(shape, roles), base = T || shapeZones(shape);
+  if (!ch.length) return base;
+  const out = { att: base.att.map((q) => q.slice()), def: base.def.map((q) => q.slice()) };
+  for (const c of ch) shiftRow(out, c.slot, c.shift.dd, c.shift.lf);
   return out;
 }
 

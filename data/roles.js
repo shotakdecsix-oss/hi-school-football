@@ -61,8 +61,14 @@ const LAT_MAX = 0.9; // 横の位置の上限（ピッチの端に出ない）
 export function roleShift(formation, slot, role) {
   const std = STD_ROLES[formation][slot - 1];
   if (role === std) return null;
-  const kind = slotKind(formation, slot), D = ROLE_DELTA[kind], LF = LAT_F[kind] || {};
-  if (!D || !D[role]) throw new Error('この枠（' + formation + ' の ' + slot + '）では ' + role + ' を選べません');
+  const sh = kindShift(slotKind(formation, slot), std, role);
+  if (!sh) throw new Error('この枠（' + formation + ' の ' + slot + '）では ' + role + ' を選べません');
+  return sh;
+}
+// 枠の種類 kind・標準の役割 std → 役割 role の動き（roleShift の中身。配置でも使う）。選べない組は null
+export function kindShift(kind, std, role) {
+  const D = ROLE_DELTA[kind], LF = LAT_F[kind] || {};
+  if (!D || !D[role]) return null;
   const a = D[std] || [0, 0], b = D[role];
   return { dd: [b[0] - a[0], b[1] - a[1]], lf: (LF[role] || 1) / (LF[std] || 1) };
 }
@@ -117,7 +123,8 @@ export function shapeSlots(shape) {
   }
   return out;
 }
-// 入力 teams[k].roles（shape があるとき。番号は shape の順番 1〜10）を検証する。不正は例外。標準と違う位置だけ { slot, role, std, cls } の配列で返す
+// 入力 teams[k].roles（shape があるとき。番号は shape の順番 1〜10）を検証する。不正は例外。標準と違う位置だけ { slot, role, std, cls, shift } の配列で返す
+// （shift = 役割らしい表の雛形用の { dd, lf }。エンジンの持ち場・表には使わない＝B2′）
 export function resolveShapeRoles(shape, roles) {
   if (roles === undefined || roles === null) return [];
   if (typeof roles !== 'object' || Array.isArray(roles)) throw new Error('roles は { 番号: 役割 } の形です');
@@ -129,7 +136,7 @@ export function resolveShapeRoles(shape, roles) {
     if (!Number.isInteger(slot) || slot < 1 || slot > 10 || String(slot) !== key) throw new Error('roles のキーは配置の番号（1〜10）: ' + key);
     if (!ROLES.includes(role)) throw new Error('未知の役割: ' + role);
     if (!S[slot].opts.includes(role)) throw new Error('配置の ' + slot + '（標準 ' + S[slot].std + '）では ' + role + ' を選べません');
-    if (role !== S[slot].std) out.push({ slot, role, std: S[slot].std, cls: ROLE[ROLE_CLS[role]] });
+    if (role !== S[slot].std) out.push({ slot, role, std: S[slot].std, cls: ROLE[ROLE_CLS[role]], shift: kindShift(S[slot].kind, S[slot].std, role) || { dd: [0, 0], lf: 1 } });
   }
   return out;
 }

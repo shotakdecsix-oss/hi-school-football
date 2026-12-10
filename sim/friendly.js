@@ -2,7 +2,7 @@ import { prefCode } from './prefs.js';
 import { TRAITS, MAX_TRAITS } from '../data/traits.js';
 import { matchWeather } from './weather.js';
 import { venueOf } from './venue.js';
-import { resolveRoles, roleAptitude, STD_ROLES } from '../data/roles.js';
+import { resolveRoles, resolveShapeRoles, shapeSlots, roleAptitude, roleOptions as roleOptionsF, STD_ROLES } from '../data/roles.js';
 import { FORMATIONS } from '../data/formations.js';
 import { checkShape, nearestFormation, shapeForm } from '../data/shape.js';
 import { normTactics } from '../data/tactics.js';
@@ -46,19 +46,22 @@ export function slotPositions(formation, shape) {
   if (!Object.hasOwn(FORMATIONS, formation)) throw new Error('陣形が不正です');
   return FORMATIONS[formation].map(posName);
 }
+// 枠 slot（1〜10）の標準の役割と横の位置（左が負）。shape（自由な配置）なら配置の位置から（data/roles.js の shapeSlots。B2′: エンジンと同じ関数）
+const SLOTS = new Map();
+function shapeSlotsOf(shape) { const key = JSON.stringify(shape); let v = SLOTS.get(key); if (!v) { v = shapeSlots(shape); if (SLOTS.size > 200) SLOTS.clear(); SLOTS.set(key, v); } return v; }
+export function stdRoleAt(formation, slot, shape) { return slot < 1 || slot > 10 ? undefined : shape !== undefined ? shapeSlotsOf(shape)[slot].std : STD_ROLES[formation]?.[slot - 1]; }
+export function roleChoicesAt(formation, slot, shape) { return slot < 1 || slot > 10 ? [] : shape !== undefined ? shapeSlotsOf(shape)[slot].opts.slice() : roleOptionsOf(formation, slot); }
+const roleOptionsOf = (formation, slot) => { try { return roleOptionsF(formation, slot); } catch { return []; } };
+const latAt = (formation, slot, shape) => (shape !== undefined ? shape[slot][1] : FORMATIONS[formation][slot][1]);
 // 枠 slot（0=GK〜10）の適性。選んだ役割（roles[slot]）があればその役割の適性（roleAptitude）、標準のままなら従来の位置の適性（並びは従来と同じ）
-// shape（自由な配置）のときは役割を持たず、枠の位置名（近い陣形の対応）の適性
+// shape（自由な配置）のときも同じ（標準の役割は配置の位置から。標準のままなら位置名の適性）
 export function slotAptitude(formation, slot, roles, player, shape) {
-  if (shape !== undefined) return player.play.pos[slotPositions(formation, shape)[slot]] || 0;
-  const pos = player.play.pos, std = slot >= 1 && STD_ROLES[formation]?.[slot - 1], role = slot >= 1 && roles?.[slot];
-  if (!role || role === std) return pos[slotPositions(formation)[slot]] || 0;
-  return roleAptitude(role, pos, FORMATIONS[formation][slot][1]);
+  return aptitudeAtRole(player.play.pos, formation, slot, slot >= 1 ? roles?.[slot] : undefined, shape);
 }
 // 持ち場 slot（1〜10）に、いま立っている役割。入力 teams[k].roles に、changes の zones の roles（時刻の順に、t 以前のもの）を重ねる。標準のままの枠は標準の役割
 export function currentRoles(input, k = 0, t = Infinity) {
-  const f = input.teams[k].formation, out = {};
-  if (input.teams[k].shape !== undefined) return out; // 自由な配置のチームは役割を持たない（エンジンが roles を受け付けない）
-  STD_ROLES[f]?.forEach((r, i) => { out[i + 1] = r; });
+  const f = input.teams[k].formation, sh = input.teams[k].shape, out = {};
+  for (let s = 1; s <= 10; s++) { const r = stdRoleAt(f, s, sh); if (r) out[s] = r; } // 自由な配置は配置の位置の標準の役割（B2′）
   const apply = roles => { if (roles) for (const [s, r] of Object.entries(roles)) out[s] = r; };
   apply(input.teams[k].roles);
   for (const c of input.changes) if (c.type === 'zones' && c.k === k && c.t <= t && c.roles) apply(c.roles);
@@ -66,19 +69,18 @@ export function currentRoles(input, k = 0, t = Infinity) {
 }
 // 選手の位置ごとの適性 pos（0〜20）での、持ち場 slot（役割 role）の適性。標準の役割なら従来の位置の適性
 export function aptitudeAtRole(pos, formation, slot, role, shape) {
-  if (shape !== undefined) return pos?.[slotPositions(formation, shape)[slot]] || 0;
-  const std = slot >= 1 && STD_ROLES[formation]?.[slot - 1];
-  if (!role || role === std || slot < 1) return pos?.[slotPositions(formation)[slot]] || 0;
-  return roleAptitude(role, pos || {}, FORMATIONS[formation][slot][1]);
+  const std = stdRoleAt(formation, slot, shape);
+  if (!role || role === std || slot < 1) return pos?.[slotPositions(formation, shape)[slot]] || 0;
+  return roleAptitude(role, pos || {}, latAt(formation, slot, shape));
 }
 // 試合の入力の選手（bySlot・pos を持つ）が、持ち場 slot で役割 role を担うときの能力。標準の役割なら bySlot[slot] そのもの。
 // 技術・判断の項目（AB.CON まで）は、適性の倍率（0.8 + 適性/100）の比で替える（調子・疲労の補正は bySlot に入っている）
-export function abilityAtRole(player, formation, slot, role) {
+export function abilityAtRole(player, formation, slot, role, shape) {
   const base = (player.bySlot?.[slot] ?? player.ab).slice();
   if (!player.pos || slot < 1) return base;
-  const std = STD_ROLES[formation]?.[slot - 1];
+  const std = stdRoleAt(formation, slot, shape);
   if (!role || role === std) return base;
-  const oldF = .8 + aptitudeAtRole(player.pos, formation, slot, std) / 100, newF = .8 + aptitudeAtRole(player.pos, formation, slot, role) / 100;
+  const oldF = .8 + aptitudeAtRole(player.pos, formation, slot, std, shape) / 100, newF = .8 + aptitudeAtRole(player.pos, formation, slot, role, shape) / 100;
   return base.map((v, i) => i <= AB.CON ? v * newF / oldF : v);
 }
 // 控え7枠それぞれに任意で付けるポジション（保存は club.lineup.benchPos＝長さ7。null・空＝未設定で従来どおり）
@@ -196,7 +198,7 @@ export function baseSetup(state, eligible = () => true) {
 function presetSetup(state, tactic) {
   const shape = validShape(tactic?.shape?.pos);
   const formation = shape ? shapeNearest(shape).name : tactic?.shape?.def || '4-4-2';
-  const roles = shape ? undefined : savedRoles(formation, tactic?.roles);
+  const roles = savedRoles(formation, shape ? tactic?.shape?.roles : tactic?.roles, shape); // 自由な配置の役割は tactic.shape.roles（SCHEMA 27〜。番号は配置の順番）
   const instr = instrOf({ instr: Object.fromEntries(Object.entries(tactic?.instr || {}).filter(([id]) => state.persons[id])) });
   return { formation, tactics: normTactics(tactic?.team), ...matchPlanFields(tactic || {}),
     ...(tactic?.zones && !shape ? { zones: structuredClone(tactic.zones) } : {}), ...(instr ? { instr } : {}), ...(roles ? { roles } : {}), ...(shape ? { shape: structuredClone(shape) } : {}) };
@@ -229,20 +231,20 @@ export function instrOf(setup) {
   return Object.keys(o).length ? o : undefined;
 }
 // 役割の選択（setup.roles = {スロット番号: 役割}。標準の役割は持たない）。不正は例外。変えたスロットだけの表（なければ undefined）
-export function normRoles(formation, roles) {
+// shape（自由な配置）があれば番号は配置の順番で、選べる役割は配置の位置から（B2′。エンジンの resolveShapeRoles と同じ）
+export function normRoles(formation, roles, shape) {
   const o = {};
-  for (const r of resolveRoles(formation, roles)) o[r.slot] = r.role;
+  for (const r of (shape !== undefined ? resolveShapeRoles(shape, roles) : resolveRoles(formation, roles))) o[r.slot] = r.role;
   return Object.keys(o).length ? o : undefined;
 }
 // 保存済みの役割は、陣形と合わなければ捨てる（旧セーブ・陣形変更の取りこぼし）
-const savedRoles = (formation, roles) => { try { return normRoles(formation, roles); } catch { return undefined; } };
+const savedRoles = (formation, roles, shape) => { try { return normRoles(formation, roles, shape); } catch { return undefined; } };
 export function validateSetup(state, setup, match=false) {
   if (setup.shape !== undefined) {
     let n; try { n = shapeNearest(setup.shape); } catch (e) { throw new Error('配置が不正です: ' + e.message); }
     if (setup.formation !== n.name) throw new Error('配置と陣形の名前が合いません');
-    if (setup.roles !== undefined) throw new Error('自由な配置では役割を選べません');
   }
-  if (setup.roles !== undefined) { try { normRoles(setup.formation, setup.roles); } catch (e) { throw new Error('役割が不正です: ' + e.message); } }
+  if (setup.roles !== undefined) { try { normRoles(setup.formation, setup.roles, setup.shape); } catch (e) { throw new Error('役割が不正です: ' + e.message); } }
   if(!validSetPieces(setup.setp)||!validTenZones(setup.zones10))throw new Error('セットプレー・退場時配置が不正です');
   if (setup.instr !== undefined && (!setup.instr || typeof setup.instr !== 'object' || Object.entries(setup.instr).some(([id, i]) => !state.persons[id] || !validInstr(i)))) throw new Error('個人指示が不正です');
   if (setup.benchPos !== undefined && !normBenchPos(setup.benchPos) && !(Array.isArray(setup.benchPos) && setup.benchPos.length === 7 && setup.benchPos.every(v => !v))) throw new Error('控えのポジションが不正です');
@@ -273,8 +275,9 @@ export function saveBaseSetup(state, setup) {
   const name = request?.name === undefined ? presets[index]?.name ?? '基本戦術' : request.name.trim();
   if (request?.name !== undefined && (!name || name.length > 24)) throw new Error('戦術名は1〜24文字で入力してください');
   if (request?.name !== undefined && presets.some(t => t.id !== id && t.name === name)) throw new Error('同じ名前の戦術があります');
-  const free = setup.shape !== undefined; // 自由な配置: 位置を shape.pos に（陣形の名前は近い陣形）。陣形用の表・役割は持たない
-  const tactic = { id, name, shape: { atk: setup.formation, def: setup.formation, ...(free ? { pos: structuredClone(setup.shape) } : {}) }, roles: free ? {} : normRoles(setup.formation, setup.roles) || {},
+  const free = setup.shape !== undefined; // 自由な配置: 位置を shape.pos・役割を shape.roles に（陣形の名前は近い陣形。SCHEMA 27〜）。陣形用の表・役割（tactic.roles）は持たない
+  const sroles = free ? normRoles(setup.formation, setup.roles, setup.shape) : undefined;
+  const tactic = { id, name, shape: { atk: setup.formation, def: setup.formation, ...(free ? { pos: structuredClone(setup.shape), ...(sroles ? { roles: sroles } : {}) } : {}) }, roles: free ? {} : normRoles(setup.formation, setup.roles) || {},
     team: normTactics(setup.tactics), ...(setup.zones&&!free?{zones:structuredClone(setup.zones)}:{}), ...(instrOf(setup)?{instr:instrOf(setup)}:{}), setp: {}, ...matchPlanFields(setup), plan: [] };
   if (index === -1) presets.push(tactic);
   else presets[index] = tactic;
@@ -311,9 +314,10 @@ export function prepareFriendly(state, setup) {
       // 控えをどの位置へ投入しても、その位置の適性を反映できる。元の能力は保存状態で不変。
       bySlot: positions.map(pos => engineAbilities(p, pos, boost)), pos: { ...p.play.pos } };
   };
-  // 自由な配置: teams[0].shape に位置、formation は近い陣形の名前。陣形用の表（zones・zones10）と役割（roles）は入れない（エンジンが位置から表を作る。roles は例外になる）
+  // 自由な配置: teams[0].shape に位置、formation は近い陣形の名前。陣形用の表（zones・zones10）は入れない（エンジンが位置から表を作る）。役割は shape の番号で roles に（B2′）
   const plan = matchPlanFields(setup,true); if (free) delete plan.zones10;
-  const home = { formation: setup.formation, ...(free ? { shape: structuredClone(setup.shape) } : {}), tactics: normTactics(setup.tactics), ...plan, ...(setup.zones&&!free?{zones:structuredClone(setup.zones)}:{}), ...(!free&&normRoles(setup.formation, setup.roles)?{roles:normRoles(setup.formation, setup.roles)}:{}),
+  const roles = normRoles(setup.formation, setup.roles, setup.shape);
+  const home = { formation: setup.formation, ...(free ? { shape: structuredClone(setup.shape) } : {}), tactics: normTactics(setup.tactics), ...plan, ...(setup.zones&&!free?{zones:structuredClone(setup.zones)}:{}), ...(roles?{roles}:{}),
     players: setup.selection.slice(0, 11).map((id, i) => person(id, positions[i])),
     bench: setup.selection.slice(11).map(id => person(id, 'CM')), ...(coh?.link.length ? { link: coh.link } : {}) };
   // 仮相手。こちらの各位置の能力を土台にした固定の揺らぎ。実在校や未照合の校名は作らない。
@@ -422,7 +426,7 @@ export function validMatchSummary(sum, input) {
 // 読込時の検査。過去版の入力も同じ基本形式を使う。engine版が違う記録は要約だけ表示する。
 export function validMatchInput(input,engine=ENGINE_VERSION,checkRules=validRules) {
   return !!input && Number.isInteger(input.seed) && Array.isArray(input.teams) && input.teams.length === 2 &&
-    input.teams.every(t => Object.hasOwn(FORMATIONS, t?.formation) && (t.shape===undefined||!!validShape(t.shape)&&t.roles===undefined) && (t.roles===undefined||!!savedRoles(t.formation,t.roles)) && validSetPieces(t.setp) && validTenZones(t.zones10) && validZones(t.zones,engine<23?10:ZONE_ROWS) && Array.isArray(t.players) && t.players.length === 11 &&
+    input.teams.every(t => Object.hasOwn(FORMATIONS, t?.formation) && (t.shape===undefined||!!validShape(t.shape)) && (t.roles===undefined||!!savedRoles(t.formation,t.roles,t.shape)) && validSetPieces(t.setp) && validTenZones(t.zones10) && validZones(t.zones,engine<23?10:ZONE_ROWS) && Array.isArray(t.players) && t.players.length === 11 &&
       Array.isArray(t.bench) && t.bench.length <= 7 && [...t.players, ...t.bench].every(p =>
         typeof p?.id === 'string' && typeof p.name === 'string' && Number.isInteger(p.no) && p.no > 0 &&
         (p.inj===undefined||Number.isFinite(p.inj)&&p.inj>=0&&p.inj<=100) &&
@@ -450,11 +454,10 @@ function validChange(c, input, engine) {
   if (c.type === 'tac') return true;
   if (c.type === 'choice') return validChoiceChange(c); // 決定的場面の選択（B29。engine/match.js の setChoice。E4-a の aim・kind・push を含む）
   if (c.type === 'zones') { // 試合中の配置の変更。zones は省ける（役割だけの変更。E2）。roles・abs はエンジンの入力の形（{スロット: 役割}・{スロット: 能力}）
-    const f = input.teams[c.k].formation;
-    if (input.teams[c.k].shape !== undefined && (c.roles != null || c.abs != null)) return false; // 自由な配置のチームは役割を変えられない（エンジンの例外と同じ）
+    const f = input.teams[c.k].formation, sh = input.teams[c.k].shape; // 自由な配置のチームも役割を変えられる（番号は配置の順番。B2′）
     if (!(c.gone === undefined || Number.isInteger(c.gone) && c.gone >= 0 && c.gone <= 10)) return false;
     if (c.zones === undefined ? c.roles === undefined || c.roles === null : !c.zones || !validZones(c.zones, engine < 23 ? 10 : ZONE_ROWS)) return false;
-    if (c.roles !== undefined && c.roles !== null) { try { resolveRoles(f, c.roles); } catch { return false; } }
+    if (c.roles !== undefined && c.roles !== null) { try { if (sh !== undefined) resolveShapeRoles(sh, c.roles); else resolveRoles(f, c.roles); } catch { return false; } }
     if (c.abs !== undefined && c.abs !== null && !(typeof c.abs === 'object' && Object.entries(c.abs).every(([k, a]) => Number.isInteger(+k) && +k >= 1 && +k <= 10 && validAb(a)))) return false;
     return true;
   }

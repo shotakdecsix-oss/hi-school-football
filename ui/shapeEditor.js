@@ -1,6 +1,6 @@
 import {html,useRef,useState} from './vendor/preact-htm.js';
 import {checkShape,shapeName,formationShape,SH_D0,SH_D1,SH_BACK} from '../data/shape.js';
-import {shapeNearest,slotPositions} from '../sim/friendly.js';
+import {shapeNearest,slotPositions,stdRoleAt,roleChoicesAt} from '../sim/friendly.js';
 import {Portrait} from './portrait.js';
 import {LineIcon} from './lineIcon.js';
 
@@ -41,17 +41,28 @@ export function ShapeEditor({state,setup,onChange,busy,onClose}) {
   const players = Array.from({length: 11}, (_, i) => state.persons[setup.selection[i]]);
   const label = i => players[i] ? `${players[i].play.no} ${players[i].name[0]}` : positions[i];
   const [sr, sl] = cellOf(shape[slot]);
+  // 位置を動かしたら、新しい位置で選べなくなった役割（と標準に戻った役割）だけ外す（B2′。外したら小さく知らせる）
+  function keepRoles(next, name) {
+    if (!setup.roles) return [undefined, ''];
+    const kept = {}, lost = [];
+    for (const [s, r] of Object.entries(setup.roles)) {
+      if (!roleChoicesAt(name, +s, next).includes(r)) lost.push(players[s] ? players[s].name[0] : positions[s]);
+      else if (r !== stdRoleAt(name, +s, next)) kept[s] = r;
+    }
+    return [Object.keys(kept).length ? kept : undefined, lost.length ? `${lost.join('・')}の役割は、この場所では選べないので標準に戻しました` : ''];
+  }
   function apply(next) {
-    const n = shapeNearest(next);
-    onChange({...setup, shape: next, formation: n.name, roles: undefined, zones: undefined, zones10: undefined});
+    const n = shapeNearest(next), [roles, msg] = keepRoles(next, n.name);
+    onChange({...setup, shape: next, formation: n.name, roles, zones: undefined, zones10: undefined});
+    return msg;
   }
   function tap(r, l) {
     if (busy) return;
     const res = moveSlot(shape, slot, r, l);
     if (res.error) { setNote(res.error); return; }
-    setUndo([...undo.slice(-9), shape]); setNote(''); apply(res.shape);
+    setUndo([...undo.slice(-9), shape]); setNote(apply(res.shape));
   }
-  function back() { const prev = undo.at(-1); if (!prev) return; setUndo(undo.slice(0, -1)); setNote(''); apply(prev); }
+  function back() { const prev = undo.at(-1); if (!prev) return; setUndo(undo.slice(0, -1)); setNote(apply(prev)); }
   function reset() { setUndo([]); setNote(''); onChange({...setup, shape: undefined, formation: origin.current, roles: undefined, zones: undefined, zones10: undefined}); }
   const cells = [];
   for (let r = 0; r < SHAPE_ROWS; r++) for (let l = 0; l < SHAPE_LANES; l++) {

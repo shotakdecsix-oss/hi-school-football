@@ -7,7 +7,7 @@ import { ENGINE_VERSION } from '../engine/consts.js';
 import { normTactics } from '../data/tactics.js';
 import { dayFromDate } from './clock.js';
 import { validMatchInput, validRules, validZones, currentRoles, abilityAtRole } from './friendly.js';
-import { resolveRoles } from '../data/roles.js';
+import { resolveRoles, resolveShapeRoles } from '../data/roles.js';
 import { WORLD_MATCH_RULES } from './worldMatch.js';
 import { sentOffSlots } from './matchClock.js';
 import {matchXg,INJURY_LABEL,disciplineEvent,disciplineText} from './matchEvents.js';
@@ -221,10 +221,10 @@ export class MatchSession {
     if (!zones || !validZones(zones)) throw new Error('配置が不正です');
     const opt = {}, change = { t: v.frame.t, k: 0, type: 'zones', zones: structuredClone(zones), gone };
     if (roles) {
-      const f = this.input.teams[0].formation, now = currentRoles(this.input, 0, v.frame.t), cur = substitutionReadout(this.input, v.frame, v.events).current;
-      resolveRoles(f, roles); // 不正は例外（入力は変わらない）
+      const f = this.input.teams[0].formation, sh = this.input.teams[0].shape, now = currentRoles(this.input, 0, v.frame.t), cur = substitutionReadout(this.input, v.frame, v.events).current;
+      if (sh !== undefined) resolveShapeRoles(sh, roles); else resolveRoles(f, roles); // 不正は例外（入力は変わらない）。自由な配置は番号が配置の順番（B2′）
       const full = { ...now, ...roles }, abs = {};
-      for (let s = 1; s <= 10; s++) if (s !== gone && full[s] !== now[s]) abs[s] = abilityAtRole(cur[s].player, f, s, full[s]);
+      for (let s = 1; s <= 10; s++) if (s !== gone && full[s] !== now[s]) abs[s] = abilityAtRole(cur[s].player, f, s, full[s], sh);
       const changed = Object.keys(abs).length > 0;
       if (changed) { opt.roles = full; opt.abs = abs; change.roles = structuredClone(full); change.abs = structuredClone(abs); }
     }
@@ -276,9 +276,9 @@ export class MatchSession {
       if (r.pending) throw new Error('交代予約中の持ち場は入れ替えできません');
       if (r.swapPending) throw new Error('入れ替え予約中の持ち場です（取り消してからやり直してください）');
     }
-    const form = this.input.teams[0].formation, roles = currentRoles(this.input, 0, f.t);
+    const form = this.input.teams[0].formation, sh = this.input.teams[0].shape, roles = currentRoles(this.input, 0, f.t);
     const next = structuredClone(this.input);
-    next.changes.push({ t: f.t + 1, k: 0, type: 'swap', a, b, ab: [abilityAtRole(B.player, form, a, roles[a]), abilityAtRole(A.player, form, b, roles[b])] });
+    next.changes.push({ t: f.t + 1, k: 0, type: 'swap', a, b, ab: [abilityAtRole(B.player, form, a, roles[a], sh), abilityAtRole(A.player, form, b, roles[b], sh)] });
     this.rebuild(next);
     return this.view();
   }

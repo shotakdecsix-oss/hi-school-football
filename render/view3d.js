@@ -328,6 +328,20 @@ export function createView3D(canvas, opt = {}) {
     bv: [0, 0], lastTeam: -1, lastT: -1, lastBV: [0, 0], lastOwn: -1, evq: [], evN: 0, log: [], thr: null, auto: null, curT: 0, rec: [], recT: -1, buf: [], dispT: -1, lastTn: -1, stall: 0, rp: null, rpWait: 0, lastGoal: -1, w: 0, h: 0, lost: false,
   };
   const GUARD_X = 0.8, GUARD_Y = 0.72, gB = new T.Vector3(), gL = new T.Vector3(); // 画面の端から 20%・28% の内側にボールを収める
+  // B118: 視線が遮られるか。カメラ c から 見る点・ボール（ピッチ内に寄せる）・手前のピッチの縁までの線上を刻み、どこかで遮る物（venue.occH）+ 余白より低ければ true
+  const cq = [0, 0, 0], OCC_PAD = 1.2, OCC_N = 20;
+  const rayBlocked = (c, tx, ty, tz) => {
+    for (let k = 0; k < OCC_N; k++) { const t = k / OCC_N, x = c[0] + (tx - c[0]) * t, z = c[2] + (tz - c[2]) * t; const h = venue.occH(x, z); if (h > 0 && c[1] + (ty - c[1]) * t < h + OCC_PAD) return true; }
+    return false;
+  };
+  const nearEdge = (c, lx, lz) => { // 見る点からカメラの方へ進んで、ピッチの外枠に出る点（手前のタッチライン・ゴールライン）
+    const dx = c[0] - lx, dz = c[2] - lz; let t = 1;
+    if (dx) t = Math.min(t, ((dx > 0 ? HL : -HL) - lx) / dx);
+    if (dz) t = Math.min(t, ((dz > 0 ? HW : -HW) - lz) / dz);
+    t = Math.max(0, t); gE[0] = lx + dx * t; gE[1] = lz + dz * t; return gE;
+  };
+  const gE = [0, 0];
+  const camBlocked = (c, lx, ly, lz, bx, bh, bz) => rayBlocked(c, lx, ly, lz) || rayBlocked(c, clamp(bx, -HL, HL), Math.max(0, bh), clamp(bz, -HW, HW)) || (nearEdge(c, lx, lz), rayBlocked(c, gE[0], 0, gE[1]));
   const camCfg = () => { // 自動カメラ: 基本は中継、シュートでゴール裏、得点で得点者の追従（演出の間だけ）
     let id = st.cam;
     if (st.rp) id = st.rp.tr < st.rp.goalT - 50 ? 'diag' : 'goal'; // リプレイ: 流れを斜めから、ゴール前はゴール裏から
@@ -1095,8 +1109,15 @@ export function createView3D(canvas, opt = {}) {
       const hl = Math.hypot(dx, dz) || 1, a = st.uYaw, ca = Math.cos(a), sa = Math.sin(a);
       const e = clamp(Math.atan2(dy, hl) + st.uPitch, 0.04, 1.5), len = Math.hypot(hl, dy) * clamp(1.55 / cam.aspect, 1, 2.2) / st.uZoom;
       const nx = dx * ca + dz * sa, nz = -dx * sa + dz * ca, nh = Math.hypot(nx, nz) || 1;
-      dx = nx / nh * len * Math.cos(e); dz = nz / nh * len * Math.cos(e); dy = len * Math.sin(e);
-      px = lx + dx; py = Math.max(0.9, ly + dy); pz = lz + dz;
+      const place = (el) => { cq[0] = lx + nx / nh * len * Math.cos(el); cq[1] = Math.max(0.9, ly + len * Math.sin(el)); cq[2] = lz + nz / nh * len * Math.cos(el); return cq; };
+      place(e);
+      // B118: カメラが観客席・屋根・校舎の中に入る、または見る点・ボールへの視線が遮られるなら、見る点を中心に必要な分だけ上へ回す（指で上へ払う・引く・回すと起きていた）
+      if (venue && venue.occH && camBlocked(cq, lx, ly, lz, bx, bh, bz)) {
+        let lo = e, hi = 1.5;
+        for (let k = 0; k < 8; k++) { const mid = (lo + hi) / 2; if (camBlocked(place(mid), lx, ly, lz, bx, bh, bz)) lo = mid; else hi = mid; }
+        place(hi);
+      }
+      px = cq[0]; py = cq[1]; pz = cq[2];
     }
     const kp = st.snap ? 1 : 1 - Math.exp(-sdt / (cfg.fp ? 0.07 : 0.2));
     st.P.x += (px - st.P.x) * kp; st.P.y += (py - st.P.y) * kp; st.P.z += (pz - st.P.z) * kp;

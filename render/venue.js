@@ -397,36 +397,44 @@ export function buildVenue(T, def, q, renderer, THEME) {
   const postMat = own(new T.MeshBasicMaterial({ color: '#6c767e' }));
   const post = (x, z, h) => { const m = add(new T.Mesh(own(new T.CylinderGeometry(0.25, 0.25, h, 6)), postMat)); m.position.set(x, h / 2, z); };
   const EXL = 12; // 観客席の長さをピッチより延ばす量
+  // カメラの視線を遮る物の高さ（B118）。観客席・通路の壁・屋根・校舎を、上から見た長方形と高さ（奥へ y0→y1）で持つ。屋根も下まで詰まった物として扱う（カメラを屋根の下へ入れない）
+  const occ = [];
+  const stand = (p0, p1, out, off, run, y0, y1, mat, texLen) => {
+    const alongX = out[0] === 0, a0 = alongX ? Math.min(p0[0], p1[0]) : Math.min(p0[1], p1[1]), a1 = alongX ? Math.max(p0[0], p1[0]) : Math.max(p0[1], p1[1]);
+    const dir = alongX ? out[1] : out[0], c0 = (alongX ? p0[1] : p0[0]) + dir * off;
+    occ.push({ alongX, a0, a1, dir, c0, run, y0, y1 });
+    return add(slope(T, p0, p1, out, off, run, y0, y1, mat, texLen));
+  };
 
   if (ss === 'basic') { // 簡易観客席: 両側の中央に低い席（ベンチ）
     const cm = crowdMat(120, '#6d7a82', THEME.crowd, 3);
-    for (const s of [-1, 1]) add(slope(T, [-26, s * (Z0 + 1.2)], [26, s * (Z0 + 1.2)], [0, s], 0, 6, 0.4, 3.6, cm));
+    for (const s of [-1, 1]) stand([-26, s * (Z0 + 1.2)], [26, s * (Z0 + 1.2)], [0, s], 0, 6, 0.4, 3.6, cm);
   } else if (ss === 'grand') { // 立派な観客席: 長辺は高く、屋根つき（手前＝カメラ側は屋根なし）。ゴール裏は低め
     const cm = crowdMat(420, '#2b353c', THEME.crowd, 7);
     for (const s of [-1, 1]) {
-      add(slope(T, [-X0 - EXL, s * Z0], [X0 + EXL, s * Z0], [0, s], 0, 14, 0, 11, cm));
-      add(slope(T, [s * X0, -Z0 - EXL], [s * X0, Z0 + EXL], [s, 0], 0, 12, 0, 5, cm));
+      stand([-X0 - EXL, s * Z0], [X0 + EXL, s * Z0], [0, s], 0, 14, 0, 11, cm);
+      stand([s * X0, -Z0 - EXL], [s * X0, Z0 + EXL], [s, 0], 0, 12, 0, 5, cm);
     }
     // 奥の長辺（-z）の屋根と柱
-    add(slope(T, [-X0 - EXL, -Z0], [X0 + EXL, -Z0], [0, -1], 4, 12, 14.5, 12.5, roofMat, 20));
+    stand([-X0 - EXL, -Z0], [X0 + EXL, -Z0], [0, -1], 4, 12, 14.5, 12.5, roofMat, 20);
     for (let x = -X0 - EXL + 4; x <= X0 + EXL; x += 20) post(x, -Z0 - 12, 13.2);
   } else if (ss === 'pro') { // プロ仕様: 2階建て・四方・屋根・照明塔
     const cm = crowdMat(760, '#202a30', THEME.crowd, 5, '#e2e2e2');
     for (const s of [-1, 1]) {
-      add(slope(T, [-X0 - EXL, s * Z0], [X0 + EXL, s * Z0], [0, s], 0, 10, 0, 6.5, cm));            // 1階
-      add(slope(T, [-X0 - EXL - 6, s * Z0], [X0 + EXL + 6, s * Z0], [0, s], 13, 9, 9, 17, cm));        // 2階（通路をはさむ）
-      add(slope(T, [s * X0, -Z0 - EXL], [s * X0, Z0 + EXL], [s, 0], 0, 10, 0, 6, cm));
-      add(slope(T, [s * X0, -Z0 - EXL - 6], [s * X0, Z0 + EXL + 6], [s, 0], 17, 9, 9, 17, cm));
+      stand([-X0 - EXL, s * Z0], [X0 + EXL, s * Z0], [0, s], 0, 10, 0, 6.5, cm);            // 1階
+      stand([-X0 - EXL - 6, s * Z0], [X0 + EXL + 6, s * Z0], [0, s], 13, 9, 9, 17, cm);        // 2階（通路をはさむ）
+      stand([s * X0, -Z0 - EXL], [s * X0, Z0 + EXL], [s, 0], 0, 10, 0, 6, cm);
+      stand([s * X0, -Z0 - EXL - 6], [s * X0, Z0 + EXL + 6], [s, 0], 17, 9, 9, 17, cm);
     }
     // 通路の壁
     const wall = own(new T.MeshBasicMaterial({ color: '#39424a', side: T.DoubleSide }));
     for (const s of [-1, 1]) {
-      add(slope(T, [-X0 - EXL, s * Z0], [X0 + EXL, s * Z0], [0, s], 10, 3, 6.5, 9, wall));
-      add(slope(T, [s * X0, -Z0 - EXL], [s * X0, Z0 + EXL], [s, 0], 10, 7, 6, 9, wall));
+      stand([-X0 - EXL, s * Z0], [X0 + EXL, s * Z0], [0, s], 10, 3, 6.5, 9, wall);
+      stand([s * X0, -Z0 - EXL], [s * X0, Z0 + EXL], [s, 0], 10, 7, 6, 9, wall);
     }
     // 屋根（奥の長辺とゴール裏。手前の長辺はカメラの邪魔になるので付けない）
-    add(slope(T, [-X0 - EXL - 6, -Z0], [X0 + EXL + 6, -Z0], [0, -1], 9, 17, 21, 19.5, roofMat, 20));
-    for (const e of [-1, 1]) add(slope(T, [e * X0, -Z0 - EXL - 6], [e * X0, Z0 + EXL + 6], [e, 0], 13, 15, 21, 19.5, roofMat, 20));
+    stand([-X0 - EXL - 6, -Z0], [X0 + EXL + 6, -Z0], [0, -1], 9, 17, 21, 19.5, roofMat, 20);
+    for (const e of [-1, 1]) stand([e * X0, -Z0 - EXL - 6], [e * X0, Z0 + EXL + 6], [e, 0], 13, 15, 21, 19.5, roofMat, 20);
     // 照明塔（4隅）
     const tw = [], lw = [], lamp = '#fff6c8';
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -445,6 +453,7 @@ export function buildVenue(T, def, q, renderer, THEME) {
     const bg = own(new T.BoxGeometry(bw, bh, bd)), uv = bg.attributes.uv.array;
     for (let i = 0; i < uv.length; i += 2) { uv[i] *= bw / 16; uv[i + 1] *= bh / 14; }
     const bld = add(new T.Mesh(bg, bm)); bld.position.set(-8, bh / 2, bz);
+    occ.push({ alongX: true, a0: -8 - bw / 2 - 0.5, a1: -8 + bw / 2 + 0.5, dir: 1, c0: bz - bd / 2 - 0.5, run: bd + 1, y0: bh + 0.5, y1: bh + 0.5 });
     const roof = add(new T.Mesh(own(new T.BoxGeometry(bw + 1, 0.5, bd + 1)), own(new T.MeshBasicMaterial({ color: '#8a8f94' })))); roof.position.set(-8, bh + 0.25, bz);
     const R = rng(21), tr = [];
     for (let i = 0; i < 26; i++) {
@@ -461,7 +470,7 @@ export function buildVenue(T, def, q, renderer, THEME) {
     add(new T.Mesh(own(merge(T, tr)), own(new T.MeshBasicMaterial({ vertexColors: true }))));
     // 校庭の端の簡易ベンチ（ベンチと数人）
     const cm = crowdMat(40, '#7d878d', THEME.crowd, 9);
-    add(slope(T, [-14, Z0 + 1.6], [14, Z0 + 1.6], [0, 1], 0, 2.6, 0.4, 1.6, cm));
+    stand([-14, Z0 + 1.6], [14, Z0 + 1.6], [0, 1], 0, 2.6, 0.4, 1.6, cm);
   }
 
   if (detail) {
@@ -483,5 +492,14 @@ export function buildVenue(T, def, q, renderer, THEME) {
   // 得点の歓声: 観客席の模様を揺らす（k=0〜1の強さ。0 で元に戻す）
   const crowd = owned.filter((o) => o.isMaterial && o.map && o.map.userData.crowd);
   const cheer = (k, t) => { for (const m of crowd) { m.map.offset.y = k * 0.05 * Math.abs(Math.sin(t * 9)); m.map.offset.x = k * 0.02 * Math.sin(t * 5); } };
-  return { group, cheer, setBenchKits, dispose() { for (const o of owned) o.dispose?.(); } };
+  // (x, z) で視線を遮る物の上端の高さ（m。無ければ 0）。view3d.js のカメラがこれより上を通るように持ち上げる（B118）
+  const occH = (x, z) => {
+    let h = 0;
+    for (const r of occ) {
+      const u = r.alongX ? x : z, f = ((r.alongX ? z : x) - r.c0) * r.dir / r.run;
+      if (f >= 0 && f <= 1 && u >= r.a0 && u <= r.a1) h = Math.max(h, r.y0 + (r.y1 - r.y0) * f);
+    }
+    return h;
+  };
+  return { group, cheer, setBenchKits, occH, dispose() { for (const o of owned) o.dispose?.(); } };
 }

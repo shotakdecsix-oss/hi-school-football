@@ -21,7 +21,7 @@ function finishYear(s){
   return readReports(s);
 }
 const times=[];
-for(const [pref,count] of [['saitama',147],['chiba',135],['osaka',175],['shizuoka',107],['miyagi',57],['aichi',169],['hyogo',141],['kyoto',66],['ibaraki',82],['fukushima',52],['tochigi',54],['gunma',52],['niigata',57],['hiroshima',84],['yamanashi',31],['nagano',67],['gifu',52],['mie',46],['okayama',57],['aomori',37],['iwate',35],['akita',22],['yamagata',25],['toyama',36]]){
+for(const [pref,count] of [['saitama',147],['chiba',135],['osaka',175],['shizuoka',107],['miyagi',57],['aichi',169],['hyogo',141],['kyoto',66],['ibaraki',82],['fukushima',52],['tochigi',54],['gunma',52],['niigata',57],['hiroshima',84],['yamanashi',31],['nagano',67],['gifu',52],['mie',46],['okayama',57],['aomori',37],['iwate',35],['akita',22],['yamagata',25],['toyama',36],['ishikawa',35],['fukui',25],['shiga',49],['shimane',28],['yamaguchi',41],['tokushima',24],['kagawa',34],['ehime',51],['kochi',27],['saga',33],['nagasaki',47],['kumamoto',55],['oita',37],['miyazaki',39],['kagoshima',64],['okinawa',51]]){
   const start={pref,schoolKind:'public',level:'weak'},PREF=await prepareStart(start);
   const names=PREF.schools.map(r=>r[0]);
   assert.equal(names.length,count-1,`${pref}: 校数`);

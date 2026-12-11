@@ -24,3 +24,29 @@ dialog.talk-popup{width:min(440px,94vw);max-height:92dvh;padding:12px 14px;overf
 @media(max-width:420px){.talk-choices{grid-template-columns:1fr 1fr}}
 .talk-unread{margin-left:6px;display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent,#e8c46a);color:#10241a;font-size:.72rem}
 .club-talk header{display:flex;align-items:center}
+/* B79-A4 続きもの（ui/arc.js） */
+.arc-head{position:relative;padding-right:40px}
+.arc-head>div{flex:1;min-width:0}
+.arc-head strong{display:flex;align-items:center;gap:4px}
+.arc-head strong svg,.arc-trait svg{width:16px;height:16px}
+.arc-q{top:-6px}
+.arc-faces{display:inline-flex;align-items:flex-end;gap:2px;flex:none}
+.arc-coach{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--soft-line,#3a5a48)}
+.arc-coach svg{width:16px;height:16px}
+.arc-dots{display:inline-flex;gap:4px;flex:none}
+.arc-dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--accent,#e8c46a)}
+.arc-dots i.on{background:var(--accent,#e8c46a)}
+.arc-dots i.cur{background:linear-gradient(90deg,var(--accent,#e8c46a) 50%,transparent 50%)}
+.arc-ending{margin:4px 0;font-size:.92rem}
+.arc-ending.ok{color:var(--soft-mint,#9fe0bf)}
+.arc-reward{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:.9rem}
+.arc-trait{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:10px;border:1px solid var(--accent,#e8c46a)}
+.arc-list{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:3px}
+.arc-list li{display:flex;align-items:center;gap:6px;font-size:.86rem}
+.arc-who{flex:1;min-width:0;display:flex;flex-direction:column}
+.arc-who small,.arc-when{color:var(--muted,#9fb3a6);font-size:.76rem}
+.arc-list button{min-height:36px;padding:2px 12px}
+.arc-end{display:flex;gap:10px;align-items:flex-start}
+.arc-end p{margin:4px 0}
+.arc-progress{margin-top:10px}.arc-progress h3{margin:0 0 4px;font-size:.95rem;display:flex;align-items:center;gap:4px}
+.arc-progress h3 svg{width:16px;height:16px}

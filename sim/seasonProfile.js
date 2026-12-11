@@ -210,12 +210,35 @@ export const IWATE_REAL=n6Profile('iwate','岩手',35,lg(1,1,1),open6,open6ch,ro
 export const AKITA_REAL=n6Profile('akita','秋田',22,lg(1,1),open5,open5ch,rookie16,'https://fa-akita.net/wp/wp-content/uploads/2026/06/359bd0261020d973e507f678c09a9110.pdf');
 export const YAMAGATA_REAL=n6Profile('yamagata','山形',25,lg(1,1),open5,open5ch,rookie16,'https://www.goalnote.net/detail-standings-tournament.php?tid=18989');
 export const TOYAMA_REAL=n6Profile('toyama','富山',36,lg(1,1,1),open6,open6ch,rookie32,'https://toyfa.jp/file_upload/104440/_main/104440_02.pdf');
+// B92 N6 6回目-a。県大会は段なしの仮設定。新人戦は県の校数-4以下。
+export const ISHIKAWA_REAL=n6Profile('ishikawa','石川',35,lg(1,1,1),open6,open6ch,rookie16,'https://soccer-u18.ishikawa.jp/r08soutai/r08soutai.pdf');
+export const FUKUI_REAL=n6Profile('fukui','福井',25,lg(1,1),open5,open5ch,rookie16,'https://www.fukui-fa.com/main/wp-content/uploads/2026/06/0607-kekka.pdf');
+export const SHIGA_REAL=n6Profile('shiga','滋賀',49,lg(1,1,2),open6,open6ch,rookie32,'https://www.shigafa.com/kanri/wp-content/uploads/2026/04/2-2610.pdf');
+// B92 N6 7回目（島根・山口・徳島）。県大会は段なしの仮設定。新人戦は各県の校数-4以下に収める。
+export const SHIMANE_REAL=n6Profile('shimane','島根',28,lg(1,1),open5,open5ch,rookie16,'https://www.nkt-tv.co.jp/tournament/tournament_view.php?id=73');
+export const YAMAGUCHI_REAL=n6Profile('yamaguchi','山口',41,lg(1,1,1),open6,open6ch,rookie32,'https://yamaguchi-fa.com/archives/17786');
+export const TOKUSHIMA_REAL=n6Profile('tokushima','徳島',24,lg(1,1),open5,open5ch,rookie16,'https://tokushima-fa.jp/post-91/');
+// B92 N6 8回目（香川・愛媛・高知）。県大会は段なしの仮設定。新人戦は各県の校数-4以下に収める。
+// 同じ回で石川・福井・滋賀（#480）を全参加校の csv で作り直し、徳島に城ノ内中等を戻した（校数は自校込み）。
+export const KAGAWA_REAL=n6Profile('kagawa','香川',34,lg(1,1,1),open6,open6ch,rookie16,'https://koko-soccer.com/news/5-koukousoccer/55995-takamatusho');
+export const EHIME_REAL=n6Profile('ehime','愛媛',51,lg(1,1,2),open6,open6ch,rookie32,'https://efa.jp/meeting/46420.html');
+export const KOCHI_REAL=n6Profile('kochi','高知',27,lg(1,1),open5,open5ch,rookie16,'https://www.kochi-fa.com/media-download/6603/52a52c5d82598412/');
+// B92 N6 9回目（佐賀・長崎・熊本）。県大会は段なしの仮設定。新人戦は各県の校数-4以下に収める。
+export const SAGA_REAL=n6Profile('saga','佐賀',33,lg(1,1,1),open6,open6ch,rookie16,'https://saga-fa-2.com/championship2026/result');
+export const NAGASAKI_REAL=n6Profile('nagasaki','長崎',47,lg(1,1,2),open6,open6ch,rookie32,'https://www.nfa.or.jp/kou_2/R8/sensyu26.pdf');
+export const KUMAMOTO_REAL=n6Profile('kumamoto','熊本',55,lg(1,1,2),open6,open6ch,rookie32,'https://www.juniorsoccer-news.com/post-1959309');
+// B92 N6 10回目（大分・宮崎・鹿児島・沖縄）。県大会は段なしの仮設定。新人戦は各県の校数-4以下に収める。
+export const OITA_REAL=n6Profile('oita','大分',37,lg(1,1,1),open6,open6ch,rookie32,'https://www.ofa.or.jp/wp-content/uploads/2026/08/2026sensyukenkumiawase3-1.pdf');
+export const MIYAZAKI_REAL=n6Profile('miyazaki','宮崎',39,lg(1,1,1),open6,open6ch,rookie32,'https://miyazaki-fa.net/event/high-school/9321.html');
+export const KAGOSHIMA_REAL=n6Profile('kagoshima','鹿児島',64,lg(1,1,2),open6,open6ch,rookie32,'https://www.kagoshima-fa.jp/nisyu/wp-content/uploads/sites/6/2026/11/e378b449e193a9a3e258654c24225cd4.pdf');
+export const OKINAWA_REAL=n6Profile('okinawa','沖縄',51,lg(1,1,2),open6,open6ch,rookie32,'https://ros-cms-data.s3.ap-northeast-1.amazonaws.com/_file/7017/6d190427d7.pdf');
 export const PROFILES = [TEST_PROFILE, KANAGAWA_REAL, FUKUOKA_REAL, TOKYO_REAL, TOTTORI_REAL,
   SAITAMA_REAL, CHIBA_REAL, OSAKA_REAL, SHIZUOKA_REAL, MIYAGI_REAL,
   AICHI_REAL, HYOGO_REAL, KYOTO_REAL, IBARAKI_REAL,
   FUKUSHIMA_REAL, TOCHIGI_REAL, GUNMA_REAL, NIIGATA_REAL, HIROSHIMA_REAL,
   YAMANASHI_REAL, NAGANO_REAL, GIFU_REAL, MIE_REAL, OKAYAMA_REAL, AOMORI_REAL, IWATE_REAL,
-  AKITA_REAL, YAMAGATA_REAL, TOYAMA_REAL];
+  AKITA_REAL, YAMAGATA_REAL, TOYAMA_REAL, ISHIKAWA_REAL, FUKUI_REAL, SHIGA_REAL, SHIMANE_REAL, YAMAGUCHI_REAL, TOKUSHIMA_REAL,
+  KAGAWA_REAL, EHIME_REAL, KOCHI_REAL, SAGA_REAL, NAGASAKI_REAL, KUMAMOTO_REAL, OITA_REAL, MIYAZAKI_REAL, KAGOSHIMA_REAL, OKINAWA_REAL];
 export const isKnownProfile = id => PROFILES.some(p => p.id === id);
 // 県の新規開始の構成（県データの profile の構成ID）
 export function profileForPref(code) {

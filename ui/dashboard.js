@@ -14,13 +14,14 @@ import {CampCallout} from './campCallout.js';
 import {TalkHomeCard} from './talk.js';
 import {homeInterrupts} from '../sim/interrupts.js';
 import {openTalks} from '../sim/talkView.js';
+import {arcEnding,openArcScenes} from '../sim/arcView.js';
 import {YearCycle} from './yearCycle.js';
 import {LineIcon} from './lineIcon.js';
 import {stairsOf} from '../sim/honors.js';
 
 import {successTargets} from './seasonReview.js';
 import {sponsorOf} from '../sim/sponsor.js';
-const newsTitles={sponsor:'スポンサーの打診',vendor:'業者の売り込み',yearEvent:'次の代づくり・年度のしめくくり',growth:'週次の練習・成長報告',monthly:'月次の活動報告',retirement:'3年生の引退',generation:'卒業・新入生の入部',recruiting:'視察・勧誘の開始',injury:'怪我・復帰',camp:'合宿の報告',birthday:'選手の誕生日',alumni:'卒業生のキャリア',league:'県リーグの昇降格',suspension:'出場停止',compEnd:'大会の優勝・準優勝'};
+const newsTitles={sponsor:'スポンサーの打診',vendor:'業者の売り込み',yearEvent:'次の代づくり・年度のしめくくり',growth:'週次の練習・成長報告',monthly:'月次の活動報告',retirement:'3年生の引退',generation:'卒業・新入生の入部',recruiting:'視察・勧誘の開始',injury:'怪我・復帰',camp:'合宿の報告',birthday:'選手の誕生日',alumni:'卒業生のキャリア',league:'県リーグの昇降格',suspension:'出場停止',compEnd:'大会の優勝・準優勝',arc:'続きもの 結末'};
 
 // ---- 高校ホーム（B112-a）: 疲労は1か所・1語、7日は1行の帯、下馬評は1行。説明は「？」へ。作りはサクセス「今週」（ゲージ・？・▼続き）にそろえる ----
 const FATIGUE_WORDS=[[70,'疲労大'],[50,'疲れ気味'],[25,'やや疲れ'],[0,'余裕']];
@@ -98,7 +99,7 @@ function GoalCard({state,onNavigate}) {
 export function Dashboard({state,onNavigate,onNews,talk}) {
   const [tab,setTab]=useState('今後7日');
   const day=state.clock.day,next=nextOfficial(state),fixtures=ownFixtures(state),condition=firstTeamCondition(state),impact=teamFatigueImpact(state);
-  const news=state.inbox.filter(e=>newsTitles[e.kind]).slice().sort((a,b)=>b.day-a.day||b.id.localeCompare(a.id));
+  const news=state.inbox.filter(e=>newsTitles[e.kind]&&(e.kind!=='arc'||arcEnding(state,e))).slice().sort((a,b)=>b.day-a.day||b.id.localeCompare(a.id));
 
   const hasAdvice=Array.from({length:7},(_,i)=>sessions(planForDay(state,day+i)).some(e=>e.menu==='manager')).some(Boolean);
   const practice=fixtures.filter(m=>!m.res&&state.comps[m.comp]?.code==='friendly').sort((a,b)=>a.day-b.day)[0];
@@ -109,7 +110,8 @@ export function Dashboard({state,onNavigate,onNews,talk}) {
   // B115: 大事でない会話と誕生日はポップアップにせず、ここ（と「今日の一人」）に未読の数で出す。
   const home=talk?homeInterrupts(state,openTalks):null;
   if(talk?.succession)todo.unshift({icon:'band',word:'引き継ぎ',act:talk.onSuccession}); // B100 段3: 次期主将・先輩の特別な番号が未決定
-  if(home?.unread)todo.push({icon:'talk',word:'部員の話',badge:home.unread,act:()=>home.talks.length?talk.onOpen(home.talks[0].id):talk.onBirthday?.(home.birthdays[0].notice,home.birthdays[0].player)});
+  const arcOpen=talk?openArcScenes(state):[]; // B79-A4 続きもの（届いた話。ポップアップを「あとで」にしたものを含む）
+  if(home?.unread||arcOpen.length)todo.push({icon:'talk',word:'部員の話',badge:(home?.unread??0)+arcOpen.length,act:()=>home.talks.length?talk.onOpen(home.talks[0].id):arcOpen.length?talk.onArc?.(arcOpen[0].id):talk.onBirthday?.(home.birthdays[0].notice,home.birthdays[0].player)});
   return html`<main class="coach-screen home-screen"><header class="screen-tabs"><div class="match-tabs">${['今後7日','ニュース'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}><${LineIcon} name=${t==='今後7日'?'week':'report'}/> ${t}</button>`)}</div><h1 class="home-school-name">${schoolDisplayName(state,state.ownSchool)}</h1></header><${ScrollBody} dep=${tab}>
     ${tab==='今後7日'?html`<div class="home-week">
       <${TodayRow} todo=${todo} onNavigate=${onNavigate}/>
@@ -133,13 +135,13 @@ export function Dashboard({state,onNavigate,onNews,talk}) {
         <${Q} title="7日の予定"><p>1日1枠。上が午前・下が午後（同じときは1つ）。線の数が強度です（1=軽め・2=通常・3=強め）。</p>${hasAdvice?html`<p>おすすめの予定は現在の状態による見込みです。当日の疲労に合わせて調整します。</p>`:null}<//></section>
 
       <div class="home-lower"><${GoalCard} state=${state} onNavigate=${onNavigate}/>
-      ${talk?html`<${TalkHomeCard} state=${state} busy=${talk.busy} seen=${talk.seen} onJoin=${talk.onJoin} onSeen=${talk.onSeen} onOpen=${talk.onOpen} onBirthday=${talk.onBirthday}/>`:null}
+      ${talk?html`<${TalkHomeCard} state=${state} busy=${talk.busy} seen=${talk.seen} onJoin=${talk.onJoin} onSeen=${talk.onSeen} onOpen=${talk.onOpen} onBirthday=${talk.onBirthday} onArc=${talk.onArc}/>`:null}
       <${YearCycle} state=${state}/></div>
       <div class="home-week-notes"><${CampCallout} state=${state} onNavigate=${onNavigate}/>
         ${sponsorOf(state)?.status==='offer'?html`<small class="equip-home-note">スポンサーの打診が届いています（部 → 運営）。</small>`:null}
         ${equipSubOf(state).stopped?html`<small class="equip-home-note">用具の月額が払えず、今月は効果が止まっています（部 → 運営）。</small>`:null}
       </div></div>`:tab==='ニュース'?html`<div class="news-pages">${news.map(n=>{
-        const player=n.kind==='birthday'?state.persons[n.params.players[0]]:n.kind==='injury'?state.persons[n.params.id]:null;
+        const player=n.kind==='birthday'?state.persons[n.params.players[0]]:n.kind==='injury'?state.persons[n.params.id]:n.kind==='arc'?state.persons[n.params.a]:null;
         return html`<button onClick=${()=>onNews(n.id)}><time>${dateLabel(n.day).slice(5)}</time><strong class="news-person">${player?html`<${Portrait} player=${player} size=${28}/><span><${PlayerLabel} player=${player} grade=${true}/> · ${newsTitles[n.kind]}</span>`:html`<${LineIcon} name="report"/> ${newsTitles[n.kind]}`}${successTargets(state,n).length?html` <b class="success-mark">サクセス対象</b>`:null}</strong><span>${n.done?'確認済み':n.need?'要確認':''} →</span></button>`;
       })}${!news.length?html`<p>ニュースはまだありません。</p>`:null}</div>`:null}  <//></main>`;
 }

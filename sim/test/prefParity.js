@@ -51,10 +51,18 @@ function finishYear(s){
 // B79-A2（2026-12-11 SHO 承認の版上げ。SCHEMA 30）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion・ratingModel 29→30）と club.arcs（空）だけ。3つの種とも、版を29に戻し club.arcs を消すと旧値と一致を確認（続きものはスイッチ off）。
 // B100 段3（2026-12-11 SHO 承認の SCHEMA 31）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（30→31）と archive.retired（新規は空、年度替わり後は引退時の背番号）だけ。
 // 3つの種とも、版を30に戻し archive.retired を消すと旧値と一致を確認。
+// N6 7回目（2026-12-11）: 島根・山口・徳島の top を県データの上位10校にしたため、年度替わり後の値を更新（新規開始は不変）。
+// 3つの種とも、3県の top を旧値に戻すと旧値と一致を確認。
+// N6 10回目（2026-12-11）: 大分・宮崎・鹿児島・沖縄の追加で4県の top が変わり、年度替わり後の値を更新（新規開始は不変）。3つの種とも、4県の top を旧値に戻すと旧値と一致を確認。
+// N6 9回目（2026-12-11）: 佐賀・長崎・熊本の追加で3県の top が変わり、年度替わり後の値を更新（新規開始は不変）。3つの種とも、3県の top を旧値に戻すと旧値と一致を確認。
+// N6 8回目（2026-12-11）: 香川・愛媛・高知の追加と石川・福井・滋賀の作り直しで6県の top が変わり、年度替わり後の値を更新（新規開始は不変）。
+// 3つの種とも、6県の top を旧値に戻すと旧値と一致を確認。
+// N6 6回目-a（2026-12-10 SHO 承認）: 石川・福井・滋賀の top の更新に伴い、年度替わり後の値を更新。
+// 3つの種とも新規開始は main（bd846e7）と一致。旧 top に戻すと年度替わり後の値も一致。
 const EXPECTED={
-  7:['f7573d5a8778c8c8f5811a477a1d7b22cbad5e6733d86c3f846d0a07d715d7fb','e36e57ec62d89629f20b96a7bc14abcb76c187daac50040dd953e74c3a9189e5'],
-  11:['f032976289b287a5f3dc80588352da36924a96121b9e0623eb5e29a922f558e9','1477e5a20b4d0eaccc72a0a957c616b91b36ab4ece7e9ace0f493cf0c21eb3c7'],
-  100001:['f8a814ec7c517b8f59e41ae34c2b9a3b9b8b15269796f67f17747f7ee51ac0b8','cf718b8bc30972765f9427ff2c5125f48b50571c7f0cdcf3fec9088b0841f6f3']
+  7:['f7573d5a8778c8c8f5811a477a1d7b22cbad5e6733d86c3f846d0a07d715d7fb','7762deb6ca09f584f16b1e7f384acf63dabc912460ad35c297399bb659d5274d'],
+  11:['f032976289b287a5f3dc80588352da36924a96121b9e0623eb5e29a922f558e9','ae46f8efc5b0f1825784e6d9e9190db360083c14f780e930fd11c163feeff587'],
+  100001:['f8a814ec7c517b8f59e41ae34c2b9a3b9b8b15269796f67f17747f7ee51ac0b8','bc137cddaac6cfbab8bd67014cd883a5a9b2db9e6257d4ec9fdbc2b2c1cf684b']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){
@@ -72,11 +80,11 @@ assert.equal(PREFS.length,47);assert.equal(new Set(PREFS.map(p=>p.code)).size,47
 assert.ok(PREFS.every(p=>REGIONS.includes(p.region)&&p.teams===null));
 assert.equal(PREFS.reduce((n,p)=>n+p.quota.championship,0),QUOTA_SOURCES.championship.total);
 assert.equal(PREFS.reduce((n,p)=>n+p.quota.interhigh,0),QUOTA_SOURCES.interhigh.total);
-assert.deepEqual(PREFS.filter(p=>p.detail).map(p=>p.code),['aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','yamanashi','niigata','toyama','nagano','shizuoka','aichi','mie','gifu','kyoto','osaka','hyogo','tottori','okayama','hiroshima','fukuoka']);
+assert.deepEqual(PREFS.filter(p=>p.detail).map(p=>p.code),['aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','yamanashi','niigata','toyama','ishikawa','fukui','nagano','shizuoka','aichi','mie','gifu','shiga','kyoto','osaka','hyogo','tottori','shimane','okayama','hiroshima','yamaguchi','tokushima','kagawa','ehime','kochi','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima','okinawa']);
 // 開始条件: 詳細のある県だけ通す。詳細の無い県は読み込めない
 assert.equal(validStart(start),true);
-for(const pref of ['shiga','nara','nowhere'])assert.equal(validStart({...start,pref}),false);
-await assert.rejects(loadPref('shiga'));
+for(const pref of ['wakayama','nara','nowhere'])assert.equal(validStart({...start,pref}),false);
+await assert.rejects(loadPref('wakayama'));
 assert.equal(await prepareStart(start),prefData('kanagawa'));
 // 保存→読み込み→県の読み込み→1日進む。自校の area:'kanagawa' は県として読む（書き換えない）
 assert.equal(SCHEMA_VERSION,31);

@@ -1,7 +1,8 @@
 // B23 保存形式 hsf-national 版1（独立 DB。高校・サクセス・プロの保存には触らない）。版が違うセーブは、読まない・書き換えない・自動で消さない。
-// 保存するもの: 乱数の種・プール（種類・歴代カードのID・サクセス選手の写し）・監督・周期の状態。歴代カードの能力は保存しない（ID から解決）。
+// 保存するもの: 乱数の種・招集した名簿（squad。版1の任意項目）・プール（種類・歴代カードのID・サクセス選手の写し）・監督・周期の状態。歴代カードの能力は保存しない（ID から解決）。
 import { buildPool, poolProblem, poolPlayers } from './pool.js';
 import { cardById } from './cards.js';
+import { squadProblem } from './squad.js';
 
 export const FORMAT = 'hsf-national';
 export const VERSION = 1;
@@ -36,6 +37,8 @@ export function assertNational(s) {
   if (!int(s.cycle?.no, 1, 999) || !int(s.cycle.step, 0, 99)) bad('周期');
   if (!PHASES.includes(s.phase)) bad('進行');
   if (!Array.isArray(s.history)) bad('記録');
+  // D-4: 招集した名簿（版1の任意項目。無いセーブはそのまま読める。SHO 2026-12-12）
+  if (s.squad !== undefined && squadProblem(s.pool, s.squad)) bad('名簿');
   return s;
 }
 export const pack = (state) => structuredClone(assertNational(state));
@@ -44,6 +47,12 @@ export function unpack(data) {
   if (!Number.isSafeInteger(data.version) || data.version < 1) throw new Error('セーブの版が不正です');
   if (data.version !== VERSION) throw new NationalVersionError(data.version);
   return assertNational(structuredClone(data));
+}
+// 招集を確定する（条件を満たさなければ例外）。ids はプールの選手の ID。
+export function setSquad(state, ids) {
+  const problem = squadProblem(state.pool, ids);
+  if (problem) throw new Error(problem);
+  return assertNational({ ...state, squad: [...ids] });
 }
 // 名簿（プールの選手）。保存した形から毎回作る。
 export const squadPool = (state) => poolPlayers(state.pool);

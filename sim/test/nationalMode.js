@@ -12,7 +12,8 @@ import { inputTeam } from '../success/matchInput.js';
 import { POSITIONS } from '../players.js';
 import { ALL_CARDS, WC_CARDS, CARD_COUNT, allCardIds, cardById, cardToPlayer, resolveCards, duplicatePersons, personKey } from '../national/cards.js';
 import { buildPool, poolPlayers, poolProblem, copySuccessPlayer, POOL_MODES, MIN_SUCCESS, SUCCESS_PREFIX } from '../national/pool.js';
-import { newNational, pack, unpack, assertNational, squadPool, NationalVersionError, VERSION } from '../national/save.js';
+import { newNational, pack, unpack, assertNational, squadPool, setSquad, NationalVersionError, VERSION } from '../national/save.js';
+import { squadProblem, pickBlock, CALL_MIN, CALL_MAX } from '../national/squad.js';
 import { createNationalStore, DB_NAME } from '../national/store.js';
 import { fakeIdb } from './fakeIdb.js';
 
@@ -147,5 +148,38 @@ await test('既存モードのセーブは前後で一致（高校・サクセ�
     assert.ok(!/hsf-(game|success|pro)/.test(text.replace(/\/\/.*$/gm, '')), f);
     assert.ok(!/from '\.\.\/(success|pro)\//.test(text) && !/from '\.\.\/store\.js'/.test(text), f);
   }
+});
+await test('招集: 23〜26人・GK2人以上・同じ人は1枚まで・選んだ時点で同じ人を選べない（保存と往復）', async () => {
+  const state = newNational(9, { mode: 'history' }), pool = state.pool;
+  const players = squadPool(state), seen = new Set(), pickable = [];
+  for (const p of players) { const k = personKey(cardById(p.id)); if (!seen.has(k)) { seen.add(k); pickable.push(p); } }
+  const gks = pickable.filter((p) => p.play.mainPosition === 'GK').map((p) => p.id), others = pickable.filter((p) => p.play.mainPosition !== 'GK').map((p) => p.id);
+  const ids = [...gks.slice(0, 3), ...others.slice(0, CALL_MIN - 3)];
+  assert.equal(squadProblem(pool, ids), null);
+  assert.equal(squadProblem(pool, [...ids, ...others.slice(CALL_MIN - 3, CALL_MIN)]), null); // 26人
+  assert.match(squadProblem(pool, ids.slice(0, -1)), /あと1人/);
+  assert.match(squadProblem(pool, [...ids, ...others.slice(CALL_MIN - 3, CALL_MIN + 1)]), /26人まで/);
+  assert.match(squadProblem(pool, [...gks.slice(0, 1), ...others.slice(0, CALL_MIN - 1)]), /GK/);
+  assert.match(squadProblem(pool, [ids[0], ids[0]]), /重複/);
+  assert.match(squadProblem(pool, ['wc9999-01']), /いない/);
+  // 同じ人の別の大会のカードは入れられない・選べない
+  const dup = duplicatePersons(allCardIds())[0].ids;
+  assert.match(squadProblem(pool, [...ids.filter((id) => !dup.includes(id)).slice(0, CALL_MIN - 2), ...dup.slice(0, 2)]), /同じ人/);
+  assert.equal(pickBlock(pool, [dup[0]], dup[1]), '同じ人を選択済み');
+  assert.equal(pickBlock(pool, [dup[0]], dup[0]), null);
+  assert.match(pickBlock(pool, [...ids, ...others.slice(CALL_MIN - 3, CALL_MIN)], others[CALL_MAX]), /26人まで/);
+  // 確定→保存→読み込みで名簿が残る。名簿の無い旧形式のセーブも読める
+  const confirmed = setSquad(state, ids);
+  assert.deepEqual(confirmed.squad, ids);
+  assert.throws(() => setSquad(state, ids.slice(1)), /あと/);
+  const idb = fakeIdb(), store = createNationalStore(idb);
+  await store.save(confirmed); await store.save(state, 'manual1');
+  assert.deepEqual((await store.latest()).state.squad, ids);
+  assert.equal((await store.load('manual1')).squad, undefined);
+  assert.throws(() => assertNational({ ...state, squad: ids.slice(1) }), /壊れています/);
+  assert.equal(confirmed.version, 1);
+  // サクセスだけのプール（写しの選手）でも名簿を組める
+  const sq = mates(), succ = newNational(4, { mode: 'success', successPlayers: sq }), pids = squadPool(succ).map((p) => p.id);
+  assert.equal(squadProblem(succ.pool, pids.slice(0, 23)), null);
 });
 console.log(`日本代表モード: ${passed}件 OK`);

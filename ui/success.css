@@ -469,3 +469,16 @@
 .sx-focus-note { display: flex; align-items: center; gap: 4px; margin: 0; color: var(--text-muted); font-size: var(--font-small, 13px); }
 .sx-focus-note .sx-icon { width: 16px; height: 16px; }
 .sx-focus-cards button small { display: grid; justify-items: center; }
+
+/* B79-A5b 続きもの（サクセス）。高校（ui/talk.css の arc-*）と同じ見た目 */
+.sx-arc .sx-card-head { align-items: center; }
+.sx-arc .sx-card-head > div { flex: 1; min-width: 0; }
+.sx .arc-dots { display: inline-flex; gap: 4px; flex: none; }
+.sx .arc-dots i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--accent, #e8c46a); }
+.sx .arc-dots i.on { background: var(--accent, #e8c46a); }
+.sx .arc-dots i.cur { background: linear-gradient(90deg, var(--accent, #e8c46a) 50%, transparent 50%); }
+.sx .arc-ending { margin: 4px 0; }
+.sx .arc-ending.ok { color: var(--soft-mint, #9fe0bf); }
+.sx .arc-reward { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: .9rem; }
+.sx .arc-trait { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--accent, #e8c46a); }
+.sx-arc-note { max-width: 640px; margin: 6px auto 0; padding: 4px 10px; border-radius: 10px; background: var(--surface-inset); font-size: .9rem; }

@@ -6,9 +6,9 @@ import { PURPOSE, randomInt } from './rng.js';
 import { MAX_TRAITS } from '../data/traits.js';
 import { compatibleTrait, isNewTrait, NEGATIVE_TRAITS } from './traits.js';
 
-// enabled はスイッチ（B79-A2）。false の間は続きものが一切起きず、月の発現も従来の値（試験・測定だけが書き換える）。
+// enabled はスイッチ（B79-A2。A6 で on）。false の間は続きものが一切起きず、月の発現も従来の値（試験・測定だけが書き換える）。
 export const ARC = {
-  enabled: false,
+  enabled: true,
   episodes: 3,
   replaceShare: .2, // 月ごとの発現の何割をアークに回すか（SHO 決定）。確率への反映は A2
   gap: { hs: [14, 28], success: [4, 8] }, // 次の話までの間隔（高校は日・サクセスは週）

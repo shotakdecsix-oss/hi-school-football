@@ -8,17 +8,27 @@ import { serialize, deserialize } from '../success/save.js';
 import { exportSuccess, readSuccessFile } from '../success/file.js';
 import { SPARK, VERSION } from '../success/consts.js';
 import { skipCamp } from './successJoin.js';
+import { ARC } from '../arc.js';
 
-// 無発生は最長でも pity-1 回
-let longest = 0, hits = 0;
-for (let seed = 1; seed <= 200; seed++) {
-  let miss = 0;
-  for (let n = 1; n <= 200; n++) {
-    if (sparkHit(seed, n)) { miss = 0; hits++; } else longest = Math.max(longest, ++miss);
+// 無発生は最長でも pity-1 回。間隔はスイッチ off で 1800（約4.82回に1回）、on で 1600（約5.15回に1回。B79-A5a）
+const sparkStats = () => {
+  let longest = 0, hits = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    let miss = 0;
+    for (let n = 1; n <= 200; n++) {
+      if (sparkHit(seed, n)) { miss = 0; hits++; } else longest = Math.max(longest, ++miss);
+    }
   }
+  return { longest, gap: 200 * 200 / hits };
+};
+for (const [on, gap] of [[false, 4.82], [true, 5.15]]) {
+  const was = ARC.enabled; ARC.enabled = on;
+  try {
+    const r = sparkStats();
+    assert.equal(r.longest, SPARK.pity - 1);
+    assert.ok(Math.abs(r.gap - gap) < 0.15, `発生の間隔（スイッチ ${on ? 'on' : 'off'}） ${r.gap}`);
+  } finally { ARC.enabled = was; }
 }
-assert.equal(longest, SPARK.pity - 1);
-assert.ok(Math.abs(200 * 200 / hits - 4.82) < 0.15, `発生の間隔 ${200 * 200 / hits}`);
 
 const joined = () => { const s = newSuccess(3); return joinClub(s, s.offers[0].id); };
 const camp = () => setTraining(setCampFocus(joined(), 'trait'), { scene: 'cut_in' });

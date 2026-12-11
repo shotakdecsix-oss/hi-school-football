@@ -43,7 +43,7 @@ const startManager = () => on(() => { const s = minutes(); assert.equal(talkOffe
 const untilDue = (s, limit = 12) => on(() => { for (let i = 0; i < limit && !arcOffer(s); i++) { s = week(s); s.hero.play.cond.concerns.playingTime = 0; } return s; });
 
 await test('スイッチ off: 面談に応じても始まらない・届かない・ひらめきは従来の確率', () => {
-  assert.equal(ARC.enabled, false);
+  const arcWas = ARC.enabled; ARC.enabled = false; try {
   const t = TALK.chance; TALK.chance = 100;
   try { const s = answerTalk(minutes(), 'challenge').state; assert.equal(s.hero.arc, undefined); assert.equal(arcOffer(s), null); ok(s); }
   finally { TALK.chance = t; }
@@ -53,6 +53,7 @@ await test('スイッチ off: 面談に応じても始まらない・届かな�
     SPARK.arcChance = 0; assert.deepEqual(hits(), plain, 'off では arcChance を見ない');
     on(() => assert.notDeepEqual(hits(), plain, 'on では arcChance を使う'));
   } finally { SPARK.arcChance = old; }
+  } finally { ARC.enabled = arcWas; }
 });
 
 await test('始まり: 監督＝好調・出番を「課題」で、ライバル＝競争の面談。「あとで」・他の応じ方・他の話題では始まらない・1本まで', () => on(() => {

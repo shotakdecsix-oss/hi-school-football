@@ -18,13 +18,14 @@ const withArc = (opts, fn) => { const prev = { ...ARC }; Object.assign(ARC, { en
 const advance = (s, n) => { for (let i = 0; i < n; i++) s = advanceDay(readReports(s)).state; return s; };
 
 test('スイッチ off: 続きものは起きず、月の発現は従来の値', () => {
-  assert.equal(ARC.enabled, false);
+  const arcWas = ARC.enabled; ARC.enabled = false; try {
   const s = advance(newGame(41), 70);
   assert.deepEqual(s.club.arcs, { run: [], done: [] });
   assert.ok(!s.inbox.some(e => e.kind === 'arc'));
   const a = structuredClone(s), b = structuredClone(s);
   assert.deepEqual(reviewTraitMonth(a, 30, 61), reviewTraitMonth(b, 30, 61, NEW_TRAIT_MONTHLY_CHANCE, TRAIT_MONTHLY_CHANCE));
   assert.deepEqual(a, b);
+  } finally { ARC.enabled = arcWas; }
 });
 
 // 始まる確率を 1000 にして、話が届くまで進める。

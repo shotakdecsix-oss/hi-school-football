@@ -442,12 +442,16 @@ function applyTargets(m, k, dir, att, own, bx, by, bfx, bfy) {
         tx[i] = hx[i]; ty[i] = hy[i];
         const dx = hx[i] - px[i], dy = hy[i] - py[i], d2 = dx * dx + dy * dy;
         pc[i] = d2 > 144 ? 0.65 : 0.45;
-        if (m.ochg.length && ordIs(m, i, 'back')) pc[i] = 1; // E4-b: order「戻る」は全力
+        if (!att && m.ochg.length && ordIs(m, i, 'back')) pc[i] = 1; // E4-b: order「戻る」は全力（相手が持つときだけ。v63: 味方が持つときに効いていた漏れを直す）
         if (tc.recPc > 0 && d2 > 25 && pc[i] < tc.recPc) pc[i] = tc.recPc;
       }
     }
     if (m.fam[i] < 1) famSlip(m, i, 1 - m.fam[i]); // 戦術浸透（v38）: 身についていない選手は、立ち位置がずれる・プレスの走りが弱い
-    if (pc[i] < 1 && act[i] !== ACT.CHASE && act[i] !== ACT.RECV) pc[i] = Math.min(1, pc[i] * m.wrkK[i] * morale(m, k)); // 運動量: ボールを持たない動きの走りの強さ（負けているときは統率で変わる）
+    if (pc[i] < 1 && act[i] !== ACT.CHASE && act[i] !== ACT.RECV) { // 運動量: ボールを持たない動きの走りの強さ（負けているときは統率で変わる）
+      const mo = morale(m, k), p0 = Math.min(1, pc[i] * mo);
+      pc[i] = Math.min(1, pc[i] * m.wrkK[i] * mo);
+      if (pc[i] > p0) m.wrkX[i] = pc[i] / p0; // v63: WRK が上乗せした速さの倍率（stamina.js tire が体力の減りから除く。毎tick think の最初に 1 へ戻す作業用）
+    }
   }
   followNeighbors(m, k, dir, att, bx, by);
 }
@@ -709,6 +713,7 @@ function leadership(m) {
 }
 
 export function think(m) {
+  m.wrkX.fill(1);
   leadership(m);
   const N = m.N, live = N[I.PHASE] === PHASE.LIVE, own = live ? N[I.OWN] : -1;
   const P = own >= 0 ? m.team[own] : N[I.POSS];

@@ -3,6 +3,7 @@
 // 集計で段階を「連携 × 能力の水準（lineupLevel）」で当てて、T の発動（tier>0 の認定。組なしで数える）の回数/試合を出す。
 // 種は調整 1〜99999、確認 100000 以上（CLAUDE.md）。
 // 追加（2026-12-11）: 環境変数 DIFFS=-5.5,-2.5（生の能力差の並び）・MIRROR=1（相手も同じ能力＝ゲーム内の同格どうし）。
+// E3: LINKS=0.42,0.47,0.57 で熟成1〜3の連携を差し替える（戦術理解は熟成のまま。ゲーム内の実測の連携で測るため）。
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import { readFileSync } from 'node:fs';
 import { createMatch, stepMatch } from '../engine/match.js';
@@ -13,6 +14,7 @@ import { RULES } from '../data/rules.js';
 
 // tools/xtrun.js と同じ育成段階・入力（xtrun は読み込むと実行されるので写す）
 const STAGES = [['入学直後', 0.5, 0], ['中間', 0.75, 0.35], ['熟成1', 0.9, 0.68], ['熟成2', 0.94, 0.78], ['熟成3', 0.98, 0.9]];
+if (process.env.LINKS) process.env.LINKS.split(',').map(Number).forEach((v, n) => { STAGES[2 + n] = [STAGES[2 + n][0], STAGES[2 + n][1], v]; });
 function stageInput(seed, [, fam, link], diff) {
   const inp = sampleInput(seed, { home: '4-4-2', away: '4-4-2', abilHome: 10 + diff, abilAway: MIRROR ? 10 + diff : 10, rules: { ...RULES.league } });
   const t = inp.teams[0], all = [...t.players, ...(t.bench || [])];

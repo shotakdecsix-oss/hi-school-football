@@ -31,6 +31,10 @@ export function retireSeniors(state) {
   const players=ownPlayers(state).filter(p=>p.grade===3&&isActivePlayer(p));
   if(!players.length)return false;
   const year=calendar(state.clock.day).season;
+  // B100 段3（SCHEMA 31）: 引退時の背番号と主将を年度ごとに残す（歴代・実績で、後輩へ渡したあとも先輩の最後の年が残るように）
+  const rec=(state.archive.retired??={})[year]??={nos:{},captain:null};
+  for(const p of players)rec.nos[p.play.no]=p.id;
+  if(players.some(p=>p.id===state.club.captain))rec.captain=state.club.captain;
   for(const p of players){
     endConversion(state,p);
     p.life.now.role='retired-player';

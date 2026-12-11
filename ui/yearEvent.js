@@ -6,6 +6,7 @@ import {YEAR_EVENT_TITLE,intakeResult,nextYearOutlook,captainOutlook,careerOutlo
 import {conversionPositionLabel} from './conversion.js';
 import {dateLabel} from '../sim/clock.js';
 import {LineIcon} from './lineIcon.js';
+import {aceNumbers,ownPlayers,isActivePlayer} from '../sim/players.js';
 
 const P=pos=>conversionPositionLabel(pos);
 function Result({state,onPage}) {
@@ -20,9 +21,11 @@ function Result({state,onPage}) {
     ${out.leads.length?html`<p>コンバート指導の候補：</p><ul>${out.leads.map(l=>html`<li><${PlayerLabel} player=${name(l.id)} grade=${true}/> ${P(l.from)}→${P(l.to)}（適性 ${l.aptitude}）</li>`)}</ul>`:null}
     <button onClick=${()=>onPage('選手')}>選手の画面で、コンバート指導を考える</button></div>`;
 }
+// B100 段3: 決めることが残っていれば、この日は「引き継ぎ」の画面が代わりに出る（app.js）。ここは決めたあとのまとめ
 function Captain({state}) {
-  const c=captainOutlook(state);
-  return html`<div><p>${c.vacant?'主将は3年生の卒業で空席になります。':'現主将は来年度も残ります。'}2年生${c.candidates}人を含む在校生から、新年度の前に任命できます（選手の詳細）。</p>
+  const c=captainOutlook(state),cap=state.persons[c.current],aces=aceNumbers(state).map(no=>[no,ownPlayers(state).find(p=>p.play.no===no&&isActivePlayer(p))]);
+  return html`<div><p>${cap&&!c.vacant?html`主将：<${PlayerLabel} player=${cap} grade=${true}/>`:'主将は卒業で空席になります。在校生から任命できます（選手の詳細）。'}</p>
+    <p>特別な番号：${aces.map(([no,p])=>`${no}${p?`（${p.name[0]}）`:'（空き）'}`).join('・')}</p>
     <p>卒業で空く背番号：${c.numbers.length?c.numbers.join('・'):'なし'}。新入生には年度更新で空き番号が割り当てられます。</p></div>`;
 }
 function Career({state}) {

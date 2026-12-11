@@ -1,4 +1,6 @@
 import {weeklyTalkLine} from '../sim/talkView.js';
+import {ArcEndingReport} from './arc.js';
+import {arcEnding} from '../sim/arcView.js';
 import {YearEventReport} from './yearEvent.js';
 import {VendorVisitReport} from './vendorVisit.js';
 import {SponsorReport} from './sponsor.js';
@@ -79,6 +81,7 @@ export function ReportScreen({state,report,busy,onAcknowledge,onAct,onPage,onSuc
   if(report.kind==='yearEvent')return html`<${YearEventReport} state=${state} report=${report} onAcknowledge=${onAcknowledge} onPage=${onPage||(()=>onAcknowledge(report.id))}/>`;
   if(report.kind==='vendor')return html`<${VendorVisitReport} state=${state} report=${report} onAcknowledge=${onAcknowledge} onPage=${onPage||(()=>onAcknowledge(report.id))}/>`;
   if(report.kind==='sponsor')return html`<${SponsorReport} state=${state} report=${report} onAcknowledge=${onAcknowledge} onPage=${onPage||(()=>onAcknowledge(report.id))}/>`;
+  if(report.kind==='arc'){const ending=arcEnding(state,report);return html`<section class="period-report coach-report soft-ui" aria-label="ニュースの本文"><header><h2><${LineIcon} name="story"/> 続きもの 結末</h2><small>${dateLabel(ending?.day??report.day)}</small></header><div class="report-body">${ending?html`<${ArcEndingReport} ending=${ending}/>`:html`<p>記録が残っていません。</p>`}</div><footer><button onClick=${()=>onAcknowledge(report.id)}>ニュースへ戻る</button></footer></section>`;} // B79-A4
   if(report.kind==='retirement')return html`<${RetirementCeremony} key=${report.id} state=${state} report=${report} busy=${busy} readOnly=${readOnly} onAcknowledge=${onAcknowledge}/>`;
   const targets=onSuccess?successTargets(state,report):[];
   const weekly=report.kind==='growth',monthly=report.kind==='monthly',generation=report.kind==='generation';

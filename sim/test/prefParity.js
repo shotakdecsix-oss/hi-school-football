@@ -49,12 +49,14 @@ function finishYear(s){
 // B100 段2（2026-12-11 SHO 承認の SCHEMA 29）: 新規開始・年度替わりとも値を更新。差は、新規開始で先発へ 1〜11 を振る背番号（とそれに続く年度の値）・club.aceNos・セーブ版の数字（28→29）。
 // 3つの種とも、開始時の振り直しを外し・aceNos を消し・版を28に戻すと旧値と一致を確認。
 // B79-A2（2026-12-11 SHO 承認の版上げ。SCHEMA 30）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion・ratingModel 29→30）と club.arcs（空）だけ。3つの種とも、版を29に戻し club.arcs を消すと旧値と一致を確認（続きものはスイッチ off）。
+// B100 段3（2026-12-11 SHO 承認の SCHEMA 31）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（30→31）と archive.retired（新規は空、年度替わり後は引退時の背番号）だけ。
+// 3つの種とも、版を30に戻し archive.retired を消すと旧値と一致を確認。
 // N6 6回目-a（2026-12-10 SHO 承認）: 石川・福井・滋賀の top の更新に伴い、年度替わり後の値を更新。
-// 3つの種とも新規開始は main（6b511a2）と一致。旧 top に戻すと年度替わり後の値も一致。
+// 3つの種とも新規開始は main（00896b2）と一致。旧 top に戻すと年度替わり後の値も一致。
 const EXPECTED={
-  7:['e4a9001f70703bf2f3d20174650e9bbd41679251eeb85a6fa661881da95f5c08','3000bfb83e0ebd91fb80b4e22e69f893ac305e2ff2529524f94e27df06ada101'],
-  11:['ced8b64955394caa95fd42497c33215a9ea8a7da43ec50323c82c10b08c96e1c','604895263e156f9b8478c7b23fbc655253d3a817a49c1b7fd8fa19eec018a406'],
-  100001:['5f96c218e597d04e2ef7ca75ef8f749464ed28e9b3b730d3ad063eb15fb365bc','c1222936b50512449bba762b1f6a0cc56e10708fdac3f76c3ed7175f894c1be4']
+  7:['f7573d5a8778c8c8f5811a477a1d7b22cbad5e6733d86c3f846d0a07d715d7fb','a7c9d29a93d117ea274c072b13de737fa859c8447bdeb5919c710a64c0a79108'],
+  11:['f032976289b287a5f3dc80588352da36924a96121b9e0623eb5e29a922f558e9','57d32891b97bb0e0802972e794d9def8c543aa9c7023f1ccb71d0a674ce83811'],
+  100001:['f8a814ec7c517b8f59e41ae34c2b9a3b9b8b15269796f67f17747f7ee51ac0b8','d52a61e71ca7f0c87b80be0fdf9d2cdb4a8a15234c84e45d25ce231b5889f59e']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){
@@ -79,7 +81,7 @@ for(const pref of ['wakayama','nara','nowhere'])assert.equal(validStart({...star
 await assert.rejects(loadPref('wakayama'));
 assert.equal(await prepareStart(start),prefData('kanagawa'));
 // 保存→読み込み→県の読み込み→1日進む。自校の area:'kanagawa' は県として読む（書き換えない）
-assert.equal(SCHEMA_VERSION,30);
+assert.equal(SCHEMA_VERSION,31);
 {
   const s0=newSeasonState(7,start),text=serialize(s0),s=deserialize(text);
   assert.equal(serialize(s),text);

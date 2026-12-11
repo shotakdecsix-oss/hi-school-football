@@ -31,7 +31,7 @@ function runSeed(seed, policy) {
   const players = ownPlayers(s), selection = baseSetup(s).selection, ids = players.map(p => p.id);
   const bench = selection.slice(11).filter(id => primaryPosition(s.persons[id]) !== 'GK').slice(0, 5);
   const yearly = [0, 0, 0], who = [new Set(), new Set(), new Set()], byTrait = {};
-  let monthStart = 0, arcs = 0, arcOk = 0, arcTraits = 0;
+  let monthStart = 0, arcs = 0, arcOk = 0, arcTraits = 0, arcJudged = 0;
   const gain = (year, id, trait) => { yearly[year]++; who[year].add(id); byTrait[trait] = (byTrait[trait] || 0) + 1; };
   for (let day = 0; day < dayFromDate(2029, 4, 1); day++) {
     const c = calendar(day), next = calendar(day + 1), year = Math.min(2, c.season - 2026);
@@ -49,7 +49,7 @@ function runSeed(seed, policy) {
         if (run.ep === 1) arcs++;
         const r = respondToArc(s, n.id, pickChoice(policy, run, s));
         s = r.state;
-        if (r.result.ok !== undefined) { arcOk += r.result.ok ? 1 : 0; if (r.result.trait) { arcTraits++; gain(year, n.params.a, r.result.trait); } }
+        if (r.result.ok !== undefined) { arcJudged++; arcOk += r.result.ok ? 1 : 0; if (r.result.trait) { arcTraits++; gain(year, n.params.a, r.result.trait); } }
       }
       else arcs += openArcNotices(s).filter(n => n.params.ep === 1 && n.day === s.clock.day).length;
     }
@@ -59,16 +59,16 @@ function runSeed(seed, policy) {
       monthStart = day + 1;
     }
   }
-  return { yearly, who: who.map(w => w.size), players: ids.length, byTrait, arcs, arcOk, arcTraits };
+  return { yearly, who: who.map(w => w.size), players: ids.length, byTrait, arcs, arcOk, arcTraits, arcJudged, arcLive: s.club?.arcs?.run?.length ?? 0 };
 }
 
 const rows = {};
 for (const policy of ['off', 'bold', 'careful', 'best', 'ignore']) {
-  const sum = { acq: 0, who: 0, players: 0, arcs: 0, arcOk: 0, arcTraits: 0, byTrait: {} };
+  const sum = { acq: 0, who: 0, players: 0, arcs: 0, arcOk: 0, arcTraits: 0, arcJudged: 0, arcLive: 0, byTrait: {} };
   for (let seed = first; seed < first + seeds; seed++) {
     const r = runSeed(seed, policy);
     sum.acq += r.yearly.reduce((a, b) => a + b, 0); sum.who += r.who.reduce((a, b) => a + b, 0); sum.players += r.players * 3;
-    sum.arcs += r.arcs; sum.arcOk += r.arcOk; sum.arcTraits += r.arcTraits;
+    sum.arcs += r.arcs; sum.arcOk += r.arcOk; sum.arcTraits += r.arcTraits; sum.arcJudged += r.arcJudged; sum.arcLive += r.arcLive;
     for (const [k, v] of Object.entries(r.byTrait)) sum.byTrait[k] = (sum.byTrait[k] || 0) + v;
   }
   rows[policy] = sum;
@@ -81,5 +81,7 @@ for (const [policy, r] of Object.entries(rows)) {
   console.log(JSON.stringify({ policy, seeds: `${first}-${first + seeds - 1}`, startChance: ARC.startChance,
     perYear: +(r.acq / seeds / 3).toFixed(2), playersPct: +(r.who / r.players * 100).toFixed(1),
     vsOff: { acq: pct(r.acq, base.acq), who: pct(r.who, base.who) }, arcsStarted: r.arcs, arcOk: r.arcOk, arcTraits: r.arcTraits,
+    // 中断 = 始まった − 3話目の判定まで行った − 測定の終わりで続いている（応じる方針のときだけ意味がある）
+    arcJudged: r.arcJudged, arcCut: r.arcs - r.arcJudged - r.arcLive, cutPct: r.arcs ? +((r.arcs - r.arcJudged - r.arcLive) / r.arcs * 100).toFixed(1) : 0,
     maxTraitRatio: +maxRatio.toFixed(2) }));
 }

@@ -12,6 +12,7 @@ import {yearHonors} from '../honors.js';
 import {MOOD_CAPTAIN_ON,MOOD_ACE_ON} from '../playerMood.js';
 import {captainOutlook} from '../yearEvents.js';
 import {interruptMode} from '../interrupts.js';
+import {splitState,joinState} from '../cold.js';
 
 assert.equal(SCHEMA_VERSION,31);
 const mor=(s,id)=>s.persons[id].play.cond.morale;
@@ -95,5 +96,11 @@ function setup(seed=7){
   const m=migrateState(old,31);assert.deepEqual(m.archive.retired,{});assert.equal(m.meta.schemaVersion,31);
   assert.deepEqual(checkState(m),[]);
   const bad=structuredClone(s);bad.archive.retired={2026:{nos:{10:'nobody'},captain:null}};assert.ok(checkState(bad).some(e=>/引退時の背番号/.test(e)));
+}
+// 9. 記録は熱い側（年度の途中に書くので、冷たい側＝年度更新まで書き直さない側に置かない）。分割→結合で戻る
+{
+  const {s}=setup();retireSeniors(s);
+  const parts=splitState(s);assert.equal(parts.archive.retired,undefined);assert.deepEqual(parts.world.archiveHot.retired,s.archive.retired);
+  assert.deepEqual(joinState(parts).archive.retired,s.archive.retired);
 }
 console.log('B100 段3 継承: ok');

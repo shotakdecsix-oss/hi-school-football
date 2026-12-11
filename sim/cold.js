@@ -29,13 +29,14 @@ export function splitState(state, share = false) {
   const season = seasonOf(state), { meta, archive, matches, ...rest } = state;
   const hotMatches = {}, pastMatches = {};
   for (const id of Object.keys(matches)) (isPastMatch(state, matches[id], season) ? pastMatches : hotMatches)[id] = matches[id];
-  const { growth, discipline, records, ...coldRest } = archive;
+  // B100 段3: 引退時の背番号の記録 retired は年度の途中（引退の日）に書くので熱い側
+  const { growth, discipline, records, retired, ...coldRest } = archive;
   const setup = Object.fromEntries(Object.entries(records).filter(([key]) => isHotRecord(key)));
   const coldRecords = Object.fromEntries(Object.entries(records).filter(([key]) => !isHotRecord(key)));
   const copy = v => share ? v : structuredClone(v);
   return {
     meta: structuredClone(meta),
-    world: { ...structuredClone(rest), matches: structuredClone(hotMatches), archiveHot: structuredClone({ growth, discipline, setup }) },
+    world: { ...structuredClone(rest), matches: structuredClone(hotMatches), archiveHot: structuredClone({ growth, discipline, setup, retired }) },
     archive: { ...copy(coldRest), records: copy(coldRecords), pastMatches: copy(pastMatches) }
   };
 }
@@ -43,6 +44,6 @@ export function splitState(state, share = false) {
 export function joinState({ meta, world, archive }) {
   const { archiveHot, matches, ...rest } = world, { pastMatches, records, ...coldRest } = archive;
   return { ...rest, meta, matches: { ...pastMatches, ...matches },
-    archive: { ...coldRest, ...(archiveHot.growth !== undefined ? { growth: archiveHot.growth } : {}), ...(archiveHot.discipline !== undefined ? { discipline: archiveHot.discipline } : {}),
+    archive: { ...coldRest, ...(archiveHot.growth !== undefined ? { growth: archiveHot.growth } : {}), ...(archiveHot.discipline !== undefined ? { discipline: archiveHot.discipline } : {}), ...(archiveHot.retired !== undefined ? { retired: archiveHot.retired } : {}),
       records: { ...records, ...archiveHot.setup } } };
 }

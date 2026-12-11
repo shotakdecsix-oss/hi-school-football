@@ -113,6 +113,7 @@ engine/（試合エンジン・純粋JS）/ sim/（週進行など）/ data/ / u
 | B106 ロングフィード（v62） | match.js `applyPlayerInput` の `up()` を `m.ab` だけに足す形に戻す（`m.ab0` に足さない＝消耗・気質の作り直しで LNG の上乗せが消える v61 の動き）。`K_TR_LF`=0 なら特性の上乗せ自体が無い |
 | 自由なフォーメーション 段1（入力 shape） | 結果不変（定数なし）。入力 `teams[k].shape` を省略すると従来どおり `formation`。位置→クラス・名前・近い陣形・表は `data/shape.js`（表は genzones `--eq --v21 --rows 10`→6行の手順。元の4陣形の手書きの表と一致）。測定 `tools/shapecmp.js`・`SHAPE=`（`calib`・`freeze`。配置は `tools/shapeset.js`） |
 | 配置の役割（B2′） | 結果不変（定数なし）。shape のチームに `roles`・`zones10` の roles・試合中の `roles`/`abs` を入れなければ従来と同じ。役割はクラスだけを変える（`data/roles.js` の `shapeSlots`・`resolveShapeRoles`・`shapeFormWithRoles`。持ち場・表は位置のまま）。測定 `tools/role.js N shapepairs`・`ROLES=`（`shapecmp`〔A 側〕・`calib`・`freeze`） |
+| v63 WRK の体力 | `K_WRK_ST`=0（geom.js。WRK が上乗せした速さも体力の減りに数える v62 の動き＝WRK を上げるほど負ける）。上乗せの倍率は brain.js が毎tick `m.wrkX` に置く作業用。測定 `tools/wrkdiag.js`。同じ版で order「戻る」の味方が持つときの漏れを直した（brain.js HOME の `!att &&`） |
 | B51 試合後の決定機 | `CHANCE_XG`（sim/matchReview.js）。0.20 で旧来（得点だけ）に戻る。エンジンを変えて xG の分布が動いたら `tools/chances.js` で測り直す |
 
 その他の定数: 型は `data/styles.js`、組み立て `build` は `tactic.js` の `atkParams`（`bsK`・`lureK`）と brain.js の `BS_*`、試合規定は `data/rules.js`、陣形は `data/formations.js`。型を変えたら `npm run style` で外れた項目を見る。

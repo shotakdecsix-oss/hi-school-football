@@ -36,6 +36,9 @@ export const K_TR_PM = 0.009, K_TR_FN = 2, TR_FN0 = 11, TR_FN1 = 20, K_TR_PR = 0
 // サイドチェンジ＝横に SW0 m 以上動かすパス（SW0+SWW m で満点）の散らばり ×(1−K_TR_SWA)（見込み evalPass と実行 passKick が同じ）と、加点 K_TR_SW×成功見込み×受ける所の空き
 export const K_TR_LU = 0.3, K_TR_LP = 0.1, LU_F = 20, K_TR_TM = 0.25, K_TR_TP = 0.1, K_TR_OV = 2, TR_OV_F = 0, TR_OV_D = 44, K_TR_SW = 0.01, K_TR_SWA = 0.25, SW0 = 20, SWW = 12;
 export const finNear = (fx, fy) => { const d = Math.sqrt((HL - fx) * (HL - fx) + fy * fy); return d <= TR_FN0 ? 1 : d >= TR_FN1 ? 0 : (TR_FN1 - d) / (TR_FN1 - TR_FN0); }; // 攻める向きの座標 (fx, fy) のゴールへの近さ 0〜1
+// WRK の体力（v63）: 運動量（wrkK）が上乗せした分の速さは、体力の減りの強度に数えない（WRK が速さを上げた動きだけ。全力の追う・受ける動きや、ほかの理由の速さは従来どおり数える）。
+//   強度 x を 1 + K_WRK_ST×(wrkX−1) で割る（wrkX＝その tick に WRK が掛かって速くなった倍率。上乗せが無ければ 1）。0 で v62 と同じ（WRK を上げるほど疲れて負ける逆向き。docs/design/ability-use.md §3-2）
+export const K_WRK_ST = 0.5;
 export const K_RD = 0.1, K_MKL = 0.06, K_OFL = 0.08, K_WRK = 0.05, K_SEP = 0.08, K_CT = 0.4, K_CS = 0.03; // 動き出し（OFF）1点あたりの、パスを受けるときの圧力の減り・集中力（CON）1点あたりのファーストタッチの加点とパスの誤差の減り（疲れているほど効く） // 読み（POS・MRK）1点あたりのボールに届く範囲の増え・マークの見失いの減り・相手の動き出し（OFF）1点あたりの見失いの増え・運動量（WRK）1点あたりの寄せる走りの強さ
 // 空中の競り合い（v19）。ボールが Z_AIR m より高いところで、通り道の R_AIR m 以内に相手と味方が来ると、点数の高い選手が先に触る。
 // 点数 = JMP・HED・STR（実効値）の重み付き + ボールへの近さ + 乱数（σ=SG_AIR）。GKは手が使えるので K_GB だけ有利で、点数は JMP・GKH から。

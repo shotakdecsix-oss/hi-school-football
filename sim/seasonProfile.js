@@ -223,13 +223,17 @@ export const TOKUSHIMA_REAL=n6Profile('tokushima','徳島',24,lg(1,1),open5,open
 export const KAGAWA_REAL=n6Profile('kagawa','香川',34,lg(1,1,1),open6,open6ch,rookie16,'https://koko-soccer.com/news/5-koukousoccer/55995-takamatusho');
 export const EHIME_REAL=n6Profile('ehime','愛媛',51,lg(1,1,2),open6,open6ch,rookie32,'https://efa.jp/meeting/46420.html');
 export const KOCHI_REAL=n6Profile('kochi','高知',27,lg(1,1),open5,open5ch,rookie16,'https://www.kochi-fa.com/media-download/6603/52a52c5d82598412/');
+// B92 N6 9回目（佐賀・長崎・熊本）。県大会は段なしの仮設定。新人戦は各県の校数-4以下に収める。
+export const SAGA_REAL=n6Profile('saga','佐賀',33,lg(1,1,1),open6,open6ch,rookie16,'https://saga-fa-2.com/championship2026/result');
+export const NAGASAKI_REAL=n6Profile('nagasaki','長崎',47,lg(1,1,2),open6,open6ch,rookie32,'https://www.nfa.or.jp/kou_2/R8/sensyu26.pdf');
+export const KUMAMOTO_REAL=n6Profile('kumamoto','熊本',55,lg(1,1,2),open6,open6ch,rookie32,'https://www.juniorsoccer-news.com/post-1959309');
 export const PROFILES = [TEST_PROFILE, KANAGAWA_REAL, FUKUOKA_REAL, TOKYO_REAL, TOTTORI_REAL,
   SAITAMA_REAL, CHIBA_REAL, OSAKA_REAL, SHIZUOKA_REAL, MIYAGI_REAL,
   AICHI_REAL, HYOGO_REAL, KYOTO_REAL, IBARAKI_REAL,
   FUKUSHIMA_REAL, TOCHIGI_REAL, GUNMA_REAL, NIIGATA_REAL, HIROSHIMA_REAL,
   YAMANASHI_REAL, NAGANO_REAL, GIFU_REAL, MIE_REAL, OKAYAMA_REAL, AOMORI_REAL, IWATE_REAL,
   AKITA_REAL, YAMAGATA_REAL, TOYAMA_REAL, ISHIKAWA_REAL, FUKUI_REAL, SHIGA_REAL, SHIMANE_REAL, YAMAGUCHI_REAL, TOKUSHIMA_REAL,
-  KAGAWA_REAL, EHIME_REAL, KOCHI_REAL];
+  KAGAWA_REAL, EHIME_REAL, KOCHI_REAL, SAGA_REAL, NAGASAKI_REAL, KUMAMOTO_REAL];
 export const isKnownProfile = id => PROFILES.some(p => p.id === id);
 // 県の新規開始の構成（県データの profile の構成ID）
 export function profileForPref(code) {

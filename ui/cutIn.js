@@ -42,7 +42,7 @@ export function extremeCut(state, view, persons) {
 }
 
 // 自校の退場・負傷交代（B96）。events の from 番目以降の新しい記録から作る。武器・連携とは別の関数（既存の動きは変えない）
-// red=退場（カードの印）・injury=負傷（倒れた印）・sub=負傷交代で入る選手（交代の印）
+// red=退場（カードの印）・injury=負傷（倒れた印）
 const {CARD, INJURY, SUB} = EV;
 export function incidentCuts(input, events, from, persons) {
   const out = [];
@@ -55,10 +55,31 @@ export function incidentCuts(input, events, from, persons) {
     } else if (type === INJURY && e[5] > 0) {
       const player = ownPlayer(input, events, e[3], t);
       if (player) out.push({...cut('injury', '負傷', player, persons), t, mark: 'injury'});
-    } else if (type === SUB && e[5] === 1 && e[6] === 1) { // 7番目の 1 = 負傷交代（engine/match.js）
-      const player = input.teams[0].bench[e[4]];
-      if (player) out.push({...cut('sub', '交代', player, persons), t, mark: 'sub'});
-    }
+    } // 交代は subCuts（B120）
   }
+  return out;
+}
+
+// 選手交代（B120）。自校・相手の交代と負傷交代。events の from 番目以降の成功した交代を、同じ時刻・同じチームで1枚にまとめる（最大3組）。
+// 見た目だけ（入力と記録を読むだけ）。OUT はその交代の直前の並び、IN は控え。own=自校（チーム0）
+export const SUB_MS = [1600, 1000]; // 帯を出す長さ（自校・相手）
+export const SUB_PAIRS = 3;
+const person = (persons, p) => ({name: p.name, no: p.no, face: faceOf(persons, p)});
+export function subCuts(input, events, from, persons) {
+  const out = [], rows = input.teams.map(t => t.players.slice());
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i];
+    if (i >= from && e[1] === SUB && e[5] === 1) {
+      const k = e[2], off = rows[k][e[3]], on = input.teams[k]?.bench?.[e[4]];
+      if (off && on) {
+        const pair = {out: person(persons, off), in: person(persons, on), injury: e[6] === 1};
+        const last = out[out.length - 1];
+        if (last && last.team === k && last.t === e[0] && last.pairs.length < SUB_PAIRS) last.pairs.push(pair);
+        else out.push({kind: 'sub', team: k, t: e[0], own: k === 0, title: k === 0 ? '選手交代' : '相手の交代', pairs: [pair], ms: SUB_MS[k === 0 ? 0 : 1], mark: k === 0 ? 'sub' : undefined, skip: true});
+      }
+    }
+    applyLineupEvent(rows, e, input);
+  }
+  for (const c of out) { if (c.pairs.some(p => p.injury)) c.title = c.own ? '負傷交代' : '相手の負傷交代'; c.name = c.pairs.map(p => p.in.name).join('・'); }
   return out;
 }

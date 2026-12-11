@@ -55,7 +55,7 @@ const check = () => { // はみ出し（横）と、文字の重なり（兄弟�
 };
 const result = {};
 try {
-  for (const k of ['red', 'injury', 'sub']) for (const [w, h] of [[844, 390], [667, 375]]) {
+  for (const k of ['red', 'injury']) for (const [w, h] of [[844, 390], [667, 375]]) { // 交代は B120 の tools/b120shots.mjs
     const p = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: true, deviceScaleFactor: 2 }), errs = [];
     p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
     await p.goto(`${base}/__cut.html?k=${k}`); await p.waitForFunction(() => window.__ready, null, { timeout: 15000 }).catch(() => errs.push('ready なし')); await p.waitForTimeout(1000);

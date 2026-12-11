@@ -30,7 +30,7 @@ function usedOpportunities(input, events, now) {
 }
 
 // dismissed: { 選手id: 「あとで」にした tick }。戻り値: null、または { slot, bench, outId, inId, percent, position, score }
-export function fatigueSuggestion({ input, frame, events = [], persons = {}, dismissed = {} }) {
+export function fatigueSuggestion({ input, frame, events = [], persons = {}, dismissed = {}, limit: staLimit = FATIGUE_LIMIT }) {
   if (!input || !frame || frame.half === 5 || frame.half < 2 || !frame.sta) return null; // 前半は出さない（SHO 2026-11-26）
   const now = frame.t, team = input.teams[0], inEt = frame.half >= 3;
   const data = substitutionReadout(input, frame, events, 0);
@@ -42,7 +42,7 @@ export function fatigueSuggestion({ input, frame, events = [], persons = {}, dis
   if (pending === 0 && usedOpportunities(input, events, now) >= timesLimit) return null; // 予約済みなら同じ中断に入るので機会は増えない
   const positions = slotPositions(team.formation, team.shape), roles = currentRoles(input, 0, now); // 枠の位置・役割は、疲れた選手でなく「いま入っている枠」のもの（入れ替えは枠が変わらない）
   const tired = data.current
-    .filter(r => r.card !== 2 && !r.out && !r.pending && r.fitness && r.fitness.remaining < FATIGUE_LIMIT
+    .filter(r => r.card !== 2 && !r.out && !r.pending && r.fitness && r.fitness.remaining < staLimit
       && !(dismissed[r.id] !== undefined && now - dismissed[r.id] < FATIGUE_COOLDOWN))
     .sort((a, b) => a.fitness.remaining - b.fitness.remaining || a.slot - b.slot);
   for (const out of tired) {
@@ -55,4 +55,26 @@ export function fatigueSuggestion({ input, frame, events = [], persons = {}, dis
     if (best) return { slot: out.slot, bench: best.b.index, outId: out.id, inId: best.b.id, percent: out.fitness.percent, position, score: best.score };
   }
   return null;
+}
+
+// 「終了まで」「◯分まで」の計算中の自動交代（体力しきい値）。端末設定の選択肢（0=オフ）。既定は観戦中の提案と同じ 50%。
+export const AUTO_SUB_LIMITS = [0, .3, .4, .5, .6];
+export const AUTO_SUB_DEFAULT = FATIGUE_LIMIT;
+// いまの view で、しきい値を切った自校の選手を控えの最上位へ交代予約する（予約は次の中断で入る）。
+// 選び方・人数枠・機会は fatigueSuggestion と同じ（規定を超える予約はしない）。sub(slot, bench) は予約後の view を返す。
+// 戻り値: { view, made: [{ slot, bench, outId, inId }] }。予約は input.changes に残るので、同じ記録から同じ試合を再現できる。
+export async function reserveTiredSubs(view, { persons, limit, sub, max = 6 }) {
+  const made = [];
+  if (!limit || !view || view.finished) return { view, made };
+  for (let i = 0; i < max; i++) {
+    const f = view.frame;
+    if (!f?.sta || !Array.from(f.sta).slice(0, 11).some(v => v < limit)) break;
+    const s = fatigueSuggestion({ input: view.input, frame: f, events: view.events, persons, limit });
+    if (!s) break;
+    let next;
+    try { next = await sub(s.slot, s.bench); } catch { break; }
+    if (!next) break;
+    view = next; made.push({ slot: s.slot, bench: s.bench, outId: s.outId, inId: s.inId });
+  }
+  return { view, made };
 }

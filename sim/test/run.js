@@ -171,6 +171,7 @@ await import('./recruiting.js'); await import('./legacy.js');
 await import('./dashboardTraining.js');
 await import('./coach.js');
 await import('./coachFeedback.js');
+await import('./autoFatigueSub.js');
 await import('./productionPolish.js');
 await import('./playtestFollowup.js');
 await import('./playerMood.js');

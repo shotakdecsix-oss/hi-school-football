@@ -210,12 +210,16 @@ export const IWATE_REAL=n6Profile('iwate','岩手',35,lg(1,1,1),open6,open6ch,ro
 export const AKITA_REAL=n6Profile('akita','秋田',22,lg(1,1),open5,open5ch,rookie16,'https://fa-akita.net/wp/wp-content/uploads/2026/06/359bd0261020d973e507f678c09a9110.pdf');
 export const YAMAGATA_REAL=n6Profile('yamagata','山形',25,lg(1,1),open5,open5ch,rookie16,'https://www.goalnote.net/detail-standings-tournament.php?tid=18989');
 export const TOYAMA_REAL=n6Profile('toyama','富山',36,lg(1,1,1),open6,open6ch,rookie32,'https://toyfa.jp/file_upload/104440/_main/104440_02.pdf');
+// B92 N6 7回目（島根・山口・徳島）。県大会は段なしの仮設定。新人戦は各県の校数-4以下に収める。
+export const SHIMANE_REAL=n6Profile('shimane','島根',28,lg(1,1),open5,open5ch,rookie16,'https://www.nkt-tv.co.jp/tournament/tournament_view.php?id=73');
+export const YAMAGUCHI_REAL=n6Profile('yamaguchi','山口',41,lg(1,1,1),open6,open6ch,rookie32,'https://yamaguchi-fa.com/archives/17786');
+export const TOKUSHIMA_REAL=n6Profile('tokushima','徳島',23,lg(1,1),open5,open5ch,rookie16,'https://tokushima-fa.jp/post-91/');
 export const PROFILES = [TEST_PROFILE, KANAGAWA_REAL, FUKUOKA_REAL, TOKYO_REAL, TOTTORI_REAL,
   SAITAMA_REAL, CHIBA_REAL, OSAKA_REAL, SHIZUOKA_REAL, MIYAGI_REAL,
   AICHI_REAL, HYOGO_REAL, KYOTO_REAL, IBARAKI_REAL,
   FUKUSHIMA_REAL, TOCHIGI_REAL, GUNMA_REAL, NIIGATA_REAL, HIROSHIMA_REAL,
   YAMANASHI_REAL, NAGANO_REAL, GIFU_REAL, MIE_REAL, OKAYAMA_REAL, AOMORI_REAL, IWATE_REAL,
-  AKITA_REAL, YAMAGATA_REAL, TOYAMA_REAL];
+  AKITA_REAL, YAMAGATA_REAL, TOYAMA_REAL, SHIMANE_REAL, YAMAGUCHI_REAL, TOKUSHIMA_REAL];
 export const isKnownProfile = id => PROFILES.some(p => p.id === id);
 // 県の新規開始の構成（県データの profile の構成ID）
 export function profileForPref(code) {

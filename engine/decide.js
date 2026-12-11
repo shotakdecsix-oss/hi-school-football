@@ -7,7 +7,7 @@ import { AB, NAB, GK_ANCHOR } from './abil.js';
 import { ROLE } from '../data/formations.js';
 import { normal4, f4 } from './core/rng.js';
 import { atan2, cos, sin, log, exp, clamp } from './core/math.js';
-import { K_TH_B, xt, xtA, xgAt, groundPass, lobPlan, rollRoom, timeToCover, timeToCoverV, touchMean, otErr, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CS, K_LK_Q, K_LK_S, K_IN_SH, K_IN_PB, K_TR_LS, K_TR_OT, K_TR_HB, K_TR_CI, K_TR_PM, K_TR_FN, K_TR_PR, K_TR_TM, K_TR_TP, K_TR_LP, LU_F, K_TR_SW, K_TR_SWA, SW0, SWW, finNear, R_AIR, Z_AIR, K_LUNGE, SG_AIR, airScore, airScoreGK } from './geom.js';
+import { K_TH_B, K_BC_AI, bodyScore, xt, xtA, xgAt, groundPass, lobPlan, rollRoom, timeToCover, timeToCoverV, touchMean, otErr, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CS, K_LK_Q, K_LK_S, K_IN_SH, K_IN_PB, K_TR_LS, K_TR_OT, K_TR_HB, K_TR_CI, K_TR_PM, K_TR_FN, K_TR_PR, K_TR_TM, K_TR_TP, K_TR_LP, LU_F, K_TR_SW, K_TR_SWA, SW0, SWW, finNear, R_AIR, Z_AIR, K_LUNGE, SG_AIR, airScore, airScoreGK } from './geom.js';
 import { seeAll } from './percept.js';
 import { markTouch, receiveBook } from './touchlog.js';
 import { TRAIT_BIT } from '../data/traits.js';
@@ -313,7 +313,7 @@ export function carryOptions(m, i, press, hold, cb, aw, fresh) { // aw: 認知�
         let s = D2 > 1e-6 ? ((qx - x) * ex + (qy - y) * ey) / D2 : 0;
         s = s < 0 ? 0 : s > 1 ? 1 : s;
         const cx = x + ex * s - qx, cy = y + ey * s - qy, d = Math.sqrt(cx * cx + cy * cy);
-        if (d < 4.5) keep *= 1 - (aw ? aw[q] : 1) * clamp(0.55 * (1 - d / 4.5) + 0.03 * (ab[q * NAB + AB.TCK] - dri), 0, 0.75);
+        if (d < 4.5) keep *= 1 - (aw ? aw[q] : 1) * clamp(0.55 * (1 - d / 4.5) + 0.03 * (ab[q * NAB + AB.TCK] - dri) + (K_BC_AI > 0 ? K_BC_AI * bodyScore(ab[q * NAB + AB.STR], ab[q * NAB + AB.BAL], ab[q * NAB + AB.AGG], ab[A + AB.STR], ab[A + AB.BAL], 0) : 0), 0, 0.75);
       }
       const pd = pressureAt(m, dx, dy, k, aw), dist = Math.sqrt(D2);
       keep *= 1 - 0.08 * (pd > 1 ? 1 : pd);

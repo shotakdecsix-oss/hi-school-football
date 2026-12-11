@@ -51,7 +51,23 @@ export const K_TK_SA = 0; // タックル: 寄せる側の STR（いまは無い
 export const K_TK_SD = 0; // タックル: 持つ側の STR の上乗せ（背負って守る。いまは 0.15）
 export const K_TK_BD = 0; // タックル: 持つ側の BAL の上乗せ（いまは 0.25）
 export const K_TK_AG = 0; // タックル: 寄せる側の AGG の上乗せ（反則の重みは変えない。いまは 0.3）
-export const K_TH_B = 0;  // 持つ間の失い（touchHazard）の BAL の上乗せ（いまは 0.005。実行と AI の見込みが同じ式）
+export const K_TH_B = 0;
+// 段3（能力を効かせる 案B・v64。docs/design/ability-use.md §8）: 体どうしの当たり。K_BC_S・K_BC_B・K_BC_A・K_BC_V がすべて 0 なら当たりの処理を呼ばない（v63 と同じ）
+export const K_BC_S = 0;   // STR の差（当たり勝ち）
+export const K_BC_B = 0;   // BAL の差
+export const K_BC_A = 0;   // 仕掛ける側の AGG（10 を基準）
+export const K_BC_V = 0;   // ボールへ向かう速さ／寄せる速さの差（m/s）
+export const K_BC_SIG = 1.5;  // 当たりの散らばり（点数の標準偏差）
+export const K_BC_R = 0.9;    // 当たりとなる距離（m。いまの重なりの判定 0.7m の少し外）
+export const K_BC_CD = 30;    // 同じ相手との待ち（tick）
+export const K_BC_SPILL = 1.5; // 保持者がこの差以上に負けるとボールがこぼれる
+export const K_BC_SLOW = 0.6;  // よろけている間の最高速度の倍率
+export const K_BC_ST = 25;     // よろけている長さ（tick）
+export const K_BC_FOUL = 0.04; // 大きく負けた仕掛ける側の反則（押した）の確率の係数（差 1 あたり）
+export const K_BC_AI = 0;      // AI の見込み（運ぶ先の進路の相手）に当たりの差を入れる重み。実行と同じ bodyScore を使う
+export const BC_ON = K_BC_S !== 0 || K_BC_B !== 0 || K_BC_A !== 0 || K_BC_V !== 0;
+// 当たりの点数（A が仕掛ける側 / 速く向かう側。B が持つ側）: 正なら A の勝ち。実行（brain.js bodyContacts）と見込み（decide.js 運ぶ先の進路）が同じ式
+export const bodyScore = (strA, balA, aggA, strB, balB, cs) => K_BC_S * (strA - strB) + K_BC_B * (balA - balB) + K_BC_A * (aggA - 10) + K_BC_V * cs;  // 持つ間の失い（touchHazard）の BAL の上乗せ（いまは 0.005。実行と AI の見込みが同じ式）
 export const airScore = (hed, jmp, str, d) => K_AJ * (jmp - 10) + K_AH * (hed - 10) + (K_AS + K_AS2) * (str - 10) + K_AC * (1 - d / R_AIR);
 export const airScoreGK = (jmp, gkh, d, rr) => K_AJ * (jmp - 10) + K_AGH * (gkh - 13) + K_GB + K_AC * (1 - d / rr);
 // ワンタッチ（v25）。止めずにそのまま蹴るときの、蹴りの誤差の倍率: 1 + OT_E×(ボールの速さ/9)×(1 − OT_EQ×(触る力−10)) + OT_EA×(高さ−0.3)×(1 − 0.04×(HED−10))。

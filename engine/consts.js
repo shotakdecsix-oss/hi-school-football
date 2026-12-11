@@ -92,13 +92,14 @@ export const I = {
   ZCHI: G + 199, // 次に処理する領域の表の変更（m.zchg の何番目か。v39）
   INJT: G + 200, // 試合中の怪我（v40）: 前に怪我の判定をした tick
   DOWN: G + 201, // 倒れている選手（v40）: 22人それぞれ、立ち上がる tick（0 = 立っている。倒れている間は動けず・蹴れず・触れない）
+  STUM: G + 247, // 体どうしの当たり（段3）: 22人それぞれ、よろけが終わる tick（0 = よろけていない。G+247〜268）
   WASTE: G + 246, // クロージングの時間稼ぎで延びた待ち（tick。v50。アディショナルタイムに足す）
   SHOTD: G + 245, // 直近のシュートを撃った場所からゴールまでの距離（m。v49。GKの「止めきれない」に使う）
   HURT: G + 223, // 試合中の怪我（v40）: 22人それぞれ 0=なし・1=打撲（試合を続ける）・2=捻挫・3=肉離れ（離脱。処理済みは +4）。交代で入った選手は 0 に戻る
 };
 export const ST_N = 25;
 export const ST = { PASS: 0, PASSOK: 1, SOT: 2, SAVE: 3, TKL: 4, TKLW: 5, ICPT: 6, MISC: 7, DRIB: 8, LOB: 9, CLR: 10, HEAVY: 11, THROW: 12, GKICK: 13, CORNER: 14, AIRD: 15, AIRW: 16, OT: 17, CRS: 18, OFFS: 19, FK: 20, FOUL: 21, PEN: 22, YEL: 23, RED: 24 }; // AIRD=空中の競り合いに加わった回数、AIRW=先に触った回数、OT=止めずに蹴った回数（ワンタッチ。v25）
-export const N_LEN = I.WASTE + 1;
+export const N_LEN = I.STUM + NP;
 // 認知: 味方を最後に視野ではっきり見た tick（観測者 i × 味方 j。N[N_LS + i*NP + j]。同じチームの組だけ使う）。入力 percept が 0 でないときだけ、N の後ろに確保する
 export const N_LS = N_LEN;
 export const N_LEN_P = N_LS + NP * NP;

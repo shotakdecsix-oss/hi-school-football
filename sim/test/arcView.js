@@ -86,9 +86,10 @@ test('結末は応じたものだけ（1・2話目や期限切れは出ない）
 }));
 
 test('スイッチ off: 続きものは画面に出ない', () => {
-  assert.equal(ARC.enabled, false);
+  const arcWas = ARC.enabled; ARC.enabled = false; try {
   const s = newGame(41);
   assert.deepEqual(arcProgress(s), []); assert.deepEqual(openArcScenes(s), []);
+  } finally { ARC.enabled = arcWas; }
 });
 
 console.log(`arcView: ${passed}件 OK`);

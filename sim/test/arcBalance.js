@@ -73,7 +73,7 @@ for (const policy of ['off', 'bold', 'careful', 'best', 'ignore']) {
   }
   rows[policy] = sum;
 }
-ARC.enabled = false;
+ARC.enabled = true; // 既定（A6 で on）に戻す
 const base = rows.off;
 const pct = (x, y) => +((x / y - 1) * 100).toFixed(1);
 for (const [policy, r] of Object.entries(rows)) {

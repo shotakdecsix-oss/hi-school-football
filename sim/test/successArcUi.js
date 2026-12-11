@@ -46,9 +46,10 @@ test('文面: 監督と・ライバルとの全話・全道・全応じ方に選
 });
 
 test('スイッチ off: 届く話なし・途切れの知らせなし（画面は従来と同じ）', () => {
-  assert.equal(ARC.enabled, false);
+  const arcWas = ARC.enabled; ARC.enabled = false; try {
   assert.equal(sxArcView(B, arcOffer(B)), null);
   assert.equal(sxArcCut(B, week(B)), null);
+  } finally { ARC.enabled = arcWas; }
 });
 
 test('届いた話: 題・話数・相手・導入（監督は standard）・応じ方（あとで は別）・250字以内', () => on(() => {

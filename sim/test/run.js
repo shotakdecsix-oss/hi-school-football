@@ -248,6 +248,7 @@ await import('./session.js');
 await import('./prefParity.js');
 await import('./prefFukuoka.js');
 await import('./prefTop.js');
+await import('./prefPower.js');
 await import('./prefTokyoTottori.js');
 await import('./prefNational.js');
 await import('./prefRegional.js');

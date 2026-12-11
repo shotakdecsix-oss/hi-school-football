@@ -51,12 +51,14 @@ function finishYear(s){
 // B79-A2（2026-12-11 SHO 承認の版上げ。SCHEMA 30）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion・ratingModel 29→30）と club.arcs（空）だけ。3つの種とも、版を29に戻し club.arcs を消すと旧値と一致を確認（続きものはスイッチ off）。
 // B100 段3（2026-12-11 SHO 承認の SCHEMA 31）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（30→31）と archive.retired（新規は空、年度替わり後は引退時の背番号）だけ。
 // 3つの種とも、版を30に戻し archive.retired を消すと旧値と一致を確認。
+// N6 7回目（2026-12-11）: 島根・山口・徳島の top を県データの上位10校にしたため、年度替わり後の値を更新（新規開始は不変）。
+// 3つの種とも、3県の top を旧値に戻すと旧値と一致を確認。
 // N6 6回目-a（2026-12-10 SHO 承認）: 石川・福井・滋賀の top の更新に伴い、年度替わり後の値を更新。
-// 3つの種とも新規開始は main（00896b2）と一致。旧 top に戻すと年度替わり後の値も一致。
+// 3つの種とも新規開始は main（bd846e7）と一致。旧 top に戻すと年度替わり後の値も一致。
 const EXPECTED={
-  7:['f7573d5a8778c8c8f5811a477a1d7b22cbad5e6733d86c3f846d0a07d715d7fb','a7c9d29a93d117ea274c072b13de737fa859c8447bdeb5919c710a64c0a79108'],
-  11:['f032976289b287a5f3dc80588352da36924a96121b9e0623eb5e29a922f558e9','57d32891b97bb0e0802972e794d9def8c543aa9c7023f1ccb71d0a674ce83811'],
-  100001:['f8a814ec7c517b8f59e41ae34c2b9a3b9b8b15269796f67f17747f7ee51ac0b8','d52a61e71ca7f0c87b80be0fdf9d2cdb4a8a15234c84e45d25ce231b5889f59e']
+  7:['f7573d5a8778c8c8f5811a477a1d7b22cbad5e6733d86c3f846d0a07d715d7fb','547db7f54bafc2d345948cb4659bbe5181b79ce3c23f26dfbf2992ba62157af3'],
+  11:['f032976289b287a5f3dc80588352da36924a96121b9e0623eb5e29a922f558e9','541f196e6bc53226a870643ada5f636630de6d2492ba556ebafd7ebcf632bbaf'],
+  100001:['f8a814ec7c517b8f59e41ae34c2b9a3b9b8b15269796f67f17747f7ee51ac0b8','0d6b65c3c5d67f04681c8e1def00f735b27a4b63a8864b8fdf1910128d226466']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){
@@ -74,7 +76,7 @@ assert.equal(PREFS.length,47);assert.equal(new Set(PREFS.map(p=>p.code)).size,47
 assert.ok(PREFS.every(p=>REGIONS.includes(p.region)&&p.teams===null));
 assert.equal(PREFS.reduce((n,p)=>n+p.quota.championship,0),QUOTA_SOURCES.championship.total);
 assert.equal(PREFS.reduce((n,p)=>n+p.quota.interhigh,0),QUOTA_SOURCES.interhigh.total);
-assert.deepEqual(PREFS.filter(p=>p.detail).map(p=>p.code),['aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','yamanashi','niigata','toyama','ishikawa','fukui','nagano','shizuoka','aichi','mie','gifu','shiga','kyoto','osaka','hyogo','tottori','okayama','hiroshima','fukuoka']);
+assert.deepEqual(PREFS.filter(p=>p.detail).map(p=>p.code),['aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','yamanashi','niigata','toyama','ishikawa','fukui','nagano','shizuoka','aichi','mie','gifu','shiga','kyoto','osaka','hyogo','tottori','shimane','okayama','hiroshima','yamaguchi','tokushima','fukuoka']);
 // 開始条件: 詳細のある県だけ通す。詳細の無い県は読み込めない
 assert.equal(validStart(start),true);
 for(const pref of ['wakayama','nara','nowhere'])assert.equal(validStart({...start,pref}),false);

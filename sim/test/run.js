@@ -223,6 +223,7 @@ await import('./successNtMatch.js');
 await import('./successNtCup.js');
 await import('./successNtExp.js');
 await import('./ntNames.js');
+await import('./b23NationalMatch.js');
 await import('./successNational.js');
 await import('./successDebugNt.js');
 await import('./successChoice.js');

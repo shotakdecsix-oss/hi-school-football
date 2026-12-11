@@ -1,0 +1,29 @@
+import { NP, rand } from './rng.js';
+
+const STYLE_IDS = ['std', 'hold', 'direct'];
+
+// 国のIDから対戦相手の戦い方を決める。
+export const nationStyle = (seed, code) => STYLE_IDS[rand(seed, NP.ntGame, `style:${code}`, 0, 0, STYLE_IDS.length - 1)];
+
+// 名簿から先発・控えとエンジン入力を作る。選手の形や指示、天候はモード側から渡す。
+export function prepareNationalMatch(
+  { seed, matchSeed, day, own, opponent, opponentId, ownStyle, forceStart, forceBench, rules, weather },
+  { selectLineup, inputTeam, matchInput, resolveInstructions },
+) {
+  const available = forceBench ? own.filter((p) => p.id !== forceBench) : own;
+  const lineup = selectLineup(available, ownStyle, forceStart ? { day, forceStart } : { day });
+  if (forceBench) lineup.bench[lineup.bench.length - 1] = own.find((p) => p.id === forceBench);
+  const style = nationStyle(seed, opponentId);
+  const opponentLineup = selectLineup(opponent, style);
+  const instructions = resolveInstructions?.(opponentLineup.starters);
+  return {
+    styles: [ownStyle, style],
+    lineups: [lineup, opponentLineup],
+    rosters: structuredClone([own, opponent]),
+    instructions,
+    input: {
+      ...matchInput(matchSeed, inputTeam(lineup, ownStyle, instructions?.instr), inputTeam(opponentLineup, style), rules),
+      ...weather,
+    },
+  };
+}

@@ -46,10 +46,10 @@ function runOne({ seed, school, cond, years }) {
 function show(rs) {
   const g = {};
   for (const r of rs) for (const p of r.pts) (g[`${r.school}|${p.tag}`] ??= []).push(p);
-  const order = ['weak', 'mid', 'strong'], lines = ['学校 節目 n | 能力の水準 平均±SE（最小〜最大） | 連携 平均 | 習熟 平均'];
+  const order = ['weak', 'mid', 'strong'], lines = ['学校 節目 n | 能力の水準 平均±SE（最小〜最大） | 連携 平均 | 習熟 平均 | T の段階 0/1/2/3 の数（解禁前は まだ）'];
   for (const k of Object.keys(g).sort((a, b) => order.indexOf(a.split('|')[0]) - order.indexOf(b.split('|')[0]) || g[a][0].day - g[b][0].day)) {
     const v = g[k], a = v.map((p) => p.abil);
-    lines.push(`${k.replace('|', ' ')} ${v.length} | ${mean(a).toFixed(2)}±${se(a).toFixed(2)}（${Math.min(...a).toFixed(2)}〜${Math.max(...a).toFixed(2)}） | ${(mean(v.map((p) => p.link)) * 100).toFixed(0)}% | ${(mean(v.map((p) => p.fam)) * 100).toFixed(0)}%`);
+    lines.push(`${k.replace('|', ' ')} ${v.length} | ${mean(a).toFixed(2)}±${se(a).toFixed(2)}（${Math.min(...a).toFixed(2)}〜${Math.max(...a).toFixed(2)}） | ${(mean(v.map((p) => p.link)) * 100).toFixed(0)}% | ${(mean(v.map((p) => p.fam)) * 100).toFixed(0)}% | ${v[0].tier === 'locked' ? 'まだ' : [0, 1, 2, 3].map((t) => v.filter((p) => p.tier === t).length).join('/')}`);
   }
   return lines.join('\n');
 }

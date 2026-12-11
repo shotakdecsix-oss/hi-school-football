@@ -15,7 +15,9 @@ export const BASE = 6.6, PER_PT = 0.1, CAP = 9.8, LOW_TOP = 6.5, LOW_BOTTOM = 4.
 export const CLS = [['◎', 2], ['○', 6], ['△', 7]];
 // SHO の決定で除く学校（高専・特別支援学校）。
 export const EXCLUDE = /高等専門学校|高専|養護学校|特別支援学校/;
-const GENERIC = new Set(['工業', '商業', '農業', '水産', '高校', '']); // 県名を外すと意味が無くなる名前
+const GENERIC = new Set(['工業', '商業', '農業', '水産', '高校', '大学附属', '']); // 県名を外すと意味が無くなる名前
+// SHO の決定で表示名を変える学校（正式名 → 表示名。N6 11回目 2026-12-11）
+export const RENAME = {'神村学園高等部': '神村学園', '志學館高等部': '志學館'};
 
 const r1 = x => Math.round(x * 10) / 10;
 
@@ -36,8 +38,12 @@ export function parseCsv(text) {
 }
 
 // 正式名 → ゲームの表記（「〇〇県立」「高等学校」を外す。外すと工業などだけになる名前は県立を残す）
-export function shortName(full) {
+// 北海道の道立は正式名が「北海道〇〇高等学校」なので、公立だけ頭の「北海道」を外す（N6 11回目）。
+export function shortName(full, kind) {
+  if (RENAME[full]) return RENAME[full];
   const noHs = full.replace(/高等学校/g, '').trim();
+  const d = kind === 'public' && noHs.match(/^北海道(.+)$/);
+  if (d && !GENERIC.has(d[1])) return d[1];
   const m = noHs.match(/^(.{2,3}[都道府県])立(.*)$/);
   if (!m) return noHs;
   return GENERIC.has(m[2]) ? noHs : m[2];
@@ -82,7 +88,7 @@ export function buildSchools(all, best, {area} = {}) {
   const band = lowBand(rest.length);
   const ordered = [...top, ...rest.map((x, k) => ({r: x.r, power: band[k], total: null, parts: []}))];
   const clsAt = k => { let n = 0; for (const [c, m] of CLS) { n += m; if (k < n) return c; } return '-'; };
-  const rows = ordered.map((x, k) => [shortName(x.r['校名']), area ?? x.r['所在地'], x.r['公私'], x.power, clsAt(k)]);
+  const rows = ordered.map((x, k) => [shortName(x.r['校名'], x.r['公私']), area ?? x.r['所在地'], x.r['公私'], x.power, clsAt(k)]);
   const short = new Set(rows.map(r => r[0]));
   if (short.size !== rows.length) throw new Error('短い校名が重複');
   return {rows, detail: ordered.map((x, k) => ({name: rows[k][0], full: x.r['校名'], total: x.total, parts: x.parts})), excluded, unmatched};

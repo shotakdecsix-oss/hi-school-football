@@ -14,6 +14,11 @@ assert.equal(shortName('日本航空高等学校石川'), '日本航空石川');
 assert.equal(shortName('金沢市立工業高等学校'), '金沢市立工業');
 assert.equal(shortName('石川県立工業高等学校'), '石川県立工業');
 assert.equal(shortName('近江高等学校'), '近江');
+// N6 11回目: 道立は「北海道」を外す（私立は残す）・県立大学附属は県名を残す・SHO 決定の表示名
+assert.equal(shortName('北海道札幌南高等学校', 'public'), '札幌南');
+assert.equal(shortName('北海道栄高等学校', 'private'), '北海道栄');
+assert.equal(shortName('奈良県立大学附属高等学校', 'public'), '奈良県立大学附属');
+assert.equal(shortName('神村学園高等部', 'private'), '神村学園');
 // 点数: 優勝4・準優勝3・ベスト4 2・ベスト8 1、全国+1、R7 1.0〜R3 0.2
 const one = (y, cup, res, nat = 'なし') => ({校名: 't', [`${y}_${cup}_県予選成績`]: res, [`${y}_${cup}_全国出場`]: nat});
 assert.equal(scoreRow(one('R7', '選手権', '優勝', 'あり')).total, 5);
@@ -42,8 +47,12 @@ for (const [p, n, excl, unmatched, top] of [
   // N6 10回目: 宮崎は五ヶ瀬中等を追加・飯野は含める・沖縄の鹿島朝日と KBC は私立・所在地空欄、ウェルネスと KBC未来は入れない（SHO 2026-12-11）
   ['oita', 36, [], [], [['大分鶴崎', 8.6], ['大分', 8.5], ['柳ヶ浦', 8]]],
   ['miyazaki', 38, [], [], [['日章学園', 9.4], ['宮崎日本大学', 8.1], ['鵬翔', 7.9]]],
-  ['kagoshima', 63, [], [], [['神村学園高等部', 9.4], ['鹿児島城西', 8.5], ['鹿児島実業', 7.7]]],
-  ['okinawa', 50, [], ['ウェルネス（大会表記のまま）', 'KBC未来（大会表記のまま）'], [['那覇西', 9], ['西原', 7.7], ['名護', 7.6]]]
+  ['kagoshima', 63, [], [], [['神村学園', 9.4], ['鹿児島城西', 8.5], ['鹿児島実業', 7.7]]],
+  ['okinawa', 50, [], ['ウェルネス（大会表記のまま）', 'KBC未来（大会表記のまま）'], [['那覇西', 9], ['西原', 7.7], ['名護', 7.6]]],
+  // N6 11回目: 北海道は取れた地区だけ・B だけの3校を含む・水農八上は外す、奈良女子大附属中等は公立扱い、和歌山の新翔は入れない（SHO 2026-12-11）
+  ['hokkaido', 106, [], [], [['札幌大谷', 8.4], ['旭川実業', 8.3], ['北海', 8.2]]],
+  ['nara', 32, [], [], [['奈良育英', 9.2], ['生駒', 8], ['畝傍', 7.5]]],
+  ['wakayama', 27, [], ['和歌山県立新翔高等学校'], [['近畿大学附属和歌山', 8.9], ['初芝橋本', 8.8], ['和歌山北', 8]]]
 ]) {
   const r = build(p);
   assert.equal(r.rows.length, n, `${p}: 校数`);
@@ -64,7 +73,7 @@ for (const [p, n, excl, unmatched, top] of [
 // 地域名の指定（既存の県データは地域を県名1つにしている）
 assert.ok(buildSchools(read('fukui_all'), read('fukui_best8'), {area: '福井'}).rows.every(x => x[1] === '福井'));
 // 県データが道具の出力と一致（N6 8回目。#480 の3県もここで作り直した）
-for (const [p, name] of [['ishikawa', '石川'], ['fukui', '福井'], ['shiga', '滋賀'], ['kagawa', '香川'], ['ehime', '愛媛'], ['kochi', '高知'], ['saga', '佐賀'], ['nagasaki', '長崎'], ['kumamoto', '熊本'], ['oita', '大分'], ['miyazaki', '宮崎'], ['kagoshima', '鹿児島'], ['okinawa', '沖縄']]) {
+for (const [p, name] of [['ishikawa', '石川'], ['fukui', '福井'], ['shiga', '滋賀'], ['kagawa', '香川'], ['ehime', '愛媛'], ['kochi', '高知'], ['saga', '佐賀'], ['nagasaki', '長崎'], ['kumamoto', '熊本'], ['oita', '大分'], ['miyazaki', '宮崎'], ['kagoshima', '鹿児島'], ['okinawa', '沖縄'], ['hokkaido', '北海道'], ['nara', '奈良'], ['wakayama', '和歌山']]) {
   const {PREF} = await import(`../../data/prefs/${p}.js`);
   assert.deepEqual(PREF.schools.map(x => [...x]), buildSchools(read(`${p}_all`), read(`${p}_best8`), {area: name}).rows, `${p}: 県データ＝prefPower の出力`);
 }

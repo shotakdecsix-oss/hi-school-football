@@ -269,6 +269,7 @@ await import('./honors.js');
 await import('./awayScorer.js');
 await import('./comboDex.js'); // B83 連携コンビの図鑑
 await import('./extremeOutlook.js'); // スタメンの連携の見込み
+await import('./extremeOutlookUi.js'); // T の見込みの画面の文字（E2）
 await import('./topEntry.js');
 await import('./pwaClosure.js');
 await import('./refreshPwa.js');

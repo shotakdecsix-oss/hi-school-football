@@ -1,0 +1,23 @@
+/* 日本代表監督モード（B23 D-4）。土台は success.css を使う */
+.nat-pools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+.sx .nat-pool { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 96px; padding: 8px; }
+.nat-pool .line-icon { width: 2em; height: 2em; }
+.nat-pool[aria-pressed="true"] { outline: 2px solid #ffd23f; background: #ffd23f22; }
+.nat-pool[aria-disabled="true"] { opacity: .5; }
+.nat-pool small { color: var(--text-muted); }
+.nat-start { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.nat-start input { flex: 1; min-width: 8em; min-height: 40px; }
+.nat-why { color: var(--text-muted); font-size: var(--font-small); }
+.nat-call { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 8px; height: 100%; min-height: 0; }
+.nat-list { overflow: auto; min-height: 0; }
+.sx .nat-row { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) 2.8em 3em 5.6em 1.6em; gap: 4px; align-items: center; width: 100%; min-height: 36px; padding: 2px 6px; margin-bottom: 2px; text-align: left; }
+.nat-row[aria-pressed="true"] { outline: 2px solid #ffd23f; background: #ffd23f22; }
+.nat-row[aria-disabled="true"] { opacity: .45; }
+.nat-row small { color: var(--text-muted); }
+.nat-side { display: flex; flex-direction: column; gap: 6px; }
+.nat-count { font-size: 1.5rem; font-weight: bold; text-align: center; }
+.nat-count.ok { color: #6bd68a; }
+.nat-meter { height: 8px; border-radius: 4px; background: #fff2; overflow: hidden; } .nat-meter > i { display: block; height: 100%; background: #ffd23f; }
+.nat-meter.ok > i { background: #6bd68a; }
+.nat-tabs { display: flex; gap: 4px; margin-bottom: 4px; flex-wrap: wrap; } .nat-tabs button { flex: 1; min-width: 3em; }
+.nat-tabs button[aria-pressed="true"] { background: #ffd23f; color: #000; }

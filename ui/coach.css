@@ -120,6 +120,12 @@ button,select {font-size:var(--font-caption);}
 .zone-footer {grid-column:2;grid-row:3;display:grid;grid-template-columns:1fr 1fr;font-size:9px;gap:1px;}
 .zone-footer strong,.zone-footer>span {grid-column:1/-1;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .zone-footer button {padding:2px;min-height:36px;font-size:9px;}
+/* B121: 右の列（道具・凡例・下の欄）は1つの縦並び。入りきらない分は列の中でスクロールする（局面の段は道具が多く、1段目の固定の高さから下の凡例へあふれて重なっていた） */
+.zone-side {grid-column:2;grid-row:1/4;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;}
+.zone-side>.zone-toolbar,.zone-side>.zone-legend,.zone-side>.zone-footer {flex:none;}
+.zone-side>.zone-toolbar {margin-bottom:4px;}
+.zone-side>.zone-legend {margin-top:auto;}
+.zone-side .zone-q .zone-q-body {position:fixed;left:auto;right:12px;top:auto;bottom:12px;max-height:70dvh;overflow:auto;}
 .week-strip {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}
 .week-strip button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px;min-width:0;min-height:46px;}
 .week-strip button[aria-pressed=true] {border-color:var(--accent);background:var(--t22,#2b3d24);}

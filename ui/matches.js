@@ -21,7 +21,7 @@ import {MatchStrength} from './matchStrength.js';
 import {PersonalInstructions,traitName} from './personalInstr.js';
 import {Pitch3D} from './match3d.js';
 import {EmblemContext} from './emblem.js';
-import {CUT_MAX_SPEED,faceOf,weaponCuts,extremeCut,incidentCuts} from './cutIn.js';
+import {CUT_MAX_SPEED,faceOf,weaponCuts,extremeCut,incidentCuts,subCuts} from './cutIn.js';
 import {WeatherForecast} from './weatherForecast.js';
 import {fixtureWeather} from '../sim/competitions.js';
 import {OpponentInfo} from './opponentInfo.js';
@@ -151,7 +151,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const [banner,setBanner]=useState(''),seenBreaks=useRef(new Set());
   const [goalQueue,setGoalQueue]=useGoalQueue(),seenEvents=useRef(0),skipping=useRef(false);
   const [cutQueue,setCutQueue]=useCutQueue(),cutExtreme=useRef({}); // 見せ場の帯（B77）
-  const incidentShowing=speed<=CUT_MAX_SPEED&&cutQueue.some(c=>c.mark); // 退場・負傷のカットインの間は、配置・負傷交代の画面を出さない（重ならないように。0.8秒ずつ）
+  const incidentShowing=speed<=CUT_MAX_SPEED&&cutQueue.some(c=>c.mark); // 退場・負傷・自校の交代のカットインの間は、配置・負傷交代の画面を出さない（重ならないように。0.8秒ずつ）
   const [redReplay,setRedReplay]=useState(-1); // 退場の場面の3Dスロー再生（B96。退場の時刻。-1=なし。見たら -1）
   const [story,setStory]=useState(null),storyCues=useRef([]);
   const [resultAnim]=usePreference(RESULT_ANIM_KEY,true,{valid:v=>typeof v==='boolean'}),[resultShown,setResultShown]=useState(null),resultSeen=useRef(false);
@@ -186,6 +186,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
         if (xt) cuts.unshift(xt);
         const incidents = incidentCuts(v.input, v.events, seenEvents.current, persons); // 自校の退場・負傷交代（B96）
         if (incidents.length) cuts.push(...incidents);
+        cuts.push(...subCuts(v.input, v.events, seenEvents.current, persons)); // 選手交代（B120。自校・相手・負傷交代）
         const red = incidents.findLast(c => c.kind === 'red'); if (red) setRedReplay(red.t);
         if (cuts.length) setCutQueue(q => [...q, ...cuts]);
       }
@@ -395,7 +396,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     ${resultShown?html`<${ResultOverlay} cue=${resultShown} onDone=${()=>setResultShown(null)}/>`:null}
     ${preMatchCue?html`<div class="important-match-overlay" role="status"><div><span>${preMatchCue.competition} · ${preMatchCue.round}</span><strong>vs ${preMatchCue.opponent}</strong><b>勝てば ${preMatchCue.reward}</b></div></div>`:null}
     <${GoalOverlay} goal=${goalQueue[0]} names=${spectator ? names : undefined}/>
-    <${CutIn} cut=${speed <= CUT_MAX_SPEED ? cutQueue[0] : null}/>
+    <${CutIn} cut=${speed <= CUT_MAX_SPEED ? cutQueue[0] : null} onSkip=${() => setCutQueue(q => q.slice(1))}/>
     <header class="match-score"><span class="match-title" title=${matchTitle}>${replay ? '記録再生' : matchTitle}</span><${NamedScore} names=${names} score=${score} colors=${session.colors} emblem=${emblem}/><span class="match-clock">${clock} ${f?.added?`（追加${f.added}分）`:''} ${f?.half === 5 ? `${f.pk.join('-')} ` : ''}${view?.finished ? '終了' : running ? view?.chance?'チャンス ×'+view.watchSpeed:'進行中' : '停止'}</span>
       <select aria-label="再生速度" value=${speed} onChange=${e => setSpeed(+e.currentTarget.value)}>${BAR_SPEEDS.map(n => html`<option value=${n}>${speedLabel(n)}</option>`)}</select>${!max?watchHelp:null}</header>
     <div class="match-pitch-stage">
@@ -459,6 +460,6 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     ${statsOpen?html`<${MatchStatsDialog} stats=${view?.stats||record.own.stats} input=${view?.input||replayInput(record)} names=${names} persons=${persons} onClose=${()=>setStatsOpen(false)}/>`:null}
     ${extremeOpen && recap?.length ? html`<${ExtremeDialog} scenes=${recap} names=${names} input=${view?.input || session.input} events=${view?.events || record.own.sum.ev} onClose=${() => setExtremeOpen(false)}/>` : null}
     ${zoneGone!==null&&view&&!incidentShowing?html`<${LiveZones} key=${zoneGone} view=${view} persons=${persons} gone=${zoneGone} busy=${busy} onClose=${()=>setZoneGone(null)} onApply=${async (zones,roles)=>{const v=await request('zones',{zones,gone:zoneGone,roles},'退場後の配置を変更しました');if(v)setZoneGone(null);}}/>`:null}
-    ${injurySlot!==null&&view&&!incidentShowing?html`<div class="injury-choice" role="dialog" aria-label="負傷交代"><h2><${PlayerLabel} player=${persons?.[view.players[0][injurySlot].id]||view.players[0][injurySlot]} grade=${true} name=${`${view.players[0][injurySlot].no}番 ${view.players[0][injurySlot].name}`}/>の負傷交代</h2><p class="injury-slot">負傷した持ち場: <b>${slotPositions(view.input.teams[0].formation,view.input.teams[0].shape)[injurySlot]}</b>（候補はこの位置での適性・能力）<${LabelHelpLink}/></p><p>控えを選択できます。閉じて再開すると自動で交代します。</p>${injuryOptions.map(({bench,reason})=>{const injPos=slotPositions(view.input.teams[0].formation,view.input.teams[0].shape)[injurySlot],p=view.input.teams[0].bench[bench];return html`<button class="cand" disabled=${busy||!!reason} onClick=${async()=>{const n=latest.current?.events.length??0,v=await request('injurySub',{slot:injurySlot,bench},'負傷交代を決めました');if(v){setInjurySlot(null);setInjuryOptions([]);if(!spectator&&speed<=CUT_MAX_SPEED){const inCut=incidentCuts(v.input,v.events,n,persons).filter(c=>c.kind==='sub');if(inCut.length)setCutQueue(q=>[...q,...inCut]);}}}}><${PlayerLabel} player=${persons?.[p.id]||p} name=${`${p.no} ${p.name}`} grade=${true}/><${CandidateFacts} person=${persons?.[p.id]} position=${injPos}/>${reason?html`<small class="cand-reason">${reason}</small>`:null}</button>`;})}<button disabled=${busy} onClick=${()=>{setInjurySlot(null);setInjuryOptions([]);}}>自動に任せる</button></div>`:null}
+    ${injurySlot!==null&&view&&!incidentShowing?html`<div class="injury-choice" role="dialog" aria-label="負傷交代"><h2><${PlayerLabel} player=${persons?.[view.players[0][injurySlot].id]||view.players[0][injurySlot]} grade=${true} name=${`${view.players[0][injurySlot].no}番 ${view.players[0][injurySlot].name}`}/>の負傷交代</h2><p class="injury-slot">負傷した持ち場: <b>${slotPositions(view.input.teams[0].formation,view.input.teams[0].shape)[injurySlot]}</b>（候補はこの位置での適性・能力）<${LabelHelpLink}/></p><p>控えを選択できます。閉じて再開すると自動で交代します。</p>${injuryOptions.map(({bench,reason})=>{const injPos=slotPositions(view.input.teams[0].formation,view.input.teams[0].shape)[injurySlot],p=view.input.teams[0].bench[bench];return html`<button class="cand" disabled=${busy||!!reason} onClick=${async()=>{const n=latest.current?.events.length??0,v=await request('injurySub',{slot:injurySlot,bench},'負傷交代を決めました');if(v){setInjurySlot(null);setInjuryOptions([]);if(!spectator&&speed<=CUT_MAX_SPEED){const inCut=subCuts(v.input,v.events,n,persons);if(inCut.length)setCutQueue(q=>[...q,...inCut]);}}}}><${PlayerLabel} player=${persons?.[p.id]||p} name=${`${p.no} ${p.name}`} grade=${true}/><${CandidateFacts} person=${persons?.[p.id]} position=${injPos}/>${reason?html`<small class="cand-reason">${reason}</small>`:null}</button>`;})}<button disabled=${busy} onClick=${()=>{setInjurySlot(null);setInjuryOptions([]);}}>自動に任せる</button></div>`:null}
   </main>`;
 }

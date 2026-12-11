@@ -430,6 +430,27 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .cut-injury { background: linear-gradient(90deg, transparent, #5a4a3ae6 22%, #5a4a3ae6 78%, transparent); }
 .cut-sub { background: linear-gradient(90deg, transparent, #1d6a3ae6 22%, #1d6a3ae6 78%, transparent); }
 .cut-mark { flex: none; filter: drop-shadow(0 1px 3px #000); }
+/* B120 選手交代（OUT → IN）。タップで閉じる。相手は小さめ・帯の色は灰 */
+.cut-in.cut-sub { flex-direction: column; gap: 2px; padding: 4px 12px 6px; pointer-events: auto; cursor: pointer; }
+.cut-in.cut-sub .sub-title { font-size: clamp(18px, 4vw, 26px); }
+.cut-in > .sub-pair { display: flex; align-items: center; gap: 10px; }
+.sub-side { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.sub-side > div { display: grid; text-align: left; }
+.sub-side span { white-space: nowrap; max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
+.sub-out .face { filter: grayscale(.6) brightness(.8); }
+.sub-face { position: relative; display: inline-flex; }
+.sub-face .cut-mark { position: absolute; right: -10px; bottom: -6px; width: 26px; height: 24px; }
+.sub-tag { font-size: 12px; letter-spacing: .08em; padding: 0 6px; border-radius: 4px; justify-self: start; }
+.sub-out .sub-tag { background: #b8332e; }
+.sub-in .sub-tag { background: #2f9a52; }
+.cut-sub .sub-pair > .cut-mark { width: 34px; height: 31px; }
+.cut-multi .sub-pair > .cut-mark { width: 24px; height: 22px; }
+.cut-multi .sub-side span { font-size: 14px; }
+.cut-opp { top: 22%; background: linear-gradient(90deg, transparent, #2c3640e0 25%, #2c3640e0 75%, transparent); }
+.cut-in.cut-opp .sub-title { font-size: 16px; }
+.cut-opp .sub-side span { font-size: 13px; }
+.cut-opp .sub-pair > .cut-mark { width: 22px; height: 20px; }
+@media (max-width: 480px) { .sub-side div > span { white-space: normal; word-break: keep-all; max-width: 6em; line-height: 1.2; } .cut-in > .sub-pair { gap: 6px; } }
 /* 計算中の自動交代（体力しきい値）: 確認ダイアログ内の設定と、計算後の1行 */
 .auto-sub{display:flex;align-items:center;gap:.4em;flex-wrap:wrap;margin:.4em 0}
 .auto-sub label{display:flex;align-items:center;gap:.3em}

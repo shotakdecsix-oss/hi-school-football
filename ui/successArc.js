@@ -62,7 +62,7 @@ export function SuccessArc({ view, out, onChoose, onClose }) {
       <p><b>${out.choiceLabel}</b> ${out.text}</p>${out.fit ? html`<p class="muted">${out.fit}</p>` : null}
       ${out.final ? html`<p class=${`arc-ending ${out.ok ? 'ok' : 'ng'}`}>${out.ending}</p>
         ${out.gauge ? html`<p class="arc-reward"><span class="arc-trait"><b>${out.gauge.name}</b></span><span>ゲージ +${out.gauge.n}（${v.title === '監督と' ? '監督' : partner.name.split(' ')[0]}との続きもので）</span></p>` :
-          out.ok ? null : html`<p class="muted">今回は実らなかった。</p>`}` : html`<p class="muted">${GAP}</p>`}`}</div>
+          html`<p class="muted">${out.ok ? '良い形で終えた（今回はゲージに入る場面がなかった）。' : '今回は実らなかった。'}</p>`}` : html`<p class="muted">${GAP}</p>`}`}</div>
       <div class="sx-row"><button class="primary" onClick=${onClose}>つづける</button></div>` :
       html`<p class="sx-say">「${view.text}」</p>
       <div class="sx-choices">${view.choices.map((c) => html`<button key=${c.id} onClick=${() => onChoose(c.id)}>${c.label}<${SuccessIcon} name="next"/></button>`)}</div>

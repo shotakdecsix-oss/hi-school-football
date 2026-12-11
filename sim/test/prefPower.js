@@ -38,7 +38,12 @@ for (const [p, n, excl, unmatched, top] of [
   // N6 9回目: 長崎は地区予選のみの11校を含む・熊本の上天草は含める（SHO 2026-12-11）
   ['saga', 32, [], [], [['佐賀東', 9.2], ['龍谷', 8.4], ['佐賀商業', 7.9]]],
   ['nagasaki', 46, [], [], [['長崎総合科学大学附属', 8.6], ['国見', 8.3], ['九州文化学園', 7.7]]],
-  ['kumamoto', 54, [], [], [['大津', 9.6], ['ルーテル学院', 7.9], ['熊本国府', 7.7]]]
+  ['kumamoto', 54, [], [], [['大津', 9.6], ['ルーテル学院', 7.9], ['熊本国府', 7.7]]],
+  // N6 10回目: 宮崎は五ヶ瀬中等を追加・飯野は含める・沖縄の鹿島朝日と KBC は私立・所在地空欄、ウェルネスと KBC未来は入れない（SHO 2026-12-11）
+  ['oita', 36, [], [], [['大分鶴崎', 8.6], ['大分', 8.5], ['柳ヶ浦', 8]]],
+  ['miyazaki', 38, [], [], [['日章学園', 9.4], ['宮崎日本大学', 8.1], ['鵬翔', 7.9]]],
+  ['kagoshima', 63, [], [], [['神村学園高等部', 9.4], ['鹿児島城西', 8.5], ['鹿児島実業', 7.7]]],
+  ['okinawa', 50, [], ['ウェルネス（大会表記のまま）', 'KBC未来（大会表記のまま）'], [['那覇西', 9], ['西原', 7.7], ['名護', 7.6]]]
 ]) {
   const r = build(p);
   assert.equal(r.rows.length, n, `${p}: 校数`);
@@ -59,7 +64,7 @@ for (const [p, n, excl, unmatched, top] of [
 // 地域名の指定（既存の県データは地域を県名1つにしている）
 assert.ok(buildSchools(read('fukui_all'), read('fukui_best8'), {area: '福井'}).rows.every(x => x[1] === '福井'));
 // 県データが道具の出力と一致（N6 8回目。#480 の3県もここで作り直した）
-for (const [p, name] of [['ishikawa', '石川'], ['fukui', '福井'], ['shiga', '滋賀'], ['kagawa', '香川'], ['ehime', '愛媛'], ['kochi', '高知'], ['saga', '佐賀'], ['nagasaki', '長崎'], ['kumamoto', '熊本']]) {
+for (const [p, name] of [['ishikawa', '石川'], ['fukui', '福井'], ['shiga', '滋賀'], ['kagawa', '香川'], ['ehime', '愛媛'], ['kochi', '高知'], ['saga', '佐賀'], ['nagasaki', '長崎'], ['kumamoto', '熊本'], ['oita', '大分'], ['miyazaki', '宮崎'], ['kagoshima', '鹿児島'], ['okinawa', '沖縄']]) {
   const {PREF} = await import(`../../data/prefs/${p}.js`);
   assert.deepEqual(PREF.schools.map(x => [...x]), buildSchools(read(`${p}_all`), read(`${p}_best8`), {area: name}).rows, `${p}: 県データ＝prefPower の出力`);
 }

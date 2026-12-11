@@ -532,6 +532,16 @@ button,select {font-size:var(--font-caption);}
 .xo-gauge.locked i {border-style:dashed;opacity:.6;}
 .xo-t .line-icon {width:12px;height:12px;}
 .xo-help {min-width:28px;min-height:28px;padding:0 6px;}
+.xo-needs {display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:0 4px;border:0;background:transparent;color:inherit;font:inherit;}
+.xo-need {display:inline-flex;align-items:center;gap:2px;padding:1px 4px;border-radius:8px;background:var(--surface-raised);border:1px solid transparent;}
+.xo-need.lack {border:1px dashed #ffb08a;}
+.xo-need .line-icon {width:11px;height:11px;}
+.xo-bar {display:inline-block;width:22px;height:6px;border-radius:3px;border:1px solid #c9d5d1;overflow:hidden;}
+.xo-bar i {display:block;height:100%;background:#8edaff;}
+.xo-need.ok .xo-bar i {background:#9bffa9;}
+.xo-need.lack .xo-bar i {background:#ffb08a;}
+.xo-lack {font-size:10px;}
+.xo-ref {opacity:.75;}
 .xo-dialog h3 {margin:6px 0 2px;font-size:14px;}
 .xo-dialog p,.xo-dialog li {font-size:13px;}
 .combo-link {fill:none;stroke:#ff9ee8;stroke-width:2.4;stroke-linecap:round;filter:drop-shadow(0 0 1px #000a);}

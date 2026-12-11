@@ -12,6 +12,25 @@ const MAX_ICONS=3;
 export function ComboPairIcon({a,b}){
   return html`<span class="combo-pair" aria-hidden="true"><span>${traitOf(a)?.icon??'◆'}</span><span>${traitOf(b)?.icon??'◆'}</span></span>`;
 }
+const abilTxt=v=>v.toFixed(1);
+// 「？」の T の基準の行（高→低）。XT_TIERS から毎回作る（境目は仮の値で変わるため、数字を書き写さない）
+export const tierRuleLines=()=>OUTLOOK_TIERS.map((t,i)=>`${T_WORD[i+1]}：連携 ${pct(t.link)}・能力 ${abilTxt(t.abil)} 以上`).reverse();
+// 次の段（いま届いている段の1つ上）。境目は XT_TIERS（OUTLOOK_TIERS）から読む。書き写さない
+const reached=(o,t)=>o.link>=t.link-1e-9&&o.abil>=t.abil-1e-9;
+export function nextTierNeed(outlook){
+  if(!outlook.full)return null;
+  const n=OUTLOOK_TIERS.findIndex(t=>!reached(outlook,t));
+  if(n<0)return {top:true};
+  const t=OUTLOOK_TIERS[n],lo=OUTLOOK_TIERS[n-1];
+  // ゲージの埋まり: 1つ下の境目（無ければ 連携0・能力は境目−2）から次の境目までの割合
+  const fill=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a||1)));
+  return {top:false,tier:n+1,link:{ok:outlook.link>=t.link-1e-9,fill:fill(outlook.link,lo?lo.link:0,t.link),need:t.link},abil:{ok:outlook.abil>=t.abil-1e-9,fill:fill(outlook.abil,lo?lo.abil:t.abil-2,t.abil),need:t.abil}};
+}
+// 連携・能力の小さなゲージ（次の段までの近さ）。届いていれば チェック、足りなければ 破線の枠と「不足」の語
+function NeedGauge({label,part,top}){
+  const ok=top||part.ok;
+  return html`<span class=${`xo-need${ok?' ok':' lack'}`} data-need=${label}><small>${label}</small><span class="xo-bar"><i style=${{width:`${Math.round((top?1:part.fill)*100)}%`}}></i></span>${ok?html`<${LineIcon} name="check"/>`:html`<small class="xo-lack">不足</small>`}</span>`;
+}
 // T のゲージ（目盛り3つ）。色だけに頼らず、埋まった数と語で示す
 function TierGauge({tier}){
   const n=tier==='locked'?0:tier;
@@ -23,11 +42,14 @@ export function ExtremeOutlook({state,outlook}){
   const name=id=>state.persons[id]?.name?.join(' ')??'';
   const cLabel=combos.length?`コンビ 可 ${combos.length}組`:'コンビ 不可';
   const tLabel=tier==='locked'?'チーム連携 まだ（2年目の10月から）':`チーム連携 ${T_WORD[tier]}`;
+  const need=nextTierNeed(outlook);
+  const needLabel=!need?'':need.top?'連携・能力とも最高の段':`次の段（${T_WORD[need.tier]}）まで 連携${need.link.ok?'届いた':'不足'}・能力${need.abil.ok?'届いた':'不足'}`;
   return html`<div class="xo-row" role="group" aria-label=${`連携の見込み ${cLabel}・${tLabel}`}>
     <span class=${`xo-c${combos.length?' on':''}`} title=${cLabel}><b>C</b>${combos.length
       ?html`${combos.slice(0,MAX_ICONS).map(c=>html`<${ComboPairIcon} key=${c.id} a=${c.a} b=${c.b}/>`)}${combos.length>MAX_ICONS?html`<small>+${combos.length-MAX_ICONS}</small>`:null}`
       :html`<small>不可</small>`}</span>
     <span class="xo-t" title=${tLabel}><b>T</b><${TierGauge} tier=${tier}/>${tier==='locked'?html`<${LineIcon} name="lock"/><small>まだ</small>`:html`<small>${T_WORD[tier]}</small>`}</span>
+    ${need?html`<button type="button" class="xo-needs" title=${needLabel} aria-label=${`${needLabel}。説明を開く`} onClick=${()=>dialog.current?.showModal()}><${NeedGauge} label="連携" part=${need.link} top=${need.top}/><${NeedGauge} label="能力" part=${need.abil} top=${need.top}/></button>`:null}
     <button type="button" class="xo-help" aria-label="連携の見込みの説明" onClick=${()=>dialog.current?.showModal()}>？</button>
     <dialog ref=${dialog} class="coach-help-dialog xo-dialog" aria-label="連携の見込み">
       <div class="dialog-heading"><h2>連携の見込み</h2><button type="button" onClick=${()=>dialog.current.close()}>閉じる</button></div>
@@ -36,9 +58,9 @@ export function ExtremeOutlook({state,outlook}){
         <p>組になる特性を持つ2人が、両方スタメンにいれば「可」。試合で同じ崩しに2人とも関わると発動することがあります。1人が両方の特性を持っていても成立しません。図では2人を曲線で結びます。</p>
         ${combos.length?html`<ul>${combos.map(c=>html`<li key=${c.id}><${ComboPairIcon} a=${c.a} b=${c.b}/> ${traitOf(c.a)?.name} × ${traitOf(c.b)?.name}：${c.pairs.map(([i,j])=>`${name(outlook.ids[i])}・${name(outlook.ids[j])}`).join(' / ')}</li>`)}</ul>`:html`<p>いまのスタメンでは、そろう組はありません。</p>`}
         <h3>T チーム連携</h3>
-        <p>スタメン11人の戦術理解の平均と、連携の平均で決まります。両方が基準に届いた段階が出ます。</p>
-        <ul>${OUTLOOK_TIERS.map((t,i)=>html`<li key=${i}>${T_WORD[i+1]}：理解 ${pct(t.fam)}・連携 ${pct(t.link)} 以上</li>`).reverse()}<li>どちらかが「低」の基準に届かない・11人そろわない：なし</li></ul>
-        ${outlook.full?html`<p>いまの11人：理解 ${pct(outlook.fam)}・連携 ${pct(outlook.link)}</p>`:html`<p>スタメンが11人そろうと計算します。</p>`}
+        <p>スタメン11人の連携の平均と、能力（11人の能力の平均。標準的な選手が 10.0）で決まります。両方が基準に届いた段階が出ます。戦術理解は関係しません。</p>
+        <ul>${tierRuleLines().map((l,i)=>html`<li key=${i}>${l}</li>`)}<li>どちらかが「低」の基準に届かない・11人そろわない：なし</li></ul>
+        ${outlook.full?html`<p>いまの11人：連携 ${pct(outlook.link)}・能力 ${abilTxt(outlook.abil)}</p><p>T の横の2本のゲージは、次の段までの近さです。届いたものにチェック、足りないものに「不足」が付きます。能力は調子・疲れ・ポジションの向き不向きでも上下します。</p>${outlook.fam!=null?html`<p class="xo-ref">参考（T には関係しない）：戦術理解 ${pct(outlook.fam)}</p>`:null}`:html`<p>スタメンが11人そろうと計算します。</p>`}
         <p>チーム連携は2年目の10月から出ます。それまでは「まだ」と表示し、C だけが起こります。</p>
       </div>
     </dialog>

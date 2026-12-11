@@ -32,7 +32,6 @@ const recordKeys = Object.keys(JAPAN_WC2010[0].records).sort();
 const sum = (list, field) => list.reduce((total, p) => total + p.records[field], 0);
 const integerIn = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
 const filled = (value) => typeof value === 'string' && value.trim().length > 0;
-const missingCaps = ['wc2002-14', 'wc2002-17', 'wc2002-19'];
 const leagues = ['Jリーグ（1部制）', 'J1', 'J2', '欧州主要1部', '欧州主要2部', 'その他1部'];
 assert.equal(allCards.length, 189);
 assert.equal(new Set(allCards.map((p) => p.id)).size, allCards.length);
@@ -74,12 +73,7 @@ for (const [year, cards, size, duration, players, apps, starts, minutes, goals] 
     assert.ok(integerIn(g, 0, goals) && integerIn(nationalGoals, 0, 200), id);
     assert.ok(Array.isArray(awards) && awards.every(filled) && typeof outstanding === 'boolean', id);
     assert.ok(src.length >= 3 && src.every((entry) => /^.+ https:\/\/\S+（\d{4}-\d{2}-\d{2}確認）$/.test(entry)), id);
-    if (missingCaps.includes(id)) {
-      assert.equal(caps, null, id);
-      assert.ok(src.some((entry) => entry.includes('要確認')), id);
-    } else {
-      assert.ok(integerIn(caps, 0, 200), id);
-    }
+    assert.ok(integerIn(caps, 0, 200), id);
     if (year === 2026) assert.ok(src.some((entry) => entry.includes('非公式値（Wikipedia・ESPN）')), id);
   }
 }
@@ -96,6 +90,13 @@ assert.equal(JAPAN_WC2026[5].displayName, '町野修斗');
 assert.ok(JAPAN_WC2026.every((p) => p.name !== '遠藤航'));
 
 const score = (p) => roleAbilityAverage(p.ab.map((v) => Math.round(v * 10)), p.pos[0]);
+for (const [no, caps, nationalGoals, total] of [[14, 6, 1, 123], [17, 11, 0, 127], [19, 6, 0, 121]]) {
+  const player = JAPAN_WC2002[no - 1];
+  assert.equal(player.records.caps, caps, player.id);
+  assert.equal(player.records.nationalGoals, nationalGoals, player.id);
+  assert.equal(score(player), total, player.id);
+}
+assert.ok(JAPAN_WC2002[16].src.some((entry) => entry.includes('12の可能性あり・未確認')));
 assert.equal(JAPAN_WC2022[11].records.min, 390);
 assert.equal(score(JAPAN_WC2022[11]), 129);
 

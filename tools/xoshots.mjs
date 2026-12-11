@@ -93,6 +93,7 @@ try {
     result[`${name} ${w}x${h}`] = { chars: await p.evaluate(count), letters: await p.evaluate(count, true), xo: await p.evaluate(() => document.querySelector('.xo-row')?.innerText.replace(/\s/g, '') ?? null), lines: await p.evaluate(() => document.querySelectorAll('.combo-link').length), bad: await p.evaluate(check), overlap: await p.evaluate(overlap), docOverflowX: await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), errs };
     if (name === 'tac_unlock') { // ？の説明
       await p.locator('.xo-help').first().click(); await p.waitForTimeout(200);
+      result[`${name} ${w}x${h}`].helpNaN = await p.evaluate(() => /NaN|undefined/.test(document.querySelector('.xo-dialog')?.innerText ?? '')); // E2: 「？」に NaN が出ない
       await p.screenshot({ path: `${out}/${prefix}_${name}_help_${w}x${h}.png` });
     }
     await p.close();

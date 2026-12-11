@@ -13,7 +13,7 @@ import { TRAIT_BIT } from '../data/traits.js';
 import { statsAir, statsTackle } from './stats.js';
 import { cue, cueT, CUE, RESC, INSTRC, CUE_INSTR_GAP } from './cue.js';
 import { atan2, cos, sin, exp, clamp } from './core/math.js';
-import { K_LUNGE, CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, timeToCoverV, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, K_TR_SB, K_TR_LU, K_TR_OV, TR_OV_F, TR_OV_D, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
+import { K_TK_SA, K_TK_SD, K_TK_BD, K_TK_AG, K_LUNGE, CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, timeToCoverV, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, K_TR_SB, K_TR_LU, K_TR_OV, TR_OV_F, TR_OV_D, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
 import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide, prK, tmA } from './decide.js';
 import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
@@ -1039,8 +1039,8 @@ function tackles(m, o) {
   const j = best, kj = 1 - k, A = o * NAB, B = j * NAB;
   const rx = px[o] - px[j], ry = py[o] - py[j], dd = Math.sqrt(rx * rx + ry * ry);
   const cs = dd > 0.01 ? ((vx[j] - vx[o]) * rx + (vy[j] - vy[o]) * ry) / dd : 0; // 寄せる速さ
-  const qd = 0.6 * ab[B + AB.TCK] + 0.3 * ab[B + AB.AGG] + 0.2 * (ab[B + AB.AGI] - 10) + 0.4 * clamp(cs, 0, 5); // 敏捷: 寄せる側は、相手の切り返しについていける
-  const qc = 0.6 * ab[A + AB.DRI] + 0.25 * ab[A + AB.BAL] + 0.15 * ab[A + AB.STR] + 0.3 * (ab[A + AB.AGI] - 10) - (m.pOn ? BLIND * blindOf(m, o, j) : 0); // 認知: 見えていない側から寄せられると、ボールを守れない
+  const qd = 0.6 * ab[B + AB.TCK] + 0.3 * ab[B + AB.AGG] + K_TK_AG * (ab[B + AB.AGG] - 10) + K_TK_SA * (ab[B + AB.STR] - 10) + 0.2 * (ab[B + AB.AGI] - 10) + 0.4 * clamp(cs, 0, 5); // 敏捷: 寄せる側は、相手の切り返しについていける
+  const qc = 0.6 * ab[A + AB.DRI] + 0.25 * ab[A + AB.BAL] + 0.15 * ab[A + AB.STR] + K_TK_BD * (ab[A + AB.BAL] - 10) + K_TK_SD * (ab[A + AB.STR] - 10) + 0.3 * (ab[A + AB.AGI] - 10) - (m.pOn ? BLIND * blindOf(m, o, j) : 0); // 認知: 見えていない側から寄せられると、ボールを守れない
   if (f4(seed, t, j, 66) >= (0.05 + 0.004 * ab[B + AB.AGG]) * tcOf(m, kj).tklK) return; // 間合いに入っても、毎tick足を出すわけではない（プレス強度が高いほど出しやすい）
   const mg = qd - qc + 2.2 * normal4(seed, t, j, 64) - 0.5;
   N[I.ST + kj * ST_N + ST.TKL]++;

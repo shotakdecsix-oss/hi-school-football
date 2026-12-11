@@ -45,7 +45,14 @@ export const K_RD = 0.1, K_MKL = 0.06, K_OFL = 0.08, K_WRK = 0.05, K_SEP = 0.08,
 // brain.js の aerialDuel（実際の接触）と decide.js の aerialP（パスの見込み）が、同じ式を使う。
 export const Z_AIR = 0.9, R_AIR = 1.8, SG_AIR = 1.0;
 export const K_AJ = 0.5, K_AH = 0.35, K_AS = 0.15, K_AC = 0.8, K_GB = 1.5, K_AGH = 0.4, K_AM = 1.0;
-export const airScore = (hed, jmp, str, d) => K_AJ * (jmp - 10) + K_AH * (hed - 10) + K_AS * (str - 10) + K_AC * (1 - d / R_AIR);
+// 段2（能力を効かせる 案A。docs/design/ability-use.md）: 単独の効きがほぼ 0 の STR・BAL・AGG・JMP・HED の上乗せ。すべて 0 で v63 と同じ
+export const K_AS2 = 0;   // 空中の点数の STR の上乗せ（K_AS に足す）
+export const K_TK_SA = 0; // タックル: 寄せる側の STR（いまは無い。体を当てて奪う）
+export const K_TK_SD = 0; // タックル: 持つ側の STR の上乗せ（背負って守る。いまは 0.15）
+export const K_TK_BD = 0; // タックル: 持つ側の BAL の上乗せ（いまは 0.25）
+export const K_TK_AG = 0; // タックル: 寄せる側の AGG の上乗せ（反則の重みは変えない。いまは 0.3）
+export const K_TH_B = 0;  // 持つ間の失い（touchHazard）の BAL の上乗せ（いまは 0.005。実行と AI の見込みが同じ式）
+export const airScore = (hed, jmp, str, d) => K_AJ * (jmp - 10) + K_AH * (hed - 10) + (K_AS + K_AS2) * (str - 10) + K_AC * (1 - d / R_AIR);
 export const airScoreGK = (jmp, gkh, d, rr) => K_AJ * (jmp - 10) + K_AGH * (gkh - 13) + K_GB + K_AC * (1 - d / rr);
 // ワンタッチ（v25）。止めずにそのまま蹴るときの、蹴りの誤差の倍率: 1 + OT_E×(ボールの速さ/9)×(1 − OT_EQ×(触る力−10)) + OT_EA×(高さ−0.3)×(1 − 0.04×(HED−10))。
 // 触る力 = 0.8 TRP + 0.2 CMP。速いボール・高いボール（ヘディング・ボレー）ほど誤差が大きい。範囲 1.1〜3.5。decide.js が止める価値と比べる（brain.js の onTouch から呼ばれる）。

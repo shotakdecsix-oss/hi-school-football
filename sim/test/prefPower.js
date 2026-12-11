@@ -30,7 +30,11 @@ assert.deepEqual(lowBand(1), [6.5]); assert.deepEqual(lowBand(5), [6.5, 6, 5.5, 
 for (const [p, n, excl, unmatched, top] of [
   ['ishikawa', 34, ['石川工業高等専門学校'], [], [['金沢学院大学附属', 8.7], ['星稜', 8.5], ['鵬学園', 8.3]]],
   ['fukui', 24, ['福井工業高等専門学校'], ['福井県立奥越明成高等学校'], [['丸岡', 9.2], ['福井商業', 8.5], ['北陸', 7.8]]],
-  ['shiga', 48, ['滋賀県立北大津高等養護学校'], [], [['近江', 8.7], ['草津東', 8.1], ['立命館守山', 7.9]]]
+  ['shiga', 48, ['滋賀県立北大津高等養護学校'], [], [['近江', 8.7], ['草津東', 8.1], ['立命館守山', 7.9]]],
+  // N6 8回目: 中等教育学校は入れる・高知の閉校2校は入れない（SHO 2026-12-11）
+  ['kagawa', 33, [], [], [['高松商業', 8.3], ['尽誠学園', 8.1], ['寒川', 8]]],
+  ['ehime', 50, [], [], [['今治東中等教育学校', 8.3], ['帝京第五', 8.3], ['新田', 8]]],
+  ['kochi', 26, [], ['高知県立高知西高等学校', '高知県立高知南高等学校'], [['高知', 8.7], ['明徳義塾', 8.2], ['高知中央', 8.1]]]
 ]) {
   const r = build(p);
   assert.equal(r.rows.length, n, `${p}: 校数`);
@@ -50,4 +54,9 @@ for (const [p, n, excl, unmatched, top] of [
 }
 // 地域名の指定（既存の県データは地域を県名1つにしている）
 assert.ok(buildSchools(read('fukui_all'), read('fukui_best8'), {area: '福井'}).rows.every(x => x[1] === '福井'));
+// 県データが道具の出力と一致（N6 8回目。#480 の3県もここで作り直した）
+for (const [p, name] of [['ishikawa', '石川'], ['fukui', '福井'], ['shiga', '滋賀'], ['kagawa', '香川'], ['ehime', '愛媛'], ['kochi', '高知']]) {
+  const {PREF} = await import(`../../data/prefs/${p}.js`);
+  assert.deepEqual(PREF.schools.map(x => [...x]), buildSchools(read(`${p}_all`), read(`${p}_best8`), {area: name}).rows, `${p}: 県データ＝prefPower の出力`);
+}
 console.log('ok prefPower');

@@ -190,6 +190,9 @@ export function checkState(s) {
     if(!validAceNumbers(s.club.aceNos))errors.push('特別な背番号が不正です'); // B100 段2（最大3つ・1〜99・重複なし）
     if(!(fm===null||object(fm)&&Object.keys(fm).sort().join()==='day,n'&&Number.isSafeInteger(fm.day)&&fm.day>=0&&fm.day<=s.clock.day&&Number.isSafeInteger(fm.n)&&fm.n>=1&&fm.n<=FMGR_MAX))errors.push('女性マネージャーが不正です');
     if(object(s.archive.numbers)&&!Object.entries(s.archive.numbers).every(([year,row])=>/^[0-9]{4}$/.test(year)&&object(row)&&Object.entries(row).every(([no,id])=>/^[1-9][0-9]?$/.test(no)&&Object.hasOwn(s.persons,id))))errors.push('年度の背番号記録が不正です');
+    // B100 段3: 引退時の背番号と主将の記録（年度→{nos:{番号:人物}, captain}）
+    if(!object(s.archive.retired)||!Object.entries(s.archive.retired).every(([year,r])=>/^[0-9]{4}$/.test(year)&&object(r)&&Object.keys(r).sort().join()==='captain,nos'&&object(r.nos)&&
+      Object.entries(r.nos).every(([no,id])=>/^[1-9][0-9]?$/.test(no)&&Object.hasOwn(s.persons,id))&&(r.captain===null||Object.hasOwn(s.persons,r.captain))))errors.push('引退時の背番号の記録が不正です');
     if(Array.isArray(s.archive.seasons)&&object(s.archive.records)){
       const valid=a=>{
         if(!a||!Number.isSafeInteger(a.year)||a.year<2026||!Array.isArray(a.squad)||!Array.isArray(a.results))return false;

@@ -67,8 +67,12 @@ export const fmgrBoostOf=state=>state.club.finance?.active===false?0:fmgrBoost(s
 export const CAPTAIN_BOOST_MAX=4;
 export function captainBoost(p) {
   if(!p?.play?.ab||p.status!=='student'||p.life?.now?.role==='retired-player')return 0;
+  return Math.round(CAPTAIN_BOOST_MAX*captainScore(p));
+}
+// 主将の向き（0〜1。統率6割・人柄4割）。下駄 captainBoost と継承の候補の並び（succession.js）で同じ式
+export function captainScore(p){
   const ldr=Math.max(0,Math.min(1,(p.play.ab[AB.LDR]/10-5)/10));
-  return Math.round(CAPTAIN_BOOST_MAX*(.6*ldr+.4*trait(p,'coop')/100));
+  return .6*ldr+.4*trait(p,'coop')/100;
 }
 export const captainBoostOf=state=>state.club.captain?captainBoost(state.persons[state.club.captain]):0;
 // 試合・練習・画面で使う下駄の合計（女性マネージャー＋主将）

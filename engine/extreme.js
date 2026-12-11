@@ -18,12 +18,13 @@ export const XT_MIN_PASS = 3, XT_MIN_OT = 1;
 // 基準。T（連携 link の平均と能力の水準 abil。E1 SHOの決定 2026-12-11: 戦術理解は外した）の段階 tier が上がるほど、守備を外す数・xG がゆるくなる。
 // base は T に届かないチーム（C だけで認定する）の基準。cap は、その段階のチームの回数の上限（省略は XT_CAP）。
 export const XT_BASE = { beaten: 4, xg: 0.08 };
-// 能力の水準の境目（lineupLevel。標準の強さ = 10）。値は tools/xtab.js で測って決めた（標準 10.0 は従来と同じ回数・生の差−2＝9.3 以下は T なし。docs/log/2026-12-11 の作業メモ）
-export const ABIL1 = 9.5, ABIL2 = 9.7, ABIL3 = 9.9;
+// 能力の水準の境目（lineupLevel。標準の強さ = 10）。E3（SHO 2026-12-11 A 案）: ゲーム内の2年目10月の実測（弱小 8.0・標準校 9.1・強豪 9.3。tools/xtlevel.js）から。
+// 連携の境目（XT_TIERS の link）も同じ日に実測の分布（10月 約45%）から下げた（連携の育ち方は変えない）。経緯は docs/log/2026-12-11 の E3 の作業メモ
+export const ABIL1 = 8.6, ABIL2 = 9.0, ABIL3 = 9.4;
 export const XT_TIERS = [
-  { link: 0.65, abil: ABIL1, beaten: 4, xg: 0.08 },
-  { link: 0.75, abil: ABIL2, beaten: 3, xg: 0.08 },
-  { link: 0.85, abil: ABIL3, beaten: 2, xg: 0.03, cap: 5 }, // SHOの決定 2026-12-01
+  { link: 0.40, abil: ABIL1, beaten: 4, xg: 0.08 },
+  { link: 0.45, abil: ABIL2, beaten: 3, xg: 0.08 },
+  { link: 0.55, abil: ABIL3, beaten: 2, xg: 0.03, cap: 5 }, // SHOの決定 2026-12-01
 ];
 const GOAL_T = 5 * TICK_HZ, EPS = 1e-9;
 

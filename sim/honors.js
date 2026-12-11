@@ -2,6 +2,7 @@
 // 保存項目は足さない（版23のまま）。達成日は残さず、「達成した年度」だけを記録から導く。読むだけで状態は変えない。
 import {seasonCompetitions,isOwnMatch} from './competitions.js';
 import {ownMatchPlayers,reachedRound} from './yearGoals.js';
+import {aceNumbers} from './players.js';
 
 const PREF_CUPS=['interhigh','championship'];          // 県予選（総体・選手権）
 const NATIONAL_CUPS=['national','interhighNational'];  // 全国大会（選手権・総体）
@@ -27,9 +28,11 @@ export function scorerOf(state,year){
 export function yearHonors(state,year){
   const rec=seasons(state).find(s=>s.year===year);if(!rec)return null;
   const alive=id=>id&&state.persons[id]?id:null;
-  const captain=alive(rec.captain),no10=alive(state.archive.numbers?.[year]?.[10]),sc=scorerOf(state,year),scorer=sc&&alive(sc.id)?sc:null;
+  // B100 段3: 主将は引退時の主将を優先。「10番」は特別な番号（小さい順に最初に持ち主がいる番号）で、引退時の背番号を優先（先輩の最後の年）
+  const ret=state.archive.retired?.[year],aceNo=aceNumbers(state).slice().sort((a,b)=>a-b).find(n=>alive(ret?.nos?.[n]??state.archive.numbers?.[year]?.[n]))??10;
+  const captain=alive(ret?.captain??rec.captain),no10=alive(ret?.nos?.[aceNo]??state.archive.numbers?.[year]?.[aceNo]),sc=scorerOf(state,year),scorer=sc&&alive(sc.id)?sc:null;
   const star=scorer?.id??captain??no10??null;
-  return {year,captain,no10,scorer,star};
+  return {year,captain,no10,aceNo,scorer,star};
 }
 // 「○○世代」（姓）。いちばんの選手がいなければ null
 export const generationName=(state,h)=>h?.star&&state.persons[h.star]?`${state.persons[h.star].name[0]}世代`:null;

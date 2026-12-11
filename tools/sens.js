@@ -5,6 +5,8 @@
 // 得点差（チーム0−チーム1）を、グループごとの差（チーム0の足した値−チーム1の足した値）で回帰する。割り当てがランダム・互いに無相関なので、
 // 1回の計測で全グループの効きが同時に出る（片側だけ上げる実験を能力の数だけ回さなくてよい）。傾き β = 能力+1（そのグループ全員）あたりの得点差/試合。
 //   SE ≒ 0.57/√N（d=3 のとき）。N=480 で ±0.026、N=1000 で ±0.018。
+//   --single: グループではなく能力32個を1つずつ（それぞれ独立に -d〜+d）。各能力の単独の効き β が出る（グループ内の内訳）。SE は群の数によらず ≒0.57×√(8/var)/√N（d=6 で N=1600 なら ±0.008）。
+//             得点差に加えて、勝ち点の差（チーム0−チーム1。勝ち3・分け1）でも回帰する（--single のときだけ表示）。
 //   読み方: 効きが 0 に近い能力＝育成しても試合に出ない（死んでいる）／突出している能力＝他を食う。「全部+1」の和は能力が一律に+1 違うチームどうしの差に近い。
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import fs from 'node:fs';
@@ -27,7 +29,10 @@ export const GROUPS = [
   { key: 'ldr', name: '統率（LDR）', idx: [AB.LDR] },
   { key: 'gk', name: 'GK（GKR・GKC・GK1・GKH・GKD）', idx: [AB.GKR, AB.GKC, AB.GK1, AB.GKH, AB.GKD] },
 ];
-const G = GROUPS.length;
+// --single のときの「群」= 能力1つずつ（32個）
+export const SINGLES = Object.keys(AB).map((n) => ({ key: n, name: n, idx: [AB[n]] }));
+const SINGLE = process.argv.includes('--single');
+const GR = SINGLE ? SINGLES : GROUPS;
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
 const parseTac = (txt) => Object.fromEntries(String(txt || '').split(',').filter(Boolean).map((kv) => { const [k, v] = kv.split('='); return [k, +v]; }));
@@ -62,12 +67,12 @@ export function ols(X, y) {
 if (isMainThread) {
   const N = +arg('n', 480), s0 = +arg('seed', 1), D = +arg('d', 3), rkey = arg('rules', 'league'), out = arg('out', '');
   const tacH = arg('tacH', ''), tacA = arg('tacA', '');
-  const onlyKeys = arg('only', ''), only = onlyKeys ? onlyKeys.split(',').map((k) => GROUPS.findIndex((g) => g.key === k)) : null;
-  if (only && only.some((i) => i < 0)) { console.log('--only は ' + GROUPS.map((g) => g.key).join(' / ') + ' から選ぶ'); process.exit(2); }
+  const onlyKeys = arg('only', ''), only = onlyKeys ? onlyKeys.split(',').map((k) => GR.findIndex((g) => g.key === k)) : null;
+  if (only && only.some((i) => i < 0)) { console.log('--only は ' + GR.map((g) => g.key).join(' / ') + ' から選ぶ'); process.exit(2); }
   const gain = Object.fromEntries(String(arg('gain', '')).split(',').filter(Boolean).map((kv) => { const [k, v] = kv.split('='); if (!(k in AB) || !Number.isFinite(+v)) { console.log('--gain は 能力名=倍率（例 PAS=0.5）'); process.exit(2); } return [k, +v]; }));
   const { RULES } = await import('../data/rules.js');
   if (!RULES[rkey]) { console.log('--rules は ' + Object.keys(RULES).join(' / ') + ' から選ぶ'); process.exit(2); }
-  const jobs = Array.from({ length: N }, (_, i) => ({ seed: s0 + i, D, rkey, tacH: parseTac(tacH), tacA: parseTac(tacA), only, gain }));
+  const jobs = Array.from({ length: N }, (_, i) => ({ seed: s0 + i, D, rkey, tacH: parseTac(tacH), tacA: parseTac(tacA), only, gain, single: SINGLE }));
   const rows = []; let next = 0; const t0 = Date.now();
   if (out) fs.writeFileSync(out, '');
   await new Promise((resolve) => {
@@ -80,7 +85,7 @@ if (isMainThread) {
     }
   });
   rows.sort((a, b) => a.seed - b.seed);
-  const cols = only || GROUPS.map((_, g) => g); // 回帰に入れるグループ
+  const cols = only || GR.map((_, g) => g); // 回帰に入れるグループ
   const X = rows.map((r) => cols.map((g) => r.o0[g] - r.o1[g])), y = rows.map((r) => r.g0 - r.g1);
   const f = ols(X, y);
   const mean = (k) => rows.reduce((a, r) => a + r[k], 0) / rows.length;
@@ -88,10 +93,15 @@ if (isMainThread) {
   console.log('傾き β = そのグループが+1（全員）のときの得点差/試合。t = β/SE（2未満は0と区別できない）');
   let sum = 0;
   cols.forEach((gi, i) => {
-    const g = GROUPS[gi], b = f.b[i + 1], se = f.se[i + 1]; sum += b;
+    const g = GR[gi], b = f.b[i + 1], se = f.se[i + 1]; sum += b;
     console.log(g.name + '  ' + b.toFixed(3) + ' ±' + se.toFixed(3) + '  t=' + (b / se).toFixed(1) + '  ' + '#'.repeat(Math.max(0, Math.round(b * 40))));
   });
   const gt = mean('g0') + mean('g1'); // 得点が減ると得点差の傾きも同じ比で小さくなる。得点の量が違う版どうしは Σβ÷得点合計 で比べる（効きの強さの比。版が変わっても動かないはず）
+  if (SINGLE) { // 勝ち点の差でも回帰（能力+1 あたりの勝ち点の差/試合。÷6 で勝ち点率の差の目安: 勝ち点率=勝ち点/(勝ち点の合計 3 前後)）
+    const pt = (a, b) => (a > b ? 3 : a === b ? 1 : 0), yp = rows.map((r) => pt(r.g0, r.g1) - pt(r.g1, r.g0)), fp = ols(X, yp);
+    console.log('--- 勝ち点の差（チーム0−チーム1）の傾き  能力名  β(得点差)  β(勝ち点差) ±SE');
+    cols.forEach((gi, i) => console.log(GR[gi].name.padEnd(4) + '  ' + f.b[i + 1].toFixed(4) + '  ' + fp.b[i + 1].toFixed(4) + ' ±' + fp.se[i + 1].toFixed(4)));
+  }
   console.log('切片 ' + f.b[0].toFixed(3) + ' ±' + f.se[0].toFixed(3) + '（0に近いほど、チーム0・1に偏りなし）   Σβ（全グループ+1） ' + sum.toFixed(3) + '   Σβ÷得点合計 ' + (sum / gt).toFixed(3));
 } else {
   const { createMatch, run } = await import('../engine/match.js');
@@ -99,12 +109,13 @@ if (isMainThread) {
   const { RULES } = await import('../data/rules.js');
   const { hash4 } = await import('../engine/core/rng.js');
   const { EV } = await import('../engine/consts.js');
-  parentPort.on('message', ({ seed, D, rkey, tacH, tacA, only, gain }) => {
+  parentPort.on('message', ({ seed, D, rkey, tacH, tacA, only, gain, single }) => {
+    const GRP = single ? SINGLES : GROUPS;
     for (const [k, v] of Object.entries(gain || {})) AB_GA[AB[k]] = v;
     const inp = sampleInput(seed, { rules: { ...RULES[rkey] }, homeTac: tacH, awayTac: tacA });
-    const o = [0, 1].map((k) => GROUPS.map((_, g) => (only && !only.includes(g) ? 0 : Math.floor((hash4(seed, 7000 + g, k, 3) / 4294967296) * (2 * D + 1)) - D)));
+    const o = [0, 1].map((k) => GRP.map((_, g) => (only && !only.includes(g) ? 0 : Math.floor((hash4(seed, (single ? 8000 : 7000) + g, k, 3) / 4294967296) * (2 * D + 1)) - D)));
     [0, 1].forEach((k) => {
-      for (const p of [...inp.teams[k].players, ...inp.teams[k].bench]) GROUPS.forEach((gr, g) => { for (const a of gr.idx) p.ab[a] = Math.min(20, Math.max(1, p.ab[a] + o[k][g])); });
+      for (const p of [...inp.teams[k].players, ...inp.teams[k].bench]) GRP.forEach((gr, g) => { for (const a of gr.idx) p.ab[a] = Math.min(20, Math.max(1, p.ab[a] + o[k][g])); });
     });
     const m = createMatch(inp); run(m);
     const gl = [0, 0];

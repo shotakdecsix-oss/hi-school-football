@@ -13,10 +13,10 @@ function Q({title,children}){
 }
 const surname=(state,id)=>state.persons[id]?.name[0]??'';
 // 顔＋姓＋役の絵。role: 'band'（主将）・'ball'（得点王）・'no10'（10番）
-function Who({state,id,role,extra}){
+function Who({state,id,role,extra,no=10}){
   const p=id&&state.persons[id];
   if(!p)return html`<span class="honor-who none" aria-label="なし">－</span>`;
-  return html`<span class="honor-who"><${Portrait} player=${p} size=${28}/><span class="honor-role" aria-hidden="true">${role==='no10'?html`<b>10</b>`:html`<${LineIcon} name=${role}/>`}</span><small>${surname(state,id)}${extra??''}</small></span>`;
+  return html`<span class="honor-who"><${Portrait} player=${p} size=${28}/><span class="honor-role" aria-hidden="true">${role==='no10'?html`<b>${no}</b>`:html`<${LineIcon} name=${role}/>`}</span><small>${surname(state,id)}${extra??''}</small></span>`;
 }
 function Detail({state,a}){
   const rows=a.persons.length?a.persons.slice(-4).reverse().map(id=>({id,years:null})):a.years.slice(-4).reverse().map(y=>({year:y,h:yearHonors(state,y)}));
@@ -62,9 +62,9 @@ export function HonorsTab({state}){
     <${ComboShelf} state=${state}/>
     <section class="honor-gens" aria-label="歴代">
       <header><span class="home-eyebrow"><${LineIcon} name="player"/>歴代</span>
-        <${Q} title="歴代"><p>世代の名前は、その年度の得点王（いなければ主将、10番）の姓です。得点王は公式戦の得点の記録から数えます。</p><p>旗＝主将、10＝10番、ボール＝得点王（得点数）。</p><//></header>
+        <${Q} title="歴代"><p>世代の名前は、その年度の得点王（いなければ主将、特別な番号）の姓です。得点王は公式戦の得点の記録から数えます。</p><p>旗＝主将、数字＝特別な番号（引退時の背番号）、ボール＝得点王（得点数）。</p><//></header>
       ${gens.length?html`<ol>${gens.map(g=>html`<li key=${g.year}><time>${g.year}</time><b class="honor-gen">${g.name??'－'}</b>
-        <${Who} state=${state} id=${g.captain} role="band"/><${Who} state=${state} id=${g.no10} role="no10"/><${Who} state=${state} id=${g.scorer?.id} role="ball" extra=${g.scorer?` ${g.scorer.g}`:''}/></li>`)}</ol>`
+        <${Who} state=${state} id=${g.captain} role="band"/><${Who} state=${state} id=${g.no10} role="no10" no=${g.aceNo??10}/><${Who} state=${state} id=${g.scorer?.id} role="ball" extra=${g.scorer?` ${g.scorer.g}`:''}/></li>`)}</ol>`
         :html`<p class="home-none">年度を終えると残ります</p>`}
     </section></div>`;
 }

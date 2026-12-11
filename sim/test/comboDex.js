@@ -11,7 +11,7 @@ import {matchRecord} from '../friendly.js';
 import {MatchSession} from '../matchSession.js';
 import {seedWhere} from './seedSearch.js';
 
-assert.equal(SCHEMA_VERSION,30); // 段2 #470 で 24、習熟度のスタイル別化で 25、B101 で 26、B-4 で 27、L3-2 で 28、B100 段2 で 29、B79-A2 で 30
+assert.equal(SCHEMA_VERSION,31); // 段2 #470 で 24、習熟度のスタイル別化で 25、B101 で 26、B-4 で 27、L3-2 で 28、B100 段2 で 29、B79-A2 で 30、B100 段3 で 31
 const C=id=>COMBOS.find(c=>c.id===id);
 // 組1 = long_feed × run_behind、組3 = playmaker × finisher
 assert.deepEqual([C(1).a,C(1).b,C(3).a,C(3).b],['long_feed','run_behind','playmaker','finisher']);

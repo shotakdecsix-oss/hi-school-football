@@ -72,6 +72,13 @@ export const MIGRATIONS = {
     if (s.club.training?.ratingModel === 29) s.club.training.ratingModel = 30;
     s.meta.schemaVersion = 30;
     return s;
+  },
+  // 版31（B100 段3）: 引退時の背番号と主将の記録 archive.retired（年度→{nos:{番号:人物}, captain}）を足す。旧版は記録なし（空）で読む。書き換え無し。
+  30(s) {
+    s.archive.retired ??= {};
+    if (s.club.training?.ratingModel === 30) s.club.training.ratingModel = 31;
+    s.meta.schemaVersion = 31;
+    return s;
   }
 };
 export const readableSchema = (version, current) => Number.isSafeInteger(version) && version >= MIN_SCHEMA && version <= current;

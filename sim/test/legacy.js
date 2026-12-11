@@ -14,7 +14,7 @@ import {finishYear} from './seasonTransition.js';
 import {startNextSeason} from '../seasonTransition.js';
 const year=(seed,o)=>startNextSeason(finishYear(createSeason(newGame(seed)),o));
 
-assert.equal(SCHEMA_VERSION,30);
+assert.equal(SCHEMA_VERSION,31);
 const withOB=(s,list)=>{ // list: [{lv,nt,role}] を卒業生として直接足す（保存と同じ形）
   const x=structuredClone(s);x.archive.alumni??={};
   list.forEach((o,i)=>{x.archive.alumni[`t${i}`]={grad:{year:2026,score:100,rank:'A',role:o.role||'professionalFootball',nr:20},cur:{age:20,lv:o.lv,nt:o.nt?1:0,score:100,role:o.role||'professionalFootball',year:2027},log:[[2026,o.lv,o.nt?1:0,100,'']]};});

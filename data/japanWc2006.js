@@ -1,0 +1,57 @@
+// 実名は検証用。一般公開前に B39 で実名と出典を配信物から取り除く。
+import { makeJapanWcCards } from './japanWcCard.js';
+
+const sources = [
+  "JFA 2006年 大会別の試合記録 https://www.jfa.jp/samuraiblue/worldcup_history/2006/",
+  "FIFA 公式登録表 https://www.fifadata.com/document/fwc/2006/PDF/FWC_2006_SquadLists.pdf#page=17",
+  "FIFA 2006年技術報告 https://www.ussoccerhistory.org/wp-content/uploads/2025/01/ddjn8odoi3vcgscxqds3-compressed.pdf",
+];
+
+// 番号、実名、表示名、開幕時年齢、身長cm、主／副、所属、リーグ、実績、利き足、根拠。
+// 実績は [大会出場、先発、分、得点、開幕前A代表出場、得点]。
+export const JAPAN_WC2006 = makeJapanWcCards(2006, 270, sources, [
+  [1, "楢崎正剛", "楢崎正剛", 30, 185, "GK", "名古屋グランパスエイト", "J1", [0, 0, 0, 0, 50, 0], null],
+  [2, "茂庭照幸", "茂庭照幸", 24, 181, "CB", "FC東京", "J1", [1, 0, 34, 0, 8, 1], "right",
+    {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/茂庭照幸"]}],
+  [3, "駒野友一", "駒野友一", 24, 171, "RB LB", "サンフレッチェ広島", "J1", [1, 1, 90, 0, 8, 0], "right",
+    {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/駒野友一"]}],
+  [4, "遠藤保仁", "遠藤保仁", 26, 177, "CM", "ガンバ大阪", "J1", [0, 0, 0, 0, 40, 3], "right",
+    {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/遠藤保仁"]}],
+  [5, "宮本恒靖", "宮本恒靖", 29, 176, "CB", "ガンバ大阪", "J1", [2, 2, 180, 0, 69, 3], "right",
+    {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/宮本恒靖"]}],
+  [6, "中田浩二", "中田浩二", 26, 182, "CB LB", "バーゼル", "その他1部", [1, 0, 34, 0, 55, 2], "left",
+    {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/中田浩二"]}],
+  [7, "中田英寿", "中田英寿", 29, 175, "CM AM", "ボルトン・ワンダラーズ", "欧州主要1部", [3, 3, 270, 0, 74, 11], "right",
+    {"awards": ["1997年AFC年間最優秀選手", "1998年AFC年間最優秀選手"], "src": ["FIFA 大会登録はボルトン（フィオレンティーナから期限付き） https://www.fifadata.com/document/fwc/2006/PDF/FWC_2006_SquadLists.pdf#page=17", "調査CSVの利き足 https://ja.wikipedia.org/wiki/中田英寿", "1997年AFC年間最優秀選手 https://www.the-afc.com/en/more/news/moments__milestones_and_the_winners_were%E2%80%A6_.html", "1998年AFC年間最優秀選手 https://www.the-afc.com/en/more/news/moments__milestones_and_the_winners_were%E2%80%A6_.html"]}],
+  [8, "小笠原満男", "小笠原満男", 27, 173, "AM CM", "鹿島アントラーズ", "J1", [2, 2, 146, 0, 51, 7], "right",
+    {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/小笠原満男"]}],
+  [9, "高原直泰", "高原直泰", 27, 180, "FW", "ハンブルガーSV", "欧州主要1部", [3, 2, 181, 0, 41, 17], "right",
+    {"awards": ["2002年JリーグMVP"], "src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/高原直泰", "2002年JリーグMVP https://www.jleague.jp/awards/2019/archive.html"]}],
+  [10, "中村俊輔", "中村俊輔", 27, 178, "AM", "セルティック", "その他1部", [3, 3, 270, 1, 60, 15], "left",
+    {"awards": ["2000年JリーグMVP", "2004年AFCアジアカップMVP"], "features": {"SET": 12}, "traits": ["curve"], "src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/中村俊輔", "2000年JリーグMVP https://www.jleague.jp/awards/2019/archive.html", "2004年AFCアジアカップMVP https://assets.the-afc.com/migration/a/f/afc-asian-cup-history-book-2019-edition#page=5", "Jリーグ 左足のFK https://www.jleague.jp/j-tano/2094/"]}],
+  [11, "巻誠一郎", "巻誠一郎", 25, 184, "FW", "ジェフユナイテッド千葉", "J1", [1, 1, 60, 0, 10, 3], "right",
+    {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/巻誠一郎"]}],
+  [12, "土肥洋一", "土肥洋一", 32, 184, "GK", "FC東京", "J1", [0, 0, 0, 0, 4, 0], "right",
+    {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/土肥洋一"]}],
+  [13, "柳沢敦", "柳沢敦", 29, 177, "FW", "鹿島アントラーズ", "J1", [2, 2, 140, 0, 56, 17], "right",
+    {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/柳沢敦"]}],
+  [14, "三都主アレサンドロ", "三都主アレサンドロ", 28, 178, "LB LW", "浦和レッズ", "J1", [3, 3, 270, 0, 72, 5], "left",
+    {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/三都主アレサンドロ"]}],
+  [15, "福西崇史", "福西崇史", 29, 181, "DM", "ジュビロ磐田", "J1", [2, 2, 135, 0, 62, 7], null],
+  [16, "大黒将志", "大黒将志", 26, 177, "FW", "グルノーブル", "欧州主要2部", [3, 0, 30, 0, 18, 5], "right",
+    {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/大黒将志"]}],
+  [17, "稲本潤一", "稲本潤一", 26, 180, "DM", "ウェスト・ブロムウィッチ", "欧州主要1部", [2, 1, 135, 0, 63, 4], "right",
+    {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/稲本潤一"]}],
+  [18, "小野伸二", "小野伸二", 26, 175, "CM AM", "浦和レッズ", "J1", [1, 0, 11, 0, 54, 6], null,
+    {"awards": ["1998年Jリーグ新人王", "1998年AFC年間最優秀ユース選手", "2002年AFC年間最優秀選手"], "src": ["利き足は両足の記載（左右いずれかの値は未設定） https://ja.wikipedia.org/wiki/小野伸二", "1998年Jリーグ新人王 https://www.jleague.jp/news/article/13576/", "1998年AFC年間最優秀ユース選手 https://www.the-afc.com/en/more/news/moments__milestones_and_the_winners_were%E2%80%A6_.html", "2002年AFC年間最優秀選手 https://www.the-afc.com/en/more/news/moments__milestones_and_the_winners_were%E2%80%A6_.html"]}],
+  [19, "坪井慶介", "坪井慶介", 26, 179, "CB", "浦和レッズ", "J1", [2, 2, 146, 0, 33, 0], "right",
+    {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/坪井慶介"]}],
+  [20, "玉田圭司", "玉田圭司", 26, 173, "FW", "名古屋グランパスエイト", "J1", [2, 1, 119, 1, 39, 8], "left",
+    {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/玉田圭司"]}],
+  [21, "加地亮", "加地亮", 26, 175, "RB", "ガンバ大阪", "J1", [2, 2, 180, 0, 43, 1], "right",
+    {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/加地亮"]}],
+  [22, "中澤佑二", "中澤佑二", 28, 187, "CB", "横浜F・マリノス", "J1", [3, 3, 270, 0, 50, 9], "right",
+    {"awards": ["1999年Jリーグ新人王", "2004年JリーグMVP"], "src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/中澤佑二", "1999年Jリーグ新人王 https://www.jleague.jp/awards/2019/archive.html", "2004年JリーグMVP https://www.jleague.jp/awards/2019/archive.html"]}],
+  [23, "川口能活", "川口能活", 30, 179, "GK", "ジュビロ磐田", "J1", [3, 3, 270, 0, 89, 0], "right",
+    {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/川口能活"]}],
+]);

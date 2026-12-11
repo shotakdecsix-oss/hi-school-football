@@ -2,7 +2,7 @@
 // 走ると減り（高い強度ほど急に減る）、ゆっくり動いていると少しずつ回復する。減るほど最高速度・加速度が落ちる。
 // 減り方の目安: 標準の試合で、STM 10 の外野手が80分の終わりに 0.5 前後（v38 で 0.6→0.5）。強く寄せる・走り回るチームほど低くなる。
 import { NP, DT, F_STA } from './consts.js';
-import { K_FT_S, K_FT_C } from './geom.js';
+import { K_FT_S, K_FT_C, K_WRK_ST } from './geom.js';
 
 const KD = 0.0070, KR = 2e-4, X_REC = 0.3; // 消耗・回復の速さ（1秒あたり）。回復は最高速度の 3割より遅いときだけ
 export const HALF_REC = 0.15; // ハーフタイム（延長前の休憩）での回復量
@@ -25,9 +25,10 @@ export function fatigue(m, i) {
 
 // 1 tick ぶん、全員のスタミナを更新する
 export function tire(m) {
-  const { F, vx, vy, vmax0, sdr, srec } = m;
+  const { F, vx, vy, vmax0, sdr, srec, wrkX } = m;
   for (let i = 0; i < NP; i++) {
-    const x = Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]) / vmax0[i];
+    let x = Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]) / vmax0[i];
+    if (K_WRK_ST > 0 && wrkX[i] > 1) x /= 1 + K_WRK_ST * (wrkX[i] - 1); // v63: 運動量（WRK）が上乗せした分の速さは疲れに数えない（brain.js が毎tick wrkX に置く）
     let s = F[F_STA + i] + DT * (KR * srec[i] * (x < X_REC ? 1 - x / X_REC : 0) - KD * sdr[i] * cost(x));
     s = s < 0 ? 0 : s > 1 ? 1 : s;
     F[F_STA + i] = s;

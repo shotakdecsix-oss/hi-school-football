@@ -1,6 +1,6 @@
 // 自クラブの試合。試合前（prepareMatch: 起用の発表）と試合の実行（createMatchRunner・runMatch）は別々に呼べる。
 // どちらも状態を変えない。結果は state.js の advanceWeek に渡して記録する。
-import { MatchSession, HZ } from '../matchSession.js';
+import { MatchSession, HZ, EVENT } from '../matchSession.js';
 import { snapshot, restore, digestMatch, setChoiceStops, setChoice, choiceEval } from '../../engine/match.js';
 import { getStats, snapshotStats, restoreStats, STAT_KEYS } from '../../engine/stats.js';
 import { snapshotExtreme, restoreExtreme } from '../../engine/extreme.js';
@@ -88,6 +88,7 @@ export function prepareMatch(state, { instr, cup, nt, game } = {}) {
       ...successWeather(state, tie ? state.clock.day + 2 : day, state.league.clubs[fixture.home].name) } };
 }
 // 主人公の決定的場面で止まる上限（B29）。フル出場で CHOICE.max、途中出場は残り時間に比例（from: 入った tick）
+const HERO_OFF = { [EVENT.SUB]: true, [EVENT.CARD]: true, [EVENT.INJURY]: true }; // 主人公の出入りに関わる出来事（runner の advance が arm し直す）
 export const choiceMax = (from) => Math.round(CHOICE.max * Math.max(0, Math.min(1, (90 - from / MIN) / 90)));
 // 試合を進める。交代は決まった分（時刻）で CPU が決めるので、どんな刻みで進めても同じ結果になる。
 // 画面は runner.session.view() などを読み、進めるときは runner.advance を使う（session.advance を直接呼ばない）。
@@ -138,12 +139,19 @@ export function createMatchRunner(prepared, { choice = false } = {}) {
     session.input.changes.push(change); // 交代で試合を作り直しても、選択が残るように（MatchSession.instr と同じ）
     return change;
   }
+  // 止まった出来事を、呼び出し側の stops が頼んでいたか（MatchSession.advance と同じ判定。止まった出来事はその種類の最後の記録）
+  function asked(type, stops) {
+    if (stops[type]) return true;
+    const e = session.match.log.findLast((x) => x[1] === type);
+    return !!e && e[2] === 0 && (stops.ownRed && type === EVENT.CARD && (e[4] === 2 || e[4] === 3) || stops.ownInjury && type === EVENT.INJURY && e[5] > 0);
+  }
   function advance(until = Infinity, stops = {}, trail = 0) {
     const frames = [], fresh = cues.length;
     for (;;) {
       if (!session.match.hold) arm();
       const point = shift === null ? PROBE : next < queue.length ? queue[next].minute * MIN + shift : Infinity;
-      const view = session.advance(Math.min(until, point), stops, trail);
+      // 主人公の出入り（交代・退場・離脱）で止める設定が変わるので、その出来事で一度戻って arm し直す（呼び出し側が頼んでいない止まりは続ける）
+      const view = session.advance(Math.min(until, point), choiceOn ? { ...stops, ...HERO_OFF } : stops, trail);
       if (view.choice?.push) pushOn = false; // 押した分で止まった（使い切り）
       cues.push(...view.cues);
       if (view.trail) frames.push(...view.trail);
@@ -153,6 +161,7 @@ export function createMatchRunner(prepared, { choice = false } = {}) {
         else substitute(queue[next++]);
         if (!view.stopped && !view.choice && view.frame.t < until) continue;
       }
+      if (view.stopped && !view.choice && !view.finished && view.frame.t < until && !asked(view.stopped, stops)) continue;
       return { ...view, cues: cues.slice(fresh), ...(trail > 0 ? { trail: frames } : {}) };
     }
   }

@@ -4,6 +4,7 @@ import {html,useRef} from './vendor/preact-htm.js';
 import {LineIcon} from './lineIcon.js';
 import {traitIcons} from './playerLabel.js';
 import {OUTLOOK_TIERS} from '../sim/extremeOutlook.js';
+import {AB_ANCHOR} from '../engine/abil.js';
 
 const traitOf=id=>traitIcons({traits:[id]})[0];
 const pct=v=>`${Math.round(v*100)}%`;
@@ -14,6 +15,8 @@ export function ComboPairIcon({a,b}){
 }
 const abilTxt=v=>v.toFixed(1);
 // 「？」の T の基準の行（高→低）。XT_TIERS から毎回作る（境目は仮の値で変わるため、数字を書き写さない）
+// 能力の目盛りの説明。基準値（engine の AB_ANCHOR）と一番上の段の境目から作る（数字を書き写さない）
+export const abilScaleLine=()=>`能力の目盛りはエンジンの基準値が ${abilTxt(AB_ANCHOR)} で、ゲーム内の強いチームでも ${abilTxt(OUTLOOK_TIERS[OUTLOOK_TIERS.length-1].abil)} 前後です。`;
 export const tierRuleLines=()=>OUTLOOK_TIERS.map((t,i)=>`${T_WORD[i+1]}：連携 ${pct(t.link)}・能力 ${abilTxt(t.abil)} 以上`).reverse();
 // 次の段（いま届いている段の1つ上）。境目は XT_TIERS（OUTLOOK_TIERS）から読む。書き写さない
 const reached=(o,t)=>o.link>=t.link-1e-9&&o.abil>=t.abil-1e-9;
@@ -58,7 +61,7 @@ export function ExtremeOutlook({state,outlook}){
         <p>組になる特性を持つ2人が、両方スタメンにいれば「可」。試合で同じ崩しに2人とも関わると発動することがあります。1人が両方の特性を持っていても成立しません。図では2人を曲線で結びます。</p>
         ${combos.length?html`<ul>${combos.map(c=>html`<li key=${c.id}><${ComboPairIcon} a=${c.a} b=${c.b}/> ${traitOf(c.a)?.name} × ${traitOf(c.b)?.name}：${c.pairs.map(([i,j])=>`${name(outlook.ids[i])}・${name(outlook.ids[j])}`).join(' / ')}</li>`)}</ul>`:html`<p>いまのスタメンでは、そろう組はありません。</p>`}
         <h3>T チーム連携</h3>
-        <p>スタメン11人の連携の平均と、能力（11人の能力の平均。標準的な選手が 10.0）で決まります。両方が基準に届いた段階が出ます。戦術理解は関係しません。</p>
+        <p>スタメン11人の連携の平均と、能力（11人の能力の平均）で決まります。${abilScaleLine()}両方が基準に届いた段階が出ます。戦術理解は関係しません。</p>
         <ul>${tierRuleLines().map((l,i)=>html`<li key=${i}>${l}</li>`)}<li>どちらかが「低」の基準に届かない・11人そろわない：なし</li></ul>
         ${outlook.full?html`<p>いまの11人：連携 ${pct(outlook.link)}・能力 ${abilTxt(outlook.abil)}</p><p>T の横の2本のゲージは、次の段までの近さです。届いたものにチェック、足りないものに「不足」が付きます。能力は調子・疲れ・ポジションの向き不向きでも上下します。</p>${outlook.fam!=null?html`<p class="xo-ref">参考（T には関係しない）：戦術理解 ${pct(outlook.fam)}</p>`:null}`:html`<p>スタメンが11人そろうと計算します。</p>`}
         <p>チーム連携は2年目の10月から出ます。それまでは「まだ」と表示し、C だけが起こります。</p>

@@ -1,13 +1,17 @@
 // T の見込みの画面の文字（E2）: 「？」の基準に NaN が出ない・XT_TIERS の値を変えると表示が追従する・次の段までのゲージ
 import assert from 'node:assert/strict';
 import {XT_TIERS} from '../../engine/extreme.js';
-import {tierRuleLines,nextTierNeed} from '../../ui/extremeOutlook.js';
+import {tierRuleLines,nextTierNeed,abilScaleLine} from '../../ui/extremeOutlook.js';
+import {AB_ANCHOR} from '../../engine/abil.js';
 
 const lines=tierRuleLines();
 assert.equal(lines.length,XT_TIERS.length);
 assert.ok(lines.every(l=>!/NaN|undefined/.test(l)),`NaN が出ない ${lines}`);
 XT_TIERS.forEach((t,i)=>assert.ok(lines[XT_TIERS.length-1-i].includes(`${Math.round(t.link*100)}%`)&&lines[XT_TIERS.length-1-i].includes(t.abil.toFixed(1)),`段階${i+1}は XT_TIERS の値`));
 // 値を変えると追従する（試験の中だけ書き換えて戻す）
+// 能力の目盛りの説明（基準値と一番上の段から作る。NaN が出ない・追従する）
+{const l=abilScaleLine();assert.ok(!/NaN|undefined/.test(l),l);assert.ok(l.includes(AB_ANCHOR.toFixed(1))&&l.includes(XT_TIERS.at(-1).abil.toFixed(1)),l);
+const a=XT_TIERS.at(-1).abil;XT_TIERS.at(-1).abil=9.7;assert.ok(abilScaleLine().includes('9.7'));XT_TIERS.at(-1).abil=a;}
 const keep=XT_TIERS.map(t=>({...t}));
 XT_TIERS[0].link=0.61;XT_TIERS[0].abil=8.3;
 assert.ok(tierRuleLines().at(-1).includes('61%')&&tierRuleLines().at(-1).includes('8.3'),'書き換えに追従');

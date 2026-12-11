@@ -17,6 +17,7 @@ import { styleFit } from './style.js';
 import { seasonStartDay, openingDay } from './days.js';
 import { scoutTransfers } from './transfer.js';
 import { carryTalk } from './interview.js';
+import { sweepHeroArc } from './arc.js';
 import { P, rand } from './rng.js';
 import { ntCupJudge } from './ntCup.js';
 
@@ -154,6 +155,7 @@ export function advanceYear(state) {
   Object.assign(club, { level, role: dismissed ? club.role : role });
   next.league = createLeague(seed, level, { clubs: world[level], season: s + 1 });
   next.manager = { style, seasonRequest: seasonRequest(seed, club.name, style, hero.play.mainPosition, s + 1) };
+  sweepHeroArc(next, { managerChanged }); // 続きもの: 相手の退団・監督交代で中断（B79-A5a）
   if (dismissed) next.offers = createOffers(seed, hero, { world, exclude: club.name, salt: s + 1 });
   next.report = { season: s, age, retired: false, rank, level: { from: level0, to: level }, moves: moves.map((m) => [m.name, m.from, m.to]), gains,
     mates: { retired: retiredMates.map(fullName), joined: joined.map(fullName) }, contract: { until: contract.until, renewed: contract.until > state.hero.contract.until, dismissed },

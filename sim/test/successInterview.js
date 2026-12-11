@@ -131,8 +131,8 @@ await test('選択: 話題ごとの応じ方の組・評価は監督の面談だ
   assert.ok(types.size >= 3, '性格がいろいろ');
 }));
 await test('保存: 面談の記録は版7の任意の項目・保存して読み込んでも同じ・ファイルの書き出し/読み込み（B32）・無ければ従来', async () => {
-  assert.equal(VERSION, 7);
-  const old = structuredClone(base); assert.equal(old.hero.talk, undefined); ok(old); assert.equal(old.version, 7);
+  assert.equal(VERSION, 8); // 版8（B79-A5a 続きもの）。面談の記録は版7からの任意項目
+  const old = structuredClone(base); assert.equal(old.hero.talk, undefined); ok(old); assert.equal(old.version, 8);
   const s = always(() => { const t = structuredClone(base); t.hero.play.cond.concerns.playingTime = 40; return answerTalk(t, 'listen').state; });
   ok(s); const back = deserialize(serialize(s)); assert.deepEqual(back, s); assert.deepEqual(back.hero.talk, s.hero.talk);
   assert.deepEqual(await readSuccessFile(await exportSuccess(s)), s);

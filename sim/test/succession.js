@@ -39,6 +39,7 @@ function setup(seed=7){
   assert.equal(v.captain,true);assert.deepEqual(v.numbers.map(n=>[n.no,n.from]),[[10,sen.id]]);
   assert.ok(v.candidates.length>0&&v.candidates.every(c=>c.grade<=2&&isActivePlayer(s.persons[c.id])));
   assert.ok(v.candidates.every(c=>[c.ldr,c.morale,c.coop].every(Number.isFinite)));
+  assert.ok(v.candidates.every((c,i,a)=>i===0||a[i-1].score>=c.score),'主将の効果の式の高い順');
   // 2. 閉じても（何もしなければ）状態から同じ画面が出る
   assert.deepEqual(successionView(structuredClone(s)),v);
   assert.equal(successionPending(unpack(pack(s))),true);

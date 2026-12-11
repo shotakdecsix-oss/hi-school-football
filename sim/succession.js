@@ -1,7 +1,7 @@
 // B100 段3: 3年生の引退後の継承（次期主将と、引退した先輩の特別な番号）。
 // 保存は増やさない（引退時の記録 archive.retired は generation.js）。「決めること」が残っているかは、いまの状態から毎回決まる。
 import { ownPlayers, isActivePlayer, aceNumbers, numberHistory, nextShirtNumber } from './players.js';
-import { bumpMorale, MOOD_ACE_ON, MOOD_ACE_OFF } from './playerMood.js';
+import { bumpMorale, MOOD_ACE_ON, MOOD_ACE_OFF, captainScore } from './playerMood.js';
 import { AB } from '../engine/abil.js';
 
 const retired = p => p?.status === 'student' && p.life?.now?.role === 'retired-player';
@@ -20,11 +20,11 @@ export function successionPending(state) {
   if (!ownPlayers(state).some(retired)) return false;
   return captainNeeded(state) || heldAceNumbers(state).length > 0;
 }
-// 主将の候補（現役の2年・1年）。リーダーシップ（統率）・やる気・人柄（協調）。統率の高い順
+// 主将の候補（現役の2年・1年）。リーダーシップ（統率）・やる気・人柄（協調）。主将の効果と同じ式（統率6割・人柄4割）の高い順（SHO 2026-12-11）
 export function captainCandidates(state) {
   return ownPlayers(state).filter(p => isActivePlayer(p) && p.grade <= 2)
-    .map(p => ({ id: p.id, grade: p.grade, ldr: Math.round((p.play?.ab?.[AB.LDR] ?? 0) / 10), morale: Math.round(p.play?.cond?.morale ?? 50), coop: Math.round(p.pers?.coop ?? 50) }))
-    .sort((a, b) => b.ldr - a.ldr || b.grade - a.grade || (a.id < b.id ? -1 : 1));
+    .map(p => ({ id: p.id, grade: p.grade, ldr: Math.round((p.play?.ab?.[AB.LDR] ?? 0) / 10), morale: Math.round(p.play?.cond?.morale ?? 50), coop: Math.round(p.pers?.coop ?? 50), score: captainScore(p) }))
+    .sort((a, b) => b.score - a.score || b.grade - a.grade || (a.id < b.id ? -1 : 1));
 }
 export function successionView(state) {
   return { captain: captainNeeded(state), candidates: captainCandidates(state), numbers: heldAceNumbers(state).map(x => ({ ...x, history: numberHistory(state, x.no) })) };

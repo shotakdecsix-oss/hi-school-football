@@ -15,6 +15,10 @@ import {TalkPopup} from './talk.js';
 import {respondToTalk,joinPeek} from '../sim/clubTalk.js';
 import {resultView,introLine,talkNoticeOpen} from '../sim/talkView.js';
 import {isPopupTalk} from '../sim/interrupts.js';
+import {ArcPopup} from './arc.js';
+import {respondToArc} from '../sim/arcClub.js';
+import {arcScene,arcResultView} from '../sim/arcView.js';
+import {ARC} from '../sim/arc.js';
 import {SuccessionPopup} from './succession.js';
 import {successionPending,inheritAceNumber} from '../sim/succession.js';
 import {setCaptain} from '../sim/captain.js';
@@ -63,6 +67,8 @@ const TRIAL=['recruiting','year-end','finance'].includes(trialValue)?trialValue:
 const store = TRIAL?createStore({open:(_name,version)=>indexedDB.open(`hsf-trial-${TRIAL}`,version)}):createStore();
 const flow = createSession(store);
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
+// B79-A4: 続きものの確認用（?debug=1&arc=1 のときだけスイッチを入れる。本番の既定は off のまま）
+if (DEBUG && new URLSearchParams(location.search).get('arc') === '1') ARC.enabled = true;
 const NAV = ['ホーム', '選手', '戦術', '試合', '大会', '練習', '行動', '部'];
 const ICONS = ['M3 10 12 3l9 7 M5 9v12h14V9 M10 21v-6h4v6', 'M5 21c0-8 14-8 14 0 M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0', 'M4 4h16v16H4z M4 12h16 M12 4v16', 'M3 5h18v14H3z M12 5v14 M9 12h6', 'M5 3h14v8l-7 5-7-5z M12 16v5 M8 21h8','M12 3 5 20h14z M8 13h8','M4 4h16v16H4z M8 12l3 3 5-6', 'M12 3 4 6v6c0 4 4 8 8 9 4-1 8-5 8-9V6z'];
 
@@ -81,6 +87,7 @@ function App() {
   const [tacticDraft,setTacticDraft]=useState(null),[draftEpoch,setDraftEpoch]=useState(0); // 戦術の下書き（画面の状態だけ。保存形式は変えない）
   const settings=useRef(),[animation,setAnimation]=useState(null);
   const [succOpen,setSuccOpen]=useState(false),[succClosed,setSuccClosed]=useState(null),[laterTalk,setLaterTalk]=useState([]),[talkOpen,setTalkOpen]=useState(null),[talkResult,setTalkResult]=useState(null),[peekSeen,setPeekSeen]=useState([]);
+  const [laterArc,setLaterArc]=useState([]),[arcOpen,setArcOpen]=useState(null),[arcResult,setArcResult]=useState(null); // B79-A4 続きもの
   const [holding,setHolding]=useState(false), advancePress=useRef(null), heldClick=useRef(false);
   const [reviewOpen,setReviewOpen]=useState(false),[newsId,setNewsId]=useState(null),[chosenFixture,setChosenFixture]=useState(null);
   const measuredAt=useRef(performance.now());
@@ -423,12 +430,24 @@ function App() {
     const ok=await changeTraining(s=>{const r=respondToTalk(s,notice.id,choice);effect=r.effect;return r.state;});
     if(ok)setTalkResult(resultView(before,notice,choice,effect));
   }
+  // B79-A4 続きもの: 会話（大事な話）のあと。届いた日はポップアップ、「あとで」はホームの「今日の一人」から開く。
+  const arcNotice=game&&!talkNotice&&!succession&&!animation&&!match&&!pending&&!breakthrough&&!birthday&&!campOpen&&!compEnd?(arcResult?game.inbox.find(e=>e.id===arcResult.id)
+    :game.inbox.find(e=>e.kind==='arc'&&!e.done&&e.params.expires>day&&(e.id===arcOpen||e.day===day&&isPopupTalk(e)&&!laterArc.includes(e.id))&&arcScene(game,e))):null;
+  async function answerArc(choice){
+    const notice=arcNotice;let res=null;
+    if(!notice||arcResult)return;
+    const before=game;
+    const ok=await changeTraining(s=>{const r=respondToArc(s,notice.id,choice);res=r.result;return r.state;});
+    if(ok&&res)setArcResult(arcResultView(before,notice,choice,res));
+  }
+  function laterArcNow(){if(arcNotice)setLaterArc(v=>[...v,arcNotice.id]);setArcOpen(null);setError('');}
+  function closeArcResult(){setArcResult(null);setArcOpen(null);setError('');}
   function laterTalkNow(){if(talkNotice)setLaterTalk(v=>[...v,talkNotice.id]);setTalkOpen(null);setError('');}
   function closeTalkResult(){setTalkResult(null);setTalkOpen(null);setError('');}
   async function joinPeekNow(peek){
     if(await changeTraining(s=>joinPeek(s,peek.cand).state))setPeekSeen(v=>[...v,peek.key]);
   }
-  const talkHome={busy,seen:peekSeen,onJoin:joinPeekNow,onSeen:key=>setPeekSeen(v=>[...v,key]),onOpen:id=>{setError('');setTalkOpen(id);},onBirthday:celebrate,succession:game&&successionPending(game),onSuccession:()=>{setError('');setSuccOpen(true);}};
+  const talkHome={busy,seen:peekSeen,onJoin:joinPeekNow,onSeen:key=>setPeekSeen(v=>[...v,key]),onOpen:id=>{setError('');setTalkOpen(id);},onBirthday:celebrate,succession:game&&successionPending(game),onSuccession:()=>{setError('');setSuccOpen(true);},onArc:id=>{setError('');setArcOpen(id);}};
   async function dismissCampOpen(plan){
     if(await changeTraining(s=>acknowledgeReport(s,campOpen.id))&&plan)setPage('行動');
   }
@@ -470,6 +489,7 @@ function App() {
     ${campOpen?html`<${CampOpenPopup} key=${campOpen.id} report=${campOpen} busy=${busy} onClose=${()=>dismissCampOpen(false)} onPlan=${()=>dismissCampOpen(true)}/>`:null}
     ${compEnd?html`<${CompEndPopup} key=${compEnd.id} state=${game} report=${compEnd} busy=${busy} onClose=${()=>changeTraining(s=>acknowledgeReport(s,compEnd.id))}/>`:null}
     ${talkNotice?html`<${TalkPopup} key=${talkNotice.id} state=${game} notice=${talkNotice} result=${talkResult} busy=${busy} error=${error} onChoose=${answerTalk} onLater=${laterTalkNow} onClose=${closeTalkResult}/>`:null}
+    ${arcNotice?html`<${ArcPopup} key=${arcNotice.id} state=${game} notice=${arcNotice} result=${arcResult} busy=${busy} error=${error} onChoose=${answerArc} onLater=${laterArcNow} onClose=${closeArcResult}/>`:null}
     ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} restCount=${animation.restCount} nextOfficial=${nextOfficialLabel} state=${game} feel=${animation.feel} onDismiss=${animation.dismiss}/>`:null}
     ${summaryId&&game?.matches[summaryId]?.res?html`<${MatchSummary} state=${game} record=${game.matches[summaryId]} colors=${game.matches[summaryId].own?replayColors(game,game.matches[summaryId]):null} onClose=${()=>setSummaryId(null)}/>`:null}
     <dialog ref=${settings} class="coach-settings soft-ui" aria-label="設定"><div class="dialog-heading"><h2><${LineIcon} name="instr"/> 設定</h2><button onClick=${()=>settings.current.close()}>閉じる</button></div>

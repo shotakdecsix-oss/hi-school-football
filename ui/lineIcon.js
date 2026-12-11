@@ -14,6 +14,7 @@ const paths = {
   body: 'M4 10v4m3-6v8m10-8v8m3-6v4M7 12h10',
   tech: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zm-9-3 3 2-1 4h-4l-1-4zM12 9V3m3 8 5-2m-6 6 3 4m-7-4-3 4m2-8L4 9',
   report: 'M6 4h12v16H6zM9 8h6m-6 4h6m-6 4h4',
+  story: 'M4 5h5a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H4zm16 0h-5a3 3 0 0 0-3 3v11a2 2 0 0 1 2-2h6z',
   talk: 'M4 5h16v11h-8l-5 4v-4H4zM8 9h8m-8 4h5',
   next: 'm10 6 6 6-6 6',
   transfer: 'M3 7h16m-4-4 4 4-4 4m6 6H5m4-4-4 4 4 4',

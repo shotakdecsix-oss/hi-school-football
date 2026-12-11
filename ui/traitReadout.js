@@ -5,14 +5,16 @@ import {TRAIT_REASONS,NEGATIVE_TRAITS,isNewTrait,futureWeaponTraits} from '../si
 import {isActivePlayer} from '../sim/players.js';
 import {dateLabel} from '../sim/clock.js';
 import {Portrait} from './portrait.js';
+import {arcTraitSource} from '../sim/arcView.js';
 
-const gainReason = e => TRAIT_REASONS[e.reason] + (isNewTrait(e.trait) && e.reason !== 'admission' ? '・試合出場' : '');
+// B79-A4: 続きもので得た特性は、記録から種類（先輩と後輩／壁を越える）を引く（表示は通常の特性と同じ＝案A）
+const gainReason = (e, state, id) => e.reason === 'arc' ? arcTraitSource(state, id, e.day) : TRAIT_REASONS[e.reason] + (isNewTrait(e.trait) && e.reason !== 'admission' ? '・試合出場' : '');
 
-export function TraitDetails({player}) {
+export function TraitDetails({player,state=null}) {
   const ids=player.play.traits||[],history=player.play.traitProgress?.history||[];
   const future=isActivePlayer(player)?futureWeaponTraits(player):[];
   return html`<section class="trait-details"><h3>プレー特性 ${ids.length}/4</h3>
-    ${ids.length?ids.map(id=>{const t=TRAITS.find(t=>t.id===id),entry=history.find(e=>e.trait===id);if(!t)return null;return html`<article class=${NEGATIVE_TRAITS.includes(id)?'trait-negative':''}><h4>${NEGATIVE_TRAITS.includes(id)?'短所 · ':''}${t.name}</h4><p>${traitDescription(t)}</p><small>${entry?`${dateLabel(entry.day)} · ${gainReason(entry)}`:'もともとの持ち味'}</small></article>`;}):html`<p>現在、特性はありません。関連する練習や出場の経験から表れることがあります。</p>`}
+    ${ids.length?ids.map(id=>{const t=TRAITS.find(t=>t.id===id),entry=history.find(e=>e.trait===id);if(!t)return null;return html`<article class=${NEGATIVE_TRAITS.includes(id)?'trait-negative':''}><h4>${NEGATIVE_TRAITS.includes(id)?'短所 · ':''}${t.name}</h4><p>${traitDescription(t)}</p><small>${entry?`${dateLabel(entry.day)} · ${gainReason(entry,state,player.id)}`:'もともとの持ち味'}</small></article>`;}):html`<p>現在、特性はありません。関連する練習や出場の経験から表れることがあります。</p>`}
     ${future.length?html`<p class="future-weapon"><b>${future.map(id=>`未来の${TRAITS.find(t=>t.id===id).name}`).join(' ／ ')}</b><br/><small>発現に必要な能力に近づいています。</small></p>`:null}
   </section>`;
 }

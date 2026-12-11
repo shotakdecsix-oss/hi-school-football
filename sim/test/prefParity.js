@@ -13,6 +13,10 @@ import {dueMatch,resolveOtherMatches,processRetirement} from '../competitions.js
 import {advanceDay} from '../advance.js';
 import {seasonEnded} from '../seasonReview.js';
 import {readReports} from './reportHelpers.js';
+import {ARC} from '../arc.js';
+// B79-A6（2026-12-11 SHO 承認）: この試験は県データの変更で値が動かないかを見るもの。続きもの（既定 on）は比率の調整で値が動くので、
+// ここだけスイッチ off で回す（off なら A5b までの旧値と一致）。続きもの自体は arcHs・arcView・successArc で見る。
+const arcWas=ARC.enabled; ARC.enabled=false;
 
 const sha=s=>createHash('sha256').update(JSON.stringify(s)).digest('hex');
 function finishYear(s){
@@ -100,4 +104,5 @@ assert.equal(SCHEMA_VERSION,31);
 }
 assert.equal(shortComp({code:'winterKanto',name:'冬の関東大会県予選'}),'冬の関東予選');
 assert.equal(regionalShort({name:'冬の関東大会県予選'}),'冬の関東予選');
+ARC.enabled=arcWas;
 console.log('ok prefParity');

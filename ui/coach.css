@@ -106,7 +106,7 @@ button,select {font-size:var(--font-caption);}
 .instruction-grid label {display:grid;gap:2px;font-size:10px;}
 .instruction-grid select {width:100%;}
 .zone-workspace {height:100%;display:grid;grid-template-columns:minmax(0,1fr) 155px;grid-template-rows:minmax(170px,1fr) auto auto;column-gap:8px;}
-.coverage-pitch {grid-column:1;grid-row:1/4;width:100%;height:100%;min-height:0;}
+.coverage-pitch {grid-column:1;grid-row:1/3;width:100%;height:100%;min-height:0;}
 .coverage-pitch [role=button] {cursor:pointer;}
 .coverage-pitch [role=button]:focus-visible {outline:none;stroke:#fff;stroke-width:1;}
 .zone-toolbar {grid-column:2;grid-row:1;display:grid;gap:1px;align-content:start;}
@@ -1067,3 +1067,13 @@ button,select {font-size:var(--font-caption);}
 .zone-toolbar .role-chips button {width:calc(50% - 1px);display:grid;place-items:center;line-height:1.05;font-size:11px;font-weight:bold;}
 .role-chips button small {font-size:8px;font-weight:normal;}
 .role-step .role-q {justify-self:start;}
+
+/* B123 6局面の再生 */
+.zone-anim {grid-column:1;grid-row:3;display:flex;align-items:center;gap:4px;min-width:0;padding-top:2px;}
+.zone-anim button {flex:none;width:40px;min-width:40px;height:36px;min-height:36px;padding:0;display:grid;place-items:center;}
+.zone-anim-dots {flex:none;display:flex;gap:3px;align-items:center;}
+.zone-anim-dots i {width:7px;height:7px;border-radius:50%;background:#55705f;}
+.zone-anim-dots i.def {border-radius:2px;}
+.zone-anim-dots i.on {background:var(--t0,#ffcf33);transform:scale(1.4);}
+.zone-anim b {font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--t0,#ffcf33);}
+.zone-anim:not(:has(.zone-anim-dots i.on)) b {color:var(--t18,#a6c2ac);font-weight:normal;}

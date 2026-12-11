@@ -6,7 +6,7 @@ export const IMPORTANT_TALK = Object.freeze(['positionCompetition', 'beforeBigMa
 export function interruptMode(item) {
   if (item?.kind === 'talk') return IMPORTANT_TALK.includes(item.params?.topic) ? 'popup' : 'home';
   if (item?.kind === 'birthday') return 'home';
-  if (item?.kind === 'arc') return 'home'; // B79 続きもの。出し方は画面の段（A4）で決める。それまでは長押し進行を止めない
+  if (item?.kind === 'arc') return 'popup'; // B79-A4 続きもの: 届いた日はポップアップ＋長押し停止（スイッチ off の間は届かない）
   return null;
 }
 export const isPopupTalk = item => interruptMode(item) === 'popup';

@@ -256,6 +256,7 @@ await import('./cold.js');
 await import('./talk.js');
 await import('./arc.js');
 await import('./arcHs.js');
+await import('./arcView.js');
 await import('./cohesionStyle.js');
 await import('./talkView.js');
 await import('./interrupts.js');

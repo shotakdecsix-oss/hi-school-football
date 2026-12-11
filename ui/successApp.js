@@ -2,7 +2,7 @@
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { ntWeek } from '../sim/success/nt.js';
 import { NT } from '../sim/success/consts.js';
-import { newSuccess, joinClub, advanceWeek, setTraining, cupFixture, prepareMatch, prepareSubMatch, runMatch, advanceYear, beginOffers, startCamp, talkOffer, answerTalk, acceptTransfer, declineTransfers, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp } from '../sim/success/state.js';
+import { newSuccess, joinClub, advanceWeek, setTraining, cupFixture, prepareMatch, prepareSubMatch, runMatch, advanceYear, beginOffers, startCamp, talkOffer, answerTalk, arcOffer, answerArc, acceptTransfer, declineTransfers, setCampFocus, startStyleWeek, prepareCampMatch, advanceCamp } from '../sim/success/state.js';
 import { createSuccessStore, SUCCESS_SLOTS, DB_NAME, DEBUG_DB_NAME } from '../sim/success/store.js';
 import { isDebugNt, debugSetAbility, debugToWindow, debugToOffseason, debugForceWindow, debugForceCup } from '../sim/success/debugNt.js';
 import { DebugNt } from './successDebug.js';
@@ -13,6 +13,7 @@ import { matchChances } from '../sim/matchReview.js';
 import { Title, Create, Offers } from './successTitle.js';
 import { Week } from './successWeek.js';
 import { Talk } from './successTalk.js';
+import { SuccessArc, sxArcView, sxArcResultView, sxArcCut } from './successArc.js';
 import { PreMatch, MatchView } from './successMatch.js';
 import { Report, Summary } from './successReport.js';
 import { Offseason, Career } from './successYear.js';
@@ -96,6 +97,8 @@ function Saves({ state, onLoad, onClose, onChanged }) {
 function App() {
   const [state, setState] = useState(null), [screen, setScreen] = useState(FIRST), [latest, setLatest] = useState(undefined);
   const [saves, setSaves] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState(''), [legacy, setLegacy] = useState([]), [blocked, setBlocked] = useState(false);
+  const [arcOut, setArcOut] = useState(null); // 続きものに応じた直後の結果（sxArcResultView）。閉じるまで表示する
+  const [arcNote, setArcNote] = useState(''); // 応じずに途切れた続きもの（1行）
   const [talkOut, setTalkOut] = useState(null); // 面談に答えた直後の結果（{ offer, result }）。閉じるまで表示する
   const [campOut, setCampOut] = useState(null), [prepared, setPrepared] = useState(null), [mode, setMode] = useState('watch'), [report, setReport] = useState(null), [main, setMain] = useState(null), [cup, setCup] = useState(null), [weekInstr, setWeekInstr] = useState(undefined), [ntRes, setNtRes] = useState([]); // ntRes: 代表の窓の週に済ませた代表の試合の結果（順に）。 // main: サブ組の試合の前に済ませた本戦。cup: 本戦の前に済ませたカップ戦（週の3日目）戦（週の更新はサブ組の試合のあと）
   const [asking, setAsking] = useState(null); // 自動保存を上書きする前の確認
@@ -110,6 +113,7 @@ function App() {
   useEffect(() => { refreshLegacy(); store.latest().then(setLatest).catch((e) => { setLatest(null); if (!e.message.includes('ありません') && e.schema === undefined) setError(e.message); }); }, []);
   // 状態を差し替えて自動保存する。保存に失敗しても続けられる（画面に出す）
   async function commit(next) {
+    setArcNote(sxArcCut(current.current, next) ?? ''); // 続きものが途切れたら1行で知らせる（B79-A5b）
     current.current = next; setState(next); setError('');
     try { saving.current = store.save(next); await saving.current; setNotice('自動保存しました'); setBlocked(false); }
     catch (e) { setNotice(''); setBlocked(e.code === 'blocked'); setError(`自動保存に失敗しました：${e.message}`); }
@@ -121,7 +125,7 @@ function App() {
   }
   const home = (s) => (s.phase === 'offer' ? 'offers' : s.phase === 'seasonEnd' ? 'summary' : s.phase === 'offseason' ? 'offseason' : s.phase === 'camp' ? 'camp' : s.phase === 'retired' ? 'career' : 'week');
   const guard = (fn) => (...args) => { try { return fn(...args); } catch (e) { setError(e.message); } };
-  const resume = (s) => { current.current = s; seasonLevels.current = []; setNtRes([]); setTalkOut(null); setState(s); setPrepared(null); setMain(null); setReport(null); setScreen(home(s)); };
+  const resume = (s) => { current.current = s; seasonLevels.current = []; setNtRes([]); setTalkOut(null); setArcOut(null); setArcNote(''); setState(s); setPrepared(null); setMain(null); setReport(null); setScreen(home(s)); };
   // タイトルへ = トップ画面へ（保存の書き込みが終わってから移る）
   const leave = () => {
     if (!DEBUG) { saving.current.catch(() => {}).then(() => { location.href = TOP_URL; }); return; }
@@ -159,6 +163,12 @@ function App() {
     const offer = talkOffer(current.current), { state: s, result } = answerTalk(current.current, choice);
     if (choice !== 'later') setTalkOut({ offer, result });
     commit(s);
+  });
+  // 続きもの（B79-A5b。面談のあと）。結果を見せてから、つづける。「あとで」は終わったときだけ結果を出す
+  const arc = guard((choice) => {
+    const offer = arcOffer(current.current), { state: s, result } = answerArc(current.current, choice);
+    if (choice !== 'later' || result.ended) setArcOut(sxArcResultView(current.current, offer, choice, result));
+    commit(s); setArcNote(''); // 結果の画面で知らせるので、1行の知らせは出さない
   });
   // 移籍オファーへの答え（null = 残留）
   const answer = guard((id) => commit(id ? acceptTransfer(state, id) : declineTransfers(state)));
@@ -251,7 +261,9 @@ function App() {
       screen === 'offers' ? html`<${Offers} state=${state} onJoin=${join}/>` :
       screen === 'week' && talkOut ? html`<${Talk} out=${talkOut} onClose=${() => setTalkOut(null)}/>` :
       screen === 'week' && talkOffer(state) ? html`<${Talk} offer=${talkOffer(state)} onChoose=${talk}/>` :
-      screen === 'week' ? html`<${Week} state=${state} onNext=${toPre} onReport=${state.matches.at(-1)?.report ? lastReport : null}/>` :
+      screen === 'week' && arcOut ? html`<${SuccessArc} out=${arcOut} onClose=${() => setArcOut(null)}/>` :
+      screen === 'week' && sxArcView(state, arcOffer(state)) ? html`<${SuccessArc} view=${sxArcView(state, arcOffer(state))} onChoose=${arc}/>` :
+      screen === 'week' ? html`${arcNote ? html`<p class="sx-arc-note" role="status">${arcNote}</p>` : null}<${Week} state=${state} onNext=${toPre} onReport=${state.matches.at(-1)?.report ? lastReport : null}/>` :
       screen === 'pre' ? html`<${PreMatch} state=${state} prepared=${prepared} cup=${cup} onInstr=${instr} onPlay=${play} onBack=${cup ? null : () => setScreen('week')}/>` :
       screen === 'ntPre' ? html`<${PreMatch} state=${state} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${ntRes.length ? null : () => setScreen('week')} onSimple=${ntSimple}/>` :
       screen === 'cupPre' ? html`<${PreMatch} state=${state} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${() => setScreen('week')}/>` :

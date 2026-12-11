@@ -264,6 +264,7 @@ await import('./talkView.js');
 await import('./interrupts.js');
 await import('./nations.js');
 await import('./japanWc2010.js');
+await import('./japanWcCards.js');
 await import('./depth.js');
 await import('./shirtNumbers.js');
 await import('./shirtStage2.js');

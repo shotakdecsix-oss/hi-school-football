@@ -1,7 +1,7 @@
 # 作業メモ: 2026-12-11 Claude-engine WRK の逆向きを直す
 
 
-- 状態: 完了（PR 作成）
+- 状態: 完了（PR #543）
 - 担当範囲（触るフォルダ・ファイル）: engine/（brain.js ほか）・tools/・docs/・sim/success/match.js（担当範囲外。司令塔の了承で修正）
 - ブランチ: ai/claude-wrk-fix
 - 目的: WRK（運動量）を上げると負ける逆向きの原因を測り、直す（docs/design/ability-use.md §3-2）

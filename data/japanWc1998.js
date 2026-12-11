@@ -1,0 +1,57 @@
+// 実名は検証用。一般公開前に B39 で実名と出典を配信物から取り除く。
+import { makeJapanWcCards } from './japanWcCard.js';
+
+const sources = [
+  "JFA 1998年 大会別の試合記録 https://www.jfa.jp/samuraiblue/worldcup_history/1998/",
+  "JFA メディアガイド 1998年登録 https://www.jfa.jp/common/pdf/mediaguide_JPN_FWC2022.pdf#page=35",
+  "FIFA 1998年技術報告 https://www.ussoccerhistory.org/wp-content/uploads/2025/01/cdss2jypfpayjhdbkpom-compressed.pdf#page=51",
+];
+
+// 番号、実名、表示名、開幕時年齢、身長cm、主／副、所属、リーグ、実績、利き足、根拠。
+// 実績は [大会出場、先発、分、得点、開幕前A代表出場、得点]。
+export const JAPAN_WC1998 = makeJapanWcCards(1998, 270, sources, [
+  [1, "小島伸幸", "小島伸幸", 32, 187, "GK", "ベルマーレ平塚", "Jリーグ（1部制）", [0, 0, 0, 0, 5, 0], "right",
+    {"src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/小島伸幸"]}],
+  [2, "名良橋晃", "名良橋晃", 26, 170, "RB", "鹿島アントラーズ", "Jリーグ（1部制）", [3, 3, 259, 0, 29, 0], "right",
+    {"src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/名良橋晃"]}],
+  [3, "相馬直樹", "相馬直樹", 26, 175, "LB LW", "鹿島アントラーズ", "Jリーグ（1部制）", [3, 3, 264, 0, 50, 5], "right",
+    {"src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/相馬直樹"]}],
+  [4, "井原正巳", "井原正巳", 30, 182, "CB", "横浜マリノス", "Jリーグ（1部制）", [3, 3, 270, 0, 116, 5], "right",
+    {"awards": ["1995年AFC年間最優秀選手"], "src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/井原正巳", "1995年AFC年間最優秀選手 https://www.the-afc.com/en/more/news/moments__milestones_and_the_winners_were%E2%80%A6_.html"]}],
+  [5, "小村徳男", "小村徳男", 28, 181, "CB", "横浜マリノス", "Jリーグ（1部制）", [1, 1, 59, 0, 31, 4], "right",
+    {"src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/小村徳男"]}],
+  [6, "山口素弘", "山口素弘", 29, 177, "DM", "横浜フリューゲルス", "Jリーグ（1部制）", [3, 3, 270, 0, 56, 4], "right",
+    {"src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/山口素弘"]}],
+  [7, "伊東輝悦", "伊東輝悦", 23, 168, "DM", "清水エスパルス", "Jリーグ（1部制）", [0, 0, 0, 0, 2, 0], "right",
+    {"src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/伊東輝悦"]}],
+  [8, "中田英寿", "中田英寿", 21, 175, "AM", "ベルマーレ平塚", "Jリーグ（1部制）", [3, 3, 270, 0, 21, 6], "right",
+    {"awards": ["1997年AFC年間最優秀選手", "1998年AFC年間最優秀選手"], "outstanding": true, "features": {"VIS": 12}, "src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/中田英寿", "1997年AFC年間最優秀選手 https://www.the-afc.com/en/more/news/moments__milestones_and_the_winners_were%E2%80%A6_.html", "1998年AFC年間最優秀選手 https://www.the-afc.com/en/more/news/moments__milestones_and_the_winners_were%E2%80%A6_.html", "FIFA が創造性を評価 https://www.ussoccerhistory.org/wp-content/uploads/2025/01/cdss2jypfpayjhdbkpom-compressed.pdf#page=51", "FIFA 技術報告の創造性 https://www.ussoccerhistory.org/wp-content/uploads/2025/01/cdss2jypfpayjhdbkpom-compressed.pdf#page=51"]}],
+  [9, "中山雅史", "中山雅史", 30, 178, "FW", "ジュビロ磐田", "Jリーグ（1部制）", [3, 3, 216, 1, 27, 12], "right",
+    {"awards": ["1998年JリーグMVP"], "src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/中山雅史", "1998年JリーグMVP https://www.jleague.jp/awards/2019/archive.html"]}],
+  [10, "名波浩", "名波浩", 25, 177, "CM AM", "ジュビロ磐田", "Jリーグ（1部制）", [3, 3, 253, 0, 44, 6], "left",
+    {"src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://en.wikipedia.org/wiki/Hiroshi_Nanami", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/名波浩"]}],
+  [11, "小野伸二", "小野伸二", 18, 175, "AM", "浦和レッズ", "Jリーグ（1部制）", [1, 0, 11, 0, 2, 0], null,
+    {"awards": ["1998年Jリーグ新人王", "1998年AFC年間最優秀ユース選手"], "src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "利き足は両足の記載（左右いずれかの値は未設定） https://ja.wikipedia.org/wiki/小野伸二", "1998年Jリーグ新人王 https://www.jleague.jp/news/article/13576/", "1998年AFC年間最優秀ユース選手 https://www.the-afc.com/en/more/news/moments__milestones_and_the_winners_were%E2%80%A6_.html"]}],
+  [12, "呂比須ワグナー", "呂比須ワグナー", 29, 182, "FW", "ベルマーレ平塚", "Jリーグ（1部制）", [3, 0, 62, 0, 10, 3], "right",
+    {"src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/呂比須ワグナー"]}],
+  [13, "服部年宏", "服部年宏", 24, 178, "LB DM", "ジュビロ磐田", "Jリーグ（1部制）", [0, 0, 0, 0, 6, 0], "left",
+    {"src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/服部年宏"]}],
+  [14, "岡野雅行", "岡野雅行", 25, 175, "FW RW", "浦和レッズ", "Jリーグ（1部制）", [1, 0, 29, 0, 25, 2], "right",
+    {"src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://en.wikipedia.org/wiki/Masayuki_Okano", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/岡野雅行"]}],
+  [15, "森島寛晃", "森島寛晃", 26, 168, "AM FW", "セレッソ大阪", "Jリーグ（1部制）", [1, 0, 11, 0, 36, 7], "right",
+    {"src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/森島寛晃"]}],
+  [16, "斉藤俊秀", "斉藤俊秀", 25, 182, "CB", "清水エスパルス", "Jリーグ（1部制）", [0, 0, 0, 0, 14, 0], "right",
+    {"src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/斉藤俊秀"]}],
+  [17, "秋田豊", "秋田豊", 27, 180, "CB", "鹿島アントラーズ", "Jリーグ（1部制）", [3, 3, 270, 0, 27, 3], "right",
+    {"src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/秋田豊"]}],
+  [18, "城彰二", "城彰二", 22, 179, "FW", "横浜マリノス", "Jリーグ（1部制）", [3, 3, 239, 0, 24, 5], "right",
+    {"src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/城彰二"]}],
+  [19, "中西永輔", "中西永輔", 24, 174, "CB", "ジェフユナイテッド市原", "Jリーグ（1部制）", [2, 2, 180, 0, 7, 0], "right",
+    {"src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/中西永輔"]}],
+  [20, "川口能活", "川口能活", 22, 180, "GK", "横浜マリノス", "Jリーグ（1部制）", [3, 3, 270, 0, 27, 0], "right",
+    {"src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/川口能活"]}],
+  [21, "楢崎正剛", "楢崎正剛", 22, 187, "GK", "横浜フリューゲルス", "Jリーグ（1部制）", [0, 0, 0, 0, 2, 0], null,
+    {"src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://en.wikipedia.org/wiki/Seigo_Narazaki", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/楢﨑正剛"]}],
+  [22, "平野孝", "平野孝", 23, 180, "LW", "名古屋グランパスエイト", "Jリーグ（1部制）", [2, 0, 37, 0, 10, 3], "left",
+    {"src": ["調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.daily.co.jp/soccer/japan/wc1998.shtml", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://www.wikiwand.com/en/articles/1998_FIFA_World_Cup_squads", "調査CSVの所属・公称身長・開幕前通算の補助資料 https://rsssf.org/tablesj/jap-intres1990.html", "調査CSVの利き足・現役時公称身長 https://ja.wikipedia.org/wiki/平野孝"]}],
+]);

@@ -2,6 +2,8 @@
 //   node tools/successYears.js [--careers 40] [--from 1] [--workers 2] [--offer top|low] [--position FW] [--json 出力先]
 //   --transfer decline|up|all: 移籍オファーへの答え方（既定 decline = オファーを入れる前と同じ進み方。up = 上・飛び級だけ受ける。all = 来たら最初のを受ける）
 //   --talk off|mix|best|skip: 面談への答え方（段階4-b。既定 off = 面談を入れる前と同じ進み方。mix = 届いた話題の応じ方を順にまわす。best = 課題（challenge）があれば課題、なければ最初。skip = いつも「あとで」）
+//   --arc off|bold|careful|mix: 続きもの（B79-A5a。既定 off = スイッチ off と同じ）。on にすると ARC.enabled とひらめきの置き換え（SPARK.arcChance）が効く。面談（--talk）が off だと始まらない
+//     bold/careful = いつも前向き／慎重の最初の応じ方、mix = 届いた話ごとに順にまわす
 //   node tools/successYears.js --engine [--careers 2] [--years 3] ...   … 実エンジンの数年版（件数を絞る。1季 約3分）
 // 簡易版（既定）: 試合は仮の結果（エンジンなし）。起用・怪我・練習・成長・年度更新・キャンプは本物の式。1季ずつ年度更新まで、引退まで回す。
 //   仮の結果: 採点 6.4 + 0.04×(主人公の総合力 − クラブの強さ) ± 1・要求/シーズン要求の達成 各50%・練習の成果 0〜2。ベンチは50%で終盤15分出る。
@@ -10,7 +12,8 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { writeFileSync } from 'node:fs';
 import { newSuccess, joinClub, beginOffers, startCamp, advanceWeek, advanceYear, setTraining, setCampFocus, advanceCamp,
-  prepareMatch, prepareSubMatch, prepareCampMatch, runMatch, clubStrength, ownIndex, cupFixture, acceptTransfer, declineTransfers, talkOffer, answerTalk } from '../sim/success/state.js';
+  prepareMatch, prepareSubMatch, prepareCampMatch, runMatch, clubStrength, ownIndex, cupFixture, acceptTransfer, declineTransfers, talkOffer, answerTalk, arcOffer, answerArc } from '../sim/success/state.js';
+import { ARC, ARC_TYPES } from '../sim/arc.js';
 import { simpleScore, standings } from '../sim/success/league.js';
 import { overall } from '../sim/success/player.js';
 import { REQUESTS, ROLES, ROUNDS, THRESH, CLUB_CENTER, SUB_EVAL, CAMP_FOCUS, PROMOTION } from '../sim/success/consts.js';
@@ -28,7 +31,7 @@ import * as CONSTS from '../sim/success/consts.js';
 function applySets(sets) {
   for (const spec of sets) {
     const [path, value] = spec.split('='), keys = path.split('.'), last = keys.pop();
-    let o = CONSTS[keys[0]]; for (const k of keys.slice(1)) o = o?.[k];
+    let o = keys[0] === 'ARC' ? ARC : CONSTS[keys[0]]; for (const k of keys.slice(1)) o = o?.[k];
     if (!o || typeof o !== 'object' || !(last in o)) throw new Error(`--set ${spec}: オブジェクトの定数ではありません`);
     o[last] = Number(value);
   }
@@ -80,7 +83,20 @@ function stubWeek(state) {
 
 // ── 1キャリア ──
 const SUB_CRASH = { n: 0 };
-let OPTIONS = {}, MODE = 'stub', OFFER = 'top', YEARS = 40, TRANSFER_POLICY = 'decline', TALK_POLICY = 'off';
+let OPTIONS = {}, MODE = 'stub', OFFER = 'top', YEARS = 40, TRANSFER_POLICY = 'decline', TALK_POLICY = 'off', ARC_POLICY = 'off';
+// 特性に入ったゲージの総量（習得 ×GAUGE_MAX＋上がったレベルぶん＋いまのゲージ）。続きものの置き換えで「平均の総ゲージ」が変わらないかを見る
+const gaugeTotal = (h) => h.play.traits.length * CONSTS.GAUGE_MAX + h.play.traits.reduce((n, id) => n + CONSTS.LV_GAUGE.slice(0, (h.traitLv?.[id] ?? 1) - 1).reduce((a, b) => a + b, 0), 0) +
+  Object.values(h.gauge).reduce((a, b) => a + b, 0) + Object.values(h.lvGauge ?? {}).reduce((a, b) => a + b, 0);
+function answerArcPolicy(s, row) {
+  const offer = arcOffer(s);
+  if (!offer) return s;
+  const picks = offer.choices.filter((c) => c !== 'later'), paths = ARC_TYPES[offer.type].choices[offer.ep - 1];
+  const want = ARC_POLICY === 'mix' ? (offer.ep + s.season) % 2 ? 'bold' : 'careful' : ARC_POLICY;
+  const out = answerArc(s, picks.find((c) => paths[c] === want) ?? picks[0]);
+  if (offer.ep === 1) row.arcStart = (row.arcStart ?? 0) + 1;
+  if (out.result.ok !== undefined) { row.arcEnd = (row.arcEnd ?? 0) + 1; if (out.result.ok) row.arcOk = (row.arcOk ?? 0) + 1; row.arcGauge = (row.arcGauge ?? 0) + out.result.gauge; }
+  return out.state;
+}
 const pickOffer = (s) => (OFFER === 'low' ? s.offers.at(-1) : s.offers[0]).id;
 const worldMean = (world) => [1, 2, 3].map((l) => r1(mean(world[l].map((c) => c.strength))));
 
@@ -114,6 +130,7 @@ function playSeason(s, row, scenes) {
         s = answerTalk(s, TALK_POLICY === 'skip' ? 'later' : TALK_POLICY === 'best' ? (picks.includes('challenge') ? 'challenge' : picks[0]) : picks[n % picks.length]).state;
       }
     }
+    if (ARC_POLICY !== 'off') s = answerArcPolicy(s, row); // 続きもの（B79-A5a）
     const status = m.hero.status;
     if (out.cup) { w.cupGames++; if (out.cup.hero.min > 0) w.cupApps++; w.cupMin += out.cup.hero.min; }
     if (m.hero.min > 0 || subMin > 0) w.apps++;
@@ -141,7 +158,7 @@ function career(seed) {
     const row = { season: s.season, age: heroAge(s.hero, openingDay(s.season)), level: s.club.level, role: s.club.role, club: s.club.name, pot: s.hero.pot, ovr0: overall(s.hero), eval0: s.hero.eval };
     s = playCamp(s, row, scenes);
     s = playSeason(s, row, scenes);
-    row.ovrEnd = overall(s.hero); row.rank = standings(s.league, s.seed).find((t) => t.name === s.club.name).rank;
+    row.ovrEnd = overall(s.hero); row.traits = s.hero.play.traits.length; row.gaugeTotal = gaugeTotal(s.hero); row.arcCut = (s.hero.arc?.done ?? []).filter((d) => d[0] === s.season).length - (row.arcEnd ?? 0); row.rank = standings(s.league, s.seed).find((t) => t.name === s.club.name).rank;
     s = advanceYear(s);
     const rep = s.report;
     if (!rep.retired) {
@@ -163,7 +180,8 @@ function career(seed) {
 }
 
 if (!isMainThread) {
-  ({ OPTIONS, MODE, OFFER, YEARS, TRANSFER_POLICY, TALK_POLICY } = workerData.cfg);
+  ({ OPTIONS, MODE, OFFER, YEARS, TRANSFER_POLICY, TALK_POLICY, ARC_POLICY } = workerData.cfg);
+  ARC.enabled = ARC_POLICY !== 'off';
   applySets(workerData.sets); // ワーカーは親のコマンド引数を持たないので、差し替えは workerData で渡す
   for (const seed of workerData.seeds) {
     const t0 = Date.now();
@@ -176,7 +194,7 @@ if (!isMainThread) {
 const arg = (name, d) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? d : process.argv[i + 1]; };
 const flag = (name) => process.argv.includes(`--${name}`);
 const engine = flag('engine'), careersN = Number(arg('careers', engine ? 2 : 40)), from = Number(arg('from', 1)), workers = Number(arg('workers', 2));
-const cfg = { OPTIONS: arg('position', null) ? { position: arg('position') } : {}, MODE: engine ? 'engine' : 'stub', OFFER: arg('offer', 'top'), YEARS: Number(arg('years', engine ? 3 : 40)), TRANSFER_POLICY: arg('transfer', 'decline'), TALK_POLICY: arg('talk', 'off') };
+const cfg = { OPTIONS: arg('position', null) ? { position: arg('position') } : {}, MODE: engine ? 'engine' : 'stub', OFFER: arg('offer', 'top'), YEARS: Number(arg('years', engine ? 3 : 40)), TRANSFER_POLICY: arg('transfer', 'decline'), TALK_POLICY: arg('talk', 'off'), ARC_POLICY: arg('arc', 'off') };
 const seeds = Array.from({ length: careersN }, (_, i) => from + i), queues = Array.from({ length: workers }, () => []);
 seeds.forEach((sd, i) => queues[i % workers].push(sd));
 const t0 = Date.now(), results = [], errors = [];
@@ -318,6 +336,18 @@ if (engine) console.log(`1季あたり ${fmt(mean(rowsAll.map((r) => r.ms)) / 10
   const teamN = Object.fromEntries(['u20', 'u23', 'a'].map((t) => [t, calls.filter((c) => c.team === t).length]));
   console.log(`  招集の内訳: U-20 ${teamN.u20} ・ U-23 ${teamN.u23} ・ A代表 ${teamN.a}（初招集 ${calls.filter((c) => c.first).length}: U-20 ${calls.filter((c) => c.first && c.team === 'u20').length} ・ U-23 ${calls.filter((c) => c.first && c.team === 'u23').length} ・ A ${calls.filter((c) => c.first && c.team === 'a').length}）`);
   out.items.nt = { careers: n, reached, perSeason: mean(perSeason), calls: teamN, rateHist: hist, rateMean: mean(rates), firstAge: Object.fromEntries(['u20', 'u23', 'a'].map((t) => [t, median(firstAge(t))])) };
+}
+// ⑨ 続きもの（B79-A5a。目安: アーク込みで 10年の伸び・習得までの平均季・総ゲージが、アークなしの ±5% 以内）
+{
+  const sum = (f) => rowsAll.reduce((n, r) => n + (f(r) ?? 0), 0), n = results.length;
+  const reach = (k) => results.map((c) => c.rows.findIndex((r) => r.traits >= k)).filter((i) => i >= 0).map((i) => i + 1);
+  const g10 = results.filter((c) => c.rows.length >= 10).map((c) => c.rows[9].gaugeTotal), gEnd = results.map((c) => c.rows.at(-1).gaugeTotal);
+  console.log(`\n[⑨ 続きもの]（方針: ${cfg.ARC_POLICY}${cfg.ARC_POLICY !== 'off' ? `・ひらめき ${CONSTS.SPARK.arcChance}/1万（off は ${CONSTS.SPARK.chance}）・成功 +${ARC.successGauge}` : ''}）`);
+  console.log(`  1キャリアあたり 始まり ${fmt(sum((r) => r.arcStart) / n, 2)}・3話目まで ${fmt(sum((r) => r.arcEnd) / n, 2)}・成功 ${fmt(sum((r) => r.arcOk) / n, 2)}・中断 ${fmt(sum((r) => r.arcCut) / n, 2)}・ゲージ ${fmt(sum((r) => r.arcGauge) / n, 1)}`);
+  console.log(`  特性に入ったゲージの総量: 10季目の終わり 平均 ${fmt(mean(g10), 1)}（${g10.length}人）・引退時 ${fmt(mean(gEnd), 1)}／続きもの由来の割合（10季まで）${fmt(100 * sum((r) => (r.season <= 10 ? r.arcGauge : 0)) / (mean(g10) * g10.length || 1), 1)}%`);
+  console.log(`  習得までの季（1つ目・2つ目・3つ目。到達した人の平均）: ${[1, 2, 3].map((k) => `${fmt(mean(reach(k)), 2)}(${reach(k).length})`).join(' ・ ')}`);
+  out.items.arc = { policy: cfg.ARC_POLICY, perCareer: { start: sum((r) => r.arcStart) / n, end: sum((r) => r.arcEnd) / n, ok: sum((r) => r.arcOk) / n, gauge: sum((r) => r.arcGauge) / n },
+    gauge10: mean(g10), gaugeEnd: mean(gEnd), reach: [1, 2, 3].map((k) => mean(reach(k))) };
 }
 const cupG = rowsAll.reduce((n, r) => n + (r.cupGames ?? 0), 0), cupA = rowsAll.reduce((n, r) => n + (r.cupApps ?? 0), 0);
 console.log(`カップ戦 ${fmt(cupG / seasonsN, 2)} 試合/季・主人公の出場 ${fmt(cupA / seasonsN, 2)} 試合/季`);

@@ -18,5 +18,6 @@ export const P = {
   cupDraw: 2110, cupPk: 2111, cupSeed: 2112,
   spark: 2150,
   ntName: 2160,
+  arcStart: 2170, // B79-A5a 続きものの始まり
 };
 export const rand = (seed, purpose, target, field, lo, hi) => randomInt(seed, purpose, target, field, lo, hi);

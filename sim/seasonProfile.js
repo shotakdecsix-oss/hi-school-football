@@ -227,13 +227,18 @@ export const KOCHI_REAL=n6Profile('kochi','高知',27,lg(1,1),open5,open5ch,rook
 export const SAGA_REAL=n6Profile('saga','佐賀',33,lg(1,1,1),open6,open6ch,rookie16,'https://saga-fa-2.com/championship2026/result');
 export const NAGASAKI_REAL=n6Profile('nagasaki','長崎',47,lg(1,1,2),open6,open6ch,rookie32,'https://www.nfa.or.jp/kou_2/R8/sensyu26.pdf');
 export const KUMAMOTO_REAL=n6Profile('kumamoto','熊本',55,lg(1,1,2),open6,open6ch,rookie32,'https://www.juniorsoccer-news.com/post-1959309');
+// B92 N6 10回目（大分・宮崎・鹿児島・沖縄）。県大会は段なしの仮設定。新人戦は各県の校数-4以下に収める。
+export const OITA_REAL=n6Profile('oita','大分',37,lg(1,1,1),open6,open6ch,rookie32,'https://www.ofa.or.jp/wp-content/uploads/2026/08/2026sensyukenkumiawase3-1.pdf');
+export const MIYAZAKI_REAL=n6Profile('miyazaki','宮崎',39,lg(1,1,1),open6,open6ch,rookie32,'https://miyazaki-fa.net/event/high-school/9321.html');
+export const KAGOSHIMA_REAL=n6Profile('kagoshima','鹿児島',64,lg(1,1,2),open6,open6ch,rookie32,'https://www.kagoshima-fa.jp/nisyu/wp-content/uploads/sites/6/2026/11/e378b449e193a9a3e258654c24225cd4.pdf');
+export const OKINAWA_REAL=n6Profile('okinawa','沖縄',51,lg(1,1,2),open6,open6ch,rookie32,'https://ros-cms-data.s3.ap-northeast-1.amazonaws.com/_file/7017/6d190427d7.pdf');
 export const PROFILES = [TEST_PROFILE, KANAGAWA_REAL, FUKUOKA_REAL, TOKYO_REAL, TOTTORI_REAL,
   SAITAMA_REAL, CHIBA_REAL, OSAKA_REAL, SHIZUOKA_REAL, MIYAGI_REAL,
   AICHI_REAL, HYOGO_REAL, KYOTO_REAL, IBARAKI_REAL,
   FUKUSHIMA_REAL, TOCHIGI_REAL, GUNMA_REAL, NIIGATA_REAL, HIROSHIMA_REAL,
   YAMANASHI_REAL, NAGANO_REAL, GIFU_REAL, MIE_REAL, OKAYAMA_REAL, AOMORI_REAL, IWATE_REAL,
   AKITA_REAL, YAMAGATA_REAL, TOYAMA_REAL, ISHIKAWA_REAL, FUKUI_REAL, SHIGA_REAL, SHIMANE_REAL, YAMAGUCHI_REAL, TOKUSHIMA_REAL,
-  KAGAWA_REAL, EHIME_REAL, KOCHI_REAL, SAGA_REAL, NAGASAKI_REAL, KUMAMOTO_REAL];
+  KAGAWA_REAL, EHIME_REAL, KOCHI_REAL, SAGA_REAL, NAGASAKI_REAL, KUMAMOTO_REAL, OITA_REAL, MIYAZAKI_REAL, KAGOSHIMA_REAL, OKINAWA_REAL];
 export const isKnownProfile = id => PROFILES.some(p => p.id === id);
 // 県の新規開始の構成（県データの profile の構成ID）
 export function profileForPref(code) {

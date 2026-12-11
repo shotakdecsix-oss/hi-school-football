@@ -37,15 +37,15 @@ export function ArcPopup({ state, notice, result, busy, error, onChoose, onLater
   return html`<dialog ref=${dialog} class="talk-popup arc-popup" aria-label="続きもの" onCancel=${e => { e.preventDefault(); if (!busy) close(); }}>
     <div class="talk-head arc-head"><${Faces} a=${v.a} b=${v.b} size=${48}/>
       <div><strong><${LineIcon} name="story"/> ${v.title}</strong><small>${who(v)}${view ? ` · あと${view.days}日` : ''}</small></div>
-      <${ArcDots} done=${v.ep - 1} cur=${1}/><${ArcHelp}/></div>
+      <${ArcDots} done=${result ? v.ep : v.ep - 1} cur=${result ? 0 : 1}/><${ArcHelp}/></div>
     ${result ? html`<p class="talk-result"><b>${result.choiceLabel}</b> ${result.text}</p>
       ${result.fit ? html`<p class="talk-note">${result.fit}</p>` : null}
       ${result.final ? html`<p class=${`arc-ending ${result.ok ? 'ok' : 'ng'}`}>${result.ending}</p>${result.reward ? html`<p class="arc-reward">${traitIcon}<span>${result.reward}</span></p>` : null}` : html`<p class="talk-note arc-next">次の話は2〜4週間後</p>`}
-      <div class="talk-actions"><button disabled=${busy} onClick=${onClose}>閉じる</button></div>`
+      <div class="talk-actions"><button autofocus disabled=${busy} onClick=${onClose}>閉じる</button></div>`
     : html`<p class="talk-line">${view.text}</p>
       <div class="talk-choices">${view.choices.map(c => html`<button key=${c.id} disabled=${busy} onClick=${() => onChoose(c.id)}><span>${c.label}</span></button>`)}</div>
       ${error ? html`<p class="talk-error" role="alert">${error}</p>` : null}
-      <div class="talk-actions"><button disabled=${busy} onClick=${onLater}>あとで</button></div>`}
+      <div class="talk-actions"><button autofocus disabled=${busy} onClick=${onLater}>あとで</button></div>`}
   </dialog>`;
 }
 

@@ -1,6 +1,26 @@
 # 作業メモ: 2026-12-11 Claude-hsui B79-A4 続きもの 高校の画面
 
-- 状態: 作業中
-- 担当範囲: ui/（新規 arc.js・app.js・dashboard.js・talk.js・traitReadout.js・players.js・seasonReview.js・lineIcon.js・talk.css）・sim/arcView.js（新規・表示データの純関数）・sim/interrupts.js（arc を popup に）・sim/test/・docs/
+- 状態: 完了
+- 担当範囲: ui/（新規 arc.js・app.js・dashboard.js・talk.js・traitReadout.js・players.js・seasonReview.js・lineIcon.js・talk.css）・sim/arcView.js（新規・表示データの純関数）・sim/interrupts.js（arc を popup に）・sim/test/（arcView.js・arcView.html・run.js）・PWA 資産・docs/
 - ブランチ: ai/claude-B79-A4
-- 目的: 続きもの（高校2種×3話×2道）の場面画面・進行の見え方・特性の見せ方（仮に A＝通常と同じ）・3話の結末のお知らせ。スイッチ ARC.enabled は false のまま。保存は変えない（SCHEMA 31）。
+- 目的: 続きもの（高校2種×3話×2道）の場面画面・進行の見え方・特性の見せ方（仮に A＝通常と同じ）・3話の結末のお知らせ。スイッチ ARC.enabled は false のまま。保存は変えない（SCHEMA 31 のまま）。
+- 変えたこと:
+  - 場面（`ui/arc.js` ArcPopup）: 会話のポップアップと同じ形。顔2つ（壁を越えるは顔＋監督の印）・種類名・話数ゲージ ●◐○・「？」（3話で特性・2〜4週ごと・相性・3日で終わる）・導入1文・選択肢・あとで。応じたあとは選んだ行＋相性の一言＋（3話目）結末と得た特性の印。見える字数 62〜127字。
+  - 出し方: `interruptMode` の arc を 'popup'（届いた日はポップアップ＋長押し進行を止める）。割り込みの順番は 引き継ぎ（#521）→ 会話（大事な話）→ 続きもの。「あとで」にした話はホームの「今日の一人」（聞く）と「今日やること」の「部員の話」（未読数に加算）から開く。
+  - 進行: 「今日の一人」と選手詳細の「人物」に進行中の続きもの（顔・話数ゲージ・「聞く」または「次 ○/○頃」）。
+  - 特性（案A で仮実装）: 選手詳細の特性の「得た理由」を、続きものの記録から「続きもの『先輩と後輩』 · ○○先輩から」「続きもの『壁を越える』で身につけた」にした（A2 の理由文字列は壁を越えるでも「先輩から受け継いだ」になるため、表示だけ直した）。
+  - 結末のお知らせ: ニュースに「続きもの 結末」（3話目に応じたものだけ。1・2話目・期限切れは出ない）。本文は顔・●●●・成否・得た特性。保存は変えず、既存のお知らせ（kind 'arc'）と club.arcs.done から組む。
+  - 口調（A3 の polite/lively/blunt）の割り当て（仮）: 慎重・勤勉→丁寧、明るい・負けず嫌い→元気、マイペース・リーダー→ぶっきら（`sim/arcView.js` TONE）。
+  - 確認用: `game.html?debug=1&arc=1` でスイッチを入れる（debug のときだけ）。画面だけの確認は `sim/test/arcView.html?mode=ep1|ep2b|ep3c|result|final|reward|home|ending&type=mentor|wall`。
+- 確認したこと:
+  - `node sim/test/arcView.js` 6件（強制オンで 2種×3話×2道を通し、各話の場面・結果・進行・結末・保存→再読込で同じ・検査通過・字数250以内／オフでは出ない）。
+  - `npm run test:quick` 134件・`node sim/test/run.js` 全部通過。`node sim/test/refreshPwa.js` 実行。
+  - ヘッドレス Chrome で 844×390・667×375 × 2種 × 8場面: 切れ・はみ出し・36px 未満のボタンなし。撮影 `docs/design/img_2026-12-11_B79-A4/`。game.html は通常・`?debug=1&arc=1` とも例外なし。
+  - オフ: 続きものは届かないので、画面・結果は従来と同じ（sim の処理は interruptMode の arc の値だけ変更。arc が無ければ影響なし）。
+- 未確認・未解決:
+  1. 実機は未確認。
+  2. 特性の見せ方は SHO の選択待ち（A で仮実装）。
+  3. 口調の割り当てと「届いた日はポップアップ」は設計に明記が無く仮置き。
+  4. 続きもので得た特性は、月報・週報の「特性」タブには載らない（A2 のまま。保存を変えずに載せるなら結末のお知らせで代わりにしている）。
+  5. 確認用の `?debug=1&arc=1` は通常のセーブにも続きものの記録を作る（確認用データでの利用を推奨）。
+- 次にやる人への引き継ぎ: スイッチを入れる判断は SHO。A5（サクセス）は sim/arcView.js の型を参考にできる（サクセス用の関数は無い）。

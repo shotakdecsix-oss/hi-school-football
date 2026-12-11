@@ -3,7 +3,9 @@
 const AUTO = ['auto0', 'auto1'];
 export const MANUAL_SLOTS = ['manual1', 'manual2', 'manual3'];
 
-export function createSlotStore(factory, { dbName, version, pack, unpack, VersionError, meta, empty }) {
+// readable: 読める版（省略は version だけ）。読める旧版は一覧で使える扱い・読み込み可・上書き可（読み込みで書き換えはしない）。
+export function createSlotStore(factory, { dbName, version, readable = [version], pack, unpack, VersionError, meta, empty }) {
+  const ok = (schema) => schema === version || readable.includes(schema);
   let opening;
   function open() {
     if (!factory) return Promise.reject(new Error('このブラウザでは端末への保存が使えません'));
@@ -43,13 +45,13 @@ export function createSlotStore(factory, { dbName, version, pack, unpack, Versio
   });
   // 版が違うセーブも一覧に出す（unusable）。開かない・書き換えない。
   const schemaOf = (row) => (Number.isSafeInteger(row.data?.version) ? row.data.version : 0);
-  const summary = ({ data, ...info }) => { const schema = schemaOf({ data }); return { ...info, schema, unusable: schema !== version, newer: schema > version }; };
+  const summary = ({ data, ...info }) => { const schema = schemaOf({ data }); return { ...info, schema, unusable: !ok(schema), newer: schema > version }; };
   const list = async () => (await all()).map(summary);
   let queue = Promise.resolve();
   async function save(state, requested = 'auto', expectedRevision) {
     if (requested !== 'auto' && !MANUAL_SLOTS.includes(requested)) throw new Error('保存枠が不正です');
     const data = pack(state);
-    const usable = (row) => !row || schemaOf(row) === version; // 空きか、今の版のセーブだけ上書きできる
+    const usable = (row) => !row || ok(schemaOf(row)); // 空きか、今の版のセーブだけ上書きできる
     const task = queue.then(() => transact('readwrite', (tx, resolve, reject) => {
       const slots = tx.objectStore('slots'), req = slots.getAll();
       let saved;
@@ -88,7 +90,7 @@ export function createSlotStore(factory, { dbName, version, pack, unpack, Versio
     let lastError;
     for (let i = 0; i < rows.length; i++) {
       // 最新の自動枠が使えない版なら、古い枠へ黙って戻さない（読めないセーブが新しい版でも旧版でも止める）
-      if (schemaOf(rows[i]) !== version) { if (i === 0) throw new VersionError(schemaOf(rows[i])); continue; }
+      if (!ok(schemaOf(rows[i]))) { if (i === 0) throw new VersionError(schemaOf(rows[i])); continue; }
       try { return { state: unpack(rows[i].data), recovered: i > 0 }; } catch (error) { lastError = error; }
     }
     throw lastError || new Error(empty);

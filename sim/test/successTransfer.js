@@ -162,7 +162,7 @@ await test('保存: 答え待ちのオファーも移籍後も保存して戻せ
     const data = structuredClone(t); data.version = version;
     assert.throws(() => deserialize(JSON.stringify(data)), (e) => e instanceof SuccessVersionError && e.schema === version && !e.newer && e.message === `この版のセーブは使えません（版 ${version}）`);
   }
-  assert.throws(() => deserialize(JSON.stringify({ ...t, version: 8 })), (e) => e instanceof SuccessVersionError && e.newer);
+  assert.throws(() => deserialize(JSON.stringify({ ...t, version: 9 })), (e) => e instanceof SuccessVersionError && e.newer); // B79-A5a で版8。版7は読める（successArc.js）
   // B32: ファイルの書き出し・読み込み（版7）。旧版のファイルは理由つきで拒否
   const blob = await exportSuccess(y);
   assert.deepEqual(await readSuccessFile(new File([blob], 'a.json.gz')), y);

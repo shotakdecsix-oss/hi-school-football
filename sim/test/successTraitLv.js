@@ -23,7 +23,7 @@ const three = () => { const s = structuredClone(base); s.hero.play.traits = ['cu
 
 // 古いセーブ（2項目なし）はそのまま通り、全部 Lv1
 const old = three();
-assert.equal(VERSION, 7);
+assert.equal(VERSION, 8); // B79-A5a で版8
 assert.deepEqual(checkSuccess(old), []);
 assert.deepEqual(matchAbilities(old.hero, 'CM'), engineAbilities(old.hero, 'CM').map((v) => Math.min(20, Math.round(v * 1000) / 1000)));
 

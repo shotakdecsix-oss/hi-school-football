@@ -13,6 +13,7 @@ import { validGrowth } from './growth.js';
 import { SCENES } from './scenes.js';
 import { validPlan } from './practice.js';
 import { validTalk } from './interview.js';
+import { validHeroArc } from './arc.js';
 import { validNt } from './nt.js';
 
 const int = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
@@ -128,6 +129,7 @@ export function checkSuccess(s) {
       s.offers.some((o) => !obj(o) || !int(o.level, 1, 3) || typeof o.club !== 'string' || !Object.hasOwn(ROLES, o.role) || !Object.hasOwn(STYLES, o.style))) bad.push('オファーが不正です');
   if (!originOk(h.origin)) bad.push('出身の記録が不正です');
   if (!validTalk(h.talk, s.season, s.round)) bad.push('面談の記録が不正です');
+  if (!validHeroArc(h.arc, s)) bad.push('続きものの記録が不正です');
   if (!validNt(h.nt, s)) bad.push('代表の記録が不正です');
   if (!worldOk(s.world)) bad.push('リーグの表が不正です');
   if (!historyOk(s.history, phase === 'retired' ? s.season : s.season - 1)) bad.push('履歴が不正です');

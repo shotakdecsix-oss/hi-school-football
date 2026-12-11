@@ -26,7 +26,7 @@ assert.deepEqual(rest(kept), rest(stripped)); // 記録の有無で、結果は�
 // 項目が無いセーブ（版は7のまま）は読め、次の週から記録が始まる。過去は作らない
 const old = deserialize(serialize(rest(kept)));
 assert.equal(old.growth, undefined);
-assert.equal(old.version, 7);
+assert.equal(old.version, 8); // B79-A5a で版8
 // 書き出し→読み込みで残る
 assert.deepEqual((await readSuccessFile(await exportSuccess(kept))).growth, kept.growth);
 // 開幕の週（簡易でない場合はエンジンを回す）を1節進めると、同じ2月の行のまま

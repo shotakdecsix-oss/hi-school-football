@@ -3272,7 +3272,8 @@ await test('xt: 条件の段階 — 連携が低く組も無ければ認定な�
   const t = count({ traits: false }); assert.ok(t.kinds.T > 0 && t.kinds.C === 0 && t.kinds.TC === 0 && t.tiers.has(3), 'T だけ');
   const c = count({ fam: 0.5, link: 0 }); assert.ok(c.kinds.C > 0 && c.kinds.T === 0 && c.kinds.TC === 0, 'C だけ');
   const tc = count({}); assert.ok(tc.kinds.TC > 0 && tc.kinds.C === 0, 'T と C');
-  for (const [fam, link, tier] of [[0.5, 0.9, 3], [0.88, 0.65, 1], [0.93, 0.75, 2], [0.97, 0.85, 3], [1, 0.64, 0]]) { // E1: 戦術理解は効かない（能力 11 は全段階に届く）
+  const [L1, L2, L3] = XT_TIERS.map((t) => t.link);
+  for (const [fam, link, tier] of [[0.5, 0.9, 3], [0.88, L1, 1], [0.93, L2, 2], [0.97, L3, 3], [1, L1 - 0.01, 0]]) { // E1: 戦術理解は効かない（能力 11 は全段階に届く。境目は XT_TIERS から）
     const m = createMatch(xtInput(1, { fam, link })); assert.equal(teamTier(m, 0), tier, `段階 ${fam}/${link}`);
     m.N[I.CARD + 5] = 2; assert.equal(teamTier(m, 0), 0, '10人');
   }
@@ -3316,7 +3317,7 @@ await test('xt: 回数の上限は段階ごと（段階3は5・他は3）・unlo
   const open = { base: XT_LOOSE.base, tiers: XT_LOOSE.tiers }; // 基準だけ外し、上限は本番のまま
   const most = [0, 0, 0, 0];
   for (const s of [...XT_SEEDS, 6]) { // v52: 1〜4 では段階3の上限5まで出る試合がなくなったので 6 を足す
-    [[0.5, 0], [0.9, 0.68], [0.94, 0.78], [0.98, 0.9]].forEach(([fam, link], q) => {
+    [[0.5, 0], [0.9, XT_TIERS[0].link + 0.03], [0.94, XT_TIERS[1].link + 0.03], [0.98, 0.9]].forEach(([fam, link], q) => { // 各段階に入る連携（境目は XT_TIERS から。E3）
       const m = xtRun(xtInput(s, { fam, link }), open);
       for (const k of [0, 1]) { const l = m.xt.events.filter((e) => e.k === k); most[q] = Math.max(most[q], l.length); assert.deepEqual(l.map((e) => e.n), l.map((_, n) => n + 1)); }
     });

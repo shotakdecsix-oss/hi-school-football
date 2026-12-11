@@ -22,9 +22,9 @@ export function nextTierNeed(outlook){
   const n=OUTLOOK_TIERS.findIndex(t=>!reached(outlook,t));
   if(n<0)return {top:true};
   const t=OUTLOOK_TIERS[n],lo=OUTLOOK_TIERS[n-1];
-  // ゲージの埋まり: 1つ下の境目（無ければ 連携0・能力は境目−2）から次の境目までの割合
+  // ゲージの埋まり: 1つ下の境目から次の境目までの割合。段階1は 連携0 から、能力は「段階1の境目 − 段階1〜2の間隔×2」から（境目は XT_TIERS から読む）
   const fill=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a||1)));
-  return {top:false,tier:n+1,link:{ok:outlook.link>=t.link-1e-9,fill:fill(outlook.link,lo?lo.link:0,t.link),need:t.link},abil:{ok:outlook.abil>=t.abil-1e-9,fill:fill(outlook.abil,lo?lo.abil:t.abil-2,t.abil),need:t.abil}};
+  return {top:false,tier:n+1,link:{ok:outlook.link>=t.link-1e-9,fill:fill(outlook.link,lo?lo.link:0,t.link),need:t.link},abil:{ok:outlook.abil>=t.abil-1e-9,fill:fill(outlook.abil,lo?lo.abil:t.abil-2*(OUTLOOK_TIERS[1].abil-OUTLOOK_TIERS[0].abil||1),t.abil),need:t.abil}};
 }
 // 連携・能力の小さなゲージ（次の段までの近さ）。届いていれば チェック、足りなければ 破線の枠と「不足」の語
 function NeedGauge({label,part,top}){

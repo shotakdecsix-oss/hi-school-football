@@ -5,18 +5,12 @@
 // season は大会の年（終えた季 s）。オフの画面の state.season は s + 1。呼ばれなかった大会は「見るだけ」（結果は同じ式で毎回出し、保存しない）。
 import { NATIONS } from '../../data/nations.js';
 import { RULES } from '../../data/rules.js';
-import { NT_CUPS, NT_CUP_CYCLE, NT_CUP_RESULT, NT_KO_NAMES, NT_TEAMS, NT_ORDER, NT_KIT, NT_STYLE, NT_CUP_LOG, CUPS, GAUGE_FRUIT } from './consts.js';
-import { ntStrength, nationGap, ntStart, ntLine, ntEligible, callRate, recentForm, } from './ntCall.js';
+import { NT_CUPS, NT_TEAMS, NT_ORDER, NT_KIT, NT_CUP_LOG, CUPS, GAUGE_FRUIT } from './consts.js';
+import { ntStart, ntLine, ntEligible, callRate, recentForm } from './ntCall.js';
 import { emptyNt } from './nt.js';
-import { ntSquad, ntGameOf, nationStyle } from './ntMatch.js';
-import { simpleScore } from './league.js';
-import { createTeammates } from './club.js';
-import { renameForeign } from './ntNames.js';
-import { openingDay } from './days.js';
+import { ntGameOf, prepareSuccessNtMatch } from './ntMatch.js';
 import { successWeather } from './weather.js';
-import { selectLineup } from './lineup.js';
-import { matchInput, inputTeam } from './matchInput.js';
-import { defaultInstr, checkInstr, centralSlot } from './practice.js';
+import { centralSlot } from './practice.js';
 import { matchRequest } from './request.js';
 import { HERO_ID, overall } from './player.js';
 import { injured } from '../injuries.js';
@@ -86,20 +80,18 @@ export function prepareNtCupMatch(state, { instr } = {}) {
   const { cup, bracket } = act, next = bracket.next, hero = state.hero, day = state.clock.day, team = cup.team, nation = byId[next.opp];
   if (injured(hero, day)) throw new Error('怪我のため代表の試合に出られません');
   const start = ntStart({ seed: state.seed, season: cup.season, window: cup.id, game: next.k, team, first: cup.first === 1 && next.k === 0, overall: overall(hero) });
-  const own = ntSquad(state, team, hero), other = renameForeign(state.seed, state.season, nation.id, createTeammates(state.seed, `${nation.name}代表`, ntStrength(team) + next.gap, null, { season: state.season, day: openingDay(state.season) }));
-  const benchOf = (all) => { const l = selectLineup(all.filter((p) => p.id !== HERO_ID), NT_STYLE, { day }); l.bench[l.bench.length - 1] = all.find((p) => p.id === HERO_ID); return l; };
-  const lineup = start ? selectLineup(own, NT_STYLE, { day, forceStart: HERO_ID }) : benchOf(own);
-  const style = nationStyle(state.seed, nation.id), opponentLineup = selectLineup(other, style);
-  const initial = defaultInstr(hero, opponentLineup.starters), heroInstr = instr === undefined ? initial : checkInstr(instr);
-  const seed = rand(state.seed, P.ntCup, `${cup.season}:${cup.id}`, 300 + next.k, 0, 999999999);
+  const { styles, lineups, rosters, input, instructions: { initial, instr: heroInstr } } = prepareSuccessNtMatch(state, {
+    team, hero, start, day, opponentId: nation.id, opponentName: nation.name, gap: next.gap,
+    matchSeed: rand(state.seed, P.ntCup, `${cup.season}:${cup.id}`, 300 + next.k, 0, 999999999),
+    rules: next.ko ? koRules() : RULES.league, instr, weather: successWeather(state, day + cup.res.length, `ntcup:${cup.id}`),
+  });
   return { season: state.season, round: 0, day, opponent: nation.name, fixture: { round: 0, isHome: true, nt: true },
     status: start ? 'start' : 'bench', ntCup: { id: cup.id, k: next.k, stage: next.stage, ko: next.ko }, cup: { id: 'nt', stage: 0, name: `${NT_CUPS[cup.id].name} ${next.stage}` },
-    kits: [{ ...NT_KIT }, { main: nation.color[0], alt: nation.color[1] }], styles: [NT_STYLE, style], teamName: NT_TEAMS[team].name,
+    kits: [{ ...NT_KIT }, { main: nation.color[0], alt: nation.color[1] }], styles, teamName: NT_TEAMS[team].name,
     plan: structuredClone(state.plan), focus: structuredClone(hero.focus), instr: heroInstr ?? null, defaultInstr: initial ?? null,
     request: { match: matchRequest(state), season: state.manager.seasonRequest },
-    markSlot: heroInstr?.mark ?? centralSlot(opponentLineup.starters),
-    lineups: [lineup, opponentLineup], rosters: structuredClone([own, other]),
-    input: { ...matchInput(seed, inputTeam(lineup, NT_STYLE, heroInstr), inputTeam(opponentLineup, style), next.ko ? koRules() : RULES.league), ...successWeather(state, day + cup.res.length, `ntcup:${cup.id}`) } };
+    markSlot: heroInstr?.mark ?? centralSlot(lineups[1].starters),
+    lineups, rosters, input };
 }
 // 試合の結果を反映した新しい state。result は runMatch・MatchView の結果（準備した試合と同じ入力のもの。違えば例外）
 export function ntCupPlay(state, result) {

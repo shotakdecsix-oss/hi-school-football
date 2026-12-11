@@ -1,6 +1,7 @@
 // サクセスモードの定数（設計: docs/サクセスモード設計.md）。数値は目安で、作りながら調整する。
 export const FORMAT = 'hsf-success';
-export const VERSION = 7; // 高校モードの schemaVersion とは別の版番号。2: 試合の記録（matches・lastMatch） 3: 練習・意識・習得・成長 4: 要求・採点・評価・レポート 5: 年度またぎ（phase・暦・world・history・契約・キャンプの枠） 6: カップ戦の記録（cupMatches。B31・SHO 2026-12-05）。7: 移籍オファーと移籍の記録（transferOffers・transfers・offerLog。段階4-a・SHO 2026-12-05）。版1〜6は使えない（移行なし）
+export const VERSION = 8; // 高校モードの schemaVersion とは別の版番号。2: 試合の記録（matches・lastMatch） 3: 練習・意識・習得・成長 4: 要求・採点・評価・レポート 5: 年度またぎ（phase・暦・world・history・契約・キャンプの枠） 6: カップ戦の記録（cupMatches。B31・SHO 2026-12-05）。7: 移籍オファーと移籍の記録（transferOffers・transfers・offerLog。段階4-a・SHO 2026-12-05）。8: 続きもの hero.arc（任意項目。B79-A5a・SHO 承認 2026-12-11）。版7は読める（hero.arc なしとして読み、読み込みでは書き換えない）。版1〜6は使えない（移行なし）
+export const READABLE = [7, 8]; // 読める版（7 は中身を変えずに版の数字だけ 8 として読む）
 
 // 段階（careers.js の LEVELS と同じ番号）。段階1は J3・J2・J1。
 export const TIER = { J3: 1, J2: 2, J1: 3 };
@@ -134,7 +135,10 @@ export const GAUGE_MAX = 100;
 // 抽選は種と「特性を練習した回数」（hero.traitDrills。任意項目）だけで決まるので、読み直しても引き直せない。chance は1万分率、pity 回目は必ず発生。
 // chance は、満タンで余りが消えるぶんを含めて習得の速さが以前と同じになる値（tools/successTraitPace.js model で測る）。試合の成果（GAUGE_FRUIT）は従来どおり。
 // 戻すときは pity=1・mult=1（毎週発生し、従来と同じ量）。
-export const SPARK = { chance: 1800, pity: 10, mult: 5 };
+export const SPARK = { chance: 1800, pity: 10, mult: 5, arcChance: 1600 };
+// B79-A5a: 続きもの（ARC.enabled）が on のときだけ、ひらめきの確率を arcChance にする（1800→1600。続きもの込みで10季目の総ゲージが off と同じ値。測定 node tools/successYears.js --talk mix --arc mix。戻すときは 1800）。
+// 続きもののサクセス側の定数（数値は案）: start = 始められる面談のあと始まる確率(%)・expire = 届いてから中断までの週・laterMax = 「あとで」の回数で中断・doneMax = 記録の件数
+export const ARC_SX = { start: 100, expire: 4, laterMax: 3, doneMax: 12 };
 // 特性のレベル（B41 第2段・SHO 2026-12-08）: 習得済みの特性の練習・成果・キャンプは hero.lvGauge に溜まり、満タン LV_GAUGE[今のLv-1] で次のレベル（余りは持ち越さない）。効きは data/traitTiers.js。
 // 戻すときは data/traitTiers.js の TIER_ADD を全部 0（レベルは残るが、試合の効きは以前と同じ）。
 export const LV_MAX = 3, LV_GAUGE = [100, 250];

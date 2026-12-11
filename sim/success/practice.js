@@ -5,6 +5,7 @@ import { GAUGE_MAX, LEARN_MAX, SPARK, LV_MAX, LV_GAUGE } from './consts.js';
 import { SCENES } from './scenes.js';
 import { overall } from './player.js';
 import { P, rand } from './rng.js';
+import { ARC } from '../arc.js';
 
 export const validPlan = (p) => !!p && Object.hasOwn(SCENES, p.scene) && Object.hasOwn(INTENSITIES, p.intensity);
 // 今週以降の練習（場面1つと強度）。変えるまで毎週同じ。
@@ -31,8 +32,9 @@ export function addGauge(hero, scene, n) {
 // n 回目（1始まり）の特性の練習で、ひらめくか。1回目から数え直すので、状態は回数だけでよい
 export function sparkHit(seed, n) {
   let miss = 0, hit = false;
+  const chance = ARC.enabled ? SPARK.arcChance : SPARK.chance; // 続きものが on なら置き換えた確率（B79-A5a）
   for (let i = 1; i <= n; i++) {
-    hit = miss >= SPARK.pity - 1 || rand(seed, P.spark, 'hero', i, 0, 9999) < SPARK.chance;
+    hit = miss >= SPARK.pity - 1 || rand(seed, P.spark, 'hero', i, 0, 9999) < chance;
     miss = hit ? 0 : miss + 1;
   }
   return hit;

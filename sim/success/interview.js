@@ -9,6 +9,7 @@ import { motivationGain, listenRelief } from '../playerMood.js';
 import { injured } from '../injuries.js';
 import { matchDay } from './week.js';
 import { P, rand } from './rng.js';
+import { startHeroArc } from './arc.js';
 
 // 話題。who: 話し手（manager = 監督・mate = チームメイト 1 人）／choices: 応じ方（あとで は全話題に付く）／concern: 聞くと和らぐ不満
 export const TOPICS = {
@@ -77,6 +78,7 @@ export function answerTalk(state, choice) {
   talk.log.push([offer.season, offer.round, offer.topic, choice]);
   if (talk.log.length > TALK.logMax) talk.log.splice(0, talk.log.length - TALK.logMax);
   const result = { topic: offer.topic, choice, partner: offer.partner, morale: 0, eval: 0, rapport: 0, relief: 0, fatigue: 0, drive: false, fit: null };
+  startHeroArc(next, offer, choice); // 続きもの（B79-A5a）。スイッチ off・「あとで」では何もしない
   if (choice === 'later') return { state: next, result };
   const gain = TALK.gain[choice], fit = fitOf(hero, choice), morale0 = cond.morale;
   result.fit = fit > 1 ? 'good' : fit < 1 ? 'poor' : null;

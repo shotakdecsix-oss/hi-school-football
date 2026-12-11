@@ -37,7 +37,7 @@ export const JAPAN_WC2022 = makeJapanWcCards(2022, 390, sources, [
   [13, "守田英正", "守田英正", 27, 177, "DM", "スポルティング", "その他1部", [3, 3, 286, 0, 17, 2], "right",
     {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/守田英正"]}],
   [14, "伊東純也", "伊東純也", 29, 176, "RB RW", "スタッド・ランス", "欧州主要1部", [4, 3, 323, 0, 38, 9], "right",
-    {"features": {"CRS": 6}, "src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/伊東純也", "JFA 右WBでのクロス https://www.jfa.jp/samuraiblue/worldcup_2022/news/00031164/"]}],
+    {"features": {"CRS": 6}, "src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/伊東純也", "JFA クロアチア戦の右WBからのクロス https://www.jfa.jp/national_team/mens_all_2022/news/00031190/"]}],
   [15, "鎌田大地", "鎌田大地", 26, 180, "AM CM", "フランクフルト", "欧州主要1部", [4, 4, 324, 0, 22, 6], "right",
     {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/鎌田大地"]}],
   [16, "冨安健洋", "冨安健洋", 24, 187, "CB RB", "アーセナル", "欧州主要1部", [3, 1, 186, 0, 29, 1], "right",

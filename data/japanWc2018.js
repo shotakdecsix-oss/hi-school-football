@@ -38,7 +38,7 @@ export const JAPAN_WC2018 = makeJapanWcCards(2018, 360, sources, [
   [13, "武藤嘉紀", "武藤嘉紀", 25, 178, "FW RW", "マインツ", "欧州主要1部", [1, 1, 82, 0, 24, 2], "right",
     {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/武藤嘉紀"]}],
   [14, "乾貴士", "乾貴士", 30, 169, "LW", "レアル・ベティス", "欧州主要1部", [4, 3, 292, 2, 27, 4], "right",
-    {"features": {"TRP": 6}, "src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/乾貴士", "FIFA ベルギー戦のトラップからの得点 https://img.fifa.com/image/upload/evdvpfdkueqrdlbbrrus.pdf#page=44"]}],
+    {"features": {"SHT": 6}, "src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/乾貴士", "JFA ベルギー戦のミドルシュート https://www.jfa.jp/national_team/news/00017982/"]}],
   [15, "大迫勇也", "大迫勇也", 28, 182, "FW", "ヴェルダー・ブレーメン", "欧州主要1部", [4, 3, 308, 1, 29, 7], "right",
     {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/大迫勇也"]}],
   [16, "山口蛍", "山口蛍", 27, 173, "DM", "セレッソ大阪", "J1", [3, 1, 109, 0, 42, 2], "right",

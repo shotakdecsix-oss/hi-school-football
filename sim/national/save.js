@@ -1,0 +1,49 @@
+// B23 保存形式 hsf-national 版1（独立 DB。高校・サクセス・プロの保存には触らない）。版が違うセーブは、読まない・書き換えない・自動で消さない。
+// 保存するもの: 乱数の種・プール（種類・歴代カードのID・サクセス選手の写し）・監督・周期の状態。歴代カードの能力は保存しない（ID から解決）。
+import { buildPool, poolProblem, poolPlayers } from './pool.js';
+import { cardById } from './cards.js';
+
+export const FORMAT = 'hsf-national';
+export const VERSION = 1;
+export const NAME_MAX = 12;
+export const PHASES = ['start', 'window', 'cup', 'cycleEnd']; // D-5 が使う。版1のうちは増やすだけ
+
+export class NationalVersionError extends Error {
+  constructor(schema) {
+    super(schema > VERSION ? '新しい版のセーブです。アプリを更新してください' : `この版のセーブは使えません（版 ${schema}）`);
+    this.name = 'NationalVersionError'; this.schema = schema; this.newer = schema > VERSION;
+  }
+}
+const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+
+// 新規開始。successPlayers は殿堂（D-6）などから渡される選手。ここでは写すだけ。
+export function newNational(seed, { mode, successPlayers = [], managerName = '監督' } = {}) {
+  if (!int(seed, 0, 0xffffffff)) throw new Error('乱数の種が不正です');
+  if (typeof managerName !== 'string' || !managerName.trim() || managerName.length > NAME_MAX) throw new Error('監督の名前が不正です');
+  const pool = buildPool(mode, successPlayers);
+  return assertNational({ format: FORMAT, version: VERSION, seed, pool, manager: { name: managerName.trim() },
+    cycle: { no: 1, step: 0 }, phase: 'start', history: [] });
+}
+
+export function assertNational(s) {
+  const bad = (what) => { throw new Error(`日本代表監督モードのセーブが壊れています（${what}）`); };
+  if (s?.format !== FORMAT || s.version !== VERSION) bad('形式');
+  if (!int(s.seed, 0, 0xffffffff)) bad('種');
+  if (poolProblem(s.pool)) bad('プール');
+  if (s.pool.cardIds.some((id) => !cardById(id)) || new Set(s.pool.cardIds).size !== s.pool.cardIds.length) bad('歴代カード');
+  if (new Set(s.pool.success.map((p) => p.id)).size !== s.pool.success.length) bad('サクセスの選手');
+  if (typeof s.manager?.name !== 'string' || !s.manager.name || s.manager.name.length > NAME_MAX) bad('監督');
+  if (!int(s.cycle?.no, 1, 999) || !int(s.cycle.step, 0, 99)) bad('周期');
+  if (!PHASES.includes(s.phase)) bad('進行');
+  if (!Array.isArray(s.history)) bad('記録');
+  return s;
+}
+export const pack = (state) => structuredClone(assertNational(state));
+export function unpack(data) {
+  if (data?.format !== FORMAT) throw new Error('日本代表監督モードのセーブではありません');
+  if (!Number.isSafeInteger(data.version) || data.version < 1) throw new Error('セーブの版が不正です');
+  if (data.version !== VERSION) throw new NationalVersionError(data.version);
+  return assertNational(structuredClone(data));
+}
+// 名簿（プールの選手）。保存した形から毎回作る。
+export const squadPool = (state) => poolPlayers(state.pool);

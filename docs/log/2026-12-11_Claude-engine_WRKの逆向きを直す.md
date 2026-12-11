@@ -2,7 +2,7 @@
 
 
 - 状態: 完了（PR 作成）
-- 担当範囲（触るフォルダ・ファイル）: engine/（brain.js ほか）・tools/・docs/
+- 担当範囲（触るフォルダ・ファイル）: engine/（brain.js ほか）・tools/・docs/・sim/success/match.js（担当範囲外。司令塔の了承で修正）
 - ブランチ: ai/claude-wrk-fix
 - 目的: WRK（運動量）を上げると負ける逆向きの原因を測り、直す（docs/design/ability-use.md §3-2）
 - 変えたファイル: engine/geom.js（K_WRK_ST）・engine/brain.js（m.wrkX を置く）・engine/match.js（wrkX の配列）・engine/stamina.js（tire で除く）・engine/consts.js（v63）・tools/golden.json・data/selfcheck.js・game-sw.js・tools/wrkdiag.js（新規）・CLAUDE.md（戻し方の索引）・docs/design/ability-use.md
@@ -41,3 +41,8 @@
 - b90b: 種 21 → 23（21 はサイドチェンジの吹き出しが 15分で 0）。pkview: 種 3 → 2（PK戦になる種）。e2b: 種20・持ち場8 → 種7・持ち場6（93731 tick に退場）。
 - order マーク: 「相手から離れた」の上限 1 → 2m（種5 は相手が 32m 先で途中で奪われる場面。−0.5 以下を数える判定はそのまま）。
 - order 戻る: n−2 → n−3（すでに全力で戻っている場面では差が出ない。種1〜16 で v62 12/16・v63 11/16）。
+
+## 担当範囲外の修正（sim/success を司令塔の了承で修正。2026-12-11 SHO・司令塔「A で OK」）
+- 不具合: 主人公が退いたあと（種9: 79647 tick）も止める設定が残り、同じ持ち場の選手で決定的場面に止まっていた（84000 tick）。runner の `arm()` が advance の呼び出しごとにしか見直されないため。観戦と先読みは同じ誤り方で一致し、区切って進めるハイライトだけずれた（sim の試験「ハイライトでも止まって選べる」が落ちた）。エンジンのチェック値は先読みと本番で一致（エンジンの再現性の問題ではない）。
+- 修正: `sim/success/match.js` の advance が交代・カード・怪我の出来事で一度戻り、arm し直して続ける（呼び出し側が頼んでいない止まりは返さない）。試合の結果は変わらない。
+- 試験: `sim/test/successChoice.js`「主人公がピッチを離れたら止めない」（種9。旧 runner では「退いたあとに止まった: 7888,57151,84000」で落ちることを確認）。

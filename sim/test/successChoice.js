@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { newSuccess, advanceWeek } from '../success/state.js';
 import { joinClub } from './successJoin.js';
-import { prepareMatch, createMatchRunner, runMatch, choiceMax } from '../success/match.js';
+import { prepareMatch, createMatchRunner, runMatch, choiceMax, heroSpell } from '../success/match.js';
 import { rating, evaluate, evaluateSub, choiceOutcome, choiceRating, choiceEval } from '../success/rating.js';
 import { CHOICE } from '../success/consts.js';
 import { checkSuccess } from '../success/check.js';
@@ -144,6 +144,14 @@ function highlightPlay(p0, pick, { startWatch = 0 } = {}) {
     seg = segmentAhead(prepared, { from: held.t, chosen: held.t, scene: p0.focus?.scene ?? null });
   }
 }
+await test('主人公がピッチを離れたら止めない: 1回の advance の途中で退いても、区切って進めても同じ場面で止まる（種9: 79647 tick に退いたあと、同じ持ち場の選手で 84000 tick に止まっていた不具合）', () => {
+  const p = prepareMatch(joined(9)), free = watch(p, rotate), spell = heroSpell(free.result.replay.input, free.result.replay.events);
+  assert.ok(Number.isFinite(spell.to), '種9 は主人公が途中で退く試合');
+  assert.ok(free.holds.length >= 1 && free.holds.every((h) => h.t < spell.to), '退いたあとに止まった: ' + free.holds.map((h) => h.t));
+  const r = createMatchRunner(p, { choice: true }), held = []; // 区切って進める（ハイライトと同じく、途中の時刻で一度戻る）
+  for (;;) { const v = r.advance(r.session.match.t + 4000); if (v.choice) { held.push(v.choice.t); r.choose(rotate(v.choice, held.length - 1)); continue; } if (v.finished) break; }
+  assert.deepEqual(held, free.holds.map((h) => h.t));
+});
 await test('ハイライトでも止まって選べる: 先読みと同じ場面で止まり、観戦で同じ選択をした試合と同じ結果（保存→読み込みの再生でも同じ）', () => {
   const { s, p } = starter(), watched = watch(p, rotate), hl = highlightPlay(p, rotate);
   assert.ok(hl.holds >= 1 && hl.holds <= CHOICE.max);

@@ -32,7 +32,7 @@ import {usePreference} from './preferences.js';
 import {MatchFitness} from './matchFitness.js';
 import {FatigueBubble} from './fatigueBubble.js';
 import {MatchStatsDialog,LiveStats,MatchTacticReadout} from './matchStats.js';
-import {fatigueSuggestion,FATIGUE_LIMIT} from '../sim/fatigueSuggest.js';
+import {fatigueSuggestion,FATIGUE_LIMIT,AUTO_SUB_LIMITS,AUTO_SUB_DEFAULT,reserveTiredSubs} from '../sim/fatigueSuggest.js';
 import {banOf,WHY_LABEL} from '../sim/suspensions.js';
 import {diagNote,diagScoutTiming} from './diag.js';
 import {MatchClient} from './matchClient.js';
@@ -158,7 +158,8 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const [atk,setAtk]=usePreference('match.attack','on',{valid:v=>v==='on'||v==='off'}),atkArrow=useRef(null); // 自校の攻める向きの表示
   const [autoWatch,setAutoWatch]=useState(true),[chanceSpeed,setChanceSpeed]=useState(2),[mode3d,setMode3d]=usePreference('match.3d',true,{persist:!spectator,legacy:'fb3d:on',parse:v=>v==='1'?true:v==='0'?false:null,valid:v=>typeof v==='boolean'});
   const [minute, setMinute] = useState(''), [panel, setPanel] = useState('実況');
-  const calculationDialog = useRef(null), calculatedAt = useRef(null);
+  const calculationDialog = useRef(null), finishDialog = useRef(null), calculatedAt = useRef(null);
+  const [autoLimit,setAutoLimit]=usePreference('match.autoSub',AUTO_SUB_DEFAULT,{valid:v=>AUTO_SUB_LIMITS.includes(v)}),[autoMade,setAutoMade]=useState([]); // 計算中の自動交代（体力しきい値。0=オフ。端末設定）と、その計算で予約した交代
   const {max,setMax,side,setSide,bare,blankTap,toggleMax} = useMatchMax();
   const [loopBusy, setLoopBusy] = useState(false), [, setRev] = useState(0), loopRef = useRef(false), runRef = useRef(false);
   const [tactics, setTactics] = useState(normTactics(session.input.teams[0].tactics));
@@ -313,12 +314,16 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     setRunning(false); setCalc(true); setStatus(target===null?'終了まで計算中…':`${target}分まで計算中…`);
     try {
       // 途中の退場・負傷交代は「終了まで」と同じ自動処理。
+      // 自動交代（自校のみ・体力しきい値）: 区切りごとにしきい値を切った選手を控えの最上位へ予約。予約は input.changes に残る。
+      const made=[],check=!readOnly&&autoLimit>0?async cur=>{const r=await reserveTiredSubs(cur,{persons,limit:autoLimit,sub:(slot,bench)=>client.current.send('sub',{slot,bench})});made.push(...r.made);return r.view;}:null;
+      setAutoMade([]);
       const v = await request(async()=>{
-        const result=await calculateToMinute(latest.current,rules,target,args=>client.current.send('advance',args));
+        const result=await calculateToMinute(latest.current,rules,target,args=>client.current.send('advance',args),check);
         calculatedAt.current=result.frame.t;
         return result;
       });
       if(v)setStatus(v.finished?'試合終了':`${target}分で停止しました`);
+      if(mounted.current)setAutoMade(made);
     } finally { skipping.current=false; setCalc(false); }
   }
   async function saveResult() {
@@ -348,6 +353,11 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   // 体力交代の提案: 観戦中だけ（記録再生・終了まで計算・PK戦・交代画面や各ダイアログを開いている間は出さない）。体力が 50% 未満の選手がいるときだけ判定する。
   const suggestion = view && !readOnly && !calc && !view.finished && f.half !== 5 && panel !== '交代' && !(max && side) && injurySlot === null && zoneGone === null
     && Array.from(f.sta || []).slice(0, 11).some(v => v < FATIGUE_LIMIT) ? fatigueSuggestion({ input: view.input, frame: f, events: view.events, persons, dismissed }) : null;
+  // 計算中の自動交代の設定（終了まで・指定分の確認ダイアログ内）。説明は「？」へ
+  const autoSelect=readOnly?null:html`<div class="auto-sub"><label><${LineIcon} name="transfer"/>体力で自動交代 <select value=${String(autoLimit)} onChange=${e=>setAutoLimit(Number(e.currentTarget.value))}>${AUTO_SUB_LIMITS.map(v=>html`<option value=${String(v)}>${v?`${Math.round(v*100)}%未満`:'オフ'}</option>`)}</select></label><details class="auto-sub-help"><summary aria-label="自動交代の説明">？</summary><p>計算の間だけ、体力がこの値を切った自校の選手を、次の中断で控えの最上位（観戦中の交代の提案と同じ選び方）に替えます。後半から。交代の人数・機会の規定は守ります。観戦中は今までどおり提案だけです。退場・負傷の交代は設定に関係なく自動です。</p></details></div>`;
+  const autoLine=(()=>{ if(!autoMade.length||!view)return null; // 計算で替えた交代（実行済みのものだけ。何分に誰を）
+    const done=autoMade.map(a=>{const e=view.events.find(e=>e[1]===EVENT.SUB&&e[2]===0&&e[3]===a.slot&&e[4]===a.bench&&e[5]===1&&e[6]!==1);return e?`${matchClockLabel(rules,view.events,e[0])} ${persons?.[a.outId]?.name??''}→${persons?.[a.inId]?.name??''}`:null;}).filter(Boolean);
+    return done.length?html`<p class="auto-sub-line"><${LineIcon} name="transfer"/>自動交代: ${done.join('、')}</p>`:null; })();
   async function acceptSuggestion(s) {
     const was = running; setRunning(false);
     for (let i = 0; i < 30 && locked.current; i++) await new Promise(r => setTimeout(r, 100)); // 進行中の通信が終わるのを待つ
@@ -421,18 +431,27 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
           <label>指定時間（分）<select aria-label="指定時間（分）" value=${minute} onChange=${e=>setMinute(e.currentTarget.value)}><option value="">指定なし</option>${Array.from({length:Math.floor(maxMinute/5)},(_,i)=>(i+1)*5).map(n=>html`<option value=${String(n)} disabled=${!!f&&matchTargetTick(rules,f,n)<=f.t}>${n}分</option>`)}</select></label><p class="muted">表示時計の指定分で停止します。前の区間の追加時間は含めません。</p>`}
       </div>
     </aside>
-    <footer class="match-bottom"><div role="status" class=${error ? 'error' : 'muted'}>${error || (busy ? spectator ? '計算中…' : '計算・保存中…' : status)}${view?.finished ? html`<br/>計算 ${view.computeMs.toFixed(0)} ms（描画・通信を除く）` : null}</div>
+    <footer class="match-bottom"><div role="status" class=${error ? 'error' : 'muted'}>${error || (busy ? spectator ? '計算中…' : '計算・保存中…' : status)}${view?.finished ? html`<br/>計算 ${view.computeMs.toFixed(0)} ms（描画・通信を除く）` : null}</div>${autoLine}
       ${recapButton}
       ${view?.finished&&view.stats?html`<button onClick=${()=>setStatsOpen(true)}>試合後データ</button>`:!view&&record?.own?.stats?html`<button onClick=${()=>setStatsOpen(true)}>試合後データ</button>`:null}
       ${!view && error ? html`<button class="primary" onClick=${() => { setError(''); setBusy(true); locked.current = true; setStatus(replay ? '記録を照合中…' : 'キックオフの準備中…'); setAttempt(n => n + 1); }}>再試行</button>` : null}
       ${spectator?html`<button onClick=${onClose}>モード選択へ戻る</button>`:saved || !view ? html`<button disabled=${busy&&!!view} onClick=${() => { setRunning(false); onClose(saved || replay); }}>戻る</button>` : null}
-      ${view?.finished ? !readOnly&&!saved ? html`<button class="primary" disabled=${busy} onClick=${saveResult}>結果を保存</button>` : null : html`<button disabled=${busy||!calculationMinutes.length} onClick=${openCalculation}>指定分まで計算</button><button disabled=${busy || !view} onClick=${()=>finishCalculation()}>終了まで計算</button><button class="primary" disabled=${!view || busy && !running && !loopBusy} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running ? '止める' : '再開'}</button>`}
+      ${view?.finished ? !readOnly&&!saved ? html`<button class="primary" disabled=${busy} onClick=${saveResult}>結果を保存</button>` : null : html`<button disabled=${busy||!calculationMinutes.length} onClick=${openCalculation}>指定分まで計算</button><button disabled=${busy || !view} onClick=${()=>{setRunning(false);finishDialog.current.showModal();}}>終了まで計算</button><button class="primary" disabled=${!view || busy && !running && !loopBusy} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running ? '止める' : '再開'}</button>`}
     </footer>
     <dialog ref=${calculationDialog} aria-label="指定分まで計算">
       <form onSubmit=${e=>{e.preventDefault();const target=Number(new FormData(e.currentTarget).get('target'));if(!calculationMinutes.includes(target))return;calculationDialog.current.close();finishCalculation(target);}}>
         <div class="dialog-heading"><h2>指定分まで計算</h2><button type="button" onClick=${()=>calculationDialog.current.close()}>閉じる</button></div>
         <p>観戦を省き、表示時計の指定分で止めます。</p>
+        ${autoSelect}
         <label>停止する分 <select name="target" required><option value="">選んでください</option>${calculationMinutes.map(n=>html`<option value=${n}>${n}分</option>`)}</select></label>
+        <button class="primary" type="submit" disabled=${busy}>計算する</button>
+      </form>
+    </dialog>
+    <dialog ref=${finishDialog} aria-label="終了まで計算">
+      <form onSubmit=${e=>{e.preventDefault();finishDialog.current.close();finishCalculation();}}>
+        <div class="dialog-heading"><h2>終了まで計算</h2><button type="button" onClick=${()=>finishDialog.current.close()}>閉じる</button></div>
+        <p>観戦を省き、試合終了まで計算します。</p>
+        ${autoSelect}
         <button class="primary" type="submit" disabled=${busy}>計算する</button>
       </form>
     </dialog>

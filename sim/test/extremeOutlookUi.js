@@ -21,4 +21,10 @@ n=nextTierNeed({full:true,link:b.link,abil:a.abil});
 assert.ok(n.tier===2&&n.link.ok&&!n.abil.ok&&n.abil.fill===0,'段階1の後、能力が不足（1つ下の境目から数える）');
 n=nextTierNeed({full:true,link:1,abil:c.abil+1});assert.ok(n.top,'最高の段');
 n=nextTierNeed({full:true,link:0,abil:0});assert.ok(n.tier===1&&!n.link.ok&&!n.abil.ok&&n.link.fill===0&&n.abil.fill===0);
+// 段階1の能力のゲージの範囲は XT_TIERS から（段階1の境目 − 間隔×2 〜 段階1の境目）。境目を変えると変わる
+const gap=b.abil-a.abil,mid=a.abil-gap;
+assert.ok(Math.abs(nextTierNeed({full:true,link:0,abil:mid}).abil.fill-0.5)<1e-9,'能力の範囲の中ほどで半分');
+const keep2=XT_TIERS.map(t=>({...t}));XT_TIERS[0].abil-=0.4;
+assert.ok(nextTierNeed({full:true,link:0,abil:mid}).abil.fill>0.5,'境目を下げるとゲージが増える');
+XT_TIERS.forEach((t,i)=>Object.assign(t,keep2[i]));
 console.log('extremeOutlookUi OK');

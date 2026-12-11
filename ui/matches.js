@@ -132,6 +132,8 @@ export function MatchesHub({state,busy,onStart,onSchedule,fixtureId:chosen}) {
 }
 
 const LIVE_MS = 180000; // 公式戦の途中保存: 開始時・交代や指示のたび・あとは約3分おき（実時間）
+// 計算中の自動交代の設定（終了まで・指定分の確認ダイアログ内）。説明は「？」へ
+export const AutoSubSelect=({value,onChange})=>html`<div class="auto-sub"><label><${LineIcon} name="transfer"/>体力で自動交代 <select value=${String(value)} onChange=${e=>onChange(Number(e.currentTarget.value))}>${AUTO_SUB_LIMITS.map(v=>html`<option value=${String(v)}>${v?`${Math.round(v*100)}%未満`:'オフ'}</option>`)}</select></label><details class="auto-sub-help"><summary aria-label="自動交代の説明">？</summary><p>計算の間だけ、体力がこの値を切った自校の選手を、次の中断で控えの最上位（観戦中の交代の提案と同じ選び方）に替えます。後半から。交代の人数・機会の規定は守ります。観戦中は今までどおり提案だけです。退場・負傷の交代は設定に関係なく自動です。</p></details></div>`;
 export function MatchScreen({ session, record, persons, stats, ratings, onFinish, onClose, onLive, spectator = false }) {
   const ownEmblem=useContext(EmblemContext),emblem=spectator?null:ownEmblem;
   const replay = !!record, readOnly = replay || spectator;
@@ -353,8 +355,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   // 体力交代の提案: 観戦中だけ（記録再生・終了まで計算・PK戦・交代画面や各ダイアログを開いている間は出さない）。体力が 50% 未満の選手がいるときだけ判定する。
   const suggestion = view && !readOnly && !calc && !view.finished && f.half !== 5 && panel !== '交代' && !(max && side) && injurySlot === null && zoneGone === null
     && Array.from(f.sta || []).slice(0, 11).some(v => v < FATIGUE_LIMIT) ? fatigueSuggestion({ input: view.input, frame: f, events: view.events, persons, dismissed }) : null;
-  // 計算中の自動交代の設定（終了まで・指定分の確認ダイアログ内）。説明は「？」へ
-  const autoSelect=readOnly?null:html`<div class="auto-sub"><label><${LineIcon} name="transfer"/>体力で自動交代 <select value=${String(autoLimit)} onChange=${e=>setAutoLimit(Number(e.currentTarget.value))}>${AUTO_SUB_LIMITS.map(v=>html`<option value=${String(v)}>${v?`${Math.round(v*100)}%未満`:'オフ'}</option>`)}</select></label><details class="auto-sub-help"><summary aria-label="自動交代の説明">？</summary><p>計算の間だけ、体力がこの値を切った自校の選手を、次の中断で控えの最上位（観戦中の交代の提案と同じ選び方）に替えます。後半から。交代の人数・機会の規定は守ります。観戦中は今までどおり提案だけです。退場・負傷の交代は設定に関係なく自動です。</p></details></div>`;
+  const autoSelect=readOnly?null:html`<${AutoSubSelect} value=${autoLimit} onChange=${setAutoLimit}/>`;
   const autoLine=(()=>{ if(!autoMade.length||!view)return null; // 計算で替えた交代（実行済みのものだけ。何分に誰を）
     const done=autoMade.map(a=>{const e=view.events.find(e=>e[1]===EVENT.SUB&&e[2]===0&&e[3]===a.slot&&e[4]===a.bench&&e[5]===1&&e[6]!==1);return e?`${matchClockLabel(rules,view.events,e[0])} ${persons?.[a.outId]?.name??''}→${persons?.[a.inId]?.name??''}`:null;}).filter(Boolean);
     return done.length?html`<p class="auto-sub-line"><${LineIcon} name="transfer"/>自動交代: ${done.join('、')}</p>`:null; })();

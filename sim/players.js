@@ -108,17 +108,21 @@ export function changeShirtNumber(state, id, no, swapId = null) {
 
 // B100 段2: その番号を背負った歴代の選手（年度の記録から。古い年度から順）。
 // archive.seasons[].squad の [ID, 番号, 位置, 学年] と captain を使う。squad に無い年度は archive.numbers[年度] から（学年は null）。
+// B100 段3: 引退時の記録 archive.retired[年度].nos を先に出す（引退した先輩＝その年度の持ち主。学年は3）。その年度に引退した人が年度末に別の番号を持っていても、その行は出さない。
+// 主将の印は、引退時の主将か年度末の主将（先輩から引き継いだ後輩の主将も）。yearCaptain は年度の代表（引退時の主将を優先）。
+export const yearCaptain = (state, year) => state.archive?.retired?.[year]?.captain ?? (state.archive?.seasons || []).find(a => a.year === year)?.captain ?? null;
+const wasCaptain = (state, year, id) => !!id && (state.archive?.retired?.[year]?.captain === id || (state.archive?.seasons || []).some(a => a.year === year && a.captain === id));
 export function numberHistory(state, no) {
-  const out = [], seen = new Set();
-  for (const a of [...(state.archive?.seasons || [])].sort((x, y) => x.year - y.year)) {
-    const row = (a.squad || []).find(r => r[1] === no);
-    if (row) { out.push({ year: a.year, id: row[0], grade: row[3] ?? null, pos: row[2] ?? null, captain: a.captain === row[0] }); seen.add(a.year); }
+  const out = [], years = new Set([...(state.archive?.seasons || []).map(a => a.year), ...Object.keys(state.archive?.numbers || {}).map(Number), ...Object.keys(state.archive?.retired || {}).map(Number)]);
+  for (const year of [...years].sort((a, b) => a - b)) {
+    const ret = state.archive?.retired?.[year]?.nos || {}, retiredIds = new Set(Object.values(ret)), rows = [];
+    if (ret[no]) rows.push({ year, id: ret[no], grade: 3, pos: null, captain: wasCaptain(state, year, ret[no]) });
+    const a = (state.archive?.seasons || []).find(a => a.year === year), row = (a?.squad || []).find(r => r[1] === no);
+    const id = row ? row[0] : state.archive?.numbers?.[year]?.[no];
+    if (id && !retiredIds.has(id) && !rows.some(r => r.id === id)) rows.push({ year, id, grade: row ? row[3] ?? null : null, pos: row ? row[2] ?? null : null, captain: wasCaptain(state, year, id) });
+    out.push(...rows);
   }
-  for (const [year, row] of Object.entries(state.archive?.numbers || {})) {
-    const id = row?.[no];
-    if (id && !seen.has(+year)) out.push({ year: +year, id, grade: null, pos: null, captain: (state.archive.seasons || []).some(a => a.year === +year && a.captain === id) });
-  }
-  return out.sort((a, b) => a.year - b.year);
+  return out;
 }
 
 // B100 段1: 背番号の一括変更。changes = {人物ID: 番号}。現役の自校部員だけ・1〜99・変更後に自校の名簿で重複なし。不正は例外（状態は変えない）。

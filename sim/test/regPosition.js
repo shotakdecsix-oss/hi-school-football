@@ -11,7 +11,7 @@ import {automaticLineup,slotPositions,positionFactor,engineAbilities,placeBench,
 import {recordTrainingMatch,POSITION_TICKS_PER_LEVEL} from '../training.js';
 import {K_REG_GROW,K_REG_DAYS,regPosition,regGrowFactor,regPickFactor,setRegPosition} from '../regPosition.js';
 
-assert.equal(SCHEMA_VERSION,30);
+assert.equal(SCHEMA_VERSION,31);
 const base=syncCoach(createSeason(newGame(7,{pref:'kanagawa',schoolKind:'public',level:'weak'}),KANAGAWA_REAL));
 base.clock.day+=100;
 const player=ownPlayers(base).find(p=>primaryPosition(p)!=='GK'&&p.play.pos.CB<10);

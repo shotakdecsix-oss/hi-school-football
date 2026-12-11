@@ -13,7 +13,7 @@ import { shapeSlots, roleAptitude, ROLE_CLS } from '../../data/roles.js';
 import { NAB } from '../../engine/abil.js';
 import { seedWhere } from './seedSearch.js';
 
-assert.equal(SCHEMA_VERSION,30);
+assert.equal(SCHEMA_VERSION,31);
 const state = newGame(4242), setup0 = baseSetup(state);
 // 2-3-2-2-1 風の配置（tools/shapeset.js と同じ）
 const shape = [[0.03, 0], [0.18, -0.3], [0.18, 0.3], [0.34, -0.6], [0.34, 0], [0.34, 0.6], [0.48, -0.35], [0.48, 0.35], [0.62, -0.6], [0.62, 0.6], [0.77, 0]];

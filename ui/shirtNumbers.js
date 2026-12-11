@@ -8,7 +8,7 @@ import {ownPlayers,isActivePlayer,primaryPosition,assignShirtNumbers,starterShir
 import {isCaptain} from '../sim/captain.js';
 import {baseSetup} from '../sim/friendly.js';
 
-const Q=({title,children})=>html`<details class="home-q shirt-q"><summary aria-label=${`${title}の説明`}><span aria-hidden="true">？</span></summary><div class="home-q-body">${children}</div></details>`;
+export const Q=({title,children})=>html`<details class="home-q shirt-q"><summary aria-label=${`${title}の説明`}><span aria-hidden="true">？</span></summary><div class="home-q-body">${children}</div></details>`;
 
 // 表示する空き番号: 1〜(使用中の最大と25の大きい方)のうち、誰も持っていない番号（引退者の番号は空きにしない）。特別な番号は空きでも並べる
 export function shirtBoard(state) {
@@ -18,7 +18,7 @@ export function shirtBoard(state) {
   return [...active.map(p=>({no:p.play.no,p})),...empty.map(no=>({no,p:null}))].sort((a,b)=>a.no-b.no);
 }
 
-function History({state,no,onClose}) {
+export function History({state,no,onClose}) {
   const rows=numberHistory(state,no);
   return html`<section class="shirt-history soft-card" aria-label=${`${no}番の歴代`}>
     <header><b class="shirt-no">${no}</b><${LineIcon} name="medal"/><button type="button" aria-label="閉じる" onClick=${onClose}>×</button></header>

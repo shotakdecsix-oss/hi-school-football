@@ -108,6 +108,7 @@ export function Dashboard({state,onNavigate,onNews,talk}) {
   const todo=[setupPrompt?{to:'戦術',icon:'team',word:'戦術を保存'}:null,goalPrompt?{to:'部',icon:'target',word:'目標を決める'}:achieved?{to:'部',icon:'target',word:'目標を確認'}:null].filter(Boolean);
   // B115: 大事でない会話と誕生日はポップアップにせず、ここ（と「今日の一人」）に未読の数で出す。
   const home=talk?homeInterrupts(state,openTalks):null;
+  if(talk?.succession)todo.unshift({icon:'band',word:'引き継ぎ',act:talk.onSuccession}); // B100 段3: 次期主将・先輩の特別な番号が未決定
   if(home?.unread)todo.push({icon:'talk',word:'部員の話',badge:home.unread,act:()=>home.talks.length?talk.onOpen(home.talks[0].id):talk.onBirthday?.(home.birthdays[0].notice,home.birthdays[0].player)});
   return html`<main class="coach-screen home-screen"><header class="screen-tabs"><div class="match-tabs">${['今後7日','ニュース'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}><${LineIcon} name=${t==='今後7日'?'week':'report'}/> ${t}</button>`)}</div><h1 class="home-school-name">${schoolDisplayName(state,state.ownSchool)}</h1></header><${ScrollBody} dep=${tab}>
     ${tab==='今後7日'?html`<div class="home-week">

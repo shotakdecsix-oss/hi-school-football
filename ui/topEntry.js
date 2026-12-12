@@ -3,6 +3,7 @@ import { html } from './vendor/preact-htm.js';
 import { createStore, GAME_SLOTS } from '../sim/store.js';
 import { createSuccessStore } from '../sim/success/store.js';
 import { createProStore } from '../sim/pro/store.js';
+import { createNationalStore } from '../sim/national/store.js';
 
 export const TOP_URL = './game.html';
 export const ENTRIES = ['new', 'continue', 'load'];
@@ -28,18 +29,19 @@ export function versionReason(entry) {
 // 版が原因のセーブ。続きになる枠（isNext）が使えない版ならそれ、続きの枠が無ければ使えない版のセーブ
 const blocker = (list, isNext) => { const next = list.find(isNext); return next ? next : list.find((s) => s.unusable); };
 // 続きがあるか。読むだけ（list / latest は何も書き換えない）。why は版違いの理由
-export async function continuable(stores = { hs: createStore(), success: createSuccessStore(), league: createProStore() }) {
+export async function continuable(stores = { hs: createStore(), success: createSuccessStore(), league: createProStore(), national: createNationalStore() }) {
   const one = async (store, latest, isNext) => {
     const ok = await latest().then(Boolean, () => false);
     if (ok) return [true, null];
     return [false, await store.list().then((list) => versionReason(blocker(list, isNext)), () => null)];
   };
   const auto = (s) => s.id.startsWith('auto');
-  const [hs, success, league] = await Promise.all([
+  const [hs, success, league, national] = await Promise.all([
     one(stores.hs, () => latestSchoolSlot(stores.hs), (s) => GAME_SLOTS.includes(s.id)),
     one(stores.success, () => stores.success.latest(), auto), one(stores.league, () => stores.league.latest(), auto),
+    one(stores.national, () => stores.national.latest(), auto),
   ]);
-  return { hs: hs[0], success: success[0], league: league[0], why: { hs: hs[1], success: success[1], league: league[1] } };
+  return { hs: hs[0], success: success[0], league: league[0], national: national[0], why: { hs: hs[1], success: success[1], league: league[1], national: national[1] } };
 }
 // 新しく始める・読み込むと置き換わる自動保存。無ければ null。調べられないときは「ある」として確認を出す。
 export const autoSave = (store) => store.list().then((list) => list.find((s) => s.id.startsWith('auto') && !s.unusable) ?? null, () => ({ unknown: true }));

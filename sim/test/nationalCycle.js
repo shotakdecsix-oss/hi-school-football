@@ -10,8 +10,8 @@ import { NATIONS } from '../../data/nations.js';
 import { ntCupBracket, ntCupResult } from '../national/cup.js';
 import { simpleScore } from '../national/score.js';
 import { fakeIdb } from './fakeIdb.js';
-import { schoolView, baseTactics, saveTactics, teamInput } from '../national/tactics.js';
-import { prepareCycleMatch } from '../../ui/nationalPlay.js';
+import { baseTactics, saveTactics, teamInput } from '../national/tactics.js';
+import { prepareCycleMatch, ntView } from '../../ui/nationalPlay.js';
 import { createMatch, run } from '../../engine/match.js';
 
 // main（D-4 時点）で計算した値。B65 の関数が1ビットでも変わると変わる
@@ -218,7 +218,7 @@ await test('保存→読込→続行が一致する（窓ごとの招集を含�
   same(C.simStep(back, 133), C.simStep(s, 133));
 });
 
-const viewOf = (s) => { const by = new Map(squadPool(s).map((p) => [p.id, p])); return schoolView(s.seed, C.rosterIds(s).map((id) => by.get(id)), s.tactics); };
+const viewOf = (s) => { const by = new Map(squadPool(s).map((p) => [p.id, p])); return ntView(s, C.rosterIds(s).map((id) => by.get(id))); };
 await test('戦術: 設定の無いセーブの試合入力は今まで（4-4-2・標準）と同じで、ベース戦術の初期値もその先発', () => {
   const s = start(31), a = prepareCycleMatch(s), view = viewOf(s), setup = baseTactics(view), b = teamInput(view, setup);
   assert.equal(s.tactics, undefined);

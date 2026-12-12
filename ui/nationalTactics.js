@@ -7,13 +7,14 @@ import { PersonalInstructions } from './personalInstr.js';
 import { ScreenHelp } from './coachHelp.js';
 import { LineIcon } from './lineIcon.js';
 import { hasStartingEleven, validateSetup } from '../sim/friendly.js';
-import { schoolView, baseTactics, saveTactics, removeTactics } from '../sim/national/tactics.js';
+import { ntView } from './nationalPlay.js';
+import { baseTactics, saveTactics, removeTactics } from '../sim/national/tactics.js';
 import { squadPool } from '../sim/national/save.js';
 import { rosterIds } from '../sim/national/cycle.js';
 
 export function nationalView(state) {
   const byId = new Map(squadPool(state).map((p) => [p.id, p]));
-  return schoolView(state.seed, rosterIds(state).map((id) => byId.get(id)), state.tactics);
+  return ntView(state, rosterIds(state).map((id) => byId.get(id)));
 }
 
 // ベース戦術。onSave(tactics) は代表のセーブへ書く（失敗は例外）

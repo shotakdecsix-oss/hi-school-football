@@ -17,6 +17,8 @@ import { currentStep, nextGame, runOf, ownStrength, rosterIds } from '../sim/nat
 const KO_RULES = { ...RULES.league, ...CUPS.emperor.rules }; // 同点は延長・PK（B65 の代表の大会と同じ）
 export const KIND_NAME = { friendly: '親善試合', qual: 'W杯予選', ac: 'アジアカップ', wc: 'ワールドカップ' };
 // 今の試合（nextGame）の準備。名簿は招集した選手。結果は同じ入力から毎回同じ（簡易の結果とは別物）
+// 名簿を高校の state の形に写す。設定が無いときの先発は代表戦と同じ自動の先発
+export const ntView = (state, own) => schoolView(state.seed, own, state.tactics, selectLineup(own, NT_STYLE));
 // setup = 試合戦術（省略・null は、ベース戦術があればそれ、無ければ自動の先発）
 export function prepareCycleMatch(state, game = nextGame(state), setup = null) {
   const info = currentStep(state);
@@ -26,7 +28,7 @@ export function prepareCycleMatch(state, game = nextGame(state), setup = null) {
   const generated = createTeammates(state.seed, `${game.name}代表`, ntStrength('a') + game.gap, null, { season: game.season, day: 0 });
   const opponent = renameForeign(state.seed, game.season, game.opp, generated);
   const matchSeed = rand(state.seed, NP.ntGame, `cyc:${info.season}:${info.i}`, 100 + game.k + runOf(state).qual.length * 7, 0, 999999999);
-  const view = setup || state.tactics ? schoolView(state.seed, own, state.tactics) : null;
+  const view = setup || state.tactics ? ntView(state, own) : null;
   const ownTeam = view ? teamInput(view, setup ?? baseTactics(view)) : undefined;
   const base = prepareNationalMatch({ ownTeam, seed: state.seed, matchSeed, day, own, opponent, opponentId: game.opp, ownStyle: NT_STYLE, rules: nameKo },
     { selectLineup, inputTeam, matchInput, resolveInstructions: undefined });

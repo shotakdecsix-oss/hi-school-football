@@ -4,20 +4,18 @@
 // 設定していないセーブは項目が無く、試合の入力は今まで（4-4-2・標準）と同じ。簡易の結果は戦術を使わない。
 import { normTactics } from '../../data/tactics.js';
 import { baseSetup, saveBaseSetup, deleteTacticPreset, prepareFriendly,  tacticSlotNo, TACTIC_PRESET_LIMIT } from '../friendly.js';
-import { selectLineup } from '../success/lineup.js';
-import { NT_STYLE } from '../success/consts.js';
 
 const OWN = 'jpn';
 const clone = (v) => structuredClone(v);
 // 既定のベース戦術: 今まで試合で使っていた自動の先発（4-4-2・標準）
-function defaults(players) {
-  const l = selectLineup(players, NT_STYLE);
+// l = 代表戦の自動の先発（sim/national は sim/success を読まないので、呼ぶ側が渡す）
+function defaults(l) {
   return { presets: [{ id: 'base', name: '基本戦術', shape: { atk: l.formation, def: l.formation }, roles: {}, team: normTactics(), setp: {}, plan: [] }],
     lineup: { tactic: 'base', starters: Object.fromEntries(l.starters.map((p, i) => [i, p.id])), subs: l.bench.map((p) => p.id) } };
 }
-// players = いまの名簿（招集した選手）
-export function schoolView(seed, players, tactics) {
-  const base = tactics ?? defaults(players);
+// players = いまの名簿（招集した選手）。lineup = その自動の先発 { formation, starters, bench }
+export function schoolView(seed, players, tactics, lineup) {
+  const base = tactics ?? defaults(lineup);
   return {
     national: true, ownSchool: OWN, schools: { [OWN]: { id: OWN, name: '日本', kind: 'public', roster: players.map((p) => p.id) } },
     persons: Object.fromEntries(players.map((p) => [p.id, { ...clone(p), school: OWN, status: 'student' }])),

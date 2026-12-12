@@ -1,6 +1,6 @@
 # 作業メモ: 2026-12-12 Claude-engine 能力を効かせる 段3（体どうしの当たり）
 
-- 状態: 作業中（npm test 最終確認 → PR）
+- 状態: PR #563・SHO 承認待ち（認定件数の件を確認中）。npm test・sim/test/run.js・freeze 40 通過
 - ブランチ: ai/claude-ability-stage3（段2 ブランチの「定数を足す」コミットを取り込み済み）
 - 変えたもの: geom.js（K_BC_*・bodyScore）・brain.js（bodyContacts・よろけの速さ）・decide.js（運ぶ先の進路に K_BC_AI・XG_CAL）・consts.js（I.STUM・I.BCD・v64）・cue.js（CUE.CONTACT）・stats.js（bc/bcW）・match.js（入れ替え・交代でよろけ/待ちを引き継ぐ/消す）・abil.js（AB_C 1.03）
 - 値: K_BC_S .15・B .2・A .2・V 0・AI .04・SIG 1.5・R 0.9m・CD 30・SPILL 1.5・SLOW .6・ST 25・FOUL .04

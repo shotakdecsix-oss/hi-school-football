@@ -7,7 +7,9 @@ import { poolProblem, buildPool, POOL_LABEL } from '../sim/national/pool.js';
 import { ruleOf, squadProblem, pickBlock, autoCall } from '../sim/national/squad.js';
 import { shirtNumbers } from '../sim/national/shirt.js';
 import { cardById } from '../sim/national/cards.js';
+import { Portrait } from './portrait.js';
 import { Help } from './proParts.js';
+import { PlayerOverlay, POS_TABS } from './nationalPlayers.js';
 
 // 各プールの絵・短い名前。サクセスの選手は D-6（殿堂）で渡される。
 const POOLS = [['success', 'player', 'サクセス'], ['history', 'cups', '歴代'], ['both', 'team', '両方']];
@@ -34,11 +36,11 @@ export function StartScreen({ successPlayers, canContinue, onStart, onContinue, 
       <button onClick=${onBack}>戻る</button></div></div>`;
 }
 
-const TABS = [['GK', ['GK']], ['DF', ['CB', 'LB', 'RB']], ['MF', ['DM', 'CM', 'AM']], ['FW', ['LW', 'RW', 'FW']], ['✓', null]];
+const TABS = [...POS_TABS, ['✓', null]];
 const CALL_LABEL = { friendly: '親善', qual: 'W杯予選', ac: 'アジアカップ', wc: 'W杯' };
 // 招集: kind = 窓・大会の種類（人数の決まり）。initial = 最初に選ばれている名簿。savedIds = 確定済みの名簿（あれば「確定済み」と出す）。onBack は途中の招集のときだけ。
 export function CallScreen({ state, players, kind = 'friendly', initial, savedIds = null, onConfirm, onBack }) {
-  const [picked, setPicked] = useState(initial ?? []), [tab, setTab] = useState(0), [error, setError] = useState('');
+  const [picked, setPicked] = useState(initial ?? []), [tab, setTab] = useState(0), [error, setError] = useState(''), [peek, setPeek] = useState(null);
   const rule = ruleOf(state.pool, kind), byId = new Map(players.map((p) => [p.id, p]));
   const problem = squadProblem(state.pool, picked, kind), saved = !!savedIds && savedIds.join() === picked.join();
   const rows = TABS[tab][1] ? players.filter((p) => TABS[tab][1].includes(p.play.mainPosition)) : picked.map((id) => byId.get(id));
@@ -50,9 +52,9 @@ export function CallScreen({ state, players, kind = 'friendly', initial, savedId
     <div class="nat-tabs" role="tablist"><b class="nat-kind">${CALL_LABEL[kind]}</b>${TABS.map(([label], i) => html`<button key=${label} role="tab" aria-pressed=${tab === i} onClick=${() => setTab(i)}>${label}</button>`)}</div>
     <div class="nat-list">${sorted.map((p) => {
       const on = picked.includes(p.id), block = on ? null : pickBlock(state.pool, picked, p.id, kind), card = cardById(p.id);
-      return html`<button key=${p.id} class="nat-row" aria-pressed=${on} aria-disabled=${block ? 'true' : 'false'} title=${block ?? ''}
+      return html`<div key=${p.id} class="nat-line-row"><button class="nat-peek-btn" aria-label=${`${p.name.join(' ')}の能力`} onClick=${() => setPeek(p.id)}><${Portrait} player=${p} size=${28}/></button><button class="nat-row" aria-pressed=${on} aria-disabled=${block ? 'true' : 'false'} title=${block ?? ''}
         onClick=${() => { if (!block) toggle(p.id); }}><span>${numbers.get(p.id) ?? p.play.no}</span><span>${p.name.join(' ')}</span><span>${p.play.mainPosition}</span>
-        <small>${card ? card.wc : '★'}</small><${Gauge} ovr=${overall(p)}/><${LineIcon} name=${on ? 'check' : block ? 'lock' : 'plus'}/></button>`;
+        <small>${card ? card.wc : '★'}</small><${Gauge} ovr=${overall(p)}/><${LineIcon} name=${on ? 'check' : block ? 'lock' : 'plus'}/></button></div>`;
     })}</div></div>
     <aside class="nat-side"><div class=${`nat-count${problem ? '' : ' ok'}`} role="status" aria-label=${`${picked.length}人。${problem ?? '確定できます'}`}>${picked.length}<small>/${rule.min === rule.max ? rule.min : `${rule.min}-${rule.max}`}</small></div>
       <div class=${`nat-meter${problem ? '' : ' ok'}`} aria-hidden="true"><i style=${{ width: `${Math.min(100, (picked.length / rule.min) * 100)}%` }}/></div>
@@ -61,5 +63,9 @@ export function CallScreen({ state, players, kind = 'friendly', initial, savedId
       <button aria-label="おまかせ" title="おまかせ（点数の高い順）" onClick=${() => setPicked(autoCall(state.pool, kind))}><${LineIcon} name="star"/></button>
       ${picked.length ? html`<button aria-label="全部はずす" onClick=${() => setPicked([])}><${LineIcon} name="trash"/></button>` : null}
       ${onBack ? html`<button aria-label="戻る" onClick=${onBack}>戻る</button>` : null}
-      ${error ? html`<small class="sx-error" role="alert">${error}</small>` : null}</aside></div>`;
+      ${error ? html`<small class="sx-error" role="alert">${error}</small>` : null}</aside>
+    ${peek ? html`<${PlayerOverlay} players=${players} id=${peek} numbers=${numbers} onPick=${setPeek} onClose=${() => setPeek(null)} actions=${(p) => {
+      const on = picked.includes(p.id), block = on ? null : pickBlock(state.pool, picked, p.id, kind);
+      return html`<button class=${on ? '' : 'primary'} disabled=${!!block} onClick=${() => toggle(p.id)}><${LineIcon} name=${on ? 'check' : block ? 'lock' : 'plus'}/> ${on ? '外す' : block ?? '招集する'}</button>`;
+    }}/>` : null}</div>`;
 }

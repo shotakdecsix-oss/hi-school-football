@@ -67,3 +67,30 @@
 .nat.screen-tactics, .nat.screen-prep { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 .nat .xo-row, .nat .lineup-link-legend, .nat .personal-instr > small { display: none; }
 .nat-tactics-bar button { min-height: 36px; }
+/* 選手の画面 */
+.nat-line-row { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 3px; margin-bottom: 2px; }
+.sx .nat-line-row .nat-row { margin: 0; }
+.sx .nat-peek-btn { padding: 0; min-width: 38px; min-height: 36px; display: grid; place-items: center; }
+.nat.screen-players > .sx-bar { display: none; }
+.nat.screen-players { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+.nat-players { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 8px; padding: 4px 6px; }
+.nat-list-side { display: flex; flex-direction: column; min-height: 0; }
+.nat-list-side .nat-list { flex: 1; }
+.sx .nat-prow { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 6px; align-items: center; width: 100%; min-height: 38px; padding: 2px 6px; margin-bottom: 2px; text-align: left; }
+.nat-prow[aria-pressed="true"] { outline: 2px solid #ffd23f; background: #ffd23f22; }
+.nat-prow small { color: var(--text-muted); }
+.nat-detail-side { min-height: 0; overflow: auto; }
+.nat-detail header { display: flex; gap: 8px; align-items: center; }
+.nat-detail header > div { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.nat-detail header small { color: var(--text-muted); }
+.nat-years { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
+.nat-years button[aria-pressed="true"] { background: #ffd23f; color: #000; }
+.nat-radar { display: flex; justify-content: center; align-items: center; gap: 8px; }
+.nat .nat-radar .candidate-radar { width: 210px; height: auto; max-width: 100%; flex: initial; }
+.nat .nat-radar text { fill: var(--text); font-size: 14px; }
+.nat-legend { display: flex; flex-direction: column; gap: 4px; }
+.nat-legend span:first-child { color: #67ead3; } .nat-legend span:nth-child(2) { color: #ffbc66; }
+.nat-bars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+.nat-bars .ability-bar { grid-template-columns: minmax(70px, max-content) minmax(20px, 1fr) 24px; }
+.nat-peek { width: min(94vw, 480px); max-height: 94vh; overflow: auto; position: relative; }
+.nat-peek .nat-close { float: right; }

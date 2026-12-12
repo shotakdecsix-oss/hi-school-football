@@ -47,6 +47,14 @@ export function assertNational(s) {
     [r.ac, r.wc].every((v) => v === null || int(v, -1, 6)))) bad('進行');
   if (s.history.some((h) => !(int(h?.cycle, 1, 99) && Array.isArray(h.fr) && h.fr.length === 3 && h.fr.every((v) => int(v, 0, 999)) && h.qual && typeof h.qual.ok === 'boolean' && int(h.qual.rank, 1, 4) && int(h.qual.pts, 0, 99) &&
     [h.ac, h.wc].every((v) => v === null || int(v, -1, 6))))) bad('記録');
+  // 招集の都度化: 窓・大会ごとの招集の記録 calls（版1の任意項目。キー「周期:段」→選手IDの並び）。squad は直近に使った名簿
+  if (s.calls !== undefined) {
+    if (!s.calls || typeof s.calls !== 'object' || Array.isArray(s.calls)) bad('招集の記録');
+    for (const [k, ids] of Object.entries(s.calls)) {
+      const m = /^(\d{1,2}):(\d{1,2})$/.exec(k);
+      if (!m || +m[1] < 1 || +m[1] > s.cycle.no || +m[2] > 14 || squadProblem(s.pool, ids)) bad('招集の記録');
+    }
+  }
   if (s.phase !== 'start' && s.squad === undefined) bad('進行');
   return s;
 }
@@ -58,8 +66,8 @@ export function unpack(data) {
   return assertNational(structuredClone(data));
 }
 // 招集を確定する（条件を満たさなければ例外）。ids はプールの選手の ID。
-export function setSquad(state, ids) {
-  const problem = squadProblem(state.pool, ids);
+export function setSquad(state, ids, kind = 'friendly') {
+  const problem = squadProblem(state.pool, ids, kind);
   if (problem) throw new Error(problem);
   return assertNational({ ...state, squad: [...ids] });
 }

@@ -11,6 +11,7 @@ import { simpleScore } from './score.js';
 import { squadStrength } from './roster.js';
 import { NP, rand } from './rng.js';
 import { assertNational, squadPool } from './save.js';
+import { squadProblem, autoCall } from './squad.js';
 
 export const YEARS = 4, WINDOWS = NT.windows.length, QUAL_GAMES = 6, QUAL_PLACES = 2, GAMES_MAX = 8;
 // 周期の進行表。step はこの配列の番号（14 = 周期の終わり）
@@ -36,9 +37,29 @@ export function currentStep(state) {
   const t = TIMELINE[i];
   return { ...t, i, season: seasonOf(state, t.year), window: (t.year - 1) * WINDOWS + (t.w ?? 0) };
 }
+// ── 招集（窓・大会の直前に都度選ぶ。SHO 2026-12-12）──
+// state.calls['周期:段'] = その窓・大会の名簿（選手ID）。state.squad = 直近に使った名簿（旧セーブはこれだけ）。
+// 招集していない窓・大会を簡易で進める（または旧セーブ）ときは、前回の名簿をそのまま使う。その条件（W杯26人など）に合わなければ「おまかせ」。
+export const callKey = (state) => `${state.cycle.no}:${state.cycle.step}`;
+export const callKind = (state) => currentStep(state)?.kind ?? 'friendly';
+export const callMade = (state) => !!state.calls?.[callKey(state)];
+// 招集をやり直せるのは、その窓・大会の最初の試合の前まで
+export const canCall = (state) => !!currentStep(state) && state.phase !== 'start' && runOf(state).cur.length === 0 && runOf(state).cup.length === 0;
+export function carriedCall(state) {
+  const kind = callKind(state);
+  return state.squad && !squadProblem(state.pool, state.squad, kind) ? [...state.squad] : autoCall(state.pool, kind);
+}
+export const rosterIds = (state) => state.calls?.[callKey(state)] ?? carriedCall(state);
+// 招集を確定する（この窓・大会の最初の試合の前だけ。条件に合わなければ例外）
+export function confirmCall(state, ids) {
+  if (!canCall(state)) throw new Error('いまは招集できません（この窓の試合が始まっています）');
+  const problem = squadProblem(state.pool, ids, callKind(state));
+  if (problem) throw new Error(problem);
+  return assertNational({ ...structuredClone(state), squad: [...ids], calls: { ...state.calls, [callKey(state)]: [...ids] } });
+}
 export const ownStrength = (state) => {
   const byIdp = new Map(squadPool(state).map((p) => [p.id, p]));
-  return squadStrength(state.squad.map((id) => byIdp.get(id)));
+  return squadStrength(rosterIds(state).map((id) => byIdp.get(id)));
 };
 
 // ── W杯予選の組 ──
@@ -96,6 +117,8 @@ export function applyGame(state, game) {
   if (!ng.ko) g.pk = null;
   else if (g.score[0] === g.score[1] && !g.pk) throw new Error('同点のままです（決着していません）');
   const next = structuredClone(state), run = (next.run = runOf(next));
+  const ids = rosterIds(state); // この窓・大会の名簿（招集していなければ前回のまま）を記録に残す
+  next.squad = [...ids]; next.calls = { ...next.calls, [callKey(state)]: ids };
   let done;
   if (info.kind === 'friendly' || info.kind === 'qual') {
     run.cur.push(g);
@@ -134,7 +157,7 @@ function settle(state) {
 export function beginCycle(state) {
   if (!state.squad) throw new Error('先に招集を確定してください');
   if (state.phase !== 'start') throw new Error('すでに始まっています');
-  return settle({ ...structuredClone(state), run: emptyRun() });
+  return settle({ ...structuredClone(state), run: emptyRun(), calls: { ...state.calls, [`${state.cycle.no}:0`]: [...state.squad] } });
 }
 export function startNextCycle(state) {
   if (state.phase !== 'cycleEnd') throw new Error('周期がまだ終わっていません');

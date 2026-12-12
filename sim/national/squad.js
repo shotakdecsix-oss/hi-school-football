@@ -1,33 +1,69 @@
-// B23 D-4: 招集した名簿の条件（SHO 2026-12-12: 23〜26人・GK 2人以上・同じ人は1枚まで）。サクセスの状態は知らない。
+// B23 D-4/D-5: 招集した名簿の条件。サクセスの状態は知らない。
+// 人数は窓・大会ごと（SHO 2026-12-12）: 親善・予選・アジアカップ 23〜26人、W杯 26人。GK は親善・予選 2人以上、アジアカップ・W杯 3人以上。同じ人は1枚まで。
+// プールが小さい（サクセスだけ）ときは、プールの人数・GK の人数を上限にする（始められるのに招集できない、を防ぐ）。
 import { poolPlayers } from './pool.js';
 import { cardById, personKey } from './cards.js';
+import { roleAbilityAverage } from '../players.js';
+import { callPoints, recentForm } from './call.js';
 
-export const CALL_MIN = 23, CALL_MAX = 26, GK_MIN = 2;
+export const CALL_MIN = 23, CALL_MAX = 26, GK_MIN = 2; // 親善・予選の既定（kind 省略時）
+export const CALL_RULES = Object.freeze({
+  friendly: { min: 23, max: 26, gk: 2 }, qual: { min: 23, max: 26, gk: 2 },
+  ac: { min: 23, max: 26, gk: 3 }, wc: { min: 26, max: 26, gk: 3 },
+});
 const cache = new WeakMap();
 const infoOf = (pool) => { // プールの選手の ID → 選手（プールごとに1回だけ作る）
   if (!cache.has(pool)) cache.set(pool, new Map(poolPlayers(pool).map((p) => [p.id, p])));
   return cache.get(pool);
 };
 const keyOf = (id) => { const card = cardById(id); return card ? personKey(card) : null; };
+const isGK = (p) => p.play.mainPosition === 'GK';
+
+// 窓・大会の種類ごとの条件（プールに合わせて上限を下げたもの）
+export function ruleOf(pool, kind = 'friendly') {
+  const base = CALL_RULES[kind] ?? CALL_RULES.friendly, info = infoOf(pool);
+  const keys = new Set([...info.keys()].map((id) => keyOf(id) ?? id)); // 同じ人は1枚なので、人数の上限は「人」の数
+  const gk = Math.min(base.gk, [...info.values()].filter(isGK).length), min = Math.min(base.min, keys.size);
+  return { min, max: Math.max(min, base.max), gk };
+}
 
 // 名簿として確定できないとき理由（文）、よければ null。
-export function squadProblem(pool, ids) {
+export function squadProblem(pool, ids, kind = 'friendly') {
   if (!Array.isArray(ids) || ids.some((id) => typeof id !== 'string')) return '名簿の形が不正です';
   if (new Set(ids).size !== ids.length) return '同じ選手が重複しています';
-  const info = infoOf(pool);
+  const info = infoOf(pool), rule = ruleOf(pool, kind);
   if (ids.some((id) => !info.has(id))) return 'プールにいない選手がいます';
   const keys = ids.map(keyOf).filter(Boolean);
   if (new Set(keys).size !== keys.length) return '同じ人を2枚招集できません';
-  if (ids.length < CALL_MIN) return `あと${CALL_MIN - ids.length}人（${CALL_MIN}人以上）`;
-  if (ids.length > CALL_MAX) return `${CALL_MAX}人までです`;
-  if (ids.filter((id) => info.get(id).play.mainPosition === 'GK').length < GK_MIN) return `GKが${GK_MIN}人以上必要です`;
+  if (ids.length < rule.min) return `あと${rule.min - ids.length}人（${rule.min}人${rule.min === rule.max ? '' : '以上'}）`;
+  if (ids.length > rule.max) return `${rule.max}人までです`;
+  if (ids.filter((id) => isGK(info.get(id))).length < rule.gk) return `GKが${rule.gk}人以上必要です`;
   return null;
 }
 // いまの選択 ids に id を加えられないとき理由、よければ null（選んだ時点で同じ人の別カードを選べなくする）。
-export function pickBlock(pool, ids, id) {
+export function pickBlock(pool, ids, id, kind = 'friendly') {
   if (ids.includes(id)) return null;
-  if (ids.length >= CALL_MAX) return `${CALL_MAX}人まで`;
+  const rule = ruleOf(pool, kind);
+  if (ids.length >= rule.max) return `${rule.max}人まで`;
   const key = keyOf(id);
   if (key && ids.some((other) => keyOf(other) === key)) return '同じ人を選択済み';
   return null;
+}
+
+// 「おまかせ」: 招集の点数式（call.js の callPoints。活躍の記録は無いので総合力と目安の差）の高い順に、GK3・DF8・MF8・残りFWを目安に最大人数まで選ぶ。
+const GROUP = { GK: 'GK', CB: 'DF', LB: 'DF', RB: 'DF', DM: 'MF', CM: 'MF', AM: 'MF', LW: 'FW', RW: 'FW', FW: 'FW' };
+const NO_FORM = recentForm([]);
+export function autoCall(pool, kind = 'friendly') {
+  const rule = ruleOf(pool, kind), info = infoOf(pool);
+  const pts = (p) => callPoints('a', roleAbilityAverage(p.play.ab, p.play.mainPosition), NO_FORM);
+  const sorted = [...info.values()].sort((a, b) => pts(b) - pts(a) || a.id.localeCompare(b.id));
+  const ids = [], add = (p) => { if (ids.length < rule.max && !ids.includes(p.id) && !pickBlock(pool, ids, p.id, kind)) ids.push(p.id); };
+  const quota = { GK: Math.max(rule.gk, 3), DF: 8, MF: 8 };
+  quota.FW = rule.max - quota.GK - quota.DF - quota.MF;
+  for (const g of ['GK', 'DF', 'MF', 'FW']) {
+    let n = 0;
+    for (const p of sorted) if (n < quota[g] && GROUP[p.play.mainPosition] === g && ids.length < rule.max) { const before = ids.length; add(p); n += ids.length - before; }
+  }
+  for (const p of sorted) add(p); // 足りない分は点数の高い順
+  return ids;
 }

@@ -46,3 +46,5 @@
 .nat-table { width: 100%; border-collapse: collapse; } .nat-table td, .nat-table th { padding: 6px 4px; text-align: left; } .nat-table tr.me { background: #ffd23f22; }
 .nat-games { list-style: none; margin: 0; padding: 0; } .nat-games li { display: grid; grid-template-columns: 2em minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 6px 2px; }
 .nat-games li.next { opacity: .7; }
+
+.nat-kind { align-self: center; padding: 0 6px; white-space: nowrap; font-size: var(--font-caption); }

@@ -2,7 +2,8 @@
 // 入口は ?go=new|continue|load。タイトルのカードは D-5（大会を戦う流れ）が済むまで「準備中」のまま（直接 national.html?go=new で開く）。
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { newNational, setSquad, squadPool } from '../sim/national/save.js';
-import { beginCycle, startNextCycle, applyGame, simGame, simStep, simCycle } from '../sim/national/cycle.js';
+import { autoCall } from '../sim/national/squad.js';
+import { beginCycle, startNextCycle, applyGame, simGame, simStep, simCycle, confirmCall, callKind, callKey, callMade, rosterIds } from '../sim/national/cycle.js';
 import { CycleScreen } from './nationalCycle.js';
 import { prepareCycleMatch, gameOfResult } from './nationalPlay.js';
 import { MatchView } from './proMatch.js';
@@ -64,11 +65,17 @@ function App() {
     const go = async () => { setSaves(false); resume(s); await commit(s).catch(() => {}); }, now = await autoSave(store);
     if (now) setAsking(askLoad(now.unknown ? '確認できません' : now.name, label(s), go)); else await go();
   };
-  const confirmSquad = async (ids) => { const next = beginCycle(setSquad(state, ids)); await commit(next); setScreen('cycle'); };
-  const [prepared, setPrepared] = useState(null), [busy, setBusy] = useState(false);
+  const [prepared, setPrepared] = useState(null), [busy, setBusy] = useState(false), [callThen, setCallThen] = useState(null);
+  // 招集（最初の1回は周期を始める。以後は窓・大会ごと。then = 'play' なら確定のあとそのまま試合へ）
+  const confirmSquad = async (ids) => {
+    const next = state.phase === 'start' ? beginCycle(setSquad(state, ids, 'qual')) : confirmCall(state, ids);
+    await commit(next);
+    if (callThen === 'play') { setCallThen(null); setPrepared(prepareCycleMatch(next)); setScreen('match'); } else setScreen('cycle');
+  };
+  const goCall = (then) => { setCallThen(then); setScreen('call'); };
   // 周期の操作。結果は検査（applyGame）を通ってから保存する。失敗しても状態は変わらない
   const act = (fn) => guard(async () => { setBusy(true); try { await commit(fn()); } finally { setBusy(false); } });
-  const play = guard(() => { setPrepared(prepareCycleMatch(state)); setScreen('match'); });
+  const play = guard(() => { if (!callMade(state)) goCall('play'); else { setPrepared(prepareCycleMatch(state)); setScreen('match'); } });
   const finishMatch = guard(async (result) => { await commit(applyGame(state, gameOfResult(result))); setPrepared(null); setScreen('cycle'); });
   const title = () => { saving.current.catch(() => {}).then(() => { location.href = TOP_URL; }); };
   return html`<main class=${`sx pro nat screen-${screen}`}>
@@ -79,8 +86,11 @@ function App() {
       screen === 'start' ? html`<${StartScreen} successPlayers=${successPlayers()} canContinue=${hasAuto} onStart=${start} onBack=${title}
         onContinue=${() => store.latest().then(({ state: s }) => resume(s)).catch((e) => setError(e.message))} onLoad=${() => setSaves(true)}/>` :
       screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName="日本" mode="watch" onFinish=${finishMatch} onBack=${() => { setPrepared(null); setScreen('cycle'); }}/>` :
-      screen === 'cycle' ? html`<${CycleScreen} state=${state} busy=${busy} onPlay=${play} onGame=${act(() => applyGame(state, simGame(state)))} onStep=${act(() => simStep(state))} onCycle=${act(() => simCycle(state))} onNext=${act(() => startNextCycle(state))}/>` :
-      html`<${CallScreen} state=${state} players=${squadPool(state)} onConfirm=${confirmSquad}/>`}
+      screen === 'cycle' ? html`<${CycleScreen} state=${state} busy=${busy} onPlay=${play} onCall=${() => goCall(null)} onGame=${act(() => applyGame(state, simGame(state)))} onStep=${act(() => simStep(state))} onCycle=${act(() => simCycle(state))} onNext=${act(() => startNextCycle(state))}/>` :
+      html`<${CallScreen} state=${state} players=${squadPool(state)} kind=${state.phase === 'start' ? 'qual' : callKind(state)}
+        initial=${state.phase === 'start' ? state.squad ?? autoCall(state.pool, 'qual') : state.calls?.[callKey(state)] ?? rosterIds(state)}
+        savedIds=${state.phase === 'start' ? state.squad ?? null : state.calls?.[callKey(state)] ?? null} onConfirm=${confirmSquad}
+        onBack=${state.phase === 'start' ? null : () => { setCallThen(null); setScreen('cycle'); }}/>`}
     ${saves ? html`<${Saves} state=${screen === 'call' || screen === 'cycle' ? state : null} onClose=${() => { setSaves(false); if (screen === 'boot') title(); }} onLoad=${load}/>` : null}
     ${asking ? html`<${ConfirmReplace} asking=${asking} onNo=${() => setAsking(null)} onYes=${() => { setAsking(null); asking.go(); }}/>` : null}
   </main>`;

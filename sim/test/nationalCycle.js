@@ -1,7 +1,8 @@
 // B23 D-5: 4年周期の進行（親善の窓・W杯予選・アジアカップ・W杯）。1周期を通し、保存→読込→続行が一致し、B65 の結果が変わらないこと。
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { newNational, pack, unpack, assertNational, setSquad, squadPool } from '../national/save.js';
+import { newNational, pack, unpack, assertNational, setSquad, squadPool, setCaptain } from '../national/save.js';
+import { boostOf, withCaptain } from '../national/captain.js';
 import { ruleOf, squadProblem, autoCall, pickBlock, CALL_RULES } from '../national/squad.js';
 import { createNationalStore } from '../national/store.js';
 import * as C from '../national/cycle.js';
@@ -266,6 +267,30 @@ await test('背番号: 招集した中で重ならず、重ならない人は元
   assert.equal(new Set(all.map((p) => p.no)).size, all.length);
   const view = viewOf(t);
   for (const p of all) assert.equal(view.persons[p.id].play.no, p.no);
+});
+await test('主将: 項目の無いセーブは読めて主将なし。指名は保存→読込で残り、知らないIDは読めない', () => {
+  const s = start(35), id = s.squad[3];
+  assert.equal(s.captain, undefined);
+  const named = setCaptain(s, id);
+  same(unpack(pack(named)), named);
+  assert.equal(named.version, s.version);
+  same(setCaptain(named, null), s);
+  assert.throws(() => setCaptain(s, 'wc9999-01'), /主将/);
+});
+await test('主将: 戦う試合の自チームの判断などだけ上がり（決定的）、招集外・主将なしは同じ入力。簡易の結果は不変', () => {
+  const s = start(36), base = prepareCycleMatch(s), by = new Map(squadPool(s).map((p) => [p.id, p]));
+  const id = s.squad.find((x) => boostOf(by.get(x)) > 0), named = setCaptain(s, id), m = prepareCycleMatch(named);
+  same(m, prepareCycleMatch(named));
+  assert.notEqual(JSON.stringify(m.input.teams[0]), JSON.stringify(base.input.teams[0]));
+  same(m.input.teams[1], base.input.teams[1]);
+  same(m.input.teams[0], withCaptain(base.input.teams[0], boostOf(by.get(id))));
+  const out = [...by.keys()].find((x) => !s.squad.includes(x));
+  same(prepareCycleMatch(setCaptain(s, out)).input, base.input);
+  same(C.simStep(named, 150), { ...C.simStep(s, 150), captain: id });
+  const tactics = saveTactics(viewOf(s), baseTactics(viewOf(s)));
+  const a = prepareCycleMatch(assertNational({ ...s, tactics })), b = prepareCycleMatch(assertNational({ ...named, tactics }));
+  same(b.input.teams[0], withCaptain(a.input.teams[0], boostOf(by.get(id))));
+  run(createMatch(m.input));
 });
 
 console.log(`日本代表周期: ${passed}件 OK`);

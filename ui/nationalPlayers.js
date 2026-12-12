@@ -14,6 +14,7 @@ import { abilityValues } from '../sim/playerPresentation.js';
 import { POSITIONS } from '../sim/players.js';
 import { cardById, personKey } from '../sim/national/cards.js';
 import { shirtNumbers } from '../sim/national/shirt.js';
+import { activeCaptain, boostOf } from '../sim/national/captain.js';
 
 export const POS_TABS = [['GK', ['GK']], ['DF', ['CB', 'LB', 'RB']], ['MF', ['DM', 'CM', 'AM']], ['FW', ['LW', 'RW', 'FW']]];
 const DETAIL = [['能力', 'target'], ['個別', 'table'], ['適性', 'instr'], ['特性', 'trait']];
@@ -57,16 +58,26 @@ export function PlayerOverlay({ players, id, numbers, onPick, onClose, actions }
 }
 
 // 一覧の画面。roster = いまの名簿の選手ID。歴代は人数が多いので「名簿」を先に出す
-export function PlayersView({ players, roster, onBack }) {
+// 主将の効果の短い説明（下駄の点 → 能力の上がる割合）
+export const captainEffect = (player) => `判断・冷静など+${(boostOf(player) / 10).toFixed(1)}%`;
+
+export function PlayersView({ players, roster, captain = null, onCaptain, onBack }) {
   const [all, setAll] = useState(false), [tab, setTab] = useState(0), [picked, setPicked] = useState(null);
   const inRoster = new Set(roster), numbers = shirtNumbers(players.filter((p) => inRoster.has(p.id)));
   const rows = players.filter((p) => (all || inRoster.has(p.id)) && POS_TABS[tab][1].includes(p.play.mainPosition))
     .sort((a, b) => overall(b) - overall(a) || a.id.localeCompare(b.id));
   const player = players.find((p) => p.id === picked) ?? rows[0] ?? players.find((p) => inRoster.has(p.id));
+  const leader = activeCaptain(captain, players.filter((p) => inRoster.has(p.id))), named = players.find((p) => p.id === captain);
+  const captainBar = (p) => {
+    const on = p.id === captain;
+    return html`<div class="nat-captain"><button disabled=${!on && !inRoster.has(p.id)} aria-pressed=${on} onClick=${() => onCaptain(on ? null : p.id)}>🚩 ${on ? '主将を外す' : inRoster.has(p.id) ? '主将にする' : '招集外'}</button>
+      <small title="戦う試合だけ。簡易の結果は変わりません">${captainEffect(p)}（戦う試合）</small></div>`;
+  };
   return html`<div class="nat-players">
     <div class="nat-list-side"><div class="nat-tabs"><button onClick=${onBack} aria-label="戻る">◀ 戻る</button><button aria-pressed=${!all} onClick=${() => setAll(false)}>名簿</button><button aria-pressed=${all} onClick=${() => setAll(true)}>全員</button></div>
       <div class="nat-tabs" role="tablist">${POS_TABS.map(([label], i) => html`<button key=${label} role="tab" aria-pressed=${tab === i} onClick=${() => { setTab(i); setPicked(null); }}>${label}</button>`)}</div>
+      <small class="nat-why" role="status">🚩 ${leader ? `主将 ${fullName(leader)}` : named ? `主将なし（${fullName(named)}は招集外）` : '主将なし'}</small>
       <div class="nat-list">${rows.map((p) => html`<button key=${p.id} class="nat-prow" aria-pressed=${p.id === player.id} onClick=${() => setPicked(p.id)}><${Portrait} player=${p} size=${28}/>
-        <span>${numbers.get(p.id) ?? p.play.no} ${fullName(p)}</span><small>${cardById(p.id)?.wc ?? '★'}</small></button>`)}</div></div>
-    <div class="nat-detail-side"><${PlayerDetail} players=${players} player=${player} no=${numbers.get(player.id)} onPick=${setPicked}/></div></div>`;
+        <span>${numbers.get(p.id) ?? p.play.no} ${fullName(p)}${p.id === captain ? ' 🚩' : ''}</span><small>${cardById(p.id)?.wc ?? '★'}</small></button>`)}</div></div>
+    <div class="nat-detail-side"><${PlayerDetail} players=${players} player=${player} no=${numbers.get(player.id)} onPick=${setPicked} actions=${captainBar(player)}/></div></div>`;
 }

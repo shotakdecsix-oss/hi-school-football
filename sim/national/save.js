@@ -58,6 +58,8 @@ export function assertNational(s) {
     }
   }
   if (s.phase !== 'start' && s.squad === undefined) bad('進行');
+  // 主将（版1の任意項目 captain = プールの選手ID。無いセーブは主将なし。SHO 2026-12-13）
+  if (s.captain !== undefined && !(s.pool.cardIds.includes(s.captain) || s.pool.success.some((p) => p.id === s.captain))) bad('主将');
   // 戦術設定: ベース戦術 tactics（版1の任意項目。無いセーブは 4-4-2・標準。形は tactics.js。SHO 2026-12-12）
   if (s.tactics !== undefined && tacticsProblem(s.tactics, new Set([...s.pool.cardIds, ...s.pool.success.map((p) => p.id)]))) bad('戦術');
   return s;
@@ -74,6 +76,12 @@ export function setSquad(state, ids, kind = 'friendly') {
   const problem = squadProblem(state.pool, ids, kind);
   if (problem) throw new Error(problem);
   return assertNational({ ...state, squad: [...ids] });
+}
+// 主将の指名（id = null で外す。項目ごと消す）
+export function setCaptain(state, id) {
+  const next = { ...state };
+  if (id === null) delete next.captain; else next.captain = id;
+  return assertNational(next);
 }
 // 名簿（プールの選手）。保存した形から毎回作る。
 export const squadPool = (state) => poolPlayers(state.pool);

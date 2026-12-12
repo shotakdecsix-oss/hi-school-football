@@ -1,7 +1,7 @@
 // 日本代表監督モードの画面の土台: 状態・別セーブ（hsf-national）・画面の切り替え。ほかのモードのセーブには触らない。
 // 入口は ?go=new|continue|load。タイトルのカードは D-5（大会を戦う流れ）が済むまで「準備中」のまま（直接 national.html?go=new で開く）。
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
-import { newNational, setSquad, squadPool } from '../sim/national/save.js';
+import { newNational, setSquad, squadPool, setCaptain } from '../sim/national/save.js';
 import { autoCall } from '../sim/national/squad.js';
 import { beginCycle, startNextCycle, applyGame, simGame, simStep, simCycle, confirmCall, callKind, callKey, callMade, rosterIds } from '../sim/national/cycle.js';
 import { CycleScreen } from './nationalCycle.js';
@@ -93,7 +93,7 @@ function App() {
         onContinue=${() => store.latest().then(({ state: s }) => resume(s)).catch((e) => setError(e.message))} onLoad=${() => setSaves(true)}/>` :
       screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName="日本" mode="watch" onFinish=${finishMatch} onBack=${() => { setPrepared(null); setScreen('cycle'); }}/>` :
       screen === 'cycle' ? html`<${CycleScreen} state=${state} busy=${busy} onPlay=${play} onCall=${() => goCall(null)} onTactics=${() => setScreen('tactics')} onPlayers=${() => setScreen('players')} onGame=${act(() => applyGame(state, simGame(state)))} onStep=${act(() => simStep(state))} onCycle=${act(() => simCycle(state))} onNext=${act(() => startNextCycle(state))}/>` :
-      screen === 'players' ? html`<${PlayersView} players=${squadPool(state)} roster=${rosterIds(state)} onBack=${() => setScreen('cycle')}/>` :
+      screen === 'players' ? html`<${PlayersView} players=${squadPool(state)} roster=${rosterIds(state)} captain=${state.captain ?? null} onCaptain=${guard((id) => commit(setCaptain(state, id)).catch(() => {}))} onBack=${() => setScreen('cycle')}/>` :
       screen === 'tactics' ? html`<${BaseTactics} state=${state} busy=${busy} onSave=${saveBase} onBack=${() => setScreen('cycle')}/>` :
       screen === 'prep' ? html`<${MatchTactics} state=${state} opponent=${nextGame(state).name} busy=${busy} onStart=${kickoff} onBack=${() => setScreen('cycle')}/>` :
       html`<${CallScreen} state=${state} players=${squadPool(state)} kind=${state.phase === 'start' ? 'friendly' : callKind(state)}

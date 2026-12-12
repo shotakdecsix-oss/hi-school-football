@@ -11,7 +11,7 @@ import { ntStrength } from '../sim/national/call.js';
 import { NT_KO_NAMES } from '../sim/national/consts.js';
 import { NP, rand } from '../sim/national/rng.js';
 import { squadPool } from '../sim/national/save.js';
-import { currentStep, nextGame, runOf, ownStrength } from '../sim/national/cycle.js';
+import { currentStep, nextGame, runOf, ownStrength, rosterIds } from '../sim/national/cycle.js';
 
 const KO_RULES = { ...RULES.league, ...CUPS.emperor.rules }; // 同点は延長・PK（B65 の代表の大会と同じ）
 export const KIND_NAME = { friendly: '親善試合', qual: 'W杯予選', ac: 'アジアカップ', wc: 'ワールドカップ' };
@@ -19,7 +19,7 @@ export const KIND_NAME = { friendly: '親善試合', qual: 'W杯予選', ac: '�
 export function prepareCycleMatch(state, game = nextGame(state)) {
   const info = currentStep(state);
   if (!info || !game) throw new Error('いま戦える試合がありません');
-  const byId = new Map(squadPool(state).map((p) => [p.id, p])), own = state.squad.map((id) => byId.get(id));
+  const byId = new Map(squadPool(state).map((p) => [p.id, p])), own = rosterIds(state).map((id) => byId.get(id));
   const day = info.i * 2 + game.k, nameKo = game.ko ? KO_RULES : RULES.league;
   const generated = createTeammates(state.seed, `${game.name}代表`, ntStrength('a') + game.gap, null, { season: info.season, day: 0 });
   const opponent = renameForeign(state.seed, info.season, game.opp, generated);

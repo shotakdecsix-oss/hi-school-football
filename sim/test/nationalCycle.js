@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { newNational, pack, unpack, assertNational, setSquad, squadPool } from '../national/save.js';
+import { ruleOf, squadProblem, autoCall, pickBlock, CALL_RULES } from '../national/squad.js';
 import { createNationalStore } from '../national/store.js';
 import * as C from '../national/cycle.js';
 import { ntOpponents } from '../national/call.js';
@@ -95,4 +96,62 @@ await test('B65 の結果は変わらない（親善の相手・大会の組み�
   for (let i = 0; i < 20; i++) h.update(JSON.stringify(simpleScore(77, `k${i}`, 120 + i, 140 - i)));
   if (B65_DIGEST === '5f5981005855acb9') console.log('DIGEST', h.digest('hex').slice(0, 16)); else assert.equal(h.digest('hex').slice(0, 16), B65_DIGEST);
 });
+// ── 招集の都度化（SHO 2026-12-12）──
+const stepTo = (s, kind) => { while (C.currentStep(s) && C.currentStep(s).kind !== kind) s = C.simStep(s, 150); return s; };
+await test('おまかせ: どの窓でも条件を満たし、同じ入力で毎回同じ（W杯は26人・GK3人以上）', () => {
+  const s = newNational(5, { mode: 'history', managerName: '試験' });
+  for (const kind of Object.keys(CALL_RULES)) {
+    const ids = autoCall(s.pool, kind), again = autoCall(s.pool, kind);
+    assert.equal(squadProblem(s.pool, ids, kind), null, kind); assert.deepEqual(ids, again);
+    assert.equal(ids.length, CALL_RULES[kind].max);
+  }
+  assert.equal(ruleOf(s.pool, 'wc').min, 26); assert.equal(ruleOf(s.pool, 'ac').gk, 3); assert.equal(ruleOf(s.pool, 'qual').gk, 2);
+  assert.match(squadProblem(s.pool, autoCall(s.pool, 'friendly').slice(0, 25), 'wc'), /あと1人/);
+});
+await test('窓ごとの招集: 最初の試合の前だけ変えられ、記録（calls）と直近の名簿（squad）に残る', () => {
+  let s = start();
+  const first = C.rosterIds(s), key0 = C.callKey(s);
+  assert.deepEqual(s.calls[key0], s.squad); assert.equal(C.callMade(s), true); assert.equal(C.canCall(s), true);
+  const alt = autoCall(s.pool, 'qual'); assert.notDeepEqual(alt, first);
+  const c = C.confirmCall(s, alt); assert.deepEqual(c.calls[key0], alt); assert.deepEqual(c.squad, alt); same(unpack(pack(c)), c);
+  s = C.applyGame(c, C.simGame(c));
+  assert.equal(C.canCall(s), false); assert.throws(() => C.confirmCall(s, first), /始まっています/);
+  assert.deepEqual(s.calls[key0], alt);
+  s = C.simStep(s); // 窓が終わる → 次の窓は未招集。前回の名簿を引き継いで見える
+  assert.equal(C.callMade(s), false); assert.deepEqual(C.rosterIds(s), alt); assert.equal(C.canCall(s), true);
+  assert.throws(() => C.confirmCall(s, alt.slice(0, 5)), /あと/);
+});
+await test('簡易（1試合・段・周期）は前回の名簿のまま進み、窓ごとの記録が残る。W杯の条件に合わない名簿はおまかせで補う', () => {
+  const s0 = start(), s = C.simCycle(s0, 138);
+  assert.equal(s.phase, 'cycleEnd');
+  const keys = Object.keys(s.calls); assert.ok(keys.length >= 13, `窓の数ぶん記録がある（${keys.length}）`);
+  for (const [k, ids] of Object.entries(s.calls)) { const step = C.TIMELINE[Number(k.split(':')[1])]; assert.equal(squadProblem(s.pool, ids, step.kind), null, k); }
+  const w = stepTo(C.beginCycle(setSquad(newNational(11, { mode: 'history', managerName: 'x' }), squadOf(newNational(11, { mode: 'history', managerName: 'x' })))), 'friendly');
+  assert.ok(w.calls['1:0']); // 23人の名簿は W杯（26人）の条件に合わない
+  const wc = stepTo(w, 'wc'); assert.ok(C.currentStep(wc), '強さ150なら予選を通る（試験の前提）'); assert.equal(C.rosterIds(wc).length, 26); assert.equal(squadProblem(wc.pool, C.rosterIds(wc), 'wc'), null);
+});
+await test('旧形式のセーブ（squad だけ・calls なし）を読め、続けられる。pack/unpack で変わらない', () => {
+  const s = start(), old = structuredClone(s); delete old.calls;
+  const loaded = unpack(pack(old)); assert.equal(loaded.calls, undefined); same(loaded, old);
+  assert.deepEqual(C.rosterIds(loaded), old.squad); assert.equal(C.callMade(loaded), false);
+  const done = C.simCycle(loaded, 130); assert.equal(done.phase, 'cycleEnd'); assert.ok(done.calls);
+  // 試合の強さは、名簿が同じなら calls の有無で変わらない
+  assert.equal(C.ownStrength(loaded), C.ownStrength(s));
+});
+await test('招集の記録の検査: 形が不正・知らない選手・同じ人2枚・先の周期は壊れている扱い', () => {
+  const s = start(), ids = s.squad;
+  assert.throws(() => assertNational({ ...s, calls: [] }), /壊れています/);
+  assert.throws(() => assertNational({ ...s, calls: { x: ids } }), /壊れています/);
+  assert.throws(() => assertNational({ ...s, calls: { '2:0': ids } }), /壊れています/);
+  assert.throws(() => assertNational({ ...s, calls: { '1:0': [...ids.slice(1), 'nobody'] } }), /壊れています/);
+  assert.throws(() => assertNational({ ...s, calls: { '1:0': ids.slice(0, 5) } }), /壊れています/);
+  assert.ok(pickBlock(s.pool, ids, 'wc9999-99', 'wc') !== undefined);
+});
+await test('保存→読込→続行が一致する（窓ごとの招集を含む）', async () => {
+  const store = createNationalStore(fakeIdb());
+  let s = start(21); s = C.confirmCall(s, autoCall(s.pool, 'qual')); s = C.applyGame(s, C.simGame(s));
+  await store.save(s, 'manual1'); const back = await store.load('manual1'); same(back, s);
+  same(C.simStep(back, 133), C.simStep(s, 133));
+});
+
 console.log(`日本代表周期: ${passed}件 OK`);

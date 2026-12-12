@@ -3,7 +3,7 @@ import { html, useState } from './vendor/preact-htm.js';
 import { LineIcon } from './lineIcon.js';
 import { NATIONS } from '../data/nations.js';
 import { NT_CUP_RESULT } from '../sim/national/consts.js';
-import { TIMELINE, runOf, currentStep, nextGame, qualTable, cupView, simGame, simStep, simCycle, ownStrength } from '../sim/national/cycle.js';
+import { TIMELINE, runOf, currentStep, nextGame, qualTable, cupView, simGame, simStep, simCycle, ownStrength, canCall, callMade } from '../sim/national/cycle.js';
 import { KIND_NAME } from './nationalPlay.js';
 
 const ICON = { friendly: 'ball', qual: 'table', ac: 'medal', wc: 'crown' };
@@ -34,7 +34,7 @@ function History({ state }) {
     <tbody>${state.history.map((h) => html`<tr key=${h.cycle}><td>${h.cycle}</td><td>${h.fr.join('-')}</td><td>${h.qual.rank}位${h.qual.ok ? '' : '×'}</td><td>${resultName(h.ac)}</td><td>${resultName(h.wc)}</td></tr>`)}</tbody></table>`;
 }
 
-export function CycleScreen({ state, busy, onPlay, onGame, onStep, onCycle, onNext }) {
+export function CycleScreen({ state, busy, onPlay, onCall, onGame, onStep, onCycle, onNext }) {
   const [over, setOver] = useState(null);
   const info = currentStep(state), run = runOf(state), ng = info ? nextGame(state) : null, end = state.phase === 'cycleEnd';
   const last = state.history[state.history.length - 1];
@@ -48,7 +48,8 @@ export function CycleScreen({ state, busy, onPlay, onGame, onStep, onCycle, onNe
       html`<h2><${LineIcon} name=${ICON[info.kind]}/> ${KIND_NAME[info.kind]} <small>年${info.year}</small></h2>
         ${ng ? html`<p class="nat-foe"><i class="nat-kit" style=${{ background: ng.color[0], borderColor: ng.color[1] }}/><strong>${ng.name}</strong>${ng.ko ? html`<small>KO</small>` : null}</p>
           <div class="nat-gap" aria-label="相手の強さ"><i style=${{ width: `${Math.max(8, Math.min(100, 50 + ng.gap))}%` }}/></div>` : null}
-        <div class="nat-btns"><button class="primary" disabled=${busy || !ng} onClick=${onPlay}><${LineIcon} name="ball"/> 試合</button>
+        <div class="nat-btns"><button disabled=${busy || !ng || !canCall(state)} onClick=${onCall} aria-label="招集"><${LineIcon} name="team"/><${LineIcon} name=${callMade(state) ? 'check' : 'plus'}/></button>
+          <button class="primary" disabled=${busy || !ng} onClick=${onPlay}><${LineIcon} name="ball"/> 試合</button>
           <button disabled=${busy || !ng} onClick=${onGame} aria-label="この試合を簡易で"><${LineIcon} name="skip"/> 1試合</button>
           <button disabled=${busy || !ng} onClick=${onStep} aria-label="この段を簡易で"><${LineIcon} name="speed"/> 段</button>
           <button disabled=${busy || !ng} onClick=${onCycle} aria-label="周期の終わりまで簡易で"><${LineIcon} name="stairs"/> 周期</button></div>`}</section>

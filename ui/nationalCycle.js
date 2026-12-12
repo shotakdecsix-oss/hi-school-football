@@ -46,7 +46,7 @@ function History({ state }) {
     <tbody>${state.history.map((h) => html`<tr key=${h.cycle}><td>${h.cycle}</td><td>${h.fr.join('-')}</td><td>${rankText(h)}</td><td>${resultName(h.ac)}</td><td>${resultName(h.wc)}</td></tr>`)}</tbody></table>`;
 }
 
-export function CycleScreen({ state, busy, onPlay, onCall, onTactics, onGame, onStep, onCycle, onNext }) {
+export function CycleScreen({ state, busy, onPlay, onCall, onTactics, onPlayers, onGame, onStep, onCycle, onNext }) {
   const [over, setOver] = useState(null);
   const info = currentStep(state), run = runOf(state), ng = info ? nextGame(state) : null, end = state.phase === 'cycleEnd';
   const last = state.history[state.history.length - 1];
@@ -68,7 +68,7 @@ export function CycleScreen({ state, busy, onPlay, onCall, onTactics, onGame, on
           <button disabled=${busy || !ng} onClick=${onStep} aria-label="この段を簡易で"><${LineIcon} name="speed"/> この段</button>
           <button disabled=${busy || !ng} onClick=${onCycle} aria-label="周期の終わりまで簡易で"><${LineIcon} name="stairs"/> 周期末まで</button></div>`}</section>
       <aside class="nat-side2"><div class="nat-chips">${(end ? [] : shown).map((g, i) => html`<${Chip} key=${i} g=${g}/>`)}</div>
-        <div class="nat-btns"><button onClick=${() => setOver('qual')} aria-label="予選の順位表"><${LineIcon} name="table"/> 順位表</button>
+        <div class="nat-btns"><button onClick=${onPlayers}><${LineIcon} name="player"/> 選手</button><button onClick=${() => setOver('qual')} aria-label="予選の順位表"><${LineIcon} name="table"/> 順位表</button>
           ${cupKind ? html`<button onClick=${() => setOver('cup')} aria-label="大会の試合"><${LineIcon} name=${ICON[info.kind]}/> 大会</button>` : null}
           <button onClick=${() => setOver('history')} aria-label="成績"><${LineIcon} name="report"/> 成績</button></div></aside></div>
     ${over ? html`<${Overlay} title=${over === 'qual' ? 'W杯予選' : over === 'cup' ? KIND_NAME[info.kind] : '成績'} onClose=${() => setOver(null)}>

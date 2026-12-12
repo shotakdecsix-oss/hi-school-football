@@ -1882,9 +1882,9 @@ await test('offside2: オフサイド（v45）— 相手のシュートへの接
   setup(); px[3] = (line + 1.8) * dir; px[4] = (line - 0.5) * dir; py[4] = py[3]; setOffsideMask(m, 2, 0); N[I.KICKT] = m.t - 130; markTouch(m, 4, m.t);
   assert.equal(N[I.OFFP], 0, '蹴ってから 6秒を過ぎた球は別のプレー');
   // 試合を通して: 蹴った人が撃った・クリアしたあとの記録が、オンサイドの味方に反則を付けない（反則の選手は必ず蹴った瞬間に前にいた）は setOffsideMask の作りで保証。笛の数だけ確認
-  let c = 0; for (let seed = 1; seed <= 6; seed++) { const mm = mk(seed, OPT); while (stepMatch(mm)) { /* 最後まで */ } c += mm.log.filter((e) => e[1] === EV.OFFSIDE).length; }
-  assert.ok(c >= 6 && c <= 6 * 12, `6試合の笛 ${c}`);
-  return `6試合の笛 ${c}（1試合 ${(c / 6).toFixed(1)}）`;
+  let c = 0; for (let seed = 1; seed <= 12; seed++) { const mm = mk(seed, OPT); while (stepMatch(mm)) { /* 最後まで */ } c += mm.log.filter((e) => e[1] === EV.OFFSIDE).length; }
+  assert.ok(c >= 12 && c <= 12 * 12, `12試合の笛 ${c}`); // v64: 6試合では 5（60試合の平均は v63 2.0・v64 2.3 回/試合。種の偏り）だったので 12試合に
+  return `12試合の笛 ${c}（1試合 ${(c / 12).toFixed(1)}）`;
 });
 await test('trap: オフサイドトラップ（v46）— 強さは指示ライン高さで 低い0・標準0.7・高い1。高いラインは相手のオフサイドを多く取り、低いラインは取らない', () => {
   const tk = (L) => mk(3, { ...OPT, homeTac: { line: L } }).tac[0].trapK;
@@ -1932,7 +1932,7 @@ await test('foul: ファウル — 奪いに行って倒すと相手の直接フ
 });
 await test('dfk: 直接フリーキック（v41）— 撃てる距離（〜25m）では撃つ割合が高く、遠く（34m超）では撃たない。得点率は現実の水準（数%〜1割）。同じ場面は同じ結果', () => {
   const OPT2 = { home: '4-4-2', away: '4-4-2', abilHome: 10, abilAway: 10 }, scenes = [];
-  for (let seed = 1; seed <= 12; seed++) { // FKの瞬間の状態を集める（v63 で 6→12。種 1〜6 だけでは撃つ場面が少なく、近いFKを撃つ割合が種の偏りで 27% まで振れた〔24種では 55%〕）（PK を除く・ゴールまで 40m 以内）
+  for (let seed = 1; seed <= 36; seed++) { // v64: 12→36（遠いFKを撃つ割合は v63 3.8%・v64 9.0%＝体の当たり／K_BC_AI の影響。12試合だと 12.5% で落ちる）。FKの瞬間の状態を集める（v63 で 6→12。種 1〜6 だけでは撃つ場面が少なく、近いFKを撃つ割合が種の偏りで 27% まで振れた〔24種では 55%〕）（PK を除く・ゴールまで 40m 以内）
     const m = mk(seed, OPT2); let li = 0;
     while (stepMatch(m)) for (; li < m.log.length; li++) {
       const e = m.log[li]; if (e[1] !== EV.FOUL || e[7] || m.N[I.SETP] !== SP.DFK) continue;
@@ -2017,7 +2017,7 @@ await test('setp: セットプレーの設定（v34）— 指名したキッカ�
     }
     return c;
   };
-  const sh = probe({ ck: 7, fk: 9, pk: 10, ckStyle: 'short' }, 12), cr = probe({ ckStyle: 'cross' }, 12), au = probe({}, 12);
+  const sh = probe({ ck: 7, fk: 9, pk: 10, ckStyle: 'short' }, 36), cr = probe({ ckStyle: 'cross' }, 12), au = probe({}, 12);
   for (const key of Object.keys(sh.tk)) { const [ty, sl] = key.split(':').map(Number); assert.equal(sl, ty === SP.CORNER ? 7 : ty === SP.DFK ? 9 : 10, `指名したキッカーが蹴る（${key}）`); }
   assert.ok(sh.ck >= 10 && sh.ckS / sh.ck > 0.6, `短く: コーナーの多くが地面のパス（${sh.ckS}/${sh.ck}）`);
   assert.ok(cr.ck >= 10 && cr.ckL / cr.ck > 0.9, `クロス: コーナーはほぼ浮き球（${cr.ckL}/${cr.ck}）`);

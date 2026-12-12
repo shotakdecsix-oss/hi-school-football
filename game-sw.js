@@ -1,6 +1,6 @@
 // オフライン資産を変更したら node sim/test/refreshPwa.js を実行する。
 // BEGIN ASSETS
-const VERSION='d399f9b4512cabb1';
+const VERSION='734e21f59416979b';
 const ASSETS=[
   "data/arcLines.js",
   "data/clubColors.js",
@@ -118,6 +118,7 @@ const ASSETS=[
   "engine/zones.js",
   "game.html",
   "game.webmanifest",
+  "national.html",
   "pro.html",
   "render/airplay.js",
   "render/attackdir.js",
@@ -201,13 +202,19 @@ const ASSETS=[
   "sim/materials.js",
   "sim/migrate.js",
   "sim/national/call.js",
+  "sim/national/cards.js",
   "sim/national/consts.js",
   "sim/national/cup.js",
+  "sim/national/cycle.js",
   "sim/national/match.js",
   "sim/national/ntNames.js",
+  "sim/national/pool.js",
   "sim/national/rng.js",
   "sim/national/roster.js",
+  "sim/national/save.js",
   "sim/national/score.js",
+  "sim/national/squad.js",
+  "sim/national/store.js",
   "sim/opponentScouting.js",
   "sim/personality.js",
   "sim/playerMood.js",
@@ -372,6 +379,12 @@ const ASSETS=[
   "ui/matchView.js",
   "ui/matches.css",
   "ui/matches.js",
+  "ui/national.css",
+  "ui/nationalApp.js",
+  "ui/nationalCycle.js",
+  "ui/nationalPlay.js",
+  "ui/nationalScreens.js",
+  "ui/nationalStart.js",
   "ui/operations.js",
   "ui/opponentInfo.js",
   "ui/personalInstr.js",
@@ -477,8 +490,8 @@ self.addEventListener('message',event=>{
   if(event.data!=='activate')return;
   event.waitUntil((async()=>{
     const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-    // 高校モード・サクセス・Jリーグモードは同じ配布版を使うので、合わせて1画面のときだけ切り替える。
-    const pages=['./game.html','./success.html','./pro.html'].map(path=>new URL(path,self.location.href).pathname);
+    // 高校モード・サクセス・Jリーグ・日本代表監督モードは同じ配布版を使うので、合わせて1画面のときだけ切り替える。
+    const pages=['./game.html','./success.html','./pro.html','./national.html'].map(path=>new URL(path,self.location.href).pathname);
     const games=clients.filter(client=>pages.includes(new URL(client.url).pathname));
     if(games.length>1){event.ports[0]?.postMessage('busy');return;}
     await self.skipWaiting();
@@ -494,7 +507,7 @@ self.addEventListener('fetch',event=>{
   if(!urls.includes(canonical))return;
   event.respondWith((async()=>{
     const paths=names=>names.map(name=>new URL(name,self.location.href).pathname);
-    const pages=paths(['./game.html','./success.html','./pro.html']);
+    const pages=paths(['./game.html','./success.html','./pro.html','./national.html']);
     const workers=paths(['./sim/matchWorker.js','./ui/successWorker.js','./ui/proWorker.js']);
     const client=event.clientId?await self.clients.get(event.clientId):null;
     const owner=client?new URL(client.url).pathname:'';

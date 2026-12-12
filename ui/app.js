@@ -149,7 +149,7 @@ function App() {
       window.removeEventListener('blur',stopHolding);
     };
   },[]);
-  const [canContinue,setCanContinue]=useState({hs:false,success:false,league:false});
+  const [canContinue,setCanContinue]=useState({hs:false,success:false,league:false,national:false});
   useEffect(()=>{
     if(game||TRIAL)return;
     let alive=true;

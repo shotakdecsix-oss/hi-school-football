@@ -1,0 +1,35 @@
+// B23 D-5: 代表戦の「遊べる試合」の準備（ui 層。サクセスの選手生成・先発選びを借りる。sim/national は借りない）。
+import { RULES } from '../data/rules.js';
+import { CUPS } from '../sim/success/consts.js';
+import { NT_KIT, NT_STYLE } from '../sim/success/consts.js';
+import { createTeammates } from '../sim/success/club.js';
+import { selectLineup } from '../sim/success/lineup.js';
+import { matchInput, inputTeam } from '../sim/success/matchInput.js';
+import { renameForeign } from '../sim/national/ntNames.js';
+import { prepareNationalMatch } from '../sim/national/match.js';
+import { ntStrength } from '../sim/national/call.js';
+import { NT_KO_NAMES } from '../sim/national/consts.js';
+import { NP, rand } from '../sim/national/rng.js';
+import { squadPool } from '../sim/national/save.js';
+import { currentStep, nextGame, runOf, ownStrength, rosterIds } from '../sim/national/cycle.js';
+
+const KO_RULES = { ...RULES.league, ...CUPS.emperor.rules }; // 同点は延長・PK（B65 の代表の大会と同じ）
+export const KIND_NAME = { friendly: '親善試合', qual: 'W杯予選', ac: 'アジアカップ', wc: 'ワールドカップ' };
+// 今の試合（nextGame）の準備。名簿は招集した選手。結果は同じ入力から毎回同じ（簡易の結果とは別物）
+export function prepareCycleMatch(state, game = nextGame(state)) {
+  const info = currentStep(state);
+  if (!info || !game) throw new Error('いま戦える試合がありません');
+  const byId = new Map(squadPool(state).map((p) => [p.id, p])), own = rosterIds(state).map((id) => byId.get(id));
+  const day = info.i * 2 + game.k, nameKo = game.ko ? KO_RULES : RULES.league;
+  const generated = createTeammates(state.seed, `${game.name}代表`, ntStrength('a') + game.gap, null, { season: game.season, day: 0 });
+  const opponent = renameForeign(state.seed, game.season, game.opp, generated);
+  const matchSeed = rand(state.seed, NP.ntGame, `cyc:${info.season}:${info.i}`, 100 + game.k + runOf(state).qual.length * 7, 0, 999999999);
+  const base = prepareNationalMatch({ seed: state.seed, matchSeed, day, own, opponent, opponentId: game.opp, ownStyle: NT_STYLE, rules: nameKo },
+    { selectLineup, inputTeam, matchInput, resolveInstructions: undefined });
+  return { ...base, season: info.season, round: 0, day, opponent: game.name, fixture: { round: 0, isHome: true, nt: true }, ko: game.ko,
+    kits: [{ ...NT_KIT }, { main: game.color[0], alt: game.color[1] }],
+    cup: { id: info.kind, name: `${KIND_NAME[info.kind]}${game.stage != null ? ' ' + (NT_KO_NAMES[game.stage] ?? '') : ''}`.trim(), stage: game.stage ?? 0 } };
+}
+// 試合結果（runner.result）→ applyGame に渡す記録
+export const gameOfResult = (r) => ({ score: [r.score[0], r.score[1]], pk: r.pk ? [r.pk[0], r.pk[1]] : null });
+export { ownStrength };

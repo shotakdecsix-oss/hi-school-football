@@ -2322,12 +2322,12 @@ await test('post: ゴールの枠（v55 B8）— ポスト・バーの真正面�
   const c = mk(), d = mk(1); run(c, 9000); run(d, 9000); assert.equal(digestMatch(c), digestMatch(d), '既定は post:1');
 });
 await test('e2b: 退場時の役割（zones10.roles）— 1人目の退場で役割が替わる・復元で同じ・不正は例外', () => {
-  const mk = (roles) => { const inp = sampleInput(7, { home: '4-4-2' }); if (roles) inp.teams[0].zones10 = { 6: { att: ZONES['4-4-2'].att, def: ZONES['4-4-2'].def, roles } }; return createMatch(inp); }; // v63 で種7・持ち場6（93731 tick に退場）。v62 までは種20: チーム0の持ち場8が 38644 tick に退場
+  const mk = (roles) => { const inp = sampleInput(13, { home: '4-4-2' }); if (roles) inp.teams[0].zones10 = { 7: { att: ZONES['4-4-2'].att, def: ZONES['4-4-2'].def, roles } }; return createMatch(inp); }; // v64: 種13・持ち場7（90345 tick に退場。v63 までは種7・持ち場6）。// v63 で種7・持ち場6（93731 tick に退場）。v62 までは種20: チーム0の持ち場8が 38644 tick に退場
   assert.throws(() => mk({ 2: 'WG' }), /選べ|CB/); assert.throws(() => mk({ 9: 'XX' }), /未知/);
   const a = mk(), b = mk({ 9: 'AM' }), fd0 = a.fd[9];
-  run(a, 92000); run(b, 92000); assert.equal(b.fd[9], fd0, '退場の前は変わらない');
-  run(a, 95000); run(b, 95000);
-  assert.equal(a.N[I.CARD + 6], 2, '持ち場6が退場'); assert.equal(a.fd[9], fd0, '指定なしは変わらない'); assert.notEqual(b.fd[9], fd0, '退場のあと役割が替わる');
+  run(a, 88000); run(b, 88000); assert.equal(b.fd[9], fd0, '退場の前は変わらない');
+  run(a, 93000); run(b, 93000);
+  assert.equal(a.N[I.CARD + 7], 2, '持ち場7が退場'); assert.equal(a.fd[9], fd0, '指定なしは変わらない'); assert.notEqual(b.fd[9], fd0, '退場のあと役割が替わる');
   const sn = snapshot(b); run(b, 98000); const q = mk({ 9: 'AM' }); restore(q, sn); assert.equal(q.fd[9], sn && b.fd[9], '復元で役割が同じ'); run(q, 98000); assert.equal(digestMatch(q), digestMatch(b));
 });
 await test('e2: 試合中の役割の変更（zones の roles・abs）と入れ替え（swap）— 入力の検証・実行・保存/復元・記録の再生で同じ・使わなければ従来と同じ', () => {

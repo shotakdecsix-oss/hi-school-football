@@ -5,7 +5,8 @@ import { newNational, pack, unpack, assertNational, setSquad, squadPool } from '
 import { ruleOf, squadProblem, autoCall, pickBlock, CALL_RULES } from '../national/squad.js';
 import { createNationalStore } from '../national/store.js';
 import * as C from '../national/cycle.js';
-import { ntOpponents } from '../national/call.js';
+import { ntOpponents, nationGap } from '../national/call.js';
+import { NATIONS } from '../../data/nations.js';
 import { ntCupBracket, ntCupResult } from '../national/cup.js';
 import { simpleScore } from '../national/score.js';
 import { fakeIdb } from './fakeIdb.js';
@@ -27,33 +28,74 @@ const squadOf = (state) => {
 const start = (seed = 11) => { const s = newNational(seed, { mode: 'history', managerName: '試験' }); return C.beginCycle(setSquad(s, squadOf(s))); };
 const same = (a, b) => assert.equal(JSON.stringify(a), JSON.stringify(b));
 
-await test('進行表: 年1〜3の最初の窓が予選・年2にアジアカップ・年4にW杯（14段）', () => {
+await test('進行表: 予選は2次3窓・3次5窓、年2にアジアカップ・年4にW杯（14段）', () => {
   assert.equal(C.TIMELINE.length, 14);
-  assert.deepEqual(C.TIMELINE.filter((t) => t.kind !== 'friendly').map((t) => `${t.year}${t.kind}`), ['1qual', '2qual', '2ac', '3qual', '4wc']);
-  assert.equal(C.TIMELINE.filter((t) => t.kind === 'friendly').length, 9);
+  assert.deepEqual(C.TIMELINE.map((t) => (t.kind === 'qual' ? t.stage : t.kind === 'friendly' ? '-' : t.kind)).join(' '), '- 2 2 2 3 3 ac 3 3 3 - - - wc');
   const s = start();
   assert.equal(s.phase, 'window'); assert.deepEqual(s.cycle, { no: 1, step: 0 });
   assert.throws(() => C.beginCycle(s), /すでに/);
   const bare = newNational(1, { mode: 'history', managerName: 'x' });
   assert.throws(() => C.beginCycle(bare), /招集/);
 });
-await test('1周期を最後まで通せる（予選6試合・窓の試合数・大会の記録・成績が残る）', () => {
+await test('1周期を最後まで通せる（予選16試合・窓の試合数・大会の記録・成績が残る）', () => {
   const s = C.simCycle(start(), 150), h = s.history[0];
   assert.equal(s.phase, 'cycleEnd'); assert.equal(s.history.length, 1);
-  assert.equal(s.run.qual.length, 6); assert.equal(s.run.fr.reduce((a, b) => a + b, 0), 18);
-  assert.equal(h.cycle, 1); assert.equal(h.qual.ok, true); assert.ok(h.ac >= 0 && h.wc >= 0, 'W杯に出た');
+  assert.equal(s.run.qual.length, 16); assert.equal(s.run.fr.reduce((a, b) => a + b, 0), 8); assert.equal(s.run.fmt, 2);
+  assert.equal(h.cycle, 1); assert.equal(h.q2.ok, true); assert.equal(h.qual.ok, true); assert.ok(h.ac >= 0 && h.wc >= 0, 'W杯に出た');
   assert.equal(C.nextGame(s), null);
   assert.throws(() => C.applyGame(s, { score: [1, 0] }), /いま進められる/);
 });
-await test('予選落ちすると W杯は出られない（記録は -1）', () => {
-  const s = C.simCycle(start(), 60);
-  assert.equal(s.history[0].qual.ok, false); assert.equal(s.history[0].wc, -1); assert.equal(s.phase, 'cycleEnd');
+await test('2次を落ちると 3次の窓は親善に戻り、アジアカップも W杯も出られない（記録は -1）', () => {
+  const s = C.simCycle(start(), 60), h = s.history[0];
+  assert.deepEqual([h.q2.ok, h.qual.ok, h.ac, h.wc], [false, false, -1, -1]); assert.equal(s.phase, 'cycleEnd');
+  assert.equal(s.run.qual.length, 6); assert.equal(s.run.fr.reduce((a, b) => a + b, 0), 18);
+  assert.ok(C.timelineOf(s).every((t) => t.stage !== 3));
 });
-await test('順位表: 日本を含む4か国・6試合で確定・上位2位が出場', () => {
-  const s = C.simCycle(start(), 140), t = C.qualTable(s);
-  assert.equal(t.table.length, 4); assert.ok(t.table.some((r) => r.id === 'jpn')); assert.ok(t.table.every((r) => r.p === 6));
-  assert.equal(t.done, true); assert.equal(t.ok, t.rank <= 2);
-  assert.deepEqual(t.table.map((r) => r.rank), [1, 2, 3, 4]);
+await test('順位表: 2次は4か国・6試合、3次は6か国・10試合。上位2か国が通過', () => {
+  const s = C.simCycle(start(), 140);
+  for (const [stage, teams, games] of [[2, 4, 6], [3, 6, 10]]) {
+    const t = C.qualTable(s, stage);
+    assert.equal(t.table.length, teams); assert.ok(t.table.some((r) => r.id === 'jpn')); assert.ok(t.table.every((r) => r.p === games), `${stage}次の試合数`);
+    assert.equal(t.done, true); assert.equal(t.ok, t.rank <= 2); assert.equal(t.round.length, teams / 2);
+    assert.deepEqual(t.table.map((r) => r.rank), t.table.map((_, i) => i + 1));
+  }
+});
+await test('組分け: 同じ種・周期なら同じ。2次は上位8を避け、3次は上位17から。予選は強さ差が3倍', () => {
+  const rank = NATIONS.filter((n) => n.conf === 'AFC' && n.id !== 'jpn').sort((a, b) => b.a - a.a || (a.id < b.id ? -1 : 1)).map((n) => n.id);
+  for (let seed = 0; seed < 60; seed++) {
+    const g2 = C.qualGroup(seed, 1, 2).map((n) => n.id), g3 = C.qualGroup(seed, 1, 3).map((n) => n.id);
+    assert.deepEqual(g2, C.qualGroup(seed, 1, 2).map((n) => n.id));
+    assert.equal(g2.length, 3); assert.ok(g2.every((id) => rank.indexOf(id) >= 8));
+    assert.equal(new Set(g3).size, 5); assert.ok(g3.every((id) => rank.indexOf(id) < 17));
+  }
+  const kor = NATIONS.find((n) => n.id === 'kor');
+  assert.equal(C.qualGap(kor, 2), Math.round(nationGap(kor, 'a') * 30) / 10); assert.equal(C.QUAL_GAP_K, 3);
+});
+await test('他国の結果は日本の遊び方で変わらない（種・周期・段・節だけで決まる）', () => {
+  const others = (s, stage) => C.qualTable(s, stage).round.slice(1);
+  const a = C.simCycle(start(), 150), b = C.simCycle(start(), 140);
+  same(others(a, 2), others(b, 2)); if (b.history[0].q2.ok) same(others(a, 3), others(b, 3));
+});
+await test('予選の相手は周期の中で同じ季（同じ顔ぶれ・同じ名前）、親善は各年', () => {
+  let s = start();
+  const seen = new Map();
+  while (s.phase !== 'cycleEnd') {
+    const info = C.currentStep(s), ng = C.nextGame(s);
+    if (info.kind === 'qual') { assert.equal(ng.season, 1); const before = seen.get(ng.opp); if (before) assert.equal(before, ng.season); seen.set(ng.opp, ng.season); }
+    else assert.equal(ng.season, info.season);
+    s = C.applyGame(s, C.simGame(s, 150));
+  }
+});
+await test('暫定案（fmt なし）のセーブはその周期を旧い決まりで終え、次の周期から2段になる', () => {
+  let s = start();
+  delete s.run.fmt; // D-5 の形
+  assert.equal(C.isLegacy(s), true); assert.equal(C.currentStep(s).kind, 'qual'); same(unpack(pack(s)), s);
+  s = C.simCycle(s, 150);
+  assert.equal(s.run.qual.length, 6); assert.equal(s.run.fmt, undefined); assert.equal(s.history[0].q2, undefined);
+  assert.equal(C.qualTable(s).table.length, 4); same(unpack(pack(s)), s);
+  const next = C.startNextCycle(s);
+  assert.equal(next.run.fmt, 2); assert.equal(C.currentStep(next).kind, 'friendly');
+  assert.equal(C.simCycle(next, 150).history[1].q2.ok, true);
 });
 await test('保存→読込→続行が、そのまま続けた場合と一致（段の途中・予選の途中・大会の途中）', async () => {
   const idb = fakeIdb(), store = createNationalStore(idb);
@@ -78,8 +120,8 @@ await test('試合の記録の検査: 同点のノックアウトはPKが要る�
 await test('周期をまたぐ: 次の周期は乱数が変わり、履歴は積まれる・壊れた進行は読めない', () => {
   const a = C.simCycle(start(), 150), b = C.simCycle(C.startNextCycle(a), 150);
   assert.equal(b.history.length, 2); assert.equal(b.cycle.no, 2); assert.equal(b.history[0].cycle, 1);
-  assert.equal(C.qualGroup(11, 1).length, 3); assert.ok(C.qualGroup(11, 1).every((g) => g.id !== 'jpn' && g.conf === 'AFC'));
-  assert.throws(() => assertNational({ ...a, run: { ...a.run, qual: Array(7).fill({ score: [0, 0] }) } }), /壊れています/);
+  assert.ok([2, 3].flatMap((st) => C.qualGroup(11, 1, st)).every((g) => g.id !== 'jpn' && g.conf === 'AFC'));
+  assert.throws(() => assertNational({ ...a, run: { ...a.run, qual: Array(17).fill({ score: [0, 0] }) } }), /壊れています/);
   assert.throws(() => assertNational({ ...a, squad: undefined }), /壊れています/);
   assert.throws(() => C.startNextCycle(start()), /終わっていません/);
 });
@@ -94,7 +136,7 @@ await test('B65 の結果は変わらない（親善の相手・大会の組み�
   for (const season of [1, 2, 3]) for (const window of [0, 1, 2]) h.update(JSON.stringify(ntOpponents({ seed: 77, season, window, team: 'a' })));
   for (const id of ['wc', 'ac', 'u23ac']) { const b = ntCupBracket(77, 4, id, [], true); h.update(JSON.stringify([b.games, ntCupResult(b)])); }
   for (let i = 0; i < 20; i++) h.update(JSON.stringify(simpleScore(77, `k${i}`, 120 + i, 140 - i)));
-  if (B65_DIGEST === '5f5981005855acb9') console.log('DIGEST', h.digest('hex').slice(0, 16)); else assert.equal(h.digest('hex').slice(0, 16), B65_DIGEST);
+  assert.equal(h.digest('hex').slice(0, 16), B65_DIGEST);
 });
 // ── 招集の都度化（SHO 2026-12-12）──
 const stepTo = (s, kind) => { while (C.currentStep(s) && C.currentStep(s).kind !== kind) s = C.simStep(s, 150); return s; };
@@ -112,7 +154,7 @@ await test('窓ごとの招集: 最初の試合の前だけ変えられ、記録
   let s = start();
   const first = C.rosterIds(s), key0 = C.callKey(s);
   assert.deepEqual(s.calls[key0], s.squad); assert.equal(C.callMade(s), true); assert.equal(C.canCall(s), true);
-  const alt = autoCall(s.pool, 'qual'); assert.notDeepEqual(alt, first);
+  const alt = autoCall(s.pool, 'wc').slice(0, 23); assert.notDeepEqual(alt, first);
   const c = C.confirmCall(s, alt); assert.deepEqual(c.calls[key0], alt); assert.deepEqual(c.squad, alt); same(unpack(pack(c)), c);
   s = C.applyGame(c, C.simGame(c));
   assert.equal(C.canCall(s), false); assert.throws(() => C.confirmCall(s, first), /始まっています/);
@@ -126,7 +168,7 @@ await test('簡易（1試合・段・周期）は前回の名簿のまま進み�
   assert.equal(s.phase, 'cycleEnd');
   const keys = Object.keys(s.calls); assert.ok(keys.length >= 13, `窓の数ぶん記録がある（${keys.length}）`);
   for (const [k, ids] of Object.entries(s.calls)) { const step = C.TIMELINE[Number(k.split(':')[1])]; assert.equal(squadProblem(s.pool, ids, step.kind), null, k); }
-  const w = stepTo(C.beginCycle(setSquad(newNational(11, { mode: 'history', managerName: 'x' }), squadOf(newNational(11, { mode: 'history', managerName: 'x' })))), 'friendly');
+  const w = stepTo(C.beginCycle(setSquad(newNational(11, { mode: 'history', managerName: 'x' }), squadOf(newNational(11, { mode: 'history', managerName: 'x' })))), 'qual');
   assert.ok(w.calls['1:0']); // 23人の名簿は W杯（26人）の条件に合わない
   const wc = stepTo(w, 'wc'); assert.ok(C.currentStep(wc), '強さ150なら予選を通る（試験の前提）'); assert.equal(C.rosterIds(wc).length, 26); assert.equal(squadProblem(wc.pool, C.rosterIds(wc), 'wc'), null);
 });

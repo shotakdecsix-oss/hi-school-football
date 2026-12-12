@@ -44,6 +44,13 @@
 .nat-over { width: min(92vw, 420px); max-height: 90vh; display: flex; flex-direction: column; } .nat-over header { display: flex; justify-content: space-between; align-items: center; }
 .nat-over-body { overflow: auto; }
 .nat-table { width: 100%; border-collapse: collapse; } .nat-table td, .nat-table th { padding: 6px 4px; text-align: left; } .nat-table tr.me { background: #ffd23f22; }
+.nat-qual { display: flex; flex-direction: column; gap: 4px; }
+.nat-qual .nat-table td, .nat-qual .nat-table th { padding: 3px 4px; }
+.nat-qual .nat-table tr.cut { border-bottom: 2px solid #6bd68a; }
+.nat-cut td { color: #6bd68a; font-size: .75rem; line-height: 1; }
+.nat-dot { display: inline-block; width: 12px; height: 12px; margin-right: 4px; border: 2px solid; border-radius: 3px; vertical-align: -1px; }
+.nat-round { list-style: none; margin: 0; padding: 0; font-size: .85rem; } .nat-round li { display: grid; grid-template-columns: 1fr 3em 1fr; gap: 4px; }
+.nat-round li span:first-child { text-align: right; } .nat-round li b { text-align: center; }
 .nat-games { list-style: none; margin: 0; padding: 0; } .nat-games li { display: grid; grid-template-columns: 2em minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 6px 2px; }
 .nat-games li.next { opacity: .7; }
 

@@ -1,7 +1,10 @@
 // B23 D-5: 4年周期の進行。サクセスの状態は知らない（試合の準備は sim/success/nationalMatch.js）。
-// 周期 = 1〜4年。各年に親善の窓が3つ（1窓 = NT.games 試合）。年1〜3の最初の窓は W杯予選（日本＋アジアの3か国の総当たり2回戦 = 日本6試合・上位2か国が出場）。
-// 年2の最後にアジアカップ、年4の最後に W杯（予選を勝ち抜いたときだけ）。大会の組み合わせ・結果は cup.js（B65）をそのまま使う。
-// 保存（hsf-national 版1の任意項目）: run = 進行中の記録 { cur: 今の窓の試合, qual: 予選の日本の試合, cup: 今の大会の日本の試合, fr: 親善の[勝,分,負], ac, wc }・history = 終えた周期の成績。
+// 周期 = 1〜4年。各年に窓が3つ（1窓 = NT.games 試合）。年2の最後にアジアカップ、年4の最後に W杯。大会の組み合わせ・結果は cup.js（B65）をそのまま使う。
+// W杯予選（B23 E-1・docs/design/B23_予選形式.md の B案）: 2次（4か国・6試合）→ 3次（6か国・10試合）。どちらも上位2か国が通過。
+//   2次 = 年1の窓2・3と年2の窓1、3次 = 年2の窓2・3と年3の窓1〜3、残りは親善。2次を落ちると 3次の窓は親善に戻り、アジアカップと W杯は不出場。
+// 保存（hsf-national 版1の任意項目）: run = 進行中の記録 { cur: 今の窓の試合, qual: 予選の日本の試合（2次6 → 3次10の順）, cup: 今の大会の日本の試合, fr: 親善の[勝,分,負], ac, wc, fmt: 2 }
+//   history = 終えた周期の成績（qual = 最後に戦った予選の段の結果・q2 = 2次の結果）。
+//   fmt の無い run は暫定案（1段・6試合）のセーブ。その周期だけ旧い決まりのまま最後まで進め、次の周期から今の形になる。
 // 試合の記録 { score: [日本, 相手], pk: [日本, 相手] | null }。結果は「遊んだ試合」でも「簡易」でも同じ形（同じ式で毎回同じ結果になる）。
 import { NATIONS } from '../../data/nations.js';
 import { NT, NT_NATIONS } from './consts.js';
@@ -13,28 +16,42 @@ import { NP, rand } from './rng.js';
 import { assertNational, squadPool } from './save.js';
 import { squadProblem, autoCall } from './squad.js';
 
-export const YEARS = 4, WINDOWS = NT.windows.length, QUAL_GAMES = 6, QUAL_PLACES = 2, GAMES_MAX = 8;
-// 周期の進行表。step はこの配列の番号（14 = 周期の終わり）
-export const TIMELINE = (() => {
+export const YEARS = 4, WINDOWS = NT.windows.length, QUAL2_GAMES = 6, QUAL3_GAMES = 10, QUAL_GAMES = QUAL2_GAMES + QUAL3_GAMES, QUAL_PLACES = 2, GAMES_MAX = 8;
+// 予選だけの強さ差の倍率（相手の強さ = 日本代表の目安 + 倍率 × nationGap）。親善・大会の NT_GAP_K（consts.js）は変えない。SHO 2026-12-12
+export const QUAL_GAP_K = 3, FMT = 2;
+// 周期の進行表。step はこの配列の番号（14 = 周期の終わり）。plan は年ごとの窓の中身（0 = 親善・2/3 = 予選の段・1 = 暫定案の予選）
+const timeline = (plan) => {
   const t = [];
   for (let year = 1; year <= YEARS; year++) {
-    for (let w = 0; w < WINDOWS; w++) t.push({ kind: year <= 3 && w === 0 ? 'qual' : 'friendly', year, w });
+    for (let w = 0; w < WINDOWS; w++) {
+      const stage = plan[year - 1][w];
+      t.push(stage === 0 ? { kind: 'friendly', year, w } : { kind: 'qual', year, w, stage });
+    }
     if (year === 2) t.push({ kind: 'ac', year });
     if (year === 4) t.push({ kind: 'wc', year });
   }
   return t;
-})();
+};
+export const TIMELINE = timeline([[0, 2, 2], [2, 3, 3], [3, 3, 3], [0, 0, 0]]);
+const LEGACY_TIMELINE = timeline([[1, 0, 0], [1, 0, 0], [1, 0, 0], [0, 0, 0]]); // fmt の無いセーブ用
 export const CUP_OF = { ac: 'ac', wc: 'wc' };
 const byId = Object.fromEntries(NATIONS.map((n) => [n.id, n]));
-const cs = (n) => ntStrength('a') + nationGap(n, 'a'); // 相手国の強さ
-export const emptyRun = () => ({ cur: [], qual: [], cup: [], fr: [0, 0, 0], ac: null, wc: null });
-export const runOf = (state) => ({ ...emptyRun(), ...state.run });
+const blankRun = () => ({ cur: [], qual: [], cup: [], fr: [0, 0, 0], ac: null, wc: null });
+export const emptyRun = () => ({ ...blankRun(), fmt: FMT });
+export const runOf = (state) => (state.run ? { ...blankRun(), ...state.run } : emptyRun());
+export const isLegacy = (state) => !!state.run && state.run.fmt === undefined;
+// この状態での進行表（2次を落ちたら 3次の窓は親善）
+export function timelineOf(state) {
+  if (isLegacy(state)) return LEGACY_TIMELINE;
+  if (!q2Failed(state)) return TIMELINE;
+  return TIMELINE.map((t) => (t.stage === 3 ? { kind: 'friendly', year: t.year, w: t.w } : t));
+}
 export const seasonOf = (state, year) => (state.cycle.no - 1) * YEARS + year; // 乱数の鍵に使う通し年
 
 export function currentStep(state) {
   const i = state.cycle.step;
   if (i >= TIMELINE.length) return null;
-  const t = TIMELINE[i];
+  const t = timelineOf(state)[i];
   return { ...t, i, season: seasonOf(state, t.year), window: (t.year - 1) * WINDOWS + (t.w ?? 0) };
 }
 // ── 招集（窓・大会の直前に都度選ぶ。SHO 2026-12-12）──
@@ -63,27 +80,54 @@ export const ownStrength = (state) => {
 };
 
 // ── W杯予選の組 ──
-// アジアの国（日本以外）を強さで3つの帯（上位6・次の8・残り）に分け、各帯から1か国
-export function qualGroup(seed, cycleNo) {
+// 抽選のポット（stage 2・3 は日本以外の AFC を強さ順に並べて切る。1か国ずつ引く）。stage 0 は暫定案
+const POTS = {
+  0: [[0, 6], [6, 14], [14]],
+  2: [[8, 14], [14, 20], [20]], // 上位8は日本の組に入らない
+  3: [[0, 3], [3, 6], [6, 9], [9, 13], [13, 17]],
+};
+export function qualGroup(seed, cycleNo, stage = 2) {
   const afc = NT_NATIONS.filter((n) => n.conf === 'AFC').sort((a, b) => b.a - a.a || (a.id < b.id ? -1 : 1));
-  return [afc.slice(0, 6), afc.slice(6, 14), afc.slice(14)].map((band, i) => band[rand(seed, NP.ntCup, `q:${cycleNo}`, 900 + i, 0, band.length - 1)]);
+  const key = stage === 0 ? `q:${cycleNo}` : `q${stage}:${cycleNo}`;
+  return POTS[stage].map(([from, to], i) => { const band = afc.slice(from, to); return band[rand(seed, NP.ntCup, key, 900 + i, 0, band.length - 1)]; });
 }
-// 順位表（日本の r 試合目までの結果）。日本の r 試合目の裏で、残りの2か国が戦う
-export function qualTable(state) {
-  const run = runOf(state), group = qualGroup(state.seed, state.cycle.no), rows = new Map(['jpn', ...group.map((g) => g.id)].map((id) => [id, { id, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }]));
+export const qualGap = (nation, stage) => (stage === 0 ? nationGap(nation, 'a') : Math.round(nationGap(nation, 'a') * QUAL_GAP_K * 10) / 10);
+// 段ごとの日本の試合の記録（run.qual は 2次 → 3次の順）
+const stageGames = (run, stage) => (stage === 2 ? run.qual.slice(0, QUAL2_GAMES) : stage === 3 ? run.qual.slice(QUAL2_GAMES) : run.qual);
+const stageTotal = (stage) => (stage === 3 ? QUAL3_GAMES : QUAL2_GAMES);
+// 2次を終えて落ちているか
+const q2Failed = (state) => runOf(state).qual.length >= QUAL2_GAMES && qualTable(state, 2).ok === false;
+export const qualStage = (state) => (isLegacy(state) ? 0 : runOf(state).qual.length >= QUAL2_GAMES && !q2Failed(state) ? 3 : 2);
+// 順位表（日本の r 試合目までの結果）。日本の r 試合目の裏で、残りの国どうしが戦う（結果は種・周期・段・節だけで決まる）
+export function qualTable(state, stage = qualStage(state)) {
+  const run = runOf(state), no = state.cycle.no, group = qualGroup(state.seed, no, stage), m = group.length;
+  const ids = ['jpn', ...group.map((g) => g.id)], rows = new Map(ids.map((id) => [id, { id, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }]));
   const add = (a, b, x, y) => { for (const [id, f, g] of [[a, x, y], [b, y, x]]) { const t = rows.get(id); t.p++; t.gf += f; t.ga += g; if (f > g) { t.w++; t.pts += 3; } else if (f === g) { t.d++; t.pts++; } else t.l++; } };
-  run.qual.forEach((g, r) => {
-    const foe = group[r % 3], others = [group[(r + 1) % 3], group[(r + 2) % 3]];
+  const strength = (n) => ntStrength('a') + qualGap(n, stage), played = stageGames(run, stage);
+  let round = [];
+  played.forEach((g, r) => {
+    const foe = group[r % m];
     add('jpn', foe.id, g.score[0], g.score[1]);
-    const s = simpleScore(state.seed, `q${state.cycle.no}:o${r}`, cs(others[0]), cs(others[1]));
-    add(others[0].id, others[1].id, s[0], s[1]);
+    round = [{ a: 'jpn', b: foe.id, score: g.score }];
+    for (let d = 1; d <= (m - 1) / 2; d++) {
+      const a = group[(r + d) % m], b = group[(r + m - d) % m];
+      const key = stage === 0 ? `q${no}:o${r}` : `q${no}:s${stage}:o${r}:${d}`;
+      const s = simpleScore(state.seed, key, strength(a), strength(b));
+      add(a.id, b.id, s[0], s[1]);
+      round.push({ a: a.id, b: b.id, score: s });
+    }
   });
-  const key = (t) => rand(state.seed, NP.ntCup, `q:${state.cycle.no}`, 950 + [...rows.keys()].indexOf(t.id), 0, 99999);
-  const table = [...rows.values()].map((t) => ({ ...t, r: key(t) })).sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || a.r - b.r).map(({ r, ...t }, i) => ({ ...t, rank: i + 1, name: t.id === 'jpn' ? '日本' : byId[t.id].name }));
-  const done = run.qual.length >= QUAL_GAMES, me = table.find((t) => t.id === 'jpn');
-  return { table, done, rank: me.rank, pts: me.pts, ok: done ? me.rank <= QUAL_PLACES : null };
+  const lot = (t) => rand(state.seed, NP.ntCup, stage === 0 ? `q:${no}` : `q${stage}:${no}`, 950 + ids.indexOf(t.id), 0, 99999);
+  const nameOf = (id) => (id === 'jpn' ? '日本' : byId[id].name);
+  const table = [...rows.values()].map((t) => ({ ...t, r: lot(t) })).sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || a.r - b.r)
+    .map(({ r, ...t }, i) => ({ ...t, rank: i + 1, name: nameOf(t.id) }));
+  const done = played.length >= stageTotal(stage), me = table.find((t) => t.id === 'jpn');
+  return { stage, table, done, rank: me.rank, pts: me.pts, ok: done ? me.rank <= QUAL_PLACES : null, matchday: played.length,
+    round: round.map((x) => ({ a: nameOf(x.a), b: nameOf(x.b), score: [...x.score] })) };
 }
-export const qualified = (state) => qualTable(state).ok === true;
+// W杯の出場（予選の最後の段を通過）・アジアカップの出場（2次を通過）
+export const qualified = (state) => qualTable(state, isLegacy(state) ? 0 : 3).ok === true;
+export const acQualified = (state) => isLegacy(state) || qualTable(state, 2).ok === true;
 
 // ── 進行 ──
 export function cupView(state) {
@@ -94,14 +138,17 @@ export function cupView(state) {
 export function nextGame(state) {
   const info = currentStep(state);
   if (!info) return null;
-  const run = runOf(state), view = (nation, extra) => ({ opp: nation.id, name: nation.name, gap: nationGap(nation, 'a'), color: [...nation.color], ko: false, ...extra });
+  const run = runOf(state), view = (nation, extra) => ({ opp: nation.id, name: nation.name, gap: nationGap(nation, 'a'), color: [...nation.color], ko: false, season: info.season, ...extra });
   if (info.kind === 'friendly') {
     const k = run.cur.length, o = ntOpponents({ seed: state.seed, season: info.season, window: info.window, team: 'a' })[k];
-    return k < NT.games ? { k, opp: o.code, name: o.name, gap: o.gap, color: o.color, ko: false, label: 'friendly' } : null;
+    return k < NT.games ? { k, opp: o.code, name: o.name, gap: o.gap, color: o.color, ko: false, season: info.season, label: 'friendly' } : null;
   }
   if (info.kind === 'qual') {
-    const k = run.cur.length, nation = qualGroup(state.seed, state.cycle.no)[run.qual.length % 3];
-    return k < NT.games && run.qual.length < QUAL_GAMES ? view(nation, { k, label: 'qual' }) : null;
+    const k = run.cur.length, stage = isLegacy(state) ? 0 : info.stage, played = stageGames(run, stage).length;
+    if (k >= NT.games || played >= stageTotal(stage)) return null;
+    const group = qualGroup(state.seed, state.cycle.no, stage), nation = group[played % group.length];
+    // 予選の相手は周期の中で同じ顔ぶれ（季は周期の1年目に固定。名簿と名前の両方に使う）
+    return view(nation, { k, label: 'qual', gap: qualGap(nation, stage), season: stage === 0 ? info.season : seasonOf(state, 1) });
   }
   const b = cupView(state);
   return b.next ? view(byId[b.next.opp], { k: b.next.k, ko: b.next.ko, label: info.kind, stage: b.next.stage }) : null;
@@ -141,13 +188,16 @@ function settle(state) {
     const info = currentStep(state);
     if (!info) break;
     if (info.kind === 'wc' && !qualified(state)) { run.wc = -1; state.cycle.step++; continue; }
+    if (info.kind === 'ac' && !acQualified(state)) { run.ac = -1; state.cycle.step++; continue; }
     break;
   }
   const info = currentStep(state);
   if (!info) {
     if (state.phase !== 'cycleEnd') {
-      const q = qualTable(state);
-      state.history = [...state.history, { cycle: state.cycle.no, fr: [...run.fr], qual: { rank: q.rank, pts: q.pts, ok: q.ok === true }, ac: run.ac, wc: run.wc }];
+      const brief = (t) => ({ rank: t.rank, pts: t.pts, ok: t.ok === true });
+      const legacy = isLegacy(state), q2 = legacy ? null : qualTable(state, 2), last = legacy ? qualTable(state, 0) : q2.ok ? qualTable(state, 3) : q2;
+      const qual = { ...brief(last), ok: qualified(state) };
+      state.history = [...state.history, { cycle: state.cycle.no, fr: [...run.fr], qual, ...(q2 ? { q2: brief(q2) } : {}), ac: run.ac, wc: run.wc }];
     }
     state.phase = 'cycleEnd';
   } else state.phase = info.kind === 'ac' || info.kind === 'wc' ? 'cup' : 'window';
@@ -168,7 +218,7 @@ export function startNextCycle(state) {
 export function simGame(state, strength = ownStrength(state)) {
   const info = currentStep(state), ng = nextGame(state), run = runOf(state);
   const key = `${info.season}:cyc:${info.kind}:${info.i}:${ng.k}:${run.qual.length}`;
-  const score = simpleScore(state.seed, key, strength, cs(byId[ng.opp]));
+  const score = simpleScore(state.seed, key, strength, ntStrength('a') + ng.gap);
   return { score, pk: ng.ko ? pkOf(state.seed, info.season, 'cyc', key, score) : null };
 }
 // 今の窓・大会を、残りの試合ぜんぶ簡易の結果で進める。strength は試験用（省くと名簿の強さ）

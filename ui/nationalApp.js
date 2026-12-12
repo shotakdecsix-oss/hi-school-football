@@ -68,7 +68,7 @@ function App() {
   const [prepared, setPrepared] = useState(null), [busy, setBusy] = useState(false), [callThen, setCallThen] = useState(null);
   // 招集（最初の1回は周期を始める。以後は窓・大会ごと。then = 'play' なら確定のあとそのまま試合へ）
   const confirmSquad = async (ids) => {
-    const next = state.phase === 'start' ? beginCycle(setSquad(state, ids, 'qual')) : confirmCall(state, ids);
+    const next = state.phase === 'start' ? beginCycle(setSquad(state, ids, 'friendly')) : confirmCall(state, ids);
     await commit(next);
     if (callThen === 'play') { setCallThen(null); setPrepared(prepareCycleMatch(next)); setScreen('match'); } else setScreen('cycle');
   };
@@ -87,8 +87,8 @@ function App() {
         onContinue=${() => store.latest().then(({ state: s }) => resume(s)).catch((e) => setError(e.message))} onLoad=${() => setSaves(true)}/>` :
       screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName="日本" mode="watch" onFinish=${finishMatch} onBack=${() => { setPrepared(null); setScreen('cycle'); }}/>` :
       screen === 'cycle' ? html`<${CycleScreen} state=${state} busy=${busy} onPlay=${play} onCall=${() => goCall(null)} onGame=${act(() => applyGame(state, simGame(state)))} onStep=${act(() => simStep(state))} onCycle=${act(() => simCycle(state))} onNext=${act(() => startNextCycle(state))}/>` :
-      html`<${CallScreen} state=${state} players=${squadPool(state)} kind=${state.phase === 'start' ? 'qual' : callKind(state)}
-        initial=${state.phase === 'start' ? state.squad ?? autoCall(state.pool, 'qual') : state.calls?.[callKey(state)] ?? rosterIds(state)}
+      html`<${CallScreen} state=${state} players=${squadPool(state)} kind=${state.phase === 'start' ? 'friendly' : callKind(state)}
+        initial=${state.phase === 'start' ? state.squad ?? autoCall(state.pool, 'friendly') : state.calls?.[callKey(state)] ?? rosterIds(state)}
         savedIds=${state.phase === 'start' ? state.squad ?? null : state.calls?.[callKey(state)] ?? null} onConfirm=${confirmSquad}
         onBack=${state.phase === 'start' ? null : () => { setCallThen(null); setScreen('cycle'); }}/>`}
     ${saves ? html`<${Saves} state=${screen === 'call' || screen === 'cycle' ? state : null} onClose=${() => { setSaves(false); if (screen === 'boot') title(); }} onLoad=${load}/>` : null}

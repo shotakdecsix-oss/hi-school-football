@@ -7,12 +7,15 @@ export const nationStyle = (seed, code) => STYLE_IDS[rand(seed, NP.ntGame, `styl
 
 // 名簿から先発・控えとエンジン入力を作る。選手の形や指示、天候はモード側から渡す。
 export function prepareNationalMatch(
-  { seed, matchSeed, day, own, opponent, opponentId, ownStyle, forceStart, forceBench, rules, weather },
+  { seed, matchSeed, day, own, opponent, opponentId, ownStyle, forceStart, forceBench, rules, weather, ownTeam },
   { selectLineup, inputTeam, matchInput, resolveInstructions },
 ) {
   const available = forceBench ? own.filter((p) => p.id !== forceBench) : own;
-  const lineup = selectLineup(available, ownStyle, forceStart ? { day, forceStart } : { day });
-  if (forceBench) lineup.bench[lineup.bench.length - 1] = own.find((p) => p.id === forceBench);
+  // ownTeam（日本代表監督モードの戦術設定。tactics.js の teamInput）があれば、自チームの先発と入力はそれを使う
+  const byId = new Map(own.map((p) => [p.id, p]));
+  const lineup = ownTeam ? { formation: ownTeam.team.formation, starters: ownTeam.ids.starters.map((id) => byId.get(id)), bench: ownTeam.ids.bench.map((id) => byId.get(id)) }
+    : selectLineup(available, ownStyle, forceStart ? { day, forceStart } : { day });
+  if (forceBench && !ownTeam) lineup.bench[lineup.bench.length - 1] = own.find((p) => p.id === forceBench);
   const style = nationStyle(seed, opponentId);
   const opponentLineup = selectLineup(opponent, style);
   const instructions = resolveInstructions?.(opponentLineup.starters);
@@ -22,7 +25,7 @@ export function prepareNationalMatch(
     rosters: structuredClone([own, opponent]),
     instructions,
     input: {
-      ...matchInput(matchSeed, inputTeam(lineup, ownStyle, instructions?.instr), inputTeam(opponentLineup, style), rules),
+      ...matchInput(matchSeed, ownTeam ? ownTeam.team : inputTeam(lineup, ownStyle, instructions?.instr), inputTeam(opponentLineup, style), rules),
       ...weather,
     },
   };

@@ -56,7 +56,7 @@ export function Radar({player,values=radarValues(player),comparison,compact=fals
   if(compact)return plot;
   return html`<figure class="radar">${plot}<figcaption>世界共通の20段階 · ${comparison?'フィールド選手10人の平均':primaryPosition(player) === 'GK' ? 'GK専用の8軸' : '8軸・能力群の平均'}</figcaption></figure>`;
 }
-function Bar({ label, n, text = n, growth }) {
+export function Bar({ label, n, text = n, growth }) {
   return html`<div class="ability-bar"><span>${label}</span><span class="bar-track"><span style=${{ width: `${n * 5}%` }} /></span><b><span class=${abilityValueClass(n)}>${text}</span>${growth===undefined?null:html` <${GrowthDelta} value=${growth}/>`}</b></div>`;
 }
 function GrowthDelta({value}) {

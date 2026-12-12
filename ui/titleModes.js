@@ -33,7 +33,7 @@ export function TitleModes({ schoolHelp, actions, busy, saves }) {
     { key: 'hs', name: '高校監督', help: ['春から始まる、監督の一年。', ...schoolHelp], body: actions },
     { key: 'success', name: 'サクセス', help: ['専属コーチとして、プロ入りした選手を引退まで支えます。', '横向きで遊びます。'], body: entry('サクセス', 'success.html', saves.success) },
     { key: 'league', name: 'Jリーグ', help: ['GM兼監督としてプロリーグを戦います。', '横向きで遊びます。'], body: entry('Jリーグ', 'pro.html', saves.league) },
-    { key: 'national', name: '日本代表', soon: true },
+    { key: 'national', name: '日本代表', help: ['日本代表の監督として、親善試合・W杯予選・アジアカップ・W杯の4年周期を戦います。', '横向きで遊びます。'], body: entry('日本代表', 'national.html', saves.national) },
   ];
   // 版違いで「続きから」が使えないときは、理由を説明の先頭に出す
   const show = (m) => { const why = saves.why?.[m.key]; setOpen(why ? { ...m, help: [why, ...m.help] } : m); dialog.current.showModal(); };

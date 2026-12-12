@@ -23,7 +23,7 @@ export const HM_W = 20, HM_H = 13;
 //   x' = x×向き、y' = y×向き（180°回す。左右の足もそのチームから見た左右のまま）。列 0 = 自陣ゴール側、列 19 = 相手ゴール側。行 0 = y' が最も小さい側。
 
 const K = ['tick', 'dist', 'hsr', 'spr', 'nspr', 'top', 'tch', 'pas', 'pasOk', 'fwd', 'fwdOk', 'key', 'cross', 'shots', 'sot', 'xg', 'goals', 'ast', 'og',
-  'tkl', 'tklW', 'disp', 'int', 'clr', 'air', 'airW', 'fouls', 'fouled', 'yel', 'red', 'offs', 'saves', 'ga', 'corners'];
+  'tkl', 'tklW', 'disp', 'int', 'clr', 'air', 'airW', 'fouls', 'fouled', 'yel', 'red', 'offs', 'saves', 'ga', 'corners', 'bc', 'bcW'];
 const KI = Object.fromEntries(K.map((n, q) => [n, q]));
 const NK = K.length;
 export const STAT_KEYS = K.slice();
@@ -81,6 +81,7 @@ export function statsTackle(m, j, o, won) { // 守る側 j が保持者 o に足
   if (!won) { add(m, j, 'tkl'); return; }
   add(m, j, 'tklW'); add(m, o, 'disp');
 }
+export function statsContact(m, w, l) { add(m, w, 'bc'); add(m, l, 'bc'); add(m, w, 'bcW'); } // 体どうしの当たり（w が勝った）
 export function statsAir(m, i, won) { add(m, i, 'air'); if (won) add(m, i, 'airW'); } // 空中の競り合いに加わった・先に触った
 
 // 記録（m.log）の読み込み: 前の続きから、増えた分だけ
@@ -163,7 +164,7 @@ export function getStats(m) {
         passes: tot.pas, passOk: tot.pasOk, passPct: tot.pas > 0 ? tot.pasOk / tot.pas : 0, fwd: tot.fwd, fwdOk: tot.fwdOk, cross: tot.cross, key: tot.key,
         corners: tot.corners, fk: st, fouls: tot.fouls, offs: tot.offs, yel: tot.yel, red: tot.red,
         dist: tot.dist, hsr: tot.hsr, spr: tot.spr, nspr: tot.nspr, top: tot.top,
-        tkl: tot.tkl, tklW: tot.tklW, int: tot.int, clr: tot.clr, air: tot.air, airW: tot.airW, saves: tot.saves, tch: tot.tch,
+        tkl: tot.tkl, tklW: tot.tklW, int: tot.int, clr: tot.clr, air: tot.air, airW: tot.airW, saves: tot.saves, tch: tot.tch, bc: tot.bc, bcW: tot.bcW,
       },
     });
   }

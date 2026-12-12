@@ -1077,7 +1077,7 @@ function bodyContacts(m) {
     if (m.slot[o] === 0 && Math.abs(px[o]) > HL - PA_D && Math.abs(py[o]) < PA_HW) return; // エリア内の GK は当たらない
     let best = -1, bd = R2;
     for (let j = j0 + 1; j < j0 + 11; j++) {
-      if (cd[j] > 0 || N[I.DOWN + j] > t || N[I.CARD + j] === 2) continue;
+      if (N[I.BCD + j] > t || N[I.DOWN + j] > t || N[I.CARD + j] === 2) continue;
       const dx = px[j] - px[o], dy = py[j] - py[o], d2 = dx * dx + dy * dy;
       if (d2 < bd) { bd = d2; best = j; }
     }
@@ -1085,7 +1085,7 @@ function bodyContacts(m) {
     const j = best, A = o * NAB, B = j * NAB, d = Math.sqrt(bd) || 0.01;
     const cs = ((vx[j] - vx[o]) * (px[o] - px[j]) + (vy[j] - vy[o]) * (py[o] - py[j])) / d; // 寄せる速さ
     mg = bodyScore(ab[B + AB.STR], ab[B + AB.BAL], ab[B + AB.AGG], ab[A + AB.STR], ab[A + AB.BAL], clamp(cs, 0, 5)) + K_BC_SIG * normal4(seed, t, j, 210);
-    cd[j] = K_BC_CD;
+    N[I.BCD + j] = t + K_BC_CD;
     if (mg > 0) { w = j; l = o; } else { w = o; l = j; }
     if (m.stats) statsContact(m, w, l);
     if (m.cues) cue(m, CUE.CONTACT, w, l, Math.round(100 * Math.abs(mg)), 0);

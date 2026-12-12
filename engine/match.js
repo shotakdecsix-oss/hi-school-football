@@ -482,7 +482,7 @@ function swapPlayers(m, k, a, b, ab) {
   N[I.OCC + ia] = ob >= 0 ? ob : occOf(sb, a); N[I.OCC + ib] = oa >= 0 ? oa : occOf(sa, b);
   const fs = [F_PX, F_PY, F_VX, F_VY, F_STA]; if (m.pOn) fs.push(F_FACE, F_SCN);
   for (const o of fs) { const x = F[o + ia]; F[o + ia] = F[o + ib]; F[o + ib] = x; }
-  for (const o of [I.CARD, I.HURT, I.DOWN, I.STUM, N_CD]) { const x = N[o + ia]; N[o + ia] = N[o + ib]; N[o + ib] = x; }
+  for (const o of [I.CARD, I.HURT, I.DOWN, I.STUM, I.BCD, N_CD]) { const x = N[o + ia]; N[o + ia] = N[o + ib]; N[o + ib] = x; }
   const sw = (v) => v === ia ? ib : v === ib ? ia : v; // 人を指す値の付け替え
   N[I.LAST] = sw(N[I.LAST]); N[I.OWN] = sw(N[I.OWN]); N[I.RECV] = sw(N[I.RECV]); N[I.TAKER] = sw(N[I.TAKER]);
   for (let q = 0; q < 2; q++) { N[I.T1 + q] = sw(N[I.T1 + q]); N[I.T2 + q] = sw(N[I.T2 + q]); }
@@ -512,7 +512,7 @@ function swapCheck(c) {
 // 控え b を、チーム k の持ち場 s に入れる。入った選手は警告なし・万全・怪我なし（出場者が替わると、能力・特性・組の値も替わる）
 function putSub(m, k, s, b) {
   const N = m.N, i = k * 11 + s;
-  N[I.BUSED + k] |= 1 << b; N[I.OCC + i] = b; N[I.CARD + i] = 0; N[I.HURT + i] = 0; N[I.DOWN + i] = 0; N[I.STUM + i] = 0;
+  N[I.BUSED + k] |= 1 << b; N[I.OCC + i] = b; N[I.CARD + i] = 0; N[I.HURT + i] = 0; N[I.DOWN + i] = 0; N[I.STUM + i] = 0; N[I.BCD + i] = 0;
   m.F[F_STA + i] = 1; m.abx[i] = null;
   applyPlayerInput(m, i, m.input.teams[k].bench[b]);
   buildLinks(m);

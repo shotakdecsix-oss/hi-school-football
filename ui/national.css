@@ -55,3 +55,15 @@
 .nat-games li.next { opacity: .7; }
 
 .nat-kind { align-self: center; padding: 0 6px; white-space: nowrap; font-size: var(--font-caption); }
+
+.nat-line strong { flex: none; margin-left: 4px; color: #ffd23f; font-size: var(--font-small); }
+.nat-auto { align-items: center; margin-top: 6px; } .nat-auto small { color: var(--text-muted); }
+/* 戦術画面（高校の部品）。育成の無い代表では浸透・連携の見込み・疲労は出さない */
+.nat .nat-tactics { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.nat-tactics-bar { display: flex; gap: 8px; align-items: center; padding: 2px 4px; } .nat-tactics-bar small { color: var(--text-muted); }
+.nat .nat-tactics > main { flex: 1; min-height: 0; overflow: auto; }
+.nat .formation-familiarity, .nat .pin-familiarity, .nat .extreme-outlook, .nat .extreme-peek, .nat .pin-fatigue-row, .nat .label-help-link { display: none; }
+.nat.screen-tactics > .sx-bar, .nat.screen-prep > .sx-bar { display: none; }
+.nat.screen-tactics, .nat.screen-prep { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+.nat .xo-row, .nat .lineup-link-legend, .nat .personal-instr > small { display: none; }
+.nat-tactics-bar button { min-height: 36px; }

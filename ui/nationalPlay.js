@@ -10,13 +10,15 @@ import { prepareNationalMatch } from '../sim/national/match.js';
 import { ntStrength } from '../sim/national/call.js';
 import { NT_KO_NAMES } from '../sim/national/consts.js';
 import { NP, rand } from '../sim/national/rng.js';
+import { schoolView, baseTactics, teamInput } from '../sim/national/tactics.js';
 import { squadPool } from '../sim/national/save.js';
 import { currentStep, nextGame, runOf, ownStrength, rosterIds } from '../sim/national/cycle.js';
 
 const KO_RULES = { ...RULES.league, ...CUPS.emperor.rules }; // 同点は延長・PK（B65 の代表の大会と同じ）
 export const KIND_NAME = { friendly: '親善試合', qual: 'W杯予選', ac: 'アジアカップ', wc: 'ワールドカップ' };
 // 今の試合（nextGame）の準備。名簿は招集した選手。結果は同じ入力から毎回同じ（簡易の結果とは別物）
-export function prepareCycleMatch(state, game = nextGame(state)) {
+// setup = 試合戦術（省略・null は、ベース戦術があればそれ、無ければ自動の先発）
+export function prepareCycleMatch(state, game = nextGame(state), setup = null) {
   const info = currentStep(state);
   if (!info || !game) throw new Error('いま戦える試合がありません');
   const byId = new Map(squadPool(state).map((p) => [p.id, p])), own = rosterIds(state).map((id) => byId.get(id));
@@ -24,7 +26,9 @@ export function prepareCycleMatch(state, game = nextGame(state)) {
   const generated = createTeammates(state.seed, `${game.name}代表`, ntStrength('a') + game.gap, null, { season: game.season, day: 0 });
   const opponent = renameForeign(state.seed, game.season, game.opp, generated);
   const matchSeed = rand(state.seed, NP.ntGame, `cyc:${info.season}:${info.i}`, 100 + game.k + runOf(state).qual.length * 7, 0, 999999999);
-  const base = prepareNationalMatch({ seed: state.seed, matchSeed, day, own, opponent, opponentId: game.opp, ownStyle: NT_STYLE, rules: nameKo },
+  const view = setup || state.tactics ? schoolView(state.seed, own, state.tactics) : null;
+  const ownTeam = view ? teamInput(view, setup ?? baseTactics(view)) : undefined;
+  const base = prepareNationalMatch({ ownTeam, seed: state.seed, matchSeed, day, own, opponent, opponentId: game.opp, ownStyle: NT_STYLE, rules: nameKo },
     { selectLineup, inputTeam, matchInput, resolveInstructions: undefined });
   return { ...base, season: info.season, round: 0, day, opponent: game.name, fixture: { round: 0, isHome: true, nt: true }, ko: game.ko,
     kits: [{ ...NT_KIT }, { main: game.color[0], alt: game.color[1] }],

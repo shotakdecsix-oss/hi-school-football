@@ -10,6 +10,9 @@ import { NATIONS } from '../../data/nations.js';
 import { ntCupBracket, ntCupResult } from '../national/cup.js';
 import { simpleScore } from '../national/score.js';
 import { fakeIdb } from './fakeIdb.js';
+import { schoolView, baseTactics, saveTactics, teamInput } from '../national/tactics.js';
+import { prepareCycleMatch } from '../../ui/nationalPlay.js';
+import { createMatch, run } from '../../engine/match.js';
 
 // main（D-4 時点）で計算した値。B65 の関数が1ビットでも変わると変わる
 const B65_DIGEST = '5f5981005855acb9';
@@ -213,6 +216,34 @@ await test('保存→読込→続行が一致する（窓ごとの招集を含�
   let s = start(21); s = C.confirmCall(s, autoCall(s.pool, 'qual')); s = C.applyGame(s, C.simGame(s));
   await store.save(s, 'manual1'); const back = await store.load('manual1'); same(back, s);
   same(C.simStep(back, 133), C.simStep(s, 133));
+});
+
+const viewOf = (s) => { const by = new Map(squadPool(s).map((p) => [p.id, p])); return schoolView(s.seed, C.rosterIds(s).map((id) => by.get(id)), s.tactics); };
+await test('戦術: 設定の無いセーブの試合入力は今まで（4-4-2・標準）と同じで、ベース戦術の初期値もその先発', () => {
+  const s = start(31), a = prepareCycleMatch(s), view = viewOf(s), setup = baseTactics(view), b = teamInput(view, setup);
+  assert.equal(s.tactics, undefined);
+  assert.equal(a.input.teams[0].formation, '4-4-2');
+  same(b.team.players.map((p) => [p.id, p.ab]), a.input.teams[0].players.map((p) => [p.id, p.ab]));
+  same(b.ids.bench, a.input.teams[0].bench.map((p) => p.id));
+});
+await test('戦術: 保存→読込で残り、試合の入力に反映され、招集で外れた選手は埋める。簡易の結果は変わらない', () => {
+  const s = start(32), view = viewOf(s), setup = baseTactics(view), star = setup.selection[9];
+  const tactics = saveTactics(view, { ...setup, formation: '4-3-3', tactics: { ...setup.tactics, line: 1 }, instr: { [star]: { shoot: 1 } } });
+  const next = unpack(pack(assertNational({ ...s, tactics })));
+  same(next.tactics, tactics);
+  const m = prepareCycleMatch(next);
+  assert.equal(m.input.teams[0].formation, '4-3-3');
+  assert.equal(m.input.teams[0].tactics.line, 1);
+  assert.equal([...m.input.teams[0].players, ...m.input.teams[0].bench].find((p) => p.id === star).instr.shoot, 1);
+  run(createMatch(m.input));
+  same(C.simGame(next), C.simGame(s));
+  // その選手を外して招集し直す: 先発は埋まり、個人指示の記録は残る
+  const others = squadPool(next).filter((p) => !C.rosterIds(next).includes(p.id));
+  const gone = others.map((p) => C.rosterIds(next).map((id) => (id === star ? p.id : id))).find((ids) => !squadProblem(next.pool, ids, 'friendly'));
+  const changed = C.confirmCall(next, gone), view2 = viewOf(changed), setup2 = baseTactics(view2);
+  assert.ok(!setup2.selection.includes(star) && setup2.selection.length === 18 && setup2.selection.every(Boolean));
+  assert.equal(saveTactics(view2, setup2).presets[0].instr[star].shoot, 1);
+  assert.throws(() => assertNational({ ...s, tactics: { presets: [], lineup: {} } }), /戦術/);
 });
 
 console.log(`日本代表周期: ${passed}件 OK`);

@@ -57,7 +57,7 @@ export function PlayerPin({player,position,selected,onClick,style,stars,role,rol
   const label=`${player.play.no} ${fullName(player)} ${position} ${starsLabel(stars)} スタイル理解度 ${Math.round(familiarity*100)}% 疲労 ${Math.round(fatigue)}/100 調子${formArrow(player)}${regPosition(player)?` 登録 ${regPosition(player)}`:''}`;
   return html`<button class=${pinClass} style=${style} aria-pressed=${!!selected} onClick=${onClick} aria-label=${label}>
     <i class="pin-pos">${position}</i>${role?html`<i class=${`pin-role${roleChanged?' changed':''}`} aria-label=${`役割 ${ROLE_NAME[role]||role}`}>${role}</i>`:null}
-    <span class="pin-head"><${Portrait} player=${player} size=${28}/><span class="pin-no"><span class="pin-nog"><b>${player.play.no}</b><small class="pin-grade">${player.grade}年</small></span><small class="pin-stars">${starsLabel(stars)}</small></span></span>
+    <span class="pin-head"><${Portrait} player=${player} size=${28}/><span class="pin-no"><span class="pin-nog"><b>${player.play.no}</b>${player.grade?html`<small class="pin-grade">${player.grade}年</small>`:null}</span><small class="pin-stars">${starsLabel(stars)}</small></span></span>
     <small class=${`pin-name${fullName(player).length>8?' xlong':fullName(player).length>6?' long':''}`}>${fullName(player)}</small><small class="pin-type">${playerTypeShort(player, typeReference)}</small>
     <small class="pin-marks"><${RegBadge} player=${player} short=${true}/>${traitIcons(player).map(t=>html`<span role="img" aria-label=${`${t.kind==='weapon'?'武器':'特性'} ${t.name}`} title=${`${t.name}：${t.desc}`}>${t.icon}</span>`)}${formArrow(player)}</small>
     <${FamiliarityMeter} value=${familiarity} bare=${true}/>
@@ -198,8 +198,8 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
           const selectionLabel=chosen<0?'ベンチ外':chosen<11?`${positions[chosen]}で選択済み`:'控え';
           return html`<button key=${p.id} disabled=${busy} aria-pressed=${current?.id===p.id} onClick=${()=>select(p.id)}>
             <${Portrait} player=${p}/>
-            <div class="candidate-details"><b><${PlayerLabel} player=${p} number=${true}/> · ${p.grade}年 ${primaryPosition(p)} <${RegBadge} player=${p}/> · ${starsLabel(ratings[p.id].stars)}</b>
-              <small><strong class="candidate-status">${selectionLabel}</strong> · 適性${editingStarter?apt(slot,p):'—'} · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100 · 公式戦 ${stats.apps}試合 ${stats.min}分 · ${stats.g}G ${stats.a}A</small></div>
+            <div class="candidate-details"><b><${PlayerLabel} player=${p} number=${true}/> · ${p.grade?`${p.grade}年 `:''}${primaryPosition(p)} <${RegBadge} player=${p}/> · ${starsLabel(ratings[p.id].stars)}</b>
+              <small><strong class="candidate-status">${selectionLabel}</strong> · 適性${editingStarter?apt(slot,p):'—'} · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100 · ${state.national?'':`公式戦 ${stats.apps}試合 ${stats.min}分 · `}${stats.g}G ${stats.a}A</small></div>
             <${Radar} values=${radarValues(p,keeper??(primaryPosition(p)==='GK'))} comparison=${reference} compact=${true}
               label=${reference?`${p.name.join(' ')}と${current.name.join(' ')}の能力比較`:undefined}/>
           </button>`;

@@ -6,6 +6,9 @@ import { autoCall } from '../sim/national/squad.js';
 import { beginCycle, startNextCycle, applyGame, simGame, simStep, simCycle, confirmCall, callKind, callKey, callMade, rosterIds } from '../sim/national/cycle.js';
 import { CycleScreen } from './nationalCycle.js';
 import { prepareCycleMatch, gameOfResult } from './nationalPlay.js';
+import { BaseTactics, MatchTactics } from './nationalTactics.js';
+import { nextGame } from '../sim/national/cycle.js';
+import { assertNational } from '../sim/national/save.js';
 import { MatchView } from './proMatch.js';
 import { createNationalStore, NATIONAL_SLOTS } from '../sim/national/store.js';
 import { StartScreen, CallScreen } from './nationalScreens.js';
@@ -70,28 +73,32 @@ function App() {
   const confirmSquad = async (ids) => {
     const next = state.phase === 'start' ? beginCycle(setSquad(state, ids, 'friendly')) : confirmCall(state, ids);
     await commit(next);
-    if (callThen === 'play') { setCallThen(null); setPrepared(prepareCycleMatch(next)); setScreen('match'); } else setScreen('cycle');
+    if (callThen === 'play') { setCallThen(null); setScreen('prep'); } else setScreen('cycle');
   };
   const goCall = (then) => { setCallThen(then); setScreen('call'); };
   // 周期の操作。結果は検査（applyGame）を通ってから保存する。失敗しても状態は変わらない
   const act = (fn) => guard(async () => { setBusy(true); try { await commit(fn()); } finally { setBusy(false); } });
-  const play = guard(() => { if (!callMade(state)) goCall('play'); else { setPrepared(prepareCycleMatch(state)); setScreen('match'); } });
+  const play = guard(() => { if (!callMade(state)) goCall('play'); else setScreen('prep'); });
+  const kickoff = guard((setup) => { setPrepared(prepareCycleMatch(state, undefined, setup)); setScreen('match'); });
+  const saveBase = (tactics) => commit(assertNational({ ...state, tactics }));
   const finishMatch = guard(async (result) => { await commit(applyGame(state, gameOfResult(result))); setPrepared(null); setScreen('cycle'); });
   const title = () => { saving.current.catch(() => {}).then(() => { location.href = TOP_URL; }); };
   return html`<main class=${`sx pro nat screen-${screen}`}>
     ${state ? html`<header class="sx-bar"><strong>${label(state)}</strong><span/><small role="status">${notice}</small>
-      <button aria-label="セーブ" title="セーブ" onClick=${() => setSaves(true)}><${LineIcon} name="save"/></button><button aria-label="タイトル" title="タイトル" onClick=${title}><${LineIcon} name="flag"/></button></header>` : null}
+      <button aria-label="セーブ" title="セーブ" onClick=${() => setSaves(true)}><${LineIcon} name="save"/> セーブ</button><button aria-label="タイトル" title="タイトル" onClick=${title}><${LineIcon} name="flag"/> タイトル</button></header>` : null}
     ${error ? html`<p class="sx-error" role="alert">${error} <button onClick=${() => setError('')}>閉じる</button></p>` : null}
     ${screen === 'boot' ? html`<div class="sx-body">${error ? html`<button onClick=${title}>タイトル</button>` : html`<p class="loading">読み込み中…</p>`}</div>` :
       screen === 'start' ? html`<${StartScreen} successPlayers=${successPlayers()} canContinue=${hasAuto} onStart=${start} onBack=${title}
         onContinue=${() => store.latest().then(({ state: s }) => resume(s)).catch((e) => setError(e.message))} onLoad=${() => setSaves(true)}/>` :
       screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName="日本" mode="watch" onFinish=${finishMatch} onBack=${() => { setPrepared(null); setScreen('cycle'); }}/>` :
-      screen === 'cycle' ? html`<${CycleScreen} state=${state} busy=${busy} onPlay=${play} onCall=${() => goCall(null)} onGame=${act(() => applyGame(state, simGame(state)))} onStep=${act(() => simStep(state))} onCycle=${act(() => simCycle(state))} onNext=${act(() => startNextCycle(state))}/>` :
+      screen === 'cycle' ? html`<${CycleScreen} state=${state} busy=${busy} onPlay=${play} onCall=${() => goCall(null)} onTactics=${() => setScreen('tactics')} onGame=${act(() => applyGame(state, simGame(state)))} onStep=${act(() => simStep(state))} onCycle=${act(() => simCycle(state))} onNext=${act(() => startNextCycle(state))}/>` :
+      screen === 'tactics' ? html`<${BaseTactics} state=${state} busy=${busy} onSave=${saveBase} onBack=${() => setScreen('cycle')}/>` :
+      screen === 'prep' ? html`<${MatchTactics} state=${state} opponent=${nextGame(state).name} busy=${busy} onStart=${kickoff} onBack=${() => setScreen('cycle')}/>` :
       html`<${CallScreen} state=${state} players=${squadPool(state)} kind=${state.phase === 'start' ? 'friendly' : callKind(state)}
         initial=${state.phase === 'start' ? state.squad ?? autoCall(state.pool, 'friendly') : state.calls?.[callKey(state)] ?? rosterIds(state)}
         savedIds=${state.phase === 'start' ? state.squad ?? null : state.calls?.[callKey(state)] ?? null} onConfirm=${confirmSquad}
         onBack=${state.phase === 'start' ? null : () => { setCallThen(null); setScreen('cycle'); }}/>`}
-    ${saves ? html`<${Saves} state=${screen === 'call' || screen === 'cycle' ? state : null} onClose=${() => { setSaves(false); if (screen === 'boot') title(); }} onLoad=${load}/>` : null}
+    ${saves ? html`<${Saves} state=${['call', 'cycle', 'tactics', 'prep'].includes(screen) ? state : null} onClose=${() => { setSaves(false); if (screen === 'boot') title(); }} onLoad=${load}/>` : null}
     ${asking ? html`<${ConfirmReplace} asking=${asking} onNo=${() => setAsking(null)} onYes=${() => { setAsking(null); asking.go(); }}/>` : null}
   </main>`;
 }

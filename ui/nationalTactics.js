@@ -1,0 +1,53 @@
+// 日本代表監督モードの戦術画面（B23。SHO 2026-12-12: 高校モードと同じように、ベース戦術と試合戦術）。
+// 画面は高校の部品をそのまま使い、state には代表の名簿を写した形（sim/national/tactics.js の schoolView）を渡す。
+import { html, useState, useRef } from './vendor/preact-htm.js';
+import { TacticsScreen, TacticControls, LineupEditor } from './tactics.js';
+import { SetPieces } from './matchPlans.js';
+import { PersonalInstructions } from './personalInstr.js';
+import { ScreenHelp } from './coachHelp.js';
+import { LineIcon } from './lineIcon.js';
+import { hasStartingEleven, validateSetup } from '../sim/friendly.js';
+import { schoolView, baseTactics, saveTactics, removeTactics } from '../sim/national/tactics.js';
+import { squadPool } from '../sim/national/save.js';
+import { rosterIds } from '../sim/national/cycle.js';
+
+export function nationalView(state) {
+  const byId = new Map(squadPool(state).map((p) => [p.id, p]));
+  return schoolView(state.seed, rosterIds(state).map((id) => byId.get(id)), state.tactics);
+}
+
+// ベース戦術。onSave(tactics) は代表のセーブへ書く（失敗は例外）
+export function BaseTactics({ state, busy, onSave, onBack }) {
+  const view = nationalView(state);
+  const [error, setError] = useState(''), [leave, setLeave] = useState(false), dirty = useRef(false);
+  const run = async (make) => {
+    try { setError(''); await onSave(make()); return true; } catch (e) { setError(e.message); return false; }
+  };
+  return html`<div class="nat-tactics">
+    <div class="nat-tactics-bar"><button onClick=${() => { if (dirty.current && !leave) setLeave(true); else onBack(); }}>◀ ${leave ? '保存せず戻る' : '戻る'}</button>
+      <strong>ベース戦術</strong><small>招集が変わっても引き継ぎます。簡易では使いません</small>${error ? html`<small class="sx-error" role="alert">${error}</small>` : null}</div>
+    <${TacticsScreen} state=${view} busy=${busy} onDraft=${(d) => { dirty.current = !!d; if (!d) setLeave(false); }}
+      onSave=${(setup) => run(() => saveTactics(view, setup))} onDelete=${(id) => run(() => removeTactics(view, id))}/></div>`;
+}
+
+const TABS = [['スタメン', 'player'], ['当日指示', 'instr'], ['セットプレー', 'tech'], ['個人指示', 'target']];
+// 試合戦術: この試合だけ（保存しない）。何も変えなければ onStart(null) = ベース戦術のとおり
+export function MatchTactics({ state, opponent, busy, onStart, onBack }) {
+  const [view] = useState(() => nationalView(state)), [first] = useState(() => baseTactics(view));
+  const [setup, setSetup] = useState(first), [tab, setTab] = useState('スタメン'), [error, setError] = useState('');
+  const complete = hasStartingEleven(setup.selection);
+  const start = () => {
+    try {
+      const confirmed = { ...setup, selection: setup.selection.filter(Boolean) };
+      validateSetup(view, confirmed, true);
+      onStart(JSON.stringify(setup) === JSON.stringify(first) ? null : confirmed);
+    } catch (e) { setError(e.message); }
+  };
+  const p = { state: view, setup, onChange: setSetup, busy };
+  return html`<div class="nat-tactics"><div class="nat-tactics-bar"><button onClick=${onBack}>◀ 戻る</button><strong>対 ${opponent}</strong><small>この試合だけの戦術</small></div>
+    <main class="coach-screen match-preparation soft-ui"><header class="screen-tabs"><div class="match-tabs soft-tabs">${TABS.map(([t, icon]) => html`<button key=${t} aria-pressed=${tab === t} onClick=${() => setTab(t)}><${LineIcon} name=${icon}/> ${t}</button>`)}</div>
+      <${ScreenHelp} topic="試合"/><button class="primary" disabled=${busy || !complete} onClick=${start}><${LineIcon} name="ball"/> 試合開始</button></header>
+      <div class="screen-body">${tab === 'スタメン' ? html`<${LineupEditor} ...${p}/>` : tab === '当日指示' ? html`<${TacticControls} value=${setup.tactics} disabled=${busy} onChange=${(tactics) => setSetup({ ...setup, tactics })}/>` :
+        tab === 'セットプレー' ? html`<${SetPieces} ...${p}/>` : html`<${PersonalInstructions} ...${p} disabled=${busy}/>`}
+        <p class="inline-notice" role="status">${error || (complete ? '' : 'スタメン11人を選んでください')}</p></div></main></div>`;
+}

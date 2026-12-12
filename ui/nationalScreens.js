@@ -16,16 +16,16 @@ export const poolWhy = (mode, successPlayers) => {
 };
 
 export function StartScreen({ successPlayers, canContinue, onStart, onContinue, onLoad, onBack }) {
-  const [mode, setMode] = useState('history'), [name, setName] = useState('監督');
+  const [mode, setMode] = useState('history'), [name, setName] = useState('監督'), [tried, setTried] = useState('');
   const why = poolWhy(mode, successPlayers);
   return html`<div class="sx-body nat-start-screen">
     <${Help}>サクセスの選手は殿堂から来ます（準備中）。始めたあとはプールの種類を変えられません。<//>
     <div class="nat-pools" role="group" aria-label="選手プール">${POOLS.map(([id, icon, label]) => {
       const reason = poolWhy(id, successPlayers);
       return html`<button key=${id} class="nat-pool" aria-pressed=${mode === id} aria-disabled=${reason ? 'true' : 'false'} title=${POOL_LABEL[id]}
-        onClick=${() => { if (!reason) setMode(id); }}><${LineIcon} name=${reason ? 'lock' : icon}/><strong>${label}</strong></button>`;
+        onClick=${() => { setTried(reason ?? ''); if (!reason) setMode(id); }}><${LineIcon} name=${reason ? 'lock' : icon}/><strong>${label}</strong></button>`;
     })}</div>
-    ${why ? html`<p class="nat-why" role="status"><${LineIcon} name="lock"/> ${why}</p>` : null}
+    ${tried || why ? html`<p class="nat-why" role="status"><${LineIcon} name="lock"/> ${tried || why}</p>` : null}
     <div class="nat-start"><label for="nat-name" class="nat-label"><${LineIcon} name="player"/></label>
       <input id="nat-name" value=${name} maxlength="12" aria-label="監督名" onInput=${(e) => setName(e.currentTarget.value)}/>
       <button class="primary" disabled=${!!why || !name.trim()} onClick=${() => onStart({ mode, managerName: name })}>開始</button>

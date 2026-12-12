@@ -21,3 +21,4 @@
 .nat-meter.ok > i { background: #6bd68a; }
 .nat-tabs { display: flex; gap: 4px; margin-bottom: 4px; flex-wrap: wrap; } .nat-tabs button { flex: 1; min-width: 3em; }
 .nat-tabs button[aria-pressed="true"] { background: #ffd23f; color: #000; }
+.nat .sx-slot button { min-width: 40px; min-height: 40px; }

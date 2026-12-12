@@ -2,6 +2,10 @@
 // 入口は ?go=new|continue|load。タイトルのカードは D-5（大会を戦う流れ）が済むまで「準備中」のまま（直接 national.html?go=new で開く）。
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { newNational, setSquad, squadPool } from '../sim/national/save.js';
+import { beginCycle, startNextCycle, applyGame, simGame, simStep, simCycle } from '../sim/national/cycle.js';
+import { CycleScreen } from './nationalCycle.js';
+import { prepareCycleMatch, gameOfResult } from './nationalPlay.js';
+import { MatchView } from './proMatch.js';
 import { createNationalStore, NATIONAL_SLOTS } from '../sim/national/store.js';
 import { StartScreen, CallScreen } from './nationalScreens.js';
 import { DiagInfo } from './diag.js';
@@ -45,7 +49,7 @@ function App() {
     else if (GO === 'load') setSaves(true);
     else if (GO === 'continue') store.latest().then(({ state: s, recovered }) => { resume(s); if (recovered) setNotice('1つ前の自動保存から再開'); }).catch((e) => setError(e.message));
   }, []);
-  const resume = (s) => { setState(s); setScreen('call'); };
+  const resume = (s) => { setState(s); setScreen(s.phase === 'start' ? 'call' : 'cycle'); };
   async function commit(next) {
     setState(next);
     try { saving.current = store.save(next); await saving.current; setNotice('✓保存'); setHasAuto(true); }
@@ -60,7 +64,12 @@ function App() {
     const go = async () => { setSaves(false); resume(s); await commit(s).catch(() => {}); }, now = await autoSave(store);
     if (now) setAsking(askLoad(now.unknown ? '確認できません' : now.name, label(s), go)); else await go();
   };
-  const confirmSquad = async (ids) => { await commit(setSquad(state, ids)); };
+  const confirmSquad = async (ids) => { const next = beginCycle(setSquad(state, ids)); await commit(next); setScreen('cycle'); };
+  const [prepared, setPrepared] = useState(null), [busy, setBusy] = useState(false);
+  // 周期の操作。結果は検査（applyGame）を通ってから保存する。失敗しても状態は変わらない
+  const act = (fn) => guard(async () => { setBusy(true); try { await commit(fn()); } finally { setBusy(false); } });
+  const play = guard(() => { setPrepared(prepareCycleMatch(state)); setScreen('match'); });
+  const finishMatch = guard(async (result) => { await commit(applyGame(state, gameOfResult(result))); setPrepared(null); setScreen('cycle'); });
   const title = () => { saving.current.catch(() => {}).then(() => { location.href = TOP_URL; }); };
   return html`<main class=${`sx pro nat screen-${screen}`}>
     ${state ? html`<header class="sx-bar"><strong>${label(state)}</strong><span/><small role="status">${notice}</small>
@@ -69,8 +78,10 @@ function App() {
     ${screen === 'boot' ? html`<div class="sx-body">${error ? html`<button onClick=${title}>タイトル</button>` : html`<p class="loading">読み込み中…</p>`}</div>` :
       screen === 'start' ? html`<${StartScreen} successPlayers=${successPlayers()} canContinue=${hasAuto} onStart=${start} onBack=${title}
         onContinue=${() => store.latest().then(({ state: s }) => resume(s)).catch((e) => setError(e.message))} onLoad=${() => setSaves(true)}/>` :
+      screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName="日本" mode="watch" onFinish=${finishMatch} onBack=${() => { setPrepared(null); setScreen('cycle'); }}/>` :
+      screen === 'cycle' ? html`<${CycleScreen} state=${state} busy=${busy} onPlay=${play} onGame=${act(() => applyGame(state, simGame(state)))} onStep=${act(() => simStep(state))} onCycle=${act(() => simCycle(state))} onNext=${act(() => startNextCycle(state))}/>` :
       html`<${CallScreen} state=${state} players=${squadPool(state)} onConfirm=${confirmSquad}/>`}
-    ${saves ? html`<${Saves} state=${screen === 'call' ? state : null} onClose=${() => { setSaves(false); if (screen === 'boot') title(); }} onLoad=${load}/>` : null}
+    ${saves ? html`<${Saves} state=${screen === 'call' || screen === 'cycle' ? state : null} onClose=${() => { setSaves(false); if (screen === 'boot') title(); }} onLoad=${load}/>` : null}
     ${asking ? html`<${ConfirmReplace} asking=${asking} onNo=${() => setAsking(null)} onYes=${() => { setAsking(null); asking.go(); }}/>` : null}
   </main>`;
 }

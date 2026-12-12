@@ -233,7 +233,7 @@ export const MIYAZAKI_REAL=n6Profile('miyazaki','宮崎',39,lg(1,1,1),open6,open
 export const KAGOSHIMA_REAL=n6Profile('kagoshima','鹿児島',64,lg(1,1,2),open6,open6ch,rookie32,'https://www.kagoshima-fa.jp/nisyu/wp-content/uploads/sites/6/2026/11/e378b449e193a9a3e258654c24225cd4.pdf');
 export const OKINAWA_REAL=n6Profile('okinawa','沖縄',51,lg(1,1,2),open6,open6ch,rookie32,'https://ros-cms-data.s3.ap-northeast-1.amazonaws.com/_file/7017/6d190427d7.pdf');
 // B92 N6 11回目（北海道・奈良・和歌山）。県大会は段なしの仮設定。新人戦は各県の校数-4以下に収める。北海道は取れた地区の参加校だけ。
-export const HOKKAIDO_REAL=n6Profile('hokkaido','北海道',107,lg(1,1,2),open7,open7ch,rookie64,'https://www.hfa-dream.or.jp/news/tournament/20260821-03/');
+export const HOKKAIDO_REAL=n6Profile('hokkaido','北海道',121,lg(1,1,2),open7,open7ch,rookie64,'https://www.hfa-dream.or.jp/news/tournament/20260821-03/');
 export const NARA_REAL=n6Profile('nara','奈良',33,lg(1,1,1),open6,open6ch,rookie16,'https://www.narafa.or.jp/relays/download/26/324/1230/14780/?file=/files/libs/15004/202611090930582853.pdf');
 export const WAKAYAMA_REAL=n6Profile('wakayama','和歌山',28,lg(1,1),open5,open5ch,rookie16,'https://www.wfa.or.jp/files/libs/27404/202611152020567116.pdf');
 export const PROFILES = [TEST_PROFILE, KANAGAWA_REAL, FUKUOKA_REAL, TOKYO_REAL, TOTTORI_REAL,

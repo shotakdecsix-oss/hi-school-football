@@ -106,6 +106,11 @@ export function applyTraits(role, ab, plan) {
       res[AB[k]] = Math.round((res[AB[k]] - 0.1) * 10) / 10;
     }
   }
+  // GK は GK専用5項目の最低が外野27項目の最高を上回る（既存の規則）。釣り合わせで下がった分がこれを割るときは床まで戻す。
+  if (role === 'GK') {
+    const floor = Math.round((Math.max(...res.slice(0, AB.GKR)) + 0.1) * 10) / 10;
+    for (const k of gk5) if (res[AB[k]] < floor) res[AB[k]] = floor;
+  }
   return res;
 }
 

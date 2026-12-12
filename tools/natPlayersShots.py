@@ -21,6 +21,9 @@ with sync_playwright() as p:
         pg.wait_for_selector('.nat-cycle'); shot(pg, '03_周期', w, h)
         pg.click('.nat-side2 button:has-text("選手")'); pg.wait_for_selector('.nat-players')
         pg.click('.nat-list-side button:has-text("MF")'); shot(pg, '04_一覧', w, h)
+        pg.click('.nat-captain button'); pg.wait_for_timeout(500); shot(pg, '04b_主将', w, h)
+        pg.click('.nat-list-side button:has-text("戻る")'); pg.click('.nat-next button:has-text("試合")'); pg.wait_for_selector('.match-preparation'); shot(pg, '04c_試合戦術', w, h)
+        pg.click('.nat-tactics-bar button'); pg.click('.nat-side2 button:has-text("選手")'); pg.wait_for_selector('.nat-players'); pg.click('.nat-list-side button:has-text("MF")')
         if pg.locator('select[aria-label="比べる大会"]').count() == 0:
             for i in range(pg.locator('.nat-prow').count()):
                 pg.locator('.nat-prow').nth(i).click()

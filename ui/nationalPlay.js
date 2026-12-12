@@ -12,6 +12,7 @@ import { NT_KO_NAMES } from '../sim/national/consts.js';
 import { NP, rand } from '../sim/national/rng.js';
 import { schoolView, baseTactics, teamInput } from '../sim/national/tactics.js';
 import { withShirtNumbers } from '../sim/national/shirt.js';
+import { activeCaptain, boostOf, withCaptain } from '../sim/national/captain.js';
 import { squadPool } from '../sim/national/save.js';
 import { currentStep, nextGame, runOf, ownStrength, rosterIds } from '../sim/national/cycle.js';
 
@@ -36,6 +37,8 @@ export function prepareCycleMatch(state, game = nextGame(state), setup = null) {
   const ownTeam = view ? teamInput(view, setup ?? baseTactics(view)) : undefined;
   const base = prepareNationalMatch({ ownTeam, seed: state.seed, matchSeed, day, own, opponent, opponentId: game.opp, ownStyle: NT_STYLE, rules: nameKo },
     { selectLineup, inputTeam, matchInput, resolveInstructions: undefined });
+  const boost = boostOf(activeCaptain(state.captain, own));
+  if (boost) base.input.teams = [withCaptain(base.input.teams[0], boost), base.input.teams[1]];
   return { ...base, season: info.season, round: 0, day, opponent: game.name, fixture: { round: 0, isHome: true, nt: true }, ko: game.ko,
     kits: [{ ...NT_KIT }, { main: game.color[0], alt: game.color[1] }],
     cup: { id: info.kind, name: `${KIND_NAME[info.kind]}${game.stage != null ? ' ' + (NT_KO_NAMES[game.stage] ?? '') : ''}`.trim(), stage: game.stage ?? 0 } };

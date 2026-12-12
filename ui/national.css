@@ -94,3 +94,4 @@
 .nat-bars .ability-bar { grid-template-columns: minmax(70px, max-content) minmax(20px, 1fr) 24px; }
 .nat-peek { width: min(94vw, 480px); max-height: 94vh; overflow: auto; position: relative; }
 .nat-peek .nat-close { float: right; }
+.nat-captain { display: flex; gap: 8px; align-items: center; margin: 4px 0; } .nat-captain small { color: var(--text-muted); } .nat-captain button[aria-pressed="true"] { background: #ffd23f; color: #000; }

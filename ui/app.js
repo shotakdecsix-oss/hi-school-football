@@ -491,6 +491,7 @@ function App() {
     if(await changeTraining(s=>acknowledgeReport(s,noticeId))&&id)openPlayerAction(id);
   }
   const status=error||message?html`<p role="status" class=${error?'error':'notice'}>${error||message}</p>`:null;
+  const saveStatus=html`<p role="status" class=${error?'error':'notice'}>${error||message||(!slots?'保存データを確認中…':saveMode==='load'&&!slots.length?'保存データがありません。':'')}</p>`;
   const titleActions=game?null:!TRIAL?html`<${ModeActions} label="高校監督" busy=${busy} canContinue=${canContinue.hs} onNew=${()=>saves('new')} onContinue=${continueGame} onLoad=${()=>saves()} status=${status}/>`:html`<div class="title-actions" role="group" aria-label="ゲーム開始">
           <button class="primary" disabled=${busy} onClick=${()=>saves('new')}>確認用データで始める</button>
           <button disabled=${busy} onClick=${()=>saves()}>続きから</button>
@@ -541,10 +542,10 @@ function App() {
     </dialog>
     <dialog ref=${dialog} class="coach-saves soft-ui" aria-label="セーブスロット" onClose=${()=>setRawFile(null)}>
       <div class="dialog-heading"><h2><${LineIcon} name="report"/> ${{new:'新しく始める',load:'セーブスロット',import:'セーブファイルを取り込む'}[saveMode]}</h2><button onClick=${()=>dialog.current.close()}>閉じる</button></div>
+      ${saveMode==='load'?html`<div class="raw-save-actions"><button class="raw-save-export" disabled=${busy} onClick=${downloadRaw}>${rawFile?'診断ファイルを共有':'緊急：検査せずに書き出す'}</button>${saveStatus}</div>`:null}
       ${slots?html`<${GameSlots} key=${saveDialogVersion} entries=${slots} mode=${saveMode} active=${flow.active?.id} busy=${busy} trial=${TRIAL} onChoose=${selectSlot} onRemove=${removeSlot}/>`:null}
       ${saveMode==='load'?html`<div class="actions"><button disabled=${busy||!game} onClick=${download}>ファイルへ書き出す</button><button disabled=${busy} onClick=${downloadAll}>全スロットを書き出す</button><button disabled=${busy} onClick=${()=>fileInput.current.click()}>ファイルを読み込む</button></div>`:null}
-      ${saveMode==='load'?html`<button class="raw-save-export" disabled=${busy} onClick=${downloadRaw}>${rawFile?'診断ファイルを共有':'緊急：検査せずに書き出す'}</button>`:null}
-      <p role="status" class=${error?'error':'notice'}>${error||message||(!slots?'保存データを確認中…':saveMode==='load'&&!slots.length?'保存データがありません。':'')}</p>
+      ${saveMode!=='load'?saveStatus:null}
     </dialog>
     <dialog ref=${confirmDialog} class=${question?.graduation?'graduation-ceremony':undefined} aria-label=${question?.graduation?'卒業式':'操作の確認'} onCancel=${e => { e.preventDefault(); answer(false); }}>
       ${question?.graduation?html`<${GraduationCeremony} state=${question.graduation} onAnswer=${answer}/>`:question?.choices?html`<h2>操作の確認</h2><p>${question.text}</p><div class="actions">${question.choices.map(c=>html`<button class=${c.primary?'primary':undefined} disabled=${c.disabled} onClick=${() => answer(c.value)}>${c.label}</button>`)}</div>`:html`<h2>操作の確認</h2><p>${question?.text}</p><div class="actions"><button onClick=${() => answer(false)}>キャンセル</button><button class="primary" onClick=${() => answer(true)}>続ける</button></div>`}

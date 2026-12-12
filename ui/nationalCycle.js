@@ -7,6 +7,7 @@ import { timelineOf, isLegacy, qualStage, runOf, currentStep, nextGame, qualTabl
 import { KIND_NAME } from './nationalPlay.js';
 
 const ICON = { friendly: 'ball', qual: 'table', ac: 'medal', wc: 'crown' };
+const SHORT = { friendly: '親善', qual: '予選', ac: 'アジアカップ', wc: 'W杯' };
 const nameOf = Object.fromEntries(NATIONS.map((n) => [n.id, n.name]));
 const outcome = (g) => g.score[0] > g.score[1] || (g.score[0] === g.score[1] && g.pk && g.pk[0] > g.pk[1]) ? 'w' : g.score[0] === g.score[1] && !g.pk ? 'd' : 'l';
 const scoreText = (g) => `${g.score[0]}-${g.score[1]}${g.pk ? `(${g.pk[0]}-${g.pk[1]})` : ''}`;
@@ -45,29 +46,31 @@ function History({ state }) {
     <tbody>${state.history.map((h) => html`<tr key=${h.cycle}><td>${h.cycle}</td><td>${h.fr.join('-')}</td><td>${rankText(h)}</td><td>${resultName(h.ac)}</td><td>${resultName(h.wc)}</td></tr>`)}</tbody></table>`;
 }
 
-export function CycleScreen({ state, busy, onPlay, onCall, onGame, onStep, onCycle, onNext }) {
+export function CycleScreen({ state, busy, onPlay, onCall, onTactics, onGame, onStep, onCycle, onNext }) {
   const [over, setOver] = useState(null);
   const info = currentStep(state), run = runOf(state), ng = info ? nextGame(state) : null, end = state.phase === 'cycleEnd';
   const last = state.history[state.history.length - 1];
   const cupKind = info && (info.kind === 'ac' || info.kind === 'wc'), shown = cupKind ? run.cup : run.cur;
   return html`<div class="sx-body nat-cycle">
     <div class="nat-line" role="img" aria-label=${`第${state.cycle.no}周期 ${info ? `年${info.year}` : '終了'}`}>
-      <b>${state.cycle.no}</b>${timelineOf(state).map((t, i) => html`<i key=${i} class=${`${t.kind}${i < state.cycle.step ? ' done' : i === state.cycle.step ? ' now' : ''}`} title=${KIND_NAME[t.kind]}><${LineIcon} name=${ICON[t.kind]}/></i>`)}</div>
+      <b>${state.cycle.no}周期</b>${timelineOf(state).map((t, i) => html`<i key=${i} class=${`${t.kind}${i < state.cycle.step ? ' done' : i === state.cycle.step ? ' now' : ''}`} title=${KIND_NAME[t.kind]}><${LineIcon} name=${ICON[t.kind]}/></i>`)}<strong>${info ? `年${info.year} ${SHORT[info.kind]}` : '終了'}</strong></div>
     <div class="nat-main"><section class="card nat-next">${end ? html`<h2><${LineIcon} name="medal"/> 第${state.cycle.no}周期 おわり</h2>
         <p class="nat-sum"><span><${LineIcon} name="ball"/> ${last?.fr.join('-')}</span><span><${LineIcon} name="table"/> ${last ? rankText(last) : ''}</span><span><${LineIcon} name="medal"/> ${resultName(last?.ac)}</span><span><${LineIcon} name="crown"/> ${resultName(last?.wc)}</span></p>
         <div class="nat-btns"><button class="primary" disabled=${busy} onClick=${onNext}><${LineIcon} name="next"/> 次の周期</button></div>` :
       html`<h2><${LineIcon} name=${ICON[info.kind]}/> ${KIND_NAME[info.kind]} <small>${info.kind === 'qual' ? STAGE[isLegacy(state) ? 0 : info.stage] : ''} 年${info.year}</small></h2>
         ${ng ? html`<p class="nat-foe"><i class="nat-kit" style=${{ background: ng.color[0], borderColor: ng.color[1] }}/><strong>${ng.name}</strong>${ng.ko ? html`<small>KO</small>` : null}</p>
           <div class="nat-gap" aria-label="相手の強さ"><i style=${{ width: `${Math.max(8, Math.min(100, 50 + ng.gap))}%` }}/></div>` : null}
-        <div class="nat-btns"><button disabled=${busy || !ng || !canCall(state)} onClick=${onCall} aria-label="招集"><${LineIcon} name="team"/><${LineIcon} name=${callMade(state) ? 'check' : 'plus'}/></button>
+        <div class="nat-btns"><button disabled=${busy || !ng || !canCall(state)} onClick=${onCall} aria-label="招集"><${LineIcon} name="team"/> 招集${callMade(state) ? html` <${LineIcon} name="check"/>` : null}</button>
+          <button disabled=${busy || !ng} onClick=${onTactics}><${LineIcon} name="instr"/> 戦術</button>
           <button class="primary" disabled=${busy || !ng} onClick=${onPlay}><${LineIcon} name="ball"/> 試合</button>
+          </div><div class="nat-btns nat-auto"><small>自動で進む</small>
           <button disabled=${busy || !ng} onClick=${onGame} aria-label="この試合を簡易で"><${LineIcon} name="skip"/> 1試合</button>
-          <button disabled=${busy || !ng} onClick=${onStep} aria-label="この段を簡易で"><${LineIcon} name="speed"/> 段</button>
-          <button disabled=${busy || !ng} onClick=${onCycle} aria-label="周期の終わりまで簡易で"><${LineIcon} name="stairs"/> 周期</button></div>`}</section>
+          <button disabled=${busy || !ng} onClick=${onStep} aria-label="この段を簡易で"><${LineIcon} name="speed"/> この段</button>
+          <button disabled=${busy || !ng} onClick=${onCycle} aria-label="周期の終わりまで簡易で"><${LineIcon} name="stairs"/> 周期末まで</button></div>`}</section>
       <aside class="nat-side2"><div class="nat-chips">${(end ? [] : shown).map((g, i) => html`<${Chip} key=${i} g=${g}/>`)}</div>
-        <div class="nat-btns"><button onClick=${() => setOver('qual')} aria-label="予選の順位表"><${LineIcon} name="table"/></button>
-          ${cupKind ? html`<button onClick=${() => setOver('cup')} aria-label="大会の試合"><${LineIcon} name=${ICON[info.kind]}/></button>` : null}
-          <button onClick=${() => setOver('history')} aria-label="成績"><${LineIcon} name="report"/></button></div></aside></div>
+        <div class="nat-btns"><button onClick=${() => setOver('qual')} aria-label="予選の順位表"><${LineIcon} name="table"/> 順位表</button>
+          ${cupKind ? html`<button onClick=${() => setOver('cup')} aria-label="大会の試合"><${LineIcon} name=${ICON[info.kind]}/> 大会</button>` : null}
+          <button onClick=${() => setOver('history')} aria-label="成績"><${LineIcon} name="report"/> 成績</button></div></aside></div>
     ${over ? html`<${Overlay} title=${over === 'qual' ? 'W杯予選' : over === 'cup' ? KIND_NAME[info.kind] : '成績'} onClose=${() => setOver(null)}>
       ${over === 'qual' ? html`<${QualTable} state=${state}/>` : over === 'cup' ? html`<${CupList} state=${state}/>` : html`<${History} state=${state}/>`}<//>` : null}</div>`;
 }

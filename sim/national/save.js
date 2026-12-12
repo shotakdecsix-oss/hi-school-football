@@ -3,6 +3,7 @@
 import { buildPool, poolProblem, poolPlayers } from './pool.js';
 import { cardById } from './cards.js';
 import { squadProblem } from './squad.js';
+import { tacticsProblem } from './tactics.js';
 
 export const FORMAT = 'hsf-national';
 export const VERSION = 1;
@@ -57,6 +58,8 @@ export function assertNational(s) {
     }
   }
   if (s.phase !== 'start' && s.squad === undefined) bad('進行');
+  // 戦術設定: ベース戦術 tactics（版1の任意項目。無いセーブは 4-4-2・標準。形は tactics.js。SHO 2026-12-12）
+  if (s.tactics !== undefined && tacticsProblem(s.tactics, new Set([...s.pool.cardIds, ...s.pool.success.map((p) => p.id)]))) bad('戦術');
   return s;
 }
 export const pack = (state) => structuredClone(assertNational(state));

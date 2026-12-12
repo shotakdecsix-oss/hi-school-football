@@ -5,6 +5,7 @@ import { Gauge } from './proParts.js';
 import { overall } from '../sim/success/player.js';
 import { poolProblem, buildPool, POOL_LABEL } from '../sim/national/pool.js';
 import { ruleOf, squadProblem, pickBlock, autoCall } from '../sim/national/squad.js';
+import { shirtNumbers } from '../sim/national/shirt.js';
 import { cardById } from '../sim/national/cards.js';
 import { Help } from './proParts.js';
 
@@ -42,6 +43,7 @@ export function CallScreen({ state, players, kind = 'friendly', initial, savedId
   const problem = squadProblem(state.pool, picked, kind), saved = !!savedIds && savedIds.join() === picked.join();
   const rows = TABS[tab][1] ? players.filter((p) => TABS[tab][1].includes(p.play.mainPosition)) : picked.map((id) => byId.get(id));
   const sorted = [...rows].sort((a, b) => overall(b) - overall(a) || a.id.localeCompare(b.id));
+  const numbers = shirtNumbers(picked.map((id) => byId.get(id))); // 招集した中では重ならない番号（未招集は元の番号）
   const toggle = (id) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
   const confirm = async () => { try { setError(''); await onConfirm(picked); } catch (e) { setError(e.message); } };
   return html`<div class="sx-body nat-call"><div>
@@ -49,7 +51,7 @@ export function CallScreen({ state, players, kind = 'friendly', initial, savedId
     <div class="nat-list">${sorted.map((p) => {
       const on = picked.includes(p.id), block = on ? null : pickBlock(state.pool, picked, p.id, kind), card = cardById(p.id);
       return html`<button key=${p.id} class="nat-row" aria-pressed=${on} aria-disabled=${block ? 'true' : 'false'} title=${block ?? ''}
-        onClick=${() => { if (!block) toggle(p.id); }}><span>${p.play.no}</span><span>${p.name.join(' ')}</span><span>${p.play.mainPosition}</span>
+        onClick=${() => { if (!block) toggle(p.id); }}><span>${numbers.get(p.id) ?? p.play.no}</span><span>${p.name.join(' ')}</span><span>${p.play.mainPosition}</span>
         <small>${card ? card.wc : '★'}</small><${Gauge} ovr=${overall(p)}/><${LineIcon} name=${on ? 'check' : block ? 'lock' : 'plus'}/></button>`;
     })}</div></div>
     <aside class="nat-side"><div class=${`nat-count${problem ? '' : ' ok'}`} role="status" aria-label=${`${picked.length}人。${problem ?? '確定できます'}`}>${picked.length}<small>/${rule.min === rule.max ? rule.min : `${rule.min}-${rule.max}`}</small></div>

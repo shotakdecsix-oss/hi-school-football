@@ -48,6 +48,7 @@ function makeAbilities(role, records, features, tournamentMinutes) {
 // 得意 +1.0・苦手 -0.8。総合（主要項目の平均）と外野27平均が変わらないよう、主要項目の中・外それぞれで
 // 「触っていない項目」で釣り合わせる（1項目の下げ幅は最大 1.0）。突出は釣り合わせず、上限 17.0。
 export const TRAIT_GOOD = 1.0, TRAIT_BAD = 0.8, TRAIT_CAP = 1.0, AB_MAX = 17.0;
+export const OVR_MAX = 14.0; // 突出を足したあとの総合（主要項目の平均）の上限
 export const STANDOUT_AMOUNT = { A: 3.4, S: 1.4, B: 1.8 };
 export const STANDOUT_TWO = 0.75; // 突出の能力が2つのときは各75%
 const keysOf = (s) => (s ? s.split(' ') : []);
@@ -95,7 +96,17 @@ export function applyTraits(role, ab, plan) {
     const w = standout.length > 1 ? STANDOUT_TWO : 1;
     for (const k of standout) out[AB[k]] = Math.min(AB_MAX, out[AB[k]] + STANDOUT_AMOUNT[standoutTier] * w);
   }
-  return out.map((v) => Math.round(v * 10) / 10);
+  const res = out.map((v) => Math.round(v * 10) / 10);
+  // 突出は釣り合わせない決定の副作用で総合が上限を超えるカードは、超えた分を突出していない主要項目から下げる（突出した能力は変えない）。
+  if (standout.length && role !== 'GK') {
+    const mean = () => coreKeys.reduce((t, k) => t + res[AB[k]], 0) / coreKeys.length;
+    const free = coreKeys.filter((k) => !standout.includes(k));
+    for (let i = 0; i < 200 && free.length && mean() > OVR_MAX + 1e-9; i++) {
+      const k = free.reduce((a, b) => (res[AB[a]] >= res[AB[b]] ? a : b));
+      res[AB[k]] = Math.round((res[AB[k]] - 0.1) * 10) / 10;
+    }
+  }
+  return res;
 }
 
 export function makeJapanWcCards(wc, tournamentMinutes, sources, rows) {

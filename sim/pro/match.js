@@ -14,6 +14,8 @@ import { successWeather } from '../success/weather.js';
 import { proKit } from '../../data/proClubs.js';
 import { schoolKit } from '../../data/kits.js';
 import { applyLineupEvent } from '../lineup.js';
+import { slotPositions } from '../friendly.js';
+import { boostAb } from '../national/captain.js';
 import { randomInt } from '../rng.js';
 import { PP } from './consts.js';
 import { nextFixture, setupProblem } from './state.js';
@@ -47,6 +49,9 @@ export function prepareMatch(state, { cup = false } = {}) {
 }
 export function createRunner(prepared) {
   let session = new MatchSession(prepared.input, { day: prepared.day }), shift = null, next = 0, queue = [];
+  let manual = false; // 自校（team 0）の交代を手で操作したら、以後の自校の CPU 交代はしない（SHO 2026-12-13）
+  // 途中交代で入る自校の能力。prepared.boost = 代表の主将の下駄（無ければそのまま）
+  const ownAb = (player, pos) => boostAb(matchAbilities(player, pos), prepared.boost);
   const cues = [], PROBE = 55 * MIN; // 55分の tick は必ず後半。前半の追加時間のずれをここで読む
   function schedule() {
     for (let k = 0; k < 2; k++) SUB_WINDOWS.forEach(([from, span], window) =>
@@ -54,13 +59,14 @@ export function createRunner(prepared) {
     queue.sort((a, b) => a.minute - b.minute || a.k - b.k);
   }
   function substitute({ k, window }) {
+    if (k === 0 && manual) return;
     const view = session.view();
     cues.push(...view.cues);
     const subs = planSubs({ input: session.input, events: view.events, frame: view.frame, k, roster: prepared.rosters[k], window });
     if (!subs.length) return;
     const old = session.match, saved = snapshot(old), input = structuredClone(session.input);
     for (const s of subs) {
-      input.teams[k].bench[s.bench].ab = matchAbilities(s.player, s.pos);
+      input.teams[k].bench[s.bench].ab = k === 0 ? ownAb(s.player, s.pos) : matchAbilities(s.player, s.pos);
       input.changes.push({ t: saved.t + 1, k, type: 'sub', slot: s.slot, bench: s.bench });
     }
     const stats = snapshotStats(old), extreme = snapshotExtreme(old);
@@ -84,8 +90,27 @@ export function createRunner(prepared) {
       return { ...view, cues: cues.slice(fresh), ...(trail > 0 ? { trail: frames } : {}) };
     }
   }
+  // 交代・入れ替えの前に、枠ごとの能力（bySlot）が無い選手に作る（戦術設定の無い入力。高校と同じく、入る位置の能力になる）
+  function ensureBySlot() {
+    const team = session.input.teams[0], positions = slotPositions(team.formation, team.shape);
+    const byId = new Map(prepared.rosters[0].map((p) => [p.id, p]));
+    for (const p of [...team.players, ...team.bench]) p.bySlot ??= positions.map((pos) => ownAb(byId.get(p.id), pos));
+  }
+  // 観戦中の自校の操作（高校モードの MatchSession と同じ操作）。呼ばなければ結果は変わらない
+  function intervene(type, data) {
+    let view;
+    if (type === 'tactics') view = session.tactics(data.tactics);
+    else if (type === 'zones') view = session.zones(data.zones, data.gone, data.roles);
+    else if (type === 'sub') { ensureBySlot(); view = session.substitute(data.slot, data.bench); }
+    else if (type === 'swap') { ensureBySlot(); view = session.swap(data.a, data.b); }
+    else if (type === 'cancel') view = session.cancel(data.ref);
+    else throw new Error('不明な試合操作です');
+    if (type === 'sub' || type === 'cancel' && data.ref.type === 'sub') manual = true;
+    cues.push(...view.cues);
+    return { ...view, trail: [] };
+  }
   const result = () => summarize(prepared, session.view());
-  return { advance, result, get session() { return session; } };
+  return { advance, result, intervene, get session() { return session; } };
 }
 // 記録: スコア・得点者・出場と得点とアシスト（自クラブ）
 export function summarize(prepared, view) {

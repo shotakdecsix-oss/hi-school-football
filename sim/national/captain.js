@@ -8,10 +8,14 @@ export const boostOf = (player) => (player ? captainBoost({ ...player, status: '
 // その試合の主将（名簿にいる指名の選手）。いなければ null
 export const activeCaptain = (captain, players) => players.find((p) => p.id === captain) ?? null;
 // エンジンの入力の自チームに下駄を足す。下駄 0 なら同じものをそのまま返す（主将なしの入力は今までと同じ）
+export function boostAb(ab, boost) {
+  if (!boost) return ab;
+  const factor = moodMatchFactor({ play: { cond: { morale: 50 } } }, boost);
+  return ab.map((v, i) => (moodAffectsAbility(i % NAB) ? Math.min(20, Math.round(v * factor * 1000) / 1000) : v));
+}
 export function withCaptain(team, boost) {
   if (!boost) return team;
-  const factor = moodMatchFactor({ play: { cond: { morale: 50 } } }, boost);
-  const up = (ab) => ab.map((v, i) => (moodAffectsAbility(i % NAB) ? Math.min(20, Math.round(v * factor * 1000) / 1000) : v));
+  const up = (ab) => boostAb(ab, boost);
   const one = (p) => ({ ...p, ab: up(p.ab), ...(p.bySlot ? { bySlot: p.bySlot.map(up) } : {}) });
   return { ...team, players: team.players.map(one), bench: team.bench.map(one) };
 }

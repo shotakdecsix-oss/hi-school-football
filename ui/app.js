@@ -81,6 +81,7 @@ function App() {
   const [busy, setBusy] = useState(false), lock = useRef(false);
   const [slots, setSlots] = useState(null), [saveMs, setSaveMs] = useState(null);
   const [saveMode,setSaveMode]=useState('load'),[saveDialogVersion,setSaveDialogVersion]=useState(0);
+  const [rawFile, setRawFile] = useState(null);
   const importedFile=useRef(null);
   const fileInput = useRef(), dialog = useRef(), worldPicker = useRef();
   const confirmDialog = useRef(), [question, setQuestion] = useState(null);
@@ -315,6 +316,41 @@ function App() {
       setMessage(`${slots.length}件のスロットを書き出しました`);
     });
   }
+  async function downloadRaw() {
+    await perform(async () => {
+      setMessage('診断ファイルを準備中…');
+      const file = rawFile || new File([await store.exportRaw()], 'hsf-game-raw.json', { type: 'application/json' });
+      if (!dialog.current.open) return;
+      const shareData = { files: [file] };
+      if (navigator.share && navigator.canShare?.(shareData)) {
+        if (navigator.userActivation?.isActive !== false) {
+          try {
+            await navigator.share(shareData);
+            setRawFile(null);
+            setMessage('診断ファイルを共有しました');
+            return;
+          } catch (e) {
+            if (e.name === 'AbortError') {
+              setRawFile(file);
+              setMessage('共有をキャンセルしました');
+              return;
+            }
+            if (e.name !== 'NotAllowedError') throw new Error('診断ファイルを共有できませんでした');
+          }
+        }
+        if (!rawFile) {
+          setRawFile(file);
+          setMessage('準備完了。「診断ファイルを共有」を押してください');
+          return;
+        }
+      }
+      const url = URL.createObjectURL(file), link = document.createElement('a');
+      link.href = url; link.download = file.name; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setRawFile(null);
+      setMessage('診断ファイルのダウンロードを開始しました');
+    });
+  }
   async function title() {  await perform(async()=>{await save(current.current);display(null);flow.clearActive();settings.current?.close();setMessage('');setError('');}); }
   function saves(mode='load') {
     setSaveMode(mode);setSaveDialogVersion(n=>n+1);setError('');setMessage('');setSlots(null);
@@ -503,10 +539,11 @@ function App() {
       <small class="muted">配信版の更新：${DEPLOY_TIME}</small>
       ${DEBUG&&game?html`<section class="debug"><h3>開発用</h3><p>保存：${saveMs?.toFixed(1)||'未計測'} ms</p><button disabled=${busy} onClick=${()=>setMessage(checkState(game).join('、')||'整合性チェック：問題なし')}>整合性チェック</button><button disabled=${busy} onClick=${()=>advance(true)}>強制進行</button><p>${message}</p></section>`:null}
     </dialog>
-    <dialog ref=${dialog} class="coach-saves soft-ui" aria-label="セーブスロット">
+    <dialog ref=${dialog} class="coach-saves soft-ui" aria-label="セーブスロット" onClose=${()=>setRawFile(null)}>
       <div class="dialog-heading"><h2><${LineIcon} name="report"/> ${{new:'新しく始める',load:'セーブスロット',import:'セーブファイルを取り込む'}[saveMode]}</h2><button onClick=${()=>dialog.current.close()}>閉じる</button></div>
       ${slots?html`<${GameSlots} key=${saveDialogVersion} entries=${slots} mode=${saveMode} active=${flow.active?.id} busy=${busy} trial=${TRIAL} onChoose=${selectSlot} onRemove=${removeSlot}/>`:null}
       ${saveMode==='load'?html`<div class="actions"><button disabled=${busy||!game} onClick=${download}>ファイルへ書き出す</button><button disabled=${busy} onClick=${downloadAll}>全スロットを書き出す</button><button disabled=${busy} onClick=${()=>fileInput.current.click()}>ファイルを読み込む</button></div>`:null}
+      ${saveMode==='load'?html`<button class="raw-save-export" disabled=${busy} onClick=${downloadRaw}>${rawFile?'診断ファイルを共有':'緊急：検査せずに書き出す'}</button>`:null}
       <p role="status" class=${error?'error':'notice'}>${error||message||(!slots?'保存データを確認中…':saveMode==='load'&&!slots.length?'保存データがありません。':'')}</p>
     </dialog>
     <dialog ref=${confirmDialog} class=${question?.graduation?'graduation-ceremony':undefined} aria-label=${question?.graduation?'卒業式':'操作の確認'} onCancel=${e => { e.preventDefault(); answer(false); }}>

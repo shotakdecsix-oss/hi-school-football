@@ -876,6 +876,7 @@ button,select {font-size:var(--font-caption);}
 .coach-title-mode.soft-ui { border-color: var(--soft-line); border-radius: var(--soft-radius); }
 .coach-title-mode .eyebrow,
 :is(.coach-settings,.coach-saves) .dialog-heading h2 .line-icon { color: var(--soft-mint); }
+.coach-saves .raw-save-export { margin-top: 6px; padding: 5px 9px; font-size: 12px; }
 
 /* 卒業生の報告とお知らせの「サクセス対象」の目印（B69 段階4） */
 .success-mark{display:inline-block;margin-left:6px;padding:0 7px;border:1px solid var(--accent);border-radius:999px;color:var(--accent);font-size:var(--font-caption);white-space:nowrap;}

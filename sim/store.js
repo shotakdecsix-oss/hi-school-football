@@ -3,6 +3,7 @@ import { assertState } from './check.js';
 import { SCHEMA_VERSION } from './state.js';
 import { splitState, joinState } from './cold.js';
 import { readableSchema, migrateState } from './migrate.js';
+import { encodeRaw } from './rawSave.js';
 
 export const GAME_SLOTS = ['manual1', 'manual2', 'manual3', 'manual4', 'manual5'];
 export const slotLabel = id => GAME_SLOTS.includes(id) ? `スロット ${GAME_SLOTS.indexOf(id) + 1}` : '旧セーブ';
@@ -217,8 +218,33 @@ export function createStore(factory = globalThis.indexedDB) {
   }
 
   function check(id) { if (!GAME_SLOTS.includes(id)) throw new Error('保存枠が不正です'); }
+  async function exportRaw() {
+    if (!factory) throw new Error('このブラウザでは端末への保存が使えません');
+    const db = await new Promise((resolve, reject) => {
+      const req = factory.open('hsf-game');
+      // 空の端末で呼んだ場合も、新しい保存領域は作らない。
+      req.onupgradeneeded = () => req.transaction.abort();
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => resolve(req.result);
+      req.onblocked = () => reject(new Error('別の画面を閉じてからもう一度お試しください'));
+    });
+    let data;
+    try {
+      data = await new Promise((resolve, reject) => {
+        const tx = db.transaction(['slots', 'chunks'], 'readonly');
+        const slots = tx.objectStore('slots').getAll();
+        const chunks = tx.objectStore('chunks').getAll();
+        tx.oncomplete = () => resolve({ slots: slots.result, chunks: chunks.result });
+        tx.onabort = () => reject(tx.error || new Error('保存データを読めません'));
+      });
+    } finally {
+      db.close();
+    }
+    return encodeRaw(data);
+  }
+
   return {
-    list, load, peek, remove, loadLive,
+    list, load, peek, remove, loadLive, exportRaw,
     save(state, id, expectedRevision) { check(id); return write(state, id, expectedRevision); },
     saveLive(id, value) { check(id); return putLive(id, value); },
     clearLive(id) { check(id); return putLive(id, null); },

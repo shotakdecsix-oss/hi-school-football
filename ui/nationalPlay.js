@@ -21,8 +21,8 @@ export function prepareCycleMatch(state, game = nextGame(state)) {
   if (!info || !game) throw new Error('いま戦える試合がありません');
   const byId = new Map(squadPool(state).map((p) => [p.id, p])), own = rosterIds(state).map((id) => byId.get(id));
   const day = info.i * 2 + game.k, nameKo = game.ko ? KO_RULES : RULES.league;
-  const generated = createTeammates(state.seed, `${game.name}代表`, ntStrength('a') + game.gap, null, { season: info.season, day: 0 });
-  const opponent = renameForeign(state.seed, info.season, game.opp, generated);
+  const generated = createTeammates(state.seed, `${game.name}代表`, ntStrength('a') + game.gap, null, { season: game.season, day: 0 });
+  const opponent = renameForeign(state.seed, game.season, game.opp, generated);
   const matchSeed = rand(state.seed, NP.ntGame, `cyc:${info.season}:${info.i}`, 100 + game.k + runOf(state).qual.length * 7, 0, 999999999);
   const base = prepareNationalMatch({ seed: state.seed, matchSeed, day, own, opponent, opponentId: game.opp, ownStyle: NT_STYLE, rules: nameKo },
     { selectLineup, inputTeam, matchInput, resolveInstructions: undefined });

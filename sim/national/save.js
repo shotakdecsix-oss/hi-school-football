@@ -43,9 +43,10 @@ export function assertNational(s) {
   const game = (g) => g && Array.isArray(g.score) && g.score.length === 2 && g.score.every((v) => int(v, 0, 99)) && (g.pk == null || (Array.isArray(g.pk) && g.pk.length === 2 && g.pk.every((v) => int(v, 0, 99))));
   const games = (a, max) => Array.isArray(a) && a.length <= max && a.every(game);
   const r = s.run;
-  if (r !== undefined && !(games(r.cur, 2) && games(r.qual, 6) && games(r.cup, 8) && Array.isArray(r.fr) && r.fr.length === 3 && r.fr.every((v) => int(v, 0, 999)) &&
+  if (r !== undefined && !(games(r.cur, 2) && (r.fmt === undefined || r.fmt === 2) && games(r.qual, r.fmt === 2 ? 16 : 6) && games(r.cup, 8) && Array.isArray(r.fr) && r.fr.length === 3 && r.fr.every((v) => int(v, 0, 999)) &&
     [r.ac, r.wc].every((v) => v === null || int(v, -1, 6)))) bad('進行');
-  if (s.history.some((h) => !(int(h?.cycle, 1, 99) && Array.isArray(h.fr) && h.fr.length === 3 && h.fr.every((v) => int(v, 0, 999)) && h.qual && typeof h.qual.ok === 'boolean' && int(h.qual.rank, 1, 4) && int(h.qual.pts, 0, 99) &&
+  if (s.history.some((h) => !(int(h?.cycle, 1, 99) && Array.isArray(h.fr) && h.fr.length === 3 && h.fr.every((v) => int(v, 0, 999)) && h.qual && typeof h.qual.ok === 'boolean' && int(h.qual.rank, 1, 6) && int(h.qual.pts, 0, 99) &&
+    (h.q2 === undefined || (h.q2 && typeof h.q2.ok === 'boolean' && int(h.q2.rank, 1, 4) && int(h.q2.pts, 0, 99))) &&
     [h.ac, h.wc].every((v) => v === null || int(v, -1, 6))))) bad('記録');
   // 招集の都度化: 窓・大会ごとの招集の記録 calls（版1の任意項目。キー「周期:段」→選手IDの並び）。squad は直近に使った名簿
   if (s.calls !== undefined) {

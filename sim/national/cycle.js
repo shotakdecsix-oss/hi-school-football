@@ -86,10 +86,21 @@ const POTS = {
   2: [[8, 14], [14, 20], [20]], // 上位8は日本の組に入らない
   3: [[0, 3], [3, 6], [6, 9], [9, 13], [13, 17]],
 };
-export function qualGroup(seed, cycleNo, stage = 2) {
+// out = 組に入れない国のID（3次: 2次で敗退した国）。引いた国が out なら、同じ帯の残りから引き直す（ほかの枠は変わらない）
+export function qualGroup(seed, cycleNo, stage = 2, out = []) {
   const afc = NT_NATIONS.filter((n) => n.conf === 'AFC').sort((a, b) => b.a - a.a || (a.id < b.id ? -1 : 1));
   const key = stage === 0 ? `q:${cycleNo}` : `q${stage}:${cycleNo}`;
-  return POTS[stage].map(([from, to], i) => { const band = afc.slice(from, to); return band[rand(seed, NP.ntCup, key, 900 + i, 0, band.length - 1)]; });
+  return POTS[stage].map(([from, to], i) => {
+    const band = afc.slice(from, to), pick = band[rand(seed, NP.ntCup, key, 900 + i, 0, band.length - 1)];
+    if (!out.includes(pick.id)) return pick;
+    const rest = band.filter((n) => !out.includes(n.id));
+    return rest[rand(seed, NP.ntCup, `q${stage}r:${cycleNo}`, 900 + i, 0, rest.length - 1)];
+  });
+}
+// この状態の組。3次は、2次の日本の組で敗退した国（3・4位）を除く（SHO 2026-12-12）
+export function groupOf(state, stage) {
+  const out = stage === 3 && runOf(state).qual.length >= QUAL2_GAMES ? qualTable(state, 2).table.filter((t) => t.id !== 'jpn' && t.rank > QUAL_PLACES).map((t) => t.id) : [];
+  return qualGroup(state.seed, state.cycle.no, stage, out);
 }
 export const qualGap = (nation, stage) => (stage === 0 ? nationGap(nation, 'a') : Math.round(nationGap(nation, 'a') * QUAL_GAP_K * 10) / 10);
 // 段ごとの日本の試合の記録（run.qual は 2次 → 3次の順）
@@ -100,7 +111,7 @@ const q2Failed = (state) => runOf(state).qual.length >= QUAL2_GAMES && qualTable
 export const qualStage = (state) => (isLegacy(state) ? 0 : runOf(state).qual.length >= QUAL2_GAMES && !q2Failed(state) ? 3 : 2);
 // 順位表（日本の r 試合目までの結果）。日本の r 試合目の裏で、残りの国どうしが戦う（結果は種・周期・段・節だけで決まる）
 export function qualTable(state, stage = qualStage(state)) {
-  const run = runOf(state), no = state.cycle.no, group = qualGroup(state.seed, no, stage), m = group.length;
+  const run = runOf(state), no = state.cycle.no, group = groupOf(state, stage), m = group.length;
   const ids = ['jpn', ...group.map((g) => g.id)], rows = new Map(ids.map((id) => [id, { id, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }]));
   const add = (a, b, x, y) => { for (const [id, f, g] of [[a, x, y], [b, y, x]]) { const t = rows.get(id); t.p++; t.gf += f; t.ga += g; if (f > g) { t.w++; t.pts += 3; } else if (f === g) { t.d++; t.pts++; } else t.l++; } };
   const strength = (n) => ntStrength('a') + qualGap(n, stage), played = stageGames(run, stage);
@@ -146,7 +157,7 @@ export function nextGame(state) {
   if (info.kind === 'qual') {
     const k = run.cur.length, stage = isLegacy(state) ? 0 : info.stage, played = stageGames(run, stage).length;
     if (k >= NT.games || played >= stageTotal(stage)) return null;
-    const group = qualGroup(state.seed, state.cycle.no, stage), nation = group[played % group.length];
+    const group = groupOf(state, stage), nation = group[played % group.length];
     // 予選の相手は周期の中で同じ顔ぶれ（季は周期の1年目に固定。名簿と名前の両方に使う）
     return view(nation, { k, label: 'qual', gap: qualGap(nation, stage), season: stage === 0 ? info.season : seasonOf(state, 1) });
   }

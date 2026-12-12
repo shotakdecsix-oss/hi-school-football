@@ -71,6 +71,25 @@ await test('組分け: 同じ種・周期なら同じ。2次は上位8を避け�
   const kor = NATIONS.find((n) => n.id === 'kor');
   assert.equal(C.qualGap(kor, 2), Math.round(nationGap(kor, 'a') * 30) / 10); assert.equal(C.QUAL_GAP_K, 3);
 });
+await test('3次の組: 2次で敗退した国（3・4位）は入らない。敗退国を引かない組は抽選のまま。帯は同じ', () => {
+  const rank = NATIONS.filter((n) => n.conf === 'AFC' && n.id !== 'jpn').sort((a, b) => b.a - a.a || (a.id < b.id ? -1 : 1)).map((n) => n.id);
+  const bands = [[0, 3], [3, 6], [6, 9], [9, 13], [13, 17]];
+  let passed2 = 0, replaced = 0;
+  for (let seed = 0; seed < 300; seed++) {
+    let s = start(seed);
+    while (s.run.qual.length < 6) s = C.simStep(s, 138);
+    const t2 = C.qualTable(s, 2);
+    if (!t2.ok) continue;
+    passed2++;
+    const out = t2.table.filter((r) => r.id !== 'jpn' && r.rank > 2).map((r) => r.id);
+    const raw = C.qualGroup(seed, 1, 3).map((n) => n.id), got = C.groupOf(s, 3).map((n) => n.id);
+    assert.ok(got.every((id) => !out.includes(id)), `種${seed}: 敗退国が入った`);
+    assert.equal(new Set(got).size, 5);
+    got.forEach((id, i) => { const k = rank.indexOf(id); assert.ok(k >= bands[i][0] && k < bands[i][1]); if (!out.includes(raw[i])) assert.equal(id, raw[i]); else replaced++; });
+    assert.deepEqual(C.qualTable(s, 3).table.map((r) => r.id).sort(), ['jpn', ...got].sort());
+  }
+  assert.ok(passed2 > 200 && replaced > 0, `${passed2} / ${replaced}`);
+});
 await test('他国の結果は日本の遊び方で変わらない（種・周期・段・節だけで決まる）', () => {
   const others = (s, stage) => C.qualTable(s, stage).round.slice(1);
   const a = C.simCycle(start(), 150), b = C.simCycle(start(), 140);

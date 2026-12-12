@@ -9,7 +9,9 @@ import { ntOpponents, nationGap } from '../national/call.js';
 import { NATIONS } from '../../data/nations.js';
 import { ntCupBracket, ntCupResult } from '../national/cup.js';
 import { simpleScore } from '../national/score.js';
+import { overall } from '../success/player.js';
 import { fakeIdb } from './fakeIdb.js';
+import { shirtNumbers } from '../national/shirt.js';
 import { baseTactics, saveTactics, teamInput } from '../national/tactics.js';
 import { prepareCycleMatch, ntView } from '../../ui/nationalPlay.js';
 import { createMatch, run } from '../../engine/match.js';
@@ -244,6 +246,26 @@ await test('戦術: 保存→読込で残り、試合の入力に反映され、
   assert.ok(!setup2.selection.includes(star) && setup2.selection.length === 18 && setup2.selection.every(Boolean));
   assert.equal(saveTactics(view2, setup2).presets[0].instr[star].shoot, 1);
   assert.throws(() => assertNational({ ...s, tactics: { presets: [], lineup: {} } }), /戦術/);
+});
+
+await test('背番号: 招集した中で重ならず、重ならない人は元のまま。能力の高い方が残り、試合の入力も同じ番号', () => {
+  const s = start(33), ids = autoCall(s.pool, 'wc'), by = new Map(squadPool(s).map((p) => [p.id, p])), squad = ids.map((id) => by.get(id));
+  const no = shirtNumbers(squad), count = (n) => squad.filter((p) => p.play.no === n).length;
+  assert.equal(new Set(no.values()).size, squad.length);
+  assert.ok(squad.some((p) => count(p.play.no) > 1), '重複の無い名簿では確かめられない');
+  for (const p of squad) {
+    if (count(p.play.no) === 1) assert.equal(no.get(p.id), p.play.no);
+    if (no.get(p.id) !== p.play.no) {
+      assert.ok(overall(squad.find((q) => no.get(q.id) === p.play.no)) >= overall(p));
+      if (p.play.mainPosition !== 'GK') assert.notEqual(no.get(p.id), 1);
+    }
+    assert.ok(no.get(p.id) >= 1 && no.get(p.id) <= 26);
+  }
+  same([...shirtNumbers([...squad].reverse())].sort(), [...no].sort());
+  const t = start(34), m = prepareCycleMatch(t), team = m.input.teams[0], all = [...team.players, ...team.bench];
+  assert.equal(new Set(all.map((p) => p.no)).size, all.length);
+  const view = viewOf(t);
+  for (const p of all) assert.equal(view.persons[p.id].play.no, p.no);
 });
 
 console.log(`日本代表周期: ${passed}件 OK`);

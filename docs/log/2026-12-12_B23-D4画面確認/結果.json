@@ -1,0 +1,250 @@
+[
+ [
+  "01_開始 844x390",
+  {
+   "chars": 21,
+   "hscroll": false,
+   "bad": [],
+   "small": [],
+   "over": []
+  }
+ ],
+ [
+  "02_開始_サクセス不可 844x390",
+  {
+   "chars": 46,
+   "hscroll": false,
+   "bad": [],
+   "small": [],
+   "over": []
+  }
+ ],
+ [
+  "03_招集_選択前 844x390",
+  {
+   "chars": 162,
+   "hscroll": false,
+   "bad": [],
+   "small": [],
+   "over": []
+  }
+ ],
+ [
+  "04_招集_選択後 844x390",
+  {
+   "chars": 162,
+   "hscroll": false,
+   "bad": [],
+   "small": [],
+   "over": []
+  }
+ ],
+ [
+  "同じ人 844x390",
+  [
+   "true",
+   "true"
+  ]
+ ],
+ [
+  "05_招集_同じ人 844x390",
+  {
+   "chars": 162,
+   "hscroll": false,
+   "bad": [],
+   "small": [],
+   "over": []
+  }
+ ],
+ [
+  "27人目 844x390",
+  [
+   "true",
+   26
+  ]
+ ],
+ [
+  "06_招集_27人目 844x390",
+  {
+   "chars": 150,
+   "hscroll": false,
+   "bad": [],
+   "small": [],
+   "over": []
+  }
+ ],
+ [
+  "07_招集_確定後 844x390",
+  {
+   "chars": 152,
+   "hscroll": false,
+   "bad": [],
+   "small": [],
+   "over": []
+  }
+ ],
+ [
+  "08_続きから 844x390",
+  {
+   "chars": 150,
+   "hscroll": false,
+   "bad": [],
+   "small": [],
+   "over": []
+  }
+ ],
+ [
+  "続きから人数 844x390",
+  26
+ ],
+ [
+  "09_読み込み 844x390",
+  {
+   "chars": 51,
+   "hscroll": false,
+   "bad": [],
+   "small": [],
+   "over": []
+  }
+ ],
+ [
+  "10_開始_続きから有効 844x390",
+  {
+   "chars": 21,
+   "hscroll": false,
+   "bad": [],
+   "small": [],
+   "over": []
+  }
+ ],
+ [
+  "JSエラー 844x390",
+  []
+ ],
+ [
+  "01_開始 667x375",
+  {
+   "chars": 21,
+   "hscroll": false,
+   "bad": [],
+   "small": [],
+   "over": []
+  }
+ ],
+ [
+  "02_開始_サクセス不可 667x375",
+  {
+   "chars": 46,
+   "hscroll": false,
+   "bad": [],
+   "small": [],
+   "over": []
+  }
+ ],
+ [
+  "03_招集_選択前 667x375",
+  {
+   "chars": 162,
+   "hscroll": false,
+   "bad": [],
+   "small": [],
+   "over": []
+  }
+ ],
+ [
+  "04_招集_選択後 667x375",
+  {
+   "chars": 162,
+   "hscroll": false,
+   "bad": [],
+   "small": [],
+   "over": []
+  }
+ ],
+ [
+  "同じ人 667x375",
+  [
+   "true",
+   "true"
+  ]
+ ],
+ [
+  "05_招集_同じ人 667x375",
+  {
+   "chars": 162,
+   "hscroll": false,
+   "bad": [],
+   "small": [],
+   "over": []
+  }
+ ],
+ [
+  "27人目 667x375",
+  [
+   "true",
+   26
+  ]
+ ],
+ [
+  "06_招集_27人目 667x375",
+  {
+   "chars": 150,
+   "hscroll": false,
+   "bad": [],
+   "small": [],
+   "over": []
+  }
+ ],
+ [
+  "07_招集_確定後 667x375",
+  {
+   "chars": 152,
+   "hscroll": false,
+   "bad": [],
+   "small": [],
+   "over": []
+  }
+ ],
+ [
+  "08_続きから 667x375",
+  {
+   "chars": 150,
+   "hscroll": false,
+   "bad": [],
+   "small": [],
+   "over": []
+  }
+ ],
+ [
+  "続きから人数 667x375",
+  26
+ ],
+ [
+  "09_読み込み 667x375",
+  {
+   "chars": 51,
+   "hscroll": false,
+   "bad": [],
+   "small": [],
+   "over": []
+  }
+ ],
+ [
+  "10_開始_続きから有効 667x375",
+  {
+   "chars": 21,
+   "hscroll": false,
+   "bad": [],
+   "small": [],
+   "over": []
+  }
+ ],
+ [
+  "JSエラー 667x375",
+  []
+ ],
+ [
+  "縦向き案内 390x844",
+  true
+ ]
+]

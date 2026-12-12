@@ -1,4 +1,5 @@
 import { AB } from '../engine/abil.js';
+import { WC_TRAITS, WC_STANDOUT } from './japanWcTraits.js';
 
 // 2010年版と同じ主要能力・配分。既存の試作は比較対象として独立して残す。
 const core = {
@@ -43,17 +44,74 @@ function makeAbilities(role, records, features, tournamentMinutes) {
   return ab;
 }
 
+// B23 段2: 得意・苦手・突出（SHO 2026-12-13 決定）。能力の単位は 0〜20（makeAbilities の結果）。
+// 得意 +1.0・苦手 -0.8。総合（主要項目の平均）と外野27平均が変わらないよう、主要項目の中・外それぞれで
+// 「触っていない項目」で釣り合わせる（1項目の下げ幅は最大 1.0）。突出は釣り合わせず、上限 17.0。
+export const TRAIT_GOOD = 1.0, TRAIT_BAD = 0.8, TRAIT_CAP = 1.0, AB_MAX = 17.0;
+export const STANDOUT_AMOUNT = { A: 3.4, S: 1.4, B: 1.8 };
+export const STANDOUT_TWO = 0.75; // 突出の能力が2つのときは各75%
+const keysOf = (s) => (s ? s.split(' ') : []);
+
+// 既存の features と新しい指定が同じ項目にかかるときの整理。戻り値: { features, good, bad, standout }
+export function planTraits(id, features) {
+  const [goodStr = '', badStr = ''] = WC_TRAITS[id] ?? [];
+  const so = WC_STANDOUT[id];
+  const soKeys = so ? keysOf(so[1]) : [];
+  const f = { ...features };
+  const good = [];
+  for (const k of keysOf(goodStr)) {
+    if (soKeys.includes(k)) continue; // 突出が置き換える
+    if ((f[k] ?? 0) >= TRAIT_GOOD * 10) continue; // 既存の features が同じ以上ならそのまま
+    delete f[k]; good.push(k);
+  }
+  for (const k of soKeys) delete f[k];
+  return { features: f, good, bad: keysOf(badStr), standoutTier: so?.[0], standout: soKeys };
+}
+
+export function applyTraits(role, ab, plan) {
+  const { good, bad, standoutTier, standout } = plan;
+  if (!good.length && !bad.length && !standout.length) return ab;
+  const out = ab.slice();
+  const gk5 = Object.keys(AB).filter((k) => k.startsWith('GK'));
+  const field = Object.keys(AB).filter((k) => !k.startsWith('GK'));
+  const coreKeys = core[role].split(' ');
+  const pools = role === 'GK' ? [gk5, field] : [coreKeys, field.filter((k) => !coreKeys.includes(k))];
+  const delta = {};
+  for (const k of good) delta[k] = TRAIT_GOOD;
+  for (const k of bad) delta[k] = -TRAIT_BAD;
+  for (const pool of pools) {
+    const touched = pool.filter((k) => k in delta);
+    const free = pool.filter((k) => !(k in delta) && !standout.includes(k));
+    if (!touched.length || !free.length) continue;
+    const pos = touched.reduce((s, k) => s + Math.max(0, delta[k]), 0), neg = touched.reduce((s, k) => s + Math.min(0, delta[k]), 0);
+    const room = TRAIT_CAP * free.length;
+    if (pos + neg > room && pos > 0) { const r = Math.max(0, room - neg) / pos; for (const k of touched) if (delta[k] > 0) delta[k] *= r; }
+    else if (pos + neg < -room && neg < 0) { const r = Math.max(0, room - pos) / -neg; for (const k of touched) if (delta[k] < 0) delta[k] *= r; }
+    const net = touched.reduce((s, k) => s + delta[k], 0);
+    for (const k of free) delta[k] = -net / free.length;
+  }
+  for (const [k, d] of Object.entries(delta)) out[AB[k]] = Math.max(1, Math.min(AB_MAX, out[AB[k]] + d));
+  if (standout.length) {
+    const w = standout.length > 1 ? STANDOUT_TWO : 1;
+    for (const k of standout) out[AB[k]] = Math.min(AB_MAX, out[AB[k]] + STANDOUT_AMOUNT[standoutTier] * w);
+  }
+  return out.map((v) => Math.round(v * 10) / 10);
+}
+
 export function makeJapanWcCards(wc, tournamentMinutes, sources, rows) {
   return rows.map((row) => {
     const [no, name, displayName, age, h, positions, club, league, totals, foot, options = {}] = row;
     const [apps, starts, min, g, caps, nationalGoals] = totals;
-    const { awards = [], outstanding = false, traits = [], features = {}, src = [] } = options;
+    const { awards = [], outstanding = false, traits = [], features: baseFeatures = {}, src = [] } = options;
+    const id = `wc${wc}-${String(no).padStart(2, '0')}`;
+    const plan = planTraits(id, baseFeatures);
+    const features = plan.features;
     const pos = positions.split(' ');
     const records = { club, league, apps, starts, min, g, caps, nationalGoals, awards, outstanding };
     return {
-      id: `wc${wc}-${String(no).padStart(2, '0')}`,
+      id,
       name, displayName, wc, no, pos, age, foot, h, traits, records,
-      ab: makeAbilities(pos[0], records, features, tournamentMinutes),
+      ab: applyTraits(pos[0], makeAbilities(pos[0], records, features, tournamentMinutes), plan),
       src: [...sources, ...src].map((source) => source + '（2026-12-11確認）'),
     };
   });

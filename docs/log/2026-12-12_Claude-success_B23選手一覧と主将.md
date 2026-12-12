@@ -29,3 +29,8 @@
 - 高校の部品を使い回し（顔・レーダー・能力の棒・特性）。`ui/players.js` は `Bar` を公開しただけ。保存は変えない。
 - 確認: `tools/natPlayersShots.py`（844×390・667×375、エラーなし、最初に見える文字 250字以内）。
 - 主将は SHO の承認待ちで未実装。
+
+## 状況（マージ待ち）
+- 手元の test:quick・sim/test/run.js・nationalCycle・refreshPwa --check は通過。
+- GitHub Actions は支払い・利用上限の理由で起動せず（コードの失敗ではない）。
+- PR #567 のマージは自動モードで止められた。SHO の許可待ち。

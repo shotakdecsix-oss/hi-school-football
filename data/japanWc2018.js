@@ -51,7 +51,7 @@ export const JAPAN_WC2018 = makeJapanWcCards(2018, 360, sources, [
     {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/酒井宏樹"]}],
   [20, "槙野智章", "槙野智章", 31, 182, "CB", "浦和レッズ", "J1", [1, 1, 90, 0, 32, 4], "right",
     {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/槙野智章"]}],
-  [21, "酒井高徳", "酒井高徳", 27, 176, "RW RB LB", "ハンブルガーSV", "欧州主要1部", [1, 1, 90, 0, 41, 0], "right",
+  [21, "酒井高徳", "酒井高徳", 27, 176, "RB LB", "ハンブルガーSV", "欧州主要1部", [1, 1, 90, 0, 41, 0], "right",
     {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/酒井高徳"]}],
   [22, "吉田麻也", "吉田麻也", 29, 189, "CB", "サウサンプトン", "欧州主要1部", [4, 4, 360, 0, 82, 10], "right",
     {"src": ["調査CSVの利き足 https://ja.wikipedia.org/wiki/吉田麻也"]}],

@@ -11,6 +11,7 @@ import { ntStrength } from '../sim/national/call.js';
 import { NT_KO_NAMES } from '../sim/national/consts.js';
 import { NP, rand } from '../sim/national/rng.js';
 import { schoolView, baseTactics, teamInput } from '../sim/national/tactics.js';
+import { withShirtNumbers } from '../sim/national/shirt.js';
 import { squadPool } from '../sim/national/save.js';
 import { currentStep, nextGame, runOf, ownStrength, rosterIds } from '../sim/national/cycle.js';
 
@@ -18,12 +19,15 @@ const KO_RULES = { ...RULES.league, ...CUPS.emperor.rules }; // 同点は延長�
 export const KIND_NAME = { friendly: '親善試合', qual: 'W杯予選', ac: 'アジアカップ', wc: 'ワールドカップ' };
 // 今の試合（nextGame）の準備。名簿は招集した選手。結果は同じ入力から毎回同じ（簡易の結果とは別物）
 // 名簿を高校の state の形に写す。設定が無いときの先発は代表戦と同じ自動の先発
-export const ntView = (state, own) => schoolView(state.seed, own, state.tactics, selectLineup(own, NT_STYLE));
+export const ntView = (state, players) => {
+  const own = withShirtNumbers(players);
+  return schoolView(state.seed, own, state.tactics, selectLineup(own, NT_STYLE));
+};
 // setup = 試合戦術（省略・null は、ベース戦術があればそれ、無ければ自動の先発）
 export function prepareCycleMatch(state, game = nextGame(state), setup = null) {
   const info = currentStep(state);
   if (!info || !game) throw new Error('いま戦える試合がありません');
-  const byId = new Map(squadPool(state).map((p) => [p.id, p])), own = rosterIds(state).map((id) => byId.get(id));
+  const byId = new Map(squadPool(state).map((p) => [p.id, p])), own = withShirtNumbers(rosterIds(state).map((id) => byId.get(id)));
   const day = info.i * 2 + game.k, nameKo = game.ko ? KO_RULES : RULES.league;
   const generated = createTeammates(state.seed, `${game.name}代表`, ntStrength('a') + game.gap, null, { season: game.season, day: 0 });
   const opponent = renameForeign(state.seed, game.season, game.opp, generated);

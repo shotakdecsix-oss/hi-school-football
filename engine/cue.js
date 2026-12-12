@@ -4,7 +4,7 @@
 import { NP, SP, HL } from './consts.js';
 import { TRAITS, TRAIT_BIT } from '../data/traits.js';
 
-export const CUE = { PLAY: 1, TRAIT: 2, MIND: 3, RESULT: 4, INSTR: 5 };
+export const CUE = { PLAY: 1, TRAIT: 2, MIND: 3, RESULT: 4, INSTR: 5, CONTACT: 6 };
 export const PLAYC = { SHOOT: 1, THROUGH: 2, CROSS: 3, LOB: 4, CLEAR: 5, ONETOUCH: 6, DRIBBLE: 7, FORWARD: 8, PEN: 9 };
 export const RESC = { GOAL: 1, SAVE: 2, BLOCK: 3, TACKLE: 4 };
 export const INSTRC = { SHOOT: 1, STAY_BACK: 2, STAY_FWD: 3, FREE: 4, MARK: 5, KEEP: 6 };
@@ -12,13 +12,13 @@ export const TRAIT_IDX = Object.fromEntries(TRAITS.map((t, n) => [t.id, n]));
 export const CUE_INSTR_GAP = 36000; // 指示系の吹き出し（STAY_BACK など）の同じ選手・同じ種類の最小間隔（30分）。1試合に最大3回
 const GAP_P = 40, COOL = 120; // 同じ選手の吹き出しの最小間隔（2秒）・同じ種類の間隔（6秒）。結果（RESULT）は間隔なし
 
-export function enableCues(m) { m.cues = []; m.cueG = new Int32Array(NP * 160).fill(-1e9); m.cueP = new Int32Array(NP).fill(-1e9); return m; }
+export function enableCues(m) { m.cues = []; m.cueG = new Int32Array(NP * 224).fill(-1e9); m.cueP = new Int32Array(NP).fill(-1e9); return m; }
 export function drainCues(m) { const a = m.cues; if (a) m.cues = []; return a || []; }
 
 export function cue(m, kind, i, code, x = 0, cool = COOL) {
   if (!m.cues || i < 0) return;
-  const key = i * 160 + kind * 32 + code, t = m.t;
-  if (kind !== CUE.RESULT) { if (t - m.cueG[key] < cool || t - m.cueP[i] < GAP_P) return; m.cueP[i] = t; }
+  const key = i * 224 + kind * 32 + code, t = m.t;
+  if (kind !== CUE.RESULT && kind !== CUE.CONTACT) { if (t - m.cueG[key] < cool || t - m.cueP[i] < GAP_P) return; m.cueP[i] = t; }
   m.cueG[key] = t;
   m.cues.push([t, kind, m.team[i], i, code, x]);
 }

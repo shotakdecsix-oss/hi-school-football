@@ -10,10 +10,10 @@ import { BALL_EV, stepBall } from './ball.js';
 import { CV_GKD } from './curve.js';
 import { normal4, f4, hash4 } from './core/rng.js';
 import { TRAIT_BIT } from '../data/traits.js';
-import { statsAir, statsTackle } from './stats.js';
+import { statsAir, statsTackle, statsContact } from './stats.js';
 import { cue, cueT, CUE, RESC, INSTRC, CUE_INSTR_GAP } from './cue.js';
 import { atan2, cos, sin, exp, clamp } from './core/math.js';
-import { K_LUNGE, CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, timeToCoverV, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, K_TR_SB, K_TR_LU, K_TR_OV, TR_OV_F, TR_OV_D, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
+import { BC_ON, bodyScore, K_BC_R, K_BC_CD, K_BC_SIG, K_BC_SPILL, K_BC_SLOW, K_BC_ST, K_BC_FOUL, K_TK_SA, K_TK_SD, K_TK_BD, K_TK_AG, K_LUNGE, CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, timeToCoverV, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, K_TR_SB, K_TR_LU, K_TR_OV, TR_OV_F, TR_OV_D, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
 import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide, prK, tmA } from './decide.js';
 import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
@@ -841,7 +841,7 @@ export function movePlayers(m) {
   const { px, py, vx, vy, tx, ty, pc, vmax, acc, slot } = m, N = m.N;
   for (let i = 0; i < NP; i++) {
     if (N[I.DOWN + i] > m.t) { vx[i] = vy[i] = 0; continue; } // 倒れている選手は動けない（v40）
-    const dx = tx[i] - px[i], dy = ty[i] - py[i], d = Math.sqrt(dx * dx + dy * dy), cap = vmax[i] * pc[i];
+    const dx = tx[i] - px[i], dy = ty[i] - py[i], d = Math.sqrt(dx * dx + dy * dy), cap = vmax[i] * pc[i] * (N[I.STUM + i] > m.t ? K_BC_SLOW : 1); // 体どうしの当たりでよろけている間は遅い（段3）
     let wx = 0, wy = 0;
     const a = m.act[i], urgent = a === ACT.PRESS || a === ACT.CHASE || a === ACT.RECV || a === ACT.CARRY || a === ACT.RUN || slot[i] === 0;
     const dz = urgent ? 0.4 : 0.8; // 目標の近くでは止まる（持ち場や間合いの細かい修正で走り回らない）
@@ -1039,8 +1039,8 @@ function tackles(m, o) {
   const j = best, kj = 1 - k, A = o * NAB, B = j * NAB;
   const rx = px[o] - px[j], ry = py[o] - py[j], dd = Math.sqrt(rx * rx + ry * ry);
   const cs = dd > 0.01 ? ((vx[j] - vx[o]) * rx + (vy[j] - vy[o]) * ry) / dd : 0; // 寄せる速さ
-  const qd = 0.6 * ab[B + AB.TCK] + 0.3 * ab[B + AB.AGG] + 0.2 * (ab[B + AB.AGI] - 10) + 0.4 * clamp(cs, 0, 5); // 敏捷: 寄せる側は、相手の切り返しについていける
-  const qc = 0.6 * ab[A + AB.DRI] + 0.25 * ab[A + AB.BAL] + 0.15 * ab[A + AB.STR] + 0.3 * (ab[A + AB.AGI] - 10) - (m.pOn ? BLIND * blindOf(m, o, j) : 0); // 認知: 見えていない側から寄せられると、ボールを守れない
+  const qd = 0.6 * ab[B + AB.TCK] + 0.3 * ab[B + AB.AGG] + K_TK_AG * (ab[B + AB.AGG] - 10) + K_TK_SA * (ab[B + AB.STR] - 10) + 0.2 * (ab[B + AB.AGI] - 10) + 0.4 * clamp(cs, 0, 5); // 敏捷: 寄せる側は、相手の切り返しについていける
+  const qc = 0.6 * ab[A + AB.DRI] + 0.25 * ab[A + AB.BAL] + 0.15 * ab[A + AB.STR] + K_TK_BD * (ab[A + AB.BAL] - 10) + K_TK_SD * (ab[A + AB.STR] - 10) + 0.3 * (ab[A + AB.AGI] - 10) - (m.pOn ? BLIND * blindOf(m, o, j) : 0); // 認知: 見えていない側から寄せられると、ボールを守れない
   if (f4(seed, t, j, 66) >= (0.05 + 0.004 * ab[B + AB.AGG]) * tcOf(m, kj).tklK) return; // 間合いに入っても、毎tick足を出すわけではない（プレス強度が高いほど出しやすい）
   const mg = qd - qc + 2.2 * normal4(seed, t, j, 64) - 0.5;
   N[I.ST + kj * ST_N + ST.TKL]++;
@@ -1065,8 +1065,72 @@ function tackles(m, o) {
   N[I.OWN] = -1; markTouch(m, j, t); N[I.KICKT] = t; cd[j] = 4;
 }
 
+// 体どうしの当たり（段3。docs/design/ability-use.md §8）: 相手どうしが K_BC_R 以内で、(a) 片方がボールを持つ、(b) ボールが 2m 以内で両者がボールへ向かっている。
+// 点数は bodyScore（AI の見込みと同じ式）+ 散らばり。勝った側が先にボールへ・守れる。負けた側はよろけて遅くなる。持つ側が大きく負けるとボールがこぼれる。
+// 仕掛けて大きく負けた側は、少し反則（押した）になる。待ち cd は同じ相手と続けて当たらないため。状態は N（STUM・cd）だけ。
+function bodyContacts(m) {
+  const { F, N, px, py, vx, vy, team, cd, ab, t, seed } = m, o = N[I.OWN], R2 = K_BC_R * K_BC_R;
+  if (N[I.FOULP] || N[I.OFFP]) return;
+  let w = -1, l = -1, mg = 0;
+  if (o >= 0) {
+    const k = team[o], j0 = (1 - k) * 11;
+    if (m.slot[o] === 0 && Math.abs(px[o]) > HL - PA_D && Math.abs(py[o]) < PA_HW) return; // エリア内の GK は当たらない
+    let best = -1, bd = R2;
+    for (let j = j0 + 1; j < j0 + 11; j++) {
+      if (N[I.BCD + j] > t || N[I.DOWN + j] > t || N[I.CARD + j] === 2) continue;
+      const dx = px[j] - px[o], dy = py[j] - py[o], d2 = dx * dx + dy * dy;
+      if (d2 < bd) { bd = d2; best = j; }
+    }
+    if (best < 0) return;
+    const j = best, A = o * NAB, B = j * NAB, d = Math.sqrt(bd) || 0.01;
+    const cs = ((vx[j] - vx[o]) * (px[o] - px[j]) + (vy[j] - vy[o]) * (py[o] - py[j])) / d; // 寄せる速さ
+    mg = bodyScore(ab[B + AB.STR], ab[B + AB.BAL], ab[B + AB.AGG], ab[A + AB.STR], ab[A + AB.BAL], clamp(cs, 0, 5)) + K_BC_SIG * normal4(seed, t, j, 210);
+    N[I.BCD + j] = t + K_BC_CD;
+    if (mg > 0) { w = j; l = o; } else { w = o; l = j; }
+    if (m.stats) statsContact(m, w, l);
+    if (m.cues) cue(m, CUE.CONTACT, w, l, Math.round(100 * Math.abs(mg)), 0);
+    if (mg > K_BC_SPILL) { // 持つ側が大きく負けた: ボールがこぼれる（タックルのこぼれと同じ処理）
+      const bx = F[F_B], by = F[F_B + 1], a = atan2(by - py[j], bx - px[j]) + normal4(seed, t, j, 211) * 0.6, v = 2.5 + 0.1 * ab[B + AB.STR];
+      F[F_B + 3] = cos(a) * v; F[F_B + 4] = sin(a) * v; F[F_B + 5] = 0; F[F_B + 6] = bx; F[F_B + 7] = by;
+      N[I.OWN] = -1; markTouch(m, j, t); N[I.KICKT] = t; cd[o] = 10; N[I.STUM + o] = t + K_BC_ST; return;
+    }
+    if (mg > 0) { N[I.STUM + o] = t + K_BC_ST; return; } // よろけるが、ボールは守れる
+    N[I.STUM + j] = t + K_BC_ST; // 仕掛けて負けた: よろけ、大きく負けると反則（押した）
+    if (mg < -1) {
+      let pf = K_BC_FOUL * clamp(-mg - 1, 0, 3) * (1 + 0.05 * (ab[B + AB.AGG] - 10));
+      const dk = dirOf(N, k);
+      if (px[o] * dk > HL - PA_D && Math.abs(py[o]) < PA_HW) pf *= FOUL_BOX;
+      if (N[I.CARD + j] === 1) pf *= CARD_CAUT;
+      if (f4(seed, t, j, 212) < pf) { N[I.FOULP] = j + 1; N[I.FOULV] = o + 1; N[I.FOULS] = Math.round(100 * clamp(-mg, 0, 4)); cd[j] = 40; }
+    }
+    return;
+  }
+  // (b) こぼれ球・並走: ボールから 2m 以内で、ボールへ向かって走っている相手どうし
+  const bx = F[F_B], by = F[F_B + 1];
+  if (F[F_B + 2] > 0.5) return; // 空中のボールは対象外
+  let a = -1, b = -1, ad = 4, bd = 4, as = 0, bs = 0;
+  for (let i = 0; i < NP; i++) {
+    if (cd[i] > 0 || N[I.DOWN + i] > t || N[I.CARD + i] === 2) continue;
+    const dx = bx - px[i], dy = by - py[i], d2 = dx * dx + dy * dy;
+    if (d2 >= 4) continue;
+    const d = Math.sqrt(d2) || 0.01, s = (vx[i] * dx + vy[i] * dy) / d; // ボールへ向かう速さ
+    if (s < 0.5) continue;
+    if (team[i] === 0) { if (d2 < ad) { ad = d2; a = i; as = s; } } else if (d2 < bd) { bd = d2; b = i; bs = s; }
+  }
+  if (a < 0 || b < 0) return;
+  const dx = px[a] - px[b], dy = py[a] - py[b];
+  if (dx * dx + dy * dy >= R2) return;
+  const f = as >= bs ? a : b, g = f === a ? b : a; // f: 速く向かう側（仕掛ける側）
+  mg = bodyScore(ab[f * NAB + AB.STR], ab[f * NAB + AB.BAL], ab[f * NAB + AB.AGG], ab[g * NAB + AB.STR], ab[g * NAB + AB.BAL], Math.abs(as - bs)) + K_BC_SIG * normal4(seed, t, f, 213);
+  if (mg > 0) { w = f; l = g; } else { w = g; l = f; }
+  cd[l] = K_BC_CD; N[I.STUM + l] = t + K_BC_ST; // 負けた側は先にボールへ行けない（待ち）・よろける
+  if (m.stats) statsContact(m, w, l);
+  if (m.cues) cue(m, CUE.CONTACT, w, l, Math.round(100 * Math.abs(mg)), 0);
+}
+
 export function touches(m) {
   const own = m.N[I.OWN];
   if (own >= 0) { if (!(m.slot[own] === 0 && Math.abs(m.px[own]) > HL - PA_D && Math.abs(m.py[own]) < PA_HW)) tackles(m, own); } // GK がエリア内で持っているときは、奪いに行かない（v24）
   else looseTouch(m);
+  if (BC_ON) bodyContacts(m);
 }

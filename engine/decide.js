@@ -7,7 +7,7 @@ import { AB, NAB, GK_ANCHOR } from './abil.js';
 import { ROLE } from '../data/formations.js';
 import { normal4, f4 } from './core/rng.js';
 import { atan2, cos, sin, log, exp, clamp } from './core/math.js';
-import { xt, xtA, xgAt, groundPass, lobPlan, rollRoom, timeToCover, timeToCoverV, touchMean, otErr, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CS, K_LK_Q, K_LK_S, K_IN_SH, K_IN_PB, K_TR_LS, K_TR_OT, K_TR_HB, K_TR_CI, K_TR_PM, K_TR_FN, K_TR_PR, K_TR_TM, K_TR_TP, K_TR_LP, LU_F, K_TR_SW, K_TR_SWA, SW0, SWW, finNear, R_AIR, Z_AIR, K_LUNGE, SG_AIR, airScore, airScoreGK } from './geom.js';
+import { K_TH_B, K_BC_AI, bodyScore, xt, xtA, xgAt, groundPass, lobPlan, rollRoom, timeToCover, timeToCoverV, touchMean, otErr, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CS, K_LK_Q, K_LK_S, K_IN_SH, K_IN_PB, K_TR_LS, K_TR_OT, K_TR_HB, K_TR_CI, K_TR_PM, K_TR_FN, K_TR_PR, K_TR_TM, K_TR_TP, K_TR_LP, LU_F, K_TR_SW, K_TR_SWA, SW0, SWW, finNear, R_AIR, Z_AIR, K_LUNGE, SG_AIR, airScore, airScoreGK } from './geom.js';
 import { seeAll } from './percept.js';
 import { markTouch, receiveBook } from './touchlog.js';
 import { TRAIT_BIT } from '../data/traits.js';
@@ -203,7 +203,7 @@ const HOLD_W = 0.006; // 持ち続けて hold0（指示 テンポ。標準 1.5�
 // 速く走るほど・圧力が強いほど・ドリブルが下手なほど起こる。brain.js の carryBall が実際に起こし、判断（運ぶ価値）も同じ式で見積もる。
 export function touchHazard(sp, press, dri, bal) {
   const r = sp * 0.125;
-  return (0.02 + 0.10 * r * r) * (1 + 0.8 * (press > 1 ? 1 : press)) * (1.3 - 0.025 * dri - 0.005 * bal);
+  return (0.02 + 0.10 * r * r) * (1 + 0.8 * (press > 1 ? 1 : press)) * (1.3 - 0.025 * dri - 0.005 * bal - K_TH_B * (bal - 10));
 }
 
 // 奪った直後の窓（指示 onWin。奪ってから winW tick の間）なら、その指示の値（-1〜+1）を返す。窓の外・指示なしは 0（標準）。
@@ -313,7 +313,7 @@ export function carryOptions(m, i, press, hold, cb, aw, fresh) { // aw: 認知�
         let s = D2 > 1e-6 ? ((qx - x) * ex + (qy - y) * ey) / D2 : 0;
         s = s < 0 ? 0 : s > 1 ? 1 : s;
         const cx = x + ex * s - qx, cy = y + ey * s - qy, d = Math.sqrt(cx * cx + cy * cy);
-        if (d < 4.5) keep *= 1 - (aw ? aw[q] : 1) * clamp(0.55 * (1 - d / 4.5) + 0.03 * (ab[q * NAB + AB.TCK] - dri), 0, 0.75);
+        if (d < 4.5) keep *= 1 - (aw ? aw[q] : 1) * clamp(0.55 * (1 - d / 4.5) + 0.03 * (ab[q * NAB + AB.TCK] - dri) + (K_BC_AI > 0 ? K_BC_AI * bodyScore(ab[q * NAB + AB.STR], ab[q * NAB + AB.BAL], ab[q * NAB + AB.AGG], ab[A + AB.STR], ab[A + AB.BAL], 0) : 0), 0, 0.75);
       }
       const pd = pressureAt(m, dx, dy, k, aw), dist = Math.sqrt(D2);
       keep *= 1 - 0.08 * (pd > 1 ? 1 : pd);
@@ -447,7 +447,7 @@ function kick(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg, cvq = 0, wpsi = 0) {
 const XG_PEN = 0.76; // ペナルティキックの xG（記録用。実測 0.765）
 // 試合の記録のシュートごとの xG（v40）。AI の見込み（shotQ。位置・圧力・コースの相手・シュート能力）を、このエンジンで実際に点になった割合に合わせた値（標準どうし 300試合・13,000本から等張回帰。tools/xgcal.js で作り直せる）。
 // 見込み（raw）はそのまま記録の最後（e[8]）にも残す。近い距離は GK が止めるので、見込みが高くても実際の得点率は約0.14 で頭打ち。エンジンを変えたら tools/xgcal.js で測り直す。
-const XG_CAL = [[0, 0],[0.004,0.006],[0.007,0.012],[0.009,0.013],[0.011,0.02],[0.013,0.032],[0.019,0.041],[0.029,0.052],[0.042,0.079],[0.072,0.099],[0.093,0.099],[0.098,0.119],[0.105,0.125],[0.114,0.128],[0.127,0.15],[0.139,0.166],[0.208,0.193],[1, 0.193]]; // v49: 遠いシュート・ヘディングの変更のあとで作り直し（300試合の等張回帰。tools/xgcal.js）
+const XG_CAL = [[0, 0],[0.004,0],[0.006,0.006],[0.008,0.006],[0.01,0.009],[0.016,0.018],[0.033,0.025],[0.055,0.04],[0.084,0.046],[0.094,0.101],[0.104,0.102],[0.118,0.133],[0.127,0.145],[0.177,0.162],[1, 0.162]]; // v64: 段3 のあとで作り直し（150試合。tools/xgcal.js）。v49: 遠いシュート・ヘディングの変更のあとで作り直し（300試合の等張回帰。tools/xgcal.js）
 function xgCal(r) {
   for (let q = 1; q < XG_CAL.length; q++) if (r <= XG_CAL[q][0]) { const a = XG_CAL[q - 1], b = XG_CAL[q]; return a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]); }
   return XG_CAL[XG_CAL.length - 1][1];

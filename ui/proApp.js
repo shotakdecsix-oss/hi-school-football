@@ -54,6 +54,7 @@ function App() {
   const [screen, setScreen] = useState(GO === 'new' ? 'setup' : 'boot'), [state, setState] = useState(null);
   const [prepared, setPrepared] = useState(null), [mode, setMode] = useState('watch');
   const [saves, setSaves] = useState(false), [notice, setNotice] = useState(''), [error, setError] = useState('');
+  const [savingLibrary, setSavingLibrary] = useState(false);
   const [asking, setAsking] = useState(null); // 自動保存を上書きする前の確認
   const current = useRef(null), saving = useRef(Promise.resolve());
   useEffect(() => {
@@ -83,7 +84,21 @@ function App() {
   const play = guard((m, cup = false) => { setPrepared(prepareMatch(current.current, { cup })); setMode(m); setScreen('match'); });
   // カップ戦はリーグ戦の前（同じ週）。カップ戦が済んでもホームに戻り、続けてリーグ戦を選ぶ
   const finish = guard((result) => { const s = result.cup ? advanceCup(current.current, result) : advanceWeek(current.current, result); setPrepared(null); setScreen('home'); commit(s); });
-  const setup = guard((value) => commit(setSetup(current.current, value)));
+  const setup = guard((value, fromLibrary = false) => {
+    const next = setSetup(current.current, value);
+    if (!fromLibrary) return commit(next);
+    // 下書きの確定に失敗した場合に取り消せるよう、保存の成功後に反映する。
+    setSavingLibrary(true);
+    return (async () => {
+      try {
+        saving.current = store.save(next);
+        await saving.current;
+        current.current = next; setState(next); setNotice('✓保存');
+        return true;
+      } catch (e) { setError(`自動保存できませんでした：${e.message}`); return false; }
+      finally { setSavingLibrary(false); }
+    })();
+  });
   const nextSeason = guard((make) => { const s = make(); resume(s); commit(s); });
   // タイトルへ = トップ画面へ（保存の書き込みが終わってから移る）
   const title = () => { saving.current.catch(() => {}).then(() => { location.href = TOP_URL; }); };
@@ -91,9 +106,9 @@ function App() {
 
   return html`<main class=${`sx pro screen-${screen}`}>
     ${inClub ? html`<header class="sx-bar"><strong>${state.club.name}</strong>
-      <nav class="pro-nav">${TABS.map(([id, icon, label]) => html`<button aria-pressed=${screen === id} onClick=${() => setScreen(id)}><span aria-hidden="true">${icon}</span> ${label}</button>`)}</nav>
+      <nav class="pro-nav">${TABS.map(([id, icon, label]) => html`<button disabled=${savingLibrary} aria-pressed=${screen === id} onClick=${() => setScreen(id)}><span aria-hidden="true">${icon}</span> ${label}</button>`)}</nav>
       <span class="pro-season">${divisionName(state.club.level)}${state.round ? ` ${ownRank(state)}位` : ''} <progress max=${ROUNDS} value=${state.round} aria-label=${`${state.round}/${ROUNDS}節`}/></span>
-      <small role="status">${notice}</small><button aria-label="セーブ" title="セーブ" onClick=${() => setSaves(true)}>💾</button><button aria-label="タイトル" title="タイトル" onClick=${title}>⏏</button></header>` : null}
+      <small role="status">${notice}</small><button disabled=${savingLibrary} aria-label="セーブ" title="セーブ" onClick=${() => setSaves(true)}>💾</button><button aria-label="タイトル" title="タイトル" onClick=${title}>⏏</button></header>` : null}
     ${error ? html`<p class="sx-error" role="alert">${error} <button onClick=${() => setError('')}>閉じる</button></p>` : null}
     ${screen === 'boot' ? html`<div class="sx-body">${error ? html`<button onClick=${title}>タイトル</button>` : html`<p class="loading">読み込み中…</p>`}</div>` :
       screen === 'setup' ? html`<${Setup} onStart=${start} onBack=${title}/>` :

@@ -1,5 +1,5 @@
 // B23 歴代カードのプレー特性（SHO 決定 2026-12-13）。出典と根拠は Project の B23_特性案.csv（確度 高・中の59枚。cut_in は堂安2026だけ）。
-// すでにカードにある特性（captain・curve・overlap・free_kick）とは重ねて重複を除く（withPlayTraits）。
+// すでにカードにある特性（captain・curve・free_kick）とは重ねて重複を除く（withPlayTraits）。2010年の overlap 3枚は根拠が取れず外した（SHO 2026-12-13）。
 import { MAX_TRAITS } from './traits.js';
 
 const table = `

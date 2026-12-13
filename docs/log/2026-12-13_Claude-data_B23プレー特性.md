@@ -1,9 +1,16 @@
 # 作業メモ: 2026-12-13 Claude（データ） B23 歴代カードにプレー特性を入れる（測定まで）
 
-- 状態: 作業中
+- 状態: 中断（測定まで完了・SHO の承認待ち。マージしない）
 - 担当範囲: data/japanWc*.js、tools/natTrait.js、sim/test/japanWcCards.js、game-sw.js
 - ブランチ: ai/claude-data-b23-play-traits
 - 目的: SHO 決定の59枚の特性をカードに入れ、代表戦への効きを測る。本番反映は SHO の承認後。
-- 変えたファイル: data/japanWcPlayTraits.js（新）、data/japanWcCard.js、data/japanWc2010.js、tools/natTrait.js（新）
-- 確認したこと: （測定後に追記）
-- 未解決・SHO への相談: （測定後に追記）
+- 変えたファイル: data/japanWcPlayTraits.js（新）、data/japanWcCard.js、data/japanWc2010.js、ui/traitReadout.js・ui/nationalPlayers.js（代表の特性タブを250字以内に）、tools/natTrait.js（新）、sim/test/japanWcCards.js、game-sw.js
+- 結果: 表の59枚＋既存の overlap だけの2枚（長友2010・内田2010）＝61枚が特性持ち。最大3個。
+- 確認したこと: #581 取り込み後に test:quick・sim/test/run.js とも成功。refreshPwa 済み。B65 指紋は 5f5981005855acb9 のまま（親善の相手・組み合わせ・簡易の得点だけの指紋で、カードの特性を含まない）。npm test（フル）は未実行。実機は未確認。特性タブは844×390で226〜239字（3枚で確認）。
+- 測定（node tools/natTrait.js 100、#581 後の能力値、8大会の合算 800試合、前→後）: 得点 1.44→1.46（+0.02±0.06）、失点 1.33→1.35（+0.02±0.06）、勝率 39.3→41.9%（+2.6±2.4）、勝ち点率 47.8→50.1%（+2.3±2.1）。おまかせの名簿は勝ち点率 57.3→65.7%（+8.3±6.5）。大会ごと（n=100）は 1998 +10.0±5.7、2018 -9.0±5.4、ほか +0〜+7。
+- 特性1つずつ（ONE=1、外野10人に付ける人工の盤面、n=100、#581 の影響なし）: 勝ち点率の差が2標準誤差を超えるのは late_hero +7.0±2.6 だけ。long_shot -11.7±6.3。finisher は得点 -0.42±0.17。19条件を比べているので偶然の範囲もある。pk_master はこの盤面では差 0（PK が出ない）。
+- 未解決・SHO への相談:
+  1. 反映してよいか。
+  2. 代表戦は試合の重さ（importance）を渡していないので big_stage（7枚）は効かない。渡すか（重さ1で 2022 の名簿は +15.7±6.1、合算はほぼ変わらず）。
+  3. 戦術を設定していない代表戦は利き足が入らず curve が回転しない（matchInput の inputPlayer に foot が無い）。直すか。
+  4. 割り当てメモは駒野2010・内田2010の overlap を「外した」としているが、今回は指示どおり重ねたので残っている（長友2010も）。外すか。

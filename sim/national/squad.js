@@ -5,7 +5,7 @@ import { poolPlayers } from './pool.js';
 import { cardById, personKey } from './cards.js';
 import { roleAbilityAverage } from '../players.js';
 import { callPoints, recentForm } from './call.js';
-import { NP, rand } from './rng.js';
+import { RANDOM_CALL_PURPOSE, rand } from './rng.js';
 
 export const CALL_MIN = 23, CALL_MAX = 26, GK_MIN = 2; // 親善・予選の既定（kind 省略時）
 export const CALL_RULES = Object.freeze({
@@ -81,7 +81,7 @@ export function randomCall(pool, kind, { seed, key, draw }) {
   const ids = [], selected = new Set();
   const target = `${key}:${kind}:${draw}`;
   let roll = 0;
-  const index = (length) => rand(seed, NP.randomCall, target, roll++, 0, length - 1);
+  const index = (length) => rand(seed, RANDOM_CALL_PURPOSE, target, roll++, 0, length - 1);
   const fill = (candidates, count) => {
     const byPerson = new Map();
     for (const p of candidates) {

@@ -1,5 +1,5 @@
-// B23 歴代カード 段2: 得意・苦手（確度「高」「中」の145枚）と突出（A・B の33枚）。
-// 出典・根拠は Project の claude/B23_歴代カード_得意苦手.csv・_2.csv・B23_突出選手.csv。
+// B23 歴代カード 段2: 得意・苦手（確度「高」「中」の170枚）と突出（A・B の33枚）。
+// 出典・根拠は Project の claude/B23_歴代カード_得意苦手.csv・_2.csv・B23_得意苦手_3.csv・B23_突出選手.csv。
 // 低・出典なしのカードは載せない（式のまま）。能力は略号（engine/abil.js の AB のキー）。
 // 'カードID': ['得意（空白区切り）', '苦手（空白区切り）']
 export const WC_TRAITS = Object.freeze({
@@ -51,6 +51,14 @@ export const WC_TRAITS = Object.freeze({
   'wc2002-23': ['GKR GKD LDR', ''], 'wc2006-12': ['GKR GKC LDR', ''], 'wc2010-13': ['LDR', ''],
   'wc2014-12': ['GKD', ''], 'wc2014-19': ['LDR MRK', ''], 'wc2014-20': ['DRI', ''],
   'wc2018-02': ['STR TCK HED', ''], 'wc2018-18': ['PAS', ''], 'wc2018-23': ['ANT GKR', ''],
+  // 確度の調べ直し（Project の claude/B23_得意苦手_3.csv）で「高」「中」になった25枚。
+  'wc2026-21': ['PAS LNG', ''], 'wc2026-18': ['OFF', ''], 'wc2026-13': ['DRI SHT', ''], 'wc2026-10': ['DRI SHT STR', ''],
+  'wc2002-05': ['TCK', ''], 'wc2022-08': ['DRI BAL', ''], 'wc1998-06': ['LDR', ''], 'wc2026-24': ['TCK ANT WRK PAS', ''],
+  'wc2026-11': ['SPD WRK OFF', ''], 'wc2026-03': ['LDR', ''], 'wc2006-19': ['SPD MRK', ''], 'wc2026-16': ['HED POS TCK', ''],
+  'wc1998-14': ['SPD', 'TRP'], 'wc2026-05': ['MRK CRS', 'TRP'], 'wc2026-06': ['SHT', ''], 'wc2026-17': ['WRK', ''],
+  'wc2026-09': ['TRP AGI', ''], 'wc2026-19': ['OFF ANT', ''], 'wc2006-16': ['OFF AGI TRP HED', ''], 'wc2022-20': ['OFF SHT', ''],
+  'wc2010-19': ['SHT DEC', ''], 'wc2018-12': ['GKR GKD GK1', ''], 'wc2022-23': ['GKR GKD', 'GKH'], 'wc2026-12': ['GK1', ''],
+  'wc2026-23': ['GKR GKD', ''],
 });
 
 // 突出: 'カードID': ['A'|'S'|'B', '能力1 能力2']。A=歴代屈指（三笘は SHO の特例）、S=A小（記録型）、B=リーグ年間賞など。

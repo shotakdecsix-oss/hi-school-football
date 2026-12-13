@@ -4,7 +4,7 @@ import { LineIcon } from './lineIcon.js';
 import { Gauge } from './proParts.js';
 import { overall } from '../sim/success/player.js';
 import { poolProblem, buildPool, POOL_LABEL } from '../sim/national/pool.js';
-import { ruleOf, squadProblem, pickBlock, autoCall } from '../sim/national/squad.js';
+import { ruleOf, squadProblem, pickBlock, autoCall, randomCall } from '../sim/national/squad.js';
 import { shirtNumbers } from '../sim/national/shirt.js';
 import { cardById } from '../sim/national/cards.js';
 import { Portrait } from './portrait.js';
@@ -39,8 +39,9 @@ export function StartScreen({ successPlayers, canContinue, onStart, onContinue, 
 const TABS = [...POS_TABS, ['✓', null]];
 const CALL_LABEL = { friendly: '親善', qual: 'W杯予選', ac: 'アジアカップ', wc: 'W杯' };
 // 招集: kind = 窓・大会の種類（人数の決まり）。initial = 最初に選ばれている名簿。savedIds = 確定済みの名簿（あれば「確定済み」と出す）。onBack は途中の招集のときだけ。
-export function CallScreen({ state, players, kind = 'friendly', initial, savedIds = null, onConfirm, onBack }) {
+export function CallScreen({ state, players, kind = 'friendly', lotKey, initial, savedIds = null, onConfirm, onBack }) {
   const [picked, setPicked] = useState(initial ?? []), [tab, setTab] = useState(0), [error, setError] = useState(''), [peek, setPeek] = useState(null);
+  const [method, setMethod] = useState('auto'), [draw, setDraw] = useState(0);
   const rule = ruleOf(state.pool, kind), byId = new Map(players.map((p) => [p.id, p]));
   const problem = squadProblem(state.pool, picked, kind), saved = !!savedIds && savedIds.join() === picked.join();
   const rows = TABS[tab][1] ? players.filter((p) => TABS[tab][1].includes(p.play.mainPosition)) : picked.map((id) => byId.get(id));
@@ -48,6 +49,22 @@ export function CallScreen({ state, players, kind = 'friendly', initial, savedId
   const numbers = shirtNumbers(picked.map((id) => byId.get(id))); // 招集した中では重ならない番号（未招集は元の番号）
   const toggle = (id) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
   const confirm = async () => { try { setError(''); await onConfirm(picked); } catch (e) { setError(e.message); } };
+  const select = (nextMethod) => {
+    setMethod(nextMethod);
+    setError('');
+    if (nextMethod === 'auto') {
+      setPicked(autoCall(state.pool, kind));
+      return;
+    }
+    let nextDraw = draw;
+    let ids;
+    do {
+      ids = randomCall(state.pool, kind, { seed: state.seed, key: lotKey, draw: nextDraw++ });
+    } while (nextDraw - draw < 8 && ids.length === picked.length && ids.every((id) => picked.includes(id)));
+    setDraw(nextDraw);
+    setPicked(ids);
+    setTab(TABS.length - 1);
+  };
   return html`<div class="sx-body nat-call"><div>
     <div class="nat-tabs" role="tablist"><b class="nat-kind">${CALL_LABEL[kind]}</b>${TABS.map(([label], i) => html`<button key=${label} role="tab" aria-pressed=${tab === i} onClick=${() => setTab(i)}>${label}</button>`)}</div>
     <div class="nat-list">${sorted.map((p) => {
@@ -60,7 +77,11 @@ export function CallScreen({ state, players, kind = 'friendly', initial, savedId
       <div class=${`nat-meter${problem ? '' : ' ok'}`} aria-hidden="true"><i style=${{ width: `${Math.min(100, (picked.length / rule.min) * 100)}%` }}/></div>
       ${problem ? html`<small class="nat-why">${problem}</small>` : null}
       <button class="primary" disabled=${!!problem || saved} onClick=${confirm}><${LineIcon} name=${saved ? 'check' : 'save'}/> ${saved ? '確定済み' : '確定'}</button>
-      <button aria-label="おまかせ" title="おまかせ（点数の高い順）" onClick=${() => setPicked(autoCall(state.pool, kind))}><${LineIcon} name="star"/></button>
+      <div class="nat-call-method" role="group" aria-label="招集の選び方">
+        <button aria-pressed=${method === 'auto'} title="点数の高い順" onClick=${() => select('auto')}>おまかせ</button>
+        <button aria-pressed=${method === 'random'} title="ポジションごとの抽選" onClick=${() => { if (method !== 'random') select('random'); }}>ランダム</button>
+      </div>
+      ${method === 'random' ? html`<button onClick=${() => select('random')}>選び直す</button>` : null}
       ${picked.length ? html`<button aria-label="全部はずす" onClick=${() => setPicked([])}><${LineIcon} name="trash"/></button>` : null}
       ${onBack ? html`<button aria-label="戻る" onClick=${onBack}>戻る</button>` : null}
       ${error ? html`<small class="sx-error" role="alert">${error}</small>` : null}</aside>

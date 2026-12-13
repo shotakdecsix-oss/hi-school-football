@@ -70,7 +70,7 @@ const guide = [
   ['保存','プレイは自動保存されます。「設定 → セーブスロット」で続きから再開したり、ファイルを書き出したりできます。公式戦を中断した場合は「続きから」で途中に戻れます。']
 ];
 
-export function ScreenHelp({topic,onOpen}) {
+export function ScreenHelp({topic,onOpen,lines}) {
   const dialog=useRef(null), [full,setFull]=useState(false);
   return html`
     <button type="button" class="coach-help-button" aria-label=${`${topic}のヘルプ`} onClick=${()=>{onOpen?.();setFull(false);dialog.current.showModal();}}>？</button>
@@ -81,8 +81,8 @@ export function ScreenHelp({topic,onOpen}) {
       </div>
       <div class="coach-help-body">
         ${full?guide.map(([heading,body])=>html`<section key=${heading}><h3>${heading}</h3><p>${body}</p></section>`)
-          :html`<ul>${topics[topic].map(line=>html`<li key=${line}>${line}</li>`)}</ul>`}
+          :html`<ul>${(lines??topics[topic]).map(line=>html`<li key=${line}>${line}</li>`)}</ul>`}
       </div>
-      <button type="button" onClick=${()=>setFull(!full)}>${full?'画面のヘルプに戻る':'遊び方を開く'}</button>
+      ${lines?null:html`<button type="button" onClick=${()=>setFull(!full)}>${full?'画面のヘルプに戻る':'遊び方を開く'}</button>`}
     </dialog>`;
 }

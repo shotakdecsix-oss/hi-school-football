@@ -10,6 +10,7 @@ import { JAPAN_WC2022 } from '../../data/japanWc2022.js';
 import { JAPAN_WC2026 } from '../../data/japanWc2026.js';
 import { makeJapanWcCards } from '../../data/japanWcCard.js';
 import { MAX_TRAITS, TRAIT_BIT } from '../../data/traits.js';
+import { WC_PLAY_TRAITS, withPlayTraits } from '../../data/japanWcPlayTraits.js';
 import { POSITIONS, roleAbilityAverage } from '../players.js';
 import { createTeammates } from '../success/club.js';
 import { overall } from '../success/player.js';
@@ -142,4 +143,17 @@ if (process.argv.includes('--balance')) {
   for (const p of [...order.slice(0, 5), ...order.slice(-5)]) {
     console.log(p.id, p.name, p.pos[0], score(p).toFixed(1));
   }
+}
+
+// B23 プレー特性（59枚）: 表のIDが実在し、カードに入り、重複なく4個まで
+{
+  const byId = new Map([JAPAN_WC1998, JAPAN_WC2002, JAPAN_WC2006, JAPAN_WC2010, JAPAN_WC2014, JAPAN_WC2018, JAPAN_WC2022, JAPAN_WC2026].flat().map((c) => [c.id, c]));
+  assert.equal(Object.keys(WC_PLAY_TRAITS).length, 59);
+  for (const [id, traits] of Object.entries(WC_PLAY_TRAITS)) {
+    assert.ok(traits.every((t) => byId.get(id)?.traits.includes(t)), id);
+    assert.equal(new Set(byId.get(id).traits).size, byId.get(id).traits.length, id);
+  }
+  assert.deepEqual(withPlayTraits('wc2002-17', ['captain']), ['captain']);
+  assert.throws(() => withPlayTraits('wc2022-08', ['curve', 'captain']), /特性が多すぎます/);
+  console.log('OK 日本代表カードのプレー特性: 59枚');
 }

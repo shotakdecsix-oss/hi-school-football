@@ -47,7 +47,7 @@ export function PlayerDetail({ players, player, no, onPick, actions = null }) {
       tab === '個別' ? html`<div class="nat-tabs">${GROUPS.map((g, i) => html`<button key=${g} aria-pressed=${group === i} onClick=${() => setGroup(i)}>${g}</button>`)}</div>
         <div class="nat-bars">${Object.keys(AB).slice(BOUNDS[group], BOUNDS[group + 1]).map((k) => html`<${Bar} key=${k} label=${ABILITY_LABELS[k]} n=${player.play.ab[AB[k]] / 10} text=${Math.round(player.play.ab[AB[k]] / 10)}/>`)}</div>` :
       tab === '適性' ? html`<div class="nat-bars">${POSITIONS.map((pos) => html`<${Bar} key=${pos} label=${pos} n=${player.play.pos[pos]}/>`)}</div>` :
-      player.play.traits.length ? html`<${TraitDetails} player=${player}/>` : html`<p class="nat-why">特性はありません。</p>`}</div>`;
+      player.play.traits.length ? html`<${TraitDetails} player=${player} source=${false}/>` : html`<p class="nat-why">特性はありません。</p>`}</div>`;
 }
 
 // 招集の画面から重ねて開く。選ぶ前に能力を見られる

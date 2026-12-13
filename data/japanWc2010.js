@@ -2,6 +2,7 @@
 // 実名は検証用。一般公開前に B39 で配信物から取り除く。
 import { AB } from '../engine/abil.js';
 import { planTraits, applyTraits } from './japanWcCard.js';
+import { withPlayTraits } from './japanWcPlayTraits.js';
 
 const checked = '（2026-12-11確認）';
 const squad = 'FIFA 公式登録表 https://www.fifadata.com/document/fwc/2010/PDF_BackUp_2010_06_13/FWC_2010_SquadLists.pdf#page=17';
@@ -70,13 +71,13 @@ const rows = [
   [2, '阿部 勇樹', '阿部 勇樹', 28, 177, 'DM', '浦和レッズ', 'J1', [4, 4, 351, 0, 44, 3],
     { foot: 'right', src: [match, "サッカーキング 阿部選手名鑑 https://www.soccer-king.jp/player/article/413741.html"] }],
   [3, '駒野 友一', '駒野 友一', 28, 172, 'RB LB', 'ジュビロ磐田', 'J1', [4, 4, 390, 0, 53, 0],
-    { foot: 'right', traits: ['overlap'], features: { OFF: 6 }, src: [match, overlap, "駒野本人インタビュー https://news.livedoor.com/article/detail/22943099/"] }],
+    { foot: 'right', features: { OFF: 6 }, src: [match, overlap, "駒野本人インタビュー https://news.livedoor.com/article/detail/22943099/"] }],
   [4, '田中 マルクス闘莉王', '田中 マルクス闘莉王', 29, 185, 'CB', '名古屋グランパス', 'J1', [4, 4, 390, 0, 39, 8],
     { foot: 'right', awards: ['2006年JリーグMVP'], src: [match, awards, "サッカーキング 闘莉王選手名鑑 https://www.soccer-king.jp/player/article/414375.html"] }],
   [5, '長友 佑都', '長友 佑都', 23, 170, 'LB', 'FC東京', 'J1', [4, 4, 390, 0, 26, 3],
-    { foot: 'right', traits: ['overlap'], features: { OFF: 6 }, src: [match, overlap, "サッカーキング 長友選手名鑑 https://www.soccer-king.jp/player/article/415941.html"] }],
+    { foot: 'right', features: { OFF: 6 }, src: [match, overlap, "サッカーキング 長友選手名鑑 https://www.soccer-king.jp/player/article/415941.html"] }],
   [6, '内田 篤人', '内田 篤人', 22, 176, 'RB', '鹿島アントラーズ', 'J1', [0, 0, 0, 0, 31, 1],
-    { foot: 'right', traits: ['overlap'], features: { CRS: 6 }, src: [overlap, "鉾田市 内田選手紹介 https://www.city.hokota.lg.jp/data/doc/1486791196_doc_7_0.pdf#page=7"] }],
+    { foot: 'right', features: { CRS: 6 }, src: [overlap, "鉾田市 内田選手紹介 https://www.city.hokota.lg.jp/data/doc/1486791196_doc_7_0.pdf#page=7"] }],
   [7, '遠藤 保仁', '遠藤 保仁', 30, 178, 'CM DM', 'ガンバ大阪', 'J1', [4, 4, 389, 1, 94, 8],
     { foot: 'right', awards: ['2008年ACL大会MVP', '2009年AFC年間最優秀選手'], traits: ['curve'], features: { SET: 12 }, src: [endo, endoFk, match] }],
   [8, '松井 大輔', '松井 大輔', 29, 175, 'RW LW', 'グルノーブル', '欧州主要1部', [4, 4, 272, 0, 24, 1],
@@ -124,7 +125,7 @@ export const JAPAN_WC2010 = rows.map((row) => {
   const records = { club, league, apps, starts, min, g, caps, nationalGoals, awards, outstanding };
   return {
     id,
-    name, displayName, wc: 2010, no, pos, age, foot, h, traits, records,
+    name, displayName, wc: 2010, no, pos, age, foot, h, traits: withPlayTraits(id, traits), records,
     ab: applyTraits(pos[0], makeAbilities(pos[0], records, features), plan),
     src: [squad, jfa, report, ...src].map((source) => source + checked),
   };

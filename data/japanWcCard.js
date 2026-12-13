@@ -1,5 +1,6 @@
 import { AB } from '../engine/abil.js';
 import { WC_TRAITS, WC_STANDOUT } from './japanWcTraits.js';
+import { withPlayTraits } from './japanWcPlayTraits.js';
 
 // 2010年版と同じ主要能力・配分。既存の試作は比較対象として独立して残す。
 const core = {
@@ -126,7 +127,7 @@ export function makeJapanWcCards(wc, tournamentMinutes, sources, rows) {
     const records = { club, league, apps, starts, min, g, caps, nationalGoals, awards, outstanding };
     return {
       id,
-      name, displayName, wc, no, pos, age, foot, h, traits, records,
+      name, displayName, wc, no, pos, age, foot, h, traits: withPlayTraits(id, traits), records,
       ab: applyTraits(pos[0], makeAbilities(pos[0], records, features, tournamentMinutes), plan),
       src: [...sources, ...src].map((source) => source + '（2026-12-11確認）'),
     };

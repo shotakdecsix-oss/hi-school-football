@@ -283,5 +283,6 @@ await import('./extremeOutlook.js'); // スタメンの連携の見込み
 await import('./extremeOutlookUi.js'); // T の見込みの画面の文字（E2）
 await import('./topEntry.js');
 await import('./pwaClosure.js');
+await import('./rawSave.js');
 await import('./refreshPwa.js');
 console.log(`PASS ${passed} core groups + friendly/competition/training integration`);

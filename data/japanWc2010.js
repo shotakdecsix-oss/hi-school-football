@@ -2,6 +2,7 @@
 // 実名は検証用。一般公開前に B39 で配信物から取り除く。
 import { AB } from '../engine/abil.js';
 import { planTraits, applyTraits } from './japanWcCard.js';
+import { withPlayTraits } from './japanWcPlayTraits.js';
 
 const checked = '（2026-12-11確認）';
 const squad = 'FIFA 公式登録表 https://www.fifadata.com/document/fwc/2010/PDF_BackUp_2010_06_13/FWC_2010_SquadLists.pdf#page=17';
@@ -124,7 +125,7 @@ export const JAPAN_WC2010 = rows.map((row) => {
   const records = { club, league, apps, starts, min, g, caps, nationalGoals, awards, outstanding };
   return {
     id,
-    name, displayName, wc: 2010, no, pos, age, foot, h, traits, records,
+    name, displayName, wc: 2010, no, pos, age, foot, h, traits: withPlayTraits(id, traits), records,
     ab: applyTraits(pos[0], makeAbilities(pos[0], records, features), plan),
     src: [squad, jfa, report, ...src].map((source) => source + checked),
   };

@@ -5,6 +5,11 @@ import { STAT_KEYS, HM_W, HM_H } from '../engine/stats.js';
 export const STATS_VERSION = 1;
 export const STATS_MAX_BYTES = 24000; // 1試合ぶんの上限（実測は 約8〜10KB。validMatchStats が検査）
 const KEYS = STAT_KEYS.filter(k => k !== 'tick');
+// 統計版1の保存時の並び。エンジン側で項目が増えても、旧記録の並びは固定する。
+const LEGACY_KEYS = ['dist', 'hsr', 'spr', 'nspr', 'top', 'tch', 'pas', 'pasOk', 'fwd', 'fwdOk', 'key', 'cross',
+  'shots', 'sot', 'xg', 'goals', 'ast', 'og', 'tkl', 'tklW', 'disp', 'int', 'clr', 'air', 'airW', 'fouls',
+  'fouled', 'yel', 'red', 'offs', 'saves', 'ga', 'corners'];
+const CONTACT_KEYS = [...LEGACY_KEYS, 'bc', 'bcW'];
 const HM = HM_W * HM_H;
 const r2 = n => Number.isInteger(n) ? n : Math.round(n * 100) / 100;
 
@@ -37,11 +42,14 @@ export function compactStats(S) {
 // 保存形式の検査（読込時）。形と大きさだけ見る。
 export function validMatchStats(c, input) {
   if (c === undefined) return true;
-  if (!c || c.v !== STATS_VERSION || !Array.isArray(c.keys) || c.keys.length !== KEYS.length || !Array.isArray(c.poss) || c.poss.length !== 2 || !Array.isArray(c.teams) || c.teams.length !== 2) return false;
+  if (!c || c.v !== STATS_VERSION || !Array.isArray(c.keys) || !Array.isArray(c.poss) || c.poss.length !== 2 || !Array.isArray(c.teams) || c.teams.length !== 2) return false;
+  const keys = c.keys.length === LEGACY_KEYS.length ? LEGACY_KEYS : CONTACT_KEYS;
+  if (c.keys.length !== keys.length || !keys.every((key, i) => c.keys[i] === key)) return false;
   if (JSON.stringify(c).length > STATS_MAX_BYTES) return false;
   const heat = h => h === null || h === undefined || (typeof h.h === 'string' && h.h.length === HM && /^[0-9a-z]+$/.test(h.h) && Number.isFinite(h.mx) && h.mx >= 0);
   return c.teams.every((T, k) => T && T.s && typeof T.s === 'object' && heat(T.heat) && Array.isArray(T.p) && T.p.length <= 18 && T.p.every(p =>
-    typeof p.id === 'string' && /^[sb]\d+$/.test(p.r) && Number.isFinite(p.m) && Array.isArray(p.v) && p.v.length === KEYS.length && p.v.every(Number.isFinite) && heat(p.heat)) &&
+    p && typeof p.id === 'string' && /^[sb]\d+$/.test(p.r) && Number.isFinite(p.m) && Array.isArray(p.v) &&
+    p.v.length === keys.length && !p.v.includes(undefined) && p.v.every(Number.isFinite) && heat(p.heat)) &&
     (!input || T.p.every(p => [...input.teams[k].players, ...input.teams[k].bench].some(q => q.id === p.id))));
 }
 

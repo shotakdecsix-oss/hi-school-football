@@ -4,7 +4,7 @@ import { LineIcon } from './lineIcon.js';
 import { Gauge } from './proParts.js';
 import { overall } from '../sim/success/player.js';
 import { poolProblem, buildPool, POOL_LABEL } from '../sim/national/pool.js';
-import { ruleOf, squadProblem, pickBlock, autoCall, randomCall } from '../sim/national/squad.js';
+import { ruleOf, squadProblem, pickBlock, autoCall, randomCall, randomCallProblem, RANDOM_CALL_QUOTAS } from '../sim/national/squad.js';
 import { shirtNumbers } from '../sim/national/shirt.js';
 import { cardById } from '../sim/national/cards.js';
 import { Portrait } from './portrait.js';
@@ -36,54 +36,58 @@ export function StartScreen({ successPlayers, canContinue, onStart, onContinue, 
       <button onClick=${onBack}>戻る</button></div></div>`;
 }
 
-const TABS = [...POS_TABS, ['✓', null]];
-const CALL_LABEL = { friendly: '親善', qual: 'W杯予選', ac: 'アジアカップ', wc: 'W杯' };
+const TABS = [...POS_TABS, ['選出済み', null]];
+const CALL_LABEL = { friendly: '親善試合', qual: 'W杯予選', ac: 'アジアカップ', wc: 'W杯' };
 // 招集: kind = 窓・大会の種類（人数の決まり）。initial = 最初に選ばれている名簿。savedIds = 確定済みの名簿（あれば「確定済み」と出す）。onBack は途中の招集のときだけ。
 export function CallScreen({ state, players, kind = 'friendly', lotKey, initial, savedIds = null, onConfirm, onBack }) {
   const [picked, setPicked] = useState(initial ?? []), [tab, setTab] = useState(0), [error, setError] = useState(''), [peek, setPeek] = useState(null);
   const [method, setMethod] = useState('auto'), [draw, setDraw] = useState(0);
   const rule = ruleOf(state.pool, kind), byId = new Map(players.map((p) => [p.id, p]));
   const problem = squadProblem(state.pool, picked, kind), saved = !!savedIds && savedIds.join() === picked.join();
+  const randomProblem = method === 'random' ? randomCallProblem(state.pool) : null;
   const rows = TABS[tab][1] ? players.filter((p) => TABS[tab][1].includes(p.play.mainPosition)) : picked.map((id) => byId.get(id));
   const sorted = [...rows].sort((a, b) => overall(b) - overall(a) || a.id.localeCompare(b.id));
   const numbers = shirtNumbers(picked.map((id) => byId.get(id))); // 招集した中では重ならない番号（未招集は元の番号）
   const toggle = (id) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
   const confirm = async () => { try { setError(''); await onConfirm(picked); } catch (e) { setError(e.message); } };
-  const select = (nextMethod) => {
-    setMethod(nextMethod);
+  const build = () => {
     setError('');
-    if (nextMethod === 'auto') {
-      setPicked(autoCall(state.pool, kind));
-      return;
+    if (method === 'auto') setPicked(autoCall(state.pool, kind));
+    else {
+      const ids = randomCall(state.pool, kind, { seed: state.seed, key: lotKey, draw });
+      if (!ids) return;
+      setPicked(ids);
+      setDraw(draw + 1);
     }
-    let nextDraw = draw;
-    let ids;
-    do {
-      ids = randomCall(state.pool, kind, { seed: state.seed, key: lotKey, draw: nextDraw++ });
-    } while (nextDraw - draw < 8 && ids.length === picked.length && ids.every((id) => picked.includes(id)));
-    setDraw(nextDraw);
-    setPicked(ids);
     setTab(TABS.length - 1);
   };
   return html`<div class="sx-body nat-call"><div>
-    <div class="nat-tabs" role="tablist"><b class="nat-kind">${CALL_LABEL[kind]}</b>${TABS.map(([label], i) => html`<button key=${label} role="tab" aria-pressed=${tab === i} onClick=${() => setTab(i)}>${label}</button>`)}</div>
+    <div class="nat-tabs" role="tablist"><b class="nat-kind">${CALL_LABEL[kind]}の招集</b>${TABS.map(([label], i) => html`<button key=${label} role="tab" aria-selected=${tab === i} aria-pressed=${tab === i} onClick=${() => setTab(i)}>${label}</button>`)}</div>
     <div class="nat-list">${sorted.map((p) => {
       const on = picked.includes(p.id), block = on ? null : pickBlock(state.pool, picked, p.id, kind), card = cardById(p.id);
       return html`<div key=${p.id} class="nat-line-row"><button class="nat-peek-btn" aria-label=${`${p.name.join(' ')}の能力`} onClick=${() => setPeek(p.id)}><${Portrait} player=${p} size=${28}/></button><button class="nat-row" aria-pressed=${on} aria-disabled=${block ? 'true' : 'false'} title=${block ?? ''}
         onClick=${() => { if (!block) toggle(p.id); }}><span>${numbers.get(p.id) ?? p.play.no}</span><span>${p.name.join(' ')}</span><span>${p.play.mainPosition}</span>
         <small>${card ? card.wc : '★'}</small><${Gauge} ovr=${overall(p)}/><${LineIcon} name=${on ? 'check' : block ? 'lock' : 'plus'}/></button></div>`;
     })}</div></div>
-    <aside class="nat-side"><div class=${`nat-count${problem ? '' : ' ok'}`} role="status" aria-label=${`${picked.length}人。${problem ?? '確定できます'}`}>${picked.length}<small>/${rule.min === rule.max ? rule.min : `${rule.min}-${rule.max}`}</small></div>
+    <aside class="nat-side"><div class="nat-call-summary">
+      <div class=${`nat-count${problem ? '' : ' ok'}`} role="status" aria-label=${`${picked.length}人。${problem ?? '確定できます'}`}>${picked.length}<small>/${rule.min === rule.max ? rule.min : `${rule.min}-${rule.max}`}</small></div>
+      <${Help}>ランダムはGK3・DF8・MF8・FW7。各枠に入る人の重複のない組み合わせを等確率で選び、その枠のカードを1枚引きます。複数の枠に入れる人は、重複を避ける条件の影響を受けます。能力・年代で重みは付けません。選び直して同じ名簿になることもあります。<//></div>
       <div class=${`nat-meter${problem ? '' : ' ok'}`} aria-hidden="true"><i style=${{ width: `${Math.min(100, (picked.length / rule.min) * 100)}%` }}/></div>
+      <dl class="nat-call-quotas" aria-label="選出人数とランダム選出の枠数">${POS_TABS.map(([group, positions]) => html`<div key=${group}>
+        <dt>${group}</dt><dd>${picked.filter((id) => positions.includes(byId.get(id).play.mainPosition)).length}/${RANDOM_CALL_QUOTAS[group]}</dd>
+      </div>`)}</dl>
       ${problem ? html`<small class="nat-why">${problem}</small>` : null}
-      <button class="primary" disabled=${!!problem || saved} onClick=${confirm}><${LineIcon} name=${saved ? 'check' : 'save'}/> ${saved ? '確定済み' : '確定'}</button>
       <div class="nat-call-method" role="group" aria-label="招集の選び方">
-        <button aria-pressed=${method === 'auto'} title="点数の高い順" onClick=${() => select('auto')}>おまかせ</button>
-        <button aria-pressed=${method === 'random'} title="ポジションごとの抽選" onClick=${() => { if (method !== 'random') select('random'); }}>ランダム</button>
+        <button aria-pressed=${method === 'auto'} aria-label="おまかせ（上位から）" onClick=${() => setMethod('auto')}>おまかせ<small>上位から</small></button>
+        <button aria-pressed=${method === 'random'} onClick=${() => setMethod('random')}>ランダム選出</button>
       </div>
-      ${method === 'random' ? html`<button onClick=${() => select('random')}>選び直す</button>` : null}
-      ${picked.length ? html`<button aria-label="全部はずす" onClick=${() => setPicked([])}><${LineIcon} name="trash"/></button>` : null}
-      ${onBack ? html`<button aria-label="戻る" onClick=${onBack}>戻る</button>` : null}
+      <button disabled=${!!randomProblem} onClick=${build}><${LineIcon} name=${method === 'random' ? 'transfer' : 'team'}/> ${method === 'random' && draw ? '選び直す' : '候補を作る'}</button>
+      ${randomProblem ? html`<small class="nat-why" role="status">${randomProblem}</small>` : null}
+      <button class="primary" disabled=${!!problem || saved} onClick=${confirm}><${LineIcon} name=${saved ? 'check' : 'save'}/> ${saved ? '確定済み' : '確定'}</button>
+      <div class="nat-call-actions">
+        ${picked.length ? html`<button aria-label="全部はずす" title="全部はずす" onClick=${() => setPicked([])}><${LineIcon} name="trash"/></button>` : null}
+        ${onBack ? html`<button onClick=${onBack}>戻る</button>` : null}
+      </div>
       ${error ? html`<small class="sx-error" role="alert">${error}</small>` : null}</aside>
     ${peek ? html`<${PlayerOverlay} players=${players} id=${peek} numbers=${numbers} onPick=${setPeek} onClose=${() => setPeek(null)} actions=${(p) => {
       const on = picked.includes(p.id), block = on ? null : pickBlock(state.pool, picked, p.id, kind);

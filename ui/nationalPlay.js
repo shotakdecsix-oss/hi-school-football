@@ -39,7 +39,7 @@ export function prepareCycleMatch(state, game = nextGame(state), setup = null) {
     { selectLineup, inputTeam, matchInput, resolveInstructions: undefined });
   const boost = boostOf(activeCaptain(state.captain, own));
   if (boost) base.input.teams = [withCaptain(base.input.teams[0], boost), base.input.teams[1]];
-  return { ...base, season: info.season, round: 0, day, opponent: game.name, fixture: { round: 0, isHome: true, nt: true }, ko: game.ko,
+  return { ...base, boost, season: info.season, round: 0, day, opponent: game.name, fixture: { round: 0, isHome: true, nt: true }, ko: game.ko,
     kits: [{ ...NT_KIT }, { main: game.color[0], alt: game.color[1] }],
     cup: { id: info.kind, name: `${KIND_NAME[info.kind]}${game.stage != null ? ' ' + (NT_KO_NAMES[game.stage] ?? '') : ''}`.trim(), stage: game.stage ?? 0 } };
 }

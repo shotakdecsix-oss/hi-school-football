@@ -91,7 +91,7 @@ function App() {
     ${screen === 'boot' ? html`<div class="sx-body">${error ? html`<button onClick=${title}>タイトル</button>` : html`<p class="loading">読み込み中…</p>`}</div>` :
       screen === 'start' ? html`<${StartScreen} successPlayers=${successPlayers()} canContinue=${hasAuto} onStart=${start} onBack=${title}
         onContinue=${() => store.latest().then(({ state: s }) => resume(s)).catch((e) => setError(e.message))} onLoad=${() => setSaves(true)}/>` :
-      screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName="日本" mode="watch" onFinish=${finishMatch} onBack=${() => { setPrepared(null); setScreen('cycle'); }}/>` :
+      screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName="日本" mode="watch" intervene onFinish=${finishMatch} onBack=${() => { setPrepared(null); setScreen('cycle'); }}/>` :
       screen === 'cycle' ? html`<${CycleScreen} state=${state} busy=${busy} onPlay=${play} onCall=${() => goCall(null)} onTactics=${() => setScreen('tactics')} onPlayers=${() => setScreen('players')} onGame=${act(() => applyGame(state, simGame(state)))} onStep=${act(() => simStep(state))} onCycle=${act(() => simCycle(state))} onNext=${act(() => startNextCycle(state))}/>` :
       screen === 'players' ? html`<${PlayersView} players=${squadPool(state)} roster=${rosterIds(state)} captain=${state.captain ?? null} onCaptain=${guard((id) => commit(setCaptain(state, id)).catch(() => {}))} onBack=${() => setScreen('cycle')}/>` :
       screen === 'tactics' ? html`<${BaseTactics} state=${state} busy=${busy} onSave=${saveBase} onBack=${() => setScreen('cycle')}/>` :

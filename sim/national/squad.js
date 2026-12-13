@@ -5,6 +5,7 @@ import { poolPlayers } from './pool.js';
 import { cardById, personKey } from './cards.js';
 import { roleAbilityAverage } from '../players.js';
 import { callPoints, recentForm } from './call.js';
+import { RANDOM_CALL_PURPOSE, rand } from './rng.js';
 
 export const CALL_MIN = 23, CALL_MAX = 26, GK_MIN = 2; // 親善・予選の既定（kind 省略時）
 export const CALL_RULES = Object.freeze({
@@ -52,18 +53,53 @@ export function pickBlock(pool, ids, id, kind = 'friendly') {
 
 // 「おまかせ」: 招集の点数式（call.js の callPoints。活躍の記録は無いので総合力と目安の差）の高い順に、GK3・DF8・MF8・残りFWを目安に最大人数まで選ぶ。
 const GROUP = { GK: 'GK', CB: 'DF', LB: 'DF', RB: 'DF', DM: 'MF', CM: 'MF', AM: 'MF', LW: 'FW', RW: 'FW', FW: 'FW' };
+const GROUPS = ['GK', 'DF', 'MF', 'FW'];
+const quotas = (rule) => {
+  const GK = Math.max(rule.gk, 3), DF = 8, MF = 8;
+  return { GK, DF, MF, FW: rule.max - GK - DF - MF };
+};
 const NO_FORM = recentForm([]);
 export function autoCall(pool, kind = 'friendly') {
   const rule = ruleOf(pool, kind), info = infoOf(pool);
   const pts = (p) => callPoints('a', roleAbilityAverage(p.play.ab, p.play.mainPosition), NO_FORM);
   const sorted = [...info.values()].sort((a, b) => pts(b) - pts(a) || a.id.localeCompare(b.id));
   const ids = [], add = (p) => { if (ids.length < rule.max && !ids.includes(p.id) && !pickBlock(pool, ids, p.id, kind)) ids.push(p.id); };
-  const quota = { GK: Math.max(rule.gk, 3), DF: 8, MF: 8 };
-  quota.FW = rule.max - quota.GK - quota.DF - quota.MF;
-  for (const g of ['GK', 'DF', 'MF', 'FW']) {
+  const quota = quotas(rule);
+  for (const g of GROUPS) {
     let n = 0;
     for (const p of sorted) if (n < quota[g] && GROUP[p.play.mainPosition] === g && ids.length < rule.max) { const before = ids.length; add(p); n += ids.length - before; }
   }
   for (const p of sorted) add(p); // 足りない分は点数の高い順
+  return ids;
+}
+
+// 先に人を引き、当たった人のカードを引く。大会カードが多い人も当たりやすさは同じ。
+// lot は代表セーブの seed、招集の窓を表す key、選び直し回数 draw で再現できる。
+export function randomCall(pool, kind, { seed, key, draw }) {
+  const rule = ruleOf(pool, kind), quota = quotas(rule);
+  const players = [...infoOf(pool).values()].sort((a, b) => a.id.localeCompare(b.id));
+  const ids = [], selected = new Set();
+  const target = `${key}:${kind}:${draw}`;
+  let roll = 0;
+  const index = (length) => rand(seed, RANDOM_CALL_PURPOSE, target, roll++, 0, length - 1);
+  const fill = (candidates, count) => {
+    const byPerson = new Map();
+    for (const p of candidates) {
+      const person = keyOf(p.id) ?? p.id;
+      if (selected.has(person)) continue;
+      if (!byPerson.has(person)) byPerson.set(person, []);
+      byPerson.get(person).push(p.id);
+    }
+    const people = [...byPerson];
+    for (let i = 0; i < Math.min(count, people.length); i++) {
+      const j = i + index(people.length - i);
+      [people[i], people[j]] = [people[j], people[i]];
+      const [person, cards] = people[i];
+      selected.add(person);
+      ids.push(cards[index(cards.length)]);
+    }
+  };
+  for (const group of GROUPS) fill(players.filter((p) => GROUP[p.play.mainPosition] === group), quota[group]);
+  fill(players, rule.max - ids.length); // 候補が少ない枠の不足分は、残り全員から補う。
   return ids;
 }

@@ -1,6 +1,7 @@
 // B23 D-1 試作。登録は FIFA、年齢は JFA の大会開幕日（6月11日）基準。
 // 実名は検証用。一般公開前に B39 で配信物から取り除く。
 import { AB } from '../engine/abil.js';
+import { planTraits, applyTraits } from './japanWcCard.js';
 
 const checked = '（2026-12-11確認）';
 const squad = 'FIFA 公式登録表 https://www.fifadata.com/document/fwc/2010/PDF_BackUp_2010_06_13/FWC_2010_SquadLists.pdf#page=17';
@@ -115,13 +116,16 @@ const rows = [
 export const JAPAN_WC2010 = rows.map((row) => {
   const [no, name, displayName, age, h, positions, club, league, totals, options = {}] = row;
   const [apps, starts, min, g, caps, nationalGoals] = totals;
-  const { foot = null, awards = [], outstanding = false, traits = [], features = {}, src = [] } = options;
+  const { foot = null, awards = [], outstanding = false, traits = [], features: baseFeatures = {}, src = [] } = options;
+  const id = `wc2010-${String(no).padStart(2, '0')}`;
+  const plan = planTraits(id, baseFeatures);
+  const features = plan.features;
   const pos = positions.split(' ');
   const records = { club, league, apps, starts, min, g, caps, nationalGoals, awards, outstanding };
   return {
-    id: `wc2010-${String(no).padStart(2, '0')}`,
+    id,
     name, displayName, wc: 2010, no, pos, age, foot, h, traits, records,
-    ab: makeAbilities(pos[0], records, features),
+    ab: applyTraits(pos[0], makeAbilities(pos[0], records, features), plan),
     src: [squad, jfa, report, ...src].map((source) => source + checked),
   };
 });

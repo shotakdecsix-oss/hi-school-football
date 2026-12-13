@@ -134,6 +134,27 @@
   .nat-home-primary { min-width: 112px; }
 }
 
+.nat-schedule { grid-template-rows: minmax(0, 1fr); }
+.nat-schedule .schedule-screen { grid-row: 1; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+.nat-schedule .screen-tabs { padding-bottom: 4px; }
+.nat-schedule .screen-tabs .soft-tabs button { min-height: 44px; }
+.nat-schedule .screen-tabs small { font-size: var(--font-caption); }
+.nat-schedule-body h2 { margin: 0 0 5px; color: var(--text-muted); font-size: var(--font-small); }
+.nat-schedule-body .compact-fixture { min-height: 44px; }
+.nat-schedule-body .compact-fixture > strong { font-size: var(--font-small); }
+.nat-schedule-body .match-badge { flex: none; min-width: 52px; text-align: center; }
+.nat-calendar, .nat-calendar-rows { display: grid; gap: 5px; }
+.nat-calendar { gap: 12px; }
+.nat-calendar .compact-fixture[aria-current="step"] { border-color: var(--accent); background: var(--surface-hover); }
+.nat-calendar-status { min-width: 4.5em; text-align: right; color: var(--text-muted); }
+.nat-current-match { color: var(--accent-soft); }
+.nat-current-match b { margin-right: 4px; }
+.nat-schedule-body .fixture-score { flex: none; }
+.nat-past-summary { flex-wrap: wrap; }
+.nat-competition-controls { position: sticky; top: 0; z-index: 1; background: var(--background); }
+.nat-schedule-body .nat-table { margin: 4px 0; }
+.nat-cup-round { display: grid; gap: 4px; margin-top: 12px; }
+
 /* 戦術画面（高校の部品）。育成の無い代表では浸透・連携の見込み・疲労は出さない */
 .nat .nat-tactics { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .nat-tactics-bar { display: flex; gap: 8px; align-items: center; padding: 2px 4px; } .nat-tactics-bar small { color: var(--text-muted); }

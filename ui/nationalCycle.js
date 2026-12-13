@@ -5,7 +5,7 @@ import { ScreenHelp } from './coachHelp.js';
 import { Q } from './dashboard.js';
 import { NATIONS } from '../data/nations.js';
 import { NT, NT_CUP_RESULT } from '../sim/national/consts.js';
-import { YEARS, timelineOf, isLegacy, qualStage, runOf, currentStep, nextGame, qualTable, cupView, simGame, simStep, simCycle, ownStrength, canCall, callMade } from '../sim/national/cycle.js';
+import { YEARS, timelineOf, isLegacy, runOf, currentStep, nextGame, qualTable, cupView, simGame, simStep, simCycle, ownStrength, canCall, callMade } from '../sim/national/cycle.js';
 import { KIND_NAME } from './nationalPlay.js';
 
 const ICON = { friendly: 'ball', qual: 'table', ac: 'medal', wc: 'crown' };
@@ -19,22 +19,10 @@ const Chip = ({ g }) => html`<span class=${`nat-chip ${outcome(g)}`}>${scoreText
 function Overlay({ title, onClose, children }) {
   return html`<div class="pro-overlay"><section class="card nat-over"><header><h2>${title}</h2><button onClick=${onClose}>閉じる</button></header><div class="nat-over-body">${children}</div></section></div>`;
 }
-const PASS = { 0: 'W杯へ', 2: '3次へ', 3: 'W杯へ' };
-const STAGE = { 0: '', 2: '2次', 3: '3次' };
 const colorOf = Object.fromEntries(NATIONS.map((n) => [n.name, n.color]));
 const Kit = ({ name }) => html`<i class="nat-dot" style=${{ background: colorOf[name]?.[0], borderColor: colorOf[name]?.[1] }}/>`;
 const rankText = (h) => (h.q2 && !h.q2.ok ? `2次${h.q2.rank}位×` : `${h.qual.rank}位${h.qual.ok ? '' : '×'}`);
 
-function QualTable({ state }) {
-  const [picked, setPicked] = useState(null);
-  const current = qualStage(state), stage = picked ?? current, t = qualTable(state, stage);
-  return html`<div class="nat-qual">
-    ${!isLegacy(state) && current === 3 ? html`<div class="nat-btns">${[2, 3].map((s) => html`<button key=${s} class=${s === stage ? 'primary' : ''} aria-pressed=${s === stage} onClick=${() => setPicked(s)}>${STAGE[s]}</button>`)}</div>` : null}
-    <table class="nat-table"><thead><tr><th/><th>${STAGE[stage]}</th><th>点</th><th>勝分負</th><th>差</th></tr></thead>
-    <tbody>${t.table.map((r) => html`<tr key=${r.id} class=${`${r.id === 'jpn' ? 'me' : ''}${r.rank === 2 ? ' cut' : ''}`}><td>${r.rank}</td><td><${Kit} name=${r.name}/>${r.name}</td><td>${r.pts}</td><td>${r.w}-${r.d}-${r.l}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td></tr>
-      ${r.rank === 2 ? html`<tr class="nat-cut" key="cut"><td colspan="5">▲ <${LineIcon} name=${stage === 2 ? 'next' : 'crown'}/> ${PASS[stage]}</td></tr>` : null}`)}</tbody></table>
-    ${t.round.length ? html`<ul class="nat-round" aria-label=${`第${t.matchday}節`}>${t.round.map((m, i) => html`<li key=${i}><span>${m.a}</span><b>${m.score[0]}-${m.score[1]}</b><span>${m.b}</span></li>`)}</ul>` : null}</div>`;
-}
 function CupList({ state }) {
   const b = cupView(state);
   if (!b) return null;
@@ -57,7 +45,7 @@ function HomeDialog({ title, onClose, children }) {
   </dialog>`;
 }
 
-const stepName = (info) => info.kind === 'qual' && info.stage > 1 ? 'W杯' + info.stage + '次予選' : KIND_NAME[info.kind];
+export const stepName = (info) => info.kind === 'qual' && info.stage > 1 ? 'W杯' + info.stage + '次予選' : KIND_NAME[info.kind];
 const cupStatus = (ok) => ok === null ? '出場未定' : ok ? '出場' : '不出場';
 const HOME_HELP = [
   '1試合ずつ進みます。「招集へ」で名簿を確定し、「試合準備へ」でスタメンと指示を確認できます。',
@@ -83,7 +71,17 @@ function QuickPlay({ event, onClose, onGame, onStep, onCycle }) {
   <//>`;
 }
 
-export function CycleScreen({ state, profile, notice, busy, onPlay, onCall, onTactics, onPlayers, onGame, onStep, onCycle, onNext, onSaves, onTitle }) {
+export function NationalNav({ page, busy, matchReady, onHome, onPlayers, onTactics, onPlay, onSchedule }) {
+  return html`<nav class="nav nat-home-nav" aria-label="画面切り替え">
+    <button class=${page === 'home' ? 'active' : ''} aria-current=${page === 'home' ? 'page' : null} onClick=${onHome}><${LineIcon} name="home"/>ホーム</button>
+    <button disabled=${busy} onClick=${onPlayers}><${LineIcon} name="player"/>選手</button>
+    <button disabled=${busy || !matchReady} onClick=${onTactics}><${LineIcon} name="instr"/>戦術</button>
+    <button disabled=${busy || !matchReady} onClick=${onPlay}><${LineIcon} name="ball"/>試合</button>
+    <button class=${page === 'schedule' ? 'active' : ''} aria-current=${page === 'schedule' ? 'page' : null} onClick=${onSchedule}><${LineIcon} name="cups"/>大会</button>
+  </nav>`;
+}
+
+export function CycleScreen({ state, profile, notice, busy, onPlay, onCall, onTactics, onPlayers, onSchedule, onGame, onStep, onCycle, onNext, onSaves, onTitle }) {
   const [over, setOver] = useState(null);
   const close = () => setOver(null);
   const info = currentStep(state), ng = nextGame(state), run = runOf(state);
@@ -101,13 +99,7 @@ export function CycleScreen({ state, profile, notice, busy, onPlay, onCall, onTa
   const attendance = (step) => step.kind === 'ac' ? cupStatus(legacy || q2) : step.kind === 'wc'
     ? cupStatus(q2 === false ? false : qualTable(state, legacy ? 0 : 3).ok) : '';
   return html`<div class="nat-home">
-    <nav class="nav nat-home-nav" aria-label="画面切り替え">
-      <button class="active" aria-current="page"><${LineIcon} name="home"/>ホーム</button>
-      <button disabled=${busy} onClick=${onPlayers}><${LineIcon} name="player"/>選手</button>
-      <button disabled=${busy || !ng} onClick=${onTactics}><${LineIcon} name="instr"/>戦術</button>
-      <button disabled=${busy || !ng} onClick=${onPlay}><${LineIcon} name="ball"/>試合</button>
-      <button onClick=${() => setOver('qual')}><${LineIcon} name="cups"/>大会</button>
-    </nav>
+    <${NationalNav} page="home" busy=${busy} matchReady=${!!ng} onPlayers=${onPlayers} onTactics=${onTactics} onPlay=${onPlay} onSchedule=${onSchedule}/>
     <header class="bar nat-home-bar">
       <div class="nat-home-year"><small>日本代表</small><strong>監督${end ? state.cycle.no * YEARS : info?.season}年目</strong></div>
       <span class="nat-home-event">${end ? '4年間終了' : event + (number === null ? '' : ' 第' + number + '戦')}</span>
@@ -162,8 +154,8 @@ export function CycleScreen({ state, profile, notice, busy, onPlay, onCall, onTa
       over === 'settings' ? html`<${HomeDialog} title="設定" onClose=${close}><p>${profile}</p>
         <div class="nat-btns"><button disabled=${busy} onClick=${() => { close(); onSaves(); }}><${LineIcon} name="save"/> セーブ</button>
           <button disabled=${busy} onClick=${onTitle}><${LineIcon} name="flag"/> タイトル</button></div><//>` :
-      over ? html`<${Overlay} title=${over === 'qual' ? 'W杯予選' : over === 'cup' ? KIND_NAME[info.kind] : '成績'} onClose=${close}>
-        ${over === 'qual' ? html`<${QualTable} state=${state}/>` : over === 'cup' ? html`<${CupList} state=${state}/>` : html`<${History} state=${state}/>`}<//>` : null}
+      over ? html`<${Overlay} title=${over === 'cup' ? KIND_NAME[info.kind] : '成績'} onClose=${close}>
+        ${over === 'cup' ? html`<${CupList} state=${state}/>` : html`<${History} state=${state}/>`}<//>` : null}
   </div>`;
 }
 export { simGame, simStep, simCycle, ownStrength };

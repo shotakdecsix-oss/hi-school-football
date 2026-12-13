@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { newNational, pack, unpack, assertNational, setSquad, squadPool, setCaptain } from '../national/save.js';
 import { boostOf, withCaptain } from '../national/captain.js';
-import { ruleOf, squadProblem, autoCall, randomCall, pickBlock, CALL_RULES } from '../national/squad.js';
+import { ruleOf, squadProblem, autoCall, randomCall, randomCallProblem, callAssignments, pickBlock, CALL_RULES, RANDOM_CALL_QUOTAS } from '../national/squad.js';
+import { cardById, personKey } from '../national/cards.js';
+import { callRandomBelow } from '../national/rng.js';
 import { createNationalStore } from '../national/store.js';
 import * as C from '../national/cycle.js';
 import { ntOpponents, nationGap } from '../national/call.js';
@@ -179,7 +181,7 @@ await test('おまかせ: どの窓でも条件を満たし、同じ入力で毎
   assert.equal(ruleOf(s.pool, 'wc').min, 26); assert.equal(ruleOf(s.pool, 'ac').gk, 3); assert.equal(ruleOf(s.pool, 'qual').gk, 2);
   assert.match(squadProblem(s.pool, autoCall(s.pool, 'friendly').slice(0, 25), 'wc'), /あと1人/);
 });
-await test('ランダム招集: 同じ種で再現し、選び直しで変わる。4枠・同一人物1枚の条件を守る', () => {
+await test('ランダム招集: 同じ種・回数で再現し、候補順と無関係。4枠・同一人物1枚の条件を守る', () => {
   const s = newNational(5, { mode: 'history', managerName: '試験' });
   const positions = new Map(squadPool(s).map((p) => [p.id, p.play.mainPosition]));
   const groups = [['GK'], ['CB', 'LB', 'RB'], ['DM', 'CM', 'AM'], ['LW', 'RW', 'FW']];
@@ -187,7 +189,7 @@ await test('ランダム招集: 同じ種で再現し、選び直しで変わる
     const lot = { seed: s.seed, key: '1:0', draw: 0 };
     const first = randomCall(s.pool, kind, lot);
     assert.deepEqual(randomCall(unpack(pack(s)).pool, kind, JSON.parse(JSON.stringify(lot))), first);
-    assert.notDeepEqual(new Set(randomCall(s.pool, kind, { ...lot, draw: 1 })), new Set(first));
+    assert.deepEqual(randomCall({ ...s.pool, cardIds: [...s.pool.cardIds].reverse() }, kind, lot), first);
     for (let draw = 0; draw < 40; draw++) {
       const ids = randomCall(s.pool, kind, { ...lot, draw });
       assert.equal(squadProblem(s.pool, ids, kind), null);
@@ -195,14 +197,73 @@ await test('ランダム招集: 同じ種で再現し、選び直しで変わる
     }
   }
 });
-await test('ランダム招集: 候補が足りない枠は補充し、GK1人の小さいプールでも確定できる', () => {
+await test('ランダム招集: 候補不足を表示し、小さいプールでもおまかせの名簿は確定できる', () => {
   const players = squadPool(newNational(5, { mode: 'history' }));
   const successPlayers = [players.find((p) => p.play.mainPosition === 'GK'),
     ...players.filter((p) => p.play.mainPosition !== 'GK').slice(0, 22)];
   const s = newNational(5, { mode: 'success', successPlayers });
-  const ids = randomCall(s.pool, 'wc', { seed: s.seed, key: '1:13', draw: 0 });
+  assert.match(randomCallProblem(s.pool), /GKがあと2人必要/);
+  assert.equal(randomCall(s.pool, 'wc', { seed: s.seed, key: '1:13', draw: 0 }), null);
+  const ids = autoCall(s.pool, 'wc');
   assert.equal(ids.length, 23);
   assert.equal(squadProblem(s.pool, ids, 'wc'), null);
+});
+await test('ランダム招集: 各枠の候補数が足りても、同一人物の取り合いで成立しない場合を判別する', () => {
+  const s = newNational(5, { mode: 'history' });
+  const positions = [['GK'], ['CB', 'LB', 'RB'], ['DM', 'CM', 'AM'], ['LW', 'RW', 'FW']];
+  const people = new Map();
+  for (const p of squadPool(s)) {
+    const person = personKey(cardById(p.id));
+    if (!people.has(person)) people.set(person, new Map());
+    people.get(person).set(positions.findIndex((group) => group.includes(p.play.mainPosition)), p.id);
+  }
+  const cross = [...people.values()].find((groups) => groups.size > 1);
+  const cardIds = Object.values(RANDOM_CALL_QUOTAS).flatMap((quota, group) => {
+    const singles = [...people.values()].filter((groups) => groups.size === 1 && groups.has(group)).map((groups) => groups.get(group));
+    const ids = cross.has(group) ? [cross.get(group), ...singles.slice(0, quota - 1)] : singles.slice(0, quota);
+    assert.equal(ids.length, quota);
+    return ids;
+  });
+  assert.equal(randomCallProblem({ ...s.pool, cardIds }), '重複なしで26人そろいません');
+});
+await test('ランダム招集: 枠をまたぐ人を含む全割り当てと順位が一対一に対応する', () => {
+  for (const [eligible, quotas] of [
+    [[[0, 1], [0], [1], [1, 2], [2]], [1, 1, 1]],
+    [[[0, 1], [0, 2], [1, 2], [0], [1], [2]], [2, 1, 1]],
+    [[[0, 1], [0, 1], [0, 1], [2], [2]], [2, 2, 1]],
+  ]) {
+    const exhaustive = new Set();
+    const visit = (person, slots, assignments) => {
+      if (person === eligible.length) {
+        if (slots.every((count, i) => count === quotas[i])) exhaustive.add(JSON.stringify(assignments));
+        return;
+      }
+      visit(person + 1, slots, assignments);
+      for (const g of eligible[person]) {
+        slots[g]++;
+        visit(person + 1, slots, [...assignments, [person, g]]);
+        slots[g]--;
+      }
+    };
+    visit(0, quotas.map(() => 0), []);
+    const lottery = callAssignments(eligible, quotas);
+    assert.equal(lottery.count, BigInt(exhaustive.size));
+    for (let rank = 0n; rank < lottery.count; rank++) assert(exhaustive.delete(JSON.stringify(lottery.at(rank))));
+    assert.equal(exhaustive.size, 0);
+  }
+});
+await test('ランダム招集: 2^53を超える順位を整数で扱い、範囲外の乱数を引き直す', () => {
+  const eligible = [0, 1, 2, 3].flatMap((g) => Array.from({ length: 32 }, () => [g]));
+  const quotas = [3, 8, 8, 7];
+  const lottery = callAssignments(eligible, quotas);
+  assert(lottery.count > BigInt(Number.MAX_SAFE_INTEGER));
+  const groupsAt = (rank) => quotas.map((_, g) => lottery.at(rank).filter((entry) => entry[1] === g).length);
+  assert.deepEqual(groupsAt(lottery.count - 1n), quotas);
+  const words = [7, 6];
+  assert.equal(callRandomBelow(3n, () => words.shift()), 2n);
+  assert.equal(words.length, 0);
+  const wide = [0x200000, 7];
+  assert.equal(callRandomBelow((1n << 54n) - 1n, () => wide.shift()), (1n << 53n) + 7n);
 });
 await test('窓ごとの招集: 最初の試合の前だけ変えられ、記録（calls）と直近の名簿（squad）に残る', () => {
   let s = start();

@@ -5,7 +5,7 @@ import { poolPlayers } from './pool.js';
 import { cardById, personKey } from './cards.js';
 import { roleAbilityAverage } from '../players.js';
 import { callPoints, recentForm } from './call.js';
-import { RANDOM_CALL_PURPOSE, rand } from './rng.js';
+import { RANDOM_CALL_PURPOSE, callRandomBelow, rand } from './rng.js';
 
 export const CALL_MIN = 23, CALL_MAX = 26, GK_MIN = 2; // 親善・予選の既定（kind 省略時）
 export const CALL_RULES = Object.freeze({
@@ -54,6 +54,7 @@ export function pickBlock(pool, ids, id, kind = 'friendly') {
 // 「おまかせ」: 招集の点数式（call.js の callPoints。活躍の記録は無いので総合力と目安の差）の高い順に、GK3・DF8・MF8・残りFWを目安に最大人数まで選ぶ。
 const GROUP = { GK: 'GK', CB: 'DF', LB: 'DF', RB: 'DF', DM: 'MF', CM: 'MF', AM: 'MF', LW: 'FW', RW: 'FW', FW: 'FW' };
 const GROUPS = ['GK', 'DF', 'MF', 'FW'];
+export const RANDOM_CALL_QUOTAS = Object.freeze({ GK: 3, DF: 8, MF: 8, FW: 7 });
 const quotas = (rule) => {
   const GK = Math.max(rule.gk, 3), DF = 8, MF = 8;
   return { GK, DF, MF, FW: rule.max - GK - DF - MF };
@@ -73,33 +74,96 @@ export function autoCall(pool, kind = 'friendly') {
   return ids;
 }
 
-// 先に人を引き、当たった人のカードを引く。大会カードが多い人も当たりやすさは同じ。
+// eligible[i] は同じ人が入れる枠。残り人数を混合基数で符号化し、接尾辞ごとの組み合わせ数を数える。
+// at(rank) は「この枠に入れる」各分岐と「見送る」分岐に、成立する組み合わせ数だけ連続した順位を割り当てる。
+export function callAssignments(eligible, quotas) {
+  let size = 1;
+  const strides = quotas.map((quota) => {
+    const stride = size;
+    size *= quota + 1;
+    return stride;
+  });
+  const less = quotas.map((quota, group) => {
+    const stride = strides[group];
+    return Array.from({ length: size }, (_, n) => Math.floor(n / stride) % (quota + 1) ? n - stride : -1);
+  });
+  const ways = new Array(eligible.length + 1);
+  ways[eligible.length] = Array(size).fill(0n);
+  ways[eligible.length][0] = 1n;
+  for (let i = eligible.length - 1; i >= 0; i--) {
+    const suffix = ways[i + 1];
+    ways[i] = suffix.map((skip, remaining) => {
+      let count = skip;
+      for (const group of eligible[i]) {
+        const rest = less[group][remaining];
+        if (rest >= 0) count += suffix[rest];
+      }
+      return count;
+    });
+  }
+  const count = ways[0][size - 1];
+  function at(rank) {
+    const assigned = [];
+    let remaining = size - 1;
+    for (let i = 0; i < eligible.length && remaining; i++) {
+      for (const group of eligible[i]) {
+        const rest = less[group][remaining];
+        if (rest < 0) continue;
+        const branch = ways[i + 1][rest];
+        if (rank < branch) {
+          assigned.push([i, group]);
+          remaining = rest;
+          break;
+        }
+        rank -= branch;
+      }
+    }
+    return assigned;
+  }
+  return { count, at };
+}
+
+const drawCache = new WeakMap();
+function randomPool(pool) {
+  if (drawCache.has(pool)) return drawCache.get(pool);
+  const info = infoOf(pool), byPerson = new Map();
+  for (const id of [...info.keys()].sort()) {
+    const person = keyOf(id) ?? id;
+    const group = GROUPS.indexOf(GROUP[info.get(id).play.mainPosition]);
+    if (!byPerson.has(person)) byPerson.set(person, GROUPS.map(() => []));
+    byPerson.get(person)[group].push(id);
+  }
+  const cards = [...byPerson.values()];
+  const eligible = cards.map((groups) => groups.flatMap((ids, i) => ids.length ? [i] : []));
+  const quotas = GROUPS.map((group) => RANDOM_CALL_QUOTAS[group]);
+  const missing = quotas.findIndex((quota, group) => eligible.filter((groups) => groups.includes(group)).length < quota);
+  let lottery = null, problem = null;
+  if (missing >= 0) {
+    const available = eligible.filter((groups) => groups.includes(missing)).length;
+    problem = `ランダム選出には${GROUPS[missing]}があと${quotas[missing] - available}人必要`;
+  } else {
+    lottery = callAssignments(eligible, quotas);
+    if (lottery.count === 0n) problem = '重複なしで26人そろいません';
+  }
+  const model = { cards, lottery, problem };
+  drawCache.set(pool, model);
+  return model;
+}
+
+export const randomCallProblem = (pool) => randomPool(pool).problem;
+
+// 人の割り当てを等確率で引いたあと、その枠のカードを1枚引く。
 // lot は代表セーブの seed、招集の窓を表す key、選び直し回数 draw で再現できる。
 export function randomCall(pool, kind, { seed, key, draw }) {
-  const rule = ruleOf(pool, kind), quota = quotas(rule);
-  const players = [...infoOf(pool).values()].sort((a, b) => a.id.localeCompare(b.id));
-  const ids = [], selected = new Set();
+  const { cards, lottery, problem } = randomPool(pool);
+  if (problem) return null;
   const target = `${key}:${kind}:${draw}`;
   let roll = 0;
-  const index = (length) => rand(seed, RANDOM_CALL_PURPOSE, target, roll++, 0, length - 1);
-  const fill = (candidates, count) => {
-    const byPerson = new Map();
-    for (const p of candidates) {
-      const person = keyOf(p.id) ?? p.id;
-      if (selected.has(person)) continue;
-      if (!byPerson.has(person)) byPerson.set(person, []);
-      byPerson.get(person).push(p.id);
-    }
-    const people = [...byPerson];
-    for (let i = 0; i < Math.min(count, people.length); i++) {
-      const j = i + index(people.length - i);
-      [people[i], people[j]] = [people[j], people[i]];
-      const [person, cards] = people[i];
-      selected.add(person);
-      ids.push(cards[index(cards.length)]);
-    }
-  };
-  for (const group of GROUPS) fill(players.filter((p) => GROUP[p.play.mainPosition] === group), quota[group]);
-  fill(players, rule.max - ids.length); // 候補が少ない枠の不足分は、残り全員から補う。
-  return ids;
+  const below = (limit) => callRandomBelow(limit, () => rand(seed, RANDOM_CALL_PURPOSE, target, roll++, 0, 0xffffffff));
+  const ids = GROUPS.map(() => []);
+  for (const [person, group] of lottery.at(below(lottery.count))) {
+    const choices = cards[person][group];
+    ids[group].push(choices[Number(below(BigInt(choices.length)))]);
+  }
+  return ids.flat();
 }

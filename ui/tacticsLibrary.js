@@ -5,6 +5,8 @@ import { createTacticsLibrary, LIBRARY_LIMIT, LIBRARY_MODES, LIBRARY_NAME_MAX, p
 
 const library = createTacticsLibrary();
 const PAGE_SIZE = 4;
+const nameOf = (entry) => typeof entry.name === 'string' ? entry.name : '名前不明';
+const formationOf = (entry) => typeof entry.formation === 'string' ? entry.formation : '陣形不明';
 
 export function TacticsLibrary({ mode, setup, busy, onUse }) {
   const dialog = useRef(null), lock = useRef(false);
@@ -63,16 +65,16 @@ export function TacticsLibrary({ mode, setup, busy, onUse }) {
       ${view === 'saved' ? html`<p role="status">ライブラリに保存しました。</p>` : null}
       ${view === 'list' ? html`<p role="status">${working ? '読み込み中…' : rows.length ? `${rows.length} / ${LIBRARY_LIMIT}件` : error ? '' : '保存された戦術がありません'}</p>
         <ul>${rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(entry => html`<li key=${entry.id}>
-          <button class="library-entry" disabled=${working} onClick=${() => { setChosen(entry); step('use'); }}><strong>${entry.name}</strong><small>${LIBRARY_MODES[entry.mode] ?? '不明'} · ${entry.formation}</small></button>
-          <button disabled=${working} onClick=${() => { setChosen(entry); setName(entry.name); step('rename'); }} aria-label=${`名前を変更 ${entry.name}`} title="名前を変更"><${LineIcon} name="report"/></button>
-          <button disabled=${working} onClick=${() => { setChosen(entry); step('remove'); }} aria-label=${`削除 ${entry.name}`} title="削除"><${LineIcon} name="trash"/></button>
+          <button class="library-entry" disabled=${working} onClick=${() => { setChosen(entry); step('use'); }}><strong>${nameOf(entry)}</strong><small>${LIBRARY_MODES[entry.mode] ?? '不明'} · ${formationOf(entry)}</small></button>
+          <button disabled=${working} onClick=${() => { setChosen(entry); setName(nameOf(entry)); step('rename'); }} aria-label=${`名前を変更 ${nameOf(entry)}`} title="名前を変更"><${LineIcon} name="report"/></button>
+          <button disabled=${working} onClick=${() => { setChosen(entry); step('remove'); }} aria-label=${`削除 ${nameOf(entry)}`} title="削除"><${LineIcon} name="trash"/></button>
         </li>`)}</ul>
         ${rows.length > PAGE_SIZE ? html`<div class="library-actions"><button disabled=${working || page === 0} onClick=${() => setPage(page - 1)}>前へ</button>
           <button disabled=${working || (page + 1) * PAGE_SIZE >= rows.length} onClick=${() => setPage(page + 1)}>次へ</button></div>` : null}` : null}
-      ${view === 'use' ? html`<p><strong>${chosen.name}</strong> ・ ${summary?.setup?.shape && !summary.warning ? shapeName(summary.setup.shape) : chosen.formation}</p>
+      ${view === 'use' ? html`<p><strong>${nameOf(chosen)}</strong> ・ ${summary?.setup?.shape && !summary.warning ? shapeName(summary.setup.shape) : formationOf(chosen)}</p>
         <p role=${summary?.error ? 'alert' : 'status'}>${(summary?.error ?? summary?.warning) || '下書きに反映します。'}</p>
         <div class="library-actions"><button class="primary" disabled=${busy || !!summary?.error} onClick=${confirmUse}>下書きに反映</button><button onClick=${() => step('list')}>一覧へ</button></div>` : null}
-      ${view === 'remove' ? html`<p>${chosen.name}</p><div class="library-actions"><button class="danger" disabled=${working} onClick=${() => run(async () => { await library.remove(chosen.id); await refresh(); step('list'); })}>削除する</button>
+      ${view === 'remove' ? html`<p>${nameOf(chosen)}</p><div class="library-actions"><button class="danger" disabled=${working} onClick=${() => run(async () => { await library.remove(chosen.id); await refresh(); step('list'); })}>削除する</button>
         <button disabled=${working} onClick=${() => step('list')}>一覧へ</button></div>` : null}
       ${error ? html`<p role="alert">${error}</p>` : null}
     </dialog></div>`;

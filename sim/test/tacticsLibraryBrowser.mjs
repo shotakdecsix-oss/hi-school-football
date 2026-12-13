@@ -171,8 +171,23 @@ async function proCancel(page, dimensions) {
   console.log('OK Jリーグ: 下書き・取り消し・確定・通常の自動保存 ' + dimensions);
 }
 
+async function unavailableStorage(browser) {
+  const page = await browser.newPage();
+  await page.goto(base + '/seed');
+  await page.evaluate(async () => {
+    Object.defineProperty(globalThis, 'indexedDB', { value: undefined });
+    const { h, render } = await import('/ui/vendor/preact-htm.js');
+    const { TacticsLibrary } = await import('/ui/tacticsLibrary.js');
+    render(h(TacticsLibrary, { mode: 'school' }), document.body);
+  });
+  await page.getByText('戦術ライブラリには IndexedDB が必要です').waitFor();
+  assert.equal(await page.getByRole('button').count(), 0);
+  await page.close();
+  console.log('OK IndexedDB がないときは理由だけを表示');
+}
 try {
   browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' });
+  await unavailableStorage(browser);
   for (const [width, height] of [[844, 390], [667, 375]]) {
     const dimensions = width + 'x' + height;
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, serviceWorkers: 'block' });

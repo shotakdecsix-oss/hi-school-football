@@ -9,6 +9,7 @@ self.onmessage = ({ data }) => {
     if (data.type === 'skip') value = runMatch(data.prepared);
     else if (data.type === 'open') { runner = createRunner(data.prepared); value = view(runner.advance(0)); }
     else if (data.type === 'advance') value = view(runner.advance(data.until, data.trail));
+    else if (['tactics', 'zones', 'sub', 'swap', 'cancel'].includes(data.type)) value = view(runner.intervene(data.type, data));
     else if (data.type === 'rest') { runner.advance(); value = runner.result(); }
     else if (data.type === 'result') value = runner.result();
     else if (data.type === 'stats') value = runner.session.liveStats();

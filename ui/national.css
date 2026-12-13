@@ -95,3 +95,9 @@
 .nat-peek { width: min(94vw, 480px); max-height: 94vh; overflow: auto; position: relative; }
 .nat-peek .nat-close { float: right; }
 .nat-captain { display: flex; gap: 8px; align-items: center; margin: 4px 0; } .nat-captain small { color: var(--text-muted); } .nat-captain button[aria-pressed="true"] { background: #ffd23f; color: #000; }
+/* B23 観戦中の指示・交代（高校の部品）。代表には設定の「アイコンの見方」が無いので、その入口は出さない */
+.sx-match .label-help-link { display: none; }
+.nt-inmatch { display: grid; gap: 8px; align-content: start; }
+/* 画面最大のとき「ボール保持」が下の帯に隠れないよう、帯の上に出す */
+.nt-match.pitch-max .ball-holder { bottom: calc(70px + env(safe-area-inset-bottom)); }
+.nt-match.pitch-max.bare .ball-holder { bottom: 8px; }

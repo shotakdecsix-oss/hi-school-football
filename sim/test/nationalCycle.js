@@ -16,6 +16,10 @@ import { shirtNumbers } from '../national/shirt.js';
 import { baseTactics, saveTactics, teamInput } from '../national/tactics.js';
 import { prepareCycleMatch, ntView } from '../../ui/nationalPlay.js';
 import { createMatch, run } from '../../engine/match.js';
+import { createRunner } from '../pro/match.js';
+import { boostAb } from '../national/captain.js';
+import { matchAbilities } from '../success/matchInput.js';
+import { slotPositions } from '../friendly.js';
 
 // main（D-4 時点）で計算した値。B65 の関数が1ビットでも変わると変わる
 const B65_DIGEST = '5f5981005855acb9';
@@ -247,6 +251,29 @@ await test('戦術: 保存→読込で残り、試合の入力に反映され、
   assert.ok(!setup2.selection.includes(star) && setup2.selection.length === 18 && setup2.selection.every(Boolean));
   assert.equal(saveTactics(view2, setup2).presets[0].instr[star].shoot, 1);
   assert.throws(() => assertNational({ ...s, tactics: { presets: [], lineup: {} } }), /戦術/);
+});
+
+await test('観戦中の操作: 何もしなければ同じ結果。CPU の途中交代にも主将の下駄が効き、手で交代したあとは自校の CPU 交代をしない', () => {
+  const base = start(31), by = new Map(squadPool(base).map((p) => [p.id, p]));
+  const cap = C.rosterIds(base).find((id) => boostOf(by.get(id)) > 0), s = setCaptain(base, cap);
+  const MIN = 1200, subsOf = (input) => input.changes.filter((c) => c.type === 'sub' && c.k === 0);
+  const play = (state, ops) => { const m = prepareCycleMatch(state), r = createRunner(m); r.advance(0); r.advance(10 * MIN); ops?.(r, m); r.advance(); return { m, r, out: r.result() }; };
+  // 同じ入力なら同じ結果（操作の受け口を足しても進め方は変わらない）
+  same(play(base).out, play(base).out);
+  const auto = play(s), mine = subsOf(auto.r.session.input);
+  assert.ok(mine.length > 0, '自校の CPU 交代が無く確かめられない');
+  const positions = slotPositions(auto.m.input.teams[0].formation), roster = new Map(auto.m.rosters[0].map((p) => [p.id, p]));
+  for (const c of mine) {
+    const p = auto.r.session.input.teams[0].bench[c.bench];
+    same(p.ab, boostAb(matchAbilities(roster.get(p.id), positions[c.slot]), auto.m.boost));
+  }
+  const manual = play(s, (r) => r.intervene('sub', { slot: 9, bench: 3 }));
+  same(subsOf(manual.r.session.input).map((c) => [c.slot, c.bench]), [[9, 3]]);
+  const sub = manual.r.session.input.teams[0].bench[3];
+  same(sub.ab, boostAb(matchAbilities(roster.get(sub.id), positions[9]), manual.m.boost));
+  // 指示の変更だけなら自校の CPU 交代は続く
+  const tac = play(s, (r) => r.intervene('tactics', { tactics: { ...r.session.input.teams[0].tactics, line: 1 } }));
+  assert.ok(subsOf(tac.r.session.input).length > 0);
 });
 
 await test('背番号: 招集した中で重ならず、重ならない人は元のまま。能力の高い方が残り、試合の入力も同じ番号', () => {

@@ -5,6 +5,7 @@ import { newNational, setSquad, squadPool, setCaptain } from '../sim/national/sa
 import { autoCall } from '../sim/national/squad.js';
 import { beginCycle, startNextCycle, applyGame, simGame, simStep, simCycle, confirmCall, callKind, callKey, callMade, rosterIds } from '../sim/national/cycle.js';
 import { CycleScreen } from './nationalCycle.js';
+import { NationalSchedule } from './nationalSchedule.js';
 import { prepareCycleMatch, gameOfResult } from './nationalPlay.js';
 import { BaseTactics, MatchTactics } from './nationalTactics.js';
 import { nextGame } from '../sim/national/cycle.js';
@@ -88,15 +89,17 @@ function App() {
   const saveBase = (tactics) => commit(assertNational({ ...state, tactics }));
   const finishMatch = guard(async (result) => { await commit(applyGame(state, gameOfResult(result))); setPrepared(null); setScreen('cycle'); });
   const title = () => { saving.current.catch(() => {}).then(() => { location.href = TOP_URL; }); };
+  const onPlayers = () => setScreen('players'), onTactics = () => setScreen('tactics');
   return html`<main class=${`sx pro nat screen-${screen}`}>
-    ${state && screen !== 'cycle' ? html`<header class="sx-bar"><strong>${label(state)}</strong><span/><small role="status">${notice}</small>
+    ${state && screen !== 'cycle' && screen !== 'schedule' ? html`<header class="sx-bar"><strong>${label(state)}</strong><span/><small role="status">${notice}</small>
       <button aria-label="セーブ" title="セーブ" onClick=${() => setSaves(true)}><${LineIcon} name="save"/> セーブ</button><button aria-label="タイトル" title="タイトル" onClick=${title}><${LineIcon} name="flag"/> タイトル</button></header>` : null}
     ${error ? html`<p class="sx-error" role="alert">${error} <button onClick=${() => setError('')}>閉じる</button></p>` : null}
     ${screen === 'boot' ? html`<div class="sx-body">${error ? html`<button onClick=${title}>タイトル</button>` : html`<p class="loading">読み込み中…</p>`}</div>` :
       screen === 'start' ? html`<${StartScreen} successPlayers=${successPlayers()} canContinue=${hasAuto} onStart=${start} onBack=${title}
         onContinue=${() => store.latest().then(({ state: s }) => resume(s)).catch((e) => setError(e.message))} onLoad=${() => setSaves(true)}/>` :
       screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName="日本" mode="watch" intervene onFinish=${finishMatch} onBack=${() => { setPrepared(null); setScreen('cycle'); }}/>` :
-      screen === 'cycle' ? html`<${CycleScreen} state=${state} profile=${label(state)} notice=${notice} busy=${busy} onPlay=${play} onCall=${() => goCall(null)} onTactics=${() => setScreen('tactics')} onPlayers=${() => setScreen('players')} onGame=${act(() => applyGame(state, simGame(state)))} onStep=${act(() => simStep(state))} onCycle=${act(() => simCycle(state))} onNext=${act(() => startNextCycle(state))} onSaves=${() => setSaves(true)} onTitle=${title}/>` :
+      screen === 'cycle' ? html`<${CycleScreen} state=${state} profile=${label(state)} notice=${notice} busy=${busy} onPlay=${play} onCall=${() => goCall(null)} onTactics=${onTactics} onPlayers=${onPlayers} onSchedule=${() => setScreen('schedule')} onGame=${act(() => applyGame(state, simGame(state)))} onStep=${act(() => simStep(state))} onCycle=${act(() => simCycle(state))} onNext=${act(() => startNextCycle(state))} onSaves=${() => setSaves(true)} onTitle=${title}/>` :
+      screen === 'schedule' ? html`<${NationalSchedule} state=${state} busy=${busy} onHome=${() => setScreen('cycle')} onPlay=${play} onTactics=${onTactics} onPlayers=${onPlayers}/>` :
       screen === 'players' ? html`<${PlayersView} players=${squadPool(state)} roster=${rosterIds(state)} captain=${state.captain ?? null} onCaptain=${guard((id) => commit(setCaptain(state, id)).catch(() => {}))} onBack=${() => setScreen('cycle')}/>` :
       screen === 'tactics' ? html`<${BaseTactics} state=${state} busy=${busy} onSave=${saveBase} onBack=${() => setScreen('cycle')}/>` :
       screen === 'prep' ? html`<${MatchTactics} state=${state} opponent=${nextGame(state).name} busy=${busy} onStart=${kickoff} onBack=${() => setScreen('cycle')}/>` :

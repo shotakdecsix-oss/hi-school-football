@@ -15,6 +15,7 @@ import { PROMOTION } from '../sim/success/consts.js';
 import { slotPositions, positionFactor } from '../sim/friendly.js';
 import { FORMATIONS } from '../data/formations.js';
 import { TacticControls } from './tactics.js';
+import { TacticsLibrary } from './tacticsLibrary.js';
 import { Portrait } from './portrait.js';
 import { POSITION_NAMES } from './successText.js';
 
@@ -66,23 +67,41 @@ export function Roster({ state }) {
 }
 // 先発と戦術: 2人を順にタップすると入れ替わる
 export function Tactics({ state, onSetup }) {
-  const { setup } = state, byId = new Map(state.players.map((p) => [p.id, p])), positions = slotPositions(setup.formation);
+  const [draft, setDraft] = useState(null), [warning, setWarning] = useState(''), [saving, setSaving] = useState(false);
   const [picked, setPicked] = useState(null);
+  const setup = draft ?? state.setup;
+  const byId = new Map(state.players.map((p) => [p.id, p])), positions = slotPositions(setup.formation);
+  function edit(next) {
+    if (saving) return;
+    if (draft) setDraft(next);
+    else onSetup(next);
+  }
+  function cancel() { setDraft(null); setWarning(''); setPicked(null); }
+  async function saveDraft() {
+    if (saving) return;
+    setSaving(true);
+    try { if (await onSetup(draft, true)) cancel(); }
+    finally { setSaving(false); }
+  }
   const rest = state.players.filter((p) => !setup.starters.includes(p.id) && !setup.bench.includes(p.id));
   function tap(id) {
+    if (saving) return;
     if (!picked || picked === id) { setPicked(picked ? null : id); return; }
     const swap = (x) => (x === picked ? id : x === id ? picked : x);
-    onSetup({ ...setup, starters: setup.starters.map(swap), bench: setup.bench.map(swap) });
+    edit({ ...setup, starters: setup.starters.map(swap), bench: setup.bench.map(swap) });
     setPicked(null);
   }
-  const row = (id, label, pos) => { const p = byId.get(id); return html`<button key=${id} class="pro-pick" aria-pressed=${picked === id} onClick=${() => tap(id)}>
+  const row = (id, label, pos) => { const p = byId.get(id); return html`<button key=${id} class="pro-pick" disabled=${saving} aria-pressed=${picked === id} onClick=${() => tap(id)}>
     <b>${label}</b><span>${p.play.no} ${p.name.join(' ')}</span><small title=${POSITION_NAMES[p.play.mainPosition]}>${pos && positionFactor(p, pos) < .9 ? '⚠' : ''}${p.play.mainPosition}</small><${Ovr} p=${p}/></button>`; };
   return html`<div class="sx-body sx-two"><section class="card">
       <h3>先発 ${picked ? html`<small>⇄ 相手を選ぶ</small>` : html`<${Help}>2人を順にタップすると入れ替わります。⚠は不慣れな位置。変更は自動で保存され、試合中の交代は自動です。<//>`}</h3>${setup.starters.map((id, i) => row(id, positions[i], positions[i]))}
       <h3>控え（${setup.bench.length}/${BENCH_MAX}）</h3>${setup.bench.map((id) => row(id, '控'))}
       <h3>メンバー外</h3>${rest.map((p) => row(p.id, '外'))}</section>
-    <section class="card"><div class="sx-row pro-tabs"><label>陣形 <select value=${setup.formation} onChange=${(e) => { setPicked(null); onSetup(autoSetup(state.players, e.currentTarget.value, setup.tactics)); }}>
+    <section class="card"><div class="sx-row pro-tabs"><label>陣形 <select disabled=${saving} value=${setup.formation} onChange=${(e) => { setPicked(null); edit(autoSetup(state.players, e.currentTarget.value, setup.tactics)); }}>
       ${Object.keys(FORMATIONS).map((f) => html`<option value=${f}>${f}</option>`)}</select></label>
-      <button onClick=${() => { setPicked(null); onSetup(autoSetup(state.players, setup.formation, setup.tactics)); }}>おまかせ</button><${Help}>ポジショナル：つないで押し上げる／ゲーゲンプレス：前から追う／堅守カウンター：低く守って速く／サイド展開：横幅を使う／縦に速い：前線へ素早く／バランス：中間<//></div>
-      <${TacticControls} value=${setup.tactics} onChange=${(tactics) => onSetup({ ...setup, tactics })}/></section></div>`;
+      <button disabled=${saving} onClick=${() => { setPicked(null); edit(autoSetup(state.players, setup.formation, setup.tactics)); }}>おまかせ</button><${Help}>ポジショナル：つないで押し上げる／ゲーゲンプレス：前から追う／堅守カウンター：低く守って速く／サイド展開：横幅を使う／縦に速い：前線へ素早く／バランス：中間<//></div>
+      <${TacticsLibrary} mode="pro" setup=${setup} busy=${saving} onUse=${(next, note) => { setPicked(null); setDraft(next); setWarning(note); }}/>
+      ${draft ? html`<div class="pro-library-draft"><p role="status">${warning || '下書きに反映しました'}</p>
+        <button class="primary" disabled=${saving} onClick=${saveDraft}>設定を保存</button><button disabled=${saving} onClick=${cancel}>取り消す</button></div>` : null}
+      <${TacticControls} value=${setup.tactics} disabled=${saving} onChange=${(tactics) => edit({ ...setup, tactics })}/></section></div>`;
 }

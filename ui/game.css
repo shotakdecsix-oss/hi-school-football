@@ -184,3 +184,30 @@ dialog .player-label-legend h3{margin:0 0 6px;font-size:.95rem}
 :is(.home-screen, .squad-screen, .lineup-workspace, .match-summary) :is(.player-label-type, .player-label-icon, .player-label-form, .player-label-form small, .player-label-grade, .player-label-abbr) {
   font-size: var(--font-caption);
 }
+
+/* 戦術ライブラリ（高校・Jリーグ・日本代表） */
+.tactics-library, .library-actions, .tactics-library-dialog li, .tactics-library-dialog form {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.tactics-library > button, .tactics-library-dialog button, .pro-library-draft button {
+  min-height: 44px; min-width: 44px;
+}
+.tactics-library > button { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
+.tactics-library-dialog { width: min(420px, 92vw); padding: 10px 14px; }
+.tactics-library-dialog h2 { font-size: 17px; }
+.tactics-library-dialog p { margin: 6px 0; overflow-wrap: anywhere; }
+.tactics-library-dialog ul { padding: 0; margin: 0 0 6px; list-style: none; }
+.tactics-library-dialog li + li { margin-top: 4px; }
+.tactics-library-dialog .library-entry { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+.library-entry small { display: block; }
+.tactics-library-dialog input { min-height: 38px; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; }
+.pro-library-draft { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pro-library-draft p { margin: 4px 0; }
+.tactics-library-bar { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.tactics-library-bar > small { font-size: 12px; }
+.screen-tactics:not(.nat) .tactics-library { margin-bottom: 6px; }
+@media (max-width: 750px) {
+  .pro.screen-tactics:not(.nat) > .sx-bar { gap: 6px; padding-inline: 8px; }
+  .pro.screen-tactics:not(.nat) > .sx-bar > strong { overflow: hidden; text-overflow: ellipsis; }
+  .pro.screen-tactics:not(.nat) .pro-season progress { width: 32px; }
+}

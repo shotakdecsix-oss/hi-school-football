@@ -33,8 +33,12 @@ export function BaseTactics({ state, busy, onSave, onBack }) {
 }
 
 const TABS = [['スタメン', 'player'], ['当日指示', 'instr'], ['セットプレー', 'tech'], ['個人指示', 'target']];
+const MATCH_HELP = [
+  '相手と大会を確認し、スタメン11人を選んで試合を開始します。',
+  '当日指示・セットプレー・個人指示の変更はこの試合だけです。ベース戦術はホームの「戦術」で設定できます。',
+];
 // 試合戦術: この試合だけ（保存しない）。何も変えなければ onStart(null) = ベース戦術のとおり
-export function MatchTactics({ state, opponent, busy, onStart, onBack }) {
+export function MatchTactics({ state, opponent, competition, busy, onStart, onBack }) {
   const [view] = useState(() => nationalView(state)), [first] = useState(() => baseTactics(view));
   const [setup, setSetup] = useState(first), [tab, setTab] = useState('スタメン'), [error, setError] = useState('');
   const complete = hasStartingEleven(setup.selection);
@@ -46,9 +50,9 @@ export function MatchTactics({ state, opponent, busy, onStart, onBack }) {
     } catch (e) { setError(e.message); }
   };
   const p = { state: view, setup, onChange: setSetup, busy };
-  return html`<div class="nat-tactics"><div class="nat-tactics-bar"><button onClick=${onBack}>◀ 戻る</button><strong>対 ${opponent}</strong><small>この試合だけの戦術</small><small>🚩 ${activeCaptain(state.captain, view.schools.jpn.roster.map((id) => view.persons[id]))?.name.join(' ').trim() ?? '主将なし'}</small></div>
+  return html`<div class="nat-tactics"><div class="nat-tactics-bar"><button onClick=${onBack}>◀ 戻る</button><strong>対 ${opponent}</strong><small>${competition}</small><small>🚩 ${activeCaptain(state.captain, view.schools.jpn.roster.map((id) => view.persons[id]))?.name.join(' ').trim() ?? '主将なし'}</small></div>
     <main class="coach-screen match-preparation soft-ui"><header class="screen-tabs"><div class="match-tabs soft-tabs">${TABS.map(([t, icon]) => html`<button key=${t} aria-pressed=${tab === t} onClick=${() => setTab(t)}><${LineIcon} name=${icon}/> ${t}</button>`)}</div>
-      <${ScreenHelp} topic="試合"/><button class="primary" disabled=${busy || !complete} onClick=${start}><${LineIcon} name="ball"/> 試合開始</button></header>
+      <${ScreenHelp} topic="試合準備" lines=${MATCH_HELP}/><button class="primary" disabled=${busy || !complete} onClick=${start}><${LineIcon} name="ball"/> 試合開始</button></header>
       <div class="screen-body">${tab === 'スタメン' ? html`<${LineupEditor} ...${p}/>` : tab === '当日指示' ? html`<${TacticControls} value=${setup.tactics} disabled=${busy} onChange=${(tactics) => setSetup({ ...setup, tactics })}/>` :
         tab === 'セットプレー' ? html`<${SetPieces} ...${p}/>` : html`<${PersonalInstructions} ...${p} disabled=${busy}/>`}
         <p class="inline-notice" role="status">${error || (complete ? '' : 'スタメン11人を選んでください')}</p></div></main></div>`;

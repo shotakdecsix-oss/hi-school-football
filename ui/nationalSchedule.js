@@ -8,7 +8,7 @@ import { KIND_NAME } from './nationalPlay.js';
 import { NATIONS } from '../data/nations.js';
 import { ntOpponents } from '../sim/national/call.js';
 import { NT, NT_CUP_RESULT } from '../sim/national/consts.js';
-import { currentStep, cupView, groupOf, isLegacy, nextGame, qualStage, qualTable, runOf, seasonOf, timelineOf } from '../sim/national/cycle.js';
+import { callMade, currentStep, cupView, groupOf, isLegacy, nextGame, qualStage, qualTable, runOf, seasonOf, timelineOf } from '../sim/national/cycle.js';
 
 const NAMES = Object.fromEntries(NATIONS.map((n) => [n.id, n.name]));
 const TABS = [['予定', 'week'], ['結果', 'report'], ['大会表', 'cups']];
@@ -24,7 +24,7 @@ const scoreLabel = (game) => game.score.join('–') + (game.pk ? '（PK ' + game
 const resultLabel = (result) => result < 0 ? '不出場' : NT_CUP_RESULT[result];
 const entryLabel = (accepted) => accepted === null ? '出場未定' : accepted ? '出場' : '不出場';
 
-function SchedulePlan({ state, plan, info, next, entry }) {
+function SchedulePlan({ state, plan, info, next, entry, busy, onPlay }) {
   const active = useRef(null);
   useLayoutEffect(() => {
     const row = active.current, container = row?.closest('.nat-schedule-body');
@@ -44,6 +44,7 @@ function SchedulePlan({ state, plan, info, next, entry }) {
           <strong>${stepName(step)}</strong>
           ${current ? html`<span class="nat-current-match"><b>次の試合</b> ${next?.name ?? '未定'}${next ? ' · 第' + (next.k + 1) + '戦' : ''}</span>` : null}
           <span class="nat-calendar-status">${status}</span>
+          ${current && next ? html`<button disabled=${busy} onClick=${onPlay}>${callMade(state) ? '試合準備へ' : '招集へ'}</button>` : null}
         </article>`;
       })}</div>
     </section>`)}</div>`;
@@ -175,7 +176,7 @@ export function NationalSchedule({ state, busy, onHome, onPlayers, onTactics, on
         <${ScreenHelp} topic="大会・日程" lines=${HELP}/>
       </header>
       <div class="screen-body nat-schedule-body" key=${tab}>
-        ${tab === '予定' ? html`<${SchedulePlan} state=${state} plan=${model.years} info=${info} next=${next} entry=${model.entry}/>` :
+        ${tab === '予定' ? html`<${SchedulePlan} state=${state} plan=${model.years} info=${info} next=${next} entry=${model.entry} busy=${busy} onPlay=${onPlay}/>` :
           tab === '結果' ? html`<${ScheduleResults} state=${state} run=${run} games=${model.games}/>` :
           html`<${CompetitionTable} state=${state} legacy=${legacy} entry=${model.entry} q2=${model.q2} cup=${model.cup} run=${run} selected=${selected} setSelected=${setSelected}/>`}
       </div>

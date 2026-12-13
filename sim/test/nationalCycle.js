@@ -57,6 +57,28 @@ await test('1周期を最後まで通せる（予選16試合・窓の試合数�
   assert.equal(C.nextGame(s), null);
   assert.throws(() => C.applyGame(s, { score: [1, 0] }), /いま進められる/);
 });
+await test('簡易進行の結果通知: 1試合・開催枠・4年間の得点を順に渡し、結果と保存内容は同じ', () => {
+  const state = start(), strength = 150;
+  const single = [];
+  const next = C.simOne(state, strength, (before, game) => single.push({ before, game }));
+  const game = C.simGame(state, strength);
+  assert.deepEqual(single, [{ before: state, game }]);
+  same(next, C.applyGame(state, game));
+
+  const window = [];
+  same(C.simStep(state, strength, (before, result) => window.push([before, result])), C.simStep(state, strength));
+  assert.deepEqual(window.map(([before]) => C.nextGame(before).k), [0, 1]);
+  same(window[0][1], game);
+
+  const games = [];
+  const end = C.simCycle(state, strength, (before, result) => games.push([before, result]));
+  same(end, C.simCycle(state, strength));
+  assert.equal(end.phase, 'cycleEnd');
+  const [beforeLast, last] = games.at(-1);
+  assert.equal(C.currentStep(beforeLast).kind, 'wc');
+  assert.equal(C.nextGame(beforeLast).ko, true);
+  same(C.applyGame(beforeLast, last), end);
+});
 await test('2次を落ちると 3次の窓は親善に戻り、アジアカップも W杯も出られない（記録は -1）', () => {
   const s = C.simCycle(start(), 60), h = s.history[0];
   assert.deepEqual([h.q2.ok, h.qual.ok, h.ac, h.wc], [false, false, -1, -1]); assert.equal(s.phase, 'cycleEnd');

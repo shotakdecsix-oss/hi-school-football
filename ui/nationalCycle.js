@@ -12,6 +12,7 @@ const ICON = { friendly: 'ball', qual: 'table', ac: 'medal', wc: 'crown' };
 const nameOf = Object.fromEntries(NATIONS.map((n) => [n.id, n.name]));
 const outcome = (g) => g.score[0] > g.score[1] || (g.score[0] === g.score[1] && g.pk && g.pk[0] > g.pk[1]) ? 'w' : g.score[0] === g.score[1] && !g.pk ? 'd' : 'l';
 const scoreText = (g) => `${g.score[0]}-${g.score[1]}${g.pk ? `(${g.pk[0]}-${g.pk[1]})` : ''}`;
+const matchScore = (game) => game.score.join('–') + (game.pk ? `（PK ${game.pk.join('–')}）` : '');
 export const resultName = (v) => (v == null ? '—' : v < 0 ? '出場なし' : NT_CUP_RESULT[v]);
 
 const Chip = ({ g }) => html`<span class=${`nat-chip ${outcome(g)}`}>${scoreText(g)}</span>`;
@@ -81,7 +82,7 @@ export function NationalNav({ page, busy, matchReady, onHome, onPlayers, onTacti
   </nav>`;
 }
 
-export function CycleScreen({ state, profile, notice, busy, onPlay, onCall, onTactics, onPlayers, onSchedule, onGame, onStep, onCycle, onNext, onSaves, onTitle }) {
+export function CycleScreen({ state, recent, profile, notice, busy, onPlay, onCall, onTactics, onPlayers, onSchedule, onGame, onStep, onCycle, onNext, onSaves, onTitle }) {
   const [over, setOver] = useState(null);
   const close = () => setOver(null);
   const info = currentStep(state), ng = nextGame(state), run = runOf(state);
@@ -133,6 +134,12 @@ export function CycleScreen({ state, profile, notice, busy, onPlay, onCall, onTa
             <${Q} title="次の試合"><p>強さの帯は中央が同年代の日本代表の目安です。相手が強いほど右に伸びます。</p>
               <p>試合番号は現在の開催枠または大会での順番です。</p><//>`}
       </section>
+      ${recent ? html`<section class="nat-home-card nat-home-result" aria-label="直近の結果">
+        <h2><${LineIcon} name="report"/> 直近の結果</h2>
+        <strong>日本 ${matchScore(recent)} ${recent.opponent}</strong>
+        <small>${recent.competition}</small>
+        <button onClick=${() => setOver('result')}>結果を見る</button>
+      </section>` : null}
       ${plan.length ? html`<section class="nat-home-card nat-home-plan" aria-label="開催枠と次の予定">
         <header><h2><${LineIcon} name="week"/> 開催枠と次の予定</h2>
           <div class="nat-home-actions">
@@ -151,6 +158,10 @@ export function CycleScreen({ state, profile, notice, busy, onPlay, onCall, onTa
       </section>` : null}
     </div>
     ${over === 'quick' ? html`<${QuickPlay} event=${event} onClose=${close} onGame=${onGame} onStep=${onStep} onCycle=${onCycle}/>` :
+      over === 'result' ? html`<${HomeDialog} title="直近の結果" onClose=${close}>
+        <p>${recent.competition} · ${recent.method}</p>
+        <p class="nat-result-score">日本 ${matchScore(recent)} ${recent.opponent}</p>
+        <p>${{ w: '勝利', d: '引き分け', l: '敗戦' }[outcome(recent)]}</p><//>` :
       over === 'settings' ? html`<${HomeDialog} title="設定" onClose=${close}><p>${profile}</p>
         <div class="nat-btns"><button disabled=${busy} onClick=${() => { close(); onSaves(); }}><${LineIcon} name="save"/> セーブ</button>
           <button disabled=${busy} onClick=${onTitle}><${LineIcon} name="flag"/> タイトル</button></div><//>` :

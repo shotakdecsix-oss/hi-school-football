@@ -232,15 +232,22 @@ export function simGame(state, strength = ownStrength(state)) {
   const score = simpleScore(state.seed, key, strength, ntStrength('a') + ng.gap);
   return { score, pk: ng.ko ? pkOf(state.seed, info.season, 'cyc', key, score) : null };
 }
-// 今の窓・大会を、残りの試合ぜんぶ簡易の結果で進める。strength は試験用（省くと名簿の強さ）
-export function simStep(state, strength) {
-  const at = state.cycle.step, s = strength ?? ownStrength(state);
-  let next = state;
-  while (next.cycle.step === at && next.phase !== 'cycleEnd') next = applyGame(next, simGame(next, s));
+// onResult は表示用。計算に使った試合前の状態と、反映済みの試合結果を渡す。
+export function simOne(state, strength, onResult) {
+  const game = simGame(state, strength);
+  const next = applyGame(state, game);
+  onResult?.(state, game);
   return next;
 }
-export function simCycle(state, strength) {
+// 今の窓・大会を、残りの試合ぜんぶ簡易の結果で進める。strength は試験用（省くと名簿の強さ）
+export function simStep(state, strength, onResult) {
+  const at = state.cycle.step, s = strength ?? ownStrength(state);
   let next = state;
-  while (next.phase !== 'cycleEnd') next = simStep(next, strength);
+  while (next.cycle.step === at && next.phase !== 'cycleEnd') next = simOne(next, s, onResult);
+  return next;
+}
+export function simCycle(state, strength, onResult) {
+  let next = state;
+  while (next.phase !== 'cycleEnd') next = simStep(next, strength, onResult);
   return next;
 }

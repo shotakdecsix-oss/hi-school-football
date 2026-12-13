@@ -1,6 +1,7 @@
 import { html } from './vendor/preact-htm.js';
 
 const paths = {
+  home: 'M3 10 12 3l9 7M5 9v12h14V9M10 21v-6h4v6',
   week: 'M5 5h14v15H5zM8 3v4m8-4v4M5 10h14m-10 5h3m3 0h1',
   camp: 'm2 19 7-12 4 7 3-5 6 10H2zm5-9 2 2 2-2M17 4h.01',
   player: 'M19 20v-2a3 3 0 0 0-3-3H8a3 3 0 0 0-3 3v2m11-12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',

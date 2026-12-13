@@ -1,19 +1,48 @@
 import { html, useRef, useState } from './vendor/preact-htm.js';
 import { LineIcon } from './lineIcon.js';
-import { shapeName } from '../data/shape.js';
+import { formationShape, shapeName } from '../data/shape.js';
+import { TACTICS } from '../data/tactics.js';
+import { NATIONAL_HISTORICAL_TACTICS } from '../data/nationalHistoricalTactics.js';
+import { pitchSvg, VIEWBOX } from '../render/view2d.js';
 import { createTacticsLibrary, LIBRARY_LIMIT, LIBRARY_MODES, LIBRARY_NAME_MAX, previewLibraryTactic } from '../sim/tacticsLibrary.js';
 
 const library = createTacticsLibrary();
 const PAGE_SIZE = 4;
 const nameOf = (entry) => typeof entry.name === 'string' ? entry.name : '名前不明';
 const formationOf = (entry) => typeof entry.formation === 'string' ? entry.formation : '陣形不明';
+const historicalFormation = (entry) => entry.shape ? shapeName(entry.shape) : entry.formation;
+const STEPS = [-1, -0.5, 0, 0.5, 1];
+
+function HistoricalPreview({ entry }) {
+  const shape = entry.shape ?? formationShape(entry.formation);
+  const instructions = TACTICS.filter(({ key }) => entry.tactics[key] !== 0);
+  return html`<div class="library-history-preview">
+    <svg viewBox=${VIEWBOX} role="img" aria-label=${`陣形 ${historicalFormation(entry)}、右へ攻撃`}>
+      <g dangerouslySetInnerHTML=${{ __html: pitchSvg() }}/>
+      ${shape.map(([depth, lane], slot) => html`<circle key=${slot} cx=${(depth - 0.5) * 105} cy=${lane * 30.6}
+        r="2.35" fill=${slot === 0 ? '#f3d06e' : '#fff'} stroke="#233c29" stroke-width="0.65"/>`)}
+    </svg>
+    <div class="library-history-indicators">${instructions.length ? instructions.map(({ key, name, lo, hi }) => {
+      const value = entry.tactics[key];
+      const label = `${value < 0 ? lo : hi}${Math.abs(value) === 0.5 ? '・少し' : ''}`;
+      return html`<div key=${key}><span>${name}</span><span class="library-history-scale" role="meter" aria-label=${name}
+        aria-valuemin="-1" aria-valuemax="1" aria-valuenow=${value} aria-valuetext=${label} title=${label}>
+        ${STEPS.map(step => html`<i key=${step} class=${step === value ? 'selected' : ''}/>`)}
+      </span></div>`;
+    }) : html`<span>指示は標準</span>`}</div>
+  </div>`;
+}
 
 export function TacticsLibrary({ mode, setup, busy, onUse }) {
   const dialog = useRef(null), lock = useRef(false);
+  const listRequest = useRef(0);
+  const hasHistory = mode === 'national';
   const [view, setView] = useState('list'), [rows, setRows] = useState([]), [page, setPage] = useState(0);
+  const [history, setHistory] = useState(false);
+  const [loading, setLoading] = useState(false), [readError, setReadError] = useState('');
   const [chosen, setChosen] = useState(null), [name, setName] = useState(''), [error, setError] = useState('');
   const [working, setWorking] = useState(false);
-  if (!library.available) return html`<small class="library-unavailable">戦術ライブラリには IndexedDB が必要です</small>`;
+  if (!library.available && !hasHistory) return html`<small class="library-unavailable">戦術ライブラリには IndexedDB が必要です</small>`;
 
   function step(next) { setError(''); setView(next); }
   async function run(work) {
@@ -29,10 +58,28 @@ export function TacticsLibrary({ mode, setup, busy, onUse }) {
     setRows(list);
     setPage((current) => Math.min(current, Math.max(0, Math.ceil(list.length / PAGE_SIZE) - 1)));
   }
+  async function loadRows() {
+    const request = ++listRequest.current;
+    setLoading(true);
+    setReadError('');
+    try {
+      const list = await library.list();
+      if (request === listRequest.current) setRows(list);
+    } catch (cause) {
+      if (request === listRequest.current) setReadError(cause.message || '端末保存にアクセスできません');
+    } finally {
+      if (request === listRequest.current) setLoading(false);
+    }
+  }
+  function switchSource(next) {
+    setHistory(next);
+    setPage(0);
+    setError('');
+  }
   function open(next) {
-    setPage(0); setChosen(null); setName(''); step(next);
+    switchSource(!library.available); setChosen(null); setName(''); step(next);
     dialog.current.showModal();
-    if (next === 'list') { setRows([]); run(refresh); }
+    if (next === 'list' && library.available) { setRows([]); loadRows(); }
   }
   function confirmUse() {
     try {
@@ -45,8 +92,11 @@ export function TacticsLibrary({ mode, setup, busy, onUse }) {
   if (view === 'use' && chosen) {
     try { summary = previewLibraryTactic(chosen, mode, setup); } catch (cause) { summary = { error: cause.message }; }
   }
-  const title = { save: 'ライブラリに保存', list: '戦術ライブラリ', use: 'この戦術を使う？', rename: '名前を変更', remove: 'ライブラリから削除？' }[view];
+  const title = { save: 'ライブラリに保存', list: '戦術ライブラリ', use: 'この戦術を使う？', details: '戦術の備考', rename: '名前を変更', remove: 'ライブラリから削除？' }[view];
   const editName = view === 'save' || view === 'rename';
+  const entries = history ? NATIONAL_HISTORICAL_TACTICS : rows;
+  const resetPlacement = history && summary?.setup &&
+    (summary.setup.formation !== setup.formation || summary.setup.shape !== setup.shape);
   function submitName(event) {
     event.preventDefault();
     run(async () => {
@@ -55,7 +105,7 @@ export function TacticsLibrary({ mode, setup, busy, onUse }) {
     });
   }
   return html`<div class="tactics-library">
-    <button disabled=${busy} aria-haspopup="dialog" onClick=${() => open('save')}><${LineIcon} name="save"/> ライブラリに保存</button>
+    <button disabled=${busy || !library.available} aria-haspopup="dialog" onClick=${() => open('save')}><${LineIcon} name="save"/> ライブラリに保存</button>
     <button disabled=${busy} aria-haspopup="dialog" onClick=${() => open('list')}><${LineIcon} name="load"/> ライブラリから使う</button>
     <dialog ref=${dialog} class="tactics-library-dialog" aria-label="戦術ライブラリ" onCancel=${(event) => { if (lock.current) event.preventDefault(); }}>
       <div class="dialog-heading"><h2>${title ?? '戦術ライブラリ'}</h2><button disabled=${working} onClick=${() => dialog.current.close()}>閉じる</button></div>
@@ -63,17 +113,27 @@ export function TacticsLibrary({ mode, setup, busy, onUse }) {
         <button class="primary" disabled=${working || !name.trim()} type="submit">保存</button>
         ${view === 'rename' ? html`<button type="button" disabled=${working} onClick=${() => step('list')}>一覧へ</button>` : null}</form>` : null}
       ${view === 'saved' ? html`<p role="status">ライブラリに保存しました。</p>` : null}
-      ${view === 'list' ? html`<p role="status">${working ? '読み込み中…' : rows.length ? `${rows.length} / ${LIBRARY_LIMIT}件` : error ? '' : '保存された戦術がありません'}</p>
-        <ul>${rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(entry => html`<li key=${entry.id}>
-          <button class="library-entry" disabled=${working} onClick=${() => { setChosen(entry); step('use'); }}><strong>${nameOf(entry)}</strong><small>${LIBRARY_MODES[entry.mode] ?? '不明'} · ${formationOf(entry)}</small></button>
-          <button disabled=${working} onClick=${() => { setChosen(entry); setName(nameOf(entry)); step('rename'); }} aria-label=${`名前を変更 ${nameOf(entry)}`} title="名前を変更"><${LineIcon} name="report"/></button>
-          <button disabled=${working} onClick=${() => { setChosen(entry); step('remove'); }} aria-label=${`削除 ${nameOf(entry)}`} title="削除"><${LineIcon} name="trash"/></button>
+      ${view === 'list' ? html`${hasHistory ? html`<div class="library-actions library-sources" role="group" aria-label="戦術の種類">
+          <button aria-pressed=${!history} onClick=${() => switchSource(false)}>端末保存</button>
+          <button aria-pressed=${history} onClick=${() => switchSource(true)}>歴代の戦術</button>
+        </div>` : null}
+        ${history ? null : !library.available || readError ? html`<p role="alert">${readError || '端末保存には IndexedDB が必要です'}</p>` : html`<p role="status">${loading ? '読み込み中…' : rows.length ? `${rows.length} / ${LIBRARY_LIMIT}件` : '保存された戦術がありません'}</p>`}
+        <ul>${entries.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(entry => html`<li key=${entry.id}>
+          <button class="library-entry" disabled=${working} onClick=${() => { setChosen(entry); step('use'); }}><strong>${nameOf(entry)}</strong><small>${history ? historicalFormation(entry) : `${LIBRARY_MODES[entry.mode] ?? '不明'} · ${formationOf(entry)}`}</small></button>
+          ${history ? null : html`<button disabled=${working} onClick=${() => { setChosen(entry); setName(nameOf(entry)); step('rename'); }} aria-label=${`名前を変更 ${nameOf(entry)}`} title="名前を変更"><${LineIcon} name="report"/></button>
+          <button disabled=${working} onClick=${() => { setChosen(entry); step('remove'); }} aria-label=${`削除 ${nameOf(entry)}`} title="削除"><${LineIcon} name="trash"/></button>`}
         </li>`)}</ul>
-        ${rows.length > PAGE_SIZE ? html`<div class="library-actions"><button disabled=${working || page === 0} onClick=${() => setPage(page - 1)}>前へ</button>
-          <button disabled=${working || (page + 1) * PAGE_SIZE >= rows.length} onClick=${() => setPage(page + 1)}>次へ</button></div>` : null}` : null}
-      ${view === 'use' ? html`<p><strong>${nameOf(chosen)}</strong> ・ ${summary?.setup?.shape && !summary.warning ? shapeName(summary.setup.shape) : formationOf(chosen)}</p>
+        ${entries.length > PAGE_SIZE ? html`<div class="library-actions"><button disabled=${working || page === 0} onClick=${() => setPage(page - 1)}>前へ</button>
+          <button disabled=${working || (page + 1) * PAGE_SIZE >= entries.length} onClick=${() => setPage(page + 1)}>次へ</button></div>` : null}` : null}
+      ${view === 'use' ? html`<div class="library-actions"><p><strong>${nameOf(chosen)}</strong> ・ ${history ? historicalFormation(chosen) : summary?.setup?.shape && !summary.warning ? shapeName(summary.setup.shape) : formationOf(chosen)}</p>
+        ${history ? html`<button aria-label="戦術の備考" onClick=${() => step('details')}>？</button>` : null}</div>
+        ${history ? html`<${HistoricalPreview} entry=${chosen}/>` : null}
         <p role=${summary?.error ? 'alert' : 'status'}>${(summary?.error ?? summary?.warning) || '下書きに反映します。'}</p>
+        ${resetPlacement ? html`<p>陣形が変わり、役割・ゾーン・10人配置は標準に戻ります。</p>` : null}
         <div class="library-actions"><button class="primary" disabled=${busy || !!summary?.error} onClick=${confirmUse}>下書きに反映</button><button onClick=${() => step('list')}>一覧へ</button></div>` : null}
+      ${view === 'details' ? html`<p><strong>${nameOf(chosen)}</strong> ・ 確度 ${chosen.confidence}</p>
+        <p>${chosen.feature}</p><p>${chosen.note}</p>
+        <button onClick=${() => step('use')}>確認へ戻る</button>` : null}
       ${view === 'remove' ? html`<p>${nameOf(chosen)}</p><div class="library-actions"><button class="danger" disabled=${working} onClick=${() => run(async () => { await library.remove(chosen.id); await refresh(); step('list'); })}>削除する</button>
         <button disabled=${working} onClick=${() => step('list')}>一覧へ</button></div>` : null}
       ${error ? html`<p role="alert">${error}</p>` : null}

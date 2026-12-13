@@ -78,22 +78,43 @@ async function apply(page, name) {
 
 async function visibleCharacters(page) {
   return page.evaluate(() => {
-    const root = document.querySelector('dialog[open]') ?? document.body;
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    const range = document.createRange();
-    let count = 0;
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      for (let i = 0; i < node.length; i++) {
-        if (/\s/.test(node.data[i])) continue;
-        range.setStart(node, i); range.setEnd(node, i + 1);
-        const rect = range.getBoundingClientRect();
-        if (!rect.width || !rect.height) continue;
-        const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-        if (hit && node.parentElement.contains(hit)) count++;
+    function countVisible(root, covered) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      let count = 0;
+      function visible(rect, parent) {
+        if (!rect.width || !rect.height) return false;
+        const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+        if (covered && x >= covered.left && x <= covered.right && y >= covered.top && y <= covered.bottom) return false;
+        return parent.contains(document.elementFromPoint(x, y));
       }
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.parentElement.closest('select')) continue;
+        for (let i = 0; i < node.length; i++) {
+          if (/\s/.test(node.data[i])) continue;
+          range.setStart(node, i); range.setEnd(node, i + 1);
+          if (visible(range.getBoundingClientRect(), node.parentElement)) count++;
+        }
+      }
+      for (const select of root.querySelectorAll('select')) {
+        if (visible(select.getBoundingClientRect(), select)) count += [...select.selectedOptions].map(option => option.textContent).join('').replace(/\s/g, '').length;
+      }
+      return count;
     }
-    return count;
+    const dialog = document.querySelector('dialog[open]');
+    if (!dialog) return countVisible(document.body);
+    const count = countVisible(dialog), covered = dialog.getBoundingClientRect();
+    dialog.close();
+    try { return count + countVisible(document.body, covered); }
+    finally { dialog.showModal(); }
   });
+}
+
+async function captureHistorical(page, name, dimensions) {
+  const count = await visibleCharacters(page);
+  assert.ok(count <= 250, `${name} ${dimensions}: ${count}字`);
+  console.log(`OK 歴代 ${name} ${dimensions}: ${count}字`);
+  await screenshot(page, `history-${name}-${dimensions}`);
 }
 
 async function schoolOrNationalSave(page, mode) {
@@ -185,9 +206,108 @@ async function unavailableStorage(browser) {
   await page.close();
   console.log('OK IndexedDB がないときは理由だけを表示');
 }
+
+async function historicalStorageFailure(browser, missing) {
+  const page = await browser.newPage({ viewport: { width: 844, height: 390 } });
+  await page.goto(base + '/seed');
+  await page.evaluate(async absent => {
+    await new Promise((resolve, reject) => {
+      const css = document.createElement('link');
+      css.rel = 'stylesheet'; css.href = '/ui/game.css'; css.onload = resolve; css.onerror = reject;
+      document.head.append(css);
+    });
+    Object.defineProperty(globalThis, 'indexedDB', { value: absent ? undefined : { open() { throw new Error('端末保存の読み込みに失敗'); } } });
+    const { h, render } = await import('/ui/vendor/preact-htm.js');
+    const { TacticsLibrary } = await import('/ui/tacticsLibrary.js');
+    render(h(TacticsLibrary, { mode: 'national', setup: { formation: '4-4-2', tactics: { line: 1 } },
+      onUse: setup => { document.body.dataset.line = setup.tactics.line; } }), document.body);
+  }, missing);
+  await button(page, 'ライブラリから使う').click();
+  await button(page, '端末保存').click();
+  await page.getByRole('alert').filter({ hasText: missing ? 'IndexedDB' : '読み込みに失敗' }).waitFor();
+  await captureHistorical(page, missing ? 'idb-missing' : 'idb-error', '844x390');
+  await button(page, '歴代の戦術').click();
+  await page.locator('.library-entry').filter({ hasText: '2002' }).click();
+  await button(page, '下書きに反映').click();
+  assert.equal(await page.locator('body').getAttribute('data-line'), '0.5');
+  await page.close();
+}
+
+const historicalRows = page => page.locator('.library-entry strong');
+async function historicalNational(page, dimensions) {
+  async function saved() {
+    return page.evaluate(async () => {
+      const { createNationalStore } = await import('/sim/national/store.js');
+      return (await createNationalStore().latest()).state.tactics;
+    });
+  }
+  const before = await saved();
+  await page.evaluate(async () => {
+    const { createTacticsLibrary, LIBRARY_LIMIT } = await import('/sim/tacticsLibrary.js');
+    const library = createTacticsLibrary();
+    for (let i = (await library.list()).length; i < LIBRARY_LIMIT; i++) {
+      await library.save(`試験 ${i + 1}`, 'national', { formation: '4-4-2', tactics: { line: 1 } });
+    }
+  });
+  await button(page, 'ライブラリから使う').click();
+  await page.getByText('30 / 30件', { exact: true }).waitFor();
+  await button(page, '歴代の戦術').click();
+  assert.deepEqual((await historicalRows(page).allTextContents()).map(name => name.slice(0, 4)), ['1998', '2002', '2006', '2010']);
+  assert.equal(await page.getByRole('button', { name: /名前を変更|削除/ }).count(), 0);
+  await captureHistorical(page, 'list', dimensions);
+  await button(page, '次へ').click();
+  assert.deepEqual((await historicalRows(page).allTextContents()).map(name => name.slice(0, 4)), ['2014', '2018', '2022', '2026']);
+  await captureHistorical(page, 'list-next', dimensions);
+  await button(page, '前へ').click();
+  await page.locator('.library-entry').filter({ hasText: '2010' }).click();
+  await page.getByRole('img', { name: /陣形 4-1-4-1/ }).waitFor();
+  assert.equal(await page.getByRole('meter', { name: 'ライン高さ' }).getAttribute('aria-valuenow'), '-1');
+  await page.getByText(/役割・ゾーン・10人配置は標準/).waitFor();
+  await captureHistorical(page, 'confirm', dimensions);
+  await button(page, '戦術の備考').click();
+  await page.getByText(/確度 高/).waitFor();
+  await captureHistorical(page, 'details', dimensions);
+  await button(page, '確認へ戻る').click();
+  await button(page.getByRole('dialog'), '閉じる').click();
+  assert.deepEqual(await saved(), before);
+  assert.equal(await page.locator('.tactics-library-bar').getByText('下書きに反映しました').count(), 0);
+
+  await button(page, 'ライブラリから使う').click();
+  await button(page, '歴代の戦術').click();
+  await page.locator('.library-entry').filter({ hasText: '2010' }).click();
+  await button(page, '下書きに反映').click();
+  await captureHistorical(page, 'applied-2010', dimensions);
+  await page.locator('.nat-tactics-bar button').click();
+  await page.getByRole('button', { name: /保存せず戻る/ }).click();
+  await button(page, '戦術').click();
+  assert.deepEqual(await saved(), before);
+  assert.equal(await page.locator('.tactics-library-bar').getByText('下書きに反映しました').count(), 0);
+
+  for (const [year, formation] of [[1998, '3-4-1-2'], [2006, '4-2-2-2']]) {
+    const current = await saved();
+    await button(page, 'ライブラリから使う').click();
+    await button(page, '歴代の戦術').click();
+    await page.locator('.library-entry').filter({ hasText: String(year) }).click();
+    await page.getByRole('img', { name: new RegExp(`陣形 ${formation}`) }).waitFor();
+    await button(page, '下書きに反映').click();
+    assert.deepEqual(await saved(), current);
+    await captureHistorical(page, `applied-${year}`, dimensions);
+    await page.locator('.tactics-screen .screen-tabs > button').last().click();
+    await page.locator('.tactics-library-bar').getByText('下書きに反映しました', { exact: true }).waitFor({ state: 'hidden' });
+    const after = await saved();
+    const preset = after.presets.find(({ id }) => id === after.lineup.tactic);
+    assert.ok(Object.values(preset.team).every(value => value === 0));
+    assert.equal(preset.shape.pos.length, 11);
+    await openTactics(page, 'national');
+    assert.deepEqual(await saved(), after);
+  }
+  console.log(`OK 日本代表: 30件満杯、取り消し、自由配置2件、設定保存と再読込 ${dimensions}`);
+}
 try {
   browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' });
   await unavailableStorage(browser);
+  await historicalStorageFailure(browser, true);
+  await historicalStorageFailure(browser, false);
   for (const [width, height] of [[844, 390], [667, 375]]) {
     const dimensions = width + 'x' + height;
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, serviceWorkers: 'block' });
@@ -205,8 +325,14 @@ try {
       await button(page.getByRole('dialog'), '保存').click();
       await page.getByText('ライブラリに保存しました。', { exact: true }).waitFor();
       await button(page.getByRole('dialog'), '閉じる').click();
+      if (mode !== 'national') {
+        await button(page, 'ライブラリから使う').click();
+        assert.equal(await button(page, '歴代の戦術').count(), 0);
+        await button(page.getByRole('dialog'), '閉じる').click();
+      }
       if (mode === 'pro') await proCancel(page, dimensions);
       else await schoolOrNationalSave(page, mode);
+      if (mode === 'national') await historicalNational(page, dimensions);
     }
     assert.deepEqual(errors, []);
     await page.close();

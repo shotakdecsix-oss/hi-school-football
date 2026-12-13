@@ -200,6 +200,15 @@ dialog .player-label-legend h3{margin:0 0 6px;font-size:.95rem}
 .tactics-library-dialog li + li { margin-top: 4px; }
 .tactics-library-dialog .library-entry { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
 .library-entry small { display: block; }
+.library-sources { margin: 6px 0; }
+.library-sources button[aria-pressed="true"] { font-weight: 700; box-shadow: inset 0 -3px currentColor; }
+.library-history-preview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: center; }
+.library-history-preview svg { display: block; width: 100%; border-radius: 6px; }
+.library-history-indicators { display: grid; gap: 4px; font-size: 12px; }
+.library-history-indicators > div { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+.library-history-scale { display: flex; align-items: center; gap: 4px; }
+.library-history-scale i { width: 5px; height: 5px; border: 1px solid currentColor; border-radius: 50%; }
+.library-history-scale i.selected { width: 8px; height: 8px; background: currentColor; }
 .tactics-library-dialog input { min-height: 38px; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; }
 .pro-library-draft { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .pro-library-draft p { margin: 4px 0; }

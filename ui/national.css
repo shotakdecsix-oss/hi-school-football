@@ -9,12 +9,17 @@
 .nat-start input { flex: 1; min-width: 8em; min-height: 40px; }
 .nat-why { color: var(--text-muted); font-size: var(--font-small); }
 .nat-call { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 8px; height: 100%; min-height: 0; }
+.nat-call > div:first-child { display: flex; flex-direction: column; min-height: 0; }
+.nat-call > div:first-child .nat-list { flex: 1; }
 .nat-list { overflow: auto; min-height: 0; }
 .sx .nat-row { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) 2.8em 3em 5.6em 1.6em; gap: 4px; align-items: center; width: 100%; min-height: 36px; padding: 2px 6px; margin-bottom: 2px; text-align: left; }
 .nat-row[aria-pressed="true"] { outline: 2px solid #ffd23f; background: #ffd23f22; }
 .nat-row[aria-disabled="true"] { opacity: .45; }
 .nat-row small { color: var(--text-muted); }
 .nat-side { display: flex; flex-direction: column; gap: 6px; }
+.nat-call-method { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.sx .nat-call-method button { padding-inline: 4px; white-space: nowrap; }
+.nat-call-method button[aria-pressed="true"] { background: #ffd23f; color: #000; }
 .nat-count { font-size: 1.5rem; font-weight: bold; text-align: center; }
 .nat-count.ok { color: #6bd68a; }
 .nat-meter { height: 8px; border-radius: 4px; background: #fff2; overflow: hidden; } .nat-meter > i { display: block; height: 100%; background: #ffd23f; }
@@ -23,21 +28,9 @@
 .nat-tabs button[aria-pressed="true"] { background: #ffd23f; color: #000; }
 .nat .sx-slot button { min-width: 40px; min-height: 40px; }
 /* 周期の画面（D-5） */
-.nat-cycle { display: flex; flex-direction: column; gap: 8px; }
-.nat-line { display: flex; align-items: center; gap: 3px; overflow-x: auto; }
-.nat-line b { min-width: 1.6em; text-align: center; color: #ffd23f; }
-.nat-line i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid #fff4; opacity: .45; flex: none; }
-.nat-line i.done { opacity: 1; background: #6bd68a33; border-color: #6bd68a; }
-.nat-line i.now { opacity: 1; outline: 2px solid #ffd23f; }
-.nat-line i.ac, .nat-line i.wc { width: 32px; height: 32px; border-color: #ffd23f88; }
-.nat-main { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 8px; min-height: 0; }
-.nat-next h2 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; }
-.nat-foe { display: flex; align-items: center; gap: 8px; font-size: 1.3rem; margin: 6px 0; }
 .nat-kit { width: 28px; height: 20px; border: 2px solid; border-radius: 4px; display: inline-block; }
 .nat-gap { height: 8px; border-radius: 4px; background: #fff2; overflow: hidden; margin-bottom: 8px; } .nat-gap > i { display: block; height: 100%; background: #e8453c; }
 .nat-btns { display: flex; gap: 6px; flex-wrap: wrap; } .nat-btns button { min-width: 44px; min-height: 40px; }
-.nat-side2 { display: flex; flex-direction: column; gap: 8px; }
-.nat-chips { display: flex; gap: 4px; flex-wrap: wrap; min-height: 28px; }
 .nat-chip { padding: 2px 8px; border-radius: 10px; background: #fff2; font-weight: bold; }
 .nat-chip.w { background: #6bd68a44; } .nat-chip.l { background: #e8453c44; }
 .nat-sum { display: flex; gap: 12px; flex-wrap: wrap; margin: 6px 0 10px; } .nat-sum span { display: flex; align-items: center; gap: 4px; }
@@ -56,8 +49,91 @@
 
 .nat-kind { align-self: center; padding: 0 6px; white-space: nowrap; font-size: var(--font-caption); }
 
-.nat-line strong { flex: none; margin-left: 4px; color: #ffd23f; font-size: var(--font-small); }
-.nat-auto { align-items: center; margin-top: 6px; } .nat-auto small { color: var(--text-muted); }
+/* 高校と同じ左メニュー・上部バー・カードの並び。 */
+.nat-home {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: 52px minmax(0, 1fr) / 64px minmax(0, 1fr);
+}
+.nat-home .nav { grid-row: 1 / -1; padding: 6px; gap: 3px; }
+.nat-home .nav button { min-height: 47px; }
+.nat-home .nav svg { width: 20px; height: 20px; }
+.nat-home-bar {
+  grid-column: 2;
+  grid-row: 1;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 3px 12px;
+  background: var(--surface-inset);
+}
+.nat-home-year { display: grid; flex: none; padding-right: 4px; }
+.nat-home-year small, .nat-home-notice { color: var(--text-muted); }
+.nat-home-event, .nat-home-notice { overflow: hidden; text-overflow: ellipsis; }
+.nat-home-notice { flex: 1; min-width: 0; text-align: right; }
+.nat-home-bar .settings-button { width: 44px; padding: 0; border-color: transparent; background: transparent; font-size: 20px; }
+.nat-home-bar > button { flex: none; min-height: 44px; }
+.nat-home-primary { min-width: 132px; }
+.nat-home-content {
+  grid-column: 2;
+  overflow: auto;
+  padding: 6px 10px max(8px, env(safe-area-inset-bottom));
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+.nat-home-todo, .nat-home-actions, .nat-home-card > header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nat-home-todo > strong, .nat-home-card h2 {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-small);
+}
+.nat-home-todo button { border-radius: 22px; }
+.nat-home-card {
+  position: relative;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-raised);
+}
+.nat-home-card > header { justify-content: space-between; }
+.nat-home-card[aria-label="次の試合"] > header { padding-right: 36px; }
+.nat-home-card header small, .nat-home-strength, .nat-home-foe small { color: var(--text-muted); }
+.nat-home-foe { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: clamp(16px, 2.4vw, 21px); font-weight: 700; }
+.nat-home-foe small { margin-inline: 3px; font-size: var(--font-small); }
+.nat-home-foe .nat-dot { margin-right: 0; }
+.nat-home-foe .nat-kit { width: 22px; height: 15px; }
+.nat-home-strength { display: flex; align-items: center; gap: 8px; margin: 3px 0 6px; }
+.nat-home-strength .nat-gap { position: relative; width: min(70%, 415px); margin: 0; }
+.nat-home-strength .nat-gap::after { content: ''; position: absolute; inset: 0 auto 0 50%; border-left: 1px dashed var(--text); }
+.nat-home-actions { flex-wrap: wrap; }
+.nat-home-actions .nat-home-link { background: transparent; }
+.nat-home-scores { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
+.nat-home-plan ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; list-style: none; margin: 5px 0 0; padding: 0; }
+.nat-home-plan li { display: grid; align-content: center; gap: 1px; min-height: 51px; padding: 3px 6px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--surface-inset); }
+.nat-home-plan li[aria-current] { border-color: var(--accent); }
+.nat-home-plan li small { color: var(--text-muted); line-height: 1.1; }
+.nat-home-plan b { font-size: var(--font-small); }
+.nat-home .home-q { position: absolute; top: 0; right: 0; z-index: 3; }
+.nat-home .home-q summary { display: grid; place-items: center; width: 44px; height: 36px; list-style: none; cursor: pointer; }
+.nat-home .home-q summary::-webkit-details-marker { display: none; }
+.nat-home .home-q summary span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border); color: var(--text-muted); }
+.nat-home .home-q-body { position: absolute; top: 36px; right: 6px; width: min(270px, 65vw); padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); box-shadow: 0 6px 18px #0009; }
+.nat-home .home-q-body p, .nat-home-dialog p { margin: 0 0 8px; }
+.nat-home-dialog:not([open]) { display: none; }
+.nat-home-dialog[open] { margin: auto; }
+.nat-home-dialog h2 { margin: 0; }
+.nat-home-dialog .nat-over-body { padding-top: 8px; }
+@media (max-width: 750px) {
+  .nat-home-bar { gap: 5px; padding-inline: 8px; }
+  .nat-home-primary { min-width: 112px; }
+}
+
 /* 戦術画面（高校の部品）。育成の無い代表では浸透・連携の見込み・疲労は出さない */
 .nat .nat-tactics { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .nat-tactics-bar { display: flex; gap: 8px; align-items: center; padding: 2px 4px; } .nat-tactics-bar small { color: var(--text-muted); }

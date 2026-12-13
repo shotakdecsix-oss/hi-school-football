@@ -29,6 +29,7 @@ engine/（試合エンジン・純粋JS）/ sim/（週進行など）/ data/ / u
 
 ### 版と入力
 - 結果が変わる修正は `ENGINE_VERSION` を上げ（`consts.js` のコメントに1行）、`npm run golden` で基準値を更新し、`node sim/test/refreshPwa.js` で PWA 資産を更新する。
+- 保存される試合統計の項目を増やすときは、旧形式の統計を持つセーブを読み込める試験を必ず足す。
 - チーム指示（`data/tactics.js`、-1〜+1、0=標準）は `tactic.js` で数値にして `m.tac[k]` から読む。指示を足すときは 0 のとき従来と同じ動き（golden 不変・`ENGINE_VERSION` は上げない）。
 - 新しい入力（能力・特性・連携・表など）も同じ: **無ければ従来と同じ動き**。不正な入力は `createMatch` が例外にする。
 

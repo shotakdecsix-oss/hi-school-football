@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { newNational, pack, unpack, assertNational, setSquad, squadPool, setCaptain } from '../national/save.js';
 import { boostOf, withCaptain } from '../national/captain.js';
-import { ruleOf, squadProblem, autoCall, pickBlock, CALL_RULES } from '../national/squad.js';
+import { ruleOf, squadProblem, autoCall, randomCall, pickBlock, CALL_RULES } from '../national/squad.js';
 import { createNationalStore } from '../national/store.js';
 import * as C from '../national/cycle.js';
 import { ntOpponents, nationGap } from '../national/call.js';
@@ -178,6 +178,31 @@ await test('おまかせ: どの窓でも条件を満たし、同じ入力で毎
   }
   assert.equal(ruleOf(s.pool, 'wc').min, 26); assert.equal(ruleOf(s.pool, 'ac').gk, 3); assert.equal(ruleOf(s.pool, 'qual').gk, 2);
   assert.match(squadProblem(s.pool, autoCall(s.pool, 'friendly').slice(0, 25), 'wc'), /あと1人/);
+});
+await test('ランダム招集: 同じ種で再現し、選び直しで変わる。4枠・同一人物1枚の条件を守る', () => {
+  const s = newNational(5, { mode: 'history', managerName: '試験' });
+  const positions = new Map(squadPool(s).map((p) => [p.id, p.play.mainPosition]));
+  const groups = [['GK'], ['CB', 'LB', 'RB'], ['DM', 'CM', 'AM'], ['LW', 'RW', 'FW']];
+  for (const kind of Object.keys(CALL_RULES)) {
+    const lot = { seed: s.seed, key: '1:0', draw: 0 };
+    const first = randomCall(s.pool, kind, lot);
+    assert.deepEqual(randomCall(unpack(pack(s)).pool, kind, JSON.parse(JSON.stringify(lot))), first);
+    assert.notDeepEqual(new Set(randomCall(s.pool, kind, { ...lot, draw: 1 })), new Set(first));
+    for (let draw = 0; draw < 40; draw++) {
+      const ids = randomCall(s.pool, kind, { ...lot, draw });
+      assert.equal(squadProblem(s.pool, ids, kind), null);
+      assert.deepEqual(groups.map((group) => ids.filter((id) => group.includes(positions.get(id))).length), [3, 8, 8, 7]);
+    }
+  }
+});
+await test('ランダム招集: 候補が足りない枠は補充し、GK1人の小さいプールでも確定できる', () => {
+  const players = squadPool(newNational(5, { mode: 'history' }));
+  const successPlayers = [players.find((p) => p.play.mainPosition === 'GK'),
+    ...players.filter((p) => p.play.mainPosition !== 'GK').slice(0, 22)];
+  const s = newNational(5, { mode: 'success', successPlayers });
+  const ids = randomCall(s.pool, 'wc', { seed: s.seed, key: '1:13', draw: 0 });
+  assert.equal(ids.length, 23);
+  assert.equal(squadProblem(s.pool, ids, 'wc'), null);
 });
 await test('窓ごとの招集: 最初の試合の前だけ変えられ、記録（calls）と直近の名簿（squad）に残る', () => {
   let s = start();

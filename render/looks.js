@@ -3,7 +3,10 @@
 // 寸法はメートル。原点は足の付け根・肩など関節（view3d.js の mkFigure が組み立てる）。体の前は +x。
 import * as T from './vendor/three.min.js';
 import { EMBLEM_SHAPES, EMBLEM_MARKS } from '../data/emblem.js';
-import { faceFeatures, hairPaths, hairColor, FACE_SKIN, FACE_HAIR } from '../data/faceparts.js';
+import {
+  faceFeatures, hairPaths, hairColor, FACE_SKIN, FACE_HAIR, shavedSides,
+  BEARD_PATHS, EXTRA_BROWS, browColor, HEAD_W, HEAD_CHIN, headPath,
+} from '../data/faceparts.js';
 
 const TAU = Math.PI * 2;
 export const DIM = { hip: 0.88, thigh: 0.41, shank: 0.39, ankle: 0.08, waist: 0.10, shoulder: 0.455, neck: 0.55, headY: 0.11, hipZ: 0.095, shZ: 0.235, upArm: 0.29, foreArm: 0.26 };
@@ -130,12 +133,18 @@ export function armLowGeo(skin, W, seg) { // 肘から手首・手（下へ）
 }
 
 // ---- 頭（顔のテクスチャを前から貼る）。原点=首の上。中心は y=DIM.headY ----
-export function headGeo(seg) {
+export function headGeo(seg, faceSides = false) {
   const g = new T.SphereGeometry(1, seg + 4, seg), p = g.attributes.position, uv = g.attributes.uv;
   g.scale(HR.x, HR.y, HR.z);
   for (let i = 0; i < p.count; i++) { // 前から見た平面の座標。後ろ半分は、肌色で塗った端（角）の1点へ
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    if (x >= -0.01) uv.setXY(i, 0.5 + z / (2 * HR.z), 0.5 + y / (2 * HR.y)); else uv.setXY(i, 0.01, 0.01);
+    const u = 0.5 + z / (2 * HR.z), v = 0.5 + y / (2 * HR.y);
+    if (faceSides) {
+      // 頬のひげを背面へ引き延ばさないよう、左右それぞれの肌色の端につなぐ。
+      const longitude = uv.getX(i), back = clamp(Math.abs(longitude - 0.5) * 4 - 1, 0, 1);
+      const edge = longitude < 0.5 ? 1 : 0;
+      uv.setXY(i, u + (edge - u) * back, v);
+    } else if (x >= -0.01) uv.setXY(i, u, v); else uv.setXY(i, 0.01, 0.01);
   }
   g.translate(0, DIM.headY, 0);
   return g;
@@ -146,11 +155,17 @@ const spike = (az, el, r, h, sc = 1) => { // 頭の表面から外へ向く円�
   return [g, FACE_HAIR, cx * HR.x * sc, cy * HR.y * sc + DIM.headY, cz * HR.z * sc];
 };
 // 髪の殻 [覆う角（上の軸から。π の何倍）, 頭に対する大きさ, 後ろへの傾き]。大きさは 1.035 以上（小さいと面の粗さで頭が透ける）。試験 hair:
-export const CAPS = [[0.48, 1.06, 0.5], [0.48, 1.06, 0.42], [0.44, 1.035, 0.5], [0.5, 1.06, 0.4], [0.49, 1.06, 0.45], [0.44, 1.05, 0.5], [0.5, 1.05, 0.45], [0.47, 1.06, 0.5], [0.5, 1.07, 0.3]];
+export const CAPS = [
+  [0.48, 1.06, 0.5], [0.48, 1.06, 0.42], [0.44, 1.035, 0.5],
+  [0.5, 1.06, 0.4], [0.49, 1.06, 0.45], [0.44, 1.05, 0.5],
+  [0.5, 1.05, 0.45], [0.47, 1.06, 0.5], [0.5, 1.07, 0.3],
+  [0.47, 1.055, 0.45], [0.47, 1.055, 0.45], [0.44, 1.04, 0.48],
+  [0.48, 1.09, 0.35], [0.48, 1.06, 0.55], [0.45, 1.055, 0.50],
+  null, [0.5, 1.08, 0.32], [0.47, 1.06, 0.47],
+];
 const capG = ([th, sc, tilt]) => { const g = new T.SphereGeometry(1, 24, 12, 0, TAU, 0, th * Math.PI); g.rotateZ(tilt); g.scale(HR.x * sc, HR.y * sc, HR.z * sc); g.translate(0, DIM.headY, 0); return g; };
 const blob = (sx, sy, sz, x, y, z, rz = 0) => { const g = new T.SphereGeometry(1, 8, 6); g.scale(sx, sy, sz); g.rotateZ(rz); return [g, FACE_HAIR, x, y + DIM.headY, z]; };
-// 髪型9種（faceFeatures の hair。ツンツン・長い前髪・坊主・センター分け・横流し・スポーツ刈り・くせ毛・逆立て・ロン毛）
-export function hairParts(style, band, color = FACE_HAIR) { // 帽子のような殻（前の生え際は高く・後ろは低く）に、髪型ごとの束をのせる
+export function hairParts(style, band, color = FACE_HAIR, skin = FACE_SKIN[0]) { // 帽子のような殻（前の生え際は高く・後ろは低く）に、髪型ごとの束をのせる
   const P = [], C = Math.PI, H = FACE_HAIR;
   const ring = (n, el0, h, r, a0 = 0.5) => { for (let i = 0; i < n; i++) P.push(spike(1.15 + (C * 2 - 2.3) * (i + 0.5) / n, el0 + ((i * 7) % 3) * 0.1, r, h)); }; // 前（az=0 付近）は避ける
   if (style === 0) { P.push([capG(CAPS[style]), H, 0, 0, 0]); ring(9, 0.95, 0.085, 0.03, 0.7); }
@@ -161,9 +176,42 @@ export function hairParts(style, band, color = FACE_HAIR) { // 帽子のよう�
   else if (style === 5) P.push([capG(CAPS[style]), H, 0, 0, 0], [new T.CylinderGeometry(0.07, 0.078, 0.04, 16), H, -0.016, DIM.headY + HR.y * 0.98, 0]);
   else if (style === 6) { P.push([capG(CAPS[style]), H, 0, 0, 0]); for (let i = 0; i < 11; i++) { const a = 1.0 + i * 0.5, e = 0.7 + (i % 3) * 0.28; P.push(blob(0.034, 0.034, 0.034, Math.cos(e) * Math.cos(a) * HR.x, Math.sin(e) * HR.y * 1.02, Math.cos(e) * Math.sin(a) * HR.z)); } }
   else if (style === 7) { P.push([capG(CAPS[style]), H, 0, 0, 0]); ring(8, 1.0, 0.14, 0.026, 0.6); }
-  else { P.push([capG(CAPS[8]), H, 0, 0, 0], blob(0.08, 0.108, 0.104, -0.038, -0.016, 0)); // ロン毛: 後頭部の髪はあごの高さ（-0.125）まで
+  else if (style === 8) { P.push([capG(CAPS[8]), H, 0, 0, 0], blob(0.08, 0.108, 0.104, -0.038, -0.016, 0)); // ロン毛: 後頭部の髪はあごの高さ（-0.125）まで
     for (const z of [-1, 1]) P.push(blob(0.045, 0.085, 0.034, -0.05, -0.09, 0.078 * z, 0), blob(0.032, 0.07, 0.022, -0.012, -0.028, 0.097 * z)); // 左右の束。首の後ろの外側から肩へかかる・耳の前の束
     P.push(blob(0.036, 0.095, 0.078, -0.064, -0.082, 0)); // 背中の真ん中にかかる髪。胴より細く後ろなので、正面からは胴に隠れる（試験 hair:）
+  }
+  else if (CAPS[style]) {
+    const [arc, scale, tilt] = CAPS[style];
+    if (shavedSides(style)) {
+      const stubble = '#' + new T.Color(skin).lerp(new T.Color(color), 0.55).getHexString();
+      P.push([capG(CAPS[style]), stubble]);
+      if (style === 14) {
+        // ソフトモヒカンは中央の列だけ盛り上げ、両側の刈り上げを残す。
+        for (const [x, y, rz] of [[-0.057, 0.109, 0.45], [-0.006, 0.127, 0.15], [0.048, 0.113, -0.35]]) {
+          P.push(blob(0.044, 0.035, 0.034, x, y, 0, rz));
+        }
+      } else {
+        P.push([capG([style === 11 ? 0.36 : 0.34, scale + 0.025, tilt - 0.08]), H]);
+        if (style === 9) {
+          for (const z of [-0.042, 0, 0.042]) P.push(blob(0.045, 0.026, 0.031, 0.058, 0.103, z, -0.4));
+        } else if (style === 10) P.push(blob(0.055, 0.060, 0.082, 0.057, 0.086, 0.016, -0.38));
+      }
+    } else {
+      P.push([capG([arc, scale, tilt]), H]);
+      if (style === 12) P.push(blob(0.050, 0.053, 0.090, 0.065, 0.080, 0, -0.22));
+      if (style === 13) {
+        for (const z of [-0.04, 0, 0.04]) P.push(blob(0.093, 0.025, 0.024, -0.022, 0.116 - Math.abs(z) * 0.20, z, 0.04));
+      }
+      if (style === 16) {
+        P.push(blob(0.082, 0.108, 0.104, -0.042, -0.016, 0));
+        for (const side of [-1, 1]) {
+          P.push(blob(0.055, 0.062, 0.029, -0.030, -0.015, side * 0.087, 0.3));
+          P.push(blob(0.043, 0.052, 0.034, -0.043, -0.063, side * 0.077, -0.35));
+          P.push(blob(0.037, 0.050, 0.027, -0.061, -0.098, side * 0.090, -0.3));
+        }
+      }
+      if (style === 17) P.push(blob(0.041, 0.039, 0.043, -0.079, 0.118, 0, 0.18));
+    }
   }
   if (band) { const t = new T.CylinderGeometry(0.1, 0.1, 0.024, 18, 1, true); t.scale(1.05, 1, 0.95); P.push([t, '#e5e8d2', 0, DIM.headY + 0.04, 0]); } // 白い鉢巻き（開いた輪。同梱の three に Torus は無い）
   const out = color === FACE_HAIR ? P : P.map((a) => (a[1] === FACE_HAIR ? [a[0], color, ...a.slice(2)] : a)); // 髪の色を差し替え（鉢巻きはそのまま）
@@ -183,6 +231,20 @@ export function drawFace(ctx, S, f, smile = 0, open = 0) {
   ctx.fillStyle = skin; ctx.fillRect(0, 0, S, S);
   ctx.setTransform(sx, 0, 0, sy, ox, oy);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (f.hair === 15) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.fill(new Path2D(hairPaths[15]));
+  }
+  if (f.beard) {
+    ctx.save();
+    ctx.clip(new Path2D(headPath(f.shape)));
+    ctx.translate(24, HEAD_CHIN[f.shape] - 48);
+    ctx.scale(HEAD_W[f.shape] / 17, 1);
+    ctx.translate(-24, 0);
+    ctx.fillStyle = f.beard === 1 ? 'rgba(0, 0, 0, 0.28)' : hairColor(f);
+    ctx.fill(new Path2D(BEARD_PATHS[f.beard]));
+    ctx.restore();
+  }
   const space = [7, 9, 6][f.spacing], ey = 27 + (f.shape === 2 ? 2 : 0), eh = [3.5, 1.5, 2.7, 4, 2][f.eyes];
   for (const side of [-1, 1]) {
     const x = 24 + side * space, tilt = f.eyes === 2 ? side * 1.8 : f.eyes === 4 ? -side * 1.5 : 0;
@@ -190,7 +252,16 @@ export function drawFace(ctx, S, f, smile = 0, open = 0) {
     const lens = new Path2D(`M${x - 4.2} ${ey}Q${x} ${ey - eh} ${x + 4.2} ${ey}Q${x} ${ey + eh} ${x - 4.2} ${ey}Z`);
     ctx.fillStyle = '#fff7e9'; ctx.fill(lens); ctx.strokeStyle = '#1e2b24'; ctx.lineWidth = 1.5; ctx.stroke(lens);
     ctx.fillStyle = '#17261e'; ctx.beginPath(); ctx.ellipse(x, ey, f.eyes === 3 ? 1.8 : 1.5, Math.min(eh, 2.1), 0, 0, TAU); ctx.fill();
-    ctx.strokeStyle = FACE_HAIR; ctx.lineWidth = f.brow === 0 ? 3.2 : 2.2; ctx.stroke(new Path2D(`M${x - 4} ${ey - 5}q4 ${f.brow - 2} 8 ${f.brow === 3 ? 2 : -1}`));
+    if (f.brow >= 4) {
+      ctx.translate(x, ey - 27);
+      ctx.scale(-side, 1);
+      ctx.translate(-17, 0);
+      ctx.fillStyle = browColor(f);
+      ctx.fill(new Path2D(EXTRA_BROWS[f.brow - 4]));
+    } else {
+      ctx.strokeStyle = browColor(f); ctx.lineWidth = f.brow === 0 ? 3.2 : 2.2;
+      ctx.stroke(new Path2D(`M${x - 4} ${ey - 5}q4 ${f.brow - 2} 8 ${f.brow === 3 ? 2 : -1}`));
+    }
     ctx.restore();
   }
   ctx.strokeStyle = '#8d5a42'; ctx.lineWidth = 1.5; ctx.stroke(new Path2D(['M24 29l-3 8h5', 'M24 31v4l3 2h-6', 'M24 29q-4 7 1 8l3-1', 'm24 31-1 5h2'][f.nose]));
@@ -200,8 +271,8 @@ export function drawFace(ctx, S, f, smile = 0, open = 0) {
   else if (f.mark === 2) { ctx.strokeStyle = '#f4dbc0'; ctx.lineWidth = 1.8; ctx.stroke(new Path2D('m35 34 5 3 M34 36l5 3')); }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
-export function faceTex(seed, S = 128, smile = 0) {
-  const f = faceFeatures(seed), c = document.createElement('canvas'); c.width = c.height = S;
+export function faceTex(seed, S = 128, smile = 0, overrides) {
+  const f = faceFeatures(seed, overrides), c = document.createElement('canvas'); c.width = c.height = S;
   drawFace(c.getContext('2d'), S, f, smile, 0);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 2;
   t.userData = { f, S };
@@ -233,8 +304,8 @@ export function emblemTex(e) {
 }
 
 // 種から見た目の決まりを作る（顔の特徴・肌・体格・スパイクの色）。体格は選手の身長・体重があればそれを使う
-export function lookOf(seed, h = 175, w = 0, no = 0) {
-  const f = faceFeatures(seed), hh = clamp(h, 150, 195), bulk = w > 0 ? clamp(w / ((hh - 100) * 0.82), 0.85, 1.2) : 1;
+export function lookOf(seed, h = 175, w = 0, no = 0, overrides) {
+  const f = faceFeatures(seed, overrides), hh = clamp(h, 150, 195), bulk = w > 0 ? clamp(w / ((hh - 100) * 0.82), 0.85, 1.2) : 1;
   const bd = ((seed >>> 3) % 21 - 10) / 10; // -1（細身）〜+1（がっしり）
   const sy = hh / 177, sx = sy * (0.97 + 0.03 * bulk) * (1 + 0.035 * bd);
   return { seed, f, skin: FACE_SKIN[f.skin], hair: hairColor(f), sx, sy, W: { t: 1 + 0.07 * bd + 0.5 * (bulk - 1), l: 1 + 0.06 * bd + 0.5 * (bulk - 1) }, boot: BOOTS[(seed >>> 7) % BOOTS.length], no, band: f.mark === 3, earBig: f.mark === 0 };

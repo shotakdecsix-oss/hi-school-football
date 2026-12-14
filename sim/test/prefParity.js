@@ -64,10 +64,12 @@ function finishYear(s){
 // 3つの種とも、6県の top を旧値に戻すと旧値と一致を確認。
 // N6 6回目-a（2026-12-10 SHO 承認）: 石川・福井・滋賀の top の更新に伴い、年度替わり後の値を更新。
 // 3つの種とも新規開始は main（bd846e7）と一致。旧 top に戻すと年度替わり後の値も一致。
+// 控え9人（2026-12-14 SHO 承認の SCHEMA 32）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（31→32）と、年度替わりの控えが9人になることだけ。
+// 3つの種とも、版を31に戻し控えを7人にすると旧値と一致を確認。
 const EXPECTED={
-  7:['f7573d5a8778c8c8f5811a477a1d7b22cbad5e6733d86c3f846d0a07d715d7fb','39006a879dc4c11664931e51bff126acdf0bd40e63a0938dd7f988b0d128d2f1'],
-  11:['f032976289b287a5f3dc80588352da36924a96121b9e0623eb5e29a922f558e9','da1db788533f2eba5466876a7db381e70db116df0011b7de5328b74172504cf8'],
-  100001:['f8a814ec7c517b8f59e41ae34c2b9a3b9b8b15269796f67f17747f7ee51ac0b8','c7c57bb84590a6ba237fc631bb3cb8a8cb27de33d958aeb53cef5acf65f9eacf']
+  7:['54568d48a5f882c7b0ca167410d1cd8bf14e3edd16cdd6c384c461862294bab5','00634b3e39014cacaab8da607037f03b7b9536b5990d654d874380fa3ffc5538'],
+  11:['31ca7b6b365ff2fa55b6de478e3534f108d60119ca63852039e5e2031fbba6f5','02bd2db95d98d182de5dff7f49194ae93fe678eb6a94e98aebfd17f4e93e3bbe'],
+  100001:['373684a3d91aca8de735ba59374fe87c91fc0fd11ad844235740e9afec824fa8','becf21938bb69401b1f467b467d864cf7996f5ebfbbf8db5be8c4dee8c756c15']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){

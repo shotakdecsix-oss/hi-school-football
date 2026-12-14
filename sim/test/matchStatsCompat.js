@@ -70,7 +70,7 @@ for (const stats of [legacyStats, currentStats]) {
   rejects((_, t, p) => { p.v[0] = '1'; });
   rejects((_, t, p) => { p.v[0] = Infinity; });
   rejects((_, t) => { t.heat.mx = -1; });
-  rejects((_, t) => { t.p = Array(19).fill(t.p[0]); });
+  rejects((_, t) => { t.p = Array(27).fill(t.p[0]); });
   rejects((_, t, p) => { p.id = 'unknown'; });
 }
 console.log('OK 試合統計の旧33項目・現行35項目の互換、保存と読込、チェック値、不正データの拒否');

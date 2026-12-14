@@ -17,7 +17,7 @@ import { applyLineupEvent } from '../lineup.js';
 import { slotPositions } from '../friendly.js';
 import { boostAb } from '../national/captain.js';
 import { randomInt } from '../rng.js';
-import { PP } from './consts.js';
+import { PP, BENCH_MAX } from './consts.js';
 import { nextFixture, setupProblem } from './state.js';
 import { cupFixture, cupRules, cupSeed, cupName } from './cup.js';
 import { pkKicks } from '../matchClock.js';
@@ -35,7 +35,7 @@ export function prepareMatch(state, { cup = false } = {}) {
   const byId = new Map(state.players.map((p) => [p.id, p]));
   const own = { formation: state.setup.formation, starters: state.setup.starters.map((id) => byId.get(id)), bench: state.setup.bench.map((id) => byId.get(id)) };
   const club = state.league.clubs.find((c) => c.name === fixture.opponent);
-  const other = createTeammates(state.seed, club.name, club.strength), opp = selectLineup(other, club.style);
+  const other = createTeammates(state.seed, club.name, club.strength), opp = selectLineup(other, club.style, { benchSize: BENCH_MAX });
   const seed = tie ? cupSeed(state, tie) : randomInt(state.seed, PP.matchSeed, `${state.season}:${state.round}`, 0, 0, 999999999);
   const day = 21 + state.round * 7 + (tie ? 2 : 5); // 季の始めから3週間後に開幕、節は週1（リーグ戦は5日目・カップ戦は3日目）
   return {

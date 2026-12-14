@@ -7,7 +7,7 @@ import {TACTICS,normTactics} from '../data/tactics.js';
 import {ownPlayers,primaryPosition,isActivePlayer,roleScore} from '../sim/players.js';
 import {RegBadge} from './regBadge.js';
 import {regPosition} from '../sim/regPosition.js';
-import {baseSetup,loadTacticPreset,TACTIC_PRESET_LIMIT,tacticSlotId,tacticSlotNo,deleteTacticPreset,automaticLineup,slotPositions,officialPlayerStats,slotAptitude,BENCH_POSITIONS,normBenchPos,placeBench} from '../sim/friendly.js';
+import {baseSetup,loadTacticPreset,TACTIC_PRESET_LIMIT,tacticSlotId,tacticSlotNo,deleteTacticPreset,automaticLineup,slotPositions,officialPlayerStats,slotAptitude,BENCH_POSITIONS,normBenchPos,placeBench,selectionSize} from '../sim/friendly.js';
 import {calendar} from '../sim/clock.js';
 import {emptyMatchStats} from '../sim/training.js';
 import {orderedPlayers} from '../sim/coach.js';
@@ -94,9 +94,10 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   const {selection,formation}=setup;
   const roster=ownPlayers(state).filter(isActivePlayer),ratings=squadRatings(roster);
   const free=setup.shape!==undefined,players=orderedPlayers(roster.filter(eligible),order),positions=slotPositions(formation,setup.shape);
-  const benchPos=setup.benchPos||Array(7).fill(null);
+  const size=selectionSize(state,eligible),benchCount=size-11;
+  const benchPos=setup.benchPos||[];
   const editingStarter=slot!==null&&slot<11,position=positions[slot];
-  function setBenchPos(i,pos){const bp=benchPos.slice();bp[i]=pos||null;const selection=pos?placeBench(state,setup.selection,i,pos,eligible):setup.selection;onChange({...setup,selection,benchPos:bp.some(Boolean)?bp:undefined});}
+  function setBenchPos(i,pos){const bp=Array.from({length:Math.max(7,benchCount,benchPos.length)},(_,n)=>benchPos[n]||null);bp[i]=pos||null;const selection=pos?placeBench(state,setup.selection,i,pos,eligible):setup.selection;onChange({...setup,selection,benchPos:bp.some(Boolean)?bp:undefined});}
   const current=state.persons[selection[slot]];
   const apt=(i,p)=>slotAptitude(formation,i,setup.roles,p,setup.shape);
   // 役割（自由な配置でも。B2′: 標準と選べる役割は配置の位置から＝エンジンと同じ shapeSlots。番号は配置の順番）
@@ -130,7 +131,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
     if(!swapMode){selectedPin.current=event?.currentTarget;setSlot(i);return;}
     if(swapFrom===null){setSwapFrom(i);setSwapNote('');return;}
     if(swapFrom===i){setSwapFrom(null);return;}
-    const next=Array.from({length:18},(_,n)=>selection[n]??null);
+    const next=Array.from({length:size},(_,n)=>selection[n]??null);
     [next[swapFrom],next[i]]=[next[i],next[swapFrom]];
     const where=n=>n<11?positions[n]:`控え${n-10}`,moved=(n,id)=>{const p=state.persons[id];return p?`${p.name.join(' ')}→${where(n)}${n<11?`（適性 ${apt(n,p)}/20）`:''}`:`${where(n)}は空き枠`;};
     setSwapNote(`入れ替えました: ${moved(swapFrom,next[swapFrom])} / ${moved(i,next[i])}`);
@@ -139,7 +140,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   function toggleSwap(){setSwapMode(!swapMode);setSwapFrom(null);setSwapNote('');setSlot(null);}
   function closePicker(){setSlot(null);if(compactPitch)selectedPin.current?.focus({preventScroll:true});}
   function select(id){
-    const next=Array.from({length:18},(_,i)=>selection[i]??null);
+    const next=Array.from({length:size},(_,i)=>selection[i]??null);
     if(id){
       const other=next.indexOf(id);
       if(other>=0&&other!==slot)next[other]=next[slot];
@@ -161,17 +162,17 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
       <button aria-pressed=${shapeEdit} disabled=${busy} onClick=${()=>{setShapeEdit(!shapeEdit);setSlot(null);setSwapMode(false);setSwapFrom(null);setBench(false);}}><${LineIcon} name="team"/> ${shapeEdit?'配置を閉じる':free?`配置 ${shapeName(setup.shape)}`:'配置を編集'}</button>
       <button disabled=${busy} onClick=${()=>recommend(matchDay?'win':'base')} title=${matchDay?null:'能力・適性で選出'}>${matchDay?'勝ちに行く':'自動選出'}</button>
       ${matchDay?html`<button disabled=${busy} onClick=${()=>recommend('experience')}>調整・経験を優先</button>`:null}
-      <button disabled=${busy||!selection.some(Boolean)} onClick=${()=>{setUndoSel(selection.slice());onChange({...setup,selection:Array(18).fill(null)});}} aria-label="全枠を空にする" title="全枠を空にする"><${LineIcon} name="trash"/></button>
+      <button disabled=${busy||!selection.some(Boolean)} onClick=${()=>{setUndoSel(selection.slice());onChange({...setup,selection:Array(size).fill(null)});}} aria-label="全枠を空にする" title="全枠を空にする"><${LineIcon} name="trash"/></button>
       ${undoSel&&!selection.some(Boolean)?html`<button disabled=${busy} onClick=${()=>{onChange({...setup,selection:undoSel});setUndoSel(null);}}>元に戻す</button>`:null}
       ${bench?html`<small>${summary}</small>`:null}
       <button aria-pressed=${swapMode} aria-label=${swapMode?'入れ替えを終える':'選手を入れ替える'} disabled=${busy} onClick=${()=>{toggleSwap();setShapeEdit(false);}}>${swapMode?'入れ替えを終える':html`<${LineIcon} name="transfer"/> 入れ替え`}</button>
-      <button aria-pressed=${bench} onClick=${()=>{setBench(!bench);setShapeEdit(false);}}>${bench?'スタメンへ':`控え ${reserves}/7`}</button>
+      <button aria-pressed=${bench} onClick=${()=>{setBench(!bench);setShapeEdit(false);}}>${bench?'スタメンへ':`控え ${reserves}/${benchCount}`}</button>
       ${bench?html`<${LabelHelpLink}/>`:null}
       <${ExtremeOutlook} state=${state} outlook=${outlook}/>
       ${compactPitch&&swapMode&&!bench?html`<p class="pitch-swap-status" role="status">${swapNote||swapStatus}</p>`:html`<${FormationFamiliarity} state=${state} setup=${setup}/>`}
     </div>
     ${!compactPitch||bench?swapGuide:null}
-    ${bench?html`<div class="bench-grid">${Array.from({length:7},(_,i)=>{
+    ${bench?html`<div class="bench-grid">${Array.from({length:benchCount},(_,i)=>{
       const p=state.persons[selection[11+i]];
       return html`<div class="bench-slot"><select class="bench-pos" aria-label=${`控え${i+1}のポジション`} value=${benchPos[i]||''} disabled=${busy} onChange=${e=>setBenchPos(i,e.currentTarget.value)}><option value="">ポジション指定なし</option>${BENCH_POSITIONS.map(x=>html`<option value=${x}>${x}</option>`)}</select><button aria-pressed=${swapFrom===i+11} onClick=${event=>tap(i+11,event)}>${p?html`<${Portrait} player=${p}/><span class="bench-copy"><${PlayerLabel} player=${p} number=${true}/> <b class="bench-stars">${starsLabel(ratings[p.id].stars)}</b><small>${primaryPosition(p)} <${RegBadge} player=${p}/> · ${p.grade}年 · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100</small><${FamiliarityMeter} value=${familiarity(p.id)}/></span>`:html`<span>控え${i+1} · 空き枠</span>`}</button></div>`;
     })}</div>`:html`${compactPitch?null:pitchTools}
@@ -305,7 +306,7 @@ export function TacticsScreen({state,busy,onSave,onDelete,draft=null,onDraft=()=
   const [slot,setSlot]=useState(()=>tacticSlotNo(loaded)||slotNos.find(n=>!byId[tacticSlotId(n)])||1);
   const [name,setName]=useState(()=>byId[tacticSlotId(slot)]?.name||'');
   const [ask,setAsk]=useState(null);
-  const complete=setup.selection.length===18&&setup.selection.every(Boolean);
+  const need=selectionSize(state),complete=setup.selection.length>=need&&setup.selection.every(Boolean);
   const current=byId[loaded]||(!loaded&&byId[state.club.lineup.tactic]);
   const slotId=tacticSlotId(slot),slotTactic=byId[slotId];
   async function save(preset) {
@@ -351,7 +352,7 @@ export function TacticsScreen({state,busy,onSave,onDelete,draft=null,onDraft=()=
         <button disabled=${busy||!complete} onClick=${()=>slotTactic?setAsk('over'):saveSlot()}><${LineIcon} name="save"/> 保存</button>
         <button class="danger" disabled=${busy||!slotTactic||presets.length<=1} onClick=${()=>setAsk('del')}><${LineIcon} name="trash"/> 削除</button>
       </div>`}
-      <p role="status">${complete?notice:'スタメン11人・控え7人を選んでください'}</p>
+      <p role="status">${complete?notice:`スタメン11人・控え${need-11}人を選んでください`}</p>
     </aside>
   </section>`;
   return html`<main class="coach-screen tactics-screen soft-ui"><header class="screen-tabs"><div class="match-tabs soft-tabs">${['スタメン','スタイル','ポジショニング','セットプレー','個人指示','プリセット'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}><${LineIcon} name=${TACTIC_TAB_ICONS[t]}/> ${t}</button>`)}</div><${ScreenHelp} topic="戦術"/><span role="status">${tab==='プリセット'?'':complete?notice:'保存するにはスタメン11人・控え7人を選んでください'}</span><button class=${unsaved?'primary unsaved':'primary'} disabled=${busy||!complete} onClick=${()=>save(current?{id:current.id}:undefined)}>${unsaved?html`<${UnsavedMark}/> `:null}設定を保存</button></header><div class="tactics-library-bar"><${TacticsLibrary} mode=${state.national?'national':'school'} setup=${setup} busy=${busy} onUse=${(next,warning)=>{setSetup(next);setNotice('');setLibraryNote(warning||'下書きに反映しました');}}/>${libraryNote?html`<small role="status">${libraryNote}</small>`:null}</div><div class="screen-body">${tab==='プリセット'?presetTab:tab==='スタメン'?html`<${LineupEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} compactPitch=${true}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} base=${true} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy} fam=${styleFam(state,setup)}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`}</div></main>`;

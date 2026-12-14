@@ -1,4 +1,5 @@
 // B23 D-5: 代表戦の「遊べる試合」の準備（ui 層。サクセスの選手生成・先発選びを借りる。sim/national は借りない）。
+import { BENCH_NATIONAL } from '../sim/friendly.js';
 import { RULES } from '../data/rules.js';
 import { CUPS } from '../sim/success/consts.js';
 import { NT_KIT, NT_STYLE } from '../sim/success/consts.js';
@@ -22,7 +23,7 @@ export const KIND_NAME = { friendly: '親善試合', qual: 'W杯予選', ac: '�
 // 名簿を高校の state の形に写す。設定が無いときの先発は代表戦と同じ自動の先発
 export const ntView = (state, players) => {
   const own = withShirtNumbers(players);
-  return schoolView(state.seed, own, state.tactics, selectLineup(own, NT_STYLE));
+  return schoolView(state.seed, own, state.tactics, selectLineup(own, NT_STYLE, { benchSize: BENCH_NATIONAL }));
 };
 // setup = 試合戦術（省略・null は、ベース戦術があればそれ、無ければ自動の先発）
 export function prepareCycleMatch(state, game = nextGame(state), setup = null) {
@@ -35,7 +36,7 @@ export function prepareCycleMatch(state, game = nextGame(state), setup = null) {
   const matchSeed = rand(state.seed, NP.ntGame, `cyc:${info.season}:${info.i}`, 100 + game.k + runOf(state).qual.length * 7, 0, 999999999);
   const view = setup || state.tactics ? ntView(state, own) : null;
   const ownTeam = view ? teamInput(view, setup ?? baseTactics(view)) : undefined;
-  const base = prepareNationalMatch({ ownTeam, seed: state.seed, matchSeed, day, own, opponent, opponentId: game.opp, ownStyle: NT_STYLE, rules: nameKo },
+  const base = prepareNationalMatch({ benchSize: BENCH_NATIONAL, ownTeam, seed: state.seed, matchSeed, day, own, opponent, opponentId: game.opp, ownStyle: NT_STYLE, rules: nameKo },
     { selectLineup, inputTeam, matchInput, resolveInstructions: undefined });
   const boost = boostOf(activeCaptain(state.captain, own));
   if (boost) base.input.teams = [withCaptain(base.input.teams[0], boost), base.input.teams[1]];

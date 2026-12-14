@@ -18,7 +18,7 @@ for (const f of Object.keys(FORMATIONS)) {
   const back = Number(f[0]); // 後ろの人数が陣形名と合う
   assert.equal(pos.filter(p => ['CB', 'LB', 'RB'].includes(p)).length, back, `${f} 最終ライン`);
   assert.ok(pos.filter(p => p === 'FW').length >= 1, `${f} FW`);
-  const sel = automaticLineup(s, f); assert.equal(new Set(sel).size, sel.length); assert.equal(sel.length, 18);
+  const sel = automaticLineup(s, f); assert.equal(new Set(sel).size, sel.length); assert.equal(sel.length, 20);
   const setup = { ...baseSetup(s), formation: f, selection: sel, zones: undefined };
   const saved = saveBaseSetup(s, setup); assert.equal(saved.club.tactics[0].shape.def, f); assert.deepEqual(checkState(saved), []);
   const sess = prepareFriendly(s, setup), m = createMatch(sess.input); for (let i = 0; i < 40; i++) stepMatch(m); // 試合入力が通り、エンジンが動く

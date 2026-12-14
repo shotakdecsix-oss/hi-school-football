@@ -8,7 +8,7 @@ import { checkState } from '../check.js';
 import { changeShirtNumber, ownPlayers, primaryPosition } from '../players.js';
 
 const state = newGame(20261115), setup = baseSetup(state), original = structuredClone(state);
-assert.equal(new Set(setup.selection).size, 18);
+assert.equal(new Set(setup.selection).size, 20);
 const base = saveBaseSetup(state, setup);
 assert.deepEqual(baseSetup(base), setup); assert.deepEqual(state, original);
 {

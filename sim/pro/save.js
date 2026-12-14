@@ -1,5 +1,6 @@
 // 保存形式 hsf-pro 版1。版が違うセーブは、読まない・書き換えない・自動で消さない。ファイルは .json.gz。
-import { FORMAT, VERSION, ROUNDS, SQUAD_SIZE } from './consts.js';
+import { FORMAT, VERSION, ROUNDS, SQUAD_SIZE, BENCH_MAX } from './consts.js';
+import { selectLineup } from '../success/lineup.js';
 import { setupProblem, levelOfClub } from './state.js';
 import { PRO_TABLE } from '../../data/proClubs.js';
 import { NAB } from '../../engine/abil.js';
@@ -38,12 +39,26 @@ export function assertPro(s) {
     s.league.results?.length !== s.round || s.matches?.length !== s.round) bad('リーグ');
   return s;
 }
+// 版1（控え7人）→ 版2（控え9人）。先発と控えの並びは残し、足りない控えだけを自動の順で足す
+function migratePro(s) {
+  if (s.version !== 1) return s;
+  const { setup, players } = s;
+  if (setup?.bench && setup.starters && Array.isArray(players)) {
+    const auto = selectLineup(players, 'std', { formation: setup.formation, benchSize: players.length });
+    for (const p of [...auto.bench, ...auto.starters]) {
+      if (setup.bench.length >= BENCH_MAX) break;
+      if (!setup.starters.includes(p.id) && !setup.bench.includes(p.id)) setup.bench.push(p.id);
+    }
+  }
+  s.version = VERSION;
+  return s;
+}
 export const pack = (state) => structuredClone(assertPro(state));
 export function unpack(data) {
   if (data?.format !== FORMAT) throw new Error('Jリーグモードのセーブではありません');
   if (!Number.isSafeInteger(data.version) || data.version < 1) throw new Error('セーブの版が不正です');
-  if (data.version !== VERSION) throw new ProVersionError(data.version);
-  return assertPro(structuredClone(data));
+  if (data.version > VERSION) throw new ProVersionError(data.version);
+  return assertPro(migratePro(structuredClone(data)));
 }
 export const serialize = (state) => JSON.stringify(pack(state));
 export const deserialize = (text) => unpack(JSON.parse(text));

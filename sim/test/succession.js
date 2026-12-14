@@ -14,7 +14,7 @@ import {captainOutlook} from '../yearEvents.js';
 import {interruptMode} from '../interrupts.js';
 import {splitState,joinState} from '../cold.js';
 
-assert.equal(SCHEMA_VERSION,31);
+assert.equal(SCHEMA_VERSION,32);
 const mor=(s,id)=>s.persons[id].play.cond.morale;
 // 3年生が 10番・主将の状態を作る
 function setup(seed=7){

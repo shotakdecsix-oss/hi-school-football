@@ -8,7 +8,7 @@ import {baseSetup,saveBaseSetup,prepareFriendly,completeFriendly,validateSetup,v
 import {MatchSession} from '../matchSession.js';
 import {formationShape,nearestFormation,shapeName} from '../../data/shape.js';
 
-assert.equal(SCHEMA_VERSION,31);
+assert.equal(SCHEMA_VERSION,32);
 const state=newGame(4242),setup0=baseSetup(state);
 
 // 1. 位置名は近い陣形のスロットの対応で引く。既存の陣形の位置そのままなら従来と同じ。並べ替えても同じ人には同じ位置名
@@ -63,7 +63,7 @@ assert.ok(!validMatchInput({...session.input,changes:[{t:10,k:0,type:'zones',rol
 // 適性は枠の位置名で引く（右SBの枠は近い陣形の対応先の位置）
 const pos=slotPositions(near,shape),p=restored.persons[setup.selection[4]];
 assert.equal(slotAptitude(near,4,undefined,p,shape),p.play.pos[pos[4]]||0);
-assert.equal(automaticLineup(restored,near,()=>true,'base',undefined,shape).length,18);
+assert.equal(automaticLineup(restored,near,()=>true,'base',undefined,shape).length,20);
 
 // 6. shape ありの練習試合が最後まで進み、記録から同じ結果を再生できる
 const game=new MatchSession(session.input);game.advance(Infinity);

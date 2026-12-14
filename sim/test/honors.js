@@ -9,7 +9,7 @@ import {checkState} from '../check.js';
 import {achievements,generations,yearHonors,generationName,scorerOf,stairsOf,STAIRS} from '../honors.js';
 import {finishYear} from './seasonTransition.js';
 
-assert.equal(SCHEMA_VERSION,31);
+assert.equal(SCHEMA_VERSION,32);
 const base=startNextSeason(finishYear(createSeason(newGame(100021))));
 const Y=2026,json=s=>JSON.stringify(s);
 

@@ -79,6 +79,12 @@ export const MIGRATIONS = {
     if (s.club.training?.ratingModel === 30) s.club.training.ratingModel = 31;
     s.meta.schemaVersion = 31;
     return s;
+  },
+  // 版32（控え9人）: 形は同じで控えの上限だけが広がる。足りない控えは読んだあとの baseSetup が足すので書き換え無し。
+  31(s) {
+    if (s.club.training?.ratingModel === 31) s.club.training.ratingModel = 32;
+    s.meta.schemaVersion = 32;
+    return s;
   }
 };
 export const readableSchema = (version, current) => Number.isSafeInteger(version) && version >= MIN_SCHEMA && version <= current;

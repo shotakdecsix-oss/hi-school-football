@@ -47,7 +47,7 @@ export function validMatchStats(c, input) {
   if (c.keys.length !== keys.length || !keys.every((key, i) => c.keys[i] === key)) return false;
   if (JSON.stringify(c).length > STATS_MAX_BYTES) return false;
   const heat = h => h === null || h === undefined || (typeof h.h === 'string' && h.h.length === HM && /^[0-9a-z]+$/.test(h.h) && Number.isFinite(h.mx) && h.mx >= 0);
-  return c.teams.every((T, k) => T && T.s && typeof T.s === 'object' && heat(T.heat) && Array.isArray(T.p) && T.p.length <= 18 && T.p.every(p =>
+  return c.teams.every((T, k) => T && T.s && typeof T.s === 'object' && heat(T.heat) && Array.isArray(T.p) && T.p.length <= 26 && T.p.every(p =>
     p && typeof p.id === 'string' && /^[sb]\d+$/.test(p.r) && Number.isFinite(p.m) && Array.isArray(p.v) &&
     p.v.length === keys.length && !p.v.includes(undefined) && p.v.every(Number.isFinite) && heat(p.heat)) &&
     (!input || T.p.every(p => [...input.teams[k].players, ...input.teams[k].bench].some(q => q.id === p.id))));

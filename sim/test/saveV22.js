@@ -16,7 +16,7 @@ import {startNextSeason} from '../seasonTransition.js';
 import {calendar} from '../clock.js';
 
 const fixture=()=>JSON.parse(readFileSync(new URL('../fixtures/v21.json',import.meta.url),'utf8'));
-assert.equal(SCHEMA_VERSION,31); // 版23（B55）に上げた。版22の移行の中身は saveV23.js が見る
+assert.equal(SCHEMA_VERSION,32); // 版23（B55）に上げた。版22の移行の中身は saveV23.js が見る
 
 // 1. 版21の見本 → 22。主将なし・女性マネージャーなし以外は、新規ゲームと同じ（従来と同じ動き）。
 {

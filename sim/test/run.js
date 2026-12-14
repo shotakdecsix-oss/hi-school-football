@@ -288,3 +288,4 @@ await import('./rawSave.js');
 await import('./matchStatsCompat.js');
 await import('./refreshPwa.js');
 console.log(`PASS ${passed} core groups + friendly/competition/training integration`);
+await import('./benchSize.js');

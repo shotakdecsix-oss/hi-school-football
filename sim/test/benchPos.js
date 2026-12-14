@@ -13,7 +13,7 @@ assert.equal(normBenchPos(['XX', null, null, null, null, null, null]), undefined
 // 自動: 枠のポジションの適性が高い選手が、その枠に入る（未設定の枠は従来）
 const bp = ['FW', null, 'CB', null, 'CM', null, 'GK'];
 const sel = automaticLineup(state, auto.formation, () => true, 'base', bp);
-assert.equal(new Set(sel).size, 18); assert.deepEqual(sel.slice(0, 11), auto.selection.slice(0, 11));
+assert.equal(new Set(sel).size, 20); assert.deepEqual(sel.slice(0, 11), auto.selection.slice(0, 11));
 const bench = sel.slice(11), pool = auto.selection.slice(11).concat([]);
 for (const [i, pos] of bp.entries()) if (pos && pos !== 'GK') {
   const others = state.persons[bench[i]].play.pos[pos];
@@ -35,12 +35,12 @@ assert.ok(check(bad).some(e => /控えのポジション/.test(e)));
 assert.throws(() => validateSetup(state, { ...auto, benchPos: ['ZZ', null, null, null, null, null, null] }));
 // 補充: 控えの欠員（出場不可）は、その枠のポジションの適性順にベンチ外から補う
 const gone = sel[11], out = p => p.id !== gone, rep = repairLineup(st, auto.formation, undefined, sel, out, bp);
-assert.ok(rep && !rep.includes(gone) && new Set(rep).size === 18);
+assert.ok(rep && !rep.includes(gone) && new Set(rep).size === 20);
 assert.deepEqual(rep.filter((_, i) => i !== 11), sel.filter((_, i) => i !== 11).map((id, i) => rep.filter((_, k) => k !== 11)[i]));
 const repBase = baseSetup(st, out).selection; assert.ok(!repBase.includes(gone) && repBase.slice(0, 11).join() === sel.slice(0, 11).join());
 // 枠のポジションを変えると、その枠にスタメン外の適性最上位が入る（他の枠にいれば入れ替え）
 const sel2 = placeBench(state, sel, 1, 'DM');
-assert.equal(new Set(sel2).size, 18);
+assert.equal(new Set(sel2).size, 20);
 const cands = Object.values(state.persons).filter(p => p.school === state.ownSchool && p.play && !sel.slice(0, 11).includes(p.id) && p.play.pos.GK !== 20);
 assert.ok(state.persons[sel2[12]].play.pos.DM >= Math.max(...cands.map(p => p.play.pos.DM)) - 4);
 assert.deepEqual(placeBench(state, sel, 1, null), sel);

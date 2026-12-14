@@ -134,7 +134,7 @@ await test('38節で季が終わる', () => {
 });
 // 季末の状態を作る（試合はエンジンを使わず結果を入れる）
 const finish = (s, win) => { let x = s; while (x.phase === 'season') x = advanceWeek(x, { round: x.round, score: win ? [3, 0] : [0, 3], goals: [], players: { [x.players[0].id]: { apps: 1, g: 0, a: 0 } }, engine: 1 }); return x; };
-await test('年度更新: 加齢・引退・満了の放出・昇降格・新人で28人。元の状態は変えず、版1のまま保存できる', () => {
+await test('年度更新: 加齢・引退・満了の放出・昇降格・新人で28人。元の状態は変えず、版2で保存できる', () => {
   const end = finish(newPro(21, { school, ids: grads, clubName: '試験FC' }), true), before = JSON.stringify(end);
   const off = yearPreview(end);
   assert.equal(off.summary.rank, 1);
@@ -147,7 +147,7 @@ await test('年度更新: 加齢・引退・満了の放出・昇降格・新人
   assert.ok(!next.players.some((p) => release.includes(p.id)));
   assert.equal(new Set(next.players.map((p) => p.play.no)).size, SQUAD_SIZE);
   assert.equal(new Set([1, 2, 3].flatMap((l) => next.world[l].map((c) => c.name))).size, 60);
-  assert.equal(next.version, 1);
+  assert.equal(next.version, 2);
   assert.deepEqual(deserialize(serialize(next)), next);
   assert.ok(prepareMatch(next).input.teams.length === 2);
   assert.throws(() => startNextSeason(end, { release: [off.players.find((p) => !off.expired.includes(p.id)).id] }));
@@ -247,7 +247,7 @@ await test('保存→読み込みが一致。版違いは読まない・書き�
   const s = afterOne;
   assert.deepEqual(deserialize(serialize(s)), s);
   assert.deepEqual(await readProFile(await exportPro(s)), s);
-  assert.throws(() => unpack({ ...s, version: 2 }), ProVersionError);
+  assert.throws(() => unpack({ ...s, version: 3 }), ProVersionError);
   const idb = fakeIdb(), store = createProStore(idb);
   await store.save(s); await store.save(s, 'manual1');
   assert.deepEqual((await store.latest()).state, s);

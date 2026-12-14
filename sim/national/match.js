@@ -1,4 +1,5 @@
 import { NP, rand } from './rng.js';
+import { BENCH_NATIONAL } from '../friendly.js';
 
 const STYLE_IDS = ['std', 'hold', 'direct'];
 
@@ -14,10 +15,10 @@ export function prepareNationalMatch(
   // ownTeam（日本代表監督モードの戦術設定。tactics.js の teamInput）があれば、自チームの先発と入力はそれを使う
   const byId = new Map(own.map((p) => [p.id, p]));
   const lineup = ownTeam ? { formation: ownTeam.team.formation, starters: ownTeam.ids.starters.map((id) => byId.get(id)), bench: ownTeam.ids.bench.map((id) => byId.get(id)) }
-    : selectLineup(available, ownStyle, forceStart ? { day, forceStart } : { day });
+    : selectLineup(available, ownStyle, { day, benchSize: BENCH_NATIONAL, ...(forceStart ? { forceStart } : {}) });
   if (forceBench && !ownTeam) lineup.bench[lineup.bench.length - 1] = own.find((p) => p.id === forceBench);
   const style = nationStyle(seed, opponentId);
-  const opponentLineup = selectLineup(opponent, style);
+  const opponentLineup = selectLineup(opponent, style, { benchSize: BENCH_NATIONAL });
   const instructions = resolveInstructions?.(opponentLineup.starters);
   return {
     styles: [ownStyle, style],

@@ -23,8 +23,9 @@ export function canLineup(players, day) {
 // forceStart の選手は必ず先発にする（怪我で離脱中なら対象外）。
 // day を渡すと、その日に怪我で離脱中の選手は選ばない（健康な GK がいないときだけ、離脱中の GK を使う）。
 // rotate（カップ戦のルヴァン杯）: 通常の先発11人に入らない選手の点数に、この値を足す（出番の少ない選手・若手を多く使う）。0 なら従来と同じ。
+// benchSize は控えの人数（省くとサクセスの 7。日本代表 15・プロ 9 は呼ぶ側が渡す）。
 // formation を省くと監督のスタイルの陣形（プロモードは利用者が陣形を選ぶ）。
-export function selectLineup(all, style, { forceBench, forceStart, day, rotate = 0, formation = STYLE_FORMATION[style] } = {}) {
+export function selectLineup(all, style, { forceBench, forceStart, day, rotate = 0, formation = STYLE_FORMATION[style], benchSize = BENCH_SIZE } = {}) {
   const positions = slotPositions(formation), base = createScorer(all);
   const regular = rotate ? new Set(selectLineup(all, style, { forceBench, forceStart, day, formation }).starters) : null;
   const score = rotate ? (p, pos) => base(p, pos) + (regular.has(p) ? 0 : rotate) : base;
@@ -59,7 +60,9 @@ export function selectLineup(all, style, { forceBench, forceStart, day, rotate =
   pool.sort((a, b) => reach.get(b) - reach.get(a) || a.id.localeCompare(b.id));
   const keeper = players.filter((p) => isGk(p) && p !== starters[0]);
   const bench = keeper.length ? [best(keeper, 'GK')] : [];
-  bench.push(...pool.slice(0, BENCH_SIZE - bench.length));
+  bench.push(...pool.slice(0, benchSize - bench.length));
+  // 枠が余れば残りのGKも入れる（日本代表は招集した先発以外の全員）
+  if (benchSize > BENCH_SIZE) bench.push(...keeper.filter((p) => !bench.includes(p)).sort((a, b) => score(b, 'GK') - score(a, 'GK') || a.id.localeCompare(b.id)).slice(0, benchSize - bench.length));
   const forced = forceBench && players.find((p) => p.id === forceBench);
   if (forced && !starters.includes(forced) && !bench.includes(forced)) bench[bench.length - 1] = forced;
   return { formation, starters, bench };

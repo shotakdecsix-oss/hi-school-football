@@ -9,7 +9,7 @@ import {captainBoost,captainBoostOf,teamMoodBoostOf,fmgrBoostOf,playerMood,moodM
 import {baseSetup,engineAbilities} from '../friendly.js';
 import {AB} from '../../engine/abil.js';
 
-assert.equal(SCHEMA_VERSION,31);
+assert.equal(SCHEMA_VERSION,32);
 assert.equal(ACE_MAX,3);
 const s0=newGame(11),ps=ownPlayers(s0).filter(isActivePlayer);
 const mor=(s,id)=>s.persons[id].play.cond.morale;

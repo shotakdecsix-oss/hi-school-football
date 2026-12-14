@@ -92,7 +92,7 @@ for(const pref of ['nowhere'])assert.equal(validStart({...start,pref}),false);
 await assert.rejects(loadPref('nowhere'));
 assert.equal(await prepareStart(start),prefData('kanagawa'));
 // 保存→読み込み→県の読み込み→1日進む。自校の area:'kanagawa' は県として読む（書き換えない）
-assert.equal(SCHEMA_VERSION,31);
+assert.equal(SCHEMA_VERSION,32);
 {
   const s0=newSeasonState(7,start),text=serialize(s0),s=deserialize(text);
   assert.equal(serialize(s),text);

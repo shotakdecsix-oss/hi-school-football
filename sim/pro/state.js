@@ -26,7 +26,7 @@ export function checkClubName(name) {
   return n;
 }
 export function autoSetup(players, formation = '4-4-2', tactics = {}) {
-  const lineup = selectLineup(players, 'std', { formation });
+  const lineup = selectLineup(players, 'std', { formation, benchSize: BENCH_MAX });
   return { formation, starters: lineup.starters.map((p) => p.id), bench: lineup.bench.map((p) => p.id), tactics: normTactics(tactics) };
 }
 // school は null でもよい（卒業生なし）。pick（実在のクラブ名）を渡すとそのクラブの部で始め、無ければ clubName の自作クラブで J3 から。
@@ -61,7 +61,7 @@ export function setSetup(state, setup) {
 export function setupProblem(state) {
   const { formation, starters, bench } = state.setup, ids = new Set(state.players.map((p) => p.id)), all = [...starters, ...bench];
   if (!Object.hasOwn(FORMATIONS, formation)) return '陣形が不正です';
-  if (starters.length !== 11 || bench.length > BENCH_MAX) return '先発は11人、控えは7人までです';
+  if (starters.length !== 11 || bench.length > BENCH_MAX) return `先発は11人、控えは${BENCH_MAX}人までです`;
   if (new Set(all).size !== all.length || all.some((id) => !ids.has(id))) return 'メンバーが重複しているか、名簿にいません';
   return null;
 }

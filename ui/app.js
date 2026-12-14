@@ -41,7 +41,7 @@ import { MatchesHub, MatchScreen, MatchSummary } from './matches.js';
 import {prepareWorldMatch} from '../sim/worldMatch.js';
 import {WORLD_MATCHES} from '../data/worldmatches.js';
 import { resultInfo } from './resultOverlay.js';
-import { replayInput, officialPlayerStats, deleteTacticPreset } from '../sim/friendly.js';
+import { replayInput, officialPlayerStats, deleteTacticPreset, selectionSize } from '../sim/friendly.js';
 import { dueMatch, opponentId } from '../sim/competitions.js';
 import { TrainingScreen } from './training.js';
 import {pendingReports,acknowledgeReport,seasonEnded} from '../sim/seasonReview.js';
@@ -110,8 +110,8 @@ function App() {
   // 未保存の戦術があるまま日付・試合へ進むときの確認。true なら進んでよい
   async function draftGate() {
     const draft=tacticDraft;if(!draft)return true;
-    const g=current.current,complete=draft.setup.selection.length===18&&draft.setup.selection.every(Boolean);
-    const v=await askChoice(html`<${UnsavedMark}/> 戦術に未保存の変更があります。${complete?'':html`<br/>スタメン11人・控え7人がそろわないため保存できません。`}`,
+    const g=current.current,complete=draft.setup.selection.length>=selectionSize(g)&&draft.setup.selection.every(Boolean);
+    const v=await askChoice(html`<${UnsavedMark}/> 戦術に未保存の変更があります。${complete?'':html`<br/>スタメン11人・控え${selectionSize(g)-11}人がそろわないため保存できません。`}`,
       [{value:false,label:'戻る'},{value:'discard',label:'破棄して進む'},{value:'save',label:'保存して進む',primary:true,disabled:!complete}]);
     if(v==='discard'){setTacticDraft(null);setDraftEpoch(n=>n+1);return true;}
     if(v!=='save')return false;

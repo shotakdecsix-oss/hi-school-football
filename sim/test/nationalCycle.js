@@ -359,7 +359,7 @@ await test('戦術: 保存→読込で残り、試合の入力に反映され、
   const others = squadPool(next).filter((p) => !C.rosterIds(next).includes(p.id));
   const gone = others.map((p) => C.rosterIds(next).map((id) => (id === star ? p.id : id))).find((ids) => !squadProblem(next.pool, ids, 'friendly'));
   const changed = C.confirmCall(next, gone), view2 = viewOf(changed), setup2 = baseTactics(view2);
-  assert.ok(!setup2.selection.includes(star) && setup2.selection.length === 18 && setup2.selection.every(Boolean));
+  assert.ok(!setup2.selection.includes(star) && setup2.selection.length === 11 + Math.min(15, C.rosterIds(changed).length - 11) && setup2.selection.every(Boolean));
   assert.equal(saveTactics(view2, setup2).presets[0].instr[star].shoot, 1);
   assert.throws(() => assertNational({ ...s, tactics: { presets: [], lineup: {} } }), /戦術/);
 });

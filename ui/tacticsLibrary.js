@@ -107,7 +107,7 @@ export function TacticsLibrary({ mode, setup, busy, onUse }) {
   return html`<div class="tactics-library">
     <button disabled=${busy || !library.available} aria-haspopup="dialog" onClick=${() => open('save')}><${LineIcon} name="save"/> ライブラリに保存</button>
     <button disabled=${busy} aria-haspopup="dialog" onClick=${() => open('list')}><${LineIcon} name="load"/> ライブラリから使う</button>
-    <dialog ref=${dialog} class="tactics-library-dialog" aria-label="戦術ライブラリ" onCancel=${(event) => { if (lock.current) event.preventDefault(); }}>
+    <dialog ref=${dialog} class=${`tactics-library-dialog${history && view === 'list' ? ' library-history-list' : ''}`} aria-label="戦術ライブラリ" onCancel=${(event) => { if (lock.current) event.preventDefault(); }}>
       <div class="dialog-heading"><h2>${title ?? '戦術ライブラリ'}</h2><button disabled=${working} onClick=${() => dialog.current.close()}>閉じる</button></div>
       ${editName ? html`<form onSubmit=${submitName}><label>戦術名 <input key=${view} required maxLength=${LIBRARY_NAME_MAX} value=${name} onInput=${e => setName(e.currentTarget.value)}/></label>
         <button class="primary" disabled=${working || !name.trim()} type="submit">保存</button>

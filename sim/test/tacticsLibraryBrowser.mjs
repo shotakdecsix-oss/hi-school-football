@@ -110,11 +110,11 @@ async function visibleCharacters(page) {
   });
 }
 
-async function captureHistorical(page, name, dimensions) {
+async function captureHistorical(page, name, dimensions, takeScreenshot = true) {
   const count = await visibleCharacters(page);
   assert.ok(count <= 250, `${name} ${dimensions}: ${count}字`);
   console.log(`OK 歴代 ${name} ${dimensions}: ${count}字`);
-  await screenshot(page, `history-${name}-${dimensions}`);
+  if (takeScreenshot) await screenshot(page, `history-${name}-${dimensions}`);
 }
 
 async function schoolOrNationalSave(page, mode) {
@@ -255,9 +255,26 @@ async function historicalNational(page, dimensions) {
   assert.deepEqual((await historicalRows(page).allTextContents()).map(name => name.slice(0, 4)), ['1998', '2002', '2006', '2010']);
   assert.equal(await page.getByRole('button', { name: /名前を変更|削除/ }).count(), 0);
   await captureHistorical(page, 'list', dimensions);
+  assert.ok(await button(page, '次へ').evaluate(el => el.getBoundingClientRect().bottom <= el.closest('dialog').getBoundingClientRect().bottom));
+  for (const year of [1998, 2002, 2006]) {
+    await page.locator('.library-entry').filter({ hasText: String(year) }).click();
+    await captureHistorical(page, `confirm-${year}`, dimensions, false);
+    await button(page, '戦術の備考').click();
+    await captureHistorical(page, `details-${year}`, dimensions, false);
+    await button(page, '確認へ戻る').click();
+    await button(page, '一覧へ').click();
+  }
   await button(page, '次へ').click();
   assert.deepEqual((await historicalRows(page).allTextContents()).map(name => name.slice(0, 4)), ['2014', '2018', '2022', '2026']);
   await captureHistorical(page, 'list-next', dimensions);
+  for (const year of [2014, 2018, 2022, 2026]) {
+    await page.locator('.library-entry').filter({ hasText: String(year) }).click();
+    await captureHistorical(page, `confirm-${year}`, dimensions, false);
+    await button(page, '戦術の備考').click();
+    await captureHistorical(page, `details-${year}`, dimensions, false);
+    await button(page, '確認へ戻る').click();
+    await button(page, '一覧へ').click();
+  }
   await button(page, '前へ').click();
   await page.locator('.library-entry').filter({ hasText: '2010' }).click();
   await page.getByRole('img', { name: /陣形 4-1-4-1/ }).waitFor();

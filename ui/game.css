@@ -202,6 +202,11 @@ dialog .player-label-legend h3{margin:0 0 6px;font-size:.95rem}
 .library-entry small { display: block; }
 .library-sources { margin: 6px 0; }
 .library-sources button[aria-pressed="true"] { font-weight: 700; box-shadow: inset 0 -3px currentColor; }
+.library-history-list .library-sources { margin: 3px 0; }
+.library-history-list li + li { margin-top: 2px; }
+.library-history-list ul { margin-bottom: 3px; }
+.library-history-list .library-entry { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.library-history-list .library-entry small { white-space: nowrap; }
 .library-history-preview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: center; }
 .library-history-preview svg { display: block; width: 100%; border-radius: 6px; }
 .library-history-indicators { display: grid; gap: 4px; font-size: 12px; }

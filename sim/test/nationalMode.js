@@ -1,7 +1,8 @@
 // B23 D-3: 日本代表監督モードの骨組み（独立 DB hsf-national・選手プール・歴代カードの解決）。
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NAB } from '../../engine/abil.js';
+import { AB, NAB } from '../../engine/abil.js';
+import { WC_CARD_BALANCE } from '../../data/japanWcCardBalance.js';
 import { createStore } from '../store.js';
 import { newGame } from '../state.js';
 import { newSuccess } from '../success/state.js';
@@ -9,6 +10,7 @@ import { createSuccessStore } from '../success/store.js';
 import { createTeammates } from '../success/club.js';
 import { selectLineup } from '../success/lineup.js';
 import { inputTeam } from '../success/matchInput.js';
+import { ABILITY_LABELS } from '../../ui/abilityLabels.js';
 import { POSITIONS } from '../players.js';
 import { ALL_CARDS, WC_CARDS, CARD_COUNT, allCardIds, cardById, cardToPlayer, resolveCards, duplicatePersons, personKey } from '../national/cards.js';
 import { buildPool, poolPlayers, poolProblem, copySuccessPlayer, POOL_MODES, MIN_SUCCESS, SUCCESS_PREFIX } from '../national/pool.js';
@@ -26,14 +28,38 @@ await test('歴代カード: 全189枚を選手に解決できる（ID一意・�
   assert.equal(ALL_CARDS.length, CARD_COUNT);
   const ids = allCardIds();
   assert.equal(new Set(ids).size, 189);
+  assert.deepEqual(Object.keys(WC_CARD_BALANCE).sort(), [...ids].sort());
   const players = resolveCards(ids);
   assert.equal(players.length, 189);
   for (const p of players) {
     assert.equal(p.play.ab.length, NAB, p.id);
     assert.ok(p.play.ab.every((v) => Number.isInteger(v) && v >= 10 && v <= 200), p.id);
     assert.ok(POSITIONS.includes(p.play.mainPosition) && p.play.pos[p.play.mainPosition] === 20, p.id);
+    const [role, aptitudes, abilities] = WC_CARD_BALANCE[p.id];
+    assert.deepEqual(p.play.ab, abilities, p.id);
+    assert.equal(p.play.mainPosition, role, p.id);
+    assert.equal(aptitudes.length, POSITIONS.length, p.id);
+    assert.deepEqual(POSITIONS.map((position) => p.play.pos[position]), aptitudes, p.id);
+    assert.ok(aptitudes.every((value) => Number.isInteger(value) && value >= 0 && value <= 20), p.id);
+    const outfield = p.play.ab.slice(0, AB.GKR), keeper = p.play.ab.slice(AB.GKR);
+    const mean = outfield.reduce((sum, value) => sum + value, 0) / outfield.length;
+    assert.equal(p.play.ab[AB.GKR] > mean, role === 'GK', p.id + ' の負傷交代時のGK判定');
+    if (role === 'GK') {
+      const weakest = Math.min(...keeper), strongest = Math.max(...outfield);
+      if (weakest <= strongest) {
+        const keys = Object.keys(AB);
+        const keeperLabel = ABILITY_LABELS[keys[AB.GKR + keeper.indexOf(weakest)]];
+        const fieldLabel = ABILITY_LABELS[keys[outfield.indexOf(strongest)]];
+        console.warn(`警告 日本代表GK: ${p.name.join(' ').trim()} ${p.card.wc}年 ${keeperLabel} ${weakest / 10} ≤ ${fieldLabel} ${strongest / 10}`);
+      }
+    } else {
+      assert.deepEqual(keeper, [20, 20, 20, 20, 20], p.id);
+    }
     assert.ok(Array.isArray(p.name) && p.name.length === 2 && p.name[0], p.id);
     assert.deepEqual(cardToPlayer(cardById(p.id)), p, '同じカードは同じ選手');
+  }
+  for (const [id, role] of [['wc2002-20', 'DM'], ['wc2014-04', 'RW'], ['wc2014-10', 'AM'], ['wc2026-08', 'RW']]) {
+    assert.equal(players.find((p) => p.id === id).play.mainPosition, role, id);
   }
   // 大会ごとの名簿で、先発・控えを組んで試合入力まで通る
   for (const [wc, cards] of Object.entries(WC_CARDS)) {

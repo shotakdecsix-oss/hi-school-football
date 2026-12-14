@@ -12,6 +12,7 @@ import { JAPAN_WC2014 } from '../../data/japanWc2014.js';
 import { JAPAN_WC2018 } from '../../data/japanWc2018.js';
 import { JAPAN_WC2022 } from '../../data/japanWc2022.js';
 import { JAPAN_WC2026 } from '../../data/japanWc2026.js';
+import { WC_CARD_BALANCE } from '../../data/japanWcCardBalance.js';
 
 export const WC_CARDS = Object.freeze({ 1998: JAPAN_WC1998, 2002: JAPAN_WC2002, 2006: JAPAN_WC2006, 2010: JAPAN_WC2010, 2014: JAPAN_WC2014, 2018: JAPAN_WC2018, 2022: JAPAN_WC2022, 2026: JAPAN_WC2026 });
 export const ALL_CARDS = Object.freeze(Object.values(WC_CARDS).flat());
@@ -40,10 +41,12 @@ const FOOTS = ['left', 'right'];
 
 // 歴代カード → 名簿の一員（サクセスの選手と同じ形）。同じカードからは常に同じ選手。乱数・日時は使わない。
 export function cardToPlayer(card) {
-  const role = card.pos[0], seed = hashStr(card.id);
+  const [role, aptitudes, abilities] = WC_CARD_BALANCE[card.id] ?? [card.pos[0]];
+  const seed = hashStr(card.id);
   if (!POSITIONS.includes(role) || card.ab.length !== NAB) throw new Error(`歴代カードが不正です（${card.id}）`);
   const names = card.name.includes(' ') ? card.name.split(/\s+/) : [card.name, ''];
-  const pos = Object.fromEntries(POSITIONS.map((p) => [p, p === role ? 20 : card.pos.includes(p) ? 15 : p === 'GK' || role === 'GK' ? 0 : 3]));
+  const pos = Object.fromEntries(POSITIONS.map((p, i) => [p, aptitudes ? aptitudes[i]
+    : p === role ? 20 : card.pos.includes(p) ? 15 : p === 'GK' || role === 'GK' ? 0 : 3]));
   return {
     id: card.id, name: names, kana: ['', ''],
     born: dayFromDate(card.wc - card.age - 1, 12, 1), // 大会開幕時の年齢に合う目安の日
@@ -51,7 +54,7 @@ export function cardToPlayer(card) {
     pers: Object.fromEntries(['amb', 'coop', 'local', 'acad', 'work', 'clutch', 'stab', 'inj'].map((k) => [k, 50])),
     pot: 0, growth: 'normal',
     play: {
-      no: card.no, mainPosition: role, pos, ab: card.ab.map(toStored), traits: [...card.traits],
+      no: card.no, mainPosition: role, pos, ab: abilities?.slice() ?? card.ab.map(toStored), traits: [...card.traits],
       cond: { form: 0, fatigue: 0, morale: 50, injury: null },
       body: { h: card.h, w: Math.round((card.h - 100) * 0.9), foot: FOOTS.includes(card.foot) ? card.foot : 'right', weak: 5 },
       season: { apps: 0, min: 0, g: 0, a: 0 },

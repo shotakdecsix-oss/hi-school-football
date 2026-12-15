@@ -328,10 +328,7 @@ export class MatchSession {
     // HT終了のtickと同じ時刻に予約すると、通し再生では過去のHTに遡って実行される。
     // 必ず次tick以降の中断を対象にして、観戦中と最初からの再生を揃える。
     next.changes.push({ t: s.t + 1, k: 0, type: 'sub', slot, bench });
-    const stats = snapshotStats(this.match), extreme = snapshotExtreme(this.match);
-    this.match = createSessionMatch(next, this.unlockT); restore(this.match, s);
-    restoreStats(this.match, stats); restoreExtreme(this.match, extreme); this.input = next;
-    this.preview=null;this.chance=null;this.hs=null;this.hl=null;
+    this.rebuild(next);
     return this.view();
   }
   // 入れ替え（E2）: 持ち場 a・b に立つ2人を、次の中断で入れ替える。交代の枠は使わない。役割・領域は持ち場のまま。新しい持ち場での能力 ab は入力の bySlot・適性から作る
@@ -369,6 +366,9 @@ export class MatchSession {
     const old = this.match, s = snapshot(old), stats = snapshotStats(old), extreme = snapshotExtreme(old);
     this.match = createSessionMatch(next, this.unlockT); restore(this.match, s);
     this.match.cues = old.cues; this.match.cueG.set(old.cueG); this.match.cueP.set(old.cueP);
+    // 体の向きの cos/sin と PK の順は、次の tick が「前の tick の値」を読む。restore は状態から作り直すので、
+    // 入れ替え直後の tick では通し再生と食い違う。作り直す前の値を引き継いで、記録の再生と同じ展開にする。
+    this.match.fcx.set(old.fcx); this.match.fcy.set(old.fcy); this.match.pkOrder = old.pkOrder;
     restoreStats(this.match, stats); restoreExtreme(this.match, extreme); this.input = next;
     this.preview = null; this.chance = null;this.hs=null;this.hl=null;
   }

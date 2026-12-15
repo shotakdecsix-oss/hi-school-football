@@ -495,6 +495,7 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .live-bench button small {white-space:nowrap;}
 .live-zone-editor,.live-tactic-editor,.live-lineup-orders {display:grid; gap:8px;}
 .live-zone-editor .live-roles {margin:0; overflow:auto;}
+.live-tactic-editor > button.primary,.live-zone-editor > button.primary {position:sticky; bottom:-8px; z-index:2;}
 .live-lineup-error {color:var(--danger,#ffb2a0); margin:0 10px;}
 @media (orientation:portrait) {
   #app:has(.lineup-enabled) {display:block;}

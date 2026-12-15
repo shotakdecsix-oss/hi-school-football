@@ -1,6 +1,6 @@
 // オフライン資産を変更したら node sim/test/refreshPwa.js を実行する。
 // BEGIN ASSETS
-const VERSION='25c3df3b61ae924c';
+const VERSION='24902d3db43fa9f9';
 const ASSETS=[
   "data/arcLines.js",
   "data/clubColors.js",
@@ -21,6 +21,7 @@ const ASSETS=[
   "data/japanWc2018.js",
   "data/japanWc2022.js",
   "data/japanWc2026.js",
+  "data/japanWc2026Faces.js",
   "data/japanWcCard.js",
   "data/japanWcCardBalance.js",
   "data/japanWcPlayTraits.js",
@@ -376,6 +377,7 @@ const ASSETS=[
   "ui/leagueLines.js",
   "ui/lineIcon.js",
   "ui/lineupCohesion.js",
+  "ui/liveLineup.js",
   "ui/liveZones.js",
   "ui/managerPortrait.js",
   "ui/match3d.js",
@@ -391,7 +393,6 @@ const ASSETS=[
   "ui/national.css",
   "ui/nationalApp.js",
   "ui/nationalCycle.js",
-  "ui/nationalInMatch.js",
   "ui/nationalPlay.js",
   "ui/nationalPlayers.js",
   "ui/nationalSchedule.js",

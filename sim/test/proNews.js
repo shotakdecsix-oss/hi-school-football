@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {newGame} from '../state.js';
+import {proNews,isProAlumni} from '../careers.js';
+import {acknowledgeReport} from '../seasonReview.js';
+import {needsResponse} from '../advance.js';
+
+const s=newGame(1),id=Object.keys(s.persons)[0],id2=Object.keys(s.persons)[1];
+s.clock.day=365;
+const note=(eid,day,items)=>s.inbox.push({id:eid,day,kind:'alumni',params:{year:2026,items},need:false,done:false});
+note('e900',0,[{id,note:'gradpro',from:0,to:1,age:18}]);
+assert.equal(proNews(s),null,'過去の日の報告は出さない');
+note('e901',365,[{id,note:'turnpro',from:0,to:1,age:22},{id:id2,note:'up',from:1,to:2,age:20}]);
+note('e902',365,[{id:id2,note:'gradpro',from:0,to:1,age:18}]);
+const news=proNews(s);
+assert.deepEqual(news.ids,['e901','e902']);assert.equal(news.rows.length,2);
+assert.equal(needsResponse(s),false,'進行は止めない');
+assert.equal(proNews(news.ids.reduce(acknowledgeReport,s)),null,'閉じたら出ない');
+assert.equal(isProAlumni({log:[[2026,0,0,90,''],[2027,1,0,99,'turnpro'],[2028,1,0,80,'retire']]}),true);
+assert.equal(isProAlumni({log:[[2026,0,0,90,'work']]}),false);
+console.log('OK 卒業生のプロ入り通知と絞り込み');

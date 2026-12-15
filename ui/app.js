@@ -11,6 +11,8 @@ import {todayBreakthrough,acknowledgeBreakthrough} from '../sim/growthTracking.j
 import {BreakthroughPopup} from './breakthroughPopup.js';
 import {CampOpenPopup} from './campPopup.js';
 import {CompEndPopup} from './compEndPopup.js';
+import {ProNewsPopup} from './alumni.js';
+import {proNews} from '../sim/careers.js';
 import {TalkPopup} from './talk.js';
 import {respondToTalk,joinPeek} from '../sim/clubTalk.js';
 import {resultView,introLine,talkNoticeOpen} from '../sim/talkView.js';
@@ -447,17 +449,19 @@ function App() {
   const birthday=null;
   const campOpen=!breakthrough&&!birthday&&!pending&&!animation&&!match&&game?.inbox.find(e=>e.kind==='campOpen'&&e.day===day&&!e.done);
   const compEnd=!breakthrough&&!birthday&&!campOpen&&!pending&&!animation&&!match&&game?.inbox.find(e=>e.kind==='compEnd'&&e.day===day&&!e.done);
+  // 卒業生のプロ入り（高卒・大学・社会人経由をまとめて1つ）
+  const pros=!breakthrough&&!birthday&&!campOpen&&!compEnd&&!pending&&!animation&&!match&&game&&proNews(game);
   // B100 段3: 引き継ぎ（次期主将・先輩の特別な番号）。引退の日（引退の式のあと）と 2/15 の「次期主将・背番号の検討」に自動で出す。閉じたらホームの「今日やること」から開く。
   const succYear=pending?.kind==='yearEvent'&&pending.params?.event==='captain';
   const succAuto=game&&game.inbox.some(e=>e.kind==='retirement'&&e.day===day)&&succClosed!==day;
-  const succession=game&&!animation&&!match&&!breakthrough&&!campOpen&&!compEnd&&(succYear||!pending&&(succOpen||succAuto))&&successionPending(game);
+  const succession=game&&!animation&&!match&&!breakthrough&&!campOpen&&!compEnd&&!pros&&(succYear||!pending&&(succOpen||succAuto))&&successionPending(game);
   async function closeSuccession(){
     setError('');setSuccOpen(false);setSuccClosed(day);
     if(succYear)await changeTraining(s=>acknowledgeReport(s,pending.id));
   }
   const succAct=f=>{setError('');try{f(game);}catch(e){setError(e.message);return;}changeTraining(f);};
   // 会話の通知は他の通知より後。自動で出すのは大事な話（ポジション争い・大一番の前。sim/interrupts.js）だけ。ほかはホームの「今日の一人」から開く。
-  const talkNotice=game&&!succession&&!animation&&!match&&!pending&&!breakthrough&&!birthday&&!campOpen&&!compEnd?(talkResult?game.inbox.find(e=>e.id===talkResult.id)
+  const talkNotice=game&&!succession&&!animation&&!match&&!pending&&!breakthrough&&!birthday&&!campOpen&&!compEnd&&!pros?(talkResult?game.inbox.find(e=>e.id===talkResult.id)
     :game.inbox.find(e=>e.kind==='talk'&&talkNoticeOpen(game,e)&&(e.id===talkOpen||e.day===day&&isPopupTalk(e)&&!laterTalk.includes(e.id))&&introLine(game,e))):null;
   async function answerTalk(choice){
     const notice=talkNotice;let effect={};
@@ -467,7 +471,7 @@ function App() {
     if(ok)setTalkResult(resultView(before,notice,choice,effect));
   }
   // B79-A4 続きもの: 会話（大事な話）のあと。届いた日はポップアップ、「あとで」はホームの「今日の一人」から開く。
-  const arcNotice=game&&!talkNotice&&!succession&&!animation&&!match&&!pending&&!breakthrough&&!birthday&&!campOpen&&!compEnd?(arcResult?game.inbox.find(e=>e.id===arcResult.id)
+  const arcNotice=game&&!talkNotice&&!succession&&!animation&&!match&&!pending&&!breakthrough&&!birthday&&!campOpen&&!compEnd&&!pros?(arcResult?game.inbox.find(e=>e.id===arcResult.id)
     :game.inbox.find(e=>e.kind==='arc'&&!e.done&&e.params.expires>day&&(e.id===arcOpen||e.day===day&&isPopupTalk(e)&&!laterArc.includes(e.id))&&arcScene(game,e))):null;
   async function answerArc(choice){
     const notice=arcNotice;let res=null;
@@ -525,6 +529,7 @@ function App() {
     ${succession?html`<${SuccessionPopup} key="succ" state=${game} busy=${busy} error=${error} onClose=${closeSuccession} onCaptain=${id=>succAct(s=>setCaptain(s,id))} onInherit=${(no,to)=>succAct(s=>inheritAceNumber(s,no,to))}/>`:null}
     ${campOpen?html`<${CampOpenPopup} key=${campOpen.id} report=${campOpen} busy=${busy} onClose=${()=>dismissCampOpen(false)} onPlan=${()=>dismissCampOpen(true)}/>`:null}
     ${compEnd?html`<${CompEndPopup} key=${compEnd.id} state=${game} report=${compEnd} busy=${busy} onClose=${()=>changeTraining(s=>acknowledgeReport(s,compEnd.id))}/>`:null}
+    ${pros?html`<${ProNewsPopup} key=${pros.ids.join()} state=${game} news=${pros} busy=${busy} onClose=${()=>changeTraining(s=>pros.ids.reduce(acknowledgeReport,s))}/>`:null}
     ${talkNotice?html`<${TalkPopup} key=${talkNotice.id} state=${game} notice=${talkNotice} result=${talkResult} busy=${busy} error=${error} onChoose=${answerTalk} onLater=${laterTalkNow} onClose=${closeTalkResult}/>`:null}
     ${arcNotice?html`<${ArcPopup} key=${arcNotice.id} state=${game} notice=${arcNotice} result=${arcResult} busy=${busy} error=${error} onChoose=${answerArc} onLater=${laterArcNow} onClose=${closeArcResult}/>`:null}
     ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} restCount=${animation.restCount} nextOfficial=${nextOfficialLabel} state=${game} feel=${animation.feel} onDismiss=${animation.dismiss}/>`:null}

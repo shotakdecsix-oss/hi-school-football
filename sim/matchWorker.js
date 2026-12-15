@@ -14,6 +14,7 @@ async function handle(data) {
     else if (data.type === 'start') { session = new MatchSession(data.input, { day: data.day }); playback = new MatchPlayback(session); value = playback.view(session.view()); }
     else if (!session) throw new Error('試合を開始してください');
     else if (data.type === 'advance' || data.type === 'watch') value = playback.advance(data);
+    else if (data.type === 'lineup') value = playback.view(session.lineup(data.action, data.args));
     else if (['tactics','zones','sub','injurySub','swap','cancel'].includes(data.type)) value = playback.intervene(data.type, data);
     else if (data.type === 'injuryOptions') value = session.injuryOptions(data.slot);
     else if (data.type === 'stats') value = session.liveStats();

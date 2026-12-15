@@ -9,7 +9,7 @@ import { shapeRoleZones } from '../engine/zones.js';
 import { normTactics } from '../data/tactics.js';
 import { RULES } from '../data/rules.js';
 import { AB, NAB } from '../engine/abil.js';
-import { ENGINE_VERSION } from '../engine/consts.js';
+import { ENGINE_VERSION, EV } from '../engine/consts.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
 import {regPickFactor} from './regPosition.js';
 import { ownPlayers, roleScore, positionScore, primaryPosition, isActivePlayer, nextShirtNumber } from './players.js';
@@ -60,12 +60,15 @@ export function slotAptitude(formation, slot, roles, player, shape) {
   return aptitudeAtRole(player.play.pos, formation, slot, slot >= 1 ? roles?.[slot] : undefined, shape);
 }
 // 持ち場 slot（1〜10）に、いま立っている役割。入力 teams[k].roles に、changes の zones の roles（時刻の順に、t 以前のもの）を重ねる。標準のままの枠は標準の役割
-export function currentRoles(input, k = 0, t = Infinity) {
+export function currentRoles(input, k = 0, t = Infinity, events = []) {
   const f = input.teams[k].formation, sh = input.teams[k].shape, out = {};
   for (let s = 1; s <= 10; s++) { const r = stdRoleAt(f, s, sh); if (r) out[s] = r; } // 自由な配置は配置の位置の標準の役割（B2′）
   const apply = roles => { if (roles) for (const [s, r] of Object.entries(roles)) out[s] = r; };
   apply(input.teams[k].roles);
-  for (const c of input.changes) if (c.type === 'zones' && c.k === k && c.t <= t && c.roles) apply(c.roles);
+  const red = events.find(e => e[0] <= t && e[1] === EV.CARD && e[2] === k && e[4] >= 2);
+  const changes = input.changes.filter(c => c.type === 'zones' && c.k === k && c.t <= t && c.roles);
+  if (red) changes.push({ t: red[0], roles: input.teams[k].zones10?.[red[3] % 11]?.roles });
+  for (const c of changes.sort((a,b)=>a.t-b.t)) apply(c.roles);
   return out;
 }
 // 選手の位置ごとの適性 pos（0〜20）での、持ち場 slot（役割 role）の適性。標準の役割なら従来の位置の適性

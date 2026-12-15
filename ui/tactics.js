@@ -50,9 +50,19 @@ export function TacticControls({value,onChange,disabled=false,fam=null}) {
 }
 const fullName=p=>p.name.join(' ');
 const focusPickerClose=button=>button?.focus({preventScroll:true});
-export function PlayerPin({player,position,selected,onClick,style,stars,role,roleChanged,familiarity=1,compact=false}) {
+export function PlayerPin({player,position,selected,onClick,style,stars,role,roleChanged,familiarity=1,live}) {
   const typeReference = usePlayerTypeReference();
   if(!player)return html`<button class="player-pin vacant" style=${style} aria-pressed=${!!selected} onClick=${onClick} aria-label=${`${position} 空き枠`}><b>${position}</b><small>空き枠</small></button>`;
+  if (live) {
+    const name = Array.isArray(player.name) ? fullName(player) : player.name;
+    const no = player.play?.no ?? player.no, percent = live.fitness?.percent;
+    return html`<button class="player-pin live-pin" style=${style} aria-pressed=${!!selected} aria-disabled=${!!live.blocked}
+      aria-label=${`${no} ${name} ${position} ${percent ?? '―'}% ${live.status || ''}`} onClick=${live.blocked ? undefined : onClick}>
+      <span class="live-pin-id"><b>${no}</b> ${name}</span>
+      <small>${live.status || role || position}</small>
+      <span class="live-pin-meter" data-tone=${live.fitness?.tone}><i style=${{width:`${percent ?? 0}%`}}/></span>
+    </button>`;
+  }
   const fatigue = player.play.cond.fatigue;
   const pinClass=`player-pin ${selected?'selected':''} ${fatigue>=50?'tired':''}`;
   const label=`${player.play.no} ${fullName(player)} ${position} ${starsLabel(stars)} スタイル理解度 ${Math.round(familiarity*100)}% 疲労 ${Math.round(fatigue)}/100 調子${formArrow(player)}${regPosition(player)?` 登録 ${regPosition(player)}`:''}`;
@@ -64,6 +74,12 @@ export function PlayerPin({player,position,selected,onClick,style,stars,role,rol
     <${FamiliarityMeter} value=${familiarity} bare=${true}/>
     <span class="pin-fatigue-row"><span>疲労</span><i class="pin-fatigue"><i style=${{width:`${fatigue}%`}}/></i></span>
   </button>`;
+}
+export function LineupPitch({ children, corner, label = 'スタメンの配置' }) {
+  return html`<div class="lineup-pitch-scroll"><div class="team-pitch" aria-label=${label}>
+    <div class="pitch-markings"></div><span class="attack-direction" aria-label="攻める向き">→</span>
+    ${corner}<div class="lineup-slots">${children}</div>
+  </div></div>`;
 }
 // 自由な配置の連携の線: 近い陣形の隣どうし（NEIGHBORS）をスロットの対応で配置の枠に移す
 // 役割の「？」: 役割で変わるのは動き方の土台と適性だけ（置いた場所は変わらない）。動きが同じ役割の組を示す
@@ -176,11 +192,9 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
       const p=state.persons[selection[11+i]];
       return html`<div class="bench-slot"><select class="bench-pos" aria-label=${`控え${i+1}のポジション`} value=${benchPos[i]||''} disabled=${busy} onChange=${e=>setBenchPos(i,e.currentTarget.value)}><option value="">ポジション指定なし</option>${BENCH_POSITIONS.map(x=>html`<option value=${x}>${x}</option>`)}</select><button aria-pressed=${swapFrom===i+11} onClick=${event=>tap(i+11,event)}>${p?html`<${Portrait} player=${p}/><span class="bench-copy"><${PlayerLabel} player=${p} number=${true}/> <b class="bench-stars">${starsLabel(ratings[p.id].stars)}</b><small>${primaryPosition(p)} <${RegBadge} player=${p}/> · ${p.grade}年 · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100</small><${FamiliarityMeter} value=${familiarity(p.id)}/></span>`:html`<span>控え${i+1} · 空き枠</span>`}</button></div>`;
     })}</div>`:html`${compactPitch?null:pitchTools}
-    <div class="lineup-pitch-scroll"><div class="team-pitch" aria-label="スタメンの配置"><div class="pitch-markings"></div><span class="attack-direction" aria-label="攻める向き">→</span>
-      ${compactPitch?null:pitchSummary}
-      <div class="lineup-slots"><${LineupLines} points=${points} links=${links}/><${ComboLines} points=${points} combos=${outlook.combos}/>
+    <${LineupPitch} corner=${compactPitch?null:pitchSummary}><${LineupLines} points=${points} links=${links}/><${ComboLines} points=${points} combos=${outlook.combos}/>
       ${points.map(([x,y],i)=>html`<${PlayerPin} key=${i} player=${state.persons[selection[i]]} position=${positions[i]} stars=${ratings[selection[i]]?.stars} familiarity=${familiarity(selection[i])} selected=${slot===i||swapFrom===i} role=${roleOf(i)} roleChanged=${i>=1&&!!setup.roles?.[i]} compact=${compactPitch} onClick=${event=>tap(i,event)} style=${{left:`${x}%`,top:`${y}%`}}/>`)}</div>
-    </div></div>${compactPitch?pitchTools:null}
+    <//>${compactPitch?pitchTools:null}
     <p class="pitch-caption">${compactPitch?'選手をタップして詳細と候補を見る':'カードをタップして連携と候補を見る · 右上は役割（色付きは変更中） · 理解は選択中のスタイルへの習熟'}</p>`}
     ${slot!==null?html`<div ref=${picker} class=${`roster-picker${editingStarter?' starter-picker':''}`}>
       <header><strong>${editingStarter?position:`控え${slot-10}`}の候補</strong>
@@ -221,13 +235,13 @@ export function animPose(t){
 }
 const ANIM_ICON={play:'M8 5v14l11-7z',pause:'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z',stop:'M6 6h12v12H6z'};
 function AnimIcon({name}){return html`<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d=${ANIM_ICON[name]} fill="currentColor"/></svg>`;}
-export function ZoneEditor({state,setup,onChange,busy,excludedSlot=0,readOnly=false,head=null}) {
+export function ZoneEditor({state,setup,onChange,busy,excludedSlot=0,readOnly=false,head=null,standardZones}) {
   const [mode,setMode]=useState('att'),[phase,setPhase]=useState(1),[slot,setSlot]=useState(excludedSlot===1?1:0),[edit,setEdit]=useState(false),[note,setNote]=useState('');
   const [anim,setAnim]=useState(0),[nearIdx,setNearIdx]=useState(0); // anim: 0=止 1=再生 2=一時停止（表示だけ。setup は変えない）
   const svgRef=useRef(null),tRef=useRef(0),nearRef=useRef(-1),framesRef=useRef(null),savedRef=useRef(null);
   const free=setup.shape!==undefined&&!excludedSlot&&!readOnly; // 層3 L3-2: 配置のチームも編集できる。役割らしく・位置から自動（退場時の表は対象外）
   // 自由な配置（shape）の標準の表は位置から作った表（shapeZones）
-  const std=setup.shape!==undefined?shapeZones(setup.shape):ZONES[setup.formation];
+  const std=standardZones??(setup.shape!==undefined?shapeZones(setup.shape):ZONES[setup.formation]);
   const zones=setup.zones||std,rows=zones[mode][phase],counts=zoneCoverage(rows.filter((_,i)=>i!==excludedSlot-1)),mine=region(rows[slot]);
   const cw=105/ZONE_ROWS,ch=68/ZONE_COLUMNS,positions=slotPositions(setup.formation,setup.shape);
   const players=positions.slice(1).map((_,i)=>state.persons[setup.selection[i+1]]),keeper=state.persons[setup.selection[0]];

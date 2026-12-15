@@ -1,9 +1,8 @@
 import {ScreenHelp} from './coachHelp.js';
 import {LineIcon} from './lineIcon.js';
 import {TacticControls,LineupEditor,TenPlayerZones} from './tactics.js';
-import {LATE_SUGGEST_KEY,lateGameTick,lateGameDue,applyLateChoice,lateNotice,lateRemainingMinutes,LatePopup,LateModeBar} from './lateGame.js';
+import {LATE_SUGGEST_KEY,lateGameTick,lateGameDue,applyLateChoice,lateRemainingMinutes,LatePopup} from './lateGame.js';
 import {useContext,html,useState,useEffect,useRef} from './vendor/preact-htm.js';
-import {normTactics} from '../data/tactics.js';
 import {COMBOS} from '../data/combos.js';
 import {ENGINE_VERSION} from '../engine/consts.js';
 import {baseSetup,slotPositions,replayInput,hasStartingEleven} from '../sim/friendly.js';
@@ -25,7 +24,7 @@ import {CUT_MAX_SPEED,faceOf,weaponCuts,extremeCut,incidentCuts,subCuts} from '.
 import {WeatherForecast} from './weatherForecast.js';
 import {fixtureWeather} from '../sim/competitions.js';
 import {OpponentInfo} from './opponentInfo.js';
-import {SubstitutionPanel,CandidateFacts} from './substitutions.js';
+import {CandidateFacts} from './substitutions.js';
 import {SetPieces} from './matchPlans.js';
 import {FitnessPlanning} from './fitnessPlanning.js';
 import {usePreference} from './preferences.js';
@@ -40,7 +39,7 @@ import {matchTimeLabel,matchClockLabel,matchClockLong,matchTargetTick,sentOffSlo
 import {competitionTitle} from './competitionTitle.js';
 import {calculateToMinute} from './matchCalculation.js';
 import {PkBoard} from './pkBoard.js';
-import {LiveZones} from './liveZones.js';
+import {LiveLineup,liveTactics} from './liveLineup.js';
 import {substitutionReadout} from '../sim/matchReadout.js';
 import {matchXg,matchInjuries,INJURY_LABEL,matchDiscipline,disciplineKey} from '../sim/matchEvents.js';
 import {matchStory,recentStoryCues} from '../sim/matchStory.js';
@@ -134,7 +133,7 @@ export function MatchesHub({state,busy,onStart,onSchedule,fixtureId:chosen}) {
 const LIVE_MS = 180000; // 公式戦の途中保存: 開始時・交代や指示のたび・あとは約3分おき（実時間）
 // 計算中の自動交代の設定（終了まで・指定分の確認ダイアログ内）。説明は「？」へ
 export const AutoSubSelect=({value,onChange})=>html`<div class="auto-sub"><label><${LineIcon} name="transfer"/>体力で自動交代 <select value=${String(value)} onChange=${e=>onChange(Number(e.currentTarget.value))}>${AUTO_SUB_LIMITS.map(v=>html`<option value=${String(v)}>${v?`${Math.round(v*100)}%未満`:'オフ'}</option>`)}</select></label><details class="auto-sub-help"><summary aria-label="自動交代の説明">？</summary><p>計算の間だけ、体力がこの値を切った自校の選手を、次の中断で控えの最上位（観戦中の交代の提案と同じ選び方）に替えます。後半から。交代の人数・機会の規定は守ります。観戦中は今までどおり提案だけです。退場・負傷の交代は設定に関係なく自動です。</p></details></div>`;
-export function MatchScreen({ session, record, persons, stats, ratings, onFinish, onClose, onLive, spectator = false }) {
+export function MatchScreen({ session, record, persons, ratings, onFinish, onClose, onLive, spectator = false }) {
   const ownEmblem=useContext(EmblemContext),emblem=spectator?null:ownEmblem;
   const replay = !!record, readOnly = replay || spectator;
   const names=[session.homeName||'自校',session.awayName==='練習相手（仮）'?'練習相手':session.awayName||'相手'];
@@ -145,7 +144,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const onReplay = on => { if (on) { rpWas.current = runningRef.current; setRunning(false); } else if (rpWas.current) { rpWas.current = false; setRunning(true); } }; // 3Dのリプレイ中は試合を止める
   const [attempt, setAttempt] = useState(0), [error, setError] = useState(''), [status, setStatus] = useState(replay ? '記録を照合中…' : 'キックオフの準備中…');
   const [speed, setSpeed] = useState(2), [stops, setStops] = useState(() => spectator ? {} : { [EVENT.HALF]: true });
-  const [zoneGone,setZoneGone]=useState(null),seenReds=useRef(new Set());
+  const [autoZone,setAutoZone]=useState(false),[lineup,setLineup]=useState(null),seenReds=useRef(new Set());
   const [extremeOpen, setExtremeOpen] = useState(false);
   const [statsOpen,setStatsOpen]=useState(false),[dismissed,setDismissed]=useState({}),[calc,setCalc]=useState(false); // 体力交代の提案を「あとで」にした選手（id→tick）・「終了まで計算」中
   const [banner,setBanner]=useState(''),seenBreaks=useRef(new Set());
@@ -164,9 +163,8 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const [autoLimit,setAutoLimit]=usePreference('match.autoSub',AUTO_SUB_DEFAULT,{valid:v=>AUTO_SUB_LIMITS.includes(v)}),[autoMade,setAutoMade]=useState([]); // 計算中の自動交代（体力しきい値。0=オフ。端末設定）と、その計算で予約した交代
   const {max,setMax,side,setSide,bare,blankTap,toggleMax} = useMatchMax();
   const [loopBusy, setLoopBusy] = useState(false), [, setRev] = useState(0), loopRef = useRef(false), runRef = useRef(false);
-  const [tactics, setTactics] = useState(normTactics(session.input.teams[0].tactics));
-  const [lateOn]=usePreference(LATE_SUGGEST_KEY,true,{valid:v=>typeof v==='boolean'}),[latePop,setLatePop]=useState(false),[lateMode,setLateMode]=useState('stay'),lateShown=useRef(false),latePre=useRef(null); // 終盤の戦い方（提案は1回だけ）
-  const [subSlot, setSubSlot] = useState(0), [subBench, setSubBench] = useState(0), [saved, setSaved] = useState(replay);
+  const [lateOn]=usePreference(LATE_SUGGEST_KEY,true,{valid:v=>typeof v==='boolean'}),[latePop,setLatePop]=useState(false),lateShown=useRef(false),latePre=useRef(null); // 終盤の戦い方（提案は1回だけ）
+  const [saved, setSaved] = useState(replay);
   const recovering = useRef(false), client = useRef(null), mounted = useRef(false), locked = useRef(true), latest = useRef(null);
   const liveMark = useRef(null), resumeOnReturn = useRef(false);
   function display(v, celebrate = false) {
@@ -209,7 +207,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     reds.forEach(slot=>seenReds.current.add(slot));
     if(!readOnly&&!v.finished&&!skipping.current&&v.frame.half!==5&&fresh.length){
       setRunning(false);setMax(false);
-      if(reds.length===1&&reds[0]>0)setZoneGone(reds[0]);
+      if(reds.length===1&&reds[0]>0)setAutoZone(true);
     }
   }
   useEffect(()=>{if(!view||readOnly||calc||latePop||view.frame.t===calculatedAt.current)return;if(lateGameDue({rules,frame:view.frame,enabled:lateOn,live:true,shown:lateShown.current,finished:view.finished})){lateShown.current=true;setRunning(false);setLatePop(true);}},[view?.frame.t]);
@@ -240,7 +238,10 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     try {
       client.current?.close(); client.current = new MatchClient();
       await client.current.send('start', { input: last.input, day: matchDay });
-      const v = last.frame.t > 0 ? await client.current.send('advance', { until: last.frame.t, stops: {} }) : null;
+      let v = last.frame.t > 0 ? await client.current.send('advance', { until: last.frame.t, stops: {} }) : last;
+      for (const [action, args] of Object.entries(last.lineupQueue ?? {})) {
+        v = await client.current.send('lineup', { action, args: action === 'tactics' ? { tactics: args } : args });
+      }
       if (mounted.current) { if (v) display(v); setError(''); if (wasRunning) { setRunning(true); setStatus('復帰しました。観戦を続けます'); } else setStatus('復帰しました。「再開」で続けられます'); }
     } catch (e) { if (mounted.current) setError('試合を復帰できませんでした。画面を閉じて開き直してください：' + e.message); }
     finally { recovering.current = false; locked.current = false; if (mounted.current) setBusy(false); }
@@ -353,8 +354,19 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   useEffect(()=>{if(!finAsk)return;const t=setTimeout(()=>setFinAsk(false),3000);return()=>clearTimeout(t);},[finAsk]);
   const cycleSpeed=()=>setSpeed(s=>BAR_SPEEDS[(BAR_SPEEDS.indexOf(s)+1)%BAR_SPEEDS.length]),tapFinish=()=>{if(!finAsk){setFinAsk(true);return;}setFinAsk(false);finishCalculation();};
   const openSide = p => { setRunning(false); setPanel(p); setSide(true); };
+  const canOpenLineup = !!view && !readOnly && !view.finished && f.half !== 5 && !calc;
+  function openLineup(slot) {
+    if (!canOpenLineup) return;
+    rpWas.current = false; resumeOnReturn.current = false; setRunning(false);
+    setLineup({ tab:'players', slot });
+  }
+  const editing = lineup ?? (autoZone && !incidentShowing ? { tab:'zones' } : null);
+  function closeLineup(resume = false) {
+    setLineup(null); setAutoZone(false);
+    setRunning(resume); setStatus(resume ? '観戦中' : '停止しました');
+  }
   // 体力交代の提案: 観戦中だけ（記録再生・終了まで計算・PK戦・交代画面や各ダイアログを開いている間は出さない）。体力が 50% 未満の選手がいるときだけ判定する。
-  const suggestion = view && !readOnly && !calc && !view.finished && f.half !== 5 && panel !== '交代' && !(max && side) && injurySlot === null && zoneGone === null
+  const suggestion = view && !readOnly && !calc && !view.finished && f.half !== 5 && !editing && !(max && side) && injurySlot === null
     && Array.from(f.sta || []).slice(0, 11).some(v => v < FATIGUE_LIMIT) ? fatigueSuggestion({ input: view.input, frame: f, events: view.events, persons, dismissed }) : null;
   const autoSelect=readOnly?null:html`<${AutoSubSelect} value=${autoLimit} onChange=${setAutoLimit}/>`;
   const autoLine=(()=>{ if(!autoMade.length||!view)return null; // 計算で替えた交代（実行済みのものだけ。何分に誰を）
@@ -363,27 +375,25 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   async function acceptSuggestion(s) {
     const was = running; setRunning(false);
     for (let i = 0; i < 30 && locked.current; i++) await new Promise(r => setTimeout(r, 100)); // 進行中の通信が終わるのを待つ
-    const v = await request('sub', { slot: s.slot, bench: s.bench }, '交代を予約しました。次の中断で入ります。');
+    const v = await request('lineup', { action:'sub', args:{slot:s.slot,bench:s.bench} }, '交代を予約しました。次の中断で入ります。');
     if (v && was) { setRunning(true); setStatus('観戦中'); }
   }
   async function chooseLate(id){
     setLatePop(false);
-    const r=applyLateChoice({current:tactics,pre:latePre.current,id}),was=latePop;
+    const r=applyLateChoice({current:liveTactics(view),pre:latePre.current,id}),was=latePop;
     if(r.changed){
       for(let i=0;i<30&&locked.current;i++)await new Promise(x=>setTimeout(x,100));
-      const v=await request('tactics',{tactics:r.tactics},lateNotice(id));
+      const v=await request('lineup',{action:'tactics',args:{tactics:r.tactics}},'終盤の指示を予約しました');
       if(!v){if(was)setRunning(true);return;}
-      latePre.current=r.pre;setTactics(r.tactics);setLateMode(id);if(!v.pendingActions)setBanner(lateNotice(id));
-    } else setLateMode(id);
+      latePre.current=r.pre;
+    }
     if(was)setRunning(true);
   }
-  const canIntervene = !!view && !running && !busy && !view.finished && f.half !== 5 && !readOnly;
   const clock=f?matchClockLong(rules,view.events,f.t,f):'―';
   const matchTitle=competitionTitle(session.title)||'練習試合';
   const recap = view?.finished || !view ? (record?.own?.extreme ?? view?.extreme) : null;
   const recapButton = recap?.length ? html`<button onClick=${() => setExtremeOpen(true)}>連携の認定</button>` : null;
-  const pendingNotice = view?.pendingActions ? '場面の後に反映' : '';
-  const redSlots=view?sentOffSlots(view.events,f.t):[];
+  const pendingNotice = view?.lineupQueue?.tactics || view?.lineupQueue?.zones ? '戦術予約 · 次の中断' : view?.pendingActions ? '場面の後に反映' : '';
   const cards=view?[0,1].flatMap(k=>substitutionReadout(view.input,f,view.events,k).current.filter(row=>row.card).map(row=>({p:row.player,k,red:row.card===2}))):[];
   const xg=view?.xg ?? (savedEvents ? matchXg(savedEvents, record.own.engine) : [null,null]);
   const injuries=view?matchInjuries(view.input,view.events,f.t):[];
@@ -392,7 +402,7 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
   const atkSvg=f&&atk==='on'&&!bare&&!spectator?attackSvg(atkEx,session.colors?.[0]?.shirt||'#e8453c'):'';
   const watchHelp = view && !spectator && !view.finished ? html`<${ScreenHelp} topic="観戦" onOpen=${()=>{setRunning(false);setStatus('停止しました');}}/>` : null;
   const matchState = `${mode3d ? '3D' : '2D'} ${running ? '進行中' : '停止中'} / 処理=${busy ? (loopBusy ? '進行待ち' : '操作待ち') : 'なし'} / ${max ? (bare ? '操作非表示' : '最大表示') : '通常表示'}${side ? ' パネル開' : ''}`;
-  return html`<main data-match-state=${matchState} class=${`match-screen${max?' pitch-max':''}${max&&side?' side-open':''}${max&&bare?' bare':''}${panel==='交代'?' substitution-open':''}${panel==='スタッツ'?' stats-open':''}`}>
+  return html`<main data-match-state=${matchState} class=${`match-screen${canOpenLineup?' lineup-enabled':''}${max?' pitch-max':''}${max&&side?' side-open':''}${max&&bare?' bare':''}${panel==='スタッツ'?' stats-open':''}`}>
     ${resultShown?html`<${ResultOverlay} cue=${resultShown} onDone=${()=>setResultShown(null)}/>`:null}
     ${preMatchCue?html`<div class="important-match-overlay" role="status"><div><span>${preMatchCue.competition} · ${preMatchCue.round}</span><strong>vs ${preMatchCue.opponent}</strong><b>勝てば ${preMatchCue.reward}</b></div></div>`:null}
     <${GoalOverlay} goal=${goalQueue[0]} names=${spectator ? names : undefined}/>
@@ -403,11 +413,11 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     <section class="match-pitch">${mode3d&&f?html`<${Pitch3D} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${session.colors} emblem=${emblem} venue=${session.venue} matchDay=${matchDay} matchId=${session.id} players=${view.players} input=${view.input} persons=${persons} onReplay=${onReplay} onBlankTap=${blankTap} attack=${bare||spectator?'off':atk} attackArrow=${atkArrow} transient=${spectator} extreme=${view?.extremeActive && speed <= EXTREME_WATCH_MAX_SPEED && !calc ? view.extremeActive : null} slowAt=${redReplay} onSlowDone=${()=>setRedReplay(-1)}/>`:html`<svg onClick=${blankTap} viewBox=${VIEWBOX} role="img" aria-label="試合の2Dピッチ" preserveAspectRatio="xMidYMid meet"><g dangerouslySetInnerHTML=${{ __html: pitchSvg() + atkSvg + pitch }} /></svg>`}
       ${!spectator?html`<${AttackBadge} ex=${atkEx} on=${atk} onToggle=${()=>setAtk(atk==='on'?'off':'on')} arrowRef=${atkArrow} mode3d=${mode3d} color=${session.colors?.[0]?.shirt}/>`:null}
       ${f?html`<${PitchButtons} mode3d=${mode3d} onMode=${()=>setMode3d(!mode3d)} max=${max} onMax=${()=>toggleMax(!max)}/>`:null}
-      ${max&&f?html`<div class="pitch-max-bar">${watchHelp}<${NamedScore} names=${names} score=${score} colors=${session.colors} emblem=${emblem}/><small>${clock}</small>${view&&!view.finished?html`<button class="primary" disabled=${busy&&!running&&!loopBusy} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running?html`⏸<span class="bar-lbl"> 止める</span>`:html`▶<span class="bar-lbl"> 再開</span>`}</button><button class=${`bar-speed${speed===0?' hl':''}`} aria-label=${`再生速度 ${speedLabel(speed)}（押すと切り替え）`} onClick=${cycleSpeed}>${speed===0?html`<${LineIcon} name="highlight"/><span class="hl-lbl">ハイライト</span>`:html`<${LineIcon} name="speed"/>×${speed}`}</button>${!readOnly?html`<button onClick=${()=>openSide('交代')}>交代</button><button class="bar-icon" aria-label="指示" onClick=${()=>openSide('指示')}><${LineIcon} name="instr"/></button>`:null}<button class=${`bar-icon bar-finish${finAsk?' confirm':''}`} aria-label=${finAsk?'もう一度押すと終了まで計算':'終了まで計算'} disabled=${busy} onClick=${tapFinish}><${LineIcon} name="finish"/>${finAsk?'もう一度':'終了'}</button><button class="bar-more" aria-label="操作メニュー" aria-expanded=${barMenu} onClick=${()=>setBarMenu(m=>!m)}>☰</button>
+      ${max&&f?html`<div class="pitch-max-bar">${watchHelp}<${NamedScore} names=${names} score=${score} colors=${session.colors} emblem=${emblem}/><small>${clock}</small>${view&&!view.finished?html`<button class="primary" disabled=${busy&&!running&&!loopBusy} onClick=${() => { setRunning(!running); setStatus(running ? '停止しました' : '観戦中'); }}>${running?html`⏸<span class="bar-lbl"> 止める</span>`:html`▶<span class="bar-lbl"> 再開</span>`}</button><button class=${`bar-speed${speed===0?' hl':''}`} aria-label=${`再生速度 ${speedLabel(speed)}（押すと切り替え）`} onClick=${cycleSpeed}>${speed===0?html`<${LineIcon} name="highlight"/><span class="hl-lbl">ハイライト</span>`:html`<${LineIcon} name="speed"/>×${speed}`}</button>${canOpenLineup?html`<button class="live-lineup-open" onClick=${()=>openLineup()}>選手・戦術</button>`:null}<button class=${`bar-icon bar-finish${finAsk?' confirm':''}`} aria-label=${finAsk?'もう一度押すと終了まで計算':'終了まで計算'} disabled=${busy} onClick=${tapFinish}><${LineIcon} name="finish"/>${finAsk?'もう一度':'終了'}</button><button class="bar-more" aria-label="操作メニュー" aria-expanded=${barMenu} onClick=${()=>setBarMenu(m=>!m)}>☰</button>
         <div class=${`bar-menu${barMenu?' open':''}`} role="menu" onClick=${()=>setBarMenu(false)}><button onClick=${()=>openSide('実況')}>実況</button>${spectator?html`<button onClick=${()=>openSide('体力')}>体力</button>`:null}<${StatsMenuButton} panel=${panel} setPanel=${setPanel} setSide=${setSide}/><button disabled=${busy||!calculationMinutes.length} onClick=${openCalculation}>指定分まで計算</button></div>`:null}${view?.finished?html`${recapButton}${spectator&&view.stats?html`<button onClick=${()=>setStatsOpen(true)}>試合後データ</button>`:null}${!readOnly&&!saved?html`<button class="primary" disabled=${busy} onClick=${saveResult}>結果を保存</button>`:null}${saved&&!spectator?html`<button disabled=${busy} onClick=${() => { setRunning(false); onClose(true); }}>戻る</button>`:null}`:null}${spectator?html`<button onClick=${onClose}>モード選択へ戻る</button>`:null}</div>`:null}
       ${suggestion?html`<${FatigueBubble} suggestion=${suggestion} view=${view} persons=${persons} ratings=${ratings} busy=${busy&&!running} onAccept=${acceptSuggestion} onLater=${s=>setDismissed(d=>({...d,[s.outId]:f.t}))}/>`:null}
       ${latePop&&view?html`<${LatePopup} diff=${f.score[0]-f.score[1]} remaining=${lateRemainingMinutes(f)} onChoose=${chooseLate}/>`:null}
-      ${lateMode!=='stay'?html`<div class="late-chip">終盤: ${lateMode==='closing'?'クロージング':'パワープレー'}</div>`:null}
+      ${view&&!view.lineupQueue?.tactics&&liveTactics(view).late?html`<div class="late-chip">終盤: ${liveTactics(view).late===1?'クロージング':'パワープレー'}</div>`:null}
       ${spectator&&!f&&!error?html`<p class="summary-overlay" role="status">${status}</p>`:null}
       ${banner?html`<div class="period-banner" role="status">${banner}</div>`:null}
       ${running&&view?.hl&&view.hl.s!=='play'&&!view.finished?html`<div class="hl-seek" role="status"><${LineIcon} name="next"/>${view.hl.s==='end'?'終了へ':'次の見せ場'}<progress max="1" value=${view.hl.p}></progress></div>`:null}
@@ -420,15 +430,13 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     </section>
     <p class="match-story" role="status">${story&&!(max&&(barMenu||side))?html`<span>${story.text}</span>`:null}</p>
     </div>
-    <aside class="match-side">${max&&side?html`<button class="side-close" onClick=${()=>setSide(false)}>✕ 閉じて観戦に戻る</button>`:null}<div class="match-tabs">${(spectator ? ['実況', '体力', '停止', 'スタッツ'] : ['実況', '体力', '指示', '交代', '停止', 'スタッツ']).map(p => html`<button aria-pressed=${panel === p} onClick=${() => { if (p !== 'スタッツ') setRunning(false); setPanel(p); }}>${p}</button>`)}</div>
+    <aside class="match-side">${max&&side?html`<button class="side-close" onClick=${()=>setSide(false)}>✕ 閉じて観戦に戻る</button>`:null}<div class="match-tabs">${(spectator ? ['実況', '体力', '停止', 'スタッツ'] : ['実況', '体力', '停止', 'スタッツ']).map(p => html`<button aria-pressed=${panel === p} onClick=${() => { if (p !== 'スタッツ') setRunning(false); setPanel(p); }}>${p}</button>`)}${canOpenLineup?html`<button class="live-lineup-open" onClick=${()=>openLineup()}>選手・戦術</button>`:null}</div>
       ${pendingNotice && side ? html`<p class="muted" role="status">${pendingNotice}</p>` : null}
       ${cards.length?html`<div class="match-cards" aria-label="警告と退場">${cards.map(({p,k,red})=>html`<span><b class=${red?'red-card':'yellow-card'}>${red?'退場':'警告'}</b> ${names[k]} ${p.no}番 ${p.name}</span>`)}</div>`:null}
       ${injuries.length?html`<div class="match-cards" aria-label="試合中の怪我">${injuries.map(r=>html`<span>${names[r.team]} ${r.player.no}番 ${r.player.name}：${INJURY_LABEL[r.kindCode]}${r.noSub?' · 交代できず離脱':r.out?' · 離脱':' · 続行'}</span>`)}</div>`:null}
-      <div class=${`match-panel${panel==='交代'?' sub-panel':''}`}>
-      ${panel === 'スタッツ' ? (view ? html`<${LiveStats} load=${()=>client.current.send('stats')} tick=${f?.t} finished=${view.finished} input=${view.input} names=${names} persons=${persons} events=${view.events}/>` : record ? html`<p>シュート ${shots.join(' – ')}</p><p>xG（得点見込み） ${xg.map(n=>n===null?'―':n.toFixed(2)).join(' – ')}</p>` : html`<p class="muted">スタッツは試合中・直後に見られます。</p>`) : panel === '体力' ? html`<${MatchFitness} view=${view} persons=${persons} names=${spectator ? names : undefined} onChoose=${spectator ? null : slot=>{setRunning(false);setSubSlot(slot);setPanel('交代');}}/>` : panel === '実況' ? html`<p>シュート ${shots[0]} - ${shots[1]}</p>
-        <${Commentary} rules=${rules} events=${commentaryEvents} lines=${log}/>` : panel === '指示' ? html`
-          <button disabled=${!canIntervene||redSlots.length!==1||redSlots[0]===0} onClick=${()=>setZoneGone(redSlots[0])}>退場後の配置を変更</button><p class="muted">外野手1人の退場時に配置を編集できます。GK・複数退場の個別配置は未対応です。</p><p class="muted">停止中に変更して適用します。PK戦中の変更はできません。試合中の陣形変更は後で追加します。</p><${LateModeBar} mode=${lateMode} disabled=${!canIntervene||!view||f?.half===5||view.finished} onChoose=${chooseLate}/><${TacticControls} value=${tactics} disabled=${!canIntervene} onChange=${setTactics} /><button class="primary" disabled=${!canIntervene} onClick=${() => request('tactics', { tactics }, 'チーム指示を変更しました')}>指示を適用</button>` : panel === '交代' ? html`
-          <${SubstitutionPanel} session=${session} view=${view} persons=${persons} ratings=${ratings} stats=${stats} slot=${subSlot} bench=${subBench} onSlot=${setSubSlot} onBench=${setSubBench} onReserve=${(slot, bench) => request('sub', { slot, bench }, '交代を予約しました。次の中断で入ります。')} onSwap=${(a, b) => request('swap', { a, b }, '入れ替えを予約しました。次の中断で入れ替わります。')} onCancel=${ref => request('cancel', { ref }, '予約を取り消しました。')} onDone=${() => { setPanel('実況'); setSide(false); setRunning(true); setStatus('観戦中'); }} canIntervene=${canIntervene} onBack=${() => { setPanel('実況'); setSide(false); }} error=${error}/>` : html`
+      <div class="match-panel">
+      ${panel === 'スタッツ' ? (view ? html`<${LiveStats} load=${()=>client.current.send('stats')} tick=${f?.t} finished=${view.finished} input=${view.input} names=${names} persons=${persons} events=${view.events}/>` : record ? html`<p>シュート ${shots.join(' – ')}</p><p>xG（得点見込み） ${xg.map(n=>n===null?'―':n.toFixed(2)).join(' – ')}</p>` : html`<p class="muted">スタッツは試合中・直後に見られます。</p>`) : panel === '体力' ? html`<${MatchFitness} view=${view} persons=${persons} names=${spectator ? names : undefined} onChoose=${canOpenLineup ? openLineup : null}/>` : panel === '実況' ? html`<p>シュート ${shots[0]} - ${shots[1]}</p>
+        <${Commentary} rules=${rules} events=${commentaryEvents} lines=${log}/>` : html`
           <label class="stop-row"><input type="checkbox" checked=${autoWatch} onChange=${e=>setAutoWatch(e.currentTarget.checked)}/>チャンスだけ低速</label><label>チャンス速度<select aria-label="チャンス速度" value=${chanceSpeed} onChange=${e=>setChanceSpeed(+e.currentTarget.value)}><option value="1">×1</option><option value="2">×2</option></select></label><p class="muted">シュート・PKの3秒前から2秒後を低速で観戦します。通常の速さは上の倍率で設定。</p><p>自動停止する場面</p>${[[EVENT.GOAL, 'ゴール'], [EVENT.SHOT, 'シュート'], [EVENT.HALF, 'ハーフタイム']].map(([id, text]) => html`<label class="stop-row"><input type="checkbox" checked=${!!stops[id]} onChange=${e => setStops({ ...stops, [id]: e.currentTarget.checked })} />${text}</label>`)}
           <label>指定時間（分）<select aria-label="指定時間（分）" value=${minute} onChange=${e=>setMinute(e.currentTarget.value)}><option value="">指定なし</option>${Array.from({length:Math.floor(maxMinute/5)},(_,i)=>(i+1)*5).map(n=>html`<option value=${String(n)} disabled=${!!f&&matchTargetTick(rules,f,n)<=f.t}>${n}分</option>`)}</select></label><p class="muted">表示時計の指定分で停止します。前の区間の追加時間は含めません。</p>`}
       </div>
@@ -459,7 +467,8 @@ export function MatchScreen({ session, record, persons, stats, ratings, onFinish
     </dialog>
     ${statsOpen?html`<${MatchStatsDialog} stats=${view?.stats||record.own.stats} input=${view?.input||replayInput(record)} names=${names} persons=${persons} onClose=${()=>setStatsOpen(false)}/>`:null}
     ${extremeOpen && recap?.length ? html`<${ExtremeDialog} scenes=${recap} names=${names} input=${view?.input || session.input} events=${view?.events || record.own.sum.ev} onClose=${() => setExtremeOpen(false)}/>` : null}
-    ${zoneGone!==null&&view&&!incidentShowing?html`<${LiveZones} key=${zoneGone} view=${view} persons=${persons} gone=${zoneGone} busy=${busy} onClose=${()=>setZoneGone(null)} onApply=${async (zones,roles)=>{const v=await request('zones',{zones,gone:zoneGone,roles},'退場後の配置を変更しました');if(v)setZoneGone(null);}}/>`:null}
+    ${editing&&view?html`<${LiveLineup} view=${view} persons=${persons} firstTab=${editing.tab} firstSlot=${editing.slot} busy=${busy}
+      send=${(action,args)=>request('lineup',{action,args})} onBack=${()=>closeLineup()} onResume=${()=>closeLineup(true)}/>`:null}
     ${injurySlot!==null&&view&&!incidentShowing?html`<div class="injury-choice" role="dialog" aria-label="負傷交代"><h2><${PlayerLabel} player=${persons?.[view.players[0][injurySlot].id]||view.players[0][injurySlot]} grade=${true} name=${`${view.players[0][injurySlot].no}番 ${view.players[0][injurySlot].name}`}/>の負傷交代</h2><p class="injury-slot">負傷した持ち場: <b>${slotPositions(view.input.teams[0].formation,view.input.teams[0].shape)[injurySlot]}</b>（候補はこの位置での適性・能力）<${LabelHelpLink}/></p><p>控えを選択できます。閉じて再開すると自動で交代します。</p>${injuryOptions.map(({bench,reason})=>{const injPos=slotPositions(view.input.teams[0].formation,view.input.teams[0].shape)[injurySlot],p=view.input.teams[0].bench[bench];return html`<button class="cand" disabled=${busy||!!reason} onClick=${async()=>{const n=latest.current?.events.length??0,v=await request('injurySub',{slot:injurySlot,bench},'負傷交代を決めました');if(v){setInjurySlot(null);setInjuryOptions([]);if(!spectator&&speed<=CUT_MAX_SPEED){const inCut=subCuts(v.input,v.events,n,persons);if(inCut.length)setCutQueue(q=>[...q,...inCut]);}}}}><${PlayerLabel} player=${persons?.[p.id]||p} name=${`${p.no} ${p.name}`} grade=${true}/><${CandidateFacts} person=${persons?.[p.id]} position=${injPos}/>${reason?html`<small class="cand-reason">${reason}</small>`:null}</button>`;})}<button disabled=${busy} onClick=${()=>{setInjurySlot(null);setInjuryOptions([]);}}>自動に任せる</button></div>`:null}
   </main>`;
 }

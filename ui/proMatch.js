@@ -11,7 +11,7 @@ import { Pitch3D } from './match3d.js';
 import { LiveStats, MatchStatsDialog } from './matchStats.js';
 import { usePreference } from './preferences.js';
 import { successSeason } from '../sim/success/weather.js';
-import { useInMatch } from './nationalInMatch.js';
+import { LiveLineup } from './liveLineup.js';
 import { ScreenHelp } from './coachHelp.js';
 import { LineIcon } from './lineIcon.js';
 
@@ -55,12 +55,22 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
     return () => { alive.current = false; client.current.close(); };
   }, [attempt]);
   const persons = Object.fromEntries(prepared.rosters[0].map((p) => [p.id, p]));
-  const inMatch = useInMatch({ view, persons, canIntervene: !!view && !running && !busy && !view.finished && view.frame.half !== 5,
-    send: async (type, args) => { setBusy(true); try { const v = await client.current.send(type, args); if (alive.current) setView(v); return v; } finally { if (alive.current) setBusy(false); } },
-    onBack: () => { setPanel('実況'); setSide(false); }, onDone: () => { setPanel('実況'); setSide(false); setRunning(true); } });
-  const tabs = intervene && !view?.finished ? ['実況', '指示', '交代', 'スタッツ'] : ['実況', 'スタッツ'];
-  const openTab = (p) => { if (p === '指示' || p === '交代') setRunning(false); setPanel(p); };
-  const shown = tabs.includes(panel) ? panel : '実況';
+  const [lineup, setLineup] = useState(false), [lineupError,setLineupError] = useState('');
+  const tabs = ['実況', 'スタッツ'];
+  const shown = panel;
+  const canOpenLineup = intervene && view && !view.finished && view.frame.half !== 5;
+  function openLineup() {
+    if (!canOpenLineup) return;
+    setRunning(false); setLineup(true); setLineupError('');
+  }
+  async function editLineup(action,args) {
+    setBusy(true);
+    try {
+      const v=await client.current.send('lineup',{action,args});
+      if(alive.current)setView(v);
+      return v;
+    } finally { if(alive.current)setBusy(false); }
+  }
   // 高校モードと同じ帯（代表だけ）: ？・速度・交代・指示・終了（2回押しで最後まで計算。結果は「スキップして結果へ」と同じ）
   const [finAsk, setFinAsk] = useState(false);
   useEffect(() => { if (!finAsk) return; const t = setTimeout(() => setFinAsk(false), 3000); return () => clearTimeout(t); }, [finAsk]);
@@ -71,26 +81,29 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
     catch (e) { if (alive.current) setError(e.message); }
     finally { if (alive.current) setBusy(false); }
   };
-  const openSide = (p) => { openTab(p); setSide(true); };
+  const openSide = (p) => { setPanel(p); setSide(true); };
   const help = () => html`<${ScreenHelp} topic="代表の観戦" onOpen=${() => setRunning(false)}/>`;
   const runningRef = useRef(running), replayWas = useRef(false); runningRef.current = running;
-  const onReplay = (on) => { if (on) { replayWas.current = runningRef.current; setRunning(false); } else if (replayWas.current) { replayWas.current = false; setRunning(true); } };
+  const onReplay = (on) => { if (on) { replayWas.current = runningRef.current; setRunning(false); } else if (replayWas.current) { replayWas.current = false; if (!lineup) setRunning(true); } };
   useEffect(() => { const pause = () => { if (document.hidden) setRunning(false); }; document.addEventListener('visibilitychange', pause); return () => document.removeEventListener('visibilitychange', pause); }, []);
   useEffect(() => {
-    if (!running || !view || view.finished || busy) return;
-    let cancelled = false;
+    if (!running || !view || view.finished || busy || lineup) return;
+    const current=client.current;
     const timer = setTimeout(async () => {
+      setBusy(true);
       try {
-        const v = await client.current.send('advance', { until: view.frame.t + speed, trail: mode3d ? 16 : 0 });
-        if (cancelled || !alive.current) return;
+        const v = await current.send('advance', { until: view.frame.t + speed, trail: mode3d ? 16 : 0 });
+        if (!alive.current || current!==client.current) return;
         const scored = goalNotices(v.input, v.events, seen.current, v.frame.t);
         if (scored.length) setGoals((q) => [...q, ...scored]);
         seen.current = v.events.length;
         setView(v);
-      } catch (e) { if (alive.current) setError(e.message); }
+        if(v.interventionError){setLineupError(v.interventionError);setRunning(false);}
+      } catch (e) { if (alive.current && current===client.current) setError(e.message); }
+      finally { if (alive.current && current===client.current) setBusy(false); }
     }, 50);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [running, view, speed, busy]);
+    return () => clearTimeout(timer);
+  }, [running, view, speed, busy, lineup, mode3d]);
   const toResult = async () => {
     setBusy(true);
     try { const r = await client.current.send(view.finished ? 'result' : 'rest'); if (alive.current) finish(r); }
@@ -109,7 +122,7 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
   const skipButton = html`<button disabled=${busy} onClick=${toResult}>⏭ スキップして結果へ</button>`;
   const doneButton = html`<button class="primary" disabled=${busy} onClick=${toResult}>次へ</button>`;
   const statsButton = done && view.stats ? html`<button onClick=${() => setStatsOpen(true)}>試合後データ</button>` : null;
-  return html`<div class=${`match-screen sx-match${intervene ? ' nt-match' : ''}${max ? ' pitch-max' : ''}${max && side ? ' side-open' : ''}${shown === 'スタッツ' ? ' stats-open' : ''}${shown === '交代' ? ' substitution-open' : ''}${max && bare ? ' bare' : ''}`}>
+  return html`<div class=${`match-screen sx-match${intervene ? ' nt-match' : ''}${canOpenLineup?' lineup-enabled':''}${max ? ' pitch-max' : ''}${max && side ? ' side-open' : ''}${shown === 'スタッツ' ? ' stats-open' : ''}${max && bare ? ' bare' : ''}`}>
     <${GoalOverlay} goal=${goals[0]} names=${names}/>
     <header class="match-score"><span class="match-title">${title}</span><${NamedScore} names=${names} score=${f.score} colors=${colors}/><span class="match-clock">${done ? '試合終了' : matchClockLong(rules, view.events, f.t, f)}</span>${speedSelect}${intervene && !max && !done ? help() : null}</header>
     <section class="match-pitch">${mode3d ? html`<${Pitch3D} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${colors} players=${view.players} input=${view.input} persons=${persons} onReplay=${onReplay} onBlankTap=${blankTap} attack=${bare ? 'off' : atk} attackArrow=${atkArrow} skySeason=${successSeason(prepared.season, prepared.day)}/>` :
@@ -118,7 +131,7 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
       <${PitchButtons} mode3d=${mode3d} onMode=${() => setMode3d(!mode3d)} max=${max} onMax=${() => toggleMax(!max)}/>
       ${max && intervene ? html`<div class="pitch-max-bar">${done ? null : help()}<${NamedScore} names=${names} score=${f.score} colors=${colors}/><small>${done ? '終了' : matchClockLong(rules, view.events, f.t, f)}</small>${done ? doneButton : html`<button class="primary" onClick=${() => setRunning(!running)}>${running ? html`⏸<span class="bar-lbl"> 止める</span>` : html`▶<span class="bar-lbl"> 再開</span>`}</button>
         <button class="bar-speed" aria-label=${`再生速度 ×${speed}（押すと切り替え）`} onClick=${() => setSpeed(BAR_SPEEDS[(BAR_SPEEDS.indexOf(speed) + 1) % BAR_SPEEDS.length])}><${LineIcon} name="speed"/>×${speed}</button>
-        <button onClick=${() => openSide('交代')}>交代</button><button class="bar-icon" aria-label="指示" onClick=${() => openSide('指示')}><${LineIcon} name="instr"/></button>
+        ${canOpenLineup?html`<button class="live-lineup-open" onClick=${openLineup}>選手・戦術</button>`:null}
         <button class=${`bar-icon bar-finish${finAsk ? ' confirm' : ''}`} aria-label=${finAsk ? 'もう一度押すと終了まで計算' : '終了まで計算'} disabled=${busy} onClick=${toEnd}><${LineIcon} name="finish"/>${finAsk ? 'もう一度' : '終了'}</button>
         <button class="bar-more" aria-label="操作メニュー" aria-expanded=${menu} onClick=${() => setMenu((m) => !m)}>☰</button>
         <div class=${`bar-menu${menu ? ' open' : ''}`} role="menu" onClick=${() => setMenu(false)}><button onClick=${() => openSide('実況')}>実況</button><${StatsMenuButton} panel=${panel} setPanel=${setPanel} setSide=${setSide}/></div>`}</div>` :
@@ -127,11 +140,11 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
       <${BallHolder} frame=${f} players=${view.players}/>
       ${done ? html`<div class="sx-fulltime"><h2>試合終了 ${f.score.join(' - ')}${pkText}</h2>${statsButton}${doneButton}</div>` : null}</section>
     <aside class="match-side">${max && side ? html`<button class="side-close" onClick=${() => setSide(false)}>✕ 閉じて観戦に戻る</button>` : null}
-      <div class="match-tabs">${tabs.map((p) => html`<button aria-pressed=${shown === p} onClick=${() => openTab(p)}>${p}</button>`)}</div>
-      <div class=${`match-panel${shown === '交代' ? ' sub-panel' : ''}`}>${shown === '指示' ? inMatch.tactics() : shown === '交代' ? inMatch.subs() : shown === 'スタッツ' ? html`<${LiveStats} load=${() => client.current.send('stats')} tick=${f.t} finished=${done} input=${view.input} names=${names} persons=${persons}/>` :
+      <div class="match-tabs">${tabs.map((p) => html`<button aria-pressed=${shown === p} onClick=${() => setPanel(p)}>${p}</button>`)}${canOpenLineup?html`<button class="live-lineup-open" onClick=${openLineup}>選手・戦術</button>`:null}</div>
+      <div class="match-panel">${shown === 'スタッツ' ? html`<${LiveStats} load=${() => client.current.send('stats')} tick=${f.t} finished=${done} input=${view.input} names=${names} persons=${persons}/>` :
         html`<${Commentary} rules=${rules} events=${view.events} lines=${commentary(view.input, view.events, { names })}/>`}</div></aside>
-    <footer class="match-bottom"><div role="status" class="muted">${done ? '試合終了' : running ? '観戦中' : '停止しました'}</div>
+    <footer class="match-bottom"><div role="status" class="muted">${lineupError || (done ? '試合終了' : running ? '観戦中' : '停止しました')}</div>
       ${done ? html`${statsButton}${doneButton}` : html`${skipButton}${playButton}`}</footer>
-    ${inMatch.dialog()}
+    ${lineup?html`<${LiveLineup} view=${view} persons=${persons} busy=${busy} send=${editLineup} onBack=${()=>setLineup(false)} onResume=${()=>{setLineup(false);setRunning(true);}}/>`:null}
     ${statsOpen ? html`<${MatchStatsDialog} stats=${view.stats} input=${view.input} names=${names} persons=${persons} sides=${['', '']} onClose=${() => setStatsOpen(false)}/>` : null}</div>`;
 }

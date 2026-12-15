@@ -19,24 +19,34 @@ function RoleBar({formation,shape,gone,roles,onRole,players,tab,busy}) {
       ${fit?.warn?html`<button class="live-role-warn" disabled=${busy||fit.nearest===roles[s]} onClick=${()=>onRole(s,fit.nearest)}>⚠ 領域は${ROLE_NAME[fit.nearest]}寄り→</button>`:null}</div>`;})}</section>`;
 }
 
-export function LiveZones({view,persons,gone,busy,onApply,onClose}) {
-  const dialog=useRef(null),team=view.input.teams[0];
+export function LiveZoneEditor({view,persons,gone,busy,onApply,applyLabel='配置・役割を予約'}) {
+  const team=view.input.teams[0];
   const last=view.input.changes.filter(c=>c.type==='zones'&&c.k===0&&c.gone===gone).at(-1);
-  // 自由な配置（shape）のチームは、土台の表を位置から作った表（shapeZones）にする。役割は配置の番号で選べる（B2′）
-  const free=team.shape!==undefined,base=team.zones||(free?shapeZones(team.shape):undefined);
+  const free=team.shape!==undefined,base=team.zones||(free?shapeZones(team.shape):ZONES[team.formation]);
+  const eleven=view.input.changes.findLast(c=>c.type==='zones'&&c.k===0&&!c.gone)?.zones??base;
+  const standard=gone?(team.zones10?.[gone]??tenZonesTab(team.formation,eleven,gone)??base):base;
+  const queued=view.lineupQueue?.zones?.gone===gone?view.lineupQueue.zones:null;
+  const table=z=>({att:z.att,def:z.def});
   const [setup,setSetup]=useState(()=>({formation:team.formation,...(free?{shape:team.shape}:{}),selection:view.players[0].map(p=>p.id),
-    zones:structuredClone(last?.zones||tenZonesTab(team.formation,base,gone)||base||ZONES[team.formation])}));
-  const now=currentRoles(view.input,0,view.frame.t),[roles,setRoles]=useState(()=>({...now}));
-  useEffect(()=>{dialog.current.showModal();},[]);
-  const p=view.players[0][gone];
-  const injured=view.events.some(e=>e[1]===17&&e[2]===0&&e[3]===gone&&e[5]===2);
-  const available=!!setup.zones;
-  const changed=Object.keys(roles).some(s=>Number(s)!==gone&&roles[s]!==now[s]);
+    zones:structuredClone(table(queued?.zones??last?.zones??standard))}));
+  const now=currentRoles(view.input,0,view.frame.t,view.events),[roles,setRoles]=useState(()=>({...now,...queued?.roles}));
   const setRole=(s,r)=>setRoles({...roles,[s]:r});
+  const zones=setup.zones??table(standard);
+  const changed=JSON.stringify(zones)!==JSON.stringify(table(queued?.zones??last?.zones??standard))||
+    Object.keys(roles).some(s=>Number(s)!==gone&&roles[s]!==(queued?.roles?.[s]??now[s]));
+  return html`<div class="live-zone-editor">
+    <${RoleBar} formation=${team.formation} shape=${team.shape} gone=${gone} roles=${roles} onRole=${setRole} players=${view.players[0]} tab=${zones} busy=${busy}/>
+    <${ZoneEditor} state=${{persons}} setup=${{...setup,zones,roles}} onChange=${setSetup} busy=${busy} excludedSlot=${gone} standardZones=${table(standard)}/>
+    <button class="primary" disabled=${busy||!changed} onClick=${()=>onApply(zones,roles)}>${applyLabel}</button>
+  </div>`;
+}
+
+export function LiveZones({view,persons,gone,busy,onApply,onClose}) {
+  const dialog=useRef(null),p=view.players[0][gone];
+  const injured=view.events.some(e=>e[1]===17&&e[2]===0&&e[3]===gone&&e[5]===2);
+  useEffect(()=>{dialog.current.showModal();},[]);
   return html`<dialog ref=${dialog} class="live-zones-dialog" aria-label="退場後の配置" onCancel=${e=>{e.preventDefault();if(!busy)onClose();}}>
     <div class="dialog-heading"><h2><${PlayerLabel} player=${persons?.[p.id]||p} name=${`${p.no}番 ${p.name}`} grade=${true}/>が${injured?'負傷で離脱':'退場'}したときの配置</h2><button disabled=${busy} onClick=${onClose}>閉じる</button></div><${LabelHelpLink}/>
-    <p>${free?'残る9人の担当範囲と役割を変更します（この試合だけ）。役割で変わるのは動き方の土台と適性で、立つ場所は変わりません。閉じると現在の配置で続けます。':'残る9人の担当範囲と役割を変更します（この試合だけ）。役割は枠ごとに選びます（領域から自動では決まりません）。閉じると現在の配置で続けます。'}</p>
-    ${available?html`${html`<${RoleBar} formation=${team.formation} shape=${team.shape} gone=${gone} roles=${roles} onRole=${setRole} players=${view.players[0]} tab=${setup.zones} busy=${busy}/>`}<${ZoneEditor} state=${{persons}} setup=${setup} onChange=${setSetup} busy=${busy} excludedSlot=${gone}/>`:html`<p>この陣形には編集できる配置表がありません。現在の配置で続行します。</p>`}
-    <button class="primary" disabled=${busy||!available} onClick=${()=>onApply(setup.zones,changed?roles:undefined)}>この配置${changed?'と役割':''}を適用</button>
+    <${LiveZoneEditor} view=${view} persons=${persons} gone=${gone} busy=${busy} onApply=${onApply} applyLabel="この配置を適用"/>
   </dialog>`;
 }

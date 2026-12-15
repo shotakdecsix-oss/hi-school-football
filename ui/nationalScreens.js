@@ -18,7 +18,7 @@ export const poolWhy = (mode, successPlayers) => {
   try { buildPool(mode, successPlayers); return null; } catch (e) { return e.message; }
 };
 
-export function StartScreen({ successPlayers, canContinue, onStart, onContinue, onLoad, onBack }) {
+export function StartScreen({ successPlayers, canContinue, onStart, onContinue, onLoad, onHall, onBack }) {
   const [mode, setMode] = useState('history'), [name, setName] = useState('監督'), [tried, setTried] = useState('');
   const why = poolWhy(mode, successPlayers);
   return html`<div class="sx-body nat-start-screen">
@@ -33,6 +33,7 @@ export function StartScreen({ successPlayers, canContinue, onStart, onContinue, 
       <input id="nat-name" value=${name} maxlength="12" aria-label="監督名" onInput=${(e) => setName(e.currentTarget.value)}/>
       <button class="primary" disabled=${!!why || !name.trim()} onClick=${() => onStart({ mode, managerName: name })}>開始</button>
       <button disabled=${!canContinue} onClick=${onContinue}>続きから</button><button onClick=${onLoad}>読み込む</button>
+      <button onClick=${onHall}><${LineIcon} name="crown"/>殿堂</button>
       <button onClick=${onBack}>戻る</button></div></div>`;
 }
 

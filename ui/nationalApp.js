@@ -12,6 +12,7 @@ import { MatchView } from './proMatch.js';
 import { createNationalStore, NATIONAL_SLOTS } from '../sim/national/store.js';
 import { StartScreen, CallScreen } from './nationalScreens.js';
 import { PlayersView } from './nationalPlayers.js';
+import { HallScreen } from './nationalHall.js';
 import { DiagInfo } from './diag.js';
 import { LineIcon } from './lineIcon.js';
 import { TOP_URL, entryOf, dropEntry, autoSave, ConfirmReplace, askNew, askLoad } from './topEntry.js';
@@ -151,7 +152,8 @@ function App() {
     ${error && screen !== 'result-save' ? html`<p class="sx-error" role="alert">${error} <button onClick=${() => setError('')}>閉じる</button></p>` : null}
     ${screen === 'boot' ? html`<div class="sx-body">${error ? html`<button onClick=${title}>タイトル</button>` : html`<p class="loading">読み込み中…</p>`}</div>` :
       screen === 'start' ? html`<${StartScreen} successPlayers=${successPlayers()} canContinue=${hasAuto} onStart=${start} onBack=${title}
-        onContinue=${() => store.latest().then(({ state: s }) => resume(s)).catch((e) => setError(e.message))} onLoad=${() => setSaves(true)}/>` :
+        onContinue=${() => store.latest().then(({ state: s }) => resume(s)).catch((e) => setError(e.message))} onLoad=${() => setSaves(true)} onHall=${() => setScreen('hall')}/>` :
+      screen === 'hall' ? html`<${HallScreen} onBack=${() => setScreen('start')}/>` :
       screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName="日本" mode="watch" intervene onFinish=${finishMatch} onBack=${() => { setPrepared(null); setScreen('prep'); }}/>` :
       screen === 'result-save' ? html`<section class="sx-body sx-wait" aria-label="試合結果の保存">
         ${busy ? html`<p role="status">試合結果を保存中…</p>` : html`<p class="sx-error" role="alert">${error}</p><button class="primary" onClick=${saveResult}>保存を再試行</button>`}</section>` :

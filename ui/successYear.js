@@ -6,6 +6,7 @@ import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { SuccessHeading, SuccessIcon } from './successIcons.js';
 import { OfferCard } from './successTitle.js';
 import { NtCupCard, NtCupHistory } from './successNtCup.js';
+import { HallRegister } from './successHall.js';
 import { LEVEL_NAMES, STYLE_TEXT, ability } from './successText.js';
 
 const abilityName = (k) => ABILITY_LABELS[Object.keys(AB).find((key) => AB[key] === k)];
@@ -53,5 +54,5 @@ export function Career({ state, onTitle }) {
       <tbody>${h.map((e) => html`<tr key=${e.season}><td>${e.season}</td><td>${e.age}</td><td>${e.club}（${LEVEL_NAMES[e.level]}）</td><td>${e.rank}</td><td>${e.apps}</td><td>${e.goals}</td><td>${e.assists}</td>
         <td>${e.rating === null ? '−' : e.rating.toFixed(2)}</td><td>${e.eval}</td><td>${ability(e.ovr)}</td></tr>`)}</tbody></table></div>
     <${NtCupHistory} hero=${state.hero}/>
-    <div class="sx-next"><button class="primary" onClick=${onTitle}>タイトルへ</button></div></section></div>`;
+    <div class="sx-next"><${HallRegister} state=${state}/><button class="primary" onClick=${onTitle}>タイトルへ</button></div></section></div>`;
 }

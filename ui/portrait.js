@@ -1,5 +1,6 @@
 import {html} from './vendor/preact-htm.js';
 import {useId} from './vendor/hooks.module.js';
+import {japanWc2026FaceParts} from '../data/japanWc2026Faces.js';
 import {
   faceFeatures,hairPaths,hairBase,hairColor,FACE_HAIR,FACE_SKIN,HEAD_W,HEAD_CHIN,headPath,
   shavedBase,shavedSides,BEARD_PATHS,EXTRA_BROWS,browColor,
@@ -11,7 +12,7 @@ export function moodOf(player) {
   return player.status!=='graduate'&&Math.abs(n)>=2?Math.sign(n)*2:Math.sign(n);
 }
 export function Portrait({player,size=52,faceParts}) {
-  const f=faceFeatures(player.face.seed,faceParts),smile=moodOf(player);
+  const f=faceFeatures(player.face.seed,faceParts??japanWc2026FaceParts(player.id)),smile=moodOf(player);
   return html`<svg class="face" viewBox="0 0 48 55" width=${size} height=${size} role="img" aria-label=${`${player.name.join(' ')}の顔`}>
     <path d="M4 55q2-11 15-12v-6h10v6q13 1 15 12" fill="#3e7960" stroke="#182b24" stroke-width="1.3"/>
     <${Face} features=${f} smile=${smile} hair=${hairColor(f)}/>

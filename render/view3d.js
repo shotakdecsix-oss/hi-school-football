@@ -210,7 +210,8 @@ export function createView3D(canvas, opt = {}) {
     if (sameBase && d.faceParts == null && !old.customFace) return false;
     const look = lookOf(seed, h, w, no, d.faceParts);
     p.appearance = { seed, h, w, no, customFace: d.faceParts != null };
-    if (sameBase && Object.keys({ ...p.look.f, ...look.f }).every((key) => p.look.f[key] === look.f[key])) return false;
+    if (sameBase && old.customFace === p.appearance.customFace &&
+        Object.keys({ ...p.look.f, ...look.f }).every((key) => p.look.f[key] === look.f[key])) return false;
     dress(p, look);
     return true;
   }
@@ -249,7 +250,7 @@ export function createView3D(canvas, opt = {}) {
     }
     add(p.pelvis, pelvisGeo(kit, W, SEG));
     const needsFaceTexture = L.f.beard || L.f.brow >= 4 || L.f.tone >= 10 || L.f.hair === 15;
-    if (JT >= 1 || needsFaceTexture) { // 低画質でもひげ・追加の眉などを見せる
+    if (JT >= 1 || needsFaceTexture || p.appearance?.customFace) { // 低画質でも指定顔の目・眉・口などを見せる
       add(p.chest, torsoGeo(kit, L.skin, W, SEG));
       p.faceT = faceTex(L.seed, JT >= 2 ? 128 : 96, 0, L.f); p.smile = 0;
       p.head.scale.setScalar(HEAD_K);

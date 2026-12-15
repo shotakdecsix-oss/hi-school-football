@@ -33,6 +33,16 @@ export function univProChance(noisy) {
   return t.at(-1)[1];
 }
 
+// 一度でもプロ（J3 以上）に入った人（引退者も含む）。記録の段階から判定するので古いセーブでも使える。
+export const isProAlumni = a => a.log.some(l => l[1] > 0);
+// その日に届いた未読の卒業生報告から、プロ入りをまとめる（過去の日の報告は出さない）。
+export const PRO_NOTES = ['gradpro', 'turnpro'];
+export function proNews(state) {
+  const notices = state.inbox.filter(e => e.kind === 'alumni' && !e.done && e.day === state.clock.day && e.params.items.some(i => PRO_NOTES.includes(i.note)));
+  const rows = notices.flatMap(e => e.params.items.filter(i => PRO_NOTES.includes(i.note) && state.persons[i.id]).map(i => ({ ...i, year: e.params.year })));
+  return rows.length ? { ids: notices.map(e => e.id), rows } : null;
+}
+
 // 卒業時の進路: 全国の同学年での順位（nr）＋志向（amb）・学力（acad）。
 export function graduateRole(player) {
   const score = roleScore(player), nr = nationalRank(score), { amb, acad } = player.pers;

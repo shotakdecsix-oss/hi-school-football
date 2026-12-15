@@ -3,6 +3,7 @@
  "撮れた画面": [
   "タイトル",
   "タイトル_設定",
+  "タイトル_高校モードの説明",
   "新規開始",
   "ホーム",
   "ホーム_下へスクロール",
@@ -53,7 +54,6 @@
   "部_ユニフォーム",
   "部_運営",
   "ホーム_1日後",
-  "ポップアップ_部員の話",
   "ホーム_試合当日",
   "試合前_相手",
   "試合前_スタメン",
@@ -72,39 +72,35 @@
  ],
  "撮れなかった画面": [
   {
-   "name": "タイトル_高校モードの説明",
-   "reason": "locator.click: Timeout 30000ms exceeded."
-  },
-  {
    "name": "ホーム_ヘルプ",
-   "reason": "locator.click: Timeout 30000ms exceeded."
+   "reason": "locator.click: Timeout 30000ms exceeded. Call log: \u001b[2m  - waiting for locator('.coach-help-button:visible, button:visible').filter({ hasText: /^？$/ }).first()\u001b[22m "
   },
   {
    "name": "選手_個別の詳細",
-   "reason": "locator.click: Timeout 30000ms exceeded."
+   "reason": "locator.click: Timeout 30000ms exceeded. Call log: \u001b[2m  - waiting for locator('main button:visible, .screen-body button:visible').filter({ hasText: /\\d+ .+ \\d年/ }).first()\u001b[22m "
   },
   {
    "name": "行動_視察・勧誘",
-   "reason": "locator.click: Timeout 30000ms exceeded."
+   "reason": "locator.click: Timeout 30000ms exceeded. Call log: \u001b[2m  - waiting for locator('button:visible').filter({ hasText: '視察・勧誘へ' }).first()\u001b[22m \u001b[2m    - locator resolved to <button disabled>視察・勧誘へ</button>\u001b[22m \u001b[2m  - attempting click action\u001b[22m \u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m"
   },
   {
    "name": "練習_変更",
-   "reason": "locator.click: Timeout 30000ms exceeded."
+   "reason": "locator.click: Timeout 30000ms exceeded. Call log: \u001b[2m  - waiting for locator('button:visible').filter({ hasText: '今日だけ休養' }).first()\u001b[22m \u001b[2m    - locator resolved to <button disabled>今日だけ休養</button>\u001b[22m \u001b[2m  - attempting click action\u001b[22m \u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m"
   },
   {
    "name": "試合中",
-   "reason": "locator.click: Timeout 30000ms exceeded."
+   "reason": "locator.click: Timeout 30000ms exceeded. Call log: \u001b[2m  - waiting for locator('button:visible').filter({ hasText: '☰' }).first()\u001b[22m \u001b[2m    - locator resolved to <button class=\"bar-more\" aria-label=\"操作メニュー\" aria-expanded=\"false\">☰</button>\u001b[22m \u001b[2m  - attempting click action\u001b[22m \u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m"
   },
   {
    "name": "試合後",
-   "reason": "locator.click: Timeout 30000ms exceeded."
+   "reason": "locator.click: Timeout 30000ms exceeded. Call log: \u001b[2m  - waiting for locator('button.bar-finish:visible').first()\u001b[22m \u001b[2m    - locator resolved to <button aria-label=\"終了まで計算\" class=\"bar-icon bar-finish\">…</button>\u001b[22m \u001b[2m  - attempting click action\u001b[22m \u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m"
   },
   {
    "name": "年度末",
-   "reason": "locator.innerText: Timeout 30000ms exceeded."
+   "reason": "locator.innerText: Timeout 30000ms exceeded. Call log: \u001b[2m  - waiting for locator('.bar .advance-button').first()\u001b[22m "
   }
  ],
  "ページ例外": [],
  "圧縮": "python3+PIL（128色）",
- "合計KB": 1436
+ "合計KB": 1453
 }

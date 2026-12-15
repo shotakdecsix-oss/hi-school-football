@@ -215,3 +215,23 @@
 /* 画面最大のとき「ボール保持」が下の帯に隠れないよう、帯の上に出す */
 .nt-match.pitch-max .ball-holder { bottom: calc(70px + env(safe-area-inset-bottom)); }
 .nt-match.pitch-max.bare .ball-holder { bottom: 8px; }
+
+/* 殿堂（B23 H-3） */
+.nat-hall, .hall-pick { min-height: 0; }
+.hall-main > header, .hall-pick > header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hall-main h2, .hall-pick h2 { margin: 0; }
+.hall-tools { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; }
+.hall-tools button, .hall-pick button { min-height: 40px; min-width: 40px; }
+.hall-list { overflow: auto; min-height: 0; max-height: 60vh; }
+.sx .hall-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) 5.6em minmax(40px, auto); gap: 6px; align-items: center; width: 100%; min-height: 44px; padding: 2px 6px; margin-bottom: 2px; text-align: left; }
+.hall-row .hall-name { display: flex; flex-direction: column; min-width: 0; }
+.hall-row .hall-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hall-row small, .hall-mark { color: var(--text-muted); font-size: var(--font-caption); }
+.hall-mark { display: inline-flex; align-items: center; gap: 2px; }
+.hall-mark .line-icon { width: 1.1em; height: 1.1em; }
+.hall-at { border: 1px solid var(--border-subtle); border-radius: 4px; padding: 0 3px; }
+.hall-row[aria-pressed="true"] { outline: 2px solid #ffd23f; background: #ffd23f22; }
+.hall-have .line-icon { width: 1.2em; height: 1.2em; color: #6bd68a; }
+.sx-hall { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; }
+.sx-hall small { color: var(--text-muted); }
+.hall-pick > header button[aria-pressed="true"] { background: #ffd23f; color: #000; }

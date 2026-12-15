@@ -1,6 +1,6 @@
 // 卒業生のキャリア（SHO の指示 2026-11-22）。進路は「年代全体（全国の同学年）での能力の順位」で決め、卒業後は毎年度末に追跡する。
 // 段階 lv: 0 大学・社会人 → 1 J3 → 2 J2 → 3 J1 → 4 海外中堅 → 5 海外トップ → 6 世界のトップクラブ（日本代表は別に nt で持つ）。
-// archive.alumni[id] = { grad: {year, score, rank, role, nr, ab?}, cur: {age, lv, nt, score, role, year}, log: [[年度, lv, nt, 総合力, 出来事], …], end?: 引退年度, pro?: {year, age, ab} }
+// archive.alumni[id] = { grad: {year, score, rank, role, nr, ab?}, cur: {age, lv, nt, score, role, year}, log: [[年度, lv, nt, 総合力, 出来事], …], end?: 引退年度, pro?: {year, age, ab}, peak?: {year, age, score, ab} }
 import { AB } from '../engine/abil.js';
 import { randomInt, PURPOSE } from './rng.js';
 import { roleScore, roleAbilityKeys, primaryPosition } from './players.js';
@@ -112,6 +112,7 @@ export function advanceAlumni(state, year) {
     const was = cur.lv;
     cur.lv = lv; cur.nt = nt; cur.score = r1(score);
     a.log.push([year, lv, nt, r1(score), note]);
+    if (nt && (!a.peak || r1(score) > a.peak.score)) a.peak = { year, age, score: r1(score), ab: [...p.play.ab] }; // 代表だった年で総合力が最も高い時点（B23 H-1。殿堂が読む）
     if (note === 'turnpro') a.pro = { year, age, ab: [...p.play.ab] }; // 大学・社会人経由のプロ入りの時点（B69）。高卒プロは grad.ab
     if (note || nt !== (a.log.at(-2)?.[2] ?? 0)) events.push({ id, note: note || (nt ? 'nt' : ''), from: was, to: lv, age });
     if (a.end !== undefined) cur.role = 'retired';
@@ -143,7 +144,8 @@ export function destinationOf(state, id, year) {
 // grad.ab: 卒業時の能力、pro: 経由組のプロ入りの年（B69）。記録を足す前の人には無い。
 const validAb = ab => Array.isArray(ab) && ab.length === 32 && ab.every(v => Number.isInteger(v) && v >= 10 && v <= 200);
 const validPro = (pro, grad) => pro === undefined || !!pro && Number.isInteger(pro.year) && pro.year > grad.year && pro.age === 18 + pro.year - grad.year && validAb(pro.ab);
+const validPeak = (peak, grad) => peak === undefined || !!peak && Number.isInteger(peak.year) && peak.year > grad.year && peak.age === 18 + peak.year - grad.year && Number.isFinite(peak.score) && validAb(peak.ab);
 export function validAlumni(a, s) {
-  return a === undefined || !!a && typeof a === 'object' && Object.entries(a).every(([id, r]) => s.persons[id] && Number.isInteger(r?.grad?.year) && Number.isFinite(r.grad.score) && (r.grad.ab === undefined || validAb(r.grad.ab)) && validPro(r.pro, r.grad) && Array.isArray(r.log) &&
+  return a === undefined || !!a && typeof a === 'object' && Object.entries(a).every(([id, r]) => s.persons[id] && Number.isInteger(r?.grad?.year) && Number.isFinite(r.grad.score) && (r.grad.ab === undefined || validAb(r.grad.ab)) && validPro(r.pro, r.grad) && validPeak(r.peak, r.grad) && Array.isArray(r.log) &&
     r.log.every(l => Array.isArray(l) && l.length === 5 && Number.isInteger(l[0]) && Number.isInteger(l[1]) && l[1] >= 0 && l[1] <= 6));
 }

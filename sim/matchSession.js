@@ -3,7 +3,7 @@ import { enableStats, getStats, snapshotStats, restoreStats } from '../engine/st
 import { enableExtreme, snapshotExtreme, restoreExtreme } from '../engine/extreme.js';
 import { compactStats } from './matchStats.js';
 import { createMatch, frame, frameLite, snapshot, restore, run, setTactics, setInstr, setZones, injurySubCheck, setInjurySub, digestMatch } from '../engine/match.js';
-import { ENGINE_VERSION } from '../engine/consts.js';
+import { ENGINE_VERSION, EV } from '../engine/consts.js';
 import { normTactics } from '../data/tactics.js';
 import { dayFromDate } from './clock.js';
 import { validMatchInput, validRules, validZones, currentRoles, abilityAtRole } from './friendly.js';
@@ -18,6 +18,8 @@ import { isHighlight, HL_STOPS, HL_BEFORE, HL_AFTER } from './matchHighlights.js
 // 公開イベントの番号（engine/consts.jsの記録形式）。内部のF/Nは読まない。
 export const EVENT = { GOAL: 1, SHOT: 2, HALF: 4, FULL: 5, SAVE: 6, ET: 7, PK: 8, PKK: 9, SUB: 10, CARD: 14, MISS: 15, ADDED: 16, INJURY:17, SWAP: 18 };
 export const HZ = 20;
+const BREAK_EVENTS = [EV.OUT, EV.GOAL, EV.FOUL, EV.OFFSIDE, EV.HALF, EV.ET];
+const STOP_AT_BREAK = Object.fromEntries(BREAK_EVENTS.map(type => [type, true]));
 const OWN_EXTREME_UNLOCK_DAY = dayFromDate(2027, 10, 1);
 export const extremeUnlock = day => [day >= OWN_EXTREME_UNLOCK_DAY, true];
 function createSessionMatch(input, unlockT) {
@@ -106,6 +108,7 @@ export class MatchSession {
     this.input = structuredClone(input);
     this.unlockT = extremeUnlock(day);
     this.match = createSessionMatch(this.input, this.unlockT); this.computeMs = 0;
+    this.lineupQueue = {};
   }
   view() {
     const f = frame(this.match), events = this.match.log.map(e => e.slice()); // snapshot と同じ写し（B29 の決定的場面で止まっている間は snapshot できない）
@@ -113,7 +116,8 @@ export class MatchSession {
     const shots = [0, 0];
     for (const e of events) if (e[1] === EVENT.SHOT) shots[e[2]]++;
     return { frame: f, events, cues: drainCues(this.match), shots, xg:matchXg(events,ENGINE_VERSION), finished,
-      input: structuredClone(this.input), engine: ENGINE_VERSION, computeMs: this.computeMs,
+      input: structuredClone(this.input), lineupQueue: structuredClone(this.lineupQueue),
+      engine: ENGINE_VERSION, computeMs: this.computeMs,
       players: participants(this.input, events), ...(finished ? {
         stats: this.finalStats(), extreme: structuredClone(this.match.xt.events),
       } : {}) };
@@ -121,16 +125,28 @@ export class MatchSession {
   // trail>0: 途中のコマ（最大 trail 枚。軽い版）も返す。3D表示が早送りでもなめらかに動くため。エンジンの状態は変わらない
   advance(until, stops = {}, trail = 0) {
     const before = performance.now(), frames = [], n = until - this.match.t;
+    const errors = [];
     const advanceTo = target => {
       // 退場時だけ必ず止める。警告は通常の停止指定がなければ続ける。
       const stopAt = { ...stops, ...(stops.ownRed?{[EVENT.CARD]:true}:{}), ...(stops.ownInjury?{[EVENT.INJURY]:true}:{}) };
       for (;;) {
-        const before=this.match.log.length, event=run(this.match,target,stopAt);
+        const queued = this.lineupQueue.tactics || this.lineupQueue.zones;
+        const before = this.match.log.length;
+        const event = run(this.match, target, queued ? { ...stopAt, ...STOP_AT_BREAK, [EV.PK]: true } : stopAt);
+        const fresh = this.match.log.slice(before);
+        if (queued) {
+          if (fresh.some(e => e[1] === EV.PK || e[1] === EV.FULL)) this.lineupQueue = {};
+          else if (fresh.some(e => BREAK_EVENTS.includes(e[1]))) {
+            const error = this.applyLineupQueue(fresh);
+            if (error) errors.push(error);
+          }
+        }
         if (!event) return null;
         if (!Array.isArray(event)) return event; // B29: 決定的場面で止まった（場面の情報。engine の choiceHold）
-        const urgent=this.match.log.slice(before).find(e=>e[2]===0&&(stops.ownRed&&e[1]===EVENT.CARD&&(e[4]===2||e[4]===3)||stops.ownInjury&&e[1]===EVENT.INJURY&&e[5]>0));
+        const urgent=fresh.find(e=>e[2]===0&&(stops.ownRed&&e[1]===EVENT.CARD&&(e[4]===2||e[4]===3)||stops.ownInjury&&e[1]===EVENT.INJURY&&e[5]>0));
         if (urgent) return urgent;
-        if (event[1]!==EVENT.CARD&&event[1]!==EVENT.INJURY || stops[event[1]]) return event;
+        const requested = fresh.find(e => stops[e[1]]);
+        if (requested) return requested;
       }
     };
     let stop = null;
@@ -141,7 +157,8 @@ export class MatchSession {
     if (!stop) stop = advanceTo(until);
     this.computeMs += performance.now() - before;
     const choice = stop && !Array.isArray(stop) ? stop : null;
-    return { ...this.view(), stopped: choice ? null : stop?.[1] || null, ...(choice ? { choice } : {}), ...(trail > 0 ? { trail: frames } : {}) };
+    return { ...this.view(), stopped: choice ? null : stop?.[1] || null, ...(choice ? { choice } : {}),
+      ...(errors.length ? { interventionError: errors.join('／') } : {}), ...(trail > 0 ? { trail: frames } : {}) };
   }
   // 公開スナップショットを使う先読み。表示中の試合には未来のイベントを混ぜない。
   watch(speed, chanceSpeed, target = Infinity, stops = {}, trail = 0) {
@@ -206,6 +223,52 @@ export class MatchSession {
     this.input.changes.push({ t, k: 0, type: 'tac', tactics: normalized });
     return this.view();
   }
+  lineup(action, data) {
+    const f = frame(this.match);
+    if (f.half === 5 || this.match.log.at(-1)?.[1] === EV.FULL) throw new Error('現在は変更できません');
+    if (action === 'sub') return this.substitute(data.slot, data.bench);
+    if (action === 'swap') return this.swap(data.a, data.b);
+    if (action === 'cancel') return this.cancel(data.ref);
+    if (action === 'tactics') this.lineupQueue.tactics = normTactics(data.tactics);
+    else if (action === 'zones') {
+      this.checkLineupZones(data, f.t);
+      this.lineupQueue.zones = structuredClone(data);
+    } else if (action === 'cancelTactics') {
+      if (data.kind !== 'tactics' && data.kind !== 'zones') throw new Error('不明な戦術の予約です');
+      delete this.lineupQueue[data.kind];
+    } else throw new Error('不明な試合操作です');
+    return this.view();
+  }
+  checkLineupZones({ zones, gone, roles }, tick) {
+    const reds = sentOffSlots(this.match.log, tick);
+    if (gone !== 0 && !(reds.length === 1 && reds[0] === gone && gone > 0) || gone === 0 && reds.length) {
+      throw new Error('退場で人数が変わりました。配置を選び直してください');
+    }
+    if (!zones || !validZones(zones)) throw new Error('配置が不正です');
+    if (roles) {
+      const { formation, shape } = this.input.teams[0];
+      if (shape !== undefined) resolveShapeRoles(shape, roles); else resolveRoles(formation, roles);
+    }
+  }
+  applyLineupQueue(events) {
+    const { tactics, zones } = this.lineupQueue, f = frame(this.match);
+    this.lineupQueue = {};
+    const next = structuredClone(this.input);
+    // 通常の中断では中断直後の tick。ハーフタイムの交代と同時刻になる場合は、
+    // 選手・能力を復元するときも交代後の配置になるよう、次の tick として記録する。
+    const t = f.t + Number(events.some(e => e[0] === f.t && (e[1] === EV.SUB || e[1] === EV.SWAP)));
+    if (tactics) next.changes.push({ t: f.t, k: 0, type: 'tac', tactics });
+    let error;
+    if (zones) {
+      try {
+        this.checkLineupZones(zones, f.t);
+        next.changes.push(this.zoneChange(zones.zones, zones.gone, zones.roles, f, t));
+      } catch (e) { error = e.message; }
+    }
+    // 同じ入力での通し再生と同様、engine の stepMatch 内で変更を効かせる。
+    if (next.changes.length > this.input.changes.length) this.rebuild(next);
+    return error;
+  }
   instr(slot, instr) { // 自校の選手の個人指示を、いまから替える（instr は players[s].instr と同じ形。null = 指示なし）
     const t = frame(this.match).t;
     setInstr(this.match, 0, slot, instr); // 不正な値は例外（入力は変わらない）。エンジンの入力へ記録する
@@ -219,20 +282,23 @@ export class MatchSession {
     if (v.finished || v.frame.half === 5) throw new Error('現在は配置を変更できません');
     if (dismissed.length !== 1 || dismissed[0] !== gone || gone < 1 || gone > 10) throw new Error('外野手が1人退場したときに変更できます');
     if (!zones || !validZones(zones)) throw new Error('配置が不正です');
-    const opt = {}, change = { t: v.frame.t, k: 0, type: 'zones', zones: structuredClone(zones), gone };
-    if (roles) {
-      const f = this.input.teams[0].formation, sh = this.input.teams[0].shape, now = currentRoles(this.input, 0, v.frame.t), cur = substitutionReadout(this.input, v.frame, v.events).current;
-      if (sh !== undefined) resolveShapeRoles(sh, roles); else resolveRoles(f, roles); // 不正は例外（入力は変わらない）。自由な配置は番号が配置の順番（B2′）
-      const full = { ...now, ...roles }, abs = {};
-      for (let s = 1; s <= 10; s++) if (s !== gone && full[s] !== now[s]) abs[s] = abilityAtRole(cur[s].player, f, s, full[s], sh);
-      const changed = Object.keys(abs).length > 0;
-      if (changed) { opt.roles = full; opt.abs = abs; change.roles = structuredClone(full); change.abs = structuredClone(abs); }
-    }
-    setZones(this.match, 0, zones, gone, opt.roles ? opt : null);
-    // setZonesはエンジンの入力へ記録する。画面・保存用の入力も同じ記録を持つ。
+    const change = this.zoneChange(zones, gone, roles, v.frame);
+    setZones(this.match, 0, zones, gone, change.roles ? change : null);
     this.input.changes.push(change);
     this.preview = null; this.chance = null;this.hs=null;this.hl=null;
     return this.view();
+  }
+  zoneChange(zones, gone, roles, f, t = f.t) {
+    const change = { t, k: 0, type: 'zones', zones: structuredClone(zones), gone };
+    if (roles) {
+      const { formation, shape } = this.input.teams[0], now = currentRoles(this.input, 0, f.t, this.match.log);
+      const cur = substitutionReadout(this.input, f, this.match.log).current;
+      if (shape !== undefined) resolveShapeRoles(shape, roles); else resolveRoles(formation, roles);
+      const full = { ...now, ...roles }, abs = {};
+      for (let s = 1; s <= 10; s++) if (s !== gone && full[s] !== now[s]) abs[s] = abilityAtRole(cur[s].player, formation, s, full[s], shape);
+      if (Object.keys(abs).length) { change.roles = full; change.abs = abs; }
+    }
+    return change;
   }
   injuryOptions(slot) {
     return this.input.teams[0].bench.map((p,bench)=>({bench,reason:injurySubCheck(this.match,0,slot,bench)}));
@@ -255,14 +321,14 @@ export class MatchSession {
     if(readout.current[slot].pending) throw new Error('この位置は交代予約中です');
     if(readout.current[slot].swapPending) throw new Error('この位置は入れ替え予約中です（取り消してから交代してください）');
     const next = structuredClone(this.input), p = next.teams[0].bench[bench];
-    if (p.bySlot) p.ab = p.bySlot[slot].slice();
+    if (p.bySlot) {
+      const { formation, shape } = next.teams[0], role = currentRoles(next, 0, s.t, s.log)[slot];
+      p.ab = abilityAtRole(p, formation, slot, role, shape);
+    }
     // HT終了のtickと同じ時刻に予約すると、通し再生では過去のHTに遡って実行される。
     // 必ず次tick以降の中断を対象にして、観戦中と最初からの再生を揃える。
     next.changes.push({ t: s.t + 1, k: 0, type: 'sub', slot, bench });
-    const stats = snapshotStats(this.match), extreme = snapshotExtreme(this.match);
-    this.match = createSessionMatch(next, this.unlockT); restore(this.match, s);
-    restoreStats(this.match, stats); restoreExtreme(this.match, extreme); this.input = next;
-    this.preview=null;this.chance=null;this.hs=null;this.hl=null;
+    this.rebuild(next);
     return this.view();
   }
   // 入れ替え（E2）: 持ち場 a・b に立つ2人を、次の中断で入れ替える。交代の枠は使わない。役割・領域は持ち場のまま。新しい持ち場での能力 ab は入力の bySlot・適性から作る
@@ -276,7 +342,7 @@ export class MatchSession {
       if (r.pending) throw new Error('交代予約中の持ち場は入れ替えできません');
       if (r.swapPending) throw new Error('入れ替え予約中の持ち場です（取り消してからやり直してください）');
     }
-    const form = this.input.teams[0].formation, sh = this.input.teams[0].shape, roles = currentRoles(this.input, 0, f.t);
+    const form = this.input.teams[0].formation, sh = this.input.teams[0].shape, roles = currentRoles(this.input, 0, f.t, v.events);
     const next = structuredClone(this.input);
     next.changes.push({ t: f.t + 1, k: 0, type: 'swap', a, b, ab: [abilityAtRole(B.player, form, a, roles[a], sh), abilityAtRole(A.player, form, b, roles[b], sh)] });
     this.rebuild(next);
@@ -297,8 +363,12 @@ export class MatchSession {
   }
   // 入力を差し替えて試合を作り直し、いまの状態へ戻す（予約は未実行の changes なので、復元しても同じ。substitute と同じ手順）
   rebuild(next) {
-    const s = snapshot(this.match), stats = snapshotStats(this.match), extreme = snapshotExtreme(this.match);
+    const old = this.match, s = snapshot(old), stats = snapshotStats(old), extreme = snapshotExtreme(old);
     this.match = createSessionMatch(next, this.unlockT); restore(this.match, s);
+    this.match.cues = old.cues; this.match.cueG.set(old.cueG); this.match.cueP.set(old.cueP);
+    // 体の向きの cos/sin と PK の順は、次の tick が「前の tick の値」を読む。restore は状態から作り直すので、
+    // 入れ替え直後の tick では通し再生と食い違う。作り直す前の値を引き継いで、記録の再生と同じ展開にする。
+    this.match.fcx.set(old.fcx); this.match.fcy.set(old.fcy); this.match.pkOrder = old.pkOrder;
     restoreStats(this.match, stats); restoreExtreme(this.match, extreme); this.input = next;
     this.preview = null; this.chance = null;this.hs=null;this.hl=null;
   }

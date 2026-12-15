@@ -19,10 +19,11 @@ export function substitutionReadout(input, frame, events = [], team = 0) {
     rows.set(p.id, { id: p.id, team, entered: null, exited: null, goals: 0, assists: 0, shots: 0, saves: 0, card: 0,injury:0,out:false,noSub:false });
   for (const t of input.teams) for (const p of t.players) rows.get(p.id).entered = 0;
   const at = (team, index) => rows.get(lineups[team]?.[index - team * 11]?.id);
-  const now = frame?.t ?? 0;
+  const now = frame?.t ?? 0, outgoingBy = new Map(); // 交代で下がった選手（予約・履歴の表示用。キーは 持ち場:控え）
   for (const e of events) {
     if (e[0] > now) continue;
     if (e[1] === EV.SUB && e[5] === 1) {
+      if (e[2] === team) outgoingBy.set(`${e[3]}:${e[4]}`, lineups[team][e[3]]);
       const outgoing = rows.get(lineups[e[2]][e[3]].id), incoming = input.teams[e[2]].bench[e[4]];
       outgoing.exited ??= e[0]; rows.get(incoming.id).entered = e[0]; lineups[e[2]][e[3]] = incoming;
     } else if (e[1] === EV.SWAP && e[5] === 1) {
@@ -41,7 +42,7 @@ export function substitutionReadout(input, frame, events = [], team = 0) {
   }
   const changes = input.changes.filter(c => c.type === 'sub' && c.k === team).map(c => {
     const result = events.find(e => e[0] >= c.t && e[0] <= now && e[1] === EV.SUB && e[2] === team && e[3] === c.slot && e[4] === c.bench);
-    return { ...c, status: !result ? 'pending' : result[5] === 1 ? 'done' : 'failed' };
+    return { ...c, status: !result ? 'pending' : result[5] === 1 ? 'done' : 'failed', outgoing: result?.[5] === 1 ? outgoingBy.get(`${c.slot}:${c.bench}`) : undefined };
   });
   const swaps = input.changes.filter(c => c.type === 'swap' && c.k === team).map(c => {
     const result = events.find(e => e[0] >= c.t && e[0] <= now && e[1] === EV.SWAP && e[2] === team && e[3] === c.a && e[4] === c.b);

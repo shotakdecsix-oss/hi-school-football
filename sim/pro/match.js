@@ -69,11 +69,7 @@ export function createRunner(prepared) {
       input.teams[k].bench[s.bench].ab = k === 0 ? ownAb(s.player, s.pos) : matchAbilities(s.player, s.pos);
       input.changes.push({ t: saved.t + 1, k, type: 'sub', slot: s.slot, bench: s.bench });
     }
-    const stats = snapshotStats(old), extreme = snapshotExtreme(old);
-    session = new MatchSession(input, { day: prepared.day });
-    restore(session.match, saved);
-    restoreStats(session.match, stats); restoreExtreme(session.match, extreme);
-    session.match.cueG.set(old.cueG); session.match.cueP.set(old.cueP);
+    session.rebuild(input);
   }
   function advance(until = Infinity, trail = 0) {
     const frames = [], fresh = cues.length;
@@ -109,8 +105,15 @@ export function createRunner(prepared) {
     cues.push(...view.cues);
     return { ...view, trail: [] };
   }
+  function lineup(action, data) {
+    if (action === 'sub' || action === 'swap' || action === 'zones') ensureBySlot();
+    const view = session.lineup(action, data);
+    if (action === 'sub') manual = true;
+    cues.push(...view.cues);
+    return { ...view, trail: [] };
+  }
   const result = () => summarize(prepared, session.view());
-  return { advance, result, intervene, get session() { return session; } };
+  return { advance, result, intervene, lineup, get session() { return session; } };
 }
 // 記録: スコア・得点者・出場と得点とアシスト（自クラブ）
 export function summarize(prepared, view) {

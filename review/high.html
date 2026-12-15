@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>UIレビュー（高校モード）</title>
+<style>
+:root{--bg:#0d1714;--card:#17251f;--line:#2c4238;--fg:#e8f1ec;--mute:#8fa89b;--acc:#ffd23f;--ok:#4cc38a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#0b1411;border-bottom:1px solid var(--line);padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header h1{font-size:15px;margin:0;flex:1 1 auto}header small{color:var(--mute)}
+button{font:inherit;color:var(--fg);background:#22362d;border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+button.pri{background:var(--acc);color:#222;border-color:var(--acc);font-weight:700}
+nav#toc{padding:8px 12px;border-bottom:1px solid var(--line)}nav details{margin:2px 0}nav summary{cursor:pointer;color:var(--mute)}
+nav a{display:inline-block;margin:2px 4px 2px 0;padding:3px 8px;border:1px solid var(--line);border-radius:12px;color:var(--fg);text-decoration:none;font-size:13px}
+nav a.done{border-color:var(--ok);color:var(--ok)}nav a.done::before{content:"✓ "}
+main{max-width:980px;margin:0 auto;padding:8px 12px 80px}
+.grp{margin:22px 0 6px;color:var(--acc);font-weight:700}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:10px;scroll-margin-top:60px}
+section.done{border-color:var(--ok)}
+h2{margin:0 0 6px;font-size:16px;display:flex;gap:8px;align-items:center}h2 .st{font-size:12px;color:var(--mute);font-weight:400}section.done h2 .st{color:var(--ok)}
+.shot{width:100%;background:#000;border-radius:8px;display:block;aspect-ratio:844/390;object-fit:contain}
+.miss{display:flex;align-items:center;justify-content:center;aspect-ratio:844/390;border:1px dashed var(--line);border-radius:8px;color:var(--mute);font-size:13px}
+label{display:block;margin:8px 0 2px;color:var(--mute);font-size:13px}
+textarea{width:100%;min-height:52px;background:#0e1a15;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px;font:inherit}
+.pr button{margin-right:6px}.pr button.on{background:var(--acc);color:#222;border-color:var(--acc);font-weight:700}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:8px;display:none;z-index:9}
+@media(min-width:700px){.cols{display:grid;grid-template-columns:3fr 2fr;gap:12px}}
+</style></head><body>
+<header><h1 id="ttl"></h1><small id="cnt"></small><button class="pri" id="copy">まとめてコピー</button></header>
+<nav id="toc"></nav><main id="main"></main><div id="toast"></div>
+<script type="module">
+// 他モード: このファイルを review/<モード>.html にコピーし、下の import 先を ./modes/<モード>.js に変える
+import data from './modes/high.js';
+const KEY = `hsf-review-${data.mode}-v1`, F = [['role', 'この画面の役目'], ['confusing', '分かりにくい所'], ['fix', '直したい所'], ['keep', '良い所（残す）']], PRI = ['高', '中', '低'];
+let store = {}; try { store = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
+const $ = (s, r = document) => r.querySelector(s), el = (t, a = {}, ...k) => { const e = document.createElement(t); for (const [x, v] of Object.entries(a)) x in e ? e[x] = v : e.setAttribute(x, v); e.append(...k); return e; };
+const filled = (id) => { const r = store[id]; return !!r && (F.some(([k]) => (r[k] || '').trim()) || r.pri); };
+let screens = [...data.screens];
+try { const j = await (await fetch(data.shotDir + '_撮影結果.json', { cache: 'no-store' })).json(); const known = new Set(screens.map((s) => s.id)); for (const id of j['撮れた画面'] || []) if (!known.has(id)) screens.push({ id, group: 'ポップアップ・その他' }); } catch {}
+$('#ttl').textContent = `UIレビュー（${data.title}）`;
+const main = $('#main'), toc = $('#toc'), links = {}, secs = {};
+function refresh() {
+  const n = screens.filter((s) => filled(s.id)).length; $('#cnt').textContent = `記入済み ${n} / ${screens.length}`;
+  for (const s of screens) { const d = filled(s.id); links[s.id].classList.toggle('done', d); secs[s.id].classList.toggle('done', d); $('.st', secs[s.id]).textContent = d ? '記入済み' : '未記入'; }
+}
+let lastGroup = '', det = null;
+for (const s of screens) {
+  if (s.group !== lastGroup) { lastGroup = s.group; main.append(el('div', { className: 'grp' }, s.group)); det = el('details', { open: true }, el('summary', {}, s.group)); toc.append(det); }
+  const a = el('a', { href: '#s-' + s.id }, s.id); links[s.id] = a; det.append(a);
+  const sec = el('section', { id: 's-' + s.id }); secs[s.id] = sec;
+  const img = el('img', { className: 'shot', loading: 'lazy', alt: s.id, src: `${data.shotDir}${data.shotPrefix}${s.id}.png` });
+  const holder = el('div', {}, img); img.onerror = () => holder.replaceChildren(el('div', { className: 'miss' }, '（スクショ未撮影）'));
+  const form = el('div', {}); const r = store[s.id] || {};
+  for (const [k, label] of F) {
+    const ta = el('textarea', { value: r[k] || '' }); ta.oninput = () => { (store[s.id] ||= {})[k] = ta.value; save(); refresh(); };
+    form.append(el('label', {}, label), ta);
+  }
+  const pr = el('div', { className: 'pr' }); form.append(el('label', {}, '優先度'), pr);
+  for (const v of PRI) { const b = el('button', { type: 'button' }, v); b.classList.toggle('on', r.pri === v); b.onclick = () => { const o = (store[s.id] ||= {}); o.pri = o.pri === v ? '' : v; [...pr.children].forEach((c) => c.classList.toggle('on', c.textContent === o.pri)); save(); refresh(); }; pr.append(b); }
+  sec.append(el('h2', {}, s.id, el('span', { className: 'st' })), el('div', { className: 'cols' }, holder, form)); main.append(sec);
+}
+refresh();
+const toast = (m) => { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; setTimeout(() => (t.style.display = 'none'), 2200); };
+$('#copy').onclick = async () => {
+  const txt = screens.filter((s) => filled(s.id)).map((s) => { const r = store[s.id]; return [`■ ${s.id}`, ...F.map(([k, l]) => `${l}: ${(r[k] || '').trim() || '—'}`), `優先度: ${r.pri || '—'}`].join('\n'); }).join('\n\n');
+  if (!txt) return toast('記入済みの画面がありません');
+  try { await navigator.clipboard.writeText(txt); } catch { const t = el('textarea', { value: txt }); document.body.append(t); t.select(); try { document.execCommand('copy'); } catch {} t.remove(); }
+  toast(`${screens.filter((s) => filled(s.id)).length} 画面分をコピーしました`);
+};
+</script></body></html>

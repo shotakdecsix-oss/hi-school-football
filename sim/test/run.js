@@ -271,6 +271,7 @@ await import('./japanWcCards.js');
 await import('./nationalMode.js');
 await import('./nationalCycle.js');
 await import('./hall.js');
+await import('./hallLink.js');
 await import('./tacticsLibrary.js');
 await import('./depth.js');
 await import('./shirtNumbers.js');

@@ -27,6 +27,15 @@ export function samePerson(players, player) {
   return card ? players.filter((p) => cardById(p.id) && personKey(cardById(p.id)) === personKey(card)).sort(byYear) : [player];
 }
 
+// 出どころ: 歴代カードは大会の年、殿堂の写しは 高（高校）／サ（サクセス）。詳細には学校・卒業年度・能力の時点の年齢
+export const originMark = (p) => { const card = cardById(p.id); return card ? card.wc : p.record?.from === 'hs' ? '高' : p.record?.from === 'sx' ? 'サ' : '★'; };
+export function originName(p) {
+  const card = cardById(p.id), r = p.record;
+  if (card) return `${card.wc}年W杯`;
+  if (!r?.from) return '殿堂';
+  const age = Number.isInteger(r.age) ? `${r.age}歳${r.at === 'current' ? '（現在の能力）' : '（最高時）'}` : '';
+  return `${r.from === 'hs' ? '高校' : 'サクセス'}${r.school ? ` ${r.school}` : ''}${Number.isInteger(r.year) ? ` ${r.year}年度卒` : ''} ${age}`.trim();
+}
 export function PlayerDetail({ players, player, no, onPick, actions = null }) {
   const [tab, setTab] = useState('能力'), [group, setGroup] = useState(0), [other, setOther] = useState(null);
   const cards = samePerson(players, player), card = cardById(player.id);
@@ -35,7 +44,7 @@ export function PlayerDetail({ players, player, no, onPick, actions = null }) {
   const year = (p) => cardById(p.id)?.wc ?? '★';
   return html`<div class="nat-detail">
     <header><${Portrait} player=${player} size=${56}/><div><strong>${no ?? player.play.no} ${fullName(player)}</strong>
-      <small>${player.play.mainPosition} ・ ${card ? `${card.wc}年W杯` : 'サクセス'} ・ ${player.play.body.h}cm</small>
+      <small>${player.play.mainPosition} ・ ${originName(player)} ・ ${player.play.body.h}cm</small>
       <span class="nat-marks">${traitIcons(player).map((t) => html`<span key=${t.id} title=${`${t.name}：${t.desc}`} aria-label=${t.name}>${t.icon}</span>`)}</span></div>
       <${Gauge} ovr=${overall(player)}/></header>
     ${cards.length > 1 ? html`<div class="nat-years"><small>大会</small>${cards.map((p) => html`<button key=${p.id} aria-pressed=${p.id === player.id} onClick=${() => { setOther(null); onPick(p.id); }}>${year(p)}</button>`)}

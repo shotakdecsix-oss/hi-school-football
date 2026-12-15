@@ -17,13 +17,19 @@ const infoOf = (pool) => { // プールの選手の ID → 選手（プールご
   if (!cache.has(pool)) cache.set(pool, new Map(poolPlayers(pool).map((p) => [p.id, p])));
   return cache.get(pool);
 };
-const keyOf = (id) => { const card = cardById(id); return card ? personKey(card) : null; };
+// 同じ人の鍵。歴代カードは名前。殿堂の写しは名前＋出身校＋卒業年度（高校の卒業生をサクセスで育てた2枚が同じ人になる）。学校か年度が無ければ鍵なし。
+const keyOf = (pool, id) => {
+  const card = cardById(id);
+  if (card) return personKey(card);
+  const p = infoOf(pool).get(id), r = p?.record;
+  return r && typeof r.school === 'string' && r.school && Number.isInteger(r.year) ? `殿堂:${p.name.join('').replace(/\s+/g, '')}:${r.school}:${r.year}` : null;
+};
 const isGK = (p) => p.play.mainPosition === 'GK';
 
 // 窓・大会の種類ごとの条件（プールに合わせて上限を下げたもの）
 export function ruleOf(pool, kind = 'friendly') {
   const base = CALL_RULES[kind] ?? CALL_RULES.friendly, info = infoOf(pool);
-  const keys = new Set([...info.keys()].map((id) => keyOf(id) ?? id)); // 同じ人は1枚なので、人数の上限は「人」の数
+  const keys = new Set([...info.keys()].map((id) => keyOf(pool, id) ?? id)); // 同じ人は1枚なので、人数の上限は「人」の数
   const gk = Math.min(base.gk, [...info.values()].filter(isGK).length), min = Math.min(base.min, keys.size);
   return { min, max: Math.max(min, base.max), gk };
 }
@@ -34,7 +40,7 @@ export function squadProblem(pool, ids, kind = 'friendly') {
   if (new Set(ids).size !== ids.length) return '同じ選手が重複しています';
   const info = infoOf(pool), rule = ruleOf(pool, kind);
   if (ids.some((id) => !info.has(id))) return 'プールにいない選手がいます';
-  const keys = ids.map(keyOf).filter(Boolean);
+  const keys = ids.map((id) => keyOf(pool, id)).filter(Boolean);
   if (new Set(keys).size !== keys.length) return '同じ人を2枚招集できません';
   if (ids.length < rule.min) return `あと${rule.min - ids.length}人（${rule.min}人${rule.min === rule.max ? '' : '以上'}）`;
   if (ids.length > rule.max) return `${rule.max}人までです`;
@@ -46,8 +52,8 @@ export function pickBlock(pool, ids, id, kind = 'friendly') {
   if (ids.includes(id)) return null;
   const rule = ruleOf(pool, kind);
   if (ids.length >= rule.max) return `${rule.max}人まで`;
-  const key = keyOf(id);
-  if (key && ids.some((other) => keyOf(other) === key)) return '同じ人を選択済み';
+  const key = keyOf(pool, id);
+  if (key && ids.some((other) => keyOf(pool, other) === key)) return '同じ人を選択済み';
   return null;
 }
 
@@ -128,7 +134,7 @@ function randomPool(pool) {
   if (drawCache.has(pool)) return drawCache.get(pool);
   const info = infoOf(pool), byPerson = new Map();
   for (const id of [...info.keys()].sort()) {
-    const person = keyOf(id) ?? id;
+    const person = keyOf(pool, id) ?? id;
     const group = GROUPS.indexOf(GROUP[info.get(id).play.mainPosition]);
     if (!byPerson.has(person)) byPerson.set(person, GROUPS.map(() => []));
     byPerson.get(person)[group].push(id);

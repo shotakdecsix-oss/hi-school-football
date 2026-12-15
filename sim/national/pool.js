@@ -5,7 +5,7 @@ import { POSITIONS } from '../players.js';
 import { allCardIds, resolveCards } from './cards.js';
 
 export const POOL_MODES = ['success', 'history', 'both'];
-export const POOL_LABEL = { success: 'サクセスの選手だけ', history: '歴代の選手だけ', both: '両方' };
+export const POOL_LABEL = { success: '殿堂の選手だけ', history: '歴代の選手だけ', both: '両方' };
 export const SUCCESS_PREFIX = 'sx:'; // 写した選手のID（歴代カードのID wcNNNN-NN と重ならない）
 export const MIN_SUCCESS = 23;        // 「サクセスだけ」で始めるのに要る人数（SHO 2026-12-12）。GK を1人以上含む
 const BODY = ['h', 'w', 'foot', 'weak'];

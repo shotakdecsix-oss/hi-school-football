@@ -13,6 +13,7 @@ import { createNationalStore, NATIONAL_SLOTS } from '../sim/national/store.js';
 import { StartScreen, CallScreen } from './nationalScreens.js';
 import { PlayersView } from './nationalPlayers.js';
 import { HallScreen } from './nationalHall.js';
+import { createHallStore } from '../sim/hall/store.js';
 import { DiagInfo } from './diag.js';
 import { LineIcon } from './lineIcon.js';
 import { TOP_URL, entryOf, dropEntry, autoSave, ConfirmReplace, askNew, askLoad } from './topEntry.js';
@@ -20,10 +21,9 @@ import { TOP_URL, entryOf, dropEntry, autoSave, ConfirmReplace, askNew, askLoad 
 const store = createNationalStore();
 const GO = entryOf(globalThis.location?.search ?? '');
 const SLOT_NAMES = { auto0: '自動A', auto1: '自動B', manual1: '手動1', manual2: '手動2', manual3: '手動3' };
-// サクセスの選手（殿堂。D-6 で渡す）。それまでは空
-const successPlayers = () => [];
+const hallStore = createHallStore(); // 殿堂（H-4）。プールには始める時点の中身を写す
 const seedOf = () => globalThis.crypto.getRandomValues(new Uint32Array(1))[0];
-const label = (s) => `${s.manager.name} ・ ${s.pool.mode === 'success' ? 'サクセス' : s.pool.mode === 'history' ? '歴代' : '両方'}`;
+const label = (s) => `${s.manager.name} ・ ${s.pool.mode === 'success' ? '殿堂' : s.pool.mode === 'history' ? '歴代' : '両方'}`;
 const recentGame = (before, game, method) => {
   const fixture = nextGame(before);
   return { ...game, opponent: fixture.name, competition: stepName(currentStep(before)), method };
@@ -50,7 +50,8 @@ function Saves({ state, onLoad, onClose }) {
 function App() {
   const [screen, setScreen] = useState(GO === 'new' ? 'start' : 'boot'), [state, setState] = useState(null);
   const [saves, setSaves] = useState(false), [notice, setNotice] = useState(''), [error, setError] = useState(''), [asking, setAsking] = useState(null), [hasAuto, setHasAuto] = useState(false);
-  const [recent, setRecent] = useState(null), [playOrigin, setPlayOrigin] = useState('cycle');
+  const [recent, setRecent] = useState(null), [playOrigin, setPlayOrigin] = useState('cycle'), [hall, setHall] = useState([]);
+  useEffect(() => { if (screen === 'start') hallStore.list().then(setHall).catch(() => setHall([])); }, [screen]);
   const pendingResult = useRef(null), writingResult = useRef(false), savingCall = useRef(false);
   const saving = useRef(Promise.resolve());
   useEffect(() => {
@@ -72,10 +73,13 @@ function App() {
     catch (e) { setNotice(''); setError(`自動保存できませんでした：${e.message}`); throw e; }
   }
   const guard = (fn) => (...args) => { try { setError(''); return fn(...args); } catch (e) { setError(e.message); } };
-  const start = guard(({ mode, managerName }) => {
-    const s = newNational(seedOf(), { mode, successPlayers: successPlayers(), managerName }), go = () => { resume(s); commit(s).catch(() => {}); };
-    autoSave(store).then((has) => { if (has) setAsking(askNew(go)); else go(); });
-  });
+  const start = async ({ mode, managerName }) => {
+    try {
+      setError('');
+      const s = newNational(seedOf(), { mode, successPlayers: await hallStore.list(), managerName }), go = () => { resume(s); commit(s).catch(() => {}); };
+      autoSave(store).then((has) => { if (has) setAsking(askNew(go)); else go(); });
+    } catch (e) { setError(e.message); }
+  };
   const load = async (s) => {
     const go = async () => { setSaves(false); resume(s); await commit(s).catch(() => {}); }, now = await autoSave(store);
     if (now) setAsking(askLoad(now.unknown ? '確認できません' : now.name, label(s), go)); else await go();
@@ -151,7 +155,7 @@ function App() {
       <button aria-label="セーブ" title="セーブ" onClick=${() => setSaves(true)}><${LineIcon} name="save"/> セーブ</button><button aria-label="タイトル" title="タイトル" onClick=${title}><${LineIcon} name="flag"/> タイトル</button></header>` : null}
     ${error && screen !== 'result-save' ? html`<p class="sx-error" role="alert">${error} <button onClick=${() => setError('')}>閉じる</button></p>` : null}
     ${screen === 'boot' ? html`<div class="sx-body">${error ? html`<button onClick=${title}>タイトル</button>` : html`<p class="loading">読み込み中…</p>`}</div>` :
-      screen === 'start' ? html`<${StartScreen} successPlayers=${successPlayers()} canContinue=${hasAuto} onStart=${start} onBack=${title}
+      screen === 'start' ? html`<${StartScreen} successPlayers=${hall} canContinue=${hasAuto} onStart=${start} onBack=${title}
         onContinue=${() => store.latest().then(({ state: s }) => resume(s)).catch((e) => setError(e.message))} onLoad=${() => setSaves(true)} onHall=${() => setScreen('hall')}/>` :
       screen === 'hall' ? html`<${HallScreen} onBack=${() => setScreen('start')}/>` :
       screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName="日本" mode="watch" intervene onFinish=${finishMatch} onBack=${() => { setPrepared(null); setScreen('prep'); }}/>` :

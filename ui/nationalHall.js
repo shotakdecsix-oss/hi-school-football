@@ -45,7 +45,7 @@ export function HallScreen({ onBack }) {
   }
   return html`<div class="sx-body nat-hall"><section class="card hall-main">
     <header><h2><${LineIcon} name="crown"/> 殿堂 ${players ? players.length : ''}</h2>
-      <${Help}>高校の代表経験者と、引退したサクセスの選手を登録します。元のセーブは読むだけです。代表の選手には、まだ使えません（準備中）。「現在」は代表時の最高の記録が無く、いまの能力です。<//>
+      <${Help}>高校の代表経験者と、引退したサクセスの選手を登録します。元のセーブは読むだけです。日本代表モードの「殿堂」プールで使えます（新しく始めるときの分から）。「現在」は代表時の最高の記録が無く、いまの能力です。<//>
       <span class="hall-tools"><button onClick=${() => openPick('hs')}><${LineIcon} name="plus"/>高校</button>
         <button onClick=${() => openPick('sx')}><${LineIcon} name="plus"/>サクセス</button>
         <button aria-label="ファイルへ書き出す" title="ファイルへ書き出す" disabled=${!players?.length} onClick=${exportFile}><${LineIcon} name="save"/></button>

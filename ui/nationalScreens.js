@@ -9,10 +9,10 @@ import { shirtNumbers } from '../sim/national/shirt.js';
 import { cardById } from '../sim/national/cards.js';
 import { Portrait } from './portrait.js';
 import { Help } from './proParts.js';
-import { PlayerOverlay, POS_TABS } from './nationalPlayers.js';
+import { PlayerOverlay, POS_TABS, originMark, originName } from './nationalPlayers.js';
 
-// 各プールの絵・短い名前。サクセスの選手は D-6（殿堂）で渡される。
-const POOLS = [['success', 'player', 'サクセス'], ['history', 'cups', '歴代'], ['both', 'team', '両方']];
+// 各プールの絵・短い名前。success は殿堂の選手（H-4）。
+const POOLS = [['success', 'crown', '殿堂'], ['history', 'cups', '歴代'], ['both', 'team', '両方']];
 // 選べない理由（開始できないプール）。null なら選べる。
 export const poolWhy = (mode, successPlayers) => {
   try { buildPool(mode, successPlayers); return null; } catch (e) { return e.message; }
@@ -22,7 +22,7 @@ export function StartScreen({ successPlayers, canContinue, onStart, onContinue, 
   const [mode, setMode] = useState('history'), [name, setName] = useState('監督'), [tried, setTried] = useState('');
   const why = poolWhy(mode, successPlayers);
   return html`<div class="sx-body nat-start-screen">
-    <${Help}>サクセスの選手は殿堂から来ます（準備中）。始めたあとはプールの種類を変えられません。<//>
+    <${Help}>殿堂に登録した選手だけで始められます。始めたあとはプールも、殿堂に足した選手も変わりません（次の新規開始から）。<//>
     <div class="nat-pools" role="group" aria-label="選手プール">${POOLS.map(([id, icon, label]) => {
       const reason = poolWhy(id, successPlayers);
       return html`<button key=${id} class="nat-pool" aria-pressed=${mode === id} aria-disabled=${reason ? 'true' : 'false'} title=${POOL_LABEL[id]}
@@ -68,7 +68,7 @@ export function CallScreen({ state, players, kind = 'friendly', lotKey, initial,
       const on = picked.includes(p.id), block = on ? null : pickBlock(state.pool, picked, p.id, kind), card = cardById(p.id);
       return html`<div key=${p.id} class="nat-line-row"><button class="nat-peek-btn" aria-label=${`${p.name.join(' ')}の能力`} onClick=${() => setPeek(p.id)}><${Portrait} player=${p} size=${28}/></button><button class="nat-row" aria-pressed=${on} aria-disabled=${block ? 'true' : 'false'} title=${block ?? ''}
         onClick=${() => { if (!block) toggle(p.id); }}><span>${numbers.get(p.id) ?? p.play.no}</span><span>${p.name.join(' ')}</span><span>${p.play.mainPosition}</span>
-        <small>${card ? card.wc : '★'}</small><${Gauge} ovr=${overall(p)}/><${LineIcon} name=${on ? 'check' : block ? 'lock' : 'plus'}/></button></div>`;
+        <small title=${originName(p)}>${originMark(p)}</small><${Gauge} ovr=${overall(p)}/><${LineIcon} name=${on ? 'check' : block ? 'lock' : 'plus'}/></button></div>`;
     })}</div></div>
     <aside class="nat-side"><div class="nat-call-summary">
       <div class=${`nat-count${problem ? '' : ' ok'}`} role="status" aria-label=${`${picked.length}人。${problem ?? '確定できます'}`}>${picked.length}<small>/${rule.min === rule.max ? rule.min : `${rule.min}-${rule.max}`}</small></div>

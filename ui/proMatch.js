@@ -1,5 +1,5 @@
 // Jリーグモードの観戦（3D/2D・実況・スタッツ）と「結果だけ」。
-import { html, useState, useEffect, useRef } from './vendor/preact-htm.js';
+import { html, useState, useEffect, useMemo, useRef } from './vendor/preact-htm.js';
 import { commentary } from '../sim/matchSession.js';
 import { matchClockLabel, matchClockLong, pkKicks } from '../sim/matchClock.js';
 import { goalNotices } from './goalOverlay.js';
@@ -54,7 +54,8 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
     })();
     return () => { alive.current = false; client.current.close(); };
   }, [attempt]);
-  const persons = Object.fromEntries(prepared.rosters[0].map((p) => [p.id, p]));
+  const roster = prepared.rosters[0];
+  const persons = useMemo(() => Object.fromEntries(roster.map((p) => [p.id, p])), [roster]);
   const inMatch = useInMatch({ view, persons, canIntervene: !!view && !running && !busy && !view.finished && view.frame.half !== 5,
     send: async (type, args) => { setBusy(true); try { const v = await client.current.send(type, args); if (alive.current) setView(v); return v; } finally { if (alive.current) setBusy(false); } },
     onBack: () => { setPanel('実況'); setSide(false); }, onDone: () => { setPanel('実況'); setSide(false); setRunning(true); } });

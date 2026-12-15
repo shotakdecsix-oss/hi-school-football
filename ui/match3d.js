@@ -2,6 +2,7 @@
 import { initialCamera, autoCamera } from './camDefault.js';
 import {html,useState,useEffect,useMemo,useRef} from './vendor/preact-htm.js';
 import { sampleFrames } from '../render/motion.js';
+import { japanWc2026FaceParts } from '../data/japanWc2026Faces.js';
 import { hashStr } from '../engine/core/rng.js';
 import { AB } from '../engine/abil.js';
 import { EVENT } from '../sim/matchSession.js';
@@ -62,7 +63,8 @@ function lineups(input, players, persons, events) {
       const identity = !p.id || (side === 1 && /^op\d+$/.test(p.id)) ? `${side}:${p.id ?? p.no}:${p.name}` : p.id;
       const seed = person?.face?.seed ?? hashStr(identity);
       const abOf = k => typeof p.ab === 'number' ? p.ab : p.ab?.[k]; // 体の当たりの見た目の強弱（STR・BAL。無ければ 3D 側で 10）
-      return { seed, h: person?.play?.body?.h ?? 160 + seed % 27, w: person?.play?.body?.w ?? 0, no: p.no, str: abOf(AB.STR), bal: abOf(AB.BAL) };
+      return { seed, h: person?.play?.body?.h ?? 160 + seed % 27, w: person?.play?.body?.w ?? 0, no: p.no,
+        str: abOf(AB.STR), bal: abOf(AB.BAL), faceParts: japanWc2026FaceParts(person?.id) };
     })),
   });
   const list = [lineup(0)];

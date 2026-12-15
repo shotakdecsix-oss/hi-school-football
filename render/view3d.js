@@ -206,10 +206,12 @@ export function createView3D(canvas, opt = {}) {
     if (!d) return false;
     p.cw = ((Number.isFinite(d.str) ? d.str : 10) + (Number.isFinite(d.bal) ? d.bal : 10)) / 2; // 当たりの強さ（STR・BAL の平均。無ければ 10＝従来の動き）
     const seed = d.seed >>> 0, h = d.h || 175, w = d.w || 0, no = d.no | 0;
-    const old = p.appearance;
-    if (old && old.seed === seed && old.h === h && old.w === w && old.no === no) return false;
-    p.appearance = { seed, h, w, no };
-    dress(p, lookOf(seed, h, w, no));
+    const old = p.appearance, sameBase = old && old.seed === seed && old.h === h && old.w === w && old.no === no;
+    if (sameBase && d.faceParts == null && !old.customFace) return false;
+    const look = lookOf(seed, h, w, no, d.faceParts);
+    p.appearance = { seed, h, w, no, customFace: d.faceParts != null };
+    if (sameBase && Object.keys({ ...p.look.f, ...look.f }).every((key) => p.look.f[key] === look.f[key])) return false;
+    dress(p, look);
     return true;
   }
   function setLooks(list) {
@@ -231,8 +233,9 @@ export function createView3D(canvas, opt = {}) {
   function dress(p, L) {
     for (const m of p.meshes) { m.parent.remove(m); m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); if (m.material !== bodyM) m.material.dispose(); }
     p.meshes.length = 0;
+    p.faceT = null;
     const add = (parent, geo, mat = bodyM) => { const m = new T.Mesh(geo, mat); parent.add(m); p.meshes.push(m); return m; };
-    const kit = p.kit, W = L.W, hairP = hairParts(L.f.hair, L.band, L.hair), bits = headBits(L.skin, L.earBig);
+    const kit = p.kit, W = L.W, hairP = hairParts(L.f.hair, L.band, L.hair, L.skin), bits = headBits(L.skin, L.earBig);
     p.look = L; p.body.scale.set(L.sx, L.sy, L.sx);
     // 脚
     for (const [leg, knee, foot] of [[p.legL, p.kneeL, p.footL], [p.legR, p.kneeR, p.footR]]) {
@@ -245,18 +248,18 @@ export function createView3D(canvas, opt = {}) {
       else add(arm, bake([[armUpGeo(kit, L.skin, W, SEG), null], [armLowGeo(L.skin, W, SEG), null, 0, -DIM.upArm, 0]]));
     }
     add(p.pelvis, pelvisGeo(kit, W, SEG));
-    if (JT >= 1) { // 胴・頭（顔のテクスチャ）・髪・背番号
+    const needsFaceTexture = L.f.beard || L.f.brow >= 4 || L.f.tone >= 10 || L.f.hair === 15;
+    if (JT >= 1 || needsFaceTexture) { // 低画質でもひげ・追加の眉などを見せる
       add(p.chest, torsoGeo(kit, L.skin, W, SEG));
-      if (p.faceT) p.faceT.dispose();
-      p.faceT = faceTex(L.seed, JT >= 2 ? 128 : 96); p.smile = 0;
+      p.faceT = faceTex(L.seed, JT >= 2 ? 128 : 96, 0, L.f); p.smile = 0;
       p.head.scale.setScalar(HEAD_K);
-      add(p.head, headGeo(SEG), new T.MeshLambertMaterial({ map: p.faceT }));
+      add(p.head, headGeo(SEG, needsFaceTexture), new T.MeshLambertMaterial({ map: p.faceT }));
       add(p.head, bake([...hairP, ...bits]));
-      if (p.emblem) { // 左胸の校章（自校だけ）
+      if (JT >= 1 && p.emblem) { // 左胸の校章（自校だけ）
         const m = add(p.chest, new T.PlaneGeometry(0.085, 0.085), new T.MeshBasicMaterial({ map: emblemTex(p.emblem), transparent: true, alphaTest: 0.2 }));
         m.position.set(0.128 * W.t, 0.36, -0.085 * W.t); m.rotation.y = Math.PI / 2 + 0.3;
       }
-      if (L.no) {
+      if (JT >= 1 && L.no) {
         const m = add(p.chest, new T.PlaneGeometry(0.32, 0.32), new T.MeshBasicMaterial({ map: numberTex(L.no, kit.shirt, kit.sub), transparent: true, alphaTest: 0.2 }));
         m.position.set(-0.135 * W.t, 0.31, 0); m.rotation.y = -Math.PI / 2;
       }

@@ -2,13 +2,15 @@
 import { createRunner, runMatch } from '../sim/pro/match.js';
 
 let runner;
-const view = (v) => ({ frame: v.frame, trail: v.trail, events: v.events, cues: v.cues, input: v.input, players: v.players, finished: v.finished, stats: v.stats });
+const view = (v) => ({ frame: v.frame, trail: v.trail, events: v.events, cues: v.cues, input: v.input, players: v.players, finished: v.finished, stats: v.stats,
+  lineupQueue: v.lineupQueue, interventionError: v.interventionError });
 self.onmessage = ({ data }) => {
   try {
     let value;
     if (data.type === 'skip') value = runMatch(data.prepared);
     else if (data.type === 'open') { runner = createRunner(data.prepared); value = view(runner.advance(0)); }
     else if (data.type === 'advance') value = view(runner.advance(data.until, data.trail));
+    else if (data.type === 'lineup') value = view(runner.lineup(data.action, data.args));
     else if (['tactics', 'zones', 'sub', 'swap', 'cancel'].includes(data.type)) value = view(runner.intervene(data.type, data));
     else if (data.type === 'rest') { runner.advance(); value = runner.result(); }
     else if (data.type === 'result') value = runner.result();

@@ -458,3 +458,58 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .auto-sub-help summary::-webkit-details-marker{display:none}
 .auto-sub-help p{font-size:.85em;margin:.3em 0 0;max-width:32em}
 .auto-sub-line{margin:.2em 0 0;font-size:.85em;display:flex;align-items:center;gap:.3em}
+.live-lineup-dialog {
+  box-sizing:border-box; width:min(960px,calc(100vw - 16px)); max-width:none;
+  height:min(740px,calc(100dvh - 16px)); max-height:none; padding:0; overflow:hidden;
+  background:var(--surface-raised,#142820); color:var(--text,#edf5ed);
+}
+.live-lineup-dialog::backdrop { background:#091710b8; }
+.live-lineup-shell { height:100%; display:grid; grid-template-rows:auto auto minmax(0,1fr) auto auto; }
+.live-lineup-head,.live-lineup-foot {display:flex; align-items:center; gap:8px; padding:5px 10px;}
+.live-lineup-head h2 {font-size:var(--font-medium,16px); margin:0 auto 0 0;}
+.live-lineup-head span {white-space:nowrap; font-variant-numeric:tabular-nums;}
+.live-lineup-foot {grid-row:-2; justify-content:space-between; border-top:1px solid var(--border);}
+.live-lineup-foot small {display:block; color:var(--text-muted);}
+.live-lineup-dialog button {min-height:40px;}
+.live-lineup-dialog .match-tabs {overflow-x:auto;}
+.live-lineup-body {min-height:0; overflow:auto; overscroll-behavior:contain; padding:8px 10px;}
+.live-lineup-players {height:100%; min-height:205px; display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:10px;}
+.live-lineup-players .lineup-pitch-scroll {height:100%; min-width:0; overflow:visible;}
+.live-lineup-players .team-pitch {box-sizing:border-box; height:100%; min-height:205px; min-width:0;}
+.live-lineup-players .lineup-slots {position:absolute; inset:25px 33px;}
+.live-lineup-players .live-pin {width:clamp(56px,8vw,80px); min-width:0; height:40px; min-height:40px; justify-content:center; color:#f4f8ee;}
+.live-lineup-players .live-pin-id {display:block; width:100%; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; font-size:11px;}
+.live-pin small {font-size:10px; line-height:13px;}
+.live-pin[aria-pressed=true] {outline:2px solid #ffe08b; z-index:1;}
+.live-pin[aria-disabled=true] {opacity:.72; cursor:default;}
+.live-pin .live-pin-meter {width:82%; height:3px; background:#ffffff36; margin-top:2px;}
+.live-pin-meter i {display:block; height:100%; background:#a8e6b7;}
+.live-pin-meter[data-tone=low] i {background:#ffcc70;}
+.live-lineup-choices {display:flex; flex-direction:column; align-items:stretch; min-height:0; min-width:0; gap:5px; overflow:auto;}
+.live-lineup-mode,.live-picked {display:flex; align-items:center; gap:5px; flex-wrap:wrap;}
+.live-lineup-mode small {margin-left:auto;}
+.live-lineup-mode button[aria-pressed=true],.live-bench button[aria-pressed=true] {outline:2px solid var(--accent,#ffd768); outline-offset:-2px;}
+.live-picked .sub-fitness {flex:1; min-width:80px; margin:0;}
+.live-bench {display:grid; gap:3px; min-height:43px; overflow:auto; overscroll-behavior:contain;}
+.live-bench button {min-width:0; display:flex; align-items:center; justify-content:space-between; gap:5px; text-align:left;}
+.live-bench button small {white-space:nowrap;}
+.live-zone-editor,.live-tactic-editor,.live-lineup-orders {display:grid; gap:8px;}
+.live-zone-editor .live-roles {margin:0; overflow:auto;}
+.live-tactic-editor > button.primary,.live-zone-editor > button.primary {position:sticky; bottom:-8px; z-index:2;}
+.live-lineup-error {color:var(--danger,#ffb2a0); margin:0 10px;}
+@media (orientation:portrait) {
+  #app:has(.lineup-enabled) {display:block;}
+  #app:has(.lineup-enabled) + .portrait {display:none;}
+  .live-lineup-dialog {width:calc(100vw - 12px); height:calc(100dvh - 12px);}
+  .live-lineup-head {gap:4px;}
+  .live-lineup-head h2,.live-lineup-head span {font-size:13px;}
+  .live-lineup-players {height:auto; grid-template-columns:minmax(0,1fr); grid-template-rows:225px auto;}
+  .live-lineup-players .lineup-slots {inset-inline:29px;}
+  .live-lineup-players .live-pin {width:53px;}
+  .live-bench {max-height:160px;}
+}
+@media (max-height:420px) and (orientation:landscape) {
+  .live-lineup-dialog {height:calc(100dvh - 8px);}
+  .live-lineup-body {padding-block:4px;}
+  .live-lineup-head,.live-lineup-foot {padding-block:2px;}
+}

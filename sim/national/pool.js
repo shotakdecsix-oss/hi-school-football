@@ -2,7 +2,8 @@
 // プールは始めたあとに変えない（SHO 2026-12-12）。保存するのは「種類・歴代カードのID・サクセス選手の写し」だけ。
 import { NAB } from '../../engine/abil.js';
 import { POSITIONS } from '../players.js';
-import { allCardIds, resolveCards } from './cards.js';
+import { roleAbilityAverage } from '../players.js';
+import { allCardIds, cardById, personKey, resolveCards } from './cards.js';
 
 export const POOL_MODES = ['success', 'history', 'both'];
 export const POOL_LABEL = { success: '殿堂の選手だけ', history: '歴代の選手だけ', both: '両方' };
@@ -30,12 +31,26 @@ export function copySuccessPlayer(p) {
   });
 }
 
+// 殿堂だけのプールで足りない GK を、歴代カードの GK で補う（SHO 2026-12-15）。補う数 = GK が1人になるまで・23人になるまでのどちらか多いほう。
+// 総合の高い順に、同じ人は1枚まで。殿堂が空のときは補わない（始められない）。補ったカードの ID は pool.cardIds に入る（保存の形は変えない）。
+export function gkSupplement(success) {
+  if (!success.length) return [];
+  const gks = success.filter((p) => p.play.mainPosition === 'GK').length;
+  const need = Math.max(0, 1 - gks, MIN_SUCCESS - success.length);
+  if (!need) return [];
+  const seen = new Set(), ids = [];
+  const cands = resolveCards(allCardIds()).filter((p) => p.play.mainPosition === 'GK')
+    .sort((a, b) => roleAbilityAverage(b.play.ab, 'GK') - roleAbilityAverage(a.play.ab, 'GK') || a.id.localeCompare(b.id));
+  for (const p of cands) { const key = personKey(cardById(p.id)); if (!seen.has(key) && ids.length < need) { seen.add(key); ids.push(p.id); } }
+  return ids;
+}
+
 // 種類と、サクセスの選手（省略可）からプールを作る。保存する形（players は poolPlayers で作る）。
 export function buildPool(mode, successPlayers = []) {
   if (!POOL_MODES.includes(mode)) throw new Error('プールの種類が不正です');
   const success = mode === 'history' ? [] : successPlayers.map(copySuccessPlayer);
   if (new Set(success.map((p) => p.id)).size !== success.length) throw new Error('サクセスの選手のIDが重複しています');
-  const pool = { mode, cardIds: mode === 'success' ? [] : allCardIds(), success };
+  const pool = { mode, cardIds: mode === 'success' ? gkSupplement(success) : allCardIds(), success };
   const problem = poolProblem(pool);
   if (problem) throw new Error(problem);
   return pool;
@@ -46,11 +61,14 @@ export function poolProblem(pool) {
   if (!POOL_MODES.includes(pool?.mode)) return 'プールの種類が不正です';
   if (!Array.isArray(pool.cardIds) || !Array.isArray(pool.success)) return 'プールの中身が不正です';
   if (pool.mode === 'history' && pool.success.length) return '歴代だけのプールにサクセスの選手は入りません';
-  if (pool.mode === 'success' && pool.cardIds.length) return 'サクセスだけのプールに歴代の選手は入りません';
   if (pool.mode !== 'success' && pool.cardIds.length === 0) return '歴代の選手がいません';
   if (pool.mode === 'success') {
-    if (pool.success.length < MIN_SUCCESS) return `サクセスの選手が足りません（${MIN_SUCCESS}人必要。いま${pool.success.length}人）`;
-    if (!pool.success.some((p) => p.play.mainPosition === 'GK')) return 'サクセスの選手にゴールキーパーがいません';
+    // cardIds は殿堂に足りない GK を歴代カードから補ったもの（空でもよい。昔のセーブは空）
+    if (!pool.success.length) return '殿堂に選手がいません。殿堂に登録してください';
+    if (pool.cardIds.some((id) => !cardById(id) || resolveCards([id])[0].play.mainPosition !== 'GK')) return '補うカードはGKだけです';
+    const total = pool.success.length + pool.cardIds.length;
+    if (total < MIN_SUCCESS) return `殿堂の選手が足りません（${MIN_SUCCESS}人必要。いま${total}人。歴代のGKで補っても足りません）`;
+    if (!pool.success.some((p) => p.play.mainPosition === 'GK') && !pool.cardIds.length) return 'ゴールキーパーがいません';
   }
   return null;
 }

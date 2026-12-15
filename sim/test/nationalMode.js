@@ -105,11 +105,16 @@ await test('プール: 3種類を作れる（サクセスだけ・歴代だけ�
 });
 await test('プール: 空・足りない・不正は始められない（SHO 2026-12-12）', () => {
   const squad = mates();
-  assert.throws(() => buildPool('success', []), /足りません/);
-  assert.throws(() => buildPool('success', squad.slice(0, MIN_SUCCESS - 1)), /足りません/);
+  assert.throws(() => buildPool('success', []), /殿堂に選手がいません/);
+  // 22人は歴代のGK1人で補って23人（H-4 のあと SHO 2026-12-15）。23人以上でGKがいれば補わない
+  const short = buildPool('success', squad.slice(0, MIN_SUCCESS - 1));
+  assert.deepEqual([short.success.length, short.cardIds.length], [MIN_SUCCESS - 1, 1]);
   assert.equal(buildPool('success', squad.slice(0, MIN_SUCCESS)).success.length, MIN_SUCCESS);
+  assert.deepEqual(buildPool('success', squad.slice(0, MIN_SUCCESS)).cardIds, []);
   const outfield = squad.filter((p) => p.play.mainPosition !== 'GK');
-  assert.throws(() => buildPool('success', [...outfield, { ...structuredClone(outfield[0]), id: 'extra' }]), /ゴールキーパー/); // 23人でもGKがいない
+  const noGk = buildPool('success', [...outfield, { ...structuredClone(outfield[0]), id: 'extra' }]); // 23人でもGKがいない → 歴代のGK1人で補う
+  assert.equal(noGk.cardIds.length, 1);
+  assert.equal(poolPlayers(noGk).filter((p) => p.play.mainPosition === 'GK').length, 1);
   assert.doesNotThrow(() => buildPool('both', [])); // 歴代があれば両方は常に始められる
   assert.throws(() => buildPool('x'), /種類/);
   assert.throws(() => buildPool('both', [squad[0], squad[0]]), /重複/);

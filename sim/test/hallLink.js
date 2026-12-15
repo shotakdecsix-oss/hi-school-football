@@ -1,7 +1,8 @@
 // B23 H-4: 殿堂と日本代表の接続。殿堂の選手でプールを作る・同じ人（名前＋学校＋卒業年度）は招集で1枚まで・開始→招集→1試合。
 import assert from 'node:assert/strict';
 import { hallEntry } from '../hall/save.js';
-import { newNational, squadPool, setSquad } from '../national/save.js';
+import { newNational, squadPool, setSquad, pack, unpack } from '../national/save.js';
+import { cardById, personKey } from '../national/cards.js';
 import { poolProblem } from '../national/pool.js';
 import { squadProblem, pickBlock, autoCall, ruleOf } from '../national/squad.js';
 import { beginCycle, simOne, nextGame } from '../national/cycle.js';
@@ -22,8 +23,32 @@ await test('殿堂のみ: 25人で始められ、選手に出どころ（record�
   assert.equal(players.length, 25);
   assert.ok(players.every((p) => ['hs', 'sx'].includes(p.record.from)));
   assert.ok(players.some((p) => p.id.startsWith('sx:hs:')) && players.some((p) => p.id === 'sx:0'));
-  assert.throws(() => newNational(1, { mode: 'success', successPlayers: hall().slice(0, 10) }), /足りません/);
-  assert.throws(() => newNational(1, { mode: 'success', successPlayers: [] }), /足りません/);
+  assert.deepEqual(s.pool.cardIds, []); // GK がいて23人以上なら補わない
+  assert.throws(() => newNational(1, { mode: 'success', successPlayers: [] }), /殿堂に選手がいません/);
+});
+await test('GK補充: 足りない分だけ歴代のGKで補う（GK最低1人・23人以上）。補ったカードは歴代のGK・同じ人は1枚', () => {
+  const noGk = hall().filter((e) => e.play.mainPosition !== 'GK'); // 22人・GKなし
+  const a = newNational(4, { mode: 'success', successPlayers: noGk });
+  assert.equal(a.pool.cardIds.length, 1);
+  const few = newNational(4, { mode: 'success', successPlayers: hall().slice(0, 8) }); // GK3人を含む8人 → 15人補う
+  assert.equal(few.pool.cardIds.length, 15);
+  assert.equal(squadPool(few).length, 23);
+  for (const s of [a, few]) {
+    const added = squadPool(s).filter((p) => s.pool.cardIds.includes(p.id));
+    assert.ok(added.every((p) => p.play.mainPosition === 'GK' && cardById(p.id)));
+    assert.equal(new Set(added.map((p) => personKey(cardById(p.id)))).size, added.length);
+    assert.equal(poolProblem(s.pool), null);
+    assert.equal(squadProblem(s.pool, autoCall(s.pool, 'friendly'), 'friendly'), null);
+  }
+  assert.deepEqual(newNational(4, { mode: 'success', successPlayers: noGk }).pool, a.pool); // 決まった選び方
+  assert.equal(unpack(pack(a)).pool.cardIds.length, 1); // 保存して読み直せる（保存の形は変えない）
+});
+await test('殿堂のみ（GK補充あり）: 開始→招集→1試合が通る', () => {
+  const s = newNational(8, { mode: 'success', successPlayers: hall().filter((e) => e.play.mainPosition !== 'GK'), managerName: '試験' });
+  const ids = autoCall(s.pool, 'friendly');
+  assert.equal(squadProblem(s.pool, ids, 'friendly'), null);
+  assert.ok(ids.some((id) => s.pool.cardIds.includes(id)));
+  assert.notDeepEqual(simOne(beginCycle(setSquad(s, ids, 'friendly'))), beginCycle(setSquad(s, ids, 'friendly')));
 });
 await test('同じ人: 高校の卒業生とそのサクセスの2枚は招集で1枚まで（名前・学校・卒業年度が同じとき）', () => {
   const list = hall();

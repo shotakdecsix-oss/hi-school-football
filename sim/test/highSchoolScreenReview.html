@@ -1,0 +1,145 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>高校画面レビューの確認</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/players.css">
+<link rel="stylesheet" href="../../ui/matches.css"><link rel="stylesheet" href="../../ui/dashboard.css">
+<link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/training.css">
+<link rel="stylesheet" href="../../ui/recruiting.css"><link rel="stylesheet" href="../../ui/extremeAura.css">
+<div id="app"></div>
+<script type="module">
+import {html,render,useState} from '../../ui/vendor/preact-htm.js';
+import {PlayersScreen} from '../../ui/players.js';
+import {TacticsScreen,LineupEditor} from '../../ui/tactics.js';
+import {ClubScreen,clubTab} from '../../ui/club.js';
+import {SchedulePanel} from '../../ui/schedule.js';
+import {TrainingScreen} from '../../ui/training.js';
+import {ActionsScreen} from '../../ui/actions.js';
+import {BaseTactics} from '../../ui/nationalTactics.js';
+import {PlayerDetail} from '../../ui/nationalPlayers.js';
+import {Tactics as ProTactics} from '../../ui/proScreens.js';
+import {LineIcon} from '../../ui/lineIcon.js';
+import {Emblem} from '../../ui/emblem.js';
+import {emblemOf} from '../../data/emblem.js';
+import {newNational,squadPool} from '../national/save.js';
+import {newPro} from '../pro/state.js';
+import {newGame} from '../state.js';
+import {createSeason} from '../competitions.js';
+import {baseSetup,slotPositions} from '../friendly.js';
+import {ownPlayers} from '../players.js';
+import {orderedPlayers} from '../coach.js';
+import {startAlumni} from '../careers.js';
+import {pairKey} from '../cohesion.js';
+import {dayFromDate,dateLabel} from '../clock.js';
+import {lineupOutlook} from '../extremeOutlook.js';
+
+const q=new URLSearchParams(location.search),id=Number(q.get('case')),variant=q.get('variant'),old=q.has('old');
+const wait=()=>new Promise(r=>setTimeout(r,80));
+const check=(v,msg)=>{if(!v)throw Error(msg);};
+const one=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+const click=async e=>{check(e,'操作対象なし');e.click();await wait();};
+const button=t=>all('button').find(b=>b.textContent.trim()===t);
+const noop=()=>{};
+function visibleCharacters(){
+  let n=0;const parts=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  for(let t;(t=w.nextNode());){
+    if(!t.textContent.trim()||t.parentElement.closest('script,style,select,[aria-hidden="true"],dialog:not([open])'))continue;
+    const closed=t.parentElement.closest('details:not([open])');
+    if(closed&&!closed.querySelector(':scope > summary')?.contains(t))continue;
+    const r=document.createRange();r.selectNodeContents(t);const b=r.getBoundingClientRect();
+    let l=0,top=0,right=innerWidth,bottom=innerHeight,hidden=false;
+    for(let e=t.parentElement;e;e=e.parentElement){const s=getComputedStyle(e),q=e.getBoundingClientRect();
+      if(s.display==='none'||s.visibility==='hidden'){hidden=true;break;}
+      if(/auto|scroll|hidden|clip/.test(s.overflowX)){l=Math.max(l,q.left);right=Math.min(right,q.right);}
+      if(/auto|scroll|hidden|clip/.test(s.overflowY)){top=Math.max(top,q.top);bottom=Math.min(bottom,q.bottom);}
+    }
+    if(hidden||!b.width||b.right<=l||b.left>=right||b.bottom<=top||b.top>=bottom)continue;
+    let offset=0,start=n;
+    for(const ch of t.textContent){r.setStart(t,offset);offset+=ch.length;r.setEnd(t,offset);
+      const c=r.getBoundingClientRect();if(!/\s/.test(ch)&&c.width&&c.right>l&&c.left<right&&c.bottom>top&&c.top<bottom)n++;
+    }
+    if(n>start&&q.has('details'))parts.push([n-start,t.textContent.trim()]);
+  }
+  return {count:n,parts};
+}
+function MatchLineupTest({state}) {
+  const [setup,setSetup]=useState(()=>baseSetup(state));
+  return html`<${LineupEditor} state=${state} setup=${setup} onChange=${setSetup} matchDay=${true} compactPitch=${true}/>`;
+}
+try {
+  let state=createSeason(newGame(842,{pref:'kanagawa',schoolKind:'public',level:'strong'}));
+  if(id===1){const p=orderedPlayers(ownPlayers(state))[0];p.name=['ヴェルナー＝アレクサンダー','ジョン＝ミハエル'];p.play.ab.fill(120);}
+  if(id===1||id===2)localStorage.setItem('hsf:ui:players.mode',JSON.stringify(id===1?'能力':'状態'));
+  if(id===2&&variant==='injured')state.persons[baseSetup(state).selection[0]].play.cond.injury={kind:'bruise',until:state.clock.day+3};
+  if(id===3){
+    state.clock.day=dayFromDate(2027,10,1);
+    const ps=ownPlayers(state);for(const p of ps)p.play.ab.fill(variant==='top'?150:120);
+    for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++)state.club.cohesion.link[pairKey(ps[i].id,ps[j].id)]=variant==='top'?.6:.5;
+  }
+  if(id===6||id===7){
+    const ps=ownPlayers(state).slice(0,2);
+    ps.forEach((p,i)=>{startAlumni(state,p,2026);p.status='graduate';p.school=null;p.grade=null;
+      p.life.log.push([2026,'graduation',{day:state.clock.day,school:state.ownSchool}]);
+      if(variant!=='zero'&&i===0)state.archive.alumni[p.id].log[0][1]=1;
+      else state.archive.alumni[p.id].log[0][1]=0;
+    });
+    clubTab.next='卒業生';
+  }
+  if(id===8&&variant==='unknown')Object.values(state.comps).find(c=>c.profile).plan.days=[];
+  const props={state,busy:false,onChange:noop,onConfirm:noop,onRecruit:noop,onSave:noop,onDelete:noop,onExport:noop,onPrepare:noop,onReplay:noop,onSummary:noop};
+  const national=id===13||id===14?newNational(1,{mode:'history'}):null;
+  const nationalPlayers=national?squadPool(national):null;
+  const screen=id<=2?html`<${PlayersScreen} ...${props}/>`:id<=5?html`<${TacticsScreen} ...${props}/>`:
+    id<=7?html`<${ClubScreen} ...${props}/>`:id<=9?html`<${SchedulePanel} ...${props}/>`:
+    id===10?html`<${TrainingScreen} ...${props}/>`:id===11?html`<${ActionsScreen} ...${props}/>`:
+    id===13?html`<${BaseTactics} ...${props} state=${national} onBack=${noop}/>`:id===14?html`<${PlayerDetail} players=${nationalPlayers} player=${nationalPlayers[0]} mode="history" onPick=${noop}/>`:
+    id===15?html`<${ProTactics} state=${newPro(7,{clubName:'試験FC'})} onSetup=${noop}/>`:
+    html`<${MatchLineupTest} state=${state}/>`;
+  render(html`<div class="shell"><header class="bar"><${Emblem} emblem=${emblemOf(state.schools[state.ownSchool],state.ownSchool)} size=${30}/><div class="bar-date"><small>${state.clock.day===0?2026:2027}年度</small><strong>${dateLabel(state.clock.day)}</strong></div><span class="bar-next">次の公式戦</span><button class="primary advance-button">1日進める →</button></header>
+    <nav class="nav">${[['ホーム','home'],['選手','player'],['戦術','team'],['試合','tech'],['大会','cups'],['練習','train'],['行動','target'],['部','report']].map(([t,icon])=>html`<button class=${(id<=2&&t==='選手'||id>=3&&id<=5&&t==='戦術'||id<=7&&id>=6&&t==='部'||id<=9&&id>=8&&t==='大会'||id===10&&t==='練習'||id===11&&t==='行動')?'active':''}><${LineIcon} name=${icon}/>${t}</button>`)}</nav>${screen}</div>`,one('#app'));
+  await wait();
+  if(id===1){
+    await click(one('.squad-table>button'));await click(one('.detail-ability-button'));await click(button('判断・気質'));
+    if(!old){const bars=all('.individual-abilities .ability-bar'),tracks=bars.map(b=>b.querySelector('.bar-track').getBoundingClientRect());
+      check(bars.length>=2,'能力の棒なし');
+      const offsets=bars.map((b,i)=>tracks[i].left-b.getBoundingClientRect().left);
+      check(Math.max(...offsets)-Math.min(...offsets)<1,'始点が不一致');
+      check(Math.max(...tracks.map(r=>r.width))-Math.min(...tracks.map(r=>r.width))<1,'満タン幅が不一致');
+      const fills=bars.map(b=>b.querySelector('.bar-track>span').getBoundingClientRect().width);
+      check(Math.max(...fills)-Math.min(...fills)<1,'同値の塗り幅が不一致');
+      check(bars.every(b=>b.querySelector('.annual-delta')),'伸びの表示なし');
+      check(bars.some(b=>b.textContent.includes('オフザボール')),'長い項目なし');
+    }
+    one('.individual-abilities').scrollIntoView({block:'start'});
+  }
+  if(id===2&&!old){const setup=baseSetup(state),pos=slotPositions(setup.formation,setup.shape),labels=all('.squad-table>button');
+    check(labels.some(b=>pos.some(p=>b.textContent.includes('先発 '+p))),'先発位置なし');
+    check(labels.some(b=>/控え\d+/.test(b.textContent)),'控え枠なし');
+    if(variant==='injured')check(labels.some(b=>b.textContent.includes(`先発 ${pos[0]}・離脱中`)),'離脱中の先発位置なし');}
+  if(id===3&&!old){const outlook=lineupOutlook(state,baseSetup(state));
+    check(outlook.tier===(variant==='top'?3:2),'想定した段階と不一致 '+outlook.tier);
+    check(one('.xo-t')?.textContent.includes('現在'),'現在なし');
+    check(one('.xo-needs')?.textContent.includes(variant==='top'?'最高段階':'T高までに必要'),'次段表示なし');
+    if(variant==='top')check(!one('.xo-needs .xo-need'),'最高段階に不足表示');}
+  if(id===4&&!old){const clear=one('button[aria-label="全枠を空にする"]');check(clear?.textContent.includes('空にする'),'空にする表示なし');
+    await click(clear);check(!!button('元に戻す'),'戻す操作なし');await click(button('元に戻す'));}
+  if(id===5){await click(button('スタイル'));if(!old){const cards=all('.style-grid button');
+    check(cards.length===6&&cards.every(b=>/\d+%/.test(b.textContent)),'習熟度の数値なし');}}
+  if(id===6&&!old){await click(button('プロ入り'));const cards=all('.alumni-card-grid>button');
+    check(cards.length===(variant==='zero'?0:1),'プロ入りの人数不一致');
+    if(variant==='zero')check(document.body.textContent.includes('プロ入りした卒業生はまだいません'),'0件表示なし');
+    await click(button('全員'));check(all('.alumni-card-grid>button').length===2,'全員に戻らない');}
+  if(id===7&&!old){const tabs=all('.club-screen .screen-tabs .match-tabs button').map(b=>b.textContent.trim());
+    check(tabs[tabs.indexOf('卒業生')-1]==='年度','年度タブの位置不一致');}
+  if(id===8&&!old){check(document.body.textContent.includes(variant==='unknown'?'開幕日未定':'開幕予定'),'開幕日の表示なし');}
+  if(id===9){await click(button('練習試合'));if(!old)check(one('.friendly-settings')?.textContent.includes('初期設定は月1回まで'),'自動設定の案内なし');}
+  if(id===10&&!old){check(all('.training-days .week-menu').length===7,'7日分の練習予定なし');}
+  if(id===11&&!old){const t=one('.action-panel').textContent;check(t.includes('7/20〜8/29')&&t.includes('3/1〜3/29')&&t.includes('10/1〜翌年1/31'),'受付期間不一致');}
+  const initialVisible=id===11?visibleCharacters().count:null;
+  if(id===11){const panel=one('.action-panel'),heading=all('.action-panel h3').find(h=>h.textContent.includes('合宿'));
+    panel.scrollTop+=heading.getBoundingClientRect().top-panel.getBoundingClientRect().top-12;}
+  if(id===13){check(!!one('.xo-t')&&!!one('button[aria-label="全枠を空にする"]'),'代表のスタメン表示なし');}
+  if(id===14){await click(button('個別'));check(all('.nat-bars .ability-bar').length>0,'代表の能力表示なし');}
+  if(id===15){check(all('.style-grid button').length===6,'プロのスタイル表示なし');await click(button('攻撃'));check(!!one('.instruction-grid'),'プロの指示表示なし');}
+  if(id===16){check(!!one('.xo-t'),'試合前の見込みなし');await click(one('button[aria-label="全枠を空にする"]'));check(!!button('元に戻す'),'試合前の元に戻すなし');}
+  const visible=visibleCharacters();window.reviewResult={ok:true,id,variant,visible:visible.count,initialVisible,parts:visible.parts};
+} catch(e){window.reviewResult={ok:false,id,variant,error:e.stack||e.message};}
+</script></html>

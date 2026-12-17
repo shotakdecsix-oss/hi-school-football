@@ -21,7 +21,7 @@ export const tierRuleLines=()=>OUTLOOK_TIERS.map((t,i)=>`${T_WORD[i+1]}：連携
 // 次の段（いま届いている段の1つ上）。境目は XT_TIERS（OUTLOOK_TIERS）から読む。書き写さない
 const reached=(o,t)=>o.link>=t.link-1e-9&&o.abil>=t.abil-1e-9;
 export function nextTierNeed(outlook){
-  if(!outlook.full)return null;
+  if(!outlook.full||outlook.tier==='locked')return null;
   const n=OUTLOOK_TIERS.findIndex(t=>!reached(outlook,t));
   if(n<0)return {top:true};
   const t=OUTLOOK_TIERS[n],lo=OUTLOOK_TIERS[n-1];
@@ -52,8 +52,8 @@ export function ExtremeOutlook({state,outlook}){
     <span class=${`xo-c${combos.length?' on':''}`} title=${cLabel}><b>C</b>${combos.length
       ?html`${combos.slice(0,MAX_ICONS).map(c=>html`<${ComboPairIcon} key=${c.id} a=${c.a} b=${c.b}/>`)}${combos.length>MAX_ICONS?html`<small>+${combos.length-MAX_ICONS}</small>`:null}`
       :html`<small>不可</small>`}</span>
-    <span class="xo-t" title=${tLabel}><b>T</b><${TierGauge} tier=${tier}/>${tier==='locked'?html`<${LineIcon} name="lock"/><small>まだ</small>`:html`<small>${T_WORD[tier]}</small>`}</span>
-    ${need?html`<button type="button" class="xo-needs" title=${needLabel} aria-label=${`${needLabel}。説明を開く`} onClick=${()=>dialog.current?.showModal()}><${NeedGauge} label="連携" part=${need.link} top=${need.top}/><${NeedGauge} label="能力" part=${need.abil} top=${need.top}/></button>`:null}
+    <span class="xo-t" title=${tLabel}><small>現在</small><b>T${tier==='locked'?'解禁前':T_WORD[tier]}</b><${TierGauge} tier=${tier}/></span>
+    ${need?html`<button type="button" class="xo-needs" title=${needLabel} aria-label=${`${needLabel}。説明を開く`} onClick=${()=>dialog.current?.showModal()}>${need.top?html`<small>最高段階</small>`:html`<small>T${T_WORD[need.tier]}までに必要</small><${NeedGauge} label="連携" part=${need.link}/><${NeedGauge} label="能力" part=${need.abil}/>`}</button>`:null}
     <button type="button" class="xo-help" aria-label="エクストリームの見込みの説明" onClick=${()=>dialog.current?.showModal()}>？</button>
     <dialog ref=${dialog} class="coach-help-dialog xo-dialog" aria-label="エクストリームの見込み">
       <div class="dialog-heading"><h2>エクストリームの見込み</h2><button type="button" onClick=${()=>dialog.current.close()}>閉じる</button></div>

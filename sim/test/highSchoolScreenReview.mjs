@@ -9,7 +9,7 @@ import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 
 const root=resolve(fileURLToPath(new URL('../../',import.meta.url)));
-const baseline=process.argv.find(a=>a.startsWith('--baseline='))?.slice(11)||'HEAD';
+const baseline=process.argv.find(a=>a.startsWith('--baseline='))?.slice(11)||'ad1269566138b16edaa6e20b4e07daa6fbf6fd00';
 const images=process.argv.includes('--images'),out=resolve(root,'docs/log/img_2026-12-18_highschool-screen-review');
 const changed=new Set(['ui/players.js','ui/tactics.js','ui/club.js','ui/coach.css','ui/extremeOutlook.js','ui/schedule.js','ui/training.js','ui/actions.js','ui/app.js']);
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.png':'image/png','.webmanifest':'application/manifest+json'};

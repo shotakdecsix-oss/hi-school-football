@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { checkChanceWatch } from './checkChanceWatch.js';
 import { sampleInput } from '../../engine/sample.js';
 import { RULES } from '../../data/rules.js';
 import { MatchSession, EVENT } from '../matchSession.js';
@@ -22,6 +23,10 @@ const mk = seed => {
   return new MatchSession(i, { day: 0 });
 };
 const finish = s => { const v = s.result(); return { score: v.frame.score, log: JSON.stringify(v.events), check: v.check }; };
+checkChanceWatch(() => {
+  const session = mk(100001);
+  return { session, advance: () => session.advance(Infinity), result: () => finish(session) };
+}, (r, t, stops, trail) => r.session.advance(t, stops, trail));
 function byAdvance(seed) { const s = mk(seed); s.advance(Infinity); return finish(s); }
 function byHighlight(seed) {
   const s = mk(seed); let calls = 0, jumps = 0, v;

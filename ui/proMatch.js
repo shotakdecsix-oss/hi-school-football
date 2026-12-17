@@ -93,7 +93,7 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
     const timer = setTimeout(async () => {
       setBusy(true);
       try {
-        const v = await current.send('advance', { until: view.frame.t + speed, trail: mode3d ? 16 : 0 });
+        const v = await current.send('watch', { speed, trail: mode3d ? 16 : 0 });
         if (!alive.current || current!==client.current) return;
         const scored = goalNotices(v.input, v.events, seen.current, v.frame.t);
         if (scored.length) setGoals((q) => [...q, ...scored]);

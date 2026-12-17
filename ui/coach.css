@@ -342,6 +342,19 @@ button,select {font-size:var(--font-caption);}
 
 .focus-abilities .ability-bar {grid-template-columns:minmax(70px,max-content) minmax(24px,1fr) max-content;min-height:20px;}
 
+/* 同じ幅の列と固定幅の項目・数値欄で、能力の目盛りをそろえる。 */
+.individual-abilities {grid-template-columns:repeat(2,minmax(0,1fr));}
+:is(.individual-abilities,.focus-abilities) .ability-bar {
+  grid-template-columns:7em minmax(0,1fr) 4.8em;
+  font-size:var(--font-caption);
+}
+:is(.individual-abilities,.focus-abilities) .ability-bar > span:first-child {overflow-wrap:anywhere;}
+:is(.individual-abilities,.focus-abilities) .bar-track {position:relative;min-width:0;}
+:is(.individual-abilities,.focus-abilities) .bar-track::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(to right,transparent 0,transparent calc(25% - 1px),var(--surface) calc(25% - 1px),var(--surface) 25%);
+}
+
 
 .advice-bulk {display:flex;align-items:center;gap:10px;margin:4px 0 6px;}
 .advice-bulk label {display:flex;align-items:center;gap:8px;font-size:11px;}

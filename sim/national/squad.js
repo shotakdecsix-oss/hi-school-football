@@ -6,6 +6,8 @@ import { cardById, personKey } from './cards.js';
 import { roleAbilityAverage } from '../players.js';
 import { callPoints, recentForm } from './call.js';
 import { RANDOM_CALL_PURPOSE, callRandomBelow, rand } from './rng.js';
+import { formFactor } from '../condition.js';
+import { seriesForm } from './form.js';
 
 export const CALL_MIN = 23, CALL_MAX = 26, GK_MIN = 2; // 親善・予選の既定（kind 省略時）
 export const CALL_RULES = Object.freeze({
@@ -66,9 +68,11 @@ const quotas = (rule) => {
   return { GK, DF, MF, FW: rule.max - GK - DF - MF };
 };
 const NO_FORM = recentForm([]);
-export function autoCall(pool, kind = 'friendly') {
+export function autoCall(pool, kind = 'friendly', series = null) {
   const rule = ruleOf(pool, kind), info = infoOf(pool);
-  const pts = (p) => callPoints('a', roleAbilityAverage(p.play.ab, p.play.mainPosition), NO_FORM);
+  const points = new Map([...info.values()].map((p) => [p.id, callPoints('a', roleAbilityAverage(p.play.ab, p.play.mainPosition) *
+    (series ? formFactor(seriesForm(series.seed, series.key, p.id, series.width)) : 1), NO_FORM)]));
+  const pts = (p) => points.get(p.id);
   const sorted = [...info.values()].sort((a, b) => pts(b) - pts(a) || a.id.localeCompare(b.id));
   const ids = [], add = (p) => { if (ids.length < rule.max && !ids.includes(p.id) && !pickBlock(pool, ids, p.id, kind)) ids.push(p.id); };
   const quota = quotas(rule);

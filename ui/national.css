@@ -13,7 +13,9 @@
 .nat-call > div:first-child .nat-list { flex: 1; }
 .nat-call .nat-tabs button { padding-inline: 8px; white-space: nowrap; }
 .nat-list { overflow: auto; min-height: 0; }
-.sx .nat-row { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) 2.8em 3em 5.6em 1.6em; gap: 4px; align-items: center; width: 100%; min-height: 36px; padding: 2px 6px; margin-bottom: 2px; text-align: left; }
+.sx .nat-row { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) 2.8em 3em 1.6em 5.6em 1.6em; gap: 4px; align-items: center; width: 100%; min-height: 36px; padding: 2px 6px; margin-bottom: 2px; text-align: left; }
+.nat-form-sort { margin-bottom: 4px; }
+.nat-form-sort[aria-pressed="true"] { background: #ffd23f; color: #000; }
 .nat-row[aria-pressed="true"] { outline: 2px solid #ffd23f; background: #ffd23f22; }
 .nat-row[aria-disabled="true"] { opacity: .45; }
 .nat-row small { color: var(--text-muted); }

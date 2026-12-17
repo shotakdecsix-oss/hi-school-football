@@ -2,7 +2,7 @@
 import { initialCamera, autoCamera } from './camDefault.js';
 import {html,useState,useEffect,useMemo,useRef} from './vendor/preact-htm.js';
 import { sampleFrames } from '../render/motion.js';
-import { japanWc2026FaceParts } from '../data/japanWc2026Faces.js';
+import { japanWcFaceParts } from '../data/japanWcFaceParts.js';
 import { hashStr } from '../engine/core/rng.js';
 import { AB } from '../engine/abil.js';
 import { EVENT } from '../sim/matchSession.js';
@@ -64,7 +64,7 @@ function lineups(input, players, persons, events) {
       const seed = person?.face?.seed ?? hashStr(identity);
       const abOf = k => typeof p.ab === 'number' ? p.ab : p.ab?.[k]; // 体の当たりの見た目の強弱（STR・BAL。無ければ 3D 側で 10）
       return { seed, h: person?.play?.body?.h ?? 160 + seed % 27, w: person?.play?.body?.w ?? 0, no: p.no,
-        str: abOf(AB.STR), bal: abOf(AB.BAL), faceParts: japanWc2026FaceParts(person?.id) };
+        str: abOf(AB.STR), bal: abOf(AB.BAL), faceParts: japanWcFaceParts(person?.id) };
     })),
   });
   const list = [lineup(0)];
@@ -80,7 +80,7 @@ function lineups(input, players, persons, events) {
 
 // frame = 試合画面が受け取った最新のコマ。trail = その手前までの途中のコマ（早送りでもなめらかに見せる）。
 // 届いたコマを、次の返事が来るまでの時間（実測の平均）をかけて順に再生する。
-export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, matchDay, matchId, players, input, persons, onReplay, onBlankTap, attack, attackArrow, hero, transient = false, defaultCam, followTarget = -1, skySeason, extreme, slowAt = -1, onSlowDone }) {
+export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, matchDay, matchId, players, input, persons, onReplay, onBlankTap, attack, attackArrow, hero, transient = false, defaultCam, followTarget = -1, skySeason, extreme, showGoalReplay = true, slowAt = -1, onSlowDone }) {
   const box = useRef(null), api = useRef(null);
   const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
   const [cam, setCam] = usePreference(defaultCam?'success.cam':'match.cam','tv',{persist:!transient,legacy:defaultCam?undefined:'fb3d:cam',valid:v=>['auto','tv','high','low','goal','diag','full','coach','player','chase'].includes(v)}), [q, setQ] = usePreference('match.q',1,{persist:!transient,legacy:'fb3d:q',parse:Number,valid:v=>Number.isInteger(v)&&v>=0&&v<=2});
@@ -229,7 +229,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, mat
       </select>` : null}
       ${cam === 'chase' && sel >= 0 && !rp ? html`<button aria-label="追従を解除" onClick=${() => { userChose.current = true; selectTarget(-1); }}>追従: ${who(sel)} ✕</button>` : null}
       <button aria-expanded=${panel} aria-controls="pitch3d-panel" onClick=${() => setPanel(v => !v)}>⚙ 表示設定</button>
-      ${rp ? html`<button onClick=${() => api.current?.stopReplay()}>リプレイ中 ▶| スキップ</button>` : slowAt >= 0 ? html`<button title="退場の場面をスローで1回再生" onClick=${() => { api.current?.startReplay(slowAt); onSlowDone?.(); }}>⏪ 退場の場面</button>` : goal ? html`<button onClick=${() => api.current?.startReplay()}>⏪ ゴールをもう一度</button>` : null}` : null}</div>
+      ${rp ? html`<button onClick=${() => api.current?.stopReplay()}>リプレイ中 ▶| スキップ</button>` : slowAt >= 0 ? html`<button title="退場の場面をスローで1回再生" onClick=${() => { api.current?.startReplay(slowAt); onSlowDone?.(); }}>⏪ 退場の場面</button>` : showGoalReplay && goal ? html`<button onClick=${() => api.current?.startReplay()}>⏪ ゴールをもう一度</button>` : null}` : null}</div>
     ${opts && panel ? html`<div class="pitch3d-panel" id="pitch3d-panel" role="group" aria-label="表示設定">
       <label>選手名<select aria-label="選手名" value=${nm} onChange=${e => { const v = e.currentTarget.value; setNm(v); }}><option value="near">ボール周辺</option><option value="all">全員</option><option value="own">自校のみ</option><option value="holder">保持者のみ（下部表示）</option><option value="none">なし</option></select></label>
       <label>吹き出し<select aria-label="吹き出し" value=${bl} onChange=${e => { const v = e.currentTarget.value; setBl(v); }}><option value="all">すべて</option><option value="few">少なめ（見せ場だけ）</option><option value="none">なし</option></select></label>

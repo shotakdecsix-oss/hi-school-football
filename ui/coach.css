@@ -524,7 +524,8 @@ button,select {font-size:var(--font-caption);}
 .lineup-link-legend span {display:inline-flex;align-items:center;gap:3px;}
 .lineup-link-legend svg {width:22px;height:8px;}
 /* 連携の見込み（C の可否・T の段階）。戦術・試合前のスタメンで共通 */
-.xo-row {display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap;font-size:var(--font-caption);margin-right:auto;}
+.xo-row {display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:var(--font-caption);margin-right:auto;max-width:100%;}
+.xo-label {font-size:var(--font-caption);white-space:nowrap;}
 .xo-row>span {display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:10px;background:var(--surface-raised);white-space:nowrap;}
 .xo-row b {font-size:11px;opacity:.85;}
 .xo-c.on {box-shadow:inset 0 0 0 1px #ff9ee8;}

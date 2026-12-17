@@ -1,4 +1,4 @@
-// 日本代表監督モードの選手の画面（B23）: 一覧と、顔・能力・適性・特性。高校の部品（顔・レーダー・能力の棒・特性）を使い回す。
+// 日本代表監督モードの選手の画面（B23）: 一覧と、顔・能力・適性・スキル。高校の部品（顔・レーダー・能力の棒・スキル）を使い回す。
 // 歴代カードは大会ごとに1枚。同じ人の別の大会は、年の札で切り替え・重ねて比べる。
 import { html, useState } from './vendor/preact-htm.js';
 import { Portrait } from './portrait.js';
@@ -17,7 +17,7 @@ import { shirtNumbers } from '../sim/national/shirt.js';
 import { activeCaptain, boostOf } from '../sim/national/captain.js';
 
 export const POS_TABS = [['GK', ['GK']], ['DF', ['CB', 'LB', 'RB']], ['MF', ['DM', 'CM', 'AM']], ['FW', ['LW', 'RW', 'FW']]];
-const DETAIL = [['能力', 'target'], ['個別', 'table'], ['適性', 'instr'], ['特性', 'trait']];
+const DETAIL = [['能力', 'target'], ['個別', 'table'], ['適性', 'instr'], ['スキル', 'trait']];
 const GROUPS = ['技術', '判断', '身体', 'GK'], BOUNDS = [0, 10, 20, 27, 32];
 const fullName = (p) => p.name.join(' ').trim();
 const byYear = (a, b) => cardById(a.id).wc - cardById(b.id).wc;
@@ -56,7 +56,7 @@ export function PlayerDetail({ players, player, no, onPick, actions = null, mode
       tab === '個別' ? html`<div class="nat-tabs">${GROUPS.map((g, i) => html`<button key=${g} aria-pressed=${group === i} onClick=${() => setGroup(i)}>${g}</button>`)}</div>
         <div class="nat-bars">${Object.keys(AB).slice(BOUNDS[group], BOUNDS[group + 1]).map((k) => html`<${Bar} key=${k} label=${ABILITY_LABELS[k]} n=${player.play.ab[AB[k]] / 10} text=${Math.round(player.play.ab[AB[k]] / 10)}/>`)}</div>` :
       tab === '適性' ? html`<div class="nat-bars">${POSITIONS.map((pos) => html`<${Bar} key=${pos} label=${pos} n=${player.play.pos[pos]}/>`)}</div>` :
-      player.play.traits.length ? html`<${TraitDetails} player=${player} source=${false}/>` : html`<p class="nat-why">特性はありません。</p>`}</div>`;
+      player.play.traits.length ? html`<${TraitDetails} player=${player} source=${false}/>` : html`<p class="nat-why">スキルはありません。</p>`}</div>`;
 }
 
 // 招集の画面から重ねて開く。選ぶ前に能力を見られる

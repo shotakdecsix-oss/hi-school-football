@@ -38,7 +38,7 @@ export function extremeCut(state, view, persons) {
   const player = ownPlayer(view.input, view.events, own, view.frame.t);
   if (!player) return null;
   state.shown = true;
-  return cut('extreme', '連携発動', player, persons);
+  return cut('extreme', 'エクストリーム発動', player, persons);
 }
 
 // 自校の退場・負傷交代（B96）。events の from 番目以降の新しい記録から作る。武器・連携とは別の関数（既存の動きは変えない）

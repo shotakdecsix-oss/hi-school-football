@@ -33,14 +33,14 @@ export const where = (s) => (s.phase === 'offseason' ? `${s.season - 1}季終了
 export const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
 export const ability = (v) => (v / 10).toFixed(1);
 
-// 特性の習得数と上限の表示（B43）。上限に達したら、これ以上覚えられないことを示す
+// スキルの習得数と上限の表示（B43）。上限に達したら、これ以上覚えられないことを示す
 // 習得ゲージの数字の表示は5刻み（B71 の10刻みから変更）。1〜4 は 0 と区別する。バーは実数で描く
 export const gaugeText = (n) => (n > 0 && n < 5 ? '5未満' : String(Math.floor(n / 5) * 5));
 export const traitFull = (hero) => hero.play.traits.length >= LEARN_MAX;
-export const traitCount = (hero) => `特性 ${hero.play.traits.length}/${LEARN_MAX}${traitFull(hero) ? '（新しい特性は覚えられません）' : ''}`;
+export const traitCount = (hero) => `スキル ${hero.play.traits.length}/${LEARN_MAX}${traitFull(hero) ? '（新しいスキルは覚えられません）' : ''}`;
 export const traitsMaxed = (hero) => traitFull(hero) && hero.play.traits.every((id) => traitLevel(hero, id) === LV_MAX);
-export const traitLimitNote = (hero) => traitsMaxed(hero) ? 'すべて最大レベルです。特性ゲージは増えません。' : '習得済みの場面を練習するとレベルのゲージが増えます。';
-// 特性のレベル（B41 第2段）。Lv3 は上位名で表示する
+export const traitLimitNote = (hero) => traitsMaxed(hero) ? 'すべて最大レベルです。スキルゲージは増えません。' : '習得済みの場面を練習するとレベルのゲージが増えます。';
+// スキルのレベル（B41 第2段）。Lv3 は上位名で表示する
 export const traitName = (id, lv) => lv >= LV_MAX ? TRAIT_TIERS[id].top : SCENES[id].name;
 export const traitList = (hero) => hero.play.traits.map((id) => {
   const lv = traitLevel(hero, id);

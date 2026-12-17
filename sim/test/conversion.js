@@ -40,7 +40,7 @@ const old=deserialize(serialize(state));
 assert.deepEqual(old,state);
 assert.ok(conversionOutlook(left,'LW').weeks>=8);
 assert.throws(()=>start(state,left,'GK'),/本職以外/);
-assert.throws(()=>start(state,roster(state,'GK',1),'FW'),/外野手/);
+assert.throws(()=>start(state,roster(state,'GK',1),'FW'),/フィールドプレーヤー/);
 assert.throws(()=>start(state,left,'LB'),/本職以外/);
 assert.throws(()=>start(coachAction(state,'instruction',left.id,AB.PAS),left,'LW'),/使用済み/);
 const withInstruction=advance(coachAction(state,'instruction',left.id,AB.PAS));

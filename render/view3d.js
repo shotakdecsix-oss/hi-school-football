@@ -55,6 +55,12 @@ export function createView3D(canvas, opt = {}) {
   const sun = new T.DirectionalLight(L.sun, L.sunI);
   sun.position.set(...L.sunPos);
   scene.add(sun);
+  // ナイターの投光器を対角の二方向から近似する。空や観客席の色は変えない。
+  const stadiumLights = [[-45, 65, -34], [45, 65, 34]].map((pos) => {
+    const light = new T.DirectionalLight('#e4edff', 0);
+    light.position.set(...pos); light.visible = false; scene.add(light);
+    return light;
+  });
 
   const owned = []; // 後で破棄するもの
   const own = (o) => (owned.push(o), o);
@@ -74,7 +80,7 @@ export function createView3D(canvas, opt = {}) {
     const next = normSky(d);
     if (skyDef?.time === next.time && skyDef.weather === next.weather && skyDef.season === next.season) return;
     if (sky) { scene.remove(sky.group); sky.dispose(); }
-    sky = buildSky(T, next, { scene, hemi, sun, q, THEME });
+    sky = buildSky(T, next, { scene, hemi, sun, stadiumLights, q, THEME });
     skyDef = next;
     scene.add(sky.group);
     if (venue) sky.tintVenue(venue.group);

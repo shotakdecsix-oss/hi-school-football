@@ -27,7 +27,7 @@ const SEASON = {
 const TIME = {
   day: { top: '#5b9bd5', hor: '#d3e6f3', hemi: 1.0, hs: '#ffffff', hg: '#3a5a44', sun: '#ffffff', sunI: 0.75, sunPos: [-30, 60, 25], tint: [1, 1, 1], pitch: [1, 1, 1], ground: [1, 1, 1], lum: 1 },
   dusk: { top: '#34416e', hor: '#f0a468', hemi: 0.85, hs: '#ffd9b8', hg: '#4a4a44', sun: '#ff9f5a', sunI: 0.6, sunPos: [-60, 22, 15], tint: [1, 0.72, 0.55], pitch: [0.96, 0.8, 0.62], ground: [0.85, 0.68, 0.55], lum: 0.7 },
-  night: { top: '#04070d', hor: '#17223a', hemi: 0.62, hs: '#a9bce0', hg: '#2a3440', sun: '#c4d2ff', sunI: 0.4, sunPos: [-20, 70, 30], tint: [0.2, 0.24, 0.36], pitch: [0.9, 0.95, 1], ground: [0.3, 0.34, 0.45], lum: 0.12 },
+  night: { top: '#04070d', hor: '#17223a', hemi: 0.9, hs: '#d5e3ff', hg: '#78879a', sun: '#c4d2ff', sunI: 0.4, sunPos: [-20, 70, 30], tint: [0.2, 0.24, 0.36], pitch: [0.9, 0.95, 1], ground: [0.3, 0.34, 0.45], lum: 0.12 },
 };
 // 天候: gray=空を灰色へ寄せる度合い、li=光の倍率、tn=色づけの倍率、pn=ピッチの倍率、fog=[近, 遠]
 const WEA = {
@@ -43,7 +43,7 @@ function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>>
 
 // ctx = { scene, hemi, sun, q, THEME }
 export function buildSky(T, def, ctx) {
-  const { scene, hemi, sun, q } = ctx, S = TIME[def.time], W = WEA[def.weather];
+  const { scene, hemi, sun, stadiumLights, q } = ctx, S = TIME[def.time], W = WEA[def.weather];
   const group = new T.Group(), owned = [];
   const own = (o) => (owned.push(o), o);
   const mix = (a, b, k) => new T.Color(a).lerp(new T.Color(b), k);
@@ -56,6 +56,11 @@ export function buildSky(T, def, ctx) {
   // 光
   hemi.color.set(S.hs); hemi.groundColor.set(S.hg); hemi.intensity = S.hemi * (def.weather === 'clear' ? 1 : 0.5 + 0.5 * W.li);
   sun.color.set(S.sun); sun.intensity = S.sunI * W.li; sun.position.set(...S.sunPos);
+  // ピッチ上の立体物を両側から照らす。雨でも選手の明るさを保つ。
+  stadiumLights?.forEach((light, i) => {
+    light.visible = def.time === 'night';
+    light.intensity = (i === 0 ? 1.15 : 0.95) * (0.85 + 0.15 * W.li);
+  });
 
   // 背景・霧
   scene.background = hor.clone();

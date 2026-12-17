@@ -168,7 +168,7 @@ function App() {
       screen === 'prep' ? html`<${MatchTactics} state=${state} opponent=${nextGame(state).name} competition=${stepName(currentStep(state))} busy=${busy} onStart=${kickoff} onBack=${() => setScreen(playOrigin)}/>` :
       html`<${CallScreen} state=${state} players=${squadPool(state)} kind=${state.phase === 'start' ? 'friendly' : callKind(state)}
         lotKey=${state.phase === 'start' ? 'start' : callKey(state)}
-        initial=${state.phase === 'start' ? state.squad ?? autoCall(state.pool, 'friendly') : state.calls?.[callKey(state)] ?? rosterIds(state)}
+        initial=${state.phase === 'start' ? state.squad ?? autoCall(state.pool, 'friendly', { seed: state.seed, key: callKey(state) }) : state.calls?.[callKey(state)] ?? rosterIds(state)}
         savedIds=${state.phase === 'start' ? state.squad ?? null : state.calls?.[callKey(state)] ?? null} onConfirm=${confirmSquad}
         onBack=${state.phase === 'start' ? null : backFromCall}/>`}
     ${saves ? html`<${Saves} state=${['call', 'cycle', 'players', 'tactics', 'prep'].includes(screen) ? state : null} onClose=${() => { setSaves(false); if (screen === 'boot') title(); }} onLoad=${load}/>` : null}

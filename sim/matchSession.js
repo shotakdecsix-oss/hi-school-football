@@ -161,7 +161,7 @@ export class MatchSession {
       ...(errors.length ? { interventionError: errors.join('／') } : {}), ...(trail > 0 ? { trail: frames } : {}) };
   }
   // 公開スナップショットを使う先読み。表示中の試合には未来のイベントを混ぜない。
-  watch(speed, chanceSpeed, target = Infinity, stops = {}, trail = 0) {
+  watch(speed, chanceSpeed, target = Infinity, stops = {}, trail = 0, advance = (until, stops, trail) => this.advance(until, stops, trail)) {
     if (![1,2].includes(chanceSpeed) || ![1,2,5,10,30,60,180,600].includes(speed)) throw new Error('観戦速度が不正です');
     const t=frame(this.match).t, step=Math.max(1,Math.round(speed*HZ/20)), lead=3*HZ;
     if(!this.preview){this.preview=createMatch(this.input);restore(this.preview,snapshot(this.match));this.chance=null;}
@@ -176,7 +176,7 @@ export class MatchSession {
     const slow=this.chance!==null && t>=this.chance-lead && t<this.chance+2*HZ;
     let until=t+(slow?Math.min(speed,chanceSpeed):step);
     if(!slow && this.chance!==null && this.chance-lead>t)until=Math.min(until,this.chance-lead);
-    const v=this.advance(Math.min(until,target>t?target:Infinity),stops,trail);
+    const v=advance(Math.min(until,target>t?target:Infinity),stops,trail);
     return {...v,chance:slow,watchSpeed:slow?Math.min(speed,chanceSpeed):speed};
   }
   // ハイライト観戦: 見せ場（matchHighlights.js）の10秒前へ飛び、5秒後まで ×2 で見せて、次の見せ場へ飛ぶ。見せ場が無ければ最後まで進む。

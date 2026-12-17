@@ -1,5 +1,6 @@
 // サクセス: 決定的場面の選択（B29-S）。観戦で選んだ試合＝本物の試合（保存→読み込みの再生で同じ）／選ばなければ従来と同じ／採点・評価の増減と上限
 import assert from 'node:assert/strict';
+import { checkChanceWatch } from './checkChanceWatch.js';
 import { newSuccess, advanceWeek } from '../success/state.js';
 import { joinClub } from './successJoin.js';
 import { prepareMatch, createMatchRunner, runMatch, choiceMax, heroSpell } from '../success/match.js';
@@ -17,6 +18,10 @@ import { seedWhere } from './seedSearch.js';
 
 async function test(name, fn) { await fn(); console.log(`OK successChoice: ${name}`); }
 const joined = (seed) => { const s = newSuccess(seed); return joinClub(s, s.offers[0].id); };
+{
+  const prepared = prepareMatch(joined(9));
+  checkChanceWatch(() => createMatchRunner(prepared), (r, t, stops, trail) => r.advance(t, stops, trail));
+}
 const ORDER = ['pass', 'dribble', 'shot'];
 // 観戦と同じ進め方: 止まるたびに pick(場面, 回数) で選び、最後まで進める
 function watch(prepared, pick) {

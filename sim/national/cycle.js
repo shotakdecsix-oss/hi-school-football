@@ -15,6 +15,7 @@ import { squadStrength } from './roster.js';
 import { NP, rand } from './rng.js';
 import { assertNational, squadPool } from './save.js';
 import { squadProblem, autoCall } from './squad.js';
+import { withSeriesForm } from './form.js';
 
 export const YEARS = 4, WINDOWS = NT.windows.length, QUAL2_GAMES = 6, QUAL3_GAMES = 10, QUAL_GAMES = QUAL2_GAMES + QUAL3_GAMES, QUAL_PLACES = 2, GAMES_MAX = 8;
 // 予選だけの強さ差の倍率（相手の強さ = 日本代表の目安 + 倍率 × nationGap）。親善・大会の NT_GAP_K（consts.js）は変えない。SHO 2026-12-12
@@ -58,13 +59,15 @@ export function currentStep(state) {
 // state.calls['周期:段'] = その窓・大会の名簿（選手ID）。state.squad = 直近に使った名簿（旧セーブはこれだけ）。
 // 招集していない窓・大会を簡易で進める（または旧セーブ）ときは、前回の名簿をそのまま使う。その条件（W杯26人など）に合わなければ「おまかせ」。
 export const callKey = (state) => `${state.cycle.no}:${state.cycle.step}`;
+export const formContext = (state) => ({ seed: state.seed, key: callKey(state) });
+export const seriesPlayers = (state, players) => withSeriesForm(players, state.seed, callKey(state));
 export const callKind = (state) => currentStep(state)?.kind ?? 'friendly';
 export const callMade = (state) => !!state.calls?.[callKey(state)];
 // 招集をやり直せるのは、その窓・大会の最初の試合の前まで
 export const canCall = (state) => !!currentStep(state) && state.phase !== 'start' && runOf(state).cur.length === 0 && runOf(state).cup.length === 0;
 export function carriedCall(state) {
   const kind = callKind(state);
-  return state.squad && !squadProblem(state.pool, state.squad, kind) ? [...state.squad] : autoCall(state.pool, kind);
+  return state.squad && !squadProblem(state.pool, state.squad, kind) ? [...state.squad] : autoCall(state.pool, kind, formContext(state));
 }
 export const rosterIds = (state) => state.calls?.[callKey(state)] ?? carriedCall(state);
 // 招集を確定する（この窓・大会の最初の試合の前だけ。条件に合わなければ例外）

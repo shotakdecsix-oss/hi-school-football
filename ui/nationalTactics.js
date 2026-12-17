@@ -27,7 +27,7 @@ export function BaseTactics({ state, busy, onSave, onBack }) {
   };
   return html`<div class="nat-tactics">
     <div class="nat-tactics-bar"><button onClick=${() => { if (dirty.current && !leave) setLeave(true); else onBack(); }}>◀ ${leave ? '保存せず戻る' : '戻る'}</button>
-      <strong>ベース戦術</strong><small>招集が変わっても引き継ぎます。簡易では使いません</small>${error ? html`<small class="sx-error" role="alert">${error}</small>` : null}</div>
+      <strong>ベース戦術</strong><small>「試合」で適用。招集後も引き継ぎ</small>${error ? html`<small class="sx-error" role="alert">${error}</small>` : null}</div>
     <${TacticsScreen} state=${view} busy=${busy} onDraft=${(d) => { dirty.current = !!d; if (!d) setLeave(false); }}
       onSave=${(setup) => run(() => saveTactics(view, setup))} onDelete=${(id) => run(() => removeTactics(view, id))}/></div>`;
 }

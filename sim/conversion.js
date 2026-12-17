@@ -85,7 +85,7 @@ export function conversionPreference(player,pos) {
 export function conversionStartReason(state,player,pos) {
   if(!isOwnActive(state,player))return '自校の現役部員を選んでください';
   const main=primaryPosition(player),aptitude=player.play.pos[pos],day=state.clock.day;
-  if(main==='GK')return 'コンバート指導は外野手が対象です';
+  if(main==='GK')return 'コンバート指導はフィールドプレーヤーが対象です';
   if(!isConversionPosition(pos)||pos===main||!Number.isInteger(aptitude))return '本職以外の外野ポジションを選んでください';
   if(aptitude>=CONVERSION_GOAL)return 'この位置は起用可能です';
   if(injured(player,day))return '離脱中は指導を開始できません';

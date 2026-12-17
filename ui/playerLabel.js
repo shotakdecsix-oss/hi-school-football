@@ -13,11 +13,11 @@ export const formArrow = p => arrowForForm(p?.play?.cond?.form);
 export const formPercent = p => condPercent(p?.play?.cond?.form);
 const ICONS={run_behind:'🏃',long_shot:'🎯',one_touch:'⚡',hold_ball:'🌀',cut_in:'↪️',long_feed:'🚀',free_kick:'🦵',pk_master:'🥅',long_throw:'🤾',clutch:'🔥',late_hero:'⏱️',big_stage:'🌟',big_stage_weak:'💧',inspire:'📣',body_block:'🛡️',
   playmaker:'🎼',link_up:'🤝',target_man:'🧱',finisher:'👟',overlap:'🔁',switch_play:'↔️',press_resist:'🧲',second_ball:'🔎',captain:'🚩'};
-// B90: 試合の動きにまだ効かない新特性（v61 で全部効くようになった。今後足すときはここへ）
+// B90: 試合の動きにまだ効かない新スキル（v61 で全部効くようになった。今後足すときはここへ）
 const NO_EFFECT=new Set([]);
 export function traitDescription(t) {
   if(!isNewTrait(t.id)||(t.id!=='captain'&&!NO_EFFECT.has(t.id)))return t.desc;
-  if(t.id==='captain')return '統率と協調性を表す記録用の特性。試合中の能力効果・連携の組はありません。';
+  if(t.id==='captain')return '統率と協調性を表す記録用のスキル。試合中の能力効果・エクストリームの組はありません。';
   return `${t.desc}。試合中の能力効果はありません。`;
 }
 // ピッチ上の小さなカード用の略称。例: 裏抜け系 FW → 裏抜けFW。特別タイプはそのまま（ファンタジスタだけ短くする）。
@@ -46,9 +46,9 @@ export function PlayerLabel({player,name,number=false,short=false,limited=false,
   if(limited)return html`<span class="player-label"><span class="player-label-name">${display}</span></span>`;
   const type=p?.ab&&p?.pos?playerType(player, reference):'',traits=(p?.traits||player.traits||[]).map(id=>TRAITS.find(t=>t.id===id)).filter(Boolean);
   const schoolGrade=snapshot?.grade??player.grade,form=snapshot?.form??p?.cond?.form,arrow=arrowForForm(form),percent=condPercent(form);
-  return html`<span class=${`player-label${short?' player-label-short':''}`}><span class="player-label-name">${number&&p?.no!=null?`${p.no} `:''}${display}${grade&&schoolGrade?html` <small class="player-label-grade">${schoolGrade}年</small>`:''}</span>${type?html`<span class="player-label-type">${type}</span>`:null}<span class="player-label-marks">${traits.map(t=>html`<span class="player-label-icon" role="img" aria-label=${`${t.kind==='weapon'?'武器':'特性'} ${t.name}`} title=${`${t.name}：${traitDescription(t)}`}>${ICONS[t.id]||'◆'}</span>`)}${!noForm&&arrow?html`<span class="player-label-form" title=${`調子による試合能力の倍率 ${percent}%`} aria-label=${`調子 ${percent}%`}>${arrow}<small>${percent}%</small></span>`:null}</span></span>`;
+  return html`<span class=${`player-label${short?' player-label-short':''}`}><span class="player-label-name">${number&&p?.no!=null?`${p.no} `:''}${display}${grade&&schoolGrade?html` <small class="player-label-grade">${schoolGrade}年</small>`:''}</span>${type?html`<span class="player-label-type">${type}</span>`:null}<span class="player-label-marks">${traits.map(t=>html`<span class="player-label-icon" role="img" aria-label=${`${t.kind==='weapon'?'武器':'スキル'} ${t.name}`} title=${`${t.name}：${traitDescription(t)}`}>${ICONS[t.id]||'◆'}</span>`)}${!noForm&&arrow?html`<span class="player-label-form" title=${`調子による試合能力の倍率 ${percent}%`} aria-label=${`調子 ${percent}%`}>${arrow}<small>${percent}%</small></span>`:null}</span></span>`;
 }
 export const LABEL_HELP_EVENT='open-label-help';
 // 見方の本体は設定ダイアログの1か所だけ。各画面は小さな「?」で開く（app.js が LABEL_HELP_EVENT を受ける）。
 export function LabelHelpLink(){return html`<button type="button" class="label-help-link" aria-label="選手のアイコンと調子の見方（設定を開く）" title="選手のアイコンと調子の見方" onClick=${e=>{e.stopPropagation();window.dispatchEvent(new CustomEvent(LABEL_HELP_EVENT));}}>?</button>`;}
-export function PlayerLabelLegend(){return html`<section class="player-label-legend" id="player-label-help" aria-label="選手のアイコンと調子の見方"><h3>選手のアイコンと調子の見方</h3><p>矢印は調子の5段階で、能力が80〜120%で試合に出ます。当時の記録がある週報では学年と調子を発行時の値で表示します。選手評と特性は現在の情報です。</p><p class="player-label-abbr">呼び名は能力と特性から決まる持ち味の系統（例: 裏抜け系）です。まれに特別タイプ（クラッキ・守護神・怪物・ファンタジスタ・闘将）になると、系統より優先して表示します。ピッチ上は「系」を省いた略称に本職ポジションを付けます（例: 裏抜けFW。ストッパ＝シュートストッパー系、ファンタ＝ファンタジスタ）。</p><ul>${TRAITS.map(t=>html`<li><span role="img" aria-label=${t.name}>${ICONS[t.id]}</span> ${t.kind==='weapon'?'武器':'特性'}：${t.name} — ${traitDescription(t)}</li>`)}</ul></section>`;}
+export function PlayerLabelLegend(){return html`<section class="player-label-legend" id="player-label-help" aria-label="選手のアイコンと調子の見方"><h3>選手のアイコンと調子の見方</h3><p>矢印は調子の5段階で、能力が80〜120%で試合に出ます。当時の記録がある週報では学年と調子を発行時の値で表示します。選手評とスキルは現在の情報です。</p><p class="player-label-abbr">呼び名は能力とスキルから決まる持ち味の系統（例: 裏抜け系）です。まれに特別タイプ（クラッキ・守護神・怪物・ファンタジスタ・闘将）になると、系統より優先して表示します。ピッチ上は「系」を省いた略称に本職ポジションを付けます（例: 裏抜けFW。ストッパ＝シュートストッパー系、ファンタ＝ファンタジスタ）。</p><ul>${TRAITS.map(t=>html`<li><span role="img" aria-label=${t.name}>${ICONS[t.id]}</span> ${t.kind==='weapon'?'武器':'スキル'}：${t.name} — ${traitDescription(t)}</li>`)}</ul></section>`;}

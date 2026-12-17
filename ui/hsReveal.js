@@ -28,7 +28,7 @@ export function revealCards(state, report) {
   if (report.kind === 'growth' || report.kind === 'monthly') for (const g of p.traits || []) {
     if (!traitName(g.trait)) continue;
     const bad = NEGATIVE_TRAITS.includes(g.trait);
-    add(`trait:${g.id}:${g.trait}:${g.day}`, g.id, (x) => ({ tone: bad ? 'plain' : 'trait', title: bad ? '気になる変化' : '特性の発現',
+    add(`trait:${g.id}:${g.trait}:${g.day}`, g.id, (x) => ({ tone: bad ? 'plain' : 'trait', title: bad ? '気になる変化' : 'スキルの発現',
       lead: `${fullName(x)}の動きが変わった…`, head: traitName(g.trait), body: html`<p>${fullName(x)}（${x.grade}年）が身につけました。</p>` }));
   }
   if (report.kind === 'generation') for (const id of p.entrants || []) add(`join:${report.id}:${id}`, id, (x) => {

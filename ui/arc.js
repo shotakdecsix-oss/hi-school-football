@@ -21,7 +21,7 @@ const who = v => v.b ? `${v.a.name[0]}と${v.b.name[0]}先輩` : `${v.a.name.joi
 export function ArcHelp() {
   return html`<details class="home-q arc-q"><summary aria-label="続きものの説明"><span aria-hidden="true">？</span></summary><div class="home-q-body">
     <p>同じ2人の話が3回続きます。次の話は2〜4週間後に届きます。</p>
-    <p>3話目を良い形で終えると、特性を得ることがあります（先輩と後輩＝先輩の特性、壁を越える＝練習してきた特性）。</p>
+    <p>3話目を良い形で終えると、スキルを得ることがあります（先輩と後輩＝先輩のスキル、壁を越える＝練習してきたスキル）。</p>
     <p>選び方で2話目・3話目の流れが変わります。相手の性格との相性で、うまくいきやすさが変わります。</p>
     <p>3日以内に応じないと、その続きものは終わります。</p></div></details>`;
 }
@@ -64,6 +64,6 @@ export function ArcProgressList({ state, playerId = null, busy, onOpen }) {
 export function ArcEndingReport({ ending }) {
   const e = ending;
   return html`<div class="arc-end"><${Faces} a=${e.a} b=${e.b} size=${44}/>
-    <div><b>${e.title}</b> <${ArcDots} done=${ARC.episodes}/><p>${e.ok ? (e.trait ? '3話を良い形で終えた。' : '3話を良い形で終えた（今回は特性は増えなかった）。') : '3話を終えた。今回は実らなかった。'}</p>
+    <div><b>${e.title}</b> <${ArcDots} done=${ARC.episodes}/><p>${e.ok ? (e.trait ? '3話を良い形で終えた。' : '3話を良い形で終えた（今回はスキルは増えなかった）。') : '3話を終えた。今回は実らなかった。'}</p>
       ${e.trait ? html`<p class="arc-reward"><span class="arc-trait"><${LineIcon} name="trait"/><b>${traitName(e.trait)}</b></span><span>${e.b ? `${e.b.name[0]}先輩から受け継いだ` : '積み重ねた練習から身につけた'}</span></p>` : null}</div></div>`;
 }

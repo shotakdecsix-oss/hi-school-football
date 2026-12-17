@@ -13,7 +13,7 @@ function scoutLevel(value) {
   return 'SAB'.includes(rank)?'とても高い':rank==='C'?'高い':rank==='D'?'標準':'低め';
 }
 
-// 試合前の「対戦相手」の情報。能力値や隠し値は出さず、選手評・特性・武器の見える範囲だけを出す。
+// 試合前の「対戦相手」の情報。能力値や隠し値は出さず、選手評・スキル・武器の見える範囲だけを出す。
 export function opponentPlayer(p) {
   return {id:`opp-${p.slot}`,name:p.name.split(' '),play:{no:p.no,mainPosition:p.pos,pos:{[p.pos]:20},ab:p.ab.map(n=>Math.round(n*10)),traits:p.traits}};
 }

@@ -9,10 +9,10 @@ import {Radar} from './players.js';
 
 const KINDS={act:'行動',weapon:'武器',mind:'気質'};
 export const traitName=id=>TRAITS.find(t=>t.id===id)?.name??id;
-// 選手の特性の表示（0個なら「なし」）
+// 選手のスキルの表示（0個なら「なし」）
 export function TraitChips({player}) {
   const ids=playerTraits(player);
-  return ids.length?html`<span class="trait-chips">${ids.map(id=>{const t=TRAITS.find(x=>x.id===id);return html`<small class=${`trait-chip trait-${t.kind}${NEGATIVE_TRAITS.includes(id)?' trait-negative':''}`} title=${traitDescription(t)}>${NEGATIVE_TRAITS.includes(id)?'短所':KINDS[t.kind]}｜${t.name}</small>`;})}</span>`:html`<small>特性 なし</small>`;
+  return ids.length?html`<span class="trait-chips">${ids.map(id=>{const t=TRAITS.find(x=>x.id===id);return html`<small class=${`trait-chip trait-${t.kind}${NEGATIVE_TRAITS.includes(id)?' trait-negative':''}`} title=${traitDescription(t)}>${NEGATIVE_TRAITS.includes(id)?'短所':KINDS[t.kind]}｜${t.name}</small>`;})}</span>`:html`<small>スキル なし</small>`;
 }
 const SCALES={
   stay:['後ろに残る','前に残る'],shoot:['つなぐ','撃つ'],free:['位置を守る','自由に動く']

@@ -53,7 +53,7 @@ import {matchPlayerStats} from '../sim/training.js';
 import {recordedOutlook,outlookResult} from '../sim/matchOutlook.js';
 import {matchReview} from '../sim/matchReview.js';
 
-const extremeKinds = { T: 'チーム連携', C: '特性の組', TC: 'チーム連携＋特性の組' };
+const extremeKinds = { T: 'チームエクストリーム', C: 'スキルの組', TC: 'チームエクストリーム＋スキルの組' };
 const EXTREME_WATCH_MAX_SPEED = 10;
 
 function ExtremeRecap({ scenes, names, input, events }) {
@@ -72,8 +72,8 @@ function ExtremeRecap({ scenes, names, input, events }) {
 function ExtremeDialog({ onClose, ...recap }) {
   const dialog = useRef(null);
   useEffect(() => { dialog.current.showModal(); }, []);
-  return html`<dialog ref=${dialog} aria-label="連携の認定" onCancel=${onClose}>
-    <div class="dialog-heading"><h2>連携の認定</h2><button onClick=${onClose}>閉じる</button></div>
+  return html`<dialog ref=${dialog} aria-label="エクストリーム発動" onCancel=${onClose}>
+    <div class="dialog-heading"><h2>エクストリーム発動</h2><button onClick=${onClose}>閉じる</button></div>
     <${ExtremeRecap} ...${recap}/>
   </dialog>`;
 }
@@ -114,7 +114,7 @@ export function MatchSummary({state,record,colors,onClose}) {
     ${statsOpen?html`<${MatchStatsDialog} stats=${record.own.stats} input=${input} names=${engineNames} persons=${state.persons} onClose=${()=>setStatsOpen(false)}/>`:null}
     ${mom?html`<div class="match-award"><${Portrait} player=${face}/><div><b>MOM · <${PlayerLabel} player=${state.persons[mom.player.id]||mom.player} name=${`${mom.player.no} ${mom.player.name}`} grade=${true}/></b><p>${mom.team===0?'自校':'相手'} · ${slotPositions(input.teams[mom.team].formation,input.teams[mom.team].shape)[mom.slot]} · ${mom.goals}得点 ${mom.assists}アシスト ${mom.saves}セーブ ${mom.shots}シュート</p></div></div>`:sum?html`<p>MOM：記録なし</p>`:null}
     ${events.length?html`<ul>${events.map(e=>html`<li>${matchTimeLabel(input.rules,sum.ev,e.t)} ${e.text}${discipline.beforeGoal.has(disciplineKey(e))?'（得点直前）':''}</li>`)}</ul>`:!sum?html`<p>この試合の詳しい記録はありません。</p>`:null}
-    ${input && record.own?.extreme?.length ? html`<details><summary>連携の認定（${record.own.extreme.length}件）</summary><${ExtremeRecap} scenes=${record.own.extreme} names=${engineNames} input=${input} events=${sum.ev}/></details>` : null}
+    ${input && record.own?.extreme?.length ? html`<details><summary>エクストリーム発動（${record.own.extreme.length}件）</summary><${ExtremeRecap} scenes=${record.own.extreme} names=${engineNames} input=${input} events=${sum.ev}/></details>` : null}
     ${appearances.length?html`<details><summary>自校の出場記録（${appearances.length}人）</summary><ul>${appearances.map(p=>html`<li>${p.no} ${p.name} · ${played.get(p.id).min}分</li>`)}</ul></details>`:null}
   </dialog>`;
 }
@@ -285,7 +285,7 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
       const observe = speed <= EXTREME_WATCH_MAX_SPEED;
       const v = speed===0?await request('watch',{highlight:true,target:stopT,stops:liveStops,trail:mode3d?16:0,observe},'',true):autoWatch?await request('watch',{speed,chanceSpeed,target:stopT,stops:liveStops,trail:mode3d?16:0,observe},'',true):await request('advance', { until, stops:liveStops, trail:mode3d?16:0,observe },'',true);
       if (v && (v.stopped || v.finished || v.frame.t === target || v.frame.t === stopT)) {
-        setRunning(false); setStatus(v.finished ? '試合終了' : v.stopped === EVENT.CARD ? '自校の選手が退場しました。外野手1人の退場時は配置を変更できます。' : v.stopped === EVENT.HALF ? 'ハーフタイム。交代・指示を変更できます。' : '区切りで停止しました。');
+        setRunning(false); setStatus(v.finished ? '試合終了' : v.stopped === EVENT.CARD ? '自校の選手が退場しました。フィールドプレーヤー1人の退場時は配置を変更できます。' : v.stopped === EVENT.HALF ? 'ハーフタイム。交代・指示を変更できます。' : '区切りで停止しました。');
         if (v.frame.t === target) setMinute('');
       }
     }, 50);
@@ -393,7 +393,7 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
   const clock=f?matchClockLong(rules,view.events,f.t,f):'―';
   const matchTitle=competitionTitle(session.title)||'練習試合';
   const recap = view?.finished || !view ? (record?.own?.extreme ?? view?.extreme) : null;
-  const recapButton = recap?.length ? html`<button onClick=${() => setExtremeOpen(true)}>連携の認定</button>` : null;
+  const recapButton = recap?.length ? html`<button onClick=${() => setExtremeOpen(true)}>エクストリーム発動</button>` : null;
   const pendingNotice = view?.lineupQueue?.tactics || view?.lineupQueue?.zones ? '戦術予約 · 次の中断' : view?.pendingActions ? '場面の後に反映' : '';
   const cards=view?[0,1].flatMap(k=>substitutionReadout(view.input,f,view.events,k).current.filter(row=>row.card).map(row=>({p:row.player,k,red:row.card===2}))):[];
   const xg=view?.xg ?? (savedEvents ? matchXg(savedEvents, record.own.engine) : [null,null]);

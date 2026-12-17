@@ -58,8 +58,8 @@ function Status({ state }) {
       <${Meter} icon="pulse" label="疲労" value=${cond.fatigue}/>
       <p><span aria-hidden="true">${formMark(cond.form)}</span> ${FORM_NAMES[cond.form]}${hero.focus ? html` <span class="sx-word">・ 意識 ${SCENES[hero.focus.scene].name} ${hero.focus.weeks}週</span>` : null}</p>
       ${out ? html`<p><b class="sx-warn">${INJURIES[cond.injury.kind].name}で離脱中（あと${cond.injury.until - state.clock.day}日）</b></p>` : null}
-      <details class="sx-trait-count"><summary><${SuccessIcon} name="trait"/>特性 <span class="sx-pips" aria-hidden="true">${Array.from({ length: LEARN_MAX }, (_, i) => html`<i class=${i < hero.play.traits.length ? 'on' : ''}></i>`)}</span> ${hero.play.traits.length}/${LEARN_MAX}<span class="sx-q" aria-hidden="true">？</span></summary>
-        <p>${traitList(hero)}</p>${traitFull(hero) ? html`<p class="muted">新しい特性は覚えられません。${traitLimitNote(hero)}</p>` : null}</details>
+      <details class="sx-trait-count"><summary><${SuccessIcon} name="trait"/>スキル <span class="sx-pips" aria-hidden="true">${Array.from({ length: LEARN_MAX }, (_, i) => html`<i class=${i < hero.play.traits.length ? 'on' : ''}></i>`)}</span> ${hero.play.traits.length}/${LEARN_MAX}<span class="sx-q" aria-hidden="true">？</span></summary>
+        <p>${traitList(hero)}</p>${traitFull(hero) ? html`<p class="muted">新しいスキルは覚えられません。${traitLimitNote(hero)}</p>` : null}</details>
       ${traitFull(hero) ? null : gauges.map(([id, n]) => html`<${Meter} label=${SCENES[id].name} value=${n} max=${GAUGE_MAX} text=${`${gaugeText(n)}/${GAUGE_MAX}`}/>`)}
     </div></section>`;
 }
@@ -72,23 +72,23 @@ const abilityKind = (k) => ({ body: '体', tech: '技', mind: '頭' })[abilityIc
 const loadStep = (load) => load <= 4 ? 1 : load <= 6 ? 2 : 3;
 const LOAD_NAMES = ['軽い', 'ふつう', '重い'];
 const LoadPips = ({ load }) => html`<span class="sx-load" role="img" aria-label=${`負荷 ${LOAD_NAMES[loadStep(load) - 1]}`}><${SuccessIcon} name="pulse"/><span class="sx-pips">${[1, 2, 3].map((i) => html`<i class=${i <= loadStep(load) ? 'on' : ''}></i>`)}</span></span>`;
-// 特性の状態: 習得済み=Lvとゲージ（最大は金）／未習得=ゲージ／枠が一杯=錠
+// スキルの状態: 習得済み=Lvとゲージ（最大は金）／未習得=ゲージ／枠が一杯=錠
 function TraitState({ hero, id }) {
   if (hero.play.traits.includes(id)) {
     const lv = traitLevel(hero, id), max = LV_GAUGE[lv - 1];
     return max ? html`<span class="sx-state" role="img" aria-label=${`習得済み Lv${lv}。${levelText(hero, id)}`}>Lv${lv}<i class="sx-bar-mini level" style=${{ '--p': `${(hero.lvGauge?.[id] ?? 0) / max * 100}%` }}></i></span>` :
       html`<span class="sx-state sx-state-max">最大</span>`;
   }
-  if (traitFull(hero)) return html`<span class="sx-state" role="img" aria-label="特性の枠が一杯"><${SuccessIcon} name="lock"/></span>`;
+  if (traitFull(hero)) return html`<span class="sx-state" role="img" aria-label="スキルの枠が一杯"><${SuccessIcon} name="lock"/></span>`;
   const n = hero.gauge[id] ?? 0;
   return html`<span class="sx-state" role="img" aria-label=${`習得まで ${gaugeText(n)}/${GAUGE_MAX}`}><i class="sx-bar-mini" style=${{ '--p': `${n / GAUGE_MAX * 100}%` }}></i></span>`;
 }
-const LEGEND = [['target', '★今節の要求に合う'], ['week', '★年間の要求に合う'], ['trait', '特性の練習（積むと習得・レベル上げ）'], ['instr', '指示の練習（意識の間、個人指示の初期値）'],
-  ['tech', '技：主に伸びる能力が技術'], ['body', '体：主に伸びる能力が身体'], ['mind', '頭：主に伸びる能力が判断・心'], ['pulse', '負荷（点が多いほど疲れる）'], ['lock', '特性の枠が一杯（新しくは覚えない）']];
+const LEGEND = [['target', '★今節の要求に合う'], ['week', '★年間の要求に合う'], ['trait', 'スキルの練習（積むと習得・レベル上げ）'], ['instr', '指示の練習（意識の間、個人指示の初期値）'],
+  ['tech', '技：主に伸びる能力が技術'], ['body', '体：主に伸びる能力が身体'], ['mind', '頭：主に伸びる能力が判断・心'], ['pulse', '負荷（点が多いほど疲れる）'], ['lock', 'スキルの枠が一杯（新しくは覚えない）']];
 // 凡例は練習カードの場所に出す（スクロールで最後まで読める。閉じるは上に残る）
 const Legend = ({ onClose }) => html`<div class="sx-legend-box"><div class="sx-sticky-head"><strong>アイコンの意味</strong><button onClick=${onClose}>× 閉じる</button></div>
   <ul class="sx-legend">${LEGEND.map(([icon, text]) => html`<li key=${icon}><${SuccessIcon} name=${icon}/><span>${text}</span></li>`)}
-  <li><i class="sx-bar-mini" style=${{ '--p': '60%' }}></i><span>特性の習得・レベルの進み</span></li><li><span class="sx-check">✓</span><span>選んでいる練習</span></li></ul></div>`;
+  <li><i class="sx-bar-mini" style=${{ '--p': '60%' }}></i><span>スキルの習得・レベルの進み</span></li><li><span class="sx-check">✓</span><span>選んでいる練習</span></li></ul></div>`;
 // 下に続きがあるときだけ「▼ 続き」を出すスクロール枠（押すと送る）
 function ScrollArea({ children }) {
   const ref = useRef(null), [more, setMore] = useState(false);
@@ -103,7 +103,7 @@ export function Menu({ state, onNext, label = '練習して試合前へ', title 
   const [step, setStep] = useState('train'), [instr, setInstr] = useState(undefined); // instr: undefined=意識の初期値 / null=指示なし
   const [help, setHelp] = useState(false);
   const hero = state.hero, request = state.phase === 'camp' ? null : matchRequest(state), season = state.manager.seasonRequest, full = traitFull(hero);
-  // 並び: 今節の要求 → 年間の要求 → 習得済み → ほかの特性 → 指示。枠が一杯なら、要求でない新特性は畳む
+  // 並び: 今節の要求 → 年間の要求 → 習得済み → ほかのスキル → 指示。枠が一杯なら、要求でない新スキルは畳む
   const rank = (s) => s.id === request ? 0 : s.id === season ? 1 : hero.play.traits.includes(s.id) ? 2 : s.kind === 'trait' ? 3 : 4;
   const sorted = Object.values(SCENES).sort((a, b) => rank(a) - rank(b));
   const folded = sorted.filter((s) => full && rank(s) === 3), shown = sorted.filter((s) => !folded.includes(s));
@@ -125,7 +125,7 @@ export function Menu({ state, onNext, label = '練習して試合前へ', title 
         <p>伸びやすい能力：${Object.keys(picked.weights).map((k) => ABILITY_LABELS[k]).join('・')}　負荷：${LOAD_NAMES[loadStep(picked.load) - 1]}</p>
         <p class="muted">練習の成果：${FRUIT_TEXT[picked.id]}</p>
         ${picked.kind !== 'trait' ? null : hero.play.traits.includes(picked.id) ? html`<p>${levelText(hero, picked.id)}</p>` :
-          full ? html`<p class="muted">特性の枠が一杯のため、習得はしません。</p>` : html`<p>習得まで ${gaugeText(hero.gauge[picked.id] ?? 0)}/${GAUGE_MAX}</p>`}</details>` : null}
+          full ? html`<p class="muted">スキルの枠が一杯のため、習得はしません。</p>` : html`<p>習得まで ${gaugeText(hero.gauge[picked.id] ?? 0)}/${GAUGE_MAX}</p>`}</details>` : null}
       <div class="sx-seg" role="group" aria-label="強度">${Object.entries(INTENSITIES).map(([id, v]) => html`<button aria-pressed=${intensity === id} onClick=${() => setIntensity(id)}>${v.name}</button>`)}</div>
       <button class="primary" disabled=${!scene} onClick=${() => onNext({ scene, intensity }, instr)}>${label}</button></div>`;
   return html`<section class="card sx-menu"><header class="sx-card-head sx-menu-head"><h2>${title}</h2>
@@ -134,7 +134,7 @@ export function Menu({ state, onNext, label = '練習して試合前へ', title 
     <${ScrollArea} key=${help ? 'help' : step}>
     ${help ? html`<${Legend} onClose=${() => setHelp(false)}/>` :
       step === 'train' ? html`<div class="sx-scenes sx-training-scenes">${shown.map(card)}</div>
-      ${folded.length ? html`<details class="sx-folded"><summary class="sx-sticky-head"><span><${SuccessIcon} name="lock"/>新しい特性 ${folded.length}</span><span class="sx-fold-mark"></span></summary>
+      ${folded.length ? html`<details class="sx-folded"><summary class="sx-sticky-head"><span><${SuccessIcon} name="lock"/>新しいスキル ${folded.length}</span><span class="sx-fold-mark"></span></summary>
         <div class="sx-scenes sx-training-scenes">${folded.map(card)}</div></details>` : null}` :
       previewError ? html`<p class="sx-error" role="alert">${previewError}</p>` :
       preview && (preview.status === 'start' || preview.status === 'bench') ? html`<p class="muted">今節の相手：${preview.opponent}。ここで決めた指示が試合前に入ります（試合前・試合中も変えられます）。起用は練習後に発表されます。</p>

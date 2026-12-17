@@ -63,5 +63,5 @@ export function DiagInfo() {
     <h4>復帰後20秒の試合画面の入力（新しい順）</h4><ul>${d.taps.length ? d.taps.map(x => html`<li>${x}</li>`) : html`<li>まだありません</li>`}</ul>
     <h4>復帰時の表示位置（sy=スクロール top=表示域の上 ih=画面高 vh=表示域高 bh=bodyの上端）</h4><ul>${d.vps.length ? d.vps.map(x => html`<li>${x}</li>`) : html`<li>まだありません</li>`}</ul>
     <h4>試合画面の状態</h4><ul>${d.notes.length ? d.notes.map(x => html`<li>${x}</li>`) : html`<li>まだありません</li>`}</ul>
-    <h4>連携の認定の先読み</h4>${d.scoutTiming ? html`<p>${d.scoutTiming.count}回 · 平均 ${(d.scoutTiming.total / d.scoutTiming.count).toFixed(2)} ms · 最大 ${d.scoutTiming.max.toFixed(2)} ms · 合計 ${d.scoutTiming.total.toFixed(0)} ms</p>` : html`<p>まだ計測されていません。</p>`}` : null}</details>`;
+    <h4>エクストリーム発動の先読み</h4>${d.scoutTiming ? html`<p>${d.scoutTiming.count}回 · 平均 ${(d.scoutTiming.total / d.scoutTiming.count).toFixed(2)} ms · 最大 ${d.scoutTiming.max.toFixed(2)} ms · 合計 ${d.scoutTiming.total.toFixed(0)} ms</p>` : html`<p>まだ計測されていません。</p>`}` : null}</details>`;
 }

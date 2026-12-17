@@ -18,7 +18,7 @@ import {Q} from './dashboard.js';
 const pct=value=>Number((value*100).toFixed(3));
 const targetName=({menu,abilities})=>MENUS[menu].name+(abilities?`（${abilities.map(key=>ABILITY_LABELS[key]).join('・')}）`:'');
 const itemTargets=item=>item.menus.map(menu=>targetName({menu,abilities:item.abilities})).join('・')+
-  (item.keeper===true?' · GKのみ':item.keeper===false?' · 外野手のみ':'');
+  (item.keeper===true?' · GKのみ':item.keeper===false?' · フィールドプレーヤーのみ':'');
 
 export function EquipmentCard({state,busy,onChange}) {
   const sub=equipSubOf(state),now=planCost(sub.now),next=planCost(sub.next),outlook=equipOutlook(state);

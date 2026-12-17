@@ -43,7 +43,7 @@ function PlayerCard({ row, person, rating, position, title, onChoose, stats }) {
       const value = ability(key);
       return html`<div><dt>${ABILITY_LABELS[key]}</dt><dd class=${Number.isFinite(value) ? abilityValueClass(value) : null}>${Number.isFinite(value) ? value.toFixed(1) : '―'}</dd></div>`;
     })}</dl>
-    ${traits.length ? html`<details><summary>特性 ${traits.length}件</summary>${traits.map(t => html`<p class="sub-trait"><b>${t.name}</b> ${t.desc}</p>`)}</details>` : null}
+    ${traits.length ? html`<details><summary>スキル ${traits.length}件</summary>${traits.map(t => html`<p class="sub-trait"><b>${t.name}</b> ${t.desc}</p>`)}</details>` : null}
     ${stats ? html`<p class="muted">今季公式戦 ${stats.apps ?? 0}試合 · ${stats.min ?? 0}分 · ${stats.g ?? 0}得点 · ${stats.a ?? 0}アシスト</p>` : null}
   </section>`;
 }

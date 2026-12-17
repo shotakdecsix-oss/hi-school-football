@@ -37,7 +37,7 @@ function NtReport({ nt }) {
     ${nt.games.map((g, i) => html`<p key=${i}>${g.score[0] > g.score[1] ? '勝ち' : g.score[0] < g.score[1] ? '負け' : '引き分け'} ${g.score[0]} - ${g.score[1]} vs ${g.opp} ・ ${g.min > 0 ? `出場 ${g.min}分 ・ 得点 ${g.goals} ・ 採点 ${g.rating.toFixed(1)}` : '出場なし'}</p>`)}
     <p class="muted">簡易の結果です（遊べる代表の試合は今後）。</p></div>`;
 }
-// 週を終えた直後（report.feel がある）は特性の習得とレベルアップを先に発表する
+// 週を終えた直後（report.feel がある）はスキルの習得とレベルアップを先に発表する
 export function Report({ state, report, onNext }) {
   const cards = report.feel ? [...traitCards(report.learned, state.hero.play.traits.length), ...levelCards(report.leveled)] : [];
   return html`<${Reveal} cards=${cards} hero=${state.hero}><${ReportBody} state=${state} report=${report} onNext=${onNext}/><//>`;
@@ -61,7 +61,7 @@ function ReportBody({ state, report, onNext }) {
         report.eval.after !== report.eval.before ? html`<li>${PART_NAMES.back} <b>${signed(report.eval.after - report.eval.before)}</b></li>` : html`<li>変化なし</li>`}</ul>
       <h3 class="sx-icon-title"><${SuccessIcon} name="trait"/>${report.feel ? '今週の手応え' : '成長'}</h3>
       ${report.feel ? html`<${Feel} feel=${report.feel}/>` : report.gains.length ? html`<ul class="sx-parts">${report.gains.map(([k, a, b]) => html`<li>${abilityName(k)} <span class=${abilityValueClass(a / 10)}>${ability(a)}</span> → <b class=${abilityValueClass(b / 10)}>${ability(b)}</b></li>`)}</ul>` : html`<p class="muted">0.1に届いた能力はありません（途中の貯まりは「選手」タブで見られます）。</p>`}
-      ${report.learned.map((id) => html`<p class="sx-learned">特性「${SCENES[id].name}」を習得！</p>`)}
+      ${report.learned.map((id) => html`<p class="sx-learned">スキル「${SCENES[id].name}」を習得！</p>`)}
       <${LevelUps} leveled=${report.leveled}/>
       ${report.nt ? html`<${NtReport} nt=${report.nt}/>` : null}
       ${report.cup ? html`<${CupReport} cup=${report.cup}/>` : null}
@@ -83,8 +83,8 @@ export function Summary({ state, leveled = [], onYear }) {
       <p class=${req.season.achieved ? 'sx-met' : 'sx-miss'}>シーズンの要求「${SCENES[req.season.id].name}」：<strong>${req.season.achieved ? '達成' : '未達'}</strong>（${req.season.met}/${req.season.judged}試合）</p>
       <p>試合の要求 ${req.match.met}/${req.match.judged} ・ 練習の成果 ${s.fruits}回</p>
       <h3>監督の評価 ${s.eval.start} → ${s.eval.now}</h3><svg class="sx-chart" viewBox="0 0 300 100" role="img" aria-label="評価の推移" preserveAspectRatio="none"><polyline points=${line}/></svg>
-      <h3>習得した特性</h3><p>${s.learned.map(([r, id]) => `${SCENES[id].name}（第${r + 1}節）`).join('・') || 'なし'}</p>
-      ${leveled.length ? html`<h3>レベルが上がった特性（今回のプレイ分）</h3>
+      <h3>習得したスキル</h3><p>${s.learned.map(([r, id]) => `${SCENES[id].name}（第${r + 1}節）`).join('・') || 'なし'}</p>
+      ${leveled.length ? html`<h3>レベルが上がったスキル（今回のプレイ分）</h3>
         <ul class="sx-parts">${leveled.map(({ id, lv, when }) => html`<li key=${`${id}-${lv}`}>${traitName(id, lv)} Lv${lv}（${when}）</li>`)}</ul>` : null}
       <p class="muted">年度更新で、昇降格・加齢・契約・チームの入れ替えが一度に進みます。</p><div class="sx-next"><button class="primary" onClick=${onYear}>年度更新へ</button></div></section>
     <${Table} state=${state}/></div>`;

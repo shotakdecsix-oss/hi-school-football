@@ -26,7 +26,7 @@ function Detail({state,a}){
       :html`<li key=${r.year}><time>${r.year}</time><${Who} state=${state} id=${r.h?.captain} role="band"/><${Who} state=${state} id=${r.h?.scorer?.id} role="ball" extra=${r.h?.scorer?` ${r.h.scorer.g}`:''}/></li>`)}</ul>`
       :html`<p class="home-none">まだありません</p>`}</div>`;
 }
-// B83: 連携コンビの図鑑（15組）。取った組は特性の絵2つと回数、未取得は伏せる（「？」の絵だけ）
+// B83: 連携コンビの図鑑（15組）。取った組はスキルの絵2つと回数、未取得は伏せる（「？」の絵だけ）
 const traitOf=id=>traitIcons({traits:[id]})[0];
 function ComboPair({a,b}){
   const x=traitOf(a),y=traitOf(b);
@@ -41,9 +41,9 @@ function ComboDetail({state,r}){
 }
 function ComboShelf({state}){
   const dex=comboDex(state),[sel,setSel]=useState(null),cur=dex.find(r=>r.id===sel&&r.done),got=dex.filter(r=>r.done).length;
-  return html`<section class="honor-combos" aria-label="連携コンビ">
-    <header><span class="home-eyebrow"><${LineIcon} name="team"/>連携 ${got}/${dex.length}</span>
-      <${Q} title="連携コンビ"><p>試合で認定された「特性の組」を集めます。絵＝2人の特性、数字＝回数、ボール＝得点につながった回数、旗＝初めての日。押すと、組んだ2人が見えます（2人が決まった場面だけ）。</p><p>自校の公式戦・練習試合の記録から毎回数えます。2026年12月より前の記録・他校どうし・サクセス・プロモードの試合は載りません。</p><//></header>
+  return html`<section class="honor-combos" aria-label="エクストリームコンビ">
+    <header><span class="home-eyebrow"><${LineIcon} name="team"/>エクストリーム ${got}/${dex.length}</span>
+      <${Q} title="エクストリームコンビ"><p>試合で発動した「スキルの組」を集めます。絵＝2人のスキル、数字＝回数、ボール＝得点につながった回数、旗＝初めての日。押すと、組んだ2人が見えます（2人が決まった場面だけ）。</p><p>自校の公式戦・練習試合の記録から毎回数えます。2026年12月より前の記録・他校どうし・サクセス・プロモードの試合は載りません。</p><//></header>
     <div class="honor-tiles combo-tiles">${dex.map(r=>{const x=traitOf(r.a),y=traitOf(r.b);return html`<button key=${r.id} class=${`honor-tile${r.done?' done':''}`} disabled=${!r.done} aria-pressed=${sel===r.id} aria-label=${r.done?`${x?.name}と${y?.name} ${r.n}回`:'まだの組'} onClick=${()=>setSel(sel===r.id?null:r.id)}>
       ${r.done?html`<${ComboPair} a=${r.a} b=${r.b}/><b>${r.n}</b>`:html`<i aria-hidden="true">－</i>`}</button>`;})}</div>
     ${cur?html`<${ComboDetail} state=${state} r=${cur}/>`:null}

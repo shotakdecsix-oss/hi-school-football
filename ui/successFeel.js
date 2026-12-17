@@ -15,7 +15,7 @@ const SHOWN = 5;
 const KEYS = Object.keys(AB);
 const nameOf = (k) => ABILITY_LABELS[KEYS[k]];
 
-// 週の前後の主人公と、週の成長（[能力, 前, 後]）から、能力ごとの進みと特性ゲージの進みを作る。
+// 週の前後の主人公と、週の成長（[能力, 前, 後]）から、能力ごとの進みとスキルゲージの進みを作る。
 // 週の後の能力は gains から取る（キャンプ最終週は、このあとの飛躍の抽選で能力がさらに上がるため）。
 export function weekFeel(before, after, gains, day, seed, scene) {
   const changed = new Map(gains.map(([k, , b]) => [k, b]));
@@ -29,13 +29,13 @@ export function weekFeel(before, after, gains, day, seed, scene) {
       moved, step: Math.floor(b / 10) > Math.floor(a / 10) });
   }
   rows.sort((x, y) => (y.value - y.before) - (x.value - x.before) || y.moved - x.moved);
-  // 特性: from・to は実数（数字の表示は gaugeText）。今週練習した特性は、進まなくても出す。ひらめきは回数から分かる
+  // スキル: from・to は実数（数字の表示は gaugeText）。今週練習したスキルは、進まなくても出す。ひらめきは回数から分かる
   const drilled = (after.traitDrills ?? 0) > (before.traitDrills ?? 0), traits = [];
   for (const id of new Set([...Object.keys(after.gauge), ...(drilled && !after.play.traits.includes(scene) ? [scene] : [])])) {
     const old = before.gauge[id] ?? 0, n = after.gauge[id] ?? 0;
     if (n > old || drilled && id === scene) traits.push({ id, from: old, to: n });
   }
-  // 習得済みの特性のレベルのゲージ（この週にレベルが上がったぶんは、レポートの一言で出す）
+  // 習得済みのスキルのレベルのゲージ（この週にレベルが上がったぶんは、レポートの一言で出す）
   for (const id of before.play.traits) {
     const lv = traitLevel(after, id);
     if (lv !== traitLevel(before, id) || !LV_GAUGE[lv - 1]) continue;
@@ -57,7 +57,7 @@ export function Feel({ feel }) {
   const steps = feel.rows.filter((r) => r.step), rows = feel.rows.slice(0, SHOWN), rest = feel.rows.length - rows.length;
   return html`<div class="sx-feel">
     ${feel.spark ? html`<p class="sx-step sx-spark"><span>ひらめき！</span> ${SCENES[feel.spark].name}の感覚を大きくつかんだ</p>` : null}
-    ${feel.miss ? html`<p class="muted">今週はひらめきなし（${SCENES[feel.miss].name}の特性練習）</p>` : null}
+    ${feel.miss ? html`<p class="muted">今週はひらめきなし（${SCENES[feel.miss].name}のスキル練習）</p>` : null}
     ${steps.map((r) => html`<p class="sx-step" key=${r.k}><span>能力アップ！</span> ${r.name}
       <span class=${abilityValueClass(r.before / 10)}>${ability(r.before)}</span> → <b class=${abilityValueClass(r.value / 10)}>${ability(r.value)}</b></p>`)}
     ${rows.length ? html`<ul>${rows.map((r) => html`<li key=${r.k} class=${r.value > r.before ? 'up' : ''}>
@@ -67,7 +67,7 @@ export function Feel({ feel }) {
       ${rest > 0 ? html`<p class="muted">ほか${rest}項目も前進しました。</p>` : null}` :
       html`<p class="muted">${feel.hurt ? `${feel.hurt}で離脱中のため、能力の前進はありません。` : '今週は能力の前進がありませんでした。'}</p>`}
     ${feel.traits.length ? html`<ul>${feel.traits.map((t) => html`<li key=${t.id} class="trait">
-        <span>${SCENES[t.id].name}</span><b>${t.lv ? `Lv${t.lv}` : '特性'}</b>
+        <span>${SCENES[t.id].name}</span><b>${t.lv ? `Lv${t.lv}` : 'スキル'}</b>
         <${Bar} from=${t.from / (t.max ?? GAUGE_MAX)} to=${t.to / (t.max ?? GAUGE_MAX)} label=${`${SCENES[t.id].name}の${t.lv ? 'レベル' : '習得'}ゲージ`}/>
         <small>${gaugeText(t.to)}/${t.max ?? GAUGE_MAX}</small></li>`)}</ul>` : null}
   </div>`;
@@ -96,15 +96,15 @@ export function Reveal({ cards, hero, children, skipLabel }) {
   if (at >= cards.length) return children;
   return html`<${Card} key=${at} card=${cards[at]} hero=${hero} last=${at === cards.length - 1} skipLabel=${skipLabel} onSkip=${() => setAt(cards.length)} onNext=${() => setAt(at + 1)}/>`;
 }
-// 特性の発現のカード。count は習得後の数
-export const traitCards = (learned, count) => learned.map((id, i) => ({ tone: 'trait', title: '特性の発現', lead: '体が、何かをつかみかけている…',
-  head: SCENES[id].name, body: html`<p>特性を習得しました（${count - learned.length + i + 1}/${LEARN_MAX}）</p>` }));
+// スキルの発現のカード。count は習得後の数
+export const traitCards = (learned, count) => learned.map((id, i) => ({ tone: 'trait', title: 'スキルの発現', lead: '体が、何かをつかみかけている…',
+  head: SCENES[id].name, body: html`<p>スキルを習得しました（${count - learned.length + i + 1}/${LEARN_MAX}）</p>` }));
 export const levelCards = (leveled = []) => leveled.map(({ id, lv }) => ({
-  tone: lv === LV_MAX ? 'gold' : 'trait', title: '特性のレベルアップ', lead: '積み重ねた練習が実を結ぶ…',
+  tone: lv === LV_MAX ? 'gold' : 'trait', title: 'スキルのレベルアップ', lead: '積み重ねた練習が実を結ぶ…',
   head: traitName(id, lv), body: html`<p>Lv${lv - 1} → Lv${lv}</p><p>試合の加点：${levelEffect(id, lv)}</p>`,
 }));
 export const LevelUps = ({ leveled = [] }) => leveled.map(({ id, lv }) => html`
-  <p class="sx-learned" key=${id}>特性がレベルアップ！ ${traitName(id, lv)} Lv${lv}（${levelEffect(id, lv)}）</p>`);
+  <p class="sx-learned" key=${id}>スキルがレベルアップ！ ${traitName(id, lv)} Lv${lv}（${levelEffect(id, lv)}）</p>`);
 // キャンプ最終日の飛躍の抽選のカード。見込みは％を出さない（B59）
 export function breakCard(camp) {
   const top = [...camp.gains].sort((a, b) => (b[2] - b[1]) - (a[2] - a[1])).slice(0, 3);

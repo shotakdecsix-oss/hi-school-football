@@ -10,12 +10,12 @@ import {traitIcons} from './playerLabel.js';
 import {Portrait} from './portrait.js';
 const pct=v=>`${Math.round(v*100)}%`;
 // 選手詳細の「連携」: 6つのスタイルの戦術浸透（ミニゲージ）と、連携の深い味方（古いセーブは未導入）
-// B83: この選手のコンビ（認定された特性の組の相手と回数）。2人が決まった場面だけ。0件なら何も出さない
+// B83: この選手のコンビ（認定されたスキルの組の相手と回数）。2人が決まった場面だけ。0件なら何も出さない
 const traitOf=id=>traitIcons({traits:[id]})[0];
 export function PlayerCombos({state,player}){
   const list=playerCombos(state,player.id).filter(x=>state.persons[x.mate]).slice(0,4);
   if(!list.length)return null;
-  return html`<div class="player-combos soft-card" role="group" aria-label="この選手のコンビ"><span class="home-eyebrow">コンビ</span><ul>${list.map(x=>{
+  return html`<div class="player-combos soft-card" role="group" aria-label="この選手のエクストリームコンビ"><span class="home-eyebrow">エクストリームコンビ</span><ul>${list.map(x=>{
     const c=COMBOS.find(k=>k.id===x.combo),a=traitOf(c.a),b=traitOf(c.b),mate=state.persons[x.mate];
     return html`<li key=${x.combo+x.mate} aria-label=${`${mate.name.join(' ')} ${a?.name}と${b?.name} ${x.n}回`}><span class="combo-pair" aria-hidden="true"><span>${a?.icon??'◆'}</span><span>${b?.icon??'◆'}</span></span><${Portrait} player=${mate} size=${28}/><small>${mate.name[0]}</small><b>${x.n}</b></li>`;})}</ul></div>`;
 }

@@ -280,7 +280,7 @@ export class MatchSession {
   zones(zones, gone, roles) {
     const v = this.view(), dismissed = sentOffSlots(v.events, v.frame.t);
     if (v.finished || v.frame.half === 5) throw new Error('現在は配置を変更できません');
-    if (dismissed.length !== 1 || dismissed[0] !== gone || gone < 1 || gone > 10) throw new Error('外野手が1人退場したときに変更できます');
+    if (dismissed.length !== 1 || dismissed[0] !== gone || gone < 1 || gone > 10) throw new Error('フィールドプレーヤーが1人退場したときに変更できます');
     if (!zones || !validZones(zones)) throw new Error('配置が不正です');
     const change = this.zoneChange(zones, gone, roles, v.frame);
     setZones(this.match, 0, zones, gone, change.roles ? change : null);

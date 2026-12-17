@@ -497,9 +497,28 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .live-zone-editor .live-roles {margin:0; overflow:auto;}
 .live-tactic-editor > button.primary,.live-zone-editor > button.primary {position:sticky; bottom:-8px; z-index:2;}
 .live-lineup-error {color:var(--danger,#ffb2a0); margin:0 10px;}
+.high-match-score {display:contents;}
+.high-match-score > small {flex:none;}
+@media (max-width:720px) {
+  .high-match-score > small {white-space:normal; max-width:74px; font-size:11px; line-height:1.2;}
+}
 @media (orientation:portrait) {
-  #app:has(.lineup-enabled) {display:block;}
-  #app:has(.lineup-enabled) + .portrait {display:none;}
+  #app:has(.high-match, .lineup-enabled) {display:block;}
+  #app:has(.high-match, .lineup-enabled) + .portrait {display:none;}
+  .high-match {grid-template: auto minmax(0, 1fr) minmax(0, .65fr) auto / minmax(0, 1fr);}
+  .high-match .match-score {flex-wrap:wrap; justify-content:center; padding-block:6px;}
+  .high-match .match-side {grid-column:1; grid-row:3; margin-inline:6px;}
+  .high-match .match-bottom {flex-wrap:wrap; justify-content:center; padding-bottom:calc(4px + env(safe-area-inset-bottom));}
+  .high-match .match-bottom > div {flex-basis:100%;}
+  .high-match .pitch-max-bar {flex-wrap:wrap; justify-content:center;}
+  .high-match-score {display:grid; gap:4px; flex:0 0 100%; min-width:0; order:-1; text-align:center;}
+  .high-match-score > small {max-width:none; font-size:12px; font-variant-numeric:tabular-nums;}
+  .high-match .match-score .named-score {flex:0 0 100%; order:-1;}
+  .high-match .named-score .score-school {flex:1 1 0; max-width:none; white-space:normal; overflow-wrap:anywhere;}
+  .high-match .named-score .score-school:first-child {text-align:right;}
+  .high-match .named-score .score-school:last-child {text-align:left;}
+  .high-match .hl-seek {top:calc(54px + env(safe-area-inset-top)); bottom:auto;}
+  .high-match.pitch-max .match-story {bottom:auto; top:calc(84px + env(safe-area-inset-top));}
   .live-lineup-dialog {width:calc(100vw - 12px); height:calc(100dvh - 12px);}
   .live-lineup-head {gap:4px;}
   .live-lineup-head h2,.live-lineup-head span {font-size:13px;}

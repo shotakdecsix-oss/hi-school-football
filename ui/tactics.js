@@ -102,8 +102,8 @@ function ShapeSteps({state,setup,onChange,busy,onClose}){
   const p={state,setup,onChange,busy,head};
   return step==='配置'?html`<${ShapeEditor} ...${p}/>`:step==='役割'?html`<${RoleStep} ...${p}/>`:html`<${ZoneEditor} ...${p}/>`;
 }
-export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchDay=false,compactPitch=false}) {
-  const [shapeEdit,setShapeEdit]=useState(false),[undoSel,setUndoSel]=useState(null),[slot,setSlot]=useState(null),[bench,setBench]=useState(false),[swapMode,setSwapMode]=useState(false),[swapFrom,setSwapFrom]=useState(null),[swapNote,setSwapNote]=useState('');
+export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchDay=false,compactPitch=false,openBench=false}) {
+  const [shapeEdit,setShapeEdit]=useState(false),[undoSel,setUndoSel]=useState(null),[slot,setSlot]=useState(null),[bench,setBench]=useState(openBench),[swapMode,setSwapMode]=useState(false),[swapFrom,setSwapFrom]=useState(null),[swapNote,setSwapNote]=useState('');
   const [order,setOrder]=usePreference('lineup.order','学年'),[minApt,setMinApt]=usePreference('lineup.minApt',1);
   const picker=useRef(null);
   const selectedPin=useRef(null);
@@ -190,16 +190,29 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
     ${!compactPitch||bench?swapGuide:null}
     ${bench?html`<div class="bench-grid">${Array.from({length:benchCount},(_,i)=>{
       const p=state.persons[selection[11+i]];
-      return html`<div class="bench-slot"><select class="bench-pos" aria-label=${`控え${i+1}のポジション`} value=${benchPos[i]||''} disabled=${busy} onChange=${e=>setBenchPos(i,e.currentTarget.value)}><option value="">ポジション指定なし</option>${BENCH_POSITIONS.map(x=>html`<option value=${x}>${x}</option>`)}</select><button aria-pressed=${swapFrom===i+11} onClick=${event=>tap(i+11,event)}>${p?html`<${Portrait} player=${p}/><span class="bench-copy"><${PlayerLabel} player=${p} number=${true}/> <b class="bench-stars">${starsLabel(ratings[p.id].stars)}</b><small>${primaryPosition(p)} <${RegBadge} player=${p}/> · ${p.grade}年 · ${fatigueLabel(p.play.cond.fatigue)} ${Math.round(p.play.cond.fatigue)}/100</small><${FamiliarityMeter} value=${familiarity(p.id)}/></span>`:html`<span>控え${i+1} · 空き枠</span>`}</button></div>`;
+      const fatigue=p?.play.cond.fatigue;
+      const fatigueText=p?`${fatigueLabel(fatigue)} ${Math.round(fatigue)}/100`:'';
+      return html`<div class="bench-slot">
+        <select class="bench-pos" aria-label=${`控え${i+1}のポジション`} value=${benchPos[i]||''} disabled=${busy} onChange=${e=>setBenchPos(i,e.currentTarget.value)}>
+          <option value="" aria-label="ポジション指定なし">${compactPitch?'—':'ポジション指定なし'}</option>${BENCH_POSITIONS.map(x=>html`<option value=${x}>${x}</option>`)}
+        </select>
+        <button aria-pressed=${swapFrom===i+11} onClick=${event=>tap(i+11,event)}>${p?html`
+          <${Portrait} player=${p}/>
+          <span class="bench-copy"><${PlayerLabel} player=${p} number=${true}/> <b class="bench-stars">${starsLabel(ratings[p.id].stars)}</b>
+            <small>${primaryPosition(p)} <${RegBadge} player=${p}/> ${p.grade?` · ${p.grade}年`:''}
+              ${compactPitch?html`<meter min="0" max="100" value=${fatigue} title=${fatigueText} aria-label=${`疲労 ${fatigueText}`}></meter>`:` · ${fatigueText}`}</small>
+            <${FamiliarityMeter} value=${familiarity(p.id)} bare=${compactPitch}/>
+          </span>`:html`<span>控え${i+1} · 空き枠</span>`}</button>
+      </div>`;
     })}</div>`:html`${compactPitch?null:pitchTools}
     <${LineupPitch} corner=${compactPitch?null:pitchSummary}><${LineupLines} points=${points} links=${links}/><${ComboLines} points=${points} combos=${outlook.combos}/>
       ${points.map(([x,y],i)=>html`<${PlayerPin} key=${i} player=${state.persons[selection[i]]} position=${positions[i]} stars=${ratings[selection[i]]?.stars} familiarity=${familiarity(selection[i])} selected=${slot===i||swapFrom===i} role=${roleOf(i)} roleChanged=${i>=1&&!!setup.roles?.[i]} compact=${compactPitch} onClick=${event=>tap(i,event)} style=${{left:`${x}%`,top:`${y}%`}}/>`)}
     <//>${compactPitch?pitchTools:null}
-    <p class="pitch-caption">${compactPitch?'選手をタップして詳細と候補を見る':'カードをタップして連携と候補を見る · 右上は役割（色付きは変更中） · 理解は選択中のスタイルへの習熟'}</p>`}
+    <p class="pitch-caption">${compactPitch?'先発カードで役割・選手を変更':'先発カードで役割・選手を変更 · 右上は役割（色付きは変更中） · 理解は選択中のスタイルへの習熟'}</p>`}
     ${slot!==null?html`<div ref=${picker} class=${`roster-picker${editingStarter?' starter-picker':''}`}>
       <header><strong>${editingStarter?position:`控え${slot-10}`}の候補</strong>
+        ${roleChoices.length>1?html`<label>役割 <select aria-label="役割" value=${roleOf(slot)} disabled=${busy} onChange=${e=>setRole(e.currentTarget.value)}>${roleChoices.map(r=>html`<option value=${r}>${ROLE_NAME[r]}${r===stdOf(slot)?'（標準）':''}</option>`)}</select></label><${RoleQ} role=${roleOf(slot)} same=${sameMove(roleOf(slot))} free=${free}/>`:editingStarter?html`<small>役割 ${ROLE_NAME[roleOf(slot)]||roleOf(slot)||'GK'}（固定）</small>`:null}
         <select aria-label="候補の並び順" value=${order} onChange=${e=>setOrder(e.currentTarget.value)}><option>学年</option><option>位置</option><option>★が多い順</option></select>
-        ${roleChoices.length>1?html`<label>役割 <select aria-label="役割" value=${roleOf(slot)} disabled=${busy} onChange=${e=>setRole(e.currentTarget.value)}>${roleChoices.map(r=>html`<option value=${r}>${ROLE_NAME[r]}${r===stdOf(slot)?'（標準）':''}</option>`)}</select></label><${RoleQ} role=${roleOf(slot)} same=${sameMove(roleOf(slot))} free=${free}/>`:null}
         <label>適性 <select aria-label="候補の最低適性" value=${minApt} disabled=${!editingStarter} onChange=${e=>setMinApt(+e.currentTarget.value)}>${Array.from({length:21},(_,n)=>html`<option value=${n}>${n}以上${n===0?'（全員）':''}</option>`)}</select></label>
         <button disabled=${busy||!current} onClick=${()=>select(null)}>この枠を空にする</button>
         <button ref=${compactPitch&&editingStarter?focusPickerClose:null} onClick=${closePicker}>閉じる</button>
@@ -320,7 +333,16 @@ export function TacticsScreen({state,busy,onSave,onDelete,draft=null,onDraft=()=
   const [slot,setSlot]=useState(()=>tacticSlotNo(loaded)||slotNos.find(n=>!byId[tacticSlotId(n)])||1);
   const [name,setName]=useState(()=>byId[tacticSlotId(slot)]?.name||'');
   const [ask,setAsk]=useState(null);
+  const [lineupEntry,setLineupEntry]=useState({key:0,bench:false});
   const need=selectionSize(state),complete=setup.selection.length>=need&&setup.selection.every(Boolean);
+  const starters=setup.selection.slice(0,11).filter(Boolean).length;
+  const reserves=setup.selection.slice(11,need).filter(Boolean).length;
+  const shortage=11-starters+(need-11-reserves);
+  const missingCounts=[starters<11?`先発 ${starters}/11`:'',reserves<need-11?`控え ${reserves}/${need-11}`:'',`あと${shortage}枠`].filter(Boolean).join(' · ');
+  function openIncompleteLineup(){
+    setTab('スタメン');
+    setLineupEntry(({key})=>({key:key+1,bench:starters===11}));
+  }
   const current=byId[loaded]||(!loaded&&byId[state.club.lineup.tactic]);
   const slotId=tacticSlotId(slot),slotTactic=byId[slotId];
   async function save(preset) {
@@ -366,10 +388,11 @@ export function TacticsScreen({state,busy,onSave,onDelete,draft=null,onDraft=()=
         <button disabled=${busy||!complete} onClick=${()=>slotTactic?setAsk('over'):saveSlot()}><${LineIcon} name="save"/> 保存</button>
         <button class="danger" disabled=${busy||!slotTactic||presets.length<=1} onClick=${()=>setAsk('del')}><${LineIcon} name="trash"/> 削除</button>
       </div>`}
-      <p role="status">${complete?notice:`スタメン11人・控え${need-11}人を選んでください`}</p>
+      ${complete?html`<p role="status">${notice}</p>`:null}
     </aside>
   </section>`;
-  return html`<main class="coach-screen tactics-screen soft-ui"><header class="screen-tabs"><div class="match-tabs soft-tabs">${['スタメン','スタイル','ポジショニング','セットプレー','個人指示','プリセット'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}><${LineIcon} name=${TACTIC_TAB_ICONS[t]}/> ${t}</button>`)}</div><${ScreenHelp} topic="戦術"/><span role="status">${tab==='プリセット'?'':complete?notice:'保存するにはスタメン11人・控え7人を選んでください'}</span><button class=${unsaved?'primary unsaved':'primary'} disabled=${busy||!complete} onClick=${()=>save(current?{id:current.id}:undefined)}>${unsaved?html`<${UnsavedMark}/> `:null}設定を保存</button></header><div class="tactics-library-bar"><${TacticsLibrary} mode=${state.national?'national':'school'} setup=${setup} busy=${busy} onUse=${(next,warning)=>{setSetup(next);setNotice('');setLibraryNote(warning||'下書きに反映しました');}}/>${libraryNote?html`<small role="status">${libraryNote}</small>`:null}</div><div class="screen-body">${tab==='プリセット'?presetTab:tab==='スタメン'?html`<${LineupEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} compactPitch=${true}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} base=${true} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy} fam=${styleFam(state,setup)}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`}</div></main>`;
+  return html`<main class="coach-screen tactics-screen soft-ui"><header class="screen-tabs"><div class="match-tabs soft-tabs">${['スタメン','スタイル','ポジショニング','セットプレー','個人指示','プリセット'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}><${LineIcon} name=${TACTIC_TAB_ICONS[t]}/> ${t}</button>`)}</div><${ScreenHelp} topic="戦術"/><span role="status">${tab!=='プリセット'&&complete?notice:''}</span><button class=${unsaved?'primary unsaved':'primary'} disabled=${busy||!complete} onClick=${()=>save(current?{id:current.id}:undefined)}>${unsaved?html`<${UnsavedMark}/> `:null}設定を保存</button></header><div class="tactics-library-bar"><${TacticsLibrary} mode=${state.national?'national':'school'} setup=${setup} busy=${busy} onUse=${(next,warning)=>{setSetup(next);setNotice('');setLibraryNote(warning||'下書き反映');}}/>${libraryNote?html`<small role="status">${libraryNote}</small>`:null}
+    ${!complete?html`<button disabled=${busy} onClick=${openIncompleteLineup}><${LineIcon} name="team"/> ${missingCounts}</button>`:null}</div><div class="screen-body">${tab==='プリセット'?presetTab:tab==='スタメン'?html`<${LineupEditor} key=${lineupEntry.key} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} compactPitch=${true} openBench=${lineupEntry.bench}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} base=${true} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy} fam=${styleFam(state,setup)}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`}</div></main>`;
 }
 
 export function TenPlayerZones({state,setup,onChange,busy}) {

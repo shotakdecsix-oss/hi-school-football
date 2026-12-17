@@ -205,7 +205,9 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
         // 途中出場の時刻は飛び越さない（入った時に知らせる）
         const enter = result ? heroSpell(result.replay.input, result.replay.events)?.from : undefined;
         if (enter > t && enter < until) until = enter;
-        const v = await client.current.send('advance', { until, trail: !jump && mode3d ? 16 : 0 });
+        const v = mode === 'watch'
+          ? await client.current.send('watch', { speed, until, trail: mode3d ? 16 : 0 })
+          : await client.current.send('advance', { until, trail: !jump && mode3d ? 16 : 0 });
         if (cancelled || !alive.current) return;
         const end = v.frame.t;
         if (jump) v.cues = []; // 飛ばした間の吹き出しは出さない

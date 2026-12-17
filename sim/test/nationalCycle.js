@@ -19,6 +19,7 @@ import { baseTactics, saveTactics, teamInput } from '../national/tactics.js';
 import { prepareCycleMatch, ntView } from '../../ui/nationalPlay.js';
 import { createMatch, run } from '../../engine/match.js';
 import { createRunner } from '../pro/match.js';
+import { checkChanceWatch } from './checkChanceWatch.js';
 import { boostAb } from '../national/captain.js';
 import { matchAbilities } from '../success/matchInput.js';
 import { slotPositions } from '../friendly.js';
@@ -419,6 +420,7 @@ await test('歴代戦術8件: 承認値、下書き、代表の保存と試合�
 
 await test('観戦中の操作: 何もしなければ同じ結果。CPU の途中交代にも主将の下駄が効き、手で交代したあとは自校の CPU 交代をしない', () => {
   const base = start(31), by = new Map(squadPool(base).map((p) => [p.id, p]));
+  checkChanceWatch(() => createRunner(prepareCycleMatch(base)), (r, t, stops, trail) => r.advance(t, trail));
   const cap = C.rosterIds(base).find((id) => boostOf(by.get(id)) > 0), s = setCaptain(base, cap);
   const MIN = 1200, subsOf = (input) => input.changes.filter((c) => c.type === 'sub' && c.k === 0);
   const play = (state, ops) => { const m = prepareCycleMatch(state), r = createRunner(m); r.advance(0); r.advance(10 * MIN); ops?.(r, m); r.advance(); return { m, r, out: r.result() }; };

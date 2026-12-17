@@ -35,9 +35,13 @@ self.onmessage = ({ data }) => {
       value = view(runner.advance(0));
     } else if (data.type === 'advance') {
       value = view(runner.advance(data.until, {}, data.trail));
+    } else if (data.type === 'watch') {
+      value = view(runner.session.watch(data.speed, 2, data.until, {}, data.trail,
+        (until, stops, trail) => runner.advance(until, stops, trail)));
     } else if (data.type === 'choose') {
       if (!live) throw new Error('この試合では選べません');
       addChange(runner.choose(data.choice));
+      runner.session.preview = null; // 選択後は新しい展開を先読みする
       value = true;
     } else if (data.type === 'push') {
       // 「指示」ボタン（B64）: 主人公の次の判断で止める。観戦の試合（live）だけ。止まっていれば false

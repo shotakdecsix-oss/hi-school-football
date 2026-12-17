@@ -1,5 +1,6 @@
 // B109 P1: Jリーグモード。高校の状態は直接作る（年送りの抽選に頼らない）。
 import assert from 'node:assert/strict';
+import { checkChanceWatch } from './checkChanceWatch.js';
 import { newGame } from '../state.js';
 import { ownPlayers, primaryPosition } from '../players.js';
 import { createStore } from '../store.js';
@@ -109,6 +110,10 @@ await test('先発と戦術: 入れ替えられ、重複は拒否。元の状態
   assert.equal(JSON.stringify(s), before);
 });
 let afterOne;
+await test('通常観戦のチャンス減速と自動交代後の結果', () => {
+  const prepared = prepareMatch(setSetup(make(), { ...make().setup }));
+  checkChanceWatch(() => createRunner(prepared), (r, t, stops, trail) => r.advance(t, trail));
+});
 await test('自クラブの試合は本物のエンジン: 刻み方によらず同じ・戦術が入力に入る', () => {
   const s = setSetup(make(), { ...make().setup, tactics: { build: 1 } }), prepared = prepareMatch(s);
   assert.equal(prepared.input.teams[0].tactics.build, 1);

@@ -16,6 +16,7 @@ import { POSITIONS } from '../sim/players.js';
 import { cardById, personKey } from '../sim/national/cards.js';
 import { shirtNumbers } from '../sim/national/shirt.js';
 import { activeCaptain, boostOf } from '../sim/national/captain.js';
+import { NationalCrest } from './nationalArt.js';
 
 export const POS_TABS = [['GK', ['GK']], ['DF', ['CB', 'LB', 'RB']], ['MF', ['DM', 'CM', 'AM']], ['FW', ['LW', 'RW', 'FW']]];
 const DETAIL = [['能力', 'target'], ['個別', 'table'], ['適性', 'instr'], ['スキル', 'trait']];
@@ -85,9 +86,10 @@ export function PlayersView({ players, roster, captain = null, onCaptain, onBack
       <small title="戦う試合だけ。簡易の結果は変わりません">${captainEffect(p)}（戦う試合）</small></div>`;
   };
   return html`<div class="nat-players">
-    <div class="nat-list-side"><div class="nat-tabs"><button onClick=${onBack} aria-label="戻る">◀ 戻る</button><button aria-pressed=${!all} onClick=${() => setAll(false)}>名簿</button><button aria-pressed=${all} onClick=${() => setAll(true)}>全員</button></div>
+    <div class="nat-list-side"><div class="nat-player-heading"><${NationalCrest} size=${30}/><strong>代表選手</strong></div>
+      <div class="nat-tabs"><button onClick=${onBack} aria-label="戻る">◀ 戻る</button><button aria-pressed=${!all} onClick=${() => setAll(false)}>名簿</button><button aria-pressed=${all} onClick=${() => setAll(true)}>全員</button></div>
       <div class="nat-tabs" role="tablist">${POS_TABS.map(([label], i) => html`<button key=${label} role="tab" aria-pressed=${tab === i} onClick=${() => { setTab(i); setPicked(null); }}>${label}</button>`)}</div>
       <small class="nat-why" role="status">🚩 ${leader ? `主将 ${fullName(leader)}` : named ? `主将なし（${fullName(named)}は招集外）` : '主将なし'}</small>
-      <div class="nat-list">${rows.map((p) => html`<button key=${p.id} class="nat-prow" ...${quick.bind(p,{number:numbers.get(p.id)??p.play.no,level:(overall(p)/10).toFixed(1)})} aria-pressed=${p.id === player.id} onClick=${() => setPicked(p.id)}><${PlayerCard} player=${p} number=${numbers.get(p.id)??p.play.no} level=${(overall(p)/10).toFixed(1)} compact=${true}/>${p.id===captain?html`<span>🚩</span>`:null}<small title=${originName(p, mode)}>${originMark(p, mode)}</small></button>`)}</div></div>
+      <div class="nat-list">${rows.map((p) => html`<button key=${p.id} class="nat-prow" ...${quick.bind(p,{number:numbers.get(p.id)??p.play.no,level:(overall(p)/10).toFixed(1)})} aria-pressed=${p.id === player.id} onClick=${() => setPicked(p.id)}><${PlayerCard} player=${p} number=${numbers.get(p.id)??p.play.no} level=${(overall(p)/10).toFixed(1)} compact=${true} formGauge=${true}/>${p.id===captain?html`<span>🚩</span>`:null}<small title=${originName(p, mode)}>${originMark(p, mode)}</small></button>`)}</div></div>
     <div class="nat-detail-side"><${PlayerDetail} players=${players} player=${player} no=${numbers.get(player.id)} onPick=${setPicked} actions=${captainBar(player)} mode=${mode}/></div><${PlayerPreviewDialog} preview=${quick.preview} onClose=${quick.close}/></div>`;
 }

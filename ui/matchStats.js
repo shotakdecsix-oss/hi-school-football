@@ -4,6 +4,7 @@ import {expandStats} from '../sim/matchStats.js';
 import {slotPositions} from '../sim/friendly.js';
 import {tacticReadout} from '../sim/tacticReadout.js';
 import {matchTimeLabel} from '../sim/matchClock.js';
+import {NationFlag} from './nationFlag.js';
 
 // 試合後データ（追J）。チーム比較・選手別の表・ヒートマップ。保存された要約（record.own.stats）か、試合直後の view.stats を渡す。
 // 走行距離は現実の目安と並べず、チーム・選手どうしの比較に使う（エンジンの水準は現実より多め）。
@@ -71,14 +72,16 @@ function PlayerTable({stats, input, k, persons, selected, onSelect}) {
 }
 
 // sides: 選手別のチーム切り替えで名前の前に付ける語（サクセスは空にする）
-export function MatchStatsDialog({stats: compact, input, names, persons, sides = ['自校', '相手'], onClose}) {
+export function MatchStatsDialog({stats: compact, input, names, persons, sides = ['自校', '相手'], nationIds, score, onClose}) {
   const ref = useRef(null), stats = expandStats(compact);
   const [tab, setTab] = useState('チーム'), [k, setK] = useState(0), [sel, setSel] = useState('team');
   useEffect(() => { ref.current.showModal(); }, []);
   const rows = rowsFor(stats, input, k, persons), chosen = sel === 'team' ? null : rows.find(r => r.id === sel);
   const heat = sel === 'team' ? stats.teams[k].heat : chosen?.heat;
   const label = sel === 'team' ? `${names[k]}（全員）` : chosen ? `${chosen.src?.no ?? ''} ${chosen.src?.name ?? ''}　${Math.round(chosen.min)}分` : '';
-  return html`<dialog ref=${ref} class="stats-dialog" aria-label="試合後データ" onCancel=${onClose}>
+  return html`<dialog ref=${ref} class=${'stats-dialog'+(nationIds?' national-stats-dialog':'')} aria-label="試合後データ" onCancel=${onClose}>
+    ${nationIds?html`<div class="national-stats-score">${nationIds.map((id,i)=>html`<span><${NationFlag} id=${id} name=${names[i]}/> ${names[i]}</span>`)}
+      <strong>${score?.join(' - ')}</strong></div>`:null}
     <div class="dialog-heading"><h2 tabIndex="-1" autofocus>試合後データ</h2><div class="match-tabs">${['チーム', '選手'].map(t => html`<button aria-pressed=${tab === t} onClick=${() => setTab(t)}>${t === 'チーム' ? 'チーム比較' : '選手別'}</button>`)}</div><button onClick=${onClose}>閉じる</button></div>
     ${tab === 'チーム' ? html`<div class="stats-body"><${TeamTable} stats=${stats} names=${names}/></div>` : html`<div class="stats-body stats-split">
       <div class="stats-left"><div class="match-tabs stats-teamtabs">${names.map((n, i) => html`<button aria-pressed=${k === i} onClick=${() => { setK(i); setSel('team'); }}>${sides[i]} ${n}</button>`)}</div>

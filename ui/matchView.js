@@ -6,6 +6,7 @@ import {html,useState,useEffect} from './vendor/preact-htm.js';
 import {EVENT} from '../sim/matchSession.js';
 import {matchTimeLabel} from '../sim/matchClock.js';
 import {actorsSvg} from '../render/view2d.js';
+import {playGoalSound,playCrowdSound} from './crowdSound.js';
 
 function SchoolColor({name, shirt, emblem}) {
   let style;
@@ -47,6 +48,11 @@ export function useGoalQueue() {
   return [queue,setQueue];
 }
 export function GoalOverlay({goal,names,persons,onSkip}) {
+  useEffect(()=>{
+    if(!goal||(goal.kind==='pk'&&goal.outcome!=='成功'))return;
+    const stopGoal=playGoalSound(),stopCrowd=playCrowdSound();
+    return()=>{stopGoal?.();stopCrowd?.();};
+  },[goal]);
   if(!goal)return null;
   const face=goal.face||(goal.id?faceOf(persons,goal):null);
   return html`<div class=${'goal-overlay '+(goal.team===0?'goal-own':'goal-away')+(goal.dramatic?' goal-dramatic':'')} role="status">

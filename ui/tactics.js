@@ -51,7 +51,7 @@ export function TacticControls({value,onChange,disabled=false,fam=null}) {
 }
 const fullName=p=>p.name.join(' ');
 const focusPickerClose=button=>button?.focus({preventScroll:true});
-export function PlayerPin({player,position,selected,onClick,style,stars,role,roleChanged,familiarity=1,live}) {
+export function PlayerPin({player,position,selected,onClick,style,stars,role,roleChanged,familiarity=1,live,compact}) {
   const typeReference = usePlayerTypeReference();
   if(!player)return html`<button class="player-pin vacant" style=${style} aria-pressed=${!!selected} onClick=${onClick} aria-label=${`${position} 空き枠`}><b>${position}</b><small>空き枠</small></button>`;
   if (live) {
@@ -67,6 +67,14 @@ export function PlayerPin({player,position,selected,onClick,style,stars,role,rol
   const fatigue = player.play.cond.fatigue;
   const pinClass=`player-pin ${selected?'selected':''} ${fatigue>=50?'tired':''}`;
   const label=`${player.play.no} ${fullName(player)} ${position} ${starsLabel(stars)} スタイル理解度 ${Math.round(familiarity*100)}% 疲労 ${Math.round(fatigue)}/100 調子${formArrow(player)}${regPosition(player)?` 登録 ${regPosition(player)}`:''}`;
+  const compactLabel=()=>[label,ROLE_NAME[role]||role,player.grade?`${player.grade}年`:'',playerTypeShort(player,typeReference),...traitIcons(player).map(t=>t.name)].filter(Boolean).join(' · ');
+  if(compact)return html`<button class=${pinClass+' compact-pin'} style=${style} aria-pressed=${!!selected} onClick=${onClick}
+    aria-label=${compactLabel()} title=${compactLabel()}>
+    <span class="compact-pin-main"><${Portrait} player=${player} size=${24}/><span><b>${player.play.no}</b> ${fullName(player)}</span></span>
+    <span class="compact-pin-meta"><b>${position}</b><span class=${roleChanged?'changed':''}>${role||''}</span>
+      <svg viewBox="0 0 50 10" aria-hidden="true">${Array.from({length:5},(_,i)=>html`<path d="M5 0 6.5 3.2 10 3.6 7.5 6.1 8.1 10 5 8.1 1.9 10 2.5 6.1 0 3.6 3.5 3.2Z" transform=${'translate('+i*10+' 0)'} fill=${i<stars?'#966000':'#d9cbb0'}/>`)}</svg></span>
+    <span class="compact-pin-bars" aria-hidden="true"><span><i style=${{width:`${familiarity*100}%`}}/></span><span><i style=${{width:`${fatigue}%`}}/></span></span>
+  </button>`;
   return html`<button class=${pinClass} style=${style} aria-pressed=${!!selected} onClick=${onClick} aria-label=${label}>
     <i class="pin-pos">${position}</i>${role?html`<i class=${`pin-role${roleChanged?' changed':''}`} aria-label=${`役割 ${ROLE_NAME[role]||role}`}>${role}</i>`:null}
     <span class="pin-head"><${Portrait} player=${player} size=${28}/><span class="pin-no"><span class="pin-nog"><b>${player.play.no}</b>${player.grade?html`<small class="pin-grade">${player.grade}年</small>`:null}</span><small class="pin-stars">${starsLabel(stars)}</small></span></span>

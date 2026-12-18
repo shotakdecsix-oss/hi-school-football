@@ -1,6 +1,7 @@
 import {calculateToMinute} from './matchCalculation.js';
 import {useMatchCalculation} from './matchCalcControl.js';
 import {MatchHud} from './matchHud.js';
+import {MatchControls,MatchStoryBand,useMatchStory} from './matchControls.js';
 // Jリーグモードの観戦（3D/2D・実況・スタッツ）と「結果だけ」。
 import { html, useState, useEffect, useMemo, useRef } from './vendor/preact-htm.js';
 import { commentary } from '../sim/matchSession.js';
@@ -17,6 +18,7 @@ import { successSeason } from '../sim/success/weather.js';
 import { LiveLineup } from './liveLineup.js';
 import { ScreenHelp } from './coachHelp.js';
 import { LineIcon } from './lineIcon.js';
+import { NationFlag } from './nationFlag.js';
 
 class Client {
   constructor() {
@@ -37,8 +39,9 @@ const SPEEDS = [1, 2, 5, 10, 30, 60];
 const BAR_SPEEDS = [1, 2, 5, 10]; // 代表の帯の速度ボタン（高校モードと同じ順送り。ハイライトは無い）
 // mode: 'watch'（観戦） | 'skip'（結果だけ）
 // intervene: 観戦中の戦術変更・交代を出す（日本代表だけ。Jリーグは今まで通り）
-export function MatchView({ prepared, clubName, mode, onFinish, onBack, intervene = false }) {
+export function MatchView({ prepared, clubName, mode, onFinish, onBack, intervene = false, nationalOpponent }) {
   const [view, setView] = useState(null), [error, setError] = useState(''), [attempt, setAttempt] = useState(0);
+  const {story,storyEnabled,setStoryEnabled}=useMatchStory(view);
   const [running, setRunning] = useState(false), [speed, setSpeed] = useState(intervene ? 2 : 10), [busy, setBusy] = useState(false), [menu, setMenu] = useState(false);
   const [mode3d, setMode3d] = usePreference('success.3d', true, { valid: (v) => typeof v === 'boolean' });
   const [atk, setAtk] = usePreference('match.attack', 'on', { valid: (v) => v === 'on' || v === 'off' }), atkArrow = useRef(null);
@@ -123,6 +126,7 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
   const title = `${prepared.cup ? prepared.cup.name : `第${prepared.round + 1}節`} ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'}`;
   const kicks = done ? pkKicks(view.events) : null, pkText = kicks?.[0].length ? ` (PK ${kicks.map((k) => k.filter((v) => v === 1).length).join('-')})` : ''; // カップ戦のPK戦
   const ex = attackSign(f.half), color = colors?.[0]?.shirt;
+  const controls={ex:ex,attack:atk,onAttack:()=>setAtk(atk==='on'?'off':'on'),arrowRef:atkArrow,mode3d,color,max,onMode:()=>setMode3d(!mode3d),onMax:()=>toggleMax(!max),storyEnabled,setStoryEnabled};
   const two = mode3d ? '' : pitchSvg() + (atk === 'on' && !bare ? attackSvg(ex, color || '#e8453c') : '') + pitch2d(f, colors, (k, slot) => view.players[k][slot]?.no ?? '');
   const playButton = html`<button class="primary" onClick=${() => setRunning(!running)}>${running ? '⏸ 止める' : f.t===0?'▶ 試合開始':'▶ 再開'}</button>`;
   const speedSelect = html`<select aria-label="再生速度" value=${speed} onClick=${(e) => e.stopPropagation()} onChange=${(e) => { setSpeed(+e.currentTarget.value); setMenu(false); }}>${SPEEDS.map((n) => html`<option value=${n}>×${n}</option>`)}</select>`;
@@ -132,11 +136,10 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
   return html`<div class=${`match-screen sx-match${intervene ? ' nt-match' : ''}${canOpenLineup?' lineup-enabled':''}${max ? ' pitch-max' : ''}${max && side ? ' side-open' : ''}${shown === 'スタッツ' ? ' stats-open' : ''}${max && bare ? ' bare' : ''}`}>
     <${GoalOverlay} goal=${goals[0]} persons=${persons} onSkip=${()=>setGoals(q=>q.slice(1))} names=${names}/>
     <header class="match-score"><span class="match-title">${title}</span><${NamedScore} names=${names} score=${f.score} colors=${colors}/><span class="match-clock">${done ? '試合終了' : matchClockLong(rules, view.events, f.t, f)}</span>${speedSelect}${intervene && !max && !done ? help() : null}</header>
-    <section class="match-pitch">${mode3d ? html`<${Pitch3D} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${colors} players=${view.players} input=${view.input} persons=${persons} onReplay=${onReplay} onBlankTap=${blankTap} attack=${bare ? 'off' : atk} attackArrow=${atkArrow} skySeason=${successSeason(prepared.season, prepared.day)}/>` :
-        html`<svg onClick=${blankTap} viewBox=${VIEWBOX} role="img" aria-label="試合の2Dピッチ" preserveAspectRatio="xMidYMid meet"><g dangerouslySetInnerHTML=${{ __html: two }}/></svg>`}
-      <${AttackBadge} ex=${ex} on=${atk} onToggle=${() => setAtk(atk === 'on' ? 'off' : 'on')} arrowRef=${atkArrow} mode3d=${mode3d} color=${color}/>
-      <${PitchButtons} mode3d=${mode3d} onMode=${() => setMode3d(!mode3d)} max=${max} onMax=${() => toggleMax(!max)}/>
-      ${max&&!bare&&view?html`<${MatchHud} view=${view} names=${names} colors=${colors} clock=${done?'終了':matchClockLabel(rules,view.events,f.t,f)} load=${()=>client.current.send('stats')} onStats=${()=>{setPanel('スタッツ');setSide(true);}}/>`:null}
+    <section class="match-pitch">${mode3d ? html`<${Pitch3D} controls=${controls} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${colors} players=${view.players} input=${view.input} persons=${persons} onReplay=${onReplay} onBlankTap=${blankTap} attack=${bare ? 'off' : atk} attackArrow=${atkArrow} skySeason=${successSeason(prepared.season, prepared.day)}/>` :
+        html`<svg onClick=${blankTap} viewBox=${VIEWBOX} role="img" aria-label="試合の2Dピッチ" preserveAspectRatio="xMidYMid meet"><g dangerouslySetInnerHTML=${{ __html: two }}/></svg><${MatchControls} controls=${controls}/>`}
+      <${MatchStoryBand} story=${story}/>
+      ${max&&!bare&&view?html`<${MatchHud} view=${view} names=${names} colors=${colors} nationIds=${nationalOpponent?['jpn',nationalOpponent]:null} clock=${done?'終了':matchClockLabel(rules,view.events,f.t,f)} load=${()=>client.current.send('stats')} onStats=${()=>{setPanel('スタッツ');setSide(true);}}/>`:null}
       ${max && intervene ? html`<div class="pitch-max-bar">${done ? null : help()}<${NamedScore} names=${names} score=${f.score} colors=${colors}/><small>${done ? '終了' : matchClockLong(rules, view.events, f.t, f)}</small>${done ? doneButton : html`<button class="primary" onClick=${() => setRunning(!running)}>${running ? html`⏸<span class="bar-lbl"> 止める</span>` : html`▶<span class="bar-lbl"> ${f.t===0?'試合開始':'再開'}</span>`}</button>
         <button class="bar-speed" aria-label=${`再生速度 ×${speed}（押すと切り替え）`} onClick=${() => setSpeed(BAR_SPEEDS[(BAR_SPEEDS.indexOf(speed) + 1) % BAR_SPEEDS.length])}><${LineIcon} name="speed"/>×${speed}</button>
         ${canOpenLineup?html`<button class="live-lineup-open" onClick=${openLineup}>選手・戦術</button>`:null}
@@ -146,7 +149,9 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
         max ? html`<div class="pitch-max-bar"><${NamedScore} names=${names} score=${f.score} colors=${colors}/><small>${done ? '終了' : matchClockLabel(rules, view.events, f.t, f)}</small>${done ? doneButton : html`${playButton}<button class="bar-more" aria-label="操作メニュー" aria-expanded=${menu} onClick=${() => setMenu((m) => !m)}>☰</button>
         <div class=${`bar-menu${menu ? ' open' : ''}`} role="menu" onClick=${() => setMenu(false)}><label>速度 ${speedSelect}</label><button onClick=${() => { setRunning(false); setPanel('実況'); setSide(true); }}>実況</button><${StatsMenuButton} panel=${panel} setPanel=${setPanel} setSide=${setSide}/><button disabled=${calc.disabled} onClick=${calc.open}>指定分まで計算</button>${skipButton}</div>`}</div>` : null}
       <${BallHolder} frame=${f} players=${view.players}/>
-      ${done ? html`<div class="sx-fulltime"><h2>試合終了 ${f.score.join(' - ')}${pkText}</h2>${statsButton}${doneButton}</div>` : null}</section>
+      ${done ? html`<div class="sx-fulltime">${nationalOpponent?html`<h2>試合終了</h2>
+        <strong class="fulltime-score"><${NationFlag} id="jpn" name=${names[0]}/> ${f.score.join(' - ')}${pkText} <${NationFlag} id=${nationalOpponent} name=${names[1]}/></strong>`
+        :html`<h2>試合終了 ${f.score.join(' - ')}${pkText}</h2>`}${statsButton}${doneButton}</div>` : null}</section>
     <aside class="match-side">${max && side ? html`<button class="side-close" onClick=${() => setSide(false)}>✕ 閉じて観戦に戻る</button>` : null}
       <div class="match-tabs">${tabs.map((p) => html`<button aria-pressed=${shown === p} onClick=${() => setPanel(p)}>${p}</button>`)}${canOpenLineup?html`<button class="live-lineup-open" onClick=${openLineup}>選手・戦術</button>`:null}</div>
       <div class="match-panel">${shown === 'スタッツ' ? html`<${LiveStats} load=${() => client.current.send('stats')} tick=${f.t} finished=${done} input=${view.input} names=${names} persons=${persons}/>` :
@@ -155,5 +160,5 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
       ${done ? html`${statsButton}${doneButton}` : html`${skipButton}<button disabled=${calc.disabled} onClick=${calc.open}>指定分まで計算</button>${playButton}`}</footer>
     ${lineup?html`<${LiveLineup} view=${view} persons=${persons} busy=${busy} send=${editLineup} onBack=${()=>setLineup(false)} onResume=${()=>{setLineup(false);setRunning(true);}}/>`:null}
     ${calc.dialog}
-    ${statsOpen ? html`<${MatchStatsDialog} stats=${view.stats} input=${view.input} names=${names} persons=${persons} sides=${['', '']} onClose=${() => setStatsOpen(false)}/>` : null}</div>`;
+    ${statsOpen ? html`<${MatchStatsDialog} stats=${view.stats} input=${view.input} names=${names} persons=${persons} sides=${['', '']} nationIds=${nationalOpponent?['jpn',nationalOpponent]:null} score=${f.score} onClose=${() => setStatsOpen(false)}/>` : null}</div>`;
 }

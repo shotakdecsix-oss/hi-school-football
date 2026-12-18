@@ -55,7 +55,7 @@ import {PlayerTypeContext} from './playerLabel.js';
 import {schoolKit,matchKits} from '../data/kits.js';
 import {applyTheme} from './theme.js';
 import {usePreference} from './preferences.js';
-import {CROWD_SOUND_KEY,primeCrowdSound} from './crowdSound.js';
+import {SoundSettings} from './matchControls.js';
 import {RESULT_ANIM_KEY} from './resultOverlay.js';
 import {LATE_SUGGEST_KEY} from './lateGame.js';
 import {ClubScreen} from './club.js';
@@ -128,8 +128,6 @@ function App() {
   }
   const [kitTheme,setKitTheme]=usePreference('kitTheme',true,{valid:v=>typeof v==='boolean'});
   const [resultAnim,setResultAnim]=usePreference(RESULT_ANIM_KEY,true,{valid:v=>typeof v==='boolean'}),[lateSuggest,setLateSuggest]=usePreference(LATE_SUGGEST_KEY,true,{valid:v=>typeof v==='boolean'});
-  const [crowdSound,setCrowdSound]=usePreference(CROWD_SOUND_KEY,true,{valid:v=>typeof v==='boolean'});
-  useEffect(primeCrowdSound,[]);
   const themeMain=game?.schools?.[game.ownSchool]?schoolKit(game.schools[game.ownSchool],game.ownSchool).main:null;
   useEffect(()=>{applyTheme(document.documentElement,themeMain,kitTheme&&!!themeMain);},[themeMain,kitTheme]);
   useEffect(() => { if (question) confirmDialog.current.showModal(); }, [question]);
@@ -543,7 +541,7 @@ function App() {
       <${PwaStatus} busy=${busy} playing=${!!match} onSave=${()=>perform(async()=>{if(current.current)await save(current.current);})}/>
       <label class="muted"><input type="checkbox" checked=${kitTheme} onChange=${e=>setKitTheme(e.target.checked)}/> 画面の色を校のユニフォーム色に合わせる</label>
       <label class="muted"><input type="checkbox" checked=${resultAnim} onChange=${e=>setResultAnim(e.target.checked)}/> 公式戦の終了直後に勝利・敗退の演出を出す</label>
-      <label class="muted"><input type="checkbox" checked=${crowdSound} onChange=${e=>setCrowdSound(e.target.checked)}/> 全国優勝の歓声を出す</label>
+      <${SoundSettings}/>
       <label class="muted"><input type="checkbox" checked=${lateSuggest} onChange=${e=>setLateSuggest(e.target.checked)}/> 終盤の戦い方を提案する</label>
       <${DiagInfo}/>
       <small class="muted">配信版の更新：${DEPLOY_TIME}</small>

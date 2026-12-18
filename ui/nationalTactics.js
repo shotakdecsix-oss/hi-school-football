@@ -13,6 +13,8 @@ import { baseTactics, saveTactics, removeTactics } from '../sim/national/tactics
 import { activeCaptain } from '../sim/national/captain.js';
 import { squadPool } from '../sim/national/save.js';
 import { rosterIds } from '../sim/national/cycle.js';
+import { NationalCrest } from './nationalArt.js';
+import { NationFlag } from './nationFlag.js';
 
 export function nationalView(state) {
   const byId = new Map(squadPool(state).map((p) => [p.id, p]));
@@ -28,7 +30,7 @@ export function BaseTactics({ state, busy, onSave, onBack }) {
   };
   return html`<div class="nat-tactics">
     <div class="nat-tactics-bar"><button onClick=${() => { if (dirty.current && !leave) setLeave(true); else onBack(); }}>◀ ${leave ? '保存せず戻る' : '戻る'}</button>
-      <strong>ベース戦術</strong><small>「試合」で適用。招集後も引き継ぎ</small>${error ? html`<small class="sx-error" role="alert">${error}</small>` : null}</div>
+      <${NationalCrest} size=${30}/><strong>ベース戦術</strong><small>「試合」で適用。招集後も引き継ぎ</small>${error ? html`<small class="sx-error" role="alert">${error}</small>` : null}</div>
     <${TacticsScreen} state=${view} busy=${busy} onDraft=${(d) => { dirty.current = !!d; if (!d) setLeave(false); }}
       onSave=${(setup) => run(() => saveTactics(view, setup))} onDelete=${(id) => run(() => removeTactics(view, id))}/></div>`;
 }
@@ -39,7 +41,7 @@ const MATCH_HELP = [
   '当日指示・セットプレー・個人指示の変更はこの試合だけです。ベース戦術はホームの「戦術」で設定できます。',
 ];
 // 試合戦術: この試合だけ（保存しない）。何も変えなければ onStart(null) = ベース戦術のとおり
-export function MatchTactics({ state, opponent, competition, busy, onStart, onBack }) {
+export function MatchTactics({ state, opponent, opponentId, competition, busy, onStart, onBack }) {
   const [view] = useState(() => nationalView(state)), [first] = useState(() => baseTactics(view));
   const [setup, setSetup] = useState(first), [tab, setTab] = useState('スタメン'), [error, setError] = useState('');
   const complete = hasStartingEleven(setup.selection);
@@ -51,10 +53,12 @@ export function MatchTactics({ state, opponent, competition, busy, onStart, onBa
     } catch (e) { setError(e.message); }
   };
   const p = { state: view, setup, onChange: setSetup, busy };
-  return html`<div class="nat-tactics"><div class="nat-tactics-bar"><button onClick=${onBack}>◀ 戻る</button><strong>対 ${opponent}</strong><small>${competition}</small><small>🚩 ${activeCaptain(state.captain, view.schools.jpn.roster.map((id) => view.persons[id]))?.name.join(' ').trim() ?? '主将なし'}</small></div>
+  return html`<div class="nat-tactics"><div class="nat-tactics-bar"><button onClick=${onBack}>◀ 戻る</button>
+    <span class="nat-tactics-duel"><${NationFlag} id="jpn" name="日本"/> 日本 <b>VS</b> <${NationFlag} id=${opponentId} name=${opponent}/> <strong>${opponent}</strong></span>
+    <small>${competition}</small><small>🚩 ${activeCaptain(state.captain, view.schools.jpn.roster.map((id) => view.persons[id]))?.name.join(' ').trim() ?? '主将なし'}</small></div>
     <main class="coach-screen match-preparation soft-ui"><header class="screen-tabs"><div class="match-tabs soft-tabs">${TABS.map(([t, icon]) => html`<button key=${t} aria-pressed=${tab === t} onClick=${() => setTab(t)}><${LineIcon} name=${icon}/> ${t}</button>`)}</div>
       <${ScreenHelp} topic="試合準備" lines=${MATCH_HELP}/><button class="primary" disabled=${busy || !complete} onClick=${start}><${LineIcon} name="ball"/> 試合開始</button></header>
-      <div class="screen-body">${tab === 'スタメン' ? html`<${MatchPresetPicker} ...${p}/><${LineupEditor} ...${p}/>` : tab === '当日指示' ? html`<${TacticControls} value=${setup.tactics} disabled=${busy} onChange=${(tactics) => setSetup({ ...setup, tactics })}/>` :
+      <div class="screen-body">${tab === 'スタメン' ? html`<${MatchPresetPicker} ...${p}/><${LineupEditor} ...${p} compactPitch=${true}/>` : tab === '当日指示' ? html`<${TacticControls} value=${setup.tactics} disabled=${busy} onChange=${(tactics) => setSetup({ ...setup, tactics })}/>` :
         tab === 'セットプレー' ? html`<${SetPieces} ...${p}/>` : html`<${PersonalInstructions} ...${p} disabled=${busy}/>`}
         <p class="inline-notice" role="status">${error || (complete ? '' : 'スタメン11人を選んでください')}</p></div></main></div>`;
 }

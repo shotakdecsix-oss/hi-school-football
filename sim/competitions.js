@@ -18,6 +18,7 @@ import { ENGINE_VERSION } from '../engine/consts.js';
 import { recordTrainingMatch } from './training.js';
 import {opponentTraits} from './traits.js';
 import {schoolTactics} from './schoolTactics.js';
+import {ENTRY_DROP} from './startConditions.js';
 import {matchAvailable} from './injuries.js';
 import {banOf,recordDiscipline} from './suspensions.js';
 import { venueOf } from './venue.js';
@@ -35,6 +36,8 @@ export function nextOwnMatch(state) {
   return Object.values(state.matches).filter(m => isOwnMatch(state, m) && m.res === null)
     .sort((a, b) => a.day - b.day || a.id.localeCompare(b.id))[0] || null;
 }
+// 他校の力（data/real-schools.js の 3〜10 = 総合値÷10 の旧尺度）を新入生の下げ幅と同じだけ下げる（新しく作る学校だけ。2026-12-19）
+export const POWER_SHIFT = 1; // ENTRY_DROP/10 より小さい: 他校の上位を残し、自校の先発が追い付くまで全国は難しくする
 export function powerOf(state, id) {
   if (id !== state.ownSchool) return state.schools[id].power;
   const players = ownPlayers(state).filter(isActivePlayer);
@@ -128,6 +131,7 @@ const REP_NOISE=2.5;
 const repScore=(state,key,season,power,purpose=PURPOSE.prefRep)=>power+REP_NOISE*(hash4(state.meta.seed,purpose,key,season)%10001)/10000;
 // 他県の学校（全国大会だけに出る lazy 校）。同じ県・同じ名前の学校がいれば使い回す。県リーグ・県予選には入らない（nationalGuest）。
 function guestSchool(state,pref,name,power){
+  power=+(power-POWER_SHIFT).toFixed(2);
   // 自県に同じ名前の別の学校があるとき（例: 福岡と群馬の常磐高校）は、県名を付けて分ける
   const label=Object.values(state.schools).some(s=>s.name===name&&!(s.nationalGuest&&schoolPref(state,s)===pref.code))?`${name}（${pref.name}）`:name;
   const existing=Object.values(state.schools).find(s=>s.id!==state.ownSchool&&s.nationalGuest&&schoolPref(state,s)===pref.code&&(s.name===name||s.name===label));
@@ -248,10 +252,10 @@ export function createSeason(initial, profile = TEST_PROFILE) {
   for (let i = teams.length; i < profile.schoolCount; i++) {
     const id = alloc(state, 's'); teams.push(id);
     const real = profile.realSchools ? realSchoolFor(state) : null;
-    if (real) { state.schools[id] = { id, name: real[0], area: real[1], kind: real[2], detail: 'lazy', roster: [], power: real[3] }; continue; }
+    if (real) { state.schools[id] = { id, name: real[0], area: real[1], kind: real[2], detail: 'lazy', roster: [], power: +(real[3] - POWER_SHIFT).toFixed(2) }; continue; }
     state.schools[id] = { id, name: `${areas[(i-1)%areas.length]}・試験${String(i+1).padStart(2,'0')}高校（仮）`,
       area: areas[(i-1)%areas.length], kind: i % 4 ? 'public' : 'private', detail: 'lazy', roster: [],
-      power: (40 + hash4(state.meta.seed, PURPOSE.school, hashStr(id), 0) % 61) / 10 };
+      power: +((40 + hash4(state.meta.seed, PURPOSE.school, hashStr(id), 0) % 61) / 10 - POWER_SHIFT).toFixed(2) };
   }
   upgradeSchoolNames(state);
   const tiered = hasTiers(profile);
@@ -416,8 +420,8 @@ function opponentPlayer(state, fixture, school, slot, pos) {
   const surname = surnames[randomInt(seed, PURPOSE.surname, id, 0, 0, surnames.length - 1)];
   const given = givenNames[randomInt(seed, PURPOSE.given, id, 0, 0, givenNames.length - 1)];
   const power = state.schools[school].power;
-  const level = power >= 8 ? 'strong' : power >= 6 ? 'standard' : 'weak';
-  const abilities = year => generateYouthAbility(seed, id, pos, year, roleAbilityKeys(pos), level).ab.map(n => n / 10);
+  const level = power >= 8 - POWER_SHIFT ? 'strong' : power >= 6 - POWER_SHIFT ? 'standard' : 'weak';
+  const abilities = year => generateYouthAbility(seed, id, pos, year, roleAbilityKeys(pos), level, ENTRY_DROP).ab.map(n => n / 10);
   const ab = abilities(grade);
   const traits = opponentTraits(seed, id, pos, grade === 1 ? ab : abilities(1), {
     months: (grade - 1) * (slot < 11 ? 9 : 5), abilities: ab,

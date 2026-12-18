@@ -1,7 +1,8 @@
 import {calendar} from './clock.js';
 import {addPlayers,primaryPosition,ownPlayers,isActivePlayer,roleScore,nextShirtNumber} from './players.js';
 import {NAME_MATERIALS} from './materials.js';
-import {intakeOf} from './standing.js';
+import {intakeOf,standingOf} from './standing.js';
+import {ENTRY_DROP} from './startConditions.js';
 import {legacyOf} from './legacy.js';
 import {highSchoolRank} from './playerPresentation.js';
 import {addGenerationNotice} from './generation.js';
@@ -139,10 +140,14 @@ export function scoutingRanges(state,id){
     return {label,low,high};
   });
 }
+// 勧誘の取り合い（台帳 No.18）。高く評価された選手ほど強い学校に取られ、格の低い学校ほど入部の確率が下がる。
+// 評価は新入生の下げ幅を戻した尺度（旧尺度の S・A・B）。格 100 で半分になる。
+export const RIVAL_PULL={S:60,A:40,B:20};
+export const rivalPull=(state,id)=>(RIVAL_PULL[highSchoolRank(roleScore(state.persons[id])+ENTRY_DROP)]??0)*(1-Math.min(100,standingOf(state))/200);
 export function admissionChance(state,id) {
   const {local,coop,amb}=state.persons[id].pers,obs=state.recruit.obs[id]||0;
   // 学校の実績・OB の加点（sim/legacy.js。記録から毎回計算、最大 +15pt。記録が空なら 0）
-  return Math.max(0,Math.min(100,local+coop-amb+Math.max(0,obs/25-1)*10+legacyOf(state).bonus));
+  return Math.max(0,Math.min(100,local+coop-amb+Math.max(0,obs/25-1)*10+legacyOf(state).bonus-rivalPull(state,id)));
 }
 // ゲーム用の暫定的な進路モデル。確率の再抽選はせず、本人の既存の志向で選ぶ。
 export function choosesOwnSchool(player){return player.pers.local+player.pers.coop>=player.pers.amb+50;}

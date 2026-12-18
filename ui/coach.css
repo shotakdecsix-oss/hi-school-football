@@ -531,7 +531,7 @@ button,select {font-size:var(--font-caption);}
 .lineup-link.level-2 {stroke:#8edaff;stroke-width:2.5;stroke-dasharray:10 4;}
 .lineup-link.level-3 {stroke:#9bffa9;stroke-width:3.6;}
 .lineup-pitch-tools,.lineup-link-legend {display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;}
-.lineup-pitch-tools {justify-content:space-between;margin:4px 0;}
+.lineup-pitch-tools {justify-content:space-between;margin:4px 0;min-height:44px;}
 .lineup-pitch-tools button {padding:4px 9px;}
 .lineup-link-legend {font-size:var(--font-caption);color:var(--text);}
 .lineup-link-legend span {display:inline-flex;align-items:center;gap:3px;}

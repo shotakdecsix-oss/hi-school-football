@@ -41,7 +41,7 @@
   background:var(--game-blue);color:white;border-color:#2046a0;
 }
 :is(.shell:not(.mint-pitch),.sx,.match-screen,.title-screen,dialog) button:active:not(:disabled) {
-  transform:translateY(1px);box-shadow:none;
+  translate:0 1px;box-shadow:none; /* transform は使わない（選手札など translate(-50%,-50%) で置くボタンが押下中にずれて逃げる） */
 }
 :is(.shell:not(.mint-pitch),.sx,.match-screen,.title-screen,dialog) :is(input:not([type=checkbox]):not([type=radio]),select) {
   color:var(--game-ink); background:var(--game-white); border-color:#85745e; border-radius:8px;

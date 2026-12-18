@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>能力の表示尺度 特別色の試作（金・虹）</title>
+<!-- 試作ページ。ui/ の本番コードは変えない。単一HTML・外部読み込みなし。表: docs/design/能力の表示尺度.md -->
+<style>
+:root{--mint:#d8f0df;--paper:#fdf6e3;--white:#fffdf5;--ink:#2b241d;--muted:#645646;--rule:#d6c9b2;--blue:#2563eb;--orange:#f97316;
+  --good:#17683d;--neutral:#4f564c;--caution:#94500c;--bg:var(--mint);--surface:var(--paper);--text:var(--ink)}
+body.dark{--bg:#1b2420;--surface:#26332d;--white:#2d3b34;--text:#e8eee9;--muted:#a9b6ad;--rule:#44554b;--good:#c4ffce;--neutral:#c1cbce;--caution:#c3a477}
+*{box-sizing:border-box}
+body{margin:0;padding:12px;background:var(--bg);color:var(--text);font:15px/1.5 'Hiragino Sans','Yu Gothic',sans-serif}
+main{max-width:760px;margin:0 auto;display:grid;gap:12px}
+section{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:12px 14px}
+h1{font-size:18px;margin:0 0 4px}h2{font-size:15px;margin:0 0 8px}
+p,li{color:var(--muted);margin:.2rem 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select{font:inherit;padding:.3rem .7rem;border:1px solid var(--rule);border-radius:8px;background:var(--white);color:var(--text)}
+button[aria-pressed=true]{border-color:var(--blue);outline:2px solid var(--blue)}
+/* ── 能力値の色（既存の ability-value / -good / -caution はそのまま。金・虹は追加） ── */
+.ability-value{color:var(--neutral);font-variant-numeric:tabular-nums}
+.ability-value-good{color:var(--good);font-weight:700}
+.ability-value-caution{color:var(--caution)}
+/* 金: 濃い茶の文字＋金の地＋縁取り＋★。色が見えなくても形（地・縁・★）で区別できる */
+.ability-value-gold,.ability-value-rainbow{display:inline-block;padding:0 .4em;border-radius:.5em;font-weight:800;position:relative;line-height:1.35}
+.ability-value-gold{color:#3a2600;background:linear-gradient(180deg,#fbe08a,#e8b630);border:1.5px solid #8a5d00}
+.ability-value-gold::before{content:'★';font-size:.8em;margin-right:.15em}
+/* 虹: 淡い虹の地＋二重の縁＋✦。動きは既定でごくゆっくり。reduced-motion では止めて静止画にする */
+.ability-value-rainbow{color:#1f1630;border:1.5px solid #5b3a99;box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px #5b3a99;
+  background:linear-gradient(100deg,#ffb3b3,#ffd9a0,#fff3a0,#b9f0b9,#a9d8ff,#d1b8ff,#ffb3b3);background-size:220% 100%;
+  animation:rb 6s linear infinite}
+.ability-value-rainbow::before{content:'✦';font-size:.8em;margin-right:.15em}
+@keyframes rb{to{background-position:-220% 0}}
+@media (prefers-reduced-motion:reduce){.ability-value-rainbow{animation:none;background-position:0 0}}
+body.still .ability-value-rainbow{animation:none}
+table{border-collapse:collapse;width:100%}th,td{padding:.3rem .5rem;border-bottom:1px solid var(--rule);text-align:left;font-size:14px}
+th{color:var(--muted);font-weight:600}
+.big{font-size:28px}
+input[type=range]{width:min(100%,360px)}
+code{background:var(--white);padding:0 .3em;border-radius:4px}
+</style>
+</head>
+<body>
+<main>
+<section>
+  <h1>能力の表示尺度 特別色の試作</h1>
+  <p>表示値を f(x) で伸ばし、20 に近いものを金・虹で見せる案。色だけに頼らず、金は「★＋地＋縁」、虹は「✦＋二重の縁」で形でも区別する。</p>
+  <div class="row">
+    <button id="theme" aria-pressed="false">暗い画面（既存の基調）</button>
+    <button id="still" aria-pressed="false">動きを止める（reduced-motion の確認）</button>
+    <label>式 <select id="fn"><option value="f1">f1（SHO案 ×1.6）</option><option value="f2">f2（×1.5）</option><option value="f3">f3（10付近をなだらかに）</option><option value="id">変換なし</option></select></label>
+    <label>代表画面の「良い」 <select id="good"><option value="16">16以上（案a）</option><option value="14">14以上（案b）</option></select></label>
+  </div>
+</section>
+
+<section>
+  <h2>1. 並べて比べる（表示の整数で判定）</h2>
+  <div class="row big" id="swatches"></div>
+  <p>注意（茶・6以下）／ 通常（灰）／ 良い（緑・太字）／ 金（★・金の地）／ 虹（✦・虹の地）。</p>
+</section>
+
+<section>
+  <h2>2. 内部の能力値（変換前）を動かして確かめる</h2>
+  <div class="row"><input id="x" type="range" min="0" max="20" step="0.05" value="14.65" aria-label="変換前の値"><span>変換前 <b id="xv"></b> → 表示 <span id="yv" class="big"></span></span></div>
+</section>
+
+<section>
+  <h2>3. 画面の見え方（代表の選手一覧のつもり。値は調査の分布に合わせた例）</h2>
+  <table><thead><tr><th>選手（例）</th><th>総合（変換前→表示）</th><th>個別能力の例</th></tr></thead><tbody id="rows"></tbody></table>
+  <p>高校の画面は「良い=14以上」のまま（右の選択は代表画面向け）。高校の値は大半が10未満なので、見た目はほとんど変わらない。</p>
+</section>
+</main>
+<script>
+const f1=x=>x<=10?x:x<=15?10+1.6*(x-10):Math.min(20,18+0.4*(x-15));
+const f2=x=>x<=10?x:x<=15?10+1.5*(x-10):Math.min(20,17.5+0.5*(x-15));
+const f3=x=>x<=9?x:x<11?9+(x-9)+0.15*(x-9)**2:f1(x);
+const FN={f1,f2,f3,id:x=>x};
+// 本番に入れる形（案）: 判定は四捨五入した表示値。金=17以上、虹=19以上。良い=既定14／代表画面16
+const cls=(shown,goodAt)=>{const n=Math.round(shown);return n>=19?'ability-value ability-value-rainbow':n>=17?'ability-value ability-value-gold':n>=goodAt?'ability-value ability-value-good':n<=6?'ability-value ability-value-caution':'ability-value'};
+const $=id=>document.getElementById(id);
+const chip=(raw,goodAt)=>{const s=FN[$('fn').value](raw);const el=document.createElement('span');el.className=cls(s,goodAt);el.textContent=Math.round(s);el.title=`変換前 ${raw.toFixed(1)} → ${s.toFixed(2)}`;return el};
+function draw(){
+  const g=+$('good').value, f=FN[$('fn').value];
+  const sw=$('swatches');sw.replaceChildren();
+  [4,8,14,15,17,18,19,20].forEach(v=>{const e=document.createElement('span');e.className=cls(v,g);e.textContent=v;sw.append(e,' ')});
+  const x=+$('x').value;$('xv').textContent=x.toFixed(2);$('yv').replaceChildren(chip(x,g));
+  const data=[['ロドリ（対戦国最高）',14.65,[['パス',15.3],['視野',14.9],['ドリ',12.1]]],['日本 最高の総合',14.6,[['シュート',15.0],['決定',14.2],['速度',13.0]]],['対戦国 先発の平均',12.9,[['パス',13.4],['タックル',12.2],['速度',11.5]]],['高校 全国上位（3年）',12.5,[['パス',14.1],['ドリ',16.2],['速度',9.3]]],['高校 平均的な新入生',5.7,[['パス',6.0],['ドリ',4.1],['速度',7.4]]]];
+  const tb=$('rows');tb.replaceChildren();
+  data.forEach(([n,o,ab])=>{const tr=document.createElement('tr');const hs=n.startsWith('高校');const gg=hs?14:g;
+    const t1=document.createElement('td');t1.textContent=n;const t2=document.createElement('td');t2.append(o.toFixed(1)+' → ',chip(o,gg));
+    const t3=document.createElement('td');ab.forEach(([k,v])=>{t3.append(k+' ',chip(v,gg),'　')});tr.append(t1,t2,t3);tb.append(tr)});
+}
+['fn','good','x'].forEach(i=>$(i).addEventListener('input',draw));
+$('theme').onclick=e=>{document.body.classList.toggle('dark');e.target.setAttribute('aria-pressed',document.body.classList.contains('dark'))};
+$('still').onclick=e=>{document.body.classList.toggle('still');e.target.setAttribute('aria-pressed',document.body.classList.contains('still'))};
+draw();
+</script>
+</body>
+</html>

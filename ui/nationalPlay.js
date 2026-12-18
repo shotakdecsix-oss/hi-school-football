@@ -50,6 +50,7 @@ export function prepareCycleMatch(state, game = nextGame(state), setup = null, e
 // 招集前は autoCall の案（rosterIds）で計算。表示だけに使う（試合・簡易の結果は変えない）
 export function ownXiStrength(state) {
   const byId = new Map(squadPool(state).map((p) => [p.id, p])), own = withShirtNumbers(seriesPlayers(state, rosterIds(state).map((id) => byId.get(id))));
+  if (!own.length) return 0;
   if (!state.tactics) return squadStrength(own);
   const xi = baseTactics(ntView(state, own)).selection.slice(0, 11).map((id) => own.find((p) => p.id === id)).filter(Boolean);
   return xi.length === 11 ? Math.round(xi.reduce((n, p) => n + roleAbilityAverage(p.play.ab, p.play.mainPosition), 0) / 11 * 10) / 10 : squadStrength(own);

@@ -6,6 +6,7 @@ import {LineIcon} from './lineIcon.js';
 import {Portrait} from './portrait.js';
 import {ownPlayers,isActivePlayer,primaryPosition,assignShirtNumbers,starterShirtNumbers,aceNumbers,toggleAceNumber,numberHistory,ACE_MAX} from '../sim/players.js';
 import {isCaptain} from '../sim/captain.js';
+import {squadRatings} from '../sim/playerPresentation.js';
 import {baseSetup} from '../sim/friendly.js';
 
 export const Q=({title,children})=>html`<details class="home-q shirt-q"><summary aria-label=${`${title}の説明`}><span aria-hidden="true">？</span></summary><div class="home-q-body">${children}</div></details>`;
@@ -29,7 +30,7 @@ export function History({state,no,onClose}) {
 const MODES=[['swap','transfer','入れ替え'],['ace','star','特別'],['hist','medal','歴代']];
 export function ShirtNumbersBoard({state,busy,onChange,onConfirm}) {
   const [mode,setMode]=useState('swap'),[pick,setPick]=useState(null),[error,setError]=useState(''),[hist,setHist]=useState(null);
-  const cards=shirtBoard(state),aces=aceNumbers(state),picked=mode==='swap'?cards.find(c=>c.p?.id===pick)?.p:null;
+  const ratings=squadRatings(ownPlayers(state)),cards=shirtBoard(state),aces=aceNumbers(state),picked=mode==='swap'?cards.find(c=>c.p?.id===pick)?.p:null;
   const apply=(check,f)=>{setError('');try{if(check()!==state)onChange(f);}catch(e){setError(e.message);}setPick(null);};
   const run=changes=>apply(()=>assignShirtNumbers(state,changes),s=>assignShirtNumbers(s,changes));
   const tap=c=>{
@@ -59,8 +60,8 @@ export function ShirtNumbersBoard({state,busy,onChange,onConfirm}) {
     <div class=${`shirt-grid mode-${mode}`}>${cards.map(c=>{const ace=aces.includes(c.no);return c.p?html`<button type="button" key=${c.p.id} class=${`shirt-card${ace?' ace':''}${pick===c.p.id||hist===c.no?' picked':''}`} aria-pressed=${pick===c.p.id||hist===c.no} disabled=${busy}
         aria-label=${`${c.no}番${ace?'（特別）':''} ${c.p.name.join(' ')} ${c.p.grade}年 ${primaryPosition(c.p)}${isCaptain(state,c.p.id)?' 主将':''}${starters.includes(c.p.id)?' 先発':''}`} onClick=${()=>tap(c)}>
         <b class="shirt-no">${c.no}</b><${Portrait} player=${c.p} size=${30}/>
-        <span class="shirt-name">${c.p.name[0]}</span>
+        <span class="shirt-name">${c.p.name[0]}</span><small class="shirt-rating" title="序列・高校レベル">${'★'.repeat(ratings[c.p.id]?.stars||0)} ${ratings[c.p.id]?.rank}</small>
         <small><span class="shirt-pos">${primaryPosition(c.p)}</span><span class=${`shirt-grade g${c.p.grade}`} aria-hidden="true"><i></i><i></i><i></i></span>${isCaptain(state,c.p.id)?html`<span class="shirt-band" title="主将"><${LineIcon} name="band"/></span>`:null}</small>
-      </button>`:html`<button type="button" key=${'e'+c.no} class=${`shirt-card empty${ace?' ace':''}${hist===c.no?' picked':''}`} disabled=${busy||mode==='swap'&&!picked} aria-label=${`${c.no}番${ace?'（特別）':''} 空き`} onClick=${()=>tap(c)}><b class="shirt-no">${c.no}</b></button>`;})}</div>
+      </button>`:html`<button type="button" key=${'e'+c.no} class=${`shirt-card empty${ace?' ace':''}${hist===c.no?' picked':''}`} disabled=${busy||mode==='swap'&&!picked} aria-label=${`${c.no}番${ace?'（特別）':''} 空き`} onClick=${()=>tap(c)}><b class="shirt-no">${c.no}</b><small>空き</small></button>`;})}</div>
   </section>`;
 }

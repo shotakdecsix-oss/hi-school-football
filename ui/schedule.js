@@ -54,7 +54,9 @@ const progressLabel=(state,comp)=>{const p=competitionProgress(state,comp);retur
 const SCHEDULE_ICONS={予定:'week',結果:'report',大会表:'cups',練習試合:'tech'};
 export function SchedulePanel({state,busy,onPrepare,onReplay,onSummary,onChange}) {
   const [mode,setMode]=useState('予定'),[selected,setSelected]=useState(''),[table,setTable]=useState('順位表');
-  const comps=seasonCompetitions(state),comp=comps.find(c=>c.id===selected)||comps[0];
+  const comps=seasonCompetitions(state),today=state.clock.day;
+  const distance=c=>{const days=(c.plan?.days||[]).flat().filter(Number.isSafeInteger);return days.length?Math.min(...days.map(d=>d>=today?d-today:today-d+1000)):Infinity;};
+  const comp=comps.find(c=>c.id===selected)||[...comps].sort((a,b)=>distance(a)-distance(b))[0];
   const lines=leagueLines(comp);
   const fixtures=ownFixtures(state).filter(m=>calendar(m.day).season===calendar(state.clock.day).season&&!!m.res===(mode==='結果')).sort((a,b)=>(a.day-b.day)*(mode==='結果'?-1:1));
   return html`<main class="coach-screen schedule-screen soft-ui"><header class="screen-tabs"><div class="match-tabs soft-tabs">${['予定','結果','大会表','練習試合'].map(t=>html`<button aria-pressed=${mode===t} onClick=${()=>{setMode(t);}}><${LineIcon} name=${SCHEDULE_ICONS[t]}/> ${t}</button>`)}</div><small>今季の自校 · ${mode==='結果'?'新しい順':'近い順'}</small><${ScreenHelp} topic="大会"/></header><div class="screen-body"><div class="home-competition-progress" aria-label="大会の状況">${comps.map(c=>html`<span>${shortComp(c)} <b>${progressLabel(state,c)}</b></span>`)}</div>

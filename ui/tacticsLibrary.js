@@ -1,5 +1,6 @@
 import { html, useRef, useState } from './vendor/preact-htm.js';
 import { LineIcon } from './lineIcon.js';
+import { FormationPreview } from './formationPreview.js';
 import { formationShape, shapeName } from '../data/shape.js';
 import { TACTICS } from '../data/tactics.js';
 import { NATIONAL_HISTORICAL_TACTICS } from '../data/nationalHistoricalTactics.js';
@@ -92,7 +93,7 @@ export function TacticsLibrary({ mode, setup, busy, onUse }) {
   if (view === 'use' && chosen) {
     try { summary = previewLibraryTactic(chosen, mode, setup); } catch (cause) { summary = { error: cause.message }; }
   }
-  const title = { save: 'ライブラリに保存', list: '戦術ライブラリ', use: 'この戦術を使う？', details: '戦術の備考', rename: '名前を変更', remove: 'ライブラリから削除？' }[view];
+  const title = { save: '共用プリセットに保存', list: '共用プリセット', use: 'この戦術を使う？', details: '戦術の備考', rename: '名前を変更', remove: 'プリセットから削除？' }[view];
   const editName = view === 'save' || view === 'rename';
   const entries = history ? NATIONAL_HISTORICAL_TACTICS : rows;
   const resetPlacement = history && summary?.setup &&
@@ -105,14 +106,14 @@ export function TacticsLibrary({ mode, setup, busy, onUse }) {
     });
   }
   return html`<div class="tactics-library">
-    <button disabled=${busy || !library.available} aria-haspopup="dialog" onClick=${() => open('save')}><${LineIcon} name="save"/> ライブラリに保存</button>
-    <button disabled=${busy} aria-haspopup="dialog" onClick=${() => open('list')}><${LineIcon} name="load"/> ライブラリから使う</button>
-    <dialog ref=${dialog} class=${`tactics-library-dialog${history && view === 'list' ? ' library-history-list' : ''}`} aria-label="戦術ライブラリ" onCancel=${(event) => { if (lock.current) event.preventDefault(); }}>
+    <button disabled=${busy || !library.available} aria-haspopup="dialog" onClick=${() => open('save')}><${LineIcon} name="save"/> 共用プリセットに保存</button>
+    <button disabled=${busy} aria-haspopup="dialog" onClick=${() => open('list')}><${LineIcon} name="load"/> 共用プリセットを呼び出す</button>
+    <dialog ref=${dialog} class=${`tactics-library-dialog${history && view === 'list' ? ' library-history-list' : ''}`} aria-label="共用プリセット" onCancel=${(event) => { if (lock.current) event.preventDefault(); }}>
       <div class="dialog-heading"><h2>${title ?? '戦術ライブラリ'}</h2><button disabled=${working} onClick=${() => dialog.current.close()}>閉じる</button></div>
       ${editName ? html`<form onSubmit=${submitName}><label>戦術名 <input key=${view} required maxLength=${LIBRARY_NAME_MAX} value=${name} onInput=${e => setName(e.currentTarget.value)}/></label>
         <button class="primary" disabled=${working || !name.trim()} type="submit">保存</button>
         ${view === 'rename' ? html`<button type="button" disabled=${working} onClick=${() => step('list')}>一覧へ</button>` : null}</form>` : null}
-      ${view === 'saved' ? html`<p role="status">ライブラリに保存しました。</p>` : null}
+      ${view === 'saved' ? html`<p role="status">共用プリセットに保存しました。</p>` : null}
       ${view === 'list' ? html`${hasHistory ? html`<div class="library-actions library-sources" role="group" aria-label="戦術の種類">
           <button aria-pressed=${!history} onClick=${() => switchSource(false)}>端末保存</button>
           <button aria-pressed=${history} onClick=${() => switchSource(true)}>歴代の戦術</button>
@@ -127,7 +128,7 @@ export function TacticsLibrary({ mode, setup, busy, onUse }) {
           <button disabled=${working || (page + 1) * PAGE_SIZE >= entries.length} onClick=${() => setPage(page + 1)}>次へ</button></div>` : null}` : null}
       ${view === 'use' ? html`<div class="library-actions"><p><strong>${nameOf(chosen)}</strong> ・ ${history ? historicalFormation(chosen) : summary?.setup?.shape && !summary.warning ? shapeName(summary.setup.shape) : formationOf(chosen)}</p>
         ${history ? html`<button aria-label="戦術の備考" onClick=${() => step('details')}>？</button>` : null}</div>
-        ${history ? html`<${HistoricalPreview} entry=${chosen}/>` : null}
+        ${history ? html`<${HistoricalPreview} entry=${chosen}/>` : html`<${FormationPreview} tactic=${chosen}/>`}
         <p role=${summary?.error ? 'alert' : 'status'}>${(summary?.error ?? summary?.warning) || '下書きに反映します。'}</p>
         ${resetPlacement ? html`<p>陣形が変わり、役割・ゾーン・10人配置は標準に戻ります。</p>` : null}
         <div class="library-actions"><button class="primary" disabled=${busy || !!summary?.error} onClick=${confirmUse}>下書きに反映</button><button onClick=${() => step('list')}>一覧へ</button></div>` : null}

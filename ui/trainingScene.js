@@ -60,8 +60,8 @@ function Drill({menu}) {
   // パス回し。閉じたコースを一周し、ボールが途中で飛び戻らない。
   return html`<path class="scene-guide" d="M77 128 159 76 242 130Z"/>${[[70,126,'green'],[158,74,'gold'],[242,130,'green']].map(([x,y,kit],i)=>html`<${Athlete} x=${x} y=${y} kit=${kit} pose="pass" delay=${`${[0,-4,-2][i]}s`}/>`)}<${Ball} route="pass"/>${[[63,141],[159,91],[251,144]].map(([x,y])=>html`<${Cone} x=${x} y=${y}/>`)}<${Coach}/>`;
 }
-export function TrainingScene({menu,animated=false,intensity='normal',label,players,kit}) {
-  return html`<svg class=${`training-picture training-scene ${animated?'animated':''} menu-${menu} intensity-${intensity}`} viewBox="0 0 320 180" role="img" aria-label=${label} focusable="false" style=${{'--pace':intensity==='hard'?.8:intensity==='light'?1.4:1}}>
+export function TrainingScene({menu,animated=false,intensity='normal',label,players,kit,cover=false}) {
+  return html`<svg class=${`training-picture training-scene ${animated?'animated':''} menu-${menu} intensity-${intensity}`} viewBox="0 0 320 180" preserveAspectRatio=${cover?'xMidYMid slice':undefined} role="img" aria-label=${label} focusable="false" style=${{'--pace':intensity==='hard'?.8:intensity==='light'?1.4:1}}>
     <title>${label}</title><${SceneTeam.Provider} value=${players?.length&&kit?{players,kit}:null}><${Ground} rest=${menu==='rest'} track=${menu==='running'}/><${Drill} menu=${menu}/><//>
   </svg>`;
 }

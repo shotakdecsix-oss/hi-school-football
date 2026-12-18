@@ -1,4 +1,4 @@
-import {createContext,html,useContext} from './vendor/preact-htm.js';
+import {createContext,html,useContext,useRef} from './vendor/preact-htm.js';
 import {formPercent as condPercent} from '../sim/condition.js';
 import {playerType} from '../sim/playerPresentation.js';
 import {TRAITS} from '../data/traits.js';
@@ -48,7 +48,9 @@ export function PlayerLabel({player,name,number=false,short=false,limited=false,
   const schoolGrade=snapshot?.grade??player.grade,form=snapshot?.form??p?.cond?.form,arrow=arrowForForm(form),percent=condPercent(form);
   return html`<span class=${`player-label${short?' player-label-short':''}`}><span class="player-label-name">${number&&p?.no!=null?`${p.no} `:''}${display}${grade&&schoolGrade?html` <small class="player-label-grade">${schoolGrade}年</small>`:''}</span>${type?html`<span class="player-label-type">${type}</span>`:null}<span class="player-label-marks">${traits.map(t=>html`<span class="player-label-icon" role="img" aria-label=${`${t.kind==='weapon'?'武器':'スキル'} ${t.name}`} title=${`${t.name}：${traitDescription(t)}`}>${ICONS[t.id]||'◆'}</span>`)}${!noForm&&arrow?html`<span class="player-label-form" title=${`調子による試合能力の倍率 ${percent}%`} aria-label=${`調子 ${percent}%`}>${arrow}<small>${percent}%</small></span>`:null}</span></span>`;
 }
-export const LABEL_HELP_EVENT='open-label-help';
-// 見方の本体は設定ダイアログの1か所だけ。各画面は小さな「?」で開く（app.js が LABEL_HELP_EVENT を受ける）。
-export function LabelHelpLink(){return html`<button type="button" class="label-help-link" aria-label="選手のアイコンと調子の見方（設定を開く）" title="選手のアイコンと調子の見方" onClick=${e=>{e.stopPropagation();window.dispatchEvent(new CustomEvent(LABEL_HELP_EVENT));}}>?</button>`;}
-export function PlayerLabelLegend(){return html`<section class="player-label-legend" id="player-label-help" aria-label="選手のアイコンと調子の見方"><h3>選手のアイコンと調子の見方</h3><p>矢印は調子の5段階で、能力が80〜120%で試合に出ます。当時の記録がある週報では学年と調子を発行時の値で表示します。選手評とスキルは現在の情報です。</p><p class="player-label-abbr">呼び名は能力とスキルから決まる持ち味の系統（例: 裏抜け系）です。まれに特別タイプ（クラッキ・守護神・怪物・ファンタジスタ・闘将）になると、系統より優先して表示します。ピッチ上は「系」を省いた略称に本職ポジションを付けます（例: 裏抜けFW。ストッパ＝シュートストッパー系、ファンタ＝ファンタジスタ）。</p><ul>${TRAITS.map(t=>html`<li><span role="img" aria-label=${t.name}>${ICONS[t.id]}</span> ${t.kind==='weapon'?'武器':'スキル'}：${t.name} — ${traitDescription(t)}</li>`)}</ul></section>`;}
+export function LabelHelpLink(){
+  const dialog=useRef(null);
+  return html`<span class="label-help-wrap"><button type="button" class="label-help-link" aria-label="選手のアイコンと調子の見方" title="選手のアイコンと調子の見方" onClick=${e=>{e.stopPropagation();dialog.current.showModal();}}>?</button>
+    <dialog ref=${dialog} aria-label="選手の見方"><div class="dialog-heading"><h2>選手の見方</h2><button onClick=${()=>dialog.current.close()}>閉じる</button></div><${PlayerLabelLegend}/></dialog></span>`;
+}
+export function PlayerLabelLegend(){return html`<section class="player-label-legend" aria-label="選手のアイコンと調子の見方"><h3>選手のアイコンと調子の見方</h3><p>矢印は調子の5段階で、能力が80〜120%で試合に出ます。当時の記録がある週報では学年と調子を発行時の値で表示します。選手評とスキルは現在の情報です。</p><p class="player-label-abbr">呼び名は能力とスキルから決まる持ち味の系統（例: 裏抜け系）です。まれに特別タイプ（クラッキ・守護神・怪物・ファンタジスタ・闘将）になると、系統より優先して表示します。ピッチ上は「系」を省いた略称に本職ポジションを付けます（例: 裏抜けFW。ストッパ＝シュートストッパー系、ファンタ＝ファンタジスタ）。</p><ul>${TRAITS.map(t=>html`<li><span role="img" aria-label=${t.name}>${ICONS[t.id]}</span> ${t.kind==='weapon'?'武器':'スキル'}：${t.name} — ${traitDescription(t)}</li>`)}</ul></section>`;}

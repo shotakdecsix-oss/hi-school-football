@@ -7,7 +7,7 @@ import { createMatchRunner, runMatchMarks } from '../sim/success/match.js';
 import { segmentAhead } from './successHighlight.js';
 
 let prepared, runner, live = false;
-const view = (v) => ({ frame: v.frame, trail: v.trail, events: v.events, cues: v.cues, input: v.input, players: v.players, finished: v.finished, stats: v.stats, choice: v.choice ?? null });
+const view = (v) => ({ frame: v.frame, trail: v.trail, events: v.events, cues: v.cues, input: v.input, players: v.players, finished: v.finished, stats: v.stats, choice: v.choice ?? null, stopped:v.stopped });
 const addChange = (change) => { prepared = { ...prepared, input: { ...prepared.input, changes: [...prepared.input.changes, change] } }; };
 const full = () => { const first = createMatchRunner(prepared); first.advance(); return first.result(); };
 // 観戦の試合を、以後は止めずに（おまかせで）進める。止まっていれば、その場面はおまかせ
@@ -34,7 +34,7 @@ self.onmessage = ({ data }) => {
       runner = createMatchRunner(prepared, { choice: true });
       value = view(runner.advance(0));
     } else if (data.type === 'advance') {
-      value = view(runner.advance(data.until, {}, data.trail));
+      value = view(runner.advance(data.until, data.stops||{}, data.trail));
     } else if (data.type === 'watch') {
       value = view(runner.session.watch(data.speed, 2, data.until, {}, data.trail,
         (until, stops, trail) => runner.advance(until, stops, trail)));

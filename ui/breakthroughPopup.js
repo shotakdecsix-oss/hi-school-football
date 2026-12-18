@@ -13,10 +13,10 @@ export function BreakthroughPopup({state,report,busy,error,onClose}) {
     <ul class="breakthrough-players">${report.params.breakthroughs.map(({id,trigger})=>{
       const p=state.persons[id];
       const abilities=report.params.changes.filter(c=>c[0]===id)
-        .sort((a,b)=>(b[3]-b[2])-(a[3]-a[2])).slice(0,3).map(c=>abilityLabels[c[1]]);
+        .sort((a,b)=>(b[3]-b[2])-(a[3]-a[2])).slice(0,3);
       return html`<li key=${id}><${Portrait} player=${p} size=${52}/><div><b><${PlayerLabel} player=${p}/> · ${p.grade}年</b>
         <p>${breakthroughPhrases[trigger]}大きく成長しました。</p>
-        ${abilities.length?html`<small>主に伸びた能力　${abilities.join('・')}</small>`:null}
+        ${abilities.length?html`<div class="breakthrough-gains">${abilities.map(c=>html`<span class="breakthrough-gain"><span>${abilityLabels[c[1]]}</span><i><b style=${{width:Math.max(0,Math.min(100,c[3]/2))+"%"}}/></i><strong>${(c[2]/10).toFixed(1)} → ${(c[3]/10).toFixed(1)}</strong></span>`)}</div>`:null}
       </div></li>`;
     })}</ul>
     ${error?html`<p class="error" role="alert">${error}</p>`:null}

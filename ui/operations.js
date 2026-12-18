@@ -25,6 +25,7 @@ export function EquipmentCard({state,busy,onChange}) {
   const changed=EQUIP_SLOTS.some(slot=>sub.now[slot]!==sub.next[slot])||sub.now.focus!==sub.next.focus;
   return html`<section class="equipment-card soft-card ops-qcard" aria-label="用具">
     <h3 class="operations-heading"><span class="soft-icon"><${LineIcon} name="kit"/></span> 用具（月額制）</h3>
+    <div class="finance-summary" aria-label="年度の収支目安"><span>年間収入目安 <b>${annualIncome}万円</b></span><span>年間固定費目安 <b>−${annualCost}万円</b></span><span>年間収支目安 <b>${annualIncome-annualCost}万円</b></span><span>年度末残高見込み <b>${forecast}万円</b></span><${Q} title="収支の見込み"><p>現在の設備・予定器具と固定費が続く場合の目安です。今後の改修、追加支給、臨時収支は含みません。</p><//></div>
     <p class="operations-money"><span>今月の月額 <strong>${sub.stopped?0:now}万円</strong></span>${changed?html`<span>来月から <strong>${next}万円</strong></span>`:null}
       <span>見通し <strong>${!next?'支払いなし':outlook?`${outlook.months}か月`:'12か月以上'}</strong></span></p>
     ${sub.stopped?html`<p class="equip-stopped" role="alert">月額 ${now}万円が払えないため、今月は用具の効果が止まっています。段階は下がりません。</p>`:null}
@@ -73,6 +74,9 @@ export function Operations({state,busy,onChange}) {
   const income=state.archive.records[`income:${calendar(state.clock.day).season-1}`];
   const parts=income?[['評判',income.standing,'star'],['後援会',income.support,'cups'],['OB',income.alumni,'player']]:[];
   const short=work&&work.after<0?-work.after:0,fixed=state.club.fmgr?state.club.fmgr.n*FMGR_MONTHLY:0;
+  const c=calendar(state.clock.day),remaining=(3-c.month+12)%12,gear=planCost(equipSubOf(state).next);
+  let expenses=0;for(let i=1;i<=remaining;i++){const month=(c.month+i-1)%12+1,index=(month+8)%12;expenses+=Math.floor(maint*(index+1)/12)-Math.floor(maint*index/12)+fixed+gear;}
+  const forecast=f.budget+f.savings+remaining*cfg.monthly-expenses,annualIncome=cfg.annual+cfg.monthly*12+(income?.total||0),annualCost=maint+fixed*12+gear*12;
   return html`<section class="operations"><section class="soft-card ops-main">
     <h2 class="operations-heading"><span class="soft-icon"><${LineIcon} name="wallet"/></span> 予算・グラウンド</h2>
     <${Q} title="予算・グラウンド">

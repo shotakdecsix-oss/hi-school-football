@@ -71,13 +71,14 @@ export function createRunner(prepared) {
     }
     session.rebuild(input);
   }
-  function advance(until = Infinity, trail = 0) {
+  function advance(until = Infinity, trail = 0, stops = {}) {
     const frames = [], fresh = cues.length;
     for (;;) {
       const point = shift === null ? PROBE : next < queue.length ? queue[next].minute * MIN + shift : Infinity;
-      const view = session.advance(Math.min(until, point), {}, trail);
+      const view = session.advance(Math.min(until, point), stops, trail);
       cues.push(...view.cues);
       if (view.trail) frames.push(...view.trail);
+      if (view.stopped) return { ...view, cues: cues.slice(fresh), ...(trail > 0 ? { trail: frames } : {}) };
       if (!view.finished && view.frame.t >= point) {
         if (shift === null) { shift = view.frame.pend - 90 * MIN; schedule(); }
         else substitute(queue[next++]);

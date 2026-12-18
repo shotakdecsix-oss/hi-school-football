@@ -9,7 +9,11 @@ import {legacyReason} from '../sim/legacy.js';
 import {recruitingOpen,jhsDisplayName,actionUsed,recruitmentAction,openRecruiting,scoutingNotes,scoutingRanges,scoutRank,admissionChance,recruitRecommendation,setRecruitHidden} from '../sim/recruiting.js';
 export function RecruitingScreen({state,busy,onChange,onTrialEnd}){
   const [selected,setSelected]=useState(null),[msg,setMsg]=useState({day:null,text:''}),[showHidden,setShowHidden]=useState(false);
-  const hidden=state.recruit.hidden||[],ids=state.recruit.pool.filter(id=>showHidden||!hidden.includes(id));
+  const [query,setQuery]=useState(''),[position,setPosition]=useState('全位置'),[status,setStatus]=useState('全状態'),[order,setOrder]=useState('名前');
+  const hidden=state.recruit.hidden||[],pool=state.recruit.pool,positions=[...new Set(pool.map(id=>primaryPosition(state.persons[id])))].sort();
+  const stateOf=id=>hidden.includes(id)?'非表示':state.recruit.offers[id]?'声かけ済み':state.recruit.obs[id]?'視察済み':'未視察';
+  const ids=pool.filter(id=>{const q=state.persons[id];return (showHidden||!hidden.includes(id))&&(position==='全位置'||primaryPosition(q)===position)&&(status==='全状態'||stateOf(id)===status)&&(!query||[q.name,q.kana].flat().join('').includes(query.trim()));})
+    .sort((a,b)=>order==='視察回数'?(state.recruit.obs[b]||0)-(state.recruit.obs[a]||0)||a.localeCompare(b):order==='位置'?primaryPosition(state.persons[a]).localeCompare(primaryPosition(state.persons[b]))||a.localeCompare(b):state.persons[a].kana.join('').localeCompare(state.persons[b].kana.join(''),'ja'));
   const p=state.persons[ids.includes(selected)?selected:ids[0]],open=recruitingOpen(state),used=actionUsed(state);
   const recommendation=p?recruitRecommendation(state,p.id):null,excluded=hidden.includes(p?.id);
   const message=msg.day===state.clock.day?msg.text:'',setMessage=text=>setMsg({day:state.clock.day,text}); // 日が替われば前日の「使いました」は消える
@@ -18,14 +22,19 @@ export function RecruitingScreen({state,busy,onChange,onTrialEnd}){
     ${onTrialEnd?html`<button disabled=${busy} onClick=${onTrialEnd}>確認用：声かけを残して年度末へ</button>`:null}
     <p class="muted">10月〜翌1月末。1日1回、候補探し・視察・声かけができます。</p>
     ${hidden.length?html`<label><input type="checkbox" checked=${showHidden} onChange=${e=>setShowHidden(e.currentTarget.checked)}/>非表示の候補も表示</label>`:null}
+    <div class="recruit-filters"><input aria-label="候補を検索" placeholder="名前・読み" value=${query} onInput=${e=>setQuery(e.currentTarget.value)}/>
+      <select aria-label="位置で絞る" value=${position} onChange=${e=>setPosition(e.currentTarget.value)}>${['全位置',...positions].map(v=>html`<option>${v}</option>`)}</select>
+      <select aria-label="状態で絞る" value=${status} onChange=${e=>setStatus(e.currentTarget.value)}>${['全状態','未視察','視察済み','声かけ済み','非表示'].map(v=>html`<option>${v}</option>`)}</select>
+      <select aria-label="候補の並び順" value=${order} onChange=${e=>setOrder(e.currentTarget.value)}>${['名前','位置','視察回数'].map(v=>html`<option value=${v}>${v}順</option>`)}</select></div>
     ${!open?html`<p class="notice">${[2,3].includes(calendar(state.clock.day).month)?'視察・声かけは1月末で締め切りました。入部の結果は2月上旬に発表されます。':'今は準備期間です。10月から候補を確認できます。'}</p>`:!ids.length?state.recruit.pool.length?html`<p>表示中の候補はいません。</p>`:html`<button disabled=${busy} onClick=${()=>onChange(openRecruiting)}>候補を確認する</button>`:ids.map(id=>{
       const q=state.persons[id],obs=state.recruit.obs[id];
       return html`<button class="recruit-candidate" aria-pressed=${q.id===p?.id} onClick=${()=>{setSelected(id);setMessage('');}}><strong><${PlayerLabel} player=${q} limited=${true}/> · ${primaryPosition(q)}</strong><span>${hidden.includes(id)?'非表示':state.recruit.offers[id]?'声かけ済み':obs?`視察 ${obs/25}回`:'未視察'}${scoutRank(state,id)?` · ${rankName(scoutRank(state,id))}`:''}</span></button>`;})}
     <p class="muted">「行動」から新しい候補を探せます。</p>${onTrialEnd?html`<p class="muted">年度末への即時進行は確認用だけです。以降の試合は簡易計算で進め、通常のゲームには影響しません。</p>`:null}</main>
     <aside class="recruit-detail card soft-card">${p?html`<h2><${LineIcon} name="player"/> <${PlayerLabel} player=${p} limited=${true}/></h2><p>${jhsDisplayName(state.jhs[p.life.now.org].name)} · 中学3年 · ${primaryPosition(p)}</p>
+      <div class="actions recruit-actions"><button disabled=${busy||used||!open||excluded||state.recruit.obs[p.id]>=100} onClick=${()=>act('scout')}>視察する</button><button disabled=${busy||used||!open||excluded||!state.recruit.obs[p.id]||!!state.recruit.offers[p.id]||Object.keys(state.recruit.offers).length>=12} onClick=${()=>act('invite')}>入部の声をかける</button><button disabled=${busy} onClick=${()=>onChange(s=>setRecruitHidden(s,p.id,!excluded))}>${excluded?'候補に戻す':'候補から外す'}</button></div>
       <div class="recruit-recommendation"><h3><${LineIcon} name="talk"/> マネージャーの声かけおすすめ度</h3><p><strong>${recommendation.label}</strong> · ${recommendation.reason}</p></div><h3><${LineIcon} name="report"/> 視察メモ</h3>${scoutRank(state,p.id)?html`<p><strong>高校レベル基準 ${scoutRank(state,p.id)}</strong>（視察4回で確定。S〜G）</p>`:null}${state.recruit.obs[p.id]?scoutingNotes(state,p.id).map(note=>html`<p>${note}</p>`):html`<p>能力や志向の目安は視察で分かります。</p>`}
       ${state.recruit.obs[p.id]?html`<p><strong>声かけ後の入部見込み ${state.recruit.legacyOffers?.includes(p.id)?'旧方式で判定':admissionChance(state,p.id)+'%'}</strong></p>${legacyReason(state)&&!state.recruit.legacyOffers?.includes(p.id)?html`<p class="muted">${legacyReason(state)}</p>`:null}<div class="scouting-ranges">${scoutingRanges(state,p.id).map(r=>html`<span>${r.label} <b>${r.low===r.high?r.low:r.low+'〜'+r.high}</b></span>`)}</div>`:null}
-      <div class="actions"><button disabled=${busy||used||!open||excluded||state.recruit.obs[p.id]>=100} onClick=${()=>act('scout')}>視察する</button><button disabled=${busy||used||!open||excluded||!state.recruit.obs[p.id]||!!state.recruit.offers[p.id]||Object.keys(state.recruit.offers).length>=12} onClick=${()=>act('invite')}>入部の声をかける</button><button disabled=${busy} onClick=${()=>onChange(s=>setRecruitHidden(s,p.id,!excluded))}>${excluded?'候補に戻す':'候補から外す'}</button></div>
+
       <p class="notice" role="status">${message|| (used?'今日の行動は使用済みです。翌日また行動できます。':'')}</p>
       <p class="muted">声かけで本人の関心を高めます。声かけ後も本人が進学先を選び、入部した選手を翌春の12人に含めます。残りは一般入部です。</p><p class="muted">視察を重ねると能力の幅が狭まり、声かけ後の入部見込みが上がります。</p>`:html`<h2>翌春の戦力を考える</h2><p>候補から選手を選ぶと、視察の記録や声かけ状況を見られます。</p>`}</aside></section>`;
 }

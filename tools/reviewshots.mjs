@@ -76,6 +76,8 @@ const pngs = async () => (await readdir(out)).filter((f) => f.endsWith('.png'));
 
 // ---- 1. タイトル ----
 await p.goto(`${base}/game.html`); await wait(2500);
+// 2026-12-18 以降のタイトルは「はじめる」→モード選択の2段。出ていれば先へ進める（旧タイトルなら何もしない）
+await p.locator('button:visible', { hasText: /はじめる/ }).first().click({ timeout: 2000 }).then(() => wait(800)).catch(() => {});
 await step('タイトル', async () => { await shot('タイトル'); });
 await step('タイトル_設定', async () => { await p.locator('button:visible', { hasText: exact('設定') }).first().click(); await wait(800); await shot('タイトル_設定'); await p.locator('dialog[open] button', { hasText: '閉じる' }).first().click(); await wait(500); });
 await step('タイトル_高校モードの説明', async () => { await p.locator('button:visible', { hasText: /^[？?]$/ }).first().click(); await wait(800); await shot('タイトル_高校モードの説明'); await p.keyboard.press('Escape'); await wait(500); await popups(); });

@@ -295,4 +295,5 @@ console.log(`PASS ${passed} core groups + friendly/competition/training integrat
 await import('./benchSize.js');
 await import('./liveLineup.js');
 await import('./nationalForm.js');
+await import('./nationAbility.js'); // B23 対戦国の能力値 段1
 await import('./nationalBand.js');

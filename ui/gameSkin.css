@@ -578,3 +578,25 @@ dialog .coach-help-body {color:var(--game-ink)}
 .news-pages>button time,.news-pages>button>span {color:var(--game-muted,#645646)}
 .news-pages .player-label-grade {color:#8a5a00}
 .pitch-max-bar button.bar-icon.bar-finish:not(.confirm){color:var(--game-ink)}
+/* 2026-12-18 横向き（高さ430px以下）: 左ナビ9項目を1画面に収める（最下段「部」が切れていた） */
+@media (orientation:landscape) and (max-height:430px) {
+  .shell>.nav {padding:3px !important;padding-bottom:3px !important;gap:1px !important;overflow-y:auto}
+  .shell>.nav button {min-height:36px !important;height:36px;padding:1px !important;font-size:10px !important;line-height:1.05;gap:0}
+  .shell>.nav svg {width:16px !important;height:16px !important}
+}
+/* 選手詳細: 見出しの名前は縮めて省略表示（同じ内容が下のカードにある）。タブ列は右端からはみ出さない */
+.squad-screen>.screen-tabs {min-width:0;overflow:hidden}
+.squad-screen>.screen-tabs>strong {flex:1 1 40px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.squad-screen>.screen-tabs>button,.squad-screen>.screen-tabs .match-tabs {flex:none}
+/* 大会表: 状態表示（未消化・スコア）は折り返さず、校名側を縮めて2行まで */
+.compact-fixture>b {flex:none;white-space:nowrap;margin-left:auto}
+.compact-fixture>span {min-width:0;flex:1 1 0;overflow-wrap:anywhere}
+/* 試合前の下部バー: 左のバーが右のバーの下に潜らないよう、横向きではボタンを詰める */
+@media (orientation:landscape) and (max-height:430px) {
+  .match-screen.pitch-max:not(.bare) .pitch-max-bar {gap:4px;max-width:calc(100vw - 440px)}
+  .match-screen.pitch-max:not(.bare) .pitch-max-bar button {padding:2px 7px;font-size:12px;min-width:0}
+}
+.match-screen.pitch-max .pitch-max-bar button.bar-finish.confirm {background:#a83232 !important;color:#fff !important;border-color:var(--game-line) !important}
+/* 実績: 「未発動／未達成」の文字は鍵アイコンに（意味は aria・title に残す） */
+.honor-pending {display:inline-flex;font-style:normal;color:var(--game-muted)}
+.honor-pending .line-icon {width:14px;height:14px}

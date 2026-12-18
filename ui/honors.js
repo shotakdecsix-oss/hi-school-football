@@ -46,7 +46,7 @@ function ComboShelf({state}){
     <header><span class="home-eyebrow"><${LineIcon} name="team"/>エクストリーム ${got}/${dex.length}</span>
       <${Q} title="エクストリームコンビ"><p>試合で発動した「スキルの組」を集めます。絵＝2人のスキル、数字＝回数、ボール＝得点につながった回数、旗＝初めての日。押すと、組んだ2人が見えます（2人が決まった場面だけ）。</p><p>自校の公式戦・練習試合の記録から毎回数えます。2026年12月より前の記録・他校どうし・サクセス・プロモードの試合は載りません。</p><//></header>
     <div class="honor-tiles combo-tiles">${dex.map(r=>{const x=traitOf(r.a),y=traitOf(r.b);return html`<button key=${r.id} class=${`honor-tile${r.done?' done':''}`} aria-pressed=${sel===r.id} aria-label=${`${x?.name}と${y?.name} ${r.n}回`} onClick=${()=>setSel(sel===r.id?null:r.id)}>
-      <${ComboPair} a=${r.a} b=${r.b}/><small>${x?.name} × ${y?.name}</small>${r.done?html`<b>${r.n}</b>`:html`<i>未発動</i>`}</button>`;})}</div>
+      <${ComboPair} a=${r.a} b=${r.b}/><small>${x?.name} × ${y?.name}</small>${r.done?html`<b>${r.n}</b>`:html`<i class="honor-pending" role="img" aria-label="未発動" title="未発動"><${LineIcon} name="lock"/></i>`}</button>`;})}</div>
     ${cur?html`<${ComboDetail} state=${state} r=${cur}/>`:null}
   </section>`;
 }
@@ -57,7 +57,7 @@ export function HonorsTab({state}){
       <header><span class="home-eyebrow"><${LineIcon} name="cups"/>実績</span>
         <${Q} title="実績"><p>達成した実績を、記録から毎回数えています（新しく残すものはありません）。</p><p>県三冠＝同じ年度に県リーグ1位・総体県予選優勝・選手権県予選優勝。全国出場・全国制覇は全国選手権と全国総体のどちらでも数えます。</p><p>押すと、その年度の主将と得点王が見えます。</p><//></header>
       <div class="honor-tiles">${list.map(a=>html`<button key=${a.id} class=${`honor-tile${a.done?' done':''}${a.gold&&a.done?' gold':''}`} aria-pressed=${sel===a.id} aria-label=${`${a.label} ${a.done?a.years.length+'回':'まだ'}`} onClick=${()=>setSel(sel===a.id?null:a.id)}>
-        <${LineIcon} name=${a.icon}/><small>${a.label}</small>${a.done?html`<b>${a.years.length}</b>`:html`<i>未達成</i>`}</button>`)}</div>
+        <${LineIcon} name=${a.icon}/><small>${a.label}</small>${a.done?html`<b>${a.years.length}</b>`:html`<i class="honor-pending" role="img" aria-label="未達成" title="未達成"><${LineIcon} name="lock"/></i>`}</button>`)}</div>
       ${cur?html`<${Detail} state=${state} a=${cur}/>`:null}
     </section>
     <${ComboShelf} state=${state}/>

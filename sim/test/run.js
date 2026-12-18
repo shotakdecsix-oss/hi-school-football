@@ -269,6 +269,7 @@ await import('./nations.js');
 await import('./japanWc2010.js');
 await import('./japanWcCards.js');
 await import('./nationalMode.js');
+await import('./nationalImpFoot.js');
 await import('./nationalCycle.js');
 await import('./hall.js');
 await import('./hallLink.js');

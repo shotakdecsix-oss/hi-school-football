@@ -7,7 +7,7 @@ import { createTeammates } from '../sim/success/club.js';
 import { selectLineup } from '../sim/success/lineup.js';
 import { matchInput, inputTeam } from '../sim/success/matchInput.js';
 import { renameForeign } from '../sim/national/ntNames.js';
-import { prepareNationalMatch } from '../sim/national/match.js';
+import { prepareNationalMatch, nationalImportance } from '../sim/national/match.js';
 import { ntStrength } from '../sim/national/call.js';
 import { NT_KO_NAMES } from '../sim/national/consts.js';
 import { NP, rand } from '../sim/national/rng.js';
@@ -26,7 +26,7 @@ export const ntView = (state, players) => {
   return schoolView(state.seed, own, state.tactics, selectLineup(own, NT_STYLE, { benchSize: BENCH_NATIONAL }));
 };
 // setup = 試合戦術（省略・null は、ベース戦術があればそれ、無ければ自動の先発）
-export function prepareCycleMatch(state, game = nextGame(state), setup = null) {
+export function prepareCycleMatch(state, game = nextGame(state), setup = null, extra = {}) { // extra = prepareNationalMatch への追加の引数（測定用。例 { withFoot: true }。利き足は 2026-12-18 見送り）
   const info = currentStep(state);
   if (!info || !game) throw new Error('いま戦える試合がありません');
   const byId = new Map(squadPool(state).map((p) => [p.id, p])), own = withShirtNumbers(seriesPlayers(state, rosterIds(state).map((id) => byId.get(id))));
@@ -36,7 +36,7 @@ export function prepareCycleMatch(state, game = nextGame(state), setup = null) {
   const matchSeed = rand(state.seed, NP.ntGame, `cyc:${info.season}:${info.i}`, 100 + game.k + runOf(state).qual.length * 7, 0, 999999999);
   const view = setup || state.tactics ? ntView(state, own) : null;
   const ownTeam = view ? teamInput(view, setup ?? baseTactics(view)) : undefined;
-  const base = prepareNationalMatch({ benchSize: BENCH_NATIONAL, ownTeam, seed: state.seed, matchSeed, day, own, opponent, opponentId: game.opp, ownStyle: NT_STYLE, rules: nameKo },
+  const base = prepareNationalMatch({ benchSize: BENCH_NATIONAL, ownTeam, seed: state.seed, matchSeed, day, own, opponent, opponentId: game.opp, ownStyle: NT_STYLE, rules: nameKo, importance: nationalImportance(game), ...extra },
     { selectLineup, inputTeam, matchInput, resolveInstructions: undefined });
   const boost = boostOf(activeCaptain(state.captain, own));
   if (boost) base.input.teams = [withCaptain(base.input.teams[0], boost), base.input.teams[1]];

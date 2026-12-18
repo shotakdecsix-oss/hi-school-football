@@ -16,6 +16,8 @@ import { HallScreen } from './nationalHall.js';
 import { createHallStore } from '../sim/hall/store.js';
 import { DiagInfo } from './diag.js';
 import { LineIcon } from './lineIcon.js';
+import { NationalVersus, NationalCrest, WorldTrophy, worldTitleEarned } from './nationalArt.js';
+import { ResultOverlay } from './resultOverlay.js';
 import { TOP_URL, entryOf, dropEntry, autoSave, ConfirmReplace, askNew, askLoad } from './topEntry.js';
 
 const store = createNationalStore();
@@ -51,6 +53,7 @@ function App() {
   const [screen, setScreen] = useState(GO === 'new' ? 'start' : 'boot'), [state, setState] = useState(null);
   const [saves, setSaves] = useState(false), [notice, setNotice] = useState(''), [error, setError] = useState(''), [asking, setAsking] = useState(null), [hasAuto, setHasAuto] = useState(false);
   const [recent, setRecent] = useState(null), [playOrigin, setPlayOrigin] = useState('cycle'), [hall, setHall] = useState([]);
+  const [worldTitle, setWorldTitle] = useState(null);
   useEffect(() => { if (screen === 'start') hallStore.list().then(setHall).catch(() => setHall([])); }, [screen]);
   const pendingResult = useRef(null), writingResult = useRef(false), savingCall = useRef(false);
   const saving = useRef(Promise.resolve());
@@ -111,7 +114,7 @@ function App() {
     setPlayOrigin(screen);
     if (!callMade(state)) goCall('play'); else setScreen('prep');
   });
-  const kickoff = guard((setup) => { setPrepared(prepareCycleMatch(state, undefined, setup)); setScreen('match'); });
+  const kickoff = guard((setup) => { setPrepared(prepareCycleMatch(state, undefined, setup)); setScreen('versus'); });
   const saveBase = (tactics) => commit(assertNational({ ...state, tactics }));
   // 保存に失敗しても同じ状態を書き直す。結果の反映・試合の計算は再実行しない。
   async function saveResult() {
@@ -122,6 +125,11 @@ function App() {
     try {
       await commit(pending.next, true);
       setRecent(pending.recent);
+      if (pending.worldTitle) setWorldTitle({
+        type:'win', special:true, crowd:true, world:true, color:'#1d4ed8', title:'世界優勝',
+        competition:'ワールドカップ', score:pending.recent ? '日本 ' + pending.recent.score.join(' – ') + ' ' + pending.recent.opponent +
+          (pending.recent.pk ? '（PK ' + pending.recent.pk.join(' – ') + '）' : '') : '',
+      });
       setPrepared(null);
       pendingResult.current = null;
       setScreen('cycle');
@@ -133,7 +141,8 @@ function App() {
     }
   }
   function queueResult(next, latest) {
-    pendingResult.current = { next, recent: latest };
+    const worldTitle = worldTitleEarned(state,next);
+    pendingResult.current = { next, recent: latest, worldTitle };
     setScreen('result-save');
     return saveResult();
   }
@@ -151,21 +160,22 @@ function App() {
   const title = () => { saving.current.catch(() => {}).then(() => { location.href = TOP_URL; }); };
   const onPlayers = () => setScreen('players'), onTactics = () => setScreen('tactics');
   return html`<main class=${`sx pro nat screen-${screen}`}>
-    ${state && screen !== 'cycle' && screen !== 'schedule' && screen !== 'result-save' ? html`<header class="sx-bar"><strong>${label(state)}</strong><span/><small role="status">${notice}</small>
+    ${state && !['cycle', 'schedule', 'result-save', 'versus'].includes(screen) ? html`<header class="sx-bar"><strong>${label(state)}</strong><span/><small role="status">${notice}</small>
       <button aria-label="セーブ" title="セーブ" onClick=${() => setSaves(true)}><${LineIcon} name="save"/> セーブ</button><button aria-label="タイトル" title="タイトル" onClick=${title}><${LineIcon} name="flag"/> タイトル</button></header>` : null}
     ${error && screen !== 'result-save' ? html`<p class="sx-error" role="alert">${error} <button onClick=${() => setError('')}>閉じる</button></p>` : null}
     ${screen === 'boot' ? html`<div class="sx-body">${error ? html`<button onClick=${title}>タイトル</button>` : html`<p class="loading">読み込み中…</p>`}</div>` :
       screen === 'start' ? html`<${StartScreen} successPlayers=${hall} canContinue=${hasAuto} onStart=${start} onBack=${title}
         onContinue=${() => store.latest().then(({ state: s }) => resume(s)).catch((e) => setError(e.message))} onLoad=${() => setSaves(true)} onHall=${() => setScreen('hall')}/>` :
       screen === 'hall' ? html`<${HallScreen} onBack=${() => setScreen('start')}/>` :
-      screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName="日本" mode="watch" intervene onFinish=${finishMatch} onBack=${() => { setPrepared(null); setScreen('prep'); }}/>` :
+      screen === 'versus' ? html`<${NationalVersus} prepared=${prepared} opponentId=${nextGame(state)?.opp} onContinue=${() => setScreen('match')}/>` :
+      screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName="日本" nationalOpponent=${nextGame(state)?.opp} mode="watch" intervene onFinish=${finishMatch} onBack=${() => { setPrepared(null); setScreen('prep'); }}/>` :
       screen === 'result-save' ? html`<section class="sx-body sx-wait" aria-label="試合結果の保存">
         ${busy ? html`<p role="status">試合結果を保存中…</p>` : html`<p class="sx-error" role="alert">${error}</p><button class="primary" onClick=${saveResult}>保存を再試行</button>`}</section>` :
       screen === 'cycle' ? html`<${CycleScreen} state=${state} recent=${recent} profile=${label(state)} notice=${notice} busy=${busy} onPlay=${play} onCall=${() => goCall(null)} onTactics=${onTactics} onPlayers=${onPlayers} onSchedule=${() => setScreen('schedule')} onGame=${quick(simOne)} onStep=${quick(simStep)} onCycle=${quick(simCycle)} onNext=${act(() => startNextCycle(state))} onSaves=${() => setSaves(true)} onTitle=${title}/>` :
       screen === 'schedule' ? html`<${NationalSchedule} state=${state} busy=${busy} onHome=${() => setScreen('cycle')} onPlay=${play} onTactics=${onTactics} onPlayers=${onPlayers}/>` :
       screen === 'players' ? html`<${PlayersView} mode=${state.pool.mode} players=${squadPool(state)} roster=${rosterIds(state)} captain=${state.captain ?? null} onCaptain=${guard((id) => commit(setCaptain(state, id)).catch(() => {}))} onBack=${() => setScreen('cycle')}/>` :
       screen === 'tactics' ? html`<${BaseTactics} state=${state} busy=${busy} onSave=${saveBase} onBack=${() => setScreen('cycle')}/>` :
-      screen === 'prep' ? html`<${MatchTactics} state=${state} opponent=${nextGame(state).name} competition=${stepName(currentStep(state))} busy=${busy} onStart=${kickoff} onBack=${() => setScreen(playOrigin)}/>` :
+      screen === 'prep' ? html`<${MatchTactics} state=${state} opponent=${nextGame(state).name} opponentId=${nextGame(state).opp} competition=${stepName(currentStep(state))} busy=${busy} onStart=${kickoff} onBack=${() => setScreen(playOrigin)}/>` :
       html`<${CallScreen} state=${state} players=${squadPool(state)} kind=${state.phase === 'start' ? 'friendly' : callKind(state)}
         lotKey=${state.phase === 'start' ? 'start' : callKey(state)}
         initial=${state.phase === 'start' ? state.squad ?? autoCall(state.pool, 'friendly', { seed: state.seed, key: callKey(state) }) : state.calls?.[callKey(state)] ?? rosterIds(state)}
@@ -173,6 +183,8 @@ function App() {
         onBack=${state.phase === 'start' ? null : backFromCall}/>`}
     ${saves ? html`<${Saves} state=${['call', 'cycle', 'players', 'tactics', 'prep'].includes(screen) ? state : null} onClose=${() => { setSaves(false); if (screen === 'boot') title(); }} onLoad=${load}/>` : null}
     ${asking ? html`<${ConfirmReplace} asking=${asking} onNo=${() => setAsking(null)} onYes=${() => { setAsking(null); asking.go(); }}/>` : null}
+    ${worldTitle && screen === 'cycle' ? html`<${ResultOverlay} cue=${worldTitle} className="result-world" onDone=${() => setWorldTitle(null)}>
+      <div class="result-world-art"><${NationalCrest} size=${44}/><${WorldTrophy}/></div><//>` : null}
   </main>`;
 }
 render(html`<${App}/>`, (() => { const root = document.getElementById('app'); root.replaceChildren(); return root; })());

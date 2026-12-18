@@ -1,4 +1,4 @@
-import {useState} from './vendor/preact-htm.js';
+import {useEffect,useState} from './vendor/preact-htm.js';
 
 export function readPreference(key,initial,{legacy,parse=x=>x,valid=()=>true,persist=true}={},storage) {
   try {
@@ -11,10 +11,24 @@ export function readPreference(key,initial,{legacy,parse=x=>x,valid=()=>true,per
 export function usePreference(key,initial,options={}) {
   const storageKey='hsf:ui:'+key;
   const [value,setValue]=useState(()=>readPreference(key,initial,options));
+  useEffect(()=>{
+    if(options.persist===false)return;
+    const sync=event=>{
+      if(event.type==='storage'?(event.key!==storageKey&&event.key!==null):event.detail!==key)return;
+      const saved=readPreference(key,initial,options);
+      setValue(previous=>Object.is(previous,saved)?previous:saved);
+    };
+    globalThis.addEventListener('storage',sync);
+    globalThis.addEventListener('hsf:preference',sync);
+    return()=>{globalThis.removeEventListener('storage',sync);globalThis.removeEventListener('hsf:preference',sync);};
+  },[key]);
   return [value,next=>{
     setValue(previous=>{const resolved=typeof next==='function'?next(previous):next;
       if(options.valid&&!options.valid(resolved))return previous;
-      if(options.persist!==false)try { localStorage.setItem(storageKey,JSON.stringify(resolved)); } catch {}
+      if(options.persist!==false)try {
+        localStorage.setItem(storageKey,JSON.stringify(resolved));
+        queueMicrotask(()=>globalThis.dispatchEvent(new CustomEvent('hsf:preference',{detail:key})));
+      } catch {}
       return resolved;
     });
   }];

@@ -5,7 +5,7 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .setup-list, .setup-details { margin: 0; min-width: 0; overflow: auto; }
 .match-tabs { display: flex; gap: 3px; border-bottom: 1px solid var(--t90,#344b42); }
 .match-tabs button { flex: 1; min-width: 0; border: 0; border-radius: 0; padding: 7px 8px; background: transparent; white-space: nowrap; }
-.match-tabs button[aria-pressed=true] { color: var(--t0,#ffcf33); box-shadow: inset 0 -2px var(--t0,#ffcf33); }
+.match-tabs button[aria-pressed=true] { color: var(--ui-accent-ink); box-shadow: inset 0 -2px var(--t0,#ffcf33); }
 .setup-heading { display: flex; align-items: center; gap: 10px; padding-block: 8px; flex-wrap: wrap; }
 .lineup-row { min-height: 48px; display: grid; grid-template-columns: 65px minmax(110px, 1fr); column-gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--border-subtle); }
 .lineup-row select { grid-column: 2; grid-row: span 2; width: 100%; }
@@ -70,8 +70,8 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .standings { width: 100%; min-width: 490px; border-collapse: collapse; font-size: 12px; }
 .standings th, .standings td { padding: 7px 5px; text-align: right; border-bottom: 1px solid var(--t90,#344b42); }
 .standings th:nth-child(2) { text-align: left; min-width: 150px; }
-.standings caption { font-size: 11px; color: var(--t23,#9fb3a6); text-align: left; padding-block: 6px; }
-.own-row { background: #ffcf331c; color: var(--t0,#ffcf33); }
+.standings caption { font-size: 11px; color: var(--ui-muted-ink); text-align: left; padding-block: 6px; }
+.own-row { background: #ffcf331c; color: var(--ui-accent-ink); }
 .cup-round { margin-top: 16px; border-top: 1px solid var(--t90,#344b42); padding-top: 8px; }
 .cup-match { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid #e8f2e214; font-size: 12px; }
 .cup-match > span { flex: 1; }
@@ -93,10 +93,10 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .match-panel { min-height: 0; flex: 1; padding: 6px 10px; overflow: auto; }
 .match-panel > label { display: grid; gap: 5px; margin-bottom: 10px; }
 .match-panel > label.stop-row { display: flex; min-height: 44px; align-items: center; margin: 0; }
-.stop-row input { width: 24px; height: 24px; margin-right: 10px; accent-color: var(--t0,#ffcf33); }
+.stop-row input { width: 24px; height: 24px; margin-right: 10px; accent-color: var(--ui-accent-ink); }
 .commentary { padding: 0; margin: 0; list-style: none; font-size: 12px; }
 .commentary li { padding: 6px 0; border-bottom: 1px solid #e8f2e214; }
-.commentary time { color: var(--t23,#9fb3a6); font-variant-numeric: tabular-nums; }
+.commentary time { color: var(--ui-muted-ink); font-variant-numeric: tabular-nums; }
 .match-bottom { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-top: 1px solid var(--t90,#344b42); }
 .match-bottom > div { flex: 1; min-width: 0; max-height: 54px; overflow: auto; font-size: 11px; }
 .match-bottom > button { flex: none; padding-inline: 10px; }
@@ -139,23 +139,23 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .match-panel.sub-panel { padding: 0; overflow: hidden; }
 .substitution-panel { height: 100%; min-height: 0; display: flex; flex-direction: column; font-size: 12px; }
 .sub-toolbar, .sub-reserve { flex: none; display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 5px 10px; background: var(--t98,#142c21); }
-.sub-toolbar small { margin-left: 10px; color: var(--t62,#afc2b6); }
+.sub-toolbar small { margin-left: 10px; color: var(--ui-muted-ink); }
 .substitution-panel button { min-height: 44px; }
 .sub-toolbar button, .sub-card-title button { white-space: nowrap; }
 .sub-workbench { display: grid; grid-template-columns: minmax(190px, .7fr) minmax(0, 2fr); flex: 1; min-height: 0; }
 .sub-roster { min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--t90,#344b42); }
 .sub-list-tabs { display: flex; flex: none; border-bottom: 1px solid var(--t90,#344b42); }
 .sub-list-tabs button { flex: 1; border: 0; border-radius: 0; background: transparent; }
-.sub-list-tabs button[aria-pressed=true] { color: var(--t0,#ffcf33); box-shadow: inset 0 -2px var(--t0,#ffcf33); }
+.sub-list-tabs button[aria-pressed=true] { color: var(--ui-accent-ink); box-shadow: inset 0 -2px var(--t0,#ffcf33); }
 .sub-roster-scroll, .sub-detail { overflow: auto; min-height: 0; overscroll-behavior: contain; }
 .sub-roster-row { display: block; text-align: left; width: 100%; border: 0; border-bottom: 1px solid var(--t90,#344b42); border-radius: 0; padding: 6px 10px; background: transparent; color: inherit; }
 .sub-roster-row[aria-pressed=true] { background: #ffcf331c; box-shadow: inset 3px 0 var(--t0,#ffcf33); }
 .sub-roster-row:disabled { opacity: .6; }
 .sub-row-name b, .sub-row-name small { display: block; overflow-wrap: anywhere; }
-.sub-row-name small, .sub-roster-row > small { color: var(--t62,#afc2b6); font-size: 11px; }
+.sub-row-name small, .sub-roster-row > small { color: var(--ui-muted-ink); font-size: 11px; }
 .sub-row-status { display: block; color: var(--t99,#ffce70); margin-top: 4px; }
 .sub-row-bottom { display: flex; gap: 8px; align-items: center; }
-.sub-row-bottom > small { flex: none; color: var(--t62,#afc2b6); font-size: 10px; }
+.sub-row-bottom > small { flex: none; color: var(--ui-muted-ink); font-size: 10px; }
 .sub-fitness.compact { flex: 1; min-width: 0; display: flex; gap: 4px; align-items: center; margin: 4px 0 0; }
 .sub-fitness.compact .sub-fitness-label { order: 2; flex: none; }
 .sub-fitness.compact .sub-fitness-label > span { display: none; }
@@ -170,26 +170,26 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .sub-identity { display: flex; gap: 8px; align-items: center; margin-block: 6px; min-height: 48px; }
 .sub-identity svg { width: 40px; height: 48px; flex: none; }
 .sub-identity b, .sub-identity small { display: block; overflow-wrap: anywhere; }
-.sub-identity small { color: var(--t62,#afc2b6); font-size: 11px; }
-.sub-number { font-size: 24px; color: var(--t0,#ffcf33); }
+.sub-identity small { color: var(--ui-muted-ink); font-size: 11px; }
+.sub-number { font-size: 24px; color: var(--ui-accent-ink); }
 .sub-fitness { --fitness-color: #70d397; margin-block: 6px; }
 .sub-fitness[data-tone=medium] { --fitness-color: var(--t101,#f6c96c); }
 .sub-fitness[data-tone=low] { --fitness-color: #ff8c83; }
 .sub-fitness[data-tone=unknown] { --fitness-color: var(--t102,#8b9c91); }
 .sub-fitness-label { display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap; font-size: 11px; }
 .sub-fitness-label b { color: var(--fitness-color); font-size: 16px; margin-left: auto; font-variant-numeric: tabular-nums; }
-.sub-fitness-label small { color: var(--t62,#afc2b6); }
+.sub-fitness-label small { color: var(--ui-muted-ink); }
 .sub-fitness-track { height: 7px; background: var(--t103,#31463a); border-radius: 4px; overflow: hidden; margin-top: 3px; }
 .sub-fitness-track > span { display: block; height: 100%; background: var(--fitness-color); }
 .sub-effects, .sub-facts, .sub-abilities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 7px 0; gap: 5px 8px; }
 .sub-effects > div, .sub-facts > div, .sub-abilities > div { display: flex; justify-content: space-between; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid #e8f2e214; padding-bottom: 3px; }
-.substitution-panel dt { color: var(--t62,#afc2b6); font-size: 11px; }
+.substitution-panel dt { color: var(--ui-muted-ink); font-size: 11px; }
 .substitution-panel dd { margin: 0; font-variant-numeric: tabular-nums; }
 .sub-abilities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sub-player-card h4 { margin: 10px 0 4px; font-size: 12px; }
-.sub-player-card h4 small { color: var(--t62,#afc2b6); font-size: 10px; font-weight: normal; }
+.sub-player-card h4 small { color: var(--ui-muted-ink); font-size: 10px; font-weight: normal; }
 .sub-match-stats, .sub-player-card > p, .sub-trait { font-size: 11px; line-height: 1.5; }
-.sub-help, .sub-queue { color: var(--t62,#afc2b6); font-size: 11px; line-height: 1.5; margin: 10px 2px; }
+.sub-help, .sub-queue { color: var(--ui-muted-ink); font-size: 11px; line-height: 1.5; margin: 10px 2px; }
 .substitution-panel summary { cursor: pointer; min-height: 44px; }
 .sub-reserve { border-top: 1px solid var(--t7,#49615a); }
 .sub-reserve > div { min-width: 0; line-height: 1.4; }
@@ -208,7 +208,7 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .sub-list-sort select {width:100%;min-width:0;font-size:11px;}
 .match-fitness-row {padding-block:9px;border-bottom:1px solid var(--t7,#49615a);}
 .match-fitness-row b,.match-fitness-row small {display:block;}
-.match-fitness-row small {font-size:10px;color:var(--t62,#afc2b6);}
+.match-fitness-row small {font-size:10px;color:var(--ui-muted-ink);}
 .fitness-watch {display:grid;gap:4px;}
 .fitness-watch button {font-size:11px;text-align:left;padding:6px;}
 
@@ -245,7 +245,7 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .pk-in{color:#7dff9a}.pk-out{color:#ff8a8a}.pk-wait{color:#8aa}
 .pk-total{flex:none;min-width:1.2em;text-align:right}
 .injury-choice button.cand{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:.15rem;width:100%}.injury-choice .cand-facts,.injury-choice .cand-reason{font-size:12px;opacity:.85}.injury-choice .cand-reason{color:#f0b3a8}
-.comp-end-result{display:grid;gap:.5rem;margin:.75rem 0}.comp-end-result div{display:flex;gap:1rem;align-items:baseline}.comp-end-result dt{min-width:4.5em;color:var(--t0,#ffcf33);font-weight:700}.comp-end-result dd{margin:0}
+.comp-end-result{display:grid;gap:.5rem;margin:.75rem 0}.comp-end-result div{display:flex;gap:1rem;align-items:baseline}.comp-end-result dt{min-width:4.5em;color:var(--ui-accent-ink);font-weight:700}.comp-end-result dd{margin:0}
 
 /* 横向きのスマホ（高さ 520px 以下）の交代画面: 選手を選ぶ領域を最優先にする（SHO指摘 A）。
    警告・怪我の帯は1行、上下の帯とボタンは細く、一覧の1人は2行に収める。 */
@@ -294,7 +294,7 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .fatigue-text{margin:0 0 6px;font-size:13px;line-height:1.45}
 .fatigue-who{display:block;font-size:11px;color:var(--t93,#e8c95f);font-weight:700}
 .fatigue-bubble .player-label{display:inline;min-width:0}.fatigue-bubble .player-label-type,.fatigue-bubble .player-label-marks,.fatigue-bubble .player-label-form{display:none}.fatigue-type{margin:0 2px;font-size:10.5px;color:var(--t105,#cfe0d8)}
-.fatigue-stars{margin-inline-start:.3em;color:var(--t0,#ffcf33);font-size:.9em;white-space:nowrap}
+.fatigue-stars{margin-inline-start:.3em;color:var(--ui-accent-ink);font-size:.9em;white-space:nowrap}
 .fatigue-pct{color:#ff9a8a}
 .fatigue-actions{display:flex;gap:6px}
 .fatigue-actions button{flex:1;min-height:36px;padding:2px 8px;font:inherit;font-size:13px}
@@ -376,10 +376,10 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .match-review h4 { margin: 0 0 4px; }
 .match-review ul { margin: 0; padding-inline-start: 1.3em; }
 .match-review li { line-height: 1.4; }
-.match-summary.soft-ui .dialog-heading h2 .line-icon { color: var(--soft-mint); }
+.match-summary.soft-ui .dialog-heading h2 .line-icon { color: var(--ui-mint-ink); }
 .match-summary .fixture-score.soft-card { margin-block: 6px; }
 .match-summary .match-review.soft-card { margin-block: 8px; }
-.match-summary .match-review h4 { color: var(--soft-lilac); }
+.match-summary .match-review h4 { color: var(--ui-lilac-ink); }
 
 /* G6: 試合中の入れ替え（交代画面のタブ）・10人配置の役割選択。横844×390でも1画面で操作できる大きさ */
 .sub-mode { display: flex; gap: 0; flex: none; }
@@ -391,8 +391,8 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .swap-mark { display: inline-block; min-width: 18px; margin-right: 5px; text-align: center; border-radius: 9px; background: var(--t0,#ffcf33); color: #101a14; font-size: 11px; }
 .swap-card h3 { margin: 0 0 4px; font-size: 13px; }
 .swap-card .swap-name { margin: 2px 0; font-size: 12px; }
-.swap-card .swap-move { margin: 2px 0 4px; font-size: 12px; color: var(--t62,#afc2b6); }
-.swap-card .swap-move b { color: var(--t0,#ffcf33); }
+.swap-card .swap-move { margin: 2px 0 4px; font-size: 12px; color: var(--ui-muted-ink); }
+.swap-card .swap-move b { color: var(--ui-accent-ink); }
 .swap-up { color: #70d397; }
 .swap-down { color: #ff8c83; }
 .swap-abilities { margin: 4px 0; }
@@ -401,10 +401,10 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .swap-confirm .danger { background: #8b2f2a; color: #fff; }
 .live-roles { display: flex; gap: 6px; overflow-x: auto; flex: none; padding: 2px 0 4px; }
 .live-role { flex: none; min-width: 112px; display: flex; flex-direction: column; gap: 2px; padding: 4px 6px; border: 1px solid var(--t7,#49615a); border-radius: 8px; font-size: 11px; }
-.live-role.warn { border-color: var(--t0,#ffcf33); }
+.live-role.warn { border-color: var(--ui-accent-ink); }
 .live-role select { min-height: 36px; font-size: 12px; }
-.live-role small { color: var(--t62,#afc2b6); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.live-role-warn { min-height: 32px; font-size: 10px; padding: 2px 4px; color: var(--t0,#ffcf33); }
+.live-role small { color: var(--ui-muted-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-role-warn { min-height: 32px; font-size: 10px; padding: 2px 4px; color: var(--ui-accent-ink); }
 .live-zones-dialog .live-roles { flex: none; }
 
 .live-zones-dialog .dialog-heading h2 { font-size: 14px; }
@@ -413,7 +413,7 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .live-zones-dialog .live-role select { min-height: 34px; }
 .live-zones-dialog > button.primary { min-height: 40px; padding-block: 4px; }
 
-.live-roles-cap { flex: none; align-self: center; font-size: 10px; line-height: 1.3; color: var(--t62,#afc2b6); }
+.live-roles-cap { flex: none; align-self: center; font-size: 10px; line-height: 1.3; color: var(--ui-muted-ink); }
 .swap-detail-queue summary, .sub-queue summary { min-height: 32px; }
 @media (max-height: 450px) {
   /* 横向きスマホ: 説明文と「?」を畳んで、編集欄を広く取る（役割の帯に「枠ごと」と出ている） */

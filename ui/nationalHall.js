@@ -6,6 +6,7 @@ import { createHallStore } from '../sim/hall/store.js';
 import { exportHall, readHallFile, EXPORT_NAME } from '../sim/hall/file.js';
 import { EntryInfo, FileButton, readError } from './hallParts.js';
 import { Help } from './proParts.js';
+import { NationalBanner, NationalCrest } from './nationalArt.js';
 
 const store = createHallStore();
 
@@ -39,12 +40,13 @@ export function HallScreen({ onBack }) {
     catch (e) { setNotice(readError(e)); }
   }
   if (mode) {
-    if (!pick) return html`<div class="sx-body"><p class="loading">読み込み中…</p></div>`;
+    if (!pick) return html`<div class="sx-body nat-hall"><p class="loading">読み込み中…</p></div>`;
     const Pick = mode === 'hs' ? pick.HsPick : pick.SxPick;
-    return html`<div class="sx-body"><${Pick} have=${new Set((players ?? []).map((p) => p.id))} onAdd=${add} onBack=${() => setMode(null)}/></div>`;
+    return html`<div class="sx-body nat-hall"><${Pick} have=${new Set((players ?? []).map((p) => p.id))} onAdd=${add} onBack=${() => setMode(null)}/></div>`;
   }
   return html`<div class="sx-body nat-hall"><section class="card hall-main">
-    <header><h2><${LineIcon} name="crown"/> 殿堂 ${players ? players.length : ''}</h2>
+    <${NationalBanner} title="殿堂"/>
+    <header><h2><${NationalCrest} size=${30}/> <${LineIcon} name="crown"/> 殿堂 ${players ? players.length : ''}</h2>
       <${Help}>高校の代表経験者と、引退したサクセスの選手を登録します。元のセーブは読むだけです。日本代表モードの「殿堂」プールで使えます（新しく始めるときの分から）。「現在」は代表時の最高の記録が無く、いまの能力です。<//>
       <span class="hall-tools"><button onClick=${() => openPick('hs')}><${LineIcon} name="plus"/>高校</button>
         <button onClick=${() => openPick('sx')}><${LineIcon} name="plus"/>サクセス</button>

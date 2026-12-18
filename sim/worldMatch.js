@@ -5,7 +5,7 @@ import { matchKits } from '../data/kits.js';
 import { RULES } from '../data/rules.js';
 import { normTactics } from '../data/tactics.js';
 
-export const WORLD_MATCH_RULES = { ...RULES.league, et: 15, ko: true, pk: true };
+export const WORLD_MATCH_RULES = { ...RULES.koEt15 };
 
 const ROLE_SKILLS = {
   [ROLE.G]: 'GKR GKC GK1 GKH GKD AGI CON',

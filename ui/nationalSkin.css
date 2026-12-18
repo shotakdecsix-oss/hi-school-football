@@ -148,7 +148,7 @@
   opacity:1; background:#ebe6d8; color:#595144; border-style:dashed;
 }
 .nat .nat-line-row { grid-template-columns:38px minmax(0,1fr); }
-.nat .nat-row small { color:inherit; }
+.nat .nat-row small { color:var(--game-muted,#645646); }
 .nat .nat-player-heading {
   display:flex; align-items:center; gap:5px; padding:3px 5px; margin-bottom:4px;
   border-radius:8px; background:var(--nat-navy); color:#fff;

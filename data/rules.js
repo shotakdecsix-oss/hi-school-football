@@ -12,6 +12,7 @@ export const RULES = {
   sensyuken: { name: '選手権系（80分・延長・PK）', half: 40, et: 10, pk: true, ko: true, subs: 5, subTimes: 3 },
   interhigh: { name: 'インターハイ系（70分・PK）', half: 35, et: 0, pk: true, ko: true, subs: 5, subTimes: 3 },
   interhighFinal: { name: 'インターハイ決勝（70分・延長・PK）', half: 35, et: 10, pk: true, ko: true, subs: 5, subTimes: 3 },
+  koEt15: { name: '90分・延長15分×2・PK（天皇杯・代表の決勝T。SHO 2026-12-18）', half: 45, et: 15, pk: true, ko: true, subs: 5, subTimes: 3 },
   league: { name: 'リーグ戦（90分・仮）', half: 45, et: 0, pk: false, ko: false, subs: 5, subTimes: 3 },
 };
 

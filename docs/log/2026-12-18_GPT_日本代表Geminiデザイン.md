@@ -1,6 +1,6 @@
 # 作業メモ 2026-12-18 GPT 日本代表Geminiデザイン
 
-- 状態は作業中。
+- 状態は完了。PR #622。
 - 担当範囲は `ui/`、`national.html`、PWA資産一覧、画面試験、`docs/`。
 - ブランチは `ai/gpt-national-gemini-refresh`。
 - PR #621 の画面を基盤に、日本代表の演出と共通UIの不具合を同じPRで扱う。
@@ -22,7 +22,7 @@
 - `node sim/test/nationalGeminiBrowser.mjs before` と `after` で各画面・操作・旧画面のセーブからの再開を確認。844×390の確認画面は最大242字だった。
 - `node sim/test/sharedUiReview.mjs` で4モードのホーム・選手・戦術・試合・表示設定を横844×390と縦390×844で比較。安全領域は左右44pxを模擬した。週次・月次報告と成長一覧も確認した。
 - 単色の面は文字とのコントラストを測定した。画像・グラデーションは目視確認。Edgeで操作後にAudioContextが running になることと、実況帯の切り替えを確認した。
-- `node sim/test/run.js` は実行中。
+- `node sim/test/run.js` は全試験通過。既存の歴代GK能力チェックに警告10件が出た。選手データは変更していない。
 
 ## 比較画像
 
@@ -37,7 +37,7 @@
 ## 未解決・確認事項
 
 - iPhone実機の音量と実際の発音は未確認。サイレントスイッチがオフとの報告を受け、操作後の解禁と設定を中心に調べた。
-- 本番反映と配信確認はPR作成後に記録する。確認先はPRのVercelリンクから `/game.html` を開く。
+- PRのVercelプレビューは配信成功。マージ後の本番配信結果はPR本文に記録する。画面はPRのVercelリンクから `/game.html` と `/national.html` を開いて確認できる。
 
 ## 引き継ぎ
 

@@ -3,12 +3,12 @@
 import { seasonCompetitions } from './competitions.js';
 import { profileOfState } from './seasonProfile.js';
 
-import { STANDING_ANCHOR } from './startConditions.js';
+import { STANDING_ANCHOR, ENTRY_DROP } from './startConditions.js';
+export { ENTRY_DROP };
 import { poolBonus } from './legacy.js';
 export { STANDING_ANCHOR };
 const TIERS = { 0: [28, 86, 98, 99.8], 50: [12, 65, 95, 99.5], 100: [3, 22, 83, 98.5] }; // 経験者の層の境目（youthAbility.js の弱小・標準・強豪と同じ）
-export const POOL_BONUS = 25; // 勧誘候補は、格がこれだけ高い学校の一般入部と同じ質（県内の候補から選べるぶん）
-export const ENTRY_DROP = 19;   // 新入部員（勧誘・一般入部とも）の能力の一律の下げ幅。開始時の部員（startConditions）は対象外。2026-12-19 SHO: 1年の A は「2年で S になってプロへ行く逸材」で標準校にはほぼ居ない
+export const POOL_BONUS = 10; // 勧誘候補は、格がこれだけ高い学校の一般入部と同じ質（県内の候補から選べるぶん）
 export const SHIFT_MAX = 38;  // 格 0 の学校の入部者の能力の下げ幅。開始時の弱小の部員（startConditions）と同じ。格 50 以上は 0
 export const UP = 0.25, DOWN = 0.15;
 

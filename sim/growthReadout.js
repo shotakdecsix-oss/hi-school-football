@@ -1,6 +1,8 @@
 import {dateLabel} from './clock.js';
 import {primaryPosition,roleAbilityAverage,roleAbilityKeys,roleScore} from './players.js';
 import {generateYouthAbility} from './youthAbility.js';
+import {ENTRY_DROP} from './startConditions.js';
+import {POWER_SHIFT} from './competitions.js';
 
 export function playerGrowthReadout(state, player) {
   const position = primaryPosition(player), current = roleScore(player);
@@ -16,8 +18,8 @@ export function prefectureAbilityReadout(state, player) {
   if (!schools.length) return null;
   // 相手校と同じ能力生成で、各校から同学年・同位置の比較用の選手を1人ずつ作る。
   const below = schools.filter(s => {
-    const level = s.power >= 8 ? 'strong' : s.power >= 6 ? 'standard' : 'weak';
-    const {ab} = generateYouthAbility(state.meta.seed,`${s.id}:ability-reference:${position}`,position,grade,roleAbilityKeys(position),level);
+    const level = s.power >= 8 - POWER_SHIFT ? 'strong' : s.power >= 6 - POWER_SHIFT ? 'standard' : 'weak';
+    const {ab} = generateYouthAbility(state.meta.seed,`${s.id}:ability-reference:${position}`,position,grade,roleAbilityKeys(position),level,ENTRY_DROP);
     return roleAbilityAverage(ab,position) < score;
   }).length;
   return {position,grade,percent:Math.round(100*below/schools.length)};

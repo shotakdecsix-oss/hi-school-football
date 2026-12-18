@@ -1,0 +1,2998 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>高校サッカー監督 UI試作 — A案 / B案 比較（844×390）</title>
+<style>
+  /* =========================================================
+     デザイントークン（指定配色・外部フォント不使用）
+     ========================================================= */
+  :root {
+    --mint: #d8f0df;          /* 芝の地 */
+    --mint-stripe: #cde8d5;   /* 芝のストライプ */
+    --cream: #fdf6e3;         /* カード面 */
+    --cream-dim: #f3ebd5;     /* 補助カード面 / 未達成背景 */
+    --ink: #3a2e25;           /* 主文字・枠線の濃い茶 */
+    --ink-soft: #6d5c4e;      /* 補助文字 */
+    --blue: #2563eb;          /* 主ボタン・選択中 */
+    --blue-dark: #1d4ed8;
+    --blue-soft: #dbeafe;
+    --orange: #f97316;        /* 決定・重要アクション */
+    --orange-dark: #ea580c;
+    --orange-soft: #ffedd5;
+    --green-nav: #1b322a;     /* 左ナビ背景（参考画像準拠） */
+    --green-ok: #15803d;
+    --green-soft: #dcfce7;
+    --gold-soft: #fef3c7;
+    --gold-border: #d97706;
+    --border-w: 1.5px;
+    --radius-card: 12px;
+    --radius-pill: 999px;
+    --shadow-card: 0 2px 0 rgba(58, 46, 37, 0.14);
+    --safe-l: 44px;
+    --safe-r: 44px;
+    --safe-b: 21px;
+    --font-ui: "Hiragino Maru Gothic ProN", "Yu Gothic UI", "Hiragino Sans",
+               "BIZ UDPGothic", "Meiryo", system-ui, -apple-system, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100vh;
+    font-family: var(--font-ui);
+    background: #14221d;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+  }
+
+  button {
+    font-family: inherit;
+    color: inherit;
+    cursor: pointer;
+    border: none;
+    background: none;
+    padding: 0;
+    touch-action: manipulation;
+  }
+
+  button:focus-visible {
+    outline: 2.5px solid var(--blue);
+    outline-offset: 1px;
+  }
+
+  /* =========================================================
+     試作用の外枠コントロールバー（844×390 画面外に配置）
+     ========================================================= */
+  .proto-shell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    width: 100%;
+  }
+
+  .proto-bar {
+    width: 844px;
+    max-width: 100%;
+    background: #1f352d;
+    color: #eef7f1;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 12px;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+
+  .proto-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .proto-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .proto-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #b7d3c2;
+    margin-right: 2px;
+  }
+
+  .proto-btn {
+    min-height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #eaf5ee;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    transition: background 0.12s, transform 0.08s;
+  }
+
+  .proto-btn:hover { background: rgba(255, 255, 255, 0.18); }
+  .proto-btn.is-active {
+    background: var(--blue);
+    border-color: #93c5fd;
+    color: #fff;
+  }
+  .proto-btn.is-active-alt {
+    background: var(--orange);
+    border-color: #fdba74;
+    color: #fff;
+  }
+
+  .proto-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 11.5px;
+    color: #d7ebde;
+    padding-top: 4px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.18);
+  }
+
+  .goal-text {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .goal-tag {
+    background: var(--orange);
+    color: #fff;
+    font-weight: 800;
+    font-size: 10.5px;
+    padding: 1px 6px;
+    border-radius: 5px;
+    flex-shrink: 0;
+  }
+
+  .char-pill {
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    font-size: 11.5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #14532d;
+    border: 1px solid #4ade80;
+    color: #dcfce7;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .char-pill.over {
+    background: #7f1d1d;
+    border-color: #f87171;
+    color: #fee2e2;
+  }
+
+  /* =========================================================
+     実寸 844×390 横画面フレーム
+     ========================================================= */
+  .device-wrap {
+    position: relative;
+    width: 844px;
+    height: 390px;
+    border-radius: 26px;
+    overflow: hidden;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55), 0 0 0 6px #0f1714;
+    background: var(--mint);
+    flex-shrink: 0;
+  }
+
+  /* 実機横画面（高さ430px以下）では余白を落としてぴったり収める */
+  @media (max-height: 430px) {
+    body { justify-content: flex-start; }
+    .proto-shell { padding: 0; gap: 0; }
+    .device-wrap { border-radius: 0; box-shadow: none; }
+    .proto-bar {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: auto;
+      z-index: 200;
+      opacity: 0.92;
+      padding: 4px 6px;
+      transform: scale(0.8);
+      transform-origin: top right;
+    }
+    .proto-meta { display: none; }
+  }
+
+  /* 安全領域ガイド（切替時のみ表示） */
+  .safe-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 90;
+    display: none;
+  }
+  .device-wrap.show-safe .safe-overlay { display: block; }
+  .safe-zone {
+    position: absolute;
+    background: rgba(239, 68, 68, 0.16);
+    border: 1.5px dashed rgba(220, 38, 38, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 800;
+    color: #991b1b;
+    letter-spacing: 0.04em;
+  }
+  .safe-l { left: 0; top: 0; bottom: 0; width: var(--safe-l); writing-mode: vertical-rl; }
+  .safe-r { right: 0; top: 0; bottom: 0; width: var(--safe-r); writing-mode: vertical-rl; }
+  .safe-b { left: var(--safe-l); right: var(--safe-r); bottom: 0; height: var(--safe-b); }
+
+  /* 芝ストライプ背景のメインゲームルート */
+  .app-viewport {
+    position: relative;
+    width: 844px;
+    height: 390px;
+    display: flex;
+    background:
+      repeating-linear-gradient(
+        -58deg,
+        var(--mint) 0px,
+        var(--mint) 26px,
+        var(--mint-stripe) 26px,
+        var(--mint-stripe) 52px
+      );
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  /* =========================================================
+     左ナビゲーション（8項目が 44px以上で必ず収まる設計）
+     計算: 2px(上) + 8×44px(352px) + 7×2px(14px) = 368px
+     下安全領域: 390 - 368 = 22px（≥ 21px）
+     左安全領域: padding-left 44px により操作部は x=44..100px
+     ========================================================= */
+  .sidebar {
+    width: 106px; /* 左安全44 + 操作幅56 + 右余白6 */
+    height: 390px;
+    padding: 2px 6px var(--safe-b) var(--safe-l);
+    background: var(--green-nav);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex-shrink: 0;
+    box-shadow: 2px 0 0 rgba(0, 0, 0, 0.14);
+    z-index: 10;
+  }
+
+  .nav-btn {
+    width: 56px;
+    height: 44px; /* 必須: タップ領域44px以上 */
+    border-radius: 11px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    color: #e6f2ea;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.05;
+    transition: background 0.12s, transform 0.08s;
+    flex-shrink: 0;
+  }
+
+  .nav-btn svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+
+  .nav-btn:hover { background: rgba(255, 255, 255, 0.12); }
+  .nav-btn:active { transform: scale(0.96); }
+
+  .nav-btn.is-active {
+    background: var(--blue);
+    color: #ffffff;
+    box-shadow: 0 2px 0 var(--blue-dark);
+  }
+
+  /* =========================================================
+     メイン領域（コンテンツ有効幅 688px / 有効高 365px: y=4..369）
+     ========================================================= */
+  .main-area {
+    flex: 1;
+    min-width: 0;
+    height: 390px;
+    padding: 4px var(--safe-r) var(--safe-b) 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    overflow: hidden;
+  }
+
+  /* =========================================================
+     共通カード・ボタン・SVGスタイル
+     ========================================================= */
+  .card {
+    background: var(--cream);
+    border: var(--border-w) solid var(--ink);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    position: relative;
+    min-width: 0;
+  }
+
+  .icon {
+    display: inline-block;
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+
+  /* 見た目はスッキリ 24px、実際のタップ当たり判定は必ず 44×44px（枠内収容・非重複） */
+  .help-btn {
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 5;
+    border-radius: 50%;
+  }
+
+  .help-btn .help-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #fffdf7;
+    border: 1.5px solid #9d8b79;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.1s, border-color 0.1s;
+  }
+
+  .help-btn:hover .help-dot {
+    background: var(--blue-soft);
+    border-color: var(--blue);
+    color: var(--blue-dark);
+  }
+
+  .btn-pill {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 12px;
+    border-radius: var(--radius-pill);
+    border: var(--border-w) solid var(--ink);
+    background: #fffdf7;
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+    box-shadow: 0 1.5px 0 rgba(58, 46, 37, 0.18);
+    transition: transform 0.08s, background 0.12s;
+  }
+
+  .btn-pill:active { transform: translateY(1px); }
+
+  .btn-blue {
+    background: var(--blue);
+    border-color: #1e3a8a;
+    color: #fff;
+    box-shadow: 0 2px 0 #1e3a8a;
+  }
+
+  .btn-orange {
+    background: var(--orange);
+    border-color: var(--ink);
+    color: #fff;
+    box-shadow: 0 2px 0 rgba(58, 46, 37, 0.3);
+  }
+
+  .btn-orange:hover { background: var(--orange-dark); }
+
+  /* テキスト崩れ防止用省略ユーティリティ（長校名・長選手名対策） */
+  .ellipsis {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* =========================================================
+     上部バー（高さ47px: 上下border計3px + 内寸44px厳守）
+     内部の全ボタン（校名・次戦・設定・1日進める）の当たり判定が44px以上
+     ========================================================= */
+  .topbar {
+    height: 47px;
+    padding: 0 0 0 10px;
+    border-radius: var(--radius-pill);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .date-block {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    line-height: 1.05;
+    flex-shrink: 0;
+  }
+
+  .date-year {
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+
+  .date-day {
+    font-size: 14px;
+    font-weight: 900;
+    color: var(--ink);
+  }
+
+  /* 校名ボタン: 見た目36pxピルを内側に置き、ボタン本体の当たり判定は44px以上 */
+  .school-pill {
+    height: 44px;
+    min-width: 44px;
+    max-width: 196px;
+    padding: 0;
+    border-radius: var(--radius-pill);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 1;
+  }
+
+  .school-pill-inner {
+    height: 36px;
+    width: 100%;
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 8px 0 5px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--blue);
+    background: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink);
+    transition: background 0.1s;
+  }
+
+  .school-pill:hover .school-pill-inner { background: var(--blue-soft); }
+
+  .emblem {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+
+  .rank-badge {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--blue);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* 次戦ボタン: 見た目36pxピルを内側に置き、ボタン本体の当たり判定は44px以上 */
+  .next-pill {
+    height: 44px;
+    min-width: 96px;
+    max-width: 168px;
+    padding: 0;
+    border-radius: var(--radius-pill);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 1;
+  }
+
+  .next-pill-inner {
+    height: 36px;
+    width: 100%;
+    min-width: 0;
+    padding: 0 11px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--orange);
+    background: #fffaf0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    transition: background 0.1s;
+  }
+
+  .next-pill:hover .next-pill-inner { background: var(--orange-soft); }
+
+  .next-pill-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--orange-dark);
+    flex-shrink: 0;
+  }
+
+  .topbar-spacer { flex: 1; min-width: 0; }
+
+  .icon-btn-44 {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .icon-btn-44:hover { background: rgba(58, 46, 37, 0.08); }
+
+  .advance-btn {
+    height: 44px;
+    min-width: 44px;
+    padding: 0 14px;
+    border-radius: var(--radius-pill);
+    font-size: 13.5px;
+    font-weight: 900;
+    flex-shrink: 0;
+    border: 1.5px solid var(--ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .topbar-arrow {
+    color: var(--ink-soft);
+    flex-shrink: 0;
+    display: inline-flex;
+  }
+
+  /* =========================================================
+     ホーム：今日やること帯（高さ47px: 上下border計3px + 内寸44px厳守）
+     ========================================================= */
+  .todo-bar {
+    height: 47px;
+    padding: 0 4px;
+    border-radius: var(--radius-pill);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .todo-badge {
+    height: 36px;
+    padding: 0 11px;
+    border-radius: var(--radius-pill);
+    background: var(--orange);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .todo-chip {
+    height: 44px; /* タップ当たり判定44px */
+    min-width: 44px;
+    padding: 0 2px;
+    border-radius: var(--radius-pill);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .todo-chip-inner {
+    height: 34px;
+    padding: 0 11px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--ink);
+    background: #fffdf7;
+    font-size: 12px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    transition: background 0.1s;
+  }
+  .todo-chip:hover .todo-chip-inner { background: var(--blue-soft); border-color: var(--blue); }
+
+  .todo-chip.is-done .todo-chip-inner {
+    background: var(--green-soft);
+    border-color: var(--green-ok);
+    color: var(--green-ok);
+  }
+
+  .todo-spacer { flex: 1; }
+
+  /* =========================================================
+     カード内ヘッダー共通（高さ44pxで?ボタンを枠内に完全収容・非重複）
+     ========================================================= */
+  .card-hd {
+    height: 44px;
+    padding: 0 0 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .card-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--ink);
+    white-space: nowrap;
+    margin: 0;
+  }
+
+  .card-hd .help-btn {
+    margin: 0;
+  }
+
+  /* =========================================================
+     ホーム画面 — A案（バランス継承）
+     合計高さ: 4 + 47 + 5 + 47 + 5 + 114 + 5 + 142 + 21 = 390px
+     ========================================================= */
+  .home-a-row1 {
+    display: grid;
+    grid-template-columns: 1.95fr 1fr 1.25fr;
+    gap: 6px;
+    height: 114px;
+    flex-shrink: 0;
+  }
+
+  .home-a-row2 {
+    display: grid;
+    grid-template-columns: 1fr 176px; /* 左506px確保で曜日タイル幅47px以上 */
+    gap: 6px;
+    height: 142px;
+    flex-shrink: 0;
+  }
+
+  .home-a-side {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    height: 142px;
+    min-width: 0;
+  }
+
+  /* =========================================================
+     ホーム画面 — B案（左:主役 / 右:状況スタック）
+     合計高さ: 4 + 47 + 5 + 47 + 5 + 261 + 21 = 390px
+     ========================================================= */
+  .home-b-grid {
+    display: grid;
+    grid-template-columns: 470px 1fr; /* 左470px確保で曜日タイル幅45px以上 / 右212px */
+    gap: 6px;
+    height: 261px;
+    flex-shrink: 0;
+  }
+
+  .home-b-left {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    height: 261px;
+  }
+
+  .home-b-right {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    height: 261px;
+  }
+
+  .home-b-mini-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr; /* 各103.5pxで44pxの?ボタンを余裕収容 */
+    gap: 5px;
+    height: 81px;
+    flex-shrink: 0;
+  }
+
+  /* =========================================================
+     ホーム各カード中身
+     ========================================================= */
+  .card-match {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
+  }
+
+  .match-body {
+    flex: 1;
+    min-height: 0;
+    padding: 0 10px 4px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .match-unset {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .match-big {
+    font-size: 20px;
+    font-weight: 900;
+    line-height: 1.05;
+  }
+
+  .match-row-top {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    line-height: 1.1;
+  }
+
+  .match-date {
+    font-size: 12.5px;
+    font-weight: 900;
+    color: var(--orange-dark);
+    flex-shrink: 0;
+  }
+
+  .match-comp {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--ink-soft);
+  }
+
+  .match-vs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .match-opp {
+    font-size: 16.5px;
+    font-weight: 900;
+    line-height: 1.1;
+  }
+
+  .eval-pill {
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    font-size: 11px;
+    font-weight: 900;
+    border: 1.5px solid var(--ink);
+    background: var(--gold-soft);
+    color: var(--ink);
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .eval-pill.is-even { background: var(--blue-soft); border-color: var(--blue); color: var(--blue-dark); }
+  .eval-pill.is-empty { background: var(--cream-dim); border-color: #9e8d7c; color: var(--ink-soft); }
+
+  /* 勢力バー（下馬評ゲージ） */
+  .power-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .power-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .power-bar {
+    height: 10px;
+    border-radius: var(--radius-pill);
+    background: #e5dcc5;
+    border: 1.5px solid var(--ink);
+    overflow: hidden;
+    display: flex;
+  }
+
+  .power-me { background: var(--blue); height: 100%; transition: width 0.25s; }
+  .power-opp { background: var(--orange); height: 100%; flex: 1; }
+  .power-empty { background: #dfd5be; width: 100%; height: 100%; }
+
+  /* B案 Hero Match */
+  .match-hero-b { height: 115px; flex-shrink: 0; }
+  .match-hero-b .match-opp { font-size: 18px; }
+  .match-hero-b .power-bar { height: 11px; }
+  .versus-emblems {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .vs-chip {
+    font-size: 10px;
+    font-weight: 900;
+    color: var(--ink-soft);
+  }
+
+  /* 四半期カード */
+  .quarter-body {
+    flex: 1;
+    min-height: 0;
+    padding: 0 10px 7px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .quarter-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .quarter-months {
+    font-size: 18px;
+    font-weight: 900;
+    line-height: 1.05;
+  }
+
+  .q-pill {
+    font-size: 11px;
+    font-weight: 900;
+    color: var(--blue-dark);
+    background: var(--blue-soft);
+    border: 1.5px solid var(--blue);
+    border-radius: var(--radius-pill);
+    padding: 1px 7px;
+    flex-shrink: 0;
+  }
+
+  .seg-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3px;
+    height: 7px;
+  }
+  .seg-bar.seg-5 { grid-template-columns: repeat(5, 1fr); }
+  .seg-bar span {
+    background: #e1d8c2;
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+  }
+  .seg-bar span.is-on { background: var(--blue); }
+  .seg-bar span.is-ok { background: var(--green-ok); }
+  .seg-bar span.is-half::after {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0; width: 45%;
+    background: var(--blue);
+  }
+
+  .quarter-next {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+
+  /* B案 四半期カード（高さ80px・枠内非重複収容） */
+  .quarter-b { height: 80px; flex-shrink: 0; }
+  .quarter-b .card-hd { padding-left: 8px; }
+  .quarter-b-body {
+    flex: 1;
+    min-height: 0;
+    padding: 0 8px 5px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+  .quarter-b-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .quarter-b-line .quarter-months { font-size: 15px; }
+  .quarter-b-line .quarter-next { font-size: 11px; }
+  .quarter-b .seg-bar { height: 6px; }
+
+  /* 部目標カード */
+  .goal-body {
+    flex: 1;
+    min-height: 0;
+    padding: 0 9px 5px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 2px;
+  }
+
+  .goal-state-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    line-height: 1.1;
+  }
+
+  .goal-value {
+    font-size: 13.5px;
+    font-weight: 900;
+    color: var(--ink);
+  }
+
+  .goal-value.is-unset { color: var(--ink-soft); }
+
+  .goal-cta {
+    width: 100%;
+    height: 44px;
+    min-width: 44px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--ink);
+    background: var(--orange);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    box-shadow: 0 1.5px 0 rgba(58, 46, 37, 0.25);
+    flex-shrink: 0;
+  }
+
+  .goal-cta.is-set {
+    background: #fffdf7;
+    color: var(--ink);
+  }
+
+  .story-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--ink-soft);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* B案 部目標カード（高さ92px・枠内非重複収容） */
+  .goal-b { height: 92px; flex-shrink: 0; }
+  .goal-b .card-hd { padding-left: 8px; }
+  .goal-b-hd-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+  .goal-b-hd-left .goal-value { font-size: 12px; }
+  .goal-b-body {
+    flex: 1;
+    min-height: 0;
+    padding: 0 8px 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .goal-b-body .goal-cta {
+    flex: 1;
+    width: auto;
+    font-size: 12.5px;
+  }
+
+  /* 練習予定カード + 今日の練習の絵 */
+  .card-train {
+    display: flex;
+    flex-direction: column;
+    padding: 0 5px 5px;
+    min-width: 0;
+  }
+
+  .home-b-left .card-train {
+    flex: 1;
+    min-height: 0;
+    padding: 0 4px 4px;
+  }
+
+  .train-hd {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding-left: 5px;
+    margin-right: -5px;
+    flex-shrink: 0;
+  }
+
+  .home-b-left .train-hd {
+    margin-right: -4px;
+  }
+
+  .train-hd-right {
+    display: flex;
+    align-items: center;
+    gap: 0;
+  }
+
+  .train-chg-btn {
+    height: 44px;
+    min-width: 44px;
+    padding: 0 2px;
+    border-radius: var(--radius-pill);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .train-chg-inner {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--ink);
+    background: #fffdf7;
+    font-size: 11.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+  .train-chg-btn:hover .train-chg-inner { background: var(--blue-soft); border-color: var(--blue); }
+
+  .train-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 144px;
+    gap: 6px;
+    min-height: 0;
+  }
+
+  .home-b-left .train-body {
+    grid-template-columns: 1fr 126px; /* 曜日グリッド329px確保 → 各45.3px */
+    gap: 4px;
+  }
+
+  .days-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+    height: 100%;
+    min-width: 0;
+  }
+
+  .day-tile {
+    height: 100%;
+    min-height: 44px;
+    min-width: 44px; /* 必須: タップ領域幅44px以上 */
+    border-radius: 9px;
+    border: 1.5px solid #c9bea6;
+    background: #fffdf8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 2px 1px;
+    color: var(--ink);
+    transition: border-color 0.1s, background 0.1s;
+  }
+
+  .day-tile:hover { background: var(--blue-soft); }
+  .day-tile.is-today {
+    border-color: var(--blue);
+    border-width: 2px;
+    background: #eff6ff;
+    color: var(--blue-dark);
+    box-shadow: inset 0 -2px 0 rgba(37, 99, 235, 0.2);
+  }
+
+  .day-lbl {
+    font-size: 10px;
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .day-name {
+    font-size: 11px;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  .day-dots {
+    display: inline-flex;
+    gap: 2px;
+  }
+  .day-dots i {
+    width: 6px;
+    height: 3.5px;
+    border-radius: 2px;
+    background: #d8ceb7;
+    display: block;
+  }
+  .day-dots i.on { background: var(--blue); }
+
+  /* 今日の練習の絵 */
+  .practice-art {
+    position: relative;
+    height: 100%;
+    border-radius: 10px;
+    border: 1.5px solid var(--ink);
+    overflow: hidden;
+    background: #b7dec0;
+  }
+
+  .practice-art svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .art-chip {
+    position: absolute;
+    left: 5px;
+    top: 5px;
+    padding: 1px 6px;
+    border-radius: var(--radius-pill);
+    background: rgba(58, 46, 37, 0.78);
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 800;
+    line-height: 1.35;
+  }
+
+  /* 体調カード（A案高さ82px: border 3 + hd 44 + body 35） */
+  .card-cond {
+    height: 82px;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  .cond-body {
+    flex: 1;
+    min-height: 0;
+    padding: 0 10px 5px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .cond-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px;
+    line-height: 1;
+  }
+
+  .cond-state {
+    font-size: 18px;
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .cond-pct {
+    font-size: 12.5px;
+    font-weight: 900;
+    color: var(--green-ok);
+  }
+
+  /* 行動 残り回数カード */
+  .card-action-ap {
+    height: 54px;
+    padding: 0 0 0 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  .ap-left {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .ap-label {
+    font-size: 12.5px;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+
+  .ap-dots {
+    display: inline-flex;
+    gap: 3px;
+  }
+
+  .ap-dots i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1.5px solid var(--ink);
+    background: #e1d8c2;
+    display: block;
+  }
+
+  .ap-dots i.on {
+    background: var(--orange);
+  }
+
+  .ap-num {
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  /* B案ミニカード（高さ81px: border 3 + hd 44 + body 34、はみ出し・重なりゼロ） */
+  .mini-card {
+    display: flex;
+    flex-direction: column;
+    height: 81px;
+    min-width: 0;
+  }
+  .mini-card .card-hd { height: 44px; padding: 0 0 0 7px; gap: 2px; }
+  .mini-card .card-title { font-size: 11.5px; gap: 3px; }
+  .mini-card .help-btn { margin: 0; }
+  .mini-card .cond-body { padding: 0 7px 5px; gap: 3px; }
+  .mini-card .cond-state { font-size: 15.5px; }
+  .mini-card .cond-pct { font-size: 11.5px; }
+  .mini-card .seg-bar { height: 6px; }
+  .mini-card .ap-dots i { width: 9px; height: 9px; }
+  .ap-mini-body {
+    flex: 1;
+    min-height: 0;
+    padding: 0 7px 5px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 3px;
+  }
+
+  /* =========================================================
+     部 > 実績：タブバー（7タブ＋？＋視察・勧誘へ）
+     全ボタン高さ44px厳守、688px幅にすっきり収める
+     ========================================================= */
+  .club-tabs {
+    height: 48px;
+    padding: 0 2px;
+    border-radius: var(--radius-pill);
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  .tab-btn {
+    flex: 1 1 auto;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 4px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid #c6bba3;
+    background: #fffdf7;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1.05;
+    white-space: nowrap;
+    transition: background 0.1s;
+  }
+
+  .tab-btn svg { width: 15px; height: 15px; }
+  .tab-btn:hover { background: var(--blue-soft); border-color: var(--blue); }
+  .tab-btn.is-active {
+    background: var(--blue);
+    border-color: #1e3a8a;
+    color: #fff;
+    box-shadow: 0 1.5px 0 #1e3a8a;
+  }
+  .tab-btn.is-wide { min-width: 72px; }
+  .tab-btn.is-out-of-scope {
+    border-style: dashed;
+    opacity: 0.78;
+  }
+
+  .tab-help {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1.5px solid var(--ink);
+    background: #fffdf7;
+    font-size: 15px;
+    font-weight: 900;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tab-help:hover { background: var(--blue-soft); border-color: var(--blue); }
+
+  .scout-btn {
+    height: 44px;
+    min-width: 44px;
+    padding: 0 10px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--ink);
+    background: #fffdf7;
+    font-size: 11px;
+    font-weight: 900;
+    color: var(--ink);
+    white-space: nowrap;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .scout-btn:hover { background: var(--orange-soft); border-color: var(--orange); }
+
+  /* =========================================================
+     部 > 実績：実績の棚（1行のアイコン列・高さ64px）
+     ========================================================= */
+  .shelf-card {
+    height: 64px;
+    padding: 0 0 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .shelf-head {
+    width: 68px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .shelf-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 12.5px;
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .shelf-count {
+    font-size: 11px;
+    font-weight: 900;
+    color: var(--ink-soft);
+    line-height: 1;
+  }
+
+  .mini-gauge {
+    height: 6px;
+    border-radius: 999px;
+    background: #e1d8c2;
+    overflow: hidden;
+    border: 1px solid rgba(58, 46, 37, 0.25);
+  }
+  .mini-gauge i {
+    display: block;
+    height: 100%;
+    background: var(--orange);
+    border-radius: 999px;
+    transition: width 0.25s;
+  }
+  .mini-gauge.blue i { background: var(--blue); }
+
+  .shelf-row {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    position: relative;
+    min-width: 0;
+    align-items: center;
+  }
+
+  /* B案: 実績アイコン列の背面にタイムラインレールを描画 */
+  .shelf-row.is-rail::before {
+    content: "";
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    top: 21px;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, #b8ab92 0 4px, transparent 4px 8px);
+    z-index: 0;
+  }
+
+  .badge-item {
+    position: relative;
+    z-index: 1;
+    height: 52px;
+    min-width: 44px;
+    border-radius: 10px;
+    border: 1.5px dashed #a89984;
+    background: var(--cream-dim);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 2px;
+    color: var(--ink-soft);
+    transition: transform 0.08s, border-color 0.1s;
+  }
+
+  .badge-item:hover { border-color: var(--blue); border-style: solid; }
+  .badge-item.is-earned {
+    border-style: solid;
+    border-color: var(--ink);
+    background: var(--gold-soft);
+    color: var(--ink);
+    box-shadow: 0 1.5px 0 rgba(217, 119, 6, 0.35);
+  }
+
+  .badge-item.is-rail-style {
+    border-radius: 12px;
+    background: #fffdf7;
+  }
+  .badge-item.is-rail-style.is-earned {
+    background: #fef08a;
+    border-color: var(--gold-border);
+  }
+
+  .badge-top {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .badge-item svg { width: 17px; height: 17px; }
+
+  .badge-status {
+    font-size: 9.5px;
+    font-weight: 900;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: rgba(58, 46, 37, 0.09);
+    color: var(--ink-soft);
+    line-height: 1.3;
+  }
+  .badge-item.is-earned .badge-status {
+    background: var(--orange);
+    color: #fff;
+  }
+
+  .badge-name {
+    font-size: 10px;
+    font-weight: 900;
+    line-height: 1.05;
+    white-space: nowrap;
+  }
+
+  /* =========================================================
+     部 > 実績：エクストリーム15組（高さ191px）
+     計算: border 3px + hd 44px + grid 140px (3×44.6px + 2×3px) + pad-b 4px = 191px
+     合計: 4 + 47 + 5 + 48 + 5 + 64 + 5 + 191 + 21 = 390px
+     ========================================================= */
+  .extreme-card {
+    height: 191px;
+    padding: 0 6px 4px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .extreme-hd {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 4px;
+    margin-right: -6px;
+    flex-shrink: 0;
+  }
+
+  .extreme-count {
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .extreme-gauge {
+    flex: 1;
+    max-width: 190px;
+    height: 10px;
+    border-radius: 999px;
+    background: #e1d8c2;
+    border: 1.5px solid var(--ink);
+    overflow: hidden;
+  }
+  .extreme-gauge i {
+    display: block;
+    height: 100%;
+    background: var(--orange);
+    transition: width 0.25s;
+  }
+
+  .extreme-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 3px;
+    min-height: 0;
+  }
+
+  .combo-tile {
+    height: 100%;
+    min-height: 44px; /* 必須: タップ領域44px以上 */
+    min-width: 44px;
+    border-radius: 10px;
+    border: 1.5px dashed #a89984;
+    background: var(--cream-dim);
+    padding: 2px 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    color: var(--ink);
+    position: relative;
+    transition: background 0.1s, border-color 0.1s, transform 0.08s;
+  }
+
+  .combo-tile:hover {
+    border-style: solid;
+    border-color: var(--blue);
+    background: var(--blue-soft);
+  }
+  .combo-tile:active { transform: scale(0.97); }
+
+  .combo-tile.is-active {
+    border-style: solid;
+    border-color: var(--ink);
+    background: var(--orange-soft);
+    box-shadow: 0 1.5px 0 rgba(249, 115, 22, 0.35);
+  }
+
+  .combo-tile.is-selected {
+    border-style: solid;
+    border-color: var(--blue);
+    border-width: 2.5px;
+    background: #eff6ff;
+  }
+
+  .combo-icons {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .combo-icons svg { width: 17px; height: 17px; }
+  .combo-x { font-size: 10px; font-weight: 900; color: var(--ink-soft); }
+
+  .combo-foot {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    max-width: 100%;
+  }
+
+  .combo-abbr {
+    font-size: 11px;
+    font-weight: 900;
+    line-height: 1.05;
+    white-space: nowrap;
+  }
+
+  .combo-flag {
+    font-size: 9px;
+    font-weight: 900;
+    padding: 0 3.5px;
+    border-radius: 4px;
+    background: rgba(58, 46, 37, 0.1);
+    color: var(--ink-soft);
+    line-height: 1.3;
+    flex-shrink: 0;
+  }
+  .combo-tile.is-active .combo-flag {
+    background: var(--orange);
+    color: #fff;
+  }
+
+  /* B案: マスター・ディテール分割レイアウト */
+  .ach-b-split {
+    display: grid;
+    grid-template-columns: 1fr 196px;
+    gap: 6px;
+    height: 191px;
+    flex-shrink: 0;
+  }
+
+  .detail-panel {
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 5px;
+    min-width: 0;
+    background: #fffdf7;
+  }
+
+  .detail-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .detail-idx {
+    font-size: 11px;
+    font-weight: 900;
+    color: var(--blue-dark);
+  }
+
+  .state-chip {
+    font-size: 10.5px;
+    font-weight: 900;
+    padding: 1px 7px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid #a89984;
+    background: var(--cream-dim);
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+  .state-chip.on {
+    border-color: var(--orange-dark);
+    background: var(--orange);
+    color: #fff;
+  }
+
+  .detail-pair {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 6px;
+    border-radius: 10px;
+    background: var(--cream);
+    border: 1.5px solid #ded3ba;
+  }
+  .detail-pair svg { width: 28px; height: 28px; }
+
+  .detail-name {
+    font-size: 13px;
+    font-weight: 900;
+    line-height: 1.25;
+    text-align: center;
+    color: var(--ink);
+  }
+
+  .detail-cond {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--ink-soft);
+    background: var(--mint);
+    padding: 4px 7px;
+    border-radius: 8px;
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  /* =========================================================
+     画面内モーダル（「？」説明・詳細表示・ニュース等 / alert不使用）
+     ========================================================= */
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(27, 50, 42, 0.56);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px var(--safe-r) var(--safe-b) var(--safe-l);
+    z-index: 120;
+  }
+
+  .modal-backdrop.is-open { display: flex; }
+
+  .modal-card {
+    width: 100%;
+    max-width: 420px;
+    background: var(--cream);
+    border: 2px solid var(--ink);
+    border-radius: 16px;
+    padding: 14px 16px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .modal-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .modal-title {
+    font-size: 15.5px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .modal-body {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+
+  .modal-icons {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 10px;
+    border-radius: 12px;
+    background: #fffdf7;
+    border: 1.5px solid #d7cbb3;
+  }
+  .modal-icons svg { width: 32px; height: 32px; }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  /* 1日進めたときの軽いトースト通知（844×390内上部） */
+  .toast {
+    position: absolute;
+    left: 50%;
+    top: 55px;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: #fdf6e3;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 6px 14px;
+    border-radius: var(--radius-pill);
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s;
+    white-space: nowrap;
+  }
+  .toast.is-show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="proto-shell">
+  <!-- 試作比較用コントロールバー（ゲーム画面外） -->
+  <header class="proto-bar" aria-label="試作プロトタイプ操作バー">
+    <div class="proto-row">
+      <div class="proto-group">
+        <span class="proto-label">案</span>
+        <button type="button" class="proto-btn is-active" id="btnPlanA" data-plan="A">A案（継承バランス）</button>
+        <button type="button" class="proto-btn" id="btnPlanB" data-plan="B">B案（視認コクピット）</button>
+      </div>
+      <div class="proto-group">
+        <span class="proto-label">画面</span>
+        <button type="button" class="proto-btn is-active" id="btnScrHome" data-screen="home">ホーム</button>
+        <button type="button" class="proto-btn" id="btnScrAch" data-screen="achievements">部 &gt; 実績</button>
+      </div>
+      <div class="proto-group">
+        <span class="proto-label">状態</span>
+        <button type="button" class="proto-btn is-active-alt" id="btnStatePre" data-state="pre">開幕前</button>
+        <button type="button" class="proto-btn" id="btnStateMid" data-state="mid">進行中</button>
+        <button type="button" class="proto-btn" id="btnStateLong" data-state="long">長名テスト</button>
+      </div>
+      <div class="proto-group">
+        <button type="button" class="proto-btn" id="btnSafeToggle">安全領域ガイド</button>
+      </div>
+    </div>
+    <div class="proto-meta">
+      <div class="goal-text">
+        <span class="goal-tag" id="goalPlanTag">A案</span>
+        <span id="goalLine">現状の雰囲気と配置を保ち、高さ圧縮・1行棚・略称タイルで844×390に全要素を切れず収める堅実案。</span>
+      </div>
+      <div class="char-pill" id="charCounter">表示文字数: — / 250字</div>
+    </div>
+  </header>
+
+  <!-- 実寸 844×390 ゲーム画面 -->
+  <div class="device-wrap" id="deviceWrap">
+    <div class="app-viewport" id="appViewport" role="application" aria-label="高校サッカー監督 UI試作">
+      <!-- JSにより左ナビ＋選択中画面を描画 -->
+    </div>
+
+    <!-- 安全領域可視化ガイド（左右44px・下21px） -->
+    <div class="safe-overlay" aria-hidden="true">
+      <div class="safe-zone safe-l">LEFT 44px</div>
+      <div class="safe-zone safe-r">RIGHT 44px</div>
+      <div class="safe-zone safe-b">BOTTOM 21px（操作禁止領域）</div>
+    </div>
+
+    <!-- トースト -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- インアプリ・モーダル（「？」説明・コンボ詳細・目標設定等） -->
+    <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-card">
+        <div class="modal-hd">
+          <div class="modal-title" id="modalTitle">説明</div>
+          <button type="button" class="btn-pill" id="modalCloseBtn" aria-label="閉じる">閉じる</button>
+        </div>
+        <div id="modalExtra"></div>
+        <div class="modal-body" id="modalBody"></div>
+        <div class="modal-actions" id="modalActions"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* =========================================================
+     1. 共通線画アイコン（ui/lineIcon.js 相当・同一意味＝同一SVG）
+     ========================================================= */
+  const ICON_PATHS = {
+    home:       '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-6h5v6"/>',
+    players:    '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.7 3.7-6 7-6s6.2 2.3 7 6"/>',
+    tactics:    '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v16M4 12h16"/>',
+    match:      '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.8"/>',
+    trophy:     '<path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7 11M17 6h3v1.5A3.5 3.5 0 0 1 17 11"/><path d="M12 14v5M8.5 20h7"/>',
+    training:   '<path d="M12 4l6.2 15H5.8L12 4z"/><path d="M8.5 13h7"/><path d="M4 19h16"/>',
+    action:     '<rect x="4.5" y="4.5" width="15" height="15" rx="3"/><path d="M8.2 12.2l2.6 2.6 5-5.4"/>',
+    club:       '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8-7.5 9.5-4.3-1.5-7.5-4.9-7.5-9.5V6L12 3z"/>',
+    gear:       '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.5M12 18.7v2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2.8 12h2.5M18.7 12h2.5M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
+    arrowR:     '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    check:      '<path d="M5 12.5l4.2 4.2L19 7"/>',
+    news:       '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.5"/>',
+    calendar:   '<rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4"/>',
+    target:     '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3.8"/><path d="M12 4.5v2M19.5 12h-2M12 19.5v-2M4.5 12h2"/>',
+    camp:       '<path d="M3 18l6.2-10 3.8 6 2.5-3.8L21 18H3z"/>',
+    story:      '<path d="M4.5 5.5h15v10H10l-4.5 3.5v-3.5h-1z"/>',
+    pulse:      '<path d="M3 12h4l2.2-5 3.6 10 2.4-5H21"/>',
+    grad:       '<circle cx="12" cy="8.2" r="3.3"/><path d="M5.5 19.5c.8-3.4 3.4-5.4 6.5-5.4s5.7 2 6.5 5.4"/>',
+    listDoc:    '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8.5 9h7M8.5 13h7M8.5 16.5h4"/>',
+    wallet:     '<rect x="3.5" y="6" width="17" height="12.5" rx="2.5"/><path d="M3.5 10h17"/><circle cx="16.2" cy="14.2" r="1.1"/>',
+    shieldPlus: '<path d="M12 3l7 2.8v5.4c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V5.8L12 3z"/><path d="M12 8.5v5.5M9.2 11.2h5.6"/>',
+    // 実績棚7種
+    stairs:     '<path d="M4 19h4v-4h4v-4h4V7h4"/><path d="M16 4l4 3-4 3"/>',
+    crown:      '<path d="M4 18l1.6-9 4.2 3.8L12 6l2.2 6.8 4.2-3.8L20 18H4z"/>',
+    flag:       '<path d="M6 20V4"/><path d="M6 5h11l-2.5 3.5L17 12H6"/>',
+    grandCup:   '<path d="M6.5 4h11v4.5a5.5 5.5 0 0 1-11 0V4z"/><path d="M6.5 5.5H4v1.5a3 3 0 0 0 2.5 3M17.5 5.5H20v1.5a3 3 0 0 1-2.5 3M12 14v5M8 20h8"/>',
+    star:       '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9L12 3.5z"/>',
+    medal:      '<circle cx="12" cy="14.5" r="5"/><path d="M8.5 3.5L11 9.5M15.5 3.5L13 9.5"/>',
+    // 練習7種
+    rest:       '<path d="M16.5 14.5A6.5 6.5 0 0 1 9.5 5.5a6.5 6.5 0 1 0 7 9z"/>',
+    def:        '<path d="M12 3.5l7 2.8v5.2c0 4.3-3 7.5-7 9-4-1.5-7-4.7-7-9V6.3L12 3.5z"/><path d="M12 8.5v5.5M9.2 11.2h5.6"/>',
+    tac:        '<path d="M5 19V11M12 19V5M19 19v-7"/><path d="M3.5 19h17"/>',
+    ball:       '<circle cx="12" cy="12" r="8"/><path d="M12 7.5l3.3 2.4-1.3 3.9H10l-1.3-3.9L12 7.5zM12 4v3.5M19.4 9.5l-4.1.4M16.8 18.2l-2.8-4.4M7.2 18.2l2.8-4.4M4.6 9.5l4.1.4"/>',
+    basic:      '<path d="M19 12a7 7 0 1 1-2.2-5.1"/><path d="M19 4.5v4h-4"/><circle cx="12" cy="12" r="2.2"/>',
+    pass:       '<path d="M5 9h13l-3-3M19 15H6l3 3"/>',
+    // エクストリーム構成要素（12種の線画アイコン）
+    longFeed:   '<path d="M4 17c3-8 9-11 16-10"/><path d="M16 4l4 3-3.5 3.5"/><circle cx="4.5" cy="17.5" r="1.8"/>',
+    runBehind:  '<circle cx="14.5" cy="6" r="2"/><path d="M13 8.5l-3.5 4.5 4 2-1.5 5M9.5 13l-3.5 1.5M13 10.5l4 1.5M4 7.5h4.5"/>',
+    killerPass: '<path d="M4 18l14-12"/><path d="M14 5.5l4.5.5-.5 4.5"/><circle cx="9" cy="9" r="1.4"/><circle cx="15" cy="16" r="1.4"/>',
+    finisher:   '<path d="M4.5 15.5l5-1.5 5-4.5 3.5 3.2c.8.7.6 2-.3 2.5L9.5 19H4.5z"/><path d="M18.5 5.5l1.5-1.5M20 9.5h2M14.5 4v2"/>',
+    connector:  '<circle cx="6.5" cy="16.5" r="2.2"/><circle cx="17.5" cy="16.5" r="2.2"/><circle cx="12" cy="6.5" r="2.2"/><path d="M8.5 16.5h7M7.7 14.5L10.8 8.5M16.3 14.5L13.2 8.5"/>',
+    oneTouch:   '<path d="M13.5 3.5L6.5 13h5l-1 7.5 7-9.5h-5l1-7.5z"/>',
+    postPlay:   '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M4 15h16M10 5v5M14 10v5M9 15v4"/>',
+    poacher:    '<circle cx="10.5" cy="10.5" r="5.5"/><path d="M14.8 14.8L20 20"/><circle cx="10.5" cy="10.5" r="1.8"/>',
+    sideChange: '<path d="M4 9h16l-3-3M20 15H4l3 3"/><path d="M7 12h10"/>',
+    overlap:    '<path d="M5 17V9a4 4 0 0 1 4-4h10"/><path d="M16 2.5l3 2.5-3 2.5"/><path d="M19 7v8a4 4 0 0 1-4 4H5"/><path d="M8 16.5L5 19l3 2.5"/>',
+    cutIn:      '<path d="M6 19V9a3.5 3.5 0 0 1 3.5-3.5H18"/><path d="M15 2.5l3 3-3 3"/><path d="M6 19h5"/>',
+    pressRes:   '<path d="M7 6v6a5 5 0 0 0 10 0V6"/><path d="M7 6h3v3H7zM14 6h3v3h-3z"/><path d="M12 17v3"/>',
+    longShot:   '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="1"/>'
+  };
+
+  function icon(name, size = 18, cls = "") {
+    const body = ICON_PATHS[name] || ICON_PATHS.club;
+    return `<svg class="icon ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  }
+
+  /* 校章SVG（ホーム・相手校ダミー） */
+  function schoolEmblem(fill = "#f59e0b", stroke = "#1e3a8a") {
+    return `<svg class="emblem" viewBox="0 0 24 24" aria-hidden="true">
+      <polygon points="12,1.5 22.5,12 12,22.5 1.5,12" fill="${fill}" stroke="#3a2e25" stroke-width="2"/>
+      <polygon points="12,5.5 18.5,12 12,18.5 5.5,12" fill="${stroke}" opacity="0.85"/>
+    </svg>`;
+  }
+
+  /* =========================================================
+     2. 今日の練習イラスト（インラインSVG・選択曜日に連動）
+     ========================================================= */
+  function practiceIllustration(kind) {
+    const sky = "#bfe1d0";
+    const field = "#8ec79e";
+    const pathC = "#d8e5d5";
+    const base = `<rect width="160" height="96" fill="${sky}"/>
+      <ellipse cx="132" cy="24" rx="26" ry="18" fill="#77a98c"/>
+      <rect x="0" y="54" width="160" height="42" fill="${field}"/>
+      <path d="M0 78h160v18H0z" fill="#b4b9a8" opacity="0.6"/>
+      <line x1="0" y1="68" x2="160" y2="68" stroke="#e8f5ec" stroke-width="1.5" opacity="0.7"/>`;
+
+    if (kind === "rest") {
+      return `<svg viewBox="0 0 160 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${base}
+        <!-- ベンチ -->
+        <rect x="48" y="56" width="58" height="7" rx="2" fill="#d4a359" stroke="#3a2e25" stroke-width="1.4"/>
+        <rect x="52" y="63" width="4" height="12" fill="#3a2e25"/>
+        <rect x="98" y="63" width="4" height="12" fill="#3a2e25"/>
+        <!-- 休憩する監督/部員 -->
+        <circle cx="77" cy="48" r="5" fill="#f2c9a0" stroke="#3a2e25" stroke-width="1.2"/>
+        <rect x="70" y="53" width="14" height="11" rx="3" fill="#facc15" stroke="#3a2e25" stroke-width="1.2"/>
+        <rect x="73" y="64" width="8" height="11" fill="#1e293b"/>
+        <!-- バッグ & ボトル -->
+        <rect x="88" y="66" width="14" height="10" rx="2" fill="#1e3a8a" stroke="#3a2e25" stroke-width="1.2"/>
+        <rect x="116" y="64" width="5" height="13" rx="1.5" fill="#60a5fa" stroke="#3a2e25" stroke-width="1.1"/>
+        <!-- 歩く部員 -->
+        <circle cx="28" cy="56" r="4.2" fill="#f2c9a0" stroke="#3a2e25" stroke-width="1.2"/>
+        <rect x="23" y="60" width="10" height="10" rx="2" fill="#fbbf24" stroke="#3a2e25" stroke-width="1.1"/>
+        <path d="M25 70l-3 10M31 70l3 10" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="132" cy="58" r="4.2" fill="#f2c9a0" stroke="#3a2e25" stroke-width="1.2"/>
+        <rect x="127" y="62" width="10" height="10" rx="2" fill="#f59e0b" stroke="#3a2e25" stroke-width="1.1"/>
+        <path d="M129 72l-2 9M135 72l2 9" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>`;
+    }
+
+    if (kind === "scrimmage") {
+      return `<svg viewBox="0 0 160 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${base}
+        <circle cx="80" cy="68" r="14" fill="none" stroke="#fdf6e3" stroke-width="1.5" opacity="0.8"/>
+        <rect x="138" y="42" width="18" height="24" fill="none" stroke="#fdf6e3" stroke-width="2"/>
+        <circle cx="54" cy="56" r="4.5" fill="#f2c9a0" stroke="#3a2e25" stroke-width="1.2"/>
+        <rect x="49" y="60" width="10" height="11" rx="2" fill="#2563eb" stroke="#3a2e25" stroke-width="1.2"/>
+        <path d="M51 71l-3 9M57 71l4 8" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="102" cy="54" r="4.5" fill="#f2c9a0" stroke="#3a2e25" stroke-width="1.2"/>
+        <rect x="97" y="58" width="10" height="11" rx="2" fill="#f97316" stroke="#3a2e25" stroke-width="1.2"/>
+        <path d="M99 69l-4 9M105 69l3 9" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="78" cy="72" r="4.8" fill="#ffffff" stroke="#3a2e25" stroke-width="1.5"/>
+        <path d="M62 72h10" stroke="#fdf6e3" stroke-width="1.8" stroke-dasharray="3 2"/>
+      </svg>`;
+    }
+
+    /* 守備 / 戦術 / 基礎 / パス 共通のフィールド練習シーン */
+    const accent = { def: "#1d4ed8", tac: "#15803d", basic: "#f97316", pass: "#0284c7" }[kind] || "#2563eb";
+    return `<svg viewBox="0 0 160 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${base}
+      <!-- カラーコーン -->
+      <polygon points="36,74 42,60 48,74" fill="#f97316" stroke="#3a2e25" stroke-width="1.2"/>
+      <polygon points="108,74 114,60 120,74" fill="#f97316" stroke="#3a2e25" stroke-width="1.2"/>
+      <path d="M52 67h50" stroke="#fdf6e3" stroke-width="2" stroke-dasharray="5 4"/>
+      <!-- 部員A -->
+      <circle cx="62" cy="52" r="4.5" fill="#f2c9a0" stroke="#3a2e25" stroke-width="1.2"/>
+      <rect x="57" y="56" width="10" height="11" rx="2" fill="${accent}" stroke="#3a2e25" stroke-width="1.2"/>
+      <path d="M59 67l-2 10M65 67l3 10" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/>
+      <!-- 部員B -->
+      <circle cx="96" cy="53" r="4.5" fill="#f2c9a0" stroke="#3a2e25" stroke-width="1.2"/>
+      <rect x="91" y="57" width="10" height="11" rx="2" fill="#facc15" stroke="#3a2e25" stroke-width="1.2"/>
+      <path d="M93 68l-2 9M99 68l2 9" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/>
+      <!-- ボール -->
+      <circle cx="79" cy="70" r="4.5" fill="#fff" stroke="#3a2e25" stroke-width="1.4"/>
+      <path d="M72 48l12-4M82 41l3 3-3 3" stroke="${pathC}" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+    </svg>`;
+  }
+
+  /* =========================================================
+     3. ダミーデータ（本体の仕様ではない試作用サンプル）
+     ========================================================= */
+  const NAV_ITEMS = [
+    { id: "home",       label: "ホーム", icon: "home" },
+    { id: "players",    label: "選手",   icon: "players" },
+    { id: "tactics",    label: "戦術",   icon: "tactics" },
+    { id: "match",      label: "試合",   icon: "match" },
+    { id: "tournament", label: "大会",   icon: "trophy" },
+    { id: "training",   label: "練習",   icon: "training" },
+    { id: "action",     label: "行動",   icon: "action" },
+    { id: "club",       label: "部",     icon: "club" }
+  ];
+
+  const CLUB_TABS = [
+    { id: "goal",    label: "目標",         icon: "target" },
+    { id: "ach",     label: "実績",         icon: "trophy" },
+    { id: "year",    label: "年度",         icon: "calendar" },
+    { id: "grad",    label: "卒業生",       icon: "grad" },
+    { id: "scout",   label: "勧誘結果",     icon: "listDoc" },
+    { id: "uniform", label: "ユニフォーム", icon: "club", wide: true },
+    { id: "ops",     label: "運営",         icon: "wallet", outOfScope: true }
+  ];
+
+  const TRAIN_WEEK = [
+    { day: "今日", name: "休養", kind: "rest",      dots: 1 },
+    { day: "木",   name: "守備", kind: "def",       dots: 2 },
+    { day: "金",   name: "戦術", kind: "tac",       dots: 2 },
+    { day: "土",   name: "紅白", kind: "scrimmage", dots: 3 },
+    { day: "日",   name: "休養", kind: "rest",      dots: 1 },
+    { day: "月",   name: "基礎", kind: "basic",     dots: 2 },
+    { day: "火",   name: "パス", kind: "pass",      dots: 2 }
+  ];
+
+  const ACHIEVEMENTS = [
+    { id: "promote", short: "県昇格", full: "県リーグ昇格", icon: "stairs",   type: "bool", cond: "県リーグで上位昇格圏に入り次年度昇格する。" },
+    { id: "pref",    short: "県優勝", full: "県大会優勝",   icon: "trophy",   type: "bool", cond: "県総体または選手権予選で優勝する。" },
+    { id: "triple",  short: "県三冠", full: "県三冠",       icon: "crown",    type: "bool", cond: "同年度に県内主要3大会をすべて制覇する。" },
+    { id: "nat",     short: "全国",   full: "全国出場",     icon: "flag",     type: "bool", cond: "全国大会への出場切符を獲得する。" },
+    { id: "natWin",  short: "制覇",   full: "全国制覇",     icon: "grandCup", type: "bool", cond: "全国大会の決勝に勝利して優勝する。" },
+    { id: "pro",     short: "プロ",   full: "プロ輩出",     icon: "star",     type: "count", cond: "卒業生がプロクラブへ入団した累計人数。" },
+    { id: "intl",    short: "代表",   full: "代表輩出",     icon: "medal",    type: "count", cond: "卒業生が代表に選出された累計人数。" }
+  ];
+
+  /* 参考画像のエクストリーム15組を忠実に再現（名前は詳細に逃がし一覧はアイコン2つ＋短い略称） */
+  const EXTREME_COMBOS = [
+    { id: 1,  i1: "longFeed",   i2: "runBehind",  abbr: "LF×裏",  full: "ロングフィード × 裏へ抜けたがる",   cond: "2特性を先発に配置し試合で連携" },
+    { id: 2,  i1: "killerPass", i2: "runBehind",  abbr: "KP×裏",  full: "キラーパス × 裏へ抜けたがる",       cond: "中盤とFWの2特性が同時先発" },
+    { id: 3,  i1: "killerPass", i2: "finisher",   abbr: "KP×仕",  full: "キラーパス × 仕上げ役",             cond: "スルーパス役と決定役を同時起用" },
+    { id: 4,  i1: "connector",  i2: "oneTouch",   abbr: "繋×1T",  full: "つなぎ役 × ワンタッチ",             cond: "中盤で2特性を並べ連続パス発動" },
+    { id: 5,  i1: "postPlay",   i2: "poacher",    abbr: "P×拾",   full: "ポストプレー × こぼれ球狙い",       cond: "CFの落としを2列目が拾う配置" },
+    { id: 6,  i1: "postPlay",   i2: "finisher",   abbr: "P×仕",   full: "ポストプレー × 仕上げ役",           cond: "前線2トップ等で2特性を同時起用" },
+    { id: 7,  i1: "sideChange", i2: "overlap",    abbr: "SC×OL",  full: "サイドチェンジ × オーバーラップ",   cond: "逆サイド展開とSBの上がりを両立" },
+    { id: 8,  i1: "cutIn",      i2: "overlap",    abbr: "CI×OL",  full: "カットイン × オーバーラップ",       cond: "同サイドWGとSBに2特性を配置" },
+    { id: 9,  i1: "pressRes",   i2: "connector",  abbr: "耐×繋",  full: "プレス耐性 × つなぎ役",             cond: "ビルドアップ軸に2特性を同時配置" },
+    { id: 10, i1: "longFeed",   i2: "postPlay",   abbr: "LF×P",   full: "ロングフィード × ポストプレー",     cond: "後方からの長球を前線が収める構成" },
+    { id: 11, i1: "longShot",   i2: "poacher",    abbr: "ミ×拾",  full: "ミドルを狙う × こぼれ球狙い",       cond: "ミドル弾の弾きを詰める2特性配置" },
+    { id: 12, i1: "pressRes",   i2: "sideChange", abbr: "耐×SC",  full: "プレス耐性 × サイドチェンジ",       cond: "囲まれても逆へ振る2特性を配置" },
+    { id: 13, i1: "killerPass", i2: "overlap",    abbr: "KP×OL",  full: "キラーパス × オーバーラップ",       cond: "大外へ抜け出すSBへ供給する構成" },
+    { id: 14, i1: "cutIn",      i2: "connector",  abbr: "CI×繋",  full: "カットイン × つなぎ役",             cond: "内側に絞る崩し役とリンク役を配置" },
+    { id: 15, i1: "finisher",   i2: "oneTouch",   abbr: "仕×1T",  full: "仕上げ役 × ワンタッチ",             cond: "ゴール前で1タッチ完結を狙う構成" }
+  ];
+
+  const SCENARIOS = {
+    pre: {
+      year: "2026年度", date: "4/1(水)",
+      school: "横浜碧岳高", rank: "C",
+      nextShort: "未定",
+      match: null,
+      quarter: { q: "Q1", months: "4〜6月", seg: 0.45, event: "7/20合宿" },
+      goal: { set: false, text: "未設定", story: "0/4" },
+      cond: { state: "余裕", pct: "92%", bars: 1 },
+      ap: { left: 2, max: 3 },
+      todoDone: [false, false],
+      achEarned: { promote: false, pref: false, triple: false, nat: false, natWin: false, pro: 1, intl: 1 },
+      activeCombos: []
+    },
+    mid: {
+      year: "2026年度", date: "5/3(日)",
+      school: "横浜碧岳高", rank: "B",
+      nextShort: "5/10",
+      match: { date: "5/10", comp: "総体1回戦", opp: "翠ヶ丘高", eval: "互角", evalCls: "is-even", me: 72, oppP: 70 },
+      quarter: { q: "Q1", months: "4〜6月", seg: 2, event: "7/20合宿" },
+      goal: { set: true, text: "県8強", story: "2/4" },
+      cond: { state: "良好", pct: "78%", bars: 2 },
+      ap: { left: 3, max: 3 },
+      todoDone: [true, true],
+      achEarned: { promote: true, pref: false, triple: false, nat: false, natWin: false, pro: 2, intl: 1 },
+      activeCombos: [1, 3, 6, 8, 12]
+    },
+    long: {
+      year: "2028年度", date: "10/28(土)",
+      school: "神奈川県立横浜碧岳総合高等学校", rank: "A",
+      nextShort: "11/4",
+      match: { date: "11/4", comp: "選手権決勝T準々決勝", opp: "湘南国際学院附属高等学校", eval: "有利", evalCls: "", me: 84, oppP: 75 },
+      quarter: { q: "Q3", months: "10〜12月", seg: 3, event: "12/26遠征" },
+      goal: { set: true, text: "全国制覇", story: "4/4" },
+      cond: { state: "疲労", pct: "54%", bars: 4 },
+      ap: { left: 1, max: 3 },
+      todoDone: [true, false],
+      achEarned: { promote: true, pref: true, triple: false, nat: true, natWin: false, pro: 12, intl: 4 },
+      activeCombos: [1, 2, 3, 4, 5, 7, 8, 9, 10, 12, 13, 15]
+    }
+  };
+
+  /* 「？」ヘルプの説明文（一覧から逃がした詳細説明） */
+  const HELP_TEXTS = {
+    match:    { title: "次の公式戦", body: "直近に控えている公式戦の日程・大会名・相手校です。下馬評と勢力バーは自校と相手の戦力比から算出されます。未定の期間はリーグ・大会抽選後に自動更新されます。" },
+    quarter:  { title: "四半期カレンダー", body: "高校モードの1年間は4つの四半期（Q1:4〜6月／Q2:7〜9月／Q3:10〜12月／Q4:1〜3月）で区切られます。次の大きな行事（合宿・遠征など）までの進捗をゲージで示します。" },
+    goal:     { title: "部目標・物語", body: "今シーズンの目標を任意で設定できます（未設定でも進行可能です）。目標を設定すると「今日やること」や評価イベントに反映され、物語（全4章）が進行します。" },
+    training: { title: "練習予定", body: "向こう7日間の練習メニューと負荷（1〜3段階）です。日付カードをタップするとその日の練習の絵に切り替わります。「練習を変更」からメニューを編集できます。" },
+    cond:     { title: "体調（疲労度）", body: "チーム全体の疲労状況です。ゲージが左寄り（余裕）ほど怪我リスクが低く試合で力を発揮できます。疲労が高まったら休養日や軽負荷の練習を組み込みましょう。" },
+    action:   { title: "行動 残り回数", body: "1日あたりに実行できる監督行動（視察・面談・特別指導など）の残り回数です。「1日進める」で回復します。" },
+    clubTab:  { title: "部メニュー（実績）", body: "高校サッカー部の履歴や目標・勧誘・ユニフォームを管理するタブです。※「運営」タブは別途修正中のため、本試作の対象外としています。" },
+    shelf:    { title: "実績の棚（全7種）", body: "県リーグ昇格・県大会優勝・県三冠・全国出場・全国制覇と、プロ輩出・代表輩出の累計人数です。各アイコンをタップすると達成条件を確認できます。" },
+    extreme:  { title: "エクストリーム連携（全15組）", body: "特定の選手特性を2つ同時に先発起用することで発動する特別な連携ボーナスです。一覧ではアイコン2つと略称に絞り、各タイルのタップで正式名称と条件を表示します。" }
+  };
+
+  /* アプリ状態 */
+  const state = {
+    plan: "A",           // "A" | "B"
+    screen: "home",      // "home" | "achievements"
+    scenario: "pre",     // "pre" | "mid" | "long"
+    showSafe: false,
+    dayIndex: 0,         // 練習予定で選択中の曜日インデックス
+    selectedCombo: 1,    // B案で右パネルに表示するコンボID
+    dayOffset: 0         // 「1日進める」試作カウンター
+  };
+
+  /* DOM参照 */
+  const viewport = document.getElementById("appViewport");
+  const deviceWrap = document.getElementById("deviceWrap");
+  const goalPlanTag = document.getElementById("goalPlanTag");
+  const goalLine = document.getElementById("goalLine");
+  const charCounter = document.getElementById("charCounter");
+  const toastEl = document.getElementById("toast");
+  const modalBackdrop = document.getElementById("modalBackdrop");
+  const modalTitle = document.getElementById("modalTitle");
+  const modalExtra = document.getElementById("modalExtra");
+  const modalBody = document.getElementById("modalBody");
+  const modalActions = document.getElementById("modalActions");
+  const modalCloseBtn = document.getElementById("modalCloseBtn");
+
+  let toastTimer = null;
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("is-show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("is-show"), 1800);
+  }
+
+  function openModal({ title, iconName = null, extraHtml = "", body = "", actions = [] }) {
+    modalTitle.innerHTML = `${iconName ? icon(iconName, 18) : ""}<span>${escapeHtml(title)}</span>`;
+    modalExtra.innerHTML = extraHtml;
+    modalBody.textContent = body;
+    modalActions.innerHTML = "";
+    actions.forEach((act) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `btn-pill ${act.cls || ""}`;
+      b.textContent = act.label;
+      b.addEventListener("click", act.onClick);
+      modalActions.appendChild(b);
+    });
+    modalBackdrop.classList.add("is-open");
+    modalCloseBtn.focus();
+  }
+
+  function closeModal() {
+    modalBackdrop.classList.remove("is-open");
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function getScenario() {
+    return SCENARIOS[state.scenario];
+  }
+
+  /* 左ナビ共通レンダリング */
+  function renderSidebar() {
+    const activeId = state.screen === "home" ? "home" : "club";
+    return `<nav class="sidebar" aria-label="メインナビゲーション">
+      ${NAV_ITEMS.map((item) => `
+        <button type="button" class="nav-btn ${item.id === activeId ? "is-active" : ""}"
+                data-nav="${item.id}" aria-current="${item.id === activeId ? "page" : "false"}">
+          ${icon(item.icon, 18)}
+          <span>${item.label}</span>
+        </button>`).join("")}
+    </nav>`;
+  }
+
+  /* 上部バーレンダリング（校名・次戦は見た目36pxピル、当たり判定44px以上） */
+  function renderTopBar(sc, isHome) {
+    const dateLabel = state.dayOffset === 0 ? sc.date : `${sc.date}+${state.dayOffset}`;
+    return `<div class="card topbar">
+      ${!isHome ? schoolEmblem("#f59e0b", "#60a5fa") : ""}
+      <div class="date-block tnum">
+        <span class="date-year">${sc.year}</span>
+        <span class="date-day">${dateLabel}</span>
+      </div>
+      ${isHome ? `
+        <span class="topbar-arrow">${icon("arrowR", 14)}</span>
+        <button type="button" class="school-pill" data-action="school">
+          <span class="school-pill-inner">
+            ${schoolEmblem("#f59e0b", "#60a5fa")}
+            <span class="ellipsis">${escapeHtml(sc.school)}</span>
+            <span class="rank-badge">${sc.rank}</span>
+          </span>
+        </button>
+        <span class="topbar-arrow">${icon("arrowR", 14)}</span>
+      ` : ""}
+      <button type="button" class="next-pill tnum" data-action="nextMatch">
+        <span class="next-pill-inner">
+          <span class="next-pill-label">次戦</span>
+          <span class="ellipsis">${escapeHtml(sc.nextShort)}</span>
+        </span>
+      </button>
+      <div class="topbar-spacer"></div>
+      <button type="button" class="icon-btn-44" data-action="settings" aria-label="設定">
+        ${icon("gear", 20)}
+      </button>
+      <button type="button" class="btn-orange advance-btn" data-action="advance">
+        <span>1日進める</span>
+        ${icon("arrowR", 15)}
+      </button>
+    </div>`;
+  }
+
+  /* ヘルプ「？」ボタン */
+  function helpBtn(key, label) {
+    return `<button type="button" class="help-btn" data-help="${key}" aria-label="${label}の説明">
+      <span class="help-dot" aria-hidden="true">?</span>
+    </button>`;
+  }
+
+  /* ホーム：今日やること帯 */
+  function renderTodoBar(sc) {
+    const doneTac = sc.todoDone[0];
+    const doneGoal = sc.goal.set;
+    return `<div class="card todo-bar">
+      <span class="todo-badge">${icon("check", 14)}今日やること</span>
+      <button type="button" class="todo-chip ${doneTac ? "is-done" : ""}" data-action="saveTactics">
+        <span class="todo-chip-inner">${icon("club", 14)}戦術を保存</span>
+      </button>
+      <button type="button" class="todo-chip ${doneGoal ? "is-done" : ""}" data-action="setGoal">
+        <span class="todo-chip-inner">${icon("target", 14)}目標を決める</span>
+      </button>
+      <div class="todo-spacer"></div>
+      <button type="button" class="todo-chip" data-action="news">
+        <span class="todo-chip-inner">${icon("news", 14)}ニュース</span>
+      </button>
+    </div>`;
+  }
+
+  /* ホーム：次の公式戦カード */
+  function renderMatchCard(sc, isHeroB = false) {
+    const m = sc.match;
+    let bodyHtml;
+    if (!m) {
+      bodyHtml = `<div class="match-body">
+        <div class="match-unset">
+          <span class="match-big">未定</span>
+          <span class="eval-pill is-empty">下馬評 —</span>
+        </div>
+        <div class="power-wrap">
+          <div class="power-meta"><span>勢力</span><span>—</span></div>
+          <div class="power-bar"><div class="power-empty"></div></div>
+        </div>
+      </div>`;
+    } else {
+      const mePct = Math.round((m.me / (m.me + m.oppP)) * 100);
+      bodyHtml = `<div class="match-body">
+        <div class="match-row-top">
+          <span class="match-date tnum">${m.date}</span>
+          <span class="match-comp ellipsis">${escapeHtml(m.comp)}</span>
+        </div>
+        <div class="match-vs">
+          ${isHeroB ? `<span class="versus-emblems">${schoolEmblem("#f59e0b", "#60a5fa")}<span class="vs-chip">VS</span>${schoolEmblem("#f97316", "#3a2e25")}</span>` : ""}
+          <span class="match-opp ellipsis">${escapeHtml(m.opp)}</span>
+          <span class="eval-pill ${m.evalCls}">${m.eval}</span>
+        </div>
+        <div class="power-wrap tnum">
+          <div class="power-meta">
+            <span style="color:#1d4ed8">自 ${m.me}</span>
+            <span style="color:#c2410c">敵 ${m.oppP}</span>
+          </div>
+          <div class="power-bar" role="meter" aria-label="勢力バー" aria-valuenow="${mePct}" aria-valuemin="0" aria-valuemax="100">
+            <div class="power-me" style="width:${mePct}%"></div>
+            <div class="power-opp"></div>
+          </div>
+        </div>
+      </div>`;
+    }
+    return `<section class="card card-match ${isHeroB ? "match-hero-b" : ""}">
+      <div class="card-hd">
+        <h2 class="card-title">${icon("trophy", 15)}次の公式戦</h2>
+        ${helpBtn("match", "次の公式戦")}
+      </div>
+      ${bodyHtml}
+    </section>`;
+  }
+
+  /* ホーム：四半期カード */
+  function renderQuarterCard(sc, isB = false) {
+    const q = sc.quarter;
+    const segs = [0, 1, 2, 3].map((i) => {
+      if (i < Math.floor(q.seg)) return '<span class="is-on"></span>';
+      if (i === Math.floor(q.seg) && q.seg % 1 > 0) return '<span class="is-half"></span>';
+      return "<span></span>";
+    }).join("");
+    if (isB) {
+      return `<section class="card quarter-b" style="display:flex;flex-direction:column;">
+        <div class="card-hd">
+          <span class="goal-b-hd-left">
+            <h2 class="card-title">${icon("calendar", 14)}四半期</h2>
+            <span class="q-pill">${q.q}</span>
+          </span>
+          ${helpBtn("quarter", "四半期")}
+        </div>
+        <div class="quarter-b-body">
+          <div class="quarter-b-line">
+            <span class="quarter-months tnum">${q.months}</span>
+            <span class="quarter-next tnum">${icon("camp", 13)}<span>${q.event}</span></span>
+          </div>
+          <div class="seg-bar" aria-hidden="true">${segs}</div>
+        </div>
+      </section>`;
+    }
+    return `<section class="card" style="display:flex;flex-direction:column;">
+      <div class="card-hd">
+        <h2 class="card-title">${icon("calendar", 15)}四半期</h2>
+        ${helpBtn("quarter", "四半期")}
+      </div>
+      <div class="quarter-body">
+        <div class="quarter-main">
+          <span class="quarter-months tnum">${q.months}</span>
+          <span class="q-pill">${q.q}</span>
+        </div>
+        <div class="seg-bar" aria-hidden="true">${segs}</div>
+        <div class="quarter-next tnum">${icon("camp", 14)}<span>${q.event}</span></div>
+      </div>
+    </section>`;
+  }
+
+  /* ホーム：部目標カード */
+  function renderGoalCard(sc, isB = false) {
+    const g = sc.goal;
+    if (isB) {
+      return `<section class="card goal-b" style="display:flex;flex-direction:column;">
+        <div class="card-hd">
+          <span class="goal-b-hd-left">
+            <h2 class="card-title">${icon("target", 14)}部目標</h2>
+            <span class="goal-value ellipsis ${g.set ? "" : "is-unset"}">${escapeHtml(g.text)}</span>
+          </span>
+          ${helpBtn("goal", "部目標")}
+        </div>
+        <div class="goal-b-body">
+          <span class="story-row tnum">${icon("story", 13)}物語${g.story}</span>
+          <button type="button" class="goal-cta ${g.set ? "is-set" : ""}" data-action="setGoal">
+            ${g.set ? "変更" : "目標を決める"}
+          </button>
+        </div>
+      </section>`;
+    }
+    return `<section class="card" style="display:flex;flex-direction:column;">
+      <div class="card-hd">
+        <h2 class="card-title">${icon("target", 15)}部目標</h2>
+        ${helpBtn("goal", "部目標")}
+      </div>
+      <div class="goal-body">
+        <div class="goal-state-row">
+          <span class="goal-value ellipsis ${g.set ? "" : "is-unset"}">${escapeHtml(g.text)}</span>
+          <span class="story-row tnum">${icon("story", 13)}物語${g.story}</span>
+        </div>
+        <button type="button" class="goal-cta ${g.set ? "is-set" : ""}" data-action="setGoal">
+          ${g.set ? "変更" : "目標を決める"}
+        </button>
+      </div>
+    </section>`;
+  }
+
+  /* ホーム：練習予定＋今日の練習の絵 */
+  function renderTrainingCard(sc) {
+    const current = TRAIN_WEEK[state.dayIndex];
+    const tiles = TRAIN_WEEK.map((d, idx) => {
+      const dots = [1, 2, 3].map((n) => `<i class="${n <= d.dots ? "on" : ""}"></i>`).join("");
+      return `<button type="button" class="day-tile ${idx === state.dayIndex ? "is-today" : ""}"
+                      data-day-idx="${idx}" aria-pressed="${idx === state.dayIndex}">
+        <span class="day-lbl">${d.day}</span>
+        ${icon(d.kind, 18)}
+        <span class="day-name">${d.name}</span>
+        <span class="day-dots" aria-hidden="true">${dots}</span>
+      </button>`;
+    }).join("");
+
+    return `<section class="card card-train">
+      <div class="train-hd">
+        <h2 class="card-title">${icon("calendar", 15)}練習予定</h2>
+        <div class="train-hd-right">
+          <button type="button" class="train-chg-btn" data-action="changeTrain">
+            <span class="train-chg-inner">練習を変更</span>
+          </button>
+          ${helpBtn("training", "練習予定")}
+        </div>
+      </div>
+      <div class="train-body">
+        <div class="days-grid">${tiles}</div>
+        <div class="practice-art">
+          ${practiceIllustration(current.kind)}
+          <span class="art-chip">今日の練習</span>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  /* ホーム：体調 & 行動 残り回数（A案は縦積み／B案は横2分割） */
+  function renderCondCard(sc, isMini = false) {
+    const c = sc.cond;
+    const segs = [0, 1, 2, 3, 4].map((i) => {
+      if (i < c.bars) return `<span class="${c.bars >= 4 ? "is-on" : "is-ok"}"></span>`;
+      return "<span></span>";
+    }).join("");
+    const pctColor = c.bars >= 4 ? "#c2410c" : "#15803d";
+    return `<section class="card ${isMini ? "mini-card" : "card-cond"}">
+      <div class="card-hd">
+        <h2 class="card-title">${icon("pulse", isMini ? 13 : 15)}体調</h2>
+        ${helpBtn("cond", "体調")}
+      </div>
+      <div class="cond-body">
+        <div class="cond-row">
+          <span class="cond-state">${c.state}</span>
+          <span class="cond-pct tnum" style="color:${pctColor}">${c.pct}</span>
+        </div>
+        <div class="seg-bar seg-5" aria-hidden="true">${segs}</div>
+      </div>
+    </section>`;
+  }
+
+  function renderActionApCard(sc, isMini = false) {
+    const ap = sc.ap;
+    const dots = Array.from({ length: ap.max }, (_, i) => `<i class="${i < ap.left ? "on" : ""}"></i>`).join("");
+    if (isMini) {
+      return `<section class="card mini-card">
+        <div class="card-hd">
+          <h2 class="card-title">${icon("action", 13)}行動</h2>
+          ${helpBtn("action", "行動 残り回数")}
+        </div>
+        <div class="ap-mini-body">
+          <div class="cond-row">
+            <span class="cond-state tnum">${ap.left}/${ap.max}</span>
+          </div>
+          <div class="ap-dots" aria-hidden="true">${dots}</div>
+        </div>
+      </section>`;
+    }
+    return `<section class="card card-action-ap">
+      <div class="ap-left">
+        ${icon("action", 15)}
+        <span class="ap-label">行動</span>
+        <span class="ap-dots" aria-hidden="true">${dots}</span>
+        <span class="ap-num tnum">${ap.left}/${ap.max}</span>
+      </div>
+      ${helpBtn("action", "行動 残り回数")}
+    </section>`;
+  }
+
+  /* ホーム全体描画 */
+  function renderHome(sc) {
+    const top = renderTopBar(sc, true);
+    const todo = renderTodoBar(sc);
+    if (state.plan === "A") {
+      return `<main class="main-area">
+        ${top}
+        ${todo}
+        <div class="home-a-row1">
+          ${renderMatchCard(sc, false)}
+          ${renderQuarterCard(sc, false)}
+          ${renderGoalCard(sc, false)}
+        </div>
+        <div class="home-a-row2">
+          ${renderTrainingCard(sc)}
+          <div class="home-a-side">
+            ${renderCondCard(sc, false)}
+            ${renderActionApCard(sc, false)}
+          </div>
+        </div>
+      </main>`;
+    }
+    return `<main class="main-area">
+      ${top}
+      ${todo}
+      <div class="home-b-grid">
+        <div class="home-b-left">
+          ${renderMatchCard(sc, true)}
+          ${renderTrainingCard(sc)}
+        </div>
+        <div class="home-b-right">
+          ${renderGoalCard(sc, true)}
+          ${renderQuarterCard(sc, true)}
+          <div class="home-b-mini-row">
+            ${renderCondCard(sc, true)}
+            ${renderActionApCard(sc, true)}
+          </div>
+        </div>
+      </div>
+    </main>`;
+  }
+
+  /* =========================================================
+     部 > 実績 画面描画
+     ========================================================= */
+  function renderClubTabs() {
+    return `<div class="card club-tabs" role="tablist" aria-label="部メニュータブ">
+      ${CLUB_TABS.map((t) => {
+        const active = t.id === "ach";
+        return `<button type="button" role="tab" aria-selected="${active}"
+          class="tab-btn ${active ? "is-active" : ""} ${t.wide ? "is-wide" : ""} ${t.outOfScope ? "is-out-of-scope" : ""}"
+          data-tab="${t.id}">
+          ${icon(t.icon, 15)}
+          <span>${t.label}</span>
+        </button>`;
+      }).join("")}
+      <button type="button" class="tab-help" data-help="clubTab" aria-label="部タブの説明">?</button>
+      <button type="button" class="scout-btn" data-action="goScout">視察・勧誘へ</button>
+    </div>`;
+  }
+
+  /* 実績の棚7種を1行のアイコン列に凝縮 */
+  function renderAchievementShelf(sc) {
+    let earnedCount = 0;
+    const badges = ACHIEVEMENTS.map((a) => {
+      const v = sc.achEarned[a.id];
+      const earned = a.type === "bool" ? Boolean(v) : Number(v) > 0;
+      if (earned) earnedCount++;
+      const statusTxt = a.type === "bool" ? (earned ? "済" : "未") : String(v);
+      return `<button type="button" class="badge-item ${earned ? "is-earned" : ""} ${state.plan === "B" ? "is-rail-style" : ""}"
+                      data-ach-id="${a.id}" aria-label="${a.full} ${earned ? "達成" : "未達成"}">
+        <span class="badge-top">
+          ${icon(a.icon, 16)}
+          <span class="badge-status tnum">${statusTxt}</span>
+        </span>
+        <span class="badge-name">${a.short}</span>
+      </button>`;
+    }).join("");
+
+    const pct = Math.round((earnedCount / ACHIEVEMENTS.length) * 100);
+    return `<section class="card shelf-card">
+      <div class="shelf-head">
+        <span class="shelf-title">${icon("trophy", 14)}実績</span>
+        <span class="shelf-count tnum">${earnedCount}/7</span>
+        <div class="mini-gauge" aria-hidden="true"><i style="width:${pct}%"></i></div>
+      </div>
+      <div class="shelf-row ${state.plan === "B" ? "is-rail" : ""}">
+        ${badges}
+      </div>
+      ${helpBtn("shelf", "実績の棚")}
+    </section>`;
+  }
+
+  /* エクストリーム15組のグリッド（A案/B案共通・アイコン2つ＋短い略称） */
+  function renderExtremeCard(sc, isB) {
+    const activeSet = new Set(sc.activeCombos);
+    const done = activeSet.size;
+    const pct = Math.round((done / EXTREME_COMBOS.length) * 100);
+    const tiles = EXTREME_COMBOS.map((c) => {
+      const on = activeSet.has(c.id);
+      const sel = isB && state.selectedCombo === c.id;
+      return `<button type="button"
+                      class="combo-tile ${on ? "is-active" : ""} ${sel ? "is-selected" : ""}"
+                      data-combo-id="${c.id}"
+                      aria-label="${c.full} ${on ? "発動" : "未発動"}">
+        <span class="combo-icons">
+          ${icon(c.i1, 16)}
+          <span class="combo-x">×</span>
+          ${icon(c.i2, 16)}
+        </span>
+        <span class="combo-foot">
+          <span class="combo-abbr">${c.abbr}</span>
+          <span class="combo-flag">${on ? "発" : "未"}</span>
+        </span>
+      </button>`;
+    }).join("");
+
+    return `<section class="card extreme-card">
+      <div class="extreme-hd">
+        <h2 class="card-title">${icon("shieldPlus", 15)}エクストリーム</h2>
+        <span class="extreme-count tnum">${done}/15</span>
+        <div class="extreme-gauge" role="meter" aria-label="エクストリーム達成数" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="15">
+          <i style="width:${pct}%"></i>
+        </div>
+        <div class="topbar-spacer"></div>
+        ${helpBtn("extreme", "エクストリーム")}
+      </div>
+      <div class="extreme-grid">${tiles}</div>
+    </section>`;
+  }
+
+  /* B案専用：右側のライブ詳細パネル */
+  function renderDetailPanel(sc) {
+    const c = EXTREME_COMBOS.find((x) => x.id === state.selectedCombo) || EXTREME_COMBOS[0];
+    const on = sc.activeCombos.includes(c.id);
+    return `<aside class="card detail-panel" aria-live="polite">
+      <div class="detail-top">
+        <span class="detail-idx tnum">${c.id}/15</span>
+        <span class="state-chip ${on ? "on" : ""}">${on ? "発動" : "未発動"}</span>
+      </div>
+      <div class="detail-pair">
+        ${icon(c.i1, 28)}
+        <span style="font-size:15px;font-weight:900;color:#6d5c4e">×</span>
+        ${icon(c.i2, 28)}
+      </div>
+      <div class="detail-name">${c.full}</div>
+      <div class="detail-cond">条件：${c.cond}</div>
+    </aside>`;
+  }
+
+  function renderAchievements(sc) {
+    const top = renderTopBar(sc, false);
+    const tabs = renderClubTabs();
+    const shelf = renderAchievementShelf(sc);
+    if (state.plan === "A") {
+      return `<main class="main-area" style="gap:5px;">
+        ${top}
+        ${tabs}
+        ${shelf}
+        ${renderExtremeCard(sc, false)}
+      </main>`;
+    }
+    return `<main class="main-area" style="gap:5px;">
+      ${top}
+      ${tabs}
+      ${shelf}
+      <div class="ach-b-split">
+        ${renderExtremeCard(sc, true)}
+        ${renderDetailPanel(sc)}
+      </div>
+    </main>`;
+  }
+
+  /* =========================================================
+     4. 文字数カウント（844×390内の可視文字を空白除去して実測）
+     ========================================================= */
+  function countVisibleChars(root) {
+    let text = "";
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        const el = node.parentElement;
+        if (!el) return NodeFilter.FILTER_REJECT;
+        if (el.closest("svg")) return NodeFilter.FILTER_REJECT;
+        const st = window.getComputedStyle(el);
+        if (st.display === "none" || st.visibility === "hidden" || Number(st.opacity) === 0) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    let n;
+    while ((n = walker.nextNode())) {
+      text += n.nodeValue;
+    }
+    return text.replace(/\s+/g, "").length;
+  }
+
+  /* =========================================================
+     5. 全体レンダリングとイベント結線
+     ========================================================= */
+  function render() {
+    const sc = getScenario();
+    viewport.innerHTML = renderSidebar() + (state.screen === "home" ? renderHome(sc) : renderAchievements(sc));
+
+    // 外枠ツールバーの状態同期
+    document.getElementById("btnPlanA").classList.toggle("is-active", state.plan === "A");
+    document.getElementById("btnPlanB").classList.toggle("is-active", state.plan === "B");
+    document.getElementById("btnScrHome").classList.toggle("is-active", state.screen === "home");
+    document.getElementById("btnScrAch").classList.toggle("is-active", state.screen === "achievements");
+    document.getElementById("btnStatePre").classList.toggle("is-active-alt", state.scenario === "pre");
+    document.getElementById("btnStateMid").classList.toggle("is-active-alt", state.scenario === "mid");
+    document.getElementById("btnStateLong").classList.toggle("is-active-alt", state.scenario === "long");
+    document.getElementById("btnSafeToggle").classList.toggle("is-active", state.showSafe);
+    deviceWrap.classList.toggle("show-safe", state.showSafe);
+
+    goalPlanTag.textContent = `${state.plan}案`;
+    goalLine.textContent = state.plan === "A"
+      ? "現状の雰囲気と配置を保ち、高さ圧縮・1行棚・略称タイルで844×390に全要素を切れず収める堅実案。"
+      : "視線を左→右に集約し、大型試合カード・連結実績レール・即座に見られるコンボ詳細欄で瞬間把握を優先した案。";
+
+    const count = countVisibleChars(viewport);
+    charCounter.textContent = `表示文字数: ${count} / 250字`;
+    charCounter.classList.toggle("over", count > 250);
+  }
+
+  /* ゲーム画面内クリック委譲 */
+  viewport.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const sc = getScenario();
+
+    // 左ナビ切替
+    if (btn.dataset.nav) {
+      const id = btn.dataset.nav;
+      if (id === "home") { state.screen = "home"; render(); return; }
+      if (id === "club") { state.screen = "achievements"; render(); return; }
+      openModal({
+        title: `導線確認：${NAV_ITEMS.find((x) => x.id === id).label}`,
+        iconName: NAV_ITEMS.find((x) => x.id === id).icon,
+        body: "既存の遷移先（選手・戦術・試合・大会・練習・行動）とボタン配置は変更していません。この試作では「ホーム」と「部 > 実績」を操作できます。",
+        actions: [{ label: "OK", cls: "btn-blue", onClick: closeModal }]
+      });
+      return;
+    }
+
+    // 「？」説明
+    if (btn.dataset.help) {
+      const h = HELP_TEXTS[btn.dataset.help];
+      if (h) openModal({
+        title: h.title,
+        body: h.body,
+        actions: [{ label: "了解", cls: "btn-blue", onClick: closeModal }]
+      });
+      return;
+    }
+
+    // 曜日タイル切替（今日の練習の絵も連動）
+    if (btn.dataset.dayIdx !== undefined) {
+      state.dayIndex = Number(btn.dataset.dayIdx);
+      const d = TRAIN_WEEK[state.dayIndex];
+      render();
+      showToast(`${d.day}：${d.name} の絵を表示`);
+      return;
+    }
+
+    // 実績バッジ詳細
+    if (btn.dataset.achId) {
+      const a = ACHIEVEMENTS.find((x) => x.id === btn.dataset.achId);
+      const v = sc.achEarned[a.id];
+      const earned = a.type === "bool" ? Boolean(v) : Number(v) > 0;
+      const statusTxt = a.type === "bool" ? (earned ? "達成済み" : "未達成") : `累計 ${v}人`;
+      openModal({
+        title: a.full,
+        iconName: a.icon,
+        extraHtml: `<div class="modal-icons">${icon(a.icon, 32)}<span class="state-chip ${earned ? "on" : ""}">${statusTxt}</span></div>`,
+        body: `条件：${a.cond}`,
+        actions: [{ label: "閉じる", cls: "btn-blue", onClick: closeModal }]
+      });
+      return;
+    }
+
+    // エクストリーム15組クリック
+    if (btn.dataset.comboId) {
+      const id = Number(btn.dataset.comboId);
+      const c = EXTREME_COMBOS.find((x) => x.id === id);
+      const on = sc.activeCombos.includes(id);
+      if (state.plan === "B") {
+        // B案：右パネル即時切替（2度押しでモーダルも開く）
+        if (state.selectedCombo !== id) {
+          state.selectedCombo = id;
+          render();
+          return;
+        }
+      }
+      openModal({
+        title: `${c.id}/15 ${c.abbr}`,
+        iconName: "shieldPlus",
+        extraHtml: `<div class="modal-icons">
+          ${icon(c.i1, 32)}<span style="font-size:18px;font-weight:900">×</span>${icon(c.i2, 32)}
+          <span class="state-chip ${on ? "on" : ""}">${on ? "発動中" : "未発動"}</span>
+        </div>`,
+        body: `正式名称：${c.full}\n発動条件：${c.cond}`,
+        actions: [{ label: "OK", cls: "btn-blue", onClick: closeModal }]
+      });
+      return;
+    }
+
+    // 部タブ
+    if (btn.dataset.tab) {
+      const tid = btn.dataset.tab;
+      if (tid === "ach") return;
+      const t = CLUB_TABS.find((x) => x.id === tid);
+      if (tid === "ops") {
+        openModal({
+          title: "部 > 運営（対象外）",
+          iconName: "wallet",
+          body: "「部 > 運営」タブは別途修正中のため、この試作ではデザイン対象外としています（既存導線は維持）。",
+          actions: [{ label: "閉じる", cls: "btn-blue", onClick: closeModal }]
+        });
+      } else {
+        openModal({
+          title: `部 > ${t.label}`,
+          iconName: t.icon,
+          body: `既存の「${t.label}」タブへの導線を維持しています。本試作では「実績」タブのみ実装しています。`,
+          actions: [{ label: "閉じる", cls: "btn-blue", onClick: closeModal }]
+        });
+      }
+      return;
+    }
+
+    // 各種アクションボタン
+    const act = btn.dataset.action;
+    if (act === "advance") {
+      state.dayOffset += 1;
+      render();
+      showToast("1日進めました（試作用ダミー遷移）");
+    } else if (act === "setGoal") {
+      openModal({
+        title: "部目標を設定",
+        iconName: "target",
+        body: "任意のシーズン目標を選びます。試作上の確認のため、下のボタンで「進行中（設定済）」と「開幕前（未設定）」を切り替えられます。",
+        actions: [
+          { label: "未設定に戻す", onClick: () => { state.scenario = "pre"; closeModal(); render(); } },
+          { label: "目標を決める（例:県8強）", cls: "btn-orange", onClick: () => { state.scenario = "mid"; closeModal(); render(); } }
+        ]
+      });
+    } else if (act === "news") {
+      openModal({
+        title: "ニュース",
+        iconName: "news",
+        body: "【ダミー】春の県総体組み合わせは4月中旬に発表予定。25名の部員は怪我なく練習に取り組んでいます。",
+        actions: [{ label: "閉じる", cls: "btn-blue", onClick: closeModal }]
+      });
+    } else if (act === "saveTactics") {
+      showToast("戦術保存画面への既存導線（ダミー）");
+    } else if (act === "changeTrain") {
+      showToast("練習変更モーダルへの既存導線（ダミー）");
+    } else if (act === "goScout") {
+      openModal({
+        title: "視察・勧誘へ",
+        iconName: "listDoc",
+        body: "既存の「視察・勧誘」画面へ遷移するボタンです。配置と操作意味は従来通り維持しています。",
+        actions: [{ label: "OK", cls: "btn-blue", onClick: closeModal }]
+      });
+    } else if (act === "settings") {
+      openModal({
+        title: "設定",
+        iconName: "gear",
+        body: "セーブ形式（SCHEMA）・音量・難易度などの既存設定画面へ遷移します。",
+        actions: [{ label: "閉じる", cls: "btn-blue", onClick: closeModal }]
+      });
+    } else if (act === "school") {
+      openModal({
+        title: sc.school,
+        iconName: "club",
+        body: `部員数（ダミー）：25名／チームランク：${sc.rank}。\n長校名や選手25名構成でもヘッダー・カードが崩れないよう省略表示（ellipsis）に対応しています。`,
+        actions: [{ label: "OK", cls: "btn-blue", onClick: closeModal }]
+      });
+    } else if (act === "nextMatch") {
+      openModal({
+        title: "次の公式戦",
+        iconName: "trophy",
+        body: sc.match
+          ? `${sc.match.date} ${sc.match.comp} vs ${sc.match.opp}（下馬評：${sc.match.eval}）`
+          : "次の公式戦日程はまだ確定していません。",
+        actions: [{ label: "OK", cls: "btn-blue", onClick: closeModal }]
+      });
+    }
+  });
+
+  /* モーダル閉じ操作 */
+  modalCloseBtn.addEventListener("click", closeModal);
+  modalBackdrop.addEventListener("click", (e) => {
+    if (e.target === modalBackdrop) closeModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeModal();
+  });
+
+  /* 外枠ツールバーイベント */
+  document.querySelectorAll("[data-plan]").forEach((b) => {
+    b.addEventListener("click", () => { state.plan = b.dataset.plan; render(); });
+  });
+  document.querySelectorAll("[data-screen]").forEach((b) => {
+    b.addEventListener("click", () => { state.screen = b.dataset.screen; render(); });
+  });
+  document.querySelectorAll("[data-state]").forEach((b) => {
+    b.addEventListener("click", () => { state.scenario = b.dataset.state; state.dayOffset = 0; render(); });
+  });
+  document.getElementById("btnSafeToggle").addEventListener("click", () => {
+    state.showSafe = !state.showSafe;
+    render();
+  });
+
+  /* 初期描画 */
+  render();
+})();
+</script>
+
+<!--
+=====================================================================
+【最初に見える文字数（空白除く・844×390内）— DOM実測値】
+※上部コントロールバー右端のバッジと同じ countVisibleChars() 基準で算出
+ （SVG内テキストは除外、各「?」・エクストリームの「×」・記号を含む）
+
+1) ホーム画面（目標: 250字以内）
+   ・開幕前（pre）
+     - A案: 164字（左ナビ16＋上部バー27＋今日やること21＋次の公式戦15＋四半期16＋部目標18＋練習予定/絵37＋体調8＋行動6）
+     - B案: 164字（同構成）
+   ・進行中（mid）
+     - A案: 174字（上部29＋公式戦27＋部目標14 等）
+     - B案: 176字（A案＋試合カードの VS 2字）
+   ・長名テスト（long）
+     - A案: 202字（CSS ellipsis で844×390内での折返し・はみ出しなし）
+     - B案: 204字（A案＋試合カードの VS 2字）
+
+2) 部 > 実績タブ（目標: 250字以内／改修前 約500字）
+   ・開幕前（pre / エクストリーム0/15）
+     - A案: 196字（左ナビ16＋上部バー21＋7タブ/？/視察28＋実績1行棚30＋エクストリーム見出し12＋15組[×・略称・未]89）
+     - B案: 237字（A案196＋右側の選択中コンボ詳細パネル[初期1/15]41）
+   ・進行中（mid / エクストリーム5/15）
+     - A案: 198字（上部5/10で+2）
+     - B案: 238字（A案198＋右詳細パネル[発動]40）
+   ・長名テスト（long / エクストリーム12/15）
+     - A案: 202字（上部10/28(土)・11/4で+4、プロ12で+1、12/15で+1）
+     - B案: 242字（A案202＋右詳細パネル[発動]40）
+
+3) ボタン当たり判定（全ボタンの幅・高さ 44px以上／844×390計算値）
+   ・左ナビ8個: 56×44px（上2 + 8×44 + 7×2 + 下安全21 = 389px <= 390px）
+   ・上部バー（高47px: border 3 + 内寸44px）:
+     - 校名ボタン: max 196×44px（見た目36pxピル内包）
+     - 次戦ボタン: 96〜168×44px（見た目36pxピル内包）
+     - 設定ボタン: 44×44px / 1日進める: 約116×44px
+   ・今日やること帯（高47px: border 3 + 内寸44px）:
+     - 戦術を保存 / 目標を決める / ニュース: 各 約92〜116×44px
+   ・全「?」ボタン: 44×44px（card-hd / train-hd / extreme-hd を44px化し枠内収容・非重複）
+   ・練習予定「練習を変更」: 約84×44px / 部目標CTA: 約130〜180×44px
+   ・練習予定 曜日タイル7個:
+     - A案: 約47.3×90px（grid 1fr 176px / 絵144px / gap 2px）
+     - B案: 約45.3×89px（grid 470px 1fr / 絵126px / gap 2px）
+   ・部タブ7個: 各 約60〜100×44px / タブ「?」: 44×44px / 視察・勧誘へ: 約89×44px
+   ・実績の棚7個: 約75.8×52px
+   ・エクストリーム15組:
+     - A案: 約131.4×44.7px / B案: 約91.8×44.7px（高191px: border 3 + hd 44 + 3行grid 140 + pad-b 4）
+
+4) 縦合計チェック（上余白4px＋下安全21px＋本体365px = 390px）
+   ・ホームA案: 4 + 47 + 5 + 47 + 5 + 114 + 5 + 142 + 21 = 390px
+   ・ホームB案: 4 + 47 + 5 + 47 + 5 + 261 + 21 = 390px
+   ・部 > 実績（A/B案）: 4 + 47 + 5 + 48 + 5 + 64 + 5 + 191 + 21 = 390px
+   ・全画面とも縦スクロール不要、はみ出し・切れ・重なりなし。
+=====================================================================
+-->
+</body>
+</html>

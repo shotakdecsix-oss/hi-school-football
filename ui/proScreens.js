@@ -1,3 +1,5 @@
+import {PlayerCard,usePlayerPreview,PlayerPreviewDialog} from './playerCard.js';
+import {FormationPreview} from './formationPreview.js';
 // ホーム・名簿・先発と戦術・順位表。
 import { html, useState } from './vendor/preact-htm.js';
 import { ROUNDS, divisionName, divisionOf, BENCH_MAX } from '../sim/pro/consts.js';
@@ -59,11 +61,12 @@ export function Standings({ state }) {
     <${Table} rows=${tableOf(state, level)} club=${state.club}/></section></div>`;
 }
 export function Roster({ state }) {
+  const quick=usePlayerPreview();
   const money = moneyOf(state);
-  return html`<div class="sx-body"><section class="card"><${Budget} used=${payroll(state) + money.fees} budget=${money.budget}/><table class="pro-table pro-roster"><thead><tr><th>番</th><th></th><th><${Help}>🎓 卒業生（色の丸＝出身校${schoolsOf(state.players).map((x) => ` ${x.school}${x.count}人`)}）　💤 ブランク（卒業時の能力のまま）　ゲージ＝総合力（20が最高）　残＝契約の残り季<//></th><th>位置</th><th>齢</th><th>総合</th><th>年俸</th><th>残</th><th>⚽</th></tr></thead>
-    <tbody>${state.players.map((p) => html`<tr class=${p.origin ? 'own-row' : ''}><td>${p.play.no}</td><td><${Portrait} player=${p} size=${28}/></td>
-      <td>${p.name.join(' ')}${p.origin ? html` <span title=${`${p.origin.school} ${p.origin.year}年度卒`}><${Dot} kit=${originKit(p)}/>🎓${p.origin.blank ? '💤' : ''}</span>` : null}</td>
-      <td title=${POSITION_NAMES[p.play.mainPosition]}>${p.play.mainPosition}</td><td>${ageOn(p.born, 0)}</td><td><${Ovr} p=${p}/></td><td>${yen(salaryOf(state, p))}</td><td>${Math.max(1, contractUntil(state, p) - state.season + 1)}</td><td>${p.play.season.g}</td></tr>`)}</tbody></table></section></div>`;
+  return html`<div class="sx-body"><section class="card"><${Budget} used=${payroll(state) + money.fees} budget=${money.budget}/><table class="pro-table pro-roster"><thead><tr><th>番</th><th><${Help}>🎓 卒業生（色の丸＝出身校${schoolsOf(state.players).map((x) => ` ${x.school}${x.count}人`)}）　💤 ブランク（卒業時の能力のまま）　ゲージ＝総合力（20が最高）　残＝契約の残り季<//></th><th>位置</th><th>齢</th><th>総合</th><th>年俸</th><th>残</th><th>⚽</th></tr></thead>
+    <tbody>${state.players.map((p) => html`<tr ...${quick.bind(p)} class=${p.origin ? 'own-row' : ''}><td data-label="番">${p.play.no}</td>
+      <td data-label="名前"><${PlayerCard} player=${p} number="" position="" compact=${true} conditions=${false}/>${p.origin ? html` <span title=${`${p.origin.school} ${p.origin.year}年度卒`}><${Dot} kit=${originKit(p)}/>🎓${p.origin.blank ? '💤' : ''}</span>` : null}</td>
+      <td data-label="位置" title=${POSITION_NAMES[p.play.mainPosition]}>${p.play.mainPosition}</td><td data-label="齢">${ageOn(p.born, 0)}</td><td data-label="総合"><${Ovr} p=${p}/></td><td data-label="年俸">${yen(salaryOf(state, p))}</td><td data-label="残">${Math.max(1, contractUntil(state, p) - state.season + 1)}</td><td data-label="得点">${p.play.season.g}</td></tr>`)}</tbody></table></section><${PlayerPreviewDialog} preview=${quick.preview} onClose=${quick.close}/></div>`;
 }
 // 先発と戦術: 2人を順にタップすると入れ替わる
 export function Tactics({ state, onSetup }) {
@@ -100,6 +103,7 @@ export function Tactics({ state, onSetup }) {
     <section class="card"><div class="sx-row pro-tabs"><label>陣形 <select disabled=${saving} value=${setup.formation} onChange=${(e) => { setPicked(null); edit(autoSetup(state.players, e.currentTarget.value, setup.tactics)); }}>
       ${Object.keys(FORMATIONS).map((f) => html`<option value=${f}>${f}</option>`)}</select></label>
       <button disabled=${saving} onClick=${() => { setPicked(null); edit(autoSetup(state.players, setup.formation, setup.tactics)); }}>おまかせ</button><${Help}>ポジショナル：つないで押し上げる／ゲーゲンプレス：前から追う／堅守カウンター：低く守って速く／サイド展開：横幅を使う／縦に速い：前線へ素早く／バランス：中間<//></div>
+      <${FormationPreview} tactic=${setup}/>
       <${TacticsLibrary} mode="pro" setup=${setup} busy=${saving} onUse=${(next, note) => { setPicked(null); setDraft(next); setWarning(note); }}/>
       ${draft ? html`<div class="pro-library-draft"><p role="status">${warning || '下書きに反映しました'}</p>
         <button class="primary" disabled=${saving} onClick=${saveDraft}>設定を保存</button><button disabled=${saving} onClick=${cancel}>取り消す</button></div>` : null}

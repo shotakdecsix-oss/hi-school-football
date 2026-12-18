@@ -1,3 +1,4 @@
+import {MatchPresetPicker} from './formationPreview.js';
 // 日本代表監督モードの戦術画面（B23。SHO 2026-12-12: 高校モードと同じように、ベース戦術と試合戦術）。
 // 画面は高校の部品をそのまま使い、state には代表の名簿を写した形（sim/national/tactics.js の schoolView）を渡す。
 import { html, useState, useRef } from './vendor/preact-htm.js';
@@ -53,7 +54,7 @@ export function MatchTactics({ state, opponent, competition, busy, onStart, onBa
   return html`<div class="nat-tactics"><div class="nat-tactics-bar"><button onClick=${onBack}>◀ 戻る</button><strong>対 ${opponent}</strong><small>${competition}</small><small>🚩 ${activeCaptain(state.captain, view.schools.jpn.roster.map((id) => view.persons[id]))?.name.join(' ').trim() ?? '主将なし'}</small></div>
     <main class="coach-screen match-preparation soft-ui"><header class="screen-tabs"><div class="match-tabs soft-tabs">${TABS.map(([t, icon]) => html`<button key=${t} aria-pressed=${tab === t} onClick=${() => setTab(t)}><${LineIcon} name=${icon}/> ${t}</button>`)}</div>
       <${ScreenHelp} topic="試合準備" lines=${MATCH_HELP}/><button class="primary" disabled=${busy || !complete} onClick=${start}><${LineIcon} name="ball"/> 試合開始</button></header>
-      <div class="screen-body">${tab === 'スタメン' ? html`<${LineupEditor} ...${p}/>` : tab === '当日指示' ? html`<${TacticControls} value=${setup.tactics} disabled=${busy} onChange=${(tactics) => setSetup({ ...setup, tactics })}/>` :
+      <div class="screen-body">${tab === 'スタメン' ? html`<${MatchPresetPicker} ...${p}/><${LineupEditor} ...${p}/>` : tab === '当日指示' ? html`<${TacticControls} value=${setup.tactics} disabled=${busy} onChange=${(tactics) => setSetup({ ...setup, tactics })}/>` :
         tab === 'セットプレー' ? html`<${SetPieces} ...${p}/>` : html`<${PersonalInstructions} ...${p} disabled=${busy}/>`}
         <p class="inline-notice" role="status">${error || (complete ? '' : 'スタメン11人を選んでください')}</p></div></main></div>`;
 }

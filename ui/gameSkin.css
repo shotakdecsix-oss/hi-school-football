@@ -1,0 +1,378 @@
+/* 全モード共通の画面色と部品。ピッチやチームカラーは各画面の値を使う。 */
+:root {
+  --game-mint:#d8f0df; --game-paper:#fdf6e3; --game-white:#fffdf5;
+  --game-ink:#2b241d; --game-muted:#645646; --game-line:#3a2e25;
+  --game-blue:#2563eb; --game-deep-blue:#1d4ed8; --game-orange:#f97316;
+  --game-nav:#26372e; --game-rule:#d6c9b2;
+}
+:is(.shell:not(.mint-pitch),.sx,.match-screen,.title-screen,dialog) {
+  color-scheme:light;
+  --background:var(--game-mint); --surface:var(--game-paper);
+  --surface-raised:var(--game-paper); --surface-control:var(--game-white);
+  --surface-hover:#f3e8cc; --surface-nav:var(--game-nav); --surface-inset:#eee7d2;
+  --text:var(--game-ink); --text-muted:var(--game-muted);
+  --accent:var(--game-blue); --accent-soft:#dbe8ff; --focus-ring:var(--game-blue);
+  --border:var(--game-line); --divider:var(--game-rule); --border-subtle:#9c8c7055;
+  --good:#17683d; --neutral:#4f564c; --caution:#94500c; --bad:#ae2626;
+  color:var(--game-ink);
+}
+:is(.shell:not(.mint-pitch),.sx,.title-screen) {
+  background-color:var(--game-mint);
+  background-image:repeating-linear-gradient(135deg,#ffffff32 0 22px,#8dcca52e 22px 44px);
+}
+.shell:not(.mint-pitch) .bar,.sx .sx-bar {
+  background:var(--game-paper); border:2px solid var(--game-line);
+  border-radius:13px; margin:4px 8px 0; padding:3px 8px; color:var(--game-ink);
+}
+.shell:not(.mint-pitch) .nav,.sx .pro-nav {
+  background:var(--game-nav); color:#fff7e5; border-radius:10px;
+}
+.shell:not(.mint-pitch) .nav button {color:#f1e9d5}
+.shell:not(.mint-pitch) .nav button.active {background:var(--game-blue);color:white;border:2px solid #a3bdf2}
+:is(.shell:not(.mint-pitch),.sx,.match-screen,.title-screen,dialog) button {
+  border-color:var(--game-line); border-radius:999px;
+  background:var(--game-white); color:var(--game-ink);
+}
+:is(.shell:not(.mint-pitch),.sx,.match-screen,.title-screen,dialog) button:hover:not(:disabled) {background:#f3e8cc}
+:is(.shell:not(.mint-pitch),.sx,.match-screen,.title-screen,dialog) button.primary {
+  background:var(--game-orange);border:2px solid #784016;color:#24190e;font-weight:800;
+}
+:is(.shell:not(.mint-pitch),.sx,.match-screen,.title-screen,dialog) button[aria-pressed=true] {
+  background:var(--game-blue);color:white;border-color:#2046a0;
+}
+:is(.shell:not(.mint-pitch),.sx,.match-screen,.title-screen,dialog) button:active:not(:disabled) {
+  transform:translateY(1px);box-shadow:none;
+}
+:is(.shell:not(.mint-pitch),.sx,.match-screen,.title-screen,dialog) :is(input:not([type=checkbox]):not([type=radio]),select) {
+  color:var(--game-ink); background:var(--game-white); border-color:#85745e; border-radius:8px;
+}
+:is(.shell:not(.mint-pitch),.sx,.match-screen,.title-screen,dialog) :is(.card,.soft-card,.screen-tabs,.depth-detail,.slot-panel,.zone-side,.match-side,.match-bottom) {
+  background:var(--game-paper);color:var(--game-ink);border-color:var(--game-line);border-radius:12px;
+}
+:is(.shell:not(.mint-pitch),.sx,.match-screen) :is(.screen-tabs,.tactics-library-bar) {
+  border:1px solid #9b8a6e; padding:3px 6px; gap:6px;
+}
+:is(.shell:not(.mint-pitch),.sx,.match-screen) :is(.match-tabs,.nat-tabs,.sx-plan-tabs) {
+  display:flex;gap:4px;align-items:center;
+}
+:is(.shell:not(.mint-pitch),.sx,.match-screen) :is(.match-tabs,.nat-tabs,.sx-plan-tabs) button {border-radius:999px}
+:is(.shell:not(.mint-pitch),.sx,.match-screen) .bar-track {background:#e1d5bb;border-radius:4px}
+:is(.shell:not(.mint-pitch),.sx,.match-screen) .bar-track>span {background:var(--game-blue)}
+:is(.shell:not(.mint-pitch),.sx,.match-screen) .ability-bar {font-variant-numeric:tabular-nums}
+:is(.shell:not(.mint-pitch),.sx,.match-screen) :is(.squad-table>button,.nat-prow,.pro-pick,.depth-detail li) {
+  background:var(--game-white);color:var(--game-ink);border:1px solid #a99a7d;border-radius:10px;
+}
+.shell:not(.mint-pitch) .squad-table-head {background:var(--game-paper);color:var(--game-muted)}
+.shell:not(.mint-pitch) :is(.squad-identity small,.screen-tabs>small,.muted,.zone-note) {color:var(--game-muted)}
+.shell:not(.mint-pitch) .zone-legend span {color:var(--game-muted)}
+.shell:not(.mint-pitch) .radar text {fill:var(--game-ink)}
+.shell:not(.mint-pitch) .player-pin {background:var(--game-paper);color:var(--game-ink);border:2px solid var(--game-line);border-radius:10px}
+.shell:not(.mint-pitch) .player-pin[aria-pressed=true] {background:#e3edff;color:#183e83;border-color:var(--game-blue)}
+.shell:not(.mint-pitch) .pin-fatigue,.shell:not(.mint-pitch) .pin-fatigue i {background:#e7d5ae}
+.shell:not(.mint-pitch) .pin-fatigue i i {background:#c45a17}
+.sx .sx-card-icon,.sx .sx-icon-title,.sx .sx-card-head .eyebrow {color:#24529a}
+.sx .sx-card-head {background:#dceadb}
+.sx :is(.sx-bar small,.sx-table small,.muted) {color:var(--game-muted)}
+.sx .sx-table :is(th,td),.sx .pro-table :is(th,td) {border-color:var(--game-rule)}
+.sx .own-row {background:#e1ebff;color:#183e83}
+dialog {background:var(--game-paper);border:2px solid var(--game-line);border-radius:15px}
+dialog::backdrop {background:#1b2a20a6}
+dialog :is(fieldset,.save-slot) {border-color:var(--game-rule);border-radius:10px}
+dialog .save-slot {background:var(--game-white);color:var(--game-ink)}
+dialog .save-slot:has(:checked) {background:#e5edff;border:2px solid var(--game-blue)}
+dialog .coach-help-body {color:var(--game-ink)}
+
+/* タイトルとモード選択 */
+.title-screen.title-modes {display:block;position:relative;max-width:none;min-height:100dvh;padding:0}
+.title-content {min-height:100dvh;display:grid}
+.title-tools {z-index:3;top:10px;right:12px}
+.title-tools button {min-height:36px}
+.title-hero {position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:100dvh;padding:52px 12px 18px;background:linear-gradient(#8fc5ee 0%,#d8e9df 44%,#63b57b 45%,#2d995d 100%)}
+.title-hero-scene {position:absolute;inset:42% 0 0;overflow:hidden;pointer-events:none}
+.title-hero-scene svg {width:100%;height:100%;object-fit:cover;opacity:.91}
+.title-hero-copy,.title-hero-actions {position:relative;z-index:1;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.title-hero-copy h1 {margin:0;color:var(--game-paper);font-size:clamp(30px,6vw,76px);font-weight:900;line-height:1.2;text-shadow:0 3px 0 var(--game-line),2px 0 var(--game-line),-2px 0 var(--game-line),0 -2px var(--game-line)}
+.title-kicker,.title-subtitle,.mode-select h1 {border:2px solid var(--game-line);border-radius:999px;padding:4px 12px;background:var(--game-paper);font-weight:800}
+.title-subtitle {background:var(--game-blue);color:white;font-size:12px}
+.title-hero-actions {flex-direction:row;position:absolute;bottom:7%;gap:10px}
+.title-hero-actions button {min-width:130px;min-height:44px;font-size:15px;font-weight:800;border:2px solid var(--game-line)}
+.mode-select {height:100dvh;min-height:280px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:8px 12px}
+.mode-select>header,.mode-footer {display:flex;align-items:center;gap:8px}
+.mode-select h1 {margin:0;font-size:17px}
+.mode-select>header button,.mode-footer button {min-height:36px;padding:4px 12px}
+.mode-select>header {padding-right:220px}
+.mode-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;min-height:0}
+.title-screen .mode-card {border:2px solid var(--game-line);border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:stretch;text-align:left;min-width:0;gap:5px;background:var(--game-paper);font-weight:600;line-height:1.3;overflow:auto}
+.title-screen .mode-card[aria-pressed=true] {border:3px solid var(--game-blue);background:var(--game-white);color:var(--game-ink)}
+.mode-art {display:grid;place-items:center;min-height:55px;height:clamp(55px,24vh,140px);border:2px solid var(--game-line);border-radius:10px;background:linear-gradient(#a5d2ed 0 58%,#59ae72 58%)}
+.mode-art svg {width:42%;height:80%;fill:none;stroke:var(--game-line);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.art-success {background:linear-gradient(#f5d4a8 0 58%,#75c58c 58%)}
+.art-league {background:linear-gradient(#243c4b 0 58%,#59ae72 58%)}
+.art-league svg {fill:#e9c54d}
+.art-national {background:linear-gradient(135deg,#3265da,#84bbf0)}
+.art-national svg {stroke:#fff7dc}
+.mode-card-title {display:flex;justify-content:space-between;align-items:baseline;gap:3px;color:#224a91}
+.mode-card-title strong {font-size:clamp(14px,2.2vw,22px)}
+.mode-card-title small,.mode-tag {font-size:11px}
+.mode-tag {margin-top:auto;align-self:flex-start;border:1px solid #89765e;padding:2px 6px;border-radius:12px}
+.mode-footer {justify-content:space-between;background:var(--game-paper);border:2px solid var(--game-line);border-radius:14px;padding:4px 8px}
+.mode-footer .title-actions {display:flex;gap:5px;align-items:center}
+.mode-footer .title-actions button {width:auto;white-space:nowrap}
+.mode-footer .title-actions p {font-size:11px;margin:0}
+@media(max-width:620px) {
+  .mode-select {height:auto;min-height:100dvh;grid-template-rows:auto 1fr auto}
+  .mode-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mode-select>header {padding:42px 0 0}
+  .mode-footer {flex-wrap:wrap}
+  .mode-footer .title-actions {flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce) {
+  .title-hero *,.mode-select * {animation:none!important;transition:none!important}
+}
+
+/* 選手札と能力の詳細 */
+.player-card {display:inline-flex;align-items:center;gap:6px;min-width:0;text-align:left;vertical-align:middle}
+.player-card>.face {flex:none;border:1px solid #526052;border-radius:8px;background:#d8e8d8}
+.player-card-copy {display:grid;gap:2px;min-width:0}
+.player-card-copy>b {overflow-wrap:anywhere;line-height:1.2}
+.player-card-meta,.player-card-traits {display:flex;align-items:center;flex-wrap:wrap;gap:3px 5px;font-size:11px}
+.player-card-meta>strong:not(:empty),.player-card-level,.player-card-rank {border:1px solid #81735c;border-radius:6px;padding:0 4px;background:#f5e9cd;white-space:nowrap}
+.player-card-meta>strong:empty {display:none}
+.player-card-rank {background:#dbe8ff;color:#18489b;font-weight:800}
+.player-card-stars {color:#8d4a0d;white-space:nowrap}
+.player-card-fatigue {display:inline-block;width:30px;height:6px;background:#dacdb1;border:1px solid #837355;border-radius:4px;overflow:hidden}
+.player-card-fatigue i {display:block;height:100%;background:#d86b1c}
+.player-card-compact {gap:4px}
+.player-preview-dialog {width:min(450px,95vw);max-height:92dvh;overflow:auto;padding:12px}
+.preview-abilities {display:grid;gap:5px;margin-top:10px}
+.preview-abilities>div {display:grid;grid-template-columns:80px minmax(35px,1fr) 55px;align-items:center;gap:6px}
+.preview-abilities i {display:block;background:#e1d5bb;border-radius:4px;overflow:hidden;height:8px}
+.preview-abilities i b {display:block;background:var(--game-blue);height:100%}
+.preview-abilities strong {text-align:right;font-variant-numeric:tabular-nums}
+.squad-identity {min-width:0}
+.nat-prow .player-card {flex:1}
+.sx-table .player-card {font-size:12px}
+.label-help-wrap {display:inline-flex;align-items:center}
+.label-help-wrap dialog {max-width:min(540px,94vw);max-height:88dvh;overflow:auto;padding:12px 16px}
+.label-help-wrap .player-label-legend {border-color:var(--game-rule)}
+.phase-picker {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.phase-picker button {min-height:34px;padding:3px 5px;line-height:1.2}
+.phase-picker button small {display:block;font-size:10px}
+.zone-footer {flex-wrap:wrap}
+.own-row,.compact-standings .own-row {background:#dce8ff!important;color:#173e82!important;font-weight:800}
+.team-growth svg {max-width:100%;height:auto}
+.growth-legend i {border:1px solid #405247}
+
+/* 試合の四隅 */
+.match-hud {position:absolute;inset:8px 8px auto;z-index:4;display:flex;align-items:flex-start;justify-content:space-between;gap:6px;pointer-events:none}
+.hud-score,.match-screen .hud-stats {color:var(--game-ink);background:var(--game-paper);border:2px solid var(--game-line);border-radius:12px;box-shadow:0 2px 5px #1c302d55}
+.hud-score {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;padding:5px 8px;max-width:46%;min-width:145px;align-items:center}
+.hud-teams {display:grid;gap:2px;min-width:0}
+.hud-teams>span {display:flex;gap:4px;align-items:center;min-width:0}
+.hud-teams i {width:10px;height:10px;border:1px solid #302b21;border-radius:3px;flex:none}
+.hud-teams b {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.hud-teams small {font-size:10px;white-space:nowrap;color:var(--game-muted)}
+.hud-result {font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hud-score time {grid-column:1/-1;border-top:1px solid var(--game-rule);font-size:11px;font-weight:700;text-align:center}
+.match-screen .hud-stats {pointer-events:auto;display:grid;gap:1px;text-align:left;padding:5px 9px;min-height:0;font-size:11px}
+.hud-stats span {display:flex;justify-content:space-between;gap:7px}
+.hud-stats small {color:var(--game-muted);font-size:10px}
+.match-screen.pitch-max:not(.bare) .pitch-max-bar {left:8px;right:auto;bottom:8px;transform:none;width:auto;max-width:calc(100vw - 130px);background:var(--game-paper);color:var(--game-ink);border:2px solid var(--game-line);border-radius:12px;gap:4px;padding:4px;overflow:visible}
+.match-screen.pitch-max .pitch-max-bar>.named-score,.match-screen.pitch-max .pitch-max-bar>.high-match-score,.match-screen.pitch-max .pitch-max-bar>small {display:none}
+.match-screen.pitch-max .pitch-max-bar .bar-menu {background:var(--game-paper);color:var(--game-ink)}
+.match-screen.pitch-max .pitch-mode {top:auto;bottom:10px;right:8px}
+.match-screen.pitch-max .pitch-full {top:auto;bottom:10px;right:66px}
+.match-screen.pitch-max .attack-badge {top:auto;left:auto;right:8px;bottom:56px;background:var(--game-paper);color:var(--game-ink)}
+.match-screen.pitch-max .pitch3d-tools {top:auto;bottom:56px;left:8px;max-width:45%}
+.match-screen.pitch-max.bare .match-hud {display:none}
+@media(max-width:620px) {
+  .match-hud {inset:5px 5px auto;gap:3px}
+  .hud-score {min-width:0;max-width:55%;padding:3px 4px;gap:1px 3px}
+  .hud-teams>span {flex-wrap:wrap;gap:2px}
+  .hud-teams b {font-size:11px;max-width:100px}
+  .hud-teams small {font-size:9px}
+  .hud-result {font-size:15px}
+  .match-screen .hud-stats {padding:3px 5px;font-size:10px}
+  .match-screen.pitch-max:not(.bare) .pitch-max-bar {max-width:calc(100vw - 126px);flex-wrap:wrap}
+  .match-screen.pitch-max .pitch3d-tools {bottom:110px;max-width:80%}
+}
+
+/* 特別な場面 */
+.cut-in.cut-extreme {border:3px solid #f6d456;box-shadow:0 0 0 3px #27362d,0 3px 18px #0009;background:repeating-conic-gradient(from 15deg at 25% 50%,#f5c747 0deg 7deg,#243d6f 7deg 14deg,#fff2c1 14deg 16deg)}
+.cut-in.cut-extreme>div {background:#273c70eb;border:2px solid #fff3cb;padding:5px 10px;transform:skew(-5deg)}
+.cut-in.cut-extreme .face {border:2px solid #fff5d8;background:#dcebd8;transform:rotate(-5deg)}
+.goal-overlay.goal-dramatic>div {border:4px solid #f7d76a;background:repeating-conic-gradient(at 50% 50%,#153d6b 0deg 12deg,#255287 12deg 24deg);box-shadow:0 0 0 3px #fff4ca}
+.goal-overlay button {margin:5px auto 0;min-height:34px}
+.result-special .result-body::before {content:'🏆';font-size:clamp(34px,8vw,72px);line-height:1}
+.farewell-card {background:linear-gradient(125deg,#f6cf9b,#edbca5 48%,#aba8bd)!important;color:#302a35!important;border-color:#8c6456!important}
+.breakthrough-popup {background:radial-gradient(ellipse at top,#e0edff,var(--game-paper) 68%)}
+.breakthrough-players li {border-left:4px solid #3778d6;background:#fff9e9!important;color:var(--game-ink)}
+.breakthrough-gain {display:grid;grid-template-columns:auto minmax(30px,1fr) auto;gap:5px;align-items:center;font-size:11px}
+.breakthrough-gain i {height:6px;background:#e0d4ba;border-radius:4px;overflow:hidden}
+.breakthrough-gain i b {display:block;height:100%;background:#3276da}
+.formation-preview {display:block;width:min(170px,100%);height:auto;border:2px solid #304c3b;border-radius:8px}
+.prematch-presets {display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px;background:var(--game-paper);border:1px solid var(--game-line);border-radius:10px;margin:4px 0}
+
+/* 縦持ちでも操作と内容に到達できるようにする。 */
+@media(orientation:portrait) {
+  #app {display:block!important}
+  .portrait {display:none!important}
+  .shell,.shell.mint-pitch,.shell:has(> :is(.match-preparation,.club-screen,.graduate-detail)) {grid-template: auto 52px minmax(0,1fr) / minmax(0,1fr)}
+  .shell>.bar {grid-column:1;grid-row:1;min-width:0;flex-wrap:wrap;white-space:normal;padding:3px 6px}
+  .shell>.nav {grid-column:1;grid-row:2;display:flex;flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:2px;padding:2px 4px;scrollbar-width:none}
+  .shell>.nav button {min-width:46px;min-height:44px;padding:2px;flex:none}
+  .shell> :is(.coach-screen,.home-screen,.period-report,.dashboard,.main,.details) {grid-column:1;grid-row:3;min-width:0;min-height:0}
+  .shell .screen-tabs {flex-wrap:wrap;gap:4px}
+  .shell .screen-tabs .match-tabs {flex:1 1 100%;min-width:0;overflow-x:auto}
+  .shell .screen-tabs .match-tabs button {flex:none}
+  .home-screen :is(.home-top,.home-bottom,.home-band) {grid-template-columns:minmax(0,1fr)}
+  .home-screen .home-card {min-width:0}
+  .sx .sx-two {grid-template-columns:minmax(0,1fr)}
+  .sx .sx-body {overflow:auto}
+  .nat-players {grid-template-columns:minmax(0,1fr)!important;overflow:auto}
+  .nat-list {max-height:32vh}
+  .shell .squad-table {overflow-x:auto}
+  .shell .zone-workspace {display:flex;flex-direction:column;align-items:stretch}
+  .shell .coverage-pitch {width:100%;height:auto}
+  .title-hero-actions {width:95%;justify-content:center;flex-wrap:wrap}
+  .title-hero-actions button {min-width:120px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .cut-in,.goal-overlay,.result-overlay,.farewell-card {animation:none!important}
+}
+
+/* 画面共通のボタンより、札の形を優先する。 */
+.title-screen .mode-grid button.mode-card {border:2px solid var(--game-line);border-radius:14px;background:var(--game-paper);color:var(--game-ink)}
+.title-screen .mode-grid button.mode-card[aria-pressed=true] {border:3px solid var(--game-blue);background:var(--game-white);color:var(--game-ink);box-shadow:inset 0 0 0 1px #8eacf1}
+.mode-art {position:relative;overflow:hidden;height:clamp(60px,32vh,175px)}
+.mode-art .training-scene {width:100%;height:100%;border-radius:0;aspect-ratio:auto}
+.mode-art .mode-symbol {position:absolute;right:4px;bottom:4px;width:25px;height:25px;padding:3px;border-radius:50%;background:var(--game-paper);stroke:var(--game-line);fill:none}
+.title-hero-scene {inset:8% 0 0}
+.title-hero-scene svg {width:100%;height:100%}
+.title-hero-copy {position:absolute;top:9%;left:4%;right:4%}
+.title-hero-copy h1 {font-size:clamp(28px,5.5vw,68px)}
+.title-hero-actions {bottom:5%}
+@media(max-width:620px) {
+  .title-hero-copy {top:14%}
+  .mode-art {height:clamp(65px,17vh,125px)}
+}
+
+/* ナビと表の読みやすさ */
+.shell:not(.mint-pitch) .nav button {background:transparent;color:#f1e9d5;border:1px solid transparent}
+.shell:not(.mint-pitch) .nav button.active {background:var(--game-blue);color:#fff;border:2px solid #a3bdf2}
+.shell:not(.mint-pitch) .squad-table.mode-状態>button {min-height:38px;padding:3px 7px;margin-bottom:3px}
+.shell:not(.mint-pitch) .squad-table.mode-状態 .player-card-copy {display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 6px}
+.shell:not(.mint-pitch) .squad-table.mode-状態 .player-card-meta {gap:3px}
+.shell:not(.mint-pitch) .squad-table-head {background:var(--game-paper);color:var(--game-muted)}
+@media(orientation:portrait) {
+  .shell>.bar {justify-content:flex-start;align-content:center;gap:4px 6px}
+  .shell>.bar .bar-date {flex:1;min-width:100px}
+  .shell>.bar .bar-next {flex:1 1 100%;order:4;white-space:normal;line-height:1.2;overflow:visible}
+  .shell>.bar .advance-button {min-width:100px}
+  .shell>.bar .settings-button {width:40px;min-width:40px}
+  .shell>.nav button {border-radius:8px}
+  .shell .squad-table.mode-状態 .squad-table-head,.shell .squad-table.mode-状態>button {grid-template-columns:minmax(150px,1fr) 54px 25px 42px;gap:3px;padding-inline:3px}
+  .shell .squad-table.mode-状態 meter {width:38px}
+  .shell .squad-table.mode-状態 .player-card-copy {display:grid}
+  .shell .squad-table.mode-状態 .player-card-meta {font-size:10px}
+}
+
+/* 選手札と縦画面の一覧 */
+.sx .nat-prow {grid-template-columns:minmax(0,1fr) auto;min-height:40px;border-radius:9px;background:var(--game-white);color:var(--game-ink)}
+.sx .nat-prow[aria-pressed=true] {background:#e2ecff;color:var(--game-ink);outline:2px solid var(--game-blue);outline-offset:-2px}
+.nat-prow .player-card-copy {display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 4px}
+.sx .nat-detail {min-width:0;background:var(--game-paper);border:1px solid var(--game-line);border-radius:12px;padding:8px;color:var(--game-ink)}
+.sx button.sx-offer,.sx .sx-focus-cards button,.sx .sx-choices button,.sx .sx-choice-list button {border-radius:12px;background:var(--game-paper);color:var(--game-ink);border:2px solid var(--game-line)}
+.depth-wing {display:flex;gap:5px;margin:5px 0}
+.depth-wing button[aria-pressed=true] {background:var(--game-blue);color:white}
+.shirt-rating {font-size:9px;color:#935600;white-space:nowrap}
+.player-card-type {font-size:10px;color:var(--game-muted)}
+@media(orientation:portrait) {
+  .sx .sx-two {grid-template-rows:none;grid-auto-rows:auto;overflow:auto;align-content:start}
+  .sx .sx-two>section,.sx .sx-two>div {overflow:visible;min-height:0}
+  .sx .sx-focus-cards button {min-height:80px}
+  .sx .sx-bar {flex-wrap:wrap;gap:4px;white-space:normal}
+  .sx .pro-nav {order:5;flex:1 1 100%;overflow-x:auto;min-width:0}
+  .sx .pro-nav button {flex:none}
+  .pro-roster,.pro-roster tbody,.pro-roster tr,.pro-roster td {display:block}
+  .pro-roster thead {display:none}
+  .pro-roster tr {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 5px;border:1px solid var(--game-line);border-radius:10px;margin:5px 0;padding:5px}
+  .pro-roster td {min-width:0;overflow-wrap:anywhere;padding:2px}
+  .pro-roster td:nth-child(2) {grid-column:2/-1}
+  .pro-roster td[data-label]::before {content:attr(data-label) ' ';font-size:10px;color:var(--game-muted)}
+}
+
+.recruit-filters,.finance-summary {display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:5px 0}
+.recruit-filters input {min-width:90px;width:110px}
+.recruit-actions {position:sticky;top:0;z-index:1;background:var(--game-paper);padding:3px 0}
+.finance-summary>span {background:var(--game-white);border:1px solid var(--game-rule);border-radius:8px;padding:4px 6px}
+.finance-summary b {display:block}
+.joining-ceremony {background:linear-gradient(130deg,#fff3df,#f5d2d8,#d9f1d9);border:2px solid #8d6c68;border-radius:12px;padding:6px;color:var(--game-ink)}
+.joining-ceremony .training-scene {width:min(320px,100%);height:auto}
+.joining-ceremony ol {display:flex;flex-wrap:wrap;gap:5px;list-style:none;padding:0}
+.joining-ceremony li {display:flex;align-items:center;gap:3px;background:var(--game-white);border-radius:8px;padding:3px;animation:join-in .35s both;animation-delay:calc(var(--entry)*90ms)}
+@keyframes join-in {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.joining-ceremony li{animation:none}}
+
+/* 表紙のグラウンドは画面全体に表示する。 */
+.title-hero-scene {inset:0}
+.title-hero-scene .training-scene {width:100%;height:100%;max-height:none;aspect-ratio:auto;border-radius:0}
+.title-hero-scene::after {content:'';position:absolute;inset:0;background:linear-gradient(#173a5322 0%,transparent 42%,#10291c55 100%)}
+.title-hero-copy {top:10%}
+.title-hero-actions {background:#fff6e4d9;border-radius:15px;padding:5px}
+@media(orientation:portrait) {
+  .shell .squad-table.mode-状態>button {grid-template-columns:minmax(0,1fr) 66px;grid-template-rows:auto auto auto;min-height:82px;align-items:center;gap:2px 5px;padding:5px}
+  .shell .squad-table.mode-状態 .squad-table-head {grid-template-columns:minmax(0,1fr) 66px}
+  .shell .squad-table.mode-状態 .squad-table-head>:nth-child(n+3) {display:none}
+  .shell .squad-table.mode-状態 .squad-identity {grid-column:1;grid-row:1/4}
+  .shell .squad-table.mode-状態 .player-card {display:grid;grid-template-columns:28px minmax(0,1fr);align-items:start}
+  .shell .squad-table.mode-状態 .player-card-copy {display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 5px}
+  .shell .squad-table.mode-状態 .player-card-copy>b {flex:1 1 100%}
+  .shell .squad-table.mode-状態 .player-card-meta {flex:1 1 100%}
+  .shell .squad-table.mode-状態>button>span:not(.squad-identity) {grid-column:2;font-size:11px;white-space:normal}
+  .shell .squad-table.mode-状態 meter {width:54px}
+  .nat-players {display:block!important}
+  .nat-detail-side {overflow:visible;margin-top:8px}
+  .sx .sx-bar strong {flex:1 1 100%;white-space:normal;overflow-wrap:anywhere}
+  .sx .sx-bar small {flex:1}
+}
+.result-special .result-body {position:relative;overflow:hidden}
+.result-special .result-body::after {content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#f7ca52 0 2px,transparent 3px) 0 0/27px 33px,radial-gradient(ellipse at center,#70a5ff 0 2px,transparent 3px) 9px 12px/39px 29px;opacity:.55;animation:champion-confetti 1.8s ease-out both}
+@keyframes champion-confetti {from{transform:translateY(-25px);opacity:0}to{transform:translateY(0);opacity:.55}}
+@media(prefers-reduced-motion:reduce){.result-special .result-body::after{animation:none}}
+
+/* ピッチ上の選手札でも名前と位置を読める濃さにする。 */
+.player-pin:not(.vacant) {background:var(--game-paper)!important;color:var(--game-ink)!important;border:2px solid var(--game-line)!important}
+.player-pin :is(.pin-name,.pin-type,.pin-pos,.pin-role,.pin-no,.pin-head,.pin-fatigue-row) {color:var(--game-ink)}
+.player-pin[aria-pressed=true] {outline:2px solid var(--game-blue);outline-offset:1px}
+.match-screen.pitch-max .pitch3d-tools {left:auto;right:8px;bottom:100px;max-width:45%}
+@media(max-width:620px) {
+  .match-screen.pitch-max .pitch3d-tools {bottom:135px;max-width:calc(100vw - 16px)}
+}
+.sx-reveal {background:#19382ad9}
+.sx-reveal .sx-reveal-card {background:var(--game-paper);color:var(--game-ink)}
+.sx-reveal.trait .sx-reveal-card {background:radial-gradient(ellipse at top,#dfd9ff,var(--game-paper) 70%)}
+.sx-reveal.trait h2 {color:#493097}
+.sx-reveal.gold h2 {color:#895409}
+.sx-reveal.joining {background:radial-gradient(ellipse at top,#f9dce0,#8fcaa4 45%,#254f37)}
+.sx-reveal.joining .training-scene {width:min(270px,100%);height:auto;max-height:100px;border-radius:9px}
+@media(prefers-reduced-motion:reduce){.sx-reveal *{animation:none!important}}
+
+.selection-short {display:none}
+@media(orientation:portrait) {
+  .squad-table.mode-状態 .selection-wide {display:none}
+  .squad-table.mode-状態 .selection-short {display:inline-flex;align-items:center;gap:2px}
+  .squad-table.mode-状態 .selection-short .line-icon {width:13px;height:13px}
+  .squad-table.mode-状態>button {min-height:94px}
+}
+
+/* 全国優勝は一瞬静まり、歓声と紙吹雪が広がる。 */
+.result-national {animation:national-arrival .65s ease-out both}
+.result-national .result-body {animation:national-title .7s ease-out both}
+.result-national .result-confetti i {animation-name:national-fall}
+@keyframes national-arrival {0%,40%{background:#192522}100%{background:#294b35e8}}
+@keyframes national-title {0%,35%{opacity:0;transform:scale(.94)}100%{opacity:1;transform:scale(1)}}
+@keyframes national-fall {0%,18%{top:-12px;opacity:0}22%{opacity:1}100%{top:105%;opacity:.85}}
+@media(prefers-reduced-motion:reduce) {
+  .result-national,.result-national .result-body,.result-national .result-confetti i {animation:none!important}
+}

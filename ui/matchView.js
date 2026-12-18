@@ -1,3 +1,4 @@
+import {faceOf} from './cutIn.js';
 // 試合画面の共通部品（高校モードの ui/matches.js と、サクセスの ui/successMatch.js で使う）。見た目は ui/matches.css。
 import {Emblem} from './emblem.js';
 import {Portrait} from './portrait.js';
@@ -42,11 +43,18 @@ export function StatsMenuButton({panel,setPanel,setSide}) {
 // 得点の全画面表示。順に2.2秒ずつ出す（ui/goalOverlay.js の goalNotices を積む）。
 export function useGoalQueue() {
   const [queue,setQueue]=useState([]);
-  useEffect(()=>{if(!queue.length)return;const t=setTimeout(()=>setQueue(q=>q.slice(1)),2200);return()=>clearTimeout(t);},[queue[0]]);
+  useEffect(()=>{if(!queue.length)return;const t=setTimeout(()=>setQueue(q=>q.slice(1)),queue[0].dramatic?3200:1200);return()=>clearTimeout(t);},[queue[0]]);
   return [queue,setQueue];
 }
-export function GoalOverlay({goal,names}) {
-  return goal?html`<div class=${`goal-overlay ${goal.team===0?'goal-own':'goal-away'}`} role="status"><div>${goal.face?html`<${Portrait} player=${goal.face} size=${96}/>`:null}<strong>${names?`${names[goal.team]} GOAL!`:goal.team===0?'GOAL!':'失点'}</strong><span>${goal.name}${goal.ownGoal?'（オウンゴール）':''}</span><small>${goal.time}</small></div></div>`:null;
+export function GoalOverlay({goal,names,persons,onSkip}) {
+  if(!goal)return null;
+  const face=goal.face||(goal.id?faceOf(persons,goal):null);
+  return html`<div class=${'goal-overlay '+(goal.team===0?'goal-own':'goal-away')+(goal.dramatic?' goal-dramatic':'')} role="status">
+    <div>${face?html`<${Portrait} player=${face} size=${goal.dramatic?96:56}/>`:null}
+      <strong>${goal.kind==='pk'?`PK ${goal.outcome}`:names?names[goal.team]+' GOAL!':goal.team===0?'GOAL!':'失点'}</strong>
+      <span>${goal.name}${goal.ownGoal?'（オウンゴール）':''}</span><small>${goal.time} ${goal.score?.join(' – ')}</small>
+      ${onSkip&&goal.dramatic?html`<button onClick=${onSkip}>演出をスキップ</button>`:null}</div>
+  </div>`;
 }
 
 // 見せ場の帯（B77。ui/cutIn.js の中身）。順に0.8秒ずつ

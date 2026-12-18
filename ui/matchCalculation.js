@@ -27,6 +27,7 @@ export async function calculateToMinute(view, rules, minute, advance, check = nu
     if (target <= view.frame.t) break;
     if (target <= view.frame.pend) return advanceChecked(view, target, {}, advance, check);
     const next = await advanceChecked(view, Infinity, periodStops, advance, check);
+    if(next.choice)return next;
     if (next.frame.half === view.frame.half && !next.finished) throw new Error('試合の区間を進められませんでした');
     view = next;
   }

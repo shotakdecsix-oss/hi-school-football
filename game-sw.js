@@ -1,6 +1,6 @@
 // オフライン資産を変更したら node sim/test/refreshPwa.js を実行する。
 // BEGIN ASSETS
-const VERSION='6b244e107153753c';
+const VERSION='0eb6fc6ef0e2625c';
 const ASSETS=[
   "data/arcLines.js",
   "data/clubColors.js",
@@ -345,6 +345,7 @@ const ASSETS=[
   "ui/campResult.js",
   "ui/ceremonies.js",
   "ui/club.js",
+  "ui/clubCollections.js",
   "ui/clubMark.js",
   "ui/coach.css",
   "ui/coachHelp.js",
@@ -353,6 +354,7 @@ const ASSETS=[
   "ui/compEndPopup.js",
   "ui/competitionTitle.js",
   "ui/conversion.js",
+  "ui/crowdSound.js",
   "ui/cutIn.js",
   "ui/dashboard.css",
   "ui/dashboard.js",
@@ -369,7 +371,9 @@ const ASSETS=[
   "ui/fitnessPlanning.js",
   "ui/focusPicker.js",
   "ui/formationFamiliarity.js",
+  "ui/formationPreview.js",
   "ui/game.css",
+  "ui/gameSkin.css",
   "ui/goalOverlay.js",
   "ui/growthChart.js",
   "ui/growthTrail.js",
@@ -391,9 +395,11 @@ const ASSETS=[
   "ui/liveZones.js",
   "ui/managerPortrait.js",
   "ui/match3d.js",
+  "ui/matchCalcControl.js",
   "ui/matchCalculation.js",
   "ui/matchClient.js",
   "ui/matchFitness.js",
+  "ui/matchHud.js",
   "ui/matchPlans.js",
   "ui/matchStats.js",
   "ui/matchStrength.js",
@@ -416,6 +422,7 @@ const ASSETS=[
   "ui/pitchNames.js",
   "ui/pkBoard.js",
   "ui/playerActions.js",
+  "ui/playerCard.js",
   "ui/playerLabel.js",
   "ui/playerMood.js",
   "ui/players.css",

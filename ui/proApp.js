@@ -112,7 +112,7 @@ function App() {
     ${error ? html`<p class="sx-error" role="alert">${error} <button onClick=${() => setError('')}>閉じる</button></p>` : null}
     ${screen === 'boot' ? html`<div class="sx-body">${error ? html`<button onClick=${title}>タイトル</button>` : html`<p class="loading">読み込み中…</p>`}</div>` :
       screen === 'setup' ? html`<${Setup} onStart=${start} onBack=${title}/>` :
-      screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName=${state.club.name} mode=${mode} onFinish=${finish} onBack=${() => setScreen('home')}/>` :
+      screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName=${state.club.name} mode=${mode} intervene onFinish=${finish} onBack=${() => setScreen('home')}/>` :
       screen === 'tactics' ? html`<${Tactics} state=${state} onSetup=${setup}/>` :
       screen === 'roster' ? html`<${Roster} state=${state}/>` :
       screen === 'table' ? html`<${Standings} state=${state}/>` :

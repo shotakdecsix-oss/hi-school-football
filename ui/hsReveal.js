@@ -1,6 +1,7 @@
 // 高校モードの「溜め→発表」（B74）。型はサクセス（ui/successFeel.js の Reveal）と同じ。
 // 報告を開いたときに見せるだけで、状態も保存も進行の止まり方も変えない。
 import { html, useState } from './vendor/preact-htm.js';
+import {schoolKit} from '../data/kits.js';
 import { Reveal } from './successFeel.js';
 import { conversionPositionLabel } from './conversion.js';
 import { TRAITS } from '../data/traits.js';
@@ -34,7 +35,7 @@ export function revealCards(state, report) {
   if (report.kind === 'generation') for (const id of p.entrants || []) add(`join:${report.id}:${id}`, id, (x) => {
     const rank = highSchoolRank(roleScore(x)), future = futureWeaponTraits(x).map(traitName).filter(Boolean);
     const scouted = (p.recruited || []).includes(id);
-    return { tone: scouted ? 'gold' : 'plain', title: '入部の日', lead: scouted ? '声をかけた、あの選手が…' : '新しい部員が門をくぐる…', head: fullName(x),
+    return { scene:'joining', kit:schoolKit(state.schools[state.ownSchool],state.ownSchool), tone: scouted ? 'gold' : 'plain', title: '入部の日', lead: scouted ? '声をかけた、あの選手が…' : '新しい部員が門をくぐる…', head: fullName(x),
       body: html`<p>${conversionPositionLabel(primaryPosition(x))}・推定ランク ${rank}（${rankName(rank)}）</p>
         ${future.length ? html`<p>${future.map((n) => `未来の${n}`).join(' ／ ')}</p>` : null}
         ${specials.filter((s) => s.id === id).map((s) => html`<p><b>特別タイプ: ${s.special}</b></p>`)}` };

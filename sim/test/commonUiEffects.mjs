@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {EVENT} from '../matchSession.js';
+import {goalNotices} from '../../ui/goalOverlay.js';
+import {resultCue} from '../../ui/resultOverlay.js';
+
+const teams=[0,1].map(k=>({players:Array.from({length:11},(_,i)=>({id:`${k}:${i}`,name:`${k}組${i}番`}))}));
+const input={teams,rules:{half:45,et:15}};
+const events=[[20,EVENT.GOAL,0,2,0,0],...Array.from({length:8},(_,i)=>[100+i,EVENT.PKK,i%2,(i%2)*11+1,1])];
+const notices=goalNotices(input,events);
+assert.equal(notices[0].id,'0:2');
+assert.equal(notices[1].kind,'pk');
+assert.equal(notices[2].id,'1:1');
+assert.deepEqual(notices.at(-1).score,[4,4]);
+assert.equal(notices.at(-1).dramatic,true);
+assert.equal(goalNotices(input,events,8,106).length,0);
+const final={final:true,national:true,ko:true,seniors:[],reward:'優勝',color:'#fff',competition:'全国選手権'};
+assert.equal(resultCue(final,[2,1]).crowd,true);
+assert.equal(resultCue({...final,national:false},[2,1]).crowd,false);
+assert.equal(!!resultCue(final,[1,2]).crowd,false);
+console.log('共通演出: 得点者・PK結果・接戦判定・時刻範囲を確認');

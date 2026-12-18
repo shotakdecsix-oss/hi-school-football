@@ -1,0 +1,40 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>高校ホーム画面試験</title>
+<link rel="stylesheet" href="/ui/game.css"><link rel="stylesheet" href="/ui/players.css"><link rel="stylesheet" href="/ui/matches.css">
+<link rel="stylesheet" href="/ui/training.css"><link rel="stylesheet" href="/ui/recruiting.css"><link rel="stylesheet" href="/ui/dashboard.css">
+<link rel="stylesheet" href="/ui/coach.css"><link rel="stylesheet" href="/ui/talk.css"><link rel="stylesheet" href="/ui/trainingScene.css">
+<script>if(!new URLSearchParams(location.search).has('before')){const l=document.createElement('link');l.rel='stylesheet';l.href='/ui/homeMint.css';document.head.append(l);}</script>
+<div id="app"></div>
+<script type="module">
+const q=new URLSearchParams(location.search),before=q.has('before'),base=before?'/before/':'/';
+const load=p=>import(base+p);
+const {html,render}=await load('ui/vendor/preact-htm.js');
+const {Dashboard}=await load('ui/dashboard.js');
+const {newGame}=await load('sim/state.js'),{createSeason,opponentId,dueMatch}=await load('sim/competitions.js');
+const {nextOfficial,shortComp,schoolDisplayName}=await load('sim/coach.js');
+const {dateLabel,calendar}=await load('sim/clock.js');
+const {advanceDay}=await load('sim/advance.js'),{readReports}=await load('sim/test/reportHelpers.js');
+const {chooseGoal}=await load('sim/coach.js');
+const {Emblem}=await load('ui/emblem.js'),{emblemOf}=await load('data/emblem.js');
+const {LineIcon}=await load('ui/lineIcon.js'),{TacticsScreen}=await load('ui/tactics.js');
+const HomeBarInfo=before?null:(await load('ui/homeBarInfo.js')).HomeBarInfo;
+let state=createSeason(newGame(842,{pref:'kanagawa',schoolKind:'public',level:'strong'})),page='ホーム';
+if(q.has('long')){state.schools[state.ownSchool].name='神奈川県立横浜国際総合スポーツ科学大学附属高等学校';}
+if(q.has('goal'))state=chooseGoal(state,1);
+if(q.has('match')){const m=nextOfficial(state);if(!m)throw Error('公式戦なし');state.clock.day=m.day;}
+const noop=()=>{},talk={busy:false,seen:[],onJoin:noop,onSeen:noop,onOpen:noop,onBirthday:noop,onArc:noop,onSuccession:noop};
+const nav=['ホーム','選手','戦術','試合','大会','練習','行動','部'],icons=['home','player','team','tech','cups','train','target','band'];
+function draw(){
+  const home=page==='ホーム',official=nextOfficial(state),day=state.clock.day,today=dueMatch(state);
+  const next=official?`${official.day<=day?'今日':`あと${official.day-day}日`} · ${shortComp(state.comps[official.comp])} · ${schoolDisplayName(state,opponentId(state,official))}`:'未定';
+  const navigate=p=>{page=p;draw();};
+  const advance=()=>{if(today){navigate('試合');return;}const r=advanceDay(readReports(state));if(!r.advanced)throw Error(r.reason);state=r.state;draw();};
+  render(html`<div class=${home&&!before?'shell mint-pitch':'shell'}><header class="bar">
+    ${home&&!before?html`<${HomeBarInfo} state=${state} official=${official}/>`:html`<${Emblem} emblem=${emblemOf(state.schools[state.ownSchool],state.ownSchool)} size=${30}/><div class="bar-date"><small>${calendar(day).season}年度</small><strong>${dateLabel(day)}</strong></div><span class="bar-next">次の公式戦 ${next}</span>`}
+    <button class="settings-button" aria-label="設定">⚙</button><button class="primary advance-button" onClick=${advance}>${today?'公式戦へ →':'1日進める →'}</button></header>
+    <nav class="nav">${nav.map((n,i)=>html`<button class=${page===n?'active':''} onClick=${()=>navigate(n)}><${LineIcon} name=${icons[i]}/>${n}</button>`)}</nav>
+    ${home?html`<${Dashboard} state=${state} onNavigate=${navigate} onNews=${noop} talk=${talk}/>`:page==='戦術'?html`<${TacticsScreen} state=${state} busy=${false} onSave=${noop} onDelete=${noop}/>`:html`<main class="coach-screen"><h1>${page}</h1></main>`}</div>`,document.querySelector('#app'));
+}
+draw();window.homeReady=true;
+window.homeTest={day:()=>state.clock.day,page:()=>page};
+</script></html>

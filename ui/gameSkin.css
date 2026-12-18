@@ -33,7 +33,7 @@
   border-color:var(--game-line); border-radius:999px;
   background:var(--game-white); color:var(--game-ink);
 }
-:is(.shell:not(.mint-pitch),.sx,.match-screen,.title-screen,dialog) button:hover:not(:disabled) {background:#f3e8cc}
+:is(.shell:not(.mint-pitch),.sx,.match-screen,.title-screen,dialog) button:hover:not(:disabled):not(.primary):not(.active):not([aria-pressed=true]):not([aria-selected=true]) {background:#f3e8cc}
 :is(.shell:not(.mint-pitch),.sx,.match-screen,.title-screen,dialog) button.primary {
   background:var(--game-orange);border:2px solid #784016;color:#24190e;font-weight:800;
 }
@@ -517,7 +517,7 @@ dialog .coach-help-body {color:var(--game-ink)}
   .compact-lineup .lineup-slots {inset:21px 41px 18px}
 }
 .compact-lineup .compact-pin {
-  width:78px;min-width:0;min-height:0;height:39px;padding:2px 3px;
+  width:100px;min-width:0;min-height:0;height:42px;padding:2px 3px 3px;
   display:flex;flex-direction:column;justify-content:center;gap:1px;overflow:hidden;
 }
 .compact-pin .compact-pin-main {display:flex;align-items:center;gap:2px;width:100%;line-height:1}
@@ -541,3 +541,40 @@ dialog .coach-help-body {color:var(--game-ink)}
   background:var(--game-paper);color:var(--game-ink);box-shadow:0 2px 5px #1c302d55;
 }
 .match-screen .pitch3d-hint {color:#fff8e8}
+
+/* 2026-12-18 古い色の洗い出し修正: 暗い面に暗い文字・薄すぎる文字を共通色へ */
+.trait-chip.trait-mind,.trait-chip.trait-weapon,.pro-mark {color:#fff}
+:is(.shell:not(.mint-pitch),.sx) :is(.style-grid button,.week-strip button)[aria-pressed=true] :is(small,b,strong,span,.week-menu) {color:#fff}
+:is(.shell:not(.mint-pitch),.sx) .home-eyebrow {color:#2f5a3d}
+.home-screen .home-today>.home-eyebrow {color:#281d11}
+:is(.shell:not(.mint-pitch),.sx) .empty-state {color:var(--game-muted)}
+.nat-cut td,.nat-count.ok {color:#1d6b45}
+.strength-labels,.candidate-legend span:first-child {color:#1d6b45}
+.strength-labels span:last-child {color:#1d4ed8}
+.ops-short,.ops-short strong {color:#ae2626}
+:is(.shell:not(.mint-pitch),.sx) .player-label-grade {color:#7a4e08}
+:is(.shell:not(.mint-pitch),.sx) button[aria-pressed=true]:not(.mode-card):not(.player-pin) small {color:#fff}
+
+/* 2026-12-18 古い色の洗い出し修正（その2）: 選択（青）地の中の文字は白、ボタン上の白文字・暗い面の暗い文字を直す */
+:is(.shell:not(.mint-pitch),.sx) button[aria-pressed=true]:not(.mode-card):not(.player-pin) :is(b,span,em,i,strong) {color:#fff}
+.match-screen .pitch-max-bar .bar-finish:not(.confirm) {color:var(--game-ink)}
+:is(.shell:not(.mint-pitch),.sx) .daily-menu-cards article b {color:var(--game-muted)}
+
+/* 2026-12-18 表示項目の復元: 小さなスタメン札に 調子の矢印・選手スタイル（略称）・学年・登録ポジ・特性アイコンを出す */
+.compact-pin .compact-pin-id {display:grid;min-width:0;flex:1;gap:0}
+.compact-pin .cp-name {font-size:9px;font-weight:700;line-height:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.compact-pin .cp-type {display:flex;align-items:center;gap:2px;font-size:8px;line-height:10px;white-space:nowrap;min-width:0}
+.compact-pin .cp-type b {font-size:8px;flex:none}
+.compact-pin .cp-style {overflow:hidden;text-overflow:ellipsis;min-width:0;color:var(--game-muted)}
+.compact-pin .cp-form {margin-left:auto;font-size:9px;flex:none}
+.compact-pin .compact-pin-meta {justify-content:flex-start;gap:3px;font-size:8px;line-height:10px;height:10px;overflow:hidden}
+.compact-pin .cp-role {min-width:12px;flex:none}
+.compact-pin .cp-grade {font-size:8px;color:var(--game-muted)}
+.compact-pin .reg-badge {font-size:7px;font-style:normal;padding:0 2px;border:1px solid var(--game-line);border-radius:4px}
+.compact-pin .cp-trait {font-size:8px;flex:none}
+.compact-lineup .lineup-slots {left:50px;right:50px}
+/* 2026-12-18 ニュース一覧の行が暗い地のまま（文字が読めない）→ 共通の紙色に */
+.news-pages>button {background:var(--game-paper,#fdf6e3);color:var(--game-ink,#3a2e25);border:2px solid var(--game-line,#3a2e25)}
+.news-pages>button time,.news-pages>button>span {color:var(--game-muted,#645646)}
+.news-pages .player-label-grade {color:#8a5a00}
+.pitch-max-bar button.bar-icon.bar-finish:not(.confirm){color:var(--game-ink)}

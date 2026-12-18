@@ -27,7 +27,7 @@
 .home-bar-date {flex:none;}
 .home-bar-date small,.home-bar-official small {font-size:10px;color:#526355;}
 .home-bar-date strong {font-size:15px;}
-.home-bar-arrow {color:#738471;font-weight:800;flex:none;}
+.home-bar-arrow {color:#4f5e4d;font-weight:800;flex:none;}
 .home-bar-school {display:flex;align-items:center;gap:4px;min-width:0;max-width:36%;
   padding:3px 6px;border:1.5px solid var(--home-blue);border-radius:20px;color:#214c94;}
 .home-bar-school strong {font-size:15px;line-height:1.1;white-space:normal;overflow-wrap:anywhere;

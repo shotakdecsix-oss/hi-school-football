@@ -70,9 +70,11 @@ export function PlayerPin({player,position,selected,onClick,style,stars,role,rol
   const compactLabel=()=>[label,ROLE_NAME[role]||role,player.grade?`${player.grade}年`:'',playerTypeShort(player,typeReference),...traitIcons(player).map(t=>t.name)].filter(Boolean).join(' · ');
   if(compact)return html`<button class=${pinClass+' compact-pin'} style=${style} aria-pressed=${!!selected} onClick=${onClick}
     aria-label=${compactLabel()} title=${compactLabel()}>
-    <span class="compact-pin-main"><${Portrait} player=${player} size=${24}/><span><b>${player.play.no}</b> ${fullName(player)}</span></span>
-    <span class="compact-pin-meta"><b>${position}</b><span class=${roleChanged?'changed':''}>${role||''}</span>
-      <svg viewBox="0 0 50 10" aria-hidden="true">${Array.from({length:5},(_,i)=>html`<path d="M5 0 6.5 3.2 10 3.6 7.5 6.1 8.1 10 5 8.1 1.9 10 2.5 6.1 0 3.6 3.5 3.2Z" transform=${'translate('+i*10+' 0)'} fill=${i<stars?'#966000':'#d9cbb0'}/>`)}</svg></span>
+    <span class="compact-pin-main"><${Portrait} player=${player} size=${24}/><span class="compact-pin-id"><span class="cp-name"><b>${player.play.no}</b> ${fullName(player)}</span>
+      <span class="cp-type"><b>${position}</b><span class="cp-style">${playerTypeShort(player,typeReference)}</span><span class="cp-form" aria-hidden="true">${formArrow(player)}</span></span></span></span>
+    <span class="compact-pin-meta"><span class=${'cp-role'+(roleChanged?' changed':'')}>${role||''}</span>
+      <svg viewBox="0 0 50 10" aria-hidden="true">${Array.from({length:5},(_,i)=>html`<path d="M5 0 6.5 3.2 10 3.6 7.5 6.1 8.1 10 5 8.1 1.9 10 2.5 6.1 0 3.6 3.5 3.2Z" transform=${'translate('+i*10+' 0)'} fill=${i<stars?'#966000':'#d9cbb0'}/>`)}</svg>
+      ${player.grade?html`<small class="cp-grade">${player.grade}年</small>`:null}<${RegBadge} player=${player} short=${true}/>${traitIcons(player).map(t=>html`<span class="cp-trait" aria-hidden="true">${t.icon}</span>`)}</span>
     <span class="compact-pin-bars" aria-hidden="true"><span><i style=${{width:`${familiarity*100}%`}}/></span><span><i style=${{width:`${fatigue}%`}}/></span></span>
   </button>`;
   return html`<button class=${pinClass} style=${style} aria-pressed=${!!selected} onClick=${onClick} aria-label=${label}>

@@ -8,9 +8,20 @@ import { newGame } from '../sim/state.js';
 import { createSeason, dueMatch, resolveOtherMatches, processRetirement, simpleResult, eligibleFor, prepareOfficial } from '../sim/competitions.js';
 import { KANAGAWA_REAL } from '../sim/seasonProfile.js';
 import { advanceDay } from '../sim/advance.js';
+import { processReports } from '../sim/seasonReview.js';
+import { financeMonth } from '../sim/finance.js';
+import { equipmentMonth } from '../sim/equipment.js';
+import { recoverInjuries } from '../sim/injuries.js';
+import { recordBirthdays } from '../sim/birthdays.js';
+import { recordCampOpen } from '../sim/clubActivities.js';
+import { recordYearEvents } from '../sim/yearEvents.js';
+import { recordGrowthHistoryDaily } from '../sim/growthHistory.js';
+import { recordClubTalk } from '../sim/clubTalk.js';
+import { recordClubArcs } from '../sim/arcClub.js';
 import { seasonEnded, acknowledgeReport, pendingReports } from '../sim/seasonReview.js';
 import { startNextSeason } from '../sim/seasonTransition.js';
 import { syncCoach } from '../sim/coach.js';
+import { cloneState } from '../sim/cold.js';
 import { baseSetup, prepareFriendly } from '../sim/friendly.js';
 import { recordTrainingMatch, processTrainingDay } from '../sim/training.js';
 import { ownPlayers, isActivePlayer, primaryPosition, roleScore, roleAbilityKeys } from '../sim/players.js';
@@ -24,17 +35,19 @@ import { hash4, hashStr } from '../engine/core/rng.js';
 
 const arg = (n, f) => { const i = process.argv.indexOf('--' + n); return i < 0 ? f : process.argv[i + 1]; };
 const level = arg('level', 'standard'), mode = arg('mode', 'daily'), seed = +arg('seed', 1), years = +arg('years', 10);
-const variant = arg('variant', 'base'), out = arg('out', null);
+const variant = arg('variant', 'base'), out = arg('out', null), inplace = arg('inplace', '1') === '1';
 const RANKS = 'SABCDEFG', rankOf = p => highSchoolRank(roleScore(p));
 const keysOf = p => roleAbilityKeys(primaryPosition(p)).map(k => AB[k]);
 
 // ---- 変種（試算用。ゲームのコードは変えない）
+const parts = variant.split('+'), has = n => parts.includes(n), num = re => { const m = parts.map(p => re.exec(p)).find(Boolean); return m ? +m[1] : null; };
 const V = {
-  growthMul: variant === 'diffHard' ? 0.8 : variant === 'diffEasy' ? 1.2 : 1,
-  costFactor: variant === 'cost' ? 0.5 : 1,                     // 視察・勧誘をした日は練習の伸びが半分
-  bonusUnit: variant === 'bonus' ? 0.4 : variant === 'bonus2' ? 0.8 : 0, // 勝ち1回あたりの成長ボーナス（総合値の単位×重み）
-  cap: variant === 'capA',
-  rival: variant === 'rival'
+  growthMul: num(/^g([0-9.]+)$/) ?? (has('diffHard') ? 0.8 : has('diffEasy') ? 1.2 : 1), // 能力の伸びの倍率（難易度の試算）
+  costFactor: has('cost') ? 0.5 : 1,                                  // 視察・勧誘をした日は練習の伸びが半分
+  bonusUnit: num(/^b([0-9.]+)$/) ?? (has('bonus') ? 0.4 : has('bonus2') ? 0.8 : 0), // 勝ち1回あたりの成長ボーナス（総合値の単位×重み）
+  cap: has('capA') || has('capCamp'),
+  campOld: has('campOld') || has('capCamp'), // 合宿の覚醒を B105 以前の人数（2〜3人）に戻した場合の試算
+  rival: has('rival')
 };
 // 格で来る選手のランクの上限（試算）: S は格80以上、A は格50以上、B は格20以上
 const capScore = std => std >= 80 ? 1e9 : std >= 50 ? 104.9 : std >= 20 ? 91.9 : 79.9;
@@ -120,26 +133,40 @@ function campDay() {
   try { s = coachAction(s, 'camp'); } catch (e) { }
 }
 
+// advanceDay（sim/advance.js）と同じ順序の処理を、複製なしで直接進める（測定を速くするため。--inplace 0 で本物の advanceDay）
+function advanceInPlace(st) {
+  const day0 = st.clock.day;
+  st.clock.day++; st.club.actions = { day: st.clock.day, slots: [] };
+  ensureCandidates(st); processTrainingDay(st, day0); financeMonth(st); equipmentMonth(st); recoverInjuries(st);
+  resolveOtherMatches(st); processRetirement(st); processReports(st, day0); recordBirthdays(st); recordCampOpen(st);
+  recordYearEvents(st); recordGrowthHistoryDaily(st); recordClubTalk(st); recordClubArcs(st);
+  return st;
+}
 // ---- 1日進める＋成長の内訳
 const roleDelta = (p0, p1, ks) => ks.reduce((a, k) => a + (p1.play.ab[k] - p0.play.ab[k]), 0) / ks.length;
 function stepDay() {
   const before = s, day0 = before.clock.day, camp = isCampDay(before, day0);
   const pre = new Map(ownPlayers(before).filter(isActivePlayer).map(p => [p.id, { ab: p.play.ab.slice(), pts: before.club.training.progress[p.id]?.points.slice(), pos: p }]));
   const oldIds = new Set(before.inbox.map(e => e.id));
-  const r = advanceDay(s);
-  if (!r.advanced) throw new Error(r.reason);
-  let after = r.state;
+  let after, snap = null;
+  if (inplace) { if (calendar(day0 + 1).weekday === 1) snap = cloneState(before); after = advanceInPlace(s); }
+  else { const r = advanceDay(s); if (!r.advanced) throw new Error(r.reason); after = r.state; snap = before; }
   // 負担（variant cost）: 視察・勧誘をした日の練習の伸びを減らす（週末に締める日は対象外）
   const newNotices = after.inbox.filter(e => !oldIds.has(e.id));
   const growth = newNotices.find(e => e.kind === 'growth'), campN = newNotices.find(e => e.kind === 'camp');
+  if (V.campOld && campN?.params.players?.length) { // 先頭（くじ順）から (人数-3) 人だけ残し、あとの人の加算を取り消す
+    const keep = Math.max(0, campN.params.players.length - 3);
+    for (const pid of campN.params.players.slice(keep)) { for (const [k, g] of campN.params.gains[pid]) after.persons[pid].play.ab[k] -= g; delete campN.params.gains[pid]; }
+    campN.params.players = campN.params.players.slice(0, keep);
+  }
   const closeDay = !!growth;
   if (V.costFactor !== 1 && actedToday && !closeDay) for (const [id, b] of pre) { const pr = after.club.training.progress[id]; if (pr && b.pts) for (let k = 0; k < NAB; k++) pr.points[k] = b.pts[k] + V.costFactor * (pr.points[k] - b.pts[k]); }
   // 難易度（variant diff）: 能力の伸びに倍率
   if (V.growthMul !== 1) for (const [id, b] of pre) { const p = after.persons[id]; if (p) for (let k = 0; k < NAB; k++) p.play.ab[k] = b.ab[k] + V.growthMul * (p.play.ab[k] - b.ab[k]); }
   // 週の飛躍を除いた世界（同じ入力で breakthrough だけ止める）
   let noBrk = null;
-  if (growth?.params.breakthroughs?.length) {
-    const c = structuredClone(before); c.clock.day++;
+  if (growth?.params.breakthroughs?.length && (snap || !inplace)) {
+    const c = cloneState(snap ?? before); c.clock.day++;
     for (const p of ownPlayers(c)) p.play.breakthroughDay ??= -999;
     try { processTrainingDay(c, day0); noBrk = c; } catch (e) { noBrk = null; }
   }

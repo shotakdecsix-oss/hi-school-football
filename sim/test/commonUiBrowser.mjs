@@ -125,7 +125,7 @@ try{
     await navigate('/pro.html?go=new');await clickText('卒業生なし');await click('.pro-club');await clickText('▶ 始める');
     await wait('!!document.querySelector(".pro-nav")');await clickText('⚽ 先発');await wait('document.body.innerText.includes("プリセット")');
     await clickText('🏠 ホーム');await clickText('▶ 観戦');await wait('!!document.querySelector(".match-hud")');
-    await capture('league-match-after');
+    await sleep(3000);await capture('league-match-after');
     const calculate=async()=>{await click('.bar-more');await clickText('指定分まで計算');await wait('!!document.querySelector("dialog[aria-label=指定分まで計算][open]")');
       await evaluate('(()=>{const f=document.querySelector("dialog[aria-label=指定分まで計算] form"),s=f.querySelector("select");s.value=Array.from(s.options).find(o=>+o.value>45).value;f.requestSubmit();})()');
       await wait('document.querySelector(".hud-score time")?.textContent.includes("50:")');};
@@ -136,7 +136,7 @@ try{
       await click('.sx-training-scenes button');await clickText(week===2?'練習して練習試合へ':'今週を練習する');
       if(week<2){await wait('document.body.innerText.includes("次の週へ")');await clickText('次の週へ');}
     }
-    await clickText('全体観戦');await wait('!!document.querySelector(".match-hud")');await capture('success-match-after');
+    await clickText('全体観戦');await wait('!!document.querySelector(".match-hud")');await sleep(3000);await capture('success-match-after');
     await calculate();await click('.bar-more');await clickText('⏭ スキップして結果へ');await wait('!!document.querySelector(".sx-result,.sx-reveal")');
     if(errors.length)throw Error('画面の実行時例外 '+errors.slice(-5).join(' '));
     console.log('Jリーグ・サクセスの戦術／HUD・指定分計算・結果を確認');

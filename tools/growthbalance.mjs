@@ -34,7 +34,7 @@ import { standingOf } from '../sim/standing.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
 
 const arg = (n, f) => { const i = process.argv.indexOf('--' + n); return i < 0 ? f : process.argv[i + 1]; };
-const level = arg('level', 'standard'), mode = arg('mode', 'daily'), seed = +arg('seed', 1), years = +arg('years', 10);
+const level = arg('level', 'standard'), mode = arg('mode', 'daily'), seed = +arg('seed', 1), years = +arg('years', 8);
 const variant = arg('variant', 'base'), out = arg('out', null), inplace = arg('inplace', '1') === '1';
 const RANKS = 'SABCDEFG', rankOf = p => highSchoolRank(roleScore(p));
 const keysOf = p => roleAbilityKeys(primaryPosition(p)).map(k => AB[k]);
@@ -219,6 +219,10 @@ for (let y = 1; y <= years; y++) {
   const act = ownPlayers(s).filter(isActivePlayer), cnt = Object.fromEntries([...RANKS].map(r => [r, 0]));
   const top = act.map(p => ({ p, sc: roleScore(p) })).sort((a, b) => b.sc - a.sc);
   for (const p of act) cnt[rankOf(p)]++;
+  // 学年別のランク人数（3年の引退者も含む現役の在籍者）と、入部時からの軌跡
+  const gradeRank = { 1: {}, 2: {}, 3: {} };
+  for (const g of [1, 2, 3]) for (const r of RANKS) gradeRank[g][r] = 0;
+  for (const p of ownPlayers(s)) if (p.status === 'student' && gradeRank[p.grade]) { gradeRank[p.grade][rankOf(p)]++; const m = meta.get(p.id); if (m) (m.byGrade ??= {})[p.grade] = roleScore(p); }
   const starters = top.slice(0, 11), sCountXI = starters.filter(x => rankOf(x.p) === 'S').length;
   for (const { p, sc } of top.filter(x => rankOf(x.p) === 'S')) { const m = meta.get(p.id); sPlayers.push({ year: y, origin: m?.origin, grade: p.grade, score: +sc.toFixed(1), entry: +(m?.entry ?? 0).toFixed(1), cum: m ? Object.fromEntries(Object.entries(m.cum).map(([k, v]) => [k, +v.toFixed(2)])) : null }); }
   // 勧誘の候補・声かけ・入部の分布
@@ -231,7 +235,8 @@ for (let y = 1; y <= years; y++) {
   for (const c of Object.values(s.comps)) if (c.teams?.includes(s.ownSchool)) results.push([c.code, c.kind, c.champion === s.ownSchool ? 'W' : (c.table ? (c.table.findIndex(r => r[0] === s.ownSchool) + 1) : null), c.rounds?.length ?? null]);
   const cupWinsByComp = {};
   for (const c of Object.values(s.comps)) if (c.kind === 'cup' && c.teams?.includes(s.ownSchool)) { let w = 0; for (const id of c.rounds.flat()) { const f = s.matches[id]; if (f?.res && (f.home === s.ownSchool || f.away === s.ownSchool) && won(f)) w++; } cupWinsByComp[c.code] = [w, c.rounds.length, c.champion === s.ownSchool]; }
-  const row = { year: y, std: +std().toFixed(1), squad: act.length, cnt, sCountXI, sCount: cnt.S, meanTop11: +(starters.reduce((a, x) => a + x.sc, 0) / 11).toFixed(1), poolR, invR, ownMatches: own.n, cupWins: cupWinsByComp };
+  const row = { year: y, std: +std().toFixed(1), squad: act.length, cnt, gradeRank, sCountXI, sCount: cnt.S, meanTop11: +(starters.reduce((a, x) => a + x.sc, 0) / 11).toFixed(1), poolR, invR, ownMatches: own.n, cupWins: cupWinsByComp };
+  if (y === 1) row.initDelta = +(act.filter(p => meta.get(p.id)?.origin === 'initial').reduce((a, p) => a + roleScore(p) - meta.get(p.id).entry, 0) / Math.max(1, act.filter(p => meta.get(p.id)?.origin === 'initial').length)).toFixed(2);
   const wasYear = s.recruit.year;
   s = startNextSeason(s);
   const rec = s.archive.records[`recruit:${wasYear}`];
@@ -247,5 +252,6 @@ for (let y = 1; y <= years; y++) {
 // 総括の台帳（年あたりの総合値の伸びの内訳。全部員の累積を人年で割る）
 const led = zero(); let personYears = 0;
 for (const m of meta.values()) { for (const k of ledgerKeys) led[k] += m.cum[k]; }
-const outObj = { level, mode, variant, seed, years, yearsOut, sPlayers, ledger: Object.fromEntries(Object.entries(led).map(([k, v]) => [k, +v.toFixed(2)])), players: meta.size };
+const traj = [...meta.values()].filter(m => m.origin !== 'initial' && m.byGrade).map(m => ({ origin: m.origin, entry: +m.entry.toFixed(1), rank: m.entryRank, g: [1, 2, 3].map(g => m.byGrade[g] === undefined ? null : +m.byGrade[g].toFixed(1)) }));
+const outObj = { traj, level, mode, variant, seed, years, yearsOut, sPlayers, ledger: Object.fromEntries(Object.entries(led).map(([k, v]) => [k, +v.toFixed(2)])), players: meta.size };
 if (out) await writeFile(out, JSON.stringify(outObj)); else console.log(JSON.stringify(outObj, null, 1).slice(0, 6000));

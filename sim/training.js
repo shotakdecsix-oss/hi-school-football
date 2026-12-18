@@ -255,7 +255,7 @@ function growWeek(state) {
     const breakthrough=playerBreakthrough(state,p,progress,day);
     if(breakthrough)breakthroughs.push({id:p.id,trigger:breakthrough.trigger});
     for(let k=0;k<NAB;k++) {
-      progress.bank[k]+=progress.points[k]*6; // 1,000,000で保存能力の1（表示0.1）
+      progress.bank[k]+=Math.round(progress.points[k]*GROW_K); // 1,000,000で保存能力の1（表示0.1）
       const increase=Math.floor(progress.bank[k]/1000000), before=p.play.ab[k];
       const cap=clamp(Math.max(before,t.baseline[p.id][k],abilityCeiling(p,k)),0,200);
       p.play.ab[k]=Math.min(cap,before+increase+(breakthrough?.gains.get(k)??0));
@@ -331,6 +331,7 @@ export function matchPlayerStats(input,events,onAppearance) {
   }
   return played;
 }
+export const GROW_K=3.6; // 練習の点を能力に換える係数（旧 6。×0.6。2026-12-19 バランス調整。1.0=6）
 export const POSITION_TICKS_PER_LEVEL=180*1200;
 function addPositionExperience(state,player,pos,ticks) {
   if(!player||player.play.pos[pos]>=20)return;

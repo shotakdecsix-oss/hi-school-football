@@ -7,7 +7,7 @@ import { createTeammates } from '../sim/success/club.js';
 import { selectLineup } from '../sim/success/lineup.js';
 import { matchInput, inputTeam } from '../sim/success/matchInput.js';
 import { renameForeign } from '../sim/national/ntNames.js';
-import { prepareNationalMatch } from '../sim/national/match.js';
+import { prepareNationalMatch, nationalImportance } from '../sim/national/match.js';
 import { ntStrength } from '../sim/national/call.js';
 import { NT_KO_NAMES } from '../sim/national/consts.js';
 import { NP, rand } from '../sim/national/rng.js';
@@ -36,7 +36,7 @@ export function prepareCycleMatch(state, game = nextGame(state), setup = null) {
   const matchSeed = rand(state.seed, NP.ntGame, `cyc:${info.season}:${info.i}`, 100 + game.k + runOf(state).qual.length * 7, 0, 999999999);
   const view = setup || state.tactics ? ntView(state, own) : null;
   const ownTeam = view ? teamInput(view, setup ?? baseTactics(view)) : undefined;
-  const base = prepareNationalMatch({ benchSize: BENCH_NATIONAL, ownTeam, seed: state.seed, matchSeed, day, own, opponent, opponentId: game.opp, ownStyle: NT_STYLE, rules: nameKo },
+  const base = prepareNationalMatch({ benchSize: BENCH_NATIONAL, ownTeam, seed: state.seed, matchSeed, day, own, opponent, opponentId: game.opp, ownStyle: NT_STYLE, rules: nameKo, importance: nationalImportance(game), withFoot: true },
     { selectLineup, inputTeam, matchInput, resolveInstructions: undefined });
   const boost = boostOf(activeCaptain(state.captain, own));
   if (boost) base.input.teams = [withCaptain(base.input.teams[0], boost), base.input.teams[1]];

@@ -295,3 +295,4 @@ console.log(`PASS ${passed} core groups + friendly/competition/training integrat
 await import('./benchSize.js');
 await import('./liveLineup.js');
 await import('./nationalForm.js');
+await import('./nationSquads.js'); // B23 対戦国の実在メンバー 段1

@@ -24,13 +24,15 @@ test('重さ: 親善は渡さない・公式は 0.5 超〜1 で、先へ進む�
   assert.equal(nationalImportance({ label: 'wc', ko: true, stage: '決勝' }, 1), 1);
 });
 
-test('利き足: 戦術未設定の代表戦は利き足が入る（カード側の利き足）・戦術ありは従来の経路のまま', () => {
-  const a = mk(false), p = prepareCycleMatch({ ...a.s, seed: 5 }, a.game);
+test('利き足: 既定は入れない（2026-12-18 見送り）・withFoot で戦術未設定の代表戦に入る・戦術ありは従来の経路で入る', () => {
+  const a = mk(false), none = prepareCycleMatch({ ...a.s, seed: 5 }, a.game);
+  assert.ok([...none.input.teams[0].players, ...none.input.teams[0].bench].every((x) => x.foot === undefined), '既定は利き足なし（従来と同じ）');
+  const p = prepareCycleMatch({ ...a.s, seed: 5 }, a.game, null, { withFoot: true });
   const pl = [...p.input.teams[0].players, ...p.input.teams[0].bench];
   assert.ok(pl.every((x) => x.foot === -1 || x.foot === 1), '全員に利き足');
   assert.ok(pl.every((x) => x.weak >= 0 && x.weak <= 1));
   const b = mk(true), pt = prepareCycleMatch({ ...b.s, seed: 5 }, b.game);
-  assert.ok([...pt.input.teams[0].players].every((x) => x.foot === -1 || x.foot === 1), '戦術ありも利き足あり（teamInput）');
+  assert.ok([...pt.input.teams[0].players].every((x) => x.foot === -1 || x.foot === 1), '戦術ありは利き足あり（teamInput）');
 });
 
 test('入力: 親善は importance なし。利き足を外し importance を消すと従来の入力と同じ形', () => {

@@ -80,7 +80,7 @@ if (isMainThread) {
       return parentPort.postMessage({ y, n, c, g: play(inp) });
     }
     const { s, game } = base(y);
-    const prep = prepareCycleMatch({ ...s, seed: seed }, game);
+    const prep = prepareCycleMatch({ ...s, seed: seed }, game, null, { withFoot: true });
     const input = structuredClone(prep.input); input.seed = seed; input.rules.injury = true;
     const strip = (inp, foot) => { delete inp.importance; if (!foot) for (const t of inp.teams) for (const p of [...t.players, ...t.bench]) { delete p.foot; delete p.weak; } };
     strip(input, c === 'foot');

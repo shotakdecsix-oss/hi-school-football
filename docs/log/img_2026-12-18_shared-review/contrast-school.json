@@ -1,0 +1,1512 @@
+[
+  {
+    "screen": "school-before-weekly",
+    "orientation": "landscape",
+    "checked": 98,
+    "low": [
+      {
+        "text": "2026",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "年度",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "週次報告",
+        "ratio": 1.09,
+        "element": ""
+      },
+      {
+        "text": "太田 岳",
+        "ratio": 1.1,
+        "element": "player-label-name"
+      },
+      {
+        "text": "アンカー系 DM",
+        "ratio": 1.1,
+        "element": "player-label-type"
+      },
+      {
+        "text": "↘️",
+        "ratio": 1.1,
+        "element": "player-label-form"
+      },
+      {
+        "text": "93",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "%",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "タックル",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "9",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "→",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "10",
+        "ratio": 1.83,
+        "element": "ability-value"
+      },
+      {
+        "text": "林 航",
+        "ratio": 1.1,
+        "element": "player-label-name"
+      },
+      {
+        "text": "裏抜け系 FW",
+        "ratio": 1.1,
+        "element": "player-label-type"
+      },
+      {
+        "text": "⬇️",
+        "ratio": 1.1,
+        "element": "player-label-form"
+      },
+      {
+        "text": "87",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "%",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "統率力",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "5",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "→",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "6",
+        "ratio": 2.25,
+        "element": "ability-value ability-value-caution"
+      },
+      {
+        "text": "山田 隆之",
+        "ratio": 1.1,
+        "element": "player-label-name"
+      },
+      {
+        "text": "突破系 RW",
+        "ratio": 1.1,
+        "element": "player-label-type"
+      },
+      {
+        "text": "💧",
+        "ratio": 1.1,
+        "element": "player-label-icon"
+      },
+      {
+        "text": "↗️",
+        "ratio": 1.1,
+        "element": "player-label-form"
+      },
+      {
+        "text": "107",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "%",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "ロングキック",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "6",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "→",
+        "ratio": 1.1,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "school-before-weekly",
+    "orientation": "portrait",
+    "checked": 99,
+    "low": [
+      {
+        "text": "2026",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "年度",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "週次報告",
+        "ratio": 1.09,
+        "element": ""
+      },
+      {
+        "text": "太田 岳",
+        "ratio": 1.1,
+        "element": "player-label-name"
+      },
+      {
+        "text": "アンカー系 DM",
+        "ratio": 1.1,
+        "element": "player-label-type"
+      },
+      {
+        "text": "↘️",
+        "ratio": 1.1,
+        "element": "player-label-form"
+      },
+      {
+        "text": "93",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "%",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "タックル",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "9",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "→",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "10",
+        "ratio": 1.83,
+        "element": "ability-value"
+      },
+      {
+        "text": "林 航",
+        "ratio": 1.1,
+        "element": "player-label-name"
+      },
+      {
+        "text": "裏抜け系 FW",
+        "ratio": 1.1,
+        "element": "player-label-type"
+      },
+      {
+        "text": "⬇️",
+        "ratio": 1.1,
+        "element": "player-label-form"
+      },
+      {
+        "text": "87",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "%",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "統率力",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "5",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "→",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "6",
+        "ratio": 2.25,
+        "element": "ability-value ability-value-caution"
+      },
+      {
+        "text": "山田 隆之",
+        "ratio": 1.1,
+        "element": "player-label-name"
+      },
+      {
+        "text": "突破系 RW",
+        "ratio": 1.1,
+        "element": "player-label-type"
+      },
+      {
+        "text": "💧",
+        "ratio": 1.1,
+        "element": "player-label-icon"
+      },
+      {
+        "text": "↗️",
+        "ratio": 1.1,
+        "element": "player-label-form"
+      },
+      {
+        "text": "107",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "%",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "ロングキック",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "6",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "→",
+        "ratio": 1.1,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "school-before-weekly-growth",
+    "orientation": "landscape",
+    "checked": 103,
+    "low": [
+      {
+        "text": "2026",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "年度",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "週次報告",
+        "ratio": 1.09,
+        "element": ""
+      },
+      {
+        "text": "太田 岳",
+        "ratio": 1.1,
+        "element": "player-label-name"
+      },
+      {
+        "text": "アンカー系 DM",
+        "ratio": 1.1,
+        "element": "player-label-type"
+      },
+      {
+        "text": "↘️",
+        "ratio": 1.1,
+        "element": "player-label-form"
+      },
+      {
+        "text": "93",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "%",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "タックル",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "9",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "→",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "10",
+        "ratio": 1.83,
+        "element": "ability-value"
+      },
+      {
+        "text": "林 航",
+        "ratio": 1.1,
+        "element": "player-label-name"
+      },
+      {
+        "text": "裏抜け系 FW",
+        "ratio": 1.1,
+        "element": "player-label-type"
+      },
+      {
+        "text": "⬇️",
+        "ratio": 1.1,
+        "element": "player-label-form"
+      },
+      {
+        "text": "87",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "%",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "統率力",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "5",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "→",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "6",
+        "ratio": 2.25,
+        "element": "ability-value ability-value-caution"
+      },
+      {
+        "text": "山田 隆之",
+        "ratio": 1.1,
+        "element": "player-label-name"
+      },
+      {
+        "text": "突破系 RW",
+        "ratio": 1.1,
+        "element": "player-label-type"
+      },
+      {
+        "text": "💧",
+        "ratio": 1.1,
+        "element": "player-label-icon"
+      },
+      {
+        "text": "↗️",
+        "ratio": 1.1,
+        "element": "player-label-form"
+      },
+      {
+        "text": "107",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "%",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "ロングキック",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "6",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "→",
+        "ratio": 1.1,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "school-before-weekly-growth",
+    "orientation": "portrait",
+    "checked": 111,
+    "low": [
+      {
+        "text": "2026",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "年度",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "週次報告",
+        "ratio": 1.09,
+        "element": ""
+      },
+      {
+        "text": "太田 岳",
+        "ratio": 1.1,
+        "element": "player-label-name"
+      },
+      {
+        "text": "アンカー系 DM",
+        "ratio": 1.1,
+        "element": "player-label-type"
+      },
+      {
+        "text": "↘️",
+        "ratio": 1.1,
+        "element": "player-label-form"
+      },
+      {
+        "text": "93",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "%",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "タックル",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "9",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "→",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "10",
+        "ratio": 1.83,
+        "element": "ability-value"
+      },
+      {
+        "text": "林 航",
+        "ratio": 1.1,
+        "element": "player-label-name"
+      },
+      {
+        "text": "裏抜け系 FW",
+        "ratio": 1.1,
+        "element": "player-label-type"
+      },
+      {
+        "text": "⬇️",
+        "ratio": 1.1,
+        "element": "player-label-form"
+      },
+      {
+        "text": "87",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "%",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "統率力",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "5",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "→",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "6",
+        "ratio": 2.25,
+        "element": "ability-value ability-value-caution"
+      },
+      {
+        "text": "山田 隆之",
+        "ratio": 1.1,
+        "element": "player-label-name"
+      },
+      {
+        "text": "突破系 RW",
+        "ratio": 1.1,
+        "element": "player-label-type"
+      },
+      {
+        "text": "💧",
+        "ratio": 1.1,
+        "element": "player-label-icon"
+      },
+      {
+        "text": "↗️",
+        "ratio": 1.1,
+        "element": "player-label-form"
+      },
+      {
+        "text": "107",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "%",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "ロングキック",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "6",
+        "ratio": 1.1,
+        "element": ""
+      },
+      {
+        "text": "→",
+        "ratio": 1.1,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "school-before-monthly",
+    "orientation": "landscape",
+    "checked": 22,
+    "low": [
+      {
+        "text": "2026",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "年度",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "月次報告",
+        "ratio": 1.09,
+        "element": ""
+      },
+      {
+        "text": "最も伸びた選手 辻 正人 タックル↑",
+        "ratio": 1.09,
+        "element": ""
+      },
+      {
+        "text": "／",
+        "ratio": 1.09,
+        "element": "report-headline"
+      },
+      {
+        "text": "注意事項なし",
+        "ratio": 1.09,
+        "element": "report-headline"
+      },
+      {
+        "text": "詳しく見る",
+        "ratio": 1.09,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "school-before-monthly",
+    "orientation": "portrait",
+    "checked": 23,
+    "low": [
+      {
+        "text": "2026",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "年度",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "月次報告",
+        "ratio": 1.09,
+        "element": ""
+      },
+      {
+        "text": "最も伸びた選手 辻 正人 タックル↑",
+        "ratio": 1.09,
+        "element": ""
+      },
+      {
+        "text": "／",
+        "ratio": 1.09,
+        "element": "report-headline"
+      },
+      {
+        "text": "注意事項なし",
+        "ratio": 1.09,
+        "element": "report-headline"
+      },
+      {
+        "text": "詳しく見る",
+        "ratio": 1.09,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "school-before-monthly-growth",
+    "orientation": "landscape",
+    "checked": 53,
+    "low": [
+      {
+        "text": "2026",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "年度",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "月次報告",
+        "ratio": 1.09,
+        "element": ""
+      },
+      {
+        "text": "最も伸びた選手 辻 正人 タックル↑",
+        "ratio": 1.09,
+        "element": ""
+      },
+      {
+        "text": "／",
+        "ratio": 1.09,
+        "element": "report-headline"
+      },
+      {
+        "text": "注意事項なし",
+        "ratio": 1.09,
+        "element": "report-headline"
+      },
+      {
+        "text": "詳しく見る",
+        "ratio": 1.09,
+        "element": ""
+      },
+      {
+        "text": "2026年4月1日（水）",
+        "ratio": 1.09,
+        "element": ""
+      },
+      {
+        "text": "〜",
+        "ratio": 1.09,
+        "element": ""
+      },
+      {
+        "text": "2026年5月1日（金）",
+        "ratio": 1.09,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "school-before-monthly-growth",
+    "orientation": "portrait",
+    "checked": 152,
+    "low": [
+      {
+        "text": "2026",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "年度",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "月次報告",
+        "ratio": 1.09,
+        "element": ""
+      },
+      {
+        "text": "最も伸びた選手 辻 正人 タックル↑",
+        "ratio": 1.09,
+        "element": ""
+      },
+      {
+        "text": "／",
+        "ratio": 1.09,
+        "element": "report-headline"
+      },
+      {
+        "text": "注意事項なし",
+        "ratio": 1.09,
+        "element": "report-headline"
+      },
+      {
+        "text": "詳しく見る",
+        "ratio": 1.09,
+        "element": ""
+      },
+      {
+        "text": "2026年4月1日（水）",
+        "ratio": 1.09,
+        "element": ""
+      },
+      {
+        "text": "〜",
+        "ratio": 1.09,
+        "element": ""
+      },
+      {
+        "text": "2026年5月1日（金）",
+        "ratio": 1.09,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "school-before-home",
+    "orientation": "landscape",
+    "checked": 111,
+    "low": [
+      {
+        "text": "1",
+        "ratio": 3.61,
+        "element": "talk-unread"
+      },
+      {
+        "text": "あと",
+        "ratio": 3.94,
+        "element": "home-days"
+      },
+      {
+        "text": "0",
+        "ratio": 3.94,
+        "element": "home-days"
+      },
+      {
+        "text": "日",
+        "ratio": 3.94,
+        "element": "home-days"
+      },
+      {
+        "text": "▲",
+        "ratio": 3.94,
+        "element": "home-word"
+      },
+      {
+        "text": "有利",
+        "ratio": 3.94,
+        "element": "home-word"
+      },
+      {
+        "text": "2–0",
+        "ratio": 3.94,
+        "element": "home-word"
+      }
+    ]
+  },
+  {
+    "screen": "school-before-home",
+    "orientation": "portrait",
+    "checked": 102,
+    "low": [
+      {
+        "text": "1",
+        "ratio": 3.61,
+        "element": "talk-unread"
+      },
+      {
+        "text": "あと",
+        "ratio": 3.94,
+        "element": "home-days"
+      },
+      {
+        "text": "0",
+        "ratio": 3.94,
+        "element": "home-days"
+      },
+      {
+        "text": "日",
+        "ratio": 3.94,
+        "element": "home-days"
+      },
+      {
+        "text": "▲",
+        "ratio": 3.94,
+        "element": "home-word"
+      },
+      {
+        "text": "有利",
+        "ratio": 3.94,
+        "element": "home-word"
+      },
+      {
+        "text": "2–0",
+        "ratio": 3.94,
+        "element": "home-word"
+      }
+    ]
+  },
+  {
+    "screen": "school-before-home-settings",
+    "orientation": "landscape",
+    "checked": 12,
+    "low": [
+      {
+        "text": "設定",
+        "ratio": 1.03,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "school-before-home-settings",
+    "orientation": "portrait",
+    "checked": 20,
+    "low": [
+      {
+        "text": "設定",
+        "ratio": 1.03,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "school-before-players",
+    "orientation": "landscape",
+    "checked": 81,
+    "low": [
+      {
+        "text": "2026",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "年度",
+        "ratio": 2.06,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "school-before-players",
+    "orientation": "portrait",
+    "checked": 126,
+    "low": [
+      {
+        "text": "2026",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "年度",
+        "ratio": 2.06,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "school-before-tactics",
+    "orientation": "landscape",
+    "checked": 63,
+    "low": [
+      {
+        "text": "2026",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "年度",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "SB",
+        "ratio": 1.58,
+        "element": "pin-role"
+      },
+      {
+        "text": "4",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "3",
+        "ratio": 1.15,
+        "element": "pin-grade"
+      },
+      {
+        "text": "年",
+        "ratio": 1.15,
+        "element": "pin-grade"
+      },
+      {
+        "text": "CB",
+        "ratio": 1.58,
+        "element": "pin-role"
+      },
+      {
+        "text": "3",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "3",
+        "ratio": 1.15,
+        "element": "pin-grade"
+      },
+      {
+        "text": "年",
+        "ratio": 1.15,
+        "element": "pin-grade"
+      },
+      {
+        "text": "SMF",
+        "ratio": 1.58,
+        "element": "pin-role"
+      },
+      {
+        "text": "11",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "3",
+        "ratio": 1.15,
+        "element": "pin-grade"
+      },
+      {
+        "text": "年",
+        "ratio": 1.15,
+        "element": "pin-grade"
+      },
+      {
+        "text": "CM",
+        "ratio": 1.58,
+        "element": "pin-role"
+      },
+      {
+        "text": "7",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "2",
+        "ratio": 1.15,
+        "element": "pin-grade"
+      },
+      {
+        "text": "年",
+        "ratio": 1.15,
+        "element": "pin-grade"
+      },
+      {
+        "text": "CF",
+        "ratio": 1.58,
+        "element": "pin-role"
+      }
+    ]
+  },
+  {
+    "screen": "school-before-tactics",
+    "orientation": "portrait",
+    "checked": 90,
+    "low": [
+      {
+        "text": "2026",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "年度",
+        "ratio": 2.06,
+        "element": ""
+      },
+      {
+        "text": "1",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "1",
+        "ratio": 1.15,
+        "element": "pin-grade"
+      },
+      {
+        "text": "年",
+        "ratio": 1.15,
+        "element": "pin-grade"
+      },
+      {
+        "text": "SB",
+        "ratio": 1.58,
+        "element": "pin-role"
+      },
+      {
+        "text": "4",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "3",
+        "ratio": 1.15,
+        "element": "pin-grade"
+      },
+      {
+        "text": "年",
+        "ratio": 1.15,
+        "element": "pin-grade"
+      },
+      {
+        "text": "CB",
+        "ratio": 1.58,
+        "element": "pin-role"
+      },
+      {
+        "text": "3",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "3",
+        "ratio": 1.15,
+        "element": "pin-grade"
+      },
+      {
+        "text": "年",
+        "ratio": 1.15,
+        "element": "pin-grade"
+      },
+      {
+        "text": "CB",
+        "ratio": 1.58,
+        "element": "pin-role"
+      },
+      {
+        "text": "2",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "1",
+        "ratio": 1.15,
+        "element": "pin-grade"
+      },
+      {
+        "text": "年",
+        "ratio": 1.15,
+        "element": "pin-grade"
+      },
+      {
+        "text": "11",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "3",
+        "ratio": 1.15,
+        "element": "pin-grade"
+      },
+      {
+        "text": "7",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "8",
+        "ratio": 1.15,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "school-before-match",
+    "orientation": "landscape",
+    "checked": 28,
+    "low": [
+      {
+        "text": "指で回転・2本でズーム・ダブルタップで戻す",
+        "ratio": 1.18,
+        "element": "pitch3d-hint"
+      }
+    ]
+  },
+  {
+    "screen": "school-before-match",
+    "orientation": "portrait",
+    "checked": 27,
+    "low": [
+      {
+        "text": "指で回転・2本でズーム・ダブルタップで戻す",
+        "ratio": 1.18,
+        "element": "pitch3d-hint"
+      }
+    ]
+  },
+  {
+    "screen": "school-before-settings",
+    "orientation": "landscape",
+    "checked": 45,
+    "low": [
+      {
+        "text": "選手名",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "吹き出し",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "汗（消耗）",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "開始",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "10",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": ":",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "00",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "·",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "春",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "・",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "昼",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "・",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "雨",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "エクストリーム演出",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "画質",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "描画上限",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "指で回転・2本でズーム・ダブルタップで戻す",
+        "ratio": 1.18,
+        "element": "pitch3d-hint"
+      }
+    ]
+  },
+  {
+    "screen": "school-before-settings",
+    "orientation": "portrait",
+    "checked": 44,
+    "low": [
+      {
+        "text": "選手名",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "吹き出し",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "汗（消耗）",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "開始",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "10",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": ":",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "00",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "·",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "春",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "・",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "昼",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "・",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "雨",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "エクストリーム演出",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "画質",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "描画上限",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "指で回転・2本でズーム・ダブルタップで戻す",
+        "ratio": 1.18,
+        "element": "pitch3d-hint"
+      }
+    ]
+  },
+  {
+    "screen": "school-after-weekly",
+    "orientation": "landscape",
+    "checked": 98,
+    "low": []
+  },
+  {
+    "screen": "school-after-weekly",
+    "orientation": "portrait",
+    "checked": 99,
+    "low": []
+  },
+  {
+    "screen": "school-after-weekly-growth",
+    "orientation": "landscape",
+    "checked": 103,
+    "low": []
+  },
+  {
+    "screen": "school-after-weekly-growth",
+    "orientation": "portrait",
+    "checked": 111,
+    "low": []
+  },
+  {
+    "screen": "school-after-monthly",
+    "orientation": "landscape",
+    "checked": 22,
+    "low": []
+  },
+  {
+    "screen": "school-after-monthly",
+    "orientation": "portrait",
+    "checked": 23,
+    "low": []
+  },
+  {
+    "screen": "school-after-monthly-growth",
+    "orientation": "landscape",
+    "checked": 53,
+    "low": []
+  },
+  {
+    "screen": "school-after-monthly-growth",
+    "orientation": "portrait",
+    "checked": 152,
+    "low": []
+  },
+  {
+    "screen": "school-after-home",
+    "orientation": "landscape",
+    "checked": 111,
+    "low": []
+  },
+  {
+    "screen": "school-after-home",
+    "orientation": "portrait",
+    "checked": 102,
+    "low": []
+  },
+  {
+    "screen": "school-after-home-settings",
+    "orientation": "landscape",
+    "checked": 12,
+    "low": []
+  },
+  {
+    "screen": "school-after-home-settings",
+    "orientation": "portrait",
+    "checked": 21,
+    "low": []
+  },
+  {
+    "screen": "school-after-players",
+    "orientation": "landscape",
+    "checked": 81,
+    "low": []
+  },
+  {
+    "screen": "school-after-players",
+    "orientation": "portrait",
+    "checked": 126,
+    "low": []
+  },
+  {
+    "screen": "school-after-tactics",
+    "orientation": "landscape",
+    "checked": 73,
+    "low": []
+  },
+  {
+    "screen": "school-after-tactics",
+    "orientation": "portrait",
+    "checked": 57,
+    "low": []
+  },
+  {
+    "screen": "school-after-match",
+    "orientation": "landscape",
+    "checked": 28,
+    "low": []
+  },
+  {
+    "screen": "school-after-match",
+    "orientation": "portrait",
+    "checked": 27,
+    "low": []
+  },
+  {
+    "screen": "school-after-settings",
+    "orientation": "landscape",
+    "checked": 44,
+    "low": []
+  },
+  {
+    "screen": "school-after-settings",
+    "orientation": "portrait",
+    "checked": 45,
+    "low": []
+  }
+]

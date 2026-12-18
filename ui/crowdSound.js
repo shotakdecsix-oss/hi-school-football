@@ -2,6 +2,7 @@
 import {readPreference} from './preferences.js';
 
 export const CROWD_SOUND_KEY='crowdSound';
+export const GOAL_SOUND_KEY='match.goalSound';
 let context;
 function audioContext(){
   const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
@@ -9,10 +10,13 @@ function audioContext(){
   try{return context??=new Audio();}catch{return null;}
 }
 function enabled(){return readPreference(CROWD_SOUND_KEY,true,{valid:v=>typeof v==='boolean'});}
+function goalEnabled(){return readPreference(GOAL_SOUND_KEY,true,{valid:v=>typeof v==='boolean'});}
 export function primeCrowdSound(){
-  const unlock=()=>{if(!enabled())return;const c=audioContext();if(c?.state==='suspended')c.resume().catch(()=>{});};
-  document.addEventListener('pointerdown',unlock,true);document.addEventListener('keydown',unlock,true);
-  return()=>{document.removeEventListener('pointerdown',unlock,true);document.removeEventListener('keydown',unlock,true);};
+  const unlock=()=>{if(!enabled()&&!goalEnabled())return;const c=audioContext();if(c&&c.state!=='running')c.resume().catch(()=>{});};
+  // iOS のタッチ操作では pointerdown より後に再生が許可される場合がある。
+  const events=['pointerdown','pointerup','touchend','click','keydown'];
+  for(const event of events)document.addEventListener(event,unlock,true);
+  return()=>{for(const event of events)document.removeEventListener(event,unlock,true);};
 }
 export function playCrowdSound(){
   if(!enabled())return;
@@ -30,5 +34,21 @@ export function playCrowdSound(){
     source.connect(filter);filter.connect(gain);gain.connect(c.destination);
     const stop=()=>{try{source.stop();}catch{}};
     source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};source.start(now);return stop;
+  }catch{return;}
+}
+
+export function playGoalSound(){
+  if(!goalEnabled())return;
+  const c=audioContext();if(!c||c.state!=='running')return;
+  try{
+    const now=c.currentTime,osc=c.createOscillator(),gain=c.createGain();
+    osc.type='sine';osc.frequency.setValueAtTime(720,now);
+    osc.frequency.linearRampToValueAtTime(1080,now+.16);
+    osc.frequency.linearRampToValueAtTime(920,now+.34);
+    gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(.075,now+.025);
+    gain.gain.linearRampToValueAtTime(0,now+.4);
+    osc.connect(gain);gain.connect(c.destination);
+    osc.onended=()=>{osc.disconnect();gain.disconnect();};osc.start(now);osc.stop(now+.42);
+    return()=>{try{osc.stop();}catch{}};
   }catch{return;}
 }

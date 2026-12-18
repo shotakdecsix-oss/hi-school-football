@@ -5,7 +5,7 @@ import {abilityValues,highSchoolRank} from '../sim/playerPresentation.js';
 import {primaryPosition} from '../sim/players.js';
 
 // 同じ札を一覧と詳細に使い、表示密度だけを切り替える。
-export function PlayerCard({player,number,position,level,rank,stars,compact=false,conditions=true,grade=false,children}) {
+export function PlayerCard({player,number,position,level,rank,stars,compact=false,conditions=true,grade=false,formGauge=false,children}) {
   const reference=usePlayerTypeReference();
   if(!player)return null;
   const p=player,form=formPercent(p),fatigue=p.play?.cond?.fatigue,traits=traitIcons(p);
@@ -17,7 +17,7 @@ export function PlayerCard({player,number,position,level,rank,stars,compact=fals
       ${level!=null?html`<span class="player-card-level" title="総合力">${level}</span>`:null}
       ${rank?html`<span class="player-card-rank" title="高校レベル">${rank}</span>`:null}
       ${stars!=null?html`<span class="player-card-stars" aria-label=${'序列 '+stars+'つ星'}>★${stars}</span>`:null}
-      ${conditions&&form!==null?html`<span title="調子">${formArrow(p)}${form}%</span>`:null}
+      ${conditions&&form!==null?(formGauge?html`<span class="player-form-gauge" role="meter" aria-label="調子" aria-valuemin="80" aria-valuemax="120" aria-valuenow=${form} title=${'調子 '+form+'%'}><i style=${{width:Math.max(0,Math.min(100,(form-80)*2.5))+'%'}}/></span>`:html`<span title="調子">${formArrow(p)}${form}%</span>`):null}
       ${conditions&&Number.isFinite(fatigue)?html`<span title="疲労" aria-label=${'疲労 '+Math.round(fatigue)+'%'} class="player-card-fatigue"><i style=${{width:Math.max(0,Math.min(100,fatigue))+'%'}}/></span>`:null}</span>
       ${!compact&&playerTypeShort(p,reference)?html`<small class="player-card-type">${playerTypeShort(p,reference)}</small>`:null}
       ${!compact&&traits.length?html`<span class="player-card-traits">${traits.map(t=>html`<span title=${t.name} aria-label=${t.name}>${t.icon}</span>`)}</span>`:null}

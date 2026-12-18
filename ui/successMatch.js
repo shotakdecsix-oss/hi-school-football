@@ -1,6 +1,7 @@
 import {calculateToMinute} from './matchCalculation.js';
 import {useMatchCalculation} from './matchCalcControl.js';
 import {MatchHud} from './matchHud.js';
+import {MatchControls,MatchStoryBand,useMatchStory} from './matchControls.js';
 // 試合前（起用・要求・個人指示・見方）と、試合（観戦・ハイライト・スキップ）。
 import { abilityValueClass } from './abilityLabels.js';
 import { html, useState, useEffect, useRef } from './vendor/preact-htm.js';
@@ -124,6 +125,7 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
   const [choiceOn] = useChoiceSetting(), useLive = choiceOn && (first === 'watch' || first === 'highlight'), start = first === 'highlight' && !useLive ? 'replay' : first;
   const position = prepared.rosters[0].find((p) => p.id === HERO_ID).play.mainPosition;
   const [mode, setMode] = useState(start), [result, setResult] = useState(null), [view, setView] = useState(null), [error, setError] = useState('');
+  const {story,storyEnabled,setStoryEnabled}=useMatchStory(view);
   const [running, setRunning] = useState(start==='replay'), [speed, setSpeed] = useState(start === 'highlight' ? 2 : 10), [bubble, setBubble] = useState(null), [fruit, setFruit] = useState(0), [label, setLabel] = useState('');
   const [mode3d, setMode3d] = usePreference('success.3d', true, { valid: (v) => typeof v === 'boolean' });
   const { max, side, setSide, bare, blankTap, toggleMax } = useMatchMax();
@@ -300,6 +302,7 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
   const title = prepared.ntGame !== undefined ? `${prepared.teamName} 親善試合` : prepared.cup ? prepared.cup.name : prepared.camp ? 'キャンプ最終週の練習試合' : prepared.sub ? `サブ組の試合 第${prepared.round + 1}節` : `第${prepared.round + 1}節 ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'}`;
   const clock = done ? '試合終了' : matchClockLong(rules, view.events, f.t, f);
   const atkEx = attackSign(f.half), color = colors?.[0]?.shirt;
+  const controls={ex:atkEx,attack:atk,onAttack:()=>setAtk(atk==='on'?'off':'on'),arrowRef:atkArrow,mode3d,color,max,onMode:()=>setMode3d(!mode3d),onMax:()=>toggleMax(!max),storyEnabled,setStoryEnabled};
   let two = '', box = VIEWBOX;
   if (!mode3d) {
     const x = f.xy[2 * heroAt], y = f.xy[2 * heroAt + 1];
@@ -329,10 +332,9 @@ export function MatchView({ prepared, mode: first, onFinish, onBack }) {
   return html`<div class=${`match-screen sx-match${max ? ' pitch-max' : ''}${max && side ? ' side-open' : ''}${panel === 'スタッツ' ? ' stats-open' : ''}${max && bare ? ' bare' : ''}`}>
     <${GoalOverlay} goal=${goals[0]} persons=${persons} onSkip=${()=>setGoals(q=>q.slice(1))}/>
     <header class="match-score"><span class="match-title" title=${title}>${title}</span><${NamedScore} names=${names} score=${f.score} colors=${colors}/><span class="match-clock">${clock}</span>${badge}${mode === 'replay' ? null : speedSelect}</header>
-    <section class=${`match-pitch${zoom && mode === 'replay' ? ' sx-zoom' : ''}`}>${mode3d ? html`<${Pitch3D} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${colors} players=${shown.players} input=${shown.input} persons=${persons} onReplay=${onReplay} onBlankTap=${blankTap} attack=${bare ? 'off' : atk} attackArrow=${atkArrow} hero=${heroAt} skySeason=${successSeason(prepared.season, prepared.day)} defaultCam="chase" followTarget=${heroAt}/>` :
-        html`<svg onClick=${blankTap} viewBox=${box} role="img" aria-label="試合の2Dピッチ" preserveAspectRatio="xMidYMid meet"><g dangerouslySetInnerHTML=${{ __html: two }}/></svg>`}
-      <${AttackBadge} ex=${atkEx} on=${atk} onToggle=${() => setAtk(atk === 'on' ? 'off' : 'on')} arrowRef=${atkArrow} mode3d=${mode3d} color=${color}/>
-      <${PitchButtons} mode3d=${mode3d} onMode=${() => setMode3d(!mode3d)} max=${max} onMax=${() => toggleMax(!max)}/>
+    <section class=${`match-pitch${zoom && mode === 'replay' ? ' sx-zoom' : ''}`}>${mode3d ? html`<${Pitch3D} controls=${controls} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${colors} players=${shown.players} input=${shown.input} persons=${persons} onReplay=${onReplay} onBlankTap=${blankTap} attack=${bare ? 'off' : atk} attackArrow=${atkArrow} hero=${heroAt} skySeason=${successSeason(prepared.season, prepared.day)} defaultCam="chase" followTarget=${heroAt}/>` :
+        html`<svg onClick=${blankTap} viewBox=${box} role="img" aria-label="試合の2Dピッチ" preserveAspectRatio="xMidYMid meet"><g dangerouslySetInnerHTML=${{ __html: two }}/></svg><${MatchControls} controls=${controls}/>`}
+      <${MatchStoryBand} story=${story}/>
       ${max&&!bare&&view?html`<${MatchHud} view=${view} names=${names} colors=${colors} clock=${done?'終了':matchClockLabel(rules,view.events,f.t,f)} load=${()=>client.current.send('stats')} onStats=${()=>{setPanel('スタッツ');setSide(true);}}/>`:null}
       ${max ? html`<div class="pitch-max-bar"><${NamedScore} names=${names} score=${f.score} colors=${colors}/><small>${done ? '終了' : matchClockLabel(rules, view.events, f.t, f)}</small>${badge}${done ? reportButton : html`${playButton}<button class="bar-more" aria-label="操作メニュー" aria-expanded=${menu} onClick=${() => setMenu((m) => !m)}>☰</button>
         <div class=${`bar-menu${menu ? ' open' : ''}`} role="menu" onClick=${() => setMenu(false)}>${mode === 'replay' ? null : html`<label>速度 ${speedSelect}</label>`}${modeButton}<button onClick=${openLog}>実況</button><${StatsMenuButton} panel=${panel} setPanel=${setPanel} setSide=${setSide}/>${mode==='replay'?null:html`<button disabled=${calc.disabled} onClick=${calc.open}>指定分まで計算</button>`}${skipButton}</div>`}</div>` : null}

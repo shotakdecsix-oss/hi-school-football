@@ -54,11 +54,11 @@ export function ResultMark({outcome}) {
 }
 
 const CONFETTI = Array.from({length: 30}, (_, i) => ({x: (i * 37) % 100, d: ((i * 53) % 100) / 100 * 0.9, s: 0.7 + ((i * 29) % 10) / 20, c: i % 3}));
-export function ResultOverlay({cue, onDone}) {
-  useEffect(() => { const stop=cue.crowd?playCrowdSound():null,t = setTimeout(onDone, cue.type === 'draw' ? 2000 : RESULT_MS); return () => {clearTimeout(t);stop?.();}; }, [cue]);
+export function ResultOverlay({cue, onDone, className='', children}) {
+  useEffect(() => { const stop=cue.crowd?playCrowdSound():null,t = setTimeout(onDone, cue.type === 'draw' ? 2000 : cue.world ? 4500 : RESULT_MS); return () => {clearTimeout(t);stop?.();}; }, [cue]);
   const colors = [cue.color, '#ffffff', '#ffdf65'];
-  return html`<div class=${`result-overlay result-${cue.type}${cue.special ? ' result-special' : ''}${cue.crowd?' result-national':''}`} role="status" aria-label="試合結果の演出（タップで閉じる）" style=${`--rc:${cue.color}`} onClick=${onDone}>
+  return html`<div class=${`result-overlay result-${cue.type}${cue.special ? ' result-special' : ''}${cue.crowd?' result-national':''} ${className}`} role="status" aria-label="試合結果の演出（タップで閉じる）" style=${`--rc:${cue.color}`} onClick=${onDone}>
     ${cue.type === 'win' ? html`<div class="result-confetti" aria-hidden="true">${CONFETTI.map(p => html`<i style=${`left:${p.x}%;animation-delay:${p.d}s;background:${colors[p.c]};transform:scale(${p.s})`}></i>`)}</div>` : null}
-    <div class="result-body"><small>${cue.competition}</small><strong>${cue.title}</strong><span class="result-score">${cue.score}</span>${cue.sub ? html`<p>${cue.sub}</p>` : null}
+    <div class="result-body">${children}<small>${cue.competition}</small><strong>${cue.title}</strong><span class="result-score">${cue.score}</span>${cue.sub ? html`<p>${cue.sub}</p>` : null}
       <button class="result-close" onClick=${e=>{e.stopPropagation();onDone();}}>演出をスキップ</button></div></div>`;
 }

@@ -9,6 +9,8 @@ import { NATIONS } from '../data/nations.js';
 import { ntOpponents } from '../sim/national/call.js';
 import { NT, NT_CUP_RESULT } from '../sim/national/consts.js';
 import { callMade, currentStep, cupView, groupOf, isLegacy, nextGame, qualStage, qualTable, runOf, seasonOf, timelineOf } from '../sim/national/cycle.js';
+import { NationFlag } from './nationFlag.js';
+import { NationalCrest } from './nationalArt.js';
 
 const NAMES = Object.fromEntries(NATIONS.map((n) => [n.id, n.name]));
 const TABS = [['予定', 'week'], ['結果', 'report'], ['大会表', 'cups']];
@@ -42,7 +44,7 @@ function SchedulePlan({ state, plan, info, next, entry, busy, onPlay }) {
         return html`<article key=${step.index} class="compact-fixture soft-card" aria-current=${current ? 'step' : null}>
           <span class="match-badge">${cup ? html`<${LineIcon} name="cups"/>` : '第' + (step.w + 1) + '枠'}</span>
           <strong>${stepName(step)}</strong>
-          ${current ? html`<span class="nat-current-match"><b>次の試合</b> ${next?.name ?? '未定'}${next ? ' · 第' + (next.k + 1) + '戦' : ''}</span>` : null}
+          ${current ? html`<span class="nat-current-match"><b>次の試合</b> ${next ? html`<${NationFlag} id=${next.opp} name=${next.name}/> ${next.name} · 第${next.k+1}戦` : '未定'}</span>` : null}
           <span class="nat-calendar-status">${status}</span>
           ${current && next ? html`<button disabled=${busy} onClick=${onPlay}>${callMade(state) ? '試合準備へ' : '招集へ'}</button>` : null}
         </article>`;
@@ -109,7 +111,7 @@ function Standings({ rows, label, pass }) {
     <tbody>${rows.map((row, index) => {
       const diff = row.gf - row.ga;
       return html`<tr key=${row.id} class=${(row.id === 'jpn' ? 'me' : '') + (pass && index === 1 ? ' cut' : '')}>
-        <td>${index + 1}</td><th scope="row">${NAMES[row.id]}</th><td>${row.p}</td><td>${row.pts}</td><td>${row.w}-${row.d}-${row.l}</td><td>${diff > 0 ? '+' : ''}${diff}</td>
+        <td>${index + 1}</td><th scope="row"><${NationFlag} id=${row.id} name=${NAMES[row.id]}/> ${NAMES[row.id]}</th><td>${row.p}</td><td>${row.pts}</td><td>${row.w}-${row.d}-${row.l}</td><td>${diff > 0 ? '+' : ''}${diff}</td>
       </tr>${pass && index === 1 ? html`<tr class="nat-cut" key="cut"><td colspan="6">▲ ${pass}</td></tr>` : null}`;
     })}</tbody>
   </table>`;
@@ -122,7 +124,7 @@ function CupTable({ cup }) {
     ${cup.stages.map(({ name, ties }) => html`<section class="nat-cup-round" key=${name}>
       <h2>${name}</h2>
       ${ties.map((tie) => html`<article class="compact-fixture soft-card" key=${tie.a + ':' + tie.b}>
-        <strong>${NAMES[tie.a]} 対 ${NAMES[tie.b]}</strong><span>${scoreLabel(tie)}</span>
+        <strong><${NationFlag} id=${tie.a} name=${NAMES[tie.a]}/> ${NAMES[tie.a]} 対 <${NationFlag} id=${tie.b} name=${NAMES[tie.b]}/> ${NAMES[tie.b]}</strong><span>${scoreLabel(tie)}</span>
       </article>`)}
       ${cup.next?.stage === name ? html`<p class="nat-current-match">次の試合 · 日本 対 ${NAMES[cup.next.opp] ?? '未定'}</p>` : null}
     </section>`)}`;
@@ -170,6 +172,7 @@ export function NationalSchedule({ state, busy, onHome, onPlayers, onTactics, on
     <${NationalNav} page="schedule" busy=${busy} matchReady=${!!next} onHome=${onHome} onPlayers=${onPlayers} onTactics=${onTactics} onPlay=${onPlay}/>
     <section class="coach-screen schedule-screen soft-ui" aria-label="大会・日程">
       <header class="screen-tabs">
+        <${NationalCrest} size=${32}/>
         <div class="match-tabs soft-tabs" role="group" aria-label="大会・日程の表示">${TABS.map(([name, icon]) => html`
           <button key=${name} aria-pressed=${tab === name} onClick=${() => setTab(name)}><${LineIcon} name=${icon}/> ${name}</button>`)}</div>
         <small>日本代表 · 監督${seasonOf(state, info?.year ?? model.years.at(-1).year)}年目</small>

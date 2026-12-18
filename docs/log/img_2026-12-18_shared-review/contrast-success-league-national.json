@@ -1,0 +1,1354 @@
+[
+  {
+    "screen": "success-before-home",
+    "orientation": "landscape",
+    "checked": 80,
+    "low": [
+      {
+        "text": "手応えあり",
+        "ratio": 1.27,
+        "element": ""
+      },
+      {
+        "text": "★",
+        "ratio": 1.45,
+        "element": "sx-asked"
+      },
+      {
+        "text": "年間",
+        "ratio": 1.45,
+        "element": "sx-asked"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "頭",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "体",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "頭",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "体",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "頭",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "頭",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      }
+    ]
+  },
+  {
+    "screen": "success-before-home",
+    "orientation": "portrait",
+    "checked": 86,
+    "low": [
+      {
+        "text": "手応えあり",
+        "ratio": 1.27,
+        "element": ""
+      },
+      {
+        "text": "★",
+        "ratio": 1.45,
+        "element": "sx-asked"
+      },
+      {
+        "text": "年間",
+        "ratio": 1.45,
+        "element": "sx-asked"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "頭",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "体",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "頭",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "体",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "頭",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "頭",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "頭",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      }
+    ]
+  },
+  {
+    "screen": "success-before-players",
+    "orientation": "landscape",
+    "checked": 25,
+    "low": []
+  },
+  {
+    "screen": "success-before-players",
+    "orientation": "portrait",
+    "checked": 26,
+    "low": []
+  },
+  {
+    "screen": "success-before-tactics",
+    "orientation": "landscape",
+    "checked": 80,
+    "low": [
+      {
+        "text": "手応えあり",
+        "ratio": 1.27,
+        "element": ""
+      },
+      {
+        "text": "★",
+        "ratio": 1.45,
+        "element": "sx-asked"
+      },
+      {
+        "text": "年間",
+        "ratio": 1.45,
+        "element": "sx-asked"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "頭",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "体",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "頭",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "体",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "頭",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "頭",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      }
+    ]
+  },
+  {
+    "screen": "success-before-tactics",
+    "orientation": "portrait",
+    "checked": 86,
+    "low": [
+      {
+        "text": "手応えあり",
+        "ratio": 1.27,
+        "element": ""
+      },
+      {
+        "text": "★",
+        "ratio": 1.45,
+        "element": "sx-asked"
+      },
+      {
+        "text": "年間",
+        "ratio": 1.45,
+        "element": "sx-asked"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "頭",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "体",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "頭",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "体",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "頭",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "頭",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "頭",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "↑",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      },
+      {
+        "text": "技",
+        "ratio": 1.37,
+        "element": "sx-gain"
+      }
+    ]
+  },
+  {
+    "screen": "success-before-match",
+    "orientation": "landscape",
+    "checked": 23,
+    "low": [
+      {
+        "text": "指で回転・2本でズーム・ダブルタップで戻す",
+        "ratio": 1.18,
+        "element": "pitch3d-hint"
+      },
+      {
+        "text": "➜",
+        "ratio": 1.48,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "success-before-match",
+    "orientation": "portrait",
+    "checked": 23,
+    "low": [
+      {
+        "text": "指で回転・2本でズーム・ダブルタップで戻す",
+        "ratio": 1.18,
+        "element": "pitch3d-hint"
+      },
+      {
+        "text": "➜",
+        "ratio": 1.48,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "success-before-settings",
+    "orientation": "landscape",
+    "checked": 29,
+    "low": [
+      {
+        "text": "選手名",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "吹き出し",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "汗（消耗）",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "画質",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "描画上限",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "指で回転・2本でズーム・ダブルタップで戻す",
+        "ratio": 1.18,
+        "element": "pitch3d-hint"
+      },
+      {
+        "text": "➜",
+        "ratio": 1.48,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "success-before-settings",
+    "orientation": "portrait",
+    "checked": 29,
+    "low": [
+      {
+        "text": "選手名",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "吹き出し",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "汗（消耗）",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "画質",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "描画上限",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "指で回転・2本でズーム・ダブルタップで戻す",
+        "ratio": 1.18,
+        "element": "pitch3d-hint"
+      },
+      {
+        "text": "➜",
+        "ratio": 1.48,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "league-before-home",
+    "orientation": "landscape",
+    "checked": 56,
+    "low": []
+  },
+  {
+    "screen": "league-before-home",
+    "orientation": "portrait",
+    "checked": 55,
+    "low": []
+  },
+  {
+    "screen": "league-before-players",
+    "orientation": "landscape",
+    "checked": 86,
+    "low": []
+  },
+  {
+    "screen": "league-before-players",
+    "orientation": "portrait",
+    "checked": 61,
+    "low": []
+  },
+  {
+    "screen": "league-before-tactics",
+    "orientation": "landscape",
+    "checked": 63,
+    "low": []
+  },
+  {
+    "screen": "league-before-tactics",
+    "orientation": "portrait",
+    "checked": 102,
+    "low": []
+  },
+  {
+    "screen": "league-before-match",
+    "orientation": "landscape",
+    "checked": 28,
+    "low": [
+      {
+        "text": "指で回転・2本でズーム・ダブルタップで戻す",
+        "ratio": 1.18,
+        "element": "pitch3d-hint"
+      },
+      {
+        "text": "➜",
+        "ratio": 1.48,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "league-before-match",
+    "orientation": "portrait",
+    "checked": 27,
+    "low": [
+      {
+        "text": "指で回転・2本でズーム・ダブルタップで戻す",
+        "ratio": 1.18,
+        "element": "pitch3d-hint"
+      },
+      {
+        "text": "➜",
+        "ratio": 1.48,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "league-before-settings",
+    "orientation": "landscape",
+    "checked": 34,
+    "low": [
+      {
+        "text": "選手名",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "吹き出し",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "汗（消耗）",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "画質",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "描画上限",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "指で回転・2本でズーム・ダブルタップで戻す",
+        "ratio": 1.18,
+        "element": "pitch3d-hint"
+      },
+      {
+        "text": "➜",
+        "ratio": 1.48,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "league-before-settings",
+    "orientation": "portrait",
+    "checked": 33,
+    "low": [
+      {
+        "text": "選手名",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "吹き出し",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "汗（消耗）",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "画質",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "描画上限",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "指で回転・2本でズーム・ダブルタップで戻す",
+        "ratio": 1.18,
+        "element": "pitch3d-hint"
+      },
+      {
+        "text": "➜",
+        "ratio": 1.48,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "national-before-home",
+    "orientation": "landscape",
+    "checked": 37,
+    "low": []
+  },
+  {
+    "screen": "national-before-home",
+    "orientation": "portrait",
+    "checked": 36,
+    "low": []
+  },
+  {
+    "screen": "national-before-home-settings",
+    "orientation": "landscape",
+    "checked": 5,
+    "low": []
+  },
+  {
+    "screen": "national-before-home-settings",
+    "orientation": "portrait",
+    "checked": 5,
+    "low": []
+  },
+  {
+    "screen": "national-before-players",
+    "orientation": "landscape",
+    "checked": 48,
+    "low": []
+  },
+  {
+    "screen": "national-before-players",
+    "orientation": "portrait",
+    "checked": 48,
+    "low": []
+  },
+  {
+    "screen": "national-before-tactics",
+    "orientation": "landscape",
+    "checked": 52,
+    "low": [
+      {
+        "text": "SB",
+        "ratio": 1.59,
+        "element": "pin-role"
+      },
+      {
+        "text": "5",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "CB",
+        "ratio": 1.59,
+        "element": "pin-role"
+      },
+      {
+        "text": "21",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "SMF",
+        "ratio": 1.59,
+        "element": "pin-role"
+      },
+      {
+        "text": "16",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "CM",
+        "ratio": 1.59,
+        "element": "pin-role"
+      },
+      {
+        "text": "12",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "CF",
+        "ratio": 1.59,
+        "element": "pin-role"
+      },
+      {
+        "text": "15",
+        "ratio": 1.15,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "national-before-tactics",
+    "orientation": "portrait",
+    "checked": 71,
+    "low": [
+      {
+        "text": "23",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "SB",
+        "ratio": 1.59,
+        "element": "pin-role"
+      },
+      {
+        "text": "5",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "CB",
+        "ratio": 1.59,
+        "element": "pin-role"
+      },
+      {
+        "text": "21",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "CB",
+        "ratio": 1.59,
+        "element": "pin-role"
+      },
+      {
+        "text": "22",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "SB",
+        "ratio": 1.59,
+        "element": "pin-role"
+      },
+      {
+        "text": "20",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "12",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "4",
+        "ratio": 1.15,
+        "element": ""
+      },
+      {
+        "text": "14",
+        "ratio": 1.15,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "national-before-match",
+    "orientation": "landscape",
+    "checked": 32,
+    "low": [
+      {
+        "text": "指で回転・2本でズーム・ダブルタップで戻す",
+        "ratio": 1.18,
+        "element": "pitch3d-hint"
+      },
+      {
+        "text": "➜",
+        "ratio": 1.25,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "national-before-match",
+    "orientation": "portrait",
+    "checked": 31,
+    "low": [
+      {
+        "text": "指で回転・2本でズーム・ダブルタップで戻す",
+        "ratio": 1.18,
+        "element": "pitch3d-hint"
+      },
+      {
+        "text": "➜",
+        "ratio": 1.25,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "national-before-settings",
+    "orientation": "landscape",
+    "checked": 38,
+    "low": [
+      {
+        "text": "選手名",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "吹き出し",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "汗（消耗）",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "画質",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "描画上限",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "指で回転・2本でズーム・ダブルタップで戻す",
+        "ratio": 1.18,
+        "element": "pitch3d-hint"
+      },
+      {
+        "text": "➜",
+        "ratio": 1.25,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "national-before-settings",
+    "orientation": "portrait",
+    "checked": 37,
+    "low": [
+      {
+        "text": "選手名",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "吹き出し",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "汗（消耗）",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "画質",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "描画上限",
+        "ratio": 1.23,
+        "element": ""
+      },
+      {
+        "text": "指で回転・2本でズーム・ダブルタップで戻す",
+        "ratio": 1.18,
+        "element": "pitch3d-hint"
+      },
+      {
+        "text": "➜",
+        "ratio": 1.25,
+        "element": ""
+      }
+    ]
+  },
+  {
+    "screen": "success-after-home",
+    "orientation": "landscape",
+    "checked": 80,
+    "low": []
+  },
+  {
+    "screen": "success-after-home",
+    "orientation": "portrait",
+    "checked": 86,
+    "low": []
+  },
+  {
+    "screen": "success-after-players",
+    "orientation": "landscape",
+    "checked": 25,
+    "low": []
+  },
+  {
+    "screen": "success-after-players",
+    "orientation": "portrait",
+    "checked": 26,
+    "low": []
+  },
+  {
+    "screen": "success-after-tactics",
+    "orientation": "landscape",
+    "checked": 80,
+    "low": []
+  },
+  {
+    "screen": "success-after-tactics",
+    "orientation": "portrait",
+    "checked": 86,
+    "low": []
+  },
+  {
+    "screen": "success-after-match",
+    "orientation": "landscape",
+    "checked": 23,
+    "low": []
+  },
+  {
+    "screen": "success-after-match",
+    "orientation": "portrait",
+    "checked": 23,
+    "low": []
+  },
+  {
+    "screen": "success-after-settings",
+    "orientation": "landscape",
+    "checked": 29,
+    "low": []
+  },
+  {
+    "screen": "success-after-settings",
+    "orientation": "portrait",
+    "checked": 31,
+    "low": []
+  },
+  {
+    "screen": "league-after-home",
+    "orientation": "landscape",
+    "checked": 56,
+    "low": []
+  },
+  {
+    "screen": "league-after-home",
+    "orientation": "portrait",
+    "checked": 55,
+    "low": []
+  },
+  {
+    "screen": "league-after-players",
+    "orientation": "landscape",
+    "checked": 86,
+    "low": []
+  },
+  {
+    "screen": "league-after-players",
+    "orientation": "portrait",
+    "checked": 61,
+    "low": []
+  },
+  {
+    "screen": "league-after-tactics",
+    "orientation": "landscape",
+    "checked": 63,
+    "low": []
+  },
+  {
+    "screen": "league-after-tactics",
+    "orientation": "portrait",
+    "checked": 102,
+    "low": []
+  },
+  {
+    "screen": "league-after-match",
+    "orientation": "landscape",
+    "checked": 28,
+    "low": []
+  },
+  {
+    "screen": "league-after-match",
+    "orientation": "portrait",
+    "checked": 27,
+    "low": []
+  },
+  {
+    "screen": "league-after-settings",
+    "orientation": "landscape",
+    "checked": 34,
+    "low": []
+  },
+  {
+    "screen": "league-after-settings",
+    "orientation": "portrait",
+    "checked": 35,
+    "low": []
+  },
+  {
+    "screen": "national-after-home",
+    "orientation": "landscape",
+    "checked": 33,
+    "low": []
+  },
+  {
+    "screen": "national-after-home",
+    "orientation": "portrait",
+    "checked": 32,
+    "low": []
+  },
+  {
+    "screen": "national-after-home-settings",
+    "orientation": "landscape",
+    "checked": 7,
+    "low": []
+  },
+  {
+    "screen": "national-after-home-settings",
+    "orientation": "portrait",
+    "checked": 7,
+    "low": []
+  },
+  {
+    "screen": "national-after-players",
+    "orientation": "landscape",
+    "checked": 33,
+    "low": []
+  },
+  {
+    "screen": "national-after-players",
+    "orientation": "portrait",
+    "checked": 33,
+    "low": []
+  },
+  {
+    "screen": "national-after-tactics",
+    "orientation": "landscape",
+    "checked": 62,
+    "low": []
+  },
+  {
+    "screen": "national-after-tactics",
+    "orientation": "portrait",
+    "checked": 47,
+    "low": []
+  },
+  {
+    "screen": "national-after-match",
+    "orientation": "landscape",
+    "checked": 32,
+    "low": []
+  },
+  {
+    "screen": "national-after-match",
+    "orientation": "portrait",
+    "checked": 31,
+    "low": []
+  },
+  {
+    "screen": "national-after-settings",
+    "orientation": "landscape",
+    "checked": 38,
+    "low": []
+  },
+  {
+    "screen": "national-after-settings",
+    "orientation": "portrait",
+    "checked": 39,
+    "low": []
+  }
+]

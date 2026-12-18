@@ -1,0 +1,324 @@
+/* 日本代表の配色。共通のクリーム色とミントを基準に、青と日の丸を添える。 */
+.sx.nat {
+  --nat-blue:#1d4ed8; --nat-navy:#10275e; --nat-red:#bc002d; --nat-gold:#e8b94f;
+  --nat-ink:#172b50; --nat-line:#54709a;
+  background-color:var(--game-mint);
+  background-image:radial-gradient(ellipse at 85% 0,#dbe8ff 0,transparent 48%),
+    repeating-linear-gradient(135deg,#ffffff32 0 22px,#8dcca52e 22px 44px);
+  color:var(--game-ink);
+}
+.nat .nation-flag {
+  display:inline-block; flex:none; width:1.7em; height:1.13em; vertical-align:middle;
+  border:1px solid #60708a; border-radius:3px; overflow:hidden; background:white;
+}
+.nat .national-crest { flex:none; filter:drop-shadow(0 2px 1px #132a4940); }
+.nat .nat-home-nav {
+  background:linear-gradient(180deg,#142956,#203c68 65%,#193c4b);
+  border-right:2px solid #12254a; border-radius:0 12px 12px 0;
+}
+.sx.nat .nat-home-nav button {
+  background:transparent; color:#eef4ff; border:1px solid transparent;
+  border-radius:10px; box-shadow:none; font-weight:700;
+}
+.sx.nat .nat-home-nav button:hover:not(:disabled) { background:#304e85; }
+.sx.nat .nat-home-nav button.active {
+  background:linear-gradient(145deg,#3572f0,#1d4ed8); color:white; border:1px solid #a8c5ff;
+  box-shadow:0 2px 0 #0c1f50;
+}
+.nat .nat-home-nav button:disabled { opacity:.58; }
+.sx.nat .nat-home-bar, .sx.nat .sx-bar {
+  border:2px solid #22375e; background:var(--game-paper); color:var(--game-ink);
+  box-shadow:0 2px 0 #243b5c36;
+}
+.nat .nat-home-bar { margin:4px 8px 0; border-radius:13px; }
+.nat .nat-home-year small, .nat .nat-home-notice { color:#526078; }
+.nat .nat-home-event {
+  border:1px solid #8da6d4; border-radius:20px; padding:4px 9px;
+  background:#e6eeff; color:#1b3e82; font-weight:700; font-size:12px;
+}
+.nat .nat-home-content {
+  grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);
+  align-content:start; align-items:start; gap:8px; padding:9px 10px max(8px,env(safe-area-inset-bottom));
+}
+.nat .nat-home-todo {
+  grid-column:1/-1; padding:3px 8px; min-height:44px; border:1px solid #8fa9a0;
+  border-radius:12px; background:#f2f4dd; gap:6px;
+}
+.nat .nat-home-todo > strong { color:var(--nat-ink); }
+.nat .nat-home-card, .nat .nat-detail, .nat .nat-tactics-bar {
+  border:2px solid #374f77; background:var(--game-paper); color:var(--game-ink);
+  box-shadow:0 2px 0 #253c6130;
+}
+.nat .nat-home-card { padding:8px; border-radius:15px; }
+.nat .nat-home-card h2 { color:var(--nat-ink); font-weight:800; font-size:14px; }
+.nat .nat-home-card header small { color:#4e5f74; font-weight:700; }
+.nat .nat-home-card[aria-label="次の試合"] > header { padding-right:40px; margin-bottom:5px; }
+.nat .nat-hero-art {
+  position:relative; height:91px; overflow:hidden; border:1px solid #203d70;
+  border-radius:10px; background:#193a70;
+}
+.nat .national-stadium { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.nat .national-light { animation:national-light 4s ease-in-out infinite alternate; }
+@keyframes national-light { from{opacity:.75} to{opacity:1} }
+.nat .nat-home-foe {
+  position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center; gap:4px; height:100%; margin:0; padding:8px;
+  color:white; font-size:clamp(14px,2.2vw,20px); font-weight:900; text-align:center;
+}
+.nat .nat-home-foe > span {
+  display:flex; align-items:center; justify-content:center; gap:5px; min-width:0;
+  padding:5px 3px; border-radius:8px; background:#10275ee8; overflow-wrap:anywhere;
+}
+.nat .nat-home-foe > span:last-child { background:#20324be8; }
+.nat .nat-home-foe .nation-flag { width:26px; height:18px; }
+.nat .nat-vs, .nat .versus-mark {
+  color:#fff7d1; background:#c74024; border:2px solid #ffd67b;
+  border-radius:50%; font-weight:900; font-style:italic;
+  display:grid; place-items:center; box-shadow:0 2px 0 #182c4b;
+}
+.nat .nat-vs { width:30px; height:30px; font-size:13px; }
+.nat .nat-home-strength { margin:7px 0; gap:8px; }
+.nat .nat-home-strength .nat-gap {
+  flex:1; max-width:none; width:auto; height:10px; border:1px solid #7b8ca7;
+  background:linear-gradient(90deg,#d5e3fb 0 50%,#f4d8c4 50%); overflow:hidden;
+}
+.nat .nat-gap > i { position:absolute; background:#3267d7; border-radius:3px; }
+.nat .nat-home-strength .nat-gap::after { border-color:#243e69; }
+.sx.nat .nat-home-link { background:var(--nat-blue); color:white; border:2px solid #183b8e; }
+.nat .nat-home-plan ol { grid-template-columns:1fr; gap:4px; }
+.nat .nat-home-plan li {
+  grid-template-columns:auto minmax(0,1fr) auto; align-items:center; justify-content:start;
+  min-height:34px; border:1px solid #a2afc4; background:#edf2f5;
+}
+.nat .nat-home-plan li[aria-current] { background:#dce8ff; border-color:var(--nat-blue); }
+.nat .nat-home-plan b { color:var(--nat-ink); }
+.nat .nat-home-plan header { flex-wrap:wrap; }
+.nat .nat-home-result { grid-column:1/-1; }
+
+/* 開始設定と殿堂 */
+.nat .national-banner {
+  position:relative; overflow:hidden; border:2px solid #223e72; border-radius:13px;
+  min-height:52px; background:#173668; color:#fff;
+}
+.nat .national-banner > div {
+  position:relative; display:flex; align-items:center; gap:9px; min-height:52px; padding:3px 12px;
+  background:linear-gradient(90deg,#10275edb,#10275e32 80%);
+}
+.nat .national-banner strong { font-size:18px; text-shadow:0 1px 2px #14264a; }
+.nat .national-banner .nation-flag { margin-left:auto; width:28px; height:19px; }
+.nat .nat-start-screen .national-banner { margin-bottom:6px; }
+.sx.nat .nat-pool {
+  background:linear-gradient(150deg,#fffaf0,#e0e9fa); color:var(--nat-ink); border:1px solid #7892b5;
+  border-radius:12px; box-shadow:0 2px 0 #293d6230;
+}
+.sx.nat .nat-pool[aria-pressed=true] {
+  outline:2px solid #2456c2; background:#dce8ff; color:#173a85;
+}
+.sx.nat .nat-pool[aria-disabled=true] { opacity:.7; }
+.nat .hall-main > .national-banner { margin-bottom:8px; }
+.nat .hall-main > header h2 { display:flex; align-items:center; gap:4px; color:var(--nat-ink); }
+.nat .hall-list .hall-row { background:#fff8e9; border-color:#a7b6cd; border-radius:8px; }
+.nat .hall-list .inline-notice { color:#485d78; }
+
+/* 招集と選手詳細 */
+.nat .nat-tabs { align-items:center; }
+.nat .nat-tabs .national-crest { flex:none; }
+.sx.nat .nat-tabs button[aria-pressed=true],
+.sx.nat .nat-call-method button[aria-pressed=true],
+.sx.nat .nat-years button[aria-pressed=true],
+.sx.nat .nat-captain button[aria-pressed=true] { background:var(--nat-blue); color:#fff; border-color:#183b8e; }
+.nat .nat-call { grid-template-columns:minmax(0,1fr) 190px; }
+.nat .nat-side, .nat .nat-detail-side, .nat .nat-list-side {
+  border-radius:12px; border:1px solid #8296b5; background:#f8f0dc; padding:5px;
+}
+.nat .nat-side { background:linear-gradient(155deg,#e3edff,#fdf6e3 60%); }
+.nat .nat-call-summary { background:#173b82; color:#fff; border-radius:9px; padding:3px; }
+.nat .nat-count.ok { color:#e3f9d4; }
+.nat .nat-call-quotas div { background:#fffaf0; border-color:#aebbd1; }
+.nat .nat-meter { background:#c5d2e5; }
+.nat .nat-meter > i { background:var(--nat-blue); }
+.nat .nat-meter.ok > i { background:#27814c; }
+.sx.nat .nat-line-row .nat-row {
+  background:#fffaf0; color:var(--game-ink); border:1px solid #9aabc1; border-radius:8px;
+}
+.sx.nat .nat-line-row .nat-row[aria-pressed=true] {
+  background:#dbe8ff; color:#173a85; border:2px solid #2563eb; outline:none;
+}
+.sx.nat .nat-line-row .nat-row[aria-disabled=true] {
+  opacity:1; background:#ebe6d8; color:#595144; border-style:dashed;
+}
+.nat .nat-line-row { grid-template-columns:38px minmax(0,1fr); }
+.nat .nat-row small { color:inherit; }
+.nat .nat-player-heading {
+  display:flex; align-items:center; gap:5px; padding:3px 5px; margin-bottom:4px;
+  border-radius:8px; background:var(--nat-navy); color:#fff;
+}
+.nat .nat-detail-side { background:transparent; padding:0; border:0; }
+.nat .nat-detail { border-radius:13px; padding:8px; min-height:100%; }
+.nat .nat-detail > header {
+  padding:5px; border-radius:9px; background:linear-gradient(115deg,#d9e7ff,#fdf6e3);
+  border:1px solid #a2b5d4;
+}
+.nat .nat-radar {
+  min-height:150px; border-radius:10px;
+  background:radial-gradient(ellipse at center,#e3edff 0,#fdf6e3 73%);
+}
+.nat .nat-radar .candidate-radar { width:190px; max-height:185px; }
+.nat .nat-legend span:first-child { color:#1b58ad; }
+.nat .nat-legend span:nth-child(2) { color:#9a4b0a; }
+.nat .nat-prow[aria-pressed=true] { background:#dbe8ff; outline-color:#2563eb; }
+.nat .player-form-gauge {
+  display:inline-block; width:34px; height:7px; border:1px solid #7e94b3; border-radius:4px; overflow:hidden;
+  background:linear-gradient(90deg,#dce4f0 49%,#687da0 49% 52%,#dce4f0 52%);
+}
+.nat .player-form-gauge i { display:block; height:100%; background:#357c61; }
+.nat .nat-history-heading { display:flex; align-items:center; gap:6px; color:var(--nat-ink); }
+.nat .nat-history { margin-top:5px; }
+.nat .nat-history th { background:#dbe7fb; }
+.nat .nat-history td { border-bottom:1px solid #aab8cb; }
+.nat .nat-history .nat-world-winner { background:#f7df92; color:#593904; font-weight:800; }
+.nat .nat-result-score { display:flex; align-items:center; justify-content:center; gap:6px; font-weight:800; }
+
+/* 日程と戦術 */
+.nat .nat-schedule .screen-tabs, .nat .nat-tactics-bar {
+  background:linear-gradient(110deg,#dce8ff,#fdf6e3 65%);
+}
+.nat .nat-schedule .screen-tabs { align-items:center; }
+.nat .nat-calendar .compact-fixture[aria-current=step] {
+  background:#e1ebff; border:2px solid var(--nat-blue); color:var(--nat-ink);
+}
+.nat .nat-current-match { color:#1c4694; }
+.nat .nat-table tr.me { background:#dbe8ff; color:#173a85; }
+.nat .nat-tactics-bar { margin:4px 8px; border-radius:11px; padding:3px 6px; }
+.nat .nat-tactics-duel {
+  display:inline-flex; align-items:center; gap:5px; color:var(--nat-ink); font-weight:800;
+}
+.nat .nat-tactics-duel b { color:#9a381b; font-style:italic; }
+.nat .nat-tactics .screen-tabs { background:var(--game-paper); }
+.nat .nat-tactics .player-pin { box-shadow:0 2px 4px #132a4940; }
+.nat .nat-tactics .team-pitch {
+  border:2px solid #304b68; box-shadow:inset 0 0 0 3px #a4caba55;
+  background:repeating-linear-gradient(90deg,#236143 0 10%,#286e4c 10% 20%);
+}
+.nat .nat-tactics .player-pin:not(.vacant) {
+  border-radius:9px!important; background:#fdf6e3!important; color:#172b50!important;
+  border-color:#233e6e!important; box-shadow:0 2px 0 #17352f80;
+}
+.nat .nat-tactics .player-pin[aria-pressed=true] { outline:2px solid #8eb3ff; }
+.nat .nat-tactics .player-pin .pin-pos {
+  background:#204b9c; color:white; border:1px solid #c9d9ff;
+}
+.nat .nat-tactics .player-pin .pin-role {
+  background:#f4d17c; color:#34260c; border:1px solid #987833;
+}
+.nat .nat-tactics .player-pin .pin-no b, .nat .nat-tactics .player-pin .pin-type { color:#263e66; }
+.nat .nat-tactics .screen-tabs .match-tabs button[aria-pressed=true] { box-shadow:0 2px 0 #143778; }
+
+/* 対戦紹介 */
+.national-versus, .national-world-title {
+  position:fixed; inset:0; width:100%; height:100dvh; overflow:hidden; color:white;
+}
+.national-versus {
+  z-index:20; background:linear-gradient(103deg,#123e99 0 47%,#f5cf62 47% 48%,#253958 48% 100%);
+}
+.national-versus > .national-stadium { opacity:.37; }
+.versus-content {
+  position:relative; z-index:1; height:100%; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:5px; padding:8px;
+}
+.versus-cup, .world-title-content > small {
+  border:1px solid #e9c76e; background:#132b58; color:#fff2bf; border-radius:20px;
+  padding:3px 14px; font-weight:800; letter-spacing:.06em;
+}
+.versus-duel {
+  display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center; width:min(700px,96%); gap:12px;
+}
+.versus-side { display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; }
+.versus-side > b { font-size:clamp(16px,3vw,28px); text-shadow:0 2px #112346; }
+.versus-side .nation-flag { width:42px; height:28px; border:2px solid #e7d7a7; border-radius:4px; }
+.versus-mark { width:58px; height:58px; font-size:25px; transform:rotate(-7deg); }
+.national-bust { position:relative; width:140px; height:148px; text-align:center; }
+.national-bust .bust-shirt { position:absolute; bottom:19px; left:0; width:100%; height:88px; }
+.national-bust .bust-face {
+  position:absolute; top:0; left:50%; width:75px; height:81px;
+  transform:translateX(-50%); overflow:hidden; clip-path:inset(0 0 18% 0);
+}
+.national-bust .bust-face svg { width:75px; height:86px; }
+.national-bust > strong {
+  position:absolute; bottom:0; left:0; right:0; font-size:13px;
+  color:white; text-shadow:0 1px #10275e;
+}
+.versus-content > button, .world-title-content > button { min-width:110px; min-height:44px; }
+
+/* 世界優勝は共通の結果演出に国旗とトロフィーを添える。 */
+.result-world { overflow:hidden; background:linear-gradient(160deg,#090f29,#173d88 48%,#654519); }
+.result-world::before {
+  content:''; position:absolute; inset:-70%; pointer-events:none;
+  background:repeating-conic-gradient(from 8deg,#ffe28b35 0deg 5deg,transparent 5deg 16deg);
+  animation:world-rays 14s linear infinite;
+}
+@keyframes world-rays { to{transform:rotate(360deg)} }
+.result-world .result-body { overflow:visible; justify-items:center; gap:4px; }
+.result-world .result-body::before, .result-world .result-body::after { content:none; }
+.result-world .result-world-art { display:flex; flex-direction:column; align-items:center; }
+.result-world .world-trophy { width:clamp(65px,20vh,110px); height:auto; filter:drop-shadow(0 0 14px #f6d8729c); }
+.result-world .result-body strong { color:#fff0ae; }
+.result-world .result-score { font-size:clamp(15px,4vh,24px); }
+
+/* 観戦時は既存の操作を保ち、代表の得点盤を中継色にする。 */
+.nt-match .hud-panel,.nt-match button.hud-panel {
+  background:#142e66; color:#fff6dc; border-color:#e5bd60;
+  box-shadow:0 2px 0 #14244590;
+}
+.nt-match .hud-teams small { color:#c9dbfa; }
+.nt-match .hud-teams .nation-flag { width:18px; height:12px; border:1px solid #e4d5ab; border-radius:2px; }
+.nt-match .hud-result { color:#ffe18a; }
+.nt-match .hud-score time { color:#fff4d1; border-color:#7890b9; }
+.nt-match .hud-stats small {color:#c9dbfa}
+.nt-match .goal-overlay.goal-dramatic > div {
+  background:repeating-conic-gradient(from 8deg,#163b81 0deg 12deg,#2458ac 12deg 24deg);
+  border-color:#f8d46b; color:#fff8dd;
+}
+.nt-match .sx-fulltime {
+  background:linear-gradient(145deg,#10275ef5,#193f86f5); color:#fff4cd; border:2px solid #e8bd60;
+}
+.nt-match .sx-fulltime h2 { margin:0 0 3px; }
+.nt-match .fulltime-score { display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:5px; }
+.nt-match .fulltime-score .nation-flag, .national-stats-score .nation-flag {
+  width:24px; height:16px; vertical-align:middle; border:1px solid #a2b3d1; border-radius:3px;
+}
+.national-stats-dialog.stats-dialog {
+  background:#fdf6e3; color:#172b50; border:2px solid #294577;
+}
+.national-stats-score {
+  display:flex; align-items:center; justify-content:center; gap:10px; padding:4px 8px;
+  border-radius:8px; background:#173b82; color:#fff7df; font-weight:800;
+}
+.national-stats-score strong { order:1; }
+.national-stats-score span:last-of-type { order:2; }
+.national-stats-dialog .stats-team thead { background:#dbe7fb; }
+.national-stats-dialog .stats-team th, .national-stats-dialog .stats-team td { border-color:#a7b6ca; }
+@media (orientation:portrait), (max-width:620px) {
+  .nat .nat-home-content { grid-template-columns:minmax(0,1fr); }
+  .nat .nat-home-todo, .nat .nat-home-result { grid-column:1; }
+  .nat .nat-home-plan ol { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .nat .nat-home-plan li { grid-template-columns:1fr; }
+  .nat .nat-call { grid-template-columns:minmax(0,1fr) 135px; }
+  .nat .nat-row { grid-template-columns:2em minmax(0,1fr) 2.5em 1.5em 4.5em 1.3em; gap:2px; }
+  .nat .nat-row > span:nth-child(4) { display:none; }
+  .nat .nat-call .nat-tabs { flex-wrap:wrap; }
+  .nat .nat-call .nat-tabs button { flex:1 0 2.5em; }
+  .nat .nat-tactics-bar { flex-wrap:wrap; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .nat .national-light, .result-world::before { animation:none!important; }
+}
+.sx.nat {
+  background-image:linear-gradient(#e4ecff,#e4ecff),linear-gradient(#e4ecff,#e4ecff),
+    radial-gradient(ellipse at 85% 0,#dbe8ff 0,transparent 48%),
+    repeating-linear-gradient(135deg,#ffffff32 0 22px,#8dcca52e 22px 44px);
+  background-position:left top,right top,center,center;
+  background-size:var(--safe-left) 100%,var(--safe-right) 100%,auto,auto;
+  background-repeat:no-repeat,no-repeat,repeat,repeat;
+}

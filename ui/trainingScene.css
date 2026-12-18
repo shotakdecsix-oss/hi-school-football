@@ -62,9 +62,9 @@
 @keyframes scene-breathe {to{transform:scaleY(1.018)}}
 @keyframes scene-air {0%,100%{opacity:.15;transform:translateY(0)}60%{opacity:.7;transform:translateY(-5px)}}
 /* 設定画面にも練習風景の面積を取り、セレクトとボタンは同じ順序で残す。 */
-.training-screen .training-edit article {padding:10px;background:var(--t113,#142c24);border-color:#698f7550;gap:8px;}
+.training-screen .training-edit article {padding:10px;background:var(--surface-inset,#eee7d2);border-color:#698f7550;gap:8px;}
 .training-screen .training-edit article>div:first-child {grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;}
-.training-screen .training-edit article>div:first-child>b {grid-column:1;grid-row:1;color:var(--t114,#b8d1ba);}
+.training-screen .training-edit article>div:first-child>b {grid-column:1;grid-row:1;color:var(--game-muted,#645646);}
 .training-screen .training-edit h2 {grid-column:1/-1;grid-row:2;white-space:normal;font-size:15px;margin:0 0 5px;}
 .training-screen .training-edit .training-scene {grid-column:1/-1;grid-row:3;width:100%;max-height:170px;}
 .training-screen .screen-tabs .match-tabs {flex:1;min-width:0;overflow-x:auto;}

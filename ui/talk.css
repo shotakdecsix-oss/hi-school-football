@@ -1,7 +1,7 @@
 /* B22-3 部員との交流。横持ち（844×390・667×375）と幅390pxで収まる寸法にする。 */
 dialog.talk-popup{width:min(440px,94vw);max-height:92dvh;padding:12px 14px;overflow:auto}
 .talk-head{display:flex;align-items:center;gap:10px}
-.talk-head small{display:block;color:var(--muted,#9fb3a6);font-size:.78rem}
+.talk-head small{display:block;color:var(--text-muted,#645646);font-size:.78rem}
 .talk-line,.talk-result{margin:10px 0;font-size:1rem;line-height:1.5}
 .talk-note{margin:0 0 6px;color:var(--muted,#9fb3a6);font-size:.85rem}
 .talk-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -10,7 +10,7 @@ dialog.talk-popup{width:min(440px,94vw);max-height:92dvh;padding:12px 14px;overf
 .talk-error{margin:8px 0 0;color:var(--danger,#ff9b9b);font-size:.85rem}
 .talk-actions{display:flex;justify-content:flex-end;margin-top:8px}
 .talk-actions button{min-height:40px;min-width:88px}
-.club-talk{margin:6px 0;padding:8px;background:var(--t47,#12301f);border-radius:8px}
+.club-talk{margin:6px 0;padding:8px;background:var(--surface-inset,#eee7d2);border-radius:8px}
 .club-talk h3{margin:0 0 4px;font-size:.95rem}
 .talk-pending,.talk-peek p{display:flex;align-items:center;gap:6px;margin:3px 0;font-size:.88rem}
 .talk-pending span{flex:1;min-width:0}

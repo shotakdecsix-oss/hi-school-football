@@ -19,7 +19,7 @@ export function prefectureAbilityReadout(state, player) {
   // 相手校と同じ能力生成で、各校から同学年・同位置の比較用の選手を1人ずつ作る。
   const below = schools.filter(s => {
     const level = s.power >= 8 - POWER_SHIFT ? 'strong' : s.power >= 6 - POWER_SHIFT ? 'standard' : 'weak';
-    const {ab} = generateYouthAbility(state.meta.seed,`${s.id}:ability-reference:${position}`,position,grade,roleAbilityKeys(position),level,ENTRY_DROP);
+    const {ab} = generateYouthAbility(state.meta.seed,`${s.id}:ability-reference:${position}`,position,grade,roleAbilityKeys(position),level,ENTRY_DROP,true);
     return roleAbilityAverage(ab,position) < score;
   }).length;
   return {position,grade,percent:Math.round(100*below/schools.length)};

@@ -12,4 +12,4 @@ export function customSchoolName(value) {
   return name&&!name.endsWith('高校')&&!name.endsWith('高等学校')?name+'高校':name;
 }
 
-export const ENTRY_DROP = 22;   // 新入部員（勧誘・一般入部とも）の能力の一律の下げ幅。開始時の部員（startConditions）は対象外。2026-12-19 SHO: 1年の A は「2年で S になってプロへ行く逸材」で標準校にはほぼ居ない
+export const ENTRY_DROP = 19;   // 新入部員（勧誘・一般入部とも）の能力の一律の下げ幅。開始時の部員（startConditions）は対象外。2026-12-19 SHO: 1年の A は「2年で S になってプロへ行く逸材」で標準校にはほぼ居ない

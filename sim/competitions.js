@@ -37,7 +37,7 @@ export function nextOwnMatch(state) {
     .sort((a, b) => a.day - b.day || a.id.localeCompare(b.id))[0] || null;
 }
 // 他校の力（data/real-schools.js の 3〜10 = 総合値÷10 の旧尺度）を新入生の下げ幅と同じだけ下げる（新しく作る学校だけ。2026-12-19）
-export const POWER_SHIFT = 1; // ENTRY_DROP/10 より小さい: 他校の上位を残し、自校の先発が追い付くまで全国は難しくする
+export const POWER_SHIFT = 1.5; // ENTRY_DROP/10 より小さい: 他校の上位を残し、自校の先発が追い付くまで全国は難しくする
 export function powerOf(state, id) {
   if (id !== state.ownSchool) return state.schools[id].power;
   const players = ownPlayers(state).filter(isActivePlayer);
@@ -421,7 +421,7 @@ function opponentPlayer(state, fixture, school, slot, pos) {
   const given = givenNames[randomInt(seed, PURPOSE.given, id, 0, 0, givenNames.length - 1)];
   const power = state.schools[school].power;
   const level = power >= 8 - POWER_SHIFT ? 'strong' : power >= 6 - POWER_SHIFT ? 'standard' : 'weak';
-  const abilities = year => generateYouthAbility(seed, id, pos, year, roleAbilityKeys(pos), level, ENTRY_DROP).ab.map(n => n / 10);
+  const abilities = year => generateYouthAbility(seed, id, pos, year, roleAbilityKeys(pos), level, ENTRY_DROP, true).ab.map(n => n / 10);
   const ab = abilities(grade);
   const traits = opponentTraits(seed, id, pos, grade === 1 ? ab : abilities(1), {
     months: (grade - 1) * (slot < 11 ? 9 : 5), abilities: ab,

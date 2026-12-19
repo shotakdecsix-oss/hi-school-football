@@ -27,7 +27,10 @@ assert.equal(SCHEMA_VERSION,32); // 版23（B55）に上げた。版22の移行�
   assert.equal(s.meta.schemaVersion,SCHEMA_VERSION);
   assert.equal(s.club.captain,null);assert.equal(s.club.fmgr,null);
   // 版29（B100 段2）から新規ゲームは先発へ 1〜11 を振る。古いセーブの背番号は変えないので、背番号だけ見本に合わせて比べる
-  {const g=newGame(7);for(const [id,p] of Object.entries(s.persons))if(g.persons[id]?.play&&p.play)g.persons[id].play.no=p.play.no;assert.deepEqual(s,g);}
+  {const g=newGame(7);for(const [id,p] of Object.entries(s.persons))if(g.persons[id]?.play&&p.play){g.persons[id].play.no=p.play.no;for(const k of ['ab','development','traits','tu'])if(p.play[k]!==undefined)g.persons[id].play[k]=p.play[k];g.persons[id].pot=p.pot;g.persons[id].growth=p.growth;}
+  // 新入生と成長の見直し（2026-12-19）: 古いセーブの選手の能力・他校の力は生成し直さない（新しいゲームとは値が違う）
+  for(const [id,sc] of Object.entries(s.schools))if(g.schools[id]&&sc.power!==undefined)g.schools[id].power=sc.power;
+  for(const k of ['baseline','ratingSnapshot'])if(s.club.training?.[k]!==undefined)g.club.training[k]=s.club.training[k];assert.deepEqual(s,g);}
   assert.deepEqual(checkState(s),[]);
   assert.deepEqual(deserialize(serialize(s)),s);
   assert.equal(pack(s).schemaVersion,SCHEMA_VERSION);

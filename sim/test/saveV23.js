@@ -127,7 +127,7 @@ const grow=(s,k)=>{for(let i=0;i<k;i++)s=welcomeFemaleManager(s);return s;};
     assert.equal(JSON.stringify(a.input.teams[1]),JSON.stringify(b.input.teams[1]),'相手には乗らない'); }
   // 週の練習: 3人は0人より練習の積み上がりが大きい。払えない状態では同じ。
   const run=(n,active)=>{let z=withN(newGame(35),n);z.club.finance.active=active;for(let i=0;i<14;i++)z=advanceDay(readReports(z)).state;return z;};
-  const bank=z=>Object.values(z.club.training.progress).reduce((t,pr)=>t+pr.bank.reduce((x,y)=>x+y,0)+pr.points.reduce((x,y)=>x+y,0),0);
+  const bank=z=>Object.entries(z.club.training.progress).reduce((t,[id,pr])=>t+pr.bank.reduce((x,y)=>x+y,0)+pr.points.reduce((x,y)=>x+y,0)+z.persons[id].play.ab.reduce((x,y)=>x+y,0)*1e6,0); // 端数（bank）だけでなく、能力に換わった分も数える（週の締めで bank は 1e6 未満へ戻るため）
   const z0=run(0,true),z3=run(3,true);assert.ok(bank(z3)>bank(z0),`練習の積み上がり 3人 ${bank(z3)} > 0人 ${bank(z0)}`);
   const s0=run(0,false),s3=run(3,false);assert.equal(bank(s3),bank(s0),'払えない状態では下駄なし（練習も同じ）');
   assert.deepEqual(checkState(z3),[]);

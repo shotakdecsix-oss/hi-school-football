@@ -227,7 +227,7 @@ export function addPlayers(state,materials,schoolId,grades,year,roles=null,abili
       return clamp(value+abilityBonus, 10, varied?125+abilityBonus:105);
     });
     const level=cohort??(abilityBonus>=36?'strong':abilityBonus>=18?'standard':state.meta.start.level);
-    const youth=generateYouthAbility(seed,id,role,grade,IMPORTANT[role],level,coreShift);
+    const youth=generateYouthAbility(seed,id,role,grade,IMPORTANT[role],level,coreShift,true);
     if(youth)ab=youth.ab;
     const pos = Object.fromEntries(POSITIONS.map((p, k) => [p, p === role ? 20 :
       p === 'GK' || role === 'GK' ? 0 : random(P.position, k, 1, 7)]));

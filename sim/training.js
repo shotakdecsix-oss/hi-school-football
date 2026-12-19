@@ -331,7 +331,7 @@ export function matchPlayerStats(input,events,onAppearance) {
   }
   return played;
 }
-export const GROW_K=3; // 練習の点を能力に換える係数（旧 6。×0.5。2026-12-19 バランス調整。1.0=6）
+export const GROW_K=6; // 練習の点を能力に換える係数（据え置き 6。2026-12-19 SHO: 進行中セーブの伸びは変えない）
 export const POSITION_TICKS_PER_LEVEL=180*1200;
 function addPositionExperience(state,player,pos,ticks) {
   if(!player||player.play.pos[pos]>=20)return;

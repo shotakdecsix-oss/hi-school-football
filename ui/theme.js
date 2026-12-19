@@ -1,6 +1,7 @@
 // 校のユニフォーム色に合わせた画面の色（既定オン。設定で切れる）。CSS の暗い緑系・黄色の色は var(--tN,既定色)（tools/themeCss.py）。
 // ここでは色相をユニ色に置き換え、文字・強調色は暗い背景で読めるよう明度を保つ（AA 4.5 以上を目安）。
 import {THEME_TOKENS} from './themeTokens.js';
+import {onAccent} from './onAccent.js';
 
 const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 3 - 1), 16) / 255);
 export function rgb2hsl([r, g, b]) {
@@ -38,6 +39,10 @@ export function themeVars(main) {
 }
 export function applyTheme(root, main, enabled = true) {
   for (const [n] of THEME_TOKENS) root.style.removeProperty('--t' + n);
+  for (const k of ['--home-accent', '--on-accent']) root.style.removeProperty(k);
   if (!enabled) return;
-  for (const [k, v] of Object.entries(themeVars(main))) root.style.setProperty(k, v);
+  const vars = themeVars(main);
+  for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
+  // 第2段: 共通デザイン変数。自校色 1 色（暗い面で読める明度の強調色 --t0）と、その上に載せる文字色。
+  if (vars['--t0']) { root.style.setProperty('--home-accent', vars['--t0']); root.style.setProperty('--on-accent', onAccent(vars['--t0'])); }
 }

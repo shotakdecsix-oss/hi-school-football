@@ -35,3 +35,13 @@ assert.ok(worst >= 4.5, 'on-accent の最悪比 ' + worst);
 for (const [c, want] of [['#ffcf33', '#000000'], ['#ffffff', '#000000'], ['#7E22CE', '#FFFFFF'], ['#003366', '#FFFFFF'], ['#c0392b', '#FFFFFF']]) assert.equal(onAccent(c), want, c);
 assert.equal(onAccent(undefined), '#FFFFFF');
 console.log('OK onAccent 最悪コントラスト比 ' + worst.toFixed(2));
+// 第2段: darkHs.css は game.html が gameSkin.css のあとに読み、すべて .shell.ds-dark の中だけ（他の画面を変えない）
+{
+  const h = rd('game.html');
+  assert.ok(h.indexOf('ui/darkHs.css') > h.indexOf('ui/gameSkin.css') && h.indexOf('ui/gameSkin.css') > 0, 'darkHs.css は gameSkin.css のあと');
+  const css = rd('ui/darkHs.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const sels = [...css.matchAll(/(?:^|\})\s*([^{}@]+)\{/g)].map(m => m[1]);
+  const bad = sels.flatMap(s => { const o = []; let d = 0, c = ''; for (const ch of s) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && !d) { o.push(c); c = ''; } else c += ch; } return [...o, c]; }).map(s => s.trim()).filter(s => s && !s.startsWith('.shell.ds-dark') && !/^(from|to|\d+%)$/.test(s));
+  assert.deepEqual(bad, [], 'ds-dark 外に効く選択子: ' + bad.slice(0, 5));
+  console.log('OK darkHs.css は .shell.ds-dark 内だけ');
+}

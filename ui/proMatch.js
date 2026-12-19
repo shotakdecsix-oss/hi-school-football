@@ -7,7 +7,7 @@ import { html, useState, useEffect, useMemo, useRef } from './vendor/preact-htm.
 import { commentary } from '../sim/matchSession.js';
 import { matchClockLabel, matchClockLong, pkKicks } from '../sim/matchClock.js';
 import { goalNotices } from './goalOverlay.js';
-import { NamedScore, useMatchMax, useGoalQueue, GoalOverlay, AttackBadge, PitchButtons, pitch2d, BallHolder, Commentary, StatsMenuButton } from './matchView.js';
+import { NamedScore, useMatchMax, useGoalQueue, GoalOverlay, AttackBadge, PitchButtons, pitch2d, Commentary, StatsMenuButton } from './matchView.js';
 import { attackSign, attackSvg } from '../render/attackdir.js';
 import { matchKits } from '../data/kits.js';
 import { pitchSvg, VIEWBOX } from '../render/view2d.js';
@@ -126,7 +126,7 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
   const title = `${prepared.cup ? prepared.cup.name : `第${prepared.round + 1}節`} ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'}`;
   const kicks = done ? pkKicks(view.events) : null, pkText = kicks?.[0].length ? ` (PK ${kicks.map((k) => k.filter((v) => v === 1).length).join('-')})` : ''; // カップ戦のPK戦
   const ex = attackSign(f.half), color = colors?.[0]?.shirt;
-  const controls={ex:ex,attack:atk,onAttack:()=>setAtk(atk==='on'?'off':'on'),arrowRef:atkArrow,mode3d,color,max,onMode:()=>setMode3d(!mode3d),onMax:()=>toggleMax(!max),storyEnabled,setStoryEnabled};
+  const controls={ex:ex,attack:atk,onAttack:()=>setAtk(atk==='on'?'off':'on'),arrowRef:atkArrow,mode3d,color,max,onMode:()=>setMode3d(!mode3d),onMax:()=>toggleMax(!max),storyEnabled,setStoryEnabled,closeMenu:()=>setMenu(false)};
   const two = mode3d ? '' : pitchSvg() + (atk === 'on' && !bare ? attackSvg(ex, color || '#e8453c') : '') + pitch2d(f, colors, (k, slot) => view.players[k][slot]?.no ?? '');
   const playButton = html`<button class="primary" onClick=${() => setRunning(!running)}>${running ? '⏸ 止める' : f.t===0?'▶ 試合開始':'▶ 再開'}</button>`;
   const speedSelect = html`<select aria-label="再生速度" value=${speed} onClick=${(e) => e.stopPropagation()} onChange=${(e) => { setSpeed(+e.currentTarget.value); setMenu(false); }}>${SPEEDS.map((n) => html`<option value=${n}>×${n}</option>`)}</select>`;
@@ -145,10 +145,9 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
         ${canOpenLineup?html`<button class="live-lineup-open" onClick=${openLineup}>選手・戦術</button>`:null}
         <button class=${`bar-icon bar-finish${finAsk ? ' confirm' : ''}`} aria-label=${finAsk ? 'もう一度押すと終了まで計算' : '終了まで計算'} disabled=${busy} onClick=${toEnd}><${LineIcon} name="finish"/>${finAsk ? 'もう一度' : '終了'}</button>
         <button class="bar-more" aria-label="操作メニュー" aria-expanded=${menu} onClick=${() => setMenu((m) => !m)}>☰</button>
-        <div class=${`bar-menu${menu ? ' open' : ''}`} role="menu" onClick=${() => setMenu(false)}><button onClick=${() => openSide('実況')}>実況</button><${StatsMenuButton} panel=${panel} setPanel=${setPanel} setSide=${setSide}/><button disabled=${calc.disabled} onClick=${calc.open}>指定分まで計算</button></div>`}</div>` :
+        <div class=${`bar-menu${menu ? ' open' : ''}`} role="menu" onClick=${() => setMenu(false)}><div class="bar-menu-slot"></div><button onClick=${() => openSide('実況')}>実況</button><${StatsMenuButton} panel=${panel} setPanel=${setPanel} setSide=${setSide}/><button disabled=${calc.disabled} onClick=${calc.open}>指定分まで計算</button></div>`}</div>` :
         max ? html`<div class="pitch-max-bar"><${NamedScore} names=${names} score=${f.score} colors=${colors}/><small>${done ? '終了' : matchClockLabel(rules, view.events, f.t, f)}</small>${done ? doneButton : html`${playButton}<button class="bar-more" aria-label="操作メニュー" aria-expanded=${menu} onClick=${() => setMenu((m) => !m)}>☰</button>
-        <div class=${`bar-menu${menu ? ' open' : ''}`} role="menu" onClick=${() => setMenu(false)}><label>速度 ${speedSelect}</label><button onClick=${() => { setRunning(false); setPanel('実況'); setSide(true); }}>実況</button><${StatsMenuButton} panel=${panel} setPanel=${setPanel} setSide=${setSide}/><button disabled=${calc.disabled} onClick=${calc.open}>指定分まで計算</button>${skipButton}</div>`}</div>` : null}
-      <${BallHolder} frame=${f} players=${view.players}/>
+        <div class=${`bar-menu${menu ? ' open' : ''}`} role="menu" onClick=${() => setMenu(false)}><div class="bar-menu-slot"></div><label>速度 ${speedSelect}</label><button onClick=${() => { setRunning(false); setPanel('実況'); setSide(true); }}>実況</button><${StatsMenuButton} panel=${panel} setPanel=${setPanel} setSide=${setSide}/><button disabled=${calc.disabled} onClick=${calc.open}>指定分まで計算</button>${skipButton}</div>`}</div>` : null}
       ${done ? html`<div class="sx-fulltime">${nationalOpponent?html`<h2>試合終了</h2>
         <strong class="fulltime-score"><${NationFlag} id="jpn" name=${names[0]}/> ${f.score.join(' - ')}${pkText} <${NationFlag} id=${nationalOpponent} name=${names[1]}/></strong>`
         :html`<h2>試合終了 ${f.score.join(' - ')}${pkText}</h2>`}${statsButton}${doneButton}</div>` : null}</section>

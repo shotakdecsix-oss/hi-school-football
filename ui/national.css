@@ -213,9 +213,6 @@
 /* B23 観戦中の指示・交代（高校の部品）。代表には設定の「アイコンの見方」が無いので、その入口は出さない */
 .sx-match .label-help-link { display: none; }
 .nt-inmatch { display: grid; gap: 8px; align-content: start; }
-/* 画面最大のとき「ボール保持」が下の帯に隠れないよう、帯の上に出す */
-.nt-match.pitch-max .ball-holder { bottom: calc(70px + env(safe-area-inset-bottom)); }
-.nt-match.pitch-max.bare .ball-holder { bottom: 8px; }
 
 /* 殿堂（B23 H-3） */
 .nat-hall, .hall-pick { min-height: 0; }

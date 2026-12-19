@@ -1,0 +1,27 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>観戦バー: ☰メニュー内の表示操作</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/players.css"><link rel="stylesheet" href="../../ui/matches.css"><link rel="stylesheet" href="../../ui/extremeAura.css"><link rel="stylesheet" href="../../ui/training.css"><link rel="stylesheet" href="../../ui/recruiting.css"><link rel="stylesheet" href="../../ui/dashboard.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/homeMint.css"><link rel="stylesheet" href="../../ui/talk.css"><link rel="stylesheet" href="../../ui/trainingScene.css"><link rel="stylesheet" href="../../ui/successFeel.css"><link rel="stylesheet" href="../../ui/feel.css"><link rel="stylesheet" href="../../ui/gameSkin.css">
+<div id="app"></div><pre id="result" style="position:fixed;top:0;left:0;font-size:9px;margin:0;z-index:99;color:#ff0">RUNNING</pre>
+<script type="module">
+import {html,render} from '../../ui/vendor/preact-htm.js';
+import {MatchScreen} from '../../ui/matches.js';
+import {newGame} from '../state.js';
+import {baseSetup,prepareFriendly} from '../friendly.js';
+import {MatchSession} from '../matchSession.js';
+const q=new URLSearchParams(location.search),half=+(q.get('half')||1),want=q.get('text'),d3=q.has('3d'),bare=q.has('bare');
+const state=newGame(842),session=prepareFriendly(state,baseSetup(state));
+const initial=new MatchSession(session.input).view();
+const rules={...session.input.rules,et:15},T=20,len=half<=2?rules.half:rules.et;
+initial.frame.half=half;initial.frame.t=(half===1?0:half===2?rules.half:half===3?2*rules.half:2*rules.half+rules.et)*60*T+(half===2?12*60*T:half===1?12.5*60*T:5*60*T);
+initial.frame.pend=[0,1,2,2,2][half]*rules.half*60*T+(half>=3?(half-2)*rules.et*60*T:0);
+if(q.has('added')){initial.frame.pend=rules.half*60*T;initial.frame.t=initial.frame.pend+30*T;initial.frame.added=2;}
+session.input.rules={...rules,et:15,...(half>=3?{ko:true}:{})};
+const H=session.input.rules.half*60*T,E=15*60*T;initial.events=[];
+if(half>=2)initial.events.push([H,4]);if(half>=3)initial.events.push([2*H,7],[2*H,4]);if(half>=4)initial.events.push([2*H+E,4]);
+class MockWorker {postMessage(m){setTimeout(()=>this.onmessage({data:{id:m.id,value:structuredClone(initial)}}),0);}terminate(){}}
+window.Worker=MockWorker;localStorage.setItem('hsf:ui:match.3d',d3?'true':'false');
+const out=document.querySelector('#result'),wait=ms=>new Promise(r=>setTimeout(r,ms));
+render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
+for(let i=0;i<100&&!document.querySelector('.pitch-max-bar');i++)await wait(50);
+await wait(300);
+window.__ready=true;
+</script></html>

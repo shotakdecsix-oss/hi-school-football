@@ -40,7 +40,7 @@ for (const [vn, vp] of [['sp', { width: 844, height: 390 }], ['pc', { width: 128
     });
     if (d) { // 大きさは前後で変わりうるので突き合わせからは外す（大きさ抜きの形も持つ）
       res[vn + '_' + key] = { lines: d.lines, controls: d.controls.map(x => x.replace(/\|\d+x\d+$/, '')), icons: d.icons, sizes: d.controls };
-      if (shots) await p.screenshot({ path: `${shots}/${vn}_${key}.png` });
+      if (shots) await p.evaluate(() => document.querySelector('dialog.coach-settings[open] .appearance-settings')?.scrollIntoView({block: 'start'})); if (shots) await p.screenshot({ path: `${shots}/${vn}_${key}.png` });
     }
   };
   try {

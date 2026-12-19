@@ -22,6 +22,7 @@ import {stairsOf} from '../sim/honors.js';
 import {successTargets} from './seasonReview.js';
 import {sponsorOf} from '../sim/sponsor.js';
 import {schoolKit,dist} from '../data/kits.js';
+import {StrengthRatio,shareRatio} from './strengthRatio.js';
 import {baseSetup} from '../sim/friendly.js';
 import {TrainingScene} from './trainingScene.js';
 const newsTitles={sponsor:'スポンサーの打診',vendor:'業者の売り込み',yearEvent:'次の代づくり・年度のしめくくり',growth:'週次の練習・成長報告',monthly:'月次の活動報告',retirement:'3年生の引退',generation:'卒業・新入生の入部',recruiting:'視察・勧誘の開始',injury:'怪我・復帰',camp:'合宿の報告',birthday:'選手の誕生日',alumni:'卒業生のキャリア',league:'県リーグの昇降格',suspension:'出場停止',compEnd:'大会の優勝・準優勝',arc:'続きもの 結末'};
@@ -55,7 +56,7 @@ function outlookOf(state,fixture) {
   if(!lineups)return null;
   const own=lineupStrength(lineups.own,lineups.positions),other=lineupStrength(lineups.other,lineups.otherPositions);
   const {score,outcome}=matchOutlook(own,other),d=score[0]-score[1];
-  return {own,other,ratio:own+other>0?100*own/(own+other):50,score,pct:outcome.map(p=>Math.round(p*100)),mark:d>0?'▲':d<0?'▼':'●',word:d>0?'有利':d<0?'不利':'互角'};
+  return {own,other,ratio:shareRatio(own,other),score,pct:outcome.map(p=>Math.round(p*100)),mark:d>0?'▲':d<0?'▼':'●',word:d>0?'有利':d<0?'不利':'互角'};
 }
 function DayChip({state,i,day,fixtures}) {
   const d=day+i,c=calendar(d),m=fixtures.find(x=>x.day===d),official=!!(m&&state.comps[m.comp]?.profile),plan=menuForDay(state,d);
@@ -146,8 +147,7 @@ export function Dashboard({state,onNavigate,onNews,talk}) {
         <section class="home-card home-next" aria-label="次の公式戦">${next?html`<header><span class="home-eyebrow"><${LineIcon} name="cups"/>次の公式戦</span><b class="home-days">あと${Math.max(0,next.day-day)}日</b></header>
           <h2 class="home-opp" title=${opp}>${opp}</h2><p class="home-when">${nextDate} · ${shortComp(state.comps[next.comp])}</p>
           ${outlook?html`<div class="home-outlook-line"><b>下馬評</b><span class="home-word">${outlook.mark} ${outlook.word} ${outlook.score.join('–')}</span></div>
-            <div class="home-ratio-names"><span title=${ownSchool.name}>${ratioName(ownSchool.name)}</span><span title=${otherSchool.name}>${ratioName(otherSchool.name)}</span></div>
-            <div class="home-ratio" role="img" aria-label=${`${ownSchool.name} ${Math.round(outlook.ratio)}、${otherSchool.name} ${100-Math.round(outlook.ratio)}`} style=${{'--home-own':ownKit.main,'--home-away':awayColor}}><span style=${{width:outlook.ratio+'%'}}></span></div>
+            <${StrengthRatio} ratio=${outlook.ratio} label=${`${ownSchool.name} ${Math.round(outlook.ratio)}、${otherSchool.name} ${100-Math.round(outlook.ratio)}`} leftText=${ratioName(ownSchool.name)} rightText=${ratioName(otherSchool.name)} leftTitle=${ownSchool.name} rightTitle=${otherSchool.name} leftColor=${ownKit.main} rightColor=${awayColor}/>
             <${Q} title="下馬評"><p>スタメン11人の力を比べた見込みです（自校 ${outlook.own.toFixed(1)} ／ 相手 ${outlook.other.toFixed(1)}）。</p><p>勝ち ${outlook.pct[0]}% ／ 分け ${outlook.pct[1]}% ／ 負け ${outlook.pct[2]}%（PK戦を除く）</p><p>バーは自校と相手の力の割合です。各ポジションの主要能力を11人で平均（20段階）。相手は想定メンバーです。</p><//>`
             :html`<p class="home-outlook"><b>下馬評</b> <span class="home-word">スタメン未確定</span></p>`}`
           :html`<header><span class="home-eyebrow"><${LineIcon} name="cups"/>次の公式戦</span></header><p class="home-opp">未定</p>`}</section>

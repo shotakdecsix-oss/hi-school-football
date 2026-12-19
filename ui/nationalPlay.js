@@ -11,6 +11,7 @@ import { prepareNationalMatch, nationalImportance } from '../sim/national/match.
 import { ntStrength } from '../sim/national/call.js';
 import { NT_KO_NAMES } from '../sim/national/consts.js';
 import { NP, rand } from '../sim/national/rng.js';
+import { shareRatio } from './strengthRatio.js';
 import { squadStrength } from '../sim/national/roster.js';
 import { roleAbilityAverage } from '../sim/players.js';
 import { schoolView, baseTactics, teamInput } from '../sim/national/tactics.js';
@@ -55,11 +56,11 @@ export function ownXiStrength(state) {
   const xi = baseTactics(ntView(state, own)).selection.slice(0, 11).map((id) => own.find((p) => p.id === id)).filter(Boolean);
   return xi.length === 11 ? Math.round(xi.reduce((n, p) => n + roleAbilityAverage(p.play.ab, p.play.mainPosition), 0) / 11 * 10) / 10 : squadStrength(own);
 }
-// 「相手の強さ」帯。diff = 相手の目標値（試合で作る相手と同じ式）− 日本の先発の強さ（内部値）。±BAND_RANGE で端。負（日本優位）は左
-export const BAND_RANGE = 20;
-export function foeBand(state, ng) {
-  const diff = Math.round((ntStrength('a') + ng.gap - ownXiStrength(state)) * 10) / 10, d = Math.max(-50, Math.min(50, diff / BAND_RANGE * 50));
-  return { diff, left: 50 + Math.min(0, d), width: Math.abs(d) };
+// 「戦力比較」バー。割合 = 日本の先発の強さと相手の目標値（試合で作る相手と同じ式）の占有率。base=100（表示の10）・10〜90% に収める
+export const RATIO_BASE = 100;
+export function foeRatio(state, ng) {
+  const own = ownXiStrength(state), foe = ntStrength('a') + ng.gap;
+  return { own, foe, ratio: shareRatio(own, foe, { base: RATIO_BASE, clamp: [10, 90] }) };
 }
 // 試合結果（runner.result）→ applyGame に渡す記録
 export const gameOfResult = (r) => ({ score: [r.score[0], r.score[1]], pk: r.pk ? [r.pk[0], r.pk[1]] : null });

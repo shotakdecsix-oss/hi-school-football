@@ -87,13 +87,6 @@
 .home-screen .home-when,.home-screen .home-practice {font-size:12px;color:#526355;margin:1px 0;}
 .home-outlook-line {display:flex;align-items:center;gap:6px;font-size:12px;color:#506051;line-height:1.15;margin-top:3px;}
 .home-outlook-line span {color:var(--home-orange);font-weight:800;}
-.home-ratio-names {display:flex;justify-content:space-between;gap:6px;font-size:11px;font-weight:750;line-height:1.15;}
-.home-ratio-names span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.home-screen .home-ratio {height:9px;margin:2px 0 0;border:1px solid var(--home-line);border-radius:6px;
-  background:var(--home-away);position:relative;overflow:hidden;}
-.home-screen .home-ratio:after {content:'';position:absolute;inset:0;pointer-events:none;
-  background:repeating-linear-gradient(120deg,transparent 0 6px,#ffffff33 6px 7px);}
-.home-screen .home-ratio span {display:block;height:100%;background:var(--home-own);border-right:1px solid #38483f;}
 .home-quarter-name {display:block;font-size:17px;line-height:1.2;margin:7px 0 1px;}
 .home-screen .home-quarter-badge {position:absolute;right:9px;top:35px;background:#e3ebfa;color:#254e9a;border:1px solid #6082be;}
 .home-screen .year-quarters {margin:4px 0;}

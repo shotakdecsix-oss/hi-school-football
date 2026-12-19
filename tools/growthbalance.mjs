@@ -5,7 +5,9 @@
 // variant は「ゲームには入れない」試算。定数は変えず、測定側で効果を模す（README は docs/log の作業メモ）。
 import { writeFile } from 'node:fs/promises';
 import { newGame } from '../sim/state.js';
-import { createSeason, dueMatch, resolveOtherMatches, processRetirement, simpleResult, eligibleFor, prepareOfficial } from '../sim/competitions.js';
+
+import { MatchSession } from '../sim/matchSession.js';
+import { completeOfficial, createSeason, dueMatch, resolveOtherMatches, processRetirement, simpleResult, eligibleFor, prepareOfficial } from '../sim/competitions.js';
 import { KANAGAWA_REAL } from '../sim/seasonProfile.js';
 import { advanceDay } from '../sim/advance.js';
 import { processReports } from '../sim/seasonReview.js';
@@ -19,12 +21,15 @@ import { recordGrowthHistoryDaily } from '../sim/growthHistory.js';
 import { recordClubTalk } from '../sim/clubTalk.js';
 import { recordClubArcs } from '../sim/arcClub.js';
 import { seasonEnded, acknowledgeReport, pendingReports } from '../sim/seasonReview.js';
+import { NAME_MATERIALS } from '../sim/materials.js';
+import { initializePlayerTraining } from '../sim/training.js';
+import { intakeOf } from '../sim/standing.js';
 import { startNextSeason } from '../sim/seasonTransition.js';
 import { syncCoach } from '../sim/coach.js';
 import { cloneState } from '../sim/cold.js';
 import { baseSetup, prepareFriendly } from '../sim/friendly.js';
 import { recordTrainingMatch, processTrainingDay } from '../sim/training.js';
-import { ownPlayers, isActivePlayer, primaryPosition, roleScore, roleAbilityKeys } from '../sim/players.js';
+import { addPlayers, ownPlayers, isActivePlayer, primaryPosition, roleScore, roleAbilityKeys } from '../sim/players.js';
 import { highSchoolRank } from '../sim/playerPresentation.js';
 import { AB, NAB } from '../engine/abil.js';
 import { calendar, dayFromDate } from '../sim/clock.js';
@@ -47,7 +52,9 @@ const V = {
   bonusUnit: num(/^b([0-9.]+)$/) ?? (has('bonus') ? 0.4 : has('bonus2') ? 0.8 : 0), // 勝ち1回あたりの成長ボーナス（総合値の単位×重み）
   cap: has('capA') || has('capCamp'),
   campOld: has('campOld') || has('capCamp'), // 合宿の覚醒を B105 以前の人数（2〜3人）に戻した場合の試算
-  rival: has('rival')
+  rival: has('rival'),
+  inject: has('inject'), // 毎年、最上位の素質層の新入生を4人足す（入部時の評価が高い選手の伸びの標本を増やす。順位・勧誘は乱さない）
+  engine: has('engine') // 公式戦（友好試合以外）を実エンジンで最後まで回す（遅い。全国出場の年を実エンジンで測る）
 };
 // 格で来る選手のランクの上限（試算）: S は格80以上、A は格50以上、B は格20以上
 const capScore = std => std >= 80 ? 1e9 : std >= 50 ? 104.9 : std >= 20 ? 91.9 : 79.9;
@@ -66,6 +73,14 @@ for (const p of ownPlayers(s)) addMeta(p, 'initial');
 
 // ---- 試合（簡易結果＋出場の成長加算を再現）
 function playOwn(fixture) {
+  if (V.engine && s.comps[fixture.comp]?.code !== 'friendly') {
+    const setup = baseSetup(s, eligibleFor(s, fixture)), session = prepareOfficial(s, setup, fixture.id);
+    const ms = new MatchSession(session.input, { day: session.day }); ms.advance(Infinity); const res = ms.result();
+    const before = new Map(ownPlayers(s).filter(isActivePlayer).map(p => [p.id, s.club.training.progress[p.id]?.points.slice()]));
+    s = completeOfficial(s, session, res);
+    for (const [id, b] of before) { const m = meta.get(id), pr = s.club.training.progress[id]; if (m && b && pr) for (let k = 0; k < NAB; k++) m.pts.match[k] += pr.points[k] - b[k]; }
+    return;
+  }
   const result = simpleResult(s, fixture);
   const before = new Map(ownPlayers(s).filter(isActivePlayer).map(p => [p.id, s.club.training.progress[p.id]?.points.slice()]));
   try {
@@ -242,9 +257,15 @@ for (let y = 1; y <= years; y++) {
   const rec = s.archive.records[`recruit:${wasYear}`];
   row.joined = rec ? rk(rec.joined) : null; row.invitedN = rec?.invited.length ?? 0; row.joinedN = rec?.joined.length ?? 0;
   const joinedSet = new Set(rec?.joined || []);
+  let injected = new Set();
+  if (V.inject) {
+    const intake = intakeOf(s, 'general'), roles = ['CB', 'CM', 'FW', 'RW'];
+    const ids = addPlayers(s, NAME_MATERIALS, s.ownSchool, roles.map(() => 1), wasYear + 1, roles, 0, [0, 0, 0, 0], intake.shift);
+    s.schools[s.ownSchool].roster.push(...ids); for (const id of ids) initializePlayerTraining(s, s.persons[id]); injected = new Set(ids);
+  }
   const newcomers = ownPlayers(s).filter(p => p.grade === 1);
   const gen = Object.fromEntries([...RANKS].map(r => [r, 0]));
-  for (const p of newcomers) { addMeta(p, joinedSet.has(p.id) ? 'recruit' : 'general'); if (!joinedSet.has(p.id)) gen[rankOf(p)]++; }
+  for (const p of newcomers) { addMeta(p, injected.has(p.id) ? 'inject' : joinedSet.has(p.id) ? 'recruit' : 'general'); if (!joinedSet.has(p.id) && !injected.has(p.id)) gen[rankOf(p)]++; }
   row.general = gen;
   capped = new Set();
   yearsOut.push(row);

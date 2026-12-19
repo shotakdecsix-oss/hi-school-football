@@ -1,0 +1,3737 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>高校サッカー監督｜全画面共通デザイン規則書（案2 ソリッド基準）</title>
+  <style>
+    /* =========================================================================
+       全画面共通 デザイントークン（案2：不透明ソリッド基準 / v1.0）
+       - ベースはニュートラル寄りダーク（現行の緑寄りには寄せない）
+       - UIの面・枠・タイル・部品はすべて不透明の固体トークンで統一
+       - --accent (#ffcf33) は廃止。金・虹は能力値の特別色専用
+       - 選択状態は --home-accent、フォーカスリングは白系 (#F8FAFC) 2px
+       - 最小文字サイズ 11px / 全操作ボタンのタップ領域 44px 以上
+       ========================================================================= */
+    :root {
+      /* 1. ベース・面（不透明ソリッド） */
+      --bg-app: #0B0F0E;           /* 画面最背面・レターボックス背景 */
+      --bg-nav: #0F1412;           /* 左ナビレール・入力欄の凹面 */
+      --bg-panel: #121715;         /* 主要パネル・カード・モーダル背景 */
+      --bg-tile: #1B221F;          /* 内部タイル・通常ボタン・表の交互面 */
+      --bg-raised: #252F2B;        /* ホバー面・押し上げ面・ヘッダー帯 */
+      --bg-disabled: #151B18;      /* 無効状態の面 */
+
+      /* 2. 線・境界・影 */
+      --border: #2D3833;           /* 標準枠線（1.5px / 1px） */
+      --divider: #232D29;          /* 内部の区切り線 */
+      --bevel-top: #3E4D47;        /* パネル上辺の引き締め光（固体） */
+      --neo-border: #090C0B;       /* 決定ボタン強調の枠・影（ぼかしなし） */
+
+      --bw-thin: 1px;
+      --bw-panel: 1.5px;
+      --bw-neo: 2px;
+      --bw-focus: 2px;
+
+      --shadow-bevel: inset 0 1px 0 #3E4D47;
+      --shadow-panel: 0 8px 22px rgba(0, 0, 0, 0.48);
+      --shadow-modal: 0 16px 38px rgba(0, 0, 0, 0.65);
+      --shadow-neo: 0 3px 0 #090C0B;
+      --shadow-neo-pressed: 0 1px 0 #090C0B;
+
+      /* 3. テキスト */
+      --text-main: #F8FAFC;        /* 主文字（高コントラスト） */
+      --text-sub: #CBD5E1;         /* 副文字・説明文 */
+      --text-muted: #94A3B8;       /* ラベル・補助見出し */
+      --text-disabled: #5E6E67;    /* 無効状態の文字 */
+
+      /* 4. アクセント・フォーカス（1変数で自校カラー一括差替） */
+      --home-accent: #7E22CE;      /* 未選択モード共通の初期仮値（モード固定色なし） */
+      --home-accent-surface: #281B38; /* color-mix未対応環境用フォールバック（不透明） */
+      --home-accent-surface: color-mix(in srgb, var(--home-accent) 22%, #1B221F);
+      --home-accent-deep: #1E1629;
+      --home-accent-deep: color-mix(in srgb, var(--home-accent) 14%, #121715);
+      --away-accent: #64748B;      /* 相手チーム固定（スレート） */
+      --away-accent-light: #94A3B8;
+      --focus-ring: #F8FAFC;       /* フォーカスリング（白系 2px 統一） */
+      --holder-ring: #D8F352;      /* 試合3Dのボール保持者輪のみ */
+
+      /* 5. 意味色（現行 ui/game.css 値をそのままダーク面で使用） */
+      --good: #c4ffce;             /* 良い・上昇（代表16+ / 高校他14+） */
+      --neutral: #c1cbce;          /* 通常 */
+      --caution: #c3a477;          /* 注意（⚠または「注意」併記必須） */
+      --bad: #ff9c99;              /* 悪化・危険操作の文字/枠 */
+
+      /* 意味色・不透明補助背景（色面にも文字にも不透明トークン） */
+      --good-surface: #182920;
+      --caution-surface: #2A2319;
+      --bad-surface: #2D1B1B;
+
+      /* 6. 能力特別色（19+虹 / 17+金 / 15+緑 / 13+薄緑 / 6以下注意） */
+      --ab-green-ink: #4ADE80;
+      --ab-green-surface: #142C20;
+      --ab-green-border: #2D7A4E;
+      --ab-lgreen-ink: #c4ffce;    /* --good と調和した薄緑 */
+      --ab-lgreen-surface: #192620;
+      --ab-gold-bg1: #F7CE5B;
+      --ab-gold-bg2: #D49B1A;
+      --ab-gold-ink: #291802;
+      --ab-gold-border: #926707;
+      --ab-gold-rim: #FFF0B3;
+      --ab-rainbow-ink: #121715;
+      --ab-rainbow-border: #F8FAFC;
+
+      /* 7. フォント・文字サイズ段階（最小 11px 徹底） */
+      --font-ui: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif;
+      --font-num: "DIN Condensed", "Bahnschrift", "Arial Narrow", "Roboto Condensed", ui-sans-serif, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --font-caption: 11px;        /* 最小サイズ（9〜10pxは全て11pxへ引上げ） */
+      --font-small: 12px;
+      --font-body: 13px;
+      --font-heading: 15px;
+      --font-title: 24px;
+      --font-num-lg: 26px;
+      --font-num-xl: 36px;
+
+      /* 8. 角丸・余白・安全領域 */
+      --r-panel: 12px;
+      --r-btn: 10px;
+      --r-tile: 8px;
+      --r-badge: 5px;
+      --r-pill: 999px;
+
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+
+      --canvas-w: 844px;
+      --canvas-h: 390px;
+      --safe-l: 44px;
+      --safe-r: 44px;
+      --safe-t: 12px;
+      --safe-b: 21px;
+      --active-w: 756px;           /* 844 - 44 - 44 */
+      --active-h: 357px;           /* 390 - 12 - 21 */
+      --tap-min: 44px;             /* 全操作ボタン最小タップ領域 */
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: var(--font-body);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    /* 全操作要素共通 フォーカスリング（白系 #F8FAFC 2px / A-2） */
+    :focus-visible,
+    .is-focused {
+      outline: var(--bw-focus) solid var(--focus-ring) !important;
+      outline-offset: 2px !important;
+    }
+
+    code, .mono {
+      font-family: var(--font-mono);
+      font-size: var(--font-caption);
+    }
+
+    .num {
+      font-family: var(--font-num);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.025em;
+    }
+
+    /* =========================================================================
+       スタイルガイド外枠ヘッダー（操作しやすい 44px ターゲット確保）
+       ========================================================================= */
+    .sg-header {
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      background: var(--bg-nav);
+      border-bottom: var(--bw-panel) solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sg-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .sg-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-bar {
+      width: 6px;
+      height: 24px;
+      background: var(--home-accent);
+      transform: skewX(-14deg);
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .sg-title {
+      font-size: var(--font-heading);
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .solid-tag {
+      font-size: var(--font-caption);
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: var(--r-badge);
+      background: var(--home-accent-surface);
+      border: var(--bw-thin) solid var(--home-accent);
+      color: var(--text-main);
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .sg-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sg-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sg-nav-link {
+      min-height: var(--tap-min);
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--r-btn);
+      background: var(--bg-tile);
+      border: var(--bw-panel) solid var(--border);
+      color: var(--text-sub);
+      text-decoration: none;
+      font-size: var(--font-small);
+      font-weight: 700;
+      white-space: nowrap;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+
+    .sg-nav-link:hover {
+      background: var(--bg-raised);
+      color: var(--text-main);
+    }
+
+    .swatch-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-tile);
+      border: var(--bw-panel) solid var(--border);
+      border-radius: var(--r-btn);
+      padding: 2px 8px;
+      min-height: var(--tap-min);
+    }
+
+    .swatch-label {
+      font-size: var(--font-caption);
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .swatch-btn {
+      width: 44px;
+      height: 36px;
+      min-height: 40px;
+      border-radius: var(--r-tile);
+      border: 2px solid var(--neo-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: var(--font-caption);
+      font-weight: 800;
+      color: #FFFFFF;
+      transition: transform 0.08s, border-color 0.12s;
+    }
+
+    .swatch-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .swatch-btn.active {
+      border-color: var(--focus-ring);
+    }
+
+    .hex-readout {
+      font-family: var(--font-mono);
+      font-size: var(--font-caption);
+      font-weight: 700;
+      background: var(--bg-nav);
+      border: var(--bw-thin) solid var(--border);
+      border-radius: var(--r-badge);
+      padding: 4px 8px;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    /* =========================================================================
+       メインコンテナ・セクション共通
+       ========================================================================= */
+    .sg-main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 16px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .notice-banner {
+      background: var(--bg-panel);
+      border: var(--bw-panel) solid var(--border);
+      border-left: 4px solid var(--caution);
+      border-radius: var(--r-panel);
+      box-shadow: var(--shadow-bevel);
+      padding: 12px 16px;
+      font-size: var(--font-small);
+      color: var(--text-sub);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .notice-banner strong {
+      color: var(--caution);
+      font-weight: 800;
+    }
+
+    .section-block {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-margin-top: 126px;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: var(--bw-panel) solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .section-title {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: var(--font-title);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .sec-num {
+      font-family: var(--font-num);
+      font-size: var(--font-num-lg);
+      line-height: 1;
+      padding: 3px 10px;
+      border-radius: var(--r-badge);
+      background: var(--home-accent);
+      color: #FFFFFF;
+      clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
+    }
+
+    .section-desc {
+      margin: 0;
+      font-size: var(--font-small);
+      color: var(--text-muted);
+    }
+
+    /* 決定サマリー 3列グリッド */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 960px) {
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .summary-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: var(--bw-panel) solid var(--border);
+      border-radius: var(--r-panel);
+      box-shadow: var(--shadow-bevel), var(--shadow-panel);
+      padding: 16px;
+    }
+
+    .panel-title {
+      margin: 0 0 10px;
+      font-size: var(--font-heading);
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sub-card {
+      background: var(--bg-tile);
+      border: var(--bw-thin) solid var(--border);
+      border-radius: var(--r-tile);
+      padding: 12px;
+    }
+
+    .summary-kicker {
+      font-size: var(--font-caption);
+      font-weight: 800;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      letter-spacing: 0.04em;
+    }
+
+    .summary-val {
+      font-size: var(--font-heading);
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .summary-note {
+      font-size: var(--font-small);
+      color: var(--text-sub);
+      margin: 0;
+    }
+
+    /* =========================================================================
+       共通 UI 部品（本番そのまま流用可能なソリッド仕様）
+       ========================================================================= */
+    /* 1. ボタン（すべて min-height: 44px / min-width: 44px） */
+    .ui-btn {
+      min-height: var(--tap-min);
+      min-width: var(--tap-min);
+      padding: 0 14px;
+      border-radius: var(--r-btn);
+      background: var(--bg-tile);
+      border: var(--bw-panel) solid var(--border);
+      color: var(--text-main);
+      font-size: var(--font-small);
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.12s, border-color 0.12s, transform 0.08s, box-shadow 0.08s;
+    }
+
+    .ui-btn:hover:not(:disabled):not(.is-disabled) {
+      background: var(--bg-raised);
+    }
+
+    .ui-btn:active:not(:disabled):not(.is-disabled),
+    .ui-btn.is-pressed {
+      background: var(--bg-nav);
+      transform: translateY(1px);
+    }
+
+    .ui-btn.is-selected {
+      background: var(--home-accent-surface);
+      border-color: var(--home-accent);
+      color: var(--text-main);
+    }
+
+    .ui-btn:disabled,
+    .ui-btn.is-disabled {
+      background: var(--bg-disabled);
+      border-color: var(--divider);
+      color: var(--text-disabled);
+      cursor: not-allowed;
+      box-shadow: none !important;
+      transform: none !important;
+    }
+
+    /* 決定ボタンのみ：ネオブルータリズム強調（1画面1か所／最大2） */
+    .ui-btn-neo {
+      background: var(--home-accent);
+      border: var(--bw-neo) solid var(--neo-border);
+      box-shadow: var(--shadow-neo);
+      color: #FFFFFF;
+    }
+
+    .ui-btn-neo:hover:not(:disabled):not(.is-disabled) {
+      background: var(--home-accent);
+      filter: brightness(1.08);
+    }
+
+    .ui-btn-neo:active:not(:disabled):not(.is-disabled),
+    .ui-btn-neo.is-pressed {
+      background: var(--home-accent);
+      transform: translateY(2px);
+      box-shadow: var(--shadow-neo-pressed);
+    }
+
+    .ui-btn-neo:disabled,
+    .ui-btn-neo.is-disabled {
+      background: var(--bg-disabled);
+      border: var(--bw-panel) solid var(--divider);
+      color: var(--text-disabled);
+      box-shadow: none;
+    }
+
+    /* 危険ボタン（削除・終了など）：通常ボタン＋文字と枠を --bad（強調影なし） */
+    .ui-btn-danger {
+      background: var(--bg-tile);
+      border: var(--bw-panel) solid var(--bad);
+      color: var(--bad);
+    }
+
+    .ui-btn-danger:hover:not(:disabled):not(.is-disabled) {
+      background: var(--bad-surface);
+    }
+
+    .ui-btn-danger:active:not(:disabled):not(.is-disabled),
+    .ui-btn-danger.is-pressed {
+      background: var(--bad-surface);
+      transform: translateY(1px);
+    }
+
+    .ui-btn-danger:disabled,
+    .ui-btn-danger.is-disabled {
+      background: var(--bg-disabled);
+      border-color: var(--divider);
+      color: var(--text-disabled);
+    }
+
+    /* 2. アイコン名スロット（A-8: 描き直さず 24×24 線画前提のアイコン名のみ表示） */
+    .icon-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 5px;
+      border-radius: 4px;
+      border: 1px dashed #4A5D55;
+      background: var(--bg-nav);
+      color: var(--text-sub);
+      font-family: var(--font-mono);
+      font-size: var(--font-caption);
+      font-weight: 700;
+      line-height: 1;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .icon-slot-box {
+      width: 24px;
+      height: 24px;
+      border: 1px dashed #5D746B;
+      border-radius: 4px;
+      background: var(--bg-nav);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .icon-slot-box::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border: 1.5px solid #94A3B8;
+      border-radius: 2px;
+    }
+
+    /* 3. タブ */
+    .ui-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px;
+      background: var(--bg-nav);
+      border: var(--bw-thin) solid var(--border);
+      border-radius: var(--r-btn);
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) var(--bg-nav);
+    }
+
+    .ui-tab {
+      min-height: var(--tap-min);
+      padding: 0 14px;
+      border-radius: var(--r-tile);
+      background: transparent;
+      border: var(--bw-panel) solid transparent;
+      color: var(--text-sub);
+      font-size: var(--font-small);
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+
+    .ui-tab:hover:not(:disabled):not(.is-disabled):not(.is-selected) {
+      background: var(--bg-tile);
+      color: var(--text-main);
+    }
+
+    .ui-tab:active:not(:disabled):not(.is-disabled),
+    .ui-tab.is-pressed {
+      background: var(--bg-raised);
+    }
+
+    .ui-tab.is-selected {
+      background: var(--home-accent);
+      border-color: var(--home-accent);
+      color: #FFFFFF;
+    }
+
+    .ui-tab:disabled,
+    .ui-tab.is-disabled {
+      color: var(--text-disabled);
+      cursor: not-allowed;
+    }
+
+    /* 4. バッジ・格バッジ・ランクバッジ・適性・能力チップ */
+    .ui-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: var(--r-badge);
+      font-size: var(--font-caption);
+      font-weight: 800;
+      line-height: 1.25;
+      white-space: nowrap;
+      background: var(--bg-raised);
+      border: var(--bw-thin) solid var(--border);
+      color: var(--text-sub);
+      flex-shrink: 0;
+    }
+
+    .ui-badge.home {
+      background: var(--home-accent-surface);
+      border-color: var(--home-accent);
+      color: var(--text-main);
+    }
+
+    .ui-badge.away {
+      background: var(--away-accent);
+      border-color: var(--away-accent);
+      color: #FFFFFF;
+    }
+
+    .ui-badge.good {
+      background: var(--good-surface);
+      border-color: #3E7B52;
+      color: var(--good);
+    }
+
+    .ui-badge.caution {
+      background: var(--caution-surface);
+      border-color: var(--caution);
+      color: var(--caution);
+    }
+
+    .ui-badge.bad {
+      background: var(--bad-surface);
+      border-color: var(--bad);
+      color: var(--bad);
+    }
+
+    /* 適性 N/20（能力色を使わない専用表記） */
+    .fit-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 6px;
+      border-radius: var(--r-badge);
+      background: var(--bg-nav);
+      border: var(--bw-thin) solid var(--border);
+      color: var(--neutral);
+      font-family: var(--font-mono);
+      font-size: var(--font-caption);
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    /* 格バッジ（学校の格 S〜G / 斜めカット） */
+    .tier-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 8px;
+      clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
+      border-radius: 2px;
+      font-size: var(--font-caption);
+      font-weight: 800;
+      line-height: 1.2;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tier-badge.home {
+      background: var(--home-accent);
+      color: #FFFFFF;
+    }
+
+    .tier-badge.away {
+      background: var(--away-accent);
+      color: #FFFFFF;
+    }
+
+    .tier-badge.neutral {
+      background: var(--bg-raised);
+      color: var(--text-main);
+    }
+
+    /* ランクバッジ（能力ランク S〜G・内部値判定・角はシャープに） */
+    .rank-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 22px;
+      padding: 0 5px;
+      border-radius: 3px;
+      font-family: var(--font-num);
+      font-size: var(--font-body);
+      font-weight: 800;
+      line-height: 1;
+      border: var(--bw-thin) solid var(--border);
+      background: var(--bg-raised);
+      color: var(--text-main);
+      flex-shrink: 0;
+    }
+
+    .rank-pill.rank-s { background: var(--home-accent); border-color: var(--text-main); color: #FFFFFF; }
+    .rank-pill.rank-a { background: #2D3D35; border-color: var(--ab-green-border); color: var(--good); }
+    .rank-pill.rank-b { background: #232D29; border-color: #4F635B; color: #E2E8F0; }
+    .rank-pill.rank-c { background: #1B221F; border-color: var(--border); color: var(--neutral); }
+    .rank-pill.rank-d { background: #171D1A; border-color: var(--divider); color: var(--text-muted); }
+    .rank-pill.rank-e { background: #141917; border-color: var(--divider); color: #7C8E86; }
+
+    /* 能力値チップ（f1表示値・A-5確定規則） */
+    .ab-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-width: 36px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: var(--font-num);
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      border: var(--bw-thin) solid transparent;
+    }
+
+    .ab-chip.ab-rainbow {
+      background: linear-gradient(120deg, #FBCFE8 0%, #FDE68A 26%, #BBF7D0 52%, #BAE6FD 76%, #DDD6FE 100%);
+      background-size: 200% 200%;
+      animation: rainbowDrift 6s linear infinite;
+      color: var(--ab-rainbow-ink);
+      border: 2px solid var(--ab-rainbow-border);
+      box-shadow: inset 0 0 0 1px #121715;
+    }
+
+    @keyframes rainbowDrift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ab-chip.ab-rainbow {
+        animation: none !important;
+      }
+    }
+
+    .ab-chip.ab-gold {
+      background: linear-gradient(180deg, var(--ab-gold-bg1) 0%, var(--ab-gold-bg2) 100%);
+      color: var(--ab-gold-ink);
+      border: 1.5px solid var(--ab-gold-border);
+      box-shadow: inset 0 1px 0 var(--ab-gold-rim);
+    }
+
+    .ab-chip.ab-green {
+      background: var(--ab-green-surface);
+      color: var(--ab-green-ink);
+      border-color: var(--ab-green-border);
+    }
+
+    .ab-chip.ab-lgreen {
+      background: var(--ab-lgreen-surface);
+      color: var(--ab-lgreen-ink);
+      border-color: #2B4536;
+    }
+
+    .ab-chip.ab-normal {
+      background: transparent;
+      color: var(--neutral);
+    }
+
+    .ab-chip.ab-caution {
+      background: var(--caution-surface);
+      color: var(--caution);
+      border-color: var(--caution);
+    }
+
+    /* 5. 入力要素（すべて 44px 以上） */
+    .ui-input,
+    .ui-select {
+      min-height: var(--tap-min);
+      width: 100%;
+      padding: 0 12px;
+      border-radius: var(--r-btn);
+      background: var(--bg-nav);
+      border: var(--bw-panel) solid var(--border);
+      color: var(--text-main);
+      font-size: var(--font-body);
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.12s, background 0.12s;
+    }
+
+    .ui-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .ui-input:hover:not(:disabled),
+    .ui-select:hover:not(:disabled) {
+      border-color: var(--bevel-top);
+    }
+
+    .ui-input.is-error {
+      border-color: var(--bad);
+      background: var(--bad-surface);
+    }
+
+    .ui-input:disabled,
+    .ui-select:disabled {
+      background: var(--bg-disabled);
+      border-color: var(--divider);
+      color: var(--text-disabled);
+      cursor: not-allowed;
+    }
+
+    /* =========================================================================
+       Section 1: トークンテーブル
+       ========================================================================= */
+    .table-wrap {
+      overflow-x: auto;
+      border: var(--bw-thin) solid var(--border);
+      border-radius: var(--r-tile);
+      background: var(--bg-nav);
+    }
+
+    table.sg-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--font-small);
+      min-width: 600px;
+    }
+
+    table.sg-table th,
+    table.sg-table td {
+      padding: 9px 10px;
+      text-align: left;
+      border-bottom: var(--bw-thin) solid var(--divider);
+      vertical-align: middle;
+    }
+
+    table.sg-table th {
+      background: var(--bg-raised);
+      color: var(--text-muted);
+      font-size: var(--font-caption);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    table.sg-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.sg-table tbody tr:hover {
+      background: #171F1C;
+    }
+
+    .token-swatch {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      border: var(--bw-thin) solid #4E5E57;
+      vertical-align: middle;
+      margin-right: 6px;
+      flex-shrink: 0;
+    }
+
+    .copy-var-btn {
+      min-height: 36px;
+      padding: 4px 8px;
+      border-radius: var(--r-badge);
+      background: var(--bg-tile);
+      border: var(--bw-thin) solid var(--border);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: var(--font-caption);
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .copy-var-btn:hover {
+      background: var(--bg-raised);
+      border-color: var(--home-accent);
+    }
+
+    /* トークン視覚ボックス */
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .two-col-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .visual-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+    }
+
+    .radius-demo {
+      background: var(--bg-tile);
+      border: var(--bw-panel) solid var(--border);
+      padding: 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .space-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: var(--font-small);
+    }
+
+    .space-bar {
+      height: 12px;
+      background: var(--home-accent);
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       Section 2: 部品カタログ
+       ========================================================================= */
+    .comp-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .state-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .state-item {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .state-lbl {
+      font-size: var(--font-caption);
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .card-demo-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 960px) {
+      .card-demo-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      .card-demo-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .demo-card {
+      background: var(--bg-tile);
+      border: var(--bw-panel) solid var(--border);
+      border-radius: var(--r-panel);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: var(--shadow-bevel);
+    }
+
+    .demo-card.is-selected {
+      background: var(--home-accent-deep);
+      border-color: var(--home-accent);
+      border-left-width: 4px;
+    }
+
+    .demo-card.is-caution {
+      border-color: var(--caution);
+      background: var(--caution-surface);
+    }
+
+    .demo-card.is-disabled {
+      background: var(--bg-disabled);
+      border-color: var(--divider);
+      color: var(--text-disabled);
+    }
+
+    /* 左ナビゲーション見本 */
+    .left-nav-demo {
+      width: 78px;
+      background: var(--bg-nav);
+      border: var(--bw-panel) solid var(--border);
+      border-radius: var(--r-panel);
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) var(--bg-nav);
+    }
+
+    .nav-rail-btn {
+      width: 100%;
+      min-height: var(--tap-min);
+      padding: 4px 2px;
+      border-radius: var(--r-tile);
+      border: var(--bw-panel) solid transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: var(--text-sub);
+      font-size: var(--font-caption);
+      font-weight: 800;
+      line-height: 1.1;
+      flex-shrink: 0;
+      position: relative;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+
+    .nav-rail-btn .nav-icon-name {
+      font-family: var(--font-mono);
+      font-size: var(--font-caption);
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 3px;
+      border: 1px dashed #4C6058;
+      background: var(--bg-panel);
+      color: var(--text-muted);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .nav-rail-btn:hover:not(:disabled):not(.is-disabled):not(.is-selected) {
+      background: var(--bg-tile);
+      color: var(--text-main);
+    }
+
+    .nav-rail-btn:active:not(:disabled):not(.is-disabled),
+    .nav-rail-btn.is-pressed {
+      background: var(--bg-raised);
+    }
+
+    .nav-rail-btn.is-selected {
+      background: var(--home-accent-surface);
+      border-color: var(--home-accent);
+      color: var(--text-main);
+    }
+
+    .nav-rail-btn.is-selected::before {
+      content: "";
+      position: absolute;
+      left: -4px;
+      top: 8px;
+      bottom: 8px;
+      width: 3px;
+      border-radius: 2px;
+      background: var(--home-accent);
+    }
+
+    .nav-rail-btn.is-selected .nav-icon-name {
+      border-color: var(--home-accent);
+      color: var(--text-main);
+      background: var(--home-accent-deep);
+    }
+
+    .nav-rail-btn:disabled,
+    .nav-rail-btn.is-disabled {
+      color: var(--text-disabled);
+      cursor: not-allowed;
+    }
+
+    .nav-rail-btn:disabled .nav-icon-name,
+    .nav-rail-btn.is-disabled .nav-icon-name {
+      border-color: var(--divider);
+      color: var(--text-disabled);
+    }
+
+    /* =========================================================================
+       Section 3 & 4: 844×390 実寸見本ステージ（ResizeObserver スケーリング）
+       ========================================================================= */
+    .stage-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .stage-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .char-pill {
+      font-size: var(--font-caption);
+      font-weight: 700;
+      color: var(--text-sub);
+      background: var(--bg-tile);
+      border: var(--bw-thin) solid var(--border);
+      border-radius: var(--r-btn);
+      padding: 6px 12px;
+      min-height: var(--tap-min);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .char-pill strong {
+      font-family: var(--font-num);
+      font-size: 20px;
+      line-height: 1;
+      color: var(--text-main);
+    }
+
+    .stage-viewport {
+      width: 100%;
+      max-width: 1012px;
+      position: relative;
+      overflow: hidden;
+      border-radius: 14px;
+      border: var(--bw-panel) solid var(--border);
+      background: #060908;
+      box-shadow: var(--shadow-panel);
+    }
+
+    .stage-scaler {
+      width: 844px;
+      height: 390px;
+      transform-origin: top left;
+      position: relative;
+    }
+
+    .device-screen {
+      width: 844px;
+      height: 390px;
+      position: relative;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      user-select: none;
+    }
+
+    /* 安全領域 L44 / R44 / T12 / B21 の内部コンテナ（756×357） */
+    .safe-area-frame {
+      position: absolute;
+      left: var(--safe-l);
+      right: var(--safe-r);
+      top: var(--safe-t);
+      bottom: var(--safe-b);
+      width: 756px;
+      height: 357px;
+      display: flex;
+      gap: 8px;
+    }
+
+    /* 安全領域デバッグガイド */
+    .safe-guide {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      z-index: 80;
+    }
+
+    body.show-safe-guide .safe-guide {
+      display: block;
+    }
+
+    .sg-rect {
+      position: absolute;
+      top: 12px;
+      left: 44px;
+      right: 44px;
+      bottom: 21px;
+      border: 1.5px dashed var(--holder-ring);
+    }
+
+    .sg-lbl {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: var(--font-caption);
+      font-weight: 800;
+      background: var(--neo-border);
+      color: var(--holder-ring);
+      padding: 1px 6px;
+      border-radius: 3px;
+      border: 1px solid var(--holder-ring);
+    }
+
+    .sg-lbl.l { left: 2px; top: 50%; transform: translateY(-50%); }
+    .sg-lbl.r { right: 2px; top: 50%; transform: translateY(-50%); }
+    .sg-lbl.t { top: 0; left: 50%; transform: translateX(-50%); }
+    .sg-lbl.b { bottom: 0; left: 50%; transform: translateX(-50%); }
+
+    /* 見本画面の共通左ナビ */
+    .mock-left-nav {
+      width: 72px;
+      height: 357px;
+      background: var(--bg-nav);
+      border: var(--bw-panel) solid var(--border);
+      border-radius: var(--r-panel);
+      padding: 5px 3px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-y: auto;
+      flex-shrink: 0;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) var(--bg-nav);
+    }
+
+    .mock-left-nav .nav-rail-btn {
+      min-height: 44px;
+      padding: 3px 2px;
+      gap: 2px;
+    }
+
+    .mock-main {
+      width: 676px;
+      height: 357px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    /* 見本1：高校ホーム（357px 厳密収容: 48+6+54+6+189+6+48=357） */
+    .home-topbar {
+      height: 48px;
+      background: var(--bg-panel);
+      border: var(--bw-panel) solid var(--border);
+      border-radius: var(--r-panel);
+      box-shadow: var(--shadow-bevel);
+      padding: 0 8px 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .home-club {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .home-club-name {
+      font-size: var(--font-heading);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .home-meta-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: var(--font-caption);
+      font-weight: 700;
+      color: var(--text-sub);
+      white-space: nowrap;
+    }
+
+    .home-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .mock-icon-btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 8px;
+      border-radius: var(--r-btn);
+      background: var(--bg-tile);
+      border: var(--bw-panel) solid var(--border);
+      color: var(--text-main);
+      font-size: var(--font-caption);
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .mock-icon-btn:hover {
+      background: var(--bg-raised);
+    }
+
+    .today-row {
+      height: 54px;
+      background: var(--bg-panel);
+      border: var(--bw-panel) solid var(--border);
+      border-left: 4px solid var(--home-accent);
+      border-radius: var(--r-panel);
+      box-shadow: var(--shadow-bevel);
+      padding: 0 8px 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .today-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .today-label {
+      font-size: var(--font-caption);
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: var(--r-badge);
+      background: var(--home-accent-surface);
+      border: var(--bw-thin) solid var(--home-accent);
+      color: var(--text-main);
+      flex-shrink: 0;
+    }
+
+    .today-text {
+      font-size: var(--font-body);
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .home-body-grid {
+      height: 189px;
+      display: grid;
+      grid-template-columns: 392px 276px;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .home-left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+    }
+
+    .match-card {
+      height: 118px;
+      background: var(--bg-panel);
+      border: var(--bw-panel) solid var(--border);
+      border-radius: var(--r-panel);
+      box-shadow: var(--shadow-bevel);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .match-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: var(--font-caption);
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .match-vs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .match-team {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .match-team-name {
+      font-size: var(--font-heading);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .match-power {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .power-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: var(--font-caption);
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .compare-bar {
+      height: 6px;
+      border-radius: var(--r-pill);
+      background: var(--bg-nav);
+      border: var(--bw-thin) solid var(--divider);
+      display: flex;
+      overflow: hidden;
+      gap: 2px;
+    }
+
+    .compare-bar .seg-home {
+      height: 100%;
+      background: var(--home-accent);
+    }
+
+    .compare-bar .seg-away {
+      height: 100%;
+      background: var(--away-accent);
+    }
+
+    .home-kpi-row {
+      height: 65px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .kpi-tile {
+      background: var(--bg-panel);
+      border: var(--bw-panel) solid var(--border);
+      border-radius: var(--r-tile);
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .kpi-label {
+      font-size: var(--font-caption);
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .kpi-val {
+      font-family: var(--font-num);
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--text-main);
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .kpi-unit {
+      font-family: var(--font-ui);
+      font-size: var(--font-caption);
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .week-panel {
+      height: 189px;
+      background: var(--bg-panel);
+      border: var(--bw-panel) solid var(--border);
+      border-radius: var(--r-panel);
+      box-shadow: var(--shadow-bevel);
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .week-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .week-tab {
+      min-height: 44px;
+      border-radius: var(--r-tile);
+      background: var(--bg-tile);
+      border: var(--bw-thin) solid var(--border);
+      color: var(--text-sub);
+      font-size: var(--font-caption);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .week-tab.is-selected {
+      background: var(--home-accent-surface);
+      border-color: var(--home-accent);
+      color: var(--text-main);
+    }
+
+    .week-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .week-row {
+      background: var(--bg-tile);
+      border: var(--bw-thin) solid var(--divider);
+      border-radius: var(--r-badge);
+      padding: 5px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: var(--font-caption);
+      font-weight: 700;
+    }
+
+    .week-row.is-match {
+      border-color: var(--home-accent);
+      background: var(--home-accent-deep);
+    }
+
+    .home-bottom-strip {
+      height: 48px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    /* 見本2：選手一覧（能力タブ）（357px 厳密収容: 48+6+46+6+201+6+44=357） */
+    .players-header {
+      height: 48px;
+      background: var(--bg-panel);
+      border: var(--bw-panel) solid var(--border);
+      border-radius: var(--r-panel);
+      box-shadow: var(--shadow-bevel);
+      padding: 0 6px 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .players-title {
+      font-size: var(--font-heading);
+      font-weight: 800;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .players-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .players-tab {
+      min-height: 44px;
+      min-width: 58px;
+      padding: 0 10px;
+      border-radius: var(--r-tile);
+      background: var(--bg-tile);
+      border: var(--bw-panel) solid var(--border);
+      color: var(--text-sub);
+      font-size: var(--font-small);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .players-tab.is-selected {
+      background: var(--home-accent);
+      border-color: var(--home-accent);
+      color: #FFFFFF;
+    }
+
+    .players-toolbar {
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pos-filters {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pos-chip {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 8px;
+      border-radius: var(--r-tile);
+      background: var(--bg-panel);
+      border: var(--bw-panel) solid var(--border);
+      color: var(--text-sub);
+      font-size: var(--font-caption);
+      font-weight: 800;
+    }
+
+    .pos-chip.is-selected {
+      background: var(--home-accent-surface);
+      border-color: var(--home-accent);
+      color: var(--text-main);
+    }
+
+    .scale-toggle-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .players-table-box {
+      height: 201px;
+      background: var(--bg-panel);
+      border: var(--bw-panel) solid var(--border);
+      border-radius: var(--r-panel);
+      overflow-y: auto;
+      overflow-x: hidden;
+      flex-shrink: 0;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) var(--bg-nav);
+    }
+
+    table.roster-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    table.roster-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      background: var(--bg-raised);
+      border-bottom: var(--bw-panel) solid var(--border);
+      color: var(--text-muted);
+      font-size: var(--font-caption);
+      font-weight: 800;
+      padding: 6px 4px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    table.roster-table thead th.col-name {
+      text-align: left;
+      padding-left: 10px;
+    }
+
+    table.roster-table tbody tr {
+      height: 44px;
+      border-bottom: var(--bw-thin) solid var(--divider);
+      cursor: pointer;
+      background: var(--bg-panel);
+      transition: background 0.1s;
+    }
+
+    table.roster-table tbody tr:nth-child(even) {
+      background: #151B18;
+    }
+
+    table.roster-table tbody tr:hover {
+      background: var(--bg-raised);
+    }
+
+    table.roster-table tbody tr.is-selected {
+      background: var(--home-accent-deep);
+      box-shadow: inset 3px 0 0 var(--home-accent);
+    }
+
+    table.roster-table tbody td {
+      padding: 2px 3px;
+      text-align: center;
+      font-size: var(--font-small);
+      font-weight: 700;
+      vertical-align: middle;
+    }
+
+    table.roster-table tbody td.col-name {
+      text-align: left;
+      padding-left: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .pl-cell {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .pl-no {
+      font-family: var(--font-num);
+      font-size: 14px;
+      font-weight: 800;
+      min-width: 22px;
+      text-align: center;
+      padding: 2px 3px;
+      border-radius: 3px;
+      background: var(--home-accent);
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+
+    .pl-name {
+      font-size: var(--font-small);
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.1;
+    }
+
+    .pl-sub {
+      font-size: var(--font-caption);
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    .axis-val {
+      font-family: var(--font-num);
+      font-size: 15px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      display: inline-block;
+      min-width: 26px;
+      padding: 1px 3px;
+      border-radius: 3px;
+    }
+
+    .axis-val.c-rainbow {
+      background: linear-gradient(120deg, #FBCFE8, #FDE68A, #BBF7D0, #BAE6FD, #DDD6FE);
+      color: #121715;
+      border: 1.5px solid #F8FAFC;
+    }
+
+    .axis-val.c-gold {
+      background: linear-gradient(180deg, var(--ab-gold-bg1), var(--ab-gold-bg2));
+      color: var(--ab-gold-ink);
+      border: 1px solid var(--ab-gold-border);
+    }
+
+    .axis-val.c-green {
+      background: var(--ab-green-surface);
+      color: var(--ab-green-ink);
+    }
+
+    .axis-val.c-lgreen {
+      color: var(--ab-lgreen-ink);
+    }
+
+    .axis-val.c-normal {
+      color: var(--neutral);
+    }
+
+    .axis-val.c-caution {
+      background: var(--caution-surface);
+      color: var(--caution);
+      border: 1px solid var(--caution);
+    }
+
+    .players-footer {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .legend-strip {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      font-size: var(--font-caption);
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .players-foot-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* 見本画面内モーダル（不透明ソリッド統一・ぼかしなし） */
+    .stage-modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: #090C0B;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 20px 56px;
+    }
+
+    .stage-modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .ui-modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-panel);
+      border: 2px solid var(--bevel-top);
+      border-radius: var(--r-panel);
+      box-shadow: var(--shadow-modal);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ui-modal-head {
+      background: var(--bg-raised);
+      border-bottom: var(--bw-panel) solid var(--border);
+      padding: 8px 12px 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ui-modal-title {
+      margin: 0;
+      font-size: var(--font-heading);
+      font-weight: 800;
+    }
+
+    .ui-modal-body {
+      padding: 14px 16px;
+      font-size: var(--font-small);
+      color: var(--text-sub);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ui-modal-foot {
+      border-top: var(--bw-thin) solid var(--divider);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      background: var(--bg-nav);
+    }
+
+    /* 画面内トースト & グローバルトースト */
+    .stage-toast {
+      position: absolute;
+      left: 124px;
+      bottom: 72px;
+      background: var(--bg-nav);
+      border: var(--bw-panel) solid var(--border);
+      border-left: 4px solid var(--home-accent);
+      color: var(--text-main);
+      font-size: var(--font-caption);
+      font-weight: 800;
+      padding: 8px 12px;
+      border-radius: var(--r-tile);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s;
+      z-index: 70;
+      box-shadow: var(--shadow-panel);
+    }
+
+    .stage-toast.show {
+      opacity: 1;
+    }
+
+    .global-toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      background: var(--bg-nav);
+      border: var(--bw-panel) solid var(--home-accent);
+      color: var(--text-main);
+      padding: 10px 14px;
+      border-radius: var(--r-btn);
+      font-size: var(--font-small);
+      font-weight: 800;
+      z-index: 400;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.18s, transform 0.18s;
+      box-shadow: var(--shadow-modal);
+    }
+
+    .global-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* グローバルライブモーダル（部品デモ用） */
+    .global-modal-wrap {
+      position: fixed;
+      inset: 0;
+      background: #090C0B;
+      z-index: 350;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .global-modal-wrap.is-open {
+      display: flex;
+    }
+
+    /* コードブロック */
+    .css-pre {
+      margin: 0;
+      padding: 14px;
+      background: var(--bg-nav);
+      border: var(--bw-thin) solid var(--border);
+      border-radius: var(--r-tile);
+      color: #E2E8F0;
+      font-family: var(--font-mono);
+      font-size: var(--font-caption);
+      line-height: 1.5;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .badge-status-deprecated {
+      display: inline-flex;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--bad-surface);
+      border: 1px solid var(--bad);
+      color: var(--bad);
+      font-size: var(--font-caption);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .badge-status-change {
+      display: inline-flex;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--home-accent-surface);
+      border: 1px solid var(--home-accent);
+      color: var(--text-main);
+      font-size: var(--font-caption);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .badge-status-keep {
+      display: inline-flex;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--good-surface);
+      border: 1px solid #3E7B52;
+      color: var(--good);
+      font-size: var(--font-caption);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <!-- =========================================================================
+       上部スタジオナビ＆自校カラー検証バー
+       ========================================================================= -->
+  <header class="sg-header">
+    <div class="sg-header-row">
+      <div class="sg-brand">
+        <span class="brand-bar" aria-hidden="true"></span>
+        <span class="sg-title">高校サッカー監督｜全画面共通デザイン規則書</span>
+        <span class="solid-tag">案2 ソリッド基準 / v1.0</span>
+      </div>
+
+      <div class="sg-controls">
+        <div class="swatch-strip" role="group" aria-label="自校アクセント差し替えテスト">
+          <span class="swatch-label">--home-accent</span>
+          <button type="button" class="swatch-btn active" data-accent="#7E22CE" style="background:#7E22CE;" title="共通初期値（仮 #7E22CE）">仮</button>
+          <button type="button" class="swatch-btn" data-accent="#2563EB" style="background:#2563EB;" title="ブルー (#2563EB)">青</button>
+          <button type="button" class="swatch-btn" data-accent="#DC2626" style="background:#DC2626;" title="クリムゾン (#DC2626)">赤</button>
+          <button type="button" class="swatch-btn" data-accent="#EA580C" style="background:#EA580C;" title="オレンジ (#EA580C)">橙</button>
+          <button type="button" class="swatch-btn" data-accent="#0F766E" style="background:#0F766E;" title="ティール (#0F766E)">緑</button>
+          <span class="hex-readout" id="accentHexChip">#7E22CE</span>
+        </div>
+        <button type="button" id="safeGuideToggle" class="ui-btn">安全領域ガイド</button>
+      </div>
+    </div>
+
+    <div class="sg-header-row">
+      <nav class="sg-nav" aria-label="規則書セクション移動">
+        <a href="#tokens" class="sg-nav-link">1. トークン表</a>
+        <a href="#components" class="sg-nav-link">2. 部品・状態</a>
+        <a href="#mock-home" class="sg-nav-link">3. 高校ホーム見本</a>
+        <a href="#mock-players" class="sg-nav-link">4. 選手一覧見本</a>
+        <a href="#mapping" class="sg-nav-link">5. 現行CSS対応表</a>
+      </nav>
+      <span class="section-desc">844×390 横向き・安全領域 L44/R44/T12/B21・最小11px・全ボタン44px以上</span>
+    </div>
+  </header>
+
+  <main class="sg-main">
+    <!-- 添付状況・範囲の明記 -->
+    <div class="notice-banner" role="note">
+      <div><strong>添付資料・対象範囲の注記</strong></div>
+      <div>・本ファイルは <code>04_試合画面_v2.html</code>（案2：ソリッド）、<code>Gemini共通規則_添付資料.md</code>、および回答（A-1〜A-9）に基づいて作成しています。</div>
+      <div>・今回の入力に <code>01_ホーム.png</code>・<code>03_選手_能力.png</code>・<code>01/03 brief .md</code> の本体は含まれていなかったため、2つの見本画面は添付資料の判定表・情報項目（今日やること帯／今後7日／左ナビ切れ解消／能力8軸略称／適性N/20区別／タブ分割）をもとに再現しています。実画像と突き合わせる際は該当スロットの文言・列順序を調整してください。</div>
+      <div>・別件のため本規則書に含めないもの：「01 部の運営の真っ白」「02 序盤の案内役」、および §6（<code>growthChart</code>・<code>successGrowth</code> の軸）。</div>
+    </div>
+
+    <!-- 決定事項サマリー（A-1〜A-9） -->
+    <section class="summary-grid" aria-label="確定ルール要約">
+      <div class="panel">
+        <div class="summary-kicker">A-1 / A-3 ベース色・質感</div>
+        <div class="summary-val">完全不透明ソリッド</div>
+        <p class="summary-note"><code>#121715</code>／<code>#1B221F</code>／<code>#252F2B</code>／<code>#2D3833</code> を全画面基準に統一。緑寄りベースと半透明（ガラス風・blur）は廃止。</p>
+      </div>
+      <div class="panel">
+        <div class="summary-kicker">A-2 アクセント・フォーカス</div>
+        <div class="summary-val">白系2px＋--home-accent</div>
+        <p class="summary-note"><code>--accent #ffcf33</code> は廃止。金・虹は能力特別色専用。選択状態は <code>--home-accent</code>（学校未定時は <code>#7E22CE</code> 仮共通値）、フォーカスリングは <code>#F8FAFC</code> 2px。</p>
+      </div>
+      <div class="panel">
+        <div class="summary-kicker">A-4 強調・危険ボタン</div>
+        <div class="summary-val">決定強調は1画面1か所</div>
+        <p class="summary-note">ネオブルータリズム強調（2px枠＋影0 3px 0）は決定ボタン最大2か所まで。戻る・閉じるは通常ボタン。削除・終了は通常ボタン＋文字と枠を <code>--bad</code>。</p>
+      </div>
+      <div class="panel">
+        <div class="summary-kicker">A-5 意味色・能力表示色</div>
+        <div class="summary-val">色だけに頼らず併記</div>
+        <p class="summary-note"><code>--caution (#c3a477)</code> は金に近いため必ず ⚠ または「注意」を併記。「良い」は代表=16+／他=14+。虹=19+／金=17+／緑=15+／薄緑=13+／注意=6以下。</p>
+      </div>
+      <div class="panel">
+        <div class="summary-kicker">A-6 文字・タップ領域</div>
+        <div class="summary-val">最小11px / 44px以上</div>
+        <p class="summary-note">9〜10pxを全廃し 11/12/13/15/24＋大型数字 26/36 に整理。全操作ボタン・タブ・左ナビ・入力を44px以上確保（ヒントは対象外）。</p>
+      </div>
+      <div class="panel">
+        <div class="summary-kicker">A-7 / A-8 レイアウト・アイコン</div>
+        <div class="summary-val">844×390 安全領域内</div>
+        <p class="summary-note">有効 756×357（L44/R44/T12/B21）。左ナビは「アイコン＋短い語」縦並び＋ナビ内スクロール。アイコンは24×24線画前提で名のみ指定。</p>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         SECTION 1: トークン表
+         ======================================================================= -->
+    <section id="tokens" class="section-block">
+      <div class="section-head">
+        <h2 class="section-title"><span class="sec-num">01</span>トークン表（色・文字・線・角丸・影・余白）</h2>
+        <p class="section-desc">変数名をクリックすると CSS 変数名をコピーします。すべて不透明の固体トークンで構成しています。</p>
+      </div>
+
+      <!-- 1-1 ベース色・アクセント -->
+      <div class="panel">
+        <h3 class="panel-title">色トークン（ベース・テキスト・線・アクセント）</h3>
+        <div class="table-wrap">
+          <table class="sg-table">
+            <thead>
+              <tr>
+                <th>CSS変数名</th>
+                <th>値（不透明）</th>
+                <th>用途・規定</th>
+                <th>備考</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--bg-app">--bg-app</button></td>
+                <td><span class="token-swatch" style="background:#0B0F0E"></span><code>#0B0F0E</code></td>
+                <td>アプリ最背面・安全領域外側</td>
+                <td>ニュートラル黒系</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--bg-nav">--bg-nav</button></td>
+                <td><span class="token-swatch" style="background:#0F1412"></span><code>#0F1412</code></td>
+                <td>左ナビ背景・入力凹面・トースト面</td>
+                <td>現行緑寄りから変更</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--bg-panel">--bg-panel</button></td>
+                <td><span class="token-swatch" style="background:#121715"></span><code>#121715</code></td>
+                <td>主要パネル・カード・モーダル・テーブル面</td>
+                <td>案2 基準色</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--bg-tile">--bg-tile</button></td>
+                <td><span class="token-swatch" style="background:#1B221F"></span><code>#1B221F</code></td>
+                <td>内部タイル・通常ボタン・危険ボタン地</td>
+                <td>案2 基準色（半透明置換）</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--bg-raised">--bg-raised</button></td>
+                <td><span class="token-swatch" style="background:#252F2B"></span><code>#252F2B</code></td>
+                <td>ホバー面・テーブル見出し・強調帯</td>
+                <td>半透明置換用</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--bg-disabled">--bg-disabled</button></td>
+                <td><span class="token-swatch" style="background:#151B18"></span><code>#151B18</code></td>
+                <td>無効ボタン・無効カード地</td>
+                <td>押下不可を明示</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--border">--border</button></td>
+                <td><span class="token-swatch" style="background:#2D3833"></span><code>#2D3833</code></td>
+                <td>パネル・ボタン・タイル標準枠</td>
+                <td>案2 基準色（半透明置換）</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--divider">--divider</button></td>
+                <td><span class="token-swatch" style="background:#232D29"></span><code>#232D29</code></td>
+                <td>表の行線・パネル内部区切り</td>
+                <td>1px 固体</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--bevel-top">--bevel-top</button></td>
+                <td><span class="token-swatch" style="background:#3E4D47"></span><code>#3E4D47</code></td>
+                <td>パネル上辺ハイライト・モーダル強調枠</td>
+                <td><code>inset 0 1px 0</code></td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--neo-border">--neo-border</button></td>
+                <td><span class="token-swatch" style="background:#090C0B"></span><code>#090C0B</code></td>
+                <td>決定ボタンの2px枠・影色</td>
+                <td>ぼかしなし</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--text-main">--text-main</button></td>
+                <td><span class="token-swatch" style="background:#F8FAFC"></span><code>#F8FAFC</code></td>
+                <td>主文字・数値・見出し</td>
+                <td>高コントラスト白系</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--text-sub">--text-sub</button></td>
+                <td><span class="token-swatch" style="background:#CBD5E1"></span><code>#CBD5E1</code></td>
+                <td>副文字・本文・非選択タブ</td>
+                <td>十分な視認性</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--text-muted">--text-muted</button></td>
+                <td><span class="token-swatch" style="background:#94A3B8"></span><code>#94A3B8</code></td>
+                <td>ラベル・補足・見出し小</td>
+                <td>最小11px</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--text-disabled">--text-disabled</button></td>
+                <td><span class="token-swatch" style="background:#5E6E67"></span><code>#5E6E67</code></td>
+                <td>無効状態の文字</td>
+                <td>操作不可と即判別</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--home-accent">--home-accent</button></td>
+                <td><span class="token-swatch" style="background:var(--home-accent)"></span><code>#7E22CE</code>（初期仮値）</td>
+                <td>自校カラー・選択状態・決定ボタン・自校格バッジ</td>
+                <td>1変数差替。モード固定色なし</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--home-accent-surface">--home-accent-surface</button></td>
+                <td><span class="token-swatch" style="background:var(--home-accent-surface)"></span><code>mix 22% / #1B221F</code></td>
+                <td>選択タブ・選択バッジの不透明地</td>
+                <td><code>color-mix</code>で不透明生成</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--away-accent">--away-accent</button></td>
+                <td><span class="token-swatch" style="background:#64748B"></span><code>#64748B</code></td>
+                <td>相手チーム固定色・相手格バッジ</td>
+                <td>自校色と混ざらない</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--focus-ring">--focus-ring</button></td>
+                <td><span class="token-swatch" style="background:#F8FAFC"></span><code>#F8FAFC</code></td>
+                <td>フォーカスリング（2px solid / offset 2px）</td>
+                <td>A-2：白系に統一</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--holder-ring">--holder-ring</button></td>
+                <td><span class="token-swatch" style="background:#D8F352"></span><code>#D8F352</code></td>
+                <td>試合3Dのボール保持者輪のみ</td>
+                <td>UI一般部品には使わない</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 1-2 意味色・能力色 -->
+      <div class="panel">
+        <h3 class="panel-title">
+          <span>意味色・能力特別色（A-5 確定規則）</span>
+          <span class="ui-badge caution">⚠ caution は必ずアイコン/文字併記</span>
+        </h3>
+        <div class="table-wrap">
+          <table class="sg-table">
+            <thead>
+              <tr>
+                <th>区分 / 変数</th>
+                <th>色・実物見本</th>
+                <th>発動条件（f1 表示値・四捨五入）</th>
+                <th>適用・注意事項</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--ab-rainbow">虹（特別枠）</button></td>
+                <td><span class="ab-chip ab-rainbow">✦ 19.2</span></td>
+                <td><strong>19 以上</strong></td>
+                <td>淡い虹地＋二重縁＋<code>✦</code>。<code>prefers-reduced-motion: reduce</code> で流れ停止。</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--ab-gold-bg1">金（特別枠）</button></td>
+                <td><span class="ab-chip ab-gold">★ 17.4</span></td>
+                <td><strong>17 以上</strong>（17〜18）</td>
+                <td>金地＋濃茶文字＋縁取り＋<code>★</code>。ボタン・UI強調への流用禁止。</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--ab-green-ink">緑（上位）</button></td>
+                <td><span class="ab-chip ab-green">15.6</span></td>
+                <td><strong>15 以上</strong>（15〜16）</td>
+                <td>不透明濃緑地（<code>#142C20</code>）＋鮮緑文字（<code>#4ADE80</code>）。薄緑と明確に区別。</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--ab-lgreen-ink">薄緑（やや上位）</button></td>
+                <td><span class="ab-chip ab-lgreen">13.8</span></td>
+                <td><strong>13 以上</strong>（13〜14）</td>
+                <td><code>#c4ffce</code> ベース。代表は「良い」16+、高校・サクセス・J・殿堂は14+。</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--good">--good</button></td>
+                <td><span class="token-swatch" style="background:#c4ffce"></span><span class="ui-badge good">良い +1.2</span></td>
+                <td>代表=<strong>16+</strong>／高校・他=<strong>14+</strong></td>
+                <td>意味色「良い・上昇」。学校色で変えない。</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--neutral">--neutral</button></td>
+                <td><span class="token-swatch" style="background:#c1cbce"></span><span class="ab-chip ab-normal">10.4</span></td>
+                <td><strong>7 〜 12</strong>（通常）</td>
+                <td>適性 <code>N/20</code> も必ずこの中性色を使い、能力色と区別する。</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--caution">--caution</button></td>
+                <td><span class="token-swatch" style="background:#c3a477"></span><span class="ab-chip ab-caution">⚠ 5.8</span></td>
+                <td><strong>6 以下</strong>（注意・疲労等）</td>
+                <td><strong>金と近いため色単独禁止。必ず ⚠ または「注意」を併記。</strong></td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--bad">--bad</button></td>
+                <td><span class="token-swatch" style="background:#ff9c99"></span><span class="ui-badge bad">悪化 / 危険</span></td>
+                <td>怪我・低下・削除・終了操作</td>
+                <td>危険ボタンは通常ボタン＋文字と枠に <code>--bad</code>（強調影なし）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="section-desc" style="margin-top:10px;">
+          ※ 能力値変換式 f1: <code>x≤10: x</code> ／ <code>10&lt;x≤15: 10+1.6(x−10)</code> ／ <code>x&gt;15: 18+0.4(x−15)</code>。ランク判定（S≥10.5・A≥9.2 等）は<strong>必ず内部値のまま</strong>で計算し、表示値に依存させない。§6（<code>growthChart</code>・<code>successGrowth</code> の軸）は本規則の対象外。
+        </p>
+      </div>
+
+      <!-- 1-3 文字サイズ -->
+      <div class="panel">
+        <h3 class="panel-title">文字サイズ・書体トークン（最小 11px・9〜10px は廃止）</h3>
+        <div class="table-wrap">
+          <table class="sg-table">
+            <thead>
+              <tr>
+                <th>CSS変数名</th>
+                <th>サイズ</th>
+                <th>書体・ウェイト</th>
+                <th>実物サンプル</th>
+                <th>主な用途</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--font-caption">--font-caption</button></td>
+                <td><code>11px</code></td>
+                <td>UI / 700–800</td>
+                <td style="font-size:11px;font-weight:700;">格B・適性18/20・アイコン名・補足ラベル（最小）</td>
+                <td>最小サイズ（旧9〜10pxはここへ統一）</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--font-small">--font-small</button></td>
+                <td><code>12px</code></td>
+                <td>UI / 700–800</td>
+                <td style="font-size:12px;font-weight:700;">ボタン文字・タブ・表データ・補助説明</td>
+                <td>操作ラベル・一覧標準</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--font-body">--font-body</button></td>
+                <td><code>13px</code></td>
+                <td>UI / 600–800</td>
+                <td style="font-size:13px;font-weight:700;">今日やること：練習メニューを確認してください</td>
+                <td>標準本文・通知テキスト</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--font-heading">--font-heading</button></td>
+                <td><code>15px</code></td>
+                <td>UI / 800</td>
+                <td style="font-size:15px;font-weight:800;">成瀬高校 vs 緑ヶ丘高校</td>
+                <td>カード見出し・モーダル見出し・画面小タイトル</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--font-title">--font-title</button></td>
+                <td><code>24px</code></td>
+                <td>UI / 800</td>
+                <td style="font-size:24px;font-weight:800;line-height:1.15;">選手一覧</td>
+                <td>セクション/画面タイトル</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--font-num-lg">--font-num-lg</button></td>
+                <td><code>26px</code></td>
+                <td>数字用 / 800</td>
+                <td class="num" style="font-size:26px;line-height:1;">17.4 / 9.4 / 86%</td>
+                <td>KPIタイル・詳細スコア・パネル内数値</td>
+              </tr>
+              <tr>
+                <td><button type="button" class="copy-var-btn" data-copy="--font-num-xl">--font-num-xl</button></td>
+                <td><code>36px</code></td>
+                <td>数字用 / 800</td>
+                <td class="num" style="font-size:36px;line-height:0.95;">0-0 / 12:34</td>
+                <td>試合スコアボード・最大数値強調</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="section-desc" style="margin-top:8px;">
+          数字フォント：<code>"DIN Condensed", "Bahnschrift", "Arial Narrow", "Roboto Condensed", ui-sans-serif, sans-serif</code>（<code>font-variant-numeric: tabular-nums;</code>） ／ UI日本語：<code>"Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif</code>
+        </p>
+      </div>
+
+      <!-- 1-4 線・角丸・影・余白・安全領域 -->
+      <div class="two-col-grid">
+        <div class="panel">
+          <h3 class="panel-title">線・角丸・影トークン</h3>
+          <div class="visual-grid" style="margin-bottom:12px;">
+            <div class="radius-demo" style="border-radius:12px;">
+              <code>--r-panel</code>
+              <span class="num">12px</span>
+              <span class="summary-note">パネル/モーダル</span>
+            </div>
+            <div class="radius-demo" style="border-radius:10px;">
+              <code>--r-btn</code>
+              <span class="num">10px</span>
+              <span class="summary-note">ボタン/入力</span>
+            </div>
+            <div class="radius-demo" style="border-radius:8px;">
+              <code>--r-tile</code>
+              <span class="num">8px</span>
+              <span class="summary-note">タイル/タブ</span>
+            </div>
+            <div class="radius-demo" style="border-radius:5px;">
+              <code>--r-badge</code>
+              <span class="num">5px</span>
+              <span class="summary-note">バッジ/タグ</span>
+            </div>
+            <div class="radius-demo" style="border-radius:999px;">
+              <code>--r-pill</code>
+              <span class="num">999px</span>
+              <span class="summary-note">比較帯/ピル</span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="sg-table" style="min-width:0;">
+              <thead>
+                <tr><th>変数</th><th>値</th><th>用途</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>--bw-thin / panel / neo</code></td><td><code>1px / 1.5px / 2px</code></td><td>区切り／パネル枠／決定強調枠</td></tr>
+                <tr><td><code>--shadow-bevel</code></td><td><code>inset 0 1px 0 #3E4D47</code></td><td>パネル上辺の固体ハイライト</td></tr>
+                <tr><td><code>--shadow-neo</code></td><td><code>0 3px 0 #090C0B</code></td><td>決定ボタン（押下時 <code>0 1px 0</code>）</td></tr>
+                <tr><td><code>--shadow-panel</code></td><td><code>0 8px 22px rgba(0,0,0,.48)</code></td><td>浮き要素の落ち影のみ（面は不透明）</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">余白・安全領域・タップ基準</h3>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+            <div class="space-row"><code style="min-width:74px;">--space-1</code><div class="space-bar" style="width:4px;"></div><span>4px（アイコン間隔・微小調整）</span></div>
+            <div class="space-row"><code style="min-width:74px;">--space-2</code><div class="space-bar" style="width:8px;"></div><span>8px（グリッド標準間隔）</span></div>
+            <div class="space-row"><code style="min-width:74px;">--space-3</code><div class="space-bar" style="width:12px;"></div><span>12px（カード内側余白）</span></div>
+            <div class="space-row"><code style="min-width:74px;">--space-4</code><div class="space-bar" style="width:16px;"></div><span>16px（モーダル・大余白）</span></div>
+            <div class="space-row"><code style="min-width:74px;">--space-5</code><div class="space-bar" style="width:20px;"></div><span>20px（セクション小間）</span></div>
+            <div class="space-row"><code style="min-width:74px;">--space-6</code><div class="space-bar" style="width:24px;"></div><span>24px（大ブロック間）</span></div>
+          </div>
+          <div class="sub-card">
+            <div class="summary-kicker">全画面共通 844×390 安全領域</div>
+            <div class="mono" style="font-size:12px;color:var(--text-main);font-weight:700;">
+              L: <code>44px</code> ／ R: <code>44px</code> ／ T: <code>12px</code> ／ B: <code>21px</code><br />
+              有効操作領域: <strong>756px × 357px</strong> ／ <code>--tap-min: 44px</code>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         SECTION 2: 部品カタログと各状態
+         ======================================================================= -->
+    <section id="components" class="section-block">
+      <div class="section-head">
+        <h2 class="section-title"><span class="sec-num">02</span>部品カタログと各状態（通常／押下／選択／フォーカス／無効）</h2>
+        <p class="section-desc">すべてのボタン・タブ・左ナビ・入力欄は 44px 以上のタップ領域を確保しています。実際に押して挙動を確認できます。</p>
+      </div>
+
+      <div class="comp-stack">
+        <!-- 2-1 ボタン各種 -->
+        <div class="panel">
+          <h3 class="panel-title">ボタン各種（ネオ強調は1画面1か所／最大2）</h3>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div>
+              <div class="summary-kicker">決定ボタン（ネオブルータリズム強調：2px枠 #090C0B ＋ 影 0 3px 0）</div>
+              <div class="state-row">
+                <div class="state-item"><span class="state-lbl">通常</span><button type="button" class="ui-btn ui-btn-neo">決定・進む</button></div>
+                <div class="state-item"><span class="state-lbl">押下</span><button type="button" class="ui-btn ui-btn-neo is-pressed">決定・進む</button></div>
+                <div class="state-item"><span class="state-lbl">選択中</span><button type="button" class="ui-btn ui-btn-neo is-selected">決定（実行中）</button></div>
+                <div class="state-item"><span class="state-lbl">フォーカス（白2px）</span><button type="button" class="ui-btn ui-btn-neo is-focused">決定・進む</button></div>
+                <div class="state-item"><span class="state-lbl">無効</span><button type="button" class="ui-btn ui-btn-neo" disabled>決定・進む</button></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="summary-kicker">通常ボタン（サブ操作・戻る・閉じる・取消）</div>
+              <div class="state-row">
+                <div class="state-item"><span class="state-lbl">通常</span><button type="button" class="ui-btn">戻る・閉じる</button></div>
+                <div class="state-item"><span class="state-lbl">押下</span><button type="button" class="ui-btn is-pressed">戻る・閉じる</button></div>
+                <div class="state-item"><span class="state-lbl">選択中</span><button type="button" class="ui-btn is-selected">フィルター中</button></div>
+                <div class="state-item"><span class="state-lbl">フォーカス（白2px）</span><button type="button" class="ui-btn is-focused">戻る・閉じる</button></div>
+                <div class="state-item"><span class="state-lbl">無効</span><button type="button" class="ui-btn" disabled>戻る・閉じる</button></div>
+                <div class="state-item"><span class="state-lbl">アイコン名指定例</span><button type="button" class="ui-btn"><span class="icon-slot">save</span>保存</button></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="summary-kicker">危険ボタン（削除・終了など：通常ボタン地＋文字と枠を --bad。強調影は使わない）</div>
+              <div class="state-row">
+                <div class="state-item"><span class="state-lbl">通常</span><button type="button" class="ui-btn ui-btn-danger"><span class="icon-slot">trash</span>削除・終了</button></div>
+                <div class="state-item"><span class="state-lbl">押下</span><button type="button" class="ui-btn ui-btn-danger is-pressed">削除・終了</button></div>
+                <div class="state-item"><span class="state-lbl">選択（確認中）</span><button type="button" class="ui-btn ui-btn-danger is-selected" style="border-color:var(--bad);background:var(--bad-surface);">再押下で実行</button></div>
+                <div class="state-item"><span class="state-lbl">フォーカス（白2px）</span><button type="button" class="ui-btn ui-btn-danger is-focused">削除・終了</button></div>
+                <div class="state-item"><span class="state-lbl">無効</span><button type="button" class="ui-btn ui-btn-danger" disabled>削除・終了</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2-2 タブ・入力 -->
+        <div class="two-col-grid">
+          <div class="panel">
+            <h3 class="panel-title">タブ（はみ出し時は内側で横スクロール）</h3>
+            <div class="ui-tabs" role="tablist" aria-label="タブ状態デモ">
+              <button type="button" class="ui-tab is-selected" role="tab" aria-selected="true">能力（選択）</button>
+              <button type="button" class="ui-tab" role="tab" aria-selected="false">状態（通常）</button>
+              <button type="button" class="ui-tab is-pressed" role="tab" aria-selected="false">押下</button>
+              <button type="button" class="ui-tab is-focused" role="tab" aria-selected="false">フォーカス</button>
+              <button type="button" class="ui-tab" role="tab" disabled>無効</button>
+            </div>
+            <p class="section-desc" style="margin-top:8px;">※ 「03 選手詳細」のタブ列右はみ出し対策として、親容器に <code>overflow-x: auto</code>＋短い語＋各ボタン <code>flex-shrink: 0</code> を徹底。</p>
+          </div>
+
+          <div class="panel">
+            <h3 class="panel-title">入力（Input / Select・最小 44px）</h3>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
+              <div class="state-item" style="width:100%;">
+                <label class="state-lbl" for="demo-in-1">通常入力</label>
+                <input id="demo-in-1" class="ui-input" type="text" placeholder="選手名で検索…" />
+              </div>
+              <div class="state-item" style="width:100%;">
+                <label class="state-lbl" for="demo-in-2">フォーカス（白2px）</label>
+                <input id="demo-in-2" class="ui-input is-focused" type="text" value="成瀬高校" />
+              </div>
+              <div class="state-item" style="width:100%;">
+                <label class="state-lbl" for="demo-in-3">エラー（--bad＋文言）</label>
+                <input id="demo-in-3" class="ui-input is-error" type="text" value="禁止文字?" />
+              </div>
+              <div class="state-item" style="width:100%;">
+                <label class="state-lbl" for="demo-sel-1">セレクト／無効</label>
+                <select id="demo-sel-1" class="ui-select" disabled>
+                  <option>4-4-2（固定中）</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2-3 カード・表の行 -->
+        <div class="panel">
+          <h3 class="panel-title">カード各状態（完全不透明）</h3>
+          <div class="card-demo-grid">
+            <div class="demo-card">
+              <div class="summary-kicker">通常</div>
+              <div style="font-weight:800;">次節の試合カード</div>
+              <div class="section-desc">枠 <code>1.5px #2D3833</code>／面 <code>#1B221F</code></div>
+            </div>
+            <div class="demo-card is-selected">
+              <div class="summary-kicker" style="color:var(--text-main);">選択・注目</div>
+              <div style="font-weight:800;">選択中の選手カード</div>
+              <div class="section-desc">左帯4px＋<code>--home-accent</code>枠</div>
+            </div>
+            <div class="demo-card is-caution">
+              <div class="summary-kicker" style="color:var(--caution);">⚠ 注意</div>
+              <div style="font-weight:800;">疲労注意 2名</div>
+              <div class="section-desc" style="color:var(--text-sub);">必ず ⚠／「注意」を併記</div>
+            </div>
+            <div class="demo-card is-disabled">
+              <div class="summary-kicker" style="color:var(--text-disabled);">無効 / ロック</div>
+              <div style="font-weight:800;display:flex;align-items:center;gap:6px;"><span class="icon-slot">lock</span>未解放の枠</div>
+              <div class="section-desc" style="color:var(--text-disabled);">操作不可・背景 <code>#151B18</code></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2-4 バッジ・格バッジ・ランクバッジ・表の行 -->
+        <div class="two-col-grid">
+          <div class="panel">
+            <h3 class="panel-title">バッジ・格バッジ（S〜G）・ランクバッジ（S〜G）</h3>
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div>
+                <div class="summary-kicker">汎用・意味・適性バッジ</div>
+                <div class="state-row" style="gap:6px;">
+                  <span class="ui-badge home">自校</span>
+                  <span class="ui-badge away">相手</span>
+                  <span class="ui-badge good">好調 +1.2</span>
+                  <span class="ui-badge caution">⚠ 注意・疲労</span>
+                  <span class="ui-badge bad">負傷・退場</span>
+                  <span class="fit-pill">適性 18/20</span>
+                </div>
+              </div>
+              <div>
+                <div class="summary-kicker">格バッジ（学校の格 S〜G・毎年の大会成績で変動）</div>
+                <div class="state-row" style="gap:6px;">
+                  <span class="tier-badge home">格S</span>
+                  <span class="tier-badge home">格A</span>
+                  <span class="tier-badge home">格B</span>
+                  <span class="tier-badge away">格C</span>
+                  <span class="tier-badge neutral">格D</span>
+                  <span class="tier-badge neutral">格E</span>
+                  <span class="tier-badge neutral">格F</span>
+                  <span class="tier-badge neutral">格G</span>
+                </div>
+              </div>
+              <div>
+                <div class="summary-kicker">ランクバッジ（選手能力・内部値 S≥10.5 等で判定）</div>
+                <div class="state-row" style="gap:6px;">
+                  <span class="rank-pill rank-s">S</span>
+                  <span class="rank-pill rank-a">A</span>
+                  <span class="rank-pill rank-b">B</span>
+                  <span class="rank-pill rank-c">C</span>
+                  <span class="rank-pill rank-d">D</span>
+                  <span class="rank-pill rank-e">E</span>
+                  <span class="rank-pill rank-e">F</span>
+                  <span class="rank-pill rank-e">G</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3 class="panel-title">表の行（通常／押下／選択／フォーカス／無効）</h3>
+            <div class="table-wrap">
+              <table class="sg-table" style="min-width:0;">
+                <thead>
+                  <tr><th>状態</th><th>選手</th><th>適性</th><th>総合(f1)</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="state-lbl">通常</span></td>
+                    <td>14 西田</td>
+                    <td><span class="fit-pill">18/20</span></td>
+                    <td><span class="ab-chip ab-green">15.6</span></td>
+                  </tr>
+                  <tr style="background:var(--bg-raised);">
+                    <td><span class="state-lbl">押下</span></td>
+                    <td>9 石川</td>
+                    <td><span class="fit-pill">16/20</span></td>
+                    <td><span class="ab-chip ab-gold">★ 17.4</span></td>
+                  </tr>
+                  <tr style="background:var(--home-accent-deep);box-shadow:inset 3px 0 0 var(--home-accent);">
+                    <td><span class="state-lbl" style="color:var(--text-main);">選択</span></td>
+                    <td>6 佐藤</td>
+                    <td><span class="fit-pill">14/20</span></td>
+                    <td><span class="ab-chip ab-lgreen">13.8</span></td>
+                  </tr>
+                  <tr class="is-focused" style="outline-offset:-2px !important;">
+                    <td><span class="state-lbl">フォーカス</span></td>
+                    <td>4 鈴木</td>
+                    <td><span class="fit-pill">12/20</span></td>
+                    <td><span class="ab-chip ab-normal">10.4</span></td>
+                  </tr>
+                  <tr style="background:var(--bg-disabled);color:var(--text-disabled);">
+                    <td><span class="state-lbl">無効</span></td>
+                    <td>21 田中（離脱）</td>
+                    <td><span class="fit-pill" style="color:var(--text-disabled);">9/20</span></td>
+                    <td><span class="ab-chip ab-caution">⚠ 5.8</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2-5 左ナビ＆モーダル＆アイコン方針 -->
+        <div class="two-col-grid">
+          <div class="panel">
+            <h3 class="panel-title">左ナビ（縦並び・ナビ内スクロールで下端切れ防止）</h3>
+            <div style="display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;">
+              <div>
+                <div class="summary-kicker">標準7項目（357px内全表示）</div>
+                <div class="left-nav-demo" style="height:220px;">
+                  <button type="button" class="nav-rail-btn is-selected"><span class="nav-icon-name">home</span>ホーム</button>
+                  <button type="button" class="nav-rail-btn"><span class="nav-icon-name">week</span>進行</button>
+                  <button type="button" class="nav-rail-btn is-pressed"><span class="nav-icon-name">player</span>選手</button>
+                  <button type="button" class="nav-rail-btn is-focused"><span class="nav-icon-name">team</span>戦術</button>
+                  <button type="button" class="nav-rail-btn"><span class="nav-icon-name">table</span>大会</button>
+                  <button type="button" class="nav-rail-btn" disabled><span class="nav-icon-name">lock</span>遠征</button>
+                  <button type="button" class="nav-rail-btn"><span class="nav-icon-name">cups</span>部</button>
+                </div>
+              </div>
+              <div style="flex:1;min-width:190px;">
+                <div class="summary-kicker">アイコン指定ルール（A-8）</div>
+                <div class="sub-card" style="display:flex;flex-direction:column;gap:8px;">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="icon-slot-box" aria-hidden="true"></span>
+                    <span class="icon-slot">home</span>
+                    <span class="section-desc">24×24 線画スロット</span>
+                  </div>
+                  <p class="summary-note">見本では既存アイコンを描き直さず、<code>ui/lineIcon.js</code> のアイコン名だけを指定します（<code>home</code>／<code>week</code>／<code>camp</code>／<code>player</code>／<code>team</code>／<code>table</code>／<code>cups</code>／<code>target</code>／<code>train</code>／<code>save</code>／<code>next</code>／<code>trash</code>／<code>lock</code>／<code>sun</code> 等。<code>star</code> より後ろの定義も同様に名前参照）。</p>
+                  <p class="summary-note">「部」が y=401&gt;390 で切れていた問題は、左ナビ高さを安全領域 <code>357px</code> に固定し <code>overflow-y: auto</code> でナビ内だけスクロールさせて解消。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3 class="panel-title">モーダル（完全不透明＋決定強調1か所・危険は--bad枠）</h3>
+            <div class="ui-modal" style="max-width:100%;">
+              <div class="ui-modal-head">
+                <h4 class="ui-modal-title">練習方針を変更しますか？</h4>
+                <button type="button" class="ui-btn" style="min-width:44px;padding:0 10px;">閉じる</button>
+              </div>
+              <div class="ui-modal-body">
+                <div>対象：<strong>成瀬高校（全体メニュー）</strong></div>
+                <div><span class="ui-badge caution">⚠ 注意</span> 疲労が蓄積している選手が <strong>2名</strong> います。強度を上げると怪我確率が上昇します。</div>
+              </div>
+              <div class="ui-modal-foot">
+                <button type="button" class="ui-btn ui-btn-danger">取消・破棄</button>
+                <button type="button" class="ui-btn">キャンセル</button>
+                <button type="button" class="ui-btn ui-btn-neo" id="openModalDemoBtn">実動作プレビュー</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         SECTION 3: 見本画面1 — 高校ホーム（844×390）
+         ======================================================================= -->
+    <section id="mock-home" class="section-block">
+      <div class="section-head">
+        <h2 class="section-title"><span class="sec-num">03</span>見本画面 1：高校ホーム（844×390 横向き）</h2>
+        <p class="section-desc">安全領域 L44/R44/T12/B21（有効 756×357）。決定ボタン強調は「次の日へ進む」の1か所のみ。</p>
+      </div>
+
+      <div class="stage-wrapper">
+        <div class="stage-toolbar">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <span class="char-pill">初期表示文字数: <strong id="homeCharCount">--</strong>字 / 250字目安</span>
+            <button type="button" class="ui-btn" id="toggleExtraNavBtn">左ナビ長文化デモ（9項目）</button>
+          </div>
+          <span class="section-desc">左ナビの「部」は最下端で切れずに完全表示／9項目切替でナビ内スクロールを確認可能</span>
+        </div>
+
+        <div class="stage-viewport" data-stage-vp>
+          <div class="stage-scaler">
+            <div class="device-screen" id="screenHome">
+              <div class="safe-area-frame">
+                <!-- 左ナビ（72×357・縦並び・ナビ内スクロール） -->
+                <nav class="mock-left-nav" id="homeLeftNav" aria-label="メインナビゲーション">
+                  <button type="button" class="nav-rail-btn is-selected" data-home-nav="ホーム"><span class="nav-icon-name">home</span>ホーム</button>
+                  <button type="button" class="nav-rail-btn" data-home-nav="進行"><span class="nav-icon-name">week</span>進行</button>
+                  <button type="button" class="nav-rail-btn" data-home-nav="選手"><span class="nav-icon-name">player</span>選手</button>
+                  <button type="button" class="nav-rail-btn" data-home-nav="戦術"><span class="nav-icon-name">team</span>戦術</button>
+                  <button type="button" class="nav-rail-btn" data-home-nav="大会"><span class="nav-icon-name">table</span>大会</button>
+                  <button type="button" class="nav-rail-btn" data-home-nav="合宿"><span class="nav-icon-name">camp</span>育成</button>
+                  <button type="button" class="nav-rail-btn" data-home-nav="部"><span class="nav-icon-name">cups</span>部</button>
+                </nav>
+
+                <!-- 右メイン（676×357） -->
+                <div class="mock-main">
+                  <!-- トップヘッダー（48px） -->
+                  <header class="home-topbar">
+                    <div class="home-club">
+                      <span class="brand-bar" style="height:22px;width:5px;" aria-hidden="true"></span>
+                      <span class="home-club-name">成瀬高校</span>
+                      <span class="tier-badge home">格B</span>
+                    </div>
+                    <div class="home-meta-strip">
+                      <span>4月3週 水</span>
+                      <span class="icon-slot">sun</span>
+                      <span>28人</span>
+                      <span class="icon-slot">wallet</span>
+                      <span class="num" style="font-size:15px;color:var(--text-main);">142万</span>
+                    </div>
+                    <div class="home-top-actions">
+                      <button type="button" class="mock-icon-btn" id="homeHelpBtn" aria-label="ヘルプ">?</button>
+                      <button type="button" class="mock-icon-btn" data-home-toast="セーブデータを保存しました（デモ）"><span class="icon-slot">save</span>保存</button>
+                    </div>
+                  </header>
+
+                  <!-- 今日やること帯（TodayRow・決定ボタン強調1か所のみ / 54px） -->
+                  <div class="today-row">
+                    <div class="today-info">
+                      <span class="today-label">今日やること</span>
+                      <span class="today-text">練習メニュー確認・<span style="color:var(--caution);">⚠ 疲労注意2名</span></span>
+                    </div>
+                    <button type="button" class="ui-btn ui-btn-neo" data-home-toast="次の日（木曜）へ進行します（デモ）">次の日へ進む<span class="icon-slot" style="border-color:var(--text-main);color:var(--text-main);background:var(--home-accent-deep);">next</span></button>
+                  </div>
+
+                  <!-- 本文2列（189px） -->
+                  <div class="home-body-grid">
+                    <!-- 左：次の試合・下馬評 ＋ 3連KPI -->
+                    <div class="home-left-col">
+                      <div class="match-card">
+                        <div class="match-head">
+                          <span>次戦：県大会 2回戦</span>
+                          <span class="ui-badge home">あと4日</span>
+                        </div>
+                        <div class="match-vs">
+                          <div class="match-team">
+                            <span class="ui-badge home">自</span>
+                            <span class="match-team-name">成瀬高校</span>
+                            <span class="tier-badge home">格B</span>
+                          </div>
+                          <span class="num" style="font-size:20px;color:var(--text-muted);">VS</span>
+                          <div class="match-team">
+                            <span class="tier-badge away">格C</span>
+                            <span class="match-team-name">緑ヶ丘高校</span>
+                            <span class="ui-badge away">相</span>
+                          </div>
+                        </div>
+                        <div class="match-power">
+                          <div class="power-row">
+                            <span>下馬評（戦力比・f1）</span>
+                            <span class="num" style="font-size:15px;color:var(--text-main);">12.4 - 11.2</span>
+                          </div>
+                          <div class="compare-bar">
+                            <div class="seg-home" style="width:55%"></div>
+                            <div class="seg-away" style="width:45%"></div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="home-kpi-row">
+                        <div class="kpi-tile">
+                          <span class="kpi-label">先発総合</span>
+                          <span class="kpi-val">12.4<span class="kpi-unit">通常</span></span>
+                        </div>
+                        <div class="kpi-tile">
+                          <span class="kpi-label">疲労注意</span>
+                          <span class="kpi-val" style="color:var(--caution);">⚠2<span class="kpi-unit" style="color:var(--caution);">名</span></span>
+                        </div>
+                        <div class="kpi-tile">
+                          <span class="kpi-label">平均調子</span>
+                          <span class="kpi-val" style="color:var(--good);">好<span class="kpi-unit" style="color:var(--good);">+0.4</span></span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- 右：今後7日 / お知らせ タブ切替パネル -->
+                    <div class="week-panel">
+                      <div class="week-tabs" role="tablist">
+                        <button type="button" class="week-tab is-selected" data-week-tab="schedule">今後7日</button>
+                        <button type="button" class="week-tab" data-week-tab="news">お知らせ</button>
+                      </div>
+                      <div class="week-list" id="weekListSchedule">
+                        <div class="week-row"><span>4/16 木</span><span>通常練習（戦術）</span></div>
+                        <div class="week-row"><span>4/17 金</span><span>セットプレー調整</span></div>
+                        <div class="week-row"><span>4/18 土</span><span style="color:var(--good);">休養・回復</span></div>
+                        <div class="week-row is-match"><span>4/19 日</span><span>県大会2回戦</span></div>
+                      </div>
+                      <div class="week-list" id="weekListNews" style="display:none;">
+                        <div class="week-row"><span style="color:var(--caution);">⚠ 注意</span><span>9 石川の疲労が蓄積</span></div>
+                        <div class="week-row"><span style="color:var(--good);">上昇</span><span>14 西田が成長兆候</span></div>
+                        <div class="week-row"><span>連絡</span><span>夏合宿の日程調整可</span></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 下段クイック操作（48px・全44px通常ボタン） -->
+                  <div class="home-bottom-strip">
+                    <a href="#mock-players" class="ui-btn" style="text-decoration:none;"><span class="icon-slot">player</span>選手一覧</a>
+                    <button type="button" class="ui-btn" data-home-toast="戦術・先発画面へ移動（デモ）"><span class="icon-slot">team</span>戦術・先発</button>
+                    <button type="button" class="ui-btn" data-home-toast="大会日程へ移動（デモ）"><span class="icon-slot">table</span>大会表</button>
+                    <button type="button" class="ui-btn" data-home-toast="練習メニュー設定へ移動（デモ）"><span class="icon-slot">train</span>練習設定</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ヘルプモーダル（?ボタン） -->
+              <div class="stage-modal-backdrop" id="homeHelpModal" role="dialog" aria-label="ホームの説明">
+                <div class="ui-modal">
+                  <div class="ui-modal-head">
+                    <h4 class="ui-modal-title">ホーム画面の説明</h4>
+                    <button type="button" class="ui-btn" id="homeHelpClose">閉じる</button>
+                  </div>
+                  <div class="ui-modal-body">
+                    <div><strong>格（S〜G）:</strong> 学校の格。毎年の大会の成績で少しずつ動く。</div>
+                    <div><strong>今日やること:</strong> 最優先の行動と進行ボタンをまとめて表示します。</div>
+                    <div><strong>⚠ 注意:</strong> 疲労・低下など、色と記号・文言の両方で通知します。</div>
+                  </div>
+                  <div class="ui-modal-foot">
+                    <button type="button" class="ui-btn" id="homeHelpClose2">閉じて戻る</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stage-toast" id="homeToast" role="status" aria-live="polite"></div>
+
+              <!-- 安全領域ガイド -->
+              <div class="safe-guide" aria-hidden="true">
+                <div class="sg-rect"></div>
+                <span class="sg-lbl l">L44</span>
+                <span class="sg-lbl r">R44</span>
+                <span class="sg-lbl t">T12</span>
+                <span class="sg-lbl b">B21</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         SECTION 4: 見本画面2 — 選手一覧（能力タブ）（844×390）
+         ======================================================================= -->
+    <section id="mock-players" class="section-block">
+      <div class="section-head">
+        <h2 class="section-title"><span class="sec-num">04</span>見本画面 2：選手一覧（能力タブ／844×390 横向き）</h2>
+        <p class="section-desc">数値を減らさずタブ（能力／状態／適性／基本）で分割。能力8軸の略称＋適性 N/20 を明確に区別。</p>
+      </div>
+
+      <div class="stage-wrapper">
+        <div class="stage-toolbar">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <span class="char-pill">表示テーブル先頭文字数: <strong id="rosterCharCount">--</strong>字</span>
+            <button type="button" class="ui-btn" id="thresholdDemoBtn">「良い」境目切替：<span id="thresholdLabel">高校他（14+）</span></button>
+          </div>
+          <span class="section-desc">※ 見本用ダミー：能力色6段階（虹19+／金17+／緑15+／薄緑13+／通常／⚠6以下）の確認サンプル値を含みます</span>
+        </div>
+
+        <div class="stage-viewport" data-stage-vp>
+          <div class="stage-scaler">
+            <div class="device-screen" id="screenPlayers">
+              <div class="safe-area-frame">
+                <!-- 左ナビ（共通72×357・「選手」選択） -->
+                <nav class="mock-left-nav" aria-label="メインナビゲーション">
+                  <button type="button" class="nav-rail-btn" data-pl-toast="ホームへ移動"><span class="nav-icon-name">home</span>ホーム</button>
+                  <button type="button" class="nav-rail-btn" data-pl-toast="進行へ移動"><span class="nav-icon-name">week</span>進行</button>
+                  <button type="button" class="nav-rail-btn is-selected"><span class="nav-icon-name">player</span>選手</button>
+                  <button type="button" class="nav-rail-btn" data-pl-toast="戦術へ移動"><span class="nav-icon-name">team</span>戦術</button>
+                  <button type="button" class="nav-rail-btn" data-pl-toast="大会へ移動"><span class="nav-icon-name">table</span>大会</button>
+                  <button type="button" class="nav-rail-btn" data-pl-toast="育成へ移動"><span class="nav-icon-name">camp</span>育成</button>
+                  <button type="button" class="nav-rail-btn" data-pl-toast="部へ移動"><span class="nav-icon-name">cups</span>部</button>
+                </nav>
+
+                <!-- 右メイン（676×357） -->
+                <div class="mock-main">
+                  <!-- 上段：タイトル＋4タブ（48px） -->
+                  <header class="players-header">
+                    <div class="players-title">
+                      <span class="brand-bar" style="height:20px;width:5px;" aria-hidden="true"></span>
+                      <span>選手一覧</span>
+                      <span class="ui-badge">28名</span>
+                    </div>
+                    <div class="players-tabs" role="tablist" aria-label="一覧表示タブ">
+                      <button type="button" class="players-tab is-selected" data-roster-tab="ability">能力</button>
+                      <button type="button" class="players-tab" data-roster-tab="cond">状態</button>
+                      <button type="button" class="players-tab" data-roster-tab="fit">適性</button>
+                      <button type="button" class="players-tab" data-roster-tab="basic">基本</button>
+                      <button type="button" class="mock-icon-btn" id="rosterHelpBtn" aria-label="能力の凡例">?</button>
+                    </div>
+                  </header>
+
+                  <!-- 中段：ポジション絞り込み＆並び替え（46px） -->
+                  <div class="players-toolbar">
+                    <div class="pos-filters" role="group" aria-label="ポジション絞込">
+                      <button type="button" class="pos-chip is-selected" data-pos-filter="ALL">全</button>
+                      <button type="button" class="pos-chip" data-pos-filter="GK">GK</button>
+                      <button type="button" class="pos-chip" data-pos-filter="DF">DF</button>
+                      <button type="button" class="pos-chip" data-pos-filter="MF">MF</button>
+                      <button type="button" class="pos-chip" data-pos-filter="FW">FW</button>
+                    </div>
+                    <div class="scale-toggle-group">
+                      <span class="ui-badge" id="rosterThresholdBadge">良:14+ / 金:17+ / 虹:19+</span>
+                      <button type="button" class="mock-icon-btn" id="rosterSortBtn">総合▼</button>
+                    </div>
+                  </div>
+
+                  <!-- 表（201px・ヘッダー固定＋縦スクロール・横スクロールなし） -->
+                  <div class="players-table-box">
+                    <table class="roster-table" id="rosterTable">
+                      <thead id="rosterThead"></thead>
+                      <tbody id="rosterTbody"></tbody>
+                    </table>
+                  </div>
+
+                  <!-- 下段：凡例＋操作（44px・決定ボタン強調は1か所のみ） -->
+                  <footer class="players-footer">
+                    <div class="legend-strip">
+                      <span class="ab-chip ab-rainbow" style="font-size:11px;padding:1px 4px;min-width:0;">✦19+</span>
+                      <span class="ab-chip ab-gold" style="font-size:11px;padding:1px 4px;min-width:0;">★17+</span>
+                      <span class="ab-chip ab-green" style="font-size:11px;padding:1px 4px;min-width:0;">15+緑</span>
+                      <span class="ab-chip ab-lgreen" style="font-size:11px;padding:1px 4px;min-width:0;">13+薄</span>
+                      <span class="ab-chip ab-caution" style="font-size:11px;padding:1px 4px;min-width:0;">⚠≤6</span>
+                      <span>| 適性=N/20(別枠)</span>
+                    </div>
+                    <div class="players-foot-actions">
+                      <button type="button" class="ui-btn" id="rosterCompareBtn">比較</button>
+                      <button type="button" class="ui-btn ui-btn-neo" id="rosterDetailBtn">詳細を開く</button>
+                    </div>
+                  </footer>
+                </div>
+              </div>
+
+              <!-- 凡例モーダル -->
+              <div class="stage-modal-backdrop" id="rosterHelpModal" role="dialog" aria-label="能力タブの凡例">
+                <div class="ui-modal">
+                  <div class="ui-modal-head">
+                    <h4 class="ui-modal-title">能力タブの記号・略称</h4>
+                    <button type="button" class="ui-btn" id="rosterHelpClose">閉じる</button>
+                  </div>
+                  <div class="ui-modal-body">
+                    <div><strong>能力8軸略称（仮）：</strong> 攻(攻撃) / 技(技術) / パ(パス) / 守(守備) / 速(速度) / 体(フィジカル) / 戦(戦術) / 心(メンタル)</div>
+                    <div><strong>適性 N/20：</strong> ポジション適性。能力色・f1変換を使わず中性色で区別。</div>
+                    <div><strong>ランク（S〜G）：</strong> 内部値（S≥10.5 等）で判定。表示値とは切り離し。</div>
+                  </div>
+                  <div class="ui-modal-foot">
+                    <button type="button" class="ui-btn" id="rosterHelpClose2">閉じて戻る</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stage-toast" id="rosterToast" role="status" aria-live="polite"></div>
+
+              <div class="safe-guide" aria-hidden="true">
+                <div class="sg-rect"></div>
+                <span class="sg-lbl l">L44</span>
+                <span class="sg-lbl r">R44</span>
+                <span class="sg-lbl t">T12</span>
+                <span class="sg-lbl b">B21</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         SECTION 5: 現行CSS変数との対応表
+         ======================================================================= -->
+    <section id="mapping" class="section-block">
+      <div class="section-head">
+        <h2 class="section-title"><span class="sec-num">05</span>現行 CSS 変数（<code>--game-*</code>／<code>ui/game.css</code>）との対応表</h2>
+        <button type="button" class="ui-btn" id="copyRootCssBtn">新規 :root CSS をコピー</button>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">ui/game.css ＆ ui/gameSkin.css 移行マッピング</h3>
+        <div class="table-wrap">
+          <table class="sg-table">
+            <thead>
+              <tr>
+                <th>現行変数・ファイル</th>
+                <th>現行値</th>
+                <th>対応する新トークン</th>
+                <th>新値</th>
+                <th>判定</th>
+                <th>移行メモ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>--background</code> (game.css)</td>
+                <td><code>#0a1712</code></td>
+                <td><code>--bg-app</code></td>
+                <td><span class="token-swatch" style="background:#0B0F0E"></span><code>#0B0F0E</code></td>
+                <td><span class="badge-status-change">変更</span></td>
+                <td>緑寄り→ニュートラル寄りダークへ</td>
+              </tr>
+              <tr>
+                <td><code>--surface</code> / <code>--surface-raised</code></td>
+                <td><code>#102219</code> / <code>#142720</code></td>
+                <td><code>--bg-panel</code> / <code>--bg-raised</code></td>
+                <td><span class="token-swatch" style="background:#121715"></span><code>#121715</code> / <code>#252F2B</code></td>
+                <td><span class="badge-status-change">変更</span></td>
+                <td>案2ソリッド基準色へ統一</td>
+              </tr>
+              <tr>
+                <td><code>--surface-control</code> / <code>--surface-hover</code></td>
+                <td><code>#163026</code> / <code>#304e43</code></td>
+                <td><code>--bg-tile</code> / <code>--bg-raised</code></td>
+                <td><span class="token-swatch" style="background:#1B221F"></span><code>#1B221F</code> / <code>#252F2B</code></td>
+                <td><span class="badge-status-change">変更</span></td>
+                <td>ボタン・タイル面を不透明統一</td>
+              </tr>
+              <tr>
+                <td><code>--surface-nav</code> / <code>--surface-inset</code></td>
+                <td><code>#06100c</code> / <code>#0b1a13</code></td>
+                <td><code>--bg-nav</code></td>
+                <td><span class="token-swatch" style="background:#0F1412"></span><code>#0F1412</code></td>
+                <td><span class="badge-status-change">変更</span></td>
+                <td>左ナビ・入力凹面を統一</td>
+              </tr>
+              <tr>
+                <td><code>--accent</code> (game.css)</td>
+                <td><code>#ffcf33</code></td>
+                <td><strong>廃止</strong> → <code>--home-accent</code></td>
+                <td><span class="token-swatch" style="background:var(--home-accent)"></span><code>#7E22CE</code>（仮）</td>
+                <td><span class="badge-status-deprecated">廃止</span></td>
+                <td>金・虹は能力特別色専用（A-2）</td>
+              </tr>
+              <tr>
+                <td><code>--accent-soft</code> (game.css)</td>
+                <td><code>#ffe398</code></td>
+                <td><strong>廃止</strong> → <code>--home-accent-surface</code></td>
+                <td><span class="token-swatch" style="background:var(--home-accent-surface)"></span><code>mix 22% / #1B221F</code></td>
+                <td><span class="badge-status-deprecated">廃止</span></td>
+                <td>黄色系淡色を廃止し不透明化</td>
+              </tr>
+              <tr>
+                <td><code>--focus-ring</code> (game.css)</td>
+                <td><code>#d9b86d</code></td>
+                <td><code>--focus-ring</code></td>
+                <td><span class="token-swatch" style="background:#F8FAFC"></span><code>#F8FAFC</code></td>
+                <td><span class="badge-status-change">変更</span></td>
+                <td>白系 2px（v2の自校色枠から統一）</td>
+              </tr>
+              <tr>
+                <td><code>--border</code> / <code>--divider</code> / <code>--border-subtle</code></td>
+                <td><code>#49615a</code> / <code>#344b42</code> / <code>#e8f2e214</code></td>
+                <td><code>--border</code> / <code>--divider</code></td>
+                <td><span class="token-swatch" style="background:#2D3833"></span><code>#2D3833</code> / <code>#232D29</code></td>
+                <td><span class="badge-status-change">変更</span></td>
+                <td>半透明 <code>#e8f2e214</code> を固体へ</td>
+              </tr>
+              <tr>
+                <td><code>--text</code> / <code>--text-muted</code></td>
+                <td><code>#e8f2e2</code> / <code>#9fb3a6</code></td>
+                <td><code>--text-main</code> / <code>--text-muted</code></td>
+                <td><span class="token-swatch" style="background:#F8FAFC"></span><code>#F8FAFC</code> / <code>#94A3B8</code></td>
+                <td><span class="badge-status-change">変更</span></td>
+                <td>緑みを抜きクールな明度差へ</td>
+              </tr>
+              <tr>
+                <td><code>--good / --neutral / --caution / --bad</code></td>
+                <td>現行4値</td>
+                <td>同変数名を維持</td>
+                <td><code>#c4ffce</code> / <code>#c1cbce</code> / <code>#c3a477</code> / <code>#ff9c99</code></td>
+                <td><span class="badge-status-keep">維持</span></td>
+                <td>cautionは⚠／「注意」併記必須</td>
+              </tr>
+              <tr>
+                <td><code>--game-paper</code> / <code>--game-white</code> (gameSkin.css)</td>
+                <td><code>#fdf6e3</code> / <code>#fffdf5</code></td>
+                <td><code>--bg-panel</code> / <code>--bg-tile</code></td>
+                <td><span class="token-swatch" style="background:#121715"></span><code>#121715</code> / <code>#1B221F</code></td>
+                <td><span class="badge-status-deprecated">置換</span></td>
+                <td>クリーム紙地からダーク面へ完全移行</td>
+              </tr>
+              <tr>
+                <td><code>--game-mint</code> / <code>--game-rule</code></td>
+                <td><code>#d8f0df</code> / <code>#d6c9b2</code></td>
+                <td><code>--bg-raised</code> / <code>--divider</code></td>
+                <td><span class="token-swatch" style="background:#252F2B"></span><code>#252F2B</code> / <code>#232D29</code></td>
+                <td><span class="badge-status-deprecated">置換</span></td>
+                <td>ミント地・淡茶罫線を廃止</td>
+              </tr>
+              <tr>
+                <td><code>--game-ink</code> / <code>--game-muted</code> / <code>--game-line</code></td>
+                <td><code>#2b241d</code> / <code>#645646</code> / <code>#3a2e25</code></td>
+                <td><code>--text-main</code> / <code>--text-muted</code> / <code>--border</code></td>
+                <td><code>#F8FAFC</code> / <code>#94A3B8</code> / <code>#2D3833</code></td>
+                <td><span class="badge-status-deprecated">置換</span></td>
+                <td>茶インク系を全廃</td>
+              </tr>
+              <tr>
+                <td><code>--game-blue</code> / <code>--game-deep-blue</code> / <code>--game-orange</code></td>
+                <td><code>#2563eb</code> / <code>#1d4ed8</code> / <code>#f97316</code></td>
+                <td><code>--home-accent</code>（自校色）</td>
+                <td>1変数に集約</td>
+                <td><span class="badge-status-deprecated">集約</span></td>
+                <td>UI固定の青・橙を廃止し自校色化</td>
+              </tr>
+              <tr>
+                <td><code>--game-nav</code></td>
+                <td><code>#26372e</code></td>
+                <td><code>--bg-nav</code></td>
+                <td><span class="token-swatch" style="background:#0F1412"></span><code>#0F1412</code></td>
+                <td><span class="badge-status-change">変更</span></td>
+                <td>緑寄りネイビー→ニュートラル黒系</td>
+              </tr>
+              <tr>
+                <td><code>--ui-mint-ink / lilac / accent / muted</code></td>
+                <td>ライト用4色</td>
+                <td><strong>廃止</strong></td>
+                <td><code>--text-sub</code> / <code>--home-accent</code> 等</td>
+                <td><span class="badge-status-deprecated">廃止</span></td>
+                <td>ダーク背景では視認不可のため統合</td>
+              </tr>
+              <tr>
+                <td><code>--safe-left / right / top / bottom</code></td>
+                <td><code>env(safe-area-inset-*)</code></td>
+                <td>基準値 <code>L44/R44/T12/B21</code></td>
+                <td><code>max(env(...), 基準値)</code></td>
+                <td><span class="badge-status-keep">拡張</span></td>
+                <td>端末余白との大きい方を採用</td>
+              </tr>
+              <tr>
+                <td><code>04_試合画面_v2.html</code> 差分</td>
+                <td><code>9px / 10px</code> 表記・自校色outline</td>
+                <td>最小<code>11px</code> / 白系<code>#F8FAFC</code> 2px</td>
+                <td>全不透明化（alphaなし）</td>
+                <td><span class="badge-status-change">微修正</span></td>
+                <td><code>side-tag</code>・<code>rank-badge</code>・<code>sb-ticker</code> を11pxへ</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">実装流用用 :root CSSスニペット（不透明ソリッド統一）</h3>
+        <pre class="css-pre" id="rootCssSnippet">:root {
+  /* Base Solid Tokens (案2 ニュートラル寄りダーク) */
+  --bg-app: #0B0F0E;
+  --bg-nav: #0F1412;
+  --bg-panel: #121715;
+  --bg-tile: #1B221F;
+  --bg-raised: #252F2B;
+  --bg-disabled: #151B18;
+
+  --border: #2D3833;
+  --divider: #232D29;
+  --bevel-top: #3E4D47;
+  --neo-border: #090C0B;
+
+  --text-main: #F8FAFC;
+  --text-sub: #CBD5E1;
+  --text-muted: #94A3B8;
+  --text-disabled: #5E6E67;
+
+  /* Accent & Focus (--accent #ffcf33 廃止) */
+  --home-accent: #7E22CE;
+  --home-accent-surface: #281B38;
+  --home-accent-surface: color-mix(in srgb, var(--home-accent) 22%, #1B221F);
+  --away-accent: #64748B;
+  --focus-ring: #F8FAFC;
+  --holder-ring: #D8F352;
+
+  /* Semantic Colors (cautionは⚠/「注意」併記必須) */
+  --good: #c4ffce;
+  --neutral: #c1cbce;
+  --caution: #c3a477;
+  --bad: #ff9c99;
+
+  /* Typography (最小 11px / 9〜10px禁止) */
+  --font-caption: 11px;
+  --font-small: 12px;
+  --font-body: 13px;
+  --font-heading: 15px;
+  --font-title: 24px;
+  --font-num-lg: 26px;
+  --font-num-xl: 36px;
+
+  /* Radius & Safe Area */
+  --r-panel: 12px; --r-btn: 10px; --r-tile: 8px; --r-badge: 5px; --r-pill: 999px;
+  --safe-l: max(env(safe-area-inset-left, 0px), 44px);
+  --safe-r: max(env(safe-area-inset-right, 0px), 44px);
+  --safe-t: max(env(safe-area-inset-top, 0px), 12px);
+  --safe-b: max(env(safe-area-inset-bottom, 0px), 21px);
+  --tap-min: 44px;
+}</pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- 実動作モーダルプレビュー（Section 2 用） -->
+  <div class="global-modal-wrap" id="globalModalDemo" role="dialog" aria-modal="true" aria-label="モーダル動作プレビュー">
+    <div class="ui-modal">
+      <div class="ui-modal-head">
+        <h4 class="ui-modal-title">練習方針の確定（プレビュー）</h4>
+        <button type="button" class="ui-btn" id="closeGlobalModalTop">閉じる</button>
+      </div>
+      <div class="ui-modal-body">
+        <div>・背景は完全不透明のソリッド遮蔽（<code>#090C0B</code>）。</div>
+        <div>・Esc キーまたは「戻る／閉じる」ボタンでいつでも閉じられます。</div>
+        <div>・強調（ネオブルータリズム）は右端の決定ボタン<strong>1か所のみ</strong>です。</div>
+      </div>
+      <div class="ui-modal-foot">
+        <button type="button" class="ui-btn ui-btn-danger" id="dangerGlobalModal">破棄する</button>
+        <button type="button" class="ui-btn" id="cancelGlobalModal">戻る</button>
+        <button type="button" class="ui-btn ui-btn-neo" id="confirmGlobalModal">変更を確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- グローバルトースト -->
+  <div class="global-toast" id="globalToast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* -----------------------------------------------------------------------
+         1. コピー補助（iFrame安全な execCommand('copy')・alert不使用）
+         ----------------------------------------------------------------------- */
+      const globalToast = document.getElementById('globalToast');
+      let toastTimer = null;
+
+      function showGlobalToast(message) {
+        globalToast.textContent = message;
+        globalToast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => globalToast.classList.remove('show'), 2200);
+      }
+
+      function copyText(text, label) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showGlobalToast(`${label || text} をコピーしました`);
+        } catch (err) {
+          showGlobalToast('コピーできませんでした');
+        }
+      }
+
+      document.querySelectorAll('.copy-var-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const name = btn.getAttribute('data-copy');
+          copyText(`var(${name})`, `var(${name})`);
+        });
+      });
+
+      document.getElementById('copyRootCssBtn').addEventListener('click', () => {
+        const css = document.getElementById('rootCssSnippet').textContent;
+        copyText(css, '新規 :root CSS');
+      });
+
+      /* -----------------------------------------------------------------------
+         2. 自校アクセント（--home-accent 1変数切替）＆ 安全領域ガイド
+         ----------------------------------------------------------------------- */
+      const hexChip = document.getElementById('accentHexChip');
+      document.querySelectorAll('[data-accent]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const color = btn.getAttribute('data-accent');
+          document.documentElement.style.setProperty('--home-accent', color);
+          hexChip.textContent = color;
+          document.querySelectorAll('[data-accent]').forEach((b) => b.classList.toggle('active', b === btn));
+          showGlobalToast(`--home-accent を ${color} に切替`);
+        });
+      });
+
+      const sgBtn = document.getElementById('safeGuideToggle');
+      sgBtn.addEventListener('click', () => {
+        const on = document.body.classList.toggle('show-safe-guide');
+        sgBtn.classList.toggle('is-selected', on);
+      });
+
+      /* -----------------------------------------------------------------------
+         3. 844×390 ステージの ResizeObserver スケーリング
+         ----------------------------------------------------------------------- */
+      const stageVps = Array.from(document.querySelectorAll('[data-stage-vp]'));
+      function rescaleStages() {
+        stageVps.forEach((vp) => {
+          const w = vp.clientWidth;
+          if (!w) return;
+          const scale = Math.min(w / 844, 1.2);
+          vp.querySelector('.stage-scaler').style.transform = `scale(${scale})`;
+          vp.style.height = `${Math.round(390 * scale)}px`;
+        });
+      }
+      const ro = new ResizeObserver(rescaleStages);
+      stageVps.forEach((vp) => ro.observe(vp));
+      window.addEventListener('resize', rescaleStages);
+      rescaleStages();
+
+      /* -----------------------------------------------------------------------
+         4. Section 2: グローバルモーダルデモ
+         ----------------------------------------------------------------------- */
+      const gModal = document.getElementById('globalModalDemo');
+      function openGModal() { gModal.classList.add('is-open'); }
+      function closeGModal() { gModal.classList.remove('is-open'); }
+
+      document.getElementById('openModalDemoBtn').addEventListener('click', openGModal);
+      document.getElementById('closeGlobalModalTop').addEventListener('click', closeGModal);
+      document.getElementById('cancelGlobalModal').addEventListener('click', closeGModal);
+      document.getElementById('dangerGlobalModal').addEventListener('click', () => {
+        closeGModal();
+        showGlobalToast('変更を破棄しました（デモ）');
+      });
+      document.getElementById('confirmGlobalModal').addEventListener('click', () => {
+        closeGModal();
+        showGlobalToast('変更を確定しました（デモ）');
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeGModal();
+          document.getElementById('homeHelpModal').classList.remove('is-open');
+          document.getElementById('rosterHelpModal').classList.remove('is-open');
+        }
+      });
+
+      /* -----------------------------------------------------------------------
+         5. 見本画面1: 高校ホーム 操作
+         ----------------------------------------------------------------------- */
+      function showStageToast(elId, msg) {
+        const t = document.getElementById(elId);
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => t.classList.remove('show'), 2000);
+      }
+
+      document.querySelectorAll('[data-home-toast]').forEach((btn) => {
+        btn.addEventListener('click', () => showStageToast('homeToast', btn.getAttribute('data-home-toast')));
+      });
+
+      // 左ナビ選択デモ
+      const homeLeftNav = document.getElementById('homeLeftNav');
+      homeLeftNav.addEventListener('click', (e) => {
+        const b = e.target.closest('.nav-rail-btn');
+        if (!b || b.disabled) return;
+        homeLeftNav.querySelectorAll('.nav-rail-btn').forEach((n) => n.classList.toggle('is-selected', n === b));
+        showStageToast('homeToast', `左ナビ「${b.getAttribute('data-home-nav')}」を表示（デモ）`);
+      });
+
+      // 左ナビ9項目スクロール検証トグル
+      let navExpanded = false;
+      const extraNavBtn = document.getElementById('toggleExtraNavBtn');
+      extraNavBtn.addEventListener('click', () => {
+        navExpanded = !navExpanded;
+        extraNavBtn.classList.toggle('is-selected', navExpanded);
+        if (navExpanded) {
+          const extras = [
+            { icon: 'target', label: '目標' },
+            { icon: 'story', label: '記録' }
+          ];
+          extras.forEach((item) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'nav-rail-btn';
+            b.setAttribute('data-extra-nav', '1');
+            b.setAttribute('data-home-nav', item.label);
+            b.innerHTML = `<span class="nav-icon-name">${item.icon}</span>${item.label}`;
+            homeLeftNav.appendChild(b);
+          });
+          homeLeftNav.scrollTop = homeLeftNav.scrollHeight;
+          showStageToast('homeToast', '9項目追加：左ナビ内のみスクロール可');
+        } else {
+          homeLeftNav.querySelectorAll('[data-extra-nav]').forEach((el) => el.remove());
+          homeLeftNav.scrollTop = 0;
+        }
+        measureChars();
+      });
+
+      // 今後7日 / お知らせ タブ
+      document.querySelectorAll('[data-week-tab]').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const key = tab.getAttribute('data-week-tab');
+          document.querySelectorAll('[data-week-tab]').forEach((t) => t.classList.toggle('is-selected', t === tab));
+          document.getElementById('weekListSchedule').style.display = key === 'schedule' ? 'flex' : 'none';
+          document.getElementById('weekListNews').style.display = key === 'news' ? 'flex' : 'none';
+        });
+      });
+
+      // ホーム ヘルプモーダル
+      const homeHelpModal = document.getElementById('homeHelpModal');
+      document.getElementById('homeHelpBtn').addEventListener('click', () => homeHelpModal.classList.add('is-open'));
+      document.getElementById('homeHelpClose').addEventListener('click', () => homeHelpModal.classList.remove('is-open'));
+      document.getElementById('homeHelpClose2').addEventListener('click', () => homeHelpModal.classList.remove('is-open'));
+
+      /* -----------------------------------------------------------------------
+         6. 見本画面2: 選手一覧（能力 / 状態 / 適性 / 基本 タブ＆色境目デモ）
+         ----------------------------------------------------------------------- */
+      const ROSTER = [
+        { no: 14, name: '西田 悠真', grade: '3年', pos: 'MF', fit: 18, rank: 'S', rankCls: 'rank-s', ovr: 17.4, axes: [16.2, 19.1, 17.8, 12.0, 15.6, 13.4, 16.8, 14.5], stamina: 86, fatigue: '低', cond: '好調', note: '正常', fits: [1, 8, 10, 15, 18, 16, 12], hw: '176/68', foot: '右', trait: '司令塔', growth: '早熟' },
+        { no: 9, name: '石川 翔太', grade: '3年', pos: 'FW', fit: 17, rank: 'A', rankCls: 'rank-a', ovr: 15.6, axes: [17.2, 15.1, 12.4, 6.2, 16.0, 14.2, 13.1, 13.8], stamina: 62, fatigue: '注意', cond: '普通', note: '⚠疲労注意', fits: [1, 4, 6, 8, 12, 15, 17], hw: '179/72', foot: '右', trait: '裏抜け', growth: '標準' },
+        { no: 6, name: '佐藤 大地', grade: '2年', pos: 'MF', fit: 15, rank: 'B', rankCls: 'rank-b', ovr: 13.8, axes: [10.8, 13.4, 14.6, 13.0, 12.2, 12.5, 15.0, 13.2], stamina: 91, fatigue: '低', cond: '好調', note: '正常', fits: [1, 11, 9, 15, 14, 7, 5], hw: '172/65', foot: '左', trait: '球際強', growth: '持続' },
+        { no: 4, name: '鈴木 健斗', grade: '3年', pos: 'DF', fit: 16, rank: 'B', rankCls: 'rank-b', ovr: 11.4, axes: [6.0, 9.2, 10.6, 14.0, 10.8, 13.2, 11.6, 11.8], stamina: 78, fatigue: '中', cond: '普通', note: '正常', fits: [1, 16, 13, 12, 5, 4, 3], hw: '183/76', foot: '右', trait: '空中戦', growth: '標準' },
+        { no: 1, name: '高橋 蓮', grade: '2年', pos: 'GK', fit: 19, rank: 'C', rankCls: 'rank-c', ovr: 10.2, axes: [4.2, 8.6, 9.4, 13.0, 9.8, 12.4, 11.2, 12.0], stamina: 98, fatigue: '低', cond: '絶好調', note: '正常', fits: [19, 4, 2, 1, 1, 1, 1], hw: '186/79', foot: '右', trait: '防備範囲', growth: '晩成' },
+        { no: 11, name: '中村 海斗', grade: '1年', pos: 'FW', fit: 13, rank: 'D', rankCls: 'rank-d', ovr: 8.6, axes: [10.2, 9.8, 7.6, 5.4, 12.8, 8.2, 7.0, 7.8], stamina: 88, fatigue: '低', cond: '不調', note: '正常', fits: [1, 2, 5, 6, 9, 13, 12], hw: '169/60', foot: '両', trait: '突破力', growth: '晩成' }
+      ];
+
+      let rosterTab = 'ability';
+      let posFilter = 'ALL';
+      let sortDesc = true;
+      let selectedNo = 14;
+      let goodThreshold = 14; // 14 (高校他) or 16 (代表)
+
+      function abClass(val) {
+        const r = Math.round(val);
+        if (r >= 19) return { cls: 'c-rainbow', prefix: '✦', chip: 'ab-rainbow' };
+        if (r >= 17) return { cls: 'c-gold', prefix: '★', chip: 'ab-gold' };
+        if (r >= 15) return { cls: 'c-green', prefix: '', chip: 'ab-green' };
+        if (r >= 13 && r >= goodThreshold) return { cls: 'c-lgreen', prefix: '', chip: 'ab-lgreen' };
+        if (r >= 13) return { cls: 'c-normal', prefix: '', chip: 'ab-normal' }; // 代表基準(16+)時の13-14は通常扱い
+        if (r <= 6) return { cls: 'c-caution', prefix: '⚠', chip: 'ab-caution' };
+        return { cls: 'c-normal', prefix: '', chip: 'ab-normal' };
+      }
+
+      function renderRoster() {
+        const thead = document.getElementById('rosterThead');
+        const tbody = document.getElementById('rosterTbody');
+
+        let list = ROSTER.filter((p) => posFilter === 'ALL' || p.pos === posFilter);
+        list.sort((a, b) => sortDesc ? b.ovr - a.ovr : a.ovr - b.ovr);
+
+        if (rosterTab === 'ability') {
+          thead.innerHTML = `
+            <tr>
+              <th class="col-name" style="width:128px;">選手</th>
+              <th style="width:54px;">適性</th>
+              <th style="width:42px;">格/R</th>
+              <th style="width:56px;">総合</th>
+              <th style="width:49px;">攻</th>
+              <th style="width:49px;">技</th>
+              <th style="width:49px;">パ</th>
+              <th style="width:49px;">守</th>
+              <th style="width:49px;">速</th>
+              <th style="width:49px;">体</th>
+              <th style="width:49px;">戦</th>
+              <th style="width:49px;">心</th>
+            </tr>`;
+          tbody.innerHTML = list.map((p) => {
+            const ov = abClass(p.ovr);
+            const axesHtml = p.axes.map((v) => {
+              const c = abClass(v);
+              return `<td><span class="axis-val ${c.cls}">${c.prefix}${v.toFixed(1)}</span></td>`;
+            }).join('');
+            return `
+              <tr data-pl-no="${p.no}" class="${p.no === selectedNo ? 'is-selected' : ''}">
+                <td class="col-name">
+                  <div class="pl-cell">
+                    <span class="pl-no">${p.no}</span>
+                    <div><div class="pl-name">${p.name}</div><div class="pl-sub">${p.grade}・${p.pos}</div></div>
+                  </div>
+                </td>
+                <td><span class="fit-pill">${p.fit}/20</span></td>
+                <td><span class="rank-pill ${p.rankCls}">${p.rank}</span></td>
+                <td><span class="ab-chip ${ov.chip}" style="min-width:46px;font-size:13px;padding:2px 4px;">${ov.prefix}${p.ovr.toFixed(1)}</span></td>
+                ${axesHtml}
+              </tr>`;
+          }).join('');
+        } else if (rosterTab === 'cond') {
+          thead.innerHTML = `
+            <tr>
+              <th class="col-name" style="width:150px;">選手</th>
+              <th style="width:74px;">適性</th>
+              <th style="width:110px;">体力(/100)</th>
+              <th style="width:90px;">疲労</th>
+              <th style="width:90px;">調子</th>
+              <th style="width:162px;">状態・注意</th>
+            </tr>`;
+          tbody.innerHTML = list.map((p) => `
+            <tr data-pl-no="${p.no}" class="${p.no === selectedNo ? 'is-selected' : ''}">
+              <td class="col-name">
+                <div class="pl-cell">
+                  <span class="pl-no">${p.no}</span>
+                  <div><div class="pl-name">${p.name}</div><div class="pl-sub">${p.grade}・${p.pos}</div></div>
+                </div>
+              </td>
+              <td><span class="fit-pill">${p.fit}/20</span></td>
+              <td class="num" style="font-size:15px;">${p.stamina}/100</td>
+              <td>${p.fatigue === '注意' ? '<span class="ui-badge caution">⚠ 注意</span>' : p.fatigue}</td>
+              <td style="color:${p.cond === '好調' || p.cond === '絶好調' ? 'var(--good)' : p.cond === '不調' ? 'var(--bad)' : 'var(--neutral)'};">${p.cond}</td>
+              <td>${p.note === '正常' ? '<span class="ui-badge good">正常</span>' : `<span class="ui-badge caution">${p.note}</span>`}</td>
+            </tr>`).join('');
+        } else if (rosterTab === 'fit') {
+          thead.innerHTML = `
+            <tr>
+              <th class="col-name" style="width:158px;">選手</th>
+              <th>GK</th><th>CB</th><th>SB</th><th>DMF</th><th>OMF</th><th>WG</th><th>FW</th>
+            </tr>`;
+          tbody.innerHTML = list.map((p) => `
+            <tr data-pl-no="${p.no}" class="${p.no === selectedNo ? 'is-selected' : ''}">
+              <td class="col-name">
+                <div class="pl-cell">
+                  <span class="pl-no">${p.no}</span>
+                  <div><div class="pl-name">${p.name}</div><div class="pl-sub">${p.grade}・${p.pos}</div></div>
+                </div>
+              </td>
+              ${p.fits.map((fv) => `<td><span class="fit-pill">${fv}/20</span></td>`).join('')}
+            </tr>`).join('');
+        } else {
+          thead.innerHTML = `
+            <tr>
+              <th class="col-name" style="width:166px;">選手</th>
+              <th>学年</th><th>体格</th><th>利き足</th><th>特徴</th><th>成長型</th>
+            </tr>`;
+          tbody.innerHTML = list.map((p) => `
+            <tr data-pl-no="${p.no}" class="${p.no === selectedNo ? 'is-selected' : ''}">
+              <td class="col-name">
+                <div class="pl-cell">
+                  <span class="pl-no">${p.no}</span>
+                  <div><div class="pl-name">${p.name}</div><div class="pl-sub">${p.grade}・${p.pos}</div></div>
+                </div>
+              </td>
+              <td>${p.grade}</td>
+              <td class="mono">${p.hw}</td>
+              <td>${p.foot}</td>
+              <td><span class="ui-badge home">${p.trait}</span></td>
+              <td>${p.growth}</td>
+            </tr>`).join('');
+        }
+
+        measureChars();
+      }
+
+      document.getElementById('rosterTbody').addEventListener('click', (e) => {
+        const tr = e.target.closest('tr[data-pl-no]');
+        if (!tr) return;
+        selectedNo = Number(tr.getAttribute('data-pl-no'));
+        renderRoster();
+      });
+
+      document.querySelectorAll('[data-roster-tab]').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          rosterTab = tab.getAttribute('data-roster-tab');
+          document.querySelectorAll('[data-roster-tab]').forEach((t) => t.classList.toggle('is-selected', t === tab));
+          renderRoster();
+        });
+      });
+
+      document.querySelectorAll('[data-pos-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          posFilter = btn.getAttribute('data-pos-filter');
+          document.querySelectorAll('[data-pos-filter]').forEach((b) => b.classList.toggle('is-selected', b === btn));
+          renderRoster();
+        });
+      });
+
+      document.getElementById('rosterSortBtn').addEventListener('click', (e) => {
+        sortDesc = !sortDesc;
+        e.currentTarget.textContent = sortDesc ? '総合▼' : '総合▲';
+        renderRoster();
+      });
+
+      // 「良い」の境目切替デモ（高校他 14+ ⇔ 代表 16+）
+      document.getElementById('thresholdDemoBtn').addEventListener('click', () => {
+        goodThreshold = goodThreshold === 14 ? 16 : 14;
+        document.getElementById('thresholdLabel').textContent = goodThreshold === 14 ? '高校他（14+）' : '代表（16+）';
+        document.getElementById('rosterThresholdBadge').textContent = `良:${goodThreshold}+ / 金:17+ / 虹:19+`;
+        renderRoster();
+        showStageToast('rosterToast', `「良い」の境目を ${goodThreshold}+ に切替`);
+      });
+
+      document.querySelectorAll('[data-pl-toast]').forEach((b) => {
+        b.addEventListener('click', () => showStageToast('rosterToast', b.getAttribute('data-pl-toast')));
+      });
+
+      document.getElementById('rosterCompareBtn').addEventListener('click', () => {
+        showStageToast('rosterToast', '比較パネルを開きます（デモ）');
+      });
+
+      document.getElementById('rosterDetailBtn').addEventListener('click', () => {
+        const pl = ROSTER.find((p) => p.no === selectedNo);
+        showStageToast('rosterToast', `${pl ? pl.name : ''} の選手詳細を開きます（デモ）`);
+      });
+
+      const rosterHelpModal = document.getElementById('rosterHelpModal');
+      document.getElementById('rosterHelpBtn').addEventListener('click', () => rosterHelpModal.classList.add('is-open'));
+      document.getElementById('rosterHelpClose').addEventListener('click', () => rosterHelpModal.classList.remove('is-open'));
+      document.getElementById('rosterHelpClose2').addEventListener('click', () => rosterHelpModal.classList.remove('is-open'));
+
+      /* -----------------------------------------------------------------------
+         7. 初期文字数カウンター実測（空白・アイコン名slot除去の目安計測）
+         ----------------------------------------------------------------------- */
+      function measureChars() {
+        const homeFrame = document.querySelector('#screenHome .safe-area-frame');
+        if (homeFrame) {
+          const clone = homeFrame.cloneNode(true);
+          clone.querySelectorAll('.icon-slot, .nav-icon-name, [style*="display: none"], [style*="display:none"]').forEach((n) => n.remove());
+          const len = (clone.textContent || '').replace(/\s+/g, '').length;
+          document.getElementById('homeCharCount').textContent = String(len);
+        }
+        const rosterFrame = document.querySelector('#screenPlayers .safe-area-frame');
+        if (rosterFrame) {
+          const clone = rosterFrame.cloneNode(true);
+          clone.querySelectorAll('.icon-slot, .nav-icon-name').forEach((n) => n.remove());
+          const len = (clone.textContent || '').replace(/\s+/g, '').length;
+          document.getElementById('rosterCharCount').textContent = String(len);
+        }
+      }
+
+      renderRoster();
+    })();
+  </script>
+</body>
+</html>

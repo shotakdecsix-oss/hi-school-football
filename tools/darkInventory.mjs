@@ -2,6 +2,7 @@
 //   node tools/darkInventory.mjs run <リポジトリ> <out.json> [撮影先]   … 取り出す（844×390 と 1280×800。乱数・時刻固定）
 //   node tools/darkInventory.mjs diff <前.json> <後.json>               … 文言・操作部品・アイコンの落ち/増えを出す。落ちがあれば終了コード1
 // 操作部品は 44px 以上・安全領域（L44 R44 T12 B21。844×390）の確認も出す（後.json の sp/ のみ）。
+// 実機の安全領域はブラウザの試験では 0 になるので、環境変数 SAFE=1 で CSS の env(safe-area-inset-*) を 44/44/12/21 に置き換えて撮る。
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
@@ -18,9 +19,12 @@ if (mode === 'diff') {
       if (miss.length) { lost += miss.length; console.log(`落ち ${k} ${name}: ${miss.join(' / ').slice(0, 600)}`); }
       if (add.length) console.log(`増え ${k} ${name}: ${add.join(' / ').slice(0, 300)}`);
     }
+    if (b[k].low?.length) console.log(`低コントラスト ${k} (${b[k].low.length}): ${b[k].low.slice(0, 14).join(' ; ')}`);
+    if (b[k].small?.length) console.log(`11px 未満 ${k} (${b[k].small.length}): ${b[k].small.slice(0, 8).join(' ; ')}`);
     if (k.startsWith('sp/')) for (const c of b[k].ctl) {
-      if (c.h < 44 && c.w < 44) console.log(`小さい ${k} ${c.k} ${c.w}x${c.h}`);
-      if (c.x < 44 || c.x + c.w > 844 - 44 || c.y < 12 || c.y + c.h > 390 - 21) { if (c.x + c.w > 0 && c.x < 844) console.log(`安全領域外 ${k} ${c.k} x${c.x} y${c.y} ${c.w}x${c.h}`); }
+      if (/^input\|/.test(c.k) && /checkbox|radio|^input\|on\|/.test(c.k + '|on|')) continue;
+      if (c.h < 44 || c.w < 44) console.log(`小さい ${k} ${c.k} ${c.w}x${c.h}`);
+      if (!c.s && c.x + c.w > 0 && c.x < 844 && c.y >= 0 && c.y < 390 && (c.x < 44 || c.x + c.w > 844 - 44 || c.y < 12)) console.log(`安全領域外 ${k} ${c.k} x${c.x} y${c.y} ${c.w}x${c.h}`); // 下端は一覧のスクロール内容を除くため、ここでは見ない（下余白は .shell の padding-bottom で確保）
     }
   }
   console.log(lost ? `落ち ${lost} 件` : '落ち 0'); process.exit(lost ? 1 : 0);
@@ -29,7 +33,7 @@ let pw; try { pw = await import('playwright'); } catch { pw = await import('/opt
 const [,, , root, out, shotDir] = process.argv;
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const R = resolve(root);
-const server = createServer(async (q, s) => { const f = resolve(R, '.' + decodeURIComponent(new URL(q.url, 'http://x').pathname)); try { const b = await readFile(f); s.writeHead(200, { 'content-type': types[extname(f)] || 'application/octet-stream' }); s.end(b); } catch { s.writeHead(404); s.end(); } });
+const server = createServer(async (q, s) => { const f = resolve(R, '.' + decodeURIComponent(new URL(q.url, 'http://x').pathname)); try { let b = await readFile(f); if (process.env.SAFE && f.endsWith('.css')) b = Buffer.from(b.toString('utf8').replace(/env\(safe-area-inset-(left|right|top|bottom)(?:\s*,\s*[^)]*)?\)/g, (_, d) => ({ left: '44px', right: '44px', top: '12px', bottom: '21px' })[d])); s.writeHead(200, { 'content-type': types[extname(f)] || 'application/octet-stream' }); s.end(b); } catch { s.writeHead(404); s.end(); } });
 await new Promise(d => server.listen(0, '127.0.0.1', d)); const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await pw.chromium.launch({ channel: 'chrome' }).catch(() => pw.chromium.launch());
 const result = {};
@@ -47,10 +51,23 @@ for (const [vn, vp] of [['sp', { width: 844, height: 390 }], ['pc', { width: 128
       const root = document.querySelector('.shell'); const vis = e => e.getClientRects().length > 0;
       const txt = [...new Set(root.innerText.split('\n').map(t => t.trim()).filter(Boolean))].sort();
       const ctl = [...root.querySelectorAll('button,summary,select,input,textarea,a[href],[role=button],[role=tab]')].filter(vis).map(e => {
-        const r = e.getBoundingClientRect(); return { k: `${e.tagName.toLowerCase()}|${(e.getAttribute('aria-label') || e.innerText || e.value || e.placeholder || '').trim().slice(0, 40)}|${e.disabled ? 'dis' : ''}|${e.getAttribute('aria-pressed') ?? ''}`, w: Math.round(r.width), h: Math.round(r.height), x: Math.round(r.x), y: Math.round(r.y) };
+        const r = e.getBoundingClientRect(); return { s: e.closest('.detail-tabs,.screen-tabs') ? 1 : 0, k: `${e.tagName.toLowerCase()}|${(e.getAttribute('aria-label') || e.innerText || e.value || e.placeholder || '').trim().slice(0, 40)}|${e.disabled ? 'dis' : ''}|${e.getAttribute('aria-pressed') ?? ''}`, w: Math.round(r.width), h: Math.round(r.height), x: Math.round(r.x), y: Math.round(r.y) };
       });
       const icons = [...root.querySelectorAll('svg')].filter(vis).map(s => [...s.querySelectorAll('path,circle,rect,line,polyline')].map(x => (x.getAttribute('d') || x.getAttribute('points') || x.outerHTML).slice(0, 30)).join('')).sort();
-      return { txt, ctl, icons, imgs: root.querySelectorAll('img,canvas').length };
+      // 文字色と背景色のコントラスト比（背景は祖先の半透明を重ねて求める。4.5 未満を列挙。グラデ・画像の上は対象外）
+      const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return [0, 0, 0, 0]; const a = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [a[0], a[1], a[2], a.length > 3 ? a[3] : 1]; };
+      const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+      const bgOf = (el) => { const stack = []; for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.backgroundImage !== 'none') return null; const c = parse(cs.backgroundColor); if (c[3] > 0) stack.push(c); if (c[3] >= 1) break; } let base = [11, 15, 14]; for (const c of stack.reverse()) base = [0, 1, 2].map((i) => c[i] * c[3] + base[i] * (1 - c[3])); return base; };
+      const low = [];
+      for (const e of root.querySelectorAll('*')) {
+        if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || !vis(e)) continue;
+        const cs = getComputedStyle(e), fg = parse(cs.color), bg = bgOf(e); if (!bg || fg[3] === 0) continue;
+        const fgc = [0, 1, 2].map((i) => fg[i] * fg[3] + bg[i] * (1 - fg[3])), l1 = lum(fgc), l2 = lum(bg), cr = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        const big = parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.66 && Number(cs.fontWeight) >= 700);
+        if (cr < (big ? 3 : 4.5)) low.push(`${(e.className && e.className.baseVal === undefined ? '.' + String(e.className).trim().split(/\s+/).join('.') : e.tagName.toLowerCase())}|${e.textContent.trim().slice(0, 16)}|${cr.toFixed(1)} 文字${fgc.map(Math.round)} 背景${bg.map(Math.round)}`);
+      }
+      const small = [...root.querySelectorAll('*')].filter((e) => vis(e) && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11).map((e) => `${e.tagName.toLowerCase()}.${String(e.className).trim().split(/\s+/).join('.')}|${e.textContent.trim().slice(0, 12)}|${getComputedStyle(e).fontSize}`);
+      return { txt, ctl, icons, imgs: root.querySelectorAll('img,canvas').length, low: [...new Set(low)], small: [...new Set(small)] };
     });
   };
   try {

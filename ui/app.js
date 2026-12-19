@@ -506,6 +506,7 @@ function App() {
     </div>`;
   const emblem=game?.schools?.[game.ownSchool]?emblemOf(game.schools[game.ownSchool],game.ownSchool):null;
   const homeVisible=page==='ホーム'&&!pending&&!newsId&&!(ended&&reviewOpen);
+  const playersVisible=page==='選手'&&!pending&&!newsId&&!(ended&&reviewOpen); // 第2段: ダーク基調の画面（ホーム・選手）。他の画面は従来の見た目
   return html`<${PlayerTypeContext.Provider} value=${playerTypeReference(game)}>
     <${EmblemContext.Provider} value=${emblem}>
 
@@ -522,7 +523,7 @@ function App() {
               </button>`)}</div>
           </dialog>`:null}
       </main>` : html`
-      <div class=${homeVisible?'shell mint-pitch':'shell'} data-report=${!!pending} inert=${animation?true:null}>
+      <div class=${homeVisible?'shell mint-pitch ds-dark':playersVisible?'shell ds-dark':'shell'} data-report=${!!pending} inert=${animation?true:null}>
         <header class="bar">${homeVisible?html`<${HomeBarInfo} state=${game} official=${official} trial=${!!TRIAL}/>`:html`<${Emblem} emblem=${emblem} size=${30}/><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day)}</strong></div><span class="bar-next" title=${nextOfficialLabel}>次の公式戦 ${nextOfficialLabel}</span>`}<button class="settings-button" aria-label="設定" onClick=${()=>settings.current.showModal()}>⚙</button><button class="primary advance-button" disabled=${busy&&!holding} aria-disabled=${holding||null} onPointerDown=${pressAdvance} onLostPointerCapture=${event=>{if(advancePress.current?.id===event.pointerId)stopHolding();}} onContextMenu=${event=>event.preventDefault()} onClick=${clickAdvance}>${holding?'連続進行中…':busy?'処理中…':pending?'確認して続ける':today?(game.comps[today.comp].code==='friendly'?'練習試合へ →':'公式戦へ →'):ended?reviewOpen?'翌年度へ →':'年度末を確認':needsResponse(game)?'要対応を確認':'1日進める →'}</button></header>
         <nav class="nav" aria-label="画面切り替え">${NAV.map((n,i)=>html`<button class=${page===n?'active':''} aria-current=${page===n?'page':null} onClick=${async()=>{if(n==='試合'&&!await draftGate())return;setNewsId(null);setPage(n);}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]}/></svg>${n}${n==='戦術'&&tacticDraft?html`<${UnsavedMark}/>`:null}</button>`)}</nav>
         ${error?html`<div class="app-error" role="alert">${error}<button aria-label="エラーを閉じる" onClick=${()=>setError('')}>閉じる</button></div>`:null}

@@ -13,7 +13,7 @@ import { TRAIT_BIT } from '../data/traits.js';
 import { statsAir, statsTackle, statsContact } from './stats.js';
 import { cue, cueT, CUE, RESC, INSTRC, CUE_INSTR_GAP } from './cue.js';
 import { atan2, cos, sin, exp, clamp } from './core/math.js';
-import { BC_ON, bodyScore, K_BC_R, K_BC_CD, K_BC_SIG, K_BC_SPILL, K_BC_SLOW, K_BC_ST, K_BC_FOUL, K_TK_SA, K_TK_SD, K_TK_BD, K_TK_AG, K_LUNGE, CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, timeToCoverV, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, K_TR_SB, K_TR_LU, K_TR_OV, TR_OV_F, TR_OV_D, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
+import { runCap, BC_ON, bodyScore, K_BC_R, K_BC_CD, K_BC_SIG, K_BC_SPILL, K_BC_SLOW, K_BC_ST, K_BC_FOUL, K_TK_SA, K_TK_SD, K_TK_BD, K_TK_AG, K_LUNGE, CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, timeToCoverV, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, K_TR_SB, K_TR_LU, K_TR_OV, TR_OV_F, TR_OV_D, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
 import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide, prK, tmA } from './decide.js';
 import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
@@ -841,7 +841,7 @@ export function movePlayers(m) {
   const { px, py, vx, vy, tx, ty, pc, vmax, acc, slot } = m, N = m.N;
   for (let i = 0; i < NP; i++) {
     if (N[I.DOWN + i] > m.t) { vx[i] = vy[i] = 0; continue; } // 倒れている選手は動けない（v40）
-    const dx = tx[i] - px[i], dy = ty[i] - py[i], d = Math.sqrt(dx * dx + dy * dy), cap = vmax[i] * pc[i] * (N[I.STUM + i] > m.t ? K_BC_SLOW : 1); // 体どうしの当たりでよろけている間は遅い（段3）
+    const dx = tx[i] - px[i], dy = ty[i] - py[i], d = Math.sqrt(dx * dx + dy * dy), cap = runCap(vmax[i], m.vmax0[i], m.lvB, pc[i]) * (N[I.STUM + i] > m.t ? K_BC_SLOW : 1); // 体どうしの当たりでよろけている間は遅い（段3）
     let wx = 0, wy = 0;
     const a = m.act[i], urgent = a === ACT.PRESS || a === ACT.CHASE || a === ACT.RECV || a === ACT.CARRY || a === ACT.RUN || slot[i] === 0;
     const dz = urgent ? 0.4 : 0.8; // 目標の近くでは止まる（持ち場や間合いの細かい修正で走り回らない）

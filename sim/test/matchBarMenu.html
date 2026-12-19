@@ -7,6 +7,7 @@ import {MatchScreen} from '../../ui/matches.js';
 import {newGame} from '../state.js';
 import {baseSetup,prepareFriendly} from '../friendly.js';
 import {MatchSession} from '../matchSession.js';
+import {matchGrades} from '../schoolGrade.js';
 const q=new URLSearchParams(location.search),half=+(q.get('half')||1),want=q.get('text'),d3=q.has('3d'),bare=q.has('bare');
 const state=newGame(842),session=prepareFriendly(state,baseSetup(state));
 const initial=new MatchSession(session.input).view();
@@ -20,7 +21,7 @@ if(half>=2)initial.events.push([H,4]);if(half>=3)initial.events.push([2*H,7],[2*
 class MockWorker {postMessage(m){setTimeout(()=>this.onmessage({data:{id:m.id,value:structuredClone(initial)}}),0);}terminate(){}}
 window.Worker=MockWorker;localStorage.setItem('hsf:ui:match.3d',d3?'true':'false');
 const out=document.querySelector('#result'),wait=ms=>new Promise(r=>setTimeout(r,ms));
-render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
+render(html`<${MatchScreen} session=${session} grades=${matchGrades(state,session)} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
 for(let i=0;i<100&&!document.querySelector('.pitch-max-bar');i++)await wait(50);
 await wait(300);
 window.__ready=true;

@@ -121,9 +121,8 @@
 .nat-home-foe small { margin-inline: 3px; font-size: var(--font-small); }
 .nat-home-foe .nat-dot { margin-right: 0; }
 .nat-home-foe .nat-kit { width: 22px; height: 15px; }
-.nat-home-strength { display: flex; align-items: center; gap: 8px; margin: 3px 0 6px; }
-.nat-home-strength .nat-gap { position: relative; width: min(70%, 415px); margin: 0; }
-.nat-home-strength .nat-gap::after { content: ''; position: absolute; inset: 0 auto 0 50%; border-left: 1px dashed var(--text); }
+.nat-home-strength { margin: 3px 0 6px; }
+.nat-home-strength small { display: block; margin-bottom: 2px; }
 .nat-home-actions { flex-wrap: wrap; }
 .nat-home-actions .nat-home-link { background: transparent; }
 .nat-home-scores { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }

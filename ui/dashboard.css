@@ -152,9 +152,6 @@
 .home-opp {margin:3px 0 0;font-size:17px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .home-when,.home-practice {margin:2px 0 0;font-size:var(--font-small);color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .home-practice {font-size:var(--font-caption);}
-.home-ratio {height:8px;position:relative;margin:7px 0 4px;background:var(--accent-soft);border-radius:4px;overflow:hidden;}
-.home-ratio span {display:block;height:100%;background:#67ead3;}
-.home-ratio i {position:absolute;top:0;bottom:0;left:50%;border-left:1px dashed var(--surface-raised);}
 .home-outlook {display:flex;align-items:baseline;gap:6px;margin:0;font-size:var(--font-small);white-space:nowrap;overflow:hidden;}
 .home-big {display:block;margin:6px 0;font-size:20px;line-height:1.2;}
 .home-meter i {display:block;position:relative;height:8px;border-radius:4px;background:#e8f2e222;overflow:hidden;}
@@ -183,7 +180,7 @@
 .home-lv i.on {background:var(--soft-mint);}
 .home-act {display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:4px 10px;border:1px solid var(--soft-line);border-radius:999px;background:var(--surface);font-size:var(--font-small);white-space:nowrap;}
 .home-act .line-icon {width:14px;height:14px;flex:none;}
-@media(max-width:750px){.home-screen .home-top{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:6px;}.home-screen .home-card{padding:6px 38px 6px 8px;}.home-opp{font-size:15px;}.home-big{font-size:17px;margin:4px 0;}.home-ratio{margin:5px 0 3px;}}
+@media(max-width:750px){.home-screen .home-top{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:6px;}.home-screen .home-card{padding:6px 38px 6px 8px;}.home-opp{font-size:15px;}.home-big{font-size:17px;margin:4px 0;}}
 @media(max-height:400px){.home-day{min-height:52px;}}
 
 /* ---- B112-b: 今日やること・次の目標・一年のサイクル・今日の一人 ---- */

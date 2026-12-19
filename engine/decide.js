@@ -7,7 +7,7 @@ import { AB, NAB, GK_ANCHOR } from './abil.js';
 import { ROLE } from '../data/formations.js';
 import { normal4, f4 } from './core/rng.js';
 import { atan2, cos, sin, log, exp, clamp } from './core/math.js';
-import { K_TH_B, K_BC_AI, bodyScore, xt, xtA, xgAt, groundPass, lobPlan, rollRoom, timeToCover, timeToCoverV, touchMean, otErr, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CS, K_LK_Q, K_LK_S, K_IN_SH, K_IN_PB, K_TR_LS, K_TR_OT, K_TR_HB, K_TR_CI, K_TR_PM, K_TR_FN, K_TR_PR, K_TR_TM, K_TR_TP, K_TR_LP, LU_F, K_TR_SW, K_TR_SWA, SW0, SWW, finNear, R_AIR, Z_AIR, K_LUNGE, SG_AIR, airScore, airScoreGK } from './geom.js';
+import { runCap, K_TH_B, K_BC_AI, bodyScore, xt, xtA, xgAt, groundPass, lobPlan, rollRoom, timeToCover, timeToCoverV, touchMean, otErr, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CS, K_LK_Q, K_LK_S, K_IN_SH, K_IN_PB, K_TR_LS, K_TR_OT, K_TR_HB, K_TR_CI, K_TR_PM, K_TR_FN, K_TR_PR, K_TR_TM, K_TR_TP, K_TR_LP, LU_F, K_TR_SW, K_TR_SWA, SW0, SWW, finNear, R_AIR, Z_AIR, K_LUNGE, SG_AIR, airScore, airScoreGK } from './geom.js';
 import { seeAll } from './percept.js';
 import { markTouch, receiveBook } from './touchlog.js';
 import { TRAIT_BIT } from '../data/traits.js';
@@ -319,7 +319,7 @@ export function carryOptions(m, i, press, hold, cb, aw, fresh) { // aw: 認知�
       keep *= 1 - 0.08 * (pd > 1 ? 1 : pd);
       const pace = clamp(0.4 + 0.012 * dri + 0.22 * (ux > 0 ? ux : 0) * (1 - 0.4 * pr), 0.4, 0.9);
       if (dist > 0.1) { // 走る間のタッチミスで、半分ほどは奪われる
-        const vc = m.vmax[i] * pace;
+        const vc = runCap(m.vmax[i], m.vmax0[i], m.lvB, pace);
         keep *= 1 - 0.5 * touchHazard(vc, (press + pd) * 0.5, dri, ab[A + AB.BAL]) * dist / vc;
       }
       // 今の勢いを続ける価値。認知ありのときは体の向きで見る（止まっていても、向いている方へ運ぶほうが楽。背を向けていると、前へ運ぶには向きを変える手間がかかる）
@@ -705,7 +705,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
   if (m.cues) cuePlay(m, i, bt, bj, bdx, bdy, !!ot, bcr, sp, trI, inS, press, x, y, dir); // 演出キュー（吹き出し。結果には影響しない）
   if (bt === 4) { // 運ぶ: 進む先と速さを決めて、半分ほど進んだらまた考える
     m.tx[i] = bdx; m.ty[i] = bdy; m.pc[i] = bpc;
-    m.tmr[i] = clamp(Math.round(11 * bdist / (m.vmax[i] * bpc)), 8, 24);
+    m.tmr[i] = clamp(Math.round(11 * bdist / runCap(m.vmax[i], m.vmax0[i], m.lvB, bpc)), 8, 24);
     N[I.ST + k * ST_N + ST.DRIB]++;
     return;
   }

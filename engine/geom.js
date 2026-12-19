@@ -77,6 +77,13 @@ export const OT_HCAP = 1.2; // v48: 頭の高さ（ボール 0.9m 超）の蹴�
 export const otErr = (trp, cmp, hed, vb, bz) => { const e = 1 + OT_E * (vb / 9) * (1 - OT_EQ * (0.8 * trp + 0.2 * cmp - 10)) + OT_EA * (bz > 0.3 ? bz - 0.3 : 0) * (1 - 0.04 * (hed - 10)); const cap = bz > 0.9 ? OT_HCAP : 3.5; return e < 1.1 ? 1.1 : e > cap ? cap : e; };
 // ファーストタッチの失敗確率（平均 mean は touchMean の値。onTouch は σ=2.5 の乱数を足して、負なら失敗）
 export const touchPf = (mean) => 1 - 1 / (1 + exp(-0.681 * mean));
+// 試合の水準 G（abil.js levelOf。先発外野手の能力の平均）が基準 10 を上回る分の、両チーム共通の上乗せ（v65。0 で従来と同じ）。K_LV_V=最高速度 (m/s/点)・K_LV_A=加速度 (m/s²/点)。
+// 実行（movePlayers）も AI の見込み（timeToCover など）も m.vmax・m.acc を読むので、同じ上乗せが見込みにも入る。差の効き（AB_GA）は変えない。
+export const K_LV_V = 0, K_LV_A = 0;
+// 最高速度の上乗せは「全力のとき」だけ効かせる（持ち場の動き pc≈0.45〜0.65 まで速くすると巡航が走りすぎて、得点・シュートが膨らむ。測定は docs/design/試合のレベル感.md）。
+// 上乗せ B = K_LV_V×(G−10)（疲れの倍率つき）は、走る強さ pc が LV_PC0 を超えた分だけ（pc=1 で全部）足す。B=0 なら vmax×pc と同じ。実行（movePlayers）と AI の見込み（運ぶ速さ）が同じ式を使う。
+export const LV_PC0 = 0.95;
+export const runCap = (vmax, vmax0, lvB, pc) => { if (lvB === 0) return vmax * pc; const b = lvB * vmax / vmax0; return (vmax - b) * pc + (pc > LV_PC0 ? b * (pc - LV_PC0) / (1 - LV_PC0) : 0); };
 export const K_ROLL = 0.5; // ball.js の転がり抵抗と同じ
 export const K_WIND = 1; // E3-f: 入力 wind（風 [x, y] m/s）の倍率。0 で風があっても従来と同じ（m.wd が null）
 export const K_WET_ROLL = 0.15; // E3-e: 雨（入力 weather=1）の試合の転がり抵抗は K_ROLL×(1−この値)。0 で雨でも従来と同じ。m.kr に入り、実行（stepBall）も AI の見込みも同じ値を使う

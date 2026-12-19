@@ -1,0 +1,114 @@
+/* 共通デザイン変数（第1段・2026-12-19）。いまは既存の画面で使わない（見た目は変わらない）。
+   値の正本: docs/design/gemini/00_共通デザイン規則_v1.html 冒頭の :root（sim/test/tokensCss.js が突き合わせる）。
+   既存と同名で値が違う 4 つ（border・divider・text-muted・focus-ring）は ds- を付けた。
+   既存と同名で game.css と同値の 9 つ（good・neutral・caution・bad・font-caption〜title）は定義しない。
+   対応表: docs/design/共通変数_対応表.md */
+:root {
+  /* 1. ベース・面（不透明ソリッド） */
+  --bg-app: #0B0F0E;           /* 画面最背面・レターボックス背景 */
+  --bg-nav: #0F1412;           /* 左ナビレール・入力欄の凹面 */
+  --bg-panel: #121715;         /* 主要パネル・カード・モーダル背景 */
+  --bg-tile: #1B221F;          /* 内部タイル・通常ボタン・表の交互面 */
+  --bg-raised: #252F2B;        /* ホバー面・押し上げ面・ヘッダー帯 */
+  --bg-disabled: #151B18;      /* 無効状態の面 */
+
+  /* 2. 線・境界・影 */
+  --ds-border: #2D3833;           /* 標準枠線（1.5px / 1px） */
+  --ds-divider: #232D29;          /* 内部の区切り線 */
+  --bevel-top: #3E4D47;        /* パネル上辺の引き締め光（固体） */
+  --neo-border: #090C0B;       /* 決定ボタン強調の枠・影（ぼかしなし） */
+
+  --bw-thin: 1px;
+  --bw-panel: 1.5px;
+  --bw-neo: 2px;
+  --bw-focus: 2px;
+
+  --shadow-bevel: inset 0 1px 0 #3E4D47;
+  --shadow-panel: 0 8px 22px rgba(0, 0, 0, 0.48);
+  --shadow-modal: 0 16px 38px rgba(0, 0, 0, 0.65);
+  --shadow-neo: 0 3px 0 #090C0B;
+  --shadow-neo-pressed: 0 1px 0 #090C0B;
+
+  /* 3. テキスト */
+  --text-main: #F8FAFC;        /* 主文字（高コントラスト） */
+  --text-sub: #CBD5E1;         /* 副文字・説明文 */
+  --ds-text-muted: #94A3B8;       /* ラベル・補助見出し */
+  --text-disabled: #5E6E67;    /* 無効状態の文字 */
+
+  /* 4. アクセント・フォーカス（1変数で自校カラー一括差替） */
+  --home-accent: #7E22CE;      /* 未選択モード共通の初期仮値（モード固定色なし） */
+  --home-accent-surface: #281B38; /* color-mix未対応環境用フォールバック（不透明） */
+  --home-accent-surface: color-mix(in srgb, var(--home-accent) 22%, #1B221F);
+  --home-accent-deep: #1E1629;
+  --home-accent-deep: color-mix(in srgb, var(--home-accent) 14%, #121715);
+  --away-accent: #64748B;      /* 相手チーム固定（スレート） */
+  --away-accent-light: #94A3B8;
+  --ds-focus-ring: #F8FAFC;       /* フォーカスリング（白系 2px 統一） */
+  --holder-ring: #D8F352;      /* 試合3Dのボール保持者輪のみ */
+
+  /* 5. 意味色（現行 ui/game.css 値をそのままダーク面で使用） */
+  /* --good: #c4ffce; ← 既存側（ui/game.css）で定義済みなので省略 */
+  /* --neutral: #c1cbce; ← 既存側（ui/game.css）で定義済みなので省略 */
+  /* --caution: #c3a477; ← 既存側（ui/game.css）で定義済みなので省略 */
+  /* --bad: #ff9c99; ← 既存側（ui/game.css）で定義済みなので省略 */
+
+  /* 意味色・不透明補助背景（色面にも文字にも不透明トークン） */
+  --good-surface: #182920;
+  --caution-surface: #2A2319;
+  --bad-surface: #2D1B1B;
+
+  /* 6. 能力特別色（19+虹 / 17+金 / 15+緑 / 13+薄緑 / 6以下注意） */
+  --ab-green-ink: #4ADE80;
+  --ab-green-surface: #142C20;
+  --ab-green-border: #2D7A4E;
+  --ab-lgreen-ink: #c4ffce;    /* --good と調和した薄緑 */
+  --ab-lgreen-surface: #192620;
+  --ab-gold-bg1: #F7CE5B;
+  --ab-gold-bg2: #D49B1A;
+  --ab-gold-ink: #291802;
+  --ab-gold-border: #926707;
+  --ab-gold-rim: #FFF0B3;
+  --ab-rainbow-ink: #121715;
+  --ab-rainbow-border: #F8FAFC;
+
+  /* 7. フォント・文字サイズ段階（最小 11px 徹底） */
+  --font-ui: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif;
+  --font-num: "DIN Condensed", "Bahnschrift", "Arial Narrow", "Roboto Condensed", ui-sans-serif, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* --font-caption: 11px; ← 既存側（ui/game.css）で定義済みなので省略 */
+  /* --font-small: 12px; ← 既存側（ui/game.css）で定義済みなので省略 */
+  /* --font-body: 13px; ← 既存側（ui/game.css）で定義済みなので省略 */
+  /* --font-heading: 15px; ← 既存側（ui/game.css）で定義済みなので省略 */
+  /* --font-title: 24px; ← 既存側（ui/game.css）で定義済みなので省略 */
+  --font-num-lg: 26px;
+  --font-num-xl: 36px;
+
+  /* 8. 角丸・余白・安全領域 */
+  --r-panel: 12px;
+  --r-btn: 10px;
+  --r-tile: 8px;
+  --r-badge: 5px;
+  --r-pill: 999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  --canvas-w: 844px;
+  --canvas-h: 390px;
+  --safe-l: 44px;
+  --safe-r: 44px;
+  --safe-t: 12px;
+  --safe-b: 21px;
+  --active-w: 756px;           /* 844 - 44 - 44 */
+  --active-h: 357px;           /* 390 - 12 - 21 */
+  --tap-min: 44px;             /* 全操作ボタン最小タップ領域 */
+
+  /* 色の上に載せる文字色。既定は白（--home-accent 既定 #7E22CE に対し 7.0:1）。
+     学校色が決まったら ui/onAccent.js の onAccent(色) の結果を設定する（第2段で theme.js に接続）。 */
+  --on-accent: #FFFFFF;
+}

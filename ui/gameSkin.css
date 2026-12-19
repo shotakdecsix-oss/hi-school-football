@@ -600,3 +600,24 @@ dialog .coach-help-body {color:var(--game-ink)}
 /* 実績: 「未発動／未達成」の文字は鍵アイコンに（意味は aria・title に残す） */
 .honor-pending {display:inline-flex;font-style:normal;color:var(--game-muted)}
 .honor-pending .line-icon {width:14px;height:14px}
+
+/* 2026-12-19 試合画面の操作バー: 下のバーを右下に置き、表示系（中継・表示設定・攻め向き・2D/3D・縮小）は ☰ メニューの中に入れる。
+   メニューの無い画面（試合終了後など）は、表示系をバーの上に出す。 */
+.match-screen.pitch-max:not(.bare) .pitch-max-bar {
+  left:auto;right:calc(8px + var(--safe-right));bottom:calc(8px + var(--safe-bottom));
+  width:auto;max-width:calc(100vw - var(--safe-left) - var(--safe-right) - 16px);
+  justify-content:flex-end;flex-wrap:wrap;
+}
+.match-screen.pitch-max .pitch-controls:not(.in-menu) {bottom:calc(64px + var(--safe-bottom))}
+.match-screen .bar-menu {max-height:calc(100dvh - 140px);overflow:auto}
+.bar-menu-slot:empty {display:none}
+.match-screen .bar-menu .pitch-controls.in-menu {
+  position:static;display:flex;flex-direction:column;align-items:stretch;gap:4px;
+  max-width:none;padding:0;background:none;border:0;border-radius:0;
+}
+.match-screen .bar-menu .pitch-controls.in-menu :is(button,select,.attack-badge,.pitch-mode,.pitch-full) {
+  min-height:44px;justify-content:flex-start;text-align:left;
+}
+.match-screen .bar-menu .pitch-controls.in-menu .pitch3d-panel {
+  position:static;width:auto;max-height:40dvh;box-shadow:none;border-width:1px;
+}

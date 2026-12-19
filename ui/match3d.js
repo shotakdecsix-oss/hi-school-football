@@ -92,7 +92,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, mat
   cb.current = onReplay; // 親の関数は描画のたびに替わるので、最新のものを ref から呼ぶ
   useEffect(() => { api.current?.setEvents(events); }, [events, frame]); // エンジンのイベント記録を動き・自動カメラへ
   useEffect(() => { if (cues && cues.length) api.current?.addCues(cues); }, [cues]); // 選手の吹き出し（エンジンの演出キュー）
-  const [nm, setNm] = usePreference('match.names','near',{persist:!transient,legacy:'fb3d:names',valid:v=>['near','all','own','holder','none'].includes(v)}), [bl, setBl] = usePreference('match.bub','all',{persist:!transient,legacy:'fb3d:bub',valid:v=>['all','few','none'].includes(v)}), [sw, setSw] = usePreference('match.sweat','on',{persist:!transient,legacy:'fb3d:sweat',valid:v=>['on','off'].includes(v)});
+  const [nm, setNm] = usePreference('match.names','near',{persist:!transient,legacy:'fb3d:names',valid:v=>['near','all','own','none'].includes(v)}), [bl, setBl] = usePreference('match.bub','all',{persist:!transient,legacy:'fb3d:bub',valid:v=>['all','few','none'].includes(v)}), [sw, setSw] = usePreference('match.sweat','on',{persist:!transient,legacy:'fb3d:sweat',valid:v=>['on','off'].includes(v)});
   // extreme: 発動中の値（'active'|'special'|null）。渡さない画面（サクセス）では演出も設定も出さない
   const [xfx, setXfx] = usePreference(EXTREME_PREF,'on',{persist:!transient,valid:v=>v==='on'||v==='off'});
   const extremeOn = Boolean(extreme) && xfx === 'on' && !rp;
@@ -125,7 +125,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, mat
     api.current?.setSelected(target);
   };
   useEffect(() => { api.current?.setLineups(roster.current.list); }, [roster.current, opts]);
-  useEffect(() => { api.current?.setNameMode(nm==='holder'?'none':nm); }, [nm, opts]);
+  useEffect(() => { api.current?.setNameMode(nm); }, [nm, opts]);
   useEffect(() => { api.current?.setBubbleLevel(bl); }, [bl, opts]); // 吹き出しの量
   useEffect(() => { api.current?.setSweat(sw); }, [sw, opts]); // 汗（体力の消耗）
   useEffect(() => { api.current?.setExtreme(extremeOn); }, [extremeOn, opts]);
@@ -229,7 +229,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, mat
       ${cam === 'chase' && sel >= 0 && !rp ? html`<button aria-label="追従を解除" onClick=${() => { userChose.current = true; selectTarget(-1); }}>追従: ${who(sel)} ✕</button>` : null}
       ${rp ? html`<button onClick=${() => api.current?.stopReplay()}>リプレイ中 ▶| スキップ</button>` : slowAt >= 0 ? html`<button title="退場の場面をスローで1回再生" onClick=${() => { api.current?.startReplay(slowAt); onSlowDone?.(); }}>⏪ 退場の場面</button>` : showGoalReplay && goal ? html`<button onClick=${() => api.current?.startReplay()}>⏪ ゴールをもう一度</button>` : null}`:null;
   const settings=opts?html`
-      <label>選手名<select aria-label="選手名" value=${nm} onChange=${e => { const v = e.currentTarget.value; setNm(v); }}><option value="near">ボール周辺</option><option value="all">全員</option><option value="own">自校のみ</option><option value="holder">保持者のみ（下部表示）</option><option value="none">なし</option></select></label>
+      <label>選手名<select aria-label="選手名" value=${nm} onChange=${e => { const v = e.currentTarget.value; setNm(v); }}><option value="near">ボール周辺</option><option value="all">全員</option><option value="own">自校のみ</option><option value="none">なし</option></select></label>
       <label>吹き出し<select aria-label="吹き出し" value=${bl} onChange=${e => { const v = e.currentTarget.value; setBl(v); }}><option value="all">すべて</option><option value="few">少なめ（見せ場だけ）</option><option value="none">なし</option></select></label>
       <label>汗（消耗）<select aria-label="汗" value=${sw} onChange=${e => { const v = e.currentTarget.value; setSw(v); }}><option value="on">あり</option><option value="off">なし</option></select></label>
       ${sky?.minute !== undefined ? html`<small>開始 ${Math.floor(sky.minute / 60)}:${String(sky.minute % 60).padStart(2, '0')} · ${sky.season}・${TIME_NAMES[sky.time]}・${WEATHER_NAMES[sky.weather]}</small>` : null}

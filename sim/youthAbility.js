@@ -23,7 +23,7 @@ function cohortTier(roll,level) {
 }
 // 上位の絞り（2026-12-19 SHO）: 能力の値が PIVOT を超えた分を SLOPE 倍にする。素質層・特技・学年加算の積み上がりで上位が出すぎるのを抑え、下位は変えない。
 // 測定用に tools から値を差し替えられる（ゲーム本体は書き換えない）。SLOPE=1 で従来と同じ。
-export const YOUTH_SOFT={pivot:58,slope:0.6,ceil:35}; // ceil: 伸びしろ（潜在）の一律の下げ幅。練習の伸びの式（room）は変えず、潜在を下げて伸びが頭打ちになるようにする
+export const YOUTH_SOFT={pivot:58,slope:0.6,ceil:20}; // ceil: 伸びしろ（潜在）の一律の下げ幅。練習の伸びの式（room）は変えず、潜在を下げて伸びが頭打ちになるようにする
 const soften=v=>v>YOUTH_SOFT.pivot?YOUTH_SOFT.pivot+(v-YOUTH_SOFT.pivot)*YOUTH_SOFT.slope:v;
 export function generateYouthAbility(seed,id,role,grade,important,level='weak',shift=0,soft=false) {
   const r=(field,min,max)=>randomInt(seed,PURPOSE.youthProfile,id,field,min,max);

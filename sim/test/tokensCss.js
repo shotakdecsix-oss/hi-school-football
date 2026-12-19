@@ -45,3 +45,14 @@ console.log('OK onAccent 最悪コントラスト比 ' + worst.toFixed(2));
   assert.deepEqual(bad, [], 'ds-dark 外に効く選択子: ' + bad.slice(0, 5));
   console.log('OK darkHs.css は .shell.ds-dark 内だけ');
 }
+// 段階1: 初期値はポップ。ダーク用の CSS（darkHome.css）は ds-dark のときだけ効く。ds-dark は設定 hsf:ui:theme が 'dark' のときだけ付く
+{
+  const css = rd('ui/darkHome.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const sels = [...css.matchAll(/(?:^|\})\s*([^{}@]+)\{/g)].map(m => m[1]).flatMap(s => s.split(',')).map(s => s.trim()).filter(Boolean);
+  const bad = sels.filter(s => !/(^:where\(\.shell\.ds-dark\))|(:where\(\.ds-dark\))/.test(s));
+  assert.deepEqual(bad, [], 'darkHome.css に ds-dark 条件のない選択子: ' + bad.slice(0, 5));
+  const a = rd('ui/app.js');
+  assert.ok(a.includes("usePreference('theme','pop'") && a.includes("themeMode==='dark'"), 'app.js: ds-dark は theme==="dark" のときだけ');
+  assert.ok(!/homeVisible\?'shell mint-pitch ds-dark'/.test(a), 'app.js: ds-dark を無条件に付けない');
+  console.log('OK ポップが初期値・ダークは設定 theme=dark のときだけ');
+}

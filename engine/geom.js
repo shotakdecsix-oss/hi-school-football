@@ -8,7 +8,7 @@ const c01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 // 圧力が強いほど指数的に悪化する（圧力1.5で 10*1.5+3*2.25=21.8 → 密集の中でのパスはほぼ止められない）。
 export const TOUCH_P1 = 10, TOUCH_P2 = 3;
 // pass=false はこぼれ球（パスではない自由なボール）。奪い合いなので、圧力の影響は小さい（ボールを弾き合い続けない）。
-export const touchMean = (trp, cmp, vb, press, pass = true, pq = 0) => 3 + 0.8 * trp + 0.2 * cmp - 0.3 * vb + pq - (pass ? TOUCH_P1 * press + TOUCH_P2 * press * press : 5 * press); // pq: 蹴った人のパスの質（足元へ・止めやすい強さと回転。PAS・LNG が基準より高いほど +）
+export const touchMean = (trp, cmp, vb, press, pass = true, pq = 0, lt = 0) => 3 - K_TB - lt + 0.8 * trp + 0.2 * cmp - 0.3 * vb + pq - (pass ? TOUCH_P1 * press + TOUCH_P2 * press * press : 5 * press); // pq: 蹴った人のパスの質（足元へ・止めやすい強さと回転。PAS・LNG が基準より高いほど +）
 export const K_PQ = 0.5, K_LQ = 0.4; // パスの質の効き（1点あたり）: 地面のパス（PAS）・浮き球（LNG。GK は GKD）
 // 統率（LDR。v30）: 近く（LD_R m 以内）にいる味方の「いちばん声の大きい」統率（基準 10 からの差。離れるほど弱い。自分は LD_S 倍）が、その選手に効く。
 // 声かけ: 相手を見失いにくい（K_LD_V。lagOf）・ボールを持つ選手が背後の相手に気づく（K_LD_B。blindOf）／ライン統率: 最終ライン（GK含む）の統率が高いほど、ラインの前後の揃いが強まる（K_LD_L。低いと乱れる）／
@@ -79,7 +79,10 @@ export const otErr = (trp, cmp, hed, vb, bz) => { const e = 1 + OT_E * (vb / 9) 
 export const touchPf = (mean) => 1 - 1 / (1 + exp(-0.681 * mean));
 // 試合の水準 G（abil.js levelOf。先発外野手の能力の平均）が基準 10 を上回る分の、両チーム共通の上乗せ（v65。0 で従来と同じ）。K_LV_V=最高速度 (m/s/点)・K_LV_A=加速度 (m/s²/点)。
 // 実行（movePlayers）も AI の見込み（timeToCover など）も m.vmax・m.acc を読むので、同じ上乗せが見込みにも入る。差の効き（AB_GA）は変えない。
-export const K_LV_V = 0, K_LV_A = 0;
+export const K_LV_V = 0.46, K_LV_A = 0;
+// v65 攻めの難しさ（SHO 2026-12-20。docs/log/2026-12-20_…段A攻めの流れ診断.md）: K_TB=ファーストタッチ平均の一律の引き下げ（0 で従来）・K_PE=地面のパスの散らばりの倍率（1 で従来。passKick と evalPass が同じ式）。
+// 水準連動（G>10 の分だけ。両チーム共通。m.lvT・m.lvE が match.js から）: K_LV_T=タッチ平均を G−10 あたり下げる・K_LV_E=パスの散らばりを G−10 あたり増やす割合（0 で無し）。
+export const K_TB = 0.5, K_PE = 1.15, K_LV_T = 0.6, K_LV_E = 0.1;
 // 最高速度の上乗せは「全力のとき」だけ効かせる（持ち場の動き pc≈0.45〜0.65 まで速くすると巡航が走りすぎて、得点・シュートが膨らむ。測定は docs/design/試合のレベル感.md）。
 // 上乗せ B = K_LV_V×(G−10)（疲れの倍率つき）は、走る強さ pc が LV_PC0 を超えた分だけ（pc=1 で全部）足す。B=0 なら vmax×pc と同じ。実行（movePlayers）と AI の見込み（運ぶ速さ）が同じ式を使う。
 export const LV_PC0 = 0.95;

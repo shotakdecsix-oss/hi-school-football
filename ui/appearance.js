@@ -40,6 +40,6 @@ export function AppearanceSettings({mode, setMode, custom, setCustom, schoolAcce
     </div>` : null}
     <${AppearancePreview} mode=${mode} custom=${custom} schoolAccent=${schoolAccent}/>
     <div class="actions"><button type="button" onClick=${reset}>標準に戻す</button></div>
-    <small class="muted">ホームと選手一覧に反映。順次拡大。能力の金・虹・緑、意味色（良い・普通・注意・悪い）、試合の保持者輪は変えられません。</small>
+    <small class="muted">${mode==='pop'?'ホームと選手一覧に反映。順次拡大。':'高校ホーム・選手一覧と案内、代表ホーム、設定に反映。順次拡大。'}能力の金・虹・緑、意味色（良い・普通・注意・悪い）、試合の保持者輪は変えられません。</small>
   </section>`;
 }

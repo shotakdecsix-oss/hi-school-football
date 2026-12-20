@@ -133,7 +133,7 @@ function App() {
   const [kitTheme,setKitTheme]=usePreference('kitTheme',true,{valid:v=>typeof v==='boolean'});
   const [resultAnim,setResultAnim]=usePreference(RESULT_ANIM_KEY,true,{valid:v=>typeof v==='boolean'}),[lateSuggest,setLateSuggest]=usePreference(LATE_SUGGEST_KEY,true,{valid:v=>typeof v==='boolean'});
   const themeMain=game?.schools?.[game.ownSchool]?schoolKit(game.schools[game.ownSchool],game.ownSchool).main:null;
-  useEffect(()=>{applyTheme(document.documentElement,themeMain,kitTheme&&!!themeMain);applyAppearance(document.documentElement,themeMode,themeCustom);},[themeMain,kitTheme,themeMode,themeCustom]);
+  useEffect(()=>{const root=document.documentElement;applyAppearance(root,'pop');applyTheme(root,themeMain,kitTheme&&!!themeMain);applyAppearance(root,themeMode,themeCustom);},[themeMain,kitTheme,themeMode,themeCustom]);
   useEffect(() => { if (question) confirmDialog.current.showModal(); }, [question]);
   function stopHolding() {
     if(!advancePress.current)return;
@@ -526,7 +526,7 @@ function App() {
               </button>`)}</div>
           </dialog>`:null}
       </main>` : html`
-      <div class=${(homeVisible?'shell mint-pitch':'shell')+(themeMode!=='pop'&&(homeVisible||playersVisible)?' ds-dark':'')} data-report=${!!pending} inert=${animation?true:null}>
+      <div class=${(homeVisible?'shell mint-pitch':'shell')+(themeMode!=='pop'&&(homeVisible||playersVisible)?' ds-dark':'')+(themeMode!=='pop'&&(breakthrough||succession||campOpen||compEnd||pros||talkNotice||arcNotice)?' ds-dialogs-dark':'')} data-report=${!!pending} inert=${animation?true:null}>
         <header class="bar">${homeVisible?html`<${HomeBarInfo} state=${game} official=${official} trial=${!!TRIAL}/>`:html`<${Emblem} emblem=${emblem} size=${30}/><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day)}</strong></div><span class="bar-next" title=${nextOfficialLabel}>次の公式戦 ${nextOfficialLabel}</span>`}<button class="settings-button" aria-label="設定" onClick=${()=>settings.current.showModal()}>⚙</button><button class="primary advance-button" disabled=${busy&&!holding} aria-disabled=${holding||null} onPointerDown=${pressAdvance} onLostPointerCapture=${event=>{if(advancePress.current?.id===event.pointerId)stopHolding();}} onContextMenu=${event=>event.preventDefault()} onClick=${clickAdvance}>${holding?'連続進行中…':busy?'処理中…':pending?'確認して続ける':today?(game.comps[today.comp].code==='friendly'?'練習試合へ →':'公式戦へ →'):ended?reviewOpen?'翌年度へ →':'年度末を確認':needsResponse(game)?'要対応を確認':'1日進める →'}</button></header>
         <nav class="nav" aria-label="画面切り替え">${NAV.map((n,i)=>html`<button class=${page===n?'active':''} aria-current=${page===n?'page':null} onClick=${async()=>{if(n==='試合'&&!await draftGate())return;setNewsId(null);setPage(n);}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]}/></svg>${n}${n==='戦術'&&tacticDraft?html`<${UnsavedMark}/>`:null}</button>`)}</nav>
         ${error?html`<div class="app-error" role="alert">${error}<button aria-label="エラーを閉じる" onClick=${()=>setError('')}>閉じる</button></div>`:null}
@@ -541,7 +541,7 @@ function App() {
     ${arcNotice?html`<${ArcPopup} key=${arcNotice.id} state=${game} notice=${arcNotice} result=${arcResult} busy=${busy} error=${error} onChoose=${answerArc} onLater=${laterArcNow} onClose=${closeArcResult}/>`:null}
     ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} restCount=${animation.restCount} nextOfficial=${nextOfficialLabel} state=${game} feel=${animation.feel} onDismiss=${animation.dismiss}/>`:null}
     ${summaryId&&game?.matches[summaryId]?.res?html`<${MatchSummary} state=${game} record=${game.matches[summaryId]} colors=${game.matches[summaryId].own?replayColors(game,game.matches[summaryId]):null} onClose=${()=>setSummaryId(null)}/>`:null}
-    <dialog ref=${settings} class="coach-settings soft-ui" aria-label="設定"><div class="dialog-heading"><h2><${LineIcon} name="instr"/> 設定</h2><button onClick=${()=>settings.current.close()}>閉じる</button></div>
+    <dialog ref=${settings} class=${'coach-settings soft-ui'+(themeMode!=='pop'?' ds-dark':'')} aria-label="設定"><div class="dialog-heading"><h2><${LineIcon} name="instr"/> 設定</h2><button onClick=${()=>settings.current.close()}>閉じる</button></div>
       ${game?html`<p>${slotLabel(flow.active.id)}に自動保存 · プレイ時間 ${playTimeLabel(game.meta.playSec)}</p><div class="actions"><button disabled=${busy} onClick=${()=>saves()}>セーブスロット</button><button disabled=${busy} onClick=${title}>タイトルへ戻る</button></div>`:null}
       <${PwaStatus} busy=${busy} playing=${!!match} onSave=${()=>perform(async()=>{if(current.current)await save(current.current);})}/>
       <label class="muted"><input type="checkbox" checked=${kitTheme} onChange=${e=>setKitTheme(e.target.checked)}/> 画面の色を校のユニフォーム色に合わせる</label>
@@ -553,14 +553,14 @@ function App() {
       <small class="muted">配信版の更新：${DEPLOY_TIME}</small>
       ${DEBUG&&game?html`<section class="debug"><h3>開発用</h3><p>保存：${saveMs?.toFixed(1)||'未計測'} ms</p><button disabled=${busy} onClick=${()=>setMessage(checkState(game).join('、')||'整合性チェック：問題なし')}>整合性チェック</button><button disabled=${busy} onClick=${()=>advance(true)}>強制進行</button><p>${message}</p></section>`:null}
     </dialog>
-    <dialog ref=${dialog} class="coach-saves soft-ui" aria-label="セーブスロット" onClose=${()=>setRawFile(null)}>
+    <dialog ref=${dialog} class=${'coach-saves soft-ui'+(themeMode!=='pop'&&(homeVisible||playersVisible||settings.current?.open)?' ds-dark':'')} aria-label="セーブスロット" onClose=${()=>setRawFile(null)}>
       <div class="dialog-heading"><h2><${LineIcon} name="report"/> ${{new:'新しく始める',load:'セーブスロット',import:'セーブファイルを取り込む'}[saveMode]}</h2><button onClick=${()=>dialog.current.close()}>閉じる</button></div>
       ${saveMode==='load'?html`<div class="raw-save-actions"><button class="raw-save-export" disabled=${busy} onClick=${downloadRaw}>${rawFile?'診断ファイルを共有':'緊急：検査せずに書き出す'}</button>${saveStatus}</div>`:null}
       ${slots?html`<${GameSlots} key=${saveDialogVersion} entries=${slots} mode=${saveMode} active=${flow.active?.id} busy=${busy} trial=${TRIAL} onChoose=${selectSlot} onRemove=${removeSlot}/>`:null}
       ${saveMode==='load'?html`<div class="actions"><button disabled=${busy||!game} onClick=${download}>ファイルへ書き出す</button><button disabled=${busy} onClick=${downloadAll}>全スロットを書き出す</button><button disabled=${busy} onClick=${()=>fileInput.current.click()}>ファイルを読み込む</button></div>`:null}
       ${saveMode!=='load'?saveStatus:null}
     </dialog>
-    <dialog ref=${confirmDialog} class=${question?.graduation?'graduation-ceremony':undefined} aria-label=${question?.graduation?'卒業式':'操作の確認'} onCancel=${e => { e.preventDefault(); answer(false); }}>
+    <dialog ref=${confirmDialog} class=${[question?.graduation?'graduation-ceremony':'',themeMode!=='pop'&&(homeVisible||playersVisible)?'ds-dark':''].filter(Boolean).join(' ')||undefined} aria-label=${question?.graduation?'卒業式':'操作の確認'} onCancel=${e => { e.preventDefault(); answer(false); }}>
       ${question?.graduation?html`<${GraduationCeremony} state=${question.graduation} onAnswer=${answer}/>`:question?.choices?html`<h2>操作の確認</h2><p>${question.text}</p><div class="actions">${question.choices.map(c=>html`<button class=${c.primary?'primary':undefined} disabled=${c.disabled} onClick=${() => answer(c.value)}>${c.label}</button>`)}</div>`:html`<h2>操作の確認</h2><p>${question?.text}</p><div class="actions"><button onClick=${() => answer(false)}>キャンセル</button><button class="primary" onClick=${() => answer(true)}>続ける</button></div>`}
     </dialog></${EmblemContext.Provider}></${PlayerTypeContext.Provider}>`;
 }

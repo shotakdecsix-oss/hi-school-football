@@ -13,7 +13,7 @@ let next = 0, alive = 0;
 const run = () => {
   while (alive < +par && next < jobs.length) {
     const j = jobs[next++]; if (existsSync(j.out)) continue; alive++;
-    const c = spawn('node', ['tools/growthbalance.mjs', '--level', j.level, '--mode', j.mode, '--variant', j.variant, '--seed', j.seed, '--out', j.out], { stdio: 'inherit' });
+    const c = spawn('node', ['tools/growthbalance.mjs', '--level', j.level, '--mode', j.mode, '--variant', j.variant, '--seed', j.seed, '--years', process.env.YEARS ?? '8', '--out', j.out], { stdio: 'inherit' });
     c.on('exit', code => { alive--; console.log(`done ${j.out} code=${code}`); run(); });
   }
   if (!alive && next >= jobs.length) console.log('ALL DONE');

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { POWER_SHIFT } from '../competitions.js';
 import { newGame } from '../state.js';
 import { createSeason, seasonCompetitions, dueMatch, resolveOtherMatches, processRetirement } from '../competitions.js';
 import { seasonEnded } from '../seasonReview.js';
@@ -20,7 +21,7 @@ assert.equal(comps.find(c => c.code === 'league').teams.length, 10);
 const others = Object.values(s.schools).filter(x => x.id !== s.ownSchool);
 assert.equal(others.length, 177);
 assert.ok(others.every(x => REAL_SCHOOLS.some(r => r[0] === x.name)), '他校はすべて実在校名');
-assert.equal(others.find(x => x.name === '桐光学園高校').power, 9.8);
+assert.equal(others.find(x => x.name === '桐光学園高校').power, +(9.8 - POWER_SHIFT).toFixed(2));
 // 1年（翌年度へ）通しで進めても壊れない・同じ構成で翌年度の大会が作られる
 for (let i = 0; i < 380; i++) s = advanceDay(readReports(s)).state;
 assert.deepEqual(checkState(s), []);

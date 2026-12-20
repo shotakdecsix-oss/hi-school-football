@@ -21,7 +21,11 @@ function cohortTier(roll,level) {
   const tier=thresholds.findIndex(n=>roll<n);
   return tier<0?4:tier;
 }
-export function generateYouthAbility(seed,id,role,grade,important,level='weak',shift=0) {
+// 上位の絞り（2026-12-19 SHO）: 能力の値が PIVOT を超えた分を SLOPE 倍にする。素質層・特技・学年加算の積み上がりで上位が出すぎるのを抑え、下位は変えない。
+// 測定用に tools から値を差し替えられる（ゲーム本体は書き換えない）。SLOPE=1 で従来と同じ。
+export const YOUTH_SOFT={pivot:58,slope:0.6,ceil:20}; // ceil: 伸びしろ（潜在）の一律の下げ幅。練習の伸びの式（room）は変えず、潜在を下げて伸びが頭打ちになるようにする
+const soften=v=>v>YOUTH_SOFT.pivot?YOUTH_SOFT.pivot+(v-YOUTH_SOFT.pivot)*YOUTH_SOFT.slope:v;
+export function generateYouthAbility(seed,id,role,grade,important,level='weak',shift=0,soft=false) {
   const r=(field,min,max)=>randomInt(seed,PURPOSE.youthProfile,id,field,min,max);
   const tier=cohortTier(r(0,0,9999)/100,level);
   const experience=tier===0?'beginner':tier<=1?'school':'academy';
@@ -30,7 +34,7 @@ export function generateYouthAbility(seed,id,role,grade,important,level='weak',s
   const specialty=role==='GK'?goalkeeping.filter((_,i)=>i===r(3,0,4)):specialties[r(3,0,specialties.length-1)];
   const offset=groups.map((_,i)=>r(20+i,-9,9));
   const core=[23,39,55,71,84][tier]+r(4,-7,7)-shift; // shift: 開始時の部員を下げる（弱小スタート）
-  const ceilingCore=[72,95,119,146,170][talent]+r(5,-9,9);
+  const ceilingCore=[72,95,119,146,170][talent]+r(5,-9,9)-(soft?YOUTH_SOFT.ceil:0);
   const maturation=maturity==='early'?9:maturity==='late'?-8:0;
   const naturalPace=r(6,-18,20),naturalPower=r(7,-15,18);
   const ab=keys.map((key,i)=>{
@@ -46,6 +50,7 @@ export function generateYouthAbility(seed,id,role,grade,important,level='weak',s
       if(power.includes(key))value+=naturalPower;
     }
     if(temper.includes(key))value=r(300+i,35,155);
+    else if(soft)value=soften(value); // 高校モードの生成だけ（成功モードなど他のモードは従来のまま）
     return clamp(value);
   });
   // 低い総合力でも、稀に世界の尺度で突出した一芸を持つ。

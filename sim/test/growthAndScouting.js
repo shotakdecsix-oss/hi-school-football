@@ -11,7 +11,7 @@ import {playerBreakthrough,todayBreakthrough,acknowledgeBreakthrough} from '../g
 import {advanceDay} from '../advance.js';
 import {changeWeek} from '../training.js';
 import {syncCoach} from '../coach.js';
-import {ensureCandidates,discoverRecruit,setRecruitHidden,recruitmentAction,recruitRecommendation,scoutRank} from '../recruiting.js';
+import {ensureCandidates,discoverRecruit,setRecruitHidden,recruitmentAction,recruitRecommendation,scoutRank,rivalPull} from '../recruiting.js';
 import {calendar,dayFromDate} from '../clock.js';
 import {acknowledgeReport} from '../seasonReview.js';
 import {randomInt,PURPOSE} from '../rng.js';
@@ -91,9 +91,10 @@ for(const [ability,rank] of [[50,'E'],[38,'F'],[28,'G']]){
 evaluation.recruit.obs[id]=100;
 Object.assign(candidate.pers,{local:40,coop:20,amb:40}); // 入部見込み50%
 peers.forEach(p=>p.play.ab.fill(50));
-candidate.play.ab.fill(60);
+const evenChance=()=>{candidate.pers.local=40;candidate.pers.local+=Math.round(rivalPull(evaluation,id));}; // 取り合いの引き算を打ち消して入部見込み50%
+candidate.play.ab.fill(60);evenChance();
 assert.equal(recruitRecommendation(evaluation,id).label,'戦力として期待');
-candidate.play.ab.fill(54);
+candidate.play.ab.fill(54);evenChance();
 assert.equal(recruitRecommendation(evaluation,id).label,'おすすめ');
 peers[1].grade=3;
 assert.deepEqual(recruitRecommendation(evaluation,id),{

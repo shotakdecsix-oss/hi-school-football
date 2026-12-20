@@ -12,7 +12,7 @@ import {startConversion} from './conversion.js';
 
 export const CAMP_DAYS=3;
 // 合宿の効き（B105）。戻すとき: CAMP_BREAK_MIN=2・CAMP_GAIN=1・CAMP_LOAD=1。
-export const CAMP_BREAK_MIN=5; // 飛躍の人数は CAMP_BREAK_MIN か、その+1人
+export const CAMP_BREAK_MIN=2; // 飛躍の人数は CAMP_BREAK_MIN か、その+1人
 export const CAMP_GAIN=3;      // 合宿の日の練習の伸び（points）の倍率
 export const CAMP_LOAD=.5;     // 合宿の日の疲労の増えの倍率（怪我の抽選の式は変えない）
 export const ACTIONS={meeting:'励ます',listen:'不満を聞く',challenge:'奮起を促す',birthday:'誕生日を祝う',instruction:'個別指導',conversion:'コンバート指導を開始',camp:'合宿を始める',talk:'相談に乗る'};

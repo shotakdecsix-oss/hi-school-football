@@ -103,11 +103,6 @@ export function pitch2d(frame, colors, label) {
   let i = 0;
   return actorsSvg(frame, false, { colors }).replace(/(<text\b[^>]*>)[^<]*(<\/text>)/g, (_, a, b) => { const k = Math.floor(i / 11), slot = i++ % 11; return a + label(k, slot) + b; });
 }
-export function BallHolder({frame,players}) {
-  if (!(frame?.own >= 0)) return null;
-  const p = players[Math.floor(frame.own / 11)][frame.own % 11];
-  return html`<div class="ball-holder">ボール保持：${p.no} ${p.name}</div>`;
-}
 // 実況の一覧（新しい順）。lines は commentary() の結果。
 export function Commentary({rules,events,lines}) {
   return html`<ol class="commentary">${lines.slice().reverse().map(e => html`<li class=${e.type === EVENT.GOAL ? 'notice' : ''}><time>${matchTimeLabel(rules,events,e.t)}</time> ${e.text}</li>`)}</ol>`;

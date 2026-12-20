@@ -20,7 +20,7 @@ const targetName=({menu,abilities})=>MENUS[menu].name+(abilities?`（${abilities
 const itemTargets=item=>item.menus.map(menu=>targetName({menu,abilities:item.abilities})).join('・')+
   (item.keeper===true?' · GKのみ':item.keeper===false?' · フィールドプレーヤーのみ':'');
 
-export function EquipmentCard({state,busy,onChange}) {
+export function EquipmentCard({state,busy,onChange,annualIncome,annualCost,forecast}) {
   const sub=equipSubOf(state),now=planCost(sub.now),next=planCost(sub.next),outlook=equipOutlook(state);
   const changed=EQUIP_SLOTS.some(slot=>sub.now[slot]!==sub.next[slot])||sub.now.focus!==sub.next.focus;
   return html`<section class="equipment-card soft-card ops-qcard" aria-label="用具">
@@ -108,7 +108,7 @@ export function Operations({state,busy,onChange}) {
     `:html`<p class="ops-chip"><${LineIcon} name="check"/>最高段階</p>`}
     </div></div></section>
     <${SponsorCard} state=${state} busy=${busy} onChange=${onChange}/>
-    <${EquipmentCard} state=${state} busy=${busy} onChange=${onChange}/>
+    <${EquipmentCard} state=${state} busy=${busy} onChange=${onChange} annualIncome=${annualIncome} annualCost=${annualCost} forecast=${forecast}/>
     <${ManagerCard} state=${state} busy=${busy} onChange=${onChange}/>
   </section>`;
 }

@@ -1,4 +1,4 @@
-import {html,useEffect,useRef,useState} from './vendor/preact-htm.js';
+import {html,render,useEffect,useRef,useState} from './vendor/preact-htm.js';
 import {usePreference} from './preferences.js';
 import {AttackBadge,PitchButtons} from './matchView.js';
 import {GOAL_SOUND_KEY,CROWD_SOUND_KEY} from './crowdSound.js';
@@ -37,18 +37,27 @@ export function SoundSettings(){
 }
 
 // 2D・3Dで操作と設定の入口を共有する。3D固有の設定は settings に渡す。
+// 画面最大のとき、下の操作バーの ☰ メニュー（.bar-menu-slot）の中に出す（バーどうしが重ならないように）。
+// メニューが無い画面（試合終了後など）は、操作バーの上に出す。
+export const MENU_SLOT='.match-screen .bar-menu-slot';
 export function MatchControls({controls,camera,settings}){
-  const [panel,setPanel]=useState(false);
-  const {ex,attack,onAttack,arrowRef,mode3d,color,max,onMode,onMax,storyEnabled,setStoryEnabled,hideAttack}=controls??{};
-  return html`<div class="pitch-controls">
+  const [panel,setPanel]=useState(false),[slot,setSlot]=useState(null);
+  const {ex,attack,onAttack,arrowRef,mode3d,color,max,onMode,onMax,storyEnabled,setStoryEnabled,hideAttack,closeMenu}=controls??{};
+  useEffect(()=>{const e=max?document.querySelector(MENU_SLOT):null;if(e!==slot)setSlot(e);}); // 子の描画が終わってから探す
+  const close=f=>()=>{f?.();closeMenu?.();};
+  const body=html`<div class=${`pitch-controls${slot?' in-menu':''}`} onClick=${slot?e=>e.stopPropagation():null}>
     ${camera}
     <button aria-expanded=${panel} aria-controls="match-display-panel" onClick=${()=>setPanel(v=>!v)}>⚙ 表示設定</button>
     ${!hideAttack?html`<${AttackBadge} ex=${ex} on=${attack} onToggle=${onAttack} arrowRef=${arrowRef} mode3d=${mode3d} color=${color}/>`:null}
-    <${PitchButtons} mode3d=${mode3d} onMode=${onMode} max=${max} onMax=${onMax}/>
+    <${PitchButtons} mode3d=${mode3d} onMode=${slot?close(onMode):onMode} max=${max} onMax=${slot?close(onMax):onMax}/>
     ${panel?html`<div class="pitch3d-panel" id="match-display-panel" role="group" aria-label="表示設定">
       ${settings}
       <label>実況帯<input type="checkbox" checked=${!!storyEnabled} onChange=${e=>setStoryEnabled?.(e.currentTarget.checked)}/></label>
       <${SoundSettings}/>
       <button onClick=${()=>setPanel(false)}>閉じる</button></div>`:null}
   </div>`;
+  // ☰ メニューは別の木なので、毎回その中へ描き直す（外れたら消す）
+  useEffect(()=>{if(!slot)return;render(body,slot);});
+  useEffect(()=>{if(!slot)return;return()=>render(null,slot);},[slot]);
+  return slot?null:body;
 }

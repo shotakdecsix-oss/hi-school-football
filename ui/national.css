@@ -121,9 +121,8 @@
 .nat-home-foe small { margin-inline: 3px; font-size: var(--font-small); }
 .nat-home-foe .nat-dot { margin-right: 0; }
 .nat-home-foe .nat-kit { width: 22px; height: 15px; }
-.nat-home-strength { display: flex; align-items: center; gap: 8px; margin: 3px 0 6px; }
-.nat-home-strength .nat-gap { position: relative; width: min(70%, 415px); margin: 0; }
-.nat-home-strength .nat-gap::after { content: ''; position: absolute; inset: 0 auto 0 50%; border-left: 1px dashed var(--text); }
+.nat-home-strength { margin: 3px 0 6px; }
+.nat-home-strength small { display: block; margin-bottom: 2px; }
 .nat-home-actions { flex-wrap: wrap; }
 .nat-home-actions .nat-home-link { background: transparent; }
 .nat-home-scores { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
@@ -214,9 +213,6 @@
 /* B23 観戦中の指示・交代（高校の部品）。代表には設定の「アイコンの見方」が無いので、その入口は出さない */
 .sx-match .label-help-link { display: none; }
 .nt-inmatch { display: grid; gap: 8px; align-content: start; }
-/* 画面最大のとき「ボール保持」が下の帯に隠れないよう、帯の上に出す */
-.nt-match.pitch-max .ball-holder { bottom: calc(70px + env(safe-area-inset-bottom)); }
-.nt-match.pitch-max.bare .ball-holder { bottom: 8px; }
 
 /* 殿堂（B23 H-3） */
 .nat-hall, .hall-pick { min-height: 0; }

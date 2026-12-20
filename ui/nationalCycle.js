@@ -6,7 +6,10 @@ import { Q } from './dashboard.js';
 import { NATIONS } from '../data/nations.js';
 import { NT, NT_CUP_RESULT } from '../sim/national/consts.js';
 import { YEARS, timelineOf, isLegacy, runOf, currentStep, nextGame, qualTable, cupView, simGame, simStep, simCycle, ownStrength, canCall, callMade } from '../sim/national/cycle.js';
-import { KIND_NAME } from './nationalPlay.js';
+import { KIND_NAME, foeRatio } from './nationalPlay.js';
+import { StrengthRatio } from './strengthRatio.js';
+import { NT_KIT } from '../sim/success/consts.js';
+import { dist } from '../data/kits.js';
 import { NationalCrest, NationalStadium } from './nationalArt.js';
 import { NationFlag } from './nationFlag.js';
 import { ResultMark } from './resultOverlay.js';
@@ -131,14 +134,15 @@ export function CycleScreen({ state, recent, profile, notice, busy, onPlay, onCa
               <p class="nat-home-foe"><span><${NationFlag} id="jpn" name="日本"/> 日本</span><b class="nat-vs">VS</b>
                 <span>${ng ? html`<${NationFlag} id=${ng.opp} name=${ng.name}/> ${ng.name}` : '未定'}</span></p>
             </div>
-            ${ng ? html`<div class="nat-home-strength"><small>相手の強さ</small>
-              <div class="nat-gap" role="img" aria-label=${'同年代の日本代表との差 ' + ng.gap}><i style=${{ left: Math.max(0, Math.min(50, 50 + ng.gap)) + '%', width: Math.min(50, Math.abs(ng.gap)) + '%' }}/></div></div>` : null}
+            ${ng ? (() => { const b = foeRatio(state, ng), r = Math.round(b.ratio), foeColor = dist(NT_KIT.main, ng.color[0]) < 175 ? ng.color[1] : ng.color[0];
+              return html`<div class="nat-home-strength"><small>戦力比較</small>
+                <${StrengthRatio} ratio=${b.ratio} label=${`戦力比較 日本${r}、${ng.name}${100 - r}`} leftText=${'日本 ' + r + '%'} rightText=${(100 - r) + '% ' + ng.name} leftColor=${NT_KIT.main} rightColor=${foeColor}/></div>`; })() : null}
             <div class="nat-home-actions">
               <button class="nat-home-link" disabled=${busy || !ng} onClick=${onPlay}>${action} <${LineIcon} name="next"/></button>
               <button disabled=${busy || !ng} onClick=${() => setOver('quick')}><${LineIcon} name="skip"/> 簡易で進める</button>
               ${shown.length ? html`<div class="nat-home-scores" aria-label="開催枠の結果">${shown.map((game, i) => html`<${Chip} key=${i} g=${game}/>`)}</div>` : null}
             </div>
-            <${Q} title="次の試合"><p>強さの帯は中央が同年代の日本代表の目安です。相手が強いほど右に伸びます。</p>
+            <${Q} title="次の試合"><p>戦力比較は日本の今の先発（ベース戦術があればその11人）と相手の力の割合です。バーが長い方が強い（左が日本）。</p>
               <p>試合番号は現在の開催枠または大会での順番です。</p><//>`}
       </section>
       ${recent ? html`<section class="nat-home-card nat-home-result" aria-label="直近の結果">

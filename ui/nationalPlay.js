@@ -11,6 +11,9 @@ import { prepareNationalMatch, nationalImportance } from '../sim/national/match.
 import { ntStrength } from '../sim/national/call.js';
 import { NT_KO_NAMES } from '../sim/national/consts.js';
 import { NP, rand } from '../sim/national/rng.js';
+import { shareRatio } from './strengthRatio.js';
+import { squadStrength } from '../sim/national/roster.js';
+import { roleAbilityAverage } from '../sim/players.js';
 import { schoolView, baseTactics, teamInput } from '../sim/national/tactics.js';
 import { withShirtNumbers } from '../sim/national/shirt.js';
 import { activeCaptain, boostOf, withCaptain } from '../sim/national/captain.js';
@@ -43,6 +46,21 @@ export function prepareCycleMatch(state, game = nextGame(state), setup = null, e
   return { ...base, boost, season: info.season, round: 0, day, opponent: game.name, fixture: { round: 0, isHome: true, nt: true }, ko: game.ko,
     kits: [{ ...NT_KIT }, { main: game.color[0], alt: game.color[1] }],
     cup: { id: info.kind, name: `${KIND_NAME[info.kind]}${game.stage != null ? ' ' + (NT_KO_NAMES[game.stage] ?? '') : ''}`.trim(), stage: game.stage ?? 0 } };
+}
+// 日本の今の先発の強さ（内部値）。ベース戦術があればその先発11人の総合力（各自の主ポジション）の平均、無ければ招集済み名簿の squadStrength（上位11人）。
+// 招集前は autoCall の案（rosterIds）で計算。表示だけに使う（試合・簡易の結果は変えない）
+export function ownXiStrength(state) {
+  const byId = new Map(squadPool(state).map((p) => [p.id, p])), own = withShirtNumbers(seriesPlayers(state, rosterIds(state).map((id) => byId.get(id))));
+  if (!own.length) return 0;
+  if (!state.tactics) return squadStrength(own);
+  const xi = baseTactics(ntView(state, own)).selection.slice(0, 11).map((id) => own.find((p) => p.id === id)).filter(Boolean);
+  return xi.length === 11 ? Math.round(xi.reduce((n, p) => n + roleAbilityAverage(p.play.ab, p.play.mainPosition), 0) / 11 * 10) / 10 : squadStrength(own);
+}
+// 「戦力比較」バー。割合 = 日本の先発の強さと相手の目標値（試合で作る相手と同じ式）の占有率。base=100（表示の10）・10〜90% に収める
+export const RATIO_BASE = 100;
+export function foeRatio(state, ng) {
+  const own = ownXiStrength(state), foe = ntStrength('a') + ng.gap;
+  return { own, foe, ratio: shareRatio(own, foe, { base: RATIO_BASE, clamp: [10, 90] }) };
 }
 // 試合結果（runner.result）→ applyGame に渡す記録
 export const gameOfResult = (r) => ({ score: [r.score[0], r.score[1]], pk: r.pk ? [r.pk[0], r.pk[1]] : null });

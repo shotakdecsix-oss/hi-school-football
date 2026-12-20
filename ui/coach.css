@@ -148,9 +148,6 @@ button,select {font-size:var(--font-caption);}
 .match-strength h3 {font-size:var(--font-body);margin:0 0 5px;}
 .strength-labels {display:flex;justify-content:space-between;gap:8px;font-size:var(--font-small);color:#67ead3;}
 .strength-labels>span:last-child {color:var(--accent-soft);text-align:right;}
-.strength-ratio {height:10px;position:relative;margin:4px 0;background:var(--accent-soft);border-radius:4px;overflow:hidden;}
-.strength-ratio span {height:100%;display:block;background:#67ead3;}
-.strength-ratio i {position:absolute;top:0;bottom:0;left:50%;border-left:1px dashed var(--surface-raised);}
 .match-strength small {display:block;color:var(--text-muted);font-size:var(--font-caption);margin:4px 0 0;}
 .match-strength .radar {margin:4px auto 0;max-width:260px;}
 .candidate-status {color:var(--accent-soft);}
@@ -531,7 +528,7 @@ button,select {font-size:var(--font-caption);}
 .lineup-link.level-2 {stroke:#8edaff;stroke-width:2.5;stroke-dasharray:10 4;}
 .lineup-link.level-3 {stroke:#9bffa9;stroke-width:3.6;}
 .lineup-pitch-tools,.lineup-link-legend {display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;}
-.lineup-pitch-tools {justify-content:space-between;margin:4px 0;}
+.lineup-pitch-tools {justify-content:space-between;margin:4px 0;min-height:44px;}
 .lineup-pitch-tools button {padding:4px 9px;}
 .lineup-link-legend {font-size:var(--font-caption);color:var(--text);}
 .lineup-link-legend span {display:inline-flex;align-items:center;gap:3px;}
@@ -1095,3 +1092,15 @@ button,select {font-size:var(--font-caption);}
 .zone-anim-dots i.on {background:var(--t0,#ffcf33);transform:scale(1.4);}
 .zone-anim b {font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ui-accent-ink);}
 .zone-anim:not(:has(.zone-anim-dots i.on)) b {color:var(--ui-muted-ink);font-weight:normal;}
+
+/* 戦力比較バー（占有率）の共通部品 ui/strengthRatio.js。左=自の色・右=相手の色。plain は試合前の簡素な見た目 */
+.sr-names {display:flex;justify-content:space-between;gap:6px;font-size:11px;font-weight:750;line-height:1.15;}
+.sr-names span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sr-bar {height:9px;margin:2px 0 0;border:1px solid var(--home-line,#435247);border-radius:6px;background:var(--sr-right,var(--accent-soft));position:relative;overflow:hidden;}
+.sr-bar:after {content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(120deg,transparent 0 6px,#ffffff33 6px 7px);}
+.sr-bar span {display:block;height:100%;background:var(--sr-left,#67ead3);border-right:1px solid #38483f;}
+.sr-bar i {display:none;}
+.sr-bar.plain {height:10px;margin:4px 0;border:0;border-radius:4px;background:var(--accent-soft);}
+.sr-bar.plain:after {display:none;}
+.sr-bar.plain span {background:#67ead3;border-right:0;}
+.sr-bar.plain i {display:block;position:absolute;top:0;bottom:0;left:50%;border-left:1px dashed var(--surface-raised);}

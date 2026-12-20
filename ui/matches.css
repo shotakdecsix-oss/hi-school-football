@@ -112,6 +112,8 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .pitch3d-panel select, .pitch3d-panel button { min-height: 40px; padding: 2px 8px; font-size: 14px; background: var(--t97,#0b1a13); color: inherit; border: 1px solid var(--t7,#49615a); border-radius: 8px; }
 .pitch3d-hint { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 2; padding: 4px 10px; font-size: 11px; white-space: nowrap; background: #06100cdd; border-radius: 8px; pointer-events: none; }
 .pitch3d-error { position: absolute; inset: auto 8px 8px 8px; z-index: 3; padding: 8px 10px; font-size: 12px; background: #3a1510ee; border-radius: 8px; }
+.pitch-fallback-notice { position: fixed; top: calc(60px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 55; max-width: calc(100% - 88px); margin: 0; padding: 6px 10px; border-radius: 8px; background: var(--t86,#0a1712); color: #fff; font-size: 12px; pointer-events: none; }
+.pitch-max .pitch-fallback-notice { top: calc(12px + env(safe-area-inset-top)); }
 
 /* ピッチを画面最大に（試合画面）。操作は下のバーだけ残す */
 .pitch-full { position: absolute; right: 68px; top: 8px; z-index: 3; min-height: 36px; min-width: 44px; padding: 4px 10px; font: inherit; font-weight: 700; color: inherit; background: #06100cdd; border: 1px solid var(--t7,#49615a); border-radius: 8px; }

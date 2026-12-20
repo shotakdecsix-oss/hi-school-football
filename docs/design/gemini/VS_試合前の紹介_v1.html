@@ -1,0 +1,2531 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>試合前 VS 紹介 デザイン提案｜高校サッカー監督（844×390）</title>
+  <style>
+    /* =========================================================================
+       1. 全体ベース（外部画像・フォント・CDN完全不使用）
+       ========================================================================= */
+    :root {
+      --font-jp: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Meiryo", system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --ui-bg: #0f1614;
+      --ui-panel: #151f1b;
+      --ui-panel-deep: #0c1210;
+      --ui-border: #283831;
+      --ui-border-soft: #1f2c26;
+      --ui-ink: #eef4f1;
+      --ui-muted: #9eb1a8;
+      --ui-ok: #34d399;
+      --ui-ok-bg: rgba(16, 185, 129, 0.14);
+      --ui-ng: #fb7185;
+      --ui-ng-bg: rgba(244, 63, 94, 0.16);
+      --ui-accent: #7e22ce;
+      --ui-accent-hover: #9333ea;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--ui-bg);
+      color: var(--ui-ink);
+      font-family: var(--font-jp);
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-wrap {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 18px 14px 40px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    @media (min-width: 640px) {
+      .page-wrap {
+        padding: 24px 22px 48px 22px;
+        gap: 24px;
+      }
+    }
+
+    /* 外側確認コンソール用パネル */
+    .panel {
+      background: var(--ui-panel);
+      border: 1px solid var(--ui-border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.34);
+    }
+
+    @media (min-width: 640px) {
+      .panel {
+        padding: 22px;
+        border-radius: 18px;
+      }
+    }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--ui-border-soft);
+    }
+
+    .h1-title {
+      margin: 4px 0 6px 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.3;
+    }
+    @media (min-width: 640px) {
+      .h1-title { font-size: 24px; }
+    }
+
+    .h2-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.35;
+    }
+
+    .lead-text {
+      margin: 0;
+      font-size: 12px;
+      color: var(--ui-muted);
+      line-height: 1.6;
+      max-width: 780px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--ui-border);
+      background: #1a2722;
+      color: #dbe8e2;
+      white-space: nowrap;
+    }
+    .chip-pop { border-color: rgba(52, 211, 153, 0.45); background: rgba(16, 185, 129, 0.14); color: #a7f3d0; }
+    .chip-accent { border-color: rgba(192, 132, 252, 0.45); background: rgba(126, 34, 206, 0.22); color: #e9d5ff; }
+    .chip-safe { border-color: rgba(148, 163, 184, 0.4); background: rgba(100, 116, 139, 0.16); color: #e2e8f0; }
+
+    /* KPIグリッド */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+    }
+    @media (min-width: 900px) {
+      .kpi-grid { width: auto; min-width: 300px; }
+    }
+
+    .kpi-box {
+      background: var(--ui-panel-deep);
+      border: 1px solid var(--ui-border-soft);
+      border-radius: 12px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .kpi-label {
+      font-size: 11px;
+      color: var(--ui-muted);
+      line-height: 1.2;
+    }
+    .kpi-val {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ui-ok);
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* コントロールボタン（すべて44px以上） */
+    .ctrl-box {
+      background: var(--ui-panel-deep);
+      border: 1px solid var(--ui-border-soft);
+      border-radius: 14px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 960px) {
+      .ctrl-box {
+        grid-template-columns: 1.6fr 1fr 1fr 1fr;
+        align-items: end;
+      }
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ctrl-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ui-muted);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ui-btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid #30443b;
+      background: #1a2521;
+      color: #e6efea;
+      font-family: var(--font-jp);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+      white-space: nowrap;
+    }
+    .ui-btn:hover {
+      background: #23332d;
+      border-color: #4a685b;
+    }
+    .ui-btn:active {
+      transform: translateY(1px);
+    }
+    .ui-btn.is-active {
+      background: #059669;
+      border-color: #34d399;
+      color: #ffffff;
+    }
+    .ui-btn.is-danger-active {
+      background: #be123c;
+      border-color: #fb7185;
+      color: #ffffff;
+    }
+    .ui-btn-accent {
+      background: var(--ui-accent);
+      border-color: #a855f7;
+      color: #ffffff;
+    }
+    .ui-btn-accent:hover {
+      background: var(--ui-accent-hover);
+      border-color: #c084fc;
+    }
+
+    .flex-1 { flex: 1 1 auto; }
+
+    .accent-bar {
+      grid-column: 1 / -1;
+      padding-top: 10px;
+      border-top: 1px solid var(--ui-border-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .color-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 10px;
+      border-radius: 10px;
+      background: #1a2521;
+      border: 1px solid #30443b;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #ffffff;
+    }
+    .color-pill input[type="color"] {
+      width: 24px;
+      height: 24px;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .swatch-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      flex-shrink: 0;
+    }
+
+    .on-accent-readout {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      background: #1a2521;
+      border: 1px solid #30443b;
+      font-size: 11px;
+      color: #cbd5d1;
+    }
+    .on-accent-chip {
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 11px;
+    }
+
+    /* 差し替えテスト用（共通部品カスタマイズ） */
+    .custom-details {
+      background: var(--ui-panel-deep);
+      border: 1px solid var(--ui-border-soft);
+      border-radius: 14px;
+      margin-top: 14px;
+      overflow: hidden;
+    }
+    .custom-summary {
+      list-style: none;
+      cursor: pointer;
+      min-height: 44px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+      color: #e2ede8;
+      background: #121a17;
+    }
+    .custom-summary::-webkit-details-marker { display: none; }
+    .custom-grid {
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      border-top: 1px solid var(--ui-border-soft);
+    }
+    @media (min-width: 820px) {
+      .custom-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .side-editor {
+      background: #131c18;
+      border: 1px solid #24332d;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .side-editor-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #a7f3d0;
+    }
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .field-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field-item label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ui-muted);
+    }
+    .field-item input[type="text"],
+    .field-item select {
+      min-height: 44px;
+      border-radius: 9px;
+      border: 1px solid #30443b;
+      background: #0d1412;
+      color: #ffffff;
+      padding: 0 10px;
+      font-family: var(--font-jp);
+      font-size: 12px;
+      font-weight: 600;
+      width: 100%;
+    }
+    .field-item input[type="color"] {
+      height: 44px;
+      width: 100%;
+      border-radius: 9px;
+      border: 1px solid #30443b;
+      background: #0d1412;
+      padding: 4px;
+      cursor: pointer;
+    }
+
+    /* ステージ外枠＆スケール */
+    .stage-container-center {
+      max-width: 900px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .stage-outer {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      background: #0b0f0e;
+    }
+
+    .stage-caption {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--ui-muted);
+      padding: 0 2px;
+    }
+
+    /* 8面ギャラリー */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 820px) {
+      .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .gallery-card {
+      background: var(--ui-panel-deep);
+      border: 1px solid var(--ui-border-soft);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .gallery-meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .gallery-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .gallery-sub {
+      font-size: 11px;
+      color: var(--ui-muted);
+    }
+
+    /* 自動検証結果テーブル */
+    .audit-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--ui-border-soft);
+      border-radius: 12px;
+      background: var(--ui-panel-deep);
+    }
+    .audit-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+      font-size: 12px;
+    }
+    .audit-table th,
+    .audit-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--ui-border-soft);
+      text-align: left;
+      white-space: nowrap;
+    }
+    .audit-table th {
+      background: #121b17;
+      font-size: 11px;
+      font-weight: 800;
+      color: #bdd0c7;
+    }
+    .audit-table tr:last-child td {
+      border-bottom: 0;
+    }
+    .status-ok {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ui-ok);
+      background: var(--ui-ok-bg);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+    .status-ng {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ui-ng);
+      background: var(--ui-ng-bg);
+      border: 1px solid rgba(251, 113, 133, 0.45);
+    }
+
+    /* パレット＆設計ポイント */
+    .two-col-info {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 900px) {
+      .two-col-info { grid-template-columns: 1.25fr 1fr; }
+    }
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (min-width: 560px) {
+      .palette-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .swatch-card {
+      background: var(--ui-panel-deep);
+      border: 1px solid var(--ui-border-soft);
+      border-radius: 10px;
+      padding: 8px;
+    }
+    .swatch-rect {
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid rgba(128, 128, 128, 0.3);
+      margin-bottom: 6px;
+    }
+    .swatch-name {
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .swatch-hex {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--ui-muted);
+    }
+
+    .notes-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12px;
+      color: #d3e0da;
+      line-height: 1.55;
+    }
+
+    /* =========================================================================
+       2. ゲーム画面実寸座標系（厳密に 844×390 ／ 安全領域 L44 R44 T12 B21）
+       ========================================================================= */
+    .vs-stage {
+      width: 844px;
+      height: 390px;
+      transform-origin: top left;
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: var(--font-jp);
+      background-color: var(--vs-bg);
+      color: var(--vs-ink);
+    }
+
+    /* テーマ：ポップ（初期案・参考画像に調和） */
+    .theme-pop {
+      --vs-bg: #D8F0DF;
+      --vs-surface: #FDF6E3;
+      --vs-surface-strong: #FFFFFF;
+      --vs-ink: #3A2E25;
+      --vs-border: #3A2E25;
+      --vs-shadow: #3A2E25;
+      --vs-name-stroke: #FDF6E3;
+      --vs-pill-bg: #FDF6E3;
+      --vs-pill-ink: #3A2E25;
+      --vs-plate-bg: rgba(253, 246, 227, 0.96);
+      --vs-plate-border: #3A2E25;
+      --vs-badge-bg: #3A2E25;
+      --vs-badge-ink: #FDF6E3;
+      --vs-badge-ring: #FDF6E3;
+      --vs-btn-border: #3A2E25;
+      --vs-btn-shadow: 0 3px 0 #3A2E25;
+    }
+
+    /* テーマ：ダーク（同構成） */
+    .theme-dark {
+      --vs-bg: #0B0F0E;
+      --vs-surface: #121715;
+      --vs-surface-strong: #1B221F;
+      --vs-ink: #F8FAFC;
+      --vs-border: #3B4B44;
+      --vs-shadow: #040706;
+      --vs-name-stroke: #0B0F0E;
+      --vs-pill-bg: #121715;
+      --vs-pill-ink: #F8FAFC;
+      --vs-plate-bg: rgba(18, 23, 21, 0.94);
+      --vs-plate-border: #3E4F48;
+      --vs-badge-bg: #1B221F;
+      --vs-badge-ink: #F8FAFC;
+      --vs-badge-ring: #F8FAFC;
+      --vs-btn-border: var(--vs-accent-line);
+      --vs-btn-shadow: 0 3px 0 #040706;
+    }
+
+    .vs-bg-layer {
+      position: absolute;
+      inset: 0;
+      width: 844px;
+      height: 390px;
+      z-index: 1;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* 安全領域：L44 / R44 / T12 / B21（内部 有効幅756px × 有効高357px） */
+    .vs-safe-area {
+      position: relative;
+      z-index: 10;
+      width: 844px;
+      height: 390px;
+      padding: 12px 44px 21px 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* 上部：大会名ピル */
+    .vs-top-row {
+      height: 34px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .vs-tournament-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 30px;
+      padding: 0 20px;
+      border-radius: 9999px;
+      background: var(--vs-pill-bg);
+      color: var(--vs-pill-ink);
+      border: 2px solid var(--vs-border);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      line-height: 1;
+      box-shadow: 0 2px 0 var(--vs-shadow);
+      white-space: nowrap;
+      max-width: 440px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 中央対戦エリア */
+    .vs-main-grid {
+      width: 100%;
+      height: 262px;
+      display: grid;
+      grid-template-columns: 316px 124px 316px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .vs-side {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      height: 262px;
+      padding-top: 2px;
+    }
+
+    .vs-mark-slot {
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .vs-team-name {
+      margin: 5px 0 4px 0;
+      height: 34px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 900;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      color: var(--vs-ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+      -webkit-text-stroke: 5px var(--vs-name-stroke);
+      paint-order: stroke fill;
+      filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.22));
+    }
+    .theme-pop .vs-team-name {
+      color: #3A2E25;
+      -webkit-text-stroke: 5px #FDF6E3;
+      filter: drop-shadow(0 2px 0 rgba(58, 46, 37, 0.25));
+    }
+    .theme-dark .vs-team-name {
+      color: #F8FAFC;
+      -webkit-text-stroke: 5px #0B0F0E;
+      filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.65));
+    }
+    .vs-team-name.is-long {
+      font-size: 20px;
+    }
+
+    .vs-portrait-slot {
+      width: 160px;
+      height: 124px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .vs-player-plate {
+      margin-top: 6px;
+      height: 30px;
+      min-width: 132px;
+      max-width: 240px;
+      padding: 0 18px;
+      border-radius: 9999px;
+      background: var(--vs-plate-bg);
+      color: var(--vs-ink);
+      border: 2px solid var(--vs-plate-border);
+      box-shadow: 0 2px 0 var(--vs-shadow);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      line-height: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 中央VSバッジ（金・虹不使用） */
+    .vs-center-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 262px;
+    }
+
+    .vs-emblem-circle {
+      width: 68px;
+      height: 68px;
+      border-radius: 9999px;
+      background: var(--vs-badge-bg);
+      border: 3.5px solid var(--vs-badge-ring);
+      box-shadow: 0 0 0 2.5px var(--vs-border), 0 5px 0 var(--vs-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--vs-badge-ink);
+      font-size: 24px;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      padding-right: 3px;
+    }
+    .theme-dark .vs-emblem-circle {
+      border-color: var(--vs-accent-line);
+      box-shadow: 0 0 0 2px #0B0F0E, 0 5px 14px rgba(0, 0, 0, 0.55);
+    }
+
+    /* 下部：「試合へ」CTAボタン（1画面1か所のアクセント強調・44px以上保証） */
+    .vs-bottom-row {
+      height: 48px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .vs-cta-btn {
+      position: relative;
+      overflow: hidden;
+      min-width: 168px;
+      height: 46px;
+      padding: 0 28px;
+      border-radius: 9999px;
+      background: var(--vs-accent);
+      color: var(--vs-accent-on);
+      border: 2.5px solid var(--vs-btn-border);
+      box-shadow: var(--vs-btn-shadow);
+      font-family: var(--font-jp);
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.1s ease, filter 0.1s ease;
+    }
+    .vs-cta-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+    .vs-cta-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--vs-shadow);
+    }
+    .vs-cta-btn:focus-visible {
+      outline: 3px solid var(--vs-accent-line);
+      outline-offset: 2px;
+    }
+
+    /* 2.4秒自動遷移の控えめなボタン内進行バー（追加文字なし） */
+    .vs-cta-progress {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 4px;
+      width: 0%;
+      background: var(--vs-accent-on);
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    /* 安全領域ガイド（確認用オーバーレイ） */
+    .safe-guide {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      pointer-events: none;
+      display: none;
+    }
+    .show-safe-guide .safe-guide {
+      display: block;
+    }
+    .safe-guide-rect {
+      position: absolute;
+      top: 12px;
+      right: 44px;
+      bottom: 21px;
+      left: 44px;
+      border: 2px dashed rgba(244, 63, 94, 0.9);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 0 0 999px rgba(244, 63, 94, 0.14);
+    }
+    .safe-tag {
+      position: absolute;
+      background: rgba(190, 18, 60, 0.94);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    /* 画像保存フォールバックモーダル & トースト */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(4, 8, 7, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-card {
+      background: var(--ui-panel);
+      border: 1px solid var(--ui-border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 900px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+    .modal-preview {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--ui-border-soft);
+      background: #0b0f0e;
+    }
+    .modal-preview img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      z-index: 120;
+      background: #0e1814;
+      color: #ffffff;
+      border: 1px solid #34d399;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      display: none;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast.is-open { display: block; }
+
+    /* 計測用隠しホスト（常に 844×390 実寸・非表示） */
+    #auditMeasureHost {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      width: 844px;
+      height: 390px;
+      overflow: hidden;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .mono { font-family: var(--font-mono); }
+  </style>
+</head>
+<body>
+
+  <!-- 実寸 844×390 の自動検証計測コンテナ -->
+  <div id="auditMeasureHost" aria-hidden="true"></div>
+
+  <main class="page-wrap">
+
+    <!-- =======================================================================
+         ヘッダー
+         ======================================================================= -->
+    <header class="panel">
+      <div class="panel-head" style="border-bottom:0;margin-bottom:0;padding-bottom:0;">
+        <div>
+          <div class="badge-row">
+            <span class="chip chip-pop">ポップ初期案 ＋ ダーク同構成</span>
+            <span class="chip chip-accent">仮アクセント #7E22CE</span>
+            <span class="chip chip-safe">844×390（L44 / R44 / T12 / B21）</span>
+            <span class="chip">外部画像・フォント・CDN 0件</span>
+          </div>
+          <h1 class="h1-title">試合前 VS 紹介 デザイン提案見本（4モード共通部品）</h1>
+          <p class="lead-text">
+            代表の現行 VS 仕様（大会名・国旗と名前・顔/ユニ色/背番号/氏名・「VS」「試合へ」・2.4秒自動遷移）を維持しつつ、
+            金・虹の装飾を外したクリーンな斜め分割ピッチで再設計しました。
+            高校・サクセス・Jリーグは同一の共通レンダラーを使った<strong>表示例</strong>です（新しい遷移は追加していません）。
+          </p>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-label">全8面 判定</div>
+            <div id="kpiAuditStatus" class="kpi-val">確認中</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">最小文字</div>
+            <div id="kpiMinFont" class="kpi-val">-</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">最大文字数</div>
+            <div id="kpiMaxChars" class="kpi-val">-</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- =======================================================================
+         セクション1：画面外操作付きインタラクティブ見本
+         ======================================================================= -->
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 class="h2-title">インタラクティブ確認（画面外コントロール）</h2>
+          <p class="lead-text" style="margin-top:3px;">
+            下の操作で4モード・ポップ/ダーク・安全領域ガイド・自校カラー1色を切り替えられます。代表モードでは2.4秒自動遷移の進行バーも再生できます。
+          </p>
+        </div>
+        <button id="exportCurrentBtn" type="button" class="ui-btn ui-btn-accent">
+          現在の画面を 844×390 PNG保存
+        </button>
+      </div>
+
+      <!-- 画面外コントロールバー -->
+      <div class="ctrl-box">
+        <div class="ctrl-group">
+          <span class="ctrl-label">モード切替（共通部品による4例）</span>
+          <div class="btn-row" role="group" aria-label="モード切替">
+            <button type="button" class="ui-btn flex-1" data-mode="hs">高校</button>
+            <button type="button" class="ui-btn flex-1" data-mode="success">サクセス</button>
+            <button type="button" class="ui-btn flex-1" data-mode="jleague">Jリーグ</button>
+            <button type="button" class="ui-btn flex-1 is-active" data-mode="national">代表（現行維持）</button>
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <span class="ctrl-label">テーマ</span>
+          <div class="btn-row" role="group" aria-label="テーマ切替">
+            <button type="button" class="ui-btn flex-1 is-active" data-theme="pop">ポップ</button>
+            <button type="button" class="ui-btn flex-1" data-theme="dark">ダーク</button>
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <span class="ctrl-label">安全領域ガイド（L44/R44/T12/B21）</span>
+          <button id="toggleGuideBtn" type="button" class="ui-btn" style="width:100%;">
+            ガイド表示: OFF
+          </button>
+        </div>
+
+        <div class="ctrl-group">
+          <span class="ctrl-label">2.4秒自動遷移プレビュー</span>
+          <div class="btn-row">
+            <button id="playTimerBtn" type="button" class="ui-btn flex-1">▶ 2.4秒再生</button>
+            <button id="resetTimerBtn" type="button" class="ui-btn">リセット</button>
+          </div>
+        </div>
+
+        <div class="accent-bar">
+          <span class="ctrl-label">アクセント（自校カラー1色）:</span>
+          <label class="color-pill">
+            <input id="accentInput" type="color" value="#7E22CE" aria-label="アクセントカラー選択">
+            <span id="accentHexText" class="mono">#7E22CE</span>
+          </label>
+          <div id="accentPresets" class="btn-row"></div>
+          <div class="on-accent-readout">
+            <span>文字自動選択:</span>
+            <span id="onAccentChip" class="on-accent-chip">Aa 白</span>
+            <span id="onAccentRatio">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- メイン 844×390 ステージ -->
+      <div class="stage-container-center">
+        <div id="mainStageOuter" class="stage-outer">
+          <div id="mainStageHost"></div>
+        </div>
+        <div class="stage-caption">
+          <span id="mainStageInfo">表示中：代表（ポップ）</span>
+          <span id="mainStageTimerNote">代表モード：2.4秒自動遷移または「試合へ」ボタンで進行</span>
+        </div>
+      </div>
+
+      <!-- 共通部品 差し替えテスト（顔・氏名・背番号・ユニ色） -->
+      <details class="custom-details">
+        <summary class="custom-summary">
+          <span>共通部品テスト：先発選手の顔・氏名・背番号・ユニ色を差し替える</span>
+          <span>開閉 ▼</span>
+        </summary>
+        <div class="custom-grid">
+          <div class="side-editor">
+            <div class="side-editor-title">左サイド選手（ホーム／自校・主人公）</div>
+            <div class="field-grid">
+              <div class="field-item">
+                <label for="leftName">氏名</label>
+                <input id="leftName" type="text" maxlength="10">
+              </div>
+              <div class="field-item">
+                <label for="leftNumber">背番号</label>
+                <input id="leftNumber" type="text" maxlength="2">
+              </div>
+              <div class="field-item">
+                <label for="leftKitMain">ユニ主色</label>
+                <input id="leftKitMain" type="color">
+              </div>
+              <div class="field-item">
+                <label for="leftKitSub">柄・帯色</label>
+                <input id="leftKitSub" type="color">
+              </div>
+              <div class="field-item">
+                <label for="leftPattern">ユニ柄</label>
+                <select id="leftPattern">
+                  <option value="sash">斜め帯</option>
+                  <option value="stripes">縦縞</option>
+                  <option value="hoops">横縞</option>
+                  <option value="solid">無地</option>
+                </select>
+              </div>
+              <div class="field-item">
+                <label for="leftHairStyle">髪型</label>
+                <select id="leftHairStyle">
+                  <option value="short">短髪</option>
+                  <option value="spiky">ツンツン</option>
+                  <option value="parted">分け目</option>
+                  <option value="long-band">長髪＋バンド</option>
+                </select>
+              </div>
+              <div class="field-item">
+                <label for="leftSkin">肌色</label>
+                <select id="leftSkin">
+                  <option value="#E6BFA0">明るめ</option>
+                  <option value="#D8A984">標準</option>
+                  <option value="#C48F68">小麦</option>
+                  <option value="#9C6A4A">褐色</option>
+                </select>
+              </div>
+              <div class="field-item">
+                <label for="leftHairColor">髪色</label>
+                <input id="leftHairColor" type="color">
+              </div>
+            </div>
+          </div>
+
+          <div class="side-editor">
+            <div class="side-editor-title">右サイド選手（アウェイ／相手）</div>
+            <div class="field-grid">
+              <div class="field-item">
+                <label for="rightName">氏名</label>
+                <input id="rightName" type="text" maxlength="10">
+              </div>
+              <div class="field-item">
+                <label for="rightNumber">背番号</label>
+                <input id="rightNumber" type="text" maxlength="2">
+              </div>
+              <div class="field-item">
+                <label for="rightKitMain">ユニ主色</label>
+                <input id="rightKitMain" type="color">
+              </div>
+              <div class="field-item">
+                <label for="rightKitSub">柄・帯色</label>
+                <input id="rightKitSub" type="color">
+              </div>
+              <div class="field-item">
+                <label for="rightPattern">ユニ柄</label>
+                <select id="rightPattern">
+                  <option value="sash">斜め帯</option>
+                  <option value="stripes">縦縞</option>
+                  <option value="hoops">横縞</option>
+                  <option value="solid">無地</option>
+                </select>
+              </div>
+              <div class="field-item">
+                <label for="rightHairStyle">髪型</label>
+                <select id="rightHairStyle">
+                  <option value="short">短髪</option>
+                  <option value="spiky">ツンツン</option>
+                  <option value="parted">分け目</option>
+                  <option value="long-band">長髪＋バンド</option>
+                </select>
+              </div>
+              <div class="field-item">
+                <label for="rightSkin">肌色</label>
+                <select id="rightSkin">
+                  <option value="#E6BFA0">明るめ</option>
+                  <option value="#D8A984">標準</option>
+                  <option value="#C48F68">小麦</option>
+                  <option value="#9C6A4A">褐色</option>
+                </select>
+              </div>
+              <div class="field-item">
+                <label for="rightHairColor">髪色</label>
+                <input id="rightHairColor" type="color">
+              </div>
+            </div>
+          </div>
+
+          <div style="grid-column:1/-1;display:flex;justify-content:flex-end;">
+            <button id="restoreDefaultsBtn" type="button" class="ui-btn">初期サンプルデータに戻す</button>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- =======================================================================
+         セクション2：全8面ギャラリー（4モード × ポップ／ダーク・各PNG保存対応）
+         ======================================================================= -->
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 class="h2-title">4モード × 両テーマ 一覧（全8面・844×390 PNG保存）</h2>
+          <p class="lead-text" style="margin-top:3px;">
+            高校・サクセス・Jリーグは表示例（架空名）、代表は現行の「日本 vs ホンジュラス」を維持した例です。
+          </p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="ui-btn is-active" data-gal-filter="all">全8面</button>
+          <button type="button" class="ui-btn" data-gal-filter="pop">ポップ4面</button>
+          <button type="button" class="ui-btn" data-gal-filter="dark">ダーク4面</button>
+        </div>
+      </div>
+      <div id="galleryGrid" class="gallery-grid"></div>
+    </section>
+
+    <!-- =======================================================================
+         セクション3：文字数・操作サイズ・はみ出し 自動実測チェック結果
+         ======================================================================= -->
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 class="h2-title">実測チェック結果｜文字数・文字サイズ・操作サイズ・はみ出し</h2>
+          <p class="lead-text" style="margin-top:3px;">
+            各パターンを実寸 844×390 で描画し、DOMの <span class="mono">getBoundingClientRect()</span> と <span class="mono">getComputedStyle()</span> で自動計測した結果です。
+          </p>
+        </div>
+      </div>
+      <div class="audit-scroll">
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th>モード</th>
+              <th>テーマ</th>
+              <th>文字数（空白除 / 上限250）</th>
+              <th>最小文字サイズ（≥11px）</th>
+              <th>「試合へ」ボタン寸法（≥44px）</th>
+              <th>安全領域内（L44/R44/T12/B21）</th>
+              <th>はみ出し</th>
+              <th>総合</th>
+            </tr>
+          </thead>
+          <tbody id="auditTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         セクション4：配色トークン & 維持・共通部品設計メモ
+         ======================================================================= -->
+    <section class="two-col-info">
+      <div class="panel">
+        <div class="panel-head" style="margin-bottom:12px;">
+          <h2 class="h2-title">配色トークン（金・虹不使用／国旗・ユニ固有色は保持）</h2>
+        </div>
+        <div class="palette-grid">
+          <div class="swatch-card">
+            <div class="swatch-rect" style="background:#D8F0DF"></div>
+            <div class="swatch-name">ポップ ミント</div>
+            <div class="swatch-hex">#D8F0DF</div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-rect" style="background:#FDF6E3"></div>
+            <div class="swatch-name">ポップ クリーム</div>
+            <div class="swatch-hex">#FDF6E3</div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-rect" style="background:#3A2E25"></div>
+            <div class="swatch-name">ポップ 濃文字</div>
+            <div class="swatch-hex">#3A2E25</div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-rect" style="background:#7E22CE"></div>
+            <div class="swatch-name">仮アクセント</div>
+            <div class="swatch-hex">#7E22CE</div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-rect" style="background:#0B0F0E"></div>
+            <div class="swatch-name">ダーク 地</div>
+            <div class="swatch-hex">#0B0F0E</div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-rect" style="background:#121715"></div>
+            <div class="swatch-name">ダーク 面</div>
+            <div class="swatch-hex">#121715</div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-rect" style="background:#1B221F"></div>
+            <div class="swatch-name">ダーク 強調面</div>
+            <div class="swatch-hex">#1B221F</div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-rect" style="background:#F8FAFC"></div>
+            <div class="swatch-name">ダーク 文字</div>
+            <div class="swatch-hex">#F8FAFC</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head" style="margin-bottom:12px;">
+          <h2 class="h2-title">現行維持 &amp; 共通部品ポイント</h2>
+        </div>
+        <ul class="notes-list">
+          <li>代表 VS の現行要素（大会名・両国旗/国名・顔/ユニ色/背番号/氏名・「VS」「試合へ」・2.4秒自動遷移）をそのまま保持しています。</li>
+          <li>現行代表の金色センターラインは廃止し、白チョーク／クリーム＋濃縁の斜め分割線に置き換えました。金・虹装飾は不使用です。</li>
+          <li>強調アクセント色（未選択時 <span class="mono">#7E22CE</span>）の塗りは下部「試合へ」ボタン1か所に集中させています。</li>
+          <li>国旗（日の丸・ホンジュラス帯）とユニフォーム固有色・背番号コントラスト自動判定を維持し、共通レンダラー <span class="mono">renderVsStage()</span> と書き出しSVG <span class="mono">buildPureVsSvg()</span> で4モードを一元描画しています。</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- PNG保存フォールバック用モーダル（サンドボックス等で自動DL不可時） -->
+  <div id="exportModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <div>
+          <h3 id="exportModalTitle" style="margin:0;font-size:15px;font-weight:800;color:#fff;">844×390 画像プレビュー</h3>
+          <div style="font-size:11px;color:var(--ui-muted);margin-top:2px;">自動保存されない場合は画像を長押し／右クリックして保存してください。</div>
+        </div>
+        <button id="closeExportModalBtn" type="button" class="ui-btn" aria-label="閉じる">×</button>
+      </div>
+      <div id="exportModalPreview" class="modal-preview"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button id="downloadSvgBtn" type="button" class="ui-btn">SVG形式で保存（844×390）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知（alert / confirm 不使用） -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 既存校章パス（crest_catalog.html の形・印定義と互換・32×32 viewBox）
+    // =========================================================================
+    const CREST_SHAPES = {
+      0: 'M4 4H28V17Q28 26 16 30Q4 26 4 17Z',               // 盾
+      2: 'M16 2L30 16 16 30 2 16Z',                          // ひし形
+      3: 'M16 2L28 9V23L16 30 4 23V9Z',                      // 六角
+      5: 'M16 2L30 10L25 29H7L2 10Z'                         // 五角
+    };
+    const CREST_MARKS = {
+      0: 'M16 8L18.1 13.4 23.9 13.7 19.4 17.4 20.9 23 16 19.8 11.1 23 12.6 17.4 8.1 13.7 13.9 13.4Z', // 星
+      1: 'M8 10L16 16 24 10V15L16 21 8 15ZM12 21L16 24 20 21V23L16 26 12 23Z',                       // 山形
+      3: 'M9 16a7 7 0 1 0 14 0a7 7 0 1 0 -14 0Z',                                                     // 丸い印
+      4: 'M9 12.5H12V19.5H9ZM14.5 7.5H17.5V24.5H14.5ZM20 12.5H23V19.5H20Z'                            // 三本線
+    };
+
+    // =========================================================================
+    // 2. 4モード初期データ（代表は現行維持、他3モードは架空の表示例）
+    // =========================================================================
+    const DEFAULT_MATCHES = {
+      national: {
+        mode: 'national',
+        modeLabel: '代表',
+        specNote: '現行維持（2.4秒自動遷移・ボタン遷移）',
+        isLiveSpec: true,
+        tournament: '親善試合',
+        autoSec: 2.4,
+        ctaLabel: '試合へ',
+        left: {
+          entityType: 'flag',
+          entityName: '日本',
+          emblem: { flagId: 'jp' },
+          player: {
+            name: '長友佑都',
+            number: '5',
+            kit: { main: '#1E40AF', sub: '#3B82F6', pattern: 'sash', collar: '#FFFFFF' },
+            face: { skin: '#D8A984', hair: '#1C1E21', hairStyle: 'short', headband: null }
+          }
+        },
+        right: {
+          entityType: 'flag',
+          entityName: 'ホンジュラス',
+          emblem: { flagId: 'hn' },
+          player: {
+            name: 'サルダビオ',
+            number: '8',
+            kit: { main: '#FFFFFF', sub: '#BAE6FD', pattern: 'sash', collar: '#0284C7' },
+            face: { skin: '#C48F68', hair: '#6B4423', hairStyle: 'long-band', headband: '#F1ECE0' }
+          }
+        }
+      },
+      hs: {
+        mode: 'hs',
+        modeLabel: '高校',
+        specNote: '表示例（新遷移なし）',
+        isLiveSpec: false,
+        tournament: '総体 県予選',
+        autoSec: 2.4,
+        ctaLabel: '試合へ',
+        left: {
+          entityType: 'crest',
+          entityName: '相模東高校',
+          emblem: { shapeId: 2, markId: 3, bg: '#2563EB', stroke: '#FFFFFF', mark: '#FFFFFF' },
+          player: {
+            name: '長谷川 新',
+            number: '10',
+            kit: { main: '#2563EB', sub: '#93C5FD', pattern: 'stripes', collar: '#FFFFFF' },
+            face: { skin: '#E6BFA0', hair: '#1C1E21', hairStyle: 'short', headband: null }
+          }
+        },
+        right: {
+          entityType: 'crest',
+          entityName: '丹沢北高校',
+          emblem: { shapeId: 0, markId: 1, bg: '#1E6B43', stroke: '#FFFFFF', mark: '#FFFFFF' },
+          player: {
+            name: '山田 翔太',
+            number: '9',
+            kit: { main: '#1E6B43', sub: '#FFFFFF', pattern: 'hoops', collar: '#FFFFFF' },
+            face: { skin: '#D8A984', hair: '#2B2118', hairStyle: 'spiky', headband: null }
+          }
+        }
+      },
+      success: {
+        mode: 'success',
+        modeLabel: 'サクセス',
+        specNote: '表示例（主人公と相手クラブ・新遷移なし）',
+        isLiveSpec: false,
+        tournament: '練習試合',
+        autoSec: 2.4,
+        ctaLabel: '試合へ',
+        left: {
+          entityType: 'person',
+          entityName: '主人公',
+          emblem: { bg: '#7E22CE', mark: '#FFFFFF', number: '11' },
+          player: {
+            name: '瀬戸 陽太',
+            number: '11',
+            kit: { main: '#DC2626', sub: '#FCA5A5', pattern: 'sash', collar: '#FFFFFF' },
+            face: { skin: '#E6BFA0', hair: '#3B2818', hairStyle: 'spiky', headband: null }
+          }
+        },
+        right: {
+          entityType: 'club',
+          entityName: '港南ユナイテッド',
+          emblem: { shapeId: 3, markId: 4, bg: '#0F4C81', stroke: '#FFFFFF', mark: '#FFFFFF' },
+          player: {
+            name: '神崎 蓮',
+            number: '4',
+            kit: { main: '#0F4C81', sub: '#FFFFFF', pattern: 'stripes', collar: '#7DD3FC' },
+            face: { skin: '#D8A984', hair: '#1E2429', hairStyle: 'parted', headband: null }
+          }
+        }
+      },
+      jleague: {
+        mode: 'jleague',
+        modeLabel: 'Jリーグ',
+        specNote: '表示例（両クラブ名・新遷移なし）',
+        isLiveSpec: false,
+        tournament: 'J1リーグ 第18節',
+        autoSec: 2.4,
+        ctaLabel: '試合へ',
+        left: {
+          entityType: 'club',
+          entityName: '横浜オーシャンFC',
+          emblem: { shapeId: 5, markId: 0, bg: '#1D4ED8', stroke: '#FFFFFF', mark: '#FFFFFF' },
+          player: {
+            name: '藤田 健',
+            number: '7',
+            kit: { main: '#1D4ED8', sub: '#DC2626', pattern: 'sash', collar: '#FFFFFF' },
+            face: { skin: '#D8A984', hair: '#1E1F24', hairStyle: 'parted', headband: null }
+          }
+        },
+        right: {
+          entityType: 'club',
+          entityName: '埼玉レイズFC',
+          emblem: { shapeId: 0, markId: 4, bg: '#B91C1C', stroke: '#FFFFFF', mark: '#FFFFFF' },
+          player: {
+            name: '高橋 陸',
+            number: '9',
+            kit: { main: '#FFFFFF', sub: '#B91C1C', pattern: 'hoops', collar: '#1E1F24' },
+            face: { skin: '#E6BFA0', hair: '#2B241E', hairStyle: 'short', headband: null }
+          }
+        }
+      }
+    };
+
+    const ACCENT_PRESETS = [
+      { label: '仮色(紫)', hex: '#7E22CE' },
+      { label: '青', hex: '#2563EB' },
+      { label: '赤', hex: '#DC2626' },
+      { label: '緑', hex: '#15803D' },
+      { label: '水色', hex: '#38BDF8' },
+      { label: '白系', hex: '#E2E8F0' }
+    ];
+
+    function deepClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    // アプリ状態
+    const state = {
+      mode: 'national',     // 初期表示は現行維持基準の「代表」
+      theme: 'pop',         // 初期案は「ポップ」
+      accent: '#7E22CE',    // 未選択時の共通仮色
+      showSafeGuide: false,
+      galleryFilter: 'all', // 'all' | 'pop' | 'dark'
+      matches: deepClone(DEFAULT_MATCHES),
+      timerRunning: false,
+      timerRaf: null,
+      timerStart: 0
+    };
+
+    let lastExportSvg = '';
+    let lastExportName = 'vs_screen_844x390';
+
+    // =========================================================================
+    // 3. 色計算・コントラスト自動判定ユーティリティ
+    // =========================================================================
+    function hexToRgb(hex) {
+      const clean = String(hex || '#000000').replace('#', '');
+      const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+      const n = parseInt(full, 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    }
+
+    function rgbToHex(r, g, b) {
+      const c = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+      return `#${c(r)}${c(g)}${c(b)}`;
+    }
+
+    function relativeLuminance(hex) {
+      const { r, g, b } = hexToRgb(hex);
+      const lin = v => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    }
+
+    function contrastRatio(hexA, hexB) {
+      const l1 = relativeLuminance(hexA);
+      const l2 = relativeLuminance(hexB);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+
+    function mixHex(hexA, hexB, t) {
+      const a = hexToRgb(hexA);
+      const b = hexToRgb(hexB);
+      return rgbToHex(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t);
+    }
+
+    /** 背景色に対して読みやすい白／濃色を自動選択 */
+    function pickOnColor(bgHex, darkHex = '#1B211E', lightHex = '#FFFFFF') {
+      const cW = contrastRatio(bgHex, lightHex);
+      const cD = contrastRatio(bgHex, darkHex);
+      return cW >= cD
+        ? { color: lightHex, ratio: cW, label: '白' }
+        : { color: darkHex, ratio: cD, label: '黒' };
+    }
+
+    function deriveAccentTokens(accentHex, theme) {
+      const darkInk = theme === 'pop' ? '#1E1712' : '#0B0F0E';
+      const on = pickOnColor(accentHex, darkInk, '#FFFFFF');
+      let line = accentHex;
+      const surface = theme === 'pop' ? '#FDF6E3' : '#1B221F';
+
+      if (theme === 'dark') {
+        let i = 0;
+        while (contrastRatio(line, surface) < 3.6 && i < 12) {
+          line = mixHex(line, '#FFFFFF', 0.14);
+          i++;
+        }
+      } else {
+        let i = 0;
+        while (contrastRatio(line, '#FFFFFF') < 3.0 && i < 12) {
+          line = mixHex(line, '#221A15', 0.15);
+          i++;
+        }
+      }
+
+      return {
+        accent: accentHex,
+        onColor: on.color,
+        onLabel: on.label,
+        onRatio: on.ratio,
+        lineColor: line,
+        btnBorder: theme === 'pop' ? '#3A2E25' : line,
+        btnShadow: theme === 'pop' ? '0 3px 0 #3A2E25' : '0 3px 0 #040706'
+      };
+    }
+
+    function xmlEsc(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 4. 共通インラインSVG部品（背景／国旗／校章／クラブ／主人公／顔・ユニ）
+    //    HTML画面表示と844×390 PNG書き出しで完全に同じ座標系を共有する
+    // =========================================================================
+
+    /** 背景ピッチ・スタジアム（金・虹不使用） */
+    function buildVsBgInner(theme, accentHex) {
+      const isPop = theme === 'pop';
+      const skyLeft   = isPop ? '#D8F0DF' : '#0B0F0E';
+      const skyRight  = isPop ? '#CBE7D4' : '#0E1513';
+      const standBack = isPop ? '#B3D6C0' : '#121917';
+      const standLine = isPop ? '#8DB99E' : '#1E2A26';
+      const turfA     = isPop ? '#2F825E' : '#132A21';
+      const turfB     = isPop ? '#38906A' : '#173328';
+      const chalk     = isPop ? 'rgba(253,246,227,0.52)' : 'rgba(248,250,252,0.26)';
+      const splitLine = isPop ? '#FDF6E3' : '#F8FAFC';
+      const splitEdge = isPop ? '#3A2E25' : '#0B0F0E';
+      const seatDot   = isPop ? 'rgba(58,46,37,0.09)' : 'rgba(248,250,252,0.07)';
+
+      // 芝ストライプ
+      let stripes = '';
+      for (let i = 0; i < 12; i++) {
+        if (i % 2 === 1) {
+          const x = (844 / 12) * i;
+          stripes += `<rect x="${x.toFixed(1)}" y="168" width="${(844 / 12).toFixed(1)}" height="222" fill="${turfB}" />`;
+        }
+      }
+
+      // スタジアム席の控えめなドット列（代表参考画面の空間感を継承）
+      let crowdDots = '';
+      for (let row = 0; row < 3; row++) {
+        const y = 112 + row * 14;
+        for (let x = 24; x < 824; x += 28) {
+          crowdDots += `<rect x="${x}" y="${y}" width="8" height="6" rx="1.5" fill="${seatDot}" />`;
+        }
+      }
+
+      // 上端〜下端の斜め分割座標（X=450 → X=394）
+      const splitPolygonLeft  = '0,0 450,0 394,390 0,390';
+      const splitPolygonRight = '450,0 844,0 844,390 394,390';
+
+      // ダークのみ控えめなナイター照明の光筋
+      const nightLights = isPop ? '' : `
+        <polygon points="108,0 162,0 330,390 10,390" fill="#F8FAFC" opacity="0.032" />
+        <polygon points="682,0 736,0 834,390 514,390" fill="#F8FAFC" opacity="0.032" />
+      `;
+
+      // アクセント色の控えめな対角細線（金・虹を使わず自校カラーを1か所だけ薄く添える）
+      const accentHairline = isPop ? '0.45' : '0.6';
+
+      return `
+        <!-- 空・スタンド背景 -->
+        <rect x="0" y="0" width="844" height="168" fill="${skyLeft}" />
+        <polygon points="${splitPolygonRight}" fill="${skyRight}" opacity="0.88" />
+        <path d="M0 168V94Q220 56 422 72Q624 56 844 94V168Z" fill="${standBack}" />
+        <path d="M0 106Q220 74 422 86Q624 74 844 106" fill="none" stroke="${standLine}" stroke-width="2" />
+        <path d="M0 132Q220 104 422 114Q624 104 844 132" fill="none" stroke="${standLine}" stroke-width="1.5" opacity="0.7" />
+        ${crowdDots}
+        ${nightLights}
+
+        <!-- 芝・遠近ピッチ線画 -->
+        <rect x="0" y="168" width="844" height="222" fill="${turfA}" />
+        ${stripes}
+        <line x1="0" y1="168" x2="844" y2="168" stroke="${chalk}" stroke-width="2" />
+        <line x1="0" y1="216" x2="844" y2="216" stroke="${chalk}" stroke-width="1.5" opacity="0.65" />
+        <line x1="0" y1="274" x2="844" y2="274" stroke="${chalk}" stroke-width="1.5" opacity="0.65" />
+        <line x1="0" y1="342" x2="844" y2="342" stroke="${chalk}" stroke-width="1.6" opacity="0.7" />
+        <!-- パースペクティブのライン -->
+        <line x1="184" y1="168" x2="66" y2="390" stroke="${chalk}" stroke-width="1.8" opacity="0.65" />
+        <line x1="660" y1="168" x2="778" y2="390" stroke="${chalk}" stroke-width="1.8" opacity="0.65" />
+        <line x1="422" y1="168" x2="422" y2="390" stroke="${chalk}" stroke-width="1.8" opacity="0.55" />
+        <ellipse cx="422" cy="242" rx="112" ry="44" fill="none" stroke="${chalk}" stroke-width="2" opacity="0.7" />
+
+        <!-- 中央の斜めスプリット（左右の対決感・金を使わずクリーンな2重線） -->
+        <polygon points="${splitPolygonLeft}" fill="${isPop ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.015)'}" />
+        <line x1="450" y1="0" x2="394" y2="390" stroke="${splitEdge}" stroke-width="11" opacity="${isPop ? '0.92' : '0.85'}" />
+        <line x1="450" y1="0" x2="394" y2="390" stroke="${splitLine}" stroke-width="5.5" />
+        <line x1="450" y1="0" x2="394" y2="390" stroke="${accentHex}" stroke-width="2" opacity="${accentHairline}" />
+      `;
+    }
+
+    /** チーム／国／主人公のマークSVG（68×48以内） */
+    function buildEntityEmblemSvgInner(side, theme, accentHex, uidPrefix) {
+      const borderCol = theme === 'pop' ? '#3A2E25' : '#E2EAE6';
+      const em = side.emblem || {};
+
+      if (side.entityType === 'flag') {
+        // 代表：国旗固有色を保持
+        if (em.flagId === 'jp') {
+          return `
+            <g>
+              <rect x="4" y="4" width="60" height="40" rx="5" fill="#FFFFFF" stroke="${borderCol}" stroke-width="2.2" />
+              <circle cx="34" cy="24" r="11" fill="#BC002D" />
+            </g>
+          `;
+        }
+        if (em.flagId === 'hn') {
+          return `
+            <g>
+              <rect x="4" y="4" width="60" height="40" rx="5" fill="#FFFFFF" stroke="${borderCol}" stroke-width="2.2" />
+              <rect x="5.1" y="5.1" width="57.8" height="12.5" rx="3" fill="#00BCE4" />
+              <rect x="5.1" y="30.4" width="57.8" height="12.5" rx="3" fill="#00BCE4" />
+              <rect x="5.1" y="13" width="57.8" height="4.8" fill="#00BCE4" />
+              <rect x="5.1" y="30.2" width="57.8" height="4.8" fill="#00BCE4" />
+              <!-- ホンジュラスの5つ星（シンプル・視認性優先） -->
+              <g fill="#00BCE4">
+                <circle cx="34" cy="24" r="1.6" />
+                <circle cx="27" cy="20.6" r="1.5" />
+                <circle cx="41" cy="20.6" r="1.5" />
+                <circle cx="27" cy="27.4" r="1.5" />
+                <circle cx="41" cy="27.4" r="1.5" />
+              </g>
+            </g>
+          `;
+        }
+      }
+
+      if (side.entityType === 'person') {
+        // サクセス主人公：個人シンボル（星＋丸バッジ、固有色またはアクセント色）
+        const bg = em.bg || accentHex;
+        const on = pickOnColor(bg, '#1E1712', '#FFFFFF').color;
+        return `
+          <g transform="translate(10, 0)">
+            <circle cx="24" cy="24" r="21" fill="${bg}" stroke="${borderCol}" stroke-width="2.4" />
+            <circle cx="24" cy="18" r="6" fill="${on}" />
+            <path d="M12.5 36.5C14.5 29 19 26.5 24 26.5C29 26.5 33.5 29 35.5 36.5Z" fill="${on}" />
+          </g>
+        `;
+      }
+
+      // 高校（校章）または Jリーグ／相手クラブ（エンブレム）
+      const sPath = CREST_SHAPES[em.shapeId] || CREST_SHAPES[0];
+      const mPath = CREST_MARKS[em.markId] || CREST_MARKS[0];
+      const bg = em.bg || '#2563EB';
+      const stroke = em.stroke || pickOnColor(bg, '#1B211E', '#FFFFFF').color;
+      const mark = em.mark || stroke;
+      return `
+        <g transform="translate(12, 2) scale(1.375)">
+          <path d="${sPath}" fill="${bg}" stroke="${borderCol}" stroke-width="4.2" stroke-linejoin="round" opacity="0.3" />
+          <path d="${sPath}" fill="${bg}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round" />
+          <path d="${mPath}" fill="${mark}" />
+        </g>
+      `;
+    }
+
+    /** 共通選手バストアップ（顔・髪型・ヘアバンド・ユニ主色/柄/襟・背番号・160×124） */
+    function buildPlayerBustInner(player, theme, uid) {
+      const k = player.kit;
+      const f = player.face;
+      const outline = theme === 'pop' ? '#2F251E' : '#0B0F0E';
+      const kitRimHighlight = theme === 'dark' ? 'rgba(248,250,252,0.22)' : 'none';
+      const clipId = `kit_clip_${uid}`;
+
+      // 背番号はユニ主色に対して高コントラストな色を自動判定＋外縁保護
+      const numOn = pickOnColor(k.main, '#1E1915', '#FFFFFF').color;
+      const numStroke = numOn === '#FFFFFF' ? '#111827' : '#FFFFFF';
+
+      // ユニフォーム柄
+      let patternSvg = '';
+      if (k.pattern === 'sash') {
+        patternSvg = `
+          <polygon points="32,102 126,56 132,68 38,114" fill="${k.sub}" opacity="0.92" />
+          <polygon points="44,118 134,74 136,80 46,124" fill="${k.sub}" opacity="0.55" />
+        `;
+      } else if (k.pattern === 'stripes') {
+        patternSvg = `
+          <rect x="52" y="54" width="9" height="72" fill="${k.sub}" opacity="0.88" />
+          <rect x="69" y="54" width="9" height="72" fill="${k.sub}" opacity="0.88" />
+          <rect x="86" y="54" width="9" height="72" fill="${k.sub}" opacity="0.88" />
+          <rect x="103" y="54" width="9" height="72" fill="${k.sub}" opacity="0.88" />
+        `;
+      } else if (k.pattern === 'hoops') {
+        patternSvg = `
+          <rect x="14" y="72" width="132" height="10" fill="${k.sub}" opacity="0.9" />
+          <rect x="38" y="92" width="84" height="10" fill="${k.sub}" opacity="0.9" />
+          <rect x="38" y="112" width="84" height="10" fill="${k.sub}" opacity="0.9" />
+        `;
+      }
+
+      // 髪型バリエーション（後ろ髪＋前髪）
+      let hairBack = '';
+      let hairFront = '';
+      if (f.hairStyle === 'long-band') {
+        hairBack = `<path d="M51 34Q50 13 80 12Q110 13 109 34L112 61H48Z" fill="${f.hair}" stroke="${outline}" stroke-width="2.4" stroke-linejoin="round" />`;
+        hairFront = `
+          <path d="M55 29Q80 19 105 29L105 22Q80 11 55 22Z" fill="${f.hair}" />
+          <rect x="54" y="25" width="52" height="6.5" rx="2.5" fill="${f.headband || '#F1ECE0'}" stroke="${outline}" stroke-width="1.6" />
+        `;
+      } else if (f.hairStyle === 'spiky') {
+        hairBack = `<path d="M55 34L54 20L63 22L69 11L79 18L88 10L95 20L106 18L105 34Z" fill="${f.hair}" stroke="${outline}" stroke-width="2.4" stroke-linejoin="round" />`;
+        hairFront = `<path d="M58 28L66 22L74 28L82 21L90 27L102 24L103 19H57Z" fill="${f.hair}" />`;
+      } else if (f.hairStyle === 'parted') {
+        hairBack = `<path d="M54 36Q54 13 80 13Q106 13 106 36Z" fill="${f.hair}" stroke="${outline}" stroke-width="2.4" stroke-linejoin="round" />`;
+        hairFront = `<path d="M56 30Q68 18 76 28Q84 18 104 29L104 19Q80 12 56 21Z" fill="${f.hair}" />`;
+      } else {
+        // short（添付の代表左選手イメージに調和）
+        hairBack = `<path d="M55 36V22Q55 14 66 13H94Q105 14 105 22V36Z" fill="${f.hair}" stroke="${outline}" stroke-width="2.4" stroke-linejoin="round" />`;
+        hairFront = `<path d="M57 27H103V21Q103 16 94 15H66Q57 16 57 21Z" fill="${f.hair}" />`;
+      }
+
+      // ユニフォーム外形パス
+      const kitPath = 'M46 61L66 57H94L114 61L146 86L127 101L114 87V121H46V87L33 101L14 86Z';
+
+      return `
+        <defs>
+          <clipPath id="${clipId}">
+            <path d="${kitPath}" />
+          </clipPath>
+        </defs>
+
+        <!-- ユニフォーム本体 -->
+        <path d="${kitPath}" fill="${k.main}" />
+        <g clip-path="url(#${clipId})">
+          ${patternSvg}
+          <!-- 袖口のさりげないシャドウ -->
+          <path d="M46 87L46 121" stroke="rgba(0,0,0,0.16)" stroke-width="4" />
+          <path d="M114 87L114 121" stroke="rgba(0,0,0,0.16)" stroke-width="4" />
+        </g>
+        <path d="${kitPath}" fill="none" stroke="${outline}" stroke-width="2.8" stroke-linejoin="round" />
+        ${kitRimHighlight !== 'none' ? `<path d="${kitPath}" fill="none" stroke="${kitRimHighlight}" stroke-width="1" stroke-linejoin="round" />` : ''}
+
+        <!-- 襟（首元Vライン） -->
+        <path d="M64 58L80 71L96 58" fill="${f.skin}" stroke="${k.collar || '#FFFFFF'}" stroke-width="3.6" stroke-linejoin="round" />
+        <path d="M64 58L80 71L96 58" fill="none" stroke="${outline}" stroke-width="1.3" stroke-linejoin="round" />
+
+        <!-- 首 -->
+        <rect x="69" y="50" width="22" height="14" rx="4" fill="${f.skin}" stroke="${outline}" stroke-width="2.1" />
+
+        <!-- 背番号（ユニ色に対し高コントラスト自動判定・縁付きで柄の上でも明瞭） -->
+        <text x="80" y="106" text-anchor="middle"
+          font-family="Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, sans-serif"
+          font-size="27" font-weight="900"
+          fill="${numOn}" stroke="${numStroke}" stroke-width="2.4" stroke-linejoin="round"
+          paint-order="stroke fill">${xmlEsc(player.number)}</text>
+
+        <!-- 後ろ髪 -->
+        ${hairBack}
+
+        <!-- 耳 -->
+        <circle cx="57" cy="40" r="4.5" fill="${f.skin}" stroke="${outline}" stroke-width="2.1" />
+        <circle cx="103" cy="40" r="4.5" fill="${f.skin}" stroke="${outline}" stroke-width="2.1" />
+
+        <!-- 顔輪郭 -->
+        <path d="M58 26Q58 21 66 21H94Q102 21 102 26V44Q102 57 80 57Q58 57 58 44Z" fill="${f.skin}" stroke="${outline}" stroke-width="2.4" />
+
+        <!-- 前髪・ヘアバンド -->
+        ${hairFront}
+
+        <!-- 眉・目・鼻・口 -->
+        <path d="M64 34L74 35.5" stroke="${outline}" stroke-width="2.5" stroke-linecap="round" />
+        <path d="M96 34L86 35.5" stroke="${outline}" stroke-width="2.5" stroke-linecap="round" />
+        <ellipse cx="70" cy="40" rx="3.4" ry="2.6" fill="#FFFFFF" stroke="${outline}" stroke-width="1.5" />
+        <circle cx="70" cy="40" r="1.7" fill="#18181B" />
+        <ellipse cx="90" cy="40" rx="3.4" ry="2.6" fill="#FFFFFF" stroke="${outline}" stroke-width="1.5" />
+        <circle cx="90" cy="40" r="1.7" fill="#18181B" />
+        <path d="M80 41V46.5H83" fill="none" stroke="${outline}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M74 51.5H86" stroke="${outline}" stroke-width="2" stroke-linecap="round" />
+      `;
+    }
+
+    // =========================================================================
+    // 5. 共通ステージHTMLレンダラー（全4モード × 両テーマで同一構造を使用）
+    // =========================================================================
+    function renderVsStageHtml(match, theme, accentHex, opts = {}) {
+      const {
+        interactive = false,
+        showSafeGuide = false,
+        uidPrefix = 'main'
+      } = opts;
+
+      const t = deriveAccentTokens(accentHex, theme);
+      const cssVars = [
+        `--vs-accent:${t.accent}`,
+        `--vs-accent-on:${t.onColor}`,
+        `--vs-accent-line:${t.lineColor}`,
+        `--vs-btn-border:${t.btnBorder}`,
+        `--vs-btn-shadow:${t.btnShadow}`
+      ].join(';');
+
+      const themeCls = theme === 'dark' ? 'theme-dark' : 'theme-pop';
+      const guideCls = showSafeGuide ? 'show-safe-guide' : '';
+
+      const renderSide = (side, sideKey) => {
+        const longCls = side.entityName.length >= 8 ? 'is-long' : '';
+        return `
+          <div class="vs-side">
+            <div class="vs-mark-slot">
+              <svg width="68" height="48" viewBox="0 0 68 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${xmlEsc(side.entityName)}のマーク">
+                ${buildEntityEmblemSvgInner(side, theme, accentHex, `${uidPrefix}_${sideKey}`)}
+              </svg>
+            </div>
+            <div class="vs-team-name ${longCls}">${xmlEsc(side.entityName)}</div>
+            <div class="vs-portrait-slot">
+              <svg width="160" height="124" viewBox="0 0 160 124" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${xmlEsc(side.player.name)} 背番号${xmlEsc(side.player.number)}">
+                ${buildPlayerBustInner(side.player, theme, `${uidPrefix}_${sideKey}`)}
+              </svg>
+            </div>
+            <div class="vs-player-plate">${xmlEsc(side.player.name)}</div>
+          </div>
+        `;
+      };
+
+      const guideHtml = `
+        <div class="safe-guide" aria-hidden="true">
+          <div class="safe-guide-rect"></div>
+          <span class="safe-tag" style="top:1px;left:50%;transform:translateX(-50%);">上12px</span>
+          <span class="safe-tag" style="bottom:1px;left:50%;transform:translateX(-50%);">下21px</span>
+          <span class="safe-tag" style="top:50%;left:2px;transform:translateY(-50%);">左44</span>
+          <span class="safe-tag" style="top:50%;right:2px;transform:translateY(-50%);">右44</span>
+        </div>
+      `;
+
+      return `
+        <div class="vs-stage ${themeCls} ${guideCls}" style="${cssVars}" data-stage-mode="${match.mode}" data-stage-theme="${theme}">
+          <svg class="vs-bg-layer" width="844" height="390" viewBox="0 0 844 390" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            ${buildVsBgInner(theme, accentHex)}
+          </svg>
+          <div class="vs-safe-area">
+            <div class="vs-top-row">
+              <div class="vs-tournament-pill">${xmlEsc(match.tournament)}</div>
+            </div>
+            <div class="vs-main-grid">
+              ${renderSide(match.left, 'L')}
+              <div class="vs-center-col">
+                <div class="vs-emblem-circle">VS</div>
+              </div>
+              ${renderSide(match.right, 'R')}
+            </div>
+            <div class="vs-bottom-row">
+              <button type="button" class="vs-cta-btn" ${interactive ? 'data-action="proceed"' : ''}>
+                <span>${xmlEsc(match.ctaLabel)}</span>
+                <span class="vs-cta-progress" ${interactive ? 'id="mainCtaProgress"' : ''}></span>
+              </button>
+            </div>
+          </div>
+          ${guideHtml}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. 純SVG書き出しエンジン（844×390 PNG保存・オフライン安全）
+    // =========================================================================
+    function buildPureVsSvg(match, theme, accentHex) {
+      const isPop = theme === 'pop';
+      const t = deriveAccentTokens(accentHex, theme);
+      const font = 'Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, sans-serif';
+
+      const p = isPop ? {
+        ink: '#3A2E25',
+        nameStroke: '#FDF6E3',
+        pillBg: '#FDF6E3',
+        pillBorder: '#3A2E25',
+        shadow: '#3A2E25',
+        badgeBg: '#3A2E25',
+        badgeInk: '#FDF6E3',
+        badgeRing: '#FDF6E3',
+        ringOuter: '#3A2E25'
+      } : {
+        ink: '#F8FAFC',
+        nameStroke: '#0B0F0E',
+        pillBg: '#121715',
+        pillBorder: '#3E4F48',
+        shadow: '#040706',
+        badgeBg: '#1B221F',
+        badgeInk: '#F8FAFC',
+        badgeRing: t.lineColor,
+        ringOuter: '#0B0F0E'
+      };
+
+      const renderSvgSide = (side, centerX, sideKey) => {
+        const longFont = side.entityName.length >= 8 ? 20 : 24;
+        const plateW = Math.min(240, Math.max(132, side.player.name.length * 16 + 44));
+        const plateX = centerX - plateW / 2;
+
+        return `
+          <!-- マーク -->
+          <g transform="translate(${centerX - 34}, 52)">
+            ${buildEntityEmblemSvgInner(side, theme, accentHex, `exp_${match.mode}_${theme}_${sideKey}`)}
+          </g>
+          <!-- チーム名 / 国名 / 主人公 -->
+          <text x="${centerX}" y="131" text-anchor="middle" font-family="${font}" font-size="${longFont}" font-weight="900"
+            fill="${p.ink}" stroke="${p.nameStroke}" stroke-width="5.5" stroke-linejoin="round" paint-order="stroke fill">${xmlEsc(side.entityName)}</text>
+          <!-- 選手バストアップ -->
+          <g transform="translate(${centerX - 80}, 148)">
+            ${buildPlayerBustInner(side.player, theme, `exp_${match.mode}_${theme}_${sideKey}`)}
+          </g>
+          <!-- 氏名プレート -->
+          <rect x="${plateX}" y="281" width="${plateW}" height="30" rx="15" fill="${p.shadow}" opacity="${isPop ? '1' : '0.8'}" />
+          <rect x="${plateX}" y="279" width="${plateW}" height="30" rx="15" fill="${p.pillBg}" stroke="${p.pillBorder}" stroke-width="2" />
+          <text x="${centerX}" y="299" text-anchor="middle" font-family="${font}" font-size="14" font-weight="800" fill="${p.ink}">${xmlEsc(side.player.name)}</text>
+        `;
+      };
+
+      const tourW = Math.min(440, Math.max(112, match.tournament.length * 13 + 46));
+      const tourX = 422 - tourW / 2;
+
+      return `
+        <svg xmlns="http://www.w3.org/2000/svg" width="844" height="390" viewBox="0 0 844 390">
+          ${buildVsBgInner(theme, accentHex)}
+
+          <!-- 大会名ピル -->
+          <rect x="${tourX}" y="16" width="${tourW}" height="30" rx="15" fill="${p.shadow}" opacity="${isPop ? '1' : '0.8'}" />
+          <rect x="${tourX}" y="14" width="${tourW}" height="30" rx="15" fill="${p.pillBg}" stroke="${p.pillBorder}" stroke-width="2" />
+          <text x="422" y="33.5" text-anchor="middle" font-family="${font}" font-size="12" font-weight="800" fill="${p.ink}" letter-spacing="0.6">${xmlEsc(match.tournament)}</text>
+
+          <!-- 左右対戦側 -->
+          ${renderSvgSide(match.left, 202, 'L')}
+          ${renderSvgSide(match.right, 642, 'R')}
+
+          <!-- 中央VS丸バッジ -->
+          <circle cx="422" cy="190" r="34" fill="${p.shadow}" opacity="${isPop ? '1' : '0.85'}" />
+          <circle cx="422" cy="186" r="35.5" fill="${p.ringOuter}" />
+          <circle cx="422" cy="186" r="33" fill="${p.badgeBg}" stroke="${p.badgeRing}" stroke-width="3.5" />
+          <text x="420" y="194" text-anchor="middle" font-family="${font}" font-size="24" font-weight="900" font-style="italic" fill="${p.badgeInk}">${'VS'}</text>
+
+          <!-- 試合へボタン -->
+          <rect x="338" y="325" width="168" height="46" rx="23" fill="${p.shadow}" opacity="${isPop ? '1' : '0.85'}" />
+          <rect x="338" y="322" width="168" height="46" rx="23" fill="${t.accent}" stroke="${t.btnBorder}" stroke-width="2.5" />
+          <text x="422" y="350" text-anchor="middle" font-family="${font}" font-size="15" font-weight="900" fill="${t.onColor}" letter-spacing="0.8">${xmlEsc(match.ctaLabel)}</text>
+        </svg>
+      `.trim();
+    }
+
+    function exportPng(match, theme, accentHex) {
+      const svgStr = buildPureVsSvg(match, theme, accentHex);
+      const fileBase = `vs_${match.mode}_${theme}_844x390`;
+      const filename = `${fileBase}.png`;
+      lastExportSvg = svgStr;
+      lastExportName = fileBase;
+
+      try {
+        const img = new Image();
+        const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+        img.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = 844;
+            canvas.height = 390;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, 844, 390);
+            const pngUrl = canvas.toDataURL('image/png');
+
+            const a = document.createElement('a');
+            a.href = pngUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast(`${filename} を書き出しました（844×390 px）`);
+          } catch (err) {
+            openExportModal(dataUrl, filename);
+          }
+        };
+        img.onerror = () => openExportModal(dataUrl, filename);
+        img.src = dataUrl;
+      } catch (err) {
+        showToast('画像の書き出しに失敗しました');
+      }
+    }
+
+    function openExportModal(dataUrl, filename) {
+      document.getElementById('exportModalTitle').textContent = `${filename}（プレビュー）`;
+      document.getElementById('exportModalPreview').innerHTML =
+        `<img src="${dataUrl}" width="844" height="390" alt="${xmlEsc(filename)}">`;
+      document.getElementById('exportModal').classList.add('is-open');
+    }
+
+    // =========================================================================
+    // 7. 実測検証エンジン（文字数・最小文字サイズ・操作寸法・安全領域・はみ出し）
+    // =========================================================================
+    function measurePattern(match, theme) {
+      const host = document.getElementById('auditMeasureHost');
+      host.innerHTML = renderVsStageHtml(match, theme, state.accent, {
+        interactive: true,
+        showSafeGuide: false,
+        uidPrefix: `aud_${match.mode}_${theme}`
+      });
+
+      const stage = host.querySelector('.vs-stage');
+      const stageRect = stage.getBoundingClientRect();
+
+      // 1. 初期表示文字数（空白・改行・SVG内の背番号は1回カウントとして適切に含める）
+      const visibleTextClone = stage.cloneNode(true);
+      visibleTextClone.querySelectorAll('.safe-guide, defs').forEach(el => el.remove());
+      const charCount = (visibleTextClone.textContent || '').replace(/\s+/g, '').length;
+
+      // 2. 最小文字サイズ（HTMLテキスト要素とSVG <text> の両方を実測）
+      let minFontPx = Infinity;
+      const textSelectors = '.vs-tournament-pill, .vs-team-name, .vs-player-plate, .vs-emblem-circle, .vs-cta-btn';
+      stage.querySelectorAll(textSelectors).forEach(el => {
+        const fs = parseFloat(getComputedStyle(el).fontSize);
+        if (!isNaN(fs) && fs < minFontPx) minFontPx = fs;
+      });
+      stage.querySelectorAll('svg text').forEach(el => {
+        const fs = parseFloat(el.getAttribute('font-size') || getComputedStyle(el).fontSize);
+        if (!isNaN(fs) && fs < minFontPx) minFontPx = fs;
+      });
+
+      // 3. タップ要素（試合へボタン）の実測サイズ
+      const btn = stage.querySelector('.vs-cta-btn');
+      const btnRect = btn.getBoundingClientRect();
+      const btnOk = btnRect.width >= 44 && btnRect.height >= 44;
+
+      // 4. 安全領域（L44 / R44 / T12 / B21）収まりチェック
+      const checkedEls = stage.querySelectorAll('.vs-tournament-pill, .vs-side, .vs-emblem-circle, .vs-cta-btn');
+      let safeOk = true;
+      checkedEls.forEach(el => {
+        const r = el.getBoundingClientRect();
+        const left = r.left - stageRect.left;
+        const right = r.right - stageRect.left;
+        const top = r.top - stageRect.top;
+        const bottom = r.bottom - stageRect.top;
+        if (left < 43.5 || right > 800.5 || top < 11.5 || bottom > 369.5) {
+          safeOk = false;
+        }
+      });
+
+      // 5. ステージ外・要素内はみ出しチェック
+      let overflowOk = stage.scrollWidth <= stage.clientWidth + 1 && stage.scrollHeight <= stage.clientHeight + 1;
+      stage.querySelectorAll('.vs-team-name, .vs-player-plate, .vs-tournament-pill').forEach(el => {
+        if (el.scrollWidth > el.clientWidth + 1) overflowOk = false;
+      });
+
+      const charsOk = charCount <= 250;
+      const fontOk = minFontPx >= 11;
+      const allOk = charsOk && fontOk && btnOk && safeOk && overflowOk;
+
+      return {
+        modeLabel: match.modeLabel,
+        themeLabel: theme === 'pop' ? 'ポップ' : 'ダーク',
+        charCount,
+        minFontPx,
+        btnW: Math.round(btnRect.width),
+        btnH: Math.round(btnRect.height),
+        charsOk,
+        fontOk,
+        btnOk,
+        safeOk,
+        overflowOk,
+        allOk
+      };
+    }
+
+    function runAuditAll() {
+      const modes = ['hs', 'success', 'jleague', 'national'];
+      const themes = ['pop', 'dark'];
+      const rows = [];
+      for (const m of modes) {
+        for (const th of themes) {
+          rows.push(measurePattern(state.matches[m], th));
+        }
+      }
+
+      const tbody = document.getElementById('auditTableBody');
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td><strong>${r.modeLabel}</strong></td>
+          <td>${r.themeLabel}</td>
+          <td class="mono">${r.charCount} 字 ${r.charsOk ? '<span class="status-ok">OK</span>' : '<span class="status-ng">超過</span>'}</td>
+          <td class="mono">${r.minFontPx.toFixed(1)} px ${r.fontOk ? '<span class="status-ok">OK</span>' : '<span class="status-ng">小</span>'}</td>
+          <td class="mono">${r.btnW}×${r.btnH} px ${r.btnOk ? '<span class="status-ok">OK</span>' : '<span class="status-ng">小</span>'}</td>
+          <td>${r.safeOk ? '<span class="status-ok">収まりOK</span>' : '<span class="status-ng">逸脱</span>'}</td>
+          <td>${r.overflowOk ? '<span class="status-ok">なし</span>' : '<span class="status-ng">あり</span>'}</td>
+          <td>${r.allOk ? '<span class="status-ok">適合</span>' : '<span class="status-ng">要確認</span>'}</td>
+        </tr>
+      `).join('');
+
+      const allPassed = rows.every(r => r.allOk);
+      const minFontAll = Math.min(...rows.map(r => r.minFontPx));
+      const maxCharsAll = Math.max(...rows.map(r => r.charCount));
+
+      const kpiStatus = document.getElementById('kpiAuditStatus');
+      kpiStatus.textContent = allPassed ? '全8面 OK' : '要確認';
+      kpiStatus.style.color = allPassed ? 'var(--ui-ok)' : 'var(--ui-ng)';
+      document.getElementById('kpiMinFont').textContent = `${minFontAll.toFixed(1)}px`;
+      document.getElementById('kpiMaxChars').textContent = `${maxCharsAll}/250`;
+
+      // 計測用ホストを空にする
+      document.getElementById('auditMeasureHost').innerHTML = '';
+    }
+
+    // =========================================================================
+    // 8. UI描画・スケーリング・2.4秒自動遷移プレビュー
+    // =========================================================================
+    function applyScales() {
+      document.querySelectorAll('.stage-outer').forEach(outer => {
+        const stage = outer.querySelector('.vs-stage');
+        if (!stage) return;
+        const w = outer.clientWidth;
+        if (w <= 0) return;
+        const scale = w / 844;
+        stage.style.transform = `scale(${scale})`;
+        outer.style.height = `${390 * scale}px`;
+      });
+    }
+
+    function stopAutoTimer(resetBar = true) {
+      if (state.timerRaf) {
+        cancelAnimationFrame(state.timerRaf);
+        state.timerRaf = null;
+      }
+      state.timerRunning = false;
+      const playBtn = document.getElementById('playTimerBtn');
+      if (playBtn) playBtn.textContent = '▶ 2.4秒再生';
+      if (resetBar) {
+        const bar = document.getElementById('mainCtaProgress');
+        if (bar) bar.style.width = '0%';
+      }
+    }
+
+    function startAutoTimer() {
+      stopAutoTimer(true);
+      const match = state.matches[state.mode];
+      const durMs = (match.autoSec || 2.4) * 1000;
+      state.timerRunning = true;
+      state.timerStart = performance.now();
+      document.getElementById('playTimerBtn').textContent = '■ 停止';
+
+      const tick = (now) => {
+        if (!state.timerRunning) return;
+        const ratio = Math.min(1, (now - state.timerStart) / durMs);
+        const bar = document.getElementById('mainCtaProgress');
+        if (bar) bar.style.width = `${(ratio * 100).toFixed(1)}%`;
+
+        if (ratio >= 1) {
+          stopAutoTimer(false);
+          const msg = match.isLiveSpec
+            ? '現行仕様：2.4秒経過のため、自動で試合画面へ遷移します'
+            : '表示例：自動遷移タイミング到達（新遷移は追加しません）';
+          showToast(msg);
+          return;
+        }
+        state.timerRaf = requestAnimationFrame(tick);
+      };
+      state.timerRaf = requestAnimationFrame(tick);
+    }
+
+    function renderAccentUi() {
+      const t = deriveAccentTokens(state.accent, state.theme);
+      document.getElementById('accentHexText').textContent = state.accent.toUpperCase();
+      const chip = document.getElementById('onAccentChip');
+      chip.style.backgroundColor = t.accent;
+      chip.style.color = t.onColor;
+      chip.textContent = `Aa ${t.onLabel}`;
+      document.getElementById('onAccentRatio').textContent = `${t.onRatio.toFixed(2)}:1`;
+    }
+
+    function syncEditorInputs() {
+      const m = state.matches[state.mode];
+      const bindSide = (sideKey, sideObj) => {
+        document.getElementById(`${sideKey}Name`).value = sideObj.player.name;
+        document.getElementById(`${sideKey}Number`).value = sideObj.player.number;
+        document.getElementById(`${sideKey}KitMain`).value = sideObj.player.kit.main;
+        document.getElementById(`${sideKey}KitSub`).value = sideObj.player.kit.sub;
+        document.getElementById(`${sideKey}Pattern`).value = sideObj.player.kit.pattern;
+        document.getElementById(`${sideKey}HairStyle`).value = sideObj.player.face.hairStyle;
+        document.getElementById(`${sideKey}Skin`).value = sideObj.player.face.skin;
+        document.getElementById(`${sideKey}HairColor`).value = sideObj.player.face.hair;
+      };
+      bindSide('left', m.left);
+      bindSide('right', m.right);
+    }
+
+    function syncControlButtons() {
+      document.querySelectorAll('[data-mode]').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.mode === state.mode);
+      });
+      document.querySelectorAll('[data-theme]').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.theme === state.theme);
+      });
+      document.querySelectorAll('[data-gal-filter]').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.galFilter === state.galleryFilter);
+      });
+      const guideBtn = document.getElementById('toggleGuideBtn');
+      guideBtn.textContent = `ガイド表示: ${state.showSafeGuide ? 'ON' : 'OFF'}`;
+      guideBtn.classList.toggle('is-danger-active', state.showSafeGuide);
+    }
+
+    function renderMainStage() {
+      const match = state.matches[state.mode];
+      const host = document.getElementById('mainStageHost');
+      host.innerHTML = renderVsStageHtml(match, state.theme, state.accent, {
+        interactive: true,
+        showSafeGuide: state.showSafeGuide,
+        uidPrefix: 'main'
+      });
+
+      const cta = host.querySelector('[data-action="proceed"]');
+      if (cta) {
+        cta.addEventListener('click', () => {
+          stopAutoTimer(true);
+          showToast(match.isLiveSpec
+            ? '現行仕様：「試合へ」で即座に試合画面へ進みます'
+            : `表示例：「${match.modeLabel}」では新しい遷移を追加していません`);
+        });
+      }
+
+      document.getElementById('mainStageInfo').textContent =
+        `表示中：${match.modeLabel}（${state.theme === 'pop' ? 'ポップ' : 'ダーク'}）｜ ${match.specNote}`;
+      document.getElementById('mainStageTimerNote').textContent = match.isLiveSpec
+        ? '代表（現行維持）：2.4秒自動遷移／「試合へ」ボタン進行'
+        : '共通部品による表示例（遷移の追加なし）';
+
+      renderAccentUi();
+      applyScales();
+    }
+
+    function renderGallery() {
+      const modeOrder = ['hs', 'success', 'jleague', 'national'];
+      const themeOrder = state.galleryFilter === 'all' ? ['pop', 'dark'] : [state.galleryFilter];
+      const list = [];
+      for (const mKey of modeOrder) {
+        for (const th of themeOrder) {
+          list.push({ match: state.matches[mKey], theme: th });
+        }
+      }
+
+      const grid = document.getElementById('galleryGrid');
+      grid.innerHTML = list.map((it, i) => `
+        <div class="gallery-card">
+          <div class="gallery-meta">
+            <div>
+              <div class="gallery-title">${it.match.modeLabel}｜${it.theme === 'pop' ? 'ポップ' : 'ダーク'}</div>
+              <div class="gallery-sub">${it.match.tournament}：${it.match.left.entityName} vs ${it.match.right.entityName}</div>
+            </div>
+            <span class="chip">${it.match.isLiveSpec ? '現行維持' : '表示例'}</span>
+          </div>
+          <div class="stage-outer">
+            ${renderVsStageHtml(it.match, it.theme, state.accent, {
+              interactive: false,
+              showSafeGuide: false,
+              uidPrefix: `gal_${i}`
+            })}
+          </div>
+          <div class="btn-row">
+            <button type="button" class="ui-btn ui-btn-accent flex-1" data-gal-export="${i}">844×390 PNG保存</button>
+            <button type="button" class="ui-btn" data-gal-select="${i}">上で確認</button>
+          </div>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('[data-gal-export]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const it = list[Number(btn.dataset.galExport)];
+          exportPng(it.match, it.theme, state.accent);
+        });
+      });
+
+      grid.querySelectorAll('[data-gal-select]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const it = list[Number(btn.dataset.galSelect)];
+          stopAutoTimer(true);
+          state.mode = it.match.mode;
+          state.theme = it.theme;
+          syncControlButtons();
+          syncEditorInputs();
+          renderMainStage();
+          document.getElementById('mainStageOuter').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      });
+
+      applyScales();
+    }
+
+    function renderAccentPresets() {
+      const box = document.getElementById('accentPresets');
+      box.innerHTML = ACCENT_PRESETS.map(p => `
+        <button type="button" class="ui-btn" data-accent-hex="${p.hex}" style="padding:0 9px;font-size:11px;">
+          <span class="swatch-dot" style="background:${p.hex}"></span>
+          <span>${p.label}</span>
+        </button>
+      `).join('');
+
+      box.querySelectorAll('[data-accent-hex]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.accent = btn.dataset.accentHex;
+          document.getElementById('accentInput').value = state.accent;
+          renderAll();
+        });
+      });
+    }
+
+    function renderAll() {
+      syncControlButtons();
+      syncEditorInputs();
+      renderMainStage();
+      renderGallery();
+      runAuditAll();
+    }
+
+    // =========================================================================
+    // 9. イベント接続 & 初期化
+    // =========================================================================
+    function bindEvents() {
+      document.querySelectorAll('[data-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopAutoTimer(true);
+          state.mode = btn.dataset.mode;
+          syncControlButtons();
+          syncEditorInputs();
+          renderMainStage();
+        });
+      });
+
+      document.querySelectorAll('[data-theme]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.theme = btn.dataset.theme;
+          syncControlButtons();
+          renderMainStage();
+        });
+      });
+
+      document.querySelectorAll('[data-gal-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.galleryFilter = btn.dataset.galFilter;
+          syncControlButtons();
+          renderGallery();
+        });
+      });
+
+      document.getElementById('toggleGuideBtn').addEventListener('click', () => {
+        state.showSafeGuide = !state.showSafeGuide;
+        syncControlButtons();
+        renderMainStage();
+      });
+
+      document.getElementById('playTimerBtn').addEventListener('click', () => {
+        if (state.timerRunning) stopAutoTimer(true);
+        else startAutoTimer();
+      });
+
+      document.getElementById('resetTimerBtn').addEventListener('click', () => {
+        stopAutoTimer(true);
+        showToast('タイマーをリセットしました');
+      });
+
+      document.getElementById('accentInput').addEventListener('input', (e) => {
+        state.accent = e.target.value;
+        renderAll();
+      });
+
+      document.getElementById('exportCurrentBtn').addEventListener('click', () => {
+        exportPng(state.matches[state.mode], state.theme, state.accent);
+      });
+
+      // 共通部品：左右の差し替えフォーム連動
+      const hookSide = (sideKey) => {
+        const update = () => {
+          const p = state.matches[state.mode][sideKey].player;
+          p.name = document.getElementById(`${sideKey}Name`).value || '選手';
+          p.number = document.getElementById(`${sideKey}Number`).value || '1';
+          p.kit.main = document.getElementById(`${sideKey}KitMain`).value;
+          p.kit.sub = document.getElementById(`${sideKey}KitSub`).value;
+          p.kit.pattern = document.getElementById(`${sideKey}Pattern`).value;
+          p.face.hairStyle = document.getElementById(`${sideKey}HairStyle`).value;
+          p.face.skin = document.getElementById(`${sideKey}Skin`).value;
+          p.face.hair = document.getElementById(`${sideKey}HairColor`).value;
+          renderMainStage();
+          renderGallery();
+          runAuditAll();
+        };
+        ['Name', 'Number', 'KitMain', 'KitSub', 'Pattern', 'HairStyle', 'Skin', 'HairColor'].forEach(f => {
+          const el = document.getElementById(`${sideKey}${f}`);
+          el.addEventListener('input', update);
+          el.addEventListener('change', update);
+        });
+      };
+      hookSide('left');
+      hookSide('right');
+
+      document.getElementById('restoreDefaultsBtn').addEventListener('click', () => {
+        state.matches = deepClone(DEFAULT_MATCHES);
+        renderAll();
+        showToast('4モードの表示例を初期値に戻しました');
+      });
+
+      // フォールバックモーダル操作
+      document.getElementById('closeExportModalBtn').addEventListener('click', () => {
+        document.getElementById('exportModal').classList.remove('is-open');
+      });
+      document.getElementById('exportModal').addEventListener('click', (e) => {
+        if (e.target.id === 'exportModal') {
+          document.getElementById('exportModal').classList.remove('is-open');
+        }
+      });
+      document.getElementById('downloadSvgBtn').addEventListener('click', () => {
+        if (!lastExportSvg) return;
+        const blob = new Blob([lastExportSvg], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${lastExportName}.svg`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('SVG（844×390）を保存しました');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          document.getElementById('exportModal').classList.remove('is-open');
+        }
+      });
+
+      window.addEventListener('resize', applyScales);
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(applyScales);
+        ro.observe(document.body);
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('is-open');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('is-open'), 2400);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        renderAccentPresets();
+        bindEvents();
+        renderAll();
+      } catch (err) {
+        console.error('初期化エラー:', err);
+      }
+    });
+  </script>
+</body>
+</html>

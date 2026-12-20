@@ -3,7 +3,7 @@ import {newGame} from '../state.js';
 import {calendar,dayFromDate} from '../clock.js';
 import {createSeason} from '../competitions.js';
 import {ownPlayers,isActivePlayer} from '../players.js';
-import {recordCampDay,recordCampOpen,campReason,campWindow,campName,coachAction,isCampDay,CAMP_DAYS} from '../clubActivities.js';
+import {recordCampDay,recordCampOpen,campReason,campWindow,campName,coachAction,isCampDay,CAMP_DAYS,CAMP_BREAK_MIN} from '../clubActivities.js';
 import {acknowledgeReport} from '../seasonReview.js';
 import {checkState} from '../check.js';
 import {serialize,deserialize} from '../save.js';
@@ -37,7 +37,7 @@ assert.match(campReason(Object.assign(structuredClone(s),{clock:{...s.clock,day:
 const ids=ownPlayers(booked).filter(isActivePlayer).map(p=>p.id);
 for(let d=0;d<CAMP_DAYS;d++){booked.clock.day=day+d;recordCampDay(booked,day+d,ids);}
 const rep=booked.inbox.findLast(e=>e.kind==='camp'),n=rep.params.players.length;
-assert.ok(n===5||n===6,`人数 ${n}`);assert.equal(calendar(rep.day).month,3);
+assert.ok(n===CAMP_BREAK_MIN||n===CAMP_BREAK_MIN+1,`人数 ${n}`);assert.equal(calendar(rep.day).month,3);
 assert.deepEqual(checkState(booked),[]);assert.deepEqual(deserialize(serialize(booked)),booked);
 acknowledgeReport(booked,opens[1].id);
 console.log(`OK 春合宿: 期間・案内・夏と別枠・飛躍${n}人`);

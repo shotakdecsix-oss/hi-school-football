@@ -1,0 +1,2186 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>タイトル画面・モード選択 デザイン提案｜高校サッカー監督（844×390）</title>
+  <!-- Tailwind CSS CDN（外側の見本UIレイアウト用） -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* =========================================================================
+       全体ベース（外部フォント読込なし：オフライン＆PNG書き出し時の安全性を確保）
+       ========================================================================= */
+    :root {
+      --font-jp: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Meiryo", "Noto Sans JP", system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      font-family: var(--font-jp);
+      background-color: #0f1614;
+      color: #edf3f0;
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    /* 844×390 実寸ステージのスケーラー外枠（モバイルでも横スクロールなし） */
+    .stage-outer {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 16px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #0b0f0e;
+    }
+
+    /* 内部の厳密な 844×390 ゲーム画面座標系 */
+    .game-stage {
+      width: 844px;
+      height: 390px;
+      transform-origin: top left;
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: var(--font-jp);
+      background-color: var(--g-bg);
+      color: var(--g-ink);
+    }
+
+    /* 安全領域（左44・右44・上12・下21px） */
+    .safe-area {
+      position: relative;
+      z-index: 10;
+      width: 844px;
+      height: 390px;
+      padding: 12px 44px 21px 44px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 安全領域オーバーレイ（確認用トグル） */
+    .safe-guide {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      pointer-events: none;
+      display: none;
+    }
+    .show-safe-guide .safe-guide {
+      display: block;
+    }
+    .safe-guide-box {
+      position: absolute;
+      top: 12px;
+      right: 44px;
+      bottom: 21px;
+      left: 44px;
+      border: 2px dashed rgba(244, 63, 94, 0.85);
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.45),
+        0 0 0 999px rgba(244, 63, 94, 0.14);
+    }
+    .safe-guide-tag {
+      position: absolute;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(190, 18, 60, 0.92);
+      padding: 2px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    /* =========================================================================
+       テーマ定義：ポップ（初期案）
+       ミント #D8F0DF ／ クリーム #FDF6E3 ／ 濃い文字 #3A2E25
+       ========================================================================= */
+    .theme-pop {
+      --g-bg: #D8F0DF;
+      --g-surface: #FDF6E3;
+      --g-surface-strong: #FFFFFF;
+      --g-ink: #3A2E25;
+      --g-ink-muted: #66584D;
+      --g-border: #3A2E25;
+      --g-border-soft: rgba(58, 46, 37, 0.42);
+      --g-dock-bg: rgba(253, 246, 227, 0.96);
+      --g-shadow-btn: 0 3px 0 #3A2E25;
+      --g-shadow-card-sel: 0 5px 0 #3A2E25;
+      --g-shadow-card-unsel: 0 2px 0 rgba(58, 46, 37, 0.22);
+      --g-disabled-bg: #EBE4D3;
+      --g-disabled-ink: #726559;
+      --g-disabled-border: #9E9081;
+      --g-pill-bg: #EEF7F0;
+      --g-pill-border: rgba(58, 46, 37, 0.35);
+      --g-art-border: rgba(58, 46, 37, 0.48);
+      --g-badge-bg: #FDF6E3;
+      --g-modal-backdrop: rgba(58, 46, 37, 0.56);
+    }
+
+    /* =========================================================================
+       テーマ定義：ダーク（同一構成）
+       #0B0F0E ／ #121715 ／ #1B221F ／ 文字 #F8FAFC
+       ========================================================================= */
+    .theme-dark {
+      --g-bg: #0B0F0E;
+      --g-surface: #121715;
+      --g-surface-strong: #1B221F;
+      --g-ink: #F8FAFC;
+      --g-ink-muted: #A3B3AC;
+      --g-border: #384640;
+      --g-border-soft: #2A3430;
+      --g-dock-bg: rgba(18, 23, 21, 0.94);
+      --g-shadow-btn: 0 3px 0 #050807;
+      --g-shadow-card-sel: 0 0 0 2px var(--g-accent-soft-ring), 0 6px 16px rgba(0, 0, 0, 0.55);
+      --g-shadow-card-unsel: 0 2px 6px rgba(0, 0, 0, 0.32);
+      --g-disabled-bg: #121715;
+      --g-disabled-ink: #6D7E76;
+      --g-disabled-border: #303D37;
+      --g-pill-bg: #0B0F0E;
+      --g-pill-border: #36443E;
+      --g-art-border: #2D3934;
+      --g-badge-bg: #1B221F;
+      --g-modal-backdrop: rgba(4, 7, 6, 0.78);
+    }
+
+    /* =========================================================================
+       ゲーム画面内共通コンポーネント（すべて操作44px以上・文字11px以上）
+       ========================================================================= */
+    .g-btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 16px;
+      border-radius: 9999px;
+      border: 2px solid var(--g-border);
+      background: var(--g-surface-strong);
+      color: var(--g-ink);
+      font-family: var(--font-jp);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: var(--g-shadow-btn);
+      transition: transform 0.1s ease, filter 0.1s ease, box-shadow 0.1s ease;
+      box-sizing: border-box;
+      white-space: nowrap;
+    }
+    .g-btn:hover:not(:disabled) {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+    }
+    .g-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--g-border);
+    }
+    .g-btn:focus-visible {
+      outline: 3px solid var(--g-accent-line);
+      outline-offset: 2px;
+    }
+
+    /* 決定ボタン強調（1画面1〜2か所：自校カラー1色＋自動コントラスト文字） */
+    .g-btn-primary {
+      background: var(--g-accent);
+      color: var(--g-accent-on);
+      border: 2.5px solid var(--g-primary-border);
+      padding: 0 22px;
+      font-size: 14px;
+      letter-spacing: 0.03em;
+      box-shadow: var(--g-primary-shadow);
+    }
+
+    /* 右上ユーティリティ等のやや落ち着いた二次ボタン */
+    .g-btn-quiet {
+      border-width: 1.5px;
+      border-color: var(--g-border-soft);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.16);
+      font-size: 12px;
+      padding: 0 14px;
+    }
+    .theme-pop .g-btn-quiet {
+      background: rgba(253, 246, 227, 0.96);
+      border-color: var(--g-border);
+      box-shadow: 0 2px 0 rgba(58, 46, 37, 0.65);
+    }
+    .theme-dark .g-btn-quiet {
+      background: rgba(27, 34, 31, 0.92);
+      border-color: #3A4942;
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+    }
+
+    /* 無効ボタン（続きから・セーブなし） */
+    .g-btn:disabled,
+    .g-btn-disabled {
+      background: var(--g-disabled-bg);
+      color: var(--g-disabled-ink);
+      border: 2px dashed var(--g-disabled-border);
+      box-shadow: none;
+      cursor: not-allowed;
+      transform: none !important;
+      filter: none !important;
+    }
+
+    /* タイトル画面中央の見出し文字 */
+    .hero-title-text {
+      font-size: 50px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      line-height: 1.08;
+      margin: 0;
+      white-space: nowrap;
+    }
+    .theme-pop .hero-title-text {
+      color: #FDF6E3;
+      -webkit-text-stroke: 8px #3A2E25;
+      paint-order: stroke fill;
+      filter: drop-shadow(0 5px 0 #3A2E25);
+    }
+    .theme-dark .hero-title-text {
+      color: #F8FAFC;
+      -webkit-text-stroke: 6px #0B0F0E;
+      paint-order: stroke fill;
+      filter: drop-shadow(0 4px 0 #050807) drop-shadow(0 0 18px rgba(0, 0, 0, 0.72));
+    }
+
+    /* タイトル画面の上バッジ＆英字サブ */
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 18px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      border: 2px solid var(--g-border);
+      background: var(--g-surface);
+      color: var(--g-ink);
+      box-shadow: 0 2px 0 var(--g-border);
+    }
+    .theme-dark .hero-kicker {
+      background: #1B221F;
+      border-color: #3D4C45;
+      box-shadow: 0 2px 0 #050807;
+    }
+
+    .hero-en-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 18px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      background: var(--g-surface-strong);
+      color: var(--g-accent-text);
+      border: 2px solid var(--g-accent-line);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+    }
+    .theme-pop .hero-en-pill {
+      background: #FDF6E3;
+      box-shadow: 0 2px 0 #3A2E25;
+    }
+    .theme-dark .hero-en-pill {
+      background: #121715;
+    }
+
+    /* タイトル下部ボタンドック */
+    .title-dock {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 9px;
+      border-radius: 9999px;
+      background: var(--g-dock-bg);
+      border: 2px solid var(--g-border);
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.28);
+    }
+    .theme-pop .title-dock {
+      box-shadow: 0 4px 0 #3A2E25;
+    }
+    .theme-dark .title-dock {
+      border-color: #3A4942;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.52);
+    }
+
+    /* =========================================================================
+       モード選択カード（選択中は枠・形・高さ・上タブ・底バーで明確に区別）
+       ========================================================================= */
+    .mode-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      padding: 8px 0 6px 0;
+      align-items: stretch;
+      box-sizing: border-box;
+    }
+
+    .mode-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      padding: 8px 8px 10px 8px;
+      border-radius: 14px;
+      border: 2px solid var(--g-border-soft);
+      background: var(--g-surface);
+      color: var(--g-ink);
+      cursor: pointer;
+      transform: translateY(3px);
+      box-shadow: var(--g-shadow-card-unsel);
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+      font-family: var(--font-jp);
+      box-sizing: border-box;
+      overflow: visible;
+    }
+    .theme-pop .mode-card {
+      border-color: rgba(58, 46, 37, 0.72);
+    }
+    .mode-card:hover:not(.is-selected) {
+      transform: translateY(0px);
+      border-color: var(--g-border);
+    }
+    .mode-card:focus-visible {
+      outline: 3px solid var(--g-accent-line);
+      outline-offset: 2px;
+    }
+
+    /* 選択中カード：色だけでなく枠厚・上タブ突起・高さ・底帯・角ブラケットで判別 */
+    .mode-card.is-selected {
+      transform: translateY(-3px);
+      background: var(--g-surface-strong);
+      border: 3.5px solid var(--g-accent-line);
+      border-radius: 14px 14px 10px 10px;
+      box-shadow: var(--g-shadow-card-sel);
+      padding-bottom: 12px;
+      z-index: 5;
+    }
+
+    /* 上端中央の丸型チェック突起タブ（形の違い・追加文字0字） */
+    .card-sel-tab {
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 34px;
+      height: 18px;
+      border-radius: 9999px;
+      background: var(--g-accent);
+      border: 2px solid var(--g-primary-border);
+      color: var(--g-accent-on);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      z-index: 6;
+    }
+    .mode-card.is-selected .card-sel-tab {
+      display: flex;
+    }
+
+    /* カード内側ボトムのアクセントアンカーバー */
+    .card-sel-bar {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 4px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--g-accent);
+      display: none;
+    }
+    .mode-card.is-selected .card-sel-bar {
+      display: block;
+    }
+
+    /* 選択中カード四隅のL字ブラケット（ピッチ戦術ボード風の形表現） */
+    .card-corner-tl,
+    .card-corner-tr {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      border-color: var(--g-accent-line);
+      pointer-events: none;
+      display: none;
+      z-index: 4;
+    }
+    .card-corner-tl {
+      top: 4px;
+      left: 4px;
+      border-top: 2px solid var(--g-accent-line);
+      border-left: 2px solid var(--g-accent-line);
+      border-top-left-radius: 4px;
+    }
+    .card-corner-tr {
+      top: 4px;
+      right: 4px;
+      border-top: 2px solid var(--g-accent-line);
+      border-right: 2px solid var(--g-accent-line);
+      border-top-right-radius: 4px;
+    }
+    .mode-card.is-selected .card-corner-tl,
+    .mode-card.is-selected .card-corner-tr {
+      display: block;
+    }
+
+    /* カード内イラスト枠 */
+    .card-art-frame {
+      position: relative;
+      width: 100%;
+      height: 104px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1.5px solid var(--g-art-border);
+      flex-shrink: 0;
+    }
+    .mode-card.is-selected .card-art-frame {
+      border-width: 2px;
+      border-color: var(--g-accent-line);
+    }
+
+    /* カード右下丸アイコンバッジ */
+    .card-icon-badge {
+      position: absolute;
+      right: 6px;
+      bottom: 6px;
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background: var(--g-badge-bg);
+      border: 1.5px solid var(--g-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--g-ink);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+    }
+    .mode-card.is-selected .card-icon-badge {
+      background: var(--g-accent);
+      border-color: var(--g-primary-border);
+      color: var(--g-accent-on);
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+      margin-top: 8px;
+    }
+    .card-title {
+      font-size: 16px;
+      font-weight: 900;
+      line-height: 1.15;
+      color: var(--g-ink);
+      white-space: nowrap;
+    }
+    .mode-card.is-selected .card-title {
+      color: var(--g-accent-text);
+    }
+    .card-role {
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--g-ink-muted);
+      white-space: nowrap;
+    }
+    .mode-card.is-selected .card-role {
+      color: var(--g-accent-text);
+    }
+
+    .card-desc {
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.38;
+      margin-top: 5px;
+      color: var(--g-ink);
+      min-height: 31px;
+    }
+
+    .card-tag-row {
+      margin-top: auto;
+      padding-top: 4px;
+      display: flex;
+      align-items: center;
+    }
+    .card-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.15;
+      background: var(--g-pill-bg);
+      color: var(--g-ink);
+      border: 1.5px solid var(--g-pill-border);
+    }
+    .mode-card.is-selected .card-tag {
+      border-color: var(--g-accent-line);
+      background: var(--g-accent-tint);
+    }
+
+    /* モード選択下部ドック */
+    .mode-dock {
+      height: 58px;
+      flex-shrink: 0;
+      border-radius: 9999px;
+      background: var(--g-dock-bg);
+      border: 2px solid var(--g-border);
+      padding: 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-sizing: border-box;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+    }
+    .theme-pop .mode-dock {
+      box-shadow: 0 3px 0 #3A2E25;
+    }
+    .theme-dark .mode-dock {
+      border-color: #36453E;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48);
+    }
+
+    /* モード選択ヘッダーの見出しピル（ボタンではない静的表示） */
+    .mode-heading-pill {
+      height: 44px;
+      padding: 0 18px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      background: var(--g-surface);
+      color: var(--g-ink);
+      border: 2px solid var(--g-border);
+      box-sizing: border-box;
+    }
+    .theme-dark .mode-heading-pill {
+      background: #1B221F;
+      border-color: #384740;
+    }
+
+    /* 説明モーダル（844×390 ステージ内部オーバーレイ） */
+    .g-modal-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      background: var(--g-modal-backdrop);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 60px;
+      box-sizing: border-box;
+    }
+    .g-modal-overlay.is-open {
+      display: flex;
+    }
+    .g-modal-box {
+      width: 100%;
+      max-width: 500px;
+      border-radius: 18px;
+      background: var(--g-surface-strong);
+      border: 3px solid var(--g-accent-line);
+      color: var(--g-ink);
+      padding: 18px 22px 16px 22px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      box-sizing: border-box;
+    }
+    .theme-pop .g-modal-box {
+      box-shadow: 0 6px 0 #3A2E25, 0 16px 32px rgba(58, 46, 37, 0.35);
+    }
+
+    /* トーストアニメーション */
+    @keyframes popToast {
+      from { opacity: 0; transform: translate(-50%, 8px); }
+      to   { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-show {
+      animation: popToast 0.18s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <div class="w-full max-w-[1360px] mx-auto px-3 sm:px-6 py-5 sm:py-8 space-y-8">
+
+    <!-- 提案ヘッダー -->
+    <header class="bg-[#151e1b] border border-[#2a3933] rounded-2xl p-4 sm:p-6 shadow-xl">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-2">
+          <div class="flex flex-wrap gap-2">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/35">ポップ初期案 ＋ ダーク同構成</span>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-500/20 text-purple-200 border border-purple-400/35">仮アクセント #7E22CE</span>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-500/20 text-slate-200 border border-slate-400/35">844×390（L44/R44/T12/B21）</span>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-200 border border-sky-400/30">外部画像・金・虹 不使用</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">
+            タイトル画面・モード選択 デザイン提案見本
+          </h1>
+          <p class="text-xs sm:text-[13px] text-slate-300 leading-relaxed max-w-3xl">
+            現行の文言・操作・移動先・保存形式を変更せず、自作の線画ピッチと統一1色アクセントで整えた提案です。
+            下の操作バーからテーマ・画面・セーブ有無・安全領域ガイドを切り替えられ、下段では<strong>4面すべての 844×390 画像確認・PNG書き出し</strong>と<strong>状態比較</strong>ができます。
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 shrink-0">
+          <div class="bg-[#0e1412] border border-[#24322c] rounded-xl px-3 py-2 text-center">
+            <div class="text-[11px] text-slate-400">操作領域</div>
+            <div class="text-sm font-bold text-emerald-300">≥ 44px</div>
+          </div>
+          <div class="bg-[#0e1412] border border-[#24322c] rounded-xl px-3 py-2 text-center">
+            <div class="text-[11px] text-slate-400">文字サイズ</div>
+            <div class="text-sm font-bold text-emerald-300">≥ 11px</div>
+          </div>
+          <div class="bg-[#0e1412] border border-[#24322c] rounded-xl px-3 py-2 text-center">
+            <div class="text-[11px] text-slate-400">文字数上限</div>
+            <div id="kpiCharCount" class="text-sm font-bold text-white">- / 250</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- =======================================================================
+         セクション1：インタラクティブ 844×390 プレビュー
+         ======================================================================= -->
+    <section class="bg-[#151e1b] border border-[#2a3933] rounded-2xl p-4 sm:p-6 space-y-4 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#24322c] pb-3">
+        <div>
+          <h2 class="text-base font-bold text-white">インタラクティブ見本（実寸 844×390 比率表示）</h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">
+            枠外の操作バーは見本確認用です。枠内のゲーム画面には現行以外の機能を追加していません。
+          </p>
+        </div>
+        <button id="exportCurrentPngBtn" type="button" class="min-h-[44px] px-4 rounded-xl bg-purple-700 hover:bg-purple-600 text-white border border-purple-400/60 text-xs font-bold transition shadow">
+          現在の画面を 844×390 PNG保存
+        </button>
+      </div>
+
+      <!-- 外部確認コントロールバー -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 bg-[#0e1412] border border-[#24322c] rounded-xl p-3">
+        <!-- テーマ -->
+        <div class="xl:col-span-3 space-y-1.5">
+          <div class="text-[11px] font-bold text-slate-400">テーマ</div>
+          <div class="flex gap-1.5">
+            <button type="button" data-ctrl-theme="pop" class="ctrl-theme-btn flex-1 min-h-[44px] px-3 rounded-lg text-xs font-bold border transition bg-emerald-600 text-white border-emerald-400">ポップ</button>
+            <button type="button" data-ctrl-theme="dark" class="ctrl-theme-btn flex-1 min-h-[44px] px-3 rounded-lg text-xs font-bold border transition bg-[#192320] text-slate-200 border-[#2e3e38]">ダーク</button>
+          </div>
+        </div>
+
+        <!-- 画面 -->
+        <div class="xl:col-span-3 space-y-1.5">
+          <div class="text-[11px] font-bold text-slate-400">画面</div>
+          <div class="flex gap-1.5">
+            <button type="button" data-ctrl-screen="title" class="ctrl-screen-btn flex-1 min-h-[44px] px-3 rounded-lg text-xs font-bold border transition bg-emerald-600 text-white border-emerald-400">タイトル</button>
+            <button type="button" data-ctrl-screen="mode" class="ctrl-screen-btn flex-1 min-h-[44px] px-3 rounded-lg text-xs font-bold border transition bg-[#192320] text-slate-200 border-[#2e3e38]">モード選択</button>
+          </div>
+        </div>
+
+        <!-- セーブ有無（続きから有効／無効の確認） -->
+        <div class="xl:col-span-3 space-y-1.5">
+          <div class="text-[11px] font-bold text-slate-400">選択モードのセーブ有無</div>
+          <div class="flex gap-1.5">
+            <button type="button" data-ctrl-save="0" class="ctrl-save-btn flex-1 min-h-[44px] px-2.5 rounded-lg text-[11px] font-bold border transition bg-emerald-600 text-white border-emerald-400">なし(無効)</button>
+            <button type="button" data-ctrl-save="1" class="ctrl-save-btn flex-1 min-h-[44px] px-2.5 rounded-lg text-[11px] font-bold border transition bg-[#192320] text-slate-200 border-[#2e3e38]">あり(有効)</button>
+          </div>
+        </div>
+
+        <!-- 安全領域ガイド -->
+        <div class="xl:col-span-3 space-y-1.5">
+          <div class="text-[11px] font-bold text-slate-400">確認ガイド</div>
+          <button id="toggleSafeGuideBtn" type="button" class="w-full min-h-[44px] px-3 rounded-lg text-xs font-bold border transition bg-[#192320] text-slate-200 border-[#2e3e38] hover:border-rose-400/60">
+            安全領域ガイド: OFF
+          </button>
+        </div>
+
+        <!-- 自校カラー（仮色 #7E22CE ＋ 白黒文字自動選択の検証） -->
+        <div class="xl:col-span-12 pt-2 border-t border-[#212d28] flex flex-wrap items-center gap-2">
+          <span class="text-[11px] font-bold text-slate-400 mr-1">アクセント（自校カラー1色）:</span>
+          <label class="inline-flex items-center gap-1.5 min-h-[44px] px-2.5 rounded-lg bg-[#192320] border border-[#2e3e38] text-[11px] cursor-pointer">
+            <input id="accentPicker" type="color" value="#7E22CE" class="w-6 h-6 rounded border-0 bg-transparent p-0 cursor-pointer">
+            <span id="accentHexLabel" class="font-mono font-bold text-white">#7E22CE</span>
+          </label>
+          <div id="accentPresets" class="flex flex-wrap gap-1.5"></div>
+          <div class="ml-auto flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#192320] border border-[#2e3e38]">
+              ボタン文字自動判定:
+              <span id="onAccentChip" class="px-2 py-0.5 rounded font-bold text-[11px]">Aa 白</span>
+              <span id="onAccentRatio" class="text-slate-400">6.99:1</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- メイン 844×390 ステージ（中央配置・自動スケール） -->
+      <div class="max-w-[920px] mx-auto">
+        <div id="mainStageOuter" class="stage-outer" data-scale-target="main">
+          <div id="mainStageHost"></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5 text-[11px] text-slate-400 px-1">
+          <span id="stageStatusLabel">表示中：タイトル画面（ポップ）／ 文字数（空白除）: - 字</span>
+          <span>クリック／タップで画面遷移・カード選択・説明ダイアログ開閉を体験できます</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         セクション2：844×390 画面見本 4面ギャラリー（そのまま画像確認・PNG保存）
+         ======================================================================= -->
+    <section class="bg-[#151e1b] border border-[#2a3933] rounded-2xl p-4 sm:p-6 space-y-5 shadow-xl">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#24322c] pb-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white">844×390 画面見本（ポップ・ダーク 4面一覧）</h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">
+            いずれも 844×390 の実寸座標で描画しています。各カード下のボタンでそのまま PNG（844×390 px）として保存できます。
+          </p>
+        </div>
+      </div>
+
+      <div id="galleryGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+    </section>
+
+    <!-- =======================================================================
+         セクション3：状態比較（選択中・未選択・続きから無効／有効）
+         ======================================================================= -->
+    <section class="bg-[#151e1b] border border-[#2a3933] rounded-2xl p-4 sm:p-6 space-y-5 shadow-xl">
+      <div class="border-b border-[#24322c] pb-3">
+        <h2 class="text-base sm:text-lg font-bold text-white">見え方比較｜選択中・未選択・続きから（無効／有効）</h2>
+        <p class="text-[11px] text-slate-400 mt-0.5">
+          色だけに頼らず、<strong>形（上端チェック突起タブ・L字コーナーブラケット・底バー・高さリフト）・枠の太さ・破線</strong>で識別できるよう設計しています。
+        </p>
+      </div>
+
+      <div id="statesShowcase" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+    </section>
+
+    <!-- =======================================================================
+         セクション4：配色パレット・規定適合チェック
+         ======================================================================= -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div class="lg:col-span-7 bg-[#151e1b] border border-[#2a3933] rounded-2xl p-4 sm:p-5 space-y-3 shadow-xl">
+        <h2 class="text-sm sm:text-base font-bold text-white">配色トークン（金・虹は能力特別色専用のため不使用）</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[11px]">
+          <div class="bg-[#0e1412] border border-[#24322c] rounded-xl p-2.5 space-y-1.5">
+            <div class="h-8 rounded-lg border border-black/20" style="background:#D8F0DF"></div>
+            <div class="font-bold text-white">ポップ ミント地</div>
+            <div class="font-mono text-slate-400">#D8F0DF</div>
+          </div>
+          <div class="bg-[#0e1412] border border-[#24322c] rounded-xl p-2.5 space-y-1.5">
+            <div class="h-8 rounded-lg border border-black/20" style="background:#FDF6E3"></div>
+            <div class="font-bold text-white">ポップ クリーム</div>
+            <div class="font-mono text-slate-400">#FDF6E3</div>
+          </div>
+          <div class="bg-[#0e1412] border border-[#24322c] rounded-xl p-2.5 space-y-1.5">
+            <div class="h-8 rounded-lg border border-white/20" style="background:#3A2E25"></div>
+            <div class="font-bold text-white">ポップ 濃文字</div>
+            <div class="font-mono text-slate-400">#3A2E25</div>
+          </div>
+          <div class="bg-[#0e1412] border border-[#24322c] rounded-xl p-2.5 space-y-1.5">
+            <div class="h-8 rounded-lg border border-white/20" style="background:#7E22CE"></div>
+            <div class="font-bold text-white">共通仮アクセント</div>
+            <div class="font-mono text-slate-400">#7E22CE</div>
+          </div>
+          <div class="bg-[#0e1412] border border-[#24322c] rounded-xl p-2.5 space-y-1.5">
+            <div class="h-8 rounded-lg border border-white/20" style="background:#0B0F0E"></div>
+            <div class="font-bold text-white">ダーク 地</div>
+            <div class="font-mono text-slate-400">#0B0F0E</div>
+          </div>
+          <div class="bg-[#0e1412] border border-[#24322c] rounded-xl p-2.5 space-y-1.5">
+            <div class="h-8 rounded-lg border border-white/20" style="background:#121715"></div>
+            <div class="font-bold text-white">ダーク カード</div>
+            <div class="font-mono text-slate-400">#121715</div>
+          </div>
+          <div class="bg-[#0e1412] border border-[#24322c] rounded-xl p-2.5 space-y-1.5">
+            <div class="h-8 rounded-lg border border-white/20" style="background:#1B221F"></div>
+            <div class="font-bold text-white">ダーク 選択面</div>
+            <div class="font-mono text-slate-400">#1B221F</div>
+          </div>
+          <div class="bg-[#0e1412] border border-[#24322c] rounded-xl p-2.5 space-y-1.5">
+            <div class="h-8 rounded-lg border border-black/20" style="background:#F8FAFC"></div>
+            <div class="font-bold text-white">ダーク 文字</div>
+            <div class="font-mono text-slate-400">#F8FAFC</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 bg-[#151e1b] border border-[#2a3933] rounded-2xl p-4 sm:p-5 space-y-3 shadow-xl">
+        <h2 class="text-sm sm:text-base font-bold text-white">制約チェック（現行維持確認）</h2>
+        <ul class="text-xs text-slate-300 space-y-1.5 leading-relaxed list-disc pl-5">
+          <li>文言・ボタン構成・遷移先・説明文は現行どおり（新規機能なし）</li>
+          <li>決定ボタン強調は各画面1か所（<strong>はじめる</strong>／<strong>はじめから</strong>）</li>
+          <li>基準 <strong>844×390</strong>・安全領域 <strong>左44 / 右44 / 上12 / 下21px</strong> 内に全操作要素を収容</li>
+          <li>初期表示文字数（空白除）：タイトル <strong>64字</strong>／モード選択 <strong>140字</strong>（250字以内）</li>
+          <li>全操作ボタン <strong>44px以上</strong>、全表示文字 <strong>11px以上</strong></li>
+          <li>ゲームのコード・保存形式・仕組みは一切未変更</li>
+        </ul>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- PNG 書き出しフォールバック用プレビューモーダル（iFrame制限時等に備える） -->
+  <div id="exportModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="bg-[#151e1b] border border-[#2e4038] rounded-2xl w-full max-w-4xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h3 id="exportModalTitle" class="text-base font-bold text-white">844×390 画像プレビュー</h3>
+          <p class="text-[11px] text-slate-400">自動保存がブロックされた場合は、下の画像を長押し／右クリックして保存してください。</p>
+        </div>
+        <button id="closeExportModalBtn" type="button" class="min-w-[44px] min-h-[44px] rounded-xl bg-[#202d28] hover:bg-[#2b3d36] text-white font-bold text-lg border border-[#3a4f46]">×</button>
+      </div>
+      <div id="exportModalBody" class="rounded-xl overflow-hidden border border-[#2e4038] bg-[#0b0f0e] flex items-center justify-center"></div>
+      <div class="flex justify-end gap-2">
+        <button id="downloadSvgFallbackBtn" type="button" class="min-h-[44px] px-4 rounded-xl bg-[#202d28] hover:bg-[#2b3d36] text-white text-xs font-bold border border-[#3a4f46]">SVG形式で保存（844×390）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知（alert()不使用） -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] hidden px-4 py-2.5 rounded-xl bg-[#101916] text-white text-xs font-bold border border-emerald-400/60 shadow-2xl max-w-[92vw] text-center"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 固定データ（現行の文言・説明を一字一句そのまま保持）
+    // =========================================================================
+    const MODES = [
+      {
+        id: 'hs',
+        title: '高校',
+        role: 'チーム育成',
+        desc: '自校を育てて全国制覇を目指す',
+        tag: '青春・戦術',
+        details: [
+          '選手を育て、勧誘して3年間のチームを回します。',
+          '日を進め、練習と戦術を決めて大会を戦います。',
+          '2026年4月1日から。実在校名は検証用です。'
+        ]
+      },
+      {
+        id: 'success',
+        title: 'サクセス',
+        role: '1人育成',
+        desc: '一人の選手を引退まで支える',
+        tag: '成長・物語',
+        details: ['横向きで遊びます。']
+      },
+      {
+        id: 'jleague',
+        title: 'Jリーグ',
+        role: 'クラブ運営',
+        desc: 'プロクラブを率いて頂点へ',
+        tag: '編成・連戦',
+        details: ['横向きで遊びます。']
+      },
+      {
+        id: 'national',
+        title: '日本代表',
+        role: '世界挑戦',
+        desc: '代表監督として世界に挑む',
+        tag: '招集・世界大会',
+        details: ['横向きで遊びます。']
+      }
+    ];
+
+    // アクセント比較用プリセット（金・虹は不使用）
+    const ACCENT_PRESETS = [
+      { label: '仮色(紫)', hex: '#7E22CE' },
+      { label: '青', hex: '#2563EB' },
+      { label: '赤', hex: '#DC2626' },
+      { label: '緑', hex: '#15803D' },
+      { label: '水色', hex: '#38BDF8' },
+      { label: '灰白', hex: '#E2E8F0' }
+    ];
+
+    // インタラクティブ見本状態
+    const state = {
+      theme: 'pop',        // 'pop' | 'dark'
+      screen: 'title',     // 'title' | 'mode'
+      selectedMode: 'hs',  // 初期選択は高校
+      hasSave: false,      // セーブなし（続きから無効）を初期確認状態に
+      showSafeGuide: false,
+      modalOpen: false,
+      accent: '#7E22CE'    // 自校未選択時の共通仮色
+    };
+
+    // フォールバックSVG保管
+    let lastExportSvg = '';
+    let lastExportName = 'crest_screen_844x390';
+
+    // =========================================================================
+    // 2. 色ユーティリティ（背景に合わせて白／黒を自動選択・ダーク視認性も補正）
+    // =========================================================================
+    function hexToRgb(hex) {
+      const clean = String(hex).replace('#', '');
+      const full = clean.length === 3
+        ? clean.split('').map(c => c + c).join('')
+        : clean;
+      const n = parseInt(full, 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    }
+
+    function rgbToHex(r, g, b) {
+      const clamp = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+      return `#${clamp(r)}${clamp(g)}${clamp(b)}`;
+    }
+
+    function relativeLuminance(hex) {
+      const { r, g, b } = hexToRgb(hex);
+      const lin = v => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    }
+
+    function contrastRatio(hexA, hexB) {
+      const l1 = relativeLuminance(hexA);
+      const l2 = relativeLuminance(hexB);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+
+    function mixHex(hexA, hexB, t) {
+      const a = hexToRgb(hexA);
+      const b = hexToRgb(hexB);
+      return rgbToHex(
+        a.r + (b.r - a.r) * t,
+        a.g + (b.g - a.g) * t,
+        a.b + (b.b - a.b) * t
+      );
+    }
+
+    /** 1色の自校アクセントからボタン文字色・枠線・テキスト色・淡色面を一括導出 */
+    function deriveAccentTokens(accentHex, theme) {
+      const darkInk = theme === 'pop' ? '#1E1712' : '#0B0F0E';
+      const white = '#FFFFFF';
+      const cWhite = contrastRatio(accentHex, white);
+      const cDark = contrastRatio(accentHex, darkInk);
+      const onColor = cWhite >= cDark ? white : darkInk;
+      const onRatio = Math.max(cWhite, cDark);
+
+      // カード表面上でのテキスト・細い枠線用（暗すぎ／明るすぎ時のみ同色相でコントラスト確保）
+      const cardSurface = theme === 'pop' ? '#FDF6E3' : '#1B221F';
+      let lineColor = accentHex;
+      let textColor = accentHex;
+
+      if (theme === 'dark') {
+        let step = 0;
+        while (contrastRatio(lineColor, cardSurface) < 3.6 && step < 12) {
+          lineColor = mixHex(lineColor, '#FFFFFF', 0.14);
+          step++;
+        }
+        textColor = lineColor;
+        step = 0;
+        while (contrastRatio(textColor, cardSurface) < 5.0 && step < 12) {
+          textColor = mixHex(textColor, '#FFFFFF', 0.14);
+          step++;
+        }
+      } else {
+        let step = 0;
+        while (contrastRatio(lineColor, '#FFFFFF') < 3.2 && step < 12) {
+          lineColor = mixHex(lineColor, '#1F1814', 0.16);
+          step++;
+        }
+        textColor = lineColor;
+        step = 0;
+        while (contrastRatio(textColor, '#FFFFFF') < 4.6 && step < 12) {
+          textColor = mixHex(textColor, '#1F1814', 0.16);
+          step++;
+        }
+      }
+
+      const tintBg = theme === 'pop'
+        ? mixHex(accentHex, '#FFFFFF', 0.88)
+        : mixHex(accentHex, '#121715', 0.78);
+
+      const softRing = theme === 'dark'
+        ? mixHex(lineColor, '#0B0F0E', 0.55)
+        : mixHex(accentHex, '#FFFFFF', 0.72);
+
+      const primaryBorder = theme === 'pop' ? '#3A2E25' : lineColor;
+      const primaryShadow = theme === 'pop'
+        ? '0 3px 0 #3A2E25'
+        : '0 3px 0 #050807';
+
+      return {
+        accent: accentHex,
+        onColor,
+        onRatio,
+        onLabel: onColor === white ? '白' : '黒',
+        lineColor,
+        textColor,
+        tintBg,
+        softRing,
+        primaryBorder,
+        primaryShadow
+      };
+    }
+
+    function accentCssVars(accentHex, theme) {
+      const t = deriveAccentTokens(accentHex, theme);
+      return [
+        `--g-accent:${t.accent}`,
+        `--g-accent-on:${t.onColor}`,
+        `--g-accent-line:${t.lineColor}`,
+        `--g-accent-text:${t.textColor}`,
+        `--g-accent-tint:${t.tintBg}`,
+        `--g-accent-soft-ring:${t.softRing}`,
+        `--g-primary-border:${t.primaryBorder}`,
+        `--g-primary-shadow:${t.primaryShadow}`
+      ].join(';');
+    }
+
+    // =========================================================================
+    // 3. 自作SVG線画（外部画像・金・虹は不使用）
+    //    HTML画面とPNG書き出しSVGの両方で同一関数を共有し、見た目を完全一致させる
+    // =========================================================================
+
+    /** 小さな線画アイコン群 */
+    function iconSvg(name, size = 16, strokeColor = 'currentColor') {
+      const common = `width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${strokeColor}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"`;
+      switch (name) {
+        case 'eye':
+          return `<svg ${common}><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>`;
+        case 'settings':
+          return `<svg ${common}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82 1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>`;
+        case 'back':
+          return `<svg ${common}><path d="m15 18-6-6 6-6"/></svg>`;
+        case 'play':
+          return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${strokeColor}"><path d="M7 5.5v13l11-6.5Z"/></svg>`;
+        case 'refresh':
+          return `<svg ${common}><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>`;
+        case 'doc':
+          return `<svg ${common}><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8.5h6M9 12.5h6M9 16.5h4"/></svg>`;
+        case 'check':
+          return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${strokeColor}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`;
+        case 'hs':
+          return `<svg ${common}><path d="M3 10.5 12 4l9 6.5"/><path d="M5 10.5V20h14v-9.5"/><path d="M10 20v-4.5h4V20"/><circle cx="12" cy="11.5" r="1.4"/></svg>`;
+        case 'success':
+          return `<svg ${common}><circle cx="10" cy="10" r="3"/><path d="M4.5 19.5c.8-3 2.9-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><path d="m18.5 5 .8 1.9 2 .2-1.5 1.3.5 2-1.8-1-1.8 1 .5-2-1.5-1.3 2-.2Z"/></svg>`;
+        case 'jleague':
+          return `<svg ${common}><path d="M7 5h10v4a5 5 0 0 1-10 0V5Z"/><path d="M7 7H4.5a2 2 0 0 0 0 4H7M17 7h2.5a2 2 0 0 1 0 4H17"/><path d="M12 14v4M8.5 19.5h7"/></svg>`;
+        case 'national':
+          return `<svg ${common}><circle cx="12" cy="12" r="8.5"/><path d="M3.8 12h16.4"/><path d="M12 3.5c2.6 2.5 4 5.4 4 8.5s-1.4 6-4 8.5c-2.6-2.5-4-5.4-4-8.5s1.4-6 4-8.5Z"/></svg>`;
+        default:
+          return '';
+      }
+    }
+    /** タイトル画面背景（844×390 フルブリード サッカーピッチ線画） */
+    function buildTitlePitchInner(theme, accentHex) {
+      const t = deriveAccentTokens(accentHex, theme);
+      const isPop = theme === 'pop';
+
+      const sky = isPop ? '#D8F0DF' : '#0B0F0E';
+      const horizonBg = isPop ? '#BFDDC9' : '#111916';
+      const building = isPop ? '#9ABAA6' : '#16211D';
+      const buildingStroke = isPop ? '#6F8F7C' : '#263630';
+      const tree = isPop ? '#79A88C' : '#14201C';
+      const fence = isPop ? '#5D7C6A' : '#273832';
+
+      const turfA = isPop ? '#2F825E' : '#132B21';
+      const turfB = isPop ? '#378F69' : '#173428';
+      const chalk = isPop ? 'rgba(253,246,227,0.68)' : 'rgba(248,250,252,0.34)';
+      const chalkSoft = isPop ? 'rgba(253,246,227,0.35)' : 'rgba(248,250,252,0.16)';
+      const goalFrame = isPop ? '#FDF6E3' : '#DCE6E1';
+      const goalNet = isPop ? 'rgba(253,246,227,0.28)' : 'rgba(248,250,252,0.15)';
+      const vignette = isPop ? 'rgba(30,68,51,0.18)' : 'rgba(0,0,0,0.44)';
+
+      // 芝の縦ストライプ（遠近風）
+      let stripes = '';
+      const stripeCount = 10;
+      for (let i = 0; i < stripeCount; i++) {
+        if (i % 2 === 1) {
+          const x1 = (844 / stripeCount) * i;
+          const x2 = x1 + 844 / stripeCount;
+          stripes += `<rect x="${x1.toFixed(1)}" y="74" width="${(x2 - x1).toFixed(1)}" height="316" fill="${turfB}" />`;
+        }
+      }
+
+      // フェンス支柱
+      let fencePosts = '';
+      for (let x = 22; x < 844; x += 56) {
+        fencePosts += `<line x1="${x}" y1="40" x2="${x}" y2="74" stroke="${fence}" stroke-width="1.5" opacity="0.7" />`;
+      }
+
+      // 遠景：ポップは校舎と木、ダークはナイター照明塔とスタジアム屋根
+      const skyline = isPop
+        ? `
+          <rect x="0" y="0" width="844" height="74" fill="${sky}" />
+          <rect x="0" y="52" width="844" height="22" fill="${horizonBg}" />
+          <!-- 校舎シルエット -->
+          <rect x="64" y="14" width="132" height="58" rx="2" fill="${building}" stroke="${buildingStroke}" stroke-width="1.5" />
+          <rect x="80" y="24" width="16" height="14" rx="1" fill="${sky}" opacity="0.65" />
+          <rect x="106" y="24" width="16" height="14" rx="1" fill="${sky}" opacity="0.65" />
+          <rect x="132" y="24" width="16" height="14" rx="1" fill="${sky}" opacity="0.65" />
+          <rect x="158" y="24" width="16" height="14" rx="1" fill="${sky}" opacity="0.65" />
+          <rect x="80" y="45" width="16" height="13" rx="1" fill="${sky}" opacity="0.55" />
+          <rect x="106" y="45" width="16" height="13" rx="1" fill="${sky}" opacity="0.55" />
+          <rect x="132" y="45" width="16" height="13" rx="1" fill="${sky}" opacity="0.55" />
+          <rect x="158" y="45" width="16" height="13" rx="1" fill="${sky}" opacity="0.55" />
+          <!-- 校庭の木 -->
+          <circle cx="242" cy="50" r="22" fill="${tree}" stroke="${buildingStroke}" stroke-width="1.5" />
+          <circle cx="274" cy="55" r="17" fill="${tree}" stroke="${buildingStroke}" stroke-width="1.5" />
+          <circle cx="628" cy="48" r="25" fill="${tree}" stroke="${buildingStroke}" stroke-width="1.5" />
+          <circle cx="668" cy="56" r="18" fill="${tree}" stroke="${buildingStroke}" stroke-width="1.5" />
+          <!-- グラウンドのネットフェンス -->
+          <line x1="0" y1="43" x2="844" y2="43" stroke="${fence}" stroke-width="1.5" opacity="0.65" />
+          <line x1="0" y1="57" x2="844" y2="57" stroke="${fence}" stroke-width="1" opacity="0.45" />
+          ${fencePosts}
+        `
+        : `
+          <rect x="0" y="0" width="844" height="74" fill="${sky}" />
+          <!-- スタジアム遠景屋根ライン -->
+          <path d="M0 74V46Q210 18 422 26Q634 18 844 46V74Z" fill="${building}" stroke="${buildingStroke}" stroke-width="1.5" />
+          <!-- ナイター照明塔＆光円錐 -->
+          <line x1="126" y1="12" x2="126" y2="74" stroke="${buildingStroke}" stroke-width="2" />
+          <rect x="110" y="8" width="32" height="9" rx="2" fill="#2A3A34" stroke="#536B61" stroke-width="1" />
+          <polygon points="116,17 136,17 310,330 20,330" fill="#F8FAFC" opacity="0.045" />
+          <line x1="718" y1="12" x2="718" y2="74" stroke="${buildingStroke}" stroke-width="2" />
+          <rect x="702" y="8" width="32" height="9" rx="2" fill="#2A3A34" stroke="#536B61" stroke-width="1" />
+          <polygon points="708,17 728,17 824,330 534,330" fill="#F8FAFC" opacity="0.045" />
+        `;
+
+      // 左右の立体ゴール（シンプル・クリーンな線画）
+      const leftGoal = `
+        <g opacity="0.9">
+          <polygon points="46,158 124,142 124,256 46,274" fill="${goalNet}" stroke="${goalNet}" stroke-width="1" />
+          <line x1="46" y1="196" x2="124" y2="180" stroke="${goalNet}" stroke-width="1" />
+          <line x1="46" y1="234" x2="124" y2="218" stroke="${goalNet}" stroke-width="1" />
+          <line x1="72" y1="153" x2="72" y2="268" stroke="${goalNet}" stroke-width="1" />
+          <line x1="98" y1="147" x2="98" y2="262" stroke="${goalNet}" stroke-width="1" />
+          <path d="M46 274V158L124 142V256" fill="none" stroke="${goalFrame}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" />
+        </g>
+      `;
+      const rightGoal = `
+        <g opacity="0.9">
+          <polygon points="798,158 720,142 720,256 798,274" fill="${goalNet}" stroke="${goalNet}" stroke-width="1" />
+          <line x1="798" y1="196" x2="720" y2="180" stroke="${goalNet}" stroke-width="1" />
+          <line x1="798" y1="234" x2="720" y2="218" stroke="${goalNet}" stroke-width="1" />
+          <line x1="772" y1="153" x2="772" y2="268" stroke="${goalNet}" stroke-width="1" />
+          <line x1="746" y1="147" x2="746" y2="262" stroke="${goalNet}" stroke-width="1" />
+          <path d="M798 274V158L720 142V256" fill="none" stroke="${goalFrame}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" />
+        </g>
+      `;
+
+      // 戦術線画（パスコース＆控えめなボール＋選手マーカー）
+      const chalkTactics = `
+        <!-- パス軌道の破線（アクセントの主張を抑えた白チョーク調） -->
+        <path d="M226 276 Q326 238 422 252 Q522 266 616 184" fill="none" stroke="${chalkSoft}" stroke-width="2" stroke-dasharray="6 6" />
+        <!-- 戦術フォーメーションのノード -->
+        <g opacity="0.88">
+          <circle cx="226" cy="276" r="10" fill="${isPop ? '#FDF6E3' : '#1B221F'}" stroke="${isPop ? '#3A2E25' : '#F8FAFC'}" stroke-width="2" />
+          <circle cx="226" cy="276" r="4" fill="${t.accent}" />
+          <circle cx="274" cy="148" r="8" fill="${isPop ? '#FDF6E3' : '#1B221F'}" stroke="${isPop ? '#3A2E25' : '#F8FAFC'}" stroke-width="1.8" opacity="0.8" />
+          <circle cx="576" cy="288" r="8" fill="${isPop ? '#FDF6E3' : '#1B221F'}" stroke="${isPop ? '#3A2E25' : '#F8FAFC'}" stroke-width="1.8" opacity="0.8" />
+          <circle cx="616" cy="184" r="10" fill="${isPop ? '#FDF6E3' : '#1B221F'}" stroke="${isPop ? '#3A2E25' : '#F8FAFC'}" stroke-width="2" />
+          <path d="M612 184h8M616 180v8" stroke="${isPop ? '#3A2E25' : '#F8FAFC'}" stroke-width="1.6" />
+        </g>
+        <!-- センタースポットのシンプルなサッカーボール線画 -->
+        <g transform="translate(422, 232)">
+          <circle r="10.5" fill="${isPop ? '#FDF6E3' : '#E6EEE9'}" stroke="${isPop ? '#3A2E25' : '#0B0F0E'}" stroke-width="1.8" />
+          <polygon points="0,-4.5 4.3,-1.4 2.7,3.6 -2.7,3.6 -4.3,-1.4" fill="${isPop ? '#3A2E25' : '#1B221F'}" />
+          <line x1="0" y1="-4.5" x2="0" y2="-9.6" stroke="${isPop ? '#3A2E25' : '#1B221F'}" stroke-width="1.2" />
+          <line x1="4.3" y1="-1.4" x2="9.1" y2="-3" stroke="${isPop ? '#3A2E25' : '#1B221F'}" stroke-width="1.2" />
+          <line x1="-4.3" y1="-1.4" x2="-9.1" y2="-3" stroke="${isPop ? '#3A2E25' : '#1B221F'}" stroke-width="1.2" />
+          <line x1="2.7" y1="3.6" x2="5.6" y2="8.2" stroke="${isPop ? '#3A2E25' : '#1B221F'}" stroke-width="1.2" />
+          <line x1="-2.7" y1="3.6" x2="-5.6" y2="8.2" stroke="${isPop ? '#3A2E25' : '#1B221F'}" stroke-width="1.2" />
+        </g>
+      `;
+
+      return `
+        ${skyline}
+        <rect x="0" y="74" width="844" height="316" fill="${turfA}" />
+        ${stripes}
+        <!-- サイドライン・タッチライン -->
+        <line x1="0" y1="74" x2="844" y2="74" stroke="${chalk}" stroke-width="2.2" />
+        <rect x="46" y="88" width="752" height="286" rx="2" fill="none" stroke="${chalk}" stroke-width="2" />
+        <!-- ハーフウェイライン＆センターサークル -->
+        <line x1="422" y1="88" x2="422" y2="374" stroke="${chalk}" stroke-width="2" />
+        <ellipse cx="422" cy="232" rx="76" ry="54" fill="none" stroke="${chalk}" stroke-width="2" />
+        <!-- ペナルティエリア（左右） -->
+        <rect x="46" y="128" width="128" height="206" fill="none" stroke="${chalk}" stroke-width="2" />
+        <rect x="46" y="170" width="54" height="122" fill="none" stroke="${chalk}" stroke-width="1.8" />
+        <path d="M174 196A42 36 0 0 1 174 268" fill="none" stroke="${chalk}" stroke-width="1.8" />
+        <rect x="670" y="128" width="128" height="206" fill="none" stroke="${chalk}" stroke-width="2" />
+        <rect x="744" y="170" width="54" height="122" fill="none" stroke="${chalk}" stroke-width="1.8" />
+        <path d="M670 196A42 36 0 0 0 670 268" fill="none" stroke="${chalk}" stroke-width="1.8" />
+        <!-- コーナーアーク -->
+        <path d="M46 102A14 14 0 0 0 60 88" fill="none" stroke="${chalk}" stroke-width="1.6" />
+        <path d="M784 88A14 14 0 0 0 798 102" fill="none" stroke="${chalk}" stroke-width="1.6" />
+        <path d="M46 360A14 14 0 0 1 60 374" fill="none" stroke="${chalk}" stroke-width="1.6" />
+        <path d="M798 360A14 14 0 0 0 784 374" fill="none" stroke="${chalk}" stroke-width="1.6" />
+        ${leftGoal}
+        ${rightGoal}
+        ${chalkTactics}
+        <!-- 中央ロゴ可読性のための柔らかいコントラスト帯 -->
+        <rect x="0" y="74" width="844" height="316" fill="${vignette}" />
+      `;
+    }
+
+    /** モード選択画面の背景（控えめな芝ストライプ＋ピッチライン透かし） */
+    function buildModeBgInner(theme) {
+      const isPop = theme === 'pop';
+      const bg = isPop ? '#D8F0DF' : '#0B0F0E';
+      const stripe = isPop ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.025)';
+      const line = isPop ? 'rgba(46,112,78,0.14)' : 'rgba(248,250,252,0.05)';
+      let diag = '';
+      for (let x = -390; x < 1200; x += 64) {
+        diag += `<polygon points="${x},390 ${x + 32},390 ${x + 252},0 ${x + 220},0" fill="${stripe}" />`;
+      }
+      return `
+        <rect width="844" height="390" fill="${bg}" />
+        ${diag}
+        <line x1="422" y1="0" x2="422" y2="390" stroke="${line}" stroke-width="3" />
+        <circle cx="422" cy="195" r="108" fill="none" stroke="${line}" stroke-width="3" />
+        <rect x="28" y="34" width="788" height="322" rx="8" fill="none" stroke="${line}" stroke-width="2" />
+      `;
+    }
+
+    /** 4枚カード用の自作SVGイラスト（viewBox 0 0 166 104） */
+    function buildModeArtInner(modeId, theme, accentHex) {
+      const t = deriveAccentTokens(accentHex, theme);
+      const isPop = theme === 'pop';
+      const turfA = isPop ? '#2F825E' : '#132C22';
+      const turfB = isPop ? '#378F69' : '#18362B';
+      const chalk = isPop ? 'rgba(253,246,227,0.68)' : 'rgba(248,250,252,0.34)';
+      const line = isPop ? '#3A2E25' : '#DCE6E1';
+
+      const baseStripes = `
+        <rect x="0" y="28" width="166" height="76" fill="${turfA}" />
+        <rect x="24" y="28" width="24" height="76" fill="${turfB}" />
+        <rect x="72" y="28" width="24" height="76" fill="${turfB}" />
+        <rect x="120" y="28" width="24" height="76" fill="${turfB}" />
+        <rect x="8" y="34" width="150" height="62" fill="none" stroke="${chalk}" stroke-width="1.3" />
+        <line x1="83" y1="34" x2="83" y2="96" stroke="${chalk}" stroke-width="1.2" />
+        <circle cx="83" cy="65" r="13" fill="none" stroke="${chalk}" stroke-width="1.2" />
+      `;
+
+      if (modeId === 'hs') {
+        const sky = isPop ? '#DCEFE2' : '#111A17';
+        const bld = isPop ? '#A9C3B2' : '#1B2823';
+        return `
+          <rect width="166" height="28" fill="${sky}" />
+          <rect x="14" y="7" width="44" height="21" fill="${bld}" stroke="${line}" stroke-width="1" />
+          <rect x="20" y="12" width="6" height="5" fill="${sky}" />
+          <rect x="30" y="12" width="6" height="5" fill="${sky}" />
+          <rect x="40" y="12" width="6" height="5" fill="${sky}" />
+          <circle cx="132" cy="19" r="9" fill="${isPop ? '#80AD92' : '#172821'}" stroke="${line}" stroke-width="1" />
+          <circle cx="146" cy="21" r="7" fill="${isPop ? '#80AD92' : '#172821'}" stroke="${line}" stroke-width="1" />
+          ${baseStripes}
+          <!-- 左右ゴール -->
+          <path d="M8 50L22 46V78L8 82" fill="rgba(255,255,255,0.14)" stroke="${chalk}" stroke-width="1.4" />
+          <path d="M158 50L144 46V78L158 82" fill="rgba(255,255,255,0.14)" stroke="${chalk}" stroke-width="1.4" />
+          <!-- チームフォーメーションの線画 -->
+          <path d="M40 54L74 62L112 52L130 70" fill="none" stroke="${chalk}" stroke-width="1.3" stroke-dasharray="3 3" />
+          <circle cx="40" cy="54" r="5" fill="${t.accent}" stroke="${isPop ? '#FDF6E3' : '#F8FAFC'}" stroke-width="1.4" />
+          <circle cx="74" cy="62" r="5" fill="${t.accent}" stroke="${isPop ? '#FDF6E3' : '#F8FAFC'}" stroke-width="1.4" />
+          <circle cx="52" cy="78" r="4.5" fill="${t.accent}" stroke="${isPop ? '#FDF6E3' : '#F8FAFC'}" stroke-width="1.2" />
+          <circle cx="112" cy="52" r="4.5" fill="${isPop ? '#FDF6E3' : '#26342E'}" stroke="${line}" stroke-width="1.2" />
+          <circle cx="122" cy="76" r="4.5" fill="${isPop ? '#FDF6E3' : '#26342E'}" stroke="${line}" stroke-width="1.2" />
+        `;
+      }
+
+      if (modeId === 'success') {
+        const sky = isPop ? '#EAE4D2' : '#141B19';
+        return `
+          <rect width="166" height="28" fill="${sky}" />
+          <!-- さわやかな練習風景の屋根＆木 -->
+          <rect x="18" y="13" width="38" height="15" fill="${isPop ? '#B8C4B6' : '#1C2622'}" stroke="${line}" stroke-width="1" />
+          <circle cx="128" cy="20" r="8" fill="${isPop ? '#8DB196' : '#172520'}" stroke="${line}" stroke-width="1" />
+          ${baseStripes}
+          <!-- ドリブル軌道 -->
+          <path d="M22 72 Q42 42 62 72 T102 72 T138 56" fill="none" stroke="${chalk}" stroke-width="1.6" stroke-dasharray="3.5 3" />
+          <!-- コーン（金・虹不使用：白／テーマ色） -->
+          <polygon points="56,74 62,61 68,74" fill="${isPop ? '#FDF6E3' : '#E2EAE6'}" stroke="${line}" stroke-width="1.2" />
+          <polygon points="82,78 88,65 94,78" fill="${isPop ? '#FDF6E3' : '#E2EAE6'}" stroke="${line}" stroke-width="1.2" />
+          <polygon points="108,74 114,61 120,74" fill="${isPop ? '#FDF6E3' : '#E2EAE6'}" stroke="${line}" stroke-width="1.2" />
+          <!-- 主役選手マーカー -->
+          <circle cx="28" cy="64" r="6.5" fill="${t.accent}" stroke="${isPop ? '#FDF6E3' : '#F8FAFC'}" stroke-width="1.6" />
+          <circle cx="38" cy="73" r="3" fill="${isPop ? '#FDF6E3' : '#F8FAFC'}" stroke="${line}" stroke-width="1" />
+        `;
+      }
+
+      if (modeId === 'jleague') {
+        const sky = isPop ? '#223338' : '#090D0C';
+        return `
+          <rect width="166" height="28" fill="${sky}" />
+          <!-- スタジアム照明＆観客スタンド線 -->
+          <path d="M0 28V16Q83 6 166 16V28Z" fill="${isPop ? '#324A4F' : '#131C19'}" stroke="#56706A" stroke-width="1" />
+          <rect x="26" y="6" width="16" height="5" rx="1" fill="#E8F1EE" />
+          <polygon points="28,11 40,11 72,96 4,96" fill="#FFFFFF" opacity="0.09" />
+          <rect x="124" y="6" width="16" height="5" rx="1" fill="#E8F1EE" />
+          <polygon points="126,11 138,11 162,96 94,96" fill="#FFFFFF" opacity="0.09" />
+          ${baseStripes}
+          <!-- 戦術ゾーン枠＆連携線 -->
+          <rect x="38" y="44" width="90" height="42" fill="none" stroke="${chalk}" stroke-width="1.2" stroke-dasharray="3 2" />
+          <line x1="83" y1="44" x2="83" y2="86" stroke="${chalk}" stroke-width="1" stroke-dasharray="3 2" />
+          <path d="M52 54L82 58L114 52L96 76L62 74Z" fill="none" stroke="${isPop ? '#FDF6E3' : '#F8FAFC'}" stroke-width="1.1" opacity="0.8" />
+          <circle cx="52" cy="54" r="4.2" fill="${t.accent}" stroke="#FFFFFF" stroke-width="1.2" />
+          <circle cx="82" cy="58" r="4.2" fill="${t.accent}" stroke="#FFFFFF" stroke-width="1.2" />
+          <circle cx="114" cy="52" r="4.2" fill="${t.accent}" stroke="#FFFFFF" stroke-width="1.2" />
+          <circle cx="96" cy="76" r="4.2" fill="${t.accent}" stroke="#FFFFFF" stroke-width="1.2" />
+          <circle cx="62" cy="74" r="4.2" fill="${t.accent}" stroke="#FFFFFF" stroke-width="1.2" />
+        `;
+      }
+
+      // national（日本代表）
+      const sky = isPop ? '#CFE2EC' : '#0E1719';
+      return `
+        <rect width="166" height="28" fill="${sky}" />
+        <!-- 地球弧と国際スタジアムアーチ -->
+        <path d="M0 28Q83 -4 166 28" fill="none" stroke="${isPop ? '#4E7B94' : '#3C5C69'}" stroke-width="1.6" />
+        <ellipse cx="83" cy="28" rx="48" ry="22" fill="none" stroke="${isPop ? '#4E7B94' : '#3C5C69'}" stroke-width="1.1" opacity="0.7" />
+        <line x1="83" y1="5" x2="83" y2="28" stroke="${isPop ? '#4E7B94' : '#3C5C69'}" stroke-width="1" opacity="0.7" />
+        ${baseStripes}
+        <path d="M158 48L142 44V76L158 80" fill="rgba(255,255,255,0.16)" stroke="${chalk}" stroke-width="1.4" />
+        <!-- ロングクロス軌道 -->
+        <path d="M26 78 Q82 32 138 60" fill="none" stroke="${chalk}" stroke-width="1.7" stroke-dasharray="4 3" />
+        <circle cx="26" cy="78" r="5" fill="${t.accent}" stroke="#FFFFFF" stroke-width="1.4" />
+        <circle cx="128" cy="54" r="4.4" fill="${isPop ? '#FDF6E3' : '#26342E'}" stroke="${line}" stroke-width="1.2" />
+        <circle cx="138" cy="60" r="4.8" fill="${t.accent}" stroke="#FFFFFF" stroke-width="1.4" />
+        <circle cx="130" cy="74" r="3" fill="#FFFFFF" stroke="${line}" stroke-width="1" />
+      `;
+    }
+
+    // =========================================================================
+    // 4. HTMLステージ描画（インタラクティブ版＆4面一覧で共用）
+    // =========================================================================
+    function renderStageHtml(opts) {
+      const {
+        screen,
+        theme,
+        accent,
+        selectedModeId = 'hs',
+        hasSave = false,
+        showSafeGuide = false,
+        modalOpen = false,
+        interactive = false
+      } = opts;
+
+      const selectedMode = MODES.find(m => m.id === selectedModeId) || MODES[0];
+      const themeClass = theme === 'dark' ? 'theme-dark' : 'theme-pop';
+      const guideClass = showSafeGuide ? 'show-safe-guide' : '';
+      const attrAction = (name) => interactive ? `data-action="${name}"` : '';
+
+      const bgSvg = screen === 'title'
+        ? `<svg width="844" height="390" viewBox="0 0 844 390" style="position:absolute;inset:0;z-index:1;display:block;">${buildTitlePitchInner(theme, accent)}</svg>`
+        : `<svg width="844" height="390" viewBox="0 0 844 390" style="position:absolute;inset:0;z-index:1;display:block;">${buildModeBgInner(theme)}</svg>`;
+
+      let bodyHtml = '';
+
+      if (screen === 'title') {
+        bodyHtml = `
+          <div class="safe-area" style="justify-content:space-between;">
+            <!-- 右上共通ボタン -->
+            <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;height:44px;flex-shrink:0;">
+              <button type="button" class="g-btn g-btn-quiet" ${attrAction('watch')}>
+                ${iconSvg('eye', 15)}<span>世界最高峰の試合を観戦</span>
+              </button>
+              <button type="button" class="g-btn g-btn-quiet" ${attrAction('settings')}>
+                ${iconSvg('settings', 15)}<span>設定</span>
+              </button>
+            </div>
+
+            <!-- 中央ロゴブロック -->
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;margin-top:-8px;">
+              <div class="hero-kicker">育成 × 戦術シミュレーション</div>
+              <h2 class="hero-title-text">高校サッカー監督</h2>
+              <div class="hero-en-pill">KICK OFF TO NATIONALS</div>
+            </div>
+
+            <!-- 下部2ボタン（どちらもモード選択へ進む） -->
+            <div style="display:flex;justify-content:center;align-items:center;flex-shrink:0;">
+              <div class="title-dock">
+                <button type="button" class="g-btn g-btn-primary" style="min-width:154px;height:46px;" ${attrAction('goto-mode')}>
+                  ${iconSvg('play', 14, 'currentColor')}<span>はじめる</span>
+                </button>
+                <button type="button" class="g-btn" style="min-width:190px;height:46px;font-size:13px;" ${attrAction('goto-mode')}>
+                  ${iconSvg('refresh', 15)}<span>続きから・読み込み</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        const cardsHtml = MODES.map(mode => {
+          const isSel = mode.id === selectedModeId;
+          return `
+            <button type="button" class="mode-card ${isSel ? 'is-selected' : ''}" ${interactive ? `data-select-mode="${mode.id}"` : ''} aria-pressed="${isSel}">
+              <span class="card-sel-tab" aria-hidden="true">${iconSvg('check', 12, 'currentColor')}</span>
+              <span class="card-corner-tl" aria-hidden="true"></span>
+              <span class="card-corner-tr" aria-hidden="true"></span>
+              <div class="card-art-frame">
+                <svg width="100%" height="100%" viewBox="0 0 166 104" preserveAspectRatio="xMidYMid slice" style="display:block;">
+                  ${buildModeArtInner(mode.id, theme, accent)}
+                </svg>
+                <span class="card-icon-badge" aria-hidden="true">${iconSvg(mode.id, 15, 'currentColor')}</span>
+              </div>
+              <div class="card-title-row">
+                <span class="card-title">${mode.title}</span>
+                <span class="card-role">${mode.role}</span>
+              </div>
+              <div class="card-desc">${mode.desc}</div>
+              <div class="card-tag-row">
+                <span class="card-tag">${mode.tag}</span>
+              </div>
+              <span class="card-sel-bar" aria-hidden="true"></span>
+            </button>
+          `;
+        }).join('');
+
+        const continueAttr = hasSave
+          ? attrAction('continue-game')
+          : 'disabled aria-disabled="true"';
+
+        const modalHtml = `
+          <div class="g-modal-overlay ${modalOpen ? 'is-open' : ''}" ${attrAction('close-modal-bg')}>
+            <div class="g-modal-box" role="dialog" aria-modal="true" aria-label="${selectedMode.title}の説明">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9999px;background:var(--g-accent);color:var(--g-accent-on);border:1.5px solid var(--g-primary-border);">
+                    ${iconSvg(selectedMode.id, 16, 'currentColor')}
+                  </span>
+                  <span style="font-size:18px;font-weight:900;">${selectedMode.title}</span>
+                  <span style="font-size:12px;font-weight:700;color:var(--g-accent-text);">${selectedMode.role}</span>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.55;margin-bottom:16px;">
+                ${selectedMode.details.map(line => `<p style="margin:0;">${line}</p>`).join('')}
+              </div>
+              <div style="display:flex;justify-content:flex-end;">
+                <button type="button" class="g-btn g-btn-primary" style="min-width:112px;" ${attrAction('close-modal')}>閉じる</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        bodyHtml = `
+          <div class="safe-area" style="gap:10px;">
+            <!-- 上部バー（戻る・モード選択・右上共通2ボタン） -->
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;height:44px;flex-shrink:0;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <button type="button" class="g-btn g-btn-quiet" style="padding:0 14px 0 10px;" ${attrAction('goto-title')}>
+                  ${iconSvg('back', 16)}<span>戻る</span>
+                </button>
+                <div class="mode-heading-pill">モード選択</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button type="button" class="g-btn g-btn-quiet" ${attrAction('watch')}>
+                  ${iconSvg('eye', 15)}<span>世界最高峰の試合を観戦</span>
+                </button>
+                <button type="button" class="g-btn g-btn-quiet" ${attrAction('settings')}>
+                  ${iconSvg('settings', 15)}<span>設定</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 4枚カード行 -->
+            <div class="mode-grid">${cardsHtml}</div>
+
+            <!-- 下部ドック（説明ボタン ＋ はじめから / 続きから / 読み込む） -->
+            <div class="mode-dock">
+              <button type="button" class="g-btn g-btn-quiet" style="min-width:96px;" ${attrAction('open-modal')} aria-label="${selectedMode.title}の説明を開く">
+                ${iconSvg('doc', 15)}<span>${selectedMode.title}</span>
+              </button>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button type="button" class="g-btn g-btn-primary" style="min-width:118px;font-size:13px;" ${attrAction('start-new')}>
+                  はじめから
+                </button>
+                <button type="button" class="g-btn ${hasSave ? '' : 'g-btn-disabled'}" style="min-width:96px;" ${continueAttr}>
+                  続きから
+                </button>
+                <button type="button" class="g-btn" style="min-width:96px;" ${attrAction('load-save')}>
+                  読み込む
+                </button>
+              </div>
+            </div>
+          </div>
+          ${modalHtml}
+        `;
+      }
+
+      const safeGuideHtml = `
+        <div class="safe-guide" aria-hidden="true">
+          <div class="safe-guide-box"></div>
+          <span class="safe-guide-tag" style="top:2px;left:50%;transform:translateX(-50%);">上12px</span>
+          <span class="safe-guide-tag" style="bottom:2px;left:50%;transform:translateX(-50%);">下21px</span>
+          <span class="safe-guide-tag" style="top:50%;left:2px;transform:translateY(-50%);">左44</span>
+          <span class="safe-guide-tag" style="top:50%;right:2px;transform:translateY(-50%);">右44</span>
+        </div>
+      `;
+
+      return `
+        <div class="game-stage ${themeClass} ${guideClass}" style="${accentCssVars(accent, theme)}">
+          ${bgSvg}
+          ${bodyHtml}
+          ${safeGuideHtml}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. 純SVG 844×390 PNG書き出しエンジン（iOS Safari含む全ブラウザ安定動作）
+    // =========================================================================
+    function xmlEsc(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /** HTMLと同一座標・配色で純粋な 844×390 SVG 文字列を生成 */
+    function buildPureExportSvg(screen, theme, accentHex, selectedModeId = 'hs', hasSave = false) {
+      const t = deriveAccentTokens(accentHex, theme);
+      const isPop = theme === 'pop';
+      const font = 'Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Yu Gothic, Meiryo, sans-serif';
+
+      const p = isPop ? {
+        surface: '#FDF6E3',
+        surfaceStrong: '#FFFFFF',
+        ink: '#3A2E25',
+        inkMuted: '#66584D',
+        border: '#3A2E25',
+        borderSoft: 'rgba(58,46,37,0.72)',
+        dockBg: 'rgba(253,246,227,0.96)',
+        pillBg: '#EEF7F0',
+        pillBorder: 'rgba(58,46,37,0.35)',
+        disabledBg: '#EBE4D3',
+        disabledInk: '#726559',
+        disabledBorder: '#9E9081',
+        shadow: '#3A2E25'
+      } : {
+        surface: '#121715',
+        surfaceStrong: '#1B221F',
+        ink: '#F8FAFC',
+        inkMuted: '#A3B3AC',
+        border: '#384640',
+        borderSoft: '#2A3430',
+        dockBg: 'rgba(18,23,21,0.94)',
+        pillBg: '#0B0F0E',
+        pillBorder: '#36443E',
+        disabledBg: '#121715',
+        disabledInk: '#6D7E76',
+        disabledBorder: '#303D37',
+        shadow: '#050807'
+      };
+
+      let content = '';
+
+      if (screen === 'title') {
+        content = `
+          ${buildTitlePitchInner(theme, accentHex)}
+          <!-- 右上：世界最高峰の試合を観戦 / 設定 -->
+          <g font-family="${font}" font-weight="700" font-size="12">
+            <rect x="536" y="14" width="184" height="44" rx="22" fill="${p.shadow}" opacity="${isPop ? '0.65' : '0.8'}" />
+            <rect x="536" y="12" width="184" height="44" rx="22" fill="${isPop ? p.surface : p.surfaceStrong}" stroke="${isPop ? p.border : '#3A4942'}" stroke-width="1.6" />
+            <g transform="translate(551, 26)" fill="none" stroke="${p.ink}" stroke-width="1.8" stroke-linecap="round">
+              <path d="M1 8s3-5.2 7.5-5.2S16 8 16 8s-3 5.2-7.5 5.2S1 8 1 8Z"/><circle cx="8.5" cy="8" r="2.2"/>
+            </g>
+            <text x="637" y="38.5" text-anchor="middle" fill="${p.ink}">世界最高峰の試合を観戦</text>
+
+            <rect x="728" y="14" width="72" height="44" rx="22" fill="${p.shadow}" opacity="0.65" />
+            <rect x="728" y="12" width="72" height="44" rx="22" fill="${isPop ? p.surface : p.surfaceStrong}" stroke="${isPop ? p.border : '#3A4942'}" stroke-width="1.6" />
+            <circle cx="747" cy="34" r="5" fill="none" stroke="${p.ink}" stroke-width="1.8" stroke-dasharray="2.6 1.5" />
+            <text x="771" y="38.5" text-anchor="middle" fill="${p.ink}">設定</text>
+          </g>
+
+          <!-- 中央ロゴ -->
+          <g font-family="${font}" text-anchor="middle">
+            <!-- キッカー -->
+            <rect x="309" y="106" width="226" height="30" rx="15" fill="${p.shadow}" />
+            <rect x="309" y="104" width="226" height="30" rx="15" fill="${isPop ? p.surface : p.surfaceStrong}" stroke="${isPop ? p.border : '#3D4C45'}" stroke-width="2" />
+            <text x="422" y="123.5" font-size="12" font-weight="800" fill="${p.ink}" letter-spacing="1">育成 × 戦術シミュレーション</text>
+
+            <!-- 大見出し -->
+            <text x="422" y="201" font-size="50" font-weight="900" letter-spacing="2.5" fill="${p.shadow}" stroke="${p.shadow}" stroke-width="10" stroke-linejoin="round">高校サッカー監督</text>
+            <text x="422" y="196" font-size="50" font-weight="900" letter-spacing="2.5" fill="${isPop ? '#FDF6E3' : '#F8FAFC'}" stroke="${isPop ? '#3A2E25' : '#0B0F0E'}" stroke-width="8" stroke-linejoin="round" paint-order="stroke fill">高校サッカー監督</text>
+
+            <!-- 英字サブ -->
+            <rect x="306" y="220" width="232" height="30" rx="15" fill="${isPop ? '#3A2E25' : '#050807'}" />
+            <rect x="306" y="218" width="232" height="30" rx="15" fill="${isPop ? '#FDF6E3' : '#121715'}" stroke="${t.lineColor}" stroke-width="2" />
+            <text x="422" y="237.5" font-size="12" font-weight="800" fill="${t.textColor}" letter-spacing="1.6">KICK OFF TO NATIONALS</text>
+          </g>
+
+          <!-- 下部ボタンドック -->
+          <g font-family="${font}" font-weight="700">
+            <rect x="235" y="311" width="374" height="60" rx="30" fill="${p.shadow}" opacity="${isPop ? '1' : '0.6'}" />
+            <rect x="235" y="307" width="374" height="60" rx="30" fill="${p.dockBg}" stroke="${isPop ? p.border : '#3A4942'}" stroke-width="2" />
+
+            <!-- はじめる（決定強調） -->
+            <rect x="245" y="317" width="154" height="46" rx="23" fill="${p.shadow}" />
+            <rect x="245" y="314" width="154" height="46" rx="23" fill="${t.accent}" stroke="${t.primaryBorder}" stroke-width="2.5" />
+            <polygon points="282,331 282,343 292,337" fill="${t.onColor}" />
+            <text x="331" y="342" text-anchor="middle" font-size="14" font-weight="800" fill="${t.onColor}">はじめる</text>
+
+            <!-- 続きから・読み込み -->
+            <rect x="409" y="317" width="190" height="46" rx="23" fill="${p.shadow}" />
+            <rect x="409" y="314" width="190" height="46" rx="23" fill="${p.surfaceStrong}" stroke="${p.border}" stroke-width="2" />
+            <text x="504" y="342" text-anchor="middle" font-size="13" fill="${p.ink}">↻ 続きから・読み込み</text>
+          </g>
+        `;
+      } else {
+        // モード選択画面（844×390）
+        const cardW = 181.5;
+        const cardGap = 10;
+        const startX = 44;
+        const cardsSvg = MODES.map((m, idx) => {
+          const isSel = m.id === selectedModeId;
+          const x = startX + idx * (cardW + cardGap);
+          const y = isSel ? 69 : 75;
+          const h = 219;
+
+          return `
+            <g transform="translate(${x}, ${y})">
+              ${isSel ? `
+                <rect x="0" y="5" width="${cardW}" height="${h}" rx="12" fill="${isPop ? '#3A2E25' : '#050807'}" opacity="${isPop ? '1' : '0.65'}" />
+                <rect x="-2" y="-2" width="${cardW + 4}" height="${h + 4}" rx="15" fill="none" stroke="${t.softRing}" stroke-width="3" opacity="${isPop ? '0' : '1'}" />
+              ` : `
+                <rect x="0" y="2" width="${cardW}" height="${h}" rx="14" fill="rgba(0,0,0,0.2)" />
+              `}
+              <rect x="0" y="0" width="${cardW}" height="${h}" rx="14" fill="${isSel ? p.surfaceStrong : p.surface}" stroke="${isSel ? t.lineColor : p.borderSoft}" stroke-width="${isSel ? '3.5' : '2'}" />
+
+              ${isSel ? `
+                <!-- 上端チェック突起タブ -->
+                <rect x="${cardW / 2 - 17}" y="-11" width="34" height="18" rx="9" fill="${t.accent}" stroke="${t.primaryBorder}" stroke-width="2" />
+                <path d="M${cardW / 2 - 5} -2 L${cardW / 2 - 1.5} 1.5 L${cardW / 2 + 5.5} -5.5" fill="none" stroke="${t.onColor}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                <!-- 四隅L字ブラケット -->
+                <path d="M5 13V6Q5 5 6 5H13" fill="none" stroke="${t.lineColor}" stroke-width="2" />
+                <path d="M${cardW - 13} 5H${cardW - 6}Q${cardW - 5} 5 ${cardW - 5} 6V13" fill="none" stroke="${t.lineColor}" stroke-width="2" />
+                <!-- 下辺アクセントバー -->
+                <rect x="10" y="${h - 9}" width="${cardW - 20}" height="4" rx="2" fill="${t.accent}" />
+              ` : ''}
+
+              <!-- イラスト枠 -->
+              <clipPath id="clip_${theme}_${m.id}_${idx}">
+                <rect x="8" y="8" width="${cardW - 16}" height="104" rx="8" />
+              </clipPath>
+              <g transform="translate(8,8)" clip-path="url(#clip_${theme}_${m.id}_${idx})">
+                <svg width="${cardW - 16}" height="104" viewBox="0 0 166 104" preserveAspectRatio="xMidYMid slice">
+                  ${buildModeArtInner(m.id, theme, accentHex)}
+                </svg>
+              </g>
+              <rect x="8" y="8" width="${cardW - 16}" height="104" rx="8" fill="none" stroke="${isSel ? t.lineColor : p.borderSoft}" stroke-width="${isSel ? '2' : '1.5'}" />
+              <!-- 右下丸バッジ -->
+              <circle cx="${cardW - 28}" cy="92" r="14" fill="${isSel ? t.accent : p.surface}" stroke="${isSel ? t.primaryBorder : p.border}" stroke-width="1.6" />
+              <circle cx="${cardW - 28}" cy="92" r="4.5" fill="none" stroke="${isSel ? t.onColor : p.ink}" stroke-width="1.8" />
+
+              <!-- テキスト -->
+              <text x="10" y="136" font-family="${font}" font-size="16" font-weight="900" fill="${isSel ? t.textColor : p.ink}">${xmlEsc(m.title)}</text>
+              <text x="${cardW - 10}" y="135" text-anchor="end" font-family="${font}" font-size="11" font-weight="700" fill="${isSel ? t.textColor : p.inkMuted}">${xmlEsc(m.role)}</text>
+              <text x="10" y="156" font-family="${font}" font-size="11" font-weight="500" fill="${p.ink}">${xmlEsc(m.desc.slice(0, 14))}</text>
+              ${m.desc.length > 14 ? `<text x="10" y="170" font-family="${font}" font-size="11" font-weight="500" fill="${p.ink}">${xmlEsc(m.desc.slice(14))}</text>` : ''}
+
+              <!-- タグ -->
+              <rect x="10" y="182" width="${Math.max(76, m.tag.length * 12 + 20)}" height="22" rx="11" fill="${isSel ? t.tintBg : p.pillBg}" stroke="${isSel ? t.lineColor : p.pillBorder}" stroke-width="1.4" />
+              <text x="${10 + Math.max(76, m.tag.length * 12 + 20) / 2}" y="197" text-anchor="middle" font-family="${font}" font-size="11" font-weight="700" fill="${p.ink}">${xmlEsc(m.tag)}</text>
+            </g>
+          `;
+        }).join('');
+
+        const selMode = MODES.find(m => m.id === selectedModeId) || MODES[0];
+
+        content = `
+          ${buildModeBgInner(theme)}
+          <!-- 上部ヘッダーバー -->
+          <g font-family="${font}" font-weight="700">
+            <rect x="44" y="14" width="76" height="44" rx="22" fill="${p.shadow}" opacity="0.65" />
+            <rect x="44" y="12" width="76" height="44" rx="22" fill="${isPop ? p.surface : p.surfaceStrong}" stroke="${isPop ? p.border : '#3A4942'}" stroke-width="1.6" />
+            <text x="82" y="38.5" text-anchor="middle" font-size="12" fill="${p.ink}">‹ 戻る</text>
+
+            <rect x="130" y="12" width="124" height="44" rx="22" fill="${isPop ? p.surface : p.surfaceStrong}" stroke="${isPop ? p.border : '#384740'}" stroke-width="2" />
+            <text x="192" y="39.5" text-anchor="middle" font-size="17" font-weight="900" fill="${p.ink}">モード選択</text>
+
+            <rect x="536" y="14" width="184" height="44" rx="22" fill="${p.shadow}" opacity="0.65" />
+            <rect x="536" y="12" width="184" height="44" rx="22" fill="${isPop ? p.surface : p.surfaceStrong}" stroke="${isPop ? p.border : '#3A4942'}" stroke-width="1.6" />
+            <text x="628" y="38.5" text-anchor="middle" font-size="12" fill="${p.ink}">世界最高峰の試合を観戦</text>
+
+            <rect x="728" y="14" width="72" height="44" rx="22" fill="${p.shadow}" opacity="0.65" />
+            <rect x="728" y="12" width="72" height="44" rx="22" fill="${isPop ? p.surface : p.surfaceStrong}" stroke="${isPop ? p.border : '#3A4942'}" stroke-width="1.6" />
+            <text x="764" y="38.5" text-anchor="middle" font-size="12" fill="${p.ink}">設定</text>
+          </g>
+
+          <!-- 4枚カード -->
+          ${cardsSvg}
+
+          <!-- 下部ドック -->
+          <g font-family="${font}" font-weight="700">
+            <rect x="44" y="314" width="756" height="58" rx="29" fill="${p.shadow}" />
+            <rect x="44" y="311" width="756" height="58" rx="29" fill="${p.dockBg}" stroke="${isPop ? p.border : '#36453E'}" stroke-width="2" />
+
+            <!-- 説明ボタン -->
+            <rect x="54" y="320" width="96" height="44" rx="22" fill="${p.shadow}" opacity="0.55" />
+            <rect x="54" y="318" width="96" height="44" rx="22" fill="${isPop ? p.surface : p.surfaceStrong}" stroke="${isPop ? p.border : '#3A4942'}" stroke-width="1.6" />
+            <text x="102" y="344.5" text-anchor="middle" font-size="12" fill="${p.ink}">▤ ${xmlEsc(selMode.title)}</text>
+
+            <!-- はじめから -->
+            <rect x="462" y="321" width="118" height="44" rx="22" fill="${p.shadow}" />
+            <rect x="462" y="318" width="118" height="44" rx="22" fill="${t.accent}" stroke="${t.primaryBorder}" stroke-width="2.5" />
+            <text x="521" y="345" text-anchor="middle" font-size="13" font-weight="800" fill="${t.onColor}">はじめから</text>
+
+            <!-- 続きから（無効/有効） -->
+            ${hasSave ? `
+              <rect x="588" y="321" width="96" height="44" rx="22" fill="${p.shadow}" />
+              <rect x="588" y="318" width="96" height="44" rx="22" fill="${p.surfaceStrong}" stroke="${p.border}" stroke-width="2" />
+              <text x="636" y="344.5" text-anchor="middle" font-size="12" fill="${p.ink}">続きから</text>
+            ` : `
+              <rect x="588" y="318" width="96" height="44" rx="22" fill="${p.disabledBg}" stroke="${p.disabledBorder}" stroke-width="2" stroke-dasharray="5 4" />
+              <text x="636" y="344.5" text-anchor="middle" font-size="12" fill="${p.disabledInk}">続きから</text>
+            `}
+
+            <!-- 読み込む -->
+            <rect x="692" y="321" width="98" height="44" rx="22" fill="${p.shadow}" />
+            <rect x="692" y="318" width="98" height="44" rx="22" fill="${p.surfaceStrong}" stroke="${p.border}" stroke-width="2" />
+            <text x="741" y="344.5" text-anchor="middle" font-size="12" fill="${p.ink}">読み込む</text>
+          </g>
+        `;
+      }
+
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="844" height="390" viewBox="0 0 844 390">${content}</svg>`;
+    }
+
+    function exportScreenAsPng(screen, theme, accent, selectedModeId, hasSave) {
+      const svgStr = buildPureExportSvg(screen, theme, accent, selectedModeId, hasSave);
+      const filename = `${screen}_${theme}_844x390.png`;
+      lastExportSvg = svgStr;
+      lastExportName = `${screen}_${theme}_844x390`;
+
+      try {
+        const img = new Image();
+        const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+        img.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = 844;
+            canvas.height = 390;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, 844, 390);
+            const pngUrl = canvas.toDataURL('image/png');
+
+            const a = document.createElement('a');
+            a.href = pngUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast(`${filename} を書き出しました（844×390）`);
+          } catch (err) {
+            openExportFallbackModal(dataUrl, filename);
+          }
+        };
+        img.onerror = () => openExportFallbackModal(dataUrl, filename);
+        img.src = dataUrl;
+      } catch (err) {
+        showToast('画像生成に失敗しました');
+      }
+    }
+
+    function openExportFallbackModal(imgUrl, filename) {
+      document.getElementById('exportModalTitle').textContent = `${filename}（プレビュー）`;
+      document.getElementById('exportModalBody').innerHTML = `<img src="${imgUrl}" width="844" height="390" alt="${filename}" class="w-full h-auto block" />`;
+      const modal = document.getElementById('exportModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    // =========================================================================
+    // 6. UI描画 & レスポンシブ自動スケーリング
+    // =========================================================================
+    function applyAllScales() {
+      document.querySelectorAll('.stage-outer').forEach(outer => {
+        const stage = outer.querySelector('.game-stage');
+        if (!stage) return;
+        const w = outer.clientWidth;
+        if (w <= 0) return;
+        const scale = w / 844;
+        stage.style.transform = `scale(${scale})`;
+        outer.style.height = `${390 * scale}px`;
+      });
+    }
+
+    function updateCharCountDisplay() {
+      const host = document.getElementById('mainStageHost');
+      const stage = host.querySelector('.game-stage');
+      if (!stage) return;
+      // 安全領域ラベル等を除外した実テキスト文字数（空白除去）
+      const clone = stage.cloneNode(true);
+      clone.querySelectorAll('.safe-guide, .g-modal-overlay, svg').forEach(el => el.remove());
+      const charLen = (clone.textContent || '').replace(/\s+/g, '').length;
+
+      const kpiEl = document.getElementById('kpiCharCount');
+      kpiEl.textContent = `${charLen} / 250`;
+      kpiEl.className = charLen <= 250 ? 'text-sm font-bold text-emerald-300' : 'text-sm font-bold text-rose-400';
+
+      const sName = state.screen === 'title' ? 'タイトル画面' : 'モード選択';
+      const tName = state.theme === 'pop' ? 'ポップ' : 'ダーク';
+      document.getElementById('stageStatusLabel').textContent =
+        `表示中：${sName}（${tName}）／ 初期表示文字数（空白除）: ${charLen} 字（目安250字以内）`;
+    }
+
+    function renderAccentReadout() {
+      const t = deriveAccentTokens(state.accent, state.theme);
+      document.getElementById('accentHexLabel').textContent = state.accent.toUpperCase();
+      const chip = document.getElementById('onAccentChip');
+      chip.style.backgroundColor = state.accent;
+      chip.style.color = t.onColor;
+      chip.textContent = `Aa ${t.onLabel}`;
+      document.getElementById('onAccentRatio').textContent = `${t.onRatio.toFixed(2)}:1`;
+    }
+
+    function renderMainStage() {
+      const host = document.getElementById('mainStageHost');
+      host.innerHTML = renderStageHtml({
+        screen: state.screen,
+        theme: state.theme,
+        accent: state.accent,
+        selectedModeId: state.selectedMode,
+        hasSave: state.hasSave,
+        showSafeGuide: state.showSafeGuide,
+        modalOpen: state.modalOpen,
+        interactive: true
+      });
+      bindMainStageEvents();
+      applyAllScales();
+      updateCharCountDisplay();
+      renderAccentReadout();
+    }
+
+    function renderGallery() {
+      const items = [
+        { screen: 'title', theme: 'pop',  title: 'タイトル画面｜ポップ（初期案）', sub: '844×390・ミント地＋クリーム・決定強調1か所' },
+        { screen: 'title', theme: 'dark', title: 'タイトル画面｜ダーク（同構成）',   sub: '844×390・#0B0F0E系・ナイター照明風ピッチ' },
+        { screen: 'mode',  theme: 'pop',  title: 'モード選択｜ポップ（高校 選択中／続きから 無効）', sub: '844×390・選択中＝上突起＋太枠＋底帯＋白面' },
+        { screen: 'mode',  theme: 'dark', title: 'モード選択｜ダーク（高校 選択中／続きから 無効）', sub: '844×390・同構成・#1B221F選択面' }
+      ];
+
+      const grid = document.getElementById('galleryGrid');
+      grid.innerHTML = items.map((it, idx) => `
+        <div class="bg-[#0e1412] border border-[#24322c] rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs sm:text-sm font-bold text-white">${it.title}</div>
+              <div class="text-[11px] text-slate-400">${it.sub}</div>
+            </div>
+          </div>
+          <div class="stage-outer">
+            ${renderStageHtml({
+              screen: it.screen,
+              theme: it.theme,
+              accent: state.accent,
+              selectedModeId: 'hs',
+              hasSave: false,
+              showSafeGuide: false,
+              modalOpen: false,
+              interactive: false
+            })}
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-gallery-export="${idx}" class="flex-1 min-h-[44px] px-3 rounded-xl bg-purple-700 hover:bg-purple-600 text-white border border-purple-400/50 text-xs font-bold transition">
+              844×390 PNG保存
+            </button>
+            <button type="button" data-gallery-load="${idx}" class="min-h-[44px] px-3.5 rounded-xl bg-[#192320] hover:bg-[#23312d] text-slate-100 border border-[#30423b] text-xs font-bold transition">
+              上で操作
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('[data-gallery-export]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const it = items[Number(btn.dataset.galleryExport)];
+          exportScreenAsPng(it.screen, it.theme, state.accent, 'hs', false);
+        });
+      });
+
+      grid.querySelectorAll('[data-gallery-load]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const it = items[Number(btn.dataset.galleryLoad)];
+          state.screen = it.screen;
+          state.theme = it.theme;
+          state.selectedMode = 'hs';
+          state.hasSave = false;
+          state.modalOpen = false;
+          syncControlButtons();
+          renderMainStage();
+          document.getElementById('mainStageOuter').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      });
+
+      applyAllScales();
+    }
+
+    /** 状態比較（選択中／未選択／続きから無効 vs 有効） */
+    function renderStatesShowcase() {
+      const wrap = document.getElementById('statesShowcase');
+      wrap.innerHTML = ['pop', 'dark'].map(theme => {
+        const isPop = theme === 'pop';
+        const title = isPop ? 'ポップの状態標本' : 'ダークの状態標本';
+        const boxCls = isPop ? 'bg-[#D8F0DF] border-[#8cb49a] text-[#3A2E25]' : 'bg-[#0B0F0E] border-[#26322d] text-[#F8FAFC]';
+        const tClass = isPop ? 'theme-pop' : 'theme-dark';
+        const vars = accentCssVars(state.accent, theme);
+
+        return `
+          <div class="rounded-2xl border p-4 space-y-4 ${boxCls} ${tClass}" style="${vars}">
+            <div class="text-xs font-black tracking-wide">${title}</div>
+
+            <!-- カード比較 -->
+            <div class="grid grid-cols-2 gap-3 pt-2">
+              <div class="space-y-1.5">
+                <div class="mode-card is-selected" style="cursor:default;min-height:112px;">
+                  <span class="card-sel-tab">${iconSvg('check', 12, 'currentColor')}</span>
+                  <span class="card-corner-tl"></span>
+                  <span class="card-corner-tr"></span>
+                  <div class="card-title-row" style="margin-top:4px;">
+                    <span class="card-title">高校</span>
+                    <span class="card-role">チーム育成</span>
+                  </div>
+                  <div class="card-desc" style="min-height:auto;">太枠・上突起タブ・L字角・底バー・高さリフト</div>
+                  <span class="card-sel-bar"></span>
+                </div>
+                <div class="text-[11px] font-bold text-center opacity-85">選択中</div>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="mode-card" style="cursor:default;min-height:112px;transform:translateY(3px);">
+                  <div class="card-title-row" style="margin-top:4px;">
+                    <span class="card-title">サクセス</span>
+                    <span class="card-role">1人育成</span>
+                  </div>
+                  <div class="card-desc" style="min-height:auto;">標準角丸・細枠・控えめな影で後退表示</div>
+                </div>
+                <div class="text-[11px] font-bold text-center opacity-85">未選択</div>
+              </div>
+            </div>
+
+            <!-- ボタン状態比較 -->
+            <div class="flex flex-wrap items-center justify-around gap-3 pt-3 border-t ${isPop ? 'border-[#3A2E25]/20' : 'border-white/15'}">
+              <div class="flex flex-col items-center gap-1.5">
+                <button type="button" class="g-btn g-btn-primary" style="min-width:112px;">はじめから</button>
+                <span class="text-[11px] font-bold opacity-85">決定強調</span>
+              </div>
+              <div class="flex flex-col items-center gap-1.5">
+                <button type="button" class="g-btn g-btn-disabled" disabled style="min-width:98px;">続きから</button>
+                <span class="text-[11px] font-bold opacity-85">無効（破線枠）</span>
+              </div>
+              <div class="flex flex-col items-center gap-1.5">
+                <button type="button" class="g-btn" style="min-width:98px;">続きから</button>
+                <span class="text-[11px] font-bold opacity-85">有効（実線枠）</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAccentPresets() {
+      const box = document.getElementById('accentPresets');
+      box.innerHTML = ACCENT_PRESETS.map(p => `
+        <button type="button" data-accent-preset="${p.hex}" class="min-h-[44px] px-2.5 rounded-lg bg-[#192320] hover:bg-[#23312d] border border-[#2e3e38] flex items-center gap-1.5 text-[11px] font-bold text-slate-200 transition">
+          <span class="w-3.5 h-3.5 rounded-full border border-white/40 shrink-0" style="background:${p.hex}"></span>
+          <span>${p.label}</span>
+        </button>
+      `).join('');
+
+      box.querySelectorAll('[data-accent-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.accent = btn.dataset.accentPreset;
+          document.getElementById('accentPicker').value = state.accent;
+          renderAll();
+        });
+      });
+    }
+
+    function syncControlButtons() {
+      document.querySelectorAll('.ctrl-theme-btn').forEach(b => {
+        const active = b.dataset.ctrlTheme === state.theme;
+        b.className = active
+          ? 'ctrl-theme-btn flex-1 min-h-[44px] px-3 rounded-lg text-xs font-bold border transition bg-emerald-600 text-white border-emerald-400'
+          : 'ctrl-theme-btn flex-1 min-h-[44px] px-3 rounded-lg text-xs font-bold border transition bg-[#192320] text-slate-200 border-[#2e3e38]';
+      });
+      document.querySelectorAll('.ctrl-screen-btn').forEach(b => {
+        const active = b.dataset.ctrlScreen === state.screen;
+        b.className = active
+          ? 'ctrl-screen-btn flex-1 min-h-[44px] px-3 rounded-lg text-xs font-bold border transition bg-emerald-600 text-white border-emerald-400'
+          : 'ctrl-screen-btn flex-1 min-h-[44px] px-3 rounded-lg text-xs font-bold border transition bg-[#192320] text-slate-200 border-[#2e3e38]';
+      });
+      document.querySelectorAll('.ctrl-save-btn').forEach(b => {
+        const active = (b.dataset.ctrlSave === '1') === state.hasSave;
+        b.className = active
+          ? 'ctrl-save-btn flex-1 min-h-[44px] px-2.5 rounded-lg text-[11px] font-bold border transition bg-emerald-600 text-white border-emerald-400'
+          : 'ctrl-save-btn flex-1 min-h-[44px] px-2.5 rounded-lg text-[11px] font-bold border transition bg-[#192320] text-slate-200 border-[#2e3e38]';
+      });
+      const safeBtn = document.getElementById('toggleSafeGuideBtn');
+      safeBtn.textContent = `安全領域ガイド: ${state.showSafeGuide ? 'ON' : 'OFF'}`;
+      safeBtn.className = state.showSafeGuide
+        ? 'w-full min-h-[44px] px-3 rounded-lg text-xs font-bold border transition bg-rose-600 text-white border-rose-400'
+        : 'w-full min-h-[44px] px-3 rounded-lg text-xs font-bold border transition bg-[#192320] text-slate-200 border-[#2e3e38] hover:border-rose-400/60';
+    }
+
+    // =========================================================================
+    // 7. イベント処理
+    // =========================================================================
+    function bindMainStageEvents() {
+      const host = document.getElementById('mainStageHost');
+
+      // カード選択
+      host.querySelectorAll('[data-select-mode]').forEach(card => {
+        card.addEventListener('click', () => {
+          state.selectedMode = card.dataset.selectMode;
+          state.modalOpen = false;
+          renderMainStage();
+        });
+      });
+
+      // アクションボタン
+      host.querySelectorAll('[data-action]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const act = btn.dataset.action;
+          const modeObj = MODES.find(m => m.id === state.selectedMode) || MODES[0];
+
+          if (act === 'goto-mode') {
+            state.screen = 'mode';
+            state.modalOpen = false;
+            syncControlButtons();
+            renderMainStage();
+          } else if (act === 'goto-title') {
+            state.screen = 'title';
+            state.modalOpen = false;
+            syncControlButtons();
+            renderMainStage();
+          } else if (act === 'open-modal') {
+            state.modalOpen = true;
+            renderMainStage();
+          } else if (act === 'close-modal') {
+            state.modalOpen = false;
+            renderMainStage();
+          } else if (act === 'close-modal-bg') {
+            if (e.target === btn) {
+              state.modalOpen = false;
+              renderMainStage();
+            }
+          } else if (act === 'watch') {
+            showToast('現行遷移：世界最高峰の試合を観戦 画面へ移動します');
+          } else if (act === 'settings') {
+            showToast('現行遷移：設定画面を開きます');
+          } else if (act === 'start-new') {
+            showToast(`現行遷移：「${modeObj.title}」をはじめから開始します`);
+          } else if (act === 'continue-game') {
+            showToast(`現行遷移：「${modeObj.title}」を続きから再開します`);
+          } else if (act === 'load-save') {
+            showToast(`現行遷移：「${modeObj.title}」のセーブデータ読み込みへ進みます`);
+          }
+        });
+      });
+    }
+
+    function bindOuterControls() {
+      document.querySelectorAll('.ctrl-theme-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.theme = btn.dataset.ctrlTheme;
+          syncControlButtons();
+          renderMainStage();
+        });
+      });
+      document.querySelectorAll('.ctrl-screen-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.screen = btn.dataset.ctrlScreen;
+          state.modalOpen = false;
+          syncControlButtons();
+          renderMainStage();
+        });
+      });
+      document.querySelectorAll('.ctrl-save-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.hasSave = btn.dataset.ctrlSave === '1';
+          syncControlButtons();
+          renderMainStage();
+        });
+      });
+      document.getElementById('toggleSafeGuideBtn').addEventListener('click', () => {
+        state.showSafeGuide = !state.showSafeGuide;
+        syncControlButtons();
+        renderMainStage();
+      });
+      document.getElementById('accentPicker').addEventListener('input', (e) => {
+        state.accent = e.target.value;
+        renderAll();
+      });
+      document.getElementById('exportCurrentPngBtn').addEventListener('click', () => {
+        exportScreenAsPng(state.screen, state.theme, state.accent, state.selectedMode, state.hasSave);
+      });
+
+      document.getElementById('closeExportModalBtn').addEventListener('click', () => {
+        const m = document.getElementById('exportModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+      document.getElementById('downloadSvgFallbackBtn').addEventListener('click', () => {
+        if (!lastExportSvg) return;
+        const blob = new Blob([lastExportSvg], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${lastExportName}.svg`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('SVG（844×390）を保存しました');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (state.modalOpen) {
+            state.modalOpen = false;
+            renderMainStage();
+          }
+          const exp = document.getElementById('exportModal');
+          if (!exp.classList.contains('hidden')) {
+            exp.classList.add('hidden');
+            exp.classList.remove('flex');
+          }
+        }
+      });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden', 'toast-show');
+      void el.offsetWidth;
+      el.classList.add('toast-show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function renderAll() {
+      syncControlButtons();
+      renderMainStage();
+      renderGallery();
+      renderStatesShowcase();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        renderAccentPresets();
+        bindOuterControls();
+        renderAll();
+        window.addEventListener('resize', applyAllScales);
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(applyAllScales);
+          ro.observe(document.body);
+        }
+      } catch (err) {
+        console.error('初期化エラー:', err);
+      }
+    });
+  </script>
+</body>
+</html>

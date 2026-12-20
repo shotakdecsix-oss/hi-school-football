@@ -251,9 +251,9 @@ for (let y = 1; y <= years; y++) {
   // 年のまとめ（自校の成績）
   const results = [];
   for (const c of Object.values(s.comps)) if (c.teams?.includes(s.ownSchool)) results.push([c.code, c.kind, c.champion === s.ownSchool ? 'W' : (c.table ? (c.table.findIndex(r => r[0] === s.ownSchool) + 1) : null), c.rounds?.length ?? null]);
-  const cupWinsByComp = {};
-  for (const c of Object.values(s.comps)) if (c.kind === 'cup' && c.teams?.includes(s.ownSchool)) { let w = 0; for (const id of c.rounds.flat()) { const f = s.matches[id]; if (f?.res && (f.home === s.ownSchool || f.away === s.ownSchool) && won(f)) w++; } cupWinsByComp[c.code] = [w, c.rounds.length, c.champion === s.ownSchool]; }
-  const row = { year: y, std: +std().toFixed(1), squad: act.length, cnt, gradeRank, sCountXI, sCount: cnt.S, meanTop11: +(starters.reduce((a, x) => a + x.sc, 0) / 11).toFixed(1), poolR, invR, ownMatches: own.n, cupWins: cupWinsByComp };
+  const cupWinsByComp = {}, stageByComp = {};
+  for (const c of Object.values(s.comps)) if (c.kind === 'cup' && c.teams?.includes(s.ownSchool)) { let w = 0; for (const id of c.rounds.flat()) { const f = s.matches[id]; if (f?.res && (f.home === s.ownSchool || f.away === s.ownSchool) && won(f)) w++; } cupWinsByComp[c.code] = [w, c.rounds.length, c.champion === s.ownSchool]; let k = -1; c.rounds.forEach((r, i) => { if (r.some(id => { const f = s.matches[id]; return f?.res && (f.home === s.ownSchool || f.away === s.ownSchool); })) k = i; }); stageByComp[c.code] = [k, c.rounds.length]; }
+  const row = { year: y, std: +std().toFixed(1), squad: act.length, cnt, gradeRank, sCountXI, sCount: cnt.S, meanTop11: +(starters.reduce((a, x) => a + x.sc, 0) / 11).toFixed(1), poolR, invR, ownMatches: own.n, cupWins: cupWinsByComp, stage: stageByComp };
   if (y === 1) row.initDelta = +(act.filter(p => meta.get(p.id)?.origin === 'initial').reduce((a, p) => a + roleScore(p) - meta.get(p.id).entry, 0) / Math.max(1, act.filter(p => meta.get(p.id)?.origin === 'initial').length)).toFixed(2);
   const wasYear = s.recruit.year;
   s = startNextSeason(s);

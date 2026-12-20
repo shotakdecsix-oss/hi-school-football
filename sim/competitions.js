@@ -37,19 +37,17 @@ export function nextOwnMatch(state) {
   return Object.values(state.matches).filter(m => isOwnMatch(state, m) && m.res === null)
     .sort((a, b) => a.day - b.day || a.id.localeCompare(b.id))[0] || null;
 }
-// 他校の力（data/real-schools.js の 3〜10 = 総合値÷10 の旧尺度）を新入生の下げ幅と同じだけ下げる（新しく作る学校だけ）。
-// 下げ幅は 1.55: 新しく作る学校の power は 0.1 刻みの旧値から 1.55 を引くので、下2桁が「5」で終わる。これを「新しい尺度の学校」の
-// しるしにする（学校データに項目を足さない。古い保存の他校は 0.1 刻みのまま＝従来の力の尺度・従来の生成式）。
-export const POWER_SHIFT = 1.55;
-export const isNewScale = school => Math.round(school.power * 100) % 10 === 5;
-export const otherLevel = school => isNewScale(school)
-  ? (school.power >= 8 - POWER_SHIFT ? 'strong' : school.power >= 6 - POWER_SHIFT ? 'standard' : 'weak')
-  : (school.power >= 8 ? 'strong' : school.power >= 6 ? 'standard' : 'weak');
-// 他校の選手は保存せず、試合のたびに「学校ID・年度・席・学年・月」から決定的に作る（新しい尺度の学校）。
+// 他校の力（data/real-schools.js の 3〜10 = 総合値÷10 の旧尺度）を新入生の下げ幅と同じだけ下げる（新しく作る学校だけ。2026-12-19）。
+// 古い保存の他校は下げていない値のまま（水準の切り方が一段ずれて強さが変わるが、読み込みは壊れない。SHO 2026-12-20）。
+export const POWER_SHIFT = 1.5;
+export const otherLevel = school => school.power >= 8 - POWER_SHIFT ? 'strong' : school.power >= 6 - POWER_SHIFT ? 'standard' : 'weak';
+// 他校の選手は保存せず、試合のたびに「学校ID・年度・席・学年・月」から決定的に作る（すべての他校。印は使わない）。
 // 強さは自校と同じ目標表（水準×学年の年度末のランク人数。12人あたり。SHO 2026-12-19）から直接決める:
 //   1人ごとに固定の百分位 u（選手IDから）を持ち、学年ごとの年度末の表の分位点 Q(学年,u) がその学年の年度末の強さ。
 //   学年が上がるときは Q(学年-1,u) → Q(学年,u) と連続的に上がる（同じ人が続く）。年の中は月に応じて緩やかに上がる（YEAR_FRAC）。
 //   1年の4月の強さは、1年の年度末 − 入学後の1年目の伸び（ENTRY_GAIN。自校の実測）。形（得意・不得意）は従来の生成式のまま、全能力を同じ点だけ動かす。
+// 表の数字は固定（自校の実測分布から作った。プレイ中の自校の強さには連動しない）。自校の生成・成長を変えたら、
+// `node tools/oppdist.mjs 出力ディレクトリ`（growthbalance.mjs の標準・強豪・弱小の結果）で測り直して、ここと ENTRY_GAIN を手で更新する。
 export const OPP_TARGET = {
   weak: [[0, 0, 0, .04, .54, 2.75, 5, 3.68], [0, .11, .21, 1.18, 3.04, 4.43, 2.75, .29], [0, .11, .36, 1.71, 3.11, 4.21, 2.36, .14]],
   standard: [[0, .07, 1.07, 3.36, 4.64, 2.57, .29, 0], [.07, .64, 1.86, 4.89, 3.39, 1.14, 0, 0], [.14, .96, 2.89, 4.54, 2.86, .54, .07, 0]],
@@ -70,7 +68,6 @@ export function targetQuantile(level, grade, u) {
 }
 export function otherSchoolAbility(seed, id, pos, grade, school, day) {
   const level = otherLevel(school), keys = roleAbilityKeys(pos);
-  if (!isNewScale(school)) return generateYouthAbility(seed, id, pos, grade, keys, level).ab;
   const base = generateYouthAbility(seed, id, pos, 1, keys, level, ENTRY_DROP, true).ab; // 形は1年の入部時で固定（学年が上がっても同じ人。全能力を同じ点だけ動かすので、どの能力も下がらない）
   const u = hash4(seed, PURPOSE.opponent, hashStr(id), 77) / 4294967296;
   const end = targetQuantile(level, grade, u), start = grade > 1 ? targetQuantile(level, grade - 1, u) : end - ENTRY_GAIN[level];

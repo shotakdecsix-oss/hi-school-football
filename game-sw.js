@@ -527,8 +527,8 @@ const ASSETS=[
 const CACHE=`hsf-game-${VERSION}`;
 const urls=ASSETS.map(path=>new URL(path,self.location.href).href);
 const gameUrl=new URL('./game.html',self.location.href);
-const titlePaths=['./','./index.html'].map(path=>new URL(path,self.location.href).pathname);
-const pages=[...titlePaths,...['./game.html','./success.html','./pro.html','./national.html'].map(path=>new URL(path,self.location.href).pathname)];
+const titlePaths=['./'].map(path=>new URL(path,self.location.href).pathname);
+const pages=[...titlePaths,...['./index.html','./game.html','./success.html','./pro.html','./national.html'].map(path=>new URL(path,self.location.href).pathname)];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
   // 途中失敗ではactivateしない。旧版のキャッシュ・セーブには触らない。

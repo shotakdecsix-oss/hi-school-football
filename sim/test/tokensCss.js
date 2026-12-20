@@ -52,7 +52,15 @@ console.log('OK onAccent 最悪コントラスト比 ' + worst.toFixed(2));
   const bad = sels.filter(s => !/(^:where\(\.shell\.ds-dark\))|(:where\(\.ds-dark\))/.test(s));
   assert.deepEqual(bad, [], 'darkHome.css に ds-dark 条件のない選択子: ' + bad.slice(0, 5));
   const a = rd('ui/app.js');
-  assert.ok(a.includes("usePreference('theme','pop'") && a.includes("themeMode==='dark'"), 'app.js: ds-dark は theme==="dark" のときだけ');
+  assert.ok(a.includes("usePreference('theme','pop'") && a.includes("themeMode!=='pop'"), 'app.js: ds-dark は theme==="dark" のときだけ');
   assert.ok(!/homeVisible\?'shell mint-pitch ds-dark'/.test(a), 'app.js: ds-dark を無条件に付けない');
-  console.log('OK ポップが初期値・ダークは設定 theme=dark のときだけ');
+  console.log('OK ポップが初期値・ds-dark は theme が pop 以外のときだけ');
+}
+// 段階2: 見た目の設定の画面部品と early apply
+{
+  const a = rd('ui/app.js');
+  assert.ok(a.includes('AppearanceSettings') && a.includes('applyAppearance'), 'app.js に見た目の設定が無い');
+  assert.ok(a.indexOf('readAppearance()') < a.indexOf("render(html`<${App} />`"), '描画の前に適用する');
+  assert.ok(rd('game.html').includes('ui/appearance.css'), 'game.html に appearance.css が無い');
+  console.log('OK 設定画面に見た目・描画前に適用');
 }

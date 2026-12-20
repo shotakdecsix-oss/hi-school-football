@@ -10,7 +10,7 @@ import { FORMATIONS, ROLE } from '../data/formations.js';
 import { formWithRoles, shapeFormWithRoles } from '../data/roles.js';
 import { normRules } from '../data/rules.js';
 import { hash4, f4 } from './core/rng.js';
-import { AB, NAB, effVec } from './abil.js';
+import { AB, NAB, effVec, levelOf } from './abil.js';
 import { stepBall, BALL_EV } from './ball.js';
 import { think, movePlayers, carryBall, touches, takeControl, takerReady, standSpot, keepOut, GK_R0, GK_R1 } from './brain.js';
 import { decide, choiceBuf, CHOICES, PASS_KINDS, SHOT_KINDS, aimPlan, arrZ, choiceFindPass } from './decide.js';
@@ -21,7 +21,7 @@ import { setLook, initLook, look, refreshFace, seeAt, senseAt, memOf, fovOf, NEA
 export { staminaOf } from './stamina.js';
 import { Digest } from './core/digest.js';
 import { clamp, exp } from './core/math.js';
-import { K_ROLL, K_WET_ROLL, K_WIND, CL_WAIT, K_CS, K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W, K_TR_LF, K_TR_FK, K_TR_PK, K_MD, K_MD_INS, K_MD_BIG, MD_MAX, MD_LATE, LD_R, K_FT_J, K_FT_A, K_FT_D } from './geom.js';
+import { K_ROLL, K_WET_ROLL, K_WIND, CL_WAIT, K_CS, K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W, K_TR_LF, K_TR_FK, K_TR_PK, K_MD, K_MD_INS, K_MD_BIG, MD_MAX, MD_LATE, LD_R, K_FT_J, K_FT_A, K_FT_D, K_LV_V, K_LV_A } from './geom.js';
 import { TRAIT_BIT, MAX_TRAITS } from '../data/traits.js';
 import { orderCheck, ORDER_DUR } from './order.js';
 import { statsTick } from './stats.js';
@@ -86,7 +86,7 @@ export function createMatch(inp) {
   const sub = (a, o) => a.subarray(o, o + NP);
   const rules = normRules(input.rules), h = rules.half * 60 * TICK_HZ, e = rules.et * 60 * TICK_HZ;
   const m = {
-    input, seed: input.seed | 0, t: 0, log: [], F, N, pOn, otOn,
+    input, seed: input.seed | 0, t: 0, log: [], F, N, pOn, otOn, lv: levelOf(input), lvB: K_LV_V * (levelOf(input) - 10), // lv: 試合の水準 G（入力から決まる値。v65）
     rules, pEnd: [h, 2 * h, 2 * h + e, 2 * h + 2 * e], // 規定と、各区間（前半・後半・延長前半・延長後半）が終わる tick（入力から決まる値）
     px: sub(F, F_PX), py: sub(F, F_PY), vx: sub(F, F_VX), vy: sub(F, F_VY), tx: sub(F, F_TX), ty: sub(F, F_TY), pc: sub(F, F_PC),
     cd: sub(N, N_CD), act: sub(N, N_ACT), tgt: sub(N, N_TGT), tmr: sub(N, N_TMR),
@@ -308,8 +308,8 @@ function resetTouches(N) {
 function setPlayerAb(m, i, ab, fam = 1) {
   const v = effVec(ab); // 実効値（能力の効きを寝かせたもの。abil.js）
   m.ab.set(v, i * NAB); m.ab0.set(v, i * NAB);
-  m.vmax0[i] = 5.8 + 0.22 * v[AB.SPD]; // 最高速度 (m/s)
-  m.acc0[i] = 4 + 0.2 * v[AB.ACC]; // 加速度 (m/s²)
+  m.vmax0[i] = 5.8 + 0.22 * v[AB.SPD] + K_LV_V * (m.lv - 10); // 最高速度 (m/s)。v65: 試合の水準 G が高いほど両チーム共通で速い
+  m.acc0[i] = 4 + 0.2 * v[AB.ACC] + K_LV_A * (m.lv - 10); // 加速度 (m/s²)
   m.sdr[i] = drainK(v[AB.STM]); m.srec[i] = recoverK(v[AB.STM]);
   fatigue(m, i); // 疲れ分を引いた今の値（vmax・acc）
   m.rgk[i] = m.slot[i] === 0 ? 1.2 + 0.05 * v[AB.GKR] : 0; // GKの届く範囲 (m)

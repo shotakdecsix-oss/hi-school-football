@@ -181,3 +181,26 @@ const pkReplay = new MatchSession(pkResult.input); pkReplay.advance(Infinity);
 assert.equal(pkReplay.result().check,pkResult.check);
 assert.equal(pkResult.engine,ENGINE_VERSION);
 console.log('OK 108000tickを超える延長・PK戦の終了と通し再生一致');
+
+// 他校の選手の強さ（目標表から直接作る。2026-12-20）
+{
+  const { otherSchoolAbility, otherLevel, isNewScale, targetQuantile, POWER_SHIFT } = await import('../competitions.js');
+  const { generateYouthAbility } = await import('../youthAbility.js');
+  const { roleAbilityKeys } = await import('../players.js');
+  const { AB } = await import('../../engine/abil.js');
+  // 古い保存の他校（0.1 刻みの力）は従来の式・従来の水準の切り方のまま
+  const old = { power: 6.3 };
+  assert.equal(isNewScale(old), false); assert.equal(otherLevel(old), 'standard'); assert.equal(otherLevel({ power: 5.9 }), 'weak');
+  for (const g of [1, 2, 3]) assert.deepEqual(otherSchoolAbility(7, 's1:2020:3', 'CM', g, old, dayFromDate(2027, 4, 1)), otherSchoolAbility(7, 's1:2020:3', 'CM', g, old, dayFromDate(2027, 12, 1)));
+  assert.deepEqual(otherSchoolAbility(7, 's1:2020:3', 'CM', 2, old, dayFromDate(2027, 5, 1)), generateYouthAbility(7, 's1:2020:3', 'CM', 2, roleAbilityKeys('CM'), 'standard').ab);
+  // 新しい尺度（下2桁が5）: 年の中で緩やかに上がり、学年が上がるとき連続（同じ人が続く）
+  const nw = { power: +(6.3 - POWER_SHIFT).toFixed(2) };
+  const sc = (g, d) => { const k = roleAbilityKeys('CM'), ab = otherSchoolAbility(7, 's1:2020:3', 'CM', g, nw, d); return k.reduce((a, x) => a + ab[AB[x]], 0) / k.length; };
+  assert.equal(isNewScale({ power: +(7.5 - POWER_SHIFT).toFixed(2) }), true);
+  let prev = -1; for (const m of [4, 5, 6, 7, 8, 9, 10, 11, 12]) { const v = sc(2, dayFromDate(2027, m, 1)); assert.ok(v >= prev - 1, `${m}月 ${v}`); prev = v; }
+  { let up = 0; for (let i = 0; i < 20; i++) { const f = d => { const k = roleAbilityKeys('CM'), ab = otherSchoolAbility(7, `s1:2020:${i}`, 'CM', 2, nw, d); return k.reduce((a, x) => a + ab[AB[x]], 0) / k.length; }; up += f(dayFromDate(2027, 12, 1)) - f(dayFromDate(2027, 4, 1)); } assert.ok(up / 20 > 3, `年の中の上がり ${up / 20}`); }
+  assert.ok(Math.abs(sc(2, dayFromDate(2028, 3, 31)) - sc(3, dayFromDate(2028, 4, 1))) < 3, '学年が上がるとき連続');
+  assert.deepEqual(otherSchoolAbility(7, 's1:2020:3', 'CM', 2, nw, dayFromDate(2027, 9, 1)), otherSchoolAbility(7, 's1:2020:3', 'CM', 2, nw, dayFromDate(2027, 9, 20)));
+  for (const lv of ['weak', 'standard', 'strong']) for (const g of [1, 2, 3]) assert.ok(targetQuantile(lv, g, 0.99) > targetQuantile(lv, g, 0.5) && targetQuantile(lv, g, 0.5) > targetQuantile(lv, g, 0.01));
+  console.log('OK 他校の選手: 古い保存は従来の式・新しい尺度は目標表から（年の中・学年またぎで連続）');
+}

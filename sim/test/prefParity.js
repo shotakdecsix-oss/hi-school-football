@@ -68,9 +68,9 @@ function finishYear(s){
 // 3つの種とも、版を31に戻し控えを7人にすると旧値と一致を確認。
 // 新入生と成長の見直し（2026-12-19 SHO 確認待ち。PR #640）: 他校の力（POWER_SHIFT）・新入部員の下げ幅・合宿・成長係数が変わり、新規開始・年度替わりとも値を更新。
 const EXPECTED={
-  7:['29a2fb3a665bbe4411e0bd2d9aa42f42b1ca6d097d9fff0abffb4303a1df96b1','7390c1247666fa482d6ebf20f7665ffeb8512d58a1115b0840cb16ef7ee6a1ae'],
-  11:['c4d823b4e4fc01ae2db79d1e22d4fe73a403fe78cc562f0d75540d0c83d43717','6f67431ae522d8f9aae9ac9c4496cd914e72478ef5ffcad9a829d5998cae7a47'],
-  100001:['3a340f56e26808050435e631f4af65b7716ca18da0c9eedda9d9cdc54a292314','615709df5cc736791132bee4d873b7c280e5c6023e063b45c37d60ed34fef723']
+  7:['a2777c7518c4485399a10f412a55c86f2a4a4b496c89614792fb1c0664500b4d','fb8e804f538a9dba037bcc315fbd8a3e510d57b427ca180ac46b095d0c6d2fa4'],
+  11:['db7eeef60052af4e4ff3704a549c02850c2f39bba0b810c03f1989c39a15a5d7','8d83f483957f3e41421334b9f7873be31a143611682f5a8bf4a82d782daa2fcc'],
+  100001:['2b7d3b6e33890fcac6715c05bd5d8ae57a61f856d6e13c8031f152925e9cab1b','6d28bab25390d51d632a879dda9eb3d2ecf789a5a3230099705a07862de40339']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){

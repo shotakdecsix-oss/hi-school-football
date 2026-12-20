@@ -7,7 +7,7 @@ import { writeFile } from 'node:fs/promises';
 import { newGame } from '../sim/state.js';
 
 import { MatchSession } from '../sim/matchSession.js';
-import { completeOfficial, createSeason, dueMatch, resolveOtherMatches, processRetirement, simpleResult, eligibleFor, prepareOfficial } from '../sim/competitions.js';
+import { completeOfficial, otherLevel, createSeason, dueMatch, resolveOtherMatches, processRetirement, simpleResult, eligibleFor, prepareOfficial } from '../sim/competitions.js';
 import { KANAGAWA_REAL } from '../sim/seasonProfile.js';
 import { advanceDay } from '../sim/advance.js';
 import { processReports } from '../sim/seasonReview.js';
@@ -77,6 +77,8 @@ function playOwn(fixture) {
     const setup = baseSetup(s, eligibleFor(s, fixture)), session = prepareOfficial(s, setup, fixture.id);
     const ms = new MatchSession(session.input, { day: session.day }); ms.advance(Infinity); const res = ms.result();
     const before = new Map(ownPlayers(s).filter(isActivePlayer).map(p => [p.id, s.club.training.progress[p.id]?.points.slice()]));
+    { const f = s.matches[fixture.id], opp = f.home === s.ownSchool ? f.away : f.home, sc = session.selfAway ? res.score.slice().reverse() : res.score, own = f.home === s.ownSchool ? sc[0] : sc[1], oth = f.home === s.ownSchool ? sc[1] : sc[0];
+      matchLog.push({ month: calendar(s.clock.day).month, lv: otherLevel(s.schools[opp]), w: own > oth ? 1 : own === oth ? 0.5 : 0, gf: own, ga: oth }); }
     s = completeOfficial(s, session, res);
     for (const [id, b] of before) { const m = meta.get(id), pr = s.club.training.progress[id]; if (m && b && pr) for (let k = 0; k < NAB; k++) m.pts.match[k] += pr.points[k] - b[k]; }
     return;
@@ -218,13 +220,14 @@ function stepDay() {
 }
 
 // ---- 年のループ
-const yearsOut = [], sPlayers = [];
+const yearsOut = [], sPlayers = [], monthly = [], matchLog = []; // monthly: 毎月1日の先発11の平均（月別の伸びの調査）
 for (let y = 1; y <= years; y++) {
   const startDay = s.clock.day, own = { n: 0 };
   while (!seasonEnded(s)) {
     for (const r of pendingReports(s)) s = acknowledgeReport(s, r.id);
     const m = dueMatch(s);
     if (m) { playOwn(m); own.n++; continue; }
+    { const cc = calendar(s.clock.day); if (cc.date === 1 && ![1,2,3].includes(cc.month) || cc.date === 1 && cc.month <= 3) { const key = `${cc.year}-${cc.month}`; if (monthly.at(-1)?.key !== key) { const t = ownPlayers(s).filter(isActivePlayer).map(roleScore).sort((a, b) => b - a).slice(0, 11); monthly.push({ key, y, month: cc.month, top11: +(t.reduce((a, b) => a + b, 0) / 11).toFixed(2) }); } } }
     campDay(); recruitDay(); applyCap();
     stepDay();
   }
@@ -274,5 +277,5 @@ for (let y = 1; y <= years; y++) {
 const led = zero(); let personYears = 0;
 for (const m of meta.values()) { for (const k of ledgerKeys) led[k] += m.cum[k]; }
 const traj = [...meta.values()].filter(m => m.origin !== 'initial' && m.byGrade).map(m => ({ origin: m.origin, entry: +m.entry.toFixed(1), rank: m.entryRank, g: [1, 2, 3].map(g => m.byGrade[g] === undefined ? null : +m.byGrade[g].toFixed(1)) }));
-const outObj = { traj, level, mode, variant, seed, years, yearsOut, sPlayers, ledger: Object.fromEntries(Object.entries(led).map(([k, v]) => [k, +v.toFixed(2)])), players: meta.size };
+const outObj = { traj, level, mode, variant, seed, years, yearsOut, monthly, matchLog, sPlayers, ledger: Object.fromEntries(Object.entries(led).map(([k, v]) => [k, +v.toFixed(2)])), players: meta.size };
 if (out) await writeFile(out, JSON.stringify(outObj)); else console.log(JSON.stringify(outObj, null, 1).slice(0, 6000));

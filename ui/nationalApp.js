@@ -19,6 +19,8 @@ import { LineIcon } from './lineIcon.js';
 import { NationalVersus, NationalCrest, WorldTrophy, worldTitleEarned } from './nationalArt.js';
 import { ResultOverlay } from './resultOverlay.js';
 import { TOP_URL, entryOf, dropEntry, autoSave, ConfirmReplace, askNew, askLoad } from './topEntry.js';
+import {usePreference} from './preferences.js';
+import {applyAppearance,readAppearance,validMode,validCustom,DEFAULT_CUSTOM} from './themeCore.js';
 
 const store = createNationalStore();
 const GO = entryOf(globalThis.location?.search ?? '');
@@ -51,6 +53,8 @@ function Saves({ state, onLoad, onClose }) {
 
 function App() {
   const [screen, setScreen] = useState(GO === 'new' ? 'start' : 'boot'), [state, setState] = useState(null);
+  const [themeMode]=usePreference('theme','pop',{valid:validMode}),[themeCustom]=usePreference('themeCustom',DEFAULT_CUSTOM,{valid:validCustom});
+  useEffect(()=>{applyAppearance(document.documentElement,themeMode,themeCustom);},[themeMode,themeCustom]);
   const [saves, setSaves] = useState(false), [notice, setNotice] = useState(''), [error, setError] = useState(''), [asking, setAsking] = useState(null), [hasAuto, setHasAuto] = useState(false);
   const [recent, setRecent] = useState(null), [playOrigin, setPlayOrigin] = useState('cycle'), [hall, setHall] = useState([]);
   const [worldTitle, setWorldTitle] = useState(null);
@@ -159,7 +163,7 @@ function App() {
   });
   const title = () => { saving.current.catch(() => {}).then(() => { location.href = TOP_URL; }); };
   const onPlayers = () => setScreen('players'), onTactics = () => setScreen('tactics');
-  return html`<main class=${`sx pro nat screen-${screen}`}>
+  return html`<main class=${`sx pro nat screen-${screen}`+(screen==='cycle'&&themeMode!=='pop'?' ds-dark':'')}>
     ${state && !['cycle', 'schedule', 'result-save', 'versus'].includes(screen) ? html`<header class="sx-bar"><strong>${label(state)}</strong><span/><small role="status">${notice}</small>
       <button aria-label="セーブ" title="セーブ" onClick=${() => setSaves(true)}><${LineIcon} name="save"/> セーブ</button><button aria-label="タイトル" title="タイトル" onClick=${title}><${LineIcon} name="flag"/> タイトル</button></header>` : null}
     ${error && screen !== 'result-save' ? html`<p class="sx-error" role="alert">${error} <button onClick=${() => setError('')}>閉じる</button></p>` : null}
@@ -187,4 +191,5 @@ function App() {
       <div class="result-world-art"><${NationalCrest} size=${44}/><${WorldTrophy}/></div><//>` : null}
   </main>`;
 }
+{const a=readAppearance();applyAppearance(document.documentElement,a.mode,a.custom);}
 render(html`<${App}/>`, (() => { const root = document.getElementById('app'); root.replaceChildren(); return root; })());

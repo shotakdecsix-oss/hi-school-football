@@ -1,0 +1,185 @@
+/* 第3段。ポップには適用しない。画面内のダイアログと設定は同じ面・文字・操作色を使う。 */
+:is(.shell.ds-dark, .nat.ds-dark, dialog.ds-dark) {
+  color-scheme: var(--ds-color-scheme, dark);
+}
+
+/* 高校ホーム・選手一覧の外に置かれた通知も、開いている画面のテーマを使う。 */
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) {
+  --game-mint: var(--bg-app); --game-paper: var(--bg-panel); --game-white: var(--bg-tile);
+  --game-ink: var(--text-main); --game-muted: var(--ds-text-muted); --game-line: var(--ds-border);
+  --game-rule: var(--ds-divider); --game-blue: var(--home-accent); --game-deep-blue: var(--home-accent);
+  --background: var(--bg-app); --surface: var(--bg-panel); --surface-raised: var(--bg-tile);
+  --surface-control: var(--bg-tile); --surface-hover: var(--bg-raised); --surface-inset: var(--bg-nav);
+  --text: var(--text-main); --text-muted: var(--ds-text-muted); --accent: var(--home-accent);
+  --accent-soft: var(--home-accent-surface); --border: var(--ds-border); --divider: var(--ds-divider);
+  --border-subtle: var(--ds-divider); --focus-ring: var(--ds-focus-ring);
+  --soft-mint: var(--home-accent); --soft-lilac: var(--bg-raised); --soft-line: var(--ds-border);
+  --ui-mint-ink: var(--text-sub); --ui-lilac-ink: var(--text-sub);
+  --ui-accent-ink: var(--text-main); --ui-muted-ink: var(--ds-text-muted);
+  --good: #c4ffce; --neutral: #c1cbce; --caution: #c3a477; --bad: #ff9c99;
+  color-scheme: var(--ds-color-scheme, dark);
+  position: fixed;
+  inset: max(var(--safe-top, 0px), var(--safe-t)) max(var(--safe-right, 0px), var(--safe-r))
+    max(var(--safe-bottom, 0px), var(--safe-b)) max(var(--safe-left, 0px), var(--safe-l));
+  margin: auto;
+  max-width: calc(100vw - max(var(--safe-left, 0px), var(--safe-l)) - max(var(--safe-right, 0px), var(--safe-r)));
+  max-height: calc(100dvh - max(var(--safe-top, 0px), var(--safe-t)) - max(var(--safe-bottom, 0px), var(--safe-b)));
+  overflow: auto;
+  background: var(--bg-panel);
+  color: var(--text-main);
+  border: var(--bw-panel) solid var(--ds-border);
+  border-radius: var(--r-panel);
+  box-shadow: var(--shadow-modal);
+  font-size: var(--font-body);
+}
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) .dialog-heading {
+  background: var(--bg-panel); color: var(--text-main); gap: var(--space-2);
+}
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) :is(h2, h3, h4) {
+  color: var(--text-main);
+}
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) :is(p, li, label, small, code, summary) {
+  font-size: max(var(--font-caption), 1em);
+}
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) :is(.player-label-type, .player-label-form, .player-label-form small, .player-label-grade, .player-card-type, .succ-legend > span) {
+  font-size: var(--font-caption);
+}
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) :is(button, summary, select, input:not([type=checkbox]):not([type=radio])) {
+  min-height: var(--tap-min); min-width: var(--tap-min);
+}
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) button {
+  background: var(--bg-tile); color: var(--text-main); border: 1px solid var(--ds-border);
+  border-radius: var(--r-btn);
+}
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) button:hover:not(:disabled):not(.primary):not([aria-pressed=true]) {
+  background: var(--bg-raised);
+}
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) :is(button.primary, .home-guide-go, button[aria-pressed=true]) {
+  background: var(--home-accent); color: var(--on-accent); border-color: var(--home-accent);
+}
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) :is(button.primary, .home-guide-go, button[aria-pressed=true]) :is(span, small, b, strong, i, em) {
+  color: var(--on-accent);
+}
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) button:disabled {
+  background: var(--bg-disabled); color: var(--text-disabled); opacity: 1;
+}
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) button:disabled :is(span, small, b, strong, i, em) {
+  color: var(--text-disabled);
+}
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) :is(input:not([type=checkbox]):not([type=radio]), select) {
+  background: var(--bg-nav); color: var(--text-main); border-color: var(--ds-border);
+}
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) :is(input[type=checkbox], input[type=radio]) {
+  accent-color: var(--home-accent);
+}
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) :is(button, input, select, summary):focus-visible {
+  outline: var(--bw-focus) solid var(--ds-focus-ring); outline-offset: 2px;
+}
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) :is(.muted, .nat-why, .talk-note, .talk-head small, .coach-help-body, .appearance-settings small) {
+  color: var(--ds-text-muted);
+}
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) :is(.error, .talk-error, [role=alert], .appearance-warn) {
+  color: var(--bad); background: var(--bad-surface); border-radius: var(--r-btn); padding: var(--space-2);
+}
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) :is(.pwa-settings, .diag-info, .player-label-legend, .save-slot) {
+  border-color: var(--ds-divider);
+}
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) label:has(input[type=checkbox]) {
+  min-height: var(--tap-min); display: flex; align-items: center; gap: var(--space-2);
+}
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) :is(.preview-abilities i, .breakthrough-gain i) {
+  background: var(--bg-raised);
+}
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) :is(.preview-abilities i b, .breakthrough-gain i b) {
+  background: var(--home-accent);
+}
+body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog.breakthrough-popup .breakthrough-players li {
+  background: var(--bg-tile) !important; color: var(--text-main); border-color: var(--ds-border);
+}
+body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog::backdrop, .nat.ds-dark .nat-home dialog::backdrop, dialog.ds-dark::backdrop {
+  background: color-mix(in srgb, var(--neo-border) 65%, transparent);
+}
+
+/* ホームの「？」は開閉ボタンと説明面を同じテーマにそろえる。 */
+:is(.shell.ds-dark .home-screen, .nat.ds-dark .nat-home) .home-q > summary {
+  width: var(--tap-min); height: var(--tap-min); min-width: var(--tap-min); min-height: var(--tap-min);
+}
+:is(.shell.ds-dark .home-screen, .nat.ds-dark .nat-home) .home-q-body {
+  top: var(--tap-min); right: 0; background: var(--bg-raised); color: var(--text-main);
+  border: 1px solid var(--ds-border); border-radius: var(--r-tile); box-shadow: var(--shadow-panel);
+  max-height: min(220px, 55dvh); overflow: auto;
+}
+:is(.shell.ds-dark .home-screen, .nat.ds-dark .nat-home) .home-q[open] > summary span {
+  background: var(--home-accent); color: var(--on-accent); border-color: var(--home-accent);
+}
+.shell.ds-dark .home-screen .home-card > header {padding-right: var(--tap-min);}
+.shell.ds-dark .home-screen .home-band-plan > header {padding-right: var(--tap-min);}
+.shell.ds-dark .bar :is(.settings-button, .advance-button) {min-width: var(--tap-min); min-height: var(--tap-min);}
+.shell.ds-dark .bar .settings-button {width: var(--tap-min);}
+
+/* 代表ホームだけを共通の面と文字に切り替える。国旗・代表章・競技場の絵は維持する。 */
+.sx.nat.ds-dark {
+  background: var(--bg-app); color: var(--text-main);
+  padding: max(var(--safe-top, 0px), var(--safe-t)) max(var(--safe-right, 0px), var(--safe-r))
+    max(var(--safe-bottom, 0px), var(--safe-b)) max(var(--safe-left, 0px), var(--safe-l));
+}
+.sx.nat.ds-dark .nat-home {
+  --text-muted: var(--ds-text-muted); --text: var(--text-main); --surface: var(--bg-panel);
+  --surface-inset: var(--bg-nav); --surface-raised: var(--bg-tile); --surface-hover: var(--bg-raised);
+  --border: var(--ds-border); --border-subtle: var(--ds-divider); --accent: var(--home-accent);
+  color: var(--text-main);
+}
+.sx.nat.ds-dark .nat-home .nav {
+  background: var(--bg-nav); border-color: var(--ds-border); border-radius: var(--r-panel);
+  padding: 3px; gap: 2px;
+}
+.sx.nat.ds-dark .nat-home :is(.nav button, button) {
+  min-height: var(--tap-min); min-width: var(--tap-min); font-size: var(--font-body);
+  background: var(--bg-tile); color: var(--text-main); border: 1px solid var(--ds-border);
+  border-radius: var(--r-btn); box-shadow: none;
+}
+.sx.nat.ds-dark .nat-home .nav button {font-size: var(--font-caption); color: var(--text-sub); background: var(--bg-nav);}
+.sx.nat.ds-dark .nat-home :is(button.primary, .nav button.active, button[aria-pressed=true]) {
+  background: var(--home-accent); color: var(--on-accent); border-color: var(--home-accent);
+}
+.sx.nat.ds-dark .nat-home :is(button.primary, .nav button.active, button[aria-pressed=true]) :is(span, small, b, strong) {
+  color: var(--on-accent);
+}
+.sx.nat.ds-dark .nat-home :is(button, summary):focus-visible {
+  outline: var(--bw-focus) solid var(--ds-focus-ring); outline-offset: 2px;
+}
+.sx.nat.ds-dark .nat-home .nav button:disabled, .sx.nat.ds-dark .nat-home button:disabled {
+  background: var(--bg-disabled); color: var(--text-disabled); opacity: 1;
+}
+.sx.nat.ds-dark .nat-home :is(.nat-home-bar, .nat-home-card, .nat-home-todo) {
+  background: var(--bg-panel); color: var(--text-main); border: var(--bw-panel) solid var(--ds-border);
+  border-radius: var(--r-panel); box-shadow: var(--shadow-bevel);
+}
+.sx.nat.ds-dark .nat-home .nat-home-todo {min-height: var(--tap-min);}
+.sx.nat.ds-dark .nat-home :is(.nat-home-todo > strong, .nat-home-card h2, .nat-home-plan b) {
+  color: var(--text-main); font-size: var(--font-heading);
+}
+.sx.nat.ds-dark .nat-home :is(.nat-home-year small, .nat-home-notice, .nat-home-card header small, .nat-home-plan li small, .nat-home-strength, .nat-home-strength small) {
+  color: var(--ds-text-muted); font-size: var(--font-caption);
+}
+.sx.nat.ds-dark .nat-home .nat-home-event {
+  color: var(--text-main); background: var(--home-accent-surface); border-color: var(--ds-border);
+}
+.sx.nat.ds-dark .nat-home .nat-home-plan li {
+  background: var(--bg-tile); border-color: var(--ds-border); border-radius: var(--r-tile);
+}
+.sx.nat.ds-dark .nat-home .nat-home-plan li[aria-current] {
+  background: var(--home-accent-surface); border-color: var(--home-accent);
+}
+.sx.nat.ds-dark .nat-home .nat-home-foe > span {background: var(--bg-nav); color: var(--text-main);}
+.sx.nat.ds-dark .nat-home .nat-vs {background: var(--home-accent); color: var(--on-accent); border-color: var(--ds-border);}
+.sx.nat.ds-dark .nat-home :is(.nat-over, .nat-home-dialog) {
+  background: var(--bg-panel); color: var(--text-main); border-color: var(--ds-border);
+}
+.sx.nat.ds-dark .nat-home .pro-overlay {background: color-mix(in srgb, var(--neo-border) 65%, transparent);}
+.sx.nat.ds-dark .nat-home .nat-over button {min-width: var(--tap-min); min-height: var(--tap-min);}
+.sx.nat.ds-dark .nat-home .nat-over:not(dialog) {
+  max-width: calc(100vw - var(--safe-l) - var(--safe-r));
+  max-height: calc(100dvh - var(--safe-t) - var(--safe-b));
+}
+.sx.nat.ds-dark .nat-home .nat-over :is(th, td) {background: var(--bg-tile); color: var(--text-main); border-color: var(--ds-divider);}

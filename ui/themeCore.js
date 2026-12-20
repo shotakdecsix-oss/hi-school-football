@@ -64,6 +64,7 @@ export function deriveVars(custom, schoolAccent) {
     '--ds-border': border, '--ds-divider': divider, '--bevel-top': bevel, '--neo-border': neo,
     '--shadow-bevel': `inset 0 1px 0 ${bevel}`, '--shadow-neo': `0 3px 0 ${neo}`, '--shadow-neo-pressed': `0 1px 0 ${neo}`,
     '--text-main': text, '--text-sub': muted(0.2), '--ds-text-muted': muted(0.4), '--text-disabled': mix(text, bg, 0.65),
+    '--ds-color-scheme': contrastRatio(bg, '#FFFFFF') >= contrastRatio(bg, '#000000') ? 'dark' : 'light',
     '--ds-focus-ring': text,
     '--home-accent': accent, '--on-accent': onAccent(accent),
     '--home-accent-surface': mix(s.tile, accent, 0.22), '--home-accent-deep': mix(s.panel, accent, 0.14),

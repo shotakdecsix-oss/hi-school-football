@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>校章カタログ｜全96組（形8種×印12種）</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- フォント読み込み（Inter + Noto Sans JP） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    /* ベース設定（最小文字サイズ11px以上を厳守） */
+    body {
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0e161b;
+      color: #edf2f5;
+    }
+
+    /* コード表示用モノスペース */
+    .mono-path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      word-break: break-all;
+    }
+
+    /* カスタムスクロールバー（横スクロールしやすいデザイン） */
+    .matrix-scroll::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    .matrix-scroll::-webkit-scrollbar-track {
+      background: #141e25;
+      border-radius: 6px;
+    }
+    .matrix-scroll::-webkit-scrollbar-thumb {
+      background: #334554;
+      border-radius: 6px;
+      border: 2px solid #141e25;
+    }
+    .matrix-scroll::-webkit-scrollbar-thumb:hover {
+      background: #486073;
+    }
+
+    /* 固定ヘッダー・固定左列の重なりと影 */
+    .sticky-corner {
+      position: sticky;
+      top: 0;
+      left: 0;
+      z-index: 30;
+    }
+    .sticky-top {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .sticky-left {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+    }
+
+    /* トーストアニメーション */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to   { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-active {
+      animation: fadeSlideUp 0.2s ease-out forwards;
+    }
+
+    /* 背景プレビュー種別 */
+    .preview-bg-dark {
+      background-color: #202c38;
+      border-color: #364758;
+    }
+    .preview-bg-light {
+      background-color: #e6ecf2;
+      border-color: #c1ccd8;
+      color: #16202a;
+    }
+    .preview-bg-pitch {
+      background-color: #2a633a;
+      border-color: #418253;
+    }
+
+    /* モーダル背景 */
+    .modal-backdrop {
+      background-color: rgba(8, 12, 16, 0.78);
+      backdrop-filter: blur(4px);
+    }
+
+    /* 校章セルのホバー＆フォーカス強調 */
+    .crest-cell {
+      transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .crest-cell:hover {
+      transform: translateY(-1px);
+      border-color: #60a5fa !important;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    }
+    .crest-cell:focus-visible {
+      outline: 2px solid #93c5fd;
+      outline-offset: 2px;
+    }
+
+    /* SVGレンダリングシャープ化 */
+    svg.crest-svg {
+      shape-rendering: geometricPrecision;
+      overflow: visible;
+      display: block;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-500/30 selection:text-white">
+
+  <!-- 隠し計測用SVG（各形・各印の縁クリアランス実測に使用） -->
+  <svg id="measureSvg" width="32" height="32" viewBox="0 0 32 32" style="position:absolute; width:0; height:0; overflow:hidden; pointer-events:none;" aria-hidden="true">
+    <path id="measureShapePath" d=""></path>
+    <path id="measureMarkPath" d=""></path>
+  </svg>
+
+  <!-- 全体コンテナ -->
+  <div class="w-full max-w-[1600px] mx-auto px-3 sm:px-6 py-5 sm:py-8 space-y-6">
+
+    <!-- ヘッダーセクション -->
+    <header class="bg-[#141f27] border border-[#2a3b48] rounded-2xl p-4 sm:p-6 shadow-lg">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-500/20 text-blue-200 border border-blue-400/30">
+              形8種 × 印12種 ＝ 96組
+            </span>
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+              既存4×4（16組）完全維持
+            </span>
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-200 border border-amber-400/30">
+              新規 形4〜7・印4〜11
+            </span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">
+            校章カタログ｜現行16組 ＋ 追加80組（計96組）
+          </h1>
+          <p class="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
+            viewBox 32×32・単色2パス構成（地色塗り・縁幅 2.4 round・印の重ね描き）。外部画像・文字・グラデーション・フィルター不使用。
+            各見本はタップして拡大表示・パスコピー・縁との最小余白（実測px）を確認できます。
+          </p>
+        </div>
+
+        <!-- クイック集計KPI -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
+          <div class="bg-[#0e161b] border border-[#243440] rounded-xl px-3.5 py-2.5 text-center">
+            <div class="text-[11px] text-slate-400">形の数</div>
+            <div class="text-lg font-bold text-white">8 <span class="text-[11px] font-medium text-emerald-300">(+4)</span></div>
+          </div>
+          <div class="bg-[#0e161b] border border-[#243440] rounded-xl px-3.5 py-2.5 text-center">
+            <div class="text-[11px] text-slate-400">印の数</div>
+            <div class="text-lg font-bold text-white">12 <span class="text-[11px] font-medium text-emerald-300">(+8)</span></div>
+          </div>
+          <div class="bg-[#0e161b] border border-[#243440] rounded-xl px-3.5 py-2.5 text-center">
+            <div class="text-[11px] text-slate-400">新規印 最小余白</div>
+            <div id="kpiNewMarkMinGap" class="text-lg font-bold text-emerald-300">計算中</div>
+          </div>
+          <div class="bg-[#0e161b] border border-[#243440] rounded-xl px-3.5 py-2.5 text-center">
+            <div class="text-[11px] text-slate-400">確認サイズ</div>
+            <div class="text-sm font-bold text-slate-100 mt-0.5">56 / 30 / 24</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- コントロールパネル（フィルター・配色・背景） -->
+    <section class="bg-[#141f27] border border-[#2a3b48] rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+        <!-- 表示フィルター -->
+        <div class="xl:col-span-5 space-y-2">
+          <div class="text-[11px] font-semibold text-slate-300 tracking-wide">一覧の絞り込み（既存と追加の交差）</div>
+          <div class="flex flex-wrap gap-2" role="group" aria-label="一覧フィルター">
+            <button data-filter="all" class="filter-btn min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition bg-blue-600 text-white border-blue-400">
+              すべて (96)
+            </button>
+            <button data-filter="existing" class="filter-btn min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition bg-[#1b2833] text-slate-200 border-[#304352] hover:border-slate-400">
+              既存のみ (16)
+            </button>
+            <button data-filter="added" class="filter-btn min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition bg-[#1b2833] text-slate-200 border-[#304352] hover:border-slate-400">
+              追加が絡む (80)
+            </button>
+            <button data-filter="new-only" class="filter-btn min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition bg-[#1b2833] text-slate-200 border-[#304352] hover:border-slate-400">
+              新規同士 (32)
+            </button>
+          </div>
+        </div>
+
+        <!-- プレビュー表示サイズ＆背景 -->
+        <div class="xl:col-span-3 space-y-2">
+          <div class="text-[11px] font-semibold text-slate-300 tracking-wide">セル表示 / 背景確認</div>
+          <div class="flex flex-wrap gap-2">
+            <button id="toggleSizeMode" class="min-h-[44px] px-3 rounded-xl text-xs font-semibold border bg-[#1b2833] text-slate-100 border-[#304352] hover:border-blue-400 transition">
+              表示: 56/30/24
+            </button>
+            <div class="flex rounded-xl overflow-hidden border border-[#304352]" role="group" aria-label="背景切替">
+              <button data-bg="dark" class="bg-btn min-h-[44px] px-3 text-xs font-semibold bg-slate-600 text-white transition">暗</button>
+              <button data-bg="light" class="bg-btn min-h-[44px] px-3 text-xs font-semibold bg-[#1b2833] text-slate-200 transition">明</button>
+              <button data-bg="pitch" class="bg-btn min-h-[44px] px-3 text-xs font-semibold bg-[#1b2833] text-slate-200 transition">芝</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 現行ルールに基づく配色テスト -->
+        <div class="xl:col-span-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-slate-300 tracking-wide">配色シミュレータ（現行判定を再現）</span>
+            <span id="colorRuleStatus" class="text-[11px] text-emerald-300 font-medium"></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 min-h-[44px] px-2.5 rounded-xl bg-[#0e161b] border border-[#304352] cursor-pointer text-[11px]">
+              <span class="text-slate-300">地</span>
+              <input id="inputMainColor" type="color" value="#2a56c6" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent p-0">
+            </label>
+            <label class="inline-flex items-center gap-1.5 min-h-[44px] px-2.5 rounded-xl bg-[#0e161b] border border-[#304352] cursor-pointer text-[11px]">
+              <input id="checkUseSub" type="checkbox" class="w-4 h-4 accent-blue-500">
+              <span class="text-slate-300">柄</span>
+              <input id="inputSubColor" type="color" value="#f5e642" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0">
+            </label>
+            <label class="inline-flex items-center gap-1.5 min-h-[44px] px-2.5 rounded-xl bg-[#0e161b] border border-[#304352] cursor-pointer text-[11px]">
+              <input id="checkUseAlt" type="checkbox" class="w-4 h-4 accent-blue-500">
+              <span class="text-slate-300">別</span>
+              <input id="inputAltColor" type="color" value="#e03a3e" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0">
+            </label>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 代表的な高校カラープリセット -->
+      <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-[#243440]">
+        <span class="text-[11px] text-slate-400 mr-1">主色プリセット:</span>
+        <div id="colorPresets" class="flex flex-wrap gap-1.5"></div>
+        <div class="ml-auto flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
+          <span class="inline-flex items-center gap-1.5"><span id="swatchBg" class="w-3.5 h-3.5 rounded border border-white/30"></span>地 <code id="codeBg">#2a56c6</code></span>
+          <span class="inline-flex items-center gap-1.5"><span id="swatchStroke" class="w-3.5 h-3.5 rounded border border-white/30"></span>縁 <code id="codeStroke">#ffffff</code></span>
+          <span class="inline-flex items-center gap-1.5"><span id="swatchMark" class="w-3.5 h-3.5 rounded border border-white/30"></span>印 <code id="codeMark">#ffffff</code></span>
+          <span id="lumaReadout" class="text-slate-400">明るさ: 0.327</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- マトリクス一覧（既存4×4 ＋ 新規交差＝96組） -->
+    <section class="bg-[#141f27] border border-[#2a3b48] rounded-2xl overflow-hidden shadow-lg">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-[#243440] flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-white">形 × 印 交差マトリクス一覧</h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">
+            左右・上下にスクロールして確認できます。どのセルも最小44px以上のタップ領域を確保しています。黄色のドット印があるセルは「縁との隙間が 0.6px 未満」の参考注意箇所（現行仕様由来）です。
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-[11px]">
+          <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-[#0e161b] border border-[#2a3b48] text-slate-300">
+            <span class="w-2.5 h-2.5 rounded-sm bg-slate-500"></span>既存
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-emerald-950/60 border border-emerald-500/40 text-emerald-200">
+            <span class="w-2.5 h-2.5 rounded-sm bg-emerald-400"></span>新規追加
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-amber-950/60 border border-amber-500/40 text-amber-200">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>余白狭(&lt;0.6px)
+          </span>
+        </div>
+      </div>
+
+      <!-- スクロール可能テーブル -->
+      <div class="matrix-scroll overflow-auto max-h-[75vh] bg-[#0f171d] p-2 sm:p-3">
+        <div id="matrixContainer" class="inline-block min-w-full"></div>
+      </div>
+    </section>
+
+    <!-- 新規・既存のパス一覧セクション -->
+    <section class="bg-[#141f27] border border-[#2a3b48] rounded-2xl p-4 sm:p-6 space-y-5 shadow-lg">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#243440] pb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white">SVG Path 定義一覧（32×32 viewBox・単色パス）</h2>
+          <p class="text-xs text-slate-400 mt-1">
+            新規分（形4〜7、印4〜11）を番号順に表示しています。既存の形0〜3・印0〜3は変更せず保持しています。
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2" role="tablist">
+          <button data-tab="new" class="def-tab min-h-[44px] px-4 rounded-xl text-xs font-semibold border bg-emerald-600 text-white border-emerald-400 transition">
+            新規分（形4〜7・印4〜11）
+          </button>
+          <button data-tab="existing" class="def-tab min-h-[44px] px-4 rounded-xl text-xs font-semibold border bg-[#1b2833] text-slate-200 border-[#304352] hover:border-slate-400 transition">
+            既存分（形0〜3・印0〜3）
+          </button>
+        </div>
+      </div>
+
+      <!-- 形の定義テーブル -->
+      <div class="space-y-3">
+        <h3 class="text-sm font-bold text-blue-200 flex items-center gap-2">
+          <span class="w-1.5 h-4 rounded bg-blue-400 inline-block"></span>
+          <span id="shapesListTitle">新規の形（形4〜形7）</span>
+        </h3>
+        <div id="shapesDefList" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- 印の定義テーブル -->
+      <div class="space-y-3 pt-2">
+        <h3 class="text-sm font-bold text-emerald-200 flex items-center gap-2">
+          <span class="w-1.5 h-4 rounded bg-emerald-400 inline-block"></span>
+          <span id="marksListTitle">新規の印（印4〜印11）</span>
+        </h3>
+        <div id="marksDefList" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- 塗り規則と穴の明記ボックス -->
+      <div class="bg-[#0e161b] border border-[#2a3b48] rounded-xl p-4 text-xs text-slate-300 space-y-2 leading-relaxed">
+        <div class="font-bold text-white text-[13px]">穴（くり抜き）・塗り規則の明記</div>
+        <ul class="list-disc pl-5 space-y-1">
+          <li><strong>穴がある図柄は「印7 輪」のみ</strong>です。SVG描画時は <code class="px-1.5 py-0.5 rounded bg-[#1b2833] text-emerald-300">fill-rule="evenodd"</code>（奇偶規則）を明記して適用してください。</li>
+          <li>3Dユニフォーム胸描画用の Canvas 2D 等で既定の <code class="px-1.5 py-0.5 rounded bg-[#1b2833] text-slate-200">nonzero</code> 規則が使われる環境にも備え、外円を反時計回り・内円を時計回りの逆巻きにしているため、<strong>どちらの規則でも確実に中抜き</strong>になります。</li>
+          <li>その他の形（0〜7）および印（0〜6, 8〜11）は穴を持たず、<code class="px-1.5 py-0.5 rounded bg-[#1b2833] text-slate-200">nonzero</code> / <code class="px-1.5 py-0.5 rounded bg-[#1b2833] text-slate-200">evenodd</code> のいずれでも同一に描画されます。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 単色3色決定規則の【提案】 & 既存校の割当維持案 -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+
+      <!-- 単色3色規則（提案のみ・採用未定） -->
+      <div class="xl:col-span-7 bg-[#141f27] border border-[#2a3b48] rounded-2xl p-4 sm:p-6 space-y-4 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#243440] pb-3">
+          <div>
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-500/15 text-amber-200 border border-amber-400/30 mb-1">
+              提案のみ（採用は後で決定）
+            </span>
+            <h2 class="text-base font-bold text-white">単色の自校カラー1色から3色（地・縁・印）を決める規則案</h2>
+          </div>
+          <span class="text-[11px] text-slate-400">金・虹の装飾は不使用</span>
+        </div>
+
+        <p class="text-xs text-slate-300 leading-relaxed">
+          上の「主色」ピッカーまたはプリセットの色に応じて、3つの提案ルールを並べて比較しています。現行仕様（柄色・別色があれば優先、なければ明るさ判定）は変更していません。
+        </p>
+
+        <div id="monoProposalsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- 既存校IDの見た目を維持するための移行方針メモ -->
+      <div class="xl:col-span-5 bg-[#141f27] border border-[#2a3b48] rounded-2xl p-4 sm:p-6 space-y-4 shadow-lg">
+        <div class="border-b border-[#243440] pb-3">
+          <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-500/15 text-blue-200 border border-blue-400/30 mb-1">
+            実装時の確認事項（司令塔経由）
+          </span>
+          <h2 class="text-base font-bold text-white">既存校のハッシュ割当を保つ方法案</h2>
+        </div>
+
+        <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
+          <div class="bg-[#0e161b] border border-[#243440] rounded-xl p-3.5 space-y-1.5">
+            <div class="font-bold text-white">注意点（現行ロジック）</div>
+            <p>
+              現行は <code class="text-blue-200">hash % shapes.length</code> と <code class="text-blue-200">(hash &gt;&gt;&gt; 8) % marks.length</code> のため、配列長を 4→8 / 4→12 に増やすと、既存校IDの余りが変化して見た目が変わる可能性があります。
+            </p>
+          </div>
+
+          <div class="bg-[#0e161b] border border-emerald-500/30 rounded-xl p-3.5 space-y-1.5">
+            <div class="font-bold text-emerald-300">案1：生成バージョン / 固定番号で維持</div>
+            <p>
+              既存校（セーブデータ内）は旧ルール（4×4）の番号をそのまま保持し、追加後に新規登録される校のみ新配列長（8×12）で算出する。旧セーブと完全互換。
+            </p>
+          </div>
+
+          <div class="bg-[#0e161b] border border-[#243440] rounded-xl p-3.5 space-y-1.5">
+            <div class="font-bold text-white">案2：保存形式を変えないID帯分岐</div>
+            <p>
+              既存の固定校IDリストに該当する場合のみ剰余の法を 4 / 4 にし、それ以外は 8 / 12 を用いる。保存形式は一切変更不要。
+            </p>
+          </div>
+
+          <div class="bg-[#0e161b] border border-[#243440] rounded-xl p-3.5 space-y-1.5">
+            <div class="font-bold text-white">3D胸ロゴ＆ui/onAccent.js との整合</div>
+            <p>
+              すべての新規形・印は単色パス（複雑な文字・画像・フィルターなし）なので、3Dの胸テクスチャ（Canvas 2D の <code class="text-blue-200">Path2D</code> 等）にも同一の <code class="text-blue-200">d</code> 属性をそのまま流用できます。
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- フッター -->
+    <footer class="text-center text-[11px] text-slate-400 pb-4">
+      番号はすべて 0 始まり｜描画仕様：地＝fill / 縁＝stroke-width 2.4・stroke-linejoin round / 32×32 viewBox
+    </footer>
+
+  </div>
+
+  <!-- 詳細確認モーダル（タップしたセルの拡大・余白実測・コードコピー） -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="bg-[#141f27] border border-[#34495a] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="sticky top-0 bg-[#141f27]/95 border-b border-[#243440] px-5 py-3.5 flex items-center justify-between gap-3 z-10">
+        <div>
+          <div id="modalBadges" class="flex flex-wrap gap-1.5 mb-1"></div>
+          <h3 id="modalTitle" class="text-base sm:text-lg font-bold text-white">形0・印0</h3>
+        </div>
+        <button id="closeModalBtn" class="min-w-[44px] min-h-[44px] rounded-xl bg-[#1f2e3b] hover:bg-[#2c4052] text-white font-bold text-lg flex items-center justify-center border border-[#354b5e] transition" aria-label="閉じる">
+          ×
+        </button>
+      </div>
+
+      <div class="p-5 space-y-5">
+        <div id="modalPreviewBox" class="rounded-2xl border p-5 flex flex-wrap items-end justify-center gap-6 preview-bg-dark">
+          <div class="flex flex-col items-center gap-1.5">
+            <div id="modalSvg128"></div>
+            <span class="text-[11px] font-medium opacity-80">128px（細部）</span>
+          </div>
+          <div class="flex flex-col items-center gap-1.5">
+            <div id="modalSvg56"></div>
+            <span class="text-[11px] font-medium opacity-80">56px</span>
+          </div>
+          <div class="flex flex-col items-center gap-1.5">
+            <div id="modalSvg30"></div>
+            <span class="text-[11px] font-medium opacity-80">30px</span>
+          </div>
+          <div class="flex flex-col items-center gap-1.5">
+            <div id="modalSvg24"></div>
+            <span class="text-[11px] font-medium opacity-80">24px</span>
+          </div>
+          <div class="flex flex-col items-center gap-1.5">
+            <div id="modalSvgEm" style="font-size: 16px;"></div>
+            <span class="text-[11px] font-medium opacity-80">1.2em (19.2px)</span>
+          </div>
+        </div>
+
+        <!-- 数値検証メトリクス -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div class="bg-[#0e161b] border border-[#243440] rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">縁内側との最小隙間</div>
+            <div id="modalGapValue" class="text-base font-bold text-emerald-300 mt-0.5">-</div>
+            <div id="modalGapNote" class="text-[11px] text-slate-400 mt-0.5">viewBox座標（幅2.4の内縁基準）</div>
+          </div>
+          <div class="bg-[#0e161b] border border-[#243440] rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">印の塗り規則</div>
+            <div id="modalFillRule" class="text-base font-bold text-white mt-0.5">nonzero</div>
+            <div id="modalHoleNote" class="text-[11px] text-slate-400 mt-0.5">穴なし</div>
+          </div>
+          <div class="bg-[#0e161b] border border-[#243440] rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">現行の印色判定</div>
+            <div id="modalColorDecision" class="text-xs font-bold text-blue-200 mt-1">-</div>
+            <div id="modalColorDetail" class="text-[11px] text-slate-400 mt-0.5">-</div>
+          </div>
+        </div>
+
+        <!-- 形のパス -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="modalShapeLabel" class="text-xs font-bold text-blue-200">形パス</span>
+            <button id="copyModalShapeBtn" class="min-h-[44px] px-3 rounded-xl bg-[#1f2e3b] hover:bg-[#2a3d4e] border border-[#354b5e] text-[11px] font-semibold text-white transition">
+              形 d 属性をコピー
+            </button>
+          </div>
+          <div id="modalShapePath" class="mono-path bg-[#0b1116] border border-[#243440] rounded-xl p-3 text-xs text-slate-200"></div>
+        </div>
+
+        <!-- 印のパス -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="modalMarkLabel" class="text-xs font-bold text-emerald-200">印パス</span>
+            <button id="copyModalMarkBtn" class="min-h-[44px] px-3 rounded-xl bg-[#1f2e3b] hover:bg-[#2a3d4e] border border-[#354b5e] text-[11px] font-semibold text-white transition">
+              印 d 属性をコピー
+            </button>
+          </div>
+          <div id="modalMarkPath" class="mono-path bg-[#0b1116] border border-[#243440] rounded-xl p-3 text-xs text-emerald-200"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知（alert()不使用） -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] hidden px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold shadow-xl border border-emerald-400">
+    コピーしました
+  </div>
+
+  <script>
+
+    // =========================================================================
+    // 1. 校章データ定義（0始まり番号 / 32×32 viewBox / 既存は一字一句そのまま保持）
+    // =========================================================================
+
+    const SHAPES = [
+      // --- 既存（変更なし） ---
+      {
+        id: 0, name: '盾', isNew: false, fillRule: 'nonzero',
+        note: '現行：上辺水平・下部尖りの曲線盾',
+        d: 'M4 4H28V17Q28 26 16 30Q4 26 4 17Z'
+      },
+      {
+        id: 1, name: '丸', isNew: false, fillRule: 'nonzero',
+        note: '現行：正円（中心16,16 半径14）',
+        d: 'M2 16a14 14 0 1 0 28 0a14 14 0 1 0 -28 0Z'
+      },
+      {
+        id: 2, name: 'ひし形', isNew: false, fillRule: 'nonzero',
+        note: '現行：ダイヤ形（上下左右の頂点2..30）',
+        d: 'M16 2L30 16 16 30 2 16Z'
+      },
+      {
+        id: 3, name: '六角', isNew: false, fillRule: 'nonzero',
+        note: '現行：縦向き正六角形ベース',
+        d: 'M16 2L28 9V23L16 30 4 23V9Z'
+      },
+      // --- 新規追加（4種・番号4〜7） ---
+      {
+        id: 4, name: '角丸四角', isNew: true, fillRule: 'nonzero',
+        note: '新規：四隅R4の角丸正方形バッジ。24pxでも丸・盾と明確に差別化でき、印の余白も最大級。',
+        d: 'M7 3H25Q29 3 29 7V25Q29 29 25 29H7Q3 29 3 25V7Q3 3 7 3Z'
+      },
+      {
+        id: 5, name: '五角', isNew: true, fillRule: 'nonzero',
+        note: '新規：上頂点が尖るホーム型五角。既存の盾（下尖り）と上下対照的で力強いシルエット。',
+        d: 'M16 2L30 10L25 29H7L2 10Z'
+      },
+      {
+        id: 6, name: '横六角', isNew: true, fillRule: 'nonzero',
+        note: '新規：左右が尖る横向き六角。既存の六角（縦向き）と方向が対照的で縮小表示でも識別容易。',
+        d: 'M9 3H23L30 16L23 29H9L2 16Z'
+      },
+      {
+        id: 7, name: 'アーチ', isNew: true, fillRule: 'nonzero',
+        note: '新規：上は半円アーチ・下は水平角丸のレトロ校章型。丸・盾・四角のいずれとも異なる輪郭。',
+        d: 'M3 16A13 13 0 0 1 29 16V26Q29 29 26 29H6Q3 29 3 26Z'
+      }
+    ];
+
+    const MARKS = [
+      // --- 既存（変更なし） ---
+      {
+        id: 0, name: '星', isNew: false, fillRule: 'nonzero', hasHole: false,
+        note: '現行：五芒星',
+        d: 'M16 8L18.1 13.4 23.9 13.7 19.4 17.4 20.9 23 16 19.8 11.1 23 12.6 17.4 8.1 13.7 13.9 13.4Z'
+      },
+      {
+        id: 1, name: '山形', isNew: false, fillRule: 'nonzero', hasHole: false,
+        note: '現行：下向き二重シェブロン',
+        d: 'M8 10L16 16 24 10V15L16 21 8 15ZM12 21L16 24 20 21V23L16 26 12 23Z'
+      },
+      {
+        id: 2, name: '十字の帯', isNew: false, fillRule: 'nonzero', hasHole: false,
+        note: '現行：太いプラス十字',
+        d: 'M13.5 6H18.5V26H13.5ZM7 13.5H25V18.5H7Z'
+      },
+      {
+        id: 3, name: '丸い印', isNew: false, fillRule: 'nonzero', hasHole: false,
+        note: '現行：塗りつぶし正円（半径7）',
+        d: 'M9 16a7 7 0 1 0 14 0a7 7 0 1 0 -14 0Z'
+      },
+      // --- 新規追加（8種・番号4〜11） ---
+      {
+        id: 4, name: '三本線', isNew: true, fillRule: 'nonzero', hasHole: false,
+        note: '新規：中央が長く両脇が短い縦縞3本。隙間2.5で24pxでも潰れず、ひし形内にも安全に収まる。',
+        d: 'M9 12.5H12V19.5H9ZM14.5 7.5H17.5V24.5H14.5ZM20 12.5H23V19.5H20Z'
+      },
+      {
+        id: 5, name: '王冠', isNew: true, fillRule: 'nonzero', hasHole: false,
+        note: '新規：3峰クラウンと独立した台座帯（隙間1.4）。穴を使わないため縮小表示でも明瞭。',
+        d: 'M11 18.2L9.4 12L13 15.2L16 9.5L19 15.2L22.6 12L21 18.2ZM11 19.6H21V21.5H11Z'
+      },
+      {
+        id: 6, name: '三日月', isNew: true, fillRule: 'nonzero', hasHole: false,
+        note: '新規：外半径7.5・内半径5.8の太めクレセント（単一閉曲線・穴なし）。24pxでも欠け方向が明快。',
+        d: 'M15.84 8.5A7.5 7.5 0 1 0 23.5 16.16A5.8 5.8 0 0 1 15.84 8.5Z'
+      },
+      {
+        id: 7, name: '輪', isNew: true, fillRule: 'evenodd', hasHole: true,
+        note: '新規：外半径7.5・内半径4の中抜きリング（塗り規則 evenodd 推奨。外内逆巻きのため nonzero でも穴が開く安全設計）。印3（塗り円）と明確に区別可。',
+        d: 'M8.5 16a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0 -15 0ZM12 16a4 4 0 1 1 8 0a4 4 0 1 1 -8 0Z'
+      },
+      {
+        id: 8, name: '斜め十字', isNew: true, fillRule: 'nonzero', hasHole: false,
+        note: '新規：対角×字クロス。印2（縦横＋字）と対照的で、ひし形内縁から1px超の余白を確保。',
+        d: 'M11.8 9.6L16 13.8L20.2 9.6L22.4 11.8L18.2 16L22.4 20.2L20.2 22.4L16 18.2L11.8 22.4L9.6 20.2L13.8 16L9.6 11.8Z'
+      },
+      {
+        id: 9, name: '稲妻', isNew: true, fillRule: 'nonzero', hasHole: false,
+        note: '新規：7頂点の太めサンダーボルト。攻守のスピード感を表し、極小サイズでも一発識別。',
+        d: 'M14.5 8H18.5L16.2 14H21.2L14 24.2L15.6 17H10.6Z'
+      },
+      {
+        id: 10, name: '四芒星', isNew: true, fillRule: 'nonzero', hasHole: false,
+        note: '新規：内向き二次ベジェの羅針星（きらめき）。印0（五芒星）や印2（十字）と明確に見分けられる。',
+        d: 'M16 7Q17.1 14.9 25 16Q17.1 17.1 16 25Q14.9 17.1 7 16Q14.9 14.9 16 7Z'
+      },
+      {
+        id: 11, name: '双葉', isNew: true, fillRule: 'nonzero', hasHole: false,
+        note: '新規：左右対称に開く2枚の葉と太めの茎（幅2.2）。校章らしい品格と24pxでの高い識別性を両立。',
+        d: 'M14.9 24.2V20.6C10.9 20.3 9.1 16.7 9.5 11.9C13.2 12.1 14.8 14.8 16 18.6C17.2 14.8 18.8 12.1 22.5 11.9C22.9 16.7 21.1 20.3 17.1 20.6V24.2Z'
+      }
+    ];
+
+    // 高校ユニフォームでよく使われる代表主色プリセット（金・虹は不使用）
+    const COLOR_PRESETS = [
+      { label: '標準青', hex: '#2a56c6' },
+      { label: '紺',     hex: '#1c2b4a' },
+      { label: '赤',     hex: '#c8282f' },
+      { label: 'エンジ', hex: '#6e1d2b' },
+      { label: '緑',     hex: '#1e6b43' },
+      { label: '水色',   hex: '#4ba3d9' },
+      { label: '橙',     hex: '#d95b1c' },
+      { label: '紫',     hex: '#5c2d82' },
+      { label: '黄',     hex: '#e6c229' },
+      { label: '白',     hex: '#eef1f4' },
+      { label: '黒',     hex: '#1b211e' }
+    ];
+
+    // =========================================================================
+    // 2. アプリ状態 & 色計算ロジック（現行ルール完全再現）
+    // =========================================================================
+    const state = {
+      filter: 'all',          // 'all' | 'existing' | 'added' | 'new-only'
+      compactSize: false,     // false: 56/30/24, true: 30/24
+      bgMode: 'dark',         // 'dark' | 'light' | 'pitch'
+      defTab: 'new',          // 'new' | 'existing'
+      main: '#2a56c6',
+      useSub: false,
+      sub: '#f5e642',
+      useAlt: false,
+      alt: '#e03a3e',
+      selected: null          // { shapeId, markId }
+    };
+
+    // キャッシュ: clearanceMatrix[shapeId][markId] = { gap, ok }
+    const clearanceMatrix = [];
+
+    /** HEX → RGB */
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      const n = parseInt(clean, 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    }
+
+    /** RGB → HEX */
+    function rgbToHex(r, g, b) {
+      const c = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+      return `#${c(r)}${c(g)}${c(b)}`;
+    }
+
+    /** 現行の明るさ式: (0.299R + 0.587G + 0.114B) / 255 */
+    function calcLuma(hex) {
+      const { r, g, b } = hexToRgb(hex);
+      return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    }
+
+    /** RGB差の合計（マンハッタン距離） */
+    function rgbDiffSum(hexA, hexB) {
+      const a = hexToRgb(hexA);
+      const b = hexToRgb(hexB);
+      return Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);
+    }
+
+    /** WCAG相対輝度・コントラスト比（ui/onAccent.js 互換・提案比較用） */
+    function relativeLuminance(hex) {
+      const { r, g, b } = hexToRgb(hex);
+      const toLin = v => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
+    }
+
+    function contrastRatio(hexA, hexB) {
+      const l1 = relativeLuminance(hexA);
+      const l2 = relativeLuminance(hexB);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+
+    /** 現行ルールで地・縁・印の3色を算出 */
+    function resolveCurrentColors() {
+      const main = state.main;
+      const luma = calcLuma(main);
+      const fallback = luma > 0.6 ? '#1b211e' : '#ffffff';
+      const stroke = fallback;
+
+      let mark = fallback;
+      let reason = luma > 0.6 ? 'フォールバック（明るさ > 0.6 → #1b211e）' : 'フォールバック（明るさ ≤ 0.6 → #ffffff）';
+      let detail = `明るさ=${luma.toFixed(3)}`;
+
+      if (state.useSub) {
+        const diffSub = rgbDiffSum(main, state.sub);
+        if (diffSub >= 200) {
+          mark = state.sub;
+          reason = '柄色（kit.mainSub）を採用';
+          detail = `地とのRGB差合計=${diffSub}（≥200）`;
+        } else if (state.useAlt) {
+          const diffAlt = rgbDiffSum(main, state.alt);
+          if (diffAlt >= 200) {
+            mark = state.alt;
+            reason = '別色（kit.alt）を採用（柄色不足）';
+            detail = `柄差=${diffSub} / 別差=${diffAlt}（≥200）`;
+          } else {
+            detail = `柄差=${diffSub} / 別差=${diffAlt}（ともに<200）`;
+          }
+        } else {
+          detail = `柄差=${diffSub}（<200）`;
+        }
+      } else if (state.useAlt) {
+        const diffAlt = rgbDiffSum(main, state.alt);
+        if (diffAlt >= 200) {
+          mark = state.alt;
+          reason = '別色（kit.alt）を採用';
+          detail = `地とのRGB差合計=${diffAlt}（≥200）`;
+        } else {
+          detail = `別差=${diffAlt}（<200）`;
+        }
+      }
+
+      return { bg: main, stroke, mark, luma, reason, detail };
+    }
+
+    /** HEX → HSL（単色3色提案Bの計算用） */
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0, l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+          case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+          case g: h = (b - r) / d + 2; break;
+          case b: h = (r - g) / d + 4; break;
+        }
+        h /= 6;
+      }
+      return { h, s, l };
+    }
+
+    function hslToHex(h, s, l) {
+      const hue2rgb = (p, q, t) => {
+        if (t < 0) t += 1;
+        if (t > 1) t -= 1;
+        if (t < 1/6) return p + (q - p) * 6 * t;
+        if (t < 1/2) return q;
+        if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+        return p;
+      };
+      let r, g, b;
+      if (s === 0) {
+        r = g = b = l;
+      } else {
+        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+        const p = 2 * l - q;
+        r = hue2rgb(p, q, h + 1/3);
+        g = hue2rgb(p, q, h);
+        b = hue2rgb(p, q, h - 1/3);
+      }
+      return rgbToHex(r * 255, g * 255, b * 255);
+    }
+
+    // =========================================================================
+    // 3. 幾何クリアランス自動検証エンジン（SVG getPointAtLength 利用）
+    //    縁は stroke-width="2.4" なので、中心線から内側へ 1.2px 分が縁。
+    //    (形の外周点と印の外周点の最短距離) - 1.2 = 実際の白隙間（px）
+    // =========================================================================
+    function computeClearances() {
+      const shapeEl = document.getElementById('measureShapePath');
+      const markEl = document.getElementById('measureMarkPath');
+      const STROKE_HALF = 1.2;
+
+      const samplePath = (el, d, count) => {
+        el.setAttribute('d', d);
+        const total = el.getTotalLength();
+        const pts = [];
+        for (let i = 0; i <= count; i++) {
+          const p = el.getPointAtLength((total * i) / count);
+          pts.push({ x: p.x, y: p.y });
+        }
+        return pts;
+      };
+
+      const shapePts = SHAPES.map(s => samplePath(shapeEl, s.d, 260));
+      const markPts  = MARKS.map(m => samplePath(markEl, m.d, 260));
+
+      let minNewMarkGap = Infinity;
+
+      for (let si = 0; si < SHAPES.length; si++) {
+        clearanceMatrix[si] = [];
+        const sArr = shapePts[si];
+        for (let mi = 0; mi < MARKS.length; mi++) {
+          const mArr = markPts[mi];
+          let minSq = Infinity;
+          for (let i = 0; i < mArr.length; i++) {
+            const mp = mArr[i];
+            for (let j = 0; j < sArr.length; j++) {
+              const sp = sArr[j];
+              const dx = mp.x - sp.x;
+              const dy = mp.y - sp.y;
+              const dSq = dx * dx + dy * dy;
+              if (dSq < minSq) minSq = dSq;
+            }
+          }
+          const gap = Math.sqrt(minSq) - STROKE_HALF;
+          clearanceMatrix[si][mi] = gap;
+
+          // 新規印(4〜11) × 全形(0〜7) の最小余白を集計
+          if (MARKS[mi].isNew && gap < minNewMarkGap) {
+            minNewMarkGap = gap;
+          }
+        }
+      }
+
+      const kpiEl = document.getElementById('kpiNewMarkMinGap');
+      if (kpiEl && isFinite(minNewMarkGap)) {
+        kpiEl.textContent = `${minNewMarkGap.toFixed(2)} px`;
+      }
+    }
+
+    // =========================================================================
+    // 4. SVG生成ヘルパー（単色形＋縁幅2.4 round ＋ 単色印）
+    // =========================================================================
+    function buildCrestSvg(shape, mark, colors, sizePx) {
+      const fillRuleAttr = mark.fillRule === 'evenodd' ? ' fill-rule="evenodd"' : '';
+      const sizeStyle = typeof sizePx === 'number'
+        ? `width="${sizePx}" height="${sizePx}"`
+        : `style="width:${sizePx};height:${sizePx};"`;
+      return `
+        <svg class="crest-svg shrink-0" ${sizeStyle} viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="形${shape.id}${shape.name}・印${mark.id}${mark.name}">
+          <path d="${shape.d}" fill="${colors.bg}" stroke="${colors.stroke}" stroke-width="2.4" stroke-linejoin="round" />
+          <path d="${mark.d}" fill="${colors.mark}"${fillRuleAttr} />
+        </svg>
+      `;
+    }
+
+    /** 形単体のプレビューSVG */
+    function buildShapeOnlySvg(shape, colors, sizePx = 44) {
+      return `
+        <svg class="crest-svg shrink-0" width="${sizePx}" height="${sizePx}" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+          <path d="${shape.d}" fill="${colors.bg}" stroke="${colors.stroke}" stroke-width="2.4" stroke-linejoin="round" />
+        </svg>
+      `;
+    }
+
+    /** 印単体のプレビューSVG（共通の形1 丸 または角丸枠なしで直接見やすく表示） */
+    function buildMarkOnlySvg(mark, colors, sizePx = 44) {
+      const fillRuleAttr = mark.fillRule === 'evenodd' ? ' fill-rule="evenodd"' : '';
+      return `
+        <svg class="crest-svg shrink-0" width="${sizePx}" height="${sizePx}" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+          <rect x="1.5" y="1.5" width="29" height="29" rx="6" fill="${colors.bg}" stroke="${colors.stroke}" stroke-width="1.5" stroke-opacity="0.35" />
+          <path d="${mark.d}" fill="${colors.mark}"${fillRuleAttr} />
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // 5. UI描画関数群
+    // =========================================================================
+    function getBgClass() {
+      if (state.bgMode === 'light') return 'preview-bg-light';
+      if (state.bgMode === 'pitch') return 'preview-bg-pitch';
+      return 'preview-bg-dark';
+    }
+
+    function shouldShowPair(shape, mark) {
+      if (state.filter === 'existing') return !shape.isNew && !mark.isNew;
+      if (state.filter === 'added')    return shape.isNew || mark.isNew;
+      if (state.filter === 'new-only') return shape.isNew && mark.isNew;
+      return true;
+    }
+
+    /** 配色サマリー＆プリセット更新 */
+    function renderColorReadouts(colors) {
+      document.getElementById('swatchBg').style.backgroundColor = colors.bg;
+      document.getElementById('swatchStroke').style.backgroundColor = colors.stroke;
+      document.getElementById('swatchMark').style.backgroundColor = colors.mark;
+      document.getElementById('codeBg').textContent = colors.bg.toLowerCase();
+      document.getElementById('codeStroke').textContent = colors.stroke.toLowerCase();
+      document.getElementById('codeMark').textContent = colors.mark.toLowerCase();
+      document.getElementById('lumaReadout').textContent = `明るさ: ${colors.luma.toFixed(3)}`;
+      document.getElementById('colorRuleStatus').textContent = colors.reason;
+    }
+
+    /** プリセットボタン初期描画 */
+    function renderPresets() {
+      const container = document.getElementById('colorPresets');
+      container.innerHTML = COLOR_PRESETS.map(p => `
+        <button type="button" data-hex="${p.hex}"
+          class="preset-btn min-h-[44px] px-2.5 rounded-xl bg-[#0e161b] hover:bg-[#1f2e3b] border border-[#2d404f] flex items-center gap-1.5 text-[11px] text-slate-200 transition">
+          <span class="w-3.5 h-3.5 rounded-full border border-white/40 shrink-0" style="background:${p.hex}"></span>
+          <span>${p.label}</span>
+        </button>
+      `).join('');
+
+      container.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const hex = btn.dataset.hex;
+          state.main = hex;
+          document.getElementById('inputMainColor').value = hex;
+          renderAll();
+        });
+      });
+    }
+
+    /** マトリクス描画 */
+    function renderMatrix(colors) {
+      const container = document.getElementById('matrixContainer');
+      const bgCls = getBgClass();
+
+      const visibleShapes = SHAPES.filter(s => MARKS.some(m => shouldShowPair(s, m)));
+      const visibleMarks  = MARKS.filter(m => SHAPES.some(s => shouldShowPair(s, m)));
+
+      // セル最小幅：標準は56+30+24が並ぶ幅、コンパクトは30+24が並ぶ幅
+      const colMinClass = state.compactSize ? 'min-w-[84px]' : 'min-w-[162px]';
+      const gridColsStyle = `grid-template-columns: 98px repeat(${visibleMarks.length}, minmax(${state.compactSize ? 84 : 162}px, 1fr));`;
+
+      let html = `<div class="grid gap-1.5" style="${gridColsStyle}">`;
+
+      // 左上角（固定）
+      html += `
+        <div class="sticky-corner bg-[#0f171d] border border-[#243440] rounded-xl p-2 flex flex-col justify-center items-center text-center min-h-[56px]">
+          <span class="text-[11px] font-semibold text-slate-300">形 \\ 印</span>
+          <span class="text-[11px] text-slate-400">0始まり</span>
+        </div>
+      `;
+
+      // 列ヘッダー（印）
+      for (const mark of visibleMarks) {
+        const badgeCls = mark.isNew
+          ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
+          : 'bg-slate-600/30 text-slate-300 border-slate-500/40';
+        const badgeText = mark.isNew ? '新規' : '既存';
+        html += `
+          <div class="sticky-top bg-[#141f27] border ${mark.isNew ? 'border-emerald-500/30' : 'border-[#243440]'} rounded-xl px-2 py-2 flex flex-col items-start justify-center min-h-[56px] shadow-sm">
+            <div class="flex items-center gap-1.5 w-full">
+              <span class="text-[11px] text-slate-400 font-medium">印 ${mark.id}</span>
+              <span class="ml-auto px-1.5 py-0.2 rounded text-[11px] font-semibold border ${badgeCls}">${badgeText}</span>
+            </div>
+            <div class="text-xs font-bold text-white truncate w-full mt-0.5">${mark.name}</div>
+          </div>
+        `;
+      }
+
+      // 各行（形・左固定）
+      for (const shape of visibleShapes) {
+        const sBadgeCls = shape.isNew
+          ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
+          : 'bg-slate-600/30 text-slate-300 border-slate-500/40';
+        const sBadgeText = shape.isNew ? '新規' : '既存';
+
+        html += `
+          <div class="sticky-left bg-[#141f27] border ${shape.isNew ? 'border-emerald-500/30' : 'border-[#243440]'} rounded-xl px-2 py-2 flex flex-col justify-center min-h-[76px] shadow-sm">
+            <div class="flex items-center gap-1">
+              <span class="text-[11px] text-slate-400 font-medium">形 ${shape.id}</span>
+              <span class="ml-auto px-1 py-0.2 rounded text-[11px] font-semibold border ${sBadgeCls}">${sBadgeText}</span>
+            </div>
+            <div class="text-xs font-bold text-white mt-0.5">${shape.name}</div>
+          </div>
+        `;
+
+        // 交差セル
+        for (const mark of visibleMarks) {
+          const shown = shouldShowPair(shape, mark);
+          if (!shown) {
+            html += `<div class="rounded-xl border border-dashed border-[#22303c] bg-[#111920]/40 min-h-[76px] flex items-center justify-center text-[11px] text-slate-600">−</div>`;
+            continue;
+          }
+
+          const gap = clearanceMatrix[shape.id]?.[mark.id];
+          const isTight = typeof gap === 'number' && gap < 0.6;
+          const isPairNew = shape.isNew || mark.isNew;
+
+          const borderHighlight = isTight
+            ? 'ring-1 ring-amber-400/60'
+            : (shape.isNew && mark.isNew ? 'ring-1 ring-emerald-400/25' : '');
+
+          const iconsHtml = state.compactSize
+            ? `${buildCrestSvg(shape, mark, colors, 30)}${buildCrestSvg(shape, mark, colors, 24)}`
+            : `${buildCrestSvg(shape, mark, colors, 56)}${buildCrestSvg(shape, mark, colors, 30)}${buildCrestSvg(shape, mark, colors, 24)}`;
+
+          const labelColor = state.bgMode === 'light' ? 'text-slate-700' : 'text-slate-200';
+          const tightDot = isTight
+            ? `<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400" title="縁との隙間 ${gap.toFixed(2)}px"></span>`
+            : '';
+
+          html += `
+            <button type="button"
+              data-shape="${shape.id}" data-mark="${mark.id}"
+              class="crest-cell relative ${colMinClass} min-h-[76px] rounded-xl border p-2 flex flex-col items-center justify-center gap-1.5 cursor-pointer ${bgCls} ${borderHighlight}"
+              aria-label="形${shape.id}${shape.name}・印${mark.id}${mark.name}の詳細を表示">
+              ${tightDot}
+              <div class="flex items-center justify-center gap-2 pointer-events-none">
+                ${iconsHtml}
+              </div>
+              <div class="flex items-center gap-1 text-[11px] font-medium ${labelColor} pointer-events-none">
+                <span>形${shape.id}・印${mark.id}</span>
+                ${isPairNew ? '<span class="text-emerald-400 font-bold" aria-hidden="true">•</span>' : ''}
+              </div>
+            </button>
+          `;
+        }
+      }
+
+      html += `</div>`;
+      container.innerHTML = html;
+
+      // タップ／クリックでモーダル表示
+      container.querySelectorAll('.crest-cell').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openDetailModal(Number(btn.dataset.shape), Number(btn.dataset.mark));
+        });
+      });
+    }
+
+    /** パス定義カード一覧描画 */
+    function renderDefinitions(colors) {
+      const showNew = state.defTab === 'new';
+      const targetShapes = SHAPES.filter(s => s.isNew === showNew);
+      const targetMarks  = MARKS.filter(m => m.isNew === showNew);
+
+      document.getElementById('shapesListTitle').textContent = showNew ? '新規の形（形4〜形7・番号順）' : '既存の形（形0〜形3・変更なし）';
+      document.getElementById('marksListTitle').textContent  = showNew ? '新規の印（印4〜印11・番号順）' : '既存の印（印0〜印3・変更なし）';
+
+      const shapesEl = document.getElementById('shapesDefList');
+      shapesEl.innerHTML = targetShapes.map(s => {
+        const gaps = MARKS.map(m => clearanceMatrix[s.id]?.[m.id] ?? 99);
+        const minGapNewMarks = Math.min(...MARKS.filter(m => m.isNew).map(m => clearanceMatrix[s.id]?.[m.id] ?? 99));
+        const minGapAll = Math.min(...gaps);
+        return `
+          <div class="bg-[#0e161b] border ${s.isNew ? 'border-emerald-500/30' : 'border-[#243440]'} rounded-xl p-3.5 flex flex-col sm:flex-row gap-3.5">
+            <div class="flex sm:flex-col items-center justify-center gap-2 shrink-0 sm:w-20 p-2 rounded-xl border ${getBgClass()}">
+              ${buildShapeOnlySvg(s, colors, 48)}
+              <span class="text-[11px] font-semibold opacity-90">形 ${s.id}</span>
+            </div>
+            <div class="flex-1 min-w-0 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-white">形${s.id} ${s.name}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold ${s.isNew ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30' : 'bg-slate-600/30 text-slate-300 border border-slate-500/40'}">${s.isNew ? '新規' : '既存'}</span>
+                </div>
+                <button type="button" data-copy="${escapeAttr(s.d)}"
+                  class="copy-btn min-h-[44px] px-3 rounded-xl bg-[#1b2833] hover:bg-[#2a3c4c] border border-[#324657] text-[11px] font-semibold text-white transition">
+                  d をコピー
+                </button>
+              </div>
+              <p class="text-[11px] text-slate-300 leading-relaxed">${s.note}</p>
+              <div class="flex flex-wrap gap-2 text-[11px]">
+                <span class="px-2 py-0.5 rounded bg-[#16212a] text-slate-300">塗り規則: <strong>${s.fillRule}</strong></span>
+                <span class="px-2 py-0.5 rounded bg-[#16212a] text-emerald-300">対 新規印 最小隙間: <strong>${minGapNewMarks.toFixed(2)}px</strong></span>
+                <span class="px-2 py-0.5 rounded bg-[#16212a] text-slate-300">対 全12印 最小: <strong>${minGapAll.toFixed(2)}px</strong></span>
+              </div>
+              <div class="mono-path text-[11px] bg-[#0a1014] border border-[#22303c] rounded-lg px-2.5 py-2 text-blue-200 select-all">${s.d}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const marksEl = document.getElementById('marksDefList');
+      marksEl.innerHTML = targetMarks.map(m => {
+        const gaps = SHAPES.map(s => clearanceMatrix[s.id]?.[m.id] ?? 99);
+        const minGap = Math.min(...gaps);
+        const minShapeIdx = gaps.indexOf(minGap);
+        const worstShapeName = SHAPES[minShapeIdx]?.name ?? '';
+        const previewShape = SHAPES[2]; // 最も厳しいひし形＋新規印の2つ表示
+        return `
+          <div class="bg-[#0e161b] border ${m.isNew ? 'border-emerald-500/30' : 'border-[#243440]'} rounded-xl p-3.5 flex flex-col sm:flex-row gap-3.5">
+            <div class="flex sm:flex-col items-center justify-center gap-2 shrink-0 sm:w-20 p-2 rounded-xl border ${getBgClass()}">
+              ${buildMarkOnlySvg(m, colors, 40)}
+              ${buildCrestSvg(previewShape, m, colors, 28)}
+            </div>
+            <div class="flex-1 min-w-0 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-white">印${m.id} ${m.name}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold ${m.isNew ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30' : 'bg-slate-600/30 text-slate-300 border border-slate-500/40'}">${m.isNew ? '新規' : '既存'}</span>
+                  ${m.hasHole ? '<span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30">穴あり</span>' : ''}
+                </div>
+                <button type="button" data-copy="${escapeAttr(m.d)}"
+                  class="copy-btn min-h-[44px] px-3 rounded-xl bg-[#1b2833] hover:bg-[#2a3c4c] border border-[#324657] text-[11px] font-semibold text-white transition">
+                  d をコピー
+                </button>
+              </div>
+              <p class="text-[11px] text-slate-300 leading-relaxed">${m.note}</p>
+              <div class="flex flex-wrap gap-2 text-[11px]">
+                <span class="px-2 py-0.5 rounded bg-[#16212a] ${m.hasHole ? 'text-amber-200' : 'text-slate-300'}">塗り規則: <strong>${m.fillRule}</strong></span>
+                <span class="px-2 py-0.5 rounded bg-[#16212a] ${minGap < 0.6 ? 'text-amber-300' : 'text-emerald-300'}">対 全8形 最小隙間: <strong>${minGap.toFixed(2)}px</strong>（${worstShapeName}）</span>
+              </div>
+              <div class="mono-path text-[11px] bg-[#0a1014] border border-[#22303c] rounded-lg px-2.5 py-2 text-emerald-200 select-all">${m.d}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.copy-btn').forEach(btn => {
+        btn.addEventListener('click', () => copyText(btn.dataset.copy));
+      });
+    }
+
+    /** 単色1色から3色を決める提案案3つのライブ比較 */
+    function renderMonoProposals() {
+      const main = state.main;
+      const luma = calcLuma(main);
+      const { r, g, b } = hexToRgb(main);
+      const hsl = rgbToHsl(r, g, b);
+
+      // 案A：現行互換2色（白 or #1b211e）
+      const inkA = luma > 0.6 ? '#1b211e' : '#ffffff';
+      const propA = {
+        tag: '案A（現行互換）',
+        title: '縁・印を同一高対比色',
+        desc: '主色から明度判定(0.6)で白または#1b211eを選び、縁・印に共通使用。24pxの視認性が最も安定。',
+        colors: { bg: main, stroke: inkA, mark: inkA }
+      };
+
+      // 案B：縁=白/濃色、印=主色の明度シフト（差が不足なら同色へフォールバック）
+      const shiftL = hsl.l > 0.55 ? Math.max(0.14, hsl.l - 0.36) : Math.min(0.90, hsl.l + 0.38);
+      const shiftedHex = hslToHex(hsl.h, Math.min(0.65, hsl.s * 0.85), shiftL);
+      const shiftDiff = rgbDiffSum(main, shiftedHex);
+      const markB = shiftDiff >= 200 ? shiftedHex : inkA;
+      const propB = {
+        tag: '案B（同系濃淡）',
+        title: '印に主色の濃淡カラー',
+        desc: '縁は白/#1b211e、印は主色の明度を振った同系色。RGB差が200未満の中明度では案Aに安全に戻す。',
+        colors: { bg: main, stroke: inkA, mark: markB },
+        extra: `シフト色差=${shiftDiff}${shiftDiff < 200 ? '（戻し）' : ''}`
+      };
+
+      // 案C：コントラスト比判定＋無彩色トーン分離
+      const crWhite = contrastRatio(main, '#ffffff');
+      const crDark  = contrastRatio(main, '#1b211e');
+      const edgeC = crWhite >= crDark ? '#ffffff' : '#1b211e';
+      const softMarkC = edgeC === '#ffffff' ? '#dce4ec' : '#313c42';
+      const markC = contrastRatio(main, softMarkC) >= 3.0 ? softMarkC : edgeC;
+      const propC = {
+        tag: '案C（WCAG＋淡無彩色）',
+        title: '縁=文字同判定・印=淡灰',
+        desc: 'ui/onAccent.js と同じコントラスト比で縁を決定し、印は少し落ち着いた無彩色で立体差を出す（不足時は縁同色）。',
+        colors: { bg: main, stroke: edgeC, mark: markC },
+        extra: `白比=${crWhite.toFixed(1)} / 濃比=${crDark.toFixed(1)}`
+      };
+
+      const sampleShape = SHAPES[5]; // 五角
+      const sampleMark  = MARKS[7];  // 輪（穴あり確認にも最適）
+      const sampleShape2 = SHAPES[0];
+      const sampleMark2  = MARKS[5]; // 王冠
+
+      const grid = document.getElementById('monoProposalsGrid');
+      grid.innerHTML = [propA, propB, propC].map(p => `
+        <div class="bg-[#0e161b] border border-[#243440] rounded-xl p-3.5 flex flex-col justify-between gap-3">
+          <div class="space-y-1.5">
+            <span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-[#1b2833] text-slate-200">${p.tag}</span>
+            <h3 class="text-xs font-bold text-white">${p.title}</h3>
+            <p class="text-[11px] text-slate-400 leading-relaxed">${p.desc}</p>
+          </div>
+          <div class="rounded-xl border p-2.5 flex items-center justify-center gap-3 ${getBgClass()}">
+            ${buildCrestSvg(sampleShape, sampleMark, p.colors, 40)}
+            ${buildCrestSvg(sampleShape2, sampleMark2, p.colors, 30)}
+            ${buildCrestSvg(sampleShape, sampleMark, p.colors, 24)}
+          </div>
+          <div class="space-y-1 text-[11px] text-slate-300">
+            <div class="flex flex-wrap gap-x-2 gap-y-1">
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded border border-white/30" style="background:${p.colors.bg}"></span>地</span>
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded border border-white/30" style="background:${p.colors.stroke}"></span>縁 ${p.colors.stroke}</span>
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded border border-white/30" style="background:${p.colors.mark}"></span>印 ${p.colors.mark}</span>
+            </div>
+            ${p.extra ? `<div class="text-slate-400">${p.extra}</div>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /** 詳細モーダルを開く */
+    function openDetailModal(shapeId, markId) {
+      state.selected = { shapeId, markId };
+      const shape = SHAPES[shapeId];
+      const mark  = MARKS[markId];
+      const colors = resolveCurrentColors();
+      const gap = clearanceMatrix[shapeId]?.[markId] ?? 0;
+
+      document.getElementById('modalTitle').textContent = `形${shape.id} ${shape.name} × 印${mark.id} ${mark.name}`;
+      document.getElementById('modalBadges').innerHTML = `
+        <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${shape.isNew ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30' : 'bg-slate-600/30 text-slate-300 border border-slate-500/40'}">形${shape.id}: ${shape.isNew ? '新規' : '既存'}</span>
+        <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${mark.isNew ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30' : 'bg-slate-600/30 text-slate-300 border border-slate-500/40'}">印${mark.id}: ${mark.isNew ? '新規' : '既存'}</span>
+      `;
+
+      const previewBox = document.getElementById('modalPreviewBox');
+      previewBox.className = `rounded-2xl border p-5 flex flex-wrap items-end justify-center gap-6 ${getBgClass()}`;
+
+      document.getElementById('modalSvg128').innerHTML = buildCrestSvg(shape, mark, colors, 128);
+      document.getElementById('modalSvg56').innerHTML  = buildCrestSvg(shape, mark, colors, 56);
+      document.getElementById('modalSvg30').innerHTML  = buildCrestSvg(shape, mark, colors, 30);
+      document.getElementById('modalSvg24').innerHTML  = buildCrestSvg(shape, mark, colors, 24);
+      document.getElementById('modalSvgEm').innerHTML  = buildCrestSvg(shape, mark, colors, '1.2em');
+
+      const gapEl = document.getElementById('modalGapValue');
+      gapEl.textContent = `${gap.toFixed(2)} px`;
+      if (gap < 0) {
+        gapEl.className = 'text-base font-bold text-rose-400 mt-0.5';
+        document.getElementById('modalGapNote').textContent = '既存同士の仕様上、内縁にわずかに接しています';
+      } else if (gap < 0.6) {
+        gapEl.className = 'text-base font-bold text-amber-300 mt-0.5';
+        document.getElementById('modalGapNote').textContent = '既存同士のため縁に近い箇所があります';
+      } else {
+        gapEl.className = 'text-base font-bold text-emerald-300 mt-0.5';
+        document.getElementById('modalGapNote').textContent = '縁（幅2.4の内縁）と非接触・十分な余白あり';
+      }
+
+      document.getElementById('modalFillRule').textContent = mark.fillRule;
+      document.getElementById('modalHoleNote').textContent = mark.hasHole
+        ? '穴あり（evenodd推奨・外内逆巻きでnonzero互換）'
+        : '穴なし（単一または非重複サブパス）';
+
+      document.getElementById('modalColorDecision').textContent = colors.reason;
+      document.getElementById('modalColorDetail').textContent = colors.detail;
+
+      document.getElementById('modalShapeLabel').textContent = `形${shape.id} ${shape.name}（fill=${colors.bg}, stroke=${colors.stroke}, width=2.4, round）`;
+      document.getElementById('modalShapePath').textContent = shape.d;
+      document.getElementById('modalMarkLabel').textContent = `印${mark.id} ${mark.name}（fill=${colors.mark}, fill-rule=${mark.fillRule}）`;
+      document.getElementById('modalMarkPath').textContent = mark.d;
+
+      const modal = document.getElementById('detailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('detailModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      state.selected = null;
+    }
+
+    /** 全体再描画 */
+    function renderAll() {
+      const colors = resolveCurrentColors();
+      renderColorReadouts(colors);
+      renderMatrix(colors);
+      renderDefinitions(colors);
+      renderMonoProposals();
+      if (state.selected) {
+        openDetailModal(state.selected.shapeId, state.selected.markId);
+      }
+    }
+
+    // =========================================================================
+    // 6. ユーティリティ（execCommand による安全なコピー・トースト）
+    // =========================================================================
+    function escapeAttr(str) {
+      return String(str).replace(/"/g, '&quot;');
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('hidden', 'toast-active');
+      void toast.offsetWidth; // リフローで再アニメーション
+      toast.classList.add('toast-active');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2200);
+    }
+
+    function copyText(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) {
+          showToast('SVG path d 属性をコピーしました');
+        } else {
+          showToast('コピーに失敗しました（文字列を選択してコピーしてください）');
+        }
+      } catch (err) {
+        showToast('コピー操作を利用できません');
+      }
+    }
+
+    // =========================================================================
+    // 7. イベントバインド＆初期化
+    // =========================================================================
+    function bindEvents() {
+      // フィルターボタン
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.filter = btn.dataset.filter;
+          document.querySelectorAll('.filter-btn').forEach(b => {
+            const active = b === btn;
+            b.className = active
+              ? 'filter-btn min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition bg-blue-600 text-white border-blue-400'
+              : 'filter-btn min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition bg-[#1b2833] text-slate-200 border-[#304352] hover:border-slate-400';
+          });
+          renderAll();
+        });
+      });
+
+      // 表示サイズモード切替
+      document.getElementById('toggleSizeMode').addEventListener('click', (e) => {
+        state.compactSize = !state.compactSize;
+        e.currentTarget.textContent = state.compactSize ? '表示: 30/24（俯瞰）' : '表示: 56/30/24';
+        renderAll();
+      });
+
+      // 背景モード切替
+      document.querySelectorAll('.bg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.bgMode = btn.dataset.bg;
+          document.querySelectorAll('.bg-btn').forEach(b => {
+            const active = b === btn;
+            b.className = active
+              ? 'bg-btn min-h-[44px] px-3 text-xs font-semibold bg-slate-600 text-white transition'
+              : 'bg-btn min-h-[44px] px-3 text-xs font-semibold bg-[#1b2833] text-slate-200 transition';
+          });
+          renderAll();
+        });
+      });
+
+      // 配色コントロール
+      document.getElementById('inputMainColor').addEventListener('input', (e) => {
+        state.main = e.target.value;
+        renderAll();
+      });
+      document.getElementById('checkUseSub').addEventListener('change', (e) => {
+        state.useSub = e.target.checked;
+        renderAll();
+      });
+      document.getElementById('inputSubColor').addEventListener('input', (e) => {
+        state.sub = e.target.value;
+        if (state.useSub) renderAll();
+      });
+      document.getElementById('checkUseAlt').addEventListener('change', (e) => {
+        state.useAlt = e.target.checked;
+        renderAll();
+      });
+      document.getElementById('inputAltColor').addEventListener('input', (e) => {
+        state.alt = e.target.value;
+        if (state.useAlt) renderAll();
+      });
+
+      // 定義一覧タブ
+      document.querySelectorAll('.def-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.defTab = btn.dataset.tab;
+          document.querySelectorAll('.def-tab').forEach(b => {
+            const active = b === btn;
+            b.className = active
+              ? 'def-tab min-h-[44px] px-4 rounded-xl text-xs font-semibold border bg-emerald-600 text-white border-emerald-400 transition'
+              : 'def-tab min-h-[44px] px-4 rounded-xl text-xs font-semibold border bg-[#1b2833] text-slate-200 border-[#304352] hover:border-slate-400 transition';
+          });
+          renderDefinitions(resolveCurrentColors());
+        });
+      });
+
+      // モーダル閉じる & コピー
+      document.getElementById('closeModalBtn').addEventListener('click', closeDetailModal);
+      document.getElementById('detailModal').addEventListener('click', (e) => {
+        if (e.target.id === 'detailModal') closeDetailModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeDetailModal();
+      });
+      document.getElementById('copyModalShapeBtn').addEventListener('click', () => {
+        if (state.selected) copyText(SHAPES[state.selected.shapeId].d);
+      });
+      document.getElementById('copyModalMarkBtn').addEventListener('click', () => {
+        if (state.selected) copyText(MARKS[state.selected.markId].d);
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        renderPresets();
+        computeClearances();
+        bindEvents();
+        renderAll();
+      } catch (err) {
+        console.error('初期化エラー:', err);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,7 +1,8 @@
 import {calendar} from './clock.js';
 import {addPlayers,primaryPosition,ownPlayers,isActivePlayer,roleScore,nextShirtNumber} from './players.js';
 import {NAME_MATERIALS} from './materials.js';
-import {intakeOf} from './standing.js';
+import {intakeOf,standingOf} from './standing.js';
+import {ENTRY_DROP} from './startConditions.js';
 import {legacyOf} from './legacy.js';
 import {highSchoolRank} from './playerPresentation.js';
 import {addGenerationNotice} from './generation.js';
@@ -36,9 +37,11 @@ export function ensureCandidates(state){
   addGenerationNotice(state,'recruiting',{year});
   return state;
 }
-function addCandidates(state,year,roles) {
+// 視察で見つけた追加の候補（最初の12人のあと）は、能力をこれだけ下げる。毎日探して24人から選ぶ分の上乗せを抑える（2026-12-19）
+export const DISCOVER_DROP=16;
+function addCandidates(state,year,roles,extraDrop=0) {
   const offset=state.recruit.pool.length;
-  const intake=intakeOf(state,'pool'),ids=addPlayers(state,NAME_MATERIALS,state.ownSchool,roles.map(()=>1),year+1,roles,0,intake.thr,intake.shift);
+  const intake=intakeOf(state,'pool'),ids=addPlayers(state,NAME_MATERIALS,state.ownSchool,roles.map(()=>1),year+1,roles,0,intake.thr,intake.shift+extraDrop);
   ids.forEach((id,i)=>{
     const number=offset+i+1,p=state.persons[id],jhs=`j${year}-${number}`;
     state.jhs[jhs]={name:prefData(state).juniorSchoolNames[number - 1],area:prefCode(state)};
@@ -77,7 +80,7 @@ export function discoverRecruit(state){
   const year=next.recruit.year,seed=next.meta.seed;
   const found=randomInt(seed,PURPOSE.discoverRecruit,next.ownSchool,day,0,99)<35;
   const roles=[INTAKE_ROLES[randomInt(seed,PURPOSE.discoverRecruit,next.ownSchool,day+4000000,0,INTAKE_ROLES.length-1)]];
-  const id=found?addCandidates(next,year,roles)[0]:null;
+  const id=found?addCandidates(next,year,roles,DISCOVER_DROP)[0]:null;
   next.club.actions={day,slots:[{kind:'discover',target:id}]};
   next.recruit.lastSearch={day,id};
   return next;
@@ -139,10 +142,14 @@ export function scoutingRanges(state,id){
     return {label,low,high};
   });
 }
+// 勧誘の取り合い（台帳 No.18）。高く評価された選手ほど強い学校に取られ、格の低い学校ほど入部の確率が下がる。
+// 評価は新入生の下げ幅を戻した尺度（旧尺度の S・A・B）。格 100 で半分になる。
+export const RIVAL_PULL={S:0,A:0,B:0}; // 保留（2026-12-19 SHO）: 0 で無効。新入生の質が下がり S/A/B の候補がほぼ居ないため効きが見えない
+export const rivalPull=(state,id)=>(RIVAL_PULL[highSchoolRank(roleScore(state.persons[id])+ENTRY_DROP)]??0)*(1-Math.min(100,standingOf(state))/200);
 export function admissionChance(state,id) {
   const {local,coop,amb}=state.persons[id].pers,obs=state.recruit.obs[id]||0;
   // 学校の実績・OB の加点（sim/legacy.js。記録から毎回計算、最大 +15pt。記録が空なら 0）
-  return Math.max(0,Math.min(100,local+coop-amb+Math.max(0,obs/25-1)*10+legacyOf(state).bonus));
+  return Math.max(0,Math.min(100,local+coop-amb+Math.max(0,obs/25-1)*10+legacyOf(state).bonus-rivalPull(state,id)));
 }
 // ゲーム用の暫定的な進路モデル。確率の再抽選はせず、本人の既存の志向で選ぶ。
 export function choosesOwnSchool(player){return player.pers.local+player.pers.coop>=player.pers.amb+50;}

@@ -4,7 +4,7 @@ import { calendar, dayFromDate } from '../clock.js';
 import { advanceDay } from '../advance.js';
 import { createSeason } from '../competitions.js';
 import { ownPlayers, isActivePlayer } from '../players.js';
-import { recordCampDay, CAMP_DAYS } from '../clubActivities.js';
+import { recordCampDay, CAMP_DAYS, CAMP_BREAK_MIN } from '../clubActivities.js';
 import { recordCampOpen } from '../clubActivities.js';
 import { checkState } from '../check.js';
 import { readReports } from './reportHelpers.js';
@@ -24,14 +24,14 @@ for (let seed = 1; seed <= 12; seed++) {
   const before = Object.fromEntries(ownPlayers(st).map(p => [p.id, p.play.ab.slice()])), ids = ownPlayers(st).filter(isActivePlayer).map(p => p.id);
   for (let d = 0; d < CAMP_DAYS; d++) { st.clock.day = start + d; recordCampDay(st, start + d, ids); }
   const rep = st.inbox.findLast(e => e.kind === 'camp'), n = rep.params.players.length;
-  assert.ok(n === 5 || n === 6, `人数 ${n}`); counts.add(n);
+  assert.ok(n === CAMP_BREAK_MIN || n === CAMP_BREAK_MIN + 1, `人数 ${n}`); counts.add(n);
   for (const id of rep.params.players) {
     const g = rep.params.gains[id]; assert.ok(g.length >= 2);
     for (const [k, gain] of g) { assert.equal(st.persons[id].play.ab[k] - before[id][k], gain); assert.ok(gain >= 6 && gain <= 22); }
   }
   assert.deepEqual(checkState(st), []);
 }
-assert.deepEqual([...counts].sort(), [5, 6]);
+assert.deepEqual([...counts].sort(), [CAMP_BREAK_MIN, CAMP_BREAK_MIN + 1]);
 // 視察: 4回（100）になるまでランクは出ない
 let r0 = createSeason(newGame(5)); r0.clock.day = dayFromDate(2026, 10, 5);
 let r = openRecruiting(r0);

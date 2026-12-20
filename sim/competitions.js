@@ -18,10 +18,12 @@ import { ENGINE_VERSION } from '../engine/consts.js';
 import { recordTrainingMatch } from './training.js';
 import {opponentTraits} from './traits.js';
 import {schoolTactics} from './schoolTactics.js';
+import {ENTRY_DROP} from './startConditions.js';
 import {matchAvailable} from './injuries.js';
 import {banOf,recordDiscipline} from './suspensions.js';
 import { venueOf } from './venue.js';
 import {NAME_MATERIALS} from './materials.js';
+import {AB} from '../engine/abil.js';
 
 const alloc = (s, type) => `${type}${(s.meta.nextId[type]++).toString(36)}`;
 export const isOwnMatch = (s, m) => m.home === s.ownSchool || m.away === s.ownSchool;
@@ -34,6 +36,45 @@ export function dueMatch(state) {
 export function nextOwnMatch(state) {
   return Object.values(state.matches).filter(m => isOwnMatch(state, m) && m.res === null)
     .sort((a, b) => a.day - b.day || a.id.localeCompare(b.id))[0] || null;
+}
+// 他校の力（data/real-schools.js の 3〜10 = 総合値÷10 の旧尺度）を新入生の下げ幅と同じだけ下げる（新しく作る学校だけ。2026-12-19）。
+// 古い保存の他校は下げていない値のまま（水準の切り方が一段ずれて強さが変わるが、読み込みは壊れない。SHO 2026-12-20）。
+export const POWER_SHIFT = 1.5;
+export const otherLevel = school => school.power >= 8 - POWER_SHIFT ? 'strong' : school.power >= 6 - POWER_SHIFT ? 'standard' : 'weak';
+// 他校の選手は保存せず、試合のたびに「学校ID・年度・席・学年・月」から決定的に作る（すべての他校。印は使わない）。
+// 強さは自校と同じ目標表（水準×学年の年度末のランク人数。12人あたり。SHO 2026-12-19）から直接決める:
+//   1人ごとに固定の百分位 u（選手IDから）を持ち、学年ごとの年度末の表の分位点 Q(学年,u) がその学年の年度末の強さ。
+//   学年が上がるときは Q(学年-1,u) → Q(学年,u) と連続的に上がる（同じ人が続く）。年の中は月に応じて緩やかに上がる（YEAR_FRAC）。
+//   1年の4月の強さは、1年の年度末 − 入学後の1年目の伸び（ENTRY_GAIN。自校の実測）。形（得意・不得意）は従来の生成式のまま、全能力を同じ点だけ動かす。
+// 表の数字は固定（自校の実測分布から作った。プレイ中の自校の強さには連動しない）。自校の生成・成長を変えたら、
+// `node tools/oppdist.mjs 出力ディレクトリ`（growthbalance.mjs の標準・強豪・弱小の結果）で測り直して、ここと ENTRY_GAIN を手で更新する。
+export const OPP_TARGET = {
+  weak: [[0, 0, 0, .04, .54, 2.75, 5, 3.68], [0, .11, .21, 1.18, 3.04, 4.43, 2.75, .29], [0, .11, .36, 1.71, 3.11, 4.21, 2.36, .14]],
+  standard: [[0, .07, 1.07, 3.36, 4.64, 2.57, .29, 0], [.07, .64, 1.86, 4.89, 3.39, 1.14, 0, 0], [.14, .96, 2.89, 4.54, 2.86, .54, .07, 0]],
+  strong: [[0, .34, 1.63, 4.31, 4.17, 1.37, .14, .03], [.11, 1.09, 3, 4.69, 2.66, .43, .03, 0], [.34, 1.54, 3.86, 3.89, 1.83, .49, .06, 0]],
+};
+const RANK_BAND = [[105, 125], [92, 105], [80, 92], [68, 80], [56, 68], [44, 56], [32, 44], [20, 32]]; // S〜G の能力の平均の範囲
+export const ENTRY_GAIN = {weak: 20, standard: 14.3, strong: 13.7};
+export const YEAR_FRAC = {4: 0, 5: .09, 6: .17, 7: .25, 8: .48, 9: .57, 10: .65, 11: .73, 12: .8, 1: .86, 2: .93, 3: 1};
+export function targetQuantile(level, grade, u) {
+  const row = OPP_TARGET[level][grade - 1], total = row.reduce((a, b) => a + b, 0), top = 1 - u;
+  let c = 0;
+  for (let i = 0; i < 8; i++) {
+    const w = row[i] / total;
+    if (w > 0 && top < c + w + 1e-12) { const [lo, hi] = RANK_BAND[i]; return hi - (top - c) / w * (hi - lo); }
+    c += w;
+  }
+  return RANK_BAND[7][0];
+}
+export function otherSchoolAbility(seed, id, pos, grade, school, day) {
+  const level = otherLevel(school), keys = roleAbilityKeys(pos);
+  const base = generateYouthAbility(seed, id, pos, 1, keys, level, ENTRY_DROP, true).ab; // 形は1年の入部時で固定（学年が上がっても同じ人。全能力を同じ点だけ動かすので、どの能力も下がらない）
+  const u = hash4(seed, PURPOSE.opponent, hashStr(id), 77) / 4294967296;
+  const end = targetQuantile(level, grade, u), start = grade > 1 ? targetQuantile(level, grade - 1, u) : end - ENTRY_GAIN[level];
+  const target = start + (end - start) * YEAR_FRAC[calendar(day).month];
+  const now = keys.reduce((a, k) => a + base[AB[k]], 0) / keys.length;
+  const mine = new Set(keys.map(k => AB[k])); // 役割の能力は全部動かし、それ以外は半分だけ（フィールドの選手のGK能力は動かさない）
+  return base.map((n, i) => Math.max(10, Math.min(200, Math.round(n + (target - now) * (mine.has(i) ? 1 : i >= AB.GKR ? 0 : 0.5)))));
 }
 export function powerOf(state, id) {
   if (id !== state.ownSchool) return state.schools[id].power;
@@ -128,6 +169,7 @@ const REP_NOISE=2.5;
 const repScore=(state,key,season,power,purpose=PURPOSE.prefRep)=>power+REP_NOISE*(hash4(state.meta.seed,purpose,key,season)%10001)/10000;
 // 他県の学校（全国大会だけに出る lazy 校）。同じ県・同じ名前の学校がいれば使い回す。県リーグ・県予選には入らない（nationalGuest）。
 function guestSchool(state,pref,name,power){
+  power=+(power-POWER_SHIFT).toFixed(2);
   // 自県に同じ名前の別の学校があるとき（例: 福岡と群馬の常磐高校）は、県名を付けて分ける
   const label=Object.values(state.schools).some(s=>s.name===name&&!(s.nationalGuest&&schoolPref(state,s)===pref.code))?`${name}（${pref.name}）`:name;
   const existing=Object.values(state.schools).find(s=>s.id!==state.ownSchool&&s.nationalGuest&&schoolPref(state,s)===pref.code&&(s.name===name||s.name===label));
@@ -248,10 +290,10 @@ export function createSeason(initial, profile = TEST_PROFILE) {
   for (let i = teams.length; i < profile.schoolCount; i++) {
     const id = alloc(state, 's'); teams.push(id);
     const real = profile.realSchools ? realSchoolFor(state) : null;
-    if (real) { state.schools[id] = { id, name: real[0], area: real[1], kind: real[2], detail: 'lazy', roster: [], power: real[3] }; continue; }
+    if (real) { state.schools[id] = { id, name: real[0], area: real[1], kind: real[2], detail: 'lazy', roster: [], power: +(real[3] - POWER_SHIFT).toFixed(2) }; continue; }
     state.schools[id] = { id, name: `${areas[(i-1)%areas.length]}・試験${String(i+1).padStart(2,'0')}高校（仮）`,
       area: areas[(i-1)%areas.length], kind: i % 4 ? 'public' : 'private', detail: 'lazy', roster: [],
-      power: (40 + hash4(state.meta.seed, PURPOSE.school, hashStr(id), 0) % 61) / 10 };
+      power: +((40 + hash4(state.meta.seed, PURPOSE.school, hashStr(id), 0) % 61) / 10 - POWER_SHIFT).toFixed(2) };
   }
   upgradeSchoolNames(state);
   const tiered = hasTiers(profile);
@@ -416,8 +458,7 @@ function opponentPlayer(state, fixture, school, slot, pos) {
   const surname = surnames[randomInt(seed, PURPOSE.surname, id, 0, 0, surnames.length - 1)];
   const given = givenNames[randomInt(seed, PURPOSE.given, id, 0, 0, givenNames.length - 1)];
   const power = state.schools[school].power;
-  const level = power >= 8 ? 'strong' : power >= 6 ? 'standard' : 'weak';
-  const abilities = year => generateYouthAbility(seed, id, pos, year, roleAbilityKeys(pos), level).ab.map(n => n / 10);
+  const abilities = year => otherSchoolAbility(seed, id, pos, year, state.schools[school], fixture.day).map(n => n / 10);
   const ab = abilities(grade);
   const traits = opponentTraits(seed, id, pos, grade === 1 ? ab : abilities(1), {
     months: (grade - 1) * (slot < 11 ? 9 : 5), abilities: ab,

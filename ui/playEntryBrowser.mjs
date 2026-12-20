@@ -37,7 +37,7 @@ try{
   const send=(method,params={})=>new Promise((r,j)=>{const id=++serial;pending.set(id,{resolve:r,reject:j});socket.send(JSON.stringify({id,method,params}));});
   const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
   const wait=async expression=>{for(let i=0;i<600;i++){try{if(await evaluate(expression))return;}catch{}await sleep(100);}throw Error('待機失敗 '+expression);};
-  const go=async path=>{await send('Page.navigate',{url:origin+path});};
+  const go=async path=>{await send('Page.navigate',{url:'about:blank'});await wait('location.href==="about:blank"');await send('Page.navigate',{url:origin+path});};
   const shot=async name=>{if(!process.env.UI_CAPTURE_DIR)return;await mkdir(process.env.UI_CAPTURE_DIR,{recursive:true});const {data}=await send('Page.captureScreenshot',{format:'png'});await writeFile(join(process.env.UI_CAPTURE_DIR,name+'.png'),Buffer.from(data,'base64'));};
   await send('Page.enable');await send('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});
   await go('/');await wait(`location.pathname==='/'&&!!document.querySelector('#app button')`);await shot('title');
@@ -56,6 +56,7 @@ try{
   await evaluate(`navigator.serviceWorker.register('./game-sw.js',{scope:'./'}).then(()=>navigator.serviceWorker.ready).then(()=>true)`);
   await send('Network.enable');await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
   await go('/');await wait(`location.pathname==='/'&&!!document.querySelector('#app button')`);
+  check(await evaluate(`!!navigator.serviceWorker.controller`),'オフラインの制御');
   console.log('OK /、/dev.html、代表・サクセス・Jリーグ直開き、保存済み直開き、明示的再開、オフライン /');
   await Promise.race([send('Browser.close'),sleep(1200)]);
 }finally{

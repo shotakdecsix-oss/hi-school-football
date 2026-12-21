@@ -17,6 +17,8 @@ export function RecruitingScreen({state,busy,onChange,onTrialEnd}){
   const p=state.persons[ids.includes(selected)?selected:ids[0]],open=recruitingOpen(state),used=actionUsed(state);
   const recommendation=p?recruitRecommendation(state,p.id):null,excluded=hidden.includes(p?.id);
   const chance=p&&state.recruit.obs[p.id]?admissionChance(state,p.id):null;
+  const chanceNote=chance===null?'':chance>=60?'入部の見込みは高めです。':chance<35?'入部の見込みは低めです。':'';
+  const admissionNote=p&&!state.recruit.legacyOffers?.includes(p.id)?[chanceNote,legacyReason(state)].filter(Boolean).join(' '):'';
   const message=msg.day===state.clock.day?msg.text:'',setMessage=text=>setMsg({day:state.clock.day,text}); // 日が替われば前日の「使いました」は消える
   async function act(kind){if(await onChange(s=>recruitmentAction(s,p.id,kind)))setMessage(kind==='scout'?'視察しました。今日の行動を使いました。':'入部の声をかけました。本人の希望を尊重し、入部の確約はしません。');}
   return html`<section class="recruit-layout soft-ui" aria-label="視察・勧誘"><main class="recruit-list card soft-card"><div class="coach-help-title"><h2><${LineIcon} name="target"/> 視察・勧誘</h2><${ScreenHelp} topic="視察・勧誘"/></div><p>${state.recruit.year}年度 · 今日の行動：${used?'使用済み':'未使用'}</p>
@@ -34,7 +36,7 @@ export function RecruitingScreen({state,busy,onChange,onTrialEnd}){
     <aside class="recruit-detail card soft-card">${p?html`<h2><${LineIcon} name="player"/> <${PlayerLabel} player=${p} limited=${true}/></h2><p>${jhsDisplayName(state.jhs[p.life.now.org].name)} · 中学3年 · ${primaryPosition(p)}</p>
       <div class="actions recruit-actions"><button disabled=${busy||used||!open||excluded||state.recruit.obs[p.id]>=100} onClick=${()=>act('scout')}>視察する</button><button disabled=${busy||used||!open||excluded||!state.recruit.obs[p.id]||!!state.recruit.offers[p.id]||Object.keys(state.recruit.offers).length>=12} onClick=${()=>act('invite')}>入部の声をかける</button><button disabled=${busy} onClick=${()=>onChange(s=>setRecruitHidden(s,p.id,!excluded))}>${excluded?'候補に戻す':'候補から外す'}</button></div>
       <div class="recruit-recommendation"><h3><${LineIcon} name="talk"/> マネージャーの声かけおすすめ度</h3><p><strong>${recommendation.label}</strong> · ${recommendation.reason}</p></div><h3><${LineIcon} name="report"/> 視察メモ</h3>${scoutRank(state,p.id)?html`<p><strong>高校レベル基準 ${scoutRank(state,p.id)}</strong>（視察4回で確定。S〜G）</p>`:null}${state.recruit.obs[p.id]?scoutingNotes(state,p.id).map(note=>html`<p>${note}</p>`):html`<p>能力や志向の目安は視察で分かります。</p>`}
-      ${state.recruit.obs[p.id]?html`<p><strong>声かけ後の入部見込み ${state.recruit.legacyOffers?.includes(p.id)?'旧方式で判定':chance+'%'}</strong></p>${!state.recruit.legacyOffers?.includes(p.id)?html`<p class="muted">${chance>=60?'入部の見込みは高めです。':chance<35?'入部の見込みは低めです。':''}${legacyReason(state)?' '+legacyReason(state):''}</p>`:null}<div class="scouting-ranges">${scoutingRanges(state,p.id).map(r=>html`<span>${r.label} <b>${r.low===r.high?r.low:r.low+'〜'+r.high}</b></span>`)}</div>`:null}
+      ${state.recruit.obs[p.id]?html`<p><strong>声かけ後の入部見込み ${state.recruit.legacyOffers?.includes(p.id)?'旧方式で判定':chance+'%'}</strong></p>${admissionNote?html`<p class="muted">${admissionNote}</p>`:null}<div class="scouting-ranges">${scoutingRanges(state,p.id).map(r=>html`<span>${r.label} <b>${r.low===r.high?r.low:r.low+'〜'+r.high}</b></span>`)}</div>`:null}
 
       <p class="notice" role="status">${message|| (used?'今日の行動は使用済みです。翌日また行動できます。':'')}</p>
       <p class="muted">声かけで本人の関心を高めます。声かけ後も本人が進学先を選び、入部した選手を翌春の12人に含めます。残りは一般入部です。</p><p class="muted">視察を重ねると能力の幅が狭まり、声かけ後の入部見込みが上がります。</p>`:html`<h2>翌春の戦力を考える</h2><p>候補から選手を選ぶと、視察の記録や声かけ状況を見られます。</p>`}</aside></section>`;

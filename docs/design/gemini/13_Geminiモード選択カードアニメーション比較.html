@@ -1,0 +1,2541 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>モード選択カード用アニメーション比較（4モード × 2案＝全8案）</title>
+  <style>
+    /* =========================================================
+       ベースデザイン（ゲームUIと同じクリーム＋斜めじま＋濃い輪郭）
+       外部依存ゼロ：システム日本語フォント・純CSSのみ
+       ========================================================= */
+    :root {
+      --bg-a: #e7f4ec;
+      --bg-b: #d5ebdd;
+      --cream: #fcf7ea;
+      --cream-soft: #f5eedb;
+      --ink: #26201a;
+      --ink-muted: #5a5146;
+      --border-soft: #d9cfba;
+
+      --mode-hs: #2874c9;
+      --mode-hs-bg: #e2effd;
+      --mode-sc: #d96b27;
+      --mode-sc-bg: #fcead9;
+      --mode-jl: #1e355e;
+      --mode-jl-bg: #e2e8f3;
+      --mode-jp: #1450a3;
+      --mode-jp-bg: #dce8fb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      color: var(--ink);
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "BIZ UDPGothic", "Meiryo", system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+      background-color: var(--bg-a);
+      background-image: repeating-linear-gradient(
+        -36deg,
+        var(--bg-a) 0px,
+        var(--bg-a) 16px,
+        var(--bg-b) 16px,
+        var(--bg-b) 32px
+      );
+      min-height: 100vh;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    /* ---------- ヘッダー＆ツールバー ---------- */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .title-pill {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 2px;
+      background: var(--cream);
+      border: 2.5px solid var(--ink);
+      border-radius: 18px;
+      padding: 10px 18px;
+      box-shadow: 0 3px 0 rgba(38, 32, 26, 0.14);
+    }
+
+    .title-pill h1 {
+      margin: 0;
+      font-size: clamp(1.05rem, 2.2vw, 1.32rem);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .title-pill p {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      cursor: pointer;
+      background: var(--cream);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 9px 15px;
+      min-height: 40px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      font-family: inherit;
+      box-shadow: 0 2px 0 rgba(38, 32, 26, 0.15);
+      transition: transform 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .ctrl-btn:hover:not(:disabled) {
+      background: #fffdf6;
+      transform: translateY(-1px);
+    }
+
+    .ctrl-btn:active:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 rgba(38, 32, 26, 0.15);
+    }
+
+    .ctrl-btn[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--cream);
+    }
+
+    .ctrl-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.82;
+    }
+
+    /* ---------- 凡例バー ---------- */
+    .spec-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      align-items: center;
+      background: rgba(252, 247, 234, 0.92);
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      padding: 9px 14px;
+      margin-bottom: 22px;
+      font-size: 0.77rem;
+      color: var(--ink-muted);
+    }
+
+    .spec-strip strong {
+      color: var(--ink);
+    }
+
+    .spec-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1.5px solid var(--ink);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* ---------- モードセクション（4モードを縦並び、各モード内A/B比較） ---------- */
+    .modes-wrapper {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    .mode-section {
+      background: rgba(255, 252, 244, 0.65);
+      border: 2px solid rgba(38, 32, 26, 0.25);
+      border-radius: 22px;
+      padding: 16px;
+      min-width: 0;
+    }
+
+    .mode-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 2px dashed rgba(38, 32, 26, 0.16);
+    }
+
+    .mode-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.98rem;
+      padding: 4px 14px;
+      border-radius: 999px;
+      border: 2px solid var(--ink);
+      box-shadow: 0 2px 0 rgba(38, 32, 26, 0.18);
+    }
+
+    .mode-hs .mode-badge { background: var(--mode-hs); }
+    .mode-sc .mode-badge { background: var(--mode-sc); }
+    .mode-jl .mode-badge { background: var(--mode-jl); }
+    .mode-jp .mode-badge { background: linear-gradient(120deg, #0f3a80, #2573cc); }
+
+    .mode-sub {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .mode-desc {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    .mode-tag {
+      margin-left: auto;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--cream);
+      border: 1.5px solid var(--ink);
+      color: var(--ink);
+    }
+
+    .proposals-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 980px) {
+      .proposals-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ---------- 比較カード本体 ---------- */
+    .proposal-card {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      background: var(--cream);
+      border: 2.5px solid var(--ink);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 3px 0 rgba(38, 32, 26, 0.14);
+      min-width: 0;
+    }
+
+    .card-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .plan-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1.8px solid var(--ink);
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--ink);
+      background: #fffdf6;
+      flex-shrink: 0;
+    }
+
+    .mode-hs .plan-pill { background: var(--mode-hs-bg); }
+    .mode-sc .plan-pill { background: var(--mode-sc-bg); }
+    .mode-jl .plan-pill { background: var(--mode-jl-bg); }
+    .mode-jp .plan-pill { background: var(--mode-jp-bg); }
+
+    .card-title {
+      margin: 0;
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    .loop-badge {
+      margin-left: auto;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      background: var(--cream-soft);
+      border: 1.5px solid rgba(38, 32, 26, 0.28);
+      border-radius: 999px;
+      padding: 2px 9px;
+      white-space: nowrap;
+    }
+
+    .preview-pair {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 14px;
+      padding: 12px;
+      background: var(--cream-soft);
+      border: 1.5px dashed rgba(38, 32, 26, 0.22);
+      border-radius: 14px;
+      min-width: 0;
+    }
+
+    .size-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .art-frame {
+      position: relative;
+      overflow: hidden;
+      border: 2.5px solid var(--ink);
+      border-radius: 13px;
+      background: #1b2838;
+      box-shadow: 0 2px 0 rgba(38, 32, 26, 0.16);
+    }
+
+    .art-frame.lg {
+      width: 260px;
+      max-width: 100%;
+      aspect-ratio: 260 / 180;
+    }
+
+    .art-frame.sm {
+      width: 170px;
+      max-width: 100%;
+      aspect-ratio: 170 / 120;
+      border-radius: 10px;
+    }
+
+    .art-svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .size-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      letter-spacing: 0.01em;
+    }
+
+    .card-intent {
+      margin: 0;
+      font-size: 0.8rem;
+      line-height: 1.48;
+      color: var(--ink);
+      padding-left: 9px;
+      border-left: 3px solid var(--ink);
+    }
+
+    .mode-hs .card-intent { border-left-color: var(--mode-hs); }
+    .mode-sc .card-intent { border-left-color: var(--mode-sc); }
+    .mode-jl .card-intent { border-left-color: var(--mode-jl); }
+    .mode-jp .card-intent { border-left-color: var(--mode-jp); }
+
+    .card-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: auto;
+    }
+
+    .metric-pill {
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      background: var(--cream-soft);
+      border: 1.5px solid rgba(38, 32, 26, 0.25);
+      border-radius: 999px;
+      padding: 2px 10px;
+      white-space: nowrap;
+    }
+
+    .metric-pill strong {
+      color: var(--ink);
+      font-weight: 800;
+    }
+
+    /* ---------- 8案サムネイル一覧（約170×120で全8案を俯瞰比較） ---------- */
+    body.compact-mode .modes-wrapper {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 1060px) {
+      body.compact-mode .modes-wrapper {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    body.compact-mode .mode-section {
+      padding: 12px;
+      border-radius: 18px;
+    }
+
+    body.compact-mode .mode-head {
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      gap: 6px 8px;
+    }
+
+    body.compact-mode .mode-desc {
+      display: none;
+    }
+
+    body.compact-mode .proposals-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 440px) {
+      body.compact-mode .proposals-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    body.compact-mode .proposal-card {
+      padding: 10px;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease;
+    }
+
+    body.compact-mode .proposal-card:hover {
+      transform: translateY(-2px);
+    }
+
+    body.compact-mode .proposal-card.is-picked {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px #2563eb, 0 6px 14px rgba(37, 99, 235, 0.22);
+    }
+
+    body.compact-mode .card-top {
+      gap: 5px;
+    }
+
+    body.compact-mode .card-title {
+      font-size: 0.78rem;
+      line-height: 1.25;
+      width: 100%;
+    }
+
+    body.compact-mode .loop-badge {
+      font-size: 0.66rem;
+      padding: 1px 7px;
+    }
+
+    body.compact-mode .preview-pair {
+      padding: 6px;
+      gap: 0;
+    }
+
+    body.compact-mode .size-box.box-lg,
+    body.compact-mode .size-label {
+      display: none;
+    }
+
+    body.compact-mode .size-box.box-sm {
+      width: 100%;
+    }
+
+    body.compact-mode .art-frame.sm {
+      width: 170px;
+      max-width: 100%;
+      aspect-ratio: 170 / 120;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 440px) {
+      body.compact-mode .art-frame.sm {
+        width: 100%;
+      }
+    }
+
+    body.compact-mode .card-intent {
+      font-size: 0.72rem;
+      padding-left: 7px;
+    }
+
+    body.compact-mode .metric-pill {
+      font-size: 0.66rem;
+      padding: 1px 7px;
+    }
+
+    /* ---------- フッター ---------- */
+    .footer-note {
+      margin-top: 24px;
+      background: rgba(252, 247, 234, 0.92);
+      border: 2px solid var(--ink);
+      border-radius: 16px;
+      padding: 12px 16px;
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    .footer-note ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+
+    /* =========================================================
+       SVG 共通アニメーション定義
+       （全ブラウザ安定動作のため基準点を明示）
+       ========================================================= */
+    @keyframes cloudDrift {
+      0%, 100% { transform: translateX(0px); }
+      50% { transform: translateX(10px); }
+    }
+
+    @keyframes cloudDriftRev {
+      0%, 100% { transform: translateX(0px); }
+      50% { transform: translateX(-10px); }
+    }
+
+    @keyframes pennantWave {
+      0%, 100% { transform: skewY(0deg) scaleX(1); }
+      28% { transform: skewY(-5deg) scaleX(0.94); }
+      55% { transform: skewY(4deg) scaleX(1.03); }
+      82% { transform: skewY(-3deg) scaleX(0.96); }
+    }
+
+    @keyframes subtleBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2.5px); }
+    }
+
+    /* 破線周期 10（6 4 / 5 5）に合わせてシームレスに前進 */
+    @keyframes dashMarch {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: -20; }
+    }
+
+    /* pathLength="100" の経路に沿って光球が滑らかに通過 */
+    @keyframes cometTravel {
+      0% { stroke-dashoffset: 116; opacity: 0; }
+      10% { opacity: 1; }
+      86% { opacity: 1; }
+      100% { stroke-dashoffset: -18; opacity: 0; }
+    }
+
+    @keyframes softPulse {
+      0%, 100% { transform: scale(0.95); opacity: 0.72; }
+      50% { transform: scale(1.1); opacity: 1; }
+    }
+
+    @keyframes sparklePop {
+      0%, 100% { transform: scale(0.72) rotate(0deg); opacity: 0.45; }
+      50% { transform: scale(1.15) rotate(12deg); opacity: 1; }
+    }
+
+    @keyframes confettiFall {
+      0% { opacity: 0; transform: translate(0px, -10px) rotate(0deg); }
+      14% { opacity: 0.95; }
+      55% { opacity: 0.95; transform: translate(4px, 24px) rotate(95deg); }
+      88% { opacity: 0.9; }
+      100% { opacity: 0; transform: translate(-3px, 58px) rotate(185deg); }
+    }
+
+    /* =========================================================
+       SVG 各案アニメーション定義（すべて4〜6秒ループ）
+       ========================================================= */
+
+    /* --- 高校 A案（4.6s）：土煙の並走と仲間への三角パス --- */
+    .hsa-cloud-1 { animation: cloudDrift 4.6s ease-in-out infinite; }
+    .hsa-cloud-2 { animation: cloudDriftRev 4.6s ease-in-out infinite; }
+    .hsa-flag {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      animation: pennantWave 4.6s ease-in-out infinite;
+    }
+    .hsa-coach { animation: subtleBob 2.3s ease-in-out infinite; }
+    .hsa-run-1 { animation: hsaRunBob 4.6s ease-in-out infinite; }
+    .hsa-run-2 { animation: hsaRunBob 4.6s ease-in-out 0.6s infinite; }
+    .hsa-run-3 { animation: hsaRunBob 4.6s ease-in-out 1.2s infinite; }
+    @keyframes hsaRunBob {
+      0%, 50%, 100% { transform: translateY(0px); }
+      25%, 75% { transform: translateY(-3.5px); }
+    }
+    .hsa-pass-dash { animation: dashMarch 2.3s linear infinite; }
+    .hsa-pass-comet { animation: cometTravel 4.6s linear infinite; }
+    .hsa-ball-move { animation: hsaBallLoop 4.6s cubic-bezier(.38,0,.32,1) infinite; }
+    @keyframes hsaBallLoop {
+      0%, 100% { transform: translate(0px, 0px); }
+      33% { transform: translate(58px, -32px); }
+      66% { transform: translate(120px, 2px); }
+    }
+    .hsa-dust-1 { animation: hsaDustPuff 2.3s ease-out infinite; }
+    .hsa-dust-2 { animation: hsaDustPuff 2.3s ease-out 0.8s infinite; }
+    .hsa-dust-3 { animation: hsaDustPuff 2.3s ease-out 1.5s infinite; }
+    @keyframes hsaDustPuff {
+      0% { opacity: 0; transform: scale(0.45) translateX(0px); }
+      28% { opacity: 0.82; transform: scale(1.0) translateX(-4px); }
+      100% { opacity: 0; transform: scale(1.45) translateX(-10px); }
+    }
+    .hsa-sweat-1,
+    .hsa-sweat-2,
+    .hsa-sweat-3 {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .hsa-sweat-1 { animation: hsaSweatDrop 2.3s ease-out infinite; }
+    .hsa-sweat-2 { animation: hsaSweatDrop 2.3s ease-out 0.9s infinite; }
+    .hsa-sweat-3 { animation: hsaSweatDrop 2.3s ease-out 1.6s infinite; }
+    @keyframes hsaSweatDrop {
+      0%, 12% { opacity: 0; transform: translate(0px, 0px) scale(0.5); }
+      30% { opacity: 1; transform: translate(-4px, -6px) scale(1.05); }
+      82%, 100% { opacity: 0; transform: translate(-9px, 3px) scale(0.8); }
+    }
+
+    /* --- 高校 B案（4.8s）：土のグラウンド・汗だくハイタッチ --- */
+    .hsb-sunrays {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      animation: hsbSunRays 4.8s ease-in-out infinite;
+    }
+    @keyframes hsbSunRays {
+      0%, 100% { transform: rotate(-3deg); opacity: 0.72; }
+      50% { transform: rotate(3deg); opacity: 1; }
+    }
+    .hsb-cheer { animation: hsbTeamCheer 4.8s ease-in-out infinite; }
+    @keyframes hsbTeamCheer {
+      0%, 22%, 78%, 100% { transform: translateY(0px); }
+      44%, 60% { transform: translateY(-5px); }
+    }
+    .hsb-jump-l { animation: hsbJumpLeft 4.8s cubic-bezier(.35,0,.22,1) infinite; }
+    @keyframes hsbJumpLeft {
+      0%, 14%, 82%, 100% { transform: translate(0px, 0px); }
+      24% { transform: translate(1px, 2px); }
+      44%, 56% { transform: translate(10px, -7px); }
+      72% { transform: translate(0px, 2px); }
+    }
+    .hsb-jump-r { animation: hsbJumpRight 4.8s cubic-bezier(.35,0,.22,1) infinite; }
+    @keyframes hsbJumpRight {
+      0%, 14%, 82%, 100% { transform: translate(0px, 0px); }
+      24% { transform: translate(-1px, 2px); }
+      44%, 56% { transform: translate(-10px, -7px); }
+      72% { transform: translate(0px, 2px); }
+    }
+    .hsb-clap-ring {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      animation: hsbClapRing 4.8s ease-out infinite;
+    }
+    @keyframes hsbClapRing {
+      0%, 40% { opacity: 0; transform: scale(0.35); }
+      46% { opacity: 0.96; transform: scale(0.85); }
+      68%, 100% { opacity: 0; transform: scale(1.48); }
+    }
+    .hsb-clap-spark {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      animation: hsbClapSpark 4.8s ease-out infinite;
+    }
+    @keyframes hsbClapSpark {
+      0%, 40% { opacity: 0; transform: scale(0.4); }
+      48% { opacity: 1; transform: scale(1.16); }
+      68%, 100% { opacity: 0; transform: scale(1.28); }
+    }
+    .hsb-dust-side { animation: hsbDustLand 4.8s ease-out infinite; }
+    @keyframes hsbDustLand {
+      0%, 66% { opacity: 0; transform: scale(0.6); }
+      76% { opacity: 0.78; transform: scale(1.06); }
+      98%, 100% { opacity: 0; transform: scale(1.38); }
+    }
+
+    /* --- サクセス A案（5.0s）：夕陽のポジション争い・覚醒突破 --- */
+    .sca-sun-halo { animation: softPulse 5.0s ease-in-out infinite; }
+    .sca-hero-burst { animation: scaHeroDash 5.0s cubic-bezier(.42,0,.22,1) infinite; }
+    @keyframes scaHeroDash {
+      0%, 16% { transform: translate(0px, 0px); }
+      30%, 38% { transform: translate(-4px, 2px); }
+      68%, 84% { transform: translate(84px, -10px); }
+      95%, 100% { transform: translate(0px, 0px); }
+    }
+    .sca-ball-kick { animation: scaBallBounce 5.0s ease-in-out infinite; }
+    @keyframes scaBallBounce {
+      0%, 32%, 68%, 100% { transform: translateY(0px); }
+      52% { transform: translateY(-5px); }
+      80% { transform: translateY(-2px); }
+    }
+    .sca-rival-back { animation: scaRivalL 5.0s ease-in-out infinite; }
+    @keyframes scaRivalL {
+      0%, 30%, 100% { transform: translate(0px, 0px); }
+      58%, 80% { transform: translate(10px, 3px); }
+    }
+    .sca-rival-front { animation: scaRivalR 5.0s ease-in-out infinite; }
+    @keyframes scaRivalR {
+      0%, 42%, 100% { transform: translate(0px, 0px); }
+      68%, 84% { transform: translate(8px, 3px); }
+    }
+    .sca-aura { animation: scaAuraPulse 5.0s ease-out infinite; }
+    @keyframes scaAuraPulse {
+      0%, 14% { opacity: 0.18; transform: scale(0.75); }
+      36% { opacity: 0.96; transform: scale(1.16); }
+      74% { opacity: 0.72; transform: scale(1.06); }
+      100% { opacity: 0.18; transform: scale(0.75); }
+    }
+    .sca-bolt { animation: sparklePop 2.5s ease-in-out infinite; }
+    .sca-speed { animation: scaSpeedShow 5.0s ease-in-out infinite; }
+    @keyframes scaSpeedShow {
+      0%, 32%, 90%, 100% { opacity: 0; transform: translateX(-10px); }
+      52%, 78% { opacity: 0.92; transform: translateX(0px); }
+    }
+    .sca-chevron-1 { animation: scaChevBlink 5.0s ease-in-out infinite; }
+    .sca-chevron-2 { animation: scaChevBlink 5.0s ease-in-out 0.45s infinite; }
+    .sca-chevron-3 { animation: scaChevBlink 5.0s ease-in-out 0.9s infinite; }
+    @keyframes scaChevBlink {
+      0%, 100% { opacity: 0.28; transform: translateY(2px); }
+      45% { opacity: 1; transform: translateY(-3px); }
+    }
+
+    /* --- サクセス B案（5.6s）：デビュー → 海外移籍ステップアップ --- */
+    .scb-sun-halo { animation: softPulse 5.6s ease-in-out infinite; }
+    .scb-route-comet { animation: cometTravel 5.6s ease-in-out infinite; }
+    .scb-spot { animation: scbSpotFlash 5.6s ease-in-out infinite; }
+    @keyframes scbSpotFlash {
+      0%, 16%, 72%, 100% { opacity: 0.28; }
+      30%, 54% { opacity: 0.96; }
+    }
+    .scb-plane-move {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      animation: scbPlaneArc 5.6s cubic-bezier(.4,0,.25,1) infinite;
+    }
+    @keyframes scbPlaneArc {
+      0%, 22% { opacity: 0; transform: translate(-78px, 34px) rotate(-22deg) scale(0.82); }
+      34% { opacity: 1; }
+      56% { opacity: 1; transform: translate(0px, -10px) rotate(-4deg) scale(1.04); }
+      80% { opacity: 1; transform: translate(84px, 18px) rotate(14deg) scale(0.86); }
+      92%, 100% { opacity: 0; transform: translate(96px, 24px) rotate(16deg) scale(0.82); }
+    }
+    .scb-hero-1 { animation: scbStepHop 5.6s ease-in-out 0s infinite; }
+    .scb-hero-2 { animation: scbStepHop 5.6s ease-in-out 1.4s infinite; }
+    .scb-hero-3 { animation: scbStepHop 5.6s ease-in-out 3.2s infinite; }
+    @keyframes scbStepHop {
+      0%, 18%, 100% { transform: translateY(0px); }
+      8% { transform: translateY(-6px); }
+    }
+    .scb-star-world { animation: sparklePop 2.8s ease-in-out 1.4s infinite; }
+
+    /* --- Jリーグ A案（5.2s）：夜の戦略ボード＆若手の抜擢 --- */
+    .jla-beam-l { animation: jlaBeam 5.2s ease-in-out infinite; }
+    .jla-beam-r { animation: jlaBeam 5.2s ease-in-out 2.6s infinite; }
+    .jla-board-arrow { animation: dashMarch 2.6s linear infinite; }
+    .jla-board-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: softPulse 2.6s ease-in-out infinite;
+    }
+    .jla-coach-point {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      animation: jlaCoachArm 5.2s ease-in-out infinite;
+    }
+    @keyframes jlaCoachArm {
+      0%, 18%, 84%, 100% { transform: rotate(0deg); }
+      38%, 62% { transform: rotate(-20deg); }
+    }
+    .jla-arc-comet { animation: cometTravel 5.2s ease-in-out infinite; }
+    .jla-youth-launch { animation: jlaYouthMove 5.2s cubic-bezier(.42,0,.22,1) infinite; }
+    @keyframes jlaYouthMove {
+      0%, 16% { transform: translate(0px, 0px); }
+      46% { transform: translate(38px, -34px); }
+      72%, 88% { transform: translate(76px, -38px); }
+      100% { transform: translate(0px, 0px); }
+    }
+    .jla-up-arrow { animation: jlaArrowBob 1.3s ease-in-out infinite; }
+    @keyframes jlaArrowBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .jla-def-shift { animation: jlaDefReact 5.2s ease-in-out infinite; }
+    @keyframes jlaDefReact {
+      0%, 40%, 100% { transform: translateX(0px); }
+      68%, 84% { transform: translateX(-8px); }
+    }
+
+    /* --- Jリーグ B案（5.4s）：タイトル争い（頂点レース） --- */
+    .jlb-beam-l { animation: jlaBeam 5.4s ease-in-out infinite; }
+    .jlb-beam-r { animation: jlaBeam 5.4s ease-in-out 2.7s infinite; }
+    @keyframes jlaBeam {
+      0%, 100% { opacity: 0.28; }
+      50% { opacity: 0.48; }
+    }
+    .jlb-cup-halo { animation: softPulse 2.7s ease-in-out infinite; }
+    .jlb-cup-spark { animation: sparklePop 2.7s ease-in-out infinite; }
+    .jlb-confetti-1,
+    .jlb-confetti-2 {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .jlb-confetti-1 { animation: confettiFall 5.4s linear infinite; }
+    .jlb-confetti-2 { animation: confettiFall 5.4s linear 2.2s infinite; }
+    .jlb-race-a { animation: jlbClimbA 5.4s ease-in-out infinite; }
+    .jlb-race-b { animation: jlbClimbB 5.4s ease-in-out infinite; }
+    @keyframes jlbClimbA {
+      0%, 100% { transform: translateY(2px); }
+      24% { transform: translateY(-18px); }
+      48% { transform: translateY(-8px); }
+      72%, 86% { transform: translateY(-28px); }
+    }
+    @keyframes jlbClimbB {
+      0%, 100% { transform: translateY(-6px); }
+      24% { transform: translateY(-4px); }
+      48% { transform: translateY(-22px); }
+      72%, 86% { transform: translateY(-10px); }
+    }
+    .jlb-coach-pump { animation: jlbCoachPump 5.4s ease-in-out infinite; }
+    @keyframes jlbCoachPump {
+      0%, 16%, 38%, 62%, 90%, 100% { transform: translateY(0px); }
+      26%, 50%, 76% { transform: translateY(-4px); }
+    }
+
+    /* --- 日本代表 A案（5.8s）：アジア予選突破 → ワールドカップ --- */
+    .jpa-route-dash { animation: dashMarch 2.9s linear infinite; }
+    .jpa-route-comet { animation: cometTravel 5.8s ease-in-out infinite; }
+    .jpa-flag {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      animation: pennantWave 5.8s ease-in-out infinite;
+    }
+    .jpa-node-1 { animation: jpaNodeLit 5.8s ease-in-out infinite; }
+    .jpa-node-2 { animation: jpaNodeLit 5.8s ease-in-out 0.9s infinite; }
+    .jpa-node-3 { animation: jpaNodeLit 5.8s ease-in-out 1.8s infinite; }
+    @keyframes jpaNodeLit {
+      0%, 12% { fill: #d7ebff; transform: scale(0.92); }
+      26%, 82% { fill: #ffd24d; transform: scale(1.2); }
+      100% { fill: #d7ebff; transform: scale(0.92); }
+    }
+    .jpa-globe-halo { animation: jpaGlobeGlow 5.8s ease-in-out infinite; }
+    @keyframes jpaGlobeGlow {
+      0%, 48% { opacity: 0.22; transform: scale(0.94); }
+      72%, 90% { opacity: 0.85; transform: scale(1.12); }
+      100% { opacity: 0.22; transform: scale(0.94); }
+    }
+    .jpa-globe-spark { animation: sparklePop 5.8s ease-in-out infinite; }
+    .jpa-coach-wave { animation: subtleBob 2.9s ease-in-out infinite; }
+    .jpa-player-cheer { animation: subtleBob 2.9s ease-in-out 0.7s infinite; }
+
+    /* --- 日本代表 B案（5.2s）：ワールドカップ・栄光の頂点 --- */
+    .jpb-rays {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      animation: jpbRaySpin 5.2s ease-in-out infinite;
+    }
+    @keyframes jpbRaySpin {
+      0%, 100% { transform: rotate(-4deg); opacity: 0.35; }
+      50% { transform: rotate(4deg); opacity: 0.6; }
+    }
+    .jpb-lift { animation: jpbLiftCup 5.2s ease-in-out infinite; }
+    @keyframes jpbLiftCup {
+      0%, 18%, 100% { transform: translateY(0px); }
+      45%, 72% { transform: translateY(-9px); }
+    }
+    .jpb-trophy-halo { animation: softPulse 5.2s ease-in-out infinite; }
+    .jpb-trophy-spark { animation: sparklePop 5.2s ease-in-out infinite; }
+    .jpb-flag {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      animation: pennantWave 5.2s ease-in-out infinite;
+    }
+    .jpb-cheer-1 { animation: hsbTeamCheer 5.2s ease-in-out infinite; }
+    .jpb-cheer-2 { animation: hsbTeamCheer 5.2s ease-in-out 0.35s infinite; }
+    .jpb-cf-1,
+    .jpb-cf-2,
+    .jpb-cf-3 {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .jpb-cf-1 { animation: confettiFall 5.2s linear infinite; }
+    .jpb-cf-2 { animation: confettiFall 5.2s linear 1.7s infinite; }
+    .jpb-cf-3 { animation: confettiFall 5.2s linear 3.3s infinite; }
+
+    /* ---------- 静止確認（prefers-reduced-motion ＋ 手動切替） ---------- */
+    @media (prefers-reduced-motion: reduce) {
+      .art-svg *,
+      .art-svg *::before,
+      .art-svg *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+
+      /* 静止しても1枚の絵として成立する代表ポーズを固定 */
+      .hsa-ball-move { transform: translate(58px, -32px) !important; }
+      .hsa-pass-comet { opacity: 0.92 !important; stroke-dashoffset: 88 !important; }
+      .hsa-dust-1, .hsa-dust-2, .hsa-dust-3 { opacity: 0.72 !important; transform: scale(1) translateX(-3px) !important; }
+      .hsa-sweat-1, .hsa-sweat-2, .hsa-sweat-3 { opacity: 0.95 !important; transform: translate(-4px, -5px) scale(1) !important; }
+      .hsb-sunrays { opacity: 0.9 !important; }
+      .hsb-jump-l { transform: translate(10px, -7px) !important; }
+      .hsb-jump-r { transform: translate(-10px, -7px) !important; }
+      .hsb-clap-ring { opacity: 0.85 !important; transform: scale(1.05) !important; }
+      .hsb-clap-spark { opacity: 0.95 !important; transform: scale(1.05) !important; }
+      .hsb-dust-side { opacity: 0.65 !important; }
+      .sca-hero-burst { transform: translate(52px, -6px) !important; }
+      .sca-aura { opacity: 0.88 !important; transform: scale(1.06) !important; }
+      .sca-speed { opacity: 0.88 !important; transform: translateX(0px) !important; }
+      .sca-bolt { opacity: 1 !important; transform: scale(1.05) !important; }
+      .sca-chevron-1, .sca-chevron-2, .sca-chevron-3 { opacity: 0.92 !important; }
+      .scb-spot { opacity: 0.88 !important; }
+      .scb-plane-move { opacity: 1 !important; transform: translate(6px, -8px) rotate(-12deg) scale(1.0) !important; }
+      .scb-route-comet { opacity: 0.95 !important; stroke-dashoffset: 52 !important; }
+      .scb-star-world { opacity: 1 !important; transform: scale(1.05) !important; }
+      .jla-coach-point { transform: rotate(-16deg) !important; }
+      .jla-board-pulse { opacity: 1 !important; transform: scale(1.12) !important; }
+      .jla-youth-launch { transform: translate(50px, -32px) !important; }
+      .jla-arc-comet { opacity: 0.95 !important; stroke-dashoffset: 54 !important; }
+      .jlb-race-a { transform: translateY(-24px) !important; }
+      .jlb-race-b { transform: translateY(-10px) !important; }
+      .jlb-cup-halo { opacity: 0.34 !important; transform: scale(1.06) !important; }
+      .jlb-cup-spark { opacity: 1 !important; transform: scale(1.05) !important; }
+      .jlb-confetti-1, .jlb-confetti-2 { opacity: 0.92 !important; transform: translate(0px, 16px) rotate(18deg) !important; }
+      .jpa-route-comet { opacity: 0.95 !important; stroke-dashoffset: 38 !important; }
+      .jpa-node-1, .jpa-node-2, .jpa-node-3 { fill: #ffd24d !important; transform: scale(1.12) !important; }
+      .jpa-globe-halo { opacity: 0.72 !important; transform: scale(1.08) !important; }
+      .jpa-globe-spark { opacity: 0.95 !important; transform: scale(1.05) !important; }
+      .jpb-rays { opacity: 0.5 !important; }
+      .jpb-lift { transform: translateY(-6px) !important; }
+      .jpb-trophy-halo { opacity: 0.36 !important; transform: scale(1.08) !important; }
+      .jpb-trophy-spark { opacity: 1 !important; transform: scale(1.05) !important; }
+      .jpb-cf-1, .jpb-cf-2, .jpb-cf-3 { opacity: 0.92 !important; transform: translate(0px, 16px) rotate(18deg) !important; }
+    }
+
+    body.is-static .art-svg *,
+    body.is-static .art-svg *::before,
+    body.is-static .art-svg *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    /* 手動静止ボタン時も同じ代表ポーズを固定 */
+    body.is-static .hsa-ball-move { transform: translate(58px, -32px) !important; }
+    body.is-static .hsa-pass-comet { opacity: 0.92 !important; stroke-dashoffset: 88 !important; }
+    body.is-static .hsa-dust-1,
+    body.is-static .hsa-dust-2,
+    body.is-static .hsa-dust-3 { opacity: 0.72 !important; transform: scale(1) translateX(-3px) !important; }
+    body.is-static .hsa-sweat-1,
+    body.is-static .hsa-sweat-2,
+    body.is-static .hsa-sweat-3 { opacity: 0.95 !important; transform: translate(-4px, -5px) scale(1) !important; }
+    body.is-static .hsb-sunrays { opacity: 0.9 !important; }
+    body.is-static .hsb-jump-l { transform: translate(10px, -7px) !important; }
+    body.is-static .hsb-jump-r { transform: translate(-10px, -7px) !important; }
+    body.is-static .hsb-clap-ring { opacity: 0.85 !important; transform: scale(1.05) !important; }
+    body.is-static .hsb-clap-spark { opacity: 0.95 !important; transform: scale(1.05) !important; }
+    body.is-static .hsb-dust-side { opacity: 0.65 !important; }
+    body.is-static .sca-hero-burst { transform: translate(52px, -6px) !important; }
+    body.is-static .sca-aura { opacity: 0.88 !important; transform: scale(1.06) !important; }
+    body.is-static .sca-speed { opacity: 0.88 !important; transform: translateX(0px) !important; }
+    body.is-static .sca-bolt { opacity: 1 !important; transform: scale(1.05) !important; }
+    body.is-static .sca-chevron-1,
+    body.is-static .sca-chevron-2,
+    body.is-static .sca-chevron-3 { opacity: 0.92 !important; }
+    body.is-static .scb-spot { opacity: 0.88 !important; }
+    body.is-static .scb-plane-move { opacity: 1 !important; transform: translate(6px, -8px) rotate(-12deg) scale(1.0) !important; }
+    body.is-static .scb-route-comet { opacity: 0.95 !important; stroke-dashoffset: 52 !important; }
+    body.is-static .scb-star-world { opacity: 1 !important; transform: scale(1.05) !important; }
+    body.is-static .jla-coach-point { transform: rotate(-16deg) !important; }
+    body.is-static .jla-board-pulse { opacity: 1 !important; transform: scale(1.12) !important; }
+    body.is-static .jla-youth-launch { transform: translate(50px, -32px) !important; }
+    body.is-static .jla-arc-comet { opacity: 0.95 !important; stroke-dashoffset: 54 !important; }
+    body.is-static .jlb-race-a { transform: translateY(-24px) !important; }
+    body.is-static .jlb-race-b { transform: translateY(-10px) !important; }
+    body.is-static .jlb-cup-halo { opacity: 0.34 !important; transform: scale(1.06) !important; }
+    body.is-static .jlb-cup-spark { opacity: 1 !important; transform: scale(1.05) !important; }
+    body.is-static .jlb-confetti-1,
+    body.is-static .jlb-confetti-2,
+    body.is-static .jpb-cf-1,
+    body.is-static .jpb-cf-2,
+    body.is-static .jpb-cf-3 { opacity: 0.92 !important; transform: translate(0px, 16px) rotate(18deg) !important; }
+    body.is-static .jpa-route-comet { opacity: 0.95 !important; stroke-dashoffset: 38 !important; }
+    body.is-static .jpa-node-1,
+    body.is-static .jpa-node-2,
+    body.is-static .jpa-node-3 { fill: #ffd24d !important; transform: scale(1.12) !important; }
+    body.is-static .jpa-globe-halo { opacity: 0.72 !important; transform: scale(1.08) !important; }
+    body.is-static .jpa-globe-spark { opacity: 0.95 !important; transform: scale(1.05) !important; }
+    body.is-static .jpb-rays { opacity: 0.5 !important; }
+    body.is-static .jpb-lift { transform: translateY(-6px) !important; }
+    body.is-static .jpb-trophy-halo { opacity: 0.36 !important; transform: scale(1.08) !important; }
+    body.is-static .jpb-trophy-spark { opacity: 1 !important; transform: scale(1.05) !important; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <!-- ヘッダー＆操作ボタン -->
+    <header class="top-bar">
+      <div class="title-pill">
+        <h1>モード選択カード用アニメーション比較（4モード × 2案＝全8案）</h1>
+        <p>絵柄B準拠（濃い輪郭線・少し立体的な俯瞰）・SVG＋CSSのみ・外部依存なし・4〜6秒ループ</p>
+      </div>
+      <div class="controls">
+        <button type="button" class="ctrl-btn" id="btnToggleStatic" aria-pressed="false">
+          静止確認（reduced-motion再現）
+        </button>
+        <button type="button" class="ctrl-btn" id="btnToggleCompact" aria-pressed="false">
+          8案サムネイル一覧（約170×120）
+        </button>
+      </div>
+    </header>
+
+    <!-- 共通仕様サマリー -->
+    <div class="spec-strip">
+      <span class="spec-chip"><span class="dot" style="background:#56a5e4"></span>高校：昼の青＋土グラウンド</span>
+      <span class="spec-chip"><span class="dot" style="background:#ec8b43"></span>サクセス：夕方のオレンジ</span>
+      <span class="spec-chip"><span class="dot" style="background:#1c3259"></span>Jリーグ：夜の濃紺</span>
+      <span class="spec-chip"><span class="dot" style="background:#2675cd"></span>日本代表：青グラデーション</span>
+      <span>｜</span>
+      <span>各モード <strong>A・Bの2案（計8案）</strong> ／ <strong>viewBox 320×220（約1.45:1）</strong> ／ サムネイル一覧時はカードクリックで比較マーク</span>
+    </div>
+
+    <main class="modes-wrapper">
+      <!-- =====================================================
+           1. 高校「チーム育成」
+           キーワード：部活、汗、土のグラウンド、仲間
+           ===================================================== -->
+      <section class="mode-section mode-hs">
+        <div class="mode-head">
+          <span class="mode-badge">高校</span>
+          <span class="mode-sub">チーム育成</span>
+          <span class="mode-desc">自校を育てて全国制覇を目指す</span>
+          <span class="mode-tag">部活・汗・土のグラウンド・仲間</span>
+        </div>
+
+        <div class="proposals-grid">
+          <!-- 高校 A案 -->
+          <article class="proposal-card" data-card="hs-a">
+            <div class="card-top">
+              <span class="plan-pill">A案</span>
+              <h2 class="card-title">土煙の並走と仲間への三角パス</h2>
+              <span class="loop-badge">4.6s ループ</span>
+            </div>
+            <div class="preview-pair">
+              <div class="size-box box-lg">
+                <div class="art-frame lg">
+                  <svg class="art-svg" id="svg-hs-a" viewBox="0 0 320 220" preserveAspectRatio="xMidYMid slice" role="img" aria-label="高校 A案 土煙の並走と仲間への三角パス">
+                    <defs>
+                      <linearGradient id="hsa-sky" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#539ee0"/>
+                        <stop offset="68%" stop-color="#a8d8f7"/>
+                        <stop offset="100%" stop-color="#e3f4ff"/>
+                      </linearGradient>
+                      <linearGradient id="hsa-dirt" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#d49e66"/>
+                        <stop offset="56%" stop-color="#bf834a"/>
+                        <stop offset="100%" stop-color="#a16634"/>
+                      </linearGradient>
+                    </defs>
+
+                    <!-- 青空と流れる雲 -->
+                    <rect x="0" y="0" width="320" height="86" fill="url(#hsa-sky)"/>
+                    <g transform="translate(72,24)">
+                      <g class="hsa-cloud-1">
+                        <ellipse cx="0" cy="0" rx="22" ry="8.5" fill="#ffffff" opacity="0.92"/>
+                        <ellipse cx="14" cy="3" rx="12" ry="6" fill="#ffffff" opacity="0.92"/>
+                      </g>
+                    </g>
+                    <g transform="translate(248,26)">
+                      <g class="hsa-cloud-2">
+                        <ellipse cx="0" cy="0" rx="21" ry="8" fill="#ffffff" opacity="0.9"/>
+                        <ellipse cx="-14" cy="3" rx="12" ry="5.5" fill="#ffffff" opacity="0.9"/>
+                      </g>
+                    </g>
+
+                    <!-- 校舎＆時計＆体育館＆木々（絵柄B準拠） -->
+                    <rect x="16" y="34" width="106" height="50" fill="#efe6d0" stroke="#313335" stroke-width="1.3"/>
+                    <polygon points="12,34 126,34 120,26 18,26" fill="#788896" stroke="#313335" stroke-width="1.2"/>
+                    <circle cx="69" cy="38" r="4.5" fill="#ffffff" stroke="#313335" stroke-width="1"/>
+                    <rect x="26" y="47" width="15" height="11" fill="#99b6c7" stroke="#475560" stroke-width="0.9"/>
+                    <rect x="46" y="47" width="15" height="11" fill="#99b6c7" stroke="#475560" stroke-width="0.9"/>
+                    <rect x="78" y="47" width="15" height="11" fill="#99b6c7" stroke="#475560" stroke-width="0.9"/>
+                    <rect x="98" y="47" width="15" height="11" fill="#99b6c7" stroke="#475560" stroke-width="0.9"/>
+                    <rect x="220" y="46" width="84" height="38" fill="#e5e8e6" stroke="#313335" stroke-width="1.2"/>
+                    <path d="M214 46 Q262 28 310 46 Z" fill="#8292a1" stroke="#313335" stroke-width="1.2"/>
+                    <line x1="0" y1="68" x2="320" y2="68" stroke="#536870" stroke-width="1" opacity="0.5"/>
+                    <circle cx="14" cy="79" r="14" fill="#529a68" stroke="#2c4f38" stroke-width="1.2"/>
+                    <circle cx="136" cy="78" r="13" fill="#4e9263" stroke="#2c4f38" stroke-width="1.2"/>
+                    <circle cx="192" cy="78" r="14" fill="#59a26f" stroke="#2c4f38" stroke-width="1.2"/>
+                    <circle cx="308" cy="78" r="15" fill="#4b8d5f" stroke="#2c4f38" stroke-width="1.2"/>
+
+                    <!-- 土のグラウンド＋俯瞰石灰ライン -->
+                    <rect x="0" y="84" width="320" height="136" fill="url(#hsa-dirt)"/>
+                    <line x1="0" y1="84" x2="320" y2="84" stroke="#23201c" stroke-width="1.5"/>
+                    <polygon points="56,92 264,92 308,210 12,210" fill="none" stroke="#fff8e8" stroke-width="2.2" opacity="0.65"/>
+                    <line x1="36" y1="148" x2="284" y2="148" stroke="#fff8e8" stroke-width="1.8" opacity="0.56"/>
+                    <ellipse cx="160" cy="148" rx="44" ry="15" fill="none" stroke="#fff8e8" stroke-width="2" opacity="0.62"/>
+
+                    <!-- ベンチ・水タンク・コーナーフラッグ・マーカーコーン -->
+                    <rect x="14" y="96" width="34" height="7" rx="2" fill="#9c7a52" stroke="#23201c" stroke-width="1.3"/>
+                    <rect x="52" y="91" width="13" height="13" rx="3" fill="#2a86d8" stroke="#23201c" stroke-width="1.3"/>
+                    <rect x="54" y="89" width="9" height="3.5" rx="1" fill="#ffffff" stroke="#23201c" stroke-width="1"/>
+                    <line x1="274" y1="148" x2="274" y2="122" stroke="#23201c" stroke-width="2.2"/>
+                    <g transform="translate(275,126)">
+                      <polygon points="0,-4 15,1 0,6" fill="#e0463d" stroke="#23201c" stroke-width="1.1" class="hsa-flag"/>
+                    </g>
+                    <polygon points="94,198 100,185 106,198" fill="#f07228" stroke="#23201c" stroke-width="1.3"/>
+                    <polygon points="214,198 220,185 226,198" fill="#f07228" stroke="#23201c" stroke-width="1.3"/>
+
+                    <!-- 三角パス軌跡（オレンジ → 中央青 → 右青） -->
+                    <polygon points="102,180 160,148 222,182" fill="none" stroke="#fff6b8" stroke-width="2.6" stroke-dasharray="6 4" opacity="0.88" class="hsa-pass-dash"/>
+                    <path d="M102,180 L160,148 L222,182 Z" pathLength="100" fill="none" stroke="#ffffff" stroke-width="4" stroke-dasharray="14 86" stroke-linecap="round" stroke-dashoffset="100" class="hsa-pass-comet"/>
+
+                    <!-- 人物1：監督（左奥でバインダー持ち） -->
+                    <g data-person="1" transform="translate(46,136) scale(0.84)">
+                      <g class="hsa-coach">
+                        <ellipse cx="0" cy="0" rx="10" ry="3" fill="rgba(48,26,12,0.34)"/>
+                        <rect x="-5.2" y="-8" width="4" height="8" rx="1.5" fill="#1e2430" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="1.2" y="-8" width="4" height="8" rx="1.5" fill="#1e2430" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-7.4" y="-23" width="14.8" height="15" rx="4" fill="#2b384d" stroke="#23201c" stroke-width="1.8"/>
+                        <polygon points="-2.5,-23 2.5,-23 0,-18" fill="#ffffff"/>
+                        <rect x="6.4" y="-17.5" width="7" height="9" rx="1.2" fill="#fcf5df" stroke="#23201c" stroke-width="1.3"/>
+                        <ellipse cx="0" cy="-31" rx="8.4" ry="7.6" fill="#f6cca8" stroke="#23201c" stroke-width="1.8"/>
+                        <path d="M-8.4 -31.5 Q-8 -40 0 -40 Q8.2 -40 8.4 -31.5 Q4.2 -35.2 0 -33.5 Q-4.2 -35.2 -8.4 -31.5 Z" fill="#252328" stroke="#23201c" stroke-width="1.5"/>
+                        <circle cx="-2.8" cy="-31" r="1.1" fill="#23201c"/>
+                        <circle cx="3" cy="-31" r="1.1" fill="#23201c"/>
+                      </g>
+                    </g>
+
+                    <!-- 土煙パフ -->
+                    <g transform="translate(68,186)">
+                      <ellipse rx="13" ry="6" fill="#efd4b2" stroke="#875c36" stroke-width="1.1" class="hsa-dust-1"/>
+                    </g>
+                    <g transform="translate(142,152)">
+                      <ellipse rx="11" ry="5" fill="#efd4b2" stroke="#875c36" stroke-width="1" class="hsa-dust-2"/>
+                    </g>
+                    <g transform="translate(216,188)">
+                      <ellipse rx="12" ry="5.5" fill="#efd4b2" stroke="#875c36" stroke-width="1.1" class="hsa-dust-3"/>
+                    </g>
+
+                    <!-- 人物2：選手（中央奥・青ユニ） -->
+                    <g data-person="1" transform="translate(160,152) scale(0.95)">
+                      <g class="hsa-run-2">
+                        <ellipse cx="0" cy="0" rx="10" ry="3" fill="rgba(48,26,12,0.34)"/>
+                        <rect x="-5.4" y="-8" width="4" height="8" rx="1.5" fill="#2664be" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="1.4" y="-8" width="4" height="8" rx="1.5" fill="#2664be" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#f6f9ff" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#2c75d8" stroke="#23201c" stroke-width="1.8"/>
+                        <rect x="-11" y="-21" width="4" height="7" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="7" y="-23" width="4" height="7" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4" transform="rotate(-18 9 -19)"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#23201c" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.2 -41 0 -41 Q8.4 -41 8.6 -32 Q4.5 -35.8 0 -34 Q-4.5 -35.8 -8.6 -32 Z" fill="#262326" stroke="#23201c" stroke-width="1.5"/>
+                        <circle cx="-2" cy="-31.5" r="1.15" fill="#23201c"/>
+                        <circle cx="4" cy="-31.5" r="1.15" fill="#23201c"/>
+                        <path d="M-12 -36 Q-16 -39 -12 -42 Q-8 -39 -12 -36 Z" fill="#6ee0ff" stroke="#154d75" stroke-width="1" class="hsa-sweat-2"/>
+                      </g>
+                    </g>
+
+                    <!-- 人物3：選手（手前左・オレンジビブス） -->
+                    <g data-person="1" transform="translate(86,184) scale(1.12)">
+                      <g class="hsa-run-1">
+                        <ellipse cx="0" cy="0" rx="10" ry="3.2" fill="rgba(48,26,12,0.34)"/>
+                        <rect x="-6.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#ffffff" stroke="#23201c" stroke-width="1.4" transform="rotate(14 -4.4 -4)"/>
+                        <rect x="2.2" y="-8.5" width="4" height="8.5" rx="1.5" fill="#ffffff" stroke="#23201c" stroke-width="1.4" transform="rotate(-14 4.2 -4)"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#232b3b" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#f2842e" stroke="#23201c" stroke-width="1.8"/>
+                        <ellipse cx="-2.6" cy="-14.5" rx="2.6" ry="1.5" fill="#9c6333" opacity="0.55"/>
+                        <rect x="-11" y="-21" width="4" height="7" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="7" y="-23" width="4" height="7.5" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4" transform="rotate(-22 9 -19)"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#23201c" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.2 -41 0 -41 Q8.4 -41 8.6 -32 Q4.5 -35.8 0 -34 Q-4.5 -35.8 -8.6 -32 Z" fill="#3a2921" stroke="#23201c" stroke-width="1.5"/>
+                        <circle cx="-1.5" cy="-31.5" r="1.2" fill="#23201c"/>
+                        <circle cx="4.5" cy="-31.5" r="1.2" fill="#23201c"/>
+                        <path d="M-12 -36 Q-16 -39 -12 -42 Q-8 -39 -12 -36 Z" fill="#6ee0ff" stroke="#154d75" stroke-width="1" class="hsa-sweat-1"/>
+                      </g>
+                    </g>
+
+                    <!-- 人物4：選手（手前右・青ユニ） -->
+                    <g data-person="1" transform="translate(238,186) scale(1.12)">
+                      <g class="hsa-run-3">
+                        <ellipse cx="0" cy="0" rx="10" ry="3.2" fill="rgba(48,26,12,0.34)"/>
+                        <rect x="-5.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#2664be" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="1.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#2664be" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#f6f9ff" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#2c75d8" stroke="#23201c" stroke-width="1.8"/>
+                        <ellipse cx="2.6" cy="-14.5" rx="2.4" ry="1.5" fill="#9c6333" opacity="0.5"/>
+                        <rect x="-11" y="-23" width="4" height="7.5" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4" transform="rotate(20 -9 -19)"/>
+                        <rect x="7" y="-21" width="4" height="7" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#23201c" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.4 -41 0 -41 Q8.6 -40.5 8.6 -32 Q3.5 -35.8 -1 -33.5 Q-5 -36 -8.6 -32 Z" fill="#2d2624" stroke="#23201c" stroke-width="1.5"/>
+                        <circle cx="-4.5" cy="-31.5" r="1.2" fill="#23201c"/>
+                        <circle cx="1.5" cy="-31.5" r="1.2" fill="#23201c"/>
+                        <path d="M12 -36 Q16 -39 12 -42 Q8 -39 12 -36 Z" fill="#6ee0ff" stroke="#154d75" stroke-width="1" class="hsa-sweat-3"/>
+                      </g>
+                    </g>
+
+                    <!-- 三角パスを走るボール -->
+                    <g transform="translate(102,180)">
+                      <g class="hsa-ball-move">
+                        <ellipse cx="0" cy="6" rx="6" ry="2.2" fill="rgba(48,26,12,0.34)"/>
+                        <circle cx="0" cy="0" r="6.4" fill="#ffffff" stroke="#23201c" stroke-width="1.6"/>
+                        <polygon points="0,-2.8 2.6,-0.9 1.6,2.1 -1.6,2.1 -2.6,-0.9" fill="#23201c"/>
+                      </g>
+                    </g>
+                  </svg>
+                </div>
+                <span class="size-label">約260×180</span>
+              </div>
+              <div class="size-box box-sm">
+                <div class="art-frame sm" data-clone-from="svg-hs-a"></div>
+                <span class="size-label">約170×120（実寸感）</span>
+              </div>
+            </div>
+            <p class="card-intent">狙い：校舎前の土グラウンドで、土煙と汗を飛ばしながら仲間3人が三角パスを回し、監督が見守る部活の熱さを描く。</p>
+            <div class="card-metrics">
+              <span class="metric-pill">人物数：<strong data-people="hs-a">4人</strong>（監督1＋選手3）</span>
+              <span class="metric-pill">SVG要素数：<strong data-shapes="hs-a">—</strong></span>
+            </div>
+          </article>
+
+          <!-- 高校 B案 -->
+          <article class="proposal-card" data-card="hs-b">
+            <div class="card-top">
+              <span class="plan-pill">B案</span>
+              <h2 class="card-title">土のグラウンド・汗だくハイタッチ</h2>
+              <span class="loop-badge">4.8s ループ</span>
+            </div>
+            <div class="preview-pair">
+              <div class="size-box box-lg">
+                <div class="art-frame lg">
+                  <svg class="art-svg" id="svg-hs-b" viewBox="0 0 320 220" preserveAspectRatio="xMidYMid slice" role="img" aria-label="高校 B案 土のグラウンドの汗だくハイタッチ">
+                    <defs>
+                      <linearGradient id="hsb-sky" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#539ee0"/>
+                        <stop offset="68%" stop-color="#a8d8f7"/>
+                        <stop offset="100%" stop-color="#e3f4ff"/>
+                      </linearGradient>
+                      <linearGradient id="hsb-dirt" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#d49e66"/>
+                        <stop offset="56%" stop-color="#bf834a"/>
+                        <stop offset="100%" stop-color="#a16634"/>
+                      </linearGradient>
+                    </defs>
+
+                    <!-- 青空と光線 -->
+                    <rect x="0" y="0" width="320" height="86" fill="url(#hsb-sky)"/>
+                    <g transform="translate(160,86)">
+                      <g class="hsb-sunrays">
+                        <polygon points="0,0 -26,-110 -4,-110" fill="#ffffff" opacity="0.24"/>
+                        <polygon points="0,0 16,-110 42,-110" fill="#ffffff" opacity="0.24"/>
+                        <polygon points="0,0 -82,-110 -52,-110" fill="#ffffff" opacity="0.18"/>
+                        <polygon points="0,0 74,-110 104,-110" fill="#ffffff" opacity="0.18"/>
+                      </g>
+                    </g>
+                    <g transform="translate(70,24)">
+                      <ellipse cx="0" cy="0" rx="22" ry="8.5" fill="#ffffff" opacity="0.92"/>
+                      <ellipse cx="14" cy="3" rx="12" ry="6" fill="#ffffff" opacity="0.92"/>
+                    </g>
+                    <g transform="translate(260,26)">
+                      <ellipse cx="0" cy="0" rx="22" ry="8.5" fill="#ffffff" opacity="0.9"/>
+                      <ellipse cx="-14" cy="3" rx="12" ry="6" fill="#ffffff" opacity="0.9"/>
+                    </g>
+
+                    <!-- 校舎＆体育館＆木々 -->
+                    <rect x="14" y="34" width="106" height="50" fill="#efe6d0" stroke="#313335" stroke-width="1.3"/>
+                    <polygon points="10,34 124,34 118,26 16,26" fill="#788896" stroke="#313335" stroke-width="1.2"/>
+                    <rect x="24" y="44" width="14" height="11" fill="#99b6c7" stroke="#475560" stroke-width="0.9"/>
+                    <rect x="44" y="44" width="14" height="11" fill="#99b6c7" stroke="#475560" stroke-width="0.9"/>
+                    <rect x="82" y="44" width="14" height="11" fill="#99b6c7" stroke="#475560" stroke-width="0.9"/>
+                    <rect x="102" y="44" width="14" height="11" fill="#99b6c7" stroke="#475560" stroke-width="0.9"/>
+                    <rect x="220" y="46" width="82" height="38" fill="#e5e8e6" stroke="#313335" stroke-width="1.2"/>
+                    <path d="M214 46 Q261 28 308 46 Z" fill="#8292a1" stroke="#313335" stroke-width="1.2"/>
+                    <circle cx="14" cy="80" r="14" fill="#529a68" stroke="#2c4f38" stroke-width="1.2"/>
+                    <circle cx="136" cy="78" r="13" fill="#4e9263" stroke="#2c4f38" stroke-width="1.2"/>
+                    <circle cx="192" cy="78" r="14" fill="#59a26f" stroke="#2c4f38" stroke-width="1.2"/>
+                    <circle cx="308" cy="78" r="15" fill="#4b8d5f" stroke="#2c4f38" stroke-width="1.2"/>
+
+                    <!-- 土のグラウンド＋石灰線 -->
+                    <rect x="0" y="84" width="320" height="136" fill="url(#hsb-dirt)"/>
+                    <ellipse cx="160" cy="182" rx="112" ry="30" fill="#e4b37c" opacity="0.34"/>
+                    <line x1="0" y1="84" x2="320" y2="84" stroke="#23201c" stroke-width="1.5"/>
+                    <ellipse cx="160" cy="176" rx="108" ry="34" fill="none" stroke="#fff8e8" stroke-width="2.4" opacity="0.68"/>
+                    <!-- 左：ベンチ＆水タンク / 右：トンボ -->
+                    <rect x="18" y="96" width="36" height="8" rx="2" fill="#9c7a52" stroke="#23201c" stroke-width="1.4"/>
+                    <rect x="58" y="92" width="14" height="14" rx="3" fill="#2a86d8" stroke="#23201c" stroke-width="1.4"/>
+                    <rect x="60" y="90" width="10" height="4" rx="1" fill="#ffffff" stroke="#23201c" stroke-width="1.1"/>
+                    <line x1="258" y1="108" x2="270" y2="82" stroke="#23201c" stroke-width="3" stroke-linecap="round"/>
+                    <line x1="258" y1="108" x2="270" y2="82" stroke="#c89e64" stroke-width="1.6" stroke-linecap="round"/>
+                    <rect x="248" y="106" width="20" height="5" rx="1" fill="#a87942" stroke="#23201c" stroke-width="1.3"/>
+                    <!-- 足元のボール -->
+                    <circle cx="160" cy="202" r="7" fill="#ffffff" stroke="#23201c" stroke-width="1.7"/>
+                    <polygon points="160,199 162.8,201 161.7,204.2 158.3,204.2 157.2,201" fill="#23201c"/>
+
+                    <!-- 着地土煙（左右） -->
+                    <g transform="translate(116,192)">
+                      <ellipse rx="16" ry="7" fill="#efd4b2" stroke="#875c36" stroke-width="1.1" class="hsb-dust-side"/>
+                    </g>
+                    <g transform="translate(204,192)">
+                      <ellipse rx="16" ry="7" fill="#efd4b2" stroke="#875c36" stroke-width="1.1" class="hsb-dust-side"/>
+                    </g>
+
+                    <!-- 後列中央の仲間（人物1） -->
+                    <g data-person="1" transform="translate(160,152) scale(0.92)">
+                      <g class="hsb-cheer">
+                        <ellipse cx="0" cy="0" rx="10" ry="3" fill="rgba(48,26,12,0.34)"/>
+                        <rect x="-5.4" y="-8" width="4" height="8" rx="1.5" fill="#2664be" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="1.4" y="-8" width="4" height="8" rx="1.5" fill="#2664be" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#f6f9ff" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#2c75d8" stroke="#23201c" stroke-width="1.8"/>
+                        <rect x="-11" y="-28" width="4" height="9" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4" transform="rotate(-18 -9 -23)"/>
+                        <rect x="7" y="-28" width="4" height="9" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4" transform="rotate(18 9 -23)"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#23201c" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.2 -41 0 -41 Q8.4 -41 8.6 -32 Q4.5 -35.8 0 -34 Q-4.5 -35.8 -8.6 -32 Z" fill="#242225" stroke="#23201c" stroke-width="1.5"/>
+                        <circle cx="-3" cy="-31.5" r="1.15" fill="#23201c"/>
+                        <circle cx="3" cy="-31.5" r="1.15" fill="#23201c"/>
+                      </g>
+                    </g>
+
+                    <!-- 左端仲間（首に白タオル・人物2） -->
+                    <g data-person="1" transform="translate(56,196) scale(1.04)">
+                      <g class="hsb-cheer">
+                        <ellipse cx="0" cy="0" rx="10" ry="3.2" fill="rgba(48,26,12,0.34)"/>
+                        <rect x="-5.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#2664be" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="1.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#2664be" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#f6f9ff" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#2c75d8" stroke="#23201c" stroke-width="1.8"/>
+                        <path d="M-7 -23.5 Q0 -19 7 -23.5 L6 -18 L3 -17 L1 -21 L-1 -21 L-3 -17 L-6 -18 Z" fill="#ffffff" stroke="#23201c" stroke-width="1.1"/>
+                        <rect x="-11" y="-28" width="4" height="9" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4" transform="rotate(-14 -9 -23)"/>
+                        <rect x="7" y="-21" width="4" height="7" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#23201c" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.2 -41 0 -41 Q8.4 -41 8.6 -32 Q4.5 -35.8 0 -34 Q-4.5 -35.8 -8.6 -32 Z" fill="#3a2921" stroke="#23201c" stroke-width="1.5"/>
+                        <circle cx="-2" cy="-31.5" r="1.15" fill="#23201c"/>
+                        <circle cx="4" cy="-31.5" r="1.15" fill="#23201c"/>
+                      </g>
+                    </g>
+
+                    <!-- 右端仲間（人物3） -->
+                    <g data-person="1" transform="translate(264,196) scale(1.04)">
+                      <g class="hsb-cheer">
+                        <ellipse cx="0" cy="0" rx="10" ry="3.2" fill="rgba(48,26,12,0.34)"/>
+                        <rect x="-5.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#2664be" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="1.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#2664be" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#f6f9ff" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#2c75d8" stroke="#23201c" stroke-width="1.8"/>
+                        <path d="M-3,-23.5 L3,-23.5 L0,-19.5 Z" fill="#ffffff"/>
+                        <rect x="7" y="-28" width="4" height="9" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4" transform="rotate(14 9 -23)"/>
+                        <rect x="-11" y="-21" width="4" height="7" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#23201c" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.4 -41 0 -41 Q8.6 -40.5 8.6 -32 Q3.5 -35.8 -1 -33.5 Q-5 -36 -8.6 -32 Z" fill="#2d2624" stroke="#23201c" stroke-width="1.5"/>
+                        <circle cx="-4" cy="-31.5" r="1.15" fill="#23201c"/>
+                        <circle cx="2" cy="-31.5" r="1.15" fill="#23201c"/>
+                      </g>
+                    </g>
+
+                    <!-- 主役2人：ハイタッチ！（左：オレンジビブス / 右：青ユニ） -->
+                    <g data-person="1" transform="translate(124,192) scale(1.16)">
+                      <g class="hsb-jump-l">
+                        <ellipse cx="0" cy="0" rx="10" ry="3.2" fill="rgba(48,26,12,0.34)"/>
+                        <rect x="-5.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#ffffff" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="1.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#ffffff" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#232b3b" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#f2842e" stroke="#23201c" stroke-width="1.8"/>
+                        <ellipse cx="-3" cy="-14.5" rx="2.5" ry="1.6" fill="#9c6333" opacity="0.5"/>
+                        <rect x="10" y="-37" width="4.4" height="19" rx="2.2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4" transform="rotate(34 12 -26)"/>
+                        <rect x="-11" y="-22" width="4" height="7" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#23201c" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.2 -41.2 0 -41 Q8.4 -41.2 8.6 -32 Q4.5 -35.8 0 -34 Q-4.5 -35.8 -8.6 -32 Z" fill="#262326" stroke="#23201c" stroke-width="1.5"/>
+                        <circle cx="-1.5" cy="-31.5" r="1.2" fill="#23201c"/>
+                        <circle cx="4.5" cy="-31.5" r="1.2" fill="#23201c"/>
+                      </g>
+                    </g>
+                    <g data-person="1" transform="translate(196,192) scale(1.16)">
+                      <g class="hsb-jump-r">
+                        <ellipse cx="0" cy="0" rx="10" ry="3.2" fill="rgba(48,26,12,0.34)"/>
+                        <rect x="-5.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#2664be" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="1.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#2664be" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#f6f9ff" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#2c75d8" stroke="#23201c" stroke-width="1.8"/>
+                        <ellipse cx="3" cy="-14.5" rx="2.5" ry="1.6" fill="#9c6333" opacity="0.5"/>
+                        <rect x="-14.4" y="-37" width="4.4" height="19" rx="2.2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4" transform="rotate(-34 -12 -26)"/>
+                        <rect x="7" y="-22" width="4" height="7" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#23201c" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.2 -41.2 0 -41 Q8.4 -41.2 8.6 -32 Q4.5 -35.8 0 -34 Q-4.5 -35.8 -8.6 -32 Z" fill="#3a2a21" stroke="#23201c" stroke-width="1.5"/>
+                        <circle cx="-4.5" cy="-31.5" r="1.2" fill="#23201c"/>
+                        <circle cx="1.5" cy="-31.5" r="1.2" fill="#23201c"/>
+                      </g>
+                    </g>
+
+                    <!-- ハイタッチの衝撃リング＆飛び散る汗しずく -->
+                    <g transform="translate(160,144)">
+                      <circle r="18" fill="none" stroke="#fff7aa" stroke-width="4" opacity="0" class="hsb-clap-ring"/>
+                      <g class="hsb-clap-spark" opacity="0">
+                        <polygon points="0,-24 3,-12 0,-9 -3,-12" fill="#ffe156" stroke="#23201c" stroke-width="1.2"/>
+                        <path d="M-24 -8 Q-20 -13 -16 -8 Q-20 -4 -24 -8 Z" fill="#6ee0ff" stroke="#154d75" stroke-width="1"/>
+                        <path d="M24 -8 Q20 -13 16 -8 Q20 -4 24 -8 Z" fill="#6ee0ff" stroke="#154d75" stroke-width="1"/>
+                        <polygon points="-14,-20 -11,-15 -6,-14 -11,-11 -14,-6 -16,-11 -21,-14 -16,-15" fill="#ffffff" stroke="#23201c" stroke-width="1.1"/>
+                        <polygon points="14,-20 16,-15 21,-14 16,-11 14,-6 11,-11 6,-14 11,-15" fill="#ffe156" stroke="#23201c" stroke-width="1.1"/>
+                      </g>
+                    </g>
+                  </svg>
+                </div>
+                <span class="size-label">約260×180</span>
+              </div>
+              <div class="size-box box-sm">
+                <div class="art-frame sm" data-clone-from="svg-hs-b"></div>
+                <span class="size-label">約170×120（実寸感）</span>
+              </div>
+            </div>
+            <p class="card-intent">狙い：土だらけのユニフォームとタオル・トンボを背景に、仲間5人が汗を弾かせてハイタッチする部活の絆を描く。</p>
+            <div class="card-metrics">
+              <span class="metric-pill">人物数：<strong data-people="hs-b">5人</strong>（選手5）</span>
+              <span class="metric-pill">SVG要素数：<strong data-shapes="hs-b">—</strong></span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           2. サクセス「1人育成」
+           キーワード：ポジション争い、成長、デビュー、覚醒、ステップアップ、海外移籍
+           ===================================================== -->
+      <section class="mode-section mode-sc">
+        <div class="mode-head">
+          <span class="mode-badge">サクセス</span>
+          <span class="mode-sub">1人育成</span>
+          <span class="mode-desc">一人の選手を引退まで支える</span>
+          <span class="mode-tag">ポジション争い・成長・デビュー・覚醒・海外移籍</span>
+        </div>
+
+        <div class="proposals-grid">
+          <!-- サクセス A案 -->
+          <article class="proposal-card" data-card="sc-a">
+            <div class="card-top">
+              <span class="plan-pill">A案</span>
+              <h2 class="card-title">夕陽のポジション争い・覚醒突破</h2>
+              <span class="loop-badge">5.0s ループ</span>
+            </div>
+            <div class="preview-pair">
+              <div class="size-box box-lg">
+                <div class="art-frame lg">
+                  <svg class="art-svg" id="svg-sc-a" viewBox="0 0 320 220" preserveAspectRatio="xMidYMid slice" role="img" aria-label="サクセス A案 夕陽のポジション争いと覚醒突破">
+                    <defs>
+                      <linearGradient id="sca-sky" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#be4322"/>
+                        <stop offset="56%" stop-color="#eb7f36"/>
+                        <stop offset="100%" stop-color="#fdd78a"/>
+                      </linearGradient>
+                      <linearGradient id="sca-turf" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#48844c"/>
+                        <stop offset="100%" stop-color="#215032"/>
+                      </linearGradient>
+                    </defs>
+
+                    <!-- 夕焼けオレンジの空と太陽 -->
+                    <rect x="0" y="0" width="320" height="110" fill="url(#sca-sky)"/>
+                    <g transform="translate(160,104)">
+                      <circle r="56" fill="#ffe18d" opacity="0.28" class="sca-sun-halo"/>
+                      <circle r="32" fill="#fff2ba" opacity="0.9"/>
+                    </g>
+
+                    <!-- スタンド＆照明シルエット -->
+                    <path d="M-4 108 L18 82 L106 82 L120 96 L200 96 L214 82 L302 82 L324 108 Z" fill="#6e3a38" opacity="0.72"/>
+                    <line x1="42" y1="96" x2="42" y2="42" stroke="#5c2f30" stroke-width="3.2"/>
+                    <rect x="33" y="34" width="18" height="10" rx="2" fill="#ffd991" stroke="#5c2f30" stroke-width="1.4"/>
+                    <line x1="278" y1="96" x2="278" y2="42" stroke="#5c2f30" stroke-width="3.2"/>
+                    <rect x="269" y="34" width="18" height="10" rx="2" fill="#ffd991" stroke="#5c2f30" stroke-width="1.4"/>
+
+                    <!-- 右上の成長・覚醒シェブロン（文字なしの上昇矢印） -->
+                    <g transform="translate(268,66)">
+                      <polygon points="-24,14 -8,0 -24,-14 -14,-14 2,0 -14,14" fill="#ffe985" stroke="#23201c" stroke-width="1.6" class="sca-chevron-1"/>
+                      <polygon points="-6,14 10,0 -6,-14 4,-14 20,0 4,14" fill="#ffd24d" stroke="#23201c" stroke-width="1.6" class="sca-chevron-2"/>
+                      <polygon points="12,14 28,0 12,-14 22,-14 38,0 22,14" fill="#ffffff" stroke="#23201c" stroke-width="1.6" class="sca-chevron-3"/>
+                    </g>
+
+                    <!-- 夕陽の芝ピッチ -->
+                    <rect x="0" y="106" width="320" height="114" fill="url(#sca-turf)"/>
+                    <line x1="0" y1="106" x2="320" y2="106" stroke="#23201c" stroke-width="1.6"/>
+                    <polygon points="28,112 292,112 318,214 2,214" fill="none" stroke="#ffefd1" stroke-width="2" opacity="0.58"/>
+                    <line x1="160" y1="112" x2="160" y2="214" stroke="#ffefd1" stroke-width="1.8" opacity="0.5"/>
+                    <ellipse cx="160" cy="162" rx="48" ry="18" fill="none" stroke="#ffefd1" stroke-width="2" opacity="0.58"/>
+
+                    <!-- 人物1：ライバル1（赤ユニ・左奥カバー） -->
+                    <g data-person="1" transform="translate(96,152) scale(0.92)">
+                      <g class="sca-rival-back">
+                        <ellipse cx="0" cy="0" rx="10" ry="3" fill="rgba(22,16,12,0.36)"/>
+                        <rect x="-5.4" y="-8" width="4" height="8" rx="1.5" fill="#9c2a22" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="1.4" y="-8" width="4" height="8" rx="1.5" fill="#9c2a22" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#2d262b" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#d94e43" stroke="#23201c" stroke-width="1.8"/>
+                        <rect x="7" y="-21" width="4" height="7" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#23201c" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.4 -41 0 -41 Q8.4 -41 8.6 -32 Q4 -36 0 -34 Q-4 -36 -8.6 -32 Z" fill="#3a281f" stroke="#23201c" stroke-width="1.5"/>
+                        <circle cx="-1.5" cy="-31.5" r="1.15" fill="#23201c"/>
+                        <circle cx="4.5" cy="-31.5" r="1.15" fill="#23201c"/>
+                      </g>
+                    </g>
+
+                    <!-- 人物2：ライバル2（赤ユニ・手前右ディフェンス） -->
+                    <g data-person="1" transform="translate(232,190) scale(1.06)">
+                      <g class="sca-rival-front">
+                        <ellipse cx="0" cy="0" rx="10" ry="3.2" fill="rgba(22,16,12,0.36)"/>
+                        <rect x="-5.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#9c2a22" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="1.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#9c2a22" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#2d262b" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#d94e43" stroke="#23201c" stroke-width="1.8"/>
+                        <rect x="-11" y="-22" width="4" height="7" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4" transform="rotate(20 -9 -19)"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#23201c" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.4 -41 0 -41 Q8.4 -41 8.6 -32 Q4 -36 -0.5 -34 Q-4.5 -36 -8.6 -32 Z" fill="#242026" stroke="#23201c" stroke-width="1.5"/>
+                        <circle cx="-4" cy="-31.5" r="1.15" fill="#23201c"/>
+                        <circle cx="2" cy="-31.5" r="1.15" fill="#23201c"/>
+                      </g>
+                    </g>
+
+                    <!-- 人物3：主人公（青ユニ・黄金オーラと稲妻で覚醒突破） -->
+                    <g data-person="1" transform="translate(108,186) scale(1.16)">
+                      <g class="sca-hero-burst">
+                        <!-- スピード線 -->
+                        <g class="sca-speed">
+                          <line x1="-46" y1="-26" x2="-16" y2="-26" stroke="#fff3a1" stroke-width="3" stroke-linecap="round"/>
+                          <line x1="-54" y1="-15" x2="-18" y2="-15" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+                          <line x1="-42" y1="-4" x2="-16" y2="-4" stroke="#ffd24d" stroke-width="2.6" stroke-linecap="round"/>
+                        </g>
+                        <!-- 黄金覚醒オーラ -->
+                        <g transform="translate(0,-20)">
+                          <g class="sca-aura">
+                            <ellipse rx="22" ry="26" fill="#ffd24d" opacity="0.34"/>
+                            <ellipse rx="15" ry="19" fill="none" stroke="#fff8b0" stroke-width="2.4"/>
+                          </g>
+                        </g>
+                        <!-- 稲妻スパーク -->
+                        <g transform="translate(-14,-42)">
+                          <polygon points="3,-8 -3,0 1,0 -3,8 5,-1 1,-1" fill="#fff176" stroke="#23201c" stroke-width="1" class="sca-bolt"/>
+                        </g>
+                        <g transform="translate(14,-40)">
+                          <polygon points="0,-6 2,-2 6,0 2,2 0,6 -2,2 -6,0 -2,-2" fill="#ffffff" stroke="#23201c" stroke-width="1" class="sca-bolt"/>
+                        </g>
+
+                        <!-- 主人公本体 -->
+                        <ellipse cx="0" cy="0" rx="10" ry="3.2" fill="rgba(22,16,12,0.36)"/>
+                        <rect x="-6" y="-8.5" width="4" height="8.5" rx="1.5" fill="#2664be" stroke="#23201c" stroke-width="1.4" transform="rotate(14 -4 -4)"/>
+                        <rect x="2" y="-8.5" width="4" height="8.5" rx="1.5" fill="#2664be" stroke="#23201c" stroke-width="1.4" transform="rotate(-18 4 -4)"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#f7f9fc" stroke="#23201c" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#2874d6" stroke="#23201c" stroke-width="1.8"/>
+                        <rect x="7" y="-24" width="4.2" height="8" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4" transform="rotate(-28 9 -20)"/>
+                        <rect x="-11" y="-21" width="4" height="7" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#23201c" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.4 -41 -2 -41 L1 -45 L3.5 -40.5 Q8.6 -40 8.6 -32 Q4 -36 -0.5 -34 Q-4.5 -36 -8.6 -32 Z" fill="#2c2422" stroke="#23201c" stroke-width="1.5"/>
+                        <circle cx="-1.5" cy="-31" r="1.2" fill="#23201c"/>
+                        <circle cx="4.5" cy="-31" r="1.2" fill="#23201c"/>
+
+                        <!-- 足元のボール -->
+                        <g transform="translate(17,-3)">
+                          <g class="sca-ball-kick">
+                            <circle cx="0" cy="0" r="5.6" fill="#ffffff" stroke="#23201c" stroke-width="1.5"/>
+                            <polygon points="0,-2.4 2.2,-0.8 1.4,1.8 -1.4,1.8 -2.2,-0.8" fill="#23201c"/>
+                          </g>
+                        </g>
+                      </g>
+                    </g>
+                  </svg>
+                </div>
+                <span class="size-label">約260×180</span>
+              </div>
+              <div class="size-box box-sm">
+                <div class="art-frame sm" data-clone-from="svg-sc-a"></div>
+                <span class="size-label">約170×120（実寸感）</span>
+              </div>
+            </div>
+            <p class="card-intent">狙い：夕陽の下で赤ユニのライバル2人に囲まれ、黄金オーラと稲妻を纏ってポジションを奪い切る覚醒の瞬間を描く。</p>
+            <div class="card-metrics">
+              <span class="metric-pill">人物数：<strong data-people="sc-a">3人</strong>（主人公1＋ライバル2）</span>
+              <span class="metric-pill">SVG要素数：<strong data-shapes="sc-a">—</strong></span>
+            </div>
+          </article>
+
+          <!-- サクセス B案 -->
+          <article class="proposal-card" data-card="sc-b">
+            <div class="card-top">
+              <span class="plan-pill">B案</span>
+              <h2 class="card-title">デビュー → 海を越える海外移籍</h2>
+              <span class="loop-badge">5.6s ループ</span>
+            </div>
+            <div class="preview-pair">
+              <div class="size-box box-lg">
+                <div class="art-frame lg">
+                  <svg class="art-svg" id="svg-sc-b" viewBox="0 0 320 220" preserveAspectRatio="xMidYMid slice" role="img" aria-label="サクセス B案 デビューと海外移籍のステップアップ">
+                    <defs>
+                      <linearGradient id="scb-sky" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#c34a26"/>
+                        <stop offset="56%" stop-color="#ec833b"/>
+                        <stop offset="100%" stop-color="#fdd990"/>
+                      </linearGradient>
+                      <linearGradient id="scb-sea" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#2c7ec4"/>
+                        <stop offset="100%" stop-color="#194e87"/>
+                      </linearGradient>
+                      <linearGradient id="scb-spot" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#fff8bf" stop-opacity="0.72"/>
+                        <stop offset="100%" stop-color="#fff8bf" stop-opacity="0"/>
+                      </linearGradient>
+                    </defs>
+
+                    <!-- 夕焼けオレンジの空と太陽 -->
+                    <rect x="0" y="0" width="320" height="146" fill="url(#scb-sky)"/>
+                    <g transform="translate(262,118)">
+                      <circle r="54" fill="#ffe18d" opacity="0.26" class="scb-sun-halo"/>
+                      <circle r="30" fill="#fff2ba" opacity="0.88"/>
+                    </g>
+
+                    <!-- 右上の海外風シルエット（海を越えた先の街＆ドーム） -->
+                    <path d="M220 144 Q268 112 324 128 L324 220 L216 220 Z" fill="url(#scb-sea)" stroke="#23201c" stroke-width="2"/>
+                    <ellipse cx="268" cy="148" rx="46" ry="18" fill="#32945e" stroke="#23201c" stroke-width="2.2"/>
+                    <path d="M236 128 Q268 106 300 128" fill="#2c3e5e" stroke="#23201c" stroke-width="1.6"/>
+                    <rect x="242" y="122" width="10" height="16" fill="#6b5248" stroke="#23201c" stroke-width="1.2"/>
+                    <rect x="284" y="118" width="10" height="20" fill="#6b5248" stroke="#23201c" stroke-width="1.2"/>
+                    <!-- 海の波ライン -->
+                    <path d="M214 196 Q234 190 254 196 T294 196" fill="none" stroke="#9cd6ff" stroke-width="2" opacity="0.72"/>
+                    <path d="M226 208 Q246 202 266 208 T306 208" fill="none" stroke="#9cd6ff" stroke-width="2" opacity="0.58"/>
+
+                    <!-- 飛躍の航跡（高校の土 → プロデビュー → 海外移籍） -->
+                    <path d="M52 146 Q152 62 256 96" fill="none" stroke="#fff7dc" stroke-width="3.2" stroke-dasharray="6 5" opacity="0.88"/>
+                    <path d="M52 146 Q152 62 256 96" pathLength="100" fill="none" stroke="#ffffff" stroke-width="4.6" stroke-dasharray="16 84" stroke-linecap="round" stroke-dashoffset="100" class="scb-route-comet"/>
+
+                    <!-- 白い旅客機（大きな形・海外移籍の象徴） -->
+                    <g transform="translate(154,74)">
+                      <g class="scb-plane-move">
+                        <path d="M-22 2 L16 2 Q26 2 22 -4 L10 -6 L-12 -6 L-20 -16 L-25 -16 L-19 -2 Z" fill="#ffffff" stroke="#23201c" stroke-width="2.1" stroke-linejoin="round"/>
+                        <path d="M-4 2 L8 14 L1 14 L-10 2 Z" fill="#e2ecf7" stroke="#23201c" stroke-width="1.8" stroke-linejoin="round"/>
+                        <path d="M-12 -6 L-6 -14 L0 -6 Z" fill="#d9ecff" stroke="#23201c" stroke-width="1.5" stroke-linejoin="round"/>
+                        <circle cx="14" cy="-2" r="1.6" fill="#2c75d8"/>
+                        <circle cx="8" cy="-2" r="1.6" fill="#2c75d8"/>
+                        <circle cx="2" cy="-2" r="1.6" fill="#2c75d8"/>
+                      </g>
+                    </g>
+
+                    <!-- 左下：高校の土のグラウンド＋校舎 -->
+                    <polygon points="0,152 106,152 106,220 0,220" fill="#bf834a" stroke="#23201c" stroke-width="2.2"/>
+                    <polygon points="0,152 18,140 116,140 106,152" fill="#dcab76" stroke="#23201c" stroke-width="1.8"/>
+                    <rect x="8" y="114" width="44" height="28" fill="#8f6359" stroke="#23201c" stroke-width="1.4"/>
+                    <rect x="14" y="120" width="8" height="7" fill="#f7cf86"/>
+                    <rect x="28" y="120" width="8" height="7" fill="#f7cf86"/>
+
+                    <!-- 中央：プロデビューの緑スタジアム＋スポットライト -->
+                    <polygon points="106,138 214,138 214,220 106,220" fill="#1e6f49" stroke="#23201c" stroke-width="2.2"/>
+                    <polygon points="106,138 122,126 226,126 214,138" fill="#329966" stroke="#23201c" stroke-width="1.8"/>
+                    <ellipse cx="160" cy="133" rx="36" ry="7" fill="none" stroke="#dbffea" stroke-width="1.5" opacity="0.72"/>
+                    <!-- プロデビューの光 -->
+                    <polygon points="136,12 184,12 206,184 114,184" fill="url(#scb-spot)" class="scb-spot"/>
+
+                    <!-- 主人公①：高校練習着（左下） -->
+                    <g data-person="1" transform="translate(56,192) scale(0.9)">
+                      <g class="scb-hero-1">
+                        <ellipse cx="0" cy="0" rx="10" ry="3.2" fill="rgba(26,16,12,0.34)"/>
+                        <rect x="-5.4" y="-8" width="4" height="8" rx="1.5" fill="#e8ecef" stroke="#23201c" stroke-width="1.5"/>
+                        <rect x="1.4" y="-8" width="4" height="8" rx="1.5" fill="#e8ecef" stroke="#23201c" stroke-width="1.5"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#3a404a" stroke="#23201c" stroke-width="1.5"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#f0f2f5" stroke="#23201c" stroke-width="1.8"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#23201c" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.4 -41 -2 -41 L1 -45 L3.5 -40.5 Q8.6 -40 8.6 -32 Q4 -36 -0.5 -34 Q-4.5 -36 -8.6 -32 Z" fill="#2c2422" stroke="#23201c" stroke-width="1.5"/>
+                        <circle cx="-2.2" cy="-31" r="1.15" fill="#23201c"/>
+                        <circle cx="3.8" cy="-31" r="1.15" fill="#23201c"/>
+                      </g>
+                    </g>
+
+                    <!-- 主人公②：プロデビュー（中央・青ユニ・ガッツ） -->
+                    <g data-person="1" transform="translate(160,180) scale(1.04)">
+                      <g class="scb-hero-2">
+                        <ellipse cx="0" cy="0" rx="10" ry="3.2" fill="rgba(16,32,20,0.34)"/>
+                        <rect x="-5.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#2664be" stroke="#23201c" stroke-width="1.5"/>
+                        <rect x="1.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#2664be" stroke="#23201c" stroke-width="1.5"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#f7f9fc" stroke="#23201c" stroke-width="1.5"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#2874d6" stroke="#23201c" stroke-width="1.8"/>
+                        <rect x="-11" y="-26" width="4" height="9" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4" transform="rotate(-16 -9 -22)"/>
+                        <rect x="7" y="-21" width="4" height="7" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#23201c" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.4 -41 -2 -41 L1 -45 L3.5 -40.5 Q8.6 -40 8.6 -32 Q4 -36 -0.5 -34 Q-4.5 -36 -8.6 -32 Z" fill="#2c2422" stroke="#23201c" stroke-width="1.5"/>
+                        <circle cx="-2.2" cy="-31" r="1.15" fill="#23201c"/>
+                        <circle cx="3.8" cy="-31" r="1.15" fill="#23201c"/>
+                      </g>
+                    </g>
+
+                    <!-- 主人公③：海外移籍先（右上・オリジナル深緑×金ユニ） -->
+                    <g data-person="1" transform="translate(268,154) scale(1.12)">
+                      <g class="scb-hero-3">
+                        <ellipse cx="0" cy="0" rx="10" ry="3.2" fill="rgba(16,32,20,0.34)"/>
+                        <rect x="-5.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#175e4c" stroke="#23201c" stroke-width="1.5"/>
+                        <rect x="1.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#175e4c" stroke="#23201c" stroke-width="1.5"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#f5e2a4" stroke="#23201c" stroke-width="1.5"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#1c735c" stroke="#23201c" stroke-width="1.8"/>
+                        <path d="M-7.6 -17 H7.6" stroke="#ffd24d" stroke-width="3"/>
+                        <rect x="-11.4" y="-28" width="4.2" height="9.5" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4" transform="rotate(-18 -9.3 -23)"/>
+                        <rect x="7.2" y="-28" width="4.2" height="9.5" rx="2" fill="#f6cca8" stroke="#23201c" stroke-width="1.4" transform="rotate(18 9.3 -23)"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#23201c" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.4 -41 -2 -41 L1 -45 L3.5 -40.5 Q8.6 -40 8.6 -32 Q4 -36 -0.5 -34 Q-4.5 -36 -8.6 -32 Z" fill="#2c2422" stroke="#23201c" stroke-width="1.5"/>
+                        <circle cx="-2.4" cy="-31.5" r="1.2" fill="#23201c"/>
+                        <circle cx="3.6" cy="-31.5" r="1.2" fill="#23201c"/>
+                        <g transform="translate(15,-38)">
+                          <polygon points="0,-7.5 2.2,-2.2 7.5,0 2.2,2.2 0,7.5 -2.2,2.2 -7.5,0 -2.2,-2.2" fill="#fff176" stroke="#23201c" stroke-width="1.3" class="scb-star-world"/>
+                        </g>
+                      </g>
+                    </g>
+                  </svg>
+                </div>
+                <span class="size-label">約260×180</span>
+              </div>
+              <div class="size-box box-sm">
+                <div class="art-frame sm" data-clone-from="svg-sc-b"></div>
+                <span class="size-label">約170×120（実寸感）</span>
+              </div>
+            </div>
+            <p class="card-intent">狙い：高校の土からプロのスポットライト、そして飛行機で海を越える海外移籍までのステップアップを一枚に凝縮した。</p>
+            <div class="card-metrics">
+              <span class="metric-pill">人物数：<strong data-people="sc-b">3人</strong>（同一選手の3段階）</span>
+              <span class="metric-pill">SVG要素数：<strong data-shapes="sc-b">—</strong></span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           3. Jリーグ「クラブ運営」
+           キーワード：戦略、若手の抜擢、タイトル争い
+           ===================================================== -->
+      <section class="mode-section mode-jl">
+        <div class="mode-head">
+          <span class="mode-badge">Jリーグ</span>
+          <span class="mode-sub">クラブ運営</span>
+          <span class="mode-desc">プロクラブを率いて頂点へ</span>
+          <span class="mode-tag">戦略・若手の抜擢・タイトル争い</span>
+        </div>
+
+        <div class="proposals-grid">
+          <!-- Jリーグ A案 -->
+          <article class="proposal-card" data-card="jl-a">
+            <div class="card-top">
+              <span class="plan-pill">A案</span>
+              <h2 class="card-title">夜の戦略ボード＆若手の抜擢投入</h2>
+              <span class="loop-badge">5.2s ループ</span>
+            </div>
+            <div class="preview-pair">
+              <div class="size-box box-lg">
+                <div class="art-frame lg">
+                  <svg class="art-svg" id="svg-jl-a" viewBox="0 0 320 220" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Jリーグ A案 夜の戦略ボードと若手の抜擢">
+                    <defs>
+                      <linearGradient id="jla-sky" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#091224"/>
+                        <stop offset="68%" stop-color="#172c52"/>
+                        <stop offset="100%" stop-color="#27477a"/>
+                      </linearGradient>
+                      <linearGradient id="jla-turf" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#1e8e5d"/>
+                        <stop offset="100%" stop-color="#125f3e"/>
+                      </linearGradient>
+                      <linearGradient id="jla-beam" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#edf7ff" stop-opacity="0.72"/>
+                        <stop offset="100%" stop-color="#edf7ff" stop-opacity="0"/>
+                      </linearGradient>
+                    </defs>
+
+                    <!-- 濃紺夜空＆スタジアム大屋根＆ナイター照明 -->
+                    <rect x="0" y="0" width="320" height="118" fill="url(#jla-sky)"/>
+                    <path d="M-4 88 Q160 60 324 88 L324 118 L-4 118 Z" fill="#1a253b" stroke="#0d1320" stroke-width="1.6"/>
+                    <path d="M-4 88 Q160 60 324 88 L324 98 Q160 70 -4 98 Z" fill="#324566"/>
+                    <line x1="42" y1="108" x2="42" y2="24" stroke="#1b2538" stroke-width="4.2"/>
+                    <rect x="28" y="16" width="28" height="13" rx="2.5" fill="#d9ecff" stroke="#141c2c" stroke-width="1.7"/>
+                    <line x1="278" y1="108" x2="278" y2="24" stroke="#1b2538" stroke-width="4.2"/>
+                    <rect x="264" y="16" width="28" height="13" rx="2.5" fill="#d9ecff" stroke="#141c2c" stroke-width="1.7"/>
+                    <polygon points="28,29 56,29 224,186 112,186" fill="url(#jla-beam)" class="jla-beam-l"/>
+                    <polygon points="264,29 292,29 232,186 124,186" fill="url(#jla-beam)" class="jla-beam-r"/>
+
+                    <!-- 夜のピッチ＆ゴール -->
+                    <rect x="0" y="118" width="320" height="102" fill="url(#jla-turf)"/>
+                    <line x1="0" y1="118" x2="320" y2="118" stroke="#0d1320" stroke-width="1.8"/>
+                    <polygon points="94,124 300,124 316,204 84,204" fill="none" stroke="#dbffea" stroke-width="1.8" opacity="0.48"/>
+                    <ellipse cx="204" cy="158" rx="40" ry="13" fill="none" stroke="#dbffea" stroke-width="1.6" opacity="0.48"/>
+                    <rect x="282" y="124" width="24" height="32" fill="rgba(255,255,255,0.2)" stroke="#ffffff" stroke-width="2"/>
+
+                    <!-- 左側の大型戦略ボード（文字なし・図形のみ） -->
+                    <line x1="28" y1="168" x2="24" y2="196" stroke="#0d1320" stroke-width="4" stroke-linecap="round"/>
+                    <line x1="88" y1="168" x2="92" y2="196" stroke="#0d1320" stroke-width="4" stroke-linecap="round"/>
+                    <rect x="16" y="88" width="84" height="82" rx="6" fill="#233048" stroke="#0d1320" stroke-width="2.4"/>
+                    <rect x="22" y="94" width="72" height="70" rx="3" fill="#1b7850" stroke="#e9f2f7" stroke-width="1.5"/>
+                    <line x1="22" y1="129" x2="94" y2="129" stroke="#dbffea" stroke-width="1.2" opacity="0.72"/>
+                    <circle cx="58" cy="129" r="10" fill="none" stroke="#dbffea" stroke-width="1.2" opacity="0.72"/>
+                    <circle cx="38" cy="146" r="5" fill="#63f5d9" stroke="#0d1320" stroke-width="1.3"/>
+                    <circle cx="58" cy="152" r="5" fill="#63f5d9" stroke="#0d1320" stroke-width="1.3" class="jla-board-pulse"/>
+                    <circle cx="78" cy="138" r="5" fill="#63f5d9" stroke="#0d1320" stroke-width="1.3"/>
+                    <circle cx="44" cy="112" r="5" fill="#f0674f" stroke="#0d1320" stroke-width="1.3"/>
+                    <circle cx="74" cy="110" r="5" fill="#f0674f" stroke="#0d1320" stroke-width="1.3"/>
+                    <path d="M58 148 Q64 126 72 104" fill="none" stroke="#ffe156" stroke-width="2.6" stroke-dasharray="6 4" class="jla-board-arrow"/>
+                    <polygon points="73,99 67,108 77,108" fill="#ffe156" stroke="#0d1320" stroke-width="0.9"/>
+
+                    <!-- 若手抜擢のアーク（監督脇 → ピッチ右の空きスペース） -->
+                    <path d="M154,190 Q176,128 230,152" fill="none" stroke="#63f5d9" stroke-width="2.8" stroke-dasharray="6 5" opacity="0.88"/>
+                    <path d="M154,190 Q176,128 230,152" pathLength="100" fill="none" stroke="#fff7a8" stroke-width="4.2" stroke-dasharray="16 84" stroke-linecap="round" stroke-dashoffset="100" class="jla-arc-comet"/>
+
+                    <!-- 人物1：ベテラン味方（左寄り奥・ティール白） -->
+                    <g data-person="1" transform="translate(166,132) scale(0.86)">
+                      <ellipse cx="0" cy="0" rx="10" ry="3" fill="rgba(8,22,16,0.36)"/>
+                      <rect x="-5.4" y="-8" width="4" height="8" rx="1.5" fill="#182c42" stroke="#14181e" stroke-width="1.4"/>
+                      <rect x="1.4" y="-8" width="4" height="8" rx="1.5" fill="#182c42" stroke="#14181e" stroke-width="1.4"/>
+                      <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#1f415e" stroke="#14181e" stroke-width="1.4"/>
+                      <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#eff8fa" stroke="#14181e" stroke-width="1.8"/>
+                      <path d="M-7.6 -18 H7.6" stroke="#1bb59b" stroke-width="3.2"/>
+                      <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#14181e" stroke-width="1.8"/>
+                      <path d="M-8.6 -32 Q-8.2 -41 0 -41 Q8.6 -40.5 8.6 -32 Q4.5 -35.8 0 -34 Q-4.5 -35.8 -8.6 -32 Z" fill="#232024" stroke="#14181e" stroke-width="1.5"/>
+                      <circle cx="-2" cy="-31" r="1.15" fill="#14181e"/>
+                      <circle cx="4" cy="-31" r="1.15" fill="#14181e"/>
+                    </g>
+
+                    <!-- 人物2：相手DF（右端・赤） -->
+                    <g data-person="1" transform="translate(274,162) scale(0.92)">
+                      <g class="jla-def-shift">
+                        <ellipse cx="0" cy="0" rx="10" ry="3" fill="rgba(8,22,16,0.36)"/>
+                        <rect x="-5.4" y="-8" width="4" height="8" rx="1.5" fill="#2a2433" stroke="#14181e" stroke-width="1.4"/>
+                        <rect x="1.4" y="-8" width="4" height="8" rx="1.5" fill="#2a2433" stroke="#14181e" stroke-width="1.4"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#221e2b" stroke="#14181e" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#f0674f" stroke="#14181e" stroke-width="1.8"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#14181e" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.4 -41 0 -41 Q8.4 -41 8.6 -32 Q4 -36 0 -34.2 Q-4 -36 -8.6 -32 Z" fill="#3a281f" stroke="#14181e" stroke-width="1.5"/>
+                        <circle cx="-4" cy="-31" r="1.15" fill="#14181e"/>
+                        <circle cx="2" cy="-31" r="1.15" fill="#14181e"/>
+                      </g>
+                    </g>
+
+                    <!-- 人物3：監督（ボード脇で若手へ指示） -->
+                    <g data-person="1" transform="translate(114,194) scale(1.06)">
+                      <ellipse cx="0" cy="0" rx="10" ry="3.2" fill="rgba(8,14,24,0.44)"/>
+                      <rect x="-5.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#182132" stroke="#0d1320" stroke-width="1.5"/>
+                      <rect x="1.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#182132" stroke="#0d1320" stroke-width="1.5"/>
+                      <rect x="-7.6" y="-23.5" width="15.2" height="15.5" rx="4.2" fill="#233048" stroke="#0d1320" stroke-width="1.9"/>
+                      <polygon points="-2.8,-23.5 2.8,-23.5 0,-17.5" fill="#ffffff"/>
+                      <polygon points="-1.1,-21 1.1,-21 0.8,-14 0,-12.5 -0.8,-14" fill="#d94e4e"/>
+                      <g transform="translate(8,-21)">
+                        <rect x="-1" y="-2" width="11" height="4.2" rx="2" fill="#233048" stroke="#0d1320" stroke-width="1.4" class="jla-coach-point"/>
+                      </g>
+                      <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#0d1320" stroke-width="1.9"/>
+                      <path d="M-8.6 -32 Q-8.2 -41.5 0.5 -41 Q9 -40.5 8.6 -32 Q4 -36.5 0 -35 Q-4.5 -36.5 -8.6 -32 Z" fill="#242329" stroke="#0d1320" stroke-width="1.5"/>
+                      <circle cx="-2" cy="-31" r="1.15" fill="#0d1320"/>
+                      <circle cx="4" cy="-31" r="1.15" fill="#0d1320"/>
+                    </g>
+
+                    <!-- 人物4：抜擢される若手（金矢印アイコン付きでアークを駆ける） -->
+                    <g data-person="1" transform="translate(154,190) scale(1.06)">
+                      <g class="jla-youth-launch">
+                        <ellipse cx="0" cy="0" rx="10" ry="3.2" fill="rgba(8,22,16,0.4)"/>
+                        <rect x="-5.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#182c42" stroke="#14181e" stroke-width="1.4"/>
+                        <rect x="1.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#182c42" stroke="#14181e" stroke-width="1.4"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#1f415e" stroke="#14181e" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#eff8fa" stroke="#14181e" stroke-width="1.8"/>
+                        <path d="M-7.6 -18 H7.6" stroke="#1bb59b" stroke-width="3.2"/>
+                        <rect x="-11" y="-22" width="4" height="7" rx="2" fill="#f6cca8" stroke="#14181e" stroke-width="1.4"/>
+                        <rect x="7" y="-26" width="4.2" height="8.5" rx="2" fill="#f6cca8" stroke="#14181e" stroke-width="1.4" transform="rotate(-18 9 -22)"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#14181e" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.4 -41 0 -41 Q8.4 -41 8.6 -32 Q4 -36 -0.5 -34 Q-4.5 -36 -8.6 -32 Z" fill="#2c2422" stroke="#14181e" stroke-width="1.5"/>
+                        <circle cx="-1.5" cy="-31" r="1.2" fill="#14181e"/>
+                        <circle cx="4.5" cy="-31" r="1.2" fill="#14181e"/>
+                        <!-- 抜擢を示す上向き矢印アイコン -->
+                        <g transform="translate(0,-52)">
+                          <polygon points="0,-9 8,0 3.2,0 3.2,8 -3.2,8 -3.2,0 -8,0" fill="#ffd24d" stroke="#0d1320" stroke-width="1.6" class="jla-up-arrow"/>
+                        </g>
+                      </g>
+                    </g>
+                  </svg>
+                </div>
+                <span class="size-label">約260×180</span>
+              </div>
+              <div class="size-box box-sm">
+                <div class="art-frame sm" data-clone-from="svg-jl-a"></div>
+                <span class="size-label">約170×120（実寸感）</span>
+              </div>
+            </div>
+            <p class="card-intent">狙い：夜の大型戦略ボードから監督が指名し、上向き矢印を掲げた若手が光る放物線で前線へ抜擢される瞬間を見せる。</p>
+            <div class="card-metrics">
+              <span class="metric-pill">人物数：<strong data-people="jl-a">4人</strong>（監督1＋選手3）</span>
+              <span class="metric-pill">SVG要素数：<strong data-shapes="jl-a">—</strong></span>
+            </div>
+          </article>
+
+          <!-- Jリーグ B案 -->
+          <article class="proposal-card" data-card="jl-b">
+            <div class="card-top">
+              <span class="plan-pill">B案</span>
+              <h2 class="card-title">頂上決戦・タイトル争いのレース</h2>
+              <span class="loop-badge">5.4s ループ</span>
+            </div>
+            <div class="preview-pair">
+              <div class="size-box box-lg">
+                <div class="art-frame lg">
+                  <svg class="art-svg" id="svg-jl-b" viewBox="0 0 320 220" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Jリーグ B案 タイトル争いのレース">
+                    <defs>
+                      <linearGradient id="jlb-sky" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#091224"/>
+                        <stop offset="68%" stop-color="#172c52"/>
+                        <stop offset="100%" stop-color="#27477a"/>
+                      </linearGradient>
+                      <linearGradient id="jlb-turf" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#1e8e5d"/>
+                        <stop offset="100%" stop-color="#125f3e"/>
+                      </linearGradient>
+                      <linearGradient id="jlb-beam" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#edf7ff" stop-opacity="0.72"/>
+                        <stop offset="100%" stop-color="#edf7ff" stop-opacity="0"/>
+                      </linearGradient>
+                    </defs>
+
+                    <!-- 濃紺夜空＆スタジアム屋根＆照明ビーム -->
+                    <rect x="0" y="0" width="320" height="148" fill="url(#jlb-sky)"/>
+                    <path d="M-4 94 Q160 64 324 94 L324 148 L-4 148 Z" fill="#1a253b" stroke="#0d1320" stroke-width="1.6"/>
+                    <path d="M-4 94 Q160 64 324 94 L324 104 Q160 76 -4 104 Z" fill="#324566"/>
+                    <line x1="36" y1="120" x2="36" y2="26" stroke="#1b2538" stroke-width="4.4"/>
+                    <rect x="22" y="18" width="28" height="14" rx="2.5" fill="#d9ecff" stroke="#141c2c" stroke-width="1.8"/>
+                    <line x1="284" y1="120" x2="284" y2="26" stroke="#1b2538" stroke-width="4.4"/>
+                    <rect x="270" y="18" width="28" height="14" rx="2.5" fill="#d9ecff" stroke="#141c2c" stroke-width="1.8"/>
+                    <polygon points="22,32 50,32 216,184 98,184" fill="url(#jlb-beam)" class="jlb-beam-l"/>
+                    <polygon points="270,32 298,32 222,184 104,184" fill="url(#jlb-beam)" class="jlb-beam-r"/>
+
+                    <!-- 下部のナイター芝 -->
+                    <rect x="0" y="148" width="320" height="72" fill="url(#jlb-turf)"/>
+                    <line x1="0" y1="148" x2="320" y2="148" stroke="#0d1320" stroke-width="1.8"/>
+                    <ellipse cx="160" cy="198" rx="92" ry="18" fill="none" stroke="#dbffea" stroke-width="1.8" opacity="0.45"/>
+
+                    <!-- 頂点の一般的なゴールドトロフィー -->
+                    <g transform="translate(160,54)">
+                      <circle r="38" fill="#ffe894" opacity="0.24" class="jlb-cup-halo"/>
+                      <path d="M-16 -18 H16 V-3 C16 8 8 14 0 14 C-8 14 -16 8 -16 -3 Z" fill="#ffd24d" stroke="#0d1320" stroke-width="2.2" stroke-linejoin="round"/>
+                      <path d="M-16 -12 H-23 V-4 C-23 2 -18 5 -13 5" fill="none" stroke="#ffd24d" stroke-width="3.6" stroke-linecap="round"/>
+                      <path d="M-16 -12 H-23 V-4 C-23 2 -18 5 -13 5" fill="none" stroke="#0d1320" stroke-width="1.6" stroke-linecap="round"/>
+                      <path d="M16 -12 H23 V-4 C23 2 18 5 13 5" fill="none" stroke="#ffd24d" stroke-width="3.6" stroke-linecap="round"/>
+                      <path d="M16 -12 H23 V-4 C23 2 18 5 13 5" fill="none" stroke="#0d1320" stroke-width="1.6" stroke-linecap="round"/>
+                      <rect x="-4.5" y="14" width="9" height="9" fill="#f2bd33" stroke="#0d1320" stroke-width="2"/>
+                      <rect x="-13" y="23" width="26" height="8" rx="2" fill="#7a4f28" stroke="#0d1320" stroke-width="2"/>
+                      <g transform="translate(22,-18)">
+                        <polygon points="0,-6 1.8,-1.8 6,0 1.8,1.8 0,6 -1.8,1.8 -6,0 -1.8,-1.8" fill="#fff8b0" stroke="#0d1320" stroke-width="1.1" class="jlb-cup-spark"/>
+                      </g>
+                    </g>
+
+                    <!-- 紙吹雪 -->
+                    <rect x="122" y="28" width="5" height="9" fill="#ffe156" class="jlb-confetti-1"/>
+                    <rect x="196" y="24" width="5" height="9" fill="#3de0c5" class="jlb-confetti-2"/>
+                    <rect x="150" y="14" width="4" height="8" fill="#ffffff" class="jlb-confetti-2"/>
+
+                    <!-- タイトル争いの2本バー（自クラブ vs ライバルクラブ） -->
+                    <!-- 左：ティールバー＆選手1 -->
+                    <g transform="translate(76,136)">
+                      <g class="jlb-race-a">
+                        <rect x="-34" y="0" width="68" height="106" rx="8" fill="#1aa88f" stroke="#0d1320" stroke-width="2.4"/>
+                        <rect x="-34" y="0" width="68" height="12" rx="6" fill="#63f5d9" stroke="#0d1320" stroke-width="1.6"/>
+                        <g data-person="1" transform="translate(0,-2) scale(1.06)">
+                          <ellipse cx="0" cy="0" rx="10" ry="3" fill="rgba(8,22,16,0.38)"/>
+                          <rect x="-5.4" y="-8" width="4" height="8" rx="1.5" fill="#182c42" stroke="#14181e" stroke-width="1.4"/>
+                          <rect x="1.4" y="-8" width="4" height="8" rx="1.5" fill="#182c42" stroke="#14181e" stroke-width="1.4"/>
+                          <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#1f415e" stroke="#14181e" stroke-width="1.4"/>
+                          <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#eff8fa" stroke="#14181e" stroke-width="1.8"/>
+                          <path d="M-7.6 -18 L7.6 -18" stroke="#1bb59b" stroke-width="3.2"/>
+                          <rect x="7" y="-28" width="4.2" height="9" rx="2" fill="#f6cca8" stroke="#14181e" stroke-width="1.4" transform="rotate(20 9 -23)"/>
+                          <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#14181e" stroke-width="1.8"/>
+                          <path d="M-8.6 -32 Q-8.2 -41 0 -41 Q8.6 -40.5 8.6 -32 Q4.5 -35.8 0 -34 Q-4.5 -35.8 -8.6 -32 Z" fill="#232024" stroke="#14181e" stroke-width="1.5"/>
+                          <circle cx="-2" cy="-31" r="1.15" fill="#14181e"/>
+                          <circle cx="4" cy="-31" r="1.15" fill="#14181e"/>
+                        </g>
+                      </g>
+                    </g>
+
+                    <!-- 右：クリムゾンバー＆ライバル選手2 -->
+                    <g transform="translate(244,136)">
+                      <g class="jlb-race-b">
+                        <rect x="-34" y="0" width="68" height="106" rx="8" fill="#d95944" stroke="#0d1320" stroke-width="2.4"/>
+                        <rect x="-34" y="0" width="68" height="12" rx="6" fill="#ff9f87" stroke="#0d1320" stroke-width="1.6"/>
+                        <g data-person="1" transform="translate(0,-2) scale(1.06)">
+                          <ellipse cx="0" cy="0" rx="10" ry="3" fill="rgba(8,22,16,0.38)"/>
+                          <rect x="-5.4" y="-8" width="4" height="8" rx="1.5" fill="#2a2433" stroke="#14181e" stroke-width="1.4"/>
+                          <rect x="1.4" y="-8" width="4" height="8" rx="1.5" fill="#2a2433" stroke="#14181e" stroke-width="1.4"/>
+                          <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#221e2b" stroke="#14181e" stroke-width="1.4"/>
+                          <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#f0674f" stroke="#14181e" stroke-width="1.8"/>
+                          <rect x="-11.2" y="-28" width="4.2" height="9" rx="2" fill="#f6cca8" stroke="#14181e" stroke-width="1.4" transform="rotate(-20 -9 -23)"/>
+                          <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#14181e" stroke-width="1.8"/>
+                          <path d="M-8.6 -32 Q-8.4 -41 0 -41 Q8.4 -41 8.6 -32 Q4 -36 0 -34.2 Q-4 -36 -8.6 -32 Z" fill="#3a281f" stroke="#14181e" stroke-width="1.5"/>
+                          <circle cx="-4" cy="-31" r="1.15" fill="#14181e"/>
+                          <circle cx="2" cy="-31" r="1.15" fill="#14181e"/>
+                        </g>
+                      </g>
+                    </g>
+
+                    <!-- 前景中央の台座と監督（拳を握って指揮） -->
+                    <rect x="0" y="188" width="320" height="32" fill="#0d1e38" opacity="0.5"/>
+                    <g data-person="1" transform="translate(160,206) scale(1.16)">
+                      <g class="jlb-coach-pump">
+                        <ellipse cx="0" cy="0" rx="10.5" ry="3.2" fill="rgba(8,14,24,0.48)"/>
+                        <rect x="-5.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#182132" stroke="#0d1320" stroke-width="1.5"/>
+                        <rect x="1.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#182132" stroke="#0d1320" stroke-width="1.5"/>
+                        <rect x="-7.8" y="-23.5" width="15.6" height="15.5" rx="4.2" fill="#233048" stroke="#0d1320" stroke-width="1.9"/>
+                        <polygon points="-3,-23.5 3,-23.5 0,-17" fill="#ffffff"/>
+                        <polygon points="-1.2,-21 1.2,-21 0.8,-14 0,-12.5 -0.8,-14" fill="#d94e4e"/>
+                        <rect x="-11.4" y="-28" width="4.2" height="9.5" rx="2" fill="#233048" stroke="#0d1320" stroke-width="1.4" transform="rotate(-14 -9.3 -23)"/>
+                        <rect x="7.2" y="-28" width="4.2" height="9.5" rx="2" fill="#233048" stroke="#0d1320" stroke-width="1.4" transform="rotate(14 9.3 -23)"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#0d1320" stroke-width="1.9"/>
+                        <path d="M-8.6 -32 Q-8.2 -41.5 0.5 -41 Q9 -40.5 8.6 -32 Q4 -36.5 0 -35 Q-4.5 -36.5 -8.6 -32 Z" fill="#242329" stroke="#0d1320" stroke-width="1.5"/>
+                        <circle cx="-3" cy="-31" r="1.15" fill="#0d1320"/>
+                        <circle cx="3" cy="-31" r="1.15" fill="#0d1320"/>
+                      </g>
+                    </g>
+                  </svg>
+                </div>
+                <span class="size-label">約260×180</span>
+              </div>
+              <div class="size-box box-sm">
+                <div class="art-frame sm" data-clone-from="svg-jl-b"></div>
+                <span class="size-label">約170×120（実寸感）</span>
+              </div>
+            </div>
+            <p class="card-intent">狙い：2クラブがせり上がる順位バー上でトロフィーを奪い合い、手前で指揮する監督と合わせて「タイトル争い」の熱さを伝える。</p>
+            <div class="card-metrics">
+              <span class="metric-pill">人物数：<strong data-people="jl-b">3人</strong>（監督1＋選手2）</span>
+              <span class="metric-pill">SVG要素数：<strong data-shapes="jl-b">—</strong></span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           4. 日本代表「世界挑戦」
+           キーワード：アジア予選、ワールドカップ、栄光
+           ===================================================== -->
+      <section class="mode-section mode-jp">
+        <div class="mode-head">
+          <span class="mode-badge">日本代表</span>
+          <span class="mode-sub">世界挑戦</span>
+          <span class="mode-desc">代表監督として世界に挑む</span>
+          <span class="mode-tag">アジア予選・ワールドカップ・栄光</span>
+        </div>
+
+        <div class="proposals-grid">
+          <!-- 日本代表 A案 -->
+          <article class="proposal-card" data-card="jp-a">
+            <div class="card-top">
+              <span class="plan-pill">A案</span>
+              <h2 class="card-title">アジア予選突破 → ワールドカップへ</h2>
+              <span class="loop-badge">5.8s ループ</span>
+            </div>
+            <div class="preview-pair">
+              <div class="size-box box-lg">
+                <div class="art-frame lg">
+                  <svg class="art-svg" id="svg-jp-a" viewBox="0 0 320 220" preserveAspectRatio="xMidYMid slice" role="img" aria-label="日本代表 A案 アジア予選突破からワールドカップへ">
+                    <defs>
+                      <linearGradient id="jpa-sky" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#061b47"/>
+                        <stop offset="56%" stop-color="#1450a6"/>
+                        <stop offset="100%" stop-color="#69bbfa"/>
+                      </linearGradient>
+                      <radialGradient id="jpa-globe" cx="38%" cy="32%" r="72%">
+                        <stop offset="0%" stop-color="#58b8ff"/>
+                        <stop offset="68%" stop-color="#1b6fd1"/>
+                        <stop offset="100%" stop-color="#0b367d"/>
+                      </radialGradient>
+                      <linearGradient id="jpa-turf" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#2ea367"/>
+                        <stop offset="100%" stop-color="#196b42"/>
+                      </linearGradient>
+                    </defs>
+
+                    <!-- 青グラデーション背景 -->
+                    <rect x="0" y="0" width="320" height="220" fill="url(#jpa-sky)"/>
+
+                    <!-- 簡略化したアジア大陸シルエット -->
+                    <path d="M126 52 Q154 28 214 34 Q266 36 286 58 L278 86 Q256 106 232 108 Q210 124 190 116 Q170 100 154 102 Q130 98 122 82 Z" fill="#4f9fe8" stroke="#0c244f" stroke-width="2.1" opacity="0.92"/>
+                    <!-- 日本列島のデフォルメ＋日の丸 -->
+                    <ellipse cx="272" cy="76" rx="10" ry="6" fill="#d9f0ff" stroke="#0c244f" stroke-width="1.6"/>
+                    <line x1="274" y1="74" x2="274" y2="36" stroke="#0c244f" stroke-width="2.2" stroke-linecap="round"/>
+                    <g transform="translate(275,45)">
+                      <g class="jpa-flag">
+                        <rect x="0" y="-9" width="26" height="18" rx="2" fill="#ffffff" stroke="#0c244f" stroke-width="1.7"/>
+                        <circle cx="13" cy="0" r="4.8" fill="#de2e36"/>
+                      </g>
+                    </g>
+
+                    <!-- 左上の立体的な地球儀（ワールドカップステージ） -->
+                    <g transform="translate(68,66)">
+                      <circle r="54" fill="#ffe894" opacity="0.22" class="jpa-globe-halo"/>
+                      <circle r="44" fill="url(#jpa-globe)" stroke="#0c244f" stroke-width="2.6"/>
+                      <path d="M-24 -18 Q-6 -28 8 -14 Q14 -2 -4 6 Q-18 14 -28 -2 Z" fill="#63d997" stroke="#0c244f" stroke-width="1.2" opacity="0.88"/>
+                      <path d="M12 8 Q28 4 30 22 Q16 32 4 20 Z" fill="#63d997" stroke="#0c244f" stroke-width="1.2" opacity="0.85"/>
+                      <ellipse cx="0" cy="0" rx="44" ry="15" fill="none" stroke="#c8ecff" stroke-width="1.3" opacity="0.5"/>
+                      <ellipse cx="0" cy="0" rx="18" ry="44" fill="none" stroke="#c8ecff" stroke-width="1.3" opacity="0.5"/>
+                      <g transform="translate(28,-32)">
+                        <polygon points="0,-8 2.4,-2.4 8,0 2.4,2.4 0,8 -2.4,2.4 -8,0 -2.4,-2.4" fill="#fff8b0" stroke="#0c244f" stroke-width="1.2" class="jpa-globe-spark"/>
+                      </g>
+                    </g>
+
+                    <!-- アジア予選ノードと突破ルート -->
+                    <path d="M270 76 Q250 92 230 86 Q208 62 184 68 Q162 84 142 78 Q126 70 112 68" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-dasharray="5 5" opacity="0.84" class="jpa-route-dash"/>
+                    <path d="M270 76 Q250 92 230 86 Q208 62 184 68 Q162 84 142 78 Q126 70 112 68" pathLength="100" fill="none" stroke="#ffe156" stroke-width="4.4" stroke-dasharray="18 82" stroke-linecap="round" stroke-dashoffset="100" class="jpa-route-comet"/>
+                    <g transform="translate(230,86)">
+                      <circle r="6.5" fill="#d7ebff" stroke="#0c244f" stroke-width="1.9" class="jpa-node-1"/>
+                    </g>
+                    <g transform="translate(184,68)">
+                      <circle r="6.5" fill="#d7ebff" stroke="#0c244f" stroke-width="1.9" class="jpa-node-2"/>
+                    </g>
+                    <g transform="translate(142,78)">
+                      <circle r="6.5" fill="#d7ebff" stroke="#0c244f" stroke-width="1.9" class="jpa-node-3"/>
+                    </g>
+
+                    <!-- 前景の地球カーブ芝ピッチ -->
+                    <path d="M-8 148 Q160 120 328 148 L328 224 L-8 224 Z" fill="url(#jpa-turf)" stroke="#0c244f" stroke-width="2.4"/>
+                    <path d="M-8 182 Q160 156 328 182" fill="none" stroke="#dbffea" stroke-width="2" opacity="0.55"/>
+
+                    <!-- 人物1：代表監督（左） -->
+                    <g data-person="1" transform="translate(62,198) scale(1.06)">
+                      <g class="jpa-coach-wave">
+                        <ellipse cx="0" cy="0" rx="10" ry="3.2" fill="rgba(8,22,16,0.42)"/>
+                        <rect x="-5.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#182132" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="1.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#182132" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="15" rx="4.2" fill="#1d2f4f" stroke="#0c1b33" stroke-width="1.8"/>
+                        <polygon points="-2.5,-23.5 2.5,-23.5 0,-18" fill="#ffffff"/>
+                        <polygon points="-1,-21 1,-21 0.7,-14 0,-12.5 -0.7,-14" fill="#de2e36"/>
+                        <rect x="7" y="-28" width="4.2" height="9" rx="2" fill="#1d2f4f" stroke="#0c1b33" stroke-width="1.4" transform="rotate(18 9 -23)"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#0c1b33" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.2 -41 0 -41 Q8.4 -41 8.6 -32 Q4.5 -35.8 0 -34 Q-4.5 -35.8 -8.6 -32 Z" fill="#242329" stroke="#0c1b33" stroke-width="1.5"/>
+                        <circle cx="-2" cy="-31" r="1.15" fill="#0c1b33"/>
+                        <circle cx="4" cy="-31" r="1.15" fill="#0c1b33"/>
+                      </g>
+                    </g>
+
+                    <!-- 人物2・3・4：世界へ挑む代表選手たち -->
+                    <g data-person="1" transform="translate(132,194) scale(1.02)">
+                      <g class="jpa-player-cheer">
+                        <ellipse cx="0" cy="0" rx="9.5" ry="3" fill="rgba(8,22,16,0.4)"/>
+                        <rect x="-5.4" y="-8" width="4" height="8" rx="1.5" fill="#1749a6" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="1.4" y="-8" width="4" height="8" rx="1.5" fill="#1749a6" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#f7fbff" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#1d5ac2" stroke="#0c1b33" stroke-width="1.8"/>
+                        <path d="M-7.6 -17 H7.6" stroke="#ffffff" stroke-width="2"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#0c1b33" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.4 -41 0 -41 Q8.4 -41 8.6 -32 Q4 -36 -0.5 -34 Q-4.5 -36 -8.6 -32 Z" fill="#232229" stroke="#0c1b33" stroke-width="1.5"/>
+                        <circle cx="-3" cy="-31" r="1.15" fill="#0c1b33"/>
+                        <circle cx="3" cy="-31" r="1.15" fill="#0c1b33"/>
+                      </g>
+                    </g>
+
+                    <g data-person="1" transform="translate(198,194) scale(1.08)">
+                      <g class="jpa-coach-wave">
+                        <ellipse cx="0" cy="0" rx="10" ry="3.2" fill="rgba(8,22,16,0.42)"/>
+                        <rect x="-5.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#1749a6" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="1.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#1749a6" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#f7fbff" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#1d5ac2" stroke="#0c1b33" stroke-width="1.8"/>
+                        <path d="M-7.6 -17 H7.6" stroke="#ffffff" stroke-width="2"/>
+                        <rect x="-11.2" y="-20" width="4" height="2.2" fill="#de2e36"/>
+                        <rect x="-11.2" y="-28" width="4" height="8.5" rx="2" fill="#f6cca8" stroke="#0c1b33" stroke-width="1.3" transform="rotate(-14 -9 -23)"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#0c1b33" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.2 -41.5 0 -41 Q8.4 -41 8.6 -32 Q5 -35.8 0 -35 Q-5 -35.8 -8.6 -32 Z" fill="#3a2921" stroke="#0c1b33" stroke-width="1.5"/>
+                        <circle cx="-3" cy="-31" r="1.15" fill="#0c1b33"/>
+                        <circle cx="3" cy="-31" r="1.15" fill="#0c1b33"/>
+                      </g>
+                    </g>
+
+                    <g data-person="1" transform="translate(264,198) scale(1.02)">
+                      <g class="jpa-player-cheer">
+                        <ellipse cx="0" cy="0" rx="9.5" ry="3" fill="rgba(8,22,16,0.4)"/>
+                        <rect x="-5.4" y="-8" width="4" height="8" rx="1.5" fill="#1749a6" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="1.4" y="-8" width="4" height="8" rx="1.5" fill="#1749a6" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#f7fbff" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#1d5ac2" stroke="#0c1b33" stroke-width="1.8"/>
+                        <path d="M-7.6 -17 H7.6" stroke="#ffffff" stroke-width="2"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#0c1b33" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.4 -41 0 -41 Q8.6 -40.5 8.6 -32 Q4.5 -35.8 0 -34 Q-4.5 -35.8 -8.6 -32 Z" fill="#2c2422" stroke="#0c1b33" stroke-width="1.5"/>
+                        <circle cx="-4" cy="-31" r="1.15" fill="#0c1b33"/>
+                        <circle cx="2" cy="-31" r="1.15" fill="#0c1b33"/>
+                      </g>
+                    </g>
+                  </svg>
+                </div>
+                <span class="size-label">約260×180</span>
+              </div>
+              <div class="size-box box-sm">
+                <div class="art-frame sm" data-clone-from="svg-jp-a"></div>
+                <span class="size-label">約170×120（実寸感）</span>
+              </div>
+            </div>
+            <p class="card-intent">狙い：日の丸の日本から3つの予選ポイントが順に点灯し、世界大会の地球儀へ突破する道のりを監督と選手4人で示す。</p>
+            <div class="card-metrics">
+              <span class="metric-pill">人物数：<strong data-people="jp-a">4人</strong>（監督1＋選手3）</span>
+              <span class="metric-pill">SVG要素数：<strong data-shapes="jp-a">—</strong></span>
+            </div>
+          </article>
+
+          <!-- 日本代表 B案 -->
+          <article class="proposal-card" data-card="jp-b">
+            <div class="card-top">
+              <span class="plan-pill">B案</span>
+              <h2 class="card-title">ワールドカップ・栄光の頂点</h2>
+              <span class="loop-badge">5.2s ループ</span>
+            </div>
+            <div class="preview-pair">
+              <div class="size-box box-lg">
+                <div class="art-frame lg">
+                  <svg class="art-svg" id="svg-jp-b" viewBox="0 0 320 220" preserveAspectRatio="xMidYMid slice" role="img" aria-label="日本代表 B案 ワールドカップと栄光の頂点">
+                    <defs>
+                      <linearGradient id="jpb-sky" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#061b47"/>
+                        <stop offset="56%" stop-color="#1450a6"/>
+                        <stop offset="100%" stop-color="#69bbfa"/>
+                      </linearGradient>
+                      <radialGradient id="jpb-ocean" cx="50%" cy="28%" r="72%">
+                        <stop offset="0%" stop-color="#2e8ee6"/>
+                        <stop offset="100%" stop-color="#0f4191"/>
+                      </radialGradient>
+                    </defs>
+
+                    <!-- 青グラデ背景＋栄光の放射光 -->
+                    <rect x="0" y="0" width="320" height="220" fill="url(#jpb-sky)"/>
+                    <g transform="translate(160,118)">
+                      <g class="jpb-rays">
+                        <polygon points="0,0 -24,-150 24,-150" fill="#ffffff" opacity="0.18"/>
+                        <polygon points="0,0 -116,-150 -74,-150" fill="#ffffff" opacity="0.14"/>
+                        <polygon points="0,0 74,-150 116,-150" fill="#ffffff" opacity="0.14"/>
+                      </g>
+                    </g>
+
+                    <!-- 大きな日の丸フラグ（左上） -->
+                    <line x1="56" y1="146" x2="56" y2="34" stroke="#0c244f" stroke-width="2.8" stroke-linecap="round"/>
+                    <g transform="translate(57,48)">
+                      <g class="jpb-flag">
+                        <rect x="0" y="-12" width="38" height="25" rx="2.5" fill="#ffffff" stroke="#0c244f" stroke-width="2"/>
+                        <circle cx="19" cy="0.5" r="7" fill="#de2e36"/>
+                      </g>
+                    </g>
+
+                    <!-- 舞い落ちる金と白の紙吹雪 -->
+                    <rect x="116" y="24" width="5" height="9" fill="#ffe156" class="jpb-cf-1"/>
+                    <rect x="206" y="34" width="5" height="9" fill="#ffe156" class="jpb-cf-2"/>
+                    <rect x="148" y="16" width="4" height="8" fill="#ffffff" class="jpb-cf-3"/>
+                    <rect x="242" y="22" width="5" height="9" fill="#ffffff" class="jpb-cf-1"/>
+                    <rect x="92" y="64" width="4" height="8" fill="#ffe156" class="jpb-cf-3"/>
+
+                    <!-- 地球儀ステージ＆中央芝 -->
+                    <circle cx="160" cy="288" r="174" fill="url(#jpb-ocean)" stroke="#0c244f" stroke-width="3"/>
+                    <path d="M20 166 Q46 150 72 160 L78 186 Q48 198 16 190 Z" fill="#63b8f2" stroke="#0c244f" stroke-width="1.4" opacity="0.82"/>
+                    <path d="M248 158 Q278 146 304 164 L298 192 Q268 194 246 180 Z" fill="#63b8f2" stroke="#0c244f" stroke-width="1.4" opacity="0.82"/>
+                    <path d="M76 138 Q160 116 244 138 L266 220 L54 220 Z" fill="#27925c" stroke="#0c244f" stroke-width="2.4"/>
+                    <ellipse cx="160" cy="182" rx="48" ry="18" fill="none" stroke="#dbffea" stroke-width="2" opacity="0.62"/>
+                    <!-- 中央の表彰台（1段高いステージ） -->
+                    <rect x="128" y="160" width="64" height="16" rx="3" fill="#ffd24d" stroke="#0c244f" stroke-width="2"/>
+                    <rect x="128" y="160" width="64" height="5" rx="2" fill="#fff2ad"/>
+
+                    <!-- 人物1：代表監督（左端・歓喜の拳） -->
+                    <g data-person="1" transform="translate(62,196) scale(1.04)">
+                      <g class="jpb-cheer-2">
+                        <ellipse cx="0" cy="0" rx="10" ry="3.2" fill="rgba(8,22,16,0.42)"/>
+                        <rect x="-5.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#182132" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="1.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#182132" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="15" rx="4.2" fill="#1d2f4f" stroke="#0c1b33" stroke-width="1.8"/>
+                        <polygon points="-2.5,-23.5 2.5,-23.5 0,-18" fill="#ffffff"/>
+                        <polygon points="-1,-21 1,-21 0.7,-14 0,-12.5 -0.7,-14" fill="#de2e36"/>
+                        <rect x="-11.4" y="-28" width="4.2" height="9" rx="2" fill="#1d2f4f" stroke="#0c1b33" stroke-width="1.4" transform="rotate(-18 -9.3 -23)"/>
+                        <rect x="7.2" y="-28" width="4.2" height="9" rx="2" fill="#1d2f4f" stroke="#0c1b33" stroke-width="1.4" transform="rotate(18 9.3 -23)"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#0c1b33" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.2 -41 0 -41 Q8.4 -41 8.6 -32 Q4.5 -35.8 0 -34 Q-4.5 -35.8 -8.6 -32 Z" fill="#242329" stroke="#0c1b33" stroke-width="1.5"/>
+                        <circle cx="-3" cy="-31" r="1.15" fill="#0c1b33"/>
+                        <circle cx="3" cy="-31" r="1.15" fill="#0c1b33"/>
+                      </g>
+                    </g>
+
+                    <!-- 人物2・3・4：歓喜の代表選手たち -->
+                    <g data-person="1" transform="translate(108,186) scale(1.0)">
+                      <g class="jpb-cheer-1">
+                        <ellipse cx="0" cy="0" rx="9.5" ry="3" fill="rgba(8,22,16,0.4)"/>
+                        <rect x="-5.4" y="-8" width="4" height="8" rx="1.5" fill="#1749a6" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="1.4" y="-8" width="4" height="8" rx="1.5" fill="#1749a6" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#f7fbff" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#1d5ac2" stroke="#0c1b33" stroke-width="1.8"/>
+                        <path d="M-7.6 -17 H7.6" stroke="#ffffff" stroke-width="2"/>
+                        <rect x="-11" y="-28" width="4" height="9" rx="2" fill="#f6cca8" stroke="#0c1b33" stroke-width="1.3" transform="rotate(-16 -9 -23)"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#0c1b33" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.4 -41 0 -41 Q8.4 -41 8.6 -32 Q4 -36 -0.5 -34 Q-4.5 -36 -8.6 -32 Z" fill="#232229" stroke="#0c1b33" stroke-width="1.5"/>
+                        <circle cx="-3" cy="-31" r="1.15" fill="#0c1b33"/>
+                        <circle cx="3" cy="-31" r="1.15" fill="#0c1b33"/>
+                      </g>
+                    </g>
+                    <g data-person="1" transform="translate(212,186) scale(1.0)">
+                      <g class="jpb-cheer-1">
+                        <ellipse cx="0" cy="0" rx="9.5" ry="3" fill="rgba(8,22,16,0.4)"/>
+                        <rect x="-5.4" y="-8" width="4" height="8" rx="1.5" fill="#1749a6" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="1.4" y="-8" width="4" height="8" rx="1.5" fill="#1749a6" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#f7fbff" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#1d5ac2" stroke="#0c1b33" stroke-width="1.8"/>
+                        <path d="M-7.6 -17 H7.6" stroke="#ffffff" stroke-width="2"/>
+                        <rect x="7" y="-28" width="4" height="9" rx="2" fill="#f6cca8" stroke="#0c1b33" stroke-width="1.3" transform="rotate(16 9 -23)"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#0c1b33" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.2 -41.5 0 -41 Q8.4 -41 8.6 -32 Q5 -35.8 0 -35 Q-5 -35.8 -8.6 -32 Z" fill="#3a2921" stroke="#0c1b33" stroke-width="1.5"/>
+                        <circle cx="-3" cy="-31" r="1.15" fill="#0c1b33"/>
+                        <circle cx="3" cy="-31" r="1.15" fill="#0c1b33"/>
+                      </g>
+                    </g>
+                    <g data-person="1" transform="translate(258,196) scale(1.04)">
+                      <g class="jpb-cheer-2">
+                        <ellipse cx="0" cy="0" rx="10" ry="3.2" fill="rgba(8,22,16,0.42)"/>
+                        <rect x="-5.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#1749a6" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="1.4" y="-8.5" width="4" height="8.5" rx="1.5" fill="#1749a6" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#f7fbff" stroke="#0c1b33" stroke-width="1.4"/>
+                        <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#1d5ac2" stroke="#0c1b33" stroke-width="1.8"/>
+                        <path d="M-7.6 -17 H7.6" stroke="#ffffff" stroke-width="2"/>
+                        <rect x="7" y="-28" width="4.2" height="9" rx="2" fill="#f6cca8" stroke="#0c1b33" stroke-width="1.3" transform="rotate(18 9 -23)"/>
+                        <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#0c1b33" stroke-width="1.8"/>
+                        <path d="M-8.6 -32 Q-8.4 -41 0 -41 Q8.6 -40.5 8.6 -32 Q4.5 -35.8 0 -34 Q-4.5 -35.8 -8.6 -32 Z" fill="#2c2422" stroke="#0c1b33" stroke-width="1.5"/>
+                        <circle cx="-3" cy="-31" r="1.15" fill="#0c1b33"/>
+                        <circle cx="3" cy="-31" r="1.15" fill="#0c1b33"/>
+                      </g>
+                    </g>
+
+                    <!-- 人物5：中央表彰台のキャプテン（一般的なゴールドトロフィーを掲揚） -->
+                    <g data-person="1" transform="translate(160,162) scale(1.12)">
+                      <ellipse cx="0" cy="0" rx="10" ry="3" fill="rgba(8,22,16,0.36)"/>
+                      <rect x="-5.4" y="-8" width="4" height="8" rx="1.5" fill="#1749a6" stroke="#0c1b33" stroke-width="1.4"/>
+                      <rect x="1.4" y="-8" width="4" height="8" rx="1.5" fill="#1749a6" stroke="#0c1b33" stroke-width="1.4"/>
+                      <rect x="-6.5" y="-12.5" width="13" height="5.5" rx="2" fill="#f7fbff" stroke="#0c1b33" stroke-width="1.4"/>
+                      <rect x="-7.6" y="-23.5" width="15.2" height="12.5" rx="4.2" fill="#1d5ac2" stroke="#0c1b33" stroke-width="1.8"/>
+                      <path d="M-7.6 -17 H7.6" stroke="#ffffff" stroke-width="2"/>
+                      <!-- 両手を真上へ掲げてトロフィーを支える -->
+                      <rect x="-11.4" y="-42" width="4.2" height="19" rx="2.1" fill="#f6cca8" stroke="#0c1b33" stroke-width="1.3"/>
+                      <rect x="7.2" y="-42" width="4.2" height="19" rx="2.1" fill="#f6cca8" stroke="#0c1b33" stroke-width="1.3"/>
+                      <rect x="-11.5" y="-20" width="4.4" height="2.4" fill="#de2e36"/>
+                      <ellipse cx="0" cy="-31.5" rx="8.6" ry="7.8" fill="#f6cca8" stroke="#0c1b33" stroke-width="1.8"/>
+                      <path d="M-8.6 -32 Q-8.4 -41 0 -41 Q8.4 -41 8.6 -32 Q4 -36 -0.5 -34 Q-4.5 -36 -8.6 -32 Z" fill="#232026" stroke="#0c1b33" stroke-width="1.5"/>
+                      <circle cx="-3" cy="-31" r="1.15" fill="#0c1b33"/>
+                      <circle cx="3" cy="-31" r="1.15" fill="#0c1b33"/>
+
+                      <!-- 掲げる一般的な両手つきトロフィー（アニメ上下） -->
+                      <g transform="translate(0,-66)">
+                        <g class="jpb-lift">
+                          <circle r="28" fill="#fff09b" opacity="0.28" class="jpb-trophy-halo"/>
+                          <path d="M-14 -14 H14 V-2 C14 7 7 12 0 12 C-7 12 -14 7 -14 -2 Z" fill="#ffd24d" stroke="#0c244f" stroke-width="2.1" stroke-linejoin="round"/>
+                          <path d="M-14 -9 H-20 V-3 C-20 2 -16 5 -11 5" fill="none" stroke="#ffd24d" stroke-width="3.2" stroke-linecap="round"/>
+                          <path d="M-14 -9 H-20 V-3 C-20 2 -16 5 -11 5" fill="none" stroke="#0c244f" stroke-width="1.4" stroke-linecap="round"/>
+                          <path d="M14 -9 H20 V-3 C20 2 16 5 11 5" fill="none" stroke="#ffd24d" stroke-width="3.2" stroke-linecap="round"/>
+                          <path d="M14 -9 H20 V-3 C20 2 16 5 11 5" fill="none" stroke="#0c244f" stroke-width="1.4" stroke-linecap="round"/>
+                          <rect x="-4" y="12" width="8" height="8" fill="#f2bd33" stroke="#0c244f" stroke-width="1.8"/>
+                          <rect x="-11" y="20" width="22" height="6" rx="1.8" fill="#7a4f28" stroke="#0c244f" stroke-width="1.8"/>
+                          <g transform="translate(19,-15)">
+                            <polygon points="0,-6.5 2,-2 6.5,0 2,2 0,6.5 -2,2 -6.5,0 -2,-2" fill="#fff8b0" stroke="#0c244f" stroke-width="1.1" class="jpb-trophy-spark"/>
+                          </g>
+                        </g>
+                      </g>
+                    </g>
+                  </svg>
+                </div>
+                <span class="size-label">約260×180</span>
+              </div>
+              <div class="size-box box-sm">
+                <div class="art-frame sm" data-clone-from="svg-jp-b"></div>
+                <span class="size-label">約170×120（実寸感）</span>
+              </div>
+            </div>
+            <p class="card-intent">狙い：地球儀と日の丸・紙吹雪を背に、キャプテンと監督・仲間5人でトロフィーを掲げる「世界大会の栄光」を正面から見せる。</p>
+            <div class="card-metrics">
+              <span class="metric-pill">人物数：<strong data-people="jp-b">5人</strong>（監督1＋選手4）</span>
+              <span class="metric-pill">SVG要素数：<strong data-shapes="jp-b">—</strong></span>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- 補足仕様 -->
+    <footer class="footer-note">
+      <strong>実装・計測メモ</strong>
+      <ul>
+        <li><strong>SVG要素数</strong>は、各SVG内の <code>&lt;defs&gt;</code>・<code>&lt;g&gt;</code> を除いた実描画図形要素（<code>path, rect, circle, ellipse, line, polyline, polygon</code>）をページ読込時に自動カウントしています。</li>
+        <li><strong>170×120プレビュー</strong>は、260×180版SVGを同一ソースからID衝突しないよう自動複製（プレフィックス付与）して表示しています。</li>
+        <li><strong>静止表示確認</strong>：OSの <code>prefers-reduced-motion: reduce</code> に自動対応。上部ボタンでも停止時の絵の成立を即確認できます。</li>
+        <li><strong>権利・仕様配慮</strong>：実在ロゴ・紋章・大会固有トロフィー形状・チーム／選手の特定表現、および画像内文字・ボタンは不使用です（日の丸・世界地図・汎用杯のみ使用）。</li>
+      </ul>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var SHAPE_SELECTOR = 'path, rect, circle, ellipse, line, polyline, polygon';
+
+      /**
+       * SVG内のidとurl(#id)参照にプレフィックスを付け、
+       * 大プレビュー(260x180)と小プレビュー(170x120)のID衝突を防ぐ
+       */
+      function cloneSvgWithUniqueIds(sourceSvg, prefix) {
+        var clone = sourceSvg.cloneNode(true);
+        clone.removeAttribute('id');
+        clone.removeAttribute('aria-label');
+        clone.removeAttribute('role');
+        clone.setAttribute('aria-hidden', 'true');
+
+        var idMap = Object.create(null);
+        var idNodes = clone.querySelectorAll('[id]');
+        for (var i = 0; i < idNodes.length; i++) {
+          var oldId = idNodes[i].getAttribute('id');
+          if (!oldId) continue;
+          var newId = prefix + oldId;
+          idMap[oldId] = newId;
+          idNodes[i].setAttribute('id', newId);
+        }
+
+        // fill / stroke / clip-path / filter / mask / style の url(#...) を置換
+        var allNodes = clone.querySelectorAll('*');
+        var attrsToCheck = ['fill', 'stroke', 'clip-path', 'filter', 'mask', 'style'];
+        for (var j = 0; j < allNodes.length; j++) {
+          var el = allNodes[j];
+          for (var k = 0; k < attrsToCheck.length; k++) {
+            var attr = attrsToCheck[k];
+            var val = el.getAttribute(attr);
+            if (!val || val.indexOf('url(#') === -1) continue;
+            var updated = val.replace(/url\(#([^)]+)\)/g, function (match, refId) {
+              return idMap[refId] ? 'url(#' + idMap[refId] + ')' : match;
+            });
+            el.setAttribute(attr, updated);
+          }
+        }
+        return clone;
+      }
+
+      /**
+       * 全8案について、(1) 170x120複製の差し込み、(2) 図形要素数・人物数の自動集計を行う
+       */
+      function initComparison() {
+        try {
+          // 170x120 スロットへ安全にクローン挿入
+          var slots = document.querySelectorAll('[data-clone-from]');
+          for (var i = 0; i < slots.length; i++) {
+            var srcId = slots[i].getAttribute('data-clone-from');
+            var srcSvg = document.getElementById(srcId);
+            if (!srcSvg) continue;
+            slots[i].innerHTML = '';
+            slots[i].appendChild(cloneSvgWithUniqueIds(srcSvg, 'sm-' + i + '-'));
+          }
+
+          // 実描画SVG図形数 & 人物数を自動集計してカードへ反映
+          var cards = document.querySelectorAll('[data-card]');
+          for (var c = 0; c < cards.length; c++) {
+            var card = cards[c];
+            var key = card.getAttribute('data-card');
+            var masterSvg = card.querySelector('.art-frame.lg svg');
+            if (!masterSvg) continue;
+
+            // <defs>内を除外して描画図形数をカウント
+            var allShapes = masterSvg.querySelectorAll(SHAPE_SELECTOR);
+            var drawCount = 0;
+            for (var s = 0; s < allShapes.length; s++) {
+              if (!allShapes[s].closest('defs')) {
+                drawCount++;
+              }
+            }
+
+            var shapeTarget = card.querySelector('[data-shapes="' + key + '"]');
+            if (shapeTarget) {
+              shapeTarget.textContent = drawCount + '個';
+            }
+
+            var personNodes = masterSvg.querySelectorAll('[data-person="1"]');
+            var peopleTarget = card.querySelector('[data-people="' + key + '"]');
+            if (peopleTarget && personNodes.length) {
+              peopleTarget.textContent = personNodes.length + '人';
+            }
+          }
+
+          // 操作ボタン：静止確認（prefers-reduced-motion再現）
+          var btnStatic = document.getElementById('btnToggleStatic');
+          var reducedQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+          function syncStaticButton() {
+            if (!btnStatic) return;
+            var osReduced = Boolean(reducedQuery && reducedQuery.matches);
+            var manualStatic = document.body.classList.contains('is-static');
+            if (osReduced) {
+              btnStatic.disabled = true;
+              btnStatic.setAttribute('aria-pressed', 'true');
+              btnStatic.textContent = 'OS設定により静止中（reduced-motion）';
+            } else {
+              btnStatic.disabled = false;
+              btnStatic.setAttribute('aria-pressed', manualStatic ? 'true' : 'false');
+              btnStatic.textContent = manualStatic
+                ? 'アニメーション再生に戻す'
+                : '静止確認（reduced-motion再現）';
+            }
+          }
+          if (btnStatic) {
+            syncStaticButton();
+            btnStatic.addEventListener('click', function () {
+              if (reducedQuery && reducedQuery.matches) return;
+              document.body.classList.toggle('is-static');
+              syncStaticButton();
+            });
+            if (reducedQuery) {
+              if (typeof reducedQuery.addEventListener === 'function') {
+                reducedQuery.addEventListener('change', syncStaticButton);
+              } else if (typeof reducedQuery.addListener === 'function') {
+                reducedQuery.addListener(syncStaticButton);
+              }
+            }
+          }
+
+          // 操作ボタン：8案サムネイル一覧（約170×120俯瞰）
+          var btnCompact = document.getElementById('btnToggleCompact');
+          if (btnCompact) {
+            btnCompact.addEventListener('click', function () {
+              var active = document.body.classList.toggle('compact-mode');
+              btnCompact.setAttribute('aria-pressed', active ? 'true' : 'false');
+              btnCompact.textContent = active
+                ? '大小サイズ比較（全8案）に戻す'
+                : '8案サムネイル一覧（約170×120）';
+            });
+          }
+
+          // サムネイル一覧時：カードクリックで比較マークを切替（採用案はSHOが選択）
+          for (var m = 0; m < cards.length; m++) {
+            cards[m].addEventListener('click', function () {
+              if (!document.body.classList.contains('compact-mode')) return;
+              this.classList.toggle('is-picked');
+            });
+          }
+        } catch (err) {
+          console.error('モード選択カード比較ページの初期化に失敗しました:', err);
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initComparison);
+      } else {
+        initComparison();
+      }
+    })();
+  </script>
+</body>
+</html>

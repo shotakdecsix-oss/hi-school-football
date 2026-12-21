@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>能力色・意味色｜推奨案の比較</title>
+<style>
+*{box-sizing:border-box}
+:root{--accent:#7e22ce;--accent-ink:#fff;--bg:#eef2ef;--paper:#fff;--ink:#20302a;--muted:#52635a;--line:#cbd7d0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "Hiragino Sans","Yu Gothic UI",Meiryo,system-ui,sans-serif}
+main{max-width:1200px;margin:auto;padding:20px;display:grid;gap:18px}
+section,header{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px}
+header{border-top:5px solid var(--accent)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(21px,3vw,32px);line-height:1.3}h2{font-size:18px}h3{font-size:14px}
+p,.muted{color:var(--muted)}.sub{font-size:12px}.space{display:grid;gap:12px}
+.eyebrow{font-size:12px;font-weight:800;color:var(--accent);margin-bottom:4px}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.group{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+button,select,input{font:inherit}button,select{min-height:44px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:0 12px}
+button{cursor:pointer;font-weight:700}button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+label{font-weight:700}.color-input{height:44px;width:44px;padding:3px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.frame{width:100%;position:relative;overflow:hidden;border-radius:12px;border:1px solid var(--line);background:#111827}
+.stage{width:844px;height:390px;transform-origin:top left;padding:12px 44px 21px;position:absolute;left:0;top:0;display:flex;flex-direction:column;justify-content:space-between}
+.stage .stage-title{font-size:18px;font-weight:800}
+.stage .sample-line{display:grid;grid-template-columns:58px repeat(4,1fr);align-items:baseline;gap:10px}
+.stage .rank-line{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.stage .rank-line span{font-size:20px;font-weight:800}
+.stage-label{font-size:11px;font-weight:700}
+.stage-guide{position:absolute;inset:12px 44px 21px;border:2px dashed #f43f5e;pointer-events:none;display:none}
+.stage.guide .stage-guide{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:10px}
+.swatch{border:1px solid #89998f;border-radius:10px;padding:12px;display:grid;gap:9px}
+.swatch-head{display:flex;justify-content:space-between;gap:6px;align-items:baseline;font-size:13px;font-weight:800}
+.mono{font-family:ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;font-size:11px}
+.sample-line{display:grid;grid-template-columns:38px repeat(4,1fr);align-items:baseline;gap:3px}
+.sample-line span:not(:first-child){font-weight:700;white-space:nowrap;line-height:1.35}
+.rank-line{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rank-line span{font-weight:800;white-space:nowrap}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:9px;text-align:left;white-space:nowrap}
+th{background:#edf3ee}tr:last-child td{border-bottom:0}
+.pass{color:#166534;font-weight:700}.fail{color:#a11933;font-weight:800}
+.chip{display:inline-block;width:12px;height:12px;border:1px solid #758379;border-radius:3px;vertical-align:middle;margin-right:4px}
+.note{border-left:4px solid var(--accent);padding:8px 12px;background:#f4f0fa;border-radius:4px;color:#383145}
+@media(max-width:600px){main{padding:10px;gap:12px}section,header{padding:12px}.grid{grid-template-columns:1fr}}
+@media(max-width:400px){.swatch .sample-line{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px}.swatch .sample-line .mono{grid-column:1/-1}.swatch .sample-line span:not(.mono){white-space:normal}}
+</style>
+</head>
+<body>
+<main>
+<header class="space">
+<div><div class="eyebrow">配色比較 · 推奨方向</div><h1>能力色・意味色</h1></div>
+<p>案Aを基に、指定背景で読みにくい組み合わせを補正した比較です。ポップの既存の明背景色は維持します。ゲーム本体への変更はありません。</p>
+<div class="note">意味色は緑カードの「注意」だけを #DAB67C に補正。明背景・白カードには既存の明背景用色を使います。ランク6色は新規割り当て用の候補です。既存ポップのランク表示は変更対象外です。</div>
+</header>
+<section class="space">
+<h2>844×390 確認枠</h2>
+<div class="toolbar">
+<div class="group" id="plans" aria-label="配色の切替"></div>
+<label for="background">背景</label><select id="background"></select>
+<div class="group" id="vision" aria-label="色覚表示"></div>
+<button id="guide" aria-pressed="false">安全領域</button>
+<label for="accent">自校カラー</label><input id="accent" class="color-input" type="color" value="#7e22ce">
+</div>
+<div class="frame" id="frame"><div class="stage" id="stage"><div class="stage-guide"></div></div></div>
+<p class="sub">確認枠は844×390の座標で描画し、表示幅に合わせて縮小します。安全領域は L44 / R44 / T12 / B21。色覚表示は Machado 2009 の近似です。</p>
+</section>
+<section class="space">
+<h2>意味色の見本</h2>
+<p class="sub">5背景に11px・13px・18pxを表示。色と記号・文字を併用します。上の切替で現行と推奨を比較できます。</p>
+<div id="meaning-grid" class="grid"></div>
+</section>
+<section class="space">
+<h2>ランク色の見本</h2>
+<p class="sub">S〜Eと能力値は表示例です。数字はランク境界を示しません。色の割り当て候補は既存ポップへの適用を前提としていません。</p>
+<div id="rank-grid" class="grid"></div>
+</section>
+<section class="space">
+<h2>コントラスト比</h2>
+<p class="sub">WCAGの相対輝度で計算。通常文字は4.5:1以上が目標です。○ は達成、△ は未達。色覚近似を切り替えても表は元の色で計算します。</p>
+<div class="table-wrap"><table id="meaning-table"></table></div>
+<div class="table-wrap"><table id="rank-table"></table></div>
+<h3>暗背景用色を明背景に使った場合</h3>
+<div class="table-wrap"><table id="mismatch-table"></table></div>
+</section>
+<section class="space">
+<h2>赤緑の色覚について</h2>
+<p>1型・2型では良いと悪いの色相だけで区別しにくい場合があります。▲・▼と「良い」「悪い」を併用してください。近似表示は個人の見え方を保証しません。</p>
+<p class="sub">この比較では自校カラーを操作部の強調に使用します。意味色とランク色は役割ごとの見本です。実画面の背景や既存ランク色は別途確認が必要です。</p>
+</section>
+</main>
+<script>
+(function(){
+'use strict';
+const backgrounds=[
+ {name:'暗い背景',hex:'#111827',mode:'dark'},
+ {name:'明るい背景',hex:'#f1f5f9',mode:'light'},
+ {name:'紺カード',hex:'#192e54',mode:'dark'},
+ {name:'緑カード',hex:'#1b4d31',mode:'dark'},
+ {name:'白カード',hex:'#ffffff',mode:'light'}
+];
+const meaning=[
+ {name:'良い',mark:'▲'},{name:'普通',mark:'―'},
+ {name:'注意',mark:'△'},{name:'悪い',mark:'▼'}
+];
+const current={
+ dark:['#c4ffce','#c1cbce','#c3a477','#ff9c99'],
+ light:['#17683d','#4f564c','#94500c','#ae2626']
+};
+const ranks=['S','A','B','C','D','E'], values=[94,83,72,61,50,38];
+const rankColors={
+ dark:['#fff08a','#ffe197','#a7f3bf','#b2e4c4','#c9d3d5','#c0c9ca'],
+ light:['#502700','#663700','#105532','#356149','#59605b','#686e69']
+};
+let plan='recommended',vision='normal',bgIndex=3,guide=false;
+const $=id=>document.getElementById(id);
+function rgb(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255)}
+function linear(c){return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4)}
+function srgb(c){c=Math.max(0,Math.min(1,c));return c<=0.0031308?12.92*c:1.055*Math.pow(c,1/2.4)-0.055}
+function hex(a){return '#'+a.map(v=>Math.round(Math.max(0,Math.min(1,v))*255).toString(16).padStart(2,'0')).join('')}
+function lum(h){return rgb(h).map(linear).reduce((s,v,i)=>s+v*[0.2126,0.7152,0.0722][i],0)}
+function ratio(a,b){let x=lum(a),y=lum(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)}
+const matrices={
+ p:[[0.152286,1.052583,-0.204868],[0.114503,0.786281,0.099216],[-0.003882,-0.048116,1.051998]],
+ d:[[0.367322,0.860646,-0.227968],[0.280085,0.672501,0.047413],[-0.011820,0.042940,0.968881]]
+};
+function visible(h){
+ if(vision==='normal')return h;
+ let v=rgb(h).map(linear);
+ return hex(matrices[vision].map(row=>srgb(row.reduce((s,k,i)=>s+k*v[i],0))));
+}
+function colors(bg,p){
+ let a=current[bg.mode].slice();
+ if(p==='recommended' && bg.hex==='#1b4d31')a[2]='#dab67c';
+ return a;
+}
+function labelColor(bg){return bg.mode==='dark'?'#f8fafc':'#25352c'}
+function meaningLine(bg,size,large){
+ let a=colors(bg,plan);
+ return '<div class="sample-line" style="grid-template-columns:'+(large?'58px':'38px')+' repeat(4,1fr)">'+
+ '<span class="mono" style="color:'+visible(labelColor(bg))+'">'+size+'px</span>'+
+ meaning.map((m,i)=>'<span style="color:'+visible(a[i])+';font-size:'+size+'px">'+m.mark+m.name+'</span>').join('')+'</div>';
+}
+function rankLine(bg,large){
+ return '<div class="rank-line" style="'+(large?'grid-template-columns:repeat(6,1fr)':'')+'">'+ranks.map((r,i)=>
+ '<span style="color:'+visible(rankColors[bg.mode][i])+';font-size:'+(large?20:18)+'px">'+r+' '+values[i]+'</span>').join('')+'</div>';
+}
+function swatch(bg,kind){
+ return '<div class="swatch" style="background:'+visible(bg.hex)+';color:'+visible(labelColor(bg))+'">'+
+ '<div class="swatch-head"><span>'+bg.name+'</span><span class="mono">'+bg.hex+'</span></div>'+
+ (kind==='meaning'?[11,13,18].map(s=>meaningLine(bg,s,false)).join(''):rankLine(bg,false))+'</div>';
+}
+function stage(){
+ let bg=backgrounds[bgIndex],el=$('stage');
+ el.style.background=visible(bg.hex);el.style.color=visible(labelColor(bg));
+ el.classList.toggle('guide',guide);
+ el.innerHTML='<div class="stage-title">'+bg.name+' · '+(plan==='recommended'?'推奨案':'現行')+'</div>'+
+ [11,13,18].map(s=>meaningLine(bg,s,true)).join('')+
+ '<div><div class="stage-label">ランク候補</div>'+rankLine(bg,true)+'</div><div class="stage-guide"></div>';
+}
+function fit(){let f=$('frame'),s=$('stage'),scale=f.clientWidth/844; s.style.transform='scale('+scale+')';f.style.height=(390*scale+2)+'px'}
+function badge(n){return '<span class="'+(n>=4.5?'pass':'fail')+'">'+(n>=4.5?'○ ':'△ ')+n.toFixed(2)+'</span>'}
+function chip(h){return '<span class="chip" style="background:'+h+'"></span><span class="mono">'+h.toUpperCase()+'</span>'}
+function table(id,kind){
+ let title=kind==='rank'?'ランク':kind==='mismatch'?'暗用色':'意味';
+ let html='<thead><tr><th>'+title+'</th><th>暗背景用</th><th>明背景用</th>'+
+ backgrounds.map(b=>'<th>'+b.name+'<br><span class="mono">'+b.hex+'</span></th>').join('')+'</tr></thead><tbody>';
+ let list=kind==='rank'?ranks:meaning.map(m=>m.mark+m.name);
+ list.forEach((name,i)=>{
+  let dark=kind==='rank'?rankColors.dark[i]:current.dark[i];
+  let light=kind==='rank'?rankColors.light[i]:current.light[i];
+  html+='<tr><td><strong>'+name+'</strong></td><td>'+chip(dark)+'</td><td>'+(kind==='mismatch'?'—':chip(light))+'</td>';
+  backgrounds.forEach(bg=>{
+   if(kind==='mismatch' && bg.mode==='dark'){html+='<td>—</td>';return}
+   let fg=kind==='rank'?rankColors[bg.mode][i]:kind==='mismatch'?dark:colors(bg,plan)[i];
+   html+='<td>'+badge(ratio(fg,bg.hex))+(kind==='meaning'&&fg!==current[bg.mode][i]?'<br>'+chip(fg):'')+'</td>';
+  });
+  html+='</tr>';
+ });
+ $(id).innerHTML=html+'</tbody>';
+}
+function buttons(id,items,selected,change){
+ $(id).innerHTML=items.map(x=>'<button data-key="'+x[0]+'" aria-pressed="'+(x[0]===selected)+'">'+x[1]+'</button>').join('');
+ $(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{change(b.dataset.key);render()});
+}
+function render(){
+ buttons('plans',[['current','現行'],['recommended','推奨案A補正']],plan,v=>plan=v);
+ buttons('vision',[['normal','通常'],['p','1型近似'],['d','2型近似']],vision,v=>vision=v);
+ $('meaning-grid').innerHTML=backgrounds.map(b=>swatch(b,'meaning')).join('');
+ $('rank-grid').innerHTML=backgrounds.map(b=>swatch(b,'rank')).join('');
+ table('meaning-table','meaning');table('rank-table','rank');table('mismatch-table','mismatch');
+ stage();fit();
+}
+$('background').innerHTML=backgrounds.map((b,i)=>'<option value="'+i+'">'+b.name+'</option>').join('');
+$('background').value=String(bgIndex);
+$('background').onchange=e=>{bgIndex=Number(e.target.value);stage();fit()};
+$('guide').onclick=()=>{guide=!guide;$('guide').setAttribute('aria-pressed',String(guide));stage();fit()};
+$('accent').oninput=e=>{
+ let h=e.target.value;document.documentElement.style.setProperty('--accent',h);
+ document.documentElement.style.setProperty('--accent-ink',ratio(h,'#ffffff')>=ratio(h,'#000000')?'#ffffff':'#000000');
+};
+window.addEventListener('resize',fit);
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(fit).observe($('frame'));
+render();
+})();
+</script>
+</body>
+</html>

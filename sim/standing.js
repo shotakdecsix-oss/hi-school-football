@@ -6,6 +6,7 @@ import { profileOfState } from './seasonProfile.js';
 import { STANDING_ANCHOR, ENTRY_DROP } from './startConditions.js';
 export { ENTRY_DROP };
 import { poolBonus } from './legacy.js';
+import { randomInt, PURPOSE } from './rng.js';
 export { STANDING_ANCHOR };
 const TIERS = { 0: [28, 86, 98, 99.8], 50: [12, 65, 95, 99.5], 100: [12, 42, 76, 88] }; // 経験者の層の境目（youthAbility.js の弱小・標準・強豪と同じ）
 export const POOL_BONUS = 0; // 勧誘候補は、格がこれだけ高い学校の一般入部と同じ質（県内の候補から選べるぶん）
@@ -24,6 +25,21 @@ export function intakeOf(state, kind) {
   const x = Math.min(100, Math.max(0, standingOf(state) + (kind === 'pool' ? POOL_BONUS + poolBonus(state) : 0))); // 候補は過去の実績・OB でも少し上がる（B56。記録が空なら 0）
   const [a, b, w] = x <= 50 ? [TIERS[0], TIERS[50], x / 50] : [TIERS[50], TIERS[100], (x - 50) / 50];
   return { thr: a.map((v, i) => +(v + (b[i] - v) * w).toFixed(3)), shift: +((lowStartOn(state) ? SHIFT_MAX * Math.max(0, 1 - x / 50) : 0) + ENTRY_DROP).toFixed(2) };
+}
+
+// 勧誘候補の一部は、経験者の層に応じて学校の格による下げ幅を軽くする。
+// 一般入部・開始時の部員・格による下げ幅がない学校には影響しない。
+export function poolShiftOf(state, intake, id) {
+  const schoolDrop = intake.shift - ENTRY_DROP;
+  if (!lowStartOn(state) || schoolDrop <= 0) return intake.shift;
+  const seed = state.meta.seed;
+  const tierRoll = randomInt(seed, PURPOSE.youthProfile, id, 0, 0, 9999) / 100;
+  if (tierRoll < intake.thr[1]) return intake.shift;
+  const chance = tierRoll < intake.thr[2] ? 0.85 : 1;
+  const roll = randomInt(seed, PURPOSE.youthProfile, id, 900, 0, 9999) / 10000;
+  if (roll >= chance) return intake.shift;
+  const relief = 0.55 + 0.45 * roll / chance;
+  return +(intake.shift - schoolDrop * relief).toFixed(2);
 }
 
 // その年度の自校の成績（0〜100）。v2（2026-11-29 SHO決定 C案）:

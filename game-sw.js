@@ -526,6 +526,9 @@ const ASSETS=[
 // END ASSETS
 const CACHE=`hsf-game-${VERSION}`;
 const urls=ASSETS.map(path=>new URL(path,self.location.href).href);
+const gameUrl=new URL('./game.html',self.location.href);
+const titlePaths=['./'].map(path=>new URL(path,self.location.href).pathname);
+const pages=[...titlePaths,...['./index.html','./game.html','./success.html','./pro.html','./national.html'].map(path=>new URL(path,self.location.href).pathname)];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
   // 途中失敗ではactivateしない。旧版のキャッシュ・セーブには触らない。
@@ -541,7 +544,6 @@ self.addEventListener('message',event=>{
   event.waitUntil((async()=>{
     const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
     // 高校モード・サクセス・Jリーグ・日本代表監督モードは同じ配布版を使うので、合わせて1画面のときだけ切り替える。
-    const pages=['./game.html','./success.html','./pro.html','./national.html'].map(path=>new URL(path,self.location.href).pathname);
     const games=clients.filter(client=>pages.includes(new URL(client.url).pathname));
     if(games.length>1){event.ports[0]?.postMessage('busy');return;}
     await self.skipWaiting();
@@ -552,12 +554,12 @@ self.addEventListener('message',event=>{
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
   if(event.request.method!=='GET'||url.origin!==self.location.origin)return;
-  const canonical=new URL(url.pathname,self.location.origin).href;
+  // タイトルは game.html と同じ内容を使い、オフラインでも / から開けるようにする。
+  const canonical=event.request.mode==='navigate'&&titlePaths.includes(url.pathname)?gameUrl.href:new URL(url.pathname,self.location.origin).href;
   // game.htmlのdebugクエリと既存store.js?v=2のみ同じ配布資産に正規化。
   if(!urls.includes(canonical))return;
   event.respondWith((async()=>{
     const paths=names=>names.map(name=>new URL(name,self.location.href).pathname);
-    const pages=paths(['./game.html','./success.html','./pro.html','./national.html']);
     const workers=paths(['./sim/matchWorker.js','./ui/successWorker.js','./ui/proWorker.js']);
     const client=event.clientId?await self.clients.get(event.clientId):null;
     const owner=client?new URL(client.url).pathname:'';

@@ -1,0 +1,2444 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>練習アニメーション絵柄比較（絵柄A vs 絵柄B セミ3D俯瞰・ブラッシュアップ版）</title>
+<style>
+:root {
+  /* ユニフォーム差し替え用CSS変数（ゲーム本体から注入想定）*/
+  --uni-main: #1d4ed8;
+  --uni-sub: #ffffff;
+  --uni-shorts: #172554;
+  --uni-gk-main: #eab308;
+  --uni-gk-sub: #1e293b;
+  --uni-bib: #f97316;
+
+  /* 強度別アニメーション周期（3.0〜6.0秒の制約内）*/
+  --dur: 4.4s;
+  --limb-dur: 0.48s;
+  --flag-dur: 2.2s;
+  --speed-op: 0.48;
+  --sweat-op: 0.28;
+
+  /* 高校ポップUIカラー */
+  --bg-mint: #cde8dc;
+  --bg-mint-stripe: #dcf1e7;
+  --card-cream: #fbf7ec;
+  --card-sub: #f0ebdc;
+  --ink: #1b2a24;
+  --ink-muted: #4a5e56;
+  --accent-blue: #1e56d9;
+  --accent-orange: #e86114;
+  --line: #1b2a24;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: repeating-linear-gradient(
+    -32deg,
+    var(--bg-mint) 0px,
+    var(--bg-mint) 18px,
+    var(--bg-mint-stripe) 18px,
+    var(--bg-mint-stripe) 36px
+  );
+  min-height: 100vh;
+}
+
+button, input, select, label, span, p, small, td, th, li {
+  font-size: inherit;
+}
+
+.app {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 14px 14px 36px;
+}
+
+/* ヘッダー */
+.header-card {
+  background: var(--card-cream);
+  border: 2.5px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.header-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.header-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.header-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.tag-pill.accent {
+  background: #e6eeff;
+  border-color: var(--accent-blue);
+  color: #123a9c;
+}
+
+/* コントロールバー */
+.controls-card {
+  background: var(--card-cream);
+  border: 2.5px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+  gap: 12px;
+}
+
+.ctrl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ctrl-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.btn {
+  appearance: none;
+  border: 2px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  min-height: 32px;
+  border-radius: 999px;
+  cursor: pointer;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  background: #eef3f0;
+}
+
+.btn.active {
+  background: var(--accent-blue);
+  color: #fff;
+  border-color: var(--line);
+}
+
+.btn.orange.active {
+  background: var(--accent-orange);
+  color: #fff;
+}
+
+.btn.sm {
+  font-size: 11px;
+  padding: 4px 8px;
+  min-height: 28px;
+}
+
+.color-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.color-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 7px 2px 3px;
+}
+
+.color-chip input[type="color"] {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.preset-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  cursor: pointer;
+  padding: 0;
+  background: transparent;
+}
+
+.preset-dot.active {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.intensity-note {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+/* 絵柄セクション */
+.style-section {
+  background: var(--card-cream);
+  border: 2.5px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+
+.style-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 2px dashed rgba(27, 42, 36, 0.25);
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+
+.style-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 240px;
+  flex: 1;
+}
+
+.style-badge {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: #1b2a24;
+  color: #fff;
+}
+
+.style-badge.b {
+  background: var(--accent-blue);
+}
+
+.style-name {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.style-diff {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.weight-box {
+  background: var(--card-sub);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 11px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.weight-item b {
+  font-size: 12px;
+  color: var(--accent-blue);
+}
+
+/* メニューブロック */
+.menu-block {
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  padding: 10px 12px 12px;
+  margin-bottom: 12px;
+}
+
+.menu-block:last-child {
+  margin-bottom: 0;
+}
+
+.menu-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.menu-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.menu-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1.5px solid var(--line);
+  background: #eef4f1;
+  font-size: 12px;
+}
+
+.menu-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.meta-chip {
+  background: var(--card-sub);
+  border: 1px solid rgba(27,42,36,0.3);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* 3サイズ並び */
+.size-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.size-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.size-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.stage-frame {
+  position: relative;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #6da58e;
+  line-height: 0;
+}
+
+.stage-sm {
+  width: 170px;
+  height: 100px;
+}
+
+.stage-md {
+  width: 300px;
+  height: 170px;
+}
+
+.full-scroll {
+  width: 100%;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.stage-full-wrap {
+  width: 100%;
+  max-width: 844px;
+  aspect-ratio: 844 / 390;
+  position: relative;
+  border: 2.5px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #6da58e;
+  line-height: 0;
+}
+
+body.full-actual .stage-full-wrap {
+  width: 844px;
+  height: 390px;
+  max-width: none;
+  aspect-ratio: auto;
+}
+
+.stage-frame svg,
+.stage-full-wrap svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 小窓・中オーバーレイ */
+.home-pill-tl {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  background: var(--card-cream);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.home-pill-br {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  background: rgba(27, 42, 36, 0.84);
+  color: #fff;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+  pointer-events: none;
+}
+
+.med-pill {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  background: rgba(251, 247, 236, 0.94);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+/* 全画面オーバーレイ */
+.ov-day, .ov-title {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  line-height: 1.3;
+}
+
+body.ov-mode-day .ov-day {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 18px;
+}
+
+body.ov-mode-title .ov-title {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  background: rgba(20, 42, 34, 0.22);
+}
+
+.day-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.day-date {
+  background: rgba(251, 247, 236, 0.95);
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 14px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.day-badge {
+  background: var(--accent-blue);
+  color: #fff;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.day-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.day-slot {
+  background: rgba(27, 42, 36, 0.86);
+  color: #fff;
+  border: 1.5px solid #fff;
+  border-radius: 10px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.day-slot.current {
+  background: var(--accent-orange);
+  border-color: var(--line);
+  color: #fff;
+}
+
+.title-kicker {
+  background: var(--card-cream);
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.title-logo {
+  font-size: clamp(22px, 4.4vw, 34px);
+  font-weight: 900;
+  color: #fff;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 0 var(--line), 2px 0 0 var(--line), -2px 0 0 var(--line), 0 -2px 0 var(--line);
+}
+
+.title-sub {
+  background: var(--accent-blue);
+  color: #fff;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 14px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.title-btns {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.mock-btn {
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 18px;
+  font-size: 12px;
+  font-weight: 800;
+  background: var(--card-cream);
+  color: var(--ink);
+}
+
+.mock-btn.primary {
+  background: var(--accent-orange);
+  color: #fff;
+}
+
+/* 仕様リファレンスカード */
+.spec-card {
+  background: var(--card-cream);
+  border: 2.5px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+.spec-title {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.spec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.spec-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+}
+
+.spec-table th, .spec-table td {
+  border: 1px solid rgba(27,42,36,0.28);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.spec-table th {
+  background: var(--card-sub);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1.5px solid var(--line);
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+
+.code-chip {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  background: #edf1ef;
+  border: 1px solid rgba(27,42,36,0.22);
+  border-radius: 5px;
+  padding: 1px 5px;
+  color: #16241f;
+}
+
+.note-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+
+.note-list li {
+  margin-bottom: 4px;
+}
+
+/* SVG内パーツ共通スタイル（transform・opacityのみ）*/
+.face-guide {
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.show-faces .face-guide {
+  opacity: 1;
+}
+
+.uni-pat-stripe,
+.uni-pat-band {
+  opacity: 0;
+}
+
+body.pat-stripe .uni-pat-stripe {
+  opacity: 0.92;
+}
+
+body.pat-band .uni-pat-band {
+  opacity: 0.92;
+}
+
+.speed-lines {
+  opacity: var(--speed-op);
+}
+
+.sweat-drop {
+  opacity: var(--sweat-op);
+}
+
+.flag-wave {
+  transform-origin: 0px 0px;
+  animation: flagWave var(--flag-dur) ease-in-out infinite;
+}
+
+@keyframes flagWave {
+  0%, 100% { transform: scaleX(1) skewY(0deg); }
+  25% { transform: scaleX(0.76) skewY(-8deg); }
+  50% { transform: scaleX(0.95) skewY(5deg); }
+  75% { transform: scaleX(0.72) skewY(-6deg); }
+}
+
+.run-bob {
+  transform-origin: 0px 0px;
+  animation: runBob var(--limb-dur) ease-in-out infinite;
+}
+
+.idle-bob {
+  transform-origin: 0px 0px;
+  animation: idleBob calc(var(--dur) * 0.42) ease-in-out infinite;
+}
+
+.leg-l-run {
+  transform-origin: 0px 0px;
+  animation: legRunL var(--limb-dur) ease-in-out infinite;
+}
+
+.leg-r-run {
+  transform-origin: 0px 0px;
+  animation: legRunR var(--limb-dur) ease-in-out infinite;
+}
+
+.arm-l-run {
+  transform-origin: 0px 0px;
+  animation: armRunL var(--limb-dur) ease-in-out infinite;
+}
+
+.arm-r-run {
+  transform-origin: 0px 0px;
+  animation: armRunR var(--limb-dur) ease-in-out infinite;
+}
+
+.coach-arm {
+  transform-origin: 0px 0px;
+  animation: coachArm var(--dur) ease-in-out infinite;
+}
+
+@keyframes runBob {
+  0%, 100% { transform: translateY(0px); }
+  25% { transform: translateY(-2.4px); }
+  50% { transform: translateY(0px); }
+  75% { transform: translateY(-2.1px); }
+}
+
+@keyframes idleBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-1.2px); }
+}
+
+@keyframes legRunL {
+  0%, 100% { transform: rotate(-28deg); }
+  50% { transform: rotate(28deg); }
+}
+
+@keyframes legRunR {
+  0%, 100% { transform: rotate(28deg); }
+  50% { transform: rotate(-28deg); }
+}
+
+@keyframes armRunL {
+  0%, 100% { transform: rotate(26deg); }
+  50% { transform: rotate(-26deg); }
+}
+
+@keyframes armRunR {
+  0%, 100% { transform: rotate(-26deg); }
+  50% { transform: rotate(26deg); }
+}
+
+@keyframes coachArm {
+  0%, 40%, 100% { transform: rotate(0deg); }
+  52% { transform: rotate(-16deg); }
+  64% { transform: rotate(-6deg); }
+}
+
+.net-ripple {
+  transform-origin: 0px 0px;
+  animation: netRipple var(--dur) ease-out infinite;
+}
+
+@keyframes netRipple {
+  0%, 41% { transform: translateX(0px) scaleX(1); }
+  43% { transform: translateX(3.8px) scaleX(1.06); }
+  46% { transform: translateX(1.0px) scaleX(0.99); }
+  49% { transform: translateX(2.4px) scaleX(1.03); }
+  53%, 100% { transform: translateX(0px) scaleX(1); }
+}
+
+.shot-impact {
+  transform-origin: 0px 0px;
+  animation: shotImpact var(--dur) ease-out infinite;
+}
+
+@keyframes shotImpact {
+  0%, 22% { opacity: 0; transform: scale(0.3); }
+  25% { opacity: 0.9; transform: scale(1.25); }
+  31%, 100% { opacity: 0; transform: scale(1.8); }
+}
+
+.net-impact {
+  transform-origin: 0px 0px;
+  animation: netImpact var(--dur) ease-out infinite;
+}
+
+@keyframes netImpact {
+  0%, 41% { opacity: 0; transform: scale(0.35); }
+  44% { opacity: 0.92; transform: scale(1.15); }
+  51%, 100% { opacity: 0; transform: scale(1.8); }
+}
+
+.kick-leg {
+  transform-origin: 0px 0px;
+  animation: kickLeg var(--dur) ease-in-out infinite;
+}
+
+@keyframes kickLeg {
+  0%, 16% { transform: rotate(8deg); }
+  22% { transform: rotate(-36deg); }
+  26% { transform: rotate(46deg); }
+  34% { transform: rotate(22deg); }
+  46%, 100% { transform: rotate(8deg); }
+}
+
+.kick-p2 {
+  transform-origin: 0px 0px;
+  animation: kickP2 var(--dur) ease-in-out infinite;
+}
+@keyframes kickP2 {
+  0% { transform: rotate(38deg); }
+  8%, 88% { transform: rotate(6deg); }
+  94% { transform: rotate(-28deg); }
+  99%, 100% { transform: rotate(38deg); }
+}
+
+.kick-p1 {
+  transform-origin: 0px 0px;
+  animation: kickP1 var(--dur) ease-in-out infinite;
+}
+@keyframes kickP1 {
+  0%, 26% { transform: rotate(6deg); }
+  31% { transform: rotate(-26deg); }
+  36% { transform: rotate(38deg); }
+  44%, 100% { transform: rotate(6deg); }
+}
+
+.kick-p3 {
+  transform-origin: 0px 0px;
+  animation: kickP3 var(--dur) ease-in-out infinite;
+}
+@keyframes kickP3 {
+  0%, 60% { transform: rotate(6deg); }
+  65% { transform: rotate(-26deg); }
+  70% { transform: rotate(38deg); }
+  78%, 100% { transform: rotate(6deg); }
+}
+
+.pulse-line {
+  animation: pulseLine var(--limb-dur) linear infinite;
+}
+@keyframes pulseLine {
+  0%, 100% { opacity: var(--speed-op); transform: translateX(0px); }
+  50% { opacity: calc(var(--speed-op) * 0.45); transform: translateX(-3.5px); }
+}
+
+/* 動きを減らす（手動トグル＆OS設定の両対応）*/
+body.reduced-motion .app *,
+body.reduced-motion .app *::before,
+body.reduced-motion .app *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app *, .app *::before, .app *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* スマホ幅最適化 */
+@media (max-width: 640px) {
+  .app { padding: 10px 10px 28px; }
+  .header-title { font-size: 16px; }
+  .stage-md { width: 100%; max-width: 300px; height: auto; aspect-ratio: 300 / 170; }
+}
+</style>
+<style id="dynamic-keyframes"></style>
+</head>
+<body class="pat-solid">
+<div class="app">
+
+  <!-- ヘッダー -->
+  <header class="header-card">
+    <div>
+      <h1 class="header-title">練習アニメーション絵柄比較（絵柄A vs 絵柄B・ブラッシュアップ版）</h1>
+      <p class="header-sub">高校サッカー監督ゲーム用｜対象3メニュー：走り込み・シュート・パス回し｜viewBox 320×180 共通</p>
+    </div>
+    <div class="header-tags">
+      <span class="tag-pill accent">SVG + CSS transform / opacity のみ</span>
+      <span class="tag-pill">canvas・ぼかし不使用</span>
+      <span class="tag-pill">同時動作 5人（上限6人）</span>
+      <span class="tag-pill">周期 3.2〜5.6秒</span>
+    </div>
+  </header>
+
+  <!-- 操作コントロール -->
+  <section class="controls-card" aria-label="比較コントロール">
+    <div class="ctrl-group">
+      <div class="ctrl-label">強度（速さ＋汗・ダッシュ線・ラベル）</div>
+      <div class="seg" id="intensity-seg">
+        <button class="btn" type="button" data-intensity="easy">軽め（5.6秒）</button>
+        <button class="btn active" type="button" data-intensity="normal">普通（4.4秒）</button>
+        <button class="btn orange" type="button" data-intensity="hard">きつめ（3.2秒）</button>
+      </div>
+      <div class="intensity-note" id="intensity-note">現在：普通（標準ペース・周期 4.4秒）</div>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-label">表示メニュー切替</div>
+      <div class="seg" id="menu-seg">
+        <button class="btn active" type="button" data-menu="all">3つ全部</button>
+        <button class="btn" type="button" data-menu="run">走り込み</button>
+        <button class="btn" type="button" data-menu="shoot">シュート</button>
+        <button class="btn" type="button" data-menu="pass">パス回し</button>
+      </div>
+      <div class="intensity-note">残り9メニューは絵柄決定後に展開予定</div>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-label">ユニフォーム色・柄（CSS変数で即時反映）</div>
+      <div class="color-row">
+        <label class="color-chip">
+          <input type="color" id="pick-main" value="#1d4ed8" aria-label="主色">主色
+        </label>
+        <label class="color-chip">
+          <input type="color" id="pick-sub" value="#ffffff" aria-label="副色">副色
+        </label>
+        <button class="preset-dot active" type="button" data-preset="royal" title="ブルー×ホワイト" style="background:linear-gradient(135deg,#1d4ed8 58%,#ffffff 58%);"></button>
+        <button class="preset-dot" type="button" data-preset="emerald" title="グリーン×イエロー" style="background:linear-gradient(135deg,#15803d 58%,#facc15 58%);"></button>
+        <button class="preset-dot" type="button" data-preset="crimson" title="レッド×ブラック" style="background:linear-gradient(135deg,#b91c1c 58%,#18181b 58%);"></button>
+        <button class="preset-dot" type="button" data-preset="purple" title="パープル×ホワイト" style="background:linear-gradient(135deg,#7e22ce 58%,#ffffff 58%);"></button>
+      </div>
+      <div class="seg" id="pat-seg">
+        <button class="btn sm active" type="button" data-pat="solid">無地</button>
+        <button class="btn sm" type="button" data-pat="stripe">縦縞</button>
+        <button class="btn sm" type="button" data-pat="band">胸帯</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-label">確認ツール（顔位置・静止・全画面オーバーレイ）</div>
+      <div class="seg">
+        <button class="btn sm" type="button" id="toggle-faces">顔枠を表示</button>
+        <button class="btn sm" type="button" id="toggle-reduced">静止テスト</button>
+        <button class="btn sm" type="button" id="toggle-actual">844実寸</button>
+      </div>
+      <div class="seg" id="overlay-seg">
+        <button class="btn sm active" type="button" data-ov="none">重ねなし</button>
+        <button class="btn sm" type="button" data-ov="day">日送り演出</button>
+        <button class="btn sm" type="button" data-ov="title">タイトル背景</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 絵柄A・絵柄B レンダリング先 -->
+  <main id="comparison-root"></main>
+
+  <!-- 顔差し込み位置 & ユニ色CSS変数 & 制約確認 -->
+  <section class="spec-card" aria-label="差し込み仕様と制約">
+    <h2 class="spec-title">顔の差し込み位置・ユニフォームCSS変数・軽量化ルール</h2>
+    <div class="spec-grid">
+      <div>
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>CSS変数名</th>
+              <th>役割</th>
+              <th>現在値</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="code-chip">--uni-main</span></td>
+              <td>フィールド選手のシャツ主色</td>
+              <td><span class="swatch" style="background:var(--uni-main)"></span><span id="val-main">#1d4ed8</span></td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">--uni-sub</span></td>
+              <td>襟・袖口・ソックス帯・柄</td>
+              <td><span class="swatch" style="background:var(--uni-sub)"></span><span id="val-sub">#ffffff</span></td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">--uni-shorts</span></td>
+              <td>パンツ色（自動濃色算出可）</td>
+              <td><span class="swatch" style="background:var(--uni-shorts)"></span><span id="val-shorts">#172554</span></td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">--uni-gk-main</span> / <span class="code-chip">--uni-gk-sub</span></td>
+              <td>GKユニ主色・副色</td>
+              <td><span class="swatch" style="background:var(--uni-gk-main)"></span><span class="swatch" style="background:var(--uni-gk-sub)"></span><span class="code-chip">#eab308</span> / <span class="code-chip">#1e293b</span></td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">--uni-bib</span></td>
+              <td>守備役ビブス・監督アクセント</td>
+              <td><span class="swatch" style="background:var(--uni-bib)"></span><span class="code-chip">#f97316</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <ul class="note-list">
+          <li><strong>顔の差し込みスロット（<span class="code-chip">.face-slot</span>）</strong>: 絵柄Bは <span class="code-chip">(0, -23.0)</span>・<span class="code-chip">r=4.4</span>、絵柄Aは <span class="code-chip">(0, -22.2)</span>・<span class="code-chip">r=4.2</span> の真円。左右反転グループ <span class="code-chip">.flip</span> の<strong>外側</strong>にあるため、走り込みで向きが変わっても顔画像は正立したままです。</li>
+          <li><strong>ゴール位置と前後レイヤー</strong>: 絵柄Bは透視投影 <span class="code-chip">createProj</span> で右ゴールライン <span class="code-chip">u=1.0</span>（<span class="code-chip">v=0.34〜0.66</span>, <span class="code-chip">H=40</span>, <span class="code-chip">Hb=36.5</span>）に正対。絵柄Aも <span class="code-chip">x=268</span>（口 <span class="code-chip">y=98〜132</span>, 背面ネット全高 <span class="code-chip">y=66〜132</span>）に正対し、ボール・GKがネット内側を通ります。</li>
+          <li><strong>Safari互換のanimation-delay</strong>: 走り込みの負の <span class="code-chip">animation-delay</span> は、<span class="code-chip">calc(var(--dur)*-0.25)</span> を使わず強度切替時にJSで実秒数（例：<span class="code-chip">-1.1s</span>）を再計算して反映します。</li>
+          <li><strong>「動きを減らす」対応</strong>: <span class="code-chip">prefers-reduced-motion: reduce</span> および「静止テスト」時は全アニメーションが停止し、ランナー4人はトラック上に分散座標・正しい向き（<span class="code-chip">transform</span>属性フォールバック）で停止します。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. 共通設定・ユニフォームプリセット
+  ========================================================= */
+  const PRESETS = {
+    royal:   { main: '#1d4ed8', sub: '#ffffff', shorts: '#172554' },
+    emerald: { main: '#15803d', sub: '#facc15', shorts: '#14532d' },
+    crimson: { main: '#b91c1c', sub: '#18181b', shorts: '#18181b' },
+    purple:  { main: '#7e22ce', sub: '#ffffff', shorts: '#3b0764' }
+  };
+
+  const INTENSITY_MAP = {
+    easy:   { label: '軽め',   durSec: 5.6, dur: '5.6s', limb: '0.68s', flag: '3.2s', speedOp: '0.18', sweatOp: '0',    note: '現在：軽め（ゆったりペース・周期 5.6秒）' },
+    normal: { label: '普通',   durSec: 4.4, dur: '4.4s', limb: '0.48s', flag: '2.2s', speedOp: '0.48', sweatOp: '0.28', note: '現在：普通（標準ペース・周期 4.4秒）' },
+    hard:   { label: 'きつめ', durSec: 3.2, dur: '3.2s', limb: '0.32s', flag: '1.5s', speedOp: '0.92', sweatOp: '0.95', note: '現在：きつめ（ハイテンポ・周期 3.2秒／ダッシュ線＆汗強）' }
+  };
+
+  let currentIntensity = 'normal';
+
+  const MENUS = [
+    { id: 'run',   name: '走り込み', icon: '🏃', shortName: '走り込み', desc: '集団ペース走' },
+    { id: 'shoot', name: 'シュート', icon: '⚽', shortName: 'シュート', desc: 'レイオフ→枠内シュート→GK返球' },
+    { id: 'pass',  name: 'パス回し', icon: '⇄', shortName: 'パス回し', desc: '三角パス＋守備プレス' }
+  ];
+
+  const STYLES = [
+    {
+      id: 'A',
+      badge: '絵柄A',
+      name: '絵柄A「現行に近い線画（進化版）」',
+      diff: '現行のフラット線画の親しみやすさを保ちつつ、正しいゴール位置（x=268・全高ネット）・接地影・脚腕スイング・ネット揺れと小物で単調さを解消。'
+    },
+    {
+      id: 'B',
+      badge: '絵柄B',
+      name: '絵柄B「少し立体的（セミ3D俯瞰）」',
+      diff: '統一透視投影 createProj で芝10本ストライプ・3レーン陸上トラック・立体ゴール・校庭背景を組み上げ、厚み・影・ボール高さ分離で奥行きを強化。'
+    }
+  ];
+
+  let uidCounter = 0;
+  const nextUid = (prefix) => `${prefix}_${++uidCounter}`;
+  const f1 = (n) => Number(n.toFixed(1));
+  const f2 = (n) => Number(n.toFixed(2));
+
+  /* =========================================================
+     2. 絵柄B 統一透視投影（createProj）
+  ========================================================= */
+  function createProj() {
+    const cx = 160;
+    const hwNear = 140;
+    const y0 = 66;
+    const y1 = 164;
+    const k = 0.38;
+    const denom0 = 1 + k;
+    const cY = (y1 - y0) / (1 - 1 / denom0);
+    const yH = y1 - cY;
+    const sMid = 1 / (1 + k * 0.5);
+
+    const proj = (u, v, h = 0) => {
+      const denom = 1 + k * (1 - v);
+      const s = 1 / denom;
+      const x = cx + (u - 0.5) * 2 * hwNear * s;
+      const yg = yH + cY * s;
+      return { x, y: yg - h * s, yg, s };
+    };
+
+    const poly = (pts) => pts.map(([u, v, h = 0]) => {
+      const p = proj(u, v, h);
+      return `${f1(p.x)},${f1(p.y)}`;
+    }).join(' ');
+
+    const line = (u1, v1, h1, u2, v2, h2) => {
+      const a = proj(u1, v1, h1);
+      const b = proj(u2, v2, h2);
+      return `M${f1(a.x)},${f1(a.y)} L${f1(b.x)},${f1(b.y)}`;
+    };
+
+    const circlePath = (uc, vc, ru, rv, segs = 32, filterFn = null) => {
+      let d = '';
+      let penDown = false;
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        const u = uc + ru * Math.cos(a);
+        const v = vc + rv * Math.sin(a);
+        if (filterFn && !filterFn(u, v)) {
+          penDown = false;
+          continue;
+        }
+        const p = proj(u, v, 0);
+        d += `${penDown ? 'L' : 'M'}${f1(p.x)},${f1(p.y)} `;
+        penDown = true;
+      }
+      return d.trim();
+    };
+
+    // スタジアム型トラック座標生成（弧長パラメータ化で等速走行）
+    const ASPECT = 2.38;
+    const stadiumPoint = (frac, uL, uR, rv) => {
+      const ru = rv / ASPECT;
+      const Ls = (uR - uL) * ASPECT;
+      const Lc = Math.PI * rv;
+      const Ptot = 2 * (Ls + Lc);
+      let s = (((frac % 1) + 1) % 1) * Ptot;
+      const halfS = Ls * 0.5;
+      if (s < halfS) {
+        return { u: 0.5 + s / ASPECT, v: 0.5 + rv, dir: 1 };
+      }
+      s -= halfS;
+      if (s < Lc) {
+        const th = Math.PI / 2 - (s / Lc) * Math.PI;
+        return { u: uR + ru * Math.cos(th), v: 0.5 + rv * Math.sin(th), dir: Math.sin(th) >= 0 ? 1 : -1 };
+      }
+      s -= Lc;
+      if (s < Ls) {
+        return { u: uR - s / ASPECT, v: 0.5 - rv, dir: -1 };
+      }
+      s -= Ls;
+      if (s < Lc) {
+        const th = -Math.PI / 2 - (s / Lc) * Math.PI;
+        return { u: uL + ru * Math.cos(th), v: 0.5 + rv * Math.sin(th), dir: Math.sin(th) >= 0 ? 1 : -1 };
+      }
+      s -= Lc;
+      return { u: uL + s / ASPECT, v: 0.5 + rv, dir: 1 };
+    };
+
+    const stadiumPath = (uL, uR, rv, segs = 64) => {
+      let d = '';
+      for (let i = 0; i < segs; i++) {
+        const pt = stadiumPoint(i / segs, uL, uR, rv);
+        const p = proj(pt.u, pt.v, 0);
+        d += `${i === 0 ? 'M' : 'L'}${f1(p.x)},${f1(p.y)} `;
+      }
+      return d + 'Z';
+    };
+
+    return { proj, poly, line, circlePath, stadiumPoint, stadiumPath, sMid };
+  }
+
+  const PR = createProj();
+
+  // 絵柄A用 楕円トラックの座標関数（静止フォールバック＆キーフレームで共通利用）
+  function trackPointA(frac, cx, cy, halfS, rx, ry) {
+    const Ls = halfS * 2;
+    const Lc = Math.PI * (0.5 * (rx + ry));
+    const Ptot = 2 * (Ls + Lc);
+    let s = (((frac % 1) + 1) % 1) * Ptot;
+    const hs = Ls * 0.5;
+    if (s < hs) return { x: cx + s, y: cy + ry, dir: 1 };
+    s -= hs;
+    if (s < Lc) {
+      const th = Math.PI / 2 - (s / Lc) * Math.PI;
+      return { x: cx + halfS + rx * Math.cos(th), y: cy + ry * Math.sin(th), dir: Math.sin(th) >= 0 ? 1 : -1 };
+    }
+    s -= Lc;
+    if (s < Ls) return { x: cx + halfS - s, y: cy - ry, dir: -1 };
+    s -= Ls;
+    if (s < Lc) {
+      const th = -Math.PI / 2 - (s / Lc) * Math.PI;
+      return { x: cx - halfS + rx * Math.cos(th), y: cy + ry * Math.sin(th), dir: Math.sin(th) >= 0 ? 1 : -1 };
+    }
+    s -= Lc;
+    return { x: cx - halfS + s, y: cy + ry, dir: 1 };
+  }
+
+  /* =========================================================
+     3. 動的 @keyframes の生成（弧長等速・飛び戻りなし・高さ分離）
+  ========================================================= */
+  function buildTrackKeyframes(name, flipName, uL, uR, rv, baseScaleFactor) {
+    const steps = 40;
+    let kf = `@keyframes ${name} {\n`;
+    let fkf = `@keyframes ${flipName} {\n`;
+    for (let i = 0; i <= steps; i++) {
+      const pct = f1((i / steps) * 100);
+      const pt = PR.stadiumPoint(i / steps, uL, uR, rv);
+      const p = PR.proj(pt.u, pt.v, 0);
+      const sc = f2((p.s / PR.sMid) * baseScaleFactor);
+      kf += `  ${pct}% { transform: translate(${f1(p.x)}px, ${f1(p.yg)}px) scale(${sc}); }\n`;
+      fkf += `  ${pct}% { transform: scaleX(${pt.dir}); }\n`;
+    }
+    return kf + `}\n` + fkf + `}\n`;
+  }
+
+  function buildTrackKeyframesA(name, flipName, cx, cy, halfS, rx, ry) {
+    const steps = 40;
+    let kf = `@keyframes ${name} {\n`;
+    let fkf = `@keyframes ${flipName} {\n`;
+    for (let i = 0; i <= steps; i++) {
+      const pct = f1((i / steps) * 100);
+      const pt = trackPointA(i / steps, cx, cy, halfS, rx, ry);
+      kf += `  ${pct}% { transform: translate(${f1(pt.x)}px, ${f1(pt.y)}px); }\n`;
+      fkf += `  ${pct}% { transform: scaleX(${pt.dir}); }\n`;
+    }
+    return kf + `}\n` + fkf + `}\n`;
+  }
+
+  function buildBallKeyframesProj(ballName, shdName, stops) {
+    let kb = `@keyframes ${ballName} {\n`;
+    let ks = `@keyframes ${shdName} {\n`;
+    for (const [pct, u, v, h] of stops) {
+      const p = PR.proj(u, v, h);
+      const shSc = f2(Math.max(0.45, 1 - h * 0.018));
+      const shOp = f2(Math.max(0.14, 0.36 - h * 0.008));
+      kb += `  ${pct}% { transform: translate(${f1(p.x)}px, ${f1(p.y)}px) scale(${f2(p.s / PR.sMid)}); }\n`;
+      ks += `  ${pct}% { transform: translate(${f1(p.x)}px, ${f1(p.yg)}px) scale(${f2(shSc * (p.s / PR.sMid))}); opacity: ${shOp}; }\n`;
+    }
+    return kb + `}\n` + ks + `}\n`;
+  }
+
+  function buildPersonKeyframesProj(name, stops) {
+    let kf = `@keyframes ${name} {\n`;
+    for (const [pct, u, v] of stops) {
+      const p = PR.proj(u, v, 0);
+      kf += `  ${pct}% { transform: translate(${f1(p.x)}px, ${f1(p.yg)}px) scale(${f2(p.s / PR.sMid)}); }\n`;
+    }
+    return kf + `}\n`;
+  }
+
+  function buildXYBallKeyframes(ballName, shdName, stops) {
+    let kb = `@keyframes ${ballName} {\n`;
+    let ks = `@keyframes ${shdName} {\n`;
+    for (const [pct, x, y, h] of stops) {
+      const shSc = f2(Math.max(0.45, 1 - h * 0.018));
+      const shOp = f2(Math.max(0.14, 0.34 - h * 0.008));
+      kb += `  ${pct}% { transform: translate(${f1(x)}px, ${f1(y - h)}px); }\n`;
+      ks += `  ${pct}% { transform: translate(${f1(x)}px, ${f1(y)}px) scale(${shSc}); opacity: ${shOp}; }\n`;
+    }
+    return kb + `}\n` + ks + `}\n`;
+  }
+
+  function buildXYKeyframes(name, stops) {
+    let kf = `@keyframes ${name} {\n`;
+    for (const [pct, x, y] of stops) {
+      kf += `  ${pct}% { transform: translate(${f1(x)}px, ${f1(y)}px); }\n`;
+    }
+    return kf + `}\n`;
+  }
+
+  function injectAllKeyframes() {
+    const css = [
+      buildTrackKeyframes('trackOrbitB_L2', 'trackFlipB_L2', 0.25, 0.75, 0.328, 1.0),
+      buildTrackKeyframes('trackOrbitB_L1', 'trackFlipB_L1', 0.25, 0.75, 0.262, 1.0),
+      buildTrackKeyframesA('trackOrbitA_O', 'trackFlipA_O', 160, 118, 50, 48, 34),
+      buildTrackKeyframesA('trackOrbitA_I', 'trackFlipA_I', 160, 118, 50, 36, 25),
+
+      // 絵柄B シュート：u=1.0, v=0.40, h=22 でクロスバー下を通過→u=1.072 ネット内着弾→GK回収→返球
+      buildBallKeyframesProj('shootBallB', 'shootShdB', [
+        [0,   0.52, 0.32, 0],
+        [13,  0.635, 0.52, 0],
+        [24,  0.64, 0.52, 0],
+        [29,  0.74, 0.48, 13],
+        [34,  0.86, 0.44, 21],
+        [39,  1.00, 0.40, 22],
+        [43,  1.072, 0.40, 19],
+        [48,  1.055, 0.41, 3],
+        [51,  1.046, 0.42, 5],
+        [54,  1.04, 0.43, 0],
+        [59,  1.005, 0.43, 6],
+        [65,  0.93, 0.49, 8],
+        [72,  0.80, 0.42, 14],
+        [79,  0.66, 0.36, 9],
+        [86,  0.55, 0.32, 2],
+        [89,  0.52, 0.32, 0],
+        [100, 0.52, 0.32, 0]
+      ]),
+      buildPersonKeyframesProj('shooterMoveB', [
+        [0,   0.54, 0.57],
+        [11,  0.54, 0.57],
+        [22,  0.615, 0.53],
+        [28,  0.635, 0.52],
+        [42,  0.61, 0.54],
+        [66,  0.54, 0.57],
+        [100, 0.54, 0.57]
+      ]),
+      buildPersonKeyframesProj('gkMoveB', [
+        [0,   0.955, 0.52],
+        [24,  0.955, 0.52],
+        [36,  0.96, 0.47],
+        [43,  0.965, 0.42],
+        [51,  0.99, 0.43],
+        [59,  1.01, 0.43],
+        [66,  0.94, 0.49],
+        [82,  0.955, 0.52],
+        [100, 0.955, 0.52]
+      ]),
+
+      // 絵柄B パス回し：三角形閉ループ（(0.26,0.72)→(0.50,0.255)→(0.75,0.69)）
+      buildBallKeyframesProj('passBallB', 'passShdB', [
+        [0,   0.26, 0.72, 0],
+        [13,  0.38, 0.49, 2],
+        [26,  0.50, 0.255, 0],
+        [34,  0.50, 0.255, 0],
+        [47,  0.63, 0.47, 2],
+        [60,  0.75, 0.69, 0],
+        [68,  0.75, 0.69, 0],
+        [80,  0.51, 0.705, 1.5],
+        [92,  0.26, 0.72, 0],
+        [100, 0.26, 0.72, 0]
+      ]),
+      buildPersonKeyframesProj('defMoveB', [
+        [0,   0.46, 0.58],
+        [24,  0.49, 0.39],
+        [36,  0.51, 0.39],
+        [58,  0.62, 0.58],
+        [69,  0.60, 0.61],
+        [90,  0.39, 0.62],
+        [100, 0.46, 0.58]
+      ]),
+
+      // 絵柄A シュート（右ゴールライン x=268、口 y=98〜132 に正対）
+      buildXYBallKeyframes('shootBallA', 'shootShdA', [
+        [0,   138, 96, 0],
+        [13,  166, 124, 0],
+        [24,  168, 124, 0],
+        [31,  204, 114, 14],
+        [39,  268, 102, 16],
+        [43,  289, 100, 13],
+        [48,  284, 108, 2],
+        [51,  282, 110, 4],
+        [54,  281, 112, 0],
+        [59,  274, 112, 5],
+        [65,  256, 116, 7],
+        [74,  214, 108, 13],
+        [83,  168, 99, 6],
+        [89,  138, 96, 0],
+        [100, 138, 96, 0]
+      ]),
+      buildXYKeyframes('shooterMoveA', [
+        [0,   138, 132],
+        [11,  138, 132],
+        [22,  160, 126],
+        [28,  166, 125],
+        [42,  156, 128],
+        [66,  138, 132],
+        [100, 138, 132]
+      ]),
+      buildXYKeyframes('gkMoveA', [
+        [0,   257, 118],
+        [24,  257, 118],
+        [36,  258, 109],
+        [43,  260, 104],
+        [51,  266, 108],
+        [59,  272, 110],
+        [66,  256, 114],
+        [82,  257, 118],
+        [100, 257, 118]
+      ]),
+
+      // 絵柄A パス回し
+      buildXYBallKeyframes('passBallA', 'passShdA', [
+        [0,   78, 140, 0],
+        [13,  119, 111, 2],
+        [26,  160, 82, 0],
+        [34,  160, 82, 0],
+        [47,  201, 110, 2],
+        [60,  242, 138, 0],
+        [68,  242, 138, 0],
+        [80,  160, 139, 1.5],
+        [92,  78, 140, 0],
+        [100, 78, 140, 0]
+      ]),
+      buildXYKeyframes('defMoveA', [
+        [0,   148, 122],
+        [24,  158, 100],
+        [36,  162, 100],
+        [58,  206, 124],
+        [69,  198, 126],
+        [90,  118, 128],
+        [100, 148, 122]
+      ])
+    ].join('\n');
+
+    document.getElementById('dynamic-keyframes').textContent = css;
+  }
+
+  /* =========================================================
+     4. 共通SVG小物・人物ジェネレーター
+  ========================================================= */
+
+  function renderBallSvg(r = 3.2) {
+    return `
+      <circle cx="0" cy="${f1(-r)}" r="${r}" fill="#ffffff" stroke="#1b2a24" stroke-width="0.9"/>
+      <polygon points="0,${f1(-r - 1.1)} ${f1(r * 0.36)},${f1(-r - 0.35)} ${f1(r * 0.24)},${f1(-r + 0.55)} ${f1(-r * 0.24)},${f1(-r + 0.55)} ${f1(-r * 0.36)},${f1(-r - 0.35)}" fill="#1b2a24" opacity="0.88"/>
+      <circle cx="${f1(-r * 0.28)}" cy="${f1(-r * 1.28)}" r="${f1(r * 0.28)}" fill="#ffffff" opacity="0.7"/>
+    `;
+  }
+
+  function renderConeProj(u, v, scale = 1) {
+    const p = PR.proj(u, v, 0);
+    const s = f2((p.s / PR.sMid) * scale);
+    return `
+      <g transform="translate(${f1(p.x)},${f1(p.yg)}) scale(${s})">
+        <ellipse cx="1.6" cy="0.3" rx="4.4" ry="1.8" fill="#0e291b" fill-opacity="0.30"/>
+        <ellipse cx="0" cy="0" rx="3.9" ry="1.6" fill="#c2410c" stroke="#1b2a24" stroke-width="0.7"/>
+        <polygon points="-3.3,-0.1 3.3,-0.1 1.1,-6.8 -1.1,-6.8" fill="#f97316" stroke="#1b2a24" stroke-width="0.7" stroke-linejoin="round"/>
+        <polygon points="-2.2,-2.9 2.2,-2.9 1.6,-4.6 -1.6,-4.6" fill="#ffffff" fill-opacity="0.92"/>
+        <polygon points="0.6,-6.8 1.1,-6.8 3.3,-0.1 1.3,-0.1" fill="#000000" fill-opacity="0.16"/>
+      </g>
+    `;
+  }
+
+  function renderConeA(x, y, s = 1) {
+    return `
+      <g transform="translate(${f1(x)},${f1(y)}) scale(${s})">
+        <ellipse cx="1.2" cy="0.5" rx="4.2" ry="1.5" fill="#102a1d" fill-opacity="0.25"/>
+        <polygon points="-3.6,0 3.6,0 1.2,-6.5 -1.2,-6.5" fill="#f97316" stroke="#1b2a24" stroke-width="0.8"/>
+        <line x1="-2.2" y1="-2.8" x2="2.2" y2="-2.8" stroke="#fff" stroke-width="1.3"/>
+      </g>
+    `;
+  }
+
+  function renderCornerFlagProj(u, v) {
+    const p = PR.proj(u, v, 0);
+    const s = f2(p.s / PR.sMid);
+    return `
+      <g transform="translate(${f1(p.x)},${f1(p.yg)}) scale(${s})">
+        <ellipse cx="2" cy="0.4" rx="2.6" ry="0.9" fill="#0e291b" fill-opacity="0.26"/>
+        <line x1="0" y1="0" x2="0" y2="-13" stroke="#f8fafc" stroke-width="1.3" stroke-linecap="round"/>
+        <g transform="translate(0,-12.5)">
+          <g class="flag-wave" data-anim="1">
+            <polygon points="0,0 7.5,2.2 0,4.8" fill="#ef4444" stroke="#1b2a24" stroke-width="0.6"/>
+          </g>
+        </g>
+      </g>
+    `;
+  }
+
+  // 人物パーツ：.face-slot は .flip の外側に置くことで左右反転時も顔が正立
+  function renderPlayerSvg({
+    style = 'B',
+    role = 'field',
+    mode = 'idle',
+    dir = 1,
+    flipAnim = '',
+    delayFactor = 0,
+    showSweat = false,
+    showSpeed = false
+  }) {
+    const isB = style === 'B';
+    const isCoach = role === 'coach';
+    const mainColor = role === 'gk' ? 'var(--uni-gk-main)'
+      : role === 'bib' ? 'var(--uni-bib)'
+      : isCoach ? '#334155'
+      : 'var(--uni-main)';
+    const subColor = role === 'gk' ? 'var(--uni-gk-sub)'
+      : isCoach ? '#f8fafc'
+      : 'var(--uni-sub)';
+    const shortsColor = role === 'gk' ? '#1e293b'
+      : isCoach ? '#1e293b'
+      : 'var(--uni-shorts)';
+
+    const isRun = mode === 'run';
+    const bobCls = isRun ? 'run-bob' : 'idle-bob';
+    const delaySec = `${f2(INTENSITY_MAP[currentIntensity].durSec * delayFactor)}s`;
+    const delayAttr = delayFactor !== 0 ? `data-delay-factor="${delayFactor}"` : '';
+
+    const flipStyle = flipAnim
+      ? `style="transform-origin:0px 0px; animation:${flipAnim} var(--dur) step-end infinite; animation-delay:${delaySec};"`
+      : `transform="scale(${dir}, 1)"`;
+    const flipStaticAttr = flipAnim ? `transform="scale(${dir}, 1)"` : '';
+
+    const legLCls = isRun ? 'leg-l-run' : '';
+    const legRCls = isRun ? 'leg-r-run'
+      : mode === 'kickShoot' ? 'kick-leg'
+      : mode === 'kickP1' ? 'kick-p1'
+      : mode === 'kickP2' ? 'kick-p2'
+      : mode === 'kickP3' ? 'kick-p3'
+      : '';
+    const armLCls = isRun ? 'arm-l-run' : '';
+    const armRCls = isRun ? 'arm-r-run' : (mode === 'coach' ? 'coach-arm' : '');
+
+    const dStyle = isRun ? `style="animation-delay:${delaySec};"` : '';
+    const faceR = isB ? 4.4 : 4.2;
+    const faceY = isB ? -23.0 : -22.2;
+    const shdRx = isB ? 7.6 : 6.4;
+    const shdRy = isB ? 2.8 : 2.1;
+
+    const bodyDepthB = isB ? `
+      <rect x="-5.4" y="-17.8" width="10.8" height="9.4" rx="2.7" fill="${mainColor}" stroke="#1b2a24" stroke-width="0.95"/>
+      <rect x="2.2" y="-17.3" width="3.0" height="8.4" rx="1.2" fill="#000000" fill-opacity="0.22"/>
+      <rect x="-4.8" y="-17.3" width="2.4" height="3.2" rx="1.0" fill="#ffffff" fill-opacity="0.26"/>
+    ` : `
+      <rect x="-4.9" y="-17.4" width="9.8" height="8.8" rx="2.2" fill="${mainColor}" stroke="#1b2a24" stroke-width="1.05"/>
+    `;
+
+    const patternOverlay = role === 'field' ? `
+      <g class="uni-pat-stripe">
+        <rect x="-3.0" y="-17.1" width="1.5" height="8.0" fill="${subColor}"/>
+        <rect x="0.8" y="-17.1" width="1.5" height="8.0" fill="${subColor}"/>
+      </g>
+      <g class="uni-pat-band">
+        <rect x="-4.9" y="-13.8" width="9.8" height="2.4" fill="${subColor}"/>
+      </g>
+    ` : '';
+
+    const clipboard = isCoach ? `
+      <g transform="translate(5.5,-13)">
+        <rect x="-2.1" y="-2.7" width="4.2" height="5.2" rx="0.6" fill="#d97706" stroke="#1b2a24" stroke-width="0.7"/>
+        <rect x="-1.5" y="-1.9" width="3.0" height="3.6" fill="#fff"/>
+        <line x1="-1.0" y1="-0.8" x2="1.0" y2="-0.8" stroke="#64748b" stroke-width="0.5"/>
+        <line x1="-1.0" y1="0.4" x2="0.8" y2="0.4" stroke="#64748b" stroke-width="0.5"/>
+      </g>
+    ` : '';
+
+    const speedLinesSvg = showSpeed ? `
+      <g class="speed-lines pulse-line" data-anim="1">
+        <line x1="-10" y1="-16" x2="-16.5" y2="-16" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round"/>
+        <line x1="-9" y1="-11.5" x2="-14" y2="-11.5" stroke="#ffffff" stroke-width="0.9" stroke-linecap="round"/>
+      </g>
+    ` : '';
+
+    const sweatSvg = showSweat ? `
+      <g class="sweat-drop">
+        <path d="M5.6,-26.5 C6.5,-25 6.8,-24.2 5.6,-23.8 C4.4,-24.2 4.7,-25 5.6,-26.5 Z" fill="#38bdf8" stroke="#1b2a24" stroke-width="0.45"/>
+      </g>
+    ` : '';
+
+    const sockMain = isCoach ? '#1e293b' : mainColor;
+    const sockBand = isCoach ? '#475569' : subColor;
+
+    return `
+      <g data-person="1">
+        <ellipse cx="${isB ? 1.5 : 0.6}" cy="0.4" rx="${shdRx}" ry="${shdRy}" fill="#0d261a" fill-opacity="${isB ? 0.31 : 0.24}"/>
+
+        <g class="${bobCls}" data-anim="1" ${isRun ? `${delayAttr} ${dStyle}` : ''}>
+          <!-- 左右反転する本体グループ（顔スロットは含めない） -->
+          <g ${flipAnim ? `class="flip" data-anim="1" ${delayAttr}` : ''} ${flipStaticAttr} ${flipStyle}>
+            ${speedLinesSvg}
+
+            <!-- 奥の腕 -->
+            <g transform="translate(-3.6,-15.8)">
+              <g class="${armLCls}" ${armLCls ? `data-anim="1" ${delayAttr} ${dStyle}` : ''}>
+                <line x1="0" y1="0" x2="-0.5" y2="5.6" stroke="${mainColor}" stroke-width="${isB ? 2.7 : 2.3}" stroke-linecap="round"/>
+                <circle cx="-0.5" cy="5.9" r="1.25" fill="#f3c6a5" stroke="#1b2a24" stroke-width="0.5"/>
+              </g>
+            </g>
+
+            <!-- 奥の脚 -->
+            <g transform="translate(-2.0,-8.5)">
+              <g class="${legLCls}" ${legLCls ? `data-anim="1" ${delayAttr} ${dStyle}` : ''}>
+                <rect x="-1.6" y="-0.4" width="3.2" height="3.8" rx="0.9" fill="${shortsColor}" stroke="#1b2a24" stroke-width="0.7"/>
+                <line x1="0" y1="3.4" x2="0" y2="7.5" stroke="#e9b592" stroke-width="${isB ? 2.5 : 2.2}" stroke-linecap="round"/>
+                <line x1="0" y1="5.0" x2="0" y2="7.5" stroke="${sockMain}" stroke-width="${isB ? 2.6 : 2.3}"/>
+                <line x1="-1.2" y1="5.7" x2="1.2" y2="5.7" stroke="${sockBand}" stroke-width="0.8"/>
+                <path d="M-1.3,7.3 L2.6,7.3 C3.0,7.3 3.1,8.5 2.4,8.6 L-1.4,8.6 Z" fill="#18181b" stroke="#000" stroke-width="0.4"/>
+              </g>
+            </g>
+
+            <!-- 手前の脚 -->
+            <g transform="translate(2.0,-8.5)">
+              <g class="${legRCls}" ${legRCls ? `data-anim="1" ${delayAttr} ${dStyle}` : ''}>
+                <rect x="-1.6" y="-0.4" width="3.2" height="3.8" rx="0.9" fill="${shortsColor}" stroke="#1b2a24" stroke-width="0.7"/>
+                <line x1="0" y1="3.4" x2="0" y2="7.5" stroke="#f3c6a5" stroke-width="${isB ? 2.5 : 2.2}" stroke-linecap="round"/>
+                <line x1="0" y1="5.0" x2="0" y2="7.5" stroke="${sockMain}" stroke-width="${isB ? 2.6 : 2.3}"/>
+                <line x1="-1.2" y1="5.7" x2="1.2" y2="5.7" stroke="${sockBand}" stroke-width="0.8"/>
+                <path d="M-1.3,7.3 L2.6,7.3 C3.0,7.3 3.1,8.5 2.4,8.6 L-1.4,8.6 Z" fill="#18181b" stroke="#000" stroke-width="0.4"/>
+              </g>
+            </g>
+
+            <rect x="-4.4" y="-9.6" width="8.8" height="3.0" rx="1.1" fill="${shortsColor}" stroke="#1b2a24" stroke-width="0.8"/>
+            ${bodyDepthB}
+            ${patternOverlay}
+            <path d="M-2.2,-17.5 L0,-15.5 L2.2,-17.5" fill="none" stroke="${subColor}" stroke-width="1.2" stroke-linecap="round"/>
+            ${role === 'bib' ? `<rect x="-3.4" y="-13.6" width="6.8" height="3.8" rx="0.6" fill="#fff" fill-opacity="0.24"/>` : ''}
+
+            <!-- 手前の腕 -->
+            <g transform="translate(4.0,-15.8)">
+              <g class="${armRCls}" ${armRCls ? `data-anim="1" ${delayAttr} ${dStyle}` : ''}>
+                <line x1="0" y1="0" x2="0.6" y2="5.5" stroke="${mainColor}" stroke-width="${isB ? 2.8 : 2.4}" stroke-linecap="round"/>
+                <circle cx="0.6" cy="5.9" r="1.28" fill="#f3c6a5" stroke="#1b2a24" stroke-width="0.5"/>
+              </g>
+            </g>
+            ${clipboard}
+          </g>
+
+          <!-- 顔差し込みスロット（.flip の外側＝常に正立） -->
+          <g class="face-slot" transform="translate(0,${f1(faceY)})">
+            <circle cx="0" cy="0" r="${faceR}" fill="#f5c9a7" stroke="#1b2a24" stroke-width="0.9"/>
+            <path d="M${f1(-faceR)},-0.6 A${faceR},${faceR} 0 0,1 ${f1(faceR)},-0.6 C2.2,-2.2 -1.8,-2.6 ${f1(-faceR)},-0.6 Z" fill="#1e2421"/>
+            <circle cx="-1.3" cy="0.6" r="0.55" fill="#1b2a24"/>
+            <circle cx="1.3" cy="0.6" r="0.55" fill="#1b2a24"/>
+            <g class="face-guide">
+              <circle cx="0" cy="0" r="${f1(faceR + 2.2)}" fill="#ffedd5" fill-opacity="0.28" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="2.1 1.4"/>
+              <line x1="${f1(-faceR - 3)}" y1="0" x2="${f1(faceR + 3)}" y2="0" stroke="#ea580c" stroke-width="0.6"/>
+              <line x1="0" y1="${f1(-faceR - 3)}" x2="0" y2="${f1(faceR + 3)}" stroke="#ea580c" stroke-width="0.6"/>
+            </g>
+          </g>
+          ${sweatSvg}
+        </g>
+      </g>
+    `;
+  }
+
+  /* =========================================================
+     5. 絵柄B（セミ3D俯瞰）校庭背景・ピッチ・立体ゴール
+  ========================================================= */
+
+  function renderBackdropB(uid) {
+    const skyId = `${uid}_sky`;
+    const hillId = `${uid}_hill`;
+    const fenceId = `${uid}_fence`;
+
+    let posts = '';
+    for (let i = 0; i <= 8; i++) {
+      const x = 10 + i * 37.5;
+      posts += `<line x1="${x}" y1="22" x2="${x}" y2="56" stroke="#475569" stroke-width="1.3" stroke-opacity="0.55"/>`;
+    }
+
+    return `
+      <defs>
+        <linearGradient id="${skyId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#87c5ea"/>
+          <stop offset="68%" stop-color="#cbe8f8"/>
+          <stop offset="100%" stop-color="#eaf5ef"/>
+        </linearGradient>
+        <linearGradient id="${hillId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#7faea0"/>
+          <stop offset="100%" stop-color="#5d8c7f"/>
+        </linearGradient>
+        <pattern id="${fenceId}" width="8" height="8" patternUnits="userSpaceOnUse">
+          <path d="M0,4 L8,4 M4,0 L4,8" stroke="#334155" stroke-width="0.45" stroke-opacity="0.22"/>
+        </pattern>
+      </defs>
+
+      <rect x="0" y="0" width="320" height="62" fill="url(#${skyId})"/>
+      <g fill="#ffffff" fill-opacity="0.82">
+        <ellipse cx="64" cy="14" rx="18" ry="5.5"/>
+        <ellipse cx="77" cy="12" rx="12" ry="6"/>
+        <ellipse cx="222" cy="16" rx="22" ry="5.5"/>
+        <ellipse cx="238" cy="13.5" rx="11" ry="5"/>
+      </g>
+
+      <path d="M0,56 Q55,34 115,47 T230,44 T320,38 L320,62 L0,62 Z" fill="url(#${hillId})" opacity="0.58"/>
+
+      <!-- 校舎（時計・屋上フェンス・窓列） -->
+      <g>
+        <rect x="14" y="25" width="76" height="31" fill="#e9e4d5" stroke="#475569" stroke-width="0.8"/>
+        <rect x="12" y="23" width="80" height="3" fill="#b7afa0" stroke="#475569" stroke-width="0.6"/>
+        <rect x="64" y="19" width="16" height="6" fill="#dcd6c5" stroke="#475569" stroke-width="0.6"/>
+        <line x1="14" y1="20.5" x2="64" y2="20.5" stroke="#64748b" stroke-width="0.7"/>
+        ${[30, 39, 47].map((wy) =>
+          [19, 30, 41, 52, 66, 77].map((wx) =>
+            `<rect x="${wx}" y="${wy}" width="7" height="4.8" fill="#89b0c7" stroke="#5b7182" stroke-width="0.45"/>`
+          ).join('')
+        ).join('')}
+        <circle cx="72" cy="22" r="2.2" fill="#fff" stroke="#475569" stroke-width="0.55"/>
+        <path d="M72,22 L72,20.8 M72,22 L73,22.4" stroke="#1e293b" stroke-width="0.5"/>
+      </g>
+
+      <!-- 体育館（アーチ屋根） -->
+      <g>
+        <path d="M214,33 Q246,19 278,33 Z" fill="#9fb2bd" stroke="#475569" stroke-width="0.8"/>
+        <rect x="216" y="33" width="60" height="23" fill="#dde3e6" stroke="#475569" stroke-width="0.8"/>
+        <rect x="222" y="36" width="48" height="4.5" fill="#94b8cd" stroke="#5b7182" stroke-width="0.45"/>
+        <line x1="234" y1="36" x2="234" y2="40.5" stroke="#5b7182" stroke-width="0.45"/>
+        <line x1="246" y1="36" x2="246" y2="40.5" stroke="#5b7182" stroke-width="0.45"/>
+        <line x1="258" y1="36" x2="258" y2="40.5" stroke="#5b7182" stroke-width="0.45"/>
+        <rect x="240" y="47" width="12" height="9" fill="#64748b"/>
+      </g>
+
+      <!-- 2トーン樹木 -->
+      <g>
+        ${[
+          [104, 44, 12], [122, 46, 9.5], [174, 47, 10], [198, 45, 11.5], [295, 44, 12.5], [312, 46, 9]
+        ].map(([cx, cy, r]) => `
+          <rect x="${f1(cx - 1.5)}" y="${f1(cy + 2)}" width="3" height="10" fill="#6b513e"/>
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="#4c8c64"/>
+          <circle cx="${f1(cx - r * 0.25)}" cy="${f1(cy - r * 0.24)}" r="${f1(r * 0.68)}" fill="#67ad7b"/>
+        `).join('')}
+      </g>
+
+      <!-- 防球ネット＆擁壁 -->
+      <rect x="0" y="22" width="320" height="31" fill="url(#${fenceId})"/>
+      <line x1="0" y1="22" x2="320" y2="22" stroke="#475569" stroke-width="1" stroke-opacity="0.5"/>
+      ${posts}
+      <rect x="0" y="51" width="320" height="6" fill="#9fb0a8" stroke="#4a5e56" stroke-width="0.6"/>
+      <line x1="0" y1="43" x2="320" y2="43" stroke="#475569" stroke-width="0.8" stroke-opacity="0.5"/>
+
+      <!-- グラウンド外周・ベンチ・スポーツジャグ・バッグ -->
+      <rect x="0" y="56" width="320" height="124" fill="#4f8368"/>
+      <polygon points="0,56 320,56 320,180 0,180" fill="#3a6b52" fill-opacity="0.45"/>
+      <polygon points="0,56 320,56 320,64 0,64" fill="#98a39c" fill-opacity="0.45"/>
+      <g transform="translate(128,58)">
+        <ellipse cx="14" cy="4.2" rx="15" ry="1.8" fill="#0d261a" fill-opacity="0.28"/>
+        <rect x="0" y="-1.2" width="26" height="3.0" rx="0.6" fill="#b47b47" stroke="#1b2a24" stroke-width="0.6"/>
+        <line x1="4" y1="1.8" x2="4" y2="4.2" stroke="#334155" stroke-width="1.2"/>
+        <line x1="22" y1="1.8" x2="22" y2="4.2" stroke="#334155" stroke-width="1.2"/>
+        <rect x="30" y="-2.5" width="4.5" height="6.2" rx="1" fill="#0284c7" stroke="#1b2a24" stroke-width="0.5"/>
+        <rect x="30.8" y="-3.3" width="2.9" height="1.2" fill="#e2e8f0"/>
+        <path d="M-8,3.6 L-2,3.6 L-3,-0.6 L-7,-0.6 Z" fill="#1e293b" stroke="#000" stroke-width="0.4"/>
+      </g>
+    `;
+  }
+
+  function renderPitchB() {
+    let stripes = '';
+    for (let i = 0; i < 10; i++) {
+      const u0 = i * 0.1;
+      const u1 = (i + 1) * 0.1;
+      const col = i % 2 === 0 ? '#2f8a57' : '#389b63';
+      stripes += `<polygon points="${PR.poly([[u0, 0], [u1, 0], [u1, 1], [u0, 1]])}" fill="${col}"/>`;
+    }
+    const apron = `<polygon points="${PR.poly([[-0.08, -0.05], [1.08, -0.05], [1.14, 1.12], [-0.14, 1.12]])}" fill="#256f46"/>`;
+    const stroke = 'stroke="#f1f8f3" stroke-opacity="0.88" fill="none" stroke-linejoin="round"';
+    const pkL = PR.proj(0.12, 0.5);
+    const pkR = PR.proj(0.88, 0.5);
+
+    const lines = `
+      <polygon points="${PR.poly([[0,0],[1,0],[1,1],[0,1]])}" ${stroke} stroke-width="1.45"/>
+      <path d="${PR.line(0.5, 0, 0, 0.5, 1, 0)}" ${stroke} stroke-width="1.25"/>
+      <path d="${PR.circlePath(0.5, 0.5, 0.082, 0.195, 36)}" ${stroke} stroke-width="1.25"/>
+      <circle cx="${f1(PR.proj(0.5,0.5).x)}" cy="${f1(PR.proj(0.5,0.5).yg)}" r="1.4" fill="#f1f8f3"/>
+
+      <polygon points="${PR.poly([[0,0.18],[0.18,0.18],[0.18,0.82],[0,0.82]])}" ${stroke} stroke-width="1.2"/>
+      <polygon points="${PR.poly([[0,0.31],[0.07,0.31],[0.07,0.69],[0,0.69]])}" ${stroke} stroke-width="1.15"/>
+      <circle cx="${f1(pkL.x)}" cy="${f1(pkL.yg)}" r="1.2" fill="#f1f8f3"/>
+      <path d="${PR.circlePath(0.12, 0.5, 0.082, 0.195, 28, (u) => u > 0.18)}" ${stroke} stroke-width="1.15"/>
+
+      <polygon points="${PR.poly([[0.82,0.18],[1,0.18],[1,0.82],[0.82,0.82]])}" ${stroke} stroke-width="1.25"/>
+      <polygon points="${PR.poly([[0.93,0.31],[1,0.31],[1,0.69],[0.93,0.69]])}" ${stroke} stroke-width="1.2"/>
+      <circle cx="${f1(pkR.x)}" cy="${f1(pkR.yg)}" r="1.35" fill="#f1f8f3"/>
+      <path d="${PR.circlePath(0.88, 0.5, 0.082, 0.195, 28, (u) => u < 0.82)}" ${stroke} stroke-width="1.2"/>
+
+      <path d="${PR.circlePath(0, 0, 0.025, 0.055, 10, (u,v) => u>=0 && v>=0)}" ${stroke} stroke-width="0.95"/>
+      <path d="${PR.circlePath(1, 0, 0.025, 0.055, 10, (u,v) => u<=1 && v>=0)}" ${stroke} stroke-width="0.95"/>
+      <path d="${PR.circlePath(0, 1, 0.025, 0.055, 10, (u,v) => u>=0 && v<=1)}" ${stroke} stroke-width="0.95"/>
+      <path d="${PR.circlePath(1, 1, 0.025, 0.055, 10, (u,v) => u<=1 && v<=1)}" ${stroke} stroke-width="0.95"/>
+    `;
+
+    return `${apron}${stripes}${lines}
+      ${renderCornerFlagProj(0, 0)}
+      ${renderCornerFlagProj(1, 0)}
+    `;
+  }
+
+  function renderGoalB() {
+    const vMin = 0.34, vMax = 0.66;
+    const uFront = 1.0, uBack = 1.08;
+    const H = 40, Hb = 36.5;
+
+    let backMesh = '';
+    for (let i = 1; i <= 5; i++) {
+      const vt = vMin + ((vMax - vMin) * i) / 6;
+      backMesh += PR.line(uBack, vt, 0, uBack, vt, Hb) + ' ';
+    }
+    for (let j = 1; j <= 4; j++) {
+      const ht = (Hb * j) / 5;
+      backMesh += PR.line(uBack, vMin, ht, uBack, vMax, ht) + ' ';
+    }
+    let farMesh = '';
+    for (let j = 1; j <= 4; j++) {
+      const ht = (H * j) / 5;
+      const hbt = (Hb * j) / 5;
+      farMesh += PR.line(uFront, vMin, ht, uBack, vMin, hbt) + ' ';
+    }
+    for (let i = 1; i <= 2; i++) {
+      const ut = uFront + ((uBack - uFront) * i) / 3;
+      const ht = H + ((Hb - H) * i) / 3;
+      farMesh += PR.line(ut, vMin, 0, ut, vMin, ht) + ' ';
+    }
+    let nearMesh = '';
+    for (let j = 1; j <= 4; j++) {
+      const ht = (H * j) / 5;
+      const hbt = (Hb * j) / 5;
+      nearMesh += PR.line(uFront, vMax, ht, uBack, vMax, hbt) + ' ';
+    }
+    let roofMesh = '';
+    for (let i = 1; i <= 4; i++) {
+      const vt = vMin + ((vMax - vMin) * i) / 5;
+      roofMesh += PR.line(uFront, vt, H, uBack, vt, Hb) + ' ';
+    }
+    roofMesh += PR.line(1.04, vMin, (H + Hb) * 0.5, 1.04, vMax, (H + Hb) * 0.5);
+
+    const fFar = PR.proj(uFront, vMin, 0);
+    const fNear = PR.proj(uFront, vMax, 0);
+    const fFarT = PR.proj(uFront, vMin, H);
+    const fNearT = PR.proj(uFront, vMax, H);
+    const impact = PR.proj(uBack - 0.008, 0.40, 19);
+
+    const back = `
+      <polygon points="${PR.poly([[uFront,vMin],[uBack+0.015,vMin+0.01],[uBack+0.015,vMax+0.015],[uFront,vMax]])}" fill="#0d261a" fill-opacity="0.34"/>
+      <polygon points="${PR.poly([[uFront,vMin,0],[uBack,vMin,0],[uBack,vMin,Hb],[uFront,vMin,H]])}" fill="#ffffff" fill-opacity="0.16" stroke="#dbeafe" stroke-opacity="0.7" stroke-width="0.7"/>
+      <path d="${farMesh}" stroke="#f8fafc" stroke-opacity="0.52" stroke-width="0.55" fill="none"/>
+      <g transform="translate(${f1(fFar.x)},${f1(fFar.yg)})">
+        <g class="net-ripple" data-anim="1">
+          <g transform="translate(${f1(-fFar.x)},${f1(-fFar.yg)})">
+            <polygon points="${PR.poly([[uBack,vMin,0],[uBack,vMax,0],[uBack,vMax,Hb],[uBack,vMin,Hb]])}" fill="#e2e8f0" fill-opacity="0.22" stroke="#f8fafc" stroke-opacity="0.82" stroke-width="0.8"/>
+            <path d="${backMesh}" stroke="#ffffff" stroke-opacity="0.65" stroke-width="0.55" fill="none"/>
+          </g>
+        </g>
+      </g>
+      <path d="${PR.line(uFront,vMin,0,uBack,vMin,0)} ${PR.line(uBack,vMin,0,uBack,vMax,0)} ${PR.line(uBack,vMax,0,uFront,vMax,0)}" stroke="#e2e8f0" stroke-width="1.35" fill="none"/>
+      <path d="${PR.line(uBack,vMin,0,uBack,vMin,Hb)} ${PR.line(uBack,vMax,0,uBack,vMax,Hb)} ${PR.line(uBack,vMin,Hb,uBack,vMax,Hb)}" stroke="#cbd5e1" stroke-width="1.15" fill="none"/>
+      <line x1="${f1(fFar.x)}" y1="${f1(fFar.yg)}" x2="${f1(fFarT.x)}" y2="${f1(fFarT.y)}" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+      <line x1="${f1(fFar.x + 0.6)}" y1="${f1(fFar.yg)}" x2="${f1(fFarT.x + 0.6)}" y2="${f1(fFarT.y)}" stroke="#64748b" stroke-width="0.6"/>
+      <g transform="translate(${f1(impact.x)},${f1(impact.y)})">
+        <circle class="net-impact" data-anim="1" cx="0" cy="0" r="8" fill="none" stroke="#fef08a" stroke-width="1.8"/>
+      </g>
+    `;
+
+    const front = `
+      <polygon points="${PR.poly([[uFront,vMin,H],[uBack,vMin,Hb],[uBack,vMax,Hb],[uFront,vMax,H]])}" fill="#ffffff" fill-opacity="0.14"/>
+      <path d="${roofMesh}" stroke="#ffffff" stroke-opacity="0.5" stroke-width="0.55" fill="none"/>
+      <polygon points="${PR.poly([[uFront,vMax,0],[uBack,vMax,0],[uBack,vMax,Hb],[uFront,vMax,H]])}" fill="#e2e8f0" fill-opacity="0.14" stroke="#f8fafc" stroke-opacity="0.72" stroke-width="0.7"/>
+      <path d="${nearMesh}" stroke="#ffffff" stroke-opacity="0.5" stroke-width="0.5" fill="none"/>
+      <line x1="${f1(fFarT.x)}" y1="${f1(fFarT.y + 1.0)}" x2="${f1(fNearT.x)}" y2="${f1(fNearT.y + 1.0)}" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/>
+      <line x1="${f1(fFarT.x)}" y1="${f1(fFarT.y)}" x2="${f1(fNearT.x)}" y2="${f1(fNearT.y)}" stroke="#ffffff" stroke-width="2.9" stroke-linecap="round"/>
+      <line x1="${f1(fNear.x)}" y1="${f1(fNear.yg)}" x2="${f1(fNearT.x)}" y2="${f1(fNearT.y)}" stroke="#334155" stroke-width="3.6" stroke-linecap="round"/>
+      <line x1="${f1(fNear.x)}" y1="${f1(fNear.yg)}" x2="${f1(fNearT.x)}" y2="${f1(fNearT.y)}" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+    `;
+
+    return { back, front };
+  }
+
+  /* =========================================================
+     6. 絵柄B 3メニュー本体
+  ========================================================= */
+
+  function buildSvgB(menuId) {
+    const uid = nextUid(`b_${menuId}`);
+    const durSec = INTENSITY_MAP[currentIntensity].durSec;
+    let content = '';
+
+    if (menuId === 'run') {
+      const uL = 0.25, uR = 0.75;
+      const trackOuter = PR.stadiumPath(uL, uR, 0.430, 72);
+      const trackL3 = PR.stadiumPath(uL, uR, 0.362, 72);
+      const trackL2 = PR.stadiumPath(uL, uR, 0.295, 72);
+      const trackIn = PR.stadiumPath(uL, uR, 0.228, 72);
+      const startA = PR.proj(0.5, 0.5 + 0.228);
+      const startB = PR.proj(0.5, 0.5 + 0.430);
+      const coachP = PR.proj(1.01, 0.90);
+
+      const runnersCfg = [
+        { anim: 'trackOrbitB_L2', flip: 'trackFlipB_L2', rv: 0.328, frac: 0.00, delayFactor: 0,     role: 'field', sweat: true },
+        { anim: 'trackOrbitB_L2', flip: 'trackFlipB_L2', rv: 0.328, frac: 0.25, delayFactor: -0.25, role: 'field', sweat: false },
+        { anim: 'trackOrbitB_L1', flip: 'trackFlipB_L1', rv: 0.262, frac: 0.50, delayFactor: -0.50, role: 'field', sweat: true },
+        { anim: 'trackOrbitB_L1', flip: 'trackFlipB_L1', rv: 0.262, frac: 0.75, delayFactor: -0.75, role: 'bib',   sweat: false }
+      ];
+
+      const runners = runnersCfg.map((r) => {
+        const pt = PR.stadiumPoint(r.frac, uL, uR, r.rv);
+        const p = PR.proj(pt.u, pt.v, 0);
+        const sc = f2(p.s / PR.sMid);
+        const dSec = `${f2(durSec * r.delayFactor)}s`;
+        return `
+          <g data-anim="1" data-delay-factor="${r.delayFactor}"
+             transform="translate(${f1(p.x)},${f1(p.yg)}) scale(${sc})"
+             style="animation:${r.anim} var(--dur) linear infinite; animation-delay:${dSec};">
+            ${renderPlayerSvg({ style: 'B', role: r.role, mode: 'run', dir: pt.dir, flipAnim: r.flip, delayFactor: r.delayFactor, showSpeed: true, showSweat: r.sweat })}
+          </g>
+        `;
+      }).join('');
+
+      content = `
+        ${renderBackdropB(uid)}
+        <polygon points="${PR.poly([[-0.12,-0.04],[1.12,-0.04],[1.16,1.12],[-0.16,1.12]])}" fill="#2b7e4f"/>
+        <path d="${trackOuter}" fill="#b85a3a" stroke="#1b2a24" stroke-width="0.9"/>
+        <path d="${trackL3}" fill="#cc6b49" stroke="#f8fafc" stroke-width="0.9" stroke-opacity="0.85"/>
+        <path d="${trackL2}" fill="#b85a3a" stroke="#f8fafc" stroke-width="0.9" stroke-opacity="0.85"/>
+        <path d="${trackIn}" fill="#35945e" stroke="#f8fafc" stroke-width="1.35"/>
+        <clipPath id="${uid}_infield"><path d="${trackIn}"/></clipPath>
+        <g clip-path="url(#${uid}_infield)">
+          ${[0,1,2,3,4,5].map((i) => `<polygon points="${PR.poly([[0.12+i*0.13,0.2],[0.185+i*0.13,0.2],[0.185+i*0.13,0.8],[0.12+i*0.13,0.8]])}" fill="#2c8151" fill-opacity="0.6"/>`).join('')}
+        </g>
+        <line x1="${f1(startA.x)}" y1="${f1(startA.yg)}" x2="${f1(startB.x)}" y2="${f1(startB.yg)}" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="3 2"/>
+        ${renderConeProj(0.36, 0.44, 0.9)}
+        ${renderConeProj(0.50, 0.44, 0.9)}
+        ${renderConeProj(0.64, 0.44, 0.9)}
+        ${renderConeProj(0.43, 0.58, 0.9)}
+        ${renderConeProj(0.57, 0.58, 0.9)}
+        ${runners}
+        <g transform="translate(${f1(coachP.x)},${f1(coachP.yg)}) scale(${f2(coachP.s / PR.sMid)})">
+          ${renderPlayerSvg({ style: 'B', role: 'coach', mode: 'coach', dir: -1 })}
+        </g>
+      `;
+    } else if (menuId === 'shoot') {
+      const g = renderGoalB();
+      const feederP = PR.proj(0.52, 0.30);
+      const waitP = PR.proj(0.40, 0.61);
+      const coachP = PR.proj(0.24, 0.16);
+      const shootInitP = PR.proj(0.54, 0.57);
+      const gkInitP = PR.proj(0.955, 0.52);
+      const ballInitP = PR.proj(0.64, 0.52, 0);
+      const impShot = PR.proj(0.64, 0.52, 0);
+
+      content = `
+        ${renderBackdropB(uid)}
+        ${renderPitchB()}
+        <path d="${PR.line(0.52,0.32,0,0.64,0.52,0)}" stroke="#fef08a" stroke-width="1.1" stroke-dasharray="3.5 3" stroke-opacity="0.72" fill="none"/>
+        <path d="${PR.line(0.64,0.52,0,1.0,0.40,0)}" stroke="#ffffff" stroke-width="1.25" stroke-dasharray="4 3" stroke-opacity="0.65" fill="none"/>
+        ${renderConeProj(0.56, 0.62, 0.95)}
+        ${renderConeProj(0.45, 0.64, 0.95)}
+        ${g.back}
+        <g transform="translate(${f1(coachP.x)},${f1(coachP.yg)}) scale(${f2(coachP.s / PR.sMid)})">
+          ${renderPlayerSvg({ style: 'B', role: 'coach', mode: 'coach', dir: 1 })}
+        </g>
+        <g transform="translate(${f1(feederP.x)},${f1(feederP.yg)}) scale(${f2(feederP.s / PR.sMid)})">
+          ${renderPlayerSvg({ style: 'B', role: 'field', mode: 'idle', dir: 1 })}
+        </g>
+        <g transform="translate(${f1(waitP.x)},${f1(waitP.yg)}) scale(${f2(waitP.s / PR.sMid)})">
+          ${renderPlayerSvg({ style: 'B', role: 'field', mode: 'idle', dir: 1 })}
+        </g>
+        <g data-anim="1" transform="translate(${f1(shootInitP.x)},${f1(shootInitP.yg)}) scale(${f2(shootInitP.s / PR.sMid)})" style="animation:shooterMoveB var(--dur) ease-in-out infinite;">
+          ${renderPlayerSvg({ style: 'B', role: 'field', mode: 'kickShoot', dir: 1, showSweat: true })}
+        </g>
+        <g transform="translate(${f1(impShot.x)},${f1(impShot.yg)})">
+          <ellipse class="shot-impact" data-anim="1" cx="0" cy="0" rx="10" ry="4.5" fill="none" stroke="#ffffff" stroke-width="1.6"/>
+        </g>
+        <g data-anim="1" transform="translate(${f1(gkInitP.x)},${f1(gkInitP.yg)}) scale(${f2(gkInitP.s / PR.sMid)})" style="animation:gkMoveB var(--dur) ease-in-out infinite;">
+          ${renderPlayerSvg({ style: 'B', role: 'gk', mode: 'idle', dir: -1 })}
+        </g>
+        <ellipse data-anim="1" cx="0" cy="0" rx="3.4" ry="1.4" fill="#0d261a" fill-opacity="0.34"
+          transform="translate(${f1(ballInitP.x)},${f1(ballInitP.yg)})"
+          style="animation:shootShdB var(--dur) linear infinite;"/>
+        <g data-anim="1" transform="translate(${f1(ballInitP.x)},${f1(ballInitP.y)})"
+          style="animation:shootBallB var(--dur) linear infinite;">
+          ${renderBallSvg(3.2)}
+        </g>
+        ${g.front}
+        ${renderCornerFlagProj(1, 1)}
+      `;
+    } else {
+      const p1 = PR.proj(0.50, 0.24);
+      const p2 = PR.proj(0.24, 0.74);
+      const p3 = PR.proj(0.77, 0.71);
+      const defInit = PR.proj(0.46, 0.58);
+      const coachP = PR.proj(0.86, 0.14);
+      const ballInit = PR.proj(0.26, 0.72, 0);
+
+      content = `
+        ${renderBackdropB(uid)}
+        ${renderPitchB()}
+        <polygon points="${PR.poly([[0.26,0.72],[0.50,0.255],[0.75,0.69]])}" fill="#fef08a" fill-opacity="0.06" stroke="#fef08a" stroke-width="1.35" stroke-dasharray="4 3" stroke-opacity="0.78"/>
+        ${renderConeProj(0.50, 0.20, 0.95)}
+        ${renderConeProj(0.18, 0.77, 1.0)}
+        ${renderConeProj(0.83, 0.74, 1.0)}
+        <g transform="translate(${f1(coachP.x)},${f1(coachP.yg)}) scale(${f2(coachP.s / PR.sMid)})">
+          ${renderPlayerSvg({ style: 'B', role: 'coach', mode: 'coach', dir: -1 })}
+        </g>
+        <g transform="translate(${f1(p1.x)},${f1(p1.yg)}) scale(${f2(p1.s / PR.sMid)})">
+          ${renderPlayerSvg({ style: 'B', role: 'field', mode: 'kickP1', dir: 1 })}
+        </g>
+        <g data-anim="1" transform="translate(${f1(defInit.x)},${f1(defInit.yg)}) scale(${f2(defInit.s / PR.sMid)})" style="animation:defMoveB var(--dur) ease-in-out infinite;">
+          ${renderPlayerSvg({ style: 'B', role: 'bib', mode: 'idle', dir: -1, showSweat: true })}
+        </g>
+        <ellipse data-anim="1" cx="0" cy="0" rx="3.4" ry="1.4" fill="#0d261a" fill-opacity="0.34"
+          transform="translate(${f1(ballInit.x)},${f1(ballInit.yg)})"
+          style="animation:passShdB var(--dur) linear infinite;"/>
+        <g data-anim="1" transform="translate(${f1(ballInit.x)},${f1(ballInit.y)})"
+          style="animation:passBallB var(--dur) linear infinite;">
+          ${renderBallSvg(3.2)}
+        </g>
+        <g transform="translate(${f1(p2.x)},${f1(p2.yg)}) scale(${f2(p2.s / PR.sMid)})">
+          ${renderPlayerSvg({ style: 'B', role: 'field', mode: 'kickP2', dir: 1 })}
+        </g>
+        <g transform="translate(${f1(p3.x)},${f1(p3.yg)}) scale(${f2(p3.s / PR.sMid)})">
+          ${renderPlayerSvg({ style: 'B', role: 'field', mode: 'kickP3', dir: -1 })}
+        </g>
+      `;
+    }
+
+    return `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="絵柄B ${menuId}">${content}</svg>`;
+  }
+
+  /* =========================================================
+     7. 絵柄A（現行に近いクリーン線画・進化版）
+  ========================================================= */
+
+  function renderBackdropA() {
+    return `
+      <rect x="0" y="0" width="320" height="58" fill="#c7ddd6"/>
+      <rect x="18" y="26" width="52" height="28" fill="#8ca39c"/>
+      <polygon points="15,26 44,18 73,26" fill="#6f8780"/>
+      <rect x="24" y="33" width="7" height="7" fill="#e8e4d6"/>
+      <rect x="38" y="33" width="7" height="7" fill="#e8e4d6"/>
+      <rect x="52" y="33" width="7" height="7" fill="#e8e4d6"/>
+      <circle cx="242" cy="40" r="14" fill="#7c9f93"/>
+      <circle cx="262" cy="44" r="11" fill="#6e9185"/>
+      <line x1="0" y1="45" x2="320" y2="45" stroke="#5c756d" stroke-width="1"/>
+      <line x1="0" y1="53" x2="320" y2="53" stroke="#5c756d" stroke-width="1"/>
+      ${[16,48,80,112,144,176,208,240,272,304].map((x) => `<line x1="${x}" y1="40" x2="${x}" y2="58" stroke="#5c756d" stroke-width="1.2"/>`).join('')}
+      <rect x="0" y="58" width="320" height="122" fill="#3a815e"/>
+    `;
+  }
+
+  function renderPitchA() {
+    return `
+      ${[0,1,2,3,4,5].map((i) => `<rect x="${28 + i * 40}" y="68" width="20" height="94" fill="#347656"/>`).join('')}
+      <g fill="none" stroke="#eef7f2" stroke-width="1.15" stroke-opacity="0.88">
+        <rect x="28" y="68" width="240" height="94"/>
+        <line x1="148" y1="68" x2="148" y2="162"/>
+        <circle cx="148" cy="115" r="19"/>
+        <rect x="28" y="96" width="20" height="38"/>
+        <rect x="216" y="84" width="52" height="62"/>
+        <rect x="248" y="98" width="20" height="34"/>
+      </g>
+    `;
+  }
+
+  function renderGoalA() {
+    // 右ゴールライン x=268（口 y=98〜132、高さ32px）、背面ネット全高 y=66〜132
+    const back = `
+      <rect x="268" y="98" width="26" height="34" fill="#0d261a" fill-opacity="0.24"/>
+      <g transform="translate(268,98)">
+        <g class="net-ripple" data-anim="1">
+          <g transform="translate(-268,-98)">
+            <rect x="268" y="66" width="26" height="66" fill="#e2e8f0" fill-opacity="0.20" stroke="#f1f5f9" stroke-width="0.9"/>
+            <line x1="277" y1="66" x2="277" y2="132" stroke="#fff" stroke-opacity="0.48" stroke-width="0.6"/>
+            <line x1="286" y1="66" x2="286" y2="132" stroke="#fff" stroke-opacity="0.48" stroke-width="0.6"/>
+            <line x1="268" y1="77" x2="294" y2="77" stroke="#fff" stroke-opacity="0.48" stroke-width="0.6"/>
+            <line x1="268" y1="88" x2="294" y2="88" stroke="#fff" stroke-opacity="0.48" stroke-width="0.6"/>
+            <line x1="268" y1="99" x2="294" y2="99" stroke="#fff" stroke-opacity="0.48" stroke-width="0.6"/>
+            <line x1="268" y1="110" x2="294" y2="110" stroke="#fff" stroke-opacity="0.48" stroke-width="0.6"/>
+            <line x1="268" y1="121" x2="294" y2="121" stroke="#fff" stroke-opacity="0.48" stroke-width="0.6"/>
+          </g>
+        </g>
+      </g>
+      <line x1="268" y1="98" x2="268" y2="66" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+      <line x1="294" y1="66" x2="294" y2="132" stroke="#cbd5e1" stroke-width="1.2"/>
+      <g transform="translate(288,87)">
+        <circle class="net-impact" data-anim="1" cx="0" cy="0" r="7" fill="none" stroke="#fef08a" stroke-width="1.5"/>
+      </g>
+    `;
+    const front = `
+      <polygon points="268,98 294,100 294,132 268,132" fill="#ffffff" fill-opacity="0.16" stroke="#f8fafc" stroke-width="0.9"/>
+      <line x1="268" y1="110" x2="294" y2="110" stroke="#fff" stroke-opacity="0.45" stroke-width="0.6"/>
+      <line x1="268" y1="121" x2="294" y2="121" stroke="#fff" stroke-opacity="0.45" stroke-width="0.6"/>
+      <line x1="268" y1="66" x2="268" y2="98" stroke="#ffffff" stroke-width="2.7" stroke-linecap="round"/>
+      <line x1="268" y1="98" x2="268" y2="132" stroke="#ffffff" stroke-width="2.7" stroke-linecap="round"/>
+    `;
+    return { back, front };
+  }
+
+  function buildSvgA(menuId) {
+    const durSec = INTENSITY_MAP[currentIntensity].durSec;
+    let content = '';
+
+    if (menuId === 'run') {
+      const runnersCfg = [
+        { anim: 'trackOrbitA_O', flip: 'trackFlipA_O', rx: 48, ry: 34, frac: 0.00, delayFactor: 0,     role: 'field', sweat: true },
+        { anim: 'trackOrbitA_O', flip: 'trackFlipA_O', rx: 48, ry: 34, frac: 0.25, delayFactor: -0.25, role: 'field', sweat: false },
+        { anim: 'trackOrbitA_I', flip: 'trackFlipA_I', rx: 36, ry: 25, frac: 0.50, delayFactor: -0.50, role: 'field', sweat: true },
+        { anim: 'trackOrbitA_I', flip: 'trackFlipA_I', rx: 36, ry: 25, frac: 0.75, delayFactor: -0.75, role: 'bib',   sweat: false }
+      ];
+
+      const runners = runnersCfg.map((r) => {
+        const pt = trackPointA(r.frac, 160, 118, 50, r.rx, r.ry);
+        const dSec = `${f2(durSec * r.delayFactor)}s`;
+        return `
+          <g data-anim="1" data-delay-factor="${r.delayFactor}"
+             transform="translate(${f1(pt.x)},${f1(pt.y)})"
+             style="animation:${r.anim} var(--dur) linear infinite; animation-delay:${dSec};">
+            ${renderPlayerSvg({ style: 'A', role: r.role, mode: 'run', dir: pt.dir, flipAnim: r.flip, delayFactor: r.delayFactor, showSpeed: true, showSweat: r.sweat })}
+          </g>
+        `;
+      }).join('');
+
+      content = `
+        ${renderBackdropA()}
+        <rect x="52" y="72" width="216" height="92" rx="46" fill="#a8765c" stroke="#1b2a24" stroke-width="1"/>
+        <rect x="64" y="84" width="192" height="68" rx="34" fill="#a8765c" stroke="#f8fafc" stroke-width="1" stroke-opacity="0.8"/>
+        <rect x="82" y="96" width="156" height="44" rx="22" fill="#3a815e" stroke="#f8fafc" stroke-width="1.2"/>
+        ${renderConeA(136, 118, 0.9)}
+        ${renderConeA(184, 118, 0.9)}
+        ${runners}
+        <g transform="translate(292,158)">
+          ${renderPlayerSvg({ style: 'A', role: 'coach', mode: 'coach', dir: -1 })}
+        </g>
+      `;
+    } else if (menuId === 'shoot') {
+      const g = renderGoalA();
+      content = `
+        ${renderBackdropA()}
+        ${renderPitchA()}
+        <line x1="138" y1="96" x2="168" y2="124" stroke="#fef08a" stroke-width="1" stroke-dasharray="3 3"/>
+        <line x1="168" y1="124" x2="268" y2="102" stroke="#ffffff" stroke-width="1.1" stroke-dasharray="4 3" stroke-opacity="0.65"/>
+        ${renderConeA(136, 140, 0.95)}
+        ${renderConeA(114, 142, 0.95)}
+        ${g.back}
+        <g transform="translate(46,72)">
+          ${renderPlayerSvg({ style: 'A', role: 'coach', mode: 'coach', dir: 1 })}
+        </g>
+        <g transform="translate(132,94)">
+          ${renderPlayerSvg({ style: 'A', role: 'field', mode: 'idle', dir: 1 })}
+        </g>
+        <g transform="translate(100,136)">
+          ${renderPlayerSvg({ style: 'A', role: 'field', mode: 'idle', dir: 1 })}
+        </g>
+        <g data-anim="1" transform="translate(138,132)" style="animation:shooterMoveA var(--dur) ease-in-out infinite;">
+          ${renderPlayerSvg({ style: 'A', role: 'field', mode: 'kickShoot', dir: 1, showSweat: true })}
+        </g>
+        <g transform="translate(168,124)">
+          <ellipse class="shot-impact" data-anim="1" cx="0" cy="0" rx="9" ry="4" fill="none" stroke="#fff" stroke-width="1.4"/>
+        </g>
+        <g data-anim="1" transform="translate(257,118)" style="animation:gkMoveA var(--dur) ease-in-out infinite;">
+          ${renderPlayerSvg({ style: 'A', role: 'gk', mode: 'idle', dir: -1 })}
+        </g>
+        <ellipse data-anim="1" cx="0" cy="0" rx="3.2" ry="1.3" fill="#0d261a" fill-opacity="0.28"
+          transform="translate(168,124)" style="animation:shootShdA var(--dur) linear infinite;"/>
+        <g data-anim="1" transform="translate(168,124)" style="animation:shootBallA var(--dur) linear infinite;">
+          ${renderBallSvg(3.0)}
+        </g>
+        ${g.front}
+      `;
+    } else {
+      content = `
+        ${renderBackdropA()}
+        ${renderPitchA()}
+        <polygon points="78,140 160,82 242,138" fill="none" stroke="#fef08a" stroke-width="1.2" stroke-dasharray="4 3" stroke-opacity="0.78"/>
+        ${renderConeA(160, 72, 0.9)}
+        ${renderConeA(64, 146, 0.95)}
+        ${renderConeA(256, 146, 0.95)}
+        <g transform="translate(284,72)">
+          ${renderPlayerSvg({ style: 'A', role: 'coach', mode: 'coach', dir: -1 })}
+        </g>
+        <g transform="translate(160,82)">
+          ${renderPlayerSvg({ style: 'A', role: 'field', mode: 'kickP1', dir: 1 })}
+        </g>
+        <g data-anim="1" transform="translate(148,122)" style="animation:defMoveA var(--dur) ease-in-out infinite;">
+          ${renderPlayerSvg({ style: 'A', role: 'bib', mode: 'idle', dir: -1, showSweat: true })}
+        </g>
+        <ellipse data-anim="1" cx="0" cy="0" rx="3.2" ry="1.3" fill="#0d261a" fill-opacity="0.28"
+          transform="translate(78,140)" style="animation:passShdA var(--dur) linear infinite;"/>
+        <g data-anim="1" transform="translate(78,140)" style="animation:passBallA var(--dur) linear infinite;">
+          ${renderBallSvg(3.0)}
+        </g>
+        <g transform="translate(78,140)">
+          ${renderPlayerSvg({ style: 'A', role: 'field', mode: 'kickP2', dir: 1 })}
+        </g>
+        <g transform="translate(242,138)">
+          ${renderPlayerSvg({ style: 'A', role: 'field', mode: 'kickP3', dir: -1 })}
+        </g>
+      `;
+    }
+
+    return `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="絵柄A ${menuId}">${content}</svg>`;
+  }
+
+  /* =========================================================
+     8. レンダリング & 実測カウンター
+  ========================================================= */
+
+  function measureSvg(svgHtml) {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = svgHtml;
+    const svg = tmp.querySelector('svg');
+    return {
+      persons: svg.querySelectorAll('[data-person]').length,
+      anims: svg.querySelectorAll('[data-anim]').length,
+      nodes: svg.querySelectorAll('*').length
+    };
+  }
+
+  function renderFullOverlay(menuName) {
+    return `
+      <div class="ov-day">
+        <div class="day-top">
+          <div class="day-date">2026年 4月14日（火）</div>
+          <div class="day-badge">日送り演出サンプル</div>
+        </div>
+        <div class="day-bottom">
+          <div class="day-slot">午前：基礎</div>
+          <div class="day-slot current">午後：${menuName}</div>
+          <div class="day-slot">次：4/15 守備組織</div>
+        </div>
+      </div>
+      <div class="ov-title">
+        <div class="title-kicker">育成 × 戦術シミュレーション</div>
+        <div class="title-logo">高校サッカー監督</div>
+        <div class="title-sub">KICK OFF TO NATIONALS</div>
+        <div class="title-btns">
+          <div class="mock-btn primary">▶ はじめる</div>
+          <div class="mock-btn">↺ 続きから</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderComparison(menuFilter = 'all') {
+    const root = document.getElementById('comparison-root');
+    const targetMenus = menuFilter === 'all' ? MENUS : MENUS.filter((m) => m.id === menuFilter);
+
+    root.innerHTML = STYLES.map((st) => {
+      let totalNodes = 0;
+      let maxPersons = 0;
+      let totalAnimsAvg = 0;
+
+      const blocks = targetMenus.map((m) => {
+        const svgMaker = st.id === 'A' ? () => buildSvgA(m.id) : () => buildSvgB(m.id);
+        const smSvg = svgMaker();
+        const mdSvg = svgMaker();
+        const fullSvg = svgMaker();
+        const stats = measureSvg(fullSvg);
+        totalNodes += stats.nodes;
+        totalAnimsAvg += stats.anims;
+        if (stats.persons > maxPersons) maxPersons = stats.persons;
+
+        return `
+          <div class="menu-block">
+            <div class="menu-bar">
+              <h3 class="menu-title"><span class="menu-icon">${m.icon}</span>${m.name}（${m.desc}）</h3>
+              <div class="menu-meta">
+                <span class="meta-chip">人数 ${stats.persons}人</span>
+                <span class="meta-chip">動く部品 ${stats.anims}個</span>
+                <span class="meta-chip">SVG要素 ${stats.nodes}個</span>
+              </div>
+            </div>
+
+            <div class="size-row">
+              <div class="size-card">
+                <div class="size-label">小窓（170×100）ホーム「今日の練習」</div>
+                <div class="stage-frame stage-sm">
+                  ${smSvg}
+                  <div class="home-pill-tl">今日の練習</div>
+                  <div class="home-pill-br">${m.icon} ${m.shortName}</div>
+                </div>
+              </div>
+
+              <div class="size-card">
+                <div class="size-label">中（300×170）練習画面メニュー説明</div>
+                <div class="stage-frame stage-md">
+                  ${mdSvg}
+                  <div class="med-pill">${st.badge}・${m.name}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="size-card">
+              <div class="size-label">全画面（844×390）日送り演出・タイトル背景用</div>
+              <div class="full-scroll">
+                <div class="stage-full-wrap">
+                  ${fullSvg}
+                  ${renderFullOverlay(m.name)}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const avgAnims = Math.round(totalAnimsAvg / targetMenus.length);
+      const avgNodes = Math.round(totalNodes / targetMenus.length);
+
+      return `
+        <section class="style-section" aria-label="${st.name}">
+          <div class="style-head">
+            <div class="style-title-wrap">
+              <span class="style-badge ${st.id === 'B' ? 'b' : ''}">${st.badge}</span>
+              <h2 class="style-name">${st.name}</h2>
+              <p class="style-diff"><strong>現行との違い：</strong>${st.diff}</p>
+            </div>
+            <div class="weight-box">
+              <span class="weight-item">人数上限 <b>${maxPersons}人</b> / 6人</span>
+              <span class="weight-item">動く部品平均 <b>${avgAnims}個</b></span>
+              <span class="weight-item">要素平均 <b>${avgNodes}個</b></span>
+              <span class="weight-item">方式 <b>SVG+CSS</b></span>
+            </div>
+          </div>
+          ${blocks}
+        </section>
+      `;
+    }).join('');
+  }
+
+  /* =========================================================
+     9. コントロール連携（Safari互換のanimation-delay再計算含む）
+  ========================================================= */
+  function setActiveInGroup(container, attr, value) {
+    container.querySelectorAll('button').forEach((b) => {
+      b.classList.toggle('active', b.dataset[attr] === value);
+    });
+  }
+
+  function updateSafariAnimationDelays(durSec) {
+    document.querySelectorAll('[data-delay-factor]').forEach((el) => {
+      const factor = parseFloat(el.dataset.delayFactor);
+      if (!Number.isNaN(factor)) {
+        el.style.animationDelay = `${f2(durSec * factor)}s`;
+      }
+    });
+  }
+
+  function applyIntensity(key) {
+    currentIntensity = key;
+    const cfg = INTENSITY_MAP[key];
+    const rs = document.documentElement.style;
+    rs.setProperty('--dur', cfg.dur);
+    rs.setProperty('--limb-dur', cfg.limb);
+    rs.setProperty('--flag-dur', cfg.flag);
+    rs.setProperty('--speed-op', cfg.speedOp);
+    rs.setProperty('--sweat-op', cfg.sweatOp);
+    updateSafariAnimationDelays(cfg.durSec);
+    document.getElementById('intensity-note').textContent = cfg.note;
+    setActiveInGroup(document.getElementById('intensity-seg'), 'intensity', key);
+  }
+
+  function darkenHex(hex, ratio = 0.46) {
+    const h = hex.replace('#', '');
+    if (h.length !== 6) return '#172554';
+    const r = Math.round(parseInt(h.slice(0, 2), 16) * ratio);
+    const g = Math.round(parseInt(h.slice(2, 4), 16) * ratio);
+    const b = Math.round(parseInt(h.slice(4, 6), 16) * ratio);
+    return '#' + [r, g, b].map((n) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0')).join('');
+  }
+
+  function applyUniColors(main, sub, shorts = null) {
+    const sh = shorts || darkenHex(main, 0.46);
+    const rs = document.documentElement.style;
+    rs.setProperty('--uni-main', main);
+    rs.setProperty('--uni-sub', sub);
+    rs.setProperty('--uni-shorts', sh);
+    document.getElementById('pick-main').value = main;
+    document.getElementById('pick-sub').value = sub;
+    document.getElementById('val-main').textContent = main;
+    document.getElementById('val-sub').textContent = sub;
+    document.getElementById('val-shorts').textContent = sh;
+  }
+
+  function bindEvents() {
+    document.getElementById('intensity-seg').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-intensity]');
+      if (btn) applyIntensity(btn.dataset.intensity);
+    });
+
+    document.getElementById('menu-seg').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-menu]');
+      if (!btn) return;
+      setActiveInGroup(document.getElementById('menu-seg'), 'menu', btn.dataset.menu);
+      renderComparison(btn.dataset.menu);
+      updateSafariAnimationDelays(INTENSITY_MAP[currentIntensity].durSec);
+    });
+
+    document.querySelectorAll('.preset-dot').forEach((dot) => {
+      dot.addEventListener('click', () => {
+        const p = PRESETS[dot.dataset.preset];
+        document.querySelectorAll('.preset-dot').forEach((d) => d.classList.remove('active'));
+        dot.classList.add('active');
+        applyUniColors(p.main, p.sub, p.shorts);
+      });
+    });
+
+    document.getElementById('pick-main').addEventListener('input', (e) => {
+      document.querySelectorAll('.preset-dot').forEach((d) => d.classList.remove('active'));
+      applyUniColors(e.target.value, document.getElementById('pick-sub').value);
+    });
+
+    document.getElementById('pick-sub').addEventListener('input', (e) => {
+      document.querySelectorAll('.preset-dot').forEach((d) => d.classList.remove('active'));
+      applyUniColors(document.getElementById('pick-main').value, e.target.value);
+    });
+
+    document.getElementById('pat-seg').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-pat]');
+      if (!btn) return;
+      document.body.classList.remove('pat-solid', 'pat-stripe', 'pat-band');
+      document.body.classList.add(`pat-${btn.dataset.pat}`);
+      setActiveInGroup(document.getElementById('pat-seg'), 'pat', btn.dataset.pat);
+    });
+
+    document.getElementById('toggle-faces').addEventListener('click', (e) => {
+      const on = document.body.classList.toggle('show-faces');
+      e.currentTarget.classList.toggle('active', on);
+      e.currentTarget.textContent = on ? '顔枠: ON' : '顔枠を表示';
+    });
+
+    document.getElementById('toggle-reduced').addEventListener('click', (e) => {
+      const on = document.body.classList.toggle('reduced-motion');
+      e.currentTarget.classList.toggle('active', on);
+      e.currentTarget.textContent = on ? '静止テスト: ON' : '静止テスト';
+    });
+
+    document.getElementById('toggle-actual').addEventListener('click', (e) => {
+      const on = document.body.classList.toggle('full-actual');
+      e.currentTarget.classList.toggle('active', on);
+      e.currentTarget.textContent = on ? '844実寸: ON' : '844実寸';
+    });
+
+    document.getElementById('overlay-seg').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-ov]');
+      if (!btn) return;
+      document.body.classList.remove('ov-mode-day', 'ov-mode-title');
+      if (btn.dataset.ov === 'day') document.body.classList.add('ov-mode-day');
+      if (btn.dataset.ov === 'title') document.body.classList.add('ov-mode-title');
+      setActiveInGroup(document.getElementById('overlay-seg'), 'ov', btn.dataset.ov);
+    });
+  }
+
+  injectAllKeyframes();
+  bindEvents();
+  renderComparison('all');
+})();
+</script>
+</body>
+</html>

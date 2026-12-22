@@ -13,7 +13,7 @@ const report={id:'g1',day:7,kind:'growth',params:{summary:periodSummary(state,0,
 render(html`<${ReportScreen} state=${state} report=${report} busy=${false} onAcknowledge=${()=>{}}/>`,document.querySelector('#app'));
 await new Promise(r=>setTimeout(r,150));
 const t=document.body.textContent,w=document.querySelector('.week-change');
-const ok=!!w&&/→/.test(w.textContent)&&/〜/.test(w.textContent);
+const ok=!!w&&/[→↑↓]/.test(w.textContent)&&/〜/.test(w.textContent);
 const r=document.querySelector('.coach-report'),first=w?w.getBoundingClientRect().bottom<innerHeight:false;
 out.textContent=(ok||!w&&!!new URLSearchParams(location.search).get('old')?'PASS':'FAIL')+` ${innerWidth}×${innerHeight} 今週の変化=${w?'あり・初期表示で'+(first?'見える':'見えない'):'なし（旧）'} `+(w?w.textContent.slice(0,60):'');
 </script></html>

@@ -2,7 +2,7 @@
 <link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/matches.css">
 <div id="app"></div><pre id="result" style="position:fixed;right:0;bottom:0;font-size:9px;background:#000;color:#fff;z-index:99;margin:0;max-width:60vw;white-space:pre-wrap">RUNNING</pre>
 <script type="module">
-// 試合画面（実際の Worker 経由）で、交代タブの「入れ替え」→2人選択→予約→再開→実況に「入れ替え:」が出る、を確認する。取り消しも。
+// 試合画面（実際の Worker 経由）で、「選手・戦術」の「入れ替え」→2人選択→予約→再開→実況に「入れ替え:」が出る、を確認する。取り消しも。
 import {html,render} from '../../ui/vendor/preact-htm.js';
 import {MatchScreen} from '../../ui/matches.js';
 import {newGame} from '../state.js';
@@ -14,18 +14,18 @@ const until=async(fn,label)=>{for(let i=0;i<600;i++){const v=fn();if(v)return v;
 const btn=re=>[...document.querySelectorAll('button')].find(b=>re.test(b.textContent.trim())&&!b.disabled&&b.offsetParent);
 try{
   render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
-  await until(()=>btn(/(再開|止める)$/),'開始');
-  const sp=document.querySelector('select[aria-label="再生速度"]');if(sp){sp.value='600';sp.dispatchEvent(new Event('change',{bubbles:true}));}
-  btn(/再開$/).click();await wait(1500);
+  await until(()=>btn(/(再開|試合開始|止める)$/),'開始');
+  const sp=document.querySelector('select[aria-label="再生速度"]');if(sp){sp.value='10';sp.dispatchEvent(new Event('change',{bubbles:true}));}
+  btn(/(再開|試合開始)$/).click();await wait(1500);
   (btn(/止める$/)||{click(){}}).click();await until(()=>btn(/再開$/),'停止');
-  const tab=await until(()=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='交代'&&b.offsetParent),'交代タブ');tab.click();await wait(300);
+  (await until(()=>document.querySelector('.live-lineup-open'),'選手・戦術')).click();
   (await until(()=>btn(/^入れ替え$/),'入れ替えモード')).click();await wait(200);
-  const rows=()=>[...document.querySelectorAll('.swap-workbench .sub-roster-row')].filter(b=>!b.disabled);
-  // 取り消し: 予約 → パネルが閉じて再開する。止めてから開き直し、予約中なら取り消す（実行済みなら取り消せないことを確認）
-  rows()[2].click();await wait(100);rows()[5].click();await wait(200);
-  (await until(()=>btn(/入れ替えを予約/),'予約ボタン')).click();
-  await until(()=>!document.querySelector('.substitution-panel'),'予約後に閉じる');
-  await until(()=>[...document.querySelectorAll('.commentary li, .commentary p, .match-panel')].some(e=>/入れ替え:/.test(e.textContent)),'実況に入れ替え');
+  const pins=()=>[...document.querySelectorAll('.live-lineup-players button.compact-pin, .live-lineup-players button.player-pin')].filter(b=>!b.disabled);
+  await until(()=>pins().length>5,'ピッチの選手');
+  pins()[2].click();await wait(200);pins()[5].click();await wait(200);
+  (await until(()=>btn(/入れ替えを予約/),'予約ボタン')).click();await wait(500);
+  (await until(()=>btn(/^観戦を再開$/),'観戦を再開')).click();
+  await until(()=>/入れ替え:/.test(document.body.textContent),'実況に入れ替え');
   (btn(/止める$/)||{click(){}}).click();await wait(300);
   out.textContent='PASS 入れ替えを予約→実行→実況に出た';
 }catch(e){out.textContent='FAIL '+e.message;}

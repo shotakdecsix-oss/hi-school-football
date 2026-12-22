@@ -13,13 +13,13 @@ import {baseSetup,prepareFriendly} from '../friendly.js';
 import {dayFromDate} from '../clock.js';
 import {createSeason} from '../competitions.js';
 const mode=new URLSearchParams(location.search).get('view')||'live',state=newGame(842),session=prepareFriendly(state,baseSetup(state));
-session.input.seed=8;
+session.input.seed=mode==='red'?3:8; // 自校の退場が起きる乱数（起きなくなったら探し直す）
 session.homeName='県立さくら丘高校';session.awayName='横浜みなと総合高校';
 let lastView,zoneRequests=0;
 const NativeWorker=window.Worker;
 window.Worker=class {
  constructor(...args){this.worker=new NativeWorker(...args);this.worker.onmessage=e=>{if(this.first){this.first=false;this.worker.postMessage({id:e.data.id,type:'advance',until:Infinity,stops:mode==='red'?{ownRed:true}:mode==='miss'?{15:true}:{16:true}});return;}if(e.data.value?.frame)lastView=e.data.value;this.onmessage?.(e);};this.worker.onerror=e=>this.onerror?.(e);}
- postMessage(data){if(data.type==='start')this.first=['red','added','miss'].includes(mode);if(data.type==='zones')zoneRequests++;this.worker.postMessage(data);}
+ postMessage(data){if(data.type==='start')this.first=['red','added','miss'].includes(mode);if(data.type==='zones'||data.type==='lineup'&&data.action==='zones')zoneRequests++;this.worker.postMessage(data);}
  terminate(){this.worker.terminate();}
 };
 let initial=createSeason(state);if(mode.startsWith('camp'))initial.clock.day=dayFromDate(2026,mode==='camp-out'?9:7,mode==='camp-out'?1:20);
@@ -37,7 +37,7 @@ try{
   if(mode==='camp'){const b=banner.querySelector('button');assert(!b.disabled,'合宿が手配可能');b.click();await pause(100);assert(document.querySelector('.camp-callout').textContent.includes('夏合宿中'),'手配が反映');}
  }else{
   await wait(()=>lastView&&!document.querySelector('.match-bottom .primary')?.disabled);
-  assert(document.querySelector('select[aria-label="再生速度"]').value==='10','初期速度10倍');
+  assert(document.querySelector('select[aria-label="再生速度"]').value==='2','初期速度2倍');
   for(const name of [session.homeName,session.awayName])assert(document.querySelector('.named-score').textContent.includes(name),'校名表示 '+name);
   if(mode==='added')assert(document.querySelector('.match-clock').textContent.includes('45:00 +'),'追加時間の時計');
   if(mode==='miss'){assert(lastView.events.some(e=>e[1]===15),'外れたシュートの記録');assert(document.querySelector('.commentary').textContent.includes('枠の外'),'外れたシュートを表示');}
@@ -46,13 +46,11 @@ try{
    const bar=document.querySelector('.pitch-max-bar');assert(bar&&bar.textContent.includes('0 - 0'),'全画面のスコア');assert(bar.getBoundingClientRect().width<=innerWidth,'全画面バーの幅');document.querySelector('.pitch-full').click();await pause(100);
   }
   if(mode==='red'){
-   await wait(()=>document.querySelector('dialog[open]'));assert(document.querySelector('dialog h2').textContent.includes('退場'),'退場の配置を自動表示');
+   await wait(()=>document.querySelector('.live-lineup-dialog[open]'));const dialog=document.querySelector('.live-lineup-dialog');
    assert(document.querySelector('.red-card'),'退場カードを表示');
-   button('担当範囲を編集');await pause(100);document.querySelector('dialog [aria-label^="升0a"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));await pause(100);
-   const before=lastView.frame.t;button('この配置を適用');await wait(()=>zoneRequests===1&&!document.querySelector('dialog[open]'));
-   assert(lastView.frame.t===before,'配置変更で時間を進めない');assert(lastView.input.changes.some(c=>c.type==='zones'&&c.gone===9),'Workerで配置を記録');
-   button('指示');await pause(100);button('退場後の配置を変更');await wait(()=>document.querySelector('dialog[open]'));
-   const dialog=document.querySelector('dialog');assert(dialog.scrollWidth<=dialog.clientWidth+1,'配置画面の横はみ出し');
+   button('担当範囲を編集');await pause(100);dialog.querySelector('[aria-label^="升0a"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));await pause(100);
+   const before=lastView.frame.t;button('配置・役割を予約');await wait(()=>zoneRequests===1);
+   assert(lastView.frame.t===before,'配置変更で時間を進めない');assert(dialog.scrollWidth<=dialog.clientWidth+1,'配置画面の横はみ出し');
   }
   const score=document.querySelector('.match-score');assert(score.scrollWidth<=score.clientWidth+1,'スコアの横はみ出し');
  }

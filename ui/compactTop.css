@@ -1,0 +1,92 @@
+/* B197: 上の帯とタブ列を1段に（高校の戦術・試合前） */
+@media (orientation: landscape) { .shell.one-bar > .coach-screen.with-top { grid-row: 1 / -1; padding-top: 3px; } }
+#app .shell.one-bar .with-top > .screen-tabs { flex-wrap: nowrap; min-height: 44px; height: 44px; gap: 4px; padding-block: 0; margin: 0; }
+#app .shell.one-bar .with-top > .screen-tabs .match-tabs { flex: 1 1 0; min-width: 0; overflow-x: auto; gap: 2px; scrollbar-width: none; }
+#app .shell.one-bar .with-top > .screen-tabs .match-tabs button { flex: none; min-height: 40px; padding: 4px 6px; font-size: 11px; }
+@media (max-width: 1099px) { #app .shell.one-bar .with-top > .screen-tabs .match-tabs .line-icon { display: none; } }
+#app .shell.one-bar .with-top > .screen-tabs > button { flex: none; min-height: 40px; padding: 4px 8px; margin: 0; font-size: 11px; }
+#app .shell.one-bar .with-top > .screen-tabs > span[role=status] { flex: 0 1 auto; max-width: 8em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; }
+#app .shell.one-bar .top-inline { display: flex; flex: none; align-items: center; gap: 4px; margin: 0 0 0 2px; font-size: 11px; white-space: nowrap; }
+#app .shell.one-bar .top-inline button { min-height: 40px; min-width: 40px; padding: 4px 8px; margin: 0; font-size: 11px; }
+@media (max-width: 750px) {
+  #app .shell.one-bar .top-date { display: none; }
+}
+@media (orientation: portrait) {
+  #app .shell.one-bar .with-top > .screen-tabs { flex-wrap: wrap; height: auto; }
+  #app .shell.one-bar .with-top > .screen-tabs .match-tabs { flex-basis: 100%; }
+}
+#app .shell.one-bar .suspension-notice { flex: none; margin: 0; padding: 2px 8px; font-size: 11px; line-height: 16px; white-space: nowrap; overflow-x: auto; }
+
+/* B165: ピッチを高さに収め、控えを右に常時表示 */
+#app .shell .side-lineup { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 3px; }
+#app .shell .side-lineup > .lineup-toolbar { flex-wrap: nowrap; min-height: 40px; padding: 0; gap: 4px; }
+#app .shell .side-lineup > .lineup-toolbar :is(button, select, summary) { flex: none; min-height: 40px; font-size: 11px; white-space: nowrap; }
+#app .shell .side-lineup .prematch-presets { flex: none; position: relative; flex-wrap: nowrap; margin: 0; padding: 0; background: none; border: 0; gap: 4px; }
+#app .shell .side-lineup .prematch-label { display: none; }
+#app .shell .side-lineup .prematch-presets > :not(label, button) { position: absolute; top: 100%; left: 0; z-index: 8; background: var(--game-paper, var(--surface-raised)); border-radius: 8px; white-space: nowrap; }
+#app .shell .side-lineup .prematch-presets > small:empty { display: none; }
+.side-lineup .lineup-more { position: relative; margin-left: auto; }
+.side-lineup .lineup-more > summary { display: flex; align-items: center; list-style: none; padding: 0 10px; cursor: pointer; border: 1px solid var(--game-line, var(--border-subtle)); border-radius: 10px; background: var(--game-paper, var(--surface-raised)); }
+.side-lineup .lineup-more > div { position: absolute; right: 0; top: calc(100% + 2px); z-index: 12; display: grid; gap: 4px; padding: 6px; background: var(--game-paper, var(--surface-raised)); border: 1px solid var(--game-line, var(--border-subtle)); border-radius: 10px; box-shadow: 0 4px 12px #0004; }
+.side-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 6px; }
+.side-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 2px; }
+#app .shell .side-main .lineup-pitch-scroll { flex: 1; min-height: 0; overflow: hidden; }
+#app .shell .side-main .team-pitch { min-width: 0; min-height: 0; height: 100%; }
+#app .shell .side-info { flex: none; display: flex; align-items: center; gap: 8px; height: 40px; overflow-x: auto; overflow-y: hidden; white-space: nowrap; scrollbar-width: none; }
+#app .shell .side-info > * { flex: none; margin: 0; }
+#app .shell .side-main > .lineup-link-legend { flex-wrap: nowrap; gap: 3px; font-size: 11px; }
+#app .shell .side-main > .lineup-link-legend span { gap: 1px; }
+#app .shell .side-main > .lineup-link-legend svg { width: 14px; }
+#app .shell .side-info :is(button, summary) { min-height: 40px; }
+.side-bench { min-height: 0; overflow-y: auto; }
+.side-bench > header { display: flex; align-items: center; gap: 6px; min-height: 22px; font-size: 11px; }
+.side-bench > header small { font-size: 11px; }
+.side-bench > p { margin: 0; font-size: 11px; }
+#app .shell .side-bench .bench-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 0; overflow: visible; height: auto; }
+#app .shell .side-bench .bench-slot { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 1px; min-width: 0; height: auto; padding: 0; }
+#app .shell .side-bench .bench-slot .bench-pos { width: 40px; min-width: 0; min-height: 44px; height: 100%; padding: 0 1px; margin: 0; font-size: 11px; }
+#app .shell .side-bench .bench-slot > button { display: block; width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 2px 4px; border-radius: 8px; text-align: left; overflow: hidden; font-size: 11px; line-height: 13px; }
+#app .shell .side-bench .bench-slot > button .face { display: none; }
+#app .shell .side-bench .bench-copy { display: block; min-width: 0; }
+#app .shell .side-bench .bench-copy > * { display: block; max-width: 100%; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; line-height: 13px; }
+#app .shell .side-bench .bench-copy meter { width: 30px; height: 6px; }
+@media (max-width: 750px) {
+  .side-body { grid-template-columns: minmax(0, 1fr) 150px; }
+  #app .shell .side-bench .bench-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (orientation: portrait) {
+  .side-body { display: flex; flex-direction: column; overflow-y: auto; }
+  #app .shell .side-main { flex: none; height: 360px; }
+  .side-bench { flex: none; overflow: visible; }
+}
+.side-lineup .roster-picker { top: 56px !important; }
+/* 控えは名前＋「★・位置・学年」の2行と理解度の細い線（9人が844×390に収まる） */
+#app .shell .side-bench .bench-copy { display: flex; flex-wrap: wrap; align-content: center; column-gap: 3px; }
+#app .shell .side-bench .bench-copy > :first-child { flex: 0 0 100%; }
+#app .shell .side-bench .bench-copy > .bench-stars { flex: none; }
+#app .shell .side-bench .bench-copy > small { flex: 1 1 0; min-width: 0; }
+#app .shell .side-bench .bench-copy > :last-child:not(small) { flex: 0 0 100%; height: 4px; min-height: 0; line-height: 4px; }
+#app .shell.one-bar .with-top > .screen-body { flex: 1; min-height: 0; overflow-y: auto; margin: 0; }
+#app .shell .side-info { gap: 4px; }
+#app .shell .side-info .formation-familiarity { padding: 0 2px; }
+#app .shell .side-main { position: relative; }
+#app .shell .side-main > .lineup-link-legend { position: absolute; right: 4px; bottom: 46px; margin: 0; padding: 1px 6px; border-radius: 6px; background: var(--game-paper, var(--surface-raised)); pointer-events: none; }
+#app .shell.one-bar .with-top > .screen-body { display: flex; flex-direction: column; }
+#app .shell.one-bar .with-top > .screen-body > .side-lineup { flex: 1 1 0; }
+#app .shell.one-bar .with-top > .screen-body > .inline-notice { flex: none; }
+#app .shell.one-bar .with-top > .screen-body > .inline-notice:empty { display: none; }
+#app .shell.one-bar .with-top > .screen-body > :not(.side-lineup) { flex-shrink: 0; }
+#app .shell.one-bar .with-top > .screen-tabs :is(button, .match-tabs button) { min-width: 40px; }
+#app .shell .with-top .role-q > summary { min-width: 40px; }
+#app .shell .side-bench > header .label-help { position: relative; }
+#app .shell .side-bench > header .label-help::after { content: ''; position: absolute; inset: -10px; }
+/* 控えの3行: 名前／位置・学年・疲労／★と理解度（学年と疲労が切れないように） */
+#app .shell .side-bench .bench-copy > small { order: 1; flex: 0 0 100%; display: flex; align-items: center; gap: 2px; }
+#app .shell .side-bench .bench-copy > .bench-stars { order: 2; }
+#app .shell .side-bench .bench-copy > :last-child:not(small) { order: 3; flex: 1 1 0; min-width: 0; align-self: center; }
+#app .shell .side-bench .bench-copy meter { flex: 0 1 30px; min-width: 16px; margin-left: auto; }
+#app .shell .side-main > .lineup-link-legend { top: 2px; bottom: auto; }
+#app .shell.one-bar .with-top > .screen-tabs .coach-help-button { min-width: 40px; width: 40px; }
+#app .shell.one-bar .with-top > .tactics-library-bar:empty { display: none; }
+#app .shell .side-bench > .lineup-swap-note { margin: 0 0 3px; font-size: 11px; line-height: 14px; }
+#app .shell .side-bench > .pitch-caption { margin: 3px 0 0; font-size: 11px; }

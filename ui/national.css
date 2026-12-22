@@ -153,9 +153,7 @@
 
 .nat-schedule { grid-template-rows: minmax(0, 1fr); }
 .nat-schedule .schedule-screen { grid-row: 1; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
-.nat-schedule .screen-tabs { padding-bottom: 4px; }
-.nat-schedule .screen-tabs .soft-tabs button { min-height: 44px; }
-.nat-schedule .screen-tabs small { font-size: var(--font-caption); }
+.nat-schedule .bar-tabs small { font-size: var(--font-caption); }
 .nat-schedule-body h2 { margin: 0 0 5px; color: var(--text-muted); font-size: var(--font-small); }
 .nat-schedule-body .compact-fixture { min-height: 44px; }
 .nat-schedule-body .compact-fixture > strong { font-size: var(--font-small); }

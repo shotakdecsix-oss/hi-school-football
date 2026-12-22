@@ -67,8 +67,6 @@
 .training-screen .training-edit article>div:first-child>b {grid-column:1;grid-row:1;color:var(--game-muted,#645646);}
 .training-screen .training-edit h2 {grid-column:1/-1;grid-row:2;white-space:normal;font-size:15px;margin:0 0 5px;}
 .training-screen .training-edit .training-scene {grid-column:1/-1;grid-row:3;width:100%;max-height:170px;}
-.training-screen .screen-tabs .match-tabs {flex:1;min-width:0;overflow-x:auto;}
-.training-screen .screen-tabs .match-tabs button {flex:none;min-height:44px;}
 .training-screen .session-controls select {min-width:0;min-height:44px;}
 .training-screen .session-controls>button {flex:none;padding:6px 8px;white-space:nowrap;}
 .training-screen .session-controls select:first-child {flex:1;width:0;}

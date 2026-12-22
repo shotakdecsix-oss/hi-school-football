@@ -18,7 +18,7 @@ const viewport = portrait ? { width: 390, height: 844 } : { width: 844, height: 
 const KINDS = {
   左ナビ: ['.bar-nav, .nav', V['--nav-w'], V['--nav-btn-h'], V['--nav-font']],
   見出し行: ['.bar-head, header.bar, .sx-bar, .nat-home-bar, .nat-tactics-bar', V['--head-h'], V['--bar-btn-h'], V['--bar-font']],
-  タブ行: ['.bar-tabs, .screen-tabs, .sx-tabs, .pro-nav, .nat-tabs', V['--tab-h'], V['--bar-btn-h'], V['--bar-font']],
+  タブ行: ['.bar-tabs, .sx-tabs, .pro-nav, .nat-tabs', V['--tab-h'], V['--bar-btn-h'], V['--bar-font']],
   操作行: ['.bar-ops, .lineup-toolbar', V['--ops-h'], V['--bar-btn-h'], V['--bar-font']],
   下部の帯: ['.bar-foot, .pitch-max-bar', V['--foot-h'], V['--foot-btn-h'], V['--bar-font']],
 };

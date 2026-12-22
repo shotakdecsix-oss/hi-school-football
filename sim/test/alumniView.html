@@ -27,7 +27,7 @@ else{
   if(getComputedStyle(list).listStyleType!=='none')errs.push('卒業生の行に「•」が付く');
   for(const li of list.querySelectorAll(':scope>li'))if(getComputedStyle(li).display==='list-item'&&getComputedStyle(li).listStyleType!=='none')errs.push('行の印');
 }
-const head=document.querySelector('.graduate-detail>.screen-tabs'),root=document.querySelector('.graduate-detail');
+const head=document.querySelector('.graduate-detail>.bar-tabs'),root=document.querySelector('.graduate-detail');
 const body=document.querySelector('.graduate-detail>.screen-body'),card=body?.firstElementChild;
 if(card){const a=card.getBoundingClientRect(),b=body.getBoundingClientRect();if(a.top<b.top-0.5||a.left<b.left-0.5||a.right>b.right+0.5)errs.push('上部の枠が切れる');}
 if(head){const r=head.getBoundingClientRect(),q=root.getBoundingClientRect();if(r.top<q.top-0.5||r.top<-0.5)errs.push('上部の枠が切れる');

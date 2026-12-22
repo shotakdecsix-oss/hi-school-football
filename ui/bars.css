@@ -1,5 +1,6 @@
 /* バーの共通の形（4モード）。バーの大きさ・角・間隔・文字・並び・あふれ方はここだけに書く。色は各テーマの CSS。
-   規格: docs/design/バーの棚卸しと規格案.md §2。試験: sim/test/barCss.js。順1ではまだどの画面も読み込まない。 */
+   規格: docs/design/バーの棚卸しと規格案.md §2。試験: sim/test/barCss.js。順2: タブ行は全画面が .bar-tabs。
+   ほかの CSS のボタン指定に負けないよう :is(#_, …) で詳しさを上げる（#_ という要素は無い）。 */
 :root {
   --nav-w: 56px;
   --nav-btn-w: 48px;
@@ -21,10 +22,23 @@
 .bar-nav button { flex:none; box-sizing:border-box; width:var(--nav-btn-w); min-height:var(--nav-btn-h); padding:0; border-radius:var(--bar-btn-radius); font-size:var(--nav-font); }
 .bar-head, .bar-tabs, .bar-ops, .bar-foot { box-sizing:border-box; display:flex; flex-wrap:nowrap; align-items:center; gap:var(--bar-gap); min-width:0; padding:0 var(--bar-gap); border-radius:var(--bar-radius); }
 .bar-head { height:var(--head-h); }
-.bar-tabs { height:var(--tab-h); overflow-x:auto; }
+.bar-tabs { flex:none; height:var(--tab-h); margin:1px; border:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; }
+/* タブの列だけ横に流れ、後ろの操作は右に残る。入りきらない幅では行ごと横に流れる */
+.bar-scroll { display:flex; flex:1 1 0; align-items:center; gap:var(--bar-gap); min-width:160px; height:100%; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; position:relative; }
+:is(#_, .bar-tabs) > button, :is(#_, .bar-tabs) > .bar-scroll > button { display:inline-flex; flex:none; align-items:center; justify-content:center; gap:4px; height:var(--bar-btn-h); min-height:var(--bar-btn-h); min-width:var(--bar-btn-min-w); margin:0; padding:0 8px; border-radius:var(--bar-btn-radius); font-size:var(--bar-font); line-height:16px; white-space:nowrap; }
+/* 右側の ⚙・進む（見出し行に分けるまではタブ行の中） */
+:is(#_, .bar-tabs):is(#_, .bar-tabs) > .top-inline > button { height:var(--bar-btn-h); min-height:var(--bar-btn-h); border-radius:var(--bar-btn-radius); font-size:var(--bar-font); }
+.bar-tabs > :is(h2, small, span, strong) { flex:none; margin:0; white-space:nowrap; }
+.bar-tabs > h2 { font-size:16px; }
+.bar-tabs > span[role=status]:empty { display:none; }
+.bar-scroll .line-icon { width:14px; height:14px; }
+/* 後ろに操作が多い行・タブが多い行は左右の余白を詰める */
+:is(#_, .bar-tabs):is(.bar-crowded, .bar-tight) > .bar-scroll > button { padding:0 4px; }
+.bar-tabs.bar-crowded > .bar-scroll { gap:3px; }
+@media (max-width:1099px) { .bar-tabs.bar-crowded .line-icon { display:none; } }
 .bar-ops { height:var(--ops-h); }
 .bar-foot { height:var(--foot-h); }
-:is(.bar-head, .bar-tabs, .bar-ops, .bar-foot) button { flex:none; box-sizing:border-box; height:var(--bar-btn-h); min-width:var(--bar-btn-min-w); border-radius:var(--bar-btn-radius); font-size:var(--bar-font); white-space:nowrap; }
+:is(.bar-head, .bar-ops, .bar-foot) button { flex:none; box-sizing:border-box; height:var(--bar-btn-h); min-width:var(--bar-btn-min-w); border-radius:var(--bar-btn-radius); font-size:var(--bar-font); white-space:nowrap; }
 .bar-foot button { height:var(--foot-btn-h); }
 .bar-head > .bar-title { flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .bar-ops > .bar-more { margin-left:auto; }

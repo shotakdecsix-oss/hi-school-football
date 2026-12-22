@@ -51,7 +51,7 @@ for (const [vn, vp] of [['sp', { width: 844, height: 390 }], ['pc', { width: 128
       const root = document.querySelector('.shell'); const vis = e => e.getClientRects().length > 0;
       const txt = [...new Set(root.innerText.split('\n').map(t => t.trim()).filter(Boolean))].sort();
       const ctl = [...root.querySelectorAll('button,summary,select,input,textarea,a[href],[role=button],[role=tab]')].filter(vis).map(e => {
-        const r = e.getBoundingClientRect(); return { s: e.closest('.detail-tabs,.screen-tabs') ? 1 : 0, k: `${e.tagName.toLowerCase()}|${(e.getAttribute('aria-label') || e.innerText || e.value || e.placeholder || '').trim().slice(0, 40)}|${e.disabled ? 'dis' : ''}|${e.getAttribute('aria-pressed') ?? ''}`, w: Math.round(r.width), h: Math.round(r.height), x: Math.round(r.x), y: Math.round(r.y) };
+        const r = e.getBoundingClientRect(); return { s: e.closest('.bar-tabs') ? 1 : 0, k: `${e.tagName.toLowerCase()}|${(e.getAttribute('aria-label') || e.innerText || e.value || e.placeholder || '').trim().slice(0, 40)}|${e.disabled ? 'dis' : ''}|${e.getAttribute('aria-pressed') ?? ''}`, w: Math.round(r.width), h: Math.round(r.height), x: Math.round(r.x), y: Math.round(r.y) };
       });
       const icons = [...root.querySelectorAll('svg')].filter(vis).map(s => [...s.querySelectorAll('path,circle,rect,line,polyline')].map(x => (x.getAttribute('d') || x.getAttribute('points') || x.outerHTML).slice(0, 30)).join('')).sort();
       // 文字色と背景色のコントラスト比（背景は祖先の半透明を重ねて求める。4.5 未満を列挙。グラデ・画像の上は対象外）
@@ -79,13 +79,13 @@ for (const [vn, vp] of [['sp', { width: 844, height: 390 }], ['pc', { width: 128
     await dump('home');
     await p.locator('.nav button:visible').nth(1).click(); await p.waitForTimeout(800); await close();
     for (const t of ['状態', '能力', 'スタッツ', '気持ち', '選手層', '背番号']) {
-      await p.locator('.screen-tabs .match-tabs button', { hasText: new RegExp('^\\s*' + t + '\\s*$') }).first().click({ timeout: 3000 }).catch(e => errs.push('tab ' + t)); await p.waitForTimeout(500); await close(); await dump('players_' + t);
+      await p.locator('.bar-tabs .bar-scroll button', { hasText: new RegExp('^\\s*' + t + '\\s*$') }).first().click({ timeout: 3000 }).catch(e => errs.push('tab ' + t)); await p.waitForTimeout(500); await close(); await dump('players_' + t);
     }
-    await p.locator('.screen-tabs .match-tabs button', { hasText: /^\s*状態\s*$/ }).first().click().catch(() => {}); await p.waitForTimeout(400);
+    await p.locator('.bar-tabs .bar-scroll button', { hasText: /^\s*状態\s*$/ }).first().click().catch(() => {}); await p.waitForTimeout(400);
     const row = p.locator('.squad-table button:not([aria-label$="並べ替え"]), .squad-table tbody tr, .squad-row').first();
     await row.click({ timeout: 3000 }).catch(e => errs.push('row ' + e.message.split('\n')[0])); await p.waitForTimeout(700); await close(); await dump('detail_0');
-    const dts = (await p.locator('.detail-tabs button').allInnerTexts()).map(t => t.trim()).filter(Boolean);
-    for (const [i, t] of dts.entries()) { await p.locator('.detail-tabs button').nth(i).click().catch(() => {}); await p.waitForTimeout(500); await close(); await dump('detail_' + (i + 1) + '_' + t); }
+    const dts = (await p.locator('.detail-tabs .bar-scroll button').allInnerTexts()).map(t => t.trim()).filter(Boolean);
+    for (const [i, t] of dts.entries()) { await p.locator('.detail-tabs .bar-scroll button').nth(i).click().catch(() => {}); await p.waitForTimeout(500); await close(); await dump('detail_' + (i + 1) + '_' + t); }
   } catch (e) { errs.push(e.message.split('\n')[0]); }
   result[vn + '/errors'] = errs; await ctx.close();
 }

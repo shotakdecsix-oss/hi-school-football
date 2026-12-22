@@ -28,7 +28,7 @@ const blank = () => p.evaluate(() => { const m = document.querySelector('.shell 
 let visited = 0;
 try {
   await p.goto(`${base}/game.html`); await wait(2500);
-  await p.locator('button:visible', { hasText: /はじめる/ }).first().click({ timeout: 3000 }).then(() => wait(800)).catch(() => {});
+  await p.locator('button:visible', { hasText: /モード選択へ/ }).first().click({ timeout: 3000 }).then(() => wait(800)).catch(() => {});
   await p.locator('button:visible', { hasText: 'はじめから' }).first().click(); await wait(900);
   await p.locator('label:visible, .slot:visible', { hasText: 'スロット 1' }).first().click();
   await p.locator('button:visible', { hasText: 'このスロットで始める' }).click(); await wait(4000);

@@ -66,8 +66,8 @@ try{
     const inspect=async label=>{const info=await evaluate('({width:innerWidth,height:innerHeight,dialogs:document.querySelectorAll("dialog[open]").length,overflow:document.documentElement.scrollWidth>innerWidth})');info.chars=await evaluate('('+visibleChars.toString()+')()');console.log(label,JSON.stringify(info));if(info.overflow)throw Error('画面幅の超過 '+label);};
     for(const version of ['before','after']){
       await clean();const prefix=version==='before'?'/before':'';
-      await size(844,390);await navigate(prefix+'/game.html');if(version==='after'){await wait('document.body.innerText.includes("はじめる")');await capture('title-after');}
-      if(version==='after'){await clickText('▶ はじめる');await wait('!!document.querySelector(".mode-grid")');await capture('modes-'+version);await inspect('モード選択');await clickText('はじめから');}
+      await size(844,390);await navigate(prefix+'/game.html');if(version==='after'){await wait('document.body.innerText.includes("モード選択へ")');await capture('title-after');}
+      if(version==='after'){await clickText('モード選択へ');await wait('!!document.querySelector(".mode-grid")');await capture('modes-'+version);await inspect('モード選択');await clickText('はじめから');}
       else{await wait('!!document.querySelector(".title-mode")');await capture('modes-'+version);await contains('はじめから');}
       await click('.coach-saves[open] input[name="save-slot"]');await click('.coach-saves[open] button[type="submit"]');
       await wait('!!document.querySelector(".home-screen")');await contains('選手');await wait('!!document.querySelector(".squad-table")');
@@ -84,7 +84,7 @@ try{
         await contains('戦術');await wait('!!document.querySelector(".tactics-screen")');
         await contains('プリセット');await clickText('保存');await wait('!!document.querySelector(".slot-panel .formation-preview")');
         await contains('設定を保存');await wait('document.body.innerText.includes("保存しました")');
-        await navigate('/game.html');await clickText('▶ はじめる');await clickText('続きから');
+        await navigate('/game.html');await clickText('モード選択へ');await clickText('続きから');
         await wait('!!document.querySelector(".home-screen")');await contains('戦術');await contains('プリセット');
         await wait('!!document.querySelector(".slot-panel .formation-preview")');
       }
@@ -141,7 +141,7 @@ try{
     if(errors.length)throw Error('画面の実行時例外 '+errors.slice(-5).join(' '));
     console.log('Jリーグ・サクセスの戦術／HUD・指定分計算・結果を確認');
   }else{
-    await navigate('/game.html');await wait('document.body.innerText.includes("はじめる")');await capture('title-after');await clickText('▶ はじめる');await wait('!!document.querySelector(".mode-grid")');await capture('modes-after');
+    await navigate('/game.html');await wait('document.body.innerText.includes("モード選択へ")');await capture('title-after');await clickText('モード選択へ');await wait('!!document.querySelector(".mode-grid")');await capture('modes-after');
   }
   if(errors.length){console.log('実行時例外',errors.slice(-5));throw Error('画面の実行時例外');}
   await Promise.race([send('Browser.close'),sleep(1200)]);

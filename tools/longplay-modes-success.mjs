@@ -1,5 +1,5 @@
 // 長期プレイ点検（サクセス）。画面を使わず sim/success を呼び、ポジションと選び方を変えて引退まで回す。
-//   node tools/longplay-modes-success.mjs [--careers 72] [--from 1] [--engine] [--years 3] [--json 出力先]
+//   node tools/longplay-modes-success.mjs [--ablate] [--careers 72] [--from 1] [--engine] [--years 3] [--json 出力先]
 // 既定は簡易版（本戦・カップ・サブ組は仮の結果。tools/successYears.js と同じ式）。--engine は実エンジン（1季 数分）。
 // 続きもの（ARC）は本番どおり on。途中の保存→読込→続行が一致するかも数える。
 import { writeFileSync } from 'node:fs';
@@ -27,6 +27,12 @@ export const POLICIES = {
   trait: ['trait', 'normal', 'up', 'mix', 'mix'], // 特性の場面ばかり
   lazy: ['default', 'normal', 'decline', 'skip', 'later'], // 何も決めない
 };
+// --ablate: 無難(watanabe)から1項目だけ変えた型（強度だけ・場面の選び方だけ）
+const ABLATE = { normal: ['rotate', 'normal'], light: ['rotate', 'light'], hard: ['rotate', 'hard'], one: ['one', 'normal'], trait: ['trait', 'normal'], request: ['request', 'normal'] };
+if (process.argv.includes('--ablate')) {
+  for (const k of Object.keys(POLICIES)) delete POLICIES[k];
+  for (const [k, [how, intensity]] of Object.entries(ABLATE)) POLICIES[k] = [how, intensity, 'decline', 'first', 'first'];
+}
 const noise = (s, key, f, lo, hi) => randomInt(s.seed, 9100, `${s.season}:${s.round}:${key}`, f, lo, hi);
 function stubPlayed(state, prepared, kind) {
   const hero = state.hero, status = prepared.status, key = `${kind}:${status}`, input = prepared.input;
@@ -169,7 +175,7 @@ console.log(`サクセス長期 / エンジンv${ENGINE_VERSION} / ${engine ? '�
 for (const e of errors.slice(0, 8)) console.log('  例外', JSON.stringify(e));
 group('選び方', (c) => c.policy);
 group('ポジション', (c) => c.position);
-console.log(`\n[同じ種どうし] 最高総合力の差(選び方の最大−最小) 平均 ${f(mean(Object.values(paired).map((p) => { const v = Object.values(p).map(peak); return Math.max(...v) - Math.min(...v); })))}。無難との差: ${ids.slice(1).map((id) => `${id} ${f(mean(Object.values(paired).filter((p) => p[id] && p.watanabe).map((p) => peak(p[id]) - peak(p.watanabe))))}`).join(' ')}`);
+console.log(`\n[同じ種どうし] 最高総合力の差(選び方の最大−最小) 平均 ${f(mean(Object.values(paired).map((p) => { const v = Object.values(p).map(peak); return Math.max(...v) - Math.min(...v); })))}。無難との差: ${ids.slice(1).map((id) => `${id} ${f(mean(Object.values(paired).filter((p) => p[id] && p[ids[0]]).map((p) => peak(p[id]) - peak(p[ids[0]]))))}`).join(' ')}`);
 const rows = results.flatMap((c) => c.rows);
 const byAge = {};
 for (const r of rows) (byAge[r.age] ??= []).push(r);

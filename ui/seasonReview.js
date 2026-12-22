@@ -33,6 +33,7 @@ import {transitionReason} from '../sim/seasonTransition.js';
 import {ConversionReport} from './conversion.js';
 import {judgeTarget,judgeExtra} from '../sim/yearGoals.js';
 import {RetirementCeremony} from './ceremonies.js';
+import {RetirementIntro} from './retirement.js';
 import {LineIcon} from './lineIcon.js';
 import {schoolKit} from '../data/kits.js';
 import {WeekSteps} from './feel.js';
@@ -91,7 +92,11 @@ export function ReportScreen({state,report,busy,onAcknowledge,onAct,onPage,onSuc
   if(report.kind==='vendor')return html`<${VendorVisitReport} state=${state} report=${report} onAcknowledge=${onAcknowledge} onPage=${onPage||(()=>onAcknowledge(report.id))}/>`;
   if(report.kind==='sponsor')return html`<${SponsorReport} state=${state} report=${report} onAcknowledge=${onAcknowledge} onPage=${onPage||(()=>onAcknowledge(report.id))}/>`;
   if(report.kind==='arc'){const ending=arcEnding(state,report);return html`<section class="period-report coach-report soft-ui" aria-label="ニュースの本文"><header><h2><${LineIcon} name="story"/> 続きもの 結末</h2><small>${dateLabel(ending?.day??report.day)}</small></header><div class="report-body">${ending?html`<${ArcEndingReport} ending=${ending}/>`:html`<p>記録が残っていません。</p>`}</div><footer><button onClick=${()=>onAcknowledge(report.id)}>ニュースへ戻る</button></footer></section>`;} // B79-A4
-  if(report.kind==='retirement')return html`<${RetirementCeremony} key=${report.id} state=${state} report=${report} busy=${busy} readOnly=${readOnly} onAcknowledge=${onAcknowledge}/>`;
+  if(report.kind==='retirement'){
+    const list=html`<${RetirementCeremony} key=${report.id} state=${state} report=${report} busy=${busy} readOnly=${readOnly} onAcknowledge=${onAcknowledge}/>`;
+    // 当日の報告だけ、一覧の前に場面を流す（ニュースから読み直すときは一覧だけ）
+    return readOnly?list:html`<${RetirementIntro} key=${report.id} state=${state} report=${report}>${list}<//>`;
+  }
   const targets=onSuccess?successTargets(state,report):[];
   const weekly=report.kind==='growth',monthly=report.kind==='monthly',generation=report.kind==='generation';
   const summary=weekly?report.params.summary:monthly?report.params:null,changes=weekly?report.params.changes:monthly?report.params.changes:[],ids=[...new Set(changes.map(c=>c[0]))];

@@ -301,12 +301,7 @@ dialog .coach-help-body {color:var(--game-ink)}
 .recruit-actions {position:sticky;top:0;z-index:1;background:var(--game-paper);padding:3px 0}
 .finance-summary>span {background:var(--game-white);border:1px solid var(--game-rule);border-radius:8px;padding:4px 6px}
 .finance-summary b {display:block}
-.joining-ceremony {background:linear-gradient(130deg,#fff3df,#f5d2d8,#d9f1d9);border:2px solid #8d6c68;border-radius:12px;padding:6px;color:var(--game-ink)}
-.joining-ceremony .training-scene {width:min(320px,100%);height:auto}
-.joining-ceremony ol {display:flex;flex-wrap:wrap;gap:5px;list-style:none;padding:0}
-.joining-ceremony li {display:flex;align-items:center;gap:3px;background:var(--game-white);border-radius:8px;padding:3px;animation:join-in .35s both;animation-delay:calc(var(--entry)*90ms)}
 @keyframes join-in {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){.joining-ceremony li{animation:none}}
 
 @media(orientation:portrait) {
   .shell .squad-table.mode-状態>button {grid-template-columns:minmax(0,1fr) 66px;grid-template-rows:auto auto auto;min-height:82px;align-items:center;gap:2px 5px;padding:5px}
@@ -332,6 +327,8 @@ dialog .coach-help-body {color:var(--game-ink)}
 /* ピッチ上の選手札でも名前と位置を読める濃さにする。 */
 .player-pin:not(.vacant) {background:var(--game-paper)!important;color:var(--game-ink)!important;border:2px solid var(--game-line)!important}
 .player-pin :is(.pin-name,.pin-type,.pin-pos,.pin-role,.pin-no,.pin-head,.pin-fatigue-row) {color:var(--game-ink)}
+.player-pin:not(.vacant) b {color:var(--game-ink)}
+.shell:not(.mint-pitch) .player-pin.vacant b {color:inherit}
 .player-pin[aria-pressed=true] {outline:2px solid var(--game-blue);outline-offset:1px}
 .match-screen.pitch-max .pitch3d-tools {left:auto;right:8px;bottom:100px;max-width:45%}
 @media(max-width:620px) {
@@ -632,3 +629,8 @@ dialog .coach-help-body {color:var(--game-ink)}
 .shell .recruit-layout.soft-ui button.recruit-candidate[aria-pressed=true],
 .shell .recruit-layout.soft-ui button.recruit-candidate[aria-pressed=true] :is(b,span,em,i,strong,small) {color:var(--game-ink)}
 .live-lineup-dialog .style-grid button[aria-pressed=true] :is(b,small) {color:#fff}
+
+/* 薄い地の選択中ボタン: 「押下ボタンの中は白文字」（下の共通規則）を打ち消して読めるようにする */
+.sx button.pro-pick[aria-pressed=true] {background:#e2ecff;color:var(--game-ink);outline:2px solid var(--game-blue);outline-offset:-2px}
+.sx button:is(.pro-pick,.sx-offer)[aria-pressed=true]:not(.mode-card):not(.player-pin) :is(b,strong,span,small) {color:inherit}
+.sx button.sx-offer[aria-pressed=true]:not(.mode-card):not(.player-pin) span.eyebrow {color:var(--ui-mint-ink)}

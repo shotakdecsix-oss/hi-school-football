@@ -11,9 +11,6 @@
   --surface-raised:var(--home-paper); --soft-line:var(--ds-border);
   --soft-mint:var(--home-blue); --accent:var(--home-orange); --accent-soft:var(--home-accent-surface);}
 .shell.mint-pitch:where(.ds-dark){grid-template-rows:58px minmax(0,1fr);}
-.mint-pitch:where(.ds-dark) .bar-nav{background:var(--bg-nav);border-color:var(--ds-border);color:var(--text-main);}
-.mint-pitch:where(.ds-dark) .bar-nav button{color:var(--text-sub);}
-.mint-pitch:where(.ds-dark) .bar-nav button[aria-current=page]{background:var(--home-accent);color:var(--on-accent);border:2px solid var(--home-accent);}
 .mint-pitch:where(.ds-dark) .bar{margin:5px 8px 0; padding:3px 7px; gap:7px; min-width:0;
   border:var(--bw-panel) solid var(--home-line);border-radius:var(--r-panel);background:var(--home-paper);
   color:var(--home-ink);}

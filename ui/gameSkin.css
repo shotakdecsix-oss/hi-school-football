@@ -24,9 +24,6 @@
   background:var(--game-paper); border:2px solid var(--game-line);
   border-radius:13px; margin:4px 8px 0; padding:3px 8px; color:var(--game-ink);
 }
-.shell:not(.mint-pitch) .bar-nav,.sx:not(.nat) .bar-nav {
-  background:var(--game-nav); color:#fff7e5;
-}
 :is(.shell:not(.mint-pitch),.sx,.match-screen,.title-screen,dialog) button {
   border-color:var(--game-line); border-radius:999px;
   background:var(--game-white); color:var(--game-ink);
@@ -248,8 +245,6 @@ dialog .coach-help-body {color:var(--game-ink)}
 }
 
 /* ナビと表の読みやすさ */
-.shell:not(.mint-pitch) .bar-nav button,.sx:not(.nat) .bar-nav button {background:transparent;color:#f1e9d5;border:1px solid transparent;box-shadow:none}
-.shell:not(.mint-pitch) .bar-nav button[aria-current=page],.sx:not(.nat) .bar-nav button[aria-current=page] {background:var(--game-blue);color:#fff;border:2px solid #a3bdf2}
 .shell:not(.mint-pitch) .squad-table.mode-状態>button {min-height:38px;padding:3px 7px;margin-bottom:3px}
 .shell:not(.mint-pitch) .squad-table.mode-状態 .player-card-copy {display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 6px}
 .shell:not(.mint-pitch) .squad-table.mode-状態 .player-card-meta {gap:3px}
@@ -412,7 +407,7 @@ dialog .coach-help-body {color:var(--game-ink)}
 .shell.mint-pitch::before,.shell.mint-pitch::after {
   content:'';position:fixed;top:0;bottom:0;z-index:1;pointer-events:none;
 }
-.shell.mint-pitch::before {left:0;width:var(--safe-left);background:#263b30}
+.shell.mint-pitch::before {left:0;width:var(--safe-left);background:var(--nav-bg,#26372e)}
 .shell.mint-pitch::after {right:0;width:var(--safe-right);background:#bce3cb}
 @media(orientation:portrait) {.shell.mint-pitch::before {background:#bce3cb}}
 .shell:not(.mint-pitch),.sx {

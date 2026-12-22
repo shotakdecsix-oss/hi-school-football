@@ -131,7 +131,7 @@ async function schoolOrNationalSave(page, mode) {
   const before = await saved();
   await apply(page, '自由な配置');
   assert.deepEqual(await saved(), before);
-  await page.locator('.tactics-screen .screen-tabs > button').last().click();
+  await page.locator('.tactics-screen .bar-tabs > button').last().click();
   if (mode === 'school') await button(page.getByRole('dialog', { name: '操作の確認' }), '続ける').click();
   await page.locator('.tactics-library-bar').getByText('下書きに反映しました', { exact: true }).waitFor({ state: 'hidden' });
   const after = await saved();
@@ -309,7 +309,7 @@ async function historicalNational(page, dimensions) {
     await button(page, '下書きに反映').click();
     assert.deepEqual(await saved(), current);
     await captureHistorical(page, `applied-${year}`, dimensions);
-    await page.locator('.tactics-screen .screen-tabs > button').last().click();
+    await page.locator('.tactics-screen .bar-tabs > button').last().click();
     await page.locator('.tactics-library-bar').getByText('下書きに反映しました', { exact: true }).waitFor({ state: 'hidden' });
     const after = await saved();
     const preset = after.presets.find(({ id }) => id === after.lineup.tactic);

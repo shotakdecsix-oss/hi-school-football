@@ -22,6 +22,7 @@ import {GraduateCards,RecruitResult} from './clubCollections.js';
 import {AlumniList} from './alumni.js';
 import {HonorsTab} from './honors.js';
 import {PlayerLabel,LabelHelpLink} from './playerLabel.js';
+import { TabRow } from './bars.js';
 
 // 選択画面専用。校IDから他校の配色を決める KIT_PALETTE は拡張しない。
 const KIT_COLOR_GROUPS = [
@@ -93,7 +94,7 @@ function ClubGoals({state,busy,onChange}) {
 }
 function GraduateDetail({state,player,onClose}) {
   const stats=officialPlayerStats(state).get(player.id)||emptyMatchStats(),body=player.play.body;
-  return html`<section class="coach-screen graduate-detail soft-ui"><header class="screen-tabs"><button onClick=${onClose}>‹ 卒業生一覧</button><h2><${PlayerLabel} player=${player}/></h2></header>
+  return html`<section class="coach-screen graduate-detail soft-ui"><${TabRow}><button onClick=${onClose}>‹ 卒業生一覧</button><h2><${PlayerLabel} player=${player}/></h2></${TabRow}>
     <div class="screen-body"><div class="person-profile soft-card"><${Portrait} player=${player} size=${96}/><div>
       <p>${primaryPosition(player)} · ${careerLabel(player)}</p>${destinationOf(state,player.id)?html`<p>現在の所属 ${destinationOf(state,player.id)}</p>`:null}<p>生年月日 ${birthdayLabel(player.born)}</p><p>${body.h}cm ／ ${body.foot==='left'?'左':'右'}利き</p>
       <p>高校での公式戦通算 ${stats.apps}試合 · ${stats.min}分 · ${stats.g}得点 · ${stats.a}アシスト</p>
@@ -163,7 +164,7 @@ export function ClubScreen({state,onExport,busy,onRecruit,onChange}) {
   const graduates=Object.values(state.persons).filter(p=>p.status==='graduate').sort((a,b)=>b.life.log.findLast(e=>e[1]==='graduation')[0]-a.life.log.findLast(e=>e[1]==='graduation')[0]||a.id.localeCompare(b.id));
   const years=state.archive.seasons.slice().reverse(),recruits=Object.entries(state.archive.records).filter(([key])=>key.startsWith('recruit:')).map(([,r])=>r).sort((a,b)=>b.year-a.year);
   const items=tab==='年度'?years:tab==='卒業生'?(proOnly?graduates.filter(p=>state.archive.alumni?.[p.id]&&isProAlumni(state.archive.alumni[p.id])):graduates):recruits;
-  return html`<section class="coach-screen club-screen soft-ui"><header class="screen-tabs"><div class="match-tabs soft-tabs">${['目標','実績','年度','卒業生','勧誘結果','ユニフォーム','運営'].map(t=>html`<button aria-pressed=${tab===t} onClick=${()=>setTab(t)}><${LineIcon} name=${CLUB_ICONS[t]}/> ${t}</button>`)}</div><${ScreenHelp} topic="部"/><button onClick=${onRecruit}>視察・勧誘へ</button></header>
+  return html`<section class="coach-screen club-screen soft-ui"><${TabRow} current=${tab} onSelect=${setTab} items=${['目標','実績','年度','卒業生','勧誘結果','ユニフォーム','運営'].map(t=>({id:t,label:html`<${LineIcon} name=${CLUB_ICONS[t]}/> ${t}`}))}><${ScreenHelp} topic="部"/><button onClick=${onRecruit}>視察・勧誘へ</button></${TabRow}>
 <div class="screen-body">
 ${tab==='運営'?html`<${Operations} state=${state} busy=${busy} onChange=${onChange}/>`:null}
 ${tab==='ユニフォーム'?html`<${KitSettings} state=${state} busy=${busy} onChange=${onChange}/>`:null}

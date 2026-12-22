@@ -43,7 +43,7 @@ async function step(name, fn) { const top = depth++ === 0; try { if (top) await 
 const vis = (sel, text) => p.locator(`${sel}:visible`, text ? { hasText: text } : undefined).first();
 const exact = (t) => new RegExp(`^\\s*${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`);
 const nav = async (n) => { await p.locator('.nav button:visible', { hasText: exact(n) }).first().click(); await wait(900); };
-const tab = async (n) => { await p.locator('.screen-tabs button:visible, .match-tabs button:visible, [role=tab]:visible', { hasText: exact(n) }).first().click(); await wait(700); };
+const tab = async (n) => { await p.locator('.bar-tabs button:visible, .match-tabs button:visible, [role=tab]:visible', { hasText: exact(n) }).first().click(); await wait(700); };
 const advBtn = () => p.locator('.bar .advance-button').first();
 const goHome = async () => { await nav('ホーム'); };
 const seenPopups = new Set();

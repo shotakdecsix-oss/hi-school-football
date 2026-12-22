@@ -38,7 +38,7 @@ try{
   await send('Emulation.setDeviceMetricsOverride',{width:844,height:390,deviceScaleFactor:1,mobile:false});
   await go('/game.html');await wait('!!document.querySelector("#app button")');
   await evaluate(`(async()=>{const {newSeasonState,openState}=await import('./sim/session.js');const {createStore}=await import('./sim/store.js');const s=openState(newSeasonState(842,{pref:'kanagawa',schoolKind:'public',level:'strong'}));await createStore().save(s,'manual1',null);})()`);
-  const resume=async()=>{await button('▶ はじめる');await wait(`!!document.querySelector('.mode-footer .title-actions button:nth-child(2):not(:disabled)')`);await click('.mode-footer .title-actions button:nth-child(2)');
+  const resume=async()=>{await button('モード選択へ');await wait(`!!document.querySelector('.mode-footer .title-actions button:nth-child(2):not(:disabled)')`);await click('.mode-footer .title-actions button:nth-child(2)');
     await sleep(500);if(await evaluate('!!document.querySelector(".mode-grid,.title-mode")'))await click('.mode-footer .title-actions button:nth-child(2)');
     for(let i=0;i<150&&!await evaluate('!!document.querySelector(".home-screen")');i++){
       const q='[...document.querySelectorAll("button")].find(b=>!b.disabled&&b.getClientRects().length&&["結果を見る","まとめて飛ばす","次へ","確認して続ける","ホームへ","続ける"].includes(b.textContent.trim()))';

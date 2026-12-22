@@ -142,7 +142,7 @@ try{
         await navigateTo(prefix+'/game.html');
         await evaluate('(async()=>{const p='+JSON.stringify(prefix)+';const {newSeasonState,openState}=await import(p+"/sim/session.js");const {advanceDay}=await import(p+"/sim/advance.js");const {createStore}=await import(p+"/sim/store.js");let s=openState(newSeasonState(842,{pref:"kanagawa",schoolKind:"public",level:"strong"}));for(let i=0;i<31;i++){const r=advanceDay(s,{force:true});if(!r.advanced)throw Error(r.reason);s=r.state;}await createStore().save(s,"manual1",null);return true;})()');
         await navigateTo(prefix+'/game.html');
-        await clickText('▶ はじめる');await wait('!!document.querySelector(".mode-grid,.title-mode")');
+        await clickText('モード選択へ');await wait('!!document.querySelector(".mode-grid,.title-mode")');
         await click('.mode-footer .title-actions button:nth-child(2)');
         await sleep(900);
         if(await evaluate('!!document.querySelector(".mode-grid,.title-mode")'))await click('.mode-footer .title-actions button:nth-child(2)');

@@ -49,7 +49,7 @@ export function substitutionReadout(input, frame, events = [], team = 0) {
     return { ...c, status: !result ? 'pending' : result[5] === 1 ? 'done' : 'failed' };
   });
   for(const e of events)if(e[0]<=now&&e[1]===EV.SUB&&e[2]===team&&e[5]===1&&e[6]===1)
-    changes.push({t:e[0],k:team,type:'sub',slot:e[3],bench:e[4],status:'done',injury:true});
+    changes.push({t:e[0],k:team,type:'sub',slot:e[3],bench:e[4],status:'done',injury:true,outgoing:outgoingBy.get(`${e[3]}:${e[4]}`)});
   for (const row of rows.values()) row.minutes = row.entered === null ? 0 : Math.max(0, Math.floor(((row.exited ?? now) - row.entered) / 1200));
   return {
     current: lineups[team].map((p, slot) => ({ ...rows.get(p.id), player: p, slot, fitness: staminaReadout(frame?.sta?.[team*11+slot]),

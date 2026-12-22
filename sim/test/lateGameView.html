@@ -41,8 +41,13 @@ try{
  if(location.search.includes('snapshot')){document.querySelector('#result').textContent='PASS popup';await new Promise(()=>{});}
  pop.querySelectorAll('.late-opt')[0].click();await until(()=>!document.querySelector('.late-pop'));await until(()=>log.length);
  if(log[log.length-1].late!==1)throw Error('クロージングが指示に入らない');
- // 指示は次の中断で反映される（#602 から予約方式。開始の帯は出さず、反映後にチップで示す）
- await until(()=>{if(!document.querySelector('.late-chip'))button(/(再開|試合開始)$/)?.click();return document.querySelector('.late-chip');});
+ // 指示は次の中断で反映される（#602 から予約方式）。反映されたときに開始の帯を出し、そのあともチップで示す
+ if(/クロージング開始/.test(document.querySelector('.period-banner')?.textContent??''))throw Error('反映前に帯が出ている');
+ // ハイライトは次の見せ場まで一気に進むので、帯を確かめる間は通常の速さにする
+ button(/止める$/)?.click();await wait(200);if(sel){sel.value='10';sel.dispatchEvent(new Event('change',{bubbles:true}));await wait(100);}
+ await until(()=>{const b=document.querySelector('.period-banner');if(b?.textContent==='クロージング開始')return true;if(!document.querySelector('.late-chip'))button(/(再開|試合開始)$/)?.click();return false;});
+ await until(()=>document.querySelector('.late-chip'));
+ if(location.search.includes('banner')){button(/止める$/)?.click();document.querySelector('#result').textContent='PASS banner';await new Promise(()=>{});}
  document.querySelector('#result').textContent='PASS 75分で提案・選択・指示・反映';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.stack;}
 </script></html>

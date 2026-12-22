@@ -263,6 +263,7 @@ await import('./arc.js');
 await import('./arcHs.js');
 await import('./arcView.js');
 await import('./cohesionStyle.js');
+await import('./cohesionPhysical.js');
 await import('./talkView.js');
 await import('./interrupts.js');
 await import('./nations.js');
@@ -298,3 +299,4 @@ await import('./nationalForm.js');
 await import('./nationAbility.js'); // B23 対戦国の能力値 段1
 await import('./nationalBand.js');
 await import('./schoolGrade.js');
+await import('./playerDetail.js'); // 代表・J 共通の選手詳細

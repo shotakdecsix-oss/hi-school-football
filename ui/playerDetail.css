@@ -1,0 +1,52 @@
+/* 選手の詳細（代表・J 共通）。色と部品の見た目は各モードのスキンに任せ、ここは配置と密度。
+   :where() はスキンが無い画面（J）向けの下地で、スキンがあればそちらが勝つ。 */
+:where(.pd) .nat-tabs { display: flex; gap: 4px; margin-bottom: 4px; }
+:where(.pd) .nat-tabs button { flex: 1; }
+:where(.pd) .nat-bars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+:where(.pd) .ability-bar { display: grid; grid-template-columns: 44px minmax(24px, 1fr) 24px; align-items: center; gap: 3px; min-height: 23px; font-size: var(--font-small); }
+:where(.pd) .bar-track { display: block; height: 6px; background: var(--game-line, #e8f2e21f); border-radius: 3px; overflow: hidden; }
+:where(.pd) .bar-track > span { display: block; height: 100%; background: var(--t0, #ffcf33); }
+:where(.pd) .trait-details h4 { margin: 4px 0 0; }
+:where(.pd) .trait-details p { margin: 0 0 4px; }
+:where(.pd) .nat-radar text { fill: var(--game-ink, #e8f2e2); }
+
+.pd header { display: flex; gap: 8px; align-items: center; }
+.pd header .face { flex: none; }
+.pd header > .pd-profile { display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 8px; flex: 1; min-width: 0; }
+.pd-profile small { font-size: 11px; }
+.pd header .nat-close { flex: none; float: none; min-height: 40px; }
+.pd-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 4px 0; }
+/* 大会の年は1段目、主将などはタブと同じ段 */
+.pd-tools { display: contents; }
+.pd-tools .nat-years, .pd-tools .nat-captain { margin: 0; }
+.pd-tools .nat-years { flex: 1 0 100%; }
+.pd .pd-bar > .nat-tabs { flex: 1 1 260px; margin: 0; }
+.pd-bar .nat-tabs button, .pd-tools button, .pd-tools select { min-height: 40px; }
+
+.pd-abil { display: grid; grid-template-columns: 148px repeat(3, minmax(0, 1fr)); gap: 0 8px; align-items: start; }
+.pd .pd-abil .nat-radar { flex-direction: column; min-height: 0; gap: 4px; }
+.pd .pd-abil .nat-radar .candidate-radar { width: 148px; height: auto; max-height: none; max-width: 100%; overflow: visible; }
+.pd .pd-abil .nat-radar text { font-size: 18px; }
+.pd .pd-abil .nat-legend { flex-direction: row; align-items: center; margin: 0; gap: 6px; font-size: 11px; }
+.pd-col h4 { margin: 0; font-size: 11px; line-height: 16px; border-bottom: 1px solid var(--game-line, var(--border-subtle)); }
+.pd .pd-col .ability-bar { grid-template-columns: max-content minmax(8px, 1fr) 18px; gap: 3px; min-height: 0; height: 15px; font-size: 11px; line-height: 15px; white-space: nowrap; }
+.pd .pd-col .ability-bar b { text-align: right; }
+
+.pro-overlay > .nat-peek { width: min(96vw, 700px); max-height: 94vh; overflow: auto; padding: 6px; margin: 0; }
+@media (max-width: 660px) {
+  .pd-abil { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pd-abil > .nat-radar { grid-column: 1 / -1; }
+}
+@media (orientation: portrait) {
+  .pd-abil { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* J の名簿・先発: 詳細を開く操作 */
+.pro-roster tbody tr { cursor: pointer; }
+.sx .pro-roster tbody td { height: 40px; padding-top: 0; padding-bottom: 0; }
+.sx .pro-roster .pd-name { display: inline-flex; align-items: center; min-height: 40px; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; }
+.pd-row { display: flex; gap: 4px; align-items: stretch; margin-bottom: 3px; }
+.pd-row > .pro-pick { flex: 1; min-width: 0; }
+.sx .pd-row > .pro-pick { margin: 0; }
+.sx .pd-row > .pd-open { flex: none; min-width: 44px; min-height: 40px; padding: 0; display: grid; place-items: center; }
+.sx .pd-row > .pro-pick { grid-template-columns: 2.5em minmax(0, 1fr) 2.5em auto; gap: 4px; padding-inline: 8px; }

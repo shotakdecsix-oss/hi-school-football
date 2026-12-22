@@ -43,7 +43,7 @@ try{
     if(selected!=='all'&&selected!==mode)continue;
     if(mode==='school'){
       await evaluate(`(async()=>{const {newSeasonState,openState}=await import('./sim/session.js');const {advanceDay}=await import('./sim/advance.js');const {createStore}=await import('./sim/store.js');let s=openState(newSeasonState(842,{pref:'kanagawa',schoolKind:'public',level:'strong'}));for(let i=0;i<31;i++){const r=advanceDay(s,{force:true});if(!r.advanced)throw Error(r.reason);s=r.state;}await createStore().save(s,'manual1',null);})()`);
-      await go('/game.html');await button('▶ はじめる');await click('.mode-footer .title-actions button:nth-child(2)');
+      await go('/game.html');await button('モード選択へ');await click('.mode-footer .title-actions button:nth-child(2)');
       for(let i=0;i<150&&!await evaluate('!!document.querySelector(".home-screen")');i++){
         const q='[...document.querySelectorAll("button")].find(b=>!b.disabled&&b.getClientRects().length&&["結果を見る","まとめて飛ばす","次へ","確認して続ける","ホームへ","続ける"].includes(b.textContent.trim()))';
         if(await evaluate('!!('+q+')'))await evaluate('('+q+').click()');await sleep(400);

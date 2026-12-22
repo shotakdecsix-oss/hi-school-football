@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {fixtureScore,resultCue,resultInfo} from '../../ui/resultOverlay.js';
+import {fixtureScore,resultCue,resultInfo,weekMatches} from '../../ui/resultOverlay.js';
 import {topChanges} from '../../ui/seasonReview.js';
 import {newGame} from '../state.js';
 import {createSeason,processRetirement,seasonCompetitions} from '../competitions.js';
@@ -12,6 +12,8 @@ const f = resultCue({...base, final: true, reward: '優勝'}, [1, 0], null); ass
 const pkW = resultCue(base, [1, 1], [4, 3]); assert.equal(pkW.type, 'win'); assert.match(pkW.score, /PK 4 - 3/);
 const pkL = resultCue(base, [0, 0], [2, 4]); assert.equal(pkL.type, 'lose');
 const l = resultCue(base, [0, 2], null); assert.equal(l.type, 'lose'); assert.equal(l.title, '敗退'); assert.match(l.sub, /大会はここまで/); assert.doesNotMatch(l.sub, /最後の試合/);
+const many = resultCue({...base, seniors: ['木村 信也', '木村 颯太', '津田 誠司', '近藤 蓮'], retires: () => true}, [0, 2], null);
+assert.match(many.sub, /木村 信也・木村 颯太・津田 誠司ら3年生にとって/); assert.doesNotMatch(many.sub, /近藤/);
 const lg = {...base, ko: false}; assert.equal(resultCue(lg, [1, 1], null).type, 'draw'); const ll = resultCue(lg, [0, 1], null); assert.equal(ll.title, '敗戦'); assert.equal(ll.sub, '');
 assert.equal(resultCue(null, [1, 0], null), null, '練習試合（info なし）は出さない');
 
@@ -23,6 +25,7 @@ for(const code of ['interhigh','championship','national']) {
   const senior=ownPlayers(state).find(p=>p.grade===3);
   const match={comp:comp.id,home:comp.teams.find(id=>id!==own)||'opponent',away:own,day:state.clock.day,round:0,rules:{ko:true}};
   const info=resultInfo(state,match,[senior.id]), retires=code!=='interhigh';
+  assert.deepEqual(info.seniors,[senior.name.join(' ')],'敗退の演出はフルネーム');
   const pk=code==='national'?[3,5]:null;
   const score=pk?[1,1]:[0,5];
   assert.equal(resultCue(info,score,pk).sub.includes('最後の試合'),retires,code);
@@ -44,6 +47,19 @@ for(const code of ['interhigh','championship','national']) {
     assert.deepEqual([withStats.apps,withStats.goals,withStats.highlight.isMom],[1,1,true]);
     assert.equal(withStats.highlight.match,match);
   }else assert.equal(report,undefined);
+}
+
+{ // B138: 勝ち上がりの補足と、週報の今週の試合
+  const win=resultCue({...base,next:'準決勝',names:['自校','相手'],stage:'準々決勝'},[2,1],null);
+  assert.equal(win.sub,'準決勝へ進出'); assert.deepEqual(win.card.names,['自校','相手']); assert.equal(win.card.goals,'2 - 1');
+  assert.equal(resultCue({...base,ko:false,next:''},[1,0],null).sub,'');
+  const state=createSeason(newGame(182)), own=state.ownSchool, day=state.clock.day;
+  const cup=seasonCompetitions(state).find(c=>c.code==='championship'), other=cup.teams.find(id=>id!==own);
+  state.matches.w={id:'w',comp:cup.id,home:other,away:own,day,round:1,res:{h:0,a:1},rules:{ko:true}};
+  const [row]=weekMatches(state,day,day+7);
+  assert.deepEqual([row.outcome,row.label],['win','1 - 0']); assert.match(row.progress,/へ進出$/);
+  state.matches.w.res={h:2,a:0}; assert.match(weekMatches(state,day,day+7)[0].progress,/で敗退$/);
+  assert.equal(weekMatches(state,day+1,day+7).length,0);
 }
 
 const away={home:'h',away:'a'};

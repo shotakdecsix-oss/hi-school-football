@@ -301,6 +301,7 @@ await import('./nationalBand.js');
 await import('./schoolGrade.js');
 await import('./playerDetail.js'); // 代表・J 共通の選手詳細
 await import('./pinLayout.js'); // ピッチの選手カードが重ならない
+await import('./trainingScene.js'); // 練習風景アニメーションの組み立て
 await import('./autoLineup.js'); // B135
 await import('./syntax.js'); // ui/・sim/・data/・render/ の構文検査
 await import('./barCss.js'); // バーの形は ui/bars.css だけ

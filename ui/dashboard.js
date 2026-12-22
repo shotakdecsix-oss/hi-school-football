@@ -132,7 +132,7 @@ export function Dashboard({state,onNavigate,onNews,talk}) {
   const ownSchool=state.schools[state.ownSchool],otherId=next?opponentId(state,next):null,otherSchool=state.schools[otherId];
   const ownKit=schoolKit(ownSchool,state.ownSchool),otherKit=otherSchool?schoolKit(otherSchool,otherId):null;
   const awayColor=otherKit&&dist(ownKit.main,otherKit.main)<175?otherKit.alt:otherKit?.main;
-  const todayPlan=menuForDay(state,day),scenePlayers=baseSetup(state).selection.slice(0,3).map(id=>state.persons[id]).filter(Boolean);
+  const todayPlan=menuForDay(state,day),scenePlayers=baseSetup(state).selection.slice(0,6).map(id=>state.persons[id]).filter(Boolean);
   const goalPrompt=goalPromptNeeded(state), achieved=!goalPrompt&&newlyAchieved(state).length>0;
   const todo=[setupPrompt?{to:'戦術',icon:'team',word:'戦術を保存'}:null,goalPrompt?{to:'部',icon:'target',word:'目標を決める'}:achieved?{to:'部',icon:'target',word:'目標を確認'}:null].filter(Boolean);
   // B115: 大事でない会話と誕生日はポップアップにせず、ここ（と「今日の一人」）に未読の数で出す。
@@ -159,7 +159,7 @@ export function Dashboard({state,onNavigate,onNews,talk}) {
         <div class="home-band-plan"><header><span class="home-eyebrow"><${LineIcon} name="week"/>練習予定</span><button class="home-act" onClick=${()=>onNavigate('練習')}>練習を変更</button></header>
         <ol class="home-days-strip">${Array.from({length:7},(_,i)=>html`<${DayChip} key=${i} state=${state} i=${i} day=${day} fixtures=${fixtures}/>` )}</ol>
         <${Q} title="7日の予定"><p>1日1枠。上が午前・下が午後（同じときは1つ）。線の数が強度です（1=軽め・2=通常・3=強め）。</p>${hasAdvice?html`<p>おすすめの予定は現在の状態による見込みです。当日の疲労に合わせて調整します。</p>`:null}<//></div>
-        <figure class="home-scene"><${TrainingScene} menu=${todayPlan.menu} intensity=${todayPlan.intensity} animated=${true} players=${scenePlayers} kit=${ownKit} label=${`自校の${sessionLabel(todayPlan)}の風景`}/><figcaption>今日の練習</figcaption></figure>
+        <figure class="home-scene"><${TrainingScene} menu=${todayPlan.menu} intensity=${todayPlan.intensity} winterBreak=${!!todayPlan.winterBreak} animated=${true} players=${scenePlayers} kit=${ownKit} label=${`自校の${sessionLabel(todayPlan)}の風景`}/><figcaption>今日の練習</figcaption></figure>
       </section>
         <section class="home-card home-body-state" aria-label="体調"><header><span class="home-eyebrow"><${LineIcon} name="pulse"/>体調</span></header>
           <${Gauge} label="スタメンの疲労" value=${condition.fatigue} marks=${[25,50,70]} word=${fatigueWord(condition.fatigue)}/>

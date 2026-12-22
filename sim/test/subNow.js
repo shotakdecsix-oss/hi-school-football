@@ -14,8 +14,9 @@ const until = (s, phase) => { while (s.match.N[I.PHASE] !== phase) run(s.match, 
 { // 中断の最中: すぐ入る。最初から再生しても同じ
   const s = new MatchSession(input);
   run(s.match, 6000); until(s, PHASE.PAUSE); run(s.match, s.match.t + 10); assert.equal(s.match.N[I.PHASE], PHASE.PAUSE);
-  s.lineup('sub', { slot: 5, bench: 1 });
+  const seen = s.match.log.length, got = s.lineup('sub', { slot: 5, bench: 1 });
   assert.equal(status(s), 'done', 'いまの中断で入る');
+  assert.deepEqual(got.events.slice(seen).map(e => [e[1], e[3]]), [[EV.SUB, 5]], '画面に新しく届く出来事は交代だけ');
   s.lineup('sub', { slot: 6, bench: 2 });
   assert.equal(status(s), 'done', '同じ中断の2人目も入る');
   run(s.match, s.match.t + 2400);

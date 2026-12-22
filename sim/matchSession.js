@@ -350,7 +350,10 @@ export class MatchSession {
     replay.cues = old.cues; replay.cueG.set(old.cueG); replay.cueP.set(old.cueP);
     this.match = replay; this.input = next;
     this.preview = null; this.chance = null; this.hs = null; this.hl = null;
-    return this.view();
+    // 画面は記録の件数で新しい出来事を見分ける。交代の行のあとに別の出来事があるときは、この返事だけ交代の行を末尾に置く。
+    const now = this.view();
+    now.events.push(...now.events.splice(now.events.findIndex(e => e.join() === [stop, EV.SUB, 0, slot, bench, 1].join()), 1));
+    return now;
   }
   // 入れ替え（E2）: 持ち場 a・b に立つ2人を、次の中断で入れ替える。交代の枠は使わない。役割・領域は持ち場のまま。新しい持ち場での能力 ab は入力の bySlot・適性から作る
   swap(a, b) {

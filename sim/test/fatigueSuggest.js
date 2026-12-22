@@ -68,3 +68,4 @@ assert.ok(o && persons[o.inId].play.pos.GK < 20, '外野手の席にGKの控え�
   assert.equal(r.bench, ranked[0].i, '役割を変えた枠は役割の適性で選ぶ'); }
 assert.deepEqual({ input, persons }, before, '提案は入力・選手を変えない');
 console.log('fatigueSuggest: ok');
+await import('./fatigueRest.js'); // B140 試合前の疲労の警告（sim/test/run.js は別PRが触っているのでここから呼ぶ）

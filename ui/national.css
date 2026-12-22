@@ -64,11 +64,8 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template: 52px minmax(0, 1fr) / 64px minmax(0, 1fr);
+  grid-template: 52px minmax(0, 1fr) / var(--nav-w) minmax(0, 1fr);
 }
-.nat-home .nav { grid-row: 1 / -1; padding: 6px; gap: 3px; }
-.nat-home .nav button { min-height: 47px; }
-.nat-home .nav svg { width: 20px; height: 20px; }
 .nat-home-bar {
   grid-column: 2;
   grid-row: 1;
@@ -150,6 +147,12 @@
 
 .nat-schedule { grid-template-rows: minmax(0, 1fr); }
 .nat-schedule .schedule-screen { grid-row: 1; padding-bottom: max(6px, var(--safe-bottom,0px)); }
+/* 縦画面: 左ナビは下の帯（bars.css）。中身は1列 */
+@media (orientation:portrait) {
+  .nat-home { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .nat-home > :not(.bar-nav) { grid-column: 1; }
+  .nat-schedule { grid-template-rows: minmax(0, 1fr) auto; }
+}
 .nat-schedule .bar-tabs small { font-size: var(--font-caption); }
 .nat-schedule-body h2 { margin: 0 0 5px; color: var(--text-muted); font-size: var(--font-small); }
 .nat-schedule-body .compact-fixture { min-height: 44px; }

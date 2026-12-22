@@ -93,7 +93,7 @@ try{
       await wait('!!document.querySelector(".sx-bar")');await sleep(600);await capture('success-'+version);await inspect('サクセス '+version);
       if(version==='after'){await size(390,844);await capture('success-portrait');await inspect('サクセス 縦');await size(844,390);}
       await navigate(prefix+'/pro.html?go=new');await clickText('卒業生なし');await click('.pro-club');await clickText('▶ 始める');
-      await wait('!!document.querySelector(".pro-nav")');await contains('名簿');await wait('!!document.querySelector(".pro-roster")');
+      await wait('!!document.querySelector(".sx.pro .bar-nav")');await contains('名簿');await wait('!!document.querySelector(".pro-roster")');
       await capture('league-'+version);await inspect('Jリーグ '+version);
       if(version==='after'){await size(390,844);await capture('league-portrait');await inspect('Jリーグ 縦');await size(844,390);}
       await navigate(prefix+'/national.html?go=new');await clickText('開始');await wait('!!document.querySelector(".nat-count")');
@@ -123,7 +123,7 @@ try{
     console.log('代表 HUD・交代予約・指定分計算・試合結果を確認');
   }else if(mode==='otherMatches'){
     await navigate('/pro.html?go=new');await clickText('卒業生なし');await click('.pro-club');await clickText('▶ 始める');
-    await wait('!!document.querySelector(".pro-nav")');await clickText('⚽ 先発');await wait('document.body.innerText.includes("プリセット")');
+    await wait('!!document.querySelector(".sx.pro .bar-nav")');await clickText('先発');await wait('document.body.innerText.includes("プリセット")');
     await clickText('🏠 ホーム');await clickText('▶ 観戦');await wait('!!document.querySelector(".match-hud")');
     await sleep(3000);await capture('league-match-after');
     const calculate=async()=>{await click('.bar-more');await clickText('指定分まで計算');await wait('!!document.querySelector("dialog[aria-label=指定分まで計算][open]")');

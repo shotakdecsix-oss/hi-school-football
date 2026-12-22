@@ -1,6 +1,7 @@
 // 日本代表監督モードの周期の画面（B23 D-5）: 進行表・次の試合（遊ぶ／簡易）・予選表と大会・成績。文字より絵とゲージ。
 import { html, useEffect, useRef, useState } from './vendor/preact-htm.js';
 import { LineIcon } from './lineIcon.js';
+import { ModeNav } from './bars.js';
 import { ScreenHelp } from './coachHelp.js';
 import { Q } from './dashboard.js';
 import { NATIONS } from '../data/nations.js';
@@ -79,13 +80,11 @@ function QuickPlay({ event, onClose, onGame, onStep, onCycle }) {
 }
 
 export function NationalNav({ page, busy, matchReady, onHome, onPlayers, onTactics, onPlay, onSchedule }) {
-  return html`<nav class="nav nat-home-nav" aria-label="画面切り替え">
-    <button class=${page === 'home' ? 'active' : ''} aria-current=${page === 'home' ? 'page' : null} onClick=${onHome}><${LineIcon} name="home"/>ホーム</button>
-    <button disabled=${busy} onClick=${onPlayers}><${LineIcon} name="player"/>選手</button>
-    <button disabled=${busy || !matchReady} onClick=${onTactics}><${LineIcon} name="instr"/>戦術</button>
-    <button disabled=${busy || !matchReady} onClick=${onPlay}><${LineIcon} name="ball"/>試合</button>
-    <button class=${page === 'schedule' ? 'active' : ''} aria-current=${page === 'schedule' ? 'page' : null} onClick=${onSchedule}><${LineIcon} name="cups"/>大会</button>
-  </nav>`;
+  const go = { home: onHome, players: onPlayers, tactics: onTactics, play: onPlay, schedule: onSchedule };
+  const item = (id, label, icon, disabled) => ({ id, label, disabled, icon: html`<${LineIcon} name=${icon}/>` });
+  return html`<${ModeNav} class="nat-home-nav" current=${page} onSelect=${(id) => go[id]?.()} items=${[
+    item('home', 'ホーム', 'home'), item('players', '選手', 'player', busy), item('tactics', '戦術', 'instr', busy || !matchReady),
+    item('play', '試合', 'ball', busy || !matchReady), item('schedule', '大会', 'cups')]}/>`;
 }
 
 export function CycleScreen({ state, recent, profile, notice, busy, onPlay, onCall, onTactics, onPlayers, onSchedule, onGame, onStep, onCycle, onNext, onSaves, onTitle }) {

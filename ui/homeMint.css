@@ -14,10 +14,9 @@
   --soft-mint:var(--home-blue); --accent:var(--home-orange); --accent-soft:#ded8bd;
 }
 .shell.mint-pitch {grid-template-rows:58px minmax(0,1fr);}
-.mint-pitch .nav {background:#263b30;border-color:#435247;color:#f8efd8;padding:4px 3px;gap:2px;scrollbar-width:none;}
-.mint-pitch .nav button {color:#e3eadb;min-height:43px;padding:2px;font-size:11px;white-space:nowrap;}
-.mint-pitch .nav svg {width:18px;height:18px;}
-.mint-pitch .nav button.active {background:#285fc1;color:white;border:2px solid #9db8ec;}
+.mint-pitch .bar-nav {background:#263b30;border-color:#435247;color:#f8efd8;}
+.mint-pitch .bar-nav button {color:#e3eadb;}
+.mint-pitch .bar-nav button[aria-current=page] {background:#285fc1;color:white;border:2px solid #9db8ec;}
 .mint-pitch .bar {
   margin:5px 8px 0; padding:3px 7px; gap:7px; min-width:0;
   border:2px solid var(--home-line);border-radius:14px;background:var(--home-paper);

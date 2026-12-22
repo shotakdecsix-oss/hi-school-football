@@ -51,7 +51,7 @@
   background: var(--bg-tile); color: var(--text-main); border: 1px solid var(--ds-border);
   border-radius: var(--r-btn);
 }
-:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) button:hover:not(:disabled):not(.primary):not([aria-pressed=true]) {
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) button:hover:not(:disabled):not(.primary):not([aria-pressed=true]):not([aria-current=page]) {
   background: var(--bg-raised);
 }
 :is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) :is(button.primary, .home-guide-go, button[aria-pressed=true]) {
@@ -129,26 +129,25 @@ body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog::backdrop, .nat.ds-dark .
   --border: var(--ds-border); --border-subtle: var(--ds-divider); --accent: var(--home-accent);
   color: var(--text-main);
 }
-.sx.nat.ds-dark .nat-home .nav {
-  background: var(--bg-nav); border-color: var(--ds-border); border-radius: var(--r-panel);
-  padding: 3px; gap: 2px;
+.sx.nat.ds-dark .nat-home .bar-nav {
+  background: var(--bg-nav); border-color: var(--ds-border);
 }
-.sx.nat.ds-dark .nat-home :is(.nav button, button) {
+.sx.nat.ds-dark .nat-home button {
   min-height: var(--tap-min); min-width: var(--tap-min); font-size: var(--font-body);
   background: var(--bg-tile); color: var(--text-main); border: 1px solid var(--ds-border);
   border-radius: var(--r-btn); box-shadow: none;
 }
-.sx.nat.ds-dark .nat-home .nav button {font-size: var(--font-caption); color: var(--text-sub); background: var(--bg-nav);}
-.sx.nat.ds-dark .nat-home :is(button.primary, .nav button.active, button[aria-pressed=true]) {
+.sx.nat.ds-dark .nat-home .bar-nav button {color: var(--text-sub); background: var(--bg-nav);}
+.sx.nat.ds-dark .nat-home :is(button.primary, .bar-nav button[aria-current=page], button[aria-pressed=true]) {
   background: var(--home-accent); color: var(--on-accent); border-color: var(--home-accent);
 }
-.sx.nat.ds-dark .nat-home :is(button.primary, .nav button.active, button[aria-pressed=true]) :is(span, small, b, strong) {
+.sx.nat.ds-dark .nat-home :is(button.primary, .bar-nav button[aria-current=page], button[aria-pressed=true]) :is(span, small, b, strong) {
   color: var(--on-accent);
 }
 .sx.nat.ds-dark .nat-home :is(button, summary):focus-visible {
   outline: var(--bw-focus) solid var(--ds-focus-ring); outline-offset: 2px;
 }
-.sx.nat.ds-dark .nat-home .nav button:disabled, .sx.nat.ds-dark .nat-home button:disabled {
+.sx.nat.ds-dark .nat-home .bar-nav button:disabled, .sx.nat.ds-dark .nat-home button:disabled {
   background: var(--bg-disabled); color: var(--text-disabled); opacity: 1;
 }
 .sx.nat.ds-dark .nat-home :is(.nat-home-bar, .nat-home-card, .nat-home-todo) {

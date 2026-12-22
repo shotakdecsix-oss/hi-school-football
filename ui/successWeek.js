@@ -22,6 +22,7 @@ import { roleAbilityKeys } from '../sim/players.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Instructions } from './successMatch.js';
 import { Portrait } from './portrait.js';
+import { ModeNav } from './bars.js';
 import { SuccessIcon } from './successIcons.js';
 import { TeamInfo } from './successTeam.js';
 import { BANK_FULL, remain } from './successFeel.js';
@@ -65,6 +66,8 @@ function Status({ state }) {
 }
 // 今週の選択: ①練習（場面と強度）②試合指示（個人指示。試合前画面と同じ部品）。保存は増やさず、決めた指示は試合前へ渡すだけ。
 // タブの左端に主人公の顔を常に出す（週の画面・キャンプ共通。表情は調子）
+// 左ナビ（今週・キャンプ）。先頭に主人公の顔
+export const PlanNav = ({ hero, items, current, onSelect }) => html`<${ModeNav} lead=${html`<${HeroFace} hero=${hero}/>`} current=${current} onSelect=${onSelect} items=${items.map(([id, label]) => ({ id, label, icon: html`<${SuccessIcon} name=${id}/>` }))}/>`;
 export const HeroFace = ({ hero }) => html`<span class="sx-hero-face" title=${`${hero.name.join(' ')}（調子：${FORM_NAMES[hero.play.cond.form]}）`}><${Portrait} player=${hero} size=${40}/></span>`;
 // 練習カードの絵: 能力の種類（体・技・心）と負荷（3段）。意味は「？」と、カードを押したときの説明に出す
 const abilityIcon = (k) => BODY_ABILITIES.includes(k) ? 'body' : TECH_ABILITIES.includes(k) ? 'tech' : 'mind';
@@ -193,8 +196,8 @@ export function Cups({ state }) {
 }
 export function Week({ state, onNext, onReport }) {
   const [tab, setTab] = useState('week');
-  return html`<nav class="sx-tabs sx-plan-tabs"><${HeroFace} hero=${state.hero}/>${[['week', '今週'], ['player', '選手'], ['table', '順位表'], ['cups', 'カップ戦'], ['team', 'チーム情報']].map(([id, name]) => html`<button aria-pressed=${tab === id} onClick=${() => setTab(id)}><${SuccessIcon} name=${id}/>${name}</button>`)}
-      ${onReport ? html`<button onClick=${onReport}><${SuccessIcon} name="report"/>レポート</button>` : null}</nav>
+  const items = [['week', '今週'], ['player', '選手'], ['table', '順位表'], ['cups', 'カップ戦'], ['team', html`チーム<wbr/>情報`], ...(onReport ? [['report', 'レポート']] : [])];
+  return html`<${PlanNav} hero=${state.hero} current=${tab} items=${items} onSelect=${(id) => (id === 'report' ? onReport() : setTab(id))}/>
     <div class="sx-body sx-two sx-planning" hidden=${tab !== 'week'}><${Status} state=${state}/><${Menu} key=${state.round} state=${state} onNext=${onNext} withInstr/></div>
     ${tab === 'team' ? html`<${TeamInfo} state=${state}/>` : tab !== 'week' ? html`<div class="sx-body">${tab === 'player' ? html`<${Player} state=${state}/>` : tab === 'cups' ? html`<${Cups} state=${state}/>` : html`<${Table} state=${state}/>`}</div>` : null}`;
 }

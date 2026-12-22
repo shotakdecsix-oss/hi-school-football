@@ -11,7 +11,7 @@ import { RULES } from '../data/rules.js';
 import { AB, NAB } from '../engine/abil.js';
 import { ENGINE_VERSION, EV } from '../engine/consts.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
-import {regPickFactor} from './regPosition.js';
+import {regPickFactor,regPosition} from './regPosition.js';
 import { ownPlayers, roleScore, positionScore, primaryPosition, isActivePlayer, nextShirtNumber } from './players.js';
 import { PURPOSE } from './rng.js';
 import { calendar } from './clock.js';
@@ -128,6 +128,28 @@ export function engineAbilities(player, pos, boost = 0) {
   // 技術10項目と判断DEC/VIS/OFF/POS/ANT/CMP/CONのみ。運動量・気質・GK・身体は維持。
   return player.play.ab.map((value, i) => Math.max(0, value / 10 * (i <= AB.CON ? factor : 1) * conditionFactor(player,i,boost)));
 }
+// 位置の列（GK・守備・中盤・前線）。本職か登録位置が枠と2列以上違う配置は、代わりがいないときだけ
+const LINE = { GK: 0, CB: 1, LB: 1, RB: 1, DM: 2, CM: 2, AM: 2, LW: 3, RW: 3, FW: 3 };
+const farFrom = (p, pos) => [primaryPosition(p), regPosition(p)].every(x => !x || Math.abs(LINE[x] - LINE[pos]) >= 2);
+// 全体で最良の11人（枠順のID）。優先は ①GK枠は本職・他の枠はGK以外 ②2列違いが少ない ③点数の合計
+function assignStarters(pool, slots, score) {
+  const players = pool.slice().sort((a, b) => a.id.localeCompare(b.id)), n = slots.length, full = (1 << n) - 1;
+  const best = new Float64Array(full + 1).fill(-Infinity), from = [];
+  best[0] = 0;
+  for (const p of players) {
+    const value = slots.map(pos => score(p, pos) - ((primaryPosition(p) === 'GK') !== (pos === 'GK') ? 1e8 : farFrom(p, pos) ? 1e5 : 0));
+    const slotOf = new Int8Array(full + 1).fill(-1);
+    for (let mask = full; mask >= 0; mask--) for (let i = 0; i < n; i++) {
+      if (!(mask >> i & 1)) continue;
+      const total = best[mask ^ 1 << i] + value[i];
+      if (total > best[mask]) { best[mask] = total; slotOf[mask] = i; }
+    }
+    from.push(slotOf);
+  }
+  const out = Array(n);
+  for (let k = players.length - 1, mask = full; k >= 0; k--) { const i = from[k][mask]; if (i >= 0) { out[i] = players[k].id; mask ^= 1 << i; } }
+  return out;
+}
 export function automaticLineup(state, formation = '4-4-2', eligible = () => true, mode = 'base', benchPos, shape) {
   const score = (p,pos) => baseScore(p,pos)*regPickFactor(p,pos);
   const baseScore = (p,pos) => {
@@ -139,13 +161,8 @@ export function automaticLineup(state, formation = '4-4-2', eligible = () => tru
   };
   const pool = ownPlayers(state).filter(isActivePlayer).filter(eligible), selected = [];
   if (pool.length < 11) throw new Error('出場可能な選手が11人未満です');
-  for (const pos of slotPositions(formation, shape)) {
-    const available=pool.filter(p=>!selected.includes(p.id));
-    const specialized=available.filter(p=>pos==='GK'?primaryPosition(p)==='GK':primaryPosition(p)!=='GK');
-    const candidates=specialized.length?specialized:available;
-    candidates.sort((a, b) => score(b,pos)-score(a,pos)||a.id.localeCompare(b.id));
-    selected.push(candidates[0].id);
-  }
+  // B135: 枠を順に埋めると先の枠が他の位置の本職を取るので、11枠をまとめて割り当てる
+  selected.push(...assignStarters(pool, slotPositions(formation, shape), score));
   const rest = pool.filter(p => !selected.includes(p.id)).sort((a, b) =>
     (b.play.pos.GK === 20 ? 1 : 0) - (a.play.pos.GK === 20 ? 1 : 0) || baseScore(b,primaryPosition(b))-baseScore(a,primaryPosition(a)));
   const reserveGK = rest.find(p => p.play.pos.GK === 20), bp = normBenchPos(benchPos);

@@ -1,7 +1,6 @@
 // 手応えと「引き」の表示（パワプロ基準レビュー 上位1・2）。表示だけで、状態も保存も変えない。
 // ゲージは hero.bank（次の 0.1 までの貯まり。1,000,000 で満タン）の週の前後を比べる。
 import { html, useState, useEffect } from './vendor/preact-htm.js';
-import {TrainingScene} from './trainingScene.js';
 import { AB } from '../engine/abil.js';
 import { SCENES } from '../sim/success/scenes.js';
 import { GAUGE_MAX, LEARN_MAX, LV_GAUGE, LV_MAX } from '../sim/success/consts.js';
@@ -81,9 +80,8 @@ function Card({ card, hero, onNext, last, skipLabel, onSkip }) {
   useEffect(() => { const t = setTimeout(() => setOpen(true), CHARGE_MS); return () => clearTimeout(t); }, []);
   useEffect(() => { if (!open) return undefined; const t = setTimeout(() => setReady(true), GUARD_MS); return () => clearTimeout(t); }, [open]);
   const tone = !open ? 'charge' : card.tone;
-  return html`<div class=${`sx-reveal ${tone}${card.scene?' '+card.scene:''}`} role="dialog" aria-modal="true" aria-label=${card.title} onClick=${() => setOpen(true)}>
+  return html`<div class=${`sx-reveal ${tone}`} role="dialog" aria-modal="true" aria-label=${card.title} onClick=${() => setOpen(true)}>
     <div class="sx-reveal-card">
-      ${card.scene==='joining'?html`<${TrainingScene} menu="basic" animated=${true} label="春のグラウンド" players=${[card.player]} kit=${card.kit}/>`:null}
       <${Portrait} player=${card.player || hero} size=${72}/>
       ${!open ? html`<p class="eyebrow">${card.title}</p><h2>${card.lead}</h2><p class="sx-dots" aria-hidden="true"><i></i><i></i><i></i></p>
         <button key="skip" onClick=${() => setOpen(true)}>すぐ見る</button>` :

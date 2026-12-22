@@ -13,7 +13,7 @@ import { sentOffSlots } from './matchClock.js';
 import {matchXg,INJURY_LABEL,disciplineEvent,disciplineText} from './matchEvents.js';
 import {substitutionReadout} from './matchReadout.js';
 import {applyLineupEvent} from './lineup.js';
-import { isHighlight, HL_STOPS, HL_BEFORE, HL_AFTER } from './matchHighlights.js';
+import { planHighlights, HL_PERIOD_STOPS, HL_BEFORE, HL_AFTER } from './matchHighlights.js';
 
 // 公開イベントの番号（engine/consts.jsの記録形式）。内部のF/Nは読まない。
 export const EVENT = { GOAL: 1, SHOT: 2, HALF: 4, FULL: 5, SAVE: 6, ET: 7, PK: 8, PKK: 9, SUB: 10, CARD: 14, MISS: 15, ADDED: 16, INJURY:17, SWAP: 18 };
@@ -185,32 +185,33 @@ export class MatchSession {
   highlight(target = Infinity, stops = {}, trail = 0) {
     const SCAN = 6000, JUMP = 6000, PLAY = 2, t = frame(this.match).t, before = performance.now();
     const total = this.input.rules.half * 2 * 60 * HZ;
-    if (!this.hs) { const m = createMatch(this.input); restore(m, snapshot(this.match)); this.hs = { m, q: [], done: false }; }
+    if (!this.hs) { const m = createMatch(this.input); restore(m, snapshot(this.match)); this.hs = { m, done: false }; }
     const hs = this.hs; let budget = SCAN;
-    hs.q = hs.q.filter(x => x + HL_AFTER > t); // 終わった区間の見せ場は捨てる
-    const scanStops = { ...HL_STOPS, [EVENT.FULL]: true };
-    const scan = (x, firstOnly) => { // 先読みを x まで進める（firstOnly: 見せ場が1つ見つかったら止める）。予算が尽きたら false
-      while (!hs.done && hs.m.t < x && !(firstOnly && hs.q.length)) {
-        if (budget <= 0) return false;
-        const t0 = hs.m.t, e = run(hs.m, Math.min(x, t0 + budget), scanStops);
+    const plan = () => { const p = planHighlights(hs.m.log, this.input.rules, hs.m.t, hs.done); p.q = p.ticks.filter(x => x + HL_AFTER > t); return p; }; // q = まだ終わっていない区間の見せ場
+    const scan = enough => { // 先読みを enough(plan) になるまで進める。予算が尽きたら null
+      let p = plan();
+      while (!hs.done && !enough(p)) {
+        if (budget <= 0) return null;
+        const t0 = hs.m.t, e = run(hs.m, Math.min(Math.max(p.limit, t0 + 1), t0 + budget), HL_PERIOD_STOPS);
         budget -= hs.m.t - t0;
-        if (e && e[1] === EVENT.FULL) hs.done = true;
-        else if (e && isHighlight(e)) hs.q.push(e[0]);
-        else if (!e && hs.m.t === t0) hs.done = true;
+        if (e && e[1] === EVENT.FULL || !e && hs.m.t === t0) hs.done = true;
+        p = plan();
       }
-      return true;
+      return p;
     };
     const seeking = () => { this.computeMs += performance.now() - before; return { ...this.view(), hl: { s: 'seek', p: Math.min(1, hs.m.t / total) } }; };
-    if (!scan(Infinity, true)) return seeking();
+    let p = scan(p => p.q.length);
+    if (!p) return seeking();
     let w = { from: t, end: Infinity };
-    if (hs.q.length) {
-      let i = 0, end = hs.q[0] + HL_AFTER;
+    if (p.q.length) {
+      const first = p.q[0];
+      let i = 0, end = first + HL_AFTER;
       for (;;) {
-        if (!scan(end + HL_BEFORE, false)) return seeking();
-        const next = hs.q[i + 1];
+        if (!(p = scan(p => p.known > end + HL_BEFORE))) return seeking();
+        const next = p.q[i + 1];
         if (next !== undefined && next - HL_BEFORE <= end) { end = next + HL_AFTER; i++; } else break;
       }
-      w = { from: Math.max(0, hs.q[0] - HL_BEFORE), end };
+      w = { from: Math.max(0, first - HL_BEFORE), end };
     }
     const jump = t < w.from, until = jump ? Math.min(w.from, t + JUMP) : w.end === Infinity ? Infinity : Math.min(t + PLAY, w.end);
     const v = this.advance(Math.min(until, target > t ? target : Infinity), stops, jump ? 0 : trail);

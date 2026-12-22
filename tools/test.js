@@ -18,6 +18,7 @@ import { COMBOS } from '../data/combos.js';
 import { predictBall, touches, takerReady } from '../engine/brain.js';
 import { markTouch, goalCredit } from '../engine/touchlog.js';
 import { selfCheck } from '../engine/selfcheck.js';
+import { seedWhere } from '../sim/test/seedSearch.js'; // 特定の出来事（退場・PK戦など）が起きる種を探す（版が変わるたびに種を付け替えない）
 import { Digest } from '../engine/core/digest.js';
 import { startPK, pkDecided } from '../engine/pk.js';
 import { AB, NAB, abVec, effVec } from '../engine/abil.js';
@@ -2322,13 +2323,17 @@ await test('post: ゴールの枠（v55 B8）— ポスト・バーの真正面�
   const c = mk(), d = mk(1); run(c, 9000); run(d, 9000); assert.equal(digestMatch(c), digestMatch(d), '既定は post:1');
 });
 await test('e2b: 退場時の役割（zones10.roles）— 1人目の退場で役割が替わる・復元で同じ・不正は例外', () => {
-  const mk = (roles) => { const inp = sampleInput(4, { home: '4-4-2' }); if (roles) inp.teams[0].zones10 = { 7: { att: ZONES['4-4-2'].att, def: ZONES['4-4-2'].def, roles } }; return createMatch(inp); }; // v65: 種4・持ち場7（66349 tick に退場）
+  let P = 7, T = 0; // 退場する持ち場（9 と GK 以外）と、その tick。種は探す
+  const base = (sd) => createMatch(sampleInput(sd, { home: '4-4-2' })), offs = (m) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((q) => m.N[I.CARD + q] === 2);
+  const seed = seedWhere(4, (sd) => { const m = base(sd); while (stepMatch(m)) { const o = offs(m); if (o.length) { P = o[0]; T = m.t; return P !== 9 && T > 2000 && T < FULL_TICKS - 5000; } } return false; }, { label: 'チーム0の退場' });
+  const mk = (roles) => { const inp = sampleInput(seed, { home: '4-4-2' }); if (roles) inp.teams[0].zones10 = { [P]: { att: ZONES['4-4-2'].att, def: ZONES['4-4-2'].def, roles } }; return createMatch(inp); };
   assert.throws(() => mk({ 2: 'WG' }), /選べ|CB/); assert.throws(() => mk({ 9: 'XX' }), /未知/);
   const a = mk(), b = mk({ 9: 'AM' }), fd0 = a.fd[9];
-  run(a, 66000); run(b, 66000); assert.equal(b.fd[9], fd0, '退場の前は変わらない');
-  run(a, 67000); run(b, 67000);
-  assert.equal(a.N[I.CARD + 7], 2, '持ち場7が退場'); assert.equal(a.fd[9], fd0, '指定なしは変わらない'); assert.notEqual(b.fd[9], fd0, '退場のあと役割が替わる');
-  const sn = snapshot(b); run(b, 70000); const q = mk({ 9: 'AM' }); restore(q, sn); assert.equal(q.fd[9], sn && b.fd[9], '復元で役割が同じ'); run(q, 70000); assert.equal(digestMatch(q), digestMatch(b));
+  run(a, T - 400); run(b, T - 400); assert.equal(b.fd[9], fd0, '退場の前は変わらない');
+  run(a, T + 600); run(b, T + 600);
+  assert.equal(a.N[I.CARD + P], 2, `持ち場${P}が退場`); assert.equal(a.fd[9], fd0, '指定なしは変わらない'); assert.notEqual(b.fd[9], fd0, '退場のあと役割が替わる');
+  const sn = snapshot(b); run(b, T + 3600); const q = mk({ 9: 'AM' }); restore(q, sn); assert.equal(q.fd[9], sn && b.fd[9], '復元で役割が同じ'); run(q, T + 3600); assert.equal(digestMatch(q), digestMatch(b));
+  return `種 ${seed}・持ち場 ${P}・tick ${T}`;
 });
 await test('e2: 試合中の役割の変更（zones の roles・abs）と入れ替え（swap）— 入力の検証・実行・保存/復元・記録の再生で同じ・使わなければ従来と同じ', () => {
   const T = 9000, A = Array.from({ length: NAB }, () => 14);
@@ -2548,20 +2553,21 @@ await test('selfcheck: 実機の自己診断の基準（data/selfcheck.js）と�
 
 // ── B29: 決定的場面で止めて選ぶ（docs/design/b29-choice-api.md）──
 {
-  const CO = { home: '4-4-2', away: '4-3-3', abilHome: 11, abilAway: 9 }, CT = 24000; // v65: 種2（v64 までは種1）・チーム0の持ち場10 は 20分までに3回止まる
+  const CO = { home: '4-4-2', away: '4-3-3', abilHome: 11, abilAway: 9 }, CT = 24000;
   const runStops = (m, until, pick) => { const hs = []; let h; while ((h = run(m, until))) { hs.push(h); if (pick) setChoice(m, pick(h, hs.length)); } return hs; };
   const other = (h) => ['shot', 'pass', 'dribble'].find((c) => c !== h.auto && h.cands[c]) || 'auto';
+  let C0 = 0; const c0 = () => (C0 ||= seedWhere(2, (sd) => { const m = createMatch(sampleInput(sd, CO)); setChoiceStops(m, { k: 0, slot: 10, max: 3 }); const hs = runStops(m, CT); return hs.length === 3 && hs[0].t < 6000 && other(hs[0]) !== 'auto'; }, { label: '持ち場10 が 20分までに3回止まる' }));
   await test('choice: 止めても選ばなければ同じ試合（上限・間・二重に止まらない・状態に印を残さない）', () => {
-    const a = createMatch(sampleInput(2, CO)); run(a, CT);
-    const b = createMatch(sampleInput(2, CO)); setChoiceStops(b, { k: 0, slot: 10, max: 3 });
+    const a = createMatch(sampleInput(c0(), CO)); run(a, CT);
+    const b = createMatch(sampleInput(c0(), CO)); setChoiceStops(b, { k: 0, slot: 10, max: 3 });
     const hs = runStops(b, CT);
     assert.equal(digestMatch(b), digestMatch(a), '止めて「おまかせ」で続けた試合が、止めない試合と違う');
     assert.ok(hs.length === 3, '止まった回数 ' + hs.length + '（上限 3）');
     for (let u = 0; u < hs.length; u++) { assert.equal(hs[u].n, u + 1); if (u) assert.ok(hs[u].t - hs[u - 1].t >= 100, '続けて止まった'); }
     assert.equal(b.input.changes.filter((c) => c.type === 'choice' && c.choice === 'auto').length, 3, 'おまかせが記録されていない');
-    const c = createMatch(sampleInput(2, CO)); setChoiceStops(c, { k: 0, slot: 10, max: 1 });
+    const c = createMatch(sampleInput(c0(), CO)); setChoiceStops(c, { k: 0, slot: 10, max: 1 });
     assert.equal(runStops(c, CT).length, 1, '上限 1 が守られない');
-    const d = createMatch(sampleInput(2, CO)); setChoiceStops(d, { k: 0, slot: 10 });
+    const d = createMatch(sampleInput(c0(), CO)); setChoiceStops(d, { k: 0, slot: 10 });
     const h = run(d, CT); assert.ok(h && choiceHold(d) === h && d.t === h.t);
     assert.throws(() => snapshot(d), /止まっている/); assert.throws(() => setChoice(d, 'kick'));
     const s0 = Array.from(d.N); setChoice(d, h.auto === 'other' ? 'auto' : h.auto); stepMatch(d);
@@ -2569,27 +2575,27 @@ await test('selfcheck: 実機の自己診断の基準（data/selfcheck.js）と�
     assert.ok(s0.length === d.N.length);
   });
   await test('choice: 選んだ試合を「最初の入力 + changes」から再生・途中の保存/復元で同じ', () => {
-    const inp = sampleInput(2, CO);
+    const inp = sampleInput(c0(), CO);
     const b = createMatch(inp); setChoiceStops(b, { k: 0, slot: 10, max: 3 });
     const hs = runStops(b, 6000, other);
     assert.ok(hs.length >= 1 && b.input.changes.some((c) => c.type === 'choice' && c.choice !== 'auto'), '選択が入っていない');
     const snap = snapshot(b); runStops(b, CT, other); const dEnd = digestMatch(b);
-    const a = createMatch(sampleInput(2, CO)); run(a, CT); assert.notEqual(dEnd, digestMatch(a), '選んでも結果が変わらない');
+    const a = createMatch(sampleInput(c0(), CO)); run(a, CT); assert.notEqual(dEnd, digestMatch(a), '選んでも結果が変わらない');
     const r = createMatch({ ...inp, changes: b.input.changes }); assert.equal(run(r, CT), null); assert.equal(digestMatch(r), dEnd, '再生が合わない');
     const r2 = createMatch({ ...inp, changes: b.input.changes }); setChoiceStops(r2, { k: 0, slot: 10, max: 3 }); assert.equal(run(r2, CT), null, '選び済みの場面でまた止まった'); assert.equal(digestMatch(r2), dEnd);
     const q = createMatch({ ...inp, changes: b.input.changes }); restore(q, JSON.parse(JSON.stringify(snapshotToJSON(snap)))); run(q, CT); assert.equal(digestMatch(q), dEnd, '保存/復元のあとが合わない');
     restore(b, snap); run(b, CT); assert.equal(digestMatch(b), dEnd, '同じ試合で復元したあとが合わない');
   });
   await test('choice: 選択を注入しても他の乱数は乱れない（エンジン自身の選択を選べば同じ試合・選ぶ前は同じ）', () => {
-    const a = createMatch(sampleInput(2, CO)); run(a, CT);
-    const b = createMatch(sampleInput(2, CO)); setChoiceStops(b, { k: 0, slot: 10, max: 3 });
+    const a = createMatch(sampleInput(c0(), CO)); run(a, CT);
+    const b = createMatch(sampleInput(c0(), CO)); setChoiceStops(b, { k: 0, slot: 10, max: 3 });
     const hs = runStops(b, CT, (h) => h.auto === 'other' ? 'auto' : h.auto);
     assert.ok(hs.some((h) => h.auto !== 'other'));
     assert.equal(digestMatch(b), digestMatch(a), 'エンジンと同じ種類を選んだのに結果が違う');
-    const c = createMatch(sampleInput(2, CO)); setChoiceStops(c, { k: 0, slot: 10, max: 3 });
-    const h1 = run(c, CT); const e = createMatch(sampleInput(2, CO)); run(e, h1.t); setChoiceStops(e, { k: 0, slot: 10, max: 3 }); const h2 = run(e, CT);
+    const c = createMatch(sampleInput(c0(), CO)); setChoiceStops(c, { k: 0, slot: 10, max: 3 });
+    const h1 = run(c, CT); const e = createMatch(sampleInput(c0(), CO)); run(e, h1.t); setChoiceStops(e, { k: 0, slot: 10, max: 3 }); const h2 = run(e, CT);
     assert.deepEqual(h2, h1, '同じ場面の候補が違う'); // 止める判定は途中から有効にしても同じ（状態から決まる）
-    setChoice(c, other(h1)); const g = createMatch(sampleInput(2, CO)); run(g, h1.t); stepMatch(c);
+    setChoice(c, other(h1)); const g = createMatch(sampleInput(c0(), CO)); run(g, h1.t); stepMatch(c);
     assert.ok(c.t === h1.t + 1 && g.t === h1.t);
   });
 }
@@ -2629,9 +2635,9 @@ await test('selfcheck: 実機の自己診断の基準（data/selfcheck.js）と�
     assert.equal(pushed[0].n, 1, '押した止まりの n は、それまでの自動の回数');
     assert.equal(m.input.changes.filter((c) => c.type === 'choice' && c.push === 1).length, 1);
   });
-  // 狙い付きの選択: 場面の集め方（止まる場面を 1 回ずつ。同じ試合を途中から何度でも選び直す）
+  // 狙い付きの選択: 場面の集め方（止まる場面を 1 回ずつ。同じ試合を途中から何度でも選び直す） 45場面に届くまで種を足す
   const scenes = []; const SC_SEEDS = 18;
-  for (let seed = 1; seed <= SC_SEEDS; seed++) {
+  for (let seed = 1; seed <= SC_SEEDS || (scenes.length < 45 && seed <= 60); seed++) {
     const m = createMatch(sampleInput(seed, CO)); setChoiceStops(m, { k: 0, slot: HERO, max: 4, dist: 30, xg: 0, gap: 600 });
     let h; while ((h = run(m, 30000))) { if (h.cands.shot) scenes.push({ seed, t: h.t }); setChoice(m, 'auto'); }
   }
@@ -2693,7 +2699,9 @@ await test('selfcheck: 実機の自己診断の基準（data/selfcheck.js）と�
     restore(m, sn); assert.throws(() => choiceEval(m, 'shot'), /止まっていない/);
   });
   await test('choice: 狙い付きの選択を入れた試合の再生・保存/復元・checksum が同じ（止まっている間は保存できない）', () => {
-    const inp = sampleInput(2, CO), m = createMatch(inp); setChoiceStops(m, { k: 0, slot: HERO, max: 4, dist: 30, xg: 0, gap: 300, next: true });
+    const NEXT = { k: 0, slot: HERO, max: 4, dist: 30, xg: 0, gap: 300, next: true };
+    const sd0 = seedWhere(2, (sd) => { const q = createMatch(sampleInput(sd, CO)); setChoiceStops(q, NEXT); let g = 0; while (run(q, 12000)) { setChoice(q, 'auto'); if (++g >= 4) return true; } return false; }, { label: '10分までに4回止まる' });
+    const inp = sampleInput(sd0, CO), m = createMatch(inp); setChoiceStops(m, NEXT);
     let h, n = 0, snap = null;
     while ((h = run(m, 12000))) {
       assert.throws(() => snapshot(m), /止まっている/);
@@ -3013,8 +3021,11 @@ await test('gkdive: GKの飛びつき（見た目だけ）— 通り道の見積
 });
 
 await test('pkview（B48）: PK戦の体の向き（見た目だけ）— キッカーとGKを engine の記録（TAKER・PKK）と取り違えない・キッカーはゴール・GKはキッカーを向く・キッカー不明は数tickだけ', () => {
-  for (const seed of [2, 3]) { // v65: PK戦になる種2・3を確認。v63 で種 3→2（PK戦になる種。v63 で 3 は決着がついた）
-    const m = createMatch(sampleInput(seed, { rules: { half: 2, et: 0, pk: true, ko: true, subs: 5, subTimes: 3 } }));
+  const mkPk = (sd) => createMatch(sampleInput(sd, { rules: { half: 2, et: 0, pk: true, ko: true, subs: 5, subTimes: 3 } }));
+  const goesPk = (sd) => { const m = mkPk(sd); while (stepMatch(m)) if (m.N[I.PHASE] === PHASE.PK) return true; return false; };
+  const s1 = seedWhere(2, goesPk, { label: 'PK戦' }), s2 = seedWhere(s1 + 1, goesPk, { label: 'PK戦' });
+  for (const seed of [s1, s2]) {
+    const m = mkPk(seed);
     let n = 0, pxy = null, tot = 0, none = 0, run = 0, maxRun = 0;
     while (stepMatch(m) && n++ < 400000) {
       if (m.N[I.PHASE] !== PHASE.PK) continue;
@@ -3332,11 +3343,11 @@ await test('xt: 回数の上限は段階ごと（段階3は5・他は3）・unlo
   }
   assert.deepEqual(most.slice(0, 3), [3, 3, 3], '上限まで出る');
   assert.ok(most[3] >= 4 && most[3] <= 5, `段階3は 3 を超えて出て 5 を超えない ${most[3]}`);
-  const full = xtInput(1); full.rules.half = 45; // v65: 20分ハーフでは5回に届かないため、通常の45分ハーフで上限まで確認
-  const top = xtRun(full, open);
-  const counts = [0, 1].map((k) => top.xt.events.filter((e) => e.k === k).length);
-  const uncapped = xtRun(full, { ...open, cap: 99 });
-  const raw = [0, 1].map((k) => uncapped.xt.events.filter((e) => e.k === k).length);
+  // 20分ハーフでは5回に届かないため、通常の45分ハーフで、上限なしなら6回以上になる試合を探して確認
+  const full = (sd) => { const x = xtInput(sd); x.rules.half = 45; return x; }, nOf = (m) => [0, 1].map((k) => m.xt.events.filter((e) => e.k === k).length);
+  let raw = null;
+  const sf = seedWhere(1, (sd) => { raw = nOf(xtRun(full(sd), { ...open, cap: 99 })); return raw.some((n) => n > 5); }, { label: '上限を超える候補' });
+  const counts = nOf(xtRun(full(sf), open));
   assert.ok(raw.some(n => n > 5), '上限を超える候補がある');
   assert.deepEqual(counts, raw.map(n => Math.min(n, 5)), '段階3は5回まで');
   const m = enableExtreme(createMatch(xtInput(1)), { ...open, unlockT: [false, true] }), scout = createScout(), seen = [];

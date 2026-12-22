@@ -300,4 +300,3 @@ await import('./nationAbility.js'); // B23 対戦国の能力値 段1
 await import('./nationalBand.js');
 await import('./schoolGrade.js');
 await import('./playerDetail.js'); // 代表・J 共通の選手詳細
-await import('./pinLayout.js'); // ピッチの選手カードが重ならない

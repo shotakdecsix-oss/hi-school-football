@@ -120,7 +120,8 @@ function GoalCard({state,onNavigate}) {
     <${Q} title="目標"><p>${g.year}年度・${g.label}の目標です。✓達成 ▲順調 ●これから ×届かず。</p>${g.targets.map(t=>html`<p>${judgeTarget(state,t).text}</p>`)}<p>詳しくは 部 → 目標。</p><${StairsLine} state=${state}/><p>${STAIR_NOTE}</p><//>
     <button class="home-link" onClick=${()=>onNavigate('部')}>部で見る</button></section>`;
 }
-export function Dashboard({state,onNavigate,onNews,talk}) {
+// head があるとき（横向きの高校ホーム）は、上の帯と「今日やること」を1段にして自分で描く。head={info,tools}
+export function Dashboard({state,onNavigate,onNews,talk,head}) {
   const [tab,setTab]=useState('今後7日');
   const day=state.clock.day,next=nextOfficial(state),fixtures=ownFixtures(state),condition=firstTeamCondition(state),impact=teamFatigueImpact(state);
   const news=state.inbox.filter(e=>newsTitles[e.kind]&&(e.kind!=='arc'||arcEnding(state,e))).slice().sort((a,b)=>b.day-a.day||b.id.localeCompare(a.id));
@@ -140,10 +141,11 @@ export function Dashboard({state,onNavigate,onNews,talk}) {
   if(talk?.succession)todo.unshift({icon:'band',word:'引き継ぎ',act:talk.onSuccession}); // B100 段3: 次期主将・先輩の特別な番号が未決定
   const arcOpen=talk?openArcScenes(state):[]; // B79-A4 続きもの（届いた話。ポップアップを「あとで」にしたものを含む）
   if(home?.unread||arcOpen.length)todo.push({icon:'talk',word:'部員の話',badge:(home?.unread??0)+arcOpen.length,act:()=>home.talks.length?talk.onOpen(home.talks[0].id):arcOpen.length?talk.onArc?.(arcOpen[0].id):talk.onBirthday?.(home.birthdays[0].notice,home.birthdays[0].player)});
-  return html`<main class="coach-screen home-screen" aria-label="高校ホーム"><${ScrollBody} dep=${tab}>
+  const todayRow=html`<${TodayRow} todo=${todo} onNavigate=${onNavigate} onNews=${()=>setTab('ニュース')}/>`;
+  return html`<main class="coach-screen home-screen" aria-label="高校ホーム">${head?html`<header class="bar home-head">${head.info}${todayRow}${head.tools}</header>`:null}<${ScrollBody} dep=${tab}>
     ${tab==='今後7日'?html`<div class="home-week">
       ${day===dayFromDate(2026,4,1)?html`<p class="home-first" role="note"><b>次にすること</b>${setupPrompt?'「戦術を保存」して、':''}右上の「${next&&next.day===day?'公式戦へ':'1日進める'}」を押そう</p>`:null}
-      <${TodayRow} todo=${todo} onNavigate=${onNavigate} onNews=${()=>setTab('ニュース')}/>
+      ${head?null:todayRow}
       <div class="home-top">
         <section class="home-card home-next" aria-label="次の公式戦">${next?html`<header><span class="home-eyebrow"><${LineIcon} name="cups"/>次の公式戦</span><b class="home-days">あと${Math.max(0,next.day-day)}日</b></header>
           <h2 class="home-opp" title=${opp}>${opp}</h2><p class="home-when">${nextDate} · ${shortComp(state.comps[next.comp])}</p>

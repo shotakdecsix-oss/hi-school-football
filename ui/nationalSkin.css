@@ -38,7 +38,7 @@
 }
 .nat .nat-home-content {
   grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);
-  align-content:start; align-items:start; gap:8px; padding:9px 10px max(8px,env(safe-area-inset-bottom));
+  align-content:start; align-items:start; gap:8px; padding:9px 10px max(8px,var(--safe-bottom,0px));
 }
 .nat .nat-home-todo {
   grid-column:1/-1; padding:3px 8px; min-height:44px; border:1px solid #8fa9a0;
@@ -313,4 +313,10 @@
   background-position:left top,right top,center,center;
   background-size:var(--safe-left) 100%,var(--safe-right) 100%,auto,auto;
   background-repeat:no-repeat,no-repeat,repeat,repeat;
+}
+/* ホームは左にナビがあるので、ノッチの帯もナビの色にする */
+.sx.nat:has(.nat-home-nav) {
+  background-image:linear-gradient(180deg,#142956,#203c68 65%,#193c4b),linear-gradient(#e4ecff,#e4ecff),
+    radial-gradient(ellipse at 85% 0,#dbe8ff 0,transparent 48%),
+    repeating-linear-gradient(135deg,#ffffff32 0 22px,#8dcca52e 22px 44px);
 }

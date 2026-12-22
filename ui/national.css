@@ -87,7 +87,7 @@
 .nat-home-content {
   grid-column: 2;
   overflow: auto;
-  padding: 6px 10px max(8px, env(safe-area-inset-bottom));
+  padding: 6px 10px max(8px, var(--safe-bottom,0px));
   display: grid;
   align-content: start;
   gap: 8px;
@@ -149,7 +149,7 @@
 }
 
 .nat-schedule { grid-template-rows: minmax(0, 1fr); }
-.nat-schedule .schedule-screen { grid-row: 1; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+.nat-schedule .schedule-screen { grid-row: 1; padding-bottom: max(6px, var(--safe-bottom,0px)); }
 .nat-schedule .bar-tabs small { font-size: var(--font-caption); }
 .nat-schedule-body h2 { margin: 0 0 5px; color: var(--text-muted); font-size: var(--font-small); }
 .nat-schedule-body .compact-fixture { min-height: 44px; }

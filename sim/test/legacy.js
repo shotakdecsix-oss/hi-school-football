@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {newGame,SCHEMA_VERSION} from '../state.js';
 import {createSeason} from '../competitions.js';
 import {ownPlayers} from '../players.js';
-import {openRecruiting,admissionChance} from '../recruiting.js';
+import {openRecruiting,admissionChance,rivalPull} from '../recruiting.js';
 import {intakeOf,standingOf,POOL_BONUS} from '../standing.js';
 import {startAlumni} from '../careers.js';
 import {legacyOf,legacyReason,poolBonus,achievementPoints,alumniPoints,LEGACY_MAX,ACH_MAX,OB_MAX,POOL_MAX} from '../legacy.js';
@@ -27,7 +27,7 @@ const base=newGame(41);
   const l=legacyOf(base);assert.deepEqual([l.ach,l.ob,l.bonus],[0,0,0]);assert.equal(poolBonus(base),0);assert.equal(legacyReason(base),'');
   // 従来式（本人の志向＋視察）そのもの
   const t0=structuredClone(base);t0.clock.day+=190;const s=openRecruiting(t0);assert.ok(s.recruit.pool.length>0);
-  for(const id of s.recruit.pool??[]){const {local,coop,amb}=s.persons[id].pers;assert.equal(admissionChance(s,id),Math.max(0,Math.min(100,local+coop-amb)));}
+  for(const id of s.recruit.pool??[]){const {local,coop,amb}=s.persons[id].pers;assert.equal(admissionChance(s,id),Math.max(0,Math.min(100,local+coop-amb-rivalPull(s,id))));}
   // 候補の質: 格 std の候補（pool）＝ 格 std+25 の一般入部（従来の関係）
   const a=structuredClone(base),b=structuredClone(base);a.schools[a.ownSchool].rep.std=40;b.schools[b.ownSchool].rep.std=40+POOL_BONUS;
   assert.deepEqual(intakeOf(a,'pool'),intakeOf(b,'general'));
@@ -73,7 +73,8 @@ const won=year(100021);
 {
   const t=structuredClone(base);t.clock.day=t.clock.day+190; // 10月以降
   const o=openRecruiting(t);assert.ok(o.recruit.pool.length>0);
-  const id=o.recruit.pool[0],p=o.persons[id];p.pers.local=20;p.pers.coop=20;p.pers.amb=40; // 従来式で 0
+  const id=o.recruit.pool.find(x=>rivalPull(o,x)===0),p=o.persons[id]; // 強豪の取り合いが掛からない候補で、加点だけを見る
+  p.pers.local=20;p.pers.coop=20;p.pers.amb=40; // 従来式で 0
   assert.equal(admissionChance(o,id),0);
   const o2=withOB(o,[{lv:3,nt:true},{lv:2}]),bonus=legacyOf(o2).bonus;
   assert.ok(bonus>0&&bonus<=LEGACY_MAX);assert.equal(admissionChance(o2,id),bonus);

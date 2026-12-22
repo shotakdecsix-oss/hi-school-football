@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { newGame } from '../state.js';
 import { ownPlayers, roleScore,primaryPosition,roleAbilityKeys,roleAbilityAverage } from '../players.js';
-import { standingOf, intakeOf, poolShiftOf, updateStanding, seasonScore, STANDING_ANCHOR, ENTRY_DROP } from '../standing.js';
-import { ensureCandidates } from '../recruiting.js';
+import { standingOf, intakeOf, poolShiftOf, poolGemShiftOf, poolSpreadOf, poolRankCap, updateStanding, seasonScore, STANDING_ANCHOR, ENTRY_DROP } from '../standing.js';
+import { ensureCandidates, rivalPull, recruitMarks, positionStanding } from '../recruiting.js';
 import { generateYouthAbility } from '../youthAbility.js';
 import { dayFromDate } from '../clock.js';
 import { highSchoolRank } from '../playerPresentation.js';
@@ -38,11 +38,47 @@ for(const state of [old,S(100000,'standard'),S(100000,'strong')]){
   const intake=intakeOf(state,'pool');
   assert.equal(poolShiftOf(state,intake,'test0'),intake.shift);
 }
-// 弱小校の初年度候補は、100種の測定範囲で A・S に達しない。
+// 弱小校の初年度候補の総合は D まで（SHO 2026-12-23）。D はおおむね4年に3回、E 以上はほぼ毎年いる。
+let dYears=0,eYears=0;
 for(let seed=100000;seed<100100;seed++){
   const state=S(seed,'weak');state.clock.day=dayFromDate(2026,10,1);ensureCandidates(state);
   assert.equal(state.recruit.pool.length,12);
-  assert.ok(state.recruit.pool.every(id=>!['A','S'].includes(highSchoolRank(roleScore(state.persons[id])))),`seed ${seed}`);
+  const ranks=state.recruit.pool.map(id=>highSchoolRank(roleScore(state.persons[id])));
+  assert.ok(ranks.every(r=>!['S','A','B','C'].includes(r)),`seed ${seed}: ${ranks}`);
+  if(ranks.includes('D'))dYears++;
+  if(ranks.includes('D')||ranks.includes('E'))eYears++;
+}
+assert.ok(dYears>=65&&dYears<=85,`D がいる年 ${dYears}/100`);
+assert.ok(eYears>=90,`E 以上がいる年 ${eYears}/100`);
+// 上限は学校の格から3ランク上まで。格 50 以上は抽選も上限も無い。
+{
+  const s=S(100000,'weak'),rep=s.schools[s.ownSchool].rep;
+  for(const [std,cap] of [[0,'D'],[16,'D'],[17,'C'],[34,'B']]){rep.std=std;assert.equal(poolRankCap(s),cap);}
+  for(const state of [old,S(100000,'standard'),S(100000,'strong')]){
+    const intake=intakeOf(state,'pool');
+    assert.equal(poolSpreadOf(state,intake),0);
+    for(let i=0;i<200;i++)assert.equal(poolGemShiftOf(state,intake,`g${i}`),intake.shift);
+    state.recruit.pool=['x'];state.persons.x=structuredClone(ownPlayers(s)[0]);assert.equal(rivalPull(state,'x'),0);
+  }
+}
+// 能力の印: ◎3・○5・△残り。視察が3人未満の間は暫定。入部の見込みは含めない。
+{
+  let s=S(100000,'weak');s.clock.day=dayFromDate(2026,10,1);ensureCandidates(s);
+  assert.deepEqual(recruitMarks(s),{provisional:true,marks:{}});
+  assert.equal(positionStanding(s,s.recruit.pool[0]),null);
+  s.recruit.pool.forEach((id,i)=>{if(i<2)s.recruit.obs[id]=100;});
+  assert.equal(recruitMarks(s).provisional,true);
+  for(const id of s.recruit.pool)s.recruit.obs[id]=100;
+  const {marks,provisional}=recruitMarks(s),list=Object.values(marks);
+  assert.equal(provisional,false);
+  assert.deepEqual(['◎','○','△'].map(m=>list.filter(v=>v===m).length),[3,5,4]);
+  const best=[...s.recruit.pool].sort((a,b)=>roleScore(s.persons[b])-roleScore(s.persons[a]))[0];
+  assert.equal(marks[best],'◎');
+  const before=JSON.stringify(marks);
+  for(const id of s.recruit.pool)s.persons[id].pers.amb=70;
+  assert.equal(JSON.stringify(recruitMarks(s).marks),before);
+  const place=positionStanding(s,best);
+  assert.ok(place.rank>=1&&place.rank<=place.count);
 }
 // 質の連動（実際の生成）: 格 0 と 80 の一般入部の中央値（100人×固定乱数）
 const med = thr_shift => { const v = []; for (let i = 0; i < 300; i++) { const y = generateYouthAbility(7, `t${i}`, 'CM', 1, ['PAS', 'DEC'], thr_shift.thr, thr_shift.shift); v.push(y.ab.reduce((a, b) => a + b, 0) / y.ab.length); } return v.sort((a, b) => a - b)[150]; };

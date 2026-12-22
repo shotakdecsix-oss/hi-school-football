@@ -186,7 +186,7 @@ export function addOwnSquad(state, materials, schoolName='') {
   else nameSchool(state,state.schools[schoolId]);
   return state;
 }
-export function addPlayers(state,materials,schoolId,grades,year,roles=null,abilityBonus=0,cohort=null,coreShift=0) {
+export function addPlayers(state,materials,schoolId,grades,year,roles=null,abilityBonus=0,cohort=null,coreShift=0,spread=0) {
   const seed=state.meta.seed,roster=[],usedNames=new Set(Object.values(state.persons).map(p=>p.name?.join('|')));
   const usedNumbers=new Set((state.schools[schoolId]?.roster||[]).map(id=>state.persons[id].play.no));
   for (let i = 0; i < grades.length; i++) {
@@ -229,7 +229,7 @@ export function addPlayers(state,materials,schoolId,grades,year,roles=null,abili
     });
     const level=cohort??(abilityBonus>=36?'strong':abilityBonus>=18?'standard':state.meta.start.level);
     const shift=typeof coreShift==='function'?coreShift(id,role):coreShift;
-    const youth=generateYouthAbility(seed,id,role,grade,IMPORTANT[role],level,shift,true);
+    const youth=generateYouthAbility(seed,id,role,grade,IMPORTANT[role],level,shift,true,spread);
     if(youth)ab=youth.ab;
     const pos = Object.fromEntries(POSITIONS.map((p, k) => [p, p === role ? 20 :
       p === 'GK' || role === 'GK' ? 0 : random(P.position, k, 1, 7)]));

@@ -1,4 +1,5 @@
 import {layoutPins} from './pinLayout.js';
+import {fatigueSwaps} from '../sim/fatigueRest.js';
 import './compactTop.js';
 import {FormationPreview} from './formationPreview.js';
 import {ScreenHelp} from './coachHelp.js';
@@ -11,6 +12,7 @@ import {ownPlayers,primaryPosition,isActivePlayer,roleScore} from '../sim/player
 import {RegBadge} from './regBadge.js';
 import {regPosition} from '../sim/regPosition.js';
 import {baseSetup,loadTacticPreset,TACTIC_PRESET_LIMIT,tacticSlotId,tacticSlotNo,deleteTacticPreset,automaticLineup,slotPositions,officialPlayerStats,slotAptitude,BENCH_POSITIONS,normBenchPos,placeBench,selectionSize} from '../sim/friendly.js';
+import {fatigueLevel} from '../sim/fatigueRest.js';
 import {calendar} from '../sim/clock.js';
 import {emptyMatchStats} from '../sim/training.js';
 import {orderedPlayers} from '../sim/coach.js';
@@ -67,17 +69,18 @@ export function PlayerPin({player,position,selected,onClick,style,stars,role,rol
     </button>`;
   }
   const fatigue = player.play.cond.fatigue;
-  const pinClass=`player-pin ${selected?'selected':''} ${fatigue>=50?'tired':''}`;
+  const level=fatigueLevel(fatigue);
+  const pinClass=`player-pin ${selected?'selected':''} ${level?'tired fatigue-'+level:''}`;
   const label=`${player.play.no} ${fullName(player)} ${position} ${starsLabel(stars)} スタイル理解度 ${Math.round(familiarity*100)}% 疲労 ${Math.round(fatigue)}/100 調子${formArrow(player)}${regPosition(player)?` 登録 ${regPosition(player)}`:''}`;
   const compactLabel=()=>[label,ROLE_NAME[role]||role,player.grade?`${player.grade}年`:'',playerTypeShort(player,typeReference),...traitIcons(player).map(t=>t.name)].filter(Boolean).join(' · ');
   if(compact)return html`<button class=${pinClass+' compact-pin'} style=${style} aria-pressed=${!!selected} onClick=${onClick}
     aria-label=${compactLabel()} title=${compactLabel()}>
     <span class="compact-pin-main"><${Portrait} player=${player} size=${24}/><span class="compact-pin-id"><span class="cp-name"><b>${player.play.no}</b> ${fullName(player)}</span>
       <span class="cp-type"><b>${position}</b><span class="cp-style">${playerTypeShort(player,typeReference)}</span><span class="cp-form" aria-hidden="true">${formArrow(player)}</span></span></span></span>
-    <span class="compact-pin-meta"><span class=${'cp-role'+(roleChanged?' changed':'')}>${role||''}</span>
+    <span class="compact-pin-meta"><span class=${'cp-role'+(roleChanged?' changed':'')}>${role||''}</span>${level==='high'?html`<small class="fatigue-tag">疲労大</small>`:null}
       <svg viewBox="0 0 50 10" aria-hidden="true">${Array.from({length:5},(_,i)=>html`<path d="M5 0 6.5 3.2 10 3.6 7.5 6.1 8.1 10 5 8.1 1.9 10 2.5 6.1 0 3.6 3.5 3.2Z" transform=${'translate('+i*10+' 0)'} fill=${i<stars?'#966000':'#d9cbb0'}/>`)}</svg>
       ${player.grade?html`<small class="cp-grade">${player.grade}年</small>`:null}<${RegBadge} player=${player} short=${true}/>${traitIcons(player).map(t=>html`<span class="cp-trait" aria-hidden="true">${t.icon}</span>`)}</span>
-    <span class="compact-pin-bars" aria-hidden="true"><span><i style=${{width:`${familiarity*100}%`}}/></span><span><i style=${{width:`${fatigue}%`}}/></span></span>
+    <span class="compact-pin-bars" aria-hidden="true"><span><i style=${{width:`${familiarity*100}%`}}/></span><span><i data-level=${level} style=${{width:`${fatigue}%`}}/></span></span>
   </button>`;
   return html`<button class=${pinClass} style=${style} aria-pressed=${!!selected} onClick=${onClick} aria-label=${label}>
     <i class="pin-pos">${position}</i>${role?html`<i class=${`pin-role${roleChanged?' changed':''}`} aria-label=${`役割 ${ROLE_NAME[role]||role}`}>${role}</i>`:null}
@@ -85,7 +88,7 @@ export function PlayerPin({player,position,selected,onClick,style,stars,role,rol
     <small class=${`pin-name${fullName(player).length>8?' xlong':fullName(player).length>6?' long':''}`}>${fullName(player)}</small><small class="pin-type">${playerTypeShort(player, typeReference)}</small>
     <small class="pin-marks"><${RegBadge} player=${player} short=${true}/>${traitIcons(player).map(t=>html`<span role="img" aria-label=${`${t.kind==='weapon'?'武器':'スキル'} ${t.name}`} title=${`${t.name}：${t.desc}`}>${t.icon}</span>`)}${formArrow(player)}</small>
     <${FamiliarityMeter} value=${familiarity} bare=${true}/>
-    <span class="pin-fatigue-row"><span>疲労</span><i class="pin-fatigue"><i style=${{width:`${fatigue}%`}}/></i></span>
+    <span class="pin-fatigue-row"><span class=${level==='high'?'fatigue-tag':''}>${level==='high'?'疲労大':'疲労'}</span><i class="pin-fatigue"><i data-level=${level} style=${{width:`${fatigue}%`}}/></i></span>
   </button>`;
 }
 export function LineupPitch({ children, corner, label = 'スタメンの配置' }) {
@@ -115,7 +118,7 @@ function ShapeSteps({state,setup,onChange,busy,onClose}){
   const p={state,setup,onChange,busy,head};
   return step==='配置'?html`<${ShapeEditor} ...${p}/>`:step==='役割'?html`<${RoleStep} ...${p}/>`:html`<${ZoneEditor} ...${p}/>`;
 }
-export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchDay=false,compactPitch=false,openBench=false,lead=null,suspended=null}) {
+export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchDay=false,compactPitch=false,openBench=false,lead=null,suspended=null,badge=null}) {
   const side=compactPitch&&!state.national; // B165: 高校の横画面はピッチを高さに収め、控えを右に常時表示
   const [shapeEdit,setShapeEdit]=useState(false),[undoSel,setUndoSel]=useState(null),[slot,setSlot]=useState(null),[bench,setBench]=useState(openBench),[swapMode,setSwapMode]=useState(false),[swapFrom,setSwapFrom]=useState(null),[swapNote,setSwapNote]=useState('');
   const [order,setOrder]=usePreference('lineup.order','学年'),[minApt,setMinApt]=usePreference('lineup.minApt',1);
@@ -157,7 +160,9 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   const familiarity=id=>cohesion?.fam[id]??1;
   const basePoints=lineupPoints(setup.shape||FORMATIONS[formation]);
   // 右下の連携の凡例も避ける
-  const pins=side&&pitchBox?layoutPins(basePoints,pitchBox.w,pitchBox.h,[{x:pitchBox.w-92,y:pitchBox.h-11,w:184,h:20}]):null;
+  const pins=side&&pitchBox?layoutPins(basePoints,pitchBox.w,pitchBox.h,[{x:pitchBox.w-92,y:pitchBox.h-11,w:184,h:20},
+    // 左上の「疲労大 N人」（B140）も避ける
+    ...(badge&&fatigueSwaps(state,setup,eligible).length?[{x:62,y:44,w:116,h:46}]:[])]):null;
   const points=pins?.points||basePoints;
   const links=free?shapeLinks(setup.shape,formation,selection.slice(0,11),cohesion?.link??[],swapMode?swapFrom:slot):lineupLinks(formation,selection.slice(0,11),cohesion?.link??[],swapMode?swapFrom:slot);
   const outlook=lineupOutlook(state,setup); // 連携の見込み（戦術・試合前で同じ。選手を替えるたびに作り直す）
@@ -261,7 +266,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
         <div class="lineup-toolbar"><span class="tool-group" role="group" aria-label="陣形">${toolFormation}${toolShape}${toolSwap}</span>${lead?html`<span class="tool-group" role="group" aria-label="保存した形">${lead}</span>`:null}
           ${matchDay&&!(pitchBox?.w>=780)?html`<details class="lineup-more" onClick=${e=>{if(e.target.closest('button'))e.currentTarget.open=false;}}><summary>おまかせ</summary><div>${toolRec}${toolExp}${toolClear}</div></details>`:html`<span class="tool-group" role="group" aria-label="おまかせ">${toolRec}${toolExp}${toolClear}</span>`}${undoSel&&!selection.some(Boolean)?toolUndo:null}</div>
         ${swapGuide}
-        <div class="side-main" ref=${sideMain} style=${pins?`--pin-w:${pins.w}px;--pin-h:${pins.h}px`:''} data-narrow=${pins&&pins.w<=76?'':undefined}>${pitchView}
+        <div class="side-main" ref=${sideMain} style=${pins?`--pin-w:${pins.w}px;--pin-h:${pins.h}px`:''} data-narrow=${pins&&pins.w<=76?'':undefined}>${pitchView}${badge}
           <${LinkLegend}/>
         </div>
         <div class="side-info"><${ExtremeOutlook} state=${state} outlook=${outlook}/><${FormationFamiliarity} state=${state} setup=${setup}/><span class="side-summary"><small>${suspended===null?`控え ${reserves}/${benchCount} · `:''}${summary}</small><${LabelHelpLink} note="先発カードをタップすると役割・選手を変更できます。"/></span></div>

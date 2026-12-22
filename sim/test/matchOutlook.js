@@ -16,6 +16,12 @@ assert.equal(outlookResult(underdog,[0,0],'draw'),'健闘');
 assert.equal(outlookResult(underdog,[0,0],'win'),'勝ち（番狂わせ）');
 assert.equal(outlookResult(underdog,underdog.score,'loss'),'負け');
 assert.equal(outlookResult(matchOutlook(5,5),[0,0],'draw'),'引き分け');
+// B238: 互角の予想でも1点差は惜敗、3点差以上だけ完敗
+const even=matchOutlook(5,5);
+for(const score of [[0,1],[2,3],[1,2]])assert.equal(outlookResult(even,score,'loss'),'惜敗');
+assert.equal(outlookResult(even,[0,2],'loss'),'負け');
+assert.equal(outlookResult(even,[0,3],'loss'),'完敗');
+assert.equal(outlookResult(even,[1,1],'loss'),'PK戦で敗れる');
 assert.equal(recordedOutlook(null),null);
 
 const state=createSeason(newGame(32026));

@@ -1,20 +1,61 @@
-# PR の自動テスト（非公開リポジトリの無料枠を節約: PR だけ・文書だけの変更は除く・1ジョブで2つを並列）。
-# 重いもの（npm test のフル・style・sens）は入れない。
-# 変更が画面・進行（ui/・sim/・HTML・PWA・文書）だけの PR は、tools/test.js（エンジン・描画の試験）を省く。
-# それ以外が1つでもある・判定できないときは、両方回す（重い側に倒す）。
+# PR の自動テスト（SHO 2026-12-22: 全体 CI は承認済み PR をまとめて昼と夜の2回。手順は AGENTS.md §5）。
+# 全体（test）: まとめ便 ai/bundle-*・緊急 ai/hotfix-*・engine/ data/ render/ を変える PR・手動実行。
+# 他の PR は構文検査だけ（syntax）。重いもの（npm test のフル・style・sens）は入れない。
+# 全体の中で、変更が画面・進行（ui/・sim/・HTML・PWA・文書）だけなら、従来どおり tools/test.js を省く。
 name: test
 on:
   pull_request:
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
+  workflow_dispatch:
 concurrency:
   group: test-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      full: ${{ steps.pick.outputs.full }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: 全体を回すか判定
+        id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          full=true # 判定できないときは全体（重い側に倒す）
+          if [ "$EVENT" = pull_request ]; then
+            case "$BRANCH" in
+              ai/bundle-*|ai/hotfix-*) ;;
+              *)
+                if git rev-parse -q --verify HEAD^2 >/dev/null && git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD > changed.txt && [ -s changed.txt ]; then
+                  grep -qE '^(engine|data|render)/' changed.txt || full=false
+                fi ;;
+            esac
+          fi
+          echo "full=$full" | tee -a "$GITHUB_OUTPUT"
+  syntax:
+    needs: scope
+    if: needs.scope.outputs.full == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 構文検査
+        run: node sim/test/syntax.js
   test:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -26,9 +67,11 @@ jobs:
           node-version: 22
       - name: quick を省けるか判定
         id: scope
+        env:
+          EVENT: ${{ github.event_name }}
         run: |
           quick=true
-          if git rev-parse -q --verify HEAD^2 >/dev/null && git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD > changed.txt && [ -s changed.txt ]; then
+          if [ "$EVENT" = pull_request ] && git rev-parse -q --verify HEAD^2 >/dev/null && git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD > changed.txt && [ -s changed.txt ]; then
             # この一覧以外（engine/ data/ render/ tools/ .github/ package.json、将来の新しい場所）があれば quick を回す
             if ! grep -qvE '^(ui/|sim/|docs/|(game|success|index)\.html$|game-sw\.js$|game\.webmanifest$|[^/]+\.md$)' changed.txt; then quick=false; fi
           fi

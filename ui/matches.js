@@ -42,7 +42,7 @@ import {matchTimeLabel,matchClockLabel,matchClockLong,matchTargetTick,sentOffSlo
 import {competitionTitle} from './competitionTitle.js';
 import {calculateToMinute} from './matchCalculation.js';
 import {PkBoard} from './pkBoard.js';
-import {LiveLineup,liveTactics} from './liveLineup.js';
+import {LiveLineup,liveTactics,benchName,subNotice} from './liveLineup.js';
 import {substitutionReadout} from '../sim/matchReadout.js';
 import {matchXg,matchInjuries,INJURY_LABEL,matchDiscipline,disciplineKey} from '../sim/matchEvents.js';
 import {MatchControls,MatchStoryBand,useMatchStory} from './matchControls.js';
@@ -143,7 +143,7 @@ export function MatchesHub({state,busy,onStart,onSchedule,fixtureId:chosen,top=n
 
 const LIVE_MS = 180000; // 公式戦の途中保存: 開始時・交代や指示のたび・あとは約3分おき（実時間）
 // 計算中の自動交代の設定（終了まで・指定分の確認ダイアログ内）。説明は「？」へ
-export const AutoSubSelect=({value,onChange})=>html`<div class="auto-sub"><label><${LineIcon} name="transfer"/>体力で自動交代 <select value=${String(value)} onChange=${e=>onChange(Number(e.currentTarget.value))}>${AUTO_SUB_LIMITS.map(v=>html`<option value=${String(v)}>${v?`${Math.round(v*100)}%未満`:'オフ'}</option>`)}</select></label><details class="auto-sub-help"><summary aria-label="自動交代の説明">？</summary><p>計算の間だけ、体力がこの値を切った自校の選手を、次の中断で控えの最上位（観戦中の交代の提案と同じ選び方）に替えます。後半から。交代の人数・機会の規定は守ります。観戦中は今までどおり提案だけです。退場・負傷の交代は設定に関係なく自動です。</p></details></div>`;
+export const AutoSubSelect=({value,onChange})=>html`<div class="auto-sub"><label><${LineIcon} name="transfer"/>体力で自動交代 <select value=${String(value)} onChange=${e=>onChange(Number(e.currentTarget.value))}>${AUTO_SUB_LIMITS.map(v=>html`<option value=${String(v)}>${v?`${Math.round(v*100)}%未満`:'オフ'}</option>`)}</select></label><details class="auto-sub-help"><summary aria-label="自動交代の説明">？</summary><p>計算の間だけ、体力がこの値を切った自校の選手を、次の中断で替えます。控えは、その位置の適性が10以上の選手を適性の高い順（同じなら能力の高い順）に選びます。当てはまる控えがいなければ替えません。交代で入った選手は替えません。後半から。交代の人数・機会の規定は守ります。観戦中は今までどおり提案だけです。退場・負傷の交代は設定に関係なく自動です。</p></details></div>`;
 export function MatchScreen({ session, record, persons, ratings, onFinish, onClose, onLive, spectator = false, grades }) {
   const ownEmblem=useContext(EmblemContext),emblem=spectator?null:ownEmblem;
   const replay = !!record, readOnly = replay || spectator;
@@ -232,7 +232,7 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
   async function request(type, args, text = '', celebrate = false) {
     if (locked.current) return null;
     locked.current = true; setBusy(true); setError(''); loopRef.current = !!celebrate; setLoopBusy(!!celebrate); // celebrate=true は観戦の進行（自動の繰り返し）の要求
-    try { const v = typeof type==='function' ? await type() : await client.current.send(type, args); if (mounted.current) { display(v, celebrate); if (text && !v.pendingActions) setStatus(text); } return v; }
+    try { const v = typeof type==='function' ? await type() : await client.current.send(type, args); if (mounted.current) { display(v, celebrate); const said = type==='lineup'&&args.action==='sub'&&v.frame ? subNotice(v,args.args) : text; if (said && !v.pendingActions) setStatus(said); } return v; }
     catch (e) { if (e.dead && mounted.current) { await recover(); } else if (mounted.current) { setError(e.message); setRunning(false); } return null; }
     finally { locked.current = false; loopRef.current = false; if (mounted.current) { setBusy(false); setLoopBusy(false); } }
   }
@@ -382,7 +382,7 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
   async function acceptSuggestion(s) {
     const was = running; setRunning(false);
     for (let i = 0; i < 30 && locked.current; i++) await new Promise(r => setTimeout(r, 100)); // 進行中の通信が終わるのを待つ
-    const v = await request('lineup', { action:'sub', args:{slot:s.slot,bench:s.bench} }, '交代を予約しました。次の中断で入ります。');
+    const v = await request('lineup', { action:'sub', args:{slot:s.slot,bench:s.bench} }, '交代を予約しました。');
     if (v && was) { setRunning(true); setStatus('観戦中'); }
   }
   async function chooseLate(id){
@@ -400,7 +400,8 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
   const matchTitle=competitionTitle(session.title)||'練習試合';
   const recap = view?.finished || !view ? (record?.own?.extreme ?? view?.extreme) : null;
   const recapButton = recap?.length ? html`<button onClick=${() => setExtremeOpen(true)}>エクストリーム発動</button>` : null;
-  const pendingNotice = view?.lineupQueue?.tactics || view?.lineupQueue?.zones ? '戦術予約 · 次の中断' : view?.pendingActions ? '場面の後に反映' : '';
+  const waitingSubs = view && f && !view.finished ? substitutionReadout(view.input,f,view.events).changes.filter(c=>c.status==='pending').map(c=>benchName(view.input,c.bench)) : [];
+  const pendingNotice = view?.lineupQueue?.tactics || view?.lineupQueue?.zones ? '戦術予約 · 次の中断' : waitingSubs.length ? `交代予約 · ${waitingSubs.join('、')}（次の中断）` : view?.pendingActions ? '場面の後に反映' : '';
   const cards=view?[0,1].flatMap(k=>substitutionReadout(view.input,f,view.events,k).current.filter(row=>row.card).map(row=>({p:row.player,k,red:row.card===2}))):[];
   const xg=view?.xg ?? (savedEvents ? matchXg(savedEvents, record.own.engine) : [null,null]);
   const injuries=view?matchInjuries(view.input,view.events,f.t):[];

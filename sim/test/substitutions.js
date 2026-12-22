@@ -45,3 +45,4 @@ for (const s of [0, .1, .32, .5, .75, 1]) {
   assert.equal(readout.acceleration, Math.round(m.acc[0] / m.acc0[0] * 100));
 }
 console.log('OK 交代画面: 人物別の体力・出場時間・カード/得点・予約/不成立・元データ不変・消耗補正と実エンジンの一致');
+await import('./subNow.js'); // B181 中断の最中の交代（sim/test/run.js は別PRが触っているのでここから呼ぶ）

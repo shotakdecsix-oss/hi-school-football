@@ -9,7 +9,7 @@ import { YEARS, timelineOf, isLegacy, runOf, currentStep, nextGame, qualTable, c
 import { KIND_NAME, foeRatio } from './nationalPlay.js';
 import { StrengthRatio } from './strengthRatio.js';
 import { NT_KIT } from '../sim/success/consts.js';
-import { dist } from '../data/kits.js';
+import { matchKits } from '../data/kits.js';
 import { NationalCrest, NationalStadium } from './nationalArt.js';
 import { NationFlag } from './nationFlag.js';
 import { ResultMark } from './resultOverlay.js';
@@ -134,9 +134,10 @@ export function CycleScreen({ state, recent, profile, notice, busy, onPlay, onCa
               <p class="nat-home-foe"><span><${NationFlag} id="jpn" name="日本"/> 日本</span><b class="nat-vs">VS</b>
                 <span>${ng ? html`<${NationFlag} id=${ng.opp} name=${ng.name}/> ${ng.name}` : '未定'}</span></p>
             </div>
-            ${ng ? (() => { const b = foeRatio(state, ng), r = Math.round(b.ratio), foeColor = dist(NT_KIT.main, ng.color[0]) < 175 ? ng.color[1] : ng.color[0];
+            ${ng ? (() => { const b = foeRatio(state, ng), r = Math.round(b.ratio), // 色は試合の 2D と同じ決め方にする（日本がホーム）
+              const [us, them] = matchKits([NT_KIT, { main: ng.color[0], alt: ng.color[1] }], 0);
               return html`<div class="nat-home-strength"><small>戦力比較</small>
-                <${StrengthRatio} ratio=${b.ratio} label=${`戦力比較 日本${r}、${ng.name}${100 - r}`} leftText=${'日本 ' + r + '%'} rightText=${(100 - r) + '% ' + ng.name} leftColor=${NT_KIT.main} rightColor=${foeColor}/></div>`; })() : null}
+                <${StrengthRatio} ratio=${b.ratio} label=${`戦力比較 日本${r}、${ng.name}${100 - r}`} leftText=${'日本 ' + r + '%'} rightText=${(100 - r) + '% ' + ng.name} leftColor=${us.shirt} rightColor=${them.shirt}/></div>`; })() : null}
             <div class="nat-home-actions">
               <button class="nat-home-link" disabled=${busy || !ng} onClick=${onPlay}>${action} <${LineIcon} name="next"/></button>
               <button disabled=${busy || !ng} onClick=${() => setOver('quick')}><${LineIcon} name="skip"/> 簡易で進める</button>

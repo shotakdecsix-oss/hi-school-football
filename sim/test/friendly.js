@@ -131,6 +131,12 @@ console.log('OK 結果の保存/読込/再生・壊れた入力拒否・二重�
   const pt = matchKits([{ main: '#e8453c', alt: '#ffffff', mainPat: 'v', mainSub: '#ffffff' }, { main: '#1f2d6b', alt: '#ffffff' }], 0)[0];
   assert.equal(pt.pat, 'v'); assert.equal(pt.sub, '#ffffff'); assert.equal(schoolKit({ kit: { main: '#ffffff', alt: '#000000', mainPat: 'zz' } }).mainPat, undefined);
   for (const pr of KIT_PRESETS) { assert.ok(validKit(pr.kit), pr.name); assert.deepEqual(schoolKit({ kit: pr.kit }), pr.kit, `${pr.name}: 無効な項目が無い`); }
+  // B128: 似た色（白×薄い灰色）は替える。緑・黄緑は替えずに、2D の丸へ縁取りを足す
+  const { similarColors, grassLike } = await import('../../data/kits.js');
+  const pale = matchKits([{ main: '#ffffff', alt: '#000000' }, { main: '#9aa3ad', alt: '#1d1d1d' }], 0);
+  assert.ok(!similarColors(pale[0].shirt, pale[1].shirt), '白と薄い灰色');
+  for (const c of ['#2fa84f', '#9acd32']) assert.ok(grassLike(matchKits([{ main: c, alt: '#ffffff' }, { main: '#1f2d6b', alt: '#ffffff' }], 0)[0].shirt), `緑はそのまま ${c}`);
+  for (const c of ['#e8453c', '#ffcf33', '#18a0a8', '#3b7bf0']) assert.ok(!grassLike(c), `縁取りしない ${c}`);
   const free = { main: '#3b7bf0', alt: '#454678', mainShorts: '#0fbc91', mainSocks: '#fb78e1' };
   const purple = { main: '#7146ad', alt: '#ffffff' };
   const away = matchKits([free, purple], 1);
@@ -148,6 +154,8 @@ console.log('OK 結果の保存/読込/再生・壊れた入力拒否・二重�
   const { actorsSvg } = await import('../../render/view2d.js'); const { frame, createMatch } = await import('../../engine/match.js');
   assert.ok(actorsSvg(frame(createMatch(session.input)), false, { colors: near }).includes(`fill="${near[0].shirt}"`), '2Dにもチームの色が出る');
   assert.ok(actorsSvg(frame(createMatch(session.input)), false, { colors: [pt, pt] }).includes('<path d="M'), '2Dに柄が出る');
+  const green = matchKits([{ main: '#2fa84f', alt: '#ffffff' }, { main: '#1f2d6b', alt: '#ffffff' }], 0);
+  assert.equal(actorsSvg(frame(createMatch(session.input)), false, { colors: green }).split('r="1.27"').length - 1, 10, '緑のフィールド10人に縁取り');
   const channels = color => color.slice(1).match(/../g).map(c => parseInt(c, 16));
   const spread = color => Math.max(...channels(color)) - Math.min(...channels(color));
   const colorsOf = kit => kit.pat ? [kit.shirt, kit.sub] : [kit.shirt];

@@ -58,7 +58,7 @@ async function openTactics(page, mode) {
     await button(page, '戦術').click();
   } else if (mode === 'pro') {
     await page.goto(base + '/pro.html?go=continue');
-    await page.locator('.pro-nav').getByRole('button', { name: /先発/ }).click();
+    await page.locator('.sx.pro .bar-nav').getByRole('button', { name: /先発/ }).click();
   } else {
     await page.goto(base + '/national.html?go=continue');
     await button(page, '戦術').click();

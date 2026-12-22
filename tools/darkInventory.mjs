@@ -77,7 +77,7 @@ for (const [vn, vp] of [['sp', { width: 844, height: 390 }], ['pc', { width: 128
     await p.locator('label:visible, .slot:visible', { hasText: 'スロット 1' }).first().click();
     await p.locator('button:visible', { hasText: 'このスロットで始める' }).click(); await p.waitForTimeout(4000); await close();
     await dump('home');
-    await p.locator('.nav button:visible').nth(1).click(); await p.waitForTimeout(800); await close();
+    await p.locator('.bar-nav button:visible').nth(1).click(); await p.waitForTimeout(800); await close();
     for (const t of ['状態', '能力', 'スタッツ', '気持ち', '選手層', '背番号']) {
       await p.locator('.bar-tabs .bar-scroll button', { hasText: new RegExp('^\\s*' + t + '\\s*$') }).first().click({ timeout: 3000 }).catch(e => errs.push('tab ' + t)); await p.waitForTimeout(500); await close(); await dump('players_' + t);
     }

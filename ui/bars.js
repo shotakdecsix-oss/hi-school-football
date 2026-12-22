@@ -1,4 +1,4 @@
-// バーの共通部品（4モード）。順2でタブ行（TabRow）を全画面（小タブも）に使用。ほかの3部品はまだ使わない。
+// バーの共通部品（4モード）。順2でタブ行（TabRow）、順3で左ナビ（ModeNav）を全モードで使用。HeadRow・OpsRow はまだ使わない。
 // 規格: docs/design/バーの棚卸しと規格案.md §2。形は bars.css、色は呼ぶ側の class。
 import { html, useRef, useState, useEffect, useLayoutEffect } from './vendor/preact-htm.js';
 
@@ -12,8 +12,10 @@ const cls = (...a) => a.filter(Boolean).join(' ');
 // items: [{ id, label, disabled }]
 const buttons = (items, current, onSelect) => items.map((t) => html`<button key=${t.id} type="button" disabled=${t.disabled} aria-pressed=${t.id === current} onClick=${() => onSelect(t.id)}>${t.label}</button>`);
 
-export function ModeNav({ items = [], current, onSelect, class: extra }) {
-  return html`<nav class=${cls('bar-nav', extra)}>${buttons(items, current, onSelect)}</nav>`;
+// 左ナビ（縦画面は下の帯）。items: [{ id, label, icon, mark, disabled }]。lead はボタンの前（サクセスの主人公の顔）。
+// 中身を横に置く側の余白は bars.css（.shell・.nat-home は grid の列 --nav-w、ほかは自動）。
+export function ModeNav({ items = [], current, onSelect, lead, label = '画面切り替え', class: extra }) {
+  return html`<nav class=${cls('bar-nav', extra)} aria-label=${label}>${lead}${items.map((t) => html`<button key=${t.id} type="button" disabled=${t.disabled} aria-current=${t.id === current ? 'page' : null} onClick=${() => onSelect(t.id)}>${t.icon}${t.label}${t.mark}</button>`)}</nav>`;
 }
 // 並び: 戻る → 中身（紋章・日付・次の試合）→ 右側（保存状態・？・⚙）→ 主ボタン
 export function HeadRow({ back, children, right, main, class: extra }) {

@@ -23,18 +23,18 @@
 /* 最小文字 11px（10px 以下の文字は 11px へ） */
 .shell.ds-dark :is(small,.home-bar-date small,.home-bar-official small,.home-scene figcaption,.home-screen .home-more,.player-head) {font-size: var(--font-caption);}
 /* 決定ボタンの強調（1 画面 1〜2 か所）と選択状態。学校色の上の文字は --on-accent */
-.shell.ds-dark button:hover:not(:disabled):not(.primary):not([aria-pressed=true]) {background: var(--bg-raised);}
+.shell.ds-dark button:hover:not(:disabled):not(.primary):not([aria-pressed=true]):not([aria-current=page]) {background: var(--bg-raised);}
 .shell.ds-dark button.primary, .shell.ds-dark .bar .advance-button {
   background: var(--home-accent); color: var(--on-accent); border: var(--bw-neo) solid var(--neo-border); box-shadow: var(--shadow-neo);
 }
 .shell.ds-dark button.primary:active:not(:disabled), .shell.ds-dark .bar .advance-button:active:not(:disabled) {box-shadow: var(--shadow-neo-pressed);}
-.shell.ds-dark button[aria-pressed=true], .shell.ds-dark .nav button.active {
+.shell.ds-dark button[aria-pressed=true], .shell.ds-dark .bar-nav button[aria-current=page] {
   background: var(--home-accent); color: var(--on-accent); border-color: var(--home-accent);
 }
-.shell.ds-dark button[aria-pressed=true] :is(b,span,em,i,strong,small), .shell.ds-dark .nav button.active :is(b,span,em,i,strong,small) {color: var(--on-accent);}
+.shell.ds-dark button[aria-pressed=true] :is(b,span,em,i,strong,small), .shell.ds-dark .bar-nav button[aria-current=page] :is(b,span,em,i,strong,small) {color: var(--on-accent);}
 .shell.ds-dark :is(button,input,select,summary):focus-visible {outline: var(--bw-focus) solid var(--ds-focus-ring); outline-offset: 2px;}
 .shell.ds-dark :is(input:not([type=checkbox]):not([type=radio]),select) {background: var(--bg-nav); color: var(--text-main); border-color: var(--ds-border);}
-.shell.ds-dark .nav button {color: var(--text-sub);}
+.shell.ds-dark .bar-nav button {color: var(--text-sub);}
 .shell.ds-dark :is(.bar,.card,.soft-card,.bar-tabs) {box-shadow: none;}
 /* ホームの左右の安全領域の塗り（gameSkin.css の明るい色を上書き） */
 .shell.ds-dark.mint-pitch::before {background: var(--bg-nav);}
@@ -51,12 +51,6 @@
 .shell.ds-dark :is(.player-card>.face, .face) {background: var(--bg-raised); border-color: var(--ds-border);}
 .shell.ds-dark .preview-abilities i {background: var(--bg-raised);}
 .shell.ds-dark .player-label-grade {color: var(--text-sub);}
-.shell.ds-dark .nav button {font-size: var(--font-caption);}
-/* 横向き（高さ430px以下）の左ナビ: gameSkin.css は 36px・10px に縮めている。タップ 44px・文字 11px を守る（8 項目で 365px に収まる） */
-@media (orientation:landscape) and (max-height:430px) {
-  .shell.ds-dark>.nav button {min-height: var(--tap-min) !important; height: var(--tap-min); font-size: var(--font-caption) !important;}
-  .shell.ds-dark>.nav {gap: 1px !important;}
-}
 /* 安全領域（844×390 で L44・R44・T12）。実機の env() が大きければそちらを使う。下は端まで使い、余白は中身の側（gameSkin.css）で取る */
 .shell.ds-dark {padding-top: max(var(--safe-top), var(--safe-t));}
 @media (orientation:landscape) and (max-height:430px) {
@@ -64,11 +58,10 @@
   /* ノッチの側が分かるときは、反対側は空けない */
   .shell.ds-dark:where(:root[data-notch=left] *) {padding-right: var(--safe-right);}
   .shell.ds-dark:where(:root[data-notch=right] *) {padding-left: var(--safe-left);}
-  .shell.ds-dark>.nav {padding: 2px !important; gap: 0 !important;}
 }
 /* タップ領域 44px 以上（ボタン・開閉・選択・入力） */
 .shell.ds-dark :is(button, summary, select, input:not([type=checkbox]):not([type=radio])) {min-height: var(--tap-min);}
-.shell.ds-dark :is(button, summary):not(.nav button):not(.player-row):not(.squad-table>button) {min-width: var(--tap-min);}
+.shell.ds-dark :is(button, summary):not(.bar-nav button):not(.player-row):not(.squad-table>button) {min-width: var(--tap-min);}
 .shell.ds-dark .home-screen .home-q {right: -6px; top: -6px;}
 .shell.ds-dark .home-screen .home-q>summary {width: var(--tap-min); height: var(--tap-min); min-width: var(--tap-min);}
 .shell.ds-dark .home-screen .home-card>header {padding-right: 36px;}

@@ -74,7 +74,7 @@ try{
   const click=async s=>{check(await evaluate(`!!document.querySelector(${JSON.stringify(s)})`),'操作対象なし '+s);await evaluate(`document.querySelector(${JSON.stringify(s)}).click()`);await sleep(120);};
   await click('.home-chip[aria-haspopup="dialog"]');check(await evaluate(`!!document.querySelector('.home-guide[open] p')?.textContent`),'案内なし');
   await click('.home-guide-go');check(await evaluate(`homeTest.page()==='戦術'&&!!document.querySelector('.tactics-screen')&&!document.querySelector('.mint-pitch')`),'戦術への遷移または背景分離に失敗');
-  await click('.nav button');const day=await evaluate('homeTest.day()');await click('.advance-button');check(await evaluate(`homeTest.day()===${day+1}`),'日送り失敗');
+  await click('.bar-nav button');const day=await evaluate('homeTest.day()');await click('.advance-button');check(await evaluate(`homeTest.day()===${day+1}`),'日送り失敗');
   await click('.home-news-button');check(await evaluate(`!!document.querySelector('.home-news')`),'ニュース遷移失敗');
   await navigate('?match=1');check(await evaluate(`document.querySelector('.advance-button').textContent.includes('公式戦へ')`),'試合当日の操作なし');
   await click('.advance-button');check(await evaluate(`homeTest.page()==='試合'&&!document.querySelector('.mint-pitch')`),'試合への遷移失敗');
@@ -92,7 +92,7 @@ try{
   await waitFor(`!!document.querySelector('.shell.mint-pitch .home-screen')`);
   await click('.home-chip[aria-haspopup="dialog"]');await click('.home-guide-go');
   await waitFor(`!!document.querySelector('.tactics-screen')&&!document.querySelector('.mint-pitch')`);
-  await click('.nav button');await waitFor(`!!document.querySelector('.shell.mint-pitch .home-screen')`);
+  await click('.bar-nav button');await waitFor(`!!document.querySelector('.shell.mint-pitch .home-screen')`);
   console.log('OK 実ゲームの新規開始・案内・戦術・ホーム復帰');
   await Promise.race([send('Browser.close'),sleep(1500)]);
 }finally{

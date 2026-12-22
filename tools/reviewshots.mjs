@@ -42,7 +42,7 @@ let depth = 0;
 async function step(name, fn) { const top = depth++ === 0; try { if (top) await popups().catch(() => {}); await fn(); } catch (e) { failed.push({ name, reason: String(e.message || e).split('\n').slice(0, 6).join(' ').slice(0, 420) }); } finally { depth--; } }
 const vis = (sel, text) => p.locator(`${sel}:visible`, text ? { hasText: text } : undefined).first();
 const exact = (t) => new RegExp(`^\\s*${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`);
-const nav = async (n) => { await p.locator('.nav button:visible', { hasText: exact(n) }).first().click(); await wait(900); };
+const nav = async (n) => { await p.locator('.bar-nav button:visible', { hasText: exact(n) }).first().click(); await wait(900); };
 const tab = async (n) => { await p.locator('.bar-tabs button:visible, .match-tabs button:visible, [role=tab]:visible', { hasText: exact(n) }).first().click(); await wait(700); };
 const advBtn = () => p.locator('.bar .advance-button').first();
 const goHome = async () => { await nav('ホーム'); };

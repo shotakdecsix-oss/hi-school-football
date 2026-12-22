@@ -30,7 +30,6 @@
 .trial-links a {display:flex;min-height:44px;align-items:center;color:#7a4e08;}
 
 @media (max-width: 620px) {
-  .shell:has(> .recruit-layout) {grid-template-columns:64px minmax(0,1fr);}
   .recruit-layout {grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:6px;padding-inline:6px;}
   .recruit-list,.recruit-detail {padding:8px;}
   .recruit-candidate {flex-wrap:wrap;gap:2px;}

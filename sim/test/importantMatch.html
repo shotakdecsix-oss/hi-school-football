@@ -30,7 +30,7 @@ try {
  const overlay=document.querySelector('.important-match-overlay');
  if(getComputedStyle(overlay).pointerEvents!=='none'||!overlay.textContent.includes('決勝')||!overlay.textContent.includes('優勝')||!overlay.textContent.includes(started.awayName))throw Error('表示内容か操作の透過が不正');
  if(location.search.includes('snapshot')){overlay.style.transition='none';document.querySelector('#result').textContent='PASS 演出表示';await new Promise(()=>{});}
- await until(()=>button(/終了まで/));button(/終了まで/).click();await wait(150);
+ await until(()=>button(/終了まで/));button(/終了まで/).click();await wait(150);(document.querySelector('dialog[open] button[type=submit]')||button(/終了まで/))?.click();await wait(150); // 終了までは確認してから実行（B114）
  if(document.querySelector('.important-match-overlay'))throw Error('終了まで開始後も残った');
  render(null,root);await wait(50);mount();await until(()=>document.querySelector('.important-match-overlay'));
  await wait(3700);if(document.querySelector('.important-match-overlay'))throw Error('自動で閉じない');

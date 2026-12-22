@@ -11,7 +11,7 @@ import {playerBreakthrough,todayBreakthrough,acknowledgeBreakthrough} from '../g
 import {advanceDay} from '../advance.js';
 import {changeWeek} from '../training.js';
 import {syncCoach} from '../coach.js';
-import {ensureCandidates,discoverRecruit,setRecruitHidden,recruitmentAction,recruitRecommendation,scoutRank,rivalPull} from '../recruiting.js';
+import {ensureCandidates,discoverRecruit,setRecruitHidden,recruitmentAction,recruitRecommendation,scoutRank,admissionChance} from '../recruiting.js';
 import {calendar,dayFromDate} from '../clock.js';
 import {acknowledgeReport} from '../seasonReview.js';
 import {randomInt,PURPOSE} from '../rng.js';
@@ -84,26 +84,33 @@ for(const [ability,rank] of [[50,'E'],[38,'F'],[28,'G']]){
     evaluation.recruit.obs[id]=observation;
     const {label,reason}=recruitRecommendation(evaluation,id);
     assert.equal(label,'おすすめ');
-    assert.match(reason,/発展途上.* 入部の見込みも高めです。$/);
+    assert.match(reason,/発展途上/);
+    assert.doesNotMatch(reason,/入部の見込み/);
   }
 }
 
 evaluation.recruit.obs[id]=100;
 Object.assign(candidate.pers,{local:40,coop:20,amb:40}); // 入部見込み50%
 peers.forEach(p=>p.play.ab.fill(50));
-const evenChance=()=>{candidate.pers.local=40;candidate.pers.local+=Math.round(rivalPull(evaluation,id));}; // 取り合いの引き算を打ち消して入部見込み50%
-candidate.play.ab.fill(60);evenChance();
+candidate.play.ab.fill(60);
 assert.equal(recruitRecommendation(evaluation,id).label,'戦力として期待');
-candidate.play.ab.fill(54);evenChance();
+candidate.play.ab.fill(54);
 assert.equal(recruitRecommendation(evaluation,id).label,'おすすめ');
 peers[1].grade=3;
 assert.deepEqual(recruitRecommendation(evaluation,id),{
   label:'補強向き',
   reason:`${primaryPosition(candidate)}の人数補強を検討できます。現時点の力は発展途上と見ています。`
 });
+const recommendation=recruitRecommendation(evaluation,id),highChance=admissionChance(evaluation,id);
 Object.assign(candidate.pers,{local:0,coop:0,amb:30});
+assert.ok(admissionChance(evaluation,id)<highChance);
+assert.deepEqual(recruitRecommendation(evaluation,id),recommendation);
+const savedRecommendation=recruitRecommendation(seen,id),beforeRecommendation=JSON.stringify(seen);
+assert.deepEqual(recruitRecommendation(seen,id),savedRecommendation);
+assert.equal(JSON.stringify(seen),beforeRecommendation);
+assert.deepEqual(recruitRecommendation(deserialize(serialize(seen)),id),savedRecommendation);
+candidate.play.ab.fill(28);
 assert.equal(recruitRecommendation(evaluation,id).label,'見送りも検討');
-assert.match(recruitRecommendation(evaluation,id).reason,/ 入部の見込みは低めです。$/);
 
 for(const success of [true,false]){
   const next=structuredClone(scout);

@@ -1,13 +1,14 @@
 import {calendar} from './clock.js';
-import {addPlayers,primaryPosition,ownPlayers,isActivePlayer,roleScore,nextShirtNumber} from './players.js';
+import {addPlayers,primaryPosition,ownPlayers,isActivePlayer,roleScore,roleAbilityKeys,roleAbilityAverage,nextShirtNumber} from './players.js';
 import {NAME_MATERIALS} from './materials.js';
-import {intakeOf,standingOf} from './standing.js';
+import {intakeOf,standingOf,lowStartOn,poolShiftOf} from './standing.js';
 import {ENTRY_DROP} from './startConditions.js';
 import {legacyOf} from './legacy.js';
 import {highSchoolRank} from './playerPresentation.js';
 import {addGenerationNotice} from './generation.js';
 import {abilityValues} from './playerPresentation.js';
 import {randomInt,PURPOSE} from './rng.js';
+import {generateYouthAbility} from './youthAbility.js';
 import {startTraitLearning,recordTraitAdmission} from './traits.js';
 import {JUNIOR_SCHOOL_NAMES} from '../data/junior-school-names.js';
 import {prefData,prefCode} from './prefs.js';
@@ -39,9 +40,19 @@ export function ensureCandidates(state){
 }
 // 視察で見つけた追加の候補（最初の12人のあと）は、能力をこれだけ下げる。毎日探して24人から選ぶ分の上乗せを抑える（2026-12-19）
 export const DISCOVER_DROP=16;
+function candidateShift(state,intake,id,role,extraDrop) {
+  let shift=poolShiftOf(state,intake,id)+extraDrop;
+  if(!lowStartOn(state)||intake.shift<=ENTRY_DROP)return shift;
+  // 一芸が突出した例でも、弱小校の候補が A・S にならないようにする。
+  while(true){
+    const y=generateYouthAbility(state.meta.seed,id,role,1,roleAbilityKeys(role),intake.thr,shift,true);
+    if(!['A','S'].includes(highSchoolRank(roleAbilityAverage(y.ab,role))))return shift;
+    shift+=4;
+  }
+}
 function addCandidates(state,year,roles,extraDrop=0) {
   const offset=state.recruit.pool.length;
-  const intake=intakeOf(state,'pool'),ids=addPlayers(state,NAME_MATERIALS,state.ownSchool,roles.map(()=>1),year+1,roles,0,intake.thr,intake.shift+extraDrop);
+  const intake=intakeOf(state,'pool'),ids=addPlayers(state,NAME_MATERIALS,state.ownSchool,roles.map(()=>1),year+1,roles,0,intake.thr,(id,role)=>candidateShift(state,intake,id,role,extraDrop));
   ids.forEach((id,i)=>{
     const number=offset+i+1,p=state.persons[id],jhs=`j${year}-${number}`;
     state.jhs[jhs]={name:prefData(state).juniorSchoolNames[number - 1],area:prefCode(state)};
@@ -100,7 +111,7 @@ export function recruitRecommendation(state,id){
   const target=peers.length?peers.reduce((sum,q)=>sum+roleScore(q),0)/peers.length:55;
   const estimate=roleScore(p)+randomInt(state.meta.seed,PURPOSE.scoutBand,id,100, -12,12)*(1-observation/100);
   const fit=estimate-target,shortOnPlayers=peers.length<=1;
-  const chance=admissionChance(state,id),scoreWithoutDepth=fit+(chance-50)*.3;
+  const scoreWithoutDepth=fit;
   const score=scoreWithoutDepth+(shortOnPlayers?8:0);
   const developing='EFG'.includes(highSchoolRank(estimate));
   const depthRaisedRecommendation=(score>=10&&scoreWithoutDepth<10)||(score>=0&&scoreWithoutDepth<0);
@@ -112,7 +123,6 @@ export function recruitRecommendation(state,id){
   if(developing)reason='現時点の力は発展途上と見ています。';
   else if(fit>0)reason=peers.length?'同ポジションの1・2年生の平均を上回る見立てです。':'来季の戦力として期待できる見立てです。';
   if(shortOnPlayers)reason=`${position}の人数補強を検討できます。${reason}`;
-  reason+=chance>=60?' 入部の見込みも高めです。':chance<35?' 入部の見込みは低めです。':'';
   return {label,reason};
 }
 // 視察4回（100）で、高校レベル基準のランク（S〜G）が確定する。それまでは null。

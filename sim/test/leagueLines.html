@@ -11,7 +11,9 @@ const state=createSeason(newGame(842,{pref:'kanagawa',schoolKind:'public',level:
 const wait=()=>new Promise(r=>setTimeout(r,100));
 try{
  render(html`<${SchedulePanel} state=${state} onChange=${()=>{}}/>`,document.querySelector('#app'));await wait();
- [...document.querySelectorAll('button')].find(b=>b.textContent==='大会表').click();await wait();
+ [...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='大会表').click();await wait();
+ {const sel=document.querySelector('select'),o=[...sel.options].find(o=>/リーグ/.test(o.textContent));sel.value=o.value;sel.dispatchEvent(new Event('change',{bubbles:true}));await wait();} // 表示する大会を県リーグに
+ [...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='順位表')?.click();await wait(); // 既定が星取表なら順位表へ
  const rows=document.querySelectorAll('.compact-standings tbody tr');
  if(rows.length!==10||!document.querySelector('.league-up-line')||!document.querySelector('.league-compare'))throw Error('昇格ラインか組間比較の表示がない');
  if(!document.querySelector('.league-line-legend')?.textContent.includes('組間比較'))throw Error('凡例がない');

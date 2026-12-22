@@ -54,10 +54,19 @@ ChatGPT の3担当は同じチャットが兼務してよい。`docs/` は全員
 1. 着手前に `docs/log/` へ作業メモを作る（`docs/log/_テンプレート.md` をコピー。状態は「作業中」）。同じ範囲が別の担当の「作業中」なら、始めずに SHO に知らせる。**あわせて `docs/進行表.md` の「対応事項」の自分の行を「着手」にし、担当・モデル・チャット（指示書の1行目の「【担当】タスク名」と同じ名前＋Claude-Session 番号の末尾6字）を書く（行が無ければ足す）。**
 2. ブランチは `ai/<AI名>-<内容>`。
 3. 提出前の確認: `engine/`・`tools/`・既存の `data/` と `render/` を触った → `npm test`（フル）。`ui/`・`sim/`・新しい `data/`・新しい `render/` だけ → 自範囲のテスト（例: `node sim/test/run.js`）＋ `npm run test:quick`。コードを実行できないAIは「未確認」と書く。**結果が変わる `engine/` の PR は、`npm test`（フル）に加えて `node sim/test/run.js` も通す**（sim の試験もエンジンの結果に依存するため。v41 で見落として落ちた）。**sim の試験は「特定のシードで退場・負傷などが起きる」ことに頼らない**（`sim/test/seedSearch.js` の `seedWhere` で、起きる試合を探して使う。版の違う試合記録は再生しない）。
-4. `main` にマージして本番へ（PR を作って自分でマージしてよい。draft にしない。draft になってしまうときは、そう書いて SHO に知らせる）。Vercel のデプロイ成功を確認する。
+4. PR を作り（draft にしない。draft になってしまうときは、そう書いて SHO に知らせる）、**マージせずに SHO の承認を待つ**。反映は下の「まとめ便」。緊急の修正と `engine/` の変更だけは、承認後に1本ずつ反映する。反映した人が Vercel のデプロイ成功を確認する。
 5. 作業メモを「完了」にして、変えたファイル・確認方法・未解決を書く。**`docs/進行表.md` の「対応事項」の自分の行を「完了」にして PR 番号を書く。**
 6. 本番が壊れたら、原因調査より先に `git revert` で戻す。
 7. コミットメッセージは日本語で「範囲: 内容」の形（例: `data: 神奈川の地名リストを追加`）。
+
+### まとめ便（SHO 2026-12-22: 全体 CI は昼と夜の1日2回が目安）
+- **担当**: 手元では、変えた所に関係する試験と構文検査（`node sim/test/syntax.js`）だけを回して PR を出す。3 の「`npm test`（フル）・自範囲＋`test:quick`」は、次の緊急と `engine/` に適用する。`data/`・`render/`・`tools/` も、結果が変わりうるものは関係する試験を必ず回す。試験そのものは減らさない。
+- **緊急の修正**（ブランチ名 `ai/hotfix-*`）と **`engine/` の変更**: 今までどおり1本ずつ全試験（3 のとおり）。
+- **CI**（`.github/workflows/test.yml`）: 全体はまとめ便 `ai/bundle-*`・緊急 `ai/hotfix-*`・`engine/` `data/` `render/` を変える PR・手動実行（Actions → test → Run workflow）。他の PR は構文検査だけ（緑でも試験は通っていない）。
+- **作り方**: `node tools/bundle.mjs <承認済みのPR番号…>`（番号の順に `git merge --no-ff`。`game-sw.js` と `docs/進行表.md` の競合は解いて作り直し、他の競合はその PR を外して表示する）。表示された push のあと、`main` 向けの PR を作り、本文に入れた番号と外した番号を書く。同じ行を両方が直した `docs/進行表.md` は後の PR を採るので、表示が出たら目で確かめる。
+- **失敗したら**: 原因の PR を探す。まとめ便のブランチで `git bisect start --first-parent HEAD origin/main; git bisect run node sim/test/run.js`（quick の失敗なら `git bisect run npm run test:quick`。終わったら `git bisect reset`）。原因の番号を除き、同じ名前で作り直す: `node tools/bundle.mjs --name <同じ名前> --force <残りの番号…>` → `git push --force-with-lease`。外した PR は担当に戻す。単独では通るのに組み合わせで落ちるときは、後から入れた方を外す。
+- **反映**: 全体 CI が緑で、SHO が承認してから、**merge 方式（Create a merge commit）でマージする。squash と rebase は使わない**（元の PR が merged にならない）。まとめた後に元の PR へ積んだコミットは入らないので、作り直す。
+- `main` への push では CI は回らない。まとめ便を作ったあと `main` が進んだら、作り直してから反映する。
 
 テスト未実行（未確認）の変更は本番に入れず、SHO に渡す。
 

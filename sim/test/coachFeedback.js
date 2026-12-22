@@ -23,20 +23,20 @@ const growth=s=>ownPlayers(s).reduce((sum,p)=>sum+p.play.ab.reduce((a,n,k)=>a+n-
 assert.ok(growth(mixed)>growth(hard));assert.ok(meanFatigue(mixed)<meanFatigue(hard));
 console.log(`OK 疲労40から1日: 通常パス46/高強度54/高強度走72/休養8。84日パス（通常5休2対高強度7）成長合計 ${growth(mixed)} > ${growth(hard)}、疲労 ${meanFatigue(mixed)} < ${meanFatigue(hard)}（内部単位）`);
 const setup=baseSetup(initial),input=prepareFriendly(initial,setup).input;
-// 前半10分にシュートのある試合を探す（特定のシードに頼らない。B135 で先発が変わり、元のシードではシュートが出なくなった）
-input.seed=seedWhere(input.seed,seed=>new MatchSession({...input,seed}).advance(12000,{[EVENT.SHOT]:true}).events.at(-1)?.[1]===EVENT.SHOT,{label:'coachFeedback: 12000tick以内のシュート'});
+// 最初のシュートがある試合を探す（特定のシードに頼らない。B135 で先発が変わった。v65 では最初のシュートが 12000 tick より後になることがあり 24000 まで見る）
+input.seed=seedWhere(input.seed,seed=>new MatchSession({...input,seed}).advance(24000,{[EVENT.SHOT]:true}).events.at(-1)?.[1]===EVENT.SHOT,{label:'coachFeedback: 24000tick以内のシュート'});
 const watched=new MatchSession(input);let v,slow=0,fast=0,firstSlow=null;
 for(let i=0;i<1800;i++){
-  v=watched.watch(600,2,12000,{});if(v.chance){slow++;firstSlow??=v.frame.t;}else fast++;
-  if(v.frame.t>=12000)break;
+  v=watched.watch(600,2,24000,{});if(v.chance){slow++;firstSlow??=v.frame.t;}else fast++;
+  if(v.frame.t>=24000)break;
 }
-assert.ok(slow>0&&fast>0);assert.equal(v.frame.t,12000);
-const firstShot=new MatchSession(input).advance(12000,{[EVENT.SHOT]:true}).events.at(-1)[0];
+assert.ok(slow>0&&fast>0);assert.equal(v.frame.t,24000);
+const firstShot=new MatchSession(input).advance(24000,{[EVENT.SHOT]:true}).events.at(-1)[0];
 assert.equal(firstSlow,firstShot-3*20+2);
 watched.tactics({pressPower:.5});watched.substitute(1,0);
-for(let i=0;i<1500;i++){v=watched.watch(600,1,18000,{});if(v.frame.t>=18000)break;}
-assert.equal(v.frame.t,18000);
-const direct=createMatch(v.input);run(direct,18000);
+for(let i=0;i<1500;i++){v=watched.watch(600,1,30000,{});if(v.frame.t>=30000)break;}
+assert.equal(v.frame.t,30000);
+const direct=createMatch(v.input);run(direct,30000);
 assert.equal(digestMatch(watched.match),digestMatch(direct));
 const stop=new MatchSession(input);let stopped;
 for(let i=0;i<3000;i++){stopped=stop.watch(600,2,Infinity,{[EVENT.SHOT]:true});if(stopped.stopped)break;}

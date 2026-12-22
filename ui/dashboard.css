@@ -59,7 +59,6 @@
 .dialog-heading {position:sticky;top:-20px;padding-block:8px;background:var(--surface-inset,#eee7d2);z-index:2;}
 .tactics-layout {grid-column:2;grid-row:2;min-height:0;padding:10px;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(205px,1fr);gap:10px;}
 .tactics-main,.tactics-summary {overflow:auto;min-width:0;margin:0;}
-.tactics-main>.match-tabs {position:sticky;top:-12px;background:var(--surface-inset,#eee7d2);z-index:3;}
 .formation-title {display:block;font-size:38px;font-weight:500;color:#7a4e08;margin:12px 0 20px;}
 .team-axis {display:grid;grid-template-columns:56px minmax(0,1fr) 30px;gap:6px;align-items:center;font-size:11px;margin:10px 0;}
 .team-axis meter {width:100%;height:12px;accent-color:#a1df7c;}
@@ -133,7 +132,7 @@
 .day-tile h3 {font-size:11px;white-space:nowrap;gap:2px;}
 .countdown span {white-space:nowrap;letter-spacing:.02em;font-size:10px;}
 @media(prefers-reduced-motion:reduce){.training-picture.animated * {animation:none!important;}}
-@media(max-width:750px){.dashboard{padding:8px;}.dashboard-lead{gap:8px;grid-template-columns:minmax(0,1.7fr) minmax(165px,1fr);}.fixture-hero{padding:12px;}.fixture-heading{gap:10px;}.countdown b{font-size:48px;}.fixture-meta{margin-block:10px;}.day-tile{padding:6px 3px;}.tile-session{font-size:9px;}.week-timeline{gap:4px;}.tactics-layout{padding:6px;gap:6px;grid-template-columns:minmax(0,1.6fr) minmax(205px,1fr);}.tactics-summary,.tactics-main{padding:8px;}.tactics-main>.match-tabs{top:-8px;}.match-hub .match-tabs{flex-wrap:wrap;}.match-hub .match-tabs button{flex:1 0 28%;}.bar{padding-inline:8px;}.bar-date strong{font-size:12px;}.advance-button{min-width:132px;padding-inline:9px;}}
+@media(max-width:750px){.dashboard{padding:8px;}.dashboard-lead{gap:8px;grid-template-columns:minmax(0,1.7fr) minmax(165px,1fr);}.fixture-hero{padding:12px;}.fixture-heading{gap:10px;}.countdown b{font-size:48px;}.fixture-meta{margin-block:10px;}.day-tile{padding:6px 3px;}.tile-session{font-size:9px;}.week-timeline{gap:4px;}.tactics-layout{padding:6px;gap:6px;grid-template-columns:minmax(0,1.6fr) minmax(205px,1fr);}.tactics-summary,.tactics-main{padding:8px;}.tactics-main>.match-tabs{top:-8px;}.match-hub .match-tabs button{flex:1 0 28%;}.bar{padding-inline:8px;}.bar-date strong{font-size:12px;}.advance-button{min-width:132px;padding-inline:9px;}}
 
 /* 高校ホーム（B112-a）。サクセス「今週」と同じ作り: 丸み16のカード・ゲージ・右上の「？」・▼続き。
    疲労は1か所・1語、7日は1行の帯、下馬評は1行。語の途中では折り返さず、はみ出すものは省略記号。選択・強調は枠の太さ・印・字でも分かる。

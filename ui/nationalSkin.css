@@ -115,9 +115,7 @@
 .nat .hall-list .inline-notice { color:#485d78; }
 
 /* 招集と選手詳細 */
-.nat .nat-tabs { align-items:center; }
-.nat .nat-tabs .national-crest { flex:none; }
-.sx.nat .nat-tabs button[aria-pressed=true],
+.sx.nat :is(.nat-call,.nat-list-side,.nat-detail) .bar-tabs button[aria-pressed=true],
 .sx.nat .nat-call-method button[aria-pressed=true],
 .sx.nat .nat-years button[aria-pressed=true],
 .sx.nat .nat-captain button[aria-pressed=true] { background:var(--nat-blue); color:#fff; border-color:#183b8e; }
@@ -176,10 +174,10 @@
 .nat .nat-result-score { display:flex; align-items:center; justify-content:center; gap:6px; font-weight:800; }
 
 /* 日程と戦術 */
-.nat .nat-schedule .screen-tabs, .nat .nat-tactics-bar {
+.nat .nat-schedule .bar-tabs, .nat .nat-tactics-bar {
   background:linear-gradient(110deg,#dce8ff,#fdf6e3 65%);
 }
-.nat .nat-schedule .screen-tabs { align-items:center; }
+.nat .nat-schedule .bar-tabs { align-items:center; }
 .nat .nat-calendar .compact-fixture[aria-current=step] {
   background:#e1ebff; border:2px solid var(--nat-blue); color:var(--nat-ink);
 }
@@ -190,7 +188,7 @@
   display:inline-flex; align-items:center; gap:5px; color:var(--nat-ink); font-weight:800;
 }
 .nat .nat-tactics-duel b { color:#9a381b; font-style:italic; }
-.nat .nat-tactics .screen-tabs { background:var(--game-paper); }
+.nat .nat-tactics .bar-tabs { background:var(--game-paper); }
 .nat .nat-tactics .player-pin { box-shadow:0 2px 4px #132a4940; }
 .nat .nat-tactics .team-pitch {
   border:2px solid #304b68; box-shadow:inset 0 0 0 3px #a4caba55;
@@ -208,7 +206,7 @@
   background:#f4d17c; color:#34260c; border:1px solid #987833;
 }
 .nat .nat-tactics .player-pin .pin-no b, .nat .nat-tactics .player-pin .pin-type { color:#263e66; }
-.nat .nat-tactics .screen-tabs .match-tabs button[aria-pressed=true] { box-shadow:0 2px 0 #143778; }
+.nat .nat-tactics .bar-tabs .bar-scroll button[aria-pressed=true] { box-shadow:0 2px 0 #143778; }
 
 /* 対戦紹介 */
 .national-versus, .national-world-title {
@@ -303,8 +301,6 @@
   .nat .nat-call { grid-template-columns:minmax(0,1fr) 135px; }
   .nat .nat-row { grid-template-columns:2em minmax(0,1fr) 2.5em 1.5em 4.5em 1.3em; gap:2px; }
   .nat .nat-row > span:nth-child(4) { display:none; }
-  .nat .nat-call .nat-tabs { flex-wrap:wrap; }
-  .nat .nat-call .nat-tabs button { flex:1 0 2.5em; }
   .nat .nat-tactics-bar { flex-wrap:wrap; }
 }
 @media (prefers-reduced-motion:reduce) {

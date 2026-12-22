@@ -965,7 +965,7 @@ function onTouch(m, p, bonus = 0) { // bonus: 空中の競り合いに大きく�
   let pq = 0; // 味方のパスを受けるとき: 蹴った人のパスの質（浮き球は LNG・GKは配球 GKD、地面のパスは PAS）
   if (N[I.PASSK] === k) { const ps = N[I.LAST]; if (ps >= 0 && ps !== p && team[ps] === k) pq = bz > 0.5 ? K_LQ * (slot[ps] === 0 ? ab[ps * NAB + AB.GKD] - GK_ANCHOR.GKD : ab[ps * NAB + AB.LNG] - 10) : K_PQ * (ab[ps * NAB + AB.PAS] - 10); }
   pq += K_LK_Q * lkv;
-  const mean = touchMean(ab[A + AB.TRP], ab[A + AB.CMP], vb, press, N[I.PASSK] >= 0, pq + K_CT * (ab[A + AB.CON] - 10) * (1 + 2 * (1 - F[F_STA + p]))) + (bz > 1.4 ? 0.2 * ab[A + AB.HED] : 0) - air + bonus; // ファーストタッチの出来の平均（decide.js のパスの見込みと同じ式）
+  const mean = touchMean(ab[A + AB.TRP], ab[A + AB.CMP], vb, press, N[I.PASSK] >= 0, pq + K_CT * (ab[A + AB.CON] - 10) * (1 + 2 * (1 - F[F_STA + p])), m.lvT) + (bz > 1.4 ? 0.2 * ab[A + AB.HED] : 0) - air + bonus; // ファーストタッチの出来の平均（decide.js のパスの見込みと同じ式）
   // ワンタッチ（v25）: 味方のパスを受けるとき・空中のボール（ヘディング・ボレー）は、止める前に、止めずに蹴るほうが良いか比べる（decide.js）。止められる見込みが高く、ゴールからも遠いときは比べない（止めるのが決まっている）
   if (m.otOn && slot[p] !== 0 && (rcv || bz > Z_AIR) && (mean < OT_MEAN || HL - px[p] * dirOf(N, k) < OT_ZONE) && decide(m, p, { pf: touchPf(mean), vb, bz })) return;
   const q = mean + 2.5 * normal4(seed, t, p, 60);

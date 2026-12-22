@@ -28,6 +28,9 @@ try {
  for(const x of buttons){const s=x.getBoundingClientRect();if(s.height<39.5||s.width<40)throw Error('ボタンが小さい '+x.textContent+' '+s.width+'×'+s.height);if(x.scrollWidth>x.clientWidth+1)throw Error('文字があふれる '+x.textContent);}
  for(const e of [b,...b.querySelectorAll('*')]){const own=[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());if(own&&e.getClientRects().length&&parseFloat(getComputedStyle(e).fontSize)<11)throw Error('11px 未満 '+e.className+' '+getComputedStyle(e).fontSize);}
  for(const sel of ['.pitch-mode','.pitch-full','.pitch-max-bar']){const e=document.querySelector(sel);if(!e||!e.getClientRects().length)continue;const s=e.getBoundingClientRect();if(!(r.right<=s.left||r.left>=s.right||r.bottom<=s.top||r.top>=s.bottom))throw Error(sel+' と重なる');}
+ const lines=[...b.querySelectorAll('.chase-pair span')];
+ if(lines.length!==2||!/^下げる: \d+番 .+（\d+%）$/.test(lines[0].textContent)||!/^入れる: \d+番 /.test(lines[1].textContent))throw Error('2行の文言 '+b.textContent);
+ for(const x of lines)if(x.scrollWidth>x.clientWidth+1||x.getClientRects().length!==1||x.getBoundingClientRect().height>30)throw Error('行が折れる・切れる '+x.textContent);
  if(mode==='accept'){buttons[0].click();await until(()=>/が入りました|次の中断で入ります/.test(document.body.textContent));await wait(500);if(bubble())throw Error('交代後も残る');}
  if(mode==='close'){buttons[2].click();await wait(500);if(bubble())throw Error('閉じない');}
  if(mode==='choose'){buttons[1].click();await until(()=>document.querySelector('.live-lineup-dialog[open]'));if(!document.querySelector('.live-picked'))throw Error('下げる選手が選ばれていない');}

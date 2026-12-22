@@ -307,8 +307,8 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .fatigue-bubble.chase::after{border-top-color:#ff7a52}
 .chase-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px;margin:0 0 4px;font-size:14px;font-weight:700;color:#ffb199}
 .chase-head small{font-size:11px;font-weight:400;color:#fff}
-.fatigue-bubble.chase .fatigue-stars{color:#ffd35a}
-.fatigue-bubble.chase :is(.player-label *,.fatigue-stars,.fatigue-type){font-size:max(11px,1em)}
+.chase-pair{margin:0 0 6px;font-size:14px;line-height:1.5}
+.chase-pair span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fatigue-bubble.chase .fatigue-actions{gap:4px}
 .fatigue-bubble.chase .fatigue-actions button{min-height:40px;padding:2px 4px;font-size:12px;white-space:nowrap}
 @media (max-height:520px){.fatigue-bubble.chase{top:52px;width:min(250px,48%)}}

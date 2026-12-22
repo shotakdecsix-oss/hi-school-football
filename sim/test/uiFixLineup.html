@@ -185,7 +185,7 @@ try {
           &&insideX(stars.getBoundingClientRect(),rect)&&stars.textContent===starsLabel(ratings[ids[i+11]].stars),'控えの名前と星が読めない');
       }
       await click('スタメンへ');
-      await click(mode==='practice'?'練習試合を始める':'公式戦を始める');
+      await click('試合を始める');
       check(started?.practice===(mode==='practice'),'試合を始められない');
       const team=started.input.teams[0];
       check(team.players.every((p,i)=>(p.fam??1)===vals[i]),'カードの全理解度が実際の先発入力と合わない');

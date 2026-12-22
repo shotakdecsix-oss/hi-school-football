@@ -20,7 +20,7 @@ const until=async fn=>{for(let i=0;i<150;i++){if(fn())return;await wait(50);}thr
 const button=re=>[...document.querySelectorAll('button')].find(b=>re.test(b.textContent.trim())&&!b.disabled);
 try {
  render(html`<${MatchesHub} state=${state} fixtureId=${fixture.id} onStart=${s=>{started=s}}/>`,root);
- await until(()=>button(/公式戦を始める/));button(/公式戦を始める/).click();await until(()=>started);
+ await until(()=>button(/試合を始める/));button(/試合を始める/).click();await until(()=>started);
  if(!started.preMatchCue||!started.preMatchCue.reward.includes('優勝'))throw Error('当日の決勝の演出情報がない');
  const initial=new MatchSession(started.input).view();
  class MockWorker {postMessage(m){const v=structuredClone(initial);if(m.type==='advance'&&m.until===Infinity){v.finished=true;v.events.push([1,5]);}setTimeout(()=>this.onmessage({data:{id:m.id,value:v}}),0);}terminate(){}}

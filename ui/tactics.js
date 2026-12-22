@@ -1,3 +1,4 @@
+import {layoutPins} from './pinLayout.js';
 import './compactTop.js';
 import {FormationPreview} from './formationPreview.js';
 import {ScreenHelp} from './coachHelp.js';
@@ -19,7 +20,7 @@ import {abilityValueClass} from './abilityLabels.js';
 import {squadRatings,starsLabel} from '../sim/playerPresentation.js';
 import {fatigueLabel} from './playerMood.js';
 import {Portrait} from './portrait.js';
-import {PlayerLabel,LabelHelpLink,formArrow,playerTypeShort,traitIcons,usePlayerTypeReference} from './playerLabel.js';
+import {PlayerLabel,LabelHelpLink,formArrow,playerTypeShort,traitIcons,usePlayerTypeReference,playerLabelText,formPercent} from './playerLabel.js';
 import {PersonalInstructions} from './personalInstr.js';
 import {SetPieces} from './matchPlans.js';
 import {FitnessPlanning} from './fitnessPlanning.js';
@@ -114,12 +115,19 @@ function ShapeSteps({state,setup,onChange,busy,onClose}){
   const p={state,setup,onChange,busy,head};
   return step==='配置'?html`<${ShapeEditor} ...${p}/>`:step==='役割'?html`<${RoleStep} ...${p}/>`:html`<${ZoneEditor} ...${p}/>`;
 }
-export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchDay=false,compactPitch=false,openBench=false,lead=null}) {
+export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchDay=false,compactPitch=false,openBench=false,lead=null,suspended=null}) {
   const side=compactPitch&&!state.national; // B165: 高校の横画面はピッチを高さに収め、控えを右に常時表示
   const [shapeEdit,setShapeEdit]=useState(false),[undoSel,setUndoSel]=useState(null),[slot,setSlot]=useState(null),[bench,setBench]=useState(openBench),[swapMode,setSwapMode]=useState(false),[swapFrom,setSwapFrom]=useState(null),[swapNote,setSwapNote]=useState('');
   const [order,setOrder]=usePreference('lineup.order','学年'),[minApt,setMinApt]=usePreference('lineup.minApt',1);
+  const typeReference=usePlayerTypeReference();
   const picker=useRef(null);
   const selectedPin=useRef(null);
+  const sideMain=useRef(null),[pitchBox,setPitchBox]=useState(null);
+  useEffect(()=>{
+    const el=side?sideMain.current?.querySelector('.team-pitch'):null;if(!el)return;
+    const observer=new ResizeObserver(()=>setPitchBox(old=>old?.w===el.clientWidth&&old?.h===el.clientHeight?old:{w:el.clientWidth,h:el.clientHeight}));
+    observer.observe(el);return()=>observer.disconnect();
+  },[side,shapeEdit]);
   const {selection,formation}=setup;
   const roster=ownPlayers(state).filter(isActivePlayer),ratings=squadRatings(roster);
   const free=setup.shape!==undefined,players=orderedPlayers(roster.filter(eligible),order),positions=slotPositions(formation,setup.shape);
@@ -147,7 +155,10 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   // 公式戦も練習試合も prepareFriendly を通る。試合入力の丸めと省略規則をそのまま使う。
   const cohesion=cohesionInput(state,selection.filter(Boolean),setup.tactics);
   const familiarity=id=>cohesion?.fam[id]??1;
-  const points=lineupPoints(setup.shape||FORMATIONS[formation]);
+  const basePoints=lineupPoints(setup.shape||FORMATIONS[formation]);
+  // 右下の連携の凡例も避ける
+  const pins=side&&pitchBox?layoutPins(basePoints,pitchBox.w,pitchBox.h,[{x:pitchBox.w-92,y:pitchBox.h-11,w:184,h:20}]):null;
+  const points=pins?.points||basePoints;
   const links=free?shapeLinks(setup.shape,formation,selection.slice(0,11),cohesion?.link??[],swapMode?swapFrom:slot):lineupLinks(formation,selection.slice(0,11),cohesion?.link??[],swapMode?swapFrom:slot);
   const outlook=lineupOutlook(state,setup); // 連携の見込み（戦術・試合前で同じ。選手を替えるたびに作り直す）
   const average=starters.length?starters.reduce((sum,id)=>sum+roleScore(state.persons[id]),0)/(starters.length*10):null;
@@ -191,10 +202,21 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
       const p=state.persons[selection[11+i]];
       const fatigue=p?.play.cond.fatigue;
       const fatigueText=p?`${fatigueLabel(fatigue)} ${Math.round(fatigue)}/100`:'';
-      return html`<div class="bench-slot">
-        <select class="bench-pos" aria-label=${`控え${i+1}のポジション`} value=${benchPos[i]||''} disabled=${busy} onChange=${e=>setBenchPos(i,e.currentTarget.value)}>
+      const posSelect=html`<select class="bench-pos" aria-label=${`控え${i+1}のポジション`} value=${benchPos[i]||''} disabled=${busy} onChange=${e=>setBenchPos(i,e.currentTarget.value)}>
           <option value="" aria-label="ポジション指定なし">${compactPitch?'—':'ポジション指定なし'}</option>${BENCH_POSITIONS.map(x=>html`<option value=${x}>${x}</option>`)}
-        </select>
+        </select>`;
+      if(side){
+        // 横画面の控えは1人1行。学年・疲労・理解度は読み上げと長押しの説明に残す
+        const detail=p?[`控え${i+1}`,playerLabelText(p,typeReference),primaryPosition(p),starsLabel(ratings[p.id].stars),p.grade?`${p.grade}年`:'',`疲労 ${fatigueText}`,`スタイル理解度 ${Math.round(familiarity(p.id)*100)}%`].filter(Boolean).join(' · '):`控え${i+1} 空き枠`;
+        const form=p?formPercent(p):null;
+        return html`<div class="bench-slot">${posSelect}
+          <button aria-pressed=${swapFrom===i+11} aria-label=${detail} title=${detail} onClick=${event=>tap(i+11,event)}>${p?html`
+            <b class="br-name">${p.play.no} ${fullName(p)}</b><span class="br-type">${playerTypeShort(p,typeReference)}</span>
+            <span class="br-marks"><${RegBadge} player=${p} short=${true}/>${traitIcons(p).map(t=>html`<span>${t.icon}</span>`)}</span>
+            <span class="br-form">${form===null?'':`${formArrow(p)}${form}%`}</span><b class="br-stars">★${ratings[p.id].stars}</b>`:html`<span>控え${i+1} · 空き枠</span>`}</button>
+        </div>`;
+      }
+      return html`<div class="bench-slot">${posSelect}
         <button aria-pressed=${swapFrom===i+11} onClick=${event=>tap(i+11,event)}>${p?html`
           <${Portrait} player=${p}/>
           <span class="bench-copy"><${PlayerLabel} player=${p} number=${true}/> <b class="bench-stars">${starsLabel(ratings[p.id].stars)}</b>
@@ -234,19 +256,20 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
       </div>
     </div>`:null}`;
   if(side)return html`<section class="lineup-workspace compact-lineup side-lineup">
-    <div class="lineup-toolbar">${lead}${toolFormation}${toolShape}${toolRec}${toolSwap}${undoSel&&!selection.some(Boolean)?toolUndo:null}
-      <details class="lineup-more" onClick=${e=>{if(e.target.closest('button'))e.currentTarget.open=false;}}><summary>その他</summary><div>${toolExp}${toolClear}</div></details></div>
     <div class="side-body">
-      <div class="side-main">${pitchView}
-        <div class="side-info"><${ExtremeOutlook} state=${state} outlook=${outlook}/><${FormationFamiliarity} state=${state} setup=${setup}/></div>
-        <${LinkLegend}/>
-      </div>
-      <aside class="side-bench" aria-label="控え">
-        <header><b>控え ${reserves}/${benchCount}</b><small>${summary}</small><${LabelHelpLink}/></header>
+      <div class="side-left">
+        <div class="lineup-toolbar"><span class="tool-group" role="group" aria-label="陣形">${toolFormation}${toolShape}${toolSwap}</span>${lead?html`<span class="tool-group" role="group" aria-label="保存した形">${lead}</span>`:null}
+          ${matchDay&&!(pitchBox?.w>=780)?html`<details class="lineup-more" onClick=${e=>{if(e.target.closest('button'))e.currentTarget.open=false;}}><summary>おまかせ</summary><div>${toolRec}${toolExp}${toolClear}</div></details>`:html`<span class="tool-group" role="group" aria-label="おまかせ">${toolRec}${toolExp}${toolClear}</span>`}${undoSel&&!selection.some(Boolean)?toolUndo:null}</div>
         ${swapGuide}
-        ${benchGrid}
-        <p class="pitch-caption">先発カードで役割・選手を変更</p>
-      </aside>
+        <div class="side-main" ref=${sideMain} style=${pins?`--pin-w:${pins.w}px;--pin-h:${pins.h}px`:''} data-narrow=${pins&&pins.w<=76?'':undefined}>${pitchView}
+          <${LinkLegend}/>
+        </div>
+        <div class="side-info"><${ExtremeOutlook} state=${state} outlook=${outlook}/><${FormationFamiliarity} state=${state} setup=${setup}/><span class="side-summary"><small>${suspended===null?`控え ${reserves}/${benchCount} · `:''}${summary}</small><${LabelHelpLink} note="先発カードをタップすると役割・選手を変更できます。"/></span></div>
+      </div>
+      <aside class="side-bench" aria-label=${`控え ${reserves}/${benchCount}`}>
+        ${suspended===null?null:html`<div class="bench-head"><small>控え ${reserves}/${benchCount}</small>${suspended?.length?html`<button type="button" class="suspended-count" aria-haspopup="dialog" onClick=${e=>e.currentTarget.nextElementSibling.showModal()}>停止${suspended.length}人</button>
+          <dialog class="suspended-dialog soft-ui" aria-label="出場停止"><div class="dialog-heading"><h2>出場停止</h2><button type="button" onClick=${e=>e.currentTarget.closest('dialog').close()}>閉じる</button></div><ul>${suspended.map(x=>html`<li><b>${x.name}</b> ${x.why}</li>`)}</ul></dialog>`:null}</div>`}
+        ${benchGrid}</aside>
     </div>
     ${rosterPicker}
   </section>`;

@@ -7,8 +7,6 @@ import {destinationOf} from '../sim/careers.js';
 import {careerLabel} from '../sim/generation.js';
 import {primaryPosition} from '../sim/players.js';
 import {competitionTitle} from './competitionTitle.js';
-import {TrainingScene} from './trainingScene.js';
-import {schoolKit} from '../data/kits.js';
 import {Portrait} from './portrait.js';
 import {LineIcon} from './lineIcon.js';
 
@@ -54,9 +52,6 @@ export function GraduationCeremony({state,onAnswer}) {
         </li>`;
       })}
     </ul>
-    <details class="joining-ceremony"><summary>🌸 入部の日を見る</summary>
-      <${TrainingScene} menu="basic" animated=${true} label="春のグラウンド" players=${notice.params.entrants.map(id=>state.persons[id])} kit=${schoolKit(state.schools[state.ownSchool],state.ownSchool)}/>
-      <ol>${notice.params.entrants.map((id,i)=>{const p=state.persons[id];return html`<li style=${{'--entry':i}}><${Portrait} player=${p} size=${34}/><b>${p.name.join(' ')}</b><small>${primaryPosition(p)}</small></li>`;})}</ol></details>
     <p>翌年度へ進むと、在校生が進級し、新入生${notice.params.entrants.length}人が加わります。</p>
     <div class="actions"><button onClick=${()=>onAnswer(false)}>戻る</button>
       <button class="primary" onClick=${()=>onAnswer(true)}>卒業・入部して翌年度へ</button></div>`;

@@ -1,3 +1,4 @@
+import {copyState} from './cold.js';
 import {generateYouthAbility} from './youthAbility.js';
 import { schoolKit, matchKits } from '../data/kits.js';
 import {roleAbilityKeys} from './players.js';
@@ -491,7 +492,7 @@ export function completeOfficial(state, session, result) {
   if (!fixture || fixture.res || !isOwnMatch(state, fixture) || fixture.day !== session.fixtureDay || state.clock.day !== session.day) throw new Error('試合は保存済みか、日付が変わりました');
   if (!result.finished || result.engine !== ENGINE_VERSION || result.input.seed !== session.input.seed) throw new Error('試合結果が未確定です');
   if (fixture.rules.ko && result.score[0] === result.score[1] && result.frame.pk[0] === result.frame.pk[1]) throw new Error('勝者が決まっていません');
-  const next = structuredClone(state), own = matchRecord(result);
+  const next = copyState(state), own = matchRecord(result);
   const scores = session.selfAway ? result.score.slice().reverse() : result.score;
   const penalties = fixture.rules.ko && result.score[0] === result.score[1] ? result.frame.pk.slice() : null;
   next.matches[fixture.id].res = { h: scores[0], a: scores[1], pk: penalties && (session.selfAway ? penalties.reverse() : penalties), et: result.events.some(e => e[1] === 7) };

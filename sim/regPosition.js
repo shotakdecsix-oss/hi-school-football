@@ -1,5 +1,6 @@
 // B68 登録ポジション: play.regPos={pos,day}（任意。無ければ従来と同じ）。
 // 効くのは「その位置の出場で適性が上がる速さ」と「自動選出の加点」だけ。エンジンの入力は変えない。コンバート指導（conversion.js）とは別。
+import {copyState} from './cold.js';
 import {POSITIONS,isActivePlayer,ownPlayers} from './players.js';
 
 export const K_REG_GROW=1.5; // 登録位置の出場経験の倍率（満額）
@@ -22,7 +23,7 @@ export function setRegPosition(state,id,pos) {
   if(!isActivePlayer(player))throw new Error('現役の部員を選んでください');
   if(pos&&!POSITIONS.includes(pos))throw new Error('ポジションが不正です');
   if(regPosition(player)===(pos||null))return state;
-  const next=structuredClone(state),play=next.persons[id].play;
+  const next=copyState(state),play=next.persons[id].play;
   if(pos)play.regPos={pos,day:next.clock.day};
   else delete play.regPos;
   return next;

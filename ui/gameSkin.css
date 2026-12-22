@@ -332,6 +332,8 @@ dialog .coach-help-body {color:var(--game-ink)}
 /* ピッチ上の選手札でも名前と位置を読める濃さにする。 */
 .player-pin:not(.vacant) {background:var(--game-paper)!important;color:var(--game-ink)!important;border:2px solid var(--game-line)!important}
 .player-pin :is(.pin-name,.pin-type,.pin-pos,.pin-role,.pin-no,.pin-head,.pin-fatigue-row) {color:var(--game-ink)}
+.player-pin:not(.vacant) b {color:var(--game-ink)}
+.shell:not(.mint-pitch) .player-pin.vacant b {color:inherit}
 .player-pin[aria-pressed=true] {outline:2px solid var(--game-blue);outline-offset:1px}
 .match-screen.pitch-max .pitch3d-tools {left:auto;right:8px;bottom:100px;max-width:45%}
 @media(max-width:620px) {

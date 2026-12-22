@@ -3,7 +3,7 @@ import { enableStats, getStats, snapshotStats, restoreStats } from '../engine/st
 import { enableExtreme, snapshotExtreme, restoreExtreme } from '../engine/extreme.js';
 import { compactStats } from './matchStats.js';
 import { createMatch, frame, frameLite, snapshot, restore, run, setTactics, setInstr, setZones, injurySubCheck, setInjurySub, digestMatch } from '../engine/match.js';
-import { ENGINE_VERSION, EV } from '../engine/consts.js';
+import { ENGINE_VERSION, EV, I, PHASE } from '../engine/consts.js';
 import { normTactics } from '../data/tactics.js';
 import { dayFromDate } from './clock.js';
 import { validMatchInput, validRules, validZones, currentRoles, abilityAtRole } from './friendly.js';
@@ -226,7 +226,7 @@ export class MatchSession {
   lineup(action, data) {
     const f = frame(this.match);
     if (f.half === 5 || this.match.log.at(-1)?.[1] === EV.FULL) throw new Error('現在は変更できません');
-    if (action === 'sub') return this.substitute(data.slot, data.bench);
+    if (action === 'sub') return this.substituteNow(data.slot, data.bench);
     if (action === 'swap') return this.swap(data.a, data.b);
     if (action === 'cancel') return this.cancel(data.ref);
     if (action === 'tactics') this.lineupQueue.tactics = normTactics(data.tactics);
@@ -330,6 +330,30 @@ export class MatchSession {
     next.changes.push({ t: s.t + 1, k: 0, type: 'sub', slot, bench });
     this.rebuild(next);
     return this.view();
+  }
+  // 監督の手での交代（B181）: 中断の最中（ハーフタイムの笛の直後を含む）に予約したら、次の中断を待たずに、いまの中断で入れる。
+  // エンジンは中断に入る瞬間にだけ交代を実行するので、この中断の tick の予約として最初から計算し直す（記録の再生と同じ展開になる）。
+  // それまでの記録が交代の1行のほかも変わるとき・規定で入れられないときは、予約したまま次の中断で入れる。
+  substituteNow(slot, bench) {
+    const old = this.match, t = old.t;
+    const stop = old.N[I.PHASE] === PHASE.PAUSE ? old.N[I.PAUSET]
+      : old.log.some(e => e[0] === t && (e[1] === EV.HALF || e[1] === EV.ET)) ? t : null;
+    const oldInput = this.input, view = this.substitute(slot, bench); // 予約できるかの確認と、予約どおりの入力（t+1）
+    if (stop === null) return view;
+    const next = structuredClone(this.input);
+    next.changes[next.changes.length - 1].t = stop;
+    const replay = createSessionMatch(next, this.unlockT);
+    run(replay, t);
+    const before = old.log.map(e => e.join()), added = replay.log.map(e => e.join());
+    for (const row of before) { const i = added.indexOf(row); if (i < 0) return view; added.splice(i, 1); }
+    if (replay.t !== t || added.length !== 1 || added[0] !== [stop, EV.SUB, 0, slot, bench, 1].join() || next.changes.length !== oldInput.changes.length + 1) return view;
+    replay.cues = old.cues; replay.cueG.set(old.cueG); replay.cueP.set(old.cueP);
+    this.match = replay; this.input = next;
+    this.preview = null; this.chance = null; this.hs = null; this.hl = null;
+    // 画面は記録の件数で新しい出来事を見分ける。交代の行のあとに別の出来事があるときは、この返事だけ交代の行を末尾に置く。
+    const now = this.view();
+    now.events.push(...now.events.splice(now.events.findIndex(e => e.join() === [stop, EV.SUB, 0, slot, bench, 1].join()), 1));
+    return now;
   }
   // 入れ替え（E2）: 持ち場 a・b に立つ2人を、次の中断で入れ替える。交代の枠は使わない。役割・領域は持ち場のまま。新しい持ち場での能力 ab は入力の bySlot・適性から作る
   swap(a, b) {

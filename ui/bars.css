@@ -1,0 +1,34 @@
+/* バーの共通の形（4モード）。バーの大きさ・角・間隔・文字・並び・あふれ方はここだけに書く。色は各テーマの CSS。
+   規格: docs/design/バーの棚卸しと規格案.md §2。試験: sim/test/barCss.js。順1ではまだどの画面も読み込まない。 */
+:root {
+  --nav-w: 56px;
+  --nav-btn-w: 48px;
+  --nav-btn-h: 44px;
+  --head-h: 44px;
+  --tab-h: 40px;
+  --ops-h: 40px;
+  --foot-h: 52px;
+  --foot-btn-h: 44px;
+  --bar-btn-h: 40px;
+  --bar-btn-min-w: 40px;
+  --bar-radius: 12px;
+  --bar-btn-radius: 8px;
+  --bar-gap: 4px;
+  --bar-font: 12px;
+  --nav-font: 11px;
+}
+.bar-nav { box-sizing:border-box; width:var(--nav-w); display:flex; flex-direction:column; align-items:center; gap:var(--bar-gap); overflow-y:auto; }
+.bar-nav button { flex:none; box-sizing:border-box; width:var(--nav-btn-w); min-height:var(--nav-btn-h); padding:0; border-radius:var(--bar-btn-radius); font-size:var(--nav-font); }
+.bar-head, .bar-tabs, .bar-ops, .bar-foot { box-sizing:border-box; display:flex; flex-wrap:nowrap; align-items:center; gap:var(--bar-gap); min-width:0; padding:0 var(--bar-gap); border-radius:var(--bar-radius); }
+.bar-head { height:var(--head-h); }
+.bar-tabs { height:var(--tab-h); overflow-x:auto; }
+.bar-ops { height:var(--ops-h); }
+.bar-foot { height:var(--foot-h); }
+:is(.bar-head, .bar-tabs, .bar-ops, .bar-foot) button { flex:none; box-sizing:border-box; height:var(--bar-btn-h); min-width:var(--bar-btn-min-w); border-radius:var(--bar-btn-radius); font-size:var(--bar-font); white-space:nowrap; }
+.bar-foot button { height:var(--foot-btn-h); }
+.bar-head > .bar-title { flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.bar-ops > .bar-more { margin-left:auto; }
+/* 縦画面: ナビは下の帯 */
+@media (orientation:portrait) {
+  .bar-nav { width:100%; flex-direction:row; justify-content:space-around; overflow-x:auto; overflow-y:hidden; }
+}

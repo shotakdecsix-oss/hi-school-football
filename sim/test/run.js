@@ -239,6 +239,7 @@ await import('./successArcUi.js');
 await import('./successTraitLv.js');
 await import('./pwa.js');
 await import('./resultCue.js');
+await import('./retirementScene.js');
 await import('./cutIn.js');
 await import('./matchOutlook.js');
 await import('./matchReview.js');

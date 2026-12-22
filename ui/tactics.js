@@ -9,6 +9,7 @@ import {ownPlayers,primaryPosition,isActivePlayer,roleScore} from '../sim/player
 import {RegBadge} from './regBadge.js';
 import {regPosition} from '../sim/regPosition.js';
 import {baseSetup,loadTacticPreset,TACTIC_PRESET_LIMIT,tacticSlotId,tacticSlotNo,deleteTacticPreset,automaticLineup,slotPositions,officialPlayerStats,slotAptitude,BENCH_POSITIONS,normBenchPos,placeBench,selectionSize} from '../sim/friendly.js';
+import {fatigueLevel} from '../sim/fatigueRest.js';
 import {calendar} from '../sim/clock.js';
 import {emptyMatchStats} from '../sim/training.js';
 import {orderedPlayers} from '../sim/coach.js';
@@ -65,17 +66,18 @@ export function PlayerPin({player,position,selected,onClick,style,stars,role,rol
     </button>`;
   }
   const fatigue = player.play.cond.fatigue;
-  const pinClass=`player-pin ${selected?'selected':''} ${fatigue>=50?'tired':''}`;
+  const level=fatigueLevel(fatigue);
+  const pinClass=`player-pin ${selected?'selected':''} ${level?'tired fatigue-'+level:''}`;
   const label=`${player.play.no} ${fullName(player)} ${position} ${starsLabel(stars)} スタイル理解度 ${Math.round(familiarity*100)}% 疲労 ${Math.round(fatigue)}/100 調子${formArrow(player)}${regPosition(player)?` 登録 ${regPosition(player)}`:''}`;
   const compactLabel=()=>[label,ROLE_NAME[role]||role,player.grade?`${player.grade}年`:'',playerTypeShort(player,typeReference),...traitIcons(player).map(t=>t.name)].filter(Boolean).join(' · ');
   if(compact)return html`<button class=${pinClass+' compact-pin'} style=${style} aria-pressed=${!!selected} onClick=${onClick}
     aria-label=${compactLabel()} title=${compactLabel()}>
     <span class="compact-pin-main"><${Portrait} player=${player} size=${24}/><span class="compact-pin-id"><span class="cp-name"><b>${player.play.no}</b> ${fullName(player)}</span>
       <span class="cp-type"><b>${position}</b><span class="cp-style">${playerTypeShort(player,typeReference)}</span><span class="cp-form" aria-hidden="true">${formArrow(player)}</span></span></span></span>
-    <span class="compact-pin-meta"><span class=${'cp-role'+(roleChanged?' changed':'')}>${role||''}</span>
+    <span class="compact-pin-meta"><span class=${'cp-role'+(roleChanged?' changed':'')}>${role||''}</span>${level==='high'?html`<small class="fatigue-tag">疲労大</small>`:null}
       <svg viewBox="0 0 50 10" aria-hidden="true">${Array.from({length:5},(_,i)=>html`<path d="M5 0 6.5 3.2 10 3.6 7.5 6.1 8.1 10 5 8.1 1.9 10 2.5 6.1 0 3.6 3.5 3.2Z" transform=${'translate('+i*10+' 0)'} fill=${i<stars?'#966000':'#d9cbb0'}/>`)}</svg>
       ${player.grade?html`<small class="cp-grade">${player.grade}年</small>`:null}<${RegBadge} player=${player} short=${true}/>${traitIcons(player).map(t=>html`<span class="cp-trait" aria-hidden="true">${t.icon}</span>`)}</span>
-    <span class="compact-pin-bars" aria-hidden="true"><span><i style=${{width:`${familiarity*100}%`}}/></span><span><i style=${{width:`${fatigue}%`}}/></span></span>
+    <span class="compact-pin-bars" aria-hidden="true"><span><i style=${{width:`${familiarity*100}%`}}/></span><span><i data-level=${level} style=${{width:`${fatigue}%`}}/></span></span>
   </button>`;
   return html`<button class=${pinClass} style=${style} aria-pressed=${!!selected} onClick=${onClick} aria-label=${label}>
     <i class="pin-pos">${position}</i>${role?html`<i class=${`pin-role${roleChanged?' changed':''}`} aria-label=${`役割 ${ROLE_NAME[role]||role}`}>${role}</i>`:null}
@@ -83,7 +85,7 @@ export function PlayerPin({player,position,selected,onClick,style,stars,role,rol
     <small class=${`pin-name${fullName(player).length>8?' xlong':fullName(player).length>6?' long':''}`}>${fullName(player)}</small><small class="pin-type">${playerTypeShort(player, typeReference)}</small>
     <small class="pin-marks"><${RegBadge} player=${player} short=${true}/>${traitIcons(player).map(t=>html`<span role="img" aria-label=${`${t.kind==='weapon'?'武器':'スキル'} ${t.name}`} title=${`${t.name}：${t.desc}`}>${t.icon}</span>`)}${formArrow(player)}</small>
     <${FamiliarityMeter} value=${familiarity} bare=${true}/>
-    <span class="pin-fatigue-row"><span>疲労</span><i class="pin-fatigue"><i style=${{width:`${fatigue}%`}}/></i></span>
+    <span class="pin-fatigue-row"><span class=${level==='high'?'fatigue-tag':''}>${level==='high'?'疲労大':'疲労'}</span><i class="pin-fatigue"><i data-level=${level} style=${{width:`${fatigue}%`}}/></i></span>
   </button>`;
 }
 export function LineupPitch({ children, corner, label = 'スタメンの配置' }) {

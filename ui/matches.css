@@ -533,3 +533,15 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
   .live-lineup-body {padding-block:4px;}
   .live-lineup-head,.live-lineup-foot {padding-block:2px;}
 }
+
+/* 疲労の警告（B140）。色だけに頼らず「疲労大」の語を添える */
+.fatigue-warning { padding: 8px 12px; margin-bottom: 8px; border: 2px solid #d9483b; border-radius: 10px; }
+.fatigue-warning small { margin-left: 8px; }
+.fatigue-warning ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.fatigue-warning li { display: flex; gap: 6px; align-items: center; }
+.fatigue-warning button { min-height: 36px; }
+.player-pin.player-pin.fatigue-mid { border-color: #e0a020; }
+.player-pin.player-pin.fatigue-high { border-color: #d9483b; box-shadow: 0 0 0 2px #d9483b; }
+.player-pin.player-pin .pin-fatigue>i[data-level="mid"], .compact-pin-bars i[data-level="mid"] { background: #e0a020; }
+.player-pin.player-pin .pin-fatigue>i[data-level="high"], .compact-pin-bars i[data-level="high"] { background: #d9483b; }
+.fatigue-tag { font-weight: 700; color: #fff; background: #c0392b; border-radius: 4px; padding: 0 3px; }

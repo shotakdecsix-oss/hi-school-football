@@ -533,3 +533,17 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
   .live-lineup-body {padding-block:4px;}
   .live-lineup-head,.live-lineup-foot {padding-block:2px;}
 }
+
+/* 疲労の警告（B140）。ピッチ左上の空きに置いたボタンから開く（縦横の幅を使わない）。色だけに頼らず「疲労大」の語を添える */
+.fatigue-warning { position: absolute; z-index: 5; left: 6px; top: 22px; }
+.fatigue-warning > button { background: #fdf6e6; color: #2b2b2b; min-height: 44px; border: 2px solid #d9483b; font-weight: 700; white-space: nowrap; }
+.fatigue-pop { position: fixed; z-index: 60; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 8px 12px; border: 2px solid #d9483b; border-radius: 12px; background: #fdf6e6; color: #2b2b2b; box-shadow: 0 8px 30px rgb(0 0 0 / .35); }
+.fatigue-pop header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fatigue-pop ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
+.fatigue-pop li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fatigue-pop button { min-height: 44px; }
+.player-pin.player-pin.fatigue-mid { border-color: #e0a020; }
+.player-pin.player-pin.fatigue-high { border-color: #d9483b; box-shadow: 0 0 0 2px #d9483b; }
+.player-pin.player-pin .pin-fatigue>i[data-level="mid"], .compact-pin-bars i[data-level="mid"] { background: #e0a020; }
+.player-pin.player-pin .pin-fatigue>i[data-level="high"], .compact-pin-bars i[data-level="high"] { background: #d9483b; }
+.fatigue-tag { font-weight: 700; color: #fff; background: #c0392b; border-radius: 4px; padding: 0 3px; }

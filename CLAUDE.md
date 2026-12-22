@@ -116,6 +116,7 @@ engine/（試合エンジン・純粋JS）/ sim/（週進行など）/ data/ / u
 | 配置の役割（B2′） | 結果不変（定数なし）。shape のチームに `roles`・`zones10` の roles・試合中の `roles`/`abs` を入れなければ従来と同じ。役割はクラスだけを変える（`data/roles.js` の `shapeSlots`・`resolveShapeRoles`・`shapeFormWithRoles`。持ち場・表は位置のまま）。測定 `tools/role.js N shapepairs`・`ROLES=`（`shapecmp`〔A 側〕・`calib`・`freeze`） |
 | v63 WRK の体力 | `K_WRK_ST`=0（geom.js。WRK が上乗せした速さも体力の減りに数える v62 の動き＝WRK を上げるほど負ける）。上乗せの倍率は brain.js が毎tick `m.wrkX` に置く作業用。測定 `tools/wrkdiag.js`。同じ版で order「戻る」の味方が持つときの漏れを直した（brain.js HOME の `!att &&`） |
 | v64 体どうしの当たり（案B） | `K_BC_S`・`K_BC_B`・`K_BC_A`・`K_BC_V`=0（geom.js。当たりの処理を呼ばない）・`K_BC_AI`=0・`AB_C` を 1.16 に戻すと v63 と同じ（`N[I.STUM]` は 0 のまま）。式は geom.js `bodyScore`、実行は brain.js `bodyContacts`。キュー `CUE.CONTACT`・統計 `bc`/`bcW`（既定オフ）。XG_CAL は v64 で作り直し |
+| v65 試合のレベル感 段B | 水準連動は `K_LV_V/T/E/Q/G`=0（geom.js。G>10 の最高速度・タッチ・散らばり・足切り・GK の届く範囲）。標準の難しさは `K_TB`=0・`K_PE`=1（geom.js）・`SHOT_QB` .09・`SHOT_MIN` .015・`SHT_SG` 1（decide.js）、足切りの見込みを `xg0` に戻す。測定 `tools/lvstats.mjs`・`levelB.mjs`・`attackflow.mjs`。XG_CAL は v65 で作り直し |
 | B51 試合後の決定機 | `CHANCE_XG`（sim/matchReview.js）。0.20 で旧来（得点だけ）に戻る。エンジンを変えて xG の分布が動いたら `tools/chances.js` で測り直す |
 
 その他の定数: 型は `data/styles.js`、組み立て `build` は `tactic.js` の `atkParams`（`bsK`・`lureK`）と brain.js の `BS_*`、試合規定は `data/rules.js`、陣形は `data/formations.js`。型を変えたら `npm run style` で外れた項目を見る。

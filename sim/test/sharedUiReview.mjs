@@ -168,7 +168,7 @@ try{
         await contains('選手');await wait('!!document.querySelector(".squad-table")');await shots(n+'-players');
         await contains('戦術');await wait('!!document.querySelector(".tactics-screen")');await shots(n+'-tactics');
         await contains('試合');await wait('!!document.querySelector(".match-preparation")');
-        await click('.match-preparation .screen-tabs button.primary');await matchShot(n);
+        await click('.match-preparation .bar-tabs button.primary');await matchShot(n);
       }else if(mode==='success'){
         await navigateTo(prefix+'/success.html?go=new');await click('.sx-form button:not([type])');await click('.sx-offer');await clickText('このクラブに入団する');
         await wait('!!document.querySelector(".sx-focus-cards button")');await click('.sx-focus-cards button');

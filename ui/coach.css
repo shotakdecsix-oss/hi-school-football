@@ -42,14 +42,10 @@
 .bar-date small {font-size:var(--font-caption);}
 button,select {font-size:var(--font-caption);}
 .coach-screen {grid-column:2;grid-row:2;min-width:0;min-height:0;display:flex;flex-direction:column;padding:6px 10px;gap:6px;overflow:hidden;}
-.screen-tabs {display:flex;align-items:center;gap:10px;flex:none;min-height:44px;border-bottom:1px solid #accbb724;}
-.screen-tabs .match-tabs {flex:none;border:0;}
-.screen-tabs .match-tabs button {padding:6px 12px;}
-.screen-tabs>small {margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-size:10px;color:#1d6b45;}
-.screen-tabs>button:last-child {margin-left:auto;}
-.screen-tabs>span[role=status] {color:#1d6b45;font-size:10px;}
+.bar-tabs>small {margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-size:10px;color:#1d6b45;}
+.bar-tabs>span[role=status] {color:#1d6b45;font-size:10px;}
 .screen-body {flex:1;min-height:0;min-width:0;overflow:auto;position:relative;}
-.screen-tabs input {max-width:140px;min-width:70px;width:25%;min-height:36px;background:var(--surface-inset,#eee7d2);border:1px solid var(--t7,#49615a);color:inherit;border-radius:6px;padding:6px;}
+.bar-tabs input {flex:none;max-width:140px;min-width:70px;width:25%;min-height:40px;background:var(--surface-inset,#eee7d2);border:1px solid var(--t7,#49615a);color:inherit;border-radius:6px;padding:6px;}
 .face {flex:none;display:block;}
 .lineup-workspace {height:100%;min-height:0;display:flex;flex-direction:column;position:relative;}
 .lineup-toolbar {display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex:none;min-height:44px;}
@@ -287,7 +283,7 @@ button,select {font-size:var(--font-caption);}
 .training-animation>section>button {min-width:120px;}
 .inline-notice {position:absolute;bottom:0;font-size:10px;color:var(--ui-accent-ink);pointer-events:none;margin:0;}
 .empty-state {padding:25px;text-align:center;color:#1d6b45;}
-@media(max-width:750px){.coach-screen{padding:5px 7px;gap:4px;}.screen-tabs{gap:5px;}.screen-tabs .match-tabs button{padding:5px 9px;font-size:10px;}.screen-tabs>strong{font-size:11px;}.style-grid{gap:5px;}.style-grid button{padding:7px;}.style-grid b{font-size:12px;}.style-grid small{font-size:9px;}.compact-candidates>button{gap:5px;}.daily-menu-cards{gap:6px;}.daily-menu-cards h2{font-size:14px;}.week-summary{gap:5px;font-size:var(--font-caption);}.week-summary meter{width:45px;}.squad-table-head,.squad-table>button{grid-template-columns:minmax(160px,1fr) 85px 40px 80px;gap:3px;}.squad-table.mode-能力 .squad-table-head,.squad-table.mode-能力>button{grid-template-columns:minmax(165px,1fr) repeat(6,minmax(28px,45px));}.squad-table.mode-スタッツ .squad-table-head,.squad-table.mode-スタッツ>button{grid-template-columns:minmax(165px,1fr) repeat(5,minmax(28px,50px));}.squad-identity{gap:5px;}.squad-identity b{font-size:var(--font-caption);}.opponent-preview{padding:8px;gap:10px;}.opponent-preview h2{font-size:17px;}.compact-fixture{gap:5px;}.compact-fixture time{min-width:90px;font-size:var(--font-caption);}.compact-fixture strong{font-size:var(--font-caption);}.news-pages time{min-width:90px;font-size:var(--font-caption);}.news-pages strong{font-size:var(--font-caption);}.report-menu-grid{grid-template-columns:repeat(2,1fr);}.goal-options p{font-size:10px;}}
+@media(max-width:750px){.coach-screen{padding:5px 7px;gap:4px;}.bar-tabs>strong{font-size:11px;}.style-grid{gap:5px;}.style-grid button{padding:7px;}.style-grid b{font-size:12px;}.style-grid small{font-size:9px;}.compact-candidates>button{gap:5px;}.daily-menu-cards{gap:6px;}.daily-menu-cards h2{font-size:14px;}.week-summary{gap:5px;font-size:var(--font-caption);}.week-summary meter{width:45px;}.squad-table-head,.squad-table>button{grid-template-columns:minmax(160px,1fr) 85px 40px 80px;gap:3px;}.squad-table.mode-能力 .squad-table-head,.squad-table.mode-能力>button{grid-template-columns:minmax(165px,1fr) repeat(6,minmax(28px,45px));}.squad-table.mode-スタッツ .squad-table-head,.squad-table.mode-スタッツ>button{grid-template-columns:minmax(165px,1fr) repeat(5,minmax(28px,50px));}.squad-identity{gap:5px;}.squad-identity b{font-size:var(--font-caption);}.opponent-preview{padding:8px;gap:10px;}.opponent-preview h2{font-size:17px;}.compact-fixture{gap:5px;}.compact-fixture time{min-width:90px;font-size:var(--font-caption);}.compact-fixture strong{font-size:var(--font-caption);}.news-pages time{min-width:90px;font-size:var(--font-caption);}.news-pages strong{font-size:var(--font-caption);}.report-menu-grid{grid-template-columns:repeat(2,1fr);}.goal-options p{font-size:10px;}}
 
 /* 全件を同じ領域でスクロール。候補の顔を大きく、見出しは残す。 */
 .compact-candidates {display:flex;flex-direction:column;overflow:auto;}
@@ -399,9 +395,6 @@ button,select {font-size:var(--font-caption);}
 .trait-desc {font-size:10px;color:var(--ui-muted-ink);}
 
 /* 試合準備と基本設定は、タブを横にスクロールして操作ボタンを残す。 */
-.tactics-screen .screen-tabs .match-tabs,.match-preparation .screen-tabs .match-tabs {flex:1;min-width:0;overflow-x:auto;}
-.tactics-screen .screen-tabs .match-tabs button,.match-preparation .screen-tabs .match-tabs button {flex:none;min-height:44px;}
-.tactics-screen .screen-tabs>button,.match-preparation .screen-tabs>button {flex:none;}
 .tactic-presets {display:grid;grid-template-columns:minmax(0,1fr) 216px;align-items:start;gap:8px;padding:4px 0;}
 .tactic-presets p {margin:0;}
 .tactic-presets .slot-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(48px,auto);gap:6px;}
@@ -439,7 +432,7 @@ button,select {font-size:var(--font-caption);}
 .fitness-table th svg {width:32px;height:40px;flex:none;}
 .fitness-table small {display:block;color:var(--ui-muted-ink);}
 .fitness-table meter {display:block;width:70px;height:10px;}
-@media(max-width:750px){.setpiece-grid{grid-template-columns:1fr;}.tactics-screen .screen-tabs>span[role=status]{display:none;}}
+@media(max-width:750px){.setpiece-grid{grid-template-columns:1fr;}.tactics-screen .bar-tabs>span[role=status]{display:none;}}
 
 .ten-zones .zone-workspace {height:max(280px,60dvh);margin-top:8px;}
 .fitness-table thead th {white-space:nowrap;}
@@ -450,17 +443,12 @@ button,select {font-size:var(--font-caption);}
 .trait-gains svg {width:40px;height:48px;flex:none;}
 .trait-negative {border-color:#d68f7c!important;}
 .trait-details small,.trait-gains small {color:#1d6b45;}
-.squad-screen .screen-tabs .match-tabs {flex:1;min-width:0;overflow-x:auto;}
-.squad-screen .screen-tabs .match-tabs button {flex:none;min-height:44px;}
 .camp-callout { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px; margin:8px 0; border:1px solid var(--t64,#d4ae46); border-left:5px solid var(--accent); border-radius:8px; background:var(--surface-inset,#eee7d2); }
 .camp-callout p { margin:4px 0 0; font-size:var(--font-small); }
 .camp-callout button { flex:none; }
 .action-panel > .camp-callout { grid-column:1 / -1; }
 /* B136: 合宿・勧誘が出る前は「選手と話す」を横いっぱいに */
 .action-panel > section:nth-of-type(2):last-of-type { grid-column:1 / -1; }
-.club-screen .screen-tabs .match-tabs {flex:1;min-width:0;overflow-x:auto;}
-.club-screen .screen-tabs .match-tabs button {flex:none;min-height:44px;}
-.club-screen .screen-tabs>button {flex:none;}
 .manager-portraits {display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,108px));gap:8px;margin:8px 0;}
 .manager-portrait {display:grid;place-items:center;min-width:0;border:1px solid var(--border-subtle);border-radius:14px;background:linear-gradient(var(--surface-raised),var(--surface-inset));}
 .manager-portrait svg {display:block;max-width:100%;height:auto;}
@@ -603,10 +591,9 @@ button,select {font-size:var(--font-caption);}
 
 .alumni-card-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:8px;margin:8px 0;}
 .alumni-card-grid>button {display:flex;align-items:center;gap:7px;padding:8px;min-width:0;text-align:left;}
-.alumni-card-copy,.graduate-detail .screen-tabs h2,.graduate-detail .alumni-list button>span {min-width:0;overflow-wrap:anywhere;}
+.alumni-card-copy,.graduate-detail .bar-tabs h2,.graduate-detail .alumni-list button>span {min-width:0;overflow-wrap:anywhere;}
 .alumni-card-copy small {display:block;color:var(--ui-muted-ink);}
 .alumni-card-grid .player-label,.graduate-detail .player-label {display:inline-flex;flex-wrap:wrap;min-width:0;max-width:100%;white-space:normal;}
-.graduate-detail .screen-tabs>button {flex:none;}
 /* B108: 卒業生の行に「•」を付けない（ul の既定の印と字下げを外す） */
 .alumni-list {list-style:none;margin:8px 0;padding:0;display:grid;gap:6px;}
 .alumni-list>li {min-width:0;}
@@ -615,9 +602,6 @@ button,select {font-size:var(--font-caption);}
   #app:has(.shell > :is(.match-preparation,.club-screen,.graduate-detail)) {display:block;}
   #app:has(.shell > :is(.match-preparation,.club-screen,.graduate-detail)) + .portrait {display:none;}
   .shell:has(> :is(.match-preparation,.club-screen,.graduate-detail)) {grid-template-columns:52px minmax(0,1fr);}
-  .match-preparation>.screen-tabs {flex-wrap:wrap;padding-bottom:4px;}
-  .match-preparation>.screen-tabs .match-tabs {flex:1 1 100%;min-width:0;overflow-x:auto;}
-  .match-preparation>.screen-tabs .match-tabs button {flex:none;}
   .match-preparation .bench-grid {grid-template-columns:minmax(0,1fr);}
   .match-preparation .formation-familiarity ul {grid-template-columns:minmax(0,1fr);}
 }
@@ -667,10 +651,8 @@ button,select {font-size:var(--font-caption);}
 .week-change h3 {font-size:13px;margin:4px 0;} .week-change h3 small {font-weight:400;color:var(--ui-muted-ink);font-size:10px;}
 .week-change ul {list-style:none;margin:0 0 6px;padding:0;display:grid;gap:3px;} .week-change li {display:flex;align-items:center;gap:6px;font-size:11px;} .week-change li span {color:var(--ui-accent-ink);}
 
-.squad-screen .screen-tabs strong {flex:0 1 auto;min-width:0;max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.squad-screen .screen-tabs .detail-tabs {flex:1 1 0;min-width:0;overflow-x:auto;scrollbar-width:none;position:relative;}
-.squad-screen .screen-tabs .detail-tabs::-webkit-scrollbar {display:none;} .squad-screen .detail-tabs button {flex:none;}
-.detail-tabs .tabs-more {position:sticky;right:0;flex:none;align-self:stretch;display:flex;align-items:center;padding:0 6px;background:linear-gradient(90deg,transparent,#0c1b13 60%);color:var(--accent);font-size:16px;pointer-events:none;}
+.squad-screen .bar-tabs>strong {flex:0 1 auto;min-width:0;max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.bar-scroll .tabs-more {position:sticky;right:0;flex:none;align-self:stretch;display:flex;align-items:center;padding:0 6px;background:linear-gradient(90deg,transparent,var(--game-paper,#0c1b13) 60%);color:var(--game-ink,var(--accent));font-size:16px;pointer-events:none;}
 .equipment-card { margin-top: 12px; padding: 8px 10px; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; }
 .equipment-card h3 { margin: 0 0 6px; font-size: 15px; } .equipment-card h3 small { font-weight: 400; opacity: .85; }
 .equip-slot { padding: 6px 0; border-top: 1px solid rgba(255,255,255,.12); } .equip-slot:first-of-type { border-top: 0; }
@@ -707,8 +689,6 @@ button,select {font-size:var(--font-caption);}
 .year-cycle time {opacity:.7;margin-right:.3em;}
 
 /* 高校モードのホームと運営 */
-.home-screen .screen-tabs .match-tabs { gap: 5px; }
-.home-screen .screen-tabs .match-tabs button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -716,8 +696,6 @@ button,select {font-size:var(--font-caption);}
   border: 1px solid var(--soft-line);
   border-radius: 999px;
 }
-.home-screen .screen-tabs .match-tabs button:hover { background: var(--surface-hover); }
-.home-screen .screen-tabs .match-tabs button[aria-pressed=true] {
   color: #16352b;
   border-color: var(--ui-mint-ink);
   background: var(--soft-mint);
@@ -786,8 +764,6 @@ button,select {font-size:var(--font-caption);}
 }
 .player-focus > header.soft-card { align-items: start; margin-bottom: 5px; }
 .player-profile-actions { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
-.squad-screen .screen-tabs .detail-tabs button { padding-inline: 8px; }
-.squad-screen .detail-tabs .line-icon { width: 14px; height: 14px; }
 .player-focus > header .face, .soft-ui .person-profile .face {
   align-self: center;
   border-radius: 12px;
@@ -820,9 +796,6 @@ button,select {font-size:var(--font-caption);}
 }
 
 /* 試合準備でも使うピッチと設定部品は、戦術画面の中で装飾する。 */
-.tactics-screen .screen-tabs .soft-tabs { gap: 3px; }
-.tactics-screen .screen-tabs .soft-tabs button { padding-inline: 5px; gap: 3px; }
-.tactics-screen .soft-tabs .line-icon { width: 12px; height: 12px; }
 .tactics-screen :is(.compact-pitch, .style-grid button, .instruction-grid label, .setpiece-grid fieldset) {
   border-radius: 12px;
   border-color: var(--soft-line);
@@ -841,15 +814,12 @@ button,select {font-size:var(--font-caption);}
   background: var(--surface);
 }
 
-.match-preparation .screen-tabs .soft-tabs button { padding-inline: 7px; gap: 4px; }
-.match-preparation .soft-tabs .line-icon { width: 14px; height: 14px; }
 .match-preparation .opponent-preview.soft-card { min-height: 0; align-items: start; }
 .match-preparation .opponent-preview .eyebrow { color: var(--ui-mint-ink); }
 .match-preparation .opponent-info { border-color: var(--soft-line); border-radius: 12px; }
 
 .period-report.soft-ui > header h2 .line-icon,
 #graduation-title .line-icon { color: var(--ui-mint-ink); }
-.period-report.soft-ui .soft-tabs { flex-wrap: wrap; padding-block: 3px; }
 .period-report.soft-ui :is(.report-menu-grid article, .report-member-grid > *, .generation-counts > span) {
   border: 1px solid var(--soft-line);
   border-radius: 11px;
@@ -875,8 +845,6 @@ button,select {font-size:var(--font-caption);}
 .schedule-screen .compact-standings thead,
 .schedule-screen .friendly-settings h2 .line-icon { color: var(--ui-mint-ink); }
 .schedule-screen .cup-bracket section .compact-fixture { border-radius: 10px; }
-.training-screen .screen-tabs .soft-tabs { min-width: 0; overflow-x: auto; }
-.training-screen .screen-tabs .soft-tabs button { flex: none; padding-inline: 8px; }
 .training-screen .daily-menu-cards article {
   border: 1px solid var(--soft-line);
   border-radius: var(--soft-radius);
@@ -975,7 +943,6 @@ button,select {font-size:var(--font-caption);}
 .operations .ops-qcard > .operations-heading { padding-right: 44px; }
 .operations .ops-work button.primary[disabled] { background: var(--surface-inset); color: var(--text-muted); border: 1px dashed var(--soft-line); opacity: 1; }
 /* B117: 部のタブ列が 667×375 で右端の「運営」が切れないよう、狭い画面ではタブの横の余白を詰める */
-@media(max-width:750px){.club-screen .screen-tabs{gap:4px;}.club-screen .screen-tabs .match-tabs{gap:3px;}.club-screen .screen-tabs .match-tabs button{padding:5px 6px;}}
 /* 自由なフォーメーション 段2: 配置の編集（ゾーン配置と同じ並び。右の列で選手を選び、図の升で場所を指す） */
 .shape-workspace {height:100%;min-height:0;}
 .shape-workspace .zone-toolbar {grid-row:1/3;}

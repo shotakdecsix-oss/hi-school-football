@@ -1,6 +1,6 @@
 # PR の自動テスト（SHO 2026-12-22: 全体 CI は承認済み PR をまとめて昼と夜の2回。手順は AGENTS.md §5）。
 # 全体（test）: まとめ便 ai/bundle-*・緊急 ai/hotfix-*・engine/ data/ render/ を変える PR・手動実行。
-# 他の PR は構文検査だけ（syntax）。重いもの（npm test のフル・style・sens）は入れない。
+# 他の PR は構文検査とバーの指定の検査だけ（syntax）。重いもの（npm test のフル・style・sens）は入れない。
 # 全体の中で、変更が画面・進行（ui/・sim/・HTML・PWA・文書）だけなら、従来どおり tools/test.js を省く。
 name: test
 on:
@@ -53,6 +53,8 @@ jobs:
           node-version: 22
       - name: 構文検査
         run: node sim/test/syntax.js
+      - name: バーの指定の検査
+        run: node sim/test/barCss.js
   test:
     needs: scope
     if: needs.scope.outputs.full == 'true'

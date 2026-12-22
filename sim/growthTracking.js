@@ -1,3 +1,4 @@
+import {cloneState} from './cold.js';
 import {abilityCeiling} from './youthAbility.js';
 import {AB,NAB} from '../engine/abil.js';
 import {ownPlayers,isActivePlayer,primaryPosition,roleAbilityKeys,roleScore} from './players.js';
@@ -28,7 +29,7 @@ export function todayBreakthrough(state) {
 }
 export function acknowledgeBreakthrough(state,id) {
   if(todayBreakthrough(state)?.id!==id)throw new Error('今日の飛躍通知がありません');
-  const next=structuredClone(state);
+  const next=cloneState(state);
   todayBreakthrough(next).params.breakthroughSeen=true;
   return next;
 }

@@ -1,3 +1,4 @@
+import {cloneState} from './cold.js';
 import {regionalShort} from './prefs.js';
 import {REGIONAL_CUPS} from '../data/prefs/index.js';
 import {calendar,dayFromDate} from './clock.js';
@@ -63,7 +64,7 @@ function weekBusy(s) {
 }
 // 画面の進行/再開/試合完了時に呼ぶ純粋な同期処理。通常の大会モデルは変更しない。
 export function syncCoach(initial) {
-  const s=structuredClone(initial),year=calendar(s.clock.day).season;
+  const s=cloneState(initial),year=calendar(s.clock.day).season;
   ensureWinterCompetitions(s);
   recordBirthdays(s);
   s.club.coach??=coachDefaults();
@@ -125,7 +126,7 @@ export function bookPractice(state,schoolId) {
   if(!practiceCandidates(state).some(c=>c.id===schoolId))throw new Error('練習試合の相手に選べない学校です');
   const day=nextPracticeDay(state);
   if(day===null)throw new Error('この先8週間に練習試合を組める土曜日がありません（公式戦・合宿・休養日の週を除く）');
-  const s=structuredClone(state),comp=alloc(s,'c'),id=alloc(s,'m');
+  const s=cloneState(state),comp=alloc(s,'c'),id=alloc(s,'m');
   s.comps[comp]={id:comp,code:'friendly',name:'練習試合',kind:'league',season:calendar(day).season,level:0,teams:[s.ownSchool,schoolId],rounds:[[id]],table:[],status:'active'};
   s.matches[id]={id,comp,round:1,day,home:s.ownSchool,away:schoolId,venue:'練習場',res:null,own:null,rules:{...RULES.league}};
   return s;
@@ -135,11 +136,11 @@ export function manualPractices(state) { return ownFixtures(state).filter(m=>!m.
 export function cancelPractice(state,matchId) {
   const m=state.matches[matchId];
   if(!m||m.res||m.autoPractice||state.comps[m.comp]?.code!=='friendly')throw new Error('取り消せる練習試合ではありません');
-  const s=structuredClone(state);delete s.comps[m.comp];delete s.matches[matchId];return s;
+  const s=cloneState(state);delete s.comps[m.comp];delete s.matches[matchId];return s;
 }
 export function changeFriendlyFrequency(state,frequency) {
   if(!['monthly','weekly','none'].includes(frequency))throw new Error('練習試合の頻度が不正です');
-  const next=structuredClone(state);next.club.coach.friendly=frequency;return syncCoach(next);
+  const next=cloneState(state);next.club.coach.friendly=frequency;return syncCoach(next);
 }
 export function goalOptions(state) {
   const power=ownStrength(state),comps=seasonCompetitions(state).filter(c=>c.teams.includes(state.ownSchool));
@@ -160,7 +161,7 @@ export function reachOptions(state) {
 }
 export function chooseGoal(state,level) {
   const goal=[...goalOptions(state),...reachOptions(state)].find(o=>o.level===level);if(!goal)throw new Error('目標を選んでください');
-  const next=structuredClone(state),old=next.club.coach.goal;
+  const next=cloneState(state),old=next.club.coach.goal;
   if(old&&old.year===goal.year)for(const k of ['extras','revision','notified'])if(old[k]!==undefined)goal[k]=old[k]; // 結果の目標を選び直しても、追加目標は残す
   next.club.coach.goal=goal;return next;
 }

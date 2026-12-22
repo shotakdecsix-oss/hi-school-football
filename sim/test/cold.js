@@ -64,3 +64,4 @@ s = play(s, x => x.clock.day >= 60);
   assert.deepEqual(foldChanges([['p1', 3, 50, 52], ['p1', 3, 52, 55], ['p2', 1, 40, 41]]), [['p1', 3, 50, 55], ['p2', 1, 40, 41]]);
 }
 console.log('OK 冷たい側は年度更新まで変わらない・共有つきの複製・古い報告の畳み込み');
+await import('./cloneShare.js');

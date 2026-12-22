@@ -1,5 +1,6 @@
 // B100 段3: 3年生の引退後の継承（次期主将と、引退した先輩の特別な番号）。
 // 保存は増やさない（引退時の記録 archive.retired は generation.js）。「決めること」が残っているかは、いまの状態から毎回決まる。
+import {cloneState} from './cold.js';
 import { ownPlayers, isActivePlayer, aceNumbers, numberHistory, nextShirtNumber } from './players.js';
 import { bumpMorale, MOOD_ACE_ON, MOOD_ACE_OFF, captainScore } from './playerMood.js';
 import { AB } from '../engine/abil.js';
@@ -36,7 +37,7 @@ export function inheritAceNumber(state, no, toId = null) {
   if (!from || !aceNumbers(state).includes(no)) throw new Error('引退した先輩の特別な番号を指定してください');
   const to = toId === null ? null : ownPlayers(state).find(p => p.id === toId);
   if (toId !== null && !isActivePlayer(to)) throw new Error('現役の部員を指定してください');
-  const next = structuredClone(state), used = new Set(ownPlayers(next).map(p => p.play.no));
+  const next = cloneState(state), used = new Set(ownPlayers(next).map(p => p.play.no));
   used.add(no);
   next.persons[from.id].play.no = nextShirtNumber(used);
   if (to) {

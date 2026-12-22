@@ -1,3 +1,4 @@
+import {cloneState} from '../sim/cold.js';
 import {ScreenHelp} from './coachHelp.js';
 import {html,useState} from './vendor/preact-htm.js';
 import {KIT_PATTERNS,KIT_PRESETS,schoolKit,matchKits} from '../data/kits.js';
@@ -103,9 +104,9 @@ function KitSettings({state,busy,onChange}) {
   const kit=schoolKit(state.schools[state.ownSchool],state.ownSchool);
   const [pend,setPend]=useState(null),[side,setSide]=useState('main'),[part,setPart]=useState('');
   const key=side+part, label=(side==='main'?'ホーム':'アウェー')+'の'+KIT_COLOR_FIELDS.find(([,value])=>value===part)[0];
-  const preset=k=>onChange(s=>{const n=structuredClone(s);n.schools[n.ownSchool].kit=structuredClone(k);return n;});
+  const preset=k=>onChange(s=>{const n=cloneState(s);n.schools[n.ownSchool].kit=structuredClone(k);return n;});
   const update=edit=>onChange(s=>{
-    const n=structuredClone(s),sc=n.schools[n.ownSchool],k=schoolKit(sc,n.ownSchool);
+    const n=cloneState(s),sc=n.schools[n.ownSchool],k=schoolKit(sc,n.ownSchool);
     edit(k);
     sc.kit=k;
     return n;

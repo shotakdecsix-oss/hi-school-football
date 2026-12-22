@@ -12,11 +12,19 @@ const sharedRecord = key => key.startsWith('season:') || key.startsWith('reports
 
 export function touchArchive(state) { state.meta.archiveRev = (state.meta.archiveRev ?? 0) + 1; }
 
-// 全体の複製。終わった年度の試合・年度の記録は共有する（年度更新以外では書き換えない決まり）。
+// 試合の複製。自校の試合の記録 own（再現用の入力。1試合 約40KB）は書いたら変えないので共有する（項目の順は保つ）。
+function cloneMatch(match) {
+  const out = {};
+  for (const key of Object.keys(match)) out[key] = key === 'own' ? match.own : structuredClone(match[key]);
+  return out;
+}
+
+// 全体の複製。終わった年度の試合・年度の記録・今季の試合の記録 own は共有する（書き換えない決まり。書き換えるときは丸ごと差し替える）。
+// 毎日・操作のたびの更新はこれを使う（structuredClone(state) は過去の全試合を写すので年を追うほど重い）。
 export function cloneState(state) {
   const season = seasonOf(state), { matches, archive, ...rest } = state, out = structuredClone(rest);
   out.matches = {};
-  for (const id of Object.keys(matches)) out.matches[id] = isPastMatch(state, matches[id], season) ? matches[id] : structuredClone(matches[id]);
+  for (const id of Object.keys(matches)) out.matches[id] = isPastMatch(state, matches[id], season) ? matches[id] : cloneMatch(matches[id]);
   const { seasons, records, replays, ...other } = archive;
   out.archive = { ...structuredClone(other), seasons: seasons.slice(), replays: { ...replays },
     records: Object.fromEntries(Object.entries(records).map(([key, value]) => [key, sharedRecord(key) ? value : structuredClone(value)])) };

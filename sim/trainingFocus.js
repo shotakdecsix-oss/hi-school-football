@@ -1,3 +1,4 @@
+import {cloneState} from './cold.js';
 import {AB} from '../engine/abil.js';
 import {FIELD_AXES,GK_AXES} from './playerPresentation.js';
 import {isActivePlayer,primaryPosition,ownPlayers} from './players.js';
@@ -33,7 +34,7 @@ export function setTeamFocus(state,value) {
 }
 function assignFocus(state,ids,value) {
   if(value!==null&&!validFocus(value))throw new Error('設定できる重点テーマを選んでください');
-  const next=structuredClone(state);
+  const next=cloneState(state);
   for(const id of ids){
     if(value===null)delete next.persons[id].play.focus;
     else next.persons[id].play.focus=value;

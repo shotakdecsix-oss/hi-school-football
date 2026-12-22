@@ -25,7 +25,7 @@ import { sampleInput } from '../engine/sample.js';
 import { stepBall, BALL_EV } from '../engine/ball.js';
 const BALL_EV_OUT_PX = () => BALL_EV.OUT_PX;
 import { FULL_TICKS, HALF_TICKS, HL, HW, NP, I, PHASE, EV, F_B, F_R, F_STA, F_PASS, F_LEN, F_LEN_P, F_FACE, F_SCN, N_LS, N_LEN, NEVER_SEEN, BALL_R, PRED_N, PRED_TICKS, DT, PA_D, PA_HW, SP, ST, ST_N, ACT, dirOf, GOAL_HW, GOAL_H, N_TMR } from '../engine/consts.js';
-import { K_LV_V, K_TR_LF, K_TR_FK, K_LUNGE, R_CTRL } from '../engine/geom.js';
+import { K_LV_V, K_LV_G, K_TR_LF, K_TR_FK, K_LUNGE, R_CTRL } from '../engine/geom.js';
 import { looseTouch } from '../engine/brain.js';
 import { decide, lureOf, offsideLine, lobSafe, aerialP, setOffsideMask } from '../engine/decide.js';
 import { seeAt, seeAll, senseAt, memOf, blindOf, fovOf, lagOf, look, refreshFace } from '../engine/percept.js';
@@ -519,7 +519,7 @@ await test('sub: 交代をまたぐ保存・復元が一致（復元後は出場
   const early = snapshot(m);
   run(m, 12 * MIN); // 交代は中断のときに行う。v20 でボールが出る回数が減った（1試合 120→53 回。次に出るまで 90%点 約220 秒）ので、余裕をみて 12 分まで進める
   assert.deepEqual(subLog(m).map((e) => e[5]), [1, 1]);
-  assert.equal(m.rgk[11], 1.2 + 0.05 * abvec(input, 1, 0)[AB.GKR], '交代で入ったGKの届く範囲');
+  assert.equal(m.rgk[11], 1.2 + 0.05 * abvec(input, 1, 0)[AB.GKR] + K_LV_G * Math.max(0, m.lv - 10), '交代で入ったGKの届く範囲');
   const late = snapshot(m);
   run(m);
   const D = digestMatch(m), fresh = createMatch(input);

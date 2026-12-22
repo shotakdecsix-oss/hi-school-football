@@ -38,10 +38,12 @@
 
 ## 確認したこと
 - syntax・barCss・pwaClosure・pwa・standing・legacy・prefParity・recruiting・growthAndScouting・playtestFollowup・yearCycle・campRank: 合格。
-- `npm run test:quick` と `node sim/test/run.js`: PR に記載。
+- `npm run test:quick`: 全部通った（rc=0）。`node sim/test/run.js`: rc=0。実行中に直したのは印の表示1行だけ（直後に syntax・barCss・pwaClosure・pwa を再実行して合格）。
+- 画面: 勧誘画面だけを描く簡易ページをヘッドレス Chrome で 1280×720・844×390 で表示（エラーなし）。
 
 ## 未解決・SHO への相談
 - 画面の実機確認は未確認。
+- 「候補の中の能力の印」と「マネージャーの声かけおすすめ度」の言葉は別の基準（前者は候補どうし、後者は今の部員との比較）なので、△で「おすすめ」のことがある。片方にまとめるかは SHO の判断。
 - 年度更新をまたいで作られた候補は作り直さないので、いまの保存で候補が出ている年度は変わらない。
 - 標準校で始めても、格が 50 を下回った年は弱小側の抽選と取り合いが少し掛かる（格で決めるため）。
 - PR #677 の GPT の行（進行表）は「着手」のまま残した。

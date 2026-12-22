@@ -5,6 +5,7 @@ import {ownPlayers} from '../players.js';
 import {baseSetup,prepareFriendly} from '../friendly.js';
 import {MatchSession,EVENT} from '../matchSession.js';
 import {createMatch,run,digestMatch} from '../../engine/match.js';
+import {seedWhere} from './seedSearch.js';
 const meanFatigue=s=>ownPlayers(s).reduce((a,p)=>a+p.play.cond.fatigue,0)/36;
 const initial=newGame(91);
 for(const p of ownPlayers(initial))p.play.cond.fatigue=40;
@@ -22,6 +23,8 @@ const growth=s=>ownPlayers(s).reduce((sum,p)=>sum+p.play.ab.reduce((a,n,k)=>a+n-
 assert.ok(growth(mixed)>growth(hard));assert.ok(meanFatigue(mixed)<meanFatigue(hard));
 console.log(`OK 疲労40から1日: 通常パス46/高強度54/高強度走72/休養8。84日パス（通常5休2対高強度7）成長合計 ${growth(mixed)} > ${growth(hard)}、疲労 ${meanFatigue(mixed)} < ${meanFatigue(hard)}（内部単位）`);
 const setup=baseSetup(initial),input=prepareFriendly(initial,setup).input;
+// 前半10分にシュートのある試合を探す（特定のシードに頼らない。B135 で先発が変わり、元のシードではシュートが出なくなった）
+input.seed=seedWhere(input.seed,seed=>new MatchSession({...input,seed}).advance(12000,{[EVENT.SHOT]:true}).events.at(-1)?.[1]===EVENT.SHOT,{label:'coachFeedback: 12000tick以内のシュート'});
 const watched=new MatchSession(input);let v,slow=0,fast=0,firstSlow=null;
 for(let i=0;i<1800;i++){
   v=watched.watch(600,2,12000,{});if(v.chance){slow++;firstSlow??=v.frame.t;}else fast++;

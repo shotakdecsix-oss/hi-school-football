@@ -18,9 +18,17 @@ export const liveTactics = view => normTactics(view.lineupQueue?.tactics ??
   view.input.changes.findLast(c => c.k === 0 && c.type === 'tac' && c.t <= view.frame.t)?.tactics ??
   view.input.teams[0].tactics);
 
-function playerStatus(row) {
+export const benchName = (input, bench) => { const p = input.teams[0].bench[bench]; return p ? `${p.no} ${p.name}` : ''; };
+// 予約した交代・いま入った交代の知らせ（B181）
+export function subNotice(view, { slot, bench }) {
+  const done = substitutionReadout(view.input, view.frame, view.events).changes.findLast(c => c.slot === slot && c.bench === bench)?.status === 'done';
+  return `${benchName(view.input, bench)} が${done ? '入りました。' : '次の中断で入ります。'}`;
+}
+
+function playerStatus(row, incoming) {
   if (row.card === 2) return '退場';
   if (row.out) return '負傷離脱';
+  if (row.pending && incoming) return `→${incoming}`;
   if (row.pending || row.swapPending) return '予約済';
   if (row.down) return '治療中';
   return row.card === 1 ? '警告' : '';
@@ -31,6 +39,7 @@ function LivePlayers({ view, persons, data, firstSlot, busy, act }) {
   const { input, frame, events } = view, { formation, shape } = input.teams[0];
   const positions = slotPositions(formation, shape), roles = currentRoles(input, 0, frame.t, events);
   const points = lineupPoints(shape ?? FORMATIONS[formation]), picked = data.current[slot], incoming = swap ? data.current[other] : data.bench[other];
+  const pendingIn = s => { const c = data.changes.find(c=>c.slot===s&&c.status==='pending'); return c ? benchName(input, c.bench) : ''; };
   const select = s => {
     if (swap && slot !== null && slot !== s) setOther(s === other ? null : s);
     else { setSlot(s === slot ? null : s); setOther(null); }
@@ -49,7 +58,7 @@ function LivePlayers({ view, persons, data, firstSlot, busy, act }) {
       ${points.map(([x,y],i)=>{
         const row=data.current[i];
         return html`<${PlayerPin} key=${i} player=${persons[row.id]??row.player} position=${positions[i]} role=${roles[i]}
-          selected=${slot===i||swap&&other===i} live=${{fitness:row.fitness,status:playerStatus(row),blocked:busy||blocked(row)}}
+          selected=${slot===i||swap&&other===i} live=${{fitness:row.fitness,status:playerStatus(row,pendingIn(i)),blocked:busy||blocked(row)}}
           onClick=${()=>select(i)} style=${{left:`${x}%`,top:`${y}%`}}/>`;
       })}
     <//>
@@ -131,7 +140,7 @@ export function LiveLineup({ view, persons = {}, firstTab = 'players', firstSlot
       </div>
       ${error?html`<p class="live-lineup-error" role="alert">${error}</p>`:null}
       <footer class="live-lineup-foot"><div><b>残り ${Math.max(0,rules.subs+extra-used)}人・${Math.max(0,rules.subTimes+extra-opportunities)}回</b>
-        ${planned?html` <span>予約 ${planned}人</span>`:null}<small>${queued?'次の中断で反映':'ハーフタイム等は回数外'}</small></div>
+        ${planned?html` <span>予約 ${planned}人: ${data.changes.filter(c=>c.status==='pending').map(c=>benchName(input,c.bench)).join('、')}</span>`:null}<small>${queued?'次の中断で反映':'ハーフタイム等は回数外'}</small></div>
         <button class="primary" disabled=${busy} onClick=${onResume}>観戦を再開</button></footer>
     </div>
   </dialog>`;

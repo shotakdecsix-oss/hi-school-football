@@ -81,8 +81,9 @@ function lineups(input, players, persons, events) {
 
 // frame = 試合画面が受け取った最新のコマ。trail = その手前までの途中のコマ（早送りでもなめらかに見せる）。
 // 届いたコマを、次の返事が来るまでの時間（実測の平均）をかけて順に再生する。
-export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, matchDay, matchId, players, input, persons, onReplay, onBlankTap, attack, attackArrow, hero, transient = false, defaultCam, followTarget = -1, skySeason, extreme, showGoalReplay = true, slowAt = -1, onSlowDone, controls }) {
+export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, matchDay, matchId, players, input, persons, onReplay, onBlankTap, onUnavailable, attack, attackArrow, hero, transient = false, defaultCam, followTarget = -1, skySeason, extreme, showGoalReplay = true, slowAt = -1, onSlowDone, controls }) {
   const box = useRef(null), api = useRef(null);
+  const unavailable = useRef(onUnavailable); unavailable.current = onUnavailable;
   const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
   const [cam, setCam] = usePreference(defaultCam?'success.cam':'match.cam','tv',{persist:!transient,legacy:defaultCam?undefined:'fb3d:cam',valid:v=>['auto','tv','high','low','goal','diag','full','coach','player','chase'].includes(v)}), [q, setQ] = usePreference('match.q',1,{persist:!transient,legacy:'fb3d:q',parse:Number,valid:v=>Number.isInteger(v)&&v>=0&&v<=2});
   const [fps, setFps] = usePreference('match.fps',30,{persist:!transient,valid:v=>v===30||v===60});
@@ -183,7 +184,9 @@ export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, mat
       try {
         const [{ createView3D }, { CAMERAS, QUALITY }] = await Promise.all([import('../render/view3d.js'), import('../render/theme3d.js')]);
         if (dead) return;
-        view = createView3D(cv, { quality: q, camera: camRef.current, kits: kits.current, sky: skyRef.current, lineups: roster.current.list, tick: feed.current.last.t, pickCameraTargetOnly: true, onPlayerTap: () => { pickAt.current = performance.now(); }, onPick: i => { userChose.current = true; selectTarget(i); }, onGoal: () => setGoal(true), onReplay: on => { setRp(on); cb.current?.(on); }, onLost: () => setErr('3Dの描画が中断されました。復帰を待っています（戻らなければ2Dに切り替えてください）'), onRestored: () => setErr('') });
+        // Three.js が使う WebGL 2 を確認し、使えなければ呼び出し元で 2D に切り替える。
+        if (!cv.getContext('webgl2', { antialias: QUALITY[q].aa })) throw Error('WebGL 2 を利用できません');
+        view = createView3D(cv, { quality: q, camera: camRef.current, kits: kits.current, sky: skyRef.current, lineups: roster.current.list, tick: feed.current.last.t, pickCameraTargetOnly: true, onPlayerTap: () => { pickAt.current = performance.now(); }, onPick: i => { userChose.current = true; selectTarget(i); }, onGoal: () => setGoal(true), onReplay: on => { setRp(on); cb.current?.(on); }, onLost: () => { cb.current?.(false); if (unavailable.current) unavailable.current(); else setErr('3Dの描画が中断されました。2Dに切り替えてください'); }, onRestored: () => setErr('') });
         view.setSelected(targets.current[camRef.current] ?? -1);
         api.current = view; window.view3d = view; // 確認用
         setOpts({ cams: CAMERAS.map(c => [c.id, c.name]), quals: QUALITY.map(x => x.name) });
@@ -215,7 +218,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, mat
           last = now;
         };
         raf = requestAnimationFrame(loop);
-      } catch (e) { if (!dead) setErr(`3Dを開始できません（${e.message}）。2Dに切り替えてください`); }
+      } catch (e) { if (!dead) { if (unavailable.current) unavailable.current(); else setErr(`3Dを開始できません（${e.message}）。2Dに切り替えてください`); } }
     })();
     return () => { dead = true; cancelAnimationFrame(raf); view?.dispose(); api.current = null; cv.remove(); };
   }, [q]);

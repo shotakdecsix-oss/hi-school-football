@@ -50,9 +50,32 @@ try{
   check(await evaluate(`document.querySelector('dialog[aria-label="開発メニュー"] [role="alert"]').textContent.includes('警告')`),'警告');
   const date=await evaluate(`(async()=>{const {createStore}=await import('./sim/store.js');const {stepDay}=await import('./sim/session.js');const {dueMatch}=await import('./sim/competitions.js');const {calendar}=await import('./sim/clock.js');let {state}=await createStore().load('manual1');const target=state.clock.day+2;while(state.clock.day<target){const r=stepDay(state);if(!r.advanced)break;state=r.state;if(r.stop||dueMatch(state))break;}window.__expected=state;const d=calendar(target);return d.year+'-'+String(d.month).padStart(2,'0')+'-'+String(d.date).padStart(2,'0');})()`);
   await evaluate(`(()=>{const e=document.querySelector('dialog[aria-label="開発メニュー"] input[type=date]');e.value=${JSON.stringify(date)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+  await evaluate(`document.querySelectorAll('dialog[aria-label="開発メニュー"] input[type=checkbox]').forEach(e=>{if(e.checked)e.click();})`);await sleep(200);
   await button('警告を確認して進める');await wait(`document.querySelector('dialog[aria-label="開発メニュー"] [role="status"]').textContent.includes('進めました')||document.querySelector('dialog[aria-label="開発メニュー"] [role="status"]').textContent.includes('停止')`);
   const differences=await evaluate(`(async()=>{const {createStore}=await import('./sim/store.js');const {state}=await createStore().load('manual1');state.meta.playSec=0;window.__expected.meta.playSec=0;const out=[];function compare(a,b,path){if(out.length>=12||a===b)return;if(a&&b&&typeof a==='object'&&typeof b==='object'){for(const k of new Set([...Object.keys(a),...Object.keys(b)]))compare(a[k],b[k],path+'.'+k);}else out.push([path,String(a).slice(0,80),String(b).slice(0,80)]);}compare(state,window.__expected,'state');return out;})()`);
   check(!differences.length,'通常の日送りとの差 '+JSON.stringify(differences));
-  console.log('OK 通常時は非表示、?dev=1 の表示・警告・日送り・通常処理との一致');
+  console.log('OK 通常時は非表示、?dev=1 の表示・警告・日送り（切替オフ）・通常処理との一致');
+  // 弱小校を 4/1 から年度末まで、切替を両方オンにして通す（YEAR=1。B205）。
+  if(process.env.YEAR){
+    await evaluate(`(async()=>{const {newSeasonState,openState}=await import('./sim/session.js');const {createStore}=await import('./sim/store.js');const store=createStore();await store.save(openState(newSeasonState(${Number(process.env.SEED||205)},{pref:'kanagawa',schoolKind:'public',level:'weak'})),'manual1',null).catch(async()=>{await store.remove('manual1');await store.save(openState(newSeasonState(${Number(process.env.SEED||205)},{pref:'kanagawa',schoolKind:'public',level:'weak'})),'manual1',null);});})()`);
+    await go('/game.html?dev=1');await resume();
+    const began=Date.now(),stops=[],status='document.querySelector(\'dialog[aria-label="開発メニュー"] [role="status"]\').textContent';
+    let notices=0,games=0;
+    for(;;){
+      await click('[aria-label="開発メニュー"]');
+      await evaluate(`(()=>{const e=document.querySelector('dialog[aria-label="開発メニュー"] input[type=date]');e.value='2027-03-31';e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+      await sleep(200);await button('警告を確認して進める');
+      for(let i=0;;i++){const t=await evaluate(status);if(t&&!t.includes('進行中'))break;if(i>12000)throw Error('通しが終わらない '+t);await sleep(100);}
+      const text=await evaluate(status),counts=await evaluate(`document.querySelector('dialog[aria-label="開発メニュー"]').textContent.match(/通知 (\\d+)件・試合 (\\d+)試合/)?.slice(1)`);
+      stops.push(text);if(counts){notices+=+counts[0];games+=+counts[1];}
+      console.log('停止',text,counts);
+      if(text.includes('年度末')||text.includes('指定日まで')||stops.length>5)break;
+      await evaluate(`document.querySelector('dialog[aria-label="開発メニュー"]').close()`);
+    }
+    console.log(JSON.stringify({stops:stops.length,notices,games,seconds:Math.round((Date.now()-began)/1000)}));
+    check(await evaluate(`!!document.querySelector('.season-review,[class*="review"]')||document.body.innerText.includes('翌年度')`),'年度末の画面がない');
+    const summary=await evaluate(`(async()=>{const {createStore}=await import('./sim/store.js');const {checkState}=await import('./sim/check.js');const {state}=await createStore().load('manual1');return {day:state.clock.day,problems:checkState(state),official:Object.values(state.matches).filter(m=>m.own&&state.comps[m.comp].profile).length,open:Object.values(state.matches).filter(m=>m.res===null&&m.day<=state.clock.day&&(m.home===state.ownSchool||m.away===state.ownSchool)).length};})()`);
+    console.log(JSON.stringify(summary));check(!summary.problems.length&&!summary.open,'整合性');
+  }
   await Promise.race([send('Browser.close'),sleep(1200)]);
 }finally{socket?.close();browser.kill();browser.unref();server.closeAllConnections();server.close();if(profile.startsWith(join(tmpdir(),'hsf-devdate-')))await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:250}).catch(()=>{});}

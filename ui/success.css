@@ -8,7 +8,6 @@
 .sx-bar { display: flex; align-items: center; gap: 12px; padding: 4px 12px; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
 .sx-bar span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 .sx-bar small { color: var(--text-muted); font-size: var(--font-caption); }
-.sx-tabs { display: flex; gap: 6px; padding: 4px 12px 0; }
 .sx-body { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px; }
 .sx-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: minmax(0, 1fr); gap: 10px; overflow: hidden; }
 .sx-two > section, .sx-two > div { min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; margin: 0; }
@@ -160,13 +159,11 @@
   --sx-lilac: var(--soft-lilac);
   --sx-soft-line: var(--soft-line);
 }
-.sx-plan-tabs { gap: 5px; padding-top: 6px; }
-.sx .sx-plan-tabs button, .sx-planning .sx-steps button, .sx-planning .sx-focus-scenes button {
+.sx-planning .sx-steps button, .sx-planning .sx-focus-scenes button {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   border-radius: 999px;
 }
-.sx .sx-plan-tabs button { background: var(--surface); border-color: var(--sx-soft-line); }
-.sx .sx-plan-tabs button[aria-pressed=true], .sx-planning .sx-steps button[aria-pressed=true] {
+.sx-planning .sx-steps button[aria-pressed=true] {
   background: var(--sx-mint); color: #16352b; border-color: var(--ui-mint-ink);
 }
 .sx-icon { flex: none; vertical-align: middle; }
@@ -248,8 +245,6 @@
 .sx-folded .sx-fold-mark::after { content: '▸ 開く'; }
 .sx-folded[open] .sx-fold-mark::after { content: '▾ 閉じる'; }
 .sx-word, .sx-request-chips strong { display: inline-block; white-space: nowrap; }
-.sx .sx-plan-tabs { overflow-x: auto; }
-.sx .sx-plan-tabs button { white-space: nowrap; flex: none; }
 .sx-q { margin-left: 4px; font-size: var(--font-caption); color: var(--text-muted); }
 .sx-planning summary { list-style: none; cursor: pointer; }
 .sx-planning summary::-webkit-details-marker { display: none; }

@@ -16,9 +16,9 @@ const portrait = args.includes('--portrait'), shots = opt('--shots');
 const viewport = portrait ? { width: 390, height: 844 } : { width: 844, height: 390 };
 // 種類: [選択子（今の名前と新しい名前）, 帯の高さ/幅, ボタンの高さ, 文字]
 const KINDS = {
-  左ナビ: ['.bar-nav, .nav', V['--nav-w'], V['--nav-btn-h'], V['--nav-font']],
+  左ナビ: ['.bar-nav', portrait ? V['--nav-band-h'] : V['--nav-w'], V['--nav-btn-h'], V['--nav-font']],
   見出し行: ['.bar-head, header.bar, .sx-bar, .nat-home-bar, .nat-tactics-bar', V['--head-h'], V['--bar-btn-h'], V['--bar-font']],
-  タブ行: ['.bar-tabs, .sx-tabs, .pro-nav', V['--tab-h'], V['--bar-btn-h'], V['--bar-font']],
+  タブ行: ['.bar-tabs', V['--tab-h'], V['--bar-btn-h'], V['--bar-font']],
   操作行: ['.bar-ops, .lineup-toolbar', V['--ops-h'], V['--bar-btn-h'], V['--bar-font']],
   下部の帯: ['.bar-foot, .pitch-max-bar', V['--foot-h'], V['--foot-btn-h'], V['--bar-font']],
 };
@@ -72,10 +72,10 @@ const tabs = async (p, where, names) => { for (const t of names) { await click(p
 const MODES = {
   高校: ['高校', async (p) => {
     await click(p, 'スロット 1', 500); await click(p, 'このスロットで始める', 4000); await close(p); await measure(p, '高校 ホーム');
-    const navs = (await p.locator('.nav button:visible').allInnerTexts()).length;
+    const navs = (await p.locator('.bar-nav button:visible').allInnerTexts()).length;
     for (let i = 1; i < navs; i++) {
-      await p.locator('.nav button:visible').nth(i).click(); await p.waitForTimeout(900); await close(p);
-      const n = (await p.locator('.nav button:visible').nth(i).innerText()).trim(); await measure(p, `高校 ${n}`);
+      await p.locator('.bar-nav button:visible').nth(i).click(); await p.waitForTimeout(900); await close(p);
+      const n = (await p.locator('.bar-nav button:visible').nth(i).innerText()).trim(); await measure(p, `高校 ${n}`);
       if (n === '戦術') await tabs(p, '高校 戦術', ['スタイル', 'プリセット']);
       if (n === '試合') await tabs(p, '高校 試合', ['スタメン']);
     }
@@ -84,8 +84,8 @@ const MODES = {
     await click(p, '開始', 6000); await click(p, '候補を作る', 2500); await p.locator('button.primary:visible:enabled').first().click(); await p.waitForTimeout(3000); await close(p);
     await measure(p, '代表 ホーム');
     for (const n of ['選手', '戦術', '試合', '大会']) {
-      await p.locator('.nav button:visible', { hasText: n }).first().click(); await p.waitForTimeout(1500); await close(p); await measure(p, `代表 ${n}`);
-      if (!(await p.locator('.nav:visible').count())) await click(p, '戻る', 1200);
+      await p.locator('.bar-nav button:visible', { hasText: n }).first().click(); await p.waitForTimeout(1500); await close(p); await measure(p, `代表 ${n}`);
+      if (!(await p.locator('.bar-nav:visible').count())) await click(p, '戻る', 1200);
     }
   }],
   サクセス: ['サクセス', async (p) => {

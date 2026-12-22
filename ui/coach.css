@@ -35,8 +35,6 @@
 .action-panel section label { display: block; margin-bottom: 6px; }
 :root {font-size:var(--font-small);}
 .shell {grid-template-rows:48px minmax(0,1fr);}
-.nav {gap:2px;padding:6px;}
-.nav button {min-height:44px;font-size:var(--font-caption);}
 .bar {gap:6px;}
 .bar-date strong {font-size:12px;}
 .bar-date small {font-size:var(--font-caption);}
@@ -601,7 +599,7 @@ button,select {font-size:var(--font-caption);}
 @media (orientation:portrait) {
   #app:has(.shell > :is(.match-preparation,.club-screen,.graduate-detail)) {display:block;}
   #app:has(.shell > :is(.match-preparation,.club-screen,.graduate-detail)) + .portrait {display:none;}
-  .shell:has(> :is(.match-preparation,.club-screen,.graduate-detail)) {grid-template-columns:52px minmax(0,1fr);}
+  .shell:has(> :is(.match-preparation,.club-screen,.graduate-detail)) {grid-template-columns:minmax(0,1fr);}
   .match-preparation .bench-grid {grid-template-columns:minmax(0,1fr);}
   .match-preparation .formation-familiarity ul {grid-template-columns:minmax(0,1fr);}
 }
@@ -992,8 +990,6 @@ button,select {font-size:var(--font-caption);}
 /* 戦術の下書き: 未保存の印（ナビの「戦術」と「設定を保存」） */
 .unsaved-mark { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: #ff9f43; color: #1a1205; vertical-align: -3px; }
 .unsaved-mark .line-icon { width: 12px; height: 12px; }
-.nav button { position: relative; }
-.nav button .unsaved-mark { position: absolute; top: 2px; right: 4px; }
 .tactics-draft-ask .actions { flex-wrap: wrap; }
 
 /* 習熟度のスタイル別化 段階2: 浸透のゲージ（いま→変更後）・「？」・選手詳細の6ゲージ */

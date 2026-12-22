@@ -115,7 +115,7 @@ try{
     await shot(label+'home');
     await click('.home-chip[aria-haspopup=dialog]');await wait('!!document.querySelector(".home-guide[open]")');await shot(label+'guide');
     await click('.home-guide button');await click('.home-next .home-q summary');await shot(label+'home-help');
-    await click('.home-next .home-q summary');await click('.nav button:nth-child(2)');await wait('!!document.querySelector(".squad-screen")');
+    await click('.home-next .home-q summary');await click('.bar-nav button:nth-child(2)');await wait('!!document.querySelector(".squad-screen")');
     await shot(label+'players');
     const box=await evaluate('(()=>{const r=document.querySelector(".squad-table>button").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()');
     await send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...box});await sleep(750);

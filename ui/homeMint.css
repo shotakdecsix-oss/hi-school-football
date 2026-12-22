@@ -46,6 +46,9 @@
 .home-screen .home-scroll-wrap {min-height:0;}
 .home-screen .screen-body {scrollbar-width:thin;scrollbar-color:#708a72 transparent;}
 .home-screen .home-week {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-content:start;}
+/* B136: 初日だけの「次にすること」 */
+.home-screen .home-first {margin:0;padding:6px 10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:2px solid var(--home-accent,#F97316);border-radius:12px;font-size:14px;font-weight:700;}
+.home-screen .home-first b {background:var(--home-accent,#ed7624);color:var(--on-accent,#281d11);border-radius:18px;padding:3px 9px;font-size:12px;}
 .home-screen .home-today,.home-screen .home-card {
   background:var(--home-paper);border:2px solid var(--home-line);border-radius:14px;
   box-shadow:0 2px 0 #617360;box-sizing:border-box;min-width:0;

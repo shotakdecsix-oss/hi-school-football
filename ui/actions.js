@@ -67,13 +67,13 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
       </div></div><${MoodReadout} player=${player} day=${day} boost=${teamMoodBoostOf(state)}/>`:null}
       ${player?html`<${PlayerActions} key=${player.id} player=${player} state=${state} busy=${busy} onChange=${onChange}/>`:null}
       ${player?html`<details><summary>やり取りの履歴</summary><${InteractionHistory} player=${player}/></details>`:null}
-    </section><section><h3><${LineIcon} name="camp"/> ${campWindow(state.clock.day)?campName(state.clock.day):'合宿（夏・春）'} <${ScreenHelp} topic="合宿" lines=${['3日間の集中練習。いつもより大きく伸び、全日参加した5〜6人には飛躍の機会があります。']}/></h3>
+    </section>${day<dayFromDate(2026,7,20)?null:html`<section><h3><${LineIcon} name="camp"/> ${campWindow(state.clock.day)?campName(state.clock.day):'合宿（夏・春）'} <${ScreenHelp} topic="合宿" lines=${['3日間の集中練習。いつもより大きく伸び、全日参加した5〜6人には飛躍の機会があります。']}/></h3>
       <p>開始日 ${campPeriods(day)} · 各季1回。試合のない3日間を選びます。</p>
       <button disabled=${busy||used||!!reason} onClick=${async()=>{if(await onChange(s=>coachAction(s,'camp')))setNotice(`${campName(state.clock.day)}を手配しました。`);}}>${campWindow(state.clock.day)?campName(state.clock.day):'合宿'}を始める</button>
       <p>${isCampDay(state,state.clock.day)?`${dateLabel(camp.start)}から合宿中`:campWindow(day)?reason:null}</p>
-    </section><section><h3><${LineIcon} name="player"/> 視察・勧誘</h3>
+    </section>`}${day<dayFromDate(2026,10,1)?null:html`<section><h3><${LineIcon} name="player"/> 視察・勧誘</h3>
       <button disabled=${!recruitingOpen(state)} onClick=${onRecruit}>視察・勧誘へ</button>
       <button disabled=${busy||used||!recruitingOpen(state)||state.recruit.pool.length>=RECRUIT_LIMIT} onClick=${search}>新しい候補を探しに行く</button>
       <p>受付 10/1〜翌年1/31。候補探し・視察・声かけは今日の行動を1回使います。</p>
-    </section><p role="status">${notice}</p></div></main>`;
+    </section>`}<p role="status">${notice}</p></div></main>`;
 }

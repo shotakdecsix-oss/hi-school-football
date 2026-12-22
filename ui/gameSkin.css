@@ -611,3 +611,8 @@ dialog .coach-help-body {color:var(--game-ink)}
 .match-screen .bar-menu .pitch-controls.in-menu .pitch3d-panel {
   position:static;width:auto;max-height:40dvh;box-shadow:none;border-width:1px;
 }
+
+/* B127 選択中の地と文字は組で決める。薄い地（勧誘の候補）は濃い文字、青い地（試合中のスタイル）は白文字 */
+.shell .recruit-layout.soft-ui button.recruit-candidate[aria-pressed=true],
+.shell .recruit-layout.soft-ui button.recruit-candidate[aria-pressed=true] :is(b,span,em,i,strong,small) {color:var(--game-ink)}
+.live-lineup-dialog .style-grid button[aria-pressed=true] :is(b,small) {color:#fff}

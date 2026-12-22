@@ -14,7 +14,7 @@ export const RESULT_MS = 2800;
 export function resultInfo(state, fixture, selection = []) {
   const comp = state.comps[fixture?.comp];
   if (!comp || comp.code === 'friendly') return null;
-  const cue = importantMatchCue(state, fixture), seniors = selection.map(id => state.persons[id]).filter(p => p?.grade === 3).map(p => Array.isArray(p.name) ? p.name[0] : String(p.name || '')).filter(Boolean).slice(0, 3);
+  const cue = importantMatchCue(state, fixture), seniors = selection.map(id => state.persons[id]).filter(p => p?.grade === 3).map(p => Array.isArray(p.name) ? p.name.join(' ') : String(p.name || '')).filter(Boolean);
   const ownAway = fixture.away === state.ownSchool;
   function retires([a,b], pk) {
     const res = ownAway ? {h:b,a,pk:pk && [pk[1],pk[0]]} : {h:a,a:b,pk};
@@ -34,7 +34,7 @@ export function resultCue(info, score, pk) {
   if (type === 'win') return {type, special: info.final, crowd:!!(info.final&&info.national), title: info.final ? '優勝！' : '勝利！', sub: info.final ? info.reward : '', score: text, color: info.color, competition: info.competition};
   if (type === 'draw') return {type, title: '引き分け', sub: '', score: text, color: info.color, competition: info.competition};
   const lastOne = info.ko ? '大会はここまで。' : '';
-  const senior = info.seniors.length && info.retires?.(score,pk) ? `${info.seniors.join('・')}にとって、この大会での最後の試合になりました。` : '';
+  const senior = info.seniors.length && info.retires?.(score,pk) ? `${info.seniors.slice(0, 3).join('・')}${info.seniors.length > 3 ? 'ら3年生' : ''}にとって、この大会での最後の試合になりました。` : '';
   return {type, title: info.ko ? '敗退' : '敗戦', sub: [lastOne, senior].filter(Boolean).join(''), score: text, color: info.color, competition: info.competition};
 }
 

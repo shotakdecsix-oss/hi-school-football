@@ -4,7 +4,7 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 const UI = new URL('../../ui/', import.meta.url), ALLOW = new URL('./barCssAllow.json', import.meta.url);
-const BAR = /\.(bar|nav|nat-home-nav|nat-home-bar|nat-tactics-bar|sx-bar|sx-tabs|pro-nav|screen-tabs|match-tabs|soft-tabs|nat-tabs|pro-tabs|lineup-toolbar|pitch-max-bar|prematch-presets|bar-nav|bar-head|bar-tabs|bar-ops|bar-foot)(?![\w-])/;
+const BAR = /\.(bar|nav|nat-home-nav|nat-home-bar|nat-tactics-bar|sx-bar|sx-tabs|pro-nav|screen-tabs|match-tabs|soft-tabs|nat-tabs|pro-tabs|lineup-toolbar|pitch-max-bar|prematch-presets|bar-nav|bar-head|bar-tabs|bar-scroll|bar-ops|bar-foot)(?![\w-])/;
 const SHAPE = /^(min-|max-)?(height|width)$|^(padding|margin|grid)(-|$)|^(gap|row-gap|column-gap|font|font-size|flex-wrap|flex-flow)$|^border(-\w+)*-radius$/;
 
 // 括弧の外だけで区切る

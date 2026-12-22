@@ -6,19 +6,12 @@
 }
 
 .line-icon { flex: none; vertical-align: middle; }
-.soft-ui .soft-tabs { gap: 5px; }
-.soft-ui .soft-tabs button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  white-space: nowrap;
+.soft-ui .bar-scroll button {
   border: 1px solid var(--soft-line);
-  border-radius: 999px;
   background: var(--surface);
 }
-.soft-ui .soft-tabs button:hover { background: var(--surface-hover); }
-.soft-ui .soft-tabs button[aria-pressed=true] {
+.soft-ui .bar-scroll button:hover { background: var(--surface-hover); }
+.soft-ui .bar-scroll button[aria-pressed=true] {
   color: #16352b;
   border-color: var(--soft-mint);
   background: var(--soft-mint);

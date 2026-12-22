@@ -15,6 +15,7 @@ import { squadPool } from '../sim/national/save.js';
 import { rosterIds } from '../sim/national/cycle.js';
 import { NationalCrest } from './nationalArt.js';
 import { NationFlag } from './nationFlag.js';
+import { TabRow } from './bars.js';
 
 export function nationalView(state) {
   const byId = new Map(squadPool(state).map((p) => [p.id, p]));
@@ -56,8 +57,8 @@ export function MatchTactics({ state, opponent, opponentId, competition, busy, o
   return html`<div class="nat-tactics"><div class="nat-tactics-bar"><button onClick=${onBack}>◀ 戻る</button>
     <span class="nat-tactics-duel"><${NationFlag} id="jpn" name="日本"/> 日本 <b>VS</b> <${NationFlag} id=${opponentId} name=${opponent}/> <strong>${opponent}</strong></span>
     <small>${competition}</small><small>🚩 ${activeCaptain(state.captain, view.schools.jpn.roster.map((id) => view.persons[id]))?.name.join(' ').trim() ?? '主将なし'}</small></div>
-    <main class="coach-screen match-preparation soft-ui"><header class="screen-tabs"><div class="match-tabs soft-tabs">${TABS.map(([t, icon]) => html`<button key=${t} aria-pressed=${tab === t} onClick=${() => setTab(t)}><${LineIcon} name=${icon}/> ${t}</button>`)}</div>
-      <${ScreenHelp} topic="試合準備" lines=${MATCH_HELP}/><button class="primary" disabled=${busy || !complete} onClick=${start}><${LineIcon} name="ball"/> 試合開始</button></header>
+    <main class="coach-screen match-preparation soft-ui"><${TabRow} current=${tab} onSelect=${setTab} items=${TABS.map(([t, icon]) => ({ id: t, label: html`<${LineIcon} name=${icon}/> ${t}` }))}>
+      <${ScreenHelp} topic="試合準備" lines=${MATCH_HELP}/><button class="primary" disabled=${busy || !complete} onClick=${start}><${LineIcon} name="ball"/> 試合開始</button></${TabRow}>
       <div class="screen-body">${tab === 'スタメン' ? html`<${MatchPresetPicker} ...${p}/><${LineupEditor} ...${p} compactPitch=${true}/>` : tab === '当日指示' ? html`<${TacticControls} value=${setup.tactics} disabled=${busy} onChange=${(tactics) => setSetup({ ...setup, tactics })}/>` :
         tab === 'セットプレー' ? html`<${SetPieces} ...${p}/>` : html`<${PersonalInstructions} ...${p} disabled=${busy}/>`}
         <p class="inline-notice" role="status">${error || (complete ? '' : 'スタメン11人を選んでください')}</p></div></main></div>`;

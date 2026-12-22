@@ -65,12 +65,12 @@ try {
     await page.goto(`${base}/__h.html`); await page.waitForFunction(() => window.__ready, null, { timeout: 8000 }).catch(() => { console.error(errs.join(' | ')); process.exit(1); }); await page.waitForTimeout(300);
     await shot('lineup');
     await page.getByRole('button', { name: /スタイル/ }).first().click(); await shot('style');
-    await page.locator('.compact-tactics .match-tabs button', { hasText: '守備' }).click(); await page.waitForTimeout(100);
+    await page.locator('.compact-tactics .bar-scroll button', { hasText: '守備' }).click(); await page.waitForTimeout(100);
     await page.locator('.instruction-grid select').first().selectOption('-1'); await page.locator('.instruction-grid select').nth(1).selectOption('-1'); await shot('changing');
     await page.locator('.style-fam-row .mini-help summary').click(); await shot('help');
     await page.goto(`${base}/__h.html?hub=1`); await page.waitForFunction(() => window.__ready); await page.waitForTimeout(300);
-    await page.locator('.match-preparation .soft-tabs button', { hasText: '当日指示' }).click(); await shot('matchday');
-    await page.locator('.compact-tactics .match-tabs button', { hasText: '守備' }).click(); await page.waitForTimeout(100);
+    await page.locator('.match-preparation .bar-scroll button', { hasText: '当日指示' }).click(); await shot('matchday');
+    await page.locator('.compact-tactics .bar-scroll button', { hasText: '守備' }).click(); await page.waitForTimeout(100);
     await page.locator('.instruction-grid select').first().selectOption('-1'); await page.locator('.instruction-grid select').nth(1).selectOption('-1'); await shot('matchday-changing');
     await page.goto(`${base}/__h.html?detail=1`); await page.waitForFunction(() => window.__ready); await shot('detail');
     result[`errs_${w}`] = errs;

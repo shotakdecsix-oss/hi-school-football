@@ -38,10 +38,10 @@ try {
     where = `ナビ「${n}」`;
     await p.locator('.nav button:visible', { hasText: new RegExp(`^\\s*${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`) }).first().click(); await wait(800); await closeDialogs();
     visited++; if (await blank()) errors.push(`${where}: 画面が真っ白`);
-    const tabs = (await p.locator('.screen-tabs button:visible, .match-tabs button:visible').allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+    const tabs = (await p.locator('.bar-tabs button:visible, .match-tabs button:visible').allInnerTexts()).map((t) => t.trim()).filter(Boolean);
     for (const t of [...new Set(tabs)]) {
       where = `ナビ「${n}」→「${t}」`;
-      await p.locator('.screen-tabs button:visible, .match-tabs button:visible', { hasText: t }).first().click({ timeout: 3000 }).catch(() => {}); await wait(500); await closeDialogs();
+      await p.locator('.bar-tabs button:visible, .match-tabs button:visible', { hasText: t }).first().click({ timeout: 3000 }).catch(() => {}); await wait(500); await closeDialogs();
       visited++; if (await blank()) errors.push(`${where}: 画面が真っ白`);
     }
   }

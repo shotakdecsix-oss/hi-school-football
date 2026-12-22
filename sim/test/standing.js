@@ -6,6 +6,7 @@ import { ensureCandidates } from '../recruiting.js';
 import { generateYouthAbility } from '../youthAbility.js';
 import { dayFromDate } from '../clock.js';
 import { highSchoolRank } from '../playerPresentation.js';
+import { randomInt, PURPOSE } from '../rng.js';
 
 const S = (seed, level) => newGame(seed, { pref: 'kanagawa', schoolKind: 'public', level });
 // 開始時の格: 弱小 0・標準 50・強豪 100。新しいゲームは新方式のしるし（sh）つき
@@ -25,17 +26,24 @@ const shifts=Array.from({length:500},(_,i)=>poolShiftOf(weak,pool,`test${i}`));
 assert.ok(shifts.some(v=>v<pool.shift)&&shifts.some(v=>v===pool.shift));
 assert.ok(shifts.every(v=>v>=ENTRY_DROP&&v<=pool.shift));
 assert.equal(poolShiftOf(weak,pool,'test0'),shifts[0]);
+const reliefByTier=Array.from({length:pool.thr.length+1},()=>false);
+for(let i=0;i<1000;i++){
+  const id=`tier-${i}`,tierRoll=randomInt(weak.meta.seed,PURPOSE.youthProfile,id,0,0,9999)/100;
+  const tier=pool.thr.findIndex(limit=>tierRoll<limit),index=tier<0?pool.thr.length:tier;
+  if(poolShiftOf(weak,pool,id)<pool.shift)reliefByTier[index]=true;
+}
+assert.ok(reliefByTier.every(Boolean),`poolの経験層ごとに軽減候補が必要: ${reliefByTier}`);
 assert.deepEqual(intakeOf(weak,'general'),general);
 for(const state of [old,S(100000,'standard'),S(100000,'strong')]){
   const intake=intakeOf(state,'pool');
   assert.equal(poolShiftOf(state,intake,'test0'),intake.shift);
 }
-// 能力の突出で A になった例でも、弱小校の勧誘候補は A 未満に収まる。
-const rare=S(107863,'weak');rare.clock.day=dayFromDate(2026,10,1);ensureCandidates(rare);
-const rareId='p1a',rarePlayer=rare.persons[rareId],role=primaryPosition(rarePlayer),intake=intakeOf(rare,'pool');
-const beforeLimit=generateYouthAbility(rare.meta.seed,rareId,role,1,roleAbilityKeys(role),intake.thr,poolShiftOf(rare,intake,rareId),true);
-assert.equal(highSchoolRank(roleAbilityAverage(beforeLimit.ab,role)),'A');
-assert.ok(!['A','S'].includes(highSchoolRank(roleScore(rarePlayer))));
+// 弱小校の初年度候補は、100種の測定範囲で A・S に達しない。
+for(let seed=100000;seed<100100;seed++){
+  const state=S(seed,'weak');state.clock.day=dayFromDate(2026,10,1);ensureCandidates(state);
+  assert.equal(state.recruit.pool.length,12);
+  assert.ok(state.recruit.pool.every(id=>!['A','S'].includes(highSchoolRank(roleScore(state.persons[id])))),`seed ${seed}`);
+}
 // 質の連動（実際の生成）: 格 0 と 80 の一般入部の中央値（100人×固定乱数）
 const med = thr_shift => { const v = []; for (let i = 0; i < 300; i++) { const y = generateYouthAbility(7, `t${i}`, 'CM', 1, ['PAS', 'DEC'], thr_shift.thr, thr_shift.shift); v.push(y.ab.reduce((a, b) => a + b, 0) / y.ab.length); } return v.sort((a, b) => a - b)[150]; };
 const lo = med(at(0, 'general')), mid = med(at(50, 'general')), hi = med(at(80, 'general')), pl = med(at(0, 'pool'));

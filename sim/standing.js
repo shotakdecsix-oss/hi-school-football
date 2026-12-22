@@ -27,18 +27,16 @@ export function intakeOf(state, kind) {
   return { thr: a.map((v, i) => +(v + (b[i] - v) * w).toFixed(3)), shift: +((lowStartOn(state) ? SHIFT_MAX * Math.max(0, 1 - x / 50) : 0) + ENTRY_DROP).toFixed(2) };
 }
 
-// 勧誘候補の一部は、経験者の層に応じて学校の格による下げ幅を軽くする。
-// 一般入部・開始時の部員・格による下げ幅がない学校には影響しない。
+// 弱小校の勧誘候補は全員が独立の抽選対象で、学校の格による下げ幅が確率で軽くなる。
+// 軽減が起きる確率と量は候補ごとに乱数で決まる。一般入部・開始時の部員・他校には影響しない。
 export function poolShiftOf(state, intake, id) {
   const schoolDrop = intake.shift - ENTRY_DROP;
   if (!lowStartOn(state) || schoolDrop <= 0) return intake.shift;
   const seed = state.meta.seed;
-  const tierRoll = randomInt(seed, PURPOSE.youthProfile, id, 0, 0, 9999) / 100;
-  if (tierRoll < intake.thr[1]) return intake.shift;
-  const chance = tierRoll < intake.thr[2] ? 0.85 : 1;
-  const roll = randomInt(seed, PURPOSE.youthProfile, id, 900, 0, 9999) / 10000;
-  if (roll >= chance) return intake.shift;
-  const relief = 0.55 + 0.45 * roll / chance;
+  const chanceRoll = randomInt(seed, PURPOSE.youthProfile, id, 900, 0, 9999) / 10000;
+  if (chanceRoll >= 0.95) return intake.shift;
+  const reliefRoll = randomInt(seed, PURPOSE.youthProfile, id, 901, 0, 9999) / 10000;
+  const relief = 0.35 + 0.50 * reliefRoll;
   return +(intake.shift - schoolDrop * relief).toFixed(2);
 }
 

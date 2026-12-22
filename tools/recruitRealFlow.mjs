@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {newSeasonState,stepDay,changeState,finishMatchState} from '../sim/session.js';
 import {calendar} from '../sim/clock.js';
 import {dueMatch,prepareOfficial,eligibleFor} from '../sim/competitions.js';
@@ -9,7 +10,9 @@ import {roleScore,primaryPosition,ownPlayers,isActivePlayer} from '../sim/player
 import {highSchoolRank} from '../sim/playerPresentation.js';
 const names=new Set(['おすすめ','戦力として期待','補強向き']);
 const count=Number(process.argv[2]||5);
-for(let seed=100000;seed<100000+count;seed++){
+const start=Number(process.argv[3]||100000);
+if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(start)||start<0||start+count-1>0xffffffff)throw new Error('種の範囲が不正です');
+for(let seed=start;seed<start+count;seed++){
  const started=Date.now();
  let s=newSeasonState(seed,{pref:'kanagawa',schoolKind:'public',level:'weak'});
  let opened=false;
@@ -24,10 +27,11 @@ for(let seed=100000;seed<100000+count;seed++){
   const r=stepDay(readReports(s));if(!r.advanced)throw Error(JSON.stringify(r));s=r.state;
  }
  const pool=s.recruit.pool;
+ const abilityFingerprint=createHash('sha256').update(JSON.stringify(pool.map(id=>s.persons[id].play.ab))).digest('hex');
  const items=pool.map(id=>{
   const p=s.persons[id],role=primaryPosition(p),peers=ownPlayers(s).filter(q=>isActivePlayer(q)&&q.grade<=2&&primaryPosition(q)===role);
   const target=peers.length?peers.reduce((n,q)=>n+roleScore(q),0)/peers.length:55;
   return {rank:highSchoolRank(roleScore(p)),fit:roleScore(p)-target,peers:peers.length,chance:admissionChance(s,id),label:recruitRecommendation(s,id).label};
  });
- console.log(JSON.stringify({seed,elapsedSeconds:(Date.now()-started)/1000,items,recommended:items.filter(x=>names.has(x.label)).length}));
+ console.log(JSON.stringify({seed,elapsedSeconds:(Date.now()-started)/1000,ids:pool,abilityFingerprint,items,recommended:items.filter(x=>names.has(x.label)).length}));
 }

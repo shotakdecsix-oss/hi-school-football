@@ -12,6 +12,6 @@ const initial=new MatchSession(session.input).view();initial.frame.t=80400;initi
 class MockWorker {postMessage(m){setTimeout(()=>this.onmessage({data:{id:m.id,value:structuredClone(initial)}}),0);}terminate(){}}
 window.Worker=MockWorker;localStorage.setItem('hsf:ui:match.3d','false');
 render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
-for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,50));if(document.querySelector('.pitch-max-bar small')?.textContent.includes('67:00（後半）')){document.querySelector('#result').textContent='PASS 試合時計 67:00（後半）';break;}}
+for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,50));if(document.querySelector('.match-clock')?.textContent.includes('後半 67:00')){document.querySelector('#result').textContent='PASS 試合時計 後半 67:00';break;}}
 if(document.querySelector('#result').textContent==='RUNNING')document.querySelector('#result').textContent='FAIL 時計の表示がない';
 </script></html>

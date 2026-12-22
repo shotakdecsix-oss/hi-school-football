@@ -40,6 +40,22 @@ export function poolShiftOf(state, intake, id) {
   return +(intake.shift - schoolDrop * relief).toFixed(2);
 }
 
+// 弱小校の勧誘候補の「幅」（SHO 2026-12-23）。当たりを必ず入れるのではなく、候補ごとの抽選で上側を広げる。
+// 素材の抽選に当たった候補は、下げ幅が hi〜lo の一様な値になる。あわせて能力項目ごとのばらつきも広げる（youthAbility.js）。
+// 格 25 以下は全量、格 50 で 0（標準校・強豪・しるしの無い古い保存は変えない）。
+// POOL_GEM_P で「12人の中に D がいる年」を切り替える: 0.18 = 4年に3回（SHO の決定）/ 0.08 = 2年に1回。
+export const POOL_GEM_P = 0.18;
+export const POOL_GEM = { hi: 15, lo: -15 };
+// 候補の総合ランクの上限は、学校の格から3ランク上まで（SHO 2026-12-23）。格 0（G）は D、格 50/3 以上は C、格 100/3 以上は B。
+export const poolRankCap = state => ['D', 'C', 'B'][Math.min(2, Math.max(0, Math.floor(standingOf(state) * 3 / 50)))];
+export const poolSpreadOf = (state, intake) => lowStartOn(state) ? Math.min(1, Math.max(0, 2 * (intake.shift - ENTRY_DROP) / SHIFT_MAX)) : 0;
+export function poolGemShiftOf(state, intake, id) {
+  const base = poolShiftOf(state, intake, id), w = poolSpreadOf(state, intake), seed = state.meta.seed;
+  if (randomInt(seed, PURPOSE.youthProfile, id, 902, 0, 9999) >= POOL_GEM_P * w * 10000) return base;
+  const v = randomInt(seed, PURPOSE.youthProfile, id, 903, 0, 9999) / 9999;
+  return +Math.min(base, POOL_GEM.hi - (POOL_GEM.hi - POOL_GEM.lo) * v).toFixed(2);
+}
+
 // その年度の自校の成績（0〜100）。v2（2026-11-29 SHO決定 C案）:
 //  リーグ（重み 0.7）: 段（K1〜K6）を通した順位。K1 首位 100〜最下段の最下位 0 を段ごとに等間隔（段のあるリーグだけ。無ければ従来の組内順位）
 //  カップ（重み 0.3）: 勝ち上がった回戦／全回戦の平方根（優勝は 100）。参加したカップの平均

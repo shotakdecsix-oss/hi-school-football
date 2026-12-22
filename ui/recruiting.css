@@ -35,3 +35,4 @@
   .recruit-list,.recruit-detail {padding:8px;}
   .recruit-candidate {flex-wrap:wrap;gap:2px;}
 }
+.recruit-layout .recruit-mark { font-size: 1.15em; }

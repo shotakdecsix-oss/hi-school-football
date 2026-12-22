@@ -86,22 +86,22 @@ dialog .coach-help-body {color:var(--game-ink)}
 /* タイトルとモード選択 */
 .title-screen.title-modes {display:block;position:relative;max-width:none;min-height:100dvh;padding:0}
 .title-content {min-height:100dvh;display:grid}
-.title-tools {z-index:3;top:10px;right:12px}
+.title-tools {z-index:3;top:10px;right:max(12px,var(--safe-right,0px))}
 .title-tools button {min-height:36px}
 /* トップ: 9幕の背景（844×390）。題名=左上、道具=右上、ボタン=右下（どの幕の人物・ボール・トロフィーもかからない位置） */
 .title-hero {position:relative;overflow:hidden;height:100dvh;min-height:280px;display:grid;place-items:center;background:#060a14}
 .title-stage {width:min(100vw,calc(100dvh * 844 / 390));aspect-ratio:844/390}
 .title-cinema {display:block;width:100%;height:100%}
-.title-hero-copy {position:absolute;z-index:1;left:max(14px,env(safe-area-inset-left));top:max(7px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-start;pointer-events:none;color:#fff;text-shadow:0 1px 2px #071326,0 0 6px #071326}
+.title-hero-copy {position:absolute;z-index:1;left:max(14px,var(--safe-left,0px));top:max(7px,var(--safe-top,0px));display:flex;flex-direction:column;align-items:flex-start;pointer-events:none;color:#fff;text-shadow:0 1px 2px #071326,0 0 6px #071326}
 .title-hero-copy h1 {margin:0;font-size:clamp(20px,3.1vw,30px);font-weight:900;line-height:1.25;white-space:nowrap}
 .title-kicker {font-size:11px;font-weight:800;white-space:nowrap}
-.title-hero-actions {position:absolute;z-index:1;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom))}
+.title-hero-actions {position:absolute;z-index:1;right:max(12px,var(--safe-right,0px));bottom:max(10px,var(--safe-bottom,0px))}
 .title-hero-actions button {min-width:128px;min-height:44px;font-size:15px;font-weight:800;border:2px solid var(--game-line)}
-.title-screen.title-modes:has(.title-hero) .title-tools {right:max(12px,env(safe-area-inset-right))}
+.title-screen.title-modes:has(.title-hero) .title-tools {right:max(12px,var(--safe-right,0px))}
 .title-screen.title-modes:has(.title-hero) .title-tools button {min-height:40px}
 @media(orientation:portrait) {.title-hero-copy {top:60px}}
 .mode-select h1 {border:2px solid var(--game-line);border-radius:999px;padding:4px 12px;background:var(--game-paper);font-weight:800}
-.mode-select {height:100dvh;min-height:280px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:8px 12px}
+.mode-select {height:100dvh;min-height:280px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:8px max(12px,var(--safe-right,0px)) max(8px,var(--safe-foot,0px)) max(12px,var(--safe-left,0px))}
 .mode-select>header,.mode-footer {display:flex;align-items:center;gap:8px}
 .mode-select h1 {margin:0;font-size:17px}
 .mode-select>header button,.mode-footer button {min-height:36px;padding:4px 12px}
@@ -365,10 +365,20 @@ dialog .coach-help-body {color:var(--game-ink)}
   .result-national,.result-national .result-body,.result-national .result-confetti i {animation:none!important}
 }
 
+/* 安全領域。env() を読むのはここだけ。ほかの CSS は --safe-* を使う。
+   横向きでノッチの側が分かるとき（ui/safeSide.js が data-notch を付ける）は、反対側は空けない。分からないときは両側。 */
+:root {
+  --env-top:env(safe-area-inset-top,0px); --env-right:env(safe-area-inset-right,0px);
+  --env-bottom:env(safe-area-inset-bottom,0px); --env-left:env(safe-area-inset-left,0px);
+  --safe-top:var(--env-top); --safe-right:var(--env-right); --safe-bottom:var(--env-bottom); --safe-left:var(--env-left);
+  /* 下の端に固定する操作の持ち上げ量。ホームバー（下から約8〜13px）を避ける分だけ */
+  --safe-foot:min(var(--safe-bottom),14px);
+}
+:root[data-notch=left] {--safe-right:0px;}
+:root[data-notch=right] {--safe-left:0px;}
+
 /* 明るい面の文字と、装飾に使う淡い色を分ける。 */
 :root {
-  --safe-left:env(safe-area-inset-left,0px); --safe-right:env(safe-area-inset-right,0px);
-  --safe-top:env(safe-area-inset-top,0px); --safe-bottom:env(safe-area-inset-bottom,0px);
   --ui-mint-ink:#225c46; --ui-lilac-ink:#584080;
   --ui-accent-ink:#79500b; --ui-muted-ink:#594d3f;
 }
@@ -425,6 +435,16 @@ dialog .coach-help-body {color:var(--game-ink)}
   background-repeat:no-repeat,no-repeat,repeat;
 }
 .shell:not(.mint-pitch) {--safe-left-paint:var(--game-nav)}
+/* 下は画面の端まで表示する。下の安全領域は、流れる面の中身の最後にだけ空ける（スクロール中は端まで見える）。 */
+.shell .coach-screen:has(>:is(.screen-body,.home-scroll-wrap):last-child) {padding-bottom:0}
+.shell .screen-body {padding-bottom:var(--safe-bottom)}
+.shell .coach-screen>.screen-body:last-child {padding-bottom:calc(6px + var(--safe-bottom))}
+.shell>:is(.period-report,.dashboard,.main,.details) {padding-bottom:calc(10px + var(--safe-bottom))}
+.sx .sx-body {padding-bottom:calc(8px + var(--safe-bottom))}
+/* 流れない面（配置図・2列の画面）は、下の端の操作がホームバーに重ならない分だけ上げる */
+.shell .coach-screen>.screen-body:has(.side-lineup) {padding-bottom:var(--safe-foot)}
+.sx .sx-body.sx-two {padding-bottom:calc(2px + var(--safe-foot))}
+.home-screen .home-more {bottom:calc(3px + var(--safe-foot))}
 .sx.nat {
   --safe-left-paint:#e4ecff;
   background-image:

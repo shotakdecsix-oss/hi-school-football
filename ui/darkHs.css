@@ -57,10 +57,13 @@
   .shell.ds-dark>.nav button {min-height: var(--tap-min) !important; height: var(--tap-min); font-size: var(--font-caption) !important;}
   .shell.ds-dark>.nav {gap: 1px !important;}
 }
-/* 安全領域（844×390 で L44・R44・T12・B21）。実機の env() が大きければそちらを使う。上下は常に確保 */
-.shell.ds-dark {padding-top: max(var(--safe-top), var(--safe-t)); padding-bottom: max(var(--safe-bottom), var(--safe-b));}
+/* 安全領域（844×390 で L44・R44・T12）。実機の env() が大きければそちらを使う。下は端まで使い、余白は中身の側（gameSkin.css）で取る */
+.shell.ds-dark {padding-top: max(var(--safe-top), var(--safe-t));}
 @media (orientation:landscape) and (max-height:430px) {
   .shell.ds-dark {padding-left: max(var(--safe-left), var(--safe-l)); padding-right: max(var(--safe-right), var(--safe-r));}
+  /* ノッチの側が分かるときは、反対側は空けない */
+  .shell.ds-dark:where(:root[data-notch=left] *) {padding-right: var(--safe-right);}
+  .shell.ds-dark:where(:root[data-notch=right] *) {padding-left: var(--safe-left);}
   .shell.ds-dark>.nav {padding: 2px !important; gap: 0 !important;}
 }
 /* タップ領域 44px 以上（ボタン・開閉・選択・入力） */

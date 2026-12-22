@@ -2,6 +2,7 @@
 // 復帰・向き変更・リサイズで、ページのスクロールを 0,0 に戻し、高さ --app-h を表示域から入れ直す。
 // ずれが残るときだけ、body を1フレーム外して配置を作り直す。復帰時の数字は診断情報へ（diag.js）。
 import {diagViewport} from './diag.js';
+import {installSafeSide} from './safeSide.js';
 let installed = false, timer = 0;
 const root = () => document.documentElement;
 const vv = () => window.visualViewport;
@@ -41,6 +42,7 @@ function onResume(kind) {
 export function installViewportGuard() {
   if (installed || typeof document === 'undefined') return; installed = true;
   fixViewport();
+  installSafeSide();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) onResume('visible'); });
   window.addEventListener('pageshow', () => onResume('pageshow'));
   window.addEventListener('focus', () => onResume('focus'));

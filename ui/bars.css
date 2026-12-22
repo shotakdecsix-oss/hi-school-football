@@ -46,3 +46,9 @@
 @media (orientation:portrait) {
   .bar-nav { width:100%; flex-direction:row; justify-content:space-around; overflow-x:auto; overflow-y:hidden; }
 }
+
+/* 高校ホーム（横向き）: 日付・校名・次の公式戦・今日やること・ニュース・設定・日送りを1段に */
+:is(#_, .home-screen) > .bar.home-head { flex:none; height:50px; margin:0 0 6px; padding:2px 5px; gap:var(--bar-gap); justify-content:flex-start; }
+:is(#_, .home-screen) .bar.home-head .settings-button { flex:none; width:36px; min-width:36px; min-height:44px; padding:0; }
+:is(#_, .home-screen) .bar.home-head .advance-button { flex:none; min-width:90px; min-height:44px; margin:0; padding:2px 8px; font-size:var(--bar-font); }
+

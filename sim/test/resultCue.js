@@ -12,6 +12,8 @@ const f = resultCue({...base, final: true, reward: '優勝'}, [1, 0], null); ass
 const pkW = resultCue(base, [1, 1], [4, 3]); assert.equal(pkW.type, 'win'); assert.match(pkW.score, /PK 4 - 3/);
 const pkL = resultCue(base, [0, 0], [2, 4]); assert.equal(pkL.type, 'lose');
 const l = resultCue(base, [0, 2], null); assert.equal(l.type, 'lose'); assert.equal(l.title, '敗退'); assert.match(l.sub, /大会はここまで/); assert.doesNotMatch(l.sub, /最後の試合/);
+const many = resultCue({...base, seniors: ['木村 信也', '木村 颯太', '津田 誠司', '近藤 蓮'], retires: () => true}, [0, 2], null);
+assert.match(many.sub, /木村 信也・木村 颯太・津田 誠司ら3年生にとって/); assert.doesNotMatch(many.sub, /近藤/);
 const lg = {...base, ko: false}; assert.equal(resultCue(lg, [1, 1], null).type, 'draw'); const ll = resultCue(lg, [0, 1], null); assert.equal(ll.title, '敗戦'); assert.equal(ll.sub, '');
 assert.equal(resultCue(null, [1, 0], null), null, '練習試合（info なし）は出さない');
 
@@ -23,6 +25,7 @@ for(const code of ['interhigh','championship','national']) {
   const senior=ownPlayers(state).find(p=>p.grade===3);
   const match={comp:comp.id,home:comp.teams.find(id=>id!==own)||'opponent',away:own,day:state.clock.day,round:0,rules:{ko:true}};
   const info=resultInfo(state,match,[senior.id]), retires=code!=='interhigh';
+  assert.deepEqual(info.seniors,[senior.name.join(' ')],'敗退の演出はフルネーム');
   const pk=code==='national'?[3,5]:null;
   const score=pk?[1,1]:[0,5];
   assert.equal(resultCue(info,score,pk).sub.includes('最後の試合'),retires,code);

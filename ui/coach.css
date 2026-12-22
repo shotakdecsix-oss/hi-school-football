@@ -260,6 +260,8 @@ button,select {font-size:var(--font-caption);}
 .coach-report>header small {font-size:10px;color:#1d6b45;}
 .coach-report .report-body {padding:6px 0;}
 .coach-report .report-body>p {font-size:12px;max-width:700px;}
+.farewell-list {display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;align-items:stretch;}
+.farewell-list .farewell-card {gap:10px;align-content:start;}
 .farewell-card {display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;padding:12px;max-width:660px;background:var(--surface-raised);border:1px solid var(--border);border-radius:12px;}
 .farewell-card h3,.farewell-card p,.farewell-card blockquote {margin:4px 0;}
 .farewell-card blockquote {color:var(--text-muted);margin-top:8px;}

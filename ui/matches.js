@@ -3,7 +3,7 @@ import {MatchHud} from './matchHud.js';
 import {ScreenHelp} from './coachHelp.js';
 import {LineIcon} from './lineIcon.js';
 import {TacticControls,LineupEditor,TenPlayerZones} from './tactics.js';
-import {LATE_SUGGEST_KEY,lateGameTick,lateGameDue,applyLateChoice,lateRemainingMinutes,LatePopup} from './lateGame.js';
+import {LATE_SUGGEST_KEY,lateGameTick,lateGameDue,applyLateChoice,lateNotice,lateRemainingMinutes,LatePopup} from './lateGame.js';
 import {useContext,html,useState,useEffect,useRef} from './vendor/preact-htm.js';
 import {COMBOS} from '../data/combos.js';
 import {ENGINE_VERSION,PHASE} from '../engine/consts.js';
@@ -42,7 +42,7 @@ import {matchTimeLabel,matchClockLabel,matchClockLong,matchTargetTick,sentOffSlo
 import {competitionTitle} from './competitionTitle.js';
 import {calculateToMinute} from './matchCalculation.js';
 import {PkBoard} from './pkBoard.js';
-import {LiveLineup,liveTactics,benchName,subNotice} from './liveLineup.js';
+import {LiveLineup,liveTactics,appliedTactics,benchName,subNotice} from './liveLineup.js';
 import {substitutionReadout} from '../sim/matchReadout.js';
 import {matchXg,matchInjuries,INJURY_LABEL,matchDiscipline,disciplineKey} from '../sim/matchEvents.js';
 import {MatchControls,MatchStoryBand,useMatchStory} from './matchControls.js';
@@ -175,7 +175,7 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
   const [autoLimit,setAutoLimit]=usePreference('match.autoSub',AUTO_SUB_DEFAULT,{valid:v=>AUTO_SUB_LIMITS.includes(v)}),[autoMade,setAutoMade]=useState([]); // 計算中の自動交代（体力しきい値。0=オフ。端末設定）と、その計算で予約した交代
   const {max,setMax,side,setSide,bare,blankTap,toggleMax} = useMatchMax();
   const [loopBusy, setLoopBusy] = useState(false), [, setRev] = useState(0), loopRef = useRef(false), runRef = useRef(false);
-  const [lateOn]=usePreference(LATE_SUGGEST_KEY,true,{valid:v=>typeof v==='boolean'}),[latePop,setLatePop]=useState(false),lateShown=useRef(false),latePre=useRef(null); // 終盤の戦い方（提案は1回だけ）
+  const [lateOn]=usePreference(LATE_SUGGEST_KEY,true,{valid:v=>typeof v==='boolean'}),[latePop,setLatePop]=useState(false),lateShown=useRef(false),latePre=useRef(null),lateApplied=useRef(null); // 終盤の戦い方（提案は1回だけ）
   const [saved, setSaved] = useState(replay);
   const recovering = useRef(false), client = useRef(null), mounted = useRef(false), locked = useRef(true), latest = useRef(null);
   const liveMark = useRef(null), resumeOnReturn = useRef(false);
@@ -202,6 +202,12 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
       }
     }
     seenEvents.current = v.events.length;
+    // 終盤の戦い方の帯: 指示は次の中断で反映されるので、反映されたときに出す（計算で飛ばした分・記録再生は出さない）
+    if (!readOnly && v.frame) {
+      const late = appliedTactics(v).late ?? 0;
+      if (lateApplied.current !== null && late !== lateApplied.current && !v.finished && !skipping.current) setBanner(lateNotice(['stay','closing','power'][late]));
+      lateApplied.current = late;
+    }
     const freshInjury=v.events.find(e=>e[1]===EVENT.INJURY&&e[2]===0&&e[5]===1&&e[0]>=v.frame.t-1&&!seenInjuries.current.has(e[0]+':'+e[3]));
     if(freshInjury&&!readOnly){
       seenInjuries.current.add(freshInjury[0]+':'+freshInjury[3]);

@@ -14,9 +14,10 @@ import { CandidateFacts, Fitness } from './substitutions.js';
 import { PlayerLabel, LabelHelpLink } from './playerLabel.js';
 
 const TABS = [['players','選手'], ['tactics','スタイル'], ['zones','配置'], ['queue','予約']];
-export const liveTactics = view => normTactics(view.lineupQueue?.tactics ??
-  view.input.changes.findLast(c => c.k === 0 && c.type === 'tac' && c.t <= view.frame.t)?.tactics ??
+// 試合に反映済みの指示（予約中の分は含まない）
+export const appliedTactics = view => normTactics(view.input.changes.findLast(c => c.k === 0 && c.type === 'tac' && c.t <= view.frame.t)?.tactics ??
   view.input.teams[0].tactics);
+export const liveTactics = view => view.lineupQueue?.tactics ? normTactics(view.lineupQueue.tactics) : appliedTactics(view);
 
 export const benchName = (input, bench) => { const p = input.teams[0].bench[bench]; return p ? `${p.no} ${p.name}` : ''; };
 // 予約した交代・いま入った交代の知らせ（B181）

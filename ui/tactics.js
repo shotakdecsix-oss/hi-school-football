@@ -125,11 +125,15 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   const typeReference=usePlayerTypeReference();
   const picker=useRef(null);
   const selectedPin=useRef(null);
-  const sideMain=useRef(null),[pitchBox,setPitchBox]=useState(null);
+  const sideMain=useRef(null),sideBar=useRef(null),[barWidth,setBarWidth]=useState(0),[pitchBox,setPitchBox]=useState(null);
   useEffect(()=>{
     const el=side?sideMain.current?.querySelector('.team-pitch'):null;if(!el)return;
     const observer=new ResizeObserver(()=>setPitchBox(old=>old?.w===el.clientWidth&&old?.h===el.clientHeight?old:{w:el.clientWidth,h:el.clientHeight}));
     observer.observe(el);return()=>observer.disconnect();
+  },[side,shapeEdit]);
+  // 操作行の幅で「おまかせ」を並べるかメニューにするかを決める
+  useEffect(()=>{const el=sideBar.current;if(!el||typeof ResizeObserver!=='function')return;
+    const observer=new ResizeObserver(()=>setBarWidth(el.clientWidth));observer.observe(el);return()=>observer.disconnect();
   },[side,shapeEdit]);
   const {selection,formation}=setup;
   const roster=ownPlayers(state).filter(isActivePlayer),ratings=squadRatings(roster);
@@ -261,10 +265,10 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
       </div>
     </div>`:null}`;
   if(side)return html`<section class="lineup-workspace compact-lineup side-lineup">
+        <div class="lineup-toolbar" ref=${sideBar}><span class="tool-group" role="group" aria-label="陣形">${toolFormation}${toolShape}${toolSwap}</span>${lead?html`<span class="tool-group" role="group" aria-label="保存した形">${lead}</span>`:null}
+          ${matchDay&&!(barWidth>=720)?html`<details class="lineup-more" onClick=${e=>{if(e.target.closest('button'))e.currentTarget.open=false;}}><summary>おまかせ</summary><div>${toolRec}${toolExp}${toolClear}</div></details>`:html`<span class="tool-group" role="group" aria-label="おまかせ">${toolRec}${toolExp}${toolClear}</span>`}${undoSel&&!selection.some(Boolean)?toolUndo:null}</div>
     <div class="side-body">
       <div class="side-left">
-        <div class="lineup-toolbar"><span class="tool-group" role="group" aria-label="陣形">${toolFormation}${toolShape}${toolSwap}</span>${lead?html`<span class="tool-group" role="group" aria-label="保存した形">${lead}</span>`:null}
-          ${matchDay&&!(pitchBox?.w>=780)?html`<details class="lineup-more" onClick=${e=>{if(e.target.closest('button'))e.currentTarget.open=false;}}><summary>おまかせ</summary><div>${toolRec}${toolExp}${toolClear}</div></details>`:html`<span class="tool-group" role="group" aria-label="おまかせ">${toolRec}${toolExp}${toolClear}</span>`}${undoSel&&!selection.some(Boolean)?toolUndo:null}</div>
         ${swapGuide}
         <div class="side-main" ref=${sideMain} style=${pins?`--pin-w:${pins.w}px;--pin-h:${pins.h}px`:''} data-narrow=${pins&&pins.w<=76?'':undefined}>${pitchView}${badge}
           <${LinkLegend}/>

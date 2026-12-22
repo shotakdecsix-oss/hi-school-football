@@ -19,11 +19,11 @@
 
 /* B165: ピッチを高さに収め、控えは右に1人1行（36px）で9人を常時表示 */
 #app .shell .side-lineup { height: 100%; min-height: 0; display: flex; flex-direction: column; }
-.side-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 6px; }
+.side-body { flex: 1; min-height: 0; margin-top: 3px; display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 6px; }
 .side-left { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 3px; }
-#app .shell .side-left > .lineup-toolbar { flex: none; flex-wrap: nowrap; min-height: 40px; margin: 0; padding: 0; gap: 4px; }
-#app .shell .side-left > .lineup-toolbar :is(button, select, summary) { flex: none; min-height: 40px; padding-inline: 8px; font-size: 11px; white-space: nowrap; }
-@media (max-width: 999px) { #app .shell .side-left > .lineup-toolbar .line-icon { display: none; } }
+#app .shell .side-lineup > .lineup-toolbar { flex: none; flex-wrap: nowrap; min-height: 40px; margin: 0; padding: 0; gap: 4px; }
+#app .shell .side-lineup > .lineup-toolbar :is(button, select, summary) { flex: none; min-height: 40px; padding-inline: 8px; font-size: 11px; white-space: nowrap; }
+@media (max-width: 999px) { #app .shell .side-lineup > .lineup-toolbar .line-icon { display: none; } }
 #app .shell .side-lineup .prematch-presets { flex: none; position: relative; flex-wrap: nowrap; margin: 0; padding: 0; background: none; border: 0; gap: 4px; }
 #app .shell .side-lineup .prematch-presets select { max-width: 7.5em; }
 #app .shell .side-lineup .prematch-label { display: none; }
@@ -65,7 +65,7 @@
 .side-bench .br-stars { flex: none; }
 @media (max-width: 750px) {
   .side-body { grid-template-columns: minmax(0, 1fr) 210px; }
-  #app .shell .side-left > .lineup-toolbar { flex-wrap: wrap; }
+  #app .shell .side-lineup > .lineup-toolbar { flex-wrap: wrap; }
   #app .shell.one-bar .with-top > .screen-tabs { gap: 2px; padding-inline: 2px; }
   #app .shell.one-bar .with-top > .screen-tabs .match-tabs { gap: 1px; }
   #app .shell.one-bar .with-top > .screen-tabs .match-tabs button { min-width: 40px; padding-inline: 2px; }
@@ -75,7 +75,7 @@
   #app .shell.one-bar .with-top > .screen-tabs .match-tabs { flex-wrap: wrap; overflow: visible; }
   .side-body { display: flex; flex-direction: column; overflow-y: auto; }
   .side-left { flex: none; }
-  #app .shell .side-left > .lineup-toolbar { flex-wrap: wrap; }
+  #app .shell .side-lineup > .lineup-toolbar { flex-wrap: wrap; }
   #app .shell .side-main { flex: none; height: 380px; }
   .side-bench { flex: none; overflow: visible; }
 }
@@ -101,20 +101,11 @@
 .bench-head small { font-size: 11px; }
 #app .shell .bench-head .suspended-count { min-height: 40px; height: 40px; margin: 0; padding: 0 10px; font-size: 11px; }
 .suspended-dialog { max-width: min(360px, 92vw); font-size: 12px; }
-#app .shell .side-left > .lineup-toolbar { justify-content: flex-start; column-gap: 10px; }
-#app .shell .side-left .tool-group { display: flex; align-items: center; gap: 3px; min-width: 0; }
-@media (orientation: landscape) {
-  #app .shell.one-bar .match-preparation.has-bench { position: relative; }
-  #app .shell.one-bar .match-preparation.has-bench > .screen-tabs, #app .shell.one-bar .match-preparation.has-bench > .screen-body { margin-right: 244px; }
-  .has-bench .screen-body, .has-bench .side-lineup, .has-bench .side-body { position: static; }
-  .has-bench .side-body { grid-template-columns: minmax(0, 1fr); }
-  .has-bench .side-bench { position: absolute; top: 0; right: 0; bottom: 0; width: 240px; display: flex; flex-direction: column; }
-}
-@media (orientation: landscape) and (max-width: 750px) {
-  #app .shell.one-bar .match-preparation.has-bench > .screen-tabs, #app .shell.one-bar .match-preparation.has-bench > .screen-body { margin-right: 214px; }
-  .has-bench .side-bench { width: 210px; }
-}
+#app .shell .side-lineup > .lineup-toolbar { justify-content: flex-start; column-gap: 10px; }
+#app .shell .side-lineup .tool-group { display: flex; align-items: center; gap: 3px; min-width: 0; }
 @media (orientation: portrait) {
   .hs-prematch .prematch-heading { height: auto; min-height: 40px; }
   #app .shell .hs-prematch .prematch-heading h1 { display: block; overflow: visible; }
 }
+/* 控えは操作行の下の1列。入りきらない分はこの列だけ縦スクロール */
+.bench-head { position: sticky; top: 0; z-index: 2; background: #fdf8ea; border-radius: 6px; padding-inline: 6px; }

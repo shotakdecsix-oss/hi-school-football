@@ -31,7 +31,7 @@ const until = (s, phase) => { while (s.match.N[I.PHASE] !== phase) run(s.match, 
 }
 { // ハーフタイムの笛で止めたとき
   const s = new MatchSession(input);
-  run(s.match, 48 * 1200, { [EV.HALF]: true });
+  run(s.match, 60 * 1200, { [EV.HALF]: true }); // v65 は追加時間が延び前半が48分を超えることがある
   assert.equal(s.match.log.at(-1)[1], EV.HALF);
   s.lineup('sub', { slot: 5, bench: 1 });
   assert.equal(status(s), 'done', 'ハーフタイムで入る');

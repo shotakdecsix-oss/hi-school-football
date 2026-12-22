@@ -25,12 +25,12 @@ for(let i=0;i<100&&!document.querySelector('.pitch-max-bar');i++)await wait(50);
 await wait(300);
 try{
  const shown=sel=>{const e=document.querySelector(sel);return !!e&&e.getBoundingClientRect().width>0&&getComputedStyle(e).display!=='none';};
- const badge0=shown('.attack-badge');
+ const badge0=!!document.querySelector('.attack-badge'); // 攻め向きは ☰ の中にある
  if(bare){{if(d3){const box=document.querySelector('.pitch3d');for(let i=0;i<100&&!box.querySelector('canvas');i++)await wait(50);const r=box.getBoundingClientRect(),o={isPrimary:true,pointerId:1,bubbles:true,clientX:r.left+6,clientY:r.top+r.height/2};box.dispatchEvent(new PointerEvent('pointerdown',o));box.dispatchEvent(new PointerEvent('pointerup',o));await wait(700);}else{document.querySelector('.match-pitch svg').dispatchEvent(new MouseEvent('click',{bubbles:true}));await wait(150);}}}
- const bar=document.querySelector('.pitch-max-bar small').textContent.trim();
+ const bar=document.querySelector('.match-clock').textContent.trim();
  const badge=shown('.attack-badge'),svgArrow=!!document.querySelector('.match-pitch svg .attack-svg,.match-pitch svg [data-attack]');
  const isBare=document.querySelector('.match-screen').classList.contains('bare');
- const ok=(!want||bar===want)&&(!bare||(isBare&&!badge))&&(bare||badge0);
+ const ok=(!want||bar===want)&&(!bare||isBare)&&(bare||badge0);
  out.textContent=`${ok?'PASS':'FAIL'} ${innerWidth}×${innerHeight} 時計「${bar}」攻め向きボタン 通常${badge0}・${bare?'全非表示後':'今'}${badge} bare=${isBare}`;
 }catch(e){out.textContent='FAIL '+e.message;}
 </script></html>

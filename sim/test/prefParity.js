@@ -70,9 +70,10 @@ function finishYear(s){
 // B135（2026-12-22 SHO 承認）: 自動選出の割り当てを変えたため更新。新規開始の差は先発に連動する背番号（persons.*.play.no）だけ（種7・100001で確認）、
 // 年度替わり後は先発の違いによる成長の差も入る。sim/friendly.js を変更前に戻すと旧値と一致を確認。
 const EXPECTED={
-  7:['94bbe1b83fbdbe7c0b07eb62bab96d9bc7dbf7c1be46e0341bbe628657af5235','fc041d1a4b3e7e32b116ca14416785d8498add8ddb681b0a9a0f9338dfca04b6'],
-  11:['7670644f0387ac22e2e49c77e3b597722d2572062a3c9d219919087f28b1a6df','59ffa633eb50a2a7f29dafed97e7d818c75b69cc33c702c5fb8ccd8b972f2886'],
-  100001:['6f3184aa881f2343a04668c45fbb7056034d32829e4252f2c1379bca1ddc08f8','a80e339049e7f87eb39624da5b9381e55a82f3701e0545ab32f75928f6e0b569']
+  // 年度更新後の全 state には勧誘候補プールも含まれる。2026-12-22（#677）: 弱小校の候補の軽減量を変更。新規開始は一致し、年度更新後の値だけ更新。
+  7:['94bbe1b83fbdbe7c0b07eb62bab96d9bc7dbf7c1be46e0341bbe628657af5235','a8cff818ae91fb140d0df3cd5579b95ac764c0501a0d285c9356f7dc363508fc'],
+  11:['7670644f0387ac22e2e49c77e3b597722d2572062a3c9d219919087f28b1a6df','907a431c153b328da726fc4fcbcc293051cdc74023e13391bc31be0089b39711'],
+  100001:['6f3184aa881f2343a04668c45fbb7056034d32829e4252f2c1379bca1ddc08f8','cfc5470ef175fdadc85b54c88bcbdf6f789a62b119d743562e8f040d7788bcac']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){

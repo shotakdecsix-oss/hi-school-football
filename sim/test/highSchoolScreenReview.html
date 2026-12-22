@@ -127,7 +127,7 @@ try {
     check(cards.length===(variant==='zero'?0:1),'プロ入りの人数不一致');
     if(variant==='zero')check(document.body.textContent.includes('プロ入りした卒業生はまだいません'),'0件表示なし');
     await click(button('全員'));check(all('.alumni-card-grid>button').length===2,'全員に戻らない');}
-  if(id===7&&!old){const tabs=all('.club-screen .screen-tabs .match-tabs button').map(b=>b.textContent.trim());
+  if(id===7&&!old){const tabs=all('.club-screen .bar-tabs .bar-scroll button').map(b=>b.textContent.trim());
     check(tabs[tabs.indexOf('卒業生')-1]==='年度','年度タブの位置不一致');}
   if(id===8&&!old){check(document.body.textContent.includes(variant==='unknown'?'開幕日未定':'開幕予定'),'開幕日の表示なし');}
   if(id===9){await click(button('練習試合'));if(!old)check(one('.friendly-settings')?.textContent.includes('初期設定は月1回まで'),'自動設定の案内なし');}

@@ -1,5 +1,6 @@
 // 日本代表監督モードの画面: 開始（プール選択・監督名）と招集。説明は「？」・数はゲージにして見える字を減らす。
 import { html, useState } from './vendor/preact-htm.js';
+import { TabRow } from './bars.js';
 import { LineIcon } from './lineIcon.js';
 import { Gauge } from './proParts.js';
 import { overall } from '../sim/success/player.js';
@@ -71,7 +72,7 @@ export function CallScreen({ state, players, kind = 'friendly', lotKey, initial,
     setTab(TABS.length - 1);
   };
   return html`<div class="sx-body nat-call"><div>
-    <div class="nat-tabs" role="tablist"><${NationalCrest} size=${28}/><b class="nat-kind">${CALL_LABEL[kind]}の招集</b>${TABS.map(([label], i) => html`<button key=${label} role="tab" aria-selected=${tab === i} aria-pressed=${tab === i} onClick=${() => setTab(i)}>${label}</button>`)}</div>
+    <${TabRow} class="bar-stack" label="招集の候補の表示" current=${tab} onSelect=${setTab} items=${TABS.map(([label], i) => ({ id: i, label }))} lead=${html`<${NationalCrest} size=${28}/><b class="nat-kind">${CALL_LABEL[kind]}の招集</b>`}/>
     <button class="nat-form-sort" aria-pressed=${sortForm} onClick=${() => setSortForm(!sortForm)}>調子順</button>
     <div class="nat-list">${sorted.map((p) => {
       const on = picked.includes(p.id), block = on ? null : pickBlock(state.pool, picked, p.id, kind), card = cardById(p.id);

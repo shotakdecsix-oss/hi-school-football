@@ -35,7 +35,7 @@ state.club.cohesion.fam[styleKey]=Object.fromEntries(setup.selection.map((id,i)=
 state.club.cohesion.link[pairKey(ids[0],ids[1])]=.24;
 const before=JSON.stringify(state);
 let started;
-const draw=content=>render(view==='lineup-label'?html`<div class="shell"><nav class="nav"></nav><header class="bar"></header>${content}</div>`:html`<div class="test-shell">${content}</div>`,root); // 配置の寸法を見る lineup-label は実際の画面と同じ外枠
+const draw=content=>render(view==='lineup-label'?html`<div class="shell"><nav class="nav"></nav><header class="bar"></header>${content}</div>`:html`<div class="test-shell shell">${content}</div>`,root); // 配置の寸法を見る lineup-label は実際の画面と同じ外枠
 const wait=()=>new Promise(r=>setTimeout(r,70));
 const check=(ok,message)=>{if(!ok)throw Error(message);};
 const button=text=>{const b=[...document.querySelectorAll('button')].find(b=>(b.textContent.trim()===text||b.getAttribute('aria-label')===text));check(b,'ボタンなし '+text);b.click();};
@@ -118,7 +118,7 @@ try{
        const pitch=document.querySelector('.team-pitch').getBoundingClientRect();
        const badges=[...document.querySelectorAll('.pitch-corner') /* 攻め向きの矢印は飾りなので数えない */].map(el=>el.getBoundingClientRect());
        check(buttons.length===11&&buttons[0].ariaLabel.includes(' GK '),formation+' GKを含む11人が見つからない');
-       check(buttons.every(b=>['.cp-name','.cp-type','.cp-role'].every(q=>b.querySelector(q))),formation+' ピンの名前・型・役割がない');
+       check(buttons.every(b=>['.fp-name','.fp-type'].every(q=>b.querySelector(q))),formation+' ピンの名前・型がない');
        check(rs.every((r,i)=>r.width>=40&&r.height>=40&&r.left>=pitch.left&&r.right<=pitch.right&&r.top>=pitch.top&&r.bottom<=pitch.bottom&&
          !rs.slice(i+1).some(other=>overlaps(r,other))&&!badges.some(badge=>overlaps(r,badge))),formation+' ピンが小さい・重なる・ピッチからはみ出す'+' '+JSON.stringify(rs.map((r,i)=>({i,w:Math.round(r.width),h:Math.round(r.height),out:r.left<pitch.left||r.right>pitch.right||r.top<pitch.top||r.bottom>pitch.bottom,ov:rs.findIndex((o,j)=>j!==i&&overlaps(r,o)),bg:badges.some(b=>overlaps(r,b))})).filter(x=>x.w<40||x.h<40||x.out||x.ov>=0||x.bg)));
        // 縦はスクロールで見る。横スクロールは出さない（カードの寸法は ui/pinLayout.js が決める）。
@@ -141,7 +141,7 @@ try{
    await wait();
  }else if(view==='zone-select'){
    // ポジショニングの選手選択（SHO指摘 B）: 編集モードでない→ピッチ上のタップ、編集モード→ドロップダウンのみ
-   draw(html`<${TacticsScreen} state=${state}/>`);await wait();button('ポジショニング');await wait();
+   draw(html`<${TacticsScreen} state=${state}/>`);await wait();document.querySelector('.fold-toggle[aria-expanded=false]')?.click();await wait();button('ポジショニング');await wait();
    const sel=()=>document.querySelector('select[aria-label="ポジショニングの選手"]'),pins=()=>[...document.querySelectorAll('[data-pin]')];
    check(sel(),'選手のドロップダウンがない');
    check([...sel().options].every(o=>/^.+（[A-Z]{2,3}・[123]年）$/.test(o.textContent.trim())),'表記が「名前（POS・N年）」でない '+[...sel().options].map(o=>o.textContent).join('|'));
@@ -186,7 +186,7 @@ try{
    pins()[1].click();await wait();check(roleSel()?.value===std,'陣形を変えても役割が残る');
  }else if(view==='lineup-swap'){
    draw(html`<${TacticsScreen} state=${state}/>`);await wait();
-   const numbers=()=>[...document.querySelectorAll('.team-pitch .player-pin')].map(b=>b.querySelector('.cp-name b')?.textContent.trim());
+   const numbers=()=>[...document.querySelectorAll('.team-pitch .player-pin')].map(b=>b.querySelector('.fp-name b')?.textContent.trim());
    const btn=t=>[...document.querySelectorAll('button')].find(b=>(b.textContent.trim()===t||b.getAttribute('aria-label')===t));
    const before=numbers();check(before.length===11&&before[1]&&before[2]&&before[1]!==before[2],'スタメンの一覧');
    btn('入れ替え').click();await wait();check(document.querySelector('.pitch-swap-status,.lineup-swap-note'),'入れ替えの案内なし');

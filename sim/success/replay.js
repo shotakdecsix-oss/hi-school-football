@@ -98,7 +98,9 @@ function pickScenes(beats, spell, end) {
       const last = groups.at(-1), b = beats[i];
       if (last && b.t - last.at(-1).t <= R.merge * SEC && b.t - last[0].t <= 10 * SEC) last.push(b); else groups.push([b]);
     }
-    return groups.map((g) => sceneOf(g, spell, end));
+    const out = [];
+    for (const g of groups) out.push(sceneOf(g, spell, end, out.length ? out.at(-1).to : 0)); // 近い2つの場面の前後の余白が重ならないよう、あとの場面の始まりを詰める（v65 の種で見つかった）
+    return out;
   };
   const chosen = new Set();
   let scenes = [];
@@ -120,9 +122,9 @@ function pickScenes(beats, spell, end) {
   return scenes;
 }
 // 場面の区間と、再生の速さの区切り（前: 速い→寄ってスロー→あと: やや速い）。at(e) は、場面に入ってから e 秒後の試合の時刻（tick）
-function sceneOf(bs, spell, end) {
+function sceneOf(bs, spell, end, minFrom = 0) { // minFrom: 前の場面の終わり（重ならないよう、始まりをそれ以降に詰める）
   const R = REPLAY, t0 = bs[0].t, t1 = bs.at(-1).t;
-  const from = Math.max(spell.from, t0 - R.before * SEC), to = Math.min(end, spell.to === Infinity ? end : spell.to, t1 + R.after * SEC);
+  const from = Math.max(spell.from, minFrom, t0 - R.before * SEC), to = Math.min(end, spell.to === Infinity ? end : spell.to, t1 + R.after * SEC);
   const s0 = Math.min(to, Math.max(from, t0 - R.slowBefore * SEC)), s1 = Math.min(to, Math.max(s0, t1 + R.slowAfter * SEC));
   const segs = [[from, s0, R.fast], [s0, s1, R.slow], [s1, to, R.fast * 0.75]].filter(([a, b]) => b > a);
   const dur = segs.reduce((a, [x, y, v]) => a + (y - x) / SEC / v, 0);

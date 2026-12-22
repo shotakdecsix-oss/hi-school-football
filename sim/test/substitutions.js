@@ -31,6 +31,10 @@ assert.equal(other.current[3].fitness.percent,50,'相手チームの11人分のo
 assert.deepEqual(data.changes.map(c => c.status), ['done', 'failed', 'pending']);
 assert.deepEqual({ input, frame, events }, before, '表示集計は試合状態・入力・イベントを変えない');
 
+// 負傷による自動交代（e[6]=1）は入力の changes に無いが、履歴に下がった選手つきで出る
+const injured = substitutionReadout(input, frame, [...events, [min(33), EV.SUB, 0, 7, 4, 1, 1]]).changes.filter(c => c.injury);
+assert.deepEqual(injured.map(c => [c.slot, c.bench, c.status, c.outgoing?.id]), [[7, 4, 'done', input.teams[0].players[7].id]]);
+
 const afterSub = substitutionReadout(input, { ...frame, t: min(21) }, events);
 assert.equal(afterSub.current[5].card, 0, '下がった選手の警告を交代選手へ移さない');
 assert.equal(staminaReadout(undefined), null); assert.equal(staminaReadout(NaN), null);

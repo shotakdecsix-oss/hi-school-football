@@ -32,8 +32,8 @@ assert.deepEqual(matchReview(record(goal(10, 1, 1)), 52, null, [0, 1]), ['オウ
 assert.deepEqual(matchReview(record(goal(10, 0, 1)), 52, null, [1, 0]), ['相手を無得点に抑えた。', 'オウンゴールで1得点。']);
 assert.equal(matchReview(record(), 52, null, [0, 0])[0], '決定機は両校とも0本。');
 // B51: 基準は CHANCE_XG。基準のすぐ下は決定機にならず、基準ちょうどは決定機（防がれたとして数える）
-assert.equal(CHANCE_XG, .15);
-assert.equal(matchReview(record(shot(10, 0, .149), shot(20, 1, .15)), 52, null, [0, 0])[0], '決定機は自校が0本、相手が1本（防がれた1）。');
+assert.equal(CHANCE_XG, .2);
+assert.equal(matchReview(record(shot(10, 0, .199), shot(20, 1, .2)), 52, null, [0, 0])[0], '決定機は自校が0本、相手が1本（防がれた1）。');
 assert.equal(chanceLine([5, 3], [2, 1]), '決定機は自校が5本（得点2・防がれた3）、相手が3本（得点1・防がれた2）。');
 assert.equal(chanceLine([2, 2], [0, 0]), '決定機は両校とも2本（防がれた2）。');
 // サクセスの記録（SAVE・RESTART なし）でも、同じ基準で数える。10秒を超えて古いシュートは得点と結ばない

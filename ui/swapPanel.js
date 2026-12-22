@@ -46,9 +46,9 @@ export function Reservations({ data, input, persons, onCancel, enabled }) {
   const rows = [
     ...data.swaps.map(c => ({ key: `s${c.t}:${c.a}:${c.b}`, ref: { type: 'swap', a: c.a, b: c.b }, status: c.status,
       text: html`入れ替え ${label(data.current[c.a])} ⇄ ${label(data.current[c.b])}`, status_text: SWAP_STATUS[c.status] })),
-    ...data.changes.filter(c => !c.injury).map(c => { const p = input.teams[0].bench[c.bench];
+    ...data.changes.map(c => { const p = input.teams[0].bench[c.bench];
       return { key: `u${c.t}:${c.slot}:${c.bench}`, ref: { type: 'sub', slot: c.slot, bench: c.bench }, status: c.status,
-        text: html`交代 ${label(c.outgoing ? { player: c.outgoing } : data.current[c.slot])} → ${p.no} ${p.name}`, status_text: { pending: '次の中断待ち', done: '交代済み', failed: '交代不成立' }[c.status] }; }),
+        text: html`${c.injury ? '負傷交代' : '交代'} ${label(c.outgoing ? { player: c.outgoing } : data.current[c.slot])} → ${p.no} ${p.name}`, status_text: { pending: '次の中断待ち', done: '交代済み', failed: '交代不成立' }[c.status] }; }),
   ];
   if (!rows.length) return null;
   return html`<details class="sub-queue" open><summary>予約・履歴</summary>${rows.map(r => html`<p class="swap-reservation" key=${r.key}>

@@ -1,6 +1,6 @@
-// バーの共通部品（4モード）。順1は部品だけで、まだどの画面も使わない。
+// バーの共通部品（4モード）。順2でタブ行（TabRow）を全画面（小タブも）に使用。ほかの3部品はまだ使わない。
 // 規格: docs/design/バーの棚卸しと規格案.md §2。形は bars.css、色は呼ぶ側の class。
-import { html } from './vendor/preact-htm.js';
+import { html, useRef, useState, useEffect, useLayoutEffect } from './vendor/preact-htm.js';
 
 if (typeof document !== 'undefined' && !document.querySelector('link[data-bars]')) {
   const link = document.createElement('link');
@@ -19,8 +19,15 @@ export function ModeNav({ items = [], current, onSelect, class: extra }) {
 export function HeadRow({ back, children, right, main, class: extra }) {
   return html`<header class=${cls('bar-head', extra)}>${back}<div class="bar-title">${children}</div>${right}${main}</header>`;
 }
-export function TabRow({ items = [], current, onSelect, children, class: extra }) {
-  return html`<div class=${cls('bar-tabs', extra)}>${buttons(items, current, onSelect)}${children}</div>`;
+// lead=タブの前（戻る・名前など）、children=タブの後（？・保存・進むなど）。タブの列だけ横に流れる。
+export function TabRow({ lead, items = [], current, onSelect, label, children, class: extra }) {
+  const ref = useRef(null), [more, setMore] = useState(false);
+  const measure = () => { const e = ref.current; if (e) setMore(e.scrollWidth > e.clientWidth + e.scrollLeft + 2); };
+  // 選択中が隠れていたら見える位置へ寄せる
+  useLayoutEffect(() => { const e = ref.current, b = e?.querySelector('[aria-pressed=true]'); if (b) e.scrollLeft = Math.max(0, b.offsetLeft - e.clientWidth / 2 + b.offsetWidth / 2); }, [current]);
+  useEffect(() => { measure(); });
+  useEffect(() => { if (!ref.current || typeof ResizeObserver === 'undefined') return undefined; const o = new ResizeObserver(measure); o.observe(ref.current); return () => o.disconnect(); }, []);
+  return html`<div class=${cls('bar-tabs', extra)}>${lead}${items.length ? html`<div class="bar-scroll" role="group" aria-label=${label} ref=${ref} onScroll=${measure}>${buttons(items, current, onSelect)}${more ? html`<span class="tabs-more" aria-hidden="true">›</span>` : null}</div>` : null}${children}</div>`;
 }
 export function OpsRow({ children, more, class: extra }) {
   return html`<div class=${cls('bar-ops', extra)}>${children}${more && html`<div class="bar-more">${more}</div>`}</div>`;

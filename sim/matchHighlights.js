@@ -2,9 +2,9 @@ import { EV, SP } from '../engine/consts.js';
 import { isChance } from './matchReview.js';
 
 // 試合の「見せ場」（ハイライト表示で見る場面）。選び方はここ1か所。決定機の基準は matchReview.js の CHANCE_XG と同じ（isChance を使う）。
-// 1試合10場面くらい（SHO 2026-12-22）: 前後半をそれぞれ HL_SLOTS 個（延長は前後半で1個ずつ）の時間帯に分ける。
-// ・得点・PK（試合中・PK戦）・退場は全部見せる。その時間帯はほかの攻撃の場面を足さない
-// ・それ以外の時間帯は、いちばん惜しい場面を1つ: 決定機 > GKが防いだシュート > 枠外 > その他のシュート > コーナーキック（同じ順なら xG が大きいほう）
+// 場面が少ない試合でも10場面くらい（SHO 2026-12-22）: 前後半をそれぞれ HL_SLOTS 個（延長は前後半で1個ずつ）の時間帯に分ける。
+// ・得点・決定機・PK（試合中・PK戦）・退場は全部見せる（決定機が多い試合は10場面を超える）。その時間帯はほかの攻撃の場面を足さない
+// ・それ以外の時間帯は、いちばん惜しい場面を1つ: GKが防いだシュート > 枠外 > その他のシュート > コーナーキック（同じ順なら xG が大きいほう）
 // ・怪我・交代（成功したもの）は時間帯の数とは別に見せる
 // 試合の結果は変えない: 記録（events）を読むだけ。
 const HZ = 20;
@@ -26,7 +26,7 @@ export function isHighlight(e) {
 }
 
 // 時間帯に関係なく必ず見せて、その時間帯の「惜しい場面」の代わりになる出来事
-const isMain = e => e[1] === EV.GOAL || e[1] === EV.PK || e[1] === EV.PKK || e[1] === EV.SHOT && e[7] === 2 || e[1] === EV.CARD && (e[4] === 2 || e[4] === 3);
+const isMain = e => e[1] === EV.GOAL || e[1] === EV.PK || e[1] === EV.PKK || isChance(e) || e[1] === EV.SHOT && e[7] === 2 || e[1] === EV.CARD && (e[4] === 2 || e[4] === 3);
 
 // 惜しい場面の順位（大きいほど先に選ぶ。0 = 候補にしない）
 function nearMiss(events, i) {
@@ -34,7 +34,6 @@ function nearMiss(events, i) {
   if (e[1] === EV.RESTART) return e[2] === SP.CORNER ? 1 : 0;
   if (e[1] !== EV.SHOT) return 0;
   const xg = e[4] >= 0 && e[4] < 1 ? e[4] : 0;
-  if (isChance(e)) return 5 + xg;
   for (let j = i + 1; j < events.length && events[j][0] - e[0] <= OUTCOME; j++) {
     const type = events[j][1];
     if (type === EV.SAVE) return 4 + xg;

@@ -17,19 +17,19 @@ assert.equal(isHighlight([10, EVENT.SUB, 0, 3, 1, 0]), false);
 assert.equal(isHighlight([10, EVENT.SUB, 0, 3, 1, 1]), true);
 assert.deepEqual(mergeWindows([100, 250, 900]), [{ from: 0, to: 350 }, { from: 900 - HL_BEFORE, to: 900 + HL_AFTER }]);
 
-// 選び方: 時間帯ごとに、得点などがあればそれだけ、なければいちばん惜しい場面を1つ。怪我・交代は別に足す
+// 選び方: 得点・決定機などは全部。それが無い時間帯はいちばん惜しい場面を1つ。怪我・交代は別に足す
 {
   const rules = { half: 40, et: 10 }, L = 40 * 60 * 20 / HL_SLOTS, at = (slot, d, e) => [slot * L + d, ...e];
   const sh = xg => [EVENT.SHOT, 0, 3, xg, 0, 0, 0];
   const log = [
     at(0, 100, sh(.05)), at(0, 500, [11, 3, 4]),                                        // 0: シュート > コーナー
     at(1, 100, sh(.08)), at(1, 500, sh(.02)), at(1, 520, [EVENT.MISS, 0, 3]),            // 1: 枠外 > その他（xG が大きくても）
-    at(2, 100, sh(.3)), at(2, 2000, sh(.02)), at(2, 2040, [EVENT.SAVE, 1, 11]),          // 2: 決定機 > セーブ
-    at(3, 100, sh(.3)), at(3, 2000, [EVENT.GOAL, 0, 3, -1, 0]), at(3, 4000, sh(.4)),     // 3: 得点だけ
+    at(2, 100, sh(.3)), at(2, 2000, sh(.02)), at(2, 2040, [EVENT.SAVE, 1, 11]),          // 2: 決定機だけ（惜しい場面は足さない）
+    at(3, 100, sh(.3)), at(3, 2000, [EVENT.GOAL, 0, 3, -1, 0]), at(3, 4000, sh(.4)),     // 3: 得点も決定機も全部
     at(4, 100, [EVENT.SUB, 0, 3, 1, 1]), at(4, 2000, [11, 3, 4]),                        // 4: 交代 + コーナー
     at(5, 0, [EVENT.HALF]), at(5, 400, sh(.02)), at(5, 2000, sh(.04)), at(10, 100, [EVENT.FULL]),
   ];
-  const want = [[0, 100], [1, 500], [2, 100], [3, 2000], [4, 100], [4, 2000], [5, 2000]].map(([s, d]) => s * L + d);
+  const want = [[0, 100], [1, 500], [2, 100], [3, 100], [3, 2000], [3, 4000], [4, 100], [4, 2000], [5, 2000]].map(([s, d]) => s * L + d);
   assert.deepEqual(highlightTicks(log, rules), want);
   const mid = planHighlights(log.filter(e => e[0] <= L + 600), rules, L + 600);
   assert.deepEqual([mid.ticks, mid.known], [[100], L], '終わっていない時間帯の場面はまだ決めない');
@@ -64,6 +64,7 @@ for (const seed of [100001, 100002]) {
   // 見せ場の判定は同じ試合で毎回同じ
   const rules = RULES.interhigh, a = highlightTicks(JSON.parse(ref.log), rules), b = highlightTicks(JSON.parse(byAdvance(seed).log), rules);
   assert.deepEqual(a, b);
+  for (const e of JSON.parse(ref.log)) if (e[1] === EVENT.SHOT && e[4] >= CHANCE_XG) assert.ok(a.includes(e[0]), `決定機は全部見せる（seed ${seed} tick ${e[0]}）`);
   const shown = mergeWindows(a).length;
   assert.ok(shown >= 8, `場面が少なすぎない（${shown}）`);
   // 再生した区間が、通しで選んだ区間と同じ（先読みの呼び出し方に結果が左右されない）

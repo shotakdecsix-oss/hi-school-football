@@ -120,8 +120,6 @@ body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog::backdrop, .nat.ds-dark .
 /* 代表ホームだけを共通の面と文字に切り替える。国旗・代表章・競技場の絵は維持する。 */
 .sx.nat.ds-dark {
   background: var(--bg-app); color: var(--text-main);
-  padding: max(var(--safe-top, 0px), var(--safe-t)) max(var(--safe-right, 0px), var(--safe-r))
-    max(var(--safe-bottom, 0px), var(--safe-b)) max(var(--safe-left, 0px), var(--safe-l));
 }
 .sx.nat.ds-dark .nat-home {
   --text-muted: var(--ds-text-muted); --text: var(--text-main); --surface: var(--bg-panel);
@@ -129,15 +127,11 @@ body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog::backdrop, .nat.ds-dark .
   --border: var(--ds-border); --border-subtle: var(--ds-divider); --accent: var(--home-accent);
   color: var(--text-main);
 }
-.sx.nat.ds-dark .nat-home .bar-nav {
-  background: var(--bg-nav); border-color: var(--ds-border);
-}
 .sx.nat.ds-dark .nat-home button {
   min-height: var(--tap-min); min-width: var(--tap-min); font-size: var(--font-body);
   background: var(--bg-tile); color: var(--text-main); border: 1px solid var(--ds-border);
   border-radius: var(--r-btn); box-shadow: none;
 }
-.sx.nat.ds-dark .nat-home .bar-nav button {color: var(--text-sub); background: var(--bg-nav);}
 .sx.nat.ds-dark .nat-home :is(button.primary, .bar-nav button[aria-current=page], button[aria-pressed=true]) {
   background: var(--home-accent); color: var(--on-accent); border-color: var(--home-accent);
 }

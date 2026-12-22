@@ -18,7 +18,14 @@
   --bar-font: 12px;
   --nav-font: 11px;
   --nav-band-h: 52px;
+  /* 左ナビの色（全モード・全画面で1通り）。ダーク設定は下の html.theme-dark だけが置き換える */
+  --nav-bg: #26372e;
+  --nav-ink: #f1e9d5;
+  --nav-on-bg: #2563eb;
+  --nav-on-ink: #fff;
+  --nav-on-line: #a3bdf2;
 }
+html.theme-dark { --nav-bg: var(--bg-nav); --nav-ink: var(--text-sub); --nav-on-bg: var(--home-accent); --nav-on-ink: var(--on-accent); --nav-on-line: var(--home-accent); }
 .bar-head, .bar-tabs, .bar-ops, .bar-foot { box-sizing:border-box; display:flex; flex-wrap:nowrap; align-items:center; gap:var(--bar-gap); min-width:0; padding:0 var(--bar-gap); border-radius:var(--bar-radius); }
 .bar-head { height:var(--head-h); }
 .bar-tabs { flex:none; height:var(--tab-h); margin:1px; border:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; }
@@ -46,9 +53,16 @@
 .bar-foot button { height:var(--foot-btn-h); }
 .bar-head > .bar-title { flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .bar-ops > .bar-more { margin-left:auto; }
-/* 左ナビ（順3。4モード共通）。色は各テーマの CSS、形はここだけ。 */
+/* 左ナビ（順3。4モード共通）。形も色もここだけ。 */
 :is(#_, .bar-nav) { box-sizing:border-box; width:var(--nav-w); display:flex; flex-direction:column; align-items:center; gap:var(--bar-gap); margin:0; padding:var(--bar-gap) 0; border-radius:0; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; }
 :is(#_, .bar-nav):is(#_, .bar-nav) > button { position:relative; display:flex; flex:none; flex-direction:column; align-items:center; justify-content:center; gap:1px; box-sizing:border-box; width:var(--nav-btn-w); min-width:0; height:var(--nav-btn-h); min-height:var(--nav-btn-h); margin:0; padding:0; border-radius:var(--bar-btn-radius); font-size:var(--nav-font); line-height:13px; text-align:center; white-space:normal; word-break:keep-all; }
+:is(#_, .bar-nav):is(#_, .bar-nav) { background:var(--nav-bg); color:var(--nav-ink); border:0; }
+:is(#_, .bar-nav):is(#_, .bar-nav) > button { background:transparent; color:var(--nav-ink); border:2px solid transparent; box-shadow:none; }
+:is(#_, .bar-nav):is(#_, .bar-nav) > button[aria-current=page] { background:var(--nav-on-bg); color:var(--nav-on-ink); border-color:var(--nav-on-line); }
+:is(#_, .bar-nav):is(#_, .bar-nav) > button[aria-current=page] :is(b, span, small, strong, em, i) { color:var(--nav-on-ink); }
+:is(#_, .bar-nav):is(#_, .bar-nav) > button:disabled { opacity:.45; }
+/* 左の安全領域（ノッチ側）はナビと同じ色で塗る */
+@media (orientation:landscape) { :is(#_, .bar-nav) { box-shadow: calc(-1 * var(--safe-left, 0px)) 0 0 var(--nav-bg); } }
 .bar-nav > button > svg { flex:none; width:18px; height:18px; }
 .bar-nav > button > .unsaved-mark { position:absolute; top:2px; right:4px; }
 .bar-nav > .sx-hero-face { flex:none; }

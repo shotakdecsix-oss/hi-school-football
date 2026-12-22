@@ -1,0 +1,37 @@
+/* ダーク設定の面・文字の色を、全モードの画面の土台に置く（<html class=theme-dark> は ui/themeDark.js が付ける）。
+   値は ui/tokens.css の共通変数（カスタムは themeCore.js が root に上書き）。直書きの色は themeDark.js が置き換える。 */
+html.theme-dark { color-scheme: var(--ds-color-scheme, dark); background: var(--bg-app);
+  --ui-mint-ink: var(--text-sub); --ui-lilac-ink: var(--text-sub); --ui-accent-ink: var(--text-main); --ui-muted-ink: var(--ds-text-muted);
+}
+html.theme-dark body { background: var(--bg-app); color: var(--text-main); }
+html.theme-dark :is(.shell, .shell.mint-pitch, .sx, .sx.nat, .match-screen, .title-screen, dialog, .entrance) {
+  color-scheme: var(--ds-color-scheme, dark);
+  /* 旧スキン（gameSkin.css の紙色） → 新 */
+  --game-mint: var(--bg-app); --game-paper: var(--bg-panel); --game-white: var(--bg-tile);
+  --game-ink: var(--text-main); --game-muted: var(--ds-text-muted); --game-line: var(--ds-border); --game-rule: var(--ds-divider);
+  --game-blue: var(--home-accent); --game-deep-blue: var(--home-accent); --game-orange: var(--home-accent); --game-nav: var(--bg-nav);
+  /* 旧 game.css の変数 → 新 */
+  --background: var(--bg-app); --surface: var(--bg-panel); --surface-raised: var(--bg-tile); --surface-control: var(--bg-tile);
+  --surface-hover: var(--bg-raised); --surface-nav: var(--bg-nav); --surface-inset: var(--bg-nav);
+  --text: var(--text-main); --text-muted: var(--ds-text-muted);
+  --accent: var(--home-accent); --accent-soft: var(--home-accent-surface); --focus-ring: var(--ds-focus-ring);
+  --border: var(--ds-border); --divider: var(--ds-divider); --border-subtle: var(--ds-divider);
+  --good: #c4ffce; --neutral: #c1cbce; --caution: #c3a477; --bad: #ff9c99;
+  --soft-mint: var(--home-accent); --soft-lilac: var(--bg-raised); --soft-line: var(--ds-border);
+  --ui-mint-ink: var(--text-sub); --ui-lilac-ink: var(--text-sub); --ui-accent-ink: var(--text-main); --ui-muted-ink: var(--ds-text-muted);
+  /* 旧ホーム（homeMint.css）の変数 → 新 */
+  --home-ink: var(--text-main); --home-line: var(--ds-border); --home-paper: var(--bg-panel); --home-blue: var(--home-accent); --home-orange: var(--caution);
+}
+/* 明るい斜め縞・代表の地の色は、暗い地にする */
+html.theme-dark :is(.shell:not(.mint-pitch), .sx, .sx.nat, .title-screen) {
+  background-color: var(--bg-app); background-image: none; color: var(--text-main);
+}
+html.theme-dark :is(.sx, .shell) .sx-bar, html.theme-dark .shell:not(.mint-pitch) .bar { border-color: var(--ds-border); }
+/* 選択中・決定ボタンは学校色（アクセント）で、上の文字はその色に合う --on-accent */
+html.theme-dark :is(.shell, .sx, .sx.nat, .match-screen, .title-screen, dialog, .entrance) button:is(.primary, [aria-pressed=true], #_):where(:not(.mode-card, .player-pin, .kit-swatch)) {
+  background: var(--home-accent); color: var(--on-accent); border-color: var(--home-accent);
+}
+html.theme-dark :is(.shell, .sx, .sx.nat, .match-screen, .title-screen, dialog, .entrance) button:is(.primary, [aria-pressed=true], #_):where(:not(.mode-card, .player-pin, .kit-swatch)) :is(b, span, small, strong, em, i, time, .week-menu) { color: var(--on-accent); }
+/* 一覧の行の選択は、塗りつぶさず枠と薄いアクセント面（行が何十も選ばれる画面があるため） */
+html.theme-dark :is(.sx, .shell) button:is(.nat-row, .nat-prow, #_)[aria-pressed=true] { background: var(--home-accent-surface); color: var(--text-main); border-color: var(--home-accent); }
+html.theme-dark :is(.sx, .shell) button:is(.nat-row, .nat-prow, #_)[aria-pressed=true] :is(b, span, small, strong, em, i, time) { color: var(--text-main); }

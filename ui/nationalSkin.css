@@ -115,9 +115,7 @@
 .nat .hall-list .inline-notice { color:#485d78; }
 
 /* 招集と選手詳細 */
-.nat .nat-tabs { align-items:center; }
-.nat .nat-tabs .national-crest { flex:none; }
-.sx.nat .nat-tabs button[aria-pressed=true],
+.sx.nat :is(.nat-call,.nat-list-side,.nat-detail) .bar-tabs button[aria-pressed=true],
 .sx.nat .nat-call-method button[aria-pressed=true],
 .sx.nat .nat-years button[aria-pressed=true],
 .sx.nat .nat-captain button[aria-pressed=true] { background:var(--nat-blue); color:#fff; border-color:#183b8e; }
@@ -303,8 +301,6 @@
   .nat .nat-call { grid-template-columns:minmax(0,1fr) 135px; }
   .nat .nat-row { grid-template-columns:2em minmax(0,1fr) 2.5em 1.5em 4.5em 1.3em; gap:2px; }
   .nat .nat-row > span:nth-child(4) { display:none; }
-  .nat .nat-call .nat-tabs { flex-wrap:wrap; }
-  .nat .nat-call .nat-tabs button { flex:1 0 2.5em; }
   .nat .nat-tactics-bar { flex-wrap:wrap; }
 }
 @media (prefers-reduced-motion:reduce) {

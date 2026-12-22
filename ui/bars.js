@@ -1,4 +1,4 @@
-// バーの共通部品（4モード）。順2でタブ行（TabRow）を全画面に使用。ほかの3部品はまだ使わない。
+// バーの共通部品（4モード）。順2でタブ行（TabRow）を全画面（小タブも）に使用。ほかの3部品はまだ使わない。
 // 規格: docs/design/バーの棚卸しと規格案.md §2。形は bars.css、色は呼ぶ側の class。
 import { html, useRef, useState, useEffect, useLayoutEffect } from './vendor/preact-htm.js';
 

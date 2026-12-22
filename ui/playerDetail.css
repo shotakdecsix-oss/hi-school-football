@@ -1,7 +1,5 @@
 /* 選手の詳細（代表・J 共通）。色と部品の見た目は各モードのスキンに任せ、ここは配置と密度。
    :where() はスキンが無い画面（J）向けの下地で、スキンがあればそちらが勝つ。 */
-:where(.pd) .nat-tabs { display: flex; gap: 4px; margin-bottom: 4px; }
-:where(.pd) .nat-tabs button { flex: 1; }
 :where(.pd) .nat-bars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
 :where(.pd) .ability-bar { display: grid; grid-template-columns: 44px minmax(24px, 1fr) 24px; align-items: center; gap: 3px; min-height: 23px; font-size: var(--font-small); }
 :where(.pd) .bar-track { display: block; height: 6px; background: var(--game-line, #e8f2e21f); border-radius: 3px; overflow: hidden; }
@@ -20,8 +18,8 @@
 .pd-tools { display: contents; }
 .pd-tools .nat-years, .pd-tools .nat-captain { margin: 0; }
 .pd-tools .nat-years { flex: 1 0 100%; }
-.pd .pd-bar > .nat-tabs { flex: 1 1 260px; margin: 0; }
-.pd-bar .nat-tabs button, .pd-tools button, .pd-tools select { min-height: 40px; }
+.pd .pd-bar > .bar-tabs { flex: 1 1 260px; }
+.pd-tools button, .pd-tools select { min-height: 40px; }
 
 .pd-abil { display: grid; grid-template-columns: 148px repeat(3, minmax(0, 1fr)); gap: 0 8px; align-items: start; }
 .pd .pd-abil .nat-radar { flex-direction: column; min-height: 0; gap: 4px; }

@@ -79,11 +79,11 @@ try{
    state.archive.discipline={yel:{[c.id]:{[ids[2]]:1}},ban:{[ids[1]]:{comp:c.id,why:'yellow'}}};
    check(!eligibleFor(state,fixture)(state.persons[ids[1]]),'停止者が出場可能');
    draw(html`<${MatchesHub} state=${state} fixtureId=${fixture.id} onStart=${session=>{started=session;}}/>`);await wait();
-   check(document.querySelector('.suspension-notice').textContent.includes('出場停止'),'停止の表示なし');
+   check(document.querySelector('.suspended-count').textContent.includes('停止'),'停止の表示なし');
    check(document.body.textContent.includes(state.persons[ids[1]].name.join(' ')),'停止者名なし');
-   button('公式戦を始める');await wait();
+   button('試合を始める');await wait();
    check(started&&!started.input.teams[0].players.concat(started.input.teams[0].bench).some(p=>p.id===ids[1]),'停止者が試合入力に残る');
-   const note=document.querySelector('.suspension-notice');document.querySelector('.screen-body').scrollTop=0;await wait();const rect=note.getBoundingClientRect();check(rect.top>=document.querySelector('.screen-body').getBoundingClientRect().top&&rect.bottom<innerHeight&&rect.bottom<=document.querySelector('.lineup-workspace').getBoundingClientRect().top,'出場停止が画面外またはピッチと重なる');
+   const count=document.querySelector('.suspended-count'),rect=count.getBoundingClientRect();count.click();await wait();check(rect.height>=40&&rect.bottom<innerHeight&&document.querySelector('.suspended-dialog[open]').textContent.includes(state.persons[ids[1]].name.join(' ')),'出場停止の内訳が出ない');
  }else if(view==='playerlist-label'){
    state.persons[ids[0]].play.traits=['long_feed'];
    draw(html`<${PlayersScreen} state=${state}/>`);await wait();

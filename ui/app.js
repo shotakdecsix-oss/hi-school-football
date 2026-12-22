@@ -549,8 +549,12 @@ function App() {
   const playersVisible=page==='選手'&&!pending&&!newsId&&!(ended&&reviewOpen); // 第2段: ダーク基調の画面（ホーム・選手）。他の画面は従来の見た目
   // B197: 高校の戦術・試合前は上の帯を置かず、日付・設定・日送りをタブ列の右に入れて1段にする
   const topInline=!!game&&(page==='戦術'||page==='試合')&&!pending&&!newsId&&!(ended&&reviewOpen);
-  const topTools=game?html`${DEV_CALENDAR?html`<button class="settings-button" aria-label="開発メニュー" onClick=${openDevCalendar}>☰</button>`:null}<button class="settings-button" aria-label="設定" onClick=${()=>settings.current.showModal()}>⚙</button><button class="primary advance-button" disabled=${busy&&!holding} aria-disabled=${holding||null} onPointerDown=${pressAdvance} onLostPointerCapture=${event=>{if(advancePress.current?.id===event.pointerId)stopHolding();}} onContextMenu=${event=>event.preventDefault()} onClick=${clickAdvance}>${holding?'連続進行中…':busy?'処理中…':pending?'確認して続ける':today?(game.comps[today.comp].code==='friendly'?'練習試合へ →':'公式戦へ →'):ended?reviewOpen?'翌年度へ →':'年度末を確認':needsResponse(game)?'要対応を確認':'1日進める →'}</button>`:null;
-  const top=topInline?html`<div class="top-inline"><span class="top-date" title=${`${TRIAL?'動作確認用 · ':''}${season}年度 · 次の公式戦 ${nextOfficialLabel}`}><b>${calendar(day).month}/${calendar(day).date}(${'日月火水木金土'[calendar(day).weekday]})</b></span>${topTools}</div>`:null;
+  const settingTools=game?html`${DEV_CALENDAR?html`<button class="settings-button" aria-label="開発メニュー" onClick=${openDevCalendar}>☰</button>`:null}<button class="settings-button" aria-label="設定" onClick=${()=>settings.current.showModal()}>⚙</button>`:null;
+  const advanceButton=game?html`<button class="primary advance-button" disabled=${busy&&!holding} aria-disabled=${holding||null} onPointerDown=${pressAdvance} onLostPointerCapture=${event=>{if(advancePress.current?.id===event.pointerId)stopHolding();}} onContextMenu=${event=>event.preventDefault()} onClick=${clickAdvance}>${holding?'連続進行中…':busy?'処理中…':pending?'確認して続ける':today?(game.comps[today.comp].code==='friendly'?'練習試合へ →':'公式戦へ →'):ended?reviewOpen?'翌年度へ →':'年度末を確認':needsResponse(game)?'要対応を確認':'1日進める →'}</button>`:null;
+  const topTools=html`${settingTools}${advanceButton}`;
+  // 高校の試合前: 日付は見出しに出る。当日は「公式戦へ」を出さず、始めるボタンを1つにする
+  const matchTop=page==='試合'&&!!game&&!game.national;
+  const top=topInline?matchTop?html`<div class="top-inline">${settingTools}${today?null:advanceButton}</div>`:html`<div class="top-inline"><span class="top-date" title=${`${TRIAL?'動作確認用 · ':''}${season}年度 · 次の公式戦 ${nextOfficialLabel}`}><b>${calendar(day).month}/${calendar(day).date}(${'日月火水木金土'[calendar(day).weekday]})</b></span>${topTools}</div>`:null;
   return html`<${PlayerTypeContext.Provider} value=${playerTypeReference(game)}>
     <${EmblemContext.Provider} value=${emblem}>
 

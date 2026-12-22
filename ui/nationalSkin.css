@@ -161,6 +161,7 @@
 .nat .nat-prow[aria-pressed=true] { background:#dbe8ff; outline-color:#2563eb; }
 /* 選択中の行は薄い背景なので、共通の「押下ボタンの中は白文字」（gameSkin.css）を打ち消す */
 .sx.nat .nat-prow[aria-pressed=true]:not(.mode-card):not(.player-pin) :is(b,strong,span,small) { color:var(--game-ink); }
+.sx.nat :is(.nat-row,.nat-pool)[aria-pressed=true]:not(.mode-card):not(.player-pin) :is(b,strong,span,small) { color:inherit; }
 .nat .player-form-gauge {
   display:inline-block; width:34px; height:7px; border:1px solid #7e94b3; border-radius:4px; overflow:hidden;
   background:linear-gradient(90deg,#dce4f0 49%,#687da0 49% 52%,#dce4f0 52%);

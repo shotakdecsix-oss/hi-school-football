@@ -17,8 +17,8 @@ export function MatchPresetPicker({state,setup,onChange,busy}) {
   const presets=state.club.tactics,[id,setId]=useState(''),[notice,setNotice]=useState('');
   const chosen=presets.find(t=>t.id===id);
   return html`<section class="prematch-presets" aria-label="試合前のプリセット">
-    <label>プリセット <select value=${id} disabled=${busy} onChange=${e=>{setId(e.currentTarget.value);setNotice('');}}>
-      <option value="">選択</option>${presets.map(t=>html`<option value=${t.id}>${t.name}</option>`)}
+    <label><span class="prematch-label">プリセット </span><select aria-label="プリセット" value=${id} disabled=${busy} onChange=${e=>{setId(e.currentTarget.value);setNotice('');}}>
+      <option value="">プリセット</option>${presets.map(t=>html`<option value=${t.id}>${t.name}</option>`)}
     </select></label>
     ${chosen?html`<${FormationPreview} tactic=${chosen}/>`:null}
     <button disabled=${busy||!chosen} onClick=${()=>{onChange(loadTacticPreset(state,setup,chosen));setNotice('この試合の下書きに反映しました');}}>呼び出す</button>

@@ -33,10 +33,10 @@ try {
   await p.locator('label:visible, .slot:visible', { hasText: 'スロット 1' }).first().click();
   await p.locator('button:visible', { hasText: 'このスロットで始める' }).click(); await wait(4000);
   await closeDialogs();
-  const navs = await p.locator('.nav button:visible').allInnerTexts();
+  const navs = await p.locator('.bar-nav button:visible').allInnerTexts();
   for (const n of navs.map((t) => t.trim()).filter(Boolean)) {
     where = `ナビ「${n}」`;
-    await p.locator('.nav button:visible', { hasText: new RegExp(`^\\s*${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`) }).first().click(); await wait(800); await closeDialogs();
+    await p.locator('.bar-nav button:visible', { hasText: new RegExp(`^\\s*${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`) }).first().click(); await wait(800); await closeDialogs();
     visited++; if (await blank()) errors.push(`${where}: 画面が真っ白`);
     const tabs = (await p.locator('.bar-tabs button:visible, .match-tabs button:visible').allInnerTexts()).map((t) => t.trim()).filter(Boolean);
     for (const t of [...new Set(tabs)]) {

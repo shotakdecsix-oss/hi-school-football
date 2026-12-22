@@ -49,7 +49,7 @@ try {
     await page.reload(); await page.waitForTimeout(1200);
     await page.getByRole('group', { name: '高校監督の開始' }).getByRole('button', { name: '読み込む' }).click(); await page.getByText('スロット 1').click();
     await page.getByRole('button', { name: '選んだスロットから再開' }).click(); await page.waitForTimeout(1500);
-    const nav = (n) => page.locator('nav.nav button', { hasText: n });
+    const nav = (n) => page.locator('nav.bar-nav button', { hasText: n });
     const navMark = () => nav('戦術').locator('.unsaved-mark').count();
     const saveBtn = () => page.locator('.tactics-screen header button.primary');
     const pressedStyle = () => page.locator('.style-grid button[aria-pressed=true] b').allInnerTexts();

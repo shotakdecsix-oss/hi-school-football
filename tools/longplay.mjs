@@ -288,10 +288,13 @@ async function main() {
   const began = performance.now();
   fs.mkdirSync(outDir, { recursive: true });
   const base = `${outDir}/${level}_${label}_${seed}`, ckpt = `${base}.ckpt.gz`;
+  const maxSec = Number(arg('maxsec', 0)); // 0=無制限。超えたら日の区切りで途中保存して終わる（同じ指定で再実行すると続きから）
+  let partial = null;
+  const write = extra => fs.writeFileSync(ckpt, zlib.gzipSync(JSON.stringify({ state: serialize(state), initial, yearRows, matches, errors, errorCounts: Object.fromEntries(errorSeen), secBefore: secBefore + (performance.now() - began) / 1000, ...extra }), { level: 1 }));
   let state, initial, done = 0, secBefore = 0, ended = null;
   if (fs.existsSync(ckpt)) { // 途中から再開
     const c = JSON.parse(zlib.gunzipSync(fs.readFileSync(ckpt)));
-    state = deserialize(c.state); ({ initial, done, secBefore } = c);
+    state = deserialize(c.state); ({ initial, done, secBefore } = c); partial = c.partial ?? null;
     yearRows.push(...c.yearRows); matches.push(...c.matches); errors.push(...c.errors);
     for (const [k, v] of Object.entries(c.errorCounts)) errorSeen.set(k, v);
   } else {
@@ -299,13 +302,20 @@ async function main() {
     initial = squadShot(state);
   }
   for (let y = done; y < years && !ended; y++) {
-    const t0 = performance.now(), mm = matchMs;
-    const start = state.clock.day - 1;
-    state = seasonSetup(state);
-    const april = squadShot(state);
-    let roundTrips = 0, sameAfterLoad = null, guard = 0;
+    const t0 = performance.now(), mm = matchMs, prev = partial;
+    partial = null;
+    const start = prev?.start ?? state.clock.day - 1;
+    if (!prev) state = seasonSetup(state);
+    const april = prev?.april ?? squadShot(state);
+    let roundTrips = prev?.roundTrips ?? 0, sameAfterLoad = prev?.sameAfterLoad ?? null, guard = prev?.guard ?? 0;
+    const secOf = () => (prev?.sec ?? 0) + (performance.now() - t0) / 1000, matchSecOf = () => (prev?.matchSec ?? 0) + (matchMs - mm) / 1000;
     while (!seasonEnded(state)) {
       if (++guard > 1500) { ended = '日が進まない'; break; }
+      if (maxSec && (performance.now() - began) / 1000 > maxSec) {
+        write({ done: y, partial: { start, april, roundTrips, sameAfterLoad, guard: guard - 1, sec: secOf(), matchSec: matchSecOf() } });
+        console.log(`途中保存 ${level} ${label} seed${seed} ${y + 1}年目 day${state.clock.day}`);
+        process.exit(0);
+      }
       try {
         state = timed('notices', () => autoNotices(state));
         state = timed('club', () => clubDay(state));
@@ -322,7 +332,7 @@ async function main() {
       } catch (e) { note('day', e, state); ended = e.message; break; }
     }
     const retired = Object.keys(state.archive.retired || {}).length;
-    try { yearRows.push(yearRow(state, start, { april, roundTrips, sameAfterLoad, retired, sec: +((performance.now() - t0) / 1000).toFixed(1), matchSec: +((matchMs - mm) / 1000).toFixed(1), ms: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, Math.round(v)])) })); }
+    try { yearRows.push(yearRow(state, start, { april, roundTrips, sameAfterLoad, retired, sec: +secOf().toFixed(1), matchSec: +matchSecOf().toFixed(1), ms: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, Math.round(v)])) })); }
     catch (e) { note('yearRow', e, state); }
     if (ended) break;
     try {
@@ -338,7 +348,7 @@ async function main() {
       };
     } catch (e) { note('transition', e, state); ended = e.message; }
     const row = yearRows.at(-1);
-    if (!ended) fs.writeFileSync(ckpt, zlib.gzipSync(JSON.stringify({ state: serialize(state), initial, done: y + 1, yearRows, matches, errors, errorCounts: Object.fromEntries(errorSeen), secBefore: secBefore + (performance.now() - began) / 1000 }), { level: 1 }));
+    if (!ended) write({ done: y + 1 });
     console.log(`${level} ${label} seed${seed} ${row.year}: 格${row.end.standing} 力${row.end.power} 部員${row.end.size} ${row.comps.filter(c => c.code !== 'friendly').map(c => c.code + (c.rank ? c.rank + '位(段' + c.tier + ')' : c.wins + '勝' + (c.champion ? '優勝' : ''))).join(' ')} ${row.sec}s`);
   }
   fs.writeFileSync(`${base}.json`, JSON.stringify({

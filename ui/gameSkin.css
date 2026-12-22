@@ -301,12 +301,7 @@ dialog .coach-help-body {color:var(--game-ink)}
 .recruit-actions {position:sticky;top:0;z-index:1;background:var(--game-paper);padding:3px 0}
 .finance-summary>span {background:var(--game-white);border:1px solid var(--game-rule);border-radius:8px;padding:4px 6px}
 .finance-summary b {display:block}
-.joining-ceremony {background:linear-gradient(130deg,#fff3df,#f5d2d8,#d9f1d9);border:2px solid #8d6c68;border-radius:12px;padding:6px;color:var(--game-ink)}
-.joining-ceremony .training-scene {width:min(320px,100%);height:auto}
-.joining-ceremony ol {display:flex;flex-wrap:wrap;gap:5px;list-style:none;padding:0}
-.joining-ceremony li {display:flex;align-items:center;gap:3px;background:var(--game-white);border-radius:8px;padding:3px;animation:join-in .35s both;animation-delay:calc(var(--entry)*90ms)}
 @keyframes join-in {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){.joining-ceremony li{animation:none}}
 
 @media(orientation:portrait) {
   .shell .squad-table.mode-状態>button {grid-template-columns:minmax(0,1fr) 66px;grid-template-rows:auto auto auto;min-height:82px;align-items:center;gap:2px 5px;padding:5px}

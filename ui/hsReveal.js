@@ -3,6 +3,7 @@
 import { html, useState } from './vendor/preact-htm.js';
 import {schoolKit} from '../data/kits.js';
 import { Reveal } from './successFeel.js';
+import { EntranceCeremony } from './entrance.js';
 import { conversionPositionLabel } from './conversion.js';
 import { TRAITS } from '../data/traits.js';
 import { NEGATIVE_TRAITS, futureWeaponTraits } from '../sim/traits.js';
@@ -35,10 +36,8 @@ export function revealCards(state, report) {
   if (report.kind === 'generation') for (const id of p.entrants || []) add(`join:${report.id}:${id}`, id, (x) => {
     const rank = highSchoolRank(roleScore(x)), future = futureWeaponTraits(x).map(traitName).filter(Boolean);
     const scouted = (p.recruited || []).includes(id);
-    return { scene:'joining', kit:schoolKit(state.schools[state.ownSchool],state.ownSchool), tone: scouted ? 'gold' : 'plain', title: '入部の日', lead: scouted ? '声をかけた、あの選手が…' : '新しい部員が門をくぐる…', head: fullName(x),
-      body: html`<p>${conversionPositionLabel(primaryPosition(x))}・推定ランク ${rank}（${rankName(rank)}）</p>
-        ${future.length ? html`<p>${future.map((n) => `未来の${n}`).join(' ／ ')}</p>` : null}
-        ${specials.filter((s) => s.id === id).map((s) => html`<p><b>特別タイプ: ${s.special}</b></p>`)}` };
+    return { kit: schoolKit(state.schools[state.ownSchool], state.ownSchool), tone: scouted ? 'gold' : 'plain', title: '入部の日', lead: scouted ? '声をかけた、あの選手が…' : '新しい部員が門をくぐる…', head: fullName(x),
+      join: { pos: conversionPositionLabel(primaryPosition(x)), rank, rankName: rankName(rank), scouted, futures: future, special: specials.find((s) => s.id === id)?.special ?? null } };
   });
   if (report.kind === 'growth' || report.kind === 'camp') for (const { id, special } of specials) add(`special:${id}`, id, (x) => ({
     tone: 'gold', title: '特別タイプ', lead: `${fullName(x)}を、周りがこう呼び始めた…`, head: special,
@@ -59,5 +58,7 @@ export function ReportReveal({ state, report, children }) {
     for (const c of list) seen.add(`${state.meta.seed}:${c.key}`);
     return list;
   });
+  // 入部は専用の演出（12人の整列）
+  if (report.kind === 'generation') return html`<${EntranceCeremony} cards=${cards}>${children}<//>`;
   return html`<${Reveal} cards=${cards} skipLabel=${cards.length > 1 ? 'まとめて飛ばす' : null}>${children}<//>`;
 }

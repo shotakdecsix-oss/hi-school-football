@@ -1,4 +1,4 @@
-import {cloneState} from './cold.js';
+import {copyState} from './cold.js';
 import {calendar} from './clock.js';
 import {addPlayers,primaryPosition,ownPlayers,isActivePlayer,roleScore,nextShirtNumber} from './players.js';
 import {NAME_MATERIALS} from './materials.js';
@@ -53,7 +53,7 @@ function addCandidates(state,year,roles,extraDrop=0) {
   state.recruit.pool.push(...ids);
   return ids;
 }
-export function openRecruiting(state){return ensureCandidates(cloneState(state));}
+export function openRecruiting(state){return ensureCandidates(copyState(state));}
 export function actionUsed(state){return state.club.actions.day===state.clock.day&&state.club.actions.slots.length>0;}
 function checkRecruitAction(state){
   if(!recruitingOpen(state))throw new Error('視察・声かけは10月から翌年1月末までです');
@@ -67,7 +67,7 @@ export function recruitmentAction(state,id,kind){
   if(kind==='invite'&&state.recruit.offers[id])throw new Error('この選手には既に声をかけています');
   if(kind==='invite'&&Object.keys(state.recruit.offers).length>=12)throw new Error('今季の声かけは12人までです');
   if(kind==='scout'&&state.recruit.obs[id]>=100)throw new Error('この候補の視察は十分にできています');
-  const next=cloneState(state);
+  const next=copyState(state);
   if(kind==='scout')next.recruit.obs[id]=Math.min(100,next.recruit.obs[id]+25);
   else next.recruit.offers[id]='invited';
   next.club.actions={day:next.clock.day,slots:[{kind,target:id}]};
@@ -77,7 +77,7 @@ export const RECRUIT_LIMIT=24;
 export function discoverRecruit(state){
   checkRecruitAction(state);
   if(state.recruit.pool.length>=RECRUIT_LIMIT)throw new Error('今季の候補は上限に達しています');
-  const next=ensureCandidates(cloneState(state)),day=next.clock.day;
+  const next=ensureCandidates(copyState(state)),day=next.clock.day;
   const year=next.recruit.year,seed=next.meta.seed;
   const found=randomInt(seed,PURPOSE.discoverRecruit,next.ownSchool,day,0,99)<35;
   const roles=[INTAKE_ROLES[randomInt(seed,PURPOSE.discoverRecruit,next.ownSchool,day+4000000,0,INTAKE_ROLES.length-1)]];
@@ -88,7 +88,7 @@ export function discoverRecruit(state){
 }
 export function setRecruitHidden(state,id,hidden){
   if(!state.recruit.pool.includes(id))throw new Error('候補を選んでください');
-  const next=cloneState(state),ids=new Set(next.recruit.hidden);
+  const next=copyState(state),ids=new Set(next.recruit.hidden);
   if(hidden)ids.add(id);else ids.delete(id);
   next.recruit.hidden=[...ids];
   return next;

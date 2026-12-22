@@ -1,6 +1,6 @@
 // 用具の月額制（B70-1）。段階・月額・加点の定数はここだけ。保存は club.equipSub?（無ければ「全部なし」）。
 // 旧い買い切りの記録 club.gear は読み込み時に段階へ読み替える（level 1→弱、2→中。標準品を使う設定は「なし」）。
-import {cloneState} from './cold.js';
+import {copyState} from './cold.js';
 import {EQUIP_SLOTS,ITEMS} from '../data/equipment-upgrades.js';
 
 export {EQUIP_SLOTS};
@@ -51,7 +51,7 @@ export function setEquipPlan(state,slot,level,focus) {
   if(!EQUIP_SLOTS.includes(slot))throw new Error('未知の枠です');
   if(!Number.isInteger(level)||level<0||level>3)throw new Error('未知の段階です');
   if(focus!==undefined&&!FOCUSES[focus])throw new Error('未知の重点です');
-  const next=cloneState(state),sub=ensureSub(next);
+  const next=copyState(state),sub=ensureSub(next);
   sub.next[slot]=level;
   if(slot==='gear'&&focus)sub.next.focus=focus;
   return next;

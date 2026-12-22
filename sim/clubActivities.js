@@ -1,4 +1,4 @@
-import {cloneState} from './cold.js';
+import {copyState} from './cold.js';
 import {calendar} from './clock.js';
 import {seasonCompetitions,winnerOf} from './competitions.js';
 import {ownPlayers,isActivePlayer,primaryPosition,roleAbilityKeys} from './players.js';
@@ -65,7 +65,7 @@ export function coachAction(state,kind,id,key) {
   if(!Object.hasOwn(ACTIONS,kind)||kind==='talk')throw new Error('行動を選んでください');
   if(state.inbox.some(e=>e.need&&!e.done))throw new Error('先に届いた報告を確認してください');
   if(state.club.actions.day===state.clock.day&&state.club.actions.slots.length)throw new Error('今日の行動は使用済みです');
-  const next=cloneState(state),day=next.clock.day;
+  const next=copyState(state),day=next.clock.day;
   if(kind==='camp'){
     const reason=campReason(next);if(reason)throw new Error(reason);
     next.club.training.camp={start:day,attendance:{}};

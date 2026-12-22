@@ -1,4 +1,4 @@
-import {cloneState} from './cold.js';
+import {copyState} from './cold.js';
 import {calendar} from './clock.js';
 import {facilityOf} from './venue.js';
 import {equipPlanMonth} from './equipPlans.js';
@@ -62,7 +62,7 @@ export function upgradeGround(state) {
   const work=nextGroundUpgrade(state);
   if(!work)throw new Error('これ以上整備できません');
   if(work.after<0)throw new Error('積立金が不足しています');
-  const next=cloneState(state),finance=next.club.finance;
+  const next=copyState(state),finance=next.club.finance;
   finance.savings=work.after;
   if(work.step===work.count){
     next.schools[next.ownSchool].facility=work.target;

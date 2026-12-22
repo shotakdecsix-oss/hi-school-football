@@ -1,4 +1,4 @@
-import {cloneState} from './cold.js';
+import {copyState} from './cold.js';
 import {AB} from '../engine/abil.js';
 import {calendar,dayFromDate} from './clock.js';
 import {injured} from './injuries.js';
@@ -118,7 +118,7 @@ export function startConversion(state,player,position) {
 export function stopConversion(state,id) {
   const player=state.persons[id];
   if(!isOwnActive(state,player)||!player.play.conversion)throw new Error('指導中の選手を選んでください');
-  const next=cloneState(state);
+  const next=copyState(state);
   endConversion(next,next.persons[id]);
   return next;
 }

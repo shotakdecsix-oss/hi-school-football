@@ -1,4 +1,4 @@
-import {cloneState} from './cold.js';
+import {copyState} from './cold.js';
 import { calendar, dayFromDate } from './clock.js';
 import { seasonCompetitions, isOwnMatch } from './competitions.js';
 import {isNewTrait,reviewTraitMonth,NEW_TRAIT_MONTHLY_CHANCE,TRAIT_MONTHLY_CHANCE} from './traits.js';
@@ -14,7 +14,7 @@ export function pendingReports(state) {
     e.need&&['growth','monthly','retirement','generation','recruiting'].includes(e.kind)));
 }
 export function acknowledgeReport(state,id) {
-  const next=cloneState(state), item=next.inbox.find(e=>e.id===id);
+  const next=copyState(state), item=next.inbox.find(e=>e.id===id);
   if (!item || !['growth','monthly','retirement','generation','recruiting','birthday','camp','campOpen','compEnd','alumni'].includes(item.kind)) throw new Error('報告がありません');
   item.done=true; return next;
 }

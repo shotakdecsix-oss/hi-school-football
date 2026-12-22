@@ -1,4 +1,4 @@
-import {cloneState} from './cold.js';
+import {copyState} from './cold.js';
 import {generateYouthAbility} from './youthAbility.js';
 import {startingAbility,startingShift,STANDING_ANCHOR} from './startConditions.js';
 
@@ -79,7 +79,7 @@ export const validAceNumbers = a => Array.isArray(a) && a.length <= ACE_MAX && n
 export function toggleAceNumber(state, no) {
   const cur = aceNumbers(state), list = cur.includes(no) ? cur.filter(n => n !== no) : [...cur, no].sort((a, b) => a - b);
   if (!validAceNumbers(list)) throw new Error(cur.length >= ACE_MAX && !cur.includes(no) ? `特別な番号は${ACE_MAX}つまでです` : '番号は1〜99です');
-  const next = cloneState(state);
+  const next = copyState(state);
   next.club.aceNos = list;
   return next;
 }
@@ -100,7 +100,7 @@ export function changeShirtNumber(state, id, no, swapId = null) {
   if (p.play.no === no) return state;
   const holder = shirtNumberHolder(state, no, id);
   if ((holder?.id ?? null) !== swapId) throw new Error('背番号の登録状況が変わりました。確認し直してください');
-  const next = cloneState(state);
+  const next = copyState(state);
   next.persons[id].play.no = no;
   if (holder) next.persons[holder.id].play.no = p.play.no;
   aceMoodOnChange(state, next, holder ? [id, holder.id] : [id]);
@@ -139,7 +139,7 @@ export function assignShirtNumbers(state, changes, { mood = true } = {}) {
   for (const [id, no] of entries) after.set(id, no);
   if (new Set(after.values()).size !== after.size) throw new Error('背番号が重複しています');
   if (!entries.some(([id, no]) => byId.get(id).play.no !== no)) return state;
-  const next = cloneState(state);
+  const next = copyState(state);
   for (const [id, no] of entries) next.persons[id].play.no = no;
   if (mood) aceMoodOnChange(state, next, entries.map(([id]) => id));
   return next;

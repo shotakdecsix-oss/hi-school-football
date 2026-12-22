@@ -1,6 +1,6 @@
 // 年度目標（設計6）。結果の目標（学校が出す）と物語の目標（部員・OBが出す）の候補・進捗・判定。
 // 判定は毎日の進捗と年度末で同じ関数（judgeExtra / judgeTarget）を使う。保存は club.coach.goal の任意項目だけ。
-import {cloneState} from './cold.js';
+import {copyState} from './cold.js';
 import {calendar,dayFromDate} from './clock.js';
 import {seasonCompetitions,isOwnMatch,winnerOf} from './competitions.js';
 import {ownPlayers,primaryPosition,roleAbilityKeys,isActivePlayer} from './players.js';
@@ -153,7 +153,7 @@ export const tierOf=x=>[1,2,3].includes(x?.tier)?x.tier:2; // 古いセーブ（
 export const newlyAchieved=state=>{const g=state.club.coach?.goal;return (g?.extras||[]).filter(x=>judgeExtra(state,x).status==='achieved'&&!(g.notified||[]).includes(x.id));};
 export function markNotified(state) {
   const ids=newlyAchieved(state).map(x=>x.id);if(!ids.length)return state;
-  const next=cloneState(state),g=next.club.coach.goal;g.notified=[...(g.notified||[]),...ids];return next;
+  const next=copyState(state),g=next.club.coach.goal;g.notified=[...(g.notified||[]),...ids];return next;
 }
 // 4月の案内: 今年度の目標を選んでいなければホームに1枚出す（選ばずに進めてもよい）
 export const goalPromptNeeded=state=>{const c=calendar(state.clock.day),g=state.club.coach?.goal;return c.month>=4&&c.month<=6&&!(g&&g.year===c.season&&g.targets?.length);};

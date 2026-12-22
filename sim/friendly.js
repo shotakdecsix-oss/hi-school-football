@@ -1,4 +1,4 @@
-import {cloneState} from './cold.js';
+import {copyState} from './cold.js';
 import { prefCode } from './prefs.js';
 import { TRAITS, MAX_TRAITS } from '../data/traits.js';
 import { matchWeather } from './weather.js';
@@ -319,7 +319,7 @@ export const tacticSlotNo = id => (id === 'base' ? 1 : /^preset-([2-9]|[1-9]\d)$
 const FULL_MSG = `戦術は${TACTIC_PRESET_LIMIT}つまで保存できます`;
 export function saveBaseSetup(state, setup) {
   validateSetup(state, setup);
-  const next = cloneState(state), presets = next.club.tactics;
+  const next = copyState(state), presets = next.club.tactics;
   const request = setup.preset;
   let id = request?.id ?? next.club.lineup.tactic ?? 'base';
   if (request?.add) {
@@ -349,7 +349,7 @@ export function deleteTacticPreset(state, id) {
   const presets = state.club.tactics;
   if (!presets.some(t => t.id === id)) throw new Error('その枠は空です');
   if (presets.length <= 1) throw new Error('最後の1つは削除できません');
-  const next = cloneState(state);
+  const next = copyState(state);
   next.club.tactics = presets.filter(t => t.id !== id);
   if (state.club.lineup.tactic !== id) return next;
   const fallback = next.club.tactics[0];
@@ -397,7 +397,7 @@ export function prepareFriendly(state, setup) {
 export function completeFriendly(state, session, result) {
   if (session.day !== state.clock.day || session.home !== state.ownSchool || session.id !== `m${state.meta.nextId.m.toString(36)}` || state.matches[session.id]) throw new Error('試合の保存先が変わりました');
   if (!result.finished || result.engine !== ENGINE_VERSION || typeof result.check !== 'string') throw new Error('試合結果が未確定です');
-  const next = cloneState(state);
+  const next = copyState(state);
   const away = `s${next.meta.nextId.s.toString(36)}`, comp = `c${next.meta.nextId.c.toString(36)}`;
   next.meta.nextId.s++; next.meta.nextId.c++; next.meta.nextId.m++;
   next.meta.engineVersion = result.engine;

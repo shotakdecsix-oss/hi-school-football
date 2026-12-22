@@ -31,7 +31,7 @@ import {TrainingAnimation} from './trainingPicture.js';
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { needsResponse } from '../sim/advance.js';
 import { createSession, addPlayTime, newSeasonState, prepareStart, prepareOpen, openState, changeState, finishMatchState, nextSeasonState, setupState, stepDay, dayAnimation } from '../sim/session.js';
-import { calendar, dateLabel } from '../sim/clock.js';
+import { calendar, dateLabel, dayFromDate } from '../sim/clock.js';
 import { checkState } from '../sim/check.js';
 import { createStore, GAME_SLOTS, slotLabel } from '../sim/store.js';
 import {GameSlots,PLAYABLE_PREFS} from './startGame.js';
@@ -67,6 +67,9 @@ import {DiagInfo} from './diag.js';
 import {bootCommon} from './bootCommon.js';
 bootCommon();
 import {RecruitingScreen} from './recruiting.js';
+import {devSeek as runDevSeek} from './devAuto.js';
+import {MatchClient} from './matchClient.js';
+import {AUTO_SUB_DEFAULT,AUTO_SUB_LIMITS} from '../sim/fatigueSuggest.js';
 import {makeDemo,finishDemoYear} from '../sim/demo.js';
 
 const trialValue=new URLSearchParams(location.search).get('trial');
@@ -74,6 +77,8 @@ const TRIAL=['recruiting','year-end','finance'].includes(trialValue)?trialValue:
 const store = TRIAL?createStore({open:(_name,version)=>indexedDB.open(`hsf-trial-${TRIAL}`,version)}):createStore();
 const flow = createSession(store);
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
+const DEV_CALENDAR = new URLSearchParams(location.search).get('dev') === '1';
+const dateInputValue = day => {const {year,month,date}=calendar(day);return `${year}-${String(month).padStart(2,'0')}-${String(date).padStart(2,'0')}`;};
 // B79-A4: 続きものの確認用（?debug=1&arc=1 のときだけスイッチを入れる。本番の既定は off のまま）
 if (DEBUG && new URLSearchParams(location.search).get('arc') === '1') ARC.enabled = true;
 const NAV = ['ホーム', '選手', '戦術', '試合', '大会', '練習', '行動', '部'];
@@ -94,6 +99,9 @@ function App() {
   const confirmDialog = useRef(), [question, setQuestion] = useState(null);
   const [tacticDraft,setTacticDraft]=useState(null),[draftEpoch,setDraftEpoch]=useState(0); // 戦術の下書き（画面の状態だけ。保存形式は変えない）
   const settings=useRef(),[animation,setAnimation]=useState(null);
+  const devDialog=useRef(),devSeek=useRef(null),[devDate,setDevDate]=useState(''),[devProgress,setDevProgress]=useState(null),[devResult,setDevResult]=useState('');
+  const [devNotices,setDevNotices]=useState(true),[devMatches,setDevMatches]=useState(true),[devCounts,setDevCounts]=useState(null);
+  const [autoSub]=usePreference('match.autoSub',AUTO_SUB_DEFAULT,{valid:v=>AUTO_SUB_LIMITS.includes(v)}); // 自動の試合も試合画面と同じ自動交代の設定
   const [succOpen,setSuccOpen]=useState(false),[succClosed,setSuccClosed]=useState(null),[laterTalk,setLaterTalk]=useState([]),[talkOpen,setTalkOpen]=useState(null),[talkResult,setTalkResult]=useState(null),[peekSeen,setPeekSeen]=useState([]);
   const [laterArc,setLaterArc]=useState([]),[arcOpen,setArcOpen]=useState(null),[arcResult,setArcResult]=useState(null); // B79-A4 続きもの
   const [holding,setHolding]=useState(false), advancePress=useRef(null), heldClick=useRef(false);
@@ -284,6 +292,35 @@ function App() {
         await new Promise(resolve=>setTimeout(resolve,150));
       } while(advancePress.current===press);
     });
+  }
+  function openDevCalendar(){
+    if(!current.current||lock.current)return;
+    setDevDate(dateInputValue(current.current.clock.day+7));setDevResult('');setDevCounts(null);devDialog.current.showModal();
+  }
+  async function seekDevDate(event){
+    event.preventDefault();
+    if(!DEV_CALENDAR||!current.current||lock.current||devSeek.current)return;
+    const parts=devDate.split('-').map(Number);
+    let target;
+    try{target=dayFromDate(...parts);}catch{setDevResult('日付を確認してください');return;}
+    if(target<=current.current.clock.day||target>3652500){setDevResult('現在より後の日付を選んでください');return;}
+    if(seasonEnded(current.current)||!devNotices&&(pendingReports(current.current).length||needsResponse(current.current))||!devMatches&&!devNotices&&dueMatch(current.current)){
+      setDevResult('先に通常の要対応・試合・年度末を確認してください');return;
+    }
+    if(!await draftGate())return;
+    const seek={target,cancelled:false,reason:''};devSeek.current=seek;
+    setDevResult('');setDevCounts(null);setDevProgress(current.current.clock.day);
+    try{
+      let outcome=null;
+      const ok=await perform(async()=>{
+        setNewsId(null);setMessage('');
+        outcome=await runDevSeek({state:current.current,target,notices:devNotices,matches:devMatches,autoSub,
+          makeClient:()=>new MatchClient(),cancelled:()=>seek.cancelled,
+          commit:async state=>{await save(state);display(state);if(seasonEnded(state))setReviewOpen(true);setDevProgress(state.clock.day);}});
+      });
+      setDevResult(ok&&outcome?outcome.reason:'進行または保存に失敗しました。画面のエラーを確認してください');
+      if(outcome)setDevCounts(outcome);
+    }finally{devSeek.current=null;setDevProgress(null);}
   }
   async function download() {
 
@@ -527,7 +564,7 @@ function App() {
           </dialog>`:null}
       </main>` : html`
       <div class=${(homeVisible?'shell mint-pitch':'shell')+(themeMode!=='pop'&&(homeVisible||playersVisible)?' ds-dark':'')+(themeMode!=='pop'&&(breakthrough||succession||campOpen||compEnd||pros||talkNotice||arcNotice)?' ds-dialogs-dark':'')} data-report=${!!pending} inert=${animation?true:null}>
-        <header class="bar">${homeVisible?html`<${HomeBarInfo} state=${game} official=${official} trial=${!!TRIAL}/>`:html`<${Emblem} emblem=${emblem} size=${30}/><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day)}</strong></div><span class="bar-next" title=${nextOfficialLabel}>次の公式戦 ${nextOfficialLabel}</span>`}<button class="settings-button" aria-label="設定" onClick=${()=>settings.current.showModal()}>⚙</button><button class="primary advance-button" disabled=${busy&&!holding} aria-disabled=${holding||null} onPointerDown=${pressAdvance} onLostPointerCapture=${event=>{if(advancePress.current?.id===event.pointerId)stopHolding();}} onContextMenu=${event=>event.preventDefault()} onClick=${clickAdvance}>${holding?'連続進行中…':busy?'処理中…':pending?'確認して続ける':today?(game.comps[today.comp].code==='friendly'?'練習試合へ →':'公式戦へ →'):ended?reviewOpen?'翌年度へ →':'年度末を確認':needsResponse(game)?'要対応を確認':'1日進める →'}</button></header>
+        <header class="bar">${homeVisible?html`<${HomeBarInfo} state=${game} official=${official} trial=${!!TRIAL}/>`:html`<${Emblem} emblem=${emblem} size=${30}/><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day)}</strong></div><span class="bar-next" title=${nextOfficialLabel}>次の公式戦 ${nextOfficialLabel}</span>`}${DEV_CALENDAR?html`<button class="settings-button" aria-label="開発メニュー" onClick=${openDevCalendar}>☰</button>`:null}<button class="settings-button" aria-label="設定" onClick=${()=>settings.current.showModal()}>⚙</button><button class="primary advance-button" disabled=${busy&&!holding} aria-disabled=${holding||null} onPointerDown=${pressAdvance} onLostPointerCapture=${event=>{if(advancePress.current?.id===event.pointerId)stopHolding();}} onContextMenu=${event=>event.preventDefault()} onClick=${clickAdvance}>${holding?'連続進行中…':busy?'処理中…':pending?'確認して続ける':today?(game.comps[today.comp].code==='friendly'?'練習試合へ →':'公式戦へ →'):ended?reviewOpen?'翌年度へ →':'年度末を確認':needsResponse(game)?'要対応を確認':'1日進める →'}</button></header>
         <nav class="nav" aria-label="画面切り替え">${NAV.map((n,i)=>html`<button class=${page===n?'active':''} aria-current=${page===n?'page':null} onClick=${async()=>{if(n==='試合'&&!await draftGate())return;setNewsId(null);setPage(n);}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]}/></svg>${n}${n==='戦術'&&tacticDraft?html`<${UnsavedMark}/>`:null}</button>`)}</nav>
         ${error?html`<div class="app-error" role="alert">${error}<button aria-label="エラーを閉じる" onClick=${()=>setError('')}>閉じる</button></div>`:null}
         ${pending&&!(succYear&&succession)?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} onAct=${openPlayerAction} onPage=${p=>{setNewsId(null);setPage(p);}} onSuccess=${TRIAL?null:openSuccess} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='行動'?html`<${ActionsScreen} key=${actionPlayer||'default'} initialPlayerId=${actionPlayer} state=${game} busy=${busy} onChange=${changeTraining} onRecruit=${()=>setPage('勧誘')}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} onChange=${changeTraining} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onSummary=${m=>setSummaryId(m.id)} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} onConfirm=${ask} busy=${busy} onChange=${changeTraining} state=${game}/>`:page==='戦術'?html`<${TacticsScreen} key=${draftEpoch} draft=${tacticDraft} onDraft=${setTacticDraft} state=${game} busy=${busy} onSave=${saveSetup} onDelete=${id=>changeTraining(s=>deleteTacticPreset(s,id))}/>`:page==='試合'?html`<${MatchesHub} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId} talk=${talkHome}/>`}
@@ -541,6 +578,18 @@ function App() {
     ${arcNotice?html`<${ArcPopup} key=${arcNotice.id} state=${game} notice=${arcNotice} result=${arcResult} busy=${busy} error=${error} onChoose=${answerArc} onLater=${laterArcNow} onClose=${closeArcResult}/>`:null}
     ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} restCount=${animation.restCount} nextOfficial=${nextOfficialLabel} state=${game} feel=${animation.feel} onDismiss=${animation.dismiss}/>`:null}
     ${summaryId&&game?.matches[summaryId]?.res?html`<${MatchSummary} state=${game} record=${game.matches[summaryId]} colors=${game.matches[summaryId].own?replayColors(game,game.matches[summaryId]):null} onClose=${()=>setSummaryId(null)}/>`:null}
+    ${DEV_CALENDAR&&game?html`<dialog ref=${devDialog} class=${'coach-settings soft-ui'+(themeMode!=='pop'?' ds-dark':'')} aria-label="開発メニュー" onCancel=${e=>{if(devSeek.current){e.preventDefault();devSeek.current.cancelled=true;}}}>
+      <div class="dialog-heading"><h2>開発メニュー</h2><button type="button" onClick=${()=>devSeek.current?devSeek.current.cancelled=true:devDialog.current.close()}>${devProgress!==null?'中止':'閉じる'}</button></div>
+      <form onSubmit=${seekDevDate}>
+        <label>進める日付 <input type="date" required min=${dateInputValue(day+1)} value=${devDate} disabled=${devProgress!==null} onInput=${e=>setDevDate(e.currentTarget.value)}/></label>
+        <p role="alert">警告　進行したセーブを上書きし、壊すおそれがあります。先にファイルへ書き出してください。年度末では停止します。</p>
+        <label><input type="checkbox" checked=${devNotices} disabled=${devProgress!==null} onChange=${e=>setDevNotices(e.currentTarget.checked)}/> 通知を自動で確認する</label>
+        <label><input type="checkbox" checked=${devMatches} disabled=${devProgress!==null} onChange=${e=>setDevMatches(e.currentTarget.checked)}/> 試合を自動で結果まで進める</label>
+        <button class="primary" type="submit" disabled=${devProgress!==null}>警告を確認して進める</button>
+      </form>
+      <p role="status">${devProgress!==null?`${dateLabel(devProgress)} まで進行中`:devResult}</p>
+      ${devCounts?html`<p>自動で処理：通知 ${devCounts.notices}件・試合 ${devCounts.matches}試合</p>`:null}
+    </dialog>`:null}
     <dialog ref=${settings} class=${'coach-settings soft-ui'+(themeMode!=='pop'?' ds-dark':'')} aria-label="設定"><div class="dialog-heading"><h2><${LineIcon} name="instr"/> 設定</h2><button onClick=${()=>settings.current.close()}>閉じる</button></div>
       ${game?html`<p>${slotLabel(flow.active.id)}に自動保存 · プレイ時間 ${playTimeLabel(game.meta.playSec)}</p><div class="actions"><button disabled=${busy} onClick=${()=>saves()}>セーブスロット</button><button disabled=${busy} onClick=${title}>タイトルへ戻る</button></div>`:null}
       <${PwaStatus} busy=${busy} playing=${!!match} onSave=${()=>perform(async()=>{if(current.current)await save(current.current);})}/>

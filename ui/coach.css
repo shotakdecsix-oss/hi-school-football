@@ -1104,3 +1104,8 @@ button,select {font-size:var(--font-caption);}
 .sr-bar.plain:after {display:none;}
 .sr-bar.plain span {background:#67ead3;border-right:0;}
 .sr-bar.plain i {display:block;position:absolute;top:0;bottom:0;left:50%;border-left:1px dashed var(--surface-raised);}
+
+/* 高校の戦術・試合準備では ds-dark を画面全体に付けない。設定ダイアログと
+   custom 時だけルートに置かれる --bg-app で dark を識別し、読めない箇所だけ直す。 */
+:root:not([style*="--bg-app:"]):has(dialog.coach-settings.ds-dark) .shell .personal-instr .personal-radar svg text {fill:#2b241d;}
+:root:not([style*="--bg-app:"]):has(dialog.coach-settings.ds-dark) .shell .xo-gauge.locked i {border-color:#645646;opacity:1;}

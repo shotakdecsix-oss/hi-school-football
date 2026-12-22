@@ -1,6 +1,7 @@
 import {html,useRef,useState} from './vendor/preact-htm.js';
 import {TrainingScene} from './trainingScene.js';
 import {LineIcon} from './lineIcon.js';
+import {MODE_ART, MODE_ART_CSS} from './titleModeArt.js';
 
 const MODES=[
   {key:'hs',name:'高校',kind:'チーム育成',tag:'青春・戦術',desc:'自校を育てて全国制覇を目指す',art:'hs'},
@@ -15,8 +16,7 @@ const ART={
   national:'M24 4a20 20 0 1 0 0 40a20 20 0 1 0 0-40M4 24h40M24 4c-11 11-11 29 0 40M24 4c11 11 11 29 0 40'
 };
 function ModeArt({mode}) {
-  const menu={hs:'match',success:'basic',league:'tactics',national:'setplay'}[mode.key];
-  return html`<span class=${'mode-art art-'+mode.key} aria-hidden="true"><${TrainingScene} menu=${menu} label=${mode.name}/><svg class="mode-symbol" viewBox="0 0 48 48"><path d=${ART[mode.art]}/></svg></span>`;
+  return html`<span class=${'mode-art art-'+mode.key} aria-hidden="true"><span class="tmg-wrap" dangerouslySetInnerHTML=${{__html:MODE_ART[mode.key]}}></span><svg class="mode-symbol" viewBox="0 0 48 48"><path d=${ART[mode.art]}/></svg></span>`;
 }
 export function ModeActions({label,busy,canContinue,onNew,onContinue,onLoad,status}) {
   return html`<div class="title-actions" role="group" aria-label=${label+'の開始'}>
@@ -39,7 +39,7 @@ export function TitleModes({schoolHelp,actions,busy,saves}) {
         <h1>高校サッカー監督</h1><span class="title-subtitle">KICK OFF TO NATIONALS</span></div>
       <div class="title-hero-actions"><button class="primary" disabled=${busy} onClick=${()=>setStage('modes')}>▶ はじめる</button>
         <button disabled=${busy} onClick=${()=>setStage('modes')}>↻ 続きから・読み込み</button></div>
-    </section>`:html`<section class="mode-select">
+    </section>`:html`<section class="mode-select"><style>${MODE_ART_CSS}</style>
       <header><button onClick=${()=>setStage('title')}>‹ 戻る</button><h1>モード選択</h1></header>
       <div class="mode-grid" role="group" aria-label="モード">
         ${MODES.map(m=>html`<button key=${m.key} class=${'mode-card'+(selected===m.key?' selected':'')}

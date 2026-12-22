@@ -301,3 +301,4 @@ await import('./nationalBand.js');
 await import('./schoolGrade.js');
 await import('./playerDetail.js'); // 代表・J 共通の選手詳細
 await import('./autoLineup.js'); // B135
+await import('./syntax.js'); // ui/・sim/・data/・render/ の構文検査

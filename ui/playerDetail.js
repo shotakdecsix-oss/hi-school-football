@@ -6,6 +6,7 @@ import { TraitDetails } from './traitReadout.js';
 import { ABILITY_LABELS } from './abilityLabels.js';
 import { traitIcons } from './playerLabel.js';
 import { LineIcon } from './lineIcon.js';
+import { TabRow } from './bars.js';
 import { Gauge } from './proParts.js';
 import { AB } from '../engine/abil.js';
 import { overall } from '../sim/success/player.js';
@@ -41,7 +42,7 @@ export function PlayerDetail({ player, no, meta, tools = null, vs = null, yearOf
       <span class="nat-marks">${traitIcons(player).map((t) => html`<span key=${t.id} title=${`${t.name}：${t.desc}`} aria-label=${t.name}>${t.icon}</span>`)}</span></div>
       <${Gauge} ovr=${overall(player)}/>${onClose ? html`<button class="nat-close" onClick=${onClose}>閉じる</button>` : null}</header>
     <div class="pd-bar">${tools ? html`<div class="pd-tools">${tools(() => setTab('能力'))}</div>` : null}
-      <div class="nat-tabs" role="tablist">${TABS.map(([t, icon]) => html`<button key=${t} role="tab" aria-pressed=${tab === t} onClick=${() => setTab(t)}><${LineIcon} name=${icon}/> ${t}</button>`)}</div></div>
+      <${TabRow} label="詳細の表示" current=${tab} onSelect=${setTab} items=${TABS.map(([t, icon]) => ({ id: t, label: html`<${LineIcon} name=${icon}/> ${t}` }))}/></div>
     ${tab === '能力' ? html`<div class="pd-abil"><div class="nat-radar"><${Radar} player=${player} values=${values} comparison=${vs ? abilityValues(vs, gk) : null} compact=${true}
           label=${values.map((v) => `${v.label}${Math.round(v.value)}`).join('、')}/>${vs ? html`<p class="nat-legend"><span>— ${yearOf(player)}</span><span>┅ ${yearOf(vs)}</span><${Gauge} ovr=${overall(vs)}/></p>` : null}</div>
         <${Abilities} player=${player} gk=${gk}/></div>` :

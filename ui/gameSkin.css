@@ -53,10 +53,10 @@
   border:1px solid #9b8a6e; padding:3px 6px; gap:6px;
 }
 :is(.shell:not(.mint-pitch),.sx,.match-screen) :is(.bar-tabs,.prematch-heading) {background:var(--game-paper);color:var(--game-ink);border-color:#9b8a6e;outline:1px solid #9b8a6e}
-:is(.shell:not(.mint-pitch),.sx,.match-screen) :is(.match-tabs,.nat-tabs,.sx-plan-tabs) {
+:is(.shell:not(.mint-pitch),.sx,.match-screen) :is(.match-tabs,.sx-plan-tabs) {
   display:flex;gap:4px;align-items:center;
 }
-:is(.shell:not(.mint-pitch),.sx,.match-screen) :is(.match-tabs,.nat-tabs,.sx-plan-tabs) button {border-radius:999px}
+:is(.shell:not(.mint-pitch),.sx,.match-screen) :is(.match-tabs,.sx-plan-tabs) button {border-radius:999px}
 :is(.shell:not(.mint-pitch),.sx,.match-screen) .bar-track {background:#e1d5bb;border-radius:4px}
 :is(.shell:not(.mint-pitch),.sx,.match-screen) .bar-track>span {background:var(--game-blue)}
 :is(.shell:not(.mint-pitch),.sx,.match-screen) .ability-bar {font-variant-numeric:tabular-nums}

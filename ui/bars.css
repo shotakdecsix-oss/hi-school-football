@@ -36,6 +36,11 @@
 :is(#_, .bar-tabs):is(.bar-crowded, .bar-tight) > .bar-scroll > button { padding:0 4px; }
 .bar-tabs.bar-crowded > .bar-scroll { gap:3px; }
 @media (max-width:1099px) { .bar-tabs.bar-crowded .line-icon { display:none; } }
+/* 前に見出しがある狭い列（代表の招集）: 縦・幅 620px 以下は流さず折り返して、全部のタブを見せる */
+@media (orientation:portrait), (max-width:620px) {
+  .bar-tabs.bar-stack { flex-wrap:wrap; height:auto; overflow:visible; }
+  .bar-tabs.bar-stack > .bar-scroll { display:contents; }
+}
 .bar-ops { height:var(--ops-h); }
 .bar-foot { height:var(--foot-h); }
 :is(.bar-head, .bar-ops, .bar-foot) button { flex:none; box-sizing:border-box; height:var(--bar-btn-h); min-width:var(--bar-btn-min-w); border-radius:var(--bar-btn-radius); font-size:var(--bar-font); white-space:nowrap; }

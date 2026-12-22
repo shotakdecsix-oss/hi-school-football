@@ -1,6 +1,6 @@
 // 試合の2D描画（上から見た図）。エンジンの内部は見ず、engine/match.js の frame() が返す形だけを受け取る。
 import { sweatLevel } from './sweat.js';
-import { lum } from '../data/kits.js';
+import { lum, grassLike } from '../data/kits.js';
 import { HL, HW, GOAL_HW, PA_D, PA_HW, GA_D, GA_HW, PEN_X, CIRCLE_R } from '../engine/consts.js';
 
 const COL = ['#e8453c', '#3b7bf0'];
@@ -69,7 +69,9 @@ export function actorsSvg(f, roles = false, opt = {}) {
     if (view === 1 && f.see && f.vis && sb >= 0 && i !== sb && (i < 11) === (sb < 11) && f.vis[i] < 0.5 && f.see[i] >= 0.25) { // いま視野の外だが、直前に見て覚えている味方
       s += `<circle cx="${x}" cy="${y}" r="2.4" fill="none" stroke="#ffe600" stroke-width="0.22" stroke-dasharray="0.35 0.35" opacity="0.9"/>`;
     }
-    s += `<g opacity="${dim.toFixed(2)}"><circle cx="${x}" cy="${y}" r="1" fill="${shirtOf(i)}" stroke="${!roles && lum(shirtOf(i)) > 0.85 && !gk ? '#555' : rc}" stroke-width="${roles ? 0.4 : 0.2}"/>`
+    const edge = grassLike(shirtOf(i)); // 芝に紛れる色（緑・黄緑）は、輪を太くして外側に黒い縁を足す
+    s += `<g opacity="${dim.toFixed(2)}">` + (edge ? `<circle cx="${x}" cy="${y}" r="${roles ? 1.32 : 1.27}" fill="none" stroke="#111" stroke-width="0.24"/>` : '')
+      + `<circle cx="${x}" cy="${y}" r="1" fill="${shirtOf(i)}" stroke="${!roles && lum(shirtOf(i)) > 0.85 && !gk && !edge ? '#555' : rc}" stroke-width="${roles ? 0.4 : edge ? 0.3 : 0.2}"/>`
  + patSvg(+x, +y, kc?.[i < 11 ? 0 : 1], gk)
       + `<text x="${x}" y="${y}" dy="0.5" font-size="1.3" fill="${lum(shirtOf(i)) > 0.6 ? '#111' : '#fff'}"${kc?.[i < 11 ? 0 : 1]?.pat && !gk ? ' stroke="#111" stroke-width="0.2" paint-order="stroke"' : ''} text-anchor="middle" font-family="sans-serif">${(i % 11) + 1}</text>`;
     if (f.sta && opt.sweat !== false) { // 体力の消耗＝円の右上のしずく（1〜3つ。多いほど消耗）

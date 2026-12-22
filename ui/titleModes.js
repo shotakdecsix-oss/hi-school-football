@@ -1,5 +1,5 @@
 import {html,useRef,useState} from './vendor/preact-htm.js';
-import {TrainingScene} from './trainingScene.js';
+import {TitleCinema} from './titleCinema.js';
 import {LineIcon} from './lineIcon.js';
 import {MODE_ART, MODE_ART_CSS} from './titleModeArt.js';
 
@@ -34,11 +34,10 @@ export function TitleModes({schoolHelp,actions,busy,saves}) {
     canContinue=${saves[mode.key]} onNew=${go(mode,'new')} onContinue=${go(mode,'continue')} onLoad=${go(mode,'load')}/>`;
   return html`<div class="title-content">
     ${stage==='title'?html`<section class="title-hero">
-      <div class="title-hero-scene" aria-hidden="true"><${TrainingScene} menu="match" cover=${true} label="サッカーのグラウンド"/></div>
-      <div class="title-hero-copy"><span class="title-kicker">育成 × 戦術シミュレーション</span>
-        <h1>高校サッカー監督</h1><span class="title-subtitle">KICK OFF TO NATIONALS</span></div>
-      <div class="title-hero-actions"><button class="primary" disabled=${busy} onClick=${()=>setStage('modes')}>▶ はじめる</button>
-        <button disabled=${busy} onClick=${()=>setStage('modes')}>↻ 続きから・読み込み</button></div>
+      <div class="title-stage"><${TitleCinema}/></div>
+      <div class="title-hero-copy"><h1>高校サッカー監督</h1>
+        <span class="title-kicker">育成 × 戦術シミュレーション ・ KICK OFF TO NATIONALS</span></div>
+      <div class="title-hero-actions"><button class="primary" disabled=${busy} onClick=${()=>setStage('modes')}>モード選択へ</button></div>
     </section>`:html`<section class="mode-select"><style>${MODE_ART_CSS}</style>
       <header><button onClick=${()=>setStage('title')}>‹ 戻る</button><h1>モード選択</h1></header>
       <div class="mode-grid" role="group" aria-label="モード">

@@ -72,7 +72,7 @@ for (const [vn, vp] of [['sp', { width: 844, height: 390 }], ['pc', { width: 128
   };
   try {
     await p.goto(`${base}/game.html`); await p.waitForTimeout(2500);
-    await p.locator('button:visible', { hasText: /はじめる/ }).first().click({ timeout: 3000 }).then(() => p.waitForTimeout(800)).catch(() => {});
+    await p.locator('button:visible', { hasText: /モード選択へ/ }).first().click({ timeout: 3000 }).then(() => p.waitForTimeout(800)).catch(() => {});
     await p.locator('button:visible', { hasText: 'はじめから' }).first().click(); await p.waitForTimeout(900);
     await p.locator('label:visible, .slot:visible', { hasText: 'スロット 1' }).first().click();
     await p.locator('button:visible', { hasText: 'このスロットで始める' }).click(); await p.waitForTimeout(4000); await close();

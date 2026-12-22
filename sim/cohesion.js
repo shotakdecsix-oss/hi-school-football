@@ -10,6 +10,7 @@ import { TACTIC_STYLES, TACTIC_STYLE_IDS } from '../data/tacticStyles.js';
 export const FAM_START = .5, FAM_NEW = .5, LINK_MIN = .02; // SHO 2026-11-23: 初期50%・半年で75%・1年で90%・2年で100%に近づく（下の FAM_RATE で指数的に近づける）
 export const FAM_RATE = .9; // 標準的な練習量（週に戦術練習3コマ＋試合1つ）で、残り(1-f)の約2.3%/週＝半年で50→約73%（G6-2 の実測）
 export const K_FAM = { tactics: .0035, scrimmage: .0025, other: .0004, match: .015, decay: .004 }; // 1コマ・90分・1週あたりの増減
+export const FAM_NONE = new Set(['physical', 'running']); // 体力系の練習: 戦術の浸透は伸びない（連携は伸びる。SHO 2026-12-22）
 export const K_LINK = { tactics: .0012, scrimmage: .0012, other: .0004, match: .012, decay: .995, same: 1.5, mixed: .7 };
 export const STYLE_POW = 4, STYLE_MIN_W = .01; // 重みの指数・これより小さい重みのスタイルへは伸びを配らない（保存を増やさない）
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -61,15 +62,14 @@ export function addLink(state, a, b, d) {
   const k = pairKey(a, b), v = r4(clamp((c.link[k] || 0) + d, 0, 1));
   if (v < .0005) delete c.link[k]; else c.link[k] = v;
 }
-// 練習1日。parts=その日の練習2コマ（{menu}）、ids=参加した（休み・離脱でない）選手。
+// 練習1日。parts=その日の練習2コマ（{menu}。おすすめは選ばれた中身のメニュー）、ids=参加した（休み・離脱でない）選手。体力系のコマは、そのコマだけ浸透 0。
 export function trainCohesion(state, parts, ids) {
   if (!state.club.cohesion) return;
   const kind = m => m === 'tactics' ? 'tactics' : m === 'scrimmage' ? 'scrimmage' : m === 'rest' || m === 'match' ? null : 'other';
   let f = 0, l = 0;
-  for (const part of parts) { const k = kind(part.menu); if (k) { f += K_FAM[k]; l += K_LINK[k]; } }
-  if (!f) return;
-  const w = styleWeights(currentTactics(state));
-  for (const id of ids) addFam(state, id, w, f);
+  for (const part of parts) { const k = kind(part.menu); if (k) { if (!FAM_NONE.has(part.menu)) f += K_FAM[k]; l += K_LINK[k]; } }
+  if (!l) return;
+  if (f) { const w = styleWeights(currentTactics(state)); for (const id of ids) addFam(state, id, w, f); }
   for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) addLink(state, ids[i], ids[j], l * mult(state, ids[i], ids[j]));
 }
 // 試合で使ったスタイルの重み（最初の指示と changes の type:'tac' を、使った時間で平均）。end=試合の最後の tick。

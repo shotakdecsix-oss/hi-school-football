@@ -263,6 +263,7 @@ await import('./arc.js');
 await import('./arcHs.js');
 await import('./arcView.js');
 await import('./cohesionStyle.js');
+await import('./cohesionPhysical.js');
 await import('./talkView.js');
 await import('./interrupts.js');
 await import('./nations.js');

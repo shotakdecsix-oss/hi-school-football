@@ -30,7 +30,7 @@ export function MiniHelp({label,children}){
 // 戦術画面のスタイル・指示の上の行: 「〇〇寄り」＋ゲージ（いま→変更後）＋「？」（6つの数字）
 export function StyleFamRow({fam,tactics}){
   return html`<div class="style-fam-row"><span class="style-lean">${leanName(tactics)}</span><${FamGauge} value=${fam.now} next=${fam.next} label="先発平均の浸透"/><${MiniHelp} label="スタイルの浸透の見方">
-    <p>先発平均の、スタイルへの習熟。練習と出場で伸び、使わないスタイルは少しずつ下がります。陣形・配置では変わりません。指示を変えると、近いスタイルの値になります。</p>
+    <p>先発平均の、スタイルへの習熟。練習と出場で伸び、使わないスタイルは少しずつ下がります。体力系の練習では伸びません。陣形・配置では変わりません。指示を変えると、近いスタイルの値になります。</p>
     <ul>${TACTIC_STYLES.map(s=>html`<li key=${s.id}><span>${s.name}</span><b>${pct(fam.styles[s.id])}%</b></li>`)}</ul>
   </${MiniHelp}></div>`;
 }

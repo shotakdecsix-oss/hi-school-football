@@ -149,3 +149,21 @@
   .home-screen .home-day .home-word {font-size:11px;}
   .home-screen .home-band {grid-template-columns:minmax(0,1fr) minmax(90px,27%);gap:4px;}
 }
+
+/* 上の帯を1段に（home-head）。今日やることは枠を持たず、ボタンは絵の下に短い語 */
+.shell.mint-pitch.home-merged {grid-template-rows:minmax(0,1fr);}
+.shell.mint-pitch.home-merged>.home-screen {grid-row:1/-1;padding-top:4px;}
+.home-head .home-bar-arrow {display:none;}
+.home-head .home-bar-school {flex:0 1 auto;max-width:152px;min-width:76px;}
+.home-head .home-bar-school strong {font-size:13px;}
+.home-head .home-bar-date strong {font-size:13px;}
+.home-head .home-bar-official {flex:1 1 0;max-width:none;min-width:96px;padding:2px 6px;border-radius:12px;}
+.home-head .home-bar-official strong {font-size:11px;}
+.home-screen .home-head .home-today {flex:0 0 auto;max-width:290px;min-width:96px;min-height:0;padding:0;gap:3px;border:0;background:none;box-shadow:none;}
+.home-screen .home-head .home-today>.home-eyebrow {flex:none;gap:0;padding:4px;font-size:0;}
+.home-screen .home-head .home-todo {display:flex;flex-wrap:nowrap;gap:3px;scrollbar-width:none;}
+.home-screen .home-head :is(.home-chip,.home-news-button) {flex:none;flex-direction:column;gap:1px;min-height:44px;min-width:40px;margin:0;padding:2px 4px;border-radius:10px;font-size:11px;}
+.home-screen .home-head .home-chip.done {flex-direction:row;padding:2px;}
+.home-screen .home-head .home-chip {position:relative;}
+.home-head .home-chip .talk-unread {position:absolute;top:0;right:0;}
+

@@ -679,7 +679,7 @@ button,select {font-size:var(--font-caption);}
 .compact-lineup .pitch-corner {position:static;color:var(--text);background:var(--surface-raised);}
 .pitch-swap-status {flex:1;min-width:140px;margin:0 0 0 6px;
   color:var(--text);font-size:var(--font-small);line-height:1.3;}
-.compact-lineup .roster-picker.starter-picker {position:fixed;inset:106px 12px 12px calc(76px + env(safe-area-inset-left));
+.compact-lineup .roster-picker.starter-picker {position:fixed;inset:106px 12px 12px calc(76px + var(--safe-left,0px));
   min-height:0;max-height:none;box-shadow:0 4px 20px #0008;}
 .compact-lineup .candidate-legend {align-items:center;color:var(--text-muted);font-size:var(--font-small);}
 .player-focus .radar text {font-size:var(--font-small);fill:var(--text);}

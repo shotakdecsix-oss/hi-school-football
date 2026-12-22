@@ -1,3 +1,4 @@
+import {copyState} from './cold.js';
 import { AB, NAB } from '../engine/abil.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
 import { ownPlayers, primaryPosition,isActivePlayer } from './players.js';
@@ -56,7 +57,7 @@ export const sessions=e=>[sessionPlan(e),sessionPlan(e.pm||e)];
 const validRestThreshold=value=>value===null||Number.isInteger(value)&&value>=0&&value<=100;
 export function changeRestThreshold(state,value) {
   if(!validRestThreshold(value))throw new Error('疲労度は0〜100の整数で指定してください');
-  const next=structuredClone(state);
+  const next=copyState(state);
   next.club.training.restThreshold=value;
   return next;
 }
@@ -118,11 +119,11 @@ export const sessionLabel = entry => entry.menu === 'match' ? '試合（自動�
 export const menuLabel = entry => entry.pm ? `午前 ${sessionLabel(entry)} ／ 午後 ${sessionLabel(entry.pm)}` : sessionLabel(entry);
 export function changeWeek(state,week) {
   if (!Array.isArray(week) || week.length!==7 || !week.every(validPlan)) throw new Error('1週間のメニューが不正です');
-  const next=structuredClone(state); next.club.training.week=week.map(dayPlan); return next;
+  const next=copyState(state); next.club.training.week=week.map(dayPlan); return next;
 }
 // ルーチンの「おすすめの重点・強度」を保存する（club.training.bulk。任意フィールド）。無効な重点・強度は保存しない
 export function setBulk(state,bulk) {
-  const next=structuredClone(state);
+  const next=copyState(state);
   if(bulk===null){delete next.club.training.bulk;return next;}
   if(!validBulk(bulk))throw new Error('おすすめの重点・強度が不正です');
   next.club.training.bulk={theme:bulk.theme,intensity:bulk.intensity};return next;
@@ -141,7 +142,7 @@ export function changeDay(state,day,entry) {
   if (isWinterBreak(day)) throw new Error('年末年始は部活動の休養日です');
   if (isCampDay(state,day)) throw new Error('合宿の日程です');
   if (entry!==null && !validPlan(entry)) throw new Error('日別メニューが不正です');
-  const next=structuredClone(state);
+  const next=copyState(state);
   if (entry===null) delete next.club.training.overrides[day];
   else next.club.training.overrides[day]=dayPlan(entry);
   return next;
@@ -149,7 +150,7 @@ export function changeDay(state,day,entry) {
 export function savePattern(state,name) {
   name=name.trim();
   if (!name || name.length>20) throw new Error('パターン名は1〜20文字で入力してください');
-  const next=structuredClone(state), t=next.club.training, found=t.patterns.find(p=>p.name===name);
+  const next=copyState(state), t=next.club.training, found=t.patterns.find(p=>p.name===name);
   if (found) found.week=structuredClone(t.week);
   else {
     if (t.patterns.length>=5) throw new Error('保存パターンは5つまでです');
@@ -375,7 +376,7 @@ export function conditionFactor(player,k,boost=0) {
 }
 export function growthReports(state) {return state.inbox.filter(e=>e.kind==='growth').slice().reverse();}
 export function markGrowthRead(state) {
-  const next=structuredClone(state);
+  const next=copyState(state);
   for(const e of next.inbox) if(e.kind==='growth') e.done=true;
   return next;
 }

@@ -12,15 +12,39 @@ const sharedRecord = key => key.startsWith('season:') || key.startsWith('reports
 
 export function touchArchive(state) { state.meta.archiveRev = (state.meta.archiveRev ?? 0) + 1; }
 
-// 全体の複製。終わった年度の試合・年度の記録は共有する（年度更新以外では書き換えない決まり）。
-export function cloneState(state) {
-  const season = seasonOf(state), { matches, archive, ...rest } = state, out = structuredClone(rest);
-  out.matches = {};
-  for (const id of Object.keys(matches)) out.matches[id] = isPastMatch(state, matches[id], season) ? matches[id] : structuredClone(matches[id]);
-  const { seasons, records, replays, ...other } = archive;
-  out.archive = { ...structuredClone(other), seasons: seasons.slice(), replays: { ...replays },
-    records: Object.fromEntries(Object.entries(records).map(([key, value]) => [key, sharedRecord(key) ? value : structuredClone(value)])) };
+// 試合の複製。自校の試合の記録 own（再現用の入力。1試合 約40KB）は書いたら変えないので共有する（項目の順は保つ）。
+function cloneMatch(match) {
+  const out = {};
+  for (const key of Object.keys(match)) out[key] = key === 'own' ? match.own : structuredClone(match[key]);
   return out;
+}
+
+// 全体の複製（項目の順もそのまま）。終わった年度の試合・年度の記録・今季の試合の記録 own は共有する（書き換えない決まり。書き換えるときは丸ごと差し替える）。
+// 操作のたびの更新はこれを使う（structuredClone(state) は過去の全試合を写すので年を追うほど重い）。
+export function copyState(state) {
+  const season = seasonOf(state), out = {};
+  for (const key of Object.keys(state)) {
+    if (key === 'matches') {
+      const matches = state.matches, copy = out.matches = {};
+      for (const id of Object.keys(matches)) copy[id] = isPastMatch(state, matches[id], season) ? matches[id] : cloneMatch(matches[id]);
+    } else if (key === 'archive') out.archive = copyArchive(state.archive);
+    else out[key] = structuredClone(state[key]);
+  }
+  return out;
+}
+function copyArchive(archive) {
+  const out = {};
+  for (const key of Object.keys(archive)) {
+    const value = archive[key];
+    out[key] = key === 'seasons' ? value.slice() : key === 'replays' ? { ...value } :
+      key === 'records' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, sharedRecord(k) ? v : structuredClone(v)])) : structuredClone(value);
+  }
+  return out;
+}
+// 同じ複製で、matches と archive（の中の seasons・replays・records）を後ろに並べる（日送りなどの従来の順）。
+export function cloneState(state) {
+  const { matches, archive, ...rest } = copyState(state), { seasons, records, replays, ...other } = archive;
+  return { ...rest, matches, archive: { ...other, seasons, replays, records } };
 }
 
 // 保存用の分割。world＝熱い側（archiveHot を含む）、archive＝冷たい側（終わった年度の試合を含む）。

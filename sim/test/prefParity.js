@@ -67,10 +67,12 @@ function finishYear(s){
 // 控え9人（2026-12-14 SHO 承認の SCHEMA 32）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（31→32）と、年度替わりの控えが9人になることだけ。
 // 3つの種とも、版を31に戻し控えを7人にすると旧値と一致を確認。
 // 新入生と成長の見直し（2026-12-19 SHO 確認待ち。PR #640）: 他校の力（POWER_SHIFT）・新入部員の下げ幅・合宿・成長係数が変わり、新規開始・年度替わりとも値を更新。
+// B135（2026-12-22 SHO 承認）: 自動選出の割り当てを変えたため更新。新規開始の差は先発に連動する背番号（persons.*.play.no）だけ（種7・100001で確認）、
+// 年度替わり後は先発の違いによる成長の差も入る。sim/friendly.js を変更前に戻すと旧値と一致を確認。
 const EXPECTED={
-  7:['4b790ce9f91823a4bf50d53b1591d08babc1246bcb66fd2e8bab8b3ff5fd8b62','4a0a360b4ab080fbb97d1d1df80c8887fc113819ab0247735c04c796760f77aa'],
-  11:['7670644f0387ac22e2e49c77e3b597722d2572062a3c9d219919087f28b1a6df','3d7689bf7ae7a7b2fa83dbfa1a8eb80a6451d6f7ad41d2d3db3bcdaee3e596a2'],
-  100001:['936525b54a07b712a45d76d9e2245c8434abf038e8b828576b881c1451b0dfbe','2a623b59c78711d580d763f382cd828bacd588b251653a02913d24c1eba375a7']
+  7:['94bbe1b83fbdbe7c0b07eb62bab96d9bc7dbf7c1be46e0341bbe628657af5235','fc041d1a4b3e7e32b116ca14416785d8498add8ddb681b0a9a0f9338dfca04b6'],
+  11:['7670644f0387ac22e2e49c77e3b597722d2572062a3c9d219919087f28b1a6df','59ffa633eb50a2a7f29dafed97e7d818c75b69cc33c702c5fb8ccd8b972f2886'],
+  100001:['6f3184aa881f2343a04668c45fbb7056034d32829e4252f2c1379bca1ddc08f8','a80e339049e7f87eb39624da5b9381e55a82f3701e0545ab32f75928f6e0b569']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){

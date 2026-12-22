@@ -1,4 +1,4 @@
-import {html,useMemo,useState} from './vendor/preact-htm.js';
+import {html,useMemo} from './vendor/preact-htm.js';
 import {graduationNotice,retirementCeremony} from '../sim/ceremonies.js';
 import {dateLabel} from '../sim/clock.js';
 import {opponentId} from '../sim/competitions.js';
@@ -17,16 +17,16 @@ function matchLabel(state, match) {
   return `${comp}・${schoolDisplayName(state,opponentId(state,match))}戦`;
 }
 
+// 引退の日（B207）: 全員のカードを1画面に並べてスクロールで見る。
+// 定期報告の下のボタンはホームでは隠れる（dashboard.css）ので、1枚ずつ送る形にはしない。
 export function RetirementCeremony({state,report,onAcknowledge,busy,readOnly}) {
-  const [index,setIndex] = useState(0);
   const {lastMatch,cards} = useMemo(()=>retirementCeremony(state,report),[state,report]);
-  const card = cards[index], done = ()=>onAcknowledge(report.id);
   return html`<section class="period-report coach-report soft-ui" aria-label="引退の日">
-    <header><h2><${LineIcon} name="team"/> 引退の日</h2><small>${dateLabel(report.day)}${lastMatch?` · ${matchLabel(state,lastMatch)}`:''}</small></header>
+    <header><h2><${LineIcon} name="team"/> 引退の日</h2><small>${dateLabel(report.day)}${lastMatch?` · ${matchLabel(state,lastMatch)}`:''}${cards.length?` · 3年生${cards.length}人`:''}</small></header>
     <div class="report-body">
-      ${card?html`<article class="farewell-card soft-card">
-        <${Portrait} player=${card.player} size=${72}/>
-        <div><small>3年生 · ${primaryPosition(card.player)} · ${index+1} / ${cards.length}人</small>
+      ${cards.length?html`<div class="farewell-list">${cards.map(card=>html`<article key=${card.player.id} class="farewell-card soft-card">
+        <${Portrait} player=${card.player} size=${56}/>
+        <div><small>3年生 · ${primaryPosition(card.player)}</small>
           <h3>${card.player.name.join(' ')}</h3>
           <p>総合力 ${card.initial===null?'':`${card.from} ${(card.initial/10).toFixed(1)} → `}${(card.current/10).toFixed(1)}</p>
           <p>公式戦通算 ${card.apps}試合 · ${card.goals}得点</p>
@@ -34,12 +34,10 @@ export function RetirementCeremony({state,report,onAcknowledge,busy,readOnly}) {
             ${[card.highlight.goals?`${card.highlight.goals}得点`:'',card.highlight.isMom?'MOM':''].filter(Boolean).join('・')}</p>`:''}
           <blockquote>「${card.quote}」</blockquote>
         </div>
-      </article>`:html`<p>3年生が引退しました。</p>`}
+      </article>`)}</div>`:html`<p>3年生が引退しました。</p>`}
     </div>
     <footer class="actions">
-      ${cards.length>1?html`<button disabled=${busy||index===0} onClick=${()=>setIndex(index-1)}>前の選手</button>`:null}
-      ${index<cards.length-1?html`<button disabled=${busy} onClick=${()=>setIndex(index+1)}>次の選手</button>`:null}
-      <button class="primary" disabled=${busy} onClick=${done}>${readOnly?'ニュースへ戻る':index<cards.length-1?'全員分を飛ばす':'確認して続ける'}</button>
+      <button class="primary" disabled=${busy} onClick=${()=>onAcknowledge(report.id)}>${readOnly?'ニュースへ戻る':'確認して続ける'}</button>
     </footer>
   </section>`;
 }

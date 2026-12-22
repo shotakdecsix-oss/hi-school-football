@@ -42,17 +42,20 @@ function TierGauge({tier}){
 export function ExtremeOutlook({state,outlook}){
   const dialog=useRef(null);
   const {combos,tier}=outlook;
+  // B136: まだ使えない機能の用語は見せない。T は解禁（2年目の10月）まで出さず、C も組が無いうちは行ごと隠す
+  const locked=tier==='locked';
+  if(locked&&!combos.length)return null;
   const name=id=>state.persons[id]?.name?.join(' ')??'';
   const cLabel=combos.length?`コンビ 可 ${combos.length}組`:'コンビ 不可';
   const tLabel=tier==='locked'?'チームエクストリーム まだ（2年目の10月から）':`チームエクストリーム ${T_WORD[tier]}`;
   const need=nextTierNeed(outlook);
   const needLabel=!need?'':need.top?'連携・能力とも最高の段':`次の段（${T_WORD[need.tier]}）まで 連携${need.link.ok?'届いた':'不足'}・能力${need.abil.ok?'届いた':'不足'}`;
-  return html`<div class="xo-row" role="group" aria-label=${`エクストリームの見込み ${cLabel}・${tLabel}`}>
+  return html`<div class="xo-row" role="group" aria-label=${`エクストリームの見込み ${cLabel}${locked?'':`・${tLabel}`}`}>
     <strong class="xo-label">エクストリーム</strong>
     <span class=${`xo-c${combos.length?' on':''}`} title=${cLabel}><b>C</b>${combos.length
       ?html`${combos.slice(0,MAX_ICONS).map(c=>html`<${ComboPairIcon} key=${c.id} a=${c.a} b=${c.b}/>`)}${combos.length>MAX_ICONS?html`<small>+${combos.length-MAX_ICONS}</small>`:null}`
       :html`<small>不可</small>`}</span>
-    <span class="xo-t" title=${tLabel}><small>現在</small><b>T${tier==='locked'?'解禁前':T_WORD[tier]}</b><${TierGauge} tier=${tier}/></span>
+    ${locked?null:html`<span class="xo-t" title=${tLabel}><small>現在</small><b>T${T_WORD[tier]}</b><${TierGauge} tier=${tier}/></span>`}
     ${need?html`<button type="button" class="xo-needs" title=${needLabel} aria-label=${`${needLabel}。説明を開く`} onClick=${()=>dialog.current?.showModal()}>${need.top?html`<small>最高段階</small>`:html`<small>T${T_WORD[need.tier]}までに必要</small><${NeedGauge} label="連携" part=${need.link}/><${NeedGauge} label="能力" part=${need.abil}/>`}</button>`:null}
     <button type="button" class="xo-help" aria-label="エクストリームの見込みの説明" onClick=${()=>dialog.current?.showModal()}>？</button>
     <dialog ref=${dialog} class="coach-help-dialog xo-dialog" aria-label="エクストリームの見込み">
@@ -61,11 +64,10 @@ export function ExtremeOutlook({state,outlook}){
         <h3>C コンビ（スキルの組）</h3>
         <p>組になるスキルを持つ2人が、両方スタメンにいれば「可」。試合で同じ崩しに2人とも関わると発動することがあります。1人が両方のスキルを持っていても成立しません。図では2人を曲線で結びます。</p>
         ${combos.length?html`<ul>${combos.map(c=>html`<li key=${c.id}><${ComboPairIcon} a=${c.a} b=${c.b}/> ${traitOf(c.a)?.name} × ${traitOf(c.b)?.name}：${c.pairs.map(([i,j])=>`${name(outlook.ids[i])}・${name(outlook.ids[j])}`).join(' / ')}</li>`)}</ul>`:html`<p>いまのスタメンでは、そろう組はありません。</p>`}
-        <h3>T チームエクストリーム</h3>
+        ${locked?null:html`<h3>T チームエクストリーム</h3>
         <p>スタメン11人の連携の平均と、能力（11人の能力の平均）で決まります。${abilScaleLine()}両方が基準に届いた段階が出ます。戦術理解は関係しません。</p>
         <ul>${tierRuleLines().map((l,i)=>html`<li key=${i}>${l}</li>`)}<li>どちらかが「低」の基準に届かない・11人そろわない：なし</li></ul>
-        ${outlook.full?html`<p>いまの11人：連携 ${pct(outlook.link)}・能力 ${abilTxt(outlook.abil)}</p><p>T の横の2本のゲージは、次の段までの近さです。届いたものにチェック、足りないものに「不足」が付きます。能力は調子・疲れ・ポジションの向き不向きでも上下します。</p>${outlook.fam!=null?html`<p class="xo-ref">参考（T には関係しない）：戦術理解 ${pct(outlook.fam)}</p>`:null}`:html`<p>スタメンが11人そろうと計算します。</p>`}
-        <p>チームエクストリームは2年目の10月から出ます。それまでは「まだ」と表示し、C だけが起こります。</p>
+        ${outlook.full?html`<p>いまの11人：連携 ${pct(outlook.link)}・能力 ${abilTxt(outlook.abil)}</p><p>T の横の2本のゲージは、次の段までの近さです。届いたものにチェック、足りないものに「不足」が付きます。能力は調子・疲れ・ポジションの向き不向きでも上下します。</p>${outlook.fam!=null?html`<p class="xo-ref">参考（T には関係しない）：戦術理解 ${pct(outlook.fam)}</p>`:null}`:html`<p>スタメンが11人そろうと計算します。</p>`}`}
       </div>
     </dialog>
   </div>`;

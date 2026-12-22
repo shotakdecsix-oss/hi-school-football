@@ -27,12 +27,14 @@ import {INJURIES} from '../sim/injuries.js';
 import {careerLabel} from '../sim/generation.js';
 import {Radar} from './players.js';
 import {winnerOf} from '../sim/competitions.js';
+import {weekMatches,ResultMark} from './resultOverlay.js';
 import {primaryPosition} from '../sim/players.js';
 import {transitionReason} from '../sim/seasonTransition.js';
 import {ConversionReport} from './conversion.js';
 import {judgeTarget,judgeExtra} from '../sim/yearGoals.js';
 import {RetirementCeremony} from './ceremonies.js';
 import {LineIcon} from './lineIcon.js';
+import {schoolKit} from '../data/kits.js';
 import {WeekSteps} from './feel.js';
 import {ReportReveal} from './hsReveal.js';
 export const playTimeLabel=seconds=>`${Math.floor(seconds/3600)}時間${Math.floor(seconds%3600/60)}分`;
@@ -54,6 +56,12 @@ export function topChanges(changes,n=3) {
   }
   return [...by.values()].sort((x,y)=>y.total-x.total||x.id.localeCompare(y.id)).slice(0,n)
     .map(({id,total,abilities})=>({id,total,list:[...abilities].sort(([k,a],[l,b])=>b-a||k-l).slice(0,2)}));
+}
+// B138: 週報の先頭に、今週の試合と大会の結果。
+function WeekMatches({state,summary}) {
+  const rows=weekMatches(state,summary.from,summary.to);
+  if(!rows.length)return null;
+  return html`<section class="week-matches" aria-label="今週の試合" style=${`--rc:${schoolKit(state.schools[state.ownSchool],state.ownSchool).main}`}><h3>今週の試合 <small>${rows.length}試合</small></h3><ul>${rows.map(r=>html`<li key=${r.id}><${ResultMark} outcome=${r.outcome}/><b>${r.label}</b><span>${r.opponent}</span><small>${r.date} · ${r.competition}</small>${r.progress?html`<strong>${r.progress}</strong>`:null}</li>`)}</ul></section>`;
 }
 function ReportHeadline({state,report,summary,changes}) {
   const [top]=topChanges(changes,1);
@@ -98,7 +106,7 @@ export function ReportScreen({state,report,busy,onAcknowledge,onAct,onPage,onSuc
   `;
   return html`<${ReportReveal} state=${state} report=${report}><section class="period-report coach-report soft-ui" aria-label=${readOnly?'ニュースの本文':'定期報告'}>
     <header><h2><${LineIcon} name="report"/> ${title}</h2><small>${dateLabel(report.day)} · ${readOnly?'保存した報告':'上のボタンで確認して続けられます'}${playerSnapshots?' · 学年・調子は報告時点':''}</small></header>
-    <div class="report-body">${weekly?html`<${WeekSteps} state=${state} report=${report}/>`:null}${summary?html`<${ReportHeadline} state=${state} report=${report} summary=${summary} changes=${changes}/>
+    <div class="report-body">${weekly&&summary?html`<${WeekMatches} state=${state} summary=${summary}/>`:null}${weekly?html`<${WeekSteps} state=${state} report=${report}/>`:null}${summary?html`<${ReportHeadline} state=${state} report=${report} summary=${summary} changes=${changes}/>
       <details class="report-details"><summary>詳しく見る</summary>${detail}</details>`:detail}</div>
     ${readOnly?html`<footer><button onClick=${()=>onAcknowledge(report.id)}>ニュースへ戻る</button>${targets.length?html`<button class="primary success-open" disabled=${busy} onClick=${onSuccess}>サクセスで育てる</button>`:null}</footer>`:null}
   </section><//>`;

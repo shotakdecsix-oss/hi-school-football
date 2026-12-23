@@ -90,7 +90,7 @@ try{
       }
       await navigate(prefix+'/success.html?go=new');await click('.sx-form button:not([type])');
       await wait('!!document.querySelector(".sx-offer")');await click('.sx-offer');await clickText('このクラブに入団する');
-      await wait('!!document.querySelector(".sx-bar")');await sleep(600);await capture('success-'+version);await inspect('サクセス '+version);
+      await wait('!!document.querySelector(".sx .bar-head")');await sleep(600);await capture('success-'+version);await inspect('サクセス '+version);
       if(version==='after'){await size(390,844);await capture('success-portrait');await inspect('サクセス 縦');await size(844,390);}
       await navigate(prefix+'/pro.html?go=new');await clickText('卒業生なし');await click('.pro-club');await clickText('▶ 始める');
       await wait('!!document.querySelector(".sx.pro .bar-nav")');await contains('名簿');await wait('!!document.querySelector(".pro-roster")');
@@ -124,7 +124,7 @@ try{
   }else if(mode==='otherMatches'){
     await navigate('/pro.html?go=new');await clickText('卒業生なし');await click('.pro-club');await clickText('▶ 始める');
     await wait('!!document.querySelector(".sx.pro .bar-nav")');await clickText('先発');await wait('document.body.innerText.includes("プリセット")');
-    await clickText('🏠 ホーム');await clickText('▶ 観戦');await wait('!!document.querySelector(".match-hud")');
+    await clickText('🏠 ホーム');await clickText('試合を観戦');await wait('!!document.querySelector(".match-hud")');
     await sleep(3000);await capture('league-match-after');
     const calculate=async()=>{await click('.bar-more');await clickText('指定分まで計算');await wait('!!document.querySelector("dialog[aria-label=指定分まで計算][open]")');
       await evaluate('(()=>{const f=document.querySelector("dialog[aria-label=指定分まで計算] form"),s=f.querySelector("select");s.value=Array.from(s.options).find(o=>+o.value>45).value;f.requestSubmit();})()');

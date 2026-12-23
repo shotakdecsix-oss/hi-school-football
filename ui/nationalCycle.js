@@ -1,7 +1,7 @@
 // 日本代表監督モードの周期の画面（B23 D-5）: 進行表・次の試合（遊ぶ／簡易）・予選表と大会・成績。文字より絵とゲージ。
 import { html, useEffect, useRef, useState } from './vendor/preact-htm.js';
 import { LineIcon } from './lineIcon.js';
-import { ModeNav } from './bars.js';
+import { ModeNav, HeadRow } from './bars.js';
 import { ScreenHelp } from './coachHelp.js';
 import { Q } from './dashboard.js';
 import { NATIONS } from '../data/nations.js';
@@ -106,15 +106,14 @@ export function CycleScreen({ state, recent, profile, notice, busy, onPlay, onCa
     ? cupStatus(q2 === false ? false : qualTable(state, legacy ? 0 : 3).ok) : '';
   return html`<div class="nat-home">
     <${NationalNav} page="home" busy=${busy} matchReady=${!!ng} onPlayers=${onPlayers} onTactics=${onTactics} onPlay=${onPlay} onSchedule=${onSchedule}/>
-    <header class="bar nat-home-bar">
-      <${NationalCrest} size=${38}/>
+    <${HeadRow} class="nat-home-bar" right=${html`<small class="bar-state nat-home-notice" role="status">${notice}</small>
+      <${ScreenHelp} topic="代表ホーム" lines=${HOME_HELP}/>
+      <button class="settings-button" aria-label="設定" title="設定" onClick=${() => setOver('settings')}>⚙</button>`}
+      main=${html`<button class="primary nat-home-primary" disabled=${busy || (!end && !ng)} onClick=${end ? onNext : onPlay}>${end ? '次の4年間へ' : action} <${LineIcon} name="next"/></button>`}>
+      <${NationalCrest} size=${32}/>
       <div class="nat-home-year"><small>日本代表</small><strong>監督${end ? state.cycle.no * YEARS : info?.season}年目</strong></div>
       <span class="nat-home-event">${end ? '4年間終了' : event + (number === null ? '' : ' 第' + number + '戦')}</span>
-      <small class="nat-home-notice" role="status">${notice}</small>
-      <${ScreenHelp} topic="代表ホーム" lines=${HOME_HELP}/>
-      <button class="settings-button" aria-label="設定" title="設定" onClick=${() => setOver('settings')}>⚙</button>
-      <button class="primary nat-home-primary" disabled=${busy || (!end && !ng)} onClick=${end ? onNext : onPlay}>${end ? '次の4年間へ' : action} <${LineIcon} name="next"/></button>
-    </header>
+    </${HeadRow}>
     <div class="nat-home-content">
       <section class="nat-home-todo" aria-label="今やること">
         <strong><${LineIcon} name="next"/> 今やること</strong>

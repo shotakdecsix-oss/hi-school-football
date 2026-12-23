@@ -55,7 +55,7 @@ try{
       for(let week=0;week<3;week++){await click('.sx-training-scenes button');await button(week===2?'練習して練習試合へ':'今週を練習する');if(week<2)await button('次の週へ');}
       await button('全体観戦');
     }else{
-      await go('/pro.html?go=new');await button('卒業生なし');await click('.pro-club');await button('▶ 始める');await button('▶ 観戦');
+      await go('/pro.html?go=new');await button('卒業生なし');await click('.pro-club');await button('▶ 始める');await button('試合を観戦');
     }
     await wait(`!!document.querySelector('.pitch-fallback-notice')&&!!document.querySelector('[aria-label="試合の2Dピッチ"]')`);
     check(await evaluate(`!document.querySelector('.pitch3d-canvas')&&document.querySelector('.pitch-fallback-notice').textContent.includes('2D')`),mode+' 2D表示');

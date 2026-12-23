@@ -1,9 +1,8 @@
 .home-competition-progress { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 5px 0; font-size: 12px; }
 .home-school-name { margin: 0; font-size: clamp(16px, 3vw, 27px); line-height: 1.15; }
 /* 公式戦を中心に置く共通レイアウト。図はすべて端末内のSVG/CSS。 */
-.shell {grid-template:56px minmax(0,1fr)/var(--nav-w) minmax(0,1fr);position:relative;}
-.bar {grid-column:2;grid-row:1;padding:5px 12px;gap:8px;background:var(--surface-inset,#eee7d2);}
-.bar-date {display:grid;gap:1px;min-width:0;margin-right:auto;}
+.shell {grid-template:auto minmax(0,1fr)/var(--nav-w) minmax(0,1fr);position:relative;}
+.bar-date {display:grid;gap:1px;min-width:0;}
 .bar-date small {color:#1d6b45;font-size:10px;letter-spacing:.08em;}
 .bar-date strong {font-size:13px;overflow:hidden;text-overflow:ellipsis;}
 .advance-button {min-width:142px;white-space:nowrap;}
@@ -130,7 +129,7 @@
 .day-tile h3 {font-size:11px;white-space:nowrap;gap:2px;}
 .countdown span {white-space:nowrap;letter-spacing:.02em;font-size:10px;}
 @media(prefers-reduced-motion:reduce){.training-picture.animated * {animation:none!important;}}
-@media(max-width:750px){.dashboard{padding:8px;}.dashboard-lead{gap:8px;grid-template-columns:minmax(0,1.7fr) minmax(165px,1fr);}.fixture-hero{padding:12px;}.fixture-heading{gap:10px;}.countdown b{font-size:48px;}.fixture-meta{margin-block:10px;}.day-tile{padding:6px 3px;}.tile-session{font-size:9px;}.week-timeline{gap:4px;}.tactics-layout{padding:6px;gap:6px;grid-template-columns:minmax(0,1.6fr) minmax(205px,1fr);}.tactics-summary,.tactics-main{padding:8px;}.tactics-main>.match-tabs{top:-8px;}.match-hub .match-tabs button{flex:1 0 28%;}.bar{padding-inline:8px;}.bar-date strong{font-size:12px;}.advance-button{min-width:132px;padding-inline:9px;}}
+@media(max-width:750px){.dashboard{padding:8px;}.dashboard-lead{gap:8px;grid-template-columns:minmax(0,1.7fr) minmax(165px,1fr);}.fixture-hero{padding:12px;}.fixture-heading{gap:10px;}.countdown b{font-size:48px;}.fixture-meta{margin-block:10px;}.day-tile{padding:6px 3px;}.tile-session{font-size:9px;}.week-timeline{gap:4px;}.tactics-layout{padding:6px;gap:6px;grid-template-columns:minmax(0,1.6fr) minmax(205px,1fr);}.tactics-summary,.tactics-main{padding:8px;}.tactics-main>.match-tabs{top:-8px;}.match-hub .match-tabs button{flex:1 0 28%;}.bar-date strong{font-size:12px;}.advance-button{min-width:132px;padding-inline:9px;}}
 
 /* 高校ホーム（B112-a）。サクセス「今週」と同じ作り: 丸み16のカード・ゲージ・右上の「？」・▼続き。
    疲労は1か所・1語、7日は1行の帯、下馬評は1行。語の途中では折り返さず、はみ出すものは省略記号。選択・強調は枠の太さ・印・字でも分かる。

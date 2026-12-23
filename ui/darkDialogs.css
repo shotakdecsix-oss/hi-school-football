@@ -114,8 +114,6 @@ body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog::backdrop, .nat.ds-dark .
 }
 .shell.ds-dark .home-screen .home-card > header {padding-right: var(--tap-min);}
 .shell.ds-dark .home-screen .home-band-plan > header {padding-right: var(--tap-min);}
-.shell.ds-dark .bar :is(.settings-button, .advance-button) {min-width: var(--tap-min); min-height: var(--tap-min);}
-.shell.ds-dark .bar .settings-button {width: var(--tap-min);}
 
 /* 代表ホームだけを共通の面と文字に切り替える。国旗・代表章・競技場の絵は維持する。 */
 .sx.nat.ds-dark {
@@ -144,7 +142,7 @@ body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog::backdrop, .nat.ds-dark .
 .sx.nat.ds-dark .nat-home .bar-nav button:disabled, .sx.nat.ds-dark .nat-home button:disabled {
   background: var(--bg-disabled); color: var(--text-disabled); opacity: 1;
 }
-.sx.nat.ds-dark .nat-home :is(.nat-home-bar, .nat-home-card, .nat-home-todo) {
+.sx.nat.ds-dark .nat-home :is(.nat-home-card, .nat-home-todo) {
   background: var(--bg-panel); color: var(--text-main); border: var(--bw-panel) solid var(--ds-border);
   border-radius: var(--r-panel); box-shadow: var(--shadow-bevel);
 }

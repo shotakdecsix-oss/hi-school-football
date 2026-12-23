@@ -294,7 +294,7 @@ async function historicalNational(page, dimensions) {
   await page.locator('.library-entry').filter({ hasText: '2010' }).click();
   await button(page, '下書きに反映').click();
   await captureHistorical(page, 'applied-2010', dimensions);
-  await page.locator('.nat-tactics-bar button').click();
+  await page.locator('.nat-tactics .bar-head > button:first-child').click();
   await page.getByRole('button', { name: /保存せず戻る/ }).click();
   await button(page, '戦術').click();
   assert.deepEqual(await saved(), before);

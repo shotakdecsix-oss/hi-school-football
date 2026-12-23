@@ -186,7 +186,7 @@ try{
         await wait('!!document.querySelector(".sx.pro .bar-nav")');await shots(n+'-home');
         await contains('名簿');await wait('!!document.querySelector(".pro-roster")');await shots(n+'-players');
         await contains('先発');await wait('document.body.innerText.includes("プリセット")');await shots(n+'-tactics');
-        await contains('ホーム');await clickText('▶ 観戦');await matchShot(n);
+        await contains('ホーム');await clickText('試合を観戦');await matchShot(n);
       }else{
         await navigateTo(prefix+'/national.html?go=new');await clickText('開始');await wait('!!document.querySelector(".nat-count")');await clickText('確定');
         await wait('!!document.querySelector(".nat-home")');await shots(n+'-home');await click('.settings-button');await shots(n+'-home-settings');await contains('閉じる');

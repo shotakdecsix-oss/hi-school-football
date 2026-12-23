@@ -17,7 +17,7 @@ const viewport = portrait ? { width: 390, height: 844 } : { width: 844, height: 
 // 種類: [選択子（今の名前と新しい名前）, 帯の高さ/幅, ボタンの高さ, 文字]
 const KINDS = {
   左ナビ: ['.bar-nav', portrait ? V['--nav-band-h'] : V['--nav-w'], V['--nav-btn-h'], V['--nav-font']],
-  見出し行: ['.bar-head, header.bar, .sx-bar, .nat-home-bar, .nat-tactics-bar', V['--head-h'], V['--bar-btn-h'], V['--bar-font']],
+  見出し行: ['.bar-head', V['--head-h'], V['--bar-btn-h'], V['--bar-font']],
   タブ行: ['.bar-tabs', V['--tab-h'], V['--bar-btn-h'], V['--bar-font']],
   操作行: ['.bar-ops, .lineup-toolbar', V['--ops-h'], V['--bar-btn-h'], V['--bar-font']],
   下部の帯: ['.bar-foot, .pitch-max-bar', V['--foot-h'], V['--foot-btn-h'], V['--bar-font']],
@@ -42,7 +42,7 @@ async function measure(p, where) {
     const uniq = (f) => [...new Set(bs.map(f))];
     return {
       kind, name: [...e.classList].slice(0, 3).join('.'), size: Math.round(kind === '左ナビ' && innerWidth > innerHeight ? r.width : r.height),
-      btnH: uniq((b) => Math.round(b.getBoundingClientRect().height)), radius: uniq((b) => getComputedStyle(b).borderTopLeftRadius), font: uniq((b) => parseFloat(getComputedStyle(b).fontSize)),
+      btnH: uniq((b) => Math.round(b.getBoundingClientRect().height)), radius: uniq((b) => getComputedStyle(b).borderTopLeftRadius), font: [...new Set(bs.filter((b) => !b.matches('.settings-button, .bar-gear') && !b.closest('.home-today')).map((b) => parseFloat(getComputedStyle(b).fontSize)))], // ⚙ は絵、今日やることは絵の下の短い語（11）
       over: Math.max(0, e.scrollWidth - e.clientWidth), cut: bs.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.innerText.trim()),
     };
   })), KINDS);
@@ -95,7 +95,7 @@ const MODES = {
   J: ['Jリーグ', async (p) => {
     await click(p, '卒業生なし', 2000); await click(p, '栃木SC'); await click(p, '始める', 3000); await close(p);
     await measure(p, 'J ホーム'); await tabs(p, 'J', ['先発', '名簿', '順位']);
-    await click(p, 'ホーム'); await click(p, '▶ 観戦', 5000); await close(p); await measure(p, 'J 試合中');
+    await click(p, 'ホーム'); await click(p, '試合を観戦', 5000); await close(p); await measure(p, 'J 試合中');
   }],
 };
 

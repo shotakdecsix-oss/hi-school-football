@@ -26,6 +26,7 @@ import {StrengthRatio,shareRatio} from './strengthRatio.js';
 import {baseSetup} from '../sim/friendly.js';
 import {TrainingScene} from './trainingScene.js';
 import {FatigueTop,RecentResults,LeagueStanding} from './homePanels.js';
+import { HeadRow } from './bars.js';
 const newsTitles={sponsor:'スポンサーの打診',vendor:'業者の売り込み',yearEvent:'次の代づくり・年度のしめくくり',growth:'週次の練習・成長報告',monthly:'月次の活動報告',retirement:'3年生の引退',generation:'卒業・新入生の入部',recruiting:'視察・勧誘の開始',injury:'怪我・復帰',camp:'合宿の報告',birthday:'選手の誕生日',alumni:'卒業生のキャリア',league:'県リーグの昇降格',suspension:'出場停止',compEnd:'大会の優勝・準優勝',arc:'続きもの 結末'};
 
 // ---- 高校ホーム（B112-a）: 疲労は1か所・1語、7日は1行の帯、下馬評は1行。説明は「？」へ。作りはサクセス「今週」（ゲージ・？・▼続き）にそろえる ----
@@ -142,7 +143,7 @@ export function Dashboard({state,onNavigate,onNews,talk,head}) {
   const arcOpen=talk?openArcScenes(state):[]; // B79-A4 続きもの（届いた話。ポップアップを「あとで」にしたものを含む）
   if(home?.unread||arcOpen.length)todo.push({icon:'talk',word:'部員の話',badge:(home?.unread??0)+arcOpen.length,act:()=>home.talks.length?talk.onOpen(home.talks[0].id):arcOpen.length?talk.onArc?.(arcOpen[0].id):talk.onBirthday?.(home.birthdays[0].notice,home.birthdays[0].player)});
   const todayRow=html`<${TodayRow} todo=${todo} onNavigate=${onNavigate} onNews=${()=>setTab('ニュース')}/>`;
-  return html`<main class="coach-screen home-screen" aria-label="高校ホーム">${head?html`<header class="bar home-head">${head.info}${todayRow}${head.tools}</header>`:null}<${ScrollBody} dep=${tab}>
+  return html`<main class="coach-screen home-screen" aria-label="高校ホーム">${head?html`<${HeadRow} class="home-head" right=${head.right} main=${head.main}>${head.info}${todayRow}</${HeadRow}>`:null}<${ScrollBody} dep=${tab}>
     ${tab==='今後7日'?html`<div class="home-week">
       ${day===dayFromDate(2026,4,1)?html`<p class="home-first" role="note"><b>次にすること</b>${setupPrompt?'「戦術を保存」して、':''}右上の「${next&&next.day===day?'公式戦へ':'1日進める'}」を押そう</p>`:null}
       ${head?null:todayRow}

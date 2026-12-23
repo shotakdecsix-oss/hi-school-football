@@ -6,7 +6,7 @@ import {useId} from './vendor/hooks.module.js';
 import {japanWcFaceParts} from '../data/japanWcFaceParts.js';
 import {FACE_SKIN} from '../data/faceparts.js';
 import {lum} from '../data/kits.js';
-import {faceFeatures,Face,moodOf} from './portrait.js';
+import {faceFeatures,Face,moodOf,SIMPLE_MAX} from './portrait.js';
 import {onAccent} from './onAccent.js';
 import {LineIcon} from './lineIcon.js';
 
@@ -17,18 +17,18 @@ const RANKS='GFEDCBAS';
 function Player({card,size}) {
   const {player,kit}=card,f=faceFeatures(player.face.seed,japanWcFaceParts(player.id)),id=`ent${useId()}`;
   const pat=kit.mainPat,sub=kit.mainSub||kit.alt,body='M3 60q2-14 15-16l6 5 6-5q13 2 15 16Z';
-  return html`<svg class="face" viewBox="0 0 48 57" width=${size} height=${size*57/48} role="img" aria-label=${`${player.name.join(' ')}の顔`}>
+  return html`<svg class="face" viewBox="-4 -4 56 61" width=${size} height=${size*61/56} role="img" aria-label=${`${player.name.join(' ')}の顔`}>
     <path d="M19 36h10v9l-5 5-5-5Z" fill=${FACE_SKIN[f.skin]}/>
     <clipPath id=${id}><path d=${body}/></clipPath>
     <path d=${body} fill=${kit.main}/>
     ${pat?html`<path clip-path=${`url(#${id})`} d=${pat==='v'?'M10 40h5v20h-5zM22 40h5v20h-5zM34 40h5v20h-5z':pat==='h'?'M0 49h48v3H0zM0 55h48v3H0z':'M24 40h24v20H24z'} fill=${sub}/>`:null}
     <path d=${body} fill="none" stroke="#182b24" stroke-width="1.3"/>
     <path d="M18 44l6 5 6-5" fill="none" stroke=${kit.alt} stroke-width="2"/>
-    <${Face} features=${f} smile=${moodOf(player)}/>
+    <${Face} features=${f} smile=${moodOf(player)} simple=${size<=SIMPLE_MAX}/>
   </svg>`;
 }
 // 伏せている間の影（顔は出さない）
-const Shadow=({size})=>html`<svg class="ent-shadow" viewBox="0 0 48 57" width=${size} height=${size*57/48} aria-hidden="true">
+const Shadow=({size})=>html`<svg class="ent-shadow" viewBox="-4 -4 56 61" width=${size} height=${size*61/56} aria-hidden="true">
   <path d="M24 9q12 0 12 16t-12 16q-12 0-12-16t12-16ZM3 57q2-12 15-14h12q13 2 15 14Z"/><text x="24" y="31" text-anchor="middle">？</text></svg>`;
 const Star=()=>html`<svg class="ent-star" viewBox="0 0 20 20" width="11" height="11" aria-hidden="true"><path d="M10 1.8l2.5 5.2 5.7.7-4.2 4 1 5.8-5-2.9-5 2.9 1-5.8-4.2-4 5.7-.7Z" fill="currentColor"/></svg>`;
 

@@ -12,6 +12,7 @@ assert.ok(Math.abs(underdog.outcome.reduce((a, b) => a + b) - 1) < 1e-12);
 assert.ok(Math.abs(underdog.outcome[2] - favorite.outcome[0]) < 1e-12);
 assert.equal(outlookResult(underdog,[0,2],'loss'),'健闘');
 assert.equal(outlookResult(underdog,[0,5],'loss'),'完敗');
+assert.equal(outlookResult(underdog,[0,3],'loss'),'負け','3点差以上の負けは健闘にしない');
 assert.equal(outlookResult(underdog,[0,0],'draw'),'健闘');
 assert.equal(outlookResult(underdog,[0,0],'win'),'勝ち（番狂わせ）');
 assert.equal(outlookResult(underdog,underdog.score,'loss'),'負け');

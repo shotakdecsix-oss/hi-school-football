@@ -21,6 +21,8 @@ import { ResultOverlay } from './resultOverlay.js';
 import { TOP_URL, entryOf, dropEntry, autoSave, ConfirmReplace, askNew, askLoad } from './topEntry.js';
 import {usePreference} from './preferences.js';
 import {applyAppearance,readAppearance,validMode,validCustom,DEFAULT_CUSTOM} from './themeCore.js';
+import {fatigueShown} from './fatigueShown.js';
+fatigueShown.on=false; // B183: 代表は蓄積疲労が無いので表示しない
 
 const store = createNationalStore();
 const GO = entryOf(globalThis.location?.search ?? '');

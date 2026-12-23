@@ -37,16 +37,10 @@ function watch(el) {
   observer.observe(el);
   return ()=>observer.unobserve(el);
 }
-let faceSerial=0;
 function drawFace(slot,player) {
   const f=faceFeatures(player.face.seed,japanWcFaceParts(player.id));
   slot.textContent='';
-  render(html`<g transform="translate(-6 -7) scale(.25)"><${Face} features=${f} smile=${moodOf(player)} hair=${hairColor(f)}/></g>`,slot);
-  // 別々に描くとひげの切り抜き id が重なるので、顔ごとに付け替える
-  for(const clip of slot.querySelectorAll('clipPath')){
-    const old=clip.id,id=`${old}-tr${++faceSerial}`;clip.id=id;
-    for(const use of slot.querySelectorAll(`[clip-path="url(#${old})"]`))use.setAttribute('clip-path',`url(#${id})`);
-  }
+  render(html`<g transform="translate(-6 -7) scale(.25)"><${Face} features=${f} smile=${moodOf(player)} hair=${hairColor(f)} simple=${true}/></g>`,slot);
 }
 const escape=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export function TrainingScene({menu,animated=false,intensity='normal',label,players,kit,cover=false,winterBreak=false,background='full'}) {

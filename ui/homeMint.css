@@ -163,3 +163,32 @@
 .home-screen .home-head .home-chip {position:relative;}
 .home-head .home-chip .talk-unread {position:absolute;top:0;right:0;}
 
+
+/* ---- B166: 下の段（直近の結果・順位・行動）と疲労上位。色は --home-* なのでダークも同じ規則。詰めて 844×390 に収める ---- */
+.shell .home-screen .home-week {gap:5px;}
+.shell .home-screen .home-week .home-card {min-height:0;padding-block:5px;}
+.shell .home-screen .home-week .home-day {min-height:64px;padding-block:2px;gap:2px;}
+.shell .home-screen .home-week .home-band-plan>header {margin-bottom:2px;}
+.shell .home-screen .home-week .home-body-state .home-meter {margin:0;}
+.shell .home-screen .home-week .home-body-state .home-big {margin:1px 0 3px;font-size:17px;}
+.shell .home-screen .home-scene figcaption,.shell .home-screen .home-more,.shell .home-screen .talk-unread {font-size:11px;}
+.home-tired {list-style:none;margin:5px 0 0;padding:0;display:grid;gap:2px;}
+.home-tired li {display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:5px;font-size:11px;}
+.home-tired span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.shell .home-screen .home-tired i {display:block;height:6px;background:color-mix(in srgb,var(--home-line) 25%,transparent);border-radius:3px;overflow:hidden;}
+.home-tired i b {display:block;height:100%;background:var(--home-blue);}
+.home-records {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:5px;align-items:stretch;}
+.home-records .home-card>header {justify-content:space-between;padding-right:0;}
+.shell .home-screen .home-records .home-link {min-width:40px;min-height:0;margin:-5px -8px -5px 0;padding:2px 8px;font-size:17px;text-decoration:none;}
+.home-rows {list-style:none;margin:2px 0 0;padding:0;display:grid;}
+.home-rows li {display:flex;align-items:center;gap:5px;min-width:0;font-size:12px;line-height:1.2;}
+.home-rows time {flex:none;font-size:11px;font-variant-numeric:tabular-nums;}
+.home-rows .fixture-outcome {flex:none;color:inherit;}
+.home-rows span:not(.fixture-outcome) {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.home-rows b {flex:none;font-variant-numeric:tabular-nums;}
+.home-rows li.own {font-weight:800;border-radius:5px;background:color-mix(in srgb,var(--home-blue) 16%,transparent);}
+.home-none-row {margin:6px 0 0;font-size:12px;}
+.shell .home-screen .home-records>.home-act {min-height:44px;align-self:start;}
+.shell .home-screen .home-more {min-height:22px;height:22px;padding-block:0;}
+.home-head .home-bar-school {max-width:230px;}
+.shell .home-screen .home-head .home-bar-date small {font-size:11px;}

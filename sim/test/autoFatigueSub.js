@@ -1,5 +1,4 @@
 // 「終了まで」計算中の自動交代（体力しきい値）。再現性・オフで従来と同じ・規定の上限・記録からの再現。
-import './chaseSuggest.js'; // B218
 import assert from 'node:assert/strict';
 import { newGame } from '../state.js';
 import { prepareFriendly, baseSetup } from '../friendly.js';

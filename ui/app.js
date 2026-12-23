@@ -25,6 +25,8 @@ import {ARC} from '../sim/arc.js';
 import {SuccessionPopup} from './succession.js';
 import {successionPending,inheritAceNumber} from '../sim/succession.js';
 import {setCaptain} from '../sim/captain.js';
+import {Intro} from './intro.js';
+import {chooseGoal} from '../sim/coach.js';
 import {Dashboard} from './dashboard.js';
 import {HomeBarInfo} from './homeBarInfo.js';
 import {TacticsScreen,UnsavedMark} from './tactics.js';
@@ -140,6 +142,7 @@ function App() {
   function answer(value) {
     question?.resolve(value); setQuestion(null); confirmDialog.current.close();
   }
+  const [intro,setIntro]=useState(false); // B235
   const [themeMode,setThemeMode]=usePreference('theme','pop',{valid:validMode}),[themeCustom,setThemeCustom]=usePreference('themeCustom',DEFAULT_CUSTOM,{valid:validCustom}),[themeNotes,setThemeNotes]=useState([]); // 見た目の設定（端末の設定。'pop' 以外のとき ds-dark。無い・不正は 'pop'）
   const [kitTheme,setKitTheme]=usePreference('kitTheme',true,{valid:v=>typeof v==='boolean'});
   const [resultAnim,setResultAnim]=usePreference(RESULT_ANIM_KEY,true,{valid:v=>typeof v==='boolean'}),[lateSuggest,setLateSuggest]=usePreference(LATE_SUGGEST_KEY,true,{valid:v=>typeof v==='boolean'});
@@ -214,6 +217,7 @@ function App() {
       const state = TRIAL?await makeDemo(TRIAL,seed,()=>new Promise(resolve=>setTimeout(resolve,0))):newSeasonState(seed,start);
       state.meta.createdAt = Date.now();
       await openGame(state,target,'新しいシーズンを始めました');
+      if(!TRIAL)setIntro(true); // B235: 就任と主力紹介は新規開始の直後だけ（保存しない）
     });
   }
   async function openGame(state,target,notice,keepLive=false) {
@@ -398,7 +402,7 @@ function App() {
       setMessage('診断ファイルのダウンロードを開始しました');
     });
   }
-  async function title() {  await perform(async()=>{await save(current.current);display(null);flow.clearActive();settings.current?.close();setMessage('');setError('');}); }
+  async function title() {  await perform(async()=>{await save(current.current);display(null);setIntro(false);flow.clearActive();settings.current?.close();setMessage('');setError('');}); }
   function saves(mode='load') {
     setSaveMode(mode);setSaveDialogVersion(n=>n+1);setError('');setMessage('');setSlots(null);
     refresh().catch(e=>setError(`保存領域を開けません：${e.message}`));
@@ -574,11 +578,11 @@ function App() {
               </button>`)}</div>
           </dialog>`:null}
       </main>` : html`
-      <div class=${(homeVisible?'shell mint-pitch':'shell')+(topInline?' one-bar':'')+(homeMerged?' home-merged':'')+(themeMode!=='pop'&&(homeVisible||playersVisible)?' ds-dark':'')+(themeMode!=='pop'&&(breakthrough||succession||campOpen||compEnd||pros||talkNotice||arcNotice)?' ds-dialogs-dark':'')} data-report=${!!pending} inert=${animation?true:null}>
-        ${matchTop||homeMerged?null:html`<${HeadRow} right=${settingTools} main=${advanceButton}>${homeVisible?html`<${HomeBarInfo} state=${game} official=${official} trial=${!!TRIAL}/>`:html`<${Emblem} emblem=${emblem} size=${30}/><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day)}</strong></div><span class="bar-next" title=${nextOfficialLabel}>次の公式戦 ${nextOfficialLabel}</span>`}</${HeadRow}>`}
+      <div class=${(homeVisible?'shell mint-pitch':'shell')+(topInline?' one-bar':'')+(homeMerged?' home-merged':'')+(themeMode!=='pop'&&(homeVisible||playersVisible)?' ds-dark':'')+(themeMode!=='pop'&&(breakthrough||succession||campOpen||compEnd||pros||talkNotice||arcNotice)?' ds-dialogs-dark':'')} data-report=${!!pending} inert=${animation||intro?true:null}>
+        ${matchTop||homeMerged?null:html`<${HeadRow} right=${settingTools} main=${advanceButton}>${homeVisible?html`<${HomeBarInfo} state=${game} trial=${!!TRIAL}/>`:html`<${Emblem} emblem=${emblem} size=${30}/><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day)}</strong></div><span class="bar-next" title=${nextOfficialLabel}>次の公式戦 ${nextOfficialLabel}</span>`}</${HeadRow}>`}
         <${ModeNav} current=${page} onSelect=${async n=>{if(n==='試合'&&!await draftGate())return;setNewsId(null);setPage(n);}} items=${NAV.map((n,i)=>({id:n,label:n,icon:html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]}/></svg>`,mark:n==='戦術'&&tacticDraft?html`<${UnsavedMark}/>`:null}))}/>
         ${error?html`<div class="app-error" role="alert">${error}<button aria-label="エラーを閉じる" onClick=${()=>setError('')}>閉じる</button></div>`:null}
-        ${pending&&!(succYear&&succession)?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} onAct=${openPlayerAction} onPage=${p=>{setNewsId(null);setPage(p);}} onSuccess=${TRIAL?null:openSuccess} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='行動'?html`<${ActionsScreen} key=${actionPlayer||'default'} initialPlayerId=${actionPlayer} state=${game} busy=${busy} onChange=${changeTraining} onRecruit=${()=>setPage('勧誘')}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} onChange=${changeTraining} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onSummary=${m=>setSummaryId(m.id)} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} onConfirm=${ask} busy=${busy} onChange=${changeTraining} state=${game}/>`:page==='戦術'?html`<${TacticsScreen} compact=${topInline} key=${draftEpoch} draft=${tacticDraft} onDraft=${setTacticDraft} state=${game} busy=${busy} onSave=${saveSetup} onDelete=${id=>changeTraining(s=>deleteTacticPreset(s,id))}/>`:page==='試合'?html`<${MatchesHub} compact=${topInline} tools=${settingTools} advance=${today?null:advanceButton} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId} talk=${talkHome} head=${homeMerged?{info:html`<${HomeBarInfo} state=${game} official=${official} trial=${!!TRIAL}/>`,right:settingTools,main:advanceButton}:null}/>`}
+        ${pending&&!(succYear&&succession)?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} onAct=${openPlayerAction} onPage=${p=>{setNewsId(null);setPage(p);}} onSuccess=${TRIAL?null:openSuccess} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='行動'?html`<${ActionsScreen} key=${actionPlayer||'default'} initialPlayerId=${actionPlayer} state=${game} busy=${busy} onChange=${changeTraining} onRecruit=${()=>setPage('勧誘')}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} onChange=${changeTraining} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onSummary=${m=>setSummaryId(m.id)} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} onConfirm=${ask} busy=${busy} onChange=${changeTraining} state=${game}/>`:page==='戦術'?html`<${TacticsScreen} compact=${topInline} key=${draftEpoch} draft=${tacticDraft} onDraft=${setTacticDraft} state=${game} busy=${busy} onSave=${saveSetup} onDelete=${id=>changeTraining(s=>deleteTacticPreset(s,id))}/>`:page==='試合'?html`<${MatchesHub} compact=${topInline} tools=${settingTools} advance=${today?null:advanceButton} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId} talk=${talkHome} head=${homeMerged?{info:html`<${HomeBarInfo} state=${game} trial=${!!TRIAL}/>`,right:settingTools,main:advanceButton}:null}/>`}
       </div>`}
     ${breakthrough?html`<${BreakthroughPopup} key=${breakthrough.id} state=${game} report=${breakthrough} busy=${busy} error=${error} onClose=${()=>changeTraining(s=>acknowledgeBreakthrough(s,breakthrough.id))}/>`:null}
     ${succession?html`<${SuccessionPopup} key="succ" state=${game} busy=${busy} error=${error} onClose=${closeSuccession} onCaptain=${id=>succAct(s=>setCaptain(s,id))} onInherit=${(no,to)=>succAct(s=>inheritAceNumber(s,no,to))}/>`:null}
@@ -587,6 +591,7 @@ function App() {
     ${pros?html`<${ProNewsPopup} key=${pros.ids.join()} state=${game} news=${pros} busy=${busy} onClose=${()=>changeTraining(s=>pros.ids.reduce(acknowledgeReport,s))}/>`:null}
     ${talkNotice?html`<${TalkPopup} key=${talkNotice.id} state=${game} notice=${talkNotice} result=${talkResult} busy=${busy} error=${error} onChoose=${answerTalk} onLater=${laterTalkNow} onClose=${closeTalkResult}/>`:null}
     ${arcNotice?html`<${ArcPopup} key=${arcNotice.id} state=${game} notice=${arcNotice} result=${arcResult} busy=${busy} error=${error} onChoose=${answerArc} onLater=${laterArcNow} onClose=${closeArcResult}/>`:null}
+    ${intro&&game?html`<${Intro} state=${game} busy=${busy} error=${error} dark=${themeMode!=='pop'} onGoal=${level=>changeTraining(s=>chooseGoal(s,level))} onClose=${()=>setIntro(false)}/>`:null}
     ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} restCount=${animation.restCount} nextOfficial=${nextOfficialLabel} state=${game} feel=${animation.feel} onDismiss=${animation.dismiss}/>`:null}
     ${summaryId&&game?.matches[summaryId]?.res?html`<${MatchSummary} state=${game} record=${game.matches[summaryId]} colors=${game.matches[summaryId].own?replayColors(game,game.matches[summaryId]):null} onClose=${()=>setSummaryId(null)}/>`:null}
     ${DEV_CALENDAR&&game?html`<dialog ref=${devDialog} class=${'coach-settings soft-ui'+(themeMode!=='pop'?' ds-dark':'')} aria-label="開発メニュー" onCancel=${e=>{if(devSeek.current){e.preventDefault();devSeek.current.cancelled=true;}}}>

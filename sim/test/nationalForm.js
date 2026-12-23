@@ -7,7 +7,7 @@ import { squadPool } from '../national/save.js';
 import { baseTactics, saveTactics, teamInput } from '../national/tactics.js';
 import { prepareCycleMatch, ntView } from '../../ui/nationalPlay.js';
 import { matchAbilities } from '../success/matchInput.js';
-import { slotPositions } from '../friendly.js';
+import { slotPositions, automaticLineup, BENCH_NATIONAL } from '../friendly.js';
 
 const initial = newNational(7291, { mode: 'history' });
 const ids = autoCall(initial.pool, 'friendly', formContext(initial));
@@ -32,7 +32,19 @@ const team = plain.input.teams[0], positions = slotPositions(team.formation);
 for (const [i, p] of team.players.entries()) assert.deepEqual(p.ab, matchAbilities(own.get(p.id), positions[i]));
 for (const p of team.bench) assert.deepEqual(p.ab, matchAbilities(own.get(p.id), own.get(p.id).play.mainPosition));
 const view = ntView(state, candidates.filter((p) => selected.has(p.id)));
-const setup = baseTactics(view), configured = unpack(pack({ ...state, tactics: saveTactics(view, setup) }));
+const setup = baseTactics(view);
+// 戦術の「自動選出」は、第3GKを含めて控え15人を埋める（SHO 2026-12-23）
+{
+  const gks = Object.values(view.persons).filter((p) => p.play.pos.GK === 20);
+  assert.ok(gks.length >= 3);
+  for (const [mode, benchPos] of [['base'], ['form'], ['experience'], ['base', ['GK', 'CB', null, null, null, null, null]]]) {
+    const sel = automaticLineup(view, '4-4-2', () => true, mode, benchPos);
+    assert.equal(sel.length, 11 + BENCH_NATIONAL);
+    assert.equal(new Set(sel).size, sel.length);
+    for (const g of gks) assert.ok(sel.includes(g.id));
+  }
+}
+const configured = unpack(pack({ ...state, tactics: saveTactics(view, setup) }));
 const actual = prepareCycleMatch(configured).input.teams[0];
 assert.deepEqual(actual, teamInput(view, setup).team);
 assert.deepEqual(prepareCycleMatch(state, undefined, setup).input.teams[0], actual);

@@ -34,7 +34,7 @@ function usedOpportunities(input, events, now) {
 // auto（計算中の自動交代）: 交代で入った選手は替えない（B182。監督の予約を打ち消さない。怪我の交代はエンジンが別に行う）。
 // 控えは適性が AUTO_SUB_APT 以上だけを、適性の高い順（同じなら点の順）に選ぶ。
 // dismissed: { 選手id: 「あとで」にした tick }。戻り値: null、または { slot, bench, outId, inId, percent, position, score }
-export function fatigueSuggestion({ input, frame, events = [], persons = {}, dismissed = {}, limit: staLimit = FATIGUE_LIMIT, auto = false, outfield = false }) {
+export function fatigueSuggestion({ input, frame, events = [], persons = {}, dismissed = {}, limit: staLimit = FATIGUE_LIMIT, auto = false }) {
   if (!input || !frame || frame.half === 5 || frame.half < 2 || !frame.sta) return null; // 前半は出さない（SHO 2026-11-26）
   const now = frame.t, team = input.teams[0], inEt = frame.half >= 3;
   const data = substitutionReadout(input, frame, events, 0);
@@ -46,7 +46,7 @@ export function fatigueSuggestion({ input, frame, events = [], persons = {}, dis
   if (pending === 0 && usedOpportunities(input, events, now) >= timesLimit) return null; // 予約済みなら同じ中断に入るので機会は増えない
   const positions = slotPositions(team.formation, team.shape), roles = currentRoles(input, 0, now); // 枠の位置・役割は、疲れた選手でなく「いま入っている枠」のもの（入れ替えは枠が変わらない）
   const tired = data.current
-    .filter(r => r.card !== 2 && !r.out && !r.pending && !(outfield && r.slot === 0) && !(auto && r.entered > 0) && r.fitness && r.fitness.remaining < staLimit
+    .filter(r => r.card !== 2 && !r.out && !r.pending && !(auto && r.entered > 0) && r.fitness && r.fitness.remaining < staLimit
       && !(dismissed[r.id] !== undefined && now - dismissed[r.id] < FATIGUE_COOLDOWN))
     .sort((a, b) => a.fitness.remaining - b.fitness.remaining || a.slot - b.slot);
   for (const out of tired) {
@@ -63,19 +63,6 @@ export function fatigueSuggestion({ input, frame, events = [], persons = {}, dis
     if (best) return { slot: out.slot, bench: best.b.index, outId: out.id, inId: best.b.id, percent: out.fitness.percent, position, score: best.score };
   }
   return null;
-}
-
-// 負けているときの交代の提案（B218。画面で目立たせるだけで、予約は監督が押したときだけ）。
-// 後半・延長で自校が負けていて、交代の予約が無く、人数と機会が残るとき、体力がいちばん少ない外野手と適性のある控えを1組返す。
-// closed: 監督が閉じたときの点差（点差がそれより広がるまで出さない）。戻り値: null、または fatigueSuggestion の形＋{ deficit, left }
-export function chaseSuggestion({ input, frame, events = [], persons = {}, dismissed = {}, closed = 0 }) {
-  if (!input || !frame || frame.half < 2 || frame.half === 5) return null;
-  const deficit = frame.score[1] - frame.score[0];
-  if (deficit <= 0 || deficit <= closed) return null;
-  const changes = substitutionReadout(input, frame, events, 0).changes;
-  if (changes.some(c => c.status === 'pending')) return null;
-  const s = fatigueSuggestion({ input, frame, events, persons, dismissed, limit: Infinity, auto: true, outfield: true });
-  return s && { ...s, deficit, left: input.rules.subs + (frame.half >= 3 ? 1 : 0) - changes.filter(c => c.status !== 'failed').length };
 }
 
 // 「終了まで」「◯分まで」の計算中の自動交代（体力しきい値）。端末設定の選択肢（0=オフ）。既定は観戦中の提案と同じ 50%。

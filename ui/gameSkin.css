@@ -603,3 +603,12 @@ dialog .coach-help-body {color:var(--game-ink)}
 .sx button.pro-pick[aria-pressed=true] {background:#e2ecff;color:var(--game-ink);outline:2px solid var(--game-blue);outline-offset:-2px}
 .sx button:is(.pro-pick,.sx-offer)[aria-pressed=true]:not(.mode-card):not(.player-pin) :is(b,strong,span,small) {color:inherit}
 .sx button.sx-offer[aria-pressed=true]:not(.mode-card):not(.player-pin) span.eyebrow {color:var(--ui-mint-ink)}
+
+/* 2026-12-23 SHO 実機（iPhone 横向き）: 画面最大の操作バーは右下の角へ寄せる。safe-area は角の丸みとホームバーの分だけ使う。 */
+.match-screen.pitch-max:not(.bare) .pitch-max-bar {
+  right:calc(6px + min(var(--safe-right,0px), 14px));bottom:calc(4px + min(var(--safe-bottom,0px), 11px));
+}
+.match-screen.pitch-max .pitch-controls {
+  right:calc(6px + min(var(--safe-right,0px), 14px));bottom:calc(4px + min(var(--safe-bottom,0px), 11px));
+}
+.match-screen.pitch-max .pitch-controls:not(.in-menu) {bottom:calc(60px + min(var(--safe-bottom,0px), 11px))}

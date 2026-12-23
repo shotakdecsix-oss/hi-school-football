@@ -1,7 +1,8 @@
 // 引退の日のアニメーションの絵（docs/design/gemini/15_引退の日アニメーション_v1.html から移したもの）。SVG を直接組み立てる。
 // 変えたのは、顔（ゲームの Face）・ユニフォーム（自校の色と柄）・立ち位置（targetY）だけ。
 import { html, render } from './vendor/preact-htm.js';
-import { FACE_SKIN, HEAD_CHIN, hairColor } from '../data/faceparts.js';
+import { FACE_SKIN, hairColor } from '../data/faceparts.js';
+import { SHAPE_SPEC, eyeY } from '../data/faceart2d.js';
 import { Face } from './portrait.js';
 
 export const DURATION_MS = 6000;
@@ -363,13 +364,13 @@ export function createPlayerSVG(params) {
   const headGroup = svgEl('g', { class: 'player-head' }, headPivot);
 
   // 顔はゲームの顔（ui/portrait.js の Face）をちびキャラの頭の大きさに合わせる
-  const chin = HEAD_CHIN[features.shape];
+  const chin = SHAPE_SPEC[features.shape].chin;
   const fit = `scale(${HEAD_SX}, ${HEAD_SY}) translate(-24, ${-chin})`;
   render(html`<${Face} features=${features} smile=${0} hair=${hair} part="base"/>`, svgEl('g', { transform: fit }, headGroup));
 
   const faceFeatures = svgEl('g', { class: 'player-face-features' }, headGroup);
   // 目の高さは顔の形で違うので、表情は実際の目の位置へ寄せる
-  const eyeShift = ((27 + (features.shape === 2 ? 2 : 0) - chin) * HEAD_SY + 18.5) * 0.7;
+  const eyeShift = ((eyeY(features.shape) - chin) * HEAD_SY + 18.5) * 0.7;
   const faceExpr = svgEl('g', { transform: `translate(0, ${eyeShift.toFixed(2)})` }, faceFeatures);
 
   // Rosy cheek blush (flat translucent ovals - zero blur)

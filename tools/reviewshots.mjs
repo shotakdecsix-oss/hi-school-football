@@ -44,7 +44,7 @@ const vis = (sel, text) => p.locator(`${sel}:visible`, text ? { hasText: text } 
 const exact = (t) => new RegExp(`^\\s*${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`);
 const nav = async (n) => { await p.locator('.bar-nav button:visible', { hasText: exact(n) }).first().click(); await wait(900); };
 const tab = async (n) => { await p.locator('.bar-tabs button:visible, .match-tabs button:visible, [role=tab]:visible', { hasText: exact(n) }).first().click(); await wait(700); };
-const advBtn = () => p.locator('.bar .advance-button').first();
+const advBtn = () => p.locator('.bar-head .advance-button').first();
 const goHome = async () => { await nav('ホーム'); };
 const seenPopups = new Set();
 // 開いているダイアログ（ポップアップ）を 1 回ずつ撮って閉じる。戻り値: 閉じた数

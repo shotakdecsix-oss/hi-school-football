@@ -194,6 +194,7 @@ await import('./finance.js');
 await import('./clubIncome.js');
 await import('./sponsor.js');
 await import('./yearCycle.js');
+await import('./cupPath.js');
 await import('./yearEvents.js');
 await import('./vendorVisit.js');
 await import('./equipment.js');

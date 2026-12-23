@@ -186,7 +186,7 @@ async function walk(p, mode, steps) {
 const MODES = {
   題名: [null, async (p) => { await measure(p, '題名'); await click(p, 'モード選択へ'); await measure(p, 'モード選択'); }],
   高校: ['高校', async (p) => {
-    await click(p, 'スロット 1', 500); await click(p, 'このスロットで始める', 4000);
+    await click(p, 'スロット 1', 500); await click(p, 'このスロットで始める', 4000); await p.locator('.intro-skip').click({ timeout: 2000 }).catch(() => {});
     await measure(p, '高校 開始直後'); await close(p); await measure(p, '高校 ホーム');
     await navs(p, '高校');
     await p.locator('.bar-nav button:visible').first().click(); await p.waitForTimeout(800);

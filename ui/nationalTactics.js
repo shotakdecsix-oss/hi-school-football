@@ -15,7 +15,7 @@ import { squadPool } from '../sim/national/save.js';
 import { rosterIds } from '../sim/national/cycle.js';
 import { NationalCrest } from './nationalArt.js';
 import { NationFlag } from './nationFlag.js';
-import { TabRow } from './bars.js';
+import { TabRow, HeadRow } from './bars.js';
 
 export function nationalView(state) {
   const byId = new Map(squadPool(state).map((p) => [p.id, p]));
@@ -30,8 +30,8 @@ export function BaseTactics({ state, busy, onSave, onBack }) {
     try { setError(''); await onSave(make()); return true; } catch (e) { setError(e.message); return false; }
   };
   return html`<div class="nat-tactics">
-    <div class="nat-tactics-bar"><button onClick=${() => { if (dirty.current && !leave) setLeave(true); else onBack(); }}>◀ ${leave ? '保存せず戻る' : '戻る'}</button>
-      <${NationalCrest} size=${30}/><strong>ベース戦術</strong><small>「試合」で適用。招集後も引き継ぎ</small>${error ? html`<small class="sx-error" role="alert">${error}</small>` : null}</div>
+    <${HeadRow} back=${html`<button onClick=${() => { if (dirty.current && !leave) setLeave(true); else onBack(); }}>◀ ${leave ? '保存せず戻る' : '戻る'}</button>`}>
+      <${NationalCrest} size=${30}/><strong>ベース戦術</strong><small>「試合」で適用。招集後も引き継ぎ</small>${error ? html`<small class="sx-error" role="alert">${error}</small>` : null}</${HeadRow}>
     <${TacticsScreen} state=${view} busy=${busy} onDraft=${(d) => { dirty.current = !!d; if (!d) setLeave(false); }}
       onSave=${(setup) => run(() => saveTactics(view, setup))} onDelete=${(id) => run(() => removeTactics(view, id))}/></div>`;
 }
@@ -54,11 +54,12 @@ export function MatchTactics({ state, opponent, opponentId, competition, busy, o
     } catch (e) { setError(e.message); }
   };
   const p = { state: view, setup, onChange: setSetup, busy };
-  return html`<div class="nat-tactics"><div class="nat-tactics-bar"><button onClick=${onBack}>◀ 戻る</button>
+  return html`<div class="nat-tactics"><${HeadRow} back=${html`<button onClick=${onBack}>◀ 戻る</button>`}
+      main=${html`<button class="primary" disabled=${busy || !complete} onClick=${start}><${LineIcon} name="ball"/> 試合開始</button>`}>
     <span class="nat-tactics-duel"><${NationFlag} id="jpn" name="日本"/> 日本 <b>VS</b> <${NationFlag} id=${opponentId} name=${opponent}/> <strong>${opponent}</strong></span>
-    <small>${competition}</small><small>🚩 ${activeCaptain(state.captain, view.schools.jpn.roster.map((id) => view.persons[id]))?.name.join(' ').trim() ?? '主将なし'}</small></div>
+    <small>${competition}</small><small>🚩 ${activeCaptain(state.captain, view.schools.jpn.roster.map((id) => view.persons[id]))?.name.join(' ').trim() ?? '主将なし'}</small></${HeadRow}>
     <main class="coach-screen match-preparation soft-ui"><${TabRow} current=${tab} onSelect=${setTab} items=${TABS.map(([t, icon]) => ({ id: t, label: html`<${LineIcon} name=${icon}/> ${t}` }))}>
-      <${ScreenHelp} topic="試合準備" lines=${MATCH_HELP}/><button class="primary" disabled=${busy || !complete} onClick=${start}><${LineIcon} name="ball"/> 試合開始</button></${TabRow}>
+      <${ScreenHelp} topic="試合準備" lines=${MATCH_HELP}/></${TabRow}>
       <div class="screen-body">${tab === 'スタメン' ? html`<${MatchPresetPicker} ...${p}/><${LineupEditor} ...${p} compactPitch=${true}/>` : tab === '当日指示' ? html`<${TacticControls} value=${setup.tactics} disabled=${busy} onChange=${(tactics) => setSetup({ ...setup, tactics })}/>` :
         tab === 'セットプレー' ? html`<${SetPieces} ...${p}/>` : html`<${PersonalInstructions} ...${p} disabled=${busy}/>`}
         <p class="inline-notice" role="status">${error || (complete ? '' : 'スタメン11人を選んでください')}</p></div></main></div>`;

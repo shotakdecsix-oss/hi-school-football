@@ -8,7 +8,7 @@ import { createProStore, PRO_SLOTS } from '../sim/pro/store.js';
 import { exportPro, exportName, readProFile } from '../sim/pro/save.js';
 import { ROUNDS, divisionName } from '../sim/pro/consts.js';
 import { Setup } from './proSetup.js';
-import { ModeNav } from './bars.js';
+import { ModeNav, HeadRow, GearMenu } from './bars.js';
 import { LineIcon } from './lineIcon.js';
 import { Home, Roster, Tactics, Standings } from './proScreens.js';
 import { MatchView } from './proMatch.js';
@@ -109,9 +109,8 @@ function App() {
 
   return html`<main class=${`sx pro screen-${screen}`}>
     ${inClub ? html`<${ModeNav} current=${screen} onSelect=${setScreen} items=${TABS.map(([id, icon, label]) => ({ id, label, disabled: savingLibrary, icon: html`<${LineIcon} name=${icon}/>` }))}/>` : null}
-    ${inClub ? html`<header class="sx-bar"><strong>${state.club.name}</strong>
-      <span class="pro-season">${divisionName(state.club.level)}${state.round ? ` ${ownRank(state)}位` : ''} <progress max=${ROUNDS} value=${state.round} aria-label=${`${state.round}/${ROUNDS}節`}/></span>
-      <small role="status">${notice}</small><button disabled=${savingLibrary} aria-label="セーブ" title="セーブ" onClick=${() => setSaves(true)}>💾</button><button aria-label="タイトル" title="タイトル" onClick=${title}>⏏</button></header>` : null}
+    ${inClub ? html`<${HeadRow} right=${html`<small class="bar-state" role="status">${notice}</small><${GearMenu}><button type="button" disabled=${savingLibrary} onClick=${() => setSaves(true)}><${LineIcon} name="save"/> セーブ</button><button type="button" onClick=${title}><${LineIcon} name="flag"/> タイトル</button></${GearMenu}>`}><strong>${state.club.name}</strong>
+      <span class="pro-season">${divisionName(state.club.level)}${state.round ? ` ${ownRank(state)}位` : ''} <progress max=${ROUNDS} value=${state.round} aria-label=${`${state.round}/${ROUNDS}節`}/></span></${HeadRow}>` : null}
     ${error ? html`<p class="sx-error" role="alert">${error} <button onClick=${() => setError('')}>閉じる</button></p>` : null}
     ${screen === 'boot' ? html`<div class="sx-body">${error ? html`<button onClick=${title}>タイトル</button>` : html`<p class="loading">読み込み中…</p>`}</div>` :
       screen === 'setup' ? html`<${Setup} onStart=${start} onBack=${title}/>` :

@@ -26,11 +26,7 @@
   box-shadow:0 2px 0 #0c1f50;
 }
 .nat .nat-home-nav button:disabled { opacity:.58; }
-.sx.nat .nat-home-bar, .sx.nat .sx-bar {
-  border:2px solid #22375e; background:var(--game-paper); color:var(--game-ink);
-  box-shadow:0 2px 0 #243b5c36;
-}
-.nat .nat-home-bar { margin:4px 8px 0; border-radius:13px; }
+.sx.nat .bar-head { --head-line:#22375e; }
 .nat .nat-home-year small, .nat .nat-home-notice { color:#526078; }
 .nat .nat-home-event {
   border:1px solid #8da6d4; border-radius:20px; padding:4px 9px;
@@ -45,7 +41,7 @@
   border-radius:12px; background:#f2f4dd; gap:6px;
 }
 .nat .nat-home-todo > strong { color:var(--nat-ink); }
-.nat .nat-home-card, .nat .nat-detail, .nat .nat-tactics-bar {
+.nat .nat-home-card, .nat .nat-detail {
   border:2px solid #374f77; background:var(--game-paper); color:var(--game-ink);
   box-shadow:0 2px 0 #253c6130;
 }
@@ -141,10 +137,6 @@
 }
 .nat .nat-line-row { grid-template-columns:38px minmax(0,1fr); }
 .nat .nat-row small { color:var(--game-muted,#645646); }
-.nat .nat-player-heading {
-  display:flex; align-items:center; gap:5px; padding:3px 5px; margin-bottom:4px;
-  border-radius:8px; background:var(--nat-navy); color:#fff;
-}
 .nat .nat-detail-side { background:transparent; padding:0; border:0; }
 .nat .nat-detail { border-radius:13px; padding:8px; min-height:100%; }
 .nat .nat-detail > header {
@@ -175,7 +167,7 @@
 .nat .nat-result-score { display:flex; align-items:center; justify-content:center; gap:6px; font-weight:800; }
 
 /* 日程と戦術 */
-.nat .nat-schedule .bar-tabs, .nat .nat-tactics-bar {
+.nat .nat-schedule .bar-tabs {
   background:linear-gradient(110deg,#dce8ff,#fdf6e3 65%);
 }
 .nat .nat-schedule .bar-tabs { align-items:center; }
@@ -184,7 +176,6 @@
 }
 .nat .nat-current-match { color:#1c4694; }
 .nat .nat-table tr.me { background:#dbe8ff; color:#173a85; }
-.nat .nat-tactics-bar { margin:4px 8px; border-radius:11px; padding:3px 6px; }
 .nat .nat-tactics-duel {
   display:inline-flex; align-items:center; gap:5px; color:var(--nat-ink); font-weight:800;
 }
@@ -302,7 +293,6 @@
   .nat .nat-call { grid-template-columns:minmax(0,1fr) 135px; }
   .nat .nat-row { grid-template-columns:2em minmax(0,1fr) 2.5em 1.5em 4.5em 1.3em; gap:2px; }
   .nat .nat-row > span:nth-child(4) { display:none; }
-  .nat .nat-tactics-bar { flex-wrap:wrap; }
 }
 @media (prefers-reduced-motion:reduce) {
   .nat .national-light, .result-world::before { animation:none!important; }

@@ -90,7 +90,7 @@ try{
       }
       await navigate(prefix+'/success.html?go=new');await click('.sx-form button:not([type])');
       await wait('!!document.querySelector(".sx-offer")');await click('.sx-offer');await clickText('このクラブに入団する');
-      await wait('!!document.querySelector(".sx-bar")');await sleep(600);await capture('success-'+version);await inspect('サクセス '+version);
+      await wait('!!document.querySelector(".sx .bar-head")');await sleep(600);await capture('success-'+version);await inspect('サクセス '+version);
       if(version==='after'){await size(390,844);await capture('success-portrait');await inspect('サクセス 縦');await size(844,390);}
       await navigate(prefix+'/pro.html?go=new');await clickText('卒業生なし');await click('.pro-club');await clickText('▶ 始める');
       await wait('!!document.querySelector(".sx.pro .bar-nav")');await contains('名簿');await wait('!!document.querySelector(".pro-roster")');

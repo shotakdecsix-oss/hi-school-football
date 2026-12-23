@@ -1,4 +1,5 @@
 import {layoutPins,facePinSizes} from './pinLayout.js';
+import {fatigueShown} from './fatigueShown.js';
 import {fatigueSwaps} from '../sim/fatigueRest.js';
 import './compactTop.js';
 import {FormationPreview} from './formationPreview.js';
@@ -72,7 +73,7 @@ export function PlayerPin({player,position,selected,onClick,style,stars,role,rol
   const fatigue = player.play.cond.fatigue;
   const level=fatigueLevel(fatigue);
   const pinClass=`player-pin ${selected?'selected':''} ${level?'tired fatigue-'+level:''}`;
-  const label=`${player.play.no} ${fullName(player)} ${position} ${starsLabel(stars)} スタイル理解度 ${Math.round(familiarity*100)}% 疲労 ${Math.round(fatigue)}/100 調子${formArrow(player)}${regPosition(player)?` 登録 ${regPosition(player)}`:''}`;
+  const label=`${player.play.no} ${fullName(player)} ${position} ${starsLabel(stars)} スタイル理解度 ${Math.round(familiarity*100)}%${fatigueShown.on?` 疲労 ${Math.round(fatigue)}/100`:''} 調子${formArrow(player)}${regPosition(player)?` 登録 ${regPosition(player)}`:''}`;
   const compactLabel=()=>[label,ROLE_NAME[role]||role,player.grade?`${player.grade}年`:'',playerTypeShort(player,typeReference),...traitIcons(player).map(t=>t.name)].filter(Boolean).join(' · ');
   // face={w,h}: 顔・番号と名前・型・調子と★だけ。学年・特性・登録・役割の位置・理解度・疲労は長押しの説明に残す
   if(face){
@@ -88,7 +89,7 @@ export function PlayerPin({player,position,selected,onClick,style,stars,role,rol
     <span class="compact-pin-meta"><span class=${'cp-role'+(roleChanged?' changed':'')}>${role||''}</span>${level==='high'?html`<small class="fatigue-tag">疲労大</small>`:null}
       <svg viewBox="0 0 50 10" aria-hidden="true">${Array.from({length:5},(_,i)=>html`<path d="M5 0 6.5 3.2 10 3.6 7.5 6.1 8.1 10 5 8.1 1.9 10 2.5 6.1 0 3.6 3.5 3.2Z" transform=${'translate('+i*10+' 0)'} fill=${i<stars?'#966000':'#d9cbb0'}/>`)}</svg>
       ${player.grade?html`<small class="cp-grade">${player.grade}年</small>`:null}<${RegBadge} player=${player} short=${true}/>${traitIcons(player).map(t=>html`<span class="cp-trait" aria-hidden="true">${t.icon}</span>`)}</span>
-    <span class="compact-pin-bars" aria-hidden="true"><span><i style=${{width:`${familiarity*100}%`}}/></span><span><i data-level=${level} style=${{width:`${fatigue}%`}}/></span></span>
+    <span class="compact-pin-bars" aria-hidden="true"><span><i style=${{width:`${familiarity*100}%`}}/></span>${fatigueShown.on?html`<span><i data-level=${level} style=${{width:`${fatigue}%`}}/></span>`:null}</span>
   </button>`;
   return html`<button class=${pinClass} style=${style} aria-pressed=${!!selected} onClick=${onClick} aria-label=${label}>
     <i class="pin-pos">${position}</i>${role?html`<i class=${`pin-role${roleChanged?' changed':''}`} aria-label=${`役割 ${ROLE_NAME[role]||role}`}>${role}</i>`:null}
@@ -96,7 +97,7 @@ export function PlayerPin({player,position,selected,onClick,style,stars,role,rol
     <small class=${`pin-name${fullName(player).length>8?' xlong':fullName(player).length>6?' long':''}`}>${fullName(player)}</small><small class="pin-type">${playerTypeShort(player, typeReference)}</small>
     <small class="pin-marks"><${RegBadge} player=${player} short=${true}/>${traitIcons(player).map(t=>html`<span role="img" aria-label=${`${t.kind==='weapon'?'武器':'スキル'} ${t.name}`} title=${`${t.name}：${t.desc}`}>${t.icon}</span>`)}${formArrow(player)}</small>
     <${FamiliarityMeter} value=${familiarity} bare=${true}/>
-    <span class="pin-fatigue-row"><span class=${level==='high'?'fatigue-tag':''}>${level==='high'?'疲労大':'疲労'}</span><i class="pin-fatigue"><i data-level=${level} style=${{width:`${fatigue}%`}}/></i></span>
+    ${fatigueShown.on?html`<span class="pin-fatigue-row"><span class=${level==='high'?'fatigue-tag':''}>${level==='high'?'疲労大':'疲労'}</span><i class="pin-fatigue"><i data-level=${level} style=${{width:`${fatigue}%`}}/></i></span>`:null}
   </button>`;
 }
 export function LineupPitch({ children, corner, label = 'スタメンの配置' }) {
@@ -222,7 +223,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
         </select>`;
       if(side){
         // 横画面の控えは1人1行。学年・疲労・理解度は読み上げと長押しの説明に残す
-        const detail=p?[`控え${i+1}`,playerLabelText(p,typeReference),primaryPosition(p),starsLabel(ratings[p.id].stars),p.grade?`${p.grade}年`:'',`疲労 ${fatigueText}`,`スタイル理解度 ${Math.round(familiarity(p.id)*100)}%`].filter(Boolean).join(' · '):`控え${i+1} 空き枠`;
+        const detail=p?[`控え${i+1}`,playerLabelText(p,typeReference),primaryPosition(p),starsLabel(ratings[p.id].stars),p.grade?`${p.grade}年`:'',fatigueShown.on&&`疲労 ${fatigueText}`,`スタイル理解度 ${Math.round(familiarity(p.id)*100)}%`].filter(Boolean).join(' · '):`控え${i+1} 空き枠`;
         const form=p?formPercent(p):null;
         return html`<div class="bench-slot">${posSelect}
           <button aria-pressed=${swapFrom===i+11} aria-label=${detail} title=${detail} onClick=${event=>tap(i+11,event)}>${p?html`
@@ -236,7 +237,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
           <${Portrait} player=${p}/>
           <span class="bench-copy"><${PlayerLabel} player=${p} number=${true}/> <b class="bench-stars">${starsLabel(ratings[p.id].stars)}</b>
             <small>${primaryPosition(p)} <${RegBadge} player=${p}/> ${p.grade?` · ${p.grade}年`:''}
-              ${compactPitch?html`<meter min="0" max="100" value=${fatigue} title=${fatigueText} aria-label=${`疲労 ${fatigueText}`}></meter>`:` · ${fatigueText}`}</small>
+              ${!fatigueShown.on?null:compactPitch?html`<meter min="0" max="100" value=${fatigue} title=${fatigueText} aria-label=${`疲労 ${fatigueText}`}></meter>`:` · ${fatigueText}`}</small>
             <${FamiliarityMeter} value=${familiarity(p.id)} bare=${compactPitch}/>
           </span>`:html`<span>控え${i+1} · 空き枠</span>`}</button>
       </div>`;
@@ -253,7 +254,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
         <button ref=${compactPitch&&editingStarter?focusPickerClose:null} onClick=${closePicker}>閉じる</button>
       </header>
       ${current?html`<div class="candidate-legend"><span>実線 · 候補</span><span>点線 · <${PlayerLabel} player=${current} number=${compactPitch} grade=${true}/>（現在）</span>
-        ${compactPitch&&editingStarter?html`<span>${starsLabel(ratings[current.id].stars)} · 疲労 ${Math.round(current.play.cond.fatigue)}/100</span><${FamiliarityMeter} value=${familiarity(current.id)}/>`:null}
+        ${compactPitch&&editingStarter?html`<span>${starsLabel(ratings[current.id].stars)}${fatigueShown.on?` · 疲労 ${Math.round(current.play.cond.fatigue)}/100`:''}</span><${FamiliarityMeter} value=${familiarity(current.id)}/>`:null}
       </div>`:null}
       <div class="compact-candidates">
         ${!candidates.length?html`<p>適性${minApt}以上の候補はいません。下限を下げて確認できます。</p>`:null}

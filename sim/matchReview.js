@@ -1,3 +1,4 @@
+import { compactOnTarget } from './matchStats.js';
 import { EV, SP } from '../engine/consts.js';
 import { matchXg } from './matchEvents.js';
 
@@ -92,7 +93,7 @@ export function matchReview(sum, engine, stats, score, penalties) {
   if (defending) lines.push(defending);
   if (penalties) lines.push(`PK戦は自校が${penalties[0]}本成功、相手が${penalties[1]}本成功。`);
   if (attacking && (score[1] > 0 || [...scored.keys()].some(origin => !origin.endsWith('半に')))) lines.push(attacking);
-  const onTarget = [0, 1].map(k => stats?.teams?.[k]?.s?.sot);
+  const onTarget = [0, 1].map(k => compactOnTarget(stats, k));
   if (onTarget.every(Number.isFinite)) lines.push(compare('枠内シュート', onTarget));
   return lines.slice(0, 3);
 }

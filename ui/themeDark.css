@@ -26,7 +26,6 @@ html.theme-dark :is(.shell, .shell.mint-pitch, .sx, .sx.nat, .match-screen, .tit
 html.theme-dark :is(.shell:not(.mint-pitch), .sx, .sx.nat, .title-screen) {
   background-color: var(--bg-app); background-image: none; color: var(--text-main);
 }
-html.theme-dark :is(.sx, .shell) .sx-bar, html.theme-dark .shell:not(.mint-pitch) .bar { border-color: var(--ds-border); }
 /* 選択中・決定ボタンは学校色（アクセント）で、上の文字はその色に合う --on-accent */
 html.theme-dark :is(.shell, .sx, .sx.nat, .match-screen, .title-screen, dialog, .entrance) button:is(.primary, [aria-pressed=true], #_):where(:not(.mode-card, .player-pin, .kit-swatch)) {
   background: var(--home-accent); color: var(--on-accent); border-color: var(--home-accent);

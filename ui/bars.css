@@ -1,5 +1,5 @@
 /* バーの共通の形（4モード）。バーの大きさ・角・間隔・文字・並び・あふれ方はここだけに書く。色は各テーマの CSS。
-   規格: docs/design/バーの棚卸しと規格案.md §2。試験: sim/test/barCss.js。順2: タブ行は全画面が .bar-tabs。順3: 左ナビは全モードが .bar-nav。
+   規格: docs/design/バーの棚卸しと規格案.md §2。試験: sim/test/barCss.js。順2: タブ行は全画面が .bar-tabs。順3: 左ナビは全モードが .bar-nav。順4: 見出し行は全画面が .bar-head。
    ほかの CSS のボタン指定に負けないよう :is(#_, …) で詳しさを上げる（#_ という要素は無い）。 */
 :root {
   --nav-w: 56px;
@@ -27,7 +27,6 @@
 }
 html.theme-dark { --nav-bg: var(--bg-nav); --nav-ink: var(--text-sub); --nav-on-bg: var(--home-accent); --nav-on-ink: var(--on-accent); --nav-on-line: var(--home-accent); }
 .bar-head, .bar-tabs, .bar-ops, .bar-foot { box-sizing:border-box; display:flex; flex-wrap:nowrap; align-items:center; gap:var(--bar-gap); min-width:0; padding:0 var(--bar-gap); border-radius:var(--bar-radius); }
-.bar-head { height:var(--head-h); }
 .bar-tabs { flex:none; height:var(--tab-h); margin:1px; border:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; }
 /* タブの列だけ横に流れ、後ろの操作は右に残る。入りきらない幅では行ごと横に流れる */
 .bar-scroll { display:flex; flex:1 1 0; align-items:center; gap:var(--bar-gap); min-width:160px; height:100%; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; position:relative; }
@@ -49,9 +48,8 @@ html.theme-dark { --nav-bg: var(--bg-nav); --nav-ink: var(--text-sub); --nav-on-
 }
 .bar-ops { height:var(--ops-h); }
 .bar-foot { height:var(--foot-h); }
-:is(.bar-head, .bar-ops, .bar-foot) button { flex:none; box-sizing:border-box; height:var(--bar-btn-h); min-width:var(--bar-btn-min-w); border-radius:var(--bar-btn-radius); font-size:var(--bar-font); white-space:nowrap; }
+:is(.bar-ops, .bar-foot) button { flex:none; box-sizing:border-box; height:var(--bar-btn-h); min-width:var(--bar-btn-min-w); border-radius:var(--bar-btn-radius); font-size:var(--bar-font); white-space:nowrap; }
 .bar-foot button { height:var(--foot-btn-h); }
-.bar-head > .bar-title { flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .bar-ops > .bar-more { margin-left:auto; }
 /* 左ナビ（順3。4モード共通）。形も色もここだけ。 */
 :is(#_, .bar-nav) { box-sizing:border-box; width:var(--nav-w); display:flex; flex-direction:column; align-items:center; gap:var(--bar-gap); margin:0; padding:var(--bar-gap) 0; border-radius:0; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; }
@@ -85,8 +83,59 @@ html.theme-dark { --nav-bg: var(--bg-nav); --nav-ink: var(--text-sub); --nav-on-
   :has(> .bar-nav):not(.shell, .nat-home) > .bar-nav { top:auto; right:var(--safe-right, 0px); width:auto; }
 }
 
-/* 高校ホーム（横向き）: 日付・校名・次の公式戦・今日やること・ニュース・設定・日送りを1段に */
-:is(#_, .home-screen) > .bar.home-head { flex:none; height:50px; margin:0 0 6px; padding:2px 5px; gap:var(--bar-gap); justify-content:flex-start; }
-:is(#_, .home-screen) .bar.home-head .settings-button { flex:none; width:36px; min-width:36px; min-height:44px; padding:0; }
-:is(#_, .home-screen) .bar.home-head .advance-button { flex:none; min-width:90px; min-height:44px; margin:0; padding:2px 8px; font-size:var(--bar-font); }
-
+/* 見出し行（順4。全モード・全画面）。高さ・並び・あふれ方はここだけ。地の色はテーマの CSS が --head-* だけを置き換える。
+   並び: 戻る → 中身（紋章・日付・次の試合）→ 保存状態・？・⚙ → 主ボタン。入りきらない文は…で省略 */
+:is(#_, .bar-head) { flex:none; justify-content:flex-start; height:var(--head-h); min-height:var(--head-h); margin:var(--bar-gap) var(--bar-gap) 0; padding:0 var(--bar-gap); border:2px solid var(--head-line, var(--game-line)); border-radius:var(--bar-radius); background:var(--head-bg, var(--game-paper)); color:var(--head-ink, var(--game-ink)); box-shadow:var(--head-shadow, 0 2px 0 #243b5c36); font-size:var(--bar-font); line-height:16px; white-space:nowrap; }
+html.theme-dark { --head-shadow:none; }
+:is(#_, .bar-head) > .bar-title { display:flex; flex:1 1 0; align-items:center; gap:6px; min-width:0; height:100%; overflow:hidden; }
+.bar-title > * { min-width:0; margin:0; }
+.bar-title > :is(strong, span, small, h1) { overflow:hidden; text-overflow:ellipsis; }
+.bar-title > :is(strong, h1) { flex:0 1 auto; }
+.bar-title > :is(svg, img, progress) { flex:none; }
+:is(#_, .bar-title) > h1 { flex:1; font-size:13px; line-height:16px; white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+:is(#_, .bar-head) > .bar-state { flex:0 4 auto; max-width:14em; min-width:0; margin:0; overflow:hidden; text-overflow:ellipsis; font-size:var(--nav-font); }
+.bar-head > .bar-state:empty { display:none; }
+:is(#_, .bar-head):is(#_, .bar-head) > button, :is(#_, .bar-head):is(#_, .bar-head) > .bar-title button { flex:none; box-sizing:border-box; height:var(--bar-btn-h); min-height:var(--bar-btn-h); min-width:var(--bar-btn-min-w); margin:0; padding:0 8px; border-radius:var(--bar-btn-radius); font-size:var(--bar-font); line-height:16px; white-space:nowrap; }
+:is(#_, .bar-head):is(#_, .bar-head) > :is(.settings-button, .bar-gear, .coach-help-button) { width:var(--bar-btn-h); padding:0; }
+:is(#_, .bar-head):is(#_, .bar-head) > :is(.settings-button, .bar-gear) { font-size:18px; }
+:is(#_, .bar-head):is(#_, .bar-head) > .primary { font-weight:800; }
+/* 画面の中身が出す主ボタンの置き場（HeadMain） */
+.bar-main { display:flex; flex:none; }
+.bar-main:empty { display:none; }
+:is(#_, .bar-head):is(#_, .bar-head) > .bar-main > button { flex:none; box-sizing:border-box; height:var(--bar-btn-h); min-height:var(--bar-btn-h); min-width:var(--bar-btn-min-w); margin:0; padding:0 8px; border-radius:var(--bar-btn-radius); font-size:var(--bar-font); font-weight:800; line-height:16px; white-space:nowrap; }
+/* 高校ホーム（横向き）は今日やること・ニュースも同じ行に置く */
+:is(#_, .bar-head) .home-today { flex:0 1 auto; margin-left:auto; }
+:is(#_, .bar-head):is(#_, .bar-head) .home-today :is(.home-chip, .home-news-button) { flex-direction:column; gap:0; padding:0 4px; font-size:var(--nav-font); line-height:13px; }
+:is(#_, .bar-head):is(#_, .bar-head) .home-today .home-chip.done { flex-direction:row; }
+/* 見出し行を持つ画面の割り付け: 見出し行は中身の高さ、残りが中身。行が無い（たたんだ）画面は中身が全部使う */
+:is(#_, .shell):is(#_, .shell) { grid-template-rows:auto minmax(0,1fr); }
+:is(#_, .shell) > .bar-head { grid-column:2; grid-row:1; }
+/* 試合前の見出し行は画面の中にあるので、ほかの画面と同じ位置（上4・左右8）に合わせる */
+:is(#_, .hs-prematch):is(#_, .hs-prematch):has(> .bar-head) { padding-top:0; }
+:is(#_, .hs-prematch) > .bar-head { margin-inline:-2px; }
+/* スタメンでタブを閉じている間（ピッチを広く）は、戦術の見出し行もたたむ。試合前の画面と同じ */
+.shell:has(.side-fold .fold-toggle[aria-expanded=false]) > .bar-head { display:none; }
+.bar-gear-dialog { box-sizing:border-box; width:min(320px, 92vw); padding:12px; border:2px solid var(--head-line, var(--game-line)); border-radius:var(--bar-radius); background:var(--head-bg, var(--game-paper)); color:var(--head-ink, var(--game-ink)); white-space:normal; }
+.bar-gear-title { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.bar-gear-title h2 { margin:0; font-size:16px; }
+.bar-gear-actions { display:grid; gap:8px; margin-top:12px; }
+.bar-gear-dialog button { min-height:44px; }
+@media (orientation:portrait) {
+  :is(#_, .shell):is(#_, .shell) { grid-template-rows:auto minmax(0,1fr) auto; }
+  :is(#_, .shell) > .bar-head { grid-column:1; }
+}
+/* 日付と名前は縮めない。縮むのは次の試合・所属の文と保存状態 */
+.bar-title > .bar-date, .bar-title > .home-bar-date { flex:none; }
+/* 狭い幅（縦画面）: 長い文は2段に。絵で分かるものは絵に（高校ホームは紋章とランクを残して校名を省く） */
+@media (max-width:520px) {
+  :is(#_, .bar-title) > :is(strong, .bar-date) { flex:none; }
+  :is(#_, .bar-title) > :is(span, .bar-next), :is(#_, .bar-head) > .bar-state { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+  :is(#_, .bar-title) > .bar-next { flex:1; font-size:var(--nav-font); line-height:14px; }
+  :is(#_, .bar-head) > .bar-state { max-width:5em; line-height:14px; }
+  :is(#_, .bar-title) > .nat-tactics-duel { flex:1; }
+  /* 下の中身に同じ内容が出る文は省く: 代表ホームの次の試合名、代表の試合前の大会名・主将 */
+  :is(#_, .bar-title) > :is(.nat-home-event, .nat-tactics-duel ~ small) { display:none; }
+  :is(#_, .bar-head) .home-bar-arrow { display:none; }
+  :is(#_, .bar-head) .home-bar-school { flex:none; min-width:0; }
+  :is(#_, .bar-head) .home-bar-school strong { display:none; }
+}

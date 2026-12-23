@@ -21,6 +21,7 @@ import { TacticsLibrary } from './tacticsLibrary.js';
 import { Portrait } from './portrait.js';
 import { POSITION_NAMES } from './successText.js';
 import { PlayerDetailOverlay } from './playerDetail.js';
+import { HeadMain } from './bars.js';
 
 const Ovr = ({ p }) => html`<${Gauge} ovr=${overall(p)}/>`;
 // 名簿・先発から開く詳細（代表と同じ部品）
@@ -45,14 +46,14 @@ export function Home({ state, onPlay, onTactics, onSeasonEnd }) {
       <${Help}>財布＝年俸と移籍金／今季の予算。的＝フロントの目標順位。目標より${MISS_BY}位以上下が${WARN_AT}季続くと警告が出ます（解任はありません）。金額はゲーム用の架空の値です。<//></div>
     ${tie ? html`<span class="eyebrow"><${LineIcon} name="cups"/> ${cupName(tie.cup, tie.stage)} ${tie.isHome ? '🏠' : '✈'}</span>
       <h2><${Dot} name=${tie.opponent}/>${tie.opponent}</h2>
-      <button class="primary pro-go" onClick=${() => onPlay('watch', true)}>▶ 観戦</button>
+      <${HeadMain}><button class="primary pro-go" onClick=${() => onPlay('watch', true)}>試合を観戦 →</button></${HeadMain}>
       <div class="sx-row pro-sub"><button onClick=${onTactics}>⚽ 先発</button><button onClick=${() => onPlay('skip', true)}>⏩ 結果</button></div>` :
     fixture ? html`<span class="eyebrow">第${fixture.round + 1}節 ${fixture.isHome ? '🏠' : '✈'}</span>
       <h2><${Dot} name=${fixture.opponent}/>${fixture.opponent}${state.round ? html` <small>${opp.rank}位</small>` : null}</h2>
-      <button class="primary pro-go" onClick=${() => onPlay('watch')}>▶ 観戦</button>
+      <${HeadMain}><button class="primary pro-go" onClick=${() => onPlay('watch')}>試合を観戦 →</button></${HeadMain}>
       <div class="sx-row pro-sub"><button onClick=${onTactics}>⚽ 先発</button><button onClick=${() => onPlay('skip')}>⏩ 結果</button></div>`
       : html`<span class="eyebrow">シーズン終了</span><h2>${rank <= (PROMOTION.find((x) => x.lower === state.club.level)?.count ?? 0) ? '🎉 昇格圏 ' : ''}${divisionName(state.club.level)} ${rank}位</h2>
-        <button class="primary pro-go" onClick=${onSeasonEnd}>▶ 総括</button>`}
+        <${HeadMain}><button class="primary pro-go" onClick=${onSeasonEnd}>総括へ →</button></${HeadMain}>`}
     ${last ? html`<p class="pro-last"><span class=${`pro-mark m${Math.sign(last.score[0] - last.score[1])}`}>${scoreWord(last.score)}</span> <strong>${last.score.join(' - ')}</strong> <${Dot} name=${last.opponent}/>
       ${scorers.length ? html`<small>⚽ ${scorers.map(([m, , name]) => `${name} ${m}'`).join('・')}</small>` : null}
       ${grad ? html`<small class="pro-gradgoal" title=${grad.school}><${Dot} kit=${grad.kit}/>🎓 ${grad.name} 今季${grad.season}点目</small>` : null}</p>` : null}</section>

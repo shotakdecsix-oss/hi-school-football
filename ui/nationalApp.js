@@ -21,6 +21,7 @@ import { ResultOverlay } from './resultOverlay.js';
 import { TOP_URL, entryOf, dropEntry, autoSave, ConfirmReplace, askNew, askLoad } from './topEntry.js';
 import {usePreference} from './preferences.js';
 import {applyAppearance,readAppearance,validMode,validCustom,DEFAULT_CUSTOM} from './themeCore.js';
+import { HeadRow, GearMenu } from './bars.js';
 import {fatigueShown} from './fatigueShown.js';
 fatigueShown.on=false; // B183: 代表は蓄積疲労が無いので表示しない
 
@@ -166,8 +167,7 @@ function App() {
   const title = () => { saving.current.catch(() => {}).then(() => { location.href = TOP_URL; }); };
   const onPlayers = () => setScreen('players'), onTactics = () => setScreen('tactics');
   return html`<main class=${`sx pro nat screen-${screen}`+(screen==='cycle'&&themeMode!=='pop'?' ds-dark':'')}>
-    ${state && !['cycle', 'schedule', 'result-save', 'versus'].includes(screen) ? html`<header class="sx-bar"><strong>${label(state)}</strong><span/><small role="status">${notice}</small>
-      <button aria-label="セーブ" title="セーブ" onClick=${() => setSaves(true)}><${LineIcon} name="save"/> セーブ</button><button aria-label="タイトル" title="タイトル" onClick=${title}><${LineIcon} name="flag"/> タイトル</button></header>` : null}
+    ${state && !['cycle', 'schedule', 'players', 'tactics', 'prep', 'result-save', 'versus'].includes(screen) ? html`<${HeadRow} right=${html`<small class="bar-state" role="status">${notice}</small><${GearMenu}><button type="button" onClick=${() => setSaves(true)}><${LineIcon} name="save"/> セーブ</button><button type="button" onClick=${title}><${LineIcon} name="flag"/> タイトル</button></${GearMenu}>`}><strong>${label(state)}</strong></${HeadRow}>` : null}
     ${error && screen !== 'result-save' ? html`<p class="sx-error" role="alert">${error} <button onClick=${() => setError('')}>閉じる</button></p>` : null}
     ${screen === 'boot' ? html`<div class="sx-body">${error ? html`<button onClick=${title}>タイトル</button>` : html`<p class="loading">読み込み中…</p>`}</div>` :
       screen === 'start' ? html`<${StartScreen} successPlayers=${hall} canContinue=${hasAuto} onStart=${start} onBack=${title}
@@ -178,7 +178,7 @@ function App() {
       screen === 'result-save' ? html`<section class="sx-body sx-wait" aria-label="試合結果の保存">
         ${busy ? html`<p role="status">試合結果を保存中…</p>` : html`<p class="sx-error" role="alert">${error}</p><button class="primary" onClick=${saveResult}>保存を再試行</button>`}</section>` :
       screen === 'cycle' ? html`<${CycleScreen} state=${state} recent=${recent} profile=${label(state)} notice=${notice} busy=${busy} onPlay=${play} onCall=${() => goCall(null)} onTactics=${onTactics} onPlayers=${onPlayers} onSchedule=${() => setScreen('schedule')} onGame=${quick(simOne)} onStep=${quick(simStep)} onCycle=${quick(simCycle)} onNext=${act(() => startNextCycle(state))} onSaves=${() => setSaves(true)} onTitle=${title}/>` :
-      screen === 'schedule' ? html`<${NationalSchedule} state=${state} busy=${busy} onHome=${() => setScreen('cycle')} onPlay=${play} onTactics=${onTactics} onPlayers=${onPlayers}/>` :
+      screen === 'schedule' ? html`<${NationalSchedule} state=${state} busy=${busy} onHome=${() => setScreen('cycle')} notice=${notice} onSaves=${() => setSaves(true)} onTitle=${title} onPlay=${play} onTactics=${onTactics} onPlayers=${onPlayers}/>` :
       screen === 'players' ? html`<${PlayersView} mode=${state.pool.mode} players=${squadPool(state)} roster=${rosterIds(state)} captain=${state.captain ?? null} onCaptain=${guard((id) => commit(setCaptain(state, id)).catch(() => {}))} onBack=${() => setScreen('cycle')}/>` :
       screen === 'tactics' ? html`<${BaseTactics} state=${state} busy=${busy} onSave=${saveBase} onBack=${() => setScreen('cycle')}/>` :
       screen === 'prep' ? html`<${MatchTactics} state=${state} opponent=${nextGame(state).name} opponentId=${nextGame(state).opp} competition=${stepName(currentStep(state))} busy=${busy} onStart=${kickoff} onBack=${() => setScreen(playOrigin)}/>` :

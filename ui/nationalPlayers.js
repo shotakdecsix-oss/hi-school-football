@@ -8,7 +8,7 @@ import { cardById, personKey } from '../sim/national/cards.js';
 import { shirtNumbers } from '../sim/national/shirt.js';
 import { activeCaptain, boostOf } from '../sim/national/captain.js';
 import { NationalCrest } from './nationalArt.js';
-import { TabRow } from './bars.js';
+import { TabRow, HeadRow } from './bars.js';
 
 export const POS_TABS = [['GK', ['GK']], ['DF', ['CB', 'LB', 'RB']], ['MF', ['DM', 'CM', 'AM']], ['FW', ['LW', 'RW', 'FW']]];
 const fullName = (p) => p.name.join(' ').trim();
@@ -63,9 +63,10 @@ export function PlayersView({ players, roster, captain = null, onCaptain, onBack
     return html`<div class="nat-captain"><button disabled=${!on && !inRoster.has(p.id)} aria-pressed=${on} onClick=${() => onCaptain(on ? null : p.id)}>🚩 ${on ? '主将を外す' : inRoster.has(p.id) ? '主将にする' : '招集外'}</button>
       <small title="戦う試合だけ。簡易の結果は変わりません">${captainEffect(p)}（戦う試合）</small></div>`;
   };
-  return html`<div class="nat-players">
-    <div class="nat-list-side"><div class="nat-player-heading"><${NationalCrest} size=${30}/><strong>代表選手</strong></div>
-      <${TabRow} label="名簿の範囲" current=${all} onSelect=${setAll} items=${[{ id: false, label: '名簿' }, { id: true, label: '全員' }]} lead=${html`<button onClick=${onBack} aria-label="戻る">◀ 戻る</button>`}/>
+  return html`<${HeadRow} back=${html`<button onClick=${onBack} aria-label="戻る">◀ 戻る</button>`}><${NationalCrest} size=${30}/><strong>代表選手</strong></${HeadRow}>
+  <div class="nat-players">
+    <div class="nat-list-side">
+      <${TabRow} label="名簿の範囲" current=${all} onSelect=${setAll} items=${[{ id: false, label: '名簿' }, { id: true, label: '全員' }]}/>
       <${TabRow} label="ポジション" current=${tab} onSelect=${(i) => { setTab(i); setPicked(null); }} items=${POS_TABS.map(([label], i) => ({ id: i, label }))}/>
       <small class="nat-why" role="status">🚩 ${leader ? `主将 ${fullName(leader)}` : named ? `主将なし（${fullName(named)}は招集外）` : '主将なし'}</small>
       <div class="nat-list">${rows.map((p) => html`<button key=${p.id} class="nat-prow" ...${quick.bind(p,{number:numbers.get(p.id)??p.play.no,level:(overall(p)/10).toFixed(1)})} aria-pressed=${p.id === player.id} onClick=${() => setPicked(p.id)}><${PlayerCard} player=${p} number=${numbers.get(p.id)??p.play.no} level=${(overall(p)/10).toFixed(1)} compact=${true} formGauge=${true}/>${p.id===captain?html`<span>🚩</span>`:null}<small title=${originName(p, mode)}>${originMark(p, mode)}</small></button>`)}</div></div>

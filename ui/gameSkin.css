@@ -20,10 +20,6 @@
   background-color:var(--game-mint);
   background-image:repeating-linear-gradient(135deg,#ffffff32 0 22px,#8dcca52e 22px 44px);
 }
-.shell:not(.mint-pitch) .bar,.sx .sx-bar {
-  background:var(--game-paper); border:2px solid var(--game-line);
-  border-radius:13px; margin:4px 8px 0; padding:3px 8px; color:var(--game-ink);
-}
 :is(.shell:not(.mint-pitch),.sx,.match-screen,.title-screen,dialog) button {
   border-color:var(--game-line); border-radius:999px;
   background:var(--game-white); color:var(--game-ink);
@@ -41,13 +37,13 @@
 :is(.shell:not(.mint-pitch),.sx,.match-screen,.title-screen,dialog) :is(input:not([type=checkbox]):not([type=radio]),select) {
   color:var(--game-ink); background:var(--game-white); border-color:#85745e; border-radius:8px;
 }
-:is(.shell:not(.mint-pitch),.sx,.match-screen,.title-screen,dialog) :is(.card,.soft-card,.prematch-heading,.depth-detail,.slot-panel,.zone-side,.match-side,.match-bottom) {
+:is(.shell:not(.mint-pitch),.sx,.match-screen,.title-screen,dialog) :is(.card,.soft-card,.depth-detail,.slot-panel,.zone-side,.match-side,.match-bottom) {
   background:var(--game-paper);color:var(--game-ink);border-color:var(--game-line);border-radius:12px;
 }
 :is(.shell:not(.mint-pitch),.sx,.match-screen) .tactics-library-bar {
   border:1px solid #9b8a6e; padding:3px 6px; gap:6px;
 }
-:is(.shell:not(.mint-pitch),.sx,.match-screen) :is(.bar-tabs,.prematch-heading) {background:var(--game-paper);color:var(--game-ink);border-color:#9b8a6e;outline:1px solid #9b8a6e}
+:is(.shell:not(.mint-pitch),.sx,.match-screen) .bar-tabs {background:var(--game-paper);color:var(--game-ink);border-color:#9b8a6e;outline:1px solid #9b8a6e}
 :is(.shell:not(.mint-pitch),.sx,.match-screen) .match-tabs {
   display:flex;gap:4px;align-items:center;
 }
@@ -68,7 +64,7 @@
 .shell:not(.mint-pitch) .pin-fatigue i i {background:#c45a17}
 .sx .sx-card-icon,.sx .sx-icon-title,.sx .sx-card-head .eyebrow {color:#24529a}
 .sx .sx-card-head {background:#dceadb}
-.sx :is(.sx-bar small,.sx-table small,.muted) {color:var(--game-muted)}
+.sx :is(.sx-table small,.muted) {color:var(--game-muted)}
 .sx .sx-table :is(th,td),.sx .pro-table :is(th,td) {border-color:var(--game-rule)}
 .sx .own-row {background:#e1ebff;color:#183e83}
 dialog {background:var(--game-paper);border:2px solid var(--game-line);border-radius:15px}
@@ -218,7 +214,6 @@ dialog .coach-help-body {color:var(--game-ink)}
   #app {display:block!important}
   .portrait {display:none!important}
   .shell,.shell.mint-pitch,.shell:has(> :is(.match-preparation,.club-screen,.graduate-detail)) {grid-template: auto minmax(0,1fr) auto / minmax(0,1fr)}
-  .shell>.bar {grid-column:1;grid-row:1;min-width:0;flex-wrap:wrap;white-space:normal;padding:3px 6px}
   .shell> :is(.coach-screen,.home-screen,.period-report,.dashboard,.main,.details) {grid-column:1;grid-row:2;min-width:0;min-height:0}
   .home-screen :is(.home-top,.home-bottom,.home-band) {grid-template-columns:minmax(0,1fr)}
   .home-screen .home-card {min-width:0}
@@ -250,11 +245,6 @@ dialog .coach-help-body {color:var(--game-ink)}
 .shell:not(.mint-pitch) .squad-table.mode-状態 .player-card-meta {gap:3px}
 .shell:not(.mint-pitch) .squad-table-head {background:var(--game-paper);color:var(--game-muted)}
 @media(orientation:portrait) {
-  .shell>.bar {justify-content:flex-start;align-content:center;gap:4px 6px}
-  .shell>.bar .bar-date {flex:1;min-width:100px}
-  .shell>.bar .bar-next {flex:1 1 100%;order:4;white-space:normal;line-height:1.2;overflow:visible}
-  .shell>.bar .advance-button {min-width:100px}
-  .shell>.bar .settings-button {width:40px;min-width:40px}
   .shell .squad-table.mode-状態 .squad-table-head,.shell .squad-table.mode-状態>button {grid-template-columns:minmax(150px,1fr) 54px 25px 42px;gap:3px;padding-inline:3px}
   .shell .squad-table.mode-状態 meter {width:38px}
   .shell .squad-table.mode-状態 .player-card-copy {display:grid}
@@ -275,7 +265,6 @@ dialog .coach-help-body {color:var(--game-ink)}
   .sx .sx-two {grid-template-rows:none;grid-auto-rows:auto;overflow:auto;align-content:start}
   .sx .sx-two>section,.sx .sx-two>div {overflow:visible;min-height:0}
   .sx .sx-focus-cards button {min-height:80px}
-  .sx .sx-bar {flex-wrap:wrap;gap:4px;white-space:normal}
   .pro-roster,.pro-roster tbody,.pro-roster tr,.pro-roster td {display:block}
   .pro-roster thead {display:none}
   .pro-roster tr {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 5px;border:1px solid var(--game-line);border-radius:10px;margin:5px 0;padding:5px}
@@ -304,8 +293,6 @@ dialog .coach-help-body {color:var(--game-ink)}
   .shell .squad-table.mode-状態 meter {width:54px}
   .nat-players {display:block!important}
   .nat-detail-side {overflow:visible;margin-top:8px}
-  .sx .sx-bar strong {flex:1 1 100%;white-space:normal;overflow-wrap:anywhere}
-  .sx .sx-bar small {flex:1}
 }
 .result-special .result-body {position:relative;overflow:hidden}
 .result-special .result-body::after {content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#f7ca52 0 2px,transparent 3px) 0 0/27px 33px,radial-gradient(ellipse at center,#70a5ff 0 2px,transparent 3px) 9px 12px/39px 29px;opacity:.55;animation:champion-confetti 1.8s ease-out both}

@@ -142,7 +142,7 @@ const MODES = {
     await measure(p, 'J 開始'); await click(p, '卒業生なし', 2000); await measure(p, 'J クラブ選び'); await click(p, '栃木SC'); await click(p, '始める', 3000); await close(p);
     await measure(p, 'J ホーム'); await tabs(p, 'J ホーム');
     await navs(p, 'J');
-    await click(p, 'ホーム'); await click(p, '▶ 観戦', 5000); await close(p); await measure(p, 'J 試合中');
+    await click(p, 'ホーム'); await click(p, '試合を観戦', 5000); await close(p); await measure(p, 'J 試合中');
   }],
 };
 

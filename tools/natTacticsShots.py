@@ -25,7 +25,7 @@ with sync_playwright() as p:
             pg.click(f'.tactics-screen .soft-tabs button:has-text("{t}")'); shot(pg, f'0{i+3}_{t}', w, h)
         pg.click('.tactics-screen .soft-tabs button:has-text("スタメン")'); pg.select_option('select[aria-label="フォメ"]', '4-3-3')
         pg.locator('.tactics-screen header > button').last.click(); pg.wait_for_timeout(600); shot(pg, '08_保存後', w, h)
-        pg.click('.nat-tactics-bar button'); pg.wait_for_selector('.nat-cycle')
+        pg.click('.nat-tactics .bar-head > button:first-child'); pg.wait_for_selector('.nat-cycle')
         pg.click('.nat-next button:has-text("試合")'); pg.wait_for_selector('.match-preparation'); shot(pg, '09_試合戦術', w, h)
         for t in ['当日指示', 'セットプレー', '個人指示']:
             pg.click(f'.match-preparation .soft-tabs button:has-text("{t}")'); shot(pg, f'10_{t}', w, h)

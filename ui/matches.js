@@ -135,7 +135,10 @@ export function MatchesHub({state,busy,onStart,onSchedule,fixtureId:chosen,compa
   // 高校の見出し: 大会名・回戦・相手・日付と、始めるボタン1つ。当日の試合がない日は日送りを置く
   const comp=fixture&&state.comps[fixture.comp];
   const title=!fixture?'次の試合は未定です':[practice?'練習試合':competitionTitle(comp.name),practice?null:comp.kind==='league'?`第${fixture.round}節`:roundLabel(comp,fixture.round),`vs ${schoolDisplayName(state,opponentId(state,fixture))}`,dateLabel(fixture.day)].filter(Boolean).join('・');
-  const startButton=html`<button class="primary start-match" disabled=${busy||!ready||!complete} onClick=${()=>{try{const confirmed={...setup,selection:setup.selection.filter(Boolean)};const session=prepareOfficial(state,confirmed,fixture.id);session.practice=!!practice;session.preMatchCue=importantMatchCue(state,fixture);session.resultInfo=practice?null:resultInfo(state,fixture,confirmed.selection);onStart(session,confirmed);}catch(e){setNotice(e.message);}}}>${hs?'試合を始める':practice?'練習試合を始める':'公式戦を始める'}</button>`;
+  const [choosing,setChoosing]=useState(false);
+  function start(viewMode){try{const confirmed={...setup,selection:setup.selection.filter(Boolean)};const session=prepareOfficial(state,confirmed,fixture.id);session.practice=!!practice;session.viewMode=viewMode;session.preMatchCue=importantMatchCue(state,fixture);session.resultInfo=practice?null:resultInfo(state,fixture,confirmed.selection);onStart(session,confirmed);}catch(e){setNotice(e.message);}}
+  // 高校は、始める前に観戦・ハイライト・結果だけを選ぶ（B236）
+  const startButton=html`<button class="primary start-match" disabled=${busy||!ready||!complete} onClick=${()=>hs?setChoosing(true):start()}>${hs?'試合を始める':practice?'練習試合を始める':'公式戦を始める'}</button>`;
   const tabItems=['相手','スタメン','体調','当日指示','セットプレー','個人指示'].map(t=>({id:t,label:html`<${LineIcon} name=${MATCH_TAB_ICONS[t]}/> ${t}`}));
   // 高校のスタメンは、見出しとタブを閉じた状態で始める（ピッチを広く）。開始ボタンは右の列に出す
   const folding=hs&&tab==='スタメン',closed=folding&&!barOpen;
@@ -143,7 +146,22 @@ export function MatchesHub({state,busy,onStart,onSchedule,fixtureId:chosen,compa
   return html`<main class=${`coach-screen match-preparation soft-ui${compact?' with-top':''}${hs?' hs-prematch':''}`}>${closed?null:hs?html`<${HeadRow} class="hs-head" right=${html`<${ScreenHelp} topic="試合"/>${tools}`} main=${html`${ready||dueMatch(state)?startButton:null}${advance}`}><h1 title=${title}>${title}</h1></${HeadRow}><${TabRow} current=${tab} onSelect=${setTab} items=${tabItems}/>`:html`<${TabRow} current=${tab} onSelect=${setTab} items=${tabItems}><${ScreenHelp} topic="試合"/>${startButton}</${TabRow}>`}<div class="screen-body">
     ${susNote}
     ${tab==='スタメン'?html`<${LineupEditor} lead=${html`<${MatchPresetPicker} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} eligible=${eligible} matchDay=${true} compactPitch=${true} badge=${html`<${FatigueWarning} state=${state} setup=${setup} eligible=${eligible} busy=${busy} onChange=${setSetup}/>`} suspended=${hs?suspended:null} fold=${fold}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='当日指示'?html`<${TacticControls} value=${setup.tactics} disabled=${busy} onChange=${tactics=>setSetup({...setup,tactics})} fam=${styleFamFor(state,setup)}/>`:fixture?html`<section class="opponent-preview soft-card"><div><span class="eyebrow"><${LineIcon} name="cups"/> ${practice?'PRACTICE MATCH':'OFFICIAL MATCH'}</span><h2>${schoolDisplayName(state,opponentId(state,fixture))}</h2><p>${dateLabel(fixture.day)} · ${competitionTitle(state.comps[fixture.comp].name)}</p><strong>${ready?'今日の試合':`あと${fixture.day-state.clock.day}日`}</strong><p>${fixture.rules.half}分ハーフ ${fixture.rules.ko?'延長・PKは大会規定による':'引き分けあり'}</p><${WeatherForecast} weather=${fixtureWeather(state,fixture)}/><small>当日の変更はこの試合だけ。ベース設定は「戦術」で保存します。</small></div><${MatchStrength} state=${state} fixture=${fixture} setup=${setup}/><${OpponentInfo} state=${state} fixture=${fixture} setup=${setup}/></section>`:html`<section class="empty-state"><h2>次の試合は未定です</h2><p>大会・日程で予定と練習試合の頻度を確認できます。</p><button onClick=${onSchedule}>大会・日程へ</button></section>`}
-    <p class="inline-notice" role="status">${complete?notice:'試合を始めるにはスタメン11人を選んでください'}</p></div></main>`;
+    <p class="inline-notice" role="status">${complete?notice:'試合を始めるにはスタメン11人を選んでください'}</p></div>${choosing?html`<${ViewModeDialog} important=${!!importantMatchCue(state,fixture)} busy=${busy} onChoose=${mode=>{setChoosing(false);start(mode);}} onClose=${()=>setChoosing(false)}/>`:null}</main>`;
+}
+
+// 試合の見方（B236）。おすすめ（主ボタンの色）は、大事な試合なら観戦、ほかはハイライト。試合の結果はどれを選んでも同じ
+const VIEW_MODES=[['watch','speed','観戦','約10分'],['highlight','highlight','ハイライト','約3分'],['result','finish','結果だけ','すぐ']];
+const VIEW_MODE_KEY='match.viewMode',SKIP_DULL_KEY='match.skipDull';
+const viewModeOptions={valid:v=>VIEW_MODES.some(m=>m[0]===v)};
+function ViewModeDialog({important,busy,onChoose,onClose}) {
+  const dialog=useRef(null),recommended=important?'watch':'highlight';
+  const [,setMode]=usePreference(VIEW_MODE_KEY,'watch',viewModeOptions),[skip,setSkip]=usePreference(SKIP_DULL_KEY,true,{valid:v=>typeof v==='boolean'});
+  useEffect(()=>{dialog.current.showModal();},[]);
+  return html`<dialog ref=${dialog} class="view-mode-dialog soft-ui" aria-label="試合の見方" onCancel=${onClose}>
+    <div class="dialog-heading"><h2>試合の見方</h2><button onClick=${onClose}>閉じる</button></div>
+    <div class="view-mode-choices">${VIEW_MODES.map(([id,icon,label,time])=>html`<button key=${id} class=${id===recommended?'primary':''} disabled=${busy} onClick=${()=>{setMode(id);onChoose(id);}}><${LineIcon} name=${icon}/> ${label}<small>${id==='watch'&&!skip?'約20分':time}</small></button>`)}</div>
+    <label class="stop-row"><input type="checkbox" checked=${!skip} onChange=${e=>setSkip(!e.currentTarget.checked)}/>観戦で全部見る（止まった時間と中盤も）</label>
+  </dialog>`;
 }
 
 const LIVE_MS = 180000; // 公式戦の途中保存: 開始時・交代や指示のたび・あとは約3分おき（実時間）
@@ -159,7 +177,9 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
   const runningRef = useRef(false), rpWas = useRef(false); runningRef.current = running;
   const onReplay = on => { if (on) { rpWas.current = runningRef.current; setRunning(false); } else if (rpWas.current) { rpWas.current = false; setRunning(true); } }; // 3Dのリプレイ中は試合を止める
   const [attempt, setAttempt] = useState(0), [error, setError] = useState(''), [status, setStatus] = useState(replay ? '記録を照合中…' : 'キックオフの準備中…');
-  const [speed, setSpeed] = useState(2), [stops, setStops] = useState(() => spectator ? {} : { [EVENT.HALF]: true });
+  const [savedViewMode]=usePreference(VIEW_MODE_KEY,'watch',viewModeOptions),viewMode=session.viewMode??savedViewMode;
+  const [skipDull,setSkipDull]=usePreference(SKIP_DULL_KEY,true,{valid:v=>typeof v==='boolean'}),lastStep=useRef(0),resultRun=useRef(false);
+  const [speed, setSpeed] = useState(()=>readOnly?2:viewMode==='highlight'?0:5), [stops, setStops] = useState(() => spectator ? {} : { [EVENT.HALF]: true });
   const [autoZone,setAutoZone]=useState(false),[lineup,setLineup]=useState(null),seenReds=useRef(new Set());
   const [extremeOpen, setExtremeOpen] = useState(false);
   const [statsOpen,setStatsOpen]=useState(false),[dismissed,setDismissed]=useState({}),[calc,setCalc]=useState(false); // 体力交代の提案を「あとで」にした選手（id→tick）・「終了まで計算」中
@@ -300,15 +320,17 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
       const until = Math.min(t + Math.max(1, Math.round(speed * HZ / 20)), stopT > t ? stopT : Infinity);
       const liveStops={...stops,ownRed:!readOnly,ownInjury:!readOnly};
       const observe = speed <= EXTREME_WATCH_MAX_SPEED;
-      const v = speed===0?await request('watch',{highlight:true,target:stopT,stops:liveStops,trail:mode3d?16:0,observe},'',true):autoWatch?await request('watch',{speed,chanceSpeed,target:stopT,stops:liveStops,trail:mode3d?16:0,observe},'',true):await request('advance', { until, stops:liveStops, trail:mode3d?16:0,observe },'',true);
+      const skip = !readOnly && skipDull;
+      lastStep.current = performance.now();
+      const v = speed===0?await request('watch',{highlight:true,target:stopT,stops:liveStops,trail:mode3d?16:0,observe},'',true):autoWatch?await request('watch',{speed,chanceSpeed,target:stopT,stops:liveStops,trail:mode3d?16:0,observe,skip},'',true):await request('advance', { until, stops:liveStops, trail:mode3d?16:0,observe,skip },'',true);
       if (v && (v.stopped || v.finished || v.frame.t === target || v.frame.t === stopT)) {
         setRunning(false); setStatus(v.finished ? '試合終了' : v.stopped === EVENT.CARD ? '自校の選手が退場しました。フィールドプレーヤー1人の退場時は配置を変更できます。' : v.stopped === EVENT.HALF ? 'ハーフタイム。交代・指示を変更できます。' : '区切りで停止しました。');
         if (v.frame.t === target) setMinute('');
       }
-    }, 50);
+    }, speed ? Math.max(0, 50 - (performance.now() - lastStep.current)) : 50); // 観戦は1回50ms。計算と描画にかかった分は待ちから引く（端末が遅くても見る時間が延びにくい）
     return () => clearTimeout(timer);
     // ハイライトの先読み中は試合時計が進まない。応答ごとに次の処理を予約する。
-  }, [running, busy, view, speed, stops, minute, autoWatch, chanceSpeed]);
+  }, [running, busy, view, speed, stops, minute, autoWatch, chanceSpeed, skipDull]);
   useEffect(() => { runRef.current = running; if (running) setRedReplay(-1); }, [running]); // 退場のスロー再生は止まっている間だけ（再開したら出さない）
   useEffect(() => {
     const pause = () => { if (runRef.current) resumeOnReturn.current = true; setRunning(false); }; // 他のアプリへ移る前に進行中だったら、戻ったあとそのまま続ける
@@ -329,7 +351,7 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
     document.addEventListener('visibilitychange', bv); window.addEventListener('pageshow', bp); window.addEventListener('focus', bf); document.addEventListener('resume', br);
     return () => { clearTimeout(wd); document.removeEventListener('visibilitychange', pause); window.removeEventListener('blur', pause); document.removeEventListener('visibilitychange', bv); window.removeEventListener('pageshow', bp); window.removeEventListener('focus', bf); document.removeEventListener('resume', br); };
   }, []);
-  async function finishCalculation(target = null) {
+  async function finishCalculation(target = null, autoSubs = true) {
     if(locked.current||!latest.current||latest.current.finished)return;
     setPreMatchCue(null);
     skipping.current = true; setGoalQueue([]); setCutQueue([]); setBanner(''); setRedReplay(-1);
@@ -337,7 +359,7 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
     try {
       // 途中の退場・負傷交代は「終了まで」と同じ自動処理。
       // 自動交代（自校のみ・体力しきい値）: 区切りごとにしきい値を切った選手を控えの最上位へ予約。予約は input.changes に残る。
-      const made=[],check=!readOnly&&autoLimit>0?async cur=>{const r=await reserveTiredSubs(cur,{persons,limit:autoLimit,sub:(slot,bench)=>client.current.send('sub',{slot,bench})});made.push(...r.made);return r.view;}:null;
+      const made=[],check=autoSubs&&!readOnly&&autoLimit>0?async cur=>{const r=await reserveTiredSubs(cur,{persons,limit:autoLimit,sub:(slot,bench)=>client.current.send('sub',{slot,bench})});made.push(...r.made);return r.view;}:null;
       setAutoMade([]);
       const v = await request(async()=>{
         const result=await calculateToMinute(latest.current,rules,target,args=>client.current.send('advance',args),check);
@@ -348,6 +370,8 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
       if(mounted.current)setAutoMade(made);
     } finally { skipping.current=false; setCalc(false); }
   }
+  // 「結果だけ」（B236）: 始めたらそのまま終了まで計算する。自動交代はしない（何も操作せずに観戦したときと同じ結果にする）
+  useEffect(()=>{if(session.viewMode!=='result'||readOnly||resultRun.current||!view||busy)return;resultRun.current=true;setMax(false);finishCalculation(null,false);},[view,busy]);
   async function saveResult() {
     const result = await request('result');
     if (!result) return;
@@ -468,7 +492,7 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
       <div class="match-panel">
       ${panel === 'スタッツ' ? (view ? html`<${LiveStats} load=${()=>client.current.send('stats')} tick=${f?.t} finished=${view.finished} input=${view.input} names=${names} persons=${persons} events=${view.events}/>` : record ? html`<p>シュート ${shots.join(' – ')}</p><p>xG（得点見込み） ${xg.map(n=>n===null?'―':n.toFixed(2)).join(' – ')}</p>` : html`<p class="muted">スタッツは試合中・直後に見られます。</p>`) : panel === '体力' ? html`<${MatchFitness} view=${view} persons=${persons} names=${spectator ? names : undefined} onChoose=${canOpenLineup ? openLineup : null}/>` : panel === '実況' ? html`<p>シュート ${shots[0]} - ${shots[1]}</p>
         <${Commentary} rules=${rules} events=${commentaryEvents} lines=${log}/>` : html`
-          <label class="stop-row"><input type="checkbox" checked=${autoWatch} onChange=${e=>setAutoWatch(e.currentTarget.checked)}/>チャンスだけ低速</label><label>チャンス速度<select aria-label="チャンス速度" value=${chanceSpeed} onChange=${e=>setChanceSpeed(+e.currentTarget.value)}><option value="1">×1</option><option value="2">×2</option></select></label><p class="muted">シュート・PKの3秒前から2秒後を低速で観戦します。通常の速さは上の倍率で設定。</p><p>自動停止する場面</p>${[[EVENT.GOAL, 'ゴール'], [EVENT.SHOT, 'シュート'], [EVENT.HALF, 'ハーフタイム']].map(([id, text]) => html`<label class="stop-row"><input type="checkbox" checked=${!!stops[id]} onChange=${e => setStops({ ...stops, [id]: e.currentTarget.checked })} />${text}</label>`)}
+          <label class="stop-row"><input type="checkbox" checked=${autoWatch} onChange=${e=>setAutoWatch(e.currentTarget.checked)}/>チャンスだけ低速</label>${readOnly?null:html`<label class="stop-row"><input type="checkbox" checked=${skipDull} onChange=${e=>setSkipDull(e.currentTarget.checked)}/>止まった時間と中盤を飛ばす</label>`}<label>チャンス速度<select aria-label="チャンス速度" value=${chanceSpeed} onChange=${e=>setChanceSpeed(+e.currentTarget.value)}><option value="1">×1</option><option value="2">×2</option></select></label><p class="muted">シュート・PKの3秒前から2秒後を低速で観戦します。通常の速さは上の倍率で設定。</p><p>自動停止する場面</p>${[[EVENT.GOAL, 'ゴール'], [EVENT.SHOT, 'シュート'], [EVENT.HALF, 'ハーフタイム']].map(([id, text]) => html`<label class="stop-row"><input type="checkbox" checked=${!!stops[id]} onChange=${e => setStops({ ...stops, [id]: e.currentTarget.checked })} />${text}</label>`)}
           <label>指定時間（分）<select aria-label="指定時間（分）" value=${minute} onChange=${e=>setMinute(e.currentTarget.value)}><option value="">指定なし</option>${Array.from({length:Math.floor(maxMinute/5)},(_,i)=>(i+1)*5).map(n=>html`<option value=${String(n)} disabled=${!!f&&matchTargetTick(rules,f,n)<=f.t}>${n}分</option>`)}</select></label><p class="muted">表示時計の指定分で停止します。前の区間の追加時間は含めません。</p>`}
       </div>
     </aside>

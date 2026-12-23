@@ -130,7 +130,7 @@ await step('試合前', async () => {
   await advBtn().click(); await wait(2500); await shot('試合前_相手');
   for (const t of ['スタメン', '体調', '当日指示', 'セットプレー', '個人指示']) await step(`試合前_${t}`, async () => { await tab(t); await shot(`試合前_${t}`); });
   await tab('スタメン');
-  await p.locator('button:visible', { hasText: /試合を始める|公式戦を始める|練習試合を始める/ }).first().click(); await wait(5500); inMatch = true;
+  await p.locator('button:visible', { hasText: /試合を始める|公式戦を始める|練習試合を始める/ }).first().click(); await wait(500); await p.locator('.view-mode-choices button').first().click(); await wait(5500); inMatch = true;
 });
 await step('試合中', async () => {
   if (!inMatch) throw new Error('試合に入れなかった');

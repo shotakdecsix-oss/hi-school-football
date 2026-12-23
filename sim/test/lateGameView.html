@@ -24,7 +24,7 @@ class MockWorker{postMessage(d){let value,error;try{
  }catch(e){error=e.message;}setTimeout(()=>this.onmessage({data:{id:d.id,value,error}}),0);}terminate(){}}
 try{
  render(html`<${MatchesHub} state=${state} fixtureId=${fixture.id} onStart=${s=>{started=s}}/>`,root);
- await until(()=>button(/試合を始める|公式戦を始める|練習試合を始める/));button(/試合を始める|公式戦を始める|練習試合を始める/).click();await until(()=>started);
+ await until(()=>button(/試合を始める|公式戦を始める|練習試合を始める/));button(/試合を始める|公式戦を始める|練習試合を始める/).click();await until(()=>document.querySelector('.view-mode-choices button'));document.querySelector('.view-mode-choices button').click();await until(()=>started);
  window.Worker=MockWorker;render(null,root);await wait(50);
  // 試合を 74 分直前まで進めてから画面を出す（記録の最初から: 画面は先頭から再開できないので、入力へ事前に進めた session を渡さず、分指定で進める）
  render(html`<${MatchScreen} session=${started} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,root);

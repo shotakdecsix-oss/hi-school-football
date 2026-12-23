@@ -458,7 +458,7 @@ function App() {
   // 公式戦の途中保存（練習試合は対象外）。保存できなくても試合は止めない。
   function saveLive(data) {
     if (!flow.active || !match?.session) return;
-    store.saveLive(flow.active.id, { fixture: data.fixture, t: data.t, day: data.day, savedAt: Date.now(), session: { ...match.session, input: data.input, preMatchCue: null, resumeAt: 0, resultInfo: null } }).catch(e => console.warn('途中保存できません', e.message));
+    store.saveLive(flow.active.id, { fixture: data.fixture, t: data.t, day: data.day, savedAt: Date.now(), session: { ...match.session, input: data.input, vs: null, resumeAt: 0, resultInfo: null } }).catch(e => console.warn('途中保存できません', e.message));
   }
   // 「続きから」: 公式戦の途中保存があれば、同じ試合の同じ時刻へ戻す（無効なら捨てる）。
   async function resumeLive(target) {
@@ -467,7 +467,7 @@ function App() {
     const fixture = live.session && state.matches[live.session.id];
     if (!fixture || fixture.res || state.clock.day !== live.session.day) { await store.clearLive(target.id).catch(() => {}); return; }
     const team = live.session.input.teams[0], selection = [...team.players, ...(team.bench || [])].map(p => p.id);
-    setMatch({ session: { ...live.session, resumeAt: live.t, preMatchCue: null, resultInfo: live.session.practice ? null : resultInfo(state, fixture, selection) }, record: null, from: '試合', stats: officialPlayerStats(state, calendar(state.clock.day).season) });
+    setMatch({ session: { ...live.session, resumeAt: live.t, vs: null, resultInfo: live.session.practice ? null : resultInfo(state, fixture, selection) }, record: null, from: '試合', stats: officialPlayerStats(state, calendar(state.clock.day).season) });
     setMessage('公式戦の途中から再開します');
   }
   async function finishMatch(result) {

@@ -47,7 +47,9 @@ export function manOfTheMatch(input,events) {
   // 被シュートが多いだけで有利にならないよう、セーブ数の加点は逓減させ、失点も評価する。
   const score=r=>r.goals*5+r.assists*3+Math.min(8,r.shots)*.3+(r.saves?
     Math.sqrt(r.saves)*1.35+Math.min(5,r.saves)*.2+(goals[1-r.team]===0?1:0)-goals[1-r.team]*.8:0);
-  return [...contributions.values()].sort((a,b)=>score(b)-score(a)||b.goals-a.goals||b.assists-a.assists||b.saves-a.saves||
+  // B132: 勝敗がついた試合は、勝ったチームから選ぶ
+  const rows=[...contributions.values()],winners=rows.filter(r=>goals[r.team]>goals[1-r.team]);
+  return (winners.length?winners:rows).sort((a,b)=>score(b)-score(a)||b.goals-a.goals||b.assists-a.assists||b.saves-a.saves||
     a.player.id.localeCompare(b.player.id))[0]||null;
 }
 export function participants(input, events) {

@@ -1,0 +1,2441 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>蒼嶺高校サッカー部 - 就任と主力紹介 演出案</title>
+<style>
+  /* =========================================================
+     基本トークン（添付ゲーム画面の配色・質感に統一）
+     ※最小文字サイズは全要素 11px 以上を厳守
+     ※ボタン操作領域は全要素 44px 以上を厳守
+     ========================================================= */
+  :root {
+    --bg-outer: #070a09;
+    --bg-base: #121715;
+    --bg-deep: #0b0f0d;
+    --surface: #171e1a;
+    --surface-2: #1f2823;
+    --surface-3: #27322c;
+    --border: #2c3832;
+    --border-strong: #415249;
+    --text-main: #eef3f0;
+    --text-sub: #b9c7bf;
+    --text-muted: #84968c;
+
+    /* テーマ別アクセント（落ち着いた版がデフォルト） */
+    --accent: #e5c158;
+    --accent-bright: #ffd13b;
+    --accent-ink: #121715;
+    --team-blue: #3a7bd5;
+    --team-cyan: #2dd4bf;
+    --danger: #e56b6f;
+    --panel-radius: 16px;
+    --pill-radius: 999px;
+
+    /* 演出モーション速度 */
+    --ease-main: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-punch: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* 熱い版モード時のトークン調整 */
+  .app[data-mode="hot"] {
+    --bg-base: #101413;
+    --accent: #ffd13b;
+    --accent-bright: #ffe169;
+    --team-blue: #2f89ff;
+    --border: #35453d;
+    --border-strong: #536b5e;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg-outer);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", Meiryo, sans-serif;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 外枠プレビュー用（PC大画面で844x390を正確に確認できる） */
+  .viewport-shell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    height: 100%;
+    padding: 8px;
+  }
+
+  /* 844x390 メインステージ */
+  .app {
+    position: relative;
+    width: min(844px, 100%);
+    height: min(390px, 100%);
+    aspect-ratio: 844 / 390;
+    background: radial-gradient(circle at 72% 38%, #1d2622 0%, var(--bg-base) 56%, var(--bg-deep) 100%);
+    border: 1px solid var(--border-strong);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    display: flex;
+    flex-direction: column;
+    transition: background 0.45s var(--ease-main);
+  }
+
+  /* スマホ横持ち実機では余白と外枠を消してフルフィット */
+  @media (max-width: 960px) and (max-height: 480px) {
+    .viewport-shell {
+      padding: 0;
+      gap: 0;
+    }
+    .app {
+      width: 100vw;
+      height: 100dvh;
+      max-width: none;
+      max-height: none;
+      border: none;
+      border-radius: 0;
+      aspect-ratio: auto;
+    }
+    .desktop-hint {
+      display: none !important;
+    }
+  }
+
+  /* 縦持ち時は警告の小さなピルだけ上に表示（操作は継続可能） */
+  .desktop-hint {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .desktop-hint strong {
+    color: var(--text-sub);
+    font-weight: 600;
+  }
+  @media (max-height: 430px) {
+    .desktop-hint { display: none; }
+  }
+
+  /* =========================================================
+     背景装飾レイヤー（静・動の差別化）
+     ========================================================= */
+  .bg-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+
+  /* ピッチライン幾何学（共通のベース雰囲気） */
+  .bg-pitch {
+    position: absolute;
+    inset: 0;
+    opacity: 0.11;
+    transition: opacity 0.45s var(--ease-main);
+  }
+  .app[data-mode="hot"] .bg-pitch {
+    opacity: 0.06;
+  }
+
+  /* 落ち着いた版：静かなグラデーション光と微細ノイズ格子 */
+  .bg-calm-glow {
+    position: absolute;
+    width: 520px;
+    height: 360px;
+    right: -80px;
+    top: -40px;
+    background: radial-gradient(circle, rgba(229, 193, 88, 0.11) 0%, rgba(58, 123, 213, 0.07) 42%, transparent 72%);
+    opacity: 1;
+    transition: opacity 0.45s var(--ease-main);
+  }
+  .app[data-mode="hot"] .bg-calm-glow {
+    opacity: 0.25;
+  }
+
+  /* 熱い版：斜めグラフィック帯＆集中線＆スピードライン */
+  .bg-hot-slash {
+    position: absolute;
+    inset: -20%;
+    opacity: 0;
+    transform: translateX(-30px) skewX(-16deg);
+    transition: opacity 0.4s var(--ease-main), transform 0.6s var(--ease-punch);
+  }
+  .app[data-mode="hot"] .bg-hot-slash {
+    opacity: 1;
+    transform: translateX(0) skewX(-16deg);
+  }
+  .hot-band-1 {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 26%;
+    width: 14%;
+    background: linear-gradient(180deg, rgba(47, 137, 255, 0.18), rgba(47, 137, 255, 0.03));
+  }
+  .hot-band-2 {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 41.5%;
+    width: 3px;
+    background: linear-gradient(180deg, rgba(255, 209, 59, 0.65), rgba(255, 209, 59, 0.06));
+  }
+  .hot-band-3 {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 14%;
+    width: 18%;
+    background: linear-gradient(180deg, rgba(255, 209, 59, 0.08), transparent 70%);
+  }
+
+  /* 熱い版用の集中線SVG */
+  .bg-speedlines {
+    position: absolute;
+    inset: -20px;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+  .app[data-mode="hot"] .bg-speedlines {
+    opacity: 0.24;
+    animation: speedPulse 3.6s ease-in-out infinite;
+  }
+
+  /* 走る微細な光の線（熱い版） */
+  .streak {
+    position: absolute;
+    height: 1.5px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, rgba(255, 209, 59, 0.72), transparent);
+    opacity: 0;
+  }
+  .app[data-mode="hot"] .streak {
+    opacity: 0.65;
+    animation: streakMove 1.8s linear infinite;
+  }
+  .streak.s1 { top: 24%; left: -30%; width: 220px; animation-delay: 0s; }
+  .streak.s2 { top: 68%; left: -30%; width: 280px; background: linear-gradient(90deg, transparent, rgba(58, 123, 213, 0.8), transparent); animation-delay: 0.7s; animation-duration: 1.45s; }
+  .streak.s3 { top: 44%; left: -30%; width: 160px; animation-delay: 1.15s; animation-duration: 1.6s; }
+
+  /* 画面四隅ビネット（映画的引き締め） */
+  .bg-vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 58%, rgba(6, 9, 8, 0.56) 100%);
+  }
+
+  /* カットイン瞬間のフラッシュ（熱い版用） */
+  .flash-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, rgba(255, 209, 59, 0.28), rgba(47, 137, 255, 0.16), transparent 65%);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 30;
+  }
+  .flash-overlay.fire {
+    animation: flashBurst 0.34s ease-out forwards;
+  }
+
+  /* 背景の巨大透かしテキスト／背番号 */
+  .bg-watermark {
+    position: absolute;
+    right: 28px;
+    bottom: -24px;
+    font-size: 204px;
+    font-weight: 900;
+    font-style: italic;
+    line-height: 0.85;
+    letter-spacing: -0.06em;
+    color: rgba(238, 243, 240, 0.032);
+    pointer-events: none;
+    z-index: 1;
+    transition: transform 0.55s var(--ease-punch), color 0.4s ease, opacity 0.4s ease;
+  }
+  .app[data-mode="hot"] .bg-watermark {
+    color: rgba(255, 209, 59, 0.065);
+  }
+  .bg-watermark.left-align {
+    right: auto;
+    left: 20px;
+  }
+
+  /* =========================================================
+     上部バー（高さ 52px：ステップ表示・案切替・音・スキップ）
+     ========================================================= */
+  .top-bar {
+    position: relative;
+    z-index: 20;
+    height: 52px;
+    padding: 4px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: linear-gradient(180deg, rgba(12, 16, 14, 0.9), rgba(12, 16, 14, 0.28));
+    border-bottom: 1px solid rgba(44, 56, 50, 0.55);
+    flex-shrink: 0;
+  }
+
+  .progress-cluster {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .step-counter {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-main);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .step-counter span {
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .step-dots {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .step-dot {
+    width: 18px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(132, 150, 140, 0.28);
+    overflow: hidden;
+    position: relative;
+    transition: width 0.3s var(--ease-main), background 0.3s ease;
+  }
+  .step-dot.done {
+    background: var(--accent);
+  }
+  .step-dot.active {
+    width: 30px;
+    background: rgba(255, 209, 59, 0.24);
+  }
+  .step-dot-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    transform-origin: left center;
+    transform: scaleX(0);
+  }
+
+  .duration-badge {
+    font-size: 11px;
+    color: var(--text-muted);
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(23, 30, 26, 0.85);
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  .top-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  /* 案切替セグメント（各ボタン 44px 高） */
+  .mode-switch {
+    display: flex;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--pill-radius);
+    padding: 2px;
+    gap: 2px;
+    height: 44px;
+  }
+  .mode-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 700;
+    height: 38px;
+    min-height: 38px; /* 外枠含め44pxのタップ領域をラベルで確保 */
+    padding: 0 11px;
+    border-radius: var(--pill-radius);
+    cursor: pointer;
+    transition: background 0.22s ease, color 0.22s ease;
+    white-space: nowrap;
+    position: relative;
+  }
+  /* 実際の当たり判定を44pxに拡張 */
+  .mode-btn::after {
+    content: "";
+    position: absolute;
+    inset: -3px 0;
+  }
+  .mode-btn.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  /* 汎用アイコンボタン・スキップボタン（最小44px） */
+  .btn-ui {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 700;
+    height: 44px;
+    min-width: 44px;
+    padding: 0 12px;
+    border-radius: var(--pill-radius);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+    white-space: nowrap;
+  }
+  .btn-ui:hover {
+    background: var(--surface-2);
+    border-color: var(--text-muted);
+  }
+  .btn-ui:active {
+    transform: scale(0.96);
+  }
+  .btn-ui.icon-only {
+    padding: 0;
+    width: 44px;
+  }
+  .btn-ui.is-on {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .btn-ui:disabled {
+    opacity: 0.35;
+    cursor: default;
+    transform: none;
+  }
+
+  /* メインイエローボタン（添付1枚目の「1日進める →」準拠） */
+  .btn-cta {
+    appearance: none;
+    border: none;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 13px;
+    font-weight: 800;
+    height: 44px;
+    min-width: 112px;
+    padding: 0 18px;
+    border-radius: var(--pill-radius);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-shadow: 0 6px 20px rgba(255, 209, 59, 0.22);
+    transition: background 0.2s ease, transform 0.12s ease, box-shadow 0.2s ease;
+    white-space: nowrap;
+  }
+  .btn-cta:hover {
+    background: var(--accent-bright);
+    box-shadow: 0 8px 24px rgba(255, 209, 59, 0.32);
+  }
+  .btn-cta:active {
+    transform: scale(0.96);
+  }
+  .btn-cta.pulse {
+    animation: ctaPulse 1.5s ease-in-out infinite;
+  }
+
+  /* =========================================================
+     メインステージ（高さ 284px：画面タップで次へ）
+     ========================================================= */
+  .stage {
+    position: relative;
+    z-index: 10;
+    flex: 1;
+    min-height: 0;
+    padding: 8px 20px 6px;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+  }
+
+  /* 画面遷移シェイク（熱い版切替時） */
+  .stage.shake {
+    animation: screenShake 0.26s ease-out;
+  }
+
+  .scene {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    position: relative;
+  }
+
+  /* ---------------------------------------------------------
+     シーン1：監督の就任（校名と部の立ち位置）
+     --------------------------------------------------------- */
+  .scene-inauguration {
+    justify-content: space-between;
+    padding: 0 10px;
+    gap: 24px;
+  }
+
+  .emblem-col {
+    flex: 0 0 228px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    position: relative;
+  }
+
+  .emblem-ring {
+    width: 164px;
+    height: 164px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .emblem-ring::before {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    border: 1px solid rgba(229, 193, 88, 0.24);
+    transition: transform 0.8s var(--ease-main), border-color 0.4s ease;
+  }
+  .app[data-mode="hot"] .emblem-ring::before {
+    border: 2px dashed rgba(255, 209, 59, 0.42);
+    animation: slowSpin 14s linear infinite;
+  }
+
+  .date-chip {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    background: rgba(23, 30, 26, 0.92);
+    border: 1px solid rgba(229, 193, 88, 0.4);
+    padding: 4px 12px;
+    border-radius: var(--pill-radius);
+    letter-spacing: 0.06em;
+  }
+
+  .inauguration-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .eyebrow-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .eyebrow-tag {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--accent-ink);
+    background: var(--accent);
+    padding: 3px 9px;
+    border-radius: 6px;
+    text-transform: uppercase;
+  }
+  .eyebrow-sub {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-sub);
+    letter-spacing: 0.08em;
+  }
+
+  .school-title {
+    margin: 0;
+    font-size: 40px;
+    font-weight: 900;
+    line-height: 1.08;
+    letter-spacing: 0.03em;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .app[data-mode="hot"] .school-title {
+    font-style: italic;
+    text-shadow: 0 4px 24px rgba(47, 137, 255, 0.25);
+  }
+  .rank-orb {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    font-size: 15px;
+    font-weight: 900;
+    font-style: normal;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .school-subtitle {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-sub);
+    border-left: 3px solid var(--accent);
+    padding-left: 12px;
+  }
+
+  .standing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .standing-item {
+    background: rgba(23, 30, 26, 0.88);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 9px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .app[data-mode="hot"] .standing-item {
+    border-color: rgba(47, 137, 255, 0.35);
+    background: linear-gradient(135deg, rgba(25, 34, 30, 0.94), rgba(18, 25, 29, 0.88));
+  }
+  .standing-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .standing-val {
+    font-size: 15px;
+    color: var(--text-main);
+    font-weight: 800;
+  }
+  .standing-val em {
+    color: var(--accent);
+    font-style: normal;
+  }
+
+  /* ---------------------------------------------------------
+     シーン2〜5：主将あいさつ＆主力3人紹介（顔を大きく魅せる！）
+     --------------------------------------------------------- */
+  .scene-character {
+    padding: 0 4px;
+    gap: 18px;
+  }
+  .scene-character.reverse {
+    flex-direction: row-reverse;
+  }
+
+  .portrait-frame {
+    flex: 0 0 278px;
+    height: 100%;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background: radial-gradient(circle at 50% 38%, rgba(45, 76, 86, 0.42) 0%, rgba(18, 23, 21, 0.92) 76%);
+  }
+  .app[data-mode="hot"] .portrait-frame {
+    border: 1.5px solid rgba(255, 209, 59, 0.48);
+    box-shadow: 0 0 36px rgba(47, 137, 255, 0.16), inset 0 0 24px rgba(0, 0, 0, 0.45);
+    clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%);
+  }
+  .scene-character.reverse .portrait-frame {
+    /* 反転レイアウト時もバランス維持 */
+  }
+  .app[data-mode="hot"] .scene-character.reverse .portrait-frame {
+    clip-path: polygon(0 0, 96% 0, 100% 100%, 4% 100%);
+  }
+  .portrait-frame.gk-tone {
+    background: radial-gradient(circle at 50% 38%, rgba(30, 82, 74, 0.5) 0%, rgba(18, 23, 21, 0.92) 76%);
+  }
+
+  /* ポートレート内SVG（大きく迫力あるバストアップ配置） */
+  .portrait-svg {
+    width: 266px;
+    height: 274px;
+    display: block;
+    position: relative;
+    z-index: 2;
+    transform-origin: center bottom;
+    filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.52));
+  }
+  .app[data-mode="calm"] .portrait-svg {
+    animation: breathCalm 4.6s ease-in-out infinite;
+  }
+  .app[data-mode="hot"] .portrait-svg {
+    animation: breathHot 2.8s ease-in-out infinite;
+  }
+
+  /* ポートレート隅の背番号＆役職チップ */
+  .portrait-jersey-no {
+    position: absolute;
+    top: 10px;
+    left: 14px;
+    z-index: 3;
+    font-size: 30px;
+    font-weight: 900;
+    font-style: italic;
+    line-height: 1;
+    color: var(--accent);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+  }
+  .scene-character.reverse .portrait-jersey-no {
+    left: auto;
+    right: 16px;
+  }
+  .portrait-role-badge {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    right: 12px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 10px;
+    border-radius: 10px;
+    background: rgba(12, 16, 14, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(4px);
+  }
+  .portrait-role-text {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-main);
+    letter-spacing: 0.03em;
+  }
+  .portrait-role-star {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  /* 選手情報＆セリフカラム */
+  .char-details {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    position: relative;
+    z-index: 3;
+  }
+
+  .char-kicker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .kicker-pill {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: rgba(229, 193, 88, 0.16);
+    border: 1px solid rgba(229, 193, 88, 0.5);
+    color: var(--accent);
+  }
+  .kicker-pill.captain {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+  .kicker-pos {
+    font-size: 12px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    color: var(--text-main);
+  }
+  .kicker-grade {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-sub);
+  }
+
+  .char-name-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .char-ruby {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    color: var(--text-muted);
+  }
+  .char-name {
+    margin: 0;
+    font-size: 36px;
+    font-weight: 900;
+    line-height: 1.08;
+    letter-spacing: 0.04em;
+    color: var(--text-main);
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .app[data-mode="hot"] .char-name {
+    font-style: italic;
+  }
+
+  /* 添付2枚目の選手一覧と同じ雰囲気の評価チップ行 */
+  .stat-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .stat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+  .stat-chip .lbl {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .rank-badge-sm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--surface-3);
+    border: 1.5px solid var(--accent);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 900;
+  }
+
+  /* セリフ帯（白カードではなくダークマット＋左アクセントライン） */
+  .quote-box {
+    position: relative;
+    padding: 13px 16px 13px 18px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(23, 30, 26, 0.96), rgba(15, 20, 18, 0.9));
+    border: 1px solid var(--border-strong);
+    border-left: 4px solid var(--accent);
+  }
+  .app[data-mode="hot"] .quote-box {
+    background: linear-gradient(125deg, rgba(26, 36, 31, 0.98), rgba(19, 28, 36, 0.92));
+    border-color: rgba(255, 209, 59, 0.42);
+    border-left: 5px solid var(--accent-bright);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36);
+  }
+  .quote-text {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.58;
+    color: var(--text-main);
+    min-height: 48px;
+  }
+  .quote-text.big-quote {
+    font-size: 17px;
+    letter-spacing: 0.015em;
+  }
+  .caret {
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    background: var(--accent);
+    vertical-align: -2px;
+    margin-left: 3px;
+    animation: blink 0.8s steps(1) infinite;
+  }
+
+  /* ---------------------------------------------------------
+     シーン6：今年の目標を示してホームへ
+     --------------------------------------------------------- */
+  .scene-goal {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 12px;
+    padding: 4px 12px;
+  }
+
+  .goal-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .goal-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .goal-title {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 900;
+    color: var(--text-main);
+    letter-spacing: 0.02em;
+  }
+  .app[data-mode="hot"] .goal-title {
+    font-style: italic;
+  }
+  .goal-sub {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-sub);
+  }
+
+  .goal-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .goal-card {
+    appearance: none;
+    text-align: left;
+    background: rgba(23, 30, 26, 0.92);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 14px;
+    min-height: 112px;
+    cursor: pointer;
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    transition: transform 0.16s var(--ease-main), border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    position: relative;
+  }
+  .goal-card:hover {
+    background: var(--surface-2);
+    border-color: var(--border-strong);
+  }
+  .goal-card:active {
+    transform: scale(0.98);
+  }
+  .goal-card.selected {
+    border-color: var(--accent);
+    background: linear-gradient(155deg, rgba(44, 48, 30, 0.42), rgba(23, 30, 26, 0.96));
+    box-shadow: 0 0 0 1px rgba(255, 209, 59, 0.26), 0 10px 24px rgba(0, 0, 0, 0.36);
+  }
+  .goal-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .goal-tier {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--surface-3);
+    color: var(--text-sub);
+  }
+  .goal-card.selected .goal-tier {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .goal-check {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-strong);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: transparent;
+    font-size: 12px;
+    font-weight: 900;
+  }
+  .goal-card.selected .goal-check {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+  .goal-card-name {
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--text-main);
+    line-height: 1.2;
+  }
+  .goal-card-desc {
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--text-muted);
+  }
+  .goal-card.selected .goal-card-desc {
+    color: var(--text-sub);
+  }
+
+  .goal-commit-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 14px;
+    border-radius: 14px;
+    background: rgba(12, 16, 14, 0.72);
+    border: 1px solid var(--border);
+  }
+  .goal-summary {
+    font-size: 12px;
+    color: var(--text-sub);
+  }
+  .goal-summary strong {
+    color: var(--accent);
+  }
+
+  /* ---------------------------------------------------------
+     シーン7：ホーム到着（完了確認ビュー）
+     --------------------------------------------------------- */
+  .scene-home {
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    gap: 14px;
+    padding: 4px 12px;
+  }
+  .home-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 20px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(25, 34, 29, 0.98), rgba(16, 22, 19, 0.96));
+    border: 1.5px solid var(--accent);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+  }
+  .home-banner-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+  .home-banner-title {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--text-main);
+  }
+  .home-banner-sub {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--text-sub);
+  }
+  .home-banner-sub strong {
+    color: var(--accent);
+  }
+  .home-roster {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .mini-player-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .mini-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #1f3338;
+    border: 1.5px solid var(--border-strong);
+    flex-shrink: 0;
+  }
+  .mini-avatar svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .mini-meta {
+    min-width: 0;
+  }
+  .mini-name {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mini-pos {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .home-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* =========================================================
+     下部バー（高さ 54px：戻る・自動進行バー・タップ誘導・次へ）
+     ========================================================= */
+  .bottom-bar {
+    position: relative;
+    z-index: 20;
+    height: 54px;
+    padding: 4px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: linear-gradient(0deg, rgba(12, 16, 14, 0.94), rgba(12, 16, 14, 0.3));
+    border-top: 1px solid rgba(44, 56, 50, 0.55);
+    flex-shrink: 0;
+  }
+
+  .bottom-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .bottom-center {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .tap-hint {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-sub);
+    letter-spacing: 0.06em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tap-hint .dot-live {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: blink 1.4s ease-in-out infinite;
+  }
+  .timer-track {
+    width: min(260px, 100%);
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(132, 150, 140, 0.25);
+    overflow: hidden;
+  }
+  .timer-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--team-blue), var(--accent));
+    transform-origin: left center;
+  }
+
+  /* =========================================================
+     遷移アニメーション（落ち着いた版 vs 熱い版）
+     ========================================================= */
+  .anim-calm-in {
+    animation: calmEnter 0.55s var(--ease-main) both;
+  }
+  .anim-calm-in-delay {
+    animation: calmEnter 0.65s var(--ease-main) 0.1s both;
+  }
+  .anim-calm-in-delay2 {
+    animation: calmEnter 0.7s var(--ease-main) 0.2s both;
+  }
+
+  .anim-hot-left {
+    animation: hotCutLeft 0.34s var(--ease-punch) both;
+  }
+  .anim-hot-right {
+    animation: hotCutRight 0.34s var(--ease-punch) both;
+  }
+  .anim-hot-slam {
+    animation: hotSlam 0.38s var(--ease-punch) 0.08s both;
+  }
+  .anim-hot-quote {
+    animation: hotCutRight 0.36s var(--ease-punch) 0.14s both;
+  }
+
+  @keyframes calmEnter {
+    0% { opacity: 0; transform: translateY(10px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes hotCutLeft {
+    0% { opacity: 0; transform: translateX(-46px) scale(1.06); }
+    100% { opacity: 1; transform: translateX(0) scale(1); }
+  }
+  @keyframes hotCutRight {
+    0% { opacity: 0; transform: translateX(48px) skewX(-6deg); }
+    100% { opacity: 1; transform: translateX(0) skewX(0); }
+  }
+  @keyframes hotSlam {
+    0% { opacity: 0; transform: scale(1.16) translateY(8px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes screenShake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-4px, 2px); }
+    40% { transform: translate(4px, -2px); }
+    60% { transform: translate(-2px, 1px); }
+    80% { transform: translate(2px, 0); }
+  }
+  @keyframes flashBurst {
+    0% { opacity: 0.9; }
+    100% { opacity: 0; }
+  }
+  @keyframes breathCalm {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-2px) scale(1.008); }
+  }
+  @keyframes breathHot {
+    0%, 100% { transform: translateY(0) scale(1.015); }
+    50% { transform: translateY(-3px) scale(1.03); }
+  }
+  @keyframes slowSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes speedPulse {
+    0%, 100% { transform: scale(1); opacity: 0.2; }
+    50% { transform: scale(1.05); opacity: 0.3; }
+  }
+  @keyframes streakMove {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(1260px); }
+  }
+  @keyframes blink {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0.2; }
+  }
+  @keyframes ctaPulse {
+    0%, 100% { box-shadow: 0 6px 20px rgba(255, 209, 59, 0.25); }
+    50% { box-shadow: 0 6px 28px rgba(255, 209, 59, 0.56); }
+  }
+</style>
+</head>
+<body>
+<div class="viewport-shell">
+  <!-- メイン844×390アプリコンテナ -->
+  <main class="app" id="app" data-mode="calm" aria-label="蒼嶺高校サッカー部 就任と主力紹介">
+
+    <!-- 背景演出レイヤー -->
+    <div class="bg-layer" aria-hidden="true">
+      <!-- ピッチ幾何学ライン（静かな臨場感） -->
+      <svg class="bg-pitch" viewBox="0 0 844 390" preserveAspectRatio="xMidYMid slice">
+        <g fill="none" stroke="#eef3f0" stroke-width="1.5">
+          <rect x="28" y="20" width="788" height="350" rx="8"/>
+          <line x1="422" y1="20" x2="422" y2="370"/>
+          <circle cx="422" cy="195" r="76"/>
+          <circle cx="422" cy="195" r="3" fill="#eef3f0"/>
+          <rect x="28" y="95" width="118" height="200"/>
+          <rect x="698" y="95" width="118" height="200"/>
+          <path d="M146,155 A52,52 0 0,1 146,235"/>
+          <path d="M698,155 A52,52 0 0,0 698,235"/>
+        </g>
+      </svg>
+
+      <!-- 落ち着いた版用の柔らかい光 -->
+      <div class="bg-calm-glow"></div>
+
+      <!-- 熱い版用の斜めグラフィック帯 -->
+      <div class="bg-hot-slash">
+        <div class="hot-band-1"></div>
+        <div class="hot-band-2"></div>
+        <div class="hot-band-3"></div>
+      </div>
+
+      <!-- 熱い版用の集中線 -->
+      <svg class="bg-speedlines" viewBox="0 0 844 390" preserveAspectRatio="none">
+        <g stroke="#ffd13b" stroke-width="1.2" opacity="0.55">
+          <line x1="422" y1="195" x2="0" y2="0"/>
+          <line x1="422" y1="195" x2="120" y2="0"/>
+          <line x1="422" y1="195" x2="260" y2="0"/>
+          <line x1="422" y1="195" x2="580" y2="0"/>
+          <line x1="422" y1="195" x2="720" y2="0"/>
+          <line x1="422" y1="195" x2="844" y2="0"/>
+          <line x1="422" y1="195" x2="844" y2="110"/>
+          <line x1="422" y1="195" x2="844" y2="275"/>
+          <line x1="422" y1="195" x2="844" y2="390"/>
+          <line x1="422" y1="195" x2="660" y2="390"/>
+          <line x1="422" y1="195" x2="190" y2="390"/>
+          <line x1="422" y1="195" x2="0" y2="390"/>
+          <line x1="422" y1="195" x2="0" y2="260"/>
+          <line x1="422" y1="195" x2="0" y2="115"/>
+        </g>
+      </svg>
+
+      <!-- 走る光のライン（熱い版） -->
+      <div class="streak s1"></div>
+      <div class="streak s2"></div>
+      <div class="streak s3"></div>
+
+      <!-- ビネット -->
+      <div class="bg-vignette"></div>
+    </div>
+
+    <!-- 巨大透かし文字／背番号 -->
+    <div class="bg-watermark" id="watermark" aria-hidden="true">2026</div>
+
+    <!-- カットインフラッシュ -->
+    <div class="flash-overlay" id="flashOverlay" aria-hidden="true"></div>
+
+    <!-- 上部バー -->
+    <header class="top-bar">
+      <div class="progress-cluster">
+        <div class="step-counter" id="stepCounter">01 <span>/ 06</span></div>
+        <div class="step-dots" id="stepDots" aria-label="進行状況"></div>
+        <div class="duration-badge" id="durationBadge">全編 約46秒</div>
+      </div>
+
+      <div class="top-controls">
+        <!-- 落ち着いた版 / 熱い版 切替 -->
+        <div class="mode-switch" role="group" aria-label="演出案切替">
+          <button type="button" class="mode-btn active" id="btnModeCalm" data-mode-select="calm">落ち着いた版</button>
+          <button type="button" class="mode-btn" id="btnModeHot" data-mode-select="hot">熱い版</button>
+        </div>
+
+        <!-- 効果音ON/OFF（Web Audio API・初期OFF） -->
+        <button type="button" class="btn-ui icon-only" id="btnSound" aria-label="効果音を切り替え" title="効果音 ON/OFF">
+          <svg id="soundIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+
+        <!-- スキップ -->
+        <button type="button" class="btn-ui" id="btnSkip">スキップ</button>
+      </div>
+    </header>
+
+    <!-- メイン演出領域（タップで次へ） -->
+    <section class="stage" id="stage" aria-live="polite"></section>
+
+    <!-- 下部バー -->
+    <footer class="bottom-bar" id="bottomBar">
+      <div class="bottom-left">
+        <button type="button" class="btn-ui" id="btnPrev">← 前へ</button>
+        <button type="button" class="btn-ui icon-only" id="btnPause" aria-label="自動進行の一時停止" title="自動進行 一時停止/再開">
+          <svg id="pauseIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1.2"/>
+            <rect x="14" y="4" width="4" height="16" rx="1.2"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="bottom-center">
+        <div class="tap-hint" id="tapHint">
+          <span class="dot-live"></span>
+          <span id="tapHintText">画面タップで次へ</span>
+        </div>
+        <div class="timer-track" aria-hidden="true">
+          <div class="timer-fill" id="timerFill"></div>
+        </div>
+      </div>
+
+      <div class="bottom-right">
+        <button type="button" class="btn-cta" id="btnNext">次へ →</button>
+      </div>
+    </footer>
+  </main>
+
+  <div class="desktop-hint">
+    <span>プレビュー枠: <strong>844 × 390</strong>（スマホ横持ち基準）</span>
+    <span>操作: 画面タップ / ← → キー / <strong>1</strong> 落ち着いた版 / <strong>2</strong> 熱い版 / <strong>S</strong> スキップ</span>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* =========================================================
+     架空データ定義（実在の学校・人物・作品・添付画像内の名前は不使用）
+     ========================================================= */
+  const SCHOOL = {
+    name: "蒼嶺高校",
+    english: "SOREI HIGH SCHOOL FC",
+    dateText: "2026年度 4月1日（水）",
+    rank: "E",
+    standingCalm: "かつては県上位、ここ3年はベスト16止まり。派手さはないが、土台はまだ生きている。",
+    standingHot: "ここ3年、涙をのんできたベスト16の壁。今年はこいつらと、その先をぶち破る！",
+    stats: [
+      { label: "現在の立ち位置", value: "県ベスト16", highlight: true },
+      { label: "部員数", value: "34名", highlight: false },
+      { label: "チーム評価", value: "中堅 / E", highlight: false }
+    ]
+  };
+
+  /* 顔パーツ自動生成の進化版パラメータ（すべてオリジナル少年漫画風） */
+  const PLAYERS = [
+    {
+      id: "kiryu",
+      number: 6,
+      isCaptain: true,
+      kicker: "主将 / CAPTAIN",
+      name: "桐生 誠",
+      ruby: "KIRYU MAKOTO",
+      grade: "3年",
+      pos: "DMF",
+      rating: "4.4",
+      rank: "E",
+      stars: "★5",
+      role: "ボックスtoボックス",
+      side: "left",
+      quoteCalm: "監督、お待ちしていました。俺たちはまだ途中です。でも、この代は本気で上を見ています。まずは一試合ずつ、信じてください。",
+      quoteHot: "新監督、ようこそ蒼嶺へ！ ここ3年、悔しい涙ばかり流してきた。でも今年は違う――俺が背中で引っ張ります。一緒に全国、獲りにいきましょう！",
+      look: {
+        skin: "#f0c7a4",
+        skinShade: "#d49f7b",
+        skinDeep: "#b9805e",
+        hair: "#1b2430",
+        hairShade: "#0e131a",
+        hairHi: "#4c627d",
+        eyeColor: "#3b6599",
+        eyeDark: "#1c2f4a",
+        jerseyMain: "#1f4788",
+        jerseyStripe: "#16305c",
+        jerseyAccent: "#ffd13b",
+        jerseyCollar: "#eef3f0",
+        jaw: "sharp",
+        hairStyle: "captain",
+        browStyle: "steady",
+        eyeStyle: "sharp",
+        mouthStyle: "firm",
+        isGk: false,
+        rimColor: "#ffd13b"
+      }
+    },
+    {
+      id: "sakuma",
+      number: 9,
+      isCaptain: false,
+      kicker: "主力 01 / ACE STRIKER",
+      name: "佐久間 陸",
+      ruby: "SAKUMA RIKU",
+      grade: "3年",
+      pos: "FW",
+      rating: "4.6",
+      rank: "D",
+      stars: "★5",
+      role: "ラインブレイカー",
+      side: "left",
+      quoteCalm: "点を取る。それが俺の仕事です。迷わず最前線へ預けてください。",
+      quoteHot: "誰が相手だろうと関係ない。ラストパス一本で、俺がゴールをぶち抜きます！",
+      look: {
+        skin: "#e3b289",
+        skinShade: "#c48c64",
+        skinDeep: "#a36c48",
+        hair: "#161b26",
+        hairShade: "#0a0d12",
+        hairHi: "#4c74b8",
+        eyeColor: "#c87f24",
+        eyeDark: "#5c340b",
+        jerseyMain: "#1d4ed8",
+        jerseyStripe: "#112f7e",
+        jerseyAccent: "#ffffff",
+        jerseyCollar: "#ffd13b",
+        jaw: "angular",
+        hairStyle: "spiky",
+        browStyle: "fierce",
+        eyeStyle: "glare",
+        mouthStyle: "smirk",
+        isGk: false,
+        rimColor: "#5ea8ff"
+      }
+    },
+    {
+      id: "takase",
+      number: 10,
+      isCaptain: false,
+      kicker: "主力 02 / PLAYMAKER",
+      name: "高瀬 悠斗",
+      ruby: "TAKASE YUTO",
+      grade: "2年",
+      pos: "OMF",
+      rating: "4.2",
+      rank: "E",
+      stars: "★4",
+      role: "レジスタ",
+      side: "right",
+      quoteCalm: "前の動きは全部見えています。監督の描く戦術、ピッチで形にしますよ。",
+      quoteHot: "2年だからって遠慮する気はないです。俺のパスで、全員の心を震わせます！",
+      look: {
+        skin: "#f6d4b8",
+        skinShade: "#daae8d",
+        skinDeep: "#bf8e6c",
+        hair: "#4a3225",
+        hairShade: "#2a1a12",
+        hairHi: "#8f654d",
+        eyeColor: "#3a7d7b",
+        eyeDark: "#1b3d3c",
+        jerseyMain: "#1f4788",
+        jerseyStripe: "#132c59",
+        jerseyAccent: "#67e8f9",
+        jerseyCollar: "#eef3f0",
+        jaw: "slender",
+        hairStyle: "flow",
+        browStyle: "calm",
+        eyeStyle: "cool",
+        mouthStyle: "slightSmile",
+        isGk: false,
+        rimColor: "#67e8f9"
+      }
+    },
+    {
+      id: "kuroda",
+      number: 1,
+      isCaptain: false,
+      kicker: "主力 03 / GUARDIAN",
+      name: "黒田 健太",
+      ruby: "KURODA KENTA",
+      grade: "3年",
+      pos: "GK",
+      rating: "4.5",
+      rank: "E",
+      stars: "★5",
+      role: "ストッパーGK",
+      side: "left",
+      quoteCalm: "「絶対に入れるな」とは言いません。でも、簡単に抜かせるつもりはありません。",
+      quoteHot: "このゴールは一ミリも譲らない！ 後ろから全員、全力で押し上げます！",
+      look: {
+        skin: "#e9bc96",
+        skinShade: "#c7916c",
+        skinDeep: "#a6704e",
+        hair: "#212529",
+        hairShade: "#101316",
+        hairHi: "#5c6670",
+        eyeColor: "#466e5d",
+        eyeDark: "#1e332a",
+        jerseyMain: "#155e57",
+        jerseyStripe: "#0d3e3a",
+        jerseyAccent: "#ffd13b",
+        jerseyCollar: "#ffd13b",
+        jaw: "strong",
+        hairStyle: "short",
+        browStyle: "thick",
+        eyeStyle: "steady",
+        mouthStyle: "tight",
+        isGk: true,
+        rimColor: "#2dd4bf"
+      }
+    }
+  ];
+
+  /* 今年の目標選択肢（最後に選んでホームへ遷移） */
+  const GOALS = [
+    {
+      id: "best8",
+      tier: "堅実",
+      name: "県ベスト8",
+      desc: "まず3年ぶりの壁を突破し、チームに自信と基盤を作る。"
+    },
+    {
+      id: "best4",
+      tier: "標準 / 推奨",
+      name: "県ベスト4・シード獲得",
+      desc: "強豪の背中を捉え、冬の選手権で頂点を狙える位置へ。"
+    },
+    {
+      id: "nationals",
+      tier: "挑戦",
+      name: "全国大会出場",
+      desc: "部全員の覚悟を一つに。初年度から歴史を塗り替える。"
+    }
+  ];
+
+  /* 演出タイムライン（合計60秒以内を厳守） */
+  const MODE_DURATIONS = {
+    // 落ち着いた版：合計 46秒
+    calm: [8000, 9000, 7000, 7000, 7000, 8000],
+    // 熱い版：合計 38秒
+    hot:  [6000, 7000, 6000, 6000, 6000, 7000]
+  };
+
+  /* 状態管理 */
+  const state = {
+    mode: "calm",        // "calm" | "hot"
+    step: 0,             // 0: 就任, 1: 主将, 2..4: 主力3人, 5: 目標, 6: ホーム到達
+    selectedGoalId: "best4",
+    soundOn: false,
+    paused: false,
+    stepElapsed: 0,
+    lastTick: 0,
+    typeTimer: null,
+    rafId: null,
+    audioCtx: null
+  };
+
+  /* DOM参照 */
+  const appEl = document.getElementById("app");
+  const stageEl = document.getElementById("stage");
+  const watermarkEl = document.getElementById("watermark");
+  const flashEl = document.getElementById("flashOverlay");
+  const stepCounterEl = document.getElementById("stepCounter");
+  const stepDotsEl = document.getElementById("stepDots");
+  const durationBadgeEl = document.getElementById("durationBadge");
+  const bottomBarEl = document.getElementById("bottomBar");
+  const btnPrev = document.getElementById("btnPrev");
+  const btnNext = document.getElementById("btnNext");
+  const btnPause = document.getElementById("btnPause");
+  const pauseIcon = document.getElementById("pauseIcon");
+  const btnSkip = document.getElementById("btnSkip");
+  const btnSound = document.getElementById("btnSound");
+  const soundIcon = document.getElementById("soundIcon");
+  const btnModeCalm = document.getElementById("btnModeCalm");
+  const btnModeHot = document.getElementById("btnModeHot");
+  const timerFillEl = document.getElementById("timerFill");
+  const tapHintTextEl = document.getElementById("tapHintText");
+
+  /* =========================================================
+     サウンド生成（Web Audio API のみ・外部音声ファイル不使用）
+     ========================================================= */
+  function ensureAudio() {
+    if (!state.soundOn) return null;
+    try {
+      if (!state.audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) state.audioCtx = new AudioContext();
+      }
+      if (state.audioCtx && state.audioCtx.state === "suspended") {
+        state.audioCtx.resume();
+      }
+      return state.audioCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function playCue(type) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      if (state.mode === "calm") {
+        // 落ち着いた版：柔らかく上品なトーン
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        const freq = type === "confirm" ? 523.25 : type === "goal" ? 440 : 329.63;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.02, now + 0.25);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.075, now + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.38);
+      } else {
+        // 熱い版：低音インパクト＋鋭いスイッシュ
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type === "confirm" ? "triangle" : "sawtooth";
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(type === "confirm" ? 1200 : 680, now);
+        filter.frequency.exponentialRampToValueAtTime(160, now + 0.24);
+
+        const startFreq = type === "confirm" ? 260 : 145;
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 0.2);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+
+        osc.connect(filter).connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.28);
+      }
+    } catch (_) {
+      // 音声エラー時は静かに無視
+    }
+  }
+
+  /* =========================================================
+     SVG生成：蒼嶺高校エンブレム（添付1枚目のひし形を進化）
+     ========================================================= */
+  function renderEmblemSVG(size = 148) {
+    const uid = "em_" + Math.random().toString(36).slice(2, 7);
+    return `
+    <svg width="${size}" height="${size}" viewBox="0 0 180 180" role="img" aria-label="蒼嶺高校エンブレム">
+      <defs>
+        <linearGradient id="${uid}_shield" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#224e91"/>
+          <stop offset="52%" stop-color="#132a4f"/>
+          <stop offset="100%" stop-color="#0d192b"/>
+        </linearGradient>
+        <linearGradient id="${uid}_gold" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ffe894"/>
+          <stop offset="50%" stop-color="#ffd13b"/>
+          <stop offset="100%" stop-color="#b88d1f"/>
+        </linearGradient>
+        <linearGradient id="${uid}_peak" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#87c2ff"/>
+          <stop offset="100%" stop-color="#2f6dd1"/>
+        </linearGradient>
+      </defs>
+      <!-- 外枠ひし形シールド -->
+      <path d="M90 12 L154 44 L144 118 L90 168 L36 118 L26 44 Z" fill="url(#${uid}_shield)" stroke="url(#${uid}_gold)" stroke-width="5.5" stroke-linejoin="round"/>
+      <!-- 内側シャープライン -->
+      <path d="M90 22 L144 49 L136 113 L90 156 L44 113 L36 49 Z" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+      <!-- 斜め蒼帯 -->
+      <polygon points="36,49 90,22 90,156 44,113" fill="rgba(58,123,213,0.22)"/>
+      <!-- 中央ひし形（添付画面エンブレムへのオマージュ） -->
+      <polygon points="90,46 126,88 90,130 54,88" fill="#0f1b2d" stroke="url(#${uid}_gold)" stroke-width="3"/>
+      <!-- 山嶺（蒼嶺のモチーフ） -->
+      <polygon points="62,98 83,68 95,86 104,74 118,98" fill="url(#${uid}_peak)"/>
+      <!-- ゴールドスター / 太陽 -->
+      <circle cx="90" cy="56" r="4.5" fill="#ffd13b"/>
+      <!-- 下部の五角形ボールアクセント -->
+      <polygon points="90,104 99,110 95.5,120 84.5,120 81,110" fill="#eef3f0" stroke="#132a4f" stroke-width="1.5"/>
+      <!-- 設立年リボン風ライン -->
+      <line x1="60" y1="138" x2="120" y2="138" stroke="url(#${uid}_gold)" stroke-width="2" opacity="0.7"/>
+    </svg>`;
+  }
+
+  /* =========================================================
+     SVG生成：少年サッカー漫画風オリジナル顔（自動生成改良モデル）
+     ※拡大表示でも耐えるベクター階層構造
+     ========================================================= */
+  function renderPortraitSVG(player, opts = {}) {
+    const isHot = opts.hot === true;
+    const isMini = opts.mini === true;
+    const uid = `p_${player.id}_${Math.random().toString(36).slice(2, 6)}`;
+    const L = player.look;
+
+    // 顎・輪郭パス
+    const jawPaths = {
+      sharp:   "M84,104 C82,138 89,168 106,188 C117,201 124,205 130,206 C136,205 143,201 154,188 C171,168 178,138 176,104 C174,66 154,50 130,50 C106,50 86,66 84,104 Z",
+      angular: "M85,102 C82,136 88,166 108,187 C118,197 125,204 130,205 C135,204 142,197 152,187 C172,166 178,136 175,102 C172,64 152,48 130,48 C108,48 88,64 85,102 Z",
+      slender: "M86,106 C84,140 92,169 110,189 C119,200 125,206 130,207 C135,206 141,200 150,189 C168,169 176,140 174,106 C172,68 153,52 130,52 C107,52 88,68 86,106 Z",
+      strong:  "M81,104 C79,138 85,169 102,188 C113,200 122,204 130,204 C138,204 147,200 158,188 C175,169 181,138 179,104 C176,65 156,49 130,49 C104,49 84,65 81,104 Z"
+    };
+    const facePath = jawPaths[L.jaw] || jawPaths.sharp;
+
+    // 後ろ髪
+    const backHairPaths = {
+      captain: "M76,120 C70,74 92,34 130,32 C168,34 190,74 184,120 L180,148 L170,130 L170,96 L90,96 L90,130 L80,148 Z",
+      spiky:   "M69,116 L58,92 L76,84 L68,54 L94,58 L106,30 L124,44 L144,24 L154,48 L180,38 L176,66 L198,66 L184,90 L196,112 L176,126 L172,96 L88,96 L82,130 Z",
+      flow:    "M74,126 C68,82 88,36 130,34 C172,36 192,80 186,128 C184,148 176,158 170,162 L166,100 L94,100 L90,162 C84,158 76,146 74,126 Z",
+      short:   "M78,118 C74,78 92,40 130,38 C168,40 186,78 182,118 L176,136 L172,98 L88,98 L84,136 Z"
+    };
+
+    // 前髪（束感・漫画らしいシャープな毛先）
+    const frontHairPaths = {
+      captain: "M79,98 C82,58 104,38 134,36 C162,38 179,60 181,98 L171,126 L165,98 L156,118 L150,86 L138,110 L132,78 C122,94 112,114 103,124 L98,94 L87,120 Z",
+      spiky:   "M76,102 L68,74 L86,72 L78,42 L106,52 L116,24 L132,48 L152,26 L158,56 L186,44 L178,74 L194,82 L174,108 L167,86 L158,118 L146,84 L135,116 L124,80 L110,118 L102,86 L88,118 Z",
+      flow:    "M76,104 C80,62 100,40 130,38 C162,40 182,62 184,104 L177,140 L166,102 L156,132 C152,112 148,96 144,86 C138,108 132,126 123,134 L120,92 C110,112 101,128 94,134 L88,102 L80,136 Z",
+      short:   "M80,96 C82,60 100,42 130,40 C160,42 178,60 180,96 L174,114 L166,84 L157,102 L146,74 L136,96 L124,72 L114,96 L102,76 L92,102 L85,84 Z"
+    };
+
+    // 髪ハイライト（鋭い三角形・ジグザグ束）
+    const hairHiPaths = {
+      captain: "M96,68 Q112,56 124,62 L116,74 Q106,68 96,74 Z M136,56 Q152,54 164,66 L152,70 Q144,62 136,64 Z",
+      spiky:   "M98,64 L112,48 L118,62 L106,70 Z M134,58 L148,44 L154,60 L140,68 Z",
+      flow:    "M92,76 Q112,58 136,60 L128,72 Q110,69 96,82 Z M144,64 Q158,64 168,78 L156,82 Q149,73 140,74 Z",
+      short:   "M96,64 L118,52 L120,62 L100,72 Z M136,54 L160,60 L156,69 L136,62 Z"
+    };
+
+    // 眉（熱い版では少し中央が下がって気迫アップ）
+    const browShift = isHot ? 3 : 0;
+    const brows = {
+      steady: `<path d="M95,${115 - browShift * 0.4} L121,${117 + browShift}" stroke="${L.hairShade}" stroke-width="4.2" stroke-linecap="round" fill="none"/>
+               <path d="M165,${115 - browShift * 0.4} L139,${117 + browShift}" stroke="${L.hairShade}" stroke-width="4.2" stroke-linecap="round" fill="none"/>`,
+      fierce: `<path d="M94,${111 - browShift * 0.4} L122,${120 + browShift}" stroke="${L.hairShade}" stroke-width="4.6" stroke-linecap="round" fill="none"/>
+               <path d="M166,${111 - browShift * 0.4} L138,${120 + browShift}" stroke="${L.hairShade}" stroke-width="4.6" stroke-linecap="round" fill="none"/>`,
+      calm:   `<path d="M96,118 Q110,113 121,${116 + browShift * 0.7}" stroke="${L.hairShade}" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+               <path d="M164,118 Q150,113 139,${116 + browShift * 0.7}" stroke="${L.hairShade}" stroke-width="3.2" stroke-linecap="round" fill="none"/>`,
+      thick:  `<path d="M93,${113 - browShift * 0.5} L122,${116 + browShift}" stroke="${L.hairShade}" stroke-width="5.6" stroke-linecap="round" fill="none"/>
+               <path d="M167,${113 - browShift * 0.5} L138,${116 + browShift}" stroke="${L.hairShade}" stroke-width="5.6" stroke-linecap="round" fill="none"/>`
+    };
+
+    // 目（白目・上まぶた影・虹彩グラデ・ハイライト2点・太い漫画アイライン）
+    function eyeBlock(cx, isLeft) {
+      const dir = isLeft ? 1 : -1;
+      const w = L.eyeStyle === "cool" ? 13.5 : L.eyeStyle === "glare" ? 13 : 13.2;
+      const h = L.eyeStyle === "cool" ? 6.6 : L.eyeStyle === "glare" ? 7.2 : 7.8;
+      const tilt = L.eyeStyle === "glare" ? 2.5 : L.eyeStyle === "sharp" ? 1.5 : L.eyeStyle === "cool" ? 1.0 : 0.8;
+      const x1 = cx - dir * w;
+      const x2 = cx + dir * w;
+      const yOut = 132 - tilt;
+      const yIn = 134 + tilt * 0.6;
+      const clipId = `${uid}_eye_${isLeft ? "l" : "r"}`;
+
+      return `
+        <g>
+          <defs>
+            <clipPath id="${clipId}">
+              <path d="M${x1},${yOut} Q${cx},${132 - h - 2} ${x2},${yIn} Q${cx},${134 + h} ${x1},${yOut} Z"/>
+            </clipPath>
+          </defs>
+          <!-- 白目 -->
+          <path d="M${x1},${yOut} Q${cx},${132 - h - 2} ${x2},${yIn} Q${cx},${134 + h} ${x1},${yOut} Z" fill="#f7f9fb"/>
+          <!-- 目の中 -->
+          <g clip-path="url(#${clipId})">
+            <!-- まぶたの落ち影 -->
+            <rect x="${cx - 16}" y="122" width="32" height="7" fill="rgba(26,38,56,0.22)"/>
+            <!-- 虹彩 -->
+            <ellipse cx="${cx + dir * 0.8}" cy="133.5" rx="6.2" ry="6.8" fill="url(#${uid}_iris)" stroke="${L.eyeDark}" stroke-width="1"/>
+            <!-- 瞳孔 -->
+            <ellipse cx="${cx + dir * 0.8}" cy="134" rx="2.6" ry="3.2" fill="#0d131a"/>
+            <!-- 漫画ハイライト（2点） -->
+            <circle cx="${cx - 2.3}" cy="130.6" r="2.1" fill="#ffffff"/>
+            <circle cx="${cx + 2.8}" cy="136.5" r="1.1" fill="rgba(255,255,255,0.85)"/>
+          </g>
+          <!-- 上アイライン（目尻を鋭く跳ね上げて目力を出す） -->
+          <path d="M${x1 - dir * 1.5},${yOut - 0.5} Q${cx},${132 - h - 2.4} ${x2},${yIn}" fill="none" stroke="#11161c" stroke-width="3.2" stroke-linecap="round"/>
+          <!-- 二重ライン -->
+          <path d="M${cx - dir * 8},${125 - tilt * 0.3} Q${cx},${122.5} ${cx + dir * 7},${125.5}" fill="none" stroke="rgba(100,68,48,0.45)" stroke-width="1.1" stroke-linecap="round"/>
+          <!-- 下まぶた控えめライン -->
+          <path d="M${cx - dir * 7},${139.5} Q${cx},${141.2} ${cx + dir * 6},${140}" fill="none" stroke="rgba(100,68,48,0.38)" stroke-width="1.2" stroke-linecap="round"/>
+        </g>`;
+    }
+
+    // 口元
+    const mouths = {
+      firm:        `<path d="M119,179 Q130,178 141,179" stroke="#7a4c36" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                    <path d="M126,184 L134,184" stroke="rgba(122,76,54,0.35)" stroke-width="1.6" stroke-linecap="round"/>`,
+      smirk:       `<path d="M117,179 Q130,181 144,174" stroke="#7a4c36" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+                    <path d="M127,184.5 L134,183.8" stroke="rgba(122,76,54,0.35)" stroke-width="1.5" stroke-linecap="round"/>`,
+      slightSmile: `<path d="M118,177 Q130,184 142,176.5" stroke="#7a4c36" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+      tight:       `<path d="M117,179 L143,179" stroke="#7a4c36" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+                    <path d="M125,185 Q130,186.5 135,185" stroke="rgba(122,76,54,0.4)" stroke-width="1.7" fill="none" stroke-linecap="round"/>`
+    };
+
+    const viewBox = isMini ? "68 42 124 140" : "0 0 260 278";
+
+    return `
+    <svg class="${isMini ? "" : "portrait-svg"}" viewBox="${viewBox}" role="img" aria-label="${player.name}のポートレート">
+      <defs>
+        <linearGradient id="${uid}_skin" x1="0%" y1="0%" x2="100%" y2="85%">
+          <stop offset="0%" stop-color="${L.skin}"/>
+          <stop offset="72%" stop-color="${L.skin}"/>
+          <stop offset="100%" stop-color="${L.skinShade}"/>
+        </linearGradient>
+        <linearGradient id="${uid}_hair" x1="20%" y1="0%" x2="80%" y2="100%">
+          <stop offset="0%" stop-color="${L.hair}"/>
+          <stop offset="100%" stop-color="${L.hairShade}"/>
+        </linearGradient>
+        <linearGradient id="${uid}_iris" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="${L.eyeDark}"/>
+          <stop offset="55%" stop-color="${L.eyeColor}"/>
+          <stop offset="100%" stop-color="#a8e2ff"/>
+        </linearGradient>
+        <linearGradient id="${uid}_jersey" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="${L.jerseyMain}"/>
+          <stop offset="100%" stop-color="${L.jerseyStripe}"/>
+        </linearGradient>
+      </defs>
+
+      <!-- 後ろ髪 -->
+      <path d="${backHairPaths[L.hairStyle]}" fill="${L.hairShade}" stroke="${isHot ? L.rimColor : 'rgba(255,255,255,0.12)'}" stroke-width="${isHot ? '2.2' : '1.1'}"/>
+
+      ${isMini ? "" : `
+      <!-- 肩・ユニフォーム -->
+      <g>
+        <path d="M26,282 C34,238 66,220 100,214 L160,214 C194,220 226,238 234,282 Z" fill="url(#${uid}_jersey)" stroke="rgba(255,255,255,0.14)" stroke-width="1.2"/>
+        <!-- 縦ストライプ（添付の青白＆チーム感をダークに落とし込む） -->
+        <rect x="64" y="224" width="16" height="60" fill="${L.jerseyStripe}" opacity="0.55" transform="skewX(-8)"/>
+        <rect x="108" y="216" width="16" height="68" fill="${L.jerseyStripe}" opacity="0.5"/>
+        <rect x="136" y="216" width="16" height="68" fill="${L.jerseyStripe}" opacity="0.5"/>
+        <rect x="198" y="224" width="16" height="60" fill="${L.jerseyStripe}" opacity="0.55" transform="skewX(8)"/>
+        <!-- 肩ラインアクセント -->
+        <path d="M36,246 L94,218" stroke="${L.jerseyAccent}" stroke-width="3.5" stroke-linecap="round" opacity="0.88"/>
+        <path d="M224,246 L166,218" stroke="${L.jerseyAccent}" stroke-width="3.5" stroke-linecap="round" opacity="0.88"/>
+        ${player.isCaptain ? `
+        <!-- 主将マーク風ゴールドパイピング -->
+        <path d="M30,270 L78,248 L84,262 L34,284 Z" fill="#ffd13b" opacity="0.92"/>
+        ` : ""}
+        <!-- 襟元 Vネック -->
+        <path d="M98,214 L130,248 L162,214 L154,210 L130,236 L106,210 Z" fill="${L.jerseyCollar}"/>
+        <path d="M106,210 L130,236 L154,210 Z" fill="#121715"/>
+        <!-- 左胸ミニエンブレム -->
+        <polygon points="168,248 178,254 176,267 168,273 160,267 158,254" fill="#0f1b2d" stroke="#ffd13b" stroke-width="1.6"/>
+        <!-- 右胸小さな背番号 -->
+        <text x="90" y="268" fill="rgba(255,255,255,0.88)" font-size="16" font-weight="900" font-style="italic" text-anchor="middle">${player.number}</text>
+      </g>
+      `}
+
+      <!-- 首と顎下の濃い落ち影 -->
+      <path d="M107,182 L153,182 L156,222 C145,232 115,232 104,222 Z" fill="${L.skinShade}"/>
+      <path d="M107,186 C117,204 143,204 153,186 L153,204 C142,216 118,216 107,204 Z" fill="${L.skinDeep}" opacity="0.88"/>
+
+      <!-- 両耳 -->
+      <ellipse cx="81" cy="136" rx="7.5" ry="13" fill="${L.skinShade}" stroke="${L.skinDeep}" stroke-width="1.2"/>
+      <ellipse cx="179" cy="136" rx="7.5" ry="13" fill="${L.skinShade}" stroke="${L.skinDeep}" stroke-width="1.2"/>
+      <path d="M80,131 Q83,136 80,141" stroke="${L.skinDeep}" stroke-width="1.4" fill="none"/>
+      <path d="M180,131 Q177,136 180,141" stroke="${L.skinDeep}" stroke-width="1.4" fill="none"/>
+
+      <!-- 顔ベース輪郭 -->
+      <path d="${facePath}" fill="url(#${uid}_skin)" stroke="rgba(48,30,20,0.42)" stroke-width="1.5"/>
+
+      <!-- 片側の立体シェード（熱い版ではコントラストを強める） -->
+      <path d="M150,74 C168,94 176,136 164,168 C154,191 138,203 130,205 C144,198 159,179 162,150 C165,122 158,92 146,74 Z" fill="${L.skinDeep}" opacity="${isHot ? '0.42' : '0.26'}"/>
+
+      <!-- 前髪が額に落ちる影 -->
+      <path d="M86,96 L174,96 L170,118 L158,106 L146,120 L132,102 L114,122 L101,106 L88,118 Z" fill="${L.skinDeep}" opacity="0.34"/>
+
+      <!-- 眉 -->
+      ${brows[L.browStyle]}
+
+      <!-- 目（少年漫画の目力レイヤー） -->
+      ${eyeBlock(108, true)}
+      ${eyeBlock(152, false)}
+
+      <!-- 鼻（線＋片側の小三角影） -->
+      <path d="M130,140 L127,158 L135,160" fill="none" stroke="${L.skinDeep}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon points="130,144 136,159 130,160" fill="${L.skinDeep}" opacity="0.45"/>
+
+      <!-- 頬の引き締まったハイライト -->
+      <ellipse cx="104" cy="153" rx="9" ry="3.5" fill="rgba(255,244,230,0.28)"/>
+
+      <!-- 口 -->
+      ${mouths[L.mouthStyle]}
+
+      <!-- 前髪 -->
+      <path d="${frontHairPaths[L.hairStyle]}" fill="url(#${uid}_hair)" stroke="rgba(12,16,20,0.75)" stroke-width="1.3" stroke-linejoin="round"/>
+
+      <!-- 髪ハイライト束 -->
+      <path d="${hairHiPaths[L.hairStyle]}" fill="${L.hairHi}" opacity="${isHot ? '0.88' : '0.68'}"/>
+
+      <!-- エッジリムライト（ダーク背景にキャラの輪郭を立たせる要） -->
+      <path d="M83,116 C82,146 89,170 105,187" fill="none" stroke="${L.rimColor}" stroke-width="${isHot ? '2.2' : '1.3'}" opacity="${isHot ? '0.65' : '0.32'}" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  /* =========================================================
+     ステップ進行ドット初期化
+     ========================================================= */
+  function initStepDots() {
+    stepDotsEl.innerHTML = "";
+    for (let i = 0; i < 6; i++) {
+      const dot = document.createElement("div");
+      dot.className = "step-dot";
+      dot.innerHTML = `<div class="step-dot-fill"></div>`;
+      stepDotsEl.appendChild(dot);
+    }
+  }
+
+  function updateChrome() {
+    const isHot = state.mode === "hot";
+    appEl.dataset.mode = state.mode;
+    btnModeCalm.classList.toggle("active", !isHot);
+    btnModeHot.classList.toggle("active", isHot);
+
+    const totalSec = Math.round(MODE_DURATIONS[state.mode].reduce((a, b) => a + b, 0) / 1000);
+    durationBadgeEl.textContent = isHot ? `熱い版・約${totalSec}秒` : `落ち着いた版・約${totalSec}秒`;
+
+    const isHome = state.step >= 6;
+    if (isHome) {
+      stepCounterEl.innerHTML = `完了 <span>/ ホーム</span>`;
+      bottomBarEl.style.display = "none";
+      btnSkip.style.display = "none";
+    } else {
+      stepCounterEl.innerHTML = `0${state.step + 1} <span>/ 06</span>`;
+      bottomBarEl.style.display = "flex";
+      btnSkip.style.display = "inline-flex";
+    }
+
+    // ステップドット状態
+    const dots = stepDotsEl.querySelectorAll(".step-dot");
+    dots.forEach((dot, i) => {
+      dot.classList.toggle("done", i < state.step || isHome);
+      dot.classList.toggle("active", i === state.step && !isHome);
+      const fill = dot.querySelector(".step-dot-fill");
+      if (fill) {
+        if (i < state.step || isHome) fill.style.transform = "scaleX(1)";
+        else if (i > state.step) fill.style.transform = "scaleX(0)";
+      }
+    });
+
+    btnPrev.disabled = state.step === 0;
+    if (state.step === 5) {
+      btnNext.textContent = "ホームへ →";
+      btnNext.classList.add("pulse");
+      tapHintTextEl.textContent = "目標を選んでホームへ（タップでも確定）";
+    } else {
+      btnNext.textContent = "次へ →";
+      btnNext.classList.remove("pulse");
+      tapHintTextEl.textContent = state.paused ? "一時停止中・タップで次へ" : "画面タップで次へ";
+    }
+
+    pauseIcon.innerHTML = state.paused
+      ? `<polygon points="7,4 19,12 7,20"/>`
+      : `<rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/>`;
+  }
+
+  /* =========================================================
+     タイプライター演出（高速でストレスなく表示）
+     ========================================================= */
+  function startTypewriter(el, fullText) {
+    if (state.typeTimer) {
+      clearInterval(state.typeTimer);
+      state.typeTimer = null;
+    }
+    if (!el) return;
+    const speed = state.mode === "hot" ? 18 : 26;
+    let idx = 0;
+    el.innerHTML = `<span class="caret"></span>`;
+    state.typeTimer = setInterval(() => {
+      idx += 1;
+      if (idx >= fullText.length) {
+        el.textContent = fullText;
+        clearInterval(state.typeTimer);
+        state.typeTimer = null;
+      } else {
+        el.innerHTML = `${fullText.slice(0, idx)}<span class="caret"></span>`;
+      }
+    }, speed);
+  }
+
+  /* =========================================================
+     熱い版カットイン時のフラッシュ＆シェイク演出
+     ========================================================= */
+  function triggerHotImpact() {
+    if (state.mode !== "hot") return;
+    flashEl.classList.remove("fire");
+    stageEl.classList.remove("shake");
+    void flashEl.offsetWidth; // reflow
+    flashEl.classList.add("fire");
+    stageEl.classList.add("shake");
+  }
+
+  /* =========================================================
+     各シーンの描画
+     ========================================================= */
+  function renderStep(options = { playAudio: true }) {
+    if (state.typeTimer) {
+      clearInterval(state.typeTimer);
+      state.typeTimer = null;
+    }
+    state.stepElapsed = 0;
+    updateChrome();
+
+    const isHot = state.mode === "hot";
+    const clsA = isHot ? "anim-hot-left" : "anim-calm-in";
+    const clsB = isHot ? "anim-hot-right" : "anim-calm-in-delay";
+    const clsC = isHot ? "anim-hot-slam" : "anim-calm-in-delay2";
+
+    if (options.playAudio) {
+      playCue(state.step === 5 ? "goal" : state.step >= 6 ? "confirm" : "step");
+    }
+
+    // Step 0: 監督の就任（校名と今の立ち位置）
+    if (state.step === 0) {
+      watermarkEl.textContent = "2026";
+      watermarkEl.classList.remove("left-align");
+      stageEl.innerHTML = `
+        <div class="scene scene-inauguration">
+          <div class="emblem-col ${clsA}">
+            <div class="emblem-ring">${renderEmblemSVG(144)}</div>
+            <div class="date-chip">${SCHOOL.dateText}</div>
+          </div>
+          <div class="inauguration-info">
+            <div class="eyebrow-row ${clsB}">
+              <span class="eyebrow-tag">監督就任</span>
+              <span class="eyebrow-sub">${SCHOOL.english}</span>
+            </div>
+            <h1 class="school-title ${clsC}">
+              <span>${SCHOOL.name}</span>
+              <span class="rank-orb" aria-label="ランク${SCHOOL.rank}">${SCHOOL.rank}</span>
+            </h1>
+            <p class="school-subtitle ${clsB}" id="openingLead">
+              ${isHot ? SCHOOL.standingHot : SCHOOL.standingCalm}
+            </p>
+            <div class="standing-grid ${clsC}">
+              ${SCHOOL.stats.map(s => `
+                <div class="standing-item">
+                  <span class="standing-label">${s.label}</span>
+                  <span class="standing-val">${s.highlight ? `<em>${s.value}</em>` : s.value}</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>`;
+      triggerHotImpact();
+      return;
+    }
+
+    // Step 1..4: 主将あいさつ & 主力3人紹介
+    if (state.step >= 1 && state.step <= 4) {
+      const p = PLAYERS[state.step - 1];
+      const isRev = p.side === "right";
+      watermarkEl.textContent = `#${p.number}`;
+      watermarkEl.classList.toggle("left-align", isRev);
+
+      const quote = isHot ? p.quoteHot : p.quoteCalm;
+      const portraitAnim = isHot ? (isRev ? "anim-hot-right" : "anim-hot-left") : "anim-calm-in";
+      const detailAnim = isHot ? (isRev ? "anim-hot-left" : "anim-hot-right") : "anim-calm-in-delay";
+      const quoteAnim = isHot ? "anim-hot-quote" : "anim-calm-in-delay2";
+
+      stageEl.innerHTML = `
+        <div class="scene scene-character ${isRev ? "reverse" : ""}">
+          <div class="portrait-frame ${p.look.isGk ? "gk-tone" : ""} ${portraitAnim}">
+            <div class="portrait-jersey-no">${p.number}</div>
+            ${renderPortraitSVG(p, { hot: isHot })}
+            <div class="portrait-role-badge">
+              <span class="portrait-role-text">${p.role}</span>
+              <span class="portrait-role-star">${p.stars}</span>
+            </div>
+          </div>
+
+          <div class="char-details">
+            <div class="char-kicker ${detailAnim}">
+              <span class="kicker-pill ${p.isCaptain ? "captain" : ""}">${p.kicker}</span>
+              <span class="kicker-pos">${p.pos}</span>
+              <span class="kicker-grade">${p.grade}</span>
+            </div>
+
+            <div class="char-name-block ${detailAnim}">
+              <span class="char-ruby">${p.ruby}</span>
+              <h2 class="char-name">${p.name}</h2>
+            </div>
+
+            <div class="stat-strip ${detailAnim}">
+              <span class="stat-chip"><span class="lbl">総合</span>${p.rating}</span>
+              <span class="stat-chip"><span class="lbl">ランク</span><span class="rank-badge-sm">${p.rank}</span></span>
+              <span class="stat-chip"><span class="lbl">背番号</span>#${p.number}</span>
+            </div>
+
+            <div class="quote-box ${quoteAnim}">
+              <p class="quote-text ${p.isCaptain ? "big-quote" : ""}" id="quoteTarget"></p>
+            </div>
+          </div>
+        </div>`;
+
+      startTypewriter(document.getElementById("quoteTarget"), quote);
+      triggerHotImpact();
+      return;
+    }
+
+    // Step 5: 今年の目標を示してホームへ
+    if (state.step === 5) {
+      watermarkEl.textContent = "GOAL";
+      watermarkEl.classList.remove("left-align");
+      const currentGoal = GOALS.find(g => g.id === state.selectedGoalId) || GOALS[1];
+
+      stageEl.innerHTML = `
+        <div class="scene scene-goal">
+          <div class="goal-header ${clsA}">
+            <div class="goal-title-group">
+              <div class="eyebrow-row">
+                <span class="eyebrow-tag">2026年シーズン</span>
+                <span class="eyebrow-sub">チーム目標を決めて始動</span>
+              </div>
+              <h2 class="goal-title">${isHot ? "今年、俺たちが掲げる旗を決めろ。" : "今年の目標を、部員と共有しましょう。"}</h2>
+            </div>
+            <p class="goal-sub">タップで変更できます</p>
+          </div>
+
+          <div class="goal-cards ${clsB}">
+            ${GOALS.map(g => {
+              const sel = g.id === state.selectedGoalId;
+              return `
+                <button type="button" class="goal-card ${sel ? "selected" : ""}" data-goal-id="${g.id}" data-interactive="true">
+                  <div class="goal-card-top">
+                    <span class="goal-tier">${g.tier}</span>
+                    <span class="goal-check">✓</span>
+                  </div>
+                  <div class="goal-card-name">${g.name}</div>
+                  <div class="goal-card-desc">${g.desc}</div>
+                </button>`;
+            }).join("")}
+          </div>
+
+          <div class="goal-commit-row ${clsC}">
+            <div class="goal-summary" id="goalSummary">
+              選択中の目標：<strong>${currentGoal.name}</strong>（いつでもホームの「目標を決める」から変更できます）
+            </div>
+          </div>
+        </div>`;
+
+      stageEl.querySelectorAll("[data-goal-id]").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          state.selectedGoalId = btn.dataset.goalId;
+          playCue("step");
+          // 選択表示だけ滑らかに更新
+          stageEl.querySelectorAll("[data-goal-id]").forEach(c => {
+            c.classList.toggle("selected", c.dataset.goalId === state.selectedGoalId);
+          });
+          const g = GOALS.find(item => item.id === state.selectedGoalId);
+          const sumEl = document.getElementById("goalSummary");
+          if (sumEl && g) {
+            sumEl.innerHTML = `選択中の目標：<strong>${g.name}</strong>（いつでもホームの「目標を決める」から変更できます）`;
+          }
+          // 目標を選び直したら自動タイマーも軽く延長
+          state.stepElapsed = 0;
+        });
+      });
+
+      triggerHotImpact();
+      return;
+    }
+
+    // Step 6: ホーム到達（遷移完了確認＆再視聴・案比較メニュー）
+    if (state.step >= 6) {
+      watermarkEl.textContent = "HOME";
+      watermarkEl.classList.remove("left-align");
+      const g = GOALS.find(item => item.id === state.selectedGoalId) || GOALS[1];
+      const otherModeLabel = isHot ? "「落ち着いた版」で見る" : "「熱い版」で見る";
+
+      stageEl.innerHTML = `
+        <div class="scene scene-home ${clsA}">
+          <div class="home-banner">
+            <div class="home-banner-left">
+              ${renderEmblemSVG(62)}
+              <div>
+                <h2 class="home-banner-title">${SCHOOL.name}・新シーズン始動</h2>
+                <p class="home-banner-sub">
+                  ホーム画面へ遷移完了 ／ 今年の目標：<strong>${g.name}</strong> ／ まずは「戦術を保存」して1日を進めよう
+                </p>
+              </div>
+            </div>
+            <div class="date-chip">${SCHOOL.dateText}</div>
+          </div>
+
+          <div class="home-roster">
+            ${PLAYERS.map(p => `
+              <div class="mini-player-card">
+                <div class="mini-avatar">${renderPortraitSVG(p, { mini: true, hot: isHot })}</div>
+                <div class="mini-meta">
+                  <div class="mini-name">${p.name}</div>
+                  <div class="mini-pos">#${p.number} ${p.pos} ・ ${p.grade}</div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+
+          <div class="home-actions">
+            <button type="button" class="btn-cta" id="btnReplay" data-interactive="true">最初から再生</button>
+            <button type="button" class="btn-ui" id="btnCompare" data-interactive="true">${otherModeLabel}</button>
+          </div>
+        </div>`;
+
+      document.getElementById("btnReplay").addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.step = 0;
+        state.paused = false;
+        renderStep();
+      });
+
+      document.getElementById("btnCompare").addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.mode = isHot ? "calm" : "hot";
+        state.step = 0;
+        state.paused = false;
+        renderStep();
+      });
+    }
+  }
+
+  /* =========================================================
+     遷移操作
+     ========================================================= */
+  function goNext() {
+    if (state.step >= 6) return;
+    state.step += 1;
+    renderStep();
+  }
+
+  function goPrev() {
+    if (state.step <= 0 || state.step >= 6) return;
+    state.step -= 1;
+    renderStep();
+  }
+
+  function skipToHome() {
+    if (state.step >= 6) return;
+    state.step = 6;
+    renderStep();
+  }
+
+  function switchMode(newMode) {
+    if (state.mode === newMode) return;
+    state.mode = newMode;
+    renderStep({ playAudio: true });
+  }
+
+  /* =========================================================
+     自動進行ループ（合計60秒以内）
+     ========================================================= */
+  function tick(now) {
+    if (!state.lastTick) state.lastTick = now;
+    const dt = Math.min(120, now - state.lastTick);
+    state.lastTick = now;
+
+    if (!state.paused && state.step < 6) {
+      const durations = MODE_DURATIONS[state.mode];
+      const limit = durations[state.step] || 7000;
+      state.stepElapsed += dt;
+
+      const ratio = Math.min(1, state.stepElapsed / limit);
+      timerFillEl.style.width = `${(ratio * 100).toFixed(2)}%`;
+
+      // 上部ドット内の進捗バーも連動
+      const activeDotFill = stepDotsEl.querySelector(".step-dot.active .step-dot-fill");
+      if (activeDotFill) activeDotFill.style.transform = `scaleX(${ratio.toFixed(3)})`;
+
+      if (state.stepElapsed >= limit) {
+        if (state.step < 5) {
+          goNext();
+        } else {
+          // 目標選択画面は自動では押し切らず、一時停止状態にしてユーザー決定を待つ
+          state.stepElapsed = limit;
+          state.paused = true;
+          updateChrome();
+        }
+      }
+    }
+
+    state.rafId = requestAnimationFrame(tick);
+  }
+
+  /* =========================================================
+     イベント登録
+     ========================================================= */
+  btnModeCalm.addEventListener("click", (e) => {
+    e.stopPropagation();
+    switchMode("calm");
+  });
+  btnModeHot.addEventListener("click", (e) => {
+    e.stopPropagation();
+    switchMode("hot");
+  });
+
+  btnSound.addEventListener("click", (e) => {
+    e.stopPropagation();
+    state.soundOn = !state.soundOn;
+    btnSound.classList.toggle("is-on", state.soundOn);
+    soundIcon.innerHTML = state.soundOn
+      ? `<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>`
+      : `<path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>`;
+    if (state.soundOn) playCue("confirm");
+  });
+
+  btnSkip.addEventListener("click", (e) => {
+    e.stopPropagation();
+    skipToHome();
+  });
+
+  btnPrev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    goPrev();
+  });
+
+  btnNext.addEventListener("click", (e) => {
+    e.stopPropagation();
+    goNext();
+  });
+
+  btnPause.addEventListener("click", (e) => {
+    e.stopPropagation();
+    state.paused = !state.paused;
+    updateChrome();
+  });
+
+  // ステージの余白やテキストタップで次へ（目標ボタン等のインタラクティブ要素は除外）
+  stageEl.addEventListener("click", (e) => {
+    if (e.target.closest("button, [data-interactive]")) return;
+    if (state.step < 6) goNext();
+  });
+
+  // デスクトップ検証用ショートカットキー
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      if (state.step < 6) goNext();
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      goPrev();
+    } else if (e.key === "1") {
+      switchMode("calm");
+    } else if (e.key === "2") {
+      switchMode("hot");
+    } else if (e.key.toLowerCase() === "s") {
+      skipToHome();
+    } else if (e.key.toLowerCase() === "p") {
+      state.paused = !state.paused;
+      updateChrome();
+    }
+  });
+
+  /* 初期化 */
+  window.onload = () => {
+    initStepDots();
+    renderStep({ playAudio: false });
+    state.rafId = requestAnimationFrame(tick);
+  };
+})();
+</script>
+</body>
+</html>

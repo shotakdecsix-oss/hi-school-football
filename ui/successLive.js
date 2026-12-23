@@ -26,7 +26,7 @@ export function heroNumbers(stats) {
   const row = stats?.teams?.[0]?.players?.find((p) => p.id === HERO_ID);
   if (!row || !(row.min > 0)) return null;
   return [
-    ['出場', `${Math.round(row.min)}分`], ['シュート', `${row.shots}（枠内${row.sot}）`], ['得点・アシスト', `${row.goals}・${row.ast}`],
+    ['出場', `${Math.round(row.min)}分`], ['シュート', `${row.shots}（枠内${Math.max(row.sot, row.goals)}）`], ['得点・アシスト', `${row.goals}・${row.ast}`],
     ['奪う・インターセプト', `${row.tklW + row.int}`], ['パス', `${row.pasOk}/${row.pas}（${pct(row.pasOk, row.pas)}）`], ['キーパス', `${row.key}`],
   ];
 }

@@ -41,7 +41,12 @@ export const MENUS = {
 export const INTENSITIES = { light: { name:'軽め', gain:.65, load:.65 }, normal:{ name:'通常',gain:1,load:1 }, hard:{ name:'強め',gain:1.15,load:1.8 } };
 const clamp = (v,lo,hi) => Math.max(lo,Math.min(hi,v));
 export const REST_RECOVERY=32, MATCH_PLAYED_RECOVERY=4, MATCH_UNUSED_RECOVERY=16;
-export const matchFatigueIncrease=minutes=>Math.round(44*minutes/90);
+export const matchFatigueIncrease=(minutes,load=1)=>Math.round(44*minutes/90*load);
+// 高校の試合の蓄積疲労は「ポジション×スタミナ」で増え方を変える（B183。SHO 2026-12-23）。
+// 位置の係数は、試合中の体力の減り（GK ほぼ0・CB は走る位置の4割ほど）を目安に差を縮めた値。11人の平均がほぼ1。
+export const POSITION_LOAD={GK:.4,CB:.8,FW:1.05,DM:1.1,CM:1.1,AM:1.15,LW:1.15,RW:1.15,LB:1.15,RB:1.15};
+export const STAMINA_REF=7; // この STM（20段階）で係数1。式はエンジンの消耗の速さ（drainK）と同じ形
+export const staminaLoad=stm=>(1+.05*STAMINA_REF)/(1+.05*stm);
 const defaults = ['basic','pass','rest','defense','tactics','scrimmage','rest']; // 月〜日
 const validEntry = e => !!e && Object.hasOwn(MENUS,e.menu) && Object.hasOwn(INTENSITIES,e.intensity) &&
   e.menu!=='camp' &&
@@ -351,15 +356,19 @@ export function recordTrainingMatch(state,result,matchId=result.input.seed) {
   const t=state.club.training;
   if(!t.week) return;
   const positions=slotPositions(result.input.teams[0].formation,result.input.teams[0].shape);
-  const appearances=matchPlayerStats(result.input,result.events,
-    (id,slot,ticks)=>addPositionExperience(state,state.persons[id],positions[slot],ticks));
+  const loadTicks=new Map(); // 出場した持ち場の係数×時間
+  const appearances=matchPlayerStats(result.input,result.events,(id,slot,ticks)=>{
+    loadTicks.set(id,(loadTicks.get(id)??0)+(POSITION_LOAD[positions[slot]]??1)*ticks);
+    addPositionExperience(state,state.persons[id],positions[slot],ticks);
+  });
   for(const [id,stats] of appearances) {
     const p=state.persons[id], progress=t.progress[id], minutes=stats.ticks/1200;
     if(!p)continue;
     for(const key of Object.keys(emptyMatchStats()))p.play.season[key]+=stats[key];
     if(!stats.apps)continue;
     recordTraitMatch(p,matchId,stats.ticks,state.clock.day);
-    p.play.cond.fatigue=clamp(p.play.cond.fatigue+matchFatigueIncrease(minutes),0,100);
+    const load=loadTicks.get(id)/stats.ticks*staminaLoad(p.play.ab[AB.STM]/10);
+    p.play.cond.fatigue=clamp(p.play.cond.fatigue+matchFatigueIncrease(minutes,load),0,100);
     if(progress.matchDay!==state.clock.day) {progress.matchDay=state.clock.day;progress.dayMinutes=0;}
     const credit=Math.max(0,Math.min(minutes,90-progress.dayMinutes,180-progress.weekMinutes));
     progress.dayMinutes+=credit; progress.weekMinutes+=credit;

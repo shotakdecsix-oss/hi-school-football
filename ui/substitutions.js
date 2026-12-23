@@ -1,3 +1,4 @@
+import {fatigueShown} from './fatigueShown.js';
 import { html, useState } from './vendor/preact-htm.js';
 import { substitutionReadout } from '../sim/matchReadout.js';
 import { slotPositions } from '../sim/friendly.js';
@@ -37,7 +38,7 @@ function PlayerCard({ row, person, rating, position, title, onChoose, stats }) {
     <div class="sub-identity">${person ? html`<${Portrait} player=${person}/>` : html`<span class="sub-number">${p.no}</span>`}<div><b><${PlayerLabel} player=${person||p} name=${`${p.no} ${p.name}`}/></b><small>${person?.grade ? `${person.grade}年 · ` : ''}${main} · ${starsLabel(rating?.stars)}${row.card === 2 ? ' · 退場' : row.card === 1 ? ' · 警告1枚' : ''}${row.used ? ' · 予約・出場済' : ''}</small></div></div>
     <${Fitness} value=${row.fitness} detailed=${true}/>
     <dl class="sub-facts"><div><dt>今回の出場</dt><dd>${row.minutes}分</dd></div><div><dt>${position}適性</dt><dd>${person?.play.pos?.[position] ?? p.pos?.[position] ?? '―'}/20</dd></div>
-      <div><dt>試合前の疲労</dt><dd>${person ? Math.round(person.play.cond.fatigue) : '―'}/100</dd></div><div><dt>調子</dt><dd>${person ? formArrow(person) : '―'}</dd></div></dl>
+      ${fatigueShown.on ? html`<div><dt>試合前の疲労</dt><dd>${person ? Math.round(person.play.cond.fatigue) : '―'}/100</dd></div>` : null}<div><dt>調子</dt><dd>${person ? formArrow(person) : '―'}</dd></div></dl>
     <p class="sub-match-stats">今回 ${row.goals}得点 · ${row.assists}アシスト · ${row.shots}シュート${main === 'GK' ? ` · ${row.saves}セーブ` : ''}</p>
     <h4>選手の能力 <small>20段階・消耗前</small></h4><dl class="sub-abilities">${keys.map(key => {
       const value = ability(key);
@@ -77,7 +78,7 @@ export function SubstitutionPanel({ session, view, persons, ratings, stats, slot
           ${unavailable ? html`<span class="sub-row-status">${list === 'current' ? row.card === 2 ? '退場' : row.out ? `${INJURY_LABEL[row.injury]}・離脱` : '予約中' : row.entered === null ? '予約・使用済' : '出場済'}</span>` : html`<div class="sub-row-bottom"><${Fitness} value=${row.fitness} compact=${true}/><small>${list === 'current' ? `${row.minutes}分${row.card === 1 ? ' · 警告' : ''}` : `${position} ${person?.play.pos?.[position] ?? p.pos?.[position] ?? '―'}/20`}</small></div>`}
         </button>`; })}</div></section>
       <div class="sub-detail"><div class="sub-comparison"><${PlayerCard} row=${out} person=${persons?.[out?.id]} rating=${ratings?.[out?.id]} position=${position} title="下げる選手" onChoose=${() => setList('current')} stats=${stats?.get(out?.id)}/><${PlayerCard} row=${incoming} person=${persons?.[incoming?.id]} rating=${ratings?.[incoming?.id]} position=${position} title="入れる控え" onChoose=${() => setList('bench')} stats=${stats?.get(incoming?.id)}/></div>
-      <p class="sub-help">体力50%以下は交代の確認候補。残り時間・適性・警告も見て判断してください。試合中の体力と、試合前からの疲労は別です。体力はハーフタイムなどに回復します。能力は選手の基礎値で、位置適性・調子・消耗による補正前です。</p>
+      <p class="sub-help">体力50%以下は交代の確認候補。残り時間・適性・警告も見て判断してください。${fatigueShown.on ? '試合中の体力と、試合前からの疲労は別です。' : ''}体力はハーフタイムなどに回復します。能力は選手の基礎値で、位置適性・調子・消耗による補正前です。</p>
       <${Reservations} data=${data} input=${view?.input || session.input} persons=${persons} onCancel=${onCancel} enabled=${canIntervene}/></div>
     </div>${staged.length ? html`<div class="sub-staged" role="status"><b>決定待ち</b>${staged.map((x, i) => html`<span>${stagedLabel(x)} <button aria-label="取り消し" onClick=${() => setStaged(staged.filter((_, j) => j !== i))}>✕</button></span>`)}</div>` : null}
     <footer class="sub-reserve"><div role=${error ? 'alert' : 'status'}>${error ? html`<span class="error">${error}</span><br/>` : null}${reason || html`${labelFor(out)} → ${labelFor(incoming)}（次の中断で交代）`}</div>

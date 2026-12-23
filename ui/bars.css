@@ -56,6 +56,11 @@ html.theme-dark { --nav-bg: var(--bg-nav); --nav-ink: var(--text-sub); --nav-on-
 .lineup-toolbar > label > select { max-width:96px; }
 /* 試合前のプリセット。地と枠があるので内側に余白を持つ */
 .prematch-presets.bar-ops { margin:1px 0; padding:0 var(--bar-gap); }
+/* 高校の「おまかせ・他」の中は幅が狭い。選択欄を1行いっぱいにして「プリセット」が切れないようにする */
+.lineup-more .prematch-presets > label { flex:1 1 100%; }
+.lineup-more .prematch-presets > label > select { flex:1; min-width:0; max-width:none; }
+/* サクセスの練習の強度。下の端が切れないように上下の余白は持たない */
+.sx-seg.bar-ops { margin-block:0; }
 /* 下部の帯（順6。試合中）。幅が足りないときは折り返す */
 .bar-foot { flex-wrap:wrap; min-height:var(--foot-h); padding:2px var(--bar-gap); }
 .bar-foot.pitch-max-bar { width:calc(100vw - 16px); max-width:calc(100vw - 16px); }

@@ -81,7 +81,7 @@ try{
    draw(html`<${MatchesHub} state=${state} fixtureId=${fixture.id} onStart=${session=>{started=session;}}/>`);await wait();
    check(document.querySelector('.suspended-count').textContent.includes('停止'),'停止の表示なし');
    check(document.body.textContent.includes(state.persons[ids[1]].name.join(' ')),'停止者名なし');
-   button('試合を始める');await wait();
+   button('試合を始める');await wait();document.querySelector('.view-mode-choices button').click();await wait();
    check(started&&!started.input.teams[0].players.concat(started.input.teams[0].bench).some(p=>p.id===ids[1]),'停止者が試合入力に残る');
    const count=document.querySelector('.suspended-count'),rect=count.getBoundingClientRect();count.click();await wait();check(rect.height>=40&&rect.bottom<innerHeight&&document.querySelector('.suspended-dialog[open]').textContent.includes(state.persons[ids[1]].name.join(' ')),'出場停止の内訳が出ない');
  }else if(view==='playerlist-label'){

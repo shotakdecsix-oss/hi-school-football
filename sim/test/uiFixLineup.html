@@ -189,6 +189,7 @@ try {
       }
       await click('スタメンへ');
       await click('試合を始める');
+      root.querySelector('.view-mode-choices button').click();await wait();
       check(started?.practice===(mode==='practice'),'試合を始められない');
       const team=started.input.teams[0];
       check(team.players.every((p,i)=>(p.fam??1)===vals[i]),'カードの全理解度が実際の先発入力と合わない');

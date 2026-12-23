@@ -167,7 +167,9 @@ export function automaticLineup(state, formation = '4-4-2', eligible = () => tru
   const rest = pool.filter(p => !selected.includes(p.id)).sort((a, b) =>
     (b.play.pos.GK === 20 ? 1 : 0) - (a.play.pos.GK === 20 ? 1 : 0) || baseScore(b,primaryPosition(b))-baseScore(a,primaryPosition(a)));
   const reserveGK = rest.find(p => p.play.pos.GK === 20), bp = normBenchPos(benchPos);
-  if (!bp) return [...selected, ...(reserveGK ? [reserveGK.id] : []), ...rest.filter(p => p.play.pos.GK !== 20).map(p => p.id)].slice(0, 11 + benchSize(state));
+  // 日本代表の控えは招集した先発以外の全員なので、外野手のあとに残りのGK（第3GK）も入れる（SHO 2026-12-23）
+  const moreGK = state.national ? rest.filter(p => p.play.pos.GK === 20 && p !== reserveGK).map(p => p.id) : [];
+  if (!bp) return [...selected, ...(reserveGK ? [reserveGK.id] : []), ...rest.filter(p => p.play.pos.GK !== 20).map(p => p.id), ...moreGK].slice(0, 11 + benchSize(state));
   // 枠にポジションがあれば、残りの選手からその適性順に置く。ポジションのない枠は従来の並び（控えGK→能力順）
   const n = benchSize(state), bench = Array(n).fill(null), left = rest.slice();
   bp.slice(0, n).forEach((pos, i) => { if (!pos || !left.length) return; const pick = benchPick(left, pos, p => score(p, pos)); bench[i] = pick.id; left.splice(left.indexOf(pick), 1); });

@@ -58,7 +58,7 @@ html.theme-dark { --nav-bg: var(--bg-nav); --nav-ink: var(--text-sub); --nav-on-
 .prematch-presets.bar-ops { margin:1px 0; padding:0 var(--bar-gap); }
 /* 高校の「おまかせ・他」の中は幅が狭い。選択欄を1行いっぱいにして「プリセット」が切れないようにする */
 .lineup-more .prematch-presets > label { flex:1 1 100%; }
-.lineup-more .prematch-presets > label > select { flex:1; min-width:0; max-width:none; }
+:is(#_, .lineup-more) .prematch-presets > label > select { flex:1 1 0; min-width:0; max-width:none; }
 /* サクセスの練習の強度。下の端が切れないように上下の余白は持たない */
 .sx-seg.bar-ops { margin-block:0; }
 /* 下部の帯（順6。試合中）。幅が足りないときは折り返す */
@@ -68,6 +68,8 @@ html.theme-dark { --nav-bg: var(--bg-nav); --nav-ink: var(--text-sub); --nav-on-
 .bar-foot :is(button, select) { min-height:40px; padding:2px 8px; border-radius:var(--bar-btn-radius); font-family:inherit; font-size:var(--bar-font); }
 .bar-foot .bar-menu :is(button, select) { min-height:var(--foot-btn-h); }
 :is(#_, .bar-foot) > button { flex:none; box-sizing:border-box; height:var(--foot-btn-h); min-height:var(--foot-btn-h); min-width:var(--bar-btn-min-w); border-radius:var(--bar-btn-radius); white-space:nowrap; }
+/* 次の見せ場の表示は帯の上に出す（帯に重ならない） */
+.match-screen.pitch-max:not(.bare) .hl-seek { bottom:calc(var(--foot-h) + 12px + var(--safe-bottom, 0px)); }
 /* 画面の中の切り替え（試合中のパネル・ダイアログ・一覧の絞り込み）。色と下線は各テーマの CSS */
 .match-tabs { gap:var(--bar-gap); }
 .match-tabs button { min-width:0; padding:7px 8px; }

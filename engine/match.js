@@ -10,10 +10,10 @@ import { FORMATIONS, ROLE } from '../data/formations.js';
 import { formWithRoles, shapeFormWithRoles } from '../data/roles.js';
 import { normRules } from '../data/rules.js';
 import { hash4, f4 } from './core/rng.js';
-import { AB, NAB, effVec, levelOf } from './abil.js';
+import { AB, NAB, effVec, levelOf, teamLevel } from './abil.js';
 import { stepBall, BALL_EV } from './ball.js';
 import { think, movePlayers, carryBall, touches, takeControl, takerReady, standSpot, keepOut, GK_R0, GK_R1 } from './brain.js';
-import { decide, choiceBuf, CHOICES, PASS_KINDS, SHOT_KINDS, aimPlan, arrZ, choiceFindPass } from './decide.js';
+import { decide, choiceBuf, CHOICES, PASS_KINDS, SHOT_KINDS, aimPlan, arrZ, choiceFindPass, SHOT_QG } from './decide.js';
 import { tacParams } from './tactic.js';
 import { pkOrder, startPK, stepPK } from './pk.js';
 import { fatigue, tire, rest, drainK, recoverK } from './stamina.js';
@@ -86,7 +86,7 @@ export function createMatch(inp) {
   const sub = (a, o) => a.subarray(o, o + NP);
   const rules = normRules(input.rules), h = rules.half * 60 * TICK_HZ, e = rules.et * 60 * TICK_HZ;
   const m = {
-    input, seed: input.seed | 0, t: 0, log: [], F, N, pOn, otOn, lv: levelOf(input), lvB: K_LV_V * Math.max(0, levelOf(input) - 10), lvT: K_LV_T * Math.max(0, levelOf(input) - 10), lvE: 1 + K_LV_E * Math.max(0, levelOf(input) - 10), lvQ: 1 + K_LV_Q * Math.max(0, levelOf(input) - 10), // lv: 試合の水準 G（入力から決まる値。v65）
+    input, seed: input.seed | 0, t: 0, log: [], F, N, pOn, otOn, lv: levelOf(input), qg: [0, 1].map((k) => 1 + SHOT_QG * Math.max(0, teamLevel(input.teams[k]) - teamLevel(input.teams[1 - k]))), lvB: K_LV_V * Math.max(0, levelOf(input) - 10), lvT: K_LV_T * Math.max(0, levelOf(input) - 10), lvE: 1 + K_LV_E * Math.max(0, levelOf(input) - 10), lvQ: 1 + K_LV_Q * Math.max(0, levelOf(input) - 10), // lv: 試合の水準 G（入力から決まる値。v65）
     rules, pEnd: [h, 2 * h, 2 * h + e, 2 * h + 2 * e], // 規定と、各区間（前半・後半・延長前半・延長後半）が終わる tick（入力から決まる値）
     px: sub(F, F_PX), py: sub(F, F_PY), vx: sub(F, F_VX), vy: sub(F, F_VY), tx: sub(F, F_TX), ty: sub(F, F_TY), pc: sub(F, F_PC),
     cd: sub(N, N_CD), act: sub(N, N_ACT), tgt: sub(N, N_TGT), tmr: sub(N, N_TMR),

@@ -47,6 +47,17 @@ export function effVec(x) {
 
 // 試合の水準 G（絶対的な水準の効き。docs/design/試合のレベル感.md）: 両チームの先発の外野手 20人の、外野手の能力 27個（GK 専用を除く）の生の値の平均。全能力が同じ値 L のチームどうしなら G = L。
 // 入力から決まる値（状態ではない）。G=10 が基準（上乗せ 0）。上乗せは geom.js の K_LV_*（0 で従来と同じ）が G−10 に掛ける。
+export function teamLevel(T) {
+  let sum = 0, n = 0;
+  for (let s = 1; s < 11; s++) {
+    const pl = T.players && T.players[s];
+    if (!pl) continue;
+    const v = abVec(pl.ab);
+    for (let a = 0; a < AB.GKR; a++) sum += v[a];
+    n += AB.GKR;
+  }
+  return n > 0 ? sum / n : 10;
+}
 export function levelOf(input) {
   let sum = 0, n = 0;
   for (const T of input.teams) for (let s = 1; s < 11; s++) {

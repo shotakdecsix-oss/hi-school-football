@@ -293,16 +293,16 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
     ${rosterPicker}
   </section>`;
   return html`<section class=${compactPitch?'lineup-workspace compact-lineup':'lineup-workspace'}>
-    <div class="lineup-toolbar">
+    <div class="lineup-toolbar bar-ops">
       ${toolFormation}
       ${toolShape}
       ${toolRec}
       ${toolExp}
+      ${toolSwap}
+      <button aria-pressed=${bench} onClick=${()=>{setBench(!bench);setShapeEdit(false);}}>${bench?'スタメンへ':`控え ${reserves}/${benchCount}`}</button>
       ${toolClear}
       ${toolUndo}
       ${bench?html`<small>${summary}</small>`:null}
-      ${toolSwap}
-      <button aria-pressed=${bench} onClick=${()=>{setBench(!bench);setShapeEdit(false);}}>${bench?'スタメンへ':`控え ${reserves}/${benchCount}`}</button>
       ${bench?html`<${LabelHelpLink}/>`:null}
       <${ExtremeOutlook} state=${state} outlook=${outlook}/>
       ${compactPitch&&swapMode&&!bench?html`<p class="pitch-swap-status" role="status">${swapNote||swapStatus}</p>`:html`<${FormationFamiliarity} state=${state} setup=${setup}/>`}

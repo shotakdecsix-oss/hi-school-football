@@ -129,7 +129,7 @@ export function Menu({ state, onNext, label = '練習して試合前へ →', ti
         <p class="muted">練習の成果：${FRUIT_TEXT[picked.id]}</p>
         ${picked.kind !== 'trait' ? null : hero.play.traits.includes(picked.id) ? html`<p>${levelText(hero, picked.id)}</p>` :
           full ? html`<p class="muted">スキルの枠が一杯のため、習得はしません。</p>` : html`<p>習得まで ${gaugeText(hero.gauge[picked.id] ?? 0)}/${GAUGE_MAX}</p>`}</details>` : null}
-      <div class="sx-seg" role="group" aria-label="強度">${Object.entries(INTENSITIES).map(([id, v]) => html`<button aria-pressed=${intensity === id} onClick=${() => setIntensity(id)}>${v.name}</button>`)}</div></div>`;
+      <div class="sx-seg bar-ops" role="group" aria-label="強度">${Object.entries(INTENSITIES).map(([id, v]) => html`<button aria-pressed=${intensity === id} onClick=${() => setIntensity(id)}>${v.name}</button>`)}</div></div>`;
   return html`<section class="card sx-menu"><header class="sx-card-head sx-menu-head"><h2>${title}</h2>
       ${withInstr ? html`<div class="sx-seg sx-steps" role="group" aria-label="今週の選択">${[['train', '練習'], ['instr', '試合指示']].map(([id, name]) => html`<button aria-pressed=${step === id} onClick=${() => { setStep(id); setHelp(false); }}><${SuccessIcon} name=${id}/>${name}${id === 'instr' && instr !== undefined ? '✓' : ''}</button>`)}</div>` : null}
       <button class="sx-help" aria-label=${help ? '説明を閉じる' : 'アイコンの意味'} aria-expanded=${help} onClick=${() => setHelp(!help)}>${help ? '×' : '?'}</button></header>

@@ -46,11 +46,32 @@ html.theme-dark { --nav-bg: var(--bg-nav); --nav-ink: var(--text-sub); --nav-on-
   .bar-tabs.bar-stack { flex-wrap:wrap; height:auto; overflow:visible; }
   .bar-tabs.bar-stack > .bar-scroll { display:contents; }
 }
-.bar-ops { height:var(--ops-h); }
-.bar-foot { height:var(--foot-h); }
-:is(.bar-ops, .bar-foot) button { flex:none; box-sizing:border-box; height:var(--bar-btn-h); min-width:var(--bar-btn-min-w); border-radius:var(--bar-btn-radius); font-size:var(--bar-font); white-space:nowrap; }
-.bar-foot button { height:var(--foot-btn-h); }
+/* 操作行（順5）。入りきらない幅では折り返して、全部の操作を見せる（隠さない） */
+.bar-ops { flex:none; flex-wrap:wrap; min-height:var(--ops-h); padding:0; }
+:is(#_, .bar-ops) > button, :is(#_, .bar-ops) > label > select { flex:none; box-sizing:border-box; height:var(--bar-btn-h); min-height:var(--bar-btn-h); min-width:var(--bar-btn-min-w); margin:0; padding:0 7px; border-radius:var(--bar-btn-radius); font-size:var(--bar-font); line-height:16px; white-space:nowrap; }
+.bar-ops label { display:flex; align-items:center; gap:5px; margin:0; white-space:nowrap; }
 .bar-ops > .bar-more { margin-left:auto; }
+/* 戦術・試合前のスタメン（代表。高校の横画面は右の列） */
+.lineup-toolbar .formation-familiarity summary { gap:5px; min-height:38px; padding:0; white-space:nowrap; }
+.lineup-toolbar > label > select { max-width:96px; }
+/* 試合前のプリセット。地と枠があるので内側に余白を持つ */
+.prematch-presets.bar-ops { margin:1px 0; padding:0 var(--bar-gap); }
+/* 下部の帯（順6。試合中）。幅が足りないときは折り返す */
+.bar-foot { flex-wrap:wrap; min-height:var(--foot-h); padding:2px var(--bar-gap); }
+.bar-foot.pitch-max-bar { width:calc(100vw - 16px); max-width:calc(100vw - 16px); }
+.match-screen.pitch-max:not(.bare) .bar-foot.pitch-max-bar { width:auto; max-width:calc(100vw - var(--safe-left, 0px) - var(--safe-right, 0px) - 16px); }
+.bar-foot :is(button, select) { min-height:40px; padding:2px 8px; border-radius:var(--bar-btn-radius); font-family:inherit; font-size:var(--bar-font); }
+.bar-foot .bar-menu :is(button, select) { min-height:var(--foot-btn-h); }
+:is(#_, .bar-foot) > button { flex:none; box-sizing:border-box; height:var(--foot-btn-h); min-height:var(--foot-btn-h); min-width:var(--bar-btn-min-w); border-radius:var(--bar-btn-radius); white-space:nowrap; }
+/* 画面の中の切り替え（試合中のパネル・ダイアログ・一覧の絞り込み）。色と下線は各テーマの CSS */
+.match-tabs { gap:var(--bar-gap); }
+.match-tabs button { min-width:0; padding:7px 8px; }
+:is(#_, .match-tabs) button { border-radius:var(--bar-btn-radius); }
+.match-side .match-tabs button { flex:1 1 auto; padding-inline:4px; }
+.stats-dialog .dialog-heading .match-tabs { margin-left:auto; }
+@media (max-height:520px) { .stats-dialog .match-tabs button { min-height:30px; padding:2px 8px; font-size:var(--font-small); } }
+/* J の先発・順位などの切り替えの行 */
+.sx-row.pro-tabs { margin-bottom:6px; }
 /* 左ナビ（順3。4モード共通）。形も色もここだけ。 */
 :is(#_, .bar-nav) { box-sizing:border-box; width:var(--nav-w); display:flex; flex-direction:column; align-items:center; gap:var(--bar-gap); margin:0; padding:var(--bar-gap) 0; border-radius:0; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; }
 :is(#_, .bar-nav):is(#_, .bar-nav) > button { position:relative; display:flex; flex:none; flex-direction:column; align-items:center; justify-content:center; gap:1px; box-sizing:border-box; width:var(--nav-btn-w); min-width:0; height:var(--nav-btn-h); min-height:var(--nav-btn-h); margin:0; padding:0; border-radius:var(--bar-btn-radius); font-size:var(--nav-font); line-height:13px; text-align:center; white-space:normal; word-break:keep-all; }

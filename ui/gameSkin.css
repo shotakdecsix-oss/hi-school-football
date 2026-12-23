@@ -45,9 +45,8 @@
 }
 :is(.shell:not(.mint-pitch),.sx,.match-screen) .bar-tabs {background:var(--game-paper);color:var(--game-ink);border-color:#9b8a6e;outline:1px solid #9b8a6e}
 :is(.shell:not(.mint-pitch),.sx,.match-screen) .match-tabs {
-  display:flex;gap:4px;align-items:center;
+  display:flex;align-items:center;
 }
-:is(.shell:not(.mint-pitch),.sx,.match-screen) .match-tabs button {border-radius:999px}
 :is(.shell:not(.mint-pitch),.sx,.match-screen) .bar-track {background:#e1d5bb;border-radius:4px}
 :is(.shell:not(.mint-pitch),.sx,.match-screen) .bar-track>span {background:var(--game-blue)}
 :is(.shell:not(.mint-pitch),.sx,.match-screen) .ability-bar {font-variant-numeric:tabular-nums}
@@ -173,7 +172,7 @@ dialog .coach-help-body {color:var(--game-ink)}
 .match-screen .hud-stats {pointer-events:auto;display:grid;gap:1px;text-align:left;padding:5px 9px;min-height:0;font-size:11px}
 .hud-stats span {display:flex;justify-content:space-between;gap:7px}
 .hud-stats small {color:var(--game-muted);font-size:10px}
-.match-screen.pitch-max:not(.bare) .pitch-max-bar {left:8px;right:auto;bottom:8px;transform:none;width:auto;max-width:calc(100vw - 130px);background:var(--game-paper);color:var(--game-ink);border:2px solid var(--game-line);border-radius:12px;gap:4px;padding:4px;overflow:visible}
+.match-screen.pitch-max:not(.bare) .pitch-max-bar {left:8px;right:auto;bottom:8px;transform:none;background:var(--game-paper);color:var(--game-ink);border:2px solid var(--game-line);overflow:visible}
 .match-screen.pitch-max .pitch-max-bar>.named-score,.match-screen.pitch-max .pitch-max-bar>.high-match-score,.match-screen.pitch-max .pitch-max-bar>small {display:none}
 .match-screen.pitch-max .pitch-max-bar .bar-menu {background:var(--game-paper);color:var(--game-ink)}
 .match-screen.pitch-max .pitch-mode {top:auto;bottom:10px;right:8px}
@@ -189,7 +188,6 @@ dialog .coach-help-body {color:var(--game-ink)}
   .hud-teams small {font-size:9px}
   .hud-result {font-size:15px}
   .match-screen .hud-stats {padding:3px 5px;font-size:10px}
-  .match-screen.pitch-max:not(.bare) .pitch-max-bar {max-width:calc(100vw - 126px);flex-wrap:wrap}
   .match-screen.pitch-max .pitch3d-tools {bottom:110px;max-width:80%}
 }
 
@@ -207,7 +205,7 @@ dialog .coach-help-body {color:var(--game-ink)}
 .breakthrough-gain i {height:6px;background:#e0d4ba;border-radius:4px;overflow:hidden}
 .breakthrough-gain i b {display:block;height:100%;background:#3276da}
 .formation-preview {display:block;width:min(170px,100%);height:auto;border:2px solid #304c3b;border-radius:8px}
-.prematch-presets {display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px;background:var(--game-paper);border:1px solid var(--game-line);border-radius:10px;margin:4px 0}
+.prematch-presets {background:var(--game-paper);border:1px solid var(--game-line)}
 
 /* 縦持ちでも操作と内容に到達できるようにする。 */
 @media(orientation:portrait) {
@@ -463,7 +461,6 @@ dialog .coach-help-body {color:var(--game-ink)}
 .match-screen.pitch-max.bare .pitch-controls {display:none}
 .match-screen.pitch-max:not(.bare) .pitch-max-bar {
   left:calc(8px + var(--safe-left));bottom:calc(8px + var(--safe-bottom));
-  max-width:calc(100vw - var(--safe-left) - var(--safe-right) - 430px);
 }
 .match-screen .match-story {
   position:absolute!important;top:68px!important;bottom:auto!important;
@@ -479,19 +476,15 @@ dialog .coach-help-body {color:var(--game-ink)}
 }
 @media(max-width:700px) {
   .match-screen .pitch-controls {flex-wrap:wrap}
-  .match-screen.pitch-max:not(.bare) .pitch-max-bar {max-width:calc(100vw - var(--safe-left) - var(--safe-right) - 16px);bottom:calc(88px + var(--safe-bottom))}
+  .match-screen.pitch-max:not(.bare) .pitch-max-bar {bottom:calc(88px + var(--safe-bottom))}
 }
 
 /* スタメンの操作列を詰め、配置図を最初の画面に出す。 */
 @media(max-height:520px) and (orientation:landscape) {
-  .match-preparation .prematch-presets {padding:2px 6px;margin:1px 0;gap:4px}
-  .match-preparation .prematch-presets :is(select,button) {min-height:32px}
   .match-preparation .screen-body {padding-top:2px}
   .tactics-screen .tactics-library-bar:empty {display:none}
   .tactics-screen .screen-body {padding-top:3px}
-  .compact-lineup .lineup-toolbar {min-height:0;gap:3px 5px;padding:2px 0}
   .compact-lineup .lineup-toolbar .formation-familiarity {padding:0 4px}
-  .compact-lineup .lineup-toolbar .formation-familiarity summary {min-height:30px;padding:2px 0}
   .compact-lineup .xo-row {margin:0;gap:3px}
   .compact-lineup .team-pitch {min-width:0;min-height:175px;height:clamp(175px,calc(100dvh - 205px),370px)}
   .compact-lineup .lineup-slots {inset:21px 41px 18px}
@@ -563,11 +556,6 @@ dialog .coach-help-body {color:var(--game-ink)}
 /* 大会表: 状態表示（未消化・スコア）は折り返さず、校名側を縮めて2行まで */
 .compact-fixture>b {flex:none;white-space:nowrap;margin-left:auto}
 .compact-fixture>span {min-width:0;flex:1 1 0;overflow-wrap:anywhere}
-/* 試合前の下部バー: 左のバーが右のバーの下に潜らないよう、横向きではボタンを詰める */
-@media (orientation:landscape) and (max-height:430px) {
-  .match-screen.pitch-max:not(.bare) .pitch-max-bar {gap:4px;max-width:calc(100vw - 440px)}
-  .match-screen.pitch-max:not(.bare) .pitch-max-bar button {padding:2px 7px;font-size:12px;min-width:0}
-}
 .match-screen.pitch-max .pitch-max-bar button.bar-finish.confirm {background:#a83232 !important;color:#fff !important;border-color:var(--game-line) !important}
 /* 実績: 「未発動／未達成」の文字は鍵アイコンに（意味は aria・title に残す） */
 .honor-pending {display:inline-flex;font-style:normal;color:var(--game-muted)}
@@ -577,8 +565,7 @@ dialog .coach-help-body {color:var(--game-ink)}
    メニューの無い画面（試合終了後など）は、表示系をバーの上に出す。 */
 .match-screen.pitch-max:not(.bare) .pitch-max-bar {
   left:auto;right:calc(8px + var(--safe-right));bottom:calc(8px + var(--safe-bottom));
-  width:auto;max-width:calc(100vw - var(--safe-left) - var(--safe-right) - 16px);
-  justify-content:flex-end;flex-wrap:wrap;
+  justify-content:flex-end;
 }
 .match-screen.pitch-max .pitch-controls:not(.in-menu) {bottom:calc(64px + var(--safe-bottom))}
 .match-screen .bar-menu {max-height:calc(100dvh - 140px);overflow:auto}

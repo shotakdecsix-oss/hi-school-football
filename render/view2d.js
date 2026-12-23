@@ -1,5 +1,6 @@
 // 試合の2D描画（上から見た図）。エンジンの内部は見ず、engine/match.js の frame() が返す形だけを受け取る。
 import { sweatLevel } from './sweat.js';
+import { LOOKS, tierOfVenue, normVenue } from './venueLook.js';
 import { lum, grassLike } from '../data/kits.js';
 import { HL, HW, GOAL_HW, PA_D, PA_HW, GA_D, GA_HW, PEN_X, CIRCLE_R } from '../engine/consts.js';
 
@@ -14,21 +15,63 @@ function patSvg(x, y, k, gk) {
   if (k.pat === 'h') return `<path d="M${f(x - h)} ${f(y - w)}L${f(x + h)} ${f(y - w)}A1 1 0 0 1 ${f(x + h)} ${f(y + w)}L${f(x - h)} ${f(y + w)}A1 1 0 0 1 ${f(x - h)} ${f(y - w)}Z" fill="${k.sub}"/>`;
   return `<path d="M${f(x)} ${f(y - 1)}A1 1 0 0 1 ${f(x)} ${f(y + 1)}Z" fill="${k.sub}"/>`;
 }
-let pitch = '';
-export function pitchSvg() {
+// 会場の格（3D と同じ色）。ピッチの外の余白 4m のうち外側に、観客席・ネット・看板を簡単に描く。
+// 毎フレーム作り直される中に入るので、要素は少なくする（観客は破線1本で点にする）
+function tierSvg(tier) {
+  const P = LOOKS[tier], L = 2 * HL, W = 2 * HW;
+  const rect = (x, y, w, h, fill, op) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"${op ? ` opacity="${op}"` : ''}/>`;
+  const line = (x1, y1, x2, y2, col, width, dash, off = 0) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${width}"${dash ? ` stroke-dasharray="${dash}" stroke-dashoffset="${off}"` : ''}/>`;
+  let s = rect(-HL - 4, -HW - 4, L + 8, W + 8, P.edge || P.apron);
+  if (P.stripes) {
+    const bw = L / P.stripes;
+    s += rect(-HL - 2.2, -HW - 2, L + 4.4, W + 4, P.apron) + rect(-HL, -HW, L, W, P.base);
+    for (let i = 0; i < P.stripes; i += 2) s += rect((-HL + i * bw).toFixed(3), -HW, bw.toFixed(3), W, P.alt);
+    if (tier === 'pro') for (let i = 0; i < 12; i += 2) s += rect(-HL, (-HW + i * W / 12).toFixed(3), L, (W / 12).toFixed(3), '#0f3b1d', 0.09);
+  } else {
+    s += rect(-HL - 2.2, -HW - 2, L + 4.4, W + 4, P.base);
+    for (const e of [-1, 1]) s += `<ellipse cx="${e * (HL - 5)}" cy="0" rx="${tier === 'yard' ? 9 : 6}" ry="${tier === 'yard' ? 11 : 8}" fill="${P.worn}" opacity="0.6"/>`;
+    s += `<circle cx="0" cy="0" r="${tier === 'yard' ? 8 : 5}" fill="${P.worn}" opacity="0.45"/>`;
+    if (tier === 'yard') for (const [x, y, rx, ry] of [[-30, -18, 6, 3], [22, 14, 7, 4], [8, -23, 4, 2.5], [-14, 22, 5, 3], [36, -12, 3, 4]]) s += `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${P.worn}" opacity="0.35"/>`;
+  }
+  // 観客の列: 席の帯と、色違いの点
+  const crowd = (x1, y1, x2, y2, gap) => line(x1, y1, x2, y2, P.crowdBg, 1.5) + line(x1, y1, x2, y2, '#c9d2d8', 0.8, `0.8 ${gap}`) + line(x1, y1, x2, y2, '#e0b64a', 0.8, `0.8 ${gap * 2 + 0.8}`, gap / 2);
+  const long = (half, gap) => [-1, 1].map((e) => crowd(-half, e * (HW + 3.1), half, e * (HW + 3.1), gap)).join('');
+  const ends = (half, gap) => [-1, 1].map((e) => crowd(e * (HL + 3.2), -half, e * (HL + 3.2), half, gap)).join('');
+  if (tier === 'yard') { // 奥に校舎、ゴール裏に防球ネット
+    s += rect(-30, -HW - 4, 52, 1.8, '#d9d2c0') + line(-28, -HW - 3.1, 20, -HW - 3.1, '#5d7f96', 0.9, '1.6 1.4') + crowd(-12, HW + 3.1, 12, HW + 3.1, 2.6);
+    for (const e of [-1, 1]) s += line(e * (HL + 3), -14, e * (HL + 3), 14, '#2c3336', 0.5) + line(e * (HL + 3), -14, e * (HL + 3), 14, '#2c3336', 1.4, '0.4 4.2');
+  } else if (tier === 'dirt') s += long(26, 2.2);
+  else if (tier === 'turf') s += long(34, 1.2) + ends(22, 2.4);
+  else {
+    s += long(HL, tier === 'pro' ? 0.25 : 0.6) + ends(HW - 4, tier === 'pro' ? 0.25 : 0.6);
+    for (const [c, off] of [['#e8e9e4', 0], [tier === 'pro' ? '#b53338' : '#c7a94e', 6]]) { // 看板（模様だけ）
+      for (const e of [-1, 1]) s += line(-HL, e * (HW + 2.1), HL, e * (HW + 2.1), c, 0.45, '5 7', off) + line(e * (HL + 2.35), -HW, e * (HL + 2.35), HW, c, 0.3, '5 7', off);
+    }
+    if (tier === 'pro') for (const x of [-HL - 2.8, HL + 2.8]) for (const y of [-HW - 2.8, HW + 2.8]) s += `<circle cx="${x}" cy="${y}" r="1.1" fill="#fff6c8" stroke="#3a434a" stroke-width="0.4"/>`;
+  }
+  return s;
+}
+
+const pitches = new Map();
+// venue: 会場の id（sim/venue.js）。省略すると、戦術の図などで使う従来の芝
+export function pitchSvg(venue) {
+  const tier = venue ? tierOfVenue(normVenue(venue)) : '';
+  let pitch = pitches.get(tier);
   if (pitch) return pitch;
   const L = 2 * HL, W = 2 * HW, bw = L / 14;
-  let s = `<rect x="${-HL - 4}" y="${-HW - 4}" width="${L + 8}" height="${W + 8}" fill="#2e7d32"/>`;
-  for (let i = 0; i < 14; i += 2) s += `<rect x="${-HL + i * bw}" y="${-HW}" width="${bw}" height="${W}" fill="#348a35"/>`;
-  s += '<g fill="none" stroke="#fff" stroke-width="0.25">'
+  let s = tier ? tierSvg(tier) : `<rect x="${-HL - 4}" y="${-HW - 4}" width="${L + 8}" height="${W + 8}" fill="#2e7d32"/>`;
+  if (!tier) for (let i = 0; i < 14; i += 2) s += `<rect x="${-HL + i * bw}" y="${-HW}" width="${bw}" height="${W}" fill="#348a35"/>`;
+  const line = tier ? LOOKS[tier].line : '#fff';
+  s += `<g fill="none" stroke="${line}" stroke-width="0.25">`
     + `<rect x="${-HL}" y="${-HW}" width="${L}" height="${W}"/>`
     + `<line x1="0" y1="${-HW}" x2="0" y2="${HW}"/><circle cx="0" cy="0" r="${CIRCLE_R}"/>`
     + `<rect x="${-HL}" y="${-PA_HW}" width="${PA_D}" height="${2 * PA_HW}"/><rect x="${HL - PA_D}" y="${-PA_HW}" width="${PA_D}" height="${2 * PA_HW}"/>`
     + `<rect x="${-HL}" y="${-GA_HW}" width="${GA_D}" height="${2 * GA_HW}"/><rect x="${HL - GA_D}" y="${-GA_HW}" width="${GA_D}" height="${2 * GA_HW}"/>`
     + `<rect x="${-HL - 2}" y="${-GOAL_HW}" width="2" height="${2 * GOAL_HW}"/><rect x="${HL}" y="${-GOAL_HW}" width="2" height="${2 * GOAL_HW}"/>`
     + '</g>'
-    + `<circle cx="${-HL + PEN_X}" cy="0" r="0.3" fill="#fff"/><circle cx="${HL - PEN_X}" cy="0" r="0.3" fill="#fff"/>`;
-  return (pitch = s);
+    + `<circle cx="${-HL + PEN_X}" cy="0" r="0.3" fill="${line}"/><circle cx="${HL - PEN_X}" cy="0" r="0.3" fill="${line}"/>`;
+  pitches.set(tier, s);
+  return s;
 }
 
 // 役割（ACT の番号順）ごとの輪の色。0=持ち場 1=保持 2=プレス 3=カバー 4=マーク 5=サポート 6=裏抜け 7=受ける 8=関わり続ける 9=ボールを追う 10=隣に合わせて動く

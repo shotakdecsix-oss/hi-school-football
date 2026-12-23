@@ -1,10 +1,6 @@
 // オフライン資産を変更したら node sim/test/refreshPwa.js を実行する。
 // BEGIN ASSETS
-<<<<<<< HEAD
-const VERSION='d1ee426c85b0a861';
-=======
-const VERSION='4859ca78218621df';
->>>>>>> origin/ai/claude-remove-subtip
+const VERSION='1198c0c96c4cba9a';
 const ASSETS=[
   "data/arcLines.js",
   "data/clubColors.js",

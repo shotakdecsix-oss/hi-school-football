@@ -150,7 +150,7 @@ export function MatchesHub({state,busy,onStart,onSchedule,fixtureId:chosen,top=n
 }
 
 // 試合の見方（B236）。おすすめ（主ボタンの色）は、大事な試合なら観戦、ほかはハイライト。試合の結果はどれを選んでも同じ
-const VIEW_MODES=[['watch','speed','観戦','約10分'],['highlight','highlight','ハイライト','約2分'],['result','finish','結果だけ','すぐ']];
+const VIEW_MODES=[['watch','speed','観戦','約10分'],['highlight','highlight','ハイライト','約3分'],['result','finish','結果だけ','すぐ']];
 const VIEW_MODE_KEY='match.viewMode',SKIP_DULL_KEY='match.skipDull';
 const viewModeOptions={valid:v=>VIEW_MODES.some(m=>m[0]===v)};
 function ViewModeDialog({important,busy,onChoose,onClose}) {

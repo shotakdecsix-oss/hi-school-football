@@ -566,3 +566,7 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .view-mode-dialog .view-mode-choices button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 64px; padding: 6px 4px; }
 .view-mode-dialog .view-mode-choices small { font-size: 11px; }
 .view-mode-dialog .stop-row { display: flex; align-items: center; min-height: 40px; margin: 8px 0 0; }
+
+/* 3Dのリプレイのスキップ。☰ の中ではなく、画面の上に出す */
+.match-screen .replay-skip { position: absolute; right: 8px; bottom: 8px; z-index: 7; min-height: 44px; padding: 0 16px; border: 1px solid #fff8; border-radius: 8px; background: #06100ce6; color: #fff; }
+.match-screen.pitch-max .replay-skip { bottom: calc(64px + var(--safe-bottom)); }

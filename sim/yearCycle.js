@@ -1,4 +1,7 @@
 import {calendar,dayFromDate,dateLabel} from './clock.js';
+import {seasonCompetitions,isRetirementLoss} from './competitions.js';
+import {winterCupDays} from './seasonProfile.js';
+import {ownPlayers,isActivePlayer} from './players.js';
 import {shortComp} from './coach.js';
 // 一年のサイクル（暦の見せ方）。保存は持たず、日付と既存の状態から毎回作る。
 export const QUARTERS=[
@@ -32,6 +35,21 @@ export function nextEvents(state,n=3) {
     if(!m.res&&comp?.profile&&(m.home===state.ownSchool||m.away===state.ownSchool)&&m.day>=day)list.push({day:m.day,label:`${shortComp(comp)}の試合`,id:'match'});
   }
   return list.sort((a,b)=>a.day-b.day).slice(0,n);
+}
+// B196: 日程の「予定」に出す、まだ試合になっていない先の出来事。全国選手権の組合せは県予選の終了時に作るので、
+// それまでは期間だけを知らせる。3年生の引退は選手権で敗れた日（processRetirement と同じ条件）。保存は持たない。
+export function seasonMilestones(state) {
+  const competitions=seasonCompetitions(state),cup=competitions.find(c=>c.code==='championship');
+  if(!cup||!cup.teams.includes(state.ownSchool))return [];
+  if(Object.values(state.matches).some(m=>isRetirementLoss(state,m,competitions)))return [];
+  if(competitions.some(c=>c.code==='national'&&c.champion===state.ownSchool))return [];
+  const days=winterCupDays('national',cup.season),short=day=>`${calendar(day).month}/${calendar(day).date}`,list=[];
+  const final=cup.plan.days.at(-1);
+  if(ownPlayers(state).some(p=>p.grade===3&&isActivePlayer(p)))
+    list.push({milestone:true,id:'retirement',day:Math.max(final,state.clock.day),badge:'引退',label:'3年生の引退',note:`選手権で敗れた日（勝ち進むと最長${short(days.at(-1))}）`});
+  if(!competitions.some(c=>c.code==='national')&&state.clock.day<=days[0])
+    list.push({milestone:true,id:'national',day:days[0],badge:'全国選手権',label:`全国選手権 〜${short(days.at(-1))}`,note:'選手権の県予選で優勝すると出場'});
+  return list;
 }
 export const yearCycle=state=>{
   const c=calendar(state.clock.day),q=quarterOf(c.month);

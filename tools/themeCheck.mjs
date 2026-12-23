@@ -1,8 +1,9 @@
 // 全モードの画面を巡回して、左ナビの位置・形・色と、ダーク設定で明るいまま残る面を測る。
-//   node tools/themeCheck.mjs [--shots 出力先] [--mode 題名,高校,代表,サクセス,J] [--theme dark|pop] [--safe left|right|both] [--root 別の場所] [--report]
+//   node tools/themeCheck.mjs [--shots 出力先] [--mode 題名,高校,代表,サクセス,J] [--theme dark|pop] [--safe left|right|both] [--portrait] [--root 別の場所] [--report]
 // 左ナビ: 画面の高さいっぱい（上端0・下端）・左端＝安全領域・幅 --nav-w・角 0・色と選択中の見た目が全画面で同じ、を確かめる。
 // ダーク: 画面のうち明るい画素（相対輝度 0.45 超）の割合が LIMIT を超える画面があれば失敗。
 // --safe はノッチのある iPhone 横持ちの env()（左右 47・下 21）を CSS に差し込み、UA と向きも iPhone にする。
+// --mode 高校進行,代表進行,サクセス進行,J進行 は日付・試合を進めて、ポップアップ・演出・試合中/後を測る（STEPS=回数。WALKLOG=1 で経過）。
 // --report は失敗しても終了コード0（直す前の測定用）。
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -51,8 +52,8 @@ async function measure(p, where) {
   await p.addStyleTag({ content: '*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}' });
   await p.waitForTimeout(150);
   const png = await p.screenshot(shots ? { path: `${shots}/${String(++shot).padStart(2, '0')}_${where.replace(/[^\p{L}\p{N}]+/gu, '_')}.png` } : {});
-  // 明るさは、挿絵（練習の風景など。絵そのもの）を隠して測る
-  const art = await p.addStyleTag({ content: '.training-scene{visibility:hidden!important}' });
+  // 明るさは、挿絵（練習の風景・3D のピッチなど。絵そのもの）を隠して測る
+  const art = await p.addStyleTag({ content: '.training-scene,.match-pitch canvas,.match-screen section canvas{visibility:hidden!important}' });
   const bright = await analyze(await p.screenshot());
   await art.evaluate((e) => e.remove());
   const info = await p.evaluate((LUM) => {
@@ -78,7 +79,7 @@ async function measure(p, where) {
     const sum = new Map();
     for (const [a, k] of big) sum.set(k, (sum.get(k) || 0) + a);
     // 参考: 読みにくい文字（コントラスト 3 未満。背景がグラデ・画像の上は対象外）
-    const L = (c) => 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]), rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
+    const L = (c) => 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]), rgb = (s) => { const v = (s.match(/[\d.]+/g) || []).map(Number); return s.startsWith('color(srgb') ? v.map((x, i) => (i < 3 ? x * 255 : x)) : v; }; // color-mix の結果は 0〜1
     const bgOf = (el) => { const stack = []; for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e); if (c.backgroundImage !== 'none') return null; const q = rgb(c.backgroundColor); const a = q.length > 3 ? q[3] : 1; if (a > 0) stack.push([q, a]); if (a >= 1) break; } let base = [11, 15, 14]; for (const [q, a] of stack.reverse()) base = base.map((v, i) => q[i] * a + v * (1 - a)); return base; };
     const low = [];
     const scope = document.querySelector('dialog[open]') || document.body;
@@ -117,6 +118,71 @@ async function navs(p, mode, after) {
   }
 }
 
+
+// 高校の進行: 日付を進め、出てくるポップアップ・演出・報告・試合前/中/後を、種類ごとに1回ずつ測る
+const seen = new Set();
+const PREFER = /閉じる|OK|確認|続ける|あとで|後で|決定|読んだ|了解|スキップ|次へ|ホームへ|戻る/;
+async function screenKey(p) {
+  return p.evaluate(() => {
+    const vis = (e) => e.getClientRects().length > 0;
+    const d = [...document.querySelectorAll('dialog[open]')].at(-1);
+    const root = d || [...document.querySelectorAll('.match-screen')].find(vis) || document.querySelector('#app');
+    const head = [...root.querySelectorAll('h1,h2')].find(vis)?.textContent.trim().replace(/\d+/g, '#').slice(0, 16) || '';
+    const kind = d ? `窓 ${d.getAttribute('aria-label') || d.className}` : root.matches('.match-screen') ? '試合' : root.querySelector('.advance-button') && [...root.querySelectorAll('.bar-nav')].some(vis) ? '日送り' : '画面';
+    return { kind, key: `${kind} ${head}`.trim(), dialog: !!d, buttons: [...root.querySelectorAll('button')].filter((b) => vis(b) && !b.disabled).map((b) => (b.textContent.trim() || b.getAttribute('aria-label') || '').slice(0, 20)) };
+  });
+}
+// 試合の画面: 試合前 → 試合中（タブ・交代・メニュー・表示設定）→ 終了まで計算 → 試合後（データの窓）
+async function playMatch(p, mode) {
+  const scr = p.locator('.match-screen');
+  const hit = async (name, wait = 700) => { const b = typeof name === 'string' ? scr.locator(name) : scr.locator('button:visible:enabled', { hasText: name }); if (!(await b.first().isVisible().catch(() => false))) return false; await b.first().click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(wait); return true; };
+  await measure(p, `${mode} 試合 開始前`);
+  await hit(/試合開始/, 4000); await measure(p, `${mode} 試合中`);
+  await hit(/止める/);
+  const sub = async (where) => {
+    if (await hit(/選手・戦術/, 1200)) { await measure(p, `${mode} ${where} 交代`); await tabs(p, `${mode} ${where} 交代`); await p.locator('button:visible', { hasText: /戻る|閉じる/ }).first().click().catch(() => {}); await p.waitForTimeout(700); }
+  };
+  await sub('試合中');
+  if (await hit(/☰/)) {
+    await measure(p, `${mode} 試合中 メニュー`);
+    if (await hit(/表示設定/)) { await measure(p, `${mode} 試合中 表示設定`); await hit(/閉じる$/); await hit(/☰/); }
+    if (await hit(/^実況$/)) { for (const t of ['実況', '体力', '停止', 'スタッツ']) if (await hit(new RegExp(`^${t}$`))) await measure(p, `${mode} 試合中 ${t}`); await hit(/閉じて観戦に戻る/); }
+    await hit(/☰/);
+    if (await hit(/指定分まで計算/)) { await measure(p, `${mode} 指定分まで計算`); await p.locator('dialog[open] button:visible', { hasText: '閉じる' }).click().catch(() => {}); await p.waitForTimeout(500); }
+    if (!(await p.locator('.bar-menu.open').count())) await hit(/☰/);
+    if (await hit(/縮小/, 1200)) { await measure(p, `${mode} 試合中 通常表示`); for (const t of ['体力', '停止', 'スタッツ', '実況']) if (await hit(new RegExp(`^${t}$`))) await measure(p, `${mode} 試合中 通常 ${t}`); }
+  }
+  if (await hit(/終了(まで計算)?$|スキップして結果へ/)) { if (await p.locator("dialog[open]").count()) { await measure(p, `${mode} 終了まで計算`); await p.locator("dialog[open] button.primary").click().catch(() => {}); } }
+  await p.waitForTimeout(9000); await measure(p, `${mode} 試合後 直後`);
+  await p.waitForTimeout(3000); await measure(p, `${mode} 試合後`);
+  if (await hit(/試合後データ/, 1500)) { await measure(p, `${mode} 試合後データ`); const names = await p.locator('dialog[open] button[aria-pressed]:visible').allInnerTexts(); for (const t of names) { await p.locator('dialog[open] button[aria-pressed]:visible', { hasText: t.trim() }).first().click().catch(() => {}); await measure(p, `${mode} 試合後データ ${t.trim()}`); } await close(p); }
+  await hit(/結果を保存/, 3000); await measure(p, `${mode} 試合後 保存後`);
+}
+async function walk(p, mode, steps) {
+  let matches = 0;
+  let last = '', same = 0;
+  for (let i = 0; i < steps; i++) {
+    const s = await screenKey(p);
+    if (s.kind === '試合' && s.buttons.some((b) => b.includes('試合開始'))) { if (matches++ < 1) { await playMatch(p, mode); continue; } }
+    if (!seen.has(s.key)) { seen.add(s.key); await measure(p, `${mode} ${s.key}`).catch(() => {}); if (process.env.WALKLOG) console.log(i, s.key, JSON.stringify(s.buttons.slice(0, 14))); }
+    const sig = `${s.key}|${s.buttons.join()}`; same = sig === last ? same + 1 : 0; last = sig;
+    const scope = s.dialog ? p.locator('dialog[open]').last() : p.locator('#app');
+    const btn = (re) => scope.locator('button:visible:enabled', { hasText: re }).first();
+    // 読み込み中（戻るだけ）は待つ。セーブ・タイトルは押さない
+    if (!s.dialog && s.buttons.every((t) => /^(セーブ|タイトル|戻る|試合前に戻る)?$/.test(t)) && same < 6) { await p.waitForTimeout(2500); continue; }
+    let b = null;
+    // サクセスの練習: 先にカードを1つ選ばないと決定できない
+    if (!s.dialog && await p.locator('.sx-menu button.primary:disabled:visible').count()) { await p.locator('.sx-menu button[aria-pressed=false]:visible').first().click().catch(() => {}); await p.waitForTimeout(500); }
+    for (const re of [/^結果を保存/, /終了まで計算/, /終了$/, /^計算する|^実行/, /試合開始|キックオフ|この内容で|試合を始める|▶ 観戦|試合へ|^試合準備へ|場面の再生|結果を見る|^通常|合宿を終え|開幕へ|練習して試合前へ|次の週|次の試合へ|今週を進める|卒業・入部して|翌年度へ/, PREFER, /^体づくり/]) if (await btn(re).count()) { b = btn(re); break; }
+    if (s.kind === '日送り') b = p.locator('.advance-button:visible').first();
+    if (!b || same > 2) b = scope.locator('button.primary:visible:enabled').first();
+    if (!(await b.count()) || same > 4) b = scope.locator('button:visible:enabled', { hasNotText: /セーブ|タイトル|💾|⏏/ }).nth(same % Math.max(1, s.buttons.length));
+    await b.click({ timeout: 3000 }).catch(() => {});
+    await p.waitForTimeout(s.kind === '日送り' ? 450 : 350);
+    if (same > 12) { if (process.env.WALKLOG) console.log('停止', i, s.key, JSON.stringify(s.buttons)); break; }
+  }
+}
+
 const MODES = {
   題名: [null, async (p) => { await measure(p, '題名'); await click(p, 'モード選択へ'); await measure(p, 'モード選択'); }],
   高校: ['高校', async (p) => {
@@ -126,6 +192,36 @@ const MODES = {
     await p.locator('.bar-nav button:visible').first().click(); await p.waitForTimeout(800);
     const set = p.locator('.settings-button:visible').first();
     if (await set.count()) { await set.click(); await p.waitForTimeout(600); await measure(p, '高校 設定'); await close(p); }
+  }],
+  高校進行: ['高校', async (p) => {
+    await click(p, 'スロット 1', 500); await click(p, 'このスロットで始める', 4000);
+    await walk(p, '高校進行', Number(process.env.STEPS || 150));
+  }],
+  高校年度末: ['高校', async (p) => {
+    // 開発メニュー（?dev=1）で先の日付へ飛び、合宿・引退・卒業・入部などの報告と演出を測る
+    await p.goto(p.url().split('?')[0] + '?dev=1'); await p.waitForTimeout(2500);
+    await click(p, 'モード選択へ'); await click(p, '高校', 1500); await click(p, 'はじめから', 3000); await click(p, 'スロット 1', 500); await click(p, 'このスロットで始める', 4000); await close(p);
+    for (const date of (process.env.DATES || '2026-07-20,2027-03-31').split(',')) {
+      for (let i = 0; i < 4; i++) { if (await p.locator('button[aria-label=開発メニュー]:visible').count()) break; await close(p); await p.locator('.advance-button:visible').first().click().catch(() => {}); await p.waitForTimeout(1000); }
+      await p.locator('button[aria-label=開発メニュー]:visible').click(); await p.waitForTimeout(500);
+      await p.locator('dialog[open] input[type=date]').fill(date); await p.locator('dialog[open] button[type=submit]').click();
+      await p.waitForFunction(() => !document.querySelector('dialog[open] button[type=submit]:disabled'), null, { timeout: Number(process.env.JUMPWAIT || 900000), polling: 2000 });
+      await p.waitForTimeout(1500);
+      await p.locator('dialog[open] button:visible', { hasText: '閉じる' }).first().click({ timeout: 2000 }).catch(() => {});
+      await walk(p, `高校年度末 ${date}`, Number(process.env.STEPS || 25));
+    }
+  }],
+  代表進行: ['日本代表', async (p) => {
+    await click(p, '開始', 6000); await click(p, '候補を作る', 2500); await p.locator('button.primary:visible:enabled').first().click(); await p.waitForTimeout(3000);
+    await walk(p, '代表進行', Number(process.env.STEPS || 80));
+  }],
+  サクセス進行: ['サクセス', async (p) => {
+    await click(p, '入団オファーを見る', 2000); await click(p, '期待される立場', 500); await click(p, 'このクラブに入団する', 3000);
+    await walk(p, 'サクセス進行', Number(process.env.STEPS || 80));
+  }],
+  J進行: ['Jリーグ', async (p) => {
+    await click(p, '卒業生なし', 2000); await click(p, '栃木SC'); await click(p, '始める', 3000);
+    await walk(p, 'J進行', Number(process.env.STEPS || 80));
   }],
   代表: ['日本代表', async (p) => {
     await click(p, '開始', 6000); await click(p, '候補を作る', 2500); await measure(p, '代表 開始'); await p.locator('button.primary:visible:enabled').first().click(); await p.waitForTimeout(3000); await close(p);
@@ -142,14 +238,14 @@ const MODES = {
     await measure(p, 'J 開始'); await click(p, '卒業生なし', 2000); await measure(p, 'J クラブ選び'); await click(p, '栃木SC'); await click(p, '始める', 3000); await close(p);
     await measure(p, 'J ホーム'); await tabs(p, 'J ホーム');
     await navs(p, 'J');
-    await click(p, 'ホーム'); await click(p, '▶ 観戦', 5000); await close(p); await measure(p, 'J 試合中');
+    await click(p, 'ホーム'); await click(p, '試合を観戦', 5000); await close(p); await measure(p, 'J 試合中');
   }],
 };
 
 const want = opt('--mode')?.split(',') || Object.keys(MODES);
 for (const name of want) {
   const [label, flow] = MODES[name];
-  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, serviceWorkers: 'block', reducedMotion: 'reduce',
+  const ctx = await browser.newContext({ viewport: args.includes('--portrait') ? { width: 390, height: 844 } : { width: 844, height: 390 }, hasTouch: true, serviceWorkers: 'block', reducedMotion: 'reduce',
     ...(safe ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' } : {}) });
   await ctx.addInitScript(([theme, safe]) => {
     localStorage.setItem('hsf:ui:theme', JSON.stringify(theme));
@@ -168,7 +264,7 @@ for (const name of want) {
 await browser.close(); server.close();
 
 // 左ナビの規則
-const wantLeft = safe === 'right' ? 0 : INSET.left, bars = results.filter((r) => r.bar);
+const wantLeft = safe === 'right' ? 0 : INSET.left, bars = args.includes('--portrait') ? [] : results.filter((r) => r.bar); // 左ナビの規則は横画面だけ
 const navW = Number((await readFile(resolve(root, 'ui/bars.css'), 'utf8')).match(/--nav-w:\s*(\d+)px/)?.[1] ?? 56);
 for (const { where, bar } of bars) {
   const bad = [];

@@ -5,9 +5,6 @@
 :where(.sx:not(.screen-match)) button { min-height: 40px; padding: 6px 12px; }
 .sx button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: #ffcf331c; }
 :where(.sx:not(.screen-match)) input, :where(.sx:not(.screen-match)) select { min-height: 40px; padding: 4px 8px; font: inherit; color: inherit; background: var(--surface-inset); border: 1px solid var(--border); border-radius: 8px; }
-.sx-bar { display: flex; align-items: center; gap: 12px; padding: 4px 12px; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
-.sx-bar span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
-.sx-bar small { color: var(--text-muted); font-size: var(--font-caption); }
 .sx-body { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px; }
 .sx-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: minmax(0, 1fr); gap: 10px; overflow: hidden; }
 .sx-two > section, .sx-two > div { min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; margin: 0; }

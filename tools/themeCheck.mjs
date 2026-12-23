@@ -173,7 +173,7 @@ async function walk(p, mode, steps) {
     let b = null;
     // サクセスの練習: 先にカードを1つ選ばないと決定できない
     if (!s.dialog && await p.locator('.sx-menu button.primary:disabled:visible').count()) { await p.locator('.sx-menu button[aria-pressed=false]:visible').first().click().catch(() => {}); await p.waitForTimeout(500); }
-    for (const re of [/^結果を保存/, /終了まで計算/, /終了$/, /^計算する|^実行/, /試合開始|キックオフ|この内容で|試合を始める|▶ 観戦|試合へ|^試合準備へ|場面の再生|結果を見る|^通常|合宿を終え|開幕へ|練習して試合前へ|次の週|次の試合へ|今週を進める/, PREFER, /^体づくり/]) if (await btn(re).count()) { b = btn(re); break; }
+    for (const re of [/^結果を保存/, /終了まで計算/, /終了$/, /^計算する|^実行/, /試合開始|キックオフ|この内容で|試合を始める|▶ 観戦|試合へ|^試合準備へ|場面の再生|結果を見る|^通常|合宿を終え|開幕へ|練習して試合前へ|次の週|次の試合へ|今週を進める|卒業・入部して|翌年度へ/, PREFER, /^体づくり/]) if (await btn(re).count()) { b = btn(re); break; }
     if (s.kind === '日送り') b = p.locator('.advance-button:visible').first();
     if (!b || same > 2) b = scope.locator('button.primary:visible:enabled').first();
     if (!(await b.count()) || same > 4) b = scope.locator('button:visible:enabled', { hasNotText: /セーブ|タイトル|💾|⏏/ }).nth(same % Math.max(1, s.buttons.length));
@@ -196,6 +196,20 @@ const MODES = {
   高校進行: ['高校', async (p) => {
     await click(p, 'スロット 1', 500); await click(p, 'このスロットで始める', 4000);
     await walk(p, '高校進行', Number(process.env.STEPS || 150));
+  }],
+  高校年度末: ['高校', async (p) => {
+    // 開発メニュー（?dev=1）で先の日付へ飛び、合宿・引退・卒業・入部などの報告と演出を測る
+    await p.goto(p.url().split('?')[0] + '?dev=1'); await p.waitForTimeout(2500);
+    await click(p, 'モード選択へ'); await click(p, '高校', 1500); await click(p, 'はじめから', 3000); await click(p, 'スロット 1', 500); await click(p, 'このスロットで始める', 4000); await close(p);
+    for (const date of (process.env.DATES || '2026-07-20,2027-03-31').split(',')) {
+      for (let i = 0; i < 4; i++) { if (await p.locator('button[aria-label=開発メニュー]:visible').count()) break; await close(p); await p.locator('.advance-button:visible').first().click().catch(() => {}); await p.waitForTimeout(1000); }
+      await p.locator('button[aria-label=開発メニュー]:visible').click(); await p.waitForTimeout(500);
+      await p.locator('dialog[open] input[type=date]').fill(date); await p.locator('dialog[open] button[type=submit]').click();
+      await p.waitForFunction(() => !document.querySelector('dialog[open] button[type=submit]:disabled'), null, { timeout: Number(process.env.JUMPWAIT || 900000), polling: 2000 });
+      await p.waitForTimeout(1500);
+      await p.locator('dialog[open] button:visible', { hasText: '閉じる' }).first().click({ timeout: 2000 }).catch(() => {});
+      await walk(p, `高校年度末 ${date}`, Number(process.env.STEPS || 25));
+    }
   }],
   代表進行: ['日本代表', async (p) => {
     await click(p, '開始', 6000); await click(p, '候補を作る', 2500); await p.locator('button.primary:visible:enabled').first().click(); await p.waitForTimeout(3000);

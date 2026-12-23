@@ -42,11 +42,13 @@
 #app .shell .side-main .face-top .face { width: 31px; height: 31px; }
 #app .shell .side-main .face-pin:not(.face-top) .face[width="22"] { width: 22px; height: 25px; }
 /* 幅の狭い低いカード: 顔の右に番号と調子、型は下に全幅 */
-#app .shell .side-main .team-pitch .player-pin.face-narrow:not(.face-top) { display: grid; grid-template-columns: 20px auto; grid-template-areas: "face name" "face foot" "type type"; align-content: center; justify-items: start; }
-#app .shell .side-main .face-narrow:not(.face-top) .face { grid-area: face; width: 20px; height: 23px; }
+#app .shell .side-main .team-pitch .player-pin.face-narrow:not(.face-top) { display: grid; grid-template-columns: 16px auto; grid-template-areas: "face name" "type type" "foot foot"; align-content: center; justify-items: start; }
+#app .shell .side-main .face-narrow:not(.face-top) .face[width] { grid-area: face; width: 16px; height: 18px; }
 .face-narrow:not(.face-top) .fp-text { display: contents; }
 .face-narrow:not(.face-top) .fp-name { grid-area: name; }
-.face-narrow:not(.face-top) .fp-foot { grid-area: foot; }
+.face-narrow:not(.face-top) .fp-foot { grid-area: foot; justify-self: center; }
+#app .shell .side-main .face-narrow .fp-text .fp-foot > span { font-size: 10px; }
+#app .shell .side-main .face-narrow .fp-text .fp-foot > .fp-stars { font-size: 9px; letter-spacing: -2px; padding-right: 2px; }
 .face-narrow:not(.face-top) .fp-type { grid-area: type; justify-self: center; }
 .fp-text { display: flex; flex-direction: column; flex: 1; align-items: flex-start; min-width: 0; max-width: 100%; }
 .face-top .fp-text { flex: none; align-items: center; }
@@ -55,6 +57,9 @@
 .fp-name { font-weight: 700; }
 .fp-foot { display: flex; align-items: center; gap: 1px; }
 #app .shell .side-main .face-pin .fp-text .fp-stars { color: #966000; letter-spacing: -1px; }
+#app .shell .side-main :is(.face-pin:not(.face-top), .face-narrow) .fp-text .fp-stars { font-size: 10px; letter-spacing: -1.5px; padding-right: 1.5px; }
+.fp-grade { flex: none; }
+.face-pin:not(.face-top) .fp-foot { gap: 0; }
 #app .shell .side-main .face-narrow.face-top .fp-text .fp-type { white-space: normal; text-align: center; word-break: break-all; }
 #app .shell .side-main > .lineup-link-legend { position: absolute; right: 2px; bottom: 2px; display: flex; flex-wrap: nowrap; gap: 3px; margin: 0; padding: 1px 4px; border-radius: 6px; font-size: 11px; white-space: nowrap; background: var(--game-paper, var(--surface-raised)); pointer-events: none; }
 #app .shell .side-main > .lineup-link-legend span { gap: 1px; }

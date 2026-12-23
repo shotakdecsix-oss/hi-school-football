@@ -74,12 +74,12 @@ export function PlayerPin({player,position,selected,onClick,style,stars,role,rol
   const pinClass=`player-pin ${selected?'selected':''} ${level?'tired fatigue-'+level:''}`;
   const label=`${player.play.no} ${fullName(player)} ${position} ${starsLabel(stars)} スタイル理解度 ${Math.round(familiarity*100)}% 疲労 ${Math.round(fatigue)}/100 調子${formArrow(player)}${regPosition(player)?` 登録 ${regPosition(player)}`:''}`;
   const compactLabel=()=>[label,ROLE_NAME[role]||role,player.grade?`${player.grade}年`:'',playerTypeShort(player,typeReference),...traitIcons(player).map(t=>t.name)].filter(Boolean).join(' · ');
-  // face={w,h}: 顔・番号と名前・型・調子と★だけ。学年・特性・登録・役割の位置・理解度・疲労は長押しの説明に残す
+  // face={w,h}: 顔・番号と名前・型・調子・学年・★だけ。特性・登録・役割の位置・理解度・疲労は長押しの説明に残す
   if(face){
     const top=face.h>=74,narrow=face.w<80;
     return html`<button class=${pinClass+' compact-pin face-pin'+(top?' face-top':'')+(narrow?' face-narrow':'')} style=${style} aria-pressed=${!!selected} onClick=${onClick} aria-label=${compactLabel()} title=${compactLabel()}>
       <${Portrait} player=${player} size=${top?31:face.w<104?22:28}/><span class="fp-text"><span class="fp-name"><b>${player.play.no}</b> ${narrow?player.name[0]:fullName(player)}</span><span class="fp-type">${playerTypeShort(player,typeReference)}</span>
-      <span class="fp-foot"><span aria-hidden="true">${formArrow(player)}</span><span class="fp-stars">${narrow&&!top?`★${stars}`:starsLabel(stars)}</span></span></span></button>`;
+      <span class="fp-foot"><span aria-hidden="true">${formArrow(player)}</span>${player.grade?html`<span class="fp-grade">${player.grade}年</span>`:null}<span class="fp-stars">${starsLabel(stars)}</span></span></span></button>`;
   }
   if(compact)return html`<button class=${pinClass+' compact-pin'} style=${style} aria-pressed=${!!selected} onClick=${onClick}
     aria-label=${compactLabel()} title=${compactLabel()}>
@@ -228,7 +228,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
           <button aria-pressed=${swapFrom===i+11} aria-label=${detail} title=${detail} onClick=${event=>tap(i+11,event)}>${p?html`
             <b class="br-name">${p.play.no} ${fullName(p)}</b><span class="br-type">${playerTypeShort(p,typeReference)}</span>
             <span class="br-marks"><${RegBadge} player=${p} short=${true}/>${traitIcons(p).map(t=>html`<span>${t.icon}</span>`)}</span>
-            <span class="br-form">${form===null?'':formArrow(p)}</span><b class="br-stars">★${ratings[p.id].stars}</b>`:html`<span>控え${i+1} · 空き枠</span>`}</button>
+            <span class="br-form">${form===null?'':formArrow(p)}</span><b class="br-stars">${starsLabel(ratings[p.id].stars)}</b>`:html`<span>控え${i+1} · 空き枠</span>`}</button>
         </div>`;
       }
       return html`<div class="bench-slot">${posSelect}

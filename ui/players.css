@@ -100,9 +100,7 @@
 .shirt-card .shirt-name,.shirt-card small {grid-column:3;}
 .shirt-card .shirt-name {font-weight:600;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .shirt-card small {display:flex;gap:.25rem;align-items:center;font-size:.7rem;color:var(--text-muted);}
-.shirt-card .shirt-grade {display:inline-flex;gap:2px;}
-.shirt-card .shirt-grade i {width:4px;height:9px;border-radius:1px;border:1px solid currentColor;opacity:.7;}
-.shirt-card .shirt-grade.g1 i:nth-child(-n+1),.shirt-card .shirt-grade.g2 i:nth-child(-n+2),.shirt-card .shirt-grade.g3 i {background:currentColor;}
+.shirt-card .shirt-grade {white-space:nowrap;}
 .shirt-card .shirt-band svg {width:14px;height:14px;color:#c0392b;}
 .shirt-card.ace {border:2px solid #c9a227;box-shadow:0 0 0 1px #f3dc8a inset;}
 .shirt-card.picked {outline:3px solid var(--accent,#2f7d4f);outline-offset:1px;}

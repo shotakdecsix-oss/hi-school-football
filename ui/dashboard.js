@@ -16,6 +16,7 @@ import {homeInterrupts} from '../sim/interrupts.js';
 import {openTalks} from '../sim/talkView.js';
 import {arcEnding,openArcScenes} from '../sim/arcView.js';
 import {YearCycle} from './yearCycle.js';
+import {AutumnCard} from './autumn.js';
 import {LineIcon} from './lineIcon.js';
 import {stairsOf} from '../sim/honors.js';
 
@@ -147,6 +148,7 @@ export function Dashboard({state,onNavigate,onNews,talk,head}) {
     ${tab==='今後7日'?html`<div class="home-week">
       ${day===dayFromDate(2026,4,1)?html`<p class="home-first" role="note"><b>次にすること</b>${setupPrompt?'「戦術を保存」して、':''}右上の「${next&&next.day===day?'公式戦へ':'1日進める'}」を押そう</p>`:null}
       ${head?null:todayRow}
+      <${AutumnCard} state=${state}/>
       <div class="home-top">
         <section class="home-card home-next" aria-label="次の公式戦">${next?html`<header><span class="home-eyebrow"><${LineIcon} name="cups"/>次の公式戦</span><b class="home-days">あと${Math.max(0,next.day-day)}日</b></header>
           <h2 class="home-opp" title=${opp}>${opp}</h2><p class="home-when">${nextDate} · ${shortComp(state.comps[next.comp])}</p>

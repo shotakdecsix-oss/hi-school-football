@@ -242,6 +242,7 @@ await import('./successTraitLv.js');
 await import('./pwa.js');
 await import('./resultCue.js');
 await import('./retirementScene.js');
+await import('./autumn.js'); // B219 引退後の山場
 await import('./cutIn.js');
 await import('./matchFx.js');
 await import('./matchOutlook.js');

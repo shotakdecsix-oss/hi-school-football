@@ -19,8 +19,8 @@ try {
  render(html`<${MatchScreen} session=${session} persons=${state.persons} ratings=${squadRatings(ownPlayers(state))} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
  await until(()=>btn(/(再開|止める)$/));
  const sp=document.querySelector('select[aria-label="再生速度"]');if(sp){sp.value='600';sp.dispatchEvent(new Event('change',{bubbles:true}));}
- const bubble=()=>document.querySelector('.fatigue-bubble:not(.chase)'); // 負けているときの提案（B218）は閉じて、体力の提案を待つ
- await until(()=>{const r=btn(/再開$/);if(r)r.click();const c=document.querySelector('.injury-choice button:not([disabled])');if(c)c.click();document.querySelector('.fatigue-bubble.chase .fatigue-actions button:last-child')?.click();return bubble();});
+ const bubble=()=>document.querySelector('.fatigue-bubble');
+ await until(()=>{const r=btn(/再開$/);if(r)r.click();const c=document.querySelector('.injury-choice button:not([disabled])');if(c)c.click();return bubble();});
  const stop=btn(/止める$/);if(stop)stop.click();await wait(400);
  const b=bubble();if(!b)throw Error('吹き出しが消えた');
  const r=b.getBoundingClientRect(),pitch=document.querySelector('.match-pitch').getBoundingClientRect();

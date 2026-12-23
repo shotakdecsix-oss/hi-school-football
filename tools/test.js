@@ -3173,12 +3173,12 @@ await test('ballview_air: 胸・頭で受ける球（見た目だけ）— 体�
   return `胸 ${ch.reached.toFixed(2)}秒で当たる・${ch.landed.toFixed(2)}秒で足元／頭 ${hd.reached.toFixed(2)}秒・${hd.landed.toFixed(2)}秒`;
 });
 
-await test('hair: 髪から頭がはみ出さない（3D の9髪型×画質3段、2D の9髪型×顔の幅5種）・あごの下と顔の前に回り込まない', () => {
+await test('hair: 髪から頭がはみ出さない（3D の9髪型×画質3段、2D の18髪型×顔の形5種）・あごの下と顔の前に回り込まない', () => {
   for (let h = 0; h < 9; h++) {
     const c = chin3d(h); assert.ok(c.under === 0 && c.front === 0, `3D 髪型${h}: あごの下 ${c.under} 頂点・顔の前 ${c.front} 頂点`);
     for (const seg of [14, 10, 8]) { const r = poke3d(h, seg); assert.equal(r.bad, 0, `3D 髪型${h} 分割${seg}: ${r.bad}/${r.n} 方向で頭が外（最大 ${(r.max * 1000).toFixed(1)}mm）`); }
-    for (let w = 0; w < 5; w++) { const r = poke2d(h, w); assert.ok(r.n > 20 && r.bad === 0, `2D 髪型${h} 顔の幅${w}: 頭の上の輪郭が髪の外に ${r.bad}/${r.n}`); }
   }
+  for (let h = 0; h < 18; h++) for (let w = 0; w < 5; w++) { const r = poke2d(h, w); assert.ok((h === 15 || r.n > 20) && r.bad === 0, `2D 髪型${h} 顔の形${w}: 頭の上の輪郭が髪の外に ${r.bad}/${r.n}`); }
 });
 
 await test('attack: 自校の攻める向きの表示 — 前後半・延長でエンジンの向きと同じ・PK戦は出さない・画面の矢印の向き', () => {

@@ -11,5 +11,6 @@
   - 全部品×表情5段・髪型18×顔の形5（475件）と 24／52／大きい表示: 道のエラー・NaN・id の重複 0（Chromium）。画像は img_2026-12-23_face/
   - 画面: 本体の選手一覧と戦術、引退の日・入部発表・マネージャー・練習の絵（部品単体に見本データ）
   - `node sim/test/syntax.js`、sim の trainingScene・hsReveal・success・successAlumni・talkView・playerDetail・cutIn・shirtNumbers・succession・japanWcCards・pro・playtestPolish・barCss・productionPolish・retirementScene、`node tools/haircheck.js`
+  - `npm run test:quick` は実行環境の停止で途中打ち切り（完走していない。PR #752 は data/ を含むので全体 CI が回る）
 - 未解決・SHO への相談: スマホ実機は未確認。3D の顔は今のまま（2D と髪形・色味に差がある）
 - 次にやる人への引き継ぎ: 形と色は data/faceart2d.js。3D は data/faceparts.js の道を使い続ける

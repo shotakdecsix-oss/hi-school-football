@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>高校サッカー 会場ビジュアル提案 (Three.js)</title>
+  <!-- Tailwind CSS (UIスタイリング用) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter + Noto Sans JP -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Noto+Sans+JP:wght@500;700&display=swap" rel="stylesheet">
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #141a21;
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      color: #f3f6fa;
+      touch-action: none;
+      user-select: none;
+    }
+    #scene-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+    canvas#view3d {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* UIパネル共通の半透明ダークテーマ（既存画面のトーンを踏襲） */
+    .hud-card {
+      background: rgba(18, 22, 26, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+    }
+    /* 選手の名前札オーバーレイ（高コントラスト・ぼやけないDOM表現） */
+    #labels-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 5;
+    }
+    .name-tag {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform: translate(-50%, -100%);
+      padding: 1px 6px 2px;
+      border-radius: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      will-change: transform;
+    }
+    .name-tag.team-home {
+      background: rgba(247, 248, 242, 0.94);
+      color: #161b1f;
+      border-bottom: 3px solid #eed648;
+    }
+    .name-tag.team-away {
+      background: rgba(20, 24, 34, 0.92);
+      color: #f4f7ff;
+      border-bottom: 3px solid #5982f0;
+    }
+    /* コントロールバーのアクティブ状態 */
+    .ctrl-btn {
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+    .ctrl-btn:active {
+      transform: scale(0.96);
+    }
+    .ctrl-btn.active-venue {
+      background: linear-gradient(135deg, #7c3aed, #6324d6);
+      border-color: rgba(255, 255, 255, 0.45);
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(124, 58, 237, 0.45);
+    }
+    .ctrl-btn.active-sub {
+      background: rgba(255, 255, 255, 0.92);
+      color: #141920;
+      border-color: #fff;
+    }
+    .ctrl-btn.active-toggle {
+      background: rgba(52, 211, 153, 0.22);
+      border-color: rgba(52, 211, 153, 0.72);
+      color: #a7f3d0;
+    }
+    /* スクロールバー非表示（横長小画面でバーを1行維持） */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+  <div id="scene-wrap">
+    <!-- Three.js 描画キャンバス -->
+    <canvas id="view3d"></canvas>
+
+    <!-- 名前札レイヤー -->
+    <div id="labels-layer"></div>
+
+    <!-- 左上: 架空スコアボード（実在学校名は不使用） -->
+    <div class="hud-card fixed top-2 left-2 z-20 rounded-xl px-2.5 py-1.5 sm:top-3 sm:left-3 sm:px-3 sm:py-2 min-w-[155px] sm:min-w-[190px]">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex flex-col gap-0.5 text-[11px] sm:text-xs font-bold leading-tight">
+          <div class="flex items-center gap-1.5">
+            <span class="inline-block w-2.5 h-2.5 rounded-[3px] bg-[#eed648] border border-white/40"></span>
+            <span>青葉高校</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="inline-block w-2.5 h-2.5 rounded-[3px] bg-[#5982f0] border border-white/40"></span>
+            <span>茜台高校</span>
+          </div>
+        </div>
+        <div class="text-lg sm:text-xl font-bold tracking-wider tabular-nums leading-none">
+          0 <span class="text-white/50 text-sm">-</span> 0
+        </div>
+      </div>
+      <div class="mt-1 pt-1 border-t border-white/10 flex items-center justify-between text-[9px] sm:text-[10px] text-white/80">
+        <span>0:00（前半）</span>
+        <span id="hud-venue-label" class="font-bold text-[#c4b5fd]">芝・人工芝</span>
+      </div>
+    </div>
+
+    <!-- 右上: 軽さ・描画統計と環境表示 -->
+    <div class="hud-card fixed top-2 right-2 z-20 rounded-xl px-2.5 py-1.5 sm:top-3 sm:right-3 text-[10px] sm:text-[11px] leading-snug text-right">
+      <div class="flex items-center justify-end gap-2 font-bold text-white/95">
+        <span id="hud-time-weather">昼・晴</span>
+        <span class="text-white/30">|</span>
+        <span class="text-emerald-300 tabular-nums" id="hud-fps">60 FPS</span>
+      </div>
+      <div class="mt-0.5 text-[9px] sm:text-[10px] text-white/70 tabular-nums" id="hud-stats">
+        Calls: -- / Tris: --
+      </div>
+    </div>
+
+    <!-- 操作ヒント（控えめ・下部バーのすぐ上） -->
+    <div id="hint-pill" class="fixed bottom-[52px] left-1/2 -translate-x-1/2 z-10 pointer-events-none px-2.5 py-0.5 rounded-full bg-black/55 border border-white/10 text-[9px] sm:text-[10px] text-white/80 whitespace-nowrap transition-opacity duration-500">
+      ドラッグで回転 ・ ピンチ/ホイールでズーム ・ ダブルタップで戻す
+    </div>
+
+    <!-- 下部: スリム統合コントロールバー（横持ち844×390でも邪魔にならない高さ42px前後） -->
+    <div class="fixed bottom-1.5 inset-x-1.5 sm:bottom-2 sm:inset-x-3 z-20 flex justify-center pointer-events-none">
+      <div class="hud-card pointer-events-auto rounded-2xl px-1.5 py-1 flex items-center gap-1 sm:gap-1.5 max-w-full overflow-x-auto no-scrollbar">
+        <!-- 会場5種 -->
+        <div class="flex items-center gap-1 shrink-0" role="group" aria-label="会場選択">
+          <button data-venue="yard" class="ctrl-btn px-2 py-1 rounded-xl border border-white/15 bg-white/5 text-[10px] sm:text-xs font-bold whitespace-nowrap">1.校庭</button>
+          <button data-venue="dirt" class="ctrl-btn px-2 py-1 rounded-xl border border-white/15 bg-white/5 text-[10px] sm:text-xs font-bold whitespace-nowrap">2.専用土</button>
+          <button data-venue="turf" class="ctrl-btn px-2 py-1 rounded-xl border border-white/15 bg-white/5 text-[10px] sm:text-xs font-bold whitespace-nowrap">3.芝</button>
+          <button data-venue="turf2" class="ctrl-btn px-2 py-1 rounded-xl border border-white/15 bg-white/5 text-[10px] sm:text-xs font-bold whitespace-nowrap">4.強豪</button>
+          <button data-venue="pro" class="ctrl-btn px-2 py-1 rounded-xl border border-white/15 bg-white/5 text-[10px] sm:text-xs font-bold whitespace-nowrap">5.全国</button>
+        </div>
+
+        <span class="w-px h-5 bg-white/15 shrink-0 mx-0.5"></span>
+
+        <!-- 時間帯3種 -->
+        <div class="flex items-center gap-1 shrink-0" role="group" aria-label="時間帯選択">
+          <button data-time="day" class="ctrl-btn px-2 py-1 rounded-xl border border-white/15 bg-white/5 text-[10px] sm:text-xs font-bold whitespace-nowrap">昼</button>
+          <button data-time="evening" class="ctrl-btn px-2 py-1 rounded-xl border border-white/15 bg-white/5 text-[10px] sm:text-xs font-bold whitespace-nowrap">夕</button>
+          <button data-time="night" class="ctrl-btn px-2 py-1 rounded-xl border border-white/15 bg-white/5 text-[10px] sm:text-xs font-bold whitespace-nowrap">夜</button>
+        </div>
+
+        <span class="w-px h-5 bg-white/15 shrink-0 mx-0.5"></span>
+
+        <!-- 天気2種 -->
+        <div class="flex items-center gap-1 shrink-0" role="group" aria-label="天気選択">
+          <button data-weather="clear" class="ctrl-btn px-2 py-1 rounded-xl border border-white/15 bg-white/5 text-[10px] sm:text-xs font-bold whitespace-nowrap">晴</button>
+          <button data-weather="rain" class="ctrl-btn px-2 py-1 rounded-xl border border-white/15 bg-white/5 text-[10px] sm:text-xs font-bold whitespace-nowrap">雨</button>
+        </div>
+
+        <span class="w-px h-5 bg-white/15 shrink-0 mx-0.5"></span>
+
+        <!-- 表示補助トグル -->
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btn-players" class="ctrl-btn active-toggle px-2 py-1 rounded-xl border text-[10px] sm:text-xs font-bold whitespace-nowrap">選手</button>
+          <button id="btn-labels" class="ctrl-btn active-toggle px-2 py-1 rounded-xl border text-[10px] sm:text-xs font-bold whitespace-nowrap">札</button>
+          <button id="btn-reset" class="ctrl-btn px-2 py-1 rounded-xl border border-white/15 bg-white/5 text-[10px] sm:text-xs font-bold whitespace-nowrap">戻す</button>
+          <button id="btn-spec" class="ctrl-btn px-2 py-1 rounded-xl border border-amber-300/40 bg-amber-400/15 text-amber-200 text-[10px] sm:text-xs font-bold whitespace-nowrap">設計</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 設計・色仕様ドロワー（コードを見なくても数値・意図がわかる） -->
+    <div id="spec-panel" class="hidden fixed inset-0 z-30 flex items-center justify-center bg-black/50 p-3">
+      <div class="hud-card rounded-2xl w-full max-w-2xl max-h-[82vh] overflow-y-auto p-4 text-xs leading-relaxed">
+        <div class="flex items-center justify-between border-b border-white/15 pb-2 mb-3">
+          <h2 class="text-sm font-bold text-white">会場・色・テクスチャ・軽量化の設計仕様</h2>
+          <button id="btn-spec-close" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold">閉じる</button>
+        </div>
+        <div id="spec-current" class="mb-3 p-2.5 rounded-xl bg-white/5 border border-white/10"></div>
+        <div class="grid sm:grid-cols-2 gap-2.5 text-[11px] text-white/85">
+          <div class="p-2.5 rounded-xl bg-white/5 border border-white/10">
+            <div class="font-bold text-purple-300 mb-1">視認性の色設計ルール</div>
+            <ul class="list-disc list-inside space-y-0.5">
+              <li>黄/青ユニと白ボールが映えるよう、ピッチ彩度を抑制</li>
+              <li>土は明るすぎない中明度（<code>#9d8057</code>前後）で白線と分離</li>
+              <li>背景の山・建物・スタンドはピッチより低彩度＆フォグで馴染ませる</li>
+              <li>夜でも選手・ボール・白線は最小限の明度を維持（ティント軽減）</li>
+            </ul>
+          </div>
+          <div class="p-2.5 rounded-xl bg-white/5 border border-white/10">
+            <div class="font-bold text-emerald-300 mb-1">軽量化の工夫（旧型タブレット対策）</div>
+            <ul class="list-disc list-inside space-y-0.5">
+              <li><code>MeshBasicMaterial</code> 主体でライト計算・影マップ不使用</li>
+              <li><code>merge()</code> と <code>mergeUV()</code> で同材質を1メッシュへ結合</li>
+              <li>広告看板4辺・観客席8面もそれぞれ1ドローコール</li>
+              <li>雨粒は <code>LineSegments</code> 1個（360本）、水たまりも1メッシュ</li>
+              <li>時間帯はティント色乗算＋空・フォグ色変更のみ</li>
+            </ul>
+          </div>
+        </div>
+        <div class="mt-3 overflow-x-auto">
+          <table class="w-full text-[10px] text-left border-collapse">
+            <thead>
+              <tr class="border-b border-white/20 text-white/70">
+                <th class="py-1 pr-2">ID</th>
+                <th class="py-1 pr-2">路面ベース / 縞 / 線</th>
+                <th class="py-1 pr-2">観客密度</th>
+                <th class="py-1">特徴ランドマーク</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-white/10 text-white/85">
+              <tr><td class="py-1 pr-2 font-bold">yard</td><td class="py-1 pr-2">#9f8259 / なし / #ece6d2</td><td class="py-1 pr-2">極少 (26)</td><td class="py-1">防球バックネット・3階校舎・時計・体育館・木</td></tr>
+              <tr><td class="py-1 pr-2 font-bold">dirt</td><td class="py-1 pr-2">#a78b62 / なし / #f0ead8</td><td class="py-1 pr-2">少 (90)</td><td class="py-1">簡易5段スタンド・屋根付ベンチ・部室・旗</td></tr>
+              <tr><td class="py-1 pr-2 font-bold">turf</td><td class="py-1 pr-2">#2e7c40 / #276e37 / #f4f7f3</td><td class="py-1 pr-2">中 (180)</td><td class="py-1">7段スタンド・ゴール裏芝土手・学校バナー</td></tr>
+              <tr><td class="py-1 pr-2 font-bold">turf2</td><td class="py-1 pr-2">#287b3e / #216e35 / #f7faf7</td><td class="py-1 pr-2">多 (340)</td><td class="py-1">屋根付12段スタンド・看板・電光スコアボード</td></tr>
+              <tr><td class="py-1 pr-2 font-bold">pro</td><td class="py-1 pr-2">#23773c / #1c6a34 / #ffffff</td><td class="py-1 pr-2">満員 (560)</td><td class="py-1">2段スタンド・大屋根・4隅照明塔・大型ビジョン</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- WebGLエラー用フォールバック通知（alert不使用） -->
+    <div id="webgl-error" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#10161c] p-6 text-center">
+      <div class="hud-card rounded-2xl p-6 max-w-md">
+        <div class="text-base font-bold text-rose-300 mb-2">3D表示を初期化できませんでした</div>
+        <p id="webgl-error-msg" class="text-xs text-white/80 leading-relaxed"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. 基本寸法・色・環境プリセット定義（既存 venue.js へ移植しやすい構成）
+      // =========================================================================
+      const TAU = Math.PI * 2;
+
+      // ピッチ寸法 (m) : 105m x 68m 標準サイズ（既存 consts.js に準拠）
+      const DIMS = {
+        HL: 52.5,        // ピッチ長辺の半分
+        HW: 34.0,        // ピッチ短辺の半分
+        MG: 4.0,         // ピッチ外の余白 (m)
+        PA_D: 16.5,      // ペナルティエリア奥行
+        PA_HW: 20.16,    // ペナルティエリア半幅
+        GA_D: 5.5,       // ゴールエリア奥行
+        GA_HW: 9.16,     // ゴールエリア半幅
+        PEN_X: 11.0,     // ゴールラインからPKスポットまで
+        CIRCLE_R: 9.15,  // センターサークル半径
+        GW: 7.32,        // ゴール幅
+        GH: 2.44,        // ゴール高さ
+        GD: 2.2,         // ゴール奥行
+        BX: 52.5 + 3.6,  // フェンス/看板のX位置
+        BZ: 34.0 + 3.6,  // フェンス/看板のZ位置
+        EXL: 12.0,       // スタンドのピッチ外延長
+      };
+
+      // 5会場のスペック定義（格の違い・色・観客密度・照明レベル）
+      const VENUE_DEFS = {
+        yard: {
+          label: '校庭（土・校舎）',
+          pitchStyle: 'yard',
+          stands: 'school',
+          ground: '#6c6a53',
+          pitchBase: '#9e825a',
+          pitchAlt: null,
+          worn: '#826742',
+          line: '#ece6d2',
+          apron: '#8d7a59',
+          stripes: 0,
+          lineWidth: 0.16,
+          crowdDensity: 26,
+          puddleCount: 14,
+          nightPitchBoost: 0.56, // 照明なし〜薄暗い練習場（視認性確保の下限）
+          hasFloodlightGlares: false,
+          desc: '摩耗の激しい土ピッチ＋かすれ白線。高さ7mの防球バックネット、時計付き3階校舎、体育館、木々を配置。観客はごく少数。',
+        },
+        dirt: {
+          label: '土の専用グラウンド',
+          pitchStyle: 'dirt',
+          stands: 'basic_dirt',
+          ground: '#5f684e',
+          pitchBase: '#a78b62',
+          pitchAlt: null,
+          worn: '#8c6f48',
+          line: '#f0ead8',
+          apron: '#8f7d5d',
+          stripes: 0,
+          lineWidth: 0.15,
+          crowdDensity: 90,
+          puddleCount: 9,
+          nightPitchBoost: 0.66, // 簡易ポール灯4本
+          hasFloodlightGlares: true,
+          desc: '校庭より整った土面とライン。両側に低い5段簡易スタンド、屋根付きベンチ、クラブハウス倉庫、フラッグを配置。',
+        },
+        turf: {
+          label: '芝・人工芝',
+          pitchStyle: 'turf',
+          stands: 'basic_turf',
+          ground: '#395a3d',
+          pitchBase: '#2e7c40',
+          pitchAlt: '#276e37',
+          worn: '#7a7248',
+          line: '#f4f7f3',
+          apron: '#266134',
+          stripes: 14,
+          lineWidth: 0.135,
+          crowdDensity: 180,
+          puddleCount: 5,
+          nightPitchBoost: 0.72,
+          hasFloodlightGlares: true,
+          desc: '落ち着いたツートン芝に14本の刈り目と軽いムラ。両側に7段スタンド、ゴール裏は低い芝生土手。',
+        },
+        turf2: {
+          label: '強豪の本拠地',
+          pitchStyle: 'turf2',
+          stands: 'grand',
+          ground: '#2b4d37',
+          pitchBase: '#287b3e',
+          pitchAlt: '#216e35',
+          worn: '#5a733b',
+          line: '#f7faf7',
+          apron: '#1b4f30',
+          stripes: 16,
+          lineWidth: 0.135,
+          crowdDensity: 340,
+          puddleCount: 2,
+          nightPitchBoost: 0.84, // 屋根下照明＋簡易照明塔でクッキリ明るい
+          hasFloodlightGlares: true,
+          desc: '濃い外周エプロンと鮮やかな16本ストライプ芝。屋根付き12段メインスタンド、パネル看板、電光スコアボードを配置。',
+        },
+        pro: {
+          label: '全国・決勝スタジアム',
+          pitchStyle: 'pro',
+          stands: 'pro',
+          ground: '#1d3632',
+          pitchBase: '#23773c',
+          pitchAlt: '#1c6a34',
+          worn: null,
+          line: '#ffffff',
+          apron: '#164034',
+          stripes: 20,
+          lineWidth: 0.14,
+          crowdDensity: 560,
+          puddleCount: 0, // 水はけ抜群
+          nightPitchBoost: 0.96, // 4隅の高層ナイター照明で昼同然に主役が浮く
+          hasFloodlightGlares: true,
+          desc: 'クロス刈り模様のプロ芝＋純白ライン。四方2段スタンド、大型片持ち屋根、4隅の照明塔、大型ビジョン、LED風看板、満員の応援席。',
+        },
+      };
+
+      // 時間帯・天気のティント＆空パレット（軽量化のためライト計算ではなく色乗算で表現）
+      const ENV_PRESETS = {
+        day: {
+          label: '昼',
+          clear: {
+            skyTop: '#3e79bf', skyMid: '#7cb1df', skyLow: '#d7e8f3', sun: '#fff8de', sunY: 0.28, sunAlpha: 0.65,
+            fog: '#c9dfee', fogNear: 150, fogFar: 410,
+            envTint: '#ffffff', pitchTint: '#ffffff', entityTint: '#ffffff',
+            stars: 0, lampAlpha: 0.0, spotAlpha: 0.0,
+          },
+          rain: {
+            skyTop: '#566473', skyMid: '#778592', skyLow: '#9ea9b2', sun: null, sunY: 0.2, sunAlpha: 0,
+            fog: '#8e9ba6', fogNear: 80, fogFar: 250,
+            envTint: '#b4bcc4', pitchTint: '#b5c0bd', entityTint: '#d8dfe4',
+            stars: 0, lampAlpha: 0.18, spotAlpha: 0.04,
+          },
+        },
+        evening: {
+          label: '夕',
+          clear: {
+            skyTop: '#2b3460', skyMid: '#b56261', skyLow: '#f2b16e', sun: '#ffe3a3', sunY: 0.08, sunAlpha: 0.85,
+            fog: '#d89b72', fogNear: 120, fogFar: 360,
+            envTint: '#d8b29c', pitchTint: '#dfc1a6', entityTint: '#f2dac6',
+            stars: 0.15, lampAlpha: 0.55, spotAlpha: 0.12,
+          },
+          rain: {
+            skyTop: '#313749', skyMid: '#5a4d5c', skyLow: '#856e6f', sun: null, sunY: 0.1, sunAlpha: 0,
+            fog: '#686067', fogNear: 75, fogFar: 235,
+            envTint: '#968c94', pitchTint: '#9ca09e', entityTint: '#ced0d6',
+            stars: 0, lampAlpha: 0.65, spotAlpha: 0.16,
+          },
+        },
+        night: {
+          label: '夜',
+          clear: {
+            skyTop: '#0b1326', skyMid: '#132240', skyLow: '#223557', sun: null, sunY: 0.3, sunAlpha: 0,
+            fog: '#182742', fogNear: 110, fogFar: 340,
+            envTint: '#485670', pitchTint: '#a8b7cc', entityTint: '#d6e2f0',
+            stars: 1.0, lampAlpha: 0.95, spotAlpha: 0.24,
+          },
+          rain: {
+            skyTop: '#0a0f1c', skyMid: '#141d2e', skyLow: '#242e3f', sun: null, sunY: 0.3, sunAlpha: 0,
+            fog: '#1c2433', fogNear: 68, fogFar: 215,
+            envTint: '#3e485a', pitchTint: '#8e9db0', entityTint: '#c4cfdc',
+            stars: 0, lampAlpha: 0.88, spotAlpha: 0.28,
+          },
+        },
+      };
+
+      // 観客の服パレット（派手にしすぎない自然な低中彩度）
+      const CROWD_BASE = ['#7c8791', '#9aa3ad', '#505a63', '#b3aca0', '#6d7868', '#8a6f67', '#566b85', '#c8c5bc'];
+      const HOME_KIT = { shirt: '#edd548', shorts: '#21262c', socks: '#d8c242', tag: 'team-home' };
+      const AWAY_KIT = { shirt: '#4973de', shorts: '#1d2740', socks: '#3858b0', tag: 'team-away' };
+
+      // 再現性のある擬似乱数
+      function rng(seed) {
+        let s = seed >>> 0;
+        return () => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+      }
+
+      // 色の簡易乗算（ティントに会場ごとの夜照明ブーストを掛けるため）
+      function scaledTintColor(hex, scale) {
+        const c = new THREE.Color(hex);
+        c.r = Math.min(1, c.r * scale);
+        c.g = Math.min(1, c.g * scale);
+        c.b = Math.min(1, c.b * scale);
+        return c;
+      }
+
+      function lerpColor(hexA, hexB, t) {
+        const a = new THREE.Color(hexA);
+        const b = new THREE.Color(hexB);
+        return a.lerp(b, t);
+      }
+
+      // =========================================================================
+      // 2. Canvas テクスチャ生成関数群（外部画像ゼロ）
+      // =========================================================================
+      function makeCanvasTex(w, h, draw, { repeat = false, maxAniso = 1 } = {}) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const g = c.getContext('2d');
+        draw(g, w, h);
+        const t = new THREE.CanvasTexture(c);
+        if (repeat) {
+          t.wrapS = THREE.RepeatWrapping;
+          t.wrapT = THREE.RepeatWrapping;
+        }
+        if (maxAniso > 1) t.anisotropy = maxAniso;
+        return t;
+      }
+
+      // ピッチ路面テクスチャ（土/芝/プロ芝・刈り跡・摩耗・雑草・白線）
+      function createPitchTexture(def, renderer) {
+        const L = 2 * DIMS.HL, W = 2 * DIMS.HW, MG = DIMS.MG;
+        const pxW = 1024;
+        const ppm = pxW / (L + 2 * MG);
+        const pxH = Math.round(ppm * (W + 2 * MG));
+        const maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy() || 1);
+
+        return makeCanvasTex(pxW, pxH, (g, w, h) => {
+          const R = rng(def.pitchStyle === 'yard' ? 11 : def.pitchStyle === 'dirt' ? 23 : 37);
+          const X = (x) => (x + DIMS.HL + MG) * ppm;
+          const Y = (y) => (y + DIMS.HW + MG) * ppm;
+          const blob = (x, y, rx, ry, col, a) => {
+            g.globalAlpha = a;
+            g.fillStyle = col;
+            g.beginPath();
+            g.ellipse(X(x), Y(y), rx * ppm, ry * ppm, 0, 0, TAU);
+            g.fill();
+            g.globalAlpha = 1;
+          };
+
+          // 余白（エプロン）のベース塗り
+          g.fillStyle = def.apron;
+          g.fillRect(0, 0, w, h);
+
+          // ピッチ本体のベース
+          if (def.stripes === 0) {
+            // 土のグラウンド（校庭 yard / 専用土 dirt）
+            const isYard = def.pitchStyle === 'yard';
+            g.fillStyle = def.pitchBase;
+            g.fillRect(0, 0, w, h);
+            // 細かい砂粒・転圧の斑点
+            const speckCount = isYard ? 3200 : 2200;
+            for (let i = 0; i < speckCount; i++) {
+              const k = R();
+              g.globalAlpha = isYard ? 0.22 : 0.14;
+              g.fillStyle = k < 0.48 ? '#baa075' : '#7b603b';
+              const s = (0.12 + R() * 0.55) * ppm;
+              g.fillRect(R() * w, R() * h, s, s * (0.5 + R() * 0.8));
+            }
+            // 整備ブラシ風の横筋（専用グラウンドのみ薄く入れる）
+            if (!isYard) {
+              g.globalAlpha = 0.08;
+              g.fillStyle = '#c9b186';
+              for (let y = 0; y < h; y += 6) g.fillRect(0, y, w, 2);
+            }
+            g.globalAlpha = 1;
+            // ゴール前・PK・センターのすり減り
+            for (const e of [-1, 1]) {
+              blob(e * (DIMS.HL - 4.5), 0, isYard ? 8.5 : 6.5, isYard ? 10 : 8, def.worn, isYard ? 0.5 : 0.34);
+              blob(e * (DIMS.HL - DIMS.PEN_X), 0, 2.4, 2.4, '#6f5534', isYard ? 0.45 : 0.3);
+            }
+            blob(0, 0, isYard ? 7.5 : 5.2, isYard ? 7.5 : 5.2, def.worn, isYard ? 0.38 : 0.22);
+            // ランダムな濃淡ムラ
+            for (let i = 0; i < 14; i++) {
+              blob((R() - 0.5) * L * 0.85, (R() - 0.5) * W * 0.85, 2 + R() * 5, 1.5 + R() * 3.5, def.worn, isYard ? 0.22 : 0.12);
+            }
+            // 縁に生える雑草（校庭は多め、専用土は隅だけ少し）
+            const weedCount = isYard ? 280 : 60;
+            for (let i = 0; i < weedCount; i++) {
+              const edgeSide = R() < 0.72;
+              const wx = edgeSide ? (R() < 0.5 ? -1 : 1) * (DIMS.HL + 0.5 + R() * 3.4) : (R() - 0.5) * (L + 7);
+              const wz = edgeSide ? (R() - 0.5) * (W + 7) : (R() < 0.5 ? -1 : 1) * (DIMS.HW + 0.5 + R() * 3.4);
+              blob(wx, wz, 0.25 + R() * 0.5, 0.2 + R() * 0.38, R() < 0.5 ? '#5d7a36' : '#4a662b', 0.55);
+            }
+          } else {
+            // 芝ピッチ（turf / turf2 / pro）
+            const bw = L / def.stripes;
+            // 内側エリアを塗る
+            g.fillStyle = def.pitchBase;
+            g.fillRect(X(-DIMS.HL - 2.0), Y(-DIMS.HW - 2.0), (L + 4.0) * ppm, (W + 4.0) * ppm);
+            for (let i = 0; i < def.stripes; i += 2) {
+              g.fillStyle = def.pitchAlt;
+              g.fillRect(X(-DIMS.HL + i * bw), Y(-DIMS.HW - 1.5), bw * ppm + 0.8, (W + 3.0) * ppm);
+            }
+            if (def.pitchStyle === 'pro') {
+              // プロ仕様：薄い横方向のクロス刈りチェック模様
+              g.globalAlpha = 0.085;
+              g.fillStyle = '#0f3b1d';
+              const rows = 12;
+              for (let i = 0; i < rows; i += 2) {
+                g.fillRect(X(-DIMS.HL), Y(-DIMS.HW + i * (W / rows)), L * ppm, (W / rows) * ppm);
+              }
+              g.globalAlpha = 1;
+            }
+            // 自然な芝のムラ（学校の芝は多め、強豪は少なめ）
+            const muraCount = def.pitchStyle === 'turf' ? 140 : def.pitchStyle === 'turf2' ? 50 : 12;
+            for (let i = 0; i < muraCount; i++) {
+              blob(
+                (R() - 0.5) * L, (R() - 0.5) * W,
+                1.5 + R() * 4.5, 1.2 + R() * 3.2,
+                R() < 0.5 ? '#3b8f4c' : '#1b582a',
+                def.pitchStyle === 'turf' ? 0.14 : 0.06
+              );
+            }
+            // ゴール前・センターの摩耗
+            if (def.worn) {
+              const alpha = def.pitchStyle === 'turf' ? 0.28 : 0.11;
+              for (const e of [-1, 1]) blob(e * (DIMS.HL - 3.2), 0, 5.8, 7.5, def.worn, alpha);
+              blob(0, 0, 3.8, 3.8, def.worn, alpha * 0.6);
+            }
+            // pro / turf2 はエプロンの縁に細いアクセント線を入れる
+            if (def.pitchStyle === 'pro' || def.pitchStyle === 'turf2') {
+              g.fillStyle = def.pitchStyle === 'pro' ? '#1f4d62' : '#265c3b';
+              g.fillRect(0, 0, w, Y(-DIMS.HW - 2.3));
+              g.fillRect(0, Y(DIMS.HW + 2.3), w, h);
+              g.fillRect(0, 0, X(-DIMS.HL - 2.3), h);
+              g.fillRect(X(DIMS.HL + 2.3), 0, w, h);
+            }
+          }
+
+          // 白線描画
+          g.strokeStyle = def.line;
+          g.fillStyle = def.line;
+          g.lineWidth = Math.max(def.lineWidth * ppm, 1.9);
+          const arc = (x, y, r, a0, a1) => { g.beginPath(); g.arc(X(x), Y(y), r * ppm, a0, a1); g.stroke(); };
+          const dot = (x, y, r) => { g.beginPath(); g.arc(X(x), Y(y), r * ppm, 0, TAU); g.fill(); };
+
+          g.strokeRect(X(-DIMS.HL), Y(-DIMS.HW), L * ppm, W * ppm);
+          g.beginPath(); g.moveTo(X(0), Y(-DIMS.HW)); g.lineTo(X(0), Y(DIMS.HW)); g.stroke();
+          arc(0, 0, DIMS.CIRCLE_R, 0, TAU);
+          dot(0, 0, 0.28);
+
+          for (const e of [-1, 1]) {
+            const x0 = e < 0 ? -DIMS.HL : DIMS.HL - DIMS.PA_D;
+            const x1 = e < 0 ? -DIMS.HL : DIMS.HL - DIMS.GA_D;
+            g.strokeRect(X(x0), Y(-DIMS.PA_HW), DIMS.PA_D * ppm, 2 * DIMS.PA_HW * ppm);
+            g.strokeRect(X(x1), Y(-DIMS.GA_HW), DIMS.GA_D * ppm, 2 * DIMS.GA_HW * ppm);
+            const sx = e * (DIMS.HL - DIMS.PEN_X);
+            dot(sx, 0, 0.27);
+            const a = Math.acos((DIMS.PA_D - DIMS.PEN_X) / DIMS.CIRCLE_R);
+            if (e < 0) arc(sx, 0, DIMS.CIRCLE_R, -a, a);
+            else arc(sx, 0, DIMS.CIRCLE_R, Math.PI - a, Math.PI + a);
+            // コーナーアーク
+            for (const sy of [-1, 1]) {
+              const s0 = e < 0 ? (sy < 0 ? 0 : -Math.PI / 2) : (sy < 0 ? Math.PI / 2 : Math.PI);
+              arc(e * DIMS.HL, sy * DIMS.HW, 1.0, s0, s0 + Math.PI / 2);
+            }
+          }
+
+          // 強豪・プロはテクニカルエリア枠を奥ベンチ前に描画
+          if (def.pitchStyle === 'turf2' || def.pitchStyle === 'pro') {
+            g.save();
+            g.lineWidth = Math.max(0.08 * ppm, 1.2);
+            g.setLineDash([0.5 * ppm, 0.35 * ppm]);
+            for (const cx of [-11, 11]) {
+              g.strokeRect(X(cx - 4.4), Y(-DIMS.HW - 2.3), 8.8 * ppm, 1.5 * ppm);
+            }
+            g.restore();
+          }
+
+          // 土のラインは石灰のかすれを入れる
+          if (def.stripes === 0) {
+            const fadeCount = def.pitchStyle === 'yard' ? 4200 : 1800;
+            g.globalAlpha = def.pitchStyle === 'yard' ? 0.36 : 0.22;
+            for (let i = 0; i < fadeCount; i++) {
+              g.fillStyle = R() < 0.5 ? def.pitchBase : '#8f7248';
+              const s = (0.07 + R() * 0.22) * ppm;
+              g.fillRect(R() * w, R() * h, s, s);
+            }
+            g.globalAlpha = 1;
+          }
+        }, { maxAniso });
+      }
+
+      // 観客テクスチャ（座席段・縦通路・観客ドット密度・ブロック応援色）
+      function createCrowdTexture(density, bg, seed, { blockColors = false, rows = 10 } = {}) {
+        return makeCanvasTex(256, 256, (g, w, h) => {
+          const R = rng(seed);
+          g.fillStyle = bg;
+          g.fillRect(0, 0, w, h);
+          const step = h / rows;
+          const aisle = w * 0.13;
+          // 段と階段通路
+          for (let r = 0; r < rows; r++) {
+            const y = r * step;
+            g.fillStyle = 'rgba(0,0,0,0.28)';
+            g.fillRect(0, y, w, 2);
+            g.fillStyle = 'rgba(255,255,255,0.06)';
+            g.fillRect(0, y + 2, w, 2);
+            // 階段通路
+            g.fillStyle = '#6c757b';
+            g.fillRect(0, y, aisle, step);
+            g.fillStyle = '#4f575d';
+            g.fillRect(0, y + step - 2, aisle, 2);
+          }
+          // 観客ドット
+          for (let i = 0; i < density; i++) {
+            const row = Math.floor(R() * rows);
+            const y = row * step;
+            const x = aisle + 3 + R() * (w - aisle - 11);
+            let shirt = CROWD_BASE[Math.floor(R() * CROWD_BASE.length)];
+            // 強豪・プロでは応援ブロック（黄・青のユニフォーム客や旗）を混ぜて活気を出す
+            if (blockColors && R() < 0.34) {
+              shirt = R() < 0.52 ? '#cfb84a' : '#4a6fc4';
+            }
+            g.fillStyle = shirt;
+            g.fillRect(x, y + step * 0.38, 6.5, step * 0.44);
+            g.fillStyle = R() < 0.5 ? '#d0b49a' : '#a8846c';
+            g.fillRect(x + 1.5, y + step * 0.2, 3.8, step * 0.22);
+          }
+        }, { repeat: true });
+      }
+
+      // 抽象カラー看板テクスチャ（実在の企業名・ロゴ不使用）
+      function createAdTexture(isPro) {
+        return makeCanvasTex(512, 48, (g, w, h) => {
+          const panels = isPro
+            ? [
+                ['#1c3252', '#e8c448', 'dots'],
+                ['#f2f4f7', '#2b61c9', 'bar'],
+                ['#184a3c', '#53d18d', 'wave'],
+                ['#b53338', '#f6efe4', 'chevron'],
+                ['#212730', '#5e88f0', 'bar'],
+                ['#d6e0ea', '#1b2b42', 'dots'],
+                ['#294a7d', '#f4f6f9', 'chevron'],
+                ['#38463e', '#d6b446', 'wave'],
+              ]
+            : [
+                ['#2b4a42', '#d7e2db', 'bar'],
+                ['#e8e9e4', '#385772', 'dots'],
+                ['#344760', '#c7a94e', 'bar'],
+                ['#435249', '#eef1ec', 'chevron'],
+              ];
+          const pw = w / panels.length;
+          panels.forEach(([bg, fg, motif], i) => {
+            const x = i * pw;
+            g.fillStyle = bg;
+            g.fillRect(x, 0, pw - 2, h);
+            g.fillStyle = fg;
+            if (motif === 'dots') {
+              g.beginPath(); g.arc(x + 14, h / 2, 9, 0, TAU); g.fill();
+              g.globalAlpha = 0.7; g.fillRect(x + 30, 17, pw - 42, 6); g.fillRect(x + 30, 27, pw - 56, 4); g.globalAlpha = 1;
+            } else if (motif === 'bar') {
+              g.fillRect(x + 10, 14, 14, 20);
+              g.globalAlpha = 0.8; g.fillRect(x + 30, 16, pw - 42, 7); g.fillRect(x + 30, 27, pw - 52, 4); g.globalAlpha = 1;
+            } else if (motif === 'wave') {
+              g.lineWidth = 4; g.strokeStyle = fg; g.beginPath();
+              g.moveTo(x + 8, h * 0.65); g.quadraticCurveTo(x + pw * 0.35, 6, x + pw * 0.55, h * 0.52);
+              g.quadraticCurveTo(x + pw * 0.75, h - 6, x + pw - 10, h * 0.36); g.stroke();
+            } else {
+              g.beginPath(); g.moveTo(x + 10, h - 10); g.lineTo(x + 22, 10); g.lineTo(x + 30, 10); g.lineTo(x + 18, h - 10); g.fill();
+              g.globalAlpha = 0.75; g.fillRect(x + 34, 18, pw - 46, 12); g.globalAlpha = 1;
+            }
+          });
+        }, { repeat: true });
+      }
+
+      // 金網フェンス / 防球ネットテクスチャ
+      function createFenceTexture(color, alpha, step) {
+        return makeCanvasTex(64, 64, (g, w, h) => {
+          g.clearRect(0, 0, w, h);
+          g.strokeStyle = color;
+          g.globalAlpha = alpha;
+          g.lineWidth = 1.6;
+          for (let i = -h; i < w + h; i += step) {
+            g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke();
+            g.beginPath(); g.moveTo(i + h, 0); g.lineTo(i, h); g.stroke();
+          }
+        }, { repeat: true });
+      }
+
+      // ゴールネットテクスチャ（透過メッシュ感）
+      function createNetTexture(bright) {
+        return makeCanvasTex(64, 64, (g, w, h) => {
+          g.clearRect(0, 0, w, h);
+          g.strokeStyle = bright ? '#f1f5f7' : '#c6ccc8';
+          g.globalAlpha = bright ? 0.52 : 0.42;
+          g.lineWidth = 1.5;
+          for (let i = 0; i <= w; i += 8) {
+            g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke();
+            g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke();
+          }
+        }, { repeat: true });
+      }
+
+      // 遠景（山脈＋住宅／ビルシルエット）全周360°テクスチャ
+      function createSceneryTexture(stands, groundColor, isNight) {
+        const isCity = stands === 'grand' || stands === 'pro';
+        const seed = stands === 'school' ? 2 : stands === 'basic_dirt' ? 9 : stands === 'basic_turf' ? 14 : stands === 'grand' ? 21 : 33;
+        return makeCanvasTex(1024, 140, (g, w, h) => {
+          const R = rng(seed);
+          const ridge = (level, relief, phase, fill) => {
+            g.fillStyle = fill;
+            g.beginPath();
+            g.moveTo(0, h);
+            for (let x = 0; x <= w; x += 4) {
+              const a = (x / w) * TAU;
+              const y = level + relief * (0.45 * Math.sin(3 * a + phase) + 0.25 * Math.sin(7 * a - phase) + 0.16 * Math.sin(13 * a + phase) + 0.08 * Math.sin(23 * a - phase));
+              g.lineTo(x, y);
+            }
+            g.lineTo(w, h);
+            g.closePath();
+            g.fill();
+          };
+          ridge(isCity ? 44 : 28, 19, seed, isCity ? '#8b9eab' : '#89a3ad');
+          ridge(isCity ? 64 : 49, 14, seed + 1.1, '#738e96');
+          ridge(76, 10, seed + 2.3, '#637e7c');
+
+          const spacing = stands === 'pro' ? 12 : isCity ? 16 : 28;
+          const walls = ['#949ca0', '#8d999e', '#a5a096', '#7f9096'];
+          for (let x = 0; x < w; x += spacing) {
+            const left = x + R() * 6 - 6;
+            const width = 6 + R() * (stands === 'pro' ? 13 : 10);
+            const tall = R() < (stands === 'pro' ? 0.72 : isCity ? 0.45 : 0.06);
+            const top = 104 - (tall ? 18 + R() * (stands === 'pro' ? 38 : 24) : 5 + R() * 11);
+            const wall = walls[Math.floor(R() * walls.length)];
+            for (const xx of [left - w, left, left + w]) {
+              if (xx >= w || xx + width <= 0) continue;
+              g.fillStyle = wall;
+              g.fillRect(xx, top, width, 112 - top);
+              if (tall) {
+                for (let row = top + 4; row < 105; row += 5) {
+                  g.fillStyle = isNight && R() < 0.35 ? '#f5dca0' : '#596b75';
+                  g.fillRect(xx + 2, row, width - 4, 1.5);
+                }
+              } else {
+                g.fillStyle = '#5c6f78';
+                g.beginPath();
+                g.moveTo(xx - 1, top + 1);
+                g.lineTo(xx + width * 0.5, top - 4.5);
+                g.lineTo(xx + width + 1, top + 1);
+                g.fill();
+              }
+            }
+          }
+          const foot = g.createLinearGradient(0, 96, 0, h);
+          foot.addColorStop(0, '#5a746c');
+          foot.addColorStop(1, groundColor);
+          ridge(108, 4, seed + 3.2, foot);
+        });
+      }
+
+      // 空グラデーション＋太陽＋星テクスチャ
+      function createSkyTexture(env) {
+        return makeCanvasTex(512, 256, (g, w, h) => {
+          const grad = g.createLinearGradient(0, 0, 0, h);
+          grad.addColorStop(0.0, env.skyTop);
+          grad.addColorStop(0.45, env.skyMid);
+          grad.addColorStop(0.75, env.skyLow);
+          grad.addColorStop(1.0, env.fog);
+          g.fillStyle = grad;
+          g.fillRect(0, 0, w, h);
+
+          if (env.stars > 0) {
+            const R = rng(707);
+            for (let i = 0; i < 160; i++) {
+              g.globalAlpha = env.stars * (0.25 + R() * 0.7);
+              g.fillStyle = '#f2f7ff';
+              const s = R() < 0.15 ? 2 : 1.1;
+              g.fillRect(R() * w, R() * h * 0.56, s, s);
+            }
+            g.globalAlpha = 1;
+          }
+          if (env.sun) {
+            const sx = w * 0.72, sy = h * (0.56 - env.sunY);
+            const sg = g.createRadialGradient(sx, sy, 2, sx, sy, 52);
+            sg.addColorStop(0, env.sun);
+            sg.addColorStop(0.25, `rgba(255, 232, 185, ${env.sunAlpha * 0.55})`);
+            sg.addColorStop(1, 'rgba(255, 210, 145, 0)');
+            g.fillStyle = sg;
+            g.fillRect(sx - 56, sy - 56, 112, 112);
+          }
+        });
+      }
+
+      // 照明塔の柔らかいハロー光テクスチャ
+      function createHaloTexture() {
+        return makeCanvasTex(128, 128, (g, w, h) => {
+          const cx = w / 2, cy = h / 2;
+          const gr = g.createRadialGradient(cx, cy, 4, cx, cy, cx);
+          gr.addColorStop(0.0, 'rgba(255, 250, 224, 0.95)');
+          gr.addColorStop(0.22, 'rgba(255, 240, 190, 0.45)');
+          gr.addColorStop(0.55, 'rgba(210, 225, 255, 0.12)');
+          gr.addColorStop(1.0, 'rgba(210, 225, 255, 0)');
+          g.fillStyle = gr;
+          g.fillRect(0, 0, w, h);
+        });
+      }
+
+      // 夜のピッチ照射ハイライト（四隅と中央をふんわり照らす1枚マップ）
+      function createPitchSpotTexture() {
+        return makeCanvasTex(256, 160, (g, w, h) => {
+          g.clearRect(0, 0, w, h);
+          const drawSpot = (cx, cy, r, a) => {
+            const gr = g.createRadialGradient(cx, cy, r * 0.08, cx, cy, r);
+            gr.addColorStop(0, `rgba(255, 252, 235, ${a})`);
+            gr.addColorStop(0.65, `rgba(230, 242, 255, ${a * 0.35})`);
+            gr.addColorStop(1, 'rgba(230, 242, 255, 0)');
+            g.fillStyle = gr;
+            g.fillRect(0, 0, w, h);
+          };
+          drawSpot(w * 0.5, h * 0.5, w * 0.34, 0.55);
+          drawSpot(w * 0.18, h * 0.5, w * 0.28, 0.42);
+          drawSpot(w * 0.82, h * 0.5, w * 0.28, 0.42);
+        });
+      }
+
+      // 校舎テクスチャ（窓・庇ライン・時計用ではない壁面タイル）
+      function createSchoolWallTexture() {
+        return makeCanvasTex(128, 128, (g, w, h) => {
+          g.fillStyle = '#d3ccb8';
+          g.fillRect(0, 0, w, h);
+          // 階層の水平ライン
+          for (let f = 0; f < 3; f++) {
+            const y = 8 + f * 40;
+            g.fillStyle = '#bab29e';
+            g.fillRect(0, y + 26, w, 6);
+            // 窓枠
+            for (let i = 0; i < 4; i++) {
+              g.fillStyle = '#536f82';
+              g.fillRect(6 + i * 31, y + 3, 21, 21);
+              g.fillStyle = 'rgba(255,255,255,0.22)';
+              g.fillRect(8 + i * 31, y + 5, 6, 17);
+              g.fillStyle = '#9aa6ab';
+              g.fillRect(16 + i * 31, y + 3, 2, 21);
+            }
+          }
+        }, { repeat: true });
+      }
+
+      // =========================================================================
+      // 3. ジオメトリ結合ヘルパー（ドローコール徹底削減）
+      // =========================================================================
+      function mergeColored(parts) {
+        const pos = [], col = [];
+        const tmp = new THREE.Color();
+        for (const [geo, hex, x, y, z] of parts) {
+          const g = geo.index ? geo.toNonIndexed() : geo;
+          const p = g.attributes.position;
+          tmp.set(hex);
+          for (let i = 0; i < p.count; i++) {
+            pos.push(p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z);
+            col.push(tmp.r, tmp.g, tmp.b);
+          }
+          geo.dispose();
+          if (g !== geo) g.dispose();
+        }
+        const out = new THREE.BufferGeometry();
+        out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        return out;
+      }
+
+      function mergeGeosUV(geos) {
+        const pos = [], uv = [];
+        for (const raw of geos) {
+          const g = raw.index ? raw.toNonIndexed() : raw;
+          const p = g.attributes.position;
+          const u = g.attributes.uv;
+          for (let i = 0; i < p.count; i++) {
+            pos.push(p.getX(i), p.getY(i), p.getZ(i));
+            uv.push(u.getX(i), u.getY(i));
+          }
+          raw.dispose();
+          if (g !== raw) g.dispose();
+        }
+        const out = new THREE.BufferGeometry();
+        out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        return out;
+      }
+
+      // 斜面ジオメトリ（観客席・屋根用）
+      function makeSlopeGeo(p0, p1, out, off, run, y0, y1, texLen = 10) {
+        const A = [p0[0] + out[0] * off, y0, p0[1] + out[1] * off];
+        const B = [p1[0] + out[0] * off, y0, p1[1] + out[1] * off];
+        const C = [B[0] + out[0] * run, y1, B[2] + out[1] * run];
+        const D = [A[0] + out[0] * run, y1, A[2] + out[1] * run];
+        const len = Math.hypot(B[0] - A[0], B[2] - A[2]);
+        const hh = Math.hypot(run, y1 - y0);
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...B, ...C, ...D], 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, len / texLen, 0, len / texLen, hh / texLen, 0, hh / texLen], 2));
+        geo.setIndex([0, 1, 2, 0, 2, 3]);
+        return geo;
+      }
+
+      // 木を追加するヘルパー
+      function addTree(parts, x, z, h, spread, broadleaf) {
+        parts.push([new THREE.CylinderGeometry(0.16, 0.34, h * 0.5, 5), '#615040', x, h * 0.25, z]);
+        if (broadleaf) {
+          parts.push([new THREE.SphereGeometry(1, 7, 5).scale(spread, h * 0.29, spread * 0.88), '#406f45', x, h * 0.67, z]);
+          parts.push([new THREE.SphereGeometry(1, 6, 4).scale(spread * 0.62, h * 0.19, spread * 0.62), '#59844c', x - spread * 0.26, h * 0.81, z + spread * 0.28]);
+        } else {
+          parts.push([new THREE.ConeGeometry(spread, h * 0.62, 6), '#2f5a3c', x, h * 0.52, z]);
+          parts.push([new THREE.ConeGeometry(spread * 0.76, h * 0.55, 6), '#437146', x, h * 0.72, z]);
+        }
+      }
+
+      // ペナント旗の列
+      function addPennants(parts, z, count) {
+        const colors = ['#1f6e74', '#26578c'];
+        for (const side of [-1, 1]) {
+          for (let i = 0; i < count; i++) {
+            const x = side * (19 + i * 4.8);
+            const h = 3.2 + (i % 2) * 0.35;
+            parts.push([new THREE.BoxGeometry(0.09, h, 0.09), '#aab5b2', x, h / 2, z]);
+            const flag = new THREE.BufferGeometry();
+            flag.setAttribute('position', new THREE.Float32BufferAttribute([
+              0, 0, 0, 1.65, -0.1, 0.12, 1.38, -0.88, 0.12,
+              0, 0, 0, 1.38, -0.88, 0.12, 0, -0.95, 0,
+            ], 3));
+            parts.push([flag, colors[i % colors.length], x, h - 0.1, z]);
+            parts.push([new THREE.BoxGeometry(0.18, 0.9, 0.03), '#eae4d2', x + 0.14, h - 0.56, z + 0.015]);
+          }
+        }
+      }
+
+      // =========================================================================
+      // 4. 会場ビルド本体（5会場それぞれの個性を構築）
+      // =========================================================================
+      function buildVenue(id, renderer, envKey, weatherKey) {
+        const def = VENUE_DEFS[id];
+        const env = ENV_PRESETS[envKey][weatherKey];
+        const isNight = envKey === 'night';
+        const group = new THREE.Group();
+        const owned = [];
+        const tintTargets = []; // 環境ティント対象マテリアル
+        const lampTargets = []; // 照明・ハロー（夜光る）
+        const own = (o) => (owned.push(o), o);
+        const add = (o) => { group.add(o); return o; };
+        const regTint = (mat, kind = 'env') => { tintTargets.push({ mat, kind, base: mat.color.clone() }); return mat; };
+
+        const X0 = DIMS.HL + DIMS.MG;
+        const Z0 = DIMS.HW + DIMS.MG;
+        const { BX, BZ, EXL, HL, HW, GW, GH, GD } = DIMS;
+
+        // --- A. 地面 & ピッチ ---
+        const groundMat = own(regTint(new THREE.MeshBasicMaterial({ color: def.ground }), 'env'));
+        const ground = add(new THREE.Mesh(own(new THREE.PlaneGeometry(580, 560)), groundMat));
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -0.05;
+
+        const pitchTex = own(createPitchTexture(def, renderer));
+        const pitchMat = own(regTint(new THREE.MeshBasicMaterial({ map: pitchTex }), 'pitch'));
+        const pitch = add(new THREE.Mesh(own(new THREE.PlaneGeometry(2 * X0, 2 * Z0)), pitchMat));
+        pitch.rotation.x = -Math.PI / 2;
+
+        // 夜のピッチ照射ハイライト板（1枚だけ、Multiplyせず薄いAdditiveで軽快）
+        const spotMat = own(new THREE.MeshBasicMaterial({
+          map: own(createPitchSpotTexture()),
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }));
+        const spotPlate = add(new THREE.Mesh(own(new THREE.PlaneGeometry(2 * HL + 4, 2 * HW + 4)), spotMat));
+        spotPlate.rotation.x = -Math.PI / 2;
+        spotPlate.position.y = 0.04;
+        lampTargets.push({ mat: spotMat, type: 'spot' });
+
+        // 雨天時の水たまり（1メッシュに結合。プロ仕様は水はけが良いので0）
+        let puddleMat = null;
+        if (def.puddleCount > 0) {
+          const R = rng(id.length * 131 + 19);
+          const pGeos = [];
+          for (let i = 0; i < def.puddleCount; i++) {
+            const g = new THREE.CircleGeometry(1, 10);
+            g.rotateX(-Math.PI / 2);
+            const sx = 2.0 + R() * (def.pitchStyle === 'yard' ? 4.2 : 2.6);
+            const sz = 1.4 + R() * (def.pitchStyle === 'yard' ? 3.0 : 1.9);
+            g.scale(sx, 1, sz);
+            const px = (R() - 0.5) * HL * 1.65;
+            const pz = (R() - 0.5) * HW * 1.55;
+            g.translate(px, 0.028, pz);
+            pGeos.push(g);
+          }
+          puddleMat = own(new THREE.MeshBasicMaterial({
+            color: def.stripes === 0 ? '#5b6670' : '#4a6972',
+            transparent: true,
+            opacity: 0,
+            depthWrite: false,
+          }));
+          add(new THREE.Mesh(own(mergeGeosUV(pGeos)), puddleMat));
+        }
+
+        // --- B. 遠景パノラマ（全周円筒） ---
+        const sceneryTex = own(createSceneryTexture(def.stands, def.ground, isNight));
+        const sceneryMat = own(regTint(new THREE.MeshBasicMaterial({
+          map: sceneryTex,
+          side: THREE.BackSide,
+          transparent: true,
+          alphaTest: 0.3,
+        }), 'env'));
+        const scenery = add(new THREE.Mesh(own(new THREE.CylinderGeometry(245, 245, 92, 24, 1, true)), sceneryMat));
+        scenery.position.y = 42;
+
+        // --- C. ゴール2基＆コーナーフラッグ4本（フレーム1メッシュ＋ネット1メッシュ） ---
+        const frameParts = [];
+        const netGeos = [];
+        for (const e of [-1, 1]) {
+          const gx = e * HL;
+          const postH = GH;
+          const postCol = def.pitchStyle === 'yard' ? '#dee0d6' : '#f4f7f8';
+          // 左右ポスト & クロスバー
+          frameParts.push([new THREE.CylinderGeometry(0.075, 0.075, postH, 6), postCol, gx, postH / 2, -GW / 2]);
+          frameParts.push([new THREE.CylinderGeometry(0.075, 0.075, postH, 6), postCol, gx, postH / 2, GW / 2]);
+          frameParts.push([new THREE.CylinderGeometry(0.075, 0.075, GW + 0.14, 6).rotateX(Math.PI / 2), postCol, gx, postH, 0]);
+          // 後ろのパイプフレーム（校庭は斜め簡易、強豪・プロは箱型）
+          const bx = gx + e * GD;
+          frameParts.push([new THREE.BoxGeometry(0.07, 0.07, GW), '#b8c1c4', bx, 0.04, 0]);
+          frameParts.push([new THREE.BoxGeometry(GD, 0.07, 0.07), '#b8c1c4', gx + e * GD / 2, 0.04, -GW / 2]);
+          frameParts.push([new THREE.BoxGeometry(GD, 0.07, 0.07), '#b8c1c4', gx + e * GD / 2, 0.04, GW / 2]);
+          frameParts.push([new THREE.CylinderGeometry(0.045, 0.045, postH, 5), '#b8c1c4', bx, postH / 2, -GW / 2]);
+          frameParts.push([new THREE.CylinderGeometry(0.045, 0.045, postH, 5), '#b8c1c4', bx, postH / 2, GW / 2]);
+          frameParts.push([new THREE.CylinderGeometry(0.045, 0.045, GW, 5).rotateX(Math.PI / 2), '#b8c1c4', bx, postH, 0]);
+          frameParts.push([new THREE.CylinderGeometry(0.045, 0.045, GD, 5).rotateZ(Math.PI / 2), '#b8c1c4', gx + e * GD / 2, postH, -GW / 2]);
+          frameParts.push([new THREE.CylinderGeometry(0.045, 0.045, GD, 5).rotateZ(Math.PI / 2), '#b8c1c4', gx + e * GD / 2, postH, GW / 2]);
+
+          // ネット板（後面・上面・左右面）
+          const back = new THREE.PlaneGeometry(GW, GH);
+          back.rotateY(Math.PI / 2);
+          back.translate(bx, GH / 2, 0);
+          netGeos.push(back);
+
+          const top = new THREE.PlaneGeometry(GD, GW);
+          top.rotateX(Math.PI / 2);
+          top.translate(gx + e * GD / 2, GH, 0);
+          netGeos.push(top);
+
+          for (const sz of [-1, 1]) {
+            const side = new THREE.PlaneGeometry(GD, GH);
+            side.translate(gx + e * GD / 2, GH / 2, sz * GW / 2);
+            netGeos.push(side);
+          }
+        }
+        // コーナーフラッグ4本を同じフレームメッシュへ統合
+        for (const sx of [-1, 1]) {
+          for (const sz of [-1, 1]) {
+            frameParts.push([new THREE.CylinderGeometry(0.035, 0.035, 1.55, 5), '#e8eceb', sx * HL, 0.775, sz * HW]);
+            frameParts.push([new THREE.BoxGeometry(0.45, 0.3, 0.04), '#ee6c3b', sx * HL - sx * 0.22, 1.38, sz * HW]);
+          }
+        }
+        add(new THREE.Mesh(
+          own(mergeColored(frameParts)),
+          own(regTint(new THREE.MeshBasicMaterial({ vertexColors: true }), 'entity'))
+        ));
+        const netTex = own(createNetTexture(def.pitchStyle === 'turf2' || def.pitchStyle === 'pro'));
+        netTex.repeat.set(2, 1);
+        add(new THREE.Mesh(
+          own(mergeGeosUV(netGeos)),
+          own(regTint(new THREE.MeshBasicMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide, depthWrite: false }), 'entity'))
+        ));
+
+        // --- D. ベンチ（奥サイド x=-11, +11） ---
+        const benchParts = [];
+        const bz = -HW - 2.6;
+        const hasRoofBench = id !== 'yard';
+        for (const [side, cx] of [[0, -11], [1, 11]]) {
+          const kitCol = side === 0 ? HOME_KIT.shirt : AWAY_KIT.shirt;
+          if (hasRoofBench) {
+            const frameCol = id === 'pro' ? '#49545e' : '#6f858d';
+            const roofCol = id === 'pro' ? '#9bb0bf' : '#aec2c4';
+            benchParts.push([new THREE.BoxGeometry(8.2, 0.1, 1.7).rotateX(-0.1), roofCol, cx, 1.98, bz + 0.06]);
+            benchParts.push([new THREE.BoxGeometry(7.9, 1.0, 0.08), id === 'pro' ? '#5e707d' : '#79939b', cx, 1.25, bz - 0.62]);
+            for (const dx of [-3.9, 3.9]) {
+              benchParts.push([new THREE.BoxGeometry(0.1, 1.92, 0.1), frameCol, cx + dx, 0.96, bz - 0.62]);
+              benchParts.push([new THREE.BoxGeometry(0.1, 2.02, 0.1), frameCol, cx + dx, 1.01, bz + 0.72]);
+            }
+          }
+          // 長椅子
+          benchParts.push([new THREE.BoxGeometry(7.6, 0.12, 0.62), id === 'yard' ? '#8c7250' : '#435159', cx, 0.48, bz]);
+          for (const dx of [-3.4, 0, 3.4]) benchParts.push([new THREE.BoxGeometry(0.14, 0.46, 0.5), '#5f696e', cx + dx, 0.23, bz]);
+          // 控え選手・監督（シンプルなボックス人形）
+          for (let s = 0; s < 7; s++) {
+            const px = cx + (s - 3) * 1.0;
+            const isCoach = s === (side === 0 ? 6 : 0);
+            benchParts.push([new THREE.BoxGeometry(0.38, 0.56, 0.28), isCoach ? '#2c343d' : kitCol, px, 0.86, bz + 0.04]);
+            benchParts.push([new THREE.BoxGeometry(0.24, 0.24, 0.24), '#c8a58a', px, 1.29, bz + 0.04]);
+            benchParts.push([new THREE.BoxGeometry(0.26, 0.12, 0.26), '#2a2625', px, 1.44, bz + 0.02]);
+            benchParts.push([new THREE.BoxGeometry(0.3, 0.34, 0.24), isCoach ? '#2c343d' : '#252d36', px, 0.3, bz + 0.22]);
+          }
+          // クーラーボックスと三角コーン
+          const gx = cx + (side === 0 ? -4.55 : 4.55);
+          benchParts.push([new THREE.BoxGeometry(0.58, 0.36, 0.42), '#3d6375', gx, 0.18, bz + 0.15]);
+          benchParts.push([new THREE.BoxGeometry(0.62, 0.08, 0.45), '#dfe5e3', gx, 0.38, bz + 0.15]);
+          benchParts.push([new THREE.ConeGeometry(0.15, 0.26, 5), '#e08941', gx + (side === 0 ? 0.3 : -0.3), 0.13, bz + 0.6]);
+        }
+        add(new THREE.Mesh(
+          own(mergeColored(benchParts)),
+          own(regTint(new THREE.MeshBasicMaterial({ vertexColors: true }), 'entity'))
+        ));
+
+        // --- E. 外周フェンス / パネル看板（4辺を結合して軽量化） ---
+        if (def.stands === 'school' || def.stands === 'basic_dirt' || def.stands === 'basic_turf') {
+          const fTex = own(createFenceTexture('#ced6da', 0.85, 8));
+          const fGeos = [];
+          const fPosts = [];
+          const fh = 1.65;
+          const addRun = (a, b, fixed, axis) => {
+            const len = Math.abs(b - a);
+            const g = new THREE.PlaneGeometry(len, fh);
+            const uv = g.attributes.uv.array;
+            for (let i = 0; i < uv.length; i++) uv[i] *= (i % 2 ? fh : len) / 1.4;
+            if (axis === 'z') g.rotateY(Math.PI / 2);
+            g.translate(axis === 'x' ? (a + b) / 2 : fixed, fh / 2, axis === 'x' ? fixed : (a + b) / 2);
+            fGeos.push(g);
+            const n = Math.max(1, Math.round(len / 5));
+            for (let i = 0; i <= n; i++) {
+              const u = a + (b - a) * (i / n);
+              fPosts.push([new THREE.CylinderGeometry(0.05, 0.05, fh, 5), '#8c969b', axis === 'x' ? u : fixed, fh / 2, axis === 'x' ? fixed : u]);
+            }
+          };
+          addRun(-BX, BX, BZ, 'x');
+          addRun(-BX, BX, -BZ, 'x');
+          addRun(-BZ, BZ, BX, 'z');
+          addRun(-BZ, BZ, -BX, 'z');
+          add(new THREE.Mesh(
+            own(mergeGeosUV(fGeos)),
+            own(regTint(new THREE.MeshBasicMaterial({ map: fTex, transparent: true, side: THREE.DoubleSide, depthWrite: false }), 'env'))
+          ));
+          add(new THREE.Mesh(own(mergeColored(fPosts)), own(regTint(new THREE.MeshBasicMaterial({ vertexColors: true }), 'env'))));
+
+          // 校庭はゴール裏に高い防球バックネットを追加（校庭らしさの象徴）
+          if (def.stands === 'school') {
+            const netBg = own(createFenceTexture('#2c3336', 0.42, 6));
+            const bnGeos = [], bnPosts = [];
+            const bh = 7.2, bw = 28;
+            for (const e of [-1, 1]) {
+              const g = new THREE.PlaneGeometry(bw, bh);
+              const uv = g.attributes.uv.array;
+              for (let i = 0; i < uv.length; i++) uv[i] *= (i % 2 ? bh : bw) / 1.8;
+              g.rotateY(Math.PI / 2);
+              g.translate(e * (BX + 0.6), bh / 2, 0);
+              bnGeos.push(g);
+              for (const dz of [-bw / 2, -bw / 6, bw / 6, bw / 2]) {
+                bnPosts.push([new THREE.CylinderGeometry(0.11, 0.13, bh + 0.4, 5), '#555d61', e * (BX + 0.6), bh / 2 + 0.2, dz]);
+              }
+              bnPosts.push([new THREE.BoxGeometry(0.1, 0.1, bw), '#555d61', e * (BX + 0.6), bh, 0]);
+            }
+            add(new THREE.Mesh(
+              own(mergeGeosUV(bnGeos)),
+              own(regTint(new THREE.MeshBasicMaterial({ map: netBg, transparent: true, side: THREE.DoubleSide, depthWrite: false }), 'env'))
+            ));
+            add(new THREE.Mesh(own(mergeColored(bnPosts)), own(regTint(new THREE.MeshBasicMaterial({ vertexColors: true }), 'env'))));
+          }
+          // turf のみ奥フェンス沿いにシンプルな学校系カラーバナー
+          if (def.stands === 'basic_turf') {
+            const bannerParts = [];
+            const bCols = ['#245646', '#284d78', '#245646'];
+            for (let i = 0; i < 3; i++) {
+              const x = -28 + i * 28;
+              bannerParts.push([new THREE.BoxGeometry(11.5, 0.9, 0.08), bCols[i], x, 0.9, -BZ + 0.08]);
+              bannerParts.push([new THREE.BoxGeometry(9.6, 0.16, 0.09), '#dce3df', x, 0.95, -BZ + 0.09]);
+            }
+            add(new THREE.Mesh(own(mergeColored(bannerParts)), own(regTint(new THREE.MeshBasicMaterial({ vertexColors: true }), 'env'))));
+          }
+        } else {
+          // 強豪・プロ仕様: パネル広告看板（4辺を1メッシュに結合）
+          const isPro = def.stands === 'pro';
+          const adTex = own(createAdTexture(isPro));
+          const ah = isPro ? 1.05 : 0.85;
+          const adGeos = [];
+          const pushAd = (len, x, z, ry) => {
+            const g = new THREE.PlaneGeometry(len, ah);
+            const uv = g.attributes.uv.array;
+            for (let i = 0; i < uv.length; i += 2) uv[i] *= len / (isPro ? 18 : 22);
+            if (ry) g.rotateY(ry);
+            g.translate(x, ah / 2, z);
+            adGeos.push(g);
+          };
+          pushAd(2 * BX, 0, BZ, 0);
+          pushAd(2 * BX, 0, -BZ, 0);
+          pushAd(2 * BZ, BX, 0, Math.PI / 2);
+          pushAd(2 * BZ, -BX, 0, Math.PI / 2);
+          const adMat = own(new THREE.MeshBasicMaterial({ map: adTex, side: THREE.DoubleSide }));
+          // pro のLED看板は夜に軽く光る感じを残す
+          regTint(adMat, isPro ? 'entity' : 'env');
+          add(new THREE.Mesh(own(mergeGeosUV(adGeos)), adMat));
+        }
+
+        // --- F. 観客席・屋根・校舎・照明塔・周辺樹木 ---
+        const standGeos = [];
+        const roofGeos = [];
+        const wallGeos = [];
+        const propParts = [];
+        const glowBillboards = []; // ハロー用座標
+
+        if (def.stands === 'school') {
+          // 奥に3階建て校舎（屋上塔屋・時計・庇つき）
+          const wTex = own(createSchoolWallTexture());
+          const bw = 68, bh = 12, bd = 12, bzSchool = -(Z0 + 14);
+          const schoolGeo = new THREE.BoxGeometry(bw, bh, bd);
+          const suv = schoolGeo.attributes.uv.array;
+          for (let i = 0; i < suv.length; i += 2) { suv[i] *= bw / 17; suv[i + 1] *= bh / 12; }
+          const school = add(new THREE.Mesh(own(schoolGeo), own(regTint(new THREE.MeshBasicMaterial({ map: wTex }), 'env'))));
+          school.position.set(-10, bh / 2, bzSchool);
+
+          // 屋上パラペット・階段塔屋・丸時計・横の体育館
+          propParts.push([new THREE.BoxGeometry(bw + 1.0, 0.7, bd + 1.0), '#898e91', -10, bh + 0.35, bzSchool]);
+          propParts.push([new THREE.BoxGeometry(10, 3.0, 7), '#c9c2ad', -10, bh + 1.9, bzSchool]);
+          propParts.push([new THREE.BoxGeometry(10.6, 0.4, 7.6), '#858a8e', -10, bh + 3.5, bzSchool]);
+          // 時計（架空の校舎象徴・丸板）
+          propParts.push([new THREE.CylinderGeometry(1.15, 1.15, 0.25, 12).rotateX(Math.PI / 2), '#f2efe4', -10, bh - 0.6, bzSchool + bd / 2 + 0.16]);
+          propParts.push([new THREE.CylinderGeometry(0.98, 0.98, 0.26, 12).rotateX(Math.PI / 2), '#334049', -10, bh - 0.6, bzSchool + bd / 2 + 0.18]);
+          propParts.push([new THREE.BoxGeometry(0.14, 0.75, 0.3), '#f2efe4', -10, bh - 0.38, bzSchool + bd / 2 + 0.22]);
+          propParts.push([new THREE.BoxGeometry(0.55, 0.12, 0.3), '#f2efe4', -9.76, bh - 0.6, bzSchool + bd / 2 + 0.22]);
+
+          // 右奥の体育館
+          propParts.push([new THREE.BoxGeometry(28, 8.2, 16), '#ccc4b0', 46, 4.1, bzSchool + 1]);
+          propParts.push([new THREE.CylinderGeometry(1, 1, 29, 3, 1, false, Math.PI / 2).rotateZ(Math.PI / 2).scale(1, 2.2, 9.8), '#5a737b', 46, 9.3, bzSchool + 1]);
+          // 部室・小倉庫
+          propParts.push([new THREE.BoxGeometry(14, 4.2, 6), '#bfc0b8', -58, 2.1, bzSchool + 3]);
+          propParts.push([new THREE.BoxGeometry(14.6, 0.4, 6.6), '#667478', -58, 4.35, bzSchool + 3]);
+
+          // 簡易ベンチ席（校庭の端にごく少しだけ）
+          standGeos.push(makeSlopeGeo([-16, Z0 + 1.4], [16, Z0 + 1.4], [0, 1], 0, 2.8, 0.3, 1.5, 10));
+          standGeos.push(makeSlopeGeo([-18, -Z0 - 2.4], [18, -Z0 - 2.4], [0, -1], 0, 2.4, 0.3, 1.4, 10));
+
+          // 樹木（校舎を隠さず周囲に豊富に）
+          const R = rng(42);
+          for (let i = 0; i < 34; i++) {
+            const a = (i / 34) * TAU + R() * 0.14;
+            const x = Math.cos(a) * (X0 + 13 + R() * 14);
+            const z = Math.sin(a) * (Z0 + 12 + R() * 13);
+            if (z < -Z0 - 4 && x > -68 && x < 64) continue;
+            addTree(propParts, x, z, 5.2 + R() * 3.8, 2.1 + R() * 0.9, R() < 0.65);
+          }
+          for (let i = 0; i < 7; i++) addTree(propParts, 64 + i * 4.5, -Z0 - 11 - R() * 6, 5.8 + R() * 3.2, 2.4, i % 2 === 0);
+          for (let i = 0; i < 5; i++) addTree(propParts, -48 - i * 4.6, -Z0 - 11 - R() * 5, 5.5 + R() * 2.5, 2.2, i % 2 === 1);
+          addPennants(propParts, -BZ + 0.5, 1);
+
+        } else if (def.stands === 'basic_dirt') {
+          // 専用土: 両サイド中央に低い簡易5段スタンド＋倉庫＋簡易照明ポール4本
+          for (const s of [-1, 1]) {
+            standGeos.push(makeSlopeGeo([-26, s * (Z0 + 1.0)], [26, s * (Z0 + 1.0)], [0, s], 0, 6.5, 0.4, 3.8, 10));
+          }
+          // 背後クラブハウス & 倉庫 & 小さめの並木
+          propParts.push([new THREE.BoxGeometry(22, 6.2, 9), '#c8c3b4', -26, 3.1, -(Z0 + 18)]);
+          propParts.push([new THREE.BoxGeometry(23, 0.45, 9.6), '#5d6c72', -26, 6.35, -(Z0 + 18)]);
+          propParts.push([new THREE.BoxGeometry(16, 4.8, 8), '#aab4b0', 22, 2.4, -(Z0 + 17)]);
+          propParts.push([new THREE.BoxGeometry(16.6, 0.4, 8.6), '#52686f', 22, 4.95, -(Z0 + 17)]);
+          const R = rng(105);
+          for (let i = 0; i < 16; i++) {
+            const side = i % 2 === 0 ? -1 : 1;
+            const x = side * (36 + Math.floor(i / 2) * 5.2 + R() * 1.5);
+            addTree(propParts, x, -(Z0 + 13 + R() * 5), 5.0 + R() * 3.5, 2.2, i % 3 !== 0);
+          }
+          addPennants(propParts, -BZ + 0.45, 2);
+          // 簡易ナイターポール4本（高さ15m）
+          for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+            const x = sx * (X0 + 8), z = sz * (Z0 + 8);
+            propParts.push([new THREE.CylinderGeometry(0.18, 0.28, 15, 6), '#768188', x, 7.5, z]);
+            propParts.push([new THREE.BoxGeometry(1.4, 1.0, 2.4), '#3b444c', x, 15.2, z]);
+            glowBillboards.push([x - sx * 0.9, 15.2, z, 8.5]);
+          }
+
+        } else if (def.stands === 'basic_turf') {
+          // 芝・人工芝: 両サイド7段スタンド＋ゴール裏芝土手＋体育館・並木＋簡易ポール
+          for (const s of [-1, 1]) {
+            standGeos.push(makeSlopeGeo([-34, s * (Z0 + 0.6)], [34, s * (Z0 + 0.6)], [0, s], 0, 8.4, 0.3, 5.2, 10));
+            // ゴール裏の芝生土手（立ち見観戦スロープ）
+            const bankGeo = makeSlopeGeo([s * (X0 + 0.8), -26], [s * (X0 + 0.8), 26], [s, 0], 0, 6.5, 0.0, 2.4, 10);
+            const bank = add(new THREE.Mesh(own(bankGeo), own(regTint(new THREE.MeshBasicMaterial({ color: '#396840', side: THREE.DoubleSide }), 'env'))));
+            bank.receiveShadow = false;
+          }
+          // 奥の体育館と並木
+          propParts.push([new THREE.BoxGeometry(24, 8.0, 14), '#cbc5b2', -18, 4.0, -(Z0 + 18)]);
+          propParts.push([new THREE.CylinderGeometry(1, 1, 25, 3, 1, false, Math.PI / 2).rotateZ(Math.PI / 2).scale(1, 2.0, 8.6), '#526d75', -18, 9.0, -(Z0 + 18)]);
+          propParts.push([new THREE.BoxGeometry(18, 7.2, 10), '#d1caba', 18, 3.6, -(Z0 + 18)]);
+          propParts.push([new THREE.BoxGeometry(18.6, 0.4, 10.6), '#728082', 18, 7.35, -(Z0 + 18)]);
+          const R = rng(221);
+          for (const side of [-1, 1]) for (let i = 0; i < 8; i++) {
+            addTree(propParts, side * (34 + i * 4.8 + R()), -(Z0 + 12 + R() * 6), 5.6 + R() * 3.6, 2.3, i % 3 !== 1);
+          }
+          addPennants(propParts, -BZ + 0.45, 3);
+          // 簡易照明ポール4本（高さ17m）
+          for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+            const x = sx * (X0 + 10), z = sz * (Z0 + 10);
+            propParts.push([new THREE.CylinderGeometry(0.2, 0.3, 17, 6), '#7c878f', x, 8.5, z]);
+            propParts.push([new THREE.BoxGeometry(1.6, 1.3, 2.8), '#374048', x, 17.3, z]);
+            glowBillboards.push([x - sx * 1.0, 17.3, z, 10.5]);
+          }
+
+        } else if (def.stands === 'grand') {
+          // 強豪の本拠地: フル幅スタンド＋奥メイン大型屋根＋ゴール裏席＋電光スコアボード
+          for (const s of [-1, 1]) {
+            standGeos.push(makeSlopeGeo([-X0 - EXL, s * Z0], [X0 + EXL, s * Z0], [0, s], 0, 14, 0.2, 10.8, 12));
+            standGeos.push(makeSlopeGeo([s * X0, -Z0 - EXL], [s * X0, Z0 + EXL], [s, 0], 0, 11, 0.2, 5.2, 12));
+          }
+          // 奥スタンドの大きな片流れ屋根と支柱＋軒下ライト帯
+          roofGeos.push(makeSlopeGeo([-X0 - EXL, -Z0], [X0 + EXL, -Z0], [0, -1], 2.5, 13.5, 14.2, 12.2, 16));
+          // 屋根の縁飾り帯
+          propParts.push([new THREE.BoxGeometry(2 * (X0 + EXL) + 0.6, 0.65, 0.4), '#2d4d3e', 0, 14.1, -Z0 - 2.6]);
+          for (let x = -X0 - EXL + 6; x <= X0 + EXL - 4; x += 22) {
+            propParts.push([new THREE.CylinderGeometry(0.28, 0.32, 13.2, 6), '#66727a', x, 6.6, -Z0 - 12.5]);
+          }
+          // 右奥の簡易電光スコアボード塔
+          propParts.push([new THREE.BoxGeometry(15, 7.2, 1.4), '#272f36', X0 - 6, 12.0, -Z0 - 18]);
+          propParts.push([new THREE.BoxGeometry(13.6, 5.4, 0.3), '#18242b', X0 - 6, 12.2, -Z0 - 17.2]);
+          propParts.push([new THREE.BoxGeometry(0.6, 10, 0.6), '#5d6970', X0 - 11, 5.0, -Z0 - 18]);
+          propParts.push([new THREE.BoxGeometry(0.6, 10, 0.6), '#5d6970', X0 - 1, 5.0, -Z0 - 18]);
+          // 照明ポール（コーナー4本、高さ21m）
+          for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+            const x = sx * (X0 + 14), z = sz * (Z0 + 14);
+            propParts.push([new THREE.CylinderGeometry(0.26, 0.38, 21, 6), '#79858d', x, 10.5, z]);
+            propParts.push([new THREE.BoxGeometry(1.9, 2.1, 3.8), '#343e46', x, 21.4, z]);
+            glowBillboards.push([x - sx * 1.1, 21.4, z, 14]);
+          }
+          // 軒下照明の光（奥メインスタンド上）
+          for (const x of [-42, -14, 14, 42]) glowBillboards.push([x, 13.6, -Z0 - 3.0, 9.0]);
+          // 周囲の木
+          const R = rng(311);
+          for (const side of [-1, 1]) for (let i = 0; i < 6; i++) {
+            addTree(propParts, side * (X0 + 18 + i * 3.8), -Z0 - 12 + R() * 14, 6.2 + R() * 2.8, 2.5, true);
+          }
+
+        } else if (def.stands === 'pro') {
+          // 全国・決勝: 四方2段スタンド＋コンコース壁＋大型片持ち屋根＋4隅高層照明塔＋大型ビジョン
+          for (const s of [-1, 1]) {
+            // 1階席
+            standGeos.push(makeSlopeGeo([-X0 - EXL, s * Z0], [X0 + EXL, s * Z0], [0, s], 0, 10, 0.2, 6.5, 11));
+            standGeos.push(makeSlopeGeo([s * X0, -Z0 - EXL], [s * X0, Z0 + EXL], [s, 0], 0, 10, 0.2, 6.0, 11));
+            // 2階席
+            standGeos.push(makeSlopeGeo([-X0 - EXL - 6, s * Z0], [X0 + EXL + 6, s * Z0], [0, s], 12.5, 9.5, 9.2, 17.5, 11));
+            standGeos.push(makeSlopeGeo([s * X0, -Z0 - EXL - 6], [s * X0, Z0 + EXL + 6], [s, 0], 12.5, 9.5, 9.2, 17.2, 11));
+            // 1階と2階の間のコンコース帯壁
+            wallGeos.push(makeSlopeGeo([-X0 - EXL, s * Z0], [X0 + EXL, s * Z0], [0, s], 10, 2.5, 6.5, 9.2, 12));
+            wallGeos.push(makeSlopeGeo([s * X0, -Z0 - EXL], [s * X0, Z0 + EXL], [s, 0], 10, 2.5, 6.0, 9.2, 12));
+          }
+          // 大型屋根（奥の長辺＆両ゴール裏。手前はカメラを邪魔しないよう付けない）
+          roofGeos.push(makeSlopeGeo([-X0 - EXL - 7, -Z0], [X0 + EXL + 7, -Z0], [0, -1], 5.5, 19.5, 22.0, 19.6, 18));
+          for (const e of [-1, 1]) {
+            roofGeos.push(makeSlopeGeo([e * X0, -Z0 - EXL - 7], [e * X0, Z0 + EXL + 7], [e, 0], 6.5, 18.5, 22.0, 19.6, 18));
+          }
+          // 屋根のアクセントフレーム・白い軒先エッジ
+          propParts.push([new THREE.BoxGeometry(2 * (X0 + EXL + 7), 0.75, 0.55), '#c7d2d9', 0, 21.8, -Z0 - 5.6]);
+          for (const e of [-1, 1]) {
+            propParts.push([new THREE.BoxGeometry(0.55, 0.75, 2 * (Z0 + EXL + 7)), '#c7d2d9', e * (X0 + 6.6), 21.8, 0]);
+          }
+          // 屋根支持トラス柱（外観だけ単純な箱で軽快に）
+          for (let x = -X0 - 8; x <= X0 + 8; x += 26) {
+            propParts.push([new THREE.BoxGeometry(1.1, 20.5, 1.4), '#4c5761', x, 10.2, -Z0 - 23]);
+          }
+          // 奥中央上の大型オーロラビジョン（実在文字なし・幾何学画面）
+          propParts.push([new THREE.BoxGeometry(24, 9.5, 1.6), '#20262e', 0, 24.5, -Z0 - 23.5]);
+          propParts.push([new THREE.BoxGeometry(22.2, 7.6, 0.35), '#1e3447', 0, 24.6, -Z0 - 22.6]);
+          // 4隅の高層照明塔（28m）
+          for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+            const x = sx * (X0 + 21), z = sz * (Z0 + 18);
+            propParts.push([new THREE.CylinderGeometry(0.45, 0.75, 28, 6), '#7e8991', x, 14, z]);
+            propParts.push([new THREE.BoxGeometry(2.8, 4.2, 6.2), '#2f3840', x, 29.2, z]);
+            // ハロー（夜・夕方に強く光る）
+            glowBillboards.push([x - sx * 1.6, 29.2, z, 22]);
+          }
+          // 屋根内側の照明ハイライト
+          for (const x of [-44, -22, 0, 22, 44]) glowBillboards.push([x, 21.0, -Z0 - 6.8, 10]);
+        }
+
+        // 観客席・壁・屋根をそれぞれ1メッシュへ統合
+        if (standGeos.length) {
+          const cTex = own(createCrowdTexture(
+            def.crowdDensity,
+            id === 'pro' ? '#1f282f' : id === 'turf2' ? '#2c363e' : id === 'turf' ? '#58666e' : '#6c767c',
+            id === 'pro' ? 5 : id === 'turf2' ? 7 : 3,
+            { blockColors: id === 'pro' || id === 'turf2', rows: id === 'school' ? 4 : id === 'dirt' ? 6 : 10 }
+          ));
+          const cMat = own(regTint(new THREE.MeshBasicMaterial({ map: cTex, color: '#e2e2e2', side: THREE.DoubleSide }), 'env'));
+          add(new THREE.Mesh(own(mergeGeosUV(standGeos)), cMat));
+        }
+        if (wallGeos.length) {
+          add(new THREE.Mesh(
+            own(mergeGeosUV(wallGeos)),
+            own(regTint(new THREE.MeshBasicMaterial({ color: '#39434b', side: THREE.DoubleSide }), 'env'))
+          ));
+        }
+        if (roofGeos.length) {
+          add(new THREE.Mesh(
+            own(mergeGeosUV(roofGeos)),
+            own(regTint(new THREE.MeshBasicMaterial({ color: id === 'pro' ? '#49545e' : '#4a555c', side: THREE.DoubleSide }), 'env'))
+          ));
+        }
+        if (propParts.length) {
+          add(new THREE.Mesh(
+            own(mergeColored(propParts)),
+            own(regTint(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'env'))
+          ));
+        }
+
+        // --- G. 夜・夕方に発光するランプ板＆電光ボード＆ハロー ---
+        const lampParts = [];
+        if (id === 'pro') {
+          for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+            const x = sx * (X0 + 21), z = sz * (Z0 + 18);
+            for (let i = 0; i < 3; i++) {
+              for (let j = 0; j < 3; j++) {
+                lampParts.push([new THREE.BoxGeometry(0.4, 0.9, 1.3), '#fff7cf', x - sx * 1.45, 27.9 + j * 1.25, z - 1.9 + i * 1.9]);
+              }
+            }
+          }
+          // 大型ビジョンの画面パターン（非実在・シンプルな青緑グラデ風ブロック）
+          lampParts.push([new THREE.BoxGeometry(6.8, 3.2, 0.1), '#eed648', -6.6, 25.0, -Z0 - 22.35]);
+          lampParts.push([new THREE.BoxGeometry(6.8, 3.2, 0.1), '#4973de', 6.6, 25.0, -Z0 - 22.35]);
+          lampParts.push([new THREE.BoxGeometry(4.0, 2.2, 0.1), '#f2f7fb', 0, 25.0, -Z0 - 22.35]);
+          lampParts.push([new THREE.BoxGeometry(19.5, 0.9, 0.1), '#4f8da8', 0, 22.2, -Z0 - 22.35]);
+        } else if (id === 'turf2') {
+          for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+            const x = sx * (X0 + 14), z = sz * (Z0 + 14);
+            lampParts.push([new THREE.BoxGeometry(0.35, 1.5, 3.0), '#fff5c8', x - sx * 1.05, 21.4, z]);
+          }
+          lampParts.push([new THREE.BoxGeometry(4.2, 2.0, 0.1), '#eed648', X0 - 9.8, 12.6, -Z0 - 17.0]);
+          lampParts.push([new THREE.BoxGeometry(4.2, 2.0, 0.1), '#5982f0', X0 - 2.2, 12.6, -Z0 - 17.0]);
+        } else if (id === 'dirt' || id === 'turf') {
+          const hPole = id === 'turf' ? 17.3 : 15.2;
+          const offX = id === 'turf' ? 10 : 8;
+          const offZ = id === 'turf' ? 10 : 8;
+          for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+            lampParts.push([new THREE.BoxGeometry(0.3, 0.9, 2.0), '#fff4c4', sx * (X0 + offX) - sx * 0.9, hPole, sz * (Z0 + offZ)]);
+          }
+        }
+        if (lampParts.length) {
+          // ランプ自体はティント対象外で夜も光らせる
+          add(new THREE.Mesh(own(mergeColored(lampParts)), own(new THREE.MeshBasicMaterial({ vertexColors: true }))));
+        }
+
+        // ハロー（ビルボードSprite: 数枚なので超軽量）
+        const haloTex = own(createHaloTexture());
+        for (const [x, y, z, scale] of glowBillboards) {
+          const spMat = own(new THREE.SpriteMaterial({
+            map: haloTex,
+            transparent: true,
+            opacity: 0,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          }));
+          const sp = add(new THREE.Sprite(spMat));
+          sp.position.set(x, y, z);
+          sp.scale.set(scale, scale, 1);
+          lampTargets.push({ mat: spMat, type: 'halo' });
+        }
+
+        // 時間帯・天気ティント適用関数
+        function applyAtmosphere(eKey, wKey) {
+          const e = ENV_PRESETS[eKey][wKey];
+          const isNightNow = eKey === 'night';
+          // 夜景のみピッチに会場別の照明ブーストを掛ける（格の違いを強烈に演出）
+          for (const item of tintTargets) {
+            if (item.kind === 'pitch') {
+              const scale = isNightNow ? def.nightPitchBoost : 1.0;
+              item.mat.color.copy(item.base).multiply(scaledTintColor(e.pitchTint, scale));
+            } else if (item.kind === 'entity') {
+              const scale = isNightNow ? Math.max(0.84, def.nightPitchBoost + 0.06) : 1.0;
+              item.mat.color.copy(item.base).multiply(scaledTintColor(e.entityTint, scale));
+            } else {
+              item.mat.color.copy(item.base).multiply(new THREE.Color(e.envTint));
+            }
+          }
+          // ランプ光・ピッチスポットの調整
+          for (const lt of lampTargets) {
+            if (lt.type === 'halo') {
+              lt.mat.opacity = e.lampAlpha * (id === 'pro' ? 0.92 : id === 'turf2' ? 0.65 : 0.42);
+            } else if (lt.type === 'spot') {
+              const spotBoost = id === 'pro' ? 1.0 : id === 'turf2' ? 0.72 : id === 'turf' ? 0.42 : id === 'dirt' ? 0.30 : 0.0;
+              lt.mat.opacity = e.spotAlpha * spotBoost;
+            }
+          }
+          if (puddleMat) {
+            puddleMat.opacity = wKey === 'rain' ? (def.pitchStyle === 'yard' ? 0.44 : def.pitchStyle === 'dirt' ? 0.34 : 0.24) : 0;
+          }
+        }
+
+        applyAtmosphere(envKey, weatherKey);
+
+        return {
+          group,
+          applyAtmosphere,
+          dispose() {
+            for (const o of owned) o.dispose?.();
+          },
+        };
+      }
+
+      // =========================================================================
+      // 5. 視認性テスト用：ダミー選手22名＋ボール＋足元影＋名前札
+      // =========================================================================
+      // 添付の試合開始画面と同じ中央付近に注目選手を配置（架空名のみ）
+      const PLAYERS_DATA = [
+        // Home (青葉高校 - 黄) 攻撃方向: 右(+X)
+        { x: -46.0, z: 0.0, team: 'home', num: 1, name: '中村' },
+        { x: -30.5, z: -17.5, team: 'home', num: 2, name: '小林' },
+        { x: -34.0, z: -5.8, team: 'home', num: 4, name: '吉田' },
+        { x: -34.0, z: 6.2, team: 'home', num: 5, name: '山田' },
+        { x: -30.0, z: 18.2, team: 'home', num: 3, name: '松本' },
+        { x: -16.5, z: -19.5, team: 'home', num: 7, name: '井上' },
+        { x: -5.5, z: -6.8, team: 'home', num: 13, name: '高橋', showTag: true },
+        { x: -5.2, z: 5.5, team: 'home', num: 16, name: '佐藤', showTag: true },
+        { x: -3.2, z: 22.8, team: 'home', num: 11, name: '鈴木' },
+        { x: -0.6, z: -0.2, team: 'home', num: 9, name: '田中', showTag: true },
+        { x: -2.0, z: 3.4, team: 'home', num: 8, name: '渡辺' },
+
+        // Away (茜台高校 - 青) 攻撃方向: 左(-X)
+        { x: 46.0, z: 0.0, team: 'away', num: 1, name: '加藤' },
+        { x: 30.5, z: 17.5, team: 'away', num: 2, name: '佐々木' },
+        { x: 34.0, z: 6.0, team: 'away', num: 4, name: '山口' },
+        { x: 34.0, z: -6.0, team: 'away', num: 5, name: '斎藤' },
+        { x: 30.5, z: -17.5, team: 'away', num: 3, name: '清水' },
+        { x: 14.5, z: -20.0, team: 'away', num: 6, name: '阿部' },
+        { x: 6.2, z: -7.0, team: 'away', num: 15, name: '伊藤', showTag: true },
+        { x: 3.0, z: -3.0, team: 'away', num: 10, name: '森' },
+        { x: 4.5, z: 4.6, team: 'away', num: 7, name: '橋本' },
+        { x: 7.4, z: 6.8, team: 'away', num: 14, name: '池田', showTag: true },
+        { x: 4.0, z: 22.5, team: 'away', num: 18, name: '石川' },
+      ];
+
+      function buildPlayers() {
+        const group = new THREE.Group();
+        const parts = [];
+        const shadowGeos = [];
+        const tagAnchors = [];
+        const labelLayer = document.getElementById('labels-layer');
+        labelLayer.innerHTML = '';
+
+        for (const p of PLAYERS_DATA) {
+          const kit = p.team === 'home' ? HOME_KIT : AWAY_KIT;
+          const x = p.x, z = p.z;
+          // 脚・ソックス・シューズ
+          for (const dx of [-0.14, 0.14]) {
+            parts.push([new THREE.BoxGeometry(0.16, 0.42, 0.16), kit.socks, x + dx, 0.24, z]);
+            parts.push([new THREE.BoxGeometry(0.18, 0.12, 0.28), '#1d2226', x + dx, 0.06, z + (p.team === 'home' ? 0.04 : -0.04)]);
+          }
+          // パンツ・胴体・腕・頭・髪
+          parts.push([new THREE.BoxGeometry(0.46, 0.34, 0.28), kit.shorts, x, 0.58, z]);
+          parts.push([new THREE.BoxGeometry(0.48, 0.62, 0.28), kit.shirt, x, 1.04, z]);
+          parts.push([new THREE.BoxGeometry(0.14, 0.42, 0.15), '#c9a489', x - 0.32, 0.98, z]);
+          parts.push([new THREE.BoxGeometry(0.14, 0.42, 0.15), '#c9a489', x + 0.32, 0.98, z]);
+          parts.push([new THREE.SphereGeometry(0.2, 7, 5), '#d0ac8f', x, 1.56, z]);
+          parts.push([new THREE.SphereGeometry(0.215, 7, 4, 0, TAU, 0, Math.PI * 0.58), '#262120', x, 1.59, z]);
+
+          // 足元の簡易影（1メッシュへ統合）
+          const sg = new THREE.CircleGeometry(0.55, 8);
+          sg.rotateX(-Math.PI / 2);
+          sg.translate(x, 0.05, z);
+          shadowGeos.push(sg);
+
+          if (p.showTag) {
+            const el = document.createElement('div');
+            el.className = `name-tag ${kit.tag}`;
+            el.textContent = `${p.num} ${p.name}`;
+            labelLayer.appendChild(el);
+            tagAnchors.push({ el, pos: new THREE.Vector3(x, 2.25, z) });
+          }
+        }
+
+        // ボール（白球＋黒パネル風）
+        parts.push([new THREE.SphereGeometry(0.26, 10, 8), '#f8fafc', 0.1, 0.26, 0.0]);
+        const bsg = new THREE.CircleGeometry(0.32, 8);
+        bsg.rotateX(-Math.PI / 2);
+        bsg.translate(0.1, 0.05, 0.0);
+        shadowGeos.push(bsg);
+
+        const bodyMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+        group.add(new THREE.Mesh(mergeColored(parts), bodyMat));
+        const shMat = new THREE.MeshBasicMaterial({ color: '#0b140d', transparent: true, opacity: 0.36, depthWrite: false });
+        group.add(new THREE.Mesh(mergeGeosUV(shadowGeos), shMat));
+
+        return {
+          group,
+          tagAnchors,
+          bodyMat,
+          applyEnv(envKey, weatherKey, venueId) {
+            const env = ENV_PRESETS[envKey][weatherKey];
+            const boost = envKey === 'night' ? Math.max(0.88, VENUE_DEFS[venueId].nightPitchBoost) : 1.0;
+            bodyMat.color.copy(scaledTintColor(env.entityTint, boost));
+          },
+        };
+      }
+
+      // =========================================================================
+      // 6. 軽量雨システム（1つの LineSegments / 360本）
+      // =========================================================================
+      function buildRain() {
+        const COUNT = 360;
+        const positions = new Float32Array(COUNT * 6);
+        const speeds = new Float32Array(COUNT);
+        const R = rng(901);
+        for (let i = 0; i < COUNT; i++) {
+          const x = (R() - 0.5) * 145;
+          const y = R() * 44;
+          const z = (R() - 0.5) * 105;
+          speeds[i] = 32 + R() * 14;
+          positions[i * 6 + 0] = x;
+          positions[i * 6 + 1] = y;
+          positions[i * 6 + 2] = z;
+          positions[i * 6 + 3] = x - 0.55;
+          positions[i * 6 + 4] = y - 2.6;
+          positions[i * 6 + 5] = z;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const mat = new THREE.LineBasicMaterial({
+          color: '#dce8f5',
+          transparent: true,
+          opacity: 0.44,
+          depthWrite: false,
+        });
+        const lines = new THREE.LineSegments(geo, mat);
+        lines.visible = false;
+        return {
+          mesh: lines,
+          update(dt) {
+            if (!lines.visible) return;
+            const arr = geo.attributes.position.array;
+            for (let i = 0; i < COUNT; i++) {
+              const dy = speeds[i] * dt;
+              const dx = dy * 0.21;
+              arr[i * 6 + 0] -= dx;
+              arr[i * 6 + 1] -= dy;
+              arr[i * 6 + 3] -= dx;
+              arr[i * 6 + 4] -= dy;
+              if (arr[i * 6 + 1] < 0) {
+                const resetY = 42 + (i % 7);
+                const x = ((i * 37.3) % 145) - 72.5;
+                const z = ((i * 23.7) % 105) - 52.5;
+                arr[i * 6 + 0] = x;
+                arr[i * 6 + 1] = resetY;
+                arr[i * 6 + 2] = z;
+                arr[i * 6 + 3] = x - 0.55;
+                arr[i * 6 + 4] = resetY - 2.6;
+                arr[i * 6 + 5] = z;
+              }
+            }
+            geo.attributes.position.needsUpdate = true;
+          },
+        };
+      }
+
+      // =========================================================================
+      // 7. アプリ初期化 & カメラ制御 & メインループ
+      // =========================================================================
+      let renderer, scene, camera, skyMesh, currentVenue, players, rainSys;
+      const state = {
+        venue: 'turf',
+        time: 'day',
+        weather: 'clear',
+        showPlayers: true,
+        showLabels: true,
+      };
+      // カメラ軌道パラメータ（初期値はスマホ横持ち 844×390 で両PA〜奥の屋根・空が収まる中継角度）
+      const camDef = { yaw: 0.0, pitch: 0.40, dist: 86, targetY: 2.0, targetZ: -6.0 };
+      const cam = { ...camDef };
+
+      function updateCameraTransform() {
+        const cp = Math.cos(cam.pitch);
+        const x = Math.sin(cam.yaw) * cp * cam.dist;
+        const y = Math.sin(cam.pitch) * cam.dist + cam.targetY;
+        const z = Math.cos(cam.yaw) * cp * cam.dist + cam.targetZ;
+        camera.position.set(x, Math.max(4, y), z);
+        camera.lookAt(0, cam.targetY, cam.targetZ);
+      }
+
+      function applySkyAndFog() {
+        const env = ENV_PRESETS[state.time][state.weather];
+        if (skyMesh.material.map) skyMesh.material.map.dispose();
+        skyMesh.material.map = createSkyTexture(env);
+        skyMesh.material.needsUpdate = true;
+        scene.fog = new THREE.Fog(env.fog, env.fogNear, env.fogFar);
+        scene.background = new THREE.Color(env.fog);
+      }
+
+      function rebuildVenue() {
+        if (currentVenue) {
+          scene.remove(currentVenue.group);
+          currentVenue.dispose();
+        }
+        currentVenue = buildVenue(state.venue, renderer, state.time, state.weather);
+        scene.add(currentVenue.group);
+        applySkyAndFog();
+        players.applyEnv(state.time, state.weather, state.venue);
+        rainSys.mesh.visible = state.weather === 'rain';
+        updateHudUI();
+      }
+
+      function updateEnvironmentOnly() {
+        applySkyAndFog();
+        if (currentVenue) currentVenue.applyAtmosphere(state.time, state.weather);
+        players.applyEnv(state.time, state.weather, state.venue);
+        rainSys.mesh.visible = state.weather === 'rain';
+        updateHudUI();
+      }
+
+      function updateHudUI() {
+        const def = VENUE_DEFS[state.venue];
+        document.getElementById('hud-venue-label').textContent = def.label;
+        document.getElementById('hud-time-weather').textContent =
+          `${ENV_PRESETS[state.time].label}・${state.weather === 'rain' ? '雨' : '晴'}`;
+
+        document.querySelectorAll('[data-venue]').forEach((b) => {
+          b.classList.toggle('active-venue', b.dataset.venue === state.venue);
+        });
+        document.querySelectorAll('[data-time]').forEach((b) => {
+          b.classList.toggle('active-sub', b.dataset.time === state.time);
+        });
+        document.querySelectorAll('[data-weather]').forEach((b) => {
+          b.classList.toggle('active-sub', b.dataset.weather === state.weather);
+        });
+        document.getElementById('btn-players').classList.toggle('active-toggle', state.showPlayers);
+        document.getElementById('btn-labels').classList.toggle('active-toggle', state.showLabels);
+
+        // 設計仕様モーダルの現在会場情報を更新
+        const specCur = document.getElementById('spec-current');
+        specCur.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <span class="font-bold text-white text-xs">選択中：${def.label} <span class="text-white/50">(${state.venue})</span></span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-emerald-300">ピッチ幅 105×68m / ゴール 7.32×2.44m</span>
+          </div>
+          <p class="text-[11px] text-white/80 mb-1.5">${def.desc}</p>
+          <div class="flex flex-wrap gap-2 text-[10px]">
+            <span class="inline-flex items-center gap-1"><i class="w-3 h-3 rounded-sm inline-block border border-white/25" style="background:${def.pitchBase}"></i>路面 ${def.pitchBase}</span>
+            ${def.pitchAlt ? `<span class="inline-flex items-center gap-1"><i class="w-3 h-3 rounded-sm inline-block border border-white/25" style="background:${def.pitchAlt}"></i>縞 ${def.pitchAlt}</span>` : ''}
+            <span class="inline-flex items-center gap-1"><i class="w-3 h-3 rounded-sm inline-block border border-white/25" style="background:${def.line}"></i>線 ${def.line}</span>
+            <span class="inline-flex items-center gap-1"><i class="w-3 h-3 rounded-sm inline-block border border-white/25" style="background:${def.ground}"></i>地面 ${def.ground}</span>
+          </div>
+        `;
+      }
+
+      // 3D→2D投影して名前札を更新
+      const tmpVec = new THREE.Vector3();
+      function updateLabels() {
+        const layer = document.getElementById('labels-layer');
+        const show = state.showPlayers && state.showLabels;
+        layer.style.display = show ? 'block' : 'none';
+        if (!show) return;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        for (const a of players.tagAnchors) {
+          tmpVec.copy(a.pos).project(camera);
+          const visible = tmpVec.z >= -1 && tmpVec.z <= 1;
+          if (!visible) {
+            a.el.style.display = 'none';
+            continue;
+          }
+          a.el.style.display = 'block';
+          const sx = (tmpVec.x * 0.5 + 0.5) * w;
+          const sy = (-tmpVec.y * 0.5 + 0.5) * h;
+          a.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+        }
+      }
+
+      function bindInteractions(canvas) {
+        let dragging = false, lastX = 0, lastY = 0;
+        let lastPinch = 0, lastTap = 0;
+
+        const resetCam = () => {
+          Object.assign(cam, camDef);
+          updateCameraTransform();
+        };
+
+        // ヒントを少し経ったら薄くする
+        setTimeout(() => {
+          const hp = document.getElementById('hint-pill');
+          if (hp) hp.style.opacity = '0.35';
+        }, 4500);
+
+        // マウス操作
+        canvas.addEventListener('mousedown', (e) => {
+          dragging = true;
+          lastX = e.clientX;
+          lastY = e.clientY;
+        });
+        window.addEventListener('mousemove', (e) => {
+          if (!dragging) return;
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          cam.yaw -= dx * 0.006;
+          cam.pitch = Math.max(0.14, Math.min(1.18, cam.pitch + dy * 0.005));
+          updateCameraTransform();
+        });
+        window.addEventListener('mouseup', () => { dragging = false; });
+        canvas.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          cam.dist = Math.max(36, Math.min(145, cam.dist + e.deltaY * 0.05));
+          updateCameraTransform();
+        }, { passive: false });
+        canvas.addEventListener('dblclick', resetCam);
+
+        // タッチ操作（1本指回転・2本指ピンチズーム・ダブルタップリセット）
+        canvas.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 1) {
+            const now = Date.now();
+            if (now - lastTap < 290) {
+              resetCam();
+              lastTap = 0;
+              return;
+            }
+            lastTap = now;
+            dragging = true;
+            lastX = e.touches[0].clientX;
+            lastY = e.touches[0].clientY;
+          } else if (e.touches.length === 2) {
+            dragging = false;
+            lastPinch = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+          }
+        }, { passive: false });
+        canvas.addEventListener('touchmove', (e) => {
+          e.preventDefault();
+          if (e.touches.length === 1 && dragging) {
+            const dx = e.touches[0].clientX - lastX;
+            const dy = e.touches[0].clientY - lastY;
+            lastX = e.touches[0].clientX;
+            lastY = e.touches[0].clientY;
+            cam.yaw -= dx * 0.0068;
+            cam.pitch = Math.max(0.14, Math.min(1.18, cam.pitch + dy * 0.0058));
+            updateCameraTransform();
+          } else if (e.touches.length === 2) {
+            const d = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+            if (lastPinch > 0) {
+              cam.dist = Math.max(36, Math.min(145, cam.dist - (d - lastPinch) * 0.22));
+              updateCameraTransform();
+            }
+            lastPinch = d;
+          }
+        }, { passive: false });
+        canvas.addEventListener('touchend', () => { dragging = false; lastPinch = 0; });
+
+        // UIボタンバインド
+        document.querySelectorAll('[data-venue]').forEach((b) => {
+          b.addEventListener('click', () => {
+            if (state.venue === b.dataset.venue) return;
+            state.venue = b.dataset.venue;
+            rebuildVenue();
+          });
+        });
+        document.querySelectorAll('[data-time]').forEach((b) => {
+          b.addEventListener('click', () => {
+            if (state.time === b.dataset.time) return;
+            state.time = b.dataset.time;
+            // 夜は遠景の窓明かりも更新するため再構築
+            if (state.venue === 'pro' || state.venue === 'turf2') rebuildVenue();
+            else updateEnvironmentOnly();
+          });
+        });
+        document.querySelectorAll('[data-weather]').forEach((b) => {
+          b.addEventListener('click', () => {
+            if (state.weather === b.dataset.weather) return;
+            state.weather = b.dataset.weather;
+            updateEnvironmentOnly();
+          });
+        });
+        document.getElementById('btn-players').addEventListener('click', () => {
+          state.showPlayers = !state.showPlayers;
+          players.group.visible = state.showPlayers;
+          updateHudUI();
+        });
+        document.getElementById('btn-labels').addEventListener('click', () => {
+          state.showLabels = !state.showLabels;
+          updateHudUI();
+        });
+        document.getElementById('btn-reset').addEventListener('click', resetCam);
+
+        const specPanel = document.getElementById('spec-panel');
+        document.getElementById('btn-spec').addEventListener('click', () => specPanel.classList.remove('hidden'));
+        document.getElementById('btn-spec-close').addEventListener('click', () => specPanel.classList.add('hidden'));
+        specPanel.addEventListener('click', (e) => { if (e.target === specPanel) specPanel.classList.add('hidden'); });
+      }
+
+      function init() {
+        const canvas = document.getElementById('view3d');
+        if (!window.THREE) {
+          throw new Error('Three.js ライブラリを読み込めませんでした。ネットワーク接続をご確認ください。');
+        }
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight, false);
+
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(39, window.innerWidth / window.innerHeight, 1, 900);
+        updateCameraTransform();
+
+        // 天球（全周グラデーション）
+        skyMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(420, 20, 12),
+          new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false })
+        );
+        scene.add(skyMesh);
+
+        // 選手・雨・初期会場を生成
+        players = buildPlayers();
+        scene.add(players.group);
+
+        rainSys = buildRain();
+        scene.add(rainSys.mesh);
+
+        rebuildVenue();
+        bindInteractions(canvas);
+
+        // リサイズ対応（スマホ回転・ウィンドウ変更）
+        const onResize = () => {
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          camera.aspect = w / Math.max(h, 1);
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h, false);
+        };
+        window.addEventListener('resize', onResize);
+
+        // メイン描画ループ
+        let lastTime = performance.now();
+        let fpsFrames = 0;
+        let fpsTimer = 0;
+        const hudFps = document.getElementById('hud-fps');
+        const hudStats = document.getElementById('hud-stats');
+
+        function animate(now) {
+          requestAnimationFrame(animate);
+          const dt = Math.min(0.05, (now - lastTime) / 1000);
+          lastTime = now;
+
+          rainSys.update(dt);
+          renderer.render(scene, camera);
+          updateLabels();
+
+          fpsFrames++;
+          fpsTimer += dt;
+          if (fpsTimer >= 0.5) {
+            const fps = Math.round(fpsFrames / fpsTimer);
+            hudFps.textContent = `${fps} FPS`;
+            hudStats.textContent = `Calls: ${renderer.info.render.calls} / Tris: ${renderer.info.render.triangles.toLocaleString()}`;
+            fpsFrames = 0;
+            fpsTimer = 0;
+          }
+        }
+        requestAnimationFrame(animate);
+      }
+
+      window.onload = function () {
+        try {
+          init();
+        } catch (err) {
+          console.error(err);
+          document.getElementById('webgl-error').classList.remove('hidden');
+          document.getElementById('webgl-error-msg').textContent = err && err.message ? err.message : 'WebGLがサポートされていない環境です。';
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

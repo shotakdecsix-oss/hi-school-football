@@ -1,0 +1,2464 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>高校サッカー選手顔SVG ブラッシュアップ比較ラボ</title>
+  <!-- 外部ライブラリ・外部フォント・画像は一切不使用 -->
+  <style>
+    :root {
+      --bg: #121715;
+      --surface: #181f1c;
+      --surface-2: #1f2824;
+      --surface-3: #26312c;
+      --border: #2d3c35;
+      --border-strong: #3e5248;
+      --text: #e9f0ec;
+      --text-dim: #9db0a6;
+      --text-muted: #6f8479;
+      --accent-a: #58d69a;
+      --accent-b: #e6c25b;
+      --accent-c: #ef7b5b;
+      --accent-orig: #8c9e95;
+      --danger: #e36969;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      --font-sans: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      --stage-bg: #121715;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* スティッキーヘッダー */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(18, 23, 21, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #2d7a59, #1b4332);
+      border: 1px solid #4fae83;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      font-weight: 800;
+      color: #d9ffec;
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+    .brand small {
+      display: block;
+      font-size: 11px;
+      color: var(--text-dim);
+      font-weight: 500;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-dim);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: all 0.15s ease;
+    }
+    .nav-links a:hover {
+      color: var(--text);
+      border-color: var(--accent-a);
+      background: var(--surface-2);
+    }
+
+    /* メインコンテナ */
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px 16px 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* セクション共通 */
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-sub {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: var(--text-dim);
+    }
+    .pill-num {
+      font-size: 11px;
+      font-weight: 800;
+      color: #0d1612;
+      background: var(--accent-a);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* 方向性概要カード */
+    .style-overview {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+    }
+    .style-meta {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      border-top: 3px solid var(--border-strong);
+    }
+    .style-meta.s-orig { border-top-color: var(--accent-orig); }
+    .style-meta.s-line { border-top-color: var(--accent-a); }
+    .style-meta.s-shade { border-top-color: var(--accent-b); }
+    .style-meta.s-gekiga { border-top-color: var(--accent-c); }
+    .style-meta h3 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .tag {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+    .style-meta p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.55;
+    }
+
+    /* 操作バー & ボタン */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 8px;
+    }
+    .control-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 0 4px;
+      white-space: nowrap;
+    }
+    button.btn, select.inp, input.inp {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--surface-3);
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    button.btn:hover {
+      background: #2f3d36;
+      border-color: var(--accent-a);
+    }
+    button.btn.active {
+      background: var(--accent-a);
+      color: #0e1713;
+      border-color: var(--accent-a);
+    }
+    button.btn.active-b {
+      background: var(--accent-b);
+      color: #161308;
+      border-color: var(--accent-b);
+    }
+    button.btn.active-c {
+      background: var(--accent-c);
+      color: #1a0c08;
+      border-color: var(--accent-c);
+    }
+    input.inp[type="number"] {
+      width: 96px;
+      font-family: var(--font-mono);
+      cursor: text;
+    }
+
+    /* 選手プリセットチップ */
+    .preset-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 16px;
+    }
+    .preset-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px 4px 4px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .preset-chip:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+    .preset-chip.active {
+      border-color: var(--accent-a);
+      background: rgba(88, 214, 154, 0.14);
+      color: var(--text);
+    }
+    .preset-chip .mini-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #121715;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* 大表示（260px）比較グリッド */
+    .big-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 1180px) {
+      .big-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 580px) {
+      .big-grid { grid-template-columns: 1fr; }
+    }
+
+    .big-card {
+      background: var(--stage-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .big-card.c-line { border-color: rgba(88, 214, 154, 0.45); }
+    .big-card.c-shade { border-color: rgba(230, 194, 91, 0.45); }
+    .big-card.c-gekiga { border-color: rgba(239, 123, 91, 0.45); }
+
+    .big-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      background: rgba(24, 31, 28, 0.9);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+    .big-card-head .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .big-stage {
+      padding: 16px 10px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--stage-bg);
+      min-height: 284px;
+      position: relative;
+    }
+    .big-stage svg {
+      width: min(260px, 100%);
+      height: auto;
+      aspect-ratio: 1 / 1;
+      max-height: 260px;
+      display: block;
+    }
+    .big-card-foot {
+      padding: 9px 12px;
+      background: rgba(24, 31, 28, 0.78);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    /* パーツ手動編集パネル */
+    details.editor-box {
+      margin-top: 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    details.editor-box summary {
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      list-style: none;
+    }
+    details.editor-box summary::-webkit-details-marker { display: none; }
+    details.editor-box summary:hover { background: var(--surface-3); }
+    .editor-grid {
+      padding: 14px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 10px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+    }
+    .field label span.code {
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+    }
+    .field select {
+      width: 100%;
+    }
+    .feature-summary {
+      margin: 0 14px 14px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent-a);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    /* 小表示（24〜52px）一覧比較 */
+    .small-matrix {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .small-matrix { grid-template-columns: 1fr; }
+    }
+    .small-panel {
+      background: var(--stage-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+    .small-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .roster-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    .roster-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .roster-item:hover {
+      background: rgba(255,255,255,0.05);
+      border-color: var(--border-strong);
+    }
+    .roster-item .no {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+    .roster-item .nm {
+      font-size: 10px;
+      color: var(--text-dim);
+      max-width: 60px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      line-height: 1.1;
+    }
+
+    /* 24px UI埋め込み模擬リスト */
+    .ui-mock-list {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+    }
+    .ui-mock-card {
+      background: #141a17;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+    .ui-mock-card h4 {
+      margin: 0 0 8px;
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 0.04em;
+    }
+    .ui-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.02);
+      margin-bottom: 4px;
+      font-size: 12px;
+    }
+    .ui-row-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .pos-badge {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #25362e;
+      color: #8fdab5;
+    }
+    .cond-dot {
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    /* 表情5段階比較 */
+    .expr-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .expr-row {
+      background: var(--stage-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+    .expr-row-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .expr-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 680px) {
+      .expr-strip { gap: 6px; }
+    }
+    .expr-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 4px;
+      border-radius: var(--radius-sm);
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.04);
+    }
+    .expr-cell svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+    .expr-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-align: center;
+    }
+    .expr-label small {
+      display: block;
+      font-size: 9.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* 全部品一覧 */
+    .part-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .part-section-title {
+      margin: 18px 0 10px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .part-section-title:first-child { margin-top: 4px; }
+    .part-section-title span.note {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-dim);
+    }
+    .parts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 10px;
+    }
+    .parts-grid.compare-mode {
+      grid-template-columns: repeat(auto-fill, minmax(238px, 1fr));
+    }
+    .part-card {
+      background: var(--stage-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 6px 7px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .part-card:hover {
+      border-color: var(--accent-a);
+      transform: translateY(-1px);
+    }
+    .part-card .pair {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 2px;
+      width: 100%;
+    }
+    .part-card .pair svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .part-card .pidx {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--accent-a);
+    }
+    .part-card .pdesc {
+      font-size: 10.5px;
+      color: var(--text-dim);
+      text-align: center;
+      line-height: 1.25;
+    }
+    .swatch {
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+
+    /* 比較メモ・設計解説 */
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .note-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      font-size: 12.5px;
+      color: var(--text-dim);
+    }
+    .note-box h4 {
+      margin: 0 0 6px;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .note-box ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+    .note-box li { margin-bottom: 4px; }
+
+    /* トースト通知（alert代替） */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #203129;
+      color: #e9fff4;
+      border: 1px solid var(--accent-a);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 99;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    code.inline {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: rgba(255,255,255,0.08);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #d6ede2;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- スティッキーナビゲーション -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">FC</div>
+        <div>
+          <h1>高校サッカー選手顔SVG ブラッシュアップ比較ラボ</h1>
+          <small>faceparts.js / portrait.js 完全番号互換・3絵柄提案・ダーク背景 (#121715) 最適化</small>
+        </div>
+      </div>
+      <nav class="nav-links" aria-label="ページ内移動">
+        <a href="#sec-big">大表示比較 (260px)</a>
+        <a href="#sec-small">小表示・一覧 (24〜52px)</a>
+        <a href="#sec-expr">表情5段階</a>
+        <a href="#sec-parts">全部品一覧</a>
+        <a href="#sec-notes">設計メモ</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 概要カード -->
+    <section class="card" style="padding:16px 20px;">
+      <div class="style-overview">
+        <div class="style-meta s-orig">
+          <h3><span>現行版（比較基準）</span><span class="tag">ORIGINAL</span></h3>
+          <p>添付の <code class="inline">portrait.js</code> を忠実再現。単純な上下対称目・水平に近い眉・頭頂が切れやすい髪・暗背景に溶ける黒髪など、現在の課題をそのまま比較できます。</p>
+        </div>
+        <div class="style-meta s-line">
+          <h3><span>案A：すっきり線画</span><span class="tag" style="color:#58d69a;">LINE</span></h3>
+          <p>王道少年スポーツ漫画の単行本・設定画調。メリハリのある主線と明快な1段セル影、クリアな瞳と髪ハイライトで、<strong>24px〜52pxの一覧視認性</strong>と爽やかさを最大化。</p>
+        </div>
+        <div class="style-meta s-shade">
+          <h3><span>案B：陰影しっかり</span><span class="tag" style="color:#e6c25b;">SHADE</span></h3>
+          <p>劇場アニメ・キービジュアル調。色トレス主線、立体グラデ、頬の血色、虹彩の発光感、暗背景に浮かぶ<strong>逆光リムライト</strong>で、<strong>260pxの鑑賞性</strong>を極限まで強化。</p>
+        </div>
+        <div class="style-meta s-gekiga">
+          <h3><span>案C：劇画寄り</span><span class="tag" style="color:#ef7b5b;">GEKIGA</span></h3>
+          <p>熱いGペン原稿調。太く鋭いインク線、大胆なベタ影、SVGパターンの<strong>網点トーン＆斜線カゲ</strong>、カミナリ艶ハイライトで、高校サッカーの泥臭い気迫を表現。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- セクション1：大表示（260px）比較 -->
+    <section id="sec-big" class="card">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title"><span class="pill-num">01</span> 現在 vs 改良3案（大表示 260px）</h2>
+          <p class="section-sub">同じ部品番号・同じシード値の選手を4方向で横並び比較。各案のSVGはそのまま単体コピーしてゲームへ組み込めます。</p>
+        </div>
+        <div class="controls-row" style="margin:0;">
+          <div class="control-group">
+            <span class="control-label">表情</span>
+            <div id="big-mood-btns" style="display:flex;gap:4px;"></div>
+          </div>
+          <div class="control-group">
+            <span class="control-label">ユニ色</span>
+            <select id="kit-select" class="inp" aria-label="ユニフォーム色">
+              <option value="green">深緑（現行系 #3e7960）</option>
+              <option value="navy">濃紺（#2c4d7a）</option>
+              <option value="crimson">臙脂（#8f323c）</option>
+              <option value="gold">黄（#b58b28）</option>
+              <option value="white">白（#d8deda）</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <span class="control-label">背景確認</span>
+            <select id="stage-bg-select" class="inp" aria-label="表示背景色">
+              <option value="#121715">#121715（指定ダーク）</option>
+              <option value="#1b2320">#1b2320（パネル上）</option>
+              <option value="#0b0e0d">#0b0e0d（漆黒）</option>
+              <option value="#e9edea">#e9edea（明背景確認）</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 代表選手プリセット＋シード -->
+      <div class="controls-row">
+        <div class="control-group">
+          <span class="control-label">シード</span>
+          <input id="seed-input" class="inp" type="number" min="0" step="1" value="1042" aria-label="シード値">
+          <button id="btn-apply-seed" class="btn">生成</button>
+          <button id="btn-random-seed" class="btn">ランダム</button>
+        </div>
+        <span style="font-size:11.5px;color:var(--text-muted);">代表サンプル（クリックで切替）：</span>
+      </div>
+      <div id="preset-strip" class="preset-strip"></div>
+
+      <!-- 4案 260px カード -->
+      <div id="big-grid" class="big-grid"></div>
+
+      <!-- 全部品手動調整ラボ -->
+      <details class="editor-box" open>
+        <summary>
+          <span>パーツ番号を手動カスタマイズして比較（クリックで開閉）</span>
+          <span style="font-size:11px;color:var(--text-dim);font-weight:600;">※全部品一覧のカードをクリックしてもここへ反映</span>
+        </summary>
+        <div id="editor-grid" class="editor-grid"></div>
+        <div id="feature-summary" class="feature-summary"></div>
+      </details>
+    </section>
+
+    <!-- セクション2：小表示（24〜52px）一覧比較 -->
+    <section id="sec-small" class="card">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title"><span class="pill-num">02</span> 一覧サイズでの見分けやすさ（24 / 36 / 52px）</h2>
+          <p class="section-sub">全部品（髪型18種・肌色6種・髪色・ひげ・印）を散りばめた部員24名を比較。誰をクリックしても上の大表示へ読み込みます。</p>
+        </div>
+        <div class="controls-row" style="margin:0;">
+          <div class="control-group">
+            <span class="control-label">アイコンサイズ</span>
+            <button class="btn small-size-btn" data-size="24">24px</button>
+            <button class="btn small-size-btn" data-size="36">36px</button>
+            <button class="btn small-size-btn active" data-size="52">52px</button>
+          </div>
+          <div class="control-group">
+            <span class="control-label">一覧の調子</span>
+            <button class="btn roster-mood-btn active" data-mode="mixed">混在(-2〜+2)</button>
+            <button class="btn roster-mood-btn" data-mode="zero">全員 普通(0)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="small-matrix" class="small-matrix"></div>
+
+      <!-- 24px UI実戦シミュレーション -->
+      <div style="margin-top:16px;">
+        <div style="font-size:12.5px;font-weight:800;margin-bottom:6px;color:var(--text-dim);">最小24px 実画面シミュレーション（選手リスト・ベンチ欄想定）</div>
+        <div id="ui-mock-list" class="ui-mock-list"></div>
+      </div>
+    </section>
+
+    <!-- セクション3：表情5段階比較 -->
+    <section id="sec-expr" class="card">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title"><span class="pill-num">03</span> 表情5段階（調子が悪い −2 〜 良い +2）</h2>
+          <p class="section-sub">現在選択中の選手、または代表タイプ別に、5段階の表情変化を全4案で比較できます。</p>
+        </div>
+        <div class="controls-row" style="margin:0;">
+          <div class="control-group">
+            <span class="control-label">モデル</span>
+            <select id="expr-model-select" class="inp" aria-label="表情モデル選手">
+              <option value="current">上段で選択中の選手</option>
+              <option value="0">センター分け・絆創膏（基準顔）</option>
+              <option value="1">ツンツン・色黒・太眉（熱血）</option>
+              <option value="2">細目つり目・刈り上げ（クール）</option>
+              <option value="3">そばかす・下がり眉（誠実）</option>
+              <option value="4">ひげ・角張り・金髪（貫禄）</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <span class="control-label">サイズ</span>
+            <button class="btn expr-size-btn active" data-size="112">大 (112px)</button>
+            <button class="btn expr-size-btn" data-size="48">小 (48px)</button>
+          </div>
+        </div>
+      </div>
+      <div id="expr-rows" class="expr-rows"></div>
+    </section>
+
+    <!-- セクション4：全部品一覧 -->
+    <section id="sec-parts" class="card">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title"><span class="pill-num">04</span> 全部品一覧（11種・全番号完全網羅）</h2>
+          <p class="section-sub">部品番号の割り当てを変えず全種を描画。カードをクリックするとセクション01のカスタム選手へその部品番号が適用されます。</p>
+        </div>
+        <div class="controls-row" style="margin:0;">
+          <div class="control-group">
+            <span class="control-label">表示絵柄</span>
+            <button class="btn parts-style-btn" data-style="orig">現行</button>
+            <button class="btn parts-style-btn active" data-style="line">案A 線画</button>
+            <button class="btn parts-style-btn" data-style="shade">案B 陰影</button>
+            <button class="btn parts-style-btn" data-style="gekiga">案C 劇画</button>
+            <button class="btn parts-style-btn" data-style="all">4案横並び</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="part-tabs" class="part-tabs"></div>
+      <div id="parts-container"></div>
+    </section>
+
+    <!-- セクション5：設計メモ -->
+    <section id="sec-notes" class="card">
+      <div class="section-head" style="margin-bottom:12px;">
+        <div>
+          <h2 class="section-title"><span class="pill-num">05</span> 改善ポイントと互換性メモ</h2>
+          <p class="section-sub">既存データ (<code class="inline">faceparts.js</code> / <code class="inline">portrait.js</code>) からの主な変更点と、同一人物性を保つ配慮点。</p>
+        </div>
+      </div>
+      <div class="notes-grid">
+        <div class="note-box">
+          <h4>人物同一性の厳守（番号完全互換）</h4>
+          <ul>
+            <li><code class="inline">eyes</code> の傾き方向を元の式に厳密準拠：<code class="inline">2=タレ目</code>（目尻下がり）、<code class="inline">4=つり目</code>（目尻上がり）、<code class="inline">1=細目</code>、<code class="inline">3=丸い大目</code>、<code class="inline">0=標準</code>。</li>
+            <li><code class="inline">hair</code> 0〜17、刈り上げ対象（9/10/11/14）、スキンヘッド（15）、丸刈りハイライト（13）を元のシルエットのまま漫画的毛束・束感へ昇華。</li>
+            <li><code class="inline">mark</code> 0（大耳）、1（そばかす）、2（頬の二本テープ）、3（ヘアバンド）を忠実継承。4〜6は現行と同じく未設定（無印）スロットのまま保持。</li>
+            <li><code class="inline">spacing</code> が狭め（2）でも目がくっつかないよう横幅を調整しつつ、広/中/狭の距離差は明確に維持。</li>
+          </ul>
+        </div>
+        <div class="note-box">
+          <h4>少年サッカー漫画らしさの強化</h4>
+          <ul>
+            <li>上下均等だった目の枠線を改め、<strong>太くシャープな上まぶたアイライン</strong>・二重線・白目上影・虹彩・ハイライト・目尻側の薄い下まぶたへ刷新。</li>
+            <li>眉が目の角度に引っ張られすぎないよう独立計算し、眉頭太め→眉尻シャープなテーパー形状に変更。</li>
+            <li><code class="inline">viewBox="-5 -5 58 62"</code> で頭頂のツンツン・お団子・アフロ・大耳・肩幅が切れない余白を確保（基準中心座標は元のまま <code class="inline">x=24</code>）。</li>
+            <li>首筋（胸鎖乳突筋）、顎下の落ち影、襟リブと肩ラインを備えたユニフォームで下半身の据わりを改善。</li>
+          </ul>
+        </div>
+        <div class="note-box">
+          <h4>ダーク背景（#121715）と小サイズ対策</h4>
+          <ul>
+            <li>黒髪（tone 0〜6）が背景に溶け込まないよう、色味を深緑寄りのチャコール黒へ調整しつつ、髪外周と肩エッジに<strong>バックリムライト</strong>を付与。</li>
+            <li><strong>24px〜52px</strong>でも髪型・輪郭・髪色・肌色・印・太眉のシルエットが潰れない高コントラスト設計。</li>
+            <li>グラデ・clipPath・pattern の <code class="inline">id</code> は描画ごとに連番を自動発行する自己完結SVGのため、同一画面に何百人並べても衝突しません。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    'use strict';
+
+    /* =====================================================================
+       1. 添付 faceparts.js からの忠実移植（生成ロジック・定数・番号定義）
+       ===================================================================== */
+    const FACE_PART_MAX = {
+      shape: 4, hair: 17, eyes: 4, brow: 5, nose: 3, mouth: 3,
+      skin: 5, spacing: 2, mark: 6, tone: 13, beard: 4
+    };
+
+    function faceFeatures(seed, overrides) {
+      const s = Number.isFinite(seed) ? (seed | 0) : 0;
+      const part = n => {
+        let x = (s ^ Math.imul(n + 1, 0x9e3779b9)) >>> 0;
+        x = Math.imul(x ^ (x >>> 16), 0x85ebca6b);
+        return (x ^ (x >>> 13)) >>> 0;
+      };
+      const f = {
+        shape: part(0) % 5,
+        hair: part(1) % 9,
+        eyes: part(2) % 5,
+        brow: part(3) % 4,
+        nose: part(4) % 4,
+        mouth: part(5) % 4,
+        skin: part(6) % 5,
+        spacing: part(7) % 3,
+        mark: part(8) % 7,
+        tone: part(9) % 10,
+        beard: 0
+      };
+      if (overrides == null) return f;
+      for (const [key, max] of Object.entries(FACE_PART_MAX)) {
+        const value = overrides[key];
+        if (value === undefined) continue;
+        if (!Number.isInteger(value) || value < 0 || value > max) {
+          throw new RangeError(`顔パーツ ${key} は 0〜${max} の整数`);
+        }
+        f[key] = value;
+      }
+      return f;
+    }
+
+    const ORIG_HAIR_PATHS = [
+      'M6 25 3 15 10 16 7 7 17 10 23 2 29 10 38 5 38 14 46 15 42 27 35 18 27 23 19 16 12 25Z',
+      'M5 27Q2 4 24 3Q46 4 43 29L36 19 29 32 27 18 18 28 17 16 10 25Z',
+      'M6 20Q7 4 24 4Q41 4 42 20L37 17Q24 11 11 18Z',
+      'M5 27Q1 5 22 3L24 7Q18 10 13 24ZM25 7 26 3Q47 3 43 28L35 21Z',
+      'M4 27Q2 4 25 3Q43 2 43 25L37 17 18 12 11 22 36 9 15 9Z',
+      'M5 24 7 9 13 6 36 6 42 12 43 26 35 20 35 14 13 14 13 22Z',
+      'M5 28Q0 23 4 17Q0 10 9 8Q9 1 17 5Q24-2 29 5Q39-1 41 10Q49 13 43 23L39 28 34 15 28 19 20 13 13 23Z',
+      'M5 27 7 16 5 12 14 13 12 6 21 9 25 0 31 10 40 6 39 15 46 15 41 29 34 16 23 19 15 17Z',
+      'M4 47Q1 25 5 11Q12 1 24 3Q43 0 44 21L46 47 37 45 38 21 30 13 23 22 15 14 10 30 11 48Z',
+      'M8 17Q7 3 24 2Q41 3 40 17L36 12 33 14 30 11 26 13 22 10 18 13 15 11 11 14Z',
+      'M7 19Q5 3 25 2Q43 3 41 17L38 12Q30 9 22 12Q15 15 12 21L10 17Z',
+      'M6 21Q6 4 24 4Q42 4 42 21L40 18 38 14 34 12 30 12.5 26 11.5 22 12.5 18 11.5 14 12.5 10 14 8 17Z',
+      'M4 30Q1 3 24 2Q47 3 44 30L41 31Q41 22 39 19Q34 21 28 20Q24 22 20 20Q14 21 9 19Q7 22 7 31Z',
+      'M6 22Q4 6 16 4Q24 1 32 4Q44 6 42 22L40 16Q38 11 33 10Q24 8 15 10Q10 11 8 16Z',
+      'M14 14Q15 5 24 1Q33 5 34 14L31 12 29 7 27 11 24 3 21 11 19 7 17 12Z',
+      'M15 10Q19 5 26 5.5Q20 7 16.5 11.5Z',
+      'M4 46Q0 38 3 30Q0 20 5 11Q12 1 24 3Q41 0 44 18Q48 26 45 32Q48 40 44 47L38 45Q40 38 37 32Q39 25 37 20L30 13 23 21 15 14 10 28Q8 36 11 46Z',
+      'M7 20Q6 5 24 4Q42 5 41 20L38 14Q30 10 24 11Q16 10 10 15ZM19 5Q18 0 24 0Q30 0 29 5Z'
+    ];
+    const shavedSides = hair => hair === 9 || hair === 10 || hair === 11 || hair === 14;
+    const FACE_SKIN = ['#e9bd99', '#c98f66', '#edd0ae', '#a97050', '#d8a17b', '#7d5038'];
+    const FACE_HAIR = '#1b211e';
+    const HAIR_TONES = [FACE_HAIR, '#3d291d', '#68452a'];
+    const EXTRA_HAIR_TONES = ['#d9b44a', '#9a4a24', '#a9a59c', '#a0703e'];
+    const hairColor = f => EXTRA_HAIR_TONES[f.tone - 10] ?? HAIR_TONES[f.tone >= 9 ? 2 : f.tone >= 7 ? 1 : 0];
+    const browColor = f => f.tone === 10 || f.tone === 12 ? '#7a6a45' : FACE_HAIR;
+    const EXTRA_BROWS = [
+      'M13 23.4Q17 21.4 21 22.6L20.9 23.2Q17 22.3 13.2 24Z',
+      'M12.3 21.9L21.6 21.5L21.8 24.2L12.4 24.5Z'
+    ];
+    const BEARD_PATHS = [
+      null,
+      'M12 35Q13 46 24 48.5Q35 46 36 35L34 36Q33 43 24 44.5Q15 43 14 36Z',
+      'M19.5 38.6Q24 36.6 28.5 38.6L28 39.8Q24 38.4 20 39.8ZM21 43.4Q24 42.4 27 43.4L26.5 47.2Q24 48.6 21.5 47.2Z',
+      'M20.5 43.6Q24 42.6 27.5 43.6L27 47.8Q24 49.2 21 47.8Z',
+      'M8 30L10.5 30.5Q11 41 17.5 43.5Q24 40.5 30.5 43.5Q37 41 37.5 30.5L40 30Q41 44 33 49Q24 53 15 49Q7 44 8 30ZM19.5 38.8Q24 36.8 28.5 38.8L28 40Q24 38.6 20 40Z'
+    ];
+    const HEAD_W = [17, 20, 15, 19, 17];
+    const HEAD_CHIN = [48, 44, 51, 48, 46];
+    function origShavedBase(shape) {
+      const w = HEAD_W[shape] + 1, left = 24 - w, right = 24 + w;
+      return `M${left} 22Q${left} 4.4 24 4.4Q${right} 4.4 ${right} 22L${right - 2} 17Q24 10 ${left + 2} 17Z`;
+    }
+    function origHeadPath(shape) {
+      const w = HEAD_W[shape], chin = HEAD_CHIN[shape], left = 24 - w, right = 24 + w;
+      const jaw = shape === 3
+        ? `L${right - 1} 40 ${right - 7} 47Q24 ${chin + 3} ${left + 7} 47L${left + 1} 40`
+        : `Q${right} 44 24 ${chin}Q${left} 44 ${left} 30`;
+      return `M${left} 20Q${left} 5 24 5Q${right} 5 ${right} 22L${right} 30${jaw}Z`;
+    }
+    function origHairBase(shape) {
+      const w = HEAD_W[shape], l = 24 - w - 1, r = 24 + w + 1;
+      return `M${l} 19Q${l} 3.8 24 3.8Q${r} 3.8 ${r} 21L${r - 3} 17Q${r - 6} 11 24 11Q${l + 6} 11 ${l + 3} 17Z`;
+    }
+
+    /* =====================================================================
+       2. 部品ラベル・ユニフォームパレット・代表選手データ
+       ===================================================================== */
+    const PART_LABELS = {
+      shape:   ['0 標準逆卵', '1 丸顔・幅広', '2 面長・細顔', '3 角張り・ベース', '4 小顔・シャープ'],
+      hair:    [
+        '0 外ハネツンツン', '1 流しM字', '2 短めデコ出し', '3 センターパート',
+        '4 斜め分け', '5 角刈りスクエア', '6 ウェーブ・アフロ', '7 ウルフツンツン',
+        '8 ロン毛ストレート', '9 刈り上げ短髪', '10 刈り上げ斜め流し', '11 刈り上げクロップ',
+        '12 マッシュ', '13 スポーツ坊主', '14 モヒカン', '15 スキンヘッド',
+        '16 ロン毛ウェーブ', '17 トップノット'
+      ],
+      eyes:    ['0 標準パッチリ', '1 細目・冷静', '2 タレ目（元式準拠）', '3 丸い大目', '4 つり目（元式準拠）'],
+      brow:    ['0 太眉', '1 ストレート', '2 アーチ標準', '3 下がり眉', '4 細シャープ（追加）', '5 極太剛眉（追加）'],
+      nose:    ['0 長めシャープ', '1 大きめ丸幅', '2 カーブ立体', '3 短め小鼻'],
+      mouth:   ['0 狭め', '1 やや狭め', '2 標準（わずかに丸み）', '3 広め・太線'],
+      skin:    ['0 明るめ標準', '1 小麦・褐色', '2 色白', '3 濃褐色', '4 健康ベージュ', '5 ディープブラウン（追加）'],
+      spacing: ['0 普通', '1 広め', '2 狭め'],
+      mark:    ['0 大きな耳', '1 そばかす', '2 頬テープ（二本）', '3 ヘアバンド', '4 無印（予備）', '5 無印（予備）', '6 無印（予備）'],
+      tone:    [
+        '0 黒', '1 黒', '2 黒', '3 黒', '4 黒', '5 黒', '6 黒',
+        '7 こげ茶', '8 こげ茶', '9 明るい茶',
+        '10 金髪（追加）', '11 赤茶（追加）', '12 灰・銀（追加）', '13 栗茶（追加）'
+      ],
+      beard:   ['0 なし', '1 無精・顎うっすら', '2 口ひげ＋あご', '3 あごひげ', '4 フルビアード']
+    };
+
+    const PART_TITLES = {
+      shape: '輪郭 (shape: 0〜4)',
+      hair: '髪型 (hair: 0〜17)',
+      eyes: '目 (eyes: 0〜4)',
+      brow: '眉 (brow: 0〜5)',
+      nose: '鼻 (nose: 0〜3)',
+      mouth: '口 (mouth: 0〜3)',
+      skin: '肌 (skin: 0〜5)',
+      spacing: '目の間隔 (spacing: 0〜2)',
+      mark: '傷・印など (mark: 0〜6)',
+      tone: '髪色 (tone: 0〜13)',
+      beard: 'ひげ (beard: 0〜4)'
+    };
+
+    const MOOD_META = [
+      { v: -2, label: '絶不調', sub: '-2 / 焦り・冷や汗', color: '#6ea8dc' },
+      { v: -1, label: '不調',   sub: '-1 / 重め・伏し気', color: '#9ab3b0' },
+      { v:  0, label: '普通',   sub: '0 / 凛・平常',      color: '#d4ddd8' },
+      { v:  1, label: '好調',   sub: '+1 / 自信・微笑',   color: '#88dfaa' },
+      { v:  2, label: '絶好調', sub: '+2 / 快活・満面',   color: '#f2c95c' }
+    ];
+
+    const KIT_PALETTES = {
+      green:   { main: '#3e7960', dark: '#244b3b', deep: '#173227', hi: '#5ea184', trim: '#dfece4', accent: '#1b3529' },
+      navy:    { main: '#2c4d7a', dark: '#1a2f4d', deep: '#111f34', hi: '#4a75ad', trim: '#e6edf5', accent: '#c9a342' },
+      crimson: { main: '#8f323c', dark: '#5e1d24', deep: '#3e1217', hi: '#ba4f5b', trim: '#f2e8e8', accent: '#231315' },
+      gold:    { main: '#b58b28', dark: '#7c5d17', deep: '#523c0c', hi: '#dcb24a', trim: '#1d221f', accent: '#1d221f' },
+      white:   { main: '#cfd6d2', dark: '#98a39d', deep: '#6a756f', hi: '#edf2ef', trim: '#295442', accent: '#295442' }
+    };
+
+    /* 添付画像に寄せた8名＋追加パーツ（刈り上げ・金髪・ひげ・坊主・スキン・アフロ・お団子）見本4名 */
+    const PRESET_PLAYERS = [
+      { label: '分け目・絆創膏（基準）', name: '黒川 蓮',   pos: 'MF', features: { shape: 0, hair: 3, eyes: 2, brow: 2, nose: 0, mouth: 1, skin: 2, spacing: 0, mark: 2, tone: 0, beard: 0 } },
+      { label: 'ツンツン・色黒・太眉',   name: '赤城 豪',   pos: 'FW', features: { shape: 3, hair: 0, eyes: 0, brow: 0, nose: 0, mouth: 2, skin: 1, spacing: 0, mark: 2, tone: 0, beard: 0 } },
+      { label: '角刈り・バンド・茶髪',   name: '大野 剛',   pos: 'CB', features: { shape: 1, hair: 5, eyes: 2, brow: 0, nose: 2, mouth: 1, skin: 2, spacing: 0, mark: 3, tone: 7, beard: 0 } },
+      { label: '斜め分け・そばかす',     name: '谷口 翔',   pos: 'MF', features: { shape: 1, hair: 4, eyes: 2, brow: 3, nose: 3, mouth: 2, skin: 2, spacing: 2, mark: 1, tone: 0, beard: 0 } },
+      { label: 'センター茶・丸目',       name: '森田 陸',   pos: 'WG', features: { shape: 0, hair: 3, eyes: 3, brow: 3, nose: 3, mouth: 2, skin: 3, spacing: 0, mark: 1, tone: 9, beard: 0 } },
+      { label: 'デコ出し・バンド・太眉', name: '田辺 健太', pos: 'GK', features: { shape: 1, hair: 2, eyes: 0, brow: 5, nose: 2, mouth: 3, skin: 2, spacing: 2, mark: 3, tone: 0, beard: 0 } },
+      { label: '流しM字・面長',          name: '白石 悠',   pos: 'FW', features: { shape: 2, hair: 1, eyes: 4, brow: 1, nose: 0, mouth: 3, skin: 0, spacing: 0, mark: 4, tone: 0, beard: 0 } },
+      { label: '角刈り黒・濃褐色',       name: '石塚 大地', pos: 'DF', features: { shape: 3, hair: 5, eyes: 1, brow: 0, nose: 3, mouth: 2, skin: 3, spacing: 2, mark: 4, tone: 0, beard: 0 } },
+      { label: '刈り上げ・つり目（追加）', name: '佐伯 颯太', pos: 'MF', features: { shape: 4, hair: 10, eyes: 4, brow: 4, nose: 3, mouth: 1, skin: 0, spacing: 0, mark: 4, tone: 12, beard: 1 } },
+      { label: 'アフロ・金髪（追加）',   name: 'ジュニオール', pos: 'FW', features: { shape: 1, hair: 6, eyes: 3, brow: 2, nose: 1, mouth: 3, skin: 4, spacing: 1, mark: 4, tone: 10, beard: 2 } },
+      { label: 'フルひげ・坊主（追加）', name: '熊谷 鉄男', pos: 'CB', features: { shape: 3, hair: 13, eyes: 1, brow: 5, nose: 1, mouth: 3, skin: 5, spacing: 0, mark: 0, tone: 0, beard: 4 } },
+      { label: 'お団子・赤茶（追加）',   name: '早瀬 玲央', pos: 'ST', features: { shape: 2, hair: 17, eyes: 4, brow: 4, nose: 0, mouth: 0, skin: 2, spacing: 1, mark: 2, tone: 11, beard: 3 } }
+    ];
+
+    /* 一覧用 24名ロスター（全18髪型・全肌・全髪色・全ひげ・全印を網羅） */
+    const ROSTER_24 = [
+      { no: 1,  name: '田辺', pos: 'GK', mood:  0, features: { shape: 1, hair: 2,  eyes: 0, brow: 5, nose: 2, mouth: 3, skin: 2, spacing: 2, mark: 3, tone: 0,  beard: 0 } },
+      { no: 2,  name: '大野', pos: 'DF', mood:  1, features: { shape: 1, hair: 5,  eyes: 2, brow: 0, nose: 2, mouth: 1, skin: 2, spacing: 0, mark: 3, tone: 7,  beard: 0 } },
+      { no: 3,  name: '石塚', pos: 'DF', mood:  0, features: { shape: 3, hair: 5,  eyes: 1, brow: 0, nose: 3, mouth: 2, skin: 3, spacing: 2, mark: 4, tone: 0,  beard: 0 } },
+      { no: 4,  name: '熊谷', pos: 'DF', mood:  2, features: { shape: 3, hair: 13, eyes: 1, brow: 5, nose: 1, mouth: 3, skin: 5, spacing: 0, mark: 0, tone: 0,  beard: 4 } },
+      { no: 5,  name: '宮本', pos: 'DF', mood: -1, features: { shape: 4, hair: 11, eyes: 4, brow: 1, nose: 0, mouth: 0, skin: 0, spacing: 0, mark: 4, tone: 1,  beard: 1 } },
+      { no: 6,  name: '谷口', pos: 'MF', mood: -2, features: { shape: 1, hair: 4,  eyes: 2, brow: 3, nose: 3, mouth: 2, skin: 2, spacing: 2, mark: 1, tone: 0,  beard: 0 } },
+      { no: 7,  name: '黒川', pos: 'MF', mood:  1, features: { shape: 0, hair: 3,  eyes: 2, brow: 2, nose: 0, mouth: 1, skin: 2, spacing: 0, mark: 2, tone: 0,  beard: 0 } },
+      { no: 8,  name: '佐伯', pos: 'MF', mood:  0, features: { shape: 4, hair: 10, eyes: 4, brow: 4, nose: 3, mouth: 1, skin: 0, spacing: 0, mark: 4, tone: 12, beard: 0 } },
+      { no: 9,  name: '赤城', pos: 'FW', mood:  2, features: { shape: 3, hair: 0,  eyes: 0, brow: 0, nose: 0, mouth: 2, skin: 1, spacing: 0, mark: 2, tone: 0,  beard: 0 } },
+      { no: 10, name: '白石', pos: 'FW', mood:  1, features: { shape: 2, hair: 1,  eyes: 4, brow: 1, nose: 0, mouth: 3, skin: 0, spacing: 0, mark: 4, tone: 0,  beard: 0 } },
+      { no: 11, name: '森田', pos: 'FW', mood:  0, features: { shape: 0, hair: 3,  eyes: 3, brow: 3, nose: 3, mouth: 2, skin: 3, spacing: 0, mark: 1, tone: 9,  beard: 0 } },
+      { no: 12, name: '高橋', pos: 'GK', mood: -1, features: { shape: 2, hair: 9,  eyes: 0, brow: 2, nose: 3, mouth: 1, skin: 4, spacing: 1, mark: 4, tone: 0,  beard: 0 } },
+      { no: 13, name: '水野', pos: 'DF', mood:  0, features: { shape: 0, hair: 8,  eyes: 1, brow: 4, nose: 0, mouth: 0, skin: 2, spacing: 1, mark: 4, tone: 8,  beard: 0 } },
+      { no: 14, name: '杉山', pos: 'MF', mood:  2, features: { shape: 1, hair: 7,  eyes: 3, brow: 0, nose: 2, mouth: 3, skin: 0, spacing: 0, mark: 2, tone: 9,  beard: 0 } },
+      { no: 15, name: '長谷', pos: 'DF', mood:  0, features: { shape: 0, hair: 15, eyes: 4, brow: 5, nose: 1, mouth: 2, skin: 5, spacing: 1, mark: 0, tone: 0,  beard: 3 } },
+      { no: 16, name: '小松', pos: 'MF', mood:  1, features: { shape: 4, hair: 12, eyes: 3, brow: 3, nose: 3, mouth: 0, skin: 2, spacing: 0, mark: 1, tone: 0,  beard: 0 } },
+      { no: 17, name: '早瀬', pos: 'FW', mood:  0, features: { shape: 2, hair: 17, eyes: 4, brow: 4, nose: 0, mouth: 0, skin: 2, spacing: 1, mark: 2, tone: 11, beard: 0 } },
+      { no: 18, name: '柴田', pos: 'MF', mood: -2, features: { shape: 3, hair: 14, eyes: 0, brow: 0, nose: 0, mouth: 3, skin: 1, spacing: 0, mark: 3, tone: 10, beard: 2 } },
+      { no: 19, name: '藤井', pos: 'FW', mood:  1, features: { shape: 0, hair: 6,  eyes: 3, brow: 2, nose: 1, mouth: 2, skin: 4, spacing: 1, mark: 4, tone: 13, beard: 0 } },
+      { no: 20, name: '岡本', pos: 'DF', mood:  0, features: { shape: 2, hair: 16, eyes: 2, brow: 1, nose: 2, mouth: 1, skin: 1, spacing: 0, mark: 3, tone: 7,  beard: 0 } },
+      { no: 21, name: '川村', pos: 'GK', mood: -1, features: { shape: 1, hair: 13, eyes: 0, brow: 3, nose: 2, mouth: 2, skin: 0, spacing: 2, mark: 0, tone: 0,  beard: 0 } },
+      { no: 22, name: '新井', pos: 'MF', mood:  2, features: { shape: 4, hair: 0,  eyes: 4, brow: 1, nose: 3, mouth: 1, skin: 2, spacing: 0, mark: 4, tone: 11, beard: 0 } },
+      { no: 23, name: '西村', pos: 'DF', mood:  0, features: { shape: 3, hair: 6,  eyes: 2, brow: 0, nose: 2, mouth: 3, skin: 3, spacing: 1, mark: 4, tone: 0,  beard: 1 } },
+      { no: 24, name: '木村', pos: 'FW', mood:  1, features: { shape: 0, hair: 1,  eyes: 3, brow: 2, nose: 3, mouth: 2, skin: 4, spacing: 0, mark: 1, tone: 10, beard: 0 } }
+    ];
+
+    /* =====================================================================
+       3. カラーパレット（肌・髪・眉・ユニフォーム）— ダーク背景映え設計
+       ===================================================================== */
+    const SKIN_PAL = [
+      { base: '#eec19c', mid: '#dda880', sh: '#c78a63', deep: '#965c3f', blush: '#e07d6d', hi: '#fce2cb', lip: '#b46051', line: '#4d2b1c' }, // 0
+      { base: '#cf9369', mid: '#ba7d53', sh: '#a0613e', deep: '#6f3b23', blush: '#c76450', hi: '#e7b590', lip: '#8f4736', line: '#3e1f12' }, // 1
+      { base: '#f0d3b3', mid: '#e2bd97', sh: '#cca079', deep: '#9c6e4d', blush: '#e68c7c', hi: '#fff1de', lip: '#bd6d5f', line: '#523221' }, // 2
+      { base: '#ae7453', mid: '#986040', sh: '#7e482e', deep: '#532b1b', blush: '#a94f40', hi: '#cf997a', lip: '#75392c', line: '#2f170e' }, // 3
+      { base: '#dca47d', mid: '#c88d65', sh: '#b07450', deep: '#7d4a30', blush: '#d16d5b', hi: '#f2c9aa', lip: '#a05344', line: '#462616' }, // 4
+      { base: '#81533a', mid: '#6e422b', sh: '#593220', deep: '#381c13', blush: '#8f4238', hi: '#aa7a60', lip: '#5a2d25', line: '#22100a' }  // 5
+    ];
+
+    function hairPalette(f) {
+      // 黒髪(0〜6)はダーク背景(#121715)で輪郭が埋もれないよう、微かな青緑味と明確なハイライト/リムを設定
+      if (f.tone === 10) return { base: '#e0bc56', dark: '#9e7724', deep: '#6e5015', hi: '#fae8a4', rim: '#fff4c7', line: '#3a2b0d', brow: '#7f6934', shaved: '#b89f5d' };
+      if (f.tone === 11) return { base: '#a65028', dark: '#6d2f14', deep: '#491d0c', hi: '#e2885c', rim: '#f4ae84', line: '#2b1209', brow: '#4d2312', shaved: '#784830' };
+      if (f.tone === 12) return { base: '#b2aea6', dark: '#77746d', deep: '#514f4a', hi: '#e7e4dc', rim: '#f7f5f0', line: '#2d2d2a', brow: '#67645c', shaved: '#8b8a84' };
+      if (f.tone === 13) return { base: '#aa7740', dark: '#704921', deep: '#4a2e13', hi: '#e0b179', rim: '#f3cb98', line: '#2b1a0c', brow: '#543519', shaved: '#81603f' };
+      if (f.tone >= 9)   return { base: '#744c2e', dark: '#4b2e19', deep: '#301c0e', hi: '#be885c', rim: '#e0a97c', line: '#21130b', brow: '#331f13', shaved: '#5e4330' };
+      if (f.tone >= 7)   return { base: '#452e20', dark: '#291a11', deep: '#180f0a', hi: '#8e654b', rim: '#bc8d6c', line: '#150d08', brow: '#231710', shaved: '#413229' };
+      return { base: '#212a27', dark: '#131917', deep: '#0b0f0e', hi: '#5a786e', rim: '#8bb8a7', line: '#0e1412', brow: '#18201d', shaved: '#313c38' };
+    }
+
+    function fmt(n) { return (Math.round(n * 100) / 100).toString(); }
+
+    /* =====================================================================
+       4. 現行版（portrait.js）忠実レンダラー
+       ===================================================================== */
+    let globalUid = 1;
+    function nextUid() { return `fp${globalUid++}`; }
+
+    function renderOriginal(f, smile, kitKey = 'green') {
+      const uid = nextUid();
+      const kit = KIT_PALETTES[kitKey] || KIT_PALETTES.green;
+      const width = HEAD_W[f.shape], chin = HEAD_CHIN[f.shape];
+      const left = 24 - width, right = 24 + width;
+      const outline = origHeadPath(f.shape);
+      const skin = FACE_SKIN[f.skin];
+      const hair = hairColor(f);
+      const space = [7, 9, 6][f.spacing];
+      const ey = 27 + (f.shape === 2 ? 2 : 0);
+      const eyeHeight = [3.5, 1.5, 2.7, 4, 2][f.eyes];
+      const bald = f.hair === 15;
+      const shaved = shavedSides(f.hair);
+
+      const ears = [left, right].map(x =>
+        `<ellipse cx="${x}" cy="30" rx="${f.mark === 0 ? 4 : 3}" ry="6" fill="${skin}" stroke="#27352d" stroke-width="1.2"/>`
+      ).join('');
+
+      const beardSvg = f.beard ? `<g>
+        <clipPath id="${uid}b"><path d="${outline}"/></clipPath>
+        <g clip-path="url(#${uid}b)">
+          <path d="${BEARD_PATHS[f.beard]}" transform="translate(24 ${chin - 48}) scale(${width / 17} 1) translate(-24 0)" fill="${f.beard === 1 ? '#000' : hair}" opacity="${f.beard === 1 ? 0.28 : 1}"/>
+        </g>
+      </g>` : '';
+
+      const hairSvg = bald
+        ? `<path d="${ORIG_HAIR_PATHS[f.hair]}" fill="#fff" opacity=".45"/>`
+        : `<path d="${shaved ? origShavedBase(f.shape) : origHairBase(f.shape)}" fill="${hair}" stroke="#111d18" stroke-width=".8"${shaved ? ' opacity=".55"' : ''}/>
+           <path d="${ORIG_HAIR_PATHS[f.hair]}" fill="${hair}" stroke="#111d18" stroke-width=".8"/>`
+          + (f.hair === 13 ? `<path d="M14 9Q21 4 31 6M17 10Q24 6 34 9" fill="none" stroke="#cbb79a" stroke-width=".5" opacity=".7"/>` : '');
+
+      const eyesSvg = [-1, 1].map(side => {
+        const x = 24 + side * space;
+        const tilt = f.eyes === 2 ? side * 1.8 : f.eyes === 4 ? -side * 1.5 : 0;
+        const browTf = smile < 0
+          ? ` transform="rotate(${-side * smile * 10} ${x} ${ey - 5})"`
+          : (smile > 1 ? ` transform="translate(0 -1.2)"` : '');
+        const browEl = f.brow >= 4
+          ? `<g${browTf}><path d="${EXTRA_BROWS[f.brow - 4]}" transform="translate(${x} ${ey - 27}) scale(${-side} 1) translate(-17 0)" fill="${browColor(f)}"/></g>`
+          : `<path d="M${x - 4} ${ey - 5}q4 ${f.brow - 2} 8 ${f.brow === 3 ? 2 : -1}"${browTf} fill="none" stroke="${browColor(f)}" stroke-width="${f.brow === 0 ? 2.8 : 1.8}"/>`;
+        return `<g transform="rotate(${tilt * 5} ${x} ${ey})">
+          <path d="M${x - 4.2} ${ey}Q${x} ${ey - eyeHeight} ${x + 4.2} ${ey}Q${x} ${ey + eyeHeight} ${x - 4.2} ${ey}Z" fill="#fff7e9" stroke="#1e2b24" stroke-width="1.1"/>
+          <ellipse cx="${x}" cy="${ey}" rx="${f.eyes === 3 ? 1.7 : 1.3}" ry="${Math.min(eyeHeight, 2)}" fill="#17261e"/>
+          ${browEl}
+        </g>`;
+      }).join('');
+
+      const nosePath = ['M24 29l-3 8h5', 'M24 31v4l3 2h-6', 'M24 29q-4 7 1 8l3-1', 'm24 31-1 5h2'][f.nose];
+      const mouthSvg = smile > 1
+        ? `<path d="M${18 - f.mouth} 39.5q${6 + f.mouth} 10 ${12 + f.mouth * 2} 0Z" fill="#7a2e2e" stroke="#633f31" stroke-width="1.2" stroke-linejoin="round"/>`
+        : `<path d="M${18 - f.mouth} 41q${6 + f.mouth} ${smile * 3 + (f.mouth === 2 ? 1 : 0)} ${12 + f.mouth * 2} 0" fill="none" stroke="#633f31" stroke-width="${f.mouth === 3 ? 2 : 1.2}"/>`;
+
+      const sweat = smile < -1 ? `<path d="M38 20q-4 6 0 7q4-1 0-7Z" fill="#a9d8ff" stroke="#3a6f99" stroke-width=".8"/>` : '';
+      let markSvg = '';
+      if (f.mark === 1) markSvg = `<g fill="#a57250">${[12, 15, 34, 37].map((x, i) => `<circle cx="${x}" cy="${34 + i % 2}" r=".8"/>`).join('')}</g>`;
+      if (f.mark === 2) markSvg = `<path d="m35 34 5 3 M34 36l5 3" stroke="#f4dbc0" stroke-width="1.5"/>`;
+      if (f.mark === 3) markSvg = `<path d="M6 20q18-7 36 0" stroke="#e5e8d2" stroke-width="3" fill="none"/>`;
+
+      return `<svg viewBox="0 0 48 55" role="img" aria-label="現行版顔">
+        <path d="M4 55q2-11 15-12v-6h10v6q13 1 15 12" fill="${kit.main}" stroke="#182b24" stroke-width="1.3"/>
+        <g>
+          ${ears}
+          <path d="${outline}" fill="${skin}" stroke="#182b24" stroke-width="1.5"/>
+          <path d="M${right - 3} 21Q${right} 41 24 ${chin - 1}L29 39 32 23Z" fill="#704228" opacity=".15"/>
+          ${beardSvg}
+          ${hairSvg}
+          ${eyesSvg}
+          <path d="${nosePath}" fill="none" stroke="#8d5a42" stroke-width="1.2"/>
+          ${mouthSvg}
+          ${sweat}
+          ${markSvg}
+        </g>
+      </svg>`;
+    }
+
+    /* =====================================================================
+       5. 改良版ジオメトリ（輪郭・耳・髪18種・ひげ・印）
+       座標系: viewBox="-5 -5 58 62" (中心 x=24, 基準顔 y=5..51)
+       ===================================================================== */
+    const SHAPE_SPEC = [
+      { w: 16.6, chin: 48.0, jawY: 40.0, jawIn: 5.5, cheekY: 32.5, earY: 30.2, chinW: 2.3 }, // 0 標準逆卵
+      { w: 19.2, chin: 44.8, jawY: 39.2, jawIn: 5.2, cheekY: 32.2, earY: 30.0, chinW: 3.4 }, // 1 丸顔・幅広
+      { w: 14.8, chin: 50.8, jawY: 43.0, jawIn: 4.8, cheekY: 34.0, earY: 31.2, chinW: 1.9 }, // 2 面長・細顔
+      { w: 18.4, chin: 48.0, jawY: 40.8, jawIn: 3.2, cheekY: 32.6, earY: 30.2, chinW: 3.2, sq: true }, // 3 角張り・ベース
+      { w: 16.0, chin: 45.8, jawY: 39.0, jawIn: 5.4, cheekY: 31.8, earY: 29.8, chinW: 1.8 }  // 4 小顔・シャープ
+    ];
+
+    function buildHeadPath(shape) {
+      const s = SHAPE_SPEC[shape];
+      const l = 24 - s.w, r = 24 + s.w;
+      const cw = s.chinW;
+      if (s.sq) {
+        return `M${fmt(l)} 21.5 ` +
+          `C${fmt(l)} 10.5 ${fmt(l + 4.5)} 4.6 24 4.6 ` +
+          `C${fmt(r - 4.5)} 4.6 ${fmt(r)} 10.5 ${fmt(r)} 21.5 ` +
+          `L${fmt(r - 0.2)} ${fmt(s.cheekY)} ` +
+          `L${fmt(r - 1.2)} ${fmt(s.jawY)} ` +
+          `L${fmt(r - 6.8)} ${fmt(s.chin - 1.5)} ` +
+          `Q${fmt(24 + cw + 1)} ${fmt(s.chin)} ${fmt(24)} ${fmt(s.chin)} ` +
+          `Q${fmt(24 - cw - 1)} ${fmt(s.chin)} ${fmt(l + 6.8)} ${fmt(s.chin - 1.5)} ` +
+          `L${fmt(l + 1.2)} ${fmt(s.jawY)} ` +
+          `L${fmt(l + 0.2)} ${fmt(s.cheekY)} Z`;
+      }
+      return `M${fmt(l)} 21.5 ` +
+        `C${fmt(l)} 10.2 ${fmt(l + 4.2)} 4.6 24 4.6 ` +
+        `C${fmt(r - 4.2)} 4.6 ${fmt(r)} 10.2 ${fmt(r)} 21.5 ` +
+        `C${fmt(r + 0.2)} ${fmt(s.cheekY - 2)} ${fmt(r - 0.6)} ${fmt(s.cheekY + 4)} ${fmt(r - 2.2)} ${fmt(s.jawY)} ` +
+        `C${fmt(r - s.jawIn)} ${fmt(s.chin - 3.6)} ${fmt(24 + cw + 2.4)} ${fmt(s.chin)} 24 ${fmt(s.chin)} ` +
+        `C${fmt(24 - cw - 2.4)} ${fmt(s.chin)} ${fmt(l + s.jawIn)} ${fmt(s.chin - 3.6)} ${fmt(l + 2.2)} ${fmt(s.jawY)} ` +
+        `C${fmt(l + 0.6)} ${fmt(s.cheekY + 4)} ${fmt(l - 0.2)} ${fmt(s.cheekY - 2)} ${fmt(l)} 21.5 Z`;
+    }
+
+    /* 髪型18種：横幅 sx = w / 16.6 で頭形にピッタリ追従 */
+    function buildHairGeometry(hair, shape) {
+      const sp = SHAPE_SPEC[shape];
+      const w = sp.w;
+      const sx = w / 16.6;
+      const X = dx => fmt(24 + dx * sx);
+      const l = 24 - w, r = 24 + w;
+      const sideFull = () => `M${X(-17.8)} 21.5 C${X(-17.8)} 8.6 ${X(-12.5)} 3.2 24 3.2 C${X(12.5)} 3.2 ${X(17.8)} 8.6 ${X(17.8)} 21.5 L${X(15.2)} 19 Q24 10 ${X(-15.2)} 19 Z`;
+      const shavedCap = () => `M${X(-17.0)} 22.8 C${X(-17.2)} 9.2 ${X(-12.2)} 3.9 24 3.9 C${X(12.2)} 3.9 ${X(17.2)} 9.2 ${X(17.0)} 22.8 L${X(16.0)} 25.5 L${X(15.0)} 20.5 C${X(13.5)} 15.2 ${X(9)} 12.2 24 12.2 C${X(-9)} 12.2 ${X(-13.5)} 15.2 ${X(-15.0)} 20.5 L${X(-16.0)} 25.5 Z`;
+
+      const g = { back: '', shaved: '', main: '', bangShadow: '', strands: '', hi: '', rim: '', bald: false, buzz: false, sideTufts: true };
+
+      switch (hair) {
+        case 0: // 外ハネツンツン（王道熱血ストライカー）
+          g.back = `M${X(-17)} 24 L${X(-21.2)} 21.2 L${X(-18.2)} 16 L${X(-22.2)} 12 L${X(-15)} 8 L${X(15)} 8 L${X(22.2)} 12 L${X(18.2)} 16 L${X(21.2)} 21.2 L${X(17)} 24 Z`;
+          g.main = `M${X(-16.6)} 27 L${X(-17.6)} 21.5 L${X(-21.4)} 19.2 L${X(-18.0)} 15.4 L${X(-21.5)} 10.6 L${X(-15.5)} 9.8 L${X(-16.4)} 3.6 L${X(-8.6)} 6.8 L${X(-6.0)} 0.2 L${X(0.4)} 4.6 L${X(6.2)} -1.4 L${X(8.6)} 5.2 L${X(16.2)} 1.8 L${X(14.6)} 9.2 L${X(21.8)} 11.4 L${X(18.0)} 16.0 L${X(21.0)} 20.2 L${X(17.4)} 22.0 L${X(16.6)} 27.6 L${X(14.8)} 20.8 L${X(11.6)} 17.8 L${X(8.8)} 20.8 L${X(6.4)} 14.8 L${X(2.0)} 20.6 L${X(-0.6)} 15.2 L${X(-4.6)} 20.4 L${X(-7.8)} 15.0 L${X(-11.8)} 20.2 L${X(-14.6)} 17.6 Z`;
+          g.bangShadow = `M${X(-15.2)} 19 L${X(-11.8)} 22.2 L${X(-7.8)} 17.2 L${X(-4.6)} 22.4 L${X(-0.6)} 17.6 L${X(2.0)} 22.6 L${X(6.4)} 17.2 L${X(8.8)} 22.8 L${X(12.2)} 19.5 L${X(15.2)} 20 L${X(15.2)} 15 L${X(-15.2)} 15 Z`;
+          g.strands = `M${X(-11.2)} 9.5 Q${X(-9)} 13.5 ${X(-7.8)} 15.0} M${X(-3.2)} 6.2 Q${X(-1.5)} 11.5 ${X(-0.6)} 15.2} M${X(5.2)} 5.2 Q${X(5.8)} 11 ${X(6.4)} 14.8} M${X(11.5)} 8.8 Q${X(11.4)} 13.2 ${X(11.6)} 17.8}`;
+          g.hi = `M${X(-12.5)} 10.6 L${X(-8.6)} 9.4 L${X(-5.2)} 10.8 L${X(-1.8)} 8.5 L${X(2.4)} 9.8 L${X(6.8)} 8.1 L${X(11.4)} 10.6 L${X(7.5)} 10.4 L${X(2.6)} 11.8 L${X(-2.2)} 10.8 L${X(-5.5)} 12.2 L${X(-9.0)} 11.1 Z`;
+          g.rim = `M${X(-16.2)} 4.0 L${X(-8.8)} 7.0 L${X(-6.0)} 0.6 L${X(0.4)} 4.8 L${X(6.0)} -1.0`;
+          break;
+
+        case 1: // 流しM字（前髪長めのシャープ束）
+          g.back = `M${X(-17.8)} 28.5 C${X(-19.5)} 15 ${X(-16)} 3.2 24 2.4 C${X(16)} 3.2 ${X(19.5)} 15 ${X(17.8)} 28.5 Z`;
+          g.main = `M${X(-16.8)} 29.8 L${X(-17.8)} 22.8 C${X(-19.2)} 10.5 ${X(-13.8)} 1.8 24 1.6 C${X(13.8)} 1.8 ${X(19.2)} 10.5 ${X(17.8)} 22.8 L${X(16.8)} 30.2 L${X(15.2)} 22.0 Q${X(13.2)} 16.5 ${X(11.8)} 20.5 L${X(9.2)} 23.6 L${X(9.0)} 16.5 Q${X(6.8)} 19.5 ${X(4.4)} 26.2 Q${X(3.8)} 19.8 ${X(1.6)} 16.2 Q${X(-0.8)} 21.8 ${X(-3.0)} 27.2 Q${X(-4.6)} 20.0 ${X(-5.6)} 15.8 Q${X(-7.8)} 19.8 ${X(-10.0)} 24.4 Q${X(-11.0)} 19.4 ${X(-12.2)} 16.6 Q${X(-14.2)} 20.5 ${X(-15.5)} 25.0 Z`;
+          g.bangShadow = `M${X(-15.5)} 25.0 L${X(-12.2)} 19.2 L${X(-10.0)} 26.4 L${X(-5.6)} 18.4 L${X(-3.0)} 29.2 L${X(1.6)} 18.8 L${X(4.4)} 28.0 L${X(9.0)} 19.0 L${X(9.2)} 25.4 L${X(15.4)} 21.5 L${X(15.4)} 14 L${X(-15.5)} 14 Z`;
+          g.strands = `M${X(1.5)} 4.8 C${X(2.4)} 9.5 ${X(3.2)} 13.5 ${X(4.4)} 22} M${X(-2.5)} 5.2 C${X(-3.5)} 10.5 ${X(-4.2)} 15 ${X(-3.1)} 23} M${X(-8.5)} 6.8 C${X(-10.2)} 12 ${X(-10.8)} 16.5 ${X(-10.1)} 21} M${X(9.2)} 6.8 C${X(10.8)} 12 ${X(11.6)} 16.5 ${X(11.8)} 19.2}`;
+          g.hi = `M${X(-13.2)} 12.2 Q${X(-6.5)} 8.6 24 8.8 Q${X(6.5)} 8.6 ${X(13.2)} 12.2 Q${X(6.5)} 10.8 24 11.2 Q${X(-6.5)} 10.8 ${X(-13.2)} 12.2 Z`;
+          g.rim = `M${X(-17.4)} 18 C${X(-17.6)} 8.8 ${X(-12)} 2.2 24 2.0 C${X(8)} 2.0 ${X(14)} 4.8 ${X(16.6)} 10.5`;
+          break;
+
+        case 2: // 短めデコ出し（爽やかショート）
+          g.main = `M${X(-16.5)} 23.0 C${X(-17.4)} 9.5 ${X(-12.2)} 2.8 24 2.8 C${X(12.2)} 2.8 ${X(17.4)} 9.5 ${X(16.5)} 23.0 L${X(14.8)} 18.2 L${X(12.8)} 15.8 L${X(10.4)} 13.8 Q${X(5.5)} 11.5 ${X(1.2)} 13.0 Q${X(-3.8)} 11.2 ${X(-9.2)} 13.8 L${X(-12.2)} 16.0 L${X(-14.8)} 18.2 Z`;
+          g.bangShadow = `M${X(-15.0)} 18.8 Q24 12.0 ${X(15.0)} 18.8 L${X(15.0)} 21.2 Q24 14.5 ${X(-15.0)} 21.2 Z`;
+          g.strands = `M${X(-9)} 8.2 Q${X(-5)} 6.8 ${X(-2)} 8.4} M${X(1)} 7.6 Q${X(5.5)} 6.2 ${X(9.5)} 8.6} M${X(-12)} 11.8 Q${X(-8)} 10.4 ${X(-4)} 11.4} M${X(4)} 11.2 Q${X(8.5)} 10.2 ${X(12)} 12.0}`;
+          g.hi = `M${X(-10.5)} 9.0 Q24 5.8 ${X(10.5)} 9.0 Q24 7.7 ${X(-10.5)} 9.0 Z`;
+          g.rim = `M${X(-16.6)} 15.5 C${X(-16)} 7.5 ${X(-10)} 3.0 24 3.0 C${X(6)} 3.0 ${X(12.5)} 5.2 ${X(15.5)} 10.0`;
+          break;
+
+        case 3: // センターパート（左右に綺麗に流れる分髪）
+          g.back = `M${X(-18.2)} 28.5 C${X(-19.5)} 14.2 ${X(-15.5)} 2.8 24 2.4 C${X(15.5)} 2.8 ${X(19.5)} 14.2 ${X(18.2)} 28.5 Z`;
+          g.main = `M${X(-16.8)} 29.8 L${X(-18.4)} 22.8 C${X(-19.6)} 10.2 ${X(-13.8)} 2.0 ${X(-1.4)} 2.2 L24 5.8 L${X(1.4)} 2.2 C${X(13.8)} 2.0 ${X(19.6)} 10.2 ${X(18.4)} 22.8 L${X(16.8)} 29.8 L${X(15.0)} 22.5 C${X(14.0)} 15.2 ${X(9.5)} 10.6 ${X(2.0)} 8.6 L24 7.6 L${X(-2.0)} 8.6 C${X(-9.5)} 10.6 ${X(-14.0)} 15.2 ${X(-15.0)} 22.5 Z`;
+          g.bangShadow = `M${X(-15.4)} 23.0 C${X(-13.8)} 13.8 ${X(-7.8)} 10.2 24 9.0 C${X(7.8)} 10.2 ${X(13.8)} 13.8 ${X(15.4)} 23.0 L${X(15.4)} 25.0 C${X(12.4)} 16.5 ${X(6.8)} 12.2 24 10.4 C${X(-6.8)} 12.2 ${X(-12.4)} 16.5 ${X(-15.4)} 25.0 Z`;
+          g.strands = `M${X(-2.8)} 4.4 C${X(-10.5)} 6.8 ${X(-14.8)} 13.5 ${X(-16.2)} 23.0} M${X(-7.2)} 5.2 C${X(-13.5)} 8.8 ${X(-16.5)} 15.5 ${X(-17.4)} 24.5} M${X(2.8)} 4.4 C${X(10.5)} 6.8 ${X(14.8)} 13.5 ${X(16.2)} 23.0} M${X(7.2)} 5.2 C${X(13.5)} 8.8 ${X(16.5)} 15.5 ${X(17.4)} 24.5}`;
+          g.hi = `M${X(-15.0)} 11.4 C${X(-12.5)} 8.0 ${X(-8)} 6.2 ${X(-2.5)} 6.2 C${X(-8)} 8.4 ${X(-12.0)} 10.4 ${X(-14.6)} 13.2 Z M${X(15.0)} 11.4 C${X(12.5)} 8.0 ${X(8)} 6.2 ${X(2.5)} 6.2 C${X(8)} 8.4 ${X(12.0)} 10.4 ${X(14.6)} 13.2 Z`;
+          g.rim = `M${X(-18.2)} 19 C${X(-18.2)} 8.5 ${X(-12)} 2.5 ${X(-1.5)} 2.4 M${X(1.5)} 2.4 C${X(10.5)} 2.4 ${X(15.6)} 6.5 ${X(17.6)} 12.8`;
+          break;
+
+        case 4: // 斜め分けアシンメトリー（鋭い流し前髪）
+          g.back = `M${X(-17.5)} 26.8 C${X(-19.2)} 13.5 ${X(-15)} 2.6 24 2.4 C${X(15)} 2.6 ${X(19)} 13.5 ${X(17.5)} 26.8 Z`;
+          g.main = `M${X(-16.8)} 27.5 L${X(-18.0)} 21.0 C${X(-19.2)} 9.2 ${X(-13.5)} 2.0 ${X(1.5)} 2.2 C${X(14.2)} 2.2 ${X(18.6)} 9.8 ${X(17.6)} 22.0 L${X(16.8)} 27.2 L${X(15.0)} 20.0 Q${X(12.0)} 13.5 ${X(5.5)} 10.6 Q${X(-4.0)} 10.0 ${X(-11.2)} 17.8 L${X(-11.6)} 13.4 Q${X(-13.8)} 16.0 ${X(-15.5)} 23.0 Z`;
+          g.bangShadow = `M${X(-15.6)} 23.5 L${X(-11.6)} 15.8 L${X(-11.2)} 20.0 Q${X(-3.6)} 12.4 ${X(5.8)} 12.8 Q${X(12.2)} 15.5 ${X(15.2)} 22.0 L${X(15.2)} 16 L${X(-15.6)} 16 Z`;
+          g.strands = `M${X(8.6)} 6.0 C${X(1.0)} 6.2 ${X(-7.5)} 9.8 ${X(-12.2)} 15.8} M${X(11.4)} 7.6 C${X(4.8)} 7.2 ${X(-2.8)} 9.8 ${X(-9.0)} 14.2} M${X(10.0)} 5.6 Q${X(14.5)} 10.2 ${X(15.8)} 17.5}`;
+          g.hi = `M${X(-11.6)} 10.2 C${X(-5)} 6.8 ${X(4)} 6.2 ${X(12.4)} 8.6 C${X(4)} 8.4 ${X(-4.2)} 9.2 ${X(-10.8)} 12.4 Z`;
+          g.rim = `M${X(-17.8)} 17 C${X(-17.5)} 7.6 ${X(-11.5)} 2.5 ${X(1.5)} 2.4 C${X(9)} 2.4 ${X(14)} 5.0 ${X(16.6)} 9.5`;
+          break;
+
+        case 5: // 角刈り・スクエアカット
+          g.main = `M${X(-16.5)} 25.0 L${X(-17.0)} 11.4 Q${X(-16.8)} 5.2 ${X(-11.0)} 4.6 L${X(11.0)} 4.6 Q${X(16.8)} 5.2 ${X(17.0)} 11.4 L${X(16.5)} 25.0 L${X(14.8)} 21.5 L${X(14.4)} 13.8 L${X(11.6)} 13.0 L${X(-11.6)} 13.0 L${X(-14.4)} 13.8 L${X(-14.8)} 21.5 Z`;
+          g.bangShadow = `M${X(-14.6)} 13.8 L${X(14.6)} 13.8 L${X(14.6)} 16.0 L${X(-14.6)} 16.0 Z`;
+          g.strands = `M${X(-12.5)} 6.0 L${X(-12.5)} 11.8 M${X(-8)} 5.6 L${X(-8)} 11.5 M${X(-3)} 5.5 L${X(-3)} 11.5 M${X(2.5)} 5.5 L${X(2.5)} 11.5 M${X(7.5)} 5.6 L${X(7.5)} 11.5 M${X(12)} 6.0 L${X(12)} 11.8`;
+          g.hi = `M${X(-12.5)} 7.4 L${X(12.5)} 7.4 L${X(11.5)} 9.2 L${X(-11.5)} 9.2 Z`;
+          g.rim = `M${X(-16.8)} 18 L${X(-16.8)} 11.4 Q${X(-16.6)} 5.4 ${X(-11.0)} 4.8 L${X(11.0)} 4.8`;
+          break;
+
+        case 6: // ウェーブ・アフロ天パ
+          g.back = `M${X(-17.8)} 28 C${X(-24.2)} 25.5 ${X(-24.4)} 18.2 ${X(-19.8)} 15.8 C${X(-24.2)} 11.4 ${X(-19.8)} 5.0 ${X(-14.4)} 6.4 C${X(-13.8)} -0.6 ${X(-6.0)} -1.8 ${X(-2.2)} 2.8 C${X(2.8)} -2.6 ${X(11.4)} -1.4 ${X(13.6)} 4.6 C${X(19.6)} 3.6 ${X(23.8)} 10.6 ${X(19.8)} 15.4 C${X(24.6)} 18.8 ${X(23.8)} 26.2 ${X(17.8)} 28 Z`;
+          g.main = `M${X(-16.8)} 28.5 C${X(-22.8)} 26.0 ${X(-23.2)} 19.2 ${X(-19.2)} 16.4 C${X(-23.2)} 11.8 ${X(-18.8)} 5.8 ${X(-13.6)} 6.8 C${X(-13.0)} 0.2 ${X(-5.6)} -0.8 ${X(-1.8)} 3.4 C${X(3.0)} -1.8 ${X(10.8)} -0.4 ${X(13.0)} 5.4 C${X(18.8)} 4.6 ${X(22.6)} 11.4 ${X(18.8)} 16.2 C${X(23.0)} 19.4 ${X(22.4)} 26.2 ${X(16.8)} 28.8 L${X(15.2)} 22.8 C${X(14.0)} 16.5 ${X(11.2)} 15.0 ${X(8.4)} 17.8 C${X(5.2)} 13.6 ${X(1.2)} 13.4 ${X(-1.2)} 16.8 C${X(-4.8)} 12.6 ${X(-9.2)} 12.8 ${X(-11.4)} 17.2 C${X(-14.2)} 15.8 ${X(-16.0)} 18.5 ${X(-15.5)} 23.0 Z`;
+          g.bangShadow = `M${X(-15.5)} 23.2 C${X(-14.2)} 17.8 ${X(-12.5)} 18.2 ${X(-11.4)} 19.4 C${X(-8.8)} 14.8 ${X(-4.5)} 14.8 ${X(-1.2)} 19.2 C${X(1.2)} 15.8 ${X(5.4)} 15.8 ${X(8.4)} 19.8 C${X(11.6)} 17.0 ${X(14.0)} 18.5 ${X(15.4)} 23.8 L${X(15.4)} 16 L${X(-15.5)} 16 Z`;
+          g.strands = `M${X(-14.5)} 10.5 Q${X(-11)} 8.0 ${X(-8.8)} 11.4} M${X(-4.5)} 7.2 Q${X(0)} 4.8 ${X(3.8)} 8.6} M${X(7.5)} 8.8 Q${X(11.8)} 6.8 ${X(14.2)} 11.0} M${X(-16.5)} 17.0 Q${X(-14.8)} 13.2 ${X(-11.8)} 14.2}`;
+          g.hi = `M${X(-10.8)} 7.8 Q${X(-5.2)} 4.5 ${X(0.4)} 7.4 Q${X(5.8)} 4.6 ${X(10.8)} 8.4 Q${X(5.8)} 7.2 ${X(0.4)} 9.2 Q${X(-5.2)} 7.0 ${X(-10.8)} 7.8 Z`;
+          g.rim = `M${X(-13.6)} 6.8 C${X(-13.0)} 0.2 ${X(-5.6)} -0.8 ${X(-1.8)} 3.4 C${X(3.0)} -1.8 ${X(10.8)} -0.4 ${X(13.0)} 5.4`;
+          break;
+
+        case 7: // ウルフツンツン（トップ高＋サイド＆襟足シャープ）
+          g.back = `M${X(-17.8)} 24 L${X(-21.0)} 36.5 L${X(-15.8)} 30.8 L${X(15.8)} 30.8 L${X(21.0)} 36.5 L${X(17.8)} 24 Z`;
+          g.main = `M${X(-17.0)} 28.5 L${X(-19.5)} 20.4 L${X(-16.8)} 15.8 L${X(-20.4)} 10.6 L${X(-14.2)} 10.8 L${X(-15.0)} 3.6 L${X(-7.8)} 7.8 L${X(-4.6)} 0.8 L${X(0.8)} 5.4 L${X(3.2)} -2.6 L${X(7.4)} 6.8 L${X(15.8)} 2.8 L${X(14.0)} 11.2 L${X(21.6)} 11.8 L${X(17.4)} 17.6 L${X(20.6)} 22.8 L${X(16.6)} 28.5 L${X(15.0)} 20.6 Q${X(10.8)} 15.2 ${X(7.8)} 18.8 Q${X(4.2)} 13.8 ${X(0.2)} 19.2 Q${X(-3.8)} 14.0 ${X(-8.2)} 18.8 Q${X(-12.2)} 15.8 ${X(-15.2)} 21.0 Z`;
+          g.bangShadow = `M${X(-15.4)} 22.0 Q${X(-12.2)} 17.8 ${X(-8.2)} 20.8 Q${X(-3.8)} 16.0 ${X(0.2)} 21.2 Q${X(4.2)} 15.8 ${X(7.8)} 20.8 Q${X(10.8)} 17.4 ${X(15.2)} 22.0 L${X(15.2)} 14 L${X(-15.4)} 14 Z`;
+          g.strands = `M${X(-11)} 9.2 L${X(-8.2)} 16.8 M${X(-2.2)} 7.2 L${X(0.2)} 16.5 M${X(5.2)} 7.5 L${X(7.6)} 16.8 M${X(12.2)} 9.2 L${X(14.4)} 18.0`;
+          g.hi = `M${X(-11.8)} 10.6 L${X(-6.0)} 8.6 L${X(-0.5)} 10.2 L${X(4.6)} 8.0 L${X(11.4)} 10.4 L${X(5.2)} 10.4 L${X(-0.5)} 12.2 L${X(-6.0)} 10.8 Z`;
+          g.rim = `M${X(-15.0)} 3.8 L${X(-7.8)} 7.8 L${X(-4.6)} 1.0 L${X(0.8)} 5.4 L${X(3.2)} -2.2 L${X(7.4)} 6.8 L${X(15.4)} 3.2`;
+          break;
+
+        case 8: // ロン毛ストレート（肩まで伸びるセンターロング）
+          g.back = `M${X(-19.0)} 22 C${X(-20.4)} 8.2 ${X(-15.2)} 2.2 24 2.0 C${X(15.2)} 2.2 ${X(20.4)} 8.2 ${X(19.0)} 22 L${X(21.5)} 53.5 L${X(-21.5)} 53.5 Z`;
+          g.main = `M${X(-17.8)} 50.0 L${X(-19.6)} 32.0 C${X(-20.6)} 15.8 ${X(-15.6)} 2.4 ${X(-1.4)} 2.2 L24 5.4 L${X(1.4)} 2.2 C${X(15.6)} 2.4 ${X(20.6)} 15.8 ${X(19.6)} 32.0 L${X(17.8)} 50.0 L${X(14.8)} 46.8 C${X(15.8)} 35.5 ${X(16.0)} 24.5 ${X(14.6)} 18.0 C${X(12.8)} 13.0 ${X(7.5)} 10.4 24 8.6 C${X(-7.5)} 10.4 ${X(-12.8)} 13.0 ${X(-14.6)} 18.0 C${X(-16.0)} 24.5 ${X(-15.8)} 35.5 ${X(-14.8)} 46.8 Z`;
+          g.bangShadow = `M${X(-14.8)} 21.5 C${X(-12.8)} 14.5 ${X(-7.5)} 11.4 24 9.8 C${X(7.5)} 11.4 ${X(12.8)} 14.5 ${X(14.8)} 21.5 L${X(14.8)} 23.8 C${X(12.0)} 17.0 ${X(6.5)} 13.2 24 11.2 C${X(-6.5)} 13.2 ${X(-12.0)} 17.0 ${X(-14.8)} 23.8 Z`;
+          g.strands = `M${X(-15.6)} 11.5 L${X(-16.8)} 44} M${X(-17.8)} 19 L${X(-18.8)} 46} M${X(15.6)} 11.5 L${X(16.8)} 44} M${X(17.8)} 19 L${X(18.8)} 46}`;
+          g.hi = `M${X(-16.6)} 13.4 Q${X(-11)} 8.6 ${X(-3.2)} 7.2 Q${X(-9.5)} 10.5 ${X(-15.8)} 15.8 Z M${X(16.6)} 13.4 Q${X(11)} 8.6 ${X(3.2)} 7.2 Q${X(9.5)} 10.5 ${X(15.8)} 15.8 Z`;
+          g.rim = `M${X(-19.8)} 28 C${X(-20.4)} 13.5 ${X(-15)} 2.5 ${X(-1.5)} 2.4 M${X(1.5)} 2.4 C${X(13.5)} 2.4 ${X(18.2)} 10.5 ${X(19.2)} 20.5`;
+          break;
+
+        case 9: // 刈り上げ短髪（フェード短髪）
+          g.shaved = shavedCap();
+          g.main = `M${X(-14.8)} 16.5 C${X(-15.2)} 6.8 ${X(-10.2)} 2.2 24 2.2 C${X(10.2)} 2.2 ${X(15.2)} 6.8 ${X(14.8)} 16.5 L${X(12.2)} 12.2 L${X(9.4)} 14.0 L${X(6.4)} 10.8 L${X(2.8)} 13.6 L${X(0)} 10.0 L${X(-3.6)} 13.4 L${X(-7.2)} 10.8 L${X(-10.4)} 13.8 L${X(-12.6)} 11.8 Z`;
+          g.bangShadow = `M${X(-13.8)} 14.6 Q24 11.8 ${X(13.8)} 14.6 L${X(13.8)} 16.5 Q24 13.6 ${X(-13.8)} 16.5 Z`;
+          g.strands = `M${X(-7.2)} 5.6 L${X(-6.5)} 10.2 M${X(-1.5)} 4.6 L${X(-1.0)} 9.5 M${X(4.2)} 5.0 L${X(4.8)} 9.8 M${X(9.2)} 6.5 L${X(9.8)} 10.8`;
+          g.hi = `M${X(-9.2)} 7.2 Q24 4.8 ${X(9.2)} 7.2 Q24 6.5 ${X(-9.2)} 7.2 Z`;
+          g.rim = `M${X(-14.4)} 10.8 C${X(-13.2)} 5.2 ${X(-8.5)} 2.4 24 2.4 C${X(6)} 2.4 ${X(10.5)} 4.0 ${X(12.8)} 6.8`;
+          break;
+
+        case 10: // 刈り上げ斜め流し（ツーブロック）
+          g.shaved = shavedCap();
+          g.main = `M${X(-15.5)} 18.8 C${X(-16.2)} 7.4 ${X(-10.5)} 2.0 24 2.0 C${X(10.5)} 2.0 ${X(16.0)} 7.2 ${X(15.2)} 17.0 L${X(12.8)} 12.2 Q${X(5.2)} 9.4 ${X(-2.2)} 12.2 Q${X(-9.2)} 14.6 ${X(-12.8)} 21.0 Z`;
+          g.bangShadow = `M${X(-13.2)} 21.2 Q${X(-9.0)} 15.8 ${X(-2.2)} 13.8 Q${X(5.2)} 11.4 ${X(13.2)} 14.0 L${X(13.2)} 11.5 Q${X(5.0)} 9.0 ${X(-13.2)} 17.0 Z`;
+          g.strands = `M${X(8.0)} 5.6 Q${X(-1.5)} 5.2 ${X(-10.8)} 14.0} M${X(10.5)} 7.8 Q${X(1.5)} 7.0 ${X(-7.0)} 12.4}`;
+          g.hi = `M${X(-9.6)} 9.0 Q${X(0)} 4.8 ${X(10.8)} 7.8 Q${X(0)} 6.6 ${X(-8.6)} 11.0 Z`;
+          g.rim = `M${X(-15.0)} 12.8 C${X(-14.5)} 6.2 ${X(-9.0)} 2.2 24 2.2 C${X(6)} 2.2 ${X(11.5)} 4.0 ${X(13.8)} 7.2`;
+          break;
+
+        case 11: // 刈り上げクロップ（短めパッツン前髪）
+          g.shaved = shavedCap();
+          g.main = `M${X(-15.8)} 19.6 C${X(-16.0)} 7.8 ${X(-11.0)} 2.8 24 2.8 C${X(11.0)} 2.8 ${X(16.0)} 7.8 ${X(15.8)} 19.6 L${X(13.4)} 14.0 L${X(10.2)} 12.6 L${X(6.8)} 13.2 L${X(3.5)} 12.4 L${X(0)} 13.2 L${X(-3.5)} 12.4 L${X(-6.8)} 13.2 L${X(-10.2)} 12.6 L${X(-13.4)} 14.0 Z`;
+          g.bangShadow = `M${X(-13.8)} 14.2 L${X(13.8)} 14.2 L${X(13.8)} 16.2 L${X(-13.8)} 16.2 Z`;
+          g.strands = `M${X(-8.8)} 6.2 L${X(-8.6)} 11.8 M${X(-3.0)} 5.2 L${X(-3.0)} 11.6 M${X(3.0)} 5.2 L${X(3.0)} 11.6 M${X(8.8)} 6.2 L${X(8.6)} 11.8`;
+          g.hi = `M${X(-11.0)} 8.6 Q24 6.6 ${X(11.0)} 8.6 Q24 8.0 ${X(-11.0)} 8.6 Z`;
+          g.rim = `M${X(-15.4)} 13.0 C${X(-14.6)} 6.4 ${X(-9.5)} 3.0 24 3.0 C${X(7)} 3.0 ${X(12.2)} 4.6 ${X(14.5)} 8.4`;
+          break;
+
+        case 12: // マッシュ／おかっぱ重め
+          g.back = `M${X(-18.8)} 30.8 C${X(-21.2)} 14.5 ${X(-16.0)} 2.4 24 2.2 C${X(16.0)} 2.4 ${X(21.2)} 14.5 ${X(18.8)} 30.8 Z`;
+          g.main = `M${X(-17.8)} 31.8 C${X(-20.6)} 22.8 ${X(-20.2)} 7.2 ${X(-11.2)} 3.2 C${X(-4.0)} 1.6 ${X(4.0)} 1.6 ${X(11.2)} 3.2 C${X(20.2)} 7.2 ${X(20.6)} 22.8 ${X(17.8)} 31.8 L${X(15.6)} 30.2 C${X(15.6)} 24.0 ${X(15.0)} 20.0 ${X(12.8)} 19.6 C${X(9.2)} 20.6 ${X(5.8)} 20.6 ${X(3.2)} 19.6 L24 21.4 L${X(-3.2)} 19.6 C${X(-5.8)} 20.6 ${X(-9.2)} 20.6 ${X(-12.8)} 19.6 C${X(-15.0)} 20.0 ${X(-15.6)} 24.0 ${X(-15.6)} 30.2 Z`;
+          g.bangShadow = `M${X(-15.4)} 21.6 C${X(-10)} 21.2 ${X(-5)} 22.2 24 23.0 C${X(5)} 22.2 ${X(10)} 21.2 ${X(15.4)} 21.6 L${X(15.4)} 18 L${X(-15.4)} 18 Z`;
+          g.strands = `M${X(-9.5)} 6.8 C${X(-11.5)} 11.8 ${X(-12.0)} 15.8 ${X(-11.4)} 18.8} M${X(-2.5)} 5.6 C${X(-3.0)} 11.0 ${X(-3.0)} 15.0 ${X(-2.8)} 18.8} M${X(4.0)} 5.8 C${X(4.5)} 11.0 ${X(4.8)} 15.0 ${X(4.5)} 18.8} M${X(10.5)} 7.2 C${X(12.0)} 12.0 ${X(12.5)} 16.0 ${X(11.8)} 18.8}`;
+          g.hi = `M${X(-15.0)} 12.2 Q24 7.8 ${X(15.0)} 12.2 Q24 10.6 ${X(-15.0)} 12.2 Z`;
+          g.rim = `M${X(-19.2)} 21.5 C${X(-19.2)} 9.5 ${X(-13.2)} 2.8 24 2.2 C${X(8)} 2.2 ${X(14.5)} 4.4 ${X(17.8)} 9.6`;
+          break;
+
+        case 13: // スポーツ坊主（丸刈り＋特徴的な短いハイライト弧）
+          g.buzz = true;
+          g.main = `M${X(-16.4)} 22.2 C${X(-16.8)} 9.2 ${X(-11.8)} 3.8 24 3.8 C${X(11.8)} 3.8 ${X(16.8)} 9.2 ${X(16.4)} 22.2 L${X(14.8)} 17.5 C${X(13.0)} 11.8 ${X(8.4)} 9.6 24 9.6 C${X(-8.4)} 9.6 ${X(-13.0)} 11.8 ${X(-14.8)} 17.5 Z`;
+          g.bangShadow = `M${X(-15.0)} 17.8 C${X(-13.0)} 12.4 ${X(-8.4)} 10.4 24 10.4 C${X(8.4)} 10.4 ${X(13.0)} 12.4 ${X(15.0)} 17.8 L${X(15.0)} 19.2 C${X(13.0)} 13.8 ${X(8.4)} 11.8 24 11.8 C${X(-8.4)} 11.8 ${X(-13.0)} 13.8 ${X(-15.0)} 19.2 Z`;
+          g.hi = `M${X(-10.0)} 9.2 Q${X(-3.0)} 5.2 ${X(6.6)} 6.8 Q${X(-2.4)} 6.4 ${X(-9.0)} 10.0 Z`;
+          g.strands = `M${X(-10)} 9.2 Q${X(-3)} 5.0 ${X(7)} 6.6 M${X(-7)} 10.5 Q${X(0)} 7.2 ${X(10)} 9.5`;
+          g.rim = `M${X(-16.2)} 15.8 C${X(-15.6)} 8.2 ${X(-10.2)} 4.0 24 4.0 C${X(6)} 4.0 ${X(11)} 5.8 ${X(14.2)} 9.6`;
+          break;
+
+        case 14: // モヒカン（サイド刈り上げ＋中央トサカ）
+          g.shaved = shavedCap();
+          g.main = `M${X(-6.2)} 15.0 C${X(-6.8)} 9.2 ${X(-5.0)} 3.2 24 -0.4 C${X(5.0)} 3.2 ${X(6.8)} 9.2 ${X(6.2)} 15.0 L${X(4.4)} 12.2 L${X(2.6)} 7.2 L${X(1.2)} 11.8 L24 3.4 L${X(-1.2)} 11.8 L${X(-2.6)} 7.2 L${X(-4.4)} 12.2 Z`;
+          g.bangShadow = `M${X(-6.0)} 15.2 L${X(6.0)} 15.2 L${X(6.0)} 16.8 L${X(-6.0)} 16.8 Z`;
+          g.strands = `M${X(-2.5)} 10.5 L${X(-1.2)} 2.8 M${X(2.5)} 10.5 L${X(1.2)} 2.8`;
+          g.hi = `M${X(-3.6)} 9.4 Q24 2.2 ${X(3.6)} 9.4 Q24 5.5 ${X(-3.6)} 9.4 Z`;
+          g.rim = `M${X(-5.6)} 11.0 C${X(-5.2)} 6.0 ${X(-3.2)} 2.5 24 -0.2`;
+          break;
+
+        case 15: // スキンヘッド（艶ハイライトのみ）
+          g.bald = true;
+          g.hi = `M${X(-9.2)} 11.8 C${X(-6.8)} 7.2 ${X(-1.2)} 5.6 ${X(2.6)} 6.6 C${X(-1.2)} 7.4 ${X(-5.4)} 9.2 ${X(-7.8)} 13.0 Z`;
+          g.rim = `M${X(-15.8)} 18.0 C${X(-15.4)} 9.4 ${X(-10.0)} 4.8 24 4.8`;
+          break;
+
+        case 16: // ロン毛ウェーブ（波打つ肩ロング）
+          g.back = `M${X(-19.5)} 22 C${X(-21.2)} 8.2 ${X(-15.5)} 2.2 24 2.0 C${X(15.5)} 2.2 ${X(21.2)} 8.2 ${X(19.5)} 22 C${X(22.4)} 27.5 ${X(20.6)} 32.5 ${X(21.8)} 37.8 C${X(23.2)} 43.2 ${X(20.2)} 47.8 ${X(21.0)} 52.8 L${X(-21.0)} 52.8 C${X(-20.2)} 47.8 ${X(-23.2)} 43.2 ${X(-21.8)} 37.8 C${X(-20.6)} 32.5 ${X(-22.4)} 27.5 ${X(-19.5)} 22 Z`;
+          g.main = `M${X(-18.2)} 50.0 C${X(-20.4)} 44.0 ${X(-18.6)} 39.2 ${X(-20.6)} 33.4 C${X(-22.2)} 28.0 ${X(-19.2)} 22.8 ${X(-20.0)} 17.0 C${X(-20.0)} 7.2 ${X(-13.8)} 2.0 ${X(-1.2)} 2.2 L24 5.4 L${X(1.2)} 2.2 C${X(13.8)} 2.0 ${X(20.0)} 7.2 ${X(20.0)} 17.0 C${X(19.2)} 22.8 ${X(22.2)} 28.0 ${X(20.6)} 33.4 C${X(18.6)} 39.2 ${X(20.4)} 44.0 ${X(18.2)} 50.0 L${X(14.8)} 46.8 C${X(16.4)} 41.2 ${X(14.8)} 37.0 ${X(16.2)} 31.8 C${X(17.4)} 26.8 ${X(15.2)} 21.8 ${X(14.4)} 17.4 C${X(12.2)} 12.6 ${X(7.5)} 10.2 24 8.6 C${X(-7.5)} 10.2 ${X(-12.2)} 12.6 ${X(-14.4)} 17.4 C${X(-15.2)} 21.8 ${X(-17.4)} 26.8 ${X(-16.2)} 31.8 C${X(-14.8)} 37.0 ${X(-16.4)} 41.2 ${X(-14.8)} 46.8 Z`;
+          g.bangShadow = `M${X(-14.8)} 21.0 C${X(-12.5)} 14.0 ${X(-7.2)} 11.2 24 9.8 C${X(7.2)} 11.2 ${X(12.5)} 14.0 ${X(14.8)} 21.0 L${X(14.8)} 23.4 C${X(11.8)} 16.4 ${X(6.4)} 13.0 24 11.2 C${X(-6.4)} 13.0 ${X(-11.8)} 16.4 ${X(-14.8)} 23.4 Z`;
+          g.strands = `M${X(-16.0)} 11.8 C${X(-18.8)} 20 ${X(-15.2)} 27 ${X(-17.4)} 36} M${X(16.0)} 11.8 C${X(18.8)} 20 ${X(15.2)} 27 ${X(17.4)} 36}`;
+          g.hi = `M${X(-16.6)} 13.4 Q${X(-11)} 8.6 ${X(-3.2)} 7.2 Q${X(-9.5)} 10.5 ${X(-15.8)} 15.8 Z M${X(16.6)} 13.4 Q${X(11)} 8.6 ${X(3.2)} 7.2 Q${X(9.5)} 10.5 ${X(15.8)} 15.8 Z`;
+          g.rim = `M${X(-20.0)} 27 C${X(-20.5)} 13.2 ${X(-15)} 2.5 ${X(-1.5)} 2.4 M${X(1.5)} 2.4 C${X(13.5)} 2.4 ${X(18.4)} 10.5 ${X(19.6)} 20.5`;
+          break;
+
+        case 17: // トップノット（タイトバック＋頭頂お団子）
+          g.main = `M${X(-16.4)} 22.8 C${X(-17.0)} 9.2 ${X(-11.8)} 3.2 24 3.2 C${X(11.8)} 3.2 ${X(17.0)} 9.2 ${X(16.4)} 22.8 L${X(14.6)} 17.6 C${X(12.2)} 12.2 ${X(7.6)} 10.4 24 10.6 C${X(-7.6)} 10.4 ${X(-12.2)} 12.2 ${X(-14.6)} 17.6 Z ` +
+                   `M${fmt(24 - 4.8)} 4.4 C${fmt(24 - 6.8)} -0.2 ${fmt(24 - 3.6)} -3.8 24 -3.8 C${fmt(24 + 3.6)} -3.8 ${fmt(24 + 6.8)} -0.2 ${fmt(24 + 4.8)} 4.4 Z`;
+          g.bangShadow = `M${X(-14.8)} 18.2 C${X(-12.2)} 12.8 ${X(-7.4)} 11.2 24 11.4 C${X(7.4)} 11.2 ${X(12.2)} 12.8 ${X(14.8)} 18.2 L${X(14.8)} 20.0 C${X(12.2)} 14.8 ${X(7.4)} 13.0 24 13.0 C${X(-7.4)} 13.0 ${X(-12.2)} 14.8 ${X(-14.8)} 20.0 Z`;
+          g.strands = `M${X(-11.5)} 12.8 Q${X(-6)} 7.2 ${X(-2)} 4.4} M${X(-5)} 10.6 Q${X(-2)} 6.8 ${X(-0.6)} 4.2} M${X(5)} 10.6 Q${X(2)} 6.8 ${X(0.6)} 4.2} M${X(11.5)} 12.8 Q${X(6)} 7.2 ${X(2)} 4.4}`;
+          g.hi = `M${X(-10.0)} 8.6 Q24 5.8 ${X(10.0)} 8.6 Q24 7.4 ${X(-10.0)} 8.6 Z M${fmt(24 - 2.6)} -1.2 Q24 -2.8 ${fmt(24 + 2.8)} -0.6 Q24 -1.4 ${fmt(24 - 2.6)} -1.2 Z`;
+          g.rim = `M${X(-16.0)} 15.2 C${X(-15.5)} 7.8 ${X(-10)} 3.6 ${X(-4.8)} 3.8 C${fmt(24 - 6.6)} -0.2 ${fmt(24 - 3.6)} -3.6 24 -3.6`;
+          g.tie = `<path d="M${fmt(24 - 4.8)} 3.6 Q24 5.2 ${fmt(24 + 4.8)} 3.6" fill="none" stroke="#e5c878" stroke-width="1.35" stroke-linecap="round"/>`;
+          break;
+
+        default:
+          g.main = sideFull();
+      }
+      return g;
+    }
+
+    /* =====================================================================
+       6. 目（少年漫画風）・眉（6種）・鼻（4種）・口（4種）共通ビルダー
+       ===================================================================== */
+    function renderEyesAndBrows({ f, smile, style, skin, hair, uid, sp, ey }) {
+      // spacing: 0=普通(7.6), 1=広め(9.1), 2=狭め(6.4) — 絶対に左右が接触しないよう横幅も微調整
+      const space = [7.6, 9.1, 6.4][f.spacing];
+      const baseHalfW = f.spacing === 2 ? 3.55 : 4.05;
+      const isLine = style === 'line';
+      const isShade = style === 'shade';
+      const isGekiga = style === 'gekiga';
+
+      // eyes: 0=標準, 1=細目, 2=タレ目(元コードtilt=side*1.8), 3=丸大目, 4=つり目(元コードtilt=-side*1.5)
+      const eyeHBase = [3.05, 1.55, 2.65, 3.65, 2.1][f.eyes];
+      const moodOpenMod = smile === -2 ? -0.35 : smile === -1 ? -0.42 : smile === 2 ? 0.35 : smile === 1 ? 0.1 : 0;
+      const eyeH = Math.max(1.15, eyeHBase + moodOpenMod);
+      const upperThick = isGekiga ? 1.55 : isLine ? 1.25 : 1.05;
+      const scleraColor = isShade ? '#faf7f1' : isGekiga ? '#f2efe8' : '#f7f5ef';
+      const strokeEye = isGekiga ? '#0b0e0d' : isShade ? skin.line : '#16211c';
+      const irisBase = isGekiga ? '#111815' : '#182420';
+      const irisGlow = hair.brow === '#7f6934' ? '#6c5a32' : '#4a6b60';
+
+      let eyesOut = '';
+      let browsOut = '';
+
+      [-1, 1].forEach(side => {
+        // side=-1 が画面左目、side=+1 が画面右目
+        const cx = 24 + side * space;
+        const innerX = cx - side * baseHalfW; // 鼻側
+        const outerX = cx + side * baseHalfW; // 耳側
+
+        // 元の tilt 方向を忠実に反映（eyes=2 はタレ目＝目尻下がる、eyes=4 はつり目＝目尻上がる）
+        const eyeTiltDeg = f.eyes === 2 ? side * 8.5 : f.eyes === 4 ? -side * 8.0 : 0;
+        const liftY = smile === 2 ? -0.35 : 0;
+
+        // 上下まぶたのカーブ（左右非対称の自然な漫画目型：目頭がわずかに低く、目尻に向けて美しい弧）
+        const topPeakY = ey - eyeH + liftY;
+        const botPeakY = ey + (smile === 2 ? eyeH * 0.62 : eyeH * 0.85) + liftY;
+        const outerDrop = f.eyes === 2 ? 0.35 : f.eyes === 4 ? -0.35 : 0;
+        const innerDrop = 0.25;
+
+        const scleraPath = `M${fmt(innerX)} ${fmt(ey + innerDrop)} ` +
+          `Q${fmt(cx + side * 0.2)} ${fmt(topPeakY - 0.55)} ${fmt(outerX)} ${fmt(ey + outerDrop)} ` +
+          `Q${fmt(cx)} ${fmt(botPeakY + 0.35)} ${fmt(innerX)} ${fmt(ey + innerDrop)} Z`;
+
+        // 太いテーパー上まぶたアイライン（漫画の命！）
+        const lashPath = `M${fmt(innerX - side * 0.15)} ${fmt(ey + innerDrop + 0.15)} ` +
+          `Q${fmt(cx + side * 0.2)} ${fmt(topPeakY - 0.55 - upperThick * 0.88)} ${fmt(outerX + side * (isGekiga ? 0.85 : 0.55))} ${fmt(ey + outerDrop - (isGekiga ? 0.35 : 0.18))} ` +
+          `L${fmt(outerX - side * 0.1)} ${fmt(ey + outerDrop + 0.35)} ` +
+          `Q${fmt(cx + side * 0.15)} ${fmt(topPeakY - 0.15)} ${fmt(innerX)} ${fmt(ey + innerDrop + 0.2)} Z`;
+
+        // 虹彩サイズ（eyes=3は大きく、smile=-2はやや小さく焦り表現）
+        const irx = (f.eyes === 3 ? 2.15 : f.eyes === 1 ? 1.5 : 1.75) * (smile === -2 ? 0.86 : 1);
+        const iry = Math.min(eyeH * 0.98, f.eyes === 3 ? 2.65 : 2.15) * (smile === -2 ? 0.9 : 1);
+        const pupilShiftY = smile === -1 ? 0.25 : 0;
+        const clipEyeId = `${uid}e${side > 0 ? 'r' : 'l'}`;
+
+        // 虹彩内部表現（案A：クリーン、案B：宝石グラデ、案C：硬質ハイコントラスト）
+        let irisFill = irisBase;
+        let irisExtra = '';
+        if (isShade) {
+          const igId = `${uid}ig${side > 0 ? 'r' : 'l'}`;
+          irisExtra = `<linearGradient id="${igId}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0f1513"/>
+            <stop offset="52%" stop-color="${irisBase}"/>
+            <stop offset="100%" stop-color="${irisGlow}"/>
+          </linearGradient>`;
+          irisFill = `url(#${igId})`;
+        }
+
+        const hiSize = smile === 2 ? 0.92 : smile === -2 ? 0.55 : 0.72;
+        const hiSvg = isGekiga
+          ? `<rect x="${fmt(cx - 0.95)}" y="${fmt(ey - iry * 0.58 + pupilShiftY)}" width="${fmt(hiSize * 1.4)}" height="${fmt(hiSize * 1.15)}" rx="0.2" fill="#fff"/>`
+          : `<circle cx="${fmt(cx - 0.65)}" cy="${fmt(ey - iry * 0.38 + pupilShiftY)}" r="${fmt(hiSize)}" fill="#ffffff"/>
+             ${isShade ? `<circle cx="${fmt(cx + 0.68)}" cy="${fmt(ey + iry * 0.35 + pupilShiftY)}" r="0.34" fill="#d8fff0" opacity="0.85"/>` : ''}`;
+
+        const irisSvg = `
+          <defs>${irisExtra}<clipPath id="${clipEyeId}"><path d="${scleraPath}"/></clipPath></defs>
+          <g clip-path="url(#${clipEyeId})">
+            <ellipse cx="${fmt(cx)}" cy="${fmt(ey - 0.15 + pupilShiftY)}" rx="${fmt(irx)}" ry="${fmt(iry)}" fill="${irisFill}"/>
+            <circle cx="${fmt(cx)}" cy="${fmt(ey - 0.05 + pupilShiftY)}" r="${fmt(irx * 0.45)}" fill="#070a09"/>
+            ${hiSvg}
+            <!-- 上まぶた落ち影 -->
+            <path d="M${fmt(innerX - side * 1)} ${fmt(topPeakY - 1.5)} L${fmt(outerX + side * 1)} ${fmt(topPeakY - 1.5)} L${fmt(outerX + side * 1)} ${fmt(topPeakY + 1.05)} Q${fmt(cx)} ${fmt(topPeakY + 0.3)} ${fmt(innerX - side * 1)} ${fmt(topPeakY + 1.1)} Z" fill="#182228" opacity="${isShade ? 0.24 : isGekiga ? 0.32 : 0.16}"/>
+          </g>`;
+
+        // 二重線・下まぶた・クマ・笑い線
+        const creaseY = topPeakY - (isGekiga ? 1.45 : 1.25);
+        const creaseSvg = (f.eyes !== 1 || isGekiga)
+          ? `<path d="M${fmt(cx - side * 2.2)} ${fmt(creaseY + 0.2)} Q${fmt(cx)} ${fmt(creaseY - 0.45)} ${fmt(outerX - side * 0.3)} ${fmt(creaseY + 0.45)}" fill="none" stroke="${strokeEye}" stroke-width="${isGekiga ? 0.65 : 0.45}" opacity="${isGekiga ? 0.8 : 0.5}"/>`
+          : '';
+        const lowerLash = `<path d="M${fmt(cx + side * 0.4)} ${fmt(botPeakY + 0.18)} Q${fmt(cx + side * 2.2)} ${fmt(botPeakY - 0.08)} ${fmt(outerX - side * 0.35)} ${fmt(ey + outerDrop + 0.8)}" fill="none" stroke="${strokeEye}" stroke-width="${isGekiga ? 0.72 : 0.52}" stroke-linecap="round" opacity="${smile === 2 ? 0.82 : 0.58}"/>`;
+        const worryBag = smile <= -2
+          ? `<path d="M${fmt(cx - side * 2.2)} ${fmt(botPeakY + 0.9)} Q${fmt(cx)} ${fmt(botPeakY + 1.45)} ${fmt(cx + side * 2.4)} ${fmt(botPeakY + 0.85)}" fill="none" stroke="${skin.deep}" stroke-width="${isGekiga ? 0.7 : 0.5}" opacity="0.65"/>`
+          : '';
+
+        eyesOut += `<g transform="rotate(${fmt(eyeTiltDeg)} ${fmt(cx)} ${fmt(ey)})">
+          <path d="${scleraPath}" fill="${scleraColor}"/>
+          ${irisSvg}
+          <path d="${lashPath}" fill="${strokeEye}"/>
+          ${creaseSvg}
+          ${lowerLash}
+          ${worryBag}
+        </g>`;
+
+        // 眉（6種: 0太 / 1ストレート / 2アーチ / 3下がり / 4細シャープ / 5極太剛眉）
+        const byBase = ey - (f.eyes === 3 ? 6.2 : 5.4);
+        const browColorUse = isGekiga ? (f.tone === 10 || f.tone === 12 ? '#594e2e' : '#0c100f') : hair.brow;
+        const moodBrowY = smile === 2 ? -1.1 : smile === 1 ? -0.45 : smile === -1 ? 0.45 : smile === -2 ? 0.25 : 0;
+        const moodBrowRot = smile === -2 ? -side * 16 : smile === -1 ? -side * 9 : smile === 1 ? side * 3.5 : smile === 2 ? side * 5 : 0;
+        // 元の目種に軽く合わせた基本眉角度
+        const baseBrowRot = f.eyes === 4 ? side * 5.5 : f.eyes === 2 ? -side * 3.5 : 0;
+        const totalRot = moodBrowRot + baseBrowRot;
+        const bw = 4.35; // 片眉半幅
+        const bInner = cx - side * (bw - 0.1);
+        const bOuter = cx + side * (bw + 0.4);
+        const by = byBase + moodBrowY;
+
+        let bPath = '';
+        if (f.brow === 0) {
+          // 太眉（眉頭から眉尻へ男前に抜ける）
+          bPath = `M${fmt(bInner)} ${fmt(by - 0.85)} L${fmt(cx + side * 1.4)} ${fmt(by - 1.5)} L${fmt(bOuter)} ${fmt(by - 0.35)} L${fmt(cx + side * 1.4)} ${fmt(by + 0.3)} L${fmt(bInner)} ${fmt(by + 1.15)} Z`;
+        } else if (f.brow === 1) {
+          // ストレート
+          bPath = `M${fmt(bInner)} ${fmt(by - 0.45)} L${fmt(bOuter)} ${fmt(by - 0.7)} L${fmt(bOuter - side * 0.2)} ${fmt(by + 0.25)} L${fmt(bInner)} ${fmt(by + 0.8)} Z`;
+        } else if (f.brow === 2) {
+          // アーチ標準
+          bPath = `M${fmt(bInner)} ${fmt(by - 0.2)} Q${fmt(cx + side * 1.0)} ${fmt(by - 1.45)} ${fmt(bOuter)} ${fmt(by - 0.25)} Q${fmt(cx + side * 1.0)} ${fmt(by - 0.3)} ${fmt(bInner)} ${fmt(by + 0.9)} Z`;
+        } else if (f.brow === 3) {
+          // 下がり眉（優しい・困り系）
+          bPath = `M${fmt(bInner)} ${fmt(by - 1.1)} Q${fmt(cx)} ${fmt(by - 0.55)} ${fmt(bOuter)} ${fmt(by + 0.85)} L${fmt(bOuter - side * 0.25)} ${fmt(by + 1.45)} Q${fmt(cx)} ${fmt(by + 0.35)} ${fmt(bInner)} ${fmt(by + 0.2)} Z`;
+        } else if (f.brow === 4) {
+          // 細シャープ（EXTRA_BROWS[0]相当）
+          bPath = `M${fmt(bInner)} ${fmt(by - 0.1)} Q${fmt(cx + side * 0.6)} ${fmt(by - 1.35)} ${fmt(bOuter + side * 0.2)} ${fmt(by - 0.5)} Q${fmt(cx + side * 0.6)} ${fmt(by - 0.55)} ${fmt(bInner)} ${fmt(by + 0.58)} Z`;
+        } else {
+          // 極太剛眉（EXTRA_BROWS[1]相当）
+          bPath = `M${fmt(bInner)} ${fmt(by - 1.25)} L${fmt(bOuter + side * 0.1)} ${fmt(by - 1.5)} L${fmt(bOuter)} ${fmt(by + 0.65)} L${fmt(bInner - side * 0.15)} ${fmt(by + 1.15)} Z`;
+        }
+
+        // 劇画は眉間の縦じわも表現
+        const frownLines = (isGekiga && (smile < 0 || f.brow === 5 || f.eyes === 4))
+          ? `<path d="M${fmt(24 + side * 1.4)} ${fmt(ey - 5.2)} L${fmt(24 + side * 1.0)} ${fmt(ey - 2.6)}" fill="none" stroke="${skin.line}" stroke-width="0.6" opacity="${smile < 0 ? 0.72 : 0.35}"/>`
+          : '';
+
+        browsOut += `${frownLines}<g transform="rotate(${fmt(totalRot)} ${fmt(cx)} ${fmt(by)})">
+          <path d="${bPath}" fill="${browColorUse}" opacity="${style === 'shade' ? 0.94 : 0.97}"/>
+        </g>`;
+      });
+
+      return { eyesOut, browsOut };
+    }
+
+    function renderNose({ f, style, skin, ey }) {
+      const topY = ey + 1.2;
+      const tipY = ey + 8.6;
+      const isLine = style === 'line';
+      const isShade = style === 'shade';
+      const isGekiga = style === 'gekiga';
+      const lineC = isGekiga ? '#111614' : skin.line;
+
+      // nose 0=長めシャープ / 1=大きめ丸幅 / 2=カーブ立体 / 3=短め小鼻
+      if (f.nose === 0) {
+        return `
+          <path d="M23.8 ${fmt(topY)} L21.8 ${fmt(tipY - 0.3)} L25.6 ${fmt(tipY + 0.1)} Z" fill="${skin.sh}" opacity="${isGekiga ? 0.55 : isShade ? 0.48 : 0.34}"/>
+          ${isGekiga ? `<path d="M23.9 ${fmt(topY)} L21.4 ${fmt(tipY - 0.2)} L24.6 ${fmt(tipY + 0.2)}" fill="none" stroke="${lineC}" stroke-width="1.05" stroke-linejoin="round"/>` : `<path d="M23.6 ${fmt(topY + 1.0)} L21.7 ${fmt(tipY - 0.3)} L25.0 ${fmt(tipY + 0.1)}" fill="none" stroke="${lineC}" stroke-width="${isLine ? 0.95 : 0.75}" stroke-linecap="round" stroke-linejoin="round"/>`}
+          <path d="M22.2 ${fmt(tipY + 0.6)} Q24 ${fmt(tipY + 1.6)} 25.8 ${fmt(tipY + 0.6)}" fill="none" stroke="${skin.deep}" stroke-width="0.6" opacity="0.55"/>`;
+      }
+      if (f.nose === 1) {
+        return `
+          <path d="M24.2 ${fmt(topY + 1.2)} L26.5 ${fmt(tipY - 0.2)} L21.5 ${fmt(tipY + 0.4)} Z" fill="${skin.sh}" opacity="${isGekiga ? 0.55 : 0.42}"/>
+          <path d="M24.2 ${fmt(topY + 1.8)} L24.8 ${fmt(tipY - 1.4)} Q27.2 ${fmt(tipY - 0.5)} 26.2 ${fmt(tipY + 0.6)} M21.4 ${fmt(tipY + 0.2)} Q24 ${fmt(tipY + 1.1)} 25.8 ${fmt(tipY + 0.6)}" fill="none" stroke="${lineC}" stroke-width="${isGekiga ? 1.05 : 0.85}" stroke-linecap="round"/>
+          <circle cx="22.8" cy="${fmt(tipY + 0.35)}" r="0.48" fill="${skin.deep}" opacity="0.72"/>
+          <circle cx="25.2" cy="${fmt(tipY + 0.35)}" r="0.48" fill="${skin.deep}" opacity="0.72"/>`;
+      }
+      if (f.nose === 2) {
+        return `
+          <path d="M23.8 ${fmt(topY + 0.4)} Q20.4 ${fmt(tipY - 1.8)} 23.8 ${fmt(tipY + 0.5)} L26.2 ${fmt(tipY - 0.2)} Z" fill="${skin.sh}" opacity="${isGekiga ? 0.5 : 0.4}"/>
+          <path d="M23.6 ${fmt(topY + 0.8)} Q20.6 ${fmt(tipY - 1.2)} 23.8 ${fmt(tipY + 0.3)} Q25.8 ${fmt(tipY + 0.3)} 26.4 ${fmt(tipY - 0.8)}" fill="none" stroke="${lineC}" stroke-width="${isGekiga ? 1.05 : 0.82}" stroke-linecap="round"/>
+          ${isShade ? `<ellipse cx="24.2" cy="${fmt(tipY - 1.1)}" rx="0.9" ry="0.6" fill="${skin.hi}" opacity="0.6"/>` : ''}`;
+      }
+      // nose 3: 短め小鼻（爽やか・美形）
+      return `
+        <path d="M23.7 ${fmt(topY + 3.2)} L22.7 ${fmt(tipY - 0.4)} L25.0 ${fmt(tipY - 0.1)} Z" fill="${skin.sh}" opacity="${isGekiga ? 0.5 : 0.35}"/>
+        <path d="M23.6 ${fmt(topY + 3.4)} L22.8 ${fmt(tipY - 0.4)} L24.8 ${fmt(tipY - 0.1)}" fill="none" stroke="${lineC}" stroke-width="${isGekiga ? 0.95 : 0.78}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
+
+    function renderMouth({ f, smile, style, skin, chin, ey }) {
+      const halfW = 4.5 + f.mouth * 1.15; // 0:4.5 .. 3:7.95
+      const y = Math.min(chin - 5.8, ey + 13.6);
+      const isGekiga = style === 'gekiga';
+      const isShade = style === 'shade';
+      const strokeC = isGekiga ? '#111614' : skin.line;
+      const strokeW = (f.mouth === 3 ? 1.5 : 1.0) * (isGekiga ? 1.12 : 0.92);
+
+      // 顎・下唇の下の影（少年漫画の立体ポイント！）
+      const lowerLipShadow = `<path d="M${fmt(24 - 2.3)} ${fmt(y + (smile === 2 ? 6.4 : 2.3))} Q24 ${fmt(y + (smile === 2 ? 7.3 : 3.2))} ${fmt(24 + 2.3)} ${fmt(y + (smile === 2 ? 6.4 : 2.3))}" fill="none" stroke="${skin.sh}" stroke-width="${isGekiga ? 1.2 : 0.9}" stroke-linecap="round" opacity="${isGekiga ? 0.85 : 0.58}"/>`;
+
+      if (smile === 2) {
+        // 絶好調：大きく開いた快活な笑顔（白い歯＋口内奥行き＋舌）
+        const mw = halfW + 0.8;
+        const mPath = `M${fmt(24 - mw)} ${fmt(y - 1.2)} Q24 ${fmt(y + 0.2)} ${fmt(24 + mw)} ${fmt(y - 1.2)} Q24 ${fmt(y + 8.6)} ${fmt(24 - mw)} ${fmt(y - 1.2)} Z`;
+        return `
+          <path d="${mPath}" fill="#6e242a" stroke="${strokeC}" stroke-width="${fmt(strokeW)}" stroke-linejoin="round"/>
+          <path d="M${fmt(24 - mw + 0.8)} ${fmt(y - 0.6)} Q24 ${fmt(y + 0.5)} ${fmt(24 + mw - 0.8)} ${fmt(y - 0.6)} L${fmt(24 + mw - 1.4)} ${fmt(y + 1.0)} Q24 ${fmt(y + 1.9)} ${fmt(24 - mw + 1.4)} ${fmt(y + 1.0)} Z" fill="#f7f5f0"/>
+          <path d="M${fmt(24 - mw * 0.58)} ${fmt(y + 3.2)} Q24 ${fmt(y + 1.9)} ${fmt(24 + mw * 0.58)} ${fmt(y + 3.2)} Q24 ${fmt(y + 6.4)} ${fmt(24 - mw * 0.58)} ${fmt(y + 3.2)} Z" fill="#d96b6b" opacity="0.9"/>
+          ${isShade ? `<path d="M${fmt(24 - 2.2)} ${fmt(y + 5.8)} Q24 ${fmt(y + 6.5)} ${fmt(24 + 2.2)} ${fmt(y + 5.8)}" fill="none" stroke="${skin.hi}" stroke-width="0.6" opacity="0.5"/>` : ''}
+          ${lowerLipShadow}`;
+      }
+
+      if (smile === 1) {
+        // 好調：爽やかなニヤリ/微笑
+        return `
+          <path d="M${fmt(24 - halfW)} ${fmt(y - 0.2)} Q24 ${fmt(y + 2.8)} ${fmt(24 + halfW + 0.4)} ${fmt(y - 0.9)}" fill="none" stroke="${strokeC}" stroke-width="${fmt(strokeW)}" stroke-linecap="round"/>
+          ${f.mouth === 3 ? `<path d="M${fmt(24 - halfW + 1.2)} ${fmt(y + 0.5)} Q24 ${fmt(y + 1.8)} ${fmt(24 + halfW - 0.8)} ${fmt(y + 0.0)}" fill="none" stroke="${skin.lip}" stroke-width="0.7" opacity="0.45"/>` : ''}
+          ${lowerLipShadow}`;
+      }
+
+      if (smile === 0) {
+        // 普通：引き締まった口元（わずかな口角のニュアンス）
+        const midCurve = f.mouth === 2 ? 0.85 : 0.25;
+        return `
+          <path d="M${fmt(24 - halfW)} ${fmt(y)} Q24 ${fmt(y + midCurve)} ${fmt(24 + halfW)} ${fmt(y - 0.15)}" fill="none" stroke="${strokeC}" stroke-width="${fmt(strokeW)}" stroke-linecap="round"/>
+          <path d="M${fmt(24 - halfW - 0.4)} ${fmt(y + 0.1)} L${fmt(24 - halfW + 0.2)} ${fmt(y - 0.1)}" stroke="${strokeC}" stroke-width="0.6" opacity="0.45"/>
+          ${lowerLipShadow}`;
+      }
+
+      if (smile === -1) {
+        // 不調：やや不満/渋い口角下がり
+        return `
+          <path d="M${fmt(24 - halfW)} ${fmt(y + 1.1)} Q24 ${fmt(y - 1.4)} ${fmt(24 + halfW)} ${fmt(y + 1.1)}" fill="none" stroke="${strokeC}" stroke-width="${fmt(strokeW)}" stroke-linecap="round"/>
+          ${lowerLipShadow}`;
+      }
+
+      // 絶不調 (-2)：強いへの字口・歯を食いしばる／落ち込み感
+      return `
+        <path d="M${fmt(24 - halfW)} ${fmt(y + 2.1)} Q24 ${fmt(y - 2.6)} ${fmt(24 + halfW)} ${fmt(y + 2.1)}" fill="none" stroke="${strokeC}" stroke-width="${fmt(strokeW * 1.1)}" stroke-linecap="round"/>
+        ${isGekiga ? `<path d="M${fmt(24 - halfW + 0.6)} ${fmt(y + 1.0)} L${fmt(24 - halfW - 0.4)} ${fmt(y + 2.6)} M${fmt(24 + halfW - 0.6)} ${fmt(y + 1.0)} L${fmt(24 + halfW + 0.4)} ${fmt(y + 2.6)}" stroke="${strokeC}" stroke-width="0.55" opacity="0.65"/>` : ''}
+        ${lowerLipShadow}`;
+    }
+
+    /* =====================================================================
+       7. 改良版3案（案A: line / 案B: shade / 案C: gekiga）統合レンダラー
+       ===================================================================== */
+    function renderStyledPortrait(f, smile, style, kitKey = 'green') {
+      const uid = nextUid();
+      const sp = SHAPE_SPEC[f.shape];
+      const w = sp.w, chin = sp.chin;
+      const l = 24 - w, r = 24 + w;
+      const skin = SKIN_PAL[f.skin];
+      const hair = hairPalette(f);
+      const kit = KIT_PALETTES[kitKey] || KIT_PALETTES.green;
+
+      const isLine = style === 'line';
+      const isShade = style === 'shade';
+      const isGekiga = style === 'gekiga';
+
+      const outline = buildHeadPath(f.shape);
+      const hg = buildHairGeometry(f.hair, f.shape);
+      const ey = 27.6 + (f.shape === 2 ? 1.8 : 0);
+
+      // 主線カラー・太さ設計
+      const faceStroke = isGekiga ? '#0a0d0c' : isShade ? skin.line : '#16201c';
+      const faceSW = isGekiga ? 1.85 : isLine ? 1.45 : 1.05;
+      const hairStroke = isGekiga ? '#090c0b' : isShade ? hair.line : '#101815';
+      const hairSW = isGekiga ? 1.65 : isLine ? 1.15 : 0.85;
+      const kitStroke = isGekiga ? '#0a0d0c' : isShade ? kit.deep : '#15201b';
+
+      // SVG <defs>（グラデ・clipPath・劇画網点パターン）
+      const defs = [];
+      defs.push(`<clipPath id="${uid}hc"><path d="${outline}"/></clipPath>`);
+      defs.push(`<clipPath id="${uid}kc"><path d="M-2 57 C1 45.5 11.5 41.5 18 40.5 L30 40.5 C36.5 41.5 47 45.5 50 57 Z"/></clipPath>`);
+
+      if (isShade) {
+        defs.push(`
+          <radialGradient id="${uid}sg" cx="0.44" cy="0.34" r="0.68">
+            <stop offset="0%" stop-color="${skin.hi}"/>
+            <stop offset="42%" stop-color="${skin.base}"/>
+            <stop offset="85%" stop-color="${skin.mid}"/>
+            <stop offset="100%" stop-color="${skin.sh}"/>
+          </radialGradient>
+          <radialGradient id="${uid}bl" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0%" stop-color="${skin.blush}" stop-opacity="${smile === 2 ? 0.42 : 0.22}"/>
+            <stop offset="100%" stop-color="${skin.blush}" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="${uid}hgr" x1="0.15" y1="0" x2="0.85" y2="1">
+            <stop offset="0%" stop-color="${hair.hi}" stop-opacity="0.26"/>
+            <stop offset="28%" stop-color="${hair.base}"/>
+            <stop offset="88%" stop-color="${hair.dark}"/>
+            <stop offset="100%" stop-color="${hair.deep}"/>
+          </linearGradient>
+          <linearGradient id="${uid}kgr" x1="0.2" y1="0" x2="0.8" y2="1">
+            <stop offset="0%" stop-color="${kit.hi}"/>
+            <stop offset="45%" stop-color="${kit.main}"/>
+            <stop offset="100%" stop-color="${kit.dark}"/>
+          </linearGradient>
+          <linearGradient id="${uid}ngr" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${skin.deep}"/>
+            <stop offset="45%" stop-color="${skin.sh}"/>
+            <stop offset="100%" stop-color="${skin.mid}"/>
+          </linearGradient>
+        `);
+      }
+
+      if (isGekiga) {
+        // 劇画用スクリーントーン（45度網点）と斜線ハッチング
+        defs.push(`
+          <pattern id="${uid}tone" width="3.0" height="3.0" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <circle cx="1.0" cy="1.0" r="0.56" fill="#0d1210" opacity="0.48"/>
+          </pattern>
+          <pattern id="${uid}hatch" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)">
+            <line x1="0" y1="0" x2="0" y2="3.2" stroke="#0d1210" stroke-width="0.6" opacity="0.42"/>
+          </pattern>
+        `);
+      }
+
+      const hairFill = isShade ? `url(#${uid}hgr)` : isGekiga ? hair.dark : hair.base;
+      const skinFill = isShade ? `url(#${uid}sg)` : skin.base;
+      const kitFill  = isShade ? `url(#${uid}kgr)` : kit.main;
+
+      // 1. ユニフォーム（首元Vネック＋襟リブ＋肩切り替え）
+      const neckHalfW = f.shape === 2 ? 4.8 : f.shape === 1 ? 6.0 : 5.4;
+      const kitBody = `<g>
+        <path d="M-2 57 C1 45.2 11.2 41.4 ${fmt(24 - neckHalfW - 0.6)} 40.4 L${fmt(24 + neckHalfW + 0.6)} 40.4 C36.8 41.4 47 45.2 50 57 Z" fill="${kitFill}" stroke="${kitStroke}" stroke-width="${isGekiga ? 1.85 : 1.35}"/>
+        <g clip-path="url(#${uid}kc)">
+          <!-- 右側陰影 -->
+          <path d="M29 40 L50 42 L50 57 L34 57 C34 49 32 43 29 40 Z" fill="${kit.dark}" opacity="${isGekiga ? 0.85 : 0.45}"/>
+          ${isGekiga ? `<path d="M27 40 L50 44 L50 57 L30 57 Z" fill="url(#${uid}tone)" opacity="0.6"/>` : ''}
+          <!-- ラグラン/肩切り替えライン -->
+          <path d="M12.8 41.5 Q9.2 48.0 7.0 57 M35.2 41.5 Q38.8 48.0 41.0 57" fill="none" stroke="${kit.deep}" stroke-width="${isGekiga ? 1.4 : 0.9}" opacity="0.65"/>
+          <!-- 肩エッジ光（ダーク背景映え） -->
+          <path d="M-1 55 C2 45.8 11.5 42.2 ${fmt(24 - neckHalfW)} 41.2" fill="none" stroke="${isGekiga ? '#fff' : kit.hi}" stroke-width="${isShade ? 1.8 : 1.1}" opacity="${isGekiga ? 0.36 : isShade ? 0.55 : 0.35}"/>
+          <!-- シワ -->
+          ${isGekiga ? `<path d="M12 49 L14 55 M35 48 L33 55 M19 52 L20 56" stroke="#0b0f0e" stroke-width="0.9" opacity="0.7"/>` : ''}
+          <!-- Vネック襟リブ -->
+          <path d="M${fmt(24 - neckHalfW - 1.2)} 40.2 L24 49.4 L${fmt(24 + neckHalfW + 1.2)} 40.2" fill="none" stroke="${kit.trim}" stroke-width="${isGekiga ? 2.1 : 1.85}" stroke-linejoin="round"/>
+          <path d="M${fmt(24 - neckHalfW - 0.1)} 40.4 L24 47.6 L${fmt(24 + neckHalfW + 0.1)} 40.4" fill="none" stroke="${kit.accent}" stroke-width="0.95" opacity="0.75"/>
+        </g>
+      </g>`;
+
+      // 2. 後ろ髪（首・肩より手前か奥か：ロング8/16は肩・ユニの後ろに落とすと自然）
+      const hairBack = hg.back
+        ? `<g>
+            <path d="${hg.back}" fill="${hair.deep}" stroke="${hairStroke}" stroke-width="${hairSW}"/>
+            ${isGekiga ? `<path d="${hg.back}" fill="url(#${uid}hatch)" opacity="0.35"/>` : ''}
+           </g>`
+        : '';
+
+      // 3. 首（首筋＋顎下落ち影）
+      const neckSvg = `<g>
+        <path d="M${fmt(24 - neckHalfW)} ${fmt(chin - 5.5)} L${fmt(24 - neckHalfW)} 42.4 L24 47.8 L${fmt(24 + neckHalfW)} 42.4 L${fmt(24 + neckHalfW)} ${fmt(chin - 5.5)} Z" fill="${isShade ? `url(#${uid}ngr)` : skin.mid}" stroke="${faceStroke}" stroke-width="${isGekiga ? 1.55 : 1.15}"/>
+        <!-- 顎の下の落ち影 -->
+        <path d="M${fmt(24 - neckHalfW)} ${fmt(chin - 4.0)} Q24 ${fmt(chin + 2.8)} ${fmt(24 + neckHalfW)} ${fmt(chin - 4.0)} L${fmt(24 + neckHalfW)} ${fmt(chin - 0.2)} Q24 ${fmt(chin + 5.2)} ${fmt(24 - neckHalfW)} ${fmt(chin - 0.2)} Z" fill="${skin.deep}" opacity="${isGekiga ? 0.92 : isShade ? 0.65 : 0.45}"/>
+        ${isGekiga ? `<path d="M${fmt(24 - neckHalfW)} 38 L${fmt(24 + neckHalfW)} 38 L${fmt(24 + neckHalfW)} 45.5 L24 47.8 L${fmt(24 - neckHalfW)} 45.5 Z" fill="url(#${uid}tone)" opacity="0.72"/>` : ''}
+        <!-- 首筋（胸鎖乳突筋） -->
+        <path d="M${fmt(24 - neckHalfW + 1.2)} ${fmt(chin - 0.5)} L22.2 44.8 M${fmt(24 + neckHalfW - 1.2)} ${fmt(chin - 0.5)} L25.8 44.8" fill="none" stroke="${skin.line}" stroke-width="${isGekiga ? 0.9 : 0.6}" opacity="${isGekiga ? 0.72 : 0.35}"/>
+      </g>`;
+
+      // 4. 耳（mark===0 は大耳を忠実強調！耳輪＆内影）
+      const earRx = f.mark === 0 ? 4.3 : 2.95;
+      const earRy = f.mark === 0 ? 6.2 : 5.4;
+      const earsSvg = [-1, 1].map(side => {
+        const ex = 24 + side * (w + (f.mark === 0 ? 0.8 : 0.15));
+        const eyEar = sp.earY;
+        const rot = side * (f.mark === 0 ? 11 : 7);
+        return `<g transform="rotate(${rot} ${fmt(ex)} ${fmt(eyEar)})">
+          <ellipse cx="${fmt(ex)}" cy="${fmt(eyEar)}" rx="${fmt(earRx)}" ry="${fmt(earRy)}" fill="${side > 0 ? skin.mid : skin.base}" stroke="${faceStroke}" stroke-width="${isGekiga ? 1.5 : 1.15}"/>
+          <path d="M${fmt(ex - side * 0.6)} ${fmt(eyEar - earRy * 0.52)} Q${fmt(ex + side * earRx * 0.58)} ${fmt(eyEar)} ${fmt(ex - side * 0.4)} ${fmt(eyEar + earRy * 0.55)}" fill="none" stroke="${skin.deep}" stroke-width="0.75" opacity="0.65"/>
+          <path d="M${fmt(ex - side * 0.2)} ${fmt(eyEar - 1.2)} Q${fmt(ex + side * 0.9)} ${fmt(eyEar + 0.5)} ${fmt(ex - side * 0.3)} ${fmt(eyEar + 1.8)}" fill="none" stroke="${skin.deep}" stroke-width="0.6" opacity="0.5"/>
+        </g>`;
+      }).join('');
+
+      // 5. 顔ベースの立体陰影（案A:スパッと1段 / 案B:滑らか多層 / 案C:ベタ影＋網点）
+      let faceShadeSvg = '';
+      if (isLine) {
+        faceShadeSvg = `
+          <path d="M${fmt(r - 2.6)} 15 C${fmt(r)} 30 ${fmt(r - 2.8)} 41 24 ${fmt(chin + 1)} L24 ${fmt(chin - 2.4)} C${fmt(r - 7.0)} 38.5 ${fmt(r - 5.2)} 28.5 ${fmt(r - 5.0)} 15 Z" fill="${skin.sh}" opacity="0.34"/>`;
+      } else if (isShade) {
+        faceShadeSvg = `
+          <path d="M${fmt(r - 2.4)} 15 C${fmt(r + 0.5)} 30 ${fmt(r - 2.2)} 41.5 24 ${fmt(chin + 1)} L${fmt(24 - 2)} ${fmt(chin - 1.2)} C${fmt(r - 7.5)} 38.5 ${fmt(r - 5.8)} 29.0 ${fmt(r - 5.2)} 15 Z" fill="${skin.sh}" opacity="0.38"/>
+          <ellipse cx="${fmt(24 - w * 0.44)}" cy="${fmt(ey + 6.5)}" rx="4.2" ry="2.7" fill="url(#${uid}bl)"/>
+          <ellipse cx="${fmt(24 + w * 0.44)}" cy="${fmt(ey + 6.5)}" rx="4.2" ry="2.7" fill="url(#${uid}bl)"/>
+          <!-- 左側逆光リムライト（ダーク背景映えの要） -->
+          <path d="M${fmt(l + 0.9)} 20.5 C${fmt(l + 0.8)} 31 ${fmt(l + 3.0)} 40 ${fmt(24 - 5.0)} ${fmt(chin - 1.2)}" fill="none" stroke="#c8f7e4" stroke-width="1.35" opacity="0.46" stroke-linecap="round"/>
+          <!-- 右頬への微かな暖色環境光 -->
+          <path d="M${fmt(r - 0.9)} 24 C${fmt(r - 0.9)} 32 ${fmt(r - 2.6)} 39 ${fmt(24 + 6.5)} ${fmt(chin - 2.2)}" fill="none" stroke="${skin.hi}" stroke-width="0.9" opacity="0.35"/>`;
+      } else {
+        // 劇画：大胆なベタ影＋網点トーン＋頬骨ライン
+        faceShadeSvg = `
+          <path d="M${fmt(r - 4.8)} 15 L${fmt(r + 1)} 15 L${fmt(r + 1)} ${fmt(chin + 2)} L24 ${fmt(chin + 2)} L26.4 ${fmt(chin - 3.6)} L${fmt(r - 5.2)} 39.2 L${fmt(r - 3.2)} 30.8 L${fmt(r - 5.2)} 24.5 Z" fill="${skin.deep}" opacity="0.52"/>
+          <path d="M${fmt(r - 7.0)} 16 L${fmt(r + 1)} 16 L${fmt(r + 1)} ${fmt(chin + 2)} L22 ${fmt(chin + 2)} L25 ${fmt(chin - 2.5)} L${fmt(r - 7.0)} 39 Z" fill="url(#${uid}tone)" opacity="0.72"/>
+          <path d="M${fmt(l - 0.5)} 18 L${fmt(l + 3.2)} 24 L${fmt(l + 1.8)} 35 L${fmt(l + 6.2)} 42.5 L${fmt(l - 0.5)} 44 Z" fill="url(#${uid}hatch)" opacity="0.45"/>
+          <path d="M${fmt(l + 2.8)} 34.8 Q${fmt(l + 5.8)} 37.2 ${fmt(l + 8.6)} 36.2 M${fmt(r - 2.8)} 34.8 Q${fmt(r - 5.8)} 37.2 ${fmt(r - 8.6)} 36.2" fill="none" stroke="${skin.deep}" stroke-width="0.75" opacity="0.62"/>
+          <path d="M${fmt(l + 0.8)} 21 C${fmt(l + 0.8)} 32 ${fmt(l + 3.2)} 40 ${fmt(24 - 6)} ${fmt(chin - 1.5)}" fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.34"/>`;
+      }
+
+      // 6. 絶不調時の額の青ざめ影
+      const gloomSvg = smile === -2
+        ? `<path d="M${fmt(l - 1)} 4 L${fmt(r + 1)} 4 L${fmt(r + 1)} 25 Q24 28 ${fmt(l - 1)} 25 Z" fill="#1d2f45" opacity="${isGekiga ? 0.34 : 0.22}"/>
+           ${isGekiga ? `<path d="M12 10 v13 M16 12 v13 M20 11 v14 M28 11 v14 M32 12 v13 M36 10 v13" stroke="#101822" stroke-width="0.7" opacity="0.55"/>` : ''}`
+        : '';
+
+      // 7. ひげ（輪郭クリップ内、既存BEARD_PATHSをスケーリングして精密フィット）
+      let beardSvg = '';
+      if (f.beard) {
+        const bCol = f.beard === 1 ? (isGekiga ? '#121816' : '#1a201e') : (isGekiga ? '#101413' : hair.dark);
+        beardSvg = `<path d="${BEARD_PATHS[f.beard]}" transform="translate(24 ${fmt(chin - 48)}) scale(${fmt(w / 17)} 1) translate(-24 0)" fill="${bCol}" opacity="${f.beard === 1 ? (isGekiga ? 0.42 : 0.26) : 0.96}"/>`;
+        if (f.beard === 1 && isGekiga) {
+          beardSvg += `<path d="${BEARD_PATHS[1]}" transform="translate(24 ${fmt(chin - 48)}) scale(${fmt(w / 17)} 1) translate(-24 0)" fill="url(#${uid}tone)" opacity="0.9"/>`;
+        }
+      }
+
+      // 8. 印（mark: 1そばかす / 2頬二本テープ — ヘアバンド3は髪の上へ配置）
+      let markFaceSvg = '';
+      if (f.mark === 1) {
+        const spots = [
+          [24 - w * 0.62, ey + 6.4, 0.78], [24 - w * 0.47, ey + 7.2, 0.68], [24 - w * 0.56, ey + 8.3, 0.58],
+          [24 + w * 0.62, ey + 6.4, 0.78], [24 + w * 0.47, ey + 7.2, 0.68], [24 + w * 0.56, ey + 8.3, 0.58]
+        ];
+        markFaceSvg = `<g fill="${skin.deep}" opacity="${isGekiga ? 0.72 : 0.58}">${spots.map(([x, y, rad]) => `<circle cx="${fmt(x)}" cy="${fmt(y)}" r="${rad}"/>`).join('')}</g>`;
+      } else if (f.mark === 2) {
+        // 元の「頬の二本斜めテープ/絆創膏」を少年漫画風にブラッシュアップ
+        const tx = 24 + w * 0.48, ty = ey + 6.2;
+        markFaceSvg = `<g transform="translate(${fmt(tx)} ${fmt(ty)}) rotate(27)">
+          <rect x="-3.4" y="-2.2" width="7.8" height="2.2" rx="0.6" fill="#0d1310" opacity="0.24" transform="translate(0.4 0.7)"/>
+          <rect x="-3.4" y="0.9" width="7.8" height="2.2" rx="0.6" fill="#0d1310" opacity="0.24" transform="translate(0.4 0.7)"/>
+          <rect x="-3.6" y="-2.5" width="7.8" height="2.1" rx="0.5" fill="#f3e5cf" stroke="${isGekiga ? '#121815' : '#8a6c52'}" stroke-width="0.45"/>
+          <rect x="-1.0" y="-2.3" width="2.6" height="1.7" rx="0.2" fill="#fff8ec"/>
+          <rect x="-3.6" y="0.7" width="7.8" height="2.1" rx="0.5" fill="#efe0c8" stroke="${isGekiga ? '#121815' : '#8a6c52'}" stroke-width="0.45"/>
+          <rect x="-1.0" y="0.9" width="2.6" height="1.7" rx="0.2" fill="#fff8ec"/>
+        </g>`;
+      }
+
+      // 9. 刈り上げベース（顔クリップ直後・目の前に配置して目を絶対に隠さない）
+      const shavedBaseSvg = hg.shaved
+        ? `<g>
+            <path d="${hg.shaved}" fill="${hair.shaved}" opacity="${isShade ? 0.62 : isGekiga ? 0.72 : 0.56}"/>
+            ${isGekiga ? `<path d="${hg.shaved}" fill="url(#${uid}tone)" opacity="0.7"/>` : ''}
+            ${isShade ? `<path d="${hg.shaved}" fill="${hair.dark}" opacity="0.2"/>` : ''}
+           </g>`
+        : '';
+
+      // 10. 前髪のおでこ落ち影（顔の上・目より下に薄く乗せる）
+      const bangShadowSvg = hg.bangShadow
+        ? `<path d="${hg.bangShadow}" fill="${skin.deep}" opacity="${isGekiga ? 0.42 : isShade ? 0.34 : 0.24}"/>`
+        : '';
+
+      // 11. パーツ（目・眉・鼻・口）
+      const { eyesOut, browsOut } = renderEyesAndBrows({ f, smile, style, skin, hair, uid, sp, ey });
+      const noseSvg = renderNose({ f, style, skin, ey });
+      const mouthSvg = renderMouth({ f, smile, style, skin, chin, ey });
+
+      // 12. メイン髪（ツヤ・毛流れ・リムライト）
+      let hairMainSvg = '';
+      if (hg.bald) {
+        hairMainSvg = `
+          <path d="${hg.hi}" fill="#ffffff" opacity="${isShade ? 0.5 : isGekiga ? 0.65 : 0.42}"/>
+          <path d="${hg.rim}" fill="none" stroke="${isGekiga ? '#fff' : '#d6f5e8'}" stroke-width="1.2" opacity="0.45" stroke-linecap="round"/>`;
+      } else {
+        const hiOpacity = isGekiga ? 0.82 : isShade ? 0.54 : 0.38;
+        const hiColor = isGekiga ? (f.tone >= 10 && f.tone !== 12 ? '#fff6dc' : '#dce8e3') : hair.hi;
+        const rimColor = isGekiga ? '#e6efeb' : hair.rim;
+        const rimW = isGekiga ? 1.05 : isShade ? 1.45 : 0.9;
+        const rimOp = isGekiga ? 0.58 : isShade ? 0.68 : 0.48;
+
+        hairMainSvg = `<g>
+          <path d="${hg.main}" fill="${hairFill}" stroke="${hairStroke}" stroke-width="${hairSW}" stroke-linejoin="${isGekiga ? 'miter' : 'round'}"/>
+          ${isGekiga && hg.shaved ? `<path d="${hg.main}" fill="url(#${uid}hatch)" opacity="0.25"/>` : ''}
+          ${hg.buzz ? `<path d="${hg.strands}" fill="none" stroke="${hair.hi}" stroke-width="0.65" opacity="0.65" stroke-linecap="round"/>` : `<path d="${hg.strands}" fill="none" stroke="${isGekiga ? hair.hi : hair.deep}" stroke-width="${isGekiga ? 0.68 : 0.55}" opacity="${isGekiga ? 0.42 : 0.48}" stroke-linecap="round"/>`}
+          <!-- 天使の輪／カミナリ艶ハイライト -->
+          <path d="${hg.hi}" fill="${hiColor}" opacity="${hiOpacity}"/>
+          <!-- ダーク背景対策バックリムライト -->
+          <path d="${hg.rim}" fill="none" stroke="${rimColor}" stroke-width="${rimW}" opacity="${rimOp}" stroke-linecap="round"/>
+          ${hg.tie || ''}
+        </g>`;
+      }
+
+      // 13. ヘアバンド（mark===3：額の上を横切り髪の上からフィット）
+      let headbandSvg = '';
+      if (f.mark === 3) {
+        const bw = w + 1.4;
+        const hbL = 24 - bw, hbR = 24 + bw;
+        headbandSvg = `<g>
+          <path d="M${fmt(hbL)} 19.6 Q24 13.4 ${fmt(hbR)} 19.6 L${fmt(hbR)} 22.8 Q24 16.6 ${fmt(hbL)} 22.8 Z" fill="#0d1411" opacity="0.32" transform="translate(0 0.85)"/>
+          <path d="M${fmt(hbL)} 19.4 Q24 13.0 ${fmt(hbR)} 19.4 L${fmt(hbR)} 22.4 Q24 16.0 ${fmt(hbL)} 22.4 Z" fill="${isGekiga ? '#eceee6' : '#e6ebe0'}" stroke="${isGekiga ? '#121815' : '#58665f'}" stroke-width="0.65"/>
+          <path d="M${fmt(hbL + 3)} 20.6 Q24 14.8 ${fmt(hbR - 3)} 20.6" fill="none" stroke="#9aa89f" stroke-width="0.5" opacity="0.7"/>
+          <path d="M${fmt(hbL + 1.5)} 20.1 Q24 13.9 ${fmt(24 + 4)} 15.8" fill="none" stroke="#fff" stroke-width="0.7" opacity="0.85"/>
+        </g>`;
+      }
+
+      // 14. 絶不調時の冷や汗（smile === -2）
+      const sweatSvg = smile <= -2
+        ? `<g transform="translate(${fmt(r - 0.8)} 19.5)">
+            <path d="M0 0 C-3.2 4.4 -2.8 7.8 0 8.2 C2.8 7.8 3.2 4.4 0 0 Z" fill="${isGekiga ? '#d5eaff' : '#9ed4ff'}" stroke="${isGekiga ? '#13283d' : '#2e6596'}" stroke-width="0.75"/>
+            <path d="M-0.8 2.4 C-1.6 4.2 -1.4 5.8 -0.6 6.4" fill="none" stroke="#ffffff" stroke-width="0.75" stroke-linecap="round"/>
+          </g>`
+        : '';
+
+      // 組み立て（Zオーダー厳守：後ろ髪 -> ユニ -> 首 -> 耳 -> 顔(+陰影/ひげ/印/おでこ影/刈り上げ) -> 口・鼻・目 -> 前髪/髪 -> 眉 -> ヘアバンド -> 汗）
+      return `<svg viewBox="-5 -5 58 62" role="img" aria-label="選手顔(${style})">
+        <defs>${defs.join('')}</defs>
+        ${hairBack}
+        ${kitBody}
+        ${neckSvg}
+        ${earsSvg}
+        <g>
+          <path d="${outline}" fill="${skinFill}"/>
+          <g clip-path="url(#${uid}hc)">
+            ${faceShadeSvg}
+            ${shavedBaseSvg}
+            ${gloomSvg}
+            ${beardSvg}
+            ${markFaceSvg}
+            ${bangShadowSvg}
+          </g>
+          <path d="${outline}" fill="none" stroke="${faceStroke}" stroke-width="${faceSW}" stroke-linejoin="${isGekiga ? 'miter' : 'round'}"/>
+        </g>
+        ${mouthSvg}
+        ${noseSvg}
+        ${eyesOut}
+        ${hairMainSvg}
+        ${browsOut}
+        ${headbandSvg}
+        ${sweatSvg}
+      </svg>`;
+    }
+
+    function renderByStyle(f, smile, style, kitKey) {
+      try {
+        if (style === 'orig') return renderOriginal(f, smile, kitKey);
+        return renderStyledPortrait(f, smile, style, kitKey);
+      } catch (err) {
+        console.error(err);
+        return `<svg viewBox="0 0 48 55"><text x="4" y="28" fill="#ef7b5b" font-size="6">Render Error</text></svg>`;
+      }
+    }
+
+    /* =====================================================================
+       8. アプリケーション状態とUIレンダリング
+       ===================================================================== */
+    const state = {
+      features: { ...PRESET_PLAYERS[0].features },
+      activePresetIdx: 0,
+      mood: 0,
+      kit: 'green',
+      stageBg: '#121715',
+      smallSize: 52,
+      rosterMoodMode: 'mixed',
+      exprModel: 'current',
+      exprSize: 112,
+      partsStyle: 'line',
+      partsCat: 'all'
+    };
+
+    const STYLE_DEFS = [
+      { key: 'orig',   name: '現行版',             badge: 'ORIGINAL', color: '#8c9e95', cls: '' },
+      { key: 'line',   name: '案A：すっきり線画',  badge: 'LINE',     color: '#58d69a', cls: 'c-line' },
+      { key: 'shade',  name: '案B：陰影しっかり',  badge: 'SHADE',    color: '#e6c25b', cls: 'c-shade' },
+      { key: 'gekiga', name: '案C：劇画寄り',      badge: 'GEKIGA',   color: '#ef7b5b', cls: 'c-gekiga' }
+    ];
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('SVGコードをコピーしました');
+      } catch (e) {
+        showToast('コピーに失敗しました');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function applyStageBg() {
+      document.documentElement.style.setProperty('--stage-bg', state.stageBg);
+    }
+
+    /* セクション01：表情ボタン・プリセット・大表示・手動エディタ */
+    function renderMoodButtons() {
+      const wrap = document.getElementById('big-mood-btns');
+      wrap.innerHTML = MOOD_META.map(m =>
+        `<button class="btn${state.mood === m.v ? ' active' : ''}" data-mood="${m.v}" title="${m.sub}">${m.v > 0 ? '+' + m.v : m.v}</button>`
+      ).join('');
+      wrap.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mood = Number(btn.dataset.mood);
+          renderMoodButtons();
+          renderBigComparison();
+          if (state.exprModel === 'current') renderExpressionSection();
+        });
+      });
+    }
+
+    function renderPresetStrip() {
+      const wrap = document.getElementById('preset-strip');
+      wrap.innerHTML = PRESET_PLAYERS.map((p, idx) => `
+        <button class="preset-chip${state.activePresetIdx === idx ? ' active' : ''}" data-idx="${idx}">
+          <span class="mini-thumb">${renderByStyle(p.features, 0, 'line', state.kit)}</span>
+          <span>${p.label}</span>
+        </button>
+      `).join('');
+      wrap.querySelectorAll('.preset-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.idx);
+          state.activePresetIdx = i;
+          state.features = { ...PRESET_PLAYERS[i].features };
+          syncEditorInputs();
+          renderPresetStrip();
+          renderBigComparison();
+          if (state.exprModel === 'current') renderExpressionSection();
+        });
+      });
+    }
+
+    function renderBigComparison() {
+      const grid = document.getElementById('big-grid');
+      const svgs = {};
+      STYLE_DEFS.forEach(s => { svgs[s.key] = renderByStyle(state.features, state.mood, s.key, state.kit); });
+      grid.innerHTML = STYLE_DEFS.map(s => `
+        <div class="big-card ${s.cls}">
+          <div class="big-card-head">
+            <span><span class="dot" style="background:${s.color}"></span>${s.name}</span>
+            <span class="tag">${s.badge}</span>
+          </div>
+          <div class="big-stage">${svgs[s.key]}</div>
+          <div class="big-card-foot">
+            <span>260px相当・表情 ${state.mood > 0 ? '+' + state.mood : state.mood}</span>
+            <button class="btn copy-svg-btn" data-style="${s.key}" style="padding:4px 8px;font-size:11px;">SVGコピー</button>
+          </div>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('.copy-svg-btn').forEach(btn => {
+        btn.addEventListener('click', () => copyTextFallback(svgs[btn.dataset.style]));
+      });
+
+      const summary = document.getElementById('feature-summary');
+      summary.textContent = `features = ${JSON.stringify(state.features)}`;
+    }
+
+    function buildEditorFields() {
+      const wrap = document.getElementById('editor-grid');
+      wrap.innerHTML = Object.keys(FACE_PART_MAX).map(key => {
+        const opts = PART_LABELS[key].map((lbl, i) => `<option value="${i}">${lbl}</option>`).join('');
+        return `<div class="field">
+          <label for="ed-${key}"><span>${PART_TITLES[key].split(' (')[0]}</span><span class="code">${key}</span></label>
+          <select id="ed-${key}" class="inp" data-key="${key}">${opts}</select>
+        </div>`;
+      }).join('');
+
+      wrap.querySelectorAll('select').forEach(sel => {
+        sel.addEventListener('change', () => {
+          state.activePresetIdx = -1;
+          state.features[sel.dataset.key] = Number(sel.value);
+          renderPresetStrip();
+          renderBigComparison();
+          if (state.exprModel === 'current') renderExpressionSection();
+        });
+      });
+      syncEditorInputs();
+    }
+
+    function syncEditorInputs() {
+      Object.keys(FACE_PART_MAX).forEach(key => {
+        const el = document.getElementById(`ed-${key}`);
+        if (el) el.value = String(state.features[key] ?? 0);
+      });
+    }
+
+    /* セクション02：小表示（24〜52px）一覧＋UI実戦リスト */
+    function renderSmallComparison() {
+      const matrix = document.getElementById('small-matrix');
+      const sz = state.smallSize;
+      matrix.innerHTML = STYLE_DEFS.map(s => {
+        const items = ROSTER_24.map((pl, idx) => {
+          const mood = state.rosterMoodMode === 'mixed' ? pl.mood : 0;
+          const svg = renderByStyle(pl.features, mood, s.key, state.kit);
+          return `<div class="roster-item" data-ridx="${idx}" title="#${pl.no} ${pl.name} (${pl.pos}) を大表示へ読込">
+            <div style="width:${sz}px;height:${sz}px;display:flex;align-items:center;justify-content:center;">${svg}</div>
+            ${sz >= 36 ? `<span class="no">#${pl.no}</span><span class="nm">${pl.name}</span>` : `<span class="no">${pl.no}</span>`}
+          </div>`;
+        }).join('');
+        return `<div class="small-panel">
+          <div class="small-panel-head">
+            <span style="color:${s.color}">${s.name}</span>
+            <span class="tag">${sz}px × 24名</span>
+          </div>
+          <div class="roster-grid">${items}</div>
+        </div>`;
+      }).join('');
+
+      matrix.querySelectorAll('.roster-item').forEach(el => {
+        el.addEventListener('click', () => {
+          const pl = ROSTER_24[Number(el.dataset.ridx)];
+          state.activePresetIdx = -1;
+          state.features = { ...pl.features };
+          state.mood = state.rosterMoodMode === 'mixed' ? pl.mood : 0;
+          syncEditorInputs();
+          renderMoodButtons();
+          renderPresetStrip();
+          renderBigComparison();
+          if (state.exprModel === 'current') renderExpressionSection();
+          showToast(`#${pl.no} ${pl.name} を大表示へ読み込みました`);
+          document.getElementById('sec-big').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      // 24px UI埋め込み模擬リスト（各案6名）
+      const mockWrap = document.getElementById('ui-mock-list');
+      const sample6 = [ROSTER_24[0], ROSTER_24[3], ROSTER_24[5], ROSTER_24[6], ROSTER_24[8], ROSTER_24[17]];
+      const arrowMap = { '-2': ['↓↓', '#6ea8dc'], '-1': ['↓', '#9ab3b0'], '0': ['→', '#8c9e95'], '1': ['↑', '#88dfaa'], '2': ['↑↑', '#f2c95c'] };
+      mockWrap.innerHTML = STYLE_DEFS.map(s => {
+        const rows = sample6.map(pl => {
+          const [ar, ac] = arrowMap[String(pl.mood)];
+          return `<div class="ui-row">
+            <div class="ui-row-left">
+              <div style="width:24px;height:24px;flex-shrink:0;">${renderByStyle(pl.features, pl.mood, s.key, state.kit)}</div>
+              <span class="pos-badge">${pl.pos}</span>
+              <span style="font-weight:700;font-size:12px;">${pl.name}</span>
+            </div>
+            <span class="cond-dot" style="color:${ac}">${ar}</span>
+          </div>`;
+        }).join('');
+        return `<div class="ui-mock-card"><h4 style="color:${s.color}">${s.name}（24px）</h4>${rows}</div>`;
+      }).join('');
+    }
+
+    /* セクション03：表情5段階 */
+    function renderExpressionSection() {
+      const wrap = document.getElementById('expr-rows');
+      const modelMap = {
+        '0': PRESET_PLAYERS[0].features,
+        '1': PRESET_PLAYERS[1].features,
+        '2': PRESET_PLAYERS[8].features,
+        '3': PRESET_PLAYERS[3].features,
+        '4': PRESET_PLAYERS[10].features
+      };
+      const f = state.exprModel === 'current' ? state.features : modelMap[state.exprModel];
+      const sz = state.exprSize;
+
+      wrap.innerHTML = STYLE_DEFS.map(s => {
+        const cells = MOOD_META.map(m => `
+          <div class="expr-cell">
+            <div style="width:${sz}px;max-width:100%;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;">
+              ${renderByStyle(f, m.v, s.key, state.kit)}
+            </div>
+            <div class="expr-label" style="color:${m.color}">
+              ${m.label}
+              <small>${m.sub}</small>
+            </div>
+          </div>
+        `).join('');
+        return `<div class="expr-row">
+          <div class="expr-row-head">
+            <span style="color:${s.color}">${s.name}</span>
+            <span class="tag">${sz}px × 5段階</span>
+          </div>
+          <div class="expr-strip">${cells}</div>
+        </div>`;
+      }).join('');
+    }
+
+    /* セクション04：全部品一覧（全11カテゴリ） */
+    function renderPartTabs() {
+      const tabs = document.getElementById('part-tabs');
+      const keys = ['all', ...Object.keys(FACE_PART_MAX)];
+      tabs.innerHTML = keys.map(k => {
+        const label = k === 'all' ? 'すべて表示' : PART_TITLES[k].split(' (')[0];
+        return `<button class="btn${state.partsCat === k ? ' active' : ''}" data-cat="${k}">${label}</button>`;
+      }).join('');
+      tabs.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.partsCat = btn.dataset.cat;
+          renderPartTabs();
+          renderPartsCatalog();
+        });
+      });
+    }
+
+    function renderPartsCatalog() {
+      const wrap = document.getElementById('parts-container');
+      const cats = state.partsCat === 'all' ? Object.keys(FACE_PART_MAX) : [state.partsCat];
+      // 全部品が見やすい基準顔（髪が見えるように髪型変更時は固定のすっきり顔、mark/beard/tone等は分かりやすい基準）
+      const base = { shape: 0, hair: 2, eyes: 0, brow: 2, nose: 0, mouth: 1, skin: 2, spacing: 0, mark: 4, tone: 0, beard: 0 };
+
+      wrap.innerHTML = cats.map(key => {
+        const max = FACE_PART_MAX[key];
+        const cards = [];
+        for (let i = 0; i <= max; i++) {
+          const testF = { ...base, [key]: i };
+          // パーツが見やすいよう補助調整（番号自体は一切変えない）
+          if (key === 'hair' && (i === 9 || i === 10 || i === 11 || i === 14)) testF.tone = 1;
+          if (key === 'tone') { testF.hair = 3; }
+          if (key === 'beard') { testF.hair = 2; testF.tone = 0; }
+          if (key === 'mark' && i === 3) testF.hair = 2;
+
+          let previewHtml = '';
+          if (state.partsStyle === 'all') {
+            previewHtml = `<div class="pair">${STYLE_DEFS.map(s => renderByStyle(testF, 0, s.key, state.kit)).join('')}</div>`;
+          } else {
+            previewHtml = `<div style="width:82px;height:82px;display:flex;align-items:center;justify-content:center;">${renderByStyle(testF, 0, state.partsStyle, state.kit)}</div>`;
+          }
+
+          let swatch = '';
+          if (key === 'skin') swatch = `<div class="swatch" style="background:${FACE_SKIN[i]}"></div>`;
+          if (key === 'tone') swatch = `<div class="swatch" style="background:${hairColor(testF)}"></div>`;
+
+          cards.push(`<div class="part-card" data-key="${key}" data-val="${i}" title="クリックで ${key}=${i} を上段へ適用">
+            ${previewHtml}
+            ${swatch}
+            <span class="pidx">${key}: ${i}</span>
+            <span class="pdesc">${PART_LABELS[key][i].replace(/^\d+\s*/, '')}</span>
+          </div>`);
+        }
+
+        const extraNote = key === 'mark'
+          ? '※ 4〜6 は現行 portrait.js で未描画のため、番号互換上そのまま無印としています。'
+          : key === 'hair'
+            ? '※ 9/10/11/14 は刈り上げ下地あり、13 はスポーツ坊主、15 はスキンヘッド。'
+            : key === 'eyes'
+              ? '※ 2=タレ目・4=つり目（添付 portrait.js の回転角式に準拠）。'
+              : '';
+
+        return `<div>
+          <h3 class="part-section-title">${PART_TITLES[key]} <span class="note">${extraNote}</span></h3>
+          <div class="parts-grid${state.partsStyle === 'all' ? ' compare-mode' : ''}">${cards.join('')}</div>
+        </div>`;
+      }).join('');
+
+      wrap.querySelectorAll('.part-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const k = card.dataset.key;
+          const v = Number(card.dataset.val);
+          state.activePresetIdx = -1;
+          state.features[k] = v;
+          syncEditorInputs();
+          renderPresetStrip();
+          renderBigComparison();
+          if (state.exprModel === 'current') renderExpressionSection();
+          showToast(`${k} = ${v} (${PART_LABELS[k][v]}) を適用しました`);
+        });
+      });
+    }
+
+    /* =====================================================================
+       9. 初期化 & イベントバインド
+       ===================================================================== */
+    function init() {
+      applyStageBg();
+      renderMoodButtons();
+      renderPresetStrip();
+      buildEditorFields();
+      renderBigComparison();
+      renderSmallComparison();
+      renderExpressionSection();
+      renderPartTabs();
+      renderPartsCatalog();
+
+      document.getElementById('kit-select').addEventListener('change', e => {
+        state.kit = e.target.value;
+        renderPresetStrip();
+        renderBigComparison();
+        renderSmallComparison();
+        renderExpressionSection();
+        renderPartsCatalog();
+      });
+
+      document.getElementById('stage-bg-select').addEventListener('change', e => {
+        state.stageBg = e.target.value;
+        applyStageBg();
+      });
+
+      document.getElementById('btn-apply-seed').addEventListener('click', () => {
+        const seed = Number(document.getElementById('seed-input').value) | 0;
+        try {
+          state.features = faceFeatures(seed);
+          state.activePresetIdx = -1;
+          syncEditorInputs();
+          renderPresetStrip();
+          renderBigComparison();
+          if (state.exprModel === 'current') renderExpressionSection();
+          showToast(`seed=${seed} から顔を生成しました`);
+        } catch (err) {
+          showToast('シード生成エラー');
+        }
+      });
+
+      document.getElementById('btn-random-seed').addEventListener('click', () => {
+        const seed = Math.floor(Math.random() * 999999);
+        document.getElementById('seed-input').value = String(seed);
+        state.features = faceFeatures(seed);
+        state.activePresetIdx = -1;
+        syncEditorInputs();
+        renderPresetStrip();
+        renderBigComparison();
+        if (state.exprModel === 'current') renderExpressionSection();
+        showToast(`ランダム seed=${seed} を生成しました`);
+      });
+
+      document.querySelectorAll('.small-size-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.small-size-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.smallSize = Number(btn.dataset.size);
+          renderSmallComparison();
+        });
+      });
+
+      document.querySelectorAll('.roster-mood-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.roster-mood-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.rosterMoodMode = btn.dataset.mode;
+          renderSmallComparison();
+        });
+      });
+
+      document.getElementById('expr-model-select').addEventListener('change', e => {
+        state.exprModel = e.target.value;
+        renderExpressionSection();
+      });
+
+      document.querySelectorAll('.expr-size-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.expr-size-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.exprSize = Number(btn.dataset.size);
+          renderExpressionSection();
+        });
+      });
+
+      document.querySelectorAll('.parts-style-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.parts-style-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.partsStyle = btn.dataset.style;
+          renderPartsCatalog();
+        });
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  </script>
+</body>
+</html>

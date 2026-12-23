@@ -1,0 +1,3211 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>高校サッカー監督ゲーム 試合演出プロトタイプ</title>
+<style>
+  /* =========================================================
+     1. デザイントークン & チームカラー変数（差し替え対応）
+     ========================================================= */
+  :root {
+    /* ベースUI：ダーク基調・クールなスポーツ中継トーン */
+    --bg-page: #070a0f;
+    --bg-panel: #10151e;
+    --bg-panel-deep: #0b0f16;
+    --bg-elevated: #171e2b;
+    --line-subtle: rgba(255, 255, 255, 0.14);
+    --line-strong: rgba(255, 255, 255, 0.28);
+    --text-main: #f3f6fb;
+    --text-sub: #b4bfd0;
+    --text-dim: #8b98ae;
+
+    /* ステータスカラー */
+    --yellow-card: #f5b800;
+    --yellow-card-dark: #a67400;
+    --red-card: #e5243b;
+    --red-card-dark: #8f0f21;
+    --in-green: #22c55e;
+    --out-red: #ef4444;
+    --win-gold: #e5b84b;
+    --loss-steel: #6b809d;
+
+    /* ホームチーム（自校）初期値：蒼稜ブルー（JSで動的更新） */
+    --home-color: #1f70ff;
+    --home-dark: #103c94;
+    --home-light: #6ca6ff;
+    --home-on: #f8fafc;
+    --home-rgb: 31, 112, 255;
+
+    /* アウェイチーム（相手校）初期値：朱雀クリムゾン（JSで動的更新） */
+    --away-color: #d93048;
+    --away-dark: #7a1423;
+    --away-light: #ff7a8b;
+    --away-on: #f8fafc;
+    --away-rgb: 217, 48, 72;
+
+    /* イージング */
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-out-sharp: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-in-expo: cubic-bezier(0.7, 0, 0.84, 0);
+    --ease-impact: cubic-bezier(0.2, 0.9, 0.2, 1.12);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg-page);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  /* 数字は等幅表示でスコア・時間のズレを防ぐ */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ボタン共通リセット：最小44px厳守 */
+  button {
+    font-family: inherit;
+    font-size: 12px;
+    min-height: 44px;
+    min-width: 44px;
+    border: 1px solid var(--line-subtle);
+    background: rgba(16, 21, 30, 0.94);
+    color: var(--text-main);
+    cursor: pointer;
+    border-radius: 6px;
+    padding: 0 10px;
+    transition: transform 0.12s ease, background-color 0.16s ease, border-color 0.16s ease;
+    touch-action: manipulation;
+    user-select: none;
+  }
+
+  button:active {
+    transform: scale(0.96);
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--home-light);
+    outline-offset: 1px;
+  }
+
+  /* =========================================================
+     2. ステージ枠（スマホ横持ち 844×390 基準）
+     ========================================================= */
+  .stage-wrap {
+    width: 100%;
+    max-width: 844px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 844 / 390;
+    background: #14281a;
+    overflow: hidden;
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  /* 低身長横持ち（844x390等）では枠線を省きぴったり全画面表示 */
+  @media (max-height: 430px) and (orientation: landscape) {
+    .stage {
+      border: none;
+      box-shadow: none;
+      width: 100vw;
+      height: 100vh;
+      max-height: 390px;
+    }
+    .spec-sheet {
+      display: none;
+    }
+  }
+
+  /* =========================================================
+     3. 背景ピッチ（3Dパース風 SVG＋選手移動）
+     ========================================================= */
+  .pitch-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    transition: transform 0.65s var(--ease-out-expo);
+    transform-origin: center center;
+  }
+
+  .pitch-layer svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* シーンに応じた軽いカメラワーク（transformのみで軽量） */
+  .stage[data-cam="chance"] .pitch-layer { transform: scale(1.06) translate3d(-2%, 0, 0); }
+  .stage[data-cam="goal"] .pitch-layer   { transform: scale(1.09) translate3d(-4%, -1%, 0); }
+  .stage[data-cam="concede"] .pitch-layer{ transform: scale(1.06) translate3d(3%, 0, 0); }
+  .stage[data-cam="kickoff"] .pitch-layer{ transform: scale(1.03); }
+
+  /* ボール・選手コマのアニメーション補助 */
+  #pitch-ball {
+    transition: transform 0.75s var(--ease-out-expo);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  #home-fw-10, #away-fw-9, #home-mf-14, #home-mf-7, #home-df-4 {
+    transition: transform 0.8s var(--ease-out-expo);
+  }
+  #right-goal-net, #left-goal-net {
+    transition: transform 0.25s ease;
+    transform-box: fill-box;
+    transform-origin: left center;
+  }
+
+  /* ゴールネット揺れ */
+  @keyframes netShake {
+    0%   { transform: scaleX(1) skewY(0deg); }
+    20%  { transform: scaleX(1.12) skewY(-3deg); }
+    45%  { transform: scaleX(0.95) skewY(2deg); }
+    70%  { transform: scaleX(1.05) skewY(-1deg); }
+    100% { transform: scaleX(1) skewY(0deg); }
+  }
+  .net-shake {
+    animation: netShake 0.55s ease-out;
+  }
+
+  /* =========================================================
+     4. 常時HUD（左上スコアボード / 右上案・色切替 / 下部ドック）
+     ========================================================= */
+  .hud-top {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    z-index: 40;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  .hud-top > * {
+    pointer-events: auto;
+  }
+
+  /* 左上スコアボード（添付画面のダーク角丸＋プロ中継風） */
+  .scoreboard {
+    background: rgba(11, 15, 22, 0.90);
+    border: 1px solid var(--line-subtle);
+    border-radius: 6px;
+    padding: 5px 10px;
+    min-width: 248px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .sb-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sb-team {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .sb-swatch {
+    width: 10px;
+    height: 14px;
+    border-radius: 2px;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+
+  .sb-swatch.home { background: var(--home-color); }
+  .sb-swatch.away { background: var(--away-color); }
+
+  .sb-score {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 4px;
+    font-size: 18px;
+    font-weight: 900;
+    line-height: 1.25;
+  }
+
+  .sb-score .sep {
+    color: var(--text-dim);
+    font-size: 13px;
+  }
+
+  .sb-score-bump {
+    display: inline-block;
+    transition: transform 0.25s var(--ease-impact), color 0.25s ease;
+  }
+  .sb-score-bump.bumped {
+    transform: scale(1.35);
+    color: var(--home-light);
+  }
+  .sb-score-bump.bumped-away {
+    transform: scale(1.35);
+    color: var(--away-light);
+  }
+
+  .sb-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 3px;
+    padding-top: 3px;
+    border-top: 1px solid rgba(255, 255, 255, 0.09);
+    font-size: 11px;
+    color: var(--text-sub);
+    gap: 10px;
+    line-height: 1.2;
+  }
+
+  .sb-clock {
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  /* 右上コントロール：案A(抑えめ) / 案B(派手) / チーム色 */
+  .top-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mode-group {
+    display: flex;
+    background: rgba(11, 15, 22, 0.90);
+    border: 1px solid var(--line-subtle);
+    border-radius: 6px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    font-weight: 800;
+    font-size: 12px;
+    padding: 0 11px;
+    min-width: 72px;
+    min-height: 44px;
+    border-radius: 4px;
+    letter-spacing: 0.03em;
+  }
+
+  .mode-btn.active {
+    background: #f1f5f9;
+    color: #0b0f16;
+  }
+
+  .mode-btn.active[data-style="flashy"] {
+    background: var(--home-color);
+    color: var(--home-on);
+  }
+
+  .color-toggle-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(11, 15, 22, 0.90);
+    font-weight: 700;
+    font-size: 12px;
+    padding: 0 10px;
+    min-width: 66px;
+    min-height: 48px;
+  }
+
+  .color-pair {
+    display: inline-flex;
+    align-items: center;
+  }
+  .color-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+  }
+  .color-dot.home { background: var(--home-color); }
+  .color-dot.away { background: var(--away-color); margin-left: -3px; }
+
+  /* チームカラー変更ポップオーバー */
+  .color-popover {
+    position: absolute;
+    top: 62px;
+    right: 8px;
+    z-index: 65;
+    width: 318px;
+    background: rgba(12, 16, 24, 0.97);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    padding: 12px;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.72);
+    display: none;
+  }
+
+  .color-popover.open {
+    display: block;
+    animation: popFade 0.16s var(--ease-out-sharp);
+  }
+
+  @keyframes popFade {
+    from { opacity: 0; transform: translate3d(0, -6px, 0); }
+    to   { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+
+  .cp-row {
+    margin-bottom: 10px;
+  }
+  .cp-row:last-child {
+    margin-bottom: 0;
+  }
+
+  .cp-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .cp-swatches {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .swatch-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 5px;
+    border: 2px solid rgba(255, 255, 255, 0.18);
+  }
+
+  .swatch-btn.selected {
+    border-color: #ffffff;
+    box-shadow: inset 0 0 0 2px #0b0f16;
+  }
+
+  .cp-picker {
+    width: 44px;
+    height: 44px;
+    padding: 2px;
+    background: #1a2230;
+    border: 1px solid var(--line-strong);
+    border-radius: 5px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .cp-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .cp-actions button {
+    flex: 1;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  /* 下部シーン再生ドック（全9ボタン高さ44px以上・844pxで1行収容） */
+  .dock {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 6px;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px;
+    background: rgba(11, 15, 22, 0.90);
+    border: 1px solid var(--line-subtle);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .dock::-webkit-scrollbar { display: none; }
+
+  .scene-btn {
+    flex: 1 0 78px;
+    min-width: 74px;
+    min-height: 44px;
+    height: 44px;
+    padding: 2px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    background: rgba(25, 32, 46, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 5px;
+    color: var(--text-main);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .scene-btn .num {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-dim);
+    line-height: 1;
+  }
+
+  .scene-btn .lbl {
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  .scene-btn::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: transparent;
+    transition: background-color 0.15s ease;
+  }
+
+  .scene-btn[data-scene="kickoff"]::after  { background: var(--home-color); }
+  .scene-btn[data-scene="chance"]::after   { background: var(--home-light); }
+  .scene-btn[data-scene="goal"]::after     { background: var(--home-color); }
+  .scene-btn[data-scene="concede"]::after  { background: var(--away-color); }
+  .scene-btn[data-scene="yellow"]::after   { background: var(--yellow-card); }
+  .scene-btn[data-scene="red"]::after      { background: var(--red-card); }
+  .scene-btn[data-scene="sub"]::after      { background: var(--in-green); }
+  .scene-btn[data-scene="ht"]::after       { background: #94a3b8; }
+  .scene-btn[data-scene="ft"]::after       { background: var(--win-gold); }
+
+  .scene-btn.active {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.55);
+  }
+  .scene-btn.active .num {
+    color: var(--text-main);
+  }
+
+  /* 初回ガイドチップ（ボタン操作で自動非表示） */
+  .idle-hint {
+    position: absolute;
+    bottom: 62px;
+    left: 50%;
+    transform: translate3d(-50%, 0, 0);
+    z-index: 30;
+    background: rgba(11, 15, 22, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: var(--text-sub);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 14px;
+    border-radius: 4px;
+    white-space: nowrap;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .idle-hint.hidden { opacity: 0; }
+
+  /* =========================================================
+     5. 演出オーバーレイ共通（タップでスキップ可能）
+     ========================================================= */
+  .fx-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .fx-layer.playing {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  /* タップスキップ表示＋再生時間プログレスバー */
+  .skip-bar {
+    position: absolute;
+    top: 64px;
+    left: 50%;
+    transform: translate3d(-50%, 0, 0);
+    z-index: 58;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+    background: rgba(10, 14, 21, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-sub);
+    letter-spacing: 0.04em;
+    pointer-events: none;
+  }
+
+  .fx-layer.playing .skip-bar {
+    display: flex;
+  }
+
+  .skip-progress-wrap {
+    width: 68px;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.2);
+    overflow: hidden;
+  }
+
+  .skip-progress-fill {
+    width: 100%;
+    height: 100%;
+    background: var(--home-light);
+    transform-origin: left center;
+    transform: scaleX(0);
+  }
+
+  @keyframes progLinear {
+    from { transform: scaleX(0); }
+    to   { transform: scaleX(1); }
+  }
+
+  /* 選手顔SVGの共通枠 */
+  .portrait-frame {
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, rgba(30, 39, 54, 0.95) 0%, rgba(12, 16, 24, 0.98) 100%);
+  }
+
+  .portrait-frame svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .portrait-frame.home-tint {
+    background: linear-gradient(160deg, rgba(var(--home-rgb), 0.34) 0%, rgba(10, 14, 22, 0.96) 72%);
+  }
+
+  .portrait-frame.away-tint {
+    background: linear-gradient(160deg, rgba(var(--away-rgb), 0.34) 0%, rgba(10, 14, 22, 0.96) 72%);
+  }
+
+  /* 共通退場フェードクラス（スキップまたは終了時） */
+  .fx-out {
+    opacity: 0 !important;
+    transition: opacity 0.22s ease, transform 0.22s ease !important;
+  }
+
+  /* 英語マイクロ見出し（最小11px厳守） */
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    line-height: 1.1;
+  }
+
+  /* =========================================================
+     6. 案A：抑えめ（Broadcast Tactical）スタイル定義
+     ※ ゴール以外はすべて画面面積 33% 以内（実測10〜19%）
+     ========================================================= */
+
+  /* 6-1. 抑えめ：キックオフ (1.6s / 中央細帯 17%) */
+  .sub-kickoff {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 68px;
+    transform: translate3d(0, -50%, 0);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .sub-kickoff-bar {
+    width: 100%;
+    height: 68px;
+    background: rgba(9, 13, 20, 0.92);
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    animation: barRevealX 1.6s var(--ease-out-expo) forwards;
+    position: relative;
+  }
+  .sub-kickoff-bar::before,
+  .sub-kickoff-bar::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 6px;
+  }
+  .sub-kickoff-bar::before { left: 0; background: var(--home-color); }
+  .sub-kickoff-bar::after  { right: 0; background: var(--away-color); }
+
+  @keyframes barRevealX {
+    0%   { opacity: 0; transform: scaleX(0.15); }
+    16%  { opacity: 1; transform: scaleX(1); }
+    82%  { opacity: 1; transform: scaleX(1); }
+    100% { opacity: 0; transform: scaleX(1.04); }
+  }
+
+  .ko-side {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+  }
+  .ko-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 0 18px;
+    border-left: 1px solid rgba(255, 255, 255, 0.16);
+    border-right: 1px solid rgba(255, 255, 255, 0.16);
+  }
+  .ko-center .title {
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: 0.18em;
+    color: #ffffff;
+  }
+  .ko-center .sub {
+    font-size: 11px;
+    color: var(--text-sub);
+    letter-spacing: 0.08em;
+  }
+
+  /* 6-2. 抑えめ：決定機 (1.4s / 左コンパクトカード 10%) */
+  .sub-chance {
+    position: absolute;
+    left: 18px;
+    bottom: 72px;
+    width: 312px;
+    height: 98px;
+    background: rgba(10, 14, 21, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-left: 5px solid var(--home-color);
+    display: flex;
+    align-items: stretch;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+    animation: slideInLeftHold 1.4s var(--ease-out-expo) forwards;
+  }
+  @keyframes slideInLeftHold {
+    0%   { opacity: 0; transform: translate3d(-44px, 0, 0); }
+    18%  { opacity: 1; transform: translate3d(0, 0, 0); }
+    82%  { opacity: 1; transform: translate3d(0, 0, 0); }
+    100% { opacity: 0; transform: translate3d(-24px, 0, 0); }
+  }
+  .sub-chance .portrait-frame {
+    width: 96px;
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .sub-card-body {
+    flex: 1;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+  }
+  .sub-player-row {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+  }
+  .sub-no {
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--home-light);
+  }
+  .sub-name {
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: #fff;
+  }
+  .sub-meta {
+    font-size: 11px;
+    color: var(--text-sub);
+    font-weight: 600;
+  }
+  .target-badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 24px;
+    height: 24px;
+    opacity: 0.85;
+  }
+
+  /* 6-3. 抑えめ：ゴール (2.4s / 重厚バンド 46%・ゴールのみ1/3超許可) */
+  .sub-goal-wrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(5, 8, 13, 0.38);
+    animation: fadeHold 2.4s ease forwards;
+  }
+  @keyframes fadeHold {
+    0%   { opacity: 0; }
+    10%  { opacity: 1; }
+    88%  { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  .sub-goal-band {
+    width: 100%;
+    height: 178px;
+    background: linear-gradient(90deg, rgba(8, 12, 19, 0.96) 0%, rgba(13, 19, 30, 0.96) 70%, rgba(var(--home-rgb), 0.24) 100%);
+    border-top: 3px solid var(--home-color);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+    display: flex;
+    align-items: center;
+    padding: 0 38px;
+    gap: 24px;
+    position: relative;
+    animation: slideUpBand 2.4s var(--ease-out-expo) forwards;
+    overflow: hidden;
+  }
+  @keyframes slideUpBand {
+    0%   { opacity: 0; transform: translate3d(0, 26px, 0); }
+    12%  { opacity: 1; transform: translate3d(0, 0, 0); }
+    88%  { opacity: 1; transform: translate3d(0, 0, 0); }
+    100% { opacity: 0; transform: translate3d(0, -14px, 0); }
+  }
+  .sub-goal-scan {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 120px;
+    background: linear-gradient(90deg, transparent, rgba(var(--home-rgb), 0.22), transparent);
+    animation: scanSweep 1.1s 0.1s var(--ease-out-expo) forwards;
+    pointer-events: none;
+  }
+  @keyframes scanSweep {
+    from { transform: translate3d(-180px, 0, 0) skewX(-18deg); }
+    to   { transform: translate3d(960px, 0, 0) skewX(-18deg); }
+  }
+  .sub-goal-portrait {
+    width: 146px;
+    height: 146px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-bottom: 4px solid var(--home-color);
+  }
+  .sub-goal-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 2;
+  }
+  .sub-goal-kicker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    color: var(--home-light);
+  }
+  .sub-goal-word {
+    font-size: 40px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    line-height: 1;
+    color: #fff;
+  }
+  .sub-goal-scorer {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-top: 2px;
+  }
+  .sub-goal-scorer .no { font-size: 20px; font-weight: 900; color: var(--home-light); }
+  .sub-goal-scorer .name { font-size: 28px; font-weight: 900; letter-spacing: 0.04em; color: #fff; }
+  .sub-goal-scorer .count-tag {
+    font-size: 12px;
+    font-weight: 800;
+    padding: 3px 9px;
+    background: var(--home-color);
+    color: var(--home-on);
+    border-radius: 3px;
+    margin-left: 4px;
+  }
+  .sub-goal-assist {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-sub);
+    font-weight: 700;
+  }
+  .sub-goal-scorebox {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 20px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 4px;
+    z-index: 2;
+  }
+  .sub-goal-scorebox .val {
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    color: #fff;
+    line-height: 1.05;
+  }
+  .sub-goal-scorebox .cap {
+    font-size: 11px;
+    color: var(--text-sub);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    margin-top: 3px;
+  }
+
+  /* 6-4. 抑えめ：失点 (1.6s / 下部コンパクト帯 13%) */
+  .sub-concede {
+    position: absolute;
+    left: 50%;
+    bottom: 72px;
+    transform: translate3d(-50%, 0, 0);
+    width: 472px;
+    height: 92px;
+    background: rgba(11, 13, 19, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-left: 5px solid var(--away-color);
+    display: flex;
+    align-items: stretch;
+    animation: slideUpCenterHold 1.6s var(--ease-out-expo) forwards;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+  }
+  @keyframes slideUpCenterHold {
+    0%   { opacity: 0; transform: translate3d(-50%, 24px, 0); }
+    16%  { opacity: 1; transform: translate3d(-50%, 0, 0); }
+    84%  { opacity: 1; transform: translate3d(-50%, 0, 0); }
+    100% { opacity: 0; transform: translate3d(-50%, 14px, 0); }
+  }
+  .sub-concede .portrait-frame {
+    width: 88px;
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .sub-concede .away-face {
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    border-left: none;
+  }
+
+  /* 6-5. 抑えめ：警告 / 退場 (1.4s〜1.7s / 左下カード 10〜11%) */
+  .sub-card-notice {
+    position: absolute;
+    left: 18px;
+    bottom: 72px;
+    width: 348px;
+    height: 96px;
+    background: rgba(10, 14, 21, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: stretch;
+    animation: slideInLeftHold 1.45s var(--ease-out-expo) forwards;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+  }
+  .sub-card-notice.is-red {
+    width: 372px;
+    height: 100px;
+    border-left: 5px solid var(--red-card);
+    animation-duration: 1.7s;
+  }
+  .sub-card-notice.is-yellow {
+    border-left: 5px solid var(--yellow-card);
+  }
+  .card-icon-slot {
+    width: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.03);
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .card-rect {
+    width: 26px;
+    height: 36px;
+    border-radius: 3px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+    animation: cardRise 0.45s var(--ease-out-expo) both;
+  }
+  .card-rect.yellow { background: linear-gradient(145deg, #ffd43b 0%, var(--yellow-card) 100%); }
+  .card-rect.red    { background: linear-gradient(145deg, #ff4d63 0%, var(--red-card) 100%); }
+  @keyframes cardRise {
+    from { opacity: 0; transform: translate3d(0, 14px, 0) rotate(-6deg); }
+    to   { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+  }
+  .sub-card-notice .portrait-frame {
+    width: 88px;
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  /* 6-6. 抑えめ：選手交代 (1.8s / 下部中央帯 14%) */
+  .sub-swap {
+    position: absolute;
+    left: 50%;
+    bottom: 72px;
+    transform: translate3d(-50%, 0, 0);
+    width: 492px;
+    height: 98px;
+    background: rgba(10, 14, 21, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-top: 3px solid var(--home-color);
+    display: flex;
+    align-items: stretch;
+    animation: slideUpCenterHold 1.8s var(--ease-out-expo) forwards;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+  }
+  .swap-half {
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+    position: relative;
+  }
+  .swap-half .portrait-frame {
+    width: 78px;
+  }
+  .swap-half.is-out .portrait-frame {
+    opacity: 0.72;
+  }
+  .swap-text {
+    flex: 1;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+  }
+  .swap-tag {
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .swap-tag.out { color: #f87171; }
+  .swap-tag.in  { color: #4ade80; }
+  .swap-divider {
+    width: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  /* 6-7. 抑えめ：ハーフタイム / 試合終了 (2.0s / 中央プレート 19%) */
+  .sub-result {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate3d(-50%, -50%, 0);
+    width: 520px;
+    height: 118px;
+    background: rgba(9, 13, 20, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-top: 3px solid var(--home-color);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 12px 24px 10px;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+    animation: fadeScaleHold 2.0s var(--ease-out-expo) forwards;
+  }
+  @keyframes fadeScaleHold {
+    0%   { opacity: 0; transform: translate3d(-50%, -44%, 0) scale(0.96); }
+    14%  { opacity: 1; transform: translate3d(-50%, -50%, 0) scale(1); }
+    85%  { opacity: 1; transform: translate3d(-50%, -50%, 0) scale(1); }
+    100% { opacity: 0; transform: translate3d(-50%, -52%, 0) scale(0.98); }
+  }
+  .sub-result.is-ft {
+    border-top-color: var(--win-gold);
+  }
+  .res-top {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .res-score-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .res-team {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 900;
+  }
+  .res-team.right {
+    justify-content: flex-end;
+  }
+  .res-nums {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 32px;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .res-stats {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    font-size: 11px;
+    color: var(--text-sub);
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    font-weight: 700;
+  }
+
+  /* =========================================================
+     7. 案B：派手（Kinetic Impact）スタイル定義
+     ※ ゴール以外は画面面積 33% 以内（実測17〜30%）
+     ========================================================= */
+
+  /* 7-1. 派手：キックオフ (1.8s / 鋭角スプリット帯 26%) */
+  .fl-kickoff {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 102px;
+    transform: translate3d(0, -50%, 0);
+    pointer-events: none;
+  }
+  .fl-ko-bg {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    animation: flBarPop 1.8s var(--ease-out-expo) forwards;
+  }
+  @keyframes flBarPop {
+    0%   { opacity: 0; transform: scaleY(0.1); }
+    12%  { opacity: 1; transform: scaleY(1); }
+    85%  { opacity: 1; transform: scaleY(1); }
+    100% { opacity: 0; transform: scaleY(0.2); }
+  }
+  .fl-ko-left {
+    flex: 1;
+    background: linear-gradient(90deg, rgba(var(--home-rgb), 0.92) 0%, #0a1019 92%);
+    clip-path: polygon(0 0, 100% 0, 92% 100%, 0 100%);
+    display: flex;
+    align-items: center;
+    padding-left: 34px;
+    gap: 12px;
+    animation: flSlideL 1.8s var(--ease-out-expo) forwards;
+  }
+  .fl-ko-right {
+    flex: 1;
+    background: linear-gradient(270deg, rgba(var(--away-rgb), 0.92) 0%, #0a1019 92%);
+    clip-path: polygon(8% 0, 100% 0, 100% 100%, 0 100%);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 34px;
+    gap: 12px;
+    margin-left: -34px;
+    animation: flSlideR 1.8s var(--ease-out-expo) forwards;
+  }
+  @keyframes flSlideL {
+    0%   { transform: translate3d(-120px, 0, 0); opacity: 0; }
+    16%  { transform: translate3d(0, 0, 0); opacity: 1; }
+    84%  { transform: translate3d(0, 0, 0); opacity: 1; }
+    100% { transform: translate3d(-80px, 0, 0); opacity: 0; }
+  }
+  @keyframes flSlideR {
+    0%   { transform: translate3d(120px, 0, 0); opacity: 0; }
+    16%  { transform: translate3d(0, 0, 0); opacity: 1; }
+    84%  { transform: translate3d(0, 0, 0); opacity: 1; }
+    100% { transform: translate3d(80px, 0, 0); opacity: 0; }
+  }
+  .fl-ko-center {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate3d(-50%, -50%, 0) skewX(-12deg);
+    background: #0a0e16;
+    border: 2px solid #fff;
+    padding: 8px 26px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.7);
+    text-align: center;
+    animation: flImpactCenter 1.8s var(--ease-impact) forwards;
+  }
+  @keyframes flImpactCenter {
+    0%   { opacity: 0; transform: translate3d(-50%, -50%, 0) skewX(-12deg) scale(1.6); }
+    14%  { opacity: 1; transform: translate3d(-50%, -50%, 0) skewX(-12deg) scale(1); }
+    84%  { opacity: 1; transform: translate3d(-50%, -50%, 0) skewX(-12deg) scale(1); }
+    100% { opacity: 0; transform: translate3d(-50%, -50%, 0) skewX(-12deg) scale(0.85); }
+  }
+  .fl-ko-center .unskew {
+    transform: skewX(12deg);
+  }
+  .fl-ko-center .big {
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    color: #fff;
+    line-height: 1;
+  }
+  .fl-ko-team-name {
+    font-size: 20px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+    letter-spacing: 0.04em;
+  }
+
+  /* 7-2. 派手：決定機 (1.6s / 左ブレードカットイン 23%) */
+  .fl-chance {
+    position: absolute;
+    left: 0;
+    bottom: 84px;
+    width: 432px;
+    height: 164px;
+    pointer-events: none;
+    animation: flBladeIn 1.6s var(--ease-out-expo) forwards;
+  }
+  @keyframes flBladeIn {
+    0%   { opacity: 0; transform: translate3d(-440px, 0, 0); }
+    13%  { opacity: 1; transform: translate3d(0, 0, 0); }
+    82%  { opacity: 1; transform: translate3d(12px, 0, 0); }
+    100% { opacity: 0; transform: translate3d(-420px, 0, 0); }
+  }
+  .fl-chance-bg {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(108deg, rgba(10, 14, 22, 0.97) 0%, rgba(12, 18, 29, 0.95) 68%, rgba(var(--home-rgb), 0.92) 100%);
+    clip-path: polygon(0 16px, 95% 0, 100% 100%, 0 100%);
+    border-top: 3px solid var(--home-light);
+    overflow: hidden;
+  }
+  .fl-chance-bg::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 14px;
+    background: #ffffff;
+    opacity: 0.85;
+    transform: skewX(-10deg) translate3d(4px, 0, 0);
+  }
+  .fl-chance-bg-num {
+    position: absolute;
+    right: 26px;
+    top: -12px;
+    font-size: 112px;
+    font-weight: 900;
+    color: transparent;
+    -webkit-text-stroke: 2px rgba(255, 255, 255, 0.16);
+    line-height: 1;
+    pointer-events: none;
+  }
+  .fl-chance-face {
+    position: absolute;
+    left: 10px;
+    bottom: 0;
+    width: 158px;
+    height: 158px;
+    z-index: 2;
+    animation: flFaceZoom 1.6s var(--ease-out-expo) forwards;
+  }
+  @keyframes flFaceZoom {
+    0%   { transform: scale(1.2) translate3d(-24px, 0, 0); }
+    18%  { transform: scale(1) translate3d(0, 0, 0); }
+    100% { transform: scale(1.04) translate3d(0, 0, 0); }
+  }
+  .fl-chance-body {
+    position: absolute;
+    left: 168px;
+    top: 28px;
+    right: 34px;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .fl-chance-tag {
+    display: inline-block;
+    align-self: flex-start;
+    background: var(--home-color);
+    color: var(--home-on);
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    padding: 3px 10px;
+    transform: skewX(-12deg);
+  }
+  .fl-chance-name {
+    font-size: 28px;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: 0.04em;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+    margin-top: 2px;
+  }
+  .fl-speed-lines {
+    position: absolute;
+    inset: 0;
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .fl-lockon {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    width: 44px;
+    height: 44px;
+    animation: spinFast 0.9s var(--ease-out-expo) both;
+  }
+  @keyframes spinFast {
+    from { transform: rotate(-90deg) scale(1.5); opacity: 0; }
+    to   { transform: rotate(0deg) scale(1); opacity: 0.9; }
+  }
+
+  /* 7-3. 派手：ゴール (2.8s / フル演出・斜め二層幕＋インパクト＋スピード線) */
+  .fl-goal-stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .fl-goal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(125deg, #070b12 0%, rgba(var(--home-rgb), 0.72) 55%, #070b12 100%);
+    animation: flGoalBg 2.8s ease forwards;
+  }
+  @keyframes flGoalBg {
+    0%   { opacity: 0; }
+    7%   { opacity: 0.94; }
+    86%  { opacity: 0.94; }
+    100% { opacity: 0; }
+  }
+  .fl-goal-flash {
+    position: absolute;
+    inset: 0;
+    background: #ffffff;
+    opacity: 0;
+    animation: flWhiteFlash 0.38s ease-out forwards;
+    pointer-events: none;
+  }
+  @keyframes flWhiteFlash {
+    0%   { opacity: 0.75; }
+    100% { opacity: 0; }
+  }
+  .fl-goal-stripe-top {
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    top: -12px;
+    height: 68px;
+    background: var(--home-color);
+    transform: rotate(-3deg);
+    animation: flStripeInTop 2.8s var(--ease-out-expo) forwards;
+    opacity: 0.95;
+  }
+  @keyframes flStripeInTop {
+    0%   { transform: translate3d(-100%, 0, 0) rotate(-3deg); }
+    12%  { transform: translate3d(0, 0, 0) rotate(-3deg); }
+    88%  { transform: translate3d(0, 0, 0) rotate(-3deg); }
+    100% { transform: translate3d(100%, 0, 0) rotate(-3deg); }
+  }
+  .fl-goal-stripe-bot {
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    bottom: -14px;
+    height: 58px;
+    background: #0a0f18;
+    border-top: 3px solid #fff;
+    transform: rotate(-3deg);
+    animation: flStripeInBot 2.8s var(--ease-out-expo) forwards;
+  }
+  @keyframes flStripeInBot {
+    0%   { transform: translate3d(100%, 0, 0) rotate(-3deg); }
+    12%  { transform: translate3d(0, 0, 0) rotate(-3deg); }
+    88%  { transform: translate3d(0, 0, 0) rotate(-3deg); }
+    100% { transform: translate3d(-100%, 0, 0) rotate(-3deg); }
+  }
+  .fl-goal-bgword {
+    position: absolute;
+    left: -20px;
+    top: 36px;
+    font-size: 158px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: transparent;
+    -webkit-text-stroke: 3px rgba(255, 255, 255, 0.14);
+    line-height: 0.9;
+    white-space: nowrap;
+    animation: flBgWordDrift 2.8s linear forwards;
+    pointer-events: none;
+  }
+  @keyframes flBgWordDrift {
+    from { transform: translate3d(0, 0, 0) skewX(-10deg); }
+    to   { transform: translate3d(-90px, 0, 0) skewX(-10deg); }
+  }
+  .fl-goal-content {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    padding: 0 38px 18px 26px;
+    gap: 20px;
+    z-index: 4;
+  }
+  .fl-goal-face {
+    width: 224px;
+    height: 224px;
+    position: relative;
+    flex-shrink: 0;
+    animation: flHeroSlide 2.8s var(--ease-out-expo) forwards;
+    border-bottom: 4px solid #fff;
+  }
+  @keyframes flHeroSlide {
+    0%   { opacity: 0; transform: translate3d(-120px, 24px, 0) scale(1.15); }
+    12%  { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    85%  { opacity: 1; transform: translate3d(6px, 0, 0) scale(1.03); }
+    100% { opacity: 0; transform: translate3d(-90px, 0, 0) scale(0.95); }
+  }
+  .fl-goal-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    animation: flGoalTextPop 2.8s var(--ease-impact) forwards;
+  }
+  @keyframes flGoalTextPop {
+    0%   { opacity: 0; transform: translate3d(60px, 0, 0) skewX(-8deg); }
+    15%  { opacity: 1; transform: translate3d(0, 0, 0) skewX(-8deg); }
+    86%  { opacity: 1; transform: translate3d(0, 0, 0) skewX(-8deg); }
+    100% { opacity: 0; transform: translate3d(80px, 0, 0) skewX(-8deg); }
+  }
+  .fl-goal-mainword {
+    font-size: 62px;
+    font-weight: 900;
+    line-height: 0.92;
+    letter-spacing: 0.06em;
+    color: #fff;
+    text-shadow: 4px 4px 0 rgba(var(--home-rgb), 0.95), 0 10px 26px rgba(0, 0, 0, 0.7);
+  }
+  .fl-goal-playerline {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-top: 6px;
+  }
+  .fl-goal-playerline .no {
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--home-light);
+  }
+  .fl-goal-playerline .name {
+    font-size: 38px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.7);
+  }
+  .fl-goal-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+  .fl-chip {
+    font-size: 12px;
+    font-weight: 900;
+    padding: 4px 12px;
+    letter-spacing: 0.08em;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(8, 12, 19, 0.9);
+    color: #fff;
+  }
+  .fl-chip.accent {
+    background: #fff;
+    color: #0b0f16;
+    border-color: #fff;
+  }
+  .fl-goal-score-big {
+    padding: 14px 20px;
+    background: rgba(8, 12, 19, 0.9);
+    border: 2px solid #fff;
+    transform: skewX(-10deg);
+    text-align: center;
+    animation: flImpactCenter 2.8s var(--ease-impact) forwards;
+    position: relative;
+    left: auto;
+    top: auto;
+  }
+  .fl-goal-score-big .unskew {
+    transform: skewX(10deg);
+  }
+  .fl-goal-score-big .num {
+    font-size: 42px;
+    font-weight: 900;
+    color: #fff;
+    line-height: 1;
+  }
+  .fl-goal-score-big .sub {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--home-light);
+    margin-top: 4px;
+    letter-spacing: 0.14em;
+  }
+
+  /* 7-4. 派手：失点 (1.8s / 外枠レッドビネット＋下部クラッシュ帯 23%) */
+  .fl-concede-edge {
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 0 5px var(--away-color), inset 0 0 42px rgba(var(--away-rgb), 0.55);
+    pointer-events: none;
+    animation: flEdgePulse 1.8s ease forwards;
+  }
+  @keyframes flEdgePulse {
+    0%   { opacity: 0; }
+    12%  { opacity: 1; }
+    78%  { opacity: 0.7; }
+    100% { opacity: 0; }
+  }
+  .fl-concede-bar {
+    position: absolute;
+    left: 50%;
+    bottom: 72px;
+    width: 562px;
+    height: 126px;
+    background: linear-gradient(100deg, rgba(16, 10, 14, 0.96) 0%, rgba(12, 16, 24, 0.95) 68%, rgba(var(--away-rgb), 0.42) 100%);
+    clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
+    border-top: 3px solid var(--away-color);
+    display: flex;
+    align-items: stretch;
+    padding: 0 24px;
+    gap: 14px;
+    animation: flConcedeShake 1.8s var(--ease-out-expo) forwards;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.72);
+  }
+  @keyframes flConcedeShake {
+    0%   { opacity: 0; transform: translate3d(-50%, 34px, 0); }
+    10%  { opacity: 1; transform: translate3d(-50%, 0, 0); }
+    15%  { transform: translate3d(calc(-50% - 7px), 2px, 0); }
+    20%  { transform: translate3d(calc(-50% + 6px), -2px, 0); }
+    25%  { transform: translate3d(calc(-50% - 4px), 1px, 0); }
+    30%  { transform: translate3d(-50%, 0, 0); }
+    85%  { opacity: 1; transform: translate3d(-50%, 0, 0); }
+    100% { opacity: 0; transform: translate3d(-50%, 22px, 0); }
+  }
+  .fl-concede-face {
+    width: 112px;
+    height: 122px;
+    align-self: flex-end;
+    flex-shrink: 0;
+  }
+  .fl-concede-mid {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    text-align: center;
+  }
+
+  /* 7-5. 派手：警告 / 退場 (1.6s〜1.9s / 斜めストライプ帯＋反転カード 17〜21%) */
+  .fl-card-wrap {
+    position: absolute;
+    left: 16px;
+    bottom: 74px;
+    width: 408px;
+    height: 132px;
+    display: flex;
+    align-items: center;
+    animation: flBladeIn 1.6s var(--ease-out-expo) forwards;
+  }
+  .fl-card-wrap.is-red {
+    width: 446px;
+    height: 142px;
+    animation-duration: 1.9s;
+  }
+  .fl-card-bg {
+    position: absolute;
+    inset: 12px 0 0 0;
+    background: rgba(10, 14, 21, 0.96);
+    clip-path: polygon(0 0, 96% 0, 100% 100%, 0 100%);
+    border-top: 3px solid var(--yellow-card);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.72);
+    overflow: hidden;
+  }
+  .fl-card-wrap.is-red .fl-card-bg {
+    border-top-color: var(--red-card);
+    background: linear-gradient(105deg, rgba(20, 10, 13, 0.97) 0%, rgba(12, 16, 24, 0.96) 70%, rgba(229, 36, 59, 0.28) 100%);
+  }
+  .fl-hazard {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 8px;
+    background: repeating-linear-gradient(-45deg, var(--yellow-card) 0 10px, #12151c 10px 20px);
+  }
+  .fl-card-wrap.is-red .fl-hazard {
+    background: repeating-linear-gradient(-45deg, var(--red-card) 0 10px, #12151c 10px 20px);
+  }
+  .fl-card-stage {
+    position: relative;
+    z-index: 3;
+    width: 82px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 8px;
+    margin-top: 10px;
+  }
+  .fl-card-single {
+    width: 40px;
+    height: 56px;
+    border-radius: 4px;
+    background: linear-gradient(145deg, #ffd84a 0%, var(--yellow-card) 100%);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.65);
+    animation: flCardSlam 0.5s var(--ease-impact) both;
+  }
+  @keyframes flCardSlam {
+    0%   { opacity: 0; transform: translate3d(-20px, -48px, 0) scale(1.7) rotate(-22deg); }
+    65%  { opacity: 1; transform: translate3d(0, 0, 0) scale(0.95) rotate(-5deg); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1) rotate(-6deg); }
+  }
+  /* 退場：2枚目のイエローがレッドへ転換 */
+  .fl-card-dual {
+    position: relative;
+    width: 56px;
+    height: 62px;
+  }
+  .fl-card-dual .y-card {
+    position: absolute;
+    left: 2px;
+    top: 4px;
+    width: 36px;
+    height: 50px;
+    border-radius: 4px;
+    background: linear-gradient(145deg, #ffd84a 0%, var(--yellow-card) 100%);
+    transform: rotate(-14deg);
+    opacity: 0.92;
+    animation: flCardSlam 0.35s var(--ease-out-expo) both;
+  }
+  .fl-card-dual .r-card {
+    position: absolute;
+    right: 2px;
+    top: 4px;
+    width: 38px;
+    height: 54px;
+    border-radius: 4px;
+    background: linear-gradient(145deg, #ff4d63 0%, var(--red-card) 100%);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.72);
+    transform: rotate(8deg);
+    animation: flRedReveal 0.45s 0.38s var(--ease-impact) both;
+  }
+  @keyframes flRedReveal {
+    0%   { opacity: 0; transform: translate3d(20px, -42px, 0) scale(1.8) rotate(24deg); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1) rotate(8deg); }
+  }
+  .fl-card-info {
+    position: relative;
+    z-index: 3;
+    flex: 1;
+    padding: 16px 8px 6px 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+  }
+  .fl-card-portrait {
+    position: relative;
+    z-index: 3;
+    width: 118px;
+    height: 120px;
+    align-self: flex-end;
+    margin-right: 14px;
+  }
+
+  /* 7-6. 派手：選手交代 (2.0s / クロス・スワップ 26%) */
+  .fl-swap-wrap {
+    position: absolute;
+    left: 50%;
+    bottom: 72px;
+    transform: translate3d(-50%, 0, 0);
+    width: 620px;
+    height: 132px;
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+  }
+  .fl-swap-panel {
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.68);
+  }
+  .fl-swap-panel.out {
+    background: linear-gradient(100deg, rgba(16, 12, 16, 0.96) 0%, rgba(28, 16, 20, 0.95) 100%);
+    clip-path: polygon(0 0, 96% 0, 88% 100%, 0 100%);
+    border-top: 3px solid var(--out-red);
+    animation: flSwapOut 2.0s var(--ease-out-expo) forwards;
+  }
+  .fl-swap-panel.in {
+    background: linear-gradient(100deg, rgba(12, 18, 28, 0.96) 0%, rgba(var(--home-rgb), 0.55) 100%);
+    clip-path: polygon(12% 0, 100% 0, 100% 100%, 4% 100%);
+    border-top: 3px solid var(--in-green);
+    margin-left: -26px;
+    padding-left: 26px;
+    animation: flSwapIn 2.0s var(--ease-out-expo) forwards;
+  }
+  @keyframes flSwapOut {
+    0%   { opacity: 0; transform: translate3d(-90px, 0, 0); }
+    16%  { opacity: 1; transform: translate3d(0, 0, 0); }
+    72%  { opacity: 0.9; transform: translate3d(0, 0, 0); }
+    100% { opacity: 0; transform: translate3d(-60px, 16px, 0); }
+  }
+  @keyframes flSwapIn {
+    0%   { opacity: 0; transform: translate3d(90px, 0, 0); }
+    16%  { opacity: 1; transform: translate3d(0, 0, 0); }
+    84%  { opacity: 1; transform: translate3d(0, 0, 0); }
+    100% { opacity: 0; transform: translate3d(60px, -8px, 0); }
+  }
+  .fl-swap-face {
+    width: 112px;
+    height: 128px;
+    flex-shrink: 0;
+  }
+  .fl-swap-panel.out .fl-swap-face {
+    opacity: 0.68;
+  }
+  .fl-swap-meta {
+    flex: 1;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+  }
+  .fl-swap-badge {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate3d(-50%, -50%, 0) skewX(-12deg);
+    z-index: 6;
+    background: #0a0e16;
+    border: 2px solid #fff;
+    padding: 6px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    animation: flImpactCenter 2.0s var(--ease-impact) forwards;
+  }
+
+  /* 7-7. 派手：ハーフタイム / 試合終了 (2.0〜2.2s / 重厚プレート 30%) */
+  .fl-result-wrap {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate3d(-50%, -50%, 0);
+    width: 622px;
+    height: 156px;
+    background: linear-gradient(110deg, #0b1018 0%, #111826 52%, rgba(var(--home-rgb), 0.25) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-top: 4px solid var(--home-color);
+    clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+    padding: 14px 36px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.78);
+    overflow: hidden;
+    animation: fadeScaleHold 2.2s var(--ease-out-expo) forwards;
+  }
+  .fl-result-wrap.is-ht {
+    animation-duration: 2.0s;
+  }
+  .fl-result-wrap.is-ft {
+    border-top-color: var(--win-gold);
+  }
+  .fl-result-sheen {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 140px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+    animation: scanSweep 1.2s 0.15s var(--ease-out-expo) forwards;
+    pointer-events: none;
+  }
+  .fl-res-badge {
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    padding: 3px 12px;
+    background: var(--win-gold);
+    color: #0b0f16;
+    transform: skewX(-12deg);
+  }
+  .fl-res-badge.draw { background: #cbd5e1; }
+  .fl-res-badge.lose { background: var(--loss-steel); color: #fff; }
+  .fl-res-scores {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font-size: 46px;
+    font-weight: 900;
+    line-height: 1;
+    color: #fff;
+  }
+  .fl-stat-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text-sub);
+  }
+  .fl-bar-track {
+    flex: 1;
+    height: 6px;
+    background: rgba(var(--away-rgb), 0.72);
+    display: flex;
+    overflow: hidden;
+  }
+  .fl-bar-home {
+    height: 100%;
+    background: var(--home-color);
+    transform-origin: left center;
+    animation: barGrow 0.65s 0.18s var(--ease-out-expo) both;
+  }
+  @keyframes barGrow {
+    from { transform: scaleX(0); }
+    to   { transform: scaleX(1); }
+  }
+
+  /* =========================================================
+     8. PC・大画面閲覧用の演出仕様サマリー（844×390実機では非表示）
+     ========================================================= */
+  .spec-sheet {
+    width: 100%;
+    max-width: 844px;
+    margin-top: 14px;
+    padding: 12px 14px 18px;
+    background: var(--bg-panel);
+    border: 1px solid var(--line-subtle);
+    border-radius: 8px;
+    color: var(--text-sub);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .spec-sheet h2 {
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: var(--text-main);
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .spec-grid {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+  .spec-grid th, .spec-grid td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    vertical-align: top;
+  }
+  .spec-grid th {
+    color: var(--text-main);
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.03);
+  }
+</style>
+</head>
+<body>
+
+<div class="stage-wrap">
+  <!-- 844×390 基準の試合画面ステージ -->
+  <main class="stage" id="stage" data-cam="default" aria-label="高校サッカー監督ゲーム 試合演出プレビュー">
+
+    <!-- 1. 背景：3Dパース風ピッチ & 簡易選手コマ（純SVG） -->
+    <div class="pitch-layer" id="pitch-layer">
+      <svg viewBox="0 0 844 390" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="試合ピッチ背景">
+        <defs>
+          <!-- 芝生のグラデーション -->
+          <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#173022"/>
+            <stop offset="100%" stop-color="#21402a"/>
+          </linearGradient>
+          <linearGradient id="grassBase" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2b6e37"/>
+            <stop offset="100%" stop-color="#225b2d"/>
+          </linearGradient>
+          <pattern id="crowdDots" width="10" height="8" patternUnits="userSpaceOnUse">
+            <rect width="10" height="8" fill="#46515c"/>
+            <circle cx="2" cy="3" r="1.4" fill="#8996a8"/>
+            <circle cx="7" cy="4" r="1.4" fill="#6b7788"/>
+            <circle cx="5" cy="7" r="1.3" fill="#a2aebb"/>
+          </pattern>
+        </defs>
+
+        <!-- 背景・森と校舎シルエット（添付画面の雰囲気をダーク調で再現） -->
+        <rect x="0" y="0" width="844" height="106" fill="url(#skyGrad)"/>
+        <!-- 遠くの木々 -->
+        <g fill="#1d3c28">
+          <circle cx="56" cy="56" r="18"/><circle cx="88" cy="60" r="15"/><circle cx="132" cy="50" r="22"/>
+          <circle cx="182" cy="58" r="16"/><circle cx="218" cy="54" r="19"/>
+          <circle cx="628" cy="56" r="17"/><circle cx="662" cy="52" r="20"/><circle cx="712" cy="58" r="16"/>
+          <circle cx="754" cy="50" r="22"/><circle cx="798" cy="58" r="16"/>
+        </g>
+        <!-- 架空の校舎シルエット -->
+        <g opacity="0.88">
+          <rect x="270" y="4" width="134" height="58" fill="#6b7168"/>
+          <rect x="270" y="4" width="134" height="6" fill="#4c534c"/>
+          <g fill="#2b3740">
+            <rect x="280" y="18" width="14" height="10"/><rect x="300" y="18" width="14" height="10"/>
+            <rect x="320" y="18" width="14" height="10"/><rect x="340" y="18" width="14" height="10"/>
+            <rect x="360" y="18" width="14" height="10"/><rect x="380" y="18" width="14" height="10"/>
+            <rect x="280" y="34" width="14" height="10"/><rect x="300" y="34" width="14" height="10"/>
+            <rect x="320" y="34" width="14" height="10"/><rect x="340" y="34" width="14" height="10"/>
+            <rect x="360" y="34" width="14" height="10"/><rect x="380" y="34" width="14" height="10"/>
+          </g>
+          <rect x="448" y="10" width="92" height="52" fill="#5e655d"/>
+          <g fill="#2a353e">
+            <rect x="458" y="22" width="12" height="9"/><rect x="476" y="22" width="12" height="9"/>
+            <rect x="494" y="22" width="12" height="9"/><rect x="512" y="22" width="12" height="9"/>
+          </g>
+        </g>
+
+        <!-- 観客席（台形） -->
+        <polygon points="248,88 268,52 576,52 596,88" fill="url(#crowdDots)" stroke="#2f3742" stroke-width="1"/>
+        <line x1="258" y1="68" x2="586" y2="68" stroke="#2c333c" stroke-width="2"/>
+        <line x1="340" y1="52" x2="332" y2="88" stroke="#303843" stroke-width="5"/>
+        <line x1="504" y1="52" x2="512" y2="88" stroke="#303843" stroke-width="5"/>
+
+        <!-- 両チームベンチ＆旗（チームカラー連動） -->
+        <g>
+          <!-- フェンス -->
+          <polygon points="0,126 70,84 774,84 844,126 844,98 774,80 70,80 0,98" fill="#3a454d" opacity="0.65"/>
+          <!-- ホーム旗・ベンチ -->
+          <line x1="274" y1="88" x2="274" y2="66" stroke="#cbd5e1" stroke-width="1.5"/>
+          <polygon points="274,66 292,70 274,75" fill="var(--home-color)"/>
+          <rect x="304" y="76" width="66" height="16" fill="#232c36" stroke="#64748b" stroke-width="1"/>
+          <rect x="306" y="76" width="62" height="3" fill="var(--home-color)"/>
+          <!-- アウェイ旗・ベンチ -->
+          <line x1="570" y1="88" x2="570" y2="66" stroke="#cbd5e1" stroke-width="1.5"/>
+          <polygon points="570,66 552,70 570,75" fill="var(--away-color)"/>
+          <rect x="474" y="76" width="66" height="16" fill="#232c36" stroke="#64748b" stroke-width="1"/>
+          <rect x="476" y="76" width="62" height="3" fill="var(--away-color)"/>
+        </g>
+
+        <!-- ピッチ台形ベース -->
+        <polygon points="-40,392 64,90 780,90 884,392" fill="url(#grassBase)"/>
+        <!-- 芝ストライプ（縦縞をパースに合わせて描画） -->
+        <g opacity="0.16" fill="#67e07e">
+          <polygon points="26,392 126,90 198,90 120,392"/>
+          <polygon points="214,392 272,90 344,90 308,392"/>
+          <polygon points="402,392 418,90 490,90 498,392"/>
+          <polygon points="590,392 564,90 636,90 684,392"/>
+          <polygon points="778,392 710,90 778,90 870,392"/>
+        </g>
+
+        <!-- ピッチ白線 -->
+        <g fill="none" stroke="rgba(241, 248, 242, 0.72)" stroke-width="2">
+          <!-- 外枠 -->
+          <polygon points="-24,382 78,98 766,98 868,382"/>
+          <!-- ハーフウェーライン -->
+          <line x1="422" y1="98" x2="422" y2="382"/>
+          <!-- センターサークル -->
+          <ellipse cx="422" cy="212" rx="88" ry="44"/>
+          <circle cx="422" cy="212" r="3" fill="rgba(241,248,242,0.85)" stroke="none"/>
+          <!-- 左ペナルティエリア -->
+          <polyline points="42,162 152,162 134,282 -6,282"/>
+          <path d="M 146,192 A 28,28 0 0,1 140,248"/>
+          <!-- 右ペナルティエリア -->
+          <polyline points="802,162 692,162 710,282 850,282"/>
+          <path d="M 698,192 A 28,28 0 0,0 704,248"/>
+        </g>
+
+        <!-- 簡易ゴールネット（左右） -->
+        <g id="left-goal-net" stroke="rgba(240,248,255,0.6)" stroke-width="1.4" fill="rgba(255,255,255,0.08)">
+          <polygon points="10,192 44,186 44,240 6,248"/>
+          <line x1="20" y1="190" x2="18" y2="246"/>
+          <line x1="32" y1="188" x2="31" y2="243"/>
+        </g>
+        <g id="right-goal-net" stroke="rgba(240,248,255,0.6)" stroke-width="1.4" fill="rgba(255,255,255,0.08)">
+          <polygon points="834,192 800,186 800,240 838,248"/>
+          <line x1="824" y1="190" x2="826" y2="246"/>
+          <line x1="812" y1="188" x2="813" y2="243"/>
+        </g>
+
+        <!-- ピッチ上の簡易選手コマ＋頭上ネームプレート（最小11px厳守） -->
+        <!-- ホーム GK -->
+        <g transform="translate(88, 214)">
+          <ellipse cx="0" cy="14" rx="8" ry="3.5" fill="rgba(0,0,0,0.38)"/>
+          <circle cx="0" cy="-2" r="5" fill="#d9b394"/>
+          <rect x="-5" y="3" width="10" height="10" rx="2" fill="#22c55e" stroke="#0d1117" stroke-width="1"/>
+        </g>
+        <!-- ホーム DF 4 轟 -->
+        <g id="home-df-4" transform="translate(226, 200)">
+          <ellipse cx="0" cy="14" rx="8" ry="3.5" fill="rgba(0,0,0,0.38)"/>
+          <circle cx="0" cy="-2" r="5" fill="#b47a57"/>
+          <rect x="-5" y="3" width="10" height="10" rx="2" fill="var(--home-color)" stroke="#0d1117" stroke-width="1"/>
+        </g>
+        <!-- ホーム MF 14 冴島 -->
+        <g id="home-mf-14" transform="translate(362, 168)">
+          <ellipse cx="0" cy="14" rx="8" ry="3.5" fill="rgba(0,0,0,0.38)"/>
+          <circle cx="0" cy="-2" r="5" fill="#efd3b8"/>
+          <rect x="-5" y="3" width="10" height="10" rx="2" fill="var(--home-color)" stroke="#0d1117" stroke-width="1"/>
+          <g transform="translate(-32, -28)">
+            <rect width="64" height="18" rx="2" fill="rgba(244,247,252,0.92)"/>
+            <rect y="15" width="64" height="3" fill="var(--home-color)"/>
+            <text x="32" y="13" text-anchor="middle" font-size="11" font-weight="800" fill="#0d1117">14 冴島</text>
+          </g>
+        </g>
+        <!-- ホーム MF 7 氷室 -->
+        <g id="home-mf-7" transform="translate(350, 248)">
+          <ellipse cx="0" cy="14" rx="8" ry="3.5" fill="rgba(0,0,0,0.38)"/>
+          <circle cx="0" cy="-2" r="5" fill="#efd1b5"/>
+          <rect x="-5" y="3" width="10" height="10" rx="2" fill="var(--home-color)" stroke="#0d1117" stroke-width="1"/>
+          <g transform="translate(-32, -28)">
+            <rect width="64" height="18" rx="2" fill="rgba(244,247,252,0.92)"/>
+            <rect y="15" width="64" height="3" fill="var(--home-color)"/>
+            <text x="32" y="13" text-anchor="middle" font-size="11" font-weight="800" fill="#0d1117">7 氷室</text>
+          </g>
+        </g>
+        <!-- ホーム FW 10 桐生 -->
+        <g id="home-fw-10" transform="translate(414, 210)">
+          <ellipse cx="0" cy="14" rx="8.5" ry="3.5" fill="rgba(0,0,0,0.42)"/>
+          <circle cx="0" cy="-2" r="5.5" fill="#c98863"/>
+          <rect x="-5.5" y="3" width="11" height="11" rx="2" fill="var(--home-color)" stroke="#0d1117" stroke-width="1"/>
+          <g transform="translate(-34, -29)">
+            <rect width="68" height="18" rx="2" fill="rgba(244,247,252,0.95)"/>
+            <rect y="15" width="68" height="3" fill="var(--home-color)"/>
+            <text x="34" y="13" text-anchor="middle" font-size="11" font-weight="800" fill="#0d1117">10 桐生</text>
+          </g>
+        </g>
+
+        <!-- アウェイ FW 9 神崎 -->
+        <g id="away-fw-9" transform="translate(476, 174)">
+          <ellipse cx="0" cy="14" rx="8" ry="3.5" fill="rgba(0,0,0,0.38)"/>
+          <circle cx="0" cy="-2" r="5" fill="#9e623f"/>
+          <rect x="-5" y="3" width="10" height="10" rx="2" fill="var(--away-color)" stroke="#0d1117" stroke-width="1"/>
+          <g transform="translate(-32, -28)">
+            <rect width="64" height="18" rx="2" fill="rgba(16,20,28,0.92)"/>
+            <rect y="15" width="64" height="3" fill="var(--away-color)"/>
+            <text x="32" y="13" text-anchor="middle" font-size="11" font-weight="800" fill="#f8fafc">9 神崎</text>
+          </g>
+        </g>
+        <!-- アウェイ MF -->
+        <g transform="translate(490, 244)">
+          <ellipse cx="0" cy="14" rx="8" ry="3.5" fill="rgba(0,0,0,0.38)"/>
+          <circle cx="0" cy="-2" r="5" fill="#e6be9b"/>
+          <rect x="-5" y="3" width="10" height="10" rx="2" fill="var(--away-color)" stroke="#0d1117" stroke-width="1"/>
+        </g>
+        <!-- アウェイ DF -->
+        <g transform="translate(626, 200)">
+          <ellipse cx="0" cy="14" rx="8" ry="3.5" fill="rgba(0,0,0,0.38)"/>
+          <circle cx="0" cy="-2" r="5" fill="#efd3b8"/>
+          <rect x="-5" y="3" width="10" height="10" rx="2" fill="var(--away-color)" stroke="#0d1117" stroke-width="1"/>
+        </g>
+        <!-- アウェイ GK -->
+        <g transform="translate(756, 214)">
+          <ellipse cx="0" cy="14" rx="8" ry="3.5" fill="rgba(0,0,0,0.38)"/>
+          <circle cx="0" cy="-2" r="5" fill="#d9b394"/>
+          <rect x="-5" y="3" width="10" height="10" rx="2" fill="#eab308" stroke="#0d1117" stroke-width="1"/>
+        </g>
+
+        <!-- サッカーボール -->
+        <g id="pitch-ball" transform="translate(422, 224)">
+          <ellipse cx="0" cy="5" rx="5" ry="2" fill="rgba(0,0,0,0.45)"/>
+          <circle cx="0" cy="0" r="4.8" fill="#f8fafc" stroke="#1e293b" stroke-width="1"/>
+          <circle cx="-1" cy="-1" r="1.4" fill="#0f172a"/>
+        </g>
+
+        <!-- うっすら暗めのビネット（ダークUIを際立たせつつ芝の視認性維持） -->
+        <rect x="0" y="0" width="844" height="390" fill="none" stroke="rgba(4,7,12,0.45)" stroke-width="22"/>
+      </svg>
+    </div>
+
+    <!-- 2. 上部HUD：スコアボード & 案切替・チームカラーボタン -->
+    <header class="hud-top">
+      <div class="scoreboard" aria-label="スコアボード">
+        <div class="sb-main">
+          <div class="sb-team">
+            <span class="sb-swatch home"></span>
+            <span>蒼稜高</span>
+          </div>
+          <div class="sb-score tnum">
+            <span class="sb-score-bump" id="sb-home">0</span>
+            <span class="sep">-</span>
+            <span class="sb-score-bump" id="sb-away">0</span>
+          </div>
+          <div class="sb-team">
+            <span>朱雀学園</span>
+            <span class="sb-swatch away"></span>
+          </div>
+        </div>
+        <div class="sb-meta tnum">
+          <span class="sb-clock" id="sb-clock">0:00 (前半)</span>
+          <span id="sb-stats">シュート 4-3 / 支配率 54%</span>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <div class="mode-group" role="group" aria-label="演出案の切り替え">
+          <button type="button" class="mode-btn active" data-style="subtle" id="btn-style-subtle">抑えめ</button>
+          <button type="button" class="mode-btn" data-style="flashy" id="btn-style-flashy">派手</button>
+        </div>
+        <button type="button" class="color-toggle-btn" id="btn-color-toggle" aria-expanded="false" aria-controls="color-popover">
+          <span class="color-pair">
+            <span class="color-dot home"></span>
+            <span class="color-dot away"></span>
+          </span>
+          <span>色</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- チームカラー変更ポップオーバー（全ボタン44px以上） -->
+    <div class="color-popover" id="color-popover" role="dialog" aria-label="チームカラー設定">
+      <div class="cp-row">
+        <div class="cp-label">
+          <span>自校カラー（蒼稜高校）</span>
+          <span class="tnum" id="home-hex-label">#1F70FF</span>
+        </div>
+        <div class="cp-swatches" id="home-swatches">
+          <button type="button" class="swatch-btn selected" data-color="#1f70ff" style="background:#1f70ff" aria-label="ブルー"></button>
+          <button type="button" class="swatch-btn" data-color="#10b981" style="background:#10b981" aria-label="エメラルド"></button>
+          <button type="button" class="swatch-btn" data-color="#eab308" style="background:#eab308" aria-label="イエロー"></button>
+          <button type="button" class="swatch-btn" data-color="#7c3aed" style="background:#7c3aed" aria-label="パープル"></button>
+          <button type="button" class="swatch-btn" data-color="#e2e8f0" style="background:#e2e8f0" aria-label="ホワイト"></button>
+          <input type="color" class="cp-picker" id="home-color-picker" value="#1f70ff" aria-label="自校カラーを自由に選択">
+        </div>
+      </div>
+      <div class="cp-row">
+        <div class="cp-label">
+          <span>相手校カラー（朱雀学園）</span>
+          <span class="tnum" id="away-hex-label">#D93048</span>
+        </div>
+        <div class="cp-swatches" id="away-swatches">
+          <button type="button" class="swatch-btn selected" data-color="#d93048" style="background:#d93048" aria-label="クリムゾン"></button>
+          <button type="button" class="swatch-btn" data-color="#f97316" style="background:#f97316" aria-label="オレンジ"></button>
+          <button type="button" class="swatch-btn" data-color="#06b6d4" style="background:#06b6d4" aria-label="シアン"></button>
+          <button type="button" class="swatch-btn" data-color="#475569" style="background:#475569" aria-label="スレート"></button>
+          <button type="button" class="swatch-btn" data-color="#14532d" style="background:#14532d" aria-label="ダークグリーン"></button>
+          <input type="color" class="cp-picker" id="away-color-picker" value="#d93048" aria-label="相手校カラーを自由に選択">
+        </div>
+      </div>
+      <div class="cp-actions">
+        <button type="button" id="btn-reset-match">スコア初期化</button>
+        <button type="button" id="btn-close-color">閉じる</button>
+      </div>
+    </div>
+
+    <!-- 3. 演出描画レイヤー（タップでスキップ） -->
+    <div class="fx-layer" id="fx-layer" role="region" aria-live="polite" aria-label="試合演出オーバーレイ">
+      <div class="skip-bar" id="skip-bar">
+        <span>TAP でスキップ</span>
+        <span class="skip-progress-wrap"><span class="skip-progress-fill" id="skip-progress-fill"></span></span>
+      </div>
+      <div id="fx-mount"></div>
+    </div>
+
+    <!-- 初回ガイド -->
+    <div class="idle-hint" id="idle-hint">下のボタンで場面を再生 ／ 右上で「抑えめ／派手」とチーム色を変更</div>
+
+    <!-- 4. 下部シーン再生ドック（全ボタン 44px以上・最小文字11px） -->
+    <nav class="dock" aria-label="試合演出の再生ボタン">
+      <button type="button" class="scene-btn" data-scene="kickoff"><span class="num">1</span><span class="lbl">開始</span></button>
+      <button type="button" class="scene-btn" data-scene="chance"><span class="num">2</span><span class="lbl">決定機</span></button>
+      <button type="button" class="scene-btn" data-scene="goal"><span class="num">3</span><span class="lbl">ゴール</span></button>
+      <button type="button" class="scene-btn" data-scene="concede"><span class="num">4</span><span class="lbl">失点</span></button>
+      <button type="button" class="scene-btn" data-scene="yellow"><span class="num">5</span><span class="lbl">警告</span></button>
+      <button type="button" class="scene-btn" data-scene="red"><span class="num">5</span><span class="lbl">退場</span></button>
+      <button type="button" class="scene-btn" data-scene="sub"><span class="num">6</span><span class="lbl">交代</span></button>
+      <button type="button" class="scene-btn" data-scene="ht"><span class="num">7</span><span class="lbl">HT</span></button>
+      <button type="button" class="scene-btn" data-scene="ft"><span class="num">7</span><span class="lbl">終了</span></button>
+    </nav>
+  </main>
+
+  <!-- PC・タブレット縦画面閲覧用の演出比較メモ（844×390横持ち実機では自動非表示） -->
+  <section class="spec-sheet" aria-label="2案の設計比較">
+    <h2>
+      <span>演出仕様比較（5倍速観戦向け・CSS＆SVGのみ）</span>
+      <span style="font-size:11px; color:#8b98ae;">基準：844×390 / タップでスキップ / 最小11px</span>
+    </h2>
+    <table class="spec-grid">
+      <thead>
+        <tr>
+          <th style="width:14%;">場面</th>
+          <th style="width:43%;">案A：抑えめ（中継テロップ調）</th>
+          <th style="width:43%;">案B：派手（鋭角カットイン調）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>1. キックオフ</td><td>1.6秒 / 中央細帯 約17%：両校バー＋精密ライン展開</td><td>1.8秒 / 斜めスプリット帯 約26%：左右激突＋VS中央ロゴ</td></tr>
+        <tr><td>2. 決定機</td><td>1.4秒 / 左カード 約10%：顔＋照準アイコン＋選手名</td><td>1.6秒 / 左ブレード 約23%：気合顔ズーム＋巨大透かし背番号</td></tr>
+        <tr><td>3. ゴール</td><td>2.4秒 / 重厚バンド 約46%：光沢スキャン＋得点者・アシスト</td><td>2.8秒 / フル画面解放：二層帯＋白閃光＋歓喜顔＋スコア更新</td></tr>
+        <tr><td>4. 失点</td><td>1.6秒 / 下部中央帯 約13%：失点相手と自校の焦り顔</td><td>1.8秒 / 下部帯 約23%＋外枠ビネット：一瞬の衝撃シェイク</td></tr>
+        <tr><td>5. 警告・退場</td><td>1.4〜1.7秒 / 左下 約10〜11%：カード立ち上がり＋不満/汗顔</td><td>1.6〜1.9秒 / 左下 約17〜21%：警告帯＋2段レッド転換</td></tr>
+        <tr><td>6. 選手交代</td><td>1.8秒 / 下部中央 約14%：OUT / IN 並列表示</td><td>2.0秒 / クロス帯 約26%：左右対向スライドで入れ替え強調</td></tr>
+        <tr><td>7. HT / 終了</td><td>2.0秒 / 中央板 約19%：スコア＋スタッツ要約</td><td>2.0〜2.2秒 / V字プレート 約30%：WIN/DRAW/LOSE＋比率バー</td></tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* =========================================================
+     1. 選手データ（架空名・添付イラストの特徴に対応）
+     ========================================================= */
+  var PLAYERS = {
+    kiryu: {
+      no: 10, name: "桐生 翔太", pos: "FW", team: "home",
+      skin: "#c98863", skinShade: "#9f5f3d", skinHi: "#e4ae8e",
+      hair: "#202d2a", hairHi: "#445c55", hairStyle: "spiky",
+      eyeType: "sharp", browThick: 3.8, bandage: true, headband: false, freckles: false,
+      shape: "angular"
+    },
+    himuro: {
+      no: 7, name: "氷室 湊", pos: "MF", team: "home",
+      skin: "#efd1b5", skinShade: "#c79e7c", skinHi: "#f9e8d7",
+      hair: "#5a4031", hairHi: "#84614d", hairStyle: "buzz",
+      eyeType: "normal", browThick: 4.0, bandage: false, headband: true, freckles: false,
+      shape: "square"
+    },
+    saejima: {
+      no: 14, name: "冴島 蓮", pos: "MF", team: "home",
+      skin: "#f0d4ba", skinShade: "#c99f7e", skinHi: "#fbf0e4",
+      hair: "#1f2b28", hairHi: "#425752", hairStyle: "parted",
+      eyeType: "calm", browThick: 2.8, bandage: true, headband: false, freckles: false,
+      shape: "oval"
+    },
+    kito: {
+      no: 8, name: "鬼頭 拓海", pos: "MF", team: "home",
+      skin: "#e8c09c", skinShade: "#bf916c", skinHi: "#f7dfc8",
+      hair: "#212b29", hairHi: "#42534f", hairStyle: "sidepart",
+      eyeType: "round", browThick: 3.0, bandage: false, headband: false, freckles: true,
+      shape: "round"
+    },
+    todoroki: {
+      no: 4, name: "轟 健太", pos: "DF", team: "home",
+      skin: "#b37855", skinShade: "#875133", skinHi: "#d49c79",
+      hair: "#1f2725", hairHi: "#44514e", hairStyle: "flattop",
+      eyeType: "sharp", browThick: 3.5, bandage: false, headband: false, freckles: false,
+      shape: "square"
+    },
+    kanzaki: {
+      no: 9, name: "神崎 陸", pos: "FW", team: "away",
+      skin: "#9c603e", skinShade: "#733f23", skinHi: "#be8360",
+      hair: "#6a452d", hairHi: "#946546", hairStyle: "longpart",
+      eyeType: "round", browThick: 2.8, bandage: false, headband: false, freckles: true,
+      shape: "oval"
+    }
+  };
+
+  /* チーム情報（架空校名） */
+  var TEAMS = {
+    home: { name: "蒼稜高校", short: "蒼稜高", color: "#1f70ff" },
+    away: { name: "朱雀学園", short: "朱雀学園", color: "#d93048" }
+  };
+
+  /* =========================================================
+     2. 状態管理（スコア連動・タイマー安全管理）
+     ========================================================= */
+  var state = {
+    style: "subtle",      // "subtle" | "flashy"
+    currentScene: null,   // 現在再生中のシーンID
+    lastScene: "kickoff", // 案切替時に再再生する直近シーン
+    homeScore: 0,
+    awayScore: 0,
+    homeShots: 4,
+    awayShots: 3,
+    possession: 54,
+    minute: 0,
+    halfLabel: "前半",
+    kiryuGoals: 0,
+    saejimaYellows: 0,
+    timers: []
+  };
+
+  /* DOM参照 */
+  var stageEl = document.getElementById("stage");
+  var fxLayer = document.getElementById("fx-layer");
+  var fxMount = document.getElementById("fx-mount");
+  var skipProgressFill = document.getElementById("skip-progress-fill");
+  var idleHint = document.getElementById("idle-hint");
+  var sbHomeEl = document.getElementById("sb-home");
+  var sbAwayEl = document.getElementById("sb-away");
+  var sbClockEl = document.getElementById("sb-clock");
+  var sbStatsEl = document.getElementById("sb-stats");
+
+  /* =========================================================
+     3. 添付の絵柄をベースにしたインラインSVG顔ジェネレーター
+        （ユニフォーム色はチームカラー変数に連動）
+     ========================================================= */
+  function buildPortraitSVG(playerId, expr) {
+    var p = PLAYERS[playerId] || PLAYERS.kiryu;
+    var mode = expr || "normal"; // normal / focus / joy / smile / annoyed / shock
+    var isHome = p.team === "home";
+    var jersey = isHome ? "var(--home-color)" : "var(--away-color)";
+    var jerseyShade = isHome ? "var(--home-dark)" : "var(--away-dark)";
+    var collar = "#f1f5f9";
+    var outline = "#181d1b";
+
+    /* 輪郭形状 */
+    var facePath = "M28,46 C28,24 92,24 92,46 C92,78 78,94 60,95 C42,94 28,78 28,46 Z";
+    if (p.shape === "angular") {
+      facePath = "M28,44 C28,24 92,24 92,44 L91,74 L76,92 L60,95 L44,92 L29,74 Z";
+    } else if (p.shape === "square") {
+      facePath = "M27,46 C27,25 93,25 93,46 L92,77 C90,90 77,94 60,95 C43,94 30,90 28,77 Z";
+    } else if (p.shape === "round") {
+      facePath = "M26,52 C26,24 94,24 94,52 C94,82 79,95 60,95 C41,95 26,82 26,52 Z";
+    }
+
+    /* 髪型描画（前面） */
+    var hairFront = "";
+    var hairBack = "";
+    if (p.hairStyle === "spiky") {
+      hairBack = '<path d="M18,44 L24,28 L34,20 L60,12 L86,20 L96,28 L102,44 L94,58 L26,58 Z" fill="' + p.hair + '" stroke="' + outline + '" stroke-width="2.4" stroke-linejoin="round"/>';
+      hairFront = '<path d="M22,42 L14,32 L26,28 L22,14 L38,21 L44,8 L57,18 L70,6 L78,19 L95,12 L91,27 L106,31 L96,43 L92,50 L85,38 L78,44 L71,36 L62,43 L54,35 L46,43 L38,36 L29,48 Z" fill="' + p.hair + '" stroke="' + outline + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<path d="M34,24 L44,16 L54,23 M66,15 L76,22 L88,18" fill="none" stroke="' + p.hairHi + '" stroke-width="2.4" stroke-linecap="round"/>';
+    } else if (p.hairStyle === "buzz") {
+      hairFront = '<path d="M26,48 L26,28 C26,18 35,14 60,14 C85,14 94,18 94,28 L94,48 C90,39 82,34 60,34 C38,34 30,39 26,48 Z" fill="' + p.hair + '" stroke="' + outline + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<path d="M35,20 C48,18 72,18 85,20" fill="none" stroke="' + p.hairHi + '" stroke-width="2.8" stroke-linecap="round"/>';
+    } else if (p.hairStyle === "parted") {
+      hairFront = '<path d="M25,62 C23,36 33,15 60,15 C87,15 97,36 95,62 C91,48 87,31 62,25 C61,28 60,29 58,25 C33,31 29,48 25,62 Z" fill="' + p.hair + '" stroke="' + outline + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<path d="M34,34 C38,24 47,20 55,21 M66,21 C76,22 83,27 86,35" fill="none" stroke="' + p.hairHi + '" stroke-width="2.2" stroke-linecap="round"/>';
+    } else if (p.hairStyle === "sidepart") {
+      hairFront = '<path d="M26,56 C24,31 35,15 60,14 C86,14 96,29 94,56 C92,43 85,32 70,29 C55,27 42,30 33,38 L31,31 C29,39 28,48 26,56 Z" fill="' + p.hair + '" stroke="' + outline + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<path d="M36,24 C50,18 71,19 84,26" fill="none" stroke="' + p.hairHi + '" stroke-width="2.8" stroke-linecap="round"/>';
+    } else if (p.hairStyle === "flattop") {
+      hairFront = '<path d="M24,52 L24,25 C24,18 30,15 40,15 L80,15 C90,15 96,18 96,25 L96,52 L92,50 L92,35 C82,32 38,32 28,35 L28,50 Z" fill="' + p.hair + '" stroke="' + outline + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<line x1="34" y1="20" x2="86" y2="20" stroke="' + p.hairHi + '" stroke-width="2.5" stroke-linecap="round"/>' +
+        '<line x1="29" y1="30" x2="91" y2="30" stroke="#303c39" stroke-width="1.6"/>';
+    } else if (p.hairStyle === "longpart") {
+      hairFront = '<path d="M24,66 C23,34 34,15 60,15 C86,15 97,34 96,66 C91,52 86,32 61,25 C60,29 59,29 58,25 C34,32 29,52 24,66 Z" fill="' + p.hair + '" stroke="' + outline + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<path d="M35,34 C40,22 49,19 56,21 M65,21 C74,21 82,26 86,36" fill="none" stroke="' + p.hairHi + '" stroke-width="2.2" stroke-linecap="round"/>';
+    }
+
+    /* ヘッドバンド（白鉢巻） */
+    var headbandSVG = "";
+    if (p.headband) {
+      headbandSVG = '<path d="M24,35 Q60,28 96,35 L95,43 Q60,36 25,43 Z" fill="#f1f4f7" stroke="' + outline + '" stroke-width="2.1"/>' +
+        '<path d="M27,39 Q60,33 93,39" fill="none" stroke="#b9c3cf" stroke-width="1.6"/>';
+    }
+
+    /* 絆創膏2枚（添付キャラ準拠） */
+    var bandageSVG = "";
+    if (p.bandage) {
+      bandageSVG = '<g transform="translate(69,66) rotate(28)">' +
+        '<rect x="0" y="0" width="16" height="5.2" rx="1.6" fill="#f5ede3" stroke="#7c634d" stroke-width="1.2"/>' +
+        '<rect x="5" y="0.5" width="6" height="4.2" fill="#e5d5c1"/>' +
+        '<rect x="0" y="6.8" width="16" height="5.2" rx="1.6" fill="#f5ede3" stroke="#7c634d" stroke-width="1.2"/>' +
+        '<rect x="5" y="7.3" width="6" height="4.2" fill="#e5d5c1"/>' +
+        '</g>';
+    }
+
+    /* そばかす */
+    var frecklesSVG = "";
+    if (p.freckles) {
+      frecklesSVG = '<g fill="#7d4a2f" opacity="0.72">' +
+        '<circle cx="40" cy="70" r="1.4"/><circle cx="45" cy="73" r="1.3"/><circle cx="37" cy="75" r="1.2"/>' +
+        '<circle cx="80" cy="70" r="1.4"/><circle cx="75" cy="73" r="1.3"/><circle cx="83" cy="75" r="1.2"/>' +
+        '</g>';
+    }
+
+    /* 表情：眉・目・口・汗/青ざめ/赤み */
+    var browL = '<path d="M36,52 Q44,49 51,51" fill="none" stroke="' + p.hair + '" stroke-width="' + p.browThick + '" stroke-linecap="round"/>';
+    var browR = '<path d="M69,51 Q76,49 84,52" fill="none" stroke="' + p.hair + '" stroke-width="' + p.browThick + '" stroke-linecap="round"/>';
+    var mouth = '<path d="M51,81 Q60,82.5 69,81" fill="none" stroke="#5b3421" stroke-width="2.4" stroke-linecap="round"/>';
+    var eyeScaleY = 1;
+    var extraFace = "";
+
+    if (mode === "focus") {
+      browL = '<path d="M35,49 L52,55" fill="none" stroke="' + p.hair + '" stroke-width="' + (p.browThick + 0.4) + '" stroke-linecap="round"/>';
+      browR = '<path d="M85,49 L68,55" fill="none" stroke="' + p.hair + '" stroke-width="' + (p.browThick + 0.4) + '" stroke-linecap="round"/>';
+      mouth = '<path d="M50,82 L70,82" fill="none" stroke="#4d2b1a" stroke-width="2.7" stroke-linecap="round"/>';
+      eyeScaleY = 0.84;
+    } else if (mode === "joy") {
+      browL = '<path d="M36,49 Q44,43 52,48" fill="none" stroke="' + p.hair + '" stroke-width="' + p.browThick + '" stroke-linecap="round"/>';
+      browR = '<path d="M68,48 Q76,43 84,49" fill="none" stroke="' + p.hair + '" stroke-width="' + p.browThick + '" stroke-linecap="round"/>';
+      mouth = '<path d="M48,77 Q60,79 72,77 Q70,90 60,90 Q50,90 48,77 Z" fill="#9c3540" stroke="#4a1e24" stroke-width="2" stroke-linejoin="round"/>' +
+        '<path d="M50,78 Q60,80 70,78 L68.5,82 Q60,83 51.5,82 Z" fill="#ffffff"/>';
+      extraFace = '<ellipse cx="38" cy="70" rx="6" ry="3.2" fill="#e56b6f" opacity="0.34"/><ellipse cx="82" cy="70" rx="6" ry="3.2" fill="#e56b6f" opacity="0.34"/>';
+    } else if (mode === "smile") {
+      browL = '<path d="M36,51 Q44,46 51,50" fill="none" stroke="' + p.hair + '" stroke-width="' + p.browThick + '" stroke-linecap="round"/>';
+      browR = '<path d="M69,50 Q76,46 84,51" fill="none" stroke="' + p.hair + '" stroke-width="' + p.browThick + '" stroke-linecap="round"/>';
+      mouth = '<path d="M50,79 Q60,87 70,79" fill="none" stroke="#5b3421" stroke-width="2.5" stroke-linecap="round"/>';
+    } else if (mode === "annoyed") {
+      browL = '<path d="M36,48 L52,55" fill="none" stroke="' + p.hair + '" stroke-width="' + p.browThick + '" stroke-linecap="round"/>';
+      browR = '<path d="M84,48 L68,55" fill="none" stroke="' + p.hair + '" stroke-width="' + p.browThick + '" stroke-linecap="round"/>';
+      mouth = '<path d="M50,84 Q60,77 70,84" fill="none" stroke="#5b3421" stroke-width="2.5" stroke-linecap="round"/>';
+      eyeScaleY = 0.78;
+    } else if (mode === "shock") {
+      browL = '<path d="M36,53 L51,48" fill="none" stroke="' + p.hair + '" stroke-width="' + p.browThick + '" stroke-linecap="round"/>';
+      browR = '<path d="M84,53 L69,48" fill="none" stroke="' + p.hair + '" stroke-width="' + p.browThick + '" stroke-linecap="round"/>';
+      mouth = '<path d="M51,84 Q60,78 69,84" fill="none" stroke="#4d2b1a" stroke-width="2.5" stroke-linecap="round"/>';
+      eyeScaleY = 0.86;
+      /* 添付下段左1：青ざめ額グラデーションと汗のしずく */
+      extraFace = '<path d="M31,34 C42,27 78,27 89,34 L86,52 C74,47 46,47 34,52 Z" fill="#5b6d85" opacity="0.46"/>' +
+        '<line x1="42" y1="32" x2="42" y2="48" stroke="#36465c" stroke-width="1.4" opacity="0.5"/>' +
+        '<line x1="54" y1="30" x2="54" y2="47" stroke="#36465c" stroke-width="1.4" opacity="0.5"/>' +
+        '<line x1="66" y1="30" x2="66" y2="47" stroke="#36465c" stroke-width="1.4" opacity="0.5"/>' +
+        '<line x1="78" y1="32" x2="78" y2="48" stroke="#36465c" stroke-width="1.4" opacity="0.5"/>' +
+        '<path d="M88,48 Q95,60 88,65 Q81,60 88,48 Z" fill="#7dd3fc" stroke="#1e3a5f" stroke-width="1.3"/>' +
+        '<circle cx="86" cy="59" r="1.5" fill="#ffffff"/>';
+    }
+
+    var eyeR = p.eyeType === "round" ? 5.2 : 4.4;
+    var eyePathL = p.eyeType === "sharp"
+      ? "M37,61 Q44,54 51,61 Q44,65 37,61 Z"
+      : "M37,60 Q44,53 51,60 Q44,66 37,60 Z";
+    var eyePathR = p.eyeType === "sharp"
+      ? "M69,61 Q76,54 83,61 Q76,65 69,61 Z"
+      : "M69,60 Q76,53 83,60 Q76,66 69,60 Z";
+
+    return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      hairBack +
+      /* ユニフォーム肩・首（チームカラー差し替え対応） */
+      '<path d="M6,120 C10,96 28,89 44,88 L76,88 C92,89 110,96 114,120 Z" fill="' + jersey + '" stroke="' + outline + '" stroke-width="2.4"/>' +
+      '<path d="M18,120 C24,102 36,96 44,94 L42,120 Z M102,120 C96,102 84,96 76,94 L78,120 Z" fill="' + jerseyShade + '" opacity="0.55"/>' +
+      /* 白襟 Vライン */
+      '<path d="M46,89 L60,104 L74,89 L70,89 L60,99 L50,89 Z" fill="' + collar + '"/>' +
+      /* 耳 */
+      '<ellipse cx="26" cy="63" rx="6" ry="9.5" fill="' + p.skinShade + '" stroke="' + outline + '" stroke-width="2.2"/>' +
+      '<ellipse cx="94" cy="63" rx="6" ry="9.5" fill="' + p.skinShade + '" stroke="' + outline + '" stroke-width="2.2"/>' +
+      /* 顔ベース */
+      '<path d="' + facePath + '" fill="' + p.skin + '" stroke="' + outline + '" stroke-width="2.5"/>' +
+      /* 左側シェーディング & 添付イラスト風のツヤハイライト */
+      '<path d="M31,56 C30,78 42,91 58,93 C44,90 36,78 36,56 Z" fill="' + p.skinShade + '" opacity="0.45"/>' +
+      '<path d="M72,42 Q85,54 83,72" fill="none" stroke="' + p.skinHi + '" stroke-width="5.5" stroke-linecap="round" opacity="0.55"/>' +
+      '<path d="M42,84 L36,74" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.65"/>' +
+      /* 表情レイヤー */
+      extraFace +
+      frecklesSVG +
+      /* 目 */
+      '<g transform="translate(0,' + (60 * (1 - eyeScaleY)) + ') scale(1,' + eyeScaleY + ')">' +
+        '<path d="' + eyePathL + '" fill="#ffffff" stroke="' + outline + '" stroke-width="2"/>' +
+        '<path d="' + eyePathR + '" fill="#ffffff" stroke="' + outline + '" stroke-width="2"/>' +
+        '<circle cx="44" cy="60.5" r="' + eyeR + '" fill="#1b2a27"/>' +
+        '<circle cx="76" cy="60.5" r="' + eyeR + '" fill="#1b2a27"/>' +
+        '<circle cx="42.5" cy="58.8" r="1.6" fill="#ffffff"/>' +
+        '<circle cx="74.5" cy="58.8" r="1.6" fill="#ffffff"/>' +
+      '</g>' +
+      /* 眉 */
+      browL + browR +
+      /* 鼻（ハイライト付き） */
+      '<path d="M60,56 L60,71 L64,71" fill="none" stroke="#5b3421" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<line x1="57.5" y1="58" x2="57.5" y2="67" stroke="' + p.skinHi + '" stroke-width="2" stroke-linecap="round" opacity="0.7"/>' +
+      /* 口 */
+      mouth +
+      bandageSVG +
+      /* 髪 & ヘッドバンド */
+      hairFront +
+      headbandSVG +
+    '</svg>';
+  }
+
+  /* 補助SVGアイコン */
+  var SVG_TARGET = '<svg class="target-badge" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+    '<circle cx="14" cy="14" r="9" stroke="var(--home-light)" stroke-width="2"/>' +
+    '<circle cx="14" cy="14" r="2.2" fill="var(--home-light)"/>' +
+    '<line x1="14" y1="2" x2="14" y2="7" stroke="var(--home-light)" stroke-width="2"/>' +
+    '<line x1="14" y1="21" x2="14" y2="26" stroke="var(--home-light)" stroke-width="2"/>' +
+    '<line x1="2" y1="14" x2="7" y2="14" stroke="var(--home-light)" stroke-width="2"/>' +
+    '<line x1="21" y1="14" x2="26" y2="14" stroke="var(--home-light)" stroke-width="2"/>' +
+    '</svg>';
+
+  var SVG_LOCKON = '<svg class="fl-lockon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+    '<circle cx="24" cy="24" r="17" stroke="#ffffff" stroke-width="2" stroke-dasharray="10 6"/>' +
+    '<circle cx="24" cy="24" r="5" stroke="#ffffff" stroke-width="2"/>' +
+    '<path d="M24 2v8M24 38v8M2 24h8M38 24h8" stroke="#ffffff" stroke-width="2.5"/>' +
+    '</svg>';
+
+  var SVG_SPEED_LINES = '<svg class="fl-speed-lines" viewBox="0 0 844 390" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">' +
+    '<g stroke="#ffffff" stroke-width="2" opacity="0.55">' +
+    '<line x1="-20" y1="40" x2="360" y2="110"/><line x1="880" y1="60" x2="480" y2="135"/>' +
+    '<line x1="-20" y1="145" x2="290" y2="165"/><line x1="880" y1="190" x2="530" y2="185"/>' +
+    '<line x1="-20" y1="290" x2="340" y2="230"/><line x1="880" y1="320" x2="510" y2="245"/>' +
+    '<line x1="120" y1="-20" x2="360" y2="120"/><line x1="720" y1="410" x2="490" y2="260"/>' +
+    '</g></svg>';
+
+  var SVG_SWAP_ARROWS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+    '<path d="M4 8h13l-3-3M20 16H7l3 3" stroke="#f8fafc" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '</svg>';
+
+  /* =========================================================
+     4. チームカラー適用＆コントラスト自動判定
+     ========================================================= */
+  function hexToRgb(hex) {
+    var clean = String(hex || "#1f70ff").replace("#", "");
+    if (clean.length === 3) {
+      clean = clean[0] + clean[0] + clean[1] + clean[1] + clean[2] + clean[2];
+    }
+    var num = parseInt(clean, 16);
+    if (isNaN(num)) return { r: 31, g: 112, b: 255 };
+    return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+  }
+
+  function clampByte(n) {
+    return Math.max(0, Math.min(255, Math.round(n)));
+  }
+
+  function rgbToHex(r, g, b) {
+    var h = function (v) { return clampByte(v).toString(16).padStart(2, "0"); };
+    return "#" + h(r) + h(g) + h(b);
+  }
+
+  function shadeHex(hex, amount) {
+    var c = hexToRgb(hex);
+    if (amount >= 0) {
+      return rgbToHex(c.r + (255 - c.r) * amount, c.g + (255 - c.g) * amount, c.b + (255 - c.b) * amount);
+    }
+    var k = 1 + amount;
+    return rgbToHex(c.r * k, c.g * k, c.b * k);
+  }
+
+  function getContrastText(hex) {
+    var c = hexToRgb(hex);
+    var lum = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255;
+    return lum > 0.62 ? "#0b0f16" : "#f8fafc";
+  }
+
+  function applyTeamColor(side, hex) {
+    try {
+      var normalized = String(hex).toLowerCase();
+      var rgb = hexToRgb(normalized);
+      var root = document.documentElement.style;
+      TEAMS[side].color = normalized;
+      root.setProperty("--" + side + "-color", normalized);
+      root.setProperty("--" + side + "-dark", shadeHex(normalized, -0.42));
+      root.setProperty("--" + side + "-light", shadeHex(normalized, 0.36));
+      root.setProperty("--" + side + "-on", getContrastText(normalized));
+      root.setProperty("--" + side + "-rgb", rgb.r + ", " + rgb.g + ", " + rgb.b);
+
+      var hexLabel = document.getElementById(side + "-hex-label");
+      var picker = document.getElementById(side + "-color-picker");
+      if (hexLabel) hexLabel.textContent = normalized.toUpperCase();
+      if (picker && picker.value.toLowerCase() !== normalized) picker.value = normalized;
+
+      var swatches = document.querySelectorAll("#" + side + "-swatches .swatch-btn");
+      for (var i = 0; i < swatches.length; i++) {
+        var btn = swatches[i];
+        btn.classList.toggle("selected", btn.getAttribute("data-color").toLowerCase() === normalized);
+      }
+    } catch (e) {
+      /* 不正値でもアプリを停止させない */
+    }
+  }
+
+  /* =========================================================
+     5. スコアボード & ピッチ連動モーション
+     ========================================================= */
+  function updateScoreboard(bumpSide) {
+    sbHomeEl.textContent = String(state.homeScore);
+    sbAwayEl.textContent = String(state.awayScore);
+    sbClockEl.textContent = state.minute + ":00 (" + state.halfLabel + ")";
+    sbStatsEl.textContent = "シュート " + state.homeShots + "-" + state.awayShots + " / 支配率 " + state.possession + "%";
+
+    sbHomeEl.classList.remove("bumped");
+    sbAwayEl.classList.remove("bumped-away");
+    if (bumpSide === "home") {
+      void sbHomeEl.offsetWidth;
+      sbHomeEl.classList.add("bumped");
+    } else if (bumpSide === "away") {
+      void sbAwayEl.offsetWidth;
+      sbAwayEl.classList.add("bumped-away");
+    }
+  }
+
+  function movePitchEntities(scene) {
+    var ball = document.getElementById("pitch-ball");
+    var fw10 = document.getElementById("home-fw-10");
+    var aw9 = document.getElementById("away-fw-9");
+    var rNet = document.getElementById("right-goal-net");
+    var lNet = document.getElementById("left-goal-net");
+
+    stageEl.setAttribute("data-cam", "default");
+    if (rNet) rNet.classList.remove("net-shake");
+    if (lNet) lNet.classList.remove("net-shake");
+
+    if (scene === "kickoff") {
+      stageEl.setAttribute("data-cam", "kickoff");
+      if (ball) ball.setAttribute("transform", "translate(422, 224)");
+      if (fw10) fw10.setAttribute("transform", "translate(414, 210)");
+      if (aw9) aw9.setAttribute("transform", "translate(476, 174)");
+    } else if (scene === "chance") {
+      stageEl.setAttribute("data-cam", "chance");
+      if (fw10) fw10.setAttribute("transform", "translate(684, 210)");
+      if (ball) ball.setAttribute("transform", "translate(698, 222)");
+    } else if (scene === "goal") {
+      stageEl.setAttribute("data-cam", "goal");
+      if (fw10) fw10.setAttribute("transform", "translate(706, 206)");
+      if (ball) ball.setAttribute("transform", "translate(814, 218)");
+      if (rNet) { void rNet.offsetWidth; rNet.classList.add("net-shake"); }
+    } else if (scene === "concede") {
+      stageEl.setAttribute("data-cam", "concede");
+      if (aw9) aw9.setAttribute("transform", "translate(148, 208)");
+      if (ball) ball.setAttribute("transform", "translate(28, 218)");
+      if (lNet) { void lNet.offsetWidth; lNet.classList.add("net-shake"); }
+    } else {
+      if (fw10) fw10.setAttribute("transform", "translate(414, 210)");
+      if (aw9) aw9.setAttribute("transform", "translate(476, 174)");
+      if (ball) ball.setAttribute("transform", "translate(422, 224)");
+    }
+  }
+
+  /* =========================================================
+     6. タイマー安全管理 & 演出スキップ
+     ========================================================= */
+  function clearAllTimers() {
+    for (var i = 0; i < state.timers.length; i++) {
+      clearTimeout(state.timers[i]);
+    }
+    state.timers = [];
+  }
+
+  function schedule(fn, ms) {
+    var id = setTimeout(fn, ms);
+    state.timers.push(id);
+    return id;
+  }
+
+  function stopScene(immediate) {
+    clearAllTimers();
+    state.currentScene = null;
+    updateActiveDockButton(null);
+
+    if (immediate) {
+      fxLayer.classList.remove("playing");
+      fxMount.innerHTML = "";
+      stageEl.setAttribute("data-cam", "default");
+      return;
+    }
+
+    var child = fxMount.firstElementChild;
+    if (child) {
+      child.classList.add("fx-out");
+      schedule(function () {
+        fxLayer.classList.remove("playing");
+        fxMount.innerHTML = "";
+        stageEl.setAttribute("data-cam", "default");
+      }, 220);
+    } else {
+      fxLayer.classList.remove("playing");
+      stageEl.setAttribute("data-cam", "default");
+    }
+  }
+
+  function updateActiveDockButton(scene) {
+    var btns = document.querySelectorAll(".scene-btn");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle("active", btns[i].getAttribute("data-scene") === scene);
+    }
+  }
+
+  /* =========================================================
+     7. 各シーンHTMLビルダー（案A:抑えめ / 案B:派手）
+     ========================================================= */
+  function getGoalOrdinalText(count) {
+    if (count === 1) return "今季1点目 / 本日1点目";
+    if (count === 2) return "本日2点目";
+    if (count === 3) return "ハットトリック！3点目";
+    return "本日" + count + "点目";
+  }
+
+  function buildSceneMarkup(scene, style) {
+    var homeN = TEAMS.home.short;
+    var awayN = TEAMS.away.short;
+    var scoreStr = state.homeScore + " - " + state.awayScore;
+
+    /* 1. キックオフ */
+    if (scene === "kickoff") {
+      if (style === "subtle") {
+        return {
+          duration: 1600,
+          html: '<div class="sub-kickoff">' +
+            '<div class="sub-kickoff-bar">' +
+              '<div class="ko-side">' +
+                '<span class="sb-swatch home" style="width:12px;height:18px;"></span>' +
+                '<span>' + TEAMS.home.name + '</span>' +
+              '</div>' +
+              '<div class="ko-center">' +
+                '<span class="title">KICK OFF</span>' +
+                '<span class="sub">前半開始 / 県大会 準決勝</span>' +
+              '</div>' +
+              '<div class="ko-side">' +
+                '<span>' + TEAMS.away.name + '</span>' +
+                '<span class="sb-swatch away" style="width:12px;height:18px;"></span>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        };
+      }
+      return {
+        duration: 1800,
+        html: '<div class="fl-kickoff">' +
+          '<div class="fl-ko-bg">' +
+            '<div class="fl-ko-left"><span class="fl-ko-team-name">' + TEAMS.home.name + '</span></div>' +
+            '<div class="fl-ko-right"><span class="fl-ko-team-name">' + TEAMS.away.name + '</span></div>' +
+          '</div>' +
+          '<div class="fl-ko-center"><div class="unskew">' +
+            '<div class="eyebrow" style="color:var(--home-light);margin-bottom:2px;">FIRST HALF</div>' +
+            '<div class="big">KICK OFF</div>' +
+          '</div></div>' +
+        '</div>'
+      };
+    }
+
+    /* 2. 決定機 */
+    if (scene === "chance") {
+      if (style === "subtle") {
+        return {
+          duration: 1400,
+          html: '<div class="sub-chance">' +
+            '<div class="portrait-frame home-tint">' + buildPortraitSVG("kiryu", "focus") + '</div>' +
+            '<div class="sub-card-body">' +
+              '<span class="eyebrow" style="color:var(--home-light);">BIG CHANCE</span>' +
+              '<div class="sub-player-row">' +
+                '<span class="sub-no tnum">#10</span>' +
+                '<span class="sub-name">桐生 翔太</span>' +
+              '</div>' +
+              '<span class="sub-meta">決定機 / 右足シュート体勢</span>' +
+            '</div>' +
+            SVG_TARGET +
+          '</div>'
+        };
+      }
+      return {
+        duration: 1600,
+        html: '<div class="fl-chance">' +
+          '<div class="fl-chance-bg">' +
+            SVG_SPEED_LINES +
+            '<span class="fl-chance-bg-num tnum">10</span>' +
+            SVG_LOCKON +
+          '</div>' +
+          '<div class="fl-chance-face">' + buildPortraitSVG("kiryu", "focus") + '</div>' +
+          '<div class="fl-chance-body">' +
+            '<span class="fl-chance-tag">BIG CHANCE</span>' +
+            '<div class="fl-chance-name">桐生 翔太</div>' +
+            '<span class="sub-meta" style="color:#dbe4f3;">FW #10 ／ シュート直前！</span>' +
+          '</div>' +
+        '</div>'
+      };
+    }
+
+    /* 3. ゴール */
+    if (scene === "goal") {
+      var ordText = getGoalOrdinalText(state.kiryuGoals);
+      if (style === "subtle") {
+        return {
+          duration: 2400,
+          html: '<div class="sub-goal-wrap">' +
+            '<div class="sub-goal-band">' +
+              '<div class="sub-goal-scan"></div>' +
+              '<div class="portrait-frame home-tint sub-goal-portrait">' + buildPortraitSVG("kiryu", "joy") + '</div>' +
+              '<div class="sub-goal-info">' +
+                '<div class="sub-goal-kicker">' +
+                  '<span>' + TEAMS.home.name + '</span>' +
+                  '<span class="tnum" style="color:#fff;">' + state.minute + '′</span>' +
+                '</div>' +
+                '<div class="sub-goal-word">GOAL</div>' +
+                '<div class="sub-goal-scorer">' +
+                  '<span class="no tnum">#10</span>' +
+                  '<span class="name">桐生 翔太</span>' +
+                  '<span class="count-tag">' + ordText + '</span>' +
+                '</div>' +
+                '<div class="sub-goal-assist">アシスト：#7 氷室 湊（スルーパス）</div>' +
+              '</div>' +
+              '<div class="sub-goal-scorebox tnum">' +
+                '<div class="val">' + scoreStr + '</div>' +
+                '<div class="cap">' + homeN + ' / ' + awayN + '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        };
+      }
+      return {
+        duration: 2800,
+        html: '<div class="fl-goal-stage">' +
+          '<div class="fl-goal-backdrop"></div>' +
+          SVG_SPEED_LINES +
+          '<div class="fl-goal-bgword">GOAL! GOAL! GOAL!</div>' +
+          '<div class="fl-goal-stripe-top"></div>' +
+          '<div class="fl-goal-stripe-bot"></div>' +
+          '<div class="fl-goal-content">' +
+            '<div class="fl-goal-face">' + buildPortraitSVG("kiryu", "joy") + '</div>' +
+            '<div class="fl-goal-info">' +
+              '<div class="eyebrow" style="color:#fff;text-shadow:0 2px 6px rgba(0,0,0,0.6);">' + TEAMS.home.name + ' — ' + state.minute + '′</div>' +
+              '<div class="fl-goal-mainword">GOAL!!</div>' +
+              '<div class="fl-goal-playerline">' +
+                '<span class="no tnum">#10</span>' +
+                '<span class="name">桐生 翔太</span>' +
+              '</div>' +
+              '<div class="fl-goal-badges">' +
+                '<span class="fl-chip accent">' + ordText + '</span>' +
+                '<span class="fl-chip">アシスト：#7 氷室 湊</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="fl-goal-score-big tnum"><div class="unskew">' +
+              '<div class="num">' + scoreStr + '</div>' +
+              '<div class="sub">' + homeN + ' VS ' + awayN + '</div>' +
+            '</div></div>' +
+          '</div>' +
+          '<div class="fl-goal-flash"></div>' +
+        '</div>'
+      };
+    }
+
+    /* 4. 失点 */
+    if (scene === "concede") {
+      if (style === "subtle") {
+        return {
+          duration: 1600,
+          html: '<div class="sub-concede">' +
+            '<div class="portrait-frame away-tint away-face">' + buildPortraitSVG("kanzaki", "smile") + '</div>' +
+            '<div class="sub-card-body">' +
+              '<span class="eyebrow" style="color:var(--away-light);">GOAL ALLOWED</span>' +
+              '<div class="sub-player-row">' +
+                '<span class="sub-no tnum" style="color:var(--away-light);">#9</span>' +
+                '<span class="sub-name" style="font-size:17px;">神崎 陸</span>' +
+              '</div>' +
+              '<span class="sub-meta">' + TEAMS.away.short + ' 得点（' + state.minute + '′） / スコア ' + scoreStr + '</span>' +
+            '</div>' +
+            '<div class="portrait-frame">' + buildPortraitSVG("saejima", "shock") + '</div>' +
+          '</div>'
+        };
+      }
+      return {
+        duration: 1800,
+        html: '<div class="fl-concede-edge"></div>' +
+          '<div class="fl-concede-bar">' +
+            '<div class="fl-concede-face">' + buildPortraitSVG("kanzaki", "smile") + '</div>' +
+            '<div class="fl-concede-mid">' +
+              '<span class="eyebrow" style="color:var(--away-light);">CONCEDED / 失点</span>' +
+              '<div style="font-size:22px;font-weight:900;color:#fff;letter-spacing:0.04em;">#9 神崎 陸 <span style="font-size:12px;color:var(--text-sub);">(' + state.minute + '′)</span></div>' +
+              '<div class="tnum" style="font-size:15px;font-weight:900;color:#f1f5f9;">' + homeN + ' ' + scoreStr + ' ' + awayN + '</div>' +
+            '</div>' +
+            '<div class="fl-concede-face">' + buildPortraitSVG("saejima", "shock") + '</div>' +
+          '</div>'
+      };
+    }
+
+    /* 5a. 警告（イエロー） */
+    if (scene === "yellow") {
+      if (style === "subtle") {
+        return {
+          duration: 1450,
+          html: '<div class="sub-card-notice is-yellow">' +
+            '<div class="card-icon-slot"><div class="card-rect yellow"></div></div>' +
+            '<div class="sub-card-body">' +
+              '<span class="eyebrow" style="color:var(--yellow-card);">YELLOW CARD</span>' +
+              '<div class="sub-player-row">' +
+                '<span class="sub-no tnum">#14</span>' +
+                '<span class="sub-name" style="font-size:18px;">冴島 蓮</span>' +
+              '</div>' +
+              '<span class="sub-meta">警告（累積 ' + state.saejimaYellows + ' 枚目）</span>' +
+            '</div>' +
+            '<div class="portrait-frame home-tint">' + buildPortraitSVG("saejima", "annoyed") + '</div>' +
+          '</div>'
+        };
+      }
+      return {
+        duration: 1600,
+        html: '<div class="fl-card-wrap">' +
+          '<div class="fl-card-bg"><div class="fl-hazard"></div></div>' +
+          '<div class="fl-card-stage"><div class="fl-card-single"></div></div>' +
+          '<div class="fl-card-info">' +
+            '<span class="eyebrow" style="color:var(--yellow-card);">CAUTION / 警告</span>' +
+            '<div style="font-size:22px;font-weight:900;color:#fff;">#14 冴島 蓮</div>' +
+            '<span class="sub-meta">ラフプレー ／ 累積 ' + state.saejimaYellows + ' 枚目</span>' +
+          '</div>' +
+          '<div class="fl-card-portrait">' + buildPortraitSVG("saejima", "annoyed") + '</div>' +
+        '</div>'
+      };
+    }
+
+    /* 5b. 退場（レッド） */
+    if (scene === "red") {
+      if (style === "subtle") {
+        return {
+          duration: 1700,
+          html: '<div class="sub-card-notice is-red">' +
+            '<div class="card-icon-slot" style="gap:4px;">' +
+              '<div class="card-rect yellow" style="width:16px;height:24px;opacity:0.8;"></div>' +
+              '<div class="card-rect red" style="width:22px;height:32px;"></div>' +
+            '</div>' +
+            '<div class="sub-card-body">' +
+              '<span class="eyebrow" style="color:var(--red-card);">RED CARD / 退場</span>' +
+              '<div class="sub-player-row">' +
+                '<span class="sub-no tnum" style="color:var(--red-card);">#14</span>' +
+                '<span class="sub-name" style="font-size:18px;">冴島 蓮</span>' +
+              '</div>' +
+              '<span class="sub-meta">警告2枚目で退場処分（残り10人）</span>' +
+            '</div>' +
+            '<div class="portrait-frame home-tint">' + buildPortraitSVG("saejima", "shock") + '</div>' +
+          '</div>'
+        };
+      }
+      return {
+        duration: 1900,
+        html: '<div class="fl-card-wrap is-red">' +
+          '<div class="fl-card-bg"><div class="fl-hazard"></div></div>' +
+          '<div class="fl-card-stage">' +
+            '<div class="fl-card-dual"><div class="y-card"></div><div class="r-card"></div></div>' +
+          '</div>' +
+          '<div class="fl-card-info">' +
+            '<span class="eyebrow" style="color:#ff5c72;">SENT OFF / 退場</span>' +
+            '<div style="font-size:23px;font-weight:900;color:#fff;">#14 冴島 蓮</div>' +
+            '<span class="sub-meta" style="color:#fecdd3;">警告2枚目 → 残り10人で戦う</span>' +
+          '</div>' +
+          '<div class="fl-card-portrait">' + buildPortraitSVG("saejima", "shock") + '</div>' +
+        '</div>'
+      };
+    }
+
+    /* 6. 選手交代 */
+    if (scene === "sub") {
+      if (style === "subtle") {
+        return {
+          duration: 1800,
+          html: '<div class="sub-swap">' +
+            '<div class="swap-half is-out">' +
+              '<div class="portrait-frame">' + buildPortraitSVG("kito", "normal") + '</div>' +
+              '<div class="swap-text">' +
+                '<span class="swap-tag out">▼ OUT</span>' +
+                '<span class="sub-no tnum" style="font-size:12px;color:var(--text-sub);">#8 MF</span>' +
+                '<span style="font-size:16px;font-weight:900;color:#d6dce6;">鬼頭 拓海</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="swap-divider">' + SVG_SWAP_ARROWS + '</div>' +
+            '<div class="swap-half">' +
+              '<div class="portrait-frame home-tint">' + buildPortraitSVG("himuro", "focus") + '</div>' +
+              '<div class="swap-text">' +
+                '<span class="swap-tag in">▲ IN</span>' +
+                '<span class="sub-no tnum" style="font-size:12px;">#7 MF</span>' +
+                '<span style="font-size:16px;font-weight:900;color:#fff;">氷室 湊</span>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        };
+      }
+      return {
+        duration: 2000,
+        html: '<div class="fl-swap-wrap">' +
+          '<div class="fl-swap-panel out">' +
+            '<div class="fl-swap-face">' + buildPortraitSVG("kito", "normal") + '</div>' +
+            '<div class="fl-swap-meta">' +
+              '<span class="swap-tag out">▼ OUT / 交代アウト</span>' +
+              '<span style="font-size:21px;font-weight:900;color:#d4dbe6;">#8 鬼頭 拓海</span>' +
+              '<span class="sub-meta">走行距離 8.4km</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="fl-swap-badge">' + SVG_SWAP_ARROWS + '<span style="font-size:11px;font-weight:900;">SUB</span></div>' +
+          '<div class="fl-swap-panel in">' +
+            '<div class="fl-swap-meta">' +
+              '<span class="swap-tag in">▲ IN / 交代イン</span>' +
+              '<span style="font-size:21px;font-weight:900;color:#fff;">#7 氷室 湊</span>' +
+              '<span class="sub-meta" style="color:#dbeafe;">決定力 ◎ ／ フレッシュ</span>' +
+            '</div>' +
+            '<div class="fl-swap-face">' + buildPortraitSVG("himuro", "focus") + '</div>' +
+          '</div>' +
+        '</div>'
+      };
+    }
+
+    /* 7a / 7b. ハーフタイム / 試合終了 */
+    var isFT = scene === "ft";
+    var resTitle = isFT ? "FULL TIME" : "HALF TIME";
+    var resSubJP = isFT ? "試合終了" : "前半終了";
+    var badgeClass = "draw";
+    var badgeLabel = "DRAW";
+    if (isFT) {
+      if (state.homeScore > state.awayScore) { badgeClass = ""; badgeLabel = "WIN"; }
+      else if (state.homeScore < state.awayScore) { badgeClass = "lose"; badgeLabel = "LOSE"; }
+    }
+
+    if (style === "subtle") {
+      return {
+        duration: 2000,
+        html: '<div class="sub-result' + (isFT ? " is-ft" : "") + '">' +
+          '<div class="res-top">' +
+            '<span class="eyebrow" style="color:' + (isFT ? "var(--win-gold)" : "var(--text-sub)") + ';">' + resTitle + '</span>' +
+            '<span style="font-size:11px;color:var(--text-sub);font-weight:700;">' + resSubJP + (isFT ? " ／ " + badgeLabel : "") + '</span>' +
+          '</div>' +
+          '<div class="res-score-row">' +
+            '<div class="res-team"><span class="sb-swatch home" style="height:18px;"></span><span>' + TEAMS.home.name + '</span></div>' +
+            '<div class="res-nums tnum"><span>' + state.homeScore + '</span><span style="color:var(--text-dim);font-size:20px;">-</span><span>' + state.awayScore + '</span></div>' +
+            '<div class="res-team right"><span>' + TEAMS.away.name + '</span><span class="sb-swatch away" style="height:18px;"></span></div>' +
+          '</div>' +
+          '<div class="res-stats tnum">' +
+            '<span>シュート ' + state.homeShots + ' - ' + state.awayShots + '</span>' +
+            '<span>支配率 ' + state.possession + '% - ' + (100 - state.possession) + '%</span>' +
+          '</div>' +
+        '</div>'
+      };
+    }
+    return {
+      duration: isFT ? 2200 : 2000,
+      html: '<div class="fl-result-wrap' + (isFT ? " is-ft" : " is-ht") + '">' +
+        '<div class="fl-result-sheen"></div>' +
+        '<div class="res-top">' +
+          '<span class="eyebrow" style="color:#fff;font-size:12px;">' + resTitle + ' / ' + resSubJP + '</span>' +
+          (isFT ? '<span class="fl-res-badge ' + badgeClass + '">' + badgeLabel + '</span>' : '') +
+        '</div>' +
+        '<div class="res-score-row">' +
+          '<div class="res-team" style="font-size:20px;color:#fff;"><span class="sb-swatch home" style="height:22px;width:11px;"></span><span>' + TEAMS.home.name + '</span></div>' +
+          '<div class="fl-res-scores tnum"><span>' + state.homeScore + '</span><span style="color:var(--text-dim);font-size:24px;">-</span><span>' + state.awayScore + '</span></div>' +
+          '<div class="res-team right" style="font-size:20px;color:#fff;"><span>' + TEAMS.away.name + '</span><span class="sb-swatch away" style="height:22px;width:11px;"></span></div>' +
+        '</div>' +
+        '<div class="fl-stat-bar-row tnum">' +
+          '<span>支配率 ' + state.possession + '%</span>' +
+          '<div class="fl-bar-track"><div class="fl-bar-home" style="width:' + state.possession + '%;"></div></div>' +
+          '<span>シュート ' + state.homeShots + ' - ' + state.awayShots + '</span>' +
+        '</div>' +
+      '</div>'
+    };
+  }
+
+  /* =========================================================
+     8. シーン再生エントリ
+     ========================================================= */
+  function playScene(scene, updateStats) {
+    clearAllTimers();
+    idleHint.classList.add("hidden");
+
+    /* 重複演出時は前のDOMを即時クリア */
+    fxMount.innerHTML = "";
+    var bump = null;
+
+    if (updateStats !== false) {
+      if (scene === "kickoff") {
+        state.minute = 0; state.halfLabel = "前半";
+      } else if (scene === "chance") {
+        state.minute = Math.min(89, state.minute + 7);
+        state.homeShots += 1;
+        state.possession = 56;
+      } else if (scene === "goal") {
+        state.homeScore += 1;
+        state.kiryuGoals += 1;
+        state.homeShots += 1;
+        state.minute = Math.min(89, Math.max(12, state.minute + 6));
+        state.possession = 57;
+        bump = "home";
+      } else if (scene === "concede") {
+        state.awayScore += 1;
+        state.awayShots += 1;
+        state.minute = Math.min(89, Math.max(24, state.minute + 8));
+        state.possession = 51;
+        bump = "away";
+      } else if (scene === "yellow") {
+        state.saejimaYellows += 1;
+        state.minute = Math.min(89, Math.max(38, state.minute + 4));
+      } else if (scene === "red") {
+        state.minute = Math.min(89, Math.max(62, state.minute + 5));
+        state.halfLabel = "後半";
+      } else if (scene === "sub") {
+        state.minute = Math.min(89, Math.max(60, state.minute + 3));
+        state.halfLabel = "後半";
+      } else if (scene === "ht") {
+        state.minute = 45;
+        state.halfLabel = "HT";
+      } else if (scene === "ft") {
+        state.minute = 90;
+        state.halfLabel = "終了";
+      }
+      updateScoreboard(bump);
+    }
+
+    state.currentScene = scene;
+    state.lastScene = scene;
+    updateActiveDockButton(scene);
+    movePitchEntities(scene);
+
+    var spec = buildSceneMarkup(scene, state.style);
+    fxMount.innerHTML = spec.html;
+    fxLayer.classList.add("playing");
+
+    /* プログレスバーのアニメーション再始動 */
+    skipProgressFill.style.animation = "none";
+    void skipProgressFill.offsetWidth;
+    skipProgressFill.style.animation = "progLinear " + spec.duration + "ms linear forwards";
+
+    /* 自動終了タイマー */
+    schedule(function () {
+      stopScene(true);
+    }, spec.duration);
+  }
+
+  /* =========================================================
+     9. イベント配線（クリック・タッチ・キーボード）
+     ========================================================= */
+  var dockBtns = document.querySelectorAll(".scene-btn");
+  for (var i = 0; i < dockBtns.length; i++) {
+    dockBtns[i].addEventListener("click", function () {
+      var scene = this.getAttribute("data-scene");
+      playScene(scene, true);
+    });
+  }
+
+  /* 演出オーバーレイタップで即スキップ */
+  fxLayer.addEventListener("click", function () {
+    if (state.currentScene) {
+      stopScene(false);
+    }
+  });
+
+  /* 案A（抑えめ）/ 案B（派手）切替：切替時に直前シーンを新案で即時リプレイ */
+  var styleBtns = [
+    document.getElementById("btn-style-subtle"),
+    document.getElementById("btn-style-flashy")
+  ];
+  for (var s = 0; s < styleBtns.length; s++) {
+    styleBtns[s].addEventListener("click", function () {
+      var nextStyle = this.getAttribute("data-style");
+      state.style = nextStyle;
+      for (var k = 0; k < styleBtns.length; k++) {
+        styleBtns[k].classList.toggle("active", styleBtns[k].getAttribute("data-style") === nextStyle);
+      }
+      playScene(state.lastScene, false);
+    });
+  }
+
+  /* チームカラー変更ポップオーバー開閉 */
+  var colorPopover = document.getElementById("color-popover");
+  var btnColorToggle = document.getElementById("btn-color-toggle");
+  btnColorToggle.addEventListener("click", function () {
+    var open = colorPopover.classList.toggle("open");
+    btnColorToggle.setAttribute("aria-expanded", String(open));
+  });
+  document.getElementById("btn-close-color").addEventListener("click", function () {
+    colorPopover.classList.remove("open");
+    btnColorToggle.setAttribute("aria-expanded", "false");
+  });
+
+  /* プリセットスウォッチ＆自由カラーピッカー */
+  ["home", "away"].forEach(function (side) {
+    var buttons = document.querySelectorAll("#" + side + "-swatches .swatch-btn");
+    for (var j = 0; j < buttons.length; j++) {
+      buttons[j].addEventListener("click", function () {
+        applyTeamColor(side, this.getAttribute("data-color"));
+      });
+    }
+    var picker = document.getElementById(side + "-color-picker");
+    picker.addEventListener("input", function () {
+      applyTeamColor(side, this.value);
+    });
+  });
+
+  /* スコア初期化ボタン */
+  document.getElementById("btn-reset-match").addEventListener("click", function () {
+    state.homeScore = 0;
+    state.awayScore = 0;
+    state.homeShots = 4;
+    state.awayShots = 3;
+    state.possession = 54;
+    state.minute = 0;
+    state.halfLabel = "前半";
+    state.kiryuGoals = 0;
+    state.saejimaYellows = 0;
+    updateScoreboard(null);
+    movePitchEntities("kickoff");
+    stopScene(true);
+    colorPopover.classList.remove("open");
+    btnColorToggle.setAttribute("aria-expanded", "false");
+  });
+
+  /* キーボードショートカット（PCでの確認効率化） */
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" || ev.key === " ") {
+      if (colorPopover.classList.contains("open")) {
+        colorPopover.classList.remove("open");
+        btnColorToggle.setAttribute("aria-expanded", "false");
+        return;
+      }
+      if (state.currentScene) {
+        ev.preventDefault();
+        stopScene(false);
+      }
+    }
+  });
+
+  /* 初期レンダリング */
+  applyTeamColor("home", "#1f70ff");
+  applyTeamColor("away", "#d93048");
+  updateScoreboard(null);
+})();
+</script>
+</body>
+</html>

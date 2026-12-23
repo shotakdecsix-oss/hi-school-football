@@ -109,7 +109,7 @@ function App() {
 
   return html`<main class=${`sx pro screen-${screen}`}>
     ${inClub ? html`<${ModeNav} current=${screen} onSelect=${setScreen} items=${TABS.map(([id, icon, label]) => ({ id, label, disabled: savingLibrary, icon: html`<${LineIcon} name=${icon}/>` }))}/>` : null}
-    ${inClub ? html`<${HeadRow} right=${html`<small class="bar-state" role="status">${notice}</small><${GearMenu}><button type="button" disabled=${savingLibrary} onClick=${() => setSaves(true)}><${LineIcon} name="save"/> セーブ</button><button type="button" onClick=${title}><${LineIcon} name="flag"/> タイトル</button></${GearMenu}>`}><strong>${state.club.name}</strong>
+    ${inClub ? html`<${HeadRow} slot=${true} right=${html`<small class="bar-state" role="status">${notice}</small><${GearMenu}><button type="button" disabled=${savingLibrary} onClick=${() => setSaves(true)}><${LineIcon} name="save"/> セーブ</button><button type="button" onClick=${title}><${LineIcon} name="flag"/> タイトル</button></${GearMenu}>`}><strong>${state.club.name}</strong>
       <span class="pro-season">${divisionName(state.club.level)}${state.round ? ` ${ownRank(state)}位` : ''} <progress max=${ROUNDS} value=${state.round} aria-label=${`${state.round}/${ROUNDS}節`}/></span></${HeadRow}>` : null}
     ${error ? html`<p class="sx-error" role="alert">${error} <button onClick=${() => setError('')}>閉じる</button></p>` : null}
     ${screen === 'boot' ? html`<div class="sx-body">${error ? html`<button onClick=${title}>タイトル</button>` : html`<p class="loading">読み込み中…</p>`}</div>` :

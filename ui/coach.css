@@ -184,6 +184,15 @@ button,select {font-size:var(--font-caption);}
 .cup-bracket {display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;}
 .cup-bracket section {flex:0 0 190px;}
 .cup-bracket .compact-fixture {justify-content:space-between;margin-bottom:5px;}
+/* B168: 1試合は2行（1校1行）。校名は省いて1行、得点は右端 */
+.cup-bracket .compact-fixture.cup-match {display:block;min-height:0;padding:3px 4px;}
+.cup-side {display:flex;justify-content:space-between;gap:6px;align-items:center;min-height:20px;padding:0 4px;border-radius:5px;font-size:var(--font-caption);}
+.cup-side>span {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.cup-side>b {flex:none;white-space:nowrap;}
+.cup-side.cup-win {font-weight:800;}
+.cup-view {width:max-content;max-width:100%;}
+.cup-view button {flex:0 0 auto;min-width:96px;min-height:40px;}
+.cup-note {margin:0;font-size:var(--font-caption);}
 .competition-controls {display:flex;align-items:center;gap:8px;height:44px;}
 .compact-standings {width:100%;border-collapse:collapse;font-size:10px;}
 .compact-standings th,.compact-standings td {padding:6px;border-bottom:1px solid #9fb3a622;text-align:right;}

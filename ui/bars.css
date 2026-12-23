@@ -99,6 +99,10 @@ html.theme-dark { --head-shadow:none; }
 :is(#_, .bar-head):is(#_, .bar-head) > :is(.settings-button, .bar-gear, .coach-help-button) { width:var(--bar-btn-h); padding:0; }
 :is(#_, .bar-head):is(#_, .bar-head) > :is(.settings-button, .bar-gear) { font-size:18px; }
 :is(#_, .bar-head):is(#_, .bar-head) > .primary { font-weight:800; }
+/* 画面の中身が出す主ボタンの置き場（HeadMain） */
+.bar-main { display:flex; flex:none; }
+.bar-main:empty { display:none; }
+:is(#_, .bar-head):is(#_, .bar-head) > .bar-main > button { flex:none; box-sizing:border-box; height:var(--bar-btn-h); min-height:var(--bar-btn-h); min-width:var(--bar-btn-min-w); margin:0; padding:0 8px; border-radius:var(--bar-btn-radius); font-size:var(--bar-font); font-weight:800; line-height:16px; white-space:nowrap; }
 /* 高校ホーム（横向き）は今日やること・ニュースも同じ行に置く */
 :is(#_, .bar-head) .home-today { flex:0 1 auto; margin-left:auto; }
 :is(#_, .bar-head):is(#_, .bar-head) .home-today :is(.home-chip, .home-news-button) { flex-direction:column; gap:0; padding:0 4px; font-size:var(--nav-font); line-height:13px; }

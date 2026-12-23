@@ -4,7 +4,7 @@ const R = '/tmp/e/base';
 const [{ createMatch, run, frame }, { enableStats, getStats }, { RULES }, { EV }, { sampleInput }, { AB }] = await Promise.all(
   ['engine/match.js', 'engine/stats.js', 'data/rules.js', 'engine/consts.js', 'engine/sample.js', 'engine/abil.js'].map((f) => import(`${R}/${f}`)));
 const out = process.argv[2] || '/tmp/e/m.jsonl', N = +(process.argv[3] || 96), only = process.argv[4];
-const PAIRS = ['base:run', 'base:phys', 'base:dfn', 'base:runW', 'p1:run', 'p1:phys', 'p1:dfn', 'A:run', 'A:runW', 'B:run', 'B:phys', 'B:dfn', 'C:run', 'C:phys', 'S:STM', 'S:STMWRK', 'S:PACE', 'S:TECH'].filter((p) => !only || new RegExp(only).test(p));
+const PAIRS = ['base:run', 'base:phys', 'base:dfn', 'base:runW', 'p1:run', 'p1:phys', 'p1:dfn', 'A:run', 'A:runW', 'B:run', 'B:phys', 'B:dfn', 'C:run', 'C:phys', 'D:dfn', 'S:STM', 'S:STMWRK', 'S:PACE', 'S:TECH'].filter((p) => !only || new RegExp(only).test(p));
 const BOOST = { STM: ['STM'], STMWRK: ['STM', 'WRK'], PACE: ['SPD', 'ACC'], TECH: ['PAS', 'TRP', 'DRI', 'SHT'] };
 const done = new Set(existsSync(out) ? readFileSync(out, 'utf8').split('\n').filter(Boolean).map((l) => { const r = JSON.parse(l); return r.p + '|' + r.i; }) : []);
 const rename = (t, x) => { const ids = new Set([...t.players, ...(t.bench || [])].map((p) => p.id)); const walk = (v) => typeof v === 'string' ? (ids.has(v) ? x + v : v) : Array.isArray(v) ? v.map(walk) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, y]) => [ids.has(k) ? x + k : k, walk(y)])) : v; return walk(t); };

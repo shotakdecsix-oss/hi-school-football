@@ -56,7 +56,7 @@ export function Camp({ state, onFocus, onWeek }) {
         <p>調子：${FORM_NAMES[cond.form]}${out ? html` ・ <b class="sx-warn">${INJURIES[cond.injury.kind].name}で離脱中</b>` : null}</p>
         <p>${traitCount(hero)}：${traitList(hero)}</p>
       </div></section>
-    ${focus ? html`<div><${Menu} key=${week} state=${state} label=${week === CAMP_WEEKS - 1 ? '練習して練習試合へ' : '今週を練習する'} title=${`キャンプ ${week + 1}週目の練習`} onNext=${(plan) => onWeek(plan)}/><${StyleCard} key=${`s${week}`} state=${state} onWeek=${onWeek}/></div>` :
+    ${focus ? html`<div><${Menu} key=${week} state=${state} label=${week === CAMP_WEEKS - 1 ? '練習して練習試合へ →' : '今週を練習する →'} title=${`キャンプ ${week + 1}週目の練習`} onNext=${(plan) => onWeek(plan)}/><${StyleCard} key=${`s${week}`} state=${state} onWeek=${onWeek}/></div>` :
       html`<section class="card sx-focus-pick"><h3 class="sx-icon-title"><${SuccessIcon} name="target"/>重点を1つ選ぶ</h3>
         <div class="sx-focus-cards">${Object.entries(FOCUS).map(([id, [name]]) => html`<button key=${id} onClick=${() => onFocus(id)}><span class="sx-card-icon"><${SuccessIcon} name=${id}/></span><b>${name}</b><small>${id === 'trait' && traitsMaxed(hero) ? 'スキル系の場面で能力' : shortLines(id)}</small></button>`)}</div>
         <p class="sx-focus-note"><${SuccessIcon} name="lock"/>キャンプ中は変えられない ・ 選ぶと練習へ</p></section>`}</div>`;

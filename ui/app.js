@@ -553,7 +553,7 @@ function App() {
   // B197: 高校の戦術・試合前は上の帯を置かず、日付・設定・日送りをタブ列の右に入れて1段にする
   const topInline=!!game&&(page==='戦術'||page==='試合')&&!pending&&!newsId&&!(ended&&reviewOpen);
   const settingTools=game?html`${DEV_CALENDAR?html`<button class="settings-button" aria-label="開発メニュー" onClick=${openDevCalendar}>☰</button>`:null}<button class="settings-button" aria-label="設定" onClick=${()=>settings.current.showModal()}>⚙</button>`:null;
-  const advanceButton=game?html`<button class="primary advance-button" disabled=${busy&&!holding} aria-disabled=${holding||null} onPointerDown=${pressAdvance} onLostPointerCapture=${event=>{if(advancePress.current?.id===event.pointerId)stopHolding();}} onContextMenu=${event=>event.preventDefault()} onClick=${clickAdvance}>${holding?'連続進行中…':busy?'処理中…':pending?'確認して続ける':today?(game.comps[today.comp].code==='friendly'?'練習試合へ →':'公式戦へ →'):ended?reviewOpen?'翌年度へ →':'年度末を確認':needsResponse(game)?'要対応を確認':'1日進める →'}</button>`:null;
+  const advanceButton=game?html`<button class="primary advance-button" disabled=${busy&&!holding} aria-disabled=${holding||null} onPointerDown=${pressAdvance} onLostPointerCapture=${event=>{if(advancePress.current?.id===event.pointerId)stopHolding();}} onContextMenu=${event=>event.preventDefault()} onClick=${clickAdvance}>${holding?'連続進行中…':busy?'処理中…':pending?'確認して続ける →':today?(game.comps[today.comp].code==='friendly'?'練習試合へ →':'公式戦へ →'):ended?reviewOpen?'翌年度へ →':'年度末を確認 →':needsResponse(game)?'要対応を確認 →':'1日進める →'}</button>`:null;
   const topTools=html`${settingTools}${advanceButton}`;
   // 横向き（幅760px以上）の高校ホームは上の2段（日付・校名・日送り／今日やること・ニュース）を1段にする
   const homeMerged=!!game&&homeVisible&&landscape;

@@ -1,7 +1,11 @@
 /* Jリーグモード（B109）。土台は success.css を使う */
 .pro-next { display: flex; flex-direction: column; gap: 8px; }
 .pro-next h2 { margin: 0; }
-.sx .pro-go { font-size: 1.25rem; min-height: 56px; }
+.sx .pro-go { flex: none; min-height: 44px; padding-inline: 16px; white-space: nowrap; }
+/* B198: 進むボタンは画面の右上。横並びのときは次の試合のカードを右の列に置く */
+.pro-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.pro-head > div { min-width: 0; }
+@media (orientation: landscape) { .sx-two > .pro-next { order: 1; } }
 .pro-sub { justify-content: stretch; } .pro-sub button { flex: 1; }
 .pro-last small { display: block; color: var(--text-muted); }
 .pro-table { width: 100%; border-collapse: collapse; font-size: var(--font-small); }

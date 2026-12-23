@@ -130,7 +130,7 @@ export function MatchesHub({state,busy,onStart,onSchedule,fixtureId:chosen,compa
   const eligible=eligibleFor(state,fixture),[setup,setSetup]=useState(()=>baseSetup(state,eligible)),[tab,setTab]=useState(fixture?.day<=state.clock.day?'スタメン':'相手'),[notice,setNotice]=useState('');
   const practice=fixture&&state.comps[fixture.comp].code==='friendly',ready=fixture&&fixture.day<=state.clock.day;
   const complete=hasStartingEleven(setup.selection);
-  const [barOpen,setBarOpen]=useState(false);
+  const [barOpen,setBarOpen]=useState(true);
   const suspended=fixture?Object.keys(state.archive.discipline?.ban||{}).filter(id=>state.persons[id]&&banOf(state,id,fixture.comp)).map(id=>({name:state.persons[id].name.join(' '),why:WHY_LABEL[banOf(state,id,fixture.comp).why]})):[];
   const hs=!state.national;
   const susNote=!hs&&tab==='スタメン'&&suspended.length?html`<p class="suspension-notice" role="status">出場停止: ${suspended.map(x=>`${x.name}（${x.why}）`).join('、')}</p>`:null;
@@ -142,7 +142,7 @@ export function MatchesHub({state,busy,onStart,onSchedule,fixtureId:chosen,compa
   // 高校は、始める前に観戦・ハイライト・結果だけを選ぶ（B236）
   const startButton=html`<button class="primary start-match" disabled=${busy||!ready||!complete} onClick=${()=>hs?setChoosing(true):start()}>${hs?'試合を始める':practice?'練習試合を始める':'公式戦を始める'}</button>`;
   const tabItems=['相手','スタメン','体調','当日指示','セットプレー','個人指示'].map(t=>({id:t,label:html`<${LineIcon} name=${MATCH_TAB_ICONS[t]}/> ${t}`}));
-  // 高校のスタメンは、見出しとタブを閉じた状態で始める（ピッチを広く）。開始ボタンは右の列に出す
+  // 高校のスタメンは、見出しとタブを出した状態で始める（SHO 2026-12-23）。閉じるとピッチが広くなり、開始ボタンは右の列に出る
   const folding=hs&&tab==='スタメン',closed=folding&&!barOpen;
   const fold=folding?{closed,onToggle:()=>setBarOpen(!barOpen),primary:ready||dueMatch(state)?startButton:null}:null;
   return html`<main class=${`coach-screen match-preparation soft-ui${compact?' with-top':''}${hs?' hs-prematch':''}`}>${closed?null:hs?html`<${HeadRow} class="hs-head" right=${html`<${ScreenHelp} topic="試合"/>${tools}`} main=${html`${ready||dueMatch(state)?startButton:null}${advance}`}><h1 title=${title}>${title}</h1></${HeadRow}><${TabRow} current=${tab} onSelect=${setTab} items=${tabItems}/>`:html`<${TabRow} current=${tab} onSelect=${setTab} items=${tabItems}><${ScreenHelp} topic="試合"/>${startButton}</${TabRow}>`}<div class="screen-body">

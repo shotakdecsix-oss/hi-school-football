@@ -1,10 +1,5 @@
 /* B197: 上の帯とタブ列を1段に（高校の戦術・試合前） */
-@media (orientation: landscape) { .shell.one-bar > .coach-screen.with-top { grid-row: 1 / -1; padding-top: 3px; } }
-#app .shell.one-bar .top-inline { display: flex; flex: none; align-items: center; gap: 4px; margin: 0 0 0 2px; font-size: 11px; white-space: nowrap; }
-#app .shell.one-bar .top-inline button { min-height: 40px; min-width: 40px; padding: 4px 8px; margin: 0; font-size: 11px; }
-@media (max-width: 750px) {
-  #app .shell.one-bar .top-date { display: none; }
-}
+@media (orientation: landscape) { .shell.one-bar > .coach-screen.with-top { padding-top: 3px; } }
 #app .shell.one-bar .suspension-notice { flex: none; margin: 0; padding: 2px 8px; font-size: 11px; line-height: 16px; white-space: nowrap; overflow-x: auto; }
 
 /* B165: ピッチを高さに収め、控えは右に1人1行。右の列の上にタブの開閉・陣形・入れ替え */
@@ -103,18 +98,9 @@
 #app .shell .with-top .role-q > summary { min-width: 40px; }
 #app .shell.one-bar .with-top > .tactics-library-bar:empty { display: none; }
 
-/* 高校の試合前: 見出し行（大会名・始める）＋タブ行。スタメンは控えの列を画面の上端から使う */
-.hs-prematch .prematch-heading { display: flex; flex: none; align-items: center; gap: 4px; min-width: 0; height: 44px; padding: 0 4px; box-sizing: border-box; }
-#app .shell .hs-prematch .prematch-heading h1 { flex: 1; min-width: 0; margin: 0; padding: 0; font-size: 13px; line-height: 16px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-#app .shell .hs-prematch .prematch-heading .start-match { flex: none; min-height: 40px; padding: 0 12px; white-space: nowrap; }
-#app .shell .hs-prematch .prematch-heading .top-inline { margin: 0; }
 .bench-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 4px; height: 40px; font-size: 11px; }
 .bench-head small { font-size: 11px; }
 #app .shell .bench-head .suspended-count { min-height: 40px; height: 40px; margin: 0; padding: 0 10px; font-size: 11px; }
 .suspended-dialog { max-width: min(360px, 92vw); font-size: 12px; }
-@media (orientation: portrait) {
-  .hs-prematch .prematch-heading { height: auto; min-height: 40px; }
-  #app .shell .hs-prematch .prematch-heading h1 { display: block; overflow: visible; }
-}
 /* 控えは右の列の下。入りきらない分はこの列だけ縦スクロール */
 .bench-head { position: sticky; top: 0; z-index: 2; background: var(--game-paper, var(--surface-raised)); border-radius: 6px; padding-inline: 6px; }

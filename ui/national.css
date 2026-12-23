@@ -64,23 +64,11 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template: 52px minmax(0, 1fr) / var(--nav-w) minmax(0, 1fr);
-}
-.nat-home-bar {
-  grid-column: 2;
-  grid-row: 1;
-  justify-content: flex-start;
-  gap: 8px;
-  padding: 3px 12px;
-  background: var(--surface-inset);
+  grid-template: auto minmax(0, 1fr) / var(--nav-w) minmax(0, 1fr);
 }
 .nat-home-year { display: grid; flex: none; padding-right: 4px; }
 .nat-home-year small, .nat-home-notice { color: var(--text-muted); }
-.nat-home-event, .nat-home-notice { overflow: hidden; text-overflow: ellipsis; }
-.nat-home-notice { flex: 1; min-width: 0; text-align: right; }
-.nat-home-bar .settings-button { width: 44px; padding: 0; border-color: transparent; background: transparent; font-size: 20px; }
-.nat-home-bar > button { flex: none; min-height: 44px; }
-.nat-home-primary { min-width: 132px; }
+.nat-home-event { overflow: hidden; text-overflow: ellipsis; }
 .nat-home-content {
   grid-column: 2;
   overflow: auto;
@@ -141,17 +129,16 @@
 .nat-home-dialog h2 { margin: 0; }
 .nat-home-dialog .nat-over-body { padding-top: 8px; }
 @media (max-width: 750px) {
-  .nat-home-bar { gap: 5px; padding-inline: 8px; }
   .nat-home-primary { min-width: 112px; }
 }
 
-.nat-schedule { grid-template-rows: minmax(0, 1fr); }
-.nat-schedule .schedule-screen { grid-row: 1; padding-bottom: max(6px, var(--safe-bottom,0px)); }
+.nat-schedule { grid-template-rows: auto minmax(0, 1fr); }
+.nat-schedule .schedule-screen { grid-row: 2; padding-bottom: max(6px, var(--safe-bottom,0px)); }
 /* 縦画面: 左ナビは下の帯（bars.css）。中身は1列 */
 @media (orientation:portrait) {
   .nat-home { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
   .nat-home > :not(.bar-nav) { grid-column: 1; }
-  .nat-schedule { grid-template-rows: minmax(0, 1fr) auto; }
+  .nat-schedule { grid-template-rows: auto minmax(0, 1fr) auto; }
 }
 .nat-schedule .bar-tabs small { font-size: var(--font-caption); }
 .nat-schedule-body h2 { margin: 0 0 5px; color: var(--text-muted); font-size: var(--font-small); }
@@ -173,18 +160,14 @@
 
 /* 戦術画面（高校の部品）。育成の無い代表では浸透・連携の見込み・疲労は出さない */
 .nat .nat-tactics { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.nat-tactics-bar { display: flex; gap: 8px; align-items: center; padding: 2px 4px; } .nat-tactics-bar small { color: var(--text-muted); }
 .nat .nat-tactics > main { flex: 1; min-height: 0; overflow: auto; }
 .nat .formation-familiarity, .nat .pin-familiarity, .nat .extreme-outlook, .nat .extreme-peek, .nat .pin-fatigue-row, .nat .label-help-link { display: none; }
-.nat.screen-tactics > .sx-bar, .nat.screen-prep > .sx-bar { display: none; }
 .nat.screen-tactics, .nat.screen-prep { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 .nat .xo-row, .nat .lineup-link-legend, .nat .personal-instr > small { display: none; }
-.nat-tactics-bar button { min-height: 36px; }
 /* 選手の画面 */
 .nat-line-row { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 3px; margin-bottom: 2px; }
 .sx .nat-line-row .nat-row { margin: 0; }
 .sx .nat-peek-btn { padding: 0; min-width: 38px; min-height: 36px; display: grid; place-items: center; }
-.nat.screen-players > .sx-bar { display: none; }
 .nat.screen-players { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 .nat-players { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 8px; padding: 4px 6px; }
 .nat-list-side { display: flex; flex-direction: column; min-height: 0; }

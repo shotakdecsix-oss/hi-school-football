@@ -8,6 +8,7 @@ import { OfferCard } from './successTitle.js';
 import { NtCupCard, NtCupHistory } from './successNtCup.js';
 import { HallRegister } from './successHall.js';
 import { LEVEL_NAMES, STYLE_TEXT, ability } from './successText.js';
+import { HeadMain } from './bars.js';
 
 const abilityName = (k) => ABILITY_LABELS[Object.keys(AB).find((key) => AB[key] === k)];
 const arrow = (from, to) => `${LEVEL_NAMES[from]} → ${LEVEL_NAMES[to]}`;
@@ -41,7 +42,7 @@ export function Offseason({ state, onNext, onAnswer, onNtCup, onNtSkip }) {
         <p>退団・引退：${names(r.mates.retired)}</p><p>加入：${names(r.mates.joined)}</p>
         <p>チームの強さ ${ability(r.strength.from)} → <b>${ability(r.strength.to)}</b></p>`}
       ${moved ? html`<p><b>${moved.from.club}（${LEVEL_NAMES[moved.from.level]}）から ${moved.to.club}（${LEVEL_NAMES[moved.to.level]}）へ移籍しました${moved.kind === 'jump' ? '（飛び級）' : ''}。</b></p>` : answered && !dismissed ? html`<p>オファーを断り、${state.club.name}に残留します。</p>` : null}
-      <div class="sx-next"><button class="primary" disabled=${offers.length > 0} onClick=${onNext}>${dismissed ? '入団オファーを見る' : '次の季へ'}</button></div></section></div>`;
+      <div class="sx-next"><${HeadMain}><button class="primary" disabled=${offers.length > 0} onClick=${onNext}>${dismissed ? '入団オファーを見る →' : '次の季へ →'}</button></${HeadMain}></div></section></div>`;
 }
 
 // キャリア総括（引退）。年ごとの履歴を一覧にする。

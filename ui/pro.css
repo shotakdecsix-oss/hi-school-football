@@ -1,7 +1,6 @@
 /* Jリーグモード（B109）。土台は success.css を使う */
 .pro-next { display: flex; flex-direction: column; gap: 8px; }
 .pro-next h2 { margin: 0; }
-.sx .pro-go { font-size: 1.25rem; min-height: 56px; }
 .pro-sub { justify-content: stretch; } .pro-sub button { flex: 1; }
 .pro-last small { display: block; color: var(--text-muted); }
 .pro-table { width: 100%; border-collapse: collapse; font-size: var(--font-small); }

@@ -24,17 +24,17 @@
 .shell.ds-dark :is(small,.home-bar-date small,.home-bar-official small,.home-scene figcaption,.home-screen .home-more,.player-head) {font-size: var(--font-caption);}
 /* 決定ボタンの強調（1 画面 1〜2 か所）と選択状態。学校色の上の文字は --on-accent */
 .shell.ds-dark button:hover:not(:disabled):not(.primary):not([aria-pressed=true]):not([aria-current=page]) {background: var(--bg-raised);}
-.shell.ds-dark button.primary, .shell.ds-dark .bar .advance-button {
+.shell.ds-dark button.primary, .shell.ds-dark .bar-head .advance-button {
   background: var(--home-accent); color: var(--on-accent); border: var(--bw-neo) solid var(--neo-border); box-shadow: var(--shadow-neo);
 }
-.shell.ds-dark button.primary:active:not(:disabled), .shell.ds-dark .bar .advance-button:active:not(:disabled) {box-shadow: var(--shadow-neo-pressed);}
+.shell.ds-dark button.primary:active:not(:disabled), .shell.ds-dark .bar-head .advance-button:active:not(:disabled) {box-shadow: var(--shadow-neo-pressed);}
 .shell.ds-dark button[aria-pressed=true] {
   background: var(--home-accent); color: var(--on-accent); border-color: var(--home-accent);
 }
 .shell.ds-dark button[aria-pressed=true] :is(b,span,em,i,strong,small) {color: var(--on-accent);}
 .shell.ds-dark :is(button,input,select,summary):focus-visible {outline: var(--bw-focus) solid var(--ds-focus-ring); outline-offset: 2px;}
 .shell.ds-dark :is(input:not([type=checkbox]):not([type=radio]),select) {background: var(--bg-nav); color: var(--text-main); border-color: var(--ds-border);}
-.shell.ds-dark :is(.bar,.card,.soft-card,.bar-tabs) {box-shadow: none;}
+.shell.ds-dark :is(.card,.soft-card,.bar-tabs) {box-shadow: none;}
 /* ホームの左右の安全領域の塗り（gameSkin.css の明るい色を上書き） */
 .shell.ds-dark.mint-pitch::after {background: var(--bg-app);}
 @media(orientation:portrait) {.shell.ds-dark.mint-pitch::before {background: var(--bg-app);}}
@@ -57,7 +57,6 @@
 .shell.ds-dark .home-screen .home-q {right: -6px; top: -6px;}
 .shell.ds-dark .home-screen .home-q>summary {width: var(--tap-min); height: var(--tap-min); min-width: var(--tap-min);}
 .shell.ds-dark .home-screen .home-card>header {padding-right: 36px;}
-.shell.ds-dark .mint-pitch .bar .settings-button, .shell.ds-dark.mint-pitch .bar .settings-button {width: var(--tap-min); min-width: var(--tap-min);}
 .shell.ds-dark .squad-table-head {height: var(--tap-min);}
 /* 選手層・背番号 */
 .shell.ds-dark .depth-spot[aria-pressed=true] :is(b, small) {color: var(--on-accent);}

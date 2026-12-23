@@ -35,6 +35,9 @@ const mom=manOfTheMatch({teams},[[10,10,1,3,0,1],[12,1,1,14,13,0],[16,1,1,14,-1,
 assert.equal(mom.player.id,'r1');
 assert.equal(mom.goals,2);
 assert.equal(mom.slot,3);
+// B132: 勝敗がついた試合は、負けた側の方が貢献が大きくても勝った側から選ぶ
+const saved=Array.from({length:9},(_,i)=>[i,6,1,11]);
+assert.equal(manOfTheMatch({teams},[...saved,[10,1,0,3,-1,0]]).team,0);
 
 let scout=newGame(346);
 scout.clock.day=dayFromDate(2026,10,1);

@@ -1,6 +1,6 @@
 import {html,useState,useEffect,useRef} from './vendor/preact-htm.js';
 import {PlayerLabel} from './playerLabel.js';
-import {expandStats} from '../sim/matchStats.js';
+import {expandStats,displayStats} from '../sim/matchStats.js';
 import {slotPositions} from '../sim/friendly.js';
 import {tacticReadout} from '../sim/tacticReadout.js';
 import {matchTimeLabel} from '../sim/matchClock.js';
@@ -73,7 +73,7 @@ function PlayerTable({stats, input, k, persons, selected, onSelect}) {
 
 // sides: 選手別のチーム切り替えで名前の前に付ける語（サクセスは空にする）
 export function MatchStatsDialog({stats: compact, input, names, persons, sides = ['自校', '相手'], nationIds, score, onClose}) {
-  const ref = useRef(null), stats = expandStats(compact);
+  const ref = useRef(null), stats = displayStats(expandStats(compact));
   const [tab, setTab] = useState('チーム'), [k, setK] = useState(0), [sel, setSel] = useState('team');
   useEffect(() => { ref.current.showModal(); }, []);
   const rows = rowsFor(stats, input, k, persons), chosen = sel === 'team' ? null : rows.find(r => r.id === sel);
@@ -116,7 +116,7 @@ export function LiveStats({load, tick, finished, input, names, persons, events})
     const now = performance.now();
     if (data && !finished && now - last.current < 2500) return;
     last.current = now; const n = ++seq.current;
-    load().then(c => { if (n === seq.current) setData(expandStats(c)); }).catch(() => {});
+    load().then(c => { if (n === seq.current) setData(displayStats(expandStats(c))); }).catch(() => {});
   }, [tick, finished]);
   if (!data) return html`<p class="muted">集計を読み込み中…</p>`;
   let rows = rowsFor(data, input, 0, persons);

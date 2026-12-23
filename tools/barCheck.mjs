@@ -71,7 +71,7 @@ const tabs = async (p, where, names) => { for (const t of names) { await click(p
 
 const MODES = {
   高校: ['高校', async (p) => {
-    await click(p, 'スロット 1', 500); await click(p, 'このスロットで始める', 4000); await close(p); await measure(p, '高校 ホーム');
+    await click(p, 'スロット 1', 500); await click(p, 'このスロットで始める', 4000); await p.locator('.intro-skip').click({ timeout: 2000 }).catch(() => {}); await close(p); await measure(p, '高校 ホーム');
     const navs = (await p.locator('.bar-nav button:visible').allInnerTexts()).length;
     for (let i = 1; i < navs; i++) {
       await p.locator('.bar-nav button:visible').nth(i).click(); await p.waitForTimeout(900); await close(p);

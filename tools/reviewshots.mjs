@@ -84,7 +84,7 @@ await step('タイトル_高校モードの説明', async () => { await p.locato
 await step('新規開始', async () => {
   await p.locator('button:visible', { hasText: 'はじめから' }).first().click(); await wait(900); await shot('新規開始');
   await p.locator('label:visible, .slot:visible', { hasText: 'スロット 1' }).first().click();
-  await p.locator('button:visible', { hasText: 'このスロットで始める' }).click(); await wait(4000);
+  await p.locator('button:visible', { hasText: 'このスロットで始める' }).click(); await wait(4000); await p.locator('.intro-skip').click({ timeout: 2000 }).catch(() => {}); // B235 就任の演出を閉じる
 });
 
 // ---- 2. ホーム ----

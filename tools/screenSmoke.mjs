@@ -31,7 +31,7 @@ try {
   await p.locator('button:visible', { hasText: /モード選択へ/ }).first().click({ timeout: 3000 }).then(() => wait(800)).catch(() => {});
   await p.locator('button:visible', { hasText: 'はじめから' }).first().click(); await wait(900);
   await p.locator('label:visible, .slot:visible', { hasText: 'スロット 1' }).first().click();
-  await p.locator('button:visible', { hasText: 'このスロットで始める' }).click(); await wait(4000);
+  await p.locator('button:visible', { hasText: 'このスロットで始める' }).click(); await wait(4000); await p.locator('.intro-skip').click({ timeout: 2000 }).catch(() => {}); // B235 就任の演出を閉じる
   await closeDialogs();
   const navs = await p.locator('.bar-nav button:visible').allInnerTexts();
   for (const n of navs.map((t) => t.trim()).filter(Boolean)) {

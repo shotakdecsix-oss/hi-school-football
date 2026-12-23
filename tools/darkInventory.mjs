@@ -75,7 +75,7 @@ for (const [vn, vp] of [['sp', { width: 844, height: 390 }], ['pc', { width: 128
     await p.locator('button:visible', { hasText: /モード選択へ/ }).first().click({ timeout: 3000 }).then(() => p.waitForTimeout(800)).catch(() => {});
     await p.locator('button:visible', { hasText: 'はじめから' }).first().click(); await p.waitForTimeout(900);
     await p.locator('label:visible, .slot:visible', { hasText: 'スロット 1' }).first().click();
-    await p.locator('button:visible', { hasText: 'このスロットで始める' }).click(); await p.waitForTimeout(4000); await close();
+    await p.locator('button:visible', { hasText: 'このスロットで始める' }).click(); await p.waitForTimeout(4000); await p.locator('.intro-skip').click({ timeout: 2000 }).catch(() => {}); await close(); // B235: intro-skip は就任の演出を閉じる
     await dump('home');
     await p.locator('.bar-nav button:visible').nth(1).click(); await p.waitForTimeout(800); await close();
     for (const t of ['状態', '能力', 'スタッツ', '気持ち', '選手層', '背番号']) {

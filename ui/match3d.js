@@ -230,7 +230,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, mat
         ${players?.flatMap((team, side) => team.map((p, slot) => p ? html`<option value=${side * 11 + slot}>${who(side * 11 + slot)}</option>` : null))}
       </select>` : null}
       ${cam === 'chase' && sel >= 0 && !rp ? html`<button aria-label="追従を解除" onClick=${() => { userChose.current = true; selectTarget(-1); }}>追従: ${who(sel)} ✕</button>` : null}
-      ${rp ? html`<button onClick=${() => api.current?.stopReplay()}>リプレイ中 ▶| スキップ</button>` : slowAt >= 0 ? html`<button title="退場の場面をスローで1回再生" onClick=${() => { api.current?.startReplay(slowAt); onSlowDone?.(); }}>⏪ 退場の場面</button>` : showGoalReplay && goal ? html`<button onClick=${() => api.current?.startReplay()}>⏪ ゴールをもう一度</button>` : null}`:null;
+      ${rp ? null : slowAt >= 0 ? html`<button title="退場の場面をスローで1回再生" onClick=${() => { api.current?.startReplay(slowAt); onSlowDone?.(); }}>⏪ 退場の場面</button>` : showGoalReplay && goal ? html`<button onClick=${() => api.current?.startReplay()}>⏪ ゴールをもう一度</button>` : null}`:null;
   const settings=opts?html`
       <label>選手名<select aria-label="選手名" value=${nm} onChange=${e => { const v = e.currentTarget.value; setNm(v); }}><option value="near">ボール周辺</option><option value="all">全員</option><option value="own">自校のみ</option><option value="none">なし</option></select></label>
       <label>吹き出し<select aria-label="吹き出し" value=${bl} onChange=${e => { const v = e.currentTarget.value; setBl(v); }}><option value="all">すべて</option><option value="few">少なめ（見せ場だけ）</option><option value="none">なし</option></select></label>
@@ -241,6 +241,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, mat
       <label>描画上限<select aria-label="描画上限" value=${fps} onChange=${e => setFps(+e.currentTarget.value)}><option value="30">30 fps</option><option value="60">60 fps</option></select></label>
 `:null;
   return html`<div class="pitch3d" ref=${box}></div>
+    ${rp ? html`<button class="replay-skip" onClick=${e => { e.stopPropagation(); api.current?.stopReplay(); }}>リプレイ中 ▶| スキップ</button>` : null}
     ${extreme !== undefined && !err ? html`<${ExtremeAura} on=${extremeOn} quality=${q}/>` : null}
     <${MatchControls} controls=${controls} camera=${camera} settings=${settings}/>
     ${hint && !err ? html`<div class="pitch3d-hint">指で回転・2本でズーム・ダブルタップで戻す${cam === 'player' && !rp ? '・選手タップで目線' : ''}</div>` : null}

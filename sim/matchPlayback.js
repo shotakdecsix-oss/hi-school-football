@@ -52,7 +52,7 @@ export class MatchPlayback {
     return this.view(view);
   }
 
-  advance({ until, stops, trail, observe = false, speed, chanceSpeed, target, highlight = false }) {
+  advance({ until, stops, trail, observe = false, speed, chanceSpeed, target, highlight = false, skip = false }) {
     const {session} = this;
     if (!observe && this.observing) this.scout.reset();
     this.observing = observe;
@@ -60,10 +60,14 @@ export class MatchPlayback {
     let view;
     for (;;) {
       const boundary = this.pending.length ? this.deadline : Infinity;
-      view = highlight ? session.highlight(Math.min(target ?? Infinity, boundary), stops, trail)
+      // 動きの少ない時間は、コマを作らずに次の見せる所まで進める（B236）。見せる区間の中では、区間の終わりを越えない。
+      const plan = skip && !highlight ? session.skipPlan() : null;
+      const end = plan?.end ?? Infinity, limit = Math.min(target ?? Infinity, boundary);
+      view = highlight ? session.highlight(limit, stops, trail)
+        : plan?.to !== undefined ? { ...session.advance(Math.min(plan.to, limit), stops, 0), skipped: true }
         : speed === undefined
-        ? session.advance(Math.min(until, boundary), stops, trail)
-        : session.watch(speed, chanceSpeed, Math.min(target ?? Infinity, boundary), stops, trail);
+        ? session.advance(Math.min(until, boundary, end), stops, trail)
+        : session.watch(speed, chanceSpeed, Math.min(limit, end), stops, trail);
       cues.push(...view.cues);
       if (view.trail) frames.push(...view.trail);
       if (observe && !view.finished) this.updateScout();
@@ -80,7 +84,7 @@ export class MatchPlayback {
       }
       if (changed) view = { ...view, ...session.view() };
       if (view.finished) this.pending = [];
-      if (view.finished || view.stopped || speed !== undefined || highlight || view.frame.t >= until) break;
+      if (view.finished || view.stopped || speed !== undefined || highlight || plan || view.frame.t >= until) break;
     }
     return this.view({ ...view, cues, ...(trail > 0 ? { trail: frames.slice(-trail) } : {}) }, errors.join('／'));
   }

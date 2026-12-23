@@ -59,7 +59,7 @@ export function VsIntro({info, onDone}) {
       <path class="vs-line" d="M0 168H844M0 216H844M0 274H844M0 342H844M180 168L66 390M664 168L778 390M310 242a112 44 0 1 0 224 0a112 44 0 1 0 -224 0"/>
       <path class="vs-split-edge" d="M450 0L394 390"/><path class="vs-split" d="M450 0L394 390"/>
     </svg>
-    <p class="vs-title">${info.title}</p>
+    <div class="vs-top"><p class="vs-title">${info.title}</p>${info.reward ? html`<b class="vs-reward">勝てば ${info.reward}</b>` : null}</div>
     <div class="vs-duel">
       ${info.sides.map((s, i) => html`<div class=${`vs-side vs-side-${i}`}>
         <${Emblem} emblem=${s.emblem} size=${56}/>
@@ -68,7 +68,6 @@ export function VsIntro({info, onDone}) {
       </div>`)}
       <strong class="vs-mark">VS</strong>
     </div>
-    <div class="vs-foot">${info.reward ? html`<b class="vs-reward">勝てば ${info.reward}</b>` : null}
-      <button type="button" class="primary vs-go" onClick=${e => { e.stopPropagation(); done.current(); }}>試合へ</button></div>
+    <button type="button" class="primary vs-go" onClick=${e => { e.stopPropagation(); done.current(); }}>試合へ</button>
   </div>`;
 }

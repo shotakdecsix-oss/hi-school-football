@@ -21,8 +21,8 @@ html.theme-dark .vs-intro { --vs-bg:#0b0f0e; --vs-turf:#152e24; --vs-chalk:#f8fa
 .vs-bust { width:160px; height:124px; flex:none; }
 .vs-player { padding:3px 18px; font-size:14px; font-weight:800; }
 .vs-mark { position:absolute; left:50%; top:52%; transform:translate(-50%,-50%); display:grid; place-items:center; width:62px; height:62px; border-radius:50%; background:#3a2e25; color:#fdf6e3; border:3px solid #fdf6e3; font-size:24px; font-style:italic; }
-.vs-foot { display:flex; flex-direction:column; align-items:center; gap:4px; max-width:100%; }
-.vs-reward { padding:2px 16px; font-size:14px; }
+.vs-top { display:flex; justify-content:center; align-items:center; gap:8px; max-width:100%; }
+.vs-reward { padding:4px 16px; font-size:13px; }
 .vs-intro .vs-go { min-width:168px; min-height:46px; }
 @keyframes vs-in { from { opacity:0; } }
 @media (prefers-reduced-motion:reduce) { .vs-intro { animation:none; } }

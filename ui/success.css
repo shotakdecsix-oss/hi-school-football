@@ -231,6 +231,8 @@
 .sx-menu-head .sx-steps { margin: 0; flex: none; }
 .sx .sx-planning .sx-menu-head .sx-steps button { flex: none; padding-inline: 9px; gap: 4px; white-space: nowrap; }
 .sx-menu-head .sx-help { flex: none; min-width: 36px; border-radius: 999px; }
+/* B198: 週を進めるボタンはカードの右上（画面の右上）。入りきらない幅では次の行の右端 */
+.sx .sx-menu-head .sx-advance { flex: none; margin-left: auto; min-height: 40px; padding-inline: 10px; white-space: nowrap; }
 /* 週の画面の練習欄: 見出しと下の操作は固定、中身だけスクロール（キャンプは外の列がスクロールする） */
 .sx-two > section.sx-menu { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 4px; }
 .sx-two > section.sx-menu > .sx-scroll-wrap { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; }

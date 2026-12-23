@@ -40,19 +40,17 @@ export function Home({ state, onPlay, onTactics, onSeasonEnd }) {
   const scorers = last?.goals.filter((g) => g[1] === 0 && !g[3]) ?? [];
   const money = moneyOf(state), tie = cupFixture(state), grad = gradGoal(state); // 同じ週のカップ戦はリーグ戦の前
   return html`<div class="sx-body sx-two"><section class="card pro-next">
+    ${tie ? html`<div class="pro-head"><div><span class="eyebrow"><${LineIcon} name="cups"/> ${cupName(tie.cup, tie.stage)} ${tie.isHome ? '🏠' : '✈'}</span>
+      <h2><${Dot} name=${tie.opponent}/>${tie.opponent}</h2></div><button class="primary pro-go" onClick=${() => onPlay('watch', true)}>試合を観戦 →</button></div>
+      <div class="sx-row pro-sub"><button onClick=${onTactics}>⚽ 先発</button><button onClick=${() => onPlay('skip', true)}>⏩ 結果</button></div>` :
+    fixture ? html`<div class="pro-head"><div><span class="eyebrow">第${fixture.round + 1}節 ${fixture.isHome ? '🏠' : '✈'}</span>
+      <h2><${Dot} name=${fixture.opponent}/>${fixture.opponent}${state.round ? html` <small>${opp.rank}位</small>` : null}</h2></div><button class="primary pro-go" onClick=${() => onPlay('watch')}>試合を観戦 →</button></div>
+      <div class="sx-row pro-sub"><button onClick=${onTactics}>⚽ 先発</button><button onClick=${() => onPlay('skip')}>⏩ 結果</button></div>`
+      : html`<div class="pro-head"><div><span class="eyebrow">シーズン終了</span><h2>${rank <= (PROMOTION.find((x) => x.lower === state.club.level)?.count ?? 0) ? '🎉 昇格圏 ' : ''}${divisionName(state.club.level)} ${rank}位</h2></div>
+        <button class="primary pro-go" onClick=${onSeasonEnd}>総括へ →</button></div>`}
     <div class="pro-front"><${Budget} used=${payroll(state) + money.fees} budget=${money.budget}/>
       <span><${LineIcon} name="target"/> ${money.target}位以内${money.misses >= WARN_AT ? html` <b class="pro-mark m-1">⚠ 警告</b>` : null}</span>
       <${Help}>財布＝年俸と移籍金／今季の予算。的＝フロントの目標順位。目標より${MISS_BY}位以上下が${WARN_AT}季続くと警告が出ます（解任はありません）。金額はゲーム用の架空の値です。<//></div>
-    ${tie ? html`<span class="eyebrow"><${LineIcon} name="cups"/> ${cupName(tie.cup, tie.stage)} ${tie.isHome ? '🏠' : '✈'}</span>
-      <h2><${Dot} name=${tie.opponent}/>${tie.opponent}</h2>
-      <button class="primary pro-go" onClick=${() => onPlay('watch', true)}>▶ 観戦</button>
-      <div class="sx-row pro-sub"><button onClick=${onTactics}>⚽ 先発</button><button onClick=${() => onPlay('skip', true)}>⏩ 結果</button></div>` :
-    fixture ? html`<span class="eyebrow">第${fixture.round + 1}節 ${fixture.isHome ? '🏠' : '✈'}</span>
-      <h2><${Dot} name=${fixture.opponent}/>${fixture.opponent}${state.round ? html` <small>${opp.rank}位</small>` : null}</h2>
-      <button class="primary pro-go" onClick=${() => onPlay('watch')}>▶ 観戦</button>
-      <div class="sx-row pro-sub"><button onClick=${onTactics}>⚽ 先発</button><button onClick=${() => onPlay('skip')}>⏩ 結果</button></div>`
-      : html`<span class="eyebrow">シーズン終了</span><h2>${rank <= (PROMOTION.find((x) => x.lower === state.club.level)?.count ?? 0) ? '🎉 昇格圏 ' : ''}${divisionName(state.club.level)} ${rank}位</h2>
-        <button class="primary pro-go" onClick=${onSeasonEnd}>▶ 総括</button>`}
     ${last ? html`<p class="pro-last"><span class=${`pro-mark m${Math.sign(last.score[0] - last.score[1])}`}>${scoreWord(last.score)}</span> <strong>${last.score.join(' - ')}</strong> <${Dot} name=${last.opponent}/>
       ${scorers.length ? html`<small>⚽ ${scorers.map(([m, , name]) => `${name} ${m}'`).join('・')}</small>` : null}
       ${grad ? html`<small class="pro-gradgoal" title=${grad.school}><${Dot} kit=${grad.kit}/>🎓 ${grad.name} 今季${grad.season}点目</small>` : null}</p>` : null}</section>

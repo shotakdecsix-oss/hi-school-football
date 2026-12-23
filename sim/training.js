@@ -221,9 +221,9 @@ export function processTrainingDay(state,day) {
         const weight=parts.reduce((sum,e,pi)=>{
           const extra=e.menu==='rest'||e.menu==='camp'?0:focus.includes(k)?FOCUS_EXTRA/focus.length:guided[pi]&&guide.includes(k)?MANAGER_FOCUS*FOCUS_EXTRA/guide.length:0;
           const training=e.menu!=='rest';
-          const foundation=training&&applicableAbility(keeper,k)?42:0;
+          const foundation=training&&applicableAbility(keeper,k)?20:0;
           const individual=training&&k===instruction?65:0;
-          const specific=weightFor(keeper,e,k)*1.12;
+          const specific=weightFor(keeper,e,k)*1.65;
           const multiplier=equipped[pi];
           const normalShare=pi===conversionSession ? .75 : 1;
           return sum+(specific+foundation+extra+individual)*INTENSITIES[e.intensity].gain/2*(typeof multiplier==='number'?multiplier:multiplier[k])*normalShare;
@@ -337,7 +337,7 @@ export function matchPlayerStats(input,events,onAppearance) {
   }
   return played;
 }
-export const GROW_K=6; // 練習の点を能力に換える係数（据え置き 6。2026-12-19 SHO: 進行中セーブの伸びは変えない）
+export const GROW_K=7.5; // 練習の点を能力に換える係数。B239（2026-12-23）: 基礎点 42→20・項目の重み 1.12→1.65 にしたぶん 6→7.5 で既定の週の伸びをそろえる。戻すとき: 42・1.12・6
 export const POSITION_TICKS_PER_LEVEL=180*1200;
 function addPositionExperience(state,player,pos,ticks) {
   if(!player||player.play.pos[pos]>=20)return;

@@ -34,8 +34,6 @@
 .action-panel section { padding: 10px; background: var(--surface-inset,#eee7d2); border-radius: 8px; }
 .action-panel section label { display: block; margin-bottom: 6px; }
 :root {font-size:var(--font-small);}
-.shell {grid-template-rows:48px minmax(0,1fr);}
-.bar {gap:6px;}
 .bar-date strong {font-size:12px;}
 .bar-date small {font-size:var(--font-caption);}
 button,select {font-size:var(--font-caption);}

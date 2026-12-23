@@ -10,10 +10,6 @@
   --text:var(--home-ink); --text-muted:var(--ds-text-muted); --surface:var(--bg-panel);
   --surface-raised:var(--home-paper); --soft-line:var(--ds-border);
   --soft-mint:var(--home-blue); --accent:var(--home-orange); --accent-soft:var(--home-accent-surface);}
-.shell.mint-pitch:where(.ds-dark){grid-template-rows:58px minmax(0,1fr);}
-.mint-pitch:where(.ds-dark) .bar{margin:5px 8px 0; padding:3px 7px; gap:7px; min-width:0;
-  border:var(--bw-panel) solid var(--home-line);border-radius:var(--r-panel);background:var(--home-paper);
-  color:var(--home-ink);}
 :where(.shell.ds-dark) .home-bar-date,
 :where(.shell.ds-dark) .home-bar-official{display:grid;gap:0;min-width:0;line-height:1.15;}
 :where(.shell.ds-dark) .home-bar-date{flex:none;}
@@ -31,10 +27,8 @@
 :where(.shell.ds-dark) .home-bar-official{flex:1;max-width:34%;border:1.5px solid var(--ds-border);border-radius:18px;padding:3px 8px;}
 :where(.shell.ds-dark) .home-bar-official strong{font-size:12px;line-height:1.1;white-space:normal;overflow-wrap:anywhere;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
-.mint-pitch:where(.ds-dark) .bar .settings-button{color:var(--home-ink);width:32px;min-width:32px;min-height:36px;}
-.mint-pitch:where(.ds-dark) .bar .advance-button{margin-left:auto;min-width:110px;min-height:40px;padding:4px 10px;
-  border-radius:22px;font-size:14px;font-weight:800;}
-.mint-pitch:where(.ds-dark) .bar .advance-button:focus-visible,
+.mint-pitch:where(.ds-dark) .bar-head .settings-button{color:var(--home-ink);}
+.mint-pitch:where(.ds-dark) .bar-head .advance-button:focus-visible,
 :where(.shell.ds-dark) .home-screen button:focus-visible{outline:var(--bw-focus) solid var(--ds-focus-ring);outline-offset:2px;}
 :where(.shell.ds-dark) .home-screen{padding:6px 8px 8px;gap:0;color:var(--home-ink);}
 :where(.shell.ds-dark) .home-screen .home-scroll-wrap{min-height:0;}
@@ -131,11 +125,9 @@
 :where(.shell.ds-dark) .home-screen .home-news{display:grid;gap:8px;}
 :where(.shell.ds-dark) .home-screen .home-news-button{margin-left:auto;}
 @media(max-width:760px){
-.mint-pitch:where(.ds-dark) .bar{gap:4px;margin-inline:4px;padding-inline:4px;}
 :where(.shell.ds-dark) .home-bar-date strong,
 :where(.shell.ds-dark) .home-bar-school strong{font-size:12px;}
 :where(.shell.ds-dark) .home-bar-official strong{font-size:11px;}
-.mint-pitch:where(.ds-dark) .bar .advance-button{min-width:92px;font-size:12px;padding-inline:5px;}
 :where(.shell.ds-dark) .home-screen{padding-inline:5px;}
 :where(.shell.ds-dark) .home-screen .home-top,
 :where(.shell.ds-dark) .home-screen .home-bottom{gap:5px;}

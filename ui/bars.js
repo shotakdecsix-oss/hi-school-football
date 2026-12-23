@@ -1,6 +1,6 @@
-// バーの共通部品（4モード）。順2でタブ行（TabRow）、順3で左ナビ（ModeNav）を全モードで使用。HeadRow・OpsRow はまだ使わない。
+// バーの共通部品（4モード）。順2でタブ行（TabRow）、順3で左ナビ（ModeNav）、順4で見出し行（HeadRow）を全モードで使用。OpsRow はまだ使わない。
 // 規格: docs/design/バーの棚卸しと規格案.md §2。形は bars.css、色は呼ぶ側の class。
-import { html, useRef, useState, useEffect, useLayoutEffect } from './vendor/preact-htm.js';
+import { html, render, useRef, useState, useEffect, useLayoutEffect } from './vendor/preact-htm.js';
 
 if (typeof document !== 'undefined' && !document.querySelector('link[data-bars]')) {
   const link = document.createElement('link');
@@ -17,9 +17,27 @@ const buttons = (items, current, onSelect) => items.map((t) => html`<button key=
 export function ModeNav({ items = [], current, onSelect, lead, label = '画面切り替え', class: extra }) {
   return html`<nav class=${cls('bar-nav', extra)} aria-label=${label}>${lead}${items.map((t) => html`<button key=${t.id} type="button" disabled=${t.disabled} aria-current=${t.id === current ? 'page' : null} onClick=${() => onSelect(t.id)}>${t.icon}${t.label}${t.mark}</button>`)}</nav>`;
 }
-// 並び: 戻る → 中身（紋章・日付・次の試合）→ 右側（保存状態・？・⚙）→ 主ボタン
-export function HeadRow({ back, children, right, main, class: extra }) {
-  return html`<header class=${cls('bar-head', extra)}>${back}<div class="bar-title">${children}</div>${right}${main}</header>`;
+// 並び: 戻る → 中身（紋章・日付・次の試合）→ 右側（保存状態・？・⚙）→ 主ボタン。
+// 保存状態は class="bar-state" を付ける（狭いときに最初に縮む）。
+export function HeadRow({ back, children, right, main, slot, class: extra }) {
+  return html`<header class=${cls('bar-head', extra)}>${back}<div class="bar-title">${children}</div>${right}${main}${slot ? html`<div class="bar-main" data-head-main=""></div>` : null}</header>`;
+}
+// 画面の中身が持つ主ボタン（週・節を進める）を、見出し行の右端（HeadRow slot の置き場）に出す。
+// 選びかけなどの状態は中身の側に置いたまま。中身を隠している間は hidden で消す。
+export function HeadMain({ children, hidden }) {
+  const [slot, setSlot] = useState(undefined);
+  useLayoutEffect(() => setSlot(document.querySelector('[data-head-main]')), []);
+  useLayoutEffect(() => { if (slot) render(hidden ? null : children, slot); });
+  useLayoutEffect(() => () => { if (slot) render(null, slot); }, [slot]);
+  // 見出し行が無い場所では、ボタンが消えないようにその場に出す
+  return slot === null && !hidden ? children : null;
+}
+// サクセス・J・代表の ⚙。セーブ・タイトルは見出し行に並べず、この中に置く（children はボタン。押すと閉じる）。
+export function GearMenu({ children }) {
+  const ref = useRef(null), close = () => ref.current.close();
+  return html`<button type="button" class="bar-gear" aria-label="設定" title="設定" onClick=${() => ref.current.showModal()}>⚙</button>
+    <dialog ref=${ref} class="bar-gear-dialog" aria-label="設定"><div class="bar-gear-title"><h2>設定</h2><button type="button" onClick=${close}>閉じる</button></div>
+      <div class="bar-gear-actions" onClick=${close}>${children}</div></dialog>`;
 }
 // lead=タブの前（戻る・名前など）、children=タブの後（？・保存・進むなど）。タブの列だけ横に流れる。
 export function TabRow({ lead, items = [], current, onSelect, label, children, class: extra }) {

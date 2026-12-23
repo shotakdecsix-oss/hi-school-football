@@ -14,6 +14,7 @@ import {matchXg,INJURY_LABEL,disciplineEvent,disciplineText} from './matchEvents
 import {substitutionReadout} from './matchReadout.js';
 import {applyLineupEvent} from './lineup.js';
 import { WatchSkip } from './watchSkip.js';
+import { isChance } from './matchReview.js';
 import { planHighlights, HL_PERIOD_STOPS, HL_BEFORE, HL_AFTER } from './matchHighlights.js';
 
 // 公開イベントの番号（engine/consts.jsの記録形式）。内部のF/Nは読まない。
@@ -178,7 +179,12 @@ export class MatchSession {
     let until=t+(slow?Math.min(speed,chanceSpeed):step);
     if(!slow && this.chance!==null && this.chance-lead>t)until=Math.min(until,this.chance-lead);
     const v=advance(Math.min(until,target>t?target:Infinity),stops,trail);
-    return {...v,chance:slow,watchSpeed:slow?Math.min(speed,chanceSpeed):speed};
+    return {...v,chance:slow,watchSpeed:slow?Math.min(speed,chanceSpeed):speed,...this.coming(slow?this.preview.log:null,v.frame.t)};
+  }
+  // 画面の演出用: 3秒以内に打たれる決定機を知らせる { coming: [tick, チーム, 選手] }。表示だけで、events には混ぜない
+  coming(log, t) {
+    const e = log?.find(e => e[0] > t && e[0] <= t + 3 * HZ && isChance(e));
+    return e ? { coming: [e[0], e[2], e[3]] } : {};
   }
   // 観戦で動きの少ない時間を飛ばすときの、次の進め方（sim/watchSkip.js）。{ to }（to まで飛ばす）か { end }（end まで見せる）
   skipPlan() {
@@ -224,7 +230,7 @@ export class MatchSession {
     }
     const jump = t < w.from, until = jump ? Math.min(w.from, t + JUMP) : w.end === Infinity ? Infinity : Math.min(t + PLAY, w.end);
     const v = this.advance(Math.min(until, target > t ? target : Infinity), stops, jump ? 0 : trail);
-    return { ...v, hl: { s: w.end === Infinity ? 'end' : jump ? 'jump' : 'play', p: Math.min(1, v.frame.t / total) } };
+    return { ...v, ...this.coming(jump ? null : hs.m.log, v.frame.t), hl: { s: w.end === Infinity ? 'end' : jump ? 'jump' : 'play', p: Math.min(1, v.frame.t / total) } };
   }
   tactics(tactics) {
     this.preview=null;this.chance=null;this.hs=null;this.hl=null;this.ws=null;

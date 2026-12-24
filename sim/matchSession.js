@@ -13,6 +13,8 @@ import { sentOffSlots } from './matchClock.js';
 import {matchXg,INJURY_LABEL,disciplineEvent,disciplineText} from './matchEvents.js';
 import {substitutionReadout} from './matchReadout.js';
 import {applyLineupEvent} from './lineup.js';
+import { WatchSkip } from './watchSkip.js';
+import { isChance } from './matchReview.js';
 import { planHighlights, HL_PERIOD_STOPS, HL_BEFORE, HL_AFTER } from './matchHighlights.js';
 
 // 公開イベントの番号（engine/consts.jsの記録形式）。内部のF/Nは読まない。
@@ -179,7 +181,20 @@ export class MatchSession {
     let until=t+(slow?Math.min(speed,chanceSpeed):step);
     if(!slow && this.chance!==null && this.chance-lead>t)until=Math.min(until,this.chance-lead);
     const v=advance(Math.min(until,target>t?target:Infinity),stops,trail);
-    return {...v,chance:slow,watchSpeed:slow?Math.min(speed,chanceSpeed):speed};
+    return {...v,chance:slow,watchSpeed:slow?Math.min(speed,chanceSpeed):speed,...this.coming(slow?this.preview.log:null,v.frame.t)};
+  }
+  // 画面の演出用: 3秒以内に打たれる決定機を知らせる { coming: [tick, チーム, 選手] }。表示だけで、events には混ぜない
+  coming(log, t) {
+    const e = log?.find(e => e[0] > t && e[0] <= t + 3 * HZ && isChance(e));
+    return e ? { coming: [e[0], e[2], e[3]] } : {};
+  }
+  // 観戦で動きの少ない時間を飛ばすときの、次の進め方（sim/watchSkip.js）。{ to }（to まで飛ばす）か { end }（end まで見せる）
+  skipPlan() {
+    const before = performance.now();
+    this.ws ??= new WatchSkip(this.input, this.match);
+    const plan = this.ws.next(this.match.t);
+    this.computeMs += performance.now() - before;
+    return plan;
   }
   // ハイライト観戦: 見せ場（matchHighlights.js）の10秒前へ飛び、5秒後まで ×2 で見せて、次の見せ場へ飛ぶ。見せ場が無ければ最後まで進む。
   // 先読みは別の試合（this.hs）で行い、表示中の試合には未来の記録を混ぜない。表示中の試合は advance で進めるだけなので、結果・記録は通常の観戦と同じ。
@@ -217,10 +232,10 @@ export class MatchSession {
     }
     const jump = t < w.from, until = jump ? Math.min(w.from, t + JUMP) : w.end === Infinity ? Infinity : Math.min(t + PLAY, w.end);
     const v = this.advance(Math.min(until, target > t ? target : Infinity), stops, jump ? 0 : trail);
-    return { ...v, hl: { s: w.end === Infinity ? 'end' : jump ? 'jump' : 'play', p: Math.min(1, v.frame.t / total) } };
+    return { ...v, ...this.coming(jump ? null : hs.m.log, v.frame.t), hl: { s: w.end === Infinity ? 'end' : jump ? 'jump' : 'play', p: Math.min(1, v.frame.t / total) } };
   }
   tactics(tactics) {
-    this.preview=null;this.chance=null;this.hs=null;this.hl=null;
+    this.preview=null;this.chance=null;this.hs=null;this.hl=null;this.ws=null;
     const normalized = normTactics(tactics), t = frame(this.match).t;
     setTactics(this.match, 0, normalized);
     this.input.changes.push({ t, k: 0, type: 'tac', tactics: normalized });
@@ -276,7 +291,7 @@ export class MatchSession {
     const t = frame(this.match).t;
     setInstr(this.match, 0, slot, instr); // 不正な値は例外（入力は変わらない）。エンジンの入力へ記録する
     this.input.changes.push({ t, k: 0, type: 'instr', slot, instr: instr === undefined || instr === null ? null : structuredClone(instr) });
-    this.preview = null; this.chance = null;this.hs=null;this.hl=null;
+    this.preview = null; this.chance = null;this.hs=null;this.hl=null;this.ws=null;
     return this.view();
   }
   // roles = 変更後の全体 { スロット(1〜10): 役割 }（省略 = 役割は変えない。E2）。役割を変えた枠の出場者の能力 abs は、ここで入力の bySlot・適性から作る
@@ -288,7 +303,7 @@ export class MatchSession {
     const change = this.zoneChange(zones, gone, roles, v.frame);
     setZones(this.match, 0, zones, gone, change.roles ? change : null);
     this.input.changes.push(change);
-    this.preview = null; this.chance = null;this.hs=null;this.hl=null;
+    this.preview = null; this.chance = null;this.hs=null;this.hl=null;this.ws=null;
     return this.view();
   }
   zoneChange(zones, gone, roles, f, t = f.t) {
@@ -309,7 +324,7 @@ export class MatchSession {
   injurySub(slot,bench) {
     setInjurySub(this.match,0,slot,bench);
     this.input.changes.push({t:frame(this.match).t,k:0,type:'injsub',slot,bench});
-    this.preview=null;this.chance=null;this.hs=null;this.hl=null;
+    this.preview=null;this.chance=null;this.hs=null;this.hl=null;this.ws=null;
     return this.view();
   }
   substitute(slot, bench) {
@@ -397,7 +412,7 @@ export class MatchSession {
     // 入れ替え直後の tick では通し再生と食い違う。作り直す前の値を引き継いで、記録の再生と同じ展開にする。
     this.match.fcx.set(old.fcx); this.match.fcy.set(old.fcy); this.match.pkOrder = old.pkOrder;
     restoreStats(this.match, stats); restoreExtreme(this.match, extreme); this.input = next;
-    this.preview = null; this.chance = null;this.hs=null;this.hl=null;
+    this.preview = null; this.chance = null;this.hs=null;this.hl=null;this.ws=null;
   }
   // 試合後データ（圧縮した要約）。終わった試合では動かないので、1回だけ作って使い回す。
   liveStats() { return compactStats(getStats(this.match)); } // 試合中の途中経過（画面のスタッツパネル用。状態は変えない）

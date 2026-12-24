@@ -84,7 +84,7 @@ await step('タイトル_高校モードの説明', async () => { await p.locato
 await step('新規開始', async () => {
   await p.locator('button:visible', { hasText: 'はじめから' }).first().click(); await wait(900); await shot('新規開始');
   await p.locator('label:visible, .slot:visible', { hasText: 'スロット 1' }).first().click();
-  await p.locator('button:visible', { hasText: 'このスロットで始める' }).click(); await wait(4000);
+  await p.locator('button:visible', { hasText: 'このスロットで始める' }).click(); await wait(4000); await p.locator('.intro-skip').click({ timeout: 2000 }).catch(() => {}); // B235 就任の演出を閉じる
 });
 
 // ---- 2. ホーム ----
@@ -130,7 +130,7 @@ await step('試合前', async () => {
   await advBtn().click(); await wait(2500); await shot('試合前_相手');
   for (const t of ['スタメン', '体調', '当日指示', 'セットプレー', '個人指示']) await step(`試合前_${t}`, async () => { await tab(t); await shot(`試合前_${t}`); });
   await tab('スタメン');
-  await p.locator('button:visible', { hasText: /試合を始める|公式戦を始める|練習試合を始める/ }).first().click(); await wait(5500); inMatch = true;
+  await p.locator('button:visible', { hasText: /試合を始める|公式戦を始める|練習試合を始める/ }).first().click(); await wait(500); await p.locator('.view-mode-choices button').first().click(); await wait(5500); inMatch = true;
 });
 await step('試合中', async () => {
   if (!inMatch) throw new Error('試合に入れなかった');

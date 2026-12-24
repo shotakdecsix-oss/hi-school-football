@@ -30,7 +30,7 @@ function draw(){
   const navigate=p=>{page=p;draw();};
   const advance=()=>{if(today){navigate('試合');return;}const r=advanceDay(readReports(state));if(!r.advanced)throw Error(r.reason);state=r.state;draw();};
   render(html`<div class=${home&&!before?'shell mint-pitch':'shell'}><header class="bar">
-    ${home&&!before?html`<${HomeBarInfo} state=${state} official=${official}/>`:html`<${Emblem} emblem=${emblemOf(state.schools[state.ownSchool],state.ownSchool)} size=${30}/><div class="bar-date"><small>${calendar(day).season}年度</small><strong>${dateLabel(day)}</strong></div><span class="bar-next">次の公式戦 ${next}</span>`}
+    ${home&&!before?html`<${HomeBarInfo} state=${state}/>`:html`<${Emblem} emblem=${emblemOf(state.schools[state.ownSchool],state.ownSchool)} size=${30}/><div class="bar-date"><small>${calendar(day).season}年度</small><strong>${dateLabel(day)}</strong></div><span class="bar-next">次の公式戦 ${next}</span>`}
     <button class="settings-button" aria-label="設定">⚙</button><button class="primary advance-button" onClick=${advance}>${today?'公式戦へ →':'1日進める →'}</button></header>
     <nav class="nav">${nav.map((n,i)=>html`<button class=${page===n?'active':''} onClick=${()=>navigate(n)}><${LineIcon} name=${icons[i]}/>${n}</button>`)}</nav>
     ${home?html`<${Dashboard} state=${state} onNavigate=${navigate} onNews=${noop} talk=${talk}/>`:page==='戦術'?html`<${TacticsScreen} state=${state} busy=${false} onSave=${noop} onDelete=${noop}/>`:html`<main class="coach-screen"><h1>${page}</h1></main>`}</div>`,document.querySelector('#app'));

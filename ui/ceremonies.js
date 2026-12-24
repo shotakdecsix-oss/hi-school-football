@@ -9,6 +9,7 @@ import {primaryPosition} from '../sim/players.js';
 import {competitionTitle} from './competitionTitle.js';
 import {Portrait} from './portrait.js';
 import {LineIcon} from './lineIcon.js';
+import {AutumnKickoff} from './autumn.js';
 
 function matchLabel(state, match) {
   const comp = competitionTitle(state.comps[match.comp].name);
@@ -33,6 +34,7 @@ export function RetirementCeremony({state,report,onAcknowledge,busy,readOnly}) {
           <blockquote>「${card.quote}」</blockquote>
         </div>
       </article>`)}</div>`:html`<p>3年生が引退しました。</p>`}
+      ${readOnly?null:html`<${AutumnKickoff} state=${state}/>`}
     </div>
     <footer class="actions">
       <button class="primary" disabled=${busy} onClick=${()=>onAcknowledge(report.id)}>${readOnly?'ニュースへ戻る':'確認して続ける'}</button>

@@ -50,7 +50,7 @@ for (const [vn, vp] of [['sp', { width: 844, height: 390 }], ['pc', { width: 128
     await p.locator('button:visible', { hasText: /モード選択へ/ }).first().click({ timeout: 3000 }).then(() => p.waitForTimeout(800)).catch(() => {});
     await p.locator('button:visible', { hasText: 'はじめから' }).first().click(); await p.waitForTimeout(900);
     await p.locator('label:visible, .slot:visible', { hasText: 'スロット 1' }).first().click();
-    await p.locator('button:visible', { hasText: 'このスロットで始める' }).click(); await p.waitForTimeout(4000);
+    await p.locator('button:visible', { hasText: 'このスロットで始める' }).click(); await p.waitForTimeout(4000); await p.locator('.intro-skip').click({ timeout: 2000 }).catch(() => {}); // B235 就任の演出を閉じる
     for (let i = 0; i < 6; i++) { const x = p.locator('dialog[open] button').filter({ hasText: /閉じる|OK|確認|続ける|あとで|後で|決定|読んだ|了解/ }).first(); if (!(await x.count())) break; await x.click().catch(() => {}); await p.waitForTimeout(300); }
     await p.locator('button.settings-button:visible').first().click(); await p.waitForTimeout(600); await dump('game');
   } catch (e) { console.error(vn, e.message.split('\n')[0]); }

@@ -8,6 +8,7 @@ import {careerLabel} from '../sim/generation.js';
 import {primaryPosition} from '../sim/players.js';
 import {competitionTitle} from './competitionTitle.js';
 import {Portrait} from './portrait.js';
+import {schoolPortraitKit} from './schoolPortraitKit.js';
 import {LineIcon} from './lineIcon.js';
 import {AutumnKickoff} from './autumn.js';
 
@@ -24,7 +25,7 @@ export function RetirementCeremony({state,report,onAcknowledge,busy,readOnly}) {
     <header><h2><${LineIcon} name="team"/> 引退の日</h2><small>${dateLabel(report.day)}${lastMatch?` · ${matchLabel(state,lastMatch)}`:''}${cards.length?` · 3年生${cards.length}人`:''}</small></header>
     <div class="report-body">
       ${cards.length?html`<div class="farewell-list">${cards.map(card=>html`<article key=${card.player.id} class="farewell-card soft-card">
-        <${Portrait} player=${card.player} size=${56}/>
+        <${Portrait} player=${card.player} size=${56} kit=${schoolPortraitKit(state,card.player)}/>
         <div><small>3年生 · ${primaryPosition(card.player)}</small>
           <h3>${card.player.name.join(' ')}</h3>
           <p>総合力 ${card.initial===null?'':`${card.from} ${(card.initial/10).toFixed(1)} → `}${(card.current/10).toFixed(1)}</p>
@@ -49,7 +50,7 @@ export function GraduationCeremony({state,onAnswer}) {
     <ul class="graduation-list soft-ui" aria-label="卒業生の進路">
       ${notice.params.graduates.map(id=>{
         const player = state.persons[id], role = careerLabel(player), destination = destinationOf(state,id,year);
-        return html`<li key=${id}><${Portrait} player=${player} size=${35}/>
+        return html`<li key=${id}><${Portrait} player=${player} size=${35} kit=${schoolPortraitKit(state,player)}/>
           <div><strong>${player.name.join(' ')}</strong><small>${role}${destination?` · ${destination}`:''}</small></div>
         </li>`;
       })}

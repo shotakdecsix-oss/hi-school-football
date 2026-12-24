@@ -170,6 +170,7 @@ dialog .coach-help-body {color:var(--game-ink)}
 .hud-teams small {font-size:10px;white-space:nowrap;color:var(--game-muted)}
 .hud-result {font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .hud-score time {grid-column:1/-1;border-top:1px solid var(--game-rule);font-size:11px;font-weight:700;text-align:center}
+.hud-score .hud-late {grid-column:1/-1;border-radius:6px;background:#06100ccc;color:#fff;font-size:11px;font-style:normal;font-weight:700;text-align:center}
 .match-screen .hud-stats {pointer-events:auto;display:grid;gap:1px;text-align:left;padding:5px 9px;min-height:0;font-size:11px}
 .hud-stats span {display:flex;justify-content:space-between;gap:7px}
 .hud-stats small {color:var(--game-muted);font-size:10px}

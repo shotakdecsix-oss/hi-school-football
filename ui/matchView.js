@@ -1,5 +1,6 @@
 import {faceOf} from './cutIn.js';
 // 試合画面の共通部品（高校モードの ui/matches.js と、サクセスの ui/successMatch.js で使う）。見た目は ui/matches.css。
+import {wornKit} from '../data/kits.js';
 import {Emblem} from './emblem.js';
 import {Portrait} from './portrait.js';
 import {html,useState,useEffect} from './vendor/preact-htm.js';
@@ -47,7 +48,7 @@ export function useGoalQueue() {
   useEffect(()=>{if(!queue.length)return;const t=setTimeout(()=>setQueue(q=>q.slice(1)),queue[0].dramatic?3200:1200);return()=>clearTimeout(t);},[queue[0]]);
   return [queue,setQueue];
 }
-export function GoalOverlay({goal,names,persons,onSkip}) {
+export function GoalOverlay({goal,names,persons,colors,onSkip}) {
   useEffect(()=>{
     if(!goal||(goal.kind==='pk'&&goal.outcome!=='成功'))return;
     const stopGoal=playGoalSound(),stopCrowd=playCrowdSound();
@@ -56,7 +57,7 @@ export function GoalOverlay({goal,names,persons,onSkip}) {
   if(!goal)return null;
   const face=goal.face||(goal.id?faceOf(persons,goal):null);
   return html`<div class=${'goal-overlay '+(goal.team===0?'goal-own':'goal-away')+(goal.dramatic?' goal-dramatic':'')} role="status">
-    <div>${face?html`<${Portrait} player=${face} size=${goal.dramatic?96:56}/>`:null}
+    <div>${face?html`<${Portrait} player=${face} size=${goal.dramatic?96:56} kit=${wornKit(colors,goal.side,goal.gk)}/>`:null}
       <strong>${goal.kind==='pk'?`PK ${goal.outcome}`:names?names[goal.team]+' GOAL!':goal.team===0?'GOAL!':'失点'}</strong>
       <span>${goal.name}${goal.ownGoal?'（オウンゴール）':''}</span><small>${goal.time} ${goal.score?.join(' – ')}</small>
       ${onSkip&&goal.dramatic?html`<button onClick=${onSkip}>演出をスキップ</button>`:null}</div>
@@ -70,17 +71,17 @@ export function useCutQueue() {
   return [queue,setQueue];
 }
 // onSkip: タップで飛ばせる帯（cut.skip。B120 の交代）だけ押せる
-export function CutIn({cut,onSkip}) {
+export function CutIn({cut,colors,onSkip}) {
   if(!cut)return null;
   if(cut.pairs)return html`<div key=${`sub:${cut.team}:${cut.t}`} class=${`cut-in cut-sub${cut.own?'':' cut-opp'}${cut.pairs.length>1?' cut-multi':''}`} role="status" style=${{animationDuration:`${cut.ms}ms`}} onClick=${onSkip} aria-label=${`${cut.title}。タップで閉じる`}>
     <strong class="sub-title">${cut.title}</strong>
-    ${cut.pairs.map(p=>html`<div class="sub-pair">${subSide(p.out,'OUT',cut,p.injury)}<${CutMark} kind="sub"/>${subSide(p.in,'IN',cut)}</div>`)}</div>`;
-  return html`<div key=${`${cut.kind}:${cut.title}:${cut.name}`} class=${`cut-in cut-${cut.kind}`} role="status"><${Portrait} player=${cut.face} size=${68}/>${cut.mark?html`<${CutMark} kind=${cut.mark}/>`:null}<div><strong>${cut.title}</strong><span>${cut.no} ${cut.name}</span></div></div>`;
+    ${cut.pairs.map(p=>html`<div class="sub-pair">${subSide(p.out,'OUT',cut,colors,p.injury)}<${CutMark} kind="sub"/>${subSide(p.in,'IN',cut,colors)}</div>`)}</div>`;
+  return html`<div key=${`${cut.kind}:${cut.title}:${cut.name}`} class=${`cut-in cut-${cut.kind}`} role="status"><${Portrait} player=${cut.face} size=${68} kit=${wornKit(colors,cut.side,cut.gk)}/>${cut.mark?html`<${CutMark} kind=${cut.mark}/>`:null}<div><strong>${cut.title}</strong><span>${cut.no} ${cut.name}</span></div></div>`;
 }
 // 交代の片側（顔・背番号・名前・IN/OUT）。OUT の顔は少し暗く、負傷なら負傷の印を重ねる
-function subSide(p,label,cut,injury){
+function subSide(p,label,cut,colors,injury){
   const size=cut.own?(cut.pairs.length>1?44:60):(cut.pairs.length>1?34:44);
-  return html`<div class=${`sub-side sub-${label.toLowerCase()}`}><span class="sub-face"><${Portrait} player=${p.face} size=${size}/>${injury?html`<${CutMark} kind="injury"/>`:null}</span><div><b class="sub-tag">${label}</b><span>${p.no} ${p.name}</span></div></div>`;
+  return html`<div class=${`sub-side sub-${label.toLowerCase()}`}><span class="sub-face"><${Portrait} player=${p.face} size=${size} kit=${wornKit(colors,p.side,p.gk)}/>${injury?html`<${CutMark} kind="injury"/>`:null}</span><div><b class="sub-tag">${label}</b><span>${p.no} ${p.name}</span></div></div>`;
 }
 // 退場・負傷・交代の印（B96。自作の SVG。形で見分けられる＝色だけに頼らない）
 function CutMark({kind}) {

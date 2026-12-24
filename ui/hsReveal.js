@@ -1,7 +1,9 @@
 // 高校モードの「溜め→発表」（B74）。型はサクセス（ui/successFeel.js の Reveal）と同じ。
 // 報告を開いたときに見せるだけで、状態も保存も進行の止まり方も変えない。
 import { html, useState } from './vendor/preact-htm.js';
-import {schoolKit} from '../data/kits.js';
+import {schoolKit,teamKit} from '../data/kits.js';
+import {clubKit} from '../data/clubColors.js';
+import {schoolPortraitKit} from './schoolPortraitKit.js';
 import { Reveal } from './successFeel.js';
 import { EntranceCeremony } from './entrance.js';
 import { conversionPositionLabel } from './conversion.js';
@@ -23,7 +25,7 @@ const traitName = (id) => TRAITS.find((t) => t.id === id)?.name;
 export function revealCards(state, report) {
   const p = report.params || {}, person = (id) => state.persons[id], cards = [];
   const specials = newSpecials(state, report);
-  const add = (key, id, card) => { const player = person(id); if (player) cards.push({ key, player, ...card(player) }); };
+  const add = (key, id, card) => { const player = person(id); if (player) cards.push({ key, player, shirt: schoolPortraitKit(state, player), ...card(player) }); };
   if (report.kind === 'camp') for (const row of campResult(state, report)) add(`camp:${report.id}:${row.id}`, row.id, (x) => ({
     tone: 'gold', title: `${campName(report.day)}の成果`, lead: '合宿で、目の色が変わった選手がいる…', head: `${fullName(x)} 飛躍！`,
     body: html`<${CampRows} row=${row}/>` }));
@@ -44,7 +46,7 @@ export function revealCards(state, report) {
     body: html`<p>${fullName(x)}は特別タイプ「${special}」になりました。</p>` }));
   if (report.kind === 'alumni') for (const it of p.items || []) {
     if (!PRO.includes(it.note)) continue;
-    add(`pro:${report.id}:${it.id}`, it.id, (x) => ({ tone: 'gold', title: 'OBのプロ入り', lead: 'あの卒業生から、知らせが届いた…', head: `${fullName(x)} プロ入り！`,
+    add(`pro:${report.id}:${it.id}`, it.id, (x) => ({ shirt: clubKit(destinationOf(state, it.id, p.year)) ? teamKit(clubKit(destinationOf(state, it.id, p.year)), primaryPosition(x) === 'GK') : undefined, tone: 'gold', title: 'OBのプロ入り', lead: 'あの卒業生から、知らせが届いた…', head: `${fullName(x)} プロ入り！`,
       body: html`<p>${EVENT_LABEL[it.note] || ''} · ${destinationOf(state, it.id, p.year) || LEVELS[it.to]}（${it.age}歳）</p>` }));
   }
   return cards;

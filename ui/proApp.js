@@ -12,6 +12,7 @@ import { ModeNav, HeadRow, GearMenu } from './bars.js';
 import { LineIcon } from './lineIcon.js';
 import { Home, Roster, Tactics, Standings } from './proScreens.js';
 import { MatchView } from './proMatch.js';
+import { proVs } from './vsClub.js';
 import { DiagInfo } from './diag.js';
 import { Offseason } from './proOff.js';
 import { TOP_URL, entryOf, dropEntry, autoSave, ConfirmReplace, askNew, askLoad } from './topEntry.js';
@@ -114,7 +115,7 @@ function App() {
     ${error ? html`<p class="sx-error" role="alert">${error} <button onClick=${() => setError('')}>閉じる</button></p>` : null}
     ${screen === 'boot' ? html`<div class="sx-body">${error ? html`<button onClick=${title}>タイトル</button>` : html`<p class="loading">読み込み中…</p>`}</div>` :
       screen === 'setup' ? html`<${Setup} onStart=${start} onBack=${title}/>` :
-      screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName=${state.club.name} mode=${mode} intervene onFinish=${finish} onBack=${() => setScreen('home')}/>` :
+      screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName=${state.club.name} mode=${mode} intro=${mode === 'skip' ? null : proVs(state, prepared)} intervene onFinish=${finish} onBack=${() => setScreen('home')}/>` :
       screen === 'tactics' ? html`<${Tactics} state=${state} onSetup=${setup}/>` :
       screen === 'roster' ? html`<${Roster} state=${state}/>` :
       screen === 'table' ? html`<${Standings} state=${state}/>` :

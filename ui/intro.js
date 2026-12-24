@@ -3,6 +3,7 @@
 // 状態を変えるのは目標のボタンだけ。主将は任命しない（任命済みでなければ「主将候補」と呼ぶ）。乱数は使わない。
 import {html,useEffect,useRef,useState} from './vendor/preact-htm.js';
 import {Portrait} from './portrait.js';
+import {schoolPortraitKit} from './schoolPortraitKit.js';
 import {Emblem} from './emblem.js';
 import {emblemOf} from '../data/emblem.js';
 import {INTRO_LINES,INTRO_VOICES,INTRO_NEEDS,INTRO_FALLBACK,INTRO_STANDING,INTRO_GOAL_LEAD} from '../data/introLines.js';
@@ -64,9 +65,9 @@ export function introData(state) {
     goals:goalOptions(state).map(o=>({level:o.level,label:o.label,targets:o.targets.map(t=>`${shortComp(state.comps[t.comp])} ${t.kind==='rank'?`${t.value}位以内`:`${t.value}勝`}`)}))
   };
 }
-function Person({card,kicker}) {
+function Person({card,kicker,kit}) {
   return html`<div class="intro-person">
-    <div class="intro-face"><${Portrait} player=${card.player} size=${132}/></div>
+    <div class="intro-face"><${Portrait} player=${card.player} size=${132} kit=${kit}/></div>
     <div class="intro-info">
       <p class="intro-kicker"><b>${kicker}</b><span>${card.pos}</span><span>${card.grade}年</span></p>
       <p class="intro-kana">${card.kana}</p><h2>${card.name}</h2>
@@ -97,8 +98,8 @@ export function Intro({state,busy,error,dark,onGoal,onClose}) {
           <div class="intro-info"><p class="intro-kicker"><b>監督就任</b><span>${data.season}年度</span></p>
             <h2>${s.name}<b class="intro-rank" aria-label=${`自校ランク ${s.rank}`}>${s.rank}</b></h2><p class="intro-lead">${s.lead}</p>
             <dl>${[['地域',`${s.pref}・${s.kind}`],['部員',`${s.count}人`],['高校レベル',s.rankName],['所属リーグ',s.league]].filter(x=>x[1]).map(([k,v])=>html`<div key=${k}><dt>${k}</dt><dd>${v}</dd></div>`)}</dl></div>
-        </div>`:scene.id==='captain'?html`<${Person} card=${scene.card} kicker=${`${scene.card.title}のあいさつ`}/>`
-        :scene.card?html`<${Person} card=${scene.card} kicker=${scene.kicker}/>`:html`<div class="intro-goal">
+        </div>`:scene.id==='captain'?html`<${Person} kit=${schoolPortraitKit(state,scene.card.player)} card=${scene.card} kicker=${`${scene.card.title}のあいさつ`}/>`
+        :scene.card?html`<${Person} kit=${schoolPortraitKit(state,scene.card.player)} card=${scene.card} kicker=${scene.kicker}/>`:html`<div class="intro-goal">
           <h2>今年の目標</h2><p class="intro-lead">${data.goalLine?`${data.captain.title} ${data.captain.player.name[0]}「${data.goalLine}」`:INTRO_GOAL_LEAD}</p>
           <div class="intro-goals" role="group" aria-label="目標の選択肢">${data.goals.map(g=>html`<button type="button" key=${g.level} aria-pressed=${pick===g.level} onClick=${()=>setPick(g.level)}>
             <b>${g.label}</b>${g.targets.map(t=>html`<span key=${t}>${t}</span>`)}</button>`)}</div>

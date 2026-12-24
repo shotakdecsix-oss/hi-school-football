@@ -2,6 +2,7 @@ import {calculateToMinute} from './matchCalculation.js';
 import {useMatchCalculation} from './matchCalcControl.js';
 import {MatchHud} from './matchHud.js';
 import {MatchControls,MatchStoryBand,useMatchStory} from './matchControls.js';
+import {VsIntro} from './vsView.js';
 // Jリーグモードの観戦（3D/2D・実況・スタッツ）と「結果だけ」。
 import { html, useState, useEffect, useMemo, useRef } from './vendor/preact-htm.js';
 import { commentary } from '../sim/matchSession.js';
@@ -39,7 +40,9 @@ const SPEEDS = [1, 2, 5, 10, 30, 60];
 const BAR_SPEEDS = [1, 2, 5, 10]; // 代表の帯の速度ボタン（高校モードと同じ順送り。ハイライトは無い）
 // mode: 'watch'（観戦） | 'skip'（結果だけ）
 // intervene: 観戦中の戦術変更・交代を出す（日本代表だけ。Jリーグは今まで通り）
-export function MatchView({ prepared, clubName, mode, onFinish, onBack, intervene = false, nationalOpponent }) {
+export function MatchView({ prepared, clubName, mode, onFinish, onBack, intervene = false, nationalOpponent, intro }) {
+  const [vs, setVs] = useState(() => intro ?? null); // 試合前のVS紹介（開いたときの1回）。日本代表は自前の対戦紹介があるので渡さない
+  const vsView = vs ? html`<${VsIntro} info=${vs} onDone=${() => setVs(null)}/>` : null;
   const [view, setView] = useState(null), [error, setError] = useState(''), [attempt, setAttempt] = useState(0);
   const {story,storyEnabled,setStoryEnabled}=useMatchStory(view);
   const [running, setRunning] = useState(false), [speed, setSpeed] = useState(intervene ? 2 : 10), [busy, setBusy] = useState(false), [menu, setMenu] = useState(false);
@@ -121,7 +124,7 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
     catch (e) { if (alive.current) setError(e.message); }
   };
   if (error) return html`<div class="sx-body"><p class="sx-error" role="alert">${error}</p><button onClick=${() => setAttempt((n) => n + 1)}>もう一度</button><button onClick=${onBack}>戻る</button></div>`;
-  if (!view) return html`<div class="sx-body sx-wait"><p role="status">試合を計算しています…</p><button onClick=${onBack}>戻る</button></div>`;
+  if (!view) return html`${vsView}<div class="sx-body sx-wait"><p role="status">試合を計算しています…</p><button onClick=${onBack}>戻る</button></div>`;
   const f = view.frame, done = view.finished, rules = view.input.rules, names = [clubName, prepared.opponent];
   const colors = matchKits(prepared.kits, prepared.fixture.isHome ? 0 : 1);
   const title = `${prepared.cup ? prepared.cup.name : `第${prepared.round + 1}節`} ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'}`;
@@ -134,8 +137,8 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
   const skipButton = html`<button disabled=${busy} onClick=${toResult}>⏭ スキップして結果へ</button>`;
   const doneButton = html`<button class="primary" disabled=${busy} onClick=${toResult}>次へ</button>`;
   const statsButton = done && view.stats ? html`<button onClick=${() => setStatsOpen(true)}>試合後データ</button>` : null;
-  return html`<div class=${`match-screen sx-match${intervene ? ' nt-match' : ''}${canOpenLineup?' lineup-enabled':''}${max ? ' pitch-max' : ''}${max && side ? ' side-open' : ''}${shown === 'スタッツ' ? ' stats-open' : ''}${max && bare ? ' bare' : ''}`}>
-    <${GoalOverlay} goal=${goals[0]} persons=${persons} onSkip=${()=>setGoals(q=>q.slice(1))} names=${names}/>
+  return html`${vsView}<div class=${`match-screen sx-match${intervene ? ' nt-match' : ''}${canOpenLineup?' lineup-enabled':''}${max ? ' pitch-max' : ''}${max && side ? ' side-open' : ''}${shown === 'スタッツ' ? ' stats-open' : ''}${max && bare ? ' bare' : ''}`}>
+    <${GoalOverlay} goal=${goals[0]} persons=${persons} colors=${colors} onSkip=${()=>setGoals(q=>q.slice(1))} names=${names}/>
     <header class="match-score"><span class="match-title">${title}</span><${NamedScore} names=${names} score=${f.score} colors=${colors}/><span class="match-clock">${done ? '試合終了' : matchClockLong(rules, view.events, f.t, f)}</span>${speedSelect}${intervene && !max && !done ? help() : null}</header>
     ${fallback?html`<p class="pitch-fallback-notice" role="status">3D が使えないため 2D で表示しています</p>`:null}
     <section class="match-pitch">${mode3d ? html`<${Pitch3D} controls=${controls} onUnavailable=${()=>setFallback(true)} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${colors} players=${view.players} input=${view.input} persons=${persons} onReplay=${onReplay} onBlankTap=${blankTap} attack=${bare ? 'off' : atk} attackArrow=${atkArrow} skySeason=${successSeason(prepared.season, prepared.day)}/>` :

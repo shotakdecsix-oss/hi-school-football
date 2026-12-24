@@ -19,19 +19,21 @@ if (isMainThread) {
     const gt = mean((r) => r.t[0].goals + r.t[1].goals), se = Math.sqrt(R.reduce((x, r) => x + (r.t[0].goals + r.t[1].goals - gt) ** 2, 0) / (G - 1) / G);
     const pts = mean((r) => (r.t[0].goals > r.t[1].goals ? 1 : r.t[0].goals === r.t[1].goals ? 1 / 3 : 0));
     const bins = BINS.map((_, b) => +(mean((r) => r.d[b]) / 2).toFixed(2));
-    const out = { pair: A + ':' + B, n: G, seed, 得点計: +gt.toFixed(3), 誤差: +se.toFixed(3), A勝点率: +(100 * pts).toFixed(1), A: side(0), 距離帯: bins.join('/') };
+    const out = { pair: A + ':' + B, n: G, seed, 最高時速: +mean((r) => r.kmh).toFixed(1), 得点計: +gt.toFixed(3), 誤差: +se.toFixed(3), A勝点率: +(100 * pts).toFixed(1), A: side(0), 距離帯: bins.join('/') };
     if (A !== B) out.B = side(1);
     else { const b = side(1), a = out.A; for (const k of Object.keys(a)) a[k] = k === '最大' || k === 'p95' ? Math.max(a[k], b[k]) : +((a[k] + b[k]) / 2).toFixed(2); }
     console.log(JSON.stringify(out));
   }
 } else {
   const root = process.env.LVB_ROOT ? pathToFileURL(resolve(process.env.LVB_ROOT) + sep).href : new URL('../', import.meta.url).href;
-  const { createMatch, run } = await import(root + 'engine/match.js'), { sampleInput } = await import(root + 'engine/sample.js');
+  const { createMatch, stepMatch } = await import(root + 'engine/match.js'), { sampleInput } = await import(root + 'engine/sample.js');
   const S = await import(root + 'engine/stats.js'), { EV, HL } = await import(root + 'engine/consts.js');
   const { n, seed, A, B, w, J } = workerData, out = [];
   for (let j = w; j < n; j += J) {
     const h = j & 1; // A の側（0=home・1=away）
-    const m = createMatch(sampleInput(seed + j, { abilHome: h ? B : A, abilAway: h ? A : B })); S.enableStats(m); run(m);
+    const m = createMatch(sampleInput(seed + j, { abilHome: h ? B : A, abilAway: h ? A : B })); S.enableStats(m);
+    let v2 = 0; // 試合で出た最高速度（時速）
+    while (stepMatch(m)) for (let i = 0; i < 22; i++) { const v = m.vx[i] * m.vx[i] + m.vy[i] * m.vy[i]; if (v > v2) v2 = v; }
     const t = [0, 1].map(() => Object.fromEntries(KEYS.map((k) => [k, 0])));
     const st = S.getStats(m);
     for (let s = 0; s < 2; s++) {
@@ -41,7 +43,7 @@ if (isMainThread) {
     }
     const dd = BINS.map(() => 0);
     for (const e of m.log) if (e[1] === EV.SHOT && e[7] !== 2) { const x = e[5], y = e[6], d = Math.hypot(HL - Math.abs(x), y); dd[BINS.findIndex((b) => d <= b)]++; }
-    out.push({ t, d: dd });
+    out.push({ t, d: dd, kmh: Math.sqrt(v2) * 3.6 });
   }
   parentPort.postMessage(out);
 }

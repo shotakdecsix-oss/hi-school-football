@@ -1,252 +1,159 @@
 {
- "name": "v66c-var",
+ "name": "v66c-var2",
  "runs": [
   {
-   "id": "abc9-sv",
+   "id": "A-sv",
    "tool": "tools/shotvol.mjs",
    "args": [
-    "100",
+    "200",
     "1",
     "10:10,15:15"
    ],
    "env": {
-    "ABC": "0.9",
-    "J": "4"
-   }
-  },
-  {
-   "id": "abc9-d3",
-   "tool": "tools/calib.js",
-   "args": [
-    "480",
-    "3",
-    "1",
-    "100000"
-   ],
-   "env": {
-    "ABC": "0.9"
-   },
-   "shards": 2
-  },
-  {
-   "id": "abc9-st",
-   "tool": "tools/style.js",
-   "args": [
-    "--n",
-    "96"
-   ],
-   "env": {
-    "ABC": "0.9"
-   },
-   "shards": 4
-  },
-  {
-   "id": "lf10-sv",
-   "tool": "tools/shotvol.mjs",
-   "args": [
-    "100",
-    "1",
-    "10:10,15:15"
-   ],
-   "env": {
-    "LF": "0.1",
-    "J": "4"
-   }
-  },
-  {
-   "id": "lf10-d3",
-   "tool": "tools/calib.js",
-   "args": [
-    "480",
-    "3",
-    "1",
-    "100000"
-   ],
-   "env": {
-    "LF": "0.1"
-   },
-   "shards": 2
-  },
-  {
-   "id": "lf10-st",
-   "tool": "tools/style.js",
-   "args": [
-    "--n",
-    "96"
-   ],
-   "env": {
-    "LF": "0.1"
-   },
-   "shards": 4
-  },
-  {
-   "id": "lob-sv",
-   "tool": "tools/shotvol.mjs",
-   "args": [
-    "100",
-    "1",
-    "10:10,15:15"
-   ],
-   "env": {
-    "MS": "1.8",
-    "MSL": "0.6",
-    "J": "4"
-   }
-  },
-  {
-   "id": "lob-d3",
-   "tool": "tools/calib.js",
-   "args": [
-    "480",
-    "3",
-    "1",
-    "100000"
-   ],
-   "env": {
-    "MS": "1.8",
-    "MSL": "0.6"
-   },
-   "shards": 2
-  },
-  {
-   "id": "lob-st",
-   "tool": "tools/style.js",
-   "args": [
-    "--n",
-    "96"
-   ],
-   "env": {
-    "MS": "1.8",
-    "MSL": "0.6"
-   },
-   "shards": 4
-  },
-  {
-   "id": "ms15-sv",
-   "tool": "tools/shotvol.mjs",
-   "args": [
-    "100",
-    "1",
-    "10:10,15:15"
-   ],
-   "env": {
-    "MS": "1.5",
-    "J": "4"
-   }
-  },
-  {
-   "id": "ms15-d3",
-   "tool": "tools/calib.js",
-   "args": [
-    "480",
-    "3",
-    "1",
-    "100000"
-   ],
-   "env": {
-    "MS": "1.5"
-   },
-   "shards": 2
-  },
-  {
-   "id": "ms15-st",
-   "tool": "tools/style.js",
-   "args": [
-    "--n",
-    "96"
-   ],
-   "env": {
-    "MS": "1.5"
-   },
-   "shards": 4
-  },
-  {
-   "id": "lf0abc9-sv",
-   "tool": "tools/shotvol.mjs",
-   "args": [
-    "100",
-    "1",
-    "10:10,15:15"
-   ],
-   "env": {
-    "LF": "0.05",
-    "ABC": "0.9",
-    "J": "4"
-   }
-  },
-  {
-   "id": "lf0abc9-d3",
-   "tool": "tools/calib.js",
-   "args": [
-    "480",
-    "3",
-    "1",
-    "100000"
-   ],
-   "env": {
-    "LF": "0.05",
-    "ABC": "0.9"
-   },
-   "shards": 2
-  },
-  {
-   "id": "lf0abc9-st",
-   "tool": "tools/style.js",
-   "args": [
-    "--n",
-    "96"
-   ],
-   "env": {
-    "LF": "0.05",
-    "ABC": "0.9"
-   },
-   "shards": 4
-  },
-  {
-   "id": "lob-abc9-sv",
-   "tool": "tools/shotvol.mjs",
-   "args": [
-    "100",
-    "1",
-    "10:10,15:15"
-   ],
-   "env": {
-    "MS": "1.8",
     "MSL": "0.6",
     "ABC": "0.9",
     "LF": "0.15",
+    "MS": "1.5",
+    "SG": "0.5",
     "J": "4"
    }
   },
   {
-   "id": "lob-abc9-d3",
+   "id": "A-d3",
    "tool": "tools/calib.js",
    "args": [
-    "480",
+    "960",
     "3",
     "1",
     "100000"
    ],
    "env": {
-    "MS": "1.8",
     "MSL": "0.6",
     "ABC": "0.9",
-    "LF": "0.15"
+    "LF": "0.15",
+    "MS": "1.5",
+    "SG": "0.5"
    },
-   "shards": 2
+   "shards": 4
   },
   {
-   "id": "lob-abc9-st",
+   "id": "A-st",
    "tool": "tools/style.js",
    "args": [
     "--n",
     "96"
    ],
    "env": {
-    "MS": "1.8",
     "MSL": "0.6",
     "ABC": "0.9",
-    "LF": "0.15"
+    "LF": "0.15",
+    "MS": "1.5",
+    "SG": "0.5"
+   },
+   "shards": 4
+  },
+  {
+   "id": "B-sv",
+   "tool": "tools/shotvol.mjs",
+   "args": [
+    "200",
+    "1",
+    "10:10,15:15"
+   ],
+   "env": {
+    "MSL": "0.6",
+    "ABC": "0.9",
+    "LF": "0.15",
+    "MS": "1.5",
+    "GKB": "1.05",
+    "J": "4"
+   }
+  },
+  {
+   "id": "B-d3",
+   "tool": "tools/calib.js",
+   "args": [
+    "960",
+    "3",
+    "1",
+    "100000"
+   ],
+   "env": {
+    "MSL": "0.6",
+    "ABC": "0.9",
+    "LF": "0.15",
+    "MS": "1.5",
+    "GKB": "1.05"
+   },
+   "shards": 4
+  },
+  {
+   "id": "B-st",
+   "tool": "tools/style.js",
+   "args": [
+    "--n",
+    "96"
+   ],
+   "env": {
+    "MSL": "0.6",
+    "ABC": "0.9",
+    "LF": "0.15",
+    "MS": "1.5",
+    "GKB": "1.05"
+   },
+   "shards": 4
+  },
+  {
+   "id": "C-sv",
+   "tool": "tools/shotvol.mjs",
+   "args": [
+    "200",
+    "1",
+    "10:10,15:15"
+   ],
+   "env": {
+    "MSL": "0.6",
+    "ABC": "0.9",
+    "LF": "0.15",
+    "MS": "1.5",
+    "GKB": "1.0",
+    "SG": "0.5",
+    "J": "4"
+   }
+  },
+  {
+   "id": "C-d3",
+   "tool": "tools/calib.js",
+   "args": [
+    "960",
+    "3",
+    "1",
+    "100000"
+   ],
+   "env": {
+    "MSL": "0.6",
+    "ABC": "0.9",
+    "LF": "0.15",
+    "MS": "1.5",
+    "GKB": "1.0",
+    "SG": "0.5"
+   },
+   "shards": 4
+  },
+  {
+   "id": "C-st",
+   "tool": "tools/style.js",
+   "args": [
+    "--n",
+    "96"
+   ],
+   "env": {
+    "MSL": "0.6",
+    "ABC": "0.9",
+    "LF": "0.15",
+    "MS": "1.5",
+    "GKB": "1.0",
+    "SG": "0.5"
    },
    "shards": 4
   }

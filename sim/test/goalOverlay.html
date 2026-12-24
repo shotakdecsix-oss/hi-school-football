@@ -33,8 +33,8 @@ try {
   render(null,document.querySelector('#app'));await wait(50);mount();
   await until(()=>button(/再開$/));button(/再開$/).click();await until(()=>document.querySelector('.mfx-k-goal'));
   const overlay=document.querySelector('.mfx-k-goal');
-  if(getComputedStyle(overlay).pointerEvents!=='auto'||!overlay.textContent.includes('0:05'))throw Error('時刻かタップ可否が不正');
-  overlay.click();await wait(100);if(document.querySelector('.mfx-k-goal'))throw Error('タップで飛ばせない');
+  if(getComputedStyle(overlay.querySelector('.mfx-stage')).pointerEvents!=='auto' && getComputedStyle(overlay).pointerEvents!=='auto'||!overlay.textContent.includes('0:05'))throw Error('時刻かタップ可否が不正');
+  overlay.querySelector('.mfx-stage').click();await wait(100);if(document.querySelector('.mfx-k-goal'))throw Error('タップで飛ばせない');
   await until(()=>button(/止める$/));button(/止める$/).click();
   render(null,document.querySelector('#app'));await wait(50);goalSide=1;mount();
   await until(()=>button(/再開$/));button(/再開$/).click();await until(()=>document.querySelector('.mfx-k-concede'));

@@ -144,3 +144,24 @@
 @keyframes mfx-grow{from{transform:scaleX(0)}to{transform:none}}
 /* 動きを減らす設定: 動かさず、同じ内容を同じ長さだけ出す */
 @media (prefers-reduced-motion:reduce){.mfx,.mfx *{animation:none!important}.mfx-flash,.mfx-sheen{display:none}}
+
+/* 得点表示はピッチの一部に収め、ゴール周辺を見せ続ける。 */
+.mfx-k-goal{pointer-events:none}
+.mfx-k-goal .mfx-stage{left:12px;top:auto;bottom:12px;margin:0;transform-origin:left bottom;transform:scale(calc(var(--mfx-s) * .43));pointer-events:auto;cursor:pointer}
+.mfx-k-goal .mfx-stage::before{content:"";position:absolute;inset:30px 0;background:linear-gradient(125deg,#070b12f2,rgba(var(--c-rgb),.92) 55%,#070b12f2);border:3px solid var(--c-light)}
+.mfx-k-goal .mfx-lines,.mfx-k-goal .mfx-bgword,.mfx-k-goal .mfx-stripe-top,.mfx-k-goal .mfx-stripe-bot{display:none}
+.mfx-k-goal .mfx-stage{width:400px;height:145px;transform:scale(var(--mfx-s))}
+.mfx-k-goal .mfx-stage::before{inset:0}
+.mfx-k-goal .mfx-goal-content{gap:8px;padding:8px}
+.mfx-k-goal .mfx-goal-face{width:105px;height:125px}
+.mfx-k-goal .mfx-goal-face .face{transform:scale(.52);transform-origin:center bottom;margin:0 -55px}
+.mfx-k-goal .mfx-goal-info{gap:2px}
+.mfx-k-goal .mfx-word{font-size:28px}
+.mfx-k-goal .mfx-playerline{gap:5px;margin-top:0}
+.mfx-k-goal .mfx-playerline .no,.mfx-k-goal .mfx-playerline .name{font-size:16px}
+.mfx-k-goal .mfx-badges{gap:3px;margin-top:0}
+.mfx-k-goal .mfx-chip,.mfx-k-goal .mfx-telop,.mfx-k-goal .mfx-eyebrow{font-size:11px}
+.mfx-k-goal .mfx-chip{padding:2px 4px}
+.mfx-k-goal .mfx-goal-score{max-width:85px;padding:5px}
+.mfx-k-goal .mfx-goal-score b{font-size:22px}
+.mfx-k-goal .mfx-goal-score small span{max-width:72px}

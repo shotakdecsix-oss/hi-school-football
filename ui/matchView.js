@@ -8,6 +8,7 @@ import {EVENT} from '../sim/matchSession.js';
 import {matchTimeLabel} from '../sim/matchClock.js';
 import {actorsSvg} from '../render/view2d.js';
 import {playGoalSound,playCrowdSound} from './crowdSound.js';
+import {GOAL_DELAY_MS} from './goalTiming.js';
 
 function SchoolColor({name, shirt, emblem}) {
   let style;
@@ -45,16 +46,24 @@ export function StatsMenuButton({panel,setPanel,setSide}) {
 // 得点の全画面表示。順に2.2秒ずつ出す（ui/goalOverlay.js の goalNotices を積む）。
 export function useGoalQueue() {
   const [queue,setQueue]=useState([]);
-  useEffect(()=>{if(!queue.length)return;const t=setTimeout(()=>setQueue(q=>q.slice(1)),queue[0].dramatic?3200:1200);return()=>clearTimeout(t);},[queue[0]]);
+  useEffect(()=>{if(!queue.length)return;const t=setTimeout(()=>setQueue(q=>q.slice(1)),(queue[0].dramatic?3200:1200) + (queue[0].kind==='pk'?0:GOAL_DELAY_MS));return()=>clearTimeout(t);},[queue[0]]);
   return [queue,setQueue];
 }
 export function GoalOverlay({goal,names,persons,colors,onSkip}) {
+  const [readyGoal,setReady]=useState(null),ready=!!goal&&readyGoal===goal;
   useEffect(()=>{
-    if(!goal||(goal.kind==='pk'&&goal.outcome!=='成功'))return;
+    setReady(null);
+    if(!goal)return;
+    if(goal.kind==='pk'){setReady(goal);return;}
+    const t=setTimeout(()=>setReady(goal),GOAL_DELAY_MS);
+    return()=>clearTimeout(t);
+  },[goal]);
+  useEffect(()=>{
+    if(!ready||!goal||(goal.kind==='pk'&&goal.outcome!=='成功'))return;
     const stopGoal=playGoalSound(),stopCrowd=playCrowdSound();
     return()=>{stopGoal?.();stopCrowd?.();};
-  },[goal]);
-  if(!goal)return null;
+  },[goal,ready]);
+  if(!goal||!ready)return null;
   const face=goal.face||(goal.id?faceOf(persons,goal):null);
   return html`<div class=${'goal-overlay '+(goal.team===0?'goal-own':'goal-away')+(goal.dramatic?' goal-dramatic':'')} role="status">
     <div>${face?html`<${Portrait} player=${face} size=${goal.dramatic?96:56} kit=${wornKit(colors,goal.side,goal.gk)}/>`:null}

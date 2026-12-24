@@ -24,7 +24,7 @@ import { respondToTalk } from '../sim/clubTalk.js';
 import { TALK_TOPICS } from '../sim/talk.js';
 import { respondToArc } from '../sim/arcClub.js';
 import { arcChoices } from '../sim/arc.js';
-import { isPopupTalk, interruptMode } from '../sim/interrupts.js';
+import { interruptMode } from '../sim/interrupts.js';
 import { reserveTiredSubs, AUTO_SUB_DEFAULT } from '../sim/fatigueSuggest.js';
 import { calendar } from '../sim/clock.js';
 import { MatchSession } from '../sim/matchSession.js';
@@ -129,7 +129,7 @@ function autoNotices(state) {
     }
   }
   const first = (choices, respond) => { for (const c of choices) { try { next = changeState(next, s => respond(s, c).state); return; } catch { /* 次の選択肢 */ } } };
-  for (const e of today('talk')) if (isPopupTalk(e) && talkNoticeOpen(next, e) && introLine(next, e))
+  for (const e of today('talk')) if (talkNoticeOpen(next, e) && introLine(next, e))
     first(TALK_TOPICS[e.params.topic].choices, (s, c) => respondToTalk(s, e.id, c));
   for (const e of today('arc')) if (e.params.expires > next.clock.day) {
     const run = next.club.arcs?.run.find(r => r.type === e.params.type && r.a === e.params.a && r.b === e.params.b && r.ep === e.params.ep);

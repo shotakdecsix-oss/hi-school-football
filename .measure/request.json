@@ -1,0 +1,7 @@
+{
+  "name": "smoke",
+  "runs": [
+    { "id": "calib", "tool": "tools/calib.js", "args": ["8", "3", "1", "100000"], "shards": 3 },
+    { "id": "batch", "tool": "tools/batch.js", "args": ["--n", "5", "--seed", "100000", "--def"], "shards": 2 }
+  ]
+}

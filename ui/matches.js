@@ -48,7 +48,7 @@ import {matchXg,matchInjuries,INJURY_LABEL,matchDiscipline,disciplineKey} from '
 import {MatchControls,MatchStoryBand,useMatchStory} from './matchControls.js';
 import {goalNotices} from './goalOverlay.js';
 import {MatchFx,useFxQueue} from './matchFx.js';
-import {fxScenes,chanceScene} from './matchFxScenes.js';
+import {fxScenes,chanceScene,periodLine} from './matchFxScenes.js';
 const BAR_SPEEDS=[1,2,5,10,0]; // 帯の速度ボタンの順送り（B114）。0 = ハイライト（見せ場だけ。sim/matchHighlights.js）
 const speedLabel=n=>n===0?'ハイライト':`×${n}`;
 import {VsIntro,vsInfo} from './vsIntro.js';
@@ -224,7 +224,7 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
       const kicks = goalNotices(v.input, v.events, seenEvents.current, v.frame.t).filter(g => g.kind === 'pk');
       if (kicks.length) setGoalQueue(q => [...q, ...kicks]);
       const showCuts = !spectator && speed <= CUT_MAX_SPEED;
-      const scenes = fxScenes({input: v.input, events: v.events, from: seenEvents.current, tick: v.frame.t, persons, names, spectator})
+      const scenes = fxScenes({input: v.input, events: v.events, from: seenEvents.current, tick: v.frame.t, persons, names, spectator, grades: replay ? null : persons})
         .filter(c => c.kind === 'goal' || c.kind === 'concede' || showCuts);
       const chance = showCuts && v.coming && fxOnce(`chance:${v.coming[0]}`) ? chanceScene({input: v.input, events: v.events, coming: v.coming, persons, names}) : null;
       if (chance) scenes.unshift(chance);
@@ -234,6 +234,7 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
         const [a, b] = v.frame.score, pk = v.events.some(e => e[1] === EVENT.PK) ? v.frame.pk.slice() : null, d = a - b || (pk ? pk[0] - pk[1] : 0);
         scenes.push({kind: 'ft', t: v.frame.t, score: [a, b], pk, shots: v.shots.slice(), outcome: spectator ? null : d > 0 ? 'win' : d < 0 ? 'lose' : 'draw'});
       }
+      for (const s of scenes) if (s.kind === 'ht' || s.kind === 'ft') s.line = periodLine({input: v.input, scene: s, names, spectator});
       fx.push(scenes);
       if (showCuts) {
         const cuts = weaponCuts(v.input, v.events, v.cues, persons), xt = extremeCut(cutExtreme.current, v, persons);
@@ -281,7 +282,7 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
   useEffect(()=>{
     if(!running||!view||replay)return;
     const half=view.frame.half,start=half===1?0:half===2?view.events.find(e=>e[1]===EVENT.HALF)?.[0]:undefined;
-    if(start!==undefined&&view.frame.t-start<200&&fxOnce(`ko:${half}`))fx.push([{kind:'kickoff',half,t:view.frame.t}]);
+    if(start!==undefined&&view.frame.t-start<200&&fxOnce(`ko:${half}`)){const s={kind:'kickoff',half,t:view.frame.t};fx.push([{...s,line:periodLine({input:view.input,scene:s,names,spectator})}]);}
   },[running,view?.frame.half]);
   useEffect(()=>{if(injurySlot===null||!client.current)return;let active=true;client.current.send('injuryOptions',{slot:injurySlot}).then(v=>{if(active)setInjuryOptions(v);}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[injurySlot]);
   async function request(type, args, text = '', celebrate = false) {
@@ -406,7 +407,7 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
   }
   const savedEvents = record?.own?.sum?.ev;
   const f = view?.frame, commentaryEvents = view?.events ?? savedEvents ?? [];
-  const log = commentary(view?.input ?? session.input, commentaryEvents, { shotXg: false, names: spectator ? names : undefined });
+  const log = commentary(view?.input ?? session.input, commentaryEvents, { shotXg: false, names: spectator ? names : undefined, telops: !spectator });
   const calculationMinutes=f&&!view.finished&&f.half!==5
     ? [...new Set([...Array.from({length:Math.floor(maxMinute/5)},(_,i)=>(i+1)*5),rules.half,maxMinute])].sort((a,b)=>a-b).filter(n=>matchTargetTick(rules,f,n)>f.t) : [];
   function openCalculation() {

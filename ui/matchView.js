@@ -105,5 +105,5 @@ export function pitch2d(frame, colors, label) {
 }
 // 実況の一覧（新しい順）。lines は commentary() の結果。
 export function Commentary({rules,events,lines}) {
-  return html`<ol class="commentary">${lines.slice().reverse().map(e => html`<li class=${e.type === EVENT.GOAL ? 'notice' : ''}><time>${matchTimeLabel(rules,events,e.t)}</time> ${e.text}</li>`)}</ol>`;
+  return html`<ol class="commentary">${lines.slice().reverse().map(e => html`<li class=${e.type === EVENT.GOAL ? 'notice' : ''}><time>${matchTimeLabel(rules,events,e.t)}</time> ${e.text}${e.telop?html`<small class="commentary-telop">${e.telop}</small>`:null}</li>`)}</ol>`;
 }

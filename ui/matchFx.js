@@ -5,7 +5,6 @@ import {Portrait} from './portrait.js';
 import {onAccent,luminance} from './onAccent.js';
 import {playGoalSound,playCrowdSound} from './crowdSound.js';
 import {FX_MS,enqueueFx} from './matchFxScenes.js';
-import {telop} from '../data/matchTelop.js';
 
 let serial = 0;
 export function useFxQueue() {
@@ -60,7 +59,7 @@ export function MatchFx({scene, names, colors, onSkip, load}) {
 const Stage = ({children}) => html`<div class="mfx-safe"><div class="mfx-stage">${children}</div></div>`;
 function Kickoff({s, names}) {
   return html`<${Stage}><div class="mfx-ko"><div class="mfx-ko-bg"><div class="mfx-ko-left"><span>${names[0]}</span></div><div class="mfx-ko-right"><span>${names[1]}</span></div></div>
-    <div class="mfx-ko-center"><div><small>${s.half === 2 ? 'SECOND HALF' : 'FIRST HALF'}</small><b>KICK OFF</b><em>${telop(s.half === 2 ? '後半開始' : 'キックオフ', s.t)}</em></div></div></div><//>`;
+    <div class="mfx-ko-center"><div><small>${s.half === 2 ? 'SECOND HALF' : 'FIRST HALF'}</small><b>KICK OFF</b><em>${s.line}</em></div></div></div><//>`;
 }
 function Chance({s, names}) {
   return html`<${Stage}><div class="mfx-chance mfx-hit"><div class="mfx-chance-bg">${LINES}<span class="mfx-bgnum">${s.no}</span></div>
@@ -112,6 +111,7 @@ function Result({s, names, load}) {
       <div class="mfx-res-score"><span>${s.score[0]}</span><em>-</em><span>${s.score[1]}</span></div>
       <div class="mfx-res-team right"><span>${names[1]}</span><i class="away"></i></div></div>
     ${s.pk ? html`<div class="mfx-res-pk">PK ${s.pk.join(' - ')}</div>` : null}
+    ${s.line ? html`<div class="mfx-res-line">${s.line}</div>` : null}
     <div class="mfx-res-stats"><span>支配率 ${poss ?? '—'}${poss === null ? '' : '%'}</span><div class="mfx-bar">${poss === null ? null : html`<div style=${`width:${poss}%`}></div>`}</div><span>シュート ${s.shots.join(' - ')}</span></div></div><//>`;
 }
 const BODY = {kickoff: Kickoff, chance: Chance, goal: Goal, concede: Concede, yellow: Card, red: Card, sub: Sub, ht: Result, ft: Result};

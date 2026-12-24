@@ -91,6 +91,7 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .commentary { padding: 0; margin: 0; list-style: none; font-size: 12px; }
 .commentary li { padding: 6px 0; border-bottom: 1px solid #e8f2e214; }
 .commentary time { color: var(--ui-muted-ink); font-variant-numeric: tabular-nums; }
+.commentary .commentary-telop { display: block; font-weight: 800; }
 .match-bottom { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-top: 1px solid var(--t90,#344b42); }
 .match-bottom > div { flex: 1; min-width: 0; max-height: 54px; overflow: auto; font-size: 11px; }
 .match-bottom > button { flex: none; padding-inline: 10px; }

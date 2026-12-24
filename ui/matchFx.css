@@ -113,6 +113,7 @@
 .mfx-res-team i.away{background:var(--a)}
 .mfx-res-score{display:flex;align-items:center;gap:12px;font-size:46px;font-weight:900;line-height:1}
 .mfx-res-score em{font-style:normal;font-size:24px;color:#8b98ae}
+.mfx-res-line{text-align:center;font-size:14px;font-weight:800}
 .mfx-res-pk{text-align:center;font-size:13px;font-weight:900}
 .mfx-res-stats{display:flex;align-items:center;gap:12px;font-size:11px;font-weight:800;color:#b4bfd0}
 .mfx-bar{flex:1;height:6px;overflow:hidden;background:rgba(var(--a-rgb),.72)}

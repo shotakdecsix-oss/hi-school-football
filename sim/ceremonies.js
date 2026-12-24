@@ -2,18 +2,9 @@ import {calendar,dayFromDate} from './clock.js';
 import {isOwnMatch,isRetirementLoss,seasonCompetitions} from './competitions.js';
 import {replayInput} from './friendly.js';
 import {manOfTheMatch} from './matchSession.js';
-import {personalityOf} from './personality.js';
+import {retireWords} from './words.js';
 import {roleScore} from './players.js';
 import {matchPlayerStats} from './training.js';
-
-const farewell = {
-  competitive:'まだ勝ちたかったです。この悔しさは、次に持っていきます。',
-  careful:'試合前の準備まで含めて、一つひとつよく覚えています。',
-  jolly:'ベンチで笑い合ったことまで、忘れられそうにないです。',
-  diligent:'毎日の練習を積み重ねて、ここまで来られました。',
-  steady:'いつものグラウンドで過ごした時間が、いちばん心に残っています。',
-  leader:'後輩のみんな、ここから先のチームを頼みます。',
-};
 
 export function retirementCeremony(state, report) {
   const ids = report.params.players.filter(id=>state.persons[id]);
@@ -37,12 +28,16 @@ export function retirementCeremony(state, report) {
       if (merit > (row.highlight?.merit ?? 0)) row.highlight = {match,goals:stats.g,isMom,merit};
     }
   }
+  // 引退の言葉の状況: 全国で優勝して引退なら「勝って引退」、ほかは「負けて引退」（出番の少ない選手は words.js）
+  const won = competitions.some(c=>c.code==='national'&&c.champion===state.ownSchool);
+  const counted = games.filter(m=>state.comps[m.comp]?.profile&&m.own?.sum?.ev).length;
+  const words = retireWords(state.meta.seed,ids.map(id=>({player:state.persons[id],apps:rows.get(id).apps})),{won,games:counted});
   const cards = ids.map(id=>{
     const player = state.persons[id];
     const history = state.archive.growth.hist?.players[id], first = history?.pts[0];
     const initial = first?.[0] <= report.day ? first[1] : null;
     const from = initial !== null && first[0] === dayFromDate(history.ent,4,1) ? '入部時' : '初回計測';
-    return {player,...rows.get(id),initial,from,current:roleScore(player),quote:farewell[personalityOf(player).type]};
+    return {player,...rows.get(id),initial,from,current:roleScore(player),quote:words[id]};
   });
   return {lastMatch,cards};
 }

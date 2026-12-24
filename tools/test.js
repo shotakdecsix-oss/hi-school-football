@@ -2636,7 +2636,7 @@ await test('selfcheck: 実機の自己診断の基準（data/selfcheck.js）と�
     assert.equal(m.input.changes.filter((c) => c.type === 'choice' && c.push === 1).length, 1);
   });
   // 狙い付きの選択: 場面の集め方（止まる場面を 1 回ずつ。同じ試合を途中から何度でも選び直す） 45場面に届くまで種を足す
-  const scenes = []; const SC_SEEDS = 18;
+  const scenes = []; const SC_SEEDS = 36; // v66: 18→36・使う場面 70→140（70場面では枠内率の標本のぶれが 約±0.06 で、判定の幅 0.05 より大きい。197〜227場面で測った差は v65 .019・v66 .001）
   for (let seed = 1; seed <= SC_SEEDS || (scenes.length < 45 && seed <= 60); seed++) {
     const m = createMatch(sampleInput(seed, CO)); setChoiceStops(m, { k: 0, slot: HERO, max: 4, dist: 30, xg: 0, gap: 600 });
     let h; while ((h = run(m, 30000))) { if (h.cands.shot) scenes.push({ seed, t: h.t }); setChoice(m, 'auto'); }
@@ -2648,7 +2648,7 @@ await test('selfcheck: 実機の自己診断の基準（data/selfcheck.js）と�
   const cellAt = (gp) => { if (!gp || Math.abs(gp[0]) >= GOAL_HW || gp[1] >= GOAL_H) return -1; return (gp[1] >= GOAL_H / 2 ? 3 : 0) + (gp[0] > GOAL_HW / 3 ? 0 : gp[0] < -GOAL_HW / 3 ? 2 : 1); };
   await test('choice: 狙い付きシュートの実行と choiceEval の見込みが合う（6分割の頻度・枠内率・種類）', () => {
     assert.ok(scenes.length >= 40, '場面が足りない: ' + scenes.length);
-    const use = scenes.slice(0, 70), agg = new Map();
+    const use = scenes.slice(0, 140), agg = new Map();
     for (const sc of use) {
       const { m, sn } = atScene(sc);
       for (const kind of ['normal', 'power', 'place']) for (let aim = 0; aim < 6; aim++) {
@@ -2700,14 +2700,17 @@ await test('selfcheck: 実機の自己診断の基準（data/selfcheck.js）と�
   });
   await test('choice: 狙い付きの選択を入れた試合の再生・保存/復元・checksum が同じ（止まっている間は保存できない）', () => {
     const NEXT = { k: 0, slot: HERO, max: 4, dist: 30, xg: 0, gap: 300, next: true };
-    const sd0 = seedWhere(2, (sd) => { const q = createMatch(sampleInput(sd, CO)); setChoiceStops(q, NEXT); let g = 0; while (run(q, 12000)) { setChoice(q, 'auto'); if (++g >= 4) return true; } return false; }, { label: '10分までに4回止まる' });
+    // 本番と同じ選び方で止まる回数を数えて種を選ぶ（「おまかせ」で数えると、手を選んだあとの展開が変わって回数が足りないことがある）
+    const choose = (h, n) => {
+      const p = h.all.passes[n % Math.max(1, h.all.passes.length)], d = h.all.dribbles[0];
+      return h.cands.shot && n % 3 === 0 ? { act: 'shot', aim: (n * 2) % 6, kind: ['normal', 'power', 'place'][n % 3] } : p && n % 3 === 1 ? { act: 'pass', aim: p.to, kind: p.kind } : d ? { act: 'dribble', aim: d.aim } : 'auto';
+    };
+    const sd0 = seedWhere(2, (sd) => { const q = createMatch(sampleInput(sd, CO)); setChoiceStops(q, NEXT); let g = 0, h; while ((h = run(q, 12000))) { setChoice(q, choose(h, g)); if (++g >= 4) return true; } return false; }, { label: '10分までに4回止まる' });
     const inp = sampleInput(sd0, CO), m = createMatch(inp); setChoiceStops(m, NEXT);
     let h, n = 0, snap = null;
     while ((h = run(m, 12000))) {
       assert.throws(() => snapshot(m), /止まっている/);
-      const p = h.all.passes[n % Math.max(1, h.all.passes.length)], d = h.all.dribbles[0];
-      const c = h.cands.shot && n % 3 === 0 ? { act: 'shot', aim: (n * 2) % 6, kind: ['normal', 'power', 'place'][n % 3] } : p && n % 3 === 1 ? { act: 'pass', aim: p.to, kind: p.kind } : d ? { act: 'dribble', aim: d.aim } : 'auto';
-      setChoice(m, c); n++;
+      setChoice(m, choose(h, n)); n++;
       if (n === 2) { stepMatch(m); snap = snapshot(m); }
     }
     assert.ok(n >= 3 && m.input.changes.some((c) => c.type === 'choice' && (c.aim !== undefined || c.kind !== undefined)), '狙い付きの選択が入っていない');
@@ -3328,7 +3331,10 @@ await test('xt: 回数の上限は段階ごと（段階3は5・他は3）・unlo
   assert.deepEqual([XT_TIERS[0].cap, XT_TIERS[1].cap, XT_TIERS[2].cap, XT_TIERS[2].beaten, XT_TIERS[2].xg], [undefined, undefined, 5, 2, 0.03]);
   const open = { base: XT_LOOSE.base, tiers: XT_LOOSE.tiers }; // 基準だけ外し、上限は本番のまま
   const most = [0, 0, 0, 0];
-  for (const s of [...XT_SEEDS, 6]) { // v65: 5 回の試合が出なくなったので、数は 4〜5 を許す（下）。（5回まで出る試合が 6 では出なくなった）。v52: 1〜4 では段階3の上限5まで出る試合がなくなったので 6 を足す
+  // v66: 撃つ本数が減って認定の回数も減ったので、上限まで出る試合が固定の種に無ければ、種を足して探す（最大 60）
+  const seeds = [...XT_SEEDS, 6];
+  const full3 = () => most[0] === 3 && most[1] === 3 && most[2] === 3 && most[3] >= 4;
+  for (let q = 0, s = seeds[0]; q < seeds.length || (!full3() && seeds.length < 60); q++) { if (q >= seeds.length) seeds.push(Math.max(...seeds) + 1); s = seeds[q]; // v65: 5 回の試合が出なくなったので、数は 4〜5 を許す（下）。（5回まで出る試合が 6 では出なくなった）。v52: 1〜4 では段階3の上限5まで出る試合がなくなったので 6 を足す
     [[0.5, 0], [0.9, XT_TIERS[0].link + 0.03], [0.94, XT_TIERS[1].link + 0.03], [0.98, 0.9]].forEach(([fam, link], q) => { // 各段階に入る連携（境目は XT_TIERS から。E3）
       const m = xtRun(xtInput(s, { fam, link }), open);
       for (const k of [0, 1]) { const l = m.xt.events.filter((e) => e.k === k); most[q] = Math.max(most[q], l.length); assert.deepEqual(l.map((e) => e.n), l.map((_, n) => n + 1)); }

@@ -1,0 +1,158 @@
+{
+ "name": "v66-sens",
+ "run": 3,
+ "url": "https://github.com/shotakdecsix-oss/hi-school-football/actions/runs/51510028429",
+ "complete": true,
+ "runs": [
+  {
+   "id": "vision-v65-s1",
+   "sha": "7e8b1253ec9a6eb5ee0d3975f13d53b0cd9ed302",
+   "ref": "7e8b1253ec9a6eb5ee0d3975f13d53b0cd9ed302",
+   "command": "node tools/sens.js --n 480 --seed 1 --only vision",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    994
+   ],
+   "retried": [],
+   "output": "能力の効き（回帰）  480試合（種 1〜480）  規定 league  足す値 ±3  1試合の得点 1.34 - 1.37  得点差の残りのばらつき 1.63  R² 0.000\n傾き β = そのグループが+1（全員）のときの得点差/試合。t = β/SE（2未満は0と区別できない）\n判断・視野（DEC・VIS）  -0.002 ±0.025  t=-0.1  \n切片 -0.038 ±0.075（0に近いほど、チーム0・1に偏りなし）   Σβ（全グループ+1） -0.002   Σβ÷得点合計 -0.001\n"
+  },
+  {
+   "id": "vision-v65-s2001",
+   "sha": "7e8b1253ec9a6eb5ee0d3975f13d53b0cd9ed302",
+   "ref": "7e8b1253ec9a6eb5ee0d3975f13d53b0cd9ed302",
+   "command": "node tools/sens.js --n 480 --seed 2001 --only vision",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    758
+   ],
+   "retried": [],
+   "output": "能力の効き（回帰）  480試合（種 2001〜2480）  規定 league  足す値 ±3  1試合の得点 1.41 - 1.48  得点差の残りのばらつき 1.76  R² 0.007\n傾き β = そのグループが+1（全員）のときの得点差/試合。t = β/SE（2未満は0と区別できない）\n判断・視野（DEC・VIS）  0.050 ±0.028  t=1.8  ##\n切片 -0.076 ±0.080（0に近いほど、チーム0・1に偏りなし）   Σβ（全グループ+1） 0.050   Σβ÷得点合計 0.017\n"
+  },
+  {
+   "id": "vision-old-s1",
+   "sha": "cb82bc78b44cdffcccba6965719ee326319b8ec4",
+   "ref": "cb82bc78b44cdffcccba6965719ee326319b8ec4",
+   "command": "node tools/sens.js --n 480 --seed 1 --only vision",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    755
+   ],
+   "retried": [],
+   "output": "能力の効き（回帰）  480試合（種 1〜480）  規定 league  足す値 ±3  1試合の得点 1.58 - 1.50  得点差の残りのばらつき 1.89  R² 0.003\n傾き β = そのグループが+1（全員）のときの得点差/試合。t = β/SE（2未満は0と区別できない）\n判断・視野（DEC・VIS）  0.036 ±0.029  t=1.2  #\n切片 0.082 ±0.087（0に近いほど、チーム0・1に偏りなし）   Σβ（全グループ+1） 0.036   Σβ÷得点合計 0.012\n"
+  },
+  {
+   "id": "vision-old-s2001",
+   "sha": "cb82bc78b44cdffcccba6965719ee326319b8ec4",
+   "ref": "cb82bc78b44cdffcccba6965719ee326319b8ec4",
+   "command": "node tools/sens.js --n 480 --seed 2001 --only vision",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    992
+   ],
+   "retried": [],
+   "output": "能力の効き（回帰）  480試合（種 2001〜2480）  規定 league  足す値 ±3  1試合の得点 1.61 - 1.55  得点差の残りのばらつき 1.77  R² 0.000\n傾き β = そのグループが+1（全員）のときの得点差/試合。t = β/SE（2未満は0と区別できない）\n判断・視野（DEC・VIS）  -0.012 ±0.028  t=-0.4  \n切片 0.064 ±0.081（0に近いほど、チーム0・1に偏りなし）   Σβ（全グループ+1） -0.012   Σβ÷得点合計 -0.004\n"
+  },
+  {
+   "id": "vision-new-s1",
+   "sha": "79ecbc7ef15be22caf1f32247c63b2ee975dc4ff",
+   "ref": "79ecbc7ef15be22caf1f32247c63b2ee975dc4ff",
+   "command": "node tools/sens.js --n 480 --seed 1 --only vision",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    591
+   ],
+   "retried": [],
+   "output": "能力の効き（回帰）  480試合（種 1〜480）  規定 league  足す値 ±3  1試合の得点 1.56 - 1.47  得点差の残りのばらつき 1.84  R² 0.002\n傾き β = そのグループが+1（全員）のときの得点差/試合。t = β/SE（2未満は0と区別できない）\n判断・視野（DEC・VIS）  0.027 ±0.028  t=1.0  #\n切片 0.096 ±0.084（0に近いほど、チーム0・1に偏りなし）   Σβ（全グループ+1） 0.027   Σβ÷得点合計 0.009\n"
+  },
+  {
+   "id": "vision-new-s2001",
+   "sha": "79ecbc7ef15be22caf1f32247c63b2ee975dc4ff",
+   "ref": "79ecbc7ef15be22caf1f32247c63b2ee975dc4ff",
+   "command": "node tools/sens.js --n 480 --seed 2001 --only vision",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    550
+   ],
+   "retried": [],
+   "output": "能力の効き（回帰）  480試合（種 2001〜2480）  規定 league  足す値 ±3  1試合の得点 1.59 - 1.58  得点差の残りのばらつき 1.76  R² 0.001\n傾き β = そのグループが+1（全員）のときの得点差/試合。t = β/SE（2未満は0と区別できない）\n判断・視野（DEC・VIS）  -0.018 ±0.028  t=-0.6  \n切片 0.017 ±0.081（0に近いほど、チーム0・1に偏りなし）   Σβ（全グループ+1） -0.018   Σβ÷得点合計 -0.006\n"
+  },
+  {
+   "id": "read-v65-s1",
+   "sha": "7e8b1253ec9a6eb5ee0d3975f13d53b0cd9ed302",
+   "ref": "7e8b1253ec9a6eb5ee0d3975f13d53b0cd9ed302",
+   "command": "node tools/sens.js --n 480 --seed 1 --only read",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    994
+   ],
+   "retried": [],
+   "output": "能力の効き（回帰）  480試合（種 1〜480）  規定 league  足す値 ±3  1試合の得点 1.32 - 1.42  得点差の残りのばらつき 1.71  R² 0.000\n傾き β = そのグループが+1（全員）のときの得点差/試合。t = β/SE（2未満は0と区別できない）\n守備の読み（MRK・POS・ANT・CON）  0.013 ±0.027  t=0.5  #\n切片 -0.094 ±0.078（0に近いほど、チーム0・1に偏りなし）   Σβ（全グループ+1） 0.013   Σβ÷得点合計 0.005\n"
+  },
+  {
+   "id": "read-v65-s2001",
+   "sha": "7e8b1253ec9a6eb5ee0d3975f13d53b0cd9ed302",
+   "ref": "7e8b1253ec9a6eb5ee0d3975f13d53b0cd9ed302",
+   "command": "node tools/sens.js --n 480 --seed 2001 --only read",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    666
+   ],
+   "retried": [],
+   "output": "能力の効き（回帰）  480試合（種 2001〜2480）  規定 league  足す値 ±3  1試合の得点 1.51 - 1.33  得点差の残りのばらつき 1.62  R² 0.022\n傾き β = そのグループが+1（全員）のときの得点差/試合。t = β/SE（2未満は0と区別できない）\n守備の読み（MRK・POS・ANT・CON）  0.085 ±0.026  t=3.3  ###\n切片 0.185 ±0.074（0に近いほど、チーム0・1に偏りなし）   Σβ（全グループ+1） 0.085   Σβ÷得点合計 0.030\n"
+  },
+  {
+   "id": "read-new-s1",
+   "sha": "79ecbc7ef15be22caf1f32247c63b2ee975dc4ff",
+   "ref": "79ecbc7ef15be22caf1f32247c63b2ee975dc4ff",
+   "command": "node tools/sens.js --n 480 --seed 1 --only read",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    666
+   ],
+   "retried": [],
+   "output": "能力の効き（回帰）  480試合（種 1〜480）  規定 league  足す値 ±3  1試合の得点 1.50 - 1.57  得点差の残りのばらつき 1.74  R² 0.005\n傾き β = そのグループが+1（全員）のときの得点差/試合。t = β/SE（2未満は0と区別できない）\n守備の読み（MRK・POS・ANT・CON）  0.043 ±0.028  t=1.6  ##\n切片 -0.068 ±0.080（0に近いほど、チーム0・1に偏りなし）   Σβ（全グループ+1） 0.043   Σβ÷得点合計 0.014\n"
+  },
+  {
+   "id": "read-new-s2001",
+   "sha": "79ecbc7ef15be22caf1f32247c63b2ee975dc4ff",
+   "ref": "79ecbc7ef15be22caf1f32247c63b2ee975dc4ff",
+   "command": "node tools/sens.js --n 480 --seed 2001 --only read",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    758
+   ],
+   "retried": [],
+   "output": "能力の効き（回帰）  480試合（種 2001〜2480）  規定 league  足す値 ±3  1試合の得点 1.47 - 1.58  得点差の残りのばらつき 1.68  R² 0.000\n傾き β = そのグループが+1（全員）のときの得点差/試合。t = β/SE（2未満は0と区別できない）\n守備の読み（MRK・POS・ANT・CON）  0.008 ±0.027  t=0.3  \n切片 -0.110 ±0.077（0に近いほど、チーム0・1に偏りなし）   Σβ（全グループ+1） 0.008   Σβ÷得点合計 0.003\n"
+  }
+ ]
+}

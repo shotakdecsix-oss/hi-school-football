@@ -29,6 +29,7 @@ import {validVendorVisit} from './vendorVisit.js';
 import {isConversionPosition,validConversion,validConversionInteraction,validConversionUsage,validPositionChanges} from './conversion.js';
 import {TALK,TALK_TOPICS,allowedChoice} from './talk.js';
 import {validClubArcs,validArcNotice} from './arcClub.js';
+import {validBigEventNotice} from './bigEvent.js';
 const validCampGains = (g, s) => g === undefined || object(g) && Object.entries(g).every(([id, list]) => s.persons[id] && Array.isArray(list) &&
   list.every(x => Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < 32 && Number.isInteger(x[1]) && x[1] >= 1));
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -213,6 +214,7 @@ export function checkState(s) {
     if(item?.kind==='vendor'&&!validVendorVisit(item))errors.push('業者のお知らせが不正です');
     if(['generation','retirement'].includes(item?.kind)&&!validGenerationNotice(item,s))errors.push('世代交代の報告が不正です');
     if(item?.kind==='arc'&&!validArcNotice(item,s))errors.push('続きもののお知らせが不正です');
+    if(item?.kind==='bigEvent'&&!validBigEventNotice(item,s))errors.push('兆しのお知らせが不正です');
     if(item?.kind==='talk'){
       const p=item.params;
       if(item.need!==false||!object(p)||!Object.hasOwn(s.persons,p.player)||!s.persons[p.player]?.play||

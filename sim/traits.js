@@ -27,7 +27,7 @@ export const NEW_TRAIT_ENTRY_CHANCE = 50;
 export const NEW_TRAIT_MONTHLY_CHANCE = 35; // 1000分率
 export const TRAIT_REASONS={basic:'基礎技術の練習経験',pass:'パス回しの練習経験',shoot:'シュート練習の経験',
   defense:'守備組織の練習経験',physical:'フィジカル練習の経験',running:'走り込みの経験',setplay:'セットプレー練習の経験',
-  tactics:'戦術練習の経験',scrimmage:'紅白戦の経験',camp:'合宿の練習経験',admission:'入部時からの持ち味',arc:'先輩から受け継いだ'};
+  tactics:'戦術練習の経験',scrimmage:'紅白戦の経験',camp:'合宿の練習経験',admission:'入部時からの持ち味',arc:'先輩から受け継いだ',event:'兆しをつかんだ'};
 const monthOf=day=>{const c=calendar(day);return c.year*12+c.month-1;};
 const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
@@ -112,9 +112,9 @@ export function practicedCandidates(player,day) {
     .filter(c=>practicedWith(xp,c.menus)).map(c=>c.id);
 }
 export const traitGainedInMonth=(player,day)=>!!player.play.traitProgress?.history.some(e=>monthOf(e.day)===monthOf(day));
-export function grantArcTrait(player,trait,day) {
+export function grantArcTrait(player,trait,day,reason='arc') {
   player.play.traits=[...(player.play.traits||[]),trait];
-  ensureTraitProgress(player,day).history.push({trait,day,reason:'arc'});
+  ensureTraitProgress(player,day).history.push({trait,day,reason});
 }
 function pick(seed,id,field,pool) {
   const negative=randomInt(seed,PURPOSE.traitKind,id,field,0,99)<20;
@@ -180,7 +180,7 @@ export function reviewTraitMonth(state,from,to,newChance=NEW_TRAIT_MONTHLY_CHANC
     const xp=ensureTraitProgress(p,to);if(xp.lastMonth>=month||monthOf(xp.startDay)>month)continue;
     xp.lastMonth=month;
     const ids=p.play.traits||[];if(ids.length>=MAX_TRAITS)continue;
-    if(xp.history.some(e=>e.reason==='arc'&&monthOf(e.day)===month))continue;
+    if(xp.history.some(e=>(e.reason==='arc'||e.reason==='event')&&monthOf(e.day)===month))continue;
     const profile={ab:p.play.ab,body:p.play.body,pers:p.pers},pos=primary(p);
     const pool=candidates(profile,pos).filter(c=>{
       const halves=c.menus.reduce((s,m)=>s+(xp.practice[m]||0),0)+(xp.practice.camp||0);

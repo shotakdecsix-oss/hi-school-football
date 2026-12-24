@@ -14,6 +14,7 @@ import {CampCallout} from './campCallout.js';
 import {TalkHomeCard} from './talk.js';
 import {homeInterrupts} from '../sim/interrupts.js';
 import {openTalks} from '../sim/talkView.js';
+import {openBigEvents} from '../sim/bigEvent.js';
 import {arcEnding,openArcScenes} from '../sim/arcView.js';
 import {YearCycle} from './yearCycle.js';
 import {AutumnCard} from './autumn.js';
@@ -41,6 +42,7 @@ const GUIDE_TEXT={
   '目標を確認':'達成した目標を部の画面で確認できます。',
   '引き継ぎ':'次の主将と特別な背番号の引き継ぎを確認します。',
   '部員の話':'届いている部員の話や誕生日を確認します。',
+  '兆し':'部員に変化の兆しがあります。関わり方を選びます。',
 };
 const LEVEL={light:1,normal:2,hard:3},LEVEL_NAME={light:'軽め',normal:'通常',hard:'強め'};
 const WEEKDAY='日月火水木金土';
@@ -143,6 +145,8 @@ export function Dashboard({state,onNavigate,onNews,talk,head}) {
   if(talk?.succession)todo.unshift({icon:'band',word:'引き継ぎ',act:talk.onSuccession}); // B100 段3: 次期主将・先輩の特別な番号が未決定
   const arcOpen=talk?openArcScenes(state):[]; // B79-A4 続きもの（届いた話。ポップアップを「あとで」にしたものを含む）
   if(home?.unread||arcOpen.length)todo.push({icon:'talk',word:'部員の話',badge:(home?.unread??0)+arcOpen.length,act:()=>home.talks.length?talk.onOpen(home.talks[0].id):arcOpen.length?talk.onArc?.(arcOpen[0].id):talk.onBirthday?.(home.birthdays[0].notice,home.birthdays[0].player)});
+  const big=talk?openBigEvents(state)[0]:null;
+  if(big)todo.unshift({icon:'trait',word:'兆し',act:()=>talk.onBig(big.id)});
   const todayRow=html`<${TodayRow} todo=${todo} onNavigate=${onNavigate} onNews=${()=>setTab('ニュース')}/>`;
   return html`<main class="coach-screen home-screen" aria-label="高校ホーム">${head?html`<${HeadRow} class="home-head" right=${head.right} main=${head.main}>${head.info}${todayRow}</${HeadRow}>`:null}<${ScrollBody} dep=${tab}>
     ${tab==='今後7日'?html`<div class="home-week">
@@ -175,7 +179,7 @@ export function Dashboard({state,onNavigate,onNews,talk,head}) {
         <${RecentResults} state=${state} onNavigate=${onNavigate}/><${LeagueStanding} state=${state}/>
         <button class="home-act" onClick=${()=>onNavigate('行動')}>行動 ${actionUsed(state)?'使用済み':'残り1回'}</button></div>
       <div class="home-lower">
-      ${talk?html`<${TalkHomeCard} state=${state} busy=${talk.busy} seen=${talk.seen} onJoin=${talk.onJoin} onSeen=${talk.onSeen} onOpen=${talk.onOpen} onBirthday=${talk.onBirthday} onArc=${talk.onArc}/>`:null}</div>
+      ${talk?html`<${TalkHomeCard} state=${state} busy=${talk.busy} seen=${talk.seen} onJoin=${talk.onJoin} onSeen=${talk.onSeen} onOpen=${talk.onOpen} onBirthday=${talk.onBirthday} onArc=${talk.onArc} onBig=${talk.onBig}/>`:null}</div>
       <div class="home-week-notes"><${CampCallout} state=${state} onNavigate=${onNavigate}/>
         ${practice?html`<p class="home-practice-note">練習試合 ${calendar(practice.day).month}/${calendar(practice.day).date} ${schoolDisplayName(state,opponentId(state,practice))}</p>`:null}
         ${sponsorOf(state)?.status==='offer'?html`<small class="equip-home-note">スポンサーの打診が届いています（部 → 運営）。</small>`:null}

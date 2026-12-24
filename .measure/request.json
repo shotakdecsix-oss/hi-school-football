@@ -1,0 +1,157 @@
+{
+ "name": "v66d",
+ "runs": [
+  {
+   "id": "sv-a",
+   "tool": "tools/shotvol.mjs",
+   "args": [
+    "200",
+    "1",
+    "10:10,15:15"
+   ],
+   "shards": 1,
+   "attemptMinutes": 60,
+   "env": {
+    "J": "4"
+   }
+  },
+  {
+   "id": "sv-b",
+   "tool": "tools/shotvol.mjs",
+   "args": [
+    "100",
+    "1",
+    "11:9,13:9,15:9"
+   ],
+   "shards": 1,
+   "attemptMinutes": 60,
+   "env": {
+    "J": "4"
+   }
+  },
+  {
+   "id": "sv-conf",
+   "tool": "tools/shotvol.mjs",
+   "args": [
+    "100",
+    "100001",
+    "10:10,15:15,13:9"
+   ],
+   "shards": 1,
+   "attemptMinutes": 60,
+   "env": {
+    "J": "4"
+   }
+  },
+  {
+   "id": "d3",
+   "tool": "tools/calib.js",
+   "args": [
+    "960",
+    "3",
+    "1",
+    "100000"
+   ],
+   "shards": 4,
+   "attemptMinutes": 60
+  },
+  {
+   "id": "d3-7000",
+   "tool": "tools/calib.js",
+   "args": [
+    "100",
+    "3"
+   ],
+   "shards": 1,
+   "attemptMinutes": 60
+  },
+  {
+   "id": "press",
+   "tool": "tools/levelB.mjs",
+   "args": [
+    "press",
+    "96",
+    "1",
+    "4"
+   ],
+   "shards": 1,
+   "attemptMinutes": 60
+  },
+  {
+   "id": "gap8",
+   "tool": "tools/levelB.mjs",
+   "args": [
+    "gap",
+    "100",
+    "1",
+    "8",
+    "4"
+   ],
+   "shards": 1,
+   "attemptMinutes": 60
+  },
+  {
+   "id": "gap14",
+   "tool": "tools/levelB.mjs",
+   "args": [
+    "gap",
+    "100",
+    "1",
+    "14",
+    "4"
+   ],
+   "shards": 1,
+   "attemptMinutes": 60
+  },
+  {
+   "id": "freeze",
+   "tool": "tools/freeze.js",
+   "args": [
+    "40"
+   ],
+   "shards": 1,
+   "attemptMinutes": 60
+  },
+  {
+   "id": "style",
+   "tool": "tools/style.js",
+   "args": [
+    "--n",
+    "96"
+   ],
+   "shards": 4,
+   "attemptMinutes": 60
+  },
+  {
+   "id": "sens1",
+   "tool": "tools/sens.js",
+   "args": [
+    "--n",
+    "480",
+    "--seed",
+    "1"
+   ],
+   "shards": 6,
+   "attemptMinutes": 60
+  },
+  {
+   "id": "sens2",
+   "tool": "tools/sens.js",
+   "args": [
+    "--n",
+    "480",
+    "--seed",
+    "2001"
+   ],
+   "shards": 6,
+   "attemptMinutes": 60
+  },
+  {
+   "id": "test",
+   "tool": "tools/test.js",
+   "args": [],
+   "shards": 1,
+   "attemptMinutes": 150
+  }
+ ]
+}

@@ -20,7 +20,7 @@ export const XT_MIN_PASS = 3, XT_MIN_OT = 1;
 export const XT_BASE = { beaten: 4, xg: 0.08 };
 // 能力の水準の境目（lineupLevel。標準の強さ = 10）。E3（SHO 2026-12-11 A 案）: ゲーム内の2年目10月の実測（弱小 8.0・標準校 9.1・強豪 9.3。tools/xtlevel.js）から。
 // 連携の境目（XT_TIERS の link）も同じ日に実測の分布（10月 約45%）から下げた（連携の育ち方は変えない）。経緯は docs/log/2026-12-11 の E3 の作業メモ
-export const ABIL1 = 8.76, ABIL2 = 9.11, ABIL3 = 9.47; // v64: AB_C 1.16→1.03 に合わせて動かした（旧 8.6/9.0/9.4。式 新 = 9.901 + (1.03/1.16)×(旧 − 9.888)。9.888・9.901 は能力が全部10のチームの lineupLevel）
+export const ABIL1 = 8.9, ABIL2 = 9.21, ABIL3 = 9.52; // v66: AB_C 1.03→0.9 に合わせて動かした（式 新 = 9.901 + (0.9/1.03)×(旧 − 9.901)）。v64: AB_C 1.16→1.03 に合わせて動かした（旧 8.6/9.0/9.4。式 新 = 9.901 + (1.03/1.16)×(旧 − 9.888)。9.888・9.901 は能力が全部10のチームの lineupLevel）
 export const XT_TIERS = [
   { link: 0.40, abil: ABIL1, beaten: 4, xg: 0.08 },
   { link: 0.45, abil: ABIL2, beaten: 3, xg: 0.08 },

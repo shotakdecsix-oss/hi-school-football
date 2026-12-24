@@ -1,0 +1,15 @@
+PASS 9 core groups + friendly/competition/training integration
+OK benchSize: 旧セーブ（控え7人）の高校・プロ・日本代表と、延長の交代+1
+PASS 共通スタメン画面の予約・取り消し・中断時の交代と戦術・試合記録からの再現
+OK 日本代表のシリーズ調子・保存再読込・戦術あり／なし
+OK 対戦国の能力値: 43か国×26人・GK3人以上・先発11・背番号重複なし・名札8文字以内・先発11の squadStrength が目標±0.5以内（0.1超は 0か国）・変換が決定的・検算CSVとのずれ(>0.1) 0か国
+OK 戦力比較バー（占有率）
+OK 学校の格（区切り・power換算・自校と他校の一致・友人試合は ―）
+OK 選手詳細の能力32項目
+OK pinLayout: 12配置×7寸法で重なり0
+PASS training scene art
+OK 自動選出: 本職と2列違う先発なし（3段階×20校）
+OK 構文検査 720 ファイル
+OK バーの指定 除外 66 件
+themeDark: ok
+exit 0

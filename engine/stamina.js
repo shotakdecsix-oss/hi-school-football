@@ -4,7 +4,7 @@
 import { NP, DT, F_STA } from './consts.js';
 import { K_FT_S, K_FT_C, K_WRK_ST } from './geom.js';
 
-const KD = 0.0070, KR = 2e-4, X_REC = 0.3; // 消耗・回復の速さ（1秒あたり）。回復は最高速度の 3割より遅いときだけ
+const KD = 0.0075, KR = 2e-4, X_REC = 0.3; // 消耗・回復の速さ（1秒あたり）。v66: 走行を減らした分（brain.js farEase）、KD を .0070→.0075（80〜95分の終わりの体力を v65 と同程度に）。回復は最高速度の 3割より遅いときだけ
 export const HALF_REC = 0.15; // ハーフタイム（延長前の休憩）での回復量
 
 // 強度 x（今の速さ ÷ 本来の最高速度）で 1秒に使う量（相対）。高速に走るほど急に増える。

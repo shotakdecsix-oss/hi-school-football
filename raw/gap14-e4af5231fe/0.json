@@ -1,0 +1,1 @@
+{"id":"gap14","fp":"e4af5231fe","shard":0,"ok":true,"attempts":1,"seconds":170,"workers":4,"stdout":"{\"n\":100,\"seed\":1,\"base\":14,\"wins\":78,\"draws\":10,\"losses\":12,\"pointsPct\":81.3,\"goals\":[2.91,0.75]}\n"}

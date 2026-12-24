@@ -1,5 +1,6 @@
 // 一大イベント（兆し）: 題材の形・旧セーブ・決定性・上限・期限・日送りを止めない。起きる日は状態を進めて探す（特定の種に頼らない）。
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { BIG_EVENTS } from '../../data/bigEvents.js';
 import { AB } from '../../engine/abil.js';
 import { TRAITS } from '../../data/traits.js';
@@ -9,7 +10,7 @@ import { checkState } from '../check.js';
 import { interruptMode } from '../interrupts.js';
 import { PERSONALITY } from '../personality.js';
 import { ownPlayers } from '../players.js';
-import { deserialize, serialize } from '../save.js';
+import { deserialize, serialize, unpack } from '../save.js';
 import { newGame } from '../state.js';
 import { validTraitProgress } from '../traits.js';
 import { abilityCeiling } from '../youthAbility.js';
@@ -32,7 +33,15 @@ for (let day = 0; day < 300; day++) {
 }
 assert.ok(ODDS[1][0] + ODDS[1][1] > ODDS[-1][0] + ODDS[-1][1]);
 
-// 旧セーブ（兆しの無い状態）はそのまま読める。
+// 実際の旧版の保存見本も移行し、日送りと保存し直しができる。
+const oldSave = JSON.parse(readFileSync(new URL('../fixtures/v21.json', import.meta.url), 'utf8'));
+assert.equal(oldSave.schemaVersion, 21);
+const migrated = unpack(oldSave);
+assert.deepEqual(checkState(migrated), []);
+assert.deepEqual(deserialize(serialize(migrated)), migrated);
+assert.deepEqual(checkState(advanceDay(migrated, { force: true }).state), []);
+
+// 兆しの無い現行状態も読める。
 const original = newGame(31);
 assert.deepEqual(checkState(deserialize(serialize(original))), []);
 

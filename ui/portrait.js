@@ -30,8 +30,8 @@ let serial=0;
 function useUid() { const ref=useRef(null);ref.current??=`face${++serial}`;return ref.current; }
 const stops=list=>list.map(([offset,color,opacity])=>html`<stop offset=${offset} stop-color=${color} stop-opacity=${opacity}/>`);
 
-export function Portrait({player,size=52,faceParts,kit}) {
-  const f=faceFeatures(player.face.seed,faceParts??japanWcFaceParts(player.id)),smile=moodOf(player),hair=hairColor(f);
+export function Portrait({player,size=52,faceParts,kit,mood}) {
+  const f=faceFeatures(player.face.seed,faceParts??japanWcFaceParts(player.id)),smile=mood??moodOf(player),hair=hairColor(f);
   const uid=useUid(),simple=size<=SIMPLE_MAX,skin=SKIN_PAL[f.skin],chin=SHAPE_SPEC[f.shape].chin;
   const neck=f.shape===2?4.8:f.shape===1?6:5.4,wear=clothes(kit);
   const torso=`M-2 57C1 45.2 11.2 41.4 ${num(24-neck-.6)} 40.4L${num(24+neck+.6)} 40.4C36.8 41.4 47 45.2 50 57Z`;

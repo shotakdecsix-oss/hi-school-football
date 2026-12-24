@@ -3,7 +3,7 @@
 
 // 'popup'＝ポップアップで出して長押し進行を止める／'home'＝ホームの1行・未読の印・ニュースに回す／null＝対象外。
 export function interruptMode(item) {
-  if (item?.kind === 'talk' || item?.kind === 'birthday') return 'home';
+  if (item?.kind === 'talk' || item?.kind === 'birthday' || item?.kind === 'bigEvent') return 'home';
   if (item?.kind === 'arc') return 'popup'; // B79-A4 続きもの: 届いた日はポップアップ＋長押し停止（スイッチ off の間は届かない）
   return null;
 }

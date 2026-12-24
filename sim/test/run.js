@@ -268,6 +268,7 @@ await import('./prefRegional.js');
 await import('./prefN6.js');
 await import('./cold.js');
 await import('./talk.js');
+await import('./bigEvent.js');
 await import('./arc.js');
 await import('./arcHs.js');
 await import('./arcView.js');

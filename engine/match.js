@@ -10,10 +10,10 @@ import { FORMATIONS, ROLE } from '../data/formations.js';
 import { formWithRoles, shapeFormWithRoles } from '../data/roles.js';
 import { normRules } from '../data/rules.js';
 import { hash4, f4 } from './core/rng.js';
-import { AB, NAB, effVec, levelOf, teamLevel } from './abil.js';
+import { AB, NAB, effVec, levelOf } from './abil.js';
 import { stepBall, BALL_EV } from './ball.js';
 import { think, movePlayers, carryBall, touches, takeControl, takerReady, standSpot, keepOut, GK_R0, GK_R1 } from './brain.js';
-import { decide, choiceBuf, CHOICES, PASS_KINDS, SHOT_KINDS, aimPlan, arrZ, choiceFindPass, SHOT_QG } from './decide.js';
+import { decide, choiceBuf, CHOICES, PASS_KINDS, SHOT_KINDS, aimPlan, arrZ, choiceFindPass } from './decide.js';
 import { tacParams } from './tactic.js';
 import { pkOrder, startPK, stepPK } from './pk.js';
 import { fatigue, tire, rest, drainK, recoverK } from './stamina.js';
@@ -21,7 +21,7 @@ import { setLook, initLook, look, refreshFace, seeAt, senseAt, memOf, fovOf, NEA
 export { staminaOf } from './stamina.js';
 import { Digest } from './core/digest.js';
 import { clamp, exp } from './core/math.js';
-import { K_ROLL, K_WET_ROLL, K_WIND, CL_WAIT, K_CS, K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W, K_TR_LF, K_TR_FK, K_TR_PK, K_MD, K_MD_INS, K_MD_BIG, MD_MAX, MD_LATE, LD_R, K_FT_J, K_FT_A, K_FT_D, K_LV_V, K_LV_T, K_LV_E, K_LV_Q, K_LV_G, K_LV_A } from './geom.js';
+import { K_ROLL, K_WET_ROLL, K_WIND, CL_WAIT, K_CS, K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W, K_TR_LF, K_TR_FK, K_TR_PK, K_MD, K_MD_INS, K_MD_BIG, MD_MAX, MD_LATE, LD_R, K_FT_J, K_FT_A, K_FT_D, K_LV_V, K_LV_T, K_LV_E, K_LV_Q, K_LV_G, GK_RB, K_LV_A } from './geom.js';
 import { TRAIT_BIT, MAX_TRAITS } from '../data/traits.js';
 import { orderCheck, ORDER_DUR } from './order.js';
 import { statsTick } from './stats.js';
@@ -86,7 +86,7 @@ export function createMatch(inp) {
   const sub = (a, o) => a.subarray(o, o + NP);
   const rules = normRules(input.rules), h = rules.half * 60 * TICK_HZ, e = rules.et * 60 * TICK_HZ;
   const m = {
-    input, seed: input.seed | 0, t: 0, log: [], F, N, pOn, otOn, lv: levelOf(input), qg: [0, 1].map((k) => 1 + SHOT_QG * Math.max(0, teamLevel(input.teams[k]) - teamLevel(input.teams[1 - k]))), lvB: K_LV_V * Math.max(0, levelOf(input) - 10), lvT: K_LV_T * Math.max(0, levelOf(input) - 10), lvE: 1 + K_LV_E * Math.max(0, levelOf(input) - 10), lvQ: 1 + K_LV_Q * Math.max(0, levelOf(input) - 10), // lv: 試合の水準 G（入力から決まる値。v65）
+    input, seed: input.seed | 0, t: 0, log: [], F, N, pOn, otOn, lv: levelOf(input), lvB: K_LV_V * Math.max(0, levelOf(input) - 10), lvT: K_LV_T * Math.max(0, levelOf(input) - 10), lvE: 1 + K_LV_E * Math.max(0, levelOf(input) - 10), lvQ: 1 + K_LV_Q * Math.max(0, levelOf(input) - 10), // lv: 試合の水準 G（入力から決まる値。v65）
     rules, pEnd: [h, 2 * h, 2 * h + e, 2 * h + 2 * e], // 規定と、各区間（前半・後半・延長前半・延長後半）が終わる tick（入力から決まる値）
     px: sub(F, F_PX), py: sub(F, F_PY), vx: sub(F, F_VX), vy: sub(F, F_VY), tx: sub(F, F_TX), ty: sub(F, F_TY), pc: sub(F, F_PC),
     cd: sub(N, N_CD), act: sub(N, N_ACT), tgt: sub(N, N_TGT), tmr: sub(N, N_TMR),
@@ -312,7 +312,7 @@ function setPlayerAb(m, i, ab, fam = 1) {
   m.acc0[i] = 4 + 0.2 * v[AB.ACC] + K_LV_A * Math.max(0, m.lv - 10); // 加速度 (m/s²)
   m.sdr[i] = drainK(v[AB.STM]); m.srec[i] = recoverK(v[AB.STM]);
   fatigue(m, i); // 疲れ分を引いた今の値（vmax・acc）
-  m.rgk[i] = m.slot[i] === 0 ? 1.2 + 0.05 * v[AB.GKR] + K_LV_G * Math.max(0, m.lv - 10) : 0; // GKの届く範囲 (m)。v65: 水準の上乗せ K_LV_G
+  m.rgk[i] = m.slot[i] === 0 ? GK_RB + 0.05 * v[AB.GKR] + K_LV_G * Math.max(0, m.lv - 10) : 0; // GKの届く範囲 (m)。v65: 水準の上乗せ K_LV_G
   m.rdK[i] = clamp(1 + K_RD * ((v[AB.POS] + v[AB.MRK]) / 2 - 10), 0.6, 1.8); // 守備の読み: 相手のパスに足が届く範囲の倍率（パスコースを読んで立つ）
   m.mkL[i] = clamp(1 - K_MKL * (v[AB.MRK] - 10), 0.5, 1.6); // マークの見失いやすさの倍率（マークが上手いほど小さい）
   m.ofL[i] = clamp(1 + K_OFL * (v[AB.OFF] - 10), 0.5, 1.8); // 動き出しが上手い相手ほど、守る側は見失いやすい

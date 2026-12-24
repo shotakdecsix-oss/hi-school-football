@@ -79,12 +79,21 @@ export const otErr = (trp, cmp, hed, vb, bz) => { const e = 1 + OT_E * (vb / 9) 
 export const touchPf = (mean) => 1 - 1 / (1 + exp(-0.681 * mean));
 // 試合の水準 G（abil.js levelOf。先発外野手の能力の平均）が基準 10 を上回る分の、両チーム共通の上乗せ（v65。0 で従来と同じ）。K_LV_V=最高速度 (m/s/点)・K_LV_A=加速度 (m/s²/点)。
 // 実行（movePlayers）も AI の見込み（timeToCover など）も m.vmax・m.acc を読むので、同じ上乗せが見込みにも入る。差の効き（AB_GA）は変えない。
-export const K_LV_V = 0.46, K_LV_A = 0;
+export const K_LV_V = 0.14, K_LV_A = 0;
 // v65 攻めの難しさ（SHO 2026-12-20。docs/log/2026-12-20_…段A攻めの流れ診断.md）: K_TB=ファーストタッチ平均の一律の引き下げ（0 で従来）・K_PE=地面のパスの散らばりの倍率（1 で従来。passKick と evalPass が同じ式）。
 // 水準連動（G>10 の分だけ。両チーム共通。m.lvT・m.lvE が match.js から）: K_LV_T=タッチ平均を G−10 あたり下げる・K_LV_E=パスの散らばりを G−10 あたり増やす割合（0 で無し）。
 export const K_TB = 0.5, K_PE = 1.15, K_LV_T = 0.25, K_LV_E = 0;
 // v65 速さの上乗せで増える得点を抑える水準連動（G>10 の分だけ。0 で無し）: K_LV_Q=エリア内の質の足切り SHOT_QB を G−10 あたり増やす割合（m.lvQ）・K_LV_G=GK の届く範囲 (m/点。match.js setPlayerAb の rgk)。
-export const K_LV_Q = 0.12, K_LV_G = 0.08;
+export const K_LV_Q = 0.12, K_LV_G = 0.03;
+// GK の届く範囲の基本値 (m)。届く範囲 = GK_RB + 0.05×GKR + 水準の上乗せ。v66 で 1.2→1.1（中盤のミスでシュートが減った分、得点を保つ。v65 は 1.2）
+export const GK_RB = 1.1;
+// 中盤の攻防（v66。B132・SHO 2026-12-24「能力の低い攻め手はミスもする」）: 中盤で寄せられて出す地面のパスは、散らばりが ×(1 + K_MID_S×中盤の度合い×低能力の倍率×圧力)。
+// 中盤の度合い: ピッチ中央から縦 MID_X m 以内は 1、MID_W m かけて 0。低能力の倍率: 1 − K_MID_LF×(PAS の実効値 − 10)（0.3〜1.6）。圧力は 1 が上限。パスの見込み（decide.js evalPass）と実行が同じ式。K_MID_S=0 で無し（v65）
+export const K_MID_S = 2.5, K_MID_LF = 0.2, MID_X = 22, MID_W = 12;
+export const midS = (x, press, pas) => {
+  const a = x < 0 ? -x : x, w = a < MID_X ? 1 : a < MID_X + MID_W ? (MID_X + MID_W - a) / MID_W : 0, f = 1 - K_MID_LF * (pas - 10);
+  return 1 + K_MID_S * w * (f < 0.3 ? 0.3 : f > 1.6 ? 1.6 : f) * (press < 1 ? press : 1);
+};
 // 最高速度の上乗せは「全力のとき」だけ効かせる（持ち場の動き pc≈0.45〜0.65 まで速くすると巡航が走りすぎて、得点・シュートが膨らむ。測定は docs/design/試合のレベル感.md）。
 // 上乗せ B = K_LV_V×(G−10)（疲れの倍率つき）は、走る強さ pc が LV_PC0 を超えた分だけ（pc=1 で全部）足す。B=0 なら vmax×pc と同じ。実行（movePlayers）と AI の見込み（運ぶ速さ）が同じ式を使う。
 export const LV_PC0 = 0.95;

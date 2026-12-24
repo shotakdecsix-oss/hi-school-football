@@ -1,0 +1,4 @@
+OK 構文検査 735 ファイル
+OK バーの指定 除外 66 件
+themeDark: ok
+exit 0

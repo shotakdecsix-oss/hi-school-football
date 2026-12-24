@@ -1,0 +1,2 @@
+{"n":100,"seed":1,"base":14,"wins":78,"draws":15,"losses":7,"pointsPct":83,"goals":[2.4,0.68]}
+exit 0

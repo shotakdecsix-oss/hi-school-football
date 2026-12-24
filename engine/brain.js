@@ -454,6 +454,19 @@ function applyTargets(m, k, dir, att, own, bx, by, bfx, bfy) {
     }
   }
   followNeighbors(m, k, dir, att, bx, by);
+  farEase(m, k, bx, by);
+}
+
+// v66（B184 走行距離の過多）: ボールから FAR_D m より遠い選手は、持ち場・サポート・マークへの移動の強さを FAR_PC 倍にする（全力に近い動き pc≥0.9 は変えない）。FAR_PC=1 で v65。
+const FAR_D = 18, FAR_PC = 0.65;
+function farEase(m, k, bx, by) {
+  const { px, py, pc, act } = m;
+  for (let i = k * 11; i < k * 11 + 11; i++) {
+    const a = act[i];
+    if ((a !== ACT.HOME && a !== ACT.SUPPORT && a !== ACT.MARK) || pc[i] >= 0.9) continue;
+    const dx = px[i] - bx, dy = py[i] - by;
+    if (dx * dx + dy * dy > FAR_D * FAR_D) pc[i] *= FAR_PC;
+  }
 }
 
 // 持ち場にいる選手は、隣の味方の動き（持ち場からのずれ）に合わせて動く。

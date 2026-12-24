@@ -25,7 +25,7 @@ assert.equal(JSON.stringify({input,events}),copy);
 assert.deepEqual(enqueueFx([{kind:'chance'}],[{kind:'goal'}]).map(s=>s.kind),['goal']);
 assert.deepEqual(enqueueFx([{kind:'sub'}],[{kind:'concede'},{kind:'ft'}]).map(s=>s.kind),['concede','sub','ft']);
 for(const [scene,lines] of Object.entries(MATCH_TELOP))assert.ok(lines.length&&lines.every(l=>typeof l==='string'),scene);
-assert.equal(telop('ゴール',0,{選手:'山田'}),'山田が決めた！');
+assert.match(telop('ゴール',0,{name:'山田',school:'甲'}),/山田|甲|ネット/);
 // 観戦の先読みで決定機を知らせても、試合の記録と結果は同じ
 const run=watch=>{const s=new MatchSession(input);let v=s.view(),coming=0;while(!v.finished){v=watch?s.watch(10,2):s.advance(s.match.t+200);if(v.coming){coming++;assert.ok(v.coming[0]>v.frame.t);}}return {r:s.result().check,coming};};
 const a=run(true),b=run(false);

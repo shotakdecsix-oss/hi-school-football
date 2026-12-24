@@ -2700,14 +2700,17 @@ await test('selfcheck: 実機の自己診断の基準（data/selfcheck.js）と�
   });
   await test('choice: 狙い付きの選択を入れた試合の再生・保存/復元・checksum が同じ（止まっている間は保存できない）', () => {
     const NEXT = { k: 0, slot: HERO, max: 4, dist: 30, xg: 0, gap: 300, next: true };
-    const sd0 = seedWhere(2, (sd) => { const q = createMatch(sampleInput(sd, CO)); setChoiceStops(q, NEXT); let g = 0; while (run(q, 12000)) { setChoice(q, 'auto'); if (++g >= 4) return true; } return false; }, { label: '10分までに4回止まる' });
+    // 本番と同じ選び方で止まる回数を数えて種を選ぶ（「おまかせ」で数えると、手を選んだあとの展開が変わって回数が足りないことがある）
+    const choose = (h, n) => {
+      const p = h.all.passes[n % Math.max(1, h.all.passes.length)], d = h.all.dribbles[0];
+      return h.cands.shot && n % 3 === 0 ? { act: 'shot', aim: (n * 2) % 6, kind: ['normal', 'power', 'place'][n % 3] } : p && n % 3 === 1 ? { act: 'pass', aim: p.to, kind: p.kind } : d ? { act: 'dribble', aim: d.aim } : 'auto';
+    };
+    const sd0 = seedWhere(2, (sd) => { const q = createMatch(sampleInput(sd, CO)); setChoiceStops(q, NEXT); let g = 0, h; while ((h = run(q, 12000))) { setChoice(q, choose(h, g)); if (++g >= 4) return true; } return false; }, { label: '10分までに4回止まる' });
     const inp = sampleInput(sd0, CO), m = createMatch(inp); setChoiceStops(m, NEXT);
     let h, n = 0, snap = null;
     while ((h = run(m, 12000))) {
       assert.throws(() => snapshot(m), /止まっている/);
-      const p = h.all.passes[n % Math.max(1, h.all.passes.length)], d = h.all.dribbles[0];
-      const c = h.cands.shot && n % 3 === 0 ? { act: 'shot', aim: (n * 2) % 6, kind: ['normal', 'power', 'place'][n % 3] } : p && n % 3 === 1 ? { act: 'pass', aim: p.to, kind: p.kind } : d ? { act: 'dribble', aim: d.aim } : 'auto';
-      setChoice(m, c); n++;
+      setChoice(m, choose(h, n)); n++;
       if (n === 2) { stepMatch(m); snap = snapshot(m); }
     }
     assert.ok(n >= 3 && m.input.changes.some((c) => c.type === 'choice' && (c.aim !== undefined || c.kind !== undefined)), '狙い付きの選択が入っていない');

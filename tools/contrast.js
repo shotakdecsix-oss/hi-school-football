@@ -2,12 +2,11 @@
 //   node tools/contrast.js N 能力名,能力名 差 [能力=倍率,…] [seed0]   例: node tools/contrast.js 32 AGI 12 AGI=1   （倍率 1 は圧縮なし）
 //   効きを入れた直後の確認に使う（回帰より少ない試合で、シュート差などの動きの違いも見える）
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { pool } from './measure/shard.js';
 if (isMainThread) {
   const N = +process.argv[2], names = process.argv[3].split(','), diff = +process.argv[4], gain = process.argv[5] || '', s0 = +(process.argv[6] || 1);
-  const res = []; let next = 0, alive = 2;
-  const ws = [0, 1].map(() => new Worker(new URL(import.meta.url), { workerData: { names, diff, gain } }));
-  for (const w of ws) { const give = () => { if (next < N) w.postMessage(s0 + next++); else { w.terminate(); if (--alive === 0) done(); } }; w.on('message', (r) => { res.push(r); give(); }); give(); }
-  function done() {
+  pool(Array.from({ length: N }, (_, i) => s0 + i), () => new Worker(new URL(import.meta.url), { workerData: { names, diff, gain } }), done);
+  function done(res) {
     const n = res.length, K = Object.keys(res[0]);
     const mean = (k) => res.reduce((a, r) => a + r[k], 0) / n, se = (k) => { const mu = mean(k); return Math.sqrt(res.reduce((a, r) => a + (r[k] - mu) ** 2, 0) / (n - 1) / n); };
     console.log(names.join('+') + ' home' + (diff / 2 >= 0 ? '+' : '') + diff / 2 + ' away' + (-diff / 2) + '  n=' + n + '  gain ' + gain);

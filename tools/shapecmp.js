@@ -3,12 +3,11 @@
 //   全能力 10（calib.js と同じ。FLAT=0 で sampleInput の能力のまま）・league・種ごとに A と B の先攻/後攻（チーム0/1）を入れ替える。A から見た勝ち点率・得点・シュート・80分換算の合計得点・例外の数を出す。
 //   環境変数 ROLES（'5=WG,8=SMF'・front・back）: A の配置だけに役割を付ける（B2′。例 ROLES=1=SMF node tools/shapecmp.js 96 2back 2back で、役割あり 対 なし）。
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { pool } from './measure/shard.js';
 if (isMainThread) {
   const N = +process.argv[2], A = process.argv[3], B = process.argv[4], s0 = +(process.argv[5] || 100000);
-  const res = []; let next = 0, alive = 2;
-  const ws = [0, 1].map(() => new Worker(new URL(import.meta.url), { workerData: { A, B } }));
-  for (const w of ws) { const give = () => { if (next < N) w.postMessage(s0 + next++); else { w.terminate(); if (--alive === 0) done(); } }; w.on('message', (r) => { res.push(r); give(); }); give(); }
-  function done() {
+  pool(Array.from({ length: N }, (_, i) => s0 + i), () => new Worker(new URL(import.meta.url), { workerData: { A, B } }), done);
+  function done(res) {
     const ok = res.filter((r) => !r.err), n = ok.length, sum = (f) => ok.reduce((a, r) => a + f(r), 0), sq = (f) => ok.reduce((a, r) => a + f(r) * f(r), 0);
     const W = ok.filter((r) => r.g[0] > r.g[1]).length, D = ok.filter((r) => r.g[0] === r.g[1]).length;
     const pts = (r) => (r.g[0] > r.g[1] ? 1 : r.g[0] === r.g[1] ? 1 / 3 : 0), pm = sum(pts) / n, pse = Math.sqrt(Math.max(0, sq(pts) / n - pm * pm) / n);

@@ -1,4 +1,7 @@
 {
+  "git": {
+    "deploymentEnabled": { "measure/**": false, "measure-results/**": false }
+  },
   "rewrites": [
     { "source": "/review/high", "destination": "/review/high.html" }
   ]

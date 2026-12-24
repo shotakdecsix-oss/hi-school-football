@@ -27,8 +27,12 @@ src = src.replace('s = after; return after;', """s = after;
     s = respondToBigEvent(s, notice.id, choice.id).state;
   }
   return s;""")
+src = src.replace('const startDay = s.clock.day, own = { n: 0 };', """const startDay = s.clock.day, own = { n: 0 };
+  const startThird = new Map(ownPlayers(s).filter(p => p.grade === 3 && p.status === 'student').map(p => [p.id, roleScore(p)]));""")
 src = src.replace('const wasYear = s.recruit.year;', """const third = ownPlayers(s).filter(p => p.grade === 3 && p.status === 'student');
   row.thirdAbility = third.length ? third.reduce((n,p) => n + roleScore(p), 0) / third.length / 10 : null;
+  const tracked = third.filter(p => startThird.has(p.id));
+  row.thirdGrowth = tracked.length ? tracked.reduce((n,p) => n + roleScore(p) - startThird.get(p.id), 0) / tracked.length / 10 : null;
   row.traitGains = ownPlayers(s).reduce((n,p) => n + (p.play.traitProgress?.history || []).filter(h => h.reason !== 'admission' && h.day >= startDay && h.day < s.clock.day).length, 0);
   row.eventGains = ownPlayers(s).reduce((n,p) => n + (p.play.traitProgress?.history || []).filter(h => h.reason === 'event' && h.day >= startDay && h.day < s.clock.day).length, 0);
   row.eventCount = s.inbox.filter(e => e.kind === 'bigEvent' && e.day >= startDay && e.day < s.clock.day).length;
@@ -36,5 +40,8 @@ src = src.replace('const wasYear = s.recruit.year;', """const third = ownPlayers
 src = src.replace('yearsOut.push(row);', "yearsOut.push(row); if (out) await writeFile(out, JSON.stringify({ complete: false, seed, event: BIG.enabled, yearsOut }));")
 src = src.replace('const outObj = { traj,', 'const outObj = { complete: true, event: BIG.enabled, traj,')
 src = src.replace('playOwn(m); own.n++; continue;', "playOwn(m); own.n++; if (own.n % 10 === 0) console.error(`seed=${seed} event=${BIG.enabled} year=${y} matches=${own.n}`); continue;")
-assert 'recordBigEvent(st)' in src and 'row.thirdAbility' in src and "BIG.enabled = arg('event'" in src
+assert all(s in src for s in ('recordBigEvent(st)', 'row.thirdAbility', 'row.thirdGrowth', 'row.traitGains',
+    'recordTrainingMatch(s, res, fixture.id)', 'const friendly = s.comps[fixture.comp]', 'complete: false',
+    "BIG.enabled = arg('event'", 'respondToBigEvent(s, notice.id, choice.id)'))
+assert "if (V.engine && s.comps[fixture.comp]?.code !== 'friendly')" not in src
 (root / 'sim/test/bigEventReal.generated.mjs').write_text(src, encoding='utf-8')

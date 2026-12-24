@@ -168,7 +168,7 @@ export function respondToTalk(state, noticeId, choice) {
   const coolingDown = usedToday(state, p, coachKind[choice]) ||
     choice === 'encourage' && consultation && cond.meetUntil > day ||
     choice === 'encourage' && !consultation && hist.some(([d, t, c]) =>
-      day - d < TALK.playerGap && c === 'encourage' && !TALK_TOPICS[t].consultation) ||
+      day - d < TALK.encourageGap && c === 'encourage' && !TALK_TOPICS[t].consultation) ||
     choice === 'challenge' && cond.driveUntil > day;
   if (coolingDown) throw new Error('同じ働きかけの効果が残っています');
   let pair;

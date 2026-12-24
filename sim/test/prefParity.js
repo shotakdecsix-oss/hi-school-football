@@ -70,11 +70,12 @@ function finishYear(s){
 // B135（2026-12-22 SHO 承認）: 自動選出の割り当てを変えたため更新。新規開始の差は先発に連動する背番号（persons.*.play.no）だけ（種7・100001で確認）、
 // 年度替わり後は先発の違いによる成長の差も入る。sim/friendly.js を変更前に戻すと旧値と一致を確認。
 // 2026-12-23: 弱小校の勧誘候補の幅（上限 D・素材の抽選・項目のばらつき）。新規開始は一致。年度更新後の差は、声をかけていない候補12人（status が prospect の persons）だけ（main と突き合わせて確認）。
+// 2026-12-24: 部員の会話を週1回までに減らしたため、年度更新後の値を更新。新規開始は一致し、sim/talk.js を戻すと旧値と一致。
 const EXPECTED={
   // 年度更新後の全 state には勧誘候補プールも含まれる。2026-12-22（#677）: 弱小校の候補の軽減量を変更。新規開始は一致し、年度更新後の値だけ更新。
-  7:['94bbe1b83fbdbe7c0b07eb62bab96d9bc7dbf7c1be46e0341bbe628657af5235','71a8945e9c14ab58dbfb78410d312cf156112b01c784551c8d899dc94b3db0a0'],
-  11:['7670644f0387ac22e2e49c77e3b597722d2572062a3c9d219919087f28b1a6df','d180abd5ebb23c39bc9f1fecb6d64b41844b12cc3ca6cd060f87a515f55e6c0c'],
-  100001:['6f3184aa881f2343a04668c45fbb7056034d32829e4252f2c1379bca1ddc08f8','38164225cd269d850b437d008dbaef40846305550575e3145703b967d4c82c78']
+  7:['94bbe1b83fbdbe7c0b07eb62bab96d9bc7dbf7c1be46e0341bbe628657af5235','b64b2d2bef7f0b5f594b81d92e29b60aaf3fc76f74c0d4c6f8a8b8bb0bff25d6'],
+  11:['7670644f0387ac22e2e49c77e3b597722d2572062a3c9d219919087f28b1a6df','d65bd91eceacf7daa62b5a4b13ee11824b300f3bcce38e7b050ed1c0486ddf5b'],
+  100001:['6f3184aa881f2343a04668c45fbb7056034d32829e4252f2c1379bca1ddc08f8','999c3b01596df7814dd2720cb22a01f6777eea945ff8c80ee5d41be2d78c964d']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){

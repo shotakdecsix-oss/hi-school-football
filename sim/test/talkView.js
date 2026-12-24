@@ -19,21 +19,17 @@ const push = (state, topic, extra = {}) => {
 };
 const noticeOf = (state, nid) => state.inbox.find(e => e.id === nid);
 
-// 長押し停止: 会話が届いた日は止まり、応じて完了したら止まらない。表示できない会話では止まらない。
-// B115: 大事な話（ポジション争い）だけ止める。ほかの会話は止めない。
+// 長押し停止: 会話はどの話題でも止めない（SHO 2026-12-24）。ホームから開いて応じられる。
 const imp = push(original, 'positionCompetition');
 assert.ok(introLine(imp.state, noticeOf(imp.state, imp.id)), 'ポジション争いの文面が出る');
-assert.equal(eventsToday(imp.state), true, '大事な話が届いた日は進行が止まる');
-assert.equal(eventsToday(respondToTalk(imp.state, imp.id, 'watch').state), false, '応じたあとは止まらない');
+assert.equal(eventsToday(imp.state), false, 'ポジション争いでも進行は止まらない');
+assert.equal(openTalks(imp.state).length, 1, 'ホームから開ける');
 const a = push(original, 'settlingIn');
-assert.equal(eventsToday(a.state), false, '大事でない会話では止まらない（ホームに回す）');
+assert.equal(eventsToday(a.state), false, '会話では止まらない（ホームに回す）');
 const handled = respondToTalk(a.state, a.id, 'watch').state;
-assert.equal(eventsToday(handled), false, '応じたあとは止まらない');
 assert.ok(nextEventDay(original) === null || nextEventDay(original) > 0);
-const broken = structuredClone(imp.state); noticeOf(broken, imp.id).params.player = 'absent';
-assert.equal(eventsToday(broken), false, '選手が見つからない会話では止まらない');
 const old = structuredClone(imp.state); old.clock.day += TALK.expiresAfter;
-assert.equal(eventsToday(old), false, '期限切れの会話は止まらない');
+assert.equal(openTalks(old).length, 0, '無視すれば期限で消える');
 
 // 表示データ: 台詞は文面データのキー、応じ方は話題の選択肢、無料と行動枠。
 const view = talkView(a.state, noticeOf(a.state, a.id));
@@ -104,12 +100,12 @@ assert.ok(line.includes('1回') && line.includes('出場機会') && !line.includ
 assert.equal(weeklyTalkLine(original, { day: 10 }), null);
 assert.deepEqual(checkState(hist), []);
 
-// 日進行で届いた会話が表示できる（長押しは届いた日に止まる）。
-let run = original, stoppedOnTalk = false;
-for (let d = 0; d < 60 && !stoppedOnTalk; d++) {
-  const step = advanceDay(run); run = step.state;
+// 日進行で届いた会話が表示できる（届いても日送りは止まらない）。
+let run = original, shown = false;
+for (let d = 0; d < 60 && !shown; d++) {
+  run = advanceDay(run).state;
   const todays = run.inbox.filter(n => n.kind === 'talk' && n.day === run.clock.day);
-  if (todays.length) { stoppedOnTalk = step.stop && !!talkView(run, todays[0]); break; }
+  if (todays.length) shown = !eventsToday(run) && !!talkView(run, todays[0]);
 }
-assert.ok(stoppedOnTalk, '届いた日に stop が立ち、表示データが作れる');
-console.log('OK 部員との交流の画面: 長押し停止・枠・再読込・覗く二重適用・履歴・週報');
+assert.ok(shown, '届いた会話の表示データが作れて、その日に日送りが止まらない');
+console.log('OK 部員との交流の画面: 日送りを止めない・枠・再読込・覗く二重適用・履歴・週報');

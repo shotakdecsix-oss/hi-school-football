@@ -3,7 +3,7 @@ import { PURPOSE, randomInt } from './rng.js';
 export const TALK = Object.freeze({
   // 発生条件と抽選率は初期値・未測定。
   minConcern: 30, rivalGap: .1, unfamiliar: .6, shallowLink: .2, chance: 50, campChance: 25, rollMax: 99,
-  perWeek: 3, playerGap: 7, topicGap: 14, expiresAfter: 3, historyLimit: 6,
+  perWeek: 1, playerGap: 28, topicGap: 28, encourageGap: 7, expiresAfter: 3, historyLimit: 6,
   weekDays: 7, newcomerDays: 30, formationDays: 14, beforeMatchDays: 2,
   lightMorale: 5, consultationMorale: 6, driveDays: 7,
   linkGain: .03, linkMax: .04, sameGradeLink: 1.5, pairGap: 28,
@@ -37,16 +37,20 @@ export function allowedChoice(topic, choice) {
   return Object.hasOwn(TALK_TOPICS, topic) && TALK_TOPICS[topic].choices.includes(choice);
 }
 
+const topicGroup = topic => TALK_TOPICS[topic]?.concern ?? topic;
+
 // candidates に渡すのは選手・日程・試合記録から読み取った事実だけ。
 export function talkCandidates({ day, players, recent, matchIn, blocked, weekStart }) {
   if (blocked || matchIn === 0 || recent.some(e => e.day === day) ||
       recent.filter(e => e.day >= weekStart && e.day < day).length >= TALK.perWeek) return [];
   const candidates = [];
+  // 同じ話題（不満の中身が同じものを含む）は、別の選手でも topicGap の間は出さない。
+  const usedTopics = new Set(recent.filter(e => day - e.day < TALK.topicGap).map(e => topicGroup(e.topic)));
   for (const p of players) {
     const history = recent.filter(e => e.player === p.id);
     if (history.some(e => day - e.day < TALK.playerGap)) continue;
     const add = (topic, trigger) => {
-      if (!history.some(e => e.topic === topic && day - e.day < TALK.topicGap)) {
+      if (!usedTopics.has(topicGroup(topic))) {
         candidates.push({ player: p.id, topic, trigger, prior: TALK_TOPICS[topic].priority,
           weight: topic === 'beforeBigMatch' && p.bigStageWeak ? TALK.bigStageDrawWeight : TALK.neutral });
       }

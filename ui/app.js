@@ -17,7 +17,7 @@ import {proNews} from '../sim/careers.js';
 import {TalkPopup} from './talk.js';
 import {respondToTalk,joinPeek} from '../sim/clubTalk.js';
 import {resultView,introLine,talkNoticeOpen} from '../sim/talkView.js';
-import {isPopupTalk} from '../sim/interrupts.js';
+import {isPopupNotice} from '../sim/interrupts.js';
 import {ArcPopup} from './arc.js';
 import {respondToArc} from '../sim/arcClub.js';
 import {arcScene,arcResultView} from '../sim/arcView.js';
@@ -107,7 +107,7 @@ function App() {
   const devDialog=useRef(),devSeek=useRef(null),[devDate,setDevDate]=useState(''),[devProgress,setDevProgress]=useState(null),[devResult,setDevResult]=useState('');
   const [devNotices,setDevNotices]=useState(true),[devMatches,setDevMatches]=useState(true),[devCounts,setDevCounts]=useState(null);
   const [autoSub]=usePreference('match.autoSub',AUTO_SUB_DEFAULT,{valid:v=>AUTO_SUB_LIMITS.includes(v)}); // 自動の試合も試合画面と同じ自動交代の設定
-  const [succOpen,setSuccOpen]=useState(false),[succClosed,setSuccClosed]=useState(null),[laterTalk,setLaterTalk]=useState([]),[talkOpen,setTalkOpen]=useState(null),[talkResult,setTalkResult]=useState(null),[peekSeen,setPeekSeen]=useState([]);
+  const [succOpen,setSuccOpen]=useState(false),[succClosed,setSuccClosed]=useState(null),[talkOpen,setTalkOpen]=useState(null),[talkResult,setTalkResult]=useState(null),[peekSeen,setPeekSeen]=useState([]);
   const [laterArc,setLaterArc]=useState([]),[arcOpen,setArcOpen]=useState(null),[arcResult,setArcResult]=useState(null); // B79-A4 続きもの
   const [holding,setHolding]=useState(false), advancePress=useRef(null), heldClick=useRef(false);
   const [reviewOpen,setReviewOpen]=useState(false),[newsId,setNewsId]=useState(null),[chosenFixture,setChosenFixture]=useState(null);
@@ -509,9 +509,9 @@ function App() {
     if(succYear)await changeTraining(s=>acknowledgeReport(s,pending.id));
   }
   const succAct=f=>{setError('');try{f(game);}catch(e){setError(e.message);return;}changeTraining(f);};
-  // 会話の通知は他の通知より後。自動で出すのは大事な話（ポジション争い・大一番の前。sim/interrupts.js）だけ。ほかはホームの「今日の一人」から開く。
+  // 会話は自動で出さない（SHO 2026-12-24）。ホームの「今日の一人」「今日やること」から開いたときだけ。
   const talkNotice=game&&!succession&&!animation&&!match&&!pending&&!breakthrough&&!birthday&&!campOpen&&!compEnd&&!pros?(talkResult?game.inbox.find(e=>e.id===talkResult.id)
-    :game.inbox.find(e=>e.kind==='talk'&&talkNoticeOpen(game,e)&&(e.id===talkOpen||e.day===day&&isPopupTalk(e)&&!laterTalk.includes(e.id))&&introLine(game,e))):null;
+    :game.inbox.find(e=>e.kind==='talk'&&talkNoticeOpen(game,e)&&e.id===talkOpen&&introLine(game,e))):null;
   async function answerTalk(choice){
     const notice=talkNotice;let effect={};
     if(!notice||talkResult)return;
@@ -519,9 +519,9 @@ function App() {
     const ok=await changeTraining(s=>{const r=respondToTalk(s,notice.id,choice);effect=r.effect;return r.state;});
     if(ok)setTalkResult(resultView(before,notice,choice,effect));
   }
-  // B79-A4 続きもの: 会話（大事な話）のあと。届いた日はポップアップ、「あとで」はホームの「今日の一人」から開く。
+  // B79-A4 続きもの: 開いている会話があればそのあと。届いた日はポップアップ、「あとで」はホームの「今日の一人」から開く。
   const arcNotice=game&&!talkNotice&&!succession&&!animation&&!match&&!pending&&!breakthrough&&!birthday&&!campOpen&&!compEnd&&!pros?(arcResult?game.inbox.find(e=>e.id===arcResult.id)
-    :game.inbox.find(e=>e.kind==='arc'&&!e.done&&e.params.expires>day&&(e.id===arcOpen||e.day===day&&isPopupTalk(e)&&!laterArc.includes(e.id))&&arcScene(game,e))):null;
+    :game.inbox.find(e=>e.kind==='arc'&&!e.done&&e.params.expires>day&&(e.id===arcOpen||e.day===day&&isPopupNotice(e)&&!laterArc.includes(e.id))&&arcScene(game,e))):null;
   async function answerArc(choice){
     const notice=arcNotice;let res=null;
     if(!notice||arcResult)return;
@@ -531,7 +531,7 @@ function App() {
   }
   function laterArcNow(){if(arcNotice)setLaterArc(v=>[...v,arcNotice.id]);setArcOpen(null);setError('');}
   function closeArcResult(){setArcResult(null);setArcOpen(null);setError('');}
-  function laterTalkNow(){if(talkNotice)setLaterTalk(v=>[...v,talkNotice.id]);setTalkOpen(null);setError('');}
+  function laterTalkNow(){setTalkOpen(null);setError('');}
   function closeTalkResult(){setTalkResult(null);setTalkOpen(null);setError('');}
   async function joinPeekNow(peek){
     if(await changeTraining(s=>joinPeek(s,peek.cand).state))setPeekSeen(v=>[...v,peek.key]);

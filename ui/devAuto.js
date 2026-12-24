@@ -9,12 +9,9 @@ import {proNews} from '../sim/careers.js';
 import {successionPending,successionView,inheritAceNumber} from '../sim/succession.js';
 import {setCaptain} from '../sim/captain.js';
 import {ownPlayers,isActivePlayer} from '../sim/players.js';
-import {talkNoticeOpen,introLine} from '../sim/talkView.js';
-import {respondToTalk} from '../sim/clubTalk.js';
-import {TALK_TOPICS} from '../sim/talk.js';
 import {respondToArc} from '../sim/arcClub.js';
 import {arcChoices} from '../sim/arc.js';
-import {interruptMode,isPopupTalk} from '../sim/interrupts.js';
+import {interruptMode} from '../sim/interrupts.js';
 import {reserveTiredSubs} from '../sim/fatigueSuggest.js';
 import {dateLabel} from '../sim/clock.js';
 import {calculateToMinute} from './matchCalculation.js';
@@ -24,7 +21,7 @@ const KIND={growth:'週報',monthly:'月報',retirement:'引退',generation:'卒
 // 通常の日送りが止まる理由（今日の通知と要対応。試合は含めない）。
 export function stopNotices(state){
   const day=state.clock.day;
-  return state.inbox.filter(e=>!e.done&&(e.need||e.day===day&&interruptMode(e)!=='home'&&(e.kind!=='talk'||talkNoticeOpen(state,e)&&!!introLine(state,e))))
+  return state.inbox.filter(e=>!e.done&&(e.need||e.day===day&&interruptMode(e)!=='home'))
     .map(e=>KIND[e.kind]||e.kind);
 }
 const matchLabel=(state,m)=>`${state.comps[m.comp].name} 対 ${state.schools[opponentId(state,m)].name}`;
@@ -50,8 +47,6 @@ export function autoNotices(state){
     }
   }
   const first=(choices,respond)=>{for(const c of choices){try{apply(s=>respond(s,c).state);return;}catch{}}};
-  for(const e of today('talk'))if(isPopupTalk(e)&&talkNoticeOpen(next,e)&&introLine(next,e))
-    first(TALK_TOPICS[e.params.topic].choices,(s,c)=>respondToTalk(s,e.id,c));
   for(const e of today('arc'))if(e.params.expires>next.clock.day){
     const run=next.club.arcs?.run.find(r=>r.type===e.params.type&&r.a===e.params.a&&r.b===e.params.b&&r.ep===e.params.ep);
     if(run)first(arcChoices(run.type,run.ep),(s,c)=>respondToArc(s,e.id,c));

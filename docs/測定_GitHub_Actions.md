@@ -34,13 +34,15 @@
 - 対象の `ref` の道具に分割対応が無い（この仕組みより前の版）ときは、`shards: 1` にする。
 
 ## 分割数の目安
-1ジョブ 20〜30分以内にする。runner は 4 コア。
+1ジョブ 20〜30分以内にする。runner は 4 コア。下は 2026-12-24 の実測（小件数。`calib` 200試合が 4分18秒）からの換算。
 
-| 道具 | 1ジョブの目安 |
-|---|---|
-| calib・trait・contrast・shapecmp・sens | 500試合 |
-| style | `--n 24`（168試合）。`--n 96` は 4 分割 |
-| batch・freeze（1コアで回る） | 100試合 |
+| 道具 | 1試合（1コア） | 1ジョブ約20分の量 |
+|---|---|---|
+| calib・trait・contrast・shapecmp・sens（4コア） | 約5〜6秒 | 800試合 |
+| style（4コア） | 約7秒 | `--n 96`（672試合）は 2 分割 |
+| batch・freeze（1コア） | 約3〜4秒 | 300試合 |
+
+準備と合算で、ほかに 1分ほど。
 
 ## 結果の読み方
 ```
@@ -50,7 +52,7 @@ git show FETCH_HEAD:summary.json   # complete・各 run の missing・errors・o
 ```
 - `runs/<実行番号>/` に過去の分も残る。`raw/` は分割ごとの生の結果。
 - 欠けた分割があると `summary.md` に番号と失敗の末尾が出て、Actions は赤になる。数字は揃った分だけ。
-- `batch` の「所要」の行は合算では出ない。
+- 合算では `batch` の「所要」の行は出ず、`style` の見出しの秒数は 0 になる（数字は同じ）。
 
 ## 再実行
 - **欠けた分だけ**: 同じ指示ファイルのまま push し直す（`git commit --allow-empty -m rerun; git push`）。道具・引数・`env`・分割数と、`engine/`・`data/`・`sim/`・`tools/`・`package.json` が同じ分割は、結果ブランチから引き継いで飛ばす。

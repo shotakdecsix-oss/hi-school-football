@@ -65,6 +65,7 @@ function One({cards,at,onNext,onSkip}) {
           ${join.scouted?html`<span class="ent-scout"><${Star}/>声をかけた選手</span>`:null}
           ${open&&join.special?html`<span class="ent-special"><${LineIcon} name="star"/>特別・${join.special}</span>`:null}</p>
         ${open?html`<h3>${card.head}</h3><${RankBox} rank=${join.rank} name=${join.rankName}/>
+          ${join.words?html`<p class="ent-words">「${join.words}」</p>`:null}
           ${join.futures.length?html`<p class="ent-futures">${join.futures.map(n=>html`<span key=${n}>未来の${n}</span>`)}</p>`:null}`:
           html`<h3>入部の日</h3><p class="ent-lead">${card.lead}</p><span class="ent-timer" aria-hidden="true"><i></i></span>`}
       </div>

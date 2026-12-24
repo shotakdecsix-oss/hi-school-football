@@ -20,6 +20,7 @@
 .recruit-layout .recruit-recommendation h3 { margin: 0; color: var(--ui-lilac-ink, #584080); }
 .recruit-layout .recruit-recommendation .line-icon { color: inherit; }
 .recruit-layout .recruit-recommendation p { margin: 4px 0 0; }
+.recruit-layout .recruit-intro, .recruit-layout .recruit-recommendation .recruit-voice { margin: 4px 0; font-weight: 700; overflow-wrap: anywhere; }
 .recruit-layout .scouting-ranges span {
   padding: 4px 6px;
   border: 1px solid var(--soft-line);

@@ -39,6 +39,14 @@
 .ent-card .ent-avatar { width: 124px; height: 132px; }
 .ent-info { display: grid; flex: 1; gap: 4px; min-width: 0; text-align: left; }
 .ent-info h3 { font-size: 24px; font-weight: 900; line-height: 1.2; overflow-wrap: anywhere; }
+.ent-words { font-size: 14px; font-weight: 700; line-height: 1.4; }
+/* 低い画面（667×375）でも、一言を足して「次の発表へ」が切れないように詰める */
+@media (max-height: 380px) {
+  .ent-info { gap: 2px; }
+  .ent-info h3 { font-size: 20px; }
+  .ent-words { font-size: 12px; line-height: 1.3; }
+  .entrance .ent-screen { padding-bottom: max(var(--safe-bottom, 0px), 8px); }
+}
 .ent-badges, .ent-futures, .ent-all p { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .ent-pos { padding: 1px 8px; font-size: 12px; font-weight: 900; white-space: nowrap; color: var(--school-on); background: var(--school); border: 2px solid var(--game-line); border-radius: 7px; }
 .ent-scout, .ent-special { display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px; font-size: 11px; font-weight: 800; white-space: nowrap; border: 2px solid var(--game-line); }

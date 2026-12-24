@@ -6,6 +6,8 @@ import { aptitudeAtRole, currentRoles, slotPositions } from '../sim/friendly.js'
 import { matchClockLabel, sentOffSlots } from '../sim/matchClock.js';
 import { substitutionReadout } from '../sim/matchReadout.js';
 import { LineupPitch, PlayerPin, TacticControls } from './tactics.js';
+import { usePlayerPreview } from './playerCard.js';
+import { PlayerHoldDetail } from './playerDetail.js';
 import { lineupPoints } from './lineupCohesion.js';
 import { LiveZoneEditor } from './liveZones.js';
 import { LateModeBar, applyLateChoice } from './lateGame.js';
@@ -36,6 +38,7 @@ function playerStatus(row, incoming) {
 }
 
 function LivePlayers({ view, persons, data, firstSlot, busy, act }) {
+  const quick = usePlayerPreview(), holdOf = id => persons[id]?.play ? quick.bind(persons[id]) : undefined; // 長押しで詳細
   const [slot, setSlot] = useState(firstSlot ?? null), [swap, setSwap] = useState(false), [other, setOther] = useState(null);
   const { input, frame, events } = view, { formation, shape } = input.teams[0];
   const positions = slotPositions(formation, shape), roles = currentRoles(input, 0, frame.t, events);
@@ -59,7 +62,7 @@ function LivePlayers({ view, persons, data, firstSlot, busy, act }) {
       ${points.map(([x,y],i)=>{
         const row=data.current[i];
         return html`<${PlayerPin} key=${i} player=${persons[row.id]??row.player} position=${positions[i]} role=${roles[i]}
-          selected=${slot===i||swap&&other===i} live=${{fitness:row.fitness,status:playerStatus(row,pendingIn(i)),blocked:busy||blocked(row)}}
+          selected=${slot===i||swap&&other===i} hold=${holdOf(row.id)} live=${{fitness:row.fitness,status:playerStatus(row,pendingIn(i)),blocked:busy||blocked(row)}}
           onClick=${()=>select(i)} style=${{left:`${x}%`,top:`${y}%`}}/>`;
       })}
     <//>
@@ -73,7 +76,7 @@ function LivePlayers({ view, persons, data, firstSlot, busy, act }) {
         html`<p class="muted">${swap?'ピッチから2人を選ぶ':'下げる選手を選ぶ'}</p>`}
       ${picked && swap && incoming?html`<p>${label(incoming)}<br/>適性 ${apt(picked,slot)} → ${apt(picked,other)} ／ ${apt(incoming,other)} → ${apt(incoming,slot)}</p>`:null}
       ${picked && !swap?html`<div class="live-bench" aria-label="控え">
-        ${candidates.map(r=>html`<button key=${r.id} aria-pressed=${other===r.index} disabled=${busy||full} onClick=${()=>setOther(r.index)}>
+        ${candidates.map(r=>html`<button key=${r.id} ...${holdOf(r.id)} aria-pressed=${other===r.index} disabled=${busy||full} onClick=${()=>setOther(r.index)}>
           <span>${label(r)}</span><small>適性 ${apt(r,slot)}/20</small></button>`)}
         ${!candidates.length?html`<p>選べる控えがいません</p>`:null}
       </div>`:null}
@@ -81,6 +84,7 @@ function LivePlayers({ view, persons, data, firstSlot, busy, act }) {
       ${picked?html`<button class="primary" disabled=${busy||!incoming||blocked(picked)||!swap&&full} onClick=${reserve}>
         ${swap?'入れ替えを予約':full?'交代人数の上限':'交代を予約'}</button>`:null}
     </section>
+    ${quick.preview?html`<${PlayerHoldDetail} player=${quick.preview.player} onClose=${quick.close}/>`:null}
   </div>`;
 }
 
@@ -100,6 +104,12 @@ export function LiveLineup({ view, persons = {}, firstTab = 'players', firstSlot
   const dialog=useRef(null), [tab,setTab]=useState(firstTab), [error,setError]=useState(''), [revision,setRevision]=useState(0);
   const sending=useRef(false);
   useEffect(()=>{dialog.current.showModal();},[]);
+  // J（pro.html）は coach.css を読まず、ピッチが崩れて控えが押せない。開いている間だけ足す（J の他の画面の見た目は変えない）
+  useEffect(()=>{
+    if(document.querySelector('link[href$="ui/coach.css"]'))return;
+    const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('./coach.css',import.meta.url).href;
+    document.head.append(link);return ()=>link.remove();
+  },[]);
   const { input, frame, events } = view, { rules } = input, pending = view.lineupQueue ?? {};
   const data = substitutionReadout(input,frame,events);
   const reds = sentOffSlots(events, frame.t), gone = reds[0] ?? 0;

@@ -16,6 +16,7 @@ import { campName } from '../sim/clubActivities.js';
 import { campResult } from '../sim/campReport.js';
 import { CampRows } from './campResult.js';
 import { newSpecials } from '../sim/playerTypes.js';
+import { joinWords } from '../sim/words.js';
 
 const PRO = ['gradpro', 'turnpro', 'pro'];
 const fullName = (p) => (Array.isArray(p.name) ? p.name.join(' ') : p.name);
@@ -35,11 +36,12 @@ export function revealCards(state, report) {
     add(`trait:${g.id}:${g.trait}:${g.day}`, g.id, (x) => ({ tone: bad ? 'plain' : 'trait', title: bad ? '気になる変化' : 'スキルの発現',
       lead: `${fullName(x)}の動きが変わった…`, head: traitName(g.trait), body: html`<p>${fullName(x)}（${x.grade}年）が身につけました。</p>` }));
   }
-  if (report.kind === 'generation') for (const id of p.entrants || []) add(`join:${report.id}:${id}`, id, (x) => {
+  const hello = report.kind === 'generation' ? joinWords(state.meta.seed, (p.entrants || []).map(person).filter(Boolean)) : null;
+  if (hello) for (const id of p.entrants || []) add(`join:${report.id}:${id}`, id, (x) => {
     const rank = highSchoolRank(roleScore(x)), future = futureWeaponTraits(x).map(traitName).filter(Boolean);
     const scouted = (p.recruited || []).includes(id);
     return { kit: schoolKit(state.schools[state.ownSchool], state.ownSchool), tone: scouted ? 'gold' : 'plain', title: '入部の日', lead: scouted ? '声をかけた、あの選手が…' : '新しい部員が門をくぐる…', head: fullName(x),
-      join: { pos: conversionPositionLabel(primaryPosition(x)), rank, rankName: rankName(rank), scouted, futures: future, special: specials.find((s) => s.id === id)?.special ?? null } };
+      join: { pos: conversionPositionLabel(primaryPosition(x)), rank, rankName: rankName(rank), scouted, futures: future, special: specials.find((s) => s.id === id)?.special ?? null, words: hello[id] } };
   });
   if (report.kind === 'growth' || report.kind === 'camp') for (const { id, special } of specials) add(`special:${id}`, id, (x) => ({
     tone: 'gold', title: '特別タイプ', lead: `${fullName(x)}を、周りがこう呼び始めた…`, head: special,

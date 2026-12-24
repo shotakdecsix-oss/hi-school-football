@@ -1,3 +1,4 @@
+import { telop } from '../data/matchTelop.js';
 import { enableCues, drainCues } from '../engine/cue.js';
 import { enableStats, getStats, snapshotStats, restoreStats } from '../engine/stats.js';
 import { enableExtreme, snapshotExtreme, restoreExtreme } from '../engine/extreme.js';
@@ -59,7 +60,7 @@ export function participants(input, events) {
   for (const e of events) applyLineupEvent(teams, e, input);
   return teams;
 }
-export function commentary(input, events = [], { shotXg = true, names = ['自校', '相手'] } = {}) {
+export function commentary(input, events = [], { shotXg = true, names = ['自校', '相手'], telops = false } = {}) {
   const teams = input.teams.map(t => t.players.slice());
   const label = p => p ? `${p.no} ${p.name}` : '選手';
   let half = 1;
@@ -97,7 +98,14 @@ export function commentary(input, events = [], { shotXg = true, names = ['自校
       text = ok ? `入れ替え: ${label(pa)} ⇄ ${label(pb)}` : '入れ替えできませんでした（退場・負傷・倒れている選手は対象外）';
       if (ok) { teams[k][slot] = pb; teams[k][bench] = pa; }
     }
-    return { t, type, text };
+    // シュート・セーブの一言（自校の分だけ。telops を指定した画面の実況に添える）
+    let line = '';
+    if (telops && k === 0 && (type === EVENT.SHOT || type === EVENT.SAVE)) {
+      const p = teams[Math.floor(e[3] / 11)]?.[e[3] % 11];
+      const dist = type === EVENT.SHOT && e.length >= 8 ? Math.sqrt((52.5 - Math.abs(e[5])) * (52.5 - Math.abs(e[5])) + e[6] * e[6]) : undefined;
+      line = telop(type === EVENT.SHOT ? 'シュート' : 'セーブ', `${input.seed}:${t}`, { name: p?.name ?? '' }, { dist });
+    }
+    return line ? { t, type, text, telop: line } : { t, type, text };
   }).filter(e => e.text);
 }
 // 90分＋30分延長の規定は観戦の実行時だけ受け付ける。セーブの入力検査は従来の規定を使う。

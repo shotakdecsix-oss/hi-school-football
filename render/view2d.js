@@ -85,6 +85,8 @@ const wedge = (x, y, a, h, r) => {
   return `M${p(x)} ${p(y)}L${p(x + r * c(a - h))} ${p(y + r * s(a - h))}A${r} ${r} 0 ${h > Math.PI / 2 ? 1 : 0} 1 ${p(x + r * c(a + h))} ${p(y + r * s(a + h))}Z`;
 };
 
+const DOT = 1.5; // 選手の丸・番号の倍率（小さくて両チームが見分けにくい。B129）
+
 // opt.view: 認知の表示（0=なし 1=向きと、一人の選手（f.seeBy）の視野と見え方 2=向きと、全員の視野）。f.face がなければ（認知なし）何も出さない
 export function actorsSvg(f, roles = false, opt = {}) {
   const view = f.face ? opt.view | 0 : 0, sb = f.seeBy ?? -1, kc = opt.colors; // kc: data/kits.js の matchKits の結果（無ければ赤・青）
@@ -101,19 +103,19 @@ export function actorsSvg(f, roles = false, opt = {}) {
       const x = f.xy[2 * sb].toFixed(2), y = f.xy[2 * sb + 1].toFixed(2);
       s += `<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="#ffe600" stroke-width="0.12" stroke-dasharray="0.6 0.6" opacity="0.5"/>` // 相手の気配が分かる範囲
         + `<circle cx="${x}" cy="${y}" r="10" fill="none" stroke="#7ec8ff" stroke-width="0.12" stroke-dasharray="0.6 0.6" opacity="0.5"/>` // 味方の気配が分かる範囲
-        + (f.own === sb ? '' : `<circle cx="${x}" cy="${y}" r="1.7" fill="none" stroke="#ffe600" stroke-width="0.25" stroke-dasharray="0.5 0.4"/>`);
+        + (f.own === sb ? '' : `<circle cx="${x}" cy="${y}" r="2.4" fill="none" stroke="#ffe600" stroke-width="0.25" stroke-dasharray="0.5 0.4"/>`);
     }
   }
   for (let i = 0; i < 22; i++) {
     const x = f.xy[2 * i].toFixed(2), y = f.xy[2 * i + 1].toFixed(2), gk = i % 11 === 0;
     const rc = roles && f.act ? ROLE_COL[f.act[i]] || '#fff' : gk ? '#ffd60a' : '#fff';
-    if (f.own === i) s += `<circle cx="${x}" cy="${y}" r="2" fill="none" stroke="#ffe600" stroke-width="0.35" opacity="0.9"/>`;
+    if (f.own === i) s += `<circle cx="${x}" cy="${y}" r="2.7" fill="none" stroke="#ffe600" stroke-width="0.4" opacity="0.9"/>`;
     const dim = view === 1 && f.see && i !== sb ? 0.25 + 0.75 * f.see[i] : 1; // 視点の選手に分かっていない選手は薄く
     if (view === 1 && f.see && f.vis && sb >= 0 && i !== sb && (i < 11) === (sb < 11) && f.vis[i] < 0.5 && f.see[i] >= 0.25) { // いま視野の外だが、直前に見て覚えている味方
-      s += `<circle cx="${x}" cy="${y}" r="2.4" fill="none" stroke="#ffe600" stroke-width="0.22" stroke-dasharray="0.35 0.35" opacity="0.9"/>`;
+      s += `<circle cx="${x}" cy="${y}" r="3.1" fill="none" stroke="#ffe600" stroke-width="0.22" stroke-dasharray="0.35 0.35" opacity="0.9"/>`;
     }
     const edge = grassLike(shirtOf(i)); // 芝に紛れる色（緑・黄緑）は、輪を太くして外側に黒い縁を足す
-    s += `<g opacity="${dim.toFixed(2)}">` + (edge ? `<circle cx="${x}" cy="${y}" r="${roles ? 1.32 : 1.27}" fill="none" stroke="#111" stroke-width="0.24"/>` : '')
+    s += `<g opacity="${dim.toFixed(2)}" transform="translate(${x} ${y}) scale(${DOT}) translate(${-x} ${-y})">` + (edge ? `<circle cx="${x}" cy="${y}" r="${roles ? 1.32 : 1.27}" fill="none" stroke="#111" stroke-width="0.24"/>` : '')
       + `<circle cx="${x}" cy="${y}" r="1" fill="${shirtOf(i)}" stroke="${!roles && lum(shirtOf(i)) > 0.85 && !gk && !edge ? '#555' : rc}" stroke-width="${roles ? 0.4 : edge ? 0.3 : 0.2}"/>`
  + patSvg(+x, +y, kc?.[i < 11 ? 0 : 1], gk)
       + `<text x="${x}" y="${y}" dy="0.5" font-size="1.3" fill="${lum(shirtOf(i)) > 0.6 ? '#111' : '#fff'}"${kc?.[i < 11 ? 0 : 1]?.pat && !gk ? ' stroke="#111" stroke-width="0.2" paint-order="stroke"' : ''} text-anchor="middle" font-family="sans-serif">${(i % 11) + 1}</text>`;

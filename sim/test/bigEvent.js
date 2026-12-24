@@ -60,6 +60,9 @@ for (const { id } of bigEventView(base, notice).choices) {
   const a = respondToBigEvent(base, notice.id, id), b = respondToBigEvent(deserialize(serialize(base)), notice.id, id);
   assert.deepEqual(a.result.gains, b.result.gains);
   assert.equal(a.result.outcome, b.result.outcome);
+  if (a.result.outcome === 'great') assert.ok(a.result.trait, '大成功は特性を得る');
+  if (a.result.outcome === 'good') assert.ok(a.result.gains.every(([, n]) => n <= 20), '成功の加算上限');
+  if (a.result.outcome === 'great') assert.ok(a.result.gains.every(([, n]) => n <= 30), '大成功の加算上限');
   assert.deepEqual(checkState(a.state), []);
   assert.deepEqual(deserialize(serialize(a.state)), a.state);
   const before = base.persons[notice.params.player], after = a.state.persons[notice.params.player];
@@ -70,6 +73,16 @@ for (const { id } of bigEventView(base, notice).choices) {
   assert.throws(() => respondToBigEvent(a.state, notice.id, id), /兆し/);
 }
 assert.throws(() => respondToBigEvent(base, notice.id, 'nothing'), /不正/);
+
+// 大成功は特性付きで、成功より大きい加算になる（上限が近い能力は到達点で止まる）。
+let greatResult;
+for (let seed = 1; seed <= 200 && !greatResult; seed++) {
+  const s = structuredClone(base); s.meta.seed = seed;
+  const r = respondToBigEvent(s, notice.id, bigEventView(s, notice).choices[0].id);
+  if (r.result.outcome === 'great') greatResult = r;
+}
+assert.ok(greatResult?.result.trait, '大成功では特性を得る');
+assert.ok(greatResult.result.gains.every(([k, n]) => n <= 30 && (n >= 20 || n === abilityCeiling(base.persons[notice.params.player], k) - base.persons[notice.params.player].play.ab[k])));
 
 // 期限切れは何も起きない。
 const late = structuredClone(base); late.clock.day = notice.params.expires;

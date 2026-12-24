@@ -1,0 +1,29 @@
+"""実エンジンの比較測定台を既存の成長測定台から生成する。"""
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[2]
+src = (root / 'tools/growthbalance.mjs').read_text(encoding='utf-8')
+src = src.replace("'../sim/", "'../").replace("'../engine/", "'../../engine/")
+src = src.replace("import { writeFile } from 'node:fs/promises';", """import { writeFile } from 'node:fs/promises';
+import { BIG, FIT, recordBigEvent, openBigEvents, bigEventView, respondToBigEvent } from '../bigEvent.js';
+import { personalityOf } from '../personality.js';
+""")
+src = src.replace("const variant = arg('variant', 'base')", "BIG.enabled = arg('event', 'on') === 'on';\nconst variant = arg('variant', 'engine')")
+src = src.replace('recordYearEvents(st); recordGrowthHistoryDaily(st); recordClubTalk(st); recordClubArcs(st);',
+                  'recordYearEvents(st); recordGrowthHistoryDaily(st); recordClubTalk(st); recordClubArcs(st); recordBigEvent(st);')
+src = src.replace('s = after; return after;', """s = after;
+  const notice = openBigEvents(s)[0];
+  if (notice) {
+    const view = bigEventView(s, notice), fit = FIT[personalityOf(view.player).type] || {};
+    const choice = view.choices.reduce((a,b) => (fit[b.id] ?? 0) > (fit[a.id] ?? 0) ? b : a);
+    s = respondToBigEvent(s, notice.id, choice.id).state;
+  }
+  return s;""")
+src = src.replace('const wasYear = s.recruit.year;', """const third = ownPlayers(s).filter(p => p.grade === 3 && p.status === 'student');
+  row.thirdAbility = third.length ? third.reduce((n,p) => n + roleScore(p), 0) / third.length / 10 : null;
+  row.traitGains = ownPlayers(s).reduce((n,p) => n + (p.play.traitProgress?.history || []).filter(h => h.reason !== 'admission' && h.day >= startDay && h.day < s.clock.day).length, 0);
+  row.eventGains = ownPlayers(s).reduce((n,p) => n + (p.play.traitProgress?.history || []).filter(h => h.reason === 'event' && h.day >= startDay && h.day < s.clock.day).length, 0);
+  row.eventCount = s.inbox.filter(e => e.kind === 'bigEvent' && e.day >= startDay && e.day < s.clock.day).length;
+  const wasYear = s.recruit.year;""")
+assert 'recordBigEvent(st)' in src and 'row.thirdAbility' in src and "BIG.enabled = arg('event'" in src
+(root / 'sim/test/bigEventReal.generated.mjs').write_text(src, encoding='utf-8')

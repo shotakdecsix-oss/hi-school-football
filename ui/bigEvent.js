@@ -36,7 +36,7 @@ export function BigEventDialog({ state, notice, result, busy, error, onChoose, o
     ${phase.endsWith('great') ? html`<${Bits} n=${60} cls="big-confetti"/>` : phase.endsWith('wall') ? html`<${Bits} n=${40} cls="big-rain"/>` : html`<${Bits} n=${18} cls="big-sparks"/>`}
     <div class="big-stage">
       <figure class="big-hero"><span class="big-ring" aria-hidden="true"></span>
-        <${Portrait} player=${player} size=${190} kit=${schoolPortraitKit(state, player)}/>
+        <${Portrait} player=${player} size=${190} mood=${phase.endsWith('great') || phase.endsWith('good') ? 2 : phase.endsWith('wall') ? -1 : 0} kit=${schoolPortraitKit(state, player)}/>
         <figcaption><b>${player.name.join(' ')}</b><small>${player.grade}年・${primaryPosition(player)}</small></figcaption></figure>
       <div class="big-body">
         <header><span class="big-kicker">${result ? '結果' : '兆し'}</span><h2>${title}</h2></header>

@@ -22,7 +22,7 @@ export const BIG = {
   breakthroughGap: 180, room: 10,              // 飛躍から半年は対象外。伸びしろ（10=能力1）が2能力以上ある人だけ
   conditionalWeight: 3, returnDays: 21,
   // [下限, 上限] は保存値（10=能力1）。3能力それぞれに足す。到達点（abilityCeiling）は超えない。
-  great: [10, 16], greatWithTrait: [4, 7], good: [4, 8], wallForm: -2, greatForm: 2,
+  great: [20, 30], good: [10, 20], wallForm: -2, greatForm: 2,
 };
 // 性格ごとの関わり方の相性（+1 合う・-1 合わない・無いものは 0）。画面には数値を出さない。
 export const FIT = Object.freeze({
@@ -30,7 +30,7 @@ export const FIT = Object.freeze({
   diligent: { basic: 1, trust: -1 }, steady: { trust: 1, push: -1 }, leader: { trust: 1, side: -1 },
 });
 // [大成功, 成功] の％。残りは壁。
-export const ODDS = Object.freeze({ 1: [35, 45], 0: [18, 47], '-1': [8, 37] });
+export const ODDS = Object.freeze({ 1: [12, 68], 0: [6, 59], '-1': [3, 42] });
 export const OUTCOMES = ['wall', 'good', 'great'];
 const STYLES = ['push', 'trust', 'basic', 'side'];
 const THEMES = new Map(BIG_EVENTS.map(e => [e.id, e]));
@@ -39,6 +39,13 @@ const family = p => p.name[0];
 export const themeOf = id => THEMES.get(id);
 const fill = (text, p) => text.replaceAll('{name}', family(p));
 const roomKeys = (p, theme) => theme.keys.filter(k => abilityCeiling(p, AB[k]) - p.play.ab[AB[k]] >= BIG.room);
+// その題材の特性を優先し、持っている場合は汎用の気質から選ぶ。上限・月次発現の決まりは守る。
+function eventTrait(p, theme, day) {
+  const ids = p.play.traits || [];
+  if (ids.length >= MAX_TRAITS || traitGainedInMonth(p, day)) return null;
+  return [theme.trait, 'clutch', 'late_hero', 'big_stage', 'inspire'].find(id => id && compatibleTrait(ids, id) &&
+    !(isNewTrait(id) && ids.some(isNewTrait))) || null;
+}
 
 export function fitsTheme(state, p, theme, returned = new Set()) {
   const { pos, grade, when, minH } = theme.who, at = primaryPosition(p);
@@ -60,7 +67,7 @@ export function bigCandidates(state) {
     !(p.play.breakthroughDay !== undefined && day - p.play.breakthroughDay < BIG.breakthroughGap) &&
     !past.some(e => e.params.player === p.id && day - e.day < BIG.playerGap));
   return BIG_EVENTS.filter(t => !past.some(e => e.params.theme === t.id && day - e.day < BIG.themeGap))
-    .map(theme => ({ theme, players: players.filter(p => fitsTheme(state, p, theme, returned)) }))
+    .map(theme => ({ theme, players: players.filter(p => fitsTheme(state, p, theme, returned) && eventTrait(p, theme, day)) }))
     .filter(c => c.players.length);
 }
 
@@ -89,7 +96,7 @@ export function recordBigEvent(state) {
 export const bigEventOpen = (state, notice) => {
   if (notice?.kind !== 'bigEvent' || notice.done || notice.params.expires <= state.clock.day || !THEMES.has(notice.params.theme)) return false;
   const p = state.persons[notice.params.player];
-  return !!p?.play && isActivePlayer(p) && p.school === state.ownSchool && !injured(p, state.clock.day);
+  return !!p?.play && isActivePlayer(p) && p.school === state.ownSchool && !injured(p, state.clock.day) && !!eventTrait(p, THEMES.get(notice.params.theme), state.clock.day);
 };
 export const openBigEvents = state => state.inbox.filter(e => bigEventOpen(state, e));
 
@@ -114,21 +121,18 @@ export function respondToBigEvent(state, noticeId, choice) {
   const next = cloneState(state), day = next.clock.day, seed = next.meta.seed;
   const item = next.inbox.find(e => isNotice(e) && e.id === noticeId), p = next.persons[item.params.player], cond = p.play.cond;
   const fit = FIT[personalityOf(p).type]?.[choice] ?? 0;
+  const availableTrait = eventTrait(p, theme, day);
   const outcome = bigOutcome(seed, p.id, theme.id, item.day, fit);
   const gains = [];
   let trait = null;
   if (outcome === 'wall') cond.form = Math.min(cond.form, BIG.wallForm);
   else {
-    const ids = p.play.traits || [];
     if (outcome === 'great') {
       cond.form = Math.max(cond.form, BIG.greatForm);
-      if (theme.trait && ids.length < MAX_TRAITS && compatibleTrait(ids, theme.trait) &&
-          !(isNewTrait(theme.trait) && ids.some(isNewTrait)) && !traitGainedInMonth(p, day)) {
-        trait = theme.trait;
-        grantArcTrait(p, trait, day, 'event');
-      }
+      trait = availableTrait;
+      grantArcTrait(p, trait, day, 'event');
     }
-    const range = outcome === 'good' ? BIG.good : trait ? BIG.greatWithTrait : BIG.great;
+    const range = outcome === 'good' ? BIG.good : BIG.great;
     for (const key of theme.keys) {
       const k = AB[key], amount = Math.min(abilityCeiling(p, k) - p.play.ab[k],
         randomInt(seed, PURPOSE.bigEventGain, `${p.id}:${theme.id}:${key}`, item.day, ...range));

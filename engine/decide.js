@@ -57,9 +57,11 @@ const SHOT_MIN = 0.022; // v48: 0.03 から下げた（18〜30m のシュート�
 const SHOT_QB = 0.10, SHOT_QD = 16.5;
 // v66（B132 シュート過多）: ワンタッチ（ダイレクト・ヘディング）のシュートにも質の足切り。見込み（全員が見えている shotQ × ワンタッチの難しさ）が SHOT_QO + SHOT_QOL×max(0, G−10) 未満なら撃たずに、止める・回すを選ぶ
 //   （v65 まではワンタッチだけ足切りが無く、得点率 1〜4% のシュートが 能力15どうしで1チーム約9本あった）。上の2つの足切り（SHOT_QB とこれ）には、相手より水準が高いチームほど厳しくする倍率 m.qg（match.js。SHOT_QG）が掛かる。
-//   SHOT_QO=SHOT_QOL=0・SHOT_QG=0 で v65。
+//   SHOT_QO=SHOT_QOL=SHOT_QOLF=0・SHOT_QG=0 で v65。
 export const SHOT_QG = 0.12;
-const SHOT_QO = 0.02, SHOT_QOL = 0.008;
+// 距離で分ける（2026-12-24 SHO の決定）: ゴール中央まで SHOT_QOD m より遠いワンタッチは、水準の傾きを SHOT_QOLF にする。11〜16.5m のシュートはほぼワンタッチで、見込みは中央値 約.03。
+//   近い位置と同じ傾きだと能力15どうしの足切りが .06 になり、この距離帯が丸ごと消えた（1チーム 4.5→0.2本）。水準10以下は距離で変わらない。
+const SHOT_QO = 0.02, SHOT_QOL = 0.010, SHOT_QOD = 11, SHOT_QOLF = 0.002;
 // 直接フリーキック（v41。追7 SHO「フリーキックは、もっとシュート選択するようにして」）。v40 までは、直接FKで撃ったのは 968本中 1本（16〜35m の 234本は 0本）。通常のプレーと同じ「見込み 0.03 以上」の足切り（25m 超は 0.024 で足切り）と
 // 価値の比べ方（撃つ 0.005〜0.024 対 ゴール前へのパス・クロス 0.022〜0.046）のためで、撃つ価値が常に負けていた。
 // 直す: ①足切りは外し、撃つ価値を「そのFKの得点率（FKC。ボールからゴール中央まで dist m の標準の外野手の実測）× 角度の形 × 能力」にする。止められるだけの位置は価値が低く、自然に撃たなくなる。②DFK_B: フリーで撃てる分の加点（ここを上げるほど撃つ）。
@@ -656,7 +658,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
         if (dfk) { // 直接FK: 角度の形（正面＝1）× 距離ごとの得点率 × 能力 × 相手・圧力の織り込み。そこへフリーで撃てる加点 DFK_B
           const dd = Math.sqrt(dgx * dgx + fy * fy), pf = fkConv(dd) * (xgAt(dgx, fy) / xgAt(dgx, 0)) * shtF * (raw > 0 ? xg0 / raw : 0);
           sb = stBon(false, true); consider((pf + DFK_B) * ap.shtK * (1 + K_IN_SH * inS), 1, -1, HL * dir, 0); sb = 0;
-        } else if ((raw >= shMin && (isOT ? shotQ(m, k, dir, fx, fy, press, shtF, null) * otSq >= (SHOT_QO + SHOT_QOL * Math.max(0, m.lv - 10)) * m.qg[k]
+        } else if ((raw >= shMin && (isOT ? shotQ(m, k, dir, fx, fy, press, shtF, null) * otSq >= (SHOT_QO + (dgx * dgx + fy * fy > SHOT_QOD * SHOT_QOD ? SHOT_QOLF : SHOT_QOL) * Math.max(0, m.lv - 10)) * m.qg[k]
           : dgx > SHOT_QD || shotQ(m, k, dir, fx, fy, press, shtF, null) >= SHOT_QB * m.lvQ * m.qg[k])) || sp === SP.PEN) { sb = stBon(false, true); if (cq) cqP = xgCal(clamp(xg0, 0, 0.95)); consider(xg * ap.shtK * (1 + K_IN_SH * inS) + ((trI & TRAIT_BIT.long_shot) ? K_TR_LS * clamp((dgx - 16) / 10, 0, 1) : 0) + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); sb = 0; } // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
       }
     }

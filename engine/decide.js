@@ -7,7 +7,7 @@ import { AB, NAB, GK_ANCHOR } from './abil.js';
 import { ROLE } from '../data/formations.js';
 import { normal4, f4 } from './core/rng.js';
 import { atan2, cos, sin, log, exp, clamp } from './core/math.js';
-import { runCap, K_PE, K_TH_B, K_BC_AI, bodyScore, xt, xtA, xgAt, groundPass, midS, lobPlan, rollRoom, timeToCover, timeToCoverV, touchMean, otErr, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CS, K_LK_Q, K_LK_S, K_IN_SH, K_IN_PB, K_TR_LS, K_TR_OT, K_TR_HB, K_TR_CI, K_TR_PM, K_TR_FN, K_TR_PR, K_TR_TM, K_TR_TP, K_TR_LP, LU_F, K_TR_SW, K_TR_SWA, SW0, SWW, finNear, R_AIR, Z_AIR, K_LUNGE, SG_AIR, airScore, airScoreGK } from './geom.js';
+import { runCap, K_PE, K_TH_B, K_BC_AI, bodyScore, xt, xtA, xgAt, groundPass, midS, K_MSL, lobPlan, rollRoom, timeToCover, timeToCoverV, touchMean, otErr, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CS, K_LK_Q, K_LK_S, K_IN_SH, K_IN_PB, K_TR_LS, K_TR_OT, K_TR_HB, K_TR_CI, K_TR_PM, K_TR_FN, K_TR_PR, K_TR_TM, K_TR_TP, K_TR_LP, LU_F, K_TR_SW, K_TR_SWA, SW0, SWW, finNear, R_AIR, Z_AIR, K_LUNGE, SG_AIR, airScore, airScoreGK } from './geom.js';
 import { seeAll } from './percept.js';
 import { markTouch, receiveBook } from './touchlog.js';
 import { TRAIT_BIT } from '../data/traits.js';
@@ -36,7 +36,7 @@ const BLK = 0.75, PRS_S = 0.3, ZN = 36, CONT = 1.0;
 // 撃つとき（v20）: まともな見込みの（SHOT_A0〜SHOT_A0+SHOT_AW）シュートは、その位置の価値 xtA を手放さずに済む（撃つのはチャンスを生かすこと）。見込みが低いシュートは手放す（撃たない）
 const SHOT_A0 = 0.06, SHOT_AW = 0.05;
 // 撃った球の精度（v32。SHOの指摘: ドフリーでも大きく枠を外す）: 寄せられていない（圧力 0.35 未満）ほど角度の誤差を最大 SHT_FREE(0.5) 減らす。SHT_SG・SHT_V は全体の倍率・初速の上乗せ（1・0 で従来と同じ）
-const SHT_SG = 0.55, SHT_V = 0, SHT_FREE = 0.5;
+const SHT_SG = 0.5, SHT_V = 0, SHT_FREE = 0.5;
 // 遠いシュートの弾道（v49。遠くから撃つと、設計どおり 0.9m の高さで着くはずが、空気抵抗と着地の弾みで遅く低く着いていた〔25m で着く速さ 約12m/s・高さ 0.2m。着く前に地面で弾む〕。GKがほぼ全部止めていた）:
 //  ①SHT_VF: ゴールまで SHT_VD0(14m) から SHT_VDW(12m) かけて、初速に最大 SHT_VF(m/s) を上乗せ（強く振り抜く）②ゴールまでの距離が SHT_ZD0(12m) を超えるほど、上向きの速さ vz を、ゴールの前で高さ SHT_ZT(0.9m) になる値（stepBall で解く）へ寄せる
 const SHT_HVZ = 1.0, SHT_VF = 4, SHT_VD0 = 14, SHT_VDW = 12, SHT_ZD0 = 12, SHT_ZDW = 6, SHT_ZT = 0.9;
@@ -589,7 +589,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
       const tm = touchMean(ab[B + AB.TRP], ab[B + AB.CMP], 0.9 * lp.vh, (PA0 + PA1 * pd) * prK(m, j, dfx), true, K_LQ * ((cross || sp === SP.CORNER ? crsQ : lng) - (gk ? GK_ANCHOR.GKD : 10)) + K_LK_Q * lkv, m.lvT) + 0.2 * ab[B + AB.HED] - AIR_H;
       p = clamp(aerialP(m, j, dx, dy, lp.T, k, aw), 0.02, 1) * clamp(1 / (1 + exp(-0.681 * tm)), cross ? CRX_T : 0.05, 0.99) * LOB_K; // クロスは、止めずに頭・足で合わせる（ワンタッチ）ので、止められる確率の下限 CRX_T
       const isCr = cross || sp === SP.CORNER, cp = isCr ? curvePlan(m, i, x, y, dx, dy, crsQ, lp.vh, lp.vz, true) : null; // カーブ（特性）: 実行（kick）と同じ式で、散らばりと蹴った直後の経路を見積もる
-      const sg = D * Math.max(0.03, 0.12 - 0.005 * (isCr ? crsQ : lng)) * pe * (cp ? cp.sig : 1) * (cross ? 1 : swE(dy));
+      const sg = D * Math.max(0.03, 0.12 - 0.005 * (isCr ? crsQ : lng)) * pe * (1 + K_MSL * (midS(x, press, pas) - 1)) * (cp ? cp.sig : 1) * (cross ? 1 : swE(dy));
       p *= 1 / (1 + (sg * sg) / 20.25);
       p *= landIn(dx, dy, ex / D, ey / D, sg, 0.06 * D); // ラインを割る
       p *= cp ? lobSafe(m, o0, x, y, x + cos(cp.psi) * ex - sin(cp.psi) * ey, y + sin(cp.psi) * ex + cos(cp.psi) * ey, aw) : lobSafe(m, o0, x, y, dx, dy, aw); // 蹴り出しで止められる（カーブは回した狙いの向き）
@@ -749,7 +749,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
   }
   if (bt === 2) { const kk = passKick(m, x, y, bdx, bdy, false, pas, pe * midS(x, press, pas) * (bj >= 0 ? swE(bdy) : 1)); kick(m, i, bdx, bdy, kk[0], kk[1], kk[2], kk[3], 30); }
   else {
-    const kk = passKick(m, x, y, bdx, bdy, true, bcr || (sp === SP.CORNER && bj >= 0) ? crsQ : lng, pe * (bcr || bj < 0 ? 1 : swE(bdy))); // サイドチェンジ（B90 2回目）: evalPass と同じ散らばり（クリア・クロスは対象外）
+    const kk = passKick(m, x, y, bdx, bdy, true, bcr || (sp === SP.CORNER && bj >= 0) ? crsQ : lng, pe * (1 + K_MSL * (midS(x, press, pas) - 1)) * (bcr || bj < 0 ? 1 : swE(bdy))); // サイドチェンジ（B90 2回目）: evalPass と同じ散らばり（クリア・クロスは対象外）
     N[I.ST + k * ST_N + (bj >= 0 ? ST.LOB : ST.CLR)]++;
     if (bcr) N[I.ST + k * ST_N + ST.CRS]++;
     if (bj < 0) { N[I.POSST] = -1; if (m.stats) statsClear(m, i); } // クリアで保持の連なりは終わり（拾えば、そこから数え直す）

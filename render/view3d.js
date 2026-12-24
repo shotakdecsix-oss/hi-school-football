@@ -143,19 +143,20 @@ export function createView3D(canvas, opt = {}) {
   }
   // ゴールしたボール: エンジンのボールはゴールのあとラインの上で止まる（座標・再開位置は変えない）。見た目だけ、ネットの中へ入れ、
   // 奥のネットに当たって跳ね返り、落ちて転がって止まる。当たった点から波が広がる。
-  const GBALL_END = 7; // 秒。キックオフで、エンジンのボールが 2.5m 以上動いたら終わる
+  const GBALL_END = 7; // 秒。それより前でも再開の置き直しで終わる
   function startGoalBall(e, x, z, h, v) {
     const m = GNET_MODE();
     const sp = Math.hypot(v[0], v[1]);
     if (m === 0) { addRipple(e, e * (HL + GD), 1, 0, 0.32); return; } // オフ: ネットが揺れるだけ（従来）
     const dir = sp > 1 ? v : [e * 6, 0, 0, 0];
-    st.gb = { e, x, z, h: Math.max(0, h), vx: Math.abs(dir[0]) < 1 ? e * 3 : dir[0], vz: dir[1], vh: dir[2] || 0, ex: x, ez: z, age: 0, mode: m, hit: 0 };
+    st.gb = { e, x, z, h: Math.max(0, h), vx: Math.abs(dir[0]) < 1 ? e * 3 : dir[0], vz: dir[1], vh: dir[2] || 0, age: 0, mode: m, hit: 0 };
     if (st.gb.vx * e < 1) st.gb.vx = e * Math.max(2, Math.abs(st.gb.vx));
   }
-  function stepGoalBall(dt, ex, ez) {
+  function stepGoalBall(dt, ex) {
     const g = st.gb; if (!g) return;
     g.age += dt;
-    if (g.age > GBALL_END || Math.hypot(ex - g.ex, ez - g.ez) > 2.5) { st.gb = null; return; }
+    // 再開の置き直し（球がゴールラインから 8m より離れる。キックオフ・次のPK）で終わる。描いている球はエンジンの球より遅れることがあるので、始点との差では判定しない（入れた直後に打ち消され、ライン上で止まって見えた）
+    if (g.age > GBALL_END || (g.age > 0.25 && HL - ex * g.e > 8)) { st.gb = null; return; }
     const e = g.e, xb = e * (HL + GD), n = Math.max(1, Math.ceil(dt / (1 / 60)));
     for (let k = 0; k < n; k++) {
       const h = dt / n;
@@ -1022,7 +1023,7 @@ export function createView3D(canvas, opt = {}) {
     if (bv.tap >= 0) { const k = pl[bv.tap]; if (JT >= 1) k.tap = { t0: tick * DT, dur: BV.TAP, right: true, b: bview.state }; else { k.touch = 0.2; k.touchR = 1; } } // ドリブルのタッチ（足を球の後ろへ。低画質は脚を前へ出す 0.2秒の動き）
     let bx = bv.x, bz = bv.y, bh = bv.h, bvx = bv.vx, bvz = bv.vy;
     if (rp && st.rp && !st.rp.gbs && st.rp.tr >= st.rp.goalT) { st.rp.gbs = 1; startGoalBall(bx >= 0 ? 1 : -1, bx, bz, bh - BALL_R, st.bvv || [0, 0, 0]); } // リプレイでも、ゴールの時刻にネットへ入れる
-    if (st.gb) { stepGoalBall(sdt, ebx, ebz); if (st.gb) { bx = st.gb.x; bz = st.gb.z; bh = st.gb.h + BALL_R; bvx = st.gb.vx; bvz = st.gb.vz; } else bview.reset(); }
+    if (st.gb) { stepGoalBall(sdt, ebx); if (st.gb) { bx = st.gb.x; bz = st.gb.z; bh = st.gb.h + BALL_R; bvx = st.gb.vx; bvz = st.gb.vz; } else bview.reset(); }
     st.bx = bx; st.bz = bz; st.bh = bh;
     stepNets(sdt);
     ball.position.set(bx, bh - BALL_R + BR, bz);

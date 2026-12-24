@@ -1,0 +1,145 @@
+{
+ "name": "v66-sens",
+ "runs": [
+  {
+   "id": "vision-v65-s1",
+   "tool": "tools/sens.js",
+   "args": [
+    "--n",
+    "480",
+    "--seed",
+    "1",
+    "--only",
+    "vision"
+   ],
+   "ref": "7e8b1253ec9a6eb5ee0d3975f13d53b0cd9ed302",
+   "shards": 1
+  },
+  {
+   "id": "vision-v65-s2001",
+   "tool": "tools/sens.js",
+   "args": [
+    "--n",
+    "480",
+    "--seed",
+    "2001",
+    "--only",
+    "vision"
+   ],
+   "ref": "7e8b1253ec9a6eb5ee0d3975f13d53b0cd9ed302",
+   "shards": 1
+  },
+  {
+   "id": "vision-old-s1",
+   "tool": "tools/sens.js",
+   "args": [
+    "--n",
+    "480",
+    "--seed",
+    "1",
+    "--only",
+    "vision"
+   ],
+   "ref": "cb82bc78b44cdffcccba6965719ee326319b8ec4",
+   "shards": 1
+  },
+  {
+   "id": "vision-old-s2001",
+   "tool": "tools/sens.js",
+   "args": [
+    "--n",
+    "480",
+    "--seed",
+    "2001",
+    "--only",
+    "vision"
+   ],
+   "ref": "cb82bc78b44cdffcccba6965719ee326319b8ec4",
+   "shards": 1
+  },
+  {
+   "id": "vision-new-s1",
+   "tool": "tools/sens.js",
+   "args": [
+    "--n",
+    "480",
+    "--seed",
+    "1",
+    "--only",
+    "vision"
+   ],
+   "ref": "79ecbc7ef15be22caf1f32247c63b2ee975dc4ff",
+   "shards": 1
+  },
+  {
+   "id": "vision-new-s2001",
+   "tool": "tools/sens.js",
+   "args": [
+    "--n",
+    "480",
+    "--seed",
+    "2001",
+    "--only",
+    "vision"
+   ],
+   "ref": "79ecbc7ef15be22caf1f32247c63b2ee975dc4ff",
+   "shards": 1
+  },
+  {
+   "id": "read-v65-s1",
+   "tool": "tools/sens.js",
+   "args": [
+    "--n",
+    "480",
+    "--seed",
+    "1",
+    "--only",
+    "read"
+   ],
+   "ref": "7e8b1253ec9a6eb5ee0d3975f13d53b0cd9ed302",
+   "shards": 1
+  },
+  {
+   "id": "read-v65-s2001",
+   "tool": "tools/sens.js",
+   "args": [
+    "--n",
+    "480",
+    "--seed",
+    "2001",
+    "--only",
+    "read"
+   ],
+   "ref": "7e8b1253ec9a6eb5ee0d3975f13d53b0cd9ed302",
+   "shards": 1
+  },
+  {
+   "id": "read-new-s1",
+   "tool": "tools/sens.js",
+   "args": [
+    "--n",
+    "480",
+    "--seed",
+    "1",
+    "--only",
+    "read"
+   ],
+   "ref": "79ecbc7ef15be22caf1f32247c63b2ee975dc4ff",
+   "shards": 1
+  },
+  {
+   "id": "read-new-s2001",
+   "tool": "tools/sens.js",
+   "args": [
+    "--n",
+    "480",
+    "--seed",
+    "2001",
+    "--only",
+    "read"
+   ],
+   "ref": "79ecbc7ef15be22caf1f32247c63b2ee975dc4ff",
+   "shards": 1
+  }
+ ]
+}

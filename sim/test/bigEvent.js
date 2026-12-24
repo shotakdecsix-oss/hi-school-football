@@ -83,6 +83,11 @@ for (let seed = 1; seed <= 200 && !greatResult; seed++) {
 }
 assert.ok(greatResult?.result.trait, '大成功では特性を得る');
 assert.ok(greatResult.result.gains.every(([k, n]) => n <= 30 && (n >= 20 || n === abilityCeiling(base.persons[notice.params.player], k) - base.persons[notice.params.player].play.ab[k])));
+const full = structuredClone(base);
+full.persons[notice.params.player].play.traits = ['clutch', 'late_hero', 'long_feed', 'free_kick'];
+assert.equal(openBigEvents(full).length, 0, '特性枠がなくなった予兆は罰なく応じられない');
+full.inbox = full.inbox.filter(e => e.kind !== 'bigEvent');
+assert.ok(!bigCandidates(full).find(c => c.theme.id === notice.params.theme)?.players.some(p => p.id === notice.params.player));
 
 // 期限切れは何も起きない。
 const late = structuredClone(base); late.clock.day = notice.params.expires;

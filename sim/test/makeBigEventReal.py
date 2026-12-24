@@ -9,6 +9,14 @@ import { BIG, FIT, recordBigEvent, openBigEvents, bigEventView, respondToBigEven
 import { personalityOf } from '../personality.js';
 """)
 src = src.replace("const variant = arg('variant', 'base')", "BIG.enabled = arg('event', 'on') === 'on';\nconst variant = arg('variant', 'engine')")
+src = src.replace("if (V.engine && s.comps[fixture.comp]?.code !== 'friendly') {", "if (V.engine) {\n    const friendly = s.comps[fixture.comp]?.code === 'friendly';")
+src = src.replace('const setup = baseSetup(s, eligibleFor(s, fixture)), session = prepareOfficial(s, setup, fixture.id);',
+                  'const setup = baseSetup(s, friendly ? undefined : eligibleFor(s, fixture)), session = friendly ? prepareFriendly(s, setup) : prepareOfficial(s, setup, fixture.id);')
+src = src.replace('s = completeOfficial(s, session, res);', """if (friendly) {
+      const f = s.matches[fixture.id], score = f.home === s.ownSchool ? res.score : res.score.slice().reverse();
+      f.res = { h: score[0], a: score[1], pk: null, et: false };
+      recordTrainingMatch(s, res, fixture.id); resolveOtherMatches(s); processRetirement(s);
+    } else s = completeOfficial(s, session, res);""")
 src = src.replace('recordYearEvents(st); recordGrowthHistoryDaily(st); recordClubTalk(st); recordClubArcs(st);',
                   'recordYearEvents(st); recordGrowthHistoryDaily(st); recordClubTalk(st); recordClubArcs(st); recordBigEvent(st);')
 src = src.replace('s = after; return after;', """s = after;
@@ -25,5 +33,8 @@ src = src.replace('const wasYear = s.recruit.year;', """const third = ownPlayers
   row.eventGains = ownPlayers(s).reduce((n,p) => n + (p.play.traitProgress?.history || []).filter(h => h.reason === 'event' && h.day >= startDay && h.day < s.clock.day).length, 0);
   row.eventCount = s.inbox.filter(e => e.kind === 'bigEvent' && e.day >= startDay && e.day < s.clock.day).length;
   const wasYear = s.recruit.year;""")
+src = src.replace('yearsOut.push(row);', "yearsOut.push(row); if (out) await writeFile(out, JSON.stringify({ complete: false, seed, event: BIG.enabled, yearsOut }));")
+src = src.replace('const outObj = { traj,', 'const outObj = { complete: true, event: BIG.enabled, traj,')
+src = src.replace('playOwn(m); own.n++; continue;', "playOwn(m); own.n++; if (own.n % 10 === 0) console.error(`seed=${seed} event=${BIG.enabled} year=${y} matches=${own.n}`); continue;")
 assert 'recordBigEvent(st)' in src and 'row.thirdAbility' in src and "BIG.enabled = arg('event'" in src
 (root / 'sim/test/bigEventReal.generated.mjs').write_text(src, encoding='utf-8')

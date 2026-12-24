@@ -2,6 +2,11 @@
   "name": "smoke",
   "runs": [
     { "id": "calib", "tool": "tools/calib.js", "args": ["8", "3", "1", "100000"], "shards": 3 },
-    { "id": "batch", "tool": "tools/batch.js", "args": ["--n", "5", "--seed", "100000", "--def"], "shards": 2 }
+    { "id": "batch", "tool": "tools/batch.js", "args": ["--n", "5", "--seed", "100000", "--def"], "shards": 2 },
+    { "id": "load", "tool": "tools/calib.js", "args": ["200", "3", "1", "100000"], "shards": 1 },
+    { "id": "freeze", "tool": "tools/freeze.js", "args": ["40"], "shards": 2 },
+    { "id": "style", "tool": "tools/style.js", "args": ["--n", "4"], "shards": 2 },
+    { "id": "sens", "tool": "tools/sens.js", "args": ["--n", "20", "--seed", "100000"], "shards": 2 },
+    { "id": "ng", "tool": "tools/batch.js", "args": ["--rules", "nope"], "shards": 2 }
   ]
 }

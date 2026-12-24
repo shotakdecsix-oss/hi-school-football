@@ -21,7 +21,7 @@
 .mfx-ko-center>div{display:grid;gap:2px;transform:skewX(12deg)}
 .mfx-ko-center small{font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--h-light)}
 .mfx-ko-center b{font-size:26px;letter-spacing:.14em;line-height:1}
-.mfx-ko-center em{font-style:normal;font-size:11px;color:#b4bfd0}
+.mfx-ko-center em{max-width:220px;justify-self:center;white-space:normal;font-style:normal;font-size:11px;color:#b4bfd0}
 
 .mfx-chance{position:absolute;left:0;bottom:84px;width:432px;height:164px;animation:mfx-blade 1.6s var(--mfx-out) both}
 .mfx-chance-bg{position:absolute;inset:0;overflow:hidden;background:linear-gradient(108deg,#0a0e16f7,#0c121df2 68%,rgba(var(--c-rgb),.92));clip-path:polygon(0 16px,95% 0,100% 100%,0 100%);border-top:3px solid var(--c-light)}

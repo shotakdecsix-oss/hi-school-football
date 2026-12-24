@@ -1,6 +1,7 @@
 // B79-A4 続きもの（高校）の画面。表示データは sim/arcView.js。会話のポップアップ（ui/talk.js）と同じ形にそろえる。
 import { html, useEffect, useMemo, useRef } from './vendor/preact-htm.js';
-import { Portrait } from './portrait.js';
+import {Portrait} from './portrait.js';
+import {schoolPortraitKit} from './schoolPortraitKit.js';
 import { LineIcon } from './lineIcon.js';
 import { ARC } from '../sim/arc.js';
 import { arcScene, arcProgress, arcDayLabel } from '../sim/arcView.js';
@@ -13,8 +14,8 @@ export function ArcDots({ done, cur = 0 }) {
   return html`<span class="arc-dots" role="img" aria-label=${`全${ARC.episodes}話のうち${done + cur}話目`}>${Array.from({ length: ARC.episodes }, (_, i) =>
     html`<i class=${i < done ? 'on' : i < done + cur ? 'cur' : ''}></i>`)}</span>`;
 }
-function Faces({ a, b, size }) {
-  return html`<span class="arc-faces"><${Portrait} player=${a} size=${size}/>${b ? html`<${Portrait} player=${b} size=${Math.round(size * .8)}/>` : html`<span class="arc-coach" aria-label="監督"><${LineIcon} name="player"/></span>`}</span>`;
+function Faces({ a, b, size, state }) { // state を渡す場面（届いた話）は自校のユニフォーム
+  return html`<span class="arc-faces"><${Portrait} player=${a} size=${size} kit=${state ? schoolPortraitKit(state, a) : undefined}/>${b ? html`<${Portrait} player=${b} size=${Math.round(size * .8)} kit=${state ? schoolPortraitKit(state, b) : undefined}/>` : html`<span class="arc-coach" aria-label="監督"><${LineIcon} name="player"/></span>`}</span>`;
 }
 const who = v => v.b ? `${v.a.name[0]}と${v.b.name[0]}先輩` : `${v.a.name.join('')}と監督`;
 
@@ -35,7 +36,7 @@ export function ArcPopup({ state, notice, result, busy, error, onChoose, onLater
   const v = result ?? view, close = result ? onClose : onLater;
   const traitIcon = result?.trait ? html`<span class="arc-trait"><${LineIcon} name="trait"/><b>${traitName(result.trait)}</b></span>` : null;
   return html`<dialog ref=${dialog} class="talk-popup arc-popup" aria-label="続きもの" onCancel=${e => { e.preventDefault(); if (!busy) close(); }}>
-    <div class="talk-head arc-head"><${Faces} a=${v.a} b=${v.b} size=${48}/>
+    <div class="talk-head arc-head"><${Faces} a=${v.a} b=${v.b} size=${48} state=${state}/>
       <div><strong><${LineIcon} name="story"/> ${v.title}</strong><small>${who(v)}${view ? ` · あと${view.days}日` : ''}</small></div>
       <${ArcDots} done=${result ? v.ep : v.ep - 1} cur=${result ? 0 : 1}/><${ArcHelp}/></div>
     ${result ? html`<p class="talk-result"><b>${result.choiceLabel}</b> ${result.text}</p>

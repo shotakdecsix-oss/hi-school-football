@@ -1,6 +1,8 @@
 import { html, useEffect, useRef } from './vendor/preact-htm.js';
 import { NationFlag } from './nationFlag.js';
 import { Portrait } from './portrait.js';
+import { matchKits, similarColors } from '../data/kits.js';
+import { onAccent } from './onAccent.js';
 
 // 日の丸とボールを組み合わせた、画面用の代表章。
 export function NationalCrest({ size=42 }) {
@@ -54,7 +56,7 @@ export function NationalBust({ player, kit, side='home' }) {
       <path d="m48 4 22 13L92 4" fill="none" stroke=${kit?.alt||'#fff'} stroke-width="4"/>
       <text x="70" y="66" text-anchor="middle" font-size="19" font-weight="900" fill=${kit?.alt||'#fff'}>${player.play?.no??''}</text>
     </svg>
-    <span class="bust-face"><${Portrait} player=${player} size=${96}/></span>
+    <span class="bust-face"><${Portrait} player=${player} size=${96} kit=${kit?{shirt:kit.main}:undefined}/></span>
     <strong>${player.name.join(' ')}</strong>
   </div>`;
 }
@@ -66,16 +68,19 @@ export const worldTitleEarned = (before,after) => before.phase!=='cycleEnd' && a
 export function NationalVersus({ prepared, opponentId, onContinue }) {
   const done=useRef(onContinue); done.current=onContinue;
   useEffect(()=>{const timer=setTimeout(()=>done.current(),2400);return()=>clearTimeout(timer);},[]);
+  // 胸と顔の服は、試合で実際に着る色（ui/proMatch.js と同じ組み合わせ）
+  const worn=matchKits(prepared.kits,prepared.fixture?.isHome===false?1:0).map((w,k)=>({main:w.shirt,
+    alt:prepared.kits[k]?.alt&&!similarColors(prepared.kits[k].alt,w.shirt)?prepared.kits[k].alt:onAccent(w.shirt)}));
   return html`<section class="national-versus" aria-label="試合前の対戦紹介">
     <${NationalStadium}/>
     <div class="versus-content">
       <small class="versus-cup">${prepared.cup?.name??'代表戦'}</small>
       <div class="versus-duel">
         <div class="versus-side"><${NationFlag} id="jpn" name="日本"/><b>日本</b>
-          <${NationalBust} player=${feature(prepared.lineups[0])} kit=${prepared.kits[0]}/></div>
+          <${NationalBust} player=${feature(prepared.lineups[0])} kit=${worn[0]}/></div>
         <strong class="versus-mark">VS</strong>
         <div class="versus-side"><${NationFlag} id=${opponentId} name=${prepared.opponent}/><b>${prepared.opponent}</b>
-          <${NationalBust} player=${feature(prepared.lineups[1])} kit=${prepared.kits[1]} side="away"/></div>
+          <${NationalBust} player=${feature(prepared.lineups[1])} kit=${worn[1]} side="away"/></div>
       </div>
       <button class="primary" onClick=${onContinue}>試合へ</button>
     </div>

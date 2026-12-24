@@ -8,6 +8,8 @@ import { sparkHit, traitLevel } from '../sim/success/practice.js';
 import { injured, INJURIES } from '../sim/injuries.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Portrait } from './portrait.js';
+import { teamKit } from '../data/kits.js';
+import { clubKits } from '../sim/success/kits.js';
 import { ability, gaugeText, traitName, levelEffect } from './successText.js';
 
 export const BANK_FULL = 1000000;
@@ -75,14 +77,14 @@ export function Feel({ feel }) {
 
 // 発表の型: 伏せたカード（溜め）→ 光って発表。タップで溜めを飛ばせる。結果は決まっていて、見せ方だけ。
 const CHARGE_MS = 1800, GUARD_MS = 450; // 開いた直後は閉じられない（溜めを飛ばすタップの続きで、発表まで飛ばないように）
-function Card({ card, hero, onNext, last, skipLabel, onSkip }) {
+function Card({ card, hero, kit, onNext, last, skipLabel, onSkip }) {
   const [open, setOpen] = useState(false), [ready, setReady] = useState(false);
   useEffect(() => { const t = setTimeout(() => setOpen(true), CHARGE_MS); return () => clearTimeout(t); }, []);
   useEffect(() => { if (!open) return undefined; const t = setTimeout(() => setReady(true), GUARD_MS); return () => clearTimeout(t); }, [open]);
   const tone = !open ? 'charge' : card.tone;
   return html`<div class=${`sx-reveal ${tone}`} role="dialog" aria-modal="true" aria-label=${card.title} onClick=${() => setOpen(true)}>
     <div class="sx-reveal-card">
-      <${Portrait} player=${card.player || hero} size=${72}/>
+      <${Portrait} player=${card.player || hero} size=${72} kit=${card.shirt ?? kit}/>
       ${!open ? html`<p class="eyebrow">${card.title}</p><h2>${card.lead}</h2><p class="sx-dots" aria-hidden="true"><i></i><i></i><i></i></p>
         <button key="skip" onClick=${() => setOpen(true)}>すぐ見る</button>` :
         html`<div class="sx-reveal-body" aria-live="assertive"><p class="eyebrow">${card.title}</p><h2>${card.head}</h2>${card.body}</div>
@@ -91,10 +93,10 @@ function Card({ card, hero, onNext, last, skipLabel, onSkip }) {
     </div></div>`;
 }
 // cards を順に見せて、終わったら children を出す（先に結果が見えないように、下の画面は出さない）
-export function Reveal({ cards, hero, children, skipLabel }) {
+export function Reveal({ cards, hero, kit, children, skipLabel }) {
   const [at, setAt] = useState(0);
   if (at >= cards.length) return children;
-  return html`<${Card} key=${at} card=${cards[at]} hero=${hero} last=${at === cards.length - 1} skipLabel=${skipLabel} onSkip=${() => setAt(cards.length)} onNext=${() => setAt(at + 1)}/>`;
+  return html`<${Card} key=${at} card=${cards[at]} hero=${hero} kit=${kit} last=${at === cards.length - 1} skipLabel=${skipLabel} onSkip=${() => setAt(cards.length)} onNext=${() => setAt(at + 1)}/>`;
 }
 // スキルの発現のカード。count は習得後の数
 export const traitCards = (learned, count) => learned.map((id, i) => ({ tone: 'trait', title: 'スキルの発現', lead: '体が、何かをつかみかけている…',
@@ -114,3 +116,5 @@ export function breakCard(camp) {
     body: camp.success ? html`<p class="sx-reveal-ovr">総合力 ${ability(camp.ovr[0])} → <b>${ability(camp.ovr[1])}</b></p>${list}` :
       html`<p>手応えは残りました。</p>${list}` };
 }
+// 発表のカードの絵に着せる主人公のクラブのユニフォーム
+export const heroKit = (state) => teamKit(clubKits(state, state.club.name)[0], state.hero.play.mainPosition === 'GK');

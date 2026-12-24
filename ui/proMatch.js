@@ -138,7 +138,7 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
   const doneButton = html`<button class="primary" disabled=${busy} onClick=${toResult}>次へ</button>`;
   const statsButton = done && view.stats ? html`<button onClick=${() => setStatsOpen(true)}>試合後データ</button>` : null;
   return html`${vsView}<div class=${`match-screen sx-match${intervene ? ' nt-match' : ''}${canOpenLineup?' lineup-enabled':''}${max ? ' pitch-max' : ''}${max && side ? ' side-open' : ''}${shown === 'スタッツ' ? ' stats-open' : ''}${max && bare ? ' bare' : ''}`}>
-    <${GoalOverlay} goal=${goals[0]} persons=${persons} onSkip=${()=>setGoals(q=>q.slice(1))} names=${names}/>
+    <${GoalOverlay} goal=${goals[0]} persons=${persons} colors=${colors} onSkip=${()=>setGoals(q=>q.slice(1))} names=${names}/>
     <header class="match-score"><span class="match-title">${title}</span><${NamedScore} names=${names} score=${f.score} colors=${colors}/><span class="match-clock">${done ? '試合終了' : matchClockLong(rules, view.events, f.t, f)}</span>${speedSelect}${intervene && !max && !done ? help() : null}</header>
     ${fallback?html`<p class="pitch-fallback-notice" role="status">3D が使えないため 2D で表示しています</p>`:null}
     <section class="match-pitch">${mode3d ? html`<${Pitch3D} controls=${controls} onUnavailable=${()=>setFallback(true)} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${colors} players=${view.players} input=${view.input} persons=${persons} onReplay=${onReplay} onBlankTap=${blankTap} attack=${bare ? 'off' : atk} attackArrow=${atkArrow} skySeason=${successSeason(prepared.season, prepared.day)}/>` :

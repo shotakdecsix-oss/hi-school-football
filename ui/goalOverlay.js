@@ -13,12 +13,13 @@ export function goalNotices(input, events, from = 0, tick = Infinity) {
       const side=e[2],player=teams[Math.floor(e[3]/11)]?.[e[3]%11];
       kicks[side]++;if(e[4]===1)pk[side]++;
       if(i>=from)goals.push({kind:'pk',team:side,name:player?.name||'選手',id:player?.id,
+        side:Math.floor(e[3]/11),gk:e[3]%11===0,
         outcome:e[4]===1?'成功':e[4]===2?'GKがセーブ':'失敗',score:pk.slice(),
         dramatic:Math.max(...kicks)>=4&&Math.abs(pk[0]-pk[1])<=1,time:'PK戦'});
     }
     if (i >= from && e[1] === EVENT.GOAL) {
       const player = teams[Math.floor(e[3] / 11)]?.[e[3] % 11], name = player?.name || '選手';
-      goals.push({team:e[2], name, id:player?.id, ownGoal:!!e[5], score:score.slice(), dramatic:Math.abs(score[0]-score[1])<=1&&e[0]>=input.rules.half*1200, time:matchTimeLabel(input.rules, events, e[0])});
+      goals.push({team:e[2], side:Math.floor(e[3]/11), gk:e[3]%11===0, name, id:player?.id, ownGoal:!!e[5], score:score.slice(), dramatic:Math.abs(score[0]-score[1])<=1&&e[0]>=input.rules.half*1200, time:matchTimeLabel(input.rules, events, e[0])});
     }
   });
   return goals;

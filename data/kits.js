@@ -96,3 +96,7 @@ export const KIT_PRESETS = [
   { name: '白×赤', kit: { main: '#ffffff', mainShorts: '#e8453c', mainSocks: '#e8453c', alt: '#e8453c' } },
   { name: '橙×黒（横縞）', kit: { main: '#f28c28', mainPat: 'h', mainSub: '#1d1d1d', mainShorts: '#1d1d1d', alt: '#1d1d1d', altShorts: '#f28c28' } },
 ];
+// 選手の絵（演出）に着せるユニフォーム { shirt, pat?, sub? }。colors は matchKits の戻り値、gk ならキーパーの色。無ければ undefined（従来の絵）
+export const wornKit = (colors, side, gk) => { const c = colors?.[side]; return c ? (gk ? { shirt: c.gk.shirt } : c) : undefined; };
+// 試合の外の演出: その学校・クラブの色（ホームで着る色）
+export const teamKit = (kit, gk) => wornKit(matchKits([kit], 0), 0, gk);

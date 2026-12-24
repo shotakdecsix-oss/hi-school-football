@@ -10,6 +10,7 @@ import { createMatch, stepMatch } from '../engine/match.js';
 import { sampleInput } from '../engine/sample.js';
 import { I, PHASE, ST, ST_N, F_B, F_PASS, HL, dirOf } from '../engine/consts.js';
 import { STYLES } from '../data/styles.js';
+import { MERGE, inShard, parts, emit } from './measure/shard.js';
 
 const TPM = 1200; // 1分の tick 数
 
@@ -115,12 +116,14 @@ if (!isMainThread) {
   const groups = ab ? [{ g: 'stdW', a: 'std', b: 'std', sides: [0, 1] }, { g: 'holdW', a: 'hold', b: 'std', sides: [0, 1] }, { g: 'directW', a: 'direct', b: 'std', sides: [0, 1] }] : GROUPS;
   const tasks = [];
   for (let seed = 1; seed <= n; seed++) for (const G of groups) for (const side of G.sides) tasks.push({ g: G.g, a: G.a, b: G.b, seed, side, ab });
-  const parts = Array.from({ length: W }, (_, i) => tasks.filter((_, j) => j % W === i));
+  const mine = MERGE ? [] : tasks.filter((_, j) => inShard(j));
+  const split = Array.from({ length: W }, (_, i) => mine.filter((_, j) => j % W === i));
   const t0 = Date.now();
-  const all = (await Promise.all(parts.map((p) => new Promise((res, rej) => {
+  const all = MERGE ? parts().flat() : (await Promise.all(split.map((p) => new Promise((res, rej) => {
     const w = new Worker(fileURLToPath(import.meta.url), { workerData: { tasks: p, min, ov } });
     w.on('message', res); w.on('error', rej);
   })))).flat();
+  if (!MERGE && emit(all)) process.exit(0);
   const by = (g) => all.filter((r) => r.g === g);
   if (ab) {
     console.log(`力の差 ${ab}（試す側が各スタイル、相手は標準・力10）  ${n}シード×左右＝${2 * n}試合ずつ  ${min < 90 ? min + '分' : '90分'}  ${((Date.now() - t0) / 1000).toFixed(0)}秒`);

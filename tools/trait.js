@@ -4,12 +4,11 @@
 //   2行目（B90 2回目）: 空中の競り合いの勝ち（ST.AIRW）・SB（役割 S）が走る役の割合（攻撃中）・味方どうしで横に26m超動いたつなぎ・味方から受けた時の最寄りの相手との距離
 //   3行目（B90）: トラップ失敗（ST.MISC）・前進パス・キーパス（stats）・ゴールまで16m以内のシュートと決定率・こぼれ球の回収（誰も持たずパスでもない球を持った回数）
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { pool } from './measure/shard.js';
 if (isMainThread) {
   const N = +process.argv[2], spec = process.argv[3] || '', s0 = +(process.argv[4] || 7000);
-  const res = []; let next = 0, alive = 2;
-  const ws = [0, 1].map(() => new Worker(new URL(import.meta.url), { workerData: { spec } }));
-  for (const w of ws) { const give = () => { if (next < N) w.postMessage(s0 + next++); else { w.terminate(); if (--alive === 0) done(); } }; w.on('message', (r) => { res.push(r); give(); }); give(); }
-  function done() {
+  pool(Array.from({ length: N }, (_, i) => s0 + i), () => new Worker(new URL(import.meta.url), { workerData: { spec } }), done);
+  function done(res) {
     const n = res.length, sum = (q) => res.reduce((a, r) => a + r[q], 0), f = (q, d = 1) => (sum(q) / n).toFixed(d);
     const W = res.filter((r) => r[0] > r[1]).length, D = res.filter((r) => r[0] === r[1]).length, L = n - W - D;
     const sd = Math.sqrt(res.reduce((a, r) => a + (r[0] - r[1] - (sum(0) - sum(1)) / n) ** 2, 0) / (n - 1)) / Math.sqrt(n);

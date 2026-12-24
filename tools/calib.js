@@ -1,12 +1,11 @@
 // 全体の効きの大きさの確認: 能力が一律に差 d のチームどうし（home=10+d・away=10、全能力同じ値、4-4-2、league）を回して、勝ち点率と得点比の対数を出す。
 //   node tools/calib.js N d [C] [seed0]   （環境変数 WEATHER・WIND・TRAITS=id,id〔B90。両チームの外野手全員に特性〕・SHAPE〔tools/shapeset.js。両チーム〕・ROLES〔配置の役割。'5=WG,8=SMF'・front・back。両チーム〕）  C=能力の効き倍率（AB_GA）を全体にかける（既定 1）。目標: 得点比の対数 d=1・3・5 で 0.30・1.30・1.90
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { pool } from './measure/shard.js';
 if (isMainThread) {
   const N = +process.argv[2], d = +process.argv[3], C = +(process.argv[4] || 1), s0 = +(process.argv[5] || 7000);
-  const res = []; let next = 0, alive = 2;
-  const ws = [0, 1].map(() => new Worker(new URL(import.meta.url), { workerData: { d, C } }));
-  for (const w of ws) { const give = () => { if (next < N) w.postMessage(s0 + next++); else { w.terminate(); if (--alive === 0) done(); } }; w.on('message', (r) => { res.push(r); give(); }); give(); }
-  function done() {
+  pool(Array.from({ length: N }, (_, i) => s0 + i), () => new Worker(new URL(import.meta.url), { workerData: { d, C } }), done);
+  function done(res) {
     const gf = res.reduce((a, r) => a + r[0], 0), ga = res.reduce((a, r) => a + r[1], 0), n = res.length;
     const W = res.filter((r) => r[0] > r[1]).length, D = res.filter((r) => r[0] === r[1]).length, L = n - W - D;
     console.log('d=' + d + ' C=' + C + ' n=' + n + '  勝' + W + ' 分' + D + ' 負' + L + '  勝ち点率 ' + (100 * (3 * W + D) / (3 * n)).toFixed(1) + '%  得点 ' + (gf / n).toFixed(2) + '-' + (ga / n).toFixed(2) + '  ln(得点比) ' + Math.log(gf / Math.max(1, ga)).toFixed(2) + ' ±' + Math.sqrt(1 / gf + 1 / Math.max(1, ga)).toFixed(2));

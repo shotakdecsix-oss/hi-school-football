@@ -11,6 +11,7 @@
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import fs from 'node:fs';
 import { AB, AB_GA } from '../engine/abil.js';
+import { pool } from './measure/shard.js';
 
 export const GROUPS = [
   { key: 'speed', name: '速さ（SPD・ACC）', idx: [AB.SPD, AB.ACC] },
@@ -73,23 +74,17 @@ if (isMainThread) {
   const { RULES } = await import('../data/rules.js');
   if (!RULES[rkey]) { console.log('--rules は ' + Object.keys(RULES).join(' / ') + ' から選ぶ'); process.exit(2); }
   const jobs = Array.from({ length: N }, (_, i) => ({ seed: s0 + i, D, rkey, tacH: parseTac(tacH), tacA: parseTac(tacA), only, gain, single: SINGLE }));
-  const rows = []; let next = 0; const t0 = Date.now();
+  const t0 = Date.now();
   if (out) fs.writeFileSync(out, '');
-  await new Promise((resolve) => {
-    const NW = 2; let alive = NW;
-    for (let w = 0; w < NW; w++) {
-      const wk = new Worker(new URL(import.meta.url));
-      const give = () => { if (next < jobs.length) wk.postMessage(jobs[next++]); else { wk.terminate(); if (--alive === 0) resolve(); } };
-      wk.on('message', (r) => { rows.push(r); if (out) fs.appendFileSync(out, JSON.stringify(r) + '\n'); if (rows.length % 50 === 0) console.error(rows.length + '/' + N + ' ' + ((Date.now() - t0) / 1000).toFixed(0) + 's'); give(); });
-      give();
-    }
-  });
+  const rows = await new Promise((resolve) => pool(jobs, () => new Worker(new URL(import.meta.url)), resolve, (r, done) => {
+    if (out) fs.appendFileSync(out, JSON.stringify(r) + '\n'); if (done.length % 50 === 0) console.error(done.length + '/' + N + ' ' + ((Date.now() - t0) / 1000).toFixed(0) + 's');
+  }));
   rows.sort((a, b) => a.seed - b.seed);
   const cols = only || GR.map((_, g) => g); // 回帰に入れるグループ
   const X = rows.map((r) => cols.map((g) => r.o0[g] - r.o1[g])), y = rows.map((r) => r.g0 - r.g1);
   const f = ols(X, y);
   const mean = (k) => rows.reduce((a, r) => a + r[k], 0) / rows.length;
-  console.log('能力の効き（回帰）  ' + N + '試合（種 ' + s0 + '〜' + (s0 + N - 1) + '）  規定 ' + rkey + '  足す値 ±' + D + '  1試合の得点 ' + mean('g0').toFixed(2) + ' - ' + mean('g1').toFixed(2) + '  得点差の残りのばらつき ' + f.sd.toFixed(2) + '  R² ' + f.r2.toFixed(3));
+  console.log('能力の効き（回帰）  ' + rows.length + '試合（種 ' + s0 + '〜' + (s0 + N - 1) + '）  規定 ' + rkey + '  足す値 ±' + D + '  1試合の得点 ' + mean('g0').toFixed(2) + ' - ' + mean('g1').toFixed(2) + '  得点差の残りのばらつき ' + f.sd.toFixed(2) + '  R² ' + f.r2.toFixed(3));
   console.log('傾き β = そのグループが+1（全員）のときの得点差/試合。t = β/SE（2未満は0と区別できない）');
   let sum = 0;
   cols.forEach((gi, i) => {

@@ -1,0 +1,95 @@
+# 長い測定（docs/測定_GitHub_Actions.md）。ブランチ measure/** に push すると .measure/request.json のとおりに回し、
+# 要約を measure-results/<name> ブランチに commit する。
+name: measure
+on:
+  push:
+    branches: ['measure/**']
+# 実行ごとに別の組にする＝新しい push で実行中・待ちの測定が打ち消されない
+concurrency:
+  group: measure-${{ github.run_id }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: plan
+        run: node tools/measure/ci.mjs plan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan
+          path: plan.json
+          overwrite: true
+  run:
+    needs: plan
+    if: needs.plan.outputs.count != '0'
+    name: ${{ matrix.id }} ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.timeout }} # 1回の上限×2（やり直し）＋準備
+    strategy:
+      fail-fast: false
+      max-parallel: 12 # 無料枠の同時 20 を使い切らず、PR の試験を待たせない
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.sha }}
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+      - name: 測定（失敗したら1回やり直す）
+        env:
+          RUN_ID: ${{ matrix.id }}
+          SHARD_NO: ${{ matrix.shard }}
+        run: node tools/measure/ci.mjs shard
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shard-${{ matrix.id }}-${{ matrix.shard }}
+          path: out/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 14
+  collect:
+    needs: [plan, run]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: shard-*
+          path: in
+      - name: 合算して結果ブランチへ
+        run: node tools/measure/ci.mjs collect

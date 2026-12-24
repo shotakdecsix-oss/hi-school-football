@@ -1,7 +1,9 @@
 // 高校モードの「溜め→発表」（B74）。型はサクセス（ui/successFeel.js の Reveal）と同じ。
 // 報告を開いたときに見せるだけで、状態も保存も進行の止まり方も変えない。
 import { html, useState } from './vendor/preact-htm.js';
-import {schoolKit} from '../data/kits.js';
+import {schoolKit,teamKit} from '../data/kits.js';
+import {clubKit} from '../data/clubColors.js';
+import {schoolPortraitKit} from './schoolPortraitKit.js';
 import { Reveal } from './successFeel.js';
 import { EntranceCeremony } from './entrance.js';
 import { conversionPositionLabel } from './conversion.js';
@@ -14,6 +16,7 @@ import { campName } from '../sim/clubActivities.js';
 import { campResult } from '../sim/campReport.js';
 import { CampRows } from './campResult.js';
 import { newSpecials } from '../sim/playerTypes.js';
+import { joinWords } from '../sim/words.js';
 
 const PRO = ['gradpro', 'turnpro', 'pro'];
 const fullName = (p) => (Array.isArray(p.name) ? p.name.join(' ') : p.name);
@@ -23,7 +26,7 @@ const traitName = (id) => TRAITS.find((t) => t.id === id)?.name;
 export function revealCards(state, report) {
   const p = report.params || {}, person = (id) => state.persons[id], cards = [];
   const specials = newSpecials(state, report);
-  const add = (key, id, card) => { const player = person(id); if (player) cards.push({ key, player, ...card(player) }); };
+  const add = (key, id, card) => { const player = person(id); if (player) cards.push({ key, player, shirt: schoolPortraitKit(state, player), ...card(player) }); };
   if (report.kind === 'camp') for (const row of campResult(state, report)) add(`camp:${report.id}:${row.id}`, row.id, (x) => ({
     tone: 'gold', title: `${campName(report.day)}の成果`, lead: '合宿で、目の色が変わった選手がいる…', head: `${fullName(x)} 飛躍！`,
     body: html`<${CampRows} row=${row}/>` }));
@@ -33,18 +36,19 @@ export function revealCards(state, report) {
     add(`trait:${g.id}:${g.trait}:${g.day}`, g.id, (x) => ({ tone: bad ? 'plain' : 'trait', title: bad ? '気になる変化' : 'スキルの発現',
       lead: `${fullName(x)}の動きが変わった…`, head: traitName(g.trait), body: html`<p>${fullName(x)}（${x.grade}年）が身につけました。</p>` }));
   }
-  if (report.kind === 'generation') for (const id of p.entrants || []) add(`join:${report.id}:${id}`, id, (x) => {
+  const hello = report.kind === 'generation' ? joinWords(state.meta.seed, (p.entrants || []).map(person).filter(Boolean)) : null;
+  if (hello) for (const id of p.entrants || []) add(`join:${report.id}:${id}`, id, (x) => {
     const rank = highSchoolRank(roleScore(x)), future = futureWeaponTraits(x).map(traitName).filter(Boolean);
     const scouted = (p.recruited || []).includes(id);
     return { kit: schoolKit(state.schools[state.ownSchool], state.ownSchool), tone: scouted ? 'gold' : 'plain', title: '入部の日', lead: scouted ? '声をかけた、あの選手が…' : '新しい部員が門をくぐる…', head: fullName(x),
-      join: { pos: conversionPositionLabel(primaryPosition(x)), rank, rankName: rankName(rank), scouted, futures: future, special: specials.find((s) => s.id === id)?.special ?? null } };
+      join: { pos: conversionPositionLabel(primaryPosition(x)), rank, rankName: rankName(rank), scouted, futures: future, special: specials.find((s) => s.id === id)?.special ?? null, words: hello[id] } };
   });
   if (report.kind === 'growth' || report.kind === 'camp') for (const { id, special } of specials) add(`special:${id}`, id, (x) => ({
     tone: 'gold', title: '特別タイプ', lead: `${fullName(x)}を、周りがこう呼び始めた…`, head: special,
     body: html`<p>${fullName(x)}は特別タイプ「${special}」になりました。</p>` }));
   if (report.kind === 'alumni') for (const it of p.items || []) {
     if (!PRO.includes(it.note)) continue;
-    add(`pro:${report.id}:${it.id}`, it.id, (x) => ({ tone: 'gold', title: 'OBのプロ入り', lead: 'あの卒業生から、知らせが届いた…', head: `${fullName(x)} プロ入り！`,
+    add(`pro:${report.id}:${it.id}`, it.id, (x) => ({ shirt: clubKit(destinationOf(state, it.id, p.year)) ? teamKit(clubKit(destinationOf(state, it.id, p.year)), primaryPosition(x) === 'GK') : undefined, tone: 'gold', title: 'OBのプロ入り', lead: 'あの卒業生から、知らせが届いた…', head: `${fullName(x)} プロ入り！`,
       body: html`<p>${EVENT_LABEL[it.note] || ''} · ${destinationOf(state, it.id, p.year) || LEVELS[it.to]}（${it.age}歳）</p>` }));
   }
   return cards;

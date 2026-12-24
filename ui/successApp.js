@@ -15,6 +15,7 @@ import { Week } from './successWeek.js';
 import { Talk } from './successTalk.js';
 import { SuccessArc, sxArcView, sxArcResultView, sxArcCut } from './successArc.js';
 import { PreMatch, MatchView } from './successMatch.js';
+import { successVs } from './vsClub.js';
 import { Report, Summary } from './successReport.js';
 import { Offseason, Career } from './successYear.js';
 import { NtCupPre } from './successNtCup.js';
@@ -268,7 +269,7 @@ function App() {
       screen === 'ntPre' ? html`<${PreMatch} state=${state} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${ntRes.length ? null : () => setScreen('week')} onSimple=${ntSimple}/>` :
       screen === 'cupPre' ? html`<${PreMatch} state=${state} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${() => setScreen('week')}/>` :
       screen === 'subPre' ? html`<${PreMatch} state=${state} prepared=${prepared} main=${main} onInstr=${instr} onPlay=${play}/>` :
-      screen === 'match' ? html`<${MatchView} prepared=${prepared} mode=${mode} onFinish=${finish} onBack=${() => setScreen(prepared.ntCup ? 'ntcPre' : prepared.camp ? 'campPre' : prepared.ntGame !== undefined ? 'ntPre' : prepared.cup ? 'cupPre' : prepared.sub ? 'subPre' : 'pre')}/>` :
+      screen === 'match' ? html`<${MatchView} prepared=${prepared} mode=${mode} intro=${mode === 'skip' ? null : successVs(state, prepared)} onFinish=${finish} onBack=${() => setScreen(prepared.ntCup ? 'ntcPre' : prepared.camp ? 'campPre' : prepared.ntGame !== undefined ? 'ntPre' : prepared.cup ? 'cupPre' : prepared.sub ? 'subPre' : 'pre')}/>` :
       screen === 'report' ? html`<${Report} state=${state} report=${report} onNext=${() => setScreen(home(state))}/>` :
       screen === 'camp' ? html`<${Camp} state=${state} onFocus=${focus} onWeek=${campWeek}/>` :
       screen === 'ntcPre' ? html`<${NtCupPre} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${() => setScreen('offseason')}/>` :

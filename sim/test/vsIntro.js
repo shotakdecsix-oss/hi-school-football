@@ -25,3 +25,26 @@ for(const [id,school] of Object.entries(s.schools)){
 }
 assert.equal(shapes.size,EMBLEM_SHAPES.length);assert.equal(marks.size,EMBLEM_MARKS.length);
 console.log('OK VS紹介: 保存不変・決定的・校章の範囲');
+
+// サクセス・Jリーグ: 中身が保存と入力を変えず、毎回同じで、表示に要る項目がそろう。簡易の結果の週（画面の無い試合）は出さない
+{
+  const {newSuccess,prepareMatch:prepareSuccess}=await import('../success/state.js');
+  const {joinClub}=await import('./successJoin.js'); // キャンプを飛ばして開幕の状態にする
+  const {newPro}=await import('../pro/state.js');
+  const {prepareMatch:preparePro}=await import('../pro/match.js');
+  const {successVs,proVs}=await import('../../ui/vsClub.js');
+  const check=(make,state,prepared,title)=>{
+    const before=JSON.stringify([state,prepared]),info=make(state,prepared);
+    assert.equal(JSON.stringify([state,prepared]),before);assert.equal(JSON.stringify(make(state,prepared)),JSON.stringify(info));
+    assert.match(info.title,title);assert.equal(info.sides.length,2);
+    for(const side of info.sides){assert.ok(side.name&&side.player.label&&side.player.no>0);assert.match(side.kit.shirt,/^#/);assert.match(side.mark.color,/^#/);}
+  };
+  const offer=newSuccess(842,{name:['試験','太郎']}),success=joinClub(offer,offer.offers[0].id);
+  const league=prepareSuccess(success);
+  if(!league.simple){check(successVs,success,league,/^J\dリーグ 第1節$/);assert.equal(successVs(success,league).sides[0].name,success.club.name);}
+  else assert.equal(successVs(success,league),null);
+  const pro=newPro(7,{clubName:'試験FC'});
+  check(proVs,pro,preparePro(pro),/^J\dリーグ 第1節$/);
+  assert.equal(successVs(success,{simple:{score:[0,0]}}),null);
+  console.log('OK VS紹介: サクセス・Jリーグ');
+}

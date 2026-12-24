@@ -4,7 +4,7 @@ import {NationFlag} from './nationFlag.js';
 
 // 試合入力と途中集計を表示する。集計は試合ワーカーから一定間隔で読む。
 // grades: 学校の格 [自校側, 相手側]（無い学校は null＝「格 ―」）。渡さない画面（代表戦など）は格も戦力も出さない。
-export function MatchHud({view,names,colors,clock,load,onStats,nationIds,grades}) {
+export function MatchHud({view,names,colors,clock,load,onStats,nationIds,grades,late}) {
   const [poss,setPoss]=useState(null),loader=useRef(load);loader.current=load;
   const bucket=Math.floor((view.frame.t||0)/2400);
   useEffect(()=>{let active=true;
@@ -17,7 +17,7 @@ export function MatchHud({view,names,colors,clock,load,onStats,nationIds,grades}
   return html`<div class="match-hud" aria-label="試合情報">
     <section class="hud-panel hud-score"><div class="hud-teams">${names.map((n,i)=>html`<span>${nationIds?.[i]
       ? html`<${NationFlag} id=${nationIds[i]} name=${n}/>` : html`<i style=${{background:colors?.[i]?.shirt||'#64748b'}}/>`}<b>${n}</b>${grades&&!nationIds?html`<small>格 ${grades[i]??'―'}</small>`:null}</span>`)}</div>
-      <strong class="hud-result">${view.frame.score.join(' – ')}</strong><time>${clock}</time></section>
+      <strong class="hud-result">${view.frame.score.join(' – ')}</strong><time>${clock}</time>${late?html`<em class="hud-late">${late}</em>`:null}</section>
     <button class="hud-panel hud-stats" onClick=${onStats} aria-label="試合スタッツを開く">
       <span>シュート <b>${shots.join(' – ')}</b></span><span>支配率 <b>${share===null?'—':share+'% – '+(100-share)+'%'}</b></span>
     </button>

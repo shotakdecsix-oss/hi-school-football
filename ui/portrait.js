@@ -1,5 +1,6 @@
 import {html} from './vendor/preact-htm.js';
 import {useRef} from './vendor/hooks.module.js';
+import {onAccent} from './onAccent.js';
 import {japanWcFaceParts} from '../data/japanWcFaceParts.js';
 import {faceFeatures,hairColor,FACE_HAIR,BEARD_PATHS} from '../data/faceparts.js';
 import {SHAPE_SPEC,SKIN_PAL,eyeY,headOutline,hairGeometry,hairPalette} from '../data/faceart2d.js';
@@ -13,26 +14,39 @@ export function moodOf(player) {
 export const SIMPLE_MAX=30;
 const KIT={main:'#3e7960',dark:'#244b3b',deep:'#173227',hi:'#5ea184',trim:'#dfece4',accent:'#1b3529'};
 const num=n=>Math.round(n*100)/100;
+// 首から下の服。kit（{ shirt, pat?, sub? }）があればそのユニフォーム、無ければ従来の緑
+const mix=(h,to,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-k)+to*k).toString(16).padStart(2,'0')).join('');
+function clothes(kit) {
+  if(!/^#[0-9a-f]{6}$/i.test(kit?.shirt??''))return KIT;
+  const s=kit.shirt,light=onAccent(s)!=='#FFFFFF';
+  return {main:s,dark:mix(s,0,.3),deep:mix(s,0,.62),hi:mix(s,255,.18),trim:light?mix(s,0,.35):'#f4f4f0',pat:kit.pat,sub:kit.sub};
+}
+function Pattern({pat,sub}) {
+  return pat==='h'?[44,50,56].map(y=>html`<rect x="-4" y=${y} width="56" height="3" fill=${sub}/>`)
+    :pat==='v'?[5,14,23,32,41].map(x=>html`<rect x=${x} y="38" width="4" height="20" fill=${sub}/>`):html`<rect x="24" y="38" width="28" height="20" fill=${sub}/>`;
+}
 // SVG の id。別々の root に描いても重ならないよう、useId ではなく通し番号
 let serial=0;
 function useUid() { const ref=useRef(null);ref.current??=`face${++serial}`;return ref.current; }
 const stops=list=>list.map(([offset,color,opacity])=>html`<stop offset=${offset} stop-color=${color} stop-opacity=${opacity}/>`);
 
-export function Portrait({player,size=52,faceParts}) {
+export function Portrait({player,size=52,faceParts,kit}) {
   const f=faceFeatures(player.face.seed,faceParts??japanWcFaceParts(player.id)),smile=moodOf(player),hair=hairColor(f);
   const uid=useUid(),simple=size<=SIMPLE_MAX,skin=SKIN_PAL[f.skin],chin=SHAPE_SPEC[f.shape].chin;
-  const neck=f.shape===2?4.8:f.shape===1?6:5.4;
+  const neck=f.shape===2?4.8:f.shape===1?6:5.4,wear=clothes(kit);
+  const torso=`M-2 57C1 45.2 11.2 41.4 ${num(24-neck-.6)} 40.4L${num(24+neck+.6)} 40.4C36.8 41.4 47 45.2 50 57Z`;
   return html`<svg class="face" viewBox="-4 -4 56 60" width=${size} height=${size} role="img" aria-label=${`${player.name.join(' ')}の顔`}>
     ${simple?null:html`<defs>
-      <linearGradient id=${`${uid}k`} x1=".2" y1="0" x2=".8" y2="1">${stops([['0%',KIT.hi],['45%',KIT.main],['100%',KIT.dark]])}</linearGradient>
+      <linearGradient id=${`${uid}k`} x1=".2" y1="0" x2=".8" y2="1">${stops([['0%',wear.hi],['45%',wear.main],['100%',wear.dark]])}</linearGradient>
       <linearGradient id=${`${uid}n`} x1="0" y1="0" x2="0" y2="1">${stops([['0%',skin.deep],['45%',skin.sh],['100%',skin.mid]])}</linearGradient>
     </defs>`}
     <${HairBack} f=${f} hair=${hair} simple=${simple}/>
-    <path d=${`M-2 57C1 45.2 11.2 41.4 ${num(24-neck-.6)} 40.4L${num(24+neck+.6)} 40.4C36.8 41.4 47 45.2 50 57Z`} fill=${simple?KIT.main:`url(#${uid}k)`} stroke=${KIT.deep} stroke-width="1.35"/>
-    ${simple?null:html`<path d="M12.8 41.5Q9.2 48 7 56M35.2 41.5Q38.8 48 41 56" fill="none" stroke=${KIT.deep} stroke-width=".9" opacity=".65"/>`}
+    <path d=${torso} fill=${simple?wear.main:`url(#${uid}k)`} stroke=${wear.deep} stroke-width="1.35"/>
+    ${wear.pat&&wear.sub?html`<clipPath id=${`${uid}c`}><path d=${torso}/></clipPath><g clip-path=${`url(#${uid}c)`}><${Pattern} pat=${wear.pat} sub=${wear.sub}/></g>`:null}
+    ${simple?null:html`<path d="M12.8 41.5Q9.2 48 7 56M35.2 41.5Q38.8 48 41 56" fill="none" stroke=${wear.deep} stroke-width=".9" opacity=".65"/>`}
     <path d=${`M${num(24-neck)} ${num(chin-5.5)}V42.4L24 47.8 ${num(24+neck)} 42.4V${num(chin-5.5)}Z`} fill=${simple?skin.mid:`url(#${uid}n)`} stroke=${skin.line} stroke-width="1.15"/>
     <path d=${`M${num(24-neck)} ${num(chin-4)}Q24 ${num(chin+2.8)} ${num(24+neck)} ${num(chin-4)}V${num(chin-.2)}Q24 ${num(chin+5.2)} ${num(24-neck)} ${num(chin-.2)}Z`} fill=${skin.deep} opacity=".55"/>
-    <path d=${`M${num(24-neck-1.2)} 40.2L24 49.4 ${num(24+neck+1.2)} 40.2`} fill="none" stroke=${KIT.trim} stroke-width="1.85" stroke-linejoin="round"/>
+    <path d=${`M${num(24-neck-1.2)} 40.2L24 49.4 ${num(24+neck+1.2)} 40.2`} fill="none" stroke=${wear.trim} stroke-width="1.85" stroke-linejoin="round"/>
     <${Face} features=${f} smile=${smile} hair=${hair} simple=${simple} back=${false}/>
   </svg>`;
 }

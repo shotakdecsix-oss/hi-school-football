@@ -7,7 +7,7 @@
 .pro-table th, .pro-table td { padding: 3px 5px; text-align: right; border-bottom: 1px solid var(--border-subtle); }
 .pro-table td:nth-child(2), .pro-table th:nth-child(2), .pro-roster td:nth-child(3), .pro-roster th:nth-child(3) { text-align: left; }
 .pro-table small { color: var(--text-muted); }
-.pro-tabs { justify-content: flex-start; margin-bottom: 6px; }
+.pro-tabs { justify-content: flex-start; }
 .sx .pro-pick { display: grid; grid-template-columns: 3em minmax(0, 1fr) 3.5em auto; gap: 6px; width: 100%; text-align: left; align-items: center; margin-bottom: 3px; }
 .pro-pick small { color: var(--text-muted); }
 .pro-overlay { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 12px; background: #000a; }

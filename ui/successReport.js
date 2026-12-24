@@ -6,7 +6,7 @@ import { AB } from '../engine/abil.js';
 import { CUPS, CUP_STAGES, NT_TEAMS } from '../sim/success/consts.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Meter, Table } from './successWeek.js';
-import { Feel, Reveal, traitCards, levelCards, LevelUps } from './successFeel.js';
+import { Feel, Reveal, traitCards, levelCards, LevelUps, heroKit } from './successFeel.js';
 import { SuccessHeading, SuccessIcon } from './successIcons.js';
 import { STATUS_NAMES, REQUEST_TEXT, PART_NAMES, ability, signed, traitName } from './successText.js';
 import { HeadMain } from './bars.js';
@@ -41,7 +41,7 @@ function NtReport({ nt }) {
 // 週を終えた直後（report.feel がある）はスキルの習得とレベルアップを先に発表する
 export function Report({ state, report, onNext }) {
   const cards = report.feel ? [...traitCards(report.learned, state.hero.play.traits.length), ...levelCards(report.leveled)] : [];
-  return html`<${Reveal} cards=${cards} hero=${state.hero}><${ReportBody} state=${state} report=${report} onNext=${onNext}/><//>`;
+  return html`<${Reveal} cards=${cards} hero=${state.hero} kit=${cards.length ? heroKit(state) : undefined}><${ReportBody} state=${state} report=${report} onNext=${onNext}/><//>`;
 }
 function ReportBody({ state, report, onNext }) {
   const { own, hero } = report, score = own.isHome ? own.score : [own.score[1], own.score[0]], s = hero.stats ?? {};

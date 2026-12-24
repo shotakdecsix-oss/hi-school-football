@@ -1,6 +1,7 @@
 // B22-3 部員との交流の画面（高校監督モード）。表示データは sim/talkView.js。
 import { html, useEffect, useMemo, useRef } from './vendor/preact-htm.js';
-import { Portrait } from './portrait.js';
+import {Portrait} from './portrait.js';
+import {schoolPortraitKit} from './schoolPortraitKit.js';
 import { PlayerLabel } from './playerLabel.js';
 import { LineIcon } from './lineIcon.js';
 import { talkView, peekView, openTalks, talkHistory, talkDayLabel, TOPIC_LABELS } from '../sim/talkView.js';
@@ -16,7 +17,7 @@ export function TalkPopup({ state, notice, result, busy, error, onChoose, onLate
   if (!result && !view) return null;
   const close = result ? onClose : onLater;
   return html`<dialog ref=${dialog} class="talk-popup" aria-label="部員の話" onCancel=${e => { e.preventDefault(); if (!busy) close(); }}>
-    <div class="talk-head"><${Portrait} player=${player} size=${56}/>
+    <div class="talk-head"><${Portrait} player=${player} size=${56} kit=${schoolPortraitKit(state,player)}/>
       <div><strong><${PlayerLabel} player=${player} grade=${true}/></strong><small>${TOPIC_LABELS[notice.params.topic]}${view?` · あと${view.days}日で自動で閉じます`:''}</small></div></div>
     ${result ? html`<p class="talk-result"><b>${result.choiceLabel}</b> ${result.text}</p>${result.note ? html`<p class="talk-note">${result.note}</p>` : null}
       <div class="talk-actions"><button disabled=${busy} onClick=${onClose}>閉じる</button></div>`

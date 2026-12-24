@@ -21,7 +21,7 @@
 .mfx-ko-center>div{display:grid;gap:2px;transform:skewX(12deg)}
 .mfx-ko-center small{font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--h-light)}
 .mfx-ko-center b{font-size:26px;letter-spacing:.14em;line-height:1}
-.mfx-ko-center em{font-style:normal;font-size:11px;color:#b4bfd0}
+.mfx-ko-center em{max-width:220px;justify-self:center;white-space:normal;font-style:normal;font-size:11px;color:#b4bfd0}
 
 .mfx-chance{position:absolute;left:0;bottom:84px;width:432px;height:164px;animation:mfx-blade 1.6s var(--mfx-out) both}
 .mfx-chance-bg{position:absolute;inset:0;overflow:hidden;background:linear-gradient(108deg,#0a0e16f7,#0c121df2 68%,rgba(var(--c-rgb),.92));clip-path:polygon(0 16px,95% 0,100% 100%,0 100%);border-top:3px solid var(--c-light)}
@@ -113,6 +113,7 @@
 .mfx-res-team i.away{background:var(--a)}
 .mfx-res-score{display:flex;align-items:center;gap:12px;font-size:46px;font-weight:900;line-height:1}
 .mfx-res-score em{font-style:normal;font-size:24px;color:#8b98ae}
+.mfx-res-line{text-align:center;font-size:14px;font-weight:800}
 .mfx-res-pk{text-align:center;font-size:13px;font-weight:900}
 .mfx-res-stats{display:flex;align-items:center;gap:12px;font-size:11px;font-weight:800;color:#b4bfd0}
 .mfx-bar{flex:1;height:6px;overflow:hidden;background:rgba(var(--a-rgb),.72)}

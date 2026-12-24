@@ -11,7 +11,7 @@ import { Gauge } from './proParts.js';
 import { AB } from '../engine/abil.js';
 import { overall } from '../sim/success/player.js';
 import { abilityValues } from '../sim/playerPresentation.js';
-import { POSITIONS } from '../sim/players.js';
+import { POSITIONS, primaryPosition } from '../sim/players.js';
 
 // 読み込むページ（pro.html・national.html）を変えずに専用の CSS を足す
 if (globalThis.document && !document.querySelector('link[data-pd]')) {
@@ -53,9 +53,16 @@ export function PlayerDetail({ player, no, meta, tools = null, vs = null, yearOf
 // 一覧の上に重ねて開く。閉じるボタンか Esc で戻る
 export function PlayerDetailOverlay({ onClose, ...detail }) {
   useEffect(() => {
-    const key = (e) => { if (e.key === 'Escape') onClose(); };
+    const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); onClose(); } };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [onClose]);
   return html`<div class="pro-overlay" role="dialog" aria-modal="true" aria-label="選手の詳細"><section class="card nat-peek"><${PlayerDetail} ...${detail} onClose=${onClose}/></section></div>`;
+}
+
+// スタメンのカード・控えの長押しで開く詳細（試合前・戦術・試合中の共通）
+export function PlayerHoldDetail({ player: p, onClose }) {
+  const player = p.play.mainPosition ? p : { ...p, play: { ...p.play, mainPosition: primaryPosition(p) } }; // 高校の部員は主な位置を持たない
+  const meta = [player.play.mainPosition, player.grade ? `${player.grade}年` : null, player.play.body?.h ? `${player.play.body.h}cm` : null].filter(Boolean).join(' ・ ');
+  return html`<${PlayerDetailOverlay} player=${player} meta=${meta} onClose=${onClose}/>`;
 }

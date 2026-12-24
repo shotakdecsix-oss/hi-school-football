@@ -1,3 +1,4 @@
+import './bars.js';
 import {html,useState} from './vendor/preact-htm.js';
 import {formationShape,shapeName} from '../data/shape.js';
 import {pitchSvg,VIEWBOX} from '../render/view2d.js';
@@ -16,7 +17,7 @@ export function FormationPreview({tactic}) {
 export function MatchPresetPicker({state,setup,onChange,busy}) {
   const presets=state.club.tactics,[id,setId]=useState(''),[notice,setNotice]=useState('');
   const chosen=presets.find(t=>t.id===id);
-  return html`<section class="prematch-presets" aria-label="試合前のプリセット">
+  return html`<section class="prematch-presets bar-ops" aria-label="試合前のプリセット">
     <label><span class="prematch-label">プリセット </span><select aria-label="プリセット" value=${id} disabled=${busy} onChange=${e=>{setId(e.currentTarget.value);setNotice('');}}>
       <option value="">プリセット</option>${presets.map(t=>html`<option value=${t.id}>${t.name}</option>`)}
     </select></label>

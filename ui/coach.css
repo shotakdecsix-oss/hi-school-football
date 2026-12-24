@@ -44,10 +44,9 @@ button,select {font-size:var(--font-caption);}
 .bar-tabs input {flex:none;max-width:140px;min-width:70px;width:25%;min-height:40px;background:var(--surface-inset,#eee7d2);border:1px solid var(--t7,#49615a);color:inherit;border-radius:6px;padding:6px;}
 .face {flex:none;display:block;}
 .lineup-workspace {height:100%;min-height:0;display:flex;flex-direction:column;position:relative;}
-.lineup-toolbar {display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex:none;min-height:44px;}
 .lineup-toolbar label {display:flex;align-items:center;gap:5px;white-space:nowrap;}
 .lineup-toolbar select {min-height:38px;}
-.lineup-toolbar button {padding:5px 9px;}
+.lineup-toolbar {flex:none;}
 .formation-familiarity {flex:none;border:1px solid #9cba9450;border-radius:6px;margin:6px 0;padding:0 10px;color:#1d6b45;font-size:12px;}
 .formation-familiarity summary {min-height:44px;padding:12px 0;cursor:pointer;box-sizing:border-box;}
 .formation-familiarity p {margin:4px 0 8px;}
@@ -585,12 +584,9 @@ button,select {font-size:var(--font-caption);}
 
 /* 浸透率の行はツールバーの末尾に1行で並べる（開いたときだけ全幅）。 */
 .lineup-toolbar .formation-familiarity {margin:0 0 0 auto;padding:0 8px;order:5;}
-.lineup-toolbar .formation-familiarity summary {min-height:44px;padding:12px 0;white-space:nowrap;}
 .lineup-toolbar .formation-familiarity[open] {flex-basis:100%;order:9;}
 .lineup-toolbar .formation-familiarity summary small {display:none;}
 .lineup-toolbar .formation-familiarity[open] summary small {display:inline;}
-.lineup-toolbar {gap:4px;}
-.lineup-toolbar button {padding:5px 7px;font-size:var(--font-small);}
 .lineup-toolbar select {min-height:38px;max-width:96px;}
 .lineup-toolbar .formation-familiarity {font-size:var(--font-caption);}
 
@@ -1020,7 +1016,7 @@ button,select {font-size:var(--font-caption);}
 .style-fam-row {flex:none;display:flex;align-items:center;gap:8px;padding:4px 2px 0;}
 .style-grid .fam-gauge {margin-top:auto;}
 .style-grid .fam-bar {width:100%;max-width:140px;}
-.lineup-toolbar .formation-familiarity summary {display:flex;align-items:center;gap:5px;}
+.lineup-toolbar .formation-familiarity summary {display:flex;align-items:center;}
 .formation-familiarity summary .fam-bar {width:36px;}
 .style-fam-list .style-fam-head {display:flex;align-items:center;gap:8px;margin:4px 0;}
 .style-fam-list ul {list-style:none;padding:0;margin:4px 0 10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 14px;}

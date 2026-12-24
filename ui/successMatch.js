@@ -1,3 +1,4 @@
+import './bars.js';
 import {calculateToMinute} from './matchCalculation.js';
 import {useMatchCalculation} from './matchCalcControl.js';
 import {MatchHud} from './matchHud.js';
@@ -341,7 +342,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack }) {
         html`<svg onClick=${blankTap} viewBox=${box} role="img" aria-label="試合の2Dピッチ" preserveAspectRatio="xMidYMid meet"><g dangerouslySetInnerHTML=${{ __html: two }}/></svg><${MatchControls} controls=${controls}/>`}
       <${MatchStoryBand} story=${story}/>
       ${max&&!bare&&view?html`<${MatchHud} view=${view} names=${names} colors=${colors} clock=${done?'終了':matchClockLabel(rules,view.events,f.t,f)} load=${()=>client.current.send('stats')} onStats=${()=>{setPanel('スタッツ');setSide(true);}}/>`:null}
-      ${max ? html`<div class="pitch-max-bar"><${NamedScore} names=${names} score=${f.score} colors=${colors}/><small>${done ? '終了' : matchClockLabel(rules, view.events, f.t, f)}</small>${badge}${done ? reportButton : html`${playButton}<button class="bar-more" aria-label="操作メニュー" aria-expanded=${menu} onClick=${() => setMenu((m) => !m)}>☰</button>
+      ${max ? html`<div class="pitch-max-bar bar-foot"><${NamedScore} names=${names} score=${f.score} colors=${colors}/><small>${done ? '終了' : matchClockLabel(rules, view.events, f.t, f)}</small>${badge}${done ? reportButton : html`${playButton}<button class="bar-more" aria-label="操作メニュー" aria-expanded=${menu} onClick=${() => setMenu((m) => !m)}>☰</button>
         <div class=${`bar-menu${menu ? ' open' : ''}`} role="menu" onClick=${() => setMenu(false)}><div class="bar-menu-slot"></div>${mode === 'replay' ? null : html`<label>速度 ${speedSelect}</label>`}${modeButton}<button onClick=${openLog}>実況</button><${StatsMenuButton} panel=${panel} setPanel=${setPanel} setSide=${setSide}/>${mode==='replay'?null:html`<button disabled=${calc.disabled} onClick=${calc.open}>指定分まで計算</button>`}${skipButton}</div>`}</div>` : null}
       ${mode === 'highlight' && label && !done ? html`<p class="sx-scene">${label}</p>` : null}
       ${mode === 'replay' && sceneNo && !done ? html`<p class="sx-scene">場面 ${sceneNo.n}/${sceneNo.of}</p>` : null}

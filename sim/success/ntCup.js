@@ -4,6 +4,7 @@
 // hero.nt.cups = [{ season, id, team, r（NT_CUP_RESULT の番号）, apps, goals }…最大 NT_CUP_LOG 件]（終わった大会の成績）
 // season は大会の年（終えた季 s）。オフの画面の state.season は s + 1。呼ばれなかった大会は「見るだけ」（結果は同じ式で毎回出し、保存しない）。
 import { NATIONS } from '../../data/nations.js';
+import { nationKit } from '../../data/teamKits.js';
 import { RULES } from '../../data/rules.js';
 import { NT_CUPS, NT_TEAMS, NT_ORDER, NT_KIT, NT_CUP_LOG, CUPS, GAUGE_FRUIT } from './consts.js';
 import { ntStart, ntLine, ntEligible, callRate, recentForm } from './ntCall.js';
@@ -87,7 +88,7 @@ export function prepareNtCupMatch(state, { instr } = {}) {
   });
   return { season: state.season, round: 0, day, opponent: nation.name, fixture: { round: 0, isHome: true, nt: true },
     status: start ? 'start' : 'bench', ntCup: { id: cup.id, k: next.k, stage: next.stage, ko: next.ko }, cup: { id: 'nt', stage: 0, name: `${NT_CUPS[cup.id].name} ${next.stage}` },
-    kits: [{ ...NT_KIT }, { main: nation.color[0], alt: nation.color[1] }], styles, teamName: NT_TEAMS[team].name,
+    kits: [{ ...NT_KIT }, nationKit(nation.id) ?? { main: nation.color[0], alt: nation.color[1] }], styles, teamName: NT_TEAMS[team].name,
     plan: structuredClone(state.plan), focus: structuredClone(hero.focus), instr: heroInstr ?? null, defaultInstr: initial ?? null,
     request: { match: matchRequest(state), season: state.manager.seasonRequest },
     markSlot: heroInstr?.mark ?? centralSlot(lineups[1].starters),

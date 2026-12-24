@@ -10,6 +10,7 @@ import { YEARS, timelineOf, isLegacy, runOf, currentStep, nextGame, qualTable, c
 import { KIND_NAME, foeRatio } from './nationalPlay.js';
 import { StrengthRatio } from './strengthRatio.js';
 import { NT_KIT } from '../sim/success/consts.js';
+import { nationKit } from '../data/teamKits.js';
 import { matchKits } from '../data/kits.js';
 import { NationalCrest, NationalStadium } from './nationalArt.js';
 import { NationFlag } from './nationFlag.js';
@@ -133,7 +134,7 @@ export function CycleScreen({ state, recent, profile, notice, busy, onPlay, onCa
                 <span>${ng ? html`<${NationFlag} id=${ng.opp} name=${ng.name}/> ${ng.name}` : '未定'}</span></p>
             </div>
             ${ng ? (() => { const b = foeRatio(state, ng), r = Math.round(b.ratio); // 色は試合の 2D と同じ決め方にする（日本がホーム）
-              const [us, them] = matchKits([NT_KIT, { main: ng.color[0], alt: ng.color[1] }], 0);
+              const [us, them] = matchKits([NT_KIT, nationKit(ng.opp) ?? { main: ng.color[0], alt: ng.color[1] }], 0);
               return html`<div class="nat-home-strength"><small>戦力比較</small>
                 <${StrengthRatio} ratio=${b.ratio} label=${`戦力比較 日本${r}、${ng.name}${100 - r}`} leftText=${'日本 ' + r + '%'} rightText=${(100 - r) + '% ' + ng.name} leftColor=${us.shirt} rightColor=${them.shirt}/></div>`; })() : null}
             <div class="nat-home-actions">

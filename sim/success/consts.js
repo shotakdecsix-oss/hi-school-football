@@ -6,6 +6,7 @@ export const READABLE = [7, 8]; // 読める版（7 は中身を変えずに版�
 // 段階（careers.js の LEVELS と同じ番号）。段階1は J3・J2・J1。
 export const TIER = { J3: 1, J2: 2, J1: 3 };
 // 代表の判定・試合・大会の数値は sim/national/consts.js に移した（B65 N-5）。ここは再 export（NT_JPN は見た目の定数にも使う）
+import { nationKit } from '../../data/teamKits.js';
 import { THRESH, NT, NT_TEAMS, NT_ORDER, NT_JPN, NT_NATIONS, NT_GAP_K, ntRef, NT_STRENGTH_ADD, NT_GOAL, NT_CUPS, NT_CUP_CYCLE, NT_CUP_RESULT, NT_KO_NAMES } from '../national/consts.js';
 export { THRESH, NT, NT_TEAMS, NT_ORDER, NT_JPN, NT_NATIONS, NT_GAP_K, ntRef, NT_STRENGTH_ADD, NT_GOAL, NT_CUPS, NT_CUP_CYCLE, NT_CUP_RESULT, NT_KO_NAMES };
 // クラブの強さ（先発11人の総合力の平均）の中心＝目安 + CENTER、クラブ間の幅 ±SPREAD
@@ -175,7 +176,7 @@ export const CUPS = {
 };
 
 // 日本代表のユニフォーム（見た目だけ）・チームの戦い方（N-4 で監督の相性を足すまでは標準）
-export const NT_KIT = NT_JPN ? { main: NT_JPN.color[0], alt: NT_JPN.color[1] } : { main: '#1f4fbf', alt: '#ffffff' };
+export const NT_KIT = nationKit('jpn') ?? { main: '#1f4fbf', alt: '#ffffff' };
 export const NT_STYLE = 'std';
 
 export const NT_CUP_LOG = 12; // hero.nt.cups の最大件数

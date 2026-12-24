@@ -3,6 +3,7 @@
 // match.js の prepareMatch（{ nt: true, game }）から呼ぶ。match.js を import しない（循環を避ける）。状態を変えない。
 import { RULES } from '../../data/rules.js';
 import { NT, NT_TEAMS, NT_KIT, NT_STYLE } from './consts.js';
+import { nationKit } from '../../data/teamKits.js';
 import { ntOpponents, ntStart, ntStrength } from './ntCall.js';
 import { ntWeek } from './nt.js';
 import { createTeammates } from './club.js';
@@ -59,7 +60,7 @@ export function prepareNtMatch(state, game = 0, { instr } = {}) {
   });
   return { season: state.season, round: state.round, day: state.clock.day, opponent: foe.name, fixture: { round: state.round, isHome: true, nt: true },
     status: start ? 'start' : 'bench', nt: { ...call, game, foe: foe.code }, ntGame: game,
-    kits: [{ ...NT_KIT }, { main: foe.color[0], alt: foe.color[1] }], styles, teamName: NT_TEAMS[call.team].name,
+    kits: [{ ...NT_KIT }, nationKit(foe.code) ?? { main: foe.color[0], alt: foe.color[1] }], styles, teamName: NT_TEAMS[call.team].name,
     plan: structuredClone(state.plan), focus: structuredClone(hero.focus), instr: heroInstr ?? null, defaultInstr: initial ?? null,
     request: { match: matchRequest(state), season: state.manager.seasonRequest },
     markSlot: heroInstr?.mark ?? centralSlot(lineups[1].starters),

@@ -163,7 +163,7 @@
 .nat .nat-tactics > main { flex: 1; min-height: 0; overflow: auto; }
 .nat .formation-familiarity, .nat .pin-familiarity, .nat .extreme-outlook, .nat .extreme-peek, .nat .pin-fatigue-row, .nat .label-help-link { display: none; }
 .nat.screen-tactics, .nat.screen-prep { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-.nat .xo-row, .nat .lineup-link-legend, .nat .personal-instr > small { display: none; }
+.nat .xo-row, .nat .lineup-link-legend > span, .nat .personal-instr > small { display: none; }
 /* 選手の画面 */
 .nat-line-row { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 3px; margin-bottom: 2px; }
 .sx .nat-line-row .nat-row { margin: 0; }

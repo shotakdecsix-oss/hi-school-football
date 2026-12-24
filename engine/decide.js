@@ -7,7 +7,7 @@ import { AB, NAB, GK_ANCHOR } from './abil.js';
 import { ROLE } from '../data/formations.js';
 import { normal4, f4 } from './core/rng.js';
 import { atan2, cos, sin, log, exp, clamp } from './core/math.js';
-import { runCap, K_PE, K_TH_B, K_BC_AI, bodyScore, xt, xtA, xgAt, groundPass, midS, lobPlan, rollRoom, timeToCover, timeToCoverV, touchMean, otErr, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CS, K_LK_Q, K_LK_S, K_IN_SH, K_IN_PB, K_TR_LS, K_TR_OT, K_TR_HB, K_TR_CI, K_TR_PM, K_TR_FN, K_TR_PR, K_TR_TM, K_TR_TP, K_TR_LP, LU_F, K_TR_SW, K_TR_SWA, SW0, SWW, finNear, R_AIR, Z_AIR, K_LUNGE, SG_AIR, airScore, airScoreGK } from './geom.js';
+import { runCap, K_PE, K_TH_B, K_BC_AI, bodyScore, xt, xtA, xgAt, groundPass, midS, K_MSL, lobPlan, rollRoom, timeToCover, timeToCoverV, touchMean, otErr, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CS, K_LK_Q, K_LK_S, K_IN_SH, K_IN_PB, K_TR_LS, K_TR_OT, K_TR_HB, K_TR_CI, K_TR_PM, K_TR_FN, K_TR_PR, K_TR_TM, K_TR_TP, K_TR_LP, LU_F, K_TR_SW, K_TR_SWA, SW0, SWW, finNear, R_AIR, Z_AIR, K_LUNGE, SG_AIR, airScore, airScoreGK } from './geom.js';
 import { seeAll } from './percept.js';
 import { markTouch, receiveBook } from './touchlog.js';
 import { TRAIT_BIT } from '../data/traits.js';
@@ -589,7 +589,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
       const tm = touchMean(ab[B + AB.TRP], ab[B + AB.CMP], 0.9 * lp.vh, (PA0 + PA1 * pd) * prK(m, j, dfx), true, K_LQ * ((cross || sp === SP.CORNER ? crsQ : lng) - (gk ? GK_ANCHOR.GKD : 10)) + K_LK_Q * lkv, m.lvT) + 0.2 * ab[B + AB.HED] - AIR_H;
       p = clamp(aerialP(m, j, dx, dy, lp.T, k, aw), 0.02, 1) * clamp(1 / (1 + exp(-0.681 * tm)), cross ? CRX_T : 0.05, 0.99) * LOB_K; // クロスは、止めずに頭・足で合わせる（ワンタッチ）ので、止められる確率の下限 CRX_T
       const isCr = cross || sp === SP.CORNER, cp = isCr ? curvePlan(m, i, x, y, dx, dy, crsQ, lp.vh, lp.vz, true) : null; // カーブ（特性）: 実行（kick）と同じ式で、散らばりと蹴った直後の経路を見積もる
-      const sg = D * Math.max(0.03, 0.12 - 0.005 * (isCr ? crsQ : lng)) * pe * (cp ? cp.sig : 1) * (cross ? 1 : swE(dy));
+      const sg = D * Math.max(0.03, 0.12 - 0.005 * (isCr ? crsQ : lng)) * pe * (1 + K_MSL * (midS(x, press, pas) - 1)) * (cp ? cp.sig : 1) * (cross ? 1 : swE(dy));
       p *= 1 / (1 + (sg * sg) / 20.25);
       p *= landIn(dx, dy, ex / D, ey / D, sg, 0.06 * D); // ラインを割る
       p *= cp ? lobSafe(m, o0, x, y, x + cos(cp.psi) * ex - sin(cp.psi) * ey, y + sin(cp.psi) * ex + cos(cp.psi) * ey, aw) : lobSafe(m, o0, x, y, dx, dy, aw); // 蹴り出しで止められる（カーブは回した狙いの向き）
@@ -749,7 +749,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
   }
   if (bt === 2) { const kk = passKick(m, x, y, bdx, bdy, false, pas, pe * midS(x, press, pas) * (bj >= 0 ? swE(bdy) : 1)); kick(m, i, bdx, bdy, kk[0], kk[1], kk[2], kk[3], 30); }
   else {
-    const kk = passKick(m, x, y, bdx, bdy, true, bcr || (sp === SP.CORNER && bj >= 0) ? crsQ : lng, pe * (bcr || bj < 0 ? 1 : swE(bdy))); // サイドチェンジ（B90 2回目）: evalPass と同じ散らばり（クリア・クロスは対象外）
+    const kk = passKick(m, x, y, bdx, bdy, true, bcr || (sp === SP.CORNER && bj >= 0) ? crsQ : lng, pe * (1 + K_MSL * (midS(x, press, pas) - 1)) * (bcr || bj < 0 ? 1 : swE(bdy))); // サイドチェンジ（B90 2回目）: evalPass と同じ散らばり（クリア・クロスは対象外）
     N[I.ST + k * ST_N + (bj >= 0 ? ST.LOB : ST.CLR)]++;
     if (bcr) N[I.ST + k * ST_N + ST.CRS]++;
     if (bj < 0) { N[I.POSST] = -1; if (m.stats) statsClear(m, i); } // クリアで保持の連なりは終わり（拾えば、そこから数え直す）

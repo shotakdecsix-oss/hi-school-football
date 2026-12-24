@@ -89,7 +89,8 @@ export const K_LV_Q = 0.12, K_LV_G = 0.03;
 export const GK_RB = 1.1;
 // 中盤の攻防（v66。B132・SHO 2026-12-24「能力の低い攻め手はミスもする」）: 中盤で寄せられて出す地面のパスは、散らばりが ×(1 + K_MID_S×中盤の度合い×低能力の倍率×圧力)。
 // 中盤の度合い: ピッチ中央から縦 MID_X m 以内は 1、MID_W m かけて 0。低能力の倍率: 1 − K_MID_LF×(PAS の実効値 − 10)（0.3〜1.6）。圧力は 1 が上限。パスの見込み（decide.js evalPass）と実行が同じ式。K_MID_S=0 で無し（v65）
-export const K_MID_S = 2.5, K_MID_LF = 0.2, MID_X = 22, MID_W = 12;
+const EV_ = (n, d) => (process.env[n] === undefined ? d : +process.env[n]);
+export const K_MSL = EV_('MSL', 0), K_MID_S = EV_('MS', 2.5), K_MID_LF = EV_('LF', 0.2), MID_X = 22, MID_W = 12;
 export const midS = (x, press, pas) => {
   const a = x < 0 ? -x : x, w = a < MID_X ? 1 : a < MID_X + MID_W ? (MID_X + MID_W - a) / MID_W : 0, f = 1 - K_MID_LF * (pas - 10);
   return 1 + K_MID_S * w * (f < 0.3 ? 0.3 : f > 1.6 ? 1.6 : f) * (press < 1 ? press : 1);

@@ -519,6 +519,14 @@ button,select {font-size:var(--font-caption);}
 .lineup-slots {position:absolute;inset:57px 47px 49px;}
 .lineup-links {position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;}
 .lineup-link {stroke-linecap:round;}
+/* 長押しで詳細を開くので、OS の長押しメニューと文字選択は出さない */
+.player-pin,.bench-slot button,.live-bench button {-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
+/* 「連携」を押すと、線をカードより手前へ。タップはカードに通り、顔と名前は透けて読める */
+.links-front .lineup-links {z-index:6;opacity:.75;filter:drop-shadow(0 0 1px #000);}
+.links-front .lineup-link.level-0 {stroke:#6f817c;stroke-width:2;}
+.links-front .combo-mark {z-index:7;pointer-events:none;}
+:is(#_, .lineup-link-legend) > button.link-front {pointer-events:auto;flex:none;min-height:28px;margin:0;padding:2px 8px;font-size:var(--font-caption);line-height:16px;border-radius:14px;border:1px solid currentColor;white-space:nowrap;}
+:is(#_, .lineup-link-legend) > button.link-front[aria-pressed=true] {background:var(--accent);color:var(--background);}
 .lineup-link.level-0 {stroke:#c9d5d1;stroke-width:1.2;stroke-dasharray:1 5;}
 .lineup-link.level-1 {stroke:#ffdb86;stroke-width:1.7;stroke-dasharray:5 5;}
 .lineup-link.level-2 {stroke:#8edaff;stroke-width:2.5;stroke-dasharray:10 4;}

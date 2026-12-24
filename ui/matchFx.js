@@ -6,11 +6,12 @@ import {onAccent,luminance} from './onAccent.js';
 import {playGoalSound,playCrowdSound} from './crowdSound.js';
 import {FX_MS,enqueueFx} from './matchFxScenes.js';
 import {wornKit} from '../data/kits.js';
+import {GOAL_DELAY_MS} from './goalTiming.js';
 
 let serial = 0;
 export function useFxQueue() {
   const [queue, setQueue] = useState([]);
-  useEffect(() => { if (!queue.length) return; const t = setTimeout(() => setQueue(q => q.slice(1)), FX_MS[queue[0].kind]); return () => clearTimeout(t); }, [queue[0]?.id]);
+  useEffect(() => { if (!queue.length) return; const t = setTimeout(() => setQueue(q => q.slice(1)), FX_MS[queue[0].kind] + (['goal','concede'].includes(queue[0].kind) ? GOAL_DELAY_MS : 0)); return () => clearTimeout(t); }, [queue[0]?.id]);
   const push = useCallback(items => { if (items.length) { const list = items.map(s => ({...s, id: ++serial})); setQueue(q => enqueueFx(q, list)); } }, []);
   return {queue, push, skip: useCallback(() => setQueue(q => q.slice(1)), []), clear: useCallback(() => setQueue([]), [])};
 }
@@ -41,12 +42,22 @@ const Face = ({p, size, cls, colors}) => html`<div class=${`mfx-face ${cls || ''
 // scene は matchFxScenes.js の形。load は支配率を読む関数（ハーフタイム・終了）
 export function MatchFx({scene, names, colors, onSkip, load}) {
   const scale = useScale();
+  const [readyId, setReady] = useState(null);
+  const ready = !!scene && readyId === scene.id;
   useEffect(() => {
-    if (scene?.kind !== 'goal' && scene?.kind !== 'concede') return;
+    setReady(null);
+    if (!scene) return;
+    const delay = scene.kind === 'goal' || scene.kind === 'concede' ? GOAL_DELAY_MS : 0;
+    if (!delay) { setReady(scene.id); return; }
+    const timer = setTimeout(() => setReady(scene.id), delay);
+    return () => clearTimeout(timer);
+  }, [scene?.id]);
+  useEffect(() => {
+    if (!ready || scene?.kind !== 'goal' && scene?.kind !== 'concede') return;
     const goal = playGoalSound(), crowd = playCrowdSound();
     return () => { goal?.(); crowd?.(); };
-  }, [scene?.id]);
-  if (!scene) return null;
+  }, [scene?.id, ready]);
+  if (!scene || !ready) return null;
   const color = k => HEX.test(colors?.[k]?.shirt || '') ? colors[k].shirt : ['#1f70ff', '#d93048'][k];
   const k = scene.team ?? 0;
   // --c はその出来事のチーム、--h/--a は自校・相手
@@ -69,7 +80,7 @@ function Chance({s, names, colors}) {
       <span class="mfx-meta">${names[s.team]} #${s.no}</span><span class="mfx-meta">${s.line}</span></div></div><//>`;
 }
 function Goal({s, names, colors}) {
-  return html`<div class="mfx-goal-backdrop"></div><${Stage}>${LINES}<div class="mfx-bgword">GOAL! GOAL! GOAL!</div><div class="mfx-stripe-top"></div><div class="mfx-stripe-bot"></div>
+  return html`<${Stage}>${LINES}<div class="mfx-bgword">GOAL! GOAL! GOAL!</div><div class="mfx-stripe-top"></div><div class="mfx-stripe-bot"></div>
     <div class="mfx-goal-content"><${Face} colors=${colors} p=${s} size=${224} cls="mfx-goal-face"/>
       <div class="mfx-goal-info"><div class="mfx-eyebrow">${names[s.team]} — ${s.time}</div><div class="mfx-word">GOAL!!</div>
         <div class="mfx-playerline"><span class="no">#${s.no}</span><span class="name">${s.name}</span></div>
@@ -77,7 +88,7 @@ function Goal({s, names, colors}) {
           ${s.assist ? html`<span class="mfx-chip">アシスト：#${s.assist.no} ${s.assist.name}</span>` : null}</div>
         <div class="mfx-telop">${s.line}</div></div>
       <div class="mfx-goal-score"><div><b>${s.score.join(' - ')}</b><small><span>${names[0]}</span><span>VS ${names[1]}</span></small></div></div></div><//>
-    <div class="mfx-flash"></div>`;
+    `;
 }
 function Concede({s, names, colors}) {
   return html`<div class="mfx-edge"></div><${Stage}><div class="mfx-concede mfx-hit"><${Face} colors=${colors} p=${s} size=${112}/>

@@ -30,7 +30,7 @@ export const FIT = Object.freeze({
   diligent: { basic: 1, trust: -1 }, steady: { trust: 1, push: -1 }, leader: { trust: 1, side: -1 },
 });
 // [大成功, 成功] の％。残りは壁。
-export const ODDS = Object.freeze({ 1: [12, 68], 0: [6, 59], '-1': [3, 42] });
+export const ODDS = Object.freeze({ 1: [7, 73], 0: [4, 61], '-1': [2, 43] });
 export const OUTCOMES = ['wall', 'good', 'great'];
 const STYLES = ['push', 'trust', 'basic', 'side'];
 const THEMES = new Map(BIG_EVENTS.map(e => [e.id, e]));

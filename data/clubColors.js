@@ -1,3 +1,4 @@
+// 試合で使う色は data/teamKits.js が優先。下の表は、そこに無いクラブ（旧名簿など）の色。
 // プロクラブのチームカラー（サクセス。色だけ。ロゴ・エンブレム・スポンサー名・実際の意匠は入れない）。
 // 実在の色は検証中の扱いで、公開前の置き換え対象（指摘台帳 B39）。見た目だけで、試合の結果・保存には関わらない。
 // クラブ名: [ホーム main, アウェー alt, 根拠]。根拠は main の色のもの（2026-12-08 確認）。アウェー alt はどのクラブも未確認の仮の色。
@@ -6,6 +7,7 @@
 //   't' jleague.jp/j-tano/3002（色の名前だけ。値は近似）
 //   無し = 未確認（仮の色）
 import { CLUB_RENAMES } from './clubNames.js';
+import { CLUB_KITS } from './teamKits.js';
 export const CLUB_COLORS = {
   '鹿島アントラーズ': ['#b8193f', '#ffffff', 'o'],
   '浦和レッズ': ['#ed1a3b', '#ffffff', 'o'],
@@ -143,5 +145,6 @@ export const CLUB_UNVERIFIED = Object.keys(CLUB_COLORS).filter((n) => !CLUB_COLO
 // 旧表記・新表記のどちらでも引ける（data/clubNames.js）
 export function clubKit(name) {
   const key = [name, ...Object.keys(CLUB_RENAMES).filter((o) => CLUB_RENAMES[o] === name)].find((k) => Object.hasOwn(CLUB_COLORS, k));
-  return key === undefined ? null : { main: CLUB_COLORS[key][0], alt: CLUB_COLORS[key][1], ...CLUB_EXTRA[key] };
+  if (key === undefined) return null;
+  return Object.hasOwn(CLUB_KITS, key) ? { ...CLUB_KITS[key] } : { main: CLUB_COLORS[key][0], alt: CLUB_COLORS[key][1], ...CLUB_EXTRA[key] };
 }

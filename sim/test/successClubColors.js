@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import { UNIVERSITIES, COMMUNITY, J1, J2, J3, OVERSEAS_MID, OVERSEAS_TOP, OVERSEAS_GIANT } from '../../data/destinations.js';
 import { CLUB_COLORS, CLUB_UNVERIFIED, clubKit } from '../../data/clubColors.js';
-import { validKit, matchKits, dist } from '../../data/kits.js';
+import { validKit, matchKits, dist, schoolKit } from '../../data/kits.js';
+import { CLUB_KITS, NATION_KITS } from '../../data/teamKits.js';
+import { NATIONS } from '../../data/nations.js';
 import { newSuccess, prepareMatch, setTraining } from '../success/state.js';
 import { joinClub } from './successJoin.js';
 import { CLUB_RENAMES, RETIRED_CLUBS } from '../../data/clubNames.js';
@@ -15,7 +17,11 @@ assert.equal(Object.keys(CLUB_COLORS).length, new Set([...clubs.map(oldKey), ...
 assert.equal(clubKit(UNIVERSITIES[0]), null);
 for (const name of [...J1, ...J2, ...J3]) assert.ok(CLUB_COLORS[oldKey(name)][2] || CLUB_UNVERIFIED.includes(oldKey(name)));
 for (const n of ['ガンバ大阪', 'FC東京', '北海道コンサドーレ札幌']) assert.equal(matchKits([clubKit(n), clubKit(J1[0])], 0)[0].pat, 'v', n);
-assert.deepEqual([clubKit('大宮アルディージャ').main, clubKit('大宮アルディージャ').alt], ['#00164b', '#ff6600']);
+// data/teamKits.js の表が優先（色のあるクラブは全部）
+for (const [n, k] of Object.entries(CLUB_KITS)) { assert.deepEqual(clubKit(n), k, n); assert.ok(CLUB_COLORS[n], `名簿に無い: ${n}`); assert.ok(validKit(k), n); }
+for (const [id, k] of Object.entries(NATION_KITS)) assert.ok(NATIONS.some((x) => x.id === id) && validKit(k), id);
+for (const k of [...Object.values(CLUB_KITS), ...Object.values(NATION_KITS)]) assert.deepEqual(schoolKit({ kit: k }), k, '無効な項目が無い');
+assert.equal(Object.keys(CLUB_KITS).length + Object.keys(NATION_KITS).length, 195);
 // 柄は2色の平均で比べる（data/kits.js と同じ）
 const avg = (o) => (o.pat ? '#' + [1, 3, 5].map((i) => Math.round((parseInt(o.shirt.slice(i, i + 2), 16) + parseInt(o.sub.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('') : o.shirt);
 // Jの全対戦で、シャツと GK が見分けられる

@@ -7,7 +7,8 @@ import { prepareNtCupMatch } from '../success/ntCup.js';
 import { joinClub } from './successJoin.js';
 
 // beffe47（D-2の切り出し前）の形。ユニフォームを除いた準備結果（名簿とエンジン入力）。親善6試合・大会3試合。
-const expected = '86740ee567d49712aba29850d8e072a24976ec4aa1491241a1da1c8b12429b81';
+// 実名名簿（2026-12-25）でクラブの強さが変わり、主人公の立場・契約・経験の値だけが変わった（代表の味方・相手は同じ）。
+const expected = 'dc5e3c146714ec15685ae122e0327155673255b53e683dde6aa679f6250580d4';
 const prepared = [];
 for (const seed of [11, 29, 73]) {
   const initial = newSuccess(seed);

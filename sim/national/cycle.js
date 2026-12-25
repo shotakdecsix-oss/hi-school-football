@@ -8,7 +8,7 @@
 // 試合の記録 { score: [日本, 相手], pk: [日本, 相手] | null }。結果は「遊んだ試合」でも「簡易」でも同じ形（同じ式で毎回同じ結果になる）。
 import { NATIONS } from '../../data/nations.js';
 import { NT, NT_NATIONS } from './consts.js';
-import { ntStrength, nationGap, nationTarget, ntOpponents } from './call.js';
+import { ntStrength, nationGap, ntOpponents } from './call.js';
 import { ntCupBracket, ntCupResult, pkOf } from './cup.js';
 import { simpleScore } from './score.js';
 import { squadStrength } from './roster.js';
@@ -18,7 +18,7 @@ import { squadProblem, autoCall } from './squad.js';
 import { withSeriesForm } from './form.js';
 
 export const YEARS = 4, WINDOWS = NT.windows.length, QUAL2_GAMES = 6, QUAL3_GAMES = 10, QUAL_GAMES = QUAL2_GAMES + QUAL3_GAMES, QUAL_PLACES = 2, GAMES_MAX = 8;
-// 予選の nextGame().gap の倍率（SHO 2026-12-12）。順位表の他国どうしの結果は nationTarget を使う（2026-12-25）
+// 予選だけの強さ差の倍率（相手の強さ = 日本代表の目安 + 倍率 × nationGap）。親善・大会の NT_GAP_K（consts.js）は変えない。SHO 2026-12-12
 export const QUAL_GAP_K = 3, FMT = 2;
 // 周期の進行表。step はこの配列の番号（14 = 周期の終わり）。plan は年ごとの窓の中身（0 = 親善・2/3 = 予選の段・1 = 暫定案の予選）
 const timeline = (plan) => {
@@ -117,7 +117,7 @@ export function qualTable(state, stage = qualStage(state)) {
   const run = runOf(state), no = state.cycle.no, group = groupOf(state, stage), m = group.length;
   const ids = ['jpn', ...group.map((g) => g.id)], rows = new Map(ids.map((id) => [id, { id, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }]));
   const add = (a, b, x, y) => { for (const [id, f, g] of [[a, x, y], [b, y, x]]) { const t = rows.get(id); t.p++; t.gf += f; t.ga += g; if (f > g) { t.w++; t.pts += 3; } else if (f === g) { t.d++; t.pts++; } else t.l++; } };
-  const strength = (n) => nationTarget(n.a), played = stageGames(run, stage); // 他国どうしは遊ぶ試合と同じ物差し（SHO 2026-12-25。予選だけの3倍はやめた）
+  const strength = (n) => ntStrength('a') + qualGap(n, stage), played = stageGames(run, stage);
   let round = [];
   played.forEach((g, r) => {
     const foe = group[r % m];
@@ -216,16 +216,6 @@ function settle(state) {
     state.phase = 'cycleEnd';
   } else state.phase = info.kind === 'ac' || info.kind === 'wc' ? 'cup' : 'window';
   return assertNational(state);
-}
-// 大会の他国どうしの結果は保存せず毎回計算する。式が変わると、進行中の大会で日本の次の試合が無くなることがあるので、読み込み時にその大会を締める
-export function repairState(state) {
-  if (state.phase !== 'cup') return state;
-  const info = currentStep(state), next = structuredClone(state), run = (next.run = runOf(next));
-  if (!run.cup.length) { const s = settle(next); return s.cycle.step === state.cycle.step ? state : s; } // まだ1試合もしていない: 出場できなくなっていれば飛ばす
-  const b = cupView(state);
-  if (b.next) return state;
-  run[info.kind] = ntCupResult(b) ?? 0; run.cup = []; next.cycle.step++;
-  return settle(next);
 }
 // 周期を始める（名簿を確定したあと）
 export function beginCycle(state) {

@@ -3,7 +3,7 @@
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { newNational, setSquad, squadPool, setCaptain, assertNational } from '../sim/national/save.js';
 import { autoCall } from '../sim/national/squad.js';
-import { beginCycle, startNextCycle, applyGame, confirmCall, callKind, callKey, callMade, rosterIds, nextGame, currentStep, repairState } from '../sim/national/cycle.js';
+import { beginCycle, startNextCycle, applyGame, confirmCall, callKind, callKey, callMade, rosterIds, nextGame, currentStep } from '../sim/national/cycle.js';
 import { CycleScreen, stepName } from './nationalCycle.js';
 import { NationalSchedule } from './nationalSchedule.js';
 import { prepareCycleMatch, gameOfResult } from './nationalPlay.js';
@@ -72,7 +72,7 @@ function App() {
     else if (GO === 'load') setSaves(true);
     else if (GO === 'continue') store.latest().then(({ state: s, recovered }) => { resume(s); if (recovered) setNotice('1つ前の自動保存から再開'); }).catch((e) => setError(e.message));
   }, []);
-  const resume = (saved) => { const s = repairState(saved); setRecent(null); setState(s); setScreen(s.phase === 'start' ? 'call' : 'cycle'); };
+  const resume = (s) => { setRecent(null); setState(s); setScreen(s.phase === 'start' ? 'call' : 'cycle'); };
   async function commit(next, afterSave = false) {
     if (!afterSave) setState(next);
     try {
@@ -92,7 +92,7 @@ function App() {
     } catch (e) { setError(e.message); }
   };
   const load = async (s) => {
-    const go = async () => { const fixed = repairState(s); setSaves(false); resume(fixed); await commit(fixed).catch(() => {}); }, now = await autoSave(store);
+    const go = async () => { setSaves(false); resume(s); await commit(s).catch(() => {}); }, now = await autoSave(store);
     if (now) setAsking(askLoad(now.unknown ? '確認できません' : now.name, label(s), go)); else await go();
   };
   const [prepared, setPrepared] = useState(null), [busy, setBusy] = useState(false), [callThen, setCallThen] = useState(null);

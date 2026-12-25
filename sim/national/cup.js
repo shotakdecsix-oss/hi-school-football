@@ -2,7 +2,7 @@
 // 出場国・組分け・決勝トーナメント・日本の結果の再現。入力は引数だけ（hero・クラブ・セーブを知らない）。B23 と共有する。
 import { NATIONS } from '../../data/nations.js';
 import { NT_CUPS, NT_CUP_CYCLE, NT_KO_NAMES } from './consts.js';
-import { ntStrength, nationGap, nationStrength } from './call.js';
+import { ntStrength, nationGap } from './call.js';
 import { simpleScore } from './score.js';
 import { NP, rand } from './rng.js';
 
@@ -34,7 +34,7 @@ function ntCupGroups(seed, season, id, field) {
 }
 // 日本の試合の簡易の結果（組の試合・決勝トーナメント）。k は日本の試合の番号。同点は PK（日本 = 先）
 export function jpnSimple(seed, season, id, k, opp, ko) {
-  const cup = NT_CUPS[id], mine = cup.team === 'a' ? nationStrength(byId.jpn, cup.team) : ntStrength(cup.team), score = simpleScore(seed, `${season}:ntcup:${id}:j${k}`, mine, nationStrength(opp, cup.team));
+  const cup = NT_CUPS[id], mine = ntStrength(cup.team), score = simpleScore(seed, `${season}:ntcup:${id}:j${k}`, mine, mine + nationGap(opp, cup.team));
   return { score, pk: ko ? pkOf(seed, season, id, `j${k}`, score) : null };
 }
 export const pkOf = (seed, season, id, tag, score) => score[0] !== score[1] ? null : (rand(seed, NP.ntCup, `${season}:${id}`, 500 + [...tag].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7), 0, 1) ? [5, 4] : [4, 5]);
@@ -45,7 +45,7 @@ const gd = (t) => t.gf - t.ga;
 //   games: [{ k, stage, opp, score, pk, won }]（日本の試合）, next: { k, stage, opp, ko, gap } | null（記録が無く埋めないときの、日本の次の試合）, out: 0〜5 | null（日本の敗退の段階）, champion, done }
 export function ntCupBracket(seed, season, id, res = [], fill = false) {
   const cup = NT_CUPS[id], team = cup.team, field = ntCupField(seed, season, id), key = `${season}:${id}`;
-  const cs = (n) => nationStrength(n, team), groups = ntCupGroups(seed, season, id, field);
+  const cs = (n) => ntStrength(team) + nationGap(n, team), groups = ntCupGroups(seed, season, id, field);
   const out = { id, name: cup.name, team, season, groups: [], jpnGroup: groups.findIndex((g) => g.some((t) => t.id === 'jpn')), stages: [], games: [], next: null, out: null, champion: false, done: false };
   let k = 0, pending = null;
   // 日本の1試合: 記録 → 無ければ（fill なら）簡易 → 無ければ保留

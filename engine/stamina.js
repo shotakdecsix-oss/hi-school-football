@@ -1,6 +1,7 @@
 // スタミナ（体力）。選手ごとに 1（万全）〜 0。状態は F_STA に持つ（保存・復元できる）。
 // 走ると減り（高い強度ほど急に減る）、ゆっくり動いていると少しずつ回復する。減るほど最高速度・加速度が落ちる。
 // 減り方の目安: 標準の試合で、STM 10 の外野手が80分の終わりに 0.5 前後（v38 で 0.6→0.5）。強く寄せる・走り回るチームほど低くなる。
+import { ROLE } from '../data/formations.js';
 import { NP, DT, F_STA } from './consts.js';
 import { K_FT_S, K_FT_C, K_WRK_ST } from './geom.js';
 
@@ -19,7 +20,8 @@ const accK = (s) => 1 - K_FT_C * (1 - s);
 // 選手 i の最高速度・加速度を、いまのスタミナから作り直す（m.vmax0 / m.acc0 は能力から決まる本来の値）
 export function fatigue(m, i) {
   const s = m.F[F_STA + i];
-  m.vmax[i] = m.vmax0[i] * speedK(s);
+  const u = m.mu[m.team[i]]; // 戦術の相性（matchup.js。指示が無ければ 0）
+  m.vmax[i] = m.vmax0[i] * speedK(s) * (1 + (m.slot[i] === 0 ? 0 : m.role[i] >= ROLE.M ? u.spdF : u.spdB));
   m.acc[i] = m.acc0[i] * accK(s);
 }
 

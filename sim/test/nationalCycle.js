@@ -27,8 +27,8 @@ import { previewLibraryTactic } from '../tacticsLibrary.js';
 import { NATIONAL_HISTORICAL_TACTICS } from '../../data/nationalHistoricalTactics.js';
 import { checkShape, formationShape, shapeName } from '../../data/shape.js';
 
-// B65 の関数が1ビットでも変わると変わる（2026-12-25: A代表の大会の簡易を新しい物差しにして更新）
-const B65_DIGEST = '13d7e812b6939996';
+// main（D-4 時点）で計算した値。B65 の関数が1ビットでも変わると変わる
+const B65_DIGEST = '5f5981005855acb9';
 let passed = 0;
 const test = async (name, fn) => { await fn(); console.log(`OK 日本代表周期: ${name}`); passed++; };
 const squadOf = (state) => {

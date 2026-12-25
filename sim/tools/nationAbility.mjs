@@ -2,8 +2,8 @@
 // 手元で実行する変換（ビルドではない）。
 //   node sim/tools/nationAbility.mjs          … data/nationSquads.js と data/nationSquadNames.js を書き出す
 //   node sim/tools/nationAbility.mjs --check  … 書かずに、いまのファイルと同じ出力になるか確かめる
-// 元: docs/research/B23_対戦国/B23_対戦国能力_全_v3.csv（適性10列・能力32列は20点制。×10 して整数＝内部値 10〜200）。
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+// 元: docs/research/B23_対戦国/B23_対戦国能力_*.csv（適性10列・能力32列は20点制。×10 して整数＝内部値 10〜200）。
+import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { NATIONS } from '../../data/nations.js';
 import { AB, NAB } from '../../engine/abil.js';
 import { NAME_OVERRIDES } from './nationAbilityOverrides.mjs';
@@ -30,7 +30,7 @@ function parseCsv(text) { // 引用符・改行入りのセルに対応した最
   return rows.filter((r) => r.length > 1 || r[0]);
 }
 const readCsv = (name) => { const [head, ...body] = parseCsv(readFileSync(new URL(name, SRC), 'utf8')); return { head, rows: body.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i] ?? '']))) }; };
-const files = () => ['B23_対戦国能力_全_v3.csv'];
+const files = () => readdirSync(SRC).filter((f) => /^B23_対戦国能力_(?!検算).*\.csv$/.test(f)).sort();
 
 export function build() {
   const errors = [], report = { counts: {}, noValue: [], nameOverridesUsed: 0, strength: {} };
@@ -62,7 +62,6 @@ export function build() {
       list.push({ no, tag, main: r.主ポジ, apt, ab: ab.map((v) => Math.round(v * 10)), h, foot: FOOT[r.利き足] ?? '', tier: TIER[r.主力度], xi: r.先発11 === '○' ? 1 : 0, full: r.選手名 });
       const key = `${n.name}|${no}`, surname = r.選手名.split('・').pop().trim();
       if (NAME_OVERRIDES[key]) { nm[no] = NAME_OVERRIDES[key]; used.add(key); report.nameOverridesUsed++; } else nm[no] = surname;
-      nm[no] = nm[no].replace(/[（）()]/g, '').replace(/[.＝]/g, '・'); // 名札はカタカナと・だけ（sim/test/ntNames.js）
       if ([...nm[no]].length > NAME_MAX) errors.push(`${tag}: 名札「${nm[no]}」が${NAME_MAX}文字を超える（${r.選手名}）→ NAME_OVERRIDES に足す`);
     }
     if (list.filter((p) => p.main === 'GK').length < 3) errors.push(`${n.name}: GK が3人未満`);
@@ -77,7 +76,7 @@ export function build() {
   for (const k of Object.keys(NAME_OVERRIDES)) if (!used.has(k)) errors.push(`NAME_OVERRIDES「${k}」が使われていない（背番号・国名の違い）`);
   report.squads = squads;
   const fmt = (p) => `[${p.no},'${p.main}',[${p.apt}],[${p.ab}],${p.h},'${p.foot}',${p.tier},${p.xi}]`;
-  const squadJs = `// 自動生成（node sim/tools/nationAbility.mjs）。手で編集しない。元: docs/research/B23_対戦国/B23_対戦国能力_全_v3.csv（設計 docs/design/B23_対戦国の実在メンバー.md）。
+  const squadJs = `// 自動生成（node sim/tools/nationAbility.mjs）。手で編集しない。元: docs/research/B23_対戦国/B23_対戦国能力_*.csv（設計 docs/design/B23_対戦国の実在メンバー.md）。
 // 国id → 選手の配列 [背番号, 主ポジ, 適性10（GK,CB,LB,RB,DM,CM,AM,LW,RW,FW。0〜20）, 能力32（engine/abil.js の AB の並び。内部値 10〜200）, 身長(cm。0=不明), 利き足('right'|'left'|'both'|''。エンジンへは渡さない), 主力度(2=主力 1=準主力 0=控え), 先発11(1=先発)]。
 // 名前もクラブ名も入れない。年齢は無い（今の生成を使う）。
 export const NATION_SQUADS = {\n${Object.entries(squads).map(([id, l]) => `  ${id}: [\n${l.map((p) => `    ${fmt(p)},`).join('\n')}\n  ],`).join('\n')}\n};\n`;

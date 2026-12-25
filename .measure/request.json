@@ -1,0 +1,10 @@
+{
+  "name": "v66-check-b23",
+  "runs": [
+    { "id": "xg", "tool": "tools/xgfitci.js", "args": ["300", "1"], "shards": 4 },
+    { "id": "style", "tool": "tools/style.js", "args": ["--n", "96"], "shards": 4 },
+    { "id": "stylemain", "tool": "tools/style.js", "args": ["--n", "96"], "shards": 4, "ref": "main" },
+    { "id": "batch", "tool": "tools/batch.js", "args": ["--n", "200"], "shards": 2 },
+    { "id": "batchmain", "tool": "tools/batch.js", "args": ["--n", "200"], "shards": 2, "ref": "main" }
+  ]
+}

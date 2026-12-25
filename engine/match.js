@@ -15,6 +15,7 @@ import { stepBall, BALL_EV } from './ball.js';
 import { think, movePlayers, carryBall, touches, takeControl, takerReady, standSpot, keepOut, GK_R0, GK_R1 } from './brain.js';
 import { decide, choiceBuf, CHOICES, PASS_KINDS, SHOT_KINDS, aimPlan, arrZ, choiceFindPass } from './decide.js';
 import { tacParams } from './tactic.js';
+import { muOf } from './matchup.js';
 import { pkOrder, startPK, stepPK } from './pk.js';
 import { fatigue, tire, rest, drainK, recoverK } from './stamina.js';
 import { setLook, initLook, look, refreshFace, seeAt, senseAt, memOf, fovOf, NEAR_T1 } from './percept.js';
@@ -110,6 +111,7 @@ export function createMatch(inp) {
     cIn: new Float64Array(NP), cOut: new Float64Array(NP), cInH: new Float64Array(NP), cOutH: new Float64Array(NP), wTurn: new Float64Array(NP), tLag: new Float64Array(NP), sepK: new Float64Array(NP), rdK: new Float64Array(NP), mkL: new Float64Array(NP), ofL: new Float64Array(NP), wrkK: new Float64Array(NP), wrkX: new Float64Array(NP).fill(1), rScan: new Float64Array(NP), fov: new Float64Array(NP), // 認知: 視野の内側・外側の cos、向きを変える速さ、気づくまでの遅れ、気づきの上がる速さ、視野の半角（rad）（能力から決まる）
     fcx: new Float64Array(NP), fcy: new Float64Array(NP), aw: new Float64Array(NP), // 認知: 向きの cos/sin（毎tick作り直す）、判断のたびに作る見えている度合い（作業用）
     tac: [tacParams(input.teams[0].tactics), tacParams(input.teams[1].tactics)], // チーム指示から作った数値（engine/tactic.js）
+    mu: [muOf(input.teams[0].tactics, input.teams[1].tactics), muOf(input.teams[1].tactics, input.teams[0].tactics)], // 戦術の相性（matchup.js。指示から決まる値）
     changes: sortedChanges(input.changes, 'sub', 'swap'), // 交代と入れ替え（E2。t の順。入力から決まる値。入れ替えは持ち場の2人が入れ替わるだけで交代の枠は使わない）
     wd: windVec(input.wind, 1), wdD: input.wind === undefined || windVec(input.wind, 1) === null ? null : [windVec(input.wind, -1), windVec(input.wind, 1)], // 風（E3-f。入力 wind=[x, y] m/s × K_WIND。単位と向きは docs/design/weather-input.md。無風・省略は null＝従来と同じ。wdD は攻める向き -1/+1 ごとの、その向きを x とした風）
     weather: input.weather === undefined ? 0 : input.weather | 0, kr: K_ROLL * (1 - (input.weather === 1 ? K_WET_ROLL : 0)), // 天候（E3-e。0 晴れ・1 雨。雨は転がり抵抗が K_WET_ROLL だけ弱い。省略・0 は従来と同じ。kr は実行も見込みも使う転がり抵抗の係数＝入力から決まる値）
@@ -140,6 +142,7 @@ export function createMatch(inp) {
     setupForm(m, k, T.roles);
     for (let s = 0; s < 11; s++) applyPlayerInput(m, k * 11 + s, T.players[s]);
   }
+  refreshMu(m);
   m.pkOrder = pkOrder(m); // PK戦のキッカー順（出場者の能力から決まる値）
   N[I.SUBT] = N[I.SUBT + 1] = -1; N[I.PAUSET] = -1;
   for (let i = 0; i < NP; i++) N[I.OCC + i] = -1; // 全員が先発
@@ -289,7 +292,14 @@ export function setTactics(m, k, tactics) {
 // 時刻が来ている指示変更を効かせる（毎 tick の最初）
 function applyTactics(m) {
   const { N, tchg } = m;
-  while (N[I.TACI] < tchg.length && tchg[N[I.TACI]].t <= m.t) { const c = tchg[N[I.TACI]++]; m.tac[c.k] = tacParams(c.tactics); }
+  let n = 0;
+  while (N[I.TACI] < tchg.length && tchg[N[I.TACI]].t <= m.t) { const c = tchg[N[I.TACI]++]; m.tac[c.k] = tacParams(c.tactics); n++; }
+  if (n) refreshMu(m);
+}
+// 戦術の相性（matchup.js）を、いまの両チームの指示から作り直す（速さは fatigue で反映）
+function refreshMu(m) {
+  m.mu[0] = muOf(m.tac[0].t, m.tac[1].t); m.mu[1] = muOf(m.tac[1].t, m.tac[0].t);
+  for (let i = 0; i < NP; i++) fatigue(m, i);
 }
 
 // 状態 N の指示変更の番号に合わせて、チーム指示の数値を作り直す（復元のあとに必要）
@@ -297,6 +307,7 @@ function refreshTactics(m) {
   const T = m.input.teams;
   m.tac[0] = tacParams(T[0].tactics); m.tac[1] = tacParams(T[1].tactics);
   for (let u = 0; u < m.N[I.TACI]; u++) m.tac[m.tchg[u].k] = tacParams(m.tchg[u].tactics);
+  refreshMu(m);
 }
 
 // ボールに触れた選手の記録を空にする（キックオフのとき）

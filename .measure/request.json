@@ -1,0 +1,6 @@
+{
+  "name": "b23-base",
+  "tool": "tools/ntwinci.js",
+  "args": ["100", "96"],
+  "shards": 8
+}

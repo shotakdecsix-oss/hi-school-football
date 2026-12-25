@@ -1,0 +1,1 @@
+{"id":"positional-direct","fp":"6e98095c1d","shard":0,"ok":true,"attempts":1,"seconds":763,"workers":4,"stdout":"positional 対 direct  n=600 勝点率 53.9 得 1.42 失 1.25 S 11.88 被S 11.46\n"}

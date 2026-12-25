@@ -1,0 +1,233 @@
+{
+ "name": "tring-r4",
+ "run": 20,
+ "url": "https://github.com/shotakdecsix-oss/hi-school-football/actions/runs/51764172678",
+ "complete": true,
+ "runs": [
+  {
+   "id": "direct-gegen",
+   "sha": "8aaddeebf244eccc4bf4f3fc6a8782fa9fc2acd2",
+   "ref": "",
+   "command": "node tools/matchup.mjs 400 direct gegen 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    992
+   ],
+   "retried": [],
+   "output": "direct 対 gegen  n=800 勝点率 59.9 得 1.75 失 1.31 S 21.23 被S 12.13\n"
+  },
+  {
+   "id": "direct-wide",
+   "sha": "8aaddeebf244eccc4bf4f3fc6a8782fa9fc2acd2",
+   "ref": "",
+   "command": "node tools/matchup.mjs 400 direct wide 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1443
+   ],
+   "retried": [],
+   "output": "direct 対 wide  n=800 勝点率 69.2 得 2.02 失 1.09 S 16.60 被S 10.77\n"
+  },
+  {
+   "id": "gegen-positional",
+   "sha": "8aaddeebf244eccc4bf4f3fc6a8782fa9fc2acd2",
+   "ref": "",
+   "command": "node tools/matchup.mjs 400 gegen positional 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1343
+   ],
+   "retried": [],
+   "output": "gegen 対 positional  n=800 勝点率 57.9 得 1.15 失 0.87 S 12.08 被S 11.08\n"
+  },
+  {
+   "id": "gegen-counter",
+   "sha": "8aaddeebf244eccc4bf4f3fc6a8782fa9fc2acd2",
+   "ref": "",
+   "command": "node tools/matchup.mjs 400 gegen counter 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    868
+   ],
+   "retried": [],
+   "output": "gegen 対 counter  n=800 勝点率 56.3 得 0.97 失 0.72 S 11.59 被S 9.38\n"
+  },
+  {
+   "id": "positional-direct",
+   "sha": "8aaddeebf244eccc4bf4f3fc6a8782fa9fc2acd2",
+   "ref": "",
+   "command": "node tools/matchup.mjs 400 positional direct 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    897
+   ],
+   "retried": [],
+   "output": "positional 対 direct  n=800 勝点率 55.8 得 1.47 失 1.24 S 12.34 被S 11.13\n"
+  },
+  {
+   "id": "positional-wide",
+   "sha": "8aaddeebf244eccc4bf4f3fc6a8782fa9fc2acd2",
+   "ref": "",
+   "command": "node tools/matchup.mjs 400 positional wide 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    718
+   ],
+   "retried": [],
+   "output": "positional 対 wide  n=800 勝点率 52.8 得 0.95 失 0.84 S 8.19 被S 9.38\n"
+  },
+  {
+   "id": "wide-gegen",
+   "sha": "8aaddeebf244eccc4bf4f3fc6a8782fa9fc2acd2",
+   "ref": "",
+   "command": "node tools/matchup.mjs 400 wide gegen 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1270
+   ],
+   "retried": [],
+   "output": "wide 対 gegen  n=800 勝点率 55.1 得 1.32 失 1.13 S 15.66 被S 10.04\n"
+  },
+  {
+   "id": "wide-counter",
+   "sha": "8aaddeebf244eccc4bf4f3fc6a8782fa9fc2acd2",
+   "ref": "",
+   "command": "node tools/matchup.mjs 400 wide counter 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    912
+   ],
+   "retried": [],
+   "output": "wide 対 counter  n=800 勝点率 53.6 得 0.67 失 0.55 S 10.91 被S 4.94\n"
+  },
+  {
+   "id": "counter-direct",
+   "sha": "8aaddeebf244eccc4bf4f3fc6a8782fa9fc2acd2",
+   "ref": "",
+   "command": "node tools/matchup.mjs 400 counter direct 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1023
+   ],
+   "retried": [],
+   "output": "counter 対 direct  n=800 勝点率 57.3 得 1.50 失 1.15 S 12.91 被S 11.98\n"
+  },
+  {
+   "id": "counter-positional",
+   "sha": "8aaddeebf244eccc4bf4f3fc6a8782fa9fc2acd2",
+   "ref": "",
+   "command": "node tools/matchup.mjs 400 counter positional 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    991
+   ],
+   "retried": [],
+   "output": "counter 対 positional  n=800 勝点率 58.0 得 0.75 失 0.47 S 6.82 被S 5.71\n"
+  },
+  {
+   "id": "direct-balance",
+   "sha": "8aaddeebf244eccc4bf4f3fc6a8782fa9fc2acd2",
+   "ref": "",
+   "command": "node tools/matchup.mjs 400 direct balance 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    699
+   ],
+   "retried": [],
+   "output": "direct 対 balance  n=800 勝点率 54.0 得 1.80 失 1.54 S 16.68 被S 12.62\n"
+  },
+  {
+   "id": "gegen-balance",
+   "sha": "8aaddeebf244eccc4bf4f3fc6a8782fa9fc2acd2",
+   "ref": "",
+   "command": "node tools/matchup.mjs 400 gegen balance 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    858
+   ],
+   "retried": [],
+   "output": "gegen 対 balance  n=800 勝点率 52.6 得 1.24 失 1.11 S 13.12 被S 14.55\n"
+  },
+  {
+   "id": "positional-balance",
+   "sha": "8aaddeebf244eccc4bf4f3fc6a8782fa9fc2acd2",
+   "ref": "",
+   "command": "node tools/matchup.mjs 400 positional balance 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1191
+   ],
+   "retried": [],
+   "output": "positional 対 balance  n=800 勝点率 51.9 得 1.09 失 1.03 S 9.42 被S 10.13\n"
+  },
+  {
+   "id": "wide-balance",
+   "sha": "8aaddeebf244eccc4bf4f3fc6a8782fa9fc2acd2",
+   "ref": "",
+   "command": "node tools/matchup.mjs 400 wide balance 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    886
+   ],
+   "retried": [],
+   "output": "wide 対 balance  n=800 勝点率 47.8 得 0.97 失 1.11 S 10.97 被S 9.32\n"
+  },
+  {
+   "id": "counter-balance",
+   "sha": "8aaddeebf244eccc4bf4f3fc6a8782fa9fc2acd2",
+   "ref": "",
+   "command": "node tools/matchup.mjs 400 counter balance 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    682
+   ],
+   "retried": [],
+   "output": "counter 対 balance  n=800 勝点率 52.1 得 0.83 失 0.77 S 7.44 被S 8.83\n"
+  }
+ ]
+}

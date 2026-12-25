@@ -1,0 +1,1 @@
+{"id":"counter-balance","fp":"9a00158e26","shard":0,"ok":true,"attempts":1,"seconds":682,"workers":4,"stdout":"counter 対 balance  n=800 勝点率 52.1 得 0.83 失 0.77 S 7.44 被S 8.83\n"}

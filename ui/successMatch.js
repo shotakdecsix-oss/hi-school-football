@@ -15,6 +15,7 @@ import { standings } from '../sim/success/league.js';
 import { SCENES } from '../sim/success/scenes.js';
 import { matchClockLabel, matchClockLong, matchTimeLabel } from '../sim/matchClock.js';
 import { goalNotices } from './goalOverlay.js';
+import { useMatchEffects, useKickoffFx, MatchEffects } from './matchEffects.js';
 import { NamedScore, useMatchMax, useGoalQueue, GoalOverlay, AttackBadge, PitchButtons, pitch2d, Commentary, StatsMenuButton } from './matchView.js';
 import { attackSign, attackSvg } from '../render/attackdir.js';
 import { schoolKit, matchKits } from '../data/kits.js';
@@ -134,7 +135,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack }) {
   const [preferred3d, setMode3d] = usePreference('success.3d', true, { valid: (v) => typeof v === 'boolean' });
   const [fallback,setFallback]=useState(false),mode3d=preferred3d&&!fallback;
   const { max, side, setSide, bare, blankTap, toggleMax } = useMatchMax();
-  const [goals, setGoals] = useGoalQueue(), seen = useRef(0), [menu, setMenu] = useState(false);
+  const [goals, setGoals] = useGoalQueue(), effects = useMatchEffects(), fxCtx = useRef(null), seen = useRef(0), [menu, setMenu] = useState(false);
   const [atk, setAtk] = usePreference('match.attack', 'on', { valid: (v) => v === 'on' || v === 'off' }), atkArrow = useRef(null);
   const client = useRef(null), alive = useRef(true), scenes = useRef([]), scene = useRef(0), sent = useRef(false), retry = useRef(0);
   const [attempt, setAttempt] = useState(0);
@@ -145,7 +146,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack }) {
   const plan = useRef(null), rp = useRef({ idx: 0, state: 'enter', e: 0, last: 0 }), [rate, setRate] = useState(6), [delta, setDelta] = useState(0), [beat, setBeat] = useState(null), [sceneNo, setSceneNo] = useState(null), [zoom, setZoom] = useState(false);
   const [live, setLive] = useState(useLive), [segBusy, setSegBusy] = useState(false), segFruits = useRef([]), [hold, setHold] = useState(null), [busy, setBusy] = useState(false), [holdError, setHoldError] = useState(''), [pushed, setPushed] = useState(false);
   const calc=useMatchCalculation({view,busy:busy||mode==='replay'||!!hold,onOpen:()=>setRunning(false),onCalculate:async until=>{
-    setBusy(true);try{const v=await calculateToMinute(view,view.input.rules,until,opts=>client.current.send('advance',{...opts,trail:0}));if(alive.current){seen.current=v.events.length;setView(v);if(mode==='highlight')setMode('watch');if(v.choice){setHoldError('');setHold(v.choice);if(v.choice.push)setPushed(false);}}}catch(e){if(alive.current)setError(e.message);}finally{if(alive.current)setBusy(false);}
+    setBusy(true);try{const v=await calculateToMinute(view,view.input.rules,until,opts=>client.current.send('advance',{...opts,trail:0}));if(alive.current){seen.current=v.events.length;effects.clear(v.events.length);setView(v);if(mode==='highlight')setMode('watch');if(v.choice){setHoldError('');setHold(v.choice);if(v.choice.push)setPushed(false);}}}catch(e){if(alive.current)setError(e.message);}finally{if(alive.current)setBusy(false);}
   }});
   const finish = (r) => { if (!sent.current) { sent.current = true; onFinish(r); } };
   useEffect(() => {
@@ -225,7 +226,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack }) {
         const end = v.frame.t;
         if (jump) v.cues = []; // 飛ばした間の吹き出しは出さない
         else {
-          const scored = goalNotices(v.input, v.events, seen.current, end);
+          const scored = goalNotices(v.input, v.events, seen.current, end).filter((g) => mode === 'replay' || g.kind === 'pk'); // 得点・失点は試合の演出で出す（場面の再生だけ従来の表示）
           if (scored.length) setGoals((q) => [...q, ...scored]);
           if (mode !== 'replay') {
             const b = heroBubble(result ?? liveCues(v, end), t, end);
@@ -237,6 +238,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack }) {
           if (!jump) for (const b of rsc.beats) if (b.t > t && b.t <= end) { setBeat({ ...b, key: b.t }); setRate(b.after); setDelta(b.delta); }
           setZoom(!jump && rsc.slow(end));
         } else if (mode === 'replay') setZoom(false);
+        if (!jump && mode !== 'replay' && fxCtx.current) effects.consume(v, { from: seen.current, speed, ...fxCtx.current });
         seen.current = v.events.length;
         if (v.choice) { setHoldError(''); setHold(v.choice); if (v.choice.push) setPushed(false); if (mode === 'highlight') setLabel(v.choice.push ? '指示' : '決定的場面'); }
         setView(v);
@@ -300,12 +302,14 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack }) {
   // 得点の全画面表示と重なる間は待ってから出す
   useEffect(() => { if (!entry || goals.length) return; const t = setTimeout(() => setEntry(''), 3500); return () => clearTimeout(t); }, [entry, goals.length]);
   if (error) return html`<div class="sx-body"><p class="sx-error" role="alert">${error}</p><button onClick=${() => setAttempt((n) => n + 1)}>もう一度</button><button onClick=${onBack}>試合前に戻る</button></div>`;
+  useKickoffFx(effects, { running, view, names: fxCtx.current?.names, off: !fxCtx.current || mode === 'replay' });
   if (!view || !result && !live) return html`${vsView}<div class="sx-body sx-wait"><p role="status">試合を計算しています…</p><button onClick=${onBack}>試合前に戻る</button></div>`;
   const colors = matchKits(prepared.kits ?? [schoolKit(null, 'success-own'), schoolKit(null, prepared.opponent)], prepared.fixture.isHome ? 0 : 1);
   const persons = Object.fromEntries(prepared.rosters[0].map((p) => [p.id, p]));
   const names = prepared.sub ? ['自クラブ サブ組', `${prepared.opponent} サブ組`] : [prepared.teamName ?? '自クラブ', prepared.opponent], rules = view.input.rules, done = view.finished;
   const title = prepared.ntGame !== undefined ? `${prepared.teamName} 親善試合` : prepared.cup ? prepared.cup.name : prepared.camp ? 'キャンプ最終週の練習試合' : prepared.sub ? `サブ組の試合 第${prepared.round + 1}節` : `第${prepared.round + 1}節 ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'}`;
   const clock = done ? '試合終了' : matchClockLong(rules, view.events, f.t, f);
+  fxCtx.current = { persons, names };
   const atkEx = attackSign(f.half), color = colors?.[0]?.shirt;
   const controls={ex:atkEx,attack:atk,onAttack:()=>setAtk(atk==='on'?'off':'on'),arrowRef:atkArrow,mode3d,color,max,onMode:()=>fallback?setFallback(false):setMode3d(!mode3d),onMax:()=>toggleMax(!max),storyEnabled,setStoryEnabled,closeMenu:()=>setMenu(false)};
   let two = '', box = VIEWBOX;
@@ -336,6 +340,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack }) {
   const statsButton = done && view.stats ? html`<button onClick=${() => setStatsOpen(true)}>試合後データ</button>` : null;
   return html`${vsView}<div class=${`match-screen sx-match${max ? ' pitch-max' : ''}${max && side ? ' side-open' : ''}${panel === 'スタッツ' ? ' stats-open' : ''}${max && bare ? ' bare' : ''}`}>
     <${GoalOverlay} goal=${goals[0]} persons=${persons} colors=${colors} onSkip=${()=>setGoals(q=>q.slice(1))}/>
+    <${MatchEffects} effects=${effects} names=${names} colors=${colors} speed=${speed} load=${() => client.current.send('stats')}/>
     <header class="match-score"><span class="match-title" title=${title}>${title}</span><${NamedScore} names=${names} score=${f.score} colors=${colors}/><span class="match-clock">${clock}</span>${badge}${mode === 'replay' ? null : speedSelect}</header>
     ${fallback?html`<p class="pitch-fallback-notice" role="status">3D が使えないため 2D で表示しています</p>`:null}
     <section class=${`match-pitch${zoom && mode === 'replay' ? ' sx-zoom' : ''}`}>${mode3d ? html`<${Pitch3D} controls=${controls} onUnavailable=${()=>setFallback(true)} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${colors} players=${shown.players} input=${shown.input} persons=${persons} onReplay=${onReplay} onBlankTap=${blankTap} attack=${bare ? 'off' : atk} attackArrow=${atkArrow} hero=${heroAt} skySeason=${successSeason(prepared.season, prepared.day)} defaultCam="chase" followTarget=${heroAt}/>` :

@@ -25,15 +25,15 @@ export const MU_BASE = {
 };
 // 相性: [得意な側, 苦手な側, x, 得意な側のつまみ, 苦手な側のつまみ]。x=1 で勝ち点率おおよそ +10pt。負は得意な側が強すぎるときに戻す
 export const MU_PAIR = [
-  ['direct', 'gegen', 0.1, { touch: 0.3 }, {}], // 前から来る頭越しに裏へ
+  ['direct', 'gegen', 0.05, { touch: 0.3 }, {}], // 前から来る頭越しに裏へ
   ['direct', 'wide', -0.25, { touch: 0.3 }, {}], // 上がったSBの裏へ一気に
   ['gegen', 'positional', 0.1, {}, { touch: -0.3 }], // つなぐ最終ラインを追い込む
   ['gegen', 'counter', 0.75, { reach: 0.2 }, {}], // クリアを即回収
   ['positional', 'direct', 1.95, { reach: 0.12, touch: 0.12 }, {}], // 長いボールは余った人が回収
-  ['positional', 'wide', 1.1, { touch: 0.3 }, {}], // 中盤の数で中央を使う
+  ['positional', 'wide', 1.35, { touch: 0.3 }, {}], // 中盤の数で中央を使う
   ['wide', 'gegen', 1.3, { touch: 0.3 }, {}], // 大きなサイドチェンジでプレスを空振り
   ['wide', 'counter', 0.8, { touch: 0.15, reach: 0.1 }, {}], // 固めた中央の外から
-  ['counter', 'direct', 1.4, { reach: 0.12, touch: 0.12 }, {}], // 引いて裏を消し跳ね返す
+  ['counter', 'direct', 1.2, { reach: 0.12, touch: 0.12 }, {}], // 引いて裏を消し跳ね返す
   ['counter', 'positional', 0.35, { reach: 0.15, touch: 0.1 }, {}], // 持たせて奪う
 ];
 

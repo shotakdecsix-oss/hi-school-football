@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { NATION_SQUADS } from '../../data/nationSquads.js';
 import { createTeammates } from '../success/club.js';
-import { nationOpponent } from '../national/opponent.js';
+import { nationOpponent, nationTarget } from '../national/opponent.js';
+import { squadStrength } from '../national/roster.js';
+import { prepareSuccessNtMatch } from '../success/ntMatch.js';
+import { newSuccess } from '../success/state.js';
+import { joinClub } from './successJoin.js';
+import { RULES } from '../../data/rules.js';
+import { NATIONS } from '../../data/nations.js';
 
 const gen = createTeammates(1, 'x代表', 130, null, { season: 1, day: 0 });
 for (const [id, rows] of Object.entries(NATION_SQUADS)) {
@@ -11,4 +17,17 @@ for (const [id, rows] of Object.entries(NATION_SQUADS)) {
   rows.forEach((r, i) => assert.deepEqual(a[i].play.ab, r[3]));
 }
 assert.equal(nationOpponent(1, 1, 'ita', gen), null);
+// サクセス代表戦: 実データと14.0の物差しは A代表だけ。U-20・U-23 は従来の生成
+const start = newSuccess(11), state = joinClub(start, start.offers[0].id);
+const made = (team, opponentId) => {
+  const p = prepareSuccessNtMatch(state, { team, hero: state.hero, start: false, day: 0, opponentId, opponentName: 'x', gap: 0, matchSeed: 1, rules: RULES.league, weather: undefined });
+  return { own: p.rosters[0].filter((q) => q.id !== 'hero'), foe: p.rosters[1] };
+};
+const data = new Set(NATION_SQUADS.esp.map((r) => String(r[3])));
+assert.ok(made('a', 'esp').foe.every((q) => data.has(String(q.play.ab))), 'A代表の相手は実データ');
+for (const team of ['u20', 'u23']) assert.ok(made(team, 'esp').foe.every((q) => !data.has(String(q.play.ab))), `${team} の相手は実データを使わない`);
+assert.equal(nationTarget(50), 140); assert.equal(nationTarget(40), 134); assert.equal(nationTarget(75), 150);
+const near = (players, v) => Math.abs(squadStrength(players) - v) <= 2;
+assert.ok(near(made('a', 'esp').own, 140), 'A代表の日本は14.0相当: ' + squadStrength(made('a', 'esp').own));
+assert.ok(near(made('a', 'ita').foe, nationTarget(NATIONS.find((n) => n.id === 'ita').a)), 'A代表でデータの無い国も同じ目標');
 console.log('OK 対戦国の実在メンバー: 全国の能力が相手に使われる');

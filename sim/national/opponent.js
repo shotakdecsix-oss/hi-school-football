@@ -4,6 +4,8 @@ import { NATION_SQUADS } from '../../data/nationSquads.js';
 import { NATION_SQUAD_NAMES, REAL_NAMES } from '../../data/nationSquadNames.js';
 import { renameForeign } from './ntNames.js';
 
+// A代表の対戦国の目標総合（内部値。SHO 2026-12-25）: 強さ50以上 14.0+0.04×(強さ−50)、50未満 14.0−0.06×(50−強さ)。データのある国の値も同じ式で作ってある。
+export const nationTarget = (a) => (a >= 50 ? 140 + 0.4 * (a - 50) : 140 - 0.6 * (50 - a));
 const POS = ['GK', 'CB', 'LB', 'RB', 'DM', 'CM', 'AM', 'LW', 'RW', 'FW'];
 export function nationOpponent(seed, season, nationId, templates) {
   const rows = NATION_SQUADS[nationId];

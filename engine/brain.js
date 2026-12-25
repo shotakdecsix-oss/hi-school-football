@@ -282,6 +282,7 @@ function assignDefense(m, k, dir, bx, by, own) {
   let a = -1, b = -1, c3 = -1, ta = 1e9, tb = 1e9, tc3 = 1e9;
   const gkHold = own >= 0 && m.slot[own] === 0; // 相手のGKが持っているときは寄せない（v35: SHOの判断でv24の動きに戻した。v33 は1人だけ寄せていた）
   const press = !gkHold && bx * dir <= tc.zMax; // プレス開始位置: ボールがこれより敵陣側にあるうちは、寄せずに形を保つ
+  const lim = +(globalThis.process?.env.LIM || 0), deep = bx * dir > HL - 35;
   for (let s = 1; s < 11 && press; s++) {
     const i = j0 + s;
     if (act[i] !== ACT.HOME) continue;
@@ -291,7 +292,10 @@ function assignDefense(m, k, dir, bx, by, own) {
     if (pa[i] === ACT.PRESS) tt *= 0.8; // 役割がころころ変わらないように
     if (tt < ta) { c3 = b; tc3 = tb; b = a; tb = ta; a = i; ta = tt; } else if (tt < tb) { c3 = b; tc3 = tb; b = i; tb = tt; } else if (tt < tc3) { c3 = i; tc3 = tt; }
   }
+  if (deep && lim >= 1) c3 = -1;
+  if (deep && lim >= 3) a = -1;
   if (a >= 0) act[a] = ACT.PRESS;
+  if (deep && lim >= 1) { if (b >= 0 && tb < 5) { act[b] = ACT.COVER; tgt[b] = a >= 0 ? a : b; if (a < 0) act[b] = ACT.HOME; } } else
   // 標準はカバー1人。ゲーゲンプレスの窓（nPress 2〜3）では、近い2番目・3番目も寄せる（tgt = 主役。別の角度から保持者を囲む）
   if (tc.nPress >= 2 && b >= 0 && tb < 2.6) { act[b] = ACT.PRESS; tgt[b] = a; }
   else if (b >= 0 && tb < 5) { act[b] = ACT.COVER; tgt[b] = a; }
@@ -381,7 +385,7 @@ function applyTargets(m, k, dir, att, own, bx, by, bfx, bfy) {
         // 競えないなら、受け手が触る点（受け手の最短点）を基準に、間合いを保って寄せる（v53 まではパスの狙いの点が基準）
         const rv = m.N[I.RECV];
         if (pin && icT[i] < 99 && icT[i] <= icT[rv] + B37_PW) { tx[i] = icX[i]; ty[i] = icY[i]; pc[i] = 1; break; }
-        const jd = (2.6 - 0.05 * ab[i * NAB + AB.AGG]) * tc.jdK;
+        const jd = (2.6 - 0.05 * ab[i * NAB + AB.AGG]) * tc.jdK + (+(globalThis.process?.env.LIM || 0) === 2 && bx * dir > HL - 35 ? 2 : 0);
         const rb = pin && icT[i] < 99 && icT[rv] < 99, ex0 = bx + F[F_B + 3] * 0.4, ey0 = by + F[F_B + 4] * 0.4, ex = rb ? ex0 + (icX[rv] - ex0) * B37_PR : ex0, ey = rb ? ey0 + (icY[rv] - ey0) * B37_PR : ey0;
         let ux = gx - ex, uy = -ey, L = Math.sqrt(ux * ux + uy * uy);
         if (L < 1e-6) L = 1;

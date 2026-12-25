@@ -152,6 +152,7 @@ const lobMemo = (m, D, ux, uy) => {
   let r = lobW.get(key); if (r === undefined) { r = lobPlan(i / 2, wa / 4, wc / 4); lobW.set(key, r); }
   return r;
 };
+const CKT_X = 14, CKT_Y = 7; // コーナーの浮き球の狙い: ゴールラインから CKT_X m 以内・中央から CKT_Y m 以内
 const CK_LOB_MIN = 16, SPS_B = 1; // セットプレー（v34）。コーナーの浮き球は落下点まで CK_LOB_MIN m 以上（近い味方への短い浮き球をやめる。v33 までは約4割が15m未満）。SPS_B=設定したやり方（短く・クロス・直接）の加点（価値は 0.1 前後なので、設定どおりになる）
 const CRX_X = 38, CRX_Y = 13, CRX_BX = 22, CRX_BY = 17, CRX_D0 = 8, CRX_D1 = 40, CRX_H = 0.85, CRX_T = 0.75, CRX_B = 0.016; // CRX_B: クロスを上げること自体の価値（こぼれ球・コーナー。シュートの SHOT_B と同じ） // クロス（v26）: 蹴る位置（ゴールから 38m 以内・横 13m 以上外）・受け手の落下点（ゴールから 22m 以内・横 17m 以内）・距離の範囲・ヘディングの見込みの倍率
 const LOB_K = 1.0, AIR_H = 1.9; // 浮き球の見込みの調整・接触の高さ 1.5m での空中の難しさ（brain.js の onTouch: 1.5×(1.5-0.9)+1）
@@ -558,6 +559,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
     const ex = dx - x, ey = dy - y, D = Math.sqrt(ex * ex + ey * ey);
     if (D < 3 || D > 55 || (sp === SP.THROW && D > ((trI & TRAIT_BIT.long_throw) ? 36 : 24))) return; // ロングスロー: 最大約36m
     if (sp === SP.CORNER && D > 8 && D < CK_LOB_MIN && !(D <= 26 && st === 1)) return; // コーナー: 近い味方への浮き球はしない（短いコーナーは地面のパス）
+    if (sp === SP.CORNER && D > 8 && !(D <= 26 && st === 1) && (HL - dx * dir > CKT_X || Math.abs(dy) > CKT_Y)) return; // コーナーの浮き球はゴール前を狙う（手前の味方へ蹴って届かないのをやめる）
     if (cross && (D < CRX_D0 || D > CRX_D1 || HL - dx * dir > CRX_BX || Math.abs(dy) > CRX_BY)) return; // クロス: 落下点はゴール前
     const dfx = dx * dir, dfy = dy * dir, lkv = m.lk[i * NP + j], pd = pressureAt(m, dx, dy, k, aw) * m.sepK[j] * (1 - K_LK_S * lkv); // 受け手が動き出しで離れられる分を見込む（連携が深いと、離れて受けやすい）
     const air = cross || (sp === SP.CORNER && D > 8 && !(st === 1 && D <= 26)); // 設定が「短く」のコーナーは、26m までは地面のパス // コーナーは浮き球でゴール前へ

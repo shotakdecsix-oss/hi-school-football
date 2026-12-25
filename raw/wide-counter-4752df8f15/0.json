@@ -1,0 +1,1 @@
+{"id":"wide-counter","fp":"4752df8f15","shard":0,"ok":true,"attempts":1,"seconds":1285,"workers":4,"stdout":"wide 対 counter  n=1000 勝点率 58.6 得 0.74 失 0.46 S 11.35 被S 4.56\n"}

@@ -1,0 +1,1 @@
+{"id":"positional-direct","fp":"f7900cacb5","shard":0,"ok":true,"attempts":1,"seconds":920,"workers":4,"stdout":"positional 対 direct  n=1000 勝点率 58.4 得 1.50 失 1.15 S 12.90 被S 10.72\n"}

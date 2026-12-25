@@ -1,0 +1,1 @@
+{"id":"direct-wide","fp":"69dfd316d0","shard":0,"ok":true,"attempts":1,"seconds":1273,"workers":4,"stdout":"direct 対 wide  n=1000 勝点率 55.1 得 1.38 失 1.20 S 12.35 被S 11.90\n"}

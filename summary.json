@@ -1,0 +1,278 @@
+{
+ "name": "tring-r1",
+ "run": 15,
+ "url": "https://github.com/shotakdecsix-oss/hi-school-football/actions/runs/51754020835",
+ "complete": true,
+ "runs": [
+  {
+   "id": "mu-spdF",
+   "sha": "872c3dd5a888eedb12327c580b8fec5f8686a635",
+   "ref": "",
+   "command": "node tools/matchup.mjs 200 balance balance 10 1 '{\"mu\":{\"spdF\":0.04}}'",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    359
+   ],
+   "retried": [],
+   "output": "balance 対 balance  n=400 勝点率 47.5 得 1.29 失 1.36 S 11.53 被S 12.52\n"
+  },
+  {
+   "id": "mu-spdB",
+   "sha": "872c3dd5a888eedb12327c580b8fec5f8686a635",
+   "ref": "",
+   "command": "node tools/matchup.mjs 200 balance balance 10 1 '{\"mu\":{\"spdB\":0.04}}'",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    632
+   ],
+   "retried": [],
+   "output": "balance 対 balance  n=400 勝点率 51.4 得 1.31 失 1.31 S 12.34 被S 12.08\n"
+  },
+  {
+   "id": "mu-touchP",
+   "sha": "872c3dd5a888eedb12327c580b8fec5f8686a635",
+   "ref": "",
+   "command": "node tools/matchup.mjs 200 balance balance 10 1 '{\"mu\":{\"touch\":0.3}}'",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    610
+   ],
+   "retried": [],
+   "output": "balance 対 balance  n=400 勝点率 58.8 得 1.73 失 1.29 S 14.71 被S 11.19\n"
+  },
+  {
+   "id": "mu-touchM",
+   "sha": "872c3dd5a888eedb12327c580b8fec5f8686a635",
+   "ref": "",
+   "command": "node tools/matchup.mjs 200 balance balance 10 1 '{\"mu\":{\"touch\":-0.3}}'",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    655
+   ],
+   "retried": [],
+   "output": "balance 対 balance  n=400 勝点率 37.5 得 0.84 失 1.34 S 9.09 被S 13.52\n"
+  },
+  {
+   "id": "mu-reach",
+   "sha": "872c3dd5a888eedb12327c580b8fec5f8686a635",
+   "ref": "",
+   "command": "node tools/matchup.mjs 200 balance balance 10 1 '{\"mu\":{\"reach\":0.15}}'",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    619
+   ],
+   "retried": [],
+   "output": "balance 対 balance  n=400 勝点率 57.3 得 1.49 失 1.21 S 13.37 被S 11.23\n"
+  },
+  {
+   "id": "mu-air",
+   "sha": "872c3dd5a888eedb12327c580b8fec5f8686a635",
+   "ref": "",
+   "command": "node tools/matchup.mjs 200 balance balance 10 1 '{\"mu\":{\"air\":2}}'",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    494
+   ],
+   "retried": [],
+   "output": "balance 対 balance  n=400 勝点率 51.4 得 1.43 失 1.35 S 18.20 被S 10.71\n"
+  },
+  {
+   "id": "mu-shot",
+   "sha": "872c3dd5a888eedb12327c580b8fec5f8686a635",
+   "ref": "",
+   "command": "node tools/matchup.mjs 200 balance balance 10 1 '{\"mu\":{\"shot\":2}}'",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    440
+   ],
+   "retried": [],
+   "output": "balance 対 balance  n=400 勝点率 52.6 得 1.47 失 1.32 S 12.77 被S 12.01\n"
+  },
+  {
+   "id": "mu-zero",
+   "sha": "872c3dd5a888eedb12327c580b8fec5f8686a635",
+   "ref": "",
+   "command": "node tools/matchup.mjs 200 balance balance 10 1 '{\"mu\":{}}'",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    365
+   ],
+   "retried": [],
+   "output": "balance 対 balance  n=400 勝点率 50.0 得 1.45 失 1.45 S 12.02 被S 12.02\n"
+  },
+  {
+   "id": "c1",
+   "sha": "872c3dd5a888eedb12327c580b8fec5f8686a635",
+   "ref": "",
+   "command": "node tools/matchup.mjs 200 '{\"line\":-0.5,\"pressZone\":-0.5,\"compact\":0.5,\"onWin\":1,\"build\":0.5,\"risk\":-0.5}' balance 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    366
+   ],
+   "retried": [],
+   "output": "{\"line\":-0.5,\"pressZone\":-0.5,\"compact\":0.5,\"onWin\":1,\"build\":0.5,\"risk\":-0.5} 対 balance  n=400 勝点率 64.5 得 1.01 失 0.53 S 8.50 被S 6.75\n"
+  },
+  {
+   "id": "c2",
+   "sha": "872c3dd5a888eedb12327c580b8fec5f8686a635",
+   "ref": "",
+   "command": "node tools/matchup.mjs 200 '{\"line\":-0.5,\"pressZone\":-0.5,\"compact\":0.5,\"onWin\":1,\"build\":0.5}' balance 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    362
+   ],
+   "retried": [],
+   "output": "{\"line\":-0.5,\"pressZone\":-0.5,\"compact\":0.5,\"onWin\":1,\"build\":0.5} 対 balance  n=400 勝点率 51.0 得 0.81 失 0.79 S 7.60 被S 8.78\n"
+  },
+  {
+   "id": "c3",
+   "sha": "872c3dd5a888eedb12327c580b8fec5f8686a635",
+   "ref": "",
+   "command": "node tools/matchup.mjs 200 '{\"line\":-0.5,\"pressZone\":-0.5,\"onWin\":1,\"risk\":-0.5}' balance 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    684
+   ],
+   "retried": [],
+   "output": "{\"line\":-0.5,\"pressZone\":-0.5,\"onWin\":1,\"risk\":-0.5} 対 balance  n=400 勝点率 61.8 得 1.18 失 0.72 S 9.29 被S 8.18\n"
+  },
+  {
+   "id": "p1",
+   "sha": "872c3dd5a888eedb12327c580b8fec5f8686a635",
+   "ref": "",
+   "command": "node tools/matchup.mjs 200 '{\"build\":-0.5,\"tempo\":-0.5,\"width\":0.5,\"onLose\":0.5,\"compact\":0.5,\"risk\":-0.5}' balance 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    436
+   ],
+   "retried": [],
+   "output": "{\"build\":-0.5,\"tempo\":-0.5,\"width\":0.5,\"onLose\":0.5,\"compact\":0.5,\"risk\":-0.5} 対 balance  n=400 勝点率 43.4 得 0.94 失 1.14 S 8.39 被S 9.88\n"
+  },
+  {
+   "id": "p2",
+   "sha": "872c3dd5a888eedb12327c580b8fec5f8686a635",
+   "ref": "",
+   "command": "node tools/matchup.mjs 200 '{\"build\":-0.5,\"tempo\":-0.5,\"onLose\":0.5,\"risk\":-0.5}' balance 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    438
+   ],
+   "retried": [],
+   "output": "{\"build\":-0.5,\"tempo\":-0.5,\"onLose\":0.5,\"risk\":-0.5} 対 balance  n=400 勝点率 53.9 得 1.11 失 1.03 S 9.32 被S 10.15\n"
+  },
+  {
+   "id": "p3",
+   "sha": "872c3dd5a888eedb12327c580b8fec5f8686a635",
+   "ref": "",
+   "command": "node tools/matchup.mjs 200 '{\"build\":-0.5,\"tempo\":-0.5,\"risk\":-0.5}' balance 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    516
+   ],
+   "retried": [],
+   "output": "{\"build\":-0.5,\"tempo\":-0.5,\"risk\":-0.5} 対 balance  n=400 勝点率 51.0 得 1.10 失 1.05 S 9.85 被S 9.88\n"
+  },
+  {
+   "id": "w1",
+   "sha": "872c3dd5a888eedb12327c580b8fec5f8686a635",
+   "ref": "",
+   "command": "node tools/matchup.mjs 200 '{\"width\":1,\"attack\":1,\"tempo\":0.5}' balance 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    491
+   ],
+   "retried": [],
+   "output": "{\"width\":1,\"attack\":1,\"tempo\":0.5} 対 balance  n=400 勝点率 29.3 得 0.77 失 1.63 S 9.71 被S 12.35\n"
+  },
+  {
+   "id": "w2",
+   "sha": "872c3dd5a888eedb12327c580b8fec5f8686a635",
+   "ref": "",
+   "command": "node tools/matchup.mjs 200 '{\"width\":1,\"attack\":1,\"tempo\":1,\"onWin\":0.5,\"risk\":-0.5}' balance 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    698
+   ],
+   "retried": [],
+   "output": "{\"width\":1,\"attack\":1,\"tempo\":1,\"onWin\":0.5,\"risk\":-0.5} 対 balance  n=400 勝点率 45.3 得 0.94 失 1.11 S 10.65 被S 10.07\n"
+  },
+  {
+   "id": "w3",
+   "sha": "872c3dd5a888eedb12327c580b8fec5f8686a635",
+   "ref": "",
+   "command": "node tools/matchup.mjs 200 '{\"width\":0.5,\"attack\":0.5,\"tempo\":0.5,\"onWin\":0.5,\"risk\":-0.5}' balance 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    697
+   ],
+   "retried": [],
+   "output": "{\"width\":0.5,\"attack\":0.5,\"tempo\":0.5,\"onWin\":0.5,\"risk\":-0.5} 対 balance  n=400 勝点率 51.8 得 1.15 失 1.06 S 11.29 被S 9.14\n"
+  },
+  {
+   "id": "g1",
+   "sha": "872c3dd5a888eedb12327c580b8fec5f8686a635",
+   "ref": "",
+   "command": "node tools/matchup.mjs 200 '{\"line\":0.5,\"pressZone\":1,\"pressPower\":1,\"compact\":1,\"onLose\":1,\"onWin\":0.5,\"tempo\":0.5,\"risk\":-0.5}' balance 10 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    492
+   ],
+   "retried": [],
+   "output": "{\"line\":0.5,\"pressZone\":1,\"pressPower\":1,\"compact\":1,\"onLose\":1,\"onWin\":0.5,\"tempo\":0.5,\"risk\":-0.5} 対 balance  n=400 勝点率 53.5 得 1.27 失 1.10 S 13.30 被S 14.64\n"
+  }
+ ]
+}

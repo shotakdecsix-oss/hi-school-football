@@ -1,0 +1,1 @@
+{"id":"p2","fp":"ac20b8cac8","shard":0,"ok":true,"attempts":1,"seconds":438,"workers":4,"stdout":"{\"build\":-0.5,\"tempo\":-0.5,\"onLose\":0.5,\"risk\":-0.5} 対 balance  n=400 勝点率 53.9 得 1.11 失 1.03 S 9.32 被S 10.15\n"}

@@ -1,0 +1,1 @@
+{"id":"g1","fp":"bb79dc1d88","shard":0,"ok":true,"attempts":1,"seconds":492,"workers":4,"stdout":"{\"line\":0.5,\"pressZone\":1,\"pressPower\":1,\"compact\":1,\"onLose\":1,\"onWin\":0.5,\"tempo\":0.5,\"risk\":-0.5} 対 balance  n=400 勝点率 53.5 得 1.27 失 1.10 S 13.30 被S 14.64\n"}

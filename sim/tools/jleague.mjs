@@ -4,7 +4,8 @@
 // 元: docs/research/J/。能力は20点制を ×10 して整数にするだけ（計算での補正はしない）。
 //   J?_能力.csv・J?_生年月日.csv は必須。顔_*.csv・特性_*.csv・プロフィール_*.csv は届いた分を何本でも足せる（キーは クラブ・背番号・選手名）。
 //   顔・特性の行が無い（空欄の）選手は顔の種で決まる顔・特性なし。プロフィールからは体重を使う（身長・利き足は能力の CSV と同じことを確かめる。出身地は使わない）。
-//   利き足は FotMob を根拠にした値もそのまま使う（SHO 2026-12-25）。空欄は埋めない。性格の CSV は列が決まってから足す。
+//   性格_*.csv（未着）は置くだけで取り込む。列は PERS_COLUMNS の名前（1〜100）と 逆足（1〜10）。どれも無くてよく、空欄はゲームの標準値。
+//   利き足は FotMob を根拠にした値もそのまま使う（SHO 2026-12-25）。空欄は埋めない。
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { PRO_DIVISIONS, PRO_TABLE } from '../../data/proClubs.js';
 import { TRAITS, MAX_TRAITS } from '../../data/traits.js';
@@ -13,6 +14,8 @@ import { ABILITY_COLUMNS, POS, FOOT, TIER } from './nationAbility.mjs';
 
 const root = new URL('../../', import.meta.url), SRC = new URL('docs/research/J/', root);
 export const FACE_KEYS = ['shape', 'hair', 'tone', 'skin', 'eyes', 'brow', 'nose', 'mouth', 'spacing', 'mark', 'beard'];
+// 性格の列（名前の並びは sim/realRoster.js の PERS_KEYS と同じ）
+export const PERS_COLUMNS = ['野心', '協調性', '地元志向', '学業', '勤勉', '勝負強さ', '安定感', '怪我しやすさ'];
 const CLUB = new Map(PRO_DIVISIONS.flat().map((n) => [n.normalize('NFKC'), n]));
 const TRAIT_ID = new Map(TRAITS.map((t) => [t.name, t.id]));
 
@@ -67,6 +70,17 @@ export function build() {
     return [...new Set(list)].slice(0, MAX_TRAITS);
   });
   const profiles = extras('プロフィール_', (r) => r);
+  // [性格8つ（0=空欄）, 逆足（0=空欄）]。全部空欄の行は無いのと同じ
+  const personas = extras('性格_', (r, tag) => {
+    const num = (col, lo, hi) => {
+      if ((r[col] ?? '') === '') return 0;
+      const v = Number(r[col]);
+      if (!Number.isInteger(v) || v < lo || v > hi) errors.push(`${tag}: ${col} が ${lo}〜${hi} の整数でない`);
+      return v;
+    };
+    const pers = PERS_COLUMNS.map((c) => num(c, 1, 100)), weak = num('逆足', 1, 10);
+    return weak || pers.some(Boolean) ? [pers, weak] : null;
+  });
   const squads = Object.fromEntries([...CLUB.values()].map((n) => [n, []])), keys = new Set(), used = new Set(), faceRows = [];
   let weights = 0;
   for (const l of ['J1', 'J2', 'J3']) {
@@ -93,11 +107,11 @@ export function build() {
       if (w) weights++;
       keys.add(key); used.add(id);
       const [first, ...rest] = r.選手名.split(/\s+/);
-      squads[club].push([key, no, first, rest.join(' '), ymd, r.主ポジ, apt, ab.map((v) => Math.round(v * 10)), h, FOOT[r.利き足] ?? '', TIER[r.主力度], r.先発11 === '○' ? 1 : 0, traits.get(id) ?? [], w]);
+      squads[club].push([key, no, first, rest.join(' '), ymd, r.主ポジ, apt, ab.map((v) => Math.round(v * 10)), h, FOOT[r.利き足] ?? '', TIER[r.主力度], r.先発11 === '○' ? 1 : 0, traits.get(id) ?? [], w, ...(personas.get(id) ?? [])]);
       if (faces.has(id)) faceRows.push([key, faces.get(id)]);
     }
   }
-  for (const [label, map] of [['顔', faces], ['特性', traits], ['生年月日', born], ['プロフィール', profiles]]) for (const k of map.keys()) if (!used.has(k)) errors.push(`${label}: 名簿にいない ${k}`);
+  for (const [label, map] of [['顔', faces], ['特性', traits], ['生年月日', born], ['プロフィール', profiles], ['性格', personas]]) for (const k of map.keys()) if (!used.has(k)) errors.push(`${label}: 名簿にいない ${k}`);
   for (const [club, list] of Object.entries(squads)) {
     if (list.length < 28) errors.push(`${club}: 28人未満`);
     if (list.filter((p) => p[5] === 'GK').length < 3) errors.push(`${club}: GK が3人未満`);
@@ -105,7 +119,7 @@ export function build() {
   }
   const total = keys.size, coverage = { total, face: faceRows.length, trait: [...traits.keys()].filter((k) => used.has(k)).length, weight: weights };
   const head = '// 自動生成（node sim/tools/jleague.mjs）。手で編集しない。元: docs/research/J/。\n';
-  const playersJs = `${head}// J1〜J3 の実名名簿（公開前の置き換え対象。B39）。クラブ名 → [id, 背番号(0=空欄), 名1, 名2, 生年月日, 主ポジ, 適性10, 能力32(内部値), 身長, 利き足(''=空欄), 主力度, 先発11, 特性, 体重(0=未着)]。
+  const playersJs = `${head}// J1〜J3 の実名名簿（公開前の置き換え対象。B39）。クラブ名 → [id, 背番号(0=空欄), 名1, 名2, 生年月日, 主ポジ, 適性10, 能力32(内部値), 身長, 利き足(''=空欄), 主力度, 先発11, 特性, 体重(0=空欄), 性格8(省略可), 逆足(省略可)]。
 export const REAL_ID = '${PRO_TABLE}';
 export const REAL_COVERAGE = ${JSON.stringify(coverage)};
 export const REAL_SQUADS = {

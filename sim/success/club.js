@@ -13,14 +13,14 @@ export { DEPTH, squadStrength } from '../national/roster.js';
 // season・day は2年目以降の乱数の対象と生年月日の補正に使う。
 // real（セーブの印）があって実在クラブなら実名の名簿。sub はサブ組（名簿の先発11以外）。gap は strength に含まれる、クラブの強さとの差（サブ組の SUB_OPP_GAP）。
 export function createTeammates(seed, clubName, strength, hero = null, { season = 1, day = 0, real, sub = false, gap = 0 } = {}) {
-  if (real && hasRealClub(clubName)) return realSquad(seed, clubName, strength - gap, hero, { real, sub });
+  if (real && hasRealClub(clubName)) return realSquad(clubName, strength - gap, hero, { real, sub });
   if (sub) clubName = `${clubName}サブ`;
   return generateSquad(seed, clubName, strength, hero, { season, day, counts: SQUAD_COUNT, createPlayer: createClubPlayer });
 }
 
 // 実名の名簿。相手は全員、自クラブ（hero あり）は主人公を除いて24人。強さは名簿の値のままが基準で、年度更新で動いた分だけ一律に足し引きする
-function realSquad(seed, clubName, strength, hero, { real, sub }) {
-  let players = realPlayers(seed, clubName, real);
+function realSquad(clubName, strength, hero, { real, sub }) {
+  let players = realPlayers(clubName, real);
   if (sub) players = players.filter((p) => !isStarter(clubName, p.id));
   if (hero) {
     const role = hero.play.mainPosition, quota = { ...SQUAD_COUNT, [role]: SQUAD_COUNT[role] - 1 };

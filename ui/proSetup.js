@@ -85,7 +85,7 @@ function Club({ seed, initial, count, onStart, onBack }) {
   const clubs = custom ? [] : divisionClubs(seed, tab, undefined, true).sort((a, b) => b.strength - a.strength);
   const choose = (t) => { setTab(t); setPick(null); setError(''); };
   return html`<div class="sx-body"><form class="card sx-alumni" onSubmit=${submit}>
-    <h2>③ クラブ <${Help}>ゲージ＝クラブの強さ。実在のクラブは実名の選手です（性格など名簿に無い値はゲーム用の架空の値）。自作は J3 の平均で、J3 の1クラブと入れ替わります。所属は${tableNote(PRO_TABLE)}。ロゴは使いません。自動保存は順に上書きされます。<//></h2>
+    <h2>③ クラブ <${Help}>ゲージ＝クラブの強さ。実在のクラブは実名の選手です（性格・逆足は全員ゲームの標準値。顔の分からない部分はゲームで作ります）。自作は J3 の平均で、J3 の1クラブと入れ替わります。所属は${tableNote(PRO_TABLE)}。ロゴは使いません。自動保存は順に上書きされます。<//></h2>
     <div class="sx-row pro-tabs">${[3, 2, 1].map((l) => html`<button type="button" aria-pressed=${tab === l} onClick=${() => choose(l)}>J${divisionOf(l)}</button>`)}
       <button type="button" aria-pressed=${custom} onClick=${() => choose(0)}>✏ 自作</button></div>
     ${custom ? html`<label>クラブ名<input value=${name} maxlength=${CLUB_NAME_MAX} onInput=${(e) => { setName(e.currentTarget.value); setError(''); }}/></label>`

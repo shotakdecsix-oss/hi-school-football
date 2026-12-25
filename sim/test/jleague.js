@@ -6,7 +6,7 @@ import { PRO_DIVISIONS } from '../../data/proClubs.js';
 import { japanWcFaceParts } from '../../data/japanWcFaceParts.js';
 import { faceFeatures } from '../../data/faceparts.js';
 import { REAL_SQUADS, REAL_COVERAGE } from '../../data/jleaguePlayers.js';
-import { newRealMark, realRows, realPlayers, realStrength, pickBalanced, validRealMark } from '../realRoster.js';
+import { newRealMark, realRows, realPlayers, realStrength, pickBalanced, validRealMark, PERS_STD, WEAK_STD } from '../realRoster.js';
 import { createTeammates } from '../success/club.js';
 import { SQUAD_COUNT } from '../success/consts.js';
 import { newSuccess } from '../success/state.js';
@@ -30,22 +30,31 @@ await test('生成物が docs/research/J/ と一致し、60クラブ・idの重�
   assert.deepEqual(Object.keys(REAL_SQUADS).sort(), PRO_DIVISIONS.flat().sort());
   assert.equal(ids.size, all.length);
   assert.deepEqual(coverage, REAL_COVERAGE);
-  console.log(`   届いている分: ${coverage.total}人中 顔 ${coverage.face}・特性 ${coverage.trait}・体重 ${coverage.weight}（そろうまで main に入れない）`);
+  console.log(`   届いている分: ${coverage.total}人中 顔 ${coverage.face}・特性 ${coverage.trait}・体重 ${coverage.weight}`);
 });
 await test('能力は CSV の10倍のまま・生年月日どおりの年齢・顔の指定が描ける', () => {
   const csv = readFileSync(new URL('../../docs/research/J/J1_能力.csv', import.meta.url), 'utf8').split('\n');
   const head = csv[0].replace(/^\uFEFF/, '').trim().split(','), row = csv[1].trim().split(',');
-  const p = realPlayers(1, row[head.indexOf('クラブ')]).find((x) => x.name.join(' ') === row[head.indexOf('選手名')]);
+  const p = realPlayers(row[head.indexOf('クラブ')]).find((x) => x.name.join(' ') === row[head.indexOf('選手名')]);
   assert.equal(p.play.ab[0], Math.round(Number(row[head.indexOf('パス')]) * 10));
   assert.equal(p.play.body.h, Number(row[head.indexOf('身長')]));
   for (const r of all) { const parts = japanWcFaceParts(r[0]); if (parts) assert.deepEqual(japanWcFaceParts(`pro:${r[0]}`), parts); faceFeatures(1, parts); }
-  for (const club of PRO_DIVISIONS.flat()) for (const x of realPlayers(1, club)) assert.ok(x.play.no >= 1 && x.play.no <= 99 && x.play.ab.every(Number.isInteger) && Number.isInteger(x.born));
+  for (const club of PRO_DIVISIONS.flat()) for (const x of realPlayers(club)) assert.ok(x.play.no >= 1 && x.play.no <= 99 && x.play.ab.every(Number.isInteger) && Number.isInteger(x.born));
+});
+await test('空欄はゲームの標準値（性格50・逆足5・体重は身長から）。利き足の空欄は埋めない', () => {
+  const raw = PRO_DIVISIONS.flat().flatMap((c) => REAL_SQUADS[c].map((r) => [r, realPlayers(c).find((p) => p.id === r[0])]));
+  for (const [r, p] of raw) {
+    if (!r[14]) assert.ok(Object.values(p.pers).every((v) => v === PERS_STD), p.id);
+    if (!r[15]) assert.equal(p.play.body.weak, WEAK_STD);
+    if (!r[13]) assert.equal(p.play.body.w, Math.round((p.play.body.h - 100) * 0.9));
+    assert.equal(p.play.body.foot, r[9]);
+  }
 });
 await test('28人・24人の選び方: GK2人以上・先発11を含む', () => {
   for (const club of PRO_DIVISIONS.flat()) {
     const starters = realRows(club).filter((r) => r[11] === 1).map((r) => r[0]);
     for (const [size, quota] of [[SQUAD_SIZE, QUOTA], [24, SQUAD_COUNT]]) {
-      const picked = pickBalanced(club, realPlayers(1, club), size, quota);
+      const picked = pickBalanced(club, realPlayers(club), size, quota);
       assert.equal(picked.length, size); assert.equal(new Set(picked.map((p) => p.id)).size, size);
       assert.ok(starters.every((id) => picked.some((p) => p.id === id)), `${club} 先発11`);
       assert.ok(picked.filter((p) => p.play.mainPosition === 'GK').length >= 2);

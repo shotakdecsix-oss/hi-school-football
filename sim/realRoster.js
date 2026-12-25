@@ -1,7 +1,7 @@
 // J1〜J3 の実名名簿（data/jleaguePlayers.js）から選手を作る。サクセスと Jリーグモードで共有。
 // セーブの印 real = { data: 名簿の版, moves: { 選手の鍵: 移った先のクラブ名 | null } }。印の無いセーブ（この版より前に始めたもの）は架空の選手のまま。
 // moves は移籍（第2段階）で動いた分だけの差分。今は空のまま。名簿そのものはセーブに持たない。
-// 能力は名簿の値のまま。名簿に無い性格・逆足と、まだ届いていない顔・体重は生成値（顔・特性・体重は届いた分が data/ に入る）。
+// 能力は名簿の値のまま。空欄はゲームの標準値（性格 50・逆足 5・体重は身長から・特性なし・顔の部品は id から）。利き足の空欄は空のまま（SHO 2026-12-25）。
 import { REAL_ID, REAL_SQUADS } from '../data/jleaguePlayers.js';
 import { canonicalClub } from '../data/clubNames.js';
 import { AB } from '../engine/abil.js';
@@ -9,9 +9,10 @@ import { POSITIONS, roleAbilityAverage } from './players.js';
 import { squadStrength } from './national/roster.js';
 import { dayFromDate } from './clock.js';
 import { ageOn } from './success/born.js';
-import { P, rand } from './success/rng.js';
 
 export { REAL_ID };
+const PERS_KEYS = ['amb', 'coop', 'local', 'acad', 'work', 'clutch', 'stab', 'inj'];
+export const PERS_STD = 50, WEAK_STD = 5;
 export const newRealMark = () => ({ data: REAL_ID, moves: {} });
 export const hasRealClub = (name) => Object.hasOwn(REAL_SQUADS, canonicalClub(name));
 const keys = () => (keys.set ??= new Set(Object.values(REAL_SQUADS).flatMap((list) => list.map((r) => r[0]))));
@@ -28,18 +29,18 @@ export function realRows(club, mark) {
   return [...stay, ...joined];
 }
 const hash = (text) => { let h = 0x811c9dc5; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0; return h; };
-function person(seed, row, no) {
-  const [key, , first, rest, ymd, role, apt, ab, h, foot, , , traits, weight] = row, tid = `real:${key}`;
+function person(row, no) {
+  const [key, , first, rest, ymd, role, apt, ab, h, foot, , , traits, weight, pers, weak] = row;
   const born = dayFromDate(Math.floor(ymd / 10000), Math.floor(ymd / 100) % 100, ymd % 100);
   const p = {
     id: key, name: [first, rest], kana: ['', ''], born,
     face: { seed: hash(key), inherit: null },
-    pers: Object.fromEntries(['amb', 'coop', 'local', 'acad', 'work', 'clutch', 'stab', 'inj'].map((k, n) => [k, rand(seed, P.matePers, tid, n, 30, 70)])),
+    pers: Object.fromEntries(PERS_KEYS.map((k, n) => [k, pers?.[n] || PERS_STD])),
     pot: 0, growth: 'normal',
     play: {
       no, mainPosition: role, pos: Object.fromEntries(POSITIONS.map((pos, k) => [pos, apt[k]])), ab: [...ab], traits: [...traits],
       cond: { form: 0, fatigue: 0, morale: 50, injury: null },
-      body: { h, w: weight || Math.round((h - 100) * 0.9), foot, weak: rand(seed, P.mateBody, tid, 2, 2, 8) },
+      body: { h, w: weight || Math.round((h - 100) * 0.9), foot, weak: weak || WEAK_STD },
       season: { apps: 0, min: 0, g: 0, a: 0 },
     },
   };
@@ -51,15 +52,15 @@ function numbers(rows) {
   const used = new Set(rows.map((r) => r[1]));
   return rows.map((r) => { if (r[1]) return r[1]; let n = 1; while (used.has(n)) n++; used.add(n); return n; });
 }
-export function realPlayers(seed, club, mark) {
+export function realPlayers(club, mark) {
   const rows = realRows(club, mark), no = numbers(rows);
-  return rows.map((r, i) => person(seed, r, no[i]));
+  return rows.map((r, i) => person(r, no[i]));
 }
 // クラブの強さ（移籍前の名簿で、GK1人＋総合力の高い10人の平均を整数に）
 const strengths = new Map();
 export function realStrength(club) {
   const name = canonicalClub(club);
-  if (!strengths.has(name)) strengths.set(name, Math.round(squadStrength(realPlayers(0, name))));
+  if (!strengths.has(name)) strengths.set(name, Math.round(squadStrength(realPlayers(name))));
   return strengths.get(name);
 }
 export const isStarter = (club, id) => realRows(club).some((r) => r[0] === id && r[11] === 1);

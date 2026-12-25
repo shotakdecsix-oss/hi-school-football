@@ -70,7 +70,7 @@ export function buildRoster(seed, school, ids, level = START_LEVEL, base = THRES
   const order = Object.keys(QUOTA);
   const sorted = () => players.sort((a, b) => order.indexOf(a.play.mainPosition) - order.indexOf(b.play.mainPosition) || overall(b) - overall(a) || a.id.localeCompare(b.id));
   if (real) {
-    const picked = pickBalanced(real.club, realPlayers(seed, real.club, real.mark), SQUAD_SIZE - players.length, QUOTA, have);
+    const picked = pickBalanced(real.club, realPlayers(real.club, real.mark), SQUAD_SIZE - players.length, QUOTA, have);
     for (const p of picked) p.id = proId(p.id);
     const used = new Set(picked.map((p) => p.play.no)), alumni = players.slice();
     let no = 1;

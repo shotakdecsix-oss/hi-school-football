@@ -60,10 +60,10 @@ export function ownXiStrength(state) {
   const xi = baseTactics(ntView(state, own)).selection.slice(0, 11).map((id) => own.find((p) => p.id === id)).filter(Boolean);
   return xi.length === 11 ? Math.round(xi.reduce((n, p) => n + roleAbilityAverage(p.play.ab, p.play.mainPosition), 0) / 11 * 10) / 10 : squadStrength(own);
 }
-// 「戦力比較」バー。割合 = 日本の先発の強さと相手の目標値（試合で作る相手と同じ式）の占有率。base=100（表示の10）・10〜90% に収める
+// 「戦力比較」バー。割合 = 日本の先発の強さと相手の目標総合（試合で作る相手と同じ式 nationTarget）の占有率。base=100（表示の10）・10〜90% に収める
 export const RATIO_BASE = 100;
 export function foeRatio(state, ng) {
-  const own = ownXiStrength(state), foe = ntStrength('a') + ng.gap;
+  const own = ownXiStrength(state), foe = nationTarget(NATIONS.find((n) => n.id === ng.opp).a);
   return { own, foe, ratio: shareRatio(own, foe, { base: RATIO_BASE, clamp: [10, 90] }) };
 }
 // 試合結果（runner.result）→ applyGame に渡す記録

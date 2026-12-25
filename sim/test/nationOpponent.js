@@ -41,3 +41,16 @@ const ita = NATIONS.find((n) => n.id === 'ita');
 const foe = prepareCycleMatch(cyc, { ...C.nextGame(cyc), opp: 'ita', name: ita.name }).rosters[1];
 assert.ok(near(foe, nationTarget(ita.a)), '代表モードでデータの無い国も同じ目標: ' + squadStrength(foe));
 console.log('OK 対戦国の実在メンバー: 全国の能力が相手に使われる');
+
+// 簡易の結果も同じ物差し。進行中の大会で次の試合が無くなったセーブは、読み込み時に締める
+const { nationStrength } = await import('../national/call.js');
+const byNation = (id) => NATIONS.find((n) => n.id === id);
+assert.equal(nationStrength(byNation('jpn'), 'a'), 140); assert.equal(nationStrength(byNation('esp'), 'a'), nationTarget(byNation('esp').a));
+assert.ok(nationStrength(byNation('esp'), 'u23') < 135, 'U-23 は従来どおり');
+let st = cyc;
+while (st.phase !== 'cup') st = C.simStep(st, 150);
+assert.equal(C.repairState(st), st, '次の試合がある大会はそのまま');
+const lost = structuredClone(st); lost.run = { ...lost.run, cup: Array.from({ length: 4 }, () => ({ score: [0, 3], pk: null })) };
+const fixed = C.repairState(lost);
+assert.equal(fixed.cycle.step, lost.cycle.step + 1); assert.deepEqual(fixed.run.cup, []);
+console.log('OK 簡易の結果の物差し・大会の締め直し');

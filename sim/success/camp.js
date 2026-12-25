@@ -82,7 +82,7 @@ export function prepareCampMatch(state, { instr } = {}) {
   const lineup = selectLineup(own, state.manager.style, { day, forceStart: HERO_ID });
   const choices = state.league.clubs.map((_, i) => i).filter((i) => i !== ownIndex(state));
   const index = choices[rand(state.seed, P.subOpp, `${state.season}:camp`, 0, 0, choices.length - 1)], club = state.league.clubs[index];
-  const other = createTeammates(state.seed, `${club.name}サブ`, club.strength + SUB_OPP_GAP, null, { season: state.season });
+  const other = createTeammates(state.seed, club.name, club.strength + SUB_OPP_GAP, null, { season: state.season, real: state.real, sub: true, gap: SUB_OPP_GAP });
   const opponentLineup = selectLineup(other, club.style), initial = defaultInstr(hero, opponentLineup.starters), heroInstr = instr === undefined ? initial : checkInstr(instr);
   return { sub: true, camp: true, season: state.season, round: 0, day: state.clock.day, opponent: club.name, opponentIndex: index, kits: clubKits(state, club.name),
     fixture: { round: 0, isHome: true, camp: true }, status: 'start',

@@ -12,7 +12,7 @@ import { AB } from '../../engine/abil.js';
 import { createRookie, overall, HERO_POSITIONS, HERO_ID } from '../success/player.js';
 import { standings, simpleScore, createSchedule } from '../success/league.js';
 import { createOffers } from '../success/offers.js';
-import { squadStrength } from '../success/club.js';
+import { squadStrength, createTeammates } from '../success/club.js';
 import { checkSuccess } from '../success/check.js';
 import { pack, unpack, serialize, deserialize, SuccessVersionError } from '../success/save.js';
 import { createSuccessStore, DB_NAME } from '../success/store.js';
@@ -32,6 +32,7 @@ import { heroState } from '../../ui/successHighlight.js';
 import { MatchSession } from '../matchSession.js';
 import { ENGINE_VERSION } from '../../engine/consts.js';
 import { seedWhere } from './seedSearch.js';
+import { realRows } from '../realRoster.js';
 import { getStats } from '../../engine/stats.js';
 import { planSubs } from '../success/subs.js';
 import { matchFacts, requestMet, fruits } from '../success/judge.js';
@@ -137,7 +138,10 @@ await test('自クラブ: 25人・ポジションの人数・監督の要求が�
     assert.deepEqual(checkSuccess(s), []);
     const players = squad(s);
     assert.equal(players.length, 25);
-    for (const [role, n] of Object.entries(SQUAD_COUNT)) assert.equal(players.filter((p) => p.play.mainPosition === role).length, n);
+    // 実名の名簿は先発11を必ず入れるので、位置ごとの人数はクラブ次第（GK だけ2人以上）。架空の生成は人数の表どおり
+    assert.ok(players.filter((p) => p.play.mainPosition === 'GK').length >= 2);
+    const made = createTeammates(seed, offer.club, offer.strength, s.hero);
+    for (const [role, n] of Object.entries(SQUAD_COUNT)) assert.equal(made.filter((p) => p.play.mainPosition === role).length + (role === position ? 1 : 0), n);
     assert.equal(new Set(players.map((p) => p.id)).size, 25);
     assert.equal(new Set(players.map((p) => p.play.no)).size, 25);
     assert.equal(new Set(players.map((p) => p.name.join('|'))).size, 25);
@@ -211,11 +215,11 @@ await test('旧版（版1〜6）のセーブ: 「使えません（版N）」で
   assert.throws(() => deserialize(JSON.stringify({ ...s, version: VERSION + 1 })), (e) => e instanceof SuccessVersionError && e.newer && /新しい版/.test(e.message));
   assert.throws(() => deserialize(JSON.stringify({ ...s, version: 0 })), /版が不正/);
 });
-await test('相手クラブ: 主人公なしの25人を毎回同じに生成・強さが合う', () => {
+await test('相手クラブ: 主人公なしの名簿を毎回同じに生成・強さが合う', () => {
   const s = joined(12);
   for (let i = 0; i < 20; i++) {
     const players = opponentSquad(s, i);
-    assert.equal(players.length, 25);
+    assert.equal(players.length, realRows(s.league.clubs[i].name).length); // 実名の名簿は全員
     assert.ok(players.every((p) => p.id !== HERO_ID));
     assert.deepEqual(opponentSquad(s, i), players);
     assert.ok(Math.abs(squadStrength(players) - s.league.clubs[i].strength) <= 2);

@@ -2,6 +2,7 @@
 // info = { title, reward, sides: [{ name, kit（着るユニ）, player: faceOf の人＋no・label / null, emblem（高校の校章）か mark（クラブの色の印 {color, round}） }] }
 import {html,useEffect,useRef} from './vendor/preact-htm.js';
 import {faceFeatures} from '../data/faceparts.js';
+import {japanWcFaceParts} from '../data/japanWcFaceParts.js';
 import {Emblem} from './emblem.js';
 import {Face,moodOf} from './portrait.js';
 import {onAccent} from './onAccent.js';
@@ -18,7 +19,7 @@ function Bust({player, kit, id}) {
       : pat === 'v' ? [30, 54, 78, 102, 126].map(x => html`<rect x=${x} y="50" width="12" height="75"/>`) : html`<rect x="80" y="50" width="80" height="75"/>`}</g>` : null}
     <path d=${SHIRT} fill="none" stroke="#241c16" stroke-width="2.8" stroke-linejoin="round"/>
     <text x="80" y="108" text-anchor="middle" font-size="27" font-weight="900" fill=${ink} stroke=${ink === '#FFFFFF' ? '#111827' : '#ffffff'} stroke-width="2.6" paint-order="stroke">${player.no ?? ''}</text>
-    <g transform="translate(44.8 -1) scale(1.47)"><${Face} features=${faceFeatures(player.face.seed)} smile=${moodOf(player)}/></g>
+    <g transform="translate(44.8 -1) scale(1.47)"><${Face} features=${faceFeatures(player.face.seed,japanWcFaceParts(player.id))} smile=${moodOf(player)}/></g>
   </svg>`;
 }
 

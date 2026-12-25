@@ -15,6 +15,7 @@ import { validPlan } from './practice.js';
 import { validTalk } from './interview.js';
 import { validHeroArc } from './arc.js';
 import { validNt } from './nt.js';
+import { validRealMark } from '../realRoster.js';
 
 const int = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
 const obj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -131,6 +132,7 @@ export function checkSuccess(s) {
   if (!validTalk(h.talk, s.season, s.round)) bad.push('面談の記録が不正です');
   if (!validHeroArc(h.arc, s)) bad.push('続きものの記録が不正です');
   if (!validNt(h.nt, s)) bad.push('代表の記録が不正です');
+  if (!validRealMark(s.real)) bad.push('名簿の印が不正です');
   if (!worldOk(s.world)) bad.push('リーグの表が不正です');
   if (!historyOk(s.history, phase === 'retired' ? s.season : s.season - 1)) bad.push('履歴が不正です');
   if (s.growth !== undefined && !validGrowth(s.growth, s.season)) bad.push('成長の記録が不正です');

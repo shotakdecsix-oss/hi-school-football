@@ -8,7 +8,7 @@ import { HERO_ID } from './player.js';
 import { SCENES } from './scenes.js';
 import { initialStyle } from './style.js';
 import { createOffers } from './offers.js';
-import { POOLS } from './league.js';
+import { POOLS, createWorld } from './league.js';
 import { successState, heroTraining, heroCareer, joinClub } from './state.js';
 
 export const ORIGIN_FROM = { professionalFootball: 'high', universityFootball: 'univ', communityFootball: 'community' };
@@ -76,7 +76,7 @@ export function newSuccessFromAlumnus(seed, school, id) {
   if (c.reason) throw new Error(c.reason);
   const { club, level } = c.origin, hero = heroOf(c);
   if (![1, 2, 3].includes(level) || !POOLS[level].includes(club)) throw new Error(`進路先のクラブ（${club || '不明'}）がサクセスのリーグにありません`);
-  const base = successState(seed, hero, createOffers(seed, hero, { record: { club, level } }));
+  const base = successState(seed, hero, createOffers(seed, hero, { world: createWorld(seed, true), record: { club, level } }));
   const offer = base.offers.find((o) => o.club === club && o.level === level);
   if (!offer) throw new Error('進路先のクラブのオファーを作れませんでした');
   return joinClub(base, offer.id);

@@ -188,7 +188,11 @@ export function ntCupExperience(hero, minutes, day) {
   if (minutes <= 0) return;
   const temp = { ...hero, points: Array(NAB).fill(0) };
   practiceDay(temp, { weights: {} }, 'normal', day);
-  for (let k = 0; k < NAB; k++) hero.bank[k] += Math.round(temp.points[k] * MATCH_EXP * NT_EXP.match * Math.min(1, minutes / 90)) * 6;
+  for (let k = 0; k < NAB; k++) {
+    hero.bank[k] += Math.round(temp.points[k] * MATCH_EXP * NT_EXP.match * Math.min(1, minutes / 90)) * 6;
+    // 1,000,000 を超えたぶんはここで能力にする（続けて試合をすると超えて、保存の検査に落ちる）
+    if (hero.bank[k] >= 1000000) { hero.play.ab[k] = Math.min(abilityCeiling(hero, k), hero.play.ab[k] + Math.floor(hero.bank[k] / 1000000)); hero.bank[k] %= 1000000; }
+  }
 }
 export function ntCupFatigue(hero, minutes, travel) {
   const cond = hero.play.cond;

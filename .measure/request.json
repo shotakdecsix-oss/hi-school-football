@@ -1,0 +1,7 @@
+{
+  "name": "v66-goals",
+  "runs": [
+    { "id": "v66", "tool": "tools/batch.js", "args": ["--n", "800", "--seed", "100000"], "shards": 4 },
+    { "id": "main", "tool": "tools/batch.js", "args": ["--n", "800", "--seed", "100000"], "shards": 4, "ref": "main" }
+  ]
+}

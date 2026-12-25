@@ -1,0 +1,1 @@
+{"id":"gegen-counter","fp":"131e64a052","shard":0,"ok":true,"attempts":1,"seconds":611,"workers":4,"stdout":"gegen 対 counter  n=400 勝点率 52.5 得 0.83 失 0.76 S 10.40 被S 11.04\n"}

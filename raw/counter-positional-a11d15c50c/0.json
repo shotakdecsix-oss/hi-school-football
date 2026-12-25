@@ -1,0 +1,1 @@
+{"id":"counter-positional","fp":"a11d15c50c","shard":0,"ok":true,"attempts":1,"seconds":442,"workers":4,"stdout":"counter 対 positional  n=400 勝点率 53.9 得 0.69 失 0.56 S 5.99 被S 6.56\n"}

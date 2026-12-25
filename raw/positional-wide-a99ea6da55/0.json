@@ -1,0 +1,1 @@
+{"id":"positional-wide","fp":"a99ea6da55","shard":0,"ok":true,"attempts":1,"seconds":443,"workers":4,"stdout":"positional 対 wide  n=400 勝点率 51.1 得 0.91 失 0.79 S 7.28 被S 9.31\n"}

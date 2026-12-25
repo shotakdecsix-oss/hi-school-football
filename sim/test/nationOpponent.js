@@ -7,6 +7,10 @@ import { prepareSuccessNtMatch } from '../success/ntMatch.js';
 import { newSuccess } from '../success/state.js';
 import { joinClub } from './successJoin.js';
 import { RULES } from '../../data/rules.js';
+import { newNational, setSquad } from '../national/save.js';
+import { WC_CARDS } from '../national/cards.js';
+import * as C from '../national/cycle.js';
+import { prepareCycleMatch } from '../../ui/nationalPlay.js';
 import { NATIONS } from '../../data/nations.js';
 
 const gen = createTeammates(1, 'x代表', 130, null, { season: 1, day: 0 });
@@ -30,4 +34,10 @@ assert.equal(nationTarget(50), 140); assert.equal(nationTarget(40), 134); assert
 const near = (players, v) => Math.abs(squadStrength(players) - v) <= 2;
 assert.ok(near(made('a', 'esp').own, 140), 'A代表の日本は14.0相当: ' + squadStrength(made('a', 'esp').own));
 assert.ok(near(made('a', 'ita').foe, nationTarget(NATIONS.find((n) => n.id === 'ita').a)), 'A代表でデータの無い国も同じ目標');
+// 代表モード: データの無い国も同じ目標
+const empty = newNational(11, { mode: 'history', managerName: '試験' });
+const cyc = C.beginCycle(setSquad(empty, WC_CARDS[2026].map((c) => c.id).slice(0, 23)));
+const ita = NATIONS.find((n) => n.id === 'ita');
+const foe = prepareCycleMatch(cyc, { ...C.nextGame(cyc), opp: 'ita', name: ita.name }).rosters[1];
+assert.ok(near(foe, nationTarget(ita.a)), '代表モードでデータの無い国も同じ目標: ' + squadStrength(foe));
 console.log('OK 対戦国の実在メンバー: 全国の能力が相手に使われる');

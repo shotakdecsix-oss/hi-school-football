@@ -1021,7 +1021,7 @@ function aerialDuel(m, nc) {
   }
   N[I.ST + ST.AIRD]++; N[I.ST + ST_N + ST.AIRD]++; // 両チームが加わった競り合い
   N[I.ST + team[w] * ST_N + ST.AIRW]++;
-  if (m.cues && (m.trt[w] & TRAIT_BIT.target_man) && tmA(m, w, m.F[F_B]) > 0) cueT(m, w, 'target_man', 0, 240); // ポストプレー: 敵陣で競り勝った
+  if (m.cues && tmA(m, w, m.F[F_B]) > 0) cueT(m, w, 'target_man', 0, 240); // ポストプレー: 敵陣で競り勝った
   if (m.stats) for (let c = 0; c < nc; c++) statsAir(m, CND[c], CND[c] === w); // 試合の統計
   onTouch(m, w, K_AM * (ws - w2));
 }

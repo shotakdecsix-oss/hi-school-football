@@ -128,7 +128,7 @@ export function aerialP(m, a, lx, ly, T, k, aw) {
   for (let q = o0; q < o0 + 11; q++) {
     if (aw && aw[q] < 0.5) continue;
     const B = q * NAB, gk = slot[q] === 0, dq = Math.sqrt((px[q] - lx) * (px[q] - lx) + (py[q] - ly) * (py[q] - ly)), rem = dq - covered(T - REACT_BASE, vmax[q], acc[q]);
-    if (rem >= (gk ? rgk[q] : R_AIR * m.rdK[q])) continue; // 間に合わない
+    if (rem >= (gk ? rgk[q] : R_AIR * m.rdK[q] * (1 + m.mu[m.team[q]].reach))) continue; // 間に合わない
     const d = rem > 0 ? rem : 0;
     SQ[n++] = gk ? airScoreGK(ab[B + AB.JMP], ab[B + AB.GKH], d, rgk[q]) : airScore(ab[B + AB.HED], ab[B + AB.JMP], ab[B + AB.STR], d) + tmA(m, q, lx);
   }
@@ -190,9 +190,9 @@ function zoneCap(m, k, dir, dfx, dfy, pd, v, shtF, aw, sc, fn = 0) { // fn: 仕�
   return cap < v ? cap : v;
 }
 // B90: 仕上げ役の SHT の精度の加点（満点。GK は 0）・プレス耐性のファーストタッチの圧力の倍率（onTouch とパスの見込みが同じ値）
-export const finOf = (m, i) => (m.slot[i] === 0 ? 0 : ((m.trt[i] & TRAIT_BIT.finisher) ? K_TR_FN : 0) + m.mu[m.team[i]].shot); // mu: 戦術の相性（matchup.js）
+export const finOf = (m, i) => (m.trt[i] & TRAIT_BIT.finisher) && m.slot[i] !== 0 ? K_TR_FN : 0;
 export const prK = (m, i, f) => (1 - m.mu[m.team[i]].touch) * ((m.trt[i] & TRAIT_BIT.press_resist) ? 1 - K_TR_PR : 1) * ((m.trt[i] & TRAIT_BIT.target_man) && f > 0 ? 1 - K_TR_TP : 1) * ((m.trt[i] & TRAIT_BIT.link_up) && f > -LU_F && f < LU_F ? 1 - K_TR_LP : 1); // f: 受ける位置（攻める向きの x）。B90 2回目: ポストプレーは敵陣、つなぎ役は中盤（|f|<LU_F）で圧力が下がる
-export const tmA = (m, i, x) => (m.slot[i] === 0 ? 0 : ((m.trt[i] & TRAIT_BIT.target_man) && x * dirOf(m.N, m.team[i]) > 0 ? K_TR_TM : 0) + m.mu[m.team[i]].air); // mu.air: 戦術の相性 // ポストプレー: 敵陣（x＝ボール・着地点）での空中の競り合いの加点（brain.js aerialDuel と同じ）
+export const tmA = (m, i, x) => (m.trt[i] & TRAIT_BIT.target_man) && m.slot[i] !== 0 && x * dirOf(m.N, m.team[i]) > 0 ? K_TR_TM : 0; // ポストプレー: 敵陣（x＝ボール・着地点）での空中の競り合いの加点（brain.js aerialDuel と同じ）
 // 運ぶ（ドリブル）の候補: ゴールへ向かう向きを前として、前・斜め前・横・斜め後ろの7方向 × 近く(4.5m)と遠く(9m)
 const CD = [[1, 0], [0.7071, 0.7071], [0.7071, -0.7071], [0, 1], [0, -1], [-0.7071, 0.7071], [-0.7071, -0.7071]];
 const CL = [4.5, 9];
@@ -389,7 +389,7 @@ function gkBlocked(m, i, tx, ty, lob, q, pe) {
       s = s < 0 ? 0 : s > 1 ? 1 : s;
       const dx = ax + ex * s - qx, dy = ay + ey * s - qy, d2 = dx * dx + dy * dy;
       const rk = rdK[o] > 1 ? rdK[o] : 1; // 目標のないクリアには守備の読みが掛からないので、1 を下回らせない
-      let rr = gk ? m.rgk[o] : R_CTRL * rk + K_LUNGE;
+      let rr = gk ? m.rgk[o] : R_CTRL * rk * (1 + m.mu[team[o]].reach) + K_LUNGE;
       if (!gk && z > Z_AIR) for (let j = j0; j < j0 + 11; j++) { if (j !== i && (px[j] - cx) * (px[j] - cx) + (py[j] - cy) * (py[j] - cy) < R_AIR * R_AIR * 4) { if (R_AIR * rk > rr) rr = R_AIR * rk; break; } }
       const mg = 0.5 * acc[o] * tt * tt;
       rr += GKC_M + (mg < GKC_MA ? mg : GKC_MA);

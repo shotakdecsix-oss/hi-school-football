@@ -8,7 +8,6 @@ import { sampleInput } from '../engine/sample.js';
 import { I } from '../engine/consts.js';
 import { TACTIC_STYLES } from '../data/tacticStyles.js';
 import { MU_BASE, MU_PAIR } from '../engine/matchup.js';
-import { fatigue } from '../engine/stamina.js';
 
 const [N = '100', A = 'direct', B = 'balance', AB = '10', S0 = '1', OV = '{}'] = isMainThread ? process.argv.slice(2) : workerData;
 const ov = JSON.parse(OV), P = Object.fromEntries(TACTIC_STYLES.map((s) => [s.id, s.tac]));
@@ -20,7 +19,7 @@ function run({ seed, side }) {
   const o = { home: '4-4-2', away: '4-4-2', abilHome: +AB, abilAway: +AB };
   o[side ? 'awayTac' : 'homeTac'] = tacOf(A); o[side ? 'homeTac' : 'awayTac'] = tacOf(B);
   const m = createMatch(sampleInput(seed, o));
-  if (ov.mu) { Object.assign(m.mu[side], ov.mu); for (let i = 0; i < 22; i++) fatigue(m, i); }
+  if (ov.mu) Object.assign(m.mu[side], ov.mu);
   while (stepMatch(m));
   const a = side, b = 1 - side;
   return [m.N[I.SCORE + a], m.N[I.SCORE + b], m.N[I.SHOTS + a], m.N[I.SHOTS + b]];

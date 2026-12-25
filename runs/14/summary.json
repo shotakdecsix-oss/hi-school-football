@@ -1,0 +1,308 @@
+{
+ "name": "tactic-balance2",
+ "run": 14,
+ "url": "https://github.com/shotakdecsix-oss/hi-school-football/actions/runs/51734810247",
+ "complete": true,
+ "runs": [
+  {
+   "id": "ab7-positional",
+   "sha": "ec1ace81b076cbd249cb054b872c1403130eb93a",
+   "ref": "",
+   "command": "node tools/tacab.mjs 100 positional 7 balance",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    210
+   ],
+   "retried": [],
+   "output": "positional       n 200 勝点率 38.8 得 1.02 失 1.70 S 7.36 被S 11.77\n"
+  },
+  {
+   "id": "ab7-gegen",
+   "sha": "ec1ace81b076cbd249cb054b872c1403130eb93a",
+   "ref": "",
+   "command": "node tools/tacab.mjs 100 gegen 7 balance",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    235
+   ],
+   "retried": [],
+   "output": "gegen            n 200 勝点率 53.3 得 1.65 失 1.51 S 13.36 被S 17.75\n"
+  },
+  {
+   "id": "ab7-counter",
+   "sha": "ec1ace81b076cbd249cb054b872c1403130eb93a",
+   "ref": "",
+   "command": "node tools/tacab.mjs 100 counter 7 balance",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    245
+   ],
+   "retried": [],
+   "output": "counter          n 200 勝点率 19.0 得 0.25 失 1.52 S 2.06 被S 27.04\n"
+  },
+  {
+   "id": "ab7-wide",
+   "sha": "ec1ace81b076cbd249cb054b872c1403130eb93a",
+   "ref": "",
+   "command": "node tools/tacab.mjs 100 wide 7 balance",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    332
+   ],
+   "retried": [],
+   "output": "wide             n 200 勝点率 26.0 得 0.90 失 2.30 S 9.31 被S 14.70\n"
+  },
+  {
+   "id": "ab7-direct",
+   "sha": "ec1ace81b076cbd249cb054b872c1403130eb93a",
+   "ref": "",
+   "command": "node tools/tacab.mjs 100 direct 7 balance",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    309
+   ],
+   "retried": [],
+   "output": "direct           n 200 勝点率 55.5 得 2.41 失 2.12 S 18.77 被S 14.56\n"
+  },
+  {
+   "id": "ab14-positional",
+   "sha": "ec1ace81b076cbd249cb054b872c1403130eb93a",
+   "ref": "",
+   "command": "node tools/tacab.mjs 100 positional 14 balance",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    233
+   ],
+   "retried": [],
+   "output": "positional       n 200 勝点率 30.0 得 0.58 失 1.50 S 6.72 被S 15.70\n"
+  },
+  {
+   "id": "ab14-gegen",
+   "sha": "ec1ace81b076cbd249cb054b872c1403130eb93a",
+   "ref": "",
+   "command": "node tools/tacab.mjs 100 gegen 14 balance",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    194
+   ],
+   "retried": [],
+   "output": "gegen            n 200 勝点率 49.3 得 1.35 失 1.44 S 17.45 被S 17.41\n"
+  },
+  {
+   "id": "ab14-counter",
+   "sha": "ec1ace81b076cbd249cb054b872c1403130eb93a",
+   "ref": "",
+   "command": "node tools/tacab.mjs 100 counter 14 balance",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    370
+   ],
+   "retried": [],
+   "output": "counter          n 200 勝点率 25.8 得 0.31 失 1.24 S 4.59 被S 21.87\n"
+  },
+  {
+   "id": "ab14-wide",
+   "sha": "ec1ace81b076cbd249cb054b872c1403130eb93a",
+   "ref": "",
+   "command": "node tools/tacab.mjs 100 wide 14 balance",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    373
+   ],
+   "retried": [],
+   "output": "wide             n 200 勝点率 37.0 得 1.06 失 1.60 S 12.49 被S 16.99\n"
+  },
+  {
+   "id": "ab14-direct",
+   "sha": "ec1ace81b076cbd249cb054b872c1403130eb93a",
+   "ref": "",
+   "command": "node tools/tacab.mjs 100 direct 14 balance",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    195
+   ],
+   "retried": [],
+   "output": "direct           n 200 勝点率 61.5 得 2.31 失 1.64 S 25.71 被S 15.24\n"
+  },
+  {
+   "id": "vs-positional-gegen",
+   "sha": "ec1ace81b076cbd249cb054b872c1403130eb93a",
+   "ref": "",
+   "command": "node tools/tacab.mjs 100 positional 10 gegen",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    239
+   ],
+   "retried": [],
+   "output": "positional       n 200 勝点率 31.5 得 0.84 失 1.63 S 10.89 被S 12.37\n"
+  },
+  {
+   "id": "vs-positional-counter",
+   "sha": "ec1ace81b076cbd249cb054b872c1403130eb93a",
+   "ref": "",
+   "command": "node tools/tacab.mjs 100 positional 10 counter",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    325
+   ],
+   "retried": [],
+   "output": "positional       n 200 勝点率 65.8 得 0.74 失 0.23 S 15.62 被S 2.21\n"
+  },
+  {
+   "id": "vs-positional-wide",
+   "sha": "ec1ace81b076cbd249cb054b872c1403130eb93a",
+   "ref": "",
+   "command": "node tools/tacab.mjs 100 positional 10 wide",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    397
+   ],
+   "retried": [],
+   "output": "positional       n 200 勝点率 44.3 得 0.81 失 0.97 S 6.03 被S 8.77\n"
+  },
+  {
+   "id": "vs-positional-direct",
+   "sha": "ec1ace81b076cbd249cb054b872c1403130eb93a",
+   "ref": "",
+   "command": "node tools/tacab.mjs 100 positional 10 direct",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    312
+   ],
+   "retried": [],
+   "output": "positional       n 200 勝点率 20.8 得 0.57 失 2.00 S 4.41 被S 16.45\n"
+  },
+  {
+   "id": "vs-gegen-counter",
+   "sha": "ec1ace81b076cbd249cb054b872c1403130eb93a",
+   "ref": "",
+   "command": "node tools/tacab.mjs 100 gegen 10 counter",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    354
+   ],
+   "retried": [],
+   "output": "gegen            n 200 勝点率 73.0 得 1.14 失 0.32 S 24.25 被S 4.62\n"
+  },
+  {
+   "id": "vs-gegen-wide",
+   "sha": "ec1ace81b076cbd249cb054b872c1403130eb93a",
+   "ref": "",
+   "command": "node tools/tacab.mjs 100 gegen 10 wide",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    190
+   ],
+   "retried": [],
+   "output": "gegen            n 200 勝点率 60.5 得 1.42 失 0.92 S 12.38 被S 11.71\n"
+  },
+  {
+   "id": "vs-gegen-direct",
+   "sha": "ec1ace81b076cbd249cb054b872c1403130eb93a",
+   "ref": "",
+   "command": "node tools/tacab.mjs 100 gegen 10 direct",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    189
+   ],
+   "retried": [],
+   "output": "gegen            n 200 勝点率 31.0 得 1.22 失 2.27 S 10.63 被S 26.52\n"
+  },
+  {
+   "id": "vs-counter-wide",
+   "sha": "ec1ace81b076cbd249cb054b872c1403130eb93a",
+   "ref": "",
+   "command": "node tools/tacab.mjs 100 counter 10 wide",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    357
+   ],
+   "retried": [],
+   "output": "counter          n 200 勝点率 33.5 得 0.26 失 0.80 S 2.39 被S 16.77\n"
+  },
+  {
+   "id": "vs-counter-direct",
+   "sha": "ec1ace81b076cbd249cb054b872c1403130eb93a",
+   "ref": "",
+   "command": "node tools/tacab.mjs 100 counter 10 direct",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    230
+   ],
+   "retried": [],
+   "output": "counter          n 200 勝点率 15.8 得 0.21 失 1.54 S 2.15 被S 28.03\n"
+  },
+  {
+   "id": "vs-wide-direct",
+   "sha": "ec1ace81b076cbd249cb054b872c1403130eb93a",
+   "ref": "",
+   "command": "node tools/tacab.mjs 100 wide 10 direct",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    305
+   ],
+   "retried": [],
+   "output": "wide             n 200 勝点率 14.8 得 0.69 失 2.48 S 7.77 被S 19.11\n"
+  }
+ ]
+}

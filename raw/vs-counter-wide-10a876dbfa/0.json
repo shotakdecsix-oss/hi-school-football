@@ -1,0 +1,1 @@
+{"id":"vs-counter-wide","fp":"10a876dbfa","shard":0,"ok":true,"attempts":1,"seconds":357,"workers":4,"stdout":"counter          n 200 勝点率 33.5 得 0.26 失 0.80 S 2.39 被S 16.77\n"}

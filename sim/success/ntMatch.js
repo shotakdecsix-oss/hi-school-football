@@ -1,6 +1,7 @@
 // 代表の親善試合（B65 N-2）: 遊べる試合の準備と、結果を hero.nt の形にする変換。
 // 名簿は架空名、対戦国は国の強さ表の実名。リーグ戦と同じ規定（90分・同点は引き分け）。
 // match.js の prepareMatch（{ nt: true, game }）から呼ぶ。match.js を import しない（循環を避ける）。状態を変えない。
+import { nationOpponent } from '../national/opponent.js';
 import { RULES } from '../../data/rules.js';
 import { NT, NT_TEAMS, NT_KIT, NT_STYLE } from './consts.js';
 import { nationKit } from '../../data/teamKits.js';
@@ -32,7 +33,7 @@ export function prepareSuccessNtMatch(state, { team, hero, start, day, opponentI
   const { seed, season } = state;
   const own = ntSquad(state, team, hero);
   const generated = createTeammates(seed, `${opponentName}代表`, ntStrength(team) + gap, null, { season, day: openingDay(season) });
-  const opponent = renameForeign(seed, season, opponentId, generated);
+  const opponent = nationOpponent(seed, season, opponentId, generated) ?? renameForeign(seed, season, opponentId, generated); // B23: 対戦国の実データ
   return prepareNationalMatch({
     seed, matchSeed, day, own, opponent, opponentId, ownStyle: NT_STYLE,
     ...(start ? { forceStart: HERO_ID } : { forceBench: HERO_ID }), rules, weather,

@@ -6,8 +6,8 @@ import { prepareNtMatch } from '../success/ntMatch.js';
 import { prepareNtCupMatch } from '../success/ntCup.js';
 import { joinClub } from './successJoin.js';
 
-// beffe47（D-2の切り出し前）の形に、B23 段2（相手を対戦国の実データに）の差（相手側の名簿・選手だけ）を反映した値。ユニフォームを除いた準備結果（名簿とエンジン入力）。親善6試合・大会3試合。
-const expected = 'cd8021d1cbf4a6d4aa031a20185591a363069526800eebe3904d1d13f2d1b670';
+// beffe47（D-2の切り出し前）の形に、B23 段2（相手を対戦国の実データに。2026-12-25 の目標引き直し後の値）の差（相手側の名簿・選手だけ）を反映した値。ユニフォームを除いた準備結果（名簿とエンジン入力）。親善6試合・大会3試合。
+const expected = '53d34b1f01e096b96450d1a8c3d608209bde90cbb37a34e2d9e5dbe17411e02d';
 const prepared = [];
 for (const seed of [11, 29, 73]) {
   const initial = newSuccess(seed);

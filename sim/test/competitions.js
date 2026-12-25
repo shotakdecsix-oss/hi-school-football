@@ -1,3 +1,4 @@
+await import('./leagueDates.js'); // B141
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { newGame ,SCHEMA_VERSION} from '../state.js';

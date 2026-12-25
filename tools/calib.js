@@ -2,6 +2,8 @@
 //   node tools/calib.js N d [C] [seed0]   （環境変数 WEATHER・WIND・TRAITS=id,id〔B90。両チームの外野手全員に特性〕・SHAPE〔tools/shapeset.js。両チーム〕・ROLES〔配置の役割。'5=WG,8=SMF'・front・back。両チーム〕）  C=能力の効き倍率（AB_GA）を全体にかける（既定 1）。目標: 得点比の対数 d=1・3・5 で 0.30・1.30・1.90
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { pool } from './measure/shard.js';
+import { OWNB } from '../engine/decide.js';
+if (process.env.OWNB) Object.assign(OWNB, JSON.parse(process.env.OWNB)); // 自陣深くの持ち出し（v67）の定数を差し替える（測定用）
 if (isMainThread) {
   const N = +process.argv[2], d = +process.argv[3], C = +(process.argv[4] || 1), s0 = +(process.argv[5] || 7000);
   pool(Array.from({ length: N }, (_, i) => s0 + i), () => new Worker(new URL(import.meta.url), { workerData: { d, C } }), done);

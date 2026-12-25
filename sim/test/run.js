@@ -130,6 +130,7 @@ await test('未来版・壊れた形式・参照・日付を拒否', () => {
   bad.clock.day = 1.5; assert.throws(() => unpack(pack(bad)));
   assert.throws(() => newGame(-1));
 });
+await import('./nationQuick.js'); // 代表の簡易進行はエンジン計算
 await import('./saveV22.js');
 await import('./saveV23.js');
 await import('./freeShape.js');

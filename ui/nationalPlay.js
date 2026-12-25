@@ -5,6 +5,7 @@ import { CUPS } from '../sim/success/consts.js';
 import { NT_KIT, NT_STYLE } from '../sim/success/consts.js';
 import { nationKit } from '../data/teamKits.js';
 import { createTeammates } from '../sim/success/club.js';
+import { nationOpponent } from '../sim/national/opponent.js';
 import { selectLineup } from '../sim/success/lineup.js';
 import { matchInput, inputTeam } from '../sim/success/matchInput.js';
 import { renameForeign } from '../sim/national/ntNames.js';
@@ -36,7 +37,7 @@ export function prepareCycleMatch(state, game = nextGame(state), setup = null, e
   const byId = new Map(squadPool(state).map((p) => [p.id, p])), own = withShirtNumbers(seriesPlayers(state, rosterIds(state).map((id) => byId.get(id))));
   const day = info.i * 2 + game.k, nameKo = game.ko ? KO_RULES : RULES.league;
   const generated = createTeammates(state.seed, `${game.name}代表`, ntStrength('a') + game.gap, null, { season: game.season, day: 0 });
-  const opponent = renameForeign(state.seed, game.season, game.opp, generated);
+  const opponent = nationOpponent(state.seed, game.season, game.opp, generated) ?? renameForeign(state.seed, game.season, game.opp, generated); // B23: 能力は対戦国の実データ（強さは game.gap でなくデータの値）
   const matchSeed = rand(state.seed, NP.ntGame, `cyc:${info.season}:${info.i}`, 100 + game.k + runOf(state).qual.length * 7, 0, 999999999);
   const view = setup || state.tactics ? ntView(state, own) : null;
   const ownTeam = view ? teamInput(view, setup ?? baseTactics(view)) : undefined;

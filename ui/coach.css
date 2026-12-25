@@ -1087,3 +1087,4 @@ button,select {font-size:var(--font-caption);}
    custom 時だけルートに置かれる --bg-app で dark を識別し、読めない箇所だけ直す。 */
 :root:not([style*="--bg-app:"]):has(dialog.coach-settings.ds-dark) .shell .personal-instr .personal-radar svg text {fill:#2b241d;}
 :root:not([style*="--bg-app:"]):has(dialog.coach-settings.ds-dark) .shell .xo-gauge.locked i {border-color:#645646;opacity:1;}
+.operations .manager-perks { margin: 6px 0; padding-left: 4px; list-style: none; font-size: .85rem; line-height: 1.5; }

@@ -14,9 +14,9 @@ const CFG={
  'direct-build':drop(D,'build'),'direct-tempo':drop(D,'tempo'),'direct-onWin':drop(D,'onWin'),
  'counter-line':drop(C,'line'),'counter-pressZ':drop(C,'pressZone'),'counter-onLose':drop(C,'onLose'),
 };
-const N=+process.argv[2]||60, FORM='4-4-2';
+const N=+process.argv[2]||60, FORM='4-4-2', AB=+process.argv[4]||10, OPP=process.argv[5]||'balance';
 function run({name,seed,side}){
-  const o={home:FORM,away:FORM}; o[side?'awayTac':'homeTac']=CFG[name];
+  const o={home:FORM,away:FORM,abilHome:AB,abilAway:AB}; o[side?'awayTac':'homeTac']=CFG[name]; o[side?'homeTac':'awayTac']=P[OPP];
   const m=createMatch(sampleInput(seed,o)); while(stepMatch(m));
   const a=side,b=1-side; return {name,gf:m.N[I.SCORE+a],ga:m.N[I.SCORE+b],sf:m.N[I.SHOTS+a],sa:m.N[I.SHOTS+b]};
 }

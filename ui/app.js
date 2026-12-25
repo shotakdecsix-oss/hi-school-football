@@ -111,6 +111,7 @@ function App() {
   const [autoSub]=usePreference('match.autoSub',AUTO_SUB_DEFAULT,{valid:v=>AUTO_SUB_LIMITS.includes(v)}); // 自動の試合も試合画面と同じ自動交代の設定
   const [succOpen,setSuccOpen]=useState(false),[succClosed,setSuccClosed]=useState(null),[talkOpen,setTalkOpen]=useState(null),[talkResult,setTalkResult]=useState(null),[peekSeen,setPeekSeen]=useState([]);
   const [bigOpen,setBigOpen]=useState(null),[bigResult,setBigResult]=useState(null); // 一大イベント（兆し）
+  const [laterBig,setLaterBig]=useState([]); // 「あとで」にした兆しは、自動では出し直さない（ホームから開ける）
   const [laterArc,setLaterArc]=useState([]),[arcOpen,setArcOpen]=useState(null),[arcResult,setArcResult]=useState(null); // B79-A4 続きもの
   const [holding,setHolding]=useState(false), advancePress=useRef(null), heldClick=useRef(false);
   const [reviewOpen,setReviewOpen]=useState(false),[newsId,setNewsId]=useState(null),[chosenFixture,setChosenFixture]=useState(null);
@@ -536,15 +537,17 @@ function App() {
   function closeArcResult(){setArcResult(null);setArcOpen(null);setError('');}
   function laterTalkNow(){setTalkOpen(null);setError('');}
   function closeTalkResult(){setTalkResult(null);setTalkOpen(null);setError('');}
-  // 一大イベント: 自分で開いたときだけ出す。
-  const bigNotice=game&&!animation&&!match&&!pending?game.inbox.find(e=>e.id===(bigResult?.id??bigOpen)&&(bigResult||bigEventOpen(game,e))):null;
+  // 兆しは気づけるように自動で出す（SHO 2026-12-25）。ほかの画面・通知が出ていないときだけ。
+  const bigQuiet=!talkNotice&&!arcNotice&&!succession&&!breakthrough&&!birthday&&!campOpen&&!compEnd&&!pros;
+  const bigNotice=game&&!animation&&!match&&!pending?game.inbox.find(e=>bigResult||bigOpen!=null?e.id===(bigResult?.id??bigOpen)&&(bigResult||bigEventOpen(game,e))
+    :bigQuiet&&!laterBig.includes(e.id)&&bigEventOpen(game,e))??null:null;
   async function answerBig(choice){
     const notice=bigNotice;let res=null;
     if(!notice||bigResult)return;
     const ok=await changeTraining(s=>{const r=respondToBigEvent(s,notice.id,choice);res=r.result;return r.state;});
     if(ok&&res)setBigResult(res);
   }
-  function closeBig(){setBigResult(null);setBigOpen(null);setError('');}
+  function closeBig(){if(bigNotice)setLaterBig(v=>[...v,bigNotice.id]);setBigResult(null);setBigOpen(null);setError('');}
   async function joinPeekNow(peek){
     if(await changeTraining(s=>joinPeek(s,peek.cand).state))setPeekSeen(v=>[...v,peek.key]);
   }

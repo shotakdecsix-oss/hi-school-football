@@ -66,7 +66,7 @@ export function Source({ onOpen, onNone, onBack, title = '① 高校のセーブ
 function Graduates({ entry, chosen, onChange, onNext, onBack }) {
   const toggle = (id) => onChange(chosen.includes(id) ? chosen.filter((x) => x !== id) : chosen.length < ALUMNI_MAX ? [...chosen, id] : chosen);
   return html`<div class="sx-body"><section class="card sx-alumni">
-    <h2>② 卒業生 ${chosen.length}/${ALUMNI_MAX} <${Help}>最大25人。残りは架空の選手で28人にします。ゲージ＝総合力、💤＝ブランク（卒業時の能力のまま）。<//></h2>
+    <h2>② 卒業生 ${chosen.length}/${ALUMNI_MAX} <${Help}>最大25人。残りは、実在のクラブならそのクラブの選手、自作クラブなら架空の選手で28人にします。ゲージ＝総合力、💤＝ブランク（卒業時の能力のまま）。<//></h2>
     <div class="sx-alumni-list">${entry.rows.map((r) => html`<button key=${r.id} class="sx-alumnus" aria-pressed=${chosen.includes(r.id)} onClick=${() => toggle(r.id)}>
       <${Portrait} player=${{ name: r.name, face: r.face, play: { cond: { form: 0 } } }} size=${40}/>
       <span title=${`${POSITION_NAMES[r.position] ?? r.position}・${r.age}歳・${r.year}年度卒`}><b>${r.name.join(' ')}</b> <small>${r.position}${r.blank ? ' 💤' : ''}</small><${Gauge} ovr=${r.ovr}/></span></button>`)}</div>
@@ -82,10 +82,10 @@ function Club({ seed, initial, count, onStart, onBack }) {
     e.preventDefault();
     try { onStart(custom ? { clubName: checkClubName(name) } : { pick }); } catch (x) { setError(x.message); }
   }
-  const clubs = custom ? [] : divisionClubs(seed, tab).sort((a, b) => b.strength - a.strength);
+  const clubs = custom ? [] : divisionClubs(seed, tab, undefined, true).sort((a, b) => b.strength - a.strength);
   const choose = (t) => { setTab(t); setPick(null); setError(''); };
   return html`<div class="sx-body"><form class="card sx-alumni" onSubmit=${submit}>
-    <h2>③ クラブ <${Help}>ゲージ＝クラブの強さ。自分の架空の選手もこの強さになります（自作は J3 の平均で、J3 の1クラブと入れ替わります）。所属は${tableNote(PRO_TABLE)}。ロゴ・実在の選手は使いません。自動保存は順に上書きされます。<//></h2>
+    <h2>③ クラブ <${Help}>ゲージ＝クラブの強さ。実在のクラブは実名の選手です（性格など名簿に無い値はゲーム用の架空の値）。自作は J3 の平均で、J3 の1クラブと入れ替わります。所属は${tableNote(PRO_TABLE)}。ロゴは使いません。自動保存は順に上書きされます。<//></h2>
     <div class="sx-row pro-tabs">${[3, 2, 1].map((l) => html`<button type="button" aria-pressed=${tab === l} onClick=${() => choose(l)}>J${divisionOf(l)}</button>`)}
       <button type="button" aria-pressed=${custom} onClick=${() => choose(0)}>✏ 自作</button></div>
     ${custom ? html`<label>クラブ名<input value=${name} maxlength=${CLUB_NAME_MAX} onInput=${(e) => { setName(e.currentTarget.value); setError(''); }}/></label>`

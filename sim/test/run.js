@@ -213,6 +213,7 @@ await import('./successSub.js');
 await import('./successCamp.js');
 await import('./successClubColors.js');
 await import('./clubRoster.js');
+await import('./jleague.js'); // J1〜J3 の実名名簿
 await import('./successWeekPlan.js');
 await import('./successFatigue.js');
 await import('./successCamera.js');

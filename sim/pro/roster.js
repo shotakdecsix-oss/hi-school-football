@@ -11,6 +11,7 @@ import { THRESH, CLUB_CENTER } from '../success/consts.js';
 import { QUOTA, SQUAD_SIZE, ALUMNI_MAX, START_LEVEL, PP } from './consts.js';
 import { randomInt } from '../rng.js';
 import { validKit } from '../../data/kits.js';
+import { realPlayers, pickBalanced } from '../realRoster.js';
 
 const FOOTBALL = ['professionalFootball', 'universityFootball', 'communityFootball'];
 export const proId = (id) => `pro:${id}`;
@@ -58,21 +59,32 @@ function fictional(seed, used, base) {
   return out;
 }
 // 選んだ卒業生（最大25人）＋架空の選手で28人。背番号は GK→DF→MF→FW、同じ位置では総合力の順。
-export function buildRoster(seed, school, ids, level = START_LEVEL, base = THRESH[level] + CLUB_CENTER) {
+// real（{ club, mark }）があるときは、架空の代わりに実名の名簿から（先発11＋位置のバランス）。実名の選手の背番号は名簿のまま、卒業生は空いた番号。
+export function buildRoster(seed, school, ids, level = START_LEVEL, base = THRESH[level] + CLUB_CENTER, real = null) {
   const rows = school ? listGraduates(school) : [];
   const chosen = ids.map((id) => rows.find((r) => r.id === id));
   if (chosen.some((r) => !r) || new Set(ids).size !== ids.length) throw new Error('卒業生の指定が不正です');
   if (chosen.length > ALUMNI_MAX) throw new Error(`卒業生は${ALUMNI_MAX}人までです`);
   const players = chosen.map((r) => copyGraduate(school, r, 1));
   const have = Object.fromEntries(Object.keys(QUOTA).map((role) => [role, players.filter((p) => p.play.mainPosition === role).length]));
+  const order = Object.keys(QUOTA);
+  const sorted = () => players.sort((a, b) => order.indexOf(a.play.mainPosition) - order.indexOf(b.play.mainPosition) || overall(b) - overall(a) || a.id.localeCompare(b.id));
+  if (real) {
+    const picked = pickBalanced(real.club, realPlayers(seed, real.club, real.mark), SQUAD_SIZE - players.length, QUOTA, have);
+    for (const p of picked) p.id = proId(p.id);
+    const used = new Set(picked.map((p) => p.play.no)), alumni = players.slice();
+    let no = 1;
+    for (const p of alumni) { while (used.has(no)) no++; p.play.no = no; used.add(no); }
+    players.push(...picked);
+    return sorted();
+  }
   const pool = fictional(seed, new Set(players.map((p) => p.name.join('|'))), base);
   // 足りない位置の1人目から順に。GK は最低2人になるように最初に確保する
   const open = pool.filter((f) => f.depth < QUOTA[f.role] - have[f.role]);
   const rank = (f) => (f.role === 'GK' && have.GK + f.depth < 2 ? -1 : have[f.role] + f.depth);
-  const order = Object.keys(QUOTA);
   open.sort((a, b) => rank(a) - rank(b) || order.indexOf(a.role) - order.indexOf(b.role));
   players.push(...open.slice(0, SQUAD_SIZE - players.length).map((f) => f.player));
-  players.sort((a, b) => order.indexOf(a.play.mainPosition) - order.indexOf(b.play.mainPosition) || overall(b) - overall(a) || a.id.localeCompare(b.id));
+  sorted();
   players.forEach((p, i) => { p.play.no = i + 1; });
   return players;
 }

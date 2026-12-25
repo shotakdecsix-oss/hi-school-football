@@ -22,7 +22,7 @@ import { ScreenHelp } from './coachHelp.js';
 import { LineIcon } from './lineIcon.js';
 import { NationFlag } from './nationFlag.js';
 
-class Client {
+export class Client {
   constructor() {
     this.worker = new Worker(new URL('./proWorker.js', import.meta.url), { type: 'module' });
     this.serial = 0; this.pending = new Map();

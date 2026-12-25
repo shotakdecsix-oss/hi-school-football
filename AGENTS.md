@@ -63,6 +63,7 @@ ChatGPT の3担当は同じチャットが兼務してよい。`docs/` は全員
 - **担当**: 手元では、変えた所に関係する試験と構文検査（`node sim/test/syntax.js`）だけを回して PR を出す。3 の「`npm test`（フル）・自範囲＋`test:quick`」は、次の緊急と `engine/` に適用する。`data/`・`render/`・`tools/` も、結果が変わりうるものは関係する試験を必ず回す。試験そのものは減らさない。
 - **緊急の修正**（ブランチ名 `ai/hotfix-*`）と **`engine/` の変更**: 今までどおり1本ずつ全試験（3 のとおり）。
 - **CI**（`.github/workflows/test.yml`）: 全体はまとめ便 `ai/bundle-*`・緊急 `ai/hotfix-*`・`engine/` `data/` `render/` を変える PR・手動実行（Actions → test → Run workflow）。他の PR は構文検査だけ（緑でも試験は通っていない）。
+- **統計テスト**（SHO 2026-12-25）: `engine/` `data/` `tools/test.js` を変える PR は CI の `effects` ジョブ（`npm run test:effects`）も緑にしてからマージする。長いテストは手元でなく CI で回し、担当は結果を待たずに区切ってよい。失敗時はログの失敗箇所だけを読む。
 - **作り方**: `node tools/bundle.mjs <承認済みのPR番号…>`（番号の順に `git merge --no-ff`。`game-sw.js` と `docs/進行表.md` の競合は解いて作り直し、他の競合はその PR を外して表示する）。表示された push のあと、`main` 向けの PR を作り、本文に入れた番号と外した番号を書く。同じ行を両方が直した `docs/進行表.md` は後の PR を採るので、表示が出たら目で確かめる。
 - **失敗したら**: 原因の PR を探す。まとめ便のブランチで `git bisect start --first-parent HEAD origin/main; git bisect run node sim/test/run.js`（quick の失敗なら `git bisect run npm run test:quick`。終わったら `git bisect reset`）。原因の番号を除き、同じ名前で作り直す: `node tools/bundle.mjs --name <同じ名前> --force <残りの番号…>` → `git push --force-with-lease`。外した PR は担当に戻す。単独では通るのに組み合わせで落ちるときは、後から入れた方を外す。
 - **反映**: 全体 CI が緑で、SHO が承認してから、**merge 方式（Create a merge commit）でマージする。squash と rebase は使わない**（元の PR が merged にならない）。まとめた後に元の PR へ積んだコミットは入らないので、作り直す。

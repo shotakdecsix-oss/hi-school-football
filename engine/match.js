@@ -142,7 +142,6 @@ export function createMatch(inp) {
     setupForm(m, k, T.roles);
     for (let s = 0; s < 11; s++) applyPlayerInput(m, k * 11 + s, T.players[s]);
   }
-  refreshMu(m);
   m.pkOrder = pkOrder(m); // PK戦のキッカー順（出場者の能力から決まる値）
   N[I.SUBT] = N[I.SUBT + 1] = -1; N[I.PAUSET] = -1;
   for (let i = 0; i < NP; i++) N[I.OCC + i] = -1; // 全員が先発
@@ -296,10 +295,9 @@ function applyTactics(m) {
   while (N[I.TACI] < tchg.length && tchg[N[I.TACI]].t <= m.t) { const c = tchg[N[I.TACI]++]; m.tac[c.k] = tacParams(c.tactics); n++; }
   if (n) refreshMu(m);
 }
-// 戦術の相性（matchup.js）を、いまの両チームの指示から作り直す（速さは fatigue で反映）
+// 戦術の相性（matchup.js）を、いまの両チームの指示から作り直す
 function refreshMu(m) {
   m.mu[0] = muOf(m.tac[0].t, m.tac[1].t); m.mu[1] = muOf(m.tac[1].t, m.tac[0].t);
-  for (let i = 0; i < NP; i++) fatigue(m, i);
 }
 
 // 状態 N の指示変更の番号に合わせて、チーム指示の数値を作り直す（復元のあとに必要）

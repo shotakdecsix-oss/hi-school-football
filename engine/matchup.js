@@ -1,5 +1,5 @@
 // 戦術の相性（5すくみ）。チーム指示の組み合わせから「型の強さ」(0〜1)を出し、自分の型 × 相手の型の表で、
-// 実行と AI の見込みが同じ値を読むつまみ（m.mu。速さは stamina.js fatigue、ほかは decide.js・brain.js）を作る。状態ではない（指示から毎回決まる）。
+// 実行と AI の見込みが同じ値を読むつまみ（m.mu。使うのは decide.js・brain.js）を作る。状態ではない（指示から毎回決まる）。
 // 型の指示が無いチーム（指示 0・バランス）は強さがすべて 0 なので、つまみは 0＝従来とまったく同じ動き。
 import { normTactics } from '../data/tactics.js';
 
@@ -15,33 +15,32 @@ export function styleSig(raw) {
   };
 }
 
-// つまみ: spdF=中盤より前の最高速度（割合） spdB=後ろの最高速度（割合） touch=自分の受け手の圧力を減らす割合
-//         reach=ボールに足・体が届く範囲（割合） air=空中の競り合いの点数 shot=ゴール近くのシュートの精度の点数
-export const KNOBS = ['spdF', 'spdB', 'touch', 'reach', 'air', 'shot'];
+// つまみ: touch = 自分の受け手がトラップで受ける相手の圧力を減らす割合（負で増える） reach = 足・体がボールに届く範囲を広げる割合
+// （測定 2026-12-25: 速さ・空中戦・決定力は勝ち点率がほとんど動かなかったので使わない。touch ±0.3 で約 ∓10pt、reach +0.15 で約 +7pt）
 
-// 型そのものの補正（相手を問わない。対バランスの勝ち点率を整える）。値 = 強さ × x × mech
+// 型そのものの補正（相手を問わない。対バランスの勝ち点率を整える）。足す量 = 強さ × x × mech
 export const MU_BASE = {
-  mech: { spdF: 0.02, spdB: 0.02, touch: 0.15, reach: 0.08 },
+  mech: { touch: 0.15, reach: 0.08 },
   x: { direct: 0, gegen: 0, positional: 0, wide: 0, counter: 0 },
 };
-// 相性: [得意な側, 苦手な側, x, 得意な側のつまみ, 苦手な側のつまみ]。x は負でも使える（得意な側が強すぎるときに戻す）
+// 相性: [得意な側, 苦手な側, x, 得意な側のつまみ, 苦手な側のつまみ]。x=1 で勝ち点率おおよそ +10pt。負は得意な側が強すぎるときに戻す
 export const MU_PAIR = [
-  ['direct', 'gegen', 0, { spdF: 0.03, air: 0.5 }, {}], // 前から来る頭越しに裏へ
-  ['direct', 'wide', 0, { spdF: 0.04 }, {}], // 上がったSBの裏へ一気に
-  ['gegen', 'positional', 0, {}, { touch: -0.2 }], // つなぐ最終ラインを追い込む
-  ['gegen', 'counter', 0, { reach: 0.1 }, {}], // クリアを即回収
-  ['positional', 'direct', 0, { reach: 0.1, air: 1 }, {}], // ボールを渡さない・長いボールは余った人が回収
-  ['positional', 'wide', 0, { touch: 0.2 }, {}], // 中盤の数で中央を使う
-  ['wide', 'gegen', 0, { touch: 0.2 }, {}], // 大きなサイドチェンジでプレスを空振り
-  ['wide', 'counter', 0, { air: 1, shot: 1 }, {}], // 固めた中央の外からクロス・折り返し
-  ['counter', 'direct', 0, { air: 1, reach: 0.08, spdB: 0.02 }, {}], // 引いて裏を消し跳ね返して背後へ
-  ['counter', 'positional', 0, { spdF: 0.04, shot: 0.5 }, {}], // 持たせて奪い攻め残りの裏へ
+  ['direct', 'gegen', 0, { touch: 0.3 }, {}], // 前から来る頭越しに裏へ
+  ['direct', 'wide', 0, { touch: 0.3 }, {}], // 上がったSBの裏へ一気に
+  ['gegen', 'positional', 0, {}, { touch: -0.3 }], // つなぐ最終ラインを追い込む
+  ['gegen', 'counter', 0, { reach: 0.2 }, {}], // クリアを即回収
+  ['positional', 'direct', 0, { reach: 0.2 }, {}], // 長いボールは余った人が回収
+  ['positional', 'wide', 0, { touch: 0.3 }, {}], // 中盤の数で中央を使う
+  ['wide', 'gegen', 0, { touch: 0.3 }, {}], // 大きなサイドチェンジでプレスを空振り
+  ['wide', 'counter', 0, { touch: 0.15, reach: 0.1 }, {}], // 固めた中央の外から
+  ['counter', 'direct', 0, { reach: 0.2 }, {}], // 引いて裏を消し跳ね返す
+  ['counter', 'positional', 0, { reach: 0.15, touch: 0.1 }, {}], // 持たせて奪う
 ];
 
 const add = (o, mech, w) => { for (const q in mech) o[q] += w * mech[q]; };
 // チーム k のつまみ（自分の指示 a・相手の指示 b）
 export function muOf(a, b) {
-  const s = styleSig(a), f = styleSig(b), o = { spdF: 0, spdB: 0, touch: 0, reach: 0, air: 0, shot: 0 };
+  const s = styleSig(a), f = styleSig(b), o = { touch: 0, reach: 0 };
   for (const n of STYLE_KEYS) if (s[n] > 0) add(o, MU_BASE.mech, s[n] * MU_BASE.x[n]);
   for (const [w, l, x, win, lose] of MU_PAIR) {
     if (s[w] * f[l] > 0) add(o, win, s[w] * f[l] * x);

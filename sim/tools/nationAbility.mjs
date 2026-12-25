@@ -62,6 +62,7 @@ export function build() {
       list.push({ no, tag, main: r.主ポジ, apt, ab: ab.map((v) => Math.round(v * 10)), h, foot: FOOT[r.利き足] ?? '', tier: TIER[r.主力度], xi: r.先発11 === '○' ? 1 : 0, full: r.選手名 });
       const key = `${n.name}|${no}`, surname = r.選手名.split('・').pop().trim();
       if (NAME_OVERRIDES[key]) { nm[no] = NAME_OVERRIDES[key]; used.add(key); report.nameOverridesUsed++; } else nm[no] = surname;
+      nm[no] = nm[no].replace(/[（）()]/g, '').replace(/[.＝]/g, '・'); // 名札はカタカナと・だけ（sim/test/ntNames.js）
       if ([...nm[no]].length > NAME_MAX) errors.push(`${tag}: 名札「${nm[no]}」が${NAME_MAX}文字を超える（${r.選手名}）→ NAME_OVERRIDES に足す`);
     }
     if (list.filter((p) => p.main === 'GK').length < 3) errors.push(`${n.name}: GK が3人未満`);

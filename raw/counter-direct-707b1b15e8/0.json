@@ -1,0 +1,1 @@
+{"id":"counter-direct","fp":"707b1b15e8","shard":0,"ok":true,"attempts":1,"seconds":1273,"workers":4,"stdout":"counter 対 direct  n=1000 勝点率 63.0 得 1.63 失 1.10 S 12.94 被S 11.98\n"}

@@ -282,7 +282,7 @@ function assignDefense(m, k, dir, bx, by, own) {
   let a = -1, b = -1, c3 = -1, ta = 1e9, tb = 1e9, tc3 = 1e9;
   const gkHold = own >= 0 && m.slot[own] === 0; // 相手のGKが持っているときは寄せない（v35: SHOの判断でv24の動きに戻した。v33 は1人だけ寄せていた）
   const press = !gkHold && bx * dir <= tc.zMax; // プレス開始位置: ボールがこれより敵陣側にあるうちは、寄せずに形を保つ
-  const lim = +(globalThis.process?.env.LIM || 0), deep = bx * dir > HL - 35;
+  const lim = +(globalThis.process?.env.LIM || 0), rr = +(globalThis.process?.env.RR || 7), deep = own >= 0 && +(globalThis.process?.env.LIM || 0) === 3 && HL - bx * dir <= 16.5 && Math.abs(by) <= 20.16;
   for (let s = 1; s < 11 && press; s++) {
     const i = j0 + s;
     if (act[i] !== ACT.HOME) continue;
@@ -385,7 +385,7 @@ function applyTargets(m, k, dir, att, own, bx, by, bfx, bfy) {
         // 競えないなら、受け手が触る点（受け手の最短点）を基準に、間合いを保って寄せる（v53 まではパスの狙いの点が基準）
         const rv = m.N[I.RECV];
         if (pin && icT[i] < 99 && icT[i] <= icT[rv] + B37_PW) { tx[i] = icX[i]; ty[i] = icY[i]; pc[i] = 1; break; }
-        const jd = (2.6 - 0.05 * ab[i * NAB + AB.AGG]) * tc.jdK + (+(globalThis.process?.env.LIM || 0) === 2 && bx * dir > HL - 35 ? 2 : 0);
+        const jd = (2.6 - 0.05 * ab[i * NAB + AB.AGG]) * tc.jdK;
         const rb = pin && icT[i] < 99 && icT[rv] < 99, ex0 = bx + F[F_B + 3] * 0.4, ey0 = by + F[F_B + 4] * 0.4, ex = rb ? ex0 + (icX[rv] - ex0) * B37_PR : ex0, ey = rb ? ey0 + (icY[rv] - ey0) * B37_PR : ey0;
         let ux = gx - ex, uy = -ey, L = Math.sqrt(ux * ux + uy * uy);
         if (L < 1e-6) L = 1;

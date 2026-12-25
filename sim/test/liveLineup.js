@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { ZONES } from '../../data/zones.js';
-import { EV } from '../../engine/consts.js';
+import { EV, I, PHASE } from '../../engine/consts.js';
 import { newGame } from '../state.js';
 import { baseSetup, currentRoles, matchRecord, prepareFriendly, replayInput, roleChoicesAt } from '../friendly.js';
 import { MatchSession } from '../matchSession.js';
@@ -15,7 +15,9 @@ const tactics = { ...team.tactics, tempo: 1 };
 const breaks = Object.fromEntries([EV.OUT,EV.GOAL,EV.FOUL,EV.OFFSIDE,EV.HALF,EV.ET].map(ev=>[ev,true]));
 
 const game = new MatchSession(input), watch = new MatchPlayback(game);
-const start = game.advance(1200).frame.t;
+let start = game.advance(1200).frame.t;
+// 中断中の交代はその場で入る（B181）。予約のままになる、プレー中の時点から始める。
+for (let until = 1200; game.match.N[I.PHASE] === PHASE.PAUSE;) start = game.advance(until += 10).frame.t;
 assert.ok(game.lineup('tactics',{tactics}).lineupQueue.tactics);
 game.lineup('cancelTactics',{kind:'tactics'});
 assert.deepEqual(game.view().lineupQueue,{});

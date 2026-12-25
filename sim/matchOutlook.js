@@ -32,8 +32,12 @@ export function recordedOutlook(input) {
 
 export function outlookResult(outlook, score, outcome) {
   const expected = outlook.score[0] - outlook.score[1], actual = score[0] - score[1];
+  if (outcome === 'loss' && score[0] === score[1]) return 'PK戦で敗れる';
   if (outcome === 'win') return expected < 0 ? '勝ち（番狂わせ）' : '勝ち';
-  if (expected < 0 && actual > expected) return '健闘';
+  // 3点差以上の負けは、予想より良くても健闘にしない（B132。SHO 2026-12-23）
+  if (expected < 0 && actual > expected && actual > -3) return '健闘';
   if (outcome === 'draw') return '引き分け';
-  return actual < expected ? '完敗' : '負け';
+  // B238: 1点差は惜敗、予想を下回る3点差以上だけ完敗
+  if (actual === -1) return '惜敗';
+  return actual <= -3 && actual < expected ? '完敗' : '負け';
 }

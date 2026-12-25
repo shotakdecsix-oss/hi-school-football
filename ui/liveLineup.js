@@ -6,6 +6,8 @@ import { aptitudeAtRole, currentRoles, slotPositions } from '../sim/friendly.js'
 import { matchClockLabel, sentOffSlots } from '../sim/matchClock.js';
 import { substitutionReadout } from '../sim/matchReadout.js';
 import { LineupPitch, PlayerPin, TacticControls } from './tactics.js';
+import { usePlayerPreview } from './playerCard.js';
+import { PlayerHoldDetail } from './playerDetail.js';
 import { lineupPoints } from './lineupCohesion.js';
 import { LiveZoneEditor } from './liveZones.js';
 import { LateModeBar, applyLateChoice } from './lateGame.js';
@@ -14,23 +16,34 @@ import { CandidateFacts, Fitness } from './substitutions.js';
 import { PlayerLabel, LabelHelpLink } from './playerLabel.js';
 
 const TABS = [['players','選手'], ['tactics','スタイル'], ['zones','配置'], ['queue','予約']];
-export const liveTactics = view => normTactics(view.lineupQueue?.tactics ??
-  view.input.changes.findLast(c => c.k === 0 && c.type === 'tac' && c.t <= view.frame.t)?.tactics ??
+// 試合に反映済みの指示（予約中の分は含まない）
+export const appliedTactics = view => normTactics(view.input.changes.findLast(c => c.k === 0 && c.type === 'tac' && c.t <= view.frame.t)?.tactics ??
   view.input.teams[0].tactics);
+export const liveTactics = view => view.lineupQueue?.tactics ? normTactics(view.lineupQueue.tactics) : appliedTactics(view);
 
-function playerStatus(row) {
+export const benchName = (input, bench) => { const p = input.teams[0].bench[bench]; return p ? `${p.no} ${p.name}` : ''; };
+// 予約した交代・いま入った交代の知らせ（B181）
+export function subNotice(view, { slot, bench }) {
+  const done = substitutionReadout(view.input, view.frame, view.events).changes.findLast(c => c.slot === slot && c.bench === bench)?.status === 'done';
+  return `${benchName(view.input, bench)} が${done ? '入りました。' : '次の中断で入ります。'}`;
+}
+
+function playerStatus(row, incoming) {
   if (row.card === 2) return '退場';
   if (row.out) return '負傷離脱';
+  if (row.pending && incoming) return `→${incoming}`;
   if (row.pending || row.swapPending) return '予約済';
   if (row.down) return '治療中';
   return row.card === 1 ? '警告' : '';
 }
 
 function LivePlayers({ view, persons, data, firstSlot, busy, act }) {
+  const quick = usePlayerPreview(), holdOf = id => persons[id]?.play ? quick.bind(persons[id]) : undefined; // 長押しで詳細
   const [slot, setSlot] = useState(firstSlot ?? null), [swap, setSwap] = useState(false), [other, setOther] = useState(null);
   const { input, frame, events } = view, { formation, shape } = input.teams[0];
   const positions = slotPositions(formation, shape), roles = currentRoles(input, 0, frame.t, events);
   const points = lineupPoints(shape ?? FORMATIONS[formation]), picked = data.current[slot], incoming = swap ? data.current[other] : data.bench[other];
+  const pendingIn = s => { const c = data.changes.find(c=>c.slot===s&&c.status==='pending'); return c ? benchName(input, c.bench) : ''; };
   const select = s => {
     if (swap && slot !== null && slot !== s) setOther(s === other ? null : s);
     else { setSlot(s === slot ? null : s); setOther(null); }
@@ -49,7 +62,7 @@ function LivePlayers({ view, persons, data, firstSlot, busy, act }) {
       ${points.map(([x,y],i)=>{
         const row=data.current[i];
         return html`<${PlayerPin} key=${i} player=${persons[row.id]??row.player} position=${positions[i]} role=${roles[i]}
-          selected=${slot===i||swap&&other===i} live=${{fitness:row.fitness,status:playerStatus(row),blocked:busy||blocked(row)}}
+          selected=${slot===i||swap&&other===i} hold=${holdOf(row.id)} live=${{fitness:row.fitness,status:playerStatus(row,pendingIn(i)),blocked:busy||blocked(row)}}
           onClick=${()=>select(i)} style=${{left:`${x}%`,top:`${y}%`}}/>`;
       })}
     <//>
@@ -63,7 +76,7 @@ function LivePlayers({ view, persons, data, firstSlot, busy, act }) {
         html`<p class="muted">${swap?'ピッチから2人を選ぶ':'下げる選手を選ぶ'}</p>`}
       ${picked && swap && incoming?html`<p>${label(incoming)}<br/>適性 ${apt(picked,slot)} → ${apt(picked,other)} ／ ${apt(incoming,other)} → ${apt(incoming,slot)}</p>`:null}
       ${picked && !swap?html`<div class="live-bench" aria-label="控え">
-        ${candidates.map(r=>html`<button key=${r.id} aria-pressed=${other===r.index} disabled=${busy||full} onClick=${()=>setOther(r.index)}>
+        ${candidates.map(r=>html`<button key=${r.id} ...${holdOf(r.id)} aria-pressed=${other===r.index} disabled=${busy||full} onClick=${()=>setOther(r.index)}>
           <span>${label(r)}</span><small>適性 ${apt(r,slot)}/20</small></button>`)}
         ${!candidates.length?html`<p>選べる控えがいません</p>`:null}
       </div>`:null}
@@ -71,6 +84,7 @@ function LivePlayers({ view, persons, data, firstSlot, busy, act }) {
       ${picked?html`<button class="primary" disabled=${busy||!incoming||blocked(picked)||!swap&&full} onClick=${reserve}>
         ${swap?'入れ替えを予約':full?'交代人数の上限':'交代を予約'}</button>`:null}
     </section>
+    ${quick.preview?html`<${PlayerHoldDetail} player=${quick.preview.player} onClose=${quick.close}/>`:null}
   </div>`;
 }
 
@@ -90,6 +104,12 @@ export function LiveLineup({ view, persons = {}, firstTab = 'players', firstSlot
   const dialog=useRef(null), [tab,setTab]=useState(firstTab), [error,setError]=useState(''), [revision,setRevision]=useState(0);
   const sending=useRef(false);
   useEffect(()=>{dialog.current.showModal();},[]);
+  // J（pro.html）は coach.css を読まず、ピッチが崩れて控えが押せない。開いている間だけ足す（J の他の画面の見た目は変えない）
+  useEffect(()=>{
+    if(document.querySelector('link[href$="ui/coach.css"]'))return;
+    const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('./coach.css',import.meta.url).href;
+    document.head.append(link);return ()=>link.remove();
+  },[]);
   const { input, frame, events } = view, { rules } = input, pending = view.lineupQueue ?? {};
   const data = substitutionReadout(input,frame,events);
   const reds = sentOffSlots(events, frame.t), gone = reds[0] ?? 0;
@@ -131,7 +151,7 @@ export function LiveLineup({ view, persons = {}, firstTab = 'players', firstSlot
       </div>
       ${error?html`<p class="live-lineup-error" role="alert">${error}</p>`:null}
       <footer class="live-lineup-foot"><div><b>残り ${Math.max(0,rules.subs+extra-used)}人・${Math.max(0,rules.subTimes+extra-opportunities)}回</b>
-        ${planned?html` <span>予約 ${planned}人</span>`:null}<small>${queued?'次の中断で反映':'ハーフタイム等は回数外'}</small></div>
+        ${planned?html` <span>予約 ${planned}人: ${data.changes.filter(c=>c.status==='pending').map(c=>benchName(input,c.bench)).join('、')}</span>`:null}<small>${queued?'次の中断で反映':'ハーフタイム等は回数外'}</small></div>
         <button class="primary" disabled=${busy} onClick=${onResume}>観戦を再開</button></footer>
     </div>
   </dialog>`;

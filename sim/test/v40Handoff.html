@@ -7,7 +7,7 @@ import {MatchScreen,MatchSummary} from '../../ui/matches.js';
 import {newGame} from '../state.js';
 import {prepareFriendly,baseSetup,completeFriendly} from '../friendly.js';
 import {MatchSession} from '../matchSession.js';
-const mode=new URLSearchParams(location.search).get('view')||'injury',state=newGame(842),session=prepareFriendly(state,baseSetup(state));session.input.seed=27;
+const mode=new URLSearchParams(location.search).get('view')||'injury',state=newGame(842),session=prepareFriendly(state,baseSetup(state));session.input.seed=1; // 怪我が起きる乱数（起きなくなったら探し直す）
 localStorage.setItem('hsf:ui:match.3d','false');localStorage.setItem('hsf:ui:match.q','0');
 session.homeName='県立さくら丘高校';session.awayName='横浜みなと総合高校';
 let lastView;
@@ -43,7 +43,7 @@ try{
  }else{
   render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
   await wait(()=>lastView&&!document.querySelector('.match-bottom .primary')?.disabled);
-  assert(document.querySelector('[aria-label="試合中の怪我"]'),'怪我表示');assert(document.querySelector('.commentary').textContent.includes('xG'),'シュートごとのxG');
+  assert(document.querySelector('[aria-label="試合中の怪我"]'),'怪我表示');// 実況の xG は表示しない（合計はスタッツに出る）
   if(mode==='switch'){
    const idx=3; // 既定は3D（プレイメモ）。選択する選手は見た目の確認だけ
    if(!document.querySelector('canvas'))document.querySelector('.pitch-mode').click(); // 既定が2Dでも3Dでも、まず3Dにする
@@ -51,12 +51,10 @@ try{
    await pause(300);document.querySelector('.pitch-mode').click();await pause(100);assert(!document.querySelector('canvas'),'2Dへ切替');
    document.querySelector('.pitch-mode').click();await wait(()=>window.view3d&&window.view3d!==old&&document.querySelector('canvas'));window.view3d.setSelected(idx);window.view3d.setCamera('chase');await pause(2500);assert(lastView.frame.dn.some(Boolean),'切替と一時停止でもdnを保持');
   }else if(mode==='auto-sub'){
-   const auto=lastView.events.find(e=>e[1]===10&&e[6]===1);assert(auto,'負傷の自動交代');const clock=document.querySelector('.match-clock').textContent.trim().split(' ')[0];button('交代');await pause(100);
-   assert(document.querySelector('.sub-toolbar').textContent.includes(clock),'交代画面も追加時間を含む表示時計と一致');
-   assert(document.querySelector('.sub-queue').textContent.includes('負傷による交代済み'),'負傷交代の履歴');
-   [...document.querySelectorAll('.sub-list-tabs button')].find(b=>b.textContent.startsWith('控え')).click();await pause(100);const name=session.input.teams[0].bench[auto[4]].name;
-   const row=[...document.querySelectorAll('.sub-roster-row')].find(b=>b.textContent.includes(name));assert(row?.disabled,'使用済み控えを選べない');
-   const label=row.querySelector('.player-label'),boxes=label?[...label.children].map(x=>x.getBoundingClientRect()):[];assert(boxes.length>=3&&boxes.every(x=>Math.abs(x.top-boxes[0].top)<8),'交代候補の評・アイコン・調子が一行にない');assert(boxes.at(-1).right<=row.getBoundingClientRect().right,'交代候補のラベルが画面外');
+   const auto=lastView.events.find(e=>e[1]===10&&e[6]===1);assert(auto,'負傷の自動交代');const clock=document.querySelector('.match-clock').textContent.trim().split(' ')[0];document.querySelector('.live-lineup-open').click();await pause(200);
+   const dialog=document.querySelector('.live-lineup-dialog');assert(dialog.querySelector('.live-lineup-head').textContent.includes(clock),'選手・戦術の時計が表示時計と一致');
+   dialog.querySelectorAll('.live-lineup-players button.compact-pin, .live-lineup-players button.player-pin')[1].click();await pause(100);
+   const name=session.input.teams[0].bench[auto[4]].name;assert(!dialog.querySelector('.live-bench').textContent.includes(name),'使用済み控えは候補に出ない'); // 負傷交代の履歴は #602 から予約タブに出ない
   }else{
    button('体力');await pause(100);assert(document.querySelector('.match-fitness').textContent.includes(mode==='no-sub'?'離脱':'捻挫'),'負傷と離脱');
    if(mode==='no-sub'){assert(document.querySelector('[aria-label="試合中の怪我"]').textContent.includes('交代できず'),'交代不可表示');assert(!document.querySelector('.red-card'),'負傷を退場カードにしない');}

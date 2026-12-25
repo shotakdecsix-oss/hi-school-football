@@ -1,4 +1,5 @@
 import { TitleModes, ModeActions } from './titleModes.js';
+import { ModeNav, HeadRow } from './bars.js';
 import {continuable,latestSchoolSlot} from './topEntry.js';
 import {SchedulePanel} from './schedule.js';
 import {emblemOf} from '../data/emblem.js';
@@ -14,9 +15,11 @@ import {CompEndPopup} from './compEndPopup.js';
 import {ProNewsPopup} from './alumni.js';
 import {proNews} from '../sim/careers.js';
 import {TalkPopup} from './talk.js';
+import {BigEventDialog} from './bigEvent.js';
+import {respondToBigEvent,bigEventOpen} from '../sim/bigEvent.js';
 import {respondToTalk,joinPeek} from '../sim/clubTalk.js';
 import {resultView,introLine,talkNoticeOpen} from '../sim/talkView.js';
-import {isPopupTalk} from '../sim/interrupts.js';
+import {isPopupNotice} from '../sim/interrupts.js';
 import {ArcPopup} from './arc.js';
 import {respondToArc} from '../sim/arcClub.js';
 import {arcScene,arcResultView} from '../sim/arcView.js';
@@ -24,6 +27,8 @@ import {ARC} from '../sim/arc.js';
 import {SuccessionPopup} from './succession.js';
 import {successionPending,inheritAceNumber} from '../sim/succession.js';
 import {setCaptain} from '../sim/captain.js';
+import {Intro} from './intro.js';
+import {chooseGoal} from '../sim/coach.js';
 import {Dashboard} from './dashboard.js';
 import {HomeBarInfo} from './homeBarInfo.js';
 import {TacticsScreen,UnsavedMark} from './tactics.js';
@@ -67,6 +72,9 @@ import {DiagInfo} from './diag.js';
 import {bootCommon} from './bootCommon.js';
 bootCommon();
 import {RecruitingScreen} from './recruiting.js';
+import {devSeek as runDevSeek} from './devAuto.js';
+import {MatchClient} from './matchClient.js';
+import {AUTO_SUB_DEFAULT,AUTO_SUB_LIMITS} from '../sim/fatigueSuggest.js';
 import {makeDemo,finishDemoYear} from '../sim/demo.js';
 
 const trialValue=new URLSearchParams(location.search).get('trial');
@@ -83,6 +91,8 @@ const ICONS = ['M3 10 12 3l9 7 M5 9v12h14V9 M10 21v-6h4v6', 'M5 21c0-8 14-8 14 0
 
 function App() {
   const [actionPlayer,setActionPlayer]=useState(null);
+  const [landscape,setLandscape]=useState(()=>!!globalThis.matchMedia?.('(orientation: landscape) and (min-width: 760px)').matches);
+  useEffect(()=>{const q=globalThis.matchMedia?.('(orientation: landscape) and (min-width: 760px)');if(!q)return;const on=()=>setLandscape(q.matches);q.addEventListener?.('change',on);return()=>q.removeEventListener?.('change',on);},[]);
   const [game, setGame] = useState(null), current = useRef(null);
   const [match, setMatch] = useState(null),[matchEntry,setMatchEntry]=useState(0);
   const [summaryId,setSummaryId]=useState(null);
@@ -97,7 +107,11 @@ function App() {
   const [tacticDraft,setTacticDraft]=useState(null),[draftEpoch,setDraftEpoch]=useState(0); // 戦術の下書き（画面の状態だけ。保存形式は変えない）
   const settings=useRef(),[animation,setAnimation]=useState(null);
   const devDialog=useRef(),devSeek=useRef(null),[devDate,setDevDate]=useState(''),[devProgress,setDevProgress]=useState(null),[devResult,setDevResult]=useState('');
-  const [succOpen,setSuccOpen]=useState(false),[succClosed,setSuccClosed]=useState(null),[laterTalk,setLaterTalk]=useState([]),[talkOpen,setTalkOpen]=useState(null),[talkResult,setTalkResult]=useState(null),[peekSeen,setPeekSeen]=useState([]);
+  const [devNotices,setDevNotices]=useState(true),[devMatches,setDevMatches]=useState(true),[devCounts,setDevCounts]=useState(null);
+  const [autoSub]=usePreference('match.autoSub',AUTO_SUB_DEFAULT,{valid:v=>AUTO_SUB_LIMITS.includes(v)}); // 自動の試合も試合画面と同じ自動交代の設定
+  const [succOpen,setSuccOpen]=useState(false),[succClosed,setSuccClosed]=useState(null),[talkOpen,setTalkOpen]=useState(null),[talkResult,setTalkResult]=useState(null),[peekSeen,setPeekSeen]=useState([]);
+  const [bigOpen,setBigOpen]=useState(null),[bigResult,setBigResult]=useState(null); // 一大イベント（兆し）
+  const [laterBig,setLaterBig]=useState([]); // 「あとで」にした兆しは、自動では出し直さない（ホームから開ける）
   const [laterArc,setLaterArc]=useState([]),[arcOpen,setArcOpen]=useState(null),[arcResult,setArcResult]=useState(null); // B79-A4 続きもの
   const [holding,setHolding]=useState(false), advancePress=useRef(null), heldClick=useRef(false);
   const [reviewOpen,setReviewOpen]=useState(false),[newsId,setNewsId]=useState(null),[chosenFixture,setChosenFixture]=useState(null);
@@ -132,6 +146,7 @@ function App() {
   function answer(value) {
     question?.resolve(value); setQuestion(null); confirmDialog.current.close();
   }
+  const [intro,setIntro]=useState(false); // B235
   const [themeMode,setThemeMode]=usePreference('theme','pop',{valid:validMode}),[themeCustom,setThemeCustom]=usePreference('themeCustom',DEFAULT_CUSTOM,{valid:validCustom}),[themeNotes,setThemeNotes]=useState([]); // 見た目の設定（端末の設定。'pop' 以外のとき ds-dark。無い・不正は 'pop'）
   const [kitTheme,setKitTheme]=usePreference('kitTheme',true,{valid:v=>typeof v==='boolean'});
   const [resultAnim,setResultAnim]=usePreference(RESULT_ANIM_KEY,true,{valid:v=>typeof v==='boolean'}),[lateSuggest,setLateSuggest]=usePreference(LATE_SUGGEST_KEY,true,{valid:v=>typeof v==='boolean'});
@@ -206,6 +221,7 @@ function App() {
       const state = TRIAL?await makeDemo(TRIAL,seed,()=>new Promise(resolve=>setTimeout(resolve,0))):newSeasonState(seed,start);
       state.meta.createdAt = Date.now();
       await openGame(state,target,'新しいシーズンを始めました');
+      if(!TRIAL)setIntro(true); // B235: 就任と主力紹介は新規開始の直後だけ（保存しない）
     });
   }
   async function openGame(state,target,notice,keepLive=false) {
@@ -265,14 +281,14 @@ function App() {
     if(needsResponse(game))return setError('要対応の通知を確認してください');
     return advance();
   }
-  async function advance(force = false, press = null, seek = null) {
+  async function advance(force = false, press = null) {
     setNewsId(null);
     return perform(async()=>{
       do {
         const result=stepDay(current.current,{force});
-        if(!result.advanced){if(seek)seek.reason=result.reason;else if(!press)setError(result.reason);break;}
+        if(!result.advanced){if(!press)setError(result.reason);break;}
         await save(result.state);
-        if(!force&&!press&&!seek){
+        if(!force&&!press){
           const shown=dayAnimation(result.before,result.state);
           await new Promise(resolve=>{
             const dismiss=()=>{clearTimeout(timer);resolve();};
@@ -283,22 +299,14 @@ function App() {
         display(result.state);setAnimation(null);
         if(seasonEnded(result.state))setReviewOpen(true);
         setMessage('');
-        if(seek){
-          setDevProgress(result.state.clock.day);
-          if(seek.cancelled){seek.reason='中止しました';break;}
-          if(result.state.clock.day>=seek.target)break;
-          if(result.stop||dueMatch(result.state)){seek.reason='要対応の出来事で停止しました';break;}
-          await new Promise(resolve=>setTimeout(resolve,0));
-          continue;
-        }
         if(!press||result.stop||dueMatch(result.state)||advancePress.current!==press)break;
         await new Promise(resolve=>setTimeout(resolve,150));
-      } while(seek?!seek.cancelled:advancePress.current===press);
+      } while(advancePress.current===press);
     });
   }
   function openDevCalendar(){
     if(!current.current||lock.current)return;
-    setDevDate(dateInputValue(current.current.clock.day+7));setDevResult('');devDialog.current.showModal();
+    setDevDate(dateInputValue(current.current.clock.day+7));setDevResult('');setDevCounts(null);devDialog.current.showModal();
   }
   async function seekDevDate(event){
     event.preventDefault();
@@ -307,15 +315,22 @@ function App() {
     let target;
     try{target=dayFromDate(...parts);}catch{setDevResult('日付を確認してください');return;}
     if(target<=current.current.clock.day||target>3652500){setDevResult('現在より後の日付を選んでください');return;}
-    if(pendingReports(current.current).length||dueMatch(current.current)||seasonEnded(current.current)||needsResponse(current.current)){
+    if(seasonEnded(current.current)||!devNotices&&(pendingReports(current.current).length||needsResponse(current.current))||!devMatches&&!devNotices&&dueMatch(current.current)){
       setDevResult('先に通常の要対応・試合・年度末を確認してください');return;
     }
     if(!await draftGate())return;
     const seek={target,cancelled:false,reason:''};devSeek.current=seek;
-    setDevResult('');setDevProgress(current.current.clock.day);
+    setDevResult('');setDevCounts(null);setDevProgress(current.current.clock.day);
     try{
-      const ok=await advance(false,null,seek);
-      setDevResult(!ok?'進行または保存に失敗しました。画面のエラーを確認してください':seek.reason||'指定日まで進めました');
+      let outcome=null;
+      const ok=await perform(async()=>{
+        setNewsId(null);setMessage('');
+        outcome=await runDevSeek({state:current.current,target,notices:devNotices,matches:devMatches,autoSub,
+          makeClient:()=>new MatchClient(),cancelled:()=>seek.cancelled,
+          commit:async state=>{await save(state);display(state);if(seasonEnded(state))setReviewOpen(true);setDevProgress(state.clock.day);}});
+      });
+      setDevResult(ok&&outcome?outcome.reason:'進行または保存に失敗しました。画面のエラーを確認してください');
+      if(outcome)setDevCounts(outcome);
     }finally{devSeek.current=null;setDevProgress(null);}
   }
   async function download() {
@@ -391,7 +406,7 @@ function App() {
       setMessage('診断ファイルのダウンロードを開始しました');
     });
   }
-  async function title() {  await perform(async()=>{await save(current.current);display(null);flow.clearActive();settings.current?.close();setMessage('');setError('');}); }
+  async function title() {  await perform(async()=>{await save(current.current);display(null);setIntro(false);flow.clearActive();settings.current?.close();setMessage('');setError('');}); }
   function saves(mode='load') {
     setSaveMode(mode);setSaveDialogVersion(n=>n+1);setError('');setMessage('');setSlots(null);
     refresh().catch(e=>setError(`保存領域を開けません：${e.message}`));
@@ -447,7 +462,7 @@ function App() {
   // 公式戦の途中保存（練習試合は対象外）。保存できなくても試合は止めない。
   function saveLive(data) {
     if (!flow.active || !match?.session) return;
-    store.saveLive(flow.active.id, { fixture: data.fixture, t: data.t, day: data.day, savedAt: Date.now(), session: { ...match.session, input: data.input, preMatchCue: null, resumeAt: 0, resultInfo: null } }).catch(e => console.warn('途中保存できません', e.message));
+    store.saveLive(flow.active.id, { fixture: data.fixture, t: data.t, day: data.day, savedAt: Date.now(), session: { ...match.session, input: data.input, vs: null, resumeAt: 0, resultInfo: null } }).catch(e => console.warn('途中保存できません', e.message));
   }
   // 「続きから」: 公式戦の途中保存があれば、同じ試合の同じ時刻へ戻す（無効なら捨てる）。
   async function resumeLive(target) {
@@ -456,7 +471,7 @@ function App() {
     const fixture = live.session && state.matches[live.session.id];
     if (!fixture || fixture.res || state.clock.day !== live.session.day) { await store.clearLive(target.id).catch(() => {}); return; }
     const team = live.session.input.teams[0], selection = [...team.players, ...(team.bench || [])].map(p => p.id);
-    setMatch({ session: { ...live.session, resumeAt: live.t, preMatchCue: null, resultInfo: live.session.practice ? null : resultInfo(state, fixture, selection) }, record: null, from: '試合', stats: officialPlayerStats(state, calendar(state.clock.day).season) });
+    setMatch({ session: { ...live.session, resumeAt: live.t, vs: null, resultInfo: live.session.practice ? null : resultInfo(state, fixture, selection) }, record: null, from: '試合', stats: officialPlayerStats(state, calendar(state.clock.day).season) });
     setMessage('公式戦の途中から再開します');
   }
   async function finishMatch(result) {
@@ -498,9 +513,9 @@ function App() {
     if(succYear)await changeTraining(s=>acknowledgeReport(s,pending.id));
   }
   const succAct=f=>{setError('');try{f(game);}catch(e){setError(e.message);return;}changeTraining(f);};
-  // 会話の通知は他の通知より後。自動で出すのは大事な話（ポジション争い・大一番の前。sim/interrupts.js）だけ。ほかはホームの「今日の一人」から開く。
+  // 会話は自動で出さない（SHO 2026-12-24）。ホームの「今日の一人」「今日やること」から開いたときだけ。
   const talkNotice=game&&!succession&&!animation&&!match&&!pending&&!breakthrough&&!birthday&&!campOpen&&!compEnd&&!pros?(talkResult?game.inbox.find(e=>e.id===talkResult.id)
-    :game.inbox.find(e=>e.kind==='talk'&&talkNoticeOpen(game,e)&&(e.id===talkOpen||e.day===day&&isPopupTalk(e)&&!laterTalk.includes(e.id))&&introLine(game,e))):null;
+    :game.inbox.find(e=>e.kind==='talk'&&talkNoticeOpen(game,e)&&e.id===talkOpen&&introLine(game,e))):null;
   async function answerTalk(choice){
     const notice=talkNotice;let effect={};
     if(!notice||talkResult)return;
@@ -508,9 +523,9 @@ function App() {
     const ok=await changeTraining(s=>{const r=respondToTalk(s,notice.id,choice);effect=r.effect;return r.state;});
     if(ok)setTalkResult(resultView(before,notice,choice,effect));
   }
-  // B79-A4 続きもの: 会話（大事な話）のあと。届いた日はポップアップ、「あとで」はホームの「今日の一人」から開く。
+  // B79-A4 続きもの: 開いている会話があればそのあと。届いた日はポップアップ、「あとで」はホームの「今日の一人」から開く。
   const arcNotice=game&&!talkNotice&&!succession&&!animation&&!match&&!pending&&!breakthrough&&!birthday&&!campOpen&&!compEnd&&!pros?(arcResult?game.inbox.find(e=>e.id===arcResult.id)
-    :game.inbox.find(e=>e.kind==='arc'&&!e.done&&e.params.expires>day&&(e.id===arcOpen||e.day===day&&isPopupTalk(e)&&!laterArc.includes(e.id))&&arcScene(game,e))):null;
+    :game.inbox.find(e=>e.kind==='arc'&&!e.done&&e.params.expires>day&&(e.id===arcOpen||e.day===day&&isPopupNotice(e)&&!laterArc.includes(e.id))&&arcScene(game,e))):null;
   async function answerArc(choice){
     const notice=arcNotice;let res=null;
     if(!notice||arcResult)return;
@@ -520,12 +535,23 @@ function App() {
   }
   function laterArcNow(){if(arcNotice)setLaterArc(v=>[...v,arcNotice.id]);setArcOpen(null);setError('');}
   function closeArcResult(){setArcResult(null);setArcOpen(null);setError('');}
-  function laterTalkNow(){if(talkNotice)setLaterTalk(v=>[...v,talkNotice.id]);setTalkOpen(null);setError('');}
+  function laterTalkNow(){setTalkOpen(null);setError('');}
   function closeTalkResult(){setTalkResult(null);setTalkOpen(null);setError('');}
+  // 兆しは気づけるように自動で出す（SHO 2026-12-25）。ほかの画面・通知が出ていないときだけ。
+  const bigQuiet=!talkNotice&&!arcNotice&&!succession&&!breakthrough&&!birthday&&!campOpen&&!compEnd&&!pros;
+  const bigNotice=game&&!animation&&!match&&!pending?game.inbox.find(e=>bigResult||bigOpen!=null?e.id===(bigResult?.id??bigOpen)&&(bigResult||bigEventOpen(game,e))
+    :bigQuiet&&!laterBig.includes(e.id)&&bigEventOpen(game,e))??null:null;
+  async function answerBig(choice){
+    const notice=bigNotice;let res=null;
+    if(!notice||bigResult)return;
+    const ok=await changeTraining(s=>{const r=respondToBigEvent(s,notice.id,choice);res=r.result;return r.state;});
+    if(ok&&res)setBigResult(res);
+  }
+  function closeBig(){if(bigNotice)setLaterBig(v=>[...v,bigNotice.id]);setBigResult(null);setBigOpen(null);setError('');}
   async function joinPeekNow(peek){
     if(await changeTraining(s=>joinPeek(s,peek.cand).state))setPeekSeen(v=>[...v,peek.key]);
   }
-  const talkHome={busy,seen:peekSeen,onJoin:joinPeekNow,onSeen:key=>setPeekSeen(v=>[...v,key]),onOpen:id=>{setError('');setTalkOpen(id);},onBirthday:celebrate,succession:game&&successionPending(game),onSuccession:()=>{setError('');setSuccOpen(true);},onArc:id=>{setError('');setArcOpen(id);}};
+  const talkHome={busy,seen:peekSeen,onJoin:joinPeekNow,onSeen:key=>setPeekSeen(v=>[...v,key]),onOpen:id=>{setError('');setTalkOpen(id);},onBirthday:celebrate,succession:game&&successionPending(game),onSuccession:()=>{setError('');setSuccOpen(true);},onArc:id=>{setError('');setArcOpen(id);},onBig:id=>{setError('');setBigOpen(id);}};
   async function dismissCampOpen(plan){
     if(await changeTraining(s=>acknowledgeReport(s,campOpen.id))&&plan)setPage('行動');
   }
@@ -543,6 +569,14 @@ function App() {
   const emblem=game?.schools?.[game.ownSchool]?emblemOf(game.schools[game.ownSchool],game.ownSchool):null;
   const homeVisible=page==='ホーム'&&!pending&&!newsId&&!(ended&&reviewOpen);
   const playersVisible=page==='選手'&&!pending&&!newsId&&!(ended&&reviewOpen); // 第2段: ダーク基調の画面（ホーム・選手）。他の画面は従来の見た目
+  // B197: 高校の戦術・試合前は上の帯を置かず、日付・設定・日送りをタブ列の右に入れて1段にする
+  const topInline=!!game&&(page==='戦術'||page==='試合')&&!pending&&!newsId&&!(ended&&reviewOpen);
+  const settingTools=game?html`${DEV_CALENDAR?html`<button class="settings-button" aria-label="開発メニュー" onClick=${openDevCalendar}>☰</button>`:null}<button class="settings-button" aria-label="設定" onClick=${()=>settings.current.showModal()}>⚙</button>`:null;
+  const advanceButton=game?html`<button class="primary advance-button" disabled=${busy&&!holding} aria-disabled=${holding||null} onPointerDown=${pressAdvance} onLostPointerCapture=${event=>{if(advancePress.current?.id===event.pointerId)stopHolding();}} onContextMenu=${event=>event.preventDefault()} onClick=${clickAdvance}>${holding?'連続進行中…':busy?'処理中…':pending?'確認して続ける →':today?(game.comps[today.comp].code==='friendly'?'練習試合へ →':'公式戦へ →'):ended?reviewOpen?'翌年度へ →':'年度末を確認 →':needsResponse(game)?'要対応を確認 →':'1日進める →'}</button>`:null;
+    // 横向き（幅760px以上）の高校ホームは上の2段（日付・校名・日送り／今日やること・ニュース）を1段にする
+  const homeMerged=!!game&&homeVisible&&landscape;
+  // 高校の試合前の見出し行は試合の画面が出す（大会名・始めるボタン）。当日は「公式戦へ」を出さず、始めるボタンを1つにする
+  const matchTop=page==='試合'&&!!game&&!game.national&&topInline;
   return html`<${PlayerTypeContext.Provider} value=${playerTypeReference(game)}>
     <${EmblemContext.Provider} value=${emblem}>
 
@@ -559,11 +593,11 @@ function App() {
               </button>`)}</div>
           </dialog>`:null}
       </main>` : html`
-      <div class=${(homeVisible?'shell mint-pitch':'shell')+(themeMode!=='pop'&&(homeVisible||playersVisible)?' ds-dark':'')+(themeMode!=='pop'&&(breakthrough||succession||campOpen||compEnd||pros||talkNotice||arcNotice)?' ds-dialogs-dark':'')} data-report=${!!pending} inert=${animation?true:null}>
-        <header class="bar">${homeVisible?html`<${HomeBarInfo} state=${game} official=${official} trial=${!!TRIAL}/>`:html`<${Emblem} emblem=${emblem} size=${30}/><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day)}</strong></div><span class="bar-next" title=${nextOfficialLabel}>次の公式戦 ${nextOfficialLabel}</span>`}${DEV_CALENDAR?html`<button class="settings-button" aria-label="開発メニュー" onClick=${openDevCalendar}>☰</button>`:null}<button class="settings-button" aria-label="設定" onClick=${()=>settings.current.showModal()}>⚙</button><button class="primary advance-button" disabled=${busy&&!holding} aria-disabled=${holding||null} onPointerDown=${pressAdvance} onLostPointerCapture=${event=>{if(advancePress.current?.id===event.pointerId)stopHolding();}} onContextMenu=${event=>event.preventDefault()} onClick=${clickAdvance}>${holding?'連続進行中…':busy?'処理中…':pending?'確認して続ける':today?(game.comps[today.comp].code==='friendly'?'練習試合へ →':'公式戦へ →'):ended?reviewOpen?'翌年度へ →':'年度末を確認':needsResponse(game)?'要対応を確認':'1日進める →'}</button></header>
-        <nav class="nav" aria-label="画面切り替え">${NAV.map((n,i)=>html`<button class=${page===n?'active':''} aria-current=${page===n?'page':null} onClick=${async()=>{if(n==='試合'&&!await draftGate())return;setNewsId(null);setPage(n);}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]}/></svg>${n}${n==='戦術'&&tacticDraft?html`<${UnsavedMark}/>`:null}</button>`)}</nav>
+      <div class=${(homeVisible?'shell mint-pitch':'shell')+(topInline?' one-bar':'')+(homeMerged?' home-merged':'')+(themeMode!=='pop'&&(homeVisible||playersVisible)?' ds-dark':'')+(themeMode!=='pop'&&(breakthrough||succession||campOpen||compEnd||pros||talkNotice||arcNotice)?' ds-dialogs-dark':'')} data-report=${!!pending} inert=${animation||intro?true:null}>
+        ${matchTop||homeMerged?null:html`<${HeadRow} right=${settingTools} main=${advanceButton}>${homeVisible?html`<${HomeBarInfo} state=${game} trial=${!!TRIAL}/>`:html`<${Emblem} emblem=${emblem} size=${30}/><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day)}</strong></div><span class="bar-next" title=${nextOfficialLabel}>次の公式戦 ${nextOfficialLabel}</span>`}</${HeadRow}>`}
+        <${ModeNav} current=${page} onSelect=${async n=>{if(n==='試合'&&!await draftGate())return;setNewsId(null);setPage(n);}} items=${NAV.map((n,i)=>({id:n,label:n,icon:html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]}/></svg>`,mark:n==='戦術'&&tacticDraft?html`<${UnsavedMark}/>`:null}))}/>
         ${error?html`<div class="app-error" role="alert">${error}<button aria-label="エラーを閉じる" onClick=${()=>setError('')}>閉じる</button></div>`:null}
-        ${pending&&!(succYear&&succession)?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} onAct=${openPlayerAction} onPage=${p=>{setNewsId(null);setPage(p);}} onSuccess=${TRIAL?null:openSuccess} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='行動'?html`<${ActionsScreen} key=${actionPlayer||'default'} initialPlayerId=${actionPlayer} state=${game} busy=${busy} onChange=${changeTraining} onRecruit=${()=>setPage('勧誘')}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} onChange=${changeTraining} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onSummary=${m=>setSummaryId(m.id)} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} onConfirm=${ask} busy=${busy} onChange=${changeTraining} state=${game}/>`:page==='戦術'?html`<${TacticsScreen} key=${draftEpoch} draft=${tacticDraft} onDraft=${setTacticDraft} state=${game} busy=${busy} onSave=${saveSetup} onDelete=${id=>changeTraining(s=>deleteTacticPreset(s,id))}/>`:page==='試合'?html`<${MatchesHub} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId} talk=${talkHome}/>`}
+        ${pending&&!(succYear&&succession)?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} onAct=${openPlayerAction} onPage=${p=>{setNewsId(null);setPage(p);}} onSuccess=${TRIAL?null:openSuccess} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='行動'?html`<${ActionsScreen} key=${actionPlayer||'default'} initialPlayerId=${actionPlayer} state=${game} busy=${busy} onChange=${changeTraining} onRecruit=${()=>setPage('勧誘')}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} onChange=${changeTraining} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onSummary=${m=>setSummaryId(m.id)} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} onConfirm=${ask} busy=${busy} onChange=${changeTraining} state=${game}/>`:page==='戦術'?html`<${TacticsScreen} compact=${topInline} key=${draftEpoch} draft=${tacticDraft} onDraft=${setTacticDraft} state=${game} busy=${busy} onSave=${saveSetup} onDelete=${id=>changeTraining(s=>deleteTacticPreset(s,id))}/>`:page==='試合'?html`<${MatchesHub} compact=${topInline} tools=${settingTools} advance=${today?null:advanceButton} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId} talk=${talkHome} head=${homeMerged?{info:html`<${HomeBarInfo} state=${game} trial=${!!TRIAL}/>`,right:settingTools,main:advanceButton}:null}/>`}
       </div>`}
     ${breakthrough?html`<${BreakthroughPopup} key=${breakthrough.id} state=${game} report=${breakthrough} busy=${busy} error=${error} onClose=${()=>changeTraining(s=>acknowledgeBreakthrough(s,breakthrough.id))}/>`:null}
     ${succession?html`<${SuccessionPopup} key="succ" state=${game} busy=${busy} error=${error} onClose=${closeSuccession} onCaptain=${id=>succAct(s=>setCaptain(s,id))} onInherit=${(no,to)=>succAct(s=>inheritAceNumber(s,no,to))}/>`:null}
@@ -571,17 +605,22 @@ function App() {
     ${compEnd?html`<${CompEndPopup} key=${compEnd.id} state=${game} report=${compEnd} busy=${busy} onClose=${()=>changeTraining(s=>acknowledgeReport(s,compEnd.id))}/>`:null}
     ${pros?html`<${ProNewsPopup} key=${pros.ids.join()} state=${game} news=${pros} busy=${busy} onClose=${()=>changeTraining(s=>pros.ids.reduce(acknowledgeReport,s))}/>`:null}
     ${talkNotice?html`<${TalkPopup} key=${talkNotice.id} state=${game} notice=${talkNotice} result=${talkResult} busy=${busy} error=${error} onChoose=${answerTalk} onLater=${laterTalkNow} onClose=${closeTalkResult}/>`:null}
+    ${bigNotice?html`<${BigEventDialog} key=${bigNotice.id} state=${game} notice=${bigNotice} result=${bigResult} busy=${busy} error=${error} onChoose=${answerBig} onLater=${closeBig} onClose=${closeBig}/>`:null}
     ${arcNotice?html`<${ArcPopup} key=${arcNotice.id} state=${game} notice=${arcNotice} result=${arcResult} busy=${busy} error=${error} onChoose=${answerArc} onLater=${laterArcNow} onClose=${closeArcResult}/>`:null}
+    ${intro&&game?html`<${Intro} state=${game} busy=${busy} error=${error} dark=${themeMode!=='pop'} onGoal=${level=>changeTraining(s=>chooseGoal(s,level))} onClose=${()=>setIntro(false)}/>`:null}
     ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} restCount=${animation.restCount} nextOfficial=${nextOfficialLabel} state=${game} feel=${animation.feel} onDismiss=${animation.dismiss}/>`:null}
     ${summaryId&&game?.matches[summaryId]?.res?html`<${MatchSummary} state=${game} record=${game.matches[summaryId]} colors=${game.matches[summaryId].own?replayColors(game,game.matches[summaryId]):null} onClose=${()=>setSummaryId(null)}/>`:null}
     ${DEV_CALENDAR&&game?html`<dialog ref=${devDialog} class=${'coach-settings soft-ui'+(themeMode!=='pop'?' ds-dark':'')} aria-label="開発メニュー" onCancel=${e=>{if(devSeek.current){e.preventDefault();devSeek.current.cancelled=true;}}}>
       <div class="dialog-heading"><h2>開発メニュー</h2><button type="button" onClick=${()=>devSeek.current?devSeek.current.cancelled=true:devDialog.current.close()}>${devProgress!==null?'中止':'閉じる'}</button></div>
       <form onSubmit=${seekDevDate}>
         <label>進める日付 <input type="date" required min=${dateInputValue(day+1)} value=${devDate} disabled=${devProgress!==null} onInput=${e=>setDevDate(e.currentTarget.value)}/></label>
-        <p role="alert">警告　進行したセーブを上書きし、壊すおそれがあります。先にファイルへ書き出してください。要対応や試合で停止します。</p>
+        <p role="alert">警告　進行したセーブを上書きし、壊すおそれがあります。先にファイルへ書き出してください。年度末では停止します。</p>
+        <label><input type="checkbox" checked=${devNotices} disabled=${devProgress!==null} onChange=${e=>setDevNotices(e.currentTarget.checked)}/> 通知を自動で確認する</label>
+        <label><input type="checkbox" checked=${devMatches} disabled=${devProgress!==null} onChange=${e=>setDevMatches(e.currentTarget.checked)}/> 試合を自動で結果まで進める</label>
         <button class="primary" type="submit" disabled=${devProgress!==null}>警告を確認して進める</button>
       </form>
       <p role="status">${devProgress!==null?`${dateLabel(devProgress)} まで進行中`:devResult}</p>
+      ${devCounts?html`<p>自動で処理：通知 ${devCounts.notices}件・試合 ${devCounts.matches}試合</p>`:null}
     </dialog>`:null}
     <dialog ref=${settings} class=${'coach-settings soft-ui'+(themeMode!=='pop'?' ds-dark':'')} aria-label="設定"><div class="dialog-heading"><h2><${LineIcon} name="instr"/> 設定</h2><button onClick=${()=>settings.current.close()}>閉じる</button></div>
       ${game?html`<p>${slotLabel(flow.active.id)}に自動保存 · プレイ時間 ${playTimeLabel(game.meta.playSec)}</p><div class="actions"><button disabled=${busy} onClick=${()=>saves()}>セーブスロット</button><button disabled=${busy} onClick=${title}>タイトルへ戻る</button></div>`:null}

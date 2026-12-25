@@ -66,8 +66,9 @@ const LEVELS = ['未連携', '1〜32%', '33〜66%', '67〜100%'];
 // 図の凡例は短い語（B116）。範囲は読み上げと title で示す。
 const SHORT = ['未', '低', '中', '高'];
 const linkLevel = value => value >= .67 ? 3 : value >= .33 ? 2 : value > 0 ? 1 : 0;
-export function LinkLegend() {
-  return html`<div class="lineup-link-legend" aria-label="連携線の凡例"><span>連携</span>${LEVELS.map((label, i) =>
+// 凡例の先頭の「連携」は、線をカードより手前に出す切り替え（カードの間が詰まると線が隠れる）。
+export function LinkLegend({front = false, onFront}) {
+  return html`<div class="lineup-link-legend" aria-label="連携線の凡例"><button type="button" class="link-front" aria-pressed=${front} title="連携線を手前に表示" aria-label="連携線を手前に表示" onClick=${onFront}>連携</button>${LEVELS.map((label, i) =>
     html`<span title=${label} aria-label=${label}><svg viewBox="0 0 22 8" aria-hidden="true"><line class=${`lineup-link level-${i}`} x1="1" y1="4" x2="21" y2="4"/></svg><span aria-hidden="true">${SHORT[i]}</span></span>`)}</div>`;
 }
 export function LineupLines({points, links}) {

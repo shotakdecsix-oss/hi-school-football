@@ -11,7 +11,6 @@
 .nat-call { display: grid; grid-template-columns: minmax(0, 1fr) 182px; gap: 8px; height: 100%; min-height: 0; overflow: hidden; }
 .nat-call > div:first-child { display: flex; flex-direction: column; min-height: 0; }
 .nat-call > div:first-child .nat-list { flex: 1; }
-.nat-call .nat-tabs button { padding-inline: 8px; white-space: nowrap; }
 .nat-list { overflow: auto; min-height: 0; }
 .sx .nat-row { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) 2.8em 3em 1.6em 5.6em 1.6em; gap: 4px; align-items: center; width: 100%; min-height: 36px; padding: 2px 6px; margin-bottom: 2px; text-align: left; }
 .nat-form-sort { margin-bottom: 4px; }
@@ -37,8 +36,6 @@
 .nat-count.ok { color: #6bd68a; }
 .nat-meter { height: 8px; border-radius: 4px; background: #fff2; overflow: hidden; } .nat-meter > i { display: block; height: 100%; background: #ffd23f; }
 .nat-meter.ok > i { background: #6bd68a; }
-.nat-tabs { display: flex; gap: 4px; margin-bottom: 4px; flex-wrap: wrap; } .nat-tabs button { flex: 1; min-width: 3em; }
-.nat-tabs button[aria-pressed="true"] { background: #ffd23f; color: #000; }
 .nat .sx-slot button { min-width: 40px; min-height: 40px; }
 /* 周期の画面（D-5） */
 .nat-kit { width: 28px; height: 20px; border: 2px solid; border-radius: 4px; display: inline-block; }
@@ -60,37 +57,22 @@
 .nat-games { list-style: none; margin: 0; padding: 0; } .nat-games li { display: grid; grid-template-columns: 2em minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 6px 2px; }
 .nat-games li.next { opacity: .7; }
 
-.nat-kind { align-self: center; padding: 0 6px; white-space: nowrap; font-size: var(--font-caption); }
+.nat-kind { flex: none; align-self: center; padding: 0 6px; white-space: nowrap; font-size: var(--font-caption); }
 
 /* 高校と同じ左メニュー・上部バー・カードの並び。 */
 .nat-home {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template: 52px minmax(0, 1fr) / 64px minmax(0, 1fr);
-}
-.nat-home .nav { grid-row: 1 / -1; padding: 6px; gap: 3px; }
-.nat-home .nav button { min-height: 47px; }
-.nat-home .nav svg { width: 20px; height: 20px; }
-.nat-home-bar {
-  grid-column: 2;
-  grid-row: 1;
-  justify-content: flex-start;
-  gap: 8px;
-  padding: 3px 12px;
-  background: var(--surface-inset);
+  grid-template: auto minmax(0, 1fr) / var(--nav-w) minmax(0, 1fr);
 }
 .nat-home-year { display: grid; flex: none; padding-right: 4px; }
 .nat-home-year small, .nat-home-notice { color: var(--text-muted); }
-.nat-home-event, .nat-home-notice { overflow: hidden; text-overflow: ellipsis; }
-.nat-home-notice { flex: 1; min-width: 0; text-align: right; }
-.nat-home-bar .settings-button { width: 44px; padding: 0; border-color: transparent; background: transparent; font-size: 20px; }
-.nat-home-bar > button { flex: none; min-height: 44px; }
-.nat-home-primary { min-width: 132px; }
+.nat-home-event { overflow: hidden; text-overflow: ellipsis; }
 .nat-home-content {
   grid-column: 2;
   overflow: auto;
-  padding: 6px 10px max(8px, env(safe-area-inset-bottom));
+  padding: 6px 10px max(8px, var(--safe-bottom,0px));
   display: grid;
   align-content: start;
   gap: 8px;
@@ -147,15 +129,18 @@
 .nat-home-dialog h2 { margin: 0; }
 .nat-home-dialog .nat-over-body { padding-top: 8px; }
 @media (max-width: 750px) {
-  .nat-home-bar { gap: 5px; padding-inline: 8px; }
   .nat-home-primary { min-width: 112px; }
 }
 
-.nat-schedule { grid-template-rows: minmax(0, 1fr); }
-.nat-schedule .schedule-screen { grid-row: 1; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
-.nat-schedule .screen-tabs { padding-bottom: 4px; }
-.nat-schedule .screen-tabs .soft-tabs button { min-height: 44px; }
-.nat-schedule .screen-tabs small { font-size: var(--font-caption); }
+.nat-schedule { grid-template-rows: auto minmax(0, 1fr); }
+.nat-schedule .schedule-screen { grid-row: 2; padding-bottom: max(6px, var(--safe-bottom,0px)); }
+/* 縦画面: 左ナビは下の帯（bars.css）。中身は1列 */
+@media (orientation:portrait) {
+  .nat-home { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .nat-home > :not(.bar-nav) { grid-column: 1; }
+  .nat-schedule { grid-template-rows: auto minmax(0, 1fr) auto; }
+}
+.nat-schedule .bar-tabs small { font-size: var(--font-caption); }
 .nat-schedule-body h2 { margin: 0 0 5px; color: var(--text-muted); font-size: var(--font-small); }
 .nat-schedule-body .compact-fixture { min-height: 44px; }
 .nat-schedule-body .compact-fixture > strong { font-size: var(--font-small); }
@@ -175,18 +160,14 @@
 
 /* 戦術画面（高校の部品）。育成の無い代表では浸透・連携の見込み・疲労は出さない */
 .nat .nat-tactics { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.nat-tactics-bar { display: flex; gap: 8px; align-items: center; padding: 2px 4px; } .nat-tactics-bar small { color: var(--text-muted); }
 .nat .nat-tactics > main { flex: 1; min-height: 0; overflow: auto; }
 .nat .formation-familiarity, .nat .pin-familiarity, .nat .extreme-outlook, .nat .extreme-peek, .nat .pin-fatigue-row, .nat .label-help-link { display: none; }
-.nat.screen-tactics > .sx-bar, .nat.screen-prep > .sx-bar { display: none; }
 .nat.screen-tactics, .nat.screen-prep { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-.nat .xo-row, .nat .lineup-link-legend, .nat .personal-instr > small { display: none; }
-.nat-tactics-bar button { min-height: 36px; }
+.nat .xo-row, .nat .lineup-link-legend > span, .nat .personal-instr > small { display: none; }
 /* 選手の画面 */
 .nat-line-row { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 3px; margin-bottom: 2px; }
 .sx .nat-line-row .nat-row { margin: 0; }
 .sx .nat-peek-btn { padding: 0; min-width: 38px; min-height: 36px; display: grid; place-items: center; }
-.nat.screen-players > .sx-bar { display: none; }
 .nat.screen-players { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 .nat-players { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 8px; padding: 4px 6px; }
 .nat-list-side { display: flex; flex-direction: column; min-height: 0; }

@@ -17,19 +17,21 @@ const report=state.inbox.find(e=>e.kind==='monthly'),gain=report.params.traits[0
 const view=new URLSearchParams(location.search).get('view')||'report';
 render(html`<div class="test-shell">${view==='players'?html`<${PlayersScreen} state=${state}/>`:html`<${ReportScreen} state=${state} report=${report} readOnly=${true} onAcknowledge=${()=>{}}/>`}</div>`,document.querySelector('#app'));
 const settle=()=>new Promise(r=>setTimeout(r,70));
-const click=text=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===text);if(!b)throw Error('ボタンなし '+text);b.click();};
+const click=text=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===text&&b.offsetParent);if(!b)throw Error('ボタンなし '+text);b.click();};
 try{
   await settle();
   if(view==='players'){
-    const row=[...document.querySelectorAll('.squad-table>button')].find(b=>b.textContent.includes(person.name.join(' ')));if(!row)throw Error('選手がいない');row.click();await settle();click('特性');await settle();
+    const row=[...document.querySelectorAll('.squad-table>button')].find(b=>b.textContent.includes(person.name.join(' ')));if(!row)throw Error('選手がいない');row.click();await settle();click('スキル');await settle();
     if(!document.querySelector('.trait-details')?.textContent.includes(trait.name))throw Error('選手の特性が出ない');
     if(!document.querySelector('.trait-details').textContent.includes('2026年5月1日'))throw Error('発現日がない');
   }else{
-    click(`${report.params.traits.length}人に特性が発現 · 詳しく見る`);await settle();
+    // 先に出る成長の演出を送ってから、月次報告のボタンを押す
+    for(let i=0;i<20&&![...document.querySelectorAll('button')].some(b=>b.textContent.includes('スキルを記録'));i++){[...document.querySelectorAll('button')].find(b=>/^(結果を見る|次へ|次の発表へ|まとめて飛ばす|確認した)/.test(b.textContent.trim()))?.click();await settle();await settle();}
+    [...document.querySelectorAll('button')].find(b=>b.textContent.includes(`${report.params.traits.length}人のスキルを記録`)).click();await settle();
     if(!document.querySelector('.trait-gains')?.textContent.includes(person.name.join(' ')))throw Error('月次報告に発現者がいない');
     if(!document.querySelector('.trait-gains').textContent.includes('短所'))throw Error('短所を明記していない');
     document.querySelector('.trait-gains article').scrollIntoView({block:'nearest'});await settle();
-    const body=document.querySelector('.report-body').getBoundingClientRect();if(body.height<80||body.top>=innerHeight)throw Error('報告本文の表示領域が足りない');
+    const art=document.querySelector('.trait-gains article').getBoundingClientRect();if(!(art.height>0&&art.top<innerHeight&&art.bottom>0))throw Error('発現者の欄が画面に出ない '+Math.round(art.top)+' '+Math.round(art.height));
   }
   if(document.documentElement.scrollWidth>innerWidth+1)throw Error('横にはみ出す');
   document.querySelector('#result').textContent=`PASS traits ${view} ${innerWidth}×${innerHeight} 保存済み特性・説明・履歴・短所表示`;

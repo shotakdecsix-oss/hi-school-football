@@ -1,3 +1,4 @@
+import {copyState} from './cold.js';
 import {generateYouthAbility} from './youthAbility.js';
 import {startingAbility,startingShift,STANDING_ANCHOR} from './startConditions.js';
 
@@ -78,7 +79,7 @@ export const validAceNumbers = a => Array.isArray(a) && a.length <= ACE_MAX && n
 export function toggleAceNumber(state, no) {
   const cur = aceNumbers(state), list = cur.includes(no) ? cur.filter(n => n !== no) : [...cur, no].sort((a, b) => a - b);
   if (!validAceNumbers(list)) throw new Error(cur.length >= ACE_MAX && !cur.includes(no) ? `特別な番号は${ACE_MAX}つまでです` : '番号は1〜99です');
-  const next = structuredClone(state);
+  const next = copyState(state);
   next.club.aceNos = list;
   return next;
 }
@@ -89,8 +90,15 @@ function aceMoodOnChange(state, next, ids) {
     if (was !== now && isActivePlayer(next.persons[id])) bumpMorale(next.persons[id], now ? MOOD_ACE_ON : MOOD_ACE_OFF);
   }
 }
+// 引退した3年生の番号は空き枠（SHO 2026-12-23）。持ち主になるのは現役だけ。引退時の番号は archive.retired に残る。
 export function shirtNumberHolder(state, no, except) {
-  return ownPlayers(state).find(p => p.id !== except && p.play.no === no);
+  return ownPlayers(state).find(p => p.id !== except && isActivePlayer(p) && p.play.no === no);
+}
+// 保存の決まり（名簿で番号が重複しない）は変えないので、現役に番号を渡したら、同じ番号の引退者は誰も使っていない番号へ移す。
+function moveRetiredAside(next) {
+  const roster = ownPlayers(next), used = new Set(roster.map(p => p.play.no));
+  const taken = new Set(roster.filter(isActivePlayer).map(p => p.play.no));
+  for (const p of roster) if (!isActivePlayer(p) && taken.has(p.play.no)) p.play.no = nextShirtNumber(used);
 }
 export function changeShirtNumber(state, id, no, swapId = null) {
   const p = ownPlayers(state).find(p => p.id === id);
@@ -99,9 +107,10 @@ export function changeShirtNumber(state, id, no, swapId = null) {
   if (p.play.no === no) return state;
   const holder = shirtNumberHolder(state, no, id);
   if ((holder?.id ?? null) !== swapId) throw new Error('背番号の登録状況が変わりました。確認し直してください');
-  const next = structuredClone(state);
+  const next = copyState(state);
   next.persons[id].play.no = no;
   if (holder) next.persons[holder.id].play.no = p.play.no;
+  moveRetiredAside(next);
   aceMoodOnChange(state, next, holder ? [id, holder.id] : [id]);
   return next;
 }
@@ -117,7 +126,7 @@ export function numberHistory(state, no) {
   for (const year of [...years].sort((a, b) => a - b)) {
     const ret = state.archive?.retired?.[year]?.nos || {}, retiredIds = new Set(Object.values(ret)), rows = [];
     if (ret[no]) rows.push({ year, id: ret[no], grade: 3, pos: null, captain: wasCaptain(state, year, ret[no]) });
-    const a = (state.archive?.seasons || []).find(a => a.year === year), row = (a?.squad || []).find(r => r[1] === no);
+    const a = (state.archive?.seasons || []).find(a => a.year === year), row = (a?.squad || []).find(r => r[1] === no && !retiredIds.has(r[0]));
     const id = row ? row[0] : state.archive?.numbers?.[year]?.[no];
     if (id && !retiredIds.has(id) && !rows.some(r => r.id === id)) rows.push({ year, id, grade: row ? row[3] ?? null : null, pos: row ? row[2] ?? null : null, captain: wasCaptain(state, year, id) });
     out.push(...rows);
@@ -134,33 +143,32 @@ export function assignShirtNumbers(state, changes, { mood = true } = {}) {
     if (!isActivePlayer(byId.get(id))) throw new Error('現役の部員の背番号を指定してください');
     if (!Number.isInteger(no) || no < 1 || no > MAX_EDITABLE_SHIRT_NUMBER) throw new Error('背番号は1〜99の整数を指定してください');
   }
-  const after = new Map(roster.map(p => [p.id, p.play.no]));
+  const after = new Map(roster.filter(isActivePlayer).map(p => [p.id, p.play.no]));
   for (const [id, no] of entries) after.set(id, no);
   if (new Set(after.values()).size !== after.size) throw new Error('背番号が重複しています');
   if (!entries.some(([id, no]) => byId.get(id).play.no !== no)) return state;
-  const next = structuredClone(state);
+  const next = copyState(state);
   for (const [id, no] of entries) next.persons[id].play.no = no;
+  moveRetiredAside(next);
   if (mood) aceMoodOnChange(state, next, entries.map(([id]) => id));
   return next;
 }
 // B100 段1:「先発の順に 1〜11」の案。starters は先発11人のID（画面が baseSetup から渡す）。
 // SHIRT_ROLES の順に、その位置が本職の先発へ 1〜11。残った先発は空いた 1〜11 を位置の順に。1〜11 を使っていた先発外の現役は 12 からの空き番号へ。
-// 引退者の番号は動かさない（その番号は先発外の扱いで飛ばす）。返り値は assignShirtNumbers に渡す {ID: 番号}（変わる人だけ）。
+// 引退者の番号は空きとして使う（移すのは assignShirtNumbers）。返り値は assignShirtNumbers に渡す {ID: 番号}（変わる人だけ）。
 export function starterShirtNumbers(state, starters) {
   const roster = ownPlayers(state), byId = new Map(roster.map(p => [p.id, p]));
   const ids = [...new Set(starters)].filter(id => isActivePlayer(byId.get(id))).slice(0, 11);
-  const fixed = new Set(roster.filter(p => !isActivePlayer(p)).map(p => p.play.no));
   const want = new Map(), free = [];
   SHIRT_ROLES.forEach((pos, i) => {
     const no = i + 1;
-    if (fixed.has(no)) return;
     const id = ids.find(id => !want.has(id) && (primaryPosition(byId.get(id)) === pos || pos === 'LW' && primaryPosition(byId.get(id)) === 'RW'));
     if (id) want.set(id, no); else free.push(no);
   });
   ids.filter(id => !want.has(id)).sort((a, b) => POSITIONS.indexOf(primaryPosition(byId.get(a))) - POSITIONS.indexOf(primaryPosition(byId.get(b))))
     .forEach(id => { const no = free.shift(); if (no !== undefined) want.set(id, no); });
   const taken = new Set(want.values());
-  const used = new Set([...taken, ...roster.filter(p => !want.has(p.id) && !(taken.has(p.play.no) && isActivePlayer(p))).map(p => p.play.no)]);
+  const used = new Set([...taken, ...roster.filter(p => isActivePlayer(p) && !want.has(p.id) && !taken.has(p.play.no)).map(p => p.play.no)]);
   for (const p of roster) if (!want.has(p.id) && isActivePlayer(p) && taken.has(p.play.no)) want.set(p.id, nextShirtNumber(used));
   return Object.fromEntries([...want].filter(([id, no]) => byId.get(id).play.no !== no));
 }
@@ -185,7 +193,7 @@ export function addOwnSquad(state, materials, schoolName='') {
   else nameSchool(state,state.schools[schoolId]);
   return state;
 }
-export function addPlayers(state,materials,schoolId,grades,year,roles=null,abilityBonus=0,cohort=null,coreShift=0) {
+export function addPlayers(state,materials,schoolId,grades,year,roles=null,abilityBonus=0,cohort=null,coreShift=0,spread=0) {
   const seed=state.meta.seed,roster=[],usedNames=new Set(Object.values(state.persons).map(p=>p.name?.join('|')));
   const usedNumbers=new Set((state.schools[schoolId]?.roster||[]).map(id=>state.persons[id].play.no));
   for (let i = 0; i < grades.length; i++) {
@@ -227,7 +235,8 @@ export function addPlayers(state,materials,schoolId,grades,year,roles=null,abili
       return clamp(value+abilityBonus, 10, varied?125+abilityBonus:105);
     });
     const level=cohort??(abilityBonus>=36?'strong':abilityBonus>=18?'standard':state.meta.start.level);
-    const youth=generateYouthAbility(seed,id,role,grade,IMPORTANT[role],level,coreShift,true);
+    const shift=typeof coreShift==='function'?coreShift(id,role):coreShift;
+    const youth=generateYouthAbility(seed,id,role,grade,IMPORTANT[role],level,shift,true,spread);
     if(youth)ab=youth.ab;
     const pos = Object.fromEntries(POSITIONS.map((p, k) => [p, p === role ? 20 :
       p === 'GK' || role === 'GK' ? 0 : random(P.position, k, 1, 7)]));

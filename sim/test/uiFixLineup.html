@@ -1,6 +1,9 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>スタメンと卒業生の画面試験</title>
 <link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/players.css"><link rel="stylesheet" href="../../ui/matches.css"><link rel="stylesheet" href="../../ui/dashboard.css"><link rel="stylesheet" href="../../ui/coach.css">
 <div id="app"></div><div class="portrait">横向きにしてください</div><pre id="result" style="position:fixed;bottom:0;right:0;z-index:100;background:#000;margin:0">RUNNING</pre>
+<!-- 2026-12-22 退役: #706/#717 より前のスタメン画面（大型ピン・控えの開閉）を前提にしていて、今の画面では動かない。
+     カードの重なりは sim/test/pinLayout.js、スタメンの操作は handoffScreens.html の lineup-label / lineup-swap / role-pick で確かめる。
+     連携線の組み合わせと「理解度が試合入力に渡る」確認はここにしかないので、カードの文字サイズ確定後に作り直すか消すかを決める。 -->
 <script type="module">
 import {html,render} from '../../ui/vendor/preact-htm.js';
 import {ClubScreen} from '../../ui/club.js';
@@ -185,7 +188,8 @@ try {
           &&insideX(stars.getBoundingClientRect(),rect)&&stars.textContent===starsLabel(ratings[ids[i+11]].stars),'控えの名前と星が読めない');
       }
       await click('スタメンへ');
-      await click(mode==='practice'?'練習試合を始める':'公式戦を始める');
+      await click('試合を始める');
+      root.querySelector('.view-mode-choices button').click();await wait();
       check(started?.practice===(mode==='practice'),'試合を始められない');
       const team=started.input.teams[0];
       check(team.players.every((p,i)=>(p.fam??1)===vals[i]),'カードの全理解度が実際の先発入力と合わない');

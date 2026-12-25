@@ -1,7 +1,8 @@
-// 髪から頭がはみ出していないかを測る（見た目だけ）。3D: render/looks.js の頭と髪の形、2D: data/faceparts.js の髪と ui/portrait.js の頭の輪郭。
+// 髪から頭がはみ出していないかを測る（見た目だけ）。3D: render/looks.js の頭と髪の形、2D: data/faceart2d.js の髪と頭の輪郭（ui/portrait.js が使う）。
 // 使い方: node tools/haircheck.js（試験 hair: も同じ関数を使う）
 import { headGeo, hairParts, torsoGeo, CAPS, HR, DIM, HEAD_K } from '../render/looks.js';
-import { hairPaths, hairBase, headTopY, HEAD_W, shavedBase, shavedSides } from '../data/faceparts.js';
+import { hairPaths } from '../data/faceparts.js';
+import { hairGeometry, headOutline, SHAPE_SPEC } from '../data/faceart2d.js';
 
 // 原点（頭の中心）から向き d へ伸ばした線が三角形の集まりと交わる、いちばん遠い距離（0=交わらない）
 function reach(tris, d) {
@@ -56,7 +57,7 @@ export function chin3d(style, mid = 0.043) {
   return { under, front };
 }
 
-// SVG の道（M L Q Z。大文字・小文字と数の続け書き）を折れ線にする
+// SVG の道（M L Q C Z。大文字・小文字と数の続け書き）を折れ線にする
 export function flatten(d) {
   const tok = d.match(/[A-Za-z]|-?\d*\.?\d+/g), paths = []; let P, i = 0, c = '', x = 0, y = 0;
   const num = () => +tok[i++];
@@ -70,17 +71,21 @@ export function flatten(d) {
       P.push([x, y]);
     }
     else if (C === 'Q') { const ax = X(), ay = Y(), bx = X(), by = Y(); for (let k = 1; k <= 12; k++) { const t = k / 12, u = 1 - t; P.push([u * u * x + 2 * u * t * ax + t * t * bx, u * u * y + 2 * u * t * ay + t * t * by]); } x = bx; y = by; }
+    else if (C === 'C') { const ax = X(), ay = Y(), bx = X(), by = Y(), ex = X(), ey = Y(); for (let k = 1; k <= 16; k++) { const t = k / 16, u = 1 - t; P.push([u * u * u * x + 3 * u * u * t * ax + 3 * u * t * t * bx + t * t * t * ex, u * u * u * y + 3 * u * u * t * ay + 3 * u * t * t * by + t * t * t * ey]); } x = ex; y = ey; }
     else throw new Error('未対応の命令 ' + c);
   }
   return paths;
 }
 const inside = (P, x, y) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, d] = P[j]; if ((b > y) !== (d > y) && x < (c - a) * (y - b) / (d - b) + a) r = !r; } return r; };
-// 2D: 頭の輪郭の上の部分（y<=yMax）で、髪の外に出ている点の数
+// 2D: 頭の輪郭の上の部分（y<=yMax）で、髪（前・後ろ・刈り上げ）の外に出ている点の数。スキンヘッドと、横を刈らないモヒカン類は対象外なし
 export function poke2d(style, shape, yMax = 14) {
-  if (CAPS[style] === null) return { n: 0, bad: 0 }; // スキンヘッド
-  const contours = [...flatten(hairPaths[style]), ...flatten(shavedSides(style) ? shavedBase(shape) : hairBase(shape))];
-  const w = HEAD_W[shape]; let n = 0, bad = 0;
-  for (let k = 0; k <= 80; k++) { const x = 24 - w + 2 * w * k / 80, y = headTopY(shape, x); if (y > yMax) continue; n++; if (!contours.some(P => inside(P, x, y - 0.3))) bad++; }
+  const g = hairGeometry(style, shape);
+  if (g.bald) return { n: 0, bad: 0 };
+  const contours = [g.main, g.back, g.shaved].filter(Boolean).flatMap(flatten);
+  let n = 0, bad = 0;
+  for (const P of flatten(headOutline(shape))) for (const [x, y] of P) {
+    if (y > yMax) continue; n++; if (!contours.some(Q => inside(Q, x, y + 0.3))) bad++;
+  }
   return { n, bad };
 }
 
@@ -88,7 +93,7 @@ if (process.argv[1] && process.argv[1].endsWith('haircheck.js')) {
   for (let s = 0; s < hairPaths.length; s++) {
     if (CAPS[s] === null) { console.log(`髪型${s}  スキンヘッド（髪の殻なし）`); continue; }
     const { under, front } = chin3d(s), checks3d = [14, 10, 8].map(g => poke3d(s, g));
-    const checks2d = HEAD_W.map((_, shape) => poke2d(s, shape));
+    const checks2d = SHAPE_SPEC.map((_, shape) => poke2d(s, shape));
     console.log(`髪型${s}  あごの下 ${under}・顔の前 ${front}`);
     console.log(`髪型${s}  3D(画質高/中/低) ${checks3d.map(r => `${r.bad}/${r.n} 最大${(r.max * 1000).toFixed(1)}mm`).join('  ')}  2D(顔の幅5種) ${checks2d.map(r => `${r.bad}/${r.n}`).join(' ')}`);
     if (under || front || [...checks3d, ...checks2d].some(r => r.bad)) process.exitCode = 1;

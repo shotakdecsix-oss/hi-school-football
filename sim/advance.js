@@ -13,17 +13,11 @@ import {financeMonth} from './finance.js';
 import {equipmentMonth} from './equipment.js';
 import {recordClubTalk} from './clubTalk.js';
 import {recordClubArcs} from './arcClub.js';
-import {introLine,talkNoticeOpen} from './talkView.js';
+import {recordBigEvent} from './bigEvent.js';
 import {interruptMode} from './interrupts.js';
 
-// B22-3: 部員の会話が届いた日は長押し進行を止める。表示できない会話（文面の値が欠ける）では止めない。
-// B115: 大事な話だけ止める。ほかの会話・誕生日はホームに回し、止めない。
-const stopsAdvance = (state, item) => {
-  if (item.done) return false;
-  const mode = interruptMode(item);
-  if (mode === 'home') return false;
-  return item.kind !== 'talk' || talkNoticeOpen(state, item) && !!introLine(state, item);
-};
+// B115: ポップアップする続きもの・その他の当日の通知で長押し進行を止める。部員の会話・誕生日はホームに回し、止めない。
+const stopsAdvance = (state, item) => !item.done && interruptMode(item) !== 'home';
 
 export function needsResponse(state) { return state.inbox.some(item => item.need && !item.done); }
 export function nextEventDay(state) {
@@ -58,6 +52,7 @@ export function advanceDay(state, { force = false, hooks = {} } = {}) {
   recordGrowthHistoryDaily(next);
   recordClubTalk(next);
   recordClubArcs(next);
+  recordBigEvent(next);
   hooks.daily?.(next);
   if (after.weekday === 1) hooks.weekly?.(next);
   if (before.month !== after.month) hooks.monthly?.(next);

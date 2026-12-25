@@ -23,21 +23,19 @@
 /* 最小文字 11px（10px 以下の文字は 11px へ） */
 .shell.ds-dark :is(small,.home-bar-date small,.home-bar-official small,.home-scene figcaption,.home-screen .home-more,.player-head) {font-size: var(--font-caption);}
 /* 決定ボタンの強調（1 画面 1〜2 か所）と選択状態。学校色の上の文字は --on-accent */
-.shell.ds-dark button:hover:not(:disabled):not(.primary):not([aria-pressed=true]) {background: var(--bg-raised);}
-.shell.ds-dark button.primary, .shell.ds-dark .bar .advance-button {
+.shell.ds-dark button:hover:not(:disabled):not(.primary):not([aria-pressed=true]):not([aria-current=page]) {background: var(--bg-raised);}
+.shell.ds-dark button.primary, .shell.ds-dark .bar-head .advance-button {
   background: var(--home-accent); color: var(--on-accent); border: var(--bw-neo) solid var(--neo-border); box-shadow: var(--shadow-neo);
 }
-.shell.ds-dark button.primary:active:not(:disabled), .shell.ds-dark .bar .advance-button:active:not(:disabled) {box-shadow: var(--shadow-neo-pressed);}
-.shell.ds-dark button[aria-pressed=true], .shell.ds-dark .nav button.active {
+.shell.ds-dark button.primary:active:not(:disabled), .shell.ds-dark .bar-head .advance-button:active:not(:disabled) {box-shadow: var(--shadow-neo-pressed);}
+.shell.ds-dark button[aria-pressed=true] {
   background: var(--home-accent); color: var(--on-accent); border-color: var(--home-accent);
 }
-.shell.ds-dark button[aria-pressed=true] :is(b,span,em,i,strong,small), .shell.ds-dark .nav button.active :is(b,span,em,i,strong,small) {color: var(--on-accent);}
+.shell.ds-dark button[aria-pressed=true] :is(b,span,em,i,strong,small) {color: var(--on-accent);}
 .shell.ds-dark :is(button,input,select,summary):focus-visible {outline: var(--bw-focus) solid var(--ds-focus-ring); outline-offset: 2px;}
 .shell.ds-dark :is(input:not([type=checkbox]):not([type=radio]),select) {background: var(--bg-nav); color: var(--text-main); border-color: var(--ds-border);}
-.shell.ds-dark .nav button {color: var(--text-sub);}
-.shell.ds-dark :is(.bar,.card,.soft-card,.screen-tabs) {box-shadow: none;}
+.shell.ds-dark :is(.card,.soft-card,.bar-tabs) {box-shadow: none;}
 /* ホームの左右の安全領域の塗り（gameSkin.css の明るい色を上書き） */
-.shell.ds-dark.mint-pitch::before {background: var(--bg-nav);}
 .shell.ds-dark.mint-pitch::after {background: var(--bg-app);}
 @media(orientation:portrait) {.shell.ds-dark.mint-pitch::before {background: var(--bg-app);}}
 .shell.ds-dark .home-screen .home-days, .shell.ds-dark .home-outlook-line span {color: var(--caution);}
@@ -51,25 +49,14 @@
 .shell.ds-dark :is(.player-card>.face, .face) {background: var(--bg-raised); border-color: var(--ds-border);}
 .shell.ds-dark .preview-abilities i {background: var(--bg-raised);}
 .shell.ds-dark .player-label-grade {color: var(--text-sub);}
-.shell.ds-dark .nav button {font-size: var(--font-caption);}
-/* 横向き（高さ430px以下）の左ナビ: gameSkin.css は 36px・10px に縮めている。タップ 44px・文字 11px を守る（8 項目で 365px に収まる） */
-@media (orientation:landscape) and (max-height:430px) {
-  .shell.ds-dark>.nav button {min-height: var(--tap-min) !important; height: var(--tap-min); font-size: var(--font-caption) !important;}
-  .shell.ds-dark>.nav {gap: 1px !important;}
-}
-/* 安全領域（844×390 で L44・R44・T12・B21）。実機の env() が大きければそちらを使う。上下は常に確保 */
-.shell.ds-dark {padding-top: max(var(--safe-top), var(--safe-t)); padding-bottom: max(var(--safe-bottom), var(--safe-b));}
-@media (orientation:landscape) and (max-height:430px) {
-  .shell.ds-dark {padding-left: max(var(--safe-left), var(--safe-l)); padding-right: max(var(--safe-right), var(--safe-r));}
-  .shell.ds-dark>.nav {padding: 2px !important; gap: 0 !important;}
-}
+/* 安全領域はダークでも他の画面と同じ（左右は gameSkin.css の --safe-*）。上は縦画面だけ空ける（左ナビは横向きで上端0から）。 */
+@media (orientation:portrait) { .shell.ds-dark {padding-top: var(--safe-top);} }
 /* タップ領域 44px 以上（ボタン・開閉・選択・入力） */
 .shell.ds-dark :is(button, summary, select, input:not([type=checkbox]):not([type=radio])) {min-height: var(--tap-min);}
-.shell.ds-dark :is(button, summary):not(.nav button):not(.player-row):not(.squad-table>button) {min-width: var(--tap-min);}
+.shell.ds-dark :is(button, summary):not(.bar-nav button):not(.player-row):not(.squad-table>button) {min-width: var(--tap-min);}
 .shell.ds-dark .home-screen .home-q {right: -6px; top: -6px;}
 .shell.ds-dark .home-screen .home-q>summary {width: var(--tap-min); height: var(--tap-min); min-width: var(--tap-min);}
 .shell.ds-dark .home-screen .home-card>header {padding-right: 36px;}
-.shell.ds-dark .mint-pitch .bar .settings-button, .shell.ds-dark.mint-pitch .bar .settings-button {width: var(--tap-min); min-width: var(--tap-min);}
 .shell.ds-dark .squad-table-head {height: var(--tap-min);}
 /* 選手層・背番号 */
 .shell.ds-dark .depth-spot[aria-pressed=true] :is(b, small) {color: var(--on-accent);}
@@ -108,8 +95,8 @@
 .shell.ds-dark .recruit-candidate span,
 .shell.ds-dark .rival-ace ul,
 .shell.ds-dark .scout-bands dt,
-.shell.ds-dark .screen-tabs>small,
-.shell.ds-dark .screen-tabs>span[role=status],
+.shell.ds-dark .bar-tabs>small,
+.shell.ds-dark .bar-tabs>span[role=status],
 .shell.ds-dark .session-entry>b,
 .shell.ds-dark .tactic-presets .slot-cell small,
 .shell.ds-dark .tactic-presets .slot-cell>b,
@@ -124,12 +111,12 @@
 /* 選択中の札の文字（gameSkin.css の白指定に勝つ）。学校色の上は --on-accent */
 .shell.ds-dark.ds-dark button[aria-pressed=true]:not(.mode-card):not(.player-pin) :is(b, span, em, i, strong, small) {color: var(--on-accent);}
 /* 安全領域で幅が狭くなっても、タブ行の「部員36人」などを縦に割らない */
-.shell.ds-dark .squad-screen .screen-tabs>:is(span, small) {white-space: nowrap; flex: none;}
+.shell.ds-dark .squad-screen .bar-tabs>:is(span, small) {white-space: nowrap; flex: none;}
 /* ソフトカード系の変数は .soft-ui などの子要素で再定義されるので、その場でも置き換える */
 .shell.ds-dark :is(.soft-ui, .home-screen, .operations) {--soft-mint: var(--home-accent); --soft-lilac: var(--bg-raised); --soft-line: var(--ds-border);}
-.shell.ds-dark :is(.screen-tabs, .tactics-library-bar) {border-color: var(--ds-border);}
+.shell.ds-dark :is(.bar-tabs, .tactics-library-bar) {border-color: var(--ds-border); outline-color: var(--ds-border);}
 .shell.ds-dark :is(input:not([type=checkbox]):not([type=radio]), select) {border-color: var(--ds-border);}
-.shell.ds-dark .soft-ui .soft-tabs button[aria-pressed=true] {color: var(--on-accent);}
+.shell.ds-dark .soft-ui .bar-scroll button[aria-pressed=true] {color: var(--on-accent);}
 /* gameSkin.css の一覧の行・トラックの薄い紙色 */
 .shell.ds-dark :is(.squad-table>button, .nat-prow, .pro-pick, .depth-detail li) {border-color: var(--ds-border);}
 .shell.ds-dark .bar-track, .shell.ds-dark .fatigue {background: var(--bg-raised);}

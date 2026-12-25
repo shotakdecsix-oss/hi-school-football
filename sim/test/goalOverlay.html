@@ -1,5 +1,5 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>得点演出確認</title>
-<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/matches.css">
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/matches.css"><link rel="stylesheet" href="../../ui/matchFx.css">
 <div id="app"></div><pre id="result">RUNNING</pre>
 <script type="module">
 import {html,render} from '../../ui/vendor/preact-htm.js';
@@ -29,15 +29,16 @@ const button=re=>[...document.querySelectorAll('button')].find(b=>re.test(b.text
 const mount=()=>render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
 try {
   mount();await until(()=>button(/終了まで/));button(/終了まで/).click();await wait(300);
-  if(document.querySelector('.goal-overlay'))throw Error('終了までで演出が表示された');
+  if(document.querySelector('.mfx-k-goal,.mfx-k-concede'))throw Error('終了までで演出が表示された');
   render(null,document.querySelector('#app'));await wait(50);mount();
-  await until(()=>button(/再開$/));button(/再開$/).click();await until(()=>document.querySelector('.goal-own'));
-  const overlay=document.querySelector('.goal-overlay');
-  if(getComputedStyle(overlay).pointerEvents!=='none'||!overlay.textContent.includes('0:05'))throw Error('時刻か操作の透過が不正');
+  await until(()=>button(/再開$/));button(/再開$/).click();await until(()=>document.querySelector('.mfx-k-goal'));
+  const overlay=document.querySelector('.mfx-k-goal');
+  if(getComputedStyle(overlay.querySelector('.mfx-stage')).pointerEvents!=='auto' && getComputedStyle(overlay).pointerEvents!=='auto'||!overlay.textContent.includes('0:05'))throw Error('時刻かタップ可否が不正');
+  overlay.querySelector('.mfx-stage').click();await wait(100);if(document.querySelector('.mfx-k-goal'))throw Error('タップで飛ばせない');
   await until(()=>button(/止める$/));button(/止める$/).click();
-  await wait(2300);if(document.querySelector('.goal-overlay'))throw Error('自動で閉じない');
   render(null,document.querySelector('#app'));await wait(50);goalSide=1;mount();
-  await until(()=>button(/再開$/));button(/再開$/).click();await until(()=>document.querySelector('.goal-away'));
-  document.querySelector('#result').textContent='PASS 得点演出・停止操作・自動終了・終了までの省略';
+  await until(()=>button(/再開$/));button(/再開$/).click();await until(()=>document.querySelector('.mfx-k-concede'));
+  await wait(2300);if(document.querySelector('.mfx-k-concede'))throw Error('自動で閉じない');
+  document.querySelector('#result').textContent='PASS 得点演出・タップで飛ばす・失点・自動終了・終了までの省略';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.stack;}
 </script></html>

@@ -1,6 +1,7 @@
 // 日本代表監督モードの周期の画面（B23 D-5）: 進行表・次の試合（遊ぶ／簡易）・予選表と大会・成績。文字より絵とゲージ。
 import { html, useEffect, useRef, useState } from './vendor/preact-htm.js';
 import { LineIcon } from './lineIcon.js';
+import { ModeNav, HeadRow } from './bars.js';
 import { ScreenHelp } from './coachHelp.js';
 import { Q } from './dashboard.js';
 import { NATIONS } from '../data/nations.js';
@@ -9,7 +10,8 @@ import { YEARS, timelineOf, isLegacy, runOf, currentStep, nextGame, qualTable, c
 import { KIND_NAME, foeRatio } from './nationalPlay.js';
 import { StrengthRatio } from './strengthRatio.js';
 import { NT_KIT } from '../sim/success/consts.js';
-import { dist } from '../data/kits.js';
+import { nationKit } from '../data/teamKits.js';
+import { matchKits } from '../data/kits.js';
 import { NationalCrest, NationalStadium } from './nationalArt.js';
 import { NationFlag } from './nationFlag.js';
 import { ResultMark } from './resultOverlay.js';
@@ -71,7 +73,7 @@ function QuickPlay({ event, onClose, onGame, onStep, onCycle }) {
   ];
   const execute = (run) => { onClose(); run(); };
   return html`<${HomeDialog} title="簡易で進める" onClose=${onClose}>
-    <p>観戦せず結果を確定します。未招集のときは前回の名簿を使用。条件に合わない場合はおまかせになります。</p>
+    <p>観戦せず結果を確定します。観戦と同じ戦術・計算です（1試合に数秒。4年分は数分）。未招集のときは前回の名簿を使用。条件に合わない場合はおまかせになります。</p>
     ${range ? html`<p role="status">「${range.label}」を簡易で進めますか？</p>
       <div class="nat-btns"><button onClick=${() => setRange(null)}>戻る</button><button class="primary" onClick=${() => execute(range.run)}>確定して進む</button></div>`
       : html`<div class="nat-btns">${choices.map((choice, index) => html`<button key=${choice.icon} onClick=${() => index === 0 ? execute(choice.run) : setRange(choice)}><${LineIcon} name=${choice.icon}/> ${choice.label}</button>`)}</div>`}
@@ -79,13 +81,11 @@ function QuickPlay({ event, onClose, onGame, onStep, onCycle }) {
 }
 
 export function NationalNav({ page, busy, matchReady, onHome, onPlayers, onTactics, onPlay, onSchedule }) {
-  return html`<nav class="nav nat-home-nav" aria-label="画面切り替え">
-    <button class=${page === 'home' ? 'active' : ''} aria-current=${page === 'home' ? 'page' : null} onClick=${onHome}><${LineIcon} name="home"/>ホーム</button>
-    <button disabled=${busy} onClick=${onPlayers}><${LineIcon} name="player"/>選手</button>
-    <button disabled=${busy || !matchReady} onClick=${onTactics}><${LineIcon} name="instr"/>戦術</button>
-    <button disabled=${busy || !matchReady} onClick=${onPlay}><${LineIcon} name="ball"/>試合</button>
-    <button class=${page === 'schedule' ? 'active' : ''} aria-current=${page === 'schedule' ? 'page' : null} onClick=${onSchedule}><${LineIcon} name="cups"/>大会</button>
-  </nav>`;
+  const go = { home: onHome, players: onPlayers, tactics: onTactics, play: onPlay, schedule: onSchedule };
+  const item = (id, label, icon, disabled) => ({ id, label, disabled, icon: html`<${LineIcon} name=${icon}/>` });
+  return html`<${ModeNav} class="nat-home-nav" current=${page} onSelect=${(id) => go[id]?.()} items=${[
+    item('home', 'ホーム', 'home'), item('players', '選手', 'player', busy), item('tactics', '戦術', 'instr', busy || !matchReady),
+    item('play', '試合', 'ball', busy || !matchReady), item('schedule', '大会', 'cups')]}/>`;
 }
 
 export function CycleScreen({ state, recent, profile, notice, busy, onPlay, onCall, onTactics, onPlayers, onSchedule, onGame, onStep, onCycle, onNext, onSaves, onTitle }) {
@@ -107,15 +107,14 @@ export function CycleScreen({ state, recent, profile, notice, busy, onPlay, onCa
     ? cupStatus(q2 === false ? false : qualTable(state, legacy ? 0 : 3).ok) : '';
   return html`<div class="nat-home">
     <${NationalNav} page="home" busy=${busy} matchReady=${!!ng} onPlayers=${onPlayers} onTactics=${onTactics} onPlay=${onPlay} onSchedule=${onSchedule}/>
-    <header class="bar nat-home-bar">
-      <${NationalCrest} size=${38}/>
+    <${HeadRow} class="nat-home-bar" right=${html`<small class="bar-state nat-home-notice" role="status">${notice}</small>
+      <${ScreenHelp} topic="代表ホーム" lines=${HOME_HELP}/>
+      <button class="settings-button" aria-label="設定" title="設定" onClick=${() => setOver('settings')}>⚙</button>`}
+      main=${html`<button class="primary nat-home-primary" disabled=${busy || (!end && !ng)} onClick=${end ? onNext : onPlay}>${end ? '次の4年間へ' : action} <${LineIcon} name="next"/></button>`}>
+      <${NationalCrest} size=${32}/>
       <div class="nat-home-year"><small>日本代表</small><strong>監督${end ? state.cycle.no * YEARS : info?.season}年目</strong></div>
       <span class="nat-home-event">${end ? '4年間終了' : event + (number === null ? '' : ' 第' + number + '戦')}</span>
-      <small class="nat-home-notice" role="status">${notice}</small>
-      <${ScreenHelp} topic="代表ホーム" lines=${HOME_HELP}/>
-      <button class="settings-button" aria-label="設定" title="設定" onClick=${() => setOver('settings')}>⚙</button>
-      <button class="primary nat-home-primary" disabled=${busy || (!end && !ng)} onClick=${end ? onNext : onPlay}>${end ? '次の4年間へ' : action} <${LineIcon} name="next"/></button>
-    </header>
+    </${HeadRow}>
     <div class="nat-home-content">
       <section class="nat-home-todo" aria-label="今やること">
         <strong><${LineIcon} name="next"/> 今やること</strong>
@@ -134,9 +133,10 @@ export function CycleScreen({ state, recent, profile, notice, busy, onPlay, onCa
               <p class="nat-home-foe"><span><${NationFlag} id="jpn" name="日本"/> 日本</span><b class="nat-vs">VS</b>
                 <span>${ng ? html`<${NationFlag} id=${ng.opp} name=${ng.name}/> ${ng.name}` : '未定'}</span></p>
             </div>
-            ${ng ? (() => { const b = foeRatio(state, ng), r = Math.round(b.ratio), foeColor = dist(NT_KIT.main, ng.color[0]) < 175 ? ng.color[1] : ng.color[0];
+            ${ng ? (() => { const b = foeRatio(state, ng), r = Math.round(b.ratio); // 色は試合の 2D と同じ決め方にする（日本がホーム）
+              const [us, them] = matchKits([NT_KIT, nationKit(ng.opp) ?? { main: ng.color[0], alt: ng.color[1] }], 0);
               return html`<div class="nat-home-strength"><small>戦力比較</small>
-                <${StrengthRatio} ratio=${b.ratio} label=${`戦力比較 日本${r}、${ng.name}${100 - r}`} leftText=${'日本 ' + r + '%'} rightText=${(100 - r) + '% ' + ng.name} leftColor=${NT_KIT.main} rightColor=${foeColor}/></div>`; })() : null}
+                <${StrengthRatio} ratio=${b.ratio} label=${`戦力比較 日本${r}、${ng.name}${100 - r}`} leftText=${'日本 ' + r + '%'} rightText=${(100 - r) + '% ' + ng.name} leftColor=${us.shirt} rightColor=${them.shirt}/></div>`; })() : null}
             <div class="nat-home-actions">
               <button class="nat-home-link" disabled=${busy || !ng} onClick=${onPlay}>${action} <${LineIcon} name="next"/></button>
               <button disabled=${busy || !ng} onClick=${() => setOver('quick')}><${LineIcon} name="skip"/> 簡易で進める</button>

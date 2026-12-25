@@ -1,11 +1,12 @@
+import { compactOnTarget } from './matchStats.js';
 import { EV, SP } from '../engine/consts.js';
 import { matchXg } from './matchEvents.js';
 
 // 「決定機」= xG がこの値以上のシュート（得点したシュートは xG にかかわらず数える）。高校モード・サクセス共通（B51）。
 // 標準どうし120試合の実測（tools/chances.js）: PK 以外の xG は最大 0.18 付近で、0.2 以上は PK と得点だけ。
-// 0.15 で1試合あたり両チーム約7本（得点3＋防がれた4）。0.13 は 0.12 との段差が大きく、0.17 は少なすぎる。
-// 戻し方: 0.20 にすると B35 の状態（決定機≒得点だけ）に戻る。エンジンが変わって xG の分布が動いたら tools/chances.js で測り直す。
-export const CHANCE_XG = 0.15;
+// v65（段B）で xG の分布が上に動き、0.15 では1試合あたり両チーム約9.8本になったため 0.20 に上げた（約7.5本。SHO 承認 2026-12-22。
+// v64 までは 0.15 で約7本。当時の 0.20 は決定機≒得点だけだった）。エンジンが変わって分布が動いたら tools/chances.js で測り直す。
+export const CHANCE_XG = 0.2;
 export const isChance = e => e[1] === EV.SHOT && e.length >= 8 && e[4] >= CHANCE_XG && e[4] <= 1;
 
 const TICKS_PER_SECOND = 20;
@@ -92,7 +93,7 @@ export function matchReview(sum, engine, stats, score, penalties) {
   if (defending) lines.push(defending);
   if (penalties) lines.push(`PK戦は自校が${penalties[0]}本成功、相手が${penalties[1]}本成功。`);
   if (attacking && (score[1] > 0 || [...scored.keys()].some(origin => !origin.endsWith('半に')))) lines.push(attacking);
-  const onTarget = [0, 1].map(k => stats?.teams?.[k]?.s?.sot);
+  const onTarget = [0, 1].map(k => compactOnTarget(stats, k));
   if (onTarget.every(Number.isFinite)) lines.push(compare('枠内シュート', onTarget));
   return lines.slice(0, 3);
 }

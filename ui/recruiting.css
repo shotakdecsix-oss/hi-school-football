@@ -17,9 +17,10 @@
   border-radius: 11px;
   background: color-mix(in srgb, var(--soft-lilac) 8%, var(--surface));
 }
-.recruit-layout .recruit-recommendation h3 { margin: 0; color: var(--soft-lilac); }
+.recruit-layout .recruit-recommendation h3 { margin: 0; color: var(--ui-lilac-ink, #584080); }
 .recruit-layout .recruit-recommendation .line-icon { color: inherit; }
 .recruit-layout .recruit-recommendation p { margin: 4px 0 0; }
+.recruit-layout .recruit-intro, .recruit-layout .recruit-recommendation .recruit-voice { margin: 4px 0; font-weight: 700; overflow-wrap: anywhere; }
 .recruit-layout .scouting-ranges span {
   padding: 4px 6px;
   border: 1px solid var(--soft-line);
@@ -30,8 +31,8 @@
 .trial-links a {display:flex;min-height:44px;align-items:center;color:#7a4e08;}
 
 @media (max-width: 620px) {
-  .shell:has(> .recruit-layout) {grid-template-columns:64px minmax(0,1fr);}
   .recruit-layout {grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:6px;padding-inline:6px;}
   .recruit-list,.recruit-detail {padding:8px;}
   .recruit-candidate {flex-wrap:wrap;gap:2px;}
 }
+.recruit-layout .recruit-mark { font-size: 1.15em; }

@@ -20,8 +20,17 @@ import { TacticControls } from './tactics.js';
 import { TacticsLibrary } from './tacticsLibrary.js';
 import { Portrait } from './portrait.js';
 import { POSITION_NAMES } from './successText.js';
+import { PlayerDetailOverlay } from './playerDetail.js';
+import { HeadMain } from './bars.js';
 
 const Ovr = ({ p }) => html`<${Gauge} ovr=${overall(p)}/>`;
+// 名簿・先発から開く詳細（代表と同じ部品）
+function ProDetail({ state, id, onClose }) {
+  const p = state.players.find((x) => x.id === id);
+  if (!p) return null;
+  const meta = [p.play.mainPosition, `${ageOn(p.born, 0)}歳`, `${p.play.body.h}cm`, p.origin ? `🎓 ${p.origin.school} ${p.origin.year}年度卒${p.origin.blank ? ' 💤' : ''}` : null].filter(Boolean).join(' ・ ');
+  return html`<${PlayerDetailOverlay} key=${id} player=${p} meta=${meta} onClose=${onClose}/>`;
+}
 const scoreWord = (s) => (s[0] > s[1] ? '勝ち' : s[0] < s[1] ? '負け' : '引き分け');
 
 export function Home({ state, onPlay, onTactics, onSeasonEnd }) {
@@ -37,14 +46,14 @@ export function Home({ state, onPlay, onTactics, onSeasonEnd }) {
       <${Help}>財布＝年俸と移籍金／今季の予算。的＝フロントの目標順位。目標より${MISS_BY}位以上下が${WARN_AT}季続くと警告が出ます（解任はありません）。金額はゲーム用の架空の値です。<//></div>
     ${tie ? html`<span class="eyebrow"><${LineIcon} name="cups"/> ${cupName(tie.cup, tie.stage)} ${tie.isHome ? '🏠' : '✈'}</span>
       <h2><${Dot} name=${tie.opponent}/>${tie.opponent}</h2>
-      <button class="primary pro-go" onClick=${() => onPlay('watch', true)}>▶ 観戦</button>
+      <${HeadMain}><button class="primary pro-go" onClick=${() => onPlay('watch', true)}>試合を観戦 →</button></${HeadMain}>
       <div class="sx-row pro-sub"><button onClick=${onTactics}>⚽ 先発</button><button onClick=${() => onPlay('skip', true)}>⏩ 結果</button></div>` :
     fixture ? html`<span class="eyebrow">第${fixture.round + 1}節 ${fixture.isHome ? '🏠' : '✈'}</span>
       <h2><${Dot} name=${fixture.opponent}/>${fixture.opponent}${state.round ? html` <small>${opp.rank}位</small>` : null}</h2>
-      <button class="primary pro-go" onClick=${() => onPlay('watch')}>▶ 観戦</button>
+      <${HeadMain}><button class="primary pro-go" onClick=${() => onPlay('watch')}>試合を観戦 →</button></${HeadMain}>
       <div class="sx-row pro-sub"><button onClick=${onTactics}>⚽ 先発</button><button onClick=${() => onPlay('skip')}>⏩ 結果</button></div>`
       : html`<span class="eyebrow">シーズン終了</span><h2>${rank <= (PROMOTION.find((x) => x.lower === state.club.level)?.count ?? 0) ? '🎉 昇格圏 ' : ''}${divisionName(state.club.level)} ${rank}位</h2>
-        <button class="primary pro-go" onClick=${onSeasonEnd}>▶ 総括</button>`}
+        <${HeadMain}><button class="primary pro-go" onClick=${onSeasonEnd}>総括へ →</button></${HeadMain}>`}
     ${last ? html`<p class="pro-last"><span class=${`pro-mark m${Math.sign(last.score[0] - last.score[1])}`}>${scoreWord(last.score)}</span> <strong>${last.score.join(' - ')}</strong> <${Dot} name=${last.opponent}/>
       ${scorers.length ? html`<small>⚽ ${scorers.map(([m, , name]) => `${name} ${m}'`).join('・')}</small>` : null}
       ${grad ? html`<small class="pro-gradgoal" title=${grad.school}><${Dot} kit=${grad.kit}/>🎓 ${grad.name} 今季${grad.season}点目</small>` : null}</p>` : null}</section>
@@ -61,17 +70,17 @@ export function Standings({ state }) {
     <${Table} rows=${tableOf(state, level)} club=${state.club}/></section></div>`;
 }
 export function Roster({ state }) {
-  const quick=usePlayerPreview();
+  const quick=usePlayerPreview(), [detail, setDetail] = useState(null);
   const money = moneyOf(state);
   return html`<div class="sx-body"><section class="card"><${Budget} used=${payroll(state) + money.fees} budget=${money.budget}/><table class="pro-table pro-roster"><thead><tr><th>番</th><th><${Help}>🎓 卒業生（色の丸＝出身校${schoolsOf(state.players).map((x) => ` ${x.school}${x.count}人`)}）　💤 ブランク（卒業時の能力のまま）　ゲージ＝総合力（20が最高）　残＝契約の残り季<//></th><th>位置</th><th>齢</th><th>総合</th><th>年俸</th><th>残</th><th>⚽</th></tr></thead>
-    <tbody>${state.players.map((p) => html`<tr ...${quick.bind(p)} class=${p.origin ? 'own-row' : ''}><td data-label="番">${p.play.no}</td>
-      <td data-label="名前"><${PlayerCard} player=${p} number="" position="" compact=${true} conditions=${false}/>${p.origin ? html` <span title=${`${p.origin.school} ${p.origin.year}年度卒`}><${Dot} kit=${originKit(p)}/>🎓${p.origin.blank ? '💤' : ''}</span>` : null}</td>
-      <td data-label="位置" title=${POSITION_NAMES[p.play.mainPosition]}>${p.play.mainPosition}</td><td data-label="齢">${ageOn(p.born, 0)}</td><td data-label="総合"><${Ovr} p=${p}/></td><td data-label="年俸">${yen(salaryOf(state, p))}</td><td data-label="残">${Math.max(1, contractUntil(state, p) - state.season + 1)}</td><td data-label="得点">${p.play.season.g}</td></tr>`)}</tbody></table></section><${PlayerPreviewDialog} preview=${quick.preview} onClose=${quick.close}/></div>`;
+    <tbody>${state.players.map((p) => html`<tr ...${quick.bind(p)} onClick=${() => setDetail(p.id)} class=${p.origin ? 'own-row' : ''}><td data-label="番">${p.play.no}</td>
+      <td data-label="名前"><button type="button" class="pd-name" aria-label=${`${p.name.join(' ')}の詳細`}><${PlayerCard} player=${p} number="" position="" compact=${true} conditions=${false}/></button>${p.origin ? html` <span title=${`${p.origin.school} ${p.origin.year}年度卒`}><${Dot} kit=${originKit(p)}/>🎓${p.origin.blank ? '💤' : ''}</span>` : null}</td>
+      <td data-label="位置" title=${POSITION_NAMES[p.play.mainPosition]}>${p.play.mainPosition}</td><td data-label="齢">${ageOn(p.born, 0)}</td><td data-label="総合"><${Ovr} p=${p}/></td><td data-label="年俸">${yen(salaryOf(state, p))}</td><td data-label="残">${Math.max(1, contractUntil(state, p) - state.season + 1)}</td><td data-label="得点">${p.play.season.g}</td></tr>`)}</tbody></table></section><${PlayerPreviewDialog} preview=${quick.preview} onClose=${quick.close}/>${detail ? html`<${ProDetail} state=${state} id=${detail} onClose=${() => setDetail(null)}/>` : null}</div>`;
 }
 // 先発と戦術: 2人を順にタップすると入れ替わる
 export function Tactics({ state, onSetup }) {
   const [draft, setDraft] = useState(null), [warning, setWarning] = useState(''), [saving, setSaving] = useState(false);
-  const [picked, setPicked] = useState(null);
+  const [picked, setPicked] = useState(null), [detail, setDetail] = useState(null);
   const setup = draft ?? state.setup;
   const byId = new Map(state.players.map((p) => [p.id, p])), positions = slotPositions(setup.formation);
   function edit(next) {
@@ -94,18 +103,19 @@ export function Tactics({ state, onSetup }) {
     edit({ ...setup, starters: setup.starters.map(swap), bench: setup.bench.map(swap) });
     setPicked(null);
   }
-  const row = (id, label, pos) => { const p = byId.get(id); return html`<button key=${id} class="pro-pick" disabled=${saving} aria-pressed=${picked === id} onClick=${() => tap(id)}>
-    <b>${label}</b><span>${p.play.no} ${p.name.join(' ')}</span><small title=${POSITION_NAMES[p.play.mainPosition]}>${pos && positionFactor(p, pos) < .9 ? '⚠' : ''}${p.play.mainPosition}</small><${Ovr} p=${p}/></button>`; };
+  const row = (id, label, pos) => { const p = byId.get(id); return html`<div class="pd-row" key=${id}><button class="pro-pick" disabled=${saving} aria-pressed=${picked === id} onClick=${() => tap(id)}>
+    <b>${label}</b><span>${p.play.no} ${p.name.join(' ')}</span><small title=${POSITION_NAMES[p.play.mainPosition]}>${pos && positionFactor(p, pos) < .9 ? '⚠' : ''}${p.play.mainPosition}</small><${Ovr} p=${p}/></button>
+    <button type="button" class="pd-open" aria-label=${`${p.name.join(' ')}の詳細`} title="詳細" onClick=${() => setDetail(id)}><${LineIcon} name="target"/></button></div>`; };
   return html`<div class="sx-body sx-two"><section class="card">
-      <h3>先発 ${picked ? html`<small>⇄ 相手を選ぶ</small>` : html`<${Help}>2人を順にタップすると入れ替わります。⚠は不慣れな位置。変更は自動で保存され、試合中の交代は自動です。<//>`}</h3>${setup.starters.map((id, i) => row(id, positions[i], positions[i]))}
+      <h3>先発 ${picked ? html`<small>⇄ 相手を選ぶ</small>` : html`<${Help}>2人を順にタップすると入れ替わります。右の的のボタンで詳細。⚠は不慣れな位置。変更は自動で保存され、試合中の交代は自動です。<//>`}</h3>${setup.starters.map((id, i) => row(id, positions[i], positions[i]))}
       <h3>控え（${setup.bench.length}/${BENCH_MAX}）</h3>${setup.bench.map((id) => row(id, '控'))}
       <h3>メンバー外</h3>${rest.map((p) => row(p.id, '外'))}</section>
-    <section class="card"><div class="sx-row pro-tabs"><label>陣形 <select disabled=${saving} value=${setup.formation} onChange=${(e) => { setPicked(null); edit(autoSetup(state.players, e.currentTarget.value, setup.tactics)); }}>
+    <section class="card"><div class="sx-row pro-tabs bar-ops"><label>陣形 <select disabled=${saving} value=${setup.formation} onChange=${(e) => { setPicked(null); edit(autoSetup(state.players, e.currentTarget.value, setup.tactics)); }}>
       ${Object.keys(FORMATIONS).map((f) => html`<option value=${f}>${f}</option>`)}</select></label>
       <button disabled=${saving} onClick=${() => { setPicked(null); edit(autoSetup(state.players, setup.formation, setup.tactics)); }}>おまかせ</button><${Help}>ポジショナル：つないで押し上げる／ゲーゲンプレス：前から追う／堅守カウンター：低く守って速く／サイド展開：横幅を使う／縦に速い：前線へ素早く／バランス：中間<//></div>
       <${FormationPreview} tactic=${setup}/>
       <${TacticsLibrary} mode="pro" setup=${setup} busy=${saving} onUse=${(next, note) => { setPicked(null); setDraft(next); setWarning(note); }}/>
       ${draft ? html`<div class="pro-library-draft"><p role="status">${warning || '下書きに反映しました'}</p>
         <button class="primary" disabled=${saving} onClick=${saveDraft}>設定を保存</button><button disabled=${saving} onClick=${cancel}>取り消す</button></div>` : null}
-      <${TacticControls} value=${setup.tactics} disabled=${saving} onChange=${(tactics) => edit({ ...setup, tactics })}/></section></div>`;
+      <${TacticControls} value=${setup.tactics} disabled=${saving} onChange=${(tactics) => edit({ ...setup, tactics })}/></section>${detail ? html`<${ProDetail} state=${state} id=${detail} onClose=${() => setDetail(null)}/>` : null}</div>`;
 }

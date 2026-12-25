@@ -1,0 +1,2463 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>高校サッカー監督 新入生入部発表 C案（12人の整列）</title>
+  <style>
+    /* ============================================================
+       デザイン原則・リセット・タイポグラフィ
+       ・外部フォント/CDN不使用。OS標準の見やすいゴシック体優先。
+       ・ステージ内文字サイズは 11 / 12 / 13 / 15 / 24 px の5段階のみ使用。
+       ・金・虹の装飾は不使用。アクセントは学校色1色＋自動白黒コントラスト。
+       ============================================================ */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      /* ステージ外（レビュー用UI）配色 */
+      --host-bg: #eef2f0;
+      --host-surface: #ffffff;
+      --host-border: #cbd5d0;
+      --host-text: #1f2924;
+      --host-sub: #4b5c54;
+
+      /* ゲーム画面：ポップ（初期） */
+      --mint: #D8F0DF;
+      --cream: #FDF6E3;
+      --cream-soft: #F4EBD1;
+      --ink: #3A2E25;
+      --ink-muted: #68574A;
+      --pitch-a: #3E8E63;
+      --pitch-b: #357E57;
+      --pitch-line: rgba(253, 246, 227, 0.52);
+      --card-bg: #FDF6E3;
+      --card-inner: #F7EFD7;
+      --btn-sub-bg: #FDF6E3;
+      --panel-stroke: #3A2E25;
+      --panel-shadow: #3A2E25;
+      --bar-empty: #DDD3BA;
+      --special-stripe: rgba(58, 46, 37, 0.09);
+      --rank-light-border: #3A2E25;
+      --rank-hatch: #3A2E25;
+
+      /* 学校アクセント色（JSから動的更新） */
+      --school: #7E22CE;
+      --school-on: #FFFFFF;
+      --school-outline: #3A2E25;
+    }
+
+    body[data-host-theme="dark"] {
+      --host-bg: #070a09;
+      --host-surface: #111614;
+      --host-border: #25302b;
+      --host-text: #f1f5f3;
+      --host-sub: #a3b3ac;
+    }
+
+    /* ゲーム画面：ダークテーマ（#0B0F0E / #121715 / #1B221F / #F8FAFC） */
+    .stage[data-theme="dark"] {
+      --mint: #0B0F0E;
+      --cream: #1B221F;
+      --cream-soft: #121715;
+      --ink: #F8FAFC;
+      --ink-muted: #CBD5E1;
+      --pitch-a: #121715;
+      --pitch-b: #0B0F0E;
+      --pitch-line: rgba(248, 250, 252, 0.24);
+      --card-bg: #1B221F;
+      --card-inner: #121715;
+      --btn-sub-bg: #121715;
+      --panel-stroke: #F8FAFC;
+      --panel-shadow: #000000;
+      --bar-empty: #2B3631;
+      --special-stripe: rgba(248, 250, 252, 0.08);
+      --rank-light-border: #F8FAFC;
+      --rank-hatch: #121715;
+      --school-outline: #F8FAFC;
+    }
+
+    body {
+      font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+      background-color: var(--host-bg);
+      color: var(--host-text);
+      line-height: 1.45;
+      padding: 16px;
+    }
+
+    .workspace {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* ステージ外ヘッダー */
+    .host-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--host-surface);
+      border: 1px solid var(--host-border);
+      border-radius: 14px;
+    }
+    .host-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+    .host-subtitle {
+      font-size: 12px;
+      color: var(--host-sub);
+    }
+    .host-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .metric-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--host-border);
+      background: var(--host-bg);
+      color: var(--host-text);
+    }
+    .metric-pill.ok {
+      border-color: #15803D;
+      color: #15803D;
+    }
+    body[data-host-theme="dark"] .metric-pill.ok {
+      border-color: #4ade80;
+      color: #86efac;
+    }
+    .metric-pill.warn {
+      border-color: #B91C1C;
+      color: #B91C1C;
+    }
+
+    /* ============================================================
+       844×390 実機サイズステージ（狭幅端末では自動スケール）
+       ============================================================ */
+    .stage-shell {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      padding: 8px 0;
+    }
+    .stage-scale-box {
+      width: 844px;
+      height: 390px;
+      position: relative;
+      transform-origin: top center;
+      border-radius: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+    }
+    .stage {
+      width: 844px;
+      height: 390px;
+      position: relative;
+      overflow: hidden;
+      border-radius: 18px;
+      background: var(--mint);
+      color: var(--ink);
+      border: 2px solid var(--panel-stroke);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .stage.clickable-hidden {
+      cursor: pointer;
+    }
+
+    /* ステージ内の背景SVGレイヤー */
+    .stage-bg-svg {
+      position: absolute;
+      inset: 0;
+      width: 844px;
+      height: 390px;
+      pointer-events: none;
+      display: block;
+    }
+
+    /* 安全領域（左44・右44・上12・下21 → 内側 756×357） */
+    .safe-area {
+      position: absolute;
+      top: 12px;
+      right: 44px;
+      bottom: 21px;
+      left: 44px;
+      display: flex;
+      flex-direction: column;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .safe-area button,
+    .safe-area .interactive {
+      pointer-events: auto;
+    }
+
+    /* 安全領域ガイド（外パネルで表示切替） */
+    .safe-guide {
+      position: absolute;
+      top: 12px;
+      right: 44px;
+      bottom: 21px;
+      left: 44px;
+      border: 2px dashed rgba(220, 38, 38, 0.85);
+      background: rgba(220, 38, 38, 0.04);
+      z-index: 50;
+      pointer-events: none;
+      display: none;
+    }
+    .stage.show-guide .safe-guide {
+      display: block;
+    }
+    .safe-guide-tag {
+      position: absolute;
+      top: 2px;
+      left: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffffff;
+      background: #dc2626;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    /* 厳格な5段階フォントサイズユーティリティ */
+    .t-11 { font-size: 11px; line-height: 1.2; }
+    .t-12 { font-size: 12px; line-height: 1.25; }
+    .t-13 { font-size: 13px; line-height: 1.25; }
+    .t-15 { font-size: 15px; line-height: 1.22; }
+    .t-24 { font-size: 24px; line-height: 1.15; }
+
+    /* ============================================================
+       共通ゲームUIパーツ（太枠・角丸ピル・ドロップシャドウ）
+       ============================================================ */
+    .g-btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 20px;
+      border-radius: 999px;
+      border: 3px solid var(--panel-stroke);
+      box-shadow: 0 3px 0 var(--panel-shadow);
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .g-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--panel-shadow);
+    }
+    .g-btn-primary {
+      background: var(--school);
+      color: var(--school-on);
+      border-color: var(--school-outline);
+      box-shadow: 0 3px 0 var(--panel-shadow);
+    }
+    .g-btn-skip {
+      height: 44px;
+      padding: 0 16px;
+      font-size: 13px;
+      background: var(--btn-sub-bg);
+      color: var(--ink);
+    }
+    .g-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.65;
+    }
+    .lock-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      background: rgba(255, 255, 255, 0.28);
+      pointer-events: none;
+      width: 0%;
+    }
+    .stage[data-theme="pop"] .g-btn-primary .lock-fill {
+      background: rgba(0, 0, 0, 0.18);
+    }
+
+    /* 上部共通ヘッダー行（高さ44px、3カラムで中央見出し「入部の日」を固定） */
+    .stage-topbar {
+      height: 44px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    .topbar-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .progress-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card-bg);
+      color: var(--ink);
+      border: 2.5px solid var(--panel-stroke);
+      box-shadow: 0 2px 0 var(--panel-shadow);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .progress-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--school);
+      border: 1.5px solid var(--school-outline);
+      flex-shrink: 0;
+    }
+    .stage.is-light-school .progress-dot {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        var(--school) 0px,
+        var(--school) 2px,
+        var(--rank-hatch) 2px,
+        var(--rank-hatch) 3.5px
+      );
+      border-color: var(--rank-light-border);
+    }
+    .heading-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 20px;
+      background: var(--card-bg);
+      color: var(--ink);
+      border: 2.5px solid var(--panel-stroke);
+      box-shadow: 0 2px 0 var(--panel-shadow);
+      border-radius: 999px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    /* 見本の雰囲気を引き継いだ太枠カード */
+    .g-card {
+      background: var(--card-bg);
+      color: var(--ink);
+      border: 3px solid var(--panel-stroke);
+      border-radius: 16px;
+      box-shadow: 0 4px 0 var(--panel-shadow);
+      position: relative;
+    }
+    /* 特別タイプ枠（金・虹を使わず、二重線＋斜線帯で希少感を演出） */
+    .g-card.is-special {
+      border-width: 3.5px;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 12px,
+        var(--special-stripe) 12px,
+        var(--special-stripe) 20px
+      );
+    }
+    .g-card.is-special::before {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      border: 2px solid var(--school);
+      border-radius: 11px;
+      pointer-events: none;
+    }
+    /* 声かけ選手枠（色だけでなく、左タブラインの形状でも判別） */
+    .g-card.is-scouted::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 7px;
+      background: var(--school);
+      border-radius: 12px 0 0 12px;
+      border-right: 2px solid var(--panel-stroke);
+      pointer-events: none;
+    }
+
+    /* バッジ群 */
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .pos-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 40px;
+      padding: 2px 8px;
+      border-radius: 7px;
+      background: var(--school);
+      color: var(--school-on);
+      border: 2px solid var(--school-outline);
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    /* 声かけラベル：リボン切り欠き型＋星SVG＋文字 */
+    .scout-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 12px 2px 7px;
+      border-radius: 999px 4px 4px 999px;
+      background: var(--ink);
+      color: var(--cream);
+      border: 2px solid var(--panel-stroke);
+      font-weight: 800;
+      clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 50%, 100% 100%, 0 100%);
+      white-space: nowrap;
+    }
+    .stage[data-theme="dark"] .scout-badge {
+      background: var(--ink);
+      color: #0B0F0E;
+      border-color: var(--ink);
+    }
+    /* 特別タイプ：紋章スタンプ（金・虹不使用） */
+    .special-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--card-inner);
+      color: var(--ink);
+      border: 2px solid var(--panel-stroke);
+      box-shadow: 0 1.5px 0 var(--panel-shadow);
+      font-weight: 900;
+      outline: 1.5px solid var(--school);
+      outline-offset: -4px;
+      white-space: nowrap;
+    }
+
+    /* 氏名（長名でも絶対に切れない設定） */
+    .player-name {
+      font-weight: 900;
+      color: var(--ink);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+      letter-spacing: 0.02em;
+    }
+
+    /* 推定ランク＆8段階ステップバー（G〜S） */
+    .rank-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--card-inner);
+      border: 2px solid var(--panel-stroke);
+      border-radius: 10px;
+      padding: 3px 10px;
+    }
+    .rank-letter-wrap {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .rank-letter {
+      font-weight: 900;
+      color: var(--ink);
+      background: var(--card-bg);
+      border: 2px solid var(--panel-stroke);
+      border-radius: 7px;
+      min-width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1.5px 0 var(--panel-shadow);
+    }
+    .rank-meter-col {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1;
+      min-width: 0;
+    }
+    .rank-meta-top {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .rank-bars {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      width: 100%;
+      height: 11px;
+    }
+    /* 通常時：点灯は高さ・実線太枠・学校色、消灯は高さ小・破線枠 */
+    .rank-seg {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bar-empty);
+      border: 1.5px dashed var(--ink-muted);
+      opacity: 0.72;
+    }
+    .rank-seg.active {
+      height: 9px;
+      background: var(--school);
+      border: 2px solid var(--school-outline);
+      opacity: 1;
+    }
+    /* 学校色が白などごく明るい色の場合：斜線模様＋太枠＋高さ差で点灯と消灯を明確に区別 */
+    .stage.is-light-school .rank-seg {
+      height: 5px;
+      background: transparent;
+      border: 1.5px dashed var(--ink-muted);
+      opacity: 0.55;
+    }
+    .stage.is-light-school .rank-seg.active {
+      height: 10px;
+      background-color: var(--school);
+      background-image: repeating-linear-gradient(
+        -45deg,
+        var(--school) 0px,
+        var(--school) 3px,
+        var(--rank-hatch) 3px,
+        var(--rank-hatch) 5px
+      );
+      border: 2px solid var(--rank-light-border);
+      opacity: 1;
+    }
+
+    /* 未来の武器タグ */
+    .weapons-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .weapon-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--card-bg);
+      border: 2px solid var(--panel-stroke);
+      font-weight: 800;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .weapon-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      transform: rotate(45deg);
+      background: var(--school);
+      border: 1px solid var(--school-outline);
+      flex-shrink: 0;
+    }
+    .stage.is-light-school .weapon-dot {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        var(--school) 0px,
+        var(--school) 2px,
+        var(--rank-hatch) 2px,
+        var(--rank-hatch) 3.5px
+      );
+      border-color: var(--rank-light-border);
+    }
+
+    /* ひとこと点滅「…」アニメーション（動きを減らす時は静止表示） */
+    .blink-dots span {
+      display: inline-block;
+      animation: dotPulse 1.2s infinite ease-in-out;
+    }
+    .blink-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .blink-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes dotPulse {
+      0%, 100% { opacity: 0.25; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(-2px); }
+    }
+
+    /* 自動開封1.8秒プログレスバー */
+    .auto-timer-track {
+      width: 100%;
+      height: 6px;
+      background: var(--bar-empty);
+      border: 1.5px solid var(--panel-stroke);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+    .auto-timer-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--school);
+    }
+
+    /* 整列ズームモーション */
+    .anim-zoom-in {
+      animation: cardZoom 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes cardZoom {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* 動きを減らす設定（OS設定 & 手動模擬クラス両対応） */
+    @media (prefers-reduced-motion: reduce) {
+      .blink-dots span,
+      .anim-zoom-in {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      .g-btn {
+        transition: none !important;
+      }
+    }
+    .stage.reduce-motion .blink-dots span,
+    .stage.reduce-motion .anim-zoom-in {
+      animation: none !important;
+      opacity: 1 !important;
+      transform: none !important;
+    }
+    .stage.reduce-motion .g-btn {
+      transition: none !important;
+    }
+
+    /* ============================================================
+       C案：12人整列ボード合流（俯瞰ピッチ＋ズームカード構図）
+       縦寸法配分（安全領域高さ 357px 内）：
+         topbar 44px + gap 5px + board 84px + connector 8px
+         + card 150px (+影4px) + footer余白 15px + footerボタン 44px (+影3px)
+         = 350px（影込み 353px <= 357px）
+         カード影〜ボタン上端の距離 = 11px（>= 8px）
+       ============================================================ */
+    .roster-board {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-rows: repeat(2, 35px);
+      gap: 4px;
+      margin-top: 5px;
+      background: rgba(11, 15, 14, 0.14);
+      padding: 3px;
+      border-radius: 12px;
+      border: 2px solid var(--pitch-line);
+      flex-shrink: 0;
+    }
+    .stage[data-theme="dark"] .roster-board {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--pitch-line);
+    }
+    .roster-slot {
+      background: var(--card-bg);
+      border: 2px solid var(--panel-stroke);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 5px;
+      position: relative;
+      overflow: hidden;
+    }
+    .roster-slot.empty {
+      background: rgba(253, 246, 227, 0.24);
+      border-style: dashed;
+      border-color: var(--pitch-line);
+      justify-content: center;
+      color: #FDF6E3;
+      font-weight: 800;
+    }
+    .stage[data-theme="dark"] .roster-slot.empty {
+      background: rgba(248, 250, 252, 0.06);
+      color: var(--ink-muted);
+    }
+    .roster-slot.current {
+      background: var(--school);
+      color: var(--school-on);
+      border: 2.5px solid var(--school-outline);
+      box-shadow: 0 2px 0 var(--panel-shadow);
+    }
+    .roster-slot.current-hidden {
+      background: var(--card-bg);
+      color: var(--ink);
+      border: 3px solid var(--school);
+      box-shadow: 0 0 0 2px var(--panel-stroke);
+    }
+    .roster-slot.done-slot {
+      opacity: 0.94;
+    }
+    .slot-pos {
+      font-weight: 900;
+      white-space: nowrap;
+      line-height: 1;
+    }
+    .slot-scout-mark {
+      position: absolute;
+      top: 1px;
+      right: 2px;
+      width: 10px;
+      height: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .connector-row {
+      height: 8px;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .layout-c-card {
+      height: 150px;
+      padding: 6px 16px 6px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .layout-c-avatar {
+      width: 124px;
+      height: 128px;
+      flex-shrink: 0;
+      background: var(--card-inner);
+      border: 2.5px solid var(--panel-stroke);
+      border-radius: 12px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .layout-c-mid {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .stage-footer-bar {
+      height: 44px;
+      margin-top: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    /* ============================================================
+       追加状態：12人全員整列一覧（まとめて飛ばす後）
+       縦寸法配分（安全領域高さ 357px 内）：
+         topbar 44px + gap 10px + grid 242px (+影2px)
+         + footer余白 13px + footerボタン 44px (+影3px)
+         = 353px（影込み 356px <= 357px）
+         カード影〜ボタン上端の距離 = 11px（>= 8px）
+       ============================================================ */
+    .summary-grid {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: repeat(3, 76px);
+      gap: 7px 8px;
+      height: 242px;
+      flex-shrink: 0;
+    }
+    .summary-card {
+      background: var(--card-bg);
+      color: var(--ink);
+      border: 2.5px solid var(--panel-stroke);
+      border-radius: 11px;
+      box-shadow: 0 2px 0 var(--panel-shadow);
+      padding: 4px 6px 4px 8px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      position: relative;
+      overflow: hidden;
+    }
+    .summary-card.is-scouted {
+      padding-left: 11px;
+    }
+    .summary-card.is-scouted::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 5px;
+      background: var(--school);
+      border-right: 1.5px solid var(--panel-stroke);
+      pointer-events: none;
+    }
+    .summary-card.is-special {
+      border-width: 3px;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 9px,
+        var(--special-stripe) 9px,
+        var(--special-stripe) 15px
+      );
+      outline: 1.5px solid var(--school);
+      outline-offset: -4px;
+    }
+    .summary-avatar {
+      width: 48px;
+      height: 58px;
+      flex-shrink: 0;
+      background: var(--card-inner);
+      border: 2px solid var(--panel-stroke);
+      border-radius: 8px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .summary-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+    }
+    .summary-top-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .sum-pos {
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--school);
+      color: var(--school-on);
+      border: 1.5px solid var(--school-outline);
+      font-weight: 900;
+      white-space: nowrap;
+      line-height: 1.15;
+    }
+    .sum-rank {
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--card-inner);
+      color: var(--ink);
+      border: 1.5px solid var(--panel-stroke);
+      font-weight: 900;
+      white-space: nowrap;
+      line-height: 1.15;
+    }
+    .summary-name {
+      font-weight: 900;
+      color: var(--ink);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+      line-height: 1.15;
+    }
+    .summary-marks {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 3px;
+    }
+    .sum-scout-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 1px 7px 1px 4px;
+      border-radius: 999px 3px 3px 999px;
+      background: var(--ink);
+      color: var(--cream);
+      font-weight: 800;
+      line-height: 1.1;
+      clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 50%, 100% 100%, 0 100%);
+      white-space: nowrap;
+    }
+    .stage[data-theme="dark"] .sum-scout-mark {
+      background: var(--ink);
+      color: #0B0F0E;
+    }
+    .sum-special-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--card-inner);
+      color: var(--ink);
+      border: 1.5px solid var(--panel-stroke);
+      font-weight: 900;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+    .summary-footer-bar {
+      height: 44px;
+      margin-top: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-shrink: 0;
+    }
+
+    /* 報告遷移トースト（alert不使用） */
+    .stage-toast {
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 15, 14, 0.56);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+    }
+    .stage-toast.show {
+      display: flex;
+    }
+    .toast-box {
+      background: var(--card-bg);
+      color: var(--ink);
+      border: 3.5px solid var(--panel-stroke);
+      box-shadow: 0 5px 0 var(--panel-shadow);
+      border-radius: 18px;
+      padding: 18px 26px;
+      max-width: 480px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+    }
+
+    /* ============================================================
+       ステージ外：操作パネル＆C案メモ
+       ============================================================ */
+    .controls-panel {
+      background: var(--host-surface);
+      border: 1px solid var(--host-border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ctrl-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .ctrl-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--host-sub);
+      min-width: 82px;
+    }
+    .ctrl-btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--host-border);
+      background: var(--host-bg);
+      color: var(--host-text);
+      cursor: pointer;
+    }
+    .ctrl-btn.active {
+      background: #1f2924;
+      color: #ffffff;
+      border-color: #1f2924;
+    }
+    body[data-host-theme="dark"] .ctrl-btn.active {
+      background: #f1f5f3;
+      color: #0b0f0e;
+      border-color: #f1f5f3;
+    }
+    .ctrl-btn.accent-run {
+      background: #7E22CE;
+      color: #FFFFFF;
+      border-color: #581C87;
+    }
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 2px solid var(--host-border);
+      cursor: pointer;
+      position: relative;
+    }
+    .swatch.active {
+      outline: 2.5px solid var(--host-text);
+      outline-offset: 2px;
+    }
+    .color-picker-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--host-sub);
+      font-weight: 700;
+    }
+    .color-picker-wrap input[type="color"] {
+      width: 30px;
+      height: 28px;
+      border: 1px solid var(--host-border);
+      border-radius: 6px;
+      background: none;
+      cursor: pointer;
+    }
+
+    .note-card {
+      background: var(--host-surface);
+      border: 1.5px solid #7E22CE;
+      box-shadow: 0 0 0 2px rgba(126, 34, 206, 0.14);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .note-card h3 {
+      font-size: 13px;
+      font-weight: 900;
+    }
+    .note-card p {
+      font-size: 12px;
+      color: var(--host-sub);
+      line-height: 1.45;
+    }
+    .note-card strong {
+      color: var(--host-text);
+    }
+    .note-meta {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--host-sub);
+    }
+  </style>
+</head>
+<body data-host-theme="light">
+  <div class="workspace">
+    <!-- ステージ外ヘッダー：文字数実測・案内 -->
+    <header class="host-header">
+      <div>
+        <div class="host-title">高校サッカー監督｜新入生の入部発表 C案（12人の整列）</div>
+        <div class="host-subtitle">844×390 実機枠（安全領域：左44・右44・上12・下21）／インラインSVG・外部リソース不使用・金虹装飾なし</div>
+      </div>
+      <div class="host-metrics">
+        <span class="metric-pill ok" id="charCountPill">表示文字数: -- / 250字</span>
+        <span class="metric-pill" id="contrastPill">学校色文字: 白</span>
+      </div>
+    </header>
+
+    <!-- 844×390 ステージ領域 -->
+    <div class="stage-shell" id="stageShell">
+      <div class="stage-scale-box" id="stageScaleBox">
+        <div class="stage" id="stage" data-theme="pop" role="region" aria-label="入部発表プレビュー画面 844x390">
+          <!-- 背景SVG（線画ピッチ） -->
+          <svg class="stage-bg-svg" id="stageBgSvg" viewBox="0 0 844 390" aria-hidden="true"></svg>
+
+          <!-- 安全領域の内側コンテンツ（756 × 357） -->
+          <div class="safe-area" id="safeArea"></div>
+
+          <!-- 安全領域ガイドオーバーレイ（任意ON） -->
+          <div class="safe-guide" aria-hidden="true">
+            <span class="safe-guide-tag">安全領域 756×357（左44 右44 上12 下21）</span>
+          </div>
+
+          <!-- alert不使用のインライン遷移通知 -->
+          <div class="stage-toast" id="stageToast" role="dialog" aria-modal="true" aria-labelledby="toastTitle">
+            <div class="toast-box">
+              <div class="t-24" id="toastTitle" style="font-weight:900;">遷移プレビュー</div>
+              <div class="t-13" id="toastBody" style="font-weight:700;"></div>
+              <button type="button" class="g-btn g-btn-primary" id="toastCloseBtn">確認して戻る</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 844×390 の外に配置する切替コントローラ -->
+    <section class="controls-panel" aria-label="プレビュー切替パネル">
+      <div class="ctrl-row">
+        <span class="ctrl-label">画面状態</span>
+        <button type="button" class="ctrl-btn active" data-state="hidden">1 伏せた状態</button>
+        <button type="button" class="ctrl-btn" data-state="normal">2 一般入部</button>
+        <button type="button" class="ctrl-btn" data-state="scouted">3 声をかけた選手</button>
+        <button type="button" class="ctrl-btn" data-state="special">4 特別＋未来の武器2個</button>
+        <button type="button" class="ctrl-btn" data-state="summary">5 全員一覧（飛ばす後）</button>
+        <button type="button" class="ctrl-btn accent-run" id="runFlowBtn">▶ 1.8秒自動開封を体験</button>
+      </div>
+
+      <div class="ctrl-row">
+        <span class="ctrl-label">テーマ・色</span>
+        <button type="button" class="ctrl-btn active" data-theme-btn="pop">ポップ（初期）</button>
+        <button type="button" class="ctrl-btn" data-theme-btn="dark">ダーク</button>
+        <span style="margin-left:8px; font-size:12px; color:var(--host-sub); font-weight:700;">学校色:</span>
+        <button type="button" class="swatch active" data-school="#7E22CE" style="background:#7E22CE;" title="初期紫 #7E22CE" aria-label="紫"></button>
+        <button type="button" class="swatch" data-school="#FACC15" style="background:#FACC15;" title="黄色（黒文字テスト）" aria-label="黄"></button>
+        <button type="button" class="swatch" data-school="#FFFFFF" style="background:#FFFFFF;" title="白（黒文字・バー斜線テスト）" aria-label="白"></button>
+        <button type="button" class="swatch" data-school="#2563EB" style="background:#2563EB;" title="青" aria-label="青"></button>
+        <button type="button" class="swatch" data-school="#15803D" style="background:#15803D;" title="深緑" aria-label="深緑"></button>
+        <button type="button" class="swatch" data-school="#DC2626" style="background:#DC2626;" title="赤" aria-label="赤"></button>
+        <label class="color-picker-wrap">
+          任意
+          <input type="color" id="schoolColorPicker" value="#7E22CE" aria-label="学校色カスタム選択" />
+        </label>
+      </div>
+
+      <div class="ctrl-row">
+        <span class="ctrl-label">項目・検証</span>
+        <button type="button" class="ctrl-btn" id="toggleLongNameBtn">長い氏名テスト: OFF</button>
+        <button type="button" class="ctrl-btn" id="toggleLastBtn">最後の1人(12/12): OFF</button>
+        <button type="button" class="ctrl-btn" id="toggleHiddenScoutBtn">伏せ時ひとこと: 一般</button>
+        <button type="button" class="ctrl-btn" id="toggleMotionBtn">動きを減らす(模擬): OFF</button>
+        <button type="button" class="ctrl-btn" id="toggleGuideBtn">安全領域ガイド: OFF</button>
+      </div>
+
+      <div class="ctrl-row" id="specialTypeRow" style="display:none;">
+        <span class="ctrl-label">特別タイプ</span>
+        <button type="button" class="ctrl-btn active" data-special="クラッキ">クラッキ</button>
+        <button type="button" class="ctrl-btn" data-special="守護神">守護神</button>
+        <button type="button" class="ctrl-btn" data-special="怪物">怪物</button>
+        <button type="button" class="ctrl-btn" data-special="ファンタジスタ">ファンタジスタ</button>
+        <button type="button" class="ctrl-btn" data-special="闘将">闘将</button>
+      </div>
+    </section>
+
+    <!-- C案メモ -->
+    <section class="note-card" aria-label="採用案の概要">
+      <h3>C案 12人整列ボード合流（採用案）</h3>
+      <div class="note-meta">構図：上段6×2整列ボード＋下段ワイド発表カード／「まとめて飛ばす」で4×3の12人全員一覧を表示</div>
+      <p><strong>ねらい：</strong>同期12人が埋まる進捗とポジション構成が見渡せ、連続でめくるテンポと収集感が出やすい。</p>
+      <p><strong>弱点：</strong>上段の整列枠が常時場所を取るため、1人あたりの顔・ユニの迫力は単体アップ案より小さくなる。</p>
+    </section>
+  </div>
+
+  <script>
+    /* ============================================================
+       データ定義（必須項目のみ。追加項目・禁止項目は一切なし）
+       ============================================================ */
+    const RANK_WORDS = {
+      G: "基礎段階",
+      F: "発展途上",
+      E: "県下位",
+      D: "県平均",
+      C: "県上位",
+      B: "県トップ級",
+      A: "全国上位",
+      S: "全国トップ級"
+    };
+    const RANK_ORDER = ["G", "F", "E", "D", "C", "B", "A", "S"];
+
+    const PLAYERS = {
+      normal: {
+        slotIndex: 4, // 5/12人目
+        name: "森本 悠斗",
+        longName: "勅使河原 丈一郎",
+        pos: "CMF",
+        rank: "D",
+        scouted: false,
+        specialType: null,
+        weapons: [],
+        appearance: {
+          skin: "#f4c09a",
+          skinShade: "#d28f68",
+          hairMain: "#5a3622",
+          hairHi: "#a46b44",
+          hairType: "wavy",
+          eyeCol: "#5c3c24",
+          eyeHi: "#c28858",
+          browW: 1.08,
+          emotion: "smile",
+          turn: 0.14,
+          age: 0.05,
+          stripe: "stripe"
+        }
+      },
+      scouted: {
+        slotIndex: 5, // 6/12人目
+        name: "白石 颯太",
+        longName: "五十嵐 龍之介太郎",
+        pos: "左WG",
+        rank: "B",
+        scouted: true,
+        specialType: null,
+        weapons: ["未来の突破口"],
+        appearance: {
+          skin: "#f7c9a6",
+          skinShade: "#d99875",
+          hairMain: "#182235",
+          hairHi: "#3d5a8a",
+          hairType: "spiky",
+          eyeCol: "#1e4fa8",
+          eyeHi: "#60a5fa",
+          browW: 1.05,
+          emotion: "determined",
+          turn: 0.22,
+          age: 0.1,
+          stripe: "sash"
+        }
+      },
+      special: {
+        slotIndex: 6, // 7/12人目
+        name: "藤堂 蓮",
+        longName: "武者小路 綾乃介",
+        pos: "CF",
+        rank: "S",
+        scouted: false,
+        specialType: "クラッキ",
+        weapons: ["未来のエース", "未来の点取り屋"],
+        appearance: {
+          skin: "#f6cbb0",
+          skinShade: "#d19272",
+          hairMain: "#231f33",
+          hairHi: "#5e5587",
+          hairType: "swept",
+          eyeCol: "#312e81",
+          eyeHi: "#818cf8",
+          browW: 1.12,
+          emotion: "proud",
+          turn: -0.14,
+          age: 0.15,
+          stripe: "center"
+        }
+      }
+    };
+
+    // 12人全員整列一覧＆上段整列ボード共通の同期データ
+    const FULL_ROSTER = [
+      {
+        name: "川口 大地", longName: "川口 大地", pos: "GK", rank: "E", scouted: false, specialType: null,
+        appearance: { skin: "#e9ad86", skinShade: "#be7c57", hairMain: "#2b2421", hairHi: "#5e5047", hairType: "buzz", eyeCol: "#29221d", eyeHi: "#78665a", emotion: "determined", stripe: "stripe" }
+      },
+      {
+        name: "斎藤 健太", longName: "斎藤 健太", pos: "CB", rank: "D", scouted: false, specialType: null,
+        appearance: { skin: "#f8d0b2", skinShade: "#d89d7d", hairMain: "#1f2b38", hairHi: "#4e6f8c", hairType: "parted", eyeCol: "#1e3a5f", eyeHi: "#689cd2", emotion: "smile", stripe: "stripe" }
+      },
+      {
+        name: "黒田 翔馬", longName: "黒田 翔馬", pos: "右SB", rank: "C", scouted: false, specialType: null,
+        appearance: { skin: "#f7c9a6", skinShade: "#d99875", hairMain: "#182235", hairHi: "#3d5a8a", hairType: "spiky", eyeCol: "#1e4fa8", eyeHi: "#60a5fa", emotion: "smile", stripe: "stripe" }
+      },
+      {
+        name: "三浦 航", longName: "三浦 航", pos: "DMF", rank: "E", scouted: false, specialType: null,
+        appearance: { skin: "#f6cbb0", skinShade: "#d19272", hairMain: "#231f33", hairHi: "#5e5587", hairType: "swept", eyeCol: "#312e81", eyeHi: "#818cf8", emotion: "determined", stripe: "stripe" }
+      },
+      PLAYERS.normal,
+      PLAYERS.scouted,
+      PLAYERS.special,
+      {
+        name: "原田 湊", longName: "原田 湊", pos: "左SB", rank: "F", scouted: false, specialType: null,
+        appearance: { skin: "#dca180", skinShade: "#ad6d4d", hairMain: "#1f2937", hairHi: "#475569", hairType: "parted", eyeCol: "#1f2937", eyeHi: "#64748b", emotion: "smile", stripe: "stripe" }
+      },
+      {
+        name: "高橋 翼", longName: "高橋 翼", pos: "CB", rank: "C", scouted: true, specialType: null,
+        appearance: { skin: "#e9ad86", skinShade: "#be7c57", hairMain: "#2b2421", hairHi: "#5e5047", hairType: "buzz", eyeCol: "#29221d", eyeHi: "#78665a", emotion: "determined", stripe: "sash" }
+      },
+      {
+        name: "佐伯 涼真", longName: "佐伯 涼真", pos: "右WG", rank: "A", scouted: false, specialType: null,
+        appearance: { skin: "#f2cbb5", skinShade: "#c99377", hairMain: "#b58d52", hairHi: "#e3cc98", hairType: "swept", eyeCol: "#2b6cb0", eyeHi: "#90cdf4", emotion: "proud", stripe: "stripe" }
+      },
+      {
+        name: "野口 蒼", longName: "野口 蒼", pos: "CMF", rank: "G", scouted: false, specialType: null,
+        appearance: { skin: "#f4c09a", skinShade: "#d28f68", hairMain: "#5a3622", hairHi: "#a46b44", hairType: "wavy", eyeCol: "#5c3c24", eyeHi: "#c28858", emotion: "smile", stripe: "stripe" }
+      },
+      {
+        name: "石井 拓海", longName: "石井 拓海", pos: "CF", rank: "D", scouted: false, specialType: null,
+        appearance: { skin: "#f8d0b2", skinShade: "#d89d7d", hairMain: "#1f2b38", hairHi: "#4e6f8c", hairType: "spiky", eyeCol: "#1e3a5f", eyeHi: "#689cd2", emotion: "smile", stripe: "stripe" }
+      }
+    ];
+
+    // アプリケーション状態
+    const appState = {
+      viewState: "hidden",   // hidden | normal | scouted | special | summary
+      theme: "pop",          // pop | dark
+      schoolColor: "#7E22CE",
+      longName: false,       // 長い氏名テスト
+      isLast: false,         // 最後の1人（12/12）テスト
+      hiddenScouted: false,  // 伏せ状態のひとこと種別（一般 / 声かけ）
+      specialType: "クラッキ",
+      reduceMotion: false,
+      showGuide: false,
+      // 演出タイマー管理
+      autoOpenTimer: null,
+      autoOpenRaf: null,
+      autoOpenStart: 0,
+      lockTimer: null,
+      lockRaf: null,
+      lockUntil: 0,
+      pendingRevealTarget: "normal"
+    };
+
+    /* ============================================================
+       コントラスト自動判定（黄や白でも読めるように白黒を自動選択）
+       ============================================================ */
+    function hexToRgb(hex) {
+      const clean = hex.replace("#", "").trim();
+      const full = clean.length === 3
+        ? clean.split("").map(c => c + c).join("")
+        : clean.padEnd(6, "0").slice(0, 6);
+      const num = parseInt(full, 16);
+      return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+    }
+    function relativeLuminance({ r, g, b }) {
+      const toLinear = v => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+    }
+    function getContrastRatio(l1, l2) {
+      const hi = Math.max(l1, l2);
+      const lo = Math.min(l1, l2);
+      return (hi + 0.05) / (lo + 0.05);
+    }
+    function getAccessibleOnColor(bgHex) {
+      const lum = relativeLuminance(hexToRgb(bgHex));
+      const darkHex = "#1E1813";
+      const whiteHex = "#FFFFFF";
+      const cDark = getContrastRatio(lum, relativeLuminance(hexToRgb(darkHex)));
+      const cWhite = getContrastRatio(lum, relativeLuminance(hexToRgb(whiteHex)));
+      return cDark >= cWhite ? darkHex : whiteHex;
+    }
+    function applySchoolTheme() {
+      const root = document.documentElement;
+      const stage = document.getElementById("stage");
+      const lum = relativeLuminance(hexToRgb(appState.schoolColor));
+      const onCol = getAccessibleOnColor(appState.schoolColor);
+
+      root.style.setProperty("--school", appState.schoolColor);
+      root.style.setProperty("--school-on", onCol);
+
+      // 白や非常に明るい学校色の場合はバーの点灯／消灯を模様で区別するフラグを付与
+      const isLightSchool = lum >= 0.80;
+      if (stage) {
+        stage.classList.toggle("is-light-school", isLightSchool);
+      }
+
+      // 白・明るい学校色をダークやポップ背景に置いた時の縁取り確保
+      const outline = appState.theme === "dark"
+        ? (lum < 0.08 ? "#F8FAFC" : "#0B0F0E")
+        : "#3A2E25";
+      root.style.setProperty("--school-outline", outline);
+
+      const pill = document.getElementById("contrastPill");
+      if (pill) {
+        const label = onCol === "#FFFFFF" ? "白文字" : "黒文字";
+        const barHint = isLightSchool ? " / バー模様ON" : "";
+        pill.textContent = `学校色 ${appState.schoolColor.toUpperCase()} / 自動: ${label}${barHint}`;
+      }
+    }
+
+    /* ============================================================
+       インラインSVG部品（3層ヘア＋縦グラデ虹彩＋立体ユニフォーム）
+       ============================================================ */
+    let svgUid = 0;
+
+    function clampNum(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function shadeHex(hex, factor) {
+      const { r, g, b } = hexToRgb(hex);
+      const cr = clampNum(Math.round(r * factor), 0, 255);
+      const cg = clampNum(Math.round(g * factor), 0, 255);
+      const cb = clampNum(Math.round(b * factor), 0, 255);
+      return `rgb(${cr},${cg},${cb})`;
+    }
+
+    function radToDeg(r) {
+      return (r * 180 / Math.PI).toFixed(1);
+    }
+
+    // 後ろ髪レイヤー
+    function buildHairBackSVG(type, hairMain, U) {
+      if (type === "buzz") return "";
+      if (type === "spiky") {
+        return `
+          <path d="M${(-0.88*U).toFixed(1)} ${(0.14*U).toFixed(1)}
+                   L${(-1.02*U).toFixed(1)} ${(-0.34*U).toFixed(1)}
+                   L${(-0.84*U).toFixed(1)} ${(-0.92*U).toFixed(1)}
+                   L${(0.84*U).toFixed(1)} ${(-0.92*U).toFixed(1)}
+                   L${(1.02*U).toFixed(1)} ${(-0.32*U).toFixed(1)}
+                   L${(0.88*U).toFixed(1)} ${(0.16*U).toFixed(1)}
+                   L${(0.56*U).toFixed(1)} ${(0.48*U).toFixed(1)}
+                   L${(-0.56*U).toFixed(1)} ${(0.48*U).toFixed(1)} Z"
+                fill="${hairMain}" stroke="#0f172a" stroke-width="${(0.036*U).toFixed(2)}" stroke-linejoin="round"/>
+        `;
+      }
+      return `
+        <ellipse cx="0" cy="${(-0.22*U).toFixed(1)}" rx="${(0.89*U).toFixed(1)}" ry="${(0.86*U).toFixed(1)}"
+                 fill="${hairMain}" stroke="#0f172a" stroke-width="${(0.032*U).toFixed(2)}"/>
+      `;
+    }
+
+    // 前髪＋光沢ハイライト弧レイヤー
+    function buildHairFrontSVG(type, hairMain, hairHi, tx, U, outline) {
+      const shiftX = (tx * 0.08 * U).toFixed(1);
+      const sw = (0.038 * U).toFixed(2);
+      let bangs = "";
+
+      if (type === "spiky") {
+        bangs = `
+          <path d="M${(-0.86*U).toFixed(1)} ${(-0.16*U).toFixed(1)}
+                   Q${(-0.92*U).toFixed(1)} ${(-0.98*U).toFixed(1)} ${(-0.24*U).toFixed(1)} ${(-1.10*U).toFixed(1)}
+                   L${(-0.08*U).toFixed(1)} ${(-1.28*U).toFixed(1)}
+                   L${(0.12*U).toFixed(1)} ${(-1.08*U).toFixed(1)}
+                   L${(0.38*U).toFixed(1)} ${(-1.22*U).toFixed(1)}
+                   Q${(0.92*U).toFixed(1)} ${(-0.96*U).toFixed(1)} ${(0.86*U).toFixed(1)} ${(-0.14*U).toFixed(1)}
+                   L${(0.68*U).toFixed(1)} ${(-0.02*U).toFixed(1)}
+                   L${(0.46*U).toFixed(1)} ${(-0.34*U).toFixed(1)}
+                   L${(0.28*U).toFixed(1)} ${(-0.04*U).toFixed(1)}
+                   L${(0.08*U).toFixed(1)} ${(-0.40*U).toFixed(1)}
+                   L${(-0.14*U).toFixed(1)} ${(-0.02*U).toFixed(1)}
+                   L${(-0.34*U).toFixed(1)} ${(-0.36*U).toFixed(1)}
+                   L${(-0.62*U).toFixed(1)} ${(-0.02*U).toFixed(1)} Z"
+                fill="${hairMain}" stroke="${outline}" stroke-width="${sw}" stroke-linejoin="round"/>
+        `;
+      } else if (type === "wavy") {
+        bangs = `
+          <path d="M${(-0.87*U).toFixed(1)} ${(-0.28*U).toFixed(1)}
+                   A${(0.87*U).toFixed(1)} ${(0.87*U).toFixed(1)} 0 0 1 ${(0.87*U).toFixed(1)} ${(-0.28*U).toFixed(1)}
+                   L${(0.76*U).toFixed(1)} ${(-0.04*U).toFixed(1)}
+                   Q${(0.38*U).toFixed(1)} ${(-0.46*U).toFixed(1)} ${(0.12*U).toFixed(1)} ${(-0.08*U).toFixed(1)}
+                   Q${(-0.22*U).toFixed(1)} ${(-0.46*U).toFixed(1)} ${(-0.66*U).toFixed(1)} ${(-0.04*U).toFixed(1)} Z"
+                fill="${hairMain}" stroke="${outline}" stroke-width="${sw}" stroke-linejoin="round"/>
+        `;
+      } else if (type === "parted") {
+        bangs = `
+          <path d="M${(-0.86*U).toFixed(1)} ${(-0.28*U).toFixed(1)}
+                   A${(0.86*U).toFixed(1)} ${(0.86*U).toFixed(1)} 0 0 1 ${(0.86*U).toFixed(1)} ${(-0.28*U).toFixed(1)}
+                   L${(0.78*U).toFixed(1)} ${(-0.02*U).toFixed(1)}
+                   Q${(0.34*U).toFixed(1)} ${(-0.48*U).toFixed(1)} ${(-0.06*U).toFixed(1)} ${(-0.44*U).toFixed(1)}
+                   Q${(-0.38*U).toFixed(1)} ${(-0.46*U).toFixed(1)} ${(-0.78*U).toFixed(1)} ${(-0.02*U).toFixed(1)} Z"
+                fill="${hairMain}" stroke="${outline}" stroke-width="${sw}" stroke-linejoin="round"/>
+        `;
+      } else if (type === "buzz") {
+        bangs = `
+          <path d="M${(-0.82*U).toFixed(1)} ${(-0.28*U).toFixed(1)}
+                   A${(0.82*U).toFixed(1)} ${(0.82*U).toFixed(1)} 0 0 1 ${(0.82*U).toFixed(1)} ${(-0.28*U).toFixed(1)}
+                   Q0 ${(-0.46*U).toFixed(1)} ${(-0.82*U).toFixed(1)} ${(-0.26*U).toFixed(1)} Z"
+                fill="${hairMain}" stroke="${outline}" stroke-width="${sw}" stroke-linejoin="round"/>
+        `;
+      } else {
+        bangs = `
+          <path d="M${(-0.87*U).toFixed(1)} ${(-0.28*U).toFixed(1)}
+                   A${(0.87*U).toFixed(1)} ${(0.87*U).toFixed(1)} 0 0 1 ${(0.87*U).toFixed(1)} ${(-0.28*U).toFixed(1)}
+                   L${(0.78*U).toFixed(1)} ${(-0.02*U).toFixed(1)}
+                   Q${(0.18*U).toFixed(1)} ${(-0.40*U).toFixed(1)} ${(-0.26*U).toFixed(1)} ${(-0.04*U).toFixed(1)}
+                   Q${(-0.52*U).toFixed(1)} ${(-0.36*U).toFixed(1)} ${(-0.80*U).toFixed(1)} ${(-0.10*U).toFixed(1)} Z"
+                fill="${hairMain}" stroke="${outline}" stroke-width="${sw}" stroke-linejoin="round"/>
+        `;
+      }
+
+      const hlArc = type === "buzz" ? "" : `
+        <path d="M${(Math.cos(Math.PI * 1.18) * 0.62 * U).toFixed(1)} ${(-0.26 * U + Math.sin(Math.PI * 1.18) * 0.62 * U).toFixed(1)}
+                 A${(0.62*U).toFixed(1)} ${(0.62*U).toFixed(1)} 0 0 1 ${(Math.cos(Math.PI * 1.62) * 0.62 * U).toFixed(1)} ${(-0.26 * U + Math.sin(Math.PI * 1.62) * 0.62 * U).toFixed(1)}"
+              fill="none" stroke="${hairHi}" stroke-width="${(0.085*U).toFixed(2)}" stroke-linecap="round"/>
+      `;
+
+      return `<g transform="translate(${shiftX}, 0)">${bangs}${hlArc}</g>`;
+    }
+
+    // 両目・眉
+    function buildEyesAndBrowsSVG(pf, emotion, tx, U, idPrefix, isMini) {
+      const eyeY = 0.01 * U;
+      const browCol = shadeHex(pf.hairMain, 0.85);
+      const browW = (0.058 * (pf.browW || 1) * U).toFixed(2);
+      const lashW = (0.075 * U).toFixed(2);
+
+      return [-1, 1].map((side, idx) => {
+        const isFar = (side > 0 && tx < -0.1) || (side < 0 && tx > 0.1);
+        const shrink = isFar ? clampNum(1 - Math.abs(tx) * 0.45, 0.56, 1) : 1;
+        const ex = (side * 0.31 * U * shrink + tx * 0.22 * U);
+        const ew = 0.23 * U * shrink;
+        const eh = (emotion === "determined" ? 0.155 : 0.20) * U;
+        const eyeClipId = `${idPrefix}eye${idx}`;
+        const irisR = 0.145 * U;
+        const gx = tx * 0.04 * U;
+        const whitePath = `M${(-ew).toFixed(2)} ${(0.02*U).toFixed(2)} Q0 ${(-eh*1.15).toFixed(2)} ${ew.toFixed(2)} 0 Q0 ${(eh*0.95).toFixed(2)} ${(-ew).toFixed(2)} ${(0.02*U).toFixed(2)} Z`;
+
+        const byIn = (emotion === "determined" || emotion === "shout" ? -0.19 : -0.24) * U;
+        const byOut = (emotion === "determined" || emotion === "shout" ? -0.28 : -0.28) * U;
+        const browPath = side < 0
+          ? `M${(-ew*1.05).toFixed(2)} ${byOut.toFixed(2)} Q0 ${(Math.min(byIn, byOut) - 0.03*U).toFixed(2)} ${(ew*0.9).toFixed(2)} ${byIn.toFixed(2)}`
+          : `M${(-ew*0.9).toFixed(2)} ${byIn.toFixed(2)} Q0 ${(Math.min(byIn, byOut) - 0.03*U).toFixed(2)} ${(ew*1.05).toFixed(2)} ${byOut.toFixed(2)}`;
+
+        if (isMini) {
+          return `
+            <g transform="translate(${ex.toFixed(2)}, ${eyeY.toFixed(2)})">
+              <ellipse cx="0" cy="0" rx="${(ew*0.85).toFixed(2)}" ry="${(eh*0.95).toFixed(2)}" fill="#ffffff"/>
+              <ellipse cx="${gx.toFixed(2)}" cy="0" rx="${(irisR*0.88*shrink).toFixed(2)}" ry="${(irisR*0.95).toFixed(2)}" fill="${pf.eyeCol}"/>
+              <circle cx="${(gx - 0.04*U).toFixed(2)}" cy="${(-0.04*U).toFixed(2)}" r="${(0.05*U).toFixed(2)}" fill="#ffffff"/>
+              <path d="M${(-ew).toFixed(2)} ${(0.02*U).toFixed(2)} Q0 ${(-eh*1.12).toFixed(2)} ${ew.toFixed(2)} 0" fill="none" stroke="#0f172a" stroke-width="${(0.08*U).toFixed(2)}" stroke-linecap="round"/>
+              <path d="${browPath}" fill="none" stroke="${browCol}" stroke-width="${browW}" stroke-linecap="round"/>
+            </g>
+          `;
+        }
+
+        return `
+          <g transform="translate(${ex.toFixed(2)}, ${eyeY.toFixed(2)})">
+            <clipPath id="${eyeClipId}"><path d="${whitePath}"/></clipPath>
+            <path d="${whitePath}" fill="#ffffff"/>
+            <g clip-path="url(#${eyeClipId})">
+              <ellipse cx="${gx.toFixed(2)}" cy="0" rx="${(irisR*shrink).toFixed(2)}" ry="${(irisR*1.05).toFixed(2)}" fill="url(#${idPrefix}iris)"/>
+              <ellipse cx="${gx.toFixed(2)}" cy="0" rx="${(irisR*0.45*shrink).toFixed(2)}" ry="${(irisR*0.50).toFixed(2)}" fill="#0a0f1c"/>
+              <circle cx="${(gx - 0.05*U).toFixed(2)}" cy="${(-0.048*U).toFixed(2)}" r="${(0.048*U).toFixed(2)}" fill="#ffffff"/>
+              <circle cx="${(gx + 0.045*U).toFixed(2)}" cy="${(0.055*U).toFixed(2)}" r="${(0.026*U).toFixed(2)}" fill="#ffffff"/>
+            </g>
+            <path d="M${(-ew*1.04).toFixed(2)} ${(0.02*U).toFixed(2)} Q0 ${(-eh*1.18).toFixed(2)} ${(ew*1.08).toFixed(2)} ${(-0.02*U).toFixed(2)}"
+                  fill="none" stroke="#0f172a" stroke-width="${lashW}" stroke-linecap="round"/>
+            <path d="${browPath}" fill="none" stroke="${browCol}" stroke-width="${browW}" stroke-linecap="round"/>
+          </g>
+        `;
+      }).join("");
+    }
+
+    // 口
+    function buildMouthSVG(emotion, tx, U) {
+      const mx = (tx * 0.24 * U).toFixed(2);
+      const my = (0.57 * U).toFixed(2);
+      const sw = (0.045 * U).toFixed(2);
+
+      let inner = "";
+      if (emotion === "smile") {
+        inner = `
+          <path d="M${(-0.22*U).toFixed(2)} ${(-0.02*U).toFixed(2)}
+                   Q0 ${(-0.04*U).toFixed(2)} ${(0.22*U).toFixed(2)} ${(-0.02*U).toFixed(2)}
+                   Q0 ${(0.20*U).toFixed(2)} ${(-0.22*U).toFixed(2)} ${(-0.02*U).toFixed(2)} Z"
+                fill="#c85a5a" stroke="#3b1f1b" stroke-width="${sw}" stroke-linejoin="round"/>
+          <rect x="${(-0.16*U).toFixed(2)}" y="${(-0.02*U).toFixed(2)}" width="${(0.32*U).toFixed(2)}" height="${(0.055*U).toFixed(2)}" fill="#ffffff"/>
+        `;
+      } else if (emotion === "shout") {
+        inner = `
+          <path d="M${(-0.25*U).toFixed(2)} ${(-0.05*U).toFixed(2)}
+                   Q0 ${(-0.10*U).toFixed(2)} ${(0.25*U).toFixed(2)} ${(-0.05*U).toFixed(2)}
+                   Q${(0.18*U).toFixed(2)} ${(0.24*U).toFixed(2)} 0 ${(0.25*U).toFixed(2)}
+                   Q${(-0.18*U).toFixed(2)} ${(0.24*U).toFixed(2)} ${(-0.25*U).toFixed(2)} ${(-0.05*U).toFixed(2)} Z"
+                fill="#b93848" stroke="#3b1f1b" stroke-width="${sw}" stroke-linejoin="round"/>
+          <rect x="${(-0.18*U).toFixed(2)}" y="${(-0.05*U).toFixed(2)}" width="${(0.36*U).toFixed(2)}" height="${(0.068*U).toFixed(2)}" fill="#ffffff"/>
+        `;
+      } else if (emotion === "proud") {
+        inner = `
+          <path d="M${(-0.17*U).toFixed(2)} ${(0.02*U).toFixed(2)}
+                   Q${(0.03*U).toFixed(2)} ${(0.08*U).toFixed(2)} ${(0.22*U).toFixed(2)} ${(-0.04*U).toFixed(2)}"
+                fill="none" stroke="#3b1f1b" stroke-width="${sw}" stroke-linecap="round"/>
+        `;
+      } else {
+        inner = `
+          <path d="M${(-0.16*U).toFixed(2)} ${(0.02*U).toFixed(2)} L${(0.16*U).toFixed(2)} 0"
+                fill="none" stroke="#3b1f1b" stroke-width="${sw}" stroke-linecap="round"/>
+        `;
+      }
+      return `<g transform="translate(${mx}, ${my})">${inner}</g>`;
+    }
+
+    // 腕袖パーツ（バストアップ用）
+    function buildLimbArmSVG(shX, shY, upperAng, U, mainCol, subCol, lineW, rimCol) {
+      return `
+        <g transform="translate(${shX.toFixed(1)}, ${shY.toFixed(1)}) rotate(${radToDeg(upperAng)})">
+          <rect x="${(-0.24*U).toFixed(1)}" y="${(-0.12*U).toFixed(1)}" width="${(0.48*U).toFixed(1)}" height="${(0.72*U).toFixed(1)}" rx="${(0.18*U).toFixed(1)}"
+                fill="${mainCol}" stroke="#0f172a" stroke-width="${lineW}"/>
+          <rect x="${(-0.22*U).toFixed(1)}" y="${(0.45*U).toFixed(1)}" width="${(0.44*U).toFixed(1)}" height="${(0.11*U).toFixed(1)}" fill="${subCol}"/>
+          <line x1="${(-0.18*U).toFixed(1)}" y1="${(-0.05*U).toFixed(1)}" x2="${(-0.18*U).toFixed(1)}" y2="${(0.42*U).toFixed(1)}"
+                stroke="${rimCol}" stroke-width="${(0.042*U).toFixed(2)}" stroke-linecap="round"/>
+        </g>
+      `;
+    }
+
+    // 選手の顔＋ユニフォームSVG（バストアップ／整列小アイコン）
+    function renderPlayerSVG({
+      appearance = {},
+      showJersey = false,
+      size = 120,
+      width = null,
+      height = null,
+      mini = false
+    }) {
+      const idPrefix = `chr${++svgUid}_`;
+      const U = 20;
+      const lineW = (0.042 * U).toFixed(2);
+      const outline = "#0f172a";
+
+      const pf = {
+        skin: appearance.skin || "#f4c09a",
+        skinShade: appearance.skinShade || "#d28f68",
+        hairMain: appearance.hairMain || "#182235",
+        hairHi: appearance.hairHi || "#3d5a8a",
+        hairType: appearance.hairType || "wavy",
+        eyeCol: appearance.eyeCol || "#1e4fa8",
+        eyeHi: appearance.eyeHi || "#60a5fa",
+        browW: appearance.browW || 1.0,
+        emotion: appearance.emotion || "smile",
+        turn: typeof appearance.turn === "number" ? appearance.turn : 0,
+        age: typeof appearance.age === "number" ? appearance.age : 0.08,
+        stripe: appearance.stripe || "stripe"
+      };
+
+      const tx = clampNum(pf.turn, -0.45, 0.45);
+      const age = pf.age;
+      const school = appState.schoolColor;
+      const onSchool = getAccessibleOnColor(school);
+      const jerseyMain = showJersey ? school : (appState.theme === "dark" ? "#2a3742" : "#3f4f5e");
+      const jerseySub = showJersey ? onSchool : (appState.theme === "dark" ? "#94a3b8" : "#e2e8f0");
+      const rimCol = showJersey
+        ? (onSchool === "#FFFFFF" ? "rgba(224,242,254,0.82)" : "rgba(15,23,42,0.22)")
+        : "rgba(224,242,254,0.55)";
+
+      const shW = (1.02 + age * 0.10) * U;
+      const shY = 1.24 * U;
+      const hipY = 2.95 * U;
+      const chinY = (0.87 + age * 0.06) * U;
+      const cheekW = (0.76 - age * 0.04) * U;
+      const chinX = tx * 0.22 * U;
+
+      const torsoPath = `M${(-0.30*U).toFixed(1)} ${(0.98*U).toFixed(1)}
+                         Q${(-shW*0.68).toFixed(1)} ${(1.05*U).toFixed(1)} ${(-shW).toFixed(1)} ${(1.38*U).toFixed(1)}
+                         L${(-0.72*U).toFixed(1)} ${(hipY + 0.04*U).toFixed(1)}
+                         L${(0.72*U).toFixed(1)} ${(hipY + 0.04*U).toFixed(1)}
+                         L${shW.toFixed(1)} ${(1.38*U).toFixed(1)}
+                         Q${(shW*0.68).toFixed(1)} ${(1.05*U).toFixed(1)} ${(0.30*U).toFixed(1)} ${(0.98*U).toFixed(1)} Z`;
+
+      let patternSVG = "";
+      if (showJersey) {
+        if (pf.stripe === "sash") {
+          patternSVG = `<polygon points="${(-0.80*U).toFixed(1)},${(0.95*U).toFixed(1)} ${(-0.32*U).toFixed(1)},${(0.95*U).toFixed(1)} ${(0.98*U).toFixed(1)},${(2.85*U).toFixed(1)} ${(0.50*U).toFixed(1)},${(2.85*U).toFixed(1)}" fill="${jerseySub}" opacity="0.88"/>`;
+        } else if (pf.stripe === "center") {
+          patternSVG = `<rect x="${(-0.22*U).toFixed(1)}" y="${(0.95*U).toFixed(1)}" width="${(0.44*U).toFixed(1)}" height="${(2.1*U).toFixed(1)}" fill="${jerseySub}" opacity="0.88"/>`;
+        } else {
+          patternSVG = [-3, -1, 1, 3].map(i =>
+            `<rect x="${((i * 0.28 - 0.10)*U).toFixed(1)}" y="${(0.95*U).toFixed(1)}" width="${(0.18*U).toFixed(1)}" height="${(2.1*U).toFixed(1)}" fill="${jerseySub}" opacity="0.28"/>`
+          ).join("");
+        }
+      } else {
+        patternSVG = `<rect x="${(-shW).toFixed(1)}" y="${(1.56*U).toFixed(1)}" width="${(shW*2).toFixed(1)}" height="${(0.18*U).toFixed(1)}" fill="${jerseySub}" opacity="0.35"/>`;
+      }
+
+      const earLScale = clampNum(1 - tx * 0.6, 0.26, 1.12);
+      const earRScale = clampNum(1 + tx * 0.6, 0.26, 1.12);
+      const earsSVG = `
+        <ellipse cx="${(-0.75*U + tx*0.05*U).toFixed(1)}" cy="${(0.12*U).toFixed(1)}" rx="${(0.16*U*earLScale).toFixed(1)}" ry="${(0.23*U).toFixed(1)}" fill="${pf.skin}" stroke="${outline}" stroke-width="${lineW}"/>
+        <ellipse cx="${(0.75*U + tx*0.05*U).toFixed(1)}" cy="${(0.12*U).toFixed(1)}" rx="${(0.16*U*earRScale).toFixed(1)}" ry="${(0.23*U).toFixed(1)}" fill="${pf.skin}" stroke="${outline}" stroke-width="${lineW}"/>
+      `;
+
+      const faceCurve = `M${(-0.75*U).toFixed(1)} ${(-0.24*U).toFixed(1)}
+                         Q${(-0.74*U).toFixed(1)} ${(0.36*U).toFixed(1)} ${(-cheekW*0.78 + chinX*0.3).toFixed(1)} ${(0.56*U).toFixed(1)}
+                         Q${(-0.30*U + chinX*0.7).toFixed(1)} ${(0.80*U).toFixed(1)} ${chinX.toFixed(1)} ${chinY.toFixed(1)}
+                         Q${(0.32*U + chinX*0.7).toFixed(1)} ${(0.80*U).toFixed(1)} ${(cheekW*0.78 + chinX*0.3).toFixed(1)} ${(0.56*U).toFixed(1)}
+                         Q${(0.74*U).toFixed(1)} ${(0.36*U).toFixed(1)} ${(0.75*U).toFixed(1)} ${(-0.24*U).toFixed(1)}`;
+
+      const blushSVG = (pf.emotion === "smile" && !mini) ? `
+        <ellipse cx="${(-0.38*U + tx*0.14*U).toFixed(1)}" cy="${(0.29*U).toFixed(1)}" rx="${(0.19*U).toFixed(1)}" ry="${(0.088*U).toFixed(1)}" fill="rgba(235,108,108,0.22)"/>
+        <ellipse cx="${(0.38*U + tx*0.14*U).toFixed(1)}" cy="${(0.29*U).toFixed(1)}" rx="${(0.19*U).toFixed(1)}" ry="${(0.088*U).toFixed(1)}" fill="rgba(235,108,108,0.22)"/>
+      ` : "";
+
+      const noseX = tx * 0.32 * U;
+      const noseSVG = `
+        <path d="M${(noseX + (tx >= 0 ? -0.02 : 0.02)*U).toFixed(1)} ${(0.18*U).toFixed(1)}
+                 L${(noseX + (tx >= 0 ? 0.06 : -0.06)*U).toFixed(1)} ${(0.34*U).toFixed(1)}
+                 L${(noseX - 0.03*U).toFixed(1)} ${(0.37*U).toFixed(1)} Z"
+              fill="${pf.skinShade}"/>
+      `;
+
+      const skullCap = `
+        <path d="M${(-0.84*U).toFixed(1)} ${(-0.26*U).toFixed(1)}
+                 A${(0.84*U).toFixed(1)} ${(0.84*U).toFixed(1)} 0 0 1 ${(0.84*U).toFixed(1)} ${(-0.26*U).toFixed(1)} Z"
+              fill="${pf.hairMain}"/>
+      `;
+
+      const armsSVG = mini ? "" : `
+        ${buildLimbArmSVG(-shW * 0.90, shY, 0.18, U, jerseyMain, jerseySub, lineW, rimCol)}
+        ${buildLimbArmSVG( shW * 0.90, shY, -0.18, U, jerseyMain, jerseySub, lineW, rimCol)}
+      `;
+
+      const vb = mini ? "-26 -27 52 60" : "-34 -28 68 78";
+      const wAttr = width || size;
+      const hAttr = height || size;
+
+      return `
+        <svg viewBox="${vb}" width="${wAttr}" height="${hAttr}" aria-hidden="true" style="display:block;flex-shrink:0;">
+          <defs>
+            <linearGradient id="${idPrefix}face" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${pf.skin}"/>
+              <stop offset="68%" stop-color="${pf.skin}"/>
+              <stop offset="100%" stop-color="${pf.skinShade}"/>
+            </linearGradient>
+            <linearGradient id="${idPrefix}iris" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${shadeHex(pf.eyeCol, 0.62)}"/>
+              <stop offset="55%" stop-color="${pf.eyeCol}"/>
+              <stop offset="100%" stop-color="${pf.eyeHi}"/>
+            </linearGradient>
+            <linearGradient id="${idPrefix}bodyShade" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="rgba(255,255,255,0.20)"/>
+              <stop offset="55%" stop-color="rgba(0,0,0,0)"/>
+              <stop offset="100%" stop-color="rgba(9,16,32,0.34)"/>
+            </linearGradient>
+            <clipPath id="${idPrefix}torsoClip"><path d="${torsoPath}"/></clipPath>
+          </defs>
+
+          ${armsSVG}
+
+          <path d="${torsoPath}" fill="${jerseyMain}"/>
+          <g clip-path="url(#${idPrefix}torsoClip)">
+            ${patternSVG}
+            <rect x="${(-shW).toFixed(1)}" y="${(0.95*U).toFixed(1)}" width="${(shW*2).toFixed(1)}" height="${(2.2*U).toFixed(1)}" fill="url(#${idPrefix}bodyShade)"/>
+            <path d="M${(-shW*0.95).toFixed(1)} ${(1.44*U).toFixed(1)} Q${(-shW*0.62).toFixed(1)} ${(1.06*U).toFixed(1)} ${(-0.34*U).toFixed(1)} ${(0.98*U).toFixed(1)}"
+                  fill="none" stroke="${rimCol}" stroke-width="${(0.055*U).toFixed(2)}" stroke-linecap="round"/>
+          </g>
+          <path d="${torsoPath}" fill="none" stroke="${outline}" stroke-width="${lineW}" stroke-linejoin="round"/>
+
+          <path d="M${(-0.38*U).toFixed(1)} ${(1.00*U).toFixed(1)} L0 ${(1.48*U).toFixed(1)} L${(0.38*U).toFixed(1)} ${(1.00*U).toFixed(1)} L${(0.24*U).toFixed(1)} ${(0.96*U).toFixed(1)} L0 ${(1.29*U).toFixed(1)} L${(-0.24*U).toFixed(1)} ${(0.96*U).toFixed(1)} Z"
+                fill="${jerseySub}" stroke="${outline}" stroke-width="${(0.036*U).toFixed(2)}" stroke-linejoin="round"/>
+
+          <path d="M${(-0.28*U).toFixed(1)} ${(0.60*U).toFixed(1)} L${(-0.28*U).toFixed(1)} ${(1.08*U).toFixed(1)} L0 ${(1.28*U).toFixed(1)} L${(0.28*U).toFixed(1)} ${(1.08*U).toFixed(1)} L${(0.28*U).toFixed(1)} ${(0.60*U).toFixed(1)} Z"
+                fill="${pf.skin}" stroke="${outline}" stroke-width="${lineW}" stroke-linejoin="round"/>
+          <path d="M${(-0.26*U).toFixed(1)} ${(0.68*U).toFixed(1)} Q0 ${(1.08*U).toFixed(1)} ${(0.26*U).toFixed(1)} ${(0.68*U).toFixed(1)} Z" fill="${pf.skinShade}"/>
+
+          ${buildHairBackSVG(pf.hairType, pf.hairMain, U)}
+          ${earsSVG}
+
+          <path d="${faceCurve} L${(0.75*U).toFixed(1)} ${(-0.38*U).toFixed(1)} L${(-0.75*U).toFixed(1)} ${(-0.38*U).toFixed(1)} Z"
+                fill="url(#${idPrefix}face)"/>
+          <path d="${faceCurve}" fill="none" stroke="${outline}" stroke-width="${lineW}" stroke-linecap="round"/>
+
+          ${blushSVG}
+          ${noseSVG}
+          ${buildEyesAndBrowsSVG(pf, pf.emotion, tx, U, idPrefix, mini)}
+          ${buildMouthSVG(pf.emotion, tx, U)}
+
+          ${skullCap}
+          ${buildHairFrontSVG(pf.hairType, pf.hairMain, pf.hairHi, tx, U, outline)}
+        </svg>
+      `;
+    }
+
+    // 声かけ選手用アイコンSVG
+    function scoutIconSVG(px = 12) {
+      return `
+        <svg viewBox="0 0 20 20" width="${px}" height="${px}" aria-hidden="true" style="display:block;flex-shrink:0;">
+          <path d="M10 1.8 L12.5 7 L18.2 7.7 L14 11.7 L15 17.5 L10 14.6 L5 17.5 L6 11.7 L1.8 7.7 L7.5 7 Z"
+                fill="currentColor"/>
+        </svg>
+      `;
+    }
+
+    // 特別タイプ用 幾何学紋章SVG（金・虹不使用）
+    function specialIconSVG(type, px = 12) {
+      const fill = appState.schoolColor;
+      const stroke = appState.theme === "dark" ? "#F8FAFC" : "#3A2E25";
+      if (type === "守護神") {
+        return `<svg viewBox="0 0 20 20" width="${px}" height="${px}" aria-hidden="true" style="display:block;flex-shrink:0;"><path d="M10 2 L17 5 V10 C17 14.4 13.8 17.3 10 18.6 C6.2 17.3 3 14.4 3 10 V5 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/></svg>`;
+      }
+      if (type === "怪物") {
+        return `<svg viewBox="0 0 20 20" width="${px}" height="${px}" aria-hidden="true" style="display:block;flex-shrink:0;"><polygon points="11,1.5 3.5,11 9.5,11 8.5,18.5 16.5,8.5 10.5,8.5" fill="${fill}" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+      }
+      if (type === "ファンタジスタ") {
+        return `<svg viewBox="0 0 20 20" width="${px}" height="${px}" aria-hidden="true" style="display:block;flex-shrink:0;"><polygon points="10,2 18,10 10,18 2,10" fill="${fill}" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+      }
+      if (type === "闘将") {
+        return `<svg viewBox="0 0 20 20" width="${px}" height="${px}" aria-hidden="true" style="display:block;flex-shrink:0;"><path d="M5 2 V18 M5 3 L16 6.5 L5 10 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+      }
+      return `<svg viewBox="0 0 20 20" width="${px}" height="${px}" aria-hidden="true" style="display:block;flex-shrink:0;"><polygon points="10,1.5 12.2,7.2 18.5,7.2 13.3,10.8 15.4,16.8 10,13 4.6,16.8 6.7,10.8 1.5,7.2 7.8,7.2" fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+    }
+
+    /* ============================================================
+       背景SVG描画（C案：全面線画ピッチ）
+       ============================================================ */
+    function renderStageBackground() {
+      const svg = document.getElementById("stageBgSvg");
+      const dark = appState.theme === "dark";
+      const pitchA = dark ? "#121715" : "#3E8E63";
+      const pitchB = dark ? "#0B0F0E" : "#357E57";
+      const pitchLine = dark ? "rgba(248,250,252,0.22)" : "rgba(253,246,227,0.45)";
+
+      svg.innerHTML = `
+        <rect width="844" height="390" fill="${pitchA}"/>
+        <g fill="${pitchB}">
+          <rect x="0" y="0" width="84.4" height="390"/>
+          <rect x="168.8" y="0" width="84.4" height="390"/>
+          <rect x="337.6" y="0" width="84.4" height="390"/>
+          <rect x="506.4" y="0" width="84.4" height="390"/>
+          <rect x="675.2" y="0" width="84.4" height="390"/>
+        </g>
+        <rect x="26" y="20" width="792" height="350" fill="none" stroke="${pitchLine}" stroke-width="2.5"/>
+        <line x1="422" y1="20" x2="422" y2="370" stroke="${pitchLine}" stroke-width="2.5"/>
+        <circle cx="422" cy="195" r="58" fill="none" stroke="${pitchLine}" stroke-width="2.5"/>
+        <circle cx="422" cy="195" r="5" fill="${pitchLine}"/>
+        <rect x="26" y="102" width="110" height="186" fill="none" stroke="${pitchLine}" stroke-width="2.5"/>
+        <rect x="708" y="102" width="110" height="186" fill="none" stroke="${pitchLine}" stroke-width="2.5"/>
+      `;
+    }
+
+    /* ============================================================
+       共通UIマークアップ生成
+       ============================================================ */
+    function getActivePlayer() {
+      if (appState.viewState === "hidden") {
+        const base = appState.hiddenScouted ? PLAYERS.scouted : PLAYERS.normal;
+        return { ...base };
+      }
+      const p = PLAYERS[appState.viewState] || PLAYERS.normal;
+      return {
+        ...p,
+        specialType: p.specialType ? appState.specialType : null
+      };
+    }
+
+    function getDisplayProgress() {
+      if (appState.viewState === "summary") return "12 / 12";
+      if (appState.isLast) return "12 / 12";
+      const p = getActivePlayer();
+      return `${p.slotIndex + 1} / 12`;
+    }
+
+    function getDisplayName(player) {
+      return appState.longName ? player.longName : player.name;
+    }
+
+    function renderTopBar() {
+      const isSummary = appState.viewState === "summary";
+      const isHidden = appState.viewState === "hidden";
+      const progressLabel = isSummary ? "全員整列" : "同期整列";
+
+      // 指示3：「まとめて飛ばす」は最後の1人（12/12）でも出す（全員一覧時は非表示）
+      const skipHtml = isSummary
+        ? ""
+        : `<button type="button" class="g-btn g-btn-skip interactive" id="skipBtn">まとめて飛ばす</button>`;
+
+      // 指示2：発表後の画面（および全員一覧）にも見出し「入部の日」を出す
+      // 伏せた状態はカード内に大きく「入部の日」があるため重複を避ける
+      const headingHtml = isHidden
+        ? ""
+        : `<div class="heading-pill t-15">入部の日</div>`;
+
+      return `
+        <div class="stage-topbar">
+          <div class="topbar-left">
+            <div class="progress-pill t-13">
+              <span class="progress-dot"></span>
+              <span>${progressLabel} ${getDisplayProgress()}</span>
+            </div>
+          </div>
+          <div class="topbar-center">${headingHtml}</div>
+          <div class="topbar-right">${skipHtml}</div>
+        </div>
+      `;
+    }
+
+    function renderRankBox(rank) {
+      const idx = RANK_ORDER.indexOf(rank);
+      const word = RANK_WORDS[rank] || "";
+      const segs = RANK_ORDER.map((_, i) => `<span class="rank-seg ${i <= idx ? "active" : ""}"></span>`).join("");
+      return `
+        <div class="rank-box">
+          <div class="rank-letter-wrap">
+            <span class="rank-letter t-24">${rank}</span>
+          </div>
+          <div class="rank-meter-col">
+            <div class="rank-meta-top">
+              <span class="t-11" style="font-weight:800;color:var(--ink-muted);">推定ランク</span>
+              <span class="t-13" style="font-weight:900;">${word}</span>
+            </div>
+            <div class="rank-bars" aria-hidden="true">${segs}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBadgesRow(player) {
+      const scoutBadge = player.scouted
+        ? `<span class="scout-badge t-11">${scoutIconSVG(12)}<span>声をかけた選手</span></span>`
+        : "";
+      const specialBadge = player.specialType
+        ? `<span class="special-badge t-11">${specialIconSVG(player.specialType, 12)}<span>特別・${player.specialType}</span></span>`
+        : "";
+      return `
+        <div class="badge-row">
+          <span class="pos-badge t-12">${player.pos}</span>
+          ${scoutBadge}
+          ${specialBadge}
+        </div>
+      `;
+    }
+
+    function renderWeapons(player) {
+      if (!player.weapons || player.weapons.length === 0) return "";
+      const chips = player.weapons.map(w => `
+        <span class="weapon-chip t-12">
+          <span class="weapon-dot"></span>
+          <span>${w}</span>
+        </span>
+      `).join("");
+      return `<div class="weapons-row">${chips}</div>`;
+    }
+
+    function renderNextButton() {
+      const text = appState.isLast ? "結果を見る" : "次の発表へ";
+      return `
+        <button type="button" class="g-btn g-btn-primary interactive" id="nextBtn" style="min-width:208px; height:44px;">
+          <span class="lock-fill" id="lockFill"></span>
+          <span id="nextBtnLabel">${text}</span>
+        </button>
+      `;
+    }
+
+    function getHiddenMessage(player) {
+      return player.scouted
+        ? "声をかけた、あの選手が"
+        : "新しい部員が門をくぐる";
+    }
+
+    // 指示4：長い氏名は幅に余裕があれば24pxのままにする（C案カード幅は約580pxあるため通常長名は24px）
+    function getNameClass(nameStr) {
+      return nameStr.length >= 20 ? "t-15" : "t-24";
+    }
+
+    /* ============================================================
+       C案：通常／伏せ／声かけ／特別 画面HTML構築
+       ============================================================ */
+    function renderPlanC(player) {
+      const isHidden = appState.viewState === "hidden";
+      const activeIdx = appState.isLast ? 11 : player.slotIndex;
+
+      // 上段12人整列ボード（6×2列）
+      const slotsHtml = Array.from({ length: 12 }, (_, i) => {
+        if (i < activeIdx) {
+          const done = FULL_ROSTER[i] || FULL_ROSTER[0];
+          const doneScout = done.scouted
+            ? `<span class="slot-scout-mark" style="color:var(--school);">${scoutIconSVG(9)}</span>`
+            : "";
+          return `
+            <div class="roster-slot done-slot">
+              ${renderPlayerSVG({ appearance: done.appearance, showJersey: true, mini: true, size: 28 })}
+              <span class="slot-pos t-11">${done.pos}</span>
+              ${doneScout}
+            </div>
+          `;
+        }
+        if (i === activeIdx) {
+          const starMark = player.scouted
+            ? `<span class="slot-scout-mark" style="color:${isHidden ? 'var(--school)' : 'var(--school-on)'};">${scoutIconSVG(9)}</span>`
+            : "";
+          if (isHidden) {
+            return `
+              <div class="roster-slot current-hidden">
+                ${renderPlayerSVG({ appearance: player.appearance, showJersey: false, mini: true, size: 28 })}
+                <span class="slot-pos t-13">？</span>
+                ${starMark}
+              </div>
+            `;
+          }
+          return `
+            <div class="roster-slot current">
+              ${renderPlayerSVG({ appearance: player.appearance, showJersey: true, mini: true, size: 28 })}
+              <span class="slot-pos t-11">${player.pos}</span>
+              ${starMark}
+            </div>
+          `;
+        }
+        return `<div class="roster-slot empty t-11">${i + 1}</div>`;
+      }).join("");
+
+      const colIdx = activeIdx % 6;
+      const anchorX = Math.round(((colIdx + 0.5) / 6) * 756);
+      const guideColor = appState.theme === "dark" ? "#F8FAFC" : "#FDF6E3";
+      const connectorSvg = `
+        <svg viewBox="0 0 756 8" width="756" height="8" aria-hidden="true" style="display:block;">
+          <line x1="${anchorX}" y1="0" x2="${anchorX}" y2="8" stroke="${guideColor}" stroke-width="3" stroke-dasharray="3 2"/>
+        </svg>
+      `;
+
+      if (isHidden) {
+        const msg = getHiddenMessage(player);
+        return `
+          ${renderTopBar()}
+          <div class="roster-board">${slotsHtml}</div>
+          <div class="connector-row">${connectorSvg}</div>
+          <div class="g-card layout-c-card ${player.scouted ? "is-scouted" : ""}">
+            <div class="layout-c-avatar">
+              ${renderPlayerSVG({
+                appearance: player.appearance,
+                showJersey: false,
+                width: 112,
+                height: 126
+              })}
+            </div>
+            <div class="layout-c-mid">
+              <div class="badge-row">
+                <span class="pos-badge t-12">新入部員</span>
+                ${player.scouted ? `<span class="scout-badge t-11">${scoutIconSVG(12)}<span>声をかけた選手</span></span>` : ""}
+              </div>
+              <div class="t-24" style="font-weight:900;">入部の日</div>
+              <div class="t-15" style="font-weight:800;">
+                <span>${msg}</span><span class="blink-dots" aria-label="…"><span>・</span><span>・</span><span>・</span></span>
+              </div>
+              <div class="auto-timer-track" id="autoTrack" style="display:${appState.autoOpenTimer ? "block" : "none"}; max-width:340px;">
+                <div class="auto-timer-fill" id="autoFill"></div>
+              </div>
+            </div>
+            <button type="button" class="g-btn g-btn-primary interactive" id="openNowBtn" style="min-width:146px; height:44px;">すぐ見る</button>
+          </div>
+          <div class="stage-footer-bar"></div>
+        `;
+      }
+
+      const displayName = getDisplayName(player);
+      const nameCls = getNameClass(displayName);
+
+      return `
+        ${renderTopBar()}
+        <div class="roster-board">${slotsHtml}</div>
+        <div class="connector-row">${connectorSvg}</div>
+        <div class="g-card layout-c-card ${player.scouted ? "is-scouted" : ""} ${player.specialType ? "is-special" : ""} anim-zoom-in">
+          <div class="layout-c-avatar">
+            ${renderPlayerSVG({
+              appearance: player.appearance,
+              showJersey: true,
+              width: 112,
+              height: 126
+            })}
+          </div>
+          <div class="layout-c-mid">
+            ${renderBadgesRow(player)}
+            <div class="player-name ${nameCls}">${displayName}</div>
+            ${renderRankBox(player.rank)}
+            ${renderWeapons(player)}
+          </div>
+        </div>
+        <div class="stage-footer-bar">
+          ${renderNextButton()}
+        </div>
+      `;
+    }
+
+    /* ============================================================
+       追加状態：12人全員整列一覧（まとめて飛ばす後）
+       各枠：顔・氏名・ポジション・推定ランク
+       声かけ選手／特別タイプは文字と形で分かる印を付与
+       ============================================================ */
+    function renderSummary() {
+      const cardsHtml = FULL_ROSTER.map((member) => {
+        const specType = member.specialType ? appState.specialType : null;
+        const nameStr = appState.longName ? member.longName : member.name;
+        const nameCls = nameStr.replace(/\s+/g, "").length >= 7 ? "t-11" : "t-13";
+        const cardCls = [
+          "summary-card",
+          member.scouted ? "is-scouted" : "",
+          specType ? "is-special" : ""
+        ].filter(Boolean).join(" ");
+
+        const scoutMark = member.scouted
+          ? `<span class="sum-scout-mark t-11">${scoutIconSVG(10)}<span>声かけ</span></span>`
+          : "";
+        const specMark = specType
+          ? `<span class="sum-special-mark t-11">${specialIconSVG(specType, 10)}<span>${specType}</span></span>`
+          : "";
+        const marksRow = (scoutMark || specMark)
+          ? `<div class="summary-marks">${scoutMark}${specMark}</div>`
+          : "";
+
+        return `
+          <div class="${cardCls}">
+            <div class="summary-avatar">
+              ${renderPlayerSVG({
+                appearance: member.appearance,
+                showJersey: true,
+                width: 46,
+                height: 54
+              })}
+            </div>
+            <div class="summary-info">
+              <div class="summary-top-row">
+                <span class="sum-pos t-11">${member.pos}</span>
+                <span class="sum-rank t-11" aria-label="推定ランク ${member.rank}">${member.rank}</span>
+              </div>
+              <div class="summary-name ${nameCls}">${nameStr}</div>
+              ${marksRow}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        ${renderTopBar()}
+        <div class="summary-grid anim-zoom-in">${cardsHtml}</div>
+        <div class="summary-footer-bar">
+          <button type="button" class="g-btn g-btn-primary interactive" id="summaryResultBtn" style="min-width:208px; height:44px;">結果を見る</button>
+        </div>
+      `;
+    }
+
+    /* ============================================================
+       描画・タイマー（1.8秒自動開封 / 0.45秒誤タップ防止ロック）
+       ============================================================ */
+    function clearTimers() {
+      if (appState.autoOpenTimer) {
+        clearTimeout(appState.autoOpenTimer);
+        appState.autoOpenTimer = null;
+      }
+      if (appState.autoOpenRaf) {
+        cancelAnimationFrame(appState.autoOpenRaf);
+        appState.autoOpenRaf = null;
+      }
+      if (appState.lockTimer) {
+        clearTimeout(appState.lockTimer);
+        appState.lockTimer = null;
+      }
+      if (appState.lockRaf) {
+        cancelAnimationFrame(appState.lockRaf);
+        appState.lockRaf = null;
+      }
+    }
+
+    function startRevealLock() {
+      const btn = document.getElementById("nextBtn");
+      const fill = document.getElementById("lockFill");
+      if (!btn) return;
+      const DURATION = 450;
+      const start = performance.now();
+      appState.lockUntil = start + DURATION;
+      btn.disabled = true;
+      btn.setAttribute("aria-disabled", "true");
+
+      const tick = (now) => {
+        const elapsed = now - start;
+        const pct = Math.min(100, (elapsed / DURATION) * 100);
+        if (fill) fill.style.width = `${100 - pct}%`;
+        if (elapsed < DURATION) {
+          appState.lockRaf = requestAnimationFrame(tick);
+        } else {
+          btn.disabled = false;
+          btn.removeAttribute("aria-disabled");
+          if (fill) fill.style.width = "0%";
+          appState.lockRaf = null;
+        }
+      };
+      if (appState.reduceMotion) {
+        appState.lockTimer = setTimeout(() => {
+          btn.disabled = false;
+          btn.removeAttribute("aria-disabled");
+          if (fill) fill.style.width = "0%";
+        }, DURATION);
+      } else {
+        appState.lockRaf = requestAnimationFrame(tick);
+      }
+    }
+
+    function triggerRevealFromHidden() {
+      clearTimers();
+      const target = appState.hiddenScouted ? "scouted" : appState.pendingRevealTarget;
+      appState.viewState = target;
+      syncControlButtons();
+      render();
+      startRevealLock();
+    }
+
+    function startAutoOpenFlow() {
+      clearTimers();
+      appState.viewState = "hidden";
+      appState.pendingRevealTarget = appState.hiddenScouted ? "scouted" : "normal";
+      syncControlButtons();
+      render();
+
+      const track = document.getElementById("autoTrack");
+      const fill = document.getElementById("autoFill");
+      if (track) track.style.display = "block";
+      const DURATION = 1800;
+      appState.autoOpenStart = performance.now();
+
+      const step = (now) => {
+        const elapsed = now - appState.autoOpenStart;
+        const pct = Math.min(100, (elapsed / DURATION) * 100);
+        if (fill) fill.style.width = `${pct}%`;
+        if (elapsed < DURATION) {
+          appState.autoOpenRaf = requestAnimationFrame(step);
+        }
+      };
+      if (!appState.reduceMotion) {
+        appState.autoOpenRaf = requestAnimationFrame(step);
+      } else if (fill) {
+        fill.style.width = "100%";
+      }
+      appState.autoOpenTimer = setTimeout(() => {
+        triggerRevealFromHidden();
+      }, DURATION);
+    }
+
+    function showStageToast(title, body) {
+      document.getElementById("toastTitle").textContent = title;
+      document.getElementById("toastBody").textContent = body;
+      document.getElementById("stageToast").classList.add("show");
+    }
+
+    function hideStageToast() {
+      document.getElementById("stageToast").classList.remove("show");
+    }
+
+    function countVisibleChars() {
+      const safeArea = document.getElementById("safeArea");
+      if (!safeArea) return 0;
+      const clone = safeArea.cloneNode(true);
+      const rawText = clone.textContent || "";
+      return rawText.replace(/\s+/g, "").length;
+    }
+
+    function updateCharMetric() {
+      const n = countVisibleChars();
+      const pill = document.getElementById("charCountPill");
+      if (!pill) return;
+      pill.textContent = `表示文字数: ${n} / 250字`;
+      pill.classList.toggle("ok", n <= 250);
+      pill.classList.toggle("warn", n > 250);
+    }
+
+    function render() {
+      const stage = document.getElementById("stage");
+      const safeArea = document.getElementById("safeArea");
+      const player = getActivePlayer();
+
+      stage.setAttribute("data-theme", appState.theme);
+      stage.classList.toggle("reduce-motion", appState.reduceMotion);
+      stage.classList.toggle("show-guide", appState.showGuide);
+      stage.classList.toggle("clickable-hidden", appState.viewState === "hidden");
+      document.body.setAttribute("data-host-theme", appState.theme === "dark" ? "dark" : "light");
+
+      applySchoolTheme();
+      renderStageBackground();
+
+      if (appState.viewState === "summary") {
+        safeArea.innerHTML = renderSummary();
+      } else {
+        safeArea.innerHTML = renderPlanC(player);
+      }
+
+      // ステージ内ボタンイベント結線
+      const skipBtn = document.getElementById("skipBtn");
+      if (skipBtn) {
+        skipBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          clearTimers();
+          appState.viewState = "summary";
+          syncControlButtons();
+          render();
+        });
+      }
+
+      const openNowBtn = document.getElementById("openNowBtn");
+      if (openNowBtn) {
+        openNowBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          triggerRevealFromHidden();
+        });
+      }
+
+      const nextBtn = document.getElementById("nextBtn");
+      if (nextBtn) {
+        nextBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (nextBtn.disabled) return;
+          if (appState.isLast) {
+            showStageToast("入部報告へ", "12人の入部発表が完了しました。結果（報告画面）へ移動します。");
+            return;
+          }
+          const cycle = { normal: "scouted", scouted: "special", special: "hidden" };
+          appState.viewState = cycle[appState.viewState] || "normal";
+          if (appState.viewState === "hidden") {
+            appState.pendingRevealTarget = "normal";
+          }
+          syncControlButtons();
+          render();
+          if (appState.viewState !== "hidden") {
+            startRevealLock();
+          }
+        });
+      }
+
+      const summaryResultBtn = document.getElementById("summaryResultBtn");
+      if (summaryResultBtn) {
+        summaryResultBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          showStageToast("入部報告へ", "12人全員の確認を終えました。結果（報告画面）へ移動します。");
+        });
+      }
+
+      updateCharMetric();
+    }
+
+    // 伏せた状態ならステージのどこを押しても開く（トースト・まとめて飛ばす除く）
+    document.getElementById("stage").addEventListener("click", (e) => {
+      if (appState.viewState !== "hidden") return;
+      if (e.target.closest("#skipBtn") || e.target.closest("#stageToast")) return;
+      triggerRevealFromHidden();
+    });
+
+    document.getElementById("toastCloseBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      hideStageToast();
+    });
+
+    /* ============================================================
+       ステージ外コントロールのイベント結線
+       ============================================================ */
+    function syncControlButtons() {
+      document.querySelectorAll("[data-state]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.state === appState.viewState);
+      });
+      document.querySelectorAll("[data-theme-btn]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.themeBtn === appState.theme);
+      });
+      document.querySelectorAll("[data-special]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.special === appState.specialType);
+      });
+      const specRow = document.getElementById("specialTypeRow");
+      const showSpecRow = appState.viewState === "special" || appState.viewState === "summary";
+      specRow.style.display = showSpecRow ? "flex" : "none";
+
+      document.getElementById("toggleLongNameBtn").textContent = `長い氏名テスト: ${appState.longName ? "ON" : "OFF"}`;
+      document.getElementById("toggleLongNameBtn").classList.toggle("active", appState.longName);
+
+      document.getElementById("toggleLastBtn").textContent = `最後の1人(12/12): ${appState.isLast ? "ON" : "OFF"}`;
+      document.getElementById("toggleLastBtn").classList.toggle("active", appState.isLast);
+
+      document.getElementById("toggleHiddenScoutBtn").textContent = `伏せ時ひとこと: ${appState.hiddenScouted ? "声かけ" : "一般"}`;
+      document.getElementById("toggleHiddenScoutBtn").classList.toggle("active", appState.hiddenScouted);
+
+      document.getElementById("toggleMotionBtn").textContent = `動きを減らす(模擬): ${appState.reduceMotion ? "ON" : "OFF"}`;
+      document.getElementById("toggleMotionBtn").classList.toggle("active", appState.reduceMotion);
+
+      document.getElementById("toggleGuideBtn").textContent = `安全領域ガイド: ${appState.showGuide ? "ON" : "OFF"}`;
+      document.getElementById("toggleGuideBtn").classList.toggle("active", appState.showGuide);
+    }
+
+    document.querySelectorAll("[data-state]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        clearTimers();
+        hideStageToast();
+        appState.viewState = btn.dataset.state;
+        syncControlButtons();
+        render();
+      });
+    });
+
+    document.getElementById("runFlowBtn").addEventListener("click", () => {
+      hideStageToast();
+      startAutoOpenFlow();
+    });
+
+    document.querySelectorAll("[data-theme-btn]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        appState.theme = btn.dataset.themeBtn;
+        syncControlButtons();
+        render();
+      });
+    });
+
+    function setSchoolColor(hex) {
+      appState.schoolColor = hex;
+      document.getElementById("schoolColorPicker").value = hex.length === 7 ? hex : "#7E22CE";
+      document.querySelectorAll(".swatch").forEach(sw => {
+        sw.classList.toggle("active", sw.dataset.school.toLowerCase() === hex.toLowerCase());
+      });
+      render();
+    }
+    document.querySelectorAll(".swatch").forEach(sw => {
+      sw.addEventListener("click", () => setSchoolColor(sw.dataset.school));
+    });
+    document.getElementById("schoolColorPicker").addEventListener("input", (e) => {
+      setSchoolColor(e.target.value);
+    });
+
+    document.querySelectorAll("[data-special]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        appState.specialType = btn.dataset.special;
+        syncControlButtons();
+        render();
+      });
+    });
+
+    document.getElementById("toggleLongNameBtn").addEventListener("click", () => {
+      appState.longName = !appState.longName;
+      syncControlButtons();
+      render();
+    });
+    document.getElementById("toggleLastBtn").addEventListener("click", () => {
+      appState.isLast = !appState.isLast;
+      syncControlButtons();
+      render();
+    });
+    document.getElementById("toggleHiddenScoutBtn").addEventListener("click", () => {
+      appState.hiddenScouted = !appState.hiddenScouted;
+      syncControlButtons();
+      render();
+    });
+    document.getElementById("toggleMotionBtn").addEventListener("click", () => {
+      appState.reduceMotion = !appState.reduceMotion;
+      syncControlButtons();
+      render();
+    });
+    document.getElementById("toggleGuideBtn").addEventListener("click", () => {
+      appState.showGuide = !appState.showGuide;
+      syncControlButtons();
+      render();
+    });
+
+    /* ============================================================
+       狭幅端末での自動縮小フィット（844×390のアスペクト比維持）
+       ============================================================ */
+    function fitStageScale() {
+      const shell = document.getElementById("stageShell");
+      const box = document.getElementById("stageScaleBox");
+      if (!shell || !box) return;
+      const available = Math.min(shell.clientWidth, 844);
+      const scale = Math.min(1, available / 844);
+      box.style.transform = `scale(${scale})`;
+      shell.style.height = `${Math.round(390 * scale) + 16}px`;
+    }
+    window.addEventListener("resize", fitStageScale);
+
+    /* 初期化 */
+    try {
+      syncControlButtons();
+      render();
+      fitStageScale();
+    } catch (err) {
+      console.error("描画初期化エラー:", err);
+    }
+  </script>
+</body>
+</html>

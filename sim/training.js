@@ -1,3 +1,4 @@
+import {copyState} from './cold.js';
 import { AB, NAB } from '../engine/abil.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
 import { ownPlayers, primaryPosition,isActivePlayer } from './players.js';
@@ -40,7 +41,12 @@ export const MENUS = {
 export const INTENSITIES = { light: { name:'軽め', gain:.65, load:.65 }, normal:{ name:'通常',gain:1,load:1 }, hard:{ name:'強め',gain:1.15,load:1.8 } };
 const clamp = (v,lo,hi) => Math.max(lo,Math.min(hi,v));
 export const REST_RECOVERY=32, MATCH_PLAYED_RECOVERY=4, MATCH_UNUSED_RECOVERY=16;
-export const matchFatigueIncrease=minutes=>Math.round(44*minutes/90);
+export const matchFatigueIncrease=(minutes,load=1)=>Math.round(44*minutes/90*load);
+// 高校の試合の蓄積疲労は「ポジション×スタミナ」で増え方を変える（B183。SHO 2026-12-23）。
+// 位置の係数は、試合中の体力の減り（GK ほぼ0・CB は走る位置の4割ほど）を目安に差を縮めた値。11人の平均がほぼ1。
+export const POSITION_LOAD={GK:.4,CB:.8,FW:1.05,DM:1.1,CM:1.1,AM:1.15,LW:1.15,RW:1.15,LB:1.15,RB:1.15};
+export const STAMINA_REF=7; // この STM（20段階）で係数1。式はエンジンの消耗の速さ（drainK）と同じ形
+export const staminaLoad=stm=>(1+.05*STAMINA_REF)/(1+.05*stm);
 const defaults = ['basic','pass','rest','defense','tactics','scrimmage','rest']; // 月〜日
 const validEntry = e => !!e && Object.hasOwn(MENUS,e.menu) && Object.hasOwn(INTENSITIES,e.intensity) &&
   e.menu!=='camp' &&
@@ -56,7 +62,7 @@ export const sessions=e=>[sessionPlan(e),sessionPlan(e.pm||e)];
 const validRestThreshold=value=>value===null||Number.isInteger(value)&&value>=0&&value<=100;
 export function changeRestThreshold(state,value) {
   if(!validRestThreshold(value))throw new Error('疲労度は0〜100の整数で指定してください');
-  const next=structuredClone(state);
+  const next=copyState(state);
   next.club.training.restThreshold=value;
   return next;
 }
@@ -118,11 +124,11 @@ export const sessionLabel = entry => entry.menu === 'match' ? '試合（自動�
 export const menuLabel = entry => entry.pm ? `午前 ${sessionLabel(entry)} ／ 午後 ${sessionLabel(entry.pm)}` : sessionLabel(entry);
 export function changeWeek(state,week) {
   if (!Array.isArray(week) || week.length!==7 || !week.every(validPlan)) throw new Error('1週間のメニューが不正です');
-  const next=structuredClone(state); next.club.training.week=week.map(dayPlan); return next;
+  const next=copyState(state); next.club.training.week=week.map(dayPlan); return next;
 }
 // ルーチンの「おすすめの重点・強度」を保存する（club.training.bulk。任意フィールド）。無効な重点・強度は保存しない
 export function setBulk(state,bulk) {
-  const next=structuredClone(state);
+  const next=copyState(state);
   if(bulk===null){delete next.club.training.bulk;return next;}
   if(!validBulk(bulk))throw new Error('おすすめの重点・強度が不正です');
   next.club.training.bulk={theme:bulk.theme,intensity:bulk.intensity};return next;
@@ -141,7 +147,7 @@ export function changeDay(state,day,entry) {
   if (isWinterBreak(day)) throw new Error('年末年始は部活動の休養日です');
   if (isCampDay(state,day)) throw new Error('合宿の日程です');
   if (entry!==null && !validPlan(entry)) throw new Error('日別メニューが不正です');
-  const next=structuredClone(state);
+  const next=copyState(state);
   if (entry===null) delete next.club.training.overrides[day];
   else next.club.training.overrides[day]=dayPlan(entry);
   return next;
@@ -149,7 +155,7 @@ export function changeDay(state,day,entry) {
 export function savePattern(state,name) {
   name=name.trim();
   if (!name || name.length>20) throw new Error('パターン名は1〜20文字で入力してください');
-  const next=structuredClone(state), t=next.club.training, found=t.patterns.find(p=>p.name===name);
+  const next=copyState(state), t=next.club.training, found=t.patterns.find(p=>p.name===name);
   if (found) found.week=structuredClone(t.week);
   else {
     if (t.patterns.length>=5) throw new Error('保存パターンは5つまでです');
@@ -350,15 +356,19 @@ export function recordTrainingMatch(state,result,matchId=result.input.seed) {
   const t=state.club.training;
   if(!t.week) return;
   const positions=slotPositions(result.input.teams[0].formation,result.input.teams[0].shape);
-  const appearances=matchPlayerStats(result.input,result.events,
-    (id,slot,ticks)=>addPositionExperience(state,state.persons[id],positions[slot],ticks));
+  const loadTicks=new Map(); // 出場した持ち場の係数×時間
+  const appearances=matchPlayerStats(result.input,result.events,(id,slot,ticks)=>{
+    loadTicks.set(id,(loadTicks.get(id)??0)+(POSITION_LOAD[positions[slot]]??1)*ticks);
+    addPositionExperience(state,state.persons[id],positions[slot],ticks);
+  });
   for(const [id,stats] of appearances) {
     const p=state.persons[id], progress=t.progress[id], minutes=stats.ticks/1200;
     if(!p)continue;
     for(const key of Object.keys(emptyMatchStats()))p.play.season[key]+=stats[key];
     if(!stats.apps)continue;
     recordTraitMatch(p,matchId,stats.ticks,state.clock.day);
-    p.play.cond.fatigue=clamp(p.play.cond.fatigue+matchFatigueIncrease(minutes),0,100);
+    const load=loadTicks.get(id)/stats.ticks*staminaLoad(p.play.ab[AB.STM]/10);
+    p.play.cond.fatigue=clamp(p.play.cond.fatigue+matchFatigueIncrease(minutes,load),0,100);
     if(progress.matchDay!==state.clock.day) {progress.matchDay=state.clock.day;progress.dayMinutes=0;}
     const credit=Math.max(0,Math.min(minutes,90-progress.dayMinutes,180-progress.weekMinutes));
     progress.dayMinutes+=credit; progress.weekMinutes+=credit;
@@ -375,7 +385,7 @@ export function conditionFactor(player,k,boost=0) {
 }
 export function growthReports(state) {return state.inbox.filter(e=>e.kind==='growth').slice().reverse();}
 export function markGrowthRead(state) {
-  const next=structuredClone(state);
+  const next=copyState(state);
   for(const e of next.inbox) if(e.kind==='growth') e.done=true;
   return next;
 }

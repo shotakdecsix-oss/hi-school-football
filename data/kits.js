@@ -16,6 +16,16 @@ export function dist(a, b) { // 色の違い（redmean 近似。0〜約765）
   return Math.sqrt((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db);
 }
 const NEAR = 175; // 調整後の表示色で比べる（redmean）
+// redmean が NEAR 以上でも小さな丸では見分けにくい組（白と薄い灰色など、色味の無い明るさの近い色）。
+const chroma = c => Math.max(...rgb(c)) - Math.min(...rgb(c));
+export function similarColors(a, b) { return dist(a, b) < NEAR || (chroma(a) < 40 && chroma(b) < 40 && Math.abs(lum(a) - lum(b)) < 0.35); }
+// 芝（緑）に紛れる色。黄緑〜緑の色相で、色味がはっきりしているもの。色は替えず、2D の丸に縁取りを足す。
+export function grassLike(c) {
+  const [r, g, b] = rgb(c), d = chroma(c);
+  if (d < 60 || g !== Math.max(r, g, b)) return false;
+  const hue = 60 * ((b - r) / d + 2); // 緑が最大のときの色相（60〜180°）
+  return hue >= 70 && hue <= 165;
+}
 export function validKit(k) { return !!k && hex(k.main) && hex(k.alt); }
 // パンツ・ソックスの色は任意（mainShorts・mainSocks・altShorts・altSocks。無ければシャツから自動）。
 export const KIT_PARTS = ['mainShorts', 'mainSocks', 'altShorts', 'altSocks', 'mainSub', 'altSub']; // 色。mainSub・altSub は柄のもう1色
@@ -54,8 +64,8 @@ function shirtAverage(o) {
 }
 function shirtsClash(a, b) {
   const colorsA = shirtColors(a), colorsB = shirtColors(b);
-  const covered = (from, to) => from.every(c => to.some(d => dist(c, d) < NEAR));
-  return dist(shirtAverage(a), shirtAverage(b)) < NEAR || (covered(colorsA, colorsB) && covered(colorsB, colorsA));
+  const covered = (from, to) => from.every(c => to.some(d => similarColors(c, d)));
+  return similarColors(shirtAverage(a), shirtAverage(b)) || (covered(colorsA, colorsB) && covered(colorsB, colorsA));
 }
 // ホーム・アウェーとも main を優先し、近いときはアウェーから着替える。
 export function matchKits(kits, homeIdx = 0) {
@@ -68,7 +78,7 @@ export function matchKits(kits, homeIdx = 0) {
   wear[away] = cand.find(c => !shirtsClash(c, home));
   const used = wear.flatMap(shirtColors), gk = [];
   for (let t = 0; t < 2; t++) {
-    const c = [...GK_COLORS, ...RESERVE_SHIRTS].find(g => [...used, ...gk].every(u => dist(g, u) >= NEAR));
+    const c = [...GK_COLORS, ...RESERVE_SHIRTS].find(g => [...used, ...gk].every(u => !similarColors(g, u)));
     gk[t] = c;
   }
   return [0, 1].map(t => ({ ...wear[t], gk: { shirt: gk[t], shorts: '#222222', socks: gk[t] } }));
@@ -86,3 +96,7 @@ export const KIT_PRESETS = [
   { name: '白×赤', kit: { main: '#ffffff', mainShorts: '#e8453c', mainSocks: '#e8453c', alt: '#e8453c' } },
   { name: '橙×黒（横縞）', kit: { main: '#f28c28', mainPat: 'h', mainSub: '#1d1d1d', mainShorts: '#1d1d1d', alt: '#1d1d1d', altShorts: '#f28c28' } },
 ];
+// 選手の絵（演出）に着せるユニフォーム { shirt, pat?, sub? }。colors は matchKits の戻り値、gk ならキーパーの色。無ければ undefined（従来の絵）
+export const wornKit = (colors, side, gk) => { const c = colors?.[side]; return c ? (gk ? { shirt: c.gk.shirt } : c) : undefined; };
+// 試合の外の演出: その学校・クラブの色（ホームで着る色）
+export const teamKit = (kit, gk) => wornKit(matchKits([kit], 0), 0, gk);

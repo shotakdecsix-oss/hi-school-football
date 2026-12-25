@@ -14,7 +14,7 @@ import {SchedulePanel} from '../../ui/schedule.js';
 import {TrainingScreen} from '../../ui/training.js';
 import {ActionsScreen} from '../../ui/actions.js';
 import {BaseTactics} from '../../ui/nationalTactics.js';
-import {PlayerDetail} from '../../ui/nationalPlayers.js';
+import {PlayersView} from '../../ui/nationalPlayers.js';
 import {Tactics as ProTactics} from '../../ui/proScreens.js';
 import {LineIcon} from '../../ui/lineIcon.js';
 import {Emblem} from '../../ui/emblem.js';
@@ -90,7 +90,7 @@ try {
   const screen=id<=2?html`<${PlayersScreen} ...${props}/>`:id<=5?html`<${TacticsScreen} ...${props}/>`:
     id<=7?html`<${ClubScreen} ...${props}/>`:id<=9?html`<${SchedulePanel} ...${props}/>`:
     id===10?html`<${TrainingScreen} ...${props}/>`:id===11?html`<${ActionsScreen} ...${props}/>`:
-    id===13?html`<${BaseTactics} ...${props} state=${national} onBack=${noop}/>`:id===14?html`<${PlayerDetail} players=${nationalPlayers} player=${nationalPlayers[0]} mode="history" onPick=${noop}/>`:
+    id===13?html`<${BaseTactics} ...${props} state=${national} onBack=${noop}/>`:id===14?html`<${PlayersView} players=${nationalPlayers} roster=${national.roster??national.squad??[]} mode="history" onBack=${noop}/>`:
     id===15?html`<${ProTactics} state=${newPro(7,{clubName:'試験FC'})} onSetup=${noop}/>`:
     html`<${MatchLineupTest} state=${state}/>`;
   render(html`<div class="shell"><header class="bar"><${Emblem} emblem=${emblemOf(state.schools[state.ownSchool],state.ownSchool)} size=${30}/><div class="bar-date"><small>${state.clock.day===0?2026:2027}年度</small><strong>${dateLabel(state.clock.day)}</strong></div><span class="bar-next">次の公式戦</span><button class="primary advance-button">1日進める →</button></header>
@@ -127,7 +127,7 @@ try {
     check(cards.length===(variant==='zero'?0:1),'プロ入りの人数不一致');
     if(variant==='zero')check(document.body.textContent.includes('プロ入りした卒業生はまだいません'),'0件表示なし');
     await click(button('全員'));check(all('.alumni-card-grid>button').length===2,'全員に戻らない');}
-  if(id===7&&!old){const tabs=all('.club-screen .screen-tabs .match-tabs button').map(b=>b.textContent.trim());
+  if(id===7&&!old){const tabs=all('.club-screen .bar-tabs .bar-scroll button').map(b=>b.textContent.trim());
     check(tabs[tabs.indexOf('卒業生')-1]==='年度','年度タブの位置不一致');}
   if(id===8&&!old){check(document.body.textContent.includes(variant==='unknown'?'開幕日未定':'開幕予定'),'開幕日の表示なし');}
   if(id===9){await click(button('練習試合'));if(!old)check(one('.friendly-settings')?.textContent.includes('初期設定は月1回まで'),'自動設定の案内なし');}

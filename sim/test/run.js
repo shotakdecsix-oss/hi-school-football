@@ -130,6 +130,7 @@ await test('未来版・壊れた形式・参照・日付を拒否', () => {
   bad.clock.day = 1.5; assert.throws(() => unpack(pack(bad)));
   assert.throws(() => newGame(-1));
 });
+await import('./nationQuick.js'); // 代表の簡易進行はエンジン計算
 await import('./saveV22.js');
 await import('./saveV23.js');
 await import('./freeShape.js');
@@ -194,6 +195,7 @@ await import('./finance.js');
 await import('./clubIncome.js');
 await import('./sponsor.js');
 await import('./yearCycle.js');
+await import('./cupPath.js');
 await import('./yearEvents.js');
 await import('./vendorVisit.js');
 await import('./equipment.js');
@@ -233,16 +235,24 @@ await import('./successFeel.js');
 await import('./successGrowth.js');
 await import('./hsFeel.js');
 await import('./hsReveal.js');
+await import('./intro.js');
+await import('./vsIntro.js');
 await import('./successSpark.js');
 await import('./successArc.js');
 await import('./successArcUi.js');
 await import('./successTraitLv.js');
 await import('./pwa.js');
 await import('./resultCue.js');
+await import('./retirementScene.js');
+await import('./autumn.js'); // B219 引退後の山場
 await import('./cutIn.js');
+await import('./matchFx.js');
+await import('./shoWords.js');
 await import('./matchOutlook.js');
+await import('./matchFatigue.js');
 await import('./matchReview.js');
 await import('./matchHighlights.js');
+await import('./watchSkip.js');
 await import('./matchWorkerReady.js');
 await import('./matchStartFailure.js');
 await import('./tacticReadout.js');
@@ -259,10 +269,12 @@ await import('./prefRegional.js');
 await import('./prefN6.js');
 await import('./cold.js');
 await import('./talk.js');
+await import('./bigEvent.js');
 await import('./arc.js');
 await import('./arcHs.js');
 await import('./arcView.js');
 await import('./cohesionStyle.js');
+await import('./cohesionPhysical.js');
 await import('./talkView.js');
 await import('./interrupts.js');
 await import('./nations.js');
@@ -298,3 +310,10 @@ await import('./nationalForm.js');
 await import('./nationAbility.js'); // B23 対戦国の能力値 段1
 await import('./nationalBand.js');
 await import('./schoolGrade.js');
+await import('./playerDetail.js'); // 代表・J 共通の選手詳細
+await import('./pinLayout.js'); // ピッチの選手カードが重ならない
+await import('./trainingScene.js'); // 練習風景アニメーションの組み立て
+await import('./autoLineup.js'); // B135
+await import('./syntax.js'); // ui/・sim/・data/・render/ の構文検査
+await import('./barCss.js'); // バーの形は ui/bars.css だけ
+await import('./themeDark.js'); // ダーク設定の色の置き換え

@@ -8,8 +8,11 @@ import { createProStore, PRO_SLOTS } from '../sim/pro/store.js';
 import { exportPro, exportName, readProFile } from '../sim/pro/save.js';
 import { ROUNDS, divisionName } from '../sim/pro/consts.js';
 import { Setup } from './proSetup.js';
+import { ModeNav, HeadRow, GearMenu } from './bars.js';
+import { LineIcon } from './lineIcon.js';
 import { Home, Roster, Tactics, Standings } from './proScreens.js';
 import { MatchView } from './proMatch.js';
+import { proVs } from './vsClub.js';
 import { DiagInfo } from './diag.js';
 import { Offseason } from './proOff.js';
 import { TOP_URL, entryOf, dropEntry, autoSave, ConfirmReplace, askNew, askLoad } from './topEntry.js';
@@ -18,7 +21,8 @@ const store = createProStore();
 // トップ画面からの入口（?go=new|continue|load）。指定が無いときはトップ画面へ
 const GO = entryOf(globalThis.location?.search ?? '');
 const SLOT_NAMES = { auto0: '自動A', auto1: '自動B', manual1: '手動1', manual2: '手動2', manual3: '手動3' };
-const TABS = [['home', '🏠', 'ホーム'], ['tactics', '⚽', '先発'], ['roster', '👥', '名簿'], ['table', '📊', '順位'], ['cup', '🏆', 'カップ'], ['records', '📜', '記録']];
+// 左ナビの順は規格どおり ホーム・選手・戦術・大会・その他
+const TABS = [['home', 'home', 'ホーム'], ['roster', 'player', '名簿'], ['tactics', 'instr', '先発'], ['table', 'table', '順位'], ['cup', 'cups', 'カップ'], ['records', 'report', '記録']];
 
 function Saves({ state, onLoad, onClose, onChanged }) {
   const [list, setList] = useState(null), [notice, setNotice] = useState(''), [confirm, setConfirm] = useState('');
@@ -105,14 +109,13 @@ function App() {
   const inClub = state && !['boot', 'setup', 'match', 'off'].includes(screen);
 
   return html`<main class=${`sx pro screen-${screen}`}>
-    ${inClub ? html`<header class="sx-bar"><strong>${state.club.name}</strong>
-      <nav class="pro-nav">${TABS.map(([id, icon, label]) => html`<button disabled=${savingLibrary} aria-pressed=${screen === id} onClick=${() => setScreen(id)}><span aria-hidden="true">${icon}</span> ${label}</button>`)}</nav>
-      <span class="pro-season">${divisionName(state.club.level)}${state.round ? ` ${ownRank(state)}位` : ''} <progress max=${ROUNDS} value=${state.round} aria-label=${`${state.round}/${ROUNDS}節`}/></span>
-      <small role="status">${notice}</small><button disabled=${savingLibrary} aria-label="セーブ" title="セーブ" onClick=${() => setSaves(true)}>💾</button><button aria-label="タイトル" title="タイトル" onClick=${title}>⏏</button></header>` : null}
+    ${inClub ? html`<${ModeNav} current=${screen} onSelect=${setScreen} items=${TABS.map(([id, icon, label]) => ({ id, label, disabled: savingLibrary, icon: html`<${LineIcon} name=${icon}/>` }))}/>` : null}
+    ${inClub ? html`<${HeadRow} slot=${true} right=${html`<small class="bar-state" role="status">${notice}</small><${GearMenu}><button type="button" disabled=${savingLibrary} onClick=${() => setSaves(true)}><${LineIcon} name="save"/> セーブ</button><button type="button" onClick=${title}><${LineIcon} name="flag"/> タイトル</button></${GearMenu}>`}><strong>${state.club.name}</strong>
+      <span class="pro-season">${divisionName(state.club.level)}${state.round ? ` ${ownRank(state)}位` : ''} <progress max=${ROUNDS} value=${state.round} aria-label=${`${state.round}/${ROUNDS}節`}/></span></${HeadRow}>` : null}
     ${error ? html`<p class="sx-error" role="alert">${error} <button onClick=${() => setError('')}>閉じる</button></p>` : null}
     ${screen === 'boot' ? html`<div class="sx-body">${error ? html`<button onClick=${title}>タイトル</button>` : html`<p class="loading">読み込み中…</p>`}</div>` :
       screen === 'setup' ? html`<${Setup} onStart=${start} onBack=${title}/>` :
-      screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName=${state.club.name} mode=${mode} intervene onFinish=${finish} onBack=${() => setScreen('home')}/>` :
+      screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName=${state.club.name} mode=${mode} intro=${mode === 'skip' ? null : proVs(state, prepared)} intervene onFinish=${finish} onBack=${() => setScreen('home')}/>` :
       screen === 'tactics' ? html`<${Tactics} state=${state} onSetup=${setup}/>` :
       screen === 'roster' ? html`<${Roster} state=${state}/>` :
       screen === 'table' ? html`<${Standings} state=${state}/>` :

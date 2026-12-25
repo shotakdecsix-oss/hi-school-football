@@ -6,9 +6,10 @@ import { AB } from '../engine/abil.js';
 import { CUPS, CUP_STAGES, NT_TEAMS } from '../sim/success/consts.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Meter, Table } from './successWeek.js';
-import { Feel, Reveal, traitCards, levelCards, LevelUps } from './successFeel.js';
+import { Feel, Reveal, traitCards, levelCards, LevelUps, heroKit } from './successFeel.js';
 import { SuccessHeading, SuccessIcon } from './successIcons.js';
 import { STATUS_NAMES, REQUEST_TEXT, PART_NAMES, ability, signed, traitName } from './successText.js';
+import { HeadMain } from './bars.js';
 
 const abilityName = (k) => ABILITY_LABELS[Object.keys(AB).find((key) => AB[key] === k)];
 const Request = ({ title, r }) => (r ? html`<p class=${r.met ? 'sx-met' : 'sx-miss'}><span class="eyebrow">${title}</span><strong>${r.met ? '達成' : '未達'}：${SCENES[r.id].name}</strong><small>${REQUEST_TEXT[r.id]}</small></p>` : null);
@@ -40,7 +41,7 @@ function NtReport({ nt }) {
 // 週を終えた直後（report.feel がある）はスキルの習得とレベルアップを先に発表する
 export function Report({ state, report, onNext }) {
   const cards = report.feel ? [...traitCards(report.learned, state.hero.play.traits.length), ...levelCards(report.leveled)] : [];
-  return html`<${Reveal} cards=${cards} hero=${state.hero}><${ReportBody} state=${state} report=${report} onNext=${onNext}/><//>`;
+  return html`<${Reveal} cards=${cards} hero=${state.hero} kit=${cards.length ? heroKit(state) : undefined}><${ReportBody} state=${state} report=${report} onNext=${onNext}/><//>`;
 }
 function ReportBody({ state, report, onNext }) {
   const { own, hero } = report, score = own.isHome ? own.score : [own.score[1], own.score[0]], s = hero.stats ?? {};
@@ -67,7 +68,7 @@ function ReportBody({ state, report, onNext }) {
       ${report.cup ? html`<${CupReport} cup=${report.cup}/>` : null}
       ${report.sub ? html`<${SubReport} sub=${report.sub}/>` : null}
       <p>順位 ${report.rank}位</p>
-      <div class="sx-next"><button class="primary" onClick=${onNext}>${state.phase === 'seasonEnd' ? 'シーズン総括へ' : '次の週へ'}</button></div></section></div>`;
+      <div class="sx-next"><${HeadMain}><button class="primary" onClick=${onNext}>${state.phase === 'seasonEnd' ? 'シーズン総括へ →' : '次の週へ →'}</button></${HeadMain}></div></section></div>`;
 }
 export function Summary({ state, leveled = [], onYear }) {
   const s = seasonSummary(state), points = s.eval.rounds, req = s.request;
@@ -86,6 +87,6 @@ export function Summary({ state, leveled = [], onYear }) {
       <h3>習得したスキル</h3><p>${s.learned.map(([r, id]) => `${SCENES[id].name}（第${r + 1}節）`).join('・') || 'なし'}</p>
       ${leveled.length ? html`<h3>レベルが上がったスキル（今回のプレイ分）</h3>
         <ul class="sx-parts">${leveled.map(({ id, lv, when }) => html`<li key=${`${id}-${lv}`}>${traitName(id, lv)} Lv${lv}（${when}）</li>`)}</ul>` : null}
-      <p class="muted">年度更新で、昇降格・加齢・契約・チームの入れ替えが一度に進みます。</p><div class="sx-next"><button class="primary" onClick=${onYear}>年度更新へ</button></div></section>
+      <p class="muted">年度更新で、昇降格・加齢・契約・チームの入れ替えが一度に進みます。</p><div class="sx-next"><${HeadMain}><button class="primary" onClick=${onYear}>年度更新へ →</button></${HeadMain}></div></section>
     <${Table} state=${state}/></div>`;
 }

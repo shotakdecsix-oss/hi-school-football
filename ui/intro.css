@@ -1,0 +1,42 @@
+/* 就任と主力紹介（ui/intro.js。B235）。ポップは --game-*、ダークは --bg-* / --text-* を使う。 */
+.intro { --i-bg: var(--game-mint); --i-panel: var(--game-paper); --i-tile: var(--game-white); --i-ink: var(--game-ink); --i-muted: var(--game-muted); --i-line: var(--game-line); --i-accent: var(--game-ink); --i-accent-ink: var(--game-white);
+  position: fixed; inset: 0; z-index: 90; overflow: auto; background: var(--i-bg); color: var(--i-ink); cursor: pointer; }
+.intro.intro-dark { --i-bg: var(--bg-app); --i-panel: var(--bg-panel); --i-tile: var(--bg-tile); --i-ink: var(--text-main); --i-muted: var(--text-sub); --i-line: var(--ds-border); --i-accent: var(--text-main); --i-accent-ink: var(--bg-app); color-scheme: dark; }
+.intro:focus { outline: none; }
+.intro *, .intro *::before { box-sizing: border-box; }
+.intro p, .intro h2, .intro dl, .intro dd, .intro blockquote { margin: 0; }
+.intro-screen { display: flex; flex-direction: column; gap: 6px; width: min(844px, 100%); min-height: 100%; margin: 0 auto;
+  padding: max(var(--safe-top, 0px), 10px) max(var(--safe-right, 0px), 28px) max(var(--safe-bottom, 0px), 12px) max(var(--safe-left, 0px), 28px); }
+.intro header, .intro footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-size: 12px; color: var(--i-muted); }
+.intro footer > span:first-child { margin-right: auto; }
+.intro main { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; animation: intro-in .55s ease-out both; }
+.intro button { min-height: 44px; padding: 0 18px; font-size: 14px; font-weight: 800; color: var(--i-ink); background: var(--i-tile); border: 2px solid var(--i-line); border-radius: 999px; cursor: pointer; }
+.intro button.intro-primary { min-width: 140px; color: var(--i-accent-ink); background: var(--i-accent); border-color: var(--i-accent); }
+.intro button:disabled { opacity: .5; cursor: default; }
+.intro-school, .intro-person { display: grid; grid-template-columns: 170px minmax(0, 1fr); align-items: center; gap: 24px; }
+.intro-emblem, .intro-face { display: flex; align-items: center; justify-content: center; height: 176px; background: var(--i-panel); border: 2px solid var(--i-line); border-radius: 16px; }
+.intro .intro-info { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.intro-kicker, .intro-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
+.intro-kicker > *, .intro-stats > * { padding: 2px 10px; background: var(--i-panel); border: 1px solid var(--i-line); border-radius: 999px; font-weight: 700; }
+.intro-kicker > b { color: var(--i-accent-ink); background: var(--i-accent); }
+.intro-kana { font-size: 11px; color: var(--i-muted); }
+.intro h2 { display: flex; align-items: center; gap: 10px; font-size: 28px; line-height: 1.25; }
+.intro-rank { min-width: 34px; padding: 0 6px; font-size: 20px; text-align: center; border: 2px solid var(--i-line); border-radius: 8px; background: var(--i-panel); }
+.intro-lead { font-size: 14px; }
+.intro-school dl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.intro-school dl div { padding: 5px 10px; background: var(--i-panel); border: 1px solid var(--i-line); border-radius: 10px; }
+.intro-school dt { font-size: 11px; color: var(--i-muted); }
+.intro-school dd { font-size: 13px; font-weight: 800; }
+.intro blockquote { padding: 10px 14px; font-size: 15px; font-weight: 700; line-height: 1.6; background: var(--i-panel); border: 2px solid var(--i-line); border-radius: 14px; }
+.intro-goal { display: flex; flex-direction: column; gap: 8px; cursor: default; }
+.intro-goals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.intro .intro-goals button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: 14px; font-size: 12px; }
+.intro .intro-goals b { font-size: 18px; }
+.intro .intro-goals button[aria-pressed="true"] { border-color: var(--i-accent); box-shadow: 0 0 0 3px var(--i-accent); }
+.intro-error { font-size: 12px; font-weight: 700; }
+.intro-timer { flex: 1; height: 4px; overflow: hidden; background: var(--i-panel); border-radius: 4px; }
+.intro-timer i { display: block; height: 100%; background: var(--i-muted); transform-origin: left; animation: intro-timer linear both; }
+@keyframes intro-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes intro-timer { from { transform: scaleX(0); } }
+@media (orientation: portrait) { .intro-school, .intro-person { grid-template-columns: minmax(0, 1fr); gap: 10px; } .intro-goals { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .intro main { animation: none; } }

@@ -33,7 +33,7 @@ def shot(page, tag, w, h):
     report.append((f'{tag} {w}x{h}', m)); print(tag, w, h, json.dumps(m, ensure_ascii=False))
 def pick_until(page, n):
     """選べる行を押して n 人にする（GK 3人 → 各タブ）。"""
-    tabs = page.locator('.nat-tabs button'); 
+    tabs = page.locator('.nat-call .bar-scroll button'); 
     for t in range(4):
         tabs.nth(t).click(); page.wait_for_timeout(120)
         rows = page.locator('.nat-row'); i = 0
@@ -59,7 +59,7 @@ with sync_playwright() as p:
         for i in range(3): pg.locator('.nat-row[aria-disabled=false][aria-pressed=false]').first.click()
         shot(pg, '04_招集_選択後', w, h)
         # 同じ人の別大会: GKタブで同名の行を探して1枚選び、残りが選べなくなる
-        pg.locator('.nat-tabs button').nth(0).click(); pg.wait_for_timeout(150)
+        pg.locator('.nat-call .bar-scroll button').nth(0).click(); pg.wait_for_timeout(150)
         names = pg.locator('.nat-row span:nth-child(2)').all_inner_texts()
         dupname = next((n for n in names if names.count(n) > 1), None)
         if dupname:
@@ -72,7 +72,7 @@ with sync_playwright() as p:
         # 26人まで選び、27人目を押しても増えない
         pick_until(pg, 26); n26 = count(pg); print('26人まで', n26)
         extra = pg.locator('.nat-row[aria-disabled=true]'); 
-        pg.locator('.nat-tabs button').nth(2).click(); pg.wait_for_timeout(150)
+        pg.locator('.nat-call .bar-scroll button').nth(2).click(); pg.wait_for_timeout(150)
         cand = pg.locator('.nat-row[aria-pressed=false]').first
         blocked27 = cand.get_attribute('aria-disabled'); cand.click(force=True); pg.wait_for_timeout(150)
         print('27人目 ブロック', blocked27, '人数', count(pg)); report.append((f'27人目 {w}x{h}', [blocked27, count(pg)]))

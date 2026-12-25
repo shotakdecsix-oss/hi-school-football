@@ -1,6 +1,8 @@
 import { html, useEffect, useRef } from './vendor/preact-htm.js';
 import { NationFlag } from './nationFlag.js';
 import { Portrait } from './portrait.js';
+import { matchKits, similarColors } from '../data/kits.js';
+import { onAccent } from './onAccent.js';
 
 // 日の丸とボールを組み合わせた、画面用の代表章。
 export function NationalCrest({ size=42 }) {
@@ -45,16 +47,23 @@ export function NationalBanner({ title }) {
   </div>`;
 }
 
+const SHIRT='M45 4 20 14 3 45l25 12 8-13v43h68V44l8 13 25-12-17-31L95 4Z';
+// 柄（data/kits.js の pat: v 縦縞・h 横縞・half 左右半分）の重ね塗り。シャツの形で切り抜く
+const patRects=pat=>pat==='half'?[[70,0,70,90]]:pat==='h'?[0,1,2,3].map(i=>[0,14+i*20,140,10]):[0,1,2,3,4,5].map(i=>[14+i*20,0,10,90]);
 export function NationalBust({ player, kit, side='home' }) {
+  const clip='nbust-'+side;
   if (!player) return html`<div class="national-bust"><${NationalCrest}/></div>`;
   return html`<div class=${'national-bust bust-'+side}>
     <svg class="bust-shirt" viewBox="0 0 140 90" aria-hidden="true">
-      <path d="M45 4 20 14 3 45l25 12 8-13v43h68V44l8 13 25-12-17-31L95 4Z" fill=${kit?.main||'#1f3a93'} stroke="#10275e" stroke-width="2"/>
-      <path d="M36 32 104 12v8L36 43Zm0 19 68-22v5L36 59Z" fill=${kit?.alt||'#fff'} opacity=".24"/>
+      <path d=${SHIRT} fill=${kit?.main||'#1f3a93'}/>
+      ${kit?.pat&&kit?.sub?html`<clipPath id=${clip}><path d=${SHIRT}/></clipPath>
+      <g clip-path=${`url(#${clip})`} fill=${kit.sub}>${patRects(kit.pat).map(([x,y,width,height])=>html`<rect x=${x} y=${y} width=${width} height=${height}/>`)}</g>`
+        :html`<path d="M36 32 104 12v8L36 43Zm0 19 68-22v5L36 59Z" fill=${kit?.alt||'#fff'} opacity=".24"/>`}
+      <path d=${SHIRT} fill="none" stroke="#10275e" stroke-width="2"/>
       <path d="m48 4 22 13L92 4" fill="none" stroke=${kit?.alt||'#fff'} stroke-width="4"/>
-      <text x="70" y="66" text-anchor="middle" font-size="19" font-weight="900" fill=${kit?.alt||'#fff'}>${player.play?.no??''}</text>
+      <text x="70" y="66" text-anchor="middle" font-size="19" font-weight="900" fill=${kit?.alt||'#fff'} stroke=${kit?.pat?'#10275e':'none'} stroke-width="3" paint-order="stroke">${player.play?.no??''}</text>
     </svg>
-    <span class="bust-face"><${Portrait} player=${player} size=${96}/></span>
+    <span class="bust-face"><${Portrait} player=${player} size=${96} kit=${kit?{shirt:kit.main,pat:kit.pat,sub:kit.sub}:undefined}/></span>
     <strong>${player.name.join(' ')}</strong>
   </div>`;
 }
@@ -66,16 +75,19 @@ export const worldTitleEarned = (before,after) => before.phase!=='cycleEnd' && a
 export function NationalVersus({ prepared, opponentId, onContinue }) {
   const done=useRef(onContinue); done.current=onContinue;
   useEffect(()=>{const timer=setTimeout(()=>done.current(),2400);return()=>clearTimeout(timer);},[]);
+  // 胸と顔の服は、試合で実際に着る色（ui/proMatch.js と同じ組み合わせ）
+  const worn=matchKits(prepared.kits,prepared.fixture?.isHome===false?1:0).map((w,k)=>({main:w.shirt,pat:w.pat,sub:w.sub,
+    alt:prepared.kits[k]?.alt&&!similarColors(prepared.kits[k].alt,w.shirt)?prepared.kits[k].alt:onAccent(w.shirt)}));
   return html`<section class="national-versus" aria-label="試合前の対戦紹介">
     <${NationalStadium}/>
     <div class="versus-content">
       <small class="versus-cup">${prepared.cup?.name??'代表戦'}</small>
       <div class="versus-duel">
         <div class="versus-side"><${NationFlag} id="jpn" name="日本"/><b>日本</b>
-          <${NationalBust} player=${feature(prepared.lineups[0])} kit=${prepared.kits[0]}/></div>
+          <${NationalBust} player=${feature(prepared.lineups[0])} kit=${worn[0]}/></div>
         <strong class="versus-mark">VS</strong>
         <div class="versus-side"><${NationFlag} id=${opponentId} name=${prepared.opponent}/><b>${prepared.opponent}</b>
-          <${NationalBust} player=${feature(prepared.lineups[1])} kit=${prepared.kits[1]} side="away"/></div>
+          <${NationalBust} player=${feature(prepared.lineups[1])} kit=${worn[1]} side="away"/></div>
       </div>
       <button class="primary" onClick=${onContinue}>試合へ</button>
     </div>

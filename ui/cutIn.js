@@ -19,7 +19,7 @@ export function faceOf(persons, player, form) {
   const base = person ?? {name: [player?.name || '選手'], face: {seed: hashStr(String(player?.id ?? player?.name))}, play: {cond: {form: 0}}};
   return form === undefined ? base : {...base, play: {...base.play, cond: {...base.play.cond, form}}};
 }
-const cut = (kind, title, player, persons) => ({kind, title, name: player.name, no: player.no, face: faceOf(persons, player)});
+const cut = (kind, title, player, persons, side, slot) => ({kind, title, name: player.name, no: player.no, face: faceOf(persons, player), side, gk: slot === 0});
 
 // 今回の返事の cues から、自校の武器の発動
 export function weaponCuts(input, events, cues, persons) {
@@ -27,7 +27,7 @@ export function weaponCuts(input, events, cues, persons) {
     const trait = kind === CUE.TRAIT && team === 0 && p < 11 ? TRAITS[code] : null;
     if (trait?.kind !== 'weapon') return [];
     const player = ownPlayer(input, events, p, t);
-    return player ? [cut('weapon', trait.name, player, persons)] : [];
+    return player ? [cut('weapon', trait.name, player, persons, 0, p)] : [];
   });
 }
 // 自校の連携が始まったとき、最初にボールを持っている自校の選手（中身は出さない）。state.shown で1回の発動に1回
@@ -38,7 +38,7 @@ export function extremeCut(state, view, persons) {
   const player = ownPlayer(view.input, view.events, own, view.frame.t);
   if (!player) return null;
   state.shown = true;
-  return cut('extreme', 'エクストリーム発動', player, persons);
+  return cut('extreme', 'エクストリーム発動', player, persons, 0, own);
 }
 
 // 自校の退場・負傷交代（B96）。events の from 番目以降の新しい記録から作る。武器・連携とは別の関数（既存の動きは変えない）
@@ -51,10 +51,10 @@ export function incidentCuts(input, events, from, persons) {
     if (team !== 0) continue;
     if (type === CARD && (e[4] === 2 || e[4] === 3)) {
       const player = ownPlayer(input, events, e[3], t);
-      if (player) out.push({...cut('red', '退場', player, persons), t, mark: 'red'});
+      if (player) out.push({...cut('red', '退場', player, persons, 0, e[3]), t, mark: 'red'});
     } else if (type === INJURY && e[5] > 0) {
       const player = ownPlayer(input, events, e[3], t);
-      if (player) out.push({...cut('injury', '負傷', player, persons), t, mark: 'injury'});
+      if (player) out.push({...cut('injury', '負傷', player, persons, 0, e[3]), t, mark: 'injury'});
     } // 交代は subCuts（B120）
   }
   return out;
@@ -64,7 +64,7 @@ export function incidentCuts(input, events, from, persons) {
 // 見た目だけ（入力と記録を読むだけ）。OUT はその交代の直前の並び、IN は控え。own=自校（チーム0）
 export const SUB_MS = [1600, 1000]; // 帯を出す長さ（自校・相手）
 export const SUB_PAIRS = 3;
-const person = (persons, p) => ({name: p.name, no: p.no, face: faceOf(persons, p)});
+const person = (persons, p, side, slot) => ({name: p.name, no: p.no, face: faceOf(persons, p), side, gk: slot === 0});
 export function subCuts(input, events, from, persons) {
   const out = [], rows = input.teams.map(t => t.players.slice());
   for (let i = 0; i < events.length; i++) {
@@ -72,7 +72,7 @@ export function subCuts(input, events, from, persons) {
     if (i >= from && e[1] === SUB && e[5] === 1) {
       const k = e[2], off = rows[k][e[3]], on = input.teams[k]?.bench?.[e[4]];
       if (off && on) {
-        const pair = {out: person(persons, off), in: person(persons, on), injury: e[6] === 1};
+        const pair = {out: person(persons, off, k, e[3]), in: person(persons, on, k, e[3]), injury: e[6] === 1};
         const last = out[out.length - 1];
         if (last && last.team === k && last.t === e[0] && last.pairs.length < SUB_PAIRS) last.pairs.push(pair);
         else out.push({kind: 'sub', team: k, t: e[0], own: k === 0, title: k === 0 ? '選手交代' : '相手の交代', pairs: [pair], ms: SUB_MS[k === 0 ? 0 : 1], mark: k === 0 ? 'sub' : undefined, skip: true});

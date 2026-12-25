@@ -22,6 +22,7 @@ import { roleAbilityKeys } from '../sim/players.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
 import { Instructions } from './successMatch.js';
 import { Portrait } from './portrait.js';
+import { ModeNav, HeadMain } from './bars.js';
 import { SuccessIcon } from './successIcons.js';
 import { TeamInfo } from './successTeam.js';
 import { BANK_FULL, remain } from './successFeel.js';
@@ -65,6 +66,8 @@ function Status({ state }) {
 }
 // 今週の選択: ①練習（場面と強度）②試合指示（個人指示。試合前画面と同じ部品）。保存は増やさず、決めた指示は試合前へ渡すだけ。
 // タブの左端に主人公の顔を常に出す（週の画面・キャンプ共通。表情は調子）
+// 左ナビ（今週・キャンプ）。先頭に主人公の顔
+export const PlanNav = ({ hero, items, current, onSelect }) => html`<${ModeNav} lead=${html`<${HeroFace} hero=${hero}/>`} current=${current} onSelect=${onSelect} items=${items.map(([id, label]) => ({ id, label, icon: html`<${SuccessIcon} name=${id}/>` }))}/>`;
 export const HeroFace = ({ hero }) => html`<span class="sx-hero-face" title=${`${hero.name.join(' ')}（調子：${FORM_NAMES[hero.play.cond.form]}）`}><${Portrait} player=${hero} size=${40}/></span>`;
 // 練習カードの絵: 能力の種類（体・技・心）と負荷（3段）。意味は「？」と、カードを押したときの説明に出す
 const abilityIcon = (k) => BODY_ABILITIES.includes(k) ? 'body' : TECH_ABILITIES.includes(k) ? 'tech' : 'mind';
@@ -98,7 +101,7 @@ function ScrollArea({ children }) {
   return html`<div class="sx-scroll-wrap"><div class="sx-scroll" ref=${ref} onScroll=${check} onClickCapture=${() => setTimeout(check, 50)}>${children}</div>
     ${more ? html`<button class="sx-more" onClick=${() => ref.current.scrollBy({ top: ref.current.clientHeight * 0.8, behavior: 'smooth' })}>▼ 続き</button>` : null}</div>`;
 }
-export function Menu({ state, onNext, label = '練習して試合前へ', title = '今週の練習', withInstr = false }) {
+export function Menu({ state, onNext, label = '練習して試合前へ →', title = '今週の練習', withInstr = false, hidden = false }) {
   const [scene, setScene] = useState(state.plan?.scene ?? null), [intensity, setIntensity] = useState(state.plan?.intensity ?? 'normal');
   const [step, setStep] = useState('train'), [instr, setInstr] = useState(undefined); // instr: undefined=意識の初期値 / null=指示なし
   const [help, setHelp] = useState(false);
@@ -126,11 +129,11 @@ export function Menu({ state, onNext, label = '練習して試合前へ', title 
         <p class="muted">練習の成果：${FRUIT_TEXT[picked.id]}</p>
         ${picked.kind !== 'trait' ? null : hero.play.traits.includes(picked.id) ? html`<p>${levelText(hero, picked.id)}</p>` :
           full ? html`<p class="muted">スキルの枠が一杯のため、習得はしません。</p>` : html`<p>習得まで ${gaugeText(hero.gauge[picked.id] ?? 0)}/${GAUGE_MAX}</p>`}</details>` : null}
-      <div class="sx-seg" role="group" aria-label="強度">${Object.entries(INTENSITIES).map(([id, v]) => html`<button aria-pressed=${intensity === id} onClick=${() => setIntensity(id)}>${v.name}</button>`)}</div>
-      <button class="primary" disabled=${!scene} onClick=${() => onNext({ scene, intensity }, instr)}>${label}</button></div>`;
+      <div class="sx-seg" role="group" aria-label="強度">${Object.entries(INTENSITIES).map(([id, v]) => html`<button aria-pressed=${intensity === id} onClick=${() => setIntensity(id)}>${v.name}</button>`)}</div></div>`;
   return html`<section class="card sx-menu"><header class="sx-card-head sx-menu-head"><h2>${title}</h2>
       ${withInstr ? html`<div class="sx-seg sx-steps" role="group" aria-label="今週の選択">${[['train', '練習'], ['instr', '試合指示']].map(([id, name]) => html`<button aria-pressed=${step === id} onClick=${() => { setStep(id); setHelp(false); }}><${SuccessIcon} name=${id}/>${name}${id === 'instr' && instr !== undefined ? '✓' : ''}</button>`)}</div>` : null}
       <button class="sx-help" aria-label=${help ? '説明を閉じる' : 'アイコンの意味'} aria-expanded=${help} onClick=${() => setHelp(!help)}>${help ? '×' : '?'}</button></header>
+    <${HeadMain} hidden=${hidden}><button class="primary sx-advance" disabled=${!scene} onClick=${() => onNext({ scene, intensity }, instr)}>${label}</button></${HeadMain}>
     <${ScrollArea} key=${help ? 'help' : step}>
     ${help ? html`<${Legend} onClose=${() => setHelp(false)}/>` :
       step === 'train' ? html`<div class="sx-scenes sx-training-scenes">${shown.map(card)}</div>
@@ -193,8 +196,8 @@ export function Cups({ state }) {
 }
 export function Week({ state, onNext, onReport }) {
   const [tab, setTab] = useState('week');
-  return html`<nav class="sx-tabs sx-plan-tabs"><${HeroFace} hero=${state.hero}/>${[['week', '今週'], ['player', '選手'], ['table', '順位表'], ['cups', 'カップ戦'], ['team', 'チーム情報']].map(([id, name]) => html`<button aria-pressed=${tab === id} onClick=${() => setTab(id)}><${SuccessIcon} name=${id}/>${name}</button>`)}
-      ${onReport ? html`<button onClick=${onReport}><${SuccessIcon} name="report"/>レポート</button>` : null}</nav>
-    <div class="sx-body sx-two sx-planning" hidden=${tab !== 'week'}><${Status} state=${state}/><${Menu} key=${state.round} state=${state} onNext=${onNext} withInstr/></div>
+  const items = [['week', '今週'], ['player', '選手'], ['table', '順位表'], ['cups', 'カップ戦'], ['team', html`チーム<wbr/>情報`], ...(onReport ? [['report', 'レポート']] : [])];
+  return html`<${PlanNav} hero=${state.hero} current=${tab} items=${items} onSelect=${(id) => (id === 'report' ? onReport() : setTab(id))}/>
+    <div class="sx-body sx-two sx-planning" hidden=${tab !== 'week'}><${Status} state=${state}/><${Menu} key=${state.round} state=${state} onNext=${onNext} withInstr hidden=${tab !== 'week'}/></div>
     ${tab === 'team' ? html`<${TeamInfo} state=${state}/>` : tab !== 'week' ? html`<div class="sx-body">${tab === 'player' ? html`<${Player} state=${state}/>` : tab === 'cups' ? html`<${Cups} state=${state}/>` : html`<${Table} state=${state}/>`}</div>` : null}`;
 }

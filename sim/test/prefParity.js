@@ -14,9 +14,11 @@ import {advanceDay} from '../advance.js';
 import {seasonEnded} from '../seasonReview.js';
 import {readReports} from './reportHelpers.js';
 import {ARC} from '../arc.js';
+import {BIG} from '../bigEvent.js';
 // B79-A6（2026-12-11 SHO 承認）: この試験は県データの変更で値が動かないかを見るもの。続きもの（既定 on）は比率の調整で値が動くので、
 // ここだけスイッチ off で回す（off なら A5b までの旧値と一致）。続きもの自体は arcHs・arcView・successArc で見る。
 const arcWas=ARC.enabled; ARC.enabled=false;
+const bigWas=BIG.enabled; BIG.enabled=false; // 兆しも同じ理由で off（試験は bigEvent.js）
 
 const sha=s=>createHash('sha256').update(JSON.stringify(s)).digest('hex');
 function finishYear(s){
@@ -67,10 +69,16 @@ function finishYear(s){
 // 控え9人（2026-12-14 SHO 承認の SCHEMA 32）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（31→32）と、年度替わりの控えが9人になることだけ。
 // 3つの種とも、版を31に戻し控えを7人にすると旧値と一致を確認。
 // 新入生と成長の見直し（2026-12-19 SHO 確認待ち。PR #640）: 他校の力（POWER_SHIFT）・新入部員の下げ幅・合宿・成長係数が変わり、新規開始・年度替わりとも値を更新。
+// B135（2026-12-22 SHO 承認）: 自動選出の割り当てを変えたため更新。新規開始の差は先発に連動する背番号（persons.*.play.no）だけ（種7・100001で確認）、
+// 年度替わり後は先発の違いによる成長の差も入る。sim/friendly.js を変更前に戻すと旧値と一致を確認。
+// 2026-12-23: 弱小校の勧誘候補の幅（上限 D・素材の抽選・項目のばらつき）。新規開始は一致。年度更新後の差は、声をかけていない候補12人（status が prospect の persons）だけ（main と突き合わせて確認）。
+// 2026-12-24: 部員の会話を週1回までに減らしたため、年度更新後の値を更新。新規開始は一致し、sim/talk.js を戻すと旧値と一致。
+// 2026-12-25 B141（SHO 承認）: 県リーグの節の日をずらしたため、新規開始・年度替わりとも値を更新。3つの種とも、節の日を旧に戻すと（LEAGUE_GAP=0）更新前の値と一致。
 const EXPECTED={
-  7:['4b790ce9f91823a4bf50d53b1591d08babc1246bcb66fd2e8bab8b3ff5fd8b62','4a0a360b4ab080fbb97d1d1df80c8887fc113819ab0247735c04c796760f77aa'],
-  11:['7670644f0387ac22e2e49c77e3b597722d2572062a3c9d219919087f28b1a6df','3d7689bf7ae7a7b2fa83dbfa1a8eb80a6451d6f7ad41d2d3db3bcdaee3e596a2'],
-  100001:['936525b54a07b712a45d76d9e2245c8434abf038e8b828576b881c1451b0dfbe','2a623b59c78711d580d763f382cd828bacd588b251653a02913d24c1eba375a7']
+  // 年度更新後の全 state には勧誘候補プールも含まれる。2026-12-22（#677）: 弱小校の候補の軽減量を変更。新規開始は一致し、年度更新後の値だけ更新。
+  7:['e1301e4ab2d90f66a1b2cd0d97d4de9598ec2fc9ff16bf7df376c59345efedf8','2f5acc3fd4c54e97755557040b2014aaa038c8c7341e32aea1e3db1179237f24'],
+  11:['aef70ecf245d64bc4c0ff5806ee17a30db56ad3ee93905b9cac3671cc0a4c4ab','3ae23c844d61315a7daea071846d0fb4134511fff6cd131138a33449a91c6e56'],
+  100001:['d5df977d0867bae5866adc92474b847c8d0f460df189aa9f79184f211bebffd8','dd70635261626d935f76ee7a5e6c36d077779534f2bbed231c4081f4a15c164f']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){
@@ -108,4 +116,5 @@ assert.equal(SCHEMA_VERSION,32);
 assert.equal(shortComp({code:'winterKanto',name:'冬の関東大会県予選'}),'冬の関東予選');
 assert.equal(regionalShort({name:'冬の関東大会県予選'}),'冬の関東予選');
 ARC.enabled=arcWas;
+BIG.enabled=bigWas;
 console.log('ok prefParity');

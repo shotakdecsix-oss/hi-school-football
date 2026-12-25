@@ -3,6 +3,7 @@ import { BENCH_NATIONAL } from '../sim/friendly.js';
 import { RULES } from '../data/rules.js';
 import { CUPS } from '../sim/success/consts.js';
 import { NT_KIT, NT_STYLE } from '../sim/success/consts.js';
+import { nationKit } from '../data/teamKits.js';
 import { createTeammates } from '../sim/success/club.js';
 import { selectLineup } from '../sim/success/lineup.js';
 import { matchInput, inputTeam } from '../sim/success/matchInput.js';
@@ -44,7 +45,7 @@ export function prepareCycleMatch(state, game = nextGame(state), setup = null, e
   const boost = boostOf(activeCaptain(state.captain, own));
   if (boost) base.input.teams = [withCaptain(base.input.teams[0], boost), base.input.teams[1]];
   return { ...base, boost, season: info.season, round: 0, day, opponent: game.name, fixture: { round: 0, isHome: true, nt: true }, ko: game.ko,
-    kits: [{ ...NT_KIT }, { main: game.color[0], alt: game.color[1] }],
+    kits: [{ ...NT_KIT }, nationKit(game.opp) ?? { main: game.color[0], alt: game.color[1] }],
     cup: { id: info.kind, name: `${KIND_NAME[info.kind]}${game.stage != null ? ' ' + (NT_KO_NAMES[game.stage] ?? '') : ''}`.trim(), stage: game.stage ?? 0 } };
 }
 // 日本の今の先発の強さ（内部値）。ベース戦術があればその先発11人の総合力（各自の主ポジション）の平均、無ければ招集済み名簿の squadStrength（上位11人）。

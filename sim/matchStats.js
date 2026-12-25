@@ -53,6 +53,24 @@ export function validMatchStats(c, input) {
     (!input || T.p.every(p => [...input.teams[k].players, ...input.teams[k].bench].some(q => q.id === p.id))));
 }
 
+// 画面の「枠内シュート」= 相手GKのセーブ + 自分の得点（オウンゴールは除く）。B132。
+// エンジンの sot は撃った瞬間の直進の見積もりで、「枠内2本で2失点・セーブ2」のように合わないことがある。保存する値と評価に使う値は変えない。
+const sum = (rows, f) => rows.reduce((n, r) => n + f(r), 0);
+const onTarget = (s, scored, oppSaves) => Math.min(s.shots ?? Infinity, scored + oppSaves);
+// 保存形式のまま数える（試合後のまとめ用）。必要な項目が無い記録は s.sot を使う
+export function compactOnTarget(c, k) {
+  const T = c?.teams?.[k], saves = c?.teams?.[1 - k]?.s?.saves, g = c?.keys?.indexOf('goals') ?? -1;
+  return g >= 0 && Number.isFinite(saves) && T?.p ? onTarget(T.s, sum(T.p, p => p.v[g]), saves) : T?.s?.sot;
+}
+// 展開した統計の枠内を画面用に置き換える。選手別は、得点した本数より少なくならないようにする
+export function displayStats(e) {
+  if (!e) return e;
+  return { ...e, teams: e.teams.map((T, k) => ({ ...T,
+    stats: { ...T.stats, sot: onTarget(T.stats, sum(T.players, p => p.goals), e.teams[1 - k].stats.saves) },
+    players: T.players.map(p => ({ ...p, sot: Math.max(p.sot, p.goals) })),
+  })) };
+}
+
 // 保存形式 → 画面用。heat は秒の配列（260。そのチームの攻める向き＝列0が自陣ゴール側）。
 export function expandStats(c) {
   if (!c) return null;

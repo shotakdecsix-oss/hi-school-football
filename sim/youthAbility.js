@@ -24,8 +24,9 @@ function cohortTier(roll,level) {
 // 上位の絞り（2026-12-19 SHO）: 能力の値が PIVOT を超えた分を SLOPE 倍にする。素質層・特技・学年加算の積み上がりで上位が出すぎるのを抑え、下位は変えない。
 // 測定用に tools から値を差し替えられる（ゲーム本体は書き換えない）。SLOPE=1 で従来と同じ。
 export const YOUTH_SOFT={pivot:58,slope:0.6,ceil:20}; // ceil: 伸びしろ（潜在）の一律の下げ幅。練習の伸びの式（room）は変えず、潜在を下げて伸びが頭打ちになるようにする
+export const YOUTH_SPREAD={noise:8,spikePermille:12,spikeMin:30,spikeMax:80};
 const soften=v=>v>YOUTH_SOFT.pivot?YOUTH_SOFT.pivot+(v-YOUTH_SOFT.pivot)*YOUTH_SOFT.slope:v;
-export function generateYouthAbility(seed,id,role,grade,important,level='weak',shift=0,soft=false) {
+export function generateYouthAbility(seed,id,role,grade,important,level='weak',shift=0,soft=false,spread=0) {
   const r=(field,min,max)=>randomInt(seed,PURPOSE.youthProfile,id,field,min,max);
   const tier=cohortTier(r(0,0,9999)/100,level);
   const experience=tier===0?'beginner':tier<=1?'school':'academy';
@@ -51,6 +52,12 @@ export function generateYouthAbility(seed,id,role,grade,important,level='weak',s
     }
     if(temper.includes(key))value=r(300+i,35,155);
     else if(soft)value=soften(value); // 高校モードの生成だけ（成功モードなど他のモードは従来のまま）
+    // spread（0〜1。弱小校の勧誘候補だけ）: 項目ごとのばらつきを広げ、まれに1項目だけ飛び抜ける。
+    if(spread>0&&!temper.includes(key)){
+      const noise=Math.round(YOUTH_SPREAD.noise*spread);
+      value=clamp(value+r(600+i,-noise,noise));
+      if(r(700+i,0,999)<YOUTH_SPREAD.spikePermille*spread)value+=r(800+i,YOUTH_SPREAD.spikeMin,YOUTH_SPREAD.spikeMax);
+    }
     return clamp(value);
   });
   // 低い総合力でも、稀に世界の尺度で突出した一芸を持つ。

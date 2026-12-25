@@ -1,3 +1,4 @@
+import {copyState} from './cold.js';
 import { prefCode } from './prefs.js';
 import { TRAITS, MAX_TRAITS } from '../data/traits.js';
 import { matchWeather } from './weather.js';
@@ -11,7 +12,7 @@ import { RULES } from '../data/rules.js';
 import { AB, NAB } from '../engine/abil.js';
 import { ENGINE_VERSION, EV } from '../engine/consts.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
-import {regPickFactor} from './regPosition.js';
+import {regPickFactor,regPosition} from './regPosition.js';
 import { ownPlayers, roleScore, positionScore, primaryPosition, isActivePlayer, nextShirtNumber } from './players.js';
 import { PURPOSE } from './rng.js';
 import { calendar } from './clock.js';
@@ -128,6 +129,28 @@ export function engineAbilities(player, pos, boost = 0) {
   // 技術10項目と判断DEC/VIS/OFF/POS/ANT/CMP/CONのみ。運動量・気質・GK・身体は維持。
   return player.play.ab.map((value, i) => Math.max(0, value / 10 * (i <= AB.CON ? factor : 1) * conditionFactor(player,i,boost)));
 }
+// 位置の列（GK・守備・中盤・前線）。本職か登録位置が枠と2列以上違う配置は、代わりがいないときだけ
+const LINE = { GK: 0, CB: 1, LB: 1, RB: 1, DM: 2, CM: 2, AM: 2, LW: 3, RW: 3, FW: 3 };
+const farFrom = (p, pos) => [primaryPosition(p), regPosition(p)].every(x => !x || Math.abs(LINE[x] - LINE[pos]) >= 2);
+// 全体で最良の11人（枠順のID）。優先は ①GK枠は本職・他の枠はGK以外 ②2列違いが少ない ③点数の合計
+function assignStarters(pool, slots, score) {
+  const players = pool.slice().sort((a, b) => a.id.localeCompare(b.id)), n = slots.length, full = (1 << n) - 1;
+  const best = new Float64Array(full + 1).fill(-Infinity), from = [];
+  best[0] = 0;
+  for (const p of players) {
+    const value = slots.map(pos => score(p, pos) - ((primaryPosition(p) === 'GK') !== (pos === 'GK') ? 1e8 : farFrom(p, pos) ? 1e5 : 0));
+    const slotOf = new Int8Array(full + 1).fill(-1);
+    for (let mask = full; mask >= 0; mask--) for (let i = 0; i < n; i++) {
+      if (!(mask >> i & 1)) continue;
+      const total = best[mask ^ 1 << i] + value[i];
+      if (total > best[mask]) { best[mask] = total; slotOf[mask] = i; }
+    }
+    from.push(slotOf);
+  }
+  const out = Array(n);
+  for (let k = players.length - 1, mask = full; k >= 0; k--) { const i = from[k][mask]; if (i >= 0) { out[i] = players[k].id; mask ^= 1 << i; } }
+  return out;
+}
 export function automaticLineup(state, formation = '4-4-2', eligible = () => true, mode = 'base', benchPos, shape) {
   const score = (p,pos) => baseScore(p,pos)*regPickFactor(p,pos);
   const baseScore = (p,pos) => {
@@ -139,17 +162,14 @@ export function automaticLineup(state, formation = '4-4-2', eligible = () => tru
   };
   const pool = ownPlayers(state).filter(isActivePlayer).filter(eligible), selected = [];
   if (pool.length < 11) throw new Error('出場可能な選手が11人未満です');
-  for (const pos of slotPositions(formation, shape)) {
-    const available=pool.filter(p=>!selected.includes(p.id));
-    const specialized=available.filter(p=>pos==='GK'?primaryPosition(p)==='GK':primaryPosition(p)!=='GK');
-    const candidates=specialized.length?specialized:available;
-    candidates.sort((a, b) => score(b,pos)-score(a,pos)||a.id.localeCompare(b.id));
-    selected.push(candidates[0].id);
-  }
+  // B135: 枠を順に埋めると先の枠が他の位置の本職を取るので、11枠をまとめて割り当てる
+  selected.push(...assignStarters(pool, slotPositions(formation, shape), score));
   const rest = pool.filter(p => !selected.includes(p.id)).sort((a, b) =>
     (b.play.pos.GK === 20 ? 1 : 0) - (a.play.pos.GK === 20 ? 1 : 0) || baseScore(b,primaryPosition(b))-baseScore(a,primaryPosition(a)));
   const reserveGK = rest.find(p => p.play.pos.GK === 20), bp = normBenchPos(benchPos);
-  if (!bp) return [...selected, ...(reserveGK ? [reserveGK.id] : []), ...rest.filter(p => p.play.pos.GK !== 20).map(p => p.id)].slice(0, 11 + benchSize(state));
+  // 日本代表の控えは招集した先発以外の全員なので、外野手のあとに残りのGK（第3GK）も入れる（SHO 2026-12-23）
+  const moreGK = state.national ? rest.filter(p => p.play.pos.GK === 20 && p !== reserveGK).map(p => p.id) : [];
+  if (!bp) return [...selected, ...(reserveGK ? [reserveGK.id] : []), ...rest.filter(p => p.play.pos.GK !== 20).map(p => p.id), ...moreGK].slice(0, 11 + benchSize(state));
   // 枠にポジションがあれば、残りの選手からその適性順に置く。ポジションのない枠は従来の並び（控えGK→能力順）
   const n = benchSize(state), bench = Array(n).fill(null), left = rest.slice();
   bp.slice(0, n).forEach((pos, i) => { if (!pos || !left.length) return; const pick = benchPick(left, pos, p => score(p, pos)); bench[i] = pick.id; left.splice(left.indexOf(pick), 1); });
@@ -301,7 +321,7 @@ export const tacticSlotNo = id => (id === 'base' ? 1 : /^preset-([2-9]|[1-9]\d)$
 const FULL_MSG = `戦術は${TACTIC_PRESET_LIMIT}つまで保存できます`;
 export function saveBaseSetup(state, setup) {
   validateSetup(state, setup);
-  const next = structuredClone(state), presets = next.club.tactics;
+  const next = copyState(state), presets = next.club.tactics;
   const request = setup.preset;
   let id = request?.id ?? next.club.lineup.tactic ?? 'base';
   if (request?.add) {
@@ -331,7 +351,7 @@ export function deleteTacticPreset(state, id) {
   const presets = state.club.tactics;
   if (!presets.some(t => t.id === id)) throw new Error('その枠は空です');
   if (presets.length <= 1) throw new Error('最後の1つは削除できません');
-  const next = structuredClone(state);
+  const next = copyState(state);
   next.club.tactics = presets.filter(t => t.id !== id);
   if (state.club.lineup.tactic !== id) return next;
   const fallback = next.club.tactics[0];
@@ -379,7 +399,7 @@ export function prepareFriendly(state, setup) {
 export function completeFriendly(state, session, result) {
   if (session.day !== state.clock.day || session.home !== state.ownSchool || session.id !== `m${state.meta.nextId.m.toString(36)}` || state.matches[session.id]) throw new Error('試合の保存先が変わりました');
   if (!result.finished || result.engine !== ENGINE_VERSION || typeof result.check !== 'string') throw new Error('試合結果が未確定です');
-  const next = structuredClone(state);
+  const next = copyState(state);
   const away = `s${next.meta.nextId.s.toString(36)}`, comp = `c${next.meta.nextId.c.toString(36)}`;
   next.meta.nextId.s++; next.meta.nextId.c++; next.meta.nextId.m++;
   next.meta.engineVersion = result.engine;
@@ -402,7 +422,7 @@ export function matchRecord(result) {
       ...(input.importance !== undefined ? { importance: input.importance } : {}) }, // 試合の重要度（気質の特性に効く。無いと再生で digest がずれる）
     // JSONは-0を0にする。保存前から揃え、生ログや試合計算には触れない。
     sum: { ev: result.events.map(e => e.map(n=>n===0?0:n)), st: { shots: result.shots, passes: null, possession: null }, pl: [] },
-    ...(result.stats ? { stats: result.stats } : {}),
+    ...(result.stats ? { stats: structuredClone(result.stats) } : {}),
     ...(result.extreme ? { extreme: structuredClone(result.extreme) } : {}) }; // 試合後データ（任意項目。古い記録には無い）
 }
 // 天候・風は任意項目（無い記録は無いまま＝従来と同じ再生）

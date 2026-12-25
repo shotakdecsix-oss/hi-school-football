@@ -15,6 +15,7 @@ import { Week } from './successWeek.js';
 import { Talk } from './successTalk.js';
 import { SuccessArc, sxArcView, sxArcResultView, sxArcCut } from './successArc.js';
 import { PreMatch, MatchView } from './successMatch.js';
+import { successVs } from './vsClub.js';
 import { Report, Summary } from './successReport.js';
 import { Offseason, Career } from './successYear.js';
 import { NtCupPre } from './successNtCup.js';
@@ -25,6 +26,7 @@ import { where } from './successText.js';
 
 // テスト用（?debug=nt）は別の保存枠。通常のセーブは読むだけ（複製のとき）
 import { TOP_URL, entryOf, dropEntry, autoSave, ConfirmReplace, askNew, askLoad } from './topEntry.js';
+import { HeadRow, GearMenu } from './bars.js';
 
 const DEBUG = isDebugNt(globalThis.location?.search ?? '');
 const store = createSuccessStore(globalThis.indexedDB, DEBUG ? DEBUG_DB_NAME : DB_NAME);
@@ -250,9 +252,8 @@ function App() {
   const rank = state?.league ? standings(state.league, state.seed).find((t) => t.name === state.club.name).rank : null;
 
   return html`<main class=${`sx screen-${screen}`}>
-    ${!['match', 'title', 'alumni', 'boot'].includes(screen) && state ? html`<header class="sx-bar"><strong>${state.hero.name.join(' ')}</strong>
-      <span>${!state.club ? '入団先を選ぶ' : ['season', 'seasonEnd'].includes(state.phase) ? `${state.club.name} ・ ${state.season}季 ${state.round}/38節終了 ・ ${state.round ? `${rank}位` : '開幕前'}` : `${state.club.name} ・ ${where(state)}`}</span>
-      <small role="status">${notice}</small><button onClick=${() => setSaves(true)}>セーブ</button><button onClick=${leave}>タイトル</button></header>` : null}
+    ${!['match', 'title', 'alumni', 'boot'].includes(screen) && state ? html`<${HeadRow} slot=${true} right=${html`<small class="bar-state" role="status">${notice}</small><${GearMenu}><button type="button" onClick=${() => setSaves(true)}>セーブ</button><button type="button" onClick=${leave}>タイトル</button></${GearMenu}>`}><strong>${state.hero.name.join(' ')}</strong>
+      <span>${!state.club ? '入団先を選ぶ' : ['season', 'seasonEnd'].includes(state.phase) ? `${state.club.name} ・ ${state.season}季 ${state.round}/38節終了 ・ ${state.round ? `${rank}位` : '開幕前'}` : `${state.club.name} ・ ${where(state)}`}</span></${HeadRow}>` : null}
     ${error ? html`<p class="sx-error" role="alert">${error} ${blocked ? html`<button onClick=${() => setSaves(true)}>旧版のセーブを削除する</button>` : null}<button onClick=${() => setError('')}>閉じる</button></p>` : null}
     ${screen === 'boot' ? html`<div class="sx-body">${error ? html`<button onClick=${leave}>タイトル</button>` : html`<p class="loading">読み込み中…</p>`}</div>` :
       screen === 'title' ? html`<${Title} latest=${latest} legacy=${legacy} onContinue=${() => resume(latest.state)} onNew=${() => setScreen('create')} onSaves=${() => setSaves(true)}/>` :
@@ -268,7 +269,7 @@ function App() {
       screen === 'ntPre' ? html`<${PreMatch} state=${state} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${ntRes.length ? null : () => setScreen('week')} onSimple=${ntSimple}/>` :
       screen === 'cupPre' ? html`<${PreMatch} state=${state} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${() => setScreen('week')}/>` :
       screen === 'subPre' ? html`<${PreMatch} state=${state} prepared=${prepared} main=${main} onInstr=${instr} onPlay=${play}/>` :
-      screen === 'match' ? html`<${MatchView} prepared=${prepared} mode=${mode} onFinish=${finish} onBack=${() => setScreen(prepared.ntCup ? 'ntcPre' : prepared.camp ? 'campPre' : prepared.ntGame !== undefined ? 'ntPre' : prepared.cup ? 'cupPre' : prepared.sub ? 'subPre' : 'pre')}/>` :
+      screen === 'match' ? html`<${MatchView} prepared=${prepared} mode=${mode} intro=${mode === 'skip' ? null : successVs(state, prepared)} onFinish=${finish} onBack=${() => setScreen(prepared.ntCup ? 'ntcPre' : prepared.camp ? 'campPre' : prepared.ntGame !== undefined ? 'ntPre' : prepared.cup ? 'cupPre' : prepared.sub ? 'subPre' : 'pre')}/>` :
       screen === 'report' ? html`<${Report} state=${state} report=${report} onNext=${() => setScreen(home(state))}/>` :
       screen === 'camp' ? html`<${Camp} state=${state} onFocus=${focus} onWeek=${campWeek}/>` :
       screen === 'ntcPre' ? html`<${NtCupPre} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${() => setScreen('offseason')}/>` :

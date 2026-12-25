@@ -1,11 +1,14 @@
 // B39: 大会・チーム・選手の表示名はこのファイルで置き換える。
 // 選手は陣形のスロット順に [背番号, 表示名, 突出した能力]。実測能力ではなく比較観戦用。
+import { clubKit } from './clubColors.js';
+import { nationKit } from './teamKits.js';
+
 export const WORLD_MATCHES = [
   {
     id: 'world-1', title: '2022 ワールドカップ決勝風', teams: [
       {
         name: 'アルゼンチン', formation: '4-3-3',
-        kit: {main:'#ffffff', mainPat:'v', mainSub:'#71bde9', alt:'#5144a5'},
+        kit: nationKit('arg'),
         tactics: {build:-.55, width:.4, pressPower:.45, onWin:.65},
         players: [
           [23,'E. マルティネス','GK1 GKR'], [3,'タグリアフィコ','TCK WRK'], [19,'オタメンディ','HED MRK'],
@@ -15,7 +18,7 @@ export const WORLD_MATCHES = [
         ],
       }, {
         name: 'フランス', formation: '4-2-3-1',
-        kit: {main:'#192951', alt:'#ffffff'},
+        kit: nationKit('fra'),
         tactics: {tempo:.55, width:.4, onWin:.85, onLose:-.4, line:-.15},
         players: [
           [1,'ロリス','GKR GK1'], [22,'T. エルナンデス','ACC SPD'], [18,'ウパメカノ','STR SPD'],
@@ -29,7 +32,7 @@ export const WORLD_MATCHES = [
     id: 'world-2', title: '2023 チャンピオンズリーグ決勝風', teams: [
       {
         name: 'マンチェスター・シティ', formation: '3-4-2-1',
-        kit: {main:'#83c9ee', alt:'#ffffff'},
+        kit: clubKit('マンチェスター・シティ（イングランド）'),
         tactics: {build:-.8, width:.55, tempo:.2, pressZone:.45, onLose:.65},
         players: [
           [31,'エデルソン','GKD LNG'], [6,'アケ','MRK TCK'], [3,'R. ディアス','POS LDR'],
@@ -39,7 +42,7 @@ export const WORLD_MATCHES = [
         ],
       }, {
         name: 'インテル', formation: '3-5-2',
-        kit: {main:'#23489a', mainPat:'v', mainSub:'#171922', alt:'#ffffff'},
+        kit: clubKit('インテル（イタリア）'),
         tactics: {width:.75, compact:.7, onWin:.6, pressPower:.6, defStyle:.35},
         players: [
           [24,'オナナ','GKD GKR'], [95,'バストーニ','LNG PAS'], [15,'アチェルビ','POS HED'],
@@ -53,7 +56,7 @@ export const WORLD_MATCHES = [
     id: 'world-3', title: '2020 チャンピオンズリーグ決勝風', teams: [
       {
         name: 'パリ・サンジェルマン', formation: '4-3-3',
-        kit: {main:'#182649', alt:'#ffffff'},
+        kit: clubKit('パリ・サンジェルマン（フランス）'),
         tactics: {tempo:.55, onWin:.85, compact:.5, line:-.15},
         players: [
           [1,'ナバス','GKR GK1'], [14,'ベルナト','TRP OFF'], [3,'キンペンベ','STR TCK'],
@@ -63,7 +66,7 @@ export const WORLD_MATCHES = [
         ],
       }, {
         name: 'バイエルン', formation: '4-2-3-1',
-        kit: {main:'#d22240', alt:'#ffffff'},
+        kit: clubKit('バイエルン・ミュンヘン（ドイツ）'),
         tactics: {line:.75, pressZone:.75, pressPower:.75, onLose:.75, tempo:.5},
         players: [
           [1,'ノイアー','GK1 GKD GKR'], [19,'デイヴィス','SPD ACC'], [27,'アラバ','LNG PAS'],
@@ -77,7 +80,7 @@ export const WORLD_MATCHES = [
     id: 'world-4', title: '2024 EURO決勝風', teams: [
       {
         name: 'スペイン', formation: '4-3-3',
-        kit: {main:'#c62132', alt:'#f1e779'},
+        kit: nationKit('esp'),
         tactics: {build:-.75, width:.8, attack:.55, onLose:.5},
         players: [
           [23,'ウナイ・シモン','GKC GKD'], [24,'ククレジャ','WRK TCK'], [14,'ラポルト','LNG POS'],
@@ -87,7 +90,7 @@ export const WORLD_MATCHES = [
         ],
       }, {
         name: 'イングランド', formation: '4-2-3-1',
-        kit: {main:'#ffffff', alt:'#53266c'},
+        kit: nationKit('eng'),
         tactics: {compact:.8, defStyle:.55, onWin:.45, line:-.35},
         players: [
           [1,'ピックフォード','GKR LNG'], [3,'ショー','CRS TRP'], [6,'グエイ','TCK MRK'],

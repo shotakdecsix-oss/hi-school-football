@@ -29,7 +29,7 @@ await page.reload(); await page.waitForTimeout(1200);
 await page.getByRole('group', { name: '高校監督の開始' }).getByRole('button', { name: '読み込む' }).click(); await page.getByText('スロット 1').click(); await page.getByRole('button', { name: '選んだスロットから再開' }).click(); await page.waitForTimeout(1500);
 console.log((await page.innerText('body')).slice(0, 300));
 await page.getByRole('button', { name: /公式戦へ/ }).click(); await page.waitForTimeout(1200);
-await page.getByRole('button', { name: /公式戦を始める|練習試合を始める/ }).click(); await page.waitForTimeout(3000);
+await page.getByRole('button', { name: /試合を始める|公式戦を始める|練習試合を始める/ }).click(); await page.waitForTimeout(500); await page.locator('.view-mode-choices button').first().click(); await page.waitForTimeout(3000);
 await page.getByRole('button', { name: '再開' }).first().click(); await page.waitForTimeout(4000);
 const getLive = () => page.evaluate(async () => { const { createStore } = await import('/sim/store.js'); const l = await createStore().loadLive('manual1'); return l && { fixture: l.fixture, t: l.t, hasSession: !!l.session }; });
 await page.evaluate(async () => { const { createStore } = await import('/sim/store.js'); const st = createStore(); const l = await st.loadLive('manual1'); l.t = 9000; await st.saveLive('manual1', l); });

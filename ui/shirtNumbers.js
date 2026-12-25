@@ -11,10 +11,10 @@ import {baseSetup} from '../sim/friendly.js';
 
 export const Q=({title,children})=>html`<details class="home-q shirt-q"><summary aria-label=${`${title}の説明`}><span aria-hidden="true">？</span></summary><div class="home-q-body">${children}</div></details>`;
 
-// 表示する空き番号: 1〜(使用中の最大と25の大きい方)のうち、誰も持っていない番号（引退者の番号は空きにしない）。特別な番号は空きでも並べる
+// 表示する空き番号: 1〜(使用中の最大と25の大きい方)のうち、誰も持っていない番号（引退した3年生の番号は空きにする）。特別な番号は空きでも並べる
 export function shirtBoard(state) {
   const all=ownPlayers(state),active=all.filter(isActivePlayer).sort((a,b)=>a.play.no-b.play.no);
-  const used=new Set(all.map(p=>p.play.no)),top=Math.min(99,Math.max(25,...used));
+  const used=new Set(active.map(p=>p.play.no)),top=Math.min(99,Math.max(25,...used));
   const empty=[...new Set([...Array.from({length:top},(_,i)=>i+1),...aceNumbers(state)])].filter(n=>!used.has(n));
   return [...active.map(p=>({no:p.play.no,p})),...empty.map(no=>({no,p:null}))].sort((a,b)=>a.no-b.no);
 }
@@ -54,14 +54,14 @@ export function ShirtNumbersBoard({state,busy,onChange,onConfirm}) {
       <div class="shirt-modes" role="group" aria-label="操作">${MODES.map(([m,icon,label])=>html`<button type="button" key=${m} aria-pressed=${mode===m} onClick=${()=>{setMode(m);setPick(null);setError('');setHist(null);}}><${LineIcon} name=${icon}/> ${label}</button>`)}</div>
       ${mode==='swap'?html`<button type="button" disabled=${busy||!planned.length} aria-label="先発の順に背番号1〜11を振る" onClick=${applyStarters}><${LineIcon} name="team"/> 1〜11</button>`:null}
       <span class="shirt-board-hint" role="status">${hint}</span>
-      <${Q} title="背番号"><p><b>入れ替え</b>: 2人を続けて押すと番号を入れ替えます。選手のあとに薄い札（空き番号）を押すと、その番号へ移ります。「1〜11」は、いまの先発11人へ位置の順（GK・CB・CB・LB・RB・DM・CM・CM・FW・AM・LW）に 1〜11 を振り、1〜11 を使っていた控えは 12 からの空き番号へ移します（押す前に確認）。</p><p><b>特別</b>: 札を押すと、その番号を学校の特別な番号にします（金の縁。${ACE_MAX}つまで。もう一度押すと解除）。特別な番号を渡された選手はやる気が上がり、外れた選手は下がります（設定・解除だけでは変わりません）。</p><p><b>歴代</b>: 番号を押すと、その番号を背負った選手が年度順に出ます（年度の記録から。腕章＝その年度の主将）。</p><p>腕章＝主将。主将がいると全員のやる気が少し上がります（主将の統率と協調性で 0〜+4）。任命した本人は上がり、外すと下がります。右下の3本の線＝学年。</p><//>
+      <${Q} title="背番号"><p><b>入れ替え</b>: 2人を続けて押すと番号を入れ替えます。選手のあとに薄い札（空き番号）を押すと、その番号へ移ります。「1〜11」は、いまの先発11人へ位置の順（GK・CB・CB・LB・RB・DM・CM・CM・FW・AM・LW）に 1〜11 を振り、1〜11 を使っていた控えは 12 からの空き番号へ移します（押す前に確認）。</p><p><b>特別</b>: 札を押すと、その番号を学校の特別な番号にします（金の縁。${ACE_MAX}つまで。もう一度押すと解除）。特別な番号を渡された選手はやる気が上がり、外れた選手は下がります（設定・解除だけでは変わりません）。</p><p><b>歴代</b>: 番号を押すと、その番号を背負った選手が年度順に出ます（年度の記録から。腕章＝その年度の主将）。</p><p>腕章＝主将。主将がいると全員のやる気が少し上がります（主将の統率と協調性で 0〜+4）。任命した本人は上がり、外すと下がります。引退した3年生の番号は空き番号になります。</p><//>
     </header>
     ${mode==='hist'&&hist!==null?html`<${History} state=${state} no=${hist} onClose=${()=>setHist(null)}/>`:null}
     <div class=${`shirt-grid mode-${mode}`}>${cards.map(c=>{const ace=aces.includes(c.no);return c.p?html`<button type="button" key=${c.p.id} class=${`shirt-card${ace?' ace':''}${pick===c.p.id||hist===c.no?' picked':''}`} aria-pressed=${pick===c.p.id||hist===c.no} disabled=${busy}
         aria-label=${`${c.no}番${ace?'（特別）':''} ${c.p.name.join(' ')} ${c.p.grade}年 ${primaryPosition(c.p)}${isCaptain(state,c.p.id)?' 主将':''}${starters.includes(c.p.id)?' 先発':''}`} onClick=${()=>tap(c)}>
         <b class="shirt-no">${c.no}</b><${Portrait} player=${c.p} size=${30}/>
         <span class="shirt-name">${c.p.name[0]}</span><small class="shirt-rating" title="序列・高校レベル">${'★'.repeat(ratings[c.p.id]?.stars||0)} ${ratings[c.p.id]?.rank}</small>
-        <small><span class="shirt-pos">${primaryPosition(c.p)}</span><span class=${`shirt-grade g${c.p.grade}`} aria-hidden="true"><i></i><i></i><i></i></span>${isCaptain(state,c.p.id)?html`<span class="shirt-band" title="主将"><${LineIcon} name="band"/></span>`:null}</small>
+        <small><span class="shirt-pos">${primaryPosition(c.p)}</span><span class="shirt-grade" aria-hidden="true">${c.p.grade}年</span>${isCaptain(state,c.p.id)?html`<span class="shirt-band" title="主将"><${LineIcon} name="band"/></span>`:null}</small>
       </button>`:html`<button type="button" key=${'e'+c.no} class=${`shirt-card empty${ace?' ace':''}${hist===c.no?' picked':''}`} disabled=${busy||mode==='swap'&&!picked} aria-label=${`${c.no}番${ace?'（特別）':''} 空き`} onClick=${()=>tap(c)}><b class="shirt-no">${c.no}</b><small>空き</small></button>`;})}</div>
   </section>`;
 }

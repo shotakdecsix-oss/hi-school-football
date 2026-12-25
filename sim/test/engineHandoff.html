@@ -45,7 +45,7 @@ try{
    if(!params.has('view')){
     button('セットプレー');await settle();const ck1=[...document.querySelector('select[aria-label="コーナーの1番手"]').options].find(o=>o.value&&!o.disabled)?.value;if(!ck1)throw Error('コーナーの1番手の候補がない');
     await choose('コーナーの1番手',ck1);await choose('コーナーのやり方','short');
-    if(screen==='prep'){button('公式戦を始める');await settle();if(!(started?.input.teams[0].setp.ck>=1)||started.input.teams[0].setp.ckStyle!=='short')throw Error('当日設定が試合へ渡らない');}
+    if(screen==='prep'){button('試合を始める');await settle();document.querySelector('.view-mode-choices button').click();await settle();if(!(started?.input.teams[0].setp.ck>=1)||started.input.teams[0].setp.ckStyle!=='short')throw Error('当日設定が試合へ渡らない');}
     else{button('設定を保存');await settle();const s=baseSetup(saved);if(s.setp.ckPri?.[0]!==ck1||s.setp.ckStyle!=='short')throw Error('基本設定を保存できない');}
    }
  }

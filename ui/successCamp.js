@@ -6,12 +6,13 @@ import { SCENES } from '../sim/success/scenes.js';
 import { AB } from '../engine/abil.js';
 import { breakChance } from '../sim/success/state.js';
 import { ABILITY_LABELS, abilityValueClass } from './abilityLabels.js';
-import { Meter, Menu, Player, HeroFace } from './successWeek.js';
+import { Meter, Menu, Player, PlanNav } from './successWeek.js';
 import { SuccessHeading, SuccessIcon } from './successIcons.js';
 import { TeamInfo } from './successTeam.js';
-import { Feel, Reveal, breakCard, traitCards, levelCards, LevelUps } from './successFeel.js';
+import { Feel, Reveal, breakCard, traitCards, levelCards, LevelUps, heroKit } from './successFeel.js';
 import { FORM_NAMES, STYLE_TEXT, ability, signed, traitCount, traitFull, traitList, traitsMaxed, traitLimitNote } from './successText.js';
 import { injured, INJURIES } from '../sim/injuries.js';
+import { HeadMain } from './bars.js';
 
 const FOCUS = {
   body: ['体づくり', '身体系（走力・加速・敏捷・スタミナ・強さ・ジャンプ・バランス）の成長が +50%。疲労と怪我の危険も上がります。'],
@@ -39,7 +40,7 @@ export function Camp({ state, onFocus, onWeek }) {
   const [tab, setTab] = useState('camp');
   const { week, focus } = state.camp, hero = state.hero, cond = hero.play.cond, out = injured(hero, state.clock.day + 5);
   // タブを替えても、選びかけの練習が消えないよう、キャンプの本体は隠すだけにする
-  return html`<nav class="sx-tabs sx-plan-tabs"><${HeroFace} hero=${hero}/>${[['camp', 'キャンプ'], ['player', '選手'], ['team', 'チーム情報']].map(([id, name]) => html`<button key=${id} aria-pressed=${tab === id} onClick=${() => setTab(id)}><${SuccessIcon} name=${id}/>${name}</button>`)}</nav>
+  return html`<${PlanNav} hero=${hero} current=${tab} onSelect=${setTab} items=${[['camp', 'キャンプ'], ['player', '選手'], ['team', html`チーム<wbr/>情報`]]}/>
     ${tab === 'player' ? html`<div class="sx-body"><${Player} state=${state}/></div>` : tab === 'team' ? html`<${TeamInfo} state=${state}/>` : null}
     <div class="sx-body sx-two sx-planning" hidden=${tab !== 'camp'}><section class="card">
       <header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name="camp"/></span><div>
@@ -56,7 +57,7 @@ export function Camp({ state, onFocus, onWeek }) {
         <p>調子：${FORM_NAMES[cond.form]}${out ? html` ・ <b class="sx-warn">${INJURIES[cond.injury.kind].name}で離脱中</b>` : null}</p>
         <p>${traitCount(hero)}：${traitList(hero)}</p>
       </div></section>
-    ${focus ? html`<div><${Menu} key=${week} state=${state} label=${week === CAMP_WEEKS - 1 ? '練習して練習試合へ' : '今週を練習する'} title=${`キャンプ ${week + 1}週目の練習`} onNext=${(plan) => onWeek(plan)}/><${StyleCard} key=${`s${week}`} state=${state} onWeek=${onWeek}/></div>` :
+    ${focus ? html`<div><${Menu} key=${week} state=${state} label=${week === CAMP_WEEKS - 1 ? '練習して練習試合へ →' : '今週を練習する →'} title=${`キャンプ ${week + 1}週目の練習`} onNext=${(plan) => onWeek(plan)} hidden=${tab !== 'camp'}/><${StyleCard} key=${`s${week}`} state=${state} onWeek=${onWeek}/></div>` :
       html`<section class="card sx-focus-pick"><h3 class="sx-icon-title"><${SuccessIcon} name="target"/>重点を1つ選ぶ</h3>
         <div class="sx-focus-cards">${Object.entries(FOCUS).map(([id, [name]]) => html`<button key=${id} onClick=${() => onFocus(id)}><span class="sx-card-icon"><${SuccessIcon} name=${id}/></span><b>${name}</b><small>${id === 'trait' && traitsMaxed(hero) ? 'スキル系の場面で能力' : shortLines(id)}</small></button>`)}</div>
         <p class="sx-focus-note"><${SuccessIcon} name="lock"/>キャンプ中は変えられない ・ 選ぶと練習へ</p></section>`}</div>`;
@@ -65,7 +66,7 @@ export function Camp({ state, onFocus, onWeek }) {
 // 週のあと: 手応え（ゲージ）と習得。最終週は飛躍の結果。スキルの発現と飛躍は、先に発表の画面で見せる
 export function CampReport({ state, out, onNext }) {
   const cards = [...traitCards(out.week.learned, state.hero.play.traits.length), ...levelCards(out.week.leveled), ...(out.camp ? [breakCard(out.camp)] : [])];
-  return html`<${Reveal} key=${out.number} cards=${cards} hero=${state.hero}><${CampResult} out=${out} onNext=${onNext}/><//>`;
+  return html`<${Reveal} key=${out.number} cards=${cards} hero=${state.hero} kit=${cards.length ? heroKit(state) : undefined}><${CampResult} out=${out} onNext=${onNext}/><//>`;
 }
 function CampResult({ out, onNext }) {
   const { week, camp, match, style } = out, line = ([k, a, b]) => html`<li>${abilityName(k)} <span class=${abilityValueClass(a / 10)}>${ability(a)}</span> → <b class=${abilityValueClass(b / 10)}>${ability(b)}</b></li>`;
@@ -81,5 +82,5 @@ function CampResult({ out, onNext }) {
       ${camp.success ? html`<p class="sx-hit"><strong>大きく伸びました。</strong>総合力 ${ability(camp.ovr[0])} → <b>${ability(camp.ovr[1])}</b></p>` :
         html`<p>今回は飛躍に届きませんでした。手応えはあります${camp.gains.length ? '（重点の能力が少し伸びました）' : ''}。</p>`}
       ${camp.gains.length ? html`<ul class="sx-parts">${camp.gains.map(line)}</ul>` : null}` : null}
-    <div class="sx-next"><button class="primary" onClick=${onNext}>${camp ? '開幕へ' : '次の週へ'}</button></div></section></div>`;
+    <div class="sx-next"><${HeadMain}><button class="primary" onClick=${onNext}>${camp ? '開幕へ →' : '次の週へ →'}</button></${HeadMain}></div></section></div>`;
 }

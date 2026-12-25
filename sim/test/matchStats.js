@@ -6,7 +6,7 @@ import { createMatch, run, digestMatch } from '../../engine/match.js';
 import { serialize, deserialize } from '../save.js';
 import { checkState } from '../check.js';
 import { completeFriendly } from '../friendly.js';
-import { validMatchStats, expandStats, STATS_MAX_BYTES } from '../matchStats.js';
+import { validMatchStats, expandStats, displayStats, compactOnTarget, STATS_MAX_BYTES } from '../matchStats.js';
 
 const state = newGame(842), input = prepareFriendly(state, baseSetup(state)).input;
 input.seed = 5; const min = n => n * 1200;
@@ -68,4 +68,12 @@ assert.ok(out && out.min > 15 && out.min < 45, '下がった選手の出場時�
   assert.equal(JSON.stringify(a.liveStats()), JSON.stringify(va.stats), '終了時は最終の要約と一致');
   assert.equal(JSON.stringify(va.stats), JSON.stringify(vb.stats));
   const e = expandStats(JSON.parse(mid1)); assert.ok(e.teams[0].players.length >= 11 && e.poss[0] > 0, '途中でも保持率・選手が出る'); }
+// B132: 画面の枠内 = 相手のセーブ + 自分の得点（オウンゴール除く）。シュート数は超えない
+{ const d = displayStats(expandStats(c));
+  d.teams.forEach((T, k) => {
+    const scored = T.players.reduce((n, p) => n + p.goals, 0), want = Math.min(T.stats.shots, scored + d.teams[1 - k].stats.saves);
+    assert.equal(T.stats.sot, want); assert.equal(compactOnTarget(c, k), want);
+    assert.ok(T.players.every(p => p.sot >= p.goals));
+  });
+  assert.equal(compactOnTarget({ teams: [{ s: { sot: 3 } }, { s: { sot: 6 } }] }, 1), 6, '項目の無い記録は sot のまま'); }
 console.log('matchStats: ok');

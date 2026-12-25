@@ -61,7 +61,7 @@ try {
     await fits('選ぶ前'); await page.screenshot({ path: `${out}/talk_${choice}_1_offer.png` });
     const label = choice === 'later' ? /あとで/ : /課題をもらう/;
     await page.getByRole('button', { name: label }).click(); // 1手
-    if (choice === 'later') { await page.waitForSelector('.sx-two, .sx-tabs', { timeout: 5000 }); if (await page.locator('.sx-talk').count()) problems.push('later: カードが残っている'); }
+    if (choice === 'later') { await page.waitForSelector('.sx-two, .bar-nav', { timeout: 5000 }); if (await page.locator('.sx-talk').count()) problems.push('later: カードが残っている'); }
     else { await page.waitForSelector('.sx-talk .sx-row .primary'); await fits('結果'); await page.screenshot({ path: `${out}/talk_${choice}_2_result.png` }); await page.getByRole('button', { name: 'つづける' }).click(); await page.waitForSelector('.sx-tabs'); }
     await page.screenshot({ path: `${out}/talk_${choice}_3_week.png` });
     const saved = await page.evaluate(async () => { const { createSuccessStore } = await import('/sim/success/store.js'); const s = await createSuccessStore().latest(); return s.state.hero.talk; });

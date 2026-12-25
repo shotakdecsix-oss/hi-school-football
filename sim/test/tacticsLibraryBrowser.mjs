@@ -58,7 +58,7 @@ async function openTactics(page, mode) {
     await button(page, '戦術').click();
   } else if (mode === 'pro') {
     await page.goto(base + '/pro.html?go=continue');
-    await page.locator('.pro-nav').getByRole('button', { name: /先発/ }).click();
+    await page.locator('.sx.pro .bar-nav').getByRole('button', { name: /先発/ }).click();
   } else {
     await page.goto(base + '/national.html?go=continue');
     await button(page, '戦術').click();
@@ -131,7 +131,7 @@ async function schoolOrNationalSave(page, mode) {
   const before = await saved();
   await apply(page, '自由な配置');
   assert.deepEqual(await saved(), before);
-  await page.locator('.tactics-screen .screen-tabs > button').last().click();
+  await page.locator('.tactics-screen .bar-tabs > button').last().click();
   if (mode === 'school') await button(page.getByRole('dialog', { name: '操作の確認' }), '続ける').click();
   await page.locator('.tactics-library-bar').getByText('下書きに反映しました', { exact: true }).waitFor({ state: 'hidden' });
   const after = await saved();
@@ -294,7 +294,7 @@ async function historicalNational(page, dimensions) {
   await page.locator('.library-entry').filter({ hasText: '2010' }).click();
   await button(page, '下書きに反映').click();
   await captureHistorical(page, 'applied-2010', dimensions);
-  await page.locator('.nat-tactics-bar button').click();
+  await page.locator('.nat-tactics .bar-head > button:first-child').click();
   await page.getByRole('button', { name: /保存せず戻る/ }).click();
   await button(page, '戦術').click();
   assert.deepEqual(await saved(), before);
@@ -309,7 +309,7 @@ async function historicalNational(page, dimensions) {
     await button(page, '下書きに反映').click();
     assert.deepEqual(await saved(), current);
     await captureHistorical(page, `applied-${year}`, dimensions);
-    await page.locator('.tactics-screen .screen-tabs > button').last().click();
+    await page.locator('.tactics-screen .bar-tabs > button').last().click();
     await page.locator('.tactics-library-bar').getByText('下書きに反映しました', { exact: true }).waitFor({ state: 'hidden' });
     const after = await saved();
     const preset = after.presets.find(({ id }) => id === after.lineup.tactic);

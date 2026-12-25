@@ -15,9 +15,10 @@ import { pressureAt } from '../engine/decide.js';
 import { RULES } from '../data/rules.js';
 import { TACTICS } from '../data/tactics.js';
 import { staminaOf } from '../engine/stamina.js';
+import { MERGE, inShard, parts, emit } from './measure/shard.js';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
-const n = +arg('n', 20), seed0 = +arg('seed', 1), check = process.argv.includes('--check'), flat = process.argv.includes('--flat');
+let n = +arg('n', 20); const seed0 = +arg('seed', 1), check = process.argv.includes('--check'), flat = process.argv.includes('--flat');
 const rkey = arg('rules', 'sensyuken'), ko = process.argv.includes('--ko');
 if (!RULES[rkey]) { console.log('--rules は ' + Object.keys(RULES).join(' / ') + ' から選ぶ'); process.exit(2); }
 const rules = { ...RULES[rkey], ko };
@@ -67,7 +68,10 @@ let w = 0, d = 0, l = 0, bad = 0, ticksLive = 0, ticksAll = 0, allTicks = 0, pkM
 const pkRes = [0, 0, 0]; // PK戦の1本ごとの結果（外れ・ゴール・セーブ）
 const t0 = performance.now();
 
-for (let s = 0; s < n; s++) {
+let played = 0;
+for (let s = 0; s < (MERGE ? 0 : n); s++) {
+  if (!inShard(s)) continue;
+  played++;
   const input = mkInput(seed0 + s), m = createMatch(input);
   let lastC = -1e9;
   let lastK = -1; const lastPass = [null, null];
@@ -231,6 +235,15 @@ for (let s = 0; s < n; s++) {
   }
 }
 
+// 分割（tools/measure/shard.js）: 集計の入れ物をそのまま書き出し、足し合わせる（min だけ小さい方）
+const acc = { tot, mv, DZ, SH, STA, TR, AP, PC, pkRes };
+if (!MERGE && emit({ acc, c: { played, w, d, l, bad, ticksLive, ticksAll, allTicks, pkMatches } })) process.exit(0);
+if (MERGE) {
+  const add = (a, b) => { for (const k of Object.keys(b)) { if (typeof b[k] !== 'number') add(a[k], b[k]); else a[k] = k === 'min' ? Math.min(a[k], b[k]) : a[k] + b[k]; } };
+  n = 0;
+  for (const p of parts()) { add(acc, p.acc); n += p.c.played; w += p.c.w; d += p.c.d; l += p.c.l; bad += p.c.bad; ticksLive += p.c.ticksLive; ticksAll += p.c.ticksAll; allTicks += p.c.allTicks; pkMatches += p.c.pkMatches; }
+}
+
 const sec = (performance.now() - t0) / 1000, runs = n * (check ? 2 : 1);
 const f1 = (x) => x.toFixed(1), pc = (x) => Math.round(100 * x) + '%';
 console.log(`${o.home}(力${o.abilHome}) vs ${o.away}(力${o.abilAway})${flat ? ' 能力一律' : ''}  ${n}試合（種 ${seed0}〜${seed0 + n - 1}）  規定 ${rkey}${ko ? '(ノックアウト)' : ''}  勝${w} 分${d} 負${l}`);
@@ -277,5 +290,6 @@ console.log('スタミナ（外野手の平均。1=万全）  前半の終わり
 console.log('シュート（前半 / 後半）  ' + [0, 1].map((k) => `チーム${k} ${(SH[k][0] / n).toFixed(1)} / ${(SH[k][1] / n).toFixed(1)}`).join('   '));
 console.log(`ボールが生きている時間 ${pc(ticksLive / Math.max(1, ticksAll))}（試合時間のうち、止まっている時間を除く）`);
 if (ko) { const nk = pkRes[0] + pkRes[1] + pkRes[2]; console.log(`PK戦まで行った試合 ${pkMatches}/${n}` + (nk ? `  1本ごと: ゴール ${pc(pkRes[1] / nk)} セーブ ${pc(pkRes[2] / nk)} 外れ ${pc(pkRes[0] / nk)}（${nk}本）` : '')); }
-console.log(`所要 ${sec.toFixed(1)} 秒（1試合 ${(sec / runs).toFixed(2)} 秒、${Math.round(allTicks / sec / 1000)}k tick/秒）${check ? `  再現性の不一致 ${bad} 件` : ''}`);
+if (!MERGE) console.log(`所要 ${sec.toFixed(1)} 秒（1試合 ${(sec / runs).toFixed(2)} 秒、${Math.round(allTicks / sec / 1000)}k tick/秒）${check ? `  再現性の不一致 ${bad} 件` : ''}`);
+if (MERGE && check) console.log(`再現性の不一致 ${bad} 件`);
 process.exit(bad ? 1 : 0);

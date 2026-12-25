@@ -7,7 +7,7 @@ import { AB, NAB, GK_ANCHOR } from './abil.js';
 import { ROLE } from '../data/formations.js';
 import { normal4, f4 } from './core/rng.js';
 import { atan2, cos, sin, log, exp, clamp } from './core/math.js';
-import { runCap, K_TH_B, K_BC_AI, bodyScore, xt, xtA, xgAt, groundPass, lobPlan, rollRoom, timeToCover, timeToCoverV, touchMean, otErr, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CS, K_LK_Q, K_LK_S, K_IN_SH, K_IN_PB, K_TR_LS, K_TR_OT, K_TR_HB, K_TR_CI, K_TR_PM, K_TR_FN, K_TR_PR, K_TR_TM, K_TR_TP, K_TR_LP, LU_F, K_TR_SW, K_TR_SWA, SW0, SWW, finNear, R_AIR, Z_AIR, K_LUNGE, SG_AIR, airScore, airScoreGK } from './geom.js';
+import { runCap, K_PE, K_TH_B, K_BC_AI, bodyScore, xt, xtA, xgAt, groundPass, lobPlan, rollRoom, timeToCover, timeToCoverV, touchMean, otErr, K_ROLL, R_CTRL, REACT_BASE, K_PQ, K_LQ, K_CS, K_LK_Q, K_LK_S, K_IN_SH, K_IN_PB, K_TR_LS, K_TR_OT, K_TR_HB, K_TR_CI, K_TR_PM, K_TR_FN, K_TR_PR, K_TR_TM, K_TR_TP, K_TR_LP, LU_F, K_TR_SW, K_TR_SWA, SW0, SWW, finNear, R_AIR, Z_AIR, K_LUNGE, SG_AIR, airScore, airScoreGK } from './geom.js';
 import { seeAll } from './percept.js';
 import { markTouch, receiveBook } from './touchlog.js';
 import { TRAIT_BIT } from '../data/traits.js';
@@ -36,7 +36,7 @@ const BLK = 0.75, PRS_S = 0.3, ZN = 36, CONT = 1.0;
 // 撃つとき（v20）: まともな見込みの（SHOT_A0〜SHOT_A0+SHOT_AW）シュートは、その位置の価値 xtA を手放さずに済む（撃つのはチャンスを生かすこと）。見込みが低いシュートは手放す（撃たない）
 const SHOT_A0 = 0.06, SHOT_AW = 0.05;
 // 撃った球の精度（v32。SHOの指摘: ドフリーでも大きく枠を外す）: 寄せられていない（圧力 0.35 未満）ほど角度の誤差を最大 SHT_FREE(0.5) 減らす。SHT_SG・SHT_V は全体の倍率・初速の上乗せ（1・0 で従来と同じ）
-const SHT_SG = 1.0, SHT_V = 0, SHT_FREE = 0.5;
+const SHT_SG = 0.72, SHT_V = 0, SHT_FREE = 0.5;
 // 遠いシュートの弾道（v49。遠くから撃つと、設計どおり 0.9m の高さで着くはずが、空気抵抗と着地の弾みで遅く低く着いていた〔25m で着く速さ 約12m/s・高さ 0.2m。着く前に地面で弾む〕。GKがほぼ全部止めていた）:
 //  ①SHT_VF: ゴールまで SHT_VD0(14m) から SHT_VDW(12m) かけて、初速に最大 SHT_VF(m/s) を上乗せ（強く振り抜く）②ゴールまでの距離が SHT_ZD0(12m) を超えるほど、上向きの速さ vz を、ゴールの前で高さ SHT_ZT(0.9m) になる値（stepBall で解く）へ寄せる
 const SHT_HVZ = 1.0, SHT_VF = 4, SHT_VD0 = 14, SHT_VDW = 12, SHT_ZD0 = 12, SHT_ZDW = 6, SHT_ZT = 0.9;
@@ -51,9 +51,10 @@ function solveVz(D, v0, lo, hi, zt = SHT_ZT, kr = K_ROLL, wd = null) { // 高さ
   return 0.5 * (lo + hi);
 } // v48: SHT_V を 0 に戻した（得点水準の調整値ではなく、ブロック・質の足切りで直す。v47 までは +1.0）
 // 見込み（位置と能力だけ）が SHOT_MIN 未満の位置からは撃たない（コーナーフラッグ際・遠すぎる位置。SHOの指摘: 絶対に入らない所から撃つ）。ペナルティキックを除く
-const SHOT_MIN = 0.015; // v48: 0.03 から下げた（18〜30m のシュートを 1.5→約4本に。SHOの指摘「中長距離が無さすぎる」）
+const SHOT_MIN = 0.022; // v48: 0.03 から下げた（18〜30m のシュートを 1.5→約4本に。SHOの指摘「中長距離が無さすぎる」）
 // v48: ペナルティエリア内（ゴールから SHOT_QD m 以内）では、相手・圧力を織り込んだ見込み xg0 が SHOT_QB 未満の質の低いシュートは撃たない（0 で従来）。ワンタッチ（ヘディング・ボレー）は除く（除くとヘディングが 0.86→0.24本に消える）。
-const SHOT_QB = 0.09, SHOT_QD = 16.5;
+// v65: 足切りの見込みは「実際の状況」（全員が見えている shotQ）で出す。本人に見えている相手だけの xg0 で切ると、視野が広い選手ほど相手を多く数えて撃てず、DEC・VIS の効きが消えていた。水準 G>10 では m.lvQ 倍に厳しくする。
+const SHOT_QB = 0.10, SHOT_QD = 16.5;
 // 直接フリーキック（v41。追7 SHO「フリーキックは、もっとシュート選択するようにして」）。v40 までは、直接FKで撃ったのは 968本中 1本（16〜35m の 234本は 0本）。通常のプレーと同じ「見込み 0.03 以上」の足切り（25m 超は 0.024 で足切り）と
 // 価値の比べ方（撃つ 0.005〜0.024 対 ゴール前へのパス・クロス 0.022〜0.046）のためで、撃つ価値が常に負けていた。
 // 直す: ①足切りは外し、撃つ価値を「そのFKの得点率（FKC。ボールからゴール中央まで dist m の標準の外野手の実測）× 角度の形 × 能力」にする。止められるだけの位置は価値が低く、自然に撃たなくなる。②DFK_B: フリーで撃てる分の加点（ここを上げるほど撃つ）。
@@ -360,7 +361,7 @@ function kickVel(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg, wpsi = 0) { // 蹴っ
 // パス・クリアの蹴り方（初速・角度と速さの誤差）。lob=浮き球、q=蹴りの能力、pe=圧力による乱れ
 function passKick(m, x, y, tx, ty, lob, q, pe) {
   const D = Math.sqrt((tx - x) * (tx - x) + (ty - y) * (ty - y));
-  if (!lob) return [groundPass(D, rollRoom(tx, ty, (tx - x) / D, (ty - y) / D), m.kr).v0, 0, Math.max(0.02, 0.1 - 0.0045 * q) * pe, 0.05];
+  if (!lob) return [groundPass(D, rollRoom(tx, ty, (tx - x) / D, (ty - y) / D), m.kr).v0, 0, Math.max(0.02, 0.1 - 0.0045 * q) * pe * K_PE * m.lvE, 0.05];
   const l = m.wd ? lobPlan(D, m.wd[0] * (tx - x) / D + m.wd[1] * (ty - y) / D, -m.wd[0] * (ty - y) / D + m.wd[1] * (tx - x) / D) : lobPlan(D);
   return [l.vh, l.vz, Math.max(0.03, 0.12 - 0.005 * q) * pe, 0.06, l.psi]; // [4]=横風で流される分の狙いの回転（rad。風なしは 0）
 }
@@ -447,7 +448,7 @@ function kick(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg, cvq = 0, wpsi = 0) {
 const XG_PEN = 0.76; // ペナルティキックの xG（記録用。実測 0.765）
 // 試合の記録のシュートごとの xG（v40）。AI の見込み（shotQ。位置・圧力・コースの相手・シュート能力）を、このエンジンで実際に点になった割合に合わせた値（標準どうし 300試合・13,000本から等張回帰。tools/xgcal.js で作り直せる）。
 // 見込み（raw）はそのまま記録の最後（e[8]）にも残す。近い距離は GK が止めるので、見込みが高くても実際の得点率は約0.14 で頭打ち。エンジンを変えたら tools/xgcal.js で測り直す。
-const XG_CAL = [[0, 0],[0.004,0],[0.006,0.006],[0.008,0.006],[0.01,0.009],[0.016,0.018],[0.033,0.025],[0.055,0.04],[0.084,0.046],[0.094,0.101],[0.104,0.102],[0.118,0.133],[0.127,0.145],[0.177,0.162],[1, 0.162]]; // v64: 段3 のあとで作り直し（150試合。tools/xgcal.js）。v49: 遠いシュート・ヘディングの変更のあとで作り直し（300試合の等張回帰。tools/xgcal.js）
+const XG_CAL = [[0,0],[0.007,0.009],[0.01,0.018],[0.013,0.02],[0.016,0.028],[0.02,0.028],[0.023,0.035],[0.031,0.04],[0.043,0.049],[0.053,0.063],[0.069,0.081],[0.101,0.091],[0.109,0.126],[0.118,0.161],[0.129,0.201],[0.139,0.204],[0.198,0.239],[1,0.239]]; // v65: 段B のあとで作り直し（300試合・種 1〜。tools/xgcal.js）。v64: 段3 のあとで作り直し（150試合）。v49: 300試合の等張回帰
 function xgCal(r) {
   for (let q = 1; q < XG_CAL.length; q++) if (r <= XG_CAL[q][0]) { const a = XG_CAL[q - 1], b = XG_CAL[q]; return a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]); }
   return XG_CAL[XG_CAL.length - 1][1];
@@ -580,12 +581,12 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
           p *= 1 - qa * (1 - f) * SP_RACE;
         }
       }
-      p *= clamp(1 / (1 + exp(-0.681 * touchMean(ab[B + AB.TRP], ab[B + AB.CMP], g.vA, (PA0 + PA1 * pd) * prK(m, j, dfx), true, K_PQ * (pas - 10) + K_LK_Q * lkv))), 0.05, 0.99) * (space ? SP_K : 1); // 受け手が止められる確率（onTouch と同じ式。1.702/2.5=0.681）。圧力は、決めた時の見込み pd ではなく到着時の実効値 PA0 + PA1×pd
-      const sg = D * Math.max(0.02, 0.1 - 0.0045 * pas) * pe * swE(dy); // サイドチェンジ（B90 2回目）: 横に大きく動かすパスの散らばり ×(1−K_TR_SWA)（実行の passKick と同じ）
+      p *= clamp(1 / (1 + exp(-0.681 * touchMean(ab[B + AB.TRP], ab[B + AB.CMP], g.vA, (PA0 + PA1 * pd) * prK(m, j, dfx), true, K_PQ * (pas - 10) + K_LK_Q * lkv, m.lvT))), 0.05, 0.99) * (space ? SP_K : 1); // 受け手が止められる確率（onTouch と同じ式。1.702/2.5=0.681）。圧力は、決めた時の見込み pd ではなく到着時の実効値 PA0 + PA1×pd
+      const sg = D * Math.max(0.02, 0.1 - 0.0045 * pas) * pe * K_PE * m.lvE * swE(dy); // サイドチェンジ（B90 2回目）: 横に大きく動かすパスの散らばり ×(1−K_TR_SWA)（実行の passKick と同じ）
       p *= 1 / (1 + (sg * sg) / 10.24);
     } else {
       const lp = lobMemo(m, D, (dx - x) / D, (dy - y) / D); // 浮き球: 着地点で、空中の競り合いに勝つ（aerialP）→ 浮いたボールを止める（onTouch と同じ式）
-      const tm = touchMean(ab[B + AB.TRP], ab[B + AB.CMP], 0.9 * lp.vh, (PA0 + PA1 * pd) * prK(m, j, dfx), true, K_LQ * ((cross || sp === SP.CORNER ? crsQ : lng) - (gk ? GK_ANCHOR.GKD : 10)) + K_LK_Q * lkv) + 0.2 * ab[B + AB.HED] - AIR_H;
+      const tm = touchMean(ab[B + AB.TRP], ab[B + AB.CMP], 0.9 * lp.vh, (PA0 + PA1 * pd) * prK(m, j, dfx), true, K_LQ * ((cross || sp === SP.CORNER ? crsQ : lng) - (gk ? GK_ANCHOR.GKD : 10)) + K_LK_Q * lkv, m.lvT) + 0.2 * ab[B + AB.HED] - AIR_H;
       p = clamp(aerialP(m, j, dx, dy, lp.T, k, aw), 0.02, 1) * clamp(1 / (1 + exp(-0.681 * tm)), cross ? CRX_T : 0.05, 0.99) * LOB_K; // クロスは、止めずに頭・足で合わせる（ワンタッチ）ので、止められる確率の下限 CRX_T
       const isCr = cross || sp === SP.CORNER, cp = isCr ? curvePlan(m, i, x, y, dx, dy, crsQ, lp.vh, lp.vz, true) : null; // カーブ（特性）: 実行（kick）と同じ式で、散らばりと蹴った直後の経路を見積もる
       const sg = D * Math.max(0.03, 0.12 - 0.005 * (isCr ? crsQ : lng)) * pe * (cp ? cp.sig : 1) * (cross ? 1 : swE(dy));
@@ -650,7 +651,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
         if (dfk) { // 直接FK: 角度の形（正面＝1）× 距離ごとの得点率 × 能力 × 相手・圧力の織り込み。そこへフリーで撃てる加点 DFK_B
           const dd = Math.sqrt(dgx * dgx + fy * fy), pf = fkConv(dd) * (xgAt(dgx, fy) / xgAt(dgx, 0)) * shtF * (raw > 0 ? xg0 / raw : 0);
           sb = stBon(false, true); consider((pf + DFK_B) * ap.shtK * (1 + K_IN_SH * inS), 1, -1, HL * dir, 0); sb = 0;
-        } else if ((raw >= shMin && (isOT || dgx > SHOT_QD || xg0 >= SHOT_QB)) || sp === SP.PEN) { sb = stBon(false, true); if (cq) cqP = xgCal(clamp(xg0, 0, 0.95)); consider(xg * ap.shtK * (1 + K_IN_SH * inS) + ((trI & TRAIT_BIT.long_shot) ? K_TR_LS * clamp((dgx - 16) / 10, 0, 1) : 0) + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); sb = 0; } // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
+        } else if ((raw >= shMin && (isOT || dgx > SHOT_QD || shotQ(m, k, dir, fx, fy, press, shtF, null) >= SHOT_QB * m.lvQ)) || sp === SP.PEN) { sb = stBon(false, true); if (cq) cqP = xgCal(clamp(xg0, 0, 0.95)); consider(xg * ap.shtK * (1 + K_IN_SH * inS) + ((trI & TRAIT_BIT.long_shot) ? K_TR_LS * clamp((dgx - 16) / 10, 0, 1) : 0) + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); sb = 0; } // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
       }
     }
 

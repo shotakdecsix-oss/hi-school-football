@@ -51,4 +51,14 @@ const s=newGame(7),ps=ownPlayers(s).filter(isActivePlayer),[a,b,c]=ps;
   assert.deepEqual(nos,[...nos].sort((x,y)=>x-y));assert.equal(new Set(nos).size,nos.length);
   assert.equal(cards.filter(c=>c.p).length,ps.length);
 }
+// 引退した3年生の番号は空き枠（SHO 2026-12-23）。現役に渡せて、引退者は別の番号へ移る（名簿の重複なし）
+{
+  const r=structuredClone(s),old=ps.find(p=>p.grade===3),young=ps.find(p=>p.grade<3),no=old.play.no;
+  r.persons[old.id].life.now.role='retired-player';
+  const card=shirtBoard(r).find(c=>c.no===no);assert.ok(card&&!card.p,'引退者の番号は空き');
+  for(const u of [assignShirtNumbers(r,{[young.id]:no}),changeShirtNumber(r,young.id,no,null)]){
+    assert.equal(u.persons[young.id].play.no,no);assert.notEqual(u.persons[old.id].play.no,no);
+    assert.deepEqual(checkState(u),[]);
+  }
+}
 console.log('OK B100 背番号の一括変更');

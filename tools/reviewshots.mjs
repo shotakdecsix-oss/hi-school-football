@@ -42,9 +42,9 @@ let depth = 0;
 async function step(name, fn) { const top = depth++ === 0; try { if (top) await popups().catch(() => {}); await fn(); } catch (e) { failed.push({ name, reason: String(e.message || e).split('\n').slice(0, 6).join(' ').slice(0, 420) }); } finally { depth--; } }
 const vis = (sel, text) => p.locator(`${sel}:visible`, text ? { hasText: text } : undefined).first();
 const exact = (t) => new RegExp(`^\\s*${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`);
-const nav = async (n) => { await p.locator('.nav button:visible', { hasText: exact(n) }).first().click(); await wait(900); };
-const tab = async (n) => { await p.locator('.screen-tabs button:visible, .match-tabs button:visible, [role=tab]:visible', { hasText: exact(n) }).first().click(); await wait(700); };
-const advBtn = () => p.locator('.bar .advance-button').first();
+const nav = async (n) => { await p.locator('.bar-nav button:visible', { hasText: exact(n) }).first().click(); await wait(900); };
+const tab = async (n) => { await p.locator('.bar-tabs button:visible, .match-tabs button:visible, [role=tab]:visible', { hasText: exact(n) }).first().click(); await wait(700); };
+const advBtn = () => p.locator('.bar-head .advance-button').first();
 const goHome = async () => { await nav('ホーム'); };
 const seenPopups = new Set();
 // 開いているダイアログ（ポップアップ）を 1 回ずつ撮って閉じる。戻り値: 閉じた数
@@ -77,14 +77,14 @@ const pngs = async () => (await readdir(out)).filter((f) => f.endsWith('.png'));
 // ---- 1. タイトル ----
 await p.goto(`${base}/game.html`); await wait(2500);
 // 2026-12-18 以降のタイトルは「はじめる」→モード選択の2段。出ていれば先へ進める（旧タイトルなら何もしない）
-await p.locator('button:visible', { hasText: /はじめる/ }).first().click({ timeout: 2000 }).then(() => wait(800)).catch(() => {});
+await p.locator('button:visible', { hasText: /モード選択へ/ }).first().click({ timeout: 2000 }).then(() => wait(800)).catch(() => {});
 await step('タイトル', async () => { await shot('タイトル'); });
 await step('タイトル_設定', async () => { await p.locator('button:visible', { hasText: exact('設定') }).first().click(); await wait(800); await shot('タイトル_設定'); await p.locator('dialog[open] button', { hasText: '閉じる' }).first().click(); await wait(500); });
 await step('タイトル_高校モードの説明', async () => { await p.locator('button:visible', { hasText: /^[？?]$/ }).first().click(); await wait(800); await shot('タイトル_高校モードの説明'); await p.keyboard.press('Escape'); await wait(500); await popups(); });
 await step('新規開始', async () => {
   await p.locator('button:visible', { hasText: 'はじめから' }).first().click(); await wait(900); await shot('新規開始');
   await p.locator('label:visible, .slot:visible', { hasText: 'スロット 1' }).first().click();
-  await p.locator('button:visible', { hasText: 'このスロットで始める' }).click(); await wait(4000);
+  await p.locator('button:visible', { hasText: 'このスロットで始める' }).click(); await wait(4000); await p.locator('.intro-skip').click({ timeout: 2000 }).catch(() => {}); // B235 就任の演出を閉じる
 });
 
 // ---- 2. ホーム ----
@@ -130,7 +130,7 @@ await step('試合前', async () => {
   await advBtn().click(); await wait(2500); await shot('試合前_相手');
   for (const t of ['スタメン', '体調', '当日指示', 'セットプレー', '個人指示']) await step(`試合前_${t}`, async () => { await tab(t); await shot(`試合前_${t}`); });
   await tab('スタメン');
-  await p.locator('button:visible', { hasText: /公式戦を始める|練習試合を始める/ }).first().click(); await wait(5500); inMatch = true;
+  await p.locator('button:visible', { hasText: /試合を始める|公式戦を始める|練習試合を始める/ }).first().click(); await wait(500); await p.locator('.view-mode-choices button').first().click(); await wait(5500); inMatch = true;
 });
 await step('試合中', async () => {
   if (!inMatch) throw new Error('試合に入れなかった');

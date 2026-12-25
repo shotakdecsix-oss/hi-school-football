@@ -13,7 +13,7 @@ def shot(page, tag, w, h):
 def count(page): return int(page.inner_text('.nat-count').split('/')[0].strip())
 def call(page):
     page.locator('.nat-pool').nth(1).click(); page.click('button:has-text("開始")'); page.wait_for_selector('.nat-row')
-    tabs = page.locator('.nat-tabs button')
+    tabs = page.locator('.nat-call .bar-scroll button')
     for t in range(4):
         tabs.nth(t).click(); page.wait_for_timeout(100); rows = page.locator('.nat-row'); i = 0
         while i < rows.count() and count(page) < 23:

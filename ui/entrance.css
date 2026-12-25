@@ -1,0 +1,95 @@
+/* 新入生の入部発表（ui/entrance.js）。見本は docs/design/gemini/14_新入生の入部発表_v2.html（C案） */
+.entrance { position: fixed; inset: 0; z-index: 90; overflow: auto; color: var(--game-ink);
+  background: repeating-linear-gradient(90deg, #3e8e63 0 10%, #357e57 10% 20%); }
+.entrance *, .entrance *::before { box-sizing: border-box; }
+.entrance p, .entrance h2, .entrance h3, .entrance ol, .entrance ul { margin: 0; padding: 0; list-style: none; }
+.ent-pitch { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; stroke: #fdf6e373; stroke-width: 2.5px; }
+.ent-pitch * { vector-effect: non-scaling-stroke; }
+.ent-screen { position: relative; display: flex; flex-direction: column; width: min(844px, 100%); height: max-content; min-height: 100%; margin: 0 auto;
+  padding: max(var(--safe-top, 0px), 12px) max(var(--safe-right, 0px), 44px) max(var(--safe-bottom, 0px), 21px) max(var(--safe-left, 0px), 44px); }
+.ent-screen.charge { cursor: pointer; }
+.ent-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; min-height: 44px; }
+.ent-top > :first-child { justify-self: start; }
+.ent-top > :last-child { justify-self: end; }
+.entrance .ent-pill { padding: 4px 14px; font-size: 13px; font-weight: 800; line-height: 1.35; white-space: nowrap; background: var(--game-paper); border: 2px solid var(--game-line); border-radius: 999px; }
+.entrance h2.ent-pill { font-size: 15px; }
+.entrance button { min-height: 44px; padding: 0 16px; font-size: 13px; font-weight: 800; white-space: nowrap; color: var(--game-ink); background: var(--game-paper); border: 3px solid var(--game-line); border-radius: 999px; box-shadow: 0 3px 0 var(--game-line); }
+.entrance button.ent-primary { min-width: 146px; font-size: 15px; color: var(--school-on); background: var(--school); }
+.entrance button:disabled { opacity: .65; }
+.ent-screen > footer { display: flex; justify-content: flex-end; align-items: flex-end; min-height: 52px; margin-top: 4px; }
+.entrance .ent-board { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 35px; flex: none; gap: 4px; margin-top: 5px; padding: 3px; border: 2px solid #fdf6e385; border-radius: 12px; }
+.ent-board li { position: relative; height: 100%; min-height: 0; margin: 0; display: flex; align-items: center; justify-content: center; gap: 4px; overflow: hidden; font-size: 11px; font-weight: 800; white-space: nowrap; background: var(--game-paper); border: 2px solid var(--game-line); border-radius: 8px; }
+.ent-board li.wait { color: #fdf6e3; background: #fdf6e33d; border: 2px dashed #fdf6e385; }
+.ent-board li.current { color: var(--school-on); background: var(--school); border-width: 3px; }
+.ent-board li.current.hidden { color: var(--game-ink); background: var(--game-paper); border-color: var(--school); box-shadow: 0 0 0 2px var(--game-line); }
+.ent-board .face, .ent-board .ent-shadow { flex: none; }
+.ent-board .ent-star { position: absolute; top: 2px; right: 2px; }
+.ent-shadow path { fill: #68574a59; }
+.ent-shadow text { fill: var(--game-ink); font-size: 18px; font-weight: 900; }
+.ent-link { position: relative; height: 8px; flex: none; }
+.ent-link i { position: absolute; top: 0; bottom: 0; border-left: 3px dotted #fdf6e3; transform: translateX(-50%); }
+.ent-card { position: relative; display: flex; align-items: center; gap: 14px; min-height: 150px; padding: 8px 16px; background: var(--game-paper); border: 3px solid var(--game-line); border-radius: 16px; box-shadow: 0 4px 0 var(--game-line); }
+.ent-card.opened { animation: ent-in .3s ease-out both; }
+.ent-card.scouted, .ent-all li.scouted { border-left: 9px solid var(--school); }
+.ent-card.special, .ent-all li.special { background-image: repeating-linear-gradient(-45deg, transparent 0 12px, #3a2e2517 12px 20px); outline: 2px solid var(--school); outline-offset: -7px; }
+.ent-all li.special { outline-offset: -4px; }
+.light .ent-card.scouted, .light .ent-all li.scouted { border-left-color: var(--game-muted); }
+.light .ent-card.special, .light .ent-all li.special { outline-color: var(--game-line); }
+.ent-avatar { display: flex; flex: none; justify-content: center; align-items: flex-end; overflow: hidden; background: #f7efd7; border: 2px solid var(--game-line); border-radius: 10px; }
+.ent-card .ent-avatar { width: 124px; height: 132px; }
+.ent-info { display: grid; flex: 1; gap: 4px; min-width: 0; text-align: left; }
+.ent-info h3 { font-size: 24px; font-weight: 900; line-height: 1.2; overflow-wrap: anywhere; }
+.ent-words { font-size: 14px; font-weight: 700; line-height: 1.4; }
+/* 低い画面（667×375）でも、一言を足して「次の発表へ」が切れないように詰める */
+@media (max-height: 380px) {
+  .ent-info { gap: 2px; }
+  .ent-info h3 { font-size: 20px; }
+  .ent-words { font-size: 12px; line-height: 1.3; }
+  .entrance .ent-screen { padding-bottom: max(var(--safe-bottom, 0px), 8px); }
+}
+.ent-badges, .ent-futures, .ent-all p { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.ent-pos { padding: 1px 8px; font-size: 12px; font-weight: 900; white-space: nowrap; color: var(--school-on); background: var(--school); border: 2px solid var(--game-line); border-radius: 7px; }
+.ent-scout, .ent-special { display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px; font-size: 11px; font-weight: 800; white-space: nowrap; border: 2px solid var(--game-line); }
+.ent-scout { color: var(--game-paper); background: var(--game-ink); border-radius: 999px 4px 4px 999px; }
+.ent-special { background: #f7efd7; border-radius: 6px; }
+.ent-special .line-icon { width: 12px; height: 12px; }
+.ent-futures span { padding: 1px 9px; font-size: 12px; font-weight: 800; border: 2px solid var(--game-line); border-radius: 999px; }
+.entrance .ent-lead { font-size: 15px; font-weight: 800; }
+.ent-timer { display: block; max-width: 340px; height: 7px; overflow: hidden; border: 1px solid var(--game-line); border-radius: 999px; }
+.ent-timer i { display: block; height: 100%; background: var(--school); animation: ent-fill 1.8s linear forwards; }
+.ent-rank { display: flex; align-items: center; gap: 10px; padding: 3px 10px; background: #f7efd7; border: 2px solid var(--game-line); border-radius: 10px; }
+.ent-rank > b { display: grid; flex: none; place-items: center; width: 32px; height: 32px; font-size: 24px; background: var(--game-paper); border: 2px solid var(--game-line); border-radius: 7px; }
+.ent-rank > div { flex: 1; min-width: 0; }
+.ent-rank p { font-size: 13px; font-weight: 900; }
+.ent-rank small { font-size: 11px; color: var(--game-muted); }
+.ent-rank i { display: flex; align-items: center; gap: 3px; height: 11px; }
+.ent-rank u { flex: 1; height: 6px; border: 1px dashed var(--game-muted); border-radius: 999px; }
+.ent-rank u.on { height: 10px; background: var(--school); border: 2px solid var(--game-line); }
+.light .ent-rank u.on { background: repeating-linear-gradient(-45deg, var(--school) 0 3px, var(--game-line) 3px 5px); }
+.entrance .ent-all { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(76px, auto); gap: 6px 8px; margin-top: 8px; }
+.ent-all li { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 1px 6px; text-align: left; background: var(--game-paper); border: 2px solid var(--game-line); border-radius: 11px; }
+.ent-all li > div:last-child { display: grid; gap: 1px; min-width: 0; line-height: 1.2; }
+.ent-all .ent-avatar { width: 48px; height: 58px; }
+.ent-all .ent-pos, .ent-letter { padding: 0 5px; font-size: 11px; border-width: 1px; }
+.ent-letter { font-weight: 900; border: 1px solid var(--game-line); border-radius: 5px; }
+.ent-all b { font-size: 13px; line-height: 1.15; overflow-wrap: anywhere; }
+.ent-all b.long { font-size: 11px; }
+.ent-all .ent-scout, .ent-all .ent-special { padding: 0 5px; border-width: 1px; line-height: 1.2; }
+/* 声かけ＋特別タイプが両方ある枠も 76px に収める */
+.entrance .ent-all p { gap: 1px 3px; }
+.entrance .ent-all p > span { height: 16px; line-height: 14px; }
+.ent-all .line-icon { width: 11px; height: 11px; }
+@keyframes ent-in { from { opacity: 0; transform: scale(.96) translateY(8px); } }
+@keyframes ent-fill { from { width: 0; } to { width: 100%; } }
+@media (orientation: portrait) {
+  .ent-screen { padding-left: max(var(--safe-left, 0px), 12px); padding-right: max(var(--safe-right, 0px), 12px); justify-content: center; }
+  .entrance .ent-board { grid-auto-rows: 52px; }
+  .ent-board li { flex-direction: column; gap: 0; }
+  .ent-card { flex-direction: column; justify-content: center; min-height: 340px; }
+  .ent-info { flex: none; width: 100%; justify-items: center; text-align: center; }
+  .ent-badges, .ent-futures { justify-content: center; }
+  .ent-rank, .ent-timer { width: 100%; text-align: left; }
+  .entrance .ent-all { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ent-screen > footer { justify-content: center; margin-top: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .entrance * { animation: none !important; } .ent-timer { display: none; } }

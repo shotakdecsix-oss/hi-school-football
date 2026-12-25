@@ -11,11 +11,11 @@ const state=newGame(12),p=ownPlayers(state)[0];p.name=['ヴェルナー＝アレ
 render(html`<div class="test-shell"><${PlayersScreen} state=${state} busy=${false} onChange=${()=>{}}/></div>`,document.querySelector('#app'));
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),out=document.querySelector('#result');await wait(150);
 try{[...document.querySelectorAll('.squad-table>button')].find(b=>b.textContent.includes('ヴェルナー')).click();await wait(150);
- const tabs=document.querySelector('.screen-tabs .match-tabs'),last=[...tabs.querySelectorAll('button')].pop(),mid=[...tabs.querySelectorAll('button')].find(b=>b.textContent==='気持ち');
+ const tabs=document.querySelector('.bar-tabs .bar-scroll'),last=[...tabs.querySelectorAll('button')].pop(),mid=[...tabs.querySelectorAll('button')].find(b=>b.textContent.trim()==='気持ち');
  const vis=b=>{const r=b.getBoundingClientRect(),t=tabs.getBoundingClientRect();return r.left>=t.left-1&&r.right<=t.right+1;};
  const cue=!!document.querySelector('.tabs-more'),before=`気持ち${vis(mid)?'見える':'見えない'}・人物${vis(last)?'見える':'見えない'}・続きの印${cue?'あり':'なし'}`;
  let after='';if(tabs.scrollWidth>tabs.clientWidth){tabs.scrollLeft=tabs.scrollWidth;await wait(100);after=`／右端までスクロールで人物${vis(last)?'見える':'見えない'}`;}
  const old=!document.querySelector('.detail-tabs');
- out.textContent=`PASS ${innerWidth}×${innerHeight} ${before}${after} 氏名幅${Math.round(document.querySelector('.screen-tabs strong').getBoundingClientRect().width)}px ${old?'(旧)':''}`;
+ out.textContent=`PASS ${innerWidth}×${innerHeight} ${before}${after} 氏名幅${Math.round(document.querySelector('.bar-tabs strong').getBoundingClientRect().width)}px ${old?'(旧)':''}`;
 }catch(e){out.textContent='FAIL '+e.message;}
 </script></html>

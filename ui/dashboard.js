@@ -1,7 +1,7 @@
 import {goalPromptNeeded,newlyAchieved,judgeTarget,judgeExtra} from '../sim/yearGoals.js';
 import {PlayerLabel} from './playerLabel.js';
 import {html,useState,useEffect,useRef} from './vendor/preact-htm.js';
-import {dateLabel,calendar} from '../sim/clock.js';
+import {dateLabel,calendar,dayFromDate} from '../sim/clock.js';
 import {opponentId,previewLineups} from '../sim/competitions.js';
 import {lineupStrength,matchOutlook} from '../sim/matchOutlook.js';
 import {equipSubOf} from '../sim/equipPlans.js';
@@ -14,8 +14,10 @@ import {CampCallout} from './campCallout.js';
 import {TalkHomeCard} from './talk.js';
 import {homeInterrupts} from '../sim/interrupts.js';
 import {openTalks} from '../sim/talkView.js';
+import {openBigEvents} from '../sim/bigEvent.js';
 import {arcEnding,openArcScenes} from '../sim/arcView.js';
 import {YearCycle} from './yearCycle.js';
+import {AutumnCard} from './autumn.js';
 import {LineIcon} from './lineIcon.js';
 import {stairsOf} from '../sim/honors.js';
 
@@ -25,6 +27,8 @@ import {schoolKit,dist} from '../data/kits.js';
 import {StrengthRatio,shareRatio} from './strengthRatio.js';
 import {baseSetup} from '../sim/friendly.js';
 import {TrainingScene} from './trainingScene.js';
+import {FatigueTop,RecentResults,LeagueStanding} from './homePanels.js';
+import { HeadRow } from './bars.js';
 const newsTitles={sponsor:'スポンサーの打診',vendor:'業者の売り込み',yearEvent:'次の代づくり・年度のしめくくり',growth:'週次の練習・成長報告',monthly:'月次の活動報告',retirement:'3年生の引退',generation:'卒業・新入生の入部',recruiting:'視察・勧誘の開始',injury:'怪我・復帰',camp:'合宿の報告',birthday:'選手の誕生日',alumni:'卒業生のキャリア',league:'県リーグの昇降格',suspension:'出場停止',compEnd:'大会の優勝・準優勝',arc:'続きもの 結末'};
 
 // ---- 高校ホーム（B112-a）: 疲労は1か所・1語、7日は1行の帯、下馬評は1行。説明は「？」へ。作りはサクセス「今週」（ゲージ・？・▼続き）にそろえる ----
@@ -38,11 +42,11 @@ const GUIDE_TEXT={
   '目標を確認':'達成した目標を部の画面で確認できます。',
   '引き継ぎ':'次の主将と特別な背番号の引き継ぎを確認します。',
   '部員の話':'届いている部員の話や誕生日を確認します。',
+  '兆し':'部員に変化の兆しがあります。関わり方を選びます。',
 };
 const LEVEL={light:1,normal:2,hard:3},LEVEL_NAME={light:'軽め',normal:'通常',hard:'強め'};
 const WEEKDAY='日月火水木金土';
 const menuWord=e=>MENU_SHORT[e.menu]||sessionLabel(e);
-const ratioName=name=>name.length>13?name.slice(0,11)+'…':name;
 // 「？」: 押すと説明が出る（押し直すと閉じる）。位置はカードの右上で、行を増やさない
 export function Q({title,children}) {
   return html`<details class="home-q"><summary aria-label=${`${title}の説明`}><span aria-hidden="true">？</span></summary><div class="home-q-body">${children}</div></details>`;
@@ -120,7 +124,8 @@ function GoalCard({state,onNavigate}) {
     <${Q} title="目標"><p>${g.year}年度・${g.label}の目標です。✓達成 ▲順調 ●これから ×届かず。</p>${g.targets.map(t=>html`<p>${judgeTarget(state,t).text}</p>`)}<p>詳しくは 部 → 目標。</p><${StairsLine} state=${state}/><p>${STAIR_NOTE}</p><//>
     <button class="home-link" onClick=${()=>onNavigate('部')}>部で見る</button></section>`;
 }
-export function Dashboard({state,onNavigate,onNews,talk}) {
+// head があるとき（横向きの高校ホーム）は、上の帯と「今日やること」を1段にして自分で描く。head={info,tools}
+export function Dashboard({state,onNavigate,onNews,talk,head}) {
   const [tab,setTab]=useState('今後7日');
   const day=state.clock.day,next=nextOfficial(state),fixtures=ownFixtures(state),condition=firstTeamCondition(state),impact=teamFatigueImpact(state);
   const news=state.inbox.filter(e=>newsTitles[e.kind]&&(e.kind!=='arc'||arcEnding(state,e))).slice().sort((a,b)=>b.day-a.day||b.id.localeCompare(a.id));
@@ -132,7 +137,7 @@ export function Dashboard({state,onNavigate,onNews,talk}) {
   const ownSchool=state.schools[state.ownSchool],otherId=next?opponentId(state,next):null,otherSchool=state.schools[otherId];
   const ownKit=schoolKit(ownSchool,state.ownSchool),otherKit=otherSchool?schoolKit(otherSchool,otherId):null;
   const awayColor=otherKit&&dist(ownKit.main,otherKit.main)<175?otherKit.alt:otherKit?.main;
-  const todayPlan=menuForDay(state,day),scenePlayers=baseSetup(state).selection.slice(0,3).map(id=>state.persons[id]).filter(Boolean);
+  const todayPlan=menuForDay(state,day),scenePlayers=baseSetup(state).selection.slice(0,6).map(id=>state.persons[id]).filter(Boolean);
   const goalPrompt=goalPromptNeeded(state), achieved=!goalPrompt&&newlyAchieved(state).length>0;
   const todo=[setupPrompt?{to:'戦術',icon:'team',word:'戦術を保存'}:null,goalPrompt?{to:'部',icon:'target',word:'目標を決める'}:achieved?{to:'部',icon:'target',word:'目標を確認'}:null].filter(Boolean);
   // B115: 大事でない会話と誕生日はポップアップにせず、ここ（と「今日の一人」）に未読の数で出す。
@@ -140,14 +145,19 @@ export function Dashboard({state,onNavigate,onNews,talk}) {
   if(talk?.succession)todo.unshift({icon:'band',word:'引き継ぎ',act:talk.onSuccession}); // B100 段3: 次期主将・先輩の特別な番号が未決定
   const arcOpen=talk?openArcScenes(state):[]; // B79-A4 続きもの（届いた話。ポップアップを「あとで」にしたものを含む）
   if(home?.unread||arcOpen.length)todo.push({icon:'talk',word:'部員の話',badge:(home?.unread??0)+arcOpen.length,act:()=>home.talks.length?talk.onOpen(home.talks[0].id):arcOpen.length?talk.onArc?.(arcOpen[0].id):talk.onBirthday?.(home.birthdays[0].notice,home.birthdays[0].player)});
-  return html`<main class="coach-screen home-screen" aria-label="高校ホーム"><${ScrollBody} dep=${tab}>
+  const big=talk?openBigEvents(state)[0]:null;
+  if(big)todo.unshift({icon:'trait',word:'兆し',act:()=>talk.onBig(big.id)});
+  const todayRow=html`<${TodayRow} todo=${todo} onNavigate=${onNavigate} onNews=${()=>setTab('ニュース')}/>`;
+  return html`<main class="coach-screen home-screen" aria-label="高校ホーム">${head?html`<${HeadRow} class="home-head" right=${head.right} main=${head.main}>${head.info}${todayRow}</${HeadRow}>`:null}<${ScrollBody} dep=${tab}>
     ${tab==='今後7日'?html`<div class="home-week">
-      <${TodayRow} todo=${todo} onNavigate=${onNavigate} onNews=${()=>setTab('ニュース')}/>
+      ${day===dayFromDate(2026,4,1)?html`<p class="home-first" role="note"><b>次にすること</b>${setupPrompt?'「戦術を保存」して、':''}右上の「${next&&next.day===day?'公式戦へ':'1日進める'}」を押そう</p>`:null}
+      ${head?null:todayRow}
+      <${AutumnCard} state=${state}/>
       <div class="home-top">
         <section class="home-card home-next" aria-label="次の公式戦">${next?html`<header><span class="home-eyebrow"><${LineIcon} name="cups"/>次の公式戦</span><b class="home-days">あと${Math.max(0,next.day-day)}日</b></header>
           <h2 class="home-opp" title=${opp}>${opp}</h2><p class="home-when">${nextDate} · ${shortComp(state.comps[next.comp])}</p>
           ${outlook?html`<div class="home-outlook-line"><b>下馬評</b><span class="home-word">${outlook.mark} ${outlook.word} ${outlook.score.join('–')}</span></div>
-            <${StrengthRatio} ratio=${outlook.ratio} label=${`${ownSchool.name} ${Math.round(outlook.ratio)}、${otherSchool.name} ${100-Math.round(outlook.ratio)}`} leftText=${ratioName(ownSchool.name)} rightText=${ratioName(otherSchool.name)} leftTitle=${ownSchool.name} rightTitle=${otherSchool.name} leftColor=${ownKit.main} rightColor=${awayColor}/>
+            <${StrengthRatio} ratio=${outlook.ratio} label=${`${ownSchool.name} ${Math.round(outlook.ratio)}、${otherSchool.name} ${100-Math.round(outlook.ratio)}`} leftText="自校" rightText="相手" leftTitle=${ownSchool.name} rightTitle=${otherSchool.name} leftColor=${ownKit.main} rightColor=${awayColor}/>
             <${Q} title="下馬評"><p>スタメン11人の力を比べた見込みです（自校 ${outlook.own.toFixed(1)} ／ 相手 ${outlook.other.toFixed(1)}）。</p><p>勝ち ${outlook.pct[0]}% ／ 分け ${outlook.pct[1]}% ／ 負け ${outlook.pct[2]}%（PK戦を除く）</p><p>バーは自校と相手の力の割合です。各ポジションの主要能力を11人で平均（20段階）。相手は想定メンバーです。</p><//>`
             :html`<p class="home-outlook"><b>下馬評</b> <span class="home-word">スタメン未確定</span></p>`}`
           :html`<header><span class="home-eyebrow"><${LineIcon} name="cups"/>次の公式戦</span></header><p class="home-opp">未定</p>`}</section>
@@ -158,15 +168,18 @@ export function Dashboard({state,onNavigate,onNews,talk}) {
         <div class="home-band-plan"><header><span class="home-eyebrow"><${LineIcon} name="week"/>練習予定</span><button class="home-act" onClick=${()=>onNavigate('練習')}>練習を変更</button></header>
         <ol class="home-days-strip">${Array.from({length:7},(_,i)=>html`<${DayChip} key=${i} state=${state} i=${i} day=${day} fixtures=${fixtures}/>` )}</ol>
         <${Q} title="7日の予定"><p>1日1枠。上が午前・下が午後（同じときは1つ）。線の数が強度です（1=軽め・2=通常・3=強め）。</p>${hasAdvice?html`<p>おすすめの予定は現在の状態による見込みです。当日の疲労に合わせて調整します。</p>`:null}<//></div>
-        <figure class="home-scene"><${TrainingScene} menu=${todayPlan.menu} intensity=${todayPlan.intensity} animated=${true} players=${scenePlayers} kit=${ownKit} label=${`自校の${sessionLabel(todayPlan)}の風景`}/><figcaption>今日の練習</figcaption></figure>
+        <figure class="home-scene"><${TrainingScene} menu=${todayPlan.menu} intensity=${todayPlan.intensity} winterBreak=${!!todayPlan.winterBreak} animated=${true} players=${scenePlayers} kit=${ownKit} label=${`自校の${sessionLabel(todayPlan)}の風景`}/><figcaption>今日の練習</figcaption></figure>
       </section>
         <section class="home-card home-body-state" aria-label="体調"><header><span class="home-eyebrow"><${LineIcon} name="pulse"/>体調</span></header>
           <${Gauge} label="スタメンの疲労" value=${condition.fatigue} marks=${[25,50,70]} word=${fatigueWord(condition.fatigue)}/>
+          <${FatigueTop} state=${state} word=${fatigueWord}/>
           <${Q} title="疲労"><p>スタメン11人の疲労の平均です${condition.tired?`（疲れ気味以上 ${condition.tired}人）`:''}。目盛りは やや疲れ・疲れ気味・疲労大 の境目です。</p><p>部全体では 発揮能力 ${effectArrow(1-impact.abilityLoss/100)} ・ 練習効率 ${effectArrow(1-impact.trainingLoss/100)} に影響します（→ は普段どおり）。</p><//></section>
       </div>
+      <div class="home-records">
+        <${RecentResults} state=${state} onNavigate=${onNavigate}/><${LeagueStanding} state=${state}/>
+        <button class="home-act" onClick=${()=>onNavigate('行動')}>行動 ${actionUsed(state)?'使用済み':'残り1回'}</button></div>
       <div class="home-lower">
-      ${talk?html`<${TalkHomeCard} state=${state} busy=${talk.busy} seen=${talk.seen} onJoin=${talk.onJoin} onSeen=${talk.onSeen} onOpen=${talk.onOpen} onBirthday=${talk.onBirthday} onArc=${talk.onArc}/>`:null}
-      <button class="home-act" onClick=${()=>onNavigate('行動')}>行動 ${actionUsed(state)?'使用済み':'残り1回'}</button></div>
+      ${talk?html`<${TalkHomeCard} state=${state} busy=${talk.busy} seen=${talk.seen} onJoin=${talk.onJoin} onSeen=${talk.onSeen} onOpen=${talk.onOpen} onBirthday=${talk.onBirthday} onArc=${talk.onArc} onBig=${talk.onBig}/>`:null}</div>
       <div class="home-week-notes"><${CampCallout} state=${state} onNavigate=${onNavigate}/>
         ${practice?html`<p class="home-practice-note">練習試合 ${calendar(practice.day).month}/${calendar(practice.day).date} ${schoolDisplayName(state,opponentId(state,practice))}</p>`:null}
         ${sponsorOf(state)?.status==='offer'?html`<small class="equip-home-note">スポンサーの打診が届いています（部 → 運営）。</small>`:null}

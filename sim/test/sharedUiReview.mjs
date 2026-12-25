@@ -142,7 +142,7 @@ try{
         await navigateTo(prefix+'/game.html');
         await evaluate('(async()=>{const p='+JSON.stringify(prefix)+';const {newSeasonState,openState}=await import(p+"/sim/session.js");const {advanceDay}=await import(p+"/sim/advance.js");const {createStore}=await import(p+"/sim/store.js");let s=openState(newSeasonState(842,{pref:"kanagawa",schoolKind:"public",level:"strong"}));for(let i=0;i<31;i++){const r=advanceDay(s,{force:true});if(!r.advanced)throw Error(r.reason);s=r.state;}await createStore().save(s,"manual1",null);return true;})()');
         await navigateTo(prefix+'/game.html');
-        await clickText('▶ はじめる');await wait('!!document.querySelector(".mode-grid,.title-mode")');
+        await clickText('モード選択へ');await wait('!!document.querySelector(".mode-grid,.title-mode")');
         await click('.mode-footer .title-actions button:nth-child(2)');
         await sleep(900);
         if(await evaluate('!!document.querySelector(".mode-grid,.title-mode")'))await click('.mode-footer .title-actions button:nth-child(2)');
@@ -168,11 +168,11 @@ try{
         await contains('選手');await wait('!!document.querySelector(".squad-table")');await shots(n+'-players');
         await contains('戦術');await wait('!!document.querySelector(".tactics-screen")');await shots(n+'-tactics');
         await contains('試合');await wait('!!document.querySelector(".match-preparation")');
-        await click('.match-preparation .screen-tabs button.primary');await matchShot(n);
+        await click('.match-preparation .bar-tabs button.primary');await matchShot(n);
       }else if(mode==='success'){
         await navigateTo(prefix+'/success.html?go=new');await click('.sx-form button:not([type])');await click('.sx-offer');await clickText('このクラブに入団する');
         await wait('!!document.querySelector(".sx-focus-cards button")');await click('.sx-focus-cards button');
-        await wait('!!document.querySelector(".sx-plan-tabs")');await shots(n+'-home');
+        await wait('!!document.querySelector(".sx .bar-nav")');await shots(n+'-home');
         await clickText('選手');await shots(n+'-players');await clickText('キャンプ');
         await contains('今週を使ってスタイルを変える');await shots(n+'-camp');await clickText('やめる');
         for(let week=0;week<3;week++){
@@ -183,10 +183,10 @@ try{
         await clickText('全体観戦');await matchShot(n);
       }else if(mode==='league'){
         await navigateTo(prefix+'/pro.html?go=new');await clickText('卒業生なし');await click('.pro-club');await clickText('▶ 始める');
-        await wait('!!document.querySelector(".pro-nav")');await shots(n+'-home');
+        await wait('!!document.querySelector(".sx.pro .bar-nav")');await shots(n+'-home');
         await contains('名簿');await wait('!!document.querySelector(".pro-roster")');await shots(n+'-players');
         await contains('先発');await wait('document.body.innerText.includes("プリセット")');await shots(n+'-tactics');
-        await contains('ホーム');await clickText('▶ 観戦');await matchShot(n);
+        await contains('ホーム');await clickText('試合を観戦');await matchShot(n);
       }else{
         await navigateTo(prefix+'/national.html?go=new');await clickText('開始');await wait('!!document.querySelector(".nat-count")');await clickText('確定');
         await wait('!!document.querySelector(".nat-home")');await shots(n+'-home');await click('.settings-button');await shots(n+'-home-settings');await contains('閉じる');

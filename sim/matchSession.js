@@ -1,9 +1,10 @@
+import { telop } from '../data/matchTelop.js';
 import { enableCues, drainCues } from '../engine/cue.js';
 import { enableStats, getStats, snapshotStats, restoreStats } from '../engine/stats.js';
 import { enableExtreme, snapshotExtreme, restoreExtreme } from '../engine/extreme.js';
 import { compactStats } from './matchStats.js';
 import { createMatch, frame, frameLite, snapshot, restore, run, setTactics, setInstr, setZones, injurySubCheck, setInjurySub, digestMatch } from '../engine/match.js';
-import { ENGINE_VERSION, EV } from '../engine/consts.js';
+import { ENGINE_VERSION, EV, I, PHASE } from '../engine/consts.js';
 import { normTactics } from '../data/tactics.js';
 import { dayFromDate } from './clock.js';
 import { validMatchInput, validRules, validZones, currentRoles, abilityAtRole } from './friendly.js';
@@ -13,7 +14,9 @@ import { sentOffSlots } from './matchClock.js';
 import {matchXg,INJURY_LABEL,disciplineEvent,disciplineText} from './matchEvents.js';
 import {substitutionReadout} from './matchReadout.js';
 import {applyLineupEvent} from './lineup.js';
-import { isHighlight, HL_STOPS, HL_BEFORE, HL_AFTER } from './matchHighlights.js';
+import { WatchSkip } from './watchSkip.js';
+import { isChance } from './matchReview.js';
+import { planHighlights, HL_PERIOD_STOPS, HL_BEFORE, HL_AFTER } from './matchHighlights.js';
 
 // 公開イベントの番号（engine/consts.jsの記録形式）。内部のF/Nは読まない。
 export const EVENT = { GOAL: 1, SHOT: 2, HALF: 4, FULL: 5, SAVE: 6, ET: 7, PK: 8, PKK: 9, SUB: 10, CARD: 14, MISS: 15, ADDED: 16, INJURY:17, SWAP: 18 };
@@ -47,7 +50,9 @@ export function manOfTheMatch(input,events) {
   // 被シュートが多いだけで有利にならないよう、セーブ数の加点は逓減させ、失点も評価する。
   const score=r=>r.goals*5+r.assists*3+Math.min(8,r.shots)*.3+(r.saves?
     Math.sqrt(r.saves)*1.35+Math.min(5,r.saves)*.2+(goals[1-r.team]===0?1:0)-goals[1-r.team]*.8:0);
-  return [...contributions.values()].sort((a,b)=>score(b)-score(a)||b.goals-a.goals||b.assists-a.assists||b.saves-a.saves||
+  // B132: 勝敗がついた試合は、勝ったチームから選ぶ
+  const rows=[...contributions.values()],winners=rows.filter(r=>goals[r.team]>goals[1-r.team]);
+  return (winners.length?winners:rows).sort((a,b)=>score(b)-score(a)||b.goals-a.goals||b.assists-a.assists||b.saves-a.saves||
     a.player.id.localeCompare(b.player.id))[0]||null;
 }
 export function participants(input, events) {
@@ -55,7 +60,7 @@ export function participants(input, events) {
   for (const e of events) applyLineupEvent(teams, e, input);
   return teams;
 }
-export function commentary(input, events = [], { shotXg = true, names = ['自校', '相手'] } = {}) {
+export function commentary(input, events = [], { shotXg = true, names = ['自校', '相手'], telops = false } = {}) {
   const teams = input.teams.map(t => t.players.slice());
   const label = p => p ? `${p.no} ${p.name}` : '選手';
   let half = 1;
@@ -93,7 +98,14 @@ export function commentary(input, events = [], { shotXg = true, names = ['自校
       text = ok ? `入れ替え: ${label(pa)} ⇄ ${label(pb)}` : '入れ替えできませんでした（退場・負傷・倒れている選手は対象外）';
       if (ok) { teams[k][slot] = pb; teams[k][bench] = pa; }
     }
-    return { t, type, text };
+    // シュート・セーブの一言（自校の分だけ。telops を指定した画面の実況に添える）
+    let line = '';
+    if (telops && k === 0 && (type === EVENT.SHOT || type === EVENT.SAVE)) {
+      const p = teams[Math.floor(e[3] / 11)]?.[e[3] % 11];
+      const dist = type === EVENT.SHOT && e.length >= 8 ? Math.sqrt((52.5 - Math.abs(e[5])) * (52.5 - Math.abs(e[5])) + e[6] * e[6]) : undefined;
+      line = telop(type === EVENT.SHOT ? 'シュート' : 'セーブ', `${input.seed}:${t}`, { name: p?.name ?? '' }, { dist });
+    }
+    return line ? { t, type, text, telop: line } : { t, type, text };
   }).filter(e => e.text);
 }
 // 90分＋30分延長の規定は観戦の実行時だけ受け付ける。セーブの入力検査は従来の規定を使う。
@@ -177,7 +189,20 @@ export class MatchSession {
     let until=t+(slow?Math.min(speed,chanceSpeed):step);
     if(!slow && this.chance!==null && this.chance-lead>t)until=Math.min(until,this.chance-lead);
     const v=advance(Math.min(until,target>t?target:Infinity),stops,trail);
-    return {...v,chance:slow,watchSpeed:slow?Math.min(speed,chanceSpeed):speed};
+    return {...v,chance:slow,watchSpeed:slow?Math.min(speed,chanceSpeed):speed,...this.coming(slow?this.preview.log:null,v.frame.t)};
+  }
+  // 画面の演出用: 3秒以内に打たれる決定機を知らせる { coming: [tick, チーム, 選手] }。表示だけで、events には混ぜない
+  coming(log, t) {
+    const e = log?.find(e => e[0] > t && e[0] <= t + 3 * HZ && isChance(e));
+    return e ? { coming: [e[0], e[2], e[3]] } : {};
+  }
+  // 観戦で動きの少ない時間を飛ばすときの、次の進め方（sim/watchSkip.js）。{ to }（to まで飛ばす）か { end }（end まで見せる）
+  skipPlan() {
+    const before = performance.now();
+    this.ws ??= new WatchSkip(this.input, this.match);
+    const plan = this.ws.next(this.match.t);
+    this.computeMs += performance.now() - before;
+    return plan;
   }
   // ハイライト観戦: 見せ場（matchHighlights.js）の10秒前へ飛び、5秒後まで ×2 で見せて、次の見せ場へ飛ぶ。見せ場が無ければ最後まで進む。
   // 先読みは別の試合（this.hs）で行い、表示中の試合には未来の記録を混ぜない。表示中の試合は advance で進めるだけなので、結果・記録は通常の観戦と同じ。
@@ -185,39 +210,40 @@ export class MatchSession {
   highlight(target = Infinity, stops = {}, trail = 0) {
     const SCAN = 6000, JUMP = 6000, PLAY = 2, t = frame(this.match).t, before = performance.now();
     const total = this.input.rules.half * 2 * 60 * HZ;
-    if (!this.hs) { const m = createMatch(this.input); restore(m, snapshot(this.match)); this.hs = { m, q: [], done: false }; }
+    if (!this.hs) { const m = createMatch(this.input); restore(m, snapshot(this.match)); this.hs = { m, done: false }; }
     const hs = this.hs; let budget = SCAN;
-    hs.q = hs.q.filter(x => x + HL_AFTER > t); // 終わった区間の見せ場は捨てる
-    const scanStops = { ...HL_STOPS, [EVENT.FULL]: true };
-    const scan = (x, firstOnly) => { // 先読みを x まで進める（firstOnly: 見せ場が1つ見つかったら止める）。予算が尽きたら false
-      while (!hs.done && hs.m.t < x && !(firstOnly && hs.q.length)) {
-        if (budget <= 0) return false;
-        const t0 = hs.m.t, e = run(hs.m, Math.min(x, t0 + budget), scanStops);
+    const plan = () => { const p = planHighlights(hs.m.log, this.input.rules, hs.m.t, hs.done); p.q = p.ticks.filter(x => x + HL_AFTER > t); return p; }; // q = まだ終わっていない区間の見せ場
+    const scan = enough => { // 先読みを enough(plan) になるまで進める。予算が尽きたら null
+      let p = plan();
+      while (!hs.done && !enough(p)) {
+        if (budget <= 0) return null;
+        const t0 = hs.m.t, e = run(hs.m, Math.min(Math.max(p.limit, t0 + 1), t0 + budget), HL_PERIOD_STOPS);
         budget -= hs.m.t - t0;
-        if (e && e[1] === EVENT.FULL) hs.done = true;
-        else if (e && isHighlight(e)) hs.q.push(e[0]);
-        else if (!e && hs.m.t === t0) hs.done = true;
+        if (e && e[1] === EVENT.FULL || !e && hs.m.t === t0) hs.done = true;
+        p = plan();
       }
-      return true;
+      return p;
     };
     const seeking = () => { this.computeMs += performance.now() - before; return { ...this.view(), hl: { s: 'seek', p: Math.min(1, hs.m.t / total) } }; };
-    if (!scan(Infinity, true)) return seeking();
+    let p = scan(p => p.q.length);
+    if (!p) return seeking();
     let w = { from: t, end: Infinity };
-    if (hs.q.length) {
-      let i = 0, end = hs.q[0] + HL_AFTER;
+    if (p.q.length) {
+      const first = p.q[0];
+      let i = 0, end = first + HL_AFTER;
       for (;;) {
-        if (!scan(end + HL_BEFORE, false)) return seeking();
-        const next = hs.q[i + 1];
+        if (!(p = scan(p => p.known > end + HL_BEFORE))) return seeking();
+        const next = p.q[i + 1];
         if (next !== undefined && next - HL_BEFORE <= end) { end = next + HL_AFTER; i++; } else break;
       }
-      w = { from: Math.max(0, hs.q[0] - HL_BEFORE), end };
+      w = { from: Math.max(0, first - HL_BEFORE), end };
     }
     const jump = t < w.from, until = jump ? Math.min(w.from, t + JUMP) : w.end === Infinity ? Infinity : Math.min(t + PLAY, w.end);
     const v = this.advance(Math.min(until, target > t ? target : Infinity), stops, jump ? 0 : trail);
-    return { ...v, hl: { s: w.end === Infinity ? 'end' : jump ? 'jump' : 'play', p: Math.min(1, v.frame.t / total) } };
+    return { ...v, ...this.coming(jump ? null : hs.m.log, v.frame.t), hl: { s: w.end === Infinity ? 'end' : jump ? 'jump' : 'play', p: Math.min(1, v.frame.t / total) } };
   }
   tactics(tactics) {
-    this.preview=null;this.chance=null;this.hs=null;this.hl=null;
+    this.preview=null;this.chance=null;this.hs=null;this.hl=null;this.ws=null;
     const normalized = normTactics(tactics), t = frame(this.match).t;
     setTactics(this.match, 0, normalized);
     this.input.changes.push({ t, k: 0, type: 'tac', tactics: normalized });
@@ -226,7 +252,7 @@ export class MatchSession {
   lineup(action, data) {
     const f = frame(this.match);
     if (f.half === 5 || this.match.log.at(-1)?.[1] === EV.FULL) throw new Error('現在は変更できません');
-    if (action === 'sub') return this.substitute(data.slot, data.bench);
+    if (action === 'sub') return this.substituteNow(data.slot, data.bench);
     if (action === 'swap') return this.swap(data.a, data.b);
     if (action === 'cancel') return this.cancel(data.ref);
     if (action === 'tactics') this.lineupQueue.tactics = normTactics(data.tactics);
@@ -273,7 +299,7 @@ export class MatchSession {
     const t = frame(this.match).t;
     setInstr(this.match, 0, slot, instr); // 不正な値は例外（入力は変わらない）。エンジンの入力へ記録する
     this.input.changes.push({ t, k: 0, type: 'instr', slot, instr: instr === undefined || instr === null ? null : structuredClone(instr) });
-    this.preview = null; this.chance = null;this.hs=null;this.hl=null;
+    this.preview = null; this.chance = null;this.hs=null;this.hl=null;this.ws=null;
     return this.view();
   }
   // roles = 変更後の全体 { スロット(1〜10): 役割 }（省略 = 役割は変えない。E2）。役割を変えた枠の出場者の能力 abs は、ここで入力の bySlot・適性から作る
@@ -285,7 +311,7 @@ export class MatchSession {
     const change = this.zoneChange(zones, gone, roles, v.frame);
     setZones(this.match, 0, zones, gone, change.roles ? change : null);
     this.input.changes.push(change);
-    this.preview = null; this.chance = null;this.hs=null;this.hl=null;
+    this.preview = null; this.chance = null;this.hs=null;this.hl=null;this.ws=null;
     return this.view();
   }
   zoneChange(zones, gone, roles, f, t = f.t) {
@@ -306,7 +332,7 @@ export class MatchSession {
   injurySub(slot,bench) {
     setInjurySub(this.match,0,slot,bench);
     this.input.changes.push({t:frame(this.match).t,k:0,type:'injsub',slot,bench});
-    this.preview=null;this.chance=null;this.hs=null;this.hl=null;
+    this.preview=null;this.chance=null;this.hs=null;this.hl=null;this.ws=null;
     return this.view();
   }
   substitute(slot, bench) {
@@ -330,6 +356,30 @@ export class MatchSession {
     next.changes.push({ t: s.t + 1, k: 0, type: 'sub', slot, bench });
     this.rebuild(next);
     return this.view();
+  }
+  // 監督の手での交代（B181）: 中断の最中（ハーフタイムの笛の直後を含む）に予約したら、次の中断を待たずに、いまの中断で入れる。
+  // エンジンは中断に入る瞬間にだけ交代を実行するので、この中断の tick の予約として最初から計算し直す（記録の再生と同じ展開になる）。
+  // それまでの記録が交代の1行のほかも変わるとき・規定で入れられないときは、予約したまま次の中断で入れる。
+  substituteNow(slot, bench) {
+    const old = this.match, t = old.t;
+    const stop = old.N[I.PHASE] === PHASE.PAUSE ? old.N[I.PAUSET]
+      : old.log.some(e => e[0] === t && (e[1] === EV.HALF || e[1] === EV.ET)) ? t : null;
+    const oldInput = this.input, view = this.substitute(slot, bench); // 予約できるかの確認と、予約どおりの入力（t+1）
+    if (stop === null) return view;
+    const next = structuredClone(this.input);
+    next.changes[next.changes.length - 1].t = stop;
+    const replay = createSessionMatch(next, this.unlockT);
+    run(replay, t);
+    const before = old.log.map(e => e.join()), added = replay.log.map(e => e.join());
+    for (const row of before) { const i = added.indexOf(row); if (i < 0) return view; added.splice(i, 1); }
+    if (replay.t !== t || added.length !== 1 || added[0] !== [stop, EV.SUB, 0, slot, bench, 1].join() || next.changes.length !== oldInput.changes.length + 1) return view;
+    replay.cues = old.cues; replay.cueG.set(old.cueG); replay.cueP.set(old.cueP);
+    this.match = replay; this.input = next;
+    this.preview = null; this.chance = null; this.hs = null; this.hl = null;
+    // 画面は記録の件数で新しい出来事を見分ける。交代の行のあとに別の出来事があるときは、この返事だけ交代の行を末尾に置く。
+    const now = this.view();
+    now.events.push(...now.events.splice(now.events.findIndex(e => e.join() === [stop, EV.SUB, 0, slot, bench, 1].join()), 1));
+    return now;
   }
   // 入れ替え（E2）: 持ち場 a・b に立つ2人を、次の中断で入れ替える。交代の枠は使わない。役割・領域は持ち場のまま。新しい持ち場での能力 ab は入力の bySlot・適性から作る
   swap(a, b) {
@@ -370,7 +420,7 @@ export class MatchSession {
     // 入れ替え直後の tick では通し再生と食い違う。作り直す前の値を引き継いで、記録の再生と同じ展開にする。
     this.match.fcx.set(old.fcx); this.match.fcy.set(old.fcy); this.match.pkOrder = old.pkOrder;
     restoreStats(this.match, stats); restoreExtreme(this.match, extreme); this.input = next;
-    this.preview = null; this.chance = null;this.hs=null;this.hl=null;
+    this.preview = null; this.chance = null;this.hs=null;this.hl=null;this.ws=null;
   }
   // 試合後データ（圧縮した要約）。終わった試合では動かないので、1回だけ作って使い回す。
   liveStats() { return compactStats(getStats(this.match)); } // 試合中の途中経過（画面のスタッツパネル用。状態は変えない）

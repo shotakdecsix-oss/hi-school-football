@@ -11,6 +11,7 @@ import { NT, NT_CUP_RESULT } from '../sim/national/consts.js';
 import { callMade, currentStep, cupView, groupOf, isLegacy, nextGame, qualStage, qualTable, runOf, seasonOf, timelineOf } from '../sim/national/cycle.js';
 import { NationFlag } from './nationFlag.js';
 import { NationalCrest } from './nationalArt.js';
+import { TabRow, HeadRow, GearMenu } from './bars.js';
 
 const NAMES = Object.fromEntries(NATIONS.map((n) => [n.id, n.name]));
 const TABS = [['予定', 'week'], ['結果', 'report'], ['大会表', 'cups']];
@@ -155,7 +156,7 @@ function CompetitionTable({ state, legacy, entry, q2, cup, run, selected, setSel
       : html`<p class="empty-state">${run[selected] >= 0 && run[selected] !== null ? '大会の成績は「結果」で確認できます。' : entry[selected] === true ? '組み合わせは大会開始時に表示されます。' : '順位表はまだありません。'}</p>`}`;
 }
 
-export function NationalSchedule({ state, busy, onHome, onPlayers, onTactics, onPlay }) {
+export function NationalSchedule({ notice, onSaves, onTitle, state, busy, onHome, onPlayers, onTactics, onPlay }) {
   const info = currentStep(state), next = nextGame(state), run = runOf(state), legacy = isLegacy(state);
   const [tab, setTab] = useState('予定');
   const [selected, setSelected] = useState(() => info?.kind === 'ac' || info?.kind === 'wc' ? info.kind : qualStage(state));
@@ -170,14 +171,11 @@ export function NationalSchedule({ state, busy, onHome, onPlayers, onTactics, on
   }, [state]);
   return html`<div class="nat-home nat-schedule">
     <${NationalNav} page="schedule" busy=${busy} matchReady=${!!next} onHome=${onHome} onPlayers=${onPlayers} onTactics=${onTactics} onPlay=${onPlay}/>
+    <${HeadRow} right=${html`<small class="bar-state" role="status">${notice}</small><${ScreenHelp} topic="大会・日程" lines=${HELP}/><${GearMenu}><button type="button" onClick=${onSaves}><${LineIcon} name="save"/> セーブ</button><button type="button" onClick=${onTitle}><${LineIcon} name="flag"/> タイトル</button></${GearMenu}>`}>
+      <${NationalCrest} size=${32}/><strong>大会・日程</strong><span>日本代表 · 監督${seasonOf(state, info?.year ?? model.years.at(-1).year)}年目</span></${HeadRow}>
     <section class="coach-screen schedule-screen soft-ui" aria-label="大会・日程">
-      <header class="screen-tabs">
-        <${NationalCrest} size=${32}/>
-        <div class="match-tabs soft-tabs" role="group" aria-label="大会・日程の表示">${TABS.map(([name, icon]) => html`
-          <button key=${name} aria-pressed=${tab === name} onClick=${() => setTab(name)}><${LineIcon} name=${icon}/> ${name}</button>`)}</div>
-        <small>日本代表 · 監督${seasonOf(state, info?.year ?? model.years.at(-1).year)}年目</small>
-        <${ScreenHelp} topic="大会・日程" lines=${HELP}/>
-      </header>
+      <${TabRow} label="大会・日程の表示" current=${tab} onSelect=${setTab}
+        items=${TABS.map(([name, icon]) => ({ id: name, label: html`<${LineIcon} name=${icon}/> ${name}` }))}/>
       <div class="screen-body nat-schedule-body" key=${tab}>
         ${tab === '予定' ? html`<${SchedulePlan} state=${state} plan=${model.years} info=${info} next=${next} entry=${model.entry} busy=${busy} onPlay=${onPlay}/>` :
           tab === '結果' ? html`<${ScheduleResults} state=${state} run=${run} games=${model.games}/>` :

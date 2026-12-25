@@ -19,8 +19,16 @@ assert.deepEqual(topics({ ...activeFacts, matchIn: 1 }), ['afterMatch', 'settlin
 assert.deepEqual(topics({ ...activeFacts, matchIn: 0 }), []);
 assert.deepEqual(topics({ ...activeFacts, blocked: true }), []);
 assert.deepEqual(topics({ ...activeFacts, recent: [{ day: 14, player: 'a', topic: 'newFormation' }] }), []);
-assert.ok(!topics({ ...activeFacts, recent: [{ day: 13, player: 'a', topic: 'newFormation' }] }).includes('newFormation'));
-assert.ok(topics({ ...activeFacts, recent: [{ day: 6, player: 'a', topic: 'newFormation' }] }).includes('newFormation'));
+assert.deepEqual(topics({ ...activeFacts, recent: [{ day: -7, player: 'a', topic: 'newFormation' }] }), // 選手の間隔の内
+  []);
+// 別の選手に出した話題は topicGap の間は出さない。出場機会とポジション争いは同じ中身なので一緒に外す。
+const other = (day, topic) => topics({ ...activeFacts, recent: [{ day, player: 'b', topic }] });
+assert.ok(!other(-7, 'newFormation').includes('newFormation'));
+assert.ok(other(-8, 'newFormation').includes('newFormation'));
+for (const topic of ['playingTime', 'positionCompetition']) {
+  assert.ok(!other(13, topic).includes('playingTime') && !other(13, topic).includes('positionCompetition'));
+  assert.ok(other(13, topic).includes('workload'));
+}
 assert.ok(!topics({ ...activeFacts, players: [{ ...activeFacts.players[0], fam: TALK.unfamiliar }] }).includes('newFormation'));
 assert.ok(!topics({ ...activeFacts, players: [{ ...activeFacts.players[0], daysSinceFormation: TALK.formationDays }] }).includes('newFormation'));
 
@@ -31,8 +39,8 @@ for (let day = 0; day < 140; day++) {
   const candidate = selectTalk(facts);
   assert.deepEqual(selectTalk({ ...facts, players: players.toReversed() }), candidate);
   if (!candidate) continue;
-  assert.ok(!recent.some(e => e.player === candidate.player &&
-    day - e.day < (e.topic === candidate.topic ? TALK.topicGap : TALK.playerGap)));
+  assert.ok(!recent.some(e => e.player === candidate.player && day - e.day < TALK.playerGap ||
+    e.topic === candidate.topic && day - e.day < TALK.topicGap));
   recent.push({ ...candidate, day });
   assert.equal(selectTalk(facts), null);
   assert.ok(recent.filter(e => e.day >= weekStart).length <= TALK.perWeek);
@@ -97,7 +105,7 @@ const notice = (state, topic) => {
   return copy;
 };
 const light = notice(original, 'settlingIn');
-assert.equal(eventsToday(light), false); // B115: 大事でない会話は長押し進行を止めない（大事な話は talkView.js・interrupts.js で確認）
+assert.equal(eventsToday(light), false); // 会話は長押し進行を止めない
 const reply = respondToTalk(light, 'talk-test', 'encourage');
 assert.ok(reply.effect.morale > 0 && reply.effect.morale <= 5);
 assert.equal(reply.state.persons[id].play.cond.form, light.persons[id].play.cond.form);

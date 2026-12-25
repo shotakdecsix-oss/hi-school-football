@@ -6,6 +6,7 @@ import { profileOfState } from './seasonProfile.js';
 import { STANDING_ANCHOR, ENTRY_DROP } from './startConditions.js';
 export { ENTRY_DROP };
 import { poolBonus } from './legacy.js';
+import { randomInt, PURPOSE } from './rng.js';
 export { STANDING_ANCHOR };
 const TIERS = { 0: [28, 86, 98, 99.8], 50: [12, 65, 95, 99.5], 100: [12, 42, 76, 88] }; // 経験者の層の境目（youthAbility.js の弱小・標準・強豪と同じ）
 export const POOL_BONUS = 0; // 勧誘候補は、格がこれだけ高い学校の一般入部と同じ質（県内の候補から選べるぶん）
@@ -24,6 +25,35 @@ export function intakeOf(state, kind) {
   const x = Math.min(100, Math.max(0, standingOf(state) + (kind === 'pool' ? POOL_BONUS + poolBonus(state) : 0))); // 候補は過去の実績・OB でも少し上がる（B56。記録が空なら 0）
   const [a, b, w] = x <= 50 ? [TIERS[0], TIERS[50], x / 50] : [TIERS[50], TIERS[100], (x - 50) / 50];
   return { thr: a.map((v, i) => +(v + (b[i] - v) * w).toFixed(3)), shift: +((lowStartOn(state) ? SHIFT_MAX * Math.max(0, 1 - x / 50) : 0) + ENTRY_DROP).toFixed(2) };
+}
+
+// 弱小校の勧誘候補は全員が独立の抽選対象で、学校の格による下げ幅が確率で軽くなる。
+// 軽減が起きる確率と量は候補ごとに乱数で決まる。一般入部・開始時の部員・他校には影響しない。
+export function poolShiftOf(state, intake, id) {
+  const schoolDrop = intake.shift - ENTRY_DROP;
+  if (!lowStartOn(state) || schoolDrop <= 0) return intake.shift;
+  const seed = state.meta.seed;
+  const chanceRoll = randomInt(seed, PURPOSE.youthProfile, id, 900, 0, 9999) / 10000;
+  if (chanceRoll >= 0.95) return intake.shift;
+  const reliefRoll = randomInt(seed, PURPOSE.youthProfile, id, 901, 0, 9999) / 10000;
+  const relief = 0.35 + 0.50 * reliefRoll;
+  return +(intake.shift - schoolDrop * relief).toFixed(2);
+}
+
+// 弱小校の勧誘候補の「幅」（SHO 2026-12-23）。当たりを必ず入れるのではなく、候補ごとの抽選で上側を広げる。
+// 素材の抽選に当たった候補は、下げ幅が hi〜lo の一様な値になる。あわせて能力項目ごとのばらつきも広げる（youthAbility.js）。
+// 格 25 以下は全量、格 50 で 0（標準校・強豪・しるしの無い古い保存は変えない）。
+// POOL_GEM_P で「12人の中に D がいる年」を切り替える: 0.18 = 4年に3回（SHO の決定）/ 0.08 = 2年に1回。
+export const POOL_GEM_P = 0.18;
+export const POOL_GEM = { hi: 15, lo: -15 };
+// 候補の総合ランクの上限は、学校の格から3ランク上まで（SHO 2026-12-23）。格 0（G）は D、格 50/3 以上は C、格 100/3 以上は B。
+export const poolRankCap = state => ['D', 'C', 'B'][Math.min(2, Math.max(0, Math.floor(standingOf(state) * 3 / 50)))];
+export const poolSpreadOf = (state, intake) => lowStartOn(state) ? Math.min(1, Math.max(0, 2 * (intake.shift - ENTRY_DROP) / SHIFT_MAX)) : 0;
+export function poolGemShiftOf(state, intake, id) {
+  const base = poolShiftOf(state, intake, id), w = poolSpreadOf(state, intake), seed = state.meta.seed;
+  if (randomInt(seed, PURPOSE.youthProfile, id, 902, 0, 9999) >= POOL_GEM_P * w * 10000) return base;
+  const v = randomInt(seed, PURPOSE.youthProfile, id, 903, 0, 9999) / 9999;
+  return +Math.min(base, POOL_GEM.hi - (POOL_GEM.hi - POOL_GEM.lo) * v).toFixed(2);
 }
 
 // その年度の自校の成績（0〜100）。v2（2026-11-29 SHO決定 C案）:

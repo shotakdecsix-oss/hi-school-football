@@ -1,5 +1,6 @@
 import {faceOf} from './cutIn.js';
 // 試合画面の共通部品（高校モードの ui/matches.js と、サクセスの ui/successMatch.js で使う）。見た目は ui/matches.css。
+import {wornKit} from '../data/kits.js';
 import {Emblem} from './emblem.js';
 import {Portrait} from './portrait.js';
 import {html,useState,useEffect} from './vendor/preact-htm.js';
@@ -7,6 +8,7 @@ import {EVENT} from '../sim/matchSession.js';
 import {matchTimeLabel} from '../sim/matchClock.js';
 import {actorsSvg} from '../render/view2d.js';
 import {playGoalSound,playCrowdSound} from './crowdSound.js';
+import {GOAL_DELAY_MS} from './goalTiming.js';
 
 function SchoolColor({name, shirt, emblem}) {
   let style;
@@ -44,19 +46,27 @@ export function StatsMenuButton({panel,setPanel,setSide}) {
 // 得点の全画面表示。順に2.2秒ずつ出す（ui/goalOverlay.js の goalNotices を積む）。
 export function useGoalQueue() {
   const [queue,setQueue]=useState([]);
-  useEffect(()=>{if(!queue.length)return;const t=setTimeout(()=>setQueue(q=>q.slice(1)),queue[0].dramatic?3200:1200);return()=>clearTimeout(t);},[queue[0]]);
+  useEffect(()=>{if(!queue.length)return;const t=setTimeout(()=>setQueue(q=>q.slice(1)),(queue[0].dramatic?3200:1200) + (queue[0].kind==='pk'?0:GOAL_DELAY_MS));return()=>clearTimeout(t);},[queue[0]]);
   return [queue,setQueue];
 }
-export function GoalOverlay({goal,names,persons,onSkip}) {
+export function GoalOverlay({goal,names,persons,colors,onSkip}) {
+  const [readyGoal,setReady]=useState(null),ready=!!goal&&readyGoal===goal;
   useEffect(()=>{
-    if(!goal||(goal.kind==='pk'&&goal.outcome!=='成功'))return;
+    setReady(null);
+    if(!goal)return;
+    if(goal.kind==='pk'){setReady(goal);return;}
+    const t=setTimeout(()=>setReady(goal),GOAL_DELAY_MS);
+    return()=>clearTimeout(t);
+  },[goal]);
+  useEffect(()=>{
+    if(!ready||!goal||(goal.kind==='pk'&&goal.outcome!=='成功'))return;
     const stopGoal=playGoalSound(),stopCrowd=playCrowdSound();
     return()=>{stopGoal?.();stopCrowd?.();};
-  },[goal]);
-  if(!goal)return null;
+  },[goal,ready]);
+  if(!goal||!ready)return null;
   const face=goal.face||(goal.id?faceOf(persons,goal):null);
   return html`<div class=${'goal-overlay '+(goal.team===0?'goal-own':'goal-away')+(goal.dramatic?' goal-dramatic':'')} role="status">
-    <div>${face?html`<${Portrait} player=${face} size=${goal.dramatic?96:56}/>`:null}
+    <div>${face?html`<${Portrait} player=${face} size=${goal.dramatic?96:56} kit=${wornKit(colors,goal.side,goal.gk)}/>`:null}
       <strong>${goal.kind==='pk'?`PK ${goal.outcome}`:names?names[goal.team]+' GOAL!':goal.team===0?'GOAL!':'失点'}</strong>
       <span>${goal.name}${goal.ownGoal?'（オウンゴール）':''}</span><small>${goal.time} ${goal.score?.join(' – ')}</small>
       ${onSkip&&goal.dramatic?html`<button onClick=${onSkip}>演出をスキップ</button>`:null}</div>
@@ -70,17 +80,17 @@ export function useCutQueue() {
   return [queue,setQueue];
 }
 // onSkip: タップで飛ばせる帯（cut.skip。B120 の交代）だけ押せる
-export function CutIn({cut,onSkip}) {
+export function CutIn({cut,colors,onSkip}) {
   if(!cut)return null;
   if(cut.pairs)return html`<div key=${`sub:${cut.team}:${cut.t}`} class=${`cut-in cut-sub${cut.own?'':' cut-opp'}${cut.pairs.length>1?' cut-multi':''}`} role="status" style=${{animationDuration:`${cut.ms}ms`}} onClick=${onSkip} aria-label=${`${cut.title}。タップで閉じる`}>
     <strong class="sub-title">${cut.title}</strong>
-    ${cut.pairs.map(p=>html`<div class="sub-pair">${subSide(p.out,'OUT',cut,p.injury)}<${CutMark} kind="sub"/>${subSide(p.in,'IN',cut)}</div>`)}</div>`;
-  return html`<div key=${`${cut.kind}:${cut.title}:${cut.name}`} class=${`cut-in cut-${cut.kind}`} role="status"><${Portrait} player=${cut.face} size=${68}/>${cut.mark?html`<${CutMark} kind=${cut.mark}/>`:null}<div><strong>${cut.title}</strong><span>${cut.no} ${cut.name}</span></div></div>`;
+    ${cut.pairs.map(p=>html`<div class="sub-pair">${subSide(p.out,'OUT',cut,colors,p.injury)}<${CutMark} kind="sub"/>${subSide(p.in,'IN',cut,colors)}</div>`)}</div>`;
+  return html`<div key=${`${cut.kind}:${cut.title}:${cut.name}`} class=${`cut-in cut-${cut.kind}`} role="status"><${Portrait} player=${cut.face} size=${68} kit=${wornKit(colors,cut.side,cut.gk)}/>${cut.mark?html`<${CutMark} kind=${cut.mark}/>`:null}<div><strong>${cut.title}</strong><span>${cut.no} ${cut.name}</span></div></div>`;
 }
 // 交代の片側（顔・背番号・名前・IN/OUT）。OUT の顔は少し暗く、負傷なら負傷の印を重ねる
-function subSide(p,label,cut,injury){
+function subSide(p,label,cut,colors,injury){
   const size=cut.own?(cut.pairs.length>1?44:60):(cut.pairs.length>1?34:44);
-  return html`<div class=${`sub-side sub-${label.toLowerCase()}`}><span class="sub-face"><${Portrait} player=${p.face} size=${size}/>${injury?html`<${CutMark} kind="injury"/>`:null}</span><div><b class="sub-tag">${label}</b><span>${p.no} ${p.name}</span></div></div>`;
+  return html`<div class=${`sub-side sub-${label.toLowerCase()}`}><span class="sub-face"><${Portrait} player=${p.face} size=${size} kit=${wornKit(colors,p.side,p.gk)}/>${injury?html`<${CutMark} kind="injury"/>`:null}</span><div><b class="sub-tag">${label}</b><span>${p.no} ${p.name}</span></div></div>`;
 }
 // 退場・負傷・交代の印（B96。自作の SVG。形で見分けられる＝色だけに頼らない）
 function CutMark({kind}) {
@@ -105,5 +115,5 @@ export function pitch2d(frame, colors, label) {
 }
 // 実況の一覧（新しい順）。lines は commentary() の結果。
 export function Commentary({rules,events,lines}) {
-  return html`<ol class="commentary">${lines.slice().reverse().map(e => html`<li class=${e.type === EVENT.GOAL ? 'notice' : ''}><time>${matchTimeLabel(rules,events,e.t)}</time> ${e.text}</li>`)}</ol>`;
+  return html`<ol class="commentary">${lines.slice().reverse().map(e => html`<li class=${e.type === EVENT.GOAL ? 'notice' : ''}><time>${matchTimeLabel(rules,events,e.t)}</time> ${e.text}${e.telop?html`<small class="commentary-telop">${e.telop}</small>`:null}</li>`)}</ol>`;
 }

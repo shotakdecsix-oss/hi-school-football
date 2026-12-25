@@ -1,6 +1,7 @@
 // スポンサー（B70-3・SHO 決定 2026-12-08）。年度替わりに打診が1社届く。受けると年額を予算へ一括で加える。万円単位。
 // 1年契約（途中の打ち切りなし・見返りなし・同時1社）。公立と私立は同じ条件。格とカップの勝数は前年度の結果。
 // 保存は任意項目 club.sponsor={year,tier,name,status} と archive.records['sponsor:年度']（版は変えない）。遡っては払わない。
+import {copyState} from './cold.js';
 import {hash4,hashStr} from '../engine/core/rng.js';
 import {SPONSORS} from '../data/sponsors.js';
 import {calendar} from './clock.js';
@@ -29,7 +30,7 @@ export function offerSponsor(state,season,wins) {
 export function answerSponsor(state,accept) {
   const offer=sponsorOf(state);
   if(!offer||offer.status!=='offer'||!state.club.finance)throw new Error('返事をする打診がありません');
-  const next=structuredClone(state);
+  const next=copyState(state);
   next.club.sponsor.status=accept?'accepted':'declined';
   if(accept){
     const amount=SPONSOR.amount[offer.tier];

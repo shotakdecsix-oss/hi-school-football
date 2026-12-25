@@ -1,13 +1,16 @@
+import {copyState} from './cold.js';
 import {calendar} from './clock.js';
-import {addPlayers,primaryPosition,ownPlayers,isActivePlayer,roleScore,nextShirtNumber} from './players.js';
+import {addPlayers,primaryPosition,ownPlayers,isActivePlayer,roleScore,roleAbilityKeys,roleAbilityAverage,nextShirtNumber} from './players.js';
 import {NAME_MATERIALS} from './materials.js';
-import {intakeOf,standingOf} from './standing.js';
+import {intakeOf,standingOf,lowStartOn,poolShiftOf,poolGemShiftOf,poolSpreadOf,poolRankCap} from './standing.js';
 import {ENTRY_DROP} from './startConditions.js';
+import {AB} from '../engine/abil.js';
 import {legacyOf} from './legacy.js';
 import {highSchoolRank} from './playerPresentation.js';
 import {addGenerationNotice} from './generation.js';
 import {abilityValues} from './playerPresentation.js';
 import {randomInt,PURPOSE} from './rng.js';
+import {generateYouthAbility} from './youthAbility.js';
 import {startTraitLearning,recordTraitAdmission} from './traits.js';
 import {JUNIOR_SCHOOL_NAMES} from '../data/junior-school-names.js';
 import {prefData,prefCode} from './prefs.js';
@@ -39,9 +42,22 @@ export function ensureCandidates(state){
 }
 // 視察で見つけた追加の候補（最初の12人のあと）は、能力をこれだけ下げる。毎日探して24人から選ぶ分の上乗せを抑える（2026-12-19）
 export const DISCOVER_DROP=16;
+// 視察で見つけた追加の候補（extraDrop>0）には、素材の抽選も項目のばらつきの拡大も掛けない。
+function candidateShift(state,intake,id,role,extraDrop,spread) {
+  let shift=(extraDrop?poolShiftOf(state,intake,id):poolGemShiftOf(state,intake,id))+extraDrop;
+  if(!lowStartOn(state)||intake.shift<=ENTRY_DROP)return shift;
+  // 弱小校の候補の総合は、学校の格から3ランク上まで（開始時は D）。個別の能力が突出するのは可。
+  const cap='SABCDEFG'.indexOf(poolRankCap(state));
+  while(true){
+    const y=generateYouthAbility(state.meta.seed,id,role,1,roleAbilityKeys(role),intake.thr,shift,true,spread);
+    if('SABCDEFG'.indexOf(highSchoolRank(roleAbilityAverage(y.ab,role)))>=cap)return shift;
+    shift+=4;
+  }
+}
 function addCandidates(state,year,roles,extraDrop=0) {
   const offset=state.recruit.pool.length;
-  const intake=intakeOf(state,'pool'),ids=addPlayers(state,NAME_MATERIALS,state.ownSchool,roles.map(()=>1),year+1,roles,0,intake.thr,intake.shift+extraDrop);
+  const intake=intakeOf(state,'pool'),spread=extraDrop?0:poolSpreadOf(state,intake);
+  const ids=addPlayers(state,NAME_MATERIALS,state.ownSchool,roles.map(()=>1),year+1,roles,0,intake.thr,(id,role)=>candidateShift(state,intake,id,role,extraDrop,spread),spread);
   ids.forEach((id,i)=>{
     const number=offset+i+1,p=state.persons[id],jhs=`j${year}-${number}`;
     state.jhs[jhs]={name:prefData(state).juniorSchoolNames[number - 1],area:prefCode(state)};
@@ -52,7 +68,7 @@ function addCandidates(state,year,roles,extraDrop=0) {
   state.recruit.pool.push(...ids);
   return ids;
 }
-export function openRecruiting(state){return ensureCandidates(structuredClone(state));}
+export function openRecruiting(state){return ensureCandidates(copyState(state));}
 export function actionUsed(state){return state.club.actions.day===state.clock.day&&state.club.actions.slots.length>0;}
 function checkRecruitAction(state){
   if(!recruitingOpen(state))throw new Error('視察・声かけは10月から翌年1月末までです');
@@ -66,7 +82,7 @@ export function recruitmentAction(state,id,kind){
   if(kind==='invite'&&state.recruit.offers[id])throw new Error('この選手には既に声をかけています');
   if(kind==='invite'&&Object.keys(state.recruit.offers).length>=12)throw new Error('今季の声かけは12人までです');
   if(kind==='scout'&&state.recruit.obs[id]>=100)throw new Error('この候補の視察は十分にできています');
-  const next=structuredClone(state);
+  const next=copyState(state);
   if(kind==='scout')next.recruit.obs[id]=Math.min(100,next.recruit.obs[id]+25);
   else next.recruit.offers[id]='invited';
   next.club.actions={day:next.clock.day,slots:[{kind,target:id}]};
@@ -76,7 +92,7 @@ export const RECRUIT_LIMIT=24;
 export function discoverRecruit(state){
   checkRecruitAction(state);
   if(state.recruit.pool.length>=RECRUIT_LIMIT)throw new Error('今季の候補は上限に達しています');
-  const next=ensureCandidates(structuredClone(state)),day=next.clock.day;
+  const next=ensureCandidates(copyState(state)),day=next.clock.day;
   const year=next.recruit.year,seed=next.meta.seed;
   const found=randomInt(seed,PURPOSE.discoverRecruit,next.ownSchool,day,0,99)<35;
   const roles=[INTAKE_ROLES[randomInt(seed,PURPOSE.discoverRecruit,next.ownSchool,day+4000000,0,INTAKE_ROLES.length-1)]];
@@ -87,7 +103,7 @@ export function discoverRecruit(state){
 }
 export function setRecruitHidden(state,id,hidden){
   if(!state.recruit.pool.includes(id))throw new Error('候補を選んでください');
-  const next=structuredClone(state),ids=new Set(next.recruit.hidden);
+  const next=copyState(state),ids=new Set(next.recruit.hidden);
   if(hidden)ids.add(id);else ids.delete(id);
   next.recruit.hidden=[...ids];
   return next;
@@ -98,9 +114,9 @@ export function recruitRecommendation(state,id){
   const p=state.persons[id],position=primaryPosition(p);
   const peers=ownPlayers(state).filter(q=>isActivePlayer(q)&&q.grade<=2&&primaryPosition(q)===position);
   const target=peers.length?peers.reduce((sum,q)=>sum+roleScore(q),0)/peers.length:55;
-  const estimate=roleScore(p)+randomInt(state.meta.seed,PURPOSE.scoutBand,id,100, -12,12)*(1-observation/100);
+  const estimate=estimatedScore(state,id);
   const fit=estimate-target,shortOnPlayers=peers.length<=1;
-  const chance=admissionChance(state,id),scoreWithoutDepth=fit+(chance-50)*.3;
+  const scoreWithoutDepth=fit;
   const score=scoreWithoutDepth+(shortOnPlayers?8:0);
   const developing='EFG'.includes(highSchoolRank(estimate));
   const depthRaisedRecommendation=(score>=10&&scoreWithoutDepth<10)||(score>=0&&scoreWithoutDepth<0);
@@ -112,7 +128,6 @@ export function recruitRecommendation(state,id){
   if(developing)reason='現時点の力は発展途上と見ています。';
   else if(fit>0)reason=peers.length?'同ポジションの1・2年生の平均を上回る見立てです。':'来季の戦力として期待できる見立てです。';
   if(shortOnPlayers)reason=`${position}の人数補強を検討できます。${reason}`;
-  reason+=chance>=60?' 入部の見込みも高めです。':chance<35?' 入部の見込みは低めです。':'';
   return {label,reason};
 }
 // 視察4回（100）で、高校レベル基準のランク（S〜G）が確定する。それまでは null。
@@ -142,10 +157,10 @@ export function scoutingRanges(state,id){
     return {label,low,high};
   });
 }
-// 勧誘の取り合い（台帳 No.18）。高く評価された選手ほど強い学校に取られ、格の低い学校ほど入部の確率が下がる。
-// 評価は新入生の下げ幅を戻した尺度（旧尺度の S・A・B）。格 100 で半分になる。
-export const RIVAL_PULL={S:0,A:0,B:0}; // 保留（2026-12-19 SHO）: 0 で無効。新入生の質が下がり S/A/B の候補がほぼ居ないため効きが見えない
-export const rivalPull=(state,id)=>(RIVAL_PULL[highSchoolRank(roleScore(state.persons[id])+ENTRY_DROP)]??0)*(1-Math.min(100,standingOf(state))/200);
+// 勧誘の取り合い（台帳 No.18。SHO 2026-12-23）。力のある選手ほど強豪からも声がかかり、入部の確率が下がる。
+// 値は格 0 の学校で引く pt。格が上がると減り、格 50 以上は 0（標準校・強豪と、しるしの無い古い保存は従来どおり）。
+export const RIVAL_PULL={S:55,A:50,B:45,C:38,D:28,E:12};
+export const rivalPull=(state,id)=>lowStartOn(state)?(RIVAL_PULL[highSchoolRank(roleScore(state.persons[id]))]??0)*Math.max(0,1-standingOf(state)/50):0;
 export function admissionChance(state,id) {
   const {local,coop,amb}=state.persons[id].pers,obs=state.recruit.obs[id]||0;
   // 学校の実績・OB の加点（sim/legacy.js。記録から毎回計算、最大 +15pt。記録が空なら 0）
@@ -159,9 +174,33 @@ export const admissionResult=(state,id,year)=>state.recruit.legacyOffers?.includ
   :randomInt(state.meta.seed,PURPOSE.recruitRoll,id,year,0,99)<admissionChance(state,id);
 // 視察量に応じてぼかした能力ランクの見立て（視察100で確定。recruitRecommendation と同じ式）
 export function estimatedRank(state,id){
-  const p=state.persons[id],obs=state.recruit.obs[id]||0;
-  if(!obs)return null;
-  return highSchoolRank(roleScore(p)+randomInt(state.meta.seed,PURPOSE.scoutBand,id,100,-12,12)*(1-obs/100));
+  return state.recruit.obs[id]?highSchoolRank(estimatedScore(state,id)):null;
+}
+function estimatedScore(state,id){
+  return roleScore(state.persons[id])+randomInt(state.meta.seed,PURPOSE.scoutBand,id,100,-12,12)*(1-(state.recruit.obs[id]||0)/100);
+}
+// 勧誘の印（能力の見立てだけで決める。入部の見込みは含めない）。視察済みの候補（非表示を除く）の中で ◎上位3・○次の5・△残り。
+// 視察済みが3人未満の間は「暫定」。
+export function recruitMarks(state){
+  const seen=state.recruit.pool.filter(id=>state.recruit.obs[id]>0&&!state.recruit.hidden?.includes(id))
+    .map(id=>[id,estimatedScore(state,id)]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  return {provisional:seen.length<3,marks:Object.fromEntries(seen.map(([id],i)=>[id,i<3?'◎':i<8?'○':'△']))};
+}
+// 来春の同じポジション（今の1・2年生＋この候補）の中で何番目に当たるか。視察前は null。
+export function positionStanding(state,id){
+  if(!state.recruit.obs[id])return null;
+  const position=primaryPosition(state.persons[id]),score=estimatedScore(state,id);
+  const peers=ownPlayers(state).filter(q=>isActivePlayer(q)&&q.grade<=2&&primaryPosition(q)===position);
+  return {position,count:peers.length+1,rank:1+peers.filter(q=>roleScore(q)>score).length};
+}
+// 一芸: 総合は県下位以下（D 未満）でも、1項目だけ県トップ級の能力（本人の位置で使う項目群のうち、気質以外）。無ければ null。
+export function standoutAbility(state,id){
+  if(!state.recruit.obs[id])return null;
+  const p=state.persons[id];
+  if(roleScore(p)>=56)return null;
+  const gk=primaryPosition(p)==='GK',keys=Object.keys(AB).filter(k=>!['WRK','AGG','LDR'].includes(k)&&(gk||AB[k]<AB.GKR));
+  const best=keys.reduce((a,b)=>p.play.ab[AB[b]]>p.play.ab[AB[a]]?b:a);
+  return p.play.ab[AB[best]]>=80?best:null;
 }
 export function enrollRecruits(state,year){
   const r=state.recruit,invited=r.pool.filter(id=>r.offers[id]==='invited');

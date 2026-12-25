@@ -1,0 +1,3261 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>高校サッカー監督 Jリーグモード 画面デザイン（改訂A案）</title>
+  <style>
+    /* ============================================================
+       リセット & デザイン変数（高校モードの配色・角丸・枠線に統一）
+       ・外部画像・フォント・CDN不使用。すべてインラインSVG。
+       ・金・虹の装飾は不使用。
+       ・ステージ内文字サイズは 11px 以上を厳守。
+       ・ボタン・操作要素は高さ 44px 以上を原則（カード内小詳細ボタンは除く）。
+       ============================================================ */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      /* ステージ外（レビューUI）配色 */
+      --host-bg: #e7f0ea;
+      --host-surface: #ffffff;
+      --host-border: #c3d1c9;
+      --host-text: #1f2924;
+      --host-sub: #4b5d54;
+
+      /* ゲーム画面：ポップ（初期表示・高校モード準拠） */
+      --g-bg: #DCEFE2;
+      --g-bg-stripe: #D0E7D7;
+      --g-rail-bg: #1F362E;
+      --g-rail-border: #13221D;
+      --g-rail-ink: #D8E8DF;
+      --g-rail-hover: rgba(255, 255, 255, 0.08);
+      --g-surface: #FDF6E3;
+      --g-surface-sub: #F2E8CF;
+      --g-surface-alt: #FAF0D7;
+      --g-ink: #3A2E25;
+      --g-ink-muted: #665547;
+      --g-border: #3A2E25;
+      --g-shadow: rgba(58, 46, 37, 0.24);
+      --g-primary: #2563EB;
+      --g-primary-on: #FFFFFF;
+      --g-cta: #F97316;
+      --g-cta-on: #1E1813;
+      --g-pitch-a: #246D48;
+      --g-pitch-b: #1F603F;
+      --g-pitch-line: rgba(253, 246, 227, 0.72);
+      --g-bar-bg: #DCD1B7;
+      --g-bar-fill: #2563EB;
+      --g-row-hover: rgba(37, 99, 235, 0.09);
+      --g-self-bg: #DBEAFE;
+      --g-self-border: #2563EB;
+      --g-ok: #15803D;
+      --g-bad: #B91C1C;
+      --g-warn-bg: #FEF3C7;
+      --g-warn-ink: #92400E;
+      --g-grad-bg: #EDE9FE;
+      --g-grad-ink: #5B21B6;
+    }
+
+    body[data-host-theme="dark"] {
+      --host-bg: #070a09;
+      --host-surface: #121715;
+      --host-border: #26312d;
+      --host-text: #f1f5f3;
+      --host-sub: #a0b2aa;
+    }
+
+    /* ゲーム画面：ダークテーマ */
+    .stage[data-theme="dark"] {
+      --g-bg: #0B0F0E;
+      --g-bg-stripe: #0F1412;
+      --g-rail-bg: #0F1E18;
+      --g-rail-border: #294037;
+      --g-rail-ink: #CBD5E1;
+      --g-rail-hover: rgba(248, 250, 252, 0.09);
+      --g-surface: #121715;
+      --g-surface-sub: #1B221F;
+      --g-surface-alt: #171E1B;
+      --g-ink: #F8FAFC;
+      --g-ink-muted: #CBD5E1;
+      --g-border: #4A5A53;
+      --g-shadow: rgba(0, 0, 0, 0.55);
+      --g-primary: #2563EB;
+      --g-primary-on: #FFFFFF;
+      --g-cta: #F97316;
+      --g-cta-on: #111827;
+      --g-pitch-a: #122921;
+      --g-pitch-b: #0E211B;
+      --g-pitch-line: rgba(248, 250, 252, 0.36);
+      --g-bar-bg: #29342F;
+      --g-bar-fill: #60A5FA;
+      --g-row-hover: rgba(96, 165, 250, 0.14);
+      --g-self-bg: #172A46;
+      --g-self-border: #60A5FA;
+      --g-ok: #4ADE80;
+      --g-bad: #F87171;
+      --g-warn-bg: #451A03;
+      --g-warn-ink: #FCD34D;
+      --g-grad-bg: #2E1065;
+      --g-grad-ink: #DDD6FE;
+    }
+
+    body {
+      font-family: "Hiragino Kaku Gothic ProN", "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+      background-color: var(--host-bg);
+      color: var(--host-text);
+      line-height: 1.4;
+      padding: 12px;
+      min-height: 100vh;
+    }
+
+    .workspace {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* ============================================================
+       ステージ外：ヘッダー・切替パネル・要点メモ
+       ============================================================ */
+    .host-header {
+      background: var(--host-surface);
+      border: 1px solid var(--host-border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .host-title {
+      font-size: 15px;
+      font-weight: 900;
+    }
+    .host-sub {
+      font-size: 12px;
+      color: var(--host-sub);
+    }
+    .host-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .h-badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--host-border);
+      background: var(--host-bg);
+      color: var(--host-text);
+      white-space: nowrap;
+    }
+    .h-badge.ok {
+      border-color: #15803D;
+      color: #15803D;
+    }
+    body[data-host-theme="dark"] .h-badge.ok {
+      border-color: #4ade80;
+      color: #86efac;
+    }
+
+    .controls-panel {
+      background: var(--host-surface);
+      border: 1px solid var(--host-border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ctrl-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .ctrl-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--host-sub);
+      min-width: 74px;
+    }
+    .c-btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 8px;
+      border: 1.5px solid var(--host-border);
+      background: var(--host-bg);
+      color: var(--host-text);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .c-btn.active {
+      background: #2563EB;
+      color: #FFFFFF;
+      border-color: #1D4ED8;
+    }
+
+    .note-card {
+      background: var(--host-surface);
+      border: 1.5px solid var(--host-border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--host-sub);
+    }
+    .note-card strong {
+      color: var(--host-text);
+    }
+
+    /* ============================================================
+       844×390 実機サイズステージ（狭幅端末では自動スケール）
+       ============================================================ */
+    .stage-shell {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      width: 100%;
+      padding: 4px 0;
+    }
+    .stage-scale-box {
+      width: 844px;
+      height: 390px;
+      position: relative;
+      transform-origin: top center;
+      border-radius: 18px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+    }
+    .stage {
+      width: 844px;
+      height: 390px;
+      position: relative;
+      overflow: hidden;
+      border-radius: 18px;
+      color: var(--g-ink);
+      background: repeating-linear-gradient(
+        -30deg,
+        var(--g-bg) 0px,
+        var(--g-bg) 22px,
+        var(--g-bg-stripe) 22px,
+        var(--g-bg-stripe) 44px
+      );
+      border: 2px solid var(--g-border);
+      user-select: none;
+      -webkit-user-select: none;
+      font-size: 12px;
+    }
+
+    /* 安全領域：左44・右44・上12・下21 → 内側 756×357 */
+    .safe-area {
+      position: absolute;
+      top: 12px;
+      right: 44px;
+      bottom: 21px;
+      left: 44px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 2;
+    }
+
+    /* 安全領域ガイド */
+    .safe-guide {
+      position: absolute;
+      top: 12px;
+      right: 44px;
+      bottom: 21px;
+      left: 44px;
+      border: 2px dashed rgba(220, 38, 38, 0.9);
+      background: rgba(220, 38, 38, 0.04);
+      pointer-events: none;
+      z-index: 90;
+      display: none;
+    }
+    .stage.show-guide .safe-guide {
+      display: block;
+    }
+    .safe-guide-tag {
+      position: absolute;
+      top: 2px;
+      right: 4px;
+      font-size: 11px;
+      font-weight: 800;
+      background: #DC2626;
+      color: #FFFFFF;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    /* ============================================================
+       共通パーツ（丸いボタン・カード・バー・バッジ）
+       ============================================================ */
+    .g-card {
+      background: var(--g-surface);
+      border: 2px solid var(--g-border);
+      border-radius: 16px;
+      box-shadow: 0 2px 0 var(--g-shadow);
+    }
+
+    .g-btn {
+      font-family: inherit;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 2px solid var(--g-border);
+      background: var(--g-surface);
+      color: var(--g-ink);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      box-shadow: 0 2px 0 var(--g-shadow);
+      line-height: 1.1;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .g-btn:active:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 var(--g-shadow);
+    }
+    .g-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .g-btn.primary {
+      background: var(--g-primary);
+      color: var(--g-primary-on);
+      border-color: var(--g-border);
+    }
+    .stage[data-theme="dark"] .g-btn.primary {
+      border-color: #93C5FD;
+    }
+    .g-btn.cta {
+      background: var(--g-cta);
+      color: var(--g-cta-on);
+      border-color: var(--g-border);
+      font-weight: 900;
+    }
+    .stage[data-theme="dark"] .g-btn.cta {
+      border-color: #FDBA74;
+    }
+    .g-btn.pill-tab {
+      padding: 0 11px;
+      font-size: 12px;
+      box-shadow: 0 1.5px 0 var(--g-shadow);
+    }
+    .g-btn.pill-tab.active {
+      background: var(--g-primary);
+      color: var(--g-primary-on);
+      border-color: var(--g-border);
+    }
+    .stage[data-theme="dark"] .g-btn.pill-tab.active {
+      border-color: #93C5FD;
+    }
+    .g-btn.help-btn {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border-radius: 50%;
+      font-size: 15px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .g-select {
+      font-family: inherit;
+      height: 44px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 2px solid var(--g-border);
+      background: var(--g-surface);
+      color: var(--g-ink);
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .meter-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--g-bar-bg);
+      border: 1.5px solid var(--g-border);
+      overflow: hidden;
+      flex: 1;
+      min-width: 28px;
+    }
+    .meter-fill {
+      height: 100%;
+      background: var(--g-bar-fill);
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1.5px solid var(--g-border);
+      background: var(--g-surface-sub);
+      color: var(--g-ink);
+      white-space: nowrap;
+    }
+    .status-chip.win {
+      border-color: var(--g-ok);
+      color: var(--g-ok);
+    }
+    .status-chip.out {
+      border-color: var(--g-bad);
+      color: var(--g-bad);
+    }
+    .status-chip.champ {
+      background: var(--g-primary);
+      color: var(--g-primary-on);
+      border-color: var(--g-border);
+    }
+    .status-chip.grad {
+      background: var(--g-grad-bg);
+      color: var(--g-grad-ink);
+      border-color: var(--g-grad-ink);
+      padding: 1px 6px;
+    }
+    .ha-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 999px;
+      border: 1.5px solid var(--g-border);
+      background: var(--g-surface-sub);
+      white-space: nowrap;
+    }
+    .wrap-name {
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+      line-height: 1.15;
+    }
+
+    /* スクロールバー */
+    .v-scroll {
+      overflow-y: auto;
+      overflow-x: hidden;
+      scrollbar-width: thin;
+      scrollbar-color: var(--g-border) transparent;
+    }
+    .v-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .v-scroll::-webkit-scrollbar-thumb {
+      background: var(--g-border);
+      border-radius: 999px;
+    }
+
+    /* ============================================================
+       メインレイアウト（高校モード準拠：左の濃い緑縦タブ + 右3段）
+       安全領域 756×357 = 左レイル 58px + 隙間 6px + 右側 692px
+       ============================================================ */
+    .app-shell {
+      width: 756px;
+      height: 357px;
+      display: flex;
+      gap: 6px;
+    }
+
+    /* 左端：濃い緑の縦タブ */
+    .side-rail {
+      width: 58px;
+      height: 357px;
+      flex-shrink: 0;
+      background: var(--g-rail-bg);
+      border: 2px solid var(--g-rail-border);
+      border-radius: 14px;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+    }
+    .rail-tab {
+      font-family: inherit;
+      width: 100%;
+      height: 52px;
+      border: none;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--g-rail-ink);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.05;
+      transition: background 0.12s ease;
+    }
+    .rail-tab:hover {
+      background: var(--g-rail-hover);
+    }
+    .rail-tab.active {
+      background: var(--g-primary);
+      color: #FFFFFF;
+      box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.25);
+    }
+
+    /* 右側エリア（692 × 357） */
+    .right-pane {
+      width: 692px;
+      height: 357px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    /* 1段目：ヘッダーカード（高さ 48px、高校モード風ピル形状） */
+    .hdr-card {
+      height: 48px;
+      background: var(--g-surface);
+      border: 2px solid var(--g-border);
+      border-radius: 24px;
+      box-shadow: 0 2px 0 var(--g-shadow);
+      padding: 0 4px 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .hdr-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+    }
+    .hdr-club-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px 3px 5px;
+      border-radius: 999px;
+      border: 1.5px solid var(--g-border);
+      background: var(--g-surface-sub);
+      min-width: 0;
+      max-width: 215px;
+      height: 36px;
+    }
+    .hdr-club-name {
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1.08;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .hdr-progress-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--g-cta);
+      background: var(--g-surface-alt);
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+      height: 34px;
+      flex-shrink: 0;
+    }
+    .hdr-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .hdr-save-state {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--g-ok);
+      white-space: nowrap;
+      padding-right: 2px;
+    }
+    .hdr-btn {
+      font-family: inherit;
+      height: 44px;
+      min-width: 44px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 2px solid var(--g-border);
+      background: var(--g-surface-sub);
+      color: var(--g-ink);
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+
+    /* 2段目：丸いボタンの帯（高さ 44px） */
+    .subbar-row {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .subbar-strip {
+      flex: 1;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--g-surface);
+      border: 2px solid var(--g-border);
+      border-radius: 999px;
+      padding: 0 4px 0 6px;
+      box-shadow: 0 2px 0 var(--g-shadow);
+      min-width: 0;
+    }
+    .subbar-strip .g-btn {
+      min-height: 36px;
+      height: 36px;
+      box-shadow: none;
+      border-width: 1.5px;
+      font-size: 12px;
+      padding: 0 10px;
+    }
+    /* タッチ領域44px担保のため外帯内のボタンを上下に透明ヒット領域を被せる */
+    .subbar-strip .g-btn,
+    .lineup-ops-row .g-btn,
+    .lineup-ops-row .g-select {
+      min-height: 44px;
+      height: 44px;
+    }
+    .subbar-strip-clean {
+      flex: 1;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .subbar-info-pill {
+      height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 2px solid var(--g-border);
+      background: var(--g-surface);
+      box-shadow: 0 2px 0 var(--g-shadow);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    /* 先発専用の2段目下サブ操作列（高さ 44px） */
+    .lineup-ops-row {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .lineup-ops-row .g-btn {
+      font-size: 11px;
+      padding: 0 8px;
+    }
+
+    /* 3段目：本文コンテナ */
+    .main-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ============================================================
+       開始3画面（縦タブ無しのA案のまま・高校モード色味と調和）
+       ============================================================ */
+    .start-wrap {
+      height: 357px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .start-head {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .start-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .start-title {
+      font-size: 18px;
+      font-weight: 900;
+    }
+    .start-foot {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .start-foot-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .club-summary-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 12px;
+      height: 44px;
+      border-radius: 999px;
+      border: 2px solid var(--g-border);
+      background: var(--g-surface);
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    .save-slots-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      flex: 1;
+    }
+    .save-slot-card {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .save-empty-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px;
+      text-align: center;
+    }
+    .grad-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      padding: 2px;
+    }
+    .grad-item {
+      font-family: inherit;
+      min-height: 48px;
+      padding: 5px 10px;
+      border-radius: 12px;
+      border: 2px solid var(--g-border);
+      background: var(--g-surface);
+      color: var(--g-ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+    }
+    .grad-item.selected {
+      background: var(--g-self-bg);
+      border-color: var(--g-primary);
+      border-width: 2.5px;
+    }
+    .clubs-grid-a {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(44px, 1fr));
+      gap: 5px;
+      min-height: 0;
+    }
+    .club-tile {
+      font-family: inherit;
+      width: 100%;
+      height: 100%;
+      min-height: 44px;
+      border-radius: 11px;
+      border: 2px solid var(--g-border);
+      background: var(--g-surface);
+      color: var(--g-ink);
+      padding: 3px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      overflow: hidden;
+    }
+    .club-tile.selected {
+      background: var(--g-primary);
+      color: #FFFFFF;
+      border-width: 2.5px;
+      box-shadow: 0 2px 0 var(--g-shadow);
+    }
+    .club-tile-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 4px;
+      width: 100%;
+    }
+    .club-tile-name {
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1.08;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+      flex: 1;
+      min-width: 0;
+    }
+    .club-tile-bot {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      width: 100%;
+    }
+    .club-tile.selected .meter-track {
+      background: rgba(255, 255, 255, 0.28);
+      border-color: #FFFFFF;
+    }
+    .club-tile.selected .meter-fill {
+      background: #FFFFFF;
+    }
+    .club-tile-num {
+      font-size: 11px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* ============================================================
+       ホーム（本文高さ 255px）
+       ============================================================ */
+    .home-grid {
+      height: 100%;
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 8px;
+    }
+    .home-match-card {
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .home-match-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .home-match-box {
+      background: var(--g-surface-sub);
+      border: 2px solid var(--g-border);
+      border-radius: 13px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .home-opp-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .home-opp-name {
+      font-size: 19px;
+      font-weight: 900;
+      line-height: 1.15;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .home-sub-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .home-st-card {
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-height: 0;
+    }
+    .st-home-table {
+      background: var(--g-surface-alt);
+      border: 1.5px solid var(--g-border);
+      border-radius: 11px;
+      overflow: hidden;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .st-home-row {
+      display: grid;
+      grid-template-columns: 28px 1fr 26px 28px 28px;
+      align-items: center;
+      gap: 3px;
+      padding: 0 6px;
+      font-size: 11px;
+      font-weight: 700;
+      border-bottom: 1px solid rgba(58, 46, 37, 0.14);
+      flex: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .stage[data-theme="dark"] .st-home-row {
+      border-bottom-color: rgba(248, 250, 252, 0.12);
+    }
+    .st-home-row.head {
+      background: var(--g-surface-sub);
+      font-weight: 900;
+      border-bottom: 1.5px solid var(--g-border);
+      flex: none;
+      height: 24px;
+    }
+    .st-home-row.is-self {
+      background: var(--g-self-bg);
+      outline: 2px solid var(--g-self-border);
+      outline-offset: -2px;
+      font-weight: 900;
+    }
+    .st-home-row:last-child {
+      border-bottom: none;
+    }
+
+    /* ============================================================
+       先発（横向きピッチ 692 × 206px + 選手カード11枚）
+       ・カード文字・番号はすべて 11px 以上を厳守。
+       ・2人順に押して入れ替え。詳細は右上小ボタン。不慣れは⚠。
+       ============================================================ */
+    .pitch-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 14px;
+      border: 2px solid var(--g-border);
+      box-shadow: 0 2px 0 var(--g-shadow);
+      background: var(--g-pitch-a);
+      overflow: hidden;
+    }
+    .pitch-svg-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+    .pitch-cards-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+    }
+    /* 入れ替え選択中の案内バッジ */
+    .swap-banner {
+      position: absolute;
+      top: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      background: var(--g-primary);
+      color: #FFFFFF;
+      border: 2px solid #FFFFFF;
+      border-radius: 999px;
+      padding: 2px 6px 2px 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 900;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+    }
+    .swap-cancel-mini {
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 1px 7px;
+      border-radius: 999px;
+      border: 1.5px solid #FFFFFF;
+      background: rgba(0, 0, 0, 0.25);
+      color: #FFFFFF;
+      cursor: pointer;
+    }
+
+    /* ピッチ上の選手カード（11枚） */
+    .p-card {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 122px;
+      height: 46px;
+      background: var(--g-surface);
+      color: var(--g-ink);
+      border: 2px solid var(--g-border);
+      border-radius: 9px;
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.34);
+      padding: 2px 20px 2px 3px;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.1s ease, border-color 0.1s ease;
+    }
+    .p-card.compact {
+      width: 114px;
+      padding: 2px 19px 2px 2px;
+    }
+    .p-card:hover {
+      border-color: var(--g-primary);
+    }
+    .p-card.swap-selected {
+      background: var(--g-self-bg);
+      border: 3px solid var(--g-primary);
+      box-shadow: 0 0 0 2px #FFFFFF, 0 3px 6px rgba(0, 0, 0, 0.4);
+      z-index: 6;
+    }
+    .p-card.swap-target {
+      border: 2.5px dashed var(--g-cta);
+    }
+    .p-card.unfamiliar {
+      background: var(--g-warn-bg);
+      color: var(--g-warn-ink);
+    }
+    .p-card-face {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .p-card-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1px;
+    }
+    .p-card-top {
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1.05;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .p-card-bot {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.05;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .p-warn-mark {
+      font-size: 11px;
+      font-weight: 900;
+      color: #B45309;
+      flex-shrink: 0;
+    }
+    .stage[data-theme="dark"] .p-warn-mark {
+      color: #FCD34D;
+    }
+    /* カード内の小さい詳細ボタン */
+    .p-detail-mini {
+      font-family: inherit;
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid var(--g-border);
+      background: var(--g-surface-sub);
+      color: var(--g-ink);
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .p-detail-mini:hover {
+      background: var(--g-primary);
+      color: #FFFFFF;
+    }
+
+    /* スタイル／攻撃／守備／切り替えパネル（本文 206px） */
+    .tactic-panel {
+      height: 100%;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .tactic-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .tactic-opt-card {
+      font-family: inherit;
+      border-radius: 13px;
+      border: 2px solid var(--g-border);
+      background: var(--g-surface-alt);
+      color: var(--g-ink);
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      text-align: center;
+      min-height: 54px;
+    }
+    .tactic-opt-card.active {
+      background: var(--g-primary);
+      color: #FFFFFF;
+      border-width: 2.5px;
+      box-shadow: 0 2px 0 var(--g-shadow);
+    }
+    .tactic-opt-title {
+      font-size: 13px;
+      font-weight: 900;
+    }
+    .tactic-opt-sub {
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.9;
+    }
+
+    /* 控え・メンバー外一覧オーバーレイ（先発画面内） */
+    .bench-sheet-bg {
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 15, 14, 0.54);
+      z-index: 45;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 48px;
+    }
+    .bench-sheet-bg.open {
+      display: flex;
+    }
+    .bench-sheet {
+      width: 100%;
+      max-width: 676px;
+      height: 332px;
+      background: var(--g-surface);
+      border: 3px solid var(--g-border);
+      border-radius: 16px;
+      box-shadow: 0 6px 0 var(--g-shadow);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .bench-sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .bench-sec-cols {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      min-height: 0;
+    }
+    .bench-col-box {
+      background: var(--g-surface-alt);
+      border: 2px solid var(--g-border);
+      border-radius: 12px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-height: 0;
+    }
+    .bench-col-title {
+      font-size: 12px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+      flex-shrink: 0;
+    }
+    .bench-list-scroll {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-right: 2px;
+      min-height: 0;
+    }
+    .bench-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      border-radius: 10px;
+      border: 1.5px solid var(--g-border);
+      background: var(--g-surface);
+      padding: 2px 4px;
+      min-height: 44px;
+    }
+    .bench-item.swap-selected {
+      background: var(--g-self-bg);
+      border: 2.5px solid var(--g-primary);
+    }
+    .bench-pick-btn {
+      font-family: inherit;
+      flex: 1;
+      min-width: 0;
+      min-height: 38px;
+      border: none;
+      background: transparent;
+      color: var(--g-ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-align: left;
+    }
+    .bench-info-btn {
+      font-family: inherit;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1.5px solid var(--g-border);
+      background: var(--g-surface-sub);
+      color: var(--g-ink);
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ============================================================
+       名簿（右端は「今季の得点」、卒業生印付き）
+       ============================================================ */
+    .roster-card {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .roster-head, .roster-row {
+      display: grid;
+      grid-template-columns: 30px 34px 1fr 44px 36px 104px 62px 34px 58px;
+      align-items: center;
+      gap: 4px;
+      padding: 0 8px;
+    }
+    .roster-head {
+      height: 28px;
+      background: var(--g-surface-sub);
+      border-bottom: 2px solid var(--g-border);
+      font-size: 11px;
+      font-weight: 900;
+      flex-shrink: 0;
+      padding-right: 14px;
+    }
+    .roster-tbody {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      min-height: 0;
+    }
+    .roster-row {
+      font-family: inherit;
+      width: 100%;
+      min-height: 44px;
+      border: none;
+      border-bottom: 1px solid rgba(58, 46, 37, 0.22);
+      background: transparent;
+      color: var(--g-ink);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+    .stage[data-theme="dark"] .roster-row {
+      border-bottom-color: rgba(248, 250, 252, 0.14);
+    }
+    .roster-row:hover {
+      background: var(--g-row-hover);
+    }
+    .r-center { text-align: center; justify-content: center; }
+    .r-right { text-align: right; justify-content: flex-end; }
+    .r-name {
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .r-ovr {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+    .pos-pill {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 5px;
+      border-radius: 6px;
+      border: 1.5px solid var(--g-border);
+      background: var(--g-surface-alt);
+      display: inline-block;
+      line-height: 1.05;
+    }
+
+    /* ============================================================
+       順位表（20クラブ2列一望・ゾーン記号▲◆▼と凡例は無し）
+       ============================================================ */
+    .st-2col-grid {
+      height: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .st-table-card {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .st-head, .st-row {
+      display: grid;
+      grid-template-columns: 30px 1fr 28px 32px 30px;
+      align-items: center;
+      gap: 3px;
+      padding: 0 7px;
+      font-variant-numeric: tabular-nums;
+    }
+    .st-head {
+      height: 24px;
+      background: var(--g-surface-sub);
+      border-bottom: 2px solid var(--g-border);
+      font-size: 11px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    .st-body-10 {
+      flex: 1;
+      display: grid;
+      grid-template-rows: repeat(10, 1fr);
+      min-height: 0;
+    }
+    .st-row {
+      font-size: 11px;
+      font-weight: 700;
+      border-bottom: 1px solid rgba(58, 46, 37, 0.14);
+    }
+    .stage[data-theme="dark"] .st-row {
+      border-bottom-color: rgba(248, 250, 252, 0.12);
+    }
+    .st-row:last-child {
+      border-bottom: none;
+    }
+    .st-row.is-self {
+      background: var(--g-self-bg);
+      outline: 2px solid var(--g-self-border);
+      outline-offset: -2px;
+      font-weight: 900;
+    }
+    .st-club-cell {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      line-height: 1.05;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+
+    /* ============================================================
+       カップ（終わったラウンド1行ずつ・次相手・優勝・敗退後の優勝クラブ）
+       ============================================================ */
+    .cup-grid-2 {
+      height: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .cup-grid-1 {
+      height: 100%;
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+    .cup-card {
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 0;
+    }
+    .cup-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .cup-title {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 15px;
+      font-weight: 900;
+    }
+    .cup-hist-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+    }
+    .cup-hist-row {
+      display: grid;
+      grid-template-columns: 48px 1fr auto;
+      align-items: center;
+      gap: 5px;
+      background: var(--g-surface-alt);
+      border: 1.5px solid var(--g-border);
+      border-radius: 8px;
+      padding: 3px 6px;
+      font-size: 11px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .cup-hist-opp {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .cup-res-win { color: var(--g-ok); font-weight: 900; white-space: nowrap; }
+    .cup-res-loss { color: var(--g-bad); font-weight: 900; white-space: nowrap; }
+    .cup-next-box {
+      background: var(--g-surface-sub);
+      border: 2px solid var(--g-border);
+      border-radius: 11px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .cup-champ-box {
+      background: var(--g-self-bg);
+      border: 2px solid var(--g-primary);
+      border-radius: 11px;
+      padding: 7px 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* ============================================================
+       記録（8項目KPI + 6列年表）
+       ============================================================ */
+    .rec-wrap {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .rec-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .kpi-tile {
+      background: var(--g-surface);
+      border: 2px solid var(--g-border);
+      border-radius: 12px;
+      box-shadow: 0 2px 0 var(--g-shadow);
+      padding: 5px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1px;
+      min-height: 49px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--g-ink-muted);
+      line-height: 1.1;
+    }
+    .kpi-val {
+      font-size: 14px;
+      font-weight: 900;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .kpi-sub {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--g-ink-muted);
+      line-height: 1.05;
+    }
+    .rec-chrono-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .chrono-head, .chrono-row {
+      display: grid;
+      grid-template-columns: 44px 48px 54px 72px 1fr 78px;
+      align-items: center;
+      gap: 4px;
+      padding: 0 9px;
+      font-variant-numeric: tabular-nums;
+    }
+    .chrono-head {
+      height: 24px;
+      background: var(--g-surface-sub);
+      border-bottom: 2px solid var(--g-border);
+      font-size: 11px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    .chrono-body {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .chrono-row {
+      min-height: 29px;
+      font-size: 11px;
+      font-weight: 800;
+      border-bottom: 1px solid rgba(58, 46, 37, 0.16);
+    }
+    .stage[data-theme="dark"] .chrono-row {
+      border-bottom-color: rgba(248, 250, 252, 0.12);
+    }
+    .chrono-row:last-child {
+      border-bottom: none;
+    }
+    .rec-empty-hint {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--g-ink-muted);
+    }
+
+    /* ============================================================
+       モーダル（選手詳細・ヘルプ「？」・操作通知）
+       ============================================================ */
+    .stage-modal-bg {
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 15, 14, 0.56);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 70;
+      padding: 16px 48px;
+    }
+    .stage-modal-bg.open {
+      display: flex;
+    }
+    .stage-modal {
+      width: 100%;
+      max-width: 490px;
+      background: var(--g-surface);
+      color: var(--g-ink);
+      border: 3px solid var(--g-border);
+      border-radius: 16px;
+      box-shadow: 0 6px 0 var(--g-shadow);
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .modal-title {
+      font-size: 16px;
+      font-weight: 900;
+    }
+    .modal-player-body {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--g-surface-sub);
+      border: 2px solid var(--g-border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .modal-stats-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px 10px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body data-host-theme="light">
+  <div class="workspace">
+    <!-- ステージ外ヘッダー -->
+    <header class="host-header">
+      <div>
+        <div class="host-title">高校サッカー監督｜Jリーグモード 画面デザイン（改訂A案）</div>
+        <div class="host-sub">高校モード準拠：左端の濃い緑の縦タブ＋右側3段（ヘッダーカード・丸ボタン帯・本文）／844×390 安全領域756×357</div>
+      </div>
+      <div class="host-badges">
+        <span class="h-badge ok" id="minFontBadge">文字サイズ下限: 11px厳守</span>
+        <span class="h-badge" id="currentSpecBadge">改訂A案 / ポップ</span>
+      </div>
+    </header>
+
+    <!-- 844×390 実機枠 -->
+    <div class="stage-shell" id="stageShell">
+      <div class="stage-scale-box" id="stageScaleBox">
+        <div class="stage" id="stage" data-theme="pop" role="region" aria-label="Jリーグモード画面プレビュー 844x390">
+          <div class="safe-area" id="safeArea"></div>
+
+          <!-- 安全領域ガイド -->
+          <div class="safe-guide" aria-hidden="true">
+            <span class="safe-guide-tag">安全領域 756×357（左44 右44 上12 下21）</span>
+          </div>
+
+          <!-- 控え・メンバー外一覧オーバーレイ（先発画面用） -->
+          <div class="bench-sheet-bg" id="benchSheetBg" role="dialog" aria-modal="true" aria-label="控えとメンバー外一覧">
+            <div class="bench-sheet" id="benchSheetBox"></div>
+          </div>
+
+          <!-- alert不使用のインラインモーダル（選手詳細・ヘルプ・通知） -->
+          <div class="stage-modal-bg" id="stageModalBg" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+            <div class="stage-modal" id="stageModalBox"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 画面外コントロールパネル -->
+    <section class="controls-panel" aria-label="画面・テーマ・状態切替">
+      <div class="ctrl-row">
+        <span class="ctrl-label">画面切替</span>
+        <button type="button" class="c-btn" data-screen="start-save">開始①セーブ</button>
+        <button type="button" class="c-btn" data-screen="start-grad">開始②卒業生</button>
+        <button type="button" class="c-btn" data-screen="start-club">開始③クラブ</button>
+        <button type="button" class="c-btn active" data-screen="home">ホーム</button>
+        <button type="button" class="c-btn" data-screen="lineup">先発</button>
+        <button type="button" class="c-btn" data-screen="roster">名簿</button>
+        <button type="button" class="c-btn" data-screen="standings">順位</button>
+        <button type="button" class="c-btn" data-screen="cup">カップ</button>
+        <button type="button" class="c-btn" data-screen="records">記録</button>
+      </div>
+
+      <div class="ctrl-row">
+        <span class="ctrl-label">テーマ</span>
+        <button type="button" class="c-btn active" data-theme="pop">ポップ（初期）</button>
+        <button type="button" class="c-btn" data-theme="dark">ダーク</button>
+        <span style="margin-left:8px; font-size:12px; font-weight:800; color:var(--host-sub);">状態テスト:</span>
+        <button type="button" class="c-btn" id="togSaveBtn">高校セーブ: なし</button>
+        <button type="button" class="c-btn" id="togCupBtn">カップ: 勝ち残り</button>
+        <button type="button" class="c-btn" id="togRecBtn">記録: あり（4季）</button>
+        <button type="button" class="c-btn" id="togLongBtn">長名テスト: OFF</button>
+        <button type="button" class="c-btn" id="togGuideBtn">安全領域ガイド: OFF</button>
+      </div>
+    </section>
+
+    <section class="note-card" aria-label="改訂反映メモ">
+      <strong>反映済み：</strong>左端の濃い緑の縦タブ＋右側3段（ヘッダーカード・丸いボタンの帯・本文）／先発の横向きピッチ11枚（2人順に押して入れ替え、詳細は右上小ボタン、不慣れ位置に⚠、控え9/9とメンバー外を分離）／名簿右端は「今季の得点」＋卒業生印／順位の▲◆▼と凡例削除／カップの過去ラウンド1行スコア（PK・不戦）・次戦節とH/A・優勝・敗退後の優勝クラブ表示／記録8項目＋6列年表。
+    </section>
+  </div>
+
+  <script>
+    /* ============================================================
+       データ定義（外部画像・実在ロゴ不使用。すべてインラインSVG）
+       ============================================================ */
+    const SCHOOL_SAVES = [
+      { id: "s1", slot: "スロット1", school: "横浜晴陵高校", grads: 3, year: "2028年卒" },
+      { id: "s2", slot: "スロット2", school: "相模東高校",   grads: 2, year: "2027年卒" },
+      { id: "s3", slot: "スロット3", school: "丹沢北商業高校", grads: 4, year: "2029年卒" }
+    ];
+
+    const GRADUATES = [
+      { id: "g1", name: "長谷川 新", longName: "勅使河原 新之助", pos: "FW", ovr: 8.8, age: 18, hair: "#1f2937", skin: "#f5c7a3", hairType: "spiky" },
+      { id: "g2", name: "山田 翔太", longName: "五十嵐 翔太朗",   pos: "CM", ovr: 8.5, age: 18, hair: "#5a3622", skin: "#f2be97", hairType: "wavy" },
+      { id: "g3", name: "佐々木 蓮", longName: "武者小路 蓮一郎", pos: "CB", ovr: 8.2, age: 18, hair: "#182235", skin: "#e8af89", hairType: "buzz" },
+      { id: "g4", name: "岡田 悠人", longName: "岡田 悠人",       pos: "GK", ovr: 7.9, age: 18, hair: "#2b2421", skin: "#f7ceb0", hairType: "parted" }
+    ];
+
+    const CLUB_LISTS = {
+      J3: [
+        { name: "松本山雅FC",       longName: "松本山雅フットボールクラブ", color: "#15803D", str: 9.7, shape: "shield",  pat: "stripe" },
+        { name: "FC岐阜",           longName: "フットボールクラブ岐阜",     color: "#16A34A", str: 9.5, shape: "circle",  pat: "band" },
+        { name: "レイラック滋賀FC", longName: "レイラック滋賀フットボール", color: "#0EA5E9", str: 9.5, shape: "hex",     pat: "sash" },
+        { name: "FC大阪",           longName: "フットボールクラブ大阪",     color: "#38BDF8", str: 9.4, shape: "diamond", pat: "stripe" },
+        { name: "ガイナーレ鳥取",   longName: "ガイナーレ鳥取FC",           color: "#065F46", str: 9.4, shape: "shield",  pat: "sash" },
+        { name: "高知ユナイテッドSC", longName: "高知ユナイテッドSC",       color: "#B91C1C", str: 9.4, shape: "circle",  pat: "solid" },
+        { name: "栃木SC",           longName: "栃木サッカークラブ",         color: "#2563EB", str: 9.3, shape: "diamond", pat: "band" },
+        { name: "ザスパ群馬",       longName: "ザスパクサツ群馬FC",         color: "#1E3A8A", str: 9.3, shape: "hex",     pat: "stripe" },
+        { name: "ロアッソ熊本",     longName: "ロアッソ熊本FC",             color: "#DC2626", str: 9.3, shape: "shield",  pat: "solid" },
+        { name: "FC琉球",           longName: "フットボールクラブ琉球",     color: "#881337", str: 9.3, shape: "circle",  pat: "sash" },
+        { name: "福島ユナイテッドFC", longName: "福島ユナイテッドFC",       color: "#E11D48", str: 9.2, shape: "diamond", pat: "stripe" },
+        { name: "愛媛FC",           longName: "愛媛フットボールクラブ",     color: "#EA580C", str: 9.2, shape: "hex",     pat: "band" },
+        { name: "奈良クラブ",       longName: "奈良クラブサッカー部",       color: "#1E40AF", str: 9.1, shape: "shield",  pat: "band" },
+        { name: "レノファ山口FC",   longName: "レノファ山口FC",             color: "#F97316", str: 9.1, shape: "circle",  pat: "stripe" },
+        { name: "ギラヴァンツ北九州", longName: "ギラヴァンツ北九州",       color: "#FACC15", str: 9.0, shape: "hex",     pat: "sash" },
+        { name: "カマタマーレ讃岐", longName: "カマタマーレ讃岐",           color: "#3B82F6", str: 9.0, shape: "diamond", pat: "solid" },
+        { name: "AC長野パルセイロ", longName: "AC長野パルセイロ",           color: "#D97706", str: 8.9, shape: "shield",  pat: "stripe" },
+        { name: "ツエーゲン金沢",   longName: "ツエーゲン金沢FC",           color: "#991B1B", str: 8.9, shape: "circle",  pat: "band" },
+        { name: "ヴァンラーレ八戸", longName: "ヴァンラーレ八戸FC",         color: "#FFFFFF", str: 8.8, shape: "hex",     pat: "band" },
+        { name: "アスルクラロ沼津", longName: "アスルクラロ沼津FC",         color: "#0284C7", str: 8.7, shape: "diamond", pat: "sash" }
+      ],
+      J2: Array.from({ length: 20 }, (_, i) => {
+        const names = ["横浜FC","清水エスパルス","ベガルタ仙台","ジェフ千葉","モンテディオ山形","V・ファーレン長崎","ファジアーノ岡山","モンテ青葉","ブラウブリッツ秋田","水戸ホーリーホック","いわきFC","ヴァンフォーレ甲府","徳島ヴォルティス","大分トリニータ","藤枝MYFC","秋田北SC","南房総FC","神奈川ベイ","湘南シティ","信濃ユナイテッド"];
+        const cols = ["#0284C7","#EA580C","#1D4ED8","#FACC15","#1E3A8A","#2563EB","#991B1B","#0F766E","#FFFFFF","#1E40AF","#B91C1C","#4338CA","#0369A1","#1D4ED8","#7E22CE","#15803D","#DC2626","#0EA5E9","#16A34A","#475569"];
+        const shapes = ["shield","circle","diamond","hex"];
+        const pats = ["stripe","band","sash","solid"];
+        return { name: names[i], longName: names[i], color: cols[i], str: Number((11.4 - i * 0.08).toFixed(1)), shape: shapes[i % 4], pat: pats[i % 4] };
+      }),
+      J1: Array.from({ length: 20 }, (_, i) => {
+        const names = ["横浜F・マリノス","川崎フロンターレ","浦和レッズ","鹿島アントラーズ","サンフレッチェ広島","ガンバ大阪","セレッソ大阪","ヴィッセル神戸","FC東京","名古屋グランパス","町田ゼルビア","東京ヴェルディ","アビスパ福岡","サンガ京都","アルビレックス新潟","北海道コンサドーレ","柏レイソル","湘南ベルマーレ","サガン鳥栖","ジュビロ磐田"];
+        const cols = ["#1D4ED8","#0EA5E9","#DC2626","#991B1B","#7E22CE","#1E3A8A","#DB2777","#881337","#2563EB","#B91C1C","#1E40AF","#15803D","#1E293B","#6D28D9","#EA580C","#0F172A","#FACC15","#16A34A","#FFFFFF","#0284C7"];
+        const shapes = ["diamond","hex","shield","circle"];
+        const pats = ["band","stripe","solid","sash"];
+        return { name: names[i], longName: names[i], color: cols[i], str: Number((13.6 - i * 0.09).toFixed(1)), shape: shapes[i % 4], pat: pats[i % 4] };
+      }),
+      CUSTOM: Array.from({ length: 20 }, (_, i) => {
+        const names = ["自作クラブ01","桜ヶ丘SC","海浜シティ","白雲FC","東山ウイングス","伊勢原ブルー","北星ユナイテッド","若葉クラブ","翠風FC","南港アトレ","光が丘SC","茜坂FC","青嵐ユナイテッド","渓谷FC","岬スポーツ","高嶺クラブ","汐見FC","あおばSC","旭丘クラブ","緑野FC"];
+        const cols = ["#7E22CE","#2563EB","#0EA5E9","#FFFFFF","#15803D","#1D4ED8","#B91C1C","#16A34A","#0F766E","#F97316","#FACC15","#DC2626","#1E3A8A","#065F46","#0284C7","#4338CA","#0369A1","#16A34A","#EA580C","#334155"];
+        const shapes = ["hex","shield","circle","diamond"];
+        const pats = ["sash","band","stripe","solid"];
+        return { name: names[i], longName: names[i], color: cols[i], str: Number((10.2 - i * 0.06).toFixed(1)), shape: shapes[i % 4], pat: pats[i % 4] };
+      })
+    };
+
+    // 所属28人（先発11＋控え上限9＋メンバー外8）
+    // ・isGrad: 卒業生フラグ（名簿と詳細に卒業生印）
+    // ・goals: 今季の得点（名簿右端の列）
+    const BENCH_LIMIT = 9;
+    const SQUAD_DATA = [
+      // 先発11人
+      { id: 1,  no: 1,  name: "桜井 達也", longName: "勅使河原 達也之介", nat: "GK", age: 20, ovr: 9.1, salary: 240, rem: 2, goals: 0, isGrad: false, hair: "#1f2937", skin: "#f4c09a", hairType: "parted" },
+      { id: 2,  no: 9,  name: "清水 勇",   longName: "清水 勇太郎",       nat: "LB", age: 24, ovr: 9.4, salary: 340, rem: 2, goals: 1, isGrad: false, hair: "#182235", skin: "#f7c9a6", hairType: "spiky" },
+      { id: 3,  no: 4,  name: "菅原 怜",   longName: "菅原 怜司郎",       nat: "CB", age: 20, ovr: 9.0, salary: 230, rem: 1, goals: 0, isGrad: false, hair: "#5a3622", skin: "#e9ad86", hairType: "wavy" },
+      { id: 4,  no: 5,  name: "桜井 雄大", longName: "桜井 雄大",         nat: "CB", age: 27, ovr: 8.9, salary: 370, rem: 1, goals: 2, isGrad: false, hair: "#2b2421", skin: "#f8d0b2", hairType: "buzz" },
+      { id: 5,  no: 11, name: "清水 隼人", longName: "清水 隼人",         nat: "RB", age: 25, ovr: 9.7, salary: 420, rem: 3, goals: 1, isGrad: false, hair: "#1f2b38", skin: "#f4c09a", hairType: "swept" },
+      { id: 6,  no: 22, name: "原 孝志",   longName: "原 孝志",           nat: "LW", age: 22, ovr: 8.9, salary: 290, rem: 2, goals: 4, isGrad: false, hair: "#231f33", skin: "#f6cbb0", hairType: "spiky" },
+      { id: 7,  no: 16, name: "西田 慶",   longName: "西田 慶一郎",       nat: "CM", age: 23, ovr: 8.9, salary: 310, rem: 2, goals: 3, isGrad: false, hair: "#5a3622", skin: "#f4c09a", hairType: "parted" },
+      { id: 8,  no: 8,  name: "藤田 翔",   longName: "藤田 翔太朗",       nat: "CM", age: 26, ovr: 9.2, salary: 380, rem: 2, goals: 2, isGrad: true,  hair: "#182235", skin: "#e8af89", hairType: "wavy" },
+      { id: 9,  no: 7,  name: "長谷川 葵", longName: "長谷川 葵",         nat: "RW", age: 24, ovr: 9.0, salary: 330, rem: 1, goals: 5, isGrad: false, hair: "#1f2937", skin: "#f7c9a6", hairType: "swept" },
+      { id: 10, no: 10, name: "黒田 健司", longName: "武者小路 健司",     nat: "FW", age: 28, ovr: 9.5, salary: 460, rem: 2, goals: 11, isGrad: false, hair: "#2b2421", skin: "#dca180", hairType: "spiky" },
+      // 初期状態でFW枠に本来RWの選手を置いて不慣れ「⚠」がすぐ確認できるようにする
+      { id: 11, no: 14, name: "三浦 蓮",   longName: "三浦 蓮",           nat: "RW", age: 21, ovr: 8.8, salary: 260, rem: 3, goals: 3, isGrad: true,  hair: "#231f33", skin: "#f4c09a", hairType: "wavy" },
+      // 控え9人
+      { id: 12, no: 2,  name: "松尾 怜",   longName: "松尾 怜",           nat: "GK", age: 28, ovr: 8.6, salary: 320, rem: 1, goals: 0, isGrad: false, hair: "#5a3622", skin: "#f4c09a", hairType: "parted" },
+      { id: 13, no: 6,  name: "上野 龍之介", longName: "上野 龍之介",     nat: "CB", age: 31, ovr: 8.3, salary: 220, rem: 1, goals: 0, isGrad: false, hair: "#1f2937", skin: "#e9ad86", hairType: "parted" },
+      { id: 14, no: 15, name: "森本 悠斗", longName: "森本 悠斗",         nat: "CM", age: 20, ovr: 8.4, salary: 190, rem: 3, goals: 2, isGrad: false, hair: "#5a3622", skin: "#f6cbb0", hairType: "wavy" },
+      { id: 15, no: 17, name: "白石 颯太", longName: "白石 颯太",         nat: "LW", age: 19, ovr: 8.2, salary: 180, rem: 3, goals: 1, isGrad: true,  hair: "#182235", skin: "#f7c9a6", hairType: "spiky" },
+      { id: 16, no: 18, name: "原田 湊",   longName: "原田 湊",           nat: "LB", age: 22, ovr: 7.9, salary: 180, rem: 2, goals: 0, isGrad: false, hair: "#1f2937", skin: "#dca180", hairType: "parted" },
+      { id: 17, no: 19, name: "高橋 翼",   longName: "高橋 翼",           nat: "RB", age: 25, ovr: 8.1, salary: 210, rem: 2, goals: 0, isGrad: false, hair: "#2b2421", skin: "#e9ad86", hairType: "buzz" },
+      { id: 18, no: 20, name: "佐伯 涼真", longName: "佐伯 涼真",         nat: "RW", age: 21, ovr: 8.5, salary: 250, rem: 2, goals: 3, isGrad: false, hair: "#9b7642", skin: "#f4c09a", hairType: "swept" },
+      { id: 19, no: 23, name: "石井 拓海", longName: "石井 拓海",         nat: "FW", age: 24, ovr: 8.3, salary: 230, rem: 2, goals: 4, isGrad: false, hair: "#1f2b38", skin: "#f8d0b2", hairType: "spiky" },
+      { id: 20, no: 26, name: "丸山 陽向", longName: "丸山 陽向",         nat: "CM", age: 22, ovr: 7.9, salary: 170, rem: 2, goals: 1, isGrad: false, hair: "#5a3622", skin: "#f4c09a", hairType: "wavy" },
+      // メンバー外8人
+      { id: 21, no: 3,  name: "石井 直哉", longName: "石井 直哉",         nat: "GK", age: 28, ovr: 7.8, salary: 210, rem: 1, goals: 0, isGrad: false, hair: "#182235", skin: "#f7c9a6", hairType: "buzz" },
+      { id: 22, no: 12, name: "松尾 慎也", longName: "松尾 慎也",         nat: "CB", age: 23, ovr: 7.8, salary: 170, rem: 2, goals: 0, isGrad: false, hair: "#2b2421", skin: "#f8d0b2", hairType: "wavy" },
+      { id: 23, no: 13, name: "井上 茂",   longName: "井上 茂",           nat: "CB", age: 27, ovr: 7.7, salary: 200, rem: 3, goals: 0, isGrad: false, hair: "#1f2b38", skin: "#f4c09a", hairType: "buzz" },
+      { id: 24, no: 21, name: "野口 蒼",   longName: "野口 蒼",           nat: "CM", age: 19, ovr: 7.5, salary: 140, rem: 3, goals: 0, isGrad: false, hair: "#5a3622", skin: "#f4c09a", hairType: "wavy" },
+      { id: 25, no: 24, name: "川口 大地", longName: "川口 大地",         nat: "CB", age: 26, ovr: 8.0, salary: 200, rem: 1, goals: 0, isGrad: false, hair: "#231f33", skin: "#e9ad86", hairType: "buzz" },
+      { id: 26, no: 25, name: "斉藤 健太", longName: "斉藤 健太",         nat: "LB", age: 21, ovr: 7.6, salary: 150, rem: 2, goals: 0, isGrad: false, hair: "#182235", skin: "#f6cbb0", hairType: "parted" },
+      { id: 27, no: 27, name: "大野 樹",   longName: "大野 樹",           nat: "RW", age: 18, ovr: 7.4, salary: 120, rem: 3, goals: 0, isGrad: false, hair: "#1f2937", skin: "#f7c9a6", hairType: "spiky" },
+      { id: 28, no: 28, name: "小島 陸斗", longName: "小島 陸斗",         nat: "FW", age: 23, ovr: 8.0, salary: 190, rem: 2, goals: 1, isGrad: false, hair: "#2b2421", skin: "#dca180", hairType: "swept" }
+    ];
+
+    // 横向きピッチ用（左：自陣GK → 右：敵陣FW）
+    // カード幅 122px（4-2-3-1は114px）、高さ 46px。ピッチ実寸 692 × 206px で全カードが重ならない座標。
+    const FORMATIONS = {
+      "4-4-2": [
+        { pos: "GK", x: 10, y: 50 },
+        { pos: "LB", x: 34, y: 13 }, { pos: "CB", x: 34, y: 37.6 }, { pos: "CB", x: 34, y: 62.3 }, { pos: "RB", x: 34, y: 87 },
+        { pos: "LW", x: 60, y: 13 }, { pos: "CM", x: 60, y: 37.6 }, { pos: "CM", x: 60, y: 62.3 }, { pos: "RW", x: 60, y: 87 },
+        { pos: "FW", x: 86, y: 32 }, { pos: "FW", x: 86, y: 68 }
+      ],
+      "4-3-3": [
+        { pos: "GK", x: 10, y: 50 },
+        { pos: "LB", x: 34, y: 13 }, { pos: "CB", x: 34, y: 37.6 }, { pos: "CB", x: 34, y: 62.3 }, { pos: "RB", x: 34, y: 87 },
+        { pos: "CM", x: 60, y: 19 }, { pos: "CM", x: 60, y: 50 },   { pos: "CM", x: 60, y: 81 },
+        { pos: "LW", x: 86, y: 19 }, { pos: "FW", x: 86, y: 50 },   { pos: "RW", x: 86, y: 81 }
+      ],
+      "4-2-3-1": [
+        { pos: "GK", x: 9.0,  y: 50 },
+        { pos: "LB", x: 29.0, y: 13 }, { pos: "CB", x: 29.0, y: 37.6 }, { pos: "CB", x: 29.0, y: 62.3 }, { pos: "RB", x: 29.0, y: 87 },
+        { pos: "CM", x: 49.0, y: 32 }, { pos: "CM", x: 49.0, y: 68 },
+        { pos: "LW", x: 69.0, y: 19 }, { pos: "CM", x: 69.0, y: 50 },   { pos: "RW", x: 69.0, y: 81 },
+        { pos: "FW", x: 89.5, y: 50 }
+      ],
+      "3-5-2": [
+        { pos: "GK", x: 10, y: 50 },
+        { pos: "CB", x: 34, y: 19 }, { pos: "CB", x: 34, y: 50 }, { pos: "CB", x: 34, y: 81 },
+        { pos: "LW", x: 60, y: 12 }, { pos: "CM", x: 60, y: 31 }, { pos: "CM", x: 60, y: 50 }, { pos: "CM", x: 60, y: 69 }, { pos: "RW", x: 60, y: 88 },
+        { pos: "FW", x: 86, y: 32 }, { pos: "FW", x: 86, y: 68 }
+      ]
+    };
+    // 3-5-2はMFが5人なのでカード重なり防止の微調整
+    FORMATIONS["3-5-2"][4] = { pos: "LW", x: 63, y: 13 };
+    FORMATIONS["3-5-2"][5] = { pos: "CM", x: 52, y: 33 };
+    FORMATIONS["3-5-2"][6] = { pos: "CM", x: 68, y: 50 };
+    FORMATIONS["3-5-2"][7] = { pos: "CM", x: 52, y: 67 };
+    FORMATIONS["3-5-2"][8] = { pos: "RW", x: 63, y: 87 };
+
+    const TACTIC_OPTIONS = {
+      "スタイル": [
+        { id: "ポジショナル",   sub: "保持と配置の優位" },
+        { id: "ゲーゲンプレス", sub: "即時奪回の前線圧" },
+        { id: "堅守カウンター", sub: "ブロックから速攻" },
+        { id: "サイド展開",     sub: "幅を使って攻略" },
+        { id: "縦に速い攻撃",   sub: "背後への直線パス" },
+        { id: "バランス",       sub: "攻守の標準的な型" }
+      ],
+      "攻撃": [
+        { id: "中央重視",   sub: "狭い局面の連動" },
+        { id: "両翼突破",   sub: "サイドからクロス" },
+        { id: "裏抜け狙い", sub: "DF背後に配球" }
+      ],
+      "守備": [
+        { id: "ハイプレス",     sub: "前線から追い込む" },
+        { id: "ミドルブロック", sub: "中盤で網を張る" },
+        { id: "リトリート",     sub: "自陣を固めて守る" }
+      ],
+      "切り替え": [
+        { id: "速攻優先",     sub: "奪った直後に前進" },
+        { id: "保持優先",     sub: "安全に繋ぎ直す" },
+        { id: "即時奪回",     sub: "失った瞬間に圧" }
+      ]
+    };
+
+    const SCREEN_HELP = {
+      "start-save": "高校モードのセーブを選ぶと、卒業生を新加入選手として連れてJリーグを開始できます。",
+      "start-grad": "選んだ高校の卒業生から、クラブに加入させる選手を選びます。「強い順」で並び替えできます。",
+      "start-club": "所属リーグとクラブを選択します。クラブ色はエンブレムの形と模様でも見分けられます。",
+      "home":       "予算と目標順位を確認し、次節の「観戦」「先発」「結果」からシーズンを進めます。",
+      "lineup":     "2人の選手を順に押すと入れ替わります。各カードの「i」で詳細、不慣れな位置には⚠が表示されます。控えとメンバー外はボタンで開きます。",
+      "roster":     "所属28人の能力・年俸・今季の得点一覧です。卒業生には「卒」印が付きます。選手を押すと詳細が開きます。",
+      "standings":  "J1・J2・J3の各20クラブの順位を確認できます。自クラブは太枠と★印で強調されます。",
+      "cup":        "終わったラウンドの結果（PK・不戦を含む）、次の相手（節とH/A）、優勝・敗退後の優勝クラブを表示します。",
+      "records":    "歴代の季数、最高順位、優勝、昇格回数、最多記録、卒業生の得点、年表を確認できます。"
+    };
+
+    /* ============================================================
+       アプリケーション状態
+       ============================================================ */
+    const state = {
+      theme: "pop",               // pop | dark
+      screen: "home",             // start-save | start-grad | start-club | home | lineup | roster | standings | cup | records
+      leagueTab: "J3",            // 開始③用
+      standingsLeague: "J3",      // 順位画面用
+      selectedClubIdx: 6,         // 栃木SC
+      myLeague: "J3",
+      myClubName: "栃木SC",
+      myClubColor: "#2563EB",
+      myClubShape: "diamond",
+      myClubPat: "band",
+      hasSchoolSave: false,
+      selectedSaveId: "s1",
+      selectedGradIds: [],
+      gradSortStrong: false,
+      // 先発・入れ替え状態
+      starterIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      benchIds:   [12, 13, 14, 15, 16, 17, 18, 19, 20],
+      outIds:     [21, 22, 23, 24, 25, 26, 27, 28],
+      lineupTab: "スタメン",       // スタメン | スタイル | 攻撃 | 守備 | 切り替え
+      formation: "4-4-2",
+      playStyle: "バランス",
+      attackOpt: "中央重視",
+      defenseOpt: "ミドルブロック",
+      transOpt: "速攻優先",
+      swapSelectedId: null,       // 入れ替え1人目の選手ID
+      benchOpen: false,           // 控え・メンバー外一覧表示フラグ
+      // カップ表示・状態テスト
+      cupFilter: "both",          // both | levain | emperor
+      cupMode: "active",          // active（勝ち残り） | eliminated（敗退＋優勝クラブ表示） | champion（優勝）
+      // 記録テスト（初期あり4季）
+      hasRecordsTest: true,
+      longNameTest: false,
+      showGuide: false,
+      saveLabel: "✓保存"
+    };
+
+    /* ============================================================
+       ユーティリティ・SVG生成
+       ============================================================ */
+    let svgUid = 0;
+
+    function hexToRgb(hex) {
+      const c = (hex || "#2563EB").replace("#", "").trim();
+      const f = c.length === 3 ? c.split("").map(x => x + x).join("") : c.padEnd(6, "0").slice(0, 6);
+      const n = parseInt(f, 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    }
+    function relLum({ r, g, b }) {
+      const tl = v => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+      return 0.2126 * tl(r) + 0.7152 * tl(g) + 0.0722 * tl(b);
+    }
+    function onColor(bg) {
+      const l = relLum(hexToRgb(bg));
+      const cDark = (Math.max(l, 0.01) + 0.05) / (Math.min(l, 0.01) + 0.05);
+      const cLight = (Math.max(l, 1) + 0.05) / (Math.min(l, 1) + 0.05);
+      return cDark >= cLight ? "#1E1813" : "#FFFFFF";
+    }
+    function getPlayer(id) {
+      return SQUAD_DATA.find(p => p.id === Number(id));
+    }
+    function clubDisplayName(club) {
+      return state.longNameTest ? (club.longName || club.name) : club.name;
+    }
+    function playerDisplayName(p) {
+      return state.longNameTest ? (p.longName || p.name) : p.name;
+    }
+    function getMyClubObj() {
+      return (CLUB_LISTS[state.myLeague] || CLUB_LISTS.J3).find(c => c.name === state.myClubName) || CLUB_LISTS.J3[6];
+    }
+
+    // 幾何学エンブレムSVG
+    function emblemSVG(color, shape = "circle", pat = "solid", size = 18) {
+      const uid = `em${++svgUid}`;
+      const stroke = state.theme === "dark" ? "#F8FAFC" : "#3A2E25";
+      const accent = onColor(color) === "#FFFFFF" ? "rgba(255,255,255,0.72)" : "rgba(30,24,19,0.52)";
+      let shapePath = `<circle cx="12" cy="12" r="9.2"/>`;
+      if (shape === "shield") {
+        shapePath = `<path d="M12 2.4 L20.4 5.8 V12 C20.4 16.8 16.6 20 12 21.8 C7.4 20 3.6 16.8 3.6 12 V5.8 Z"/>`;
+      } else if (shape === "diamond") {
+        shapePath = `<polygon points="12,1.8 22,12 12,22.2 2,12"/>`;
+      } else if (shape === "hex") {
+        shapePath = `<polygon points="12,2 20.8,7 20.8,17 12,22 3.2,17 3.2,7"/>`;
+      }
+      let patSvg = "";
+      if (pat === "stripe") {
+        patSvg = `<rect x="7.5" y="1" width="3" height="22" fill="${accent}"/><rect x="13.5" y="1" width="3" height="22" fill="${accent}"/>`;
+      } else if (pat === "band") {
+        patSvg = `<rect x="1" y="9.5" width="22" height="5" fill="${accent}"/>`;
+      } else if (pat === "sash") {
+        patSvg = `<polygon points="2,20 7,20 22,4 17,4" fill="${accent}"/>`;
+      }
+      return `
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" style="display:block;flex-shrink:0;">
+          <defs><clipPath id="${uid}">${shapePath}</clipPath></defs>
+          <g fill="${color}">${shapePath}</g>
+          <g clip-path="url(#${uid})">${patSvg}</g>
+          <g fill="none" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round">${shapePath}</g>
+        </svg>
+      `;
+    }
+
+    // 選手顔SVG（3層ヘア＋瞳ハイライト＋クラブ色ユニ襟）
+    function faceSVG(p, size = 28) {
+      const uid = `fc${++svgUid}`;
+      const uni = state.myClubColor || "#2563EB";
+      const uniSub = onColor(uni);
+      const hair = p.hair || "#1f2937";
+      const skin = p.skin || "#f4c09a";
+      let bangs = `<path d="M5 12 A7 7 0 0 1 19 12 Q15 8.5 11.5 11.2 Q8 8.5 5 12 Z" fill="${hair}"/>`;
+      if (p.hairType === "spiky") {
+        bangs = `<path d="M4.6 12 L5.4 6.2 L8.8 7.5 L12 3.8 L15.2 7.5 L18.6 6.2 L19.4 12 Q16 9 14 11.2 Q12 8.2 10 11.2 Q8 9 4.6 12 Z" fill="${hair}"/>`;
+      } else if (p.hairType === "buzz") {
+        bangs = `<path d="M5.4 11.5 A6.8 6.8 0 0 1 18.6 11.5 Q12 9 5.4 11.5 Z" fill="${hair}"/>`;
+      } else if (p.hairType === "parted") {
+        bangs = `<path d="M5 12 A7 7 0 0 1 19 12 Q14.5 7.8 11 9 Q8 8.2 5 12 Z" fill="${hair}"/>`;
+      }
+      return `
+        <svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" style="display:block;flex-shrink:0;">
+          <defs><clipPath id="${uid}"><rect x="1" y="1" width="22" height="22" rx="6"/></clipPath></defs>
+          <rect x="1" y="1" width="22" height="22" rx="6" fill="var(--g-surface-sub)" stroke="var(--g-border)" stroke-width="1.6"/>
+          <g clip-path="url(#${uid})">
+            <path d="M3 24 Q12 17.5 21 24 Z" fill="${uni}" stroke="#1E1813" stroke-width="1"/>
+            <path d="M9.5 19.6 L12 22.8 L14.5 19.6" fill="none" stroke="${uniSub}" stroke-width="1.3"/>
+            <rect x="10.2" y="16" width="3.6" height="4.2" fill="${skin}"/>
+            <ellipse cx="12" cy="11.8" rx="6.8" ry="6.2" fill="${hair}"/>
+            <path d="M6.4 11 Q6.4 17.4 12 18.4 Q17.6 17.4 17.6 11 Z" fill="${skin}" stroke="#1E1813" stroke-width="0.9"/>
+            <circle cx="9.6" cy="13.2" r="1.05" fill="#1E1813"/><circle cx="9.2" cy="12.8" r="0.35" fill="#FFFFFF"/>
+            <circle cx="14.4" cy="13.2" r="1.05" fill="#1E1813"/><circle cx="14.0" cy="12.8" r="0.35" fill="#FFFFFF"/>
+            <path d="M10.4 15.8 Q12 16.9 13.6 15.8" fill="none" stroke="#6B342C" stroke-width="0.95" stroke-linecap="round"/>
+            ${bangs}
+          </g>
+        </svg>
+      `;
+    }
+
+    // 簡易アイコンSVG
+    function iconSVG(key, sz = 16) {
+      const s = `stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+      switch (key) {
+        case "home":      return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><path d="M3 11 L12 3 L21 11 V20 H15 V14 H9 V20 H3 Z" ${s}/></svg>`;
+        case "lineup":    return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" ${s}/><line x1="12" y1="4" x2="12" y2="20" ${s}/><circle cx="12" cy="12" r="3" ${s}/></svg>`;
+        case "roster":    return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><circle cx="9" cy="8" r="3.5" ${s}/><path d="M3 19 C3 15 15 15 15 19" ${s}/><circle cx="17" cy="9.5" r="2.5" ${s}/><path d="M15.5 19 C16 16.5 21 16 21 19" ${s}/></svg>`;
+        case "standings": return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><rect x="4" y="12" width="4" height="8" ${s}/><rect x="10" y="6" width="4" height="14" ${s}/><rect x="16" y="10" width="4" height="10" ${s}/></svg>`;
+        case "cup":       return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><path d="M6 4 H18 V9 A6 6 0 0 1 6 9 Z" ${s}/><path d="M6 6 H3 V9 A3 3 0 0 0 6 11 M18 6 H21 V9 A3 3 0 0 1 18 11 M12 15 V19 M8 20 H16" ${s}/></svg>`;
+        case "records":   return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><path d="M5 4 H19 V20 H5 Z" ${s}/><line x1="8" y1="9" x2="16" y2="9" ${s}/><line x1="8" y1="13" x2="16" y2="13" ${s}/><line x1="8" y1="17" x2="13" y2="17" ${s}/></svg>`;
+        case "save":      return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><path d="M5 4 H16 L19 7 V20 H5 Z" ${s}/><rect x="8" y="4" width="7" height="5" ${s}/><rect x="8" y="13" width="8" height="7" ${s}/></svg>`;
+        case "title":     return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><polygon points="12,5 20,14 4,14" fill="currentColor"/><rect x="4" y="17" width="16" height="2.6" rx="1" fill="currentColor"/></svg>`;
+        case "homePin":   return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><path d="M4 11 L12 4 L20 11 V20 H4 Z" ${s}/></svg>`;
+        case "awayPin":   return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><path d="M4 12 H19 M14 7 L19 12 L14 17" ${s}/></svg>`;
+        case "grad":      return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><polygon points="12,4 22,9 12,14 2,9" fill="currentColor"/><path d="M6 11.5 V16 C6 17.5 18 17.5 18 16 V11.5" ${s}/></svg>`;
+        case "swap":      return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><path d="M4 8 H18 M14 4 L18 8 L14 12 M20 16 H6 M10 12 L6 16 L10 20" ${s}/></svg>`;
+        default:          return "";
+      }
+    }
+
+    // 順位表データ（▲◆▼ゾーン印・説明なし）
+    function getStandingsRows(lg) {
+      const list = CLUB_LISTS[lg] || CLUB_LISTS.J3;
+      return list.map((c, idx) => ({
+        rank: idx + 1,
+        club: c,
+        mp: state.hasRecordsTest ? 12 : 0,
+        gd: state.hasRecordsTest ? (18 - idx * 2) : 0,
+        pts: state.hasRecordsTest ? Math.max(4, 30 - idx) : 0,
+        isSelf: (lg === state.myLeague && c.name === state.myClubName)
+      }));
+    }
+
+    /* ============================================================
+       入れ替えロジック（ピッチ同士・ピッチ↔控え/外・控え↔メンバー外）
+       ============================================================ */
+    function handleSwapPick(clickedId) {
+      const id = Number(clickedId);
+      if (state.swapSelectedId === null) {
+        state.swapSelectedId = id;
+        render();
+        if (state.benchOpen) renderBenchSheet();
+        return;
+      }
+      if (state.swapSelectedId === id) {
+        state.swapSelectedId = null;
+        render();
+        if (state.benchOpen) renderBenchSheet();
+        return;
+      }
+
+      const idA = state.swapSelectedId;
+      const idB = id;
+
+      const locate = targetId => {
+        let i = state.starterIds.indexOf(targetId);
+        if (i >= 0) return { arr: state.starterIds, idx: i };
+        i = state.benchIds.indexOf(targetId);
+        if (i >= 0) return { arr: state.benchIds, idx: i };
+        i = state.outIds.indexOf(targetId);
+        if (i >= 0) return { arr: state.outIds, idx: i };
+        return null;
+      };
+
+      const locA = locate(idA);
+      const locB = locate(idB);
+      if (locA && locB) {
+        locA.arr[locA.idx] = idB;
+        locB.arr[locB.idx] = idA;
+      }
+      state.swapSelectedId = null;
+      render();
+      if (state.benchOpen) renderBenchSheet();
+    }
+
+    /* ============================================================
+       モーダル・控え/外シート
+       ============================================================ */
+    function openModal(html) {
+      document.getElementById("stageModalBox").innerHTML = html;
+      document.getElementById("stageModalBg").classList.add("open");
+      const closeBtn = document.getElementById("modalCloseBtn");
+      if (closeBtn) closeBtn.addEventListener("click", closeModal);
+    }
+    function closeModal() {
+      document.getElementById("stageModalBg").classList.remove("open");
+    }
+    function openHelpModal(screenKey) {
+      const txt = SCREEN_HELP[screenKey] || "画面の説明です。";
+      openModal(`
+        <div class="modal-head">
+          <div class="modal-title" id="modalTitle">？ 画面のヘルプ</div>
+          <button type="button" class="g-btn" id="modalCloseBtn" style="min-width:84px;">閉じる</button>
+        </div>
+        <div style="font-size:13px;font-weight:700;line-height:1.5;">${txt}</div>
+      `);
+    }
+    function openPlayerModal(pid, slotPos = null) {
+      const p = getPlayer(pid);
+      if (!p) return;
+      const isUnfam = slotPos && slotPos !== p.nat;
+      const gradTag = p.isGrad ? `<span class="status-chip grad">${iconSVG("grad", 12)}卒業生</span>` : "";
+      const warnTag = isUnfam ? `<span class="status-chip" style="background:var(--g-warn-bg);color:var(--g-warn-ink);">⚠ 不慣れな位置（配置：${slotPos}）</span>` : "";
+      openModal(`
+        <div class="modal-head">
+          <div class="modal-title" id="modalTitle">選手詳細｜背番号 ${p.no}</div>
+          <button type="button" class="g-btn" id="modalCloseBtn" style="min-width:84px;">閉じる</button>
+        </div>
+        <div class="modal-player-body">
+          ${faceSVG(p, 74)}
+          <div class="modal-stats-grid">
+            <div style="grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+              <span style="font-size:16px;font-weight:900;">${playerDisplayName(p)}</span>
+              ${gradTag}
+            </div>
+            <div>本来の位置：${p.nat}</div>
+            <div>年齢：${p.age}歳</div>
+            <div>総合：${p.ovr.toFixed(1)}</div>
+            <div>今季の得点：${p.goals}点</div>
+            <div>年俸：${p.salary}万</div>
+            <div>契約残り：${p.rem}年</div>
+            ${warnTag ? `<div style="grid-column:1 / -1;">${warnTag}</div>` : ""}
+          </div>
+        </div>
+      `);
+    }
+    function openNoticeModal(title, body) {
+      openModal(`
+        <div class="modal-head">
+          <div class="modal-title" id="modalTitle">${title}</div>
+          <button type="button" class="g-btn primary" id="modalCloseBtn" style="min-width:92px;">確認</button>
+        </div>
+        <div style="font-size:13px;font-weight:700;line-height:1.5;">${body}</div>
+      `);
+    }
+
+    function openBenchSheet() {
+      state.benchOpen = true;
+      document.getElementById("benchSheetBg").classList.add("open");
+      renderBenchSheet();
+    }
+    function closeBenchSheet() {
+      state.benchOpen = false;
+      document.getElementById("benchSheetBg").classList.remove("open");
+      render();
+    }
+    function renderBenchSheet() {
+      const selPlayer = state.swapSelectedId !== null ? getPlayer(state.swapSelectedId) : null;
+      const hintHtml = selPlayer
+        ? `<span class="status-chip champ">${playerDisplayName(selPlayer)} を選択中 → 相手を選ぶ</span>`
+        : `<span class="status-chip">2人を順に押すと入れ替え</span>`;
+
+      const makeRows = ids => ids.map(id => {
+        const p = getPlayer(id);
+        const isSel = state.swapSelectedId === p.id;
+        return `
+          <div class="bench-item ${isSel ? "swap-selected" : ""}">
+            <button type="button" class="bench-pick-btn" data-bench-swap="${p.id}">
+              ${faceSVG(p, 28)}
+              <div style="min-width:0;flex:1;">
+                <div style="font-size:11px;font-weight:900;display:flex;align-items:center;gap:4px;line-height:1.1;">
+                  <span>${p.no}</span>
+                  <span class="wrap-name">${playerDisplayName(p)}</span>
+                  ${p.isGrad ? `<span class="status-chip grad" style="padding:0 4px;">卒</span>` : ""}
+                </div>
+                <div style="font-size:11px;font-weight:800;color:var(--g-ink-muted);display:flex;align-items:center;gap:5px;margin-top:2px;">
+                  <span class="pos-pill" style="padding:0 4px;">${p.nat}</span>
+                  <span>総合 ${p.ovr.toFixed(1)}</span>
+                </div>
+              </div>
+            </button>
+            <button type="button" class="bench-info-btn" data-bench-detail="${p.id}" aria-label="${p.name}の詳細">i</button>
+          </div>
+        `;
+      }).join("");
+
+      const box = document.getElementById("benchSheetBox");
+      box.innerHTML = `
+        <div class="bench-sheet-head">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:15px;font-weight:900;">控え・メンバー外一覧</span>
+            ${hintHtml}
+          </div>
+          <button type="button" class="g-btn" id="closeBenchBtn" style="min-width:86px;">閉じる</button>
+        </div>
+        <div class="bench-sec-cols">
+          <div class="bench-col-box">
+            <div class="bench-col-title">
+              <span>控え（${state.benchIds.length}/${BENCH_LIMIT}）</span>
+              <span style="font-size:11px;color:var(--g-ink-muted);">ベンチ入り</span>
+            </div>
+            <div class="bench-list-scroll v-scroll">${makeRows(state.benchIds)}</div>
+          </div>
+          <div class="bench-col-box">
+            <div class="bench-col-title">
+              <span>メンバー外（${state.outIds.length}人）</span>
+              <span style="font-size:11px;color:var(--g-ink-muted);">招集外</span>
+            </div>
+            <div class="bench-list-scroll v-scroll">${makeRows(state.outIds)}</div>
+          </div>
+        </div>
+      `;
+
+      box.querySelector("#closeBenchBtn").addEventListener("click", closeBenchSheet);
+      box.querySelectorAll("[data-bench-swap]").forEach(btn => {
+        btn.addEventListener("click", () => handleSwapPick(btn.dataset.benchSwap));
+      });
+      box.querySelectorAll("[data-bench-detail]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          openPlayerModal(btn.dataset.benchDetail);
+        });
+      });
+    }
+
+    /* ============================================================
+       共通枠：左の濃い緑縦タブ + 1段目ヘッダーカード
+       ============================================================ */
+    const NAV_ITEMS = [
+      { key: "home",      label: "ホーム" },
+      { key: "lineup",    label: "先発" },
+      { key: "roster",    label: "名簿" },
+      { key: "standings", label: "順位" },
+      { key: "cup",       label: "カップ" },
+      { key: "records",   label: "記録" }
+    ];
+
+    function renderSideRail() {
+      return `
+        <nav class="side-rail" aria-label="メインタブ">
+          ${NAV_ITEMS.map(item => `
+            <button type="button" class="rail-tab ${state.screen === item.key ? "active" : ""}" data-nav="${item.key}">
+              ${iconSVG(item.key, 17)}
+              <span>${item.label}</span>
+            </button>
+          `).join("")}
+        </nav>
+      `;
+    }
+
+    function renderHeaderCard() {
+      const club = getMyClubObj();
+      const roundNum = state.hasRecordsTest ? 12 : 1;
+      const pct = Math.round((roundNum / 38) * 100);
+      return `
+        <header class="hdr-card">
+          <div class="hdr-left">
+            <div class="hdr-club-pill" title="${clubDisplayName(club)}">
+              ${emblemSVG(state.myClubColor, state.myClubShape, state.myClubPat, 19)}
+              <span class="hdr-club-name">${clubDisplayName(club)}</span>
+            </div>
+            <div class="hdr-progress-pill">
+              <span>${state.myLeague}・第${roundNum}/38節</span>
+              <div class="meter-track" style="width:46px;flex:none;height:6px;"><div class="meter-fill" style="width:${pct}%;"></div></div>
+            </div>
+          </div>
+          <div class="hdr-right">
+            <span class="hdr-save-state">${state.saveLabel}</span>
+            <button type="button" class="hdr-btn" id="btnSave">${iconSVG("save", 13)}保存</button>
+            <button type="button" class="hdr-btn" id="btnTitle">${iconSVG("title", 11)}タイトルへ</button>
+          </div>
+        </header>
+      `;
+    }
+
+    /* ============================================================
+       開始3画面（縦タブ無し・A案のまま）
+       ============================================================ */
+    function renderStartSave() {
+      const content = state.hasSchoolSave
+        ? `<div class="save-slots-grid">
+            ${SCHOOL_SAVES.map(sv => `
+              <div class="g-card save-slot-card">
+                <div>
+                  <span class="status-chip">${sv.slot}</span>
+                  <div style="font-size:17px;font-weight:900;margin-top:8px;" class="wrap-name">${sv.school}</div>
+                  <div style="font-size:12px;font-weight:800;color:var(--g-ink-muted);margin-top:4px;">卒業生 ${sv.grads}人（${sv.year}）</div>
+                </div>
+                <button type="button" class="g-btn ${state.selectedSaveId === sv.id ? "primary" : ""}" data-pick-save="${sv.id}">選ぶ</button>
+              </div>
+            `).join("")}
+          </div>`
+        : `<div class="g-card save-empty-box">
+            <svg viewBox="0 0 80 54" width="80" height="54" aria-hidden="true">
+              <rect x="8" y="8" width="64" height="38" rx="7" fill="var(--g-surface-sub)" stroke="var(--g-border)" stroke-width="2.4"/>
+              <rect x="8" y="8" width="64" height="11" rx="4" fill="var(--g-primary)" stroke="var(--g-border)" stroke-width="2"/>
+              <rect x="18" y="26" width="44" height="5" rx="2" fill="var(--g-ink)" opacity="0.24"/>
+              <rect x="18" y="35" width="30" height="5" rx="2" fill="var(--g-ink)" opacity="0.18"/>
+            </svg>
+            <div style="font-size:14px;font-weight:900;">高校のセーブがありません</div>
+            <div style="font-size:12px;color:var(--g-ink-muted);font-weight:700;">ファイルから読むか、「卒業生なし」でクラブ選択へ進めます。</div>
+          </div>`;
+
+      return `
+        <div class="start-wrap">
+          <div class="start-head">
+            <div class="start-title-group">
+              <span class="start-title">① 高校のセーブ</span>
+              <button type="button" class="g-btn help-btn" id="btnHelp" aria-label="ヘルプ">？</button>
+            </div>
+            <div style="font-size:12px;font-weight:800;color:var(--g-ink-muted);">開始 1 / 3</div>
+          </div>
+          ${content}
+          <div class="start-foot">
+            <button type="button" class="g-btn" id="startBackTitle">戻る</button>
+            <div class="start-foot-right">
+              <button type="button" class="g-btn" id="btnReadFile">ファイルから読む</button>
+              <button type="button" class="g-btn cta" id="btnNoGrad">卒業生なし</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStartGrad() {
+      const list = state.gradSortStrong
+        ? [...GRADUATES].sort((a, b) => b.ovr - a.ovr)
+        : GRADUATES;
+      const cards = list.map(g => {
+        const sel = state.selectedGradIds.includes(g.id);
+        return `
+          <button type="button" class="grad-item ${sel ? "selected" : ""}" data-grad-id="${g.id}">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              ${faceSVG(g, 34)}
+              <div style="min-width:0;">
+                <div style="font-size:13px;font-weight:900;" class="wrap-name">${playerDisplayName(g)}</div>
+                <div style="font-size:11px;font-weight:800;color:var(--g-ink-muted);">位置：${g.pos} ${sel ? "・選択中" : ""}</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <div class="meter-track" style="width:48px;"><div class="meter-fill" style="width:${Math.round((g.ovr / 10) * 100)}%;"></div></div>
+              <span style="font-size:13px;font-weight:900;">${g.ovr.toFixed(1)}</span>
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      return `
+        <div class="start-wrap">
+          <div class="start-head">
+            <div class="start-title-group">
+              <span class="start-title">② 卒業生を選ぶ</span>
+              <button type="button" class="g-btn help-btn" id="btnHelp" aria-label="ヘルプ">？</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" class="g-btn pill-tab ${state.gradSortStrong ? "active" : ""}" id="btnGradSort">強い順</button>
+              <button type="button" class="g-btn pill-tab" id="btnGradClear">解除</button>
+            </div>
+          </div>
+          <div class="g-card v-scroll" style="flex:1;padding:10px;">
+            <div style="font-size:12px;font-weight:800;margin-bottom:6px;">選択中：${state.selectedGradIds.length}人（クリックで選択／解除）</div>
+            <div class="grad-list">${cards}</div>
+          </div>
+          <div class="start-foot">
+            <button type="button" class="g-btn" id="gradBackBtn">戻る</button>
+            <div class="start-foot-right">
+              <button type="button" class="g-btn cta" id="gradNextBtn">次へ</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStartClub() {
+      const clubs = CLUB_LISTS[state.leagueTab] || CLUB_LISTS.J3;
+      const selIdx = Math.min(state.selectedClubIdx, clubs.length - 1);
+      const lgLabel = state.leagueTab === "CUSTOM" ? "自作" : state.leagueTab;
+
+      return `
+        <div class="start-wrap">
+          <div class="start-head">
+            <div class="start-title-group">
+              <span class="start-title">③ クラブ</span>
+              <button type="button" class="g-btn help-btn" id="btnHelp" aria-label="ヘルプ">？</button>
+            </div>
+            <div style="display:flex;gap:5px;">
+              ${[["J1","J1"],["J2","J2"],["J3","J3"],["CUSTOM","自作"]].map(([k,lbl]) => `
+                <button type="button" class="g-btn pill-tab ${state.leagueTab === k ? "active" : ""}" data-club-lg="${k}" style="min-width:52px;">${lbl}</button>
+              `).join("")}
+            </div>
+          </div>
+          <div class="clubs-grid-a">
+            ${clubs.map((c, idx) => {
+              const isSel = idx === selIdx;
+              const pct = Math.max(15, Math.min(100, Math.round((c.str / 14) * 100)));
+              return `
+                <button type="button" class="club-tile ${isSel ? "selected" : ""}" data-club-idx="${idx}">
+                  <div class="club-tile-top">
+                    ${emblemSVG(c.color, c.shape, c.pat, 16)}
+                    <span class="club-tile-name">${clubDisplayName(c)}</span>
+                  </div>
+                  <div class="club-tile-bot">
+                    <div class="meter-track" style="height:6px;"><div class="meter-fill" style="width:${pct}%;"></div></div>
+                    <span class="club-tile-num">${c.str.toFixed(1)}</span>
+                    ${isSel ? `<span style="font-size:11px;font-weight:900;">★</span>` : ""}
+                  </div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+          <div class="start-foot">
+            <button type="button" class="g-btn" id="clubBackBtn">戻る</button>
+            <div class="start-foot-right">
+              <div class="club-summary-chip">卒業生${state.selectedGradIds.length}＋選手28→${lgLabel}</div>
+              <button type="button" class="g-btn cta" id="clubStartBtn" style="min-width:118px;">▶ 始める</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ============================================================
+       各画面の2段目（丸いボタンの帯）と3段目（本文）
+       ============================================================ */
+    function renderHomeScreen() {
+      const oppClub = CLUB_LISTS.J3[5];
+      const rows = getStandingsRows(state.myLeague);
+      const selfIdx = Math.max(0, rows.findIndex(r => r.isSelf));
+      const start = Math.max(0, Math.min(rows.length - 5, selfIdx - 2));
+      const miniRows = rows.slice(start, start + 5);
+
+      const subbar = `
+        <div class="subbar-row">
+          <div class="subbar-strip-clean">
+            <div class="subbar-info-pill">
+              <span>予算</span>
+              <div class="meter-track" style="width:94px;flex:none;"><div class="meter-fill" style="width:74%;"></div></div>
+              <span>8190万／1.1億</span>
+            </div>
+            <div class="subbar-info-pill">目標 12位以内</div>
+          </div>
+          <button type="button" class="g-btn help-btn" id="btnHelp" aria-label="ヘルプ">？</button>
+        </div>
+      `;
+
+      const body = `
+        <div class="home-grid">
+          <section class="g-card home-match-card">
+            <div class="home-match-head">
+              <span style="font-size:14px;font-weight:900;color:var(--g-primary);">次の試合</span>
+              <span class="ha-chip">${iconSVG("homePin", 12)}ホーム</span>
+            </div>
+            <div class="home-match-box">
+              <div style="font-size:12px;font-weight:900;color:var(--g-ink-muted);">第${state.hasRecordsTest ? 13 : 1}節</div>
+              <div class="home-opp-row">
+                ${emblemSVG(oppClub.color, oppClub.shape, oppClub.pat, 30)}
+                <span class="home-opp-name">${clubDisplayName(oppClub)}</span>
+              </div>
+            </div>
+            <button type="button" class="g-btn cta" id="btnWatch" style="width:100%;font-size:16px;">▶ 観戦</button>
+            <div class="home-sub-btns">
+              <button type="button" class="g-btn" id="btnGoLineup">先発</button>
+              <button type="button" class="g-btn" id="btnSimResult">結果</button>
+            </div>
+          </section>
+
+          <section class="g-card home-st-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:900;">
+              <span>順位表（${state.myLeague}）</span>
+              <span style="font-size:11px;color:var(--g-ink-muted);">★自クラブ</span>
+            </div>
+            <div class="st-home-table">
+              <div class="st-home-row head">
+                <span>順</span><span>クラブ</span><span class="r-center">試</span><span class="r-center">差</span><span class="r-right">点</span>
+              </div>
+              ${miniRows.map(r => `
+                <div class="st-home-row ${r.isSelf ? "is-self" : ""}">
+                  <span>${r.rank}</span>
+                  <span class="st-club-cell">${emblemSVG(r.club.color, r.club.shape, r.club.pat, 12)}<span>${r.isSelf ? "★" : ""}${clubDisplayName(r.club)}</span></span>
+                  <span class="r-center">${r.mp}</span>
+                  <span class="r-center">${r.gd}</span>
+                  <span class="r-right" style="font-weight:900;">${r.pts}</span>
+                </div>
+              `).join("")}
+            </div>
+          </section>
+        </div>
+      `;
+      return `${subbar}<main class="main-body">${body}</main>`;
+    }
+
+    function renderLineupScreen() {
+      const tabs = ["スタメン", "スタイル", "攻撃", "守備", "切り替え"];
+      const subbar = `
+        <div class="subbar-row">
+          <div class="subbar-strip">
+            ${tabs.map(t => `
+              <button type="button" class="g-btn pill-tab ${state.lineupTab === t ? "active" : ""}" data-lu-tab="${t}" style="flex:1;">${t}</button>
+            `).join("")}
+          </div>
+          <button type="button" class="g-btn help-btn" id="btnHelp" aria-label="ヘルプ">？</button>
+        </div>
+        <div class="lineup-ops-row">
+          <select class="g-select" id="formationSel" aria-label="陣形の選択">
+            ${Object.keys(FORMATIONS).map(f => `<option value="${f}" ${state.formation === f ? "selected" : ""}>${f}</option>`).join("")}
+          </select>
+          <button type="button" class="g-btn" id="btnAutoLineup">おまかせ</button>
+          <button type="button" class="g-btn ${state.benchOpen ? "primary" : ""}" id="btnOpenBench">控え ${state.benchIds.length}/${BENCH_LIMIT}・外 ${state.outIds.length}</button>
+          <button type="button" class="g-btn" id="btnSavePreset" style="flex:1;">共用プリセット保存</button>
+          <button type="button" class="g-btn" id="btnLoadPreset" style="flex:1;">共用プリセット呼出</button>
+        </div>
+      `;
+
+      if (state.lineupTab !== "スタメン") {
+        const opts = TACTIC_OPTIONS[state.lineupTab] || [];
+        const currentVal = state.lineupTab === "スタイル"
+          ? state.playStyle
+          : state.lineupTab === "攻撃"
+            ? state.attackOpt
+            : state.lineupTab === "守備"
+              ? state.defenseOpt
+              : state.transOpt;
+        return `
+          ${subbar}
+          <main class="main-body">
+            <section class="g-card tactic-panel">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:14px;font-weight:900;">${state.lineupTab}の設定</span>
+                <span class="status-chip">現在：${currentVal}</span>
+              </div>
+              <div class="tactic-grid">
+                ${opts.map(o => `
+                  <button type="button" class="tactic-opt-card ${currentVal === o.id ? "active" : ""}" data-tactic-opt="${o.id}">
+                    <span class="tactic-opt-title">${o.id}</span>
+                    <span class="tactic-opt-sub">${o.sub}</span>
+                  </button>
+                `).join("")}
+              </div>
+            </section>
+          </main>
+        `;
+      }
+
+      // 横向きピッチ（左GK → 右FW）＋選手カード11枚
+      const slots = FORMATIONS[state.formation] || FORMATIONS["4-4-2"];
+      const isCompact = state.formation === "4-2-3-1";
+      const selPlayer = state.swapSelectedId !== null ? getPlayer(state.swapSelectedId) : null;
+
+      const swapBanner = selPlayer
+        ? `<div class="swap-banner">
+            ${iconSVG("swap", 13)}
+            <span>選択中：${playerDisplayName(selPlayer)} → 相手を選ぶ</span>
+            <button type="button" class="swap-cancel-mini" id="btnCancelSwap">解除</button>
+          </div>`
+        : "";
+
+      const cardsHtml = slots.map((slot, idx) => {
+        const p = getPlayer(state.starterIds[idx]);
+        if (!p) return "";
+        const isSel = state.swapSelectedId === p.id;
+        const isTarget = state.swapSelectedId !== null && !isSel;
+        const isUnfam = slot.pos !== p.nat;
+        const cls = [
+          "p-card",
+          isCompact ? "compact" : "",
+          isSel ? "swap-selected" : "",
+          isTarget ? "swap-target" : "",
+          isUnfam ? "unfamiliar" : ""
+        ].filter(Boolean).join(" ");
+
+        return `
+          <div class="${cls}" style="left:${slot.x}%;top:${slot.y}%;" data-pitch-swap="${p.id}" role="button" tabindex="0" aria-label="${p.no} ${p.name} ${slot.pos}${isUnfam ? ' 不慣れな位置' : ''}">
+            <div class="p-card-face">${faceSVG(p, 26)}</div>
+            <div class="p-card-body">
+              <div class="p-card-top">${p.no} ${playerDisplayName(p)}</div>
+              <div class="p-card-bot">
+                <span>${slot.pos}</span>
+                <span>${p.ovr.toFixed(1)}</span>
+                ${isUnfam ? `<span class="p-warn-mark" title="不慣れな位置（本来：${p.nat}）">⚠</span>` : ""}
+              </div>
+            </div>
+            <button type="button" class="p-detail-mini" data-pitch-detail="${p.id}" data-slot-pos="${slot.pos}" aria-label="${p.name}の詳細">i</button>
+          </div>
+        `;
+      }).join("");
+
+      const pitchBgSvg = `
+        <svg class="pitch-svg-bg" viewBox="0 0 692 206" preserveAspectRatio="none" aria-hidden="true">
+          <rect x="0" y="0" width="692" height="206" fill="var(--g-pitch-a)"/>
+          <g fill="var(--g-pitch-b)">
+            <rect x="0" y="0" width="69" height="206"/>
+            <rect x="138" y="0" width="69" height="206"/>
+            <rect x="276" y="0" width="69" height="206"/>
+            <rect x="414" y="0" width="69" height="206"/>
+            <rect x="552" y="0" width="69" height="206"/>
+          </g>
+          <rect x="10" y="8" width="672" height="190" fill="none" stroke="var(--g-pitch-line)" stroke-width="2"/>
+          <line x1="346" y1="8" x2="346" y2="198" stroke="var(--g-pitch-line)" stroke-width="2"/>
+          <circle cx="346" cy="103" r="30" fill="none" stroke="var(--g-pitch-line)" stroke-width="2"/>
+          <circle cx="346" cy="103" r="3" fill="var(--g-pitch-line)"/>
+          <rect x="10" y="42" width="76" height="122" fill="none" stroke="var(--g-pitch-line)" stroke-width="2"/>
+          <rect x="606" y="42" width="76" height="122" fill="none" stroke="var(--g-pitch-line)" stroke-width="2"/>
+        </svg>
+      `;
+
+      return `
+        ${subbar}
+        <main class="main-body">
+          <div class="pitch-wrap" aria-label="横向きピッチ図 ${state.formation}">
+            ${pitchBgSvg}
+            ${swapBanner}
+            <div class="pitch-cards-layer">${cardsHtml}</div>
+          </div>
+        </main>
+      `;
+    }
+
+    function renderRosterScreen() {
+      const subbar = `
+        <div class="subbar-row">
+          <div class="subbar-strip-clean">
+            <div class="subbar-info-pill" style="flex:1;max-width:390px;">
+              <span>予算</span>
+              <div class="meter-track"><div class="meter-fill" style="width:74%;"></div></div>
+              <span>8190万／1.1億</span>
+            </div>
+            <div class="subbar-info-pill">所属 ${SQUAD_DATA.length}人</div>
+          </div>
+          <button type="button" class="g-btn help-btn" id="btnHelp" aria-label="ヘルプ">？</button>
+        </div>
+      `;
+
+      const rowsHtml = SQUAD_DATA.map(p => `
+        <button type="button" class="roster-row" data-roster-detail="${p.id}">
+          <span class="r-center" style="font-weight:900;">${p.no}</span>
+          <span>${faceSVG(p, 28)}</span>
+          <span class="r-name">
+            <span>${playerDisplayName(p)}</span>
+            ${p.isGrad ? `<span class="status-chip grad">${iconSVG("grad", 11)}卒</span>` : ""}
+          </span>
+          <span class="r-center"><span class="pos-pill">${p.nat}</span></span>
+          <span class="r-center">${p.age}</span>
+          <span class="r-ovr">
+            <div class="meter-track" style="height:6px;"><div class="meter-fill" style="width:${Math.round((p.ovr / 10) * 100)}%;"></div></div>
+            <span style="min-width:24px;text-align:right;">${p.ovr.toFixed(1)}</span>
+          </span>
+          <span class="r-right">${p.salary}万</span>
+          <span class="r-center">${p.rem}</span>
+          <span class="r-center" style="font-weight:900;">${p.goals}</span>
+        </button>
+      `).join("");
+
+      return `
+        ${subbar}
+        <main class="main-body">
+          <section class="g-card roster-card">
+            <div class="roster-head">
+              <span class="r-center">番</span>
+              <span class="r-center">顔</span>
+              <span>名前</span>
+              <span class="r-center">位置</span>
+              <span class="r-center">年齢</span>
+              <span class="r-center">総合</span>
+              <span class="r-right">年俸</span>
+              <span class="r-center">残</span>
+              <span class="r-center">今季得点</span>
+            </div>
+            <div class="roster-tbody v-scroll">${rowsHtml}</div>
+          </section>
+        </main>
+      `;
+    }
+
+    function renderStandingsScreen() {
+      const subbar = `
+        <div class="subbar-row">
+          <div class="subbar-strip-clean">
+            ${["J1", "J2", "J3"].map(lg => `
+              <button type="button" class="g-btn pill-tab ${state.standingsLeague === lg ? "active" : ""}" data-st-lg="${lg}" style="min-width:64px;">${lg}</button>
+            `).join("")}
+            <div class="subbar-info-pill" style="margin-left:auto;">★ 自クラブ</div>
+          </div>
+          <button type="button" class="g-btn help-btn" id="btnHelp" aria-label="ヘルプ">？</button>
+        </div>
+      `;
+
+      const rows = getStandingsRows(state.standingsLeague);
+      const makeHalf = slice => `
+        <div class="g-card st-table-card">
+          <div class="st-head">
+            <span class="r-center">順</span><span>クラブ</span><span class="r-center">試</span><span class="r-center">差</span><span class="r-right">点</span>
+          </div>
+          <div class="st-body-10">
+            ${slice.map(r => `
+              <div class="st-row ${r.isSelf ? "is-self" : ""}">
+                <span class="r-center" style="font-weight:900;">${r.rank}</span>
+                <span class="st-club-cell">${emblemSVG(r.club.color, r.club.shape, r.club.pat, 13)}<span>${r.isSelf ? "★" : ""}${clubDisplayName(r.club)}</span></span>
+                <span class="r-center">${r.mp}</span>
+                <span class="r-center">${r.gd}</span>
+                <span class="r-right" style="font-weight:900;">${r.pts}</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+
+      return `
+        ${subbar}
+        <main class="main-body">
+          <div class="st-2col-grid">
+            ${makeHalf(rows.slice(0, 10))}
+            ${makeHalf(rows.slice(10, 20))}
+          </div>
+        </main>
+      `;
+    }
+
+    function renderCupScreen() {
+      const subbar = `
+        <div class="subbar-row">
+          <div class="subbar-strip-clean">
+            <button type="button" class="g-btn pill-tab ${state.cupFilter === "both" ? "active" : ""}" data-cup-flt="both">両方</button>
+            <button type="button" class="g-btn pill-tab ${state.cupFilter === "levain" ? "active" : ""}" data-cup-flt="levain">ルヴァン杯</button>
+            <button type="button" class="g-btn pill-tab ${state.cupFilter === "emperor" ? "active" : ""}" data-cup-flt="emperor">天皇杯</button>
+          </div>
+          <button type="button" class="g-btn help-btn" id="btnHelp" aria-label="ヘルプ">？</button>
+        </div>
+      `;
+
+      const mode = state.cupMode; // active | eliminated | champion
+      const levain = {
+        key: "levain",
+        name: "ルヴァン杯",
+        status: mode === "champion" ? "champ" : (mode === "eliminated" ? "out" : "win"),
+        statusText: mode === "champion" ? "優勝！" : (mode === "eliminated" ? "敗退" : "勝ち残り"),
+        history: [
+          { rd: "1回戦", opp: CLUB_LISTS.J3[10], win: true,  score: "2-1" },
+          { rd: "2回戦", opp: CLUB_LISTS.J3[7],  win: true,  score: "1-1 (PK 5-4)" },
+          ...(mode === "eliminated" ? [{ rd: "準々", opp: CLUB_LISTS.J3[0], win: false, score: "1-2" }] : []),
+          ...(mode === "champion"   ? [
+            { rd: "準々", opp: CLUB_LISTS.J3[0],  win: true, score: "2-0" },
+            { rd: "準決", opp: CLUB_LISTS.J2[1],  win: true, score: "3-0 (不戦)" },
+            { rd: "決勝", opp: CLUB_LISTS.J1[1],  win: true, score: "2-1" }
+          ] : [])
+        ],
+        next: mode === "active"
+          ? { rd: "準々決勝", week: "第14節の週", ha: "ホーム", haIcon: "homePin", opp: CLUB_LISTS.J3[9] }
+          : null,
+        champClub: mode === "eliminated" ? CLUB_LISTS.J1[0] : (mode === "champion" ? getMyClubObj() : null)
+      };
+
+      const emperor = {
+        key: "emperor",
+        name: "天皇杯",
+        status: mode === "champion" ? "champ" : "win",
+        statusText: mode === "champion" ? "優勝！" : "勝ち残り",
+        history: [
+          { rd: "1回戦", opp: CLUB_LISTS.J3[18], win: true, score: "3-0 (不戦)" },
+          { rd: "2回戦", opp: CLUB_LISTS.J3[11], win: true, score: "2-0" },
+          ...(mode === "champion" ? [
+            { rd: "準々", opp: CLUB_LISTS.J2[4], win: true, score: "1-1 (PK 4-2)" },
+            { rd: "準決", opp: CLUB_LISTS.J1[3], win: true, score: "1-0" },
+            { rd: "決勝", opp: CLUB_LISTS.J1[2], win: true, score: "3-2" }
+          ] : [])
+        ],
+        next: mode === "champion"
+          ? null
+          : { rd: "ラウンド16", week: "第16節の週", ha: "アウェイ", haIcon: "awayPin", opp: CLUB_LISTS.J3[16] },
+        champClub: mode === "champion" ? getMyClubObj() : null
+      };
+
+      const list = state.cupFilter === "levain" ? [levain] : (state.cupFilter === "emperor" ? [emperor] : [levain, emperor]);
+      const gridCls = list.length === 1 ? "cup-grid-1" : "cup-grid-2";
+
+      const cardsHtml = list.map(c => `
+        <section class="g-card cup-card">
+          <div class="cup-head-row">
+            <div class="cup-title">${iconSVG("cup", 19)}<span>${c.name}</span></div>
+            <span class="status-chip ${c.status}">${c.statusText}</span>
+          </div>
+
+          <div class="cup-hist-list v-scroll">
+            ${c.history.map(h => `
+              <div class="cup-hist-row">
+                <span>${h.rd}</span>
+                <span class="cup-hist-opp">${emblemSVG(h.opp.color, h.opp.shape, h.opp.pat, 13)}<span>${clubDisplayName(h.opp)}</span></span>
+                <span class="${h.win ? "cup-res-win" : "cup-res-loss"}">${h.win ? "○" : "×"} ${h.score}</span>
+              </div>
+            `).join("")}
+          </div>
+
+          ${c.next ? `
+            <div class="cup-next-box">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:11px;font-weight:900;">
+                <span>次：${c.next.rd}（${c.next.week}）</span>
+                <span class="ha-chip">${iconSVG(c.next.haIcon, 11)}${c.next.ha}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:900;">
+                ${emblemSVG(c.next.opp.color, c.next.opp.shape, c.next.opp.pat, 19)}
+                <span class="wrap-name">${clubDisplayName(c.next.opp)}</span>
+              </div>
+            </div>
+          ` : ""}
+
+          ${c.champClub ? `
+            <div class="cup-champ-box">
+              <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+                ${iconSVG("cup", 18)}
+                <span style="font-size:11px;font-weight:900;white-space:nowrap;">${c.status === "champ" ? "優勝" : "優勝クラブ"}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:900;min-width:0;">
+                ${emblemSVG(c.champClub.color, c.champClub.shape, c.champClub.pat, 18)}
+                <span class="wrap-name">${clubDisplayName(c.champClub)}</span>
+              </div>
+            </div>
+          ` : ""}
+        </section>
+      `).join("");
+
+      return `
+        ${subbar}
+        <main class="main-body">
+          <div class="${gridCls}">${cardsHtml}</div>
+        </main>
+      `;
+    }
+
+    function renderRecordsScreen() {
+      const hasRec = state.hasRecordsTest;
+      const subbar = `
+        <div class="subbar-row">
+          <div class="subbar-strip-clean">
+            <div class="subbar-info-pill">${hasRec ? "歴代記録（通算・年表）" : "まだ記録がありません"}</div>
+          </div>
+          <button type="button" class="g-btn help-btn" id="btnHelp" aria-label="ヘルプ">？</button>
+        </div>
+      `;
+
+      const kpis = hasRec
+        ? [
+            { label: "歴代の季数",     val: "4季",             sub: "継続中" },
+            { label: "最高順位",       val: "J2 1位",          sub: "第3季" },
+            { label: "優勝（L＋杯）",  val: "3回",             sub: "リーグ2・杯1" },
+            { label: "昇格回数",       val: "2回",             sub: "J3→J2→J1" },
+            { label: "最多勝ち点",     val: "78点",            sub: "第2季（J3）" },
+            { label: "最多チーム得点", val: "64点",            sub: "第3季（J2）" },
+            { label: "個人最多得点",   val: "18点 黒田 健司",  sub: "第3季" },
+            { label: "卒業生の得点",   val: "14点",            sub: "在籍 3人" }
+          ]
+        : [
+            { label: "歴代の季数",     val: "0季", sub: "" },
+            { label: "最高順位",       val: "—",   sub: "" },
+            { label: "優勝（L＋杯）",  val: "0回", sub: "リーグ0・杯0" },
+            { label: "昇格回数",       val: "0回", sub: "" },
+            { label: "最多勝ち点",     val: "—",   sub: "" },
+            { label: "最多チーム得点", val: "—",   sub: "" },
+            { label: "個人最多得点",   val: "—",   sub: "" },
+            { label: "卒業生の得点",   val: "0点", sub: "在籍 3人" }
+          ];
+
+      const chronoData = hasRec
+        ? [
+            { s: "1季", lg: "J3", rank: "6位",  move: "→ 残留", trophy: "—",            gradG: "2点" },
+            { s: "2季", lg: "J3", rank: "1位",  move: "↑ 昇格", trophy: "★ J3優勝",    gradG: "4点" },
+            { s: "3季", lg: "J2", rank: "1位",  move: "↑ 昇格", trophy: "★ J2・杯優勝", gradG: "5点" },
+            { s: "4季", lg: "J1", rank: "19位", move: "↓ 降格", trophy: "—",            gradG: "3点" }
+          ]
+        : [];
+
+      const chronoContent = hasRec
+        ? chronoData.map(r => `
+            <div class="chrono-row">
+              <span>${r.s}</span>
+              <span>${r.lg}</span>
+              <span>${r.rank}</span>
+              <span style="color:${r.move.startsWith('↑') ? 'var(--g-ok)' : (r.move.startsWith('↓') ? 'var(--g-bad)' : 'var(--g-ink-muted)')};">${r.move}</span>
+              <span>${r.trophy !== "—" ? `<span class="status-chip champ" style="padding:0 6px;">${r.trophy}</span>` : "—"}</span>
+              <span class="r-right">${r.gradG}</span>
+            </div>
+          `).join("")
+        : `<div class="rec-empty-hint">
+            <svg viewBox="0 0 64 46" width="64" height="46" aria-hidden="true">
+              <rect x="6" y="6" width="52" height="34" rx="6" fill="var(--g-surface-sub)" stroke="var(--g-border)" stroke-width="2.2"/>
+              <rect x="6" y="6" width="52" height="10" rx="4" fill="var(--g-primary)" stroke="var(--g-border)" stroke-width="1.8"/>
+              <rect x="14" y="22" width="16" height="5" rx="2" fill="var(--g-cta)"/>
+              <rect x="34" y="22" width="16" height="5" rx="2" fill="var(--g-ink)" opacity="0.22"/>
+              <rect x="14" y="31" width="36" height="4" rx="2" fill="var(--g-ink)" opacity="0.18"/>
+            </svg>
+            <span>1シーズン終了ごとに年表・順位・優勝記録が追加されます。</span>
+          </div>`;
+
+      return `
+        ${subbar}
+        <main class="main-body">
+          <div class="rec-wrap">
+            <div class="rec-kpi-grid">
+              ${kpis.map(k => `
+                <div class="kpi-tile">
+                  <span class="kpi-label">${k.label}</span>
+                  <span class="kpi-val">${k.val}</span>
+                  ${k.sub ? `<span class="kpi-sub">${k.sub}</span>` : ""}
+                </div>
+              `).join("")}
+            </div>
+            <section class="g-card rec-chrono-card">
+              <div class="chrono-head">
+                <span>季</span>
+                <span>リーグ</span>
+                <span>順位</span>
+                <span>昇格/降格</span>
+                <span>優勝</span>
+                <span class="r-right">卒業生得点</span>
+              </div>
+              <div class="chrono-body v-scroll">${chronoContent}</div>
+            </section>
+          </div>
+        </main>
+      `;
+    }
+
+    function renderMainRight() {
+      switch (state.screen) {
+        case "home":      return renderHomeScreen();
+        case "lineup":    return renderLineupScreen();
+        case "roster":    return renderRosterScreen();
+        case "standings": return renderStandingsScreen();
+        case "cup":       return renderCupScreen();
+        case "records":   return renderRecordsScreen();
+        default:          return renderHomeScreen();
+      }
+    }
+
+    /* ============================================================
+       イベント結線・全体レンダリング
+       ============================================================ */
+    function bindStageEvents() {
+      const safe = document.getElementById("safeArea");
+
+      // 左縦タブ
+      safe.querySelectorAll("[data-nav]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.screen = btn.dataset.nav;
+          state.swapSelectedId = null;
+          if (state.benchOpen) closeBenchSheet();
+          render();
+        });
+      });
+
+      const btnHelp = safe.querySelector("#btnHelp");
+      if (btnHelp) btnHelp.addEventListener("click", () => openHelpModal(state.screen));
+
+      const btnSave = safe.querySelector("#btnSave");
+      if (btnSave) {
+        btnSave.addEventListener("click", () => {
+          state.saveLabel = "✓保存";
+          openNoticeModal("保存", "現在のクラブ進行状況を保存しました。");
+          render();
+        });
+      }
+      const btnTitle = safe.querySelector("#btnTitle");
+      if (btnTitle) btnTitle.addEventListener("click", () => openNoticeModal("タイトルへ", "ゲームを保存してタイトル画面へ戻ります。"));
+
+      // 開始①
+      safe.querySelectorAll("[data-pick-save]").forEach(btn => {
+        btn.addEventListener("click", () => { state.selectedSaveId = btn.dataset.pickSave; state.screen = "start-grad"; render(); });
+      });
+      const startBackTitle = safe.querySelector("#startBackTitle");
+      if (startBackTitle) startBackTitle.addEventListener("click", () => openNoticeModal("戻る", "モード選択画面へ戻ります。"));
+      const btnReadFile = safe.querySelector("#btnReadFile");
+      if (btnReadFile) btnReadFile.addEventListener("click", () => openNoticeModal("ファイルから読む", "高校モードのセーブファイルを読み込みます。"));
+      const btnNoGrad = safe.querySelector("#btnNoGrad");
+      if (btnNoGrad) btnNoGrad.addEventListener("click", () => { state.selectedGradIds = []; state.screen = "start-club"; render(); });
+
+      // 開始②
+      const btnGradSort = safe.querySelector("#btnGradSort");
+      if (btnGradSort) btnGradSort.addEventListener("click", () => { state.gradSortStrong = !state.gradSortStrong; render(); });
+      const btnGradClear = safe.querySelector("#btnGradClear");
+      if (btnGradClear) btnGradClear.addEventListener("click", () => { state.selectedGradIds = []; render(); });
+      safe.querySelectorAll("[data-grad-id]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.gradId;
+          const idx = state.selectedGradIds.indexOf(id);
+          if (idx >= 0) state.selectedGradIds.splice(idx, 1);
+          else state.selectedGradIds.push(id);
+          render();
+        });
+      });
+      const gradBackBtn = safe.querySelector("#gradBackBtn");
+      if (gradBackBtn) gradBackBtn.addEventListener("click", () => { state.screen = "start-save"; render(); });
+      const gradNextBtn = safe.querySelector("#gradNextBtn");
+      if (gradNextBtn) gradNextBtn.addEventListener("click", () => { state.screen = "start-club"; render(); });
+
+      // 開始③
+      safe.querySelectorAll("[data-club-lg]").forEach(btn => {
+        btn.addEventListener("click", () => { state.leagueTab = btn.dataset.clubLg; state.selectedClubIdx = 0; render(); });
+      });
+      safe.querySelectorAll("[data-club-idx]").forEach(btn => {
+        btn.addEventListener("click", () => { state.selectedClubIdx = Number(btn.dataset.clubIdx); render(); });
+      });
+      const clubBackBtn = safe.querySelector("#clubBackBtn");
+      if (clubBackBtn) clubBackBtn.addEventListener("click", () => { state.screen = state.hasSchoolSave ? "start-grad" : "start-save"; render(); });
+      const clubStartBtn = safe.querySelector("#clubStartBtn");
+      if (clubStartBtn) {
+        clubStartBtn.addEventListener("click", () => {
+          const list = CLUB_LISTS[state.leagueTab] || CLUB_LISTS.J3;
+          const picked = list[Math.min(state.selectedClubIdx, list.length - 1)];
+          state.myLeague = state.leagueTab === "CUSTOM" ? "J3" : state.leagueTab;
+          state.standingsLeague = state.myLeague;
+          state.myClubName = picked.name;
+          state.myClubColor = picked.color;
+          state.myClubShape = picked.shape;
+          state.myClubPat = picked.pat;
+          state.screen = "home";
+          render();
+        });
+      }
+
+      // ホーム
+      const btnWatch = safe.querySelector("#btnWatch");
+      if (btnWatch) btnWatch.addEventListener("click", () => openNoticeModal("観戦", "試合観戦画面へ進みます。"));
+      const btnGoLineup = safe.querySelector("#btnGoLineup");
+      if (btnGoLineup) btnGoLineup.addEventListener("click", () => { state.screen = "lineup"; render(); });
+      const btnSimResult = safe.querySelector("#btnSimResult");
+      if (btnSimResult) btnSimResult.addEventListener("click", () => openNoticeModal("結果", "試合結果を進行して表示します。"));
+
+      // 先発
+      safe.querySelectorAll("[data-lu-tab]").forEach(btn => {
+        btn.addEventListener("click", () => { state.lineupTab = btn.dataset.luTab; state.swapSelectedId = null; render(); });
+      });
+      const formSel = safe.querySelector("#formationSel");
+      if (formSel) formSel.addEventListener("change", e => { state.formation = e.target.value; state.swapSelectedId = null; render(); });
+      const btnAutoLineup = safe.querySelector("#btnAutoLineup");
+      if (btnAutoLineup) {
+        btnAutoLineup.addEventListener("click", () => {
+          state.starterIds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 19]; // 適性通りのFW配置例
+          state.benchIds   = [12, 13, 14, 15, 16, 17, 18, 11, 20];
+          state.swapSelectedId = null;
+          render();
+        });
+      }
+      const btnOpenBench = safe.querySelector("#btnOpenBench");
+      if (btnOpenBench) btnOpenBench.addEventListener("click", openBenchSheet);
+      const btnSavePreset = safe.querySelector("#btnSavePreset");
+      if (btnSavePreset) btnSavePreset.addEventListener("click", () => openNoticeModal("共用プリセット保存", `陣形「${state.formation}」・スタイル「${state.playStyle}」を保存しました。`));
+      const btnLoadPreset = safe.querySelector("#btnLoadPreset");
+      if (btnLoadPreset) btnLoadPreset.addEventListener("click", () => openNoticeModal("共用プリセット呼出", "保存済みの共用プリセットを呼び出しました。"));
+
+      safe.querySelectorAll("[data-tactic-opt]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const val = btn.dataset.tacticOpt;
+          if (state.lineupTab === "スタイル") state.playStyle = val;
+          else if (state.lineupTab === "攻撃") state.attackOpt = val;
+          else if (state.lineupTab === "守備") state.defenseOpt = val;
+          else if (state.lineupTab === "切り替え") state.transOpt = val;
+          render();
+        });
+      });
+
+      const btnCancelSwap = safe.querySelector("#btnCancelSwap");
+      if (btnCancelSwap) btnCancelSwap.addEventListener("click", e => { e.stopPropagation(); state.swapSelectedId = null; render(); });
+
+      safe.querySelectorAll("[data-pitch-swap]").forEach(el => {
+        el.addEventListener("click", () => handleSwapPick(el.dataset.pitchSwap));
+        el.addEventListener("keydown", e => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleSwapPick(el.dataset.pitchSwap); }
+        });
+      });
+      safe.querySelectorAll("[data-pitch-detail]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          openPlayerModal(btn.dataset.pitchDetail, btn.dataset.slotPos);
+        });
+      });
+
+      // 名簿
+      safe.querySelectorAll("[data-roster-detail]").forEach(btn => {
+        btn.addEventListener("click", () => openPlayerModal(btn.dataset.rosterDetail));
+      });
+
+      // 順位
+      safe.querySelectorAll("[data-st-lg]").forEach(btn => {
+        btn.addEventListener("click", () => { state.standingsLeague = btn.dataset.stLg; render(); });
+      });
+
+      // カップ
+      safe.querySelectorAll("[data-cup-flt]").forEach(btn => {
+        btn.addEventListener("click", () => { state.cupFilter = btn.dataset.cupFlt; render(); });
+      });
+    }
+
+    function updateHostUI() {
+      const cupLabels = { active: "勝ち残り", eliminated: "敗退（優勝クラブ表示）", champion: "優勝" };
+      document.getElementById("currentSpecBadge").textContent = `改訂A案 / ${state.theme === "pop" ? "ポップ" : "ダーク"}`;
+
+      document.querySelectorAll("[data-theme]").forEach(b => b.classList.toggle("active", b.dataset.theme === state.theme));
+      document.querySelectorAll("[data-screen]").forEach(b => b.classList.toggle("active", b.dataset.screen === state.screen));
+
+      document.getElementById("togSaveBtn").textContent = `高校セーブ: ${state.hasSchoolSave ? "あり" : "なし"}`;
+      document.getElementById("togSaveBtn").classList.toggle("active", state.hasSchoolSave);
+      document.getElementById("togCupBtn").textContent = `カップ: ${cupLabels[state.cupMode]}`;
+      document.getElementById("togCupBtn").classList.toggle("active", state.cupMode !== "active");
+      document.getElementById("togRecBtn").textContent = `記録: ${state.hasRecordsTest ? "あり（4季）" : "なし（0季）"}`;
+      document.getElementById("togRecBtn").classList.toggle("active", state.hasRecordsTest);
+      document.getElementById("togLongBtn").textContent = `長名テスト: ${state.longNameTest ? "ON" : "OFF"}`;
+      document.getElementById("togLongBtn").classList.toggle("active", state.longNameTest);
+      document.getElementById("togGuideBtn").textContent = `安全領域ガイド: ${state.showGuide ? "ON" : "OFF"}`;
+      document.getElementById("togGuideBtn").classList.toggle("active", state.showGuide);
+    }
+
+    function render() {
+      try {
+        const stage = document.getElementById("stage");
+        const safe = document.getElementById("safeArea");
+        stage.setAttribute("data-theme", state.theme);
+        stage.classList.toggle("show-guide", state.showGuide);
+        document.body.setAttribute("data-host-theme", state.theme === "dark" ? "dark" : "light");
+
+        let html = "";
+        if (state.screen === "start-save") {
+          html = renderStartSave();
+        } else if (state.screen === "start-grad") {
+          html = renderStartGrad();
+        } else if (state.screen === "start-club") {
+          html = renderStartClub();
+        } else {
+          html = `
+            <div class="app-shell">
+              ${renderSideRail()}
+              <div class="right-pane">
+                ${renderHeaderCard()}
+                ${renderMainRight()}
+              </div>
+            </div>
+          `;
+        }
+
+        safe.innerHTML = html;
+        bindStageEvents();
+        updateHostUI();
+      } catch (err) {
+        console.error("描画エラー:", err);
+      }
+    }
+
+    /* ============================================================
+       ステージ外コントロール結線
+       ============================================================ */
+    document.querySelectorAll("[data-theme]").forEach(btn => {
+      btn.addEventListener("click", () => { state.theme = btn.dataset.theme; render(); });
+    });
+    document.querySelectorAll("[data-screen]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.screen = btn.dataset.screen;
+        state.swapSelectedId = null;
+        if (state.benchOpen) closeBenchSheet();
+        closeModal();
+        render();
+      });
+    });
+    document.getElementById("togSaveBtn").addEventListener("click", () => { state.hasSchoolSave = !state.hasSchoolSave; render(); });
+    document.getElementById("togCupBtn").addEventListener("click", () => {
+      const order = ["active", "eliminated", "champion"];
+      state.cupMode = order[(order.indexOf(state.cupMode) + 1) % order.length];
+      render();
+    });
+    document.getElementById("togRecBtn").addEventListener("click", () => { state.hasRecordsTest = !state.hasRecordsTest; render(); });
+    document.getElementById("togLongBtn").addEventListener("click", () => { state.longNameTest = !state.longNameTest; render(); });
+    document.getElementById("togGuideBtn").addEventListener("click", () => { state.showGuide = !state.showGuide; render(); });
+
+    document.getElementById("stageModalBg").addEventListener("click", e => {
+      if (e.target.id === "stageModalBg") closeModal();
+    });
+    document.getElementById("benchSheetBg").addEventListener("click", e => {
+      if (e.target.id === "benchSheetBg") closeBenchSheet();
+    });
+
+    // 狭幅画面での自動スケール（844×390アスペクト比維持）
+    function fitStageScale() {
+      const shell = document.getElementById("stageShell");
+      const box = document.getElementById("stageScaleBox");
+      if (!shell || !box) return;
+      const w = Math.min(shell.clientWidth, 844);
+      const sc = Math.min(1, w / 844);
+      box.style.transform = `scale(${sc})`;
+      shell.style.height = `${Math.round(390 * sc) + 8}px`;
+    }
+    window.addEventListener("resize", fitStageScale);
+
+    window.addEventListener("load", () => {
+      render();
+      fitStageScale();
+    });
+  </script>
+</body>
+</html>

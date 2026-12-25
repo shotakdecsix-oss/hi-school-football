@@ -1,6 +1,7 @@
 import {competitionTitle} from './competitionTitle.js';
 import {html,useEffect,useRef} from './vendor/preact-htm.js';
 import {schoolDisplayName,shortComp} from '../sim/coach.js';
+import {CompEndOwn} from './autumn.js';
 
 // 大会が終わったときの優勝・準優勝のお知らせ。自校が敗退していても出す。
 export function compEndText(state,report) {
@@ -15,5 +16,6 @@ export function CompEndPopup({state,report,busy,onClose}) {
   return html`<dialog ref=${dialog} class="birthday-popup comp-end-popup" aria-label="大会結果のお知らせ" onCancel=${e=>{e.preventDefault();if(!busy)onClose();}}>
     <div class="dialog-heading"><h2>${t.title}</h2><button disabled=${busy} onClick=${onClose}>閉じる</button></div>
     <dl class="comp-end-result"><div><dt>優勝</dt><dd>${t.champion}</dd></div><div><dt>準優勝</dt><dd>${t.runnerUp}</dd></div></dl>
+    <${CompEndOwn} state=${state} comp=${report.params.comp}/>
   </dialog>`;
 }

@@ -7,7 +7,8 @@ import { prepareNtCupMatch } from '../success/ntCup.js';
 import { joinClub } from './successJoin.js';
 
 // beffe47（D-2の切り出し前）の形。ユニフォームを除いた準備結果（名簿とエンジン入力）。親善6試合・大会3試合。親善（U-20）は切り出し前と同じ。大会は A代表なので、B23（対戦国の実データ・日本は14.0相当。SHO 2026-12-25）を反映した値。
-const expected = 'f2194f18b655a88682eec735e666cbd6487e533120c6a87f87a761a855537a91';
+// 実名名簿（2026-12-25）でクラブの強さが変わり、主人公の立場・契約・経験の値だけが変わった（代表の味方・相手は同じ）。
+const expected = '8a6e0c57ab48c8e9c4de5b468b87327c35f1bc84ac71de063e607ad2dcc33272';
 const prepared = [];
 for (const seed of [11, 29, 73]) {
   const initial = newSuccess(seed);

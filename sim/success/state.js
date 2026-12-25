@@ -11,7 +11,8 @@ import { acceptTransfer, declineTransfers } from './transfer.js';
 import { talkOffer, answerTalk, carryTalk } from './interview.js';
 import { arcOffer, answerArc, sweepHeroArc } from './arc.js';
 import { createLeague, createWorld, simpleScore } from './league.js';
-import { createTeammates, seasonRequest, squadStrength } from './club.js';
+import { createTeammates, fitHeroNumber, seasonRequest, squadStrength } from './club.js';
+import { newRealMark } from '../realRoster.js';
 import { squad, ownIndex, nextFixture, clubStrength } from './fixture.js';
 import { prepareMatch, prepareSubMatch, runMatch, simpleMatch, matchSeed } from './match.js';
 import { cupFixture, cupWon, cupName } from './cup.js';
@@ -39,14 +40,14 @@ const checkSeed = (seed) => { if (!Number.isInteger(seed) || seed < 0 || seed > 
 export function newSuccess(seed, options = {}) {
   checkSeed(seed);
   const rookie = createRookie(seed, options), hero = { ...rookie, ...heroTraining(), ...heroCareer(initialStyle(rookie)) };
-  return successState(seed, hero, createOffers(seed, hero));
+  return successState(seed, hero, createOffers(seed, hero, { world: createWorld(seed, true) }));
 }
 // 入団前の状態。新規生成と卒業生（alumni.js）で共通
 export function successState(seed, hero, offers) {
   checkSeed(seed);
   return { format: FORMAT, version: VERSION, seed, phase: 'offer', season: 1, clock: { day: 0 }, round: 0,
     hero, offers, plan: null, club: null, manager: null, league: null, matches: [], lastMatch: null,
-    world: createWorld(seed), history: [], camp: null, subMatches: [], cupMatches: [], report: null, transferOffers: [], transfers: [], offerLog: [] };
+    world: createWorld(seed, true), real: newRealMark(), history: [], camp: null, subMatches: [], cupMatches: [], report: null, transferOffers: [], transfers: [], offerLog: [] };
 }
 // 入団（1年目の入団、または契約満了の解雇のあとの入団）。入団したらキャンプ3週（phase 'camp'）、そのあと開幕。
 export function joinClub(state, offerId) {
@@ -56,7 +57,8 @@ export function joinClub(state, offerId) {
   const next = structuredClone(state), { season } = next;
   next.league = createLeague(next.seed, offer.level, { clubs: next.world[offer.level], season });
   next.club = { name: offer.club, level: offer.level, role: offer.role,
-    players: createTeammates(next.seed, offer.club, offer.strength, next.hero, { season, day: openingDay(season) }) };
+    players: createTeammates(next.seed, offer.club, offer.strength, next.hero, { season, day: openingDay(season), real: next.real }) };
+  if (next.real) fitHeroNumber(next.hero, next.club.players);
   next.manager = { style: offer.style, seasonRequest: seasonRequest(next.seed, offer.club, offer.style, next.hero.play.mainPosition, season) };
   next.hero.eval = clampEval(ROLES[offer.role].eval + styleFit(next.hero, offer.style));
   next.hero.contract = { until: season + CONTRACT_YEARS[offer.role] - 1 };

@@ -7,7 +7,7 @@ import { calendar, dayFromDate } from './clock.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
 import { PURPOSE, randomInt } from './rng.js';
 import { ownPlayers, roleScore, isActivePlayer, roleAbilityAverage } from './players.js';
-import { TEST_PROFILE,WINTER_CUPS,isKnownProfile,winterCupDays,regionalCupDef,regionalCupDays,qualifierDays } from './seasonProfile.js';
+import { TEST_PROFILE,WINTER_CUPS,isKnownProfile,winterCupDays,regionalCupDef,regionalCupDays,qualifierDays,leagueDays } from './seasonProfile.js';
 import { planStaged,arrangeRound,checkStages } from './stagedCup.js';
 import { hasTiers,assignInitialTiers,blockTeams,tierName } from './leagueTiers.js';
 import { prefData,prefCode,schoolPref } from './prefs.js';
@@ -305,7 +305,7 @@ export function createSeason(initial, profile = TEST_PROFILE) {
   const league = { id: alloc(state, 'c'), code: 'league', name: tiered ? `県リーグ ${tierName(profile, own.tier, own.block)}` : '県リーグ・試験組（仮）',
     ...(tiered ? { tier: own.tier, block: own.block } : {}), kind: 'league', season: year, level: 0,
     teams: leagueTeams, rounds: [], table: [], status: 'active', profile: profile.id,
-    plan: { days: profile.leagueDates.map(toDay), rules: structuredClone(profile.leagueRules), source: profile.leagueSource, note: profile.note, profileLabel: profile.label,sourceYear:2026 } };
+    plan: { days: leagueDays(profile, prefInfo(prefCode(state))?.region, year), rules: structuredClone(profile.leagueRules), source: profile.leagueSource, note: profile.note, profileLabel: profile.label,sourceYear:2026 } };
   state.comps[league.id] = league; state.schools[state.ownSchool].league = league.id;
   const rotation = leagueTeams.slice(), first = [];
   for (let r = 0; r < rotation.length - 1; r++) {

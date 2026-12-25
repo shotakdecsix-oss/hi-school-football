@@ -3,6 +3,7 @@ import { FORMAT, VERSION, ROUNDS, SQUAD_SIZE, BENCH_MAX } from './consts.js';
 import { selectLineup } from '../success/lineup.js';
 import { setupProblem, levelOfClub } from './state.js';
 import { PRO_TABLE } from '../../data/proClubs.js';
+import { validRealMark } from '../realRoster.js';
 import { NAB } from '../../engine/abil.js';
 
 export class ProVersionError extends Error {
@@ -17,6 +18,7 @@ export function assertPro(s) {
   if (s?.format !== FORMAT || s.version !== VERSION) bad('形式');
   if (!int(s.seed, 0, 0xffffffff) || !s.club?.name || !int(s.club.level, 1, 3)) bad('クラブ');
   if (s.club.picked !== undefined && (s.club.picked !== true || (s.season === 1 ? levelOfClub(s.club.name, s.table ?? null) !== s.club.level : levelOfClub(s.club.name, s.table ?? null) === null))) bad('クラブ');
+  if (!validRealMark(s.real)) bad('名簿の印');
   // 2季目からの任意項目（版1のまま）
   if (!int(s.season, 1, 999)) bad('季');
   if (s.world !== undefined && ![1, 2, 3].every((l) => s.world[l]?.length === 20 && s.world[l].every((c) => c.name && Number.isFinite(c.strength)))) bad('クラブ表');

@@ -296,7 +296,7 @@ export function reactTicks(m, p, press) {
 // 自陣深くの持ち出し（v67 SHO）: 相手がPA内の持ち手に寄せない（v66）と、自ゴール前でボールを動かすだけで時間が過ぎることがある。
 // 自陣深く（ゴールラインから X0 m 以内で最大・X1 m で 0）で、寄せられていなくて（圧力 PR 未満）、チームの保持が T0 秒より長いほど（T1 秒かけて最大）、
 // 前へ進めて、向かう先に相手がいないパス・運びだけに加点する（全体の前進の価値は変えない）。K=0 で v66 と同じ。
-export const OWNB = { K: 0.02, X0: 20, X1: 35, T0: 6, T1: 10, PR: 0.35 };
+export const OWNB = { K: 0.015, X0: 20, X1: 35, T0: 6, T1: 10, PR: 0.35 };
 export function ownBoxW(m, fx, press) {
   const st = m.N[I.POSST];
   if (OWNB.K <= 0 || st < 0) return 0;

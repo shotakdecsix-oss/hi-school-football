@@ -36,7 +36,7 @@ const BLK = 0.75, PRS_S = 0.3, ZN = 36, CONT = 1.0;
 // 撃つとき（v20）: まともな見込みの（SHOT_A0〜SHOT_A0+SHOT_AW）シュートは、その位置の価値 xtA を手放さずに済む（撃つのはチャンスを生かすこと）。見込みが低いシュートは手放す（撃たない）
 const SHOT_A0 = 0.06, SHOT_AW = 0.05;
 // 撃った球の精度（v32。SHOの指摘: ドフリーでも大きく枠を外す）: 寄せられていない（圧力 0.35 未満）ほど角度の誤差を最大 SHT_FREE(0.5) 減らす。SHT_SG・SHT_V は全体の倍率・初速の上乗せ（1・0 で従来と同じ）
-const SHT_SG = 0.72, SHT_V = 0, SHT_FREE = 0.5;
+const SHT_SG = 0.72, SHT_V = 0, SHT_FREE = 0.85, SHT_FREEZ = 0.75; // v66: 寄せられていないシュートは横（SHT_FREE）も上下（SHT_FREEZ）もぶれを減らす。戻すなら 0.5・0
 // 遠いシュートの弾道（v49。遠くから撃つと、設計どおり 0.9m の高さで着くはずが、空気抵抗と着地の弾みで遅く低く着いていた〔25m で着く速さ 約12m/s・高さ 0.2m。着く前に地面で弾む〕。GKがほぼ全部止めていた）:
 //  ①SHT_VF: ゴールまで SHT_VD0(14m) から SHT_VDW(12m) かけて、初速に最大 SHT_VF(m/s) を上乗せ（強く振り抜く）②ゴールまでの距離が SHT_ZD0(12m) を超えるほど、上向きの速さ vz を、ゴールの前で高さ SHT_ZT(0.9m) になる値（stepBall で解く）へ寄せる
 const SHT_HVZ = 1.0, SHT_VF = 4, SHT_VD0 = 14, SHT_VDW = 12, SHT_ZD0 = 12, SHT_ZDW = 6, SHT_ZT = 0.9;
@@ -486,7 +486,7 @@ export function aimPlan(c, aim, kind) {
   const v0 = (clamp(16 + SHT_V + c.sht, 18 + SHT_V, 32 + SHT_V) + SHT_VF * clamp((D - SHT_VD0) / SHT_VDW, 0, 1)) * SH_KM[kind], zt = SH_Z[row];
   const vz = solveVz(D, v0, 0, 12, zt, c.kr, c.wd);
   const sigA = SHT_SG * Math.max(0.045, 0.45 - 0.018 * (c.sht + (c.fin || 0))) * (1 + 0.35 * c.press) * (1 - SHT_FREE * clamp(1 - c.press / 0.35, 0, 1)) * clamp(D / 18, 0.6, 1.4) * c.oE * SH_KS[kind];
-  return { ax, ay, D, v0, vz, sigA, sigS: 0.06, sdz: c.hi ? SHT_HVZ : 1.8, zt };
+  return { ax, ay, D, v0, vz, sigA, sigS: 0.06, sdz: (c.hi ? SHT_HVZ : 1.8) * (1 - SHT_FREEZ * clamp(1 - c.press / 0.35, 0, 1)), zt };
 }
 export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して種類別の最良を m.cq に書くだけ（実行しない・状態を変えない） // ot（ワンタッチ。brain.js の onTouch から {pf, vb, bz}）があるときは、止めずに蹴るほうが良ければ蹴って true を返す（ボールの扱いの記録も済ませる）。そうでなければ false（このあと onTouch が止める）
   const { px, py, vx, vy, team, slot, role, ab, vmax, acc, F, N, t, seed } = m;
@@ -730,7 +730,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
     vz = clamp((0.9 + 4.9 * te * te - BALL_R) / te, 0.5, 9);
     const wz = sp === SP.DFK ? 0 : clamp((D - SHT_ZD0) / SHT_ZDW, 0, 1); // 直接FK は v41 で合わせた弾道のまま
     if (wz > 0) vz += wz * (solveVz(D, v0, 0.5, 12, SHT_ZT, m.kr, m.wdD ? m.wdD[dir > 0 ? 1 : 0] : null) - vz);
-    vz += normal4(seed, t, i, 34) * (F[F_B + 2] > 0.9 ? SHT_HVZ : 1.8); // 頭・胸の高さからのシュート（ヘディング・ボレー）は上下の誤差を小さく（バーを越える・地面に叩きつけるのが多すぎた）
+    vz += normal4(seed, t, i, 34) * (F[F_B + 2] > 0.9 ? SHT_HVZ : 1.8) * (sp === SP.DFK || sp === SP.PEN ? 1 : 1 - SHT_FREEZ * clamp(1 - press / 0.35, 0, 1)); // 頭・胸の高さからのシュート（ヘディング・ボレー）は上下の誤差を小さく（バーを越える・地面に叩きつけるのが多すぎた）
     if (vz < 0) vz = 0;
     kick(m, i, ax, ay, v0, vz, SHT_SG * Math.max(0.045, 0.45 - 0.018 * (sht + fin)) * (1 + 0.35 * press) * (1 - SHT_FREE * clamp(1 - press / 0.35, 0, 1)) * clamp(D / 18, 0.6, 1.4) * oE, 0.06, 36, sp === SP.DFK ? sht : 0);
     }

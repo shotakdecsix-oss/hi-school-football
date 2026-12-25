@@ -1,0 +1,188 @@
+{
+ "name": "ownbox-b1",
+ "run": 17,
+ "url": "https://github.com/shotakdecsix-oss/hi-school-football/actions/runs/51759974905",
+ "complete": true,
+ "runs": [
+  {
+   "id": "even-k0",
+   "sha": "197c990a4bff45c7de67fe0e37eb74ad53316c3d",
+   "ref": "",
+   "command": "node tools/ownbox.mjs 150 10 10 std std 1 '{\"K\": 0}'",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    512
+   ],
+   "retried": [],
+   "output": "10std 対 10std n=300 OWNB={\"K\": 0} 得点計 2.83 S計 23.9 A支配 50.0% 支配75%超 0.0%\nPA内 回/試合 179.3 合計秒 942 中央 3.4 90% 12.9 99% 26.9 最大 60.6\n深35 回/試合 204.1 合計秒 2391 中央 7.0 90% 28.2 99% 54.8 最大 115.8\nゴール前ロスト 0.620/試合 そこから失点 0.060/試合\n"
+  },
+  {
+   "id": "gap-k0",
+   "sha": "197c990a4bff45c7de67fe0e37eb74ad53316c3d",
+   "ref": "",
+   "command": "node tools/ownbox.mjs 150 14 10 std std 1 '{\"K\": 0}'",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    530
+   ],
+   "retried": [],
+   "output": "14std 対 10std n=300 OWNB={\"K\": 0} 得点計 3.69 S計 35.4 A支配 48.8% 支配75%超 0.0%\nPA内 回/試合 211.7 合計秒 1023 中央 3.2 90% 11.7 99% 25.7 最大 68.3\n深35 回/試合 232.7 合計秒 2473 中央 6.0 90% 26.1 99% 48.9 最大 109.4\nゴール前ロスト 1.003/試合 そこから失点 0.067/試合\n"
+  },
+  {
+   "id": "hold-k0",
+   "sha": "197c990a4bff45c7de67fe0e37eb74ad53316c3d",
+   "ref": "",
+   "command": "node tools/ownbox.mjs 150 10 10 hold std 1 '{\"K\": 0}'",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    465
+   ],
+   "retried": [],
+   "output": "10hold 対 10std n=300 OWNB={\"K\": 0} 得点計 2.04 S計 19.2 A支配 59.8% 支配75%超 0.0%\nPA内 回/試合 197.2 合計秒 1244 中央 3.5 90% 15.8 99% 38.1 最大 121.7\n深35 回/試合 188.9 合計秒 2838 中央 7.8 90% 38.2 99% 88.8 最大 225.0\nゴール前ロスト 0.627/試合 そこから失点 0.060/試合\n"
+  },
+  {
+   "id": "even-k10",
+   "sha": "197c990a4bff45c7de67fe0e37eb74ad53316c3d",
+   "ref": "",
+   "command": "node tools/ownbox.mjs 150 10 10 std std 1 '{\"K\": 0.01}'",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    267
+   ],
+   "retried": [],
+   "output": "10std 対 10std n=300 OWNB={\"K\": 0.01} 得点計 2.79 S計 25.2 A支配 50.0% 支配75%超 0.0%\nPA内 回/試合 165.2 合計秒 687 中央 3.2 90% 9.7 99% 17.2 最大 30.9\n深35 回/試合 215.2 合計秒 2215 中央 7.1 90% 23.4 99% 38.3 最大 82.0\nゴール前ロスト 0.500/試合 そこから失点 0.033/試合\n"
+  },
+  {
+   "id": "gap-k10",
+   "sha": "197c990a4bff45c7de67fe0e37eb74ad53316c3d",
+   "ref": "",
+   "command": "node tools/ownbox.mjs 150 14 10 std std 1 '{\"K\": 0.01}'",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    533
+   ],
+   "retried": [],
+   "output": "14std 対 10std n=300 OWNB={\"K\": 0.01} 得点計 3.87 S計 36.7 A支配 49.8% 支配75%超 0.0%\nPA内 回/試合 197.8 合計秒 787 中央 3.0 90% 9.3 99% 16.9 最大 36.0\n深35 回/試合 245.3 合計秒 2306 中央 6.0 90% 22.1 99% 36.1 最大 89.3\nゴール前ロスト 0.950/試合 そこから失点 0.073/試合\n"
+  },
+  {
+   "id": "hold-k10",
+   "sha": "197c990a4bff45c7de67fe0e37eb74ad53316c3d",
+   "ref": "",
+   "command": "node tools/ownbox.mjs 150 10 10 hold std 1 '{\"K\": 0.01}'",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    486
+   ],
+   "retried": [],
+   "output": "10hold 対 10std n=300 OWNB={\"K\": 0.01} 得点計 1.98 S計 19.6 A支配 57.2% 支配75%超 0.0%\nPA内 回/試合 173.2 合計秒 754 中央 3.1 90% 10.3 99% 19.3 最大 41.1\n深35 回/試合 213.8 合計秒 2492 中央 7.6 90% 27.4 99% 52.4 最大 133.6\nゴール前ロスト 0.477/試合 そこから失点 0.050/試合\n"
+  },
+  {
+   "id": "even-k20",
+   "sha": "197c990a4bff45c7de67fe0e37eb74ad53316c3d",
+   "ref": "",
+   "command": "node tools/ownbox.mjs 150 10 10 std std 1 '{\"K\": 0.02}'",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    328
+   ],
+   "retried": [],
+   "output": "10std 対 10std n=300 OWNB={\"K\": 0.02} 得点計 2.67 S計 23.9 A支配 50.0% 支配75%超 0.0%\nPA内 回/試合 155.9 合計秒 601 中央 3.1 90% 9.1 99% 15.1 最大 23.6\n深35 回/試合 219.2 合計秒 2153 中央 6.9 90% 22.1 99% 36.1 最大 65.5\nゴール前ロスト 0.627/試合 そこから失点 0.047/試合\n"
+  },
+  {
+   "id": "gap-k20",
+   "sha": "197c990a4bff45c7de67fe0e37eb74ad53316c3d",
+   "ref": "",
+   "command": "node tools/ownbox.mjs 150 14 10 std std 1 '{\"K\": 0.02}'",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    385
+   ],
+   "retried": [],
+   "output": "14std 対 10std n=300 OWNB={\"K\": 0.02} 得点計 4.10 S計 37.0 A支配 49.8% 支配75%超 0.0%\nPA内 回/試合 190.6 合計秒 712 中央 3.0 90% 8.8 99% 14.9 最大 25.3\n深35 回/試合 248.5 合計秒 2247 中央 6.0 90% 21.0 99% 33.5 最大 75.8\nゴール前ロスト 1.020/試合 そこから失点 0.070/試合\n"
+  },
+  {
+   "id": "hold-k20",
+   "sha": "197c990a4bff45c7de67fe0e37eb74ad53316c3d",
+   "ref": "",
+   "command": "node tools/ownbox.mjs 150 10 10 hold std 1 '{\"K\": 0.02}'",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    368
+   ],
+   "retried": [],
+   "output": "10hold 対 10std n=300 OWNB={\"K\": 0.02} 得点計 1.79 S計 19.6 A支配 56.2% 支配75%超 0.0%\nPA内 回/試合 158.1 合計秒 610 中央 2.9 90% 9.2 99% 15.8 最大 25.2\n深35 回/試合 222.2 合計秒 2372 中央 7.3 90% 24.5 99% 45.8 最大 125.1\nゴール前ロスト 0.500/試合 そこから失点 0.023/試合\n"
+  },
+  {
+   "id": "even-k40",
+   "sha": "197c990a4bff45c7de67fe0e37eb74ad53316c3d",
+   "ref": "",
+   "command": "node tools/ownbox.mjs 150 10 10 std std 1 '{\"K\": 0.04}'",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    373
+   ],
+   "retried": [],
+   "output": "10std 対 10std n=300 OWNB={\"K\": 0.04} 得点計 2.63 S計 23.1 A支配 50.0% 支配75%超 0.0%\nPA内 回/試合 148.4 合計秒 536 中央 3.0 90% 8.5 99% 13.1 最大 18.8\n深35 回/試合 223.1 合計秒 2102 中央 6.8 90% 21.3 99% 34.5 最大 71.0\nゴール前ロスト 0.533/試合 そこから失点 0.033/試合\n"
+  },
+  {
+   "id": "gap-k40",
+   "sha": "197c990a4bff45c7de67fe0e37eb74ad53316c3d",
+   "ref": "",
+   "command": "node tools/ownbox.mjs 150 14 10 std std 1 '{\"K\": 0.04}'",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    488
+   ],
+   "retried": [],
+   "output": "14std 対 10std n=300 OWNB={\"K\": 0.04} 得点計 3.90 S計 36.9 A支配 49.7% 支配75%超 0.0%\nPA内 回/試合 183.1 合計秒 654 中央 2.9 90% 8.5 99% 13.1 最大 19.2\n深35 回/試合 254.0 合計秒 2215 中央 5.9 90% 20.1 99% 32.2 最大 74.9\nゴール前ロスト 1.040/試合 そこから失点 0.077/試合\n"
+  },
+  {
+   "id": "hold-k40",
+   "sha": "197c990a4bff45c7de67fe0e37eb74ad53316c3d",
+   "ref": "",
+   "command": "node tools/ownbox.mjs 150 10 10 hold std 1 '{\"K\": 0.04}'",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    529
+   ],
+   "retried": [],
+   "output": "10hold 対 10std n=300 OWNB={\"K\": 0.04} 得点計 1.59 S計 19.4 A支配 55.7% 支配75%超 0.0%\nPA内 回/試合 146.2 合計秒 528 中央 2.8 90% 8.7 99% 13.7 最大 21.5\n深35 回/試合 229.4 合計秒 2293 中央 7.0 90% 22.8 99% 41.6 最大 100.7\nゴール前ロスト 0.400/試合 そこから失点 0.020/試合\n"
+  }
+ ]
+}

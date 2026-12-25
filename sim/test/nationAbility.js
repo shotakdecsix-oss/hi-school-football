@@ -32,7 +32,7 @@ for (const id of ids) {
     assert.ok([...names[no]].length >= 1 && [...names[no]].length <= NAME_MAX, `${id} ${no}: 名札は${NAME_MAX}文字まで`);
   }
   assert.equal(new Set(Object.values(names)).size, sq.length, `${id}: 名札の重複`);
-  const target = 130 + 0.25 * (nat[id].a - 50), got = strengthOf(sq, true);
+  const a = nat[id].a, target = a >= 50 ? 140 + 0.4 * (a - 50) : 140 - 0.6 * (50 - a), got = strengthOf(sq, true);
   assert.ok(Math.abs(got - target) <= 0.5, `${id}: 先発11の squadStrength ${got} が目標 ${target} から 0.5 超ずれる`);
   if (Math.abs(got - target) > 0.1) off.push(`${nat[id].name} ${got} (目標 ${target})`);
 }

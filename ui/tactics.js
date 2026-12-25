@@ -68,7 +68,7 @@ export function PlayerPin({player,position,selected,onClick,style,stars,role,rol
     return html`<button ...${hold} class="player-pin live-pin" style=${style} aria-pressed=${!!selected} aria-disabled=${!!live.blocked}
       aria-label=${`${no} ${name} ${position} ${percent ?? '―'}% ${live.status || ''}`} onClick=${live.blocked ? undefined : onClick}>
       <span class="live-pin-id"><b>${no}</b> ${name}</span>
-      <small>${live.status || role || position}</small>
+      <small>${live.status || role || position}${percent == null ? null : html` <b data-tone=${live.fitness?.tone}>${percent}%</b>`}</small>
       <span class="live-pin-meter" data-tone=${live.fitness?.tone}><i style=${{width:`${percent ?? 0}%`}}/></span>
     </button>`;
   }

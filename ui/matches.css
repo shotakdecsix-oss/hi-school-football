@@ -477,9 +477,12 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .live-pin small {font-size:10px; line-height:13px;}
 .live-pin[aria-pressed=true] {outline:2px solid #ffe08b; z-index:1;}
 .live-pin[aria-disabled=true] {opacity:.72; cursor:default;}
-.live-pin .live-pin-meter {width:82%; height:3px; background:#ffffff36; margin-top:2px;}
-.live-pin-meter i {display:block; height:100%; background:#a8e6b7;}
-.live-pin-meter[data-tone=low] i {background:#ffcc70;}
+.live-pin .live-pin-meter {width:82%; height:8px; background:#000; border:1px solid #fff9; border-radius:4px; overflow:hidden; margin-top:2px;}
+.live-pin-meter i {display:block; height:100%; background:#2fd26a;}
+.live-pin-meter[data-tone=medium] i {background:#ffd21f;}
+.live-pin-meter[data-tone=low] i {background:#ff4545;}
+.live-pin small b[data-tone=medium] {color:#ffd21f;}
+.live-pin small b[data-tone=low] {color:#ff6b6b;}
 .live-lineup-choices {display:flex; flex-direction:column; align-items:stretch; min-height:0; min-width:0; gap:5px; overflow:auto;}
 .live-lineup-mode,.live-picked {display:flex; align-items:center; gap:5px; flex-wrap:wrap;}
 .live-lineup-mode small {margin-left:auto;}

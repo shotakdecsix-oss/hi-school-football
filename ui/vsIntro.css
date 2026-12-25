@@ -1,30 +1,37 @@
-/* 試合前のVS紹介（ui/vsView.js）。色は変数だけで持ち、ダークは変数を差し替える */
-.vs-intro { outline:none; --vs-bg:#d8f0df; --vs-turf:#2f825e; --vs-chalk:#fdf6e385; --vs-ink:#3a2e25; --vs-card:#fdf6e3; --vs-edge:#3a2e25; --vs-split:#fdf6e3; --vs-split-edge:#3a2e25;
-  position:fixed; inset:0; z-index:200; display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:4px; overflow:hidden; box-sizing:border-box; cursor:pointer; user-select:none;
-  padding:max(12px,env(safe-area-inset-top)) max(44px,env(safe-area-inset-right)) max(21px,env(safe-area-inset-bottom)) max(44px,env(safe-area-inset-left));
-  background:var(--vs-bg); color:var(--vs-ink); animation:vs-in .25s ease-out; }
-html.theme-dark .vs-intro { --vs-bg:#0b0f0e; --vs-turf:#152e24; --vs-chalk:#f8fafc42; --vs-ink:#f8fafc; --vs-card:#121715; --vs-edge:#3e4f48; --vs-split:#f8fafc; --vs-split-edge:#0b0f0e; }
+/* 試合前のVS紹介（ui/vsView.js・vsArt.js）。原案は Gemini の案A「熱血スラッシュ」。844×390 の舞台を拡大縮小する */
+.vs-intro { outline:none; position:fixed; inset:0; z-index:200; overflow:hidden; cursor:pointer; user-select:none; background:#0a1019; color:#fff; animation:vs-in .25s ease-out; }
 .vs-back { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-.vs-turf { fill:var(--vs-turf); }
-.vs-line { fill:none; stroke:var(--vs-chalk); stroke-width:1.5; }
-.vs-split-edge { stroke:var(--vs-split-edge); stroke-width:10; }
-.vs-split { stroke:var(--vs-split); stroke-width:4; }
-.vs-intro > :not(.vs-back) { position:relative; }
-.vs-title, .vs-player, .vs-reward { background:var(--vs-card); color:var(--vs-ink); border:2px solid var(--vs-edge); border-radius:999px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; box-sizing:border-box; }
-.vs-title { margin:0; padding:4px 20px; font-size:13px; font-weight:800; }
-.vs-duel { flex:1; min-height:0; width:100%; max-width:756px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:clamp(64px,13vw,124px); align-items:center; }
-.vs-side { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; }
-.vs-side .emblem { flex:none; filter:drop-shadow(0 2px 0 #0004); }
-.vs-mark-club { flex:none; width:44px; height:44px; margin:6px 0; border-radius:8px; border:3px solid var(--vs-card); box-shadow:0 0 0 2px var(--vs-edge); }
+.vs-fit { position:absolute; top:env(safe-area-inset-top); right:env(safe-area-inset-right); bottom:env(safe-area-inset-bottom); left:env(safe-area-inset-left); }
+.vs-stage { position:absolute; left:50%; top:50%; width:844px; height:390px; transform-origin:center; }
+.vs-slash { position:absolute; inset:0; background:linear-gradient(101deg,transparent 49.4%,#fffd 49.7%,#fffd 50.3%,transparent 50.6%); animation:vs-in .4s ease-out .5s both; }
+.vs-top { position:absolute; top:8px; left:0; right:0; display:flex; justify-content:center; gap:8px; z-index:3; }
+.vs-title, .vs-reward { margin:0; padding:4px 20px; font-size:13px; font-weight:800; white-space:nowrap; background:#0d131f; border:1.5px solid #fff5; border-bottom:3px solid #facc15; }
+.vs-school { position:absolute; top:44px; display:flex; align-items:center; gap:8px; max-width:374px; padding:5px 16px; background:#0a101ae0; border:1px solid #fff4; animation:vs-left .5s ease-out .16s both; }
+.vs-school.vs-side-0 { left:16px; border-left:5px solid var(--vs-c0); }
+.vs-school.vs-side-1 { right:16px; flex-direction:row-reverse; border-right:5px solid var(--vs-c1); animation-name:vs-right; }
+.vs-mark-club { flex:none; width:30px; height:30px; border-radius:6px; border:2px solid #fff; }
 .vs-mark-club.is-round { border-radius:50%; }
-.vs-name { max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:24px; line-height:1.3; font-weight:900; padding:0 6px; -webkit-text-stroke:5px var(--vs-card); paint-order:stroke fill; }
-.vs-name.is-long { font-size:19px; }
-.vs-name.is-longer { font-size:16px; line-height:1.15; white-space:normal; text-align:center; }
-.vs-bust { width:160px; height:124px; flex:none; }
-.vs-player { padding:3px 18px; font-size:14px; font-weight:800; }
-.vs-mark { position:absolute; left:50%; top:52%; transform:translate(-50%,-50%); display:grid; place-items:center; width:62px; height:62px; border-radius:50%; background:#3a2e25; color:#fdf6e3; border:3px solid #fdf6e3; font-size:24px; font-style:italic; }
-.vs-top { display:flex; justify-content:center; align-items:center; gap:8px; max-width:100%; }
-.vs-reward { padding:4px 16px; font-size:13px; }
-.vs-intro .vs-go { min-width:168px; min-height:46px; }
+.vs-name { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:20px; font-weight:900; }
+.vs-name.is-long { font-size:17px; }
+.vs-name.is-longer { font-size:14px; }
+.vs-actor { position:absolute; bottom:44px; width:237px; height:282px; filter:drop-shadow(0 12px 18px #0006); animation:vs-left .55s ease-out .24s both; }
+.vs-actor.vs-side-0 { left:112px; }
+.vs-actor.vs-side-1 { right:112px; animation-name:vs-right; }
+.vs-body { width:100%; height:100%; overflow:visible; }
+.vs-card { position:absolute; bottom:10px; width:282px; height:58px; display:flex; align-items:stretch; background:#0a0f19f2; border:1.5px solid #fff4; animation:vs-left .45s ease-out .7s both; }
+.vs-card.vs-side-0 { left:24px; border-left:5px solid var(--vs-c0); }
+.vs-card.vs-side-1 { right:24px; flex-direction:row-reverse; border-right:5px solid var(--vs-c1); animation-name:vs-right; }
+.vs-num { flex:none; width:58px; display:grid; place-items:center; font-size:34px; font-weight:900; font-style:italic; background:var(--vs-c0); }
+.vs-side-1 .vs-num { background:var(--vs-c1); }
+.vs-meta { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:2px; padding:0 12px; }
+.vs-side-1 .vs-meta { align-items:flex-end; }
+.vs-tag { font-size:11px; font-weight:800; color:#fde047; white-space:nowrap; }
+.vs-player { font-size:20px; font-weight:900; line-height:1.15; white-space:nowrap; }
+.vs-mark { position:absolute; left:388px; top:140px; width:68px; height:68px; display:grid; place-items:center; transform:rotate(45deg); background:#0f172a; border:3px solid #facc15; box-shadow:0 0 28px #facc1588; animation:vs-slam .44s ease-out .56s both; }
+.vs-mark span { transform:rotate(-45deg); font-size:32px; font-style:italic; font-weight:900; text-shadow:0 3px 0 #b45309; }
+.vs-intro .vs-go { position:absolute; left:342px; bottom:14px; width:160px; min-height:48px; border:0; border-bottom:4px solid #b45309; border-radius:6px; background:linear-gradient(#fde047,#f59e0b); color:#111827; font-size:18px; font-weight:900; animation:vs-in .4s ease-out .88s both; }
 @keyframes vs-in { from { opacity:0; } }
-@media (prefers-reduced-motion:reduce) { .vs-intro { animation:none; } }
+@keyframes vs-left { from { opacity:0; transform:translateX(-72px); } }
+@keyframes vs-right { from { opacity:0; transform:translateX(72px); } }
+@keyframes vs-slam { from { opacity:0; transform:rotate(45deg) scale(2.4); } }
+@media (prefers-reduced-motion:reduce) { .vs-intro, .vs-intro * { animation:none !important; } }

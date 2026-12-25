@@ -1,5 +1,7 @@
 // ゴール直後の見せ場（描画だけ。エンジンの位置は変えない）。得点者は角へ走り、味方は集まる。失点側はその場で落ち込む。
 export const CEL_S = 5.0; // 秒（実時間）。最後の BACK 秒でエンジンの位置へ戻す
+// 「GOAL!!」の表示（0.9秒後に出て2.8秒: ui/goalTiming.js・matchFxScenes.js）が消えてから始める
+export const CEL_DELAY = 3.7;
 const BACK = 0.7, RUN = 2.1;
 export function createCelebration(HL, HW) {
   let c = null;
@@ -10,7 +12,7 @@ export function createCelebration(HL, HW) {
     return [a[0] + (b.x - a[0]) * e, a[1] + (b.z - a[1]) * e];
   };
   return {
-    get on() { return !!c; },
+    get on() { return !!c && c.t >= 0; },
     get scorer() { return c ? c.scorer : -1; },
     stop() { c = null; },
     // pos: 全員の位置 [x,z]・mates: 得点側の外野手（近い順）・losers: 失点側
@@ -24,12 +26,12 @@ export function createCelebration(HL, HW) {
         const x = end[0] + Math.cos(ang) * r, z = end[1] + Math.sin(ang) * r, far = Math.hypot(x - from[k][0], z - from[k][1]);
         to[k] = { x, z, d0: 0.35 + n * 0.12, dur: Math.min(2.8, Math.max(0.8, far / 7)) };
       });
-      c = { t: 0, scorer, from, to, end, mates, losers: new Set(losers) };
+      c = { t: -CEL_DELAY, scorer, from, to, end, mates, losers: new Set(losers) };
     },
     step(dt) { if (c && (c.t += dt) >= CEL_S) c = null; },
     // エンジンの位置 (x,z) を見せ場の位置へ置き換える。対象外は null
     place(k, x, z) {
-      if (!c || !(k === c.scorer || c.losers.has(k) || c.to[k])) return null;
+      if (!c || c.t < 0 || !(k === c.scorer || c.losers.has(k) || c.to[k])) return null;
       const w = Math.min(1, (CEL_S - c.t) / BACK), p = at(k, c.t), q = at(k, c.t - 0.06);
       const vx = (p[0] - q[0]) / 0.06 * w, vz = (p[1] - q[1]) / 0.06 * w, spd = Math.hypot(vx, vz);
       let h = null;
@@ -43,7 +45,7 @@ export function createCelebration(HL, HW) {
     },
     // 得点者に寄るカメラ（ピッチの内側から）
     camera() {
-      if (!c || c.t > CEL_S - BACK) return null;
+      if (!c || c.t < 0 || c.t > CEL_S - BACK) return null;
       const gk = [...c.losers].find((k) => k % 11 === 0);
       if (c.t > 2.9 && gk !== undefined) { // 後半は失点側（GK）の落胆へ切り替える
         const g = c.from[gk], D = Math.hypot(g[0], g[1]) || 1, ux = -g[0] / D, uz = -g[1] / D; // 正面（ピッチの内側）から少し斜めに

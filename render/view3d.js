@@ -13,7 +13,7 @@ import { createHeroMark } from './heromark.js';
 import { makeBubbles } from './bubbles.js';
 import { makeSweat } from './sweat.js';
 import {downAt,updateDownPose} from './downPose.js';
-import { createCelebration, CEL_S } from './celebrate.js';
+import { createCelebration, CEL_S, CEL_DELAY } from './celebrate.js';
 import { predictShot, planDive, diveVals, armDistanceSq } from './gkdive.js';
 import { motionClock, strideLength, appendFrames, advancePose } from './motion.js';
 import { createFootwork } from './footwork.js';
@@ -1066,26 +1066,26 @@ export function createView3D(canvas, opt = {}) {
         ref.tx = clamp(bx + 4, -HL + 2, HL - 2); ref.tz = clamp(bz + (bz > 0 ? -4 : 4), -HW - 1, HW + 1); ref.hold = 3;
       }
       if (e[1] === EV.SHOT) { st.auto = { id: 'goal', until: cur.t + 50, who: -1 }; shotGK(e, tick); }
-      if (e[1] === EV.GOAL) { startGoalBall(st.bx >= 0 ? 1 : -1, st.bx, st.bz, st.bh - BALL_R, st.bvv || [0, 0, 0]); st.lastGoal = e[0]; st.rpWait = CEL_S + 2.8; if (opt.onGoal) opt.onGoal(e[0]); }
+      if (e[1] === EV.GOAL) { startGoalBall(st.bx >= 0 ? 1 : -1, st.bx, st.bz, st.bh - BALL_R, st.bvv || [0, 0, 0]); st.lastGoal = e[0]; st.rpWait = CEL_DELAY + CEL_S + 0.2; if (opt.onGoal) opt.onGoal(e[0]); }
       if (e[1] === EV.PKK && e[4] === 1) startGoalBall(st.bx >= 0 ? 1 : -1, st.bx, st.bz, st.bh - BALL_R, st.bvv || [0, 0, 0]); // PK戦のゴールは EV.GOAL が無い（engine/pk.js は EV.PKK の結果 1 だけ）。球がライン上で止まって見えないよう、ネットへ入れる（B46。見た目だけ）
       if (e[1] === EV.GOAL && e[3] >= 0) st.auto = { id: 'chase', until: cur.t + 90, who: e[3] };
       if (e[1] === EV.GOAL) { // 得点の側は近くの味方が一緒に喜び、相手は落ち込む。観客席も揺れる
         st.cheer = 5;
         const scorer = !e[5] ? pl[e[3]] : null;
-        if (scorer) { pose(scorer, 'celebrate', CEL_S); scorer.pose.scorer = true; scorer.pose.kind = ['slide', 'both', 'jump'][(scorer.look.seed >>> 5) % 3]; scorer.pose.t = -1.9; } // 角まで走ってから喜ぶ（3種。選手ごとに決まる）
+        if (scorer) { pose(scorer, 'celebrate', CEL_S); scorer.pose.scorer = true; scorer.pose.kind = ['slide', 'both', 'jump'][(scorer.look.seed >>> 5) % 3]; scorer.pose.t = -(CEL_DELAY + 1.9); } // 角まで走ってから喜ぶ（3種。選手ごとに決まる）
         const gp = e[3] >= 0 ? pl[e[3]] : { x: bx, z: bz }, mates = [], opp = [], turnTo = (p) => clamp(-wrap(Math.atan2(gp.z - p.z, gp.x - p.x) - p.h), -1, 1);
         const asst = !e[5] && e[4] >= 0 && e[4] !== e[3] ? pl[e[4]] : null; // アシストした選手は、得点者を指す
-        if (asst && !gone(asst) && !asst.pose) { pose(asst, 'celebrate', CEL_S - 2.4); asst.pose.t = -2.4; asst.pose.kind = 'both'; asst.pose.turn = turnTo(asst); }
+        if (asst && !gone(asst) && !asst.pose) { pose(asst, 'celebrate', CEL_S - 2.4); asst.pose.t = -(CEL_DELAY + 2.4); asst.pose.kind = 'both'; asst.pose.turn = turnTo(asst); }
         for (let i = 0; i < 22; i++) { if (pl[i] === scorer || pl[i] === asst || gone(pl[i])) continue; const d = Math.hypot(pl[i].x - gp.x, pl[i].z - gp.z); ((i < 11 ? 0 : 1) === e[2] ? mates : opp).push([d, i]); }
         mates.sort((a, b) => a[0] - b[0]);
         for (const [d, i] of mates.slice(0, 5)) if (d < 45 && !pl[i].pose) {
           const p = pl[i], seed = p.look.seed;
           pose(p, 'celebrate', 1.7 + (seed % 3) * .12);
-          p.pose.t = -2.1 - ((seed >>> 8) % 5) * .1;
+          p.pose.t = -(CEL_DELAY + 2.1) - ((seed >>> 8) % 5) * .1;
           p.pose.turn = turnTo(p);
           p.pose.kind = ['open', 'both', 'jump'][(seed >>> 3) % 3]; // 得点者を囲んで、抱きに行く・両手を上げる・跳ぶ
         }
-        for (const [d, i] of opp) if (!gone(pl[i])) { const q = pl[i], gk = i % 11 === 0; pose(q, 'sad', CEL_S - (q.look.seed % 3) * .15); q.pose.kind = gk ? 'slap' : ['knees', 'down', 'head', 'hip'][(q.look.seed >>> 6) % 4]; q.pose.t = -(q.look.seed % 5) * .08; } // 失点側: 膝に手・膝をつく・頭を抱える・手を腰。GK はピッチを叩く
+        for (const [d, i] of opp) if (!gone(pl[i])) { const q = pl[i], gk = i % 11 === 0; pose(q, 'sad', CEL_S - (q.look.seed % 3) * .15); q.pose.kind = gk ? 'slap' : ['knees', 'down', 'head', 'hip'][(q.look.seed >>> 6) % 4]; q.pose.t = -CEL_DELAY - (q.look.seed % 5) * .08; } // 失点側: 膝に手・膝をつく・頭を抱える・手を腰。GK はピッチを叩く
         if (scorer && span < 0.2) cele.start(e[3], mates.filter(([d]) => d < 45).slice(0, 5).map(([, i]) => i).concat(asst && !gone(asst) && !mates.slice(0, 5).some(([, i]) => i === e[4]) ? [e[4]] : []).filter((i) => i % 11 !== 0), opp.map(([, i]) => i), pl.map((p) => [p.x, p.z]));
       }
       else if (e[1] === EV.SAVE && pl[e[3]].pose && pl[e[3]].pose.plan) { /* 飛びつきは SHOT で始まっている */ }

@@ -15,7 +15,6 @@ import {pitchNames} from './pitchNames.js';
 import {ExtremeAura,EXTREME_PREF} from './extremeAura.js';
 import {sinceResume} from './diag.js';
 import {MatchControls} from './matchControls.js';
-import {set3dGoalDelay} from './goalTiming.js';
 const RESUME_GUARD_MS = 1000; // 実機の復帰時にキャンバスがタップを受ける問題の暫定対策
 const IDLE_FPS = 15;
 const IDLE_AFTER_MS = 600;
@@ -92,7 +91,6 @@ export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, mat
   fpsRef.current = fps;
   const camRef = useRef(initialCamera(cam, defaultCam, followTarget)), userChose = useRef(false), cb = useRef(onReplay), [rp, setRp] = useState(false), [goal, setGoal] = useState(false);
   cb.current = onReplay; // 親の関数は描画のたびに替わるので、最新のものを ref から呼ぶ
-  useEffect(() => { set3dGoalDelay(true); return () => set3dGoalDelay(false); }, []);
   useEffect(() => { api.current?.setEvents(events); }, [events, frame]); // エンジンのイベント記録を動き・自動カメラへ
   useEffect(() => { if (cues && cues.length) api.current?.addCues(cues); }, [cues]); // 選手の吹き出し（エンジンの演出キュー）
   const [nm, setNm] = usePreference('match.names','near',{persist:!transient,legacy:'fb3d:names',valid:v=>['near','all','own','none'].includes(v)}), [bl, setBl] = usePreference('match.bub','all',{persist:!transient,legacy:'fb3d:bub',valid:v=>['all','few','none'].includes(v)}), [sw, setSw] = usePreference('match.sweat','on',{persist:!transient,legacy:'fb3d:sweat',valid:v=>['on','off'].includes(v)});

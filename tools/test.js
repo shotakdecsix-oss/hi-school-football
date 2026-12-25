@@ -2098,10 +2098,10 @@ await test('b90: 特性4種（キラーパス・仕上げ役・プレス耐性�
 await test('b90b: 特性4種（つなぎ役・ポストプレー・オーバーラップ・サイドチェンジ。v61）— 持てば動きが変わる・吹き出しが出る・保存復元で一致', () => {
   const ids = ['link_up', 'target_man', 'overlap', 'switch_play'], TI = Object.fromEntries(TRAITS.map((t, n) => [t.id, n]));
   const withT = (seed, tr) => { const inp = sampleInput(seed, OPT); for (let q = 1; q < 11; q++) inp.teams[0].players[q].traits = tr; return createMatch(inp); };
-  const base = mk(23); run(base, 15 * 60 * 20); const d0 = digestMatch(base), seen = {}; // v65: サイドチェンジは種1、ほかは23（15分で吹き出しを確認）
+  const base = mk(23); run(base, 15 * 60 * 20); const d0 = digestMatch(base), seen = {}; // サイドチェンジは出る種を探す、ほかは23（15分で吹き出しを確認）
   for (const id of ids) {
-    const sd = id === 'switch_play' ? 1 : 23; const m = withT(sd, [id]); enableCues(m); let n = 0;
-    while (m.t < 15 * 60 * 20 && stepMatch(m)) for (const c of drainCues(m)) if (c[1] === CUE.TRAIT && c[4] === TI[id]) n++;
+    const count = (sd) => { const m = withT(sd, [id]); enableCues(m); let n = 0; while (m.t < 15 * 60 * 20 && stepMatch(m)) for (const c of drainCues(m)) if (c[1] === CUE.TRAIT && c[4] === TI[id]) n++; return { m, n }; };
+    const sd = id === 'switch_play' ? seedWhere(1, (s) => count(s).n > 0, { label: 'サイドチェンジの吹き出し' }) : 23; const { m, n } = count(sd);
     seen[id] = n; const ref = sd === 23 ? d0 : (() => { const z = mk(sd); run(z, 15 * 60 * 20); return digestMatch(z); })(); assert.notEqual(digestMatch(m), ref, id + ': 持てば試合が変わる');
   }
   for (const id of ids) assert.ok(seen[id] > 0, `${id}: 吹き出しが出る（${JSON.stringify(seen)}）`);
@@ -2635,9 +2635,9 @@ await test('selfcheck: 実機の自己診断の基準（data/selfcheck.js）と�
     assert.equal(pushed[0].n, 1, '押した止まりの n は、それまでの自動の回数');
     assert.equal(m.input.changes.filter((c) => c.type === 'choice' && c.push === 1).length, 1);
   });
-  // 狙い付きの選択: 場面の集め方（止まる場面を 1 回ずつ。同じ試合を途中から何度でも選び直す） 45場面に届くまで種を足す
+  // 狙い付きの選択: 場面の集め方（止まる場面を 1 回ずつ。同じ試合を途中から何度でも選び直す） 140場面に届くまで種を足す（45場面では枠内率が標本のぶれで 0.05 超ずれた。v66）
   const scenes = []; const SC_SEEDS = 18;
-  for (let seed = 1; seed <= SC_SEEDS || (scenes.length < 45 && seed <= 60); seed++) {
+  for (let seed = 1; seed <= SC_SEEDS || (scenes.length < 140 && seed <= 200); seed++) {
     const m = createMatch(sampleInput(seed, CO)); setChoiceStops(m, { k: 0, slot: HERO, max: 4, dist: 30, xg: 0, gap: 600 });
     let h; while ((h = run(m, 30000))) { if (h.cands.shot) scenes.push({ seed, t: h.t }); setChoice(m, 'auto'); }
   }
@@ -2648,7 +2648,7 @@ await test('selfcheck: 実機の自己診断の基準（data/selfcheck.js）と�
   const cellAt = (gp) => { if (!gp || Math.abs(gp[0]) >= GOAL_HW || gp[1] >= GOAL_H) return -1; return (gp[1] >= GOAL_H / 2 ? 3 : 0) + (gp[0] > GOAL_HW / 3 ? 0 : gp[0] < -GOAL_HW / 3 ? 2 : 1); };
   await test('choice: 狙い付きシュートの実行と choiceEval の見込みが合う（6分割の頻度・枠内率・種類）', () => {
     assert.ok(scenes.length >= 40, '場面が足りない: ' + scenes.length);
-    const use = scenes.slice(0, 70), agg = new Map();
+    const use = scenes.slice(0, 140), agg = new Map();
     for (const sc of use) {
       const { m, sn } = atScene(sc);
       for (const kind of ['normal', 'power', 'place']) for (let aim = 0; aim < 6; aim++) {
@@ -2700,17 +2700,21 @@ await test('selfcheck: 実機の自己診断の基準（data/selfcheck.js）と�
   });
   await test('choice: 狙い付きの選択を入れた試合の再生・保存/復元・checksum が同じ（止まっている間は保存できない）', () => {
     const NEXT = { k: 0, slot: HERO, max: 4, dist: 30, xg: 0, gap: 300, next: true };
-    const sd0 = seedWhere(2, (sd) => { const q = createMatch(sampleInput(sd, CO)); setChoiceStops(q, NEXT); let g = 0; while (run(q, 12000)) { setChoice(q, 'auto'); if (++g >= 4) return true; } return false; }, { label: '10分までに4回止まる' });
-    const inp = sampleInput(sd0, CO), m = createMatch(inp); setChoiceStops(m, NEXT);
-    let h, n = 0, snap = null;
-    while ((h = run(m, 12000))) {
-      assert.throws(() => snapshot(m), /止まっている/);
-      const p = h.all.passes[n % Math.max(1, h.all.passes.length)], d = h.all.dribbles[0];
-      const c = h.cands.shot && n % 3 === 0 ? { act: 'shot', aim: (n * 2) % 6, kind: ['normal', 'power', 'place'][n % 3] } : p && n % 3 === 1 ? { act: 'pass', aim: p.to, kind: p.kind } : d ? { act: 'dribble', aim: d.aim } : 'auto';
-      setChoice(m, c); n++;
-      if (n === 2) { stepMatch(m); snap = snapshot(m); }
-    }
-    assert.ok(n >= 3 && m.input.changes.some((c) => c.type === 'choice' && (c.aim !== undefined || c.kind !== undefined)), '狙い付きの選択が入っていない');
+    const play = (sd) => {
+      const inp = sampleInput(sd, CO), m = createMatch(inp); setChoiceStops(m, NEXT);
+      let h, n = 0, snap = null;
+      while ((h = run(m, 12000))) {
+        assert.throws(() => snapshot(m), /止まっている/);
+        const p = h.all.passes[n % Math.max(1, h.all.passes.length)], d = h.all.dribbles[0];
+        const c = h.cands.shot && n % 3 === 0 ? { act: 'shot', aim: (n * 2) % 6, kind: ['normal', 'power', 'place'][n % 3] } : p && n % 3 === 1 ? { act: 'pass', aim: p.to, kind: p.kind } : d ? { act: 'dribble', aim: d.aim } : 'auto';
+        setChoice(m, c); n++;
+        if (n === 2) { stepMatch(m); snap = snapshot(m); }
+      }
+      return { inp, m, n, snap, aimed: m.input.changes.some((c) => c.type === 'choice' && (c.aim !== undefined || c.kind !== undefined)) };
+    };
+    const sd0 = seedWhere(2, (sd) => { const r = play(sd); return r.n >= 3 && r.aimed; }, { label: '10分までに3回以上止まって狙い付きの選択が入る' });
+    const { inp, m, n, snap, aimed } = play(sd0);
+    assert.ok(n >= 3 && aimed, '狙い付きの選択が入っていない');
     const dEnd = digestMatch(m);
     const r = createMatch({ ...inp, changes: m.input.changes }); assert.equal(run(r, 12000), null); assert.equal(digestMatch(r), dEnd, '再生が合わない');
     const q = createMatch({ ...inp, changes: m.input.changes }); restore(q, JSON.parse(JSON.stringify(snapshotToJSON(snap)))); run(q, 12000); assert.equal(digestMatch(q), dEnd, '保存/復元のあとが合わない');

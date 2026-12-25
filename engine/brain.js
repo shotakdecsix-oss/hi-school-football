@@ -36,6 +36,7 @@ const REPLAN = 8, REACT = REACT_BASE; // REACT: 守備側がボールの動き�
 // 役割ごとに、ボールの位置に合わせて陣形がどれだけ前後するか（攻撃時／守備時）。順は G C S D M W A F
 const KX_ATT = [0, 0.95, 1.2, 0.85, 1, 1, 1, 1]; // CBもSBも、ボールに合わせて高く上がる（最終ラインと中盤が離れない）
 const KX_DEF = [0, 0.95, 0.95, 1, 1, 1, 0.9, 0.65];
+const NOPR_D = 16.5, NOPR_HW = 20.16; // v66
 const PRESS_BIAS = [1, 1.7, 1.15, 0.95, 1, 1.05, 1.1, 1.25]; // プレスに行きやすさ（小さいほど行く）
 const UR = [[1, 0], [0.7071, 0.7071], [0, 1], [-0.7071, 0.7071], [-1, 0], [-0.7071, -0.7071], [0, -1], [0.7071, -0.7071]];
 const CH = [-0.65, -0.33, 0, 0.33, 0.65]; // 裏へ抜ける動きの横位置（ピッチ幅に対する割合）
@@ -282,6 +283,8 @@ function assignDefense(m, k, dir, bx, by, own) {
   let a = -1, b = -1, c3 = -1, ta = 1e9, tb = 1e9, tc3 = 1e9;
   const gkHold = own >= 0 && m.slot[own] === 0; // 相手のGKが持っているときは寄せない（v35: SHOの判断でv24の動きに戻した。v33 は1人だけ寄せていた）
   const press = !gkHold && bx * dir <= tc.zMax; // プレス開始位置: ボールがこれより敵陣側にあるうちは、寄せずに形を保つ
+  // v66: 相手がPA内で持っている間は寄せる役を出さない（SHO。自ゴール前のロストからの失点を減らす）。戻すなら deep を常に false
+  const deep = own >= 0 && HL - bx * dir <= NOPR_D && Math.abs(by) <= NOPR_HW;
   for (let s = 1; s < 11 && press; s++) {
     const i = j0 + s;
     if (act[i] !== ACT.HOME) continue;
@@ -291,6 +294,7 @@ function assignDefense(m, k, dir, bx, by, own) {
     if (pa[i] === ACT.PRESS) tt *= 0.8; // 役割がころころ変わらないように
     if (tt < ta) { c3 = b; tc3 = tb; b = a; tb = ta; a = i; ta = tt; } else if (tt < tb) { c3 = b; tc3 = tb; b = i; tb = tt; } else if (tt < tc3) { c3 = i; tc3 = tt; }
   }
+  if (deep) { a = -1; b = -1; c3 = -1; }
   if (a >= 0) act[a] = ACT.PRESS;
   // 標準はカバー1人。ゲーゲンプレスの窓（nPress 2〜3）では、近い2番目・3番目も寄せる（tgt = 主役。別の角度から保持者を囲む）
   if (tc.nPress >= 2 && b >= 0 && tb < 2.6) { act[b] = ACT.PRESS; tgt[b] = a; }

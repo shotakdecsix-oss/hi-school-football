@@ -36,7 +36,7 @@ const BLK = 0.75, PRS_S = 0.3, ZN = 36, CONT = 1.0;
 // 撃つとき（v20）: まともな見込みの（SHOT_A0〜SHOT_A0+SHOT_AW）シュートは、その位置の価値 xtA を手放さずに済む（撃つのはチャンスを生かすこと）。見込みが低いシュートは手放す（撃たない）
 const SHOT_A0 = 0.06, SHOT_AW = 0.05;
 // 撃った球の精度（v32。SHOの指摘: ドフリーでも大きく枠を外す）: 寄せられていない（圧力 0.35 未満）ほど角度の誤差を最大 SHT_FREE(0.5) 減らす。SHT_SG・SHT_V は全体の倍率・初速の上乗せ（1・0 で従来と同じ）
-const SHT_SG = 0.72, SHT_V = 0, SHT_FREE = 0.5;
+const SHT_SG = 0.72, SHT_V = 0, SHT_FREE = 0.85, SHT_FREEZ = 0.75; // v66: 寄せられていないシュートは横（SHT_FREE）も上下（SHT_FREEZ）もぶれを減らす。戻すなら 0.5・0
 // 遠いシュートの弾道（v49。遠くから撃つと、設計どおり 0.9m の高さで着くはずが、空気抵抗と着地の弾みで遅く低く着いていた〔25m で着く速さ 約12m/s・高さ 0.2m。着く前に地面で弾む〕。GKがほぼ全部止めていた）:
 //  ①SHT_VF: ゴールまで SHT_VD0(14m) から SHT_VDW(12m) かけて、初速に最大 SHT_VF(m/s) を上乗せ（強く振り抜く）②ゴールまでの距離が SHT_ZD0(12m) を超えるほど、上向きの速さ vz を、ゴールの前で高さ SHT_ZT(0.9m) になる値（stepBall で解く）へ寄せる
 const SHT_HVZ = 1.0, SHT_VF = 4, SHT_VD0 = 14, SHT_VDW = 12, SHT_ZD0 = 12, SHT_ZDW = 6, SHT_ZT = 0.9;
@@ -152,6 +152,7 @@ const lobMemo = (m, D, ux, uy) => {
   let r = lobW.get(key); if (r === undefined) { r = lobPlan(i / 2, wa / 4, wc / 4); lobW.set(key, r); }
   return r;
 };
+const CKT_X = 14, CKT_Y = 7; // コーナーの浮き球の狙い: ゴールラインから CKT_X m 以内・中央から CKT_Y m 以内
 const CK_LOB_MIN = 16, SPS_B = 1; // セットプレー（v34）。コーナーの浮き球は落下点まで CK_LOB_MIN m 以上（近い味方への短い浮き球をやめる。v33 までは約4割が15m未満）。SPS_B=設定したやり方（短く・クロス・直接）の加点（価値は 0.1 前後なので、設定どおりになる）
 const CRX_X = 38, CRX_Y = 13, CRX_BX = 22, CRX_BY = 17, CRX_D0 = 8, CRX_D1 = 40, CRX_H = 0.85, CRX_T = 0.75, CRX_B = 0.016; // CRX_B: クロスを上げること自体の価値（こぼれ球・コーナー。シュートの SHOT_B と同じ） // クロス（v26）: 蹴る位置（ゴールから 38m 以内・横 13m 以上外）・受け手の落下点（ゴールから 22m 以内・横 17m 以内）・距離の範囲・ヘディングの見込みの倍率
 const LOB_K = 1.0, AIR_H = 1.9; // 浮き球の見込みの調整・接触の高さ 1.5m での空中の難しさ（brain.js の onTouch: 1.5×(1.5-0.9)+1）
@@ -448,7 +449,7 @@ function kick(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg, cvq = 0, wpsi = 0) {
 const XG_PEN = 0.76; // ペナルティキックの xG（記録用。実測 0.765）
 // 試合の記録のシュートごとの xG（v40）。AI の見込み（shotQ。位置・圧力・コースの相手・シュート能力）を、このエンジンで実際に点になった割合に合わせた値（標準どうし 300試合・13,000本から等張回帰。tools/xgcal.js で作り直せる）。
 // 見込み（raw）はそのまま記録の最後（e[8]）にも残す。近い距離は GK が止めるので、見込みが高くても実際の得点率は約0.14 で頭打ち。エンジンを変えたら tools/xgcal.js で測り直す。
-const XG_CAL = [[0,0],[0.007,0.009],[0.01,0.018],[0.013,0.02],[0.016,0.028],[0.02,0.028],[0.023,0.035],[0.031,0.04],[0.043,0.049],[0.053,0.063],[0.069,0.081],[0.101,0.091],[0.109,0.126],[0.118,0.161],[0.129,0.201],[0.139,0.204],[0.198,0.239],[1,0.239]]; // v65: 段B のあとで作り直し（300試合・種 1〜。tools/xgcal.js）。v64: 段3 のあとで作り直し（150試合）。v49: 300試合の等張回帰
+const XG_CAL = [[0,0],[0.005,0.008],[0.011,0.016],[0.014,0.017],[0.016,0.026],[0.027,0.03],[0.048,0.056],[0.063,0.106],[0.094,0.121],[0.116,0.171],[0.139,0.216],[0.208,0.255],[1,0.255]]; // v66: 作り直し（300試合・種 1〜。tools/xgcal.js と同じ条件）。v65: 段B のあとで作り直し（300試合・種 1〜。tools/xgcal.js）。v64: 段3 のあとで作り直し（150試合）。v49: 300試合の等張回帰
 function xgCal(r) {
   for (let q = 1; q < XG_CAL.length; q++) if (r <= XG_CAL[q][0]) { const a = XG_CAL[q - 1], b = XG_CAL[q]; return a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]); }
   return XG_CAL[XG_CAL.length - 1][1];
@@ -486,7 +487,7 @@ export function aimPlan(c, aim, kind) {
   const v0 = (clamp(16 + SHT_V + c.sht, 18 + SHT_V, 32 + SHT_V) + SHT_VF * clamp((D - SHT_VD0) / SHT_VDW, 0, 1)) * SH_KM[kind], zt = SH_Z[row];
   const vz = solveVz(D, v0, 0, 12, zt, c.kr, c.wd);
   const sigA = SHT_SG * Math.max(0.045, 0.45 - 0.018 * (c.sht + (c.fin || 0))) * (1 + 0.35 * c.press) * (1 - SHT_FREE * clamp(1 - c.press / 0.35, 0, 1)) * clamp(D / 18, 0.6, 1.4) * c.oE * SH_KS[kind];
-  return { ax, ay, D, v0, vz, sigA, sigS: 0.06, sdz: c.hi ? SHT_HVZ : 1.8, zt };
+  return { ax, ay, D, v0, vz, sigA, sigS: 0.06, sdz: (c.hi ? SHT_HVZ : 1.8) * (1 - SHT_FREEZ * clamp(1 - c.press / 0.35, 0, 1)), zt };
 }
 export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して種類別の最良を m.cq に書くだけ（実行しない・状態を変えない） // ot（ワンタッチ。brain.js の onTouch から {pf, vb, bz}）があるときは、止めずに蹴るほうが良ければ蹴って true を返す（ボールの扱いの記録も済ませる）。そうでなければ false（このあと onTouch が止める）
   const { px, py, vx, vy, team, slot, role, ab, vmax, acc, F, N, t, seed } = m;
@@ -558,6 +559,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
     const ex = dx - x, ey = dy - y, D = Math.sqrt(ex * ex + ey * ey);
     if (D < 3 || D > 55 || (sp === SP.THROW && D > ((trI & TRAIT_BIT.long_throw) ? 36 : 24))) return; // ロングスロー: 最大約36m
     if (sp === SP.CORNER && D > 8 && D < CK_LOB_MIN && !(D <= 26 && st === 1)) return; // コーナー: 近い味方への浮き球はしない（短いコーナーは地面のパス）
+    if (sp === SP.CORNER && D > 8 && !(D <= 26 && st === 1) && (HL - dx * dir > CKT_X || Math.abs(dy) > CKT_Y)) return; // コーナーの浮き球はゴール前を狙う（手前の味方へ蹴って届かないのをやめる）
     if (cross && (D < CRX_D0 || D > CRX_D1 || HL - dx * dir > CRX_BX || Math.abs(dy) > CRX_BY)) return; // クロス: 落下点はゴール前
     const dfx = dx * dir, dfy = dy * dir, lkv = m.lk[i * NP + j], pd = pressureAt(m, dx, dy, k, aw) * m.sepK[j] * (1 - K_LK_S * lkv); // 受け手が動き出しで離れられる分を見込む（連携が深いと、離れて受けやすい）
     const air = cross || (sp === SP.CORNER && D > 8 && !(st === 1 && D <= 26)); // 設定が「短く」のコーナーは、26m までは地面のパス // コーナーは浮き球でゴール前へ
@@ -730,7 +732,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
     vz = clamp((0.9 + 4.9 * te * te - BALL_R) / te, 0.5, 9);
     const wz = sp === SP.DFK ? 0 : clamp((D - SHT_ZD0) / SHT_ZDW, 0, 1); // 直接FK は v41 で合わせた弾道のまま
     if (wz > 0) vz += wz * (solveVz(D, v0, 0.5, 12, SHT_ZT, m.kr, m.wdD ? m.wdD[dir > 0 ? 1 : 0] : null) - vz);
-    vz += normal4(seed, t, i, 34) * (F[F_B + 2] > 0.9 ? SHT_HVZ : 1.8); // 頭・胸の高さからのシュート（ヘディング・ボレー）は上下の誤差を小さく（バーを越える・地面に叩きつけるのが多すぎた）
+    vz += normal4(seed, t, i, 34) * (F[F_B + 2] > 0.9 ? SHT_HVZ : 1.8) * (sp === SP.DFK || sp === SP.PEN ? 1 : 1 - SHT_FREEZ * clamp(1 - press / 0.35, 0, 1)); // 頭・胸の高さからのシュート（ヘディング・ボレー）は上下の誤差を小さく（バーを越える・地面に叩きつけるのが多すぎた）
     if (vz < 0) vz = 0;
     kick(m, i, ax, ay, v0, vz, SHT_SG * Math.max(0.045, 0.45 - 0.018 * (sht + fin)) * (1 + 0.35 * press) * (1 - SHT_FREE * clamp(1 - press / 0.35, 0, 1)) * clamp(D / 18, 0.6, 1.4) * oE, 0.06, 36, sp === SP.DFK ? sht : 0);
     }

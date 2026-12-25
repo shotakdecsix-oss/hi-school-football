@@ -293,6 +293,32 @@ export function reactTicks(m, p, press) {
   return Math.round(clamp((8 + (18 + 0.8 * (20 - m.ab[p * NAB + AB.DEC])) * q * q) * m.tac[m.team[p]].reactK, 6, 50)); // reactK: 指示 テンポ（標準 1）
 }
 
+// 自陣深くの持ち出し（v67 SHO）: 相手がPA内の持ち手に寄せない（v66）と、自ゴール前でボールを動かすだけで時間が過ぎることがある。
+// 自陣深く（ゴールラインから X0 m 以内で最大・X1 m で 0）で、寄せられていなくて（圧力 PR 未満）、チームの保持が T0 秒より長いほど（T1 秒かけて最大）、
+// 前へ進めて、向かう先に相手がいないパス・運びだけに加点する（全体の前進の価値は変えない）。K=0 で v66 と同じ。
+export const OWNB = { K: 0.01, X0: 20, X1: 35, T0: 6, T1: 10, PR: 0.35 };
+export function ownBoxW(m, fx, press) {
+  const st = m.N[I.POSST];
+  if (OWNB.K <= 0 || st < 0) return 0;
+  return clamp(((m.t - st) * 0.05 - OWNB.T0) / OWNB.T1, 0, 1) * clamp((OWNB.X1 - (fx + HL)) / (OWNB.X1 - OWNB.X0), 0, 1) * clamp(1 - press / OWNB.PR, 0, 1);
+}
+// (x,y) から (tx,ty) の少し先までの通り道に相手がいない度合い（3m 以内で 0・8m 離れて 1）
+function openAhead(m, k, x, y, tx, ty, aw) {
+  const ex0 = tx - x, ey0 = ty - y, L = Math.sqrt(ex0 * ex0 + ey0 * ey0);
+  if (L < 1e-6) return 0;
+  const ex = ex0 * (L + 6) / L, ey = ey0 * (L + 6) / L, D2 = ex * ex + ey * ey;
+  let dm = 1e9;
+  for (let q = (1 - k) * 11; q < (1 - k) * 11 + 11; q++) {
+    if (aw && aw[q] < 0.5) continue;
+    let s = ((m.px[q] - x) * ex + (m.py[q] - y) * ey) / D2;
+    s = s < 0 ? 0 : s > 1 ? 1 : s;
+    if (s <= 0) continue; // 後ろの相手は数えない
+    const cx = x + ex * s - m.px[q], cy = y + ey * s - m.py[q], d2 = cx * cx + cy * cy;
+    if (d2 < dm) dm = d2;
+  }
+  return clamp((Math.sqrt(dm) - 3) / 5, 0, 1);
+}
+
 // 保持者 i が運ぶ先の候補を全部採点して、cb(価値, 目標x, 目標y, 走る強さ, 距離) に渡す。
 // 価値 = 運んだ先のxt + 相手の圧力が減る分 + 今の勢いを続ける分 − 途中で奪われる危険。hold=true のときは「その場でボールを守る」も候補に入れる。
 export function carryOptions(m, i, press, hold, cb, aw, fresh) { // aw: 認知（見えている度合い。省略は全員が見えている）
@@ -303,6 +329,7 @@ export function carryOptions(m, i, press, hold, cb, aw, fresh) { // aw: 認知�
   const vh = zoneCap(m, k, dir, fx, fy, press, xt(fx, fy) * prsF(press) * wv * latM(ap, fx, fy), shtF, aw, wv * latM(ap, fx, fy), fnI); // いまの位置の価値（運ぶ先の価値の割引の基準）
   const sp = Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]), lossV = LOSS_W * (1 - WIN_K * wa) * ap.lossK * xt(-fx, fy) + KEEP, pr = press > 1 ? 1 : press;
   const held = fresh ? 0 : (m.t - N[I.GOT]) * 0.05, tired = held > ap.hold0 ? HOLD_W * (held - ap.hold0) : 0; // 持ち続けた時間によるぶん
+  const obw = ownBoxW(m, fx, press);
   for (let li = hold ? -1 : 0; li < 2; li++) {
     for (let u = 0; u < (li < 0 ? 1 : 7); u++) {
       const L = li < 0 ? 0 : CL[li], ux = li < 0 ? 0 : CD[u][0], uy = li < 0 ? 0 : CD[u][1];
@@ -328,7 +355,8 @@ export function carryOptions(m, i, press, hold, cb, aw, fresh) { // aw: 認知�
       const mom = m.pOn ? MOM * (0.4 + 0.6 * (sp > 5 ? 1 : sp / 5)) * (dist > 0.1 ? (m.fcx[i] * ex + m.fcy[i] * ey) / dist : -1)
         : sp > 1.5 ? MOM * (sp > 5 ? 1 : sp / 5) * (dist > 0.1 ? (vx[i] * ex + vy[i] * ey) / (sp * dist) : -1) : 0;
       const V = K_DRIB * (keep * (gainCap(zoneCap(m, k, dir, dfx, dfy, pd, xt(dfx, dfy) * prsF(pd) * wv * latM(ap, dfx, dfy), shtF, aw, wv * latM(ap, dfx, dfy), fnI), vh, HL - fx, GAIN_KC) + KEEP + RELIEF * (press - pd)) - (1 - keep) * lossV) + mom - (li < 0 ? 0 : CARRY_COST + CARRY_M * dist + tired);
-      cb(V, dx, dy, pace, dist, li < 0 ? 7 : u, keep);
+      const ob = obw > 0 && li >= 0 && dfx > fx ? OWNB.K * obw * clamp((dfx - fx) / 10, 0, 1) * openAhead(m, k, x, y, dx, dy, aw) * keep : 0; // v67: 自陣深くの持ち出し
+      cb(V + ob, dx, dy, pace, dist, li < 0 ? 7 : u, keep);
     }
   }
 }
@@ -500,7 +528,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
   const x = px[i], y = py[i], fx = x * dir, fy = y * dir;
   const fin = sp === SP.NONE ? finOf(m, i) * finNear(fx, fy) : 0; // 仕上げ役（B90）: ゴール近くの SHT の精度の加点（シュートの散らばり・撃つ見込み・記録の xG・choiceEval が同じ値。初速は変えない）
   const aw = m.pOn ? seeAll(m, i, sp !== SP.NONE) : null; // 認知: 自分から見て、周りの選手がどれだけ分かっているか（オフなら全員が分かっている）。再開の最初のプレーは、周りを見渡せる
-  const press = pressureAt(m, x, y, k), line = offsideLine(m, k);
+  const press = pressureAt(m, x, y, k), line = offsideLine(m, k), obw = ownBoxW(m, fx, press); // obw: 自陣深くの持ち出し（v67）
   const sig = 0.04 + 0.008 * (20 - (ab[A + AB.DEC] + ab[A + AB.VIS]) / 2); // 見え方の誤差（点数に対する割合）
   const vis = gk ? GK_VIS : 10 + 2.5 * ab[A + AB.VIS]; // 見える範囲 (m)。GKは後ろからピッチ全体を見渡せる（v24。前線の味方へのロングキックの候補に入る）
   const pas = ab[A + AB.PAS], lng = gk ? ab[A + AB.GKD] : ab[A + AB.LNG];
@@ -600,6 +628,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
     if (lu > 0) { const sb = lu * clamp((dfx - line + 8) / 8, 0, 1); xtv *= 1 + LURE_X * sb; lp *= 1 - sb; } // 擬似カウンター: ライン裏への行き先を高く、長いパスの減点を外す
     let V = K_PASS * (p * (gainCap(zoneCap(m, k, dir, dfx, dfy, pd, xtv * prsF(pd) * wv * latM(ap, dfx, dfy), cross ? CRX_H * (0.4 + 0.06 * (0.6 * ab[B + AB.HED] + 0.4 * ab[B + AB.SHT])) : 0.4 + 0.06 * ab[B + AB.SHT], aw, wv * latM(ap, dfx, dfy), cross ? CRX_H * 0.4 * finOf(m, j) : finOf(m, j)), vh0, HL - fx, GAIN_KP) + KEEP) - (1 - p) * (lw * xt(-dfx, dfy) + KEEP)) + 0.012 * ap.reliefK * press * p - lp + (cross ? CRX_B : 0) + (D < 14 ? ap.shortB : 0) + (dfx < fx - 3 ? ap.backB : 0) - ap.passCost + PRG_B * Math.max(0, 2 * wv - 1) * p * prsF(pd) * clamp((dfx - fx - PRG_G0) / PRG_GW, 0, 1) * clamp(1 - (fx - PRG_Z0) / (PRG_Z1 - PRG_Z0), 0, 1);
     if ((trI & TRAIT_BIT.playmaker) && !cross && !gk && (sp === SP.NONE || sp === SP.FK)) V += K_TR_PM * p * clamp((dfx - fx - 6) / 14, 0, 1) * (space ? 1 : clamp((dfx - line + 6) / 6, 0, 1)); // キラーパス（B90）: 裏・前方への決定的なパスを選びやすい（成功見込み p を掛ける＝通らないパスは選ばない）
+    if (obw > 0 && !cross && dfx > fx) V += OWNB.K * obw * clamp((dfx - fx) / 12, 0, 1) * openAhead(m, k, x, y, dx, dy, aw) * p * (1 - clamp(pd, 0, 1)); // v67: 自陣深くの持ち出し（前へ・前に相手がいない向き）
     if (!cross) V += swB(dy) * p * (1 - clamp(pd, 0, 1)); // サイドチェンジ（B90 2回目）: 空いた逆サイドへの展開を選びやすい（成功見込み p・受ける所の空き具合を掛ける）
     let swn = 0;
     rbn = m.ochg.length ? reqBonus(m, j) : 0; // E4-b: 「要求」中の味方へのパスの加点。実行・見込み・choiceEval は同じ候補の点数（consider の w）を使うので、同じ値になる

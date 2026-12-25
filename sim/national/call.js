@@ -46,6 +46,11 @@ export function pickCall({ seed, season, window, age, level, overall, recent }) 
   return null;
 }
 
+// A代表の対戦国の目標総合（内部値。SHO 2026-12-25）: 強さ50以上 14.0+0.04×(強さ−50)、50未満 14.0−0.06×(50−強さ)。データのある国の値も同じ式で作ってある。日本（強さ50）は140。
+export const nationTarget = (a) => (a >= 50 ? 140 + 0.4 * (a - 50) : 140 - 0.6 * (50 - a));
+// 簡易の試合で使う国の強さ。A代表は遊ぶ試合と同じ物差し、U-20・U-23 は従来どおり（代表チームの強さ＋差）
+export const nationStrength = (nation, team) => (team === 'a' ? nationTarget(nation.a) : ntStrength(team) + nationGap(nation, team));
+
 // 親善試合の簡易の結果（窓の週の NT.games 本）。相手は仮の国リスト（N-2 で強さ表に置き換え）。score は [日本, 相手]
 // first: 初招集（追加招集）。出番はベンチから。min は出場分、rating は出ていなければ null
 // 窓の週の対戦国（国の強さ表から。同じ窓の中で続けて同じ国にならない）。簡易の結果も遊べる試合も同じ相手。gap = その代表の強さとの差。team は代表（u20・u23・a）
@@ -86,7 +91,8 @@ export function ntLine({ seed, key, g, team, first, overall, position, score }) 
 export function ntGames({ seed, season, window, team, first, overall, position }) {
   const key = `${season}:${window}`, mine = ntStrength(team), games = [], foes = ntOpponents({ seed, season, window, team });
   for (let g = 0; g < NT.games; g++) {
-    const { name: opp, gap } = foes[g], score = simpleScore(seed, `${season}:nt:${window}:${g}`, mine, mine + gap);
+    const { code, name: opp } = foes[g], japan = team === 'a' ? nationTarget(ntRef(team)) : mine;
+    const score = simpleScore(seed, `${season}:nt:${window}:${g}`, japan, nationStrength(NT_NATIONS.find((n) => n.id === code), team));
     const { us, min, goals, rating } = ntLine({ seed, key, g, team, first, overall, position, score });
     games.push({ opp, score: [us, score[1]], min, goals, rating });
   }

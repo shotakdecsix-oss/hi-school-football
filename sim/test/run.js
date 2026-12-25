@@ -308,6 +308,7 @@ await import('./benchSize.js');
 await import('./liveLineup.js');
 await import('./nationalForm.js');
 await import('./nationAbility.js'); // B23 対戦国の能力値 段1
+await import('./nationOpponent.js'); // B23 段2
 await import('./nationalBand.js');
 await import('./schoolGrade.js');
 await import('./playerDetail.js'); // 代表・J 共通の選手詳細

@@ -7,7 +7,7 @@ import { goldenText } from './nationalGolden.mjs';
 import { P } from '../success/rng.js';
 import { NP } from '../national/rng.js';
 
-const GOLDEN = 'bd8f35898529a3953a3f900a8483df6d464c9fb7f8502d0e004435a4758b5ef5'; // 切り出す前（N-4 の main）の出力
+const GOLDEN = 'e2338398d8a9cf28337d464d2c59d3e0fd5663bfc04528e3f561e82dbd2c73e0'; // A代表の簡易の強さを新しい物差しにした値（SHO 2026-12-25。U-20・U-23 の出力は切り出し前と同じ）
 const text = goldenText();
 assert.equal(createHash('sha256').update(text).digest('hex'), GOLDEN, '切り出しで結果が変わった');
 

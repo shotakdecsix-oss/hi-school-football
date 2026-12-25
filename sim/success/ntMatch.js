@@ -1,6 +1,8 @@
 // 代表の親善試合（B65 N-2）: 遊べる試合の準備と、結果を hero.nt の形にする変換。
 // 名簿は架空名、対戦国は国の強さ表の実名。リーグ戦と同じ規定（90分・同点は引き分け）。
 // match.js の prepareMatch（{ nt: true, game }）から呼ぶ。match.js を import しない（循環を避ける）。状態を変えない。
+import { nationOpponent, nationTarget } from '../national/opponent.js';
+import { NATIONS } from '../../data/nations.js';
 import { RULES } from '../../data/rules.js';
 import { NT, NT_TEAMS, NT_KIT, NT_STYLE } from './consts.js';
 import { nationKit } from '../../data/teamKits.js';
@@ -22,17 +24,23 @@ import { P, rand } from './rng.js';
 
 export { nationStyle } from '../national/match.js';
 
+// A代表の日本は対戦国と同じ物差し（14.0相当。SHO 2026-12-25）。ntStrength('a') は招集基準・簡易計算でも使うので変えず、名簿の生成だけに足す。U-20・U-23 は変えない
+const NT_A_SQUAD_ADD = 10;
+const squadLevel = (team) => ntStrength(team) + (team === 'a' ? NT_A_SQUAD_ADD : 0);
+
 // 代表チームの名簿（架空名・24人＋主人公）。同じ季・同じ代表なら同じ顔ぶれ
 export function ntSquad(state, team, hero) {
   const season = state.season;
-  return [...createTeammates(state.seed, `日本代表:${team}`, ntStrength(team), hero, { season, day: openingDay(season) }), hero];
+  return [...createTeammates(state.seed, `日本代表:${team}`, squadLevel(team), hero, { season, day: openingDay(season) }), hero];
 }
 // 親善と大会で共通の接続。サクセス側が主人公の先発・指示と選手の生成方法を決める。
 export function prepareSuccessNtMatch(state, { team, hero, start, day, opponentId, opponentName, gap, matchSeed, rules, instr, weather }) {
   const { seed, season } = state;
   const own = ntSquad(state, team, hero);
-  const generated = createTeammates(seed, `${opponentName}代表`, ntStrength(team) + gap, null, { season, day: openingDay(season) });
-  const opponent = renameForeign(seed, season, opponentId, generated);
+  // B23: 対戦国の実データは A代表の値。U-20・U-23 の相手には使わない。A代表でデータの無い国も同じ目標総合で作る
+  const nation = team === 'a' ? NATIONS.find((n) => n.id === opponentId) : null;
+  const generated = createTeammates(seed, `${opponentName}代表`, nation ? nationTarget(nation.a) : squadLevel(team) + gap, null, { season, day: openingDay(season) });
+  const opponent = (team === 'a' ? nationOpponent(seed, season, opponentId, generated) : null) ?? renameForeign(seed, season, opponentId, generated);
   return prepareNationalMatch({
     seed, matchSeed, day, own, opponent, opponentId, ownStyle: NT_STYLE,
     ...(start ? { forceStart: HERO_ID } : { forceBench: HERO_ID }), rules, weather,

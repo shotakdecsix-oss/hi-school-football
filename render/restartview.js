@@ -70,6 +70,7 @@ export const RV2 = {
   WIND: 0.36, SWING: 0.16, // スローイン: 振りかぶりの始まり（投げる時刻の何秒前）・振り抜きの始まり
   HAND_H: 2.08,     // 頭上の球の中心の高さ（描画の中心）
 };
+const CK_OUT = 34; // コーナーは蹴ったあと、外から戻るまで計画を残す（tick）
 const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 
 export function createRestartView() {
@@ -87,16 +88,18 @@ export function createRestartView() {
       const g = inferRestart(e, frameAt(e[0]) || cur);
       if (!g) { s.plan = null; return null; }
       P = s.plan = { key, tp: e[0], ...g, tR: -1, taker: -1, lock: 0, stand: standSpot(g.type, g.rx, g.ry, g.ad), O: 0, Oh: 0, dO: 0, fadeI: -1, fadeO: 0, b: { ph: 0, still: 0, t0: 0 }, rise: -1, riseT: 0.5, backX: 0, backZ: 0, dead: 0 };
-      // 助走の向き（蹴る人から見て後ろ）。コーナーは場内へ・ゴールキックはゴール側・ほかは相手ゴールと反対側
+      // 助走の向き（蹴る人から見て後ろ）。コーナーはピッチの外へ・ゴールキックはゴール側・ほかは相手ゴールと反対側
       const sx = g.rx > 0 ? 1 : -1, sy = g.ry > 0 ? 1 : -1;
       let bx, bz;
-      if (g.type === SP.CORNER) { bx = -sx * 0.8; bz = -sy * 0.6; }
+      if (g.type === SP.CORNER) { bx = sx * 0.5; bz = sy * 0.87; }
       else if (g.type === SP.GKICK) { bx = sx; bz = 0; }
       else { const gx = g.ad * HL - g.rx, gz = -g.ry, d = Math.hypot(gx, gz) || 1; bx = -gx / d; bz = -gz / d; }
       const L = Math.hypot(bx, bz) || 1; P.backX = bx / L; P.backZ = bz / L;
       let D = RV2.DMAX[g.type] || 0; // ピッチの外へ出ない長さにする
       const lim = (v, d, h) => (d > 0 ? Math.max(0, (h - 0.6 - v)) / d : d < 0 ? Math.max(0, (v + h - 0.6)) / -d : 1e9);
-      D = Math.min(D, lim(P.stand[0], P.backX, HL), lim(P.stand[1], P.backZ, HW));
+      if (g.type !== SP.CORNER) D = Math.min(D, lim(P.stand[0], P.backX, HL), lim(P.stand[1], P.backZ, HW));
+      // コーナー: エンジンの立つ位置は球の内側なので、描画だけ球の外側（タッチライン側）へ移す（w = 0〜1 の割合）
+      P.shiftX = g.type === SP.CORNER ? g.rx + sx * 0.2 - P.stand[0] : 0; P.shiftZ = g.type === SP.CORNER ? g.ry + sy * 0.75 - P.stand[1] : 0; P.w = 0; P.dw = 0;
       P.D = D;
       if (g.type === SP.THROW) { // スローインの蹴る人は、エンジンの規則（ボールが出た位置に最も近い味方の外野手）で、中断の始まりに決まる
         const f = frameAt(e[0]) || cur; let bi = -1, bd = 1e9;
@@ -107,7 +110,7 @@ export function createRestartView() {
     // 再開の記録（先読み）: あれば蹴る人・時刻が決まる
     P.tR = -1;
     for (let i = i0 + 1; i < log.length; i++) { const r = log[i]; if (r[1] === 11) { P.tR = r[0]; if (P.taker !== r[3]) { if (P.taker >= 0 && P.lock) { P.fadeI = P.taker; P.fadeO = P.O; P.O = 0; P.Oh = 0; } P.taker = r[3]; P.lock = 1; P.rise = -1; } break; } if (r[1] === 1 || r[1] === 4 || r[1] === 5) { s.done = P.key; s.plan = null; return null; } }
-    if (P.tR >= 0) { P.tKick = (P.tR + RV2.REL - 1) * DT; P.fK = P.tR + RV2.REL; if (cur.t > P.fK + 8) { s.done = P.key; s.plan = null; return null; } }
+    if (P.tR >= 0) { P.tKick = (P.tR + RV2.REL - 1) * DT; P.fK = P.tR + RV2.REL; if (cur.t > P.fK + (P.type === SP.CORNER ? CK_OUT : 8)) { s.done = P.key; s.plan = null; return null; } }
     else { if (cur.t > P.tp + 420) { s.done = P.key; s.plan = null; return null; } P.tKick = -1; P.fK = -1; }
     if (!P.lock) P.taker = takerAt(P, cur);
     return P;
@@ -115,6 +118,11 @@ export function createRestartView() {
   // 蹴る人（エンジンの位置 tx, tz）の見た目のずらし（後ろへ O m）。着いたら助走の始点まで下がり、再開が分かったら走り込んで蹴る瞬間に 0
   function runup(P, time, dt, tx, tz) {
     P.dO = 0;
+    if (P.type === SP.CORNER) { // 外側への移し: 近づいたら入り、蹴ったあと戻る
+      const close = Math.hypot(tx - P.stand[0], tz - P.stand[1]) < 4, after = P.tKick >= 0 && time > P.tKick + 0.3, w0 = P.w;
+      P.w = clamp(w0 + (after ? -dt / 1.0 : close || P.tKick >= 0 ? dt / 0.9 : -dt / 0.9), 0, 1);
+      P.dw = dt > 0 ? (P.w - w0) / dt : 0;
+    }
     if (P.fadeI >= 0) { P.fadeO = Math.max(0, P.fadeO - RV2.RUN_MAX * dt); if (P.fadeO <= 0) P.fadeI = -1; }
     const D = P.D, O0 = P.O;
     if (!(D > 0.2)) { P.O = 0; return; }

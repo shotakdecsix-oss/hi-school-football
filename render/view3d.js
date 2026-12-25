@@ -984,7 +984,7 @@ export function createView3D(canvas, opt = {}) {
       if (rplan && (i === rplan.taker || i === rplan.fadeI)) { // 蹴る人の助走（見た目の位置を後ろへずらす。エンジンの位置・蹴る瞬間は変わらない）
         const o = i === rplan.taker ? rplan.O : rplan.fadeO;
         if (o > 0) { x += rplan.backX * o; z += rplan.backZ * o; offB = o > 0.02 ? 1 : 0; }
-        if (i === rplan.taker) { vx += rplan.backX * rplan.dO; vz += rplan.backZ * rplan.dO; spd = Math.hypot(vx, vz); }
+        if (i === rplan.taker) { const w = rplan.w || 0, dw = rplan.dw || 0; x += rplan.shiftX * w; z += rplan.shiftZ * w; if (w > 0.6 && tick * DT < rplan.tKick - 0.05) offB = 1; vx += rplan.backX * rplan.dO + rplan.shiftX * dw; vz += rplan.backZ * rplan.dO + rplan.shiftZ * dw; spd = Math.hypot(vx, vz); }
       }
       p.x = x; p.z = z; p.spd = spd; p.vx = vx; p.vz = vz;
       if (p.strike && tick * DT > p.strike.time + 0.24) { p.strike = null; p.kick = 0; }

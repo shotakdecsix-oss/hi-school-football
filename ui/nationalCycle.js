@@ -73,7 +73,7 @@ function QuickPlay({ event, onClose, onGame, onStep, onCycle }) {
   ];
   const execute = (run) => { onClose(); run(); };
   return html`<${HomeDialog} title="簡易で進める" onClose=${onClose}>
-    <p>観戦せず結果を確定します。未招集のときは前回の名簿を使用。条件に合わない場合はおまかせになります。</p>
+    <p>観戦せず結果を確定します。観戦と同じ戦術・計算です（1試合に数秒。4年分は数分）。未招集のときは前回の名簿を使用。条件に合わない場合はおまかせになります。</p>
     ${range ? html`<p role="status">「${range.label}」を簡易で進めますか？</p>
       <div class="nat-btns"><button onClick=${() => setRange(null)}>戻る</button><button class="primary" onClick=${() => execute(range.run)}>確定して進む</button></div>`
       : html`<div class="nat-btns">${choices.map((choice, index) => html`<button key=${choice.icon} onClick=${() => index === 0 ? execute(choice.run) : setRange(choice)}><${LineIcon} name=${choice.icon}/> ${choice.label}</button>`)}</div>`}

@@ -3,12 +3,13 @@
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { newNational, setSquad, squadPool, setCaptain, assertNational } from '../sim/national/save.js';
 import { autoCall } from '../sim/national/squad.js';
-import { beginCycle, startNextCycle, applyGame, simOne, simStep, simCycle, confirmCall, callKind, callKey, callMade, rosterIds, nextGame, currentStep } from '../sim/national/cycle.js';
+import { beginCycle, startNextCycle, applyGame, confirmCall, callKind, callKey, callMade, rosterIds, nextGame, currentStep } from '../sim/national/cycle.js';
 import { CycleScreen, stepName } from './nationalCycle.js';
 import { NationalSchedule } from './nationalSchedule.js';
 import { prepareCycleMatch, gameOfResult } from './nationalPlay.js';
 import { BaseTactics, MatchTactics } from './nationalTactics.js';
-import { MatchView } from './proMatch.js';
+import { MatchView, Client } from './proMatch.js';
+import { quickPlay } from './nationalQuick.js';
 import { createNationalStore, NATIONAL_SLOTS } from '../sim/national/store.js';
 import { StartScreen, CallScreen } from './nationalScreens.js';
 import { PlayersView } from './nationalPlayers.js';
@@ -158,26 +159,43 @@ function App() {
     const game = gameOfResult(result);
     return queueResult(applyGame(state, game), recentGame(state, game, '試合'));
   });
-  const quick = (simulate) => guard(() => {
-    if (pendingResult.current) return;
-    let latest;
-    const next = simulate(state, undefined, (before, game) => { latest = recentGame(before, game, '簡易進行'); });
-    return queueResult(next, latest);
+  // 簡易進行も観戦と同じエンジンで1試合ずつ計算する（ui/nationalQuick.js）
+  const [progress, setProgress] = useState(null), stopQuick = useRef(false);
+  const quick = (range) => guard(async () => {
+    if (pendingResult.current || busy) return;
+    let latest, client;
+    stopQuick.current = false;
+    setError(''); setBusy(true); setProgress({ count: 0, last: null }); setScreen('quick-run');
+    try {
+      client = new Client();
+      const { next, count, error: failed } = await quickPlay(state, range, {
+        run: (prepared) => client.send('skip', { prepared }), stopped: () => stopQuick.current,
+        onGame: (before, game, n) => { latest = recentGame(before, game, '簡易進行'); setProgress({ count: n, last: latest }); },
+      });
+      if (failed) setError(`${count}試合まで進めて止まりました。${failed.message}`);
+      if (count) await queueResult(next, latest);
+      else { setScreen('cycle'); setBusy(false); }
+    } catch (e) { setError(e.message); setScreen('cycle'); setBusy(false); }
+    finally { client?.close(); setProgress(null); }
   });
   const title = () => { saving.current.catch(() => {}).then(() => { location.href = TOP_URL; }); };
   const onPlayers = () => setScreen('players'), onTactics = () => setScreen('tactics');
   return html`<main class=${`sx pro nat screen-${screen}`+(screen==='cycle'&&themeMode!=='pop'?' ds-dark':'')}>
-    ${state && !['cycle', 'schedule', 'players', 'tactics', 'prep', 'result-save', 'versus'].includes(screen) ? html`<${HeadRow} right=${html`<small class="bar-state" role="status">${notice}</small><${GearMenu}><button type="button" onClick=${() => setSaves(true)}><${LineIcon} name="save"/> セーブ</button><button type="button" onClick=${title}><${LineIcon} name="flag"/> タイトル</button></${GearMenu}>`}><strong>${label(state)}</strong></${HeadRow}>` : null}
+    ${state && !['cycle', 'schedule', 'players', 'tactics', 'prep', 'result-save', 'versus', 'quick-run'].includes(screen) ? html`<${HeadRow} right=${html`<small class="bar-state" role="status">${notice}</small><${GearMenu}><button type="button" onClick=${() => setSaves(true)}><${LineIcon} name="save"/> セーブ</button><button type="button" onClick=${title}><${LineIcon} name="flag"/> タイトル</button></${GearMenu}>`}><strong>${label(state)}</strong></${HeadRow}>` : null}
     ${error && screen !== 'result-save' ? html`<p class="sx-error" role="alert">${error} <button onClick=${() => setError('')}>閉じる</button></p>` : null}
     ${screen === 'boot' ? html`<div class="sx-body">${error ? html`<button onClick=${title}>タイトル</button>` : html`<p class="loading">読み込み中…</p>`}</div>` :
       screen === 'start' ? html`<${StartScreen} successPlayers=${hall} canContinue=${hasAuto} onStart=${start} onBack=${title}
         onContinue=${() => store.latest().then(({ state: s }) => resume(s)).catch((e) => setError(e.message))} onLoad=${() => setSaves(true)} onHall=${() => setScreen('hall')}/>` :
       screen === 'hall' ? html`<${HallScreen} onBack=${() => setScreen('start')}/>` :
+      screen === 'quick-run' ? html`<section class="sx-body sx-wait" aria-label="簡易進行">
+        <p role="status">試合を計算中…（${(progress?.count ?? 0) + 1}試合目）</p>
+        ${progress?.last ? html`<p>直前: 日本 ${progress.last.score.join(' – ')} ${progress.last.opponent}</p>` : null}
+        <button onClick=${() => { stopQuick.current = true; }}>この試合で止める</button></section>` :
       screen === 'versus' ? html`<${NationalVersus} prepared=${prepared} opponentId=${nextGame(state)?.opp} onContinue=${() => setScreen('match')}/>` :
       screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName="日本" nationalOpponent=${nextGame(state)?.opp} mode="watch" intervene onFinish=${finishMatch} onBack=${() => { setPrepared(null); setScreen('prep'); }}/>` :
       screen === 'result-save' ? html`<section class="sx-body sx-wait" aria-label="試合結果の保存">
         ${busy ? html`<p role="status">試合結果を保存中…</p>` : html`<p class="sx-error" role="alert">${error}</p><button class="primary" onClick=${saveResult}>保存を再試行</button>`}</section>` :
-      screen === 'cycle' ? html`<${CycleScreen} state=${state} recent=${recent} profile=${label(state)} notice=${notice} busy=${busy} onPlay=${play} onCall=${() => goCall(null)} onTactics=${onTactics} onPlayers=${onPlayers} onSchedule=${() => setScreen('schedule')} onGame=${quick(simOne)} onStep=${quick(simStep)} onCycle=${quick(simCycle)} onNext=${act(() => startNextCycle(state))} onSaves=${() => setSaves(true)} onTitle=${title}/>` :
+      screen === 'cycle' ? html`<${CycleScreen} state=${state} recent=${recent} profile=${label(state)} notice=${notice} busy=${busy} onPlay=${play} onCall=${() => goCall(null)} onTactics=${onTactics} onPlayers=${onPlayers} onSchedule=${() => setScreen('schedule')} onGame=${quick('game')} onStep=${quick('step')} onCycle=${quick('cycle')} onNext=${act(() => startNextCycle(state))} onSaves=${() => setSaves(true)} onTitle=${title}/>` :
       screen === 'schedule' ? html`<${NationalSchedule} state=${state} busy=${busy} onHome=${() => setScreen('cycle')} notice=${notice} onSaves=${() => setSaves(true)} onTitle=${title} onPlay=${play} onTactics=${onTactics} onPlayers=${onPlayers}/>` :
       screen === 'players' ? html`<${PlayersView} mode=${state.pool.mode} players=${squadPool(state)} roster=${rosterIds(state)} captain=${state.captain ?? null} onCaptain=${guard((id) => commit(setCaptain(state, id)).catch(() => {}))} onBack=${() => setScreen('cycle')}/>` :
       screen === 'tactics' ? html`<${BaseTactics} state=${state} busy=${busy} onSave=${saveBase} onBack=${() => setScreen('cycle')}/>` :

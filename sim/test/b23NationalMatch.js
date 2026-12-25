@@ -6,8 +6,8 @@ import { prepareNtMatch } from '../success/ntMatch.js';
 import { prepareNtCupMatch } from '../success/ntCup.js';
 import { joinClub } from './successJoin.js';
 
-// beffe47（D-2の切り出し前）の形。ユニフォームを除いた準備結果（名簿とエンジン入力）。親善6試合・大会3試合。
-const expected = '86740ee567d49712aba29850d8e072a24976ec4aa1491241a1da1c8b12429b81';
+// beffe47（D-2の切り出し前）の形に、B23 段2（相手を対戦国の実データに）の差（相手側の名簿・選手だけ）を反映した値。ユニフォームを除いた準備結果（名簿とエンジン入力）。親善6試合・大会3試合。
+const expected = 'cd8021d1cbf4a6d4aa031a20185591a363069526800eebe3904d1d13f2d1b670';
 const prepared = [];
 for (const seed of [11, 29, 73]) {
   const initial = newSuccess(seed);
@@ -21,5 +21,5 @@ for (const seed of [11, 29, 73]) {
 }
 // ユニフォーム（kits。見た目だけ）は比べない。
 const actual = createHash('sha256').update(JSON.stringify(prepared, (k, v) => (k === 'kits' ? undefined : v))).digest('hex');
-assert.equal(actual, expected, '代表戦の名簿・試合入力が切り出し前と一致する');
-console.log('OK B23 D-2: 親善6試合・大会3試合の準備結果が切り出し前と一致');
+assert.equal(actual, expected, '代表戦の名簿・試合入力が基準と一致する');
+console.log('OK B23 D-2: 親善6試合・大会3試合の準備結果が基準と一致');

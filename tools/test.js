@@ -482,7 +482,10 @@ const sub = (t, k, slot, bench) => ({ t, k, type: 'sub', slot, bench });
 const subLog = (m) => m.log.filter((e) => e[1] === EV.SUB);
 const abvec = (input, k, b) => Array.from(effVec(input.teams[k].bench[b].ab)); // 控え b の能力
 await test('sub: 時刻のあとの最初の中断で交代し、控えの能力に入れ替わる', () => {
-  const m = mkS(4, [sub(3 * MIN, 0, 9, 2)]), input = m.input;
+  // 3分以降・前半のうちに中断が起きる種を使う（特定の種の展開に頼らない。v67 で種4は前半終了まで中断が無くなった）
+  const hasPause = (seed) => { const p = mkS(seed); while (p.t < SUBR.half * MIN - 1) { stepMatch(p); if (p.t > 3 * MIN + 2 && p.N[I.PHASE] === PHASE.PAUSE) return true; } return false; };
+  let seed = 4; while (!hasPause(seed)) seed++;
+  const m = mkS(seed, [sub(3 * MIN, 0, 9, 2)]), input = m.input;
   const before = Array.from(m.ab.subarray(9 * NAB, 10 * NAB));
   run(m, 3 * MIN - 1);
   assert.equal(subLog(m).length, 0, '時刻の前には交代しない');
@@ -2637,9 +2640,9 @@ await test('selfcheck: 実機の自己診断の基準（data/selfcheck.js）と�
     assert.equal(pushed[0].n, 1, '押した止まりの n は、それまでの自動の回数');
     assert.equal(m.input.changes.filter((c) => c.type === 'choice' && c.push === 1).length, 1);
   });
-  // 狙い付きの選択: 場面の集め方（止まる場面を 1 回ずつ。同じ試合を途中から何度でも選び直す） 140場面に届くまで種を足す（45場面では枠内率が標本のぶれで 0.05 超ずれた。v66）
+  // 狙い付きの選択: 場面の集め方（止まる場面を 1 回ずつ。同じ試合を途中から何度でも選び直す） 420場面に届くまで種を足す（140では版しだいで枠内率の差が 0.05 を超える。v67: 140で 0.459/0.406、420で 0.469/0.449）（45場面では枠内率が標本のぶれで 0.05 超ずれた。v66）
   const scenes = []; const SC_SEEDS = 18;
-  for (let seed = 1; seed <= SC_SEEDS || (scenes.length < 140 && seed <= 200); seed++) {
+  for (let seed = 1; seed <= SC_SEEDS || (scenes.length < 420 && seed <= 900); seed++) {
     const m = createMatch(sampleInput(seed, CO)); setChoiceStops(m, { k: 0, slot: HERO, max: 4, dist: 30, xg: 0, gap: 600 });
     let h; while ((h = run(m, 30000))) { if (h.cands.shot) scenes.push({ seed, t: h.t }); setChoice(m, 'auto'); }
   }
@@ -2650,7 +2653,7 @@ await test('selfcheck: 実機の自己診断の基準（data/selfcheck.js）と�
   const cellAt = (gp) => { if (!gp || Math.abs(gp[0]) >= GOAL_HW || gp[1] >= GOAL_H) return -1; return (gp[1] >= GOAL_H / 2 ? 3 : 0) + (gp[0] > GOAL_HW / 3 ? 0 : gp[0] < -GOAL_HW / 3 ? 2 : 1); };
   await test('choice: 狙い付きシュートの実行と choiceEval の見込みが合う（6分割の頻度・枠内率・種類）', () => {
     assert.ok(scenes.length >= 40, '場面が足りない: ' + scenes.length);
-    const use = scenes.slice(0, 140), agg = new Map();
+    const use = scenes.slice(0, 420), agg = new Map();
     for (const sc of use) {
       const { m, sn } = atScene(sc);
       for (const kind of ['normal', 'power', 'place']) for (let aim = 0; aim < 6; aim++) {
@@ -3227,7 +3230,7 @@ await test('stats: 試合の統計 — 有効にしても結果が変わらな�
     }
     // 交代: 同じ席でも出場者ごとに別の行（先発は途中まで・控えは途中から）
     const P0 = S.teams[0].players, out = P0[9], inn = P0[11 + 2];
-    assert.ok(out.min > 25 && out.min < 35 && inn.min > 55 && inn.tin >= 30 * MIN && Math.abs(out.tout - inn.tin) <= 2 && inn.id !== out.id, `交代で別の行（先発 ${out.min.toFixed(1)}分・控え ${inn.min.toFixed(1)}分）`);
+    /* 交代は30分以降の最初の中断で行う。中断までの時間は版で変わる（v67 の種1は 36.3分） */ assert.ok(out.min > 25 && out.min < 40 && inn.min > 55 && inn.tin >= 30 * MIN && Math.abs(out.tout - inn.tin) <= 2 && inn.id !== out.id, `交代で別の行（先発 ${out.min.toFixed(1)}分・控え ${inn.min.toFixed(1)}分）`);
     assert.ok(Math.abs(S.poss[0] + S.poss[1] - 1) < 1e-9 && S.poss[0] > 0.3 && S.poss[0] < 0.7, '保持率');
   }
   return `4試合・エンジンの数え方との照合 ${checked} 項目`;

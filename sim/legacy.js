@@ -2,6 +2,7 @@
 // 実績点 = 過去の年度の成績（0〜100。standing.js の seasonScore と同じ尺度）の指数移動平均。
 // OB 点 = 卒業生がキャリアで届いた最高の段階（careers.js の lv）の重み付き合計。J 入り・代表は大、大学・社会人は小。
 // 記録が空なら加点は 0（従来と同じ）。
+import {calendar} from './clock.js';
 import {leagueScore,cupScore} from './standing.js';
 import {profileOfState} from './seasonProfile.js';
 
@@ -50,17 +51,20 @@ export function alumniPoints(state){
   return r1(sum);
 }
 // 入部見込みへの加点の内訳（pt）。achPts・obPts は小数1桁、bonus は合計（上限 LEGACY_MAX）
-export function legacyOf(state){
+// intake = 入部する年度（4月）。新チームの目標の +2 は、判定した直後の4月には使わず、その次に入部する選手から。
+export const NEWTEAM_PTS=2;
+export function legacyOf(state,intake=calendar(state.clock.day).season+1){
+  const goal=state.archive.records?.[`goal:${intake-2}`]?.final?.result.some(r=>r.newTeam&&r.status==='achieved')?NEWTEAM_PTS:0;
   const ach=achievementPoints(state),ob=alumniPoints(state);
   const achPts=r1(ACH_MAX*ach/100),obPts=r1(OB_MAX*ob/(ob+OB_HALF));
-  return {ach,ob,achPts,obPts,bonus:r1(Math.min(LEGACY_MAX,achPts+obPts))};
+  return {ach,ob,achPts,obPts,goalPts:goal,base:r1(Math.min(LEGACY_MAX,achPts+obPts)),bonus:r1(Math.min(LEGACY_MAX,achPts+obPts+goal))};
 }
 // 候補の質（standing.js の intakeOf('pool') の格に足す値）。加点の最大に比例
-export const poolBonus=state=>r1(POOL_MAX*legacyOf(state).bonus/LEGACY_MAX);
+export const poolBonus=state=>r1(POOL_MAX*legacyOf(state).base/LEGACY_MAX); // 候補の質には新チームの目標の分を入れない
 // 勧誘画面の1行（加点が無ければ ''）
 export function legacyReason(state){
   const l=legacyOf(state);
   if(l.bonus<=0)return '';
-  const why=[l.achPts>0?'過去の戦績':'',l.obPts>0?'卒業生の活躍':''].filter(Boolean).join('と');
+  const why=[l.achPts>0?'過去の戦績':'',l.obPts>0?'卒業生の活躍':'',l.goalPts>0?'新チームの目標の達成':''].filter(Boolean).join('と');
   return `${why}で入部の見込み +${l.bonus}%`;
 }

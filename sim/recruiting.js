@@ -162,17 +162,17 @@ export function scoutingRanges(state,id){
 // 値は格 0 の学校で引く pt。格が上がると減り、格 50 以上は 0（標準校・強豪と、しるしの無い古い保存は従来どおり）。
 export const RIVAL_PULL={S:55,A:50,B:45,C:38,D:28,E:12};
 export const rivalPull=(state,id)=>lowStartOn(state)?(RIVAL_PULL[highSchoolRank(roleScore(state.persons[id]))]??0)*Math.max(0,1-standingOf(state)/50):0;
-export function admissionChance(state,id) {
+export function admissionChance(state,id,year) {
   const {local,coop,amb}=state.persons[id].pers,obs=state.recruit.obs[id]||0;
   // 学校の実績・OB の加点（sim/legacy.js。記録から毎回計算、最大 +15pt。記録が空なら 0）
-  return Math.max(0,Math.min(100,local+coop-amb+Math.max(0,obs/25-1)*10+legacyOf(state).bonus-rivalPull(state,id)));
+  return Math.max(0,Math.min(100,local+coop-amb+Math.max(0,obs/25-1)*10+legacyOf(state,year).bonus-rivalPull(state,id)));
 }
 // ゲーム用の暫定的な進路モデル。確率の再抽選はせず、本人の既存の志向で選ぶ。
 export function choosesOwnSchool(player){return player.pers.local+player.pers.coop>=player.pers.amb+50;}
 // 入部するかどうか。種・人物・年・視察量と志向だけで決まる（保存なし）。年度更新（3/31）の実際の判定も、2月の結果発表も、この関数を使う。year は入部する年度
 export const admissionResult=(state,id,year)=>state.recruit.legacyOffers?.includes(id)
   ?choosesOwnSchool(state.persons[id])
-  :randomInt(state.meta.seed,PURPOSE.recruitRoll,id,year,0,99)<admissionChance(state,id);
+  :randomInt(state.meta.seed,PURPOSE.recruitRoll,id,year,0,99)<admissionChance(state,id,year);
 // 視察量に応じてぼかした能力ランクの見立て（視察100で確定。recruitRecommendation と同じ式）
 export function estimatedRank(state,id){
   return state.recruit.obs[id]?highSchoolRank(estimatedScore(state,id)):null;

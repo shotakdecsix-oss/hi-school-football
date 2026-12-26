@@ -1,3 +1,4 @@
+import {NewTeamGoal} from './newTeamGoal.js';
 import {html,useMemo} from './vendor/preact-htm.js';
 import {graduationNotice,retirementCeremony} from '../sim/ceremonies.js';
 import {dateLabel} from '../sim/clock.js';
@@ -12,14 +13,14 @@ import {schoolPortraitKit} from './schoolPortraitKit.js';
 import {LineIcon} from './lineIcon.js';
 import {AutumnKickoff} from './autumn.js';
 
-function matchLabel(state, match) {
+export function matchLabel(state, match) {
   const comp = competitionTitle(state.comps[match.comp].name);
   return `${comp}・${schoolDisplayName(state,opponentId(state,match))}戦`;
 }
 
 // 引退の日（B207）: 全員のカードを1画面に並べてスクロールで見る。
 // 定期報告の下のボタンはホームでは隠れる（dashboard.css）ので、1枚ずつ送る形にはしない。
-export function RetirementCeremony({state,report,onAcknowledge,busy,readOnly}) {
+export function RetirementCeremony({state,report,onAcknowledge,onChange,busy,readOnly}) {
   const {lastMatch,cards} = useMemo(()=>retirementCeremony(state,report),[state,report]);
   return html`<section class="period-report coach-report soft-ui" aria-label="引退の日">
     <header><h2><${LineIcon} name="team"/> 引退の日</h2><small>${dateLabel(report.day)}${lastMatch?` · ${matchLabel(state,lastMatch)}`:''}${cards.length?` · 3年生${cards.length}人`:''}</small></header>
@@ -35,7 +36,7 @@ export function RetirementCeremony({state,report,onAcknowledge,busy,readOnly}) {
           <blockquote>「${card.quote}」</blockquote>
         </div>
       </article>`)}</div>`:html`<p>3年生が引退しました。</p>`}
-      ${readOnly?null:html`<${AutumnKickoff} state=${state}/>`}
+      ${readOnly?null:html`<${AutumnKickoff} state=${state}/><${NewTeamGoal} state=${state} busy=${busy} onChange=${onChange}/>`}
     </div>
     <footer class="actions">
       <button class="primary" disabled=${busy} onClick=${()=>onAcknowledge(report.id)}>${readOnly?'ニュースへ戻る':'確認して続ける'}</button>

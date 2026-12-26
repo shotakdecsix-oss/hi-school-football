@@ -17,7 +17,9 @@ import {ABILITY_LABELS} from './abilityLabels.js';
 import {LEVELS,eventLabel,destinationOf} from '../sim/careers.js';
 import {WHY_LABEL} from '../sim/suspensions.js';
 import {breakthroughPhrases} from './breakthroughPopup.js';
-import {GrowthPeriod,WeeklyGrowth,growthDescription,growthArrows} from './coachParts.js';
+import {yearAwards} from '../sim/yearAwards.js';
+import {targetLabel} from '../sim/newTeamGoal.js';
+import {GrowthPeriod,WeeklyGrowth,growthArrows} from './coachParts.js';
 import {weekArrows} from '../sim/trainingFeel.js';
 import {competitionProgress} from '../sim/coach.js';
 import {html,useState} from './vendor/preact-htm.js';
@@ -33,7 +35,7 @@ import {primaryPosition} from '../sim/players.js';
 import {transitionReason} from '../sim/seasonTransition.js';
 import {ConversionReport} from './conversion.js';
 import {judgeTarget,judgeExtra} from '../sim/yearGoals.js';
-import {RetirementCeremony} from './ceremonies.js';
+import {RetirementCeremony,matchLabel} from './ceremonies.js';
 import {RetirementIntro} from './retirement.js';
 import {LineIcon} from './lineIcon.js';
 import {schoolKit} from '../data/kits.js';
@@ -86,7 +88,7 @@ export function successTargets(state,report) {
   if(report?.kind!=='alumni')return [];
   return report.params.items.filter(it=>['gradpro','turnpro'].includes(it.note)&&state.persons[it.id]&&primaryPosition(state.persons[it.id])!=='GK').map(it=>it.id);
 }
-export function ReportScreen({state,report,busy,onAcknowledge,onAct,onPage,onSuccess,readOnly=false}) {
+export function ReportScreen({state,report,busy,onChange,onAcknowledge,onAct,onPage,onSuccess,readOnly=false}) {
   const [tab,setTab]=useState('概要'),[group,setGroup]=useState('入部'),[member,setMember]=useState(null);
   if(!report)return null;
   if(report.kind==='yearEvent')return html`<${YearEventReport} state=${state} report=${report} onAcknowledge=${onAcknowledge} onPage=${onPage||(()=>onAcknowledge(report.id))}/>`;
@@ -94,7 +96,7 @@ export function ReportScreen({state,report,busy,onAcknowledge,onAct,onPage,onSuc
   if(report.kind==='sponsor')return html`<${SponsorReport} state=${state} report=${report} onAcknowledge=${onAcknowledge} onPage=${onPage||(()=>onAcknowledge(report.id))}/>`;
   if(report.kind==='arc'){const ending=arcEnding(state,report);return html`<section class="period-report coach-report soft-ui" aria-label="ニュースの本文"><header><h2><${LineIcon} name="story"/> 続きもの 結末</h2><small>${dateLabel(ending?.day??report.day)}</small></header><div class="report-body">${ending?html`<${ArcEndingReport} ending=${ending}/>`:html`<p>記録が残っていません。</p>`}</div><footer><button onClick=${()=>onAcknowledge(report.id)}>ニュースへ戻る</button></footer></section>`;} // B79-A4
   if(report.kind==='retirement'){
-    const list=html`<${RetirementCeremony} key=${report.id} state=${state} report=${report} busy=${busy} readOnly=${readOnly} onAcknowledge=${onAcknowledge}/>`;
+    const list=html`<${RetirementCeremony} key=${report.id} state=${state} report=${report} busy=${busy} readOnly=${readOnly} onChange=${onChange} onAcknowledge=${onAcknowledge}/>`;
     // 当日の報告だけ、一覧の前に場面を流す（ニュースから読み直すときは一覧だけ）
     return readOnly?list:html`<${RetirementIntro} key=${report.id} state=${state} report=${report}>${list}<//>`;
   }
@@ -120,11 +122,21 @@ export function ReportScreen({state,report,busy,onAcknowledge,onAct,onPage,onSuc
 }
 
 export const extraTitle=x=>({seniors:'3年生全員が公式戦に出る',grow:'選手を伸ばす',scout:'来年の穴を埋める視察',goals:'公式戦の得点力',rival:'ライバルに勝つ'}[x.kind]||'追加目標');
+function YearAwards({state,review,live}) {
+  const a=yearAwards(state,review,live),rec=t=>`${t.played}試合 ${t.win}勝${t.draw}分${t.loss}敗・得点${t.gf}`;
+  return html`<section class="year-awards" aria-label="今年の表彰"><h3><${LineIcon} name="cups"/> 今年の表彰</h3>
+    ${a.growth.length?html`<div class="award-row">${a.growth.map(r=>html`<article key=${r.id} class="soft-card"><${Portrait} player=${state.persons[r.id]} size=${56}/><small>一番伸びた選手</small><b><${PlayerLabel} player=${state.persons[r.id]}/></b>${r.to===undefined?null:html`<span>総合力 ${r.from.toFixed(1)} → ${r.to.toFixed(1)}</span>`}</article>`)}</div>`:null}
+    ${a.scorer&&state.persons[a.scorer.id]?html`<p>チーム得点王 <b><${PlayerLabel} player=${state.persons[a.scorer.id]}/></b> ${a.scorer.g}得点</p>`:null}
+    ${a.best?html`<p>今年の1試合 <b>${matchLabel(state,a.best)}</b></p>`:null}
+    <p>今年 ${rec(a.tally)}</p>${a.prev?html`<p>前の年 ${rec(a.prev)}</p>`:null}
+  </section>`;
+}
 export function SeasonReviewScreen({state,onClose,onExport,onNext,busy,record=null}) {
-  const [tab,setTab]=useState('成績'),review=record||seasonReview(state),reason=onNext?transitionReason(state):'';
+  const [tab,setTab]=useState('表彰'),review=record||seasonReview(state),reason=onNext?transitionReason(state):'';
   const goal=state.club.coach.goal?.year===review.year?state.club.coach.goal:state.archive.records[`goal:${review.year}`];
+  const teamGoal=goal?.targets.find(t=>t.newTeam),teamDone=teamGoal&&(goal.final?.result.find(r=>r.newTeam)??judgeTarget(state,teamGoal,true)).status==='achieved';
   function assess(c){
-    const target=goal?.targets.find(t=>t.comp===c.id);
+    const target=goal?.targets.find(t=>t.comp===c.id&&!t.newTeam);
     if(!target)return '目標なし';
     const wins=Object.values(state.matches).filter(m=>m.comp===c.id&&winnerOf(m)===state.ownSchool).length;
     const achieved=target.kind==='reach'?judgeTarget(state,target,true).status==='achieved':target.kind==='rank'?c.rank>0&&c.rank<=target.value:wins>=target.value;
@@ -133,5 +145,5 @@ export function SeasonReviewScreen({state,onClose,onExport,onNext,busy,record=nu
   const extraLines=(goal?.extras||[]).map(x=>{const r=goal.final?.extras?.find(e=>e.id===x.id)||judgeExtra(state,x,!!goal.final);return `${extraTitle(x)} · ${{achieved:'達成',missed:'未達',void:'対象外（判定材料なし）',onTrack:'達成圏内',pending:'進行中'}[r.status]} ／ ${r.text}`;});
   const rw=goal?.final?.reward;if(rw?.amount>0)extraLines.push(`目標達成の追加支給 ${rw.amount}万円（${rw.items.map(i=>i.what).join('・')}。翌年度の予算に加算済み）`);
   const squad=state.archive.seasons.find(s=>s.year===review.year)?.squad||[];
-  return html`<section class="period-report coach-report soft-ui" aria-label="年度末の振り返り"><header><h2><${LineIcon} name="week"/> ${review.year}年度の振り返り</h2><small>${record?'記録した年度の結果です':'確認後に卒業・入部して翌年度へ進めます'}</small></header><${TabRow} current=${tab} onSelect=${setTab} items=${['成績','成長',...(record?['当時の部員']:[])].map(t=>({id:t,label:t}))}/><div class="report-body"><${LabelHelpLink}/>${tab==='成績'?html`<${Summary} summary=${record?periodSummary(state,review.summary.from,review.summary.to,true):review.summary} officialOnly=${true}/><div class="report-menu-grid">${review.competitions.map(c=>html`<article><b>${competitionTitle(c.name)}</b><span>${competitionProgress(state,state.comps[c.id])}</span><small>${assess(c)}</small></article>`)}</div>${extraLines.length?html`<div class="goal-extra-lines"><b>物語の目標</b>${extraLines.map(l=>html`<p>${l}</p>`)}</div>`:null}`:tab==='成長'?html`<div class="growth-chips">${review.growth.map(p=>html`<span><b><${PlayerLabel} player=${state.persons[p.id]} grade=${true}/></b>${growthDescription(p.gain)}</span>`)}</div>`:html`<div class="report-member-grid">${squad.map(([id,no,pos,grade])=>html`<div><${Portrait} player=${state.persons[id]}/><span><b>${no} <${PlayerLabel} player=${state.persons[id]}/></b><small>${grade}年 · ${pos}</small></span></div>`)}</div>`}${reason?html`<p class="notice">${reason}</p>`:null}</div><footer class="actions"><button onClick=${onClose}>${record?'年度一覧へ':'ホームへ'}</button><button disabled=${busy} onClick=${onExport}>セーブを書き出す</button>${onNext?html`<button class="primary" disabled=${busy||!!reason} onClick=${onNext}>卒業・入部して翌年度へ</button>`:null}</footer></section>`;
+  return html`<section class="period-report coach-report soft-ui" aria-label="年度末の振り返り"><header><h2><${LineIcon} name="week"/> ${review.year}年度の振り返り</h2><small>${record?'記録した年度の結果です':'確認後に卒業・入部して翌年度へ進めます'}</small></header><${TabRow} current=${tab} onSelect=${setTab} items=${['表彰','成績',...(record?['当時の部員']:[])].map(t=>({id:t,label:t}))}/><div class="report-body"><${LabelHelpLink}/>${tab==='成績'?html`<${Summary} summary=${record?periodSummary(state,review.summary.from,review.summary.to,true):review.summary} officialOnly=${true}/><div class="report-menu-grid">${review.competitions.map(c=>html`<article><b>${competitionTitle(c.name)}</b><span>${competitionProgress(state,state.comps[c.id])}</span><small>${assess(c)}</small></article>`)}</div>${extraLines.length?html`<div class="goal-extra-lines"><b>物語の目標</b>${extraLines.map(l=>html`<p>${l}</p>`)}</div>`:null}`:tab==='表彰'?html`${teamGoal?html`<div class=${`soft-card newteam-result ${teamDone?'done':''}`}><b>新チームの目標: ${targetLabel(state,teamGoal)}</b><span>${teamDone?'達成！ 翌年度に勧誘する選手の入部の見込みが上がります':'未達'}</span></div>`:null}<${YearAwards} state=${state} review=${review} live=${!record}/>`:html`<div class="report-member-grid">${squad.map(([id,no,pos,grade])=>html`<div><${Portrait} player=${state.persons[id]}/><span><b>${no} <${PlayerLabel} player=${state.persons[id]}/></b><small>${grade}年 · ${pos}</small></span></div>`)}</div>`}${reason?html`<p class="notice">${reason}</p>`:null}</div><footer class="actions"><button onClick=${onClose}>${record?'年度一覧へ':'ホームへ'}</button><button disabled=${busy} onClick=${onExport}>セーブを書き出す</button>${onNext?html`<button class="primary" disabled=${busy||!!reason} onClick=${onNext}>卒業・入部して翌年度へ</button>`:null}</footer></section>`;
 }

@@ -1,3 +1,4 @@
+import {retirementDay,newTeamGoalOf,newTeamOptions,homeGoalTargets} from '../sim/newTeamGoal.js';
 import {goalPromptNeeded,newlyAchieved,judgeTarget,judgeExtra} from '../sim/yearGoals.js';
 import {PlayerLabel} from './playerLabel.js';
 import {html,useState,useEffect,useRef} from './vendor/preact-htm.js';
@@ -113,15 +114,17 @@ function StairsLine({state}) {
     <span class="home-stair-pips" aria-hidden="true">${st.steps.map(x=>html`<i key=${x.id} class=${x.done?'done':x.id===cur?'cur':''}>${x.done?'✓':x.id===cur?'●':'・'}</i>`)}</span></p>`;
 }
 function GoalCard({state,onNavigate}) {
-  const g=state.club.coach?.goal,season=calendar(state.clock.day).season,has=g&&g.year===season&&g.targets?.length;
-  if(!has)return html`<section class="home-card home-goal" aria-label="部目標"><header><span class="home-eyebrow"><${LineIcon} name="target"/>部目標</span></header>
-    <p class="home-none">未設定（任意）</p><button class="home-goal-button" onClick=${()=>onNavigate('部')}>目標を決める</button>${(()=>{const xs=g&&g.year===season?g.extras||[]:[],d=xs.filter(x=>judgeExtra(state,x).status==='achieved').length;return xs.length?html`<p class="home-extra" aria-label=${`物語の目標 ${d}／${xs.length}`}><${LineIcon} name="talk"/>物語 ${d}/${xs.length}</p>`:null;})()}<${Q} title="目標"><p>今年度の目標は4〜6月に部の画面で決められます。決めなくても進められます。</p><${StairsLine} state=${state}/><p>${STAIR_NOTE}</p><//></section>`;
-  const rows=g.targets.map(t=>({t,r:judgeTarget(state,t)})).sort((a,b)=>(a.r.status==='achieved')-(b.r.status==='achieved')).slice(0,2);
+  const g=state.club.coach?.goal,season=calendar(state.clock.day).season,retired=retirementDay(state)!==null;
+  const team=newTeamGoalOf(state),pick=retired&&!team&&newTeamOptions(state).length>0,title=team||pick?'新チームの目標':'部目標';
+  const list=homeGoalTargets(state),has=list.length&&!pick;
+  if(!has)return html`<section class="home-card home-goal" aria-label=${title}><header><span class="home-eyebrow"><${LineIcon} name="target"/>${title}</span></header>
+    <p class="home-none">未設定（任意）</p>${retired&&!pick?null:html`<button class="home-goal-button" onClick=${()=>onNavigate('部')}>目標を決める</button>`}${(()=>{const xs=g&&g.year===season?g.extras||[]:[],d=xs.filter(x=>judgeExtra(state,x).status==='achieved').length;return xs.length?html`<p class="home-extra" aria-label=${`物語の目標 ${d}／${xs.length}`}><${LineIcon} name="talk"/>物語 ${d}/${xs.length}</p>`:null;})()}<${Q} title="目標"><p>${pick?'引退後の最初の公式戦の結果が出るまで、部の画面で新チームの目標を1つ選べます。決めなくても進められます。':retired?'今年度の目標を選ぶ期間は終わりました。':'今年度の目標は4〜6月に部の画面で決められます。決めなくても進められます。'}</p><${StairsLine} state=${state}/><p>${STAIR_NOTE}</p><//></section>`;
+  const rows=list.map(t=>({t,r:judgeTarget(state,t)})).sort((a,b)=>!!b.t.newTeam-!!a.t.newTeam||(a.r.status==='achieved')-(b.r.status==='achieved')).slice(0,2);
   const ex=(g.extras||[]).map(x=>judgeExtra(state,x).status),exDone=ex.filter(x=>x==='achieved').length;
-  return html`<section class="home-card home-goal" aria-label="部目標"><header><span class="home-eyebrow"><${LineIcon} name="target"/>部目標</span></header>
-    <ul class="home-goals">${rows.map(({t,r})=>html`<li class=${`goal-${r.status}`} aria-label=${`${targetWord(state,t)} ${(GOAL_MARK[r.status]||GOAL_MARK.pending)[1]}`}><i aria-hidden="true">${(GOAL_MARK[r.status]||GOAL_MARK.pending)[0]}</i><span class="home-word">${targetWord(state,t)}</span></li>`)}</ul>
+  return html`<section class="home-card home-goal" aria-label=${title}><header><span class="home-eyebrow"><${LineIcon} name="target"/>${title}</span></header>
+    <ul class="home-goals">${rows.map(({t,r})=>html`<li class=${`goal-${r.status}`} aria-label=${`${targetWord(state,t)} ${(GOAL_MARK[r.status]||GOAL_MARK.pending)[1]}`}><i aria-hidden="true">${(GOAL_MARK[r.status]||GOAL_MARK.pending)[0]}</i><span class="home-word">${t.newTeam?'新・':''}${targetWord(state,t)}${t.newTeam&&r.status==='missed'?' 届かず':''}</span></li>`)}</ul>
     ${ex.length?html`<p class="home-extra" aria-label=${`物語の目標 ${exDone}／${ex.length}`}><${LineIcon} name="talk"/>物語 ${exDone}/${ex.length}</p>`:null}
-    <${Q} title="目標"><p>${g.year}年度・${g.label}の目標です。✓達成 ▲順調 ●これから ×届かず。</p>${g.targets.map(t=>html`<p>${judgeTarget(state,t).text}</p>`)}<p>詳しくは 部 → 目標。</p><${StairsLine} state=${state}/><p>${STAIR_NOTE}</p><//>
+    <${Q} title="目標"><p>${g.year}年度の目標です。✓達成 ▲順調 ●これから ×届かず。</p>${list.map(t=>html`<p>${t.newTeam?'新チーム ':''}${targetWord(state,t)}: ${judgeTarget(state,t).text}</p>`)}<p>詳しくは 部 → 目標。</p><${StairsLine} state=${state}/><p>${STAIR_NOTE}</p><//>
     <button class="home-link" onClick=${()=>onNavigate('部')}>部で見る</button></section>`;
 }
 // head があるとき（横向きの高校ホーム）は、上の帯と「今日やること」を1段にして自分で描く。head={info,tools}

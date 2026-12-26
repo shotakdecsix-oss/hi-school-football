@@ -1,3 +1,5 @@
+import {NewTeamGoal} from './newTeamGoal.js';
+import {retirementDay} from '../sim/newTeamGoal.js';
 import {copyState} from '../sim/cold.js';
 import {ScreenHelp} from './coachHelp.js';
 import {html,useState} from './vendor/preact-htm.js';
@@ -81,15 +83,20 @@ function extraTitle(state,x) {
 }
 function ClubGoals({state,busy,onChange}) {
   const [editing,setEditing]=useState(false),goal=state.club.coach.goal,fresh=newlyAchieved(state);
-  if(!goal?.targets?.length||editing)return html`<div class="goal-options"><h2><${LineIcon} name="target"/> 今季の部目標を選ぶ（結果の目標・学校）</h2><div>
+  const club=(goal?.targets||[]).filter(t=>!t.newTeam),hideMissed=retirementDay(state)!==null;
+  const shown=club.filter(t=>!hideMissed||judgeTarget(state,t).status!=='missed'); // 引退後は終わった目標を出さない（判定には残る）
+  const team=html`<${NewTeamGoal} state=${state} busy=${busy} onChange=${onChange}/>`;
+  // 引退後は4月用の選択肢を出さない（敗退した大会が入るため）。選び直しのボタンも出さない
+  if(hideMissed&&!club.length)return html`<div class="goal-options">${team}<${StoryGoals} state=${state}/></div>`;
+  if(!club.length||editing&&!hideMissed)return html`<div class="goal-options">${team}<h2><${LineIcon} name="target"/> 今季の部目標を選ぶ（結果の目標・学校）</h2><div>
     ${[...goalOptions(state),...reachOptions(state)].map(o=>html`<article class="soft-card"><h3>${o.label}</h3>
       ${o.targets.map(t=>html`<p>${shortComp(state.comps[t.comp])} ${t.kind==='rank'?`${t.value}位以内`:t.kind==='reach'?`ベスト${t.value}`:`${t.value}勝`}</p>`)}
       <button disabled=${busy} onClick=${async()=>{if(await onChange(s=>chooseGoal(s,o.level)))setEditing(false);}}>この目標にする</button>
     </article>`)}
   </div><${StoryGoals} state=${state}/></div>`;
   return html`<section class="goal-progress">${fresh.length?html`<aside class="goal-celebrate" role="status"><b>🎉 達成</b> ${fresh.map(x=>extraTitle(state,x)).join('、')} <button disabled=${busy} onClick=${()=>onChange(markNotified)}>確認した</button></aside>`:null}
-    <header><h2><${LineIcon} name="target"/> ${goal.year}年度 · ${goal.label}の目標</h2><button onClick=${()=>setEditing(true)}>選び直す</button></header>
-    <div>${goal.targets.map(t=>{const r=judgeTarget(state,t);return html`<article class=${`soft-card goal-${r.status}`}><b>${shortComp(state.comps[t.comp])} <${StatusBadge} status=${r.status}/></b><span>${r.text}</span></article>`;})}</div>
+    <header><h2><${LineIcon} name="target"/> ${goal.year}年度 · ${goal.label}の目標</h2>${hideMissed?null:html`<button onClick=${()=>setEditing(true)}>選び直す</button>`}</header>
+    ${team}<div>${shown.map(t=>{const r=judgeTarget(state,t);return html`<article class=${`soft-card goal-${r.status}`}><b>${shortComp(state.comps[t.comp])} <${StatusBadge} status=${r.status}/></b><span>${r.text}</span></article>`;})}</div>
     <${StoryGoals} state=${state}/>
   </section>`;
 }

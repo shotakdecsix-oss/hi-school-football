@@ -26,7 +26,12 @@ export function createCelebration(HL, HW) {
         const x = end[0] + Math.cos(ang) * r, z = end[1] + Math.sin(ang) * r, far = Math.hypot(x - from[k][0], z - from[k][1]);
         to[k] = { x, z, d0: 0.35 + n * 0.12, dur: Math.min(2.8, Math.max(0.8, far / 7)) };
       });
-      c = { t: -CEL_DELAY, scorer, from, to, end, mates, losers: new Set(losers) };
+      // 寄りのカメラと得点者の間に相手が重ならない向きを選ぶ（途中で切り替わらないよう、始めに1回）
+      const base = Math.atan2(-end[1], -end[0]);
+      const path = [0, 0.33, 0.66, 1].map((f) => [s[0] + (end[0] - s[0]) * f, s[1] + (end[1] - s[1]) * f]); // 走る道のり全体で確かめる
+      const clear = (a) => path.every(([ox, oz]) => losers.every((k) => { const rx = from[k][0] - ox, rz = from[k][1] - oz, u = rx * Math.cos(a) + rz * Math.sin(a); return u < 0.5 || u > 8 || Math.abs(rz * Math.cos(a) - rx * Math.sin(a)) > 1.2; }));
+      const view = [0, 0.5, -0.5, 1, -1, 1.5, -1.5].map((d) => base + d).find(clear) ?? base;
+      c = { t: -CEL_DELAY, scorer, from, to, end, mates, losers: new Set(losers), view };
     },
     step(dt) { if (c && (c.t += dt) >= CEL_S) c = null; },
     // エンジンの位置 (x,z) を見せ場の位置へ置き換える。対象外は null
@@ -51,8 +56,8 @@ export function createCelebration(HL, HW) {
         const g = c.from[gk], D = Math.hypot(g[0], g[1]) || 1, ux = -g[0] / D, uz = -g[1] / D; // 正面（ピッチの内側）から少し斜めに
         return { id: 2, px: g[0] + ux * 3.4 - uz * 1.6, py: 1.3, pz: g[1] + uz * 3.4 + ux * 1.6, lx: g[0], ly: 0.6, lz: g[1], fov: 40 };
       }
-      const p = at(c.scorer, c.t), L = Math.hypot(c.end[0], c.end[1]) || 1, near = 7.5 - 1.8 * Math.min(1, c.t / 3);
-      return { id: 1, px: p[0] - c.end[0] / L * near, py: 2.3, pz: p[1] - c.end[1] / L * near, lx: p[0], ly: 1.0, lz: p[1], fov: 42 };
+      const p = at(c.scorer, c.t), near = 7 - 1.8 * Math.min(1, c.t / 3);
+      return { id: 1, px: p[0] + Math.cos(c.view) * near, py: 3.1, pz: p[1] + Math.sin(c.view) * near, lx: p[0], ly: 1.0, lz: p[1], fov: 42 };
     },
   };
 }

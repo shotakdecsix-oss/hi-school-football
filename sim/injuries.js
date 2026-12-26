@@ -1,5 +1,6 @@
 import {ownPlayers,isActivePlayer} from './players.js';
 import {randomInt,PURPOSE} from './rng.js';
+import {careInjury} from './managerPerks.js';
 import {addGenerationNotice} from './generation.js';
 import {matchInjuries} from './matchEvents.js';
 
@@ -21,7 +22,7 @@ export function recordInjuries(state,day,participants,match=false) {
     // 新人戦の出場可能人数を確保する。
     const peers=players.filter(other=>(p.grade===3||other.grade<3)&&matchAvailable(other,day));
     if(peers.length<=11)continue;
-    const risk=(match?24:5)*effort*(.5+p.pers.inj/100)*(1+3*(p.play.cond.fatigue/100)**2);
+    const risk=(match?24:5)*effort*(.5+p.pers.inj/100)*(1+3*(p.play.cond.fatigue/100)**2)*careInjury(state);
     const sample=offset=>randomInt(state.meta.seed,PURPOSE.injury,id,day*8+(match?4:0)+offset,0,9999);
     if(sample(0)>=risk)continue;
     const severity=sample(1),kind=severity<7000?'bruise':severity<9400?'sprain':'strain',type=INJURIES[kind];

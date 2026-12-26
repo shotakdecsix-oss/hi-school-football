@@ -1,4 +1,5 @@
 import {copyState} from './cold.js';
+import {scoutGain,discoverRate} from './managerPerks.js';
 import {calendar} from './clock.js';
 import {addPlayers,primaryPosition,ownPlayers,isActivePlayer,roleScore,roleAbilityKeys,roleAbilityAverage,nextShirtNumber} from './players.js';
 import {NAME_MATERIALS} from './materials.js';
@@ -83,7 +84,7 @@ export function recruitmentAction(state,id,kind){
   if(kind==='invite'&&Object.keys(state.recruit.offers).length>=12)throw new Error('今季の声かけは12人までです');
   if(kind==='scout'&&state.recruit.obs[id]>=100)throw new Error('この候補の視察は十分にできています');
   const next=copyState(state);
-  if(kind==='scout')next.recruit.obs[id]=Math.min(100,next.recruit.obs[id]+25);
+  if(kind==='scout')next.recruit.obs[id]=Math.min(100,next.recruit.obs[id]+scoutGain(state));
   else next.recruit.offers[id]='invited';
   next.club.actions={day:next.clock.day,slots:[{kind,target:id}]};
   return next;
@@ -94,7 +95,7 @@ export function discoverRecruit(state){
   if(state.recruit.pool.length>=RECRUIT_LIMIT)throw new Error('今季の候補は上限に達しています');
   const next=ensureCandidates(copyState(state)),day=next.clock.day;
   const year=next.recruit.year,seed=next.meta.seed;
-  const found=randomInt(seed,PURPOSE.discoverRecruit,next.ownSchool,day,0,99)<35;
+  const found=randomInt(seed,PURPOSE.discoverRecruit,next.ownSchool,day,0,99)<discoverRate(state);
   const roles=[INTAKE_ROLES[randomInt(seed,PURPOSE.discoverRecruit,next.ownSchool,day+4000000,0,INTAKE_ROLES.length-1)]];
   const id=found?addCandidates(next,year,roles,DISCOVER_DROP)[0]:null;
   next.club.actions={day,slots:[{kind:'discover',target:id}]};
@@ -130,7 +131,7 @@ export function recruitRecommendation(state,id){
   if(shortOnPlayers)reason=`${position}の人数補強を検討できます。${reason}`;
   return {label,reason};
 }
-// 視察4回（100）で、高校レベル基準のランク（S〜G）が確定する。それまでは null。
+// 視察が100（マネージャーがいなければ4回）で、高校レベル基準のランク（S〜G）が確定する。それまでは null。
 export const scoutRank=(state,id)=>(state.recruit.obs[id]||0)>=100?highSchoolRank(roleScore(state.persons[id])):null;
 export function scoutingNotes(state,id){
   const p=state.persons[id],obs=state.recruit.obs[id]||0;

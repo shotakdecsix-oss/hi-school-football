@@ -37,7 +37,7 @@ function playerStatus(row, incoming) {
   return row.card === 1 ? '警告' : '';
 }
 
-function LivePlayers({ view, persons, data, firstSlot, busy, act }) {
+function LivePlayers({ view, persons, data, firstSlot, busy, act, onResume, footInfo, resumeBusy }) {
   const quick = usePlayerPreview(), holdOf = id => persons[id]?.play ? quick.bind(persons[id]) : undefined; // 長押しで詳細
   const [slot, setSlot] = useState(firstSlot ?? null), [swap, setSwap] = useState(false), [other, setOther] = useState(null);
   const { input, frame, events } = view, { formation, shape } = input.teams[0];
@@ -53,9 +53,9 @@ function LivePlayers({ view, persons, data, firstSlot, busy, act }) {
   const candidates = picked && !swap ? data.bench.filter(row=>!row.used).sort((a,b)=>apt(b,slot)-apt(a,slot)) : [];
   const label = row => html`<${PlayerLabel} player=${persons[row.id] ?? row.player} name=${`${row.player.no} ${row.player.name}`} grade/>`;
   const full = data.changes.filter(c=>c.status!=='failed').length >= input.rules.subs + Number(frame.half >= 3);
-  const reserve = async () => {
+  const reserve = async (resume = false) => {
     const v = swap ? await act('swap',{a:slot,b:other}) : await act('sub',{slot,bench:other});
-    if (v) { setSlot(null); setOther(null); }
+    if (v) { setSlot(null); setOther(null); if (resume) onResume(); }
   };
   return html`<div class="live-lineup-players">
     <${LineupPitch} label="出場中の選手の配置">
@@ -77,13 +77,18 @@ function LivePlayers({ view, persons, data, firstSlot, busy, act }) {
       ${picked && swap && incoming?html`<p>${label(incoming)}<br/>適性 ${apt(picked,slot)} → ${apt(picked,other)} ／ ${apt(incoming,other)} → ${apt(incoming,slot)}</p>`:null}
       ${picked && !swap?html`<div class="live-bench" aria-label="控え">
         ${candidates.map(r=>html`<button key=${r.id} ...${holdOf(r.id)} aria-pressed=${other===r.index} disabled=${busy||full} onClick=${()=>setOther(r.index)}>
-          <span>${label(r)}</span><small>適性 ${apt(r,slot)}/20</small></button>`)}
+          <span>${label(r)}</span><span class="live-bench-facts"><small>適性 ${apt(r,slot)}/20</small><${Fitness} value=${r.fitness} compact/></span></button>`)}
         ${!candidates.length?html`<p>選べる控えがいません</p>`:null}
       </div>`:null}
       ${picked && !swap && incoming && persons[incoming.id]?html`<details><summary>控えの能力</summary><${CandidateFacts} person=${persons[incoming.id]} position=${positions[slot]}/></details>`:null}
-      ${picked?html`<button class="primary" disabled=${busy||!incoming||blocked(picked)||!swap&&full} onClick=${reserve}>
-        ${swap?'入れ替えを予約':full?'交代人数の上限':'交代を予約'}</button>`:null}
+      ${picked && swap?html`<button class="primary" disabled=${busy||!incoming||blocked(picked)} onClick=${()=>reserve(false)}>入れ替えを予約</button>`:null}
     </section>
+    <div class="live-lineup-actions" aria-label="交代の操作">
+      ${footInfo}
+      <button disabled=${resumeBusy} onClick=${onResume}>観戦を再開</button>
+      ${!swap?html`<button disabled=${busy||!picked||!incoming||blocked(picked)||full} onClick=${()=>reserve(false)}>予約して次の交代</button>
+      <button class="primary" disabled=${busy||!picked||!incoming||blocked(picked)||full} onClick=${()=>reserve(true)}>予約して再開</button>`:null}
+    </div>
     ${quick.preview?html`<${PlayerHoldDetail} player=${quick.preview.player} onClose=${quick.close}/>`:null}
   </div>`;
 }
@@ -132,13 +137,16 @@ export function LiveLineup({ view, persons = {}, firstTab = 'players', firstSlot
   async function cancel(kind) {
     if(await act('cancelTactics',{kind}))setRevision(revision+1);
   }
+  // 残りの交代枠。選手タブでは予約ボタンと同じ行に出し、控えの一覧を広く使う
+  const footInfo = html`<div class="live-lineup-count"><b>残り ${Math.max(0,rules.subs+extra-used)}人・${Math.max(0,rules.subTimes+extra-opportunities)}回</b>
+    ${planned?html` <span>予約 ${planned}人: ${data.changes.filter(c=>c.status==='pending').map(c=>benchName(input,c.bench)).join('、')}</span>`:null}<small>${queued?'次の中断で反映':'ハーフタイム等は回数外'}</small></div>`;
   return html`<dialog class="live-lineup-dialog soft-ui" ref=${dialog} aria-label="選手・戦術" onCancel=${e=>{e.preventDefault();if(!busy)onBack();}}>
     <div class="live-lineup-shell">
       <header class="live-lineup-head"><h2>選手・戦術</h2><span>${matchClockLabel(rules,events,frame.t,frame)}　${frame.score.join('–')}　停止中</span>
         <${LabelHelpLink}/><button disabled=${busy} onClick=${onBack}>閉じる</button></header>
       <div class="match-tabs">${TABS.map(([key,label])=>html`<button key=${key} aria-pressed=${tab===key} onClick=${()=>setTab(key)}>${label}${key==='queue'&&queued?` ${queued}`:null}</button>`)}</div>
       <div class="live-lineup-body">
-        ${tab==='players'?html`<${LivePlayers} view=${view} persons=${persons} data=${data} firstSlot=${firstSlot} busy=${disabled} act=${act}/>`:null}
+        ${tab==='players'?html`<${LivePlayers} view=${view} persons=${persons} data=${data} firstSlot=${firstSlot} busy=${disabled} act=${act} onResume=${onResume} footInfo=${footInfo} resumeBusy=${busy}/>`:null}
         ${tab==='tactics'?html`<${LiveTactics} key=${revision} view=${view} busy=${disabled} act=${act}/>`:null}
         ${tab==='zones'?(zonesAllowed?html`<${LiveZoneEditor} key=${`${gone}:${revision}`} view=${view} persons=${persons} gone=${gone} busy=${disabled} onApply=${(zones,roles)=>act('zones',{zones,gone,roles})}/>`:
           html`<p>GK退場・複数退場時は自動で配置します。</p>`):null}
@@ -150,9 +158,8 @@ export function LiveLineup({ view, persons = {}, firstTab = 'players', firstSlot
         </div>`:null}
       </div>
       ${error?html`<p class="live-lineup-error" role="alert">${error}</p>`:null}
-      <footer class="live-lineup-foot"><div><b>残り ${Math.max(0,rules.subs+extra-used)}人・${Math.max(0,rules.subTimes+extra-opportunities)}回</b>
-        ${planned?html` <span>予約 ${planned}人: ${data.changes.filter(c=>c.status==='pending').map(c=>benchName(input,c.bench)).join('、')}</span>`:null}<small>${queued?'次の中断で反映':'ハーフタイム等は回数外'}</small></div>
-        <button class="primary" disabled=${busy} onClick=${onResume}>観戦を再開</button></footer>
+      ${tab==='players'?null:html`<footer class="live-lineup-foot">${footInfo}
+        <button class="primary" disabled=${busy} onClick=${onResume}>観戦を再開</button></footer>`}
     </div>
   </dialog>`;
 }

@@ -561,3 +561,24 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .goal-overlay>div{padding:8px 14px;gap:2px;background:#07130be8;border:2px solid #fff;border-radius:8px}
 .goal-overlay strong{font-size:clamp(20px,4vw,32px)}
 .goal-overlay span,.goal-overlay small{font-size:14px}
+
+/* 試合中の交代: 操作ボタンはスクロール中も画面内に置く */
+.live-lineup-players {grid-template-rows:minmax(0,1fr) auto;}
+.live-lineup-actions {grid-column:1 / -1; position:sticky; bottom:-4px; z-index:3; display:flex; justify-content:flex-end; gap:6px; padding:4px; background:var(--surface-raised,#142820);}
+.live-lineup-actions button {white-space:nowrap;}
+.live-bench-facts {display:flex; flex-direction:column; align-items:flex-end; min-width:85px;}
+.live-bench-facts .sub-fitness {width:100%; margin:0;}
+.live-bench-facts .sub-fitness-label {font-size:11px; line-height:12px;}
+.live-bench-facts .sub-fitness-track {height:5px;}
+.live-pin-meter[data-tone=low] {outline:2px solid #ff6b6b;}
+@media (orientation:portrait) {
+  .live-lineup-players {grid-template-rows:225px minmax(160px,auto) auto;}
+  .live-lineup-actions {bottom:-8px;}
+}
+/* 残りの交代枠は予約ボタンと同じ行（下の帯は出さず、控えの一覧を広くする） */
+.live-lineup-actions {flex-wrap:wrap; align-items:center;}
+.live-lineup-count {margin-right:auto;}
+.live-lineup-count small {display:block; color:var(--text-muted);}
+.live-lineup-dialog .live-bench button {flex-wrap:nowrap; border-radius:8px;}
+.live-bench button > span:first-child {flex:1 1 0; min-width:0; overflow:hidden;}
+.live-bench button > .live-bench-facts {flex:none;}

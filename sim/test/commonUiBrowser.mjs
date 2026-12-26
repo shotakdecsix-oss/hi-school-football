@@ -109,7 +109,7 @@ try{
     await sleep(1800);await capture('national-match-after');await size(390,844);await capture('national-match-portrait');await size(844,390);
     await click('.hud-stats');await wait('!!document.querySelector(".side-open")');await click('.side-close');
     await click('.live-lineup-open');await wait('!!document.querySelector(".live-lineup-dialog[open]")');await click('.live-pin');
-    await click('.live-bench button');await clickText('交代を予約');
+    await click('.live-bench button');await clickText('予約して次の交代');
     await wait('document.body.innerText.includes("予約")&&!!document.querySelector(".live-lineup-dialog[open]")');
     await click('.live-lineup-shell > .match-tabs > button:last-child');await wait('document.querySelector(".live-lineup-dialog").innerText.includes("中断")');
     await clickText('閉じる');await wait('!document.querySelector(".live-lineup-dialog[open]")');

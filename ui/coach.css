@@ -270,6 +270,8 @@ button,select {font-size:var(--font-caption);}
 .graduation-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));align-content:start;gap:4px;list-style:none;padding:0;overflow:auto;}
 .graduation-list li {display:flex;align-items:center;gap:6px;padding:4px 6px;border:1px solid var(--border);border-radius:8px;}
 .graduation-list small {display:block;}
+.graduation-one {min-height:0;overflow:auto;}
+.graduation-card {max-width:none;}
 .report-highlight {padding:15px;background:var(--surface-inset,#eee7d2);border-radius:8px;max-width:700px;}
 .report-highlight b {font-size:16px;color:#c2e99e;}
 .report-highlight p {font-size:11px;margin:5px 0 0;}

@@ -154,6 +154,8 @@ export function MatchesHub({state,busy,onStart,onSchedule,fixtureId:chosen,compa
 
 // 試合の見方（B236）。おすすめ（主ボタンの色）は、大事な試合なら観戦、ほかはハイライト。試合の結果はどれを選んでも同じ
 const VIEW_MODES=[['watch','speed','観戦','約10分'],['highlight','highlight','ハイライト','約3分'],['result','finish','結果だけ','すぐ']];
+// 選ぶ画面のボタン [見方, 観戦で動きの少ない時間を飛ばすか（観戦以外は null）, 図, 名前, 時間]
+const VIEW_CHOICES=[['watch',true,'speed','観戦（短め）','約10分'],['watch',false,'speed','観戦（全部）','約20分'],...VIEW_MODES.slice(1).map(([id,...rest])=>[id,null,...rest])];
 const VIEW_MODE_KEY='match.viewMode',SKIP_DULL_KEY='match.skipDull';
 const viewModeOptions={valid:v=>VIEW_MODES.some(m=>m[0]===v)};
 function ViewModeDialog({important,busy,onChoose,onClose}) {
@@ -162,8 +164,8 @@ function ViewModeDialog({important,busy,onChoose,onClose}) {
   useEffect(()=>{dialog.current.showModal();},[]);
   return html`<dialog ref=${dialog} class="view-mode-dialog soft-ui" aria-label="試合の見方" onCancel=${onClose}>
     <div class="dialog-heading"><h2>試合の見方</h2><button onClick=${onClose}>閉じる</button></div>
-    <div class="view-mode-choices">${VIEW_MODES.map(([id,icon,label,time])=>html`<button key=${id} class=${id===recommended?'primary':''} disabled=${busy} onClick=${()=>{setMode(id);onChoose(id);}}><${LineIcon} name=${icon}/> ${label}<small>${id==='watch'&&!skip?'約20分':time}</small></button>`)}</div>
-    <label class="stop-row"><input type="checkbox" checked=${!skip} onChange=${e=>setSkip(!e.currentTarget.checked)}/>観戦で全部見る（止まった時間と中盤も）</label>
+    <div class="view-mode-choices">${VIEW_CHOICES.map(([id,dull,icon,label,time])=>html`<button key=${label} class=${id===recommended&&(dull===null||dull===skip)?'primary':''} disabled=${busy} onClick=${()=>{if(dull!==null)setSkip(dull);setMode(id);onChoose(id);}}><${LineIcon} name=${icon}/> ${label}<small>${time}</small></button>`)}</div>
+    <p class="view-mode-note">「短め」は、プレーが止まった時間と中盤のパス回しを飛ばします。</p>
   </dialog>`;
 }
 

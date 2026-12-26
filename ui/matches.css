@@ -568,10 +568,17 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .live-lineup-actions button {white-space:nowrap;}
 .live-bench-facts {display:flex; flex-direction:column; align-items:flex-end; min-width:85px;}
 .live-bench-facts .sub-fitness {width:100%; margin:0;}
-.live-bench-facts .sub-fitness-label {font-size:10px; line-height:12px;}
+.live-bench-facts .sub-fitness-label {font-size:11px; line-height:12px;}
 .live-bench-facts .sub-fitness-track {height:5px;}
 .live-pin-meter[data-tone=low] {outline:2px solid #ff6b6b;}
 @media (orientation:portrait) {
   .live-lineup-players {grid-template-rows:225px minmax(160px,auto) auto;}
   .live-lineup-actions {bottom:-8px;}
 }
+/* 残りの交代枠は予約ボタンと同じ行（下の帯は出さず、控えの一覧を広くする） */
+.live-lineup-actions {flex-wrap:wrap; align-items:center;}
+.live-lineup-count {margin-right:auto;}
+.live-lineup-count small {display:block; color:var(--text-muted);}
+.live-lineup-dialog .live-bench button {flex-wrap:nowrap; border-radius:8px;}
+.live-bench button > span:first-child {flex:1 1 0; min-width:0; overflow:hidden;}
+.live-bench button > .live-bench-facts {flex:none;}

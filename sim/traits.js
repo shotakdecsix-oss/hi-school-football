@@ -170,6 +170,22 @@ export function recordTraitMatch(player,matchId,ticks,day) {
   xp.dayTicks+=credit;xp.matchTicks=Math.min(1000000000,xp.matchTicks+credit);
 }
 const primary=p=>Object.keys(p.play.pos).reduce((best,pos)=>p.play.pos[pos]>p.play.pos[best]?pos:best,p.play.mainPosition||'GK');
+// 候補が複数ある月は、対応する練習の累計が多い特性ほど選ばれやすい（SHO 2026-12-26。能力の重みは補助で最大2倍。抽選の確率は変えない）。
+// 累計はメニュー1つあたりの平均（対応メニューが多い特性が有利にならないように）。合宿はどれにも足す。
+function byPractice(pool,xp){
+  const top=Math.max(1,...pool.map(c=>c.weight));
+  return pool.map(c=>({...c,weight:Math.max(1,Math.round((c.menus.reduce((s,m)=>s+(xp.practice[m]||0),0)/c.menus.length+(xp.practice.camp||0))*(1+c.weight/top)*10))}));
+}
+// 選手の画面用: これから覚える可能性のある特性と、対応する練習の累計。条件は reviewTraitMonth と同じ。
+export function traitOutlook(player){
+  const ids=player.play.traits||[],xp=player.play.traitProgress;
+  if(!xp||ids.length>=MAX_TRAITS)return [];
+  const profile={ab:player.play.ab,body:player.play.body,pers:player.pers},pos=primary(player);
+  const sum=c=>c.menus.reduce((s,m)=>s+(xp.practice[m]||0),0);
+  const old=candidates(profile,pos).map(c=>{const count=sum(c)+(xp.practice.camp||0);return {id:c.id,menus:c.menus,count,ready:(count>=24&&xp.matchTicks>=108000)||count>=80};});
+  const fresh=ids.some(isNewTrait)?[]:newCandidates(pos,profile).map(c=>({id:c.id,menus:c.menus,count:sum(c),ready:sum(c)>=24&&xp.matchTicks>=(c.id==='captain'?4:1)*108000}));
+  return [...old,...fresh].filter(c=>compatibleTrait(ids,c.id)&&!NEGATIVE_TRAITS.includes(c.id)).sort((a,b)=>b.ready-a.ready||b.count-a.count||a.id.localeCompare(b.id));
+}
 // 1人につき月に最大1個。従来の発現を先に判定する。
 export const TRAIT_MONTHLY_CHANCE=20; // 1000分率。B案の年間約2割を固定参加モデルで照合。
 // oldChance: 続きもの（B79）がオンのときは呼び出し側が ARC.monthlyChance を渡す。続きもので特性を得た月は、その人は月の発現を見ない（1人月1個）。
@@ -187,11 +203,11 @@ export function reviewTraitMonth(state,from,to,newChance=NEW_TRAIT_MONTHLY_CHANC
       return compatibleTrait(ids,c.id)&&((halves>=24&&xp.matchTicks>=108000)||halves>=80);
     });
     let chosen=pool.length&&randomInt(state.meta.seed,PURPOSE.traitEmerge,id,month,0,999)<oldChance
-      ? pick(state.meta.seed,id,month*10,pool) : null;
+      ? pick(state.meta.seed,id,month*10,byPractice(pool,xp)) : null;
     if(!chosen&&!ids.some(isNewTrait)&&xp.matchTicks>=108000&&randomInt(state.meta.seed,PURPOSE.comboTraitRoll,id,month,0,999)<newChance){
       const newPool=newCandidates(pos,profile).filter(c=>
         (c.id!=='captain'||xp.matchTicks>=4*108000)&&c.menus.reduce((n,m)=>n+(xp.practice[m]||0),0)>=24);
-      chosen=weightedTrait(state.meta.seed,PURPOSE.comboTraitPick,id,month,newPool);
+      chosen=weightedTrait(state.meta.seed,PURPOSE.comboTraitPick,id,month,byPractice(newPool,xp));
     }
     if(!chosen)continue;
     p.play.traits=[...ids,chosen.id];

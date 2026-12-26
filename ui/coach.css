@@ -1099,3 +1099,7 @@ button,select {font-size:var(--font-caption);}
 .newteam-options button { background: var(--surface, #fff); color: var(--text); }
 .goal-options .newteam-options { display: flex; flex-direction: row; flex-wrap: wrap; }
 .goal-options .newteam-options button { width: auto; flex: 0 0 auto; }
+.trait-outlook ul {list-style:none;margin:0;padding:0;}
+.trait-outlook li {display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid var(--t7,#49615a);}
+.trait-outlook li.ready b::before {content:'● ';color:#1d6b45;}
+.trait-outlook p,.trait-outlook small {font-size:var(--font-caption);}

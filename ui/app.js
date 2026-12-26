@@ -501,7 +501,7 @@ function App() {
   // B115（SHO 決定 C）: 誕生日はポップアップにせず、ホームの「今日の一人」と「今日やること」に出す。
   const birthday=null;
   const campOpen=!breakthrough&&!birthday&&!pending&&!animation&&!match&&game?.inbox.find(e=>e.kind==='campOpen'&&e.day===day&&!e.done);
-  const compEnd=!breakthrough&&!birthday&&!campOpen&&!pending&&!animation&&!match&&game?.inbox.find(e=>e.kind==='compEnd'&&e.day===day&&!e.done);
+  const compEnd=!breakthrough&&!birthday&&!campOpen&&!pending&&!animation&&!match&&game?.inbox.find(e=>(e.kind==='compEnd'||e.kind==='cupSeed')&&e.day===day&&!e.done);
   // 卒業生のプロ入り（高卒・大学・社会人経由をまとめて1つ）
   const pros=!breakthrough&&!birthday&&!campOpen&&!compEnd&&!pending&&!animation&&!match&&game&&proNews(game);
   // B100 段3: 引き継ぎ（次期主将・先輩の特別な番号）。引退の日（引退の式のあと）と 2/15 の「次期主将・背番号の検討」に自動で出す。閉じたらホームの「今日やること」から開く。

@@ -16,7 +16,7 @@ import {reserveTiredSubs} from '../sim/fatigueSuggest.js';
 import {dateLabel} from '../sim/clock.js';
 import {calculateToMinute} from './matchCalculation.js';
 
-const KIND={growth:'週報',monthly:'月報',retirement:'引退',generation:'卒業・入部',recruiting:'勧誘',camp:'合宿の報告',campOpen:'合宿の案内',compEnd:'大会の終了',alumni:'卒業生の報告',talk:'部員の話',arc:'続きもの',injury:'怪我',suspension:'出場停止',league:'リーグ',sponsor:'スポンサー',vendor:'業者の訪問',yearEvent:'年間行事'};
+const KIND={growth:'週報',monthly:'月報',retirement:'引退',generation:'卒業・入部',recruiting:'勧誘',camp:'合宿の報告',campOpen:'合宿の案内',compEnd:'大会の終了',cupSeed:'次の大会のシード',alumni:'卒業生の報告',talk:'部員の話',arc:'続きもの',injury:'怪我',suspension:'出場停止',league:'リーグ',sponsor:'スポンサー',vendor:'業者の訪問',yearEvent:'年間行事'};
 
 // 通常の日送りが止まる理由（今日の通知と要対応。試合は含めない）。
 export function stopNotices(state){
@@ -35,7 +35,7 @@ export function autoNotices(state){
   const big=todayBreakthrough(next);
   if(big)apply(s=>acknowledgeBreakthrough(s,big.id));
   for(const e of pendingReports(next))ack(e.id);
-  for(const kind of ['campOpen','compEnd','birthday'])for(const e of today(kind))ack(e.id);
+  for(const kind of ['campOpen','compEnd','cupSeed','birthday'])for(const e of today(kind))ack(e.id);
   for(const id of proNews(next)?.ids??[])ack(id);
   if(successionPending(next)){
     const view=successionView(next);

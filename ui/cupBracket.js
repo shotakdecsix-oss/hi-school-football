@@ -4,6 +4,7 @@ import { roundLabel, winnerOf } from '../sim/competitions.js';
 import { schoolDisplayName } from '../sim/coach.js';
 import { ownPath, hillNodes, ownEntryRound } from '../sim/cupPath.js';
 import { fixtureScore } from './resultOverlay.js';
+import { seedStatus } from '../sim/cupSeeding.js';
 
 const shortName = (state, id) => schoolDisplayName(state, id).replace(/(高等学校|高校)(?=（|$)/, '');
 
@@ -28,7 +29,8 @@ export function CupBracket({ state, comp }) {
     const el = box.current, section = el?.children[Math.max(0, comp.bracket.length - 1)];
     if (section) el.scrollLeft = Math.max(0, section.offsetLeft - el.offsetLeft - el.clientWidth + section.offsetWidth);
   }, [comp.id, comp.bracket.length, view]);
-  return html`${inCup && !waiting ? html`<div class="match-tabs cup-view">${[['own', '自校の山'], ['all', '全体']].map(([id, name]) => html`<button aria-pressed=${view === id} onClick=${() => setChoice(id)}>${name}</button>`)}</div>` : null}
+  const seed = seedStatus(state, comp);
+  return html`${seed ? html`<p class="cup-note cup-seed">${seed.text}</p>` : null}${inCup && !waiting ? html`<div class="match-tabs cup-view">${[['own', '自校の山'], ['all', '全体']].map(([id, name]) => html`<button aria-pressed=${view === id} onClick=${() => setChoice(id)}>${name}</button>`)}</div>` : null}
     ${entry >= 0 ? html`<p class="cup-note">自校は${roundLabel(comp, entry + 1)}から登場します。</p>` : null}
     <div class="cup-bracket" ref=${box} aria-label="トーナメント表">${comp.plan.days.map((d, i) => {
       const all = comp.bracket[i];

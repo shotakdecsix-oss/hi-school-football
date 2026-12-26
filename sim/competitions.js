@@ -9,6 +9,7 @@ import { PURPOSE, randomInt } from './rng.js';
 import { ownPlayers, roleScore, isActivePlayer, roleAbilityAverage } from './players.js';
 import { TEST_PROFILE,WINTER_CUPS,isKnownProfile,winterCupDays,regionalCupDef,regionalCupDays,qualifierDays,leagueDays } from './seasonProfile.js';
 import { planStaged,arrangeRound,checkStages } from './stagedCup.js';
+import { seedQualified,seedDirect,seedStatus } from './cupSeeding.js';
 import { hasTiers,assignInitialTiers,blockTeams,tierName } from './leagueTiers.js';
 import { prefData,prefCode,schoolPref } from './prefs.js';
 import { PREFS,prefInfo,regionalQuota,QUOTA_SOURCES } from '../data/prefs/index.js';
@@ -122,6 +123,14 @@ export function winnerOf(match) {
   if (pk && pk[0] !== pk[1]) return pk[0] > pk[1] ? match.home : match.away;
   return null;
 }
+// 次の大会を後の段から始められると決まった日のお知らせ（大会ごとに1回）
+function announceSeed(state, comp) {
+  if (state.inbox.some(e => e.kind === 'cupSeed' && e.params?.comp === comp.id)) return;
+  const status = seedStatus(state, comp);
+  if (!status?.done) return;
+  let id; do { id = `e${(state.meta.nextId.e++).toString(36)}`; } while (state.inbox.some(e => e.id === id));
+  state.inbox.push({ id, day: state.clock.day, kind: 'cupSeed', params: { comp: comp.id, text: status.text }, need: false, done: false });
+}
 // 大会が終わったときの優勝・準優勝のお知らせ（自校が敗退していても出す。自校が出る大会だけ）。
 // そのときの日付で受信箱へ入れる（大会ごとに1回）。
 function announceEnd(state, comp) {
@@ -160,6 +169,7 @@ export function settleCompetitions(state) {
       else if (winners.length === 1) { comp.status = 'complete'; comp.champion = winners[0]; }
       else cupRound(state, comp, winners);
     }
+    if (!wasComplete) announceSeed(state, comp);
     if (!wasComplete && comp.status === 'complete') { announceEnd(state, comp); onCompEnd(state, comp); }
   }
   ensureWinterCompetitions(state);
@@ -334,7 +344,7 @@ export function createSeason(initial, profile = TEST_PROFILE) {
         maxGrade: def.maxGrade || 3, source: def.source, note: profile.note, profileLabel: profile.label,sourceYear:2026 } };
     state.comps[comp.id] = comp;
     if (def.stages) { // 段のある大会: 強さの順位から、直接入る学校を決める
-      const plan = planStaged(state, def, participants);
+      const plan = planStaged(state, def, participants, seedQualified(state, profile, def.code, year));
       comp.plan.entries = plan.entries; comp.plan.stageInfo = []; // 段の名前（1次予選・2次予選…）。同じ名前が続く段は1つにまとめる
       let from = 0;
       def.stages.forEach((st, i) => {
@@ -353,11 +363,14 @@ export function createSeason(initial, profile = TEST_PROFILE) {
       // リーグの段の上の学校ほど不戦勝（シード）。シードは組合せの別々の位置へ散らす
       const rank = shuffled.slice().sort((a, b) => state.schools[a].tier - state.schools[b].tier || powerOf(state, b) - powerOf(state, a) || a.localeCompare(b));
       const pairs = size / 2, bits = Math.log2(pairs), rev = n => { let r = 0; for (let i = 0; i < bits; i++) r |= ((n >> i) & 1) << (bits - 1 - i); return r; };
-      const grid = Array(pairs).fill(null), seeds = rank.slice(0, byes), rest = shuffled.filter(id => !seeds.includes(id));
+      const up = seedQualified(state, profile, def.code, year);
+      const grid = Array(pairs).fill(null), seeds = up.length ? seedDirect(state, rank, up, byes) : rank.slice(0, byes), rest = shuffled.filter(id => !seeds.includes(id));
       seeds.forEach((id, r) => { grid[rev(r)] = [id, null]; });
       for (let i = 0; i < pairs; i++) if (!grid[i]) grid[i] = [rest.shift(), rest.shift()];
       for (const pair of grid) slots.push(...pair);
     } else {
+      const up = byes ? seedQualified(state, profile, def.code, year) : [];
+      if (up.length) { const first = seedDirect(state, shuffled, up, byes); shuffled.splice(0, shuffled.length, ...first, ...shuffled.filter(id => !first.includes(id))); }
       for (let i = 0; i < byes; i++) slots.push(shuffled.shift(), null);
       slots.push(...shuffled);
     }

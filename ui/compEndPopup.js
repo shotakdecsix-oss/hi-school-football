@@ -11,8 +11,10 @@ export function compEndText(state,report) {
     runnerUp:report.params.runnerUp?`${schoolDisplayName(state,report.params.runnerUp)}${own(report.params.runnerUp)}`:'―'};
 }
 export function CompEndPopup({state,report,busy,onClose}) {
-  const dialog=useRef(null),t=compEndText(state,report);
+  const dialog=useRef(null),seed=report.kind==='cupSeed',t=seed?null:compEndText(state,report);
   useEffect(()=>{dialog.current.showModal();},[]);
+  if(seed)return html`<dialog ref=${dialog} class="birthday-popup comp-end-popup" aria-label="次の大会のお知らせ" onCancel=${e=>{e.preventDefault();if(!busy)onClose();}}>
+    <div class="dialog-heading"><h2>次の大会のシード</h2><button disabled=${busy} onClick=${onClose}>閉じる</button></div><p>${report.params.text}</p></dialog>`;
   return html`<dialog ref=${dialog} class="birthday-popup comp-end-popup" aria-label="大会結果のお知らせ" onCancel=${e=>{e.preventDefault();if(!busy)onClose();}}>
     <div class="dialog-heading"><h2>${t.title}</h2><button disabled=${busy} onClick=${onClose}>閉じる</button></div>
     <dl class="comp-end-result"><div><dt>優勝</dt><dd>${t.champion}</dd></div><div><dt>準優勝</dt><dd>${t.runnerUp}</dd></div></dl>

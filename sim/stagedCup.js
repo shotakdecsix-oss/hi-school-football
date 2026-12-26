@@ -2,6 +2,7 @@
 // 大会は1つの comp のまま、回戦ごとの「新しく入る学校」を plan.entries[回戦番号] に持つ。
 // 種類: blocks＝勝者と新しく入る学校を強さの蛇行で n 組に分け、組ごとに8枠のトーナメント／entry＝新しく入る学校と勝者を1対1／seeded＝全員を強さ順に標準のシード配置。
 import { powerOf } from './competitions.js';
+import { seedDirect } from './cupSeeding.js';
 
 const strongest = (state, ids) => ids.slice().sort((a, b) => powerOf(state, b) - powerOf(state, a) || a.localeCompare(b));
 // 標準のシード配置の順（n は2のべき）。0 が最強
@@ -62,8 +63,14 @@ export function checkStages(def, count) {
 }
 // 開始時: 強さの順位（強い順）から各段へ振り分ける。後の段ほど強い学校が直接入る。
 // stages は [{type, rounds, direct?, n?}]（seasonProfile.js）。先頭の段は全員のうち残りが入る（blocks）
-export function planStaged(state, def, teams) {
-  const rank = strongest(state, teams), entries = {}, starts = [];
+export function planStaged(state, def, teams, qualified = []) {
+  let rank = strongest(state, teams);
+  if (qualified.length) { // 前の大会の結果で直接入る学校を入れ替える（数は同じ。上の段は強い順のまま）
+    const slots = def.stages.slice(1).reduce((a, st) => a + (st.direct || 0), 0);
+    const direct = new Set(seedDirect(state, rank, qualified, slots));
+    rank = [...rank.filter(id => direct.has(id)), ...rank.filter(id => !direct.has(id))];
+  }
+  const entries = {}, starts = [];
   let r = 0; for (const st of def.stages) { starts.push(r); r += st.rounds; }
   let p = 0;
   for (let i = def.stages.length - 1; i >= 1; i--) {

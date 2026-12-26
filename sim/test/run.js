@@ -250,6 +250,7 @@ await import('./cutIn.js');
 await import('./matchFx.js');
 await import('./managerPerks.js');
 await import('./newTeamGoal.js');
+import './cupSeed.js';
 await import('./shoWords.js');
 await import('./matchOutlook.js');
 await import('./matchFatigue.js');

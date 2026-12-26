@@ -22,7 +22,8 @@ const picked=chooseNewTeamGoal(june,options[0].key);
 assert.equal(newTeamGoalOf(picked).newTeam,true);assert.ok(validateCoach(picked));
 const again=chooseNewTeamGoal(picked,options.at(-1).key);
 assert.equal(again.club.coach.goal.targets.filter(t=>t.newTeam).length,1,'選び直しは入れ替え');
-assert.equal(goalPromptNeeded(picked),true,'新チームの目標だけでは4月の目標を選んだことにしない');
+assert.equal(goalPromptNeeded(base),true,'4月は勧める');
+assert.equal(goalPromptNeeded(june),false,'引退後は4月の目標を勧めない');
 // 今のセーブと同じ形式で読み書きできる
 assert.deepEqual(newTeamGoalOf(deserialize(serialize(picked))),newTeamGoalOf(picked));
 assert.doesNotThrow(()=>deserialize(serialize(june)),'未選択');

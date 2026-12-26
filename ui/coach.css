@@ -1097,3 +1097,5 @@ button,select {font-size:var(--font-caption);}
 .coach-screen .newteam-goal, .period-report .newteam-goal, .goal-options .newteam-goal, .goal-progress .newteam-goal, .period-report .newteam-result, .year-awards .award-row article { border: 2px solid var(--accent, #c2660c); border-radius: 12px; background: var(--surface-raised); color: var(--text); }
 .newteam-goal h3, .newteam-goal p, .newteam-goal small, .newteam-goal b, .newteam-result b, .newteam-result span, .year-awards .award-row small, .year-awards .award-row b, .year-awards .award-row span { color: var(--text); }
 .newteam-options button { background: var(--surface, #fff); color: var(--text); }
+.goal-options .newteam-options { display: flex; flex-direction: row; flex-wrap: wrap; }
+.goal-options .newteam-options button { width: auto; flex: 0 0 auto; }

@@ -156,7 +156,7 @@ export function markNotified(state) {
   const next=copyState(state),g=next.club.coach.goal;g.notified=[...(g.notified||[]),...ids];return next;
 }
 // 4月の案内: 今年度の目標を選んでいなければホームに1枚出す（選ばずに進めてもよい）
-export const goalPromptNeeded=state=>{const c=calendar(state.clock.day),g=state.club.coach?.goal;return c.month>=4&&c.month<=6&&!(g&&g.year===c.season&&g.targets?.some(t=>!t.newTeam));};
+export const goalPromptNeeded=state=>{const c=calendar(state.clock.day),g=state.club.coach?.goal;return c.month>=4&&c.month<=6&&!state.archive.retired?.[c.season]&&!(g&&g.year===c.season&&g.targets?.some(t=>!t.newTeam));}; // 引退後は4月の目標を勧めない
 // 年度末の最終判定。3月31日の練習のあと・卒業・進級のリセットより前に呼ぶ。年度キーで一度だけ確定する。
 export function finalizeGoal(state,year) {
   const g=state.club.coach?.goal;if(!g||state.archive.records[`goal:${year}`]?.final)return null;

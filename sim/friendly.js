@@ -483,13 +483,16 @@ export function validMatchSummary(sum, input) {
     Array.isArray(sum.st?.shots) && sum.st.shots.length === 2 && sum.st.shots.every(n => Number.isInteger(n) && n >= 0);
 }
 // 読込時の検査。過去版の入力も同じ基本形式を使う。engine版が違う記録は要約だけ表示する。
+// 調子の上乗せ（+20%まで）で 20 を超える値がある（engineAbilities は丸めない。エンジンは 24 まで確認済み）。
+// 20 で弾くと試合が始められなかった（2026-12-26、長期の自動進行で「試合入力が不正です」）。
+export const ABILITY_MAX = 24;
 export function validMatchInput(input,engine=ENGINE_VERSION,checkRules=validRules) {
   return !!input && Number.isInteger(input.seed) && Array.isArray(input.teams) && input.teams.length === 2 &&
     input.teams.every(t => Object.hasOwn(FORMATIONS, t?.formation) && (t.shape===undefined||!!validShape(t.shape)) && (t.roles===undefined||!!savedRoles(t.formation,t.roles,t.shape)) && validSetPieces(t.setp) && validTenZones(t.zones10) && validZones(t.zones,engine<23?10:ZONE_ROWS) && Array.isArray(t.players) && t.players.length === 11 &&
       Array.isArray(t.bench) && t.bench.length <= BENCH_NATIONAL && [...t.players, ...t.bench].every(p =>
         typeof p?.id === 'string' && typeof p.name === 'string' && Number.isInteger(p.no) && p.no > 0 &&
         (p.inj===undefined||Number.isFinite(p.inj)&&p.inj>=0&&p.inj<=100) &&
-        Array.isArray(p.ab) && p.ab.length === NAB && p.ab.every(a => Number.isFinite(a) && a >= 0 && a <= 20)&&
+        Array.isArray(p.ab) && p.ab.length === NAB && p.ab.every(a => Number.isFinite(a) && a >= 0 && a <= ABILITY_MAX)&&
         (p.traits===undefined||Array.isArray(p.traits)&&p.traits.length<=MAX_TRAITS&&new Set(p.traits).size===p.traits.length&&p.traits.every(id=>TRAIT_IDS.has(id))))) &&
     (input.weather===undefined||input.weather===0||input.weather===1) &&
     (input.wind===undefined||Array.isArray(input.wind)&&input.wind.length===2&&input.wind.every(v=>Number.isFinite(v)&&Math.abs(v)<=20)) &&

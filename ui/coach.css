@@ -1088,3 +1088,12 @@ button,select {font-size:var(--font-caption);}
 :root:not([style*="--bg-app:"]):has(dialog.coach-settings.ds-dark) .shell .personal-instr .personal-radar svg text {fill:#2b241d;}
 :root:not([style*="--bg-app:"]):has(dialog.coach-settings.ds-dark) .shell .xo-gauge.locked i {border-color:#645646;opacity:1;}
 .operations .manager-perks { margin: 6px 0; padding-left: 4px; list-style: none; font-size: .85rem; line-height: 1.5; }
+.newteam-goal, .newteam-result { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; margin: 8px 0; }
+.newteam-goal h3, .newteam-goal p { margin: 0; }
+.newteam-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.newteam-options [aria-pressed="true"] { outline: 3px solid var(--soft-lilac, #7b61ff); font-weight: 700; }
+.year-awards .award-row { display: flex; gap: 8px; }
+.year-awards .award-row article { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px; text-align: center; }
+.coach-screen .newteam-goal, .period-report .newteam-goal, .goal-options .newteam-goal, .goal-progress .newteam-goal, .period-report .newteam-result, .year-awards .award-row article { border: 2px solid var(--accent, #c2660c); border-radius: 12px; background: var(--surface-raised); color: var(--text); }
+.newteam-goal h3, .newteam-goal p, .newteam-goal small, .newteam-goal b, .newteam-result b, .newteam-result span, .year-awards .award-row small, .year-awards .award-row b, .year-awards .award-row span { color: var(--text); }
+.newteam-options button { background: var(--surface, #fff); color: var(--text); }

@@ -156,11 +156,11 @@ export function markNotified(state) {
   const next=copyState(state),g=next.club.coach.goal;g.notified=[...(g.notified||[]),...ids];return next;
 }
 // 4月の案内: 今年度の目標を選んでいなければホームに1枚出す（選ばずに進めてもよい）
-export const goalPromptNeeded=state=>{const c=calendar(state.clock.day),g=state.club.coach?.goal;return c.month>=4&&c.month<=6&&!(g&&g.year===c.season&&g.targets?.length);};
+export const goalPromptNeeded=state=>{const c=calendar(state.clock.day),g=state.club.coach?.goal;return c.month>=4&&c.month<=6&&!(g&&g.year===c.season&&g.targets?.some(t=>!t.newTeam));};
 // 年度末の最終判定。3月31日の練習のあと・卒業・進級のリセットより前に呼ぶ。年度キーで一度だけ確定する。
 export function finalizeGoal(state,year) {
   const g=state.club.coach?.goal;if(!g||state.archive.records[`goal:${year}`]?.final)return null;
-  const result=(g.targets||[]).map(t=>({comp:t.comp,kind:t.kind,value:t.value,...judgeTarget(state,t,true)}));
+  const result=(g.targets||[]).map(t=>({comp:t.comp,kind:t.kind,value:t.value,...(t.newTeam?{newTeam:true}:{}),...judgeTarget(state,t,true)}));
   const extras=(g.extras||[]).map(x=>({id:x.id,kind:x.kind,...judgeExtra(state,x,true)}));
   const record={...structuredClone(g),final:{result,extras,noReward:!!g.revision?.noReward}};
   record.final.reward=rewardOf(state,record);
@@ -176,7 +176,8 @@ export function rewardOf(state,record) {
   const cfg=FINANCE[state.schools[state.ownSchool]?.kind]||FINANCE.public,unit=Math.round(cfg.annual*REWARD_UNIT),cap=Math.round(cfg.annual*REWARD_CAP),storyCap=Math.round(cfg.annual*REWARD_STORY_CAP);
   const items=[],f=record.final,none={amount:0,cap,items};
   if(!state.club.finance)return none;
-  const res=f.result.length&&f.result.every(r=>r.status==='achieved');
+  const rows=f.result.filter(r=>!r.newTeam); // 新チームの目標は予算の判定に入れない（newTeamGoal.js）
+  const res=rows.length&&rows.every(r=>r.status==='achieved');
   if(res)items.push({what:'結果の目標',amount:record.level===0?Math.round(unit/2):unit});
   const skip=f.noReward?record.revision?.to:null; // 古いセーブ: 夏の見直しで達成済みの候補へ変えた分は対象外
   let story=0;

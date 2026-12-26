@@ -50,3 +50,22 @@ assert.ok(ih.plan.entries[3].ids.includes(own),'2次予選から');
 assert.equal(ih.plan.entries[3].ids.length,60);assert.equal(ih.plan.entries[6].ids.length,54);
 assert.doesNotThrow(()=>deserialize(serialize(next)));
 console.log('OK 新人戦の結果で翌年の総体は2次予選から');
+
+// 段階2: 総体で決勝トーナメントを1勝すると、同じ年の選手権は2次予選から。数は変えない
+const {directOf}=await import('../cupSeeding.js');
+let t=newSeasonState(20261226);const champ0=seasonCompetitions(t).find(c=>c.code==='championship'),count=directOf(champ0).length,first0=champ0.bracket[0].length;
+while(t.clock.day<champ0.plan.days[0]){
+  t=readReports(t);const m=dueMatch(t);
+  if(m){const win=t.comps[m.comp].code==='interhigh',home=m.home===t.ownSchool;m.res={h:home===win?3:0,a:home===win?0:3,pk:null,et:false};resolveOtherMatches(t);processRetirement(t);}
+  else t=advanceDay(t).state;
+}
+const champ=seasonCompetitions(t).find(c=>c.code==='championship');
+assert.equal(count,29);assert.equal(directOf(champ).length,29);assert.equal(new Set(directOf(champ)).size,29);
+assert.ok(directOf(champ).includes(t.ownSchool),'自校は2次予選から');
+assert.equal(champ.bracket[0].length,first0);
+const round0=champ.bracket[0].flatMap(n=>n.bye?[n.bye]:[t.matches[n.match].home,t.matches[n.match].away]);
+assert.equal(new Set(round0).size,round0.length);assert.ok(!round0.includes(t.ownSchool));
+assert.ok(!round0.some(id=>directOf(champ).includes(id)));assert.equal(round0.length+29,champ.teams.length);
+assert.equal(t.inbox.filter(e=>e.kind==='cupSeed').length,1);
+assert.doesNotThrow(()=>deserialize(serialize(t)));
+console.log('OK 総体の成績で選手権は2次予選から');

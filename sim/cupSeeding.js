@@ -4,7 +4,13 @@
 import { powerOf, winnerOf } from './competitions.js';
 import { PROFILES } from './seasonProfile.js';
 
-export const SEED_LINKS = { rookie: { target: 'interhigh', best: 16, name: '次の総体予選', cap: true } };
+export const SEED_LINKS = {
+  rookie: { target: 'interhigh', offset: 1, best: 16, name: '次の総体予選', cap: true },
+  // 総体 → 同じ年の選手権。決勝トーナメントで1勝（ベスト32）。枠を超えたら勝ち上がり→強さの順
+  interhigh: { target: 'championship', offset: 0, best: 32, name: '選手権予選' }
+};
+// 選手権の組合せを入れ替える日（1次予選の何日前か）
+export const APPLY_BEFORE = 5;
 
 // 次の大会で、結果で取れる枠の数と呼び名。枠が無ければ null
 export function seedSlots(profile, code) {
@@ -25,7 +31,8 @@ export function seedNeed(source) {
   const profile = PROFILES.find(p => p.id === source.profile), target = seedSlots(profile, link.target);
   if (!target) return { ...link, target: null };
   const rounds = source.plan.days.length;
-  const best = Math.min(link.best, 2 ** (rounds - 1), link.cap ? 2 ** Math.floor(Math.log2(target.slots)) : Infinity);
+  const last = source.plan.stageInfo?.at(-1)?.rounds ?? rounds; // 決勝トーナメント（最後の段）で1勝は必要
+  const best = Math.min(link.best, 2 ** (rounds - 1), 2 ** (last - 1), link.cap ? 2 ** Math.floor(Math.log2(target.slots)) : Infinity);
   return { ...link, ...target, best, round: rounds - Math.log2(best) };
 }
 // その学校が組合せ表のどの段まで進んだか（出ていなければ -1。優勝は段の数）
@@ -39,7 +46,7 @@ export function cupProgress(state, comp, id) {
 export function seedQualified(state, profile, code, season) {
   const from = Object.keys(SEED_LINKS).find(k => SEED_LINKS[k].target === code);
   if (!from) return [];
-  const source = Object.values(state.comps).find(c => c.code === from && c.profile === profile.id && c.season === season - 1);
+  const source = Object.values(state.comps).find(c => c.code === from && c.profile === profile.id && c.season === season - SEED_LINKS[from].offset);
   const need = source && seedNeed(source);
   if (!need?.word) return [];
   return source.teams.map(id => [id, cupProgress(state, source, id)]).filter(([id, p]) => p >= need.round && state.schools[id])
@@ -53,14 +60,47 @@ export function seedDirect(state, base, qualified, slots) {
   for (const id of base) { if (chosen.length >= slots) break; if (!chosen.includes(id)) chosen.push(id); }
   return chosen;
 }
+// 直接入る学校（後の段の学校。段の無い大会は1回戦が不戦勝の学校）
+export function directOf(comp) {
+  if (comp.plan.entries) return Object.values(comp.plan.entries).flatMap(e => e.ids);
+  return comp.bracket[0].filter(n => n.bye).map(n => n.bye);
+}
+// 始まる前の大会の組合せを、結果で入れ替える。上がる学校と下がる学校の位置を1対1で交換するだけで、ほかは変えない
+export function applySeed(state, comp) {
+  const profile = PROFILES.find(p => p.id === comp.profile);
+  if (!profile || comp.rounds.length !== 1 || comp.rounds[0].some(id => state.matches[id].res)) return false;
+  const qualified = seedQualified(state, profile, comp.code, comp.season).filter(id => comp.teams.includes(id));
+  const direct = directOf(comp);
+  if (!qualified.length || !direct.length) return false;
+  const strong = ids => ids.slice().sort((a, b) => powerOf(state, b) - powerOf(state, a) || a.localeCompare(b));
+  const base = [...strong(direct), ...strong(comp.teams.filter(id => !direct.includes(id)))];
+  const chosen = new Set(seedDirect(state, base, qualified, direct.length));
+  const up = qualified.filter(id => chosen.has(id) && !direct.includes(id)), down = strong(direct.filter(id => !chosen.has(id))).reverse();
+  if (!up.length) return false;
+  const swap = new Map(up.flatMap((id, i) => [[id, down[i]], [down[i], id]]));
+  const s = id => swap.get(id) ?? id;
+  for (const id of comp.rounds[0]) { const m = state.matches[id]; m.home = s(m.home); m.away = s(m.away); }
+  for (const node of comp.bracket[0]) if (node.bye) node.bye = s(node.bye);
+  for (const e of Object.values(comp.plan.entries || {})) e.ids = e.ids.map(s);
+  return true;
+}
 // 自校の今の状態（大会の表とお知らせ用）。対象の大会でなければ null
 export function seedStatus(state, comp) {
   const need = seedNeed(comp), own = state.ownSchool;
   if (!need || !comp.teams.includes(own)) return null;
-  if (!need.word) return { done: false, lost: false, text: `${need.name}には不戦勝の枠がないため、この大会の結果は影響しません。` };
-  const progress = cupProgress(state, comp, own), done = progress >= need.round;
-  const lost = !done && comp.rounds.flat().some(id => { const m = state.matches[id]; return m?.res && (m.home === own || m.away === own) && winnerOf(m) !== own; });
-  const goal = need.best === 1 ? '優勝' : `ベスト${need.best}`;
-  return { done, lost, need, text: done ? `${need.name}は${need.word}に決まりました。` : lost ? `${need.name}を${need.word}始める条件（${goal}）には届きませんでした。`
-    : `あと${need.round - Math.max(0, progress)}勝で、${need.name}は${need.word}。` };
+  if (!need.word) return { done: false, text: `${need.name}には不戦勝の枠がないため、この大会の結果は影響しません。` };
+  const progress = cupProgress(state, comp, own), reached = progress >= need.round, goal = need.best === 1 ? '優勝' : `ベスト${need.best}`;
+  const lost = !reached && comp.rounds.flat().some(id => { const m = state.matches[id]; return m?.res && (m.home === own || m.away === own) && winnerOf(m) !== own; });
+  const decided = text => ({ done: true, text }), open = text => ({ done: false, text });
+  // 総体 → 選手権は、同じ年の選手権の組合せで決まる
+  const target = need.offset === 0 && Object.values(state.comps).find(c => c.code === need.target && c.profile === comp.profile && c.season === comp.season);
+  const settled = target && state.clock.day >= target.plan.days[0] - APPLY_BEFORE;
+  if (settled && directOf(target).includes(own)) return decided(`${need.name}は${need.word}に決まりました。`);
+  const count = target ? directOf(target).length : need.slots;
+  if (reached && need.offset === 0) return open(settled ? `${need.name}を${need.word}始める${count}校には入りませんでした。`
+    : `${need.name}を${need.word}始める候補です（${count}校を超えると、勝ち上がり・強さの順）。`);
+  if (reached) return decided(`${need.name}は${need.word}に決まりました。`);
+  if (lost) return open(`${need.name}を${need.word}始める条件（${goal}）には届きませんでした。`);
+  const left = need.round - Math.max(0, progress);
+  return open(need.offset === 0 ? `あと${left}勝で、${need.name}は${need.word}の候補。` : `あと${left}勝で、${need.name}は${need.word}。`);
 }

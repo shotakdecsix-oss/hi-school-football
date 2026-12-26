@@ -9,7 +9,7 @@ import { PURPOSE, randomInt } from './rng.js';
 import { ownPlayers, roleScore, isActivePlayer, roleAbilityAverage } from './players.js';
 import { TEST_PROFILE,WINTER_CUPS,isKnownProfile,winterCupDays,regionalCupDef,regionalCupDays,qualifierDays,leagueDays } from './seasonProfile.js';
 import { planStaged,arrangeRound,checkStages } from './stagedCup.js';
-import { seedQualified,seedDirect,seedStatus } from './cupSeeding.js';
+import { seedQualified,seedDirect,seedStatus,applySeed,APPLY_BEFORE } from './cupSeeding.js';
 import { hasTiers,assignInitialTiers,blockTeams,tierName } from './leagueTiers.js';
 import { prefData,prefCode,schoolPref } from './prefs.js';
 import { PREFS,prefInfo,regionalQuota,QUOTA_SOURCES } from '../data/prefs/index.js';
@@ -147,6 +147,13 @@ function announceEnd(state, comp) {
   state.inbox.push({ id, day: state.clock.day, kind: 'compEnd', params: { comp: comp.id, champion, runnerUp }, need: false, done: false });
 }
 export function settleCompetitions(state) {
+  // 総体の成績で、選手権の組合せを1次予選の前に入れ替える（その日だけ）
+  const cup = seasonCompetitions(state).find(c => c.code === 'championship');
+  if (cup && state.clock.day === cup.plan.days[0] - APPLY_BEFORE) {
+    applySeed(state, cup);
+    const ih = seasonCompetitions(state).find(c => c.code === 'interhigh');
+    if (ih) announceSeed(state, ih);
+  }
   for (const comp of seasonCompetitions(state)) {
     const wasComplete = comp.status === 'complete';
     if (comp.kind === 'league') {

@@ -1,0 +1,17 @@
+name: tmp-sim
+on:
+  push:
+    branches: [ai/sim-seed]
+jobs:
+  sim:
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ['standard 101','standard 102','standard 103','standard 104','standard 105','strong 101','strong 102','strong 103','weak 101']
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node tools/tmpSim10.mjs ${{ matrix.job }}

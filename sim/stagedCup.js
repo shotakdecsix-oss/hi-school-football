@@ -63,12 +63,20 @@ export function checkStages(def, count) {
 }
 // 開始時: 強さの順位（強い順）から各段へ振り分ける。後の段ほど強い学校が直接入る。
 // stages は [{type, rounds, direct?, n?}]（seasonProfile.js）。先頭の段は全員のうち残りが入る（blocks）
-export function planStaged(state, def, teams, qualified = []) {
+export function planStaged(state, def, teams, qualified = [], { top = [], exclude = null } = {}) {
   let rank = strongest(state, teams);
-  if (qualified.length) { // 前の大会の結果で直接入る学校を入れ替える（数は同じ。上の段は強い順のまま）
-    const slots = def.stages.slice(1).reduce((a, st) => a + (st.direct || 0), 0);
-    const direct = new Set(seedDirect(state, rank, qualified, slots));
-    rank = [...rank.filter(id => direct.has(id)), ...rank.filter(id => !direct.has(id))];
+  const slots = def.stages.slice(1).reduce((a, st) => a + (st.direct || 0), 0);
+  if (exclude && slots < rank.length && rank.indexOf(exclude) < slots) { // 強さでは直接入れない学校
+    rank = rank.filter(id => id !== exclude); rank.splice(slots, 0, exclude);
+  }
+  if (qualified.length) { // 前の大会の結果で直接入る学校を入れ替える（段ごとの数は同じ）
+    const own = state.ownSchool, at = rank.indexOf(own);
+    const high = top.length && def.stages.length >= 3 ? def.stages.at(-1).direct || 0 : 0;
+    const head = high ? seedDirect(state, rank, top, high) : [], inHead = new Set(head);
+    const rest = rank.filter(id => !inHead.has(id)), keep = !inHead.has(own) && at >= 0 && at < slots;
+    const next = seedDirect(state, rest, qualified.filter(id => !inHead.has(id)), slots - head.length, keep);
+    const sorted = ids => rank.filter(id => ids.has(id)), direct = new Set([...head, ...next]);
+    rank = [...sorted(inHead), ...sorted(new Set(next)), ...rank.filter(id => !direct.has(id))];
   }
   const entries = {}, starts = [];
   let r = 0; for (const st of def.stages) { starts.push(r); r += st.rounds; }

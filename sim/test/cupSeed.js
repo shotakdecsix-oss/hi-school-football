@@ -36,6 +36,7 @@ const {seasonEnded}=await import('../seasonReview.js');
 const {readReports}=await import('./reportHelpers.js');
 const {startNextSeason}=await import('../seasonTransition.js');
 const {serialize,deserialize}=await import('../save.js');
+const {directOf:directOf0}=await import('../cupSeeding.js');
 let s=base;
 while(!seasonEnded(s)){
   s=readReports(s);const m=dueMatch(s);
@@ -43,13 +44,35 @@ while(!seasonEnded(s)){
   else s=advanceDay(s).state;
 }
 s=readReports(s);
-assert.equal(s.inbox.filter(e=>e.kind==='cupSeed').length,1);
+assert.deepEqual(s.inbox.filter(e=>e.kind==='cupSeed').map(e=>e.params.key).sort(),['first','top','up'],'総体の敗退と、新人戦の2段階を1回ずつ');
 const next=startNextSeason(s),ih=seasonCompetitions(next).find(c=>c.code==='interhigh');
 assert.ok(!ih.bracket[0].some(n=>n.bye===own||n.match&&[next.matches[n.match].home,next.matches[n.match].away].includes(own)),'自校は1次予選に出ない');
-assert.ok(ih.plan.entries[3].ids.includes(own),'2次予選から');
+assert.ok(ih.plan.entries[6].ids.includes(own),'ベスト4以上は決勝トーナメントから');
 assert.equal(ih.plan.entries[3].ids.length,60);assert.equal(ih.plan.entries[6].ids.length,54);
 assert.doesNotThrow(()=>deserialize(serialize(next)));
-console.log('OK 新人戦の結果で翌年の総体は2次予選から');
+console.log('OK 新人戦の結果で翌年の総体は決勝トーナメントから');
+// ベスト16どまりは2次予選から（段ごとの数は同じ）
+{const teams=ih.teams,w=teams.at(-1),up=planStaged(next,def,teams,[own,w],{top:[w]});
+  assert.ok(up.entries[6].ids.includes(w));assert.equal(up.entries[6].ids.length,54);assert.equal(up.entries[3].ids.length,60);
+  assert.ok(up.entries[3].ids.includes(own)||up.entries[6].ids.includes(own));}
+// 2年目以降の選手権は、自校を強さでは直接入れない。総体ベスト32なら 6/8 に2次予選へ。敗退した日に知らせる
+for(const win of [true,false]){
+  let u=structuredClone(next);const cup=()=>seasonCompetitions(u).find(c=>c.code==='championship');
+  assert.ok(!directOf0(cup()).includes(own));assert.equal(directOf0(cup()).length,29);
+  const before=u.inbox.filter(e=>e.kind==='cupSeed').length;
+  while(u.clock.day<cup().plan.days[0]){
+    u=readReports(u);const m=dueMatch(u);
+    if(m){const w=win||u.comps[m.comp].code!=='interhigh',home=m.home===own;m.res={h:home===w?3:0,a:home===w?0:3,pk:null,et:false};resolveOtherMatches(u);processRetirement(u);}
+    else{for(const e of u.inbox)e.done=true;u=advanceDay(u).state;}
+  }
+  assert.equal(directOf0(cup()).includes(own),win);assert.equal(directOf0(cup()).length,29);
+  const notes=u.inbox.filter(e=>e.kind==='cupSeed').slice(before);
+  assert.equal(notes.length,1,win?'2次予選から':'1次予選から');
+  assert.equal(notes[0].params.key,win?'up':'first');
+  if(!win)assert.ok(notes[0].params.text.includes('3年生は引退'));
+  assert.doesNotThrow(()=>deserialize(serialize(u)));
+}
+console.log('OK 2年目以降の選手権は総体の結果で決まる');
 
 // 段階2: 総体で決勝トーナメントを1勝すると、同じ年の選手権は2次予選から。数は変えない
 const {directOf}=await import('../cupSeeding.js');

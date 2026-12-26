@@ -13,6 +13,13 @@ export function retirementDay(state){
   return state.inbox.find(e=>e.kind==='retirement'&&e.params.year===year)?.day??null;
 }
 export const newTeamGoalOf=state=>{const g=state.club.coach?.goal;return g&&g.year===seasonOf(state)?g.targets.find(t=>t.newTeam)??null:null;};
+// ホームの目標カードに出す行。引退後は終わった4月の目標を隠す。新チームの目標は未達でも年度末まで残し、先に出す
+export function homeGoalTargets(state){
+  const g=state.club.coach?.goal;
+  if(!g||g.year!==seasonOf(state))return [];
+  const retired=retirementDay(state)!==null;
+  return (g.targets||[]).filter(t=>t.newTeam||!retired||judgeTarget(state,t).status!=='missed').sort((a,b)=>!!b.newTeam-!!a.newTeam);
+}
 // 選べる期間: 引退してから、引退後の公式戦の結果が出るまで
 export function newTeamGoalOpen(state){
   const day=retirementDay(state);

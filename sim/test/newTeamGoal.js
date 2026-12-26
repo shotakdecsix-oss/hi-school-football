@@ -5,9 +5,9 @@ import {serialize,deserialize} from '../save.js';
 import {retireSeniors} from '../generation.js';
 import {seasonCompetitions} from '../competitions.js';
 import {calendar,dayFromDate} from '../clock.js';
-import {newTeamOptions,chooseNewTeamGoal,newTeamGoalOf,newTeamGoalOpen} from '../newTeamGoal.js';
+import {newTeamOptions,chooseNewTeamGoal,newTeamGoalOf,newTeamGoalOpen,homeGoalTargets} from '../newTeamGoal.js';
 import {goalOptions,chooseGoal,validateCoach,syncCoach} from '../coach.js';
-import {finalizeGoal,goalPromptNeeded} from '../yearGoals.js';
+import {finalizeGoal,goalPromptNeeded,judgeTarget} from '../yearGoals.js';
 import {legacyOf,poolBonus} from '../legacy.js';
 import {seasonReview} from '../seasonReview.js';
 import {yearAwards} from '../yearAwards.js';
@@ -33,6 +33,14 @@ const match=Object.values(played.matches).filter(m=>m.comp===lg.id&&(m.home===ow
 match.res={h:1,a:0};
 assert.equal(newTeamGoalOpen(played),false);assert.deepEqual(newTeamOptions(played),[]);
 assert.throws(()=>chooseNewTeamGoal(played,options[0].key));
+// 新人戦の目標を選ぶ→敗退→ホームに未達で残る。4月の目標の敗退は隠す
+const rk=seasonCompetitions(june).find(c=>c.code==='rookie');
+const lostState=chooseNewTeamGoal(june,options.find(o=>o.key.startsWith('best')).key);
+lostState.club.coach.goal.targets.push({comp:rk.id,kind:'wins',value:9});
+lostState.matches.lostTest={id:'lostTest',comp:rk.id,home:own,away:rk.teams.find(t=>t!==own),round:1,day:june.clock.day+1,res:{h:0,a:1}};
+const shown=homeGoalTargets(lostState);
+assert.equal(shown.length,1);assert.equal(shown[0].newTeam,true);
+assert.equal(judgeTarget(lostState,shown[0]).status,'missed');
 // 冬に引退（大会が終わっている）: 選ぶものが無い。表彰は出る
 const winter=structuredClone(base);winter.clock.day=dayFromDate(year+1,1,5);
 for(const c of seasonCompetitions(winter))c.status='complete';

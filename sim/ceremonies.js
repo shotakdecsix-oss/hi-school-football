@@ -46,3 +46,14 @@ export function graduationNotice(state) {
   const year = calendar(state.clock.day).season;
   return state.inbox.find(e=>e.kind==='generation'&&e.params.year===year&&e.day===state.clock.day);
 }
+
+// 卒業式の1枚（3年間）。引退の日と同じ集計を使う。state は翌年度の下見（卒業生は進級処理の後）。保存の項目は増やさない。
+export function graduationCards(state, notice) {
+  const year = notice.params.year - 1, retired = state.archive.retired?.[year];
+  const {cards} = retirementCeremony(state, {day: notice.day, params: {year, players: notice.params.graduates}});
+  return cards.map(card => {
+    const id = card.player.id, log = card.player.life.log.find(e => e[1] === 'admission');
+    const no = retired && Object.keys(retired.nos).find(n => retired.nos[n] === id);
+    return {...card, no: no ? Number(no) : null, captain: retired?.captain === id, scouted: log?.[2]?.route === 'contact', entered: log?.[0] ?? null};
+  });
+}

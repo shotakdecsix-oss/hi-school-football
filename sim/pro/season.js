@@ -143,7 +143,7 @@ export function startNextSeason(state, choice = {}) {
     history: [...(state.history ?? []), preview.summary],
     money: { budget: plan.budget, carry: preview.finance.carry, pop: preview.finance.pop, fees: plan.fees, misses: preview.finance.misses,
       target: targetFor(preview.world[level], state.club.name, players) },
-    setup: { ...autoSetup(players, state.setup.formation, state.setup.tactics, state.setup.shape), ...Object.fromEntries(['shape', 'zones', 'roles'].filter(k => state.setup[k] !== undefined).map(k => [k, structuredClone(state.setup[k])])) },
+    setup: { ...autoSetup(players, state.setup.formation, state.setup.tactics, state.setup.shape), ...Object.fromEntries(['shape', 'zones', 'roles', 'instr'].filter(k => state.setup[k] !== undefined).map(k => [k, structuredClone(state.setup[k])])) },
     league: { level, clubs: structuredClone(preview.world[level]), schedule: createSchedule(state.seed, level, 20, season), results: [] },
   });
   next.club.level = level;

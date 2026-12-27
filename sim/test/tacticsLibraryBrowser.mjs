@@ -63,15 +63,15 @@ async function openTactics(page, mode) {
     await page.goto(base + '/national.html?go=continue');
     await button(page, '戦術').click();
   }
-  await button(page, 'ライブラリに保存').waitFor();
-  await button(page, 'ライブラリから使う').waitFor();
+  await button(page, '共用プリセットに保存').waitFor();
+  await button(page, '共用プリセットを呼び出す').waitFor();
 }
 
 async function screenshot(page, name) {
   if (output) await page.screenshot({ path: resolve(output, name + '.png') });
 }
 async function apply(page, name) {
-  await button(page, 'ライブラリから使う').click();
+  await button(page, '共用プリセットを呼び出す').click();
   await page.locator('.library-entry').filter({ hasText: name }).click();
   await button(page, '下書きに反映').click();
 }
@@ -201,10 +201,11 @@ async function unavailableStorage(browser) {
     const { TacticsLibrary } = await import('/ui/tacticsLibrary.js');
     render(h(TacticsLibrary, { mode: 'school' }), document.body);
   });
-  await page.getByText('戦術ライブラリには IndexedDB が必要です').waitFor();
-  assert.equal(await page.getByRole('button').count(), 0);
+  await button(page, '共用プリセットを呼び出す').click();
+  await button(page.getByRole('group', {name:'戦術の種類'}), '歴代の名チーム').waitFor();
+  await page.getByRole('group', {name:'地域'}).waitFor();
   await page.close();
-  console.log('OK IndexedDB がないときは理由だけを表示');
+  console.log('OK IndexedDB がなくても名チームを選べる');
 }
 
 async function historicalStorageFailure(browser, missing) {
@@ -222,7 +223,7 @@ async function historicalStorageFailure(browser, missing) {
     render(h(TacticsLibrary, { mode: 'national', setup: { formation: '4-4-2', tactics: { line: 1 } },
       onUse: setup => { document.body.dataset.line = setup.tactics.line; } }), document.body);
   }, missing);
-  await button(page, 'ライブラリから使う').click();
+  await button(page, '共用プリセットを呼び出す').click();
   await button(page, '端末保存').click();
   await page.getByRole('alert').filter({ hasText: missing ? 'IndexedDB' : '読み込みに失敗' }).waitFor();
   await captureHistorical(page, missing ? 'idb-missing' : 'idb-error', '844x390');
@@ -249,7 +250,7 @@ async function historicalNational(page, dimensions) {
       await library.save(`試験 ${i + 1}`, 'national', { formation: '4-4-2', tactics: { line: 1 } });
     }
   });
-  await button(page, 'ライブラリから使う').click();
+  await button(page, '共用プリセットを呼び出す').click();
   await page.getByText('30 / 30件', { exact: true }).waitFor();
   await button(page, '歴代の戦術').click();
   assert.deepEqual((await historicalRows(page).allTextContents()).map(name => name.slice(0, 4)), ['1998', '2002', '2006', '2010']);
@@ -289,7 +290,7 @@ async function historicalNational(page, dimensions) {
   assert.deepEqual(await saved(), before);
   assert.equal(await page.locator('.tactics-library-bar').getByText('下書きに反映しました').count(), 0);
 
-  await button(page, 'ライブラリから使う').click();
+  await button(page, '共用プリセットを呼び出す').click();
   await button(page, '歴代の戦術').click();
   await page.locator('.library-entry').filter({ hasText: '2010' }).click();
   await button(page, '下書きに反映').click();
@@ -302,7 +303,7 @@ async function historicalNational(page, dimensions) {
 
   for (const [year, formation] of [[1998, '3-4-1-2'], [2006, '4-2-2-2']]) {
     const current = await saved();
-    await button(page, 'ライブラリから使う').click();
+    await button(page, '共用プリセットを呼び出す').click();
     await button(page, '歴代の戦術').click();
     await page.locator('.library-entry').filter({ hasText: String(year) }).click();
     await page.getByRole('img', { name: new RegExp(`陣形 ${formation}`) }).waitFor();
@@ -337,13 +338,13 @@ try {
       assert.ok(count <= 250, mode + ' ' + dimensions + ' ' + count + '字');
       console.log(mode + ' ' + dimensions + ': ' + count + '字');
       await screenshot(page, mode + '-' + dimensions);
-      await button(page, 'ライブラリに保存').click();
+      await button(page, '共用プリセットに保存').click();
       await page.getByLabel('戦術名').fill('戦術 ' + mode);
       await button(page.getByRole('dialog'), '保存').click();
-      await page.getByText('ライブラリに保存しました。', { exact: true }).waitFor();
+      await page.getByText('共用プリセットに保存しました。', { exact: true }).waitFor();
       await button(page.getByRole('dialog'), '閉じる').click();
       if (mode !== 'national') {
-        await button(page, 'ライブラリから使う').click();
+        await button(page, '共用プリセットを呼び出す').click();
         assert.equal(await button(page, '歴代の戦術').count(), 0);
         await button(page.getByRole('dialog'), '閉じる').click();
       }

@@ -34,6 +34,8 @@ export function prepareMatch(state, { cup = false } = {}) {
   if (problem) throw new Error(problem);
   const byId = new Map(state.players.map((p) => [p.id, p]));
   const own = { formation: state.setup.formation, starters: state.setup.starters.map((id) => byId.get(id)), bench: state.setup.bench.map((id) => byId.get(id)) };
+  const ownInput = inputTeam(own, 'std', undefined, state.setup.shape);
+  for (const p of [...ownInput.players, ...ownInput.bench]) if (state.setup.instr?.[p.id]) p.instr = structuredClone(state.setup.instr[p.id]);
   const club = state.league.clubs.find((c) => c.name === fixture.opponent);
   const other = createTeammates(state.seed, club.name, club.strength, null, { real: state.real }), opp = selectLineup(other, club.style, { benchSize: BENCH_MAX });
   const seed = tie ? cupSeed(state, tie) : randomInt(state.seed, PP.matchSeed, `${state.season}:${state.round}`, 0, 0, 999999999);
@@ -43,7 +45,7 @@ export function prepareMatch(state, { cup = false } = {}) {
     ...(tie ? { cup: { id: tie.cup, stage: tie.stage, name: cupName(tie.cup, tie.stage) } } : {}),
     kits: [structuredClone(state.club.kit), proKit(club.name) ?? schoolKit(null, club.name)],
     lineups: [own, opp], rosters: structuredClone([state.players, other]),
-    input: { ...matchInput(seed, { ...inputTeam(own, 'std', undefined, state.setup.shape), tactics: structuredClone(state.setup.tactics), ...Object.fromEntries(['shape', 'zones', 'roles'].filter(k => state.setup[k] !== undefined).map(k => [k, structuredClone(state.setup[k])])) }, inputTeam(opp, club.style), tie ? cupRules(tie.cup) : undefined),
+    input: { ...matchInput(seed, { ...ownInput, tactics: structuredClone(state.setup.tactics), ...Object.fromEntries(['shape', 'zones', 'roles'].filter(k => state.setup[k] !== undefined).map(k => [k, structuredClone(state.setup[k])])) }, inputTeam(opp, club.style), tie ? cupRules(tie.cup) : undefined),
       ...successWeather(state, day, state.league.clubs[fixture.home].name) },
   };
 }

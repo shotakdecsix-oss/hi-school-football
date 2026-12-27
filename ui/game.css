@@ -216,3 +216,9 @@ dialog .player-label-legend h3{margin:0 0 6px;font-size:.95rem}
 @media (max-width: 750px) {
   .pro.screen-tactics:not(.nat) .pro-season progress { width: 32px; }
 }
+
+/* 名チームの選択・確認を横画面に収める */
+.library-classic .library-history-preview svg { max-height: 94px; }
+.library-classic input[type="checkbox"] { min-height: 0; width: 18px; height: 18px; padding: 0; vertical-align: middle; }
+.library-classic .library-entry { min-height: 40px; padding-top: 3px; padding-bottom: 3px; }
+.library-classic p { margin: 3px 0; }

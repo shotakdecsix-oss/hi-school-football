@@ -55,6 +55,22 @@ export function previewLibraryTactic(entry, mode, setup) {
   return { setup: next, warning: '' };
 }
 
+// 名チームの個人指示は持ち場から今の選手へ写す。既存の他選手の指示は残す。
+export function previewClassicTactic(entry, mode, setup, includeInstructions = false) {
+  if (!entry.modes?.includes(mode)) throw new Error('このモードでは使えません');
+  const result = previewLibraryTactic({ ...entry, mode, roles: entry.roles ?? null }, mode, setup);
+  if (includeInstructions && entry.instrBySlot) {
+    const ids = setup.selection ?? setup.starters;
+    const instr = structuredClone(setup.instr ?? {});
+    for (const [slot, value] of Object.entries(entry.instrBySlot)) {
+      const id = ids?.[Number(slot)];
+      if (id) instr[id] = { ...(instr[id] ?? {}), ...structuredClone(value) };
+    }
+    result.setup.instr = instr;
+  }
+  return result;
+}
+
 export function createTacticsLibrary(factory = globalThis.indexedDB) {
   const available = typeof factory?.open === 'function';
   function open() {

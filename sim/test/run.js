@@ -294,6 +294,8 @@ await import('./nationalCycle.js');
 await import('./hall.js');
 await import('./hallLink.js');
 await import('./tacticsLibrary.js');
+await import('./classicTeams.js');
+await import('./proPersonalInstr.js');
 await import('./depth.js');
 await import('./shirtNumbers.js');
 await import('./shirtStage2.js');

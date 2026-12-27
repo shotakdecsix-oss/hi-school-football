@@ -1,3 +1,4 @@
+import {useMusicScene} from './sound.js';
 // Jリーグモードの画面の土台: 状態・別セーブ（hsf-pro）・画面の切り替え。高校のセーブは読むだけ。
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { newPro, setSetup, advanceWeek, advanceCup, ownRank } from '../sim/pro/state.js';
@@ -106,6 +107,7 @@ function App() {
   const nextSeason = guard((make) => { const s = make(); resume(s); commit(s); });
   // タイトルへ = トップ画面へ（保存の書き込みが終わってから移る）
   const title = () => { saving.current.catch(() => {}).then(() => { location.href = TOP_URL; }); };
+  useMusicScene(state && screen==='home'?'home':null);
   const inClub = state && !['boot', 'setup', 'match', 'off'].includes(screen);
 
   return html`<main class=${`sx pro screen-${screen}`}>

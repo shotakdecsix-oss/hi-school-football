@@ -328,3 +328,5 @@ await import('./barCss.js'); // バーの形は ui/bars.css だけ
 await import('./themeDark.js'); // ダーク設定の色の置き換え
 
 await import('./kitContrast.js');
+
+await import('./soundEffects.js');

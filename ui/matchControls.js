@@ -1,6 +1,7 @@
 import {html,render,useEffect,useRef,useState} from './vendor/preact-htm.js';
 import {usePreference} from './preferences.js';
 import {AttackBadge,PitchButtons} from './matchView.js';
+import {EFFECTS_KEY} from './sound.js';
 import {GOAL_SOUND_KEY,CROWD_SOUND_KEY} from './crowdSound.js';
 import {matchStory,recentStoryCues} from '../sim/matchStory.js';
 
@@ -28,9 +29,11 @@ export function MatchStoryBand({story}){
 }
 
 export function SoundSettings(){
+  const [effects,setEffects]=usePreference(EFFECTS_KEY,true,{valid:v=>typeof v==='boolean'});
   const [goal,setGoal]=usePreference(GOAL_SOUND_KEY,true,{valid:v=>typeof v==='boolean'});
   const [crowd,setCrowd]=usePreference(CROWD_SOUND_KEY,true,{valid:v=>typeof v==='boolean'});
   return html`<div class="sound-settings">
+    <label>効果音<input type="checkbox" checked=${effects} onChange=${e=>setEffects(e.currentTarget.checked)}/></label>
     <label>ゴール音を出す<input type="checkbox" checked=${goal} onChange=${e=>setGoal(e.currentTarget.checked)}/></label>
     <label>歓声を出す<input type="checkbox" checked=${crowd} onChange=${e=>setCrowd(e.currentTarget.checked)}/></label>
   </div>`;

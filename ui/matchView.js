@@ -1,3 +1,4 @@
+import {displayKits2d} from './kitContrast.js';
 import {faceOf} from './cutIn.js';
 // 試合画面の共通部品（高校モードの ui/matches.js と、サクセスの ui/successMatch.js で使う）。見た目は ui/matches.css。
 import {wornKit} from '../data/kits.js';
@@ -111,7 +112,7 @@ export function PitchButtons({mode3d,onMode,max,onMax}) {
 // 2D の選手。actorsSvg の数字（枠の番号）を label(チーム, 枠) の文字に差し替える。
 export function pitch2d(frame, colors, label) {
   let i = 0;
-  return actorsSvg(frame, false, { colors }).replace(/(<text\b[^>]*>)[^<]*(<\/text>)/g, (_, a, b) => { const k = Math.floor(i / 11), slot = i++ % 11; return a + label(k, slot) + b; });
+  return actorsSvg(frame, false, { colors: displayKits2d(colors) }).replace(/(<text\b[^>]*>)[^<]*(<\/text>)/g, (_, a, b) => { const k = Math.floor(i / 11), slot = i++ % 11; return a + label(k, slot) + b; });
 }
 // 実況の一覧（新しい順）。lines は commentary() の結果。
 export function Commentary({rules,events,lines}) {

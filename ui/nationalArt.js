@@ -1,3 +1,4 @@
+import {displayKits2d} from './kitContrast.js';
 import { html, useEffect, useRef } from './vendor/preact-htm.js';
 import { NationFlag } from './nationFlag.js';
 import { Portrait } from './portrait.js';
@@ -72,11 +73,12 @@ export function NationalBust({ player, kit, side='home' }) {
 const feature = lineup => lineup?.starters?.find(p=>p.play?.mainPosition!=='GK') ?? lineup?.starters?.[0];
 export const worldTitleEarned = (before,after) => before.phase!=='cycleEnd' && after.phase==='cycleEnd' &&
   after.history.at(-1)?.cycle===after.cycle.no && after.history.at(-1)?.wc===6;
+export const nationalDisplayKits = prepared => displayKits2d(matchKits(prepared.kits, prepared.fixture?.isHome === false ? 1 : 0));
 export function NationalVersus({ prepared, opponentId, onContinue }) {
   const done=useRef(onContinue); done.current=onContinue;
   useEffect(()=>{const timer=setTimeout(()=>done.current(),2400);return()=>clearTimeout(timer);},[]);
   // 胸と顔の服は、試合で実際に着る色（ui/proMatch.js と同じ組み合わせ）
-  const worn=matchKits(prepared.kits,prepared.fixture?.isHome===false?1:0).map((w,k)=>({main:w.shirt,pat:w.pat,sub:w.sub,
+  const worn=nationalDisplayKits(prepared).map((w,k)=>({main:w.shirt,pat:w.pat,sub:w.sub,
     alt:prepared.kits[k]?.alt&&!similarColors(prepared.kits[k].alt,w.shirt)?prepared.kits[k].alt:onAccent(w.shirt)}));
   return html`<section class="national-versus" aria-label="試合前の対戦紹介">
     <${NationalStadium}/>

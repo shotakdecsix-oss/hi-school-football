@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { formationShape } from '../../data/shape.js';
+import { formationShape, shapeZones } from '../../data/shape.js';
+import { shapeSlots } from '../../data/roles.js';
 import { normTactics } from '../../data/tactics.js';
 import { createTacticsLibrary, LIBRARY_LIMIT, LIBRARY_MODES, previewLibraryTactic } from '../tacticsLibrary.js';
 import { fakeIdb } from './fakeIdb.js';
@@ -23,14 +24,14 @@ assert.deepEqual([...idb.dbs.keys()], ['hsf-shared']);
 assert.deepEqual([...idb.dbs.get('hsf-shared').keys()], ['tactics']);
 for (const source of modes) {
   const entry = list.find((row) => row.mode === source);
-  assert.deepEqual(Object.keys(entry).sort(), ['formation', 'id', 'mode', 'name', 'savedAt', 'tactics', 'version'].sort());
+  assert.deepEqual(Object.keys(entry).sort(), ['formation', 'id', 'mode', 'name', 'savedAt', 'tactics', 'version', ...(source === 'pro' ? [] : ['zones', 'roles'])].sort());
   assert.equal(entry.name, source);
   assert.ok(Number.isFinite(entry.savedAt));
   assert.deepEqual(entry.tactics, tactics);
   for (const destination of modes) {
     const before = structuredClone(target);
     const result = previewLibraryTactic(entry, destination, target);
-    assert.equal(result.warning, '');
+    assert.equal(result.warning, destination === 'pro' && source !== 'pro' ? '6局面の配置・役割は反映されません。' : '');
     assert.equal(result.setup.formation, '4-3-3');
     assert.deepEqual(result.setup.tactics, { ...tactics, late: 2 });
     for (const key of keys) assert.deepEqual(result.setup[key], target[key]);
@@ -49,6 +50,23 @@ for (const mode of ['school', 'national']) {
   assert.deepEqual(result.setup.shape, free);
   assert.notEqual(result.setup.shape, shapeEntry.shape);
 }
+const zones = shapeZones(free); zones.att[0][0] = '0a';
+const slot = shapeSlots(free).findIndex((item, index) => index > 0 && item.opts.includes('WG') && item.std !== 'WG');
+assert.ok(slot > 0);
+const roles = { [slot]: 'WG' };
+const enriched = await library.save('局面', 'school', { formation: '4-3-3', shape: free, tactics, zones, roles });
+const carried = previewLibraryTactic(enriched, 'national', target);
+assert.deepEqual(carried.setup.zones, zones);
+assert.deepEqual(carried.setup.roles, roles);
+assert.notEqual(carried.setup.zones, enriched.zones);
+const limited = previewLibraryTactic({ ...enriched, shape: undefined }, 'pro', target);
+assert.match(limited.warning, /6局面の配置・役割/);
+assert.equal(limited.setup.zones, undefined);
+assert.throws(() => previewLibraryTactic({ ...enriched, zones: {} }, 'national', target), /ゾーン/);
+await library.remove(enriched.id);
+const defaults = list.find(row => row.mode === 'school');
+const cleared = previewLibraryTactic(defaults, 'national', { ...target, formation: defaults.formation, zones, roles });
+assert.equal(cleared.setup.zones, undefined); assert.equal(cleared.setup.roles, undefined);
 const unknown = previewLibraryTactic({ ...shapeEntry, shape: undefined, formation: 'unknown' }, 'national', target);
 assert.equal(unknown.setup.formation, target.formation);
 assert.match(unknown.warning, /陣形は現在のまま/);

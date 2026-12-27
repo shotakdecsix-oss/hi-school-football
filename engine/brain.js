@@ -254,11 +254,16 @@ function assignAttack(m, k, dir, c, cpx, cpy, bfx, line) {
     let gap = 1e9;
     for (let q = (1 - k) * 11; q < (1 - k) * 11 + 11; q++) { const dx = px[q] - cpx, dy = py[q] - cpy, d2 = dx * dx + dy * dy; if (d2 < gap) gap = d2; }
     const shut = (gv === 'gate3' && gap < 9) || (gv === 'gate5' && gap < 25) || (gv === 'gate8' && gap < 64);
-    for (let n = 0; n < (shut ? 0 : gv === 'one' ? Math.min(1, nRun) : nRun); n++) {
+    // trig: 走るトリガ（保持者から走り込む先が見える → 出せる余裕がある → 裏が空いている）。trigNoV は視野の条件なし
+    const trig = gv === 'trig' || gv === 'trigNoV', free = gap >= 9, space = HL - line;
+    const counter = m.N[I.CHGT] > -1000000 && m.t - m.N[I.CHGT] < 4 / DT && space > 20;
+    const max = shut ? 0 : gv === 'one' ? Math.min(1, nRun) : !trig || counter ? nRun : !free ? Math.min(1, nRun) : space > 25 ? nRun : Math.min(2, nRun);
+    const skip = trig ? new Uint8Array(NP) : null;
+    for (let n = 0; n < max; n++) {
       let a = -1, ba = -1e9, a0 = -1, ba0 = -1e9;
       for (let s = 1; s < 11; s++) {
         const i = j0 + s, r = role[i];
-        if (act[i] !== ACT.HOME || i === c) continue;
+        if (act[i] !== ACT.HOME || i === c || (skip && skip[i])) continue;
         const hd = held(i) && !(globalThis.__SB === 'canRun' && !(rest[i] >= 0 && rest[i] < rn));
         if (!hd || m.cues) { // 演出キューが有効なときだけ、指示で残された選手も調べる（結果は変えない）
           if (r !== ROLE.F && r !== ROLE.W && r !== ROLE.A) continue;
@@ -274,10 +279,21 @@ function assignAttack(m, k, dir, c, cpx, cpy, bfx, line) {
       }
       if (a < 0) break;
       if (gv === 'lane') { const t0 = tx[a], t1 = ty[a]; runSpot(m, k, a, dir, cpx, cpy, line); const ex = tx[a] - cpx, ey = ty[a] - cpy, D = Math.sqrt(ex * ex + ey * ey); if (D > 45 || laneSafe(m, k, cpx, cpy, tx[a], ty[a], passV0(D, m.kr)) < 0.6) { tx[a] = t0; ty[a] = t1; break; } }
+      if (trig) {
+        const t0 = tx[a], t1 = ty[a], trait = (m.trt[a] & TRAIT_BIT.run_behind) !== 0;
+        runSpot(m, k, a, dir, cpx, cpy, line);
+        const ex = tx[a] - cpx, ey = ty[a] - cpy, D = Math.sqrt(ex * ex + ey * ey);
+        let ok = counter || (free ? D <= 45 && laneSafe(m, k, cpx, cpy, tx[a], ty[a], passV0(D, m.kr)) >= 0.5 : trait);
+        if (ok && gv === 'trig' && m.pOn && D > 1) { // 視野の端なら、動き出しの能力が高い・特性あり・すでに走っている選手だけ
+          const cs = (ex * m.fcx[c] + ey * m.fcy[c]) / D;
+          ok = cs >= m.cInH[c] || (cs >= m.cOutH[c] && (trait || m.pa[a] === ACT.RUN || ab[a * NAB + AB.OFF] >= 12.5));
+        }
+        if (!ok) { tx[a] = t0; ty[a] = t1; skip[a] = 1; n--; continue; }
+      }
       act[a] = ACT.RUN;
       if (m.cues && (m.trt[a] & TRAIT_BIT.run_behind)) cueT(m, a, 'run_behind', 0, 240);
       if (m.cues && m.ins[a * 4] > 0.5 && a0 !== a && cpx * dir > 10) cue(m, CUE.INSTR, a, INSTRC.STAY_FWD, 0, CUE_INSTR_GAP); // 指示「上がる」で、走る役に選ばれた
-      runSpot(m, k, a, dir, cpx, cpy, line);
+      if (!trig) runSpot(m, k, a, dir, cpx, cpy, line);
     }
   }
 }

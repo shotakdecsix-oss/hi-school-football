@@ -11,11 +11,14 @@ const [N = '100', V = 'stay', B = 'balance', S0 = '1'] = isMainThread ? process.
 const P = Object.fromEntries(TACTIC_STYLES.map((s) => [s.id, s.tac]));
 const BEST = { ...P.direct, width: -0.5, attack: -1, line: 0.5, pressZone: 0.5, pressPower: 1 };
 function run({ seed, side }) {
-  const all = V.endsWith('_all'); globalThis.__SB = all ? V.slice(0, -4) : V; globalThis.__SBK = side; globalThis.__SBALL = all;
+  let [v, std] = V.split('~'); const keep = v.endsWith('+stay'); if (keep) v = v.slice(0, -5);
+  const all = v.endsWith('_all') || !!std; if (v.endsWith('_all')) v = v.slice(0, -4);
+  globalThis.__SB = v; globalThis.__SBK = side; globalThis.__SBALL = all;
   const o = { home: '4-4-2', away: '4-4-2', abilHome: 10, abilAway: 10 };
   o[side ? 'away' : 'home'] = '5-3-2'; o[side ? 'awayTac' : 'homeTac'] = BEST; o[side ? 'homeTac' : 'awayTac'] = P[B];
-  const input = sampleInput(seed, o);
-  if (V === 'stay' || V === 'canRun' || V === 'noOffset' || V === 'mu0') {
+  if (std) Object.assign(o, { home: '4-4-2', away: '4-4-2', homeTac: P[B], awayTac: P[B] });
+  const input = sampleInput(std ? seed + side * +N : seed, o);
+  if (keep || V === 'stay' || V === 'canRun' || V === 'noOffset' || V === 'mu0') {
     const t = input.teams[side];
     for (const s of [9, 10]) t.players[s].instr = { stay: -1 };
   }

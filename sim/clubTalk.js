@@ -17,7 +17,7 @@ const weekStartOf = day => day - (calendar(day).weekday + 6) % TALK.weekDays;
 const rosterOf = state => ownPlayers(state).filter(isActivePlayer);
 const official = (state, m) => !!state.comps[m.comp]?.profile;
 const isNotice = e => e.kind === 'talk';
-const priorityNotice = e => ['birthday', 'camp', 'campOpen', 'compEnd', 'retirement', 'generation'].includes(e.kind) ||
+const priorityNotice = e => ['birthday', 'camp', 'campOpen', 'compEnd', 'cupSeed', 'retirement', 'generation'].includes(e.kind) ||
   e.kind === 'growth' && e.params?.breakthroughs?.length;
 const compareId = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 const hasPractice = plan => plan.menu !== 'match' && (plan.menu !== 'rest' || (plan.pm && plan.pm.menu !== 'rest'));

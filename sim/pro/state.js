@@ -56,7 +56,7 @@ export function newPro(seed, { school = null, ids = [], clubName, pick = null })
 // 先発11人・控え・戦術の入れ替え
 export function setSetup(state, setup) {
   const next = structuredClone(state);
-  next.setup = { formation: setup.formation, starters: [...setup.starters], bench: [...setup.bench], tactics: normTactics(setup.tactics), ...Object.fromEntries(['shape','zones','roles'].filter(k => setup[k] !== undefined).map(k => [k, structuredClone(setup[k])])) };
+  next.setup = { formation: setup.formation, starters: [...setup.starters], bench: [...setup.bench], tactics: normTactics(setup.tactics), ...Object.fromEntries(['shape','zones','roles','instr'].filter(k => setup[k] !== undefined).map(k => [k, structuredClone(setup[k])])) };
   const problem = setupProblem(next);
   if (problem) throw new Error(problem);
   return next;
@@ -65,6 +65,8 @@ export function setupProblem(state) {
   const { formation, starters, bench } = state.setup, ids = new Set(state.players.map((p) => p.id)), all = [...starters, ...bench];
   if (!Object.hasOwn(FORMATIONS, formation)) return '陣形が不正です';
   try { if (state.setup.shape !== undefined && shapeNearest(state.setup.shape).name !== formation) return '配置が不正です'; normRoles(formation, state.setup.roles, state.setup.shape); if (!validZones(state.setup.zones)) return 'ゾーン配置が不正です'; } catch { return '配置・役割が不正です'; }
+  const instr = state.setup.instr;
+  if (instr !== undefined && (!instr || typeof instr !== 'object' || Array.isArray(instr) || Object.entries(instr).some(([id, v]) => !id || !v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).some(k => !['stay','shoot','free','mark'].includes(k)) || ['stay','shoot','free'].some(k => v[k] !== undefined && (!Number.isFinite(v[k]) || v[k] < -1 || v[k] > 1)) || (v.mark !== undefined && (!Number.isInteger(v.mark) || v.mark < 0 || v.mark > 10))))) return '個人指示が不正です';
   if (starters.length !== 11 || bench.length > BENCH_MAX) return `先発は11人、控えは${BENCH_MAX}人までです`;
   if (new Set(all).size !== all.length || all.some((id) => !ids.has(id))) return 'メンバーが重複しているか、名簿にいません';
   return null;

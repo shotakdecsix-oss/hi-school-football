@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { CLASSIC_TEAM_NAMES as names, CLASSIC_TEAM_TACTICS as entries } from '../../data/classicTeams.js';
+import { previewClassicTactic } from '../tacticsLibrary.js';
+import { newGame } from '../state.js';
+import { baseSetup, saveBaseSetup } from '../friendly.js';
+import { serialize as schoolSerialize, deserialize as schoolDeserialize } from '../save.js';
+import { newPro, setSetup } from '../pro/state.js';
+import { serialize as proSerialize, deserialize as proDeserialize } from '../pro/save.js';
+import { newNational, setSquad, squadPool, pack, unpack } from '../national/save.js';
+import { autoCall } from '../national/squad.js';
+import { beginCycle } from '../national/cycle.js';
+import { baseTactics, saveTactics } from '../national/tactics.js';
+import { ntView } from '../../ui/nationalPlay.js';
+
+assert.equal(entries.length, 33); assert.equal(Object.keys(names).length, 33);
+const school = newGame(456), pro = newPro(457, { clubName: '検証FC' });
+const national0 = newNational(458, {mode:'history'}), ids = autoCall(national0.pool, 'friendly');
+const national = beginCycle(setSquad(national0, ids)), selected = new Set(ids);
+const view = ntView(national, squadPool(national).filter(p => selected.has(p.id)));
+const bases = { school: baseSetup(school), national: baseTactics(view), pro: pro.setup };
+for (const entry of entries) for (const mode of Object.keys(bases)) {
+  const base = bases[mode], before = structuredClone(base);
+  const applied = previewClassicTactic(entry, mode, base).setup;
+  assert.deepEqual(base, before); assert.deepEqual(applied.zones, entry.zones, entry.id);
+  assert.deepEqual(applied.roles ?? {}, entry.roles ?? {}, entry.id);
+  for (const [key,value] of Object.entries(entry.tactics)) assert.equal(applied.tactics[key],value,entry.id);
+  let restored;
+  if (mode === 'school') restored = baseSetup(schoolDeserialize(schoolSerialize(saveBaseSetup(school, applied))));
+  if (mode === 'national') {
+    const saved = unpack(pack({ ...national, tactics: saveTactics(view, applied) }));
+    restored = baseTactics(ntView(saved, squadPool(saved).filter(p => selected.has(p.id))));
+  }
+  if (mode === 'pro') restored = proDeserialize(proSerialize(setSetup(pro, applied))).setup;
+  assert.deepEqual(restored.zones, entry.zones, `${mode} ${entry.id} zones`);
+  assert.deepEqual(restored.roles ?? {}, entry.roles ?? {}, `${mode} ${entry.id} roles`);
+  for (const [key,value] of Object.entries(entry.tactics)) assert.equal(restored.tactics[key],value,`${mode} ${entry.id} ${key}`);
+  assert.deepEqual(restored.shape, entry.shape, `${mode} ${entry.id} shape`);
+  if (entry.instrBySlot) {
+    assert.deepEqual(applied.instr, base.instr);
+    const withInstr = previewClassicTactic(entry, mode, base, true).setup;
+    const selection = base.selection ?? base.starters;
+    for (const [slot, instr] of Object.entries(entry.instrBySlot)) for (const [k,v] of Object.entries(instr)) assert.equal(withInstr.instr[selection[slot]][k],v);
+    let restoredInstr;
+    if (mode === 'school') restoredInstr = baseSetup(schoolDeserialize(schoolSerialize(saveBaseSetup(school, withInstr)))).instr;
+    if (mode === 'national') { const saved = unpack(pack({ ...national, tactics: saveTactics(view, withInstr) })); restoredInstr = baseTactics(ntView(saved, squadPool(saved).filter(p => selected.has(p.id)))).instr; }
+    if (mode === 'pro') restoredInstr = proDeserialize(proSerialize(setSetup(pro, withInstr))).setup.instr;
+    assert.deepEqual(restoredInstr, withInstr.instr, `${mode} ${entry.id} instr`);
+  }
+}
+console.log('OK 名チーム33件×3モード: 適用・保存復元・個人指示の選択');

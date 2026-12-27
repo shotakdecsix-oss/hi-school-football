@@ -18,6 +18,7 @@ import { slotPositions, positionFactor } from '../sim/friendly.js';
 import { FORMATIONS } from '../data/formations.js';
 import { TacticControls, ZoneEditor } from './tactics.js';
 import { ShapeEditor, RoleStep } from './shapeEditor.js';
+import { PersonalInstructions } from './personalInstr.js';
 import { TacticsLibrary } from './tacticsLibrary.js';
 import { Portrait } from './portrait.js';
 import { POSITION_NAMES } from './successText.js';
@@ -117,8 +118,8 @@ export function Tactics({ state, onSetup }) {
     <section class="card"><div class="sx-row pro-tabs bar-ops"><label>陣形 <select disabled=${saving} value=${setup.formation} onChange=${(e) => { setPicked(null); edit({ ...setup, formation: e.currentTarget.value, shape: undefined, zones: undefined, roles: undefined }); }}>
       ${Object.keys(FORMATIONS).map((f) => html`<option value=${f}>${f}</option>`)}</select></label>
       <button disabled=${saving} onClick=${() => { setPicked(null); edit({ ...setup, ...autoSetup(state.players, setup.formation, setup.tactics, setup.shape) }); }}>おまかせ</button><${Help}>ポゼッション：つないでボールを持つ／ゲーゲンプレス：前から追う／堅守カウンター：引いて守って速く／サイド展開：横幅を使う／縦に速い：前線へ素早く／バランス：中間<//></div>
-      <div class="sx-row pro-tabs" role="group" aria-label="配置の編集">${[['shape','配置'],['roles','役割'],['zones','局面']].map(([id,label]) => html`<button aria-pressed=${placement === id} onClick=${() => setPlacement(placement === id ? '' : id)}>${label}</button>`)}</div>
-      ${placement === 'shape' ? html`<${ShapeEditor} state=${sharedState} setup=${sharedSetup} onChange=${editShared} busy=${saving}/>` : placement === 'roles' ? html`<${RoleStep} state=${sharedState} setup=${sharedSetup} onChange=${editShared} busy=${saving}/>` : placement === 'zones' ? html`<${ZoneEditor} state=${sharedState} setup=${sharedSetup} onChange=${editShared} busy=${saving}/>` : html`<${FormationPreview} tactic=${setup}/>`}
+      <div class="sx-row pro-tabs" role="group" aria-label="配置の編集">${[['shape','配置'],['roles','役割'],['zones','局面'],['personal','個人指示']].map(([id,label]) => html`<button aria-pressed=${placement === id} onClick=${() => setPlacement(placement === id ? '' : id)}>${label}</button>`)}</div>
+      ${placement === 'shape' ? html`<${ShapeEditor} state=${sharedState} setup=${sharedSetup} onChange=${editShared} busy=${saving}/>` : placement === 'roles' ? html`<${RoleStep} state=${sharedState} setup=${sharedSetup} onChange=${editShared} busy=${saving}/>` : placement === 'personal' ? html`<${PersonalInstructions} state=${sharedState} setup=${sharedSetup} roster=${state.players} onChange=${editShared} disabled=${saving} base=${true}/>` : placement === 'zones' ? html`<${ZoneEditor} state=${sharedState} setup=${sharedSetup} onChange=${editShared} busy=${saving}/>` : html`<${FormationPreview} tactic=${setup}/>`}
       <${TacticsLibrary} mode="pro" setup=${setup} busy=${saving} onUse=${(next, note) => { setPicked(null); setDraft(next); setWarning(note); }}/>
       ${draft ? html`<div class="pro-library-draft"><p role="status">${warning || '下書きに反映しました'}</p>
         <button class="primary" disabled=${saving} onClick=${saveDraft}>設定を保存</button><button disabled=${saving} onClick=${cancel}>取り消す</button></div>` : null}

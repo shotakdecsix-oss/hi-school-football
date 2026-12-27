@@ -19,9 +19,9 @@ const SCALES={
 };
 const NAMES={stay:'上がり',shoot:'シュート',free:'動き'};
 // 個人指示（基本設定、または当日だけ）。選手個人に付く（スタメンから外れても残る）。setup.instr = {選手id: {stay, shoot, free, mark}}
-export function PersonalInstructions({state,setup,onChange,disabled,base}) {
+export function PersonalInstructions({state,setup,onChange,disabled,base,roster}) {
   const positions=slotPositions(setup.formation,setup.shape),starters=setup.selection.slice(0,11).filter(Boolean),subs=setup.selection.slice(11).filter(Boolean);
-  const others=ownPlayers(state).filter(p=>isActivePlayer(p)&&!setup.selection.includes(p.id)).sort((a,b)=>b.grade-a.grade||a.play.no-b.play.no).map(p=>p.id);
+  const others=(roster ?? ownPlayers(state).filter(isActivePlayer)).filter(p=>!setup.selection.includes(p.id)).sort((a,b)=>b.grade-a.grade||a.play.no-b.play.no).map(p=>p.id);
   const set=(id,patch)=>{
     const next={...(setup.instr||{})},v=normInstr({...next[id],...patch});
     if(v)next[id]=v;else delete next[id];

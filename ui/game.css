@@ -216,3 +216,20 @@ dialog .player-label-legend h3{margin:0 0 6px;font-size:.95rem}
 @media (max-width: 750px) {
   .pro.screen-tactics:not(.nat) .pro-season progress { width: 32px; }
 }
+
+/* 名チームの選択・確認を横画面に収める */
+.library-classic .library-history-preview svg { max-height: 94px; }
+.library-classic input[type="checkbox"] { min-height: 0; width: 18px; height: 18px; padding: 0; vertical-align: middle; }
+.library-classic .library-entry { min-height: 40px; padding-top: 3px; padding-bottom: 3px; }
+.library-classic p { margin: 3px 0; }
+/* 戦術の確認画面：6局面は保存せず、図だけで再生する */
+.tactics-library-dialog.library-use { width: min(620px, 96vw); }
+.library-phase-preview { display: grid; grid-template-columns: minmax(130px, 190px) minmax(0, 1fr); gap: 3px 10px; align-items: center; }
+.library-phase-pitch { display: block; width: 100%; max-height: 108px; }
+.library-phase-controls { min-width: 0; }
+.library-phase-controls strong { display: block; font-size: 12px; }
+.library-phase-buttons { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; margin: 2px 0; }
+.tactics-library-dialog .library-phase-buttons button, .tactics-library-dialog .library-phase-controls > button { min-height: 40px; padding: 2px 4px; font-size: 12px; }
+.library-phase-caption { grid-column: 1 / -1; font-size: 11px; }
+
+.library-use .library-feature { max-height: 3em; overflow-y: auto; }

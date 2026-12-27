@@ -12,7 +12,9 @@ import { beginCycle } from '../national/cycle.js';
 import { baseTactics, saveTactics } from '../national/tactics.js';
 import { ntView } from '../../ui/nationalPlay.js';
 
-assert.equal(entries.length, 33); assert.equal(Object.keys(names).length, 33);
+assert.equal(entries.length, 43); assert.equal(Object.keys(names).length, 43);
+assert.equal(new Set(entries.map(e => e.id)).size, 43);
+assert.deepEqual(new Set(entries.map(e => e.id)), new Set(Object.keys(names)));
 const school = newGame(456), pro = newPro(457, { clubName: '検証FC' });
 const national0 = newNational(458, {mode:'history'}), ids = autoCall(national0.pool, 'friendly');
 const national = beginCycle(setSquad(national0, ids)), selected = new Set(ids);
@@ -47,4 +49,4 @@ for (const entry of entries) for (const mode of Object.keys(bases)) {
     assert.deepEqual(restoredInstr, withInstr.instr, `${mode} ${entry.id} instr`);
   }
 }
-console.log('OK 名チーム33件×3モード: 適用・保存復元・個人指示の選択');
+console.log('OK 名チーム43件×3モード: 適用・保存復元・個人指示の選択');

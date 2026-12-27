@@ -270,6 +270,8 @@ button,select {font-size:var(--font-caption);}
 .graduation-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));align-content:start;gap:4px;list-style:none;padding:0;overflow:auto;}
 .graduation-list li {display:flex;align-items:center;gap:6px;padding:4px 6px;border:1px solid var(--border);border-radius:8px;}
 .graduation-list small {display:block;}
+.graduation-one {min-height:0;overflow:auto;}
+.graduation-card {max-width:none;}
 .report-highlight {padding:15px;background:var(--surface-inset,#eee7d2);border-radius:8px;max-width:700px;}
 .report-highlight b {font-size:16px;color:#c2e99e;}
 .report-highlight p {font-size:11px;margin:5px 0 0;}
@@ -1099,3 +1101,7 @@ button,select {font-size:var(--font-caption);}
 .newteam-options button { background: var(--surface, #fff); color: var(--text); }
 .goal-options .newteam-options { display: flex; flex-direction: row; flex-wrap: wrap; }
 .goal-options .newteam-options button { width: auto; flex: 0 0 auto; }
+.trait-outlook ul {list-style:none;margin:0;padding:0;}
+.trait-outlook li {display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid var(--t7,#49615a);}
+.trait-outlook li.ready b::before {content:'● ';color:#1d6b45;}
+.trait-outlook p,.trait-outlook small {font-size:var(--font-caption);}

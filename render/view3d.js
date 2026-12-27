@@ -446,6 +446,7 @@ export function createView3D(canvas, opt = {}) {
 
   const gone = (p) => Math.abs(p.x) > HL + 6 && Math.abs(p.z) > HW + 9; // 退場者の待機位置（エンジンの parkGone）
   const cele = createCelebration(HL, HW);
+  let celeOn = false;
   // 動き（姿勢）。type: fall=倒れる・celebrate=喜ぶ・dive=GKの飛びつき・header=ヘディング・tackle=スライディング
   function pose(p, type, dur, o) {
     let s = 1;
@@ -971,6 +972,8 @@ export function createView3D(canvas, opt = {}) {
     const skipDown = clock.reset || span >= .3 || adt >= .3;
     if (clock.reset || span >= 1) cele.stop(); // 早送り・飛ばしたときは出さない
     else cele.step(sdt);
+    // 喜び終わるまで試合を進めないよう、画面側へ知らせる（観戦の「短め」が先へ飛ぶと、始まる前に消える。SHO 2026-12-26）
+    if (!rp && cele.busy !== celeOn) { celeOn = cele.busy; opt.onCelebrate?.(celeOn); }
     if (clock.reset) { for (const p of pl) { feet.reset(p); p.pose = null; p.kick = 0; p.touch = 0; p.rel = null; p.rcv = null; if (p.smile) face(p, 0, 0); } st.lastT = -1; bview.reset(); rview.reset(); }
     // 描画する前に先読み動作を用意し、表示tickに接触を合わせる。
     if (wholeTick !== st.lastT) {

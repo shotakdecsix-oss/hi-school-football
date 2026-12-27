@@ -147,7 +147,7 @@ function runSpot(m, k, i, dir, cpx, cpy, line) {
   const o0 = (1 - k) * 11, j0 = k * 11;
   let best = -1e9, bx = tx[i], by = ty[i];
   for (let ci = 0; ci < 5; ci++) {
-    for (let di = 0; di < 2; di++) {
+    for (let di = globalThis.__SB === 'safeRun' ? 1 : 0; di < 2; di++) {
       const f = line - (di === 0 ? 1 : 6.5), g = CH[ci] * HW, wx = f * dir, wy = g * dir;
       const ex = wx - cpx, ey = wy - cpy, D = Math.sqrt(ex * ex + ey * ey);
       const safe = D > 45 ? 0.3 : laneSafe(m, k, cpx, cpy, wx, wy, passV0(D, m.kr));
@@ -847,7 +847,7 @@ export function movePlayers(m) {
     if (N[I.DOWN + i] > m.t) { vx[i] = vy[i] = 0; continue; } // 倒れている選手は動けない（v40）
     const dx = tx[i] - px[i], dy = ty[i] - py[i], d = Math.sqrt(dx * dx + dy * dy), cap = runCap(vmax[i], m.vmax0[i], m.lvB, pc[i]) * (N[I.STUM + i] > m.t ? K_BC_SLOW : 1); // 体どうしの当たりでよろけている間は遅い（段3）
     let wx = 0, wy = 0;
-    const a = m.act[i], urgent = a === ACT.PRESS || a === ACT.CHASE || a === ACT.RECV || a === ACT.CARRY || a === ACT.RUN || slot[i] === 0;
+    const a = m.act[i], urgent = a === ACT.PRESS || a === ACT.CHASE || a === ACT.RECV || a === ACT.CARRY || (a === ACT.RUN && globalThis.__SB !== 'slowRun') || slot[i] === 0;
     const dz = urgent ? 0.4 : 0.8; // 目標の近くでは止まる（持ち場や間合いの細かい修正で走り回らない）
     if (d > dz) { // 近づくほど減速（寄せる・追う役は反応を速く）
       const s = Math.min(cap, (d - dz) * (urgent ? 2.6 : 1.5)) / d; wx = dx * s; wy = dy * s;

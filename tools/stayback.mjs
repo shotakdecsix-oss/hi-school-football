@@ -4,7 +4,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import os from 'node:os';
 import { createMatch, stepMatch } from '../engine/match.js';
 import { sampleInput } from '../engine/sample.js';
-import { I } from '../engine/consts.js';
+import { I, EV, F_STA } from '../engine/consts.js';
 import { TACTIC_STYLES } from '../data/tacticStyles.js';
 
 const [N = '100', V = 'stay', B = 'balance', S0 = '1'] = isMainThread ? process.argv.slice(2) : workerData;
@@ -23,7 +23,7 @@ function run({ seed, side }) {
   if (V === 'mu0') for (const u of m.mu) for (const q in u) u[q] = 0;
   while (stepMatch(m));
   const a = side, b = 1 - side;
-  return [m.N[I.SCORE + a], m.N[I.SCORE + b], m.N[I.SHOTS + a], m.N[I.SHOTS + b]];
+  return [m.N[I.SCORE + a], m.N[I.SCORE + b], m.N[I.SHOTS + a], m.N[I.SHOTS + b], m.log.filter((e) => e[1] === EV.OFFSIDE && e[2] === a).length, (m.F[F_STA + a * 11 + 9] + m.F[F_STA + a * 11 + 10]) / 2];
 }
 if (!isMainThread) parentPort.on('message', (j) => parentPort.postMessage(run(j)));
 else {
@@ -38,7 +38,7 @@ else {
       r.push(x); next();
       if (r.length < jobs.length) return;
       const n = r.length, f = (q) => (r.reduce((s, v) => s + v[q], 0) / n).toFixed(2), pt = (v) => (v[0] > v[1] ? 1 : v[0] === v[1] ? 0.5 : 0);
-      console.log(`${V} 対 ${B}  n=${n} 勝点率 ${(100 * r.reduce((s, v) => s + pt(v), 0) / n).toFixed(1)} 得 ${f(0)} 失 ${f(1)} S ${f(2)} 被S ${f(3)}`);
+      console.log(`${V} 対 ${B}  n=${n} 勝点率 ${(100 * r.reduce((s, v) => s + pt(v), 0) / n).toFixed(1)} 得 ${f(0)} 失 ${f(1)} S ${f(2)} 被S ${f(3)} オフサイド ${f(4)} FW体力 ${f(5)}`);
     });
     next();
   }

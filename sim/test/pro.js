@@ -49,6 +49,7 @@ await test('戦術の配置と役割: 旧セーブ・保存復元・試合入力
   const old = make(), before = prepareMatch(old).input;
   const restoredOld = deserialize(serialize(old));
   assert.deepEqual(prepareMatch(restoredOld).input, before);
+  assert.deepEqual(runMatch(prepareMatch(restoredOld)), runMatch(prepareMatch(old)));
   const shape = formationShape(old.setup.formation); shape[9][0] += .02;
   const formation = nearestFormation(shape).name, slot = shapeSlots(shape).findIndex((v, i) => i > 0 && v.opts.includes('WG') && v.std !== 'WG');
   assert.ok(slot > 0);
@@ -60,6 +61,9 @@ await test('戦術の配置と役割: 旧セーブ・保存復元・試合入力
     assert.deepEqual(restored.setup[key], changed.setup[key]);
     assert.deepEqual(prepareMatch(restored).input.teams[0][key], changed.setup[key]);
   }
+  const prepared = prepareMatch(restored), runner = createRunner(prepared);
+  runner.advance();
+  assert.deepEqual(runner.result(), runMatch(prepared));
 });
 
 await test('卒業生の一覧: 全員が呼べる。就職・引退はブランク', () => {

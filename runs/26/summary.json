@@ -1,0 +1,248 @@
+{
+ "name": "stayback1",
+ "run": 26,
+ "url": "https://github.com/shotakdecsix-oss/hi-school-football/actions/runs/52085445877",
+ "complete": true,
+ "runs": [
+  {
+   "id": "none-balance",
+   "sha": "3332439b9e30e53e7b3acea845bead7bdfb5d899",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 none balance 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1557
+   ],
+   "retried": [],
+   "output": "none 対 balance  n=1000 勝点率 82.8 得 1.86 失 0.38 S 17.80 被S 6.19\n"
+  },
+  {
+   "id": "stay-balance",
+   "sha": "3332439b9e30e53e7b3acea845bead7bdfb5d899",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 stay balance 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1729
+   ],
+   "retried": [],
+   "output": "stay 対 balance  n=1000 勝点率 91.2 得 2.81 失 0.39 S 26.11 被S 6.35\n"
+  },
+  {
+   "id": "canRun-balance",
+   "sha": "3332439b9e30e53e7b3acea845bead7bdfb5d899",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 canRun balance 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1244
+   ],
+   "retried": [],
+   "output": "canRun 対 balance  n=1000 勝点率 84.8 得 1.98 失 0.41 S 18.85 被S 6.29\n"
+  },
+  {
+   "id": "noOffset-balance",
+   "sha": "3332439b9e30e53e7b3acea845bead7bdfb5d899",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 noOffset balance 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1567
+   ],
+   "retried": [],
+   "output": "noOffset 対 balance  n=1000 勝点率 90.5 得 2.71 失 0.42 S 25.17 被S 6.21\n"
+  },
+  {
+   "id": "noRuns-balance",
+   "sha": "3332439b9e30e53e7b3acea845bead7bdfb5d899",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 noRuns balance 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1094
+   ],
+   "retried": [],
+   "output": "noRuns 対 balance  n=1000 勝点率 89.0 得 2.43 失 0.39 S 21.01 被S 6.09\n"
+  },
+  {
+   "id": "mu0-balance",
+   "sha": "3332439b9e30e53e7b3acea845bead7bdfb5d899",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 mu0 balance 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1706
+   ],
+   "retried": [],
+   "output": "mu0 対 balance  n=1000 勝点率 93.5 得 3.05 失 0.39 S 27.98 被S 5.92\n"
+  },
+  {
+   "id": "stay-direct",
+   "sha": "3332439b9e30e53e7b3acea845bead7bdfb5d899",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 stay direct 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1778
+   ],
+   "retried": [],
+   "output": "stay 対 direct  n=1000 勝点率 93.3 得 3.82 失 0.69 S 30.38 被S 10.88\n"
+  },
+  {
+   "id": "mu0-direct",
+   "sha": "3332439b9e30e53e7b3acea845bead7bdfb5d899",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 mu0 direct 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1286
+   ],
+   "retried": [],
+   "output": "mu0 対 direct  n=1000 勝点率 93.5 得 4.06 失 0.74 S 31.25 被S 11.63\n"
+  },
+  {
+   "id": "stay-gegen",
+   "sha": "3332439b9e30e53e7b3acea845bead7bdfb5d899",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 stay gegen 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1437
+   ],
+   "retried": [],
+   "output": "stay 対 gegen  n=1000 勝点率 81.2 得 1.78 失 0.46 S 24.80 被S 8.09\n"
+  },
+  {
+   "id": "mu0-gegen",
+   "sha": "3332439b9e30e53e7b3acea845bead7bdfb5d899",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 mu0 gegen 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1087
+   ],
+   "retried": [],
+   "output": "mu0 対 gegen  n=1000 勝点率 82.9 得 1.92 失 0.45 S 27.38 被S 7.22\n"
+  },
+  {
+   "id": "stay-positional",
+   "sha": "3332439b9e30e53e7b3acea845bead7bdfb5d899",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 stay positional 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1584
+   ],
+   "retried": [],
+   "output": "stay 対 positional  n=1000 勝点率 78.0 得 1.49 失 0.40 S 14.06 被S 6.49\n"
+  },
+  {
+   "id": "mu0-positional",
+   "sha": "3332439b9e30e53e7b3acea845bead7bdfb5d899",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 mu0 positional 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1740
+   ],
+   "retried": [],
+   "output": "mu0 対 positional  n=1000 勝点率 90.3 得 2.22 失 0.24 S 21.32 被S 3.63\n"
+  },
+  {
+   "id": "stay-wide",
+   "sha": "3332439b9e30e53e7b3acea845bead7bdfb5d899",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 stay wide 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1796
+   ],
+   "retried": [],
+   "output": "stay 対 wide  n=1000 勝点率 82.8 得 2.20 失 0.57 S 18.28 被S 7.65\n"
+  },
+  {
+   "id": "mu0-wide",
+   "sha": "3332439b9e30e53e7b3acea845bead7bdfb5d899",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 mu0 wide 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1775
+   ],
+   "retried": [],
+   "output": "mu0 対 wide  n=1000 勝点率 92.7 得 2.78 失 0.33 S 24.14 被S 5.07\n"
+  },
+  {
+   "id": "stay-counter",
+   "sha": "3332439b9e30e53e7b3acea845bead7bdfb5d899",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 stay counter 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1737
+   ],
+   "retried": [],
+   "output": "stay 対 counter  n=1000 勝点率 88.3 得 2.40 失 0.36 S 24.58 被S 5.56\n"
+  },
+  {
+   "id": "mu0-counter",
+   "sha": "3332439b9e30e53e7b3acea845bead7bdfb5d899",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 mu0 counter 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1111
+   ],
+   "retried": [],
+   "output": "mu0 対 counter  n=1000 勝点率 94.8 得 2.82 失 0.20 S 29.13 被S 3.58\n"
+  }
+ ]
+}

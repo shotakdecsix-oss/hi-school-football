@@ -1,0 +1,1 @@
+{"id":"mu0-counter","fp":"99e8a456ca","shard":0,"ok":true,"attempts":1,"seconds":1111,"workers":4,"stdout":"mu0 対 counter  n=1000 勝点率 94.8 得 2.82 失 0.20 S 29.13 被S 3.58\n"}

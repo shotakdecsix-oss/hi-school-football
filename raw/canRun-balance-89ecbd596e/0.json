@@ -1,0 +1,1 @@
+{"id":"canRun-balance","fp":"89ecbd596e","shard":0,"ok":true,"attempts":1,"seconds":1244,"workers":4,"stdout":"canRun 対 balance  n=1000 勝点率 84.8 得 1.98 失 0.41 S 18.85 被S 6.29\n"}

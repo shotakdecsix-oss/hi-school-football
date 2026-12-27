@@ -1,0 +1,1 @@
+{"id":"stay-positional","fp":"2031c0f578","shard":0,"ok":true,"attempts":1,"seconds":1584,"workers":4,"stdout":"stay 対 positional  n=1000 勝点率 78.0 得 1.49 失 0.40 S 14.06 被S 6.49\n"}

@@ -1,0 +1,1 @@
+{"id":"stay-counter","fp":"66461ecca0","shard":0,"ok":true,"attempts":1,"seconds":1737,"workers":4,"stdout":"stay 対 counter  n=1000 勝点率 88.3 得 2.40 失 0.36 S 24.58 被S 5.56\n"}

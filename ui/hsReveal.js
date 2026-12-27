@@ -28,12 +28,12 @@ export function revealCards(state, report) {
   const specials = newSpecials(state, report);
   const add = (key, id, card) => { const player = person(id); if (player) cards.push({ key, player, shirt: schoolPortraitKit(state, player), ...card(player) }); };
   if (report.kind === 'camp') for (const row of campResult(state, report)) add(`camp:${report.id}:${row.id}`, row.id, (x) => ({
-    tone: 'gold', title: `${campName(report.day)}の成果`, lead: '合宿で、目の色が変わった選手がいる…', head: `${fullName(x)} 飛躍！`,
+    mood: 2, tone: 'gold', title: `${campName(report.day)}の成果`, lead: '合宿で、目の色が変わった選手がいる…', head: `${fullName(x)} 飛躍！`,
     body: html`<${CampRows} row=${row}/>` }));
   if (report.kind === 'growth' || report.kind === 'monthly') for (const g of p.traits || []) {
     if (!traitName(g.trait)) continue;
     const bad = NEGATIVE_TRAITS.includes(g.trait);
-    add(`trait:${g.id}:${g.trait}:${g.day}`, g.id, (x) => ({ tone: bad ? 'plain' : 'trait', title: bad ? '気になる変化' : 'スキルの発現',
+    add(`trait:${g.id}:${g.trait}:${g.day}`, g.id, (x) => ({ mood: bad ? 0 : 2, tone: bad ? 'plain' : 'trait', title: bad ? '気になる変化' : 'スキルの発現',
       lead: `${fullName(x)}の動きが変わった…`, head: traitName(g.trait), body: html`<p>${fullName(x)}（${x.grade}年）が身につけました。</p>` }));
   }
   const hello = report.kind === 'generation' ? joinWords(state.meta.seed, (p.entrants || []).map(person).filter(Boolean)) : null;
@@ -44,11 +44,11 @@ export function revealCards(state, report) {
       join: { pos: conversionPositionLabel(primaryPosition(x)), rank, rankName: rankName(rank), scouted, futures: future, special: specials.find((s) => s.id === id)?.special ?? null, words: hello[id] } };
   });
   if (report.kind === 'growth' || report.kind === 'camp') for (const { id, special } of specials) add(`special:${id}`, id, (x) => ({
-    tone: 'gold', title: '特別タイプ', lead: `${fullName(x)}を、周りがこう呼び始めた…`, head: special,
+    mood: 2, tone: 'gold', title: '特別タイプ', lead: `${fullName(x)}を、周りがこう呼び始めた…`, head: special,
     body: html`<p>${fullName(x)}は特別タイプ「${special}」になりました。</p>` }));
   if (report.kind === 'alumni') for (const it of p.items || []) {
     if (!PRO.includes(it.note)) continue;
-    add(`pro:${report.id}:${it.id}`, it.id, (x) => ({ shirt: clubKit(destinationOf(state, it.id, p.year)) ? teamKit(clubKit(destinationOf(state, it.id, p.year)), primaryPosition(x) === 'GK') : undefined, tone: 'gold', title: 'OBのプロ入り', lead: 'あの卒業生から、知らせが届いた…', head: `${fullName(x)} プロ入り！`,
+    add(`pro:${report.id}:${it.id}`, it.id, (x) => ({ shirt: clubKit(destinationOf(state, it.id, p.year)) ? teamKit(clubKit(destinationOf(state, it.id, p.year)), primaryPosition(x) === 'GK') : undefined, mood: 2, tone: 'gold', title: 'OBのプロ入り', lead: 'あの卒業生から、知らせが届いた…', head: `${fullName(x)} プロ入り！`,
       body: html`<p>${EVENT_LABEL[it.note] || ''} · ${destinationOf(state, it.id, p.year) || LEVELS[it.to]}（${it.age}歳）</p>` }));
   }
   return cards;

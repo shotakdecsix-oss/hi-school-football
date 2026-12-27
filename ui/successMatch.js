@@ -1,3 +1,4 @@
+import { displayKits2d } from './kitContrast.js';
 import './bars.js';
 import {calculateToMinute} from './matchCalculation.js';
 import {useMatchCalculation} from './matchCalcControl.js';
@@ -304,7 +305,8 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack }) {
   if (error) return html`<div class="sx-body"><p class="sx-error" role="alert">${error}</p><button onClick=${() => setAttempt((n) => n + 1)}>もう一度</button><button onClick=${onBack}>試合前に戻る</button></div>`;
   useKickoffFx(effects, { running, view, names: fxCtx.current?.names, off: !fxCtx.current || mode === 'replay' });
   if (!view || !result && !live) return html`${vsView}<div class="sx-body sx-wait"><p role="status">試合を計算しています…</p><button onClick=${onBack}>試合前に戻る</button></div>`;
-  const colors = matchKits(prepared.kits ?? [schoolKit(null, 'success-own'), schoolKit(null, prepared.opponent)], prepared.fixture.isHome ? 0 : 1);
+  const kits = matchKits(prepared.kits ?? [schoolKit(null, 'success-own'), schoolKit(null, prepared.opponent)], prepared.fixture.isHome ? 0 : 1);
+  const colors = mode3d ? kits : displayKits2d(kits);
   const persons = Object.fromEntries(prepared.rosters[0].map((p) => [p.id, p]));
   const names = prepared.sub ? ['自クラブ サブ組', `${prepared.opponent} サブ組`] : [prepared.teamName ?? '自クラブ', prepared.opponent], rules = view.input.rules, done = view.finished;
   const title = prepared.ntGame !== undefined ? `${prepared.teamName} 親善試合` : prepared.cup ? prepared.cup.name : prepared.camp ? 'キャンプ最終週の練習試合' : prepared.sub ? `サブ組の試合 第${prepared.round + 1}節` : `第${prepared.round + 1}節 ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'}`;

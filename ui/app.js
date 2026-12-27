@@ -16,6 +16,8 @@ import {ProNewsPopup} from './alumni.js';
 import {proNews} from '../sim/careers.js';
 import {TalkPopup} from './talk.js';
 import {BigEventDialog} from './bigEvent.js';
+import {AlumniVisitDialog} from './alumniVisit.js';
+import {respondToVisit,visitView} from '../sim/alumniVisit.js';
 import {respondToBigEvent,bigEventOpen} from '../sim/bigEvent.js';
 import {respondToTalk,joinPeek} from '../sim/clubTalk.js';
 import {resultView,introLine,talkNoticeOpen} from '../sim/talkView.js';
@@ -111,6 +113,7 @@ function App() {
   const [autoSub]=usePreference('match.autoSub',AUTO_SUB_DEFAULT,{valid:v=>AUTO_SUB_LIMITS.includes(v)}); // 自動の試合も試合画面と同じ自動交代の設定
   const [succOpen,setSuccOpen]=useState(false),[succClosed,setSuccClosed]=useState(null),[talkOpen,setTalkOpen]=useState(null),[talkResult,setTalkResult]=useState(null),[peekSeen,setPeekSeen]=useState([]);
   const [bigOpen,setBigOpen]=useState(null),[bigResult,setBigResult]=useState(null); // 一大イベント（兆し）
+  const [visitOpen,setVisitOpen]=useState(null),[visitResult,setVisitResult]=useState(null),[laterVisit,setLaterVisit]=useState([]); // 卒業生の来訪
   const [laterBig,setLaterBig]=useState([]); // 「あとで」にした兆しは、自動では出し直さない（ホームから開ける）
   const [laterArc,setLaterArc]=useState([]),[arcOpen,setArcOpen]=useState(null),[arcResult,setArcResult]=useState(null); // B79-A4 続きもの
   const [holding,setHolding]=useState(false), advancePress=useRef(null), heldClick=useRef(false);
@@ -548,10 +551,20 @@ function App() {
     if(ok&&res)setBigResult(res);
   }
   function closeBig(){if(bigNotice)setLaterBig(v=>[...v,bigNotice.id]);setBigResult(null);setBigOpen(null);setError('');}
+  // 卒業生の来訪。兆しと同じ出し方（気づけるように自動で出し、「あとで」はホームから開ける）。
+  const visitNotice=game&&!animation&&!match&&!pending&&!bigNotice?game.inbox.find(e=>visitResult||visitOpen!=null?e.id===(visitResult?.id??visitOpen)&&(visitResult||visitView(game,e))
+    :bigQuiet&&!laterVisit.includes(e.id)&&visitView(game,e))??null:null;
+  async function answerVisit(playerId){
+    const notice=visitNotice;let res=null;
+    if(!notice||visitResult)return;
+    const ok=await changeTraining(s=>{const r=respondToVisit(s,notice.id,playerId);res=r.result;return r.state;});
+    if(ok&&res)setVisitResult(res);
+  }
+  function closeVisit(){if(visitNotice)setLaterVisit(v=>[...v,visitNotice.id]);setVisitResult(null);setVisitOpen(null);setError('');}
   async function joinPeekNow(peek){
     if(await changeTraining(s=>joinPeek(s,peek.cand).state))setPeekSeen(v=>[...v,peek.key]);
   }
-  const talkHome={busy,seen:peekSeen,onJoin:joinPeekNow,onSeen:key=>setPeekSeen(v=>[...v,key]),onOpen:id=>{setError('');setTalkOpen(id);},onBirthday:celebrate,succession:game&&successionPending(game),onSuccession:()=>{setError('');setSuccOpen(true);},onArc:id=>{setError('');setArcOpen(id);},onBig:id=>{setError('');setBigOpen(id);}};
+  const talkHome={busy,seen:peekSeen,onJoin:joinPeekNow,onSeen:key=>setPeekSeen(v=>[...v,key]),onOpen:id=>{setError('');setTalkOpen(id);},onBirthday:celebrate,onVisit:id=>{setError('');setVisitOpen(id);},succession:game&&successionPending(game),onSuccession:()=>{setError('');setSuccOpen(true);},onArc:id=>{setError('');setArcOpen(id);},onBig:id=>{setError('');setBigOpen(id);}};
   async function dismissCampOpen(plan){
     if(await changeTraining(s=>acknowledgeReport(s,campOpen.id))&&plan)setPage('行動');
   }
@@ -606,6 +619,7 @@ function App() {
     ${pros?html`<${ProNewsPopup} key=${pros.ids.join()} state=${game} news=${pros} busy=${busy} onClose=${()=>changeTraining(s=>pros.ids.reduce(acknowledgeReport,s))}/>`:null}
     ${talkNotice?html`<${TalkPopup} key=${talkNotice.id} state=${game} notice=${talkNotice} result=${talkResult} busy=${busy} error=${error} onChoose=${answerTalk} onLater=${laterTalkNow} onClose=${closeTalkResult}/>`:null}
     ${bigNotice?html`<${BigEventDialog} key=${bigNotice.id} state=${game} notice=${bigNotice} result=${bigResult} busy=${busy} error=${error} onChoose=${answerBig} onLater=${closeBig} onClose=${closeBig}/>`:null}
+    ${visitNotice?html`<${AlumniVisitDialog} key=${visitNotice.id} state=${game} notice=${visitNotice} result=${visitResult} busy=${busy} error=${error} onChoose=${answerVisit} onLater=${closeVisit} onClose=${closeVisit}/>`:null}
     ${arcNotice?html`<${ArcPopup} key=${arcNotice.id} state=${game} notice=${arcNotice} result=${arcResult} busy=${busy} error=${error} onChoose=${answerArc} onLater=${laterArcNow} onClose=${closeArcResult}/>`:null}
     ${intro&&game?html`<${Intro} state=${game} busy=${busy} error=${error} dark=${themeMode!=='pop'} onGoal=${level=>changeTraining(s=>chooseGoal(s,level))} onClose=${()=>setIntro(false)}/>`:null}
     ${animation?html`<${TrainingAnimation} day=${animation.day} plan=${animation.plan} restCount=${animation.restCount} nextOfficial=${nextOfficialLabel} state=${game} feel=${animation.feel} onDismiss=${animation.dismiss}/>`:null}

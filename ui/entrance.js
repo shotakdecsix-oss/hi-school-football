@@ -6,7 +6,7 @@ import {useId} from './vendor/hooks.module.js';
 import {japanWcFaceParts} from '../data/japanWcFaceParts.js';
 import {FACE_SKIN} from '../data/faceparts.js';
 import {lum} from '../data/kits.js';
-import {faceFeatures,Face,moodOf,SIMPLE_MAX} from './portrait.js';
+import {faceFeatures,Face,SIMPLE_MAX} from './portrait.js';
 import {onAccent} from './onAccent.js';
 import {LineIcon} from './lineIcon.js';
 
@@ -24,7 +24,7 @@ function Player({card,size}) {
     ${pat?html`<path clip-path=${`url(#${id})`} d=${pat==='v'?'M10 40h5v20h-5zM22 40h5v20h-5zM34 40h5v20h-5z':pat==='h'?'M0 49h48v3H0zM0 55h48v3H0z':'M24 40h24v20H24z'} fill=${sub}/>`:null}
     <path d=${body} fill="none" stroke="#182b24" stroke-width="1.3"/>
     <path d="M18 44l6 5 6-5" fill="none" stroke=${kit.alt} stroke-width="2"/>
-    <${Face} features=${f} smile=${moodOf(player)} simple=${size<=SIMPLE_MAX}/>
+    <${Face} features=${f} smile=${2} simple=${size<=SIMPLE_MAX}/>
   </svg>`;
 }
 // 伏せている間の影（顔は出さない）

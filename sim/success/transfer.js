@@ -2,7 +2,7 @@
 // オファーは年度更新（season.js）の最後に付き、オフの画面で答える（移籍する／残留）。乱数は状態を持たない rand（用途 2120 番台）。
 import { NT_EXP, TIER, THRESH, ROLES, ROUNDS, CONTRACT_YEARS, EVAL_MIN, EVAL_MAX, MANAGER_EVAL_PULL, TRANSFER, TRANSFER_KINDS, SCOUT_NOISE } from './consts.js';
 import { overall } from './player.js';
-import { createTeammates, seasonRequest } from './club.js';
+import { createTeammates, fitHeroNumber, seasonRequest } from './club.js';
 import { createLeague } from './league.js';
 import { expectedRole } from './offers.js';
 import { openingDay } from './days.js';
@@ -68,7 +68,8 @@ export function acceptTransfer(state, offerId) {
   next.offerLog.push(logOf(state, offer.club));
   next.transfers.push({ season: last.season, age: state.report.age, from: { club: from.name, level: from.level }, to: { club: offer.club, level: offer.level }, kind: offer.kind, ovr: Math.round(overall(hero) * 10) / 10 });
   next.league = createLeague(seed, offer.level, { clubs: next.world[offer.level], season });
-  next.club = { name: offer.club, level: offer.level, role: offer.role, players: createTeammates(seed, offer.club, offer.strength, hero, { season, day: openingDay(season) }) };
+  next.club = { name: offer.club, level: offer.level, role: offer.role, players: createTeammates(seed, offer.club, offer.strength, hero, { season, day: openingDay(season), real: next.real }) };
+  if (next.real) fitHeroNumber(hero, next.club.players);
   next.manager = { style: offer.style, seasonRequest: seasonRequest(seed, offer.club, offer.style, hero.play.mainPosition, season) };
   hero.eval = clamp(Math.round(last.eval + MANAGER_EVAL_PULL * (ROLES[offer.role].eval - last.eval)) + styleFit(hero, offer.style), EVAL_MIN, EVAL_MAX);
   hero.contract = { until: season + CONTRACT_YEARS[offer.role] - 1 };

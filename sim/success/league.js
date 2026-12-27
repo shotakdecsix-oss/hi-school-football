@@ -3,11 +3,13 @@ import { J1, J2, J3 } from '../../data/destinations.js';
 import { STYLES } from '../../data/styles.js';
 import { TIER, THRESH, CLUB_CENTER, CLUB_SPREAD, CLUBS } from './consts.js';
 import { P, rand } from './rng.js';
+import { hasRealClub, realStrength } from '../realRoster.js';
 
 export const POOLS = { [TIER.J3]: J3, [TIER.J2]: J2, [TIER.J1]: J1 };
-export function clubProfile(seed, level, name) {
+// real: 実名の名簿で始めたセーブ。実在クラブの強さは名簿から（無ければ従来の乱数）
+export function clubProfile(seed, level, name, real = false) {
   const styles = Object.keys(STYLES);
-  return { name, strength: THRESH[level] + CLUB_CENTER + rand(seed, P.clubStrength, name, 0, -CLUB_SPREAD, CLUB_SPREAD),
+  return { name, strength: real && hasRealClub(name) ? realStrength(name) : THRESH[level] + CLUB_CENTER + rand(seed, P.clubStrength, name, 0, -CLUB_SPREAD, CLUB_SPREAD),
     style: styles[rand(seed, P.clubStyle, name, 0, 0, styles.length - 1)] };
 }
 // 円卓法。前半19節のあと、ホームとアウェーを入れ替えて後半19節。戻り値: [節][試合] = [ホーム番号, アウェー番号]
@@ -35,7 +37,7 @@ export function createLeague(seed, level, { clubs, season = 1 } = {}) {
     schedule: createSchedule(seed, level, CLUBS, season), results: [] };
 }
 // 3つのリーグのクラブ表（名前・強さ・スタイル）。年度更新で入れ替わる。
-export const createWorld = (seed) => Object.fromEntries(Object.keys(POOLS).map((level) => [level, POOLS[level].map((name) => clubProfile(seed, Number(level), name))]));
+export const createWorld = (seed, real = false) => Object.fromEntries(Object.keys(POOLS).map((level) => [level, POOLS[level].map((name) => clubProfile(seed, Number(level), name, real))]));
 
 // 簡易モデルの得点式は sim/national/score.js に移した（B65 N-5）。ここは再 export
 export { goalExpectation, simpleScore } from '../national/score.js';

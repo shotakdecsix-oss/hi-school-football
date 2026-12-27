@@ -57,18 +57,18 @@ function HairBack({f,hair,simple}) {
 }
 // part: 'base'＝目・眉・鼻・口を除く頭、'features'＝その目・眉・鼻・口だけ（引退の日の表情の差し替え用）。指定なしは全部。
 // back: 後ろ髪もここで描く。首・服の上に重ねるので、あご下の真ん中は切り抜く。自分で服より奥に描くときは false。
-export function Face({features:f,smile,hair=f.tone>=10?hairColor(f):FACE_HAIR,part,simple=false,back=true}) {
+export function Face({features:f,smile,hair=f.tone>=10?hairColor(f):FACE_HAIR,part,simple=false,back=true,clean=false}) {
   const uid=useUid(),{w,chin}=SHAPE_SPEC[f.shape],ey=eyeY(f.shape);
   const skin=SKIN_PAL[f.skin],pal=hairPalette(hair);
   const base=part!=='features',features=part!=='base';
   return html`<g>
     ${base&&back?html`<clipPath id=${`${uid}b`}><path d=${`M-12-12H60V${num(chin-6)}H-12ZM-12 ${num(chin-6)}H13V62H-12ZM35 ${num(chin-6)}H60V62H35Z`}/></clipPath>
       <g clip-path=${`url(#${uid}b)`}><${HairBack} f=${f} hair=${hair} simple=${simple}/></g>`:null}
-    ${base?html`<${Head} f=${f} smile=${smile} skin=${skin} pal=${pal} uid=${uid} simple=${simple}/>`:null}
+    ${base?html`<${Head} f=${f} smile=${smile} skin=${skin} pal=${pal} uid=${uid} simple=${simple} clean=${clean}/>`:null}
     ${features?html`<${Mouth} f=${f} smile=${smile} skin=${skin} chin=${chin} ey=${ey} simple=${simple}/>
       <${Nose} f=${f} skin=${skin} ey=${ey} simple=${simple}/>
       <${Eyes} f=${f} smile=${smile} skin=${skin} pal=${pal} ey=${ey} uid=${uid} simple=${simple}/>`:null}
-    ${base?html`<${HairFront} f=${f} pal=${pal} uid=${uid} simple=${simple}/>`:null}
+    ${base?html`<${HairFront} f=${f} pal=${pal} uid=${uid} simple=${simple} clean=${clean}/>`:null}
     ${features?html`<${Brows} f=${f} smile=${smile} pal=${pal} ey=${ey}/>`:null}
     ${base&&f.mark===3?html`<${Headband} w=${w} simple=${simple}/>`:null}
     ${base&&smile<=-2?html`<g transform=${`translate(${num(24+w-.8)} 19.5)`}>
@@ -78,7 +78,7 @@ export function Face({features:f,smile,hair=f.tone>=10?hairColor(f):FACE_HAIR,pa
   </g>`;
 }
 // 耳・輪郭・顔の陰影・ひげ・そばかす・テープ
-function Head({f,smile,skin,pal,uid,simple}) {
+function Head({f,smile,skin,pal,uid,simple,clean}) {
   const {w,chin,earY}=SHAPE_SPEC[f.shape],l=24-w,r=24+w,ey=eyeY(f.shape),outline=headOutline(f.shape),g=hairGeometry(f.hair,f.shape);
   const big=f.mark===0,rx=big?4.3:2.95,ry=big?6.2:5.4,beard=BEARD_PATHS[f.beard];
   return html`<g>
@@ -98,7 +98,7 @@ function Head({f,smile,skin,pal,uid,simple}) {
     <g clip-path=${`url(#${uid}h)`}>
       <path d=${`M${num(r-2.4)} 15C${num(r+.5)} 30 ${num(r-2.2)} 41.5 24 ${num(chin+1)}L22 ${num(chin-1.2)}C${num(r-7.5)} 38.5 ${num(r-5.8)} 29 ${num(r-5.2)} 15Z`} fill=${skin.sh} opacity=".38"/>
       ${simple?null:html`${[-1,1].map(side=>html`<ellipse cx=${num(24+side*w*.44)} cy=${num(ey+6.5)} rx="4.2" ry="2.7" fill=${`url(#${uid}c)`}/>`)}
-        <path d=${`M${num(l+.9)} 20.5C${num(l+.8)} 31 ${num(l+3)} 40 19 ${num(chin-1.2)}`} fill="none" stroke="#c8f7e4" stroke-width="1.35" opacity=".46" stroke-linecap="round"/>`}
+        ${clean?null:html`<path d=${`M${num(l+.9)} 20.5C${num(l+.8)} 31 ${num(l+3)} 40 19 ${num(chin-1.2)}`} fill="none" stroke="#c8f7e4" stroke-width="1.35" opacity=".46" stroke-linecap="round"/>`}`}
       ${g.shaved?html`<path d=${g.shaved} fill=${pal.shaved} opacity=".62"/><path d=${g.shaved} fill=${pal.dark} opacity=".2"/>`:null}
       ${smile===-2?html`<path d=${`M${num(l-1)} 4H${num(r+1)}V25Q24 28 ${num(l-1)} 25Z`} fill="#1d2f45" opacity=".22"/>`:null}
       ${beard?html`<path d=${beard} transform=${`translate(24 ${num(chin-48)}) scale(${num(w/17)} 1) translate(-24 0)`} fill=${f.beard===1?'#1a201e':pal.dark} opacity=${f.beard===1?.26:.96}/>`:null}
@@ -194,7 +194,7 @@ function Mouth({f,smile,skin,chin,ey,simple}) {
   return html`<g>${line(d,smile===-2?num(sw*1.1):sw)}${lip}</g>`;
 }
 // 前の髪（スキンヘッドは艶だけ）
-function HairFront({f,pal,uid,simple}) {
+function HairFront({f,pal,uid,simple,clean}) {
   const g=hairGeometry(f.hair,f.shape);
   if(g.bald) return html`<g><path d=${g.hi} fill="#fff" opacity=".5"/>${simple?null:html`<path d=${g.rim} fill="none" stroke="#d6f5e8" stroke-width="1.2" opacity=".45" stroke-linecap="round"/>`}</g>`;
   return html`<g>
@@ -202,7 +202,7 @@ function HairFront({f,pal,uid,simple}) {
     <path d=${g.main} fill=${simple?pal.base:`url(#${uid}g)`} stroke=${pal.line} stroke-width=${simple?.6:.85} stroke-linejoin="round"/>
     ${simple?null:html`<path d=${g.strands} fill="none" stroke=${g.buzz?pal.hi:pal.deep} stroke-width=${g.buzz?.65:.55} opacity=${g.buzz?.65:.48} stroke-linecap="round"/>
       <path d=${g.hi} fill=${pal.hi} opacity=".54"/>
-      <path d=${g.rim} fill="none" stroke=${pal.rim} stroke-width="1.45" opacity=".68" stroke-linecap="round"/>`}
+      ${clean?null:html`<path d=${g.rim} fill="none" stroke=${pal.rim} stroke-width="1.45" opacity=".68" stroke-linecap="round"/>`}`}
     ${g.tie?html`<path d=${g.tie} fill="none" stroke="#e5c878" stroke-width="1.35" stroke-linecap="round"/>`:null}
   </g>`;
 }

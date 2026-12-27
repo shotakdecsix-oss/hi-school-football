@@ -1,3 +1,4 @@
+import {MANAGER_PERKS,activeManagers} from '../sim/managerPerks.js';
 import {calendar,dateLabel} from '../sim/clock.js';
 import {html,useState} from './vendor/preact-htm.js';
 import {FINANCE,FMGR_MONTHLY,groundGrowth,groundLabel,nextGroundUpgrade,upgradeGround} from '../sim/finance.js';
@@ -51,6 +52,7 @@ function ManagerCard({state,busy,onChange}) {
   return html`<section class="manager-card soft-card ops-qcard" aria-label="女性マネージャー"><h3 class="operations-heading"><span class="soft-icon"><${LineIcon} name="player"/></span> 女性マネージャー <small>${n}／${FMGR_MAX}人</small></h3>
     ${n?html`<div class="manager-portraits">${Array.from({length:n},(_,slot)=>html`<div class="manager-portrait" key=${slot}><${ManagerPortrait} slot=${slot}/></div>`)}</div>`:null}
     ${n?html`<p><span class="ops-chip"><${LineIcon} name="mind"/>やる気 <strong>+${fmgrBoost(n)}</strong></span><span class="ops-chip"><${LineIcon} name="wallet"/>毎月 ${n*FMGR_MONTHLY}万円</span>${full?null:html`<span class="ops-chip"><${LineIcon} name="plus"/>あと1人 +${fmgrBoost(n+1)}</span>`}${stopped?html`<span class="ops-chip stop"><${LineIcon} name="lock"/>停止中</span>`:null}</p>`:html`<p class="ops-chip"><${LineIcon} name="mind"/>やる気 <strong>+${fmgrBoost(1)}</strong> · 月${FMGR_MONTHLY}万円</p>`}
+    <ul class="manager-perks">${MANAGER_PERKS.map((t,i)=>html`<li key=${i} style=${activeManagers(state)>i?'':'opacity:.5'}><strong>${i+1}人</strong> ${activeManagers(state)>i?'✓ ':''}${t}</li>`)}</ul>
     <${Q} title="女性マネージャー"><p>${rule}。</p>${n?html`<p>在籍中（${dateLabel(state.club.fmgr.day)}から）。やる気は試合・練習に効きます（部員の気持ちの画面の表示にも含まれます）。費用は運営費から。</p>`:null}<p>費用が払えない月は、グラウンドと同じく効果が止まります。</p><//>
     ${full?null:html`<button disabled=${busy} onClick=${async()=>{if(!ask){setAsk(true);return;}if(await onChange(welcomeFemaleManager))setAsk(false);}}>${ask?'もう一度押して迎える':n?'もう1人迎える':'迎える'}</button>`}${ask&&!full?html` <button disabled=${busy} onClick=${()=>setAsk(false)}>取り消す</button>`:null}
     ${n?html` <button disabled=${busy} onClick=${()=>onChange(dismissFemaleManager)}>1人減らす</button>`:null}

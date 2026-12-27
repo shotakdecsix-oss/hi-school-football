@@ -1,4 +1,5 @@
 import { japanWc2026FaceParts } from './japanWc2026Faces.js';
+import { jleagueFaceParts } from './jleagueFaces.js';
 
 // 検証期間用の顔指定。空欄と未対応の部品は省き、顔の種から補う。
 const HISTORICAL_FACE_PARTS_BY_CARD_ID = new Map([
@@ -168,4 +169,5 @@ const HISTORICAL_FACE_PARTS_BY_CARD_ID = new Map([
 ]);
 
 // B39 ではこの参照から大会別の指定を外すと、既存セーブも種による顔に戻る。
-export const japanWcFaceParts = (id) => HISTORICAL_FACE_PARTS_BY_CARD_ID.get(id) ?? japanWc2026FaceParts(id);
+// J1〜J3 の実名選手（id 'j…'）の顔もここで引く（顔を描く画面がこの関数を通る）
+export const japanWcFaceParts = (id) => HISTORICAL_FACE_PARTS_BY_CARD_ID.get(id) ?? japanWc2026FaceParts(id) ?? jleagueFaceParts(id);

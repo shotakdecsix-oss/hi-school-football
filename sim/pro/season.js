@@ -141,7 +141,7 @@ export function startNextSeason(state, choice = {}) {
   Object.assign(next, {
     players, season, round: 0, phase: 'season', matches: [], cupMatches: [], world: preview.world, signed: [...signed],
     history: [...(state.history ?? []), preview.summary],
-    money: { budget: plan.budget, pop: preview.finance.pop, fees: plan.fees, misses: preview.finance.misses,
+    money: { budget: plan.budget, carry: preview.finance.carry, pop: preview.finance.pop, fees: plan.fees, misses: preview.finance.misses,
       target: targetFor(preview.world[level], state.club.name, players) },
     setup: autoSetup(players, state.setup.formation, state.setup.tactics),
     league: { level, clubs: structuredClone(preview.world[level]), schedule: createSchedule(state.seed, level, 20, season), results: [] },

@@ -1,4 +1,5 @@
 import {copyState} from './cold.js';
+import {scoutGain,discoverRate} from './managerPerks.js';
 import {calendar} from './clock.js';
 import {addPlayers,primaryPosition,ownPlayers,isActivePlayer,roleScore,roleAbilityKeys,roleAbilityAverage,nextShirtNumber} from './players.js';
 import {NAME_MATERIALS} from './materials.js';
@@ -83,7 +84,7 @@ export function recruitmentAction(state,id,kind){
   if(kind==='invite'&&Object.keys(state.recruit.offers).length>=12)throw new Error('今季の声かけは12人までです');
   if(kind==='scout'&&state.recruit.obs[id]>=100)throw new Error('この候補の視察は十分にできています');
   const next=copyState(state);
-  if(kind==='scout')next.recruit.obs[id]=Math.min(100,next.recruit.obs[id]+25);
+  if(kind==='scout')next.recruit.obs[id]=Math.min(100,next.recruit.obs[id]+scoutGain(state));
   else next.recruit.offers[id]='invited';
   next.club.actions={day:next.clock.day,slots:[{kind,target:id}]};
   return next;
@@ -94,7 +95,7 @@ export function discoverRecruit(state){
   if(state.recruit.pool.length>=RECRUIT_LIMIT)throw new Error('今季の候補は上限に達しています');
   const next=ensureCandidates(copyState(state)),day=next.clock.day;
   const year=next.recruit.year,seed=next.meta.seed;
-  const found=randomInt(seed,PURPOSE.discoverRecruit,next.ownSchool,day,0,99)<35;
+  const found=randomInt(seed,PURPOSE.discoverRecruit,next.ownSchool,day,0,99)<discoverRate(state);
   const roles=[INTAKE_ROLES[randomInt(seed,PURPOSE.discoverRecruit,next.ownSchool,day+4000000,0,INTAKE_ROLES.length-1)]];
   const id=found?addCandidates(next,year,roles,DISCOVER_DROP)[0]:null;
   next.club.actions={day,slots:[{kind:'discover',target:id}]};
@@ -130,7 +131,7 @@ export function recruitRecommendation(state,id){
   if(shortOnPlayers)reason=`${position}の人数補強を検討できます。${reason}`;
   return {label,reason};
 }
-// 視察4回（100）で、高校レベル基準のランク（S〜G）が確定する。それまでは null。
+// 視察が100（マネージャーがいなければ4回）で、高校レベル基準のランク（S〜G）が確定する。それまでは null。
 export const scoutRank=(state,id)=>(state.recruit.obs[id]||0)>=100?highSchoolRank(roleScore(state.persons[id])):null;
 export function scoutingNotes(state,id){
   const p=state.persons[id],obs=state.recruit.obs[id]||0;
@@ -161,17 +162,17 @@ export function scoutingRanges(state,id){
 // 値は格 0 の学校で引く pt。格が上がると減り、格 50 以上は 0（標準校・強豪と、しるしの無い古い保存は従来どおり）。
 export const RIVAL_PULL={S:55,A:50,B:45,C:38,D:28,E:12};
 export const rivalPull=(state,id)=>lowStartOn(state)?(RIVAL_PULL[highSchoolRank(roleScore(state.persons[id]))]??0)*Math.max(0,1-standingOf(state)/50):0;
-export function admissionChance(state,id) {
+export function admissionChance(state,id,year) {
   const {local,coop,amb}=state.persons[id].pers,obs=state.recruit.obs[id]||0;
   // 学校の実績・OB の加点（sim/legacy.js。記録から毎回計算、最大 +15pt。記録が空なら 0）
-  return Math.max(0,Math.min(100,local+coop-amb+Math.max(0,obs/25-1)*10+legacyOf(state).bonus-rivalPull(state,id)));
+  return Math.max(0,Math.min(100,local+coop-amb+Math.max(0,obs/25-1)*10+legacyOf(state,year).bonus-rivalPull(state,id)));
 }
 // ゲーム用の暫定的な進路モデル。確率の再抽選はせず、本人の既存の志向で選ぶ。
 export function choosesOwnSchool(player){return player.pers.local+player.pers.coop>=player.pers.amb+50;}
 // 入部するかどうか。種・人物・年・視察量と志向だけで決まる（保存なし）。年度更新（3/31）の実際の判定も、2月の結果発表も、この関数を使う。year は入部する年度
 export const admissionResult=(state,id,year)=>state.recruit.legacyOffers?.includes(id)
   ?choosesOwnSchool(state.persons[id])
-  :randomInt(state.meta.seed,PURPOSE.recruitRoll,id,year,0,99)<admissionChance(state,id);
+  :randomInt(state.meta.seed,PURPOSE.recruitRoll,id,year,0,99)<admissionChance(state,id,year);
 // 視察量に応じてぼかした能力ランクの見立て（視察100で確定。recruitRecommendation と同じ式）
 export function estimatedRank(state,id){
   return state.recruit.obs[id]?highSchoolRank(estimatedScore(state,id)):null;

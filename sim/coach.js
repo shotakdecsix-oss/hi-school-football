@@ -163,12 +163,13 @@ export function chooseGoal(state,level) {
   const goal=[...goalOptions(state),...reachOptions(state)].find(o=>o.level===level);if(!goal)throw new Error('目標を選んでください');
   const next=copyState(state),old=next.club.coach.goal;
   if(old&&old.year===goal.year)for(const k of ['extras','revision','notified'])if(old[k]!==undefined)goal[k]=old[k]; // 結果の目標を選び直しても、追加目標は残す
+  if(old&&old.year===goal.year)goal.targets=[...goal.targets,...old.targets.filter(t=>t.newTeam)]; // 新チームの目標は残す
   next.club.coach.goal=goal;return next;
 }
 export function goalProgress(state,target) { return judgeTarget(state,target).text; }
 export function validateCoach(state) {
   const c=state.club.coach,g=c?.goal;
-  return !!c&&['monthly','weekly','none'].includes(c.friendly)&&(g===null||!!g&&Number.isInteger(g.year)&&g.year===calendar(state.clock.day).season&&(Number.isInteger(g.level)&&g.level>=0||g.level===null&&Array.isArray(g.targets)&&!g.targets.length)&&
+  return !!c&&['monthly','weekly','none'].includes(c.friendly)&&(g===null||!!g&&Number.isInteger(g.year)&&g.year===calendar(state.clock.day).season&&(Number.isInteger(g.level)&&g.level>=0||g.level===null&&Array.isArray(g.targets)&&g.targets.every(t=>t.newTeam===true))&&
     Array.isArray(g.targets)&&g.targets.every(t=>state.comps[t.comp]?.season===g.year&&['rank','wins','reach'].includes(t.kind)&&Number.isInteger(t.value)&&t.value>0)&&validExtras(g));
 }
 

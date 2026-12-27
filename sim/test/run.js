@@ -213,6 +213,7 @@ await import('./successSub.js');
 await import('./successCamp.js');
 await import('./successClubColors.js');
 await import('./clubRoster.js');
+await import('./jleague.js'); // J1〜J3 の実名名簿
 await import('./successWeekPlan.js');
 await import('./successFatigue.js');
 await import('./successCamera.js');
@@ -247,10 +248,17 @@ await import('./retirementScene.js');
 await import('./autumn.js'); // B219 引退後の山場
 await import('./cutIn.js');
 await import('./matchFx.js');
+await import('./managerPerks.js');
+await import('./newTeamGoal.js');
+await import('./graduation.js');
+await import('./abilityMax.js');
+await import('./alumniVisit.js');
+import './cupSeed.js';
 await import('./shoWords.js');
 await import('./matchOutlook.js');
 await import('./matchFatigue.js');
 await import('./matchReview.js');
+await import('./nextMatchIdeas.js');
 await import('./matchHighlights.js');
 await import('./watchSkip.js');
 await import('./matchWorkerReady.js');

@@ -3,6 +3,7 @@ import { FORMAT, VERSION, ROUNDS, SQUAD_SIZE, BENCH_MAX } from './consts.js';
 import { selectLineup } from '../success/lineup.js';
 import { setupProblem, levelOfClub } from './state.js';
 import { PRO_TABLE } from '../../data/proClubs.js';
+import { validRealMark } from '../realRoster.js';
 import { NAB } from '../../engine/abil.js';
 
 export class ProVersionError extends Error {
@@ -17,6 +18,7 @@ export function assertPro(s) {
   if (s?.format !== FORMAT || s.version !== VERSION) bad('形式');
   if (!int(s.seed, 0, 0xffffffff) || !s.club?.name || !int(s.club.level, 1, 3)) bad('クラブ');
   if (s.club.picked !== undefined && (s.club.picked !== true || (s.season === 1 ? levelOfClub(s.club.name, s.table ?? null) !== s.club.level : levelOfClub(s.club.name, s.table ?? null) === null))) bad('クラブ');
+  if (!validRealMark(s.real)) bad('名簿の印');
   // 2季目からの任意項目（版1のまま）
   if (!int(s.season, 1, 999)) bad('季');
   if (s.world !== undefined && ![1, 2, 3].every((l) => s.world[l]?.length === 20 && s.world[l].every((c) => c.name && Number.isFinite(c.strength)))) bad('クラブ表');
@@ -32,6 +34,7 @@ export function assertPro(s) {
   // 経営の任意項目（版1のまま。P3）
   const m = s.money;
   if (m !== undefined && !(int(m?.budget, 0, 1e8) && int(m.pop, 0, 100) && int(m.fees, 0, 1e8) && int(m.target, 1, 20) && int(m.misses, 0, 999))) bad('経営');
+  if (m?.carry !== undefined && !int(m.carry, 0, 1e8)) bad('持ち越し');
   if (s.players.some((p) => p.salary !== undefined && !int(p.salary, 0, 1e7))) bad('年俸');
   if (setupProblem(s)) bad('先発');
   if (!int(s.round, 0, ROUNDS) || s.phase !== (s.round === ROUNDS ? 'seasonEnd' : 'season')) bad('進行');

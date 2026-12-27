@@ -9,6 +9,7 @@ import { html, useState, useEffect, useMemo, useRef } from './vendor/preact-htm.
 import { commentary } from '../sim/matchSession.js';
 import { matchClockLabel, matchClockLong, pkKicks } from '../sim/matchClock.js';
 import { goalNotices } from './goalOverlay.js';
+import { useMatchEffects, useKickoffFx, MatchEffects } from './matchEffects.js';
 import { NamedScore, useMatchMax, useGoalQueue, GoalOverlay, AttackBadge, PitchButtons, pitch2d, Commentary, StatsMenuButton } from './matchView.js';
 import { attackSign, attackSvg } from '../render/attackdir.js';
 import { matchKits } from '../data/kits.js';
@@ -51,7 +52,7 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
   const [fallback,setFallback]=useState(false),mode3d=preferred3d&&!fallback;
   const [atk, setAtk] = usePreference('match.attack', 'on', { valid: (v) => v === 'on' || v === 'off' }), atkArrow = useRef(null);
   const { max, side, setSide, bare, blankTap, toggleMax } = useMatchMax();
-  const [goals, setGoals] = useGoalQueue(), seen = useRef(0), client = useRef(null), alive = useRef(true), sent = useRef(false);
+  const [goals, setGoals] = useGoalQueue(), effects = useMatchEffects(), fxCtx = useRef(null), seen = useRef(0), client = useRef(null), alive = useRef(true), sent = useRef(false);
   const [panel, setPanel] = useState('実況'), [statsOpen, setStatsOpen] = useState(false);
   const finish = (r) => { if (!sent.current) { sent.current = true; onFinish(r); } };
   useEffect(() => {
@@ -85,14 +86,14 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
   }
   // 高校モードと同じ帯（代表だけ）: ？・速度・交代・指示・終了（2回押しで最後まで計算。結果は「スキップして結果へ」と同じ）
   const calc=useMatchCalculation({view,busy,onOpen:()=>setRunning(false),onCalculate:async until=>{
-    setBusy(true);try{const v=await calculateToMinute(view,view.input.rules,until,opts=>client.current.send('advance',{...opts,trail:0}));if(alive.current){seen.current=v.events.length;setView(v);}}catch(e){if(alive.current)setError(e.message);}finally{if(alive.current)setBusy(false);}
+    setBusy(true);try{const v=await calculateToMinute(view,view.input.rules,until,opts=>client.current.send('advance',{...opts,trail:0}));if(alive.current){seen.current=v.events.length;effects.clear(v.events.length);setView(v);}}catch(e){if(alive.current)setError(e.message);}finally{if(alive.current)setBusy(false);}
   }});
   const [finAsk, setFinAsk] = useState(false);
   useEffect(() => { if (!finAsk) return; const t = setTimeout(() => setFinAsk(false), 3000); return () => clearTimeout(t); }, [finAsk]);
   const toEnd = async () => {
     if (!finAsk) { setFinAsk(true); return; }
     setFinAsk(false); setRunning(false); setBusy(true);
-    try { const v = await client.current.send('advance', { until: Infinity, trail: 0 }); if (alive.current) { seen.current = v.events.length; setView(v); } }
+    try { const v = await client.current.send('advance', { until: Infinity, trail: 0 }); if (alive.current) { seen.current = v.events.length; effects.clear(v.events.length); setView(v); } }
     catch (e) { if (alive.current) setError(e.message); }
     finally { if (alive.current) setBusy(false); }
   };
@@ -109,7 +110,8 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
       try {
         const v = await current.send('watch', { speed, trail: mode3d ? 16 : 0 });
         if (!alive.current || current!==client.current) return;
-        const scored = goalNotices(v.input, v.events, seen.current, v.frame.t);
+        const scored = goalNotices(v.input, v.events, seen.current, v.frame.t).filter((g) => g.kind === 'pk'); // 得点・失点は試合の演出で出す
+        if (fxCtx.current) effects.consume(v, { from: seen.current, speed, ...fxCtx.current });
         if (scored.length) setGoals((q) => [...q, ...scored]);
         seen.current = v.events.length;
         setView(v);
@@ -125,6 +127,7 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
     catch (e) { if (alive.current) setError(e.message); }
   };
   if (error) return html`<div class="sx-body"><p class="sx-error" role="alert">${error}</p><button onClick=${() => setAttempt((n) => n + 1)}>もう一度</button><button onClick=${onBack}>戻る</button></div>`;
+  useKickoffFx(effects, { running, view, names: fxCtx.current?.names, off: !fxCtx.current });
   if (!view) return html`${vsView}<div class="sx-body sx-wait"><p role="status">試合を計算しています…</p><button onClick=${onBack}>戻る</button></div>`;
   const f = view.frame, done = view.finished, rules = view.input.rules, names = [clubName, prepared.opponent];
   const colors = matchKits(prepared.kits, prepared.fixture.isHome ? 0 : 1);
@@ -134,12 +137,14 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
   const controls={ex:ex,attack:atk,onAttack:()=>setAtk(atk==='on'?'off':'on'),arrowRef:atkArrow,mode3d,color,max,onMode:()=>fallback?setFallback(false):setMode3d(!mode3d),onMax:()=>toggleMax(!max),storyEnabled,setStoryEnabled,closeMenu:()=>setMenu(false)};
   const two = mode3d ? '' : pitchSvg() + (atk === 'on' && !bare ? attackSvg(ex, color || '#e8453c') : '') + pitch2d(f, colors, (k, slot) => view.players[k][slot]?.no ?? '');
   const playButton = html`<button class="primary" onClick=${() => setRunning(!running)}>${running ? '⏸ 止める' : f.t===0?'▶ 試合開始':'▶ 再開'}</button>`;
+  fxCtx.current = { persons, names };
   const speedSelect = html`<select aria-label="再生速度" value=${speed} onClick=${(e) => e.stopPropagation()} onChange=${(e) => { setSpeed(+e.currentTarget.value); setMenu(false); }}>${SPEEDS.map((n) => html`<option value=${n}>×${n}</option>`)}</select>`;
   const skipButton = html`<button disabled=${busy} onClick=${toResult}>⏭ スキップして結果へ</button>`;
   const doneButton = html`<button class="primary" disabled=${busy} onClick=${toResult}>次へ</button>`;
   const statsButton = done && view.stats ? html`<button onClick=${() => setStatsOpen(true)}>試合後データ</button>` : null;
   return html`${vsView}<div class=${`match-screen sx-match${intervene ? ' nt-match' : ''}${canOpenLineup?' lineup-enabled':''}${max ? ' pitch-max' : ''}${max && side ? ' side-open' : ''}${shown === 'スタッツ' ? ' stats-open' : ''}${max && bare ? ' bare' : ''}`}>
     <${GoalOverlay} goal=${goals[0]} persons=${persons} colors=${colors} onSkip=${()=>setGoals(q=>q.slice(1))} names=${names}/>
+    <${MatchEffects} effects=${effects} names=${names} colors=${colors} speed=${speed} load=${() => client.current.send('stats')}/>
     <header class="match-score"><span class="match-title">${title}</span><${NamedScore} names=${names} score=${f.score} colors=${colors}/><span class="match-clock">${done ? '試合終了' : matchClockLong(rules, view.events, f.t, f)}</span>${speedSelect}${intervene && !max && !done ? help() : null}</header>
     ${fallback?html`<p class="pitch-fallback-notice" role="status">3D が使えないため 2D で表示しています</p>`:null}
     <section class="match-pitch">${mode3d ? html`<${Pitch3D} controls=${controls} onUnavailable=${()=>setFallback(true)} frame=${f} trail=${view.trail} events=${view.events} cues=${view.cues} colors=${colors} players=${view.players} input=${view.input} persons=${persons} onReplay=${onReplay} onBlankTap=${blankTap} attack=${bare ? 'off' : atk} attackArrow=${atkArrow} skySeason=${successSeason(prepared.season, prepared.day)}/>` :

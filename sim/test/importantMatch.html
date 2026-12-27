@@ -28,7 +28,7 @@ try {
  const mount=()=>render(html`<${MatchScreen} session=${started} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,root);
  mount();await until(()=>document.querySelector('.vs-intro'));
  const overlay=document.querySelector('.vs-intro');
- if(!overlay.textContent.includes('決勝')||!overlay.textContent.includes('優勝')||!overlay.textContent.includes(started.awayName)||overlay.querySelectorAll('.emblem').length!==2||overlay.querySelectorAll('.vs-bust').length!==2)throw Error('表示内容が不正');
+ if(!overlay.textContent.includes('決勝')||!overlay.textContent.includes('優勝')||!overlay.textContent.includes(started.awayName)||overlay.querySelectorAll('.emblem').length!==2||overlay.querySelectorAll('.vs-body').length!==2)throw Error('表示内容が不正');
  overlay.click();await until(()=>!document.querySelector('.vs-intro'));render(null,root);await wait(50);mount();await until(()=>document.querySelector('.vs-intro'));
  if(location.search.includes('snapshot')){document.querySelector('.vs-intro').style.transition='none';document.querySelector('#result').textContent='PASS 演出表示';await new Promise(()=>{});}
  await until(()=>button(/終了まで/));button(/終了まで/).click();await wait(150);(document.querySelector('dialog[open] button[type=submit]')||button(/終了まで/))?.click();await wait(150); // 終了までは確認してから実行（B114）

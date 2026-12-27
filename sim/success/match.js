@@ -43,7 +43,7 @@ export const subMatchSeed = (state) => rand(state.seed, P.subSeed, `${state.seas
 // 相手クラブの25人。強さ値とシードから毎回同じ。
 export function opponentSquad(state, index) {
   const club = state.league.clubs[index];
-  return createTeammates(state.seed, club.name, club.strength);
+  return createTeammates(state.seed, club.name, club.strength, null, { real: state.real });
 }
 // 簡易モデルの自クラブの結果 [自クラブ, 相手]。他クラブの試合（state.js の advanceWeek）と同じ式・同じ鍵
 function simpleOwnScore(state, fixture, key = `${state.season}:${state.round}:${fixture.home}-${fixture.away}`) {
@@ -309,7 +309,7 @@ export function prepareSubMatch(state, main, played, { instr, cupMin = 0 } = {})
   const own = ownIndex(state), mainIndex = main.fixture.isHome ? main.fixture.away : main.fixture.home;
   const choices = state.league.clubs.map((_, i) => i).filter((i) => i !== own && i !== mainIndex);
   const index = choices[rand(state.seed, P.subOpp, `${state.season}:${state.round}`, 0, 0, choices.length - 1)], club = state.league.clubs[index];
-  const other = createTeammates(state.seed, `${club.name}サブ`, club.strength + SUB_OPP_GAP, null, { season: state.season });
+  const other = createTeammates(state.seed, club.name, club.strength + SUB_OPP_GAP, null, { season: state.season, real: state.real, sub: true, gap: SUB_OPP_GAP });
   const opponentLineup = selectLineup(other, club.style);
   const initial = defaultInstr(hero, opponentLineup.starters), heroInstr = instr === undefined ? initial : checkInstr(instr);
   return { sub: true, season: state.season, round: state.round, day: state.clock.day, opponent: club.name, opponentIndex: index, kits: clubKits(state, club.name),

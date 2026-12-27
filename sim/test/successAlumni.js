@@ -64,7 +64,10 @@ for (const [id, [start, age, ab, from]] of Object.entries(picks)) {
   const s = assertSuccess(newSuccessFromAlumnus(7, school, id)), h = s.hero, p = school.persons[id];
   assert.deepEqual([by[id].start, by[id].age, h.origin.start, h.origin.from, heroAge(h, 0)], [start, age, start, from, age], id);
   assert.deepEqual(h.play.ab, full(ab));
-  assert.deepEqual([h.id, h.name, h.pot, h.growth, h.play.no, h.play.mainPosition], ['hero', p.name, p.pot, p.growth, 25, primaryPosition(p)]);
+  assert.deepEqual([h.id, h.name, h.pot, h.growth, h.play.mainPosition], ['hero', p.name, p.pot, p.growth, primaryPosition(p)]);
+  // 背番号は25。実名の選手が25番をつけるクラブでは、主人公が空いた番号に移る
+  assert.ok(!(s.club?.players ?? []).some((q) => q.play.no === h.play.no), id);
+  if (!(s.club?.players ?? []).some((q) => q.play.no === 25)) assert.equal(h.play.no, 25, id);
   assert.deepEqual([h.face, h.pers, h.play.pos, h.play.body], [p.face, p.pers, p.play.pos, p.play.body]);
   assert.ok(h.play.development.ceiling.every((v, i) => v === Math.max(150, ab)));
   assert.equal(h.origin.school, '試験高校'); assert.equal(h.origin.year, 2026);

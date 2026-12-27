@@ -207,6 +207,17 @@ await test('おまかせ: どの窓でも条件を満たし、同じ入力で毎
   assert.equal(ruleOf(s.pool, 'wc').min, 26); assert.equal(ruleOf(s.pool, 'ac').gk, 3); assert.equal(ruleOf(s.pool, 'qual').gk, 2);
   assert.match(squadProblem(s.pool, autoCall(s.pool, 'friendly').slice(0, 25), 'wc'), /あと1人/);
 });
+await test('B263 おまかせは前回を優先し、大きな力の差では入れ替える', () => {
+  const s = newNational(5, { mode: 'history', managerName: '試験' });
+  const context = { seed: 1, key: '1:1' }, first = autoCall(s.pool, 'qual', { seed: 1, key: '1:0' });
+  const normal = autoCall(s.pool, 'qual', context), preferred = autoCall(s.pool, 'qual', context, first);
+  assert.ok(preferred.filter((id) => first.includes(id)).length > normal.filter((id) => first.includes(id)).length);
+  assert.equal(squadProblem(s.pool, preferred, 'qual'), null);
+  assert.deepEqual(preferred, autoCall(s.pool, 'qual', context, first));
+  const all = squadPool(s), weak = all.filter((p) => p.play.mainPosition === 'FW' && !normal.includes(p.id)).sort((a,b) => a.play.ab.reduce((x,y) => x+y,0) - b.play.ab.reduce((x,y) => x+y,0))[0];
+  assert.ok(weak);
+  assert.ok(!autoCall(s.pool, 'qual', context, [weak.id]).includes(weak.id));
+});
 await test('ランダム招集: 同じ種・回数で再現し、候補順と無関係。4枠・同一人物1枚の条件を守る', () => {
   const s = newNational(5, { mode: 'history', managerName: '試験' });
   const positions = new Map(squadPool(s).map((p) => [p.id, p.play.mainPosition]));

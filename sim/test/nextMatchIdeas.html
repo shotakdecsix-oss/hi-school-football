@@ -1,0 +1,12 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>試合後の次に試す操作</title>
+<link rel="stylesheet" href="../../ui/tokens.css"><link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/matches.css"><link rel="stylesheet" href="../../ui/gameSkin.css"><div id="app"></div>
+<script type="module">
+import {html,render} from '../../ui/vendor/preact-htm.js';
+import {MatchSummary} from '../../ui/matches.js';
+import {TacticsScreen} from '../../ui/tactics.js';
+import {newGame} from '../state.js';
+import {EV,SP} from '../../engine/consts.js';
+const state=newGame(842), rival='opponent', comp='fixture'; state.schools[rival]={id:rival,name:'練習相手',power:0}; state.comps[comp]={code:'friendly',name:'練習試合'};
+const record={home:state.ownSchool,away:rival,comp,day:0,res:{h:0,a:1},own:{engine:52,sum:{st:{shots:[3,8]},ev:[[10,EV.RESTART,SP.CORNER,12],[20,EV.SHOT,1,12,.3,0,0,0],[30,EV.GOAL,1,12,-1,0],[100,EV.FULL]]}}};
+render(html`<${MatchSummary} state=${state} record=${record} onClose=${()=>{}} onNextIdea=${tab=>render(html`<${TacticsScreen} state=${state} initialTab=${tab} busy=${false} onSave=${()=>{}} onDelete=${()=>{}}/>`,document.querySelector('#app'))}/>`,document.querySelector('#app'));
+</script><output id="result"></output></html>

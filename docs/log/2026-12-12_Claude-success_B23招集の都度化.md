@@ -1,6 +1,6 @@
 # B23 招集を都度選ぶ形に＋タイトルの「日本代表」カードを開ける（【サクセス担当】Sonnet）
 
-- 状態: 作業中（段階1 は PR #557・マージ待ち。段階3 実装済み・全試験の完了待ち）
+- 状態: 反映済み（PR #557・#560。2026-12-12、司令塔確認 2026-12-27）
 - 担当範囲: `ui/titleModes.js`・`ui/topEntry.js`・`ui/app.js`（カードを開ける）、`sim/test/topEntry.js`、`game-sw.js`（生成）、のち `sim/national/`・`ui/national*`。engine/・高校 SCHEMA・サクセス VERSION・既存セーブは変えない。
 - ブランチ: 段階1 `ai/claude-b23-title-card`（#557）／段階3 `ai/claude-b23-call-each`
 

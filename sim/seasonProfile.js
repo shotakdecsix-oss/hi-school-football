@@ -44,6 +44,20 @@ export const regionalCupDays=(region,season)=>seasonDays(REGIONAL_CUPS[region].d
 // 地域大会の県予選（winterKanto）の日。本戦が既定の日程より前の地域（東北）だけ地域の値
 export const qualifierDays=(region,season)=>seasonDays(REGIONAL_CUPS[region]?.qualifierDates||WINTER_CUPS.winterKanto.dates,season);
 
+// B141: 公式戦の連戦を避ける。大会の日（県の日程）は動かさず、県リーグの節だけをずらす。
+// 自校が出るかもしれない大会の日すべて（全国・地域大会を含む）と、前の節から LEAGUE_GAP 日以上離れた、元の日にいちばん近い日にする（同じ近さなら前の日）。
+export const LEAGUE_GAP=3; // 日付の差（間が2日）
+export function leagueDays(profile,region,season){
+  const fixed=[...profile.cups.flatMap(c=>seasonDays(c.dates,season)),...winterCupDays('interhighNational',season),...winterCupDays('national',season),
+    ...qualifierDays(region,season),...(REGIONAL_CUPS[region]?regionalCupDays(region,season):[])];
+  let last=-Infinity;
+  return seasonDays(profile.leagueDates,season).map(day=>{
+    const free=d=>d>=0&&d-last>=LEAGUE_GAP&&fixed.every(f=>Math.abs(f-d)>=LEAGUE_GAP);
+    for(let n=0;n<=14;n++)for(const d of [day-n,day+n])if(free(d))return last=d;
+    throw new Error('県リーグの日程を組めません');
+  });
+}
+
 // 動作確認用。実際の校数・地区配分・K1〜K6を表す設定ではない。
 // 実規模化ではここを公式資料に基づく学校・チーム・大会定義へ置き換える。
 export const TEST_PROFILE = {

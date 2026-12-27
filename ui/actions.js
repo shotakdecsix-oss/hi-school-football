@@ -18,6 +18,7 @@ import {CampCallout} from './campCallout.js';
 import {nextOwnMatch,opponentId} from '../sim/competitions.js';
 import {schoolDisplayName} from '../sim/coach.js';
 import {opponentScoutReport,scoutOpponent} from '../sim/opponentScouting.js';
+import {freeOpponentScout} from '../sim/managerPerks.js';
 import {OpponentInfo} from './opponentInfo.js';
 import { TabRow } from './bars.js';
 
@@ -54,7 +55,7 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
   return html`<main class="coach-screen action-screen soft-ui"><${TabRow}><h2>行動</h2><${ScreenHelp} topic="行動"/><span>今日の行動 ${used?'使用済み':'残り1回'}</span></${TabRow}>
     <div class="screen-body action-panel"><${CampCallout} state=${state} busy=${busy} onChange=${onChange} onNotice=${setNotice}/><section class="scout-action"><h3><${LineIcon} name="target"/> 対戦相手の偵察</h3>
       ${fixture?html`<p>${dateLabel(fixture.day)} · ${schoolDisplayName(state,opponentId(state,fixture))}</p>
-        ${report?html`<details><summary>偵察結果を見る</summary><${OpponentInfo} state=${state} fixture=${fixture}/></details>`:html`<button disabled=${busy||used} onClick=${()=>onChange(s=>scoutOpponent(s,fixture.id))}>偵察する（行動1回）</button>
+        ${report?html`<details><summary>偵察結果を見る</summary><${OpponentInfo} state=${state} fixture=${fixture}/></details>`:html`<button disabled=${busy||used&&!freeOpponentScout(state)} onClick=${()=>onChange(s=>scoutOpponent(s,fixture.id))}>偵察する（${freeOpponentScout(state)?'行動は使わない':'行動1回'}）</button>
         <p>注目選手の能力の目安が試合まで見られます。</p>`}`:html`<p>次の対戦相手が決まると偵察できます。</p>`}
     </section><section><h3>選手と話す・教える</h3>
       <label>選手 <select value=${player?.id||''} onChange=${e=>{setSelected(e.currentTarget.value);setNotice('');}}>

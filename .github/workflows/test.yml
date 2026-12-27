@@ -1,6 +1,7 @@
 # PR の自動テスト（SHO 2026-12-22: 全体 CI は承認済み PR をまとめて昼と夜の2回。手順は AGENTS.md §5）。
 # 全体（test）: まとめ便 ai/bundle-*・緊急 ai/hotfix-*・engine/ data/ render/ を変える PR・手動実行。
 # 他の PR は構文検査とバーの指定の検査だけ（syntax）。重いもの（npm test のフル・style・sens）は入れない。
+# 統計テスト（effects。SHO 2026-12-25）: engine/ data/ tools/test.js を変える PR・手動実行で、別ジョブとして必ず回す。
 # 全体の中で、変更が画面・進行（ui/・sim/・HTML・PWA・文書）だけなら、従来どおり tools/test.js を省く。
 name: test
 on:
@@ -20,6 +21,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       full: ${{ steps.pick.outputs.full }}
+      effects: ${{ steps.pick.outputs.effects }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,6 +43,11 @@ jobs:
             esac
           fi
           echo "full=$full" | tee -a "$GITHUB_OUTPUT"
+          effects=true
+          if [ "$EVENT" = pull_request ] && git rev-parse -q --verify HEAD^2 >/dev/null && git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD > changed.txt && [ -s changed.txt ]; then
+            grep -qE '^(engine/|data/|tools/test\.js$)' changed.txt || effects=false
+          fi
+          echo "effects=$effects" | tee -a "$GITHUB_OUTPUT"
   syntax:
     needs: scope
     if: needs.scope.outputs.full == 'false'
@@ -59,7 +66,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.full == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -92,3 +99,19 @@ jobs:
           if [ $rs -ne 0 ]; then tail -30 sim.log; fi
           if [ $rq -ne 0 ]; then grep -A5 '^FAIL' quick.log; fi
           [ $rs -eq 0 ] && [ $rq -eq 0 ]
+  effects:
+    needs: scope
+    if: needs.scope.outputs.effects == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 統計テスト
+        run: |
+          rc=0; npm run test:effects > effects.log 2>&1 || rc=$?
+          echo "::group::npm run test:effects (exit $rc)"; cat effects.log; echo "::endgroup::"
+          if [ $rc -ne 0 ]; then grep -A5 '^FAIL' effects.log; fi
+          exit $rc

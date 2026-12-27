@@ -14,7 +14,7 @@ export function AutumnCard({state}) {
   const info=autumnInfo(state);
   if(!info||(!info.league&&!info.rookie))return null;
   return html`<section class=${`autumn-card${info.league?.stake?' crunch':''}`} aria-label="後半の目標">
-    <h3>${info.retired?'新チームの目標':'大詰め'}</h3><${Goals} info=${info}/></section>`;
+    <h3>${info.retired?'新チームの戦い':'大詰め'}</h3><${Goals} info=${info}/></section>`;
 }
 // 引退の日の一覧の末尾に出す、後半の始まりの告知
 export function AutumnKickoff({state}) {

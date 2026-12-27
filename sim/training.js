@@ -8,6 +8,7 @@ export {THEMES} from './trainingAdvice.js';
 import { PURPOSE } from './rng.js';
 import {squadRatings} from './playerPresentation.js';
 import {injured,recordInjuries,recordMatchInjuries} from './injuries.js';
+import {careRecovery,supportGain} from './managerPerks.js';
 import {isCampDay,recordCampDay,CAMP_GAIN,CAMP_LOAD} from './clubActivities.js';
 import {moodTrainingFactor,moodMatchFactor,moodAffectsAbility,reviewPlayerMood,fmgrBoostOf,teamMoodBoostOf} from './playerMood.js';
 import {focusKeys} from './trainingFocus.js';
@@ -205,8 +206,8 @@ export function processTrainingDay(state,day) {
     const progress=t.progress[p.id], cond=p.play.cond;
     if(isActivePlayer(p))ensureDevelopment(state,p);
     if(!isActivePlayer(p)){endConversion(state,p);cond.fatigue=clamp(cond.fatigue-REST_RECOVERY,0,100);continue;}
-    if (entry.menu==='match') cond.fatigue=clamp(cond.fatigue-(progress.matchDay===day ? MATCH_PLAYED_RECOVERY : MATCH_UNUSED_RECOVERY),0,100);
-    else if(restIds.has(p.id)||injured(p,day))cond.fatigue=clamp(cond.fatigue-REST_RECOVERY,0,100);
+    if (entry.menu==='match') cond.fatigue=clamp(cond.fatigue-(progress.matchDay===day ? MATCH_PLAYED_RECOVERY : MATCH_UNUSED_RECOVERY+careRecovery(state)),0,100);
+    else if(restIds.has(p.id)||injured(p,day))cond.fatigue=clamp(cond.fatigue-REST_RECOVERY-careRecovery(state),0,100);
     else {
       const conversionSession=normalSession>=0&&trainConversion(state,p,day)?normalSession:-1;
       recordTraitTraining(p,parts,day);
@@ -228,7 +229,7 @@ export function processTrainingDay(state,day) {
           const normalShare=pi===conversionSession ? .75 : 1;
           return sum+(specific+foundation+extra+individual)*INTENSITIES[e.intensity].gain/2*(typeof multiplier==='number'?multiplier:multiplier[k])*normalShare;
         },0);
-        progress.points[k]+=Math.round(weight*100*quality*work*timing*room*(p.play.development?1.65:1)*ground*(entry.camp?CAMP_GAIN:1));
+        progress.points[k]+=Math.round(weight*100*quality*work*timing*room*(p.play.development?1.65:1)*ground*(entry.camp?CAMP_GAIN:1)*supportGain(state));
       }
       const load=parts.reduce((sum,e)=>sum+(e.menu==='rest'?-REST_RECOVERY:Math.round(MENUS[e.menu].load*INTENSITIES[e.intensity].load*2)-4)/2,0);
       cond.fatigue=clamp(cond.fatigue+(entry.camp?Math.round(load*CAMP_LOAD):load),0,100);

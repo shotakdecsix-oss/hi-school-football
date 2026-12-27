@@ -249,7 +249,12 @@ function assignAttack(m, k, dir, c, cpx, cpy, bfx, line) {
   const lu = lureOf(m.tac[k], line); // 擬似カウンター: 相手を誘い込めた度合い（相手の最終ラインが高い）。強いほど、前線が自陣深くからでも裏へ走り出し、人数も増える
   if (c >= 0 && cpx * dir > -25 - (wa > 0 ? 25 * wa : 0) - 25 * lu) { // 縦に速く: 自陣深くからでも前線が走り出す。人数も増える（最大4人）。キープ: 走る人数が減る
     const nRun = Math.max(0, (wa > 0 ? 2 + (wa > 0.35 ? 1 : 0) + (wa > 0.8 ? 1 : 0) : wa < -0.3 ? (wa < -0.8 ? 0 : 1) : 2) + m.tac[k].runPlus + (lu > 0.3 ? 1 : 0) + (lu > 0.7 ? 1 : 0)) * (globalThis.__SB === 'noRuns' && k === globalThis.__SBK ? 0 : 1);
-    for (let n = 0; n < nRun; n++) {
+    // 診断（本番に入れない）: 走り出しを絞る。gate3/gate5=保持者の近くに相手がいない時だけ、one=1人まで、lane=通る見込みがある時だけ
+    const gv = typeof globalThis.__SB === 'string' && (globalThis.__SBALL || k === globalThis.__SBK) ? globalThis.__SB : '';
+    let gap = 1e9;
+    for (let q = (1 - k) * 11; q < (1 - k) * 11 + 11; q++) { const dx = px[q] - cpx, dy = py[q] - cpy, d2 = dx * dx + dy * dy; if (d2 < gap) gap = d2; }
+    const shut = (gv === 'gate3' && gap < 9) || (gv === 'gate5' && gap < 25) || (gv === 'gate8' && gap < 64);
+    for (let n = 0; n < (shut ? 0 : gv === 'one' ? Math.min(1, nRun) : nRun); n++) {
       let a = -1, ba = -1e9, a0 = -1, ba0 = -1e9;
       for (let s = 1; s < 11; s++) {
         const i = j0 + s, r = role[i];
@@ -268,6 +273,7 @@ function assignAttack(m, k, dir, c, cpx, cpy, bfx, line) {
         if (m.cues && sc - 3 * m.ins[i * 4] > ba0) { ba0 = sc - 3 * m.ins[i * 4]; a0 = i; } // 指示の加点が無かったときの1番手
       }
       if (a < 0) break;
+      if (gv === 'lane') { const t0 = tx[a], t1 = ty[a]; runSpot(m, k, a, dir, cpx, cpy, line); const ex = tx[a] - cpx, ey = ty[a] - cpy, D = Math.sqrt(ex * ex + ey * ey); if (D > 45 || laneSafe(m, k, cpx, cpy, tx[a], ty[a], passV0(D, m.kr)) < 0.6) { tx[a] = t0; ty[a] = t1; break; } }
       act[a] = ACT.RUN;
       if (m.cues && (m.trt[a] & TRAIT_BIT.run_behind)) cueT(m, a, 'run_behind', 0, 240);
       if (m.cues && m.ins[a * 4] > 0.5 && a0 !== a && cpx * dir > 10) cue(m, CUE.INSTR, a, INSTRC.STAY_FWD, 0, CUE_INSTR_GAP); // 指示「上がる」で、走る役に選ばれた

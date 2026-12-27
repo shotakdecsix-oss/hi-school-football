@@ -28,8 +28,8 @@ export function checkClubName(name) {
   if (divisionsOf(PRO_TABLE).flat().includes(n)) throw new Error('そのクラブ名は使われています');
   return n;
 }
-export function autoSetup(players, formation = '4-4-2', tactics = {}) {
-  const lineup = selectLineup(players, 'std', { formation, benchSize: BENCH_MAX });
+export function autoSetup(players, formation = '4-4-2', tactics = {}, shape) {
+  const lineup = selectLineup(players, 'std', { formation, shape, benchSize: BENCH_MAX });
   return { formation, starters: lineup.starters.map((p) => p.id), bench: lineup.bench.map((p) => p.id), tactics: normTactics(tactics) };
 }
 // school は null でもよい（卒業生なし）。pick（実在のクラブ名）を渡すとそのクラブの部で始め、無ければ clubName の自作クラブで J3 から。

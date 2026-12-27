@@ -25,8 +25,8 @@ export function canLineup(players, day) {
 // rotate（カップ戦のルヴァン杯）: 通常の先発11人に入らない選手の点数に、この値を足す（出番の少ない選手・若手を多く使う）。0 なら従来と同じ。
 // benchSize は控えの人数（省くとサクセスの 7。日本代表 15・プロ 9 は呼ぶ側が渡す）。
 // formation を省くと監督のスタイルの陣形（プロモードは利用者が陣形を選ぶ）。
-export function selectLineup(all, style, { forceBench, forceStart, day, rotate = 0, formation = STYLE_FORMATION[style], benchSize = BENCH_SIZE } = {}) {
-  const positions = slotPositions(formation), base = createScorer(all);
+export function selectLineup(all, style, { forceBench, forceStart, day, rotate = 0, formation = STYLE_FORMATION[style], benchSize = BENCH_SIZE, shape } = {}) {
+  const positions = slotPositions(formation, shape), base = createScorer(all);
   const regular = rotate ? new Set(selectLineup(all, style, { forceBench, forceStart, day, formation }).starters) : null;
   const score = rotate ? (p, pos) => base(p, pos) + (regular.has(p) ? 0 : rotate) : base;
   const isGk = (p) => p.play.mainPosition === 'GK';

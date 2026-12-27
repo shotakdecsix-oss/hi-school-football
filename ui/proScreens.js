@@ -114,7 +114,7 @@ export function Tactics({ state, onSetup }) {
       <h3>先発 ${picked ? html`<small>⇄ 相手を選ぶ</small>` : html`<${Help}>2人を順にタップすると入れ替わります。右の的のボタンで詳細。⚠は不慣れな位置。変更は自動で保存され、試合中の交代は自動です。<//>`}</h3>${setup.starters.map((id, i) => row(id, positions[i], positions[i]))}
       <h3>控え（${setup.bench.length}/${BENCH_MAX}）</h3>${setup.bench.map((id) => row(id, '控'))}
       <h3>メンバー外</h3>${rest.map((p) => row(p.id, '外'))}</section>
-    <section class="card"><div class="sx-row pro-tabs bar-ops"><label>陣形 <select disabled=${saving} value=${setup.formation} onChange=${(e) => { setPicked(null); edit(autoSetup(state.players, e.currentTarget.value, setup.tactics)); }}>
+    <section class="card"><div class="sx-row pro-tabs bar-ops"><label>陣形 <select disabled=${saving} value=${setup.formation} onChange=${(e) => { setPicked(null); edit({ ...setup, formation: e.currentTarget.value, shape: undefined, zones: undefined, roles: undefined }); }}>
       ${Object.keys(FORMATIONS).map((f) => html`<option value=${f}>${f}</option>`)}</select></label>
       <button disabled=${saving} onClick=${() => { setPicked(null); edit({ ...setup, ...autoSetup(state.players, setup.formation, setup.tactics) }); }}>おまかせ</button><${Help}>ポゼッション：つないでボールを持つ／ゲーゲンプレス：前から追う／堅守カウンター：引いて守って速く／サイド展開：横幅を使う／縦に速い：前線へ素早く／バランス：中間<//></div>
       <div class="sx-row pro-tabs" role="group" aria-label="配置の編集">${[['shape','配置'],['roles','役割'],['zones','局面']].map(([id,label]) => html`<button aria-pressed=${placement === id} onClick=${() => setPlacement(placement === id ? '' : id)}>${label}</button>`)}</div>

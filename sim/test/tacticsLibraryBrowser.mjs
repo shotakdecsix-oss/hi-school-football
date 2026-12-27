@@ -154,7 +154,7 @@ async function proCancel(page, dimensions) {
   const initialLine = await line.inputValue();
   await apply(page, '自由な配置');
   assert.match(await page.locator('.pro-library-draft').innerText(), /下書きに反映しました/);
-  assert.equal(await formation.inputValue(), before.setup.formation);
+  assert.equal(await formation.inputValue(), '4-3-3');
   assert.equal(await line.inputValue(), '1');
   assert.ok(await visibleCharacters(page) <= 250, 'Jリーグの下書き画面が250字を超えています');
   await screenshot(page, 'pro-draft-' + dimensions);

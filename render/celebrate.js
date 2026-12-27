@@ -13,6 +13,7 @@ export function createCelebration(HL, HW) {
   };
   return {
     get on() { return !!c && c.t >= 0; },
+    get busy() { return !!c; }, // ゴールから喜び終わりまで（待ち時間を含む）
     get scorer() { return c ? c.scorer : -1; },
     stop() { c = null; },
     // pos: 全員の位置 [x,z]・mates: 得点側の外野手（近い順）・losers: 失点側

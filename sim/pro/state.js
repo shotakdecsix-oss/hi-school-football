@@ -13,6 +13,7 @@ import { newRealMark, hasRealClub } from '../realRoster.js';
 import { buildRoster, schoolNameOf, schoolYear } from './roster.js';
 import { startMoney } from './finance.js';
 import { cupFixture, cupWon } from './cup.js';
+import { shapeNearest, normRoles, validZones } from '../friendly.js';
 
 export { standings };
 // 部（level）のクラブ表。level 1=J3 が PRO_DIVISIONS の最後。自作クラブは J3 の表の最後の1クラブと入れ替わる
@@ -27,8 +28,8 @@ export function checkClubName(name) {
   if (divisionsOf(PRO_TABLE).flat().includes(n)) throw new Error('そのクラブ名は使われています');
   return n;
 }
-export function autoSetup(players, formation = '4-4-2', tactics = {}) {
-  const lineup = selectLineup(players, 'std', { formation, benchSize: BENCH_MAX });
+export function autoSetup(players, formation = '4-4-2', tactics = {}, shape) {
+  const lineup = selectLineup(players, 'std', { formation, shape, benchSize: BENCH_MAX });
   return { formation, starters: lineup.starters.map((p) => p.id), bench: lineup.bench.map((p) => p.id), tactics: normTactics(tactics) };
 }
 // school は null でもよい（卒業生なし）。pick（実在のクラブ名）を渡すとそのクラブの部で始め、無ければ clubName の自作クラブで J3 から。
@@ -55,7 +56,7 @@ export function newPro(seed, { school = null, ids = [], clubName, pick = null })
 // 先発11人・控え・戦術の入れ替え
 export function setSetup(state, setup) {
   const next = structuredClone(state);
-  next.setup = { formation: setup.formation, starters: [...setup.starters], bench: [...setup.bench], tactics: normTactics(setup.tactics) };
+  next.setup = { formation: setup.formation, starters: [...setup.starters], bench: [...setup.bench], tactics: normTactics(setup.tactics), ...Object.fromEntries(['shape','zones','roles'].filter(k => setup[k] !== undefined).map(k => [k, structuredClone(setup[k])])) };
   const problem = setupProblem(next);
   if (problem) throw new Error(problem);
   return next;
@@ -63,6 +64,7 @@ export function setSetup(state, setup) {
 export function setupProblem(state) {
   const { formation, starters, bench } = state.setup, ids = new Set(state.players.map((p) => p.id)), all = [...starters, ...bench];
   if (!Object.hasOwn(FORMATIONS, formation)) return '陣形が不正です';
+  try { if (state.setup.shape !== undefined && shapeNearest(state.setup.shape).name !== formation) return '配置が不正です'; normRoles(formation, state.setup.roles, state.setup.shape); if (!validZones(state.setup.zones)) return 'ゾーン配置が不正です'; } catch { return '配置・役割が不正です'; }
   if (starters.length !== 11 || bench.length > BENCH_MAX) return `先発は11人、控えは${BENCH_MAX}人までです`;
   if (new Set(all).size !== all.length || all.some((id) => !ids.has(id))) return 'メンバーが重複しているか、名簿にいません';
   return null;

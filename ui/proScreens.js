@@ -112,7 +112,7 @@ export function Tactics({ state, onSetup }) {
       <h3>メンバー外</h3>${rest.map((p) => row(p.id, '外'))}</section>
     <section class="card"><div class="sx-row pro-tabs bar-ops"><label>陣形 <select disabled=${saving} value=${setup.formation} onChange=${(e) => { setPicked(null); edit(autoSetup(state.players, e.currentTarget.value, setup.tactics)); }}>
       ${Object.keys(FORMATIONS).map((f) => html`<option value=${f}>${f}</option>`)}</select></label>
-      <button disabled=${saving} onClick=${() => { setPicked(null); edit(autoSetup(state.players, setup.formation, setup.tactics)); }}>おまかせ</button><${Help}>ポジショナル：つないで押し上げる／ゲーゲンプレス：前から追う／堅守カウンター：低く守って速く／サイド展開：横幅を使う／縦に速い：前線へ素早く／バランス：中間<//></div>
+      <button disabled=${saving} onClick=${() => { setPicked(null); edit(autoSetup(state.players, setup.formation, setup.tactics)); }}>おまかせ</button><${Help}>ポゼッション：つないでボールを持つ／ゲーゲンプレス：前から追う／堅守カウンター：引いて守って速く／サイド展開：横幅を使う／縦に速い：前線へ素早く／バランス：中間<//></div>
       <${FormationPreview} tactic=${setup}/>
       <${TacticsLibrary} mode="pro" setup=${setup} busy=${saving} onUse=${(next, note) => { setPicked(null); setDraft(next); setWarning(note); }}/>
       ${draft ? html`<div class="pro-library-draft"><p role="status">${warning || '下書きに反映しました'}</p>

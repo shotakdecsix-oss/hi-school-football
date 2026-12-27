@@ -997,7 +997,7 @@ export function looseTouch(m) {
     if (bz > (gk ? 2.5 : 2.0)) continue; // 頭・胸で受けられる高さまで
     let s = ee > 1e-9 ? ((px[i] - ax) * ex + (py[i] - ay) * ey) / ee : 1;
     s = s < 0 ? 0 : s > 1 ? 1 : s;
-    const dx = ax + ex * s - px[i], dy = ay + ey * s - py[i], d2 = dx * dx + dy * dy, opp = pk >= 0 && team[i] !== pk, rk = (opp ? m.rdK[i] : 1) * (shk >= 0 && team[i] !== shk && !gk && (m.trt[i] & TRAIT_BIT.body_block) ? 1 + K_TR_BB : 1) * (shk >= 0 && team[i] !== shk && !gk && m.tac[team[i]].late === 1 && HL + px[i] * dirOf(m.N, team[i]) < CL_BZ ? 1 + CL_BB : 1); // クロージング: 自陣ゴール前のブロック // 体を張るブロック: 相手のシュートへは足・体の届く範囲が広い
+    const dx = ax + ex * s - px[i], dy = ay + ey * s - py[i], d2 = dx * dx + dy * dy, opp = pk >= 0 && team[i] !== pk, rk = (gk ? 1 : 1 + m.mu[team[i]].reach) * (opp ? m.rdK[i] : 1) * (shk >= 0 && team[i] !== shk && !gk && (m.trt[i] & TRAIT_BIT.body_block) ? 1 + K_TR_BB : 1) * (shk >= 0 && team[i] !== shk && !gk && m.tac[team[i]].late === 1 && HL + px[i] * dirOf(m.N, team[i]) < CL_BZ ? 1 + CL_BB : 1); // クロージング: 自陣ゴール前のブロック // 体を張るブロック: 相手のシュートへは足・体の届く範囲が広い
     const rr = gk ? rgk[i] : R_CTRL * rk * (shk >= 0 && team[i] !== shk ? K_SBLK : 1) + (opp && m.act[i] === ACT.CHASE ? K_LUNGE : 0); // 相手のパスには、守備の読みで届く範囲が変わる
     if (d2 < rr * rr && d2 < bd) { bd = d2; best = i; }
     if (air) { const ra = gk ? rgk[i] : R_AIR * rk; if (d2 < ra * ra) { CND[nc] = i; CDS[nc++] = d2; nt |= 1 << team[i]; } }

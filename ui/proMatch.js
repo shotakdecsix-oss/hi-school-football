@@ -1,4 +1,4 @@
-import {playMatchSound} from './sound.js';
+import {useMusicScene,playMatchSound} from './sound.js';
 import { displayKits2d } from './kitContrast.js';
 import './bars.js';
 import {calculateToMinute} from './matchCalculation.js';
@@ -46,6 +46,7 @@ const BAR_SPEEDS = [1, 2, 5, 10]; // 代表の帯の速度ボタン（高校モ�
 // intervene: 観戦中の戦術変更・交代を出す（日本代表だけ。Jリーグは今まで通り）
 export function MatchView({ prepared, clubName, mode, onFinish, onBack, intervene = false, nationalOpponent, intro }) {
   const [vs, setVs] = useState(() => intro ?? null); // 試合前のVS紹介（開いたときの1回）。日本代表は自前の対戦紹介があるので渡さない
+  useMusicScene(vs?'match':null);
   const vsView = vs ? html`<${VsIntro} info=${vs} onDone=${() => setVs(null)}/>` : null;
   const [view, setView] = useState(null), [error, setError] = useState(''), [attempt, setAttempt] = useState(0);
   const {story,storyEnabled,setStoryEnabled}=useMatchStory(view);

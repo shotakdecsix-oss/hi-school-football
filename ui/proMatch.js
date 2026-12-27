@@ -1,3 +1,4 @@
+import { displayKits2d } from './kitContrast.js';
 import './bars.js';
 import {calculateToMinute} from './matchCalculation.js';
 import {useMatchCalculation} from './matchCalcControl.js';
@@ -130,7 +131,8 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
   useKickoffFx(effects, { running, view, names: fxCtx.current?.names, off: !fxCtx.current });
   if (!view) return html`${vsView}<div class="sx-body sx-wait"><p role="status">試合を計算しています…</p><button onClick=${onBack}>戻る</button></div>`;
   const f = view.frame, done = view.finished, rules = view.input.rules, names = [clubName, prepared.opponent];
-  const colors = matchKits(prepared.kits, prepared.fixture.isHome ? 0 : 1);
+  const kits = matchKits(prepared.kits, prepared.fixture.isHome ? 0 : 1);
+  const colors = mode3d ? kits : displayKits2d(kits);
   const title = `${prepared.cup ? prepared.cup.name : `第${prepared.round + 1}節`} ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'}`;
   const kicks = done ? pkKicks(view.events) : null, pkText = kicks?.[0].length ? ` (PK ${kicks.map((k) => k.filter((v) => v === 1).length).join('-')})` : ''; // カップ戦のPK戦
   const ex = attackSign(f.half), color = colors?.[0]?.shirt;

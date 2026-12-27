@@ -16,6 +16,7 @@ import {TalkHomeCard} from './talk.js';
 import {homeInterrupts} from '../sim/interrupts.js';
 import {openTalks} from '../sim/talkView.js';
 import {openBigEvents} from '../sim/bigEvent.js';
+import {openVisits} from '../sim/alumniVisit.js';
 import {arcEnding,openArcScenes} from '../sim/arcView.js';
 import {YearCycle} from './yearCycle.js';
 import {AutumnCard} from './autumn.js';
@@ -150,6 +151,8 @@ export function Dashboard({state,onNavigate,onNews,talk,head}) {
   if(home?.unread||arcOpen.length)todo.push({icon:'talk',word:'部員の話',badge:(home?.unread??0)+arcOpen.length,act:()=>home.talks.length?talk.onOpen(home.talks[0].id):arcOpen.length?talk.onArc?.(arcOpen[0].id):talk.onBirthday?.(home.birthdays[0].notice,home.birthdays[0].player)});
   const big=talk?openBigEvents(state)[0]:null;
   if(big)todo.unshift({icon:'trait',word:'兆し',act:()=>talk.onBig(big.id)});
+  const visit=talk?openVisits(state)[0]:null;
+  if(visit)todo.unshift({icon:'talk',word:'卒業生',act:()=>talk.onVisit(visit.id)});
   const todayRow=html`<${TodayRow} todo=${todo} onNavigate=${onNavigate} onNews=${()=>setTab('ニュース')}/>`;
   return html`<main class="coach-screen home-screen" aria-label="高校ホーム">${head?html`<${HeadRow} class="home-head" right=${head.right} main=${head.main}>${head.info}${todayRow}</${HeadRow}>`:null}<${ScrollBody} dep=${tab}>
     ${tab==='今後7日'?html`<div class="home-week">

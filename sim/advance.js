@@ -14,6 +14,7 @@ import {equipmentMonth} from './equipment.js';
 import {recordClubTalk} from './clubTalk.js';
 import {recordClubArcs} from './arcClub.js';
 import {recordBigEvent} from './bigEvent.js';
+import {recordAlumniVisit} from './alumniVisit.js';
 import {interruptMode} from './interrupts.js';
 
 // B115: ポップアップする続きもの・その他の当日の通知で長押し進行を止める。部員の会話・誕生日はホームに回し、止めない。
@@ -53,6 +54,7 @@ export function advanceDay(state, { force = false, hooks = {} } = {}) {
   recordClubTalk(next);
   recordClubArcs(next);
   recordBigEvent(next);
+  recordAlumniVisit(next);
   hooks.daily?.(next);
   if (after.weekday === 1) hooks.weekly?.(next);
   if (before.month !== after.month) hooks.monthly?.(next);

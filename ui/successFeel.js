@@ -84,7 +84,7 @@ function Card({ card, hero, kit, onNext, last, skipLabel, onSkip }) {
   const tone = !open ? 'charge' : card.tone;
   return html`<div class=${`sx-reveal ${tone}`} role="dialog" aria-modal="true" aria-label=${card.title} onClick=${() => setOpen(true)}>
     <div class="sx-reveal-card">
-      <${Portrait} player=${card.player || hero} size=${72} kit=${card.shirt ?? kit}/>
+      <${Portrait} player=${card.player || hero} size=${72} mood=${open ? card.mood : 0} kit=${card.shirt ?? kit}/>
       ${!open ? html`<p class="eyebrow">${card.title}</p><h2>${card.lead}</h2><p class="sx-dots" aria-hidden="true"><i></i><i></i><i></i></p>
         <button key="skip" onClick=${() => setOpen(true)}>すぐ見る</button>` :
         html`<div class="sx-reveal-body" aria-live="assertive"><p class="eyebrow">${card.title}</p><h2>${card.head}</h2>${card.body}</div>
@@ -99,10 +99,10 @@ export function Reveal({ cards, hero, kit, children, skipLabel }) {
   return html`<${Card} key=${at} card=${cards[at]} hero=${hero} kit=${kit} last=${at === cards.length - 1} skipLabel=${skipLabel} onSkip=${() => setAt(cards.length)} onNext=${() => setAt(at + 1)}/>`;
 }
 // スキルの発現のカード。count は習得後の数
-export const traitCards = (learned, count) => learned.map((id, i) => ({ tone: 'trait', title: 'スキルの発現', lead: '体が、何かをつかみかけている…',
+export const traitCards = (learned, count) => learned.map((id, i) => ({ mood: 2, tone: 'trait', title: 'スキルの発現', lead: '体が、何かをつかみかけている…',
   head: SCENES[id].name, body: html`<p>スキルを習得しました（${count - learned.length + i + 1}/${LEARN_MAX}）</p>` }));
 export const levelCards = (leveled = []) => leveled.map(({ id, lv }) => ({
-  tone: lv === LV_MAX ? 'gold' : 'trait', title: 'スキルのレベルアップ', lead: '積み重ねた練習が実を結ぶ…',
+  mood: 2, tone: lv === LV_MAX ? 'gold' : 'trait', title: 'スキルのレベルアップ', lead: '積み重ねた練習が実を結ぶ…',
   head: traitName(id, lv), body: html`<p>Lv${lv - 1} → Lv${lv}</p><p>試合の加点：${levelEffect(id, lv)}</p>`,
 }));
 export const LevelUps = ({ leveled = [] }) => leveled.map(({ id, lv }) => html`
@@ -112,7 +112,7 @@ export function breakCard(camp) {
   const top = [...camp.gains].sort((a, b) => (b[2] - b[1]) - (a[2] - a[1])).slice(0, 3);
   const list = top.length ? html`<ul class="sx-parts">${top.map(([k, a, b]) => html`<li key=${k}>${nameOf(k)} ${ability(a)} → <b class=${abilityValueClass(b / 10)}>${ability(b)}</b></li>`)}</ul>` : null;
   return { title: 'キャンプの成果', lead: camp.chance >= 35 ? '手応えは十分。結果は…' : camp.chance >= 20 ? 'やれることはやった。結果は…' : '厳しいかもしれない。結果は…',
-    tone: camp.success ? 'gold' : 'plain', head: camp.success ? '飛躍！' : '飛躍には届かず',
+    mood: camp.success ? 2 : 0, tone: camp.success ? 'gold' : 'plain', head: camp.success ? '飛躍！' : '飛躍には届かず',
     body: camp.success ? html`<p class="sx-reveal-ovr">総合力 ${ability(camp.ovr[0])} → <b>${ability(camp.ovr[1])}</b></p>${list}` :
       html`<p>手応えは残りました。</p>${list}` };
 }

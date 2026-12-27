@@ -37,7 +37,7 @@ function useScale() {
 
 const ARROWS = html`<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M5 11H24L18 5M27 21H8l6 6" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const LINES = html`<svg class="mfx-lines" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true">${[14, 36, 61, 88, 119, 143, 168, 187].map((y, i) => html`<path d=${`M${(i * 67) % 150} ${y}h${120 + (i * 41) % 130}`} stroke="#fff" stroke-width=${i % 3 ? 1 : 2.5}/>`)}</svg>`;
-const Face = ({p, size, cls, colors}) => html`<div class=${`mfx-face ${cls || ''}`}><${Portrait} player=${p.face} size=${size} kit=${wornKit(colors, p.side, p.gk)}/></div>`;
+const Face = ({p, size, cls, colors, mood}) => html`<div class=${`mfx-face ${cls || ''}`}><${Portrait} player=${p.face} size=${size} mood=${mood} kit=${wornKit(colors, p.side, p.gk)}/></div>`;
 
 // scene は matchFxScenes.js の形。load は支配率を読む関数（ハーフタイム・終了）
 export function MatchFx({scene, names, colors, onSkip, load}) {
@@ -81,7 +81,7 @@ function Chance({s, names, colors}) {
 }
 function Goal({s, names, colors}) {
   return html`<${Stage}>${LINES}<div class="mfx-bgword">GOAL! GOAL! GOAL!</div><div class="mfx-stripe-top"></div><div class="mfx-stripe-bot"></div>
-    <div class="mfx-goal-content"><${Face} colors=${colors} p=${s} size=${224} cls="mfx-goal-face"/>
+    <div class="mfx-goal-content"><${Face} colors=${colors} p=${s} size=${224} mood=${s.ownGoal?0:2} cls="mfx-goal-face"/>
       <div class="mfx-goal-info"><div class="mfx-eyebrow">${names[s.team]} — ${s.time}</div><div class="mfx-word">GOAL!!</div>
         <div class="mfx-playerline"><span class="no">#${s.no}</span><span class="name">${s.name}</span></div>
         <div class="mfx-badges">${s.ownGoal ? html`<span class="mfx-chip accent">オウンゴール</span>` : html`<span class="mfx-chip accent">この試合 ${s.count}点目</span>`}

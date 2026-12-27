@@ -66,7 +66,7 @@ export function GoalOverlay({goal,names,persons,colors,onSkip}) {
   if(!goal||!ready)return null;
   const face=goal.face||(goal.id?faceOf(persons,goal):null);
   return html`<div class=${'goal-overlay '+(goal.team===0?'goal-own':'goal-away')+(goal.dramatic?' goal-dramatic':'')} role="status">
-    <div>${face?html`<${Portrait} player=${face} size=${goal.dramatic?96:56} kit=${wornKit(colors,goal.side,goal.gk)}/>`:null}
+    <div>${face?html`<${Portrait} player=${face} size=${goal.dramatic?96:56} mood=${goal.ownGoal?0:goal.kind==='pk'&&goal.outcome!=='成功'?undefined:2} kit=${wornKit(colors,goal.side,goal.gk)}/>`:null}
       <strong>${goal.kind==='pk'?`PK ${goal.outcome}`:names?names[goal.team]+' GOAL!':goal.team===0?'GOAL!':'失点'}</strong>
       <span>${goal.name}${goal.ownGoal?'（オウンゴール）':''}</span><small>${goal.time} ${goal.score?.join(' – ')}</small>
       ${onSkip&&goal.dramatic?html`<button onClick=${onSkip}>演出をスキップ</button>`:null}</div>

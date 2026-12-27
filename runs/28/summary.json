@@ -1,0 +1,188 @@
+{
+ "name": "stayback3",
+ "run": 28,
+ "url": "https://github.com/shotakdecsix-oss/hi-school-football/actions/runs/52101913173",
+ "complete": true,
+ "runs": [
+  {
+   "id": "none",
+   "sha": "360d3e85d81f0f8e96b71d9b52e9068c55281cc9",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 none balance 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1572
+   ],
+   "retried": [],
+   "output": "none 対 balance  n=1000 勝点率 82.8 得 1.86 失 0.38 S 17.80 被S 6.19 オフサイド 1.75 FW体力 0.35\n"
+  },
+  {
+   "id": "gate3",
+   "sha": "360d3e85d81f0f8e96b71d9b52e9068c55281cc9",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 gate3 balance 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1252
+   ],
+   "retried": [],
+   "output": "gate3 対 balance  n=1000 勝点率 84.3 得 2.02 失 0.36 S 19.21 被S 6.06 オフサイド 1.74 FW体力 0.41\n"
+  },
+  {
+   "id": "gate5",
+   "sha": "360d3e85d81f0f8e96b71d9b52e9068c55281cc9",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 gate5 balance 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1718
+   ],
+   "retried": [],
+   "output": "gate5 対 balance  n=1000 勝点率 86.7 得 2.17 失 0.36 S 19.95 被S 6.08 オフサイド 1.76 FW体力 0.45\n"
+  },
+  {
+   "id": "gate8",
+   "sha": "360d3e85d81f0f8e96b71d9b52e9068c55281cc9",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 gate8 balance 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1702
+   ],
+   "retried": [],
+   "output": "gate8 対 balance  n=1000 勝点率 88.5 得 2.40 失 0.39 S 20.81 被S 6.15 オフサイド 1.76 FW体力 0.49\n"
+  },
+  {
+   "id": "one",
+   "sha": "360d3e85d81f0f8e96b71d9b52e9068c55281cc9",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 one balance 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1104
+   ],
+   "retried": [],
+   "output": "one 対 balance  n=1000 勝点率 86.6 得 2.06 失 0.36 S 19.04 被S 6.03 オフサイド 1.74 FW体力 0.39\n"
+  },
+  {
+   "id": "lane",
+   "sha": "360d3e85d81f0f8e96b71d9b52e9068c55281cc9",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 lane balance 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1743
+   ],
+   "retried": [],
+   "output": "lane 対 balance  n=1000 勝点率 86.4 得 2.10 失 0.39 S 19.28 被S 5.98 オフサイド 1.75 FW体力 0.42\n"
+  },
+  {
+   "id": "none_all",
+   "sha": "360d3e85d81f0f8e96b71d9b52e9068c55281cc9",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 none_all balance 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    923
+   ],
+   "retried": [],
+   "output": "none_all 対 balance  n=1000 勝点率 82.8 得 1.86 失 0.38 S 17.80 被S 6.19 オフサイド 1.75 FW体力 0.35\n"
+  },
+  {
+   "id": "gate3_all",
+   "sha": "360d3e85d81f0f8e96b71d9b52e9068c55281cc9",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 gate3_all balance 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    851
+   ],
+   "retried": [],
+   "output": "gate3_all 対 balance  n=1000 勝点率 83.0 得 1.99 失 0.49 S 18.45 被S 7.43 オフサイド 1.87 FW体力 0.42\n"
+  },
+  {
+   "id": "gate5_all",
+   "sha": "360d3e85d81f0f8e96b71d9b52e9068c55281cc9",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 gate5_all balance 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1706
+   ],
+   "retried": [],
+   "output": "gate5_all 対 balance  n=1000 勝点率 82.0 得 2.08 失 0.58 S 18.81 被S 8.38 オフサイド 1.88 FW体力 0.47\n"
+  },
+  {
+   "id": "gate8_all",
+   "sha": "360d3e85d81f0f8e96b71d9b52e9068c55281cc9",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 gate8_all balance 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1227
+   ],
+   "retried": [],
+   "output": "gate8_all 対 balance  n=1000 勝点率 81.0 得 2.16 失 0.66 S 19.25 被S 9.57 オフサイド 2.00 FW体力 0.52\n"
+  },
+  {
+   "id": "one_all",
+   "sha": "360d3e85d81f0f8e96b71d9b52e9068c55281cc9",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 one_all balance 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1708
+   ],
+   "retried": [],
+   "output": "one_all 対 balance  n=1000 勝点率 84.5 得 2.04 失 0.44 S 18.68 被S 7.12 オフサイド 1.83 FW体力 0.40\n"
+  },
+  {
+   "id": "lane_all",
+   "sha": "360d3e85d81f0f8e96b71d9b52e9068c55281cc9",
+   "ref": "",
+   "command": "node tools/stayback.mjs 500 lane_all balance 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1760
+   ],
+   "retried": [],
+   "output": "lane_all 対 balance  n=1000 勝点率 82.6 得 2.08 失 0.54 S 18.59 被S 8.01 オフサイド 1.90 FW体力 0.43\n"
+  }
+ ]
+}

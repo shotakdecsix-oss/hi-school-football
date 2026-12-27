@@ -196,10 +196,28 @@ await test('経営: 開始の予算は年俸より多い。金額は億・万。
   assert.deepEqual(deserialize(serialize(next)), next);
   assert.throws(() => pack({ ...s, money: { ...s.money, budget: -1 } }));
 });
+await test('持ち越し: 旧セーブ・余りの半分・上限・赤字・翌季の保存', () => {
+  const s = make(), old = structuredClone(s);
+  delete old.money.carry;
+  assert.deepEqual(deserialize(serialize(old)), old);
+  assert.equal(moneyOf(deserialize(serialize(old))).carry ?? 0, 0);
+  const spent = payroll(s) + s.money.fees;
+  const withLeft = (left) => ({ ...s, money: { ...s.money, budget: spent + left } });
+  const normal = settle(withLeft(600), 10, 1);
+  assert.equal(normal.carry, 300);
+  assert.equal(normal.budget, normal.income.total + 300);
+  assert.equal(settle(withLeft(100000), 10, 1).carry, BASE[1] * 0.1);
+  const deficit = settle(withLeft(-500), 10, 1);
+  assert.equal(deficit.carry, 0); assert.equal(deficit.over, 500);
+  const end = finish(withLeft(600), false), off = yearPreview(end), next = startNextSeason(end);
+  assert.equal(next.money.carry, off.finance.carry);
+  assert.deepEqual(deserialize(serialize(next)), next);
+  assert.throws(() => pack({ ...s, money: { ...s.money, carry: -1 } }));
+});
 await test('収支と目標: 超過は翌季の予算から引く。大きく下回る季が2回続くと警告', () => {
   const s = make(), base = settle(s, 10, 1), over = settle({ ...s, money: { ...s.money, budget: payroll(s) - 500 } }, 10, 1);
   assert.equal(over.over, 500);
-  assert.equal(over.budget, base.budget - 500);
+  assert.equal(over.budget, base.income.total - 500);
   assert.ok(settle(s, 1, 2).income.total > BASE[2] && settle(s, 20, 1).pop < base.pop);
   const bad = { ...s, money: { ...s.money, target: 1 } }, once = settle(bad, 1 + MISS_BY, 1);
   assert.deepEqual([once.missed, once.warn], [true, false]);

@@ -101,6 +101,7 @@ function ScrollArea({ children }) {
   return html`<div class="sx-scroll-wrap"><div class="sx-scroll" ref=${ref} onScroll=${check} onClickCapture=${() => setTimeout(check, 50)}>${children}</div>
     ${more ? html`<button class="sx-more" onClick=${() => ref.current.scrollBy({ top: ref.current.clientHeight * 0.8, behavior: 'smooth' })}>▼ 続き</button>` : null}</div>`;
 }
+const TRAIT_EFFECT = { run_behind: '裏へ走り込む', cut_in: '外から中へ運ぶ', one_touch: '止めずにつなぎ・撃つ', long_shot: '遠くから撃ちやすい', long_feed: '浮き球のパスが上手い', body_block: 'シュートを防ぐ範囲↑', free_kick: '直接FK・CKの能力↑', long_throw: '遠くへ投げられる', pk_master: 'PKの精度↑', late_hero: '後半終盤の質↑', clutch: '負けている時の質↑' };
 export function Menu({ state, onNext, label = '練習して試合前へ →', title = '今週の練習', withInstr = false, hidden = false }) {
   const [scene, setScene] = useState(state.plan?.scene ?? null), [intensity, setIntensity] = useState(state.plan?.intensity ?? 'normal');
   const [step, setStep] = useState('train'), [instr, setInstr] = useState(undefined); // instr: undefined=意識の初期値 / null=指示なし
@@ -115,6 +116,7 @@ export function Menu({ state, onNext, label = '練習して試合前へ →', ti
     const asked = s.id === request ? ['target', '今節'] : s.id === season ? ['week', '年間'] : null;
     return html`<button key=${s.id} class=${asked ? 'asked' : ''} aria-pressed=${on} onClick=${() => setScene(s.id)}>
       <b class=${s.name.length > 6 ? 'long' : ''}>${on ? html`<span class="sx-check" aria-hidden="true">✓</span>` : html`<${SuccessIcon} name=${s.kind}/>`}<span>${s.name}</span></b>
+      ${s.kind === 'trait' ? html`<small class="sx-card-effect">${TRAIT_EFFECT[s.id]}</small>` : null}
       <small class="sx-card-row">${asked ? html`<span class="sx-asked">★<${SuccessIcon} name=${asked[0]}/>${asked[1]}</span>` : null}<span class="sx-gain"><${SuccessIcon} name=${abilityIcon(main)}/>${abilityKind(main)}↑</span></small>
       <small class="sx-card-row sx-card-foot"><${LoadPips} load=${s.load}/>${s.kind === 'trait' ? html`<${TraitState} hero=${hero} id=${s.id}/>` : null}</small></button>`;
   };

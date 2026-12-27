@@ -253,6 +253,7 @@ await import('./newTeamGoal.js');
 await import('./graduation.js');
 await import('./abilityMax.js');
 await import('./alumniVisit.js');
+import './cupSeed.js';
 await import('./shoWords.js');
 await import('./matchOutlook.js');
 await import('./matchFatigue.js');

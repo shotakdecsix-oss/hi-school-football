@@ -1,3 +1,4 @@
+import {playEffect} from './sound.js';
 // 手応えと「引き」の表示（パワプロ基準レビュー 上位1・2）。表示だけで、状態も保存も変えない。
 // ゲージは hero.bank（次の 0.1 までの貯まり。1,000,000 で満タン）の週の前後を比べる。
 import { html, useState, useEffect } from './vendor/preact-htm.js';
@@ -56,6 +57,7 @@ const Bar = ({ from, to, label }) => html`<i class="sx-fbar" role="meter" aria-l
   <b style=${{ width: `${from * 100}%` }}></b><em style=${{ left: `${from * 100}%`, width: `${Math.max(0, to - from) * 100}%` }}></em></i>`;
 
 export function Feel({ feel }) {
+  useEffect(()=>{if(feel.rows.some(r=>r.step))playEffect('level');},[feel]);
   const steps = feel.rows.filter((r) => r.step), rows = feel.rows.slice(0, SHOWN), rest = feel.rows.length - rows.length;
   return html`<div class="sx-feel">
     ${feel.spark ? html`<p class="sx-step sx-spark"><span>ひらめき！</span> ${SCENES[feel.spark].name}の感覚を大きくつかんだ</p>` : null}

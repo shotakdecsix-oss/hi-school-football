@@ -48,7 +48,7 @@ function Contracts({ off, plan, release, onRelease, onBack, onNext }) {
   return html`<div class="sx-body"><section class="card sx-alumni">
     <${Budget} used=${committed} budget=${plan.budget}/>
     ${off.retired.length ? html`<h3>👋 引退 ${off.retired.length}</h3><div class="sx-alumni-list">${off.retired.map((p) => html`<${Row} key=${p.id} p=${p}/>`)}</div>` : null}
-    <h3><${LineIcon} name="report"/> 契約満了 ${expired.length} <${Help}>更新（+${CONTRACT_YEARS}季・年俸が上がる）か放出を選びます。金額は更新後の年俸です。予算を超えても更新できますが、超えた分は次の季の予算から引かれます。全員1歳増え、能力は伸びたり落ちたりした後の値です。<//></h3>
+    <h3><${LineIcon} name="report"/> 契約満了 ${expired.length} <${Help}>更新（+${CONTRACT_YEARS}季・年俸は能力と年齢で変わる）か放出を選びます。金額は更新後の年俸です。予算を超えても更新できますが、超えた分は次の季の予算から引かれます。全員1歳増え、能力は伸びたり落ちたりした後の値です。<//></h3>
     <div class="sx-alumni-list">${expired.map((p) => html`<${Row} key=${p.id} p=${p}><b class="pro-yen">${yen(p.salary)}</b>
       <button class="pro-keep" aria-pressed=${release.includes(p.id)} onClick=${() => toggle(p.id)}>${release.includes(p.id) ? '放出' : '更新'}</button><//>`)}</div>
     <div class="sx-next"><span>空き ${off.retired.length + release.length}</span><button onClick=${onBack}>戻る</button><button class="primary" onClick=${onNext}>次へ ▶</button></div></section></div>`;
@@ -74,6 +74,7 @@ function Join({ state, off, market, choice, plan, onChoice, onBack, onStart }) {
   return html`<div class="sx-body"><section class="card sx-alumni">
     <h2><${LineIcon} name="transfer"/> 加入 ${count}/${plan.open} <${Help}>タップで獲得。上の金額が年俸、＋は移籍金です。予算を超える獲得はできません。卒業生はプロ入り時の年齢と能力で、同じ人は1回だけ（高校のデータは変わりません）。残りの空きは架空の新人で${SQUAD_SIZE}人にします（新人の年俸も予算に入ります）。市場の選手はすべて架空です。<//></h2>
     <${Budget} used=${plan.salaries + plan.fees} budget=${plan.budget}/>
+    ${plan.open === 0 ? html`<p class="inline-notice">空きがない。前の画面で放出</p>` : null}
     <div class="sx-row pro-tabs">${JOIN_TABS.map(([id, label]) => html`<button aria-pressed=${tab === id} onClick=${() => setTab(id)}>${label}</button>`)}
       ${tab === 'grads' ? html`<button onClick=${() => setPicking(true)}>探す</button>`
         : html`<select aria-label="位置" value=${group} onChange=${(e) => setGroup(e.currentTarget.value)}><option value="">全位置</option>${Object.keys(GROUPS).map((g) => html`<option value=${g}>${g}</option>`)}</select>`}</div>

@@ -57,7 +57,7 @@ console.log('OK 卒業生の進路（全国順位）とキャリアの追跡');
 // 戦術浸透・連携の育成（sim/cohesion.js）
 {
   const { famOf, linkOf, trainCohesion, matchCohesion, decayCohesion, cohesionInput, validCohesion, styleWeights, FAM_START, FAM_NEW } = await import('../cohesion.js');
-  const c = structuredClone(st), ids = ownPlayers(c).map(q => q.id), key = {}, other = { line: .5, pressZone: 1, pressPower: 1, compact: 1, onLose: 1, onWin: .5, tempo: .5 }; // バランス・ゲーゲンプレス
+  const c = structuredClone(st), ids = ownPlayers(c).map(q => q.id), key = {}, other = { line: .5, pressZone: 1, pressPower: 1, compact: 1, onLose: 1, onWin: .5, tempo: .5, risk: -.5 }; // バランス・ゲーゲンプレス
   c.club.tactics = [{ id: 'base', shape: { def: '4-4-2' }, team: key }]; c.club.lineup.tactic = 'base';
   assert.ok(c.club.cohesion && validCohesion(c.club.cohesion));
   // 最初に使う陣形は全員が高い値から、別の陣形・新入生は低い値から

@@ -248,13 +248,13 @@ function assignAttack(m, k, dir, c, cpx, cpy, bfx, line) {
   }
   const lu = lureOf(m.tac[k], line); // 擬似カウンター: 相手を誘い込めた度合い（相手の最終ラインが高い）。強いほど、前線が自陣深くからでも裏へ走り出し、人数も増える
   if (c >= 0 && cpx * dir > -25 - (wa > 0 ? 25 * wa : 0) - 25 * lu) { // 縦に速く: 自陣深くからでも前線が走り出す。人数も増える（最大4人）。キープ: 走る人数が減る
-    const nRun = Math.max(0, (wa > 0 ? 2 + (wa > 0.35 ? 1 : 0) + (wa > 0.8 ? 1 : 0) : wa < -0.3 ? (wa < -0.8 ? 0 : 1) : 2) + m.tac[k].runPlus + (lu > 0.3 ? 1 : 0) + (lu > 0.7 ? 1 : 0));
+    const nRun = Math.max(0, (wa > 0 ? 2 + (wa > 0.35 ? 1 : 0) + (wa > 0.8 ? 1 : 0) : wa < -0.3 ? (wa < -0.8 ? 0 : 1) : 2) + m.tac[k].runPlus + (lu > 0.3 ? 1 : 0) + (lu > 0.7 ? 1 : 0)) * (globalThis.__SB === 'noRuns' && k === globalThis.__SBK ? 0 : 1);
     for (let n = 0; n < nRun; n++) {
       let a = -1, ba = -1e9, a0 = -1, ba0 = -1e9;
       for (let s = 1; s < 11; s++) {
         const i = j0 + s, r = role[i];
         if (act[i] !== ACT.HOME || i === c) continue;
-        const hd = held(i);
+        const hd = held(i) && !(globalThis.__SB === 'canRun' && !(rest[i] >= 0 && rest[i] < rn));
         if (!hd || m.cues) { // 演出キューが有効なときだけ、指示で残された選手も調べる（結果は変えない）
           if (r !== ROLE.F && r !== ROLE.W && r !== ROLE.A) continue;
           if (px[i] * dir < bfx - 6) continue; // ボールよりだいぶ後ろの選手は走らない
@@ -582,7 +582,7 @@ function planTeam(m, k, P, own, live) {
     }
     if (!att) fo += tc.lineOff * LINE_W[r] + tc.frontOff * FRONT_W[r]; // 守備: ライン高さ（ブロック全体）とプレス開始位置（前線の押し上げ）
     else if (wa !== 0 && r >= ROLE.M) fo += 5 * wa; // 奪った直後: 縦に速く(+)は前線が前へ、キープ(-)は少し下がって寄る
-    if (att) fo += K_IN_STAY * m.ins[i * 4]; // 個人指示 上がる(+)/残る(-)
+    if (att && !(globalThis.__SB === 'noOffset' && m.ins[i * 4] < -0.5)) fo += K_IN_STAY * m.ins[i * 4]; // 個人指示 上がる(+)/残る(-)
     if (tgM[s]) fo += PW_UP; // パワープレー: 長身のCBが前線へ
     if (att && r === ROLE.S) { // SBはボール側で高く上がる。逆サイドは絞って最終ラインに残る（カウンターへの備え）
       const w = clamp((sfx + 15) / 45, 0, 1), near = clamp(0.5 + (fl[i] > 0 ? sfy : -sfy) / 20, 0, 1);

@@ -57,7 +57,7 @@ import {StakeChip} from './autumn.js';
 import {ResultOverlay,resultInfo,resultCue,RESULT_ANIM_KEY,fixtureScore,ResultMark} from './resultOverlay.js';
 import {matchPlayerStats} from '../sim/training.js';
 import {recordedOutlook,outlookResult} from '../sim/matchOutlook.js';
-import {matchReview} from '../sim/matchReview.js';
+import {matchReview,nextMatchIdeas} from '../sim/matchReview.js';
 import { TabRow, HeadRow } from './bars.js';
 
 const extremeKinds = { T: 'チームエクストリーム', C: 'スキルの組', TC: 'チームエクストリーム＋スキルの組' };
@@ -85,7 +85,7 @@ function ExtremeDialog({ onClose, ...recap }) {
   </dialog>`;
 }
 
-export function MatchSummary({state,record,colors,onClose}) {
+export function MatchSummary({state,record,colors,onClose,onNextIdea,nextBlocked=false}) {
   const ownEmblem=useContext(EmblemContext);
   const dialog=useRef(null),[statsOpen,setStatsOpen]=useState(false);
   useEffect(()=>{dialog.current.showModal();},[]);
@@ -96,6 +96,8 @@ export function MatchSummary({state,record,colors,onClose}) {
   const face=mom&&(state.persons[mom.player.id]||{name:[mom.player.name],face:{seed:hashStr(mom.player.id)},play:{cond:{form:0}}});
   const {score,penalties,outcome}=fixtureScore(record,state.ownSchool);
   const review=matchReview(sum,record.own?.engine,record.own?.stats,score,penalties);
+  const ideas=onNextIdea?nextMatchIdeas(sum,score):[];
+  const reviewLines=review.filter(line=>!ideas.some(idea=>line===idea.fact||line===idea.detail));
   const outlook=state.comps[record.comp].code==='friendly'?null:recordedOutlook(input);
   const shots=sum?.st?.shots;
   const xg=sum?matchXg(sum.ev,record.own.engine):[null,null];
@@ -109,7 +111,8 @@ export function MatchSummary({state,record,colors,onClose}) {
     <h3 class="fixture-score soft-card"><${ResultMark} outcome=${outcome}/> <${NamedScore} names=${engineNames} score=${score} colors=${colors} emblem=${ownEmblem}/></h3>
     ${penalties?html`<p>PK ${penalties.join(' – ')}</p>`:null}
     ${outlook?html`<p class="match-outlook"><b>${outlookResult(outlook,score,outcome)}</b> · 当日の下馬評 ${outlook.score.join('–')}前後</p>`:null}
-    ${review.length?html`<section class="match-review soft-card"><h4>試合の振り返り</h4><ul>${review.map(line=>html`<li>${line}</li>`)}</ul></section>`:null}
+    ${ideas.length?html`<section class="match-next-ideas soft-card" aria-label="次に試すこと"><h4>次に試すこと</h4>${nextBlocked?html`<small>報告を確認した後に設定を開きます。</small>`:null}${ideas.map(idea=>html`<div class="match-next-idea"><div><span>${idea.fact}</span>${idea.detail?html`<small>${idea.detail}</small>`:null}</div><button onClick=${()=>onNextIdea(idea.tab)}>${idea.action}</button></div>`)}</section>`:null}
+    ${reviewLines.length?html`<section class="match-review soft-card"><h4>試合の振り返り</h4><ul>${reviewLines.map(line=>html`<li>${line}</li>`)}</ul></section>`:null}
     ${shots?html`<p>シュート ${shots.join(' – ')}</p>`:null}
     <p>xG ${xg.map(n=>n===null?'未計測':n.toFixed(2)).join(' – ')} <small>各シュートの得点見込みの合計</small></p>
     ${discipline?.rows.length?html`<section class="match-tactic-readout" aria-label="反則とカード">

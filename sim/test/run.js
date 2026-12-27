@@ -257,6 +257,7 @@ await import('./shoWords.js');
 await import('./matchOutlook.js');
 await import('./matchFatigue.js');
 await import('./matchReview.js');
+await import('./nextMatchIdeas.js');
 await import('./matchHighlights.js');
 await import('./watchSkip.js');
 await import('./matchWorkerReady.js');

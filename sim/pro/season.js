@@ -57,14 +57,14 @@ export function yearPreview(state) {
   }
   const expired = players.filter((p) => contractUntil(state, p) <= state.season).map((p) => p.id);
   // 年俸: 残る契約はそのまま。降格・昇格したら部の基準の比で下げる・上げる（finance.js の relegated・promoted）。
-  // 満了の選手は更新後の額（式の1割増しで今より下がらない。降格・昇格したときは動かした額の1割増し）
+  // 満了の選手は更新後の額（能力と年齢の式の1割増し。降格・昇格したときは動かした額の1割増し）
   const before = new Map(state.players.map((p) => [p.id, salaryOf(state, p)]));
   const down = level < state.club.level, up = level > state.club.level, moved = down || up;
   let cut = 0, rise = 0; // 残る契約の引き下げ・引き上げの合計
   for (const p of players) {
     const old = before.get(p.id), low = down ? relegated(old, state.club.level, level) : up ? promoted(old, state.club.level, level) : old;
     if (!expired.includes(p.id)) { p.salary = low; cut += Math.max(0, old - low); rise += Math.max(0, low - old); continue; }
-    const value = moved ? low * RAISE : Math.max(salaryFor(overall(p), ageOn(p.born, 0), level) * RAISE, old * 1.05);
+    const value = moved ? low * RAISE : salaryFor(overall(p), ageOn(p.born, 0), level) * RAISE;
     p.salary = Math.round(value / 10) * 10;
   }
   const summary = summaryOf(state, level), finance = settle(state, summary.rank, level);

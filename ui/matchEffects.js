@@ -1,3 +1,4 @@
+import {playEffect} from './sound.js';
 // 試合の演出（得点・決定機・カード・交代・前後半の区切り・終了・見せ場の帯）の共通部品。
 // 高校（matches.js）・サクセス（successMatch.js）・Jリーグ/代表（proMatch.js）が同じ順序で出す。表示だけで、試合には影響しない。
 import {html,useEffect,useRef} from './vendor/preact-htm.js';
@@ -48,6 +49,7 @@ export function useKickoffFx(effects, {running, view, names, spectator = false, 
     if (!running || !view || off) return;
     const half = view.frame.half, start = half === 1 ? 0 : half === 2 ? view.events.find(e => e[1] === EV.HALF)?.[0] : undefined;
     if (start !== undefined && view.frame.t - start < 200 && effects.first(`ko:${half}`)) {
+      playEffect('whistleStart');
       const s = {kind: 'kickoff', half, t: view.frame.t};
       effects.fx.push([{...s, line: periodLine({input: view.input, scene: s, names, spectator})}]);
     }

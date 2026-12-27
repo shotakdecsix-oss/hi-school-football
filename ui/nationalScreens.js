@@ -62,7 +62,7 @@ export function CallScreen({ state, players, kind = 'friendly', lotKey, initial,
   const confirm = async () => { try { setError(''); await onConfirm(picked); } catch (e) { setError(e.message); } };
   const build = () => {
     setError('');
-    if (method === 'auto') setPicked(autoCall(state.pool, kind, formContext(state)));
+    if (method === 'auto') setPicked(autoCall(state.pool, kind, formContext(state), state.squad));
     else {
       const ids = randomCall(state.pool, kind, { seed: state.seed, key: lotKey, draw });
       if (!ids) return;

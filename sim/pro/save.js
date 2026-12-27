@@ -34,6 +34,7 @@ export function assertPro(s) {
   // 経営の任意項目（版1のまま。P3）
   const m = s.money;
   if (m !== undefined && !(int(m?.budget, 0, 1e8) && int(m.pop, 0, 100) && int(m.fees, 0, 1e8) && int(m.target, 1, 20) && int(m.misses, 0, 999))) bad('経営');
+  if (m?.carry !== undefined && !int(m.carry, 0, 1e8)) bad('持ち越し');
   if (s.players.some((p) => p.salary !== undefined && !int(p.salary, 0, 1e7))) bad('年俸');
   if (setupProblem(s)) bad('先発');
   if (!int(s.round, 0, ROUNDS) || s.phase !== (s.round === ROUNDS ? 'seasonEnd' : 'season')) bad('進行');

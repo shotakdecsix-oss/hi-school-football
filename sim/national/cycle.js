@@ -67,7 +67,7 @@ export const callMade = (state) => !!state.calls?.[callKey(state)];
 export const canCall = (state) => !!currentStep(state) && state.phase !== 'start' && runOf(state).cur.length === 0 && runOf(state).cup.length === 0;
 export function carriedCall(state) {
   const kind = callKind(state);
-  return state.squad && !squadProblem(state.pool, state.squad, kind) ? [...state.squad] : autoCall(state.pool, kind, formContext(state));
+  return state.squad && !squadProblem(state.pool, state.squad, kind) ? [...state.squad] : autoCall(state.pool, kind, formContext(state), state.squad);
 }
 export const rosterIds = (state) => state.calls?.[callKey(state)] ?? carriedCall(state);
 // 招集を確定する（この窓・大会の最初の試合の前だけ。条件に合わなければ例外）

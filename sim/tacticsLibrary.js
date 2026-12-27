@@ -41,16 +41,16 @@ export function previewLibraryTactic(entry, mode, setup) {
     return { setup: { ...setup, tactics }, warning: '指示のみ反映します。陣形は現在のままです。6局面の配置・役割も反映されません。' };
   }
   const formation = shape ? shapeNearest(shape).name : entry.formation;
-  if (entry.zones !== undefined && !validZones(entry.zones)) throw new Error('ゾーン配置が不正です');
-  if (entry.roles !== undefined) { try { normRoles(formation, entry.roles, shape); } catch { throw new Error('役割が不正です'); } }
+  if (entry.zones != null && !validZones(entry.zones)) throw new Error('ゾーン配置が不正です');
+  if (entry.roles != null) { try { normRoles(formation, entry.roles, shape); } catch { throw new Error('役割が不正です'); } }
   const next = { ...setup, tactics, formation };
   if (mode !== 'pro' && (formation !== setup.formation || JSON.stringify(shape) !== JSON.stringify(setup.shape))) {
     // 陣形を変更するときは配置にひもづく設定を標準に戻す（戦術画面の陣形選択と同じ）。
     Object.assign(next, { shape: structuredClone(shape), roles: undefined, zones: undefined, zones10: undefined });
   }
   if (mode !== 'pro') {
-    if (entry.zones !== undefined) next.zones = structuredClone(entry.zones);
-    if (entry.roles !== undefined) next.roles = structuredClone(entry.roles);
+    if (entry.zones !== undefined) next.zones = entry.zones === null ? undefined : structuredClone(entry.zones);
+    if (entry.roles !== undefined) next.roles = entry.roles === null ? undefined : structuredClone(entry.roles);
   }
   const unsupported = [entry.zones !== undefined && '6局面の配置', entry.roles !== undefined && '役割'].filter(Boolean);
   return { setup: next, warning: mode === 'pro' && unsupported.length ? `${unsupported.join('・')}は反映されません。` : '' };
@@ -102,8 +102,8 @@ export function createTacticsLibrary(factory = globalThis.indexedDB) {
         name: checkedName(name), savedAt: Date.now(), mode, version: VERSION,
         tactics: checkedInstructions(instructions), formation: setup.formation,
         ...(setup.shape === undefined ? {} : { shape: structuredClone(checkShape(setup.shape)) }),
-        ...(mode === 'pro' || setup.zones === undefined ? {} : { zones: structuredClone(setup.zones) }),
-        ...(mode === 'pro' || setup.roles === undefined ? {} : { roles: structuredClone(setup.roles) }),
+        ...(mode === 'pro' ? {} : { zones: setup.zones === undefined ? null : structuredClone(setup.zones) }),
+        ...(mode === 'pro' ? {} : { roles: setup.roles === undefined ? null : structuredClone(setup.roles) }),
       };
       return transact('readwrite', (store, set, fail) => {
         const req = store.getAll();

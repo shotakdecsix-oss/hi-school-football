@@ -20,6 +20,8 @@ import { SQUAD_SIZE, ROUNDS } from '../pro/consts.js';
 import { squadStrength } from '../success/club.js';
 import { THRESH, CLUB_CENTER } from '../success/consts.js';
 import { PRO_DIVISIONS, LEGACY_DIVISIONS } from '../../data/proClubs.js';
+import { formationShape, shapeZones, nearestFormation } from '../../data/shape.js';
+import { shapeSlots } from '../../data/roles.js';
 import { fakeIdb } from './fakeIdb.js';
 import { clubRecords, seasonGrads, gradGoal, originKit, schoolsOf } from '../pro/records.js';
 
@@ -42,6 +44,23 @@ for (const id of grads) {
 }
 const frozen = JSON.stringify(school);
 const make = (ids = grads) => newPro(7, { school, ids, clubName: '試験FC' });
+
+await test('戦術の配置と役割: 旧セーブ・保存復元・試合入力', () => {
+  const old = make(), before = prepareMatch(old).input;
+  const restoredOld = deserialize(serialize(old));
+  assert.deepEqual(prepareMatch(restoredOld).input, before);
+  const shape = formationShape(old.setup.formation); shape[9][0] += .02;
+  const formation = nearestFormation(shape).name, slot = shapeSlots(shape).findIndex((v, i) => i > 0 && v.opts.includes('WG') && v.std !== 'WG');
+  assert.ok(slot > 0);
+  const zones = shapeZones(shape); zones.att[0][0] = '0a';
+  const roles = { [slot]: 'WG' };
+  const changed = setSetup(old, { ...old.setup, formation, shape, zones, roles });
+  const restored = deserialize(serialize(changed));
+  for (const key of ['shape', 'zones', 'roles']) {
+    assert.deepEqual(restored.setup[key], changed.setup[key]);
+    assert.deepEqual(prepareMatch(restored).input.teams[0][key], changed.setup[key]);
+  }
+});
 
 await test('卒業生の一覧: 全員が呼べる。就職・引退はブランク', () => {
   const rows = listGraduates(school), by = Object.fromEntries(rows.map((r) => [r.id, r]));

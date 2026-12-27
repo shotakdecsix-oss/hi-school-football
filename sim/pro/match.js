@@ -43,7 +43,7 @@ export function prepareMatch(state, { cup = false } = {}) {
     ...(tie ? { cup: { id: tie.cup, stage: tie.stage, name: cupName(tie.cup, tie.stage) } } : {}),
     kits: [structuredClone(state.club.kit), proKit(club.name) ?? schoolKit(null, club.name)],
     lineups: [own, opp], rosters: structuredClone([state.players, other]),
-    input: { ...matchInput(seed, { ...inputTeam(own, 'std'), tactics: structuredClone(state.setup.tactics) }, inputTeam(opp, club.style), tie ? cupRules(tie.cup) : undefined),
+    input: { ...matchInput(seed, { ...inputTeam(own, 'std', undefined, state.setup.shape), tactics: structuredClone(state.setup.tactics), ...Object.fromEntries(['shape', 'zones', 'roles'].filter(k => state.setup[k] !== undefined).map(k => [k, structuredClone(state.setup[k])])) }, inputTeam(opp, club.style), tie ? cupRules(tie.cup) : undefined),
       ...successWeather(state, day, state.league.clubs[fixture.home].name) },
   };
 }

@@ -24,14 +24,14 @@ assert.deepEqual([...idb.dbs.keys()], ['hsf-shared']);
 assert.deepEqual([...idb.dbs.get('hsf-shared').keys()], ['tactics']);
 for (const source of modes) {
   const entry = list.find((row) => row.mode === source);
-  assert.deepEqual(Object.keys(entry).sort(), ['formation', 'id', 'mode', 'name', 'savedAt', 'tactics', 'version', ...(source === 'pro' ? [] : ['zones', 'roles'])].sort());
+  assert.deepEqual(Object.keys(entry).sort(), ['formation', 'id', 'mode', 'name', 'savedAt', 'tactics', 'version', ...['zones', 'roles']].sort());
   assert.equal(entry.name, source);
   assert.ok(Number.isFinite(entry.savedAt));
   assert.deepEqual(entry.tactics, tactics);
   for (const destination of modes) {
     const before = structuredClone(target);
     const result = previewLibraryTactic(entry, destination, target);
-    assert.equal(result.warning, destination === 'pro' && source !== 'pro' ? '6局面の配置・役割は反映されません。' : '');
+    assert.equal(result.warning, '');
     assert.equal(result.setup.formation, '4-3-3');
     assert.deepEqual(result.setup.tactics, { ...tactics, late: 2 });
     for (const key of keys) assert.deepEqual(result.setup[key], target[key]);
@@ -41,10 +41,10 @@ for (const source of modes) {
 
 const shapeEntry = await library.save('自由配置', 'school', { formation: '4-3-3', shape: free, tactics });
 const pro = previewLibraryTactic(shapeEntry, 'pro', target);
-assert.equal(pro.setup.formation, target.formation);
-assert.equal(pro.setup.shape, undefined);
+assert.equal(pro.setup.formation, '4-3-3');
+assert.deepEqual(pro.setup.shape, free);
 assert.equal(pro.setup.tactics.line, .5);
-assert.match(pro.warning, /陣形は現在のまま/);
+assert.equal(pro.warning, '');
 for (const mode of ['school', 'national']) {
   const result = previewLibraryTactic(shapeEntry, mode, target);
   assert.deepEqual(result.setup.shape, free);
@@ -60,8 +60,8 @@ assert.deepEqual(carried.setup.zones, zones);
 assert.deepEqual(carried.setup.roles, roles);
 assert.notEqual(carried.setup.zones, enriched.zones);
 const limited = previewLibraryTactic({ ...enriched, shape: undefined }, 'pro', target);
-assert.match(limited.warning, /6局面の配置・役割/);
-assert.equal(limited.setup.zones, undefined);
+assert.equal(limited.warning, '');
+assert.deepEqual(limited.setup.zones, zones);
 assert.throws(() => previewLibraryTactic({ ...enriched, zones: {} }, 'national', target), /ゾーン/);
 await library.remove(enriched.id);
 const defaults = list.find(row => row.mode === 'school');

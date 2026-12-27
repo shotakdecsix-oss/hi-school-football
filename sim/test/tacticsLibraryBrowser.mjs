@@ -153,7 +153,7 @@ async function proCancel(page, dimensions) {
   const line = page.getByLabel('ライン高さ', { exact: true });
   const initialLine = await line.inputValue();
   await apply(page, '自由な配置');
-  assert.match(await page.locator('.pro-library-draft').innerText(), /陣形は現在のまま/);
+  assert.match(await page.locator('.pro-library-draft').innerText(), /下書きに反映しました/);
   assert.equal(await formation.inputValue(), before.setup.formation);
   assert.equal(await line.inputValue(), '1');
   assert.ok(await visibleCharacters(page) <= 250, 'Jリーグの下書き画面が250字を超えています');

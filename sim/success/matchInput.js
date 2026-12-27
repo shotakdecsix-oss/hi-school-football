@@ -20,8 +20,8 @@ export function inputPlayer(p, pos, heroInstr) {
   return { id: p.id, name: p.name.join(' '), no: p.play.no, inj: p.pers.inj, ab: matchAbilities(p, pos), ...(traits.length ? { traits } : {}),
     ...(hero && heroInstr ? { instr: { ...heroInstr } } : {}) };
 }
-export function inputTeam(lineup, style, heroInstr) {
-  const positions = slotPositions(lineup.formation);
+export function inputTeam(lineup, style, heroInstr, shape) {
+  const positions = slotPositions(lineup.formation, shape);
   return { formation: lineup.formation, tactics: normTactics(STYLES[style].tac),
     players: lineup.starters.map((p, i) => inputPlayer(p, positions[i], heroInstr)),
     bench: lineup.bench.map((p) => inputPlayer(p, p.play.mainPosition, heroInstr)) };

@@ -295,6 +295,7 @@ await import('./hall.js');
 await import('./hallLink.js');
 await import('./tacticsLibrary.js');
 await import('./classicTeams.js');
+await import('./libraryPhasePreview.js');
 await import('./proPersonalInstr.js');
 await import('./depth.js');
 await import('./shirtNumbers.js');

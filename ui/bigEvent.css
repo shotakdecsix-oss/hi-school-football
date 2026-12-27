@@ -71,3 +71,12 @@ dialog.big-event{--glow:#e8c46a;width:100vw;max-width:100vw;height:100dvh;max-he
 @keyframes bigRise{to{transform:translateY(-105dvh);opacity:0}}
 @keyframes bigGlow{50%{box-shadow:0 0 14px var(--accent,#e8c46a)}}
 @media(prefers-reduced-motion:reduce){dialog.big-event *,dialog.big-event::after,.big-home{animation:none!important}.big-confetti,.big-rain,.big-sparks,.big-ring{display:none}}
+/* 明るいテーマの見出し・本文の色が、暗い背景に勝たないようにする */
+:root body dialog.big-event{color:#f4f7f4}
+:root body dialog.big-event :is(h2,p,figcaption b,figcaption small,.big-foot small){color:inherit}
+dialog.big-event .big-body:focus,dialog.big-event .big-body:focus-visible{outline:none}
+/* 卒業生の来訪: 部員が多いので、2列の一覧 */
+.alumni-visit .big-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+.alumni-visit .big-choices button{display:flex;flex-direction:column;align-items:center;padding:4px 6px;line-height:1.3;font-size:.95rem}
+.alumni-visit .big-choices small{font-weight:700;font-size:.72rem}
+@media(orientation:portrait){.alumni-visit .big-stage{flex-direction:column;gap:6px;padding-top:12px}.alumni-visit .big-hero .face{width:96px}.alumni-visit .big-ring{display:none}.alumni-visit .big-body{width:100%;min-height:0}.alumni-visit .big-choices{grid-template-columns:1fr}}

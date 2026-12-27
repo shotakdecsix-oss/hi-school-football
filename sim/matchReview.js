@@ -97,3 +97,23 @@ export function matchReview(sum, engine, stats, score, penalties) {
   if (onTarget.every(Number.isFinite)) lines.push(compare('枠内シュート', onTarget));
   return lines.slice(0, 3);
 }
+
+// 確認できる記録だけを、設定を試す入口にする。原因・効果は推測しない。
+export function nextMatchIdeas(sum, score) {
+  const ideas = [];
+  const shots = sum?.st?.shots;
+  if (Array.isArray(shots) && shots.length === 2 && shots.every(n => Number.isInteger(n) && n >= 0)) {
+    ideas.push({ fact: compare('シュート', shots), tab: 'スタイル', action: '攻撃のスタイルを見る' });
+  }
+  if (Array.isArray(score) && score.length === 2 && score.every(n => Number.isInteger(n) && n >= 0)) {
+    const idea = { fact: `失点は${score[1]}点。`, tab: 'ポジショニング', action: '守備の配置を見る' };
+    if (score[1] > 0 && Array.isArray(sum?.ev) && sum.ev.every(e => Array.isArray(e) && (!(e[1] === EV.SHOT || e[1] === EV.GOAL) || e[2] === 0 || e[2] === 1)) && sum.ev.some(e => e[1] === EV.FULL)) {
+      const conceded = reviewEvents(sum.ev).goals[1];
+      const total = [...conceded.values()].reduce((a, b) => a + b, 0);
+      const known = [...conceded].find(([origin]) => ['相手のCKの直後に', '相手のFKの直後に', '直接FKで', '試合中のPKで', 'オウンゴールで'].includes(origin));
+      if (total === score[1] && known) idea.detail = `${known[0]}${known[1]}失点。`;
+    }
+    ideas.push(idea);
+  }
+  return ideas.slice(0, 2);
+}

@@ -55,7 +55,7 @@ console.log('OK 新人戦の結果で翌年の総体は決勝トーナメント�
 {const teams=ih.teams,w=teams.at(-1),up=planStaged(next,def,teams,[own,w],{top:[w]});
   assert.ok(up.entries[6].ids.includes(w));assert.equal(up.entries[6].ids.length,54);assert.equal(up.entries[3].ids.length,60);
   assert.ok(up.entries[3].ids.includes(own)||up.entries[6].ids.includes(own));}
-// 2年目以降の選手権は、自校を強さでは直接入れない。総体ベスト16なら 6/8 に2次予選へ。敗退した日に知らせる
+// 2年目以降の選手権は、自校を強さでは直接入れない。総体ベスト32なら 6/8 に2次予選へ。敗退した日に知らせる
 for(const win of [true,false]){
   let u=structuredClone(next);const cup=()=>seasonCompetitions(u).find(c=>c.code==='championship');
   assert.ok(!directOf0(cup()).includes(own));assert.equal(directOf0(cup()).length,29);

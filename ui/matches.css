@@ -582,3 +582,10 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .live-lineup-dialog .live-bench button {flex-wrap:nowrap; border-radius:8px;}
 .live-bench button > span:first-child {flex:1 1 0; min-width:0; overflow:hidden;}
 .live-bench button > .live-bench-facts {flex:none;}
+
+.match-next-ideas h4 {margin:0 0 4px;}
+.match-next-idea {display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 0;}
+.match-next-idea div {min-width:0;}
+.match-next-idea small {display:block;}
+.match-next-idea button {flex:none; min-height:44px;}
+@media (max-width:440px) {.match-next-idea {align-items:stretch; flex-direction:column;}}

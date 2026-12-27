@@ -1,14 +1,14 @@
 // 前の大会の結果で、次の大会を後の段から始める（SHO 2026-12-26）。
 // 新人戦ベスト16 → 翌年の総体は2次予選から、ベスト4 → 決勝トーナメントから（総体の結果は「上がる」だけに使う）。段のない県は1回戦の不戦勝。
-// 選手権は2年目以降、自校を強さでは直接入れず、その年の総体の結果（ベスト16以上）だけで決める。他校は強さのまま、結果で入れ替える。直接入る学校の数は変えない。
+// 選手権は2年目以降、自校を強さでは直接入れず、その年の総体の結果（ベスト32以上）だけで決める。他校は強さのまま、結果で入れ替える。直接入る学校の数は変えない。
 // 判定は保存してある大会の組合せ表から毎回決める（保存の項目は増やさない）。
 import { powerOf, winnerOf } from './competitions.js';
 import { PROFILES } from './seasonProfile.js';
 
 export const SEED_LINKS = {
   rookie: { target: 'interhigh', offset: 1, best: 16, top: 4, name: '次の総体予選', cap: true },
-  // 総体 → 同じ年の選手権。決勝トーナメントで2勝（ベスト16。SHO 2026-12-27）。枠を超えたら勝ち上がり→強さの順
-  interhigh: { target: 'championship', offset: 0, best: 16, name: '選手権予選' }
+  // 総体 → 同じ年の選手権。決勝トーナメントで1勝（ベスト32。SHO 2026-12-27）。枠を超えたら勝ち上がり→強さの順
+  interhigh: { target: 'championship', offset: 0, best: 32, name: '選手権予選' }
 };
 // 選手権の組合せを入れ替える日（1次予選の何日前か）
 export const APPLY_BEFORE = 5;

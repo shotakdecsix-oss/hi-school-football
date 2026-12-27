@@ -76,11 +76,11 @@ function finishYear(s){
 // 2026-12-25 B141（SHO 承認）: 県リーグの節の日をずらしたため、新規開始・年度替わりとも値を更新。3つの種とも、節の日を旧に戻すと（LEAGUE_GAP=0）更新前の値と一致。
 // 2026-12-26（SHO 指示）: 特性の候補を練習の累計で選ぶようにしたため、年度替わり後の値を更新。新規開始は一致。種7で差は traits・習得の履歴・習得のお知らせだけ。
 const EXPECTED={
-  // 2026-12-27: 大会の結果で次の大会のシード（選手権2次予選は総体ベスト16）。年度更新後の値だけ更新。
+  // 2026-12-27: 大会の結果で次の大会のシード（選手権2次予選は総体ベスト32）。年度更新後の値だけ更新。
   // 年度更新後の全 state には勧誘候補プールも含まれる。2026-12-22（#677）: 弱小校の候補の軽減量を変更。新規開始は一致し、年度更新後の値だけ更新。
-  7:['e1301e4ab2d90f66a1b2cd0d97d4de9598ec2fc9ff16bf7df376c59345efedf8','f1e1d9217bf61899e3f4f6c527dcf3b5f06cfc7e263fb1d88ca71491ba27a7a7'],
-  11:['aef70ecf245d64bc4c0ff5806ee17a30db56ad3ee93905b9cac3671cc0a4c4ab','2aaf6ce19fc90426156d3178f4e9c3fdd778e37445351b9139b5b66615ce791f'],
-  100001:['d5df977d0867bae5866adc92474b847c8d0f460df189aa9f79184f211bebffd8','9880701a07b75568bd4737673855b2129e1444e316e0bf9793bab973914f4196']
+  7:['e1301e4ab2d90f66a1b2cd0d97d4de9598ec2fc9ff16bf7df376c59345efedf8','798681b35f88ea1a59e76e69256bc8ff624d839c5a7f0e07d1464b267a446043'],
+  11:['aef70ecf245d64bc4c0ff5806ee17a30db56ad3ee93905b9cac3671cc0a4c4ab','30a91310d9559be00646fd3adba6710012c848fbda9f1b379725a826e7f1a623'],
+  100001:['d5df977d0867bae5866adc92474b847c8d0f460df189aa9f79184f211bebffd8','94194f126e92ac668d012c8eccc5d3aaee6872fd87f64f0c326a18d85aad2584']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){

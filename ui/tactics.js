@@ -330,8 +330,8 @@ export function animPose(t){
 }
 const ANIM_ICON={play:'M8 5v14l11-7z',pause:'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z',stop:'M6 6h12v12H6z'};
 function AnimIcon({name}){return html`<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d=${ANIM_ICON[name]} fill="currentColor"/></svg>`;}
-export function ZoneEditor({state,setup,onChange,busy,excludedSlot=0,readOnly=false,head=null,standardZones}) {
-  const [mode,setMode]=useState('att'),[phase,setPhase]=useState(1),[slot,setSlot]=useState(excludedSlot===1?1:0),[edit,setEdit]=useState(false),[note,setNote]=useState('');
+export function ZoneEditor({state,setup,onChange,busy,excludedSlot=0,readOnly=false,head=null,standardZones,initialMode='att'}) {
+  const [mode,setMode]=useState(initialMode),[phase,setPhase]=useState(1),[slot,setSlot]=useState(excludedSlot===1?1:0),[edit,setEdit]=useState(false),[note,setNote]=useState('');
   const [anim,setAnim]=useState(0),[nearIdx,setNearIdx]=useState(0); // anim: 0=止 1=再生 2=一時停止（表示だけ。setup は変えない）
   const svgRef=useRef(null),tRef=useRef(0),nearRef=useRef(-1),framesRef=useRef(null),savedRef=useRef(null);
   const history=useRef([]),[undoCount,setUndoCount]=useState(0);
@@ -403,8 +403,8 @@ function styleFam(state,setup){
 }
 export function UnsavedMark(){return html`<span class="unsaved-mark" role="img" aria-label="未保存" title="未保存の変更あり"><${LineIcon} name="save"/></span>`;}
 // draft: 保存前の編集（{setup,loaded}。画面の状態として App が持つ。再読み込みで消える）。onDraft(null) で確定・破棄。
-export function TacticsScreen({state,busy,onSave,onDelete,draft=null,onDraft=()=>{},compact=false}) {
-  const [setup,setSetupRaw]=useState(()=>draft?.setup??baseSetup(state)),[tab,setTab]=useState('スタメン'),[notice,setNotice]=useState(''),[libraryNote,setLibraryNote]=useState('');
+export function TacticsScreen({state,busy,onSave,onDelete,draft=null,onDraft=()=>{},compact=false,initialTab='スタメン'}) {
+  const [setup,setSetupRaw]=useState(()=>draft?.setup??baseSetup(state)),[tab,setTab]=useState(initialTab),[notice,setNotice]=useState(''),[libraryNote,setLibraryNote]=useState('');
   const [loaded,setLoadedRaw]=useState(()=>draft?draft.loaded:state.club.lineup.tactic);
   const edit=useRef({setup,loaded});
   // 編集はどのタブからでも同じ下書きへ入る
@@ -483,7 +483,7 @@ export function TacticsScreen({state,busy,onSave,onDelete,draft=null,onDraft=()=
   const folding=tab==='スタメン'&&!state.national,closed=folding&&!barOpen;
   const saveButton=html`<button class=${unsaved?'primary unsaved':'primary'} disabled=${busy||!complete} onClick=${()=>save(current?{id:current.id}:undefined)}>${unsaved?html`<${UnsavedMark}/> `:null}設定を保存</button>`;
   const fold=folding?{closed,onToggle:()=>setBarOpen(!barOpen),primary:saveButton,note:complete?notice:''}:null;
-  return html`<main class=${`coach-screen tactics-screen soft-ui${compact?' with-top':''}`}>${closed?null:html`<${TabRow} current=${tab} onSelect=${setTab} items=${['スタメン','スタイル','ポジショニング','セットプレー','個人指示','プリセット'].map(t=>({id:t,label:html`<${LineIcon} name=${TACTIC_TAB_ICONS[t]}/> ${t}`}))}><${ScreenHelp} topic="戦術"/><span role="status">${tab!=='プリセット'&&complete?notice:''}</span>${saveButton}</${TabRow}>`}<div class="tactics-library-bar">${!complete?html`<button disabled=${busy} onClick=${openIncompleteLineup}><${LineIcon} name="team"/> ${missingCounts}</button>`:null}</div><div class="screen-body">${tab==='プリセット'?presetTab:tab==='スタメン'?html`<${LineupEditor} key=${lineupEntry.key} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} compactPitch=${true} openBench=${lineupEntry.bench} fold=${fold}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} base=${true} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy} fam=${styleFam(state,setup)}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`}</div></main>`;
+  return html`<main class=${`coach-screen tactics-screen soft-ui${compact?' with-top':''}`}>${closed?null:html`<${TabRow} current=${tab} onSelect=${setTab} items=${['スタメン','スタイル','ポジショニング','セットプレー','個人指示','プリセット'].map(t=>({id:t,label:html`<${LineIcon} name=${TACTIC_TAB_ICONS[t]}/> ${t}`}))}><${ScreenHelp} topic="戦術"/><span role="status">${tab!=='プリセット'&&complete?notice:''}</span>${saveButton}</${TabRow}>`}<div class="tactics-library-bar">${!complete?html`<button disabled=${busy} onClick=${openIncompleteLineup}><${LineIcon} name="team"/> ${missingCounts}</button>`:null}</div><div class="screen-body">${tab==='プリセット'?presetTab:tab==='スタメン'?html`<${LineupEditor} key=${lineupEntry.key} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} compactPitch=${true} openBench=${lineupEntry.bench} fold=${fold}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} base=${true} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy} fam=${styleFam(state,setup)}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} initialMode=${initialTab==='ポジショニング'?'def':'att'}/>`}</div></main>`;
 }
 
 export function TenPlayerZones({state,setup,onChange,busy}) {

@@ -1,7 +1,7 @@
 import { FORMATIONS } from '../data/formations.js';
 import { checkShape } from '../data/shape.js';
 import { TACTICS } from '../data/tactics.js';
-import { shapeNearest } from './friendly.js';
+import { shapeNearest, normRoles, validZones } from './friendly.js';
 
 export const LIBRARY_LIMIT = 30;
 export const LIBRARY_NAME_MAX = 24;
@@ -38,15 +38,22 @@ export function previewLibraryTactic(entry, mode, setup) {
   if (typeof entry.formation !== 'string' || !entry.formation) throw new Error('陣形の形式が不正です');
   const shape = entry.shape === undefined ? undefined : checkShape(entry.shape);
   if (!Object.hasOwn(FORMATIONS, entry.formation) || (mode === 'pro' && shape)) {
-    return { setup: { ...setup, tactics }, warning: '指示のみ反映します。陣形は現在のままです。' };
+    return { setup: { ...setup, tactics }, warning: '指示のみ反映します。陣形は現在のままです。6局面の配置・役割も反映されません。' };
   }
   const formation = shape ? shapeNearest(shape).name : entry.formation;
+  if (entry.zones !== undefined && !validZones(entry.zones)) throw new Error('ゾーン配置が不正です');
+  if (entry.roles !== undefined) { try { normRoles(formation, entry.roles, shape); } catch { throw new Error('役割が不正です'); } }
   const next = { ...setup, tactics, formation };
   if (mode !== 'pro' && (formation !== setup.formation || JSON.stringify(shape) !== JSON.stringify(setup.shape))) {
     // 陣形を変更するときは配置にひもづく設定を標準に戻す（戦術画面の陣形選択と同じ）。
     Object.assign(next, { shape: structuredClone(shape), roles: undefined, zones: undefined, zones10: undefined });
   }
-  return { setup: next, warning: '' };
+  if (mode !== 'pro') {
+    if (entry.zones !== undefined) next.zones = structuredClone(entry.zones);
+    if (entry.roles !== undefined) next.roles = structuredClone(entry.roles);
+  }
+  const unsupported = [entry.zones !== undefined && '6局面の配置', entry.roles !== undefined && '役割'].filter(Boolean);
+  return { setup: next, warning: mode === 'pro' && unsupported.length ? `${unsupported.join('・')}は反映されません。` : '' };
 }
 
 export function createTacticsLibrary(factory = globalThis.indexedDB) {
@@ -88,11 +95,15 @@ export function createTacticsLibrary(factory = globalThis.indexedDB) {
       if (!available) throw new Error(NO_STORAGE);
       if (!Object.hasOwn(LIBRARY_MODES, mode) || !Object.hasOwn(FORMATIONS, setup.formation)) throw new Error('保存できない陣形です');
       const instructions = Object.fromEntries(Object.entries(setup.tactics).filter(([key]) => INSTRUCTIONS.has(key)));
+      if (setup.zones !== undefined && !validZones(setup.zones)) throw new Error('ゾーン配置が不正です');
+      if (setup.roles !== undefined) { try { normRoles(setup.formation, setup.roles, setup.shape); } catch { throw new Error('役割が不正です'); } }
       const entry = {
         id: Array.from(crypto.getRandomValues(new Uint32Array(4)), (part) => part.toString(16).padStart(8, '0')).join(''),
         name: checkedName(name), savedAt: Date.now(), mode, version: VERSION,
         tactics: checkedInstructions(instructions), formation: setup.formation,
         ...(setup.shape === undefined ? {} : { shape: structuredClone(checkShape(setup.shape)) }),
+        ...(mode === 'pro' || setup.zones === undefined ? {} : { zones: structuredClone(setup.zones) }),
+        ...(mode === 'pro' || setup.roles === undefined ? {} : { roles: structuredClone(setup.roles) }),
       };
       return transact('readwrite', (store, set, fail) => {
         const req = store.getAll();

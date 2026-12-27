@@ -12,6 +12,7 @@ export const BASE = { 1: 10000, 2: 30000, 3: 88000 };
 const INCOME = { share: 0.4, gate: 0.35, sponsor: 0.25 }; // 分配金・入場料・スポンサーの割合
 export const SALARY_MIN = 120;
 const DOUBLE = 14; // 総合力が DOUBLE 上がると年俸は2倍
+export const CARRY_RATE = 0.5, CARRY_CAP = 0.1; // 余りの半分、翌季の部の基準収入の1割まで
 export const RAISE = 1.1; // 契約更新の上乗せ
 export const MISS_BY = 5, WARN_AT = 2; // 目標より MISS_BY 位以上下が「大きく下回る」。WARN_AT 季続くと警告
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -51,8 +52,9 @@ export function settle(state, rank, nextLevel) {
   income.cup = round10(BASE[state.club.level] * cupPrizeRate(state)); // カップ戦の賞金（その季の部の基準）。無ければ 0
   income.total = income.share + income.gate + income.sponsor + income.cup;
   const over = Math.max(0, spent - m.budget);
+  const carry = Math.min(Math.floor(Math.max(0, m.budget - spent) * CARRY_RATE), Math.floor(base * CARRY_CAP));
   const missed = rank >= m.target + MISS_BY, misses = missed ? m.misses + 1 : 0;
-  return { income, spent, over, budget: Math.max(0, income.total - over), pop, popFrom: m.pop, target: m.target, rank, missed, misses, warn: misses >= WARN_AT };
+  return { income, spent, over, carry, budget: Math.max(0, income.total - over) + carry, pop, popFrom: m.pop, target: m.target, rank, missed, misses, warn: misses >= WARN_AT };
 }
 export function yen(v) {
   const a = Math.abs(v), s = v < 0 ? '−' : '';

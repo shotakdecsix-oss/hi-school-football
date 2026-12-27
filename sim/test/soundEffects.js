@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {EV} from '../../engine/consts.js';
+import {CUE,PLAYC} from '../../engine/cue.js';
+import {EFFECTS_KEY,matchSound,playEffect,primeEffects} from '../../ui/sound.js';
+const values=new Map(),events=new EventTarget(),frequencies=[];
+globalThis.localStorage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
+globalThis.document=events;events.hidden=false;
+const param=()=>({value:0,setValueAtTime(v){frequencies.push(v)},exponentialRampToValueAtTime(){}});
+const node=()=>({connect(){},disconnect(){},start(){},stop(){}});
+let context;globalThis.AudioContext=class{constructor(){context=this;this.state='suspended';this.sampleRate=1000;this.currentTime=0;this.destination={}}resume(){this.state='running';return Promise.resolve()}createGain(){return {...node(),gain:param()}}createOscillator(){return {...node(),frequency:param()}}createBiquadFilter(){return {...node(),frequency:param(),Q:param()}}createBuffer(_,n){return {getChannelData:()=>new Float32Array(n)}}createBufferSource(){return node()}};
+assert.equal(playEffect('select'),false);primeEffects();events.dispatchEvent(new Event('touchend'));assert.equal(playEffect('select'),true);const first=frequencies[0];context.currentTime=1;frequencies.length=0;assert.equal(playEffect('select'),true);assert.notEqual(frequencies[0],first);
+assert.equal(playEffect('select'),false);events.hidden=true;context.currentTime=2;assert.equal(playEffect('shot'),false);events.hidden=false;localStorage.setItem('hsf:ui:'+EFFECTS_KEY,'false');assert.equal(playEffect('shot'),false);
+assert.equal(matchSound([[0,EV.SHOT],[0,EV.GOAL]]),'net');assert.equal(matchSound([[0,EV.FOUL]]),'whistleFoul');assert.equal(matchSound([[0,EV.FULL]]),'whistleEnd');assert.equal(matchSound([[0,EV.SAVE]]),'save');assert.equal(matchSound([],[[0,CUE.PLAY,0,0,PLAYC.CROSS]]),'kick');assert.equal(matchSound([],[]),null);
+console.log('OK 効果音の操作時解禁・交互切替・間隔・設定・場面');

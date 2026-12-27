@@ -326,3 +326,8 @@ await import('./autoLineup.js'); // B135
 await import('./syntax.js'); // ui/・sim/・data/・render/ の構文検査
 await import('./barCss.js'); // バーの形は ui/bars.css だけ
 await import('./themeDark.js'); // ダーク設定の色の置き換え
+
+await import('./kitContrast.js');
+
+await import('./soundEffects.js');
+await import('./music.js');

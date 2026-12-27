@@ -1,4 +1,5 @@
 // 全国優勝の演出用。音源は端末内で作り、音量設定とブラウザーの許可に従う。
+import {effectsEnabled} from './sound.js';
 import {readPreference} from './preferences.js';
 
 export const CROWD_SOUND_KEY='crowdSound';
@@ -19,7 +20,7 @@ export function primeCrowdSound(){
   return()=>{for(const event of events)document.removeEventListener(event,unlock,true);};
 }
 export function playCrowdSound(){
-  if(!enabled())return;
+  if(!effectsEnabled()||!enabled())return;
   const c=audioContext();if(!c||c.state!=='running')return;
   try{
     const seconds=2.5,rate=c.sampleRate,buffer=c.createBuffer(1,Math.ceil(rate*seconds),rate),samples=buffer.getChannelData(0);
@@ -38,7 +39,7 @@ export function playCrowdSound(){
 }
 
 export function playGoalSound(){
-  if(!goalEnabled())return;
+  if(!effectsEnabled()||!goalEnabled())return;
   const c=audioContext();if(!c||c.state!=='running')return;
   try{
     const now=c.currentTime,osc=c.createOscillator(),gain=c.createGain();

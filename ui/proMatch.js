@@ -1,3 +1,5 @@
+import {useMusicScene,playMatchSound} from './sound.js';
+import { displayKits2d } from './kitContrast.js';
 import './bars.js';
 import {calculateToMinute} from './matchCalculation.js';
 import {useMatchCalculation} from './matchCalcControl.js';
@@ -44,6 +46,7 @@ const BAR_SPEEDS = [1, 2, 5, 10]; // 代表の帯の速度ボタン（高校モ�
 // intervene: 観戦中の戦術変更・交代を出す（日本代表だけ。Jリーグは今まで通り）
 export function MatchView({ prepared, clubName, mode, onFinish, onBack, intervene = false, nationalOpponent, intro }) {
   const [vs, setVs] = useState(() => intro ?? null); // 試合前のVS紹介（開いたときの1回）。日本代表は自前の対戦紹介があるので渡さない
+  useMusicScene(vs?'match':null);
   const vsView = vs ? html`<${VsIntro} info=${vs} onDone=${() => setVs(null)}/>` : null;
   const [view, setView] = useState(null), [error, setError] = useState(''), [attempt, setAttempt] = useState(0);
   const {story,storyEnabled,setStoryEnabled}=useMatchStory(view);
@@ -110,6 +113,7 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
       try {
         const v = await current.send('watch', { speed, trail: mode3d ? 16 : 0 });
         if (!alive.current || current!==client.current) return;
+        playMatchSound(v.events.slice(seen.current),v.cues);
         const scored = goalNotices(v.input, v.events, seen.current, v.frame.t).filter((g) => g.kind === 'pk'); // 得点・失点は試合の演出で出す
         if (fxCtx.current) effects.consume(v, { from: seen.current, speed, ...fxCtx.current });
         if (scored.length) setGoals((q) => [...q, ...scored]);
@@ -130,7 +134,8 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
   useKickoffFx(effects, { running, view, names: fxCtx.current?.names, off: !fxCtx.current });
   if (!view) return html`${vsView}<div class="sx-body sx-wait"><p role="status">試合を計算しています…</p><button onClick=${onBack}>戻る</button></div>`;
   const f = view.frame, done = view.finished, rules = view.input.rules, names = [clubName, prepared.opponent];
-  const colors = matchKits(prepared.kits, prepared.fixture.isHome ? 0 : 1);
+  const kits = matchKits(prepared.kits, prepared.fixture.isHome ? 0 : 1);
+  const colors = mode3d ? kits : displayKits2d(kits);
   const title = `${prepared.cup ? prepared.cup.name : `第${prepared.round + 1}節`} ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'}`;
   const kicks = done ? pkKicks(view.events) : null, pkText = kicks?.[0].length ? ` (PK ${kicks.map((k) => k.filter((v) => v === 1).length).join('-')})` : ''; // カップ戦のPK戦
   const ex = attackSign(f.half), color = colors?.[0]?.shirt;

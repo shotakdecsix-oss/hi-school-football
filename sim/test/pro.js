@@ -8,8 +8,9 @@ import { checkState } from '../check.js';
 import { listGraduates, listProGraduates, buildRoster, proId } from '../pro/roster.js';
 import { yearPreview, startNextSeason, planSquad } from '../pro/season.js';
 import { marketOf, FREE_COUNT, TRANSFER_COUNT } from '../pro/market.js';
-import { moneyOf, payroll, settle, yen, relegated, promoted, BASE, MISS_BY } from '../pro/finance.js';
-import { ageOn } from '../success/born.js';
+import { moneyOf, payroll, settle, yen, relegated, promoted, salaryFor, RAISE, BASE, MISS_BY } from '../pro/finance.js';
+import { ageOn, bornFor } from '../success/born.js';
+import { overall } from '../success/player.js';
 import { newPro, setSetup, setupProblem, advanceWeek, advanceCup, nextFixture, tableOf, standings, autoSetup } from '../pro/state.js';
 import { cupFixture, cupBracket, cupResults, cupDraw } from '../pro/cup.js';
 import { prepareMatch, createRunner, runMatch } from '../pro/match.js';
@@ -237,6 +238,24 @@ await test('補強市場: 30人で毎回同じ。移籍金は予算から。予�
   assert.ok(planSquad(poor, poorOff).left < 0);
   assert.equal(startNextSeason(poor).season, 2); // 更新だけなら進める
   assert.throws(() => startNextSeason(poor, { release: poorOff.expired, buy: [marketOf(poor, poorOff)[0].player.id] }), /予算/);
+});
+await test('契約満了: 衰えた選手は年俸が下がり、残る契約は変わらない', () => {
+  const end = finish(newPro(4, { clubName: '試験FC' }), false);
+  for (const p of end.players) { p.salary = 50000; p.born = bornFor(p.born, 31); p.contract = { until: end.season }; }
+  end.players[0].contract.until = end.season + 1;
+  const off = yearPreview(end);
+  assert.equal(off.level, end.club.level);
+  const kept = off.players.find((p) => p.id === end.players[0].id);
+  assert.ok(kept); assert.equal(kept.salary, 50000);
+  const renewed = off.players.filter((p) => off.expired.includes(p.id));
+  assert.ok(renewed.length > 0);
+  for (const p of renewed) {
+    assert.equal(p.salary, Math.round(salaryFor(overall(p), ageOn(p.born, 0), off.level) * RAISE / 10) * 10);
+    assert.ok(p.salary < 50000);
+  }
+  const next = startNextSeason(end);
+  assert.equal(next.players.find((p) => p.id === renewed[0].id).salary, renewed[0].salary);
+  assert.deepEqual(deserialize(serialize(next)), next);
 });
 await test('降格: 年俸は部の基準の比で下がる（上がらない）。降格直後の予算が0にならない。降格しなければそのまま', () => {
   const start = newPro(4, { pick: PRO_DIVISIONS[0][2] }), end = finish(start, false), off = yearPreview(end);

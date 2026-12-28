@@ -1,0 +1,83 @@
+{
+ "name": "rundiag1",
+ "run": 30,
+ "url": "https://github.com/shotakdecsix-oss/hi-school-football/actions/runs/52188405709",
+ "complete": true,
+ "runs": [
+  {
+   "id": "base",
+   "sha": "c37b19b51e50aece4d0efb7054e549412304daee",
+   "ref": "",
+   "command": "node tools/rundiag.mjs 500 base 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1871
+   ],
+   "retried": [],
+   "output": "base  n=1000 勝点率 81.6 得 2.14 失 0.61 S 18.80 xG 2.04 被S 9.10 FW体力 0.47\n"
+  },
+  {
+   "id": "stay",
+   "sha": "c37b19b51e50aece4d0efb7054e549412304daee",
+   "ref": "",
+   "command": "node tools/rundiag.mjs 500 stay 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1329
+   ],
+   "retried": [],
+   "output": "stay  n=1000 勝点率 88.0 得 2.73 失 0.63 S 24.56 xG 3.06 被S 9.23 FW体力 0.59\n"
+  },
+  {
+   "id": "stay-deep6",
+   "sha": "c37b19b51e50aece4d0efb7054e549412304daee",
+   "ref": "",
+   "command": "node tools/rundiag.mjs 500 stay+deep6 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1149
+   ],
+   "retried": [],
+   "output": "stay+deep6  n=1000 勝点率 78.2 得 1.89 失 0.61 S 16.34 xG 1.83 被S 8.99 FW体力 0.59\n"
+  },
+  {
+   "id": "noSup-burst8",
+   "sha": "c37b19b51e50aece4d0efb7054e549412304daee",
+   "ref": "",
+   "command": "node tools/rundiag.mjs 500 noSup+burst8 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1325
+   ],
+   "retried": [],
+   "output": "noSup+burst8  n=1000 勝点率 88.5 得 2.95 失 0.63 S 25.53 xG 3.27 被S 9.58 FW体力 0.54\n"
+  },
+  {
+   "id": "sup1-burst8",
+   "sha": "c37b19b51e50aece4d0efb7054e549412304daee",
+   "ref": "",
+   "command": "node tools/rundiag.mjs 500 sup1+burst8 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    934
+   ],
+   "retried": [],
+   "output": "sup1+burst8  n=1000 勝点率 85.3 得 2.53 失 0.61 S 21.81 xG 2.53 被S 9.15 FW体力 0.52\n"
+  }
+ ]
+}

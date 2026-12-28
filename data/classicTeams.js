@@ -1,11 +1,14 @@
+import { EXTRA_CLASSIC_NAMES, EXTRA_CLASSIC_TACTICS } from './classicTeamsExtra.js';
+
 // 歴代の名チーム。解説と戦術は ID で結ぶ。試合の値は今後の測定で見直す。
 export const CLASSIC_TEAM_NAMES = {
+  ...EXTRA_CLASSIC_NAMES,
   "classic-1931-wm": {
     "name": "アーセナル 1930年代（チャップマン）",
     "group": "世界",
     "why": "3人目のDFを置くWMを広め、引いて守って長いパスで逆襲する形を完成させた。",
     "how": "引いて待ち、奪ったら両ウイングへ長いパス。2人のインサイドFWが下がって中盤を四角にする。",
-    "confidence": "高",
+    "confidence": "中",
     "evidence": {
       "formation": "Y",
       "attack": "Y",
@@ -87,7 +90,7 @@ export const CLASSIC_TEAM_NAMES = {
     "name": "ブラジル代表 1970（ザガロ）",
     "group": "世界",
     "why": "10番タイプを5人同時に並べて優勝。監督のザガロは「4-2-3-1の先がけ」と見ている。",
-    "how": "ゆっくりつなぎ、逆サイドへ振って一気に速める。左サイドバックは残り、右が駆け上がる。守備はラインを上げて縦を詰め、4-4-1-1で構える。",
+    "how": "ゆっくりつなぎ、逆サイドへ振って一気に速める。右のサイドバックが大きく駆け上がる。守備はラインを上げて縦を詰め、4-4-1-1で構える。",
     "confidence": "高",
     "evidence": {
       "formation": "Y",
@@ -108,7 +111,7 @@ export const CLASSIC_TEAM_NAMES = {
     "group": "世界",
     "why": "トータルフットボール。全員が前から寄せ、縦の列で場所を入れ替えた。",
     "how": "高いラインで狭い帯に押し込み、受け手へすぐ寄せる。サイドバックが前へ出て、最前線の中央は下がる。",
-    "confidence": "高",
+    "confidence": "中",
     "evidence": {
       "formation": "Y",
       "attack": "Y",
@@ -168,7 +171,7 @@ export const CLASSIC_TEAM_NAMES = {
     "group": "世界",
     "why": "4部に加わって9年で1部へ上がり、FA杯決勝でリーグ王者リバプールを倒した。長いボールの極致。",
     "how": "3本以内のパスで敵陣へ。こぼれ球を拾い、クロスとセットプレーを重ねる。",
-    "confidence": "中",
+    "confidence": "低",
     "evidence": {
       "formation": "P",
       "attack": "Y",
@@ -232,8 +235,8 @@ export const CLASSIC_TEAM_NAMES = {
     "name": "マンチェスター・U 1999（ファーガソン）",
     "group": "世界",
     "why": "プレミア・FA杯・欧州の三冠をイングランド勢で初めて達成。両翼からの4-4-2の完成形。",
-    "how": "右は早めの正確なクロス、左は縦への突破。2トップは片方が下がって連係する。",
-    "confidence": "中",
+    "how": "両翼を広く使い、クロスから2トップが決める。",
+    "confidence": "低",
     "evidence": {
       "formation": "Y",
       "attack": "Y",
@@ -254,7 +257,7 @@ export const CLASSIC_TEAM_NAMES = {
     "group": "世界",
     "why": "リーグ無敗優勝。奪ってから数秒でゴールへ届く速さで時代を変えた。",
     "how": "最前線は左へ流れ、左MFが中へ入る。空いた外をサイドバックが駆け上がる。",
-    "confidence": "高",
+    "confidence": "中",
     "evidence": {
       "formation": "Y",
       "attack": "Y",
@@ -356,7 +359,7 @@ export const CLASSIC_TEAM_NAMES = {
     "name": "アトレティコ 2014（シメオネ）",
     "group": "世界",
     "why": "バルセロナとレアルの2強が9年続いたスペインで優勝。狭い4-4-2で外へ誘って奪う守備を広めた。",
-    "how": "中盤4人は最終ラインより狭く並ぶ。外へ出させて囲み、左サイドバックの上がりと素早い連係で刺す。",
+    "how": "中盤4人は最終ラインより狭く並ぶ。外へ出させて囲み、両サイドバックの上がりと素早い連係で刺す。",
     "confidence": "高",
     "evidence": {
       "formation": "Y",
@@ -376,8 +379,8 @@ export const CLASSIC_TEAM_NAMES = {
     "name": "レスター 2016（ラニエリ）",
     "group": "世界",
     "why": "支配率42%でプレミア優勝。ボールを持たなくても勝てることを示した。",
-    "how": "相手に持たせ、奪った瞬間に最前線の足元ではなく裏へ。サイドバックは残る。",
-    "confidence": "高",
+    "how": "相手に持たせ、奪った瞬間に最前線の足元ではなく裏へ。守備ではサイドバックもCBの近くに立つ。",
+    "confidence": "中",
     "evidence": {
       "formation": "Y",
       "attack": "Y",
@@ -418,7 +421,7 @@ export const CLASSIC_TEAM_NAMES = {
     "group": "世界",
     "why": "サイドバックが司令塔。クロスとアシストを両サイドバックが量産して欧州王者に。",
     "how": "3トップは狭く並び、中央の1人が下がる。空いた外を両サイドバックが上がり、中盤3人が穴を埋める。",
-    "confidence": "高",
+    "confidence": "中",
     "evidence": {
       "formation": "Y",
       "attack": "Y",
@@ -598,7 +601,7 @@ export const CLASSIC_TEAM_NAMES = {
     "group": "日本",
     "why": "女子W杯優勝。男女を通じてアジア勢で初めて。小柄でも、つなぎと連動した守備で勝てることを示した。",
     "how": "前線がパスコースを限定し、ボランチのところで奪う。中盤から人数をかけてつなぐ。",
-    "confidence": "高",
+    "confidence": "中",
     "evidence": {
       "formation": "Y",
       "attack": "Y",
@@ -622,7 +625,7 @@ export const CLASSIC_TEAM_NAMES = {
     "group": "高校",
     "why": "高校サッカー史上初の三冠。横幅68mをすべて使うサイド攻撃。",
     "how": "両翼を大外に張らせ、内側の2人が前へ出る4-1-4-1。",
-    "confidence": "中",
+    "confidence": "低",
     "evidence": {
       "formation": "P",
       "attack": "Y",
@@ -695,7 +698,7 @@ export const CLASSIC_TEAM_NAMES = {
     "group": "高校",
     "why": "三冠。決勝の相手にシュートを1本も打たせなかった強度。",
     "how": "前を向かせない出足と速い切り替え。背後へのロングボールとサイドからのクロスで押し込む。",
-    "confidence": "高",
+    "confidence": "中",
     "evidence": {
       "formation": "Y",
       "attack": "Y",
@@ -796,9 +799,9 @@ export const CLASSIC_TEAM_TACTICS = [
           "1c 1d",
           "2b 2c",
           "2c 2d",
-          "3a 4a",
+          "3a 3b 4a",
           "3c 4c",
-          "3e 4e"
+          "3d 3e 4e"
         ],
         [
           "1b 2b",
@@ -807,10 +810,10 @@ export const CLASSIC_TEAM_TACTICS = [
           "2b 2c",
           "2c 2d",
           "3b 3c 4b",
-          "3c 3d 4c",
-          "4a",
+          "3c 3d 4d",
+          "4a 5a 5b",
           "4c 5c",
-          "4e"
+          "4e 5d 5e"
         ],
         [
           "2b",
@@ -820,9 +823,9 @@ export const CLASSIC_TEAM_TACTICS = [
           "3c 3d",
           "4b 4c",
           "4c 4d",
-          "5a",
+          "5a 5b",
           "5c",
-          "5e"
+          "5d 5e"
         ]
       ],
       "def": [
@@ -833,34 +836,34 @@ export const CLASSIC_TEAM_TACTICS = [
           "3b 3c",
           "3c 3d",
           "3b 3c 4b",
-          "3c 3d 4c",
-          "4a",
+          "3c 3d 4d",
+          "4b",
           "4c",
-          "4e"
+          "4d"
         ],
         [
           "1b 2b 2c",
           "1c 2c",
-          "1c 2c 2d",
+          "1d 2c 2d",
           "2b 2c",
           "2c 2d",
           "3b 3c",
           "3c 3d",
-          "3a 3b",
+          "3b 4b",
           "3c 4c",
-          "3d 3e"
+          "3d 4d"
         ],
         [
           "0b 0c 1b",
           "0c 1c",
-          "0c 0d 1c",
+          "0c 0d 1d",
           "0c 1b 1c",
           "0c 1c 1d",
-          "1b 2b",
-          "1d 2d",
-          "2a 3a",
+          "1b 1c 2c",
+          "1c 1d 2c",
+          "2b",
           "2c 3c",
-          "2e 3e"
+          "2d"
         ]
       ]
     },
@@ -898,8 +901,8 @@ export const CLASSIC_TEAM_TACTICS = [
         -0.2
       ],
       [
-        0.42,
-        0.25
+        0.38,
+        0.2
       ],
       [
         0.56,
@@ -945,29 +948,29 @@ export const CLASSIC_TEAM_TACTICS = [
           "0d 1d",
           "1b 1c",
           "1c 1d",
-          "2c 3c",
-          "2a 3a",
-          "3b 4b",
-          "3d 4d",
-          "2e 3e"
+          "2c",
+          "3a",
+          "3b 3c 4b",
+          "3c 3d 4d",
+          "3e"
         ],
         [
           "1b 2b",
           "1c",
           "1d 2d",
           "2b 2c",
-          "2d 3d",
-          "3c",
+          "2c 2d",
+          "3c 4c",
           "4a",
-          "4b 5b",
-          "4d 5d",
+          "4b 5b 5c",
+          "4d 5c 5d",
           "4e"
         ],
         [
           "2b",
           "2c",
           "2d",
-          "2c 3c",
+          "3b 3c",
           "3c 3d",
           "4c",
           "4a 5a",
@@ -983,7 +986,7 @@ export const CLASSIC_TEAM_TACTICS = [
           "2c 2d",
           "3b 3c",
           "3c 3d",
-          "4c",
+          "3c 4c",
           "4b",
           "4b 4c",
           "4c 4d",
@@ -992,22 +995,22 @@ export const CLASSIC_TEAM_TACTICS = [
         [
           "1b 2b 2c",
           "1c 2c",
-          "1c 2c 2d",
+          "1d 2c 2d",
           "2b 2c",
           "2c 2d",
-          "3c",
-          "2a 2b",
+          "2c 3c",
+          "2b",
           "3c 4b 4c",
           "3c 4c 4d",
-          "2d 2e"
+          "2d"
         ],
         [
           "0b 0c 1b",
           "0c 1c",
-          "0c 0d 1c",
-          "1b 1c",
-          "1c 1d",
-          "2c",
+          "0c 0d 1d",
+          "0c 1b 1c",
+          "0c 1c 1d",
+          "1c 2c",
           "1b 2b",
           "2b 2c 3c",
           "2c 2d 3c",
@@ -1054,11 +1057,11 @@ export const CLASSIC_TEAM_TACTICS = [
         0.8
       ],
       [
-        0.4,
+        0.42,
         -0.2
       ],
       [
-        0.43,
+        0.42,
         0.2
       ],
       [
@@ -1066,11 +1069,11 @@ export const CLASSIC_TEAM_TACTICS = [
         -0.75
       ],
       [
-        0.75,
+        0.74,
         -0.2
       ],
       [
-        0.73,
+        0.74,
         0.2
       ],
       [
@@ -1098,35 +1101,35 @@ export const CLASSIC_TEAM_TACTICS = [
         [
           "0a 1a",
           "0b 0c 1b",
-          "0c 0d 1c",
+          "0c 0d 1d",
           "0e 1e",
           "1b 1c",
           "1c 1d",
-          "2a 3a",
+          "3a",
           "3b 3c 4b",
-          "3c 3d 4c",
+          "3c 3d 4d",
           "3e 4e"
         ],
         [
-          "2a 2b",
+          "1a 2a",
           "1b 1c 2c",
           "1c 1d 2c",
-          "2d 2e",
-          "2c 3b 3c",
+          "1e 2e",
+          "3b 3c",
           "3c 3d",
           "3a 4a",
-          "4b 5b 5c",
+          "4b 4c 5c",
           "4c 4d 5c",
           "4e 5e"
         ],
         [
-          "2a 2b",
+          "2a 3a 3b",
           "2b 2c",
           "2c 2d",
-          "3e",
+          "2e 3d 3e",
           "3b 3c 4b",
-          "3c 3d 4c",
-          "4a 4b",
+          "3c 3d 4d",
+          "4a",
           "5b 5c",
           "5c 5d",
           "5e"
@@ -1140,34 +1143,34 @@ export const CLASSIC_TEAM_TACTICS = [
           "2d",
           "3b 3c",
           "3c 3d",
-          "3a 3b",
+          "3b",
           "4b 4c",
           "4c 4d",
-          "4e"
+          "4d"
         ],
         [
           "1b 2b",
-          "1b 2b 2c",
+          "1c 2b 2c",
           "1c 2c 2d",
           "1d 2d",
           "2b 2c",
           "2c 2d",
-          "2a 2b",
-          "3b 3c 4b",
+          "2b",
+          "3b 3c 4c",
           "3c 3d 4c",
-          "3d 3e"
+          "3d 4d"
         ],
         [
           "0b 1b",
-          "0b 0c 1b",
+          "0b 0c 1c",
           "0c 0d 1c",
           "0d 1d",
           "1b 1c",
           "1c 1d",
-          "1b 2b",
+          "2b",
           "2b 2c 3c",
           "2c 2d 3c",
-          "2d 3d"
+          "2d"
         ]
       ]
     },
@@ -1205,36 +1208,36 @@ export const CLASSIC_TEAM_TACTICS = [
           "0a 0b 1b",
           "0c",
           "0d 0e 1d",
-          "1d 1e",
+          "1e 2e",
           "2b",
           "1c 2c",
           "2d",
-          "3c",
-          "3d 3e"
+          "3b 3c 4b",
+          "3c 3d 4d"
         ],
         [
           "3a",
           "1b 2b",
           "1c",
           "1d 2d",
-          "2d 2e",
+          "2e 3e",
           "3b",
-          "2c",
+          "2c 3c",
           "3d",
-          "4c",
-          "4e"
+          "4b 5b",
+          "4d 5d"
         ],
         [
-          "4a 5a",
+          "4a",
           "2b",
           "1c 2c",
           "2d",
-          "2e",
+          "2e 3e",
           "3b 4b",
-          "2c 3c",
+          "3c",
           "3d 4d",
           "5b 5c",
-          "5d 5e"
+          "5c 5d"
         ]
       ],
       "def": [
@@ -1248,31 +1251,31 @@ export const CLASSIC_TEAM_TACTICS = [
           "2c 3c",
           "2c 3c 3d",
           "4c 5b 5c",
-          "4d"
+          "4c 5c 5d"
         ],
         [
           "1b 2b",
           "1b 1c",
           "0c 1c",
           "1c 1d",
-          "1d 1e",
+          "1d 2d",
           "2b 2c 3c",
           "2c",
           "2c 2d 3c",
           "3c 4b 4c",
-          "3d"
+          "3c 4c 4d"
         ],
         [
           "0b 1b",
-          "0b 0c",
+          "0b 0c 1c",
           "0c",
-          "0c 0d",
+          "0c 0d 1c",
           "0d 1d",
           "1b 1c 2c",
           "1c",
           "1c 1d 2c",
-          "3c",
-          "3d"
+          "3b 3c",
+          "3c 3d"
         ]
       ]
     },
@@ -1313,38 +1316,38 @@ export const CLASSIC_TEAM_TACTICS = [
         [
           "0a 1a",
           "0b 0c 1b",
-          "0c 0d 1c",
-          "1e 2e",
+          "0c 0d 1d",
+          "0e 1e",
           "1b 1c",
           "1c 1d",
-          "2b 3b",
+          "2b 3a 3b",
           "2c 3c",
-          "3e",
+          "2d 3d 3e",
           "3c 4c"
         ],
         [
-          "1a 1b",
+          "1a 2a 2b",
           "1b 2b 2c",
-          "1c 2c 2d",
-          "3e",
-          "2b 2c",
-          "2c 2d",
-          "3b",
+          "1d 2c 2d",
+          "1e 2d 2e",
+          "2b 3b",
+          "2c",
+          "3b 4a 4b",
           "3c 4c",
-          "4d 4e",
+          "4d",
           "4c 5c"
         ],
         [
-          "2a 2b",
+          "2a 3a 3b",
           "2b 2c",
           "2c 2d",
-          "4e 5e",
+          "3e 4e",
+          "3b",
           "2c 3c",
-          "3c 3d",
-          "4b",
-          "5b 5c",
-          "5c 5d",
-          "4c 5c"
+          "4a 4b 5b",
+          "4c 5c",
+          "4d 5d",
+          "5c"
         ]
       ],
       "def": [
@@ -1362,7 +1365,7 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "1b 2b",
-          "1b 2b 2c",
+          "1c 2b 2c",
           "1c 2c 2d",
           "1d 2d",
           "2b 2c",
@@ -1374,7 +1377,7 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "0b 1b",
-          "0b 0c 1b",
+          "0b 0c 1c",
           "0c 0d 1c",
           "0d 1d",
           "1b 1c",
@@ -1427,40 +1430,40 @@ export const CLASSIC_TEAM_TACTICS = [
     "zones": {
       "att": [
         [
-          "1a",
+          "0a 1a",
           "0b 0c 1b",
-          "0c 0d 1c",
-          "1e",
+          "0c 0d 1d",
+          "0e 1e",
           "1b",
           "1c",
           "1d",
-          "3a",
+          "3a 3b 4a",
           "2c 3c",
-          "3e"
+          "3d 3e 4e"
         ],
         [
-          "2a 3a",
+          "1a 2a 2b",
           "1b 2b 2c",
-          "1c 2c 2d",
-          "2e 3e",
+          "1d 2c 2d",
+          "1e 2d 2e",
           "3b",
-          "2c",
+          "2c 3c",
           "3d",
-          "4a 4b",
+          "4a",
           "3c 4c",
-          "4d 4e"
+          "4e"
         ],
         [
-          "3a 4a",
+          "3a",
           "2b 2c",
           "2c 2d",
-          "3e 4e",
-          "4b 5b",
-          "2c 3c",
+          "3e",
+          "3b 4b",
+          "3c",
           "3d 4d",
-          "5a 5b",
-          "4c",
-          "5d 5e"
+          "5a",
+          "4c 5c",
+          "5e"
         ]
       ],
       "def": [
@@ -1478,19 +1481,19 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "1b 2b",
-          "1b 2b 2c",
+          "1c 2b 2c",
           "1c 2c 2d",
           "1d 2d",
           "2b 2c",
           "2c",
           "2c 2d",
           "3b 4b",
-          "3c",
+          "3c 4c",
           "3d 4d"
         ],
         [
           "0b 1b",
-          "0b 0c 1b",
+          "0b 0c 1c",
           "0c 0d 1c",
           "0d 1d",
           "1b 1c",
@@ -1532,7 +1535,7 @@ export const CLASSIC_TEAM_TACTICS = [
       ],
       [
         0.22,
-        -0.75
+        -0.78
       ],
       [
         0.18,
@@ -1544,23 +1547,23 @@ export const CLASSIC_TEAM_TACTICS = [
       ],
       [
         0.22,
-        0.8
+        0.78
       ],
       [
-        0.38,
-        -0.2
+        0.39,
+        -0.21
       ],
       [
-        0.4,
-        0.22
-      ],
-      [
-        0.57,
-        -0.28
+        0.39,
+        0.21
       ],
       [
         0.57,
-        0.3
+        -0.29
+      ],
+      [
+        0.57,
+        0.29
       ],
       [
         0.73,
@@ -1589,35 +1592,35 @@ export const CLASSIC_TEAM_TACTICS = [
     "zones": {
       "att": [
         [
-          "1a 2a",
+          "0a 0b 1a",
           "0b 0c 1b",
-          "0c 0d 1c",
-          "1e 2e",
+          "0c 0d 1d",
+          "0d 0e 1e",
           "1b 1c",
           "1c 1d",
-          "2b 3b",
-          "2d 3d",
+          "2b 2c",
+          "2c 2d",
           "3a 3b",
           "3c 4c"
         ],
         [
-          "2b 3b",
+          "2a 3a",
           "1b 2b 2c",
-          "1c 2c 2d",
-          "3e",
-          "2b 2c",
-          "2c 2d",
-          "3b 3c",
-          "3d",
+          "1d 2c 2d",
+          "1e 2d 2e",
+          "2b 2c 3c",
+          "2c 2d 3c",
+          "3b 3c 4b",
+          "3c 3d 4d",
           "4a",
-          "5c"
+          "4c 5c"
         ],
         [
-          "3b 4b",
+          "3a 3b",
           "2b 2c",
           "2c 2d",
-          "4e",
-          "2c 3c",
+          "2e 3d 3e",
+          "3b 3c",
           "3c 3d",
           "4b 4c",
           "4c 4d",
@@ -1634,33 +1637,33 @@ export const CLASSIC_TEAM_TACTICS = [
           "3b 3c",
           "3c 3d",
           "3b 3c 4b",
-          "3c 3d 4c",
-          "4b",
+          "3c 3d 4d",
+          "4b 4c",
           "4c 4d"
         ],
         [
           "1b 2b",
-          "1b 2b 2c",
+          "1c 2b 2c",
           "1c 2c 2d",
           "1d 2d",
           "2b 2c",
           "2c 2d",
           "3b 3c",
           "3c 3d",
-          "3a 3b",
-          "4c"
+          "3b 3c 4c",
+          "3c 3d 4c"
         ],
         [
           "0b 1b",
-          "0b 0c 1b",
+          "0b 0c 1c",
           "0c 0d 1c",
           "0d 1d",
-          "0c 1b 1c",
+          "1b 1c",
           "1c 1d",
           "1b 2b 2c",
-          "1c 2c 2d",
-          "2b 3b",
-          "3c"
+          "1d 2c 2d",
+          "2b 2c 3c",
+          "2c 2d 3c"
         ]
       ]
     },
@@ -1733,7 +1736,7 @@ export const CLASSIC_TEAM_TACTICS = [
       ],
       [
         0.77,
-        -0.1
+        0
       ]
     ],
     "tactics": {
@@ -1762,12 +1765,12 @@ export const CLASSIC_TEAM_TACTICS = [
           "1c",
           "1c 1d",
           "1e 2e",
-          "2c 3c",
+          "3c",
           "3c 4c"
         ],
         [
           "1b 2b",
-          "1c",
+          "1c 2c",
           "1d 2d",
           "3a",
           "3b 3c",
@@ -1775,57 +1778,57 @@ export const CLASSIC_TEAM_TACTICS = [
           "3c 3d",
           "3e",
           "3c 4c",
-          "5b 5c"
+          "4c 5c"
         ],
         [
           "2b",
-          "1c 2c",
+          "2c",
           "2d",
           "3a 4a",
           "3b 3c 4b",
           "3c",
-          "3c 3d 4c",
+          "3c 3d 4d",
           "3e 4e",
-          "4c 5c",
-          "5b 5c"
+          "4c",
+          "5c"
         ]
       ],
       "def": [
         [
           "2b 2c",
-          "1c",
+          "2c",
           "2c 2d",
           "3b",
           "3b 3c",
           "3c",
           "3c 3d",
           "3d",
-          "4c",
-          "4b 4c 5c"
+          "3c 4c",
+          "4c"
         ],
         [
           "1b 2b 2c",
           "1c",
-          "1c 2c 2d",
-          "2b",
+          "1d 2c 2d",
+          "1a 1b 2a",
           "2b 2c 3c",
           "2c",
           "2c 2d 3c",
-          "2d",
+          "2d 2e",
           "3c",
-          "3c 4b 4c"
+          "3c 4c"
         ],
         [
           "0b 0c 1b",
           "0c",
-          "0c 0d 1c",
-          "1b",
+          "0c 0d 1d",
+          "0a 0b 1a",
           "1b 1c",
           "1c",
           "1c 1d",
           "1d",
-          "3c",
-          "2c 3b 3c"
+          "1c 2c",
+          "2c 3c"
         ]
       ]
     },
@@ -1867,36 +1870,36 @@ export const CLASSIC_TEAM_TACTICS = [
         [
           "0a 1a",
           "0b 0c 1b",
-          "0c 0d 1c",
+          "0c 0d 1d",
           "0e 1e",
-          "3a 3b",
-          "2b 2c",
-          "2c 2d",
-          "3d 3e",
-          "4b 4c",
-          "3c 4c"
+          "2a 2b",
+          "1b 1c",
+          "1c 1d",
+          "2d 2e",
+          "3b 3c 4b",
+          "3c 3d 4d"
         ],
         [
           "1a 2a 2b",
           "1b 2b 2c",
-          "1c 2c 2d",
+          "1d 2c 2d",
           "1e 2d 2e",
-          "4a",
+          "3a 3b 4a",
           "3b 3c",
           "3c 3d",
-          "4e",
-          "5b 5c",
-          "4c 5c"
+          "3d 3e 4e",
+          "4b 5b 5c",
+          "4d 5c 5d"
         ],
         [
           "2a 3a 3b",
           "2b 2c",
           "2c 2d",
           "2e 3d 3e",
-          "4a 5a",
-          "3c 4c",
-          "3d",
-          "4e 5e",
+          "3a 4a 4b",
+          "3b 3c 4b",
+          "3c 3d 4d",
+          "3e 4d 4e",
           "5b 5c",
           "5c 5d"
         ]
@@ -1916,19 +1919,19 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "1b 2b",
-          "1b 2b 2c",
+          "1c 2b 2c",
           "1c 2c 2d",
           "1d 2d",
           "3b",
           "2b 2c 3c",
           "2c 2d 3c",
           "3d",
-          "3b 3c 4b",
+          "3b 3c 4c",
           "3c 3d 4c"
         ],
         [
           "0b 1b",
-          "0b 0c 1b",
+          "0b 0c 1c",
           "0c 0d 1c",
           "0d 1d",
           "1b 2b",
@@ -1972,37 +1975,37 @@ export const CLASSIC_TEAM_TACTICS = [
         [
           "0a 1a",
           "0b 0c 1b",
-          "0c 0d 1c",
+          "0c 0d 1d",
           "0e 1e",
-          "2b",
+          "2a 2b",
           "1b 1c",
           "1c 1d",
-          "2d",
+          "2d 2e",
           "3b 3c 4b",
-          "3c 3d 4c"
+          "3c 3d 4d"
         ],
         [
-          "2a",
+          "1a 2a 2b",
           "1b 2b 2c",
-          "1c 2c 2d",
-          "2e",
-          "3b",
-          "2b 2c",
+          "1d 2c 2d",
+          "1e 2d 2e",
+          "3a 3b 4a",
+          "3b 3c",
           "3c 3d",
-          "3d 3e",
+          "3d 3e 4e",
           "4b 4c",
-          "4c 5c"
+          "4d 5c 5d"
         ],
         [
-          "3a 4a",
+          "3a",
           "2b 2c",
           "2c 2d",
           "3e",
-          "4b",
-          "2c 3c",
-          "3c 3d 4c",
-          "4d 4e",
-          "5b 5c",
+          "4b 4c",
+          "3b 3c 4b",
+          "3c 3d 4d",
+          "3e 4d 4e",
+          "4c 5c",
           "5c 5d"
         ]
       ],
@@ -2012,28 +2015,28 @@ export const CLASSIC_TEAM_TACTICS = [
           "2b 2c",
           "2c 2d",
           "2d",
-          "3b",
+          "3b 4b",
           "3b 3c",
           "3c 3d",
-          "3d",
+          "3d 4d",
           "4b 4c",
           "4c 4d"
         ],
         [
           "1b 2b",
-          "1b 2b 2c",
+          "1c 2b 2c",
           "1c 2c 2d",
           "1d 2d",
-          "2b 3b",
+          "3b",
           "2b 2c 3c",
           "2c 2d 3c",
-          "2d 3d",
-          "3b 3c",
-          "3c 3d"
+          "3d",
+          "3b 3c 4c",
+          "3c 3d 4c"
         ],
         [
           "0b 1b",
-          "0b 0c 1b",
+          "0b 0c 1c",
           "0c 0d 1c",
           "0d 1d",
           "1b 2b",
@@ -2124,21 +2127,21 @@ export const CLASSIC_TEAM_TACTICS = [
     "zones": {
       "att": [
         [
-          "1a 1b",
+          "0b 1b",
           "0c 1c",
-          "1d 1e",
+          "0d 1d",
           "1c",
-          "1b 2b",
-          "1d 2d",
+          "1b",
+          "1d",
           "2c 3c",
           "3a",
           "3c",
           "3e"
         ],
         [
-          "2a 2b",
+          "1b 2b",
           "1c",
-          "2d 2e",
+          "1d 2d",
           "2c",
           "3b",
           "3d",
@@ -2148,10 +2151,10 @@ export const CLASSIC_TEAM_TACTICS = [
           "4e"
         ],
         [
-          "2b 3b",
+          "2b",
           "2c",
-          "2d 3d",
-          "2c 3c",
+          "2d",
+          "3c",
           "3b 4b",
           "3d 4d",
           "4c",
@@ -2168,31 +2171,31 @@ export const CLASSIC_TEAM_TACTICS = [
           "2c 2d",
           "3b 3c",
           "3c 3d",
-          "3c 4c",
+          "3c",
           "4b",
           "4c",
           "4d"
         ],
         [
           "1b 2b",
-          "1b 1c",
+          "1c 2b 2c",
           "1d 2d",
-          "1c 1d",
-          "2b 2c 3c",
-          "2c 2d 3c",
-          "3c",
-          "3b",
+          "1c 2c 2d",
+          "2b 2c",
+          "2c 2d",
+          "2c",
+          "3b 4b",
           "3c 4c",
-          "3d"
+          "3d 4d"
         ],
         [
           "0b 1b",
-          "0b 0c",
+          "0b 0c 1c",
           "0d 1d",
-          "0c 0d",
+          "0c 0d 1c",
           "1b 1c",
           "1c 1d",
-          "1c 2c",
+          "1c",
           "2b",
           "2c 3c",
           "2d"
@@ -2236,35 +2239,35 @@ export const CLASSIC_TEAM_TACTICS = [
         [
           "0a 1a",
           "0b 0c 1b",
-          "0c 0d 1c",
+          "0c 0d 1d",
           "0e 1e",
-          "2a 3a",
+          "2a",
           "1b 1c",
           "1c 1d",
           "2e",
-          "3c",
-          "4c"
+          "3b 3c 4b",
+          "3c 3d 4d"
         ],
         [
           "1a 2a 2b",
           "1b 2b 2c",
-          "1c 2c 2d",
-          "2e 3e",
+          "1d 2c 2d",
+          "1e 2d 2e",
           "3a 4a",
-          "2c 3c",
+          "3b 3c",
           "3c 3d",
-          "3e",
-          "4b 4c",
-          "5c"
+          "3e 4e",
+          "4b 5b 5c",
+          "4d 5c 5d"
         ],
         [
           "2a 3a 3b",
           "2b 2c",
           "2c 2d",
-          "3e",
-          "4a 5a",
-          "3c",
-          "4c 4d",
+          "2e 3d 3e",
+          "4a",
+          "3b 3c 4b",
+          "3c 3d 4d",
           "4e",
           "5b 5c",
           "5c 5d"
@@ -2285,19 +2288,19 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "1b 2b",
-          "1b 2b 2c",
+          "1c 2b 2c",
           "1c 2c 2d",
           "1d 2d",
           "3b",
           "2b 2c 3c",
           "2c 2d 3c",
           "3d",
-          "3b 3c 4b",
+          "3b 3c 4c",
           "3c 3d 4c"
         ],
         [
           "0b 1b",
-          "0b 0c 1b",
+          "0b 0c 1c",
           "0c 0d 1c",
           "0d 1d",
           "1b 2b",
@@ -2339,39 +2342,39 @@ export const CLASSIC_TEAM_TACTICS = [
     "zones": {
       "att": [
         [
-          "1a",
-          "0b",
-          "0d",
-          "1e",
-          "2a 2b",
-          "1b 2b",
-          "1d 2d",
+          "0a 1a",
+          "0b 0c 1b",
+          "0c 0d 1d",
+          "0e 1e",
+          "2a",
+          "2b",
+          "2d",
           "2e",
           "3c",
-          "3b 4b"
+          "3c 4c"
         ],
         [
-          "3a",
-          "1b 1c 2b",
-          "1c 1d 2d",
+          "2a 3a",
+          "1b 2b",
+          "1d 2d",
           "2e 3e",
           "3b",
-          "2b 2c",
+          "2c 3c",
           "3d",
           "3e",
           "4c",
-          "4a 4b"
+          "4b 5b"
         ],
         [
-          "4a",
+          "3a 4a",
           "2b 2c",
           "2c 2d",
           "3e 4e",
-          "4b 4c",
-          "2c 3c",
+          "4b",
+          "3b 3c",
           "3d 4d",
-          "4d 5d",
-          "4c 4d",
+          "4d 4e",
+          "4c 5c",
           "5b"
         ]
       ],
@@ -2402,8 +2405,8 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "0b",
-          "0b 0c 1c",
-          "0c 0d 1c",
+          "0b 0c",
+          "0c 0d",
           "0d",
           "1b 2b",
           "1b 1c",
@@ -2444,39 +2447,39 @@ export const CLASSIC_TEAM_TACTICS = [
     "zones": {
       "att": [
         [
-          "1a 2a",
+          "0a 1a",
           "0b 1b",
           "0d 1d",
-          "1e 2e",
+          "0e 1e",
           "1c 2c",
           "2a",
           "2b",
           "2d",
-          "2e 3e",
+          "2e",
           "3c 4c"
         ],
         [
-          "2a",
-          "1b 1c",
-          "1d",
-          "3e",
-          "2c",
+          "1a 2a",
+          "1b 2b",
+          "1d 2d",
+          "1e 2e",
+          "2c 3c",
           "3a 4a",
           "3b",
           "3d",
-          "4d 4e",
+          "3e 4e",
           "5c"
         ],
         [
-          "2a",
+          "2a 3a",
           "2b 2c",
-          "1d 2d",
-          "4e",
-          "2c 3c",
+          "2c 2d",
+          "3e",
+          "3c",
           "4a",
           "4b",
           "4d",
-          "5d",
+          "4e",
           "5c"
         ]
       ],
@@ -2487,10 +2490,10 @@ export const CLASSIC_TEAM_TACTICS = [
           "1c 1d",
           "1d 2d",
           "2c",
-          "3a 3b",
+          "3b 4b",
           "3b 3c",
           "3c 3d",
-          "3d 3e",
+          "3d 4d",
           "5c"
         ],
         [
@@ -2508,7 +2511,7 @@ export const CLASSIC_TEAM_TACTICS = [
         [
           "0b",
           "0b 0c 1c",
-          "0c",
+          "0c 0d",
           "0d",
           "1c",
           "1b 2b",
@@ -2551,37 +2554,37 @@ export const CLASSIC_TEAM_TACTICS = [
         [
           "0a 1a",
           "0b 0c 1b",
-          "0c 0d 1c",
-          "1e",
+          "0c 0d 1d",
+          "0e 1e",
           "1b 1c",
           "1c 1d",
-          "2b",
+          "2b 3a 3b",
           "2c 3c",
-          "2d 3d",
+          "2d 3d 3e",
           "3c 4c"
         ],
         [
-          "2a",
+          "1a 2a 2b",
           "1b 2b 2c",
-          "1c 2c 2d",
+          "1d 2c 2d",
           "2e 3e",
           "2b 2c",
           "2c 2d",
-          "3a 3b",
-          "4c",
-          "4d 4e",
-          "5c"
+          "3b 4a 4b",
+          "3c 4c",
+          "3d 4d 4e",
+          "4c 5c"
         ],
         [
-          "2a 2b",
+          "2a 3a 3b",
           "2b 2c",
           "2c 2d",
-          "4e",
+          "3e 4e",
           "3b 3c",
           "3c 3d",
-          "4a 4b",
+          "4a 4b 5b",
           "4c 5c",
-          "5d 5e",
+          "5d",
           "5c"
         ]
       ],
@@ -2593,34 +2596,34 @@ export const CLASSIC_TEAM_TACTICS = [
           "2d",
           "3b 3c",
           "3c 3d",
-          "3b",
+          "3b 4b",
           "3c 4c",
-          "3d 3e",
+          "3d 4d",
           "4c"
         ],
         [
           "1b 2b",
-          "1b 2b 2c",
+          "1c 2b 2c",
           "1c 2c 2d",
           "1d 2d",
           "2b 2c",
           "2c 2d",
-          "2b",
+          "2a 2b",
           "3c",
-          "2d",
+          "2d 2e",
           "3c 4c"
         ],
         [
           "0b 1b",
-          "0b 0c 1b",
+          "0b 0c 1c",
           "0c 0d 1c",
           "0d 1d",
           "1b 1c",
           "1c 1d",
           "1b 2b",
-          "2c",
+          "1c 2c",
           "1d 2d",
-          "3c"
+          "2c 3c"
         ]
       ]
     },
@@ -2657,27 +2660,27 @@ export const CLASSIC_TEAM_TACTICS = [
     "zones": {
       "att": [
         [
-          "1a 1b",
           "0b 1b",
+          "0c 1c",
           "0d 1d",
           "1e 2e",
-          "1b 2b",
-          "0c 1c",
-          "1d 2d",
-          "3a",
-          "3c",
-          "3e"
-        ],
-        [
           "2b",
           "1c 2c",
           "2d",
+          "3a 3b 4a",
+          "2c 3c",
+          "3d 3e 4e"
+        ],
+        [
+          "1b 2b",
+          "1c 2c",
+          "1d 2d",
           "3e",
           "3b",
           "2c 3c",
-          "2d 3d",
+          "3d",
           "4a 4b",
-          "3c 3d",
+          "3c 4c",
           "4d 4e"
         ],
         [
@@ -2685,7 +2688,7 @@ export const CLASSIC_TEAM_TACTICS = [
           "2c",
           "2d",
           "4e",
-          "4b",
+          "3b 4b",
           "3c",
           "3d",
           "5b",
@@ -2708,7 +2711,7 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "1b 2b",
-          "1b 2b 2c",
+          "1c 2b 2c",
           "1c 2c 2d",
           "1d 2d",
           "2b 2c",
@@ -2720,7 +2723,7 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "0b 1b",
-          "0b 0c 1b",
+          "0b 0c 1c",
           "0c 0d 1c",
           "0d 1d",
           "1b 1c",
@@ -2767,35 +2770,35 @@ export const CLASSIC_TEAM_TACTICS = [
     "zones": {
       "att": [
         [
-          "1a",
+          "0a 1a",
           "0b 0c 1b",
-          "0c 0d 1c",
-          "1e",
+          "0c 0d 1d",
+          "0e 1e",
           "1b 1c",
           "1c 1d",
-          "2b 3b",
+          "2b 3a 3b",
           "2c 3c",
-          "2d 3d",
+          "2d 3d 3e",
           "3c 4c"
         ],
         [
           "3a",
           "1b 2b 2c",
-          "1c 2c 2d",
+          "1d 2c 2d",
           "3e",
           "2b 2c",
           "2c 2d",
           "3b 4b",
-          "4c",
+          "3c 4c",
           "3d 4d",
-          "5c"
+          "4c 5c"
         ],
         [
           "4a",
           "2b 2c",
           "2c 2d",
           "4e",
-          "2c 3c",
+          "3b 3c",
           "3c 3d",
           "4b 5b",
           "4c",
@@ -2818,7 +2821,7 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "1b 2b",
-          "1b 2b 2c",
+          "1c 2b 2c",
           "1c 2c 2d",
           "1d 2d",
           "2b 2c",
@@ -2830,7 +2833,7 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "0b 1b",
-          "0b 0c 1b",
+          "0b 0c 1c",
           "0c 0d 1c",
           "0d 1d",
           "1b 1c",
@@ -2872,36 +2875,36 @@ export const CLASSIC_TEAM_TACTICS = [
     "zones": {
       "att": [
         [
-          "1a",
+          "0a 1a",
           "0b 0c 1b",
-          "0c 0d 1c",
-          "1e",
-          "2b",
+          "0c 0d 1d",
+          "0e 1e",
+          "2a 2b",
           "1b 1c",
           "1c 1d",
-          "2d",
-          "3c",
-          "4c"
+          "2d 2e",
+          "3b 3c 4b",
+          "3c 3d 4d"
         ],
         [
-          "2a 3a",
+          "1a 2a 2b",
           "1b 2b 2c",
-          "1c 2c 2d",
-          "2e 3e",
+          "1d 2c 2d",
+          "1e 2d 2e",
           "3b",
-          "2b 2c",
-          "2c 2d",
-          "3d",
-          "4b 4c",
-          "5c"
+          "3b 3c",
+          "3c 3d",
+          "3d 4d",
+          "4b 5b 5c",
+          "4d 5c 5d"
         ],
         [
-          "4a",
+          "3a",
           "2b 2c",
           "2c 2d",
           "3e",
-          "4b",
-          "2c 3c",
+          "3b 4b",
+          "3b 3c",
           "3c 3d",
           "4d",
           "5b 5c",
@@ -2910,40 +2913,40 @@ export const CLASSIC_TEAM_TACTICS = [
       ],
       "def": [
         [
-          "2b",
+          "2a 2b",
           "2b 2c",
           "2c 2d",
-          "2d",
+          "2d 2e",
           "3b",
-          "3b 3c",
-          "3c 3d",
+          "2c 3b 3c",
+          "2c 3c 3d",
           "3d",
           "4b 4c",
           "4c 4d"
         ],
         [
-          "1b 2b",
-          "1b 2b 2c",
-          "1c 2c 2d",
-          "1d 2d",
-          "2b",
-          "2b 2c 3c",
-          "2c 2d 3c",
-          "2d",
-          "3b 3c",
-          "3c 3d"
-        ],
-        [
-          "0b 1b",
-          "0b 0c 1b",
-          "0c 0d 1c",
-          "0d 1d",
-          "1b",
+          "1a 1b",
           "1b 1c",
           "1c 1d",
-          "1d",
-          "2b 2c",
-          "2c 3c"
+          "1d 1e",
+          "2b",
+          "1c 2b 2c",
+          "1c 2c 2d",
+          "2d",
+          "3b 3c 4c",
+          "3c 3d 4c"
+        ],
+        [
+          "0a 0b 1b",
+          "0b 0c 1c",
+          "0c 0d 1c",
+          "0d 0e 1d",
+          "1b 2b",
+          "1b 1c",
+          "1c 1d",
+          "1d 2d",
+          "2b 2c 3c",
+          "2c 2d 3c"
         ]
       ]
     },
@@ -2977,38 +2980,38 @@ export const CLASSIC_TEAM_TACTICS = [
     "zones": {
       "att": [
         [
-          "1a",
-          "0b",
-          "0d",
-          "1e",
+          "0a 1a",
+          "0b 0c 1b",
+          "0c 0d 1d",
+          "0e 1e",
           "2a",
           "2b",
           "2d",
-          "2e 3e",
+          "2e",
           "3c",
-          "4c"
+          "3c 4c"
         ],
         [
-          "2a",
-          "1b 1c 2b",
-          "1c 1d 2d",
-          "2e",
+          "1a 2a",
+          "1b 2b",
+          "1d 2d",
+          "1e 2e",
           "3a",
           "3b",
-          "2c 3c",
-          "3e 4e",
+          "3d",
+          "3d 3e",
           "4c",
-          "5b 5c"
+          "5c"
         ],
         [
-          "2a 2b",
+          "2a 3a",
           "2b 2c",
           "2c 2d",
-          "2d 2e",
+          "2e 3e",
           "4a",
           "3b 4b",
-          "3c 3d",
-          "4d 5d",
+          "3d 4d",
+          "4d",
           "4c 5c",
           "5c"
         ]
@@ -3040,15 +3043,15 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "0b",
-          "0b 0c 1c",
-          "0c 0d 1c",
+          "0b 0c",
+          "0c 0d",
           "0d",
           "1b 2b",
           "1b 1c",
           "1c 1d",
           "1d 2d",
           "2c",
-          "3c 4c"
+          "3c"
         ]
       ]
     },
@@ -3086,35 +3089,35 @@ export const CLASSIC_TEAM_TACTICS = [
           "0c",
           "0d 0e",
           "2a",
-          "1b 1c",
-          "1c 1d",
+          "1b 2b",
+          "1d 2d",
           "2e",
-          "3b",
-          "3d",
+          "2c 3b 3c",
+          "2c 3c 3d",
           "3c 4c"
         ],
         [
           "1b 2b",
           "1c",
           "1d 2d",
-          "3a 4a",
-          "2b 2c",
-          "2c 2d",
-          "3e 4e",
+          "3a",
+          "3b",
+          "3d",
+          "3e",
           "4b",
-          "4c 4d",
+          "4d",
           "5c"
         ],
         [
           "2b 3b",
           "2c",
           "2d 3d",
-          "4a 5a",
-          "2c 3c",
-          "3c 3d",
-          "4e 5e",
-          "4b 5b",
-          "4d 5d",
+          "4a",
+          "3b 4b",
+          "3d 4d",
+          "4e",
+          "4b",
+          "4d",
           "5c"
         ]
       ],
@@ -3123,12 +3126,12 @@ export const CLASSIC_TEAM_TACTICS = [
           "1b 1c 2c",
           "1c",
           "1c 1d 2c",
-          "2a 2b",
-          "2b 2c",
-          "2c 2d",
-          "2d 2e",
-          "3b",
-          "3d",
+          "2b 3b",
+          "2b 2c 3c",
+          "2c 2d 3c",
+          "2d 3d",
+          "4b 4c 5c",
+          "4c 4d 5c",
           "5c"
         ],
         [
@@ -3139,20 +3142,20 @@ export const CLASSIC_TEAM_TACTICS = [
           "2b 2c",
           "2c 2d",
           "1d 1e",
-          "2b",
-          "2d",
+          "2a 2b",
+          "2d 2e",
           "4c"
         ],
         [
           "0b 0c",
           "0c",
           "0c 0d",
-          "1a 1b",
+          "0a 0b 1b",
           "1b 1c",
           "1c 1d",
+          "0d 0e 1d",
+          "1a 1b",
           "1d 1e",
-          "1b 2b",
-          "1d 2d",
           "3c"
         ]
       ]
@@ -3187,37 +3190,37 @@ export const CLASSIC_TEAM_TACTICS = [
     "zones": {
       "att": [
         [
-          "1a 2a",
+          "0a 1a",
           "0b 0c 1b",
-          "0c 0d 1c",
-          "1e 2e",
-          "1b 2b",
+          "0c 0d 1d",
+          "0e 1e",
+          "1b",
           "1c",
-          "1d 2d",
+          "1d",
           "3b",
-          "3c",
+          "3c 4c",
           "3d"
         ],
         [
           "3a",
           "1b 2b 2c",
-          "1c 2c 2d",
+          "1d 2c 2d",
           "3e",
-          "2b 3b",
-          "2c",
+          "3b",
+          "2c 3c",
           "3d",
           "4b",
           "3c 4c",
           "4d"
         ],
         [
-          "4a",
+          "3a 4a",
           "2b 2c",
           "2c 2d",
-          "4e",
+          "3e 4e",
           "3b",
-          "2c 3c",
-          "3d 4d",
+          "3c",
+          "3d",
           "5b",
           "4c 5c",
           "5d"
@@ -3238,7 +3241,7 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "1b 2b",
-          "1b 2b 2c",
+          "1c 2b 2c",
           "1c 2c 2d",
           "1d 2d",
           "2b 2c",
@@ -3250,7 +3253,7 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "0b 1b",
-          "0b 0c 1b",
+          "0b 0c 1c",
           "0c 0d 1c",
           "0d 1d",
           "1b 1c",
@@ -3293,25 +3296,25 @@ export const CLASSIC_TEAM_TACTICS = [
       "att": [
         [
           "0b 1b",
-          "0c",
-          "1c 1d",
+          "0c 1c",
+          "1c 1d 2c",
           "0d 1d",
           "2b",
-          "1b 1c",
+          "1b 1c 2c",
           "3a",
-          "2d 3d",
+          "2d",
           "3e",
-          "4c"
+          "3c 4c"
         ],
         [
           "1b 2b",
-          "1c",
+          "1c 2c",
           "2c 2d",
           "1d 2d",
           "3b",
           "2b 2c",
           "4a",
-          "3d 4d",
+          "3d",
           "4e",
           "5c"
         ],
@@ -3322,9 +3325,9 @@ export const CLASSIC_TEAM_TACTICS = [
           "2d",
           "4b",
           "3b 3c",
-          "5a",
+          "4a 5a",
           "4d",
-          "5e",
+          "4e 5e",
           "5c"
         ]
       ],
@@ -3343,27 +3346,27 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "1b 2b",
-          "1b 2b 2c",
+          "1c 2b 2c",
           "1c 2c 2d",
           "1d 2d",
           "2b 2c",
           "2c 2d",
           "3b",
-          "3c 4c",
+          "3b 3c 4c",
           "3d",
-          "4c"
+          "3c 3d 4c"
         ],
         [
           "0b 1b",
-          "0b 0c 1b",
+          "0b 0c 1c",
           "0c 0d 1c",
           "0d 1d",
           "1b 1c",
           "1c 1d",
           "1b 2b",
-          "2c",
+          "1c 2c",
           "1d 2d",
-          "3c"
+          "2c 3c"
         ]
       ]
     },
@@ -3398,38 +3401,38 @@ export const CLASSIC_TEAM_TACTICS = [
       "att": [
         [
           "0a 1a",
-          "0b",
-          "0d",
-          "1e",
+          "0b 0c 1b",
+          "0c 0d 1d",
+          "0e 1e",
           "1b 1c",
           "1c 1d",
           "3a",
-          "2c 2d",
+          "3c 3d",
           "3e",
-          "2b 3b"
+          "3b 3c"
         ],
         [
-          "2a 3a",
-          "1b",
-          "1d",
+          "3a",
+          "1b 2b 2c",
+          "1d 2c 2d",
           "2d",
           "2b",
           "2c",
           "4a",
-          "3c 3d",
+          "3d 4d",
           "4e",
           "3c 4c"
         ],
         [
-          "4a",
-          "2b",
-          "2d",
-          "2d 3d",
-          "3b 3c",
+          "3a 4a",
+          "2b 2c",
+          "2c 2d",
+          "3d",
+          "3b",
           "3c",
           "4b 5b",
           "4c 4d",
-          "4e 5e",
+          "4e",
           "5c"
         ]
       ],
@@ -3442,13 +3445,13 @@ export const CLASSIC_TEAM_TACTICS = [
           "3b 3c",
           "3c 3d",
           "3b 4b",
-          "4b 4c",
+          "3c 4c",
           "3d 4d",
-          "4c 4d"
+          "4c"
         ],
         [
           "1b 2b",
-          "1b 2b 2c",
+          "1c 2b 2c",
           "1c 2c 2d",
           "1d 2d",
           "2b 2c",
@@ -3460,7 +3463,7 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "0b 1b",
-          "0b 0c 1b",
+          "0b 0c 1c",
           "0c 0d 1c",
           "0d 1d",
           "1b 1c",
@@ -3506,35 +3509,35 @@ export const CLASSIC_TEAM_TACTICS = [
           "0c",
           "0d 0e",
           "2a",
-          "1b 1c",
-          "1c 1d",
+          "1b 2b",
+          "1d 2d",
           "2e",
-          "2b 3b",
-          "2d 3d",
+          "2c 3b 3c",
+          "2c 3c 3d",
           "3c 4c"
         ],
         [
           "1b 2b",
           "1c",
           "1d 2d",
-          "3a 3b",
-          "2b 2c",
-          "2c 2d",
+          "3a",
+          "3b",
+          "3d",
           "4e",
-          "3b 3c",
-          "3d 4d",
-          "4c 5c"
+          "3c 4b 4c",
+          "3c 4c 4d",
+          "5c"
         ],
         [
           "2b",
           "2c",
           "2d",
-          "4a 4b",
-          "3b 3c",
-          "3c 3d",
-          "5e",
-          "4b 4c",
-          "4d 5d",
+          "4a",
+          "3b 4b",
+          "3d 4d",
+          "4e 5e",
+          "4b 4c 5c",
+          "4c 4d 5c",
           "5c"
         ]
       ],
@@ -3543,10 +3546,10 @@ export const CLASSIC_TEAM_TACTICS = [
           "1b 1c 2c",
           "1c",
           "1c 1d 2c",
-          "3b",
+          "2b 3b",
           "2b 2c 3c",
           "2c 2d 3c",
-          "3d",
+          "2d 3d",
           "4b",
           "4d",
           "4c"
@@ -3561,7 +3564,7 @@ export const CLASSIC_TEAM_TACTICS = [
           "2d 3d",
           "3b",
           "3d",
-          "4c"
+          "3c 4c"
         ],
         [
           "0b 0c",
@@ -3661,35 +3664,35 @@ export const CLASSIC_TEAM_TACTICS = [
           "0b 1b",
           "0c 1c",
           "0d 1d",
-          "1a 1b",
-          "1d 1e",
-          "2c",
-          "2a 3a",
-          "2e 3e",
+          "1b",
+          "1d",
+          "1c",
+          "3b",
+          "3d",
           "3b 3c 4b",
-          "3c 3d 4c"
+          "3c 3d 4d"
         ],
         [
           "1b 2b",
           "1c",
           "1d 2d",
-          "2a 2b",
-          "2d 2e",
+          "2b",
+          "2d",
           "3c",
-          "3a 4a",
-          "3e 4e",
+          "3b 4b",
+          "3d 4d",
           "4b 5b 5c",
-          "4c 5c 5d"
+          "4d 5c 5d"
         ],
         [
           "2b",
           "2c",
           "2d",
-          "2b 3b",
-          "2d 3d",
+          "3b",
+          "3d",
           "3c 4c",
-          "4a 4b",
-          "4d 4e",
+          "4b 5b",
+          "4d 5d",
           "5b 5c",
           "5c 5d"
         ]
@@ -3699,35 +3702,35 @@ export const CLASSIC_TEAM_TACTICS = [
           "2b 2c",
           "2c",
           "2c 2d",
-          "3b",
-          "3d",
-          "3c",
-          "3b 4b",
-          "3d 4d",
+          "3b 3c",
+          "3c 3d",
+          "3c 4c",
+          "3b 3c 4b",
+          "3c 3d 4d",
           "4b 4c 5c",
           "4c 4d 5c"
         ],
         [
           "1b 2b 2c",
           "1c 2c",
-          "1c 2c 2d",
-          "2b",
-          "2d",
+          "1d 2c 2d",
+          "2b 2c",
+          "2c 2d",
           "2c 3c",
-          "3b",
-          "3d",
+          "3b 3c",
+          "3c 3d",
           "3c 4b 4c",
           "3c 4c 4d"
         ],
         [
           "0b 0c 1b",
           "0c 1c",
-          "0c 0d 1c",
-          "1b",
-          "1d",
-          "1c 2c",
-          "1b 2b",
-          "1d 2d",
+          "0c 0d 1d",
+          "0c 1b 1c",
+          "0c 1c 1d",
+          "1c",
+          "1b 2b 2c",
+          "1d 2c 2d",
           "2b 2c 3c",
           "2c 2d 3c"
         ]
@@ -3769,23 +3772,23 @@ export const CLASSIC_TEAM_TACTICS = [
       "att": [
         [
           "0a 1a",
-          "0c 0d",
+          "0c 0d 1c",
           "0e 1e",
           "3a",
-          "0b 0c",
+          "0b 0c 1b",
           "1c 2c",
           "3e",
           "3b",
           "3d",
-          "4c"
+          "3c 4c"
         ],
         [
-          "1a 2a",
-          "1c 1d",
-          "1e 2e",
+          "1a 2a 2b",
+          "1c 2c 2d",
+          "1e 2d 2e",
           "4a",
-          "1b 1c",
-          "2c",
+          "1b 2b 2c",
+          "2c 3c",
           "4e",
           "4b",
           "4d",
@@ -3795,10 +3798,10 @@ export const CLASSIC_TEAM_TACTICS = [
           "2a 2b",
           "2c 2d",
           "2d 2e",
-          "5a",
+          "4a 5a",
           "2b 2c",
           "3c",
-          "5e",
+          "4e 5e",
           "4b 5b",
           "4d 5d",
           "5c"
@@ -3809,13 +3812,13 @@ export const CLASSIC_TEAM_TACTICS = [
           "1b 1c 2c",
           "1c",
           "1c 1d 2c",
-          "2a 2b",
-          "2b 2c",
-          "2c 2d",
-          "2d 2e",
-          "3b",
-          "3d",
-          "4c"
+          "2b 3b",
+          "2b 2c 3c",
+          "2c 2d 3c",
+          "2d 3d",
+          "4b 4c 5c",
+          "4c 4d 5c",
+          "5c"
         ],
         [
           "1b 1c",
@@ -3825,20 +3828,20 @@ export const CLASSIC_TEAM_TACTICS = [
           "2b 2c",
           "2c 2d",
           "1d 1e",
-          "2b",
-          "2d",
-          "3c"
+          "2a 2b",
+          "2d 2e",
+          "4c"
         ],
         [
           "0b 0c",
           "0c",
           "0c 0d",
-          "1a 1b",
+          "0a 0b 1b",
           "1b 1c",
           "1c 1d",
+          "0d 0e 1d",
+          "1a 1b",
           "1d 1e",
-          "1b 2b",
-          "1d 2d",
           "3c"
         ]
       ]
@@ -3875,37 +3878,37 @@ export const CLASSIC_TEAM_TACTICS = [
         [
           "0a 0b",
           "0c",
-          "1d",
+          "0d 0e",
           "2a",
           "1b 2b",
           "1d 2d",
           "2e",
-          "3b",
-          "3d",
+          "2c 3b 3c",
+          "2c 3c 3d",
           "3c 4c"
         ],
         [
-          "1b",
+          "1b 2b",
           "1c",
-          "2d 3d",
-          "3a 4a",
-          "2b 3b",
-          "2c 2d",
-          "3e 4e",
-          "4b",
-          "4c 4d",
+          "2d",
+          "3a",
+          "3b",
+          "3d",
+          "3e",
+          "3c 4b 4c",
+          "3c 4c 4d",
           "5c"
         ],
         [
           "2b",
           "2c",
+          "3d",
+          "4a",
+          "3b 4b",
           "3d 4d",
-          "4a 5a",
-          "3b 3c",
-          "2c 3c",
-          "4e 5e",
-          "4b 5b",
-          "4d 5d",
+          "4e",
+          "4b 4c 5c",
+          "4c 4d 5c",
           "5c"
         ]
       ],
@@ -3914,10 +3917,10 @@ export const CLASSIC_TEAM_TACTICS = [
           "1b 1c 2c",
           "1c",
           "1c 1d 2c",
-          "3b",
+          "2b 3b",
           "2b 2c 3c",
           "2c 2d 3c",
-          "3d",
+          "2d 3d",
           "4b 4c 5c",
           "4c 4d 5c",
           "5c"
@@ -3982,10 +3985,10 @@ export const CLASSIC_TEAM_TACTICS = [
           "0b",
           "0d",
           "1d",
-          "1c",
+          "0c 1c",
           "2c 2d",
           "3a",
-          "2b 3b",
+          "2b 2c",
           "3e",
           "3c 4c"
         ],
@@ -3995,9 +3998,9 @@ export const CLASSIC_TEAM_TACTICS = [
           "1c 1d",
           "2d",
           "2c",
-          "3c 3d",
+          "3d",
           "4a",
-          "3b 4b",
+          "3b",
           "4e",
           "4c 5c"
         ],
@@ -4006,11 +4009,11 @@ export const CLASSIC_TEAM_TACTICS = [
           "2b 2c",
           "2c 2d",
           "3d",
-          "2c 3c",
+          "3c",
           "4d",
-          "5a",
-          "4b 4c",
-          "5e",
+          "4a 5a",
+          "4b",
+          "4e 5e",
           "5c"
         ]
       ],
@@ -4029,7 +4032,7 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "1b 2b",
-          "1b 2b 2c",
+          "1c 2b 2c",
           "1c 2c 2d",
           "1d 2d",
           "2b 2c",
@@ -4041,7 +4044,7 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "0b 1b",
-          "0b 0c 1b",
+          "0b 0c 1c",
           "0c 0d 1c",
           "0d 1d",
           "1b 1c",
@@ -4085,36 +4088,36 @@ export const CLASSIC_TEAM_TACTICS = [
         [
           "0a 1a",
           "0b 0c 1b",
-          "0c 0d 1c",
+          "0c 0d 1d",
           "0e 1e",
           "2a 2b",
           "1b 1c",
           "1c 1d",
           "2d 2e",
           "3b 3c 4b",
-          "3c 3d 4c"
+          "3c 3d 4d"
         ],
         [
-          "2a 3a",
+          "1a 2a 2b",
           "1b 2b 2c",
-          "1c 2c 2d",
-          "2e 3e",
-          "3b",
-          "2c",
+          "1d 2c 2d",
+          "1e 2d 2e",
+          "3a 3b 4a",
+          "3b 3c",
           "3c 3d",
-          "3d 3e",
+          "3d 3e 4e",
           "4b 5b 5c",
-          "4c 5c 5d"
+          "4d 5c 5d"
         ],
         [
-          "3a 4a",
+          "3a",
           "2b 2c",
           "2c 2d",
-          "3e 4e",
-          "4b",
-          "2c 3c",
-          "4c 5c",
-          "4d",
+          "3e",
+          "3a 4a 4b",
+          "3b 3c 4b",
+          "3c 3d 4d",
+          "3e 4d 4e",
           "5b 5c",
           "5c 5d"
         ]
@@ -4134,19 +4137,19 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "1b 2b",
-          "1b 2b 2c",
+          "1c 2b 2c",
           "1c 2c 2d",
           "1d 2d",
           "3b",
           "2b 2c 3c",
           "2c 2d 3c",
           "3d",
-          "3b 3c 4b",
+          "3b 3c 4c",
           "3c 3d 4c"
         ],
         [
           "0b 1b",
-          "0b 0c 1b",
+          "0b 0c 1c",
           "0c 0d 1c",
           "0d 1d",
           "1b 2b",
@@ -4188,11 +4191,11 @@ export const CLASSIC_TEAM_TACTICS = [
     "zones": {
       "att": [
         [
-          "1a 2a",
+          "0a 1a",
           "0b 1b",
           "0d 1d",
-          "1e 2e",
-          "1c",
+          "0e 1e",
+          "1c 2c",
           "3a",
           "2b",
           "2d",
@@ -4200,11 +4203,11 @@ export const CLASSIC_TEAM_TACTICS = [
           "3c 4c"
         ],
         [
-          "2a 2b",
+          "1a 2a",
           "1b 2b",
           "1d 2d",
-          "2d 2e",
-          "2c",
+          "1e 2e",
+          "2c 3c",
           "4a",
           "3b",
           "3d",
@@ -4212,15 +4215,15 @@ export const CLASSIC_TEAM_TACTICS = [
           "5c"
         ],
         [
-          "3a 3b",
+          "2a 3a",
           "2b 2c",
           "2c 2d",
-          "3d 3e",
-          "2c 3c",
-          "5a",
-          "4b 5b",
-          "4c 4d",
-          "5e",
+          "2e 3e",
+          "3c",
+          "4a 5a",
+          "4b",
+          "4d",
+          "4e 5e",
           "5c"
         ]
       ],
@@ -4251,8 +4254,8 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "0b",
-          "0b 0c 1c",
-          "0c 0d 1c",
+          "0b 0c",
+          "0c 0d",
           "0d",
           "1c",
           "1b 2b",
@@ -4296,13 +4299,13 @@ export const CLASSIC_TEAM_TACTICS = [
           "0b 1b",
           "0c 1c",
           "0d 1d",
-          "2a",
-          "2b",
+          "1a 2a",
+          "1b",
           "1c",
-          "2d",
-          "2e",
-          "4b 4c",
-          "4c 4d"
+          "1d",
+          "1e 2e",
+          "3b 3c 4b",
+          "3c 3d 4d"
         ],
         [
           "1b 2b",
@@ -4313,18 +4316,18 @@ export const CLASSIC_TEAM_TACTICS = [
           "2c 3c",
           "3d",
           "3e",
-          "5b 5c",
-          "5c 5d"
+          "4b 5b 5c",
+          "4d 5c 5d"
         ],
         [
           "2b",
           "2c",
           "2d",
-          "4a",
-          "4b",
+          "3a 4a",
+          "3b 4b",
           "3c",
-          "4d",
-          "4e",
+          "3d 4d",
+          "3e 4e",
           "5b 5c",
           "5c 5d"
         ]
@@ -4345,19 +4348,19 @@ export const CLASSIC_TEAM_TACTICS = [
         [
           "1b 2b 2c",
           "1c 2c",
-          "1c 2c 2d",
+          "1d 2c 2d",
           "2b 3b",
           "2b 2c",
           "2c",
           "2c 2d",
           "2d 3d",
-          "3b 3c 4b",
+          "3b 3c 4c",
           "3c 3d 4c"
         ],
         [
           "0b 0c 1b",
           "0c 1c",
-          "0c 0d 1c",
+          "0c 0d 1d",
           "1b",
           "1b 1c",
           "1c",
@@ -4400,25 +4403,25 @@ export const CLASSIC_TEAM_TACTICS = [
         [
           "0a 1a",
           "0b 0c 1b",
-          "0c 0d 1c",
+          "0c 0d 1d",
           "0e 1e",
           "1b 1c",
           "1c 1d",
-          "2a 3a",
+          "2b 3a 3b",
           "2c 3c",
-          "2e 3e",
+          "2d 3d 3e",
           "3c 4c"
         ],
         [
           "1a 2a 2b",
           "1b 2b 2c",
-          "1c 2c 2d",
+          "1d 2c 2d",
           "1e 2d 2e",
           "2b 2c",
-          "2c 3c",
-          "3a 4a",
+          "2c 2d",
+          "3b 4a 4b",
           "3c 4c",
-          "3e 4e",
+          "3d 4d 4e",
           "4c 5c"
         ],
         [
@@ -4426,11 +4429,11 @@ export const CLASSIC_TEAM_TACTICS = [
           "2b 2c",
           "2c 2d",
           "2e 3d 3e",
-          "2c 3c",
-          "3d 4d",
-          "4a 4b",
-          "4c",
-          "4d 4e",
+          "3b 3c",
+          "3c 3d 4d",
+          "4b",
+          "4c 5c",
+          "4d 4e 5d",
           "5c"
         ]
       ],
@@ -4449,7 +4452,7 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "1b 2b",
-          "1b 2b 2c",
+          "1c 2b 2c",
           "1c 2c 2d",
           "1d 2d",
           "2b 2c",
@@ -4461,7 +4464,7 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "0b 1b",
-          "0b 0c 1b",
+          "0b 0c 1c",
           "0c 0d 1c",
           "0d 1d",
           "1b 1c",
@@ -4516,38 +4519,38 @@ export const CLASSIC_TEAM_TACTICS = [
         [
           "0a 1a",
           "0b 0c 1b",
-          "0c 0d 1c",
+          "0c 0d 1d",
           "0e 1e",
-          "3a",
+          "2a 2b",
           "1b 1c",
           "1c 1d",
-          "3e",
-          "3c",
-          "4c"
+          "2d 2e",
+          "3b 3c 4b",
+          "3c 3d 4d"
         ],
         [
-          "2a 3a",
+          "1a 2a 2b",
           "1b 2b 2c",
-          "1c 2c 2d",
-          "2e",
-          "4a",
-          "2b 2c",
+          "1d 2c 2d",
+          "1e 2d 2e",
+          "3a 4a",
+          "3b 3c",
           "3c 3d",
-          "4e",
-          "4c",
-          "5c"
+          "3e 4e",
+          "4b 5b 5c",
+          "4d 5c 5d"
         ],
         [
-          "3a 4a",
+          "2a 3a 3b",
           "2b 2c",
           "2c 2d",
-          "3e",
-          "5a",
-          "2c 3c",
-          "3d 4d",
-          "5e",
-          "4c 4d",
-          "5b 5c"
+          "2e 3d 3e",
+          "4a",
+          "3b 3c 4b",
+          "3c 3d 4d",
+          "4e",
+          "5b 5c",
+          "5c 5d"
         ]
       ],
       "def": [
@@ -4565,19 +4568,19 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "1b 2b",
-          "1b 2b 2c",
+          "1c 2b 2c",
           "1c 2c 2d",
           "1d 2d",
           "3b",
           "2b 2c 3c",
           "2c 2d 3c",
           "3d",
-          "3b 3c 4b",
+          "3b 3c 4c",
           "3c 3d 4c"
         ],
         [
           "0b 1b",
-          "0b 0c 1b",
+          "0b 0c 1c",
           "0c 0d 1c",
           "0d 1d",
           "1b 2b",
@@ -4591,5 +4594,6 @@ export const CLASSIC_TEAM_TACTICS = [
     },
     "fallbackFormation": "4-4-2",
     "label": "4-4-2"
-  }
+  },
+  ...EXTRA_CLASSIC_TACTICS,
 ];

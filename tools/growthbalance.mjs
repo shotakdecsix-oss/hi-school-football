@@ -1,5 +1,6 @@
 // 高校モードの成長バランス測定（ゲームの挙動を変えない。sim/ は読むだけ。簡易試合＋出場の成長加算だけ再現）
 // 使い方: node tools/growthbalance.mjs --level weak|standard|strong --mode none|light|daily --seed N [--years 10]
+//          [--play cohesion|all] [--brief 1]  … cohesion=戦い方を1つ（堅守カウンター）に固定し戦術練習を週3コマ / all=それに加えて設備も整備。brief=年ごとの要約1行だけ出す
 //          [--variant base|capA|cost|rival|diffHard|diffEasy|bonus|bonus2] --out 結果.json
 // mode: none=視察・勧誘をしない（一般入部のみ）/ light=最初の12人だけ視察・勧誘 / daily=10月以降は毎日（探す→視察4回→声かけ12人）
 // variant は「ゲームには入れない」試算。定数は変えず、測定側で効果を模す（README は docs/log の作業メモ）。
@@ -22,7 +23,11 @@ import { recordClubTalk } from '../sim/clubTalk.js';
 import { recordClubArcs } from '../sim/arcClub.js';
 import { seasonEnded, acknowledgeReport, pendingReports } from '../sim/seasonReview.js';
 import { NAME_MATERIALS } from '../sim/materials.js';
-import { initializePlayerTraining } from '../sim/training.js';
+import { initializePlayerTraining, changeWeek } from '../sim/training.js';
+import { saveBaseSetup } from '../sim/friendly.js';
+import { TACTIC_STYLES } from '../data/tacticStyles.js';
+import { nextGroundUpgrade, upgradeGround } from '../sim/finance.js';
+import { famOf } from '../sim/cohesion.js';
 import { intakeOf } from '../sim/standing.js';
 import { startNextSeason } from '../sim/seasonTransition.js';
 import { syncCoach } from '../sim/coach.js';
@@ -69,6 +74,18 @@ const addMeta = (p, origin) => {
 };
 
 let s = syncCoach(createSeason(newGame(seed, { pref: 'kanagawa', schoolKind: 'public', level }), KANAGAWA_REAL));
+const play = arg('play', 'none'), brief = arg('brief', '0') === '1';
+const STYLE = TACTIC_STYLES.find(x => x.id === 'counter');
+if (play !== 'none') {
+  const lineup = s.club.lineup, setup = baseSetup(s);
+  s = saveBaseSetup(s, { ...setup, tactics: { ...STYLE.tac } });
+  s.club.lineup = { ...s.club.lineup, starters: lineup.starters, subs: lineup.subs }; // 先発は固定しない（従来どおり自動で組み直す）
+  s = changeWeek(s, ['basic', 'tactics', 'rest', 'defense', 'tactics', 'tactics', 'rest'].map(menu => ({ menu, intensity: 'normal' })));
+}
+function facilityDay() {
+  if (play !== 'all' || calendar(s.clock.day).date !== 1) return;
+  try { const w = nextGroundUpgrade(s); if (w && w.after >= 0) s = upgradeGround(s); } catch (e) { }
+}
 for (const p of ownPlayers(s)) addMeta(p, 'initial');
 
 // ---- 試合（簡易結果＋出場の成長加算を再現）
@@ -228,7 +245,7 @@ for (let y = 1; y <= years; y++) {
     const m = dueMatch(s);
     if (m) { playOwn(m); own.n++; continue; }
     { const cc = calendar(s.clock.day); if (cc.date === 1 && ![1,2,3].includes(cc.month) || cc.date === 1 && cc.month <= 3) { const key = `${cc.year}-${cc.month}`; if (monthly.at(-1)?.key !== key) { const t = ownPlayers(s).filter(isActivePlayer).map(roleScore).sort((a, b) => b - a).slice(0, 11); monthly.push({ key, y, month: cc.month, top11: +(t.reduce((a, b) => a + b, 0) / 11).toFixed(2) }); } } }
-    campDay(); recruitDay(); applyCap();
+    campDay(); recruitDay(); applyCap(); facilityDay();
     stepDay();
   }
   for (const r of pendingReports(s)) s = acknowledgeReport(s, r.id);
@@ -255,6 +272,7 @@ for (let y = 1; y <= years; y++) {
   for (const c of Object.values(s.comps)) if (c.kind === 'cup' && c.teams?.includes(s.ownSchool)) { let w = 0; for (const id of c.rounds.flat()) { const f = s.matches[id]; if (f?.res && (f.home === s.ownSchool || f.away === s.ownSchool) && won(f)) w++; } cupWinsByComp[c.code] = [w, c.rounds.length, c.champion === s.ownSchool]; let k = -1; c.rounds.forEach((r, i) => { if (r.some(id => { const f = s.matches[id]; return f?.res && (f.home === s.ownSchool || f.away === s.ownSchool); })) k = i; }); stageByComp[c.code] = [k, c.rounds.length]; }
   const row = { year: y, std: +std().toFixed(1), squad: act.length, cnt, gradeRank, sCountXI, sCount: cnt.S, meanTop11: +(starters.reduce((a, x) => a + x.sc, 0) / 11).toFixed(1), poolR, invR, ownMatches: own.n, cupWins: cupWinsByComp, stage: stageByComp };
   if (y === 1) row.initDelta = +(act.filter(p => meta.get(p.id)?.origin === 'initial').reduce((a, p) => a + roleScore(p) - meta.get(p.id).entry, 0) / Math.max(1, act.filter(p => meta.get(p.id)?.origin === 'initial').length)).toFixed(2);
+  { const ids = top.slice(0, 11).map(x => x.p.id); row.fam = +(ids.reduce((a, id) => a + famOf(s, id), 0) / ids.length).toFixed(2); }
   const wasYear = s.recruit.year;
   s = startNextSeason(s);
   const rec = s.archive.records[`recruit:${wasYear}`];
@@ -278,4 +296,7 @@ const led = zero(); let personYears = 0;
 for (const m of meta.values()) { for (const k of ledgerKeys) led[k] += m.cum[k]; }
 const traj = [...meta.values()].filter(m => m.origin !== 'initial' && m.byGrade).map(m => ({ origin: m.origin, entry: +m.entry.toFixed(1), rank: m.entryRank, g: [1, 2, 3].map(g => m.byGrade[g] === undefined ? null : +m.byGrade[g].toFixed(1)) }));
 const outObj = { traj, level, mode, variant, seed, years, yearsOut, monthly, matchLog, sPlayers, ledger: Object.fromEntries(Object.entries(led).map(([k, v]) => [k, +v.toFixed(2)])), players: meta.size };
-if (out) await writeFile(out, JSON.stringify(outObj)); else console.log(JSON.stringify(outObj, null, 1).slice(0, 6000));
+if (brief) {
+  console.log(`B234 recruit=${mode} play=${play} seed=${seed}`);
+  for (const r of yearsOut) console.log(JSON.stringify([r.year, r.std, r.meanTop11, r.fam, r.cupWins, r.stage, r.joinedN]));
+} else if (out) await writeFile(out, JSON.stringify(outObj)); else console.log(JSON.stringify(outObj, null, 1).slice(0, 6000));

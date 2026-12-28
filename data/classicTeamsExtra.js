@@ -1,5 +1,5 @@
-// 追加10件。座標・局面は史料の実測ではなく陣形からの近似。指示の0は根拠不足を含む。
-import { formationShape, shapeZones, shapeName } from './shape.js';
+// 追加12件。座標・局面は史料の実測ではなく陣形からの近似。指示の0は根拠不足を含む。
+import { formationShape, shapeName } from './shape.js';
 import { TACTICS } from './tactics.js';
 
 const items = [
@@ -30,6 +30,12 @@ const items = [
   ['shizuoka-2019', '静岡学園 2019（川口）', '高校', '4-3-3',
     '選手権で3トップと中盤からの飛び出しを見せた。並びと守備は近似。', '低',
     ['https://koko-soccer.com/column/61-2019cs/1015-2019cs74'], {risk:0.5}],
+  ['porto-2004', 'FCポルト 2004（モウリーニョ）', '世界', '4-3-1-2',
+    '中盤をダイヤモンド型に置く4-4-2。サイドは主に両サイドバックが補う。', '中',
+    ['https://www.uefa.com/newsfiles/279822.pdf','https://archive.sportsgazette.co.uk/section.php?aid=2146&sid=3'], {}],
+  ['verdy-1993', 'ヴェルディ川崎 1993（松木安太郎）', '日本', '4-3-1-2',
+    '攻撃的な中盤をダイヤモンド型に近似。左右の担当と底の役割は未確認。', '低',
+    ['https://www.jleague.jp/news/article/17053/?mode=pc','https://www.jleague.jp/leaguecup/2017/special/report/1993.html?mode=pc'], {}],
   ['spain-2012', 'スペイン代表 2012（デル・ボスケ）', '世界', '4-3-3',
     '決勝は中央の選手が下がるゼロトップ。前線の動きは固定配置で近似。', '中',
     ['https://www.uefa.com/MultimediaFiles/Download/TechnicalReport/competitions/EURO/01/86/72/05/1867205_DOWNLOAD.pdf'], {build:-0.5}, 'false9'],
@@ -39,11 +45,22 @@ export const EXTRA_CLASSIC_NAMES = Object.fromEntries(items.map(([id,name,group,
   `classic-extra-${id}`, { name, group, why: '公開資料を基にした近似。', how, confidence, evidence: { formation:'P', attack:'P', defence:'N' }, guessed:['座標','6局面','役割','指示'], sources },
 ]));
 
+// 列の前後関係を維持して左右を対称化。区画は表示専用ではなく試合に渡す配置。
+// 例外: スペインの中央を下げた形は上記 UEFA 報告の false nine が根拠。
+function orderedZones(shape) {
+  const phases = shifts => shifts.map(shift => shape.slice(1).map(([depth, lane]) => {
+    const row = Math.max(0, Math.min(5, Math.round(depth * 5 + shift)));
+    const col = 2 + Math.sign(lane) * Math.max(1, Math.min(2, Math.round(Math.abs(lane) * 2)));
+    return `${row}${'abcde'[col]}`;
+  }));
+  return { att: phases([-1, 0, 1]), def: phases([1, 0, -1]) };
+}
+
 export const EXTRA_CLASSIC_TACTICS = items.map(([id,name,group,formation,how,confidence,sources,changes,variant]) => {
   const shape = formationShape(formation);
   if (variant === 'tree') { shape[8] = [0.60,-0.28]; shape[10] = [0.60,0.28]; }
   if (variant === 'false9') shape[9] = [0.60,0];
   return { id:`classic-extra-${id}`, version:1, modes:['school','national','pro'], formation, shape,
     roles:{}, tactics:Object.fromEntries(TACTICS.map(({key}) => [key,changes[key] ?? 0])),
-    zones:shapeZones(shape), fallbackFormation:formation, label: variant === 'false9' ? '4-3-3（ゼロトップ近似）' : shapeName(shape) };
+    zones:orderedZones(shape), fallbackFormation:formation, label: variant === 'false9' ? '4-3-3（ゼロトップ近似）' : shapeName(shape) };
 });

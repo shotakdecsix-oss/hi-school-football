@@ -12,9 +12,26 @@ import { beginCycle } from '../national/cycle.js';
 import { baseTactics, saveTactics } from '../national/tactics.js';
 import { ntView } from '../../ui/nationalPlay.js';
 
-assert.equal(entries.length, 43); assert.equal(Object.keys(names).length, 43);
-assert.equal(new Set(entries.map(e => e.id)).size, 43);
+assert.equal(entries.length, 45); assert.equal(Object.keys(names).length, 45);
+assert.equal(new Set(entries.map(e => e.id)).size, 45);
 assert.deepEqual(new Set(entries.map(e => e.id)), new Set(Object.keys(names)));
+// 追加分は左右対称、列の順序を維持する。例外のゼロトップも shape の並びに従う。
+for (const entry of entries.filter(e => e.id.startsWith('classic-extra-'))) {
+  assert.equal(entry.modes.length, 3);
+  assert.ok(names[entry.id].sources.length);
+  for (const side of ['att','def']) for (const phase of entry.zones[side]) {
+    assert.equal(new Set(phase).size, 10, `${entry.id} 配置の重複`);
+    for (let i = 1; i < 11; i++) for (let j = 1; j < 11; j++) {
+      const [di,li] = entry.shape[i], [dj,lj] = entry.shape[j];
+      const a = phase[i-1], b = phase[j-1];
+      if (di < dj) assert.ok(+a[0] <= +b[0], `${entry.id} 列の追い越し`);
+      if (di === dj && li === -lj) {
+        assert.equal(a[0], b[0], `${entry.id} 左右の前後`);
+        assert.equal('abcde'.indexOf(a[1]) + 'abcde'.indexOf(b[1]), 4, `${entry.id} 左右`);
+      }
+    }
+  }
+}
 const school = newGame(456), pro = newPro(457, { clubName: '検証FC' });
 const national0 = newNational(458, {mode:'history'}), ids = autoCall(national0.pool, 'friendly');
 const national = beginCycle(setSquad(national0, ids)), selected = new Set(ids);
@@ -49,4 +66,4 @@ for (const entry of entries) for (const mode of Object.keys(bases)) {
     assert.deepEqual(restoredInstr, withInstr.instr, `${mode} ${entry.id} instr`);
   }
 }
-console.log('OK 名チーム43件×3モード: 適用・保存復元・個人指示の選択');
+console.log('OK 名チーム45件×3モード: 適用・保存復元・個人指示の選択');

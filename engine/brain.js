@@ -2,7 +2,7 @@
 // 役割は N（N_ACT=役割、N_TGT=相手、N_TMR=タイマー）、目標は F（tx,ty,pc）に持つので、保存と復元ができる。
 // 役割の割り当ては8tickごと（状況が変わったときはすぐ）、目標の更新は毎tick。
 import {
-  NP, DT, HL, HW, GOAL_HW, BALL_R, PA_D, PA_HW, PHASE, NEXT, SP, F_B, F_R, F_PASS, F_SB, F_STA, I, ACT, ST, ST_N, EV, PRED_N, PRED_TICKS, PRED_DT, dirOf,
+  NP, DT, HL, HW, GOAL_HW, BALL_R, PA_D, PA_HW, PHASE, NEXT, SP, F_B, F_R, F_PASS, F_SB, F_STA, I, N_RCD, ACT, ST, ST_N, EV, PRED_N, PRED_TICKS, PRED_DT, dirOf,
 } from './consts.js';
 import { AB, NAB, GK_ANCHOR } from './abil.js';
 import { ROLE } from '../data/formations.js';
@@ -13,7 +13,7 @@ import { TRAIT_BIT } from '../data/traits.js';
 import { statsAir, statsTackle, statsContact } from './stats.js';
 import { cue, cueT, CUE, RESC, INSTRC, CUE_INSTR_GAP } from './cue.js';
 import { atan2, cos, sin, exp, clamp } from './core/math.js';
-import { runCap, BC_ON, bodyScore, K_BC_R, K_BC_CD, K_BC_SIG, K_BC_SPILL, K_BC_SLOW, K_BC_ST, K_BC_FOUL, K_TK_SA, K_TK_SD, K_TK_BD, K_TK_AG, K_LUNGE, CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, timeToCoverV, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_TR_RB, K_TR_BB, K_TR_SB, K_TR_LU, K_TR_OV, TR_OV_F, TR_OV_D, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
+import { runCap, BC_ON, bodyScore, K_BC_R, K_BC_CD, K_BC_SIG, K_BC_SPILL, K_BC_SLOW, K_BC_ST, K_BC_FOUL, K_TK_SA, K_TK_SD, K_TK_BD, K_TK_AG, K_LUNGE, CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, timeToCoverV, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_RUN_START, K_RUN_DEEP, K_RUN_REST, K_RUN_OVER, K_SUP_F, K_TRIG, K_TR_RB, K_TR_BB, K_TR_SB, K_TR_LU, K_TR_OV, TR_OV_F, TR_OV_D, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
 import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide, prK, tmA } from './decide.js';
 import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
@@ -234,10 +234,12 @@ function assignAttack(m, k, dir, c, cpx, cpy, bfx, line) {
     }
   }
   for (let n = 0; n < (wa < -0.3 ? 4 : 3); n++) { // キープの指示では、保持者の近くに 4 人がサポートに入る
-    let a = -1, ta = 28 * 28;
+    let a = -1, ta = 28 * 28, fs = 0;
+    for (let s = 1; s < 11; s++) if (role[j0 + s] === ROLE.F && act[j0 + s] === ACT.SUPPORT) fs++;
     for (let s = 1; s < 11; s++) {
       const i = j0 + s;
       if (act[i] !== ACT.HOME || i === c || held(i)) continue;
+      if (role[i] === ROLE.F && fs >= K_SUP_F) continue; // サポートに降りる FW は同時に K_SUP_F 人まで（v69）
       if (role[i] === ROLE.C && bfx > 5) continue; // 最終ラインのCBは残る
       const dx = px[i] - cpx, dy = py[i] - cpy, d2 = dx * dx + dy * dy;
       if (d2 < ta) { ta = d2; a = i; }
@@ -249,11 +251,18 @@ function assignAttack(m, k, dir, c, cpx, cpy, bfx, line) {
   const lu = lureOf(m.tac[k], line); // 擬似カウンター: 相手を誘い込めた度合い（相手の最終ラインが高い）。強いほど、前線が自陣深くからでも裏へ走り出し、人数も増える
   if (c >= 0 && cpx * dir > -25 - (wa > 0 ? 25 * wa : 0) - 25 * lu) { // 縦に速く: 自陣深くからでも前線が走り出す。人数も増える（最大4人）。キープ: 走る人数が減る
     const nRun = Math.max(0, (wa > 0 ? 2 + (wa > 0.35 ? 1 : 0) + (wa > 0.8 ? 1 : 0) : wa < -0.3 ? (wa < -0.8 ? 0 : 1) : 2) + m.tac[k].runPlus + (lu > 0.3 ? 1 : 0) + (lu > 0.7 ? 1 : 0));
-    for (let n = 0; n < nRun; n++) {
+    // 走るトリガ（v69）: 保持者が寄せられている(3m)→特性「裏へ抜けたがる」だけ1人、裏が狭い→2人まで。奪った直後で裏が広ければ条件なし
+    let gap2 = 1e9;
+    for (let q = o0; q < o0 + 11; q++) { const dx = px[q] - cpx, dy = py[q] - cpy, d2 = dx * dx + dy * dy; if (d2 < gap2) gap2 = d2; }
+    const free = gap2 >= 9, space = HL - line, counter = m.N[I.CHGT] > -1000000 && m.t - m.N[I.CHGT] < 4 / DT && space > 20;
+    const max = K_TRIG === 0 || counter ? nRun : !free ? Math.min(1, nRun) : space > 25 ? nRun : Math.min(2, nRun);
+    const skip = new Uint8Array(NP);
+    for (let n = 0; n < max; n++) {
       let a = -1, ba = -1e9, a0 = -1, ba0 = -1e9;
       for (let s = 1; s < 11; s++) {
         const i = j0 + s, r = role[i];
-        if (act[i] !== ACT.HOME || i === c) continue;
+        if (act[i] !== ACT.HOME || i === c || skip[i]) continue;
+        if (r === ROLE.F && K_RUN_DEEP > 0 && (m.t < m.N[N_RCD + i] || (m.pa[i] !== ACT.RUN && px[i] * dir > line - K_RUN_START))) continue; // 助走の距離がない・走ったばかり
         const hd = held(i);
         if (!hd || m.cues) { // 演出キューが有効なときだけ、指示で残された選手も調べる（結果は変えない）
           if (r !== ROLE.F && r !== ROLE.W && r !== ROLE.A) continue;
@@ -268,10 +277,21 @@ function assignAttack(m, k, dir, c, cpx, cpy, bfx, line) {
         if (m.cues && sc - 3 * m.ins[i * 4] > ba0) { ba0 = sc - 3 * m.ins[i * 4]; a0 = i; } // 指示の加点が無かったときの1番手
       }
       if (a < 0) break;
+      const t0 = tx[a], t1 = ty[a], trait = (m.trt[a] & TRAIT_BIT.run_behind) !== 0;
+      runSpot(m, k, a, dir, cpx, cpy, line);
+      if (K_TRIG !== 0) {
+        const ex = tx[a] - cpx, ey = ty[a] - cpy, D = Math.sqrt(ex * ex + ey * ey);
+        let ok = counter || (free ? D <= 45 && laneSafe(m, k, cpx, cpy, tx[a], ty[a], passV0(D, m.kr)) >= 0.5 : trait);
+        if (ok && m.pOn && D > 1) { // 視野の端なら、動き出しの能力が高い・特性あり・すでに走っている選手だけ
+          const cs = (ex * m.fcx[c] + ey * m.fcy[c]) / D;
+          ok = cs >= m.cInH[c] || (cs >= m.cOutH[c] && (trait || m.pa[a] === ACT.RUN || ab[a * NAB + AB.OFF] >= 12.5));
+        }
+        if (!ok) { tx[a] = t0; ty[a] = t1; skip[a] = 1; n--; continue; }
+      }
+      if (role[a] === ROLE.F && K_RUN_DEEP > 0) tx[a] = Math.min(line + K_RUN_DEEP, HL - 3) * dir; // FW は最終ラインの奥へ
       act[a] = ACT.RUN;
       if (m.cues && (m.trt[a] & TRAIT_BIT.run_behind)) cueT(m, a, 'run_behind', 0, 240);
       if (m.cues && m.ins[a * 4] > 0.5 && a0 !== a && cpx * dir > 10) cue(m, CUE.INSTR, a, INSTRC.STAY_FWD, 0, CUE_INSTR_GAP); // 指示「上がる」で、走る役に選ばれた
-      runSpot(m, k, a, dir, cpx, cpy, line);
     }
   }
 }
@@ -428,7 +448,12 @@ function applyTargets(m, k, dir, att, own, bx, by, bfx, bfy) {
         break;
       }
       case ACT.SUPPORT: pc[i] = m.tac[k].supPc; break;
-      case ACT.RUN: pc[i] = 0.9; break;
+      case ACT.RUN:
+        pc[i] = 0.9;
+        if (K_RUN_DEEP > 0 && m.role[i] === ROLE.F && px[i] * dir > offsideLine(m, k) - K_RUN_OVER && !(m.ochg.length && activeOrder(m, i))) { // 線に着いてもパスが来なければ戻る（v69）
+          m.N[N_RCD + i] = m.t + K_RUN_REST; m.act[i] = ACT.HOME; tx[i] = m.hx[i]; ty[i] = m.hy[i]; pc[i] = 0.45;
+        }
+        break;
       case ACT.RECV:
         if (icT[i] < 99) { tx[i] = icX[i]; ty[i] = icY[i]; } else { tx[i] = F[F_PASS]; ty[i] = F[F_PASS + 1]; }
         pc[i] = 1;
@@ -582,7 +607,7 @@ function planTeam(m, k, P, own, live) {
     }
     if (!att) fo += tc.lineOff * LINE_W[r] + tc.frontOff * FRONT_W[r]; // 守備: ライン高さ（ブロック全体）とプレス開始位置（前線の押し上げ）
     else if (wa !== 0 && r >= ROLE.M) fo += 5 * wa; // 奪った直後: 縦に速く(+)は前線が前へ、キープ(-)は少し下がって寄る
-    if (att) fo += K_IN_STAY * m.ins[i * 4]; // 個人指示 上がる(+)/残る(-)
+    if (att && m.ins[i * 4] > 0) fo += K_IN_STAY * m.ins[i * 4]; // 個人指示 上がる(+)。残る(-)は、最終ラインで切ったあとに引く（v69）
     if (tgM[s]) fo += PW_UP; // パワープレー: 長身のCBが前線へ
     if (att && r === ROLE.S) { // SBはボール側で高く上がる。逆サイドは絞って最終ラインに残る（カウンターへの備え）
       const w = clamp((sfx + 15) / 45, 0, 1), near = clamp(0.5 + (fl[i] > 0 ? sfy : -sfy) / 20, 0, 1);
@@ -608,6 +633,7 @@ function planTeam(m, k, P, own, live) {
     if (!Z) g = clamp(g + (sfy - g) * (att ? ap.farShift : tc.shiftY), -HW + 2, HW - 2); // 攻撃: 逆サイドの選手がボール側へ寄る割合（指示 幅。広いほど持ち場を保つ）
     if (att && ap.push !== 0) f += RISK_PUSH[r] * ap.push; // リスク: 冒険する(+)は全員が前へ出る（安全に(-)は少し控える）
     if (att && (r >= ROLE.M || r === ROLE.S)) f = Math.min(f, line - 0.7); // 攻撃の選手は最終ラインを越えない
+    if (att && m.ins[i * 4] < 0) f += K_IN_STAY * m.ins[i * 4]; // 個人指示 残る(-)
     if (att && m.rest[i] >= 0 && m.rest[i] < tc.restN) f = Math.min(f, 3 + 0.25 * sfx); // リスクが低い指示: CB以外の深い選手は、ハーフウェー付近（ボールが敵陣深くでも 10m 前後まで）に残る（カウンターへの備え）
     else if (!att && r <= ROLE.D && r !== ROLE.G) f = Math.max(f, -HL + tc.floorD); // 守備のラインは、ゴールライン際に張り付かない
     f = clamp(f, -HL + 4, HL - 3);

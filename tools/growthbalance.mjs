@@ -95,7 +95,9 @@ function playOwn(fixture) {
     const ms = new MatchSession(session.input, { day: session.day }); ms.advance(Infinity); const res = ms.result();
     const before = new Map(ownPlayers(s).filter(isActivePlayer).map(p => [p.id, s.club.training.progress[p.id]?.points.slice()]));
     { const f = s.matches[fixture.id], opp = f.home === s.ownSchool ? f.away : f.home, sc = session.selfAway ? res.score.slice().reverse() : res.score, own = f.home === s.ownSchool ? sc[0] : sc[1], oth = f.home === s.ownSchool ? sc[1] : sc[0];
-      matchLog.push({ month: calendar(s.clock.day).month, lv: otherLevel(s.schools[opp]), w: own > oth ? 1 : own === oth ? 0.5 : 0, gf: own, ga: oth }); }
+      matchLog.push({ month: calendar(s.clock.day).month, lv: otherLevel(s.schools[opp]), w: own > oth ? 1 : own === oth ? 0.5 : 0, gf: own, ga: oth });
+      if (brief) { const side = session.input.teams.map(t => { const ps = t.players.slice(0, 11), mine = ps.some(q => s.persons[q.id]?.school === s.ownSchool), rs = ps.map(q => s.persons[q.id]).filter(Boolean).map(roleScore), of = ps.slice(1); return { mine, rs: rs.length ? +(rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(1) : null, ab: +(of.reduce((a, q) => a + q.ab.reduce((x, y) => x + y, 0) / q.ab.length, 0) / of.length).toFixed(2) }; });
+        const me = side[0].mine ? 0 : 1; console.log('M ' + JSON.stringify([calendar(s.clock.day).season, s.comps[fixture.comp].code, own > oth ? 1 : own === oth ? 0.5 : 0, side[me].rs, side[1 - me].rs, side[me].ab, side[1 - me].ab, own, oth])); } }
     s = completeOfficial(s, session, res);
     for (const [id, b] of before) { const m = meta.get(id), pr = s.club.training.progress[id]; if (m && b && pr) for (let k = 0; k < NAB; k++) m.pts.match[k] += pr.points[k] - b[k]; }
     return;

@@ -210,10 +210,10 @@ await test('E3-f 風: 風なし/0 の風は従来と同じ・向かい風で強�
   const base = sampleInput(5, {});
   const a = createMatch(base), z = createMatch({ ...base, wind: [0, 0] }), w = createMatch({ ...base, wind: [6, -3] });
   assert.equal(a.wd, null); assert.equal(z.wd, null); assert.ok(w.wd && w.wdD);
-  run(a, 1500); run(z, 1500); run(w, 1500);
+  run(a, 6000); run(z, 6000); run(w, 6000); // v69: 序盤の75秒は浮き球が出ないことがある
   assert.equal(digestMatch(a), digestMatch(z), 'wind: [0,0] は省略と同じ試合');
   assert.notEqual(digestMatch(a), digestMatch(w), '風は試合が変わる');
-  const snap = snapshot(w); run(w, 2200); const d1 = digestMatch(w); restore(w, snap); run(w, 2200);
+  const snap = snapshot(w); run(w, 6700); const d1 = digestMatch(w); restore(w, snap); run(w, 6700);
   assert.equal(digestMatch(w), d1, '風の試合も保存/復元で同じ');
   for (const bad of [[1], 'x', [1, NaN], [30, 0], [0, 'a'], 5]) assert.throws(() => createMatch({ ...base, wind: bad }), /wind/);
 });
@@ -2623,8 +2623,9 @@ await test('selfcheck: 実機の自己診断の基準（data/selfcheck.js）と�
     assert.throws(() => setChoiceStops(b, { k: 0, slot: HERO, next: 1 }), /next/);
   });
   await test('choice: 押して止まった分は max・gap に数えない（自動の止まりは変わらない）', () => {
-    let hb = [], base, sd = 8, h; // 自動で2回止まる種を使う（特定の種に頼らない）
-    while (hb.length < 2 && sd < 40) { sd++; hb = []; base = createMatch(sampleInput(sd, CO)); setChoiceStops(base, { k: 0, slot: HERO, max: 2 }); while ((h = run(base, CT))) { hb.push(h); setChoice(base, 'auto'); } }
+    let hb = [], base, sd = 8, h; // 自動で2回止まり、押して止まる次の判断が2回目と重ならない種を使う（特定の種に頼らない）
+    const clash = () => { const p = createMatch(sampleInput(sd, CO)); setChoiceStops(p, { k: 0, slot: HERO, max: 2 }); run(p, CT); setChoice(p, 'auto'); setChoiceStops(p, { k: 0, slot: HERO, max: 2, next: true }); const x = run(p, CT); return !x || x.t === hb[1].t; };
+    while ((hb.length < 2 || clash()) && sd < 40) { sd++; hb = []; base = createMatch(sampleInput(sd, CO)); setChoiceStops(base, { k: 0, slot: HERO, max: 2 }); while ((h = run(base, CT))) { hb.push(h); setChoice(base, 'auto'); } }
     assert.equal(hb.length, 2);
     const m = createMatch(sampleInput(sd, CO)); setChoiceStops(m, { k: 0, slot: HERO, max: 2 });
     const hs = []; let armed = false;

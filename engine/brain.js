@@ -251,11 +251,11 @@ function assignAttack(m, k, dir, c, cpx, cpy, bfx, line) {
   const lu = lureOf(m.tac[k], line); // 擬似カウンター: 相手を誘い込めた度合い（相手の最終ラインが高い）。強いほど、前線が自陣深くからでも裏へ走り出し、人数も増える
   if (c >= 0 && cpx * dir > -25 - (wa > 0 ? 25 * wa : 0) - 25 * lu) { // 縦に速く: 自陣深くからでも前線が走り出す。人数も増える（最大4人）。キープ: 走る人数が減る
     const nRun = Math.max(0, (wa > 0 ? 2 + (wa > 0.35 ? 1 : 0) + (wa > 0.8 ? 1 : 0) : wa < -0.3 ? (wa < -0.8 ? 0 : 1) : 2) + m.tac[k].runPlus + (lu > 0.3 ? 1 : 0) + (lu > 0.7 ? 1 : 0));
-    // 走るトリガ（v69）: 保持者が寄せられている(3m)→特性「裏へ抜けたがる」だけ1人、裏が狭い→2人まで。奪った直後で裏が広ければ条件なし
+    // 走り出しの条件（v69。K_TRIG=2: 走る先が保持者の視野にあるときだけ。1: さらに保持者が寄せられている(3m)→特性「裏へ抜けたがる」だけ1人、裏が狭い→2人まで、奪った直後で裏が広ければ圧力は見ない）
     let gap2 = 1e9;
     for (let q = o0; q < o0 + 11; q++) { const dx = px[q] - cpx, dy = py[q] - cpy, d2 = dx * dx + dy * dy; if (d2 < gap2) gap2 = d2; }
     const free = gap2 >= 9, space = HL - line, counter = m.N[I.CHGT] > -1000000 && m.t - m.N[I.CHGT] < 4 / DT && space > 20;
-    const max = K_TRIG === 0 || counter ? nRun : !free ? Math.min(1, nRun) : space > 25 ? nRun : Math.min(2, nRun);
+    const max = K_TRIG !== 1 || counter ? nRun : !free ? Math.min(1, nRun) : space > 25 ? nRun : Math.min(2, nRun);
     const skip = new Uint8Array(NP);
     for (let n = 0; n < max; n++) {
       let a = -1, ba = -1e9, a0 = -1, ba0 = -1e9;
@@ -281,7 +281,7 @@ function assignAttack(m, k, dir, c, cpx, cpy, bfx, line) {
       runSpot(m, k, a, dir, cpx, cpy, line);
       if (K_TRIG !== 0) {
         const ex = tx[a] - cpx, ey = ty[a] - cpy, D = Math.sqrt(ex * ex + ey * ey);
-        let ok = counter || (free ? D <= 45 && laneSafe(m, k, cpx, cpy, tx[a], ty[a], passV0(D, m.kr)) >= 0.5 : trait);
+        let ok = K_TRIG === 2 || counter || (free ? D <= 45 && laneSafe(m, k, cpx, cpy, tx[a], ty[a], passV0(D, m.kr)) >= 0.5 : trait);
         if (ok && m.pOn && D > 1) { // 視野の端なら、動き出しの能力が高い・特性あり・すでに走っている選手だけ
           const cs = (ex * m.fcx[c] + ey * m.fcy[c]) / D;
           ok = cs >= m.cInH[c] || (cs >= m.cOutH[c] && (trait || m.pa[a] === ACT.RUN || ab[a * NAB + AB.OFF] >= 12.5));

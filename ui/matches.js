@@ -47,7 +47,7 @@ import {PkBoard} from './pkBoard.js';
 import {LiveLineup,liveTactics,appliedTactics,benchName,subNotice} from './liveLineup.js';
 import {substitutionReadout} from '../sim/matchReadout.js';
 import {matchXg,matchInjuries,INJURY_LABEL,matchDiscipline,disciplineKey} from '../sim/matchEvents.js';
-import {MatchControls,MatchStoryBand,useMatchStory} from './matchControls.js';
+import {MatchControls,MatchStoryBand,useMatchStory,FINISH_CONFIRM_MS} from './matchControls.js';
 import {goalNotices} from './goalOverlay.js';
 import {useMatchEffects,useKickoffFx,MatchEffects} from './matchEffects.js';
 const BAR_SPEEDS=[1,2,5,10,0]; // 帯の速度ボタンの順送り（B114）。0 = ハイライト（見せ場だけ。sim/matchHighlights.js）
@@ -399,8 +399,8 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
   const savedResult = record ? fixtureScore(record,record.own.selfAway?record.away:record.home) : null;
   const score = f?.score || savedResult?.score || [0,0];
   const lateText=view&&!view.lineupQueue?.tactics&&liveTactics(view).late?`終盤: ${liveTactics(view).late===1?'クロージング':'パワープレー'}`:''; // 最大表示では、スコアの板の中の1行にする（重ならないように）
-  const [barMenu,setBarMenu]=useState(false),[finAsk,setFinAsk]=useState(false); // 帯の ⏭終了まで: 1回目で確認・3秒以内にもう一度で実行（B114）
-  useEffect(()=>{if(!finAsk)return;const t=setTimeout(()=>setFinAsk(false),3000);return()=>clearTimeout(t);},[finAsk]);
+  const [barMenu,setBarMenu]=useState(false),[finAsk,setFinAsk]=useState(false); // 帯の ⏭終了まで: 1回目で確認、もう一度で実行（B114）
+  useEffect(()=>{if(!finAsk)return;const t=setTimeout(()=>setFinAsk(false),FINISH_CONFIRM_MS);return()=>clearTimeout(t);},[finAsk]);
   const cycleSpeed=()=>setSpeed(s=>BAR_SPEEDS[(BAR_SPEEDS.indexOf(s)+1)%BAR_SPEEDS.length]),tapFinish=()=>{if(!finAsk){setFinAsk(true);return;}setFinAsk(false);finishCalculation();};
   const openSide = p => { setRunning(false); setPanel(p); setSide(true); };
   const canOpenLineup = !!view && !readOnly && !view.finished && f.half !== 5 && !calc;

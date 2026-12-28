@@ -6,6 +6,7 @@ import {GOAL_SOUND_KEY,CROWD_SOUND_KEY} from './crowdSound.js';
 import {matchStory,recentStoryCues} from '../sim/matchStory.js';
 
 export const STORY_KEY='match.story';
+export const FINISH_CONFIRM_MS=8000;
 // 帯を開いた時点より後の見せ場だけを表示する。
 export function useMatchStory(view){
   const [enabled,setEnabled]=usePreference(STORY_KEY,false,{valid:v=>typeof v==='boolean'});

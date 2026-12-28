@@ -4,7 +4,7 @@ import './bars.js';
 import {calculateToMinute} from './matchCalculation.js';
 import {useMatchCalculation} from './matchCalcControl.js';
 import {MatchHud} from './matchHud.js';
-import {MatchControls,MatchStoryBand,useMatchStory} from './matchControls.js';
+import {MatchControls,MatchStoryBand,useMatchStory,FINISH_CONFIRM_MS} from './matchControls.js';
 import {VsIntro} from './vsView.js';
 // Jリーグモードの観戦（3D/2D・実況・スタッツ）と「結果だけ」。
 import { html, useState, useEffect, useMemo, useRef } from './vendor/preact-htm.js';
@@ -92,7 +92,7 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
     setBusy(true);try{const v=await calculateToMinute(view,view.input.rules,until,opts=>client.current.send('advance',{...opts,trail:0}));if(alive.current){seen.current=v.events.length;effects.clear(v.events.length);setView(v);}}catch(e){if(alive.current)setError(e.message);}finally{if(alive.current)setBusy(false);}
   }});
   const [finAsk, setFinAsk] = useState(false);
-  useEffect(() => { if (!finAsk) return; const t = setTimeout(() => setFinAsk(false), 3000); return () => clearTimeout(t); }, [finAsk]);
+  useEffect(() => { if (!finAsk) return; const t = setTimeout(() => setFinAsk(false), FINISH_CONFIRM_MS); return () => clearTimeout(t); }, [finAsk]);
   const toEnd = async () => {
     if (!finAsk) { setFinAsk(true); return; }
     setFinAsk(false); setRunning(false); setBusy(true);

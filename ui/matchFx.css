@@ -148,10 +148,11 @@
 /* 得点表示はピッチの一部に収め、ゴール周辺を見せ続ける。 */
 .mfx-k-goal{pointer-events:none}
 .mfx-k-goal .mfx-stage{left:12px;top:auto;bottom:12px;margin:0;transform-origin:left bottom;transform:scale(calc(var(--mfx-s) * .43));pointer-events:auto;cursor:pointer}
-.mfx-k-goal .mfx-stage::before{content:"";position:absolute;inset:30px 0;background:linear-gradient(125deg,#070b12f2,rgba(var(--c-rgb),.92) 55%,#070b12f2);border:3px solid var(--c-light)}
+.mfx-k-goal .mfx-stage::before{content:"";position:absolute;inset:30px 0;background:linear-gradient(125deg,#070b12f2,rgba(var(--c-rgb),.92) 55%,#070b12f2);border:3px solid var(--c-light);animation:mfx-goalbg 2.8s ease both}
 .mfx-k-goal .mfx-lines,.mfx-k-goal .mfx-bgword,.mfx-k-goal .mfx-stripe-top,.mfx-k-goal .mfx-stripe-bot{display:none}
 .mfx-k-goal .mfx-stage{width:400px;height:145px;transform:scale(var(--mfx-s))}
 .mfx-k-goal .mfx-stage::before{inset:0}
+@media (prefers-reduced-motion:reduce){.mfx-k-goal .mfx-stage::before{animation:none}}
 .mfx-k-goal .mfx-goal-content{gap:8px;padding:8px}
 .mfx-k-goal .mfx-goal-face{width:105px;height:125px}
 .mfx-k-goal .mfx-goal-face .face{transform:scale(.52);transform-origin:center bottom;margin:0 -55px}

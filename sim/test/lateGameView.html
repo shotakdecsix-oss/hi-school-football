@@ -39,7 +39,7 @@ try{
  if(!/残り約\d+分/.test(pop.textContent))throw Error('残り時間なし');
  const t75=sess.view().frame.t;if(t75!==Math.round(sess.view().frame.pend-15*1200))throw Error('提案の時刻が 75分でない '+t75);
  if(location.search.includes('snapshot')){document.querySelector('#result').textContent='PASS popup';await new Promise(()=>{});}
- pop.querySelectorAll('.late-opt')[0].click();await until(()=>!document.querySelector('.late-pop'));await until(()=>log.length);
+ [...pop.querySelectorAll('.late-opt')].find(b=>b.textContent.includes('クロージング')).click();await until(()=>!document.querySelector('.late-pop'));await until(()=>log.length);
  if(log[log.length-1].late!==1)throw Error('クロージングが指示に入らない');
  // 指示は次の中断で反映される（#602 から予約方式）。反映されたときに開始の帯を出し、そのあともチップで示す
  if(/クロージング開始/.test(document.querySelector('.period-banner')?.textContent??''))throw Error('反映前に帯が出ている');

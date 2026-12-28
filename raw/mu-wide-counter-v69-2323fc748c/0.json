@@ -1,0 +1,1 @@
+{"id":"mu-wide-counter-v69","fp":"2323fc748c","shard":0,"ok":true,"attempts":1,"seconds":282,"workers":4,"stdout":"wide 対 counter  n=200 勝点率 56.8 得 1.17 失 0.82 S 15.41 被S 8.13\n"}

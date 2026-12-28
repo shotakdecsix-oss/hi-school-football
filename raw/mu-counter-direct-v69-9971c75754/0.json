@@ -1,0 +1,1 @@
+{"id":"mu-counter-direct-v69","fp":"9971c75754","shard":0,"ok":true,"attempts":1,"seconds":368,"workers":4,"stdout":"counter 対 direct  n=200 勝点率 62.3 得 2.60 失 1.73 S 18.71 被S 16.61\n"}

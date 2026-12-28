@@ -1,0 +1,1 @@
+{"id":"mu-counter-positional-v68","fp":"1f87785e78","shard":0,"ok":true,"attempts":1,"seconds":324,"workers":4,"stdout":"counter 対 positional  n=200 勝点率 57.5 得 0.73 失 0.45 S 6.16 被S 6.47\n"}

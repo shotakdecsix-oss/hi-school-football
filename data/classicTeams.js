@@ -1,5 +1,8 @@
+import { EXTRA_CLASSIC_NAMES, EXTRA_CLASSIC_TACTICS } from './classicTeamsExtra.js';
+
 // 歴代の名チーム。解説と戦術は ID で結ぶ。試合の値は今後の測定で見直す。
 export const CLASSIC_TEAM_NAMES = {
+  ...EXTRA_CLASSIC_NAMES,
   "classic-1931-wm": {
     "name": "アーセナル 1930年代（チャップマン）",
     "group": "世界",
@@ -4591,5 +4594,6 @@ export const CLASSIC_TEAM_TACTICS = [
     },
     "fallbackFormation": "4-4-2",
     "label": "4-4-2"
-  }
+  },
+  ...EXTRA_CLASSIC_TACTICS,
 ];

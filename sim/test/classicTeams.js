@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { CLASSIC_TEAM_ALLOW } from './classicTeamsAllow.js';
+import { formationShape } from '../../data/shape.js';
+import { region } from '../zoneLayout.js';
 import { CLASSIC_TEAM_NAMES as names, CLASSIC_TEAM_TACTICS as entries } from '../../data/classicTeams.js';
 import { previewClassicTactic } from '../tacticsLibrary.js';
 import { newGame } from '../state.js';
@@ -12,7 +15,30 @@ import { beginCycle } from '../national/cycle.js';
 import { baseTactics, saveTactics } from '../national/tactics.js';
 import { ntView } from '../../ui/nationalPlay.js';
 
-assert.equal(entries.length, 33); assert.equal(Object.keys(names).length, 33);
+assert.equal(entries.length, 45); assert.equal(Object.keys(names).length, 45);
+assert.equal(new Set(entries.map(e => e.id)).size, 45);
+assert.deepEqual(new Set(entries.map(e => e.id)), new Set(Object.keys(names)));
+// 左右の対は原則対称。資料に根拠がある枠は例外として扱う。
+const extras = entries.filter(e => e.id.startsWith('classic-extra-'));
+assert.equal(extras.length, 12);
+for (const entry of extras) {
+  const shape = entry.shape ?? formationShape(entry.formation), allow = CLASSIC_TEAM_ALLOW[entry.id];
+  assert.ok(allow && names[entry.id].sources.length);
+  for (const side of ['att','def']) for (const phase of entry.zones[side]) {
+    for (let i = 1; i < 11; i++) for (let j = i + 1; j < 11; j++) {
+      const [di,li] = shape[i], [dj,lj] = shape[j];
+      if (di !== dj || li === 0 || Math.abs(li + lj) > .001 || Object.hasOwn(allow, i) || Object.hasOwn(allow, j)) continue;
+      const a = region(phase[i-1]), b = region(phase[j-1]);
+      const delta = Math.hypot((a.r-b.r)*17.5, (a.l+b.l-4)*13.6);
+      assert.ok(delta <= 7, `${entry.id} 局面の左右差 ${i}/${j}: ${delta}`);
+    }
+  }
+}
+const porto = extras.find(e => e.id === 'classic-extra-porto-2004');
+const verdy = extras.find(e => e.id === 'classic-extra-verdy-1993');
+assert.notDeepEqual(porto.zones, verdy.zones);
+assert.notDeepEqual(porto.tactics, verdy.tactics);
+assert.equal(names[verdy.id].confidence, '低');
 const school = newGame(456), pro = newPro(457, { clubName: '検証FC' });
 const national0 = newNational(458, {mode:'history'}), ids = autoCall(national0.pool, 'friendly');
 const national = beginCycle(setSquad(national0, ids)), selected = new Set(ids);
@@ -47,4 +73,4 @@ for (const entry of entries) for (const mode of Object.keys(bases)) {
     assert.deepEqual(restoredInstr, withInstr.instr, `${mode} ${entry.id} instr`);
   }
 }
-console.log('OK 名チーム33件×3モード: 適用・保存復元・個人指示の選択');
+console.log('OK 名チーム45件×3モード: 適用・保存復元・個人指示の選択');

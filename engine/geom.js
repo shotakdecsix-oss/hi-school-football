@@ -26,7 +26,7 @@ export const K_IN_STAY = 6, K_IN_SH = 0.5, K_IN_PB = 0.0015, K_IN_FREE = 6;
 // v69 裏へ走る（SHO 2026-12-28「走れるチームが強くあるべき」）。FW(役割F)は最終ラインの K_RUN_START m 以上手前から走り出し、ラインの K_RUN_DEEP m 奥へ。
 // 線に着いてもパスが来なければ戻り、K_RUN_REST tick 休む。K_RUN_DEEP=0 で助走つきの走りを外す。K_SUP_F = サポートに降りる FW の同時の上限。
 // K_TRIG=0 で走るトリガ（保持者の圧力・裏の広さ・視野）を外す。
-export const K_RUN_START = 2.5, K_RUN_DEEP = 8, K_RUN_REST = 80, K_RUN_OVER = 0.4, K_SUP_F = 11, K_TRIG = 1;
+export const K_RUN_START = 2.5, K_RUN_DEEP = 8, K_RUN_REST = 80, K_RUN_OVER = 0.4, K_SUP_F = 1, K_TRIG = 0;
 // 消耗の影響（v38。0 で v37 と同じ）: d=1−体力 に比例して、技術・判断の実効値を引く。K_FT_S=速さの落ち（最高速度 1−K_FT_S×d^1.5）・K_FT_C=加速の落ち（1−K_FT_C×d）・K_FT_J=判断・視野（DEC・VIS）・K_FT_A=パス・シュートなどの精度（PAS・LNG・TRP・SHT・CRS）・K_FT_D=守備の対応（AGI・TCK・MRK）・K_FT_F=かわされたときのファウルの増え（pf×(1+K_FT_F×d)）
 export const K_FT_S = 0.45, K_FT_C = 0.45, K_FT_J = 3.5, K_FT_A = 2.5, K_FT_D = 2.5, K_FT_F = 0.25;
 export const K_MD = 1.5, K_MD_INS = 0.6, K_MD_BIG = 0.35, MD_MAX = 1.5, MD_LATE = 0.25; // 気質（v38）: 能力の実効値への上乗せ(md=1 で+K_MD)・鼓舞の大きさ・上限・終盤の窓（前半の長さに対する割合）

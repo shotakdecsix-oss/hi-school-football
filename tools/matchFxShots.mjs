@@ -31,19 +31,25 @@ const server = createServer(async (q, r) => {
 await new Promise(r => server.listen(0, r));
 await mkdir(out, {recursive: true});
 const browser = await pw.chromium.launch({channel: 'chrome'}), bad = [];
-const COLORS = {blue: [{shirt: '#1f70ff'}, {shirt: '#d93048'}], white: [{shirt: '#f4f4f4'}, {shirt: '#111111'}]};
+const COLORS = {blue: [{shirt: '#1f70ff', gk: {shirt: '#32a852'}}, {shirt: '#d93048', gk: {shirt: '#eab308'}}], white: [{shirt: '#f4f4f4', gk: {shirt: '#32a852'}}, {shirt: '#111111', gk: {shirt: '#eab308'}}]};
 for (const [label, opts, colors] of [['pop', {}, 'blue'], ['dark-white', {}, 'white'], ['se', {viewport: {width: 667, height: 375}}, 'blue'], ['reduced', {reducedMotion: 'reduce'}, 'blue']]) {
   const page = await browser.newPage({viewport: {width: 844, height: 390}, ...opts});
   page.on('pageerror', e => bad.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) bad.push(m.text()); });
   await page.goto(`http://localhost:${server.address().port}/`); await page.waitForFunction(() => window.ready);
   if (label.startsWith('dark')) await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   for (const k of await page.evaluate(() => window.kinds)) {
-    await page.evaluate(([k, c]) => window.show(k, c), [k, COLORS[colors]]); await page.waitForTimeout(50);
+    await page.evaluate(([k, c]) => window.show(k, c), [k, COLORS[colors]]); await page.waitForSelector('.mfx', {state: 'attached'});
     await page.evaluate(() => document.getAnimations().forEach(a => { a.pause(); a.currentTime = 1000; })); await page.waitForTimeout(80);
     await page.screenshot({path: `${out}/${label}-${k}.png`});
+    if (label === 'pop' && k === 'goal') {
+      for (const ms of [50, 2750]) {
+        await page.evaluate(t => document.getAnimations().forEach(a => { a.currentTime = t; }), ms);
+        await page.screenshot({path: `${out}/${label}-${k}-${ms}.png`});
+      }
+    }
     const anims = await page.evaluate(() => document.getAnimations().length);
     if (label === 'reduced' && anims) bad.push(`${k}: 動きを減らす設定でも動く`);
-    await page.locator('.mfx-k-goal, .mfx-hit, .mfx-ko-center').first().click({force: true}); if (await page.evaluate(() => window.skipped) !== k) bad.push(`${k}: タップで飛ばせない`);
+    await page.locator('.mfx-k-goal .mfx-stage, .mfx-hit, .mfx-ko-center').first().click({force: true}); if (await page.evaluate(() => window.skipped) !== k) bad.push(`${k}: タップで飛ばせない`);
   }
   await page.close();
 }

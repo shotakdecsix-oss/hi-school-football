@@ -23,7 +23,8 @@ import { checkChanceWatch } from './checkChanceWatch.js';
 import { boostAb } from '../national/captain.js';
 import { matchAbilities } from '../success/matchInput.js';
 import { slotPositions } from '../friendly.js';
-import { previewLibraryTactic } from '../tacticsLibrary.js';
+import { previewClassicTactic } from '../tacticsLibrary.js';
+import { TACTICS } from '../../data/tactics.js';
 import { NATIONAL_HISTORICAL_TACTICS } from '../../data/nationalHistoricalTactics.js';
 import { checkShape, formationShape, shapeName } from '../../data/shape.js';
 
@@ -376,56 +377,41 @@ await test('戦術: 保存→読込で残り、試合の入力に反映され、
   assert.throws(() => assertNational({ ...s, tactics: { presets: [], lineup: {} } }), /戦術/);
 });
 
-await test('歴代戦術8件: 承認値、下書き、代表の保存と試合入力が手動設定と一致する', () => {
-  const s = start(33), view = viewOf(s), base = baseTactics(view);
-  const lineup = base.selection[9];
-  const zero = { build: 0, tempo: 0, width: 0, attack: 0, risk: 0, line: 0, pressZone: 0, pressPower: 0,
-    defStyle: 0, compact: 0, trap: 0, onWin: 0, onLose: 0 };
+await test('歴代戦術8件: 13項目・6局面・個人指示が下書き、代表の保存、試合入力まで届く', () => {
+  const s = start(33), view = viewOf(s), base = baseTactics(view), KEYS = TACTICS.map(({ key }) => key);
+  const other = base.selection[9];
   const prior = {
-    ...base, tactics: { ...Object.fromEntries(Object.keys(zero).map(key => [key, 1])), late: 2 },
+    ...base, tactics: { ...Object.fromEntries(KEYS.map(key => [key, 1])), late: 2 },
     shape: formationShape('4-4-2'), roles: { 9: 'A' }, zones: {}, zones10: {},
-    instr: { [lineup]: { shoot: 1 } }, setp: { ck: 4, ckStyle: 'short' }, plan: [],
+    instr: { [other]: { shoot: 1 } }, setp: { ck: 4, ckStyle: 'short' }, plan: [],
   };
-  const expected = [
-    [1998, '3-5-2', {}, '3-4-1-2'], [2002, '3-5-2', { line: 0.5 }], [2006, '4-3-1-2', {}, '4-2-2-2'],
-    [2010, '4-1-4-1', { attack: 0.5, line: -1, pressZone: -1, pressPower: -0.5, onWin: 0.5, onLose: -1 }],
-    [2014, '4-2-3-1', { line: -0.5 }], [2018, '4-2-3-1', { onWin: 0.5 }],
-    [2022, '4-2-3-1', { attack: 0.5, line: -0.5, pressZone: -0.5, pressPower: -0.5, compact: 0.5, onWin: 0.5 }],
-    [2026, '3-4-2-1', { line: -0.5, pressZone: -0.5, onWin: 0.5 }],
-  ];
+  const expected = [[1998, '3-5-2', '3-4-1-2'], [2002, '3-5-2', '3-4-1-2'], [2006, '4-3-1-2', '4-2-2-2'], [2010, '4-1-4-1'],
+    [2014, '4-2-3-1'], [2018, '4-2-3-1'], [2022, '3-4-2-1'], [2026, '3-4-2-1']];
   assert.equal(NATIONAL_HISTORICAL_TACTICS.length, expected.length);
+  assert.equal(new Set(NATIONAL_HISTORICAL_TACTICS.map(({ zones }) => JSON.stringify(zones))).size, 8);
+  assert.equal(new Set(NATIONAL_HISTORICAL_TACTICS.map(({ tactics }) => JSON.stringify(tactics))).size, 8);
   const before = structuredClone(prior);
-  for (const [i, [year, formation, instructions, freeName]] of expected.entries()) {
+  for (const [i, [year, formation, freeName]] of expected.entries()) {
     const entry = NATIONAL_HISTORICAL_TACTICS[i];
-    const tactics = { ...zero, ...instructions };
-    assert.equal(entry.id, `jpn-wc-${year}`);
-    assert.equal(entry.year, year);
-    assert.match(entry.name, new RegExp(`^${year} .+（.+）$`));
-    assert.ok(entry.name.length <= 24);
-    assert.deepEqual(entry.tactics, tactics);
-    let shape;
-    if (year === 1998) {
-      shape = formationShape('3-5-2'); shape[6] = [0.59, 0];
-    } else if (year === 2006) {
-      shape = formationShape('4-4-2');
-      shape.splice(5, 4, [0.38, -0.25], [0.38, 0.25], [0.58, -0.30], [0.58, 0.30]);
+    assert.equal(entry.id, `jpn-wc-${year}`); assert.equal(entry.year, year); assert.equal(entry.formation, formation);
+    assert.match(entry.name, new RegExp(`^${year} .+（.+）$`)); assert.ok(entry.name.length <= 24);
+    assert.deepEqual(Object.keys(entry.tactics).sort(), [...KEYS].sort());
+    assert.equal(entry.shape === undefined, freeName === undefined || year >= 2022);
+    if (entry.shape) assert.equal(shapeName(checkShape(entry.shape)), freeName);
+    assert.ok(entry.sources.length >= 3 && ['高', '中', '低'].includes(entry.confidence));
+    for (const withInstr of [false, true]) {
+      const { setup, warning } = previewClassicTactic(entry, 'national', prior, withInstr);
+      const instr = structuredClone(prior.instr);
+      if (withInstr) for (const [slot, v] of Object.entries(entry.instrBySlot)) instr[prior.selection[slot]] = { ...(instr[prior.selection[slot]] ?? {}), ...v };
+      const manual = { ...prior, formation, shape: entry.shape, tactics: { ...entry.tactics, late: 2 }, zones: entry.zones, zones10: undefined, roles: undefined, instr };
+      assert.equal(warning, ''); assert.deepEqual(setup, manual); assert.deepEqual(prior, before);
+      const reloaded = unpack(pack(assertNational({ ...s, tactics: saveTactics(view, setup) })));
+      const matchTeam = prepareCycleMatch(reloaded).input.teams[0];
+      assert.deepEqual(matchTeam, prepareCycleMatch({ ...s, tactics: saveTactics(view, manual) }).input.teams[0]);
+      assert.equal(matchTeam.formation, formation); assert.deepEqual(matchTeam.shape, entry.shape);
+      assert.deepEqual(matchTeam.zones, entry.zones); assert.deepEqual(matchTeam.tactics, manual.tactics);
+      if (withInstr) for (const [slot, v] of Object.entries(entry.instrBySlot)) for (const [k, x] of Object.entries(v)) assert.equal(matchTeam.players[slot].instr[k], x);
     }
-    assert.equal(entry.formation, formation);
-    assert.deepEqual(entry.shape, shape);
-    if (shape) assert.equal(shapeName(checkShape(entry.shape)), freeName);
-    const { setup, warning } = previewLibraryTactic(entry, 'national', prior);
-    const manual = { ...prior, formation, shape, tactics: { ...tactics, late: 2 }, roles: undefined, zones: undefined, zones10: undefined };
-    assert.equal(warning, '');
-    assert.deepEqual(setup, manual);
-    assert.deepEqual(prior, before);
-    const saved = { ...s, tactics: saveTactics(view, setup) };
-    const reloaded = unpack(pack(assertNational(saved)));
-    const matchTeam = prepareCycleMatch(reloaded).input.teams[0];
-    const manualTeam = prepareCycleMatch({ ...s, tactics: saveTactics(view, manual) }).input.teams[0];
-    assert.deepEqual(matchTeam, manualTeam);
-    assert.equal(matchTeam.formation, formation);
-    assert.deepEqual(matchTeam.shape, shape);
-    assert.deepEqual(matchTeam.tactics, manual.tactics);
   }
 });
 

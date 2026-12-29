@@ -250,7 +250,7 @@ function App() {
     onForceWindow: guard((team) => { const out = debugForceWindow(current.current, team); resume(out.state); toPre(out.plan, undefined, out.state); }),
     onForceCup: guard((id) => { const s = debugForceCup(current.current, id); resume(s); commit(s); ntCupGo(s); }),
   } : null;
-  useMusicScene(!state?null:screen==='week'?'home':['pre','campPre','ntPre','ntcPre','cupPre','subPre'].includes(screen)?'match':null);
+  useMusicScene(screen==='boot'?null:screen);
   const rank = state?.league ? standings(state.league, state.seed).find((t) => t.name === state.club.name).rank : null;
 
   return html`<main class=${`sx screen-${screen}`}>

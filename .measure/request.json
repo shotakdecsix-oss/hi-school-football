@@ -1,0 +1,287 @@
+{
+ "name": "b282-speed2",
+ "runs": [
+  {
+   "id": "off-before",
+   "tool": "tools/sens.js",
+   "args": [
+    "--only",
+    "off",
+    "--d",
+    "6",
+    "--n",
+    "1600",
+    "--seed",
+    "1"
+   ],
+   "shards": 4,
+   "attemptMinutes": 60,
+   "ref": "e126414a15e6bedcb9cf95949b9cc4932e7b871e"
+  },
+  {
+   "id": "off-after",
+   "tool": "tools/sens.js",
+   "args": [
+    "--only",
+    "off",
+    "--d",
+    "6",
+    "--n",
+    "1600",
+    "--seed",
+    "1"
+   ],
+   "shards": 4,
+   "attemptMinutes": 60,
+   "ref": "058643f5f605e5e434ae953252a9fd7ed7a096d4"
+  },
+  {
+   "id": "sens480-before",
+   "tool": "tools/sens.js",
+   "args": [
+    "--n",
+    "480"
+   ],
+   "shards": 2,
+   "attemptMinutes": 60,
+   "ref": "e126414a15e6bedcb9cf95949b9cc4932e7b871e"
+  },
+  {
+   "id": "sens480-after",
+   "tool": "tools/sens.js",
+   "args": [
+    "--n",
+    "480"
+   ],
+   "shards": 2,
+   "attemptMinutes": 60,
+   "ref": "058643f5f605e5e434ae953252a9fd7ed7a096d4"
+  },
+  {
+   "id": "sens1600-before",
+   "tool": "tools/sens.js",
+   "args": [
+    "--n",
+    "1600",
+    "--seed",
+    "100000"
+   ],
+   "shards": 4,
+   "attemptMinutes": 60,
+   "ref": "e126414a15e6bedcb9cf95949b9cc4932e7b871e"
+  },
+  {
+   "id": "sens1600-after",
+   "tool": "tools/sens.js",
+   "args": [
+    "--n",
+    "1600",
+    "--seed",
+    "100000"
+   ],
+   "shards": 4,
+   "attemptMinutes": 60,
+   "ref": "058643f5f605e5e434ae953252a9fd7ed7a096d4"
+  },
+  {
+   "id": "d3-before",
+   "tool": "tools/calib.js",
+   "args": [
+    "960",
+    "3",
+    "1",
+    "100000"
+   ],
+   "shards": 4,
+   "attemptMinutes": 60,
+   "ref": "e126414a15e6bedcb9cf95949b9cc4932e7b871e"
+  },
+  {
+   "id": "d3-after",
+   "tool": "tools/calib.js",
+   "args": [
+    "960",
+    "3",
+    "1",
+    "100000"
+   ],
+   "shards": 4,
+   "attemptMinutes": 60,
+   "ref": "058643f5f605e5e434ae953252a9fd7ed7a096d4"
+  },
+  {
+   "id": "d3s-before",
+   "tool": "tools/calib.js",
+   "args": [
+    "100",
+    "3"
+   ],
+   "shards": 1,
+   "attemptMinutes": 60,
+   "ref": "e126414a15e6bedcb9cf95949b9cc4932e7b871e"
+  },
+  {
+   "id": "d3s-after",
+   "tool": "tools/calib.js",
+   "args": [
+    "100",
+    "3"
+   ],
+   "shards": 1,
+   "attemptMinutes": 60,
+   "ref": "058643f5f605e5e434ae953252a9fd7ed7a096d4"
+  },
+  {
+   "id": "std-before",
+   "tool": "tools/batch.js",
+   "args": [
+    "--n",
+    "400",
+    "--seed",
+    "100000",
+    "--flat"
+   ],
+   "shards": 2,
+   "attemptMinutes": 60,
+   "ref": "e126414a15e6bedcb9cf95949b9cc4932e7b871e"
+  },
+  {
+   "id": "std-after",
+   "tool": "tools/batch.js",
+   "args": [
+    "--n",
+    "400",
+    "--seed",
+    "100000",
+    "--flat"
+   ],
+   "shards": 2,
+   "attemptMinutes": 60,
+   "ref": "058643f5f605e5e434ae953252a9fd7ed7a096d4"
+  },
+  {
+   "id": "press-before",
+   "tool": "tools/batch.js",
+   "args": [
+    "--n",
+    "400",
+    "--seed",
+    "100000",
+    "--flat",
+    "--tacH",
+    "line=1,pressZone=1,pressPower=1,onLose=1"
+   ],
+   "shards": 2,
+   "attemptMinutes": 60,
+   "ref": "e126414a15e6bedcb9cf95949b9cc4932e7b871e"
+  },
+  {
+   "id": "press-after",
+   "tool": "tools/batch.js",
+   "args": [
+    "--n",
+    "400",
+    "--seed",
+    "100000",
+    "--flat",
+    "--tacH",
+    "line=1,pressZone=1,pressPower=1,onLose=1"
+   ],
+   "shards": 2,
+   "attemptMinutes": 60,
+   "ref": "058643f5f605e5e434ae953252a9fd7ed7a096d4"
+  },
+  {
+   "id": "goals-before",
+   "tool": "tools/batch.js",
+   "args": [
+    "--n",
+    "400",
+    "--seed",
+    "1"
+   ],
+   "shards": 2,
+   "attemptMinutes": 60,
+   "ref": "e126414a15e6bedcb9cf95949b9cc4932e7b871e"
+  },
+  {
+   "id": "goals-after",
+   "tool": "tools/batch.js",
+   "args": [
+    "--n",
+    "400",
+    "--seed",
+    "1"
+   ],
+   "shards": 2,
+   "attemptMinutes": 60,
+   "ref": "058643f5f605e5e434ae953252a9fd7ed7a096d4"
+  },
+  {
+   "id": "style-before",
+   "tool": "tools/style.js",
+   "args": [
+    "--n",
+    "96"
+   ],
+   "shards": 2,
+   "attemptMinutes": 60,
+   "ref": "e126414a15e6bedcb9cf95949b9cc4932e7b871e"
+  },
+  {
+   "id": "style-after",
+   "tool": "tools/style.js",
+   "args": [
+    "--n",
+    "96"
+   ],
+   "shards": 2,
+   "attemptMinutes": 60,
+   "ref": "058643f5f605e5e434ae953252a9fd7ed7a096d4"
+  },
+  {
+   "id": "freeze-before",
+   "tool": "tools/freeze.js",
+   "args": [
+    "200",
+    "1"
+   ],
+   "shards": 2,
+   "attemptMinutes": 60,
+   "ref": "e126414a15e6bedcb9cf95949b9cc4932e7b871e"
+  },
+  {
+   "id": "freeze-after",
+   "tool": "tools/freeze.js",
+   "args": [
+    "200",
+    "1"
+   ],
+   "shards": 2,
+   "attemptMinutes": 60,
+   "ref": "058643f5f605e5e434ae953252a9fd7ed7a096d4"
+  },
+  {
+   "id": "xg-before",
+   "tool": "tools/xgfitci.js",
+   "args": [
+    "600",
+    "1"
+   ],
+   "shards": 4,
+   "attemptMinutes": 60,
+   "ref": "e126414a15e6bedcb9cf95949b9cc4932e7b871e"
+  },
+  {
+   "id": "xg-after",
+   "tool": "tools/xgfitci.js",
+   "args": [
+    "600",
+    "1"
+   ],
+   "shards": 4,
+   "attemptMinutes": 60,
+   "ref": "058643f5f605e5e434ae953252a9fd7ed7a096d4"
+  }
+ ]
+}

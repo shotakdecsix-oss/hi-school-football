@@ -48,11 +48,14 @@ export function playSample(name,fallback){
 }
 let scene=null,selected=-1,music=null,musicGain=null,musicSource=null;
 export function bgmEnabled(){return readPreference(BGM_KEY,true,{valid:v=>typeof v==='boolean'});}
+// 曲は「試合」と「それ以外」が入れ替わるときだけ選び直す。タブや画面の移動では同じ曲を続ける。
+let group=null;
 export function setMusicScene(next){
- if(!next)next=null;
+ next=next?(next==='match'?'match':'menu'):null;
  if(scene===next)return;
- stopMusic();scene=next;
- if(scene){let index=Math.floor(Math.random()*(selected<0?9:8));if(selected>=0&&index>=selected)index++;selected=index;}
+ scene=next;
+ if(!next){stopMusic();return;}
+ if(group!==next){group=next;let index=Math.floor(Math.random()*(selected<0?9:8));if(selected>=0&&index>=selected)index++;selected=index;}
  syncMusic();
 }
 const owners=new Map();
@@ -62,11 +65,15 @@ export function useMusicScene(next){
  useEffect(()=>{const key=id.current;if(next)owners.set(key,next);else owners.delete(key);updateOwners();return()=>{owners.delete(key);updateOwners();};},[next]);
 }
 function stopMusic(){if(music)music.pause();}
+// 再生用の要素は1つを使い回す（iPhone は操作で始めた要素でないと、あとから鳴らせない）。鳴っていれば何もしない。
 function syncMusic(){
  if(!scene||!bgmEnabled()||!unlocked||!ctx||globalThis.document?.hidden){stopMusic();return;}
  try{const src=new URL('../assets/audio/bgm'+String(selected+1).padStart(2,'0')+'.mp3',import.meta.url).href;
- if(!music||music.src!==src){stopMusic();musicSource?.disconnect();musicGain?.disconnect();music=new Audio(src);music.loop=true;
+ if(!music){music=new Audio(src);music.loop=true;music.addEventListener?.('ended',()=>{music.currentTime=0;syncMusic();});
  try{if(!ctx.createMediaElementSource)throw new Error('unavailable');musicSource=ctx.createMediaElementSource(music);musicGain=ctx.createGain();musicGain.gain.value=.12;musicSource.connect(musicGain);musicGain.connect(ctx.destination);}catch{musicSource=null;musicGain=null;music.volume=.12;}}
+ else if(music.src!==src)music.src=src;
+ else if(music.error)music.load();
+ else if(music.paused===false&&!music.ended)return;
  const result=music.play();result?.catch(()=>{});
  }catch{}
 }

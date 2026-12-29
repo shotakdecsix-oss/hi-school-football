@@ -10,6 +10,7 @@ import { ALUMNI_MAX, SQUAD_SIZE, CLUB_NAME_MAX, divisionOf } from '../sim/pro/co
 import { Portrait } from './portrait.js';
 import { Help, Gauge, Dot } from './proParts.js';
 import { POSITION_NAMES } from './successText.js';
+import { HeadRow, TabRow } from './bars.js';
 
 const entryOf = (key, label, state) => ({ key, label: `${label} ・ ${schoolNameOf(state)}`, state, rows: listGraduates(state) });
 // 既定のクラブ名: 学校のある地域 + FC（実在のクラブ名と重なるときは別の語尾）
@@ -54,25 +55,25 @@ export function Source({ onOpen, onNone, onBack, title = '① 高校のセーブ
     try { setFile(statesOf(await readSaveFile(input)).map(({ id, state }, i) => entryOf(`file${i}`, id ? slotLabel(id) : 'ファイル', state))); }
     catch (x) { setError(`読み込めません：${x instanceof SyntaxError || x instanceof TypeError ? 'ファイルが壊れているか、セーブではありません' : x.message}`); }
   }
-  return html`<div class="sx-body"><section class="card sx-alumni">
-    <h2>${title} <${Help}>卒業生を読み込むだけです。高校のデータは変わりません。<//></h2>
+  return html`<${HeadRow} back=${html`<button onClick=${onBack}>戻る</button>`}
+      right=${html`<button onClick=${() => picker.current.click()}>ファイルから読む</button>${onNone ? html`<button onClick=${onNone}>卒業生なし</button>` : null}`}>
+      <strong>${title}</strong><${Help}>卒業生を読み込むだけです。高校のデータは変わりません。<//></${HeadRow}>
+    <div class="sx-body"><section class="card sx-alumni">
     ${device === null ? html`<p>読み込み中…</p>` : device.length ? html`<${Slots} entries=${device} onOpen=${onOpen}/>` : html`<p class="inline-notice">高校のセーブがありません</p>`}
     ${file ? html`<${Slots} entries=${file} onOpen=${onOpen}/>` : null}
     ${error ? html`<p class="inline-notice" role="alert">${error}</p>` : null}
-    <input ref=${picker} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${pick}/>
-    <div class="sx-next"><button onClick=${onBack}>戻る</button><button onClick=${() => picker.current.click()}>ファイルから読む</button>
-      ${onNone ? html`<button onClick=${onNone}>卒業生なし</button>` : null}</div></section></div>`;
+    <input ref=${picker} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${pick}/></section></div>`;
 }
 function Graduates({ entry, chosen, onChange, onNext, onBack }) {
   const toggle = (id) => onChange(chosen.includes(id) ? chosen.filter((x) => x !== id) : chosen.length < ALUMNI_MAX ? [...chosen, id] : chosen);
-  return html`<div class="sx-body"><section class="card sx-alumni">
-    <h2>② 卒業生 ${chosen.length}/${ALUMNI_MAX} <${Help}>最大25人。残りは、実在のクラブならそのクラブの選手、自作クラブなら架空の選手で28人にします。ゲージ＝総合力、💤＝ブランク（卒業時の能力のまま）。<//></h2>
+  return html`<${HeadRow} back=${html`<button onClick=${onBack}>戻る</button>`}
+      right=${html`<button onClick=${() => onChange(entry.rows.slice(0, ALUMNI_MAX).map((r) => r.id))}>★ 強い順</button><button onClick=${() => onChange([])}>解除</button>`}
+      main=${html`<button class="primary" onClick=${onNext}>次へ ▶</button>`}>
+      <strong>② 卒業生 ${chosen.length}/${ALUMNI_MAX}</strong><${Help}>最大25人。残りは、実在のクラブならそのクラブの選手、自作クラブなら架空の選手で28人にします。ゲージ＝総合力、💤＝ブランク（卒業時の能力のまま）。<//></${HeadRow}>
+    <div class="sx-body"><section class="card sx-alumni">
     <div class="sx-alumni-list">${entry.rows.map((r) => html`<button key=${r.id} class="sx-alumnus" aria-pressed=${chosen.includes(r.id)} onClick=${() => toggle(r.id)}>
       <${Portrait} player=${{ name: r.name, face: r.face, play: { cond: { form: 0 } } }} size=${40}/>
-      <span title=${`${POSITION_NAMES[r.position] ?? r.position}・${r.age}歳・${r.year}年度卒`}><b>${r.name.join(' ')}</b> <small>${r.position}${r.blank ? ' 💤' : ''}</small><${Gauge} ovr=${r.ovr}/></span></button>`)}</div>
-    <div class="sx-next"><button onClick=${onBack}>戻る</button>
-      <button onClick=${() => onChange(entry.rows.slice(0, ALUMNI_MAX).map((r) => r.id))}>★ 強い順</button><button onClick=${() => onChange([])}>解除</button>
-      <button class="primary" onClick=${onNext}>次へ ▶</button></div></section></div>`;
+      <span title=${`${POSITION_NAMES[r.position] ?? r.position}・${r.age}歳・${r.year}年度卒`}><b>${r.name.join(' ')}</b> <small>${r.position}${r.blank ? ' 💤' : ''}</small><${Gauge} ovr=${r.ovr}/></span></button>`)}</div></section></div>`;
 }
 // ③ クラブ: 部のタブで実在のクラブを選ぶか、自作の名前で J3 から。ゲージは相手として当たるときの強さ（seed はこの先の試合と同じ）
 function Club({ seed, initial, count, onStart, onBack }) {
@@ -84,16 +85,16 @@ function Club({ seed, initial, count, onStart, onBack }) {
   }
   const clubs = custom ? [] : divisionClubs(seed, tab, undefined, true).sort((a, b) => b.strength - a.strength);
   const choose = (t) => { setTab(t); setPick(null); setError(''); };
-  return html`<div class="sx-body"><form class="card sx-alumni" onSubmit=${submit}>
-    <h2>③ クラブ <${Help}>ゲージ＝クラブの強さ。実在のクラブは実名の選手です（性格・逆足は全員ゲームの標準値。顔の分からない部分はゲームで作ります）。自作は J3 の平均で、J3 の1クラブと入れ替わります。所属は${tableNote(PRO_TABLE)}。ロゴは使いません。自動保存は順に上書きされます。<//></h2>
-    <div class="sx-row pro-tabs">${[3, 2, 1].map((l) => html`<button type="button" aria-pressed=${tab === l} onClick=${() => choose(l)}>J${divisionOf(l)}</button>`)}
-      <button type="button" aria-pressed=${custom} onClick=${() => choose(0)}>✏ 自作</button></div>
+  return html`<form class="pro-form" onSubmit=${submit}>
+    <${HeadRow} back=${html`<button type="button" onClick=${onBack}>戻る</button>`} main=${html`<button class="primary" disabled=${custom ? !name.trim() : !pick}>▶ 始める</button>`}>
+      <strong>③ クラブ</strong><${Help}>ゲージ＝クラブの強さ。実在のクラブは実名の選手です（性格・逆足は全員ゲームの標準値。顔の分からない部分はゲームで作ります）。自作は J3 の平均で、J3 の1クラブと入れ替わります。所属は${tableNote(PRO_TABLE)}。ロゴは使いません。自動保存は順に上書きされます。<//>
+      <span>🎓 ${count} ＋ 👤 ${SQUAD_SIZE - count} → <b>J${divisionOf(level)}</b></span></${HeadRow}>
+    <div class="sx-body"><section class="card sx-alumni">
+    <${TabRow} label="部" current=${tab} onSelect=${choose} items=${[3, 2, 1, 0].map((l) => ({ id: l, label: l ? `J${divisionOf(l)}` : '✏ 自作' }))}/>
     ${custom ? html`<label>クラブ名<input value=${name} maxlength=${CLUB_NAME_MAX} onInput=${(e) => { setName(e.currentTarget.value); setError(''); }}/></label>`
       : html`<div class="sx-alumni-list pro-clubs">${clubs.map((c) => html`<button type="button" key=${c.name} class="pro-club" aria-pressed=${pick === c.name} onClick=${() => setPick(c.name)}>
         <${Dot} name=${c.name}/><span>${c.name}</span><${Gauge} ovr=${c.strength}/></button>`)}</div>`}
-    ${error ? html`<p class="inline-notice" role="alert">${error}</p>` : null}
-    <div class="sx-next"><span>🎓 ${count} ＋ 👤 ${SQUAD_SIZE - count} → <b>J${divisionOf(level)}</b></span>
-      <button type="button" onClick=${onBack}>戻る</button><button class="primary" disabled=${custom ? !name.trim() : !pick}>▶ 始める</button></div></form></div>`;
+    ${error ? html`<p class="inline-notice" role="alert">${error}</p>` : null}</section></div></form>`;
 }
 export function Setup({ onStart, onBack }) {
   const [step, setStep] = useState('source'), [entry, setEntry] = useState(null), [chosen, setChosen] = useState([]);

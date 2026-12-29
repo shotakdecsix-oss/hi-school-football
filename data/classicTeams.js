@@ -27,7 +27,7 @@ export const CLASSIC_TEAM_NAMES = {
     "name": "ハンガリー代表 1953（セベシュ）",
     "group": "世界",
     "why": "センターFWが中盤へ下がり、WMのマークを壊した。4-2-4の原型になった。",
-    "how": "中央の選手が下がって受け、空いた場所へ両インサイドFWが出る。ウイングは守備で中盤まで戻る。",
+    "how": "中央のFWが下がって受け、空いた場所へ両インサイドFWが出る。右の中盤ボジクも前へ上がり、左のザカリアーシュは最終ラインのそばに残る。",
     "confidence": "中",
     "evidence": {
       "formation": "Y",
@@ -35,21 +35,20 @@ export const CLASSIC_TEAM_NAMES = {
       "defence": "P"
     },
     "guessed": [
-      "テンポ",
-      "幅",
-      "リスク",
-      "奪った直後"
+      "失った直後",
+      "自陣の守備の配置"
     ],
     "sources": [
       "wiki-golden",
-      "wiki-formation"
+      "wiki-formation",
+      "p4_hun"
     ]
   },
   "classic-1958-424": {
     "name": "ブラジル代表 1958",
     "group": "世界",
     "why": "4-2-4で初優勝。最終ラインを4人にして、攻撃も守備も6人で行えるようにした。",
-    "how": "余る1人を必ず残す4バック。右ウイングは張り、左ウイングは守備で中盤へ戻る（4-3-3の入口）。",
+    "how": "余る1人を必ず残す4バック。右ウイングは張り、左のザガロは守備で中盤へ戻る。中央のFWは1人が下がって受け、左サイドバックも攻め上がる。",
     "confidence": "中",
     "evidence": {
       "formation": "Y",
@@ -57,14 +56,15 @@ export const CLASSIC_TEAM_NAMES = {
       "defence": "Y"
     },
     "guessed": [
-      "幅",
-      "攻め方",
-      "奪った直後"
+      "下がるFWの左右",
+      "自陣の守備の配置",
+      "ライン高さ"
     ],
     "sources": [
       "sbs-back4",
       "lance-zagallo",
-      "wiki-formation"
+      "wiki-formation",
+      "wcc_bra"
     ]
   },
   "classic-1965-catenaccio": {
@@ -131,18 +131,22 @@ export const CLASSIC_TEAM_NAMES = {
     "name": "ブラジル代表 1982（サンターナ）",
     "group": "世界",
     "why": "「黄金の中盤」。2次リーグで敗れたのに、優勝チーム以上に語り継がれている。",
-    "how": "中央の4人が短いパスで入れ替わり、幅はサイドバックが作る。守備の右側が空く弱点も本物。",
+    "how": "中央の4人が短いパスで入れ替わり、幅は両サイドバックが作る。守りの備えは薄く、サイドバックの裏と、寄せの甘さが弱点。",
     "confidence": "中",
     "evidence": {
       "formation": "Y",
       "attack": "Y",
-      "defence": "N"
+      "defence": "P"
     },
     "guessed": [
-      "リスク"
+      "プレス強度",
+      "自陣の守備の配置",
+      "ライン高さ"
     ],
     "sources": [
-      "tft-brazil82"
+      "tft-brazil82",
+      "wcc_bra",
+      "hm_bra82"
     ]
   },
   "classic-1986-352": {
@@ -170,45 +174,44 @@ export const CLASSIC_TEAM_NAMES = {
     "name": "ウィンブルドン 1988（クレイジー・ギャング）",
     "group": "世界",
     "why": "4部に加わって9年で1部へ上がり、FA杯決勝でリーグ王者リバプールを倒した。長いボールの極致。",
-    "how": "3本以内のパスで敵陣へ。こぼれ球を拾い、クロスとセットプレーを重ねる。",
-    "confidence": "低",
+    "how": "相手をはるか高い位置から追い回し、奪ったら最前線の的になるFWへ早く長いボール。空中戦とこぼれ球、セットプレーで点を取る。",
+    "confidence": "中",
     "evidence": {
       "formation": "P",
       "attack": "Y",
-      "defence": "N"
+      "defence": "P"
     },
     "guessed": [
-      "幅",
-      "ライン高さ",
-      "プレス開始位置",
-      "プレス強度",
-      "失った直後",
-      "4-4-2（決勝は中盤3人とする資料もある）"
+      "4-4-2（決勝は中盤3人とする資料もある）",
+      "中盤2人の左右"
     ],
     "sources": [
       "fft-wimbledon",
       "wiki-wimbledon",
-      "ww-facup88"
+      "ww-facup88",
+      "btb",
+      "tft_wim",
+      "espn88"
     ]
   },
   "classic-1989-zonepress": {
     "name": "ACミラン 1989（サッキ）",
     "group": "世界",
     "why": "ゾーンで守りながら全員で押し上げるプレス。現代の守備の出発点。",
-    "how": "最終ラインから前線までを25m以内に保ち、高いラインで真ん中へ押しつぶす。",
-    "confidence": "中",
+    "how": "最終ラインから前線までを25m以内に保ち、高いラインで押しつぶす。奪われたら3人がかりですぐ奪い返す。押し込まれたら両翼も下がって横一列に守る。",
+    "confidence": "高",
     "evidence": {
       "formation": "Y",
-      "attack": "N",
+      "attack": "Y",
       "defence": "Y"
     },
     "guessed": [
-      "テンポ",
-      "奪った直後",
-      "失った直後"
+      "奪った直後"
     ],
     "sources": [
-      "br-sacchi"
+      "br-sacchi",
+      "thb_milan",
+      "tf9_milan"
     ]
   },
   "classic-1992-diamond": {
@@ -223,7 +226,6 @@ export const CLASSIC_TEAM_NAMES = {
       "defence": "Y"
     },
     "guessed": [
-      "テンポ",
       "ライン高さ",
       "リスク"
     ],
@@ -235,28 +237,31 @@ export const CLASSIC_TEAM_NAMES = {
     "name": "マンチェスター・U 1999（ファーガソン）",
     "group": "世界",
     "why": "プレミア・FA杯・欧州の三冠をイングランド勢で初めて達成。両翼からの4-4-2の完成形。",
-    "how": "両翼を広く使い、クロスから2トップが決める。",
-    "confidence": "低",
+    "how": "両翼が外からクロスを入れ、時には内側にも入る。2トップは1人が下りて受ける。中央は1人が残り、1人が飛び出す。奪ったら速く逆襲する。",
+    "confidence": "中",
     "evidence": {
       "formation": "Y",
       "attack": "Y",
-      "defence": "N"
+      "defence": "P"
     },
     "guessed": [
       "テンポ",
-      "リスク",
-      "奪った直後"
+      "2トップと中盤2人の左右",
+      "自陣の守備の配置"
     ],
     "sources": [
       "sb-manutd99",
-      "gwr-treble"
+      "gwr-treble",
+      "cv442",
+      "tf9",
+      "wis99"
     ]
   },
   "classic-2004-invincible": {
     "name": "アーセナル 2004（ベンゲル）",
     "group": "世界",
     "why": "リーグ無敗優勝。奪ってから数秒でゴールへ届く速さで時代を変えた。",
-    "how": "最前線は左へ流れ、左MFが中へ入る。空いた外をサイドバックが駆け上がる。",
+    "how": "中くらいの高さでまとまって構え、奪った瞬間に一気に攻める。最前線のアンリは左へ流れ、左MFが中へ入り、空いた外をサイドバックが駆け上がる。",
     "confidence": "中",
     "evidence": {
       "formation": "Y",
@@ -264,11 +269,11 @@ export const CLASSIC_TEAM_NAMES = {
       "defence": "Y"
     },
     "guessed": [
-      "組み立て",
-      "リスク"
+      "自陣の守備の配置"
     ],
     "sources": [
-      "tff-invincibles"
+      "tff-invincibles",
+      "pdl_ars"
     ]
   },
   "classic-2004-underdog": {
@@ -286,7 +291,8 @@ export const CLASSIC_TEAM_NAMES = {
       "組み立て",
       "幅",
       "プレス強度",
-      "中盤から前の並び"
+      "中盤から前の並び",
+      "奪った直後"
     ],
     "sources": [
       "tft-greece",
@@ -327,9 +333,7 @@ export const CLASSIC_TEAM_NAMES = {
       "defence": "Y"
     },
     "guessed": [
-      "テンポ",
-      "ライン高さ",
-      "奪った直後"
+      "ライン高さ"
     ],
     "sources": [
       "sv-barca11"
@@ -420,44 +424,43 @@ export const CLASSIC_TEAM_NAMES = {
     "name": "リバプール 2019（クロップ）",
     "group": "世界",
     "why": "サイドバックが司令塔。クロスとアシストを両サイドバックが量産して欧州王者に。",
-    "how": "3トップは狭く並び、中央の1人が下がる。空いた外を両サイドバックが上がり、中盤3人が穴を埋める。",
-    "confidence": "中",
+    "how": "前の3人が内側で相手を引きつけ、空いた外を両サイドバックが上がってクロスを入れる。守備も4-3-3のまま高い位置から寄せ、失ったらすぐ奪い返す。",
+    "confidence": "高",
     "evidence": {
       "formation": "Y",
       "attack": "Y",
       "defence": "Y"
     },
     "guessed": [
-      "テンポ",
-      "幅",
       "リスク",
-      "ライン高さ",
-      "奪った直後"
+      "自陣の守備の配置"
     ],
     "sources": [
-      "cv-klopp"
+      "cv-klopp",
+      "cv_ars",
+      "cv_bay",
+      "tia"
     ]
   },
   "classic-2023-3241": {
     "name": "マンチェスター・C 2023（グアルディオラ）",
     "group": "世界",
     "why": "センターバックが中盤へ上がる3-2-4-1で三冠。配置が局面で変わる時代の象徴。",
-    "how": "攻撃は3-2-4-1、守備は4-4-2。右のセンターバックが中盤へ入り、両ウイングは大外に張る。",
-    "confidence": "中",
+    "how": "センターバックの1人が中盤へ上がり、攻撃は3-2-4-1、守備は4-4-2。両ウイングは大外に張り、最前線へのクロスも増やした。後ろに5人を残して逆襲に備える。",
+    "confidence": "高",
     "evidence": {
       "formation": "Y",
       "attack": "Y",
       "defence": "Y"
     },
     "guessed": [
-      "テンポ",
-      "ライン高さ",
-      "プレス強度",
-      "失った直後",
-      "奪った直後"
+      "ライン高さ"
     ],
     "sources": [
-      "cv-city23"
+      "cv-city23",
+      "cv_treble",
+      "opta_city",
+      "bc_city"
     ]
   },
   "classic-2023-baitpress": {
@@ -474,7 +477,8 @@ export const CLASSIC_TEAM_NAMES = {
     "guessed": [
       "ライン高さ",
       "プレス開始位置",
-      "守り方"
+      "守り方",
+      "奪った直後"
     ],
     "sources": [
       "tms-brighton",
@@ -493,9 +497,7 @@ export const CLASSIC_TEAM_NAMES = {
       "defence": "Y"
     },
     "guessed": [
-      "テンポ",
-      "ライン高さ",
-      "失った直後"
+      "ライン高さ"
     ],
     "sources": [
       "cv-alonso",
@@ -506,7 +508,7 @@ export const CLASSIC_TEAM_NAMES = {
     "name": "ジュビロ磐田 2001（N-BOX）",
     "group": "日本",
     "why": "ウイングバックを置かない3-5-2。四角形の真ん中に名波を置き、「世界でも類を見ない」と評された。",
-    "how": "前の2人が外へ追い込み、四角形の選手が左右で挟む。中央の1人がどこへでも加勢する。",
+    "how": "中盤の5人を中央に集め、外はあえて空ける。前の2人が外へ追い込み、四角形の選手が囲んで奪う。攻撃では右の前の選手がゴール前へ、右の後ろの選手も飛び出す。",
     "confidence": "中",
     "evidence": {
       "formation": "Y",
@@ -514,93 +516,91 @@ export const CLASSIC_TEAM_NAMES = {
       "defence": "Y"
     },
     "guessed": [
-      "組み立て",
-      "テンポ",
-      "幅",
-      "ライン高さ",
-      "失った直後"
+      "攻撃の配置の細部"
     ],
     "sources": [
       "sp-nbox1",
-      "sp-nbox5"
+      "sp-nbox5",
+      "sp_nbox15",
+      "fs_nbox"
     ]
   },
   "classic-2012-415": {
     "name": "サンフレッチェ広島 2012（森保）",
     "group": "日本",
     "why": "攻撃は4-1-5、守備は5-4-1。前任者が作った可変の形に守備を足し、J1を制した。",
-    "how": "ボランチの1人が最終ラインへ下り、左右のCBが外へ開く。前線は5人が横いっぱいに並ぶ。",
-    "confidence": "中",
+    "how": "守る時は自陣の深くに5-4-1のブロックを作り、すき間を消す。奪うとボランチの1人が最終ラインへ下り、前線に5人が並ぶ。中央への縦パスを合図に、連係で崩す。",
+    "confidence": "高",
     "evidence": {
       "formation": "Y",
       "attack": "Y",
-      "defence": "P"
+      "defence": "Y"
     },
     "guessed": [
-      "幅",
-      "ライン高さ",
-      "プレス開始位置",
-      "コンパクトさ"
+      "失った直後",
+      "奪った直後"
     ],
     "sources": [
       "num-hiroshima",
       "sp-hiroshima",
       "fc-hiroshima",
-      "fc-hiroshima2"
+      "fc-hiroshima2",
+      "spn_hiro",
+      "fbista_mori"
     ]
   },
   "classic-2014-running343": {
     "name": "湘南ベルマーレ 2014（曺貴裁）",
     "group": "日本",
     "why": "「湘南スタイル」。31勝8分3敗でJ2を独走し、走って奪う攻撃的な3バックを示した。",
-    "how": "全員で前から寄せ、奪ったら人数をかけて前へ。3バックの1人も攻撃に加わる。",
-    "confidence": "中",
+    "how": "全員で前から寄せ、外されたら5-4-1で自陣を固める。攻撃では左右のセンターバックがウイングバックを追い越し、クロスまで上げる。",
+    "confidence": "高",
     "evidence": {
       "formation": "Y",
       "attack": "Y",
       "defence": "Y"
     },
     "guessed": [
-      "組み立て",
-      "ライン高さ",
-      "コンパクトさ",
       "奪った直後",
-      "失った直後"
+      "ライン高さ"
     ],
     "sources": [
       "num-shonan",
       "lab-shonan",
-      "lab-shonan-col"
+      "lab-shonan-col",
+      "pal",
+      "lab_sho",
+      "sp_sho14"
     ]
   },
   "classic-2019-invertedsb": {
     "name": "横浜F・マリノス 2019（ポステコグルー）",
     "group": "日本",
     "why": "内側へ入るサイドバックと大外のウイングで、支配率63%の攻撃的な優勝。",
-    "how": "サイドバックが中盤の内側に立ち、ウイングを大外で1対1にする。",
-    "confidence": "中",
+    "how": "サイドバックが中盤の内側に立ち、ウイングを大外で1対1にする。ボールを持って相手を押し込み、高いラインと敵陣からのプレスですぐ奪い返す。",
+    "confidence": "高",
     "evidence": {
       "formation": "Y",
       "attack": "Y",
-      "defence": "N"
+      "defence": "Y"
     },
     "guessed": [
-      "テンポ",
       "リスク",
-      "ライン高さ",
-      "プレス開始位置",
-      "失った直後"
+      "自陣の守備の配置"
     ],
     "sources": [
       "blog-marinos",
-      "fc-marinos"
+      "fc-marinos",
+      "dg_fm",
+      "lab_fm",
+      "lab_fms"
     ]
   },
   "classic-2011-compact442": {
     "name": "なでしこジャパン 2011（佐々木則夫）",
     "group": "日本",
     "why": "女子W杯優勝。男女を通じてアジア勢で初めて。小柄でも、つなぎと連動した守備で勝てることを示した。",
-    "how": "前線がパスコースを限定し、ボランチのところで奪う。中盤から人数をかけてつなぐ。",
+    "how": "前線から連動して追い込み、中盤で奪う。奪ったら素早い逆襲と、短いパスでの組み立てを使い分ける。両サイドバックも攻め上がる。",
     "confidence": "中",
     "evidence": {
       "formation": "Y",
@@ -608,89 +608,90 @@ export const CLASSIC_TEAM_NAMES = {
       "defence": "Y"
     },
     "guessed": [
-      "守り方",
-      "コンパクトさ",
-      "失った直後"
+      "自陣の守備の配置",
+      "ライン高さ"
     ],
     "sources": [
       "num-nadeshiko",
       "num-nadeshiko2",
       "wiki-wwc11",
       "fc-nadeshiko",
-      "imidas-nadeshiko"
+      "imidas-nadeshiko",
+      "spn_nade"
     ]
   },
   "classic-1997-hs-wide": {
     "name": "東福岡高校 1997（志波芳則）",
     "group": "高校",
     "why": "高校サッカー史上初の三冠。横幅68mをすべて使うサイド攻撃。",
-    "how": "両翼を大外に張らせ、内側の2人が前へ出る4-1-4-1。",
-    "confidence": "低",
+    "how": "両翼に速い選手を張らせて横幅いっぱいに攻める。最前線の後ろに技術のある2人が並び、中央の崩しも作る。",
+    "confidence": "中",
     "evidence": {
-      "formation": "P",
+      "formation": "Y",
       "attack": "Y",
       "defence": "N"
     },
     "guessed": [
-      "組み立て",
       "テンポ",
-      "リスク",
-      "奪った直後",
-      "1997年度の並び（4-1-4-1は同校の伝統としての記述）"
+      "守備の指示と配置",
+      "ライン高さ"
     ],
     "sources": [
       "num-higashi",
-      "sp-higashi"
+      "sp-higashi",
+      "spn_kaneko",
+      "nishi",
+      "spn_higashi"
     ]
   },
   "classic-2000-hs-run": {
     "name": "国見高校 2000（小嶺忠敏）",
     "group": "高校",
     "why": "総体・国体・選手権の三冠。選手権を6度制した名門の、走力の堅守速攻。",
-    "how": "堅く守り、前線へのロングボールに全員が走って追いつく。",
-    "confidence": "低",
+    "how": "組織で守りを固め、奪ったら長いボールで一気に前へ。一番走れる選手をウイングバックに置き、縦へ突破させる。",
+    "confidence": "中",
     "evidence": {
-      "formation": "N",
+      "formation": "Y",
       "attack": "Y",
       "defence": "P"
     },
     "guessed": [
-      "テンポ",
-      "幅",
       "プレス強度",
-      "守り方",
-      "陣形",
-      "配置"
+      "2000年度の細かい並び"
     ],
     "sources": [
       "gk-kunimi",
       "sk-kunimi",
       "spaia-kunimi",
-      "sp-kunimi"
+      "sp-kunimi",
+      "spn_kunimi",
+      "blog_kunimi09"
     ]
   },
   "classic-2005-hs-sexy": {
     "name": "野洲高校 2005（山本佳司）",
     "group": "高校",
     "why": "「セクシーフットボール」。ヒールやノールックでつなぎ、高校サッカーの見方を変えた。",
-    "how": "サイドで仕掛ける2人とトップ下が近い距離で絡み、ボランチも前線へ駆け上がる。止めずに裏やサイドへ出す。",
-    "confidence": "低",
+    "how": "底の1人が長短のパスを左右へ散らし、両ワイドがドリブルで仕掛ける。トップ下のスルーパスに、もう1人のボランチまで駆け上がる。",
+    "confidence": "中",
     "evidence": {
-      "formation": "N",
+      "formation": "P",
       "attack": "Y",
       "defence": "N"
     },
     "guessed": [
-      "組み立て",
-      "奪った直後",
-      "陣形",
-      "配置"
+      "奪った直後の強さ",
+      "守備の配置",
+      "ライン高さ"
     ],
     "sources": [
       "num-yasu",
       "num-yasu2",
       "spaia-yasu",
-      "sp-yasu"
+      "sp-yasu",
+      "sp_yasu2",
+      "sp_inui",
+      "num_yasu3"
     ]
   },
   "classic-2021-hs-intensity": {
@@ -707,7 +708,6 @@ export const CLASSIC_TEAM_NAMES = {
     "guessed": [
       "幅",
       "ライン高さ",
-      "コンパクトさ",
       "配置の細部"
     ],
     "sources": [
@@ -715,6 +715,178 @@ export const CLASSIC_TEAM_NAMES = {
       "jfa-aomori",
       "sp-aomori"
     ]
+  }
+};
+
+// 出典キー → 題名とURL。names の sources のうち URL でないものが指す（旧来のキーは未登録）。
+export const CLASSIC_TEAM_SOURCES = {
+  "spn_kaneko": {
+    "title": "スポーツナビ（金古聖司と三冠）",
+    "url": "https://sports.yahoo.co.jp/column/detail/202012100007-spnavi"
+  },
+  "nishi": {
+    "title": "西日本スポーツ（雪の決勝）",
+    "url": "https://nishispo.nishinippon.co.jp/article/789529"
+  },
+  "spn_higashi": {
+    "title": "スポーツナビ（東福岡の超オープン攻撃）",
+    "url": "https://sports.yahoo.co.jp/column/detail/200909130005-spnavi"
+  },
+  "btb": {
+    "title": "Box to Box（ウィンブルドン、仏語）",
+    "url": "https://box-to-box.be/wimbledon-fc-crazy-gang-et-kick-and-rush/"
+  },
+  "tft_wim": {
+    "title": "These Football Times（クレイジー・ギャング）",
+    "url": "https://thesefootballtimes.co/2015/02/10/remembering-wimbledons-crazy-gang/"
+  },
+  "espn88": {
+    "title": "ESPN（1988年FA杯決勝）",
+    "url": "http://en.espn.co.uk/espn/sport/story/22265.html"
+  },
+  "spn_kunimi": {
+    "title": "スポーツナビ（小嶺監督と選ぶ国見の11人）",
+    "url": "https://sports.yahoo.co.jp/column/detail/202112080003-spnavi?p=2"
+  },
+  "blog_kunimi09": {
+    "title": "フットボールと音楽三昧（2009年の国見の試合、個人ブログ）",
+    "url": "https://hatsunomio.hatenadiary.org/entry/20090214/p2"
+  },
+  "sp_yasu2": {
+    "title": "web Sportiva（野洲が日本一になるまで 2頁）",
+    "url": "https://sportiva.shueisha.co.jp/clm/football/jleague_other/2019/12/25/14_split/?page=2"
+  },
+  "sp_inui": {
+    "title": "web Sportiva（乾貴士と野洲）",
+    "url": "https://sportiva.shueisha.co.jp/clm/football/jleague_other/2025/10/07/post_129/"
+  },
+  "num_yasu3": {
+    "title": "Number（野洲の決勝点、公開部分）",
+    "url": "https://number.bunshun.jp/premier/articles/18254"
+  },
+  "cv442": {
+    "title": "The Coaches' Voice（4-4-2）",
+    "url": "https://learning.coachesvoice.com/cv/4-4-2-football-tactics-ferguson-simeone-hasenhuttl-dyche/"
+  },
+  "tf9": {
+    "title": "The False 9（1999年のマンU）",
+    "url": "https://thefalse9.com/2026/11/man-utd-1999-tactics-ferguson-treble.html"
+  },
+  "wis99": {
+    "title": "World in Sport（1999年の三冠）",
+    "url": "https://worldinsport.com/man-united-treble-1999/"
+  },
+  "dg_fm": {
+    "title": "Daryl Gouilard（2019年の横浜FM）",
+    "url": "https://darylgouilard.medium.com/how-ange-postecoglou-helped-yokohama-f-marinos-won-the-j-league-title-in-2019-a69f12da70c"
+  },
+  "lab_fm": {
+    "title": "Football LAB（横浜FM 2019の数字）",
+    "url": "https://www.football-lab.jp/y-fm?year=2019"
+  },
+  "lab_fms": {
+    "title": "Football LAB（横浜FM 2019のスタイル指標）",
+    "url": "https://www.football-lab.jp/y-fm/style/?year=2019"
+  },
+  "cv_ars": {
+    "title": "The Coaches' Voice（2019年8月 アーセナル戦）",
+    "url": "https://learning.coachesvoice.com/tactical-analysis-premier-league-liverpool-3-arsenal-1/"
+  },
+  "cv_bay": {
+    "title": "The Coaches' Voice（2019年3月 バイエルン戦）",
+    "url": "https://learning.coachesvoice.com/tactical-analysis-bayern-munich-1-liverpool-3-sadio-mane-virgil-van-dyke/"
+  },
+  "tia": {
+    "title": "This Is Anfield（最終ラインの高さ）",
+    "url": "https://www.thisisanfield.com/2019/08/analysing-liverpools-new-defensive-line-the-reasons-for-it-and-how-it-will-improve/"
+  },
+  "sp_nbox15": {
+    "title": "web Sportiva（N-BOX 2017年2月 5頁）",
+    "url": "https://sportiva.shueisha.co.jp/clm/football/jleague_other/2017/02/21/15n_box_split/?page=5"
+  },
+  "fs_nbox": {
+    "title": "フリースタイル（N-BOXの解説）",
+    "url": "https://freestyle-football.net/2026/08/20/n-box/"
+  },
+  "pal": {
+    "title": "pal-9999のサッカーレポート（湘南2014、個人ブログ）",
+    "url": "https://pal-9999.hatenablog.com/entry/2014/12/13/012052"
+  },
+  "lab_sho": {
+    "title": "Football LAB（湘南2014の数字）",
+    "url": "https://www.football-lab.jp/shon?year=2014"
+  },
+  "sp_sho14": {
+    "title": "web Sportiva（2014年5月、湘南の開幕12連勝）",
+    "url": "https://sportiva.shueisha.co.jp/clm/football/jleague_other/2014/05/10/12/"
+  },
+  "tonma": {
+    "title": "とんま天狗は雲の上（1993年開幕戦、個人ブログ）",
+    "url": "https://tonma.hatenablog.com/entry/2020/04/11/092852"
+  },
+  "note93": {
+    "title": "note（1993年開幕戦の並び）",
+    "url": "https://note.com/sakatokulife/n/nbb1f018d9c63"
+  },
+  "spn_hiro": {
+    "title": "スポーツナビ（2012年の広島）",
+    "url": "https://sports.yahoo.co.jp/column/detail/201208130009-spnavi"
+  },
+  "fbista_mori": {
+    "title": "footballista（森保一の徹底分析）",
+    "url": "https://www.footballista.jp/special/50017"
+  },
+  "real_shizu": {
+    "title": "REAL SPORTS（静岡学園・川口監督）",
+    "url": "https://real-sports.jp/page/articles/202312260/"
+  },
+  "sp_shizu": {
+    "title": "web Sportiva（静岡学園の逆転優勝）",
+    "url": "https://sportiva.shueisha.co.jp/clm/football/jleague_other/2020/01/14/___split_15/"
+  },
+  "sm_shizu": {
+    "title": "サカママ（第98回選手権の総括）",
+    "url": "https://soccermama.jp/node/2261"
+  },
+  "cv_treble": {
+    "title": "The Coaches' Voice（2022-23年のマンC）",
+    "url": "https://learning.coachesvoice.com/cv/manchester-city-pep-guardiola-treble-tactics-haaland/"
+  },
+  "opta_city": {
+    "title": "Opta Analyst（2022-23年のマンC）",
+    "url": "https://theanalyst.com/2023/02/erling-haaland-man-city-premier-league-2022-23"
+  },
+  "bc_city": {
+    "title": "Betcity（マンCの戦術 2022-23）",
+    "url": "https://betcity.co.uk/inside-pep-guardiolas-masterplan-manchester-citys-tactics-explained-2022-23/"
+  },
+  "spn_nade": {
+    "title": "スポーツナビ（2011年のなでしこと比べて）",
+    "url": "https://sports.yahoo.co.jp/official/detail/2023081000031-spnaviow"
+  },
+  "thb_milan": {
+    "title": "The Half-Space（1989年 レアル戦の分析）",
+    "url": "https://thehalfspacedotblog.wordpress.com/2019/01/09/ac-milan-vs-real-madrid-1988-89-semi-final-second-leg-tactical-analysis/"
+  },
+  "tf9_milan": {
+    "title": "The False 9（サッキの戦術）",
+    "url": "https://thefalse9.com/2026/11/arrigo-sacchi-tactics.html"
+  },
+  "p4_hun": {
+    "title": "Passion4FM（1953年のハンガリー）",
+    "url": "https://www.passion4fm.com/gusztav-sebes-hungary-1953-magical-magyars-football-manager-tactics/"
+  },
+  "wcc_bra": {
+    "title": "WCC（ブラジルの戦術の変化、PDF）",
+    "url": "https://assets.ngin.com/attachments/document/0003/1458/WCC_The_Tactical_Evolution_of_Brazilian_Soccer.pdf"
+  },
+  "hm_bra82": {
+    "title": "Holding Midfield（1982年 ブラジル対イタリア）",
+    "url": "https://www.holdingmidfield.com/retrospective-brazil-2-3-italy-1982/"
+  },
+  "pdl_ars": {
+    "title": "Ponta de Lança（アーセナルの無敗優勝）",
+    "url": "https://pontadelancafm.substack.com/p/the-invincibles"
   }
 };
 
@@ -927,7 +1099,7 @@ export const CLASSIC_TEAM_TACTICS = [
     ],
     "tactics": {
       "build": -0.5,
-      "tempo": 0.5,
+      "tempo": 0,
       "width": 0.5,
       "attack": 0,
       "risk": 0.5,
@@ -955,11 +1127,11 @@ export const CLASSIC_TEAM_TACTICS = [
           "3e"
         ],
         [
-          "1b 2b",
+          "2a 2b",
           "1c",
-          "1d 2d",
-          "2b 2c",
-          "2c 2d",
+          "2d 2e",
+          "1b 2b 2c",
+          "3c 3d",
           "3c 4c",
           "4a",
           "4b 5b 5c",
@@ -967,11 +1139,11 @@ export const CLASSIC_TEAM_TACTICS = [
           "4e"
         ],
         [
-          "2b",
-          "2c",
-          "2d",
-          "3b 3c",
-          "3c 3d",
+          "2a 3a",
+          "1c 2c",
+          "2e 3e",
+          "2b 2c",
+          "4d",
           "4c",
           "4a 5a",
           "5b 5c",
@@ -994,7 +1166,7 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "1b 2b 2c",
-          "1c 2c",
+          "1c",
           "1d 2c 2d",
           "2b 2c",
           "2c 2d",
@@ -1006,7 +1178,7 @@ export const CLASSIC_TEAM_TACTICS = [
         ],
         [
           "0b 0c 1b",
-          "0c 1c",
+          "0c",
           "0c 0d 1d",
           "0c 1b 1c",
           "0c 1c 1d",
@@ -1084,16 +1256,16 @@ export const CLASSIC_TEAM_TACTICS = [
     "tactics": {
       "build": 0,
       "tempo": 0,
-      "width": 0.5,
-      "attack": 0.5,
+      "width": 0,
+      "attack": 0,
       "risk": 0,
-      "line": 0,
+      "line": 0.5,
       "pressZone": 0,
       "pressPower": 0,
       "defStyle": -0.5,
       "compact": 0,
       "trap": 0,
-      "onWin": 0.5,
+      "onWin": 0,
       "onLose": 0
     },
     "zones": {
@@ -1118,19 +1290,19 @@ export const CLASSIC_TEAM_TACTICS = [
           "3b 3c",
           "3c 3d",
           "3a 4a",
-          "4b 4c 5c",
+          "4b 4c",
           "4c 4d 5c",
           "4e 5e"
         ],
         [
-          "2a 3a 3b",
+          "3a",
           "2b 2c",
           "2c 2d",
           "2e 3d 3e",
           "3b 3c 4b",
           "3c 3d 4d",
           "4a",
-          "5b 5c",
+          "4b 4c 5c",
           "5c 5d",
           "5e"
         ]
@@ -1576,11 +1748,11 @@ export const CLASSIC_TEAM_TACTICS = [
     ],
     "tactics": {
       "build": -1,
-      "tempo": 0.5,
+      "tempo": 0,
       "width": -0.5,
       "attack": -0.5,
       "risk": 1,
-      "line": 0,
+      "line": 0.5,
       "pressZone": 0,
       "pressPower": 0,
       "defStyle": 0,
@@ -1607,7 +1779,7 @@ export const CLASSIC_TEAM_TACTICS = [
           "2a 3a",
           "1b 2b 2c",
           "1d 2c 2d",
-          "1e 2d 2e",
+          "2e 3e",
           "2b 2c 3c",
           "2c 2d 3c",
           "3b 3c 4b",
@@ -1619,7 +1791,7 @@ export const CLASSIC_TEAM_TACTICS = [
           "3a 3b",
           "2b 2c",
           "2c 2d",
-          "2e 3d 3e",
+          "3d 3e",
           "3b 3c",
           "3c 3d",
           "4b 4c",
@@ -1853,17 +2025,17 @@ export const CLASSIC_TEAM_TACTICS = [
     "tactics": {
       "build": 1,
       "tempo": 1,
-      "width": 0.5,
+      "width": 0,
       "attack": 0.5,
       "risk": 0.5,
-      "line": 0.5,
-      "pressZone": 0.5,
+      "line": 0,
+      "pressZone": 1,
       "pressPower": 1,
       "defStyle": 0,
       "compact": 0,
       "trap": 0,
       "onWin": 1,
-      "onLose": 0.5
+      "onLose": 0
     },
     "zones": {
       "att": [
@@ -1876,7 +2048,7 @@ export const CLASSIC_TEAM_TACTICS = [
           "1b 1c",
           "1c 1d",
           "2d 2e",
-          "3b 3c 4b",
+          "4c",
           "3c 3d 4d"
         ],
         [
@@ -1886,9 +2058,9 @@ export const CLASSIC_TEAM_TACTICS = [
           "1e 2d 2e",
           "3a 3b 4a",
           "3b 3c",
-          "3c 3d",
+          "2c 3c",
           "3d 3e 4e",
-          "4b 5b 5c",
+          "5b 5c",
           "4d 5c 5d"
         ],
         [
@@ -1897,10 +2069,10 @@ export const CLASSIC_TEAM_TACTICS = [
           "2c 2d",
           "2e 3d 3e",
           "3a 4a 4b",
-          "3b 3c 4b",
-          "3c 3d 4d",
+          "3b 4b 4c",
+          "3c 3d",
           "3e 4d 4e",
-          "5b 5c",
+          "5c",
           "5c 5d"
         ]
       ],
@@ -1968,7 +2140,7 @@ export const CLASSIC_TEAM_TACTICS = [
       "compact": 1,
       "trap": 0,
       "onWin": 0.5,
-      "onLose": 0.5
+      "onLose": 1
     },
     "zones": {
       "att": [
@@ -2039,12 +2211,12 @@ export const CLASSIC_TEAM_TACTICS = [
           "0b 0c 1c",
           "0c 0d 1c",
           "0d 1d",
-          "1b 2b",
+          "1a 1b",
           "1b 1c",
           "1c 1d",
-          "1d 2d",
-          "2b 2c 3c",
-          "2c 2d 3c"
+          "1d 1e",
+          "2c",
+          "3c"
         ]
       ]
     },
@@ -2111,11 +2283,11 @@ export const CLASSIC_TEAM_TACTICS = [
     },
     "tactics": {
       "build": -1,
-      "tempo": -0.5,
+      "tempo": 0,
       "width": 1,
       "attack": 0,
       "risk": 0.5,
-      "line": 0.5,
+      "line": 1,
       "pressZone": 0,
       "pressPower": 0,
       "defStyle": 0,
@@ -2222,16 +2394,16 @@ export const CLASSIC_TEAM_TACTICS = [
     "tactics": {
       "build": 0,
       "tempo": 0.5,
-      "width": 1,
-      "attack": 1,
-      "risk": 0.5,
-      "line": 0,
+      "width": 0.5,
+      "attack": 0.5,
+      "risk": 0,
+      "line": 0.5,
       "pressZone": 0,
       "pressPower": 0,
       "defStyle": 0,
       "compact": 0,
       "trap": 0,
-      "onWin": 0.5,
+      "onWin": 1,
       "onLose": 0
     },
     "zones": {
@@ -2241,12 +2413,12 @@ export const CLASSIC_TEAM_TACTICS = [
           "0b 0c 1b",
           "0c 0d 1d",
           "0e 1e",
-          "2a",
+          "2a 2b",
           "1b 1c",
           "1c 1d",
-          "2e",
+          "2d 2e",
           "3b 3c 4b",
-          "3c 3d 4d"
+          "3c 3d"
         ],
         [
           "1a 2a 2b",
@@ -2255,22 +2427,22 @@ export const CLASSIC_TEAM_TACTICS = [
           "1e 2d 2e",
           "3a 4a",
           "3b 3c",
-          "3c 3d",
+          "2c 3c",
           "3e 4e",
           "4b 5b 5c",
-          "4d 5c 5d"
+          "4c 4d"
         ],
         [
-          "2a 3a 3b",
+          "3a",
           "2b 2c",
           "2c 2d",
-          "2e 3d 3e",
-          "4a",
-          "3b 3c 4b",
-          "3c 3d 4d",
-          "4e",
+          "3e",
+          "4a 4b",
+          "4b 4c",
+          "3c",
+          "4d 4e",
           "5b 5c",
-          "5c 5d"
+          "4c 4d 5c"
         ]
       ],
       "def": [
@@ -2313,7 +2485,12 @@ export const CLASSIC_TEAM_TACTICS = [
       ]
     },
     "fallbackFormation": "4-4-2",
-    "label": "4-4-2"
+    "label": "4-4-2",
+    "instrBySlot": {
+      "10": {
+        "free": 0.5
+      }
+    }
   },
   {
     "id": "classic-2004-invincible",
@@ -2325,16 +2502,16 @@ export const CLASSIC_TEAM_TACTICS = [
     ],
     "formation": "4-4-1-1",
     "tactics": {
-      "build": -0.5,
+      "build": 0,
       "tempo": 1,
       "width": 0,
       "attack": 0,
-      "risk": 0.5,
+      "risk": 0,
       "line": 0,
       "pressZone": 0,
       "pressPower": 0,
       "defStyle": 0,
-      "compact": 0,
+      "compact": 0.5,
       "trap": 0,
       "onWin": 1,
       "onLose": 0
@@ -2418,7 +2595,15 @@ export const CLASSIC_TEAM_TACTICS = [
       ]
     },
     "fallbackFormation": "4-4-1-1",
-    "label": "4-4-1-1"
+    "label": "4-4-1-1",
+    "instrBySlot": {
+      "9": {
+        "free": 0.5
+      },
+      "10": {
+        "free": 0.5
+      }
+    }
   },
   {
     "id": "classic-2004-underdog",
@@ -2433,7 +2618,7 @@ export const CLASSIC_TEAM_TACTICS = [
       "build": 0.5,
       "tempo": 0,
       "width": 0.5,
-      "attack": 1,
+      "attack": 0.5,
       "risk": -0.5,
       "line": -0.5,
       "pressZone": -0.5,
@@ -2441,7 +2626,7 @@ export const CLASSIC_TEAM_TACTICS = [
       "defStyle": 1,
       "compact": 0.5,
       "trap": 0,
-      "onWin": 0,
+      "onWin": 0.5,
       "onLose": 0
     },
     "zones": {
@@ -2541,10 +2726,10 @@ export const CLASSIC_TEAM_TACTICS = [
       "attack": 0,
       "risk": -0.5,
       "line": -0.5,
-      "pressZone": -0.5,
+      "pressZone": 0,
       "pressPower": 0,
       "defStyle": 0.5,
-      "compact": 1,
+      "compact": 0.5,
       "trap": 0,
       "onWin": 1,
       "onLose": 0
@@ -2644,7 +2829,7 @@ export const CLASSIC_TEAM_TACTICS = [
     },
     "tactics": {
       "build": -1,
-      "tempo": -0.5,
+      "tempo": 0,
       "width": 0.5,
       "attack": -0.5,
       "risk": 0,
@@ -2654,8 +2839,8 @@ export const CLASSIC_TEAM_TACTICS = [
       "defStyle": 0,
       "compact": 0.5,
       "trap": 0,
-      "onWin": -0.5,
-      "onLose": 1
+      "onWin": 0,
+      "onLose": 0.5
     },
     "zones": {
       "att": [
@@ -2867,7 +3052,7 @@ export const CLASSIC_TEAM_TACTICS = [
       "pressZone": -0.5,
       "pressPower": 1,
       "defStyle": 0,
-      "compact": 1,
+      "compact": 0.5,
       "trap": 0,
       "onWin": 1,
       "onLose": 0.5
@@ -3175,11 +3360,11 @@ export const CLASSIC_TEAM_TACTICS = [
     "tactics": {
       "build": 0,
       "tempo": 0.5,
-      "width": 0.5,
+      "width": 0,
       "attack": 0.5,
       "risk": 0.5,
-      "line": 1,
-      "pressZone": 0.5,
+      "line": 0.5,
+      "pressZone": 1,
       "pressPower": 1,
       "defStyle": 0,
       "compact": 0.5,
@@ -3228,10 +3413,10 @@ export const CLASSIC_TEAM_TACTICS = [
       ],
       "def": [
         [
-          "2b",
+          "2b 3b",
           "2b 2c",
           "2c 2d",
-          "2d",
+          "2d 3d",
           "3b 3c",
           "3c",
           "3c 3d",
@@ -3278,19 +3463,19 @@ export const CLASSIC_TEAM_TACTICS = [
     ],
     "formation": "4-2-3-1",
     "tactics": {
-      "build": -1,
+      "build": -0.5,
       "tempo": -0.5,
-      "width": 1,
+      "width": 0.5,
       "attack": 0,
-      "risk": 0,
-      "line": 0.5,
-      "pressZone": 0.5,
-      "pressPower": 0.5,
+      "risk": -0.5,
+      "line": 1,
+      "pressZone": 1,
+      "pressPower": 0,
       "defStyle": 0,
       "compact": 0.5,
       "trap": 0,
-      "onWin": -0.5,
-      "onLose": 1
+      "onWin": 0,
+      "onLose": 0.5
     },
     "zones": {
       "att": [
@@ -3394,7 +3579,7 @@ export const CLASSIC_TEAM_TACTICS = [
       "defStyle": 0.5,
       "compact": 0,
       "trap": 0,
-      "onWin": 0,
+      "onWin": 0.5,
       "onLose": 0
     },
     "zones": {
@@ -3489,7 +3674,7 @@ export const CLASSIC_TEAM_TACTICS = [
     "formation": "3-4-2-1",
     "tactics": {
       "build": -1,
-      "tempo": -0.5,
+      "tempo": 0,
       "width": 0.5,
       "attack": 0,
       "risk": 0,
@@ -3497,10 +3682,10 @@ export const CLASSIC_TEAM_TACTICS = [
       "pressZone": 0.5,
       "pressPower": 0.5,
       "defStyle": 0,
-      "compact": 1,
+      "compact": 0.5,
       "trap": 0,
       "onWin": 0,
-      "onLose": 1
+      "onLose": 0
     },
     "zones": {
       "att": [
@@ -3644,8 +3829,8 @@ export const CLASSIC_TEAM_TACTICS = [
       ]
     ],
     "tactics": {
-      "build": -0.5,
-      "tempo": 0.5,
+      "build": 0,
+      "tempo": 0,
       "width": -0.5,
       "attack": 0,
       "risk": 0,
@@ -3677,7 +3862,7 @@ export const CLASSIC_TEAM_TACTICS = [
           "1c",
           "1d 2d",
           "2b",
-          "2d",
+          "2d 3d",
           "3c",
           "3b 4b",
           "3d 4d",
@@ -3689,10 +3874,10 @@ export const CLASSIC_TEAM_TACTICS = [
           "2c",
           "2d",
           "3b",
-          "3d",
+          "3d 4d",
           "3c 4c",
           "4b 5b",
-          "4d 5d",
+          "5d",
           "5b 5c",
           "5c 5d"
         ]
@@ -3754,18 +3939,18 @@ export const CLASSIC_TEAM_TACTICS = [
     ],
     "formation": "3-4-2-1",
     "tactics": {
-      "build": -1,
+      "build": -0.5,
       "tempo": -0.5,
-      "width": 1,
+      "width": 0,
       "attack": 0,
       "risk": 0,
-      "line": -0.5,
+      "line": 0,
       "pressZone": -0.5,
       "pressPower": 0,
       "defStyle": 0,
-      "compact": 0.5,
+      "compact": 0,
       "trap": 0,
-      "onWin": 0,
+      "onWin": 1,
       "onLose": 0
     },
     "zones": {
@@ -3774,22 +3959,22 @@ export const CLASSIC_TEAM_TACTICS = [
           "0a 1a",
           "0c 0d 1c",
           "0e 1e",
-          "3a",
+          "2a",
           "0b 0c 1b",
           "1c 2c",
-          "3e",
-          "3b",
-          "3d",
+          "2e",
+          "2c 3b 3c",
+          "2c 3c 3d",
           "3c 4c"
         ],
         [
           "1a 2a 2b",
           "1c 2c 2d",
           "1e 2d 2e",
-          "4a",
+          "3a 4a",
           "1b 2b 2c",
           "2c 3c",
-          "4e",
+          "3e 4e",
           "4b",
           "4d",
           "5c"
@@ -3799,7 +3984,7 @@ export const CLASSIC_TEAM_TACTICS = [
           "2c 2d",
           "2d 2e",
           "4a 5a",
-          "2b 2c",
+          "3b",
           "3c",
           "4e 5e",
           "4b 5b",
@@ -3824,24 +4009,24 @@ export const CLASSIC_TEAM_TACTICS = [
           "1b 1c",
           "1c",
           "1c 1d",
-          "1a 1b",
+          "2b 3b",
           "2b 2c",
           "2c 2d",
-          "1d 1e",
-          "2a 2b",
-          "2d 2e",
+          "2d 3d",
+          "3b 3c",
+          "3c 3d",
           "4c"
         ],
         [
           "0b 0c",
           "0c",
           "0c 0d",
-          "0a 0b 1b",
+          "1b",
           "1b 1c",
           "1c 1d",
-          "0d 0e 1d",
-          "1a 1b",
-          "1d 1e",
+          "1d",
+          "2b 2c",
+          "2c 2d",
           "3c"
         ]
       ]
@@ -3859,18 +4044,18 @@ export const CLASSIC_TEAM_TACTICS = [
     ],
     "formation": "3-4-2-1",
     "tactics": {
-      "build": 0.5,
+      "build": 0,
       "tempo": 1,
       "width": 0,
-      "attack": 0,
+      "attack": 0.5,
       "risk": 1,
-      "line": 1,
+      "line": 0.5,
       "pressZone": 1,
       "pressPower": 1,
       "defStyle": 0,
-      "compact": 0.5,
+      "compact": 0,
       "trap": 0,
-      "onWin": 1,
+      "onWin": 0.5,
       "onLose": 1
     },
     "zones": {
@@ -3888,7 +4073,7 @@ export const CLASSIC_TEAM_TACTICS = [
           "3c 4c"
         ],
         [
-          "1b 2b",
+          "2b",
           "1c",
           "2d",
           "3a",
@@ -3900,9 +4085,9 @@ export const CLASSIC_TEAM_TACTICS = [
           "5c"
         ],
         [
-          "2b",
+          "3a 3b",
           "2c",
-          "3d",
+          "3d 3e",
           "4a",
           "3b 4b",
           "3d 4d",
@@ -3964,13 +4149,13 @@ export const CLASSIC_TEAM_TACTICS = [
     ],
     "formation": "4-2-3-1",
     "tactics": {
-      "build": -1,
+      "build": -0.5,
       "tempo": 0.5,
       "width": 1,
       "attack": 0.5,
       "risk": 0.5,
       "line": 1,
-      "pressZone": 0.5,
+      "pressZone": 1,
       "pressPower": 0.5,
       "defStyle": 0,
       "compact": 0,
@@ -4074,14 +4259,14 @@ export const CLASSIC_TEAM_TACTICS = [
       "width": 0,
       "attack": 0,
       "risk": 0.5,
-      "line": 0,
+      "line": 0.5,
       "pressZone": 0.5,
       "pressPower": 0.5,
-      "defStyle": -0.5,
-      "compact": 1,
+      "defStyle": 0,
+      "compact": 0,
       "trap": 0,
-      "onWin": 0,
-      "onLose": 0.5
+      "onWin": 0.5,
+      "onLose": 0
     },
     "zones": {
       "att": [
@@ -4178,14 +4363,14 @@ export const CLASSIC_TEAM_TACTICS = [
       "tempo": 0.5,
       "width": 1,
       "attack": 1,
-      "risk": 0.5,
-      "line": 0,
+      "risk": 0,
+      "line": 1,
       "pressZone": 0,
       "pressPower": 0,
       "defStyle": 0,
       "compact": 0,
       "trap": 0,
-      "onWin": 0.5,
+      "onWin": 0,
       "onLose": 0
     },
     "zones": {
@@ -4209,8 +4394,8 @@ export const CLASSIC_TEAM_TACTICS = [
           "1e 2e",
           "2c 3c",
           "4a",
-          "3b",
-          "3d",
+          "3b 4b",
+          "3d 4d",
           "4e",
           "5c"
         ],
@@ -4221,8 +4406,8 @@ export const CLASSIC_TEAM_TACTICS = [
           "2e 3e",
           "3c",
           "4a 5a",
-          "4b",
-          "4d",
+          "4b 4c 5b",
+          "4c 4d 5d",
           "4e 5e",
           "5c"
         ]
@@ -4286,8 +4471,8 @@ export const CLASSIC_TEAM_TACTICS = [
       "risk": 0,
       "line": 0,
       "pressZone": 0,
-      "pressPower": 1,
-      "defStyle": 1,
+      "pressPower": 0.5,
+      "defStyle": 0,
       "compact": 0,
       "trap": 0,
       "onWin": 1,
@@ -4311,11 +4496,11 @@ export const CLASSIC_TEAM_TACTICS = [
           "1b 2b",
           "1c 2c",
           "1d 2d",
-          "3a",
+          "3a 4a",
           "3b",
           "2c 3c",
           "3d",
-          "3e",
+          "3e 4e",
           "4b 5b 5c",
           "4d 5c 5d"
         ],
@@ -4323,11 +4508,11 @@ export const CLASSIC_TEAM_TACTICS = [
           "2b",
           "2c",
           "2d",
-          "3a 4a",
+          "4a 5a",
           "3b 4b",
           "3c",
           "3d 4d",
-          "3e 4e",
+          "4e 5e",
           "5b 5c",
           "5c 5d"
         ]
@@ -4384,18 +4569,18 @@ export const CLASSIC_TEAM_TACTICS = [
     ],
     "formation": "4-2-3-1",
     "tactics": {
-      "build": -1,
+      "build": -0.5,
       "tempo": 1,
       "width": 0,
       "attack": 0.5,
       "risk": 1,
-      "line": 0,
+      "line": 0.5,
       "pressZone": 0,
       "pressPower": 0,
       "defStyle": 0,
       "compact": 0,
       "trap": 0,
-      "onWin": 0.5,
+      "onWin": 1,
       "onLose": 0
     },
     "zones": {
@@ -4405,7 +4590,7 @@ export const CLASSIC_TEAM_TACTICS = [
           "0b 0c 1b",
           "0c 0d 1d",
           "0e 1e",
-          "1b 1c",
+          "1c 2c",
           "1c 1d",
           "2b 3a 3b",
           "2c 3c",
@@ -4429,8 +4614,8 @@ export const CLASSIC_TEAM_TACTICS = [
           "2b 2c",
           "2c 2d",
           "2e 3d 3e",
-          "3b 3c",
-          "3c 3d 4d",
+          "2c 3c",
+          "3d 4d",
           "4b",
           "4c 5c",
           "4d 4e 5d",
@@ -4505,11 +4690,11 @@ export const CLASSIC_TEAM_TACTICS = [
       "width": 0.5,
       "attack": 1,
       "risk": 0,
-      "line": 0.5,
+      "line": 1,
       "pressZone": 1,
       "pressPower": 1,
       "defStyle": 0,
-      "compact": 0.5,
+      "compact": 0,
       "trap": 0,
       "onWin": 1,
       "onLose": 1

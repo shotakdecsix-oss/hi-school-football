@@ -71,12 +71,12 @@ async function openTactics(page, mode) {
     await button(page, '戦術').click();
   } else if (mode === 'pro') {
     await page.goto(base + '/pro.html?go=continue');
-    await page.locator('.sx.pro .bar-nav').getByRole('button', { name: /先発/ }).click();
+    await page.locator('.sx.pro .bar-nav').getByRole('button', { name: /戦術/ }).click();
   } else {
     await page.goto(base + '/national.html?go=continue');
     await button(page, '戦術').click();
   }
-  if (mode !== 'pro') await openPresetTab(page);
+  await openPresetTab(page);
   await button(page, '共用プリセットに保存').waitFor();
   await button(page, '共用プリセットを呼び出す').waitFor();
 }
@@ -162,34 +162,49 @@ async function proCancel(page, dimensions) {
     const store = createProStore();
     return { setup: (await store.latest()).state.setup, slots: (await store.list()).map(({ id, revision }) => ({ id, revision })) };
   });
-  const rows = page.locator('.pro-pick');
-  const formation = page.locator('select').filter({ has: page.locator('option', { hasText: '4-2-3-1' }) }).first();
-  const before = await setup(), lineup = await rows.allTextContents();
-  const tactics = page.locator('.compact-tactics');
-  await button(tactics, '守備').click();
+  // B291: Jの戦術は高校と同じ画面。先発はピッチの札、指示はスタイル、共用プリセットはプリセットのタブ。
+  const tab = async name => {
+    const show = page.getByRole('button', { name: /タブを表示/ });
+    if (await show.count()) await show.click();
+    await page.locator('.tactics-screen > .bar-tabs').getByRole('button', { name, exact: true }).click();
+  };
+  const pins = page.locator('.side-main .player-pin');
+  const formation = page.locator('select[aria-label="フォメ"]');
   const line = page.getByLabel('ライン高さ', { exact: true });
+  const defense = async () => { await tab('スタイル'); await button(page.locator('.compact-tactics'), '守備').click(); };
+  const lineupText = async () => { await tab('スタメン'); return pins.allTextContents(); };
+  const applyShared = async () => { await tab('プリセット'); await apply(page, '自由な配置'); };
+  const before = await setup(), lineup = await lineupText();
+  await defense();
   const initialLine = await line.inputValue();
-  await apply(page, '自由な配置');
-  assert.match(await page.locator('.pro-library-draft').innerText(), /下書きに反映しました/);
-  assert.equal(await formation.inputValue(), '4-3-3');
-  assert.equal(await line.inputValue(), '1');
+  await applyShared();
+  await page.locator('.tactics-library-bar').getByText('下書き反映', { exact: true }).waitFor();
   assert.ok(await visibleCharacters(page) <= 250, 'Jリーグの下書き画面が250字を超えています');
   await screenshot(page, 'pro-draft-' + dimensions);
+  await lineupText();
+  assert.equal(await formation.inputValue(), '4-3-3');
+  await screenshot(page, 'pro-draft-lineup-' + dimensions);
   await formation.selectOption('4-2-3-1');
-  await rows.nth(1).click();
-  await rows.nth(2).click();
+  await button(page, '選手を入れ替える').click();
+  await pins.nth(1).click();
+  await pins.nth(2).click();
+  await button(page, '選手を入れ替える').or(button(page, '入れ替えを終える')).first().click();
+  await defense();
+  assert.equal(await line.inputValue(), '1');
   await line.selectOption('-1');
-  assert.notDeepEqual(await rows.allTextContents(), lineup);
+  assert.notDeepEqual(await lineupText(), lineup);
   assert.deepEqual(await setup(), before);
   await button(page, '取り消す').click();
   assert.equal(await formation.inputValue(), before.setup.formation);
+  assert.deepEqual(await lineupText(), lineup);
+  await defense();
   assert.equal(await line.inputValue(), initialLine);
-  assert.deepEqual(await rows.allTextContents(), lineup);
   assert.deepEqual(await setup(), before);
-  assert.equal(await button(page, '設定を保存').count(), 0);
+  const marks = page.locator('.bar-nav .unsaved-mark');
+  assert.equal(await marks.count(), 0);
 
-  await apply(page, '自由な配置');
-  await button(page, '設定を保存').click();
+  await applyShared();
+  await saveDraft(page);
   await button(page, '取り消す').waitFor({ state: 'hidden' });
   const after = await setup();
   assert.equal(after.setup.tactics.line, 1);
@@ -200,13 +215,40 @@ async function proCancel(page, dimensions) {
   }), 1);
   assert.deepEqual(after.setup.starters, before.setup.starters);
   assert.deepEqual(after.setup.bench, before.setup.bench);
-  assert.equal(after.setup.formation, before.setup.formation);
+  assert.equal(after.setup.formation, '4-3-3'); // 呼び出した共用プリセットの配置
+  assert.equal(after.setup.shape.length, 11);
+  // 高校と同じ「設定を保存」方式。変更だけではセーブへ書かず、タブを移っても下書きが残る
+  const nav = name => page.locator('nav.bar-nav').getByRole('button', { name: new RegExp('^' + name) });
+  const openTactics = async () => { await nav('戦術').click(); await defense(); };
+  const dialog = page.getByRole('dialog', { name: '操作の確認' });
+  const saved = await setup();
+  await defense();
   await line.selectOption('-0.5');
+  await marks.waitFor();
+  await nav('ホーム').click();
+  await openTactics();
+  assert.equal(await line.inputValue(), '-0.5');
+  assert.deepEqual(await setup(), saved);
+  // 未保存のまま試合へ: 戻る → 破棄して進む
+  await nav('ホーム').click();
+  const skip = page.getByRole('button', { name: '結果', exact: true }).first();
+  await skip.click();
+  await dialog.waitFor();
+  for (const b of await dialog.getByRole('button').all()) assert.ok((await b.boundingBox()).height >= 44);
+  await screenshot(page, 'pro-gate-' + dimensions);
+  await button(dialog, '戻る').click();
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(await marks.count(), 1);
+  assert.deepEqual(await setup(), saved);
+  // 保存して進む: セーブへ書いてから試合を始める
+  await skip.click();
+  await button(dialog, '保存して進む').click();
   await page.waitForFunction(async () => {
     const { createProStore } = await import('/sim/pro/store.js');
     return (await createProStore().latest()).state.setup.tactics.line === -.5;
   });
-  console.log('OK Jリーグ: 下書き・取り消し・確定・通常の自動保存 ' + dimensions);
+  await page.locator('main.screen-match').waitFor();
+  console.log('OK Jリーグ: 下書き・取り消し・設定を保存・未保存の確認 ' + dimensions);
 }
 
 async function unavailableStorage(browser) {
@@ -315,7 +357,7 @@ async function historicalNational(page, dimensions) {
   await page.getByRole('img', { name: /6局面の立ち位置/ }).waitFor();
   await page.getByRole('dialog').getByText(/4-1-4-1/).first().waitFor();
   await page.getByText(/役割・6局面の配置もこの大会のものになります/).waitFor();
-  assert.equal(await page.getByLabel('個人指示も入れる').isChecked(), false);
+  assert.equal(await page.getByLabel('個人指示も入れる').isChecked(), true);
   await captureHistorical(page, 'confirm', dimensions);
   await assertUseInView(page, 2010, dimensions);
   await button(page, '戦術の備考').click();

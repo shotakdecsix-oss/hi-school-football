@@ -12,8 +12,7 @@ export const EXTRA_CLASSIC_NAMES = {
       "defence": "P"
     },
     "guessed": [
-      "テンポ",
-      "失った直後"
+      "奪った直後"
     ],
     "sources": [
       "https://lagrinta.fr/?p=35589"
@@ -75,7 +74,8 @@ export const EXTRA_CLASSIC_NAMES = {
       "defence": "Y"
     },
     "guessed": [
-      "組み立て以外のテンポ"
+      "組み立て以外のテンポ",
+      "ライン高さ"
     ],
     "sources": [
       "https://sempremilan.com/milan-3-0-manchester-united-tactical-analysis",
@@ -95,7 +95,8 @@ export const EXTRA_CLASSIC_NAMES = {
       "defence": "Y"
     },
     "guessed": [
-      "守備で中盤の誰が左右に入るか"
+      "守備で中盤の誰が左右に入るか",
+      "ライン高さ"
     ],
     "sources": [
       "https://breakingthelines.com/historical/tactical-analysis-zinedine-zidanes-2016-17-real-madrid-side/",
@@ -137,7 +138,8 @@ export const EXTRA_CLASSIC_NAMES = {
     },
     "guessed": [
       "幅",
-      "ライン高さ"
+      "ライン高さ",
+      "奪った直後"
     ],
     "sources": [
       "https://learning.coachesvoice.com/cv/world-cup-final-2022-tactics-argentina-messi-france-mbappe/",
@@ -157,7 +159,8 @@ export const EXTRA_CLASSIC_NAMES = {
       "defence": "Y"
     },
     "guessed": [
-      "左SBと中盤の細かい立ち位置"
+      "左SBと中盤の細かい立ち位置",
+      "奪った直後"
     ],
     "sources": [
       "https://sportiva.shueisha.co.jp/clm/football/jleague_other/2020/09/23/post_60/?page=3",
@@ -172,21 +175,28 @@ export const EXTRA_CLASSIC_NAMES = {
     "name": "静岡学園高校 2019（川口修）",
     "group": "高校",
     "why": "0-2から3点を返し、24年ぶり2度目の選手権優勝。",
-    "how": "ドリブルと短いパスでボールを持ち続ける。左右の外と中央の選手を使い分ける。",
+    "how": "ドリブルと短いパスでボールを持ち続け、左右の外の選手が仕掛ける。失ったらその場ですぐ奪い返し、また攻める。",
     "confidence": "中",
     "evidence": {
       "formation": "Y",
       "attack": "Y",
-      "defence": "N"
+      "defence": "P"
     },
     "guessed": [
-      "守備の指示すべて",
-      "守備の配置"
+      "プレス強度",
+      "守備の配置",
+      "テンポ",
+      "ライン高さ",
+      "プレス開始位置",
+      "奪った直後"
     ],
     "sources": [
       "https://number.bunshun.jp/articles/-/842174?page=3",
       "https://sportiva.shueisha.co.jp/clm/football/jleague_other/2020/01/10/___split_10/",
-      "https://koko-soccer.com/column/61-2019cs/1015-2019cs74"
+      "https://koko-soccer.com/column/61-2019cs/1015-2019cs74",
+      "real_shizu",
+      "sp_shizu",
+      "sm_shizu"
     ]
   },
   "classic-extra-porto-2004": {
@@ -229,7 +239,9 @@ export const EXTRA_CLASSIC_NAMES = {
     "sources": [
       "https://sportiva.shueisha.co.jp/clm/football/jleague_other/2022/02/11/30/",
       "https://footballwarr.com/verdy-kawasaki-golden-age-members/",
-      "https://ameblo.jp/rue-verdy75016/entry-12871526623.html"
+      "https://ameblo.jp/rue-verdy75016/entry-12871526623.html",
+      "tonma",
+      "note93"
     ]
   },
   "classic-extra-spain-2012": {
@@ -237,15 +249,15 @@ export const EXTRA_CLASSIC_NAMES = {
     "group": "世界",
     "why": "本職のFWを置かない形で欧州を連覇。失点は6試合で1だけ。",
     "how": "短いパスで持ち続け、最前線の選手は中盤へ下がる。幅は左サイドバック。底は2人。",
-    "confidence": "中",
+    "confidence": "高",
     "evidence": {
       "formation": "Y",
       "attack": "Y",
-      "defence": "P"
+      "defence": "Y"
     },
     "guessed": [
-      "ライン高さ",
-      "守備の配置"
+      "自陣の守備の配置",
+      "ライン高さ"
     ],
     "sources": [
       "https://www.uefa.com/MultimediaFiles/Download/TechnicalReport/competitions/EURO/01/86/72/05/1867205_DOWNLOAD.pdf",
@@ -267,18 +279,18 @@ export const EXTRA_CLASSIC_TACTICS = [
     "formation": "4-2-3-1",
     "tactics": {
       "build": -0.5,
-      "tempo": -0.5,
+      "tempo": 0,
       "width": 0.5,
-      "attack": 0.5,
+      "attack": 0,
       "risk": 0.5,
-      "line": -0.5,
+      "line": 0.5,
       "pressZone": -0.5,
       "pressPower": 0,
       "defStyle": 0,
       "compact": 0,
       "trap": 0,
-      "onWin": 0.5,
-      "onLose": -0.5
+      "onWin": 1,
+      "onLose": 0
     },
     "zones": {
       "att": [
@@ -535,12 +547,12 @@ export const EXTRA_CLASSIC_TACTICS = [
     ],
     "formation": "4-2-3-1",
     "tactics": {
-      "build": -1,
+      "build": -0.5,
       "tempo": -0.5,
       "width": 0,
       "attack": 0,
       "risk": 0.5,
-      "line": 0,
+      "line": 0.5,
       "pressZone": 0,
       "pressPower": 0,
       "defStyle": -0.5,
@@ -696,7 +708,7 @@ export const EXTRA_CLASSIC_TACTICS = [
       "width": -0.5,
       "attack": -0.5,
       "risk": 0,
-      "line": 0,
+      "line": 0.5,
       "pressZone": 0,
       "pressPower": 0,
       "defStyle": 0,
@@ -806,7 +818,7 @@ export const EXTRA_CLASSIC_TACTICS = [
       "width": 0.5,
       "attack": 0.5,
       "risk": 0.5,
-      "line": 0,
+      "line": 0.5,
       "pressZone": 0,
       "pressPower": 0,
       "defStyle": 0,
@@ -1075,13 +1087,13 @@ export const EXTRA_CLASSIC_TACTICS = [
       "width": 0,
       "attack": 0,
       "risk": 0,
-      "line": 0,
+      "line": 0.5,
       "pressZone": 0,
       "pressPower": 0.5,
       "defStyle": 0,
       "compact": 0.5,
       "trap": 0,
-      "onWin": 0.5,
+      "onWin": 1,
       "onLose": 0.5
     },
     "zones": {
@@ -1190,9 +1202,9 @@ export const EXTRA_CLASSIC_TACTICS = [
       "pressZone": 1,
       "pressPower": 0.5,
       "defStyle": 0,
-      "compact": 0.5,
+      "compact": 0,
       "trap": 0,
-      "onWin": 0.5,
+      "onWin": 1,
       "onLose": 1
     },
     "zones": {
@@ -1286,19 +1298,19 @@ export const EXTRA_CLASSIC_TACTICS = [
     ],
     "formation": "4-2-3-1",
     "tactics": {
-      "build": -1,
-      "tempo": 0,
+      "build": -0.5,
+      "tempo": 0.5,
       "width": 0.5,
       "attack": 0.5,
       "risk": 0.5,
-      "line": 0,
-      "pressZone": 0,
-      "pressPower": 0,
+      "line": 1,
+      "pressZone": 0.5,
+      "pressPower": 0.5,
       "defStyle": 0,
       "compact": 0,
       "trap": 0,
-      "onWin": 0,
-      "onLose": 0
+      "onWin": 0.5,
+      "onLose": 0.5
     },
     "zones": {
       "att": [
@@ -1636,7 +1648,7 @@ export const EXTRA_CLASSIC_TACTICS = [
       "width": -0.5,
       "attack": -0.5,
       "risk": -0.5,
-      "line": 0,
+      "line": 0.5,
       "pressZone": 0.5,
       "pressPower": 0,
       "defStyle": 0,

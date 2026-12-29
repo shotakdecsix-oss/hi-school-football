@@ -1,4 +1,5 @@
 // B23: 代表の保存内容から、大会・日程の表示を組み立てる。
+import { StandingsTable } from './standingsTable.js';
 import { html, useLayoutEffect, useMemo, useRef, useState } from './vendor/preact-htm.js';
 import { ScreenHelp } from './coachHelp.js';
 import { LineIcon } from './lineIcon.js';
@@ -107,15 +108,12 @@ function ScheduleResults({ state, run, games }) {
 }
 
 function Standings({ rows, label, pass }) {
-  return html`<table class="nat-table" aria-label=${label}>
-    <thead><tr><th>位</th><th>国</th><th>試</th><th>点</th><th>勝分負</th><th>差</th></tr></thead>
-    <tbody>${rows.map((row, index) => {
+  return html`<${StandingsTable} class="nat-table" label=${label} head=${['位', '国', '試', '点', '勝分負', '差']} cut=${pass ? { after: 1, label: pass } : null}
+    rows=${rows.map((row, index) => {
       const diff = row.gf - row.ga;
-      return html`<tr key=${row.id} class=${(row.id === 'jpn' ? 'me' : '') + (pass && index === 1 ? ' cut' : '')}>
-        <td>${index + 1}</td><th scope="row"><${NationFlag} id=${row.id} name=${NAMES[row.id]}/> ${NAMES[row.id]}</th><td>${row.p}</td><td>${row.pts}</td><td>${row.w}-${row.d}-${row.l}</td><td>${diff > 0 ? '+' : ''}${diff}</td>
-      </tr>${pass && index === 1 ? html`<tr class="nat-cut" key="cut"><td colspan="6">▲ ${pass}</td></tr>` : null}`;
-    })}</tbody>
-  </table>`;
+      return { key: row.id, class: (row.id === 'jpn' ? 'me' : '') + (pass && index === 1 ? ' cut' : ''),
+        cells: [index + 1, html`<${NationFlag} id=${row.id} name=${NAMES[row.id]}/> ${NAMES[row.id]}`, row.p, row.pts, `${row.w}-${row.d}-${row.l}`, `${diff > 0 ? '+' : ''}${diff}`] };
+    })}/>`;
 }
 
 function CupTable({ cup }) {

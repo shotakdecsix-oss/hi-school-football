@@ -13,7 +13,7 @@ import { TRAIT_BIT } from '../data/traits.js';
 import { statsAir, statsTackle, statsContact } from './stats.js';
 import { cue, cueT, CUE, RESC, INSTRC, CUE_INSTR_GAP } from './cue.js';
 import { atan2, cos, sin, exp, clamp } from './core/math.js';
-import { runCap, BC_ON, bodyScore, K_BC_R, K_BC_CD, K_BC_SIG, K_BC_SPILL, K_BC_SLOW, K_BC_ST, K_BC_FOUL, K_TK_SA, K_TK_SD, K_TK_BD, K_TK_AG, K_LUNGE, CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, timeToCoverV, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_RUN_START, K_RUN_DEEP, K_RUN_REST, K_RUN_OVER, K_SUP_F, K_TRIG, K_TR_RB, K_TR_BB, K_TR_SB, K_TR_LU, K_TR_OV, TR_OV_F, TR_OV_D, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
+import { K_OFF_JD, K_OFF_LN, OFF_LANE, OFF_OVER, offQ, runCap, BC_ON, bodyScore, K_BC_R, K_BC_CD, K_BC_SIG, K_BC_SPILL, K_BC_SLOW, K_BC_ST, K_BC_FOUL, K_TK_SA, K_TK_SD, K_TK_BD, K_TK_AG, K_LUNGE, CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, timeToCoverV, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_RUN_START, K_RUN_DEEP, K_RUN_REST, K_RUN_OVER, K_SUP_F, K_TRIG, K_TR_RB, K_TR_BB, K_TR_SB, K_TR_LU, K_TR_OV, TR_OV_F, TR_OV_D, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
 import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide, prK, tmA } from './decide.js';
 import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
@@ -141,6 +141,7 @@ function supportSpot(m, k, i, dir, cpx, cpy, line, bl0, bl1) {
   tx[i] = bx; ty[i] = by;
 }
 
+const OFF_WIN = 40; // v70 B282: 走り出しの判断違いは、この tick 数の間は同じ
 // 裏へ抜ける動き: 相手の最終ラインの肩（ライン-1m）か少し下がった位置のうち、保持者からのコースが空いている横位置へ
 function runSpot(m, k, i, dir, cpx, cpy, line) {
   const { px, py, tx, ty, hx, hy } = m, ap = m.tac[k], zr = m.zn[k] ? m.zr : null;
@@ -286,9 +287,26 @@ function assignAttack(m, k, dir, c, cpx, cpy, bfx, line) {
           const cs = (ex * m.fcx[c] + ey * m.fcy[c]) / D;
           ok = cs >= m.cInH[c] || (cs >= m.cOutH[c] && (trait || m.pa[a] === ACT.RUN || ab[a * NAB + AB.OFF] >= 12.5));
         }
+        if (K_OFF_JD > 0 && c >= 0 && m.pa[a] !== ACT.RUN) { // v70 B282: 走り始めの判断（OFF）
+          const q = offQ(ab[a * NAB + AB.OFF]);
+          if (q > 0) {
+            if (ok) ok = gap2 >= 9 * q * K_OFF_JD && (D > 45 || laneSafe(m, k, cpx, cpy, tx[a], ty[a], passV0(D, m.kr)) >= OFF_LANE * q * K_OFF_JD);
+          } else if (q < 0) {
+            const u = hash4(m.seed, (m.t / OFF_WIN) | 0, a, 131) / 4294967296, p = -q * K_OFF_JD;
+            if (!ok) ok = u < p; else if (u > 1 - p * 0.5) ok = false;
+          }
+        }
         if (!ok) { tx[a] = t0; ty[a] = t1; skip[a] = 1; n--; continue; }
       }
-      if (role[a] === ROLE.F && K_RUN_DEEP > 0) tx[a] = Math.min(line + K_RUN_DEEP, HL - 3) * dir; // FW は最終ラインの奥へ
+      if (role[a] === ROLE.F && K_RUN_DEEP > 0) { // FW は最終ラインの奥へ
+        let deep = K_RUN_DEEP;
+        const q = offQ(ab[a * NAB + AB.OFF]);
+        if (K_OFF_LN > 0 && q > 0 && c >= 0) { // v70 B282: 保持者が出せない間は肩で待つ
+          const ex = tx[a] - cpx, ey = ty[a] - cpy, D = Math.sqrt(ex * ex + ey * ey);
+          if (!free || (m.pOn && D > 1 && (ex * m.fcx[c] + ey * m.fcy[c]) / D < m.cInH[c])) deep = K_RUN_DEEP - (K_RUN_DEEP + 1) * q * K_OFF_LN;
+        }
+        tx[a] = Math.min(line + deep, HL - 3) * dir;
+      }
       act[a] = ACT.RUN;
       if (m.cues && (m.trt[a] & TRAIT_BIT.run_behind)) cueT(m, a, 'run_behind', 0, 240);
       if (m.cues && m.ins[a * 4] > 0.5 && a0 !== a && cpx * dir > 10) cue(m, CUE.INSTR, a, INSTRC.STAY_FWD, 0, CUE_INSTR_GAP); // 指示「上がる」で、走る役に選ばれた
@@ -450,8 +468,9 @@ function applyTargets(m, k, dir, att, own, bx, by, bfx, bfy) {
       case ACT.SUPPORT: pc[i] = m.tac[k].supPc; break;
       case ACT.RUN:
         pc[i] = 0.9;
-        if (K_RUN_DEEP > 0 && m.role[i] === ROLE.F && px[i] * dir > offsideLine(m, k) - K_RUN_OVER && !(m.ochg.length && activeOrder(m, i))) { // 線に着いてもパスが来なければ戻る（v69）
-          m.N[N_RCD + i] = m.t + K_RUN_REST; m.act[i] = ACT.HOME; tx[i] = m.hx[i]; ty[i] = m.hy[i]; pc[i] = 0.45;
+        const oq = K_OFF_LN > 0 ? offQ(m.ab[i * NAB + AB.OFF]) * K_OFF_LN : 0; // v70 B282: 低いほどラインの先に残る・高いほど次の走り出しが早い
+        if (K_RUN_DEEP > 0 && m.role[i] === ROLE.F && px[i] * dir > offsideLine(m, k) - K_RUN_OVER + (oq < 0 ? -oq * OFF_OVER : 0) && !(m.ochg.length && activeOrder(m, i))) { // 線に着いてもパスが来なければ戻る（v69）
+          m.N[N_RCD + i] = m.t + (oq > 0 ? (K_RUN_REST * (1 - 0.5 * oq)) | 0 : K_RUN_REST); m.act[i] = ACT.HOME; tx[i] = m.hx[i]; ty[i] = m.hy[i]; pc[i] = 0.45;
         }
         break;
       case ACT.RECV:

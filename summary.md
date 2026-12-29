@@ -1,10 +1,10 @@
-# 測定 classic-teams-v2（実行 #44）
+# 測定 classic-teams-v2（実行 #45）
 
-https://github.com/shotakdecsix-oss/hi-school-football/actions/runs/52464643464
+https://github.com/shotakdecsix-oss/hi-school-football/actions/runs/52471330758
 
 ## t00
 
-- 対象: 8de158c14532b29f37f7c4ccf8023d0359b88b4e
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
 - コマンド: `node tools/classic_measure.mjs classic-1931-wm,classic-1953-false9,classic-1958-424 4-4-2,4-3-3,4-2-3-1 96 100001`
 - 分割: 1/1
 - 1分割の所要: 1067〜1067 秒
@@ -24,7 +24,7 @@ classic-1958-424	ブラジル代表 1958	4-4-2	96	55.2	4.4	1.79	1.57	50
 
 ## t01
 
-- 対象: 8de158c14532b29f37f7c4ccf8023d0359b88b4e
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
 - コマンド: `node tools/classic_measure.mjs classic-1965-catenaccio,classic-1970-asym4231,classic-1974-total 4-4-2,4-3-3,4-2-3-1 96 100001`
 - 分割: 1/1
 - 1分割の所要: 815〜815 秒
@@ -44,7 +44,7 @@ classic-1974-total	オランダ代表 1974（ミケルス）	4-4-2	96	52.6	4.2	1
 
 ## t02
 
-- 対象: 8de158c14532b29f37f7c4ccf8023d0359b88b4e
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
 - コマンド: `node tools/classic_measure.mjs classic-1982-quartet,classic-1986-352,classic-1988-longball 4-4-2,4-3-3,4-2-3-1 96 100001`
 - 分割: 1/1
 - 1分割の所要: 1515〜1515 秒
@@ -64,7 +64,7 @@ classic-1988-longball	ウィンブルドン 1988（クレイジー・ギャン�
 
 ## t03
 
-- 対象: 8de158c14532b29f37f7c4ccf8023d0359b88b4e
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
 - コマンド: `node tools/classic_measure.mjs classic-1989-zonepress,classic-1992-diamond,classic-1999-442wide 4-4-2,4-3-3,4-2-3-1 96 100001`
 - 分割: 1/1
 - 1分割の所要: 1238〜1238 秒
@@ -84,7 +84,7 @@ classic-1999-442wide	マンチェスター・U 1999（ファーガソン）	4-4-
 
 ## t04
 
-- 対象: 8de158c14532b29f37f7c4ccf8023d0359b88b4e
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
 - コマンド: `node tools/classic_measure.mjs classic-2004-invincible,classic-2004-underdog,classic-2010-lowblock 4-4-2,4-3-3,4-2-3-1 96 100001`
 - 分割: 1/1
 - 1分割の所要: 970〜970 秒
@@ -104,7 +104,7 @@ classic-2010-lowblock	インテル 2010（モウリーニョ）	4-4-2	96	55.7	4.
 
 ## t05
 
-- 対象: 8de158c14532b29f37f7c4ccf8023d0359b88b4e
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
 - コマンド: `node tools/classic_measure.mjs classic-2011-tikitaka,classic-2013-gegen,classic-2014-narrow442 4-4-2,4-3-3,4-2-3-1 96 100001`
 - 分割: 1/1
 - 1分割の所要: 815〜815 秒
@@ -124,7 +124,7 @@ classic-2014-narrow442	アトレティコ 2014（シメオネ）	4-4-2	96	51.0	4
 
 ## t06
 
-- 対象: 8de158c14532b29f37f7c4ccf8023d0359b88b4e
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
 - コマンド: `node tools/classic_measure.mjs classic-2016-fairytale,classic-2017-343,classic-2019-heavymetal 4-4-2,4-3-3,4-2-3-1 96 100001`
 - 分割: 1/1
 - 1分割の所要: 1075〜1075 秒
@@ -144,7 +144,7 @@ classic-2019-heavymetal	リバプール 2019（クロップ）	4-4-2	96	52.6	4.1
 
 ## t07
 
-- 対象: 8de158c14532b29f37f7c4ccf8023d0359b88b4e
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
 - コマンド: `node tools/classic_measure.mjs classic-2023-3241,classic-2023-baitpress,classic-2024-invincible3421 4-4-2,4-3-3,4-2-3-1 96 100001`
 - 分割: 1/1
 - 1分割の所要: 1082〜1082 秒
@@ -164,7 +164,7 @@ classic-2024-invincible3421	レバークーゼン 2024（シャビ・アロン�
 
 ## t08
 
-- 対象: 8de158c14532b29f37f7c4ccf8023d0359b88b4e
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
 - コマンド: `node tools/classic_measure.mjs classic-2001-box352,classic-2012-415,classic-2014-running343 4-4-2,4-3-3,4-2-3-1 96 100001`
 - 分割: 1/1
 - 1分割の所要: 1484〜1484 秒
@@ -184,7 +184,7 @@ classic-2014-running343	湘南ベルマーレ 2014（曺貴裁）	4-4-2	96	60.9	
 
 ## t09
 
-- 対象: 8de158c14532b29f37f7c4ccf8023d0359b88b4e
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
 - コマンド: `node tools/classic_measure.mjs classic-2019-invertedsb,classic-2011-compact442,classic-1997-hs-wide 4-4-2,4-3-3,4-2-3-1 96 100001`
 - 分割: 1/1
 - 1分割の所要: 958〜958 秒
@@ -204,7 +204,7 @@ classic-2019-invertedsb	横浜F・マリノス 2019（ポステコグルー）	4
 
 ## t10
 
-- 対象: 8de158c14532b29f37f7c4ccf8023d0359b88b4e
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
 - コマンド: `node tools/classic_measure.mjs classic-2000-hs-run,classic-2005-hs-sexy,classic-2021-hs-intensity 4-4-2,4-3-3,4-2-3-1 96 100001`
 - 分割: 1/1
 - 1分割の所要: 1528〜1528 秒
@@ -224,7 +224,7 @@ classic-2021-hs-intensity	青森山田高校 2021（黒田剛）	4-4-2	96	53.6	4
 
 ## t11
 
-- 対象: 8de158c14532b29f37f7c4ccf8023d0359b88b4e
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
 - コマンド: `node tools/classic_measure.mjs classic-extra-real-2003,classic-extra-chiba-2005,classic-extra-japan-osim-2007 4-4-2,4-3-3,4-2-3-1 96 100001`
 - 分割: 1/1
 - 1分割の所要: 1489〜1489 秒
@@ -244,7 +244,7 @@ classic-extra-real-2003	レアル・マドリード 2002-03（デル・ボスケ
 
 ## t12
 
-- 対象: 8de158c14532b29f37f7c4ccf8023d0359b88b4e
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
 - コマンド: `node tools/classic_measure.mjs classic-extra-milan-2007,classic-extra-real-2017,classic-extra-france-1998 4-4-2,4-3-3,4-2-3-1 96 100001`
 - 分割: 1/1
 - 1分割の所要: 787〜787 秒
@@ -264,7 +264,7 @@ classic-extra-real-2017	レアル・マドリード 2016-18（ジダン）	4-4-2
 
 ## t13
 
-- 対象: 8de158c14532b29f37f7c4ccf8023d0359b88b4e
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
 - コマンド: `node tools/classic_measure.mjs classic-extra-argentina-2022,classic-extra-kawasaki-2020,classic-extra-shizuoka-2019 4-4-2,4-3-3,4-2-3-1 96 100001`
 - 分割: 1/1
 - 1分割の所要: 1086〜1086 秒
@@ -284,7 +284,7 @@ classic-extra-shizuoka-2019	静岡学園高校 2019（川口修）	4-4-2	96	54.2
 
 ## t14
 
-- 対象: 8de158c14532b29f37f7c4ccf8023d0359b88b4e
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
 - コマンド: `node tools/classic_measure.mjs classic-extra-porto-2004,classic-extra-verdy-1993,classic-extra-spain-2012 4-4-2,4-3-3,4-2-3-1 96 100001`
 - 分割: 1/1
 - 1分割の所要: 1083〜1083 秒
@@ -304,7 +304,7 @@ classic-extra-verdy-1993	ヴェルディ川崎 1993（松木安太郎）	4-4-2	9
 
 ## instr0
 
-- 対象: 8de158c14532b29f37f7c4ccf8023d0359b88b4e
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
 - コマンド: `INSTR=1 node tools/classic_measure.mjs classic-1953-false9,classic-1965-catenaccio,classic-1970-asym4231,classic-1974-total,classic-1982-quartet,classic-1986-352 4-4-2 96 100001`
 - 分割: 1/1
 - 1分割の所要: 1005〜1005 秒
@@ -321,7 +321,7 @@ classic-1986-352	アルゼンチン代表 1986（ビラルド）	4-4-2	96	53.6	4
 
 ## instr1
 
-- 対象: 8de158c14532b29f37f7c4ccf8023d0359b88b4e
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
 - コマンド: `INSTR=1 node tools/classic_measure.mjs classic-1992-diamond,classic-1999-442wide,classic-2004-invincible,classic-2011-tikitaka,classic-2024-invincible3421,classic-2001-box352 4-4-2 96 100001`
 - 分割: 1/1
 - 1分割の所要: 1001〜1001 秒
@@ -338,7 +338,7 @@ classic-2024-invincible3421	レバークーゼン 2024（シャビ・アロン�
 
 ## instr2
 
-- 対象: 8de158c14532b29f37f7c4ccf8023d0359b88b4e
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
 - コマンド: `INSTR=1 node tools/classic_measure.mjs classic-2005-hs-sexy,classic-extra-real-2003,classic-extra-chiba-2005,classic-extra-japan-osim-2007,classic-extra-milan-2007,classic-extra-real-2017 4-4-2 96 100001`
 - 分割: 1/1
 - 1分割の所要: 669〜669 秒
@@ -355,7 +355,7 @@ classic-extra-real-2017	レアル・マドリード 2016-18（ジダン）	4-4-2
 
 ## instr3
 
-- 対象: 8de158c14532b29f37f7c4ccf8023d0359b88b4e
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
 - コマンド: `INSTR=1 node tools/classic_measure.mjs classic-extra-france-1998,classic-extra-argentina-2022,classic-extra-shizuoka-2019,classic-extra-porto-2004,classic-extra-verdy-1993,classic-extra-spain-2012 4-4-2 96 100001`
 - 分割: 1/1
 - 1分割の所要: 881〜881 秒
@@ -368,4 +368,118 @@ classic-extra-porto-2004	FCポルト 2004（モウリーニョ）	4-4-2	96	57.3	
 classic-extra-shizuoka-2019	静岡学園高校 2019（川口修）	4-4-2	96	54.2	4.4	1.49	1.27	56
 classic-extra-spain-2012	スペイン代表 2012（デル・ボスケ）	4-4-2	96	56.3	4.2	1.01	0.80	67
 classic-extra-verdy-1993	ヴェルディ川崎 1993（松木安太郎）	4-4-2	96	57.8	4.5	1.66	1.18	57
+```
+
+## instrb0
+
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
+- コマンド: `INSTR=1 node tools/classic_measure.mjs classic-1953-false9,classic-1965-catenaccio,classic-1970-asym4231,classic-1974-total 4-3-3,4-2-3-1 96 100001`
+- 分割: 1/1
+- 1分割の所要: 1152〜1152 秒
+
+```
+engine v69 種 100001〜 INSTR=1
+classic-1953-false9	ハンガリー代表 1953（セベシュ）	4-2-3-1	96	52.1	4.4	1.45	1.33	55
+classic-1953-false9	ハンガリー代表 1953（セベシュ）	4-3-3	96	44.8	4.3	1.47	1.52	55
+classic-1965-catenaccio	インテル 1965（エレーラ）	4-2-3-1	96	60.9	3.8	0.89	0.52	44
+classic-1965-catenaccio	インテル 1965（エレーラ）	4-3-3	96	58.9	4.0	1.23	0.94	46
+classic-1970-asym4231	ブラジル代表 1970（ザガロ）	4-2-3-1	96	59.9	4.2	1.32	0.90	58
+classic-1970-asym4231	ブラジル代表 1970（ザガロ）	4-3-3	96	57.3	4.3	1.10	0.81	58
+classic-1974-total	オランダ代表 1974（ミケルス）	4-2-3-1	96	58.9	4.5	1.58	1.24	52
+classic-1974-total	オランダ代表 1974（ミケルス）	4-3-3	96	48.4	4.4	1.39	1.28	53
+```
+
+## instrb1
+
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
+- コマンド: `INSTR=1 node tools/classic_measure.mjs classic-1982-quartet,classic-1986-352,classic-1992-diamond,classic-1999-442wide 4-3-3,4-2-3-1 96 100001`
+- 分割: 1/1
+- 1分割の所要: 1058〜1058 秒
+
+```
+engine v69 種 100001〜 INSTR=1
+classic-1982-quartet	ブラジル代表 1982（サンターナ）	4-2-3-1	96	57.3	4.2	1.31	1.03	56
+classic-1982-quartet	ブラジル代表 1982（サンターナ）	4-3-3	96	58.9	4.2	1.60	1.24	57
+classic-1986-352	アルゼンチン代表 1986（ビラルド）	4-2-3-1	96	54.2	4.0	0.68	0.58	44
+classic-1986-352	アルゼンチン代表 1986（ビラルド）	4-3-3	96	49.5	4.3	0.95	0.93	48
+classic-1992-diamond	バルセロナ 1992（クライフ）	4-2-3-1	96	55.7	4.3	1.27	0.97	59
+classic-1992-diamond	バルセロナ 1992（クライフ）	4-3-3	96	57.3	4.3	1.57	1.21	59
+classic-1999-442wide	マンチェスター・U 1999（ファーガソン）	4-2-3-1	96	54.2	4.4	1.55	1.35	46
+classic-1999-442wide	マンチェスター・U 1999（ファーガソン）	4-3-3	96	56.8	4.5	1.80	1.45	46
+```
+
+## instrb2
+
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
+- コマンド: `INSTR=1 node tools/classic_measure.mjs classic-2004-invincible,classic-2011-tikitaka,classic-2024-invincible3421,classic-2001-box352 4-3-3,4-2-3-1 96 100001`
+- 分割: 1/1
+- 1分割の所要: 856〜856 秒
+
+```
+engine v69 種 100001〜 INSTR=1
+classic-2001-box352	ジュビロ磐田 2001（N-BOX）	4-2-3-1	96	59.4	4.2	1.58	1.27	52
+classic-2001-box352	ジュビロ磐田 2001（N-BOX）	4-3-3	96	53.6	4.2	1.33	1.20	53
+classic-2004-invincible	アーセナル 2004（ベンゲル）	4-2-3-1	96	54.7	4.3	1.22	1.02	41
+classic-2004-invincible	アーセナル 2004（ベンゲル）	4-3-3	96	56.3	4.4	1.34	1.02	43
+classic-2011-tikitaka	バルセロナ 2011（グアルディオラ）	4-2-3-1	96	53.1	4.2	1.11	0.99	60
+classic-2011-tikitaka	バルセロナ 2011（グアルディオラ）	4-3-3	96	59.4	4.1	1.39	1.00	61
+classic-2024-invincible3421	レバークーゼン 2024（シャビ・アロンソ）	4-2-3-1	96	56.8	4.2	1.06	0.75	57
+classic-2024-invincible3421	レバークーゼン 2024（シャビ・アロンソ）	4-3-3	96	60.4	4.0	1.24	0.89	58
+```
+
+## instrb3
+
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
+- コマンド: `INSTR=1 node tools/classic_measure.mjs classic-2005-hs-sexy,classic-extra-real-2003,classic-extra-chiba-2005,classic-extra-japan-osim-2007 4-3-3,4-2-3-1 96 100001`
+- 分割: 1/1
+- 1分割の所要: 1336〜1336 秒
+
+```
+engine v69 種 100001〜 INSTR=1
+classic-2005-hs-sexy	野洲高校 2005（山本佳司）	4-2-3-1	96	53.1	4.5	1.55	1.36	46
+classic-2005-hs-sexy	野洲高校 2005（山本佳司）	4-3-3	96	55.7	4.5	1.67	1.48	47
+classic-extra-chiba-2005	ジェフ千葉 2005（オシム）	4-2-3-1	96	69.3	4.0	2.22	1.33	47
+classic-extra-chiba-2005	ジェフ千葉 2005（オシム）	4-3-3	96	61.5	4.4	1.92	1.28	48
+classic-extra-japan-osim-2007	日本代表 2006-07（オシム）	4-2-3-1	96	53.1	4.5	1.24	1.05	57
+classic-extra-japan-osim-2007	日本代表 2006-07（オシム）	4-3-3	96	49.0	4.4	1.28	1.34	57
+classic-extra-real-2003	レアル・マドリード 2002-03（デル・ボスケ）	4-2-3-1	96	57.3	4.5	1.44	1.29	52
+classic-extra-real-2003	レアル・マドリード 2002-03（デル・ボスケ）	4-3-3	96	57.8	4.2	1.33	1.13	53
+```
+
+## instrb4
+
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
+- コマンド: `INSTR=1 node tools/classic_measure.mjs classic-extra-milan-2007,classic-extra-real-2017,classic-extra-france-1998,classic-extra-argentina-2022 4-3-3,4-2-3-1 96 100001`
+- 分割: 1/1
+- 1分割の所要: 1351〜1351 秒
+
+```
+engine v69 種 100001〜 INSTR=1
+classic-extra-argentina-2022	アルゼンチン代表 2022（スカローニ）	4-2-3-1	96	61.5	4.3	1.44	1.02	56
+classic-extra-argentina-2022	アルゼンチン代表 2022（スカローニ）	4-3-3	96	52.6	4.4	1.19	1.13	56
+classic-extra-france-1998	フランス代表 1998（ジャケ）	4-2-3-1	96	58.3	4.3	1.32	0.88	49
+classic-extra-france-1998	フランス代表 1998（ジャケ）	4-3-3	96	58.9	4.4	1.71	1.27	50
+classic-extra-milan-2007	ACミラン 2007（アンチェロッティ）	4-2-3-1	96	64.1	4.3	1.45	0.91	57
+classic-extra-milan-2007	ACミラン 2007（アンチェロッティ）	4-3-3	96	60.9	4.0	1.69	1.10	57
+classic-extra-real-2017	レアル・マドリード 2016-18（ジダン）	4-2-3-1	96	57.3	4.4	1.36	1.00	54
+classic-extra-real-2017	レアル・マドリード 2016-18（ジダン）	4-3-3	96	53.1	4.5	1.41	1.14	54
+```
+
+## instrb5
+
+- 対象: f612da77e43216c0ea5a4d444acc258ea43b3aa8
+- コマンド: `INSTR=1 node tools/classic_measure.mjs classic-extra-shizuoka-2019,classic-extra-porto-2004,classic-extra-verdy-1993,classic-extra-spain-2012 4-3-3,4-2-3-1 96 100001`
+- 分割: 1/1
+- 1分割の所要: 1338〜1338 秒
+
+```
+engine v69 種 100001〜 INSTR=1
+classic-extra-porto-2004	FCポルト 2004（モウリーニョ）	4-2-3-1	96	59.4	4.5	1.35	0.94	47
+classic-extra-porto-2004	FCポルト 2004（モウリーニョ）	4-3-3	96	59.4	4.6	1.44	1.02	49
+classic-extra-shizuoka-2019	静岡学園高校 2019（川口修）	4-2-3-1	96	51.6	4.4	1.26	1.18	56
+classic-extra-shizuoka-2019	静岡学園高校 2019（川口修）	4-3-3	96	45.8	4.1	1.09	1.16	56
+classic-extra-spain-2012	スペイン代表 2012（デル・ボスケ）	4-2-3-1	96	51.0	4.2	0.96	0.83	66
+classic-extra-spain-2012	スペイン代表 2012（デル・ボスケ）	4-3-3	96	57.8	4.1	1.09	0.84	66
+classic-extra-verdy-1993	ヴェルディ川崎 1993（松木安太郎）	4-2-3-1	96	57.8	3.9	1.05	0.80	54
+classic-extra-verdy-1993	ヴェルディ川崎 1993（松木安太郎）	4-3-3	96	50.0	4.4	1.35	1.26	57
 ```

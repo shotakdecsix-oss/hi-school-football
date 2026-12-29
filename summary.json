@@ -1,12 +1,12 @@
 {
  "name": "classic-teams-v2",
- "run": 44,
- "url": "https://github.com/shotakdecsix-oss/hi-school-football/actions/runs/52464643464",
+ "run": 45,
+ "url": "https://github.com/shotakdecsix-oss/hi-school-football/actions/runs/52471330758",
  "complete": true,
  "runs": [
   {
    "id": "t00",
-   "sha": "8de158c14532b29f37f7c4ccf8023d0359b88b4e",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
    "ref": "",
    "command": "node tools/classic_measure.mjs classic-1931-wm,classic-1953-false9,classic-1958-424 4-4-2,4-3-3,4-2-3-1 96 100001",
    "shards": 1,
@@ -21,7 +21,7 @@
   },
   {
    "id": "t01",
-   "sha": "8de158c14532b29f37f7c4ccf8023d0359b88b4e",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
    "ref": "",
    "command": "node tools/classic_measure.mjs classic-1965-catenaccio,classic-1970-asym4231,classic-1974-total 4-4-2,4-3-3,4-2-3-1 96 100001",
    "shards": 1,
@@ -36,7 +36,7 @@
   },
   {
    "id": "t02",
-   "sha": "8de158c14532b29f37f7c4ccf8023d0359b88b4e",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
    "ref": "",
    "command": "node tools/classic_measure.mjs classic-1982-quartet,classic-1986-352,classic-1988-longball 4-4-2,4-3-3,4-2-3-1 96 100001",
    "shards": 1,
@@ -51,7 +51,7 @@
   },
   {
    "id": "t03",
-   "sha": "8de158c14532b29f37f7c4ccf8023d0359b88b4e",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
    "ref": "",
    "command": "node tools/classic_measure.mjs classic-1989-zonepress,classic-1992-diamond,classic-1999-442wide 4-4-2,4-3-3,4-2-3-1 96 100001",
    "shards": 1,
@@ -66,7 +66,7 @@
   },
   {
    "id": "t04",
-   "sha": "8de158c14532b29f37f7c4ccf8023d0359b88b4e",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
    "ref": "",
    "command": "node tools/classic_measure.mjs classic-2004-invincible,classic-2004-underdog,classic-2010-lowblock 4-4-2,4-3-3,4-2-3-1 96 100001",
    "shards": 1,
@@ -81,7 +81,7 @@
   },
   {
    "id": "t05",
-   "sha": "8de158c14532b29f37f7c4ccf8023d0359b88b4e",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
    "ref": "",
    "command": "node tools/classic_measure.mjs classic-2011-tikitaka,classic-2013-gegen,classic-2014-narrow442 4-4-2,4-3-3,4-2-3-1 96 100001",
    "shards": 1,
@@ -96,7 +96,7 @@
   },
   {
    "id": "t06",
-   "sha": "8de158c14532b29f37f7c4ccf8023d0359b88b4e",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
    "ref": "",
    "command": "node tools/classic_measure.mjs classic-2016-fairytale,classic-2017-343,classic-2019-heavymetal 4-4-2,4-3-3,4-2-3-1 96 100001",
    "shards": 1,
@@ -111,7 +111,7 @@
   },
   {
    "id": "t07",
-   "sha": "8de158c14532b29f37f7c4ccf8023d0359b88b4e",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
    "ref": "",
    "command": "node tools/classic_measure.mjs classic-2023-3241,classic-2023-baitpress,classic-2024-invincible3421 4-4-2,4-3-3,4-2-3-1 96 100001",
    "shards": 1,
@@ -126,7 +126,7 @@
   },
   {
    "id": "t08",
-   "sha": "8de158c14532b29f37f7c4ccf8023d0359b88b4e",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
    "ref": "",
    "command": "node tools/classic_measure.mjs classic-2001-box352,classic-2012-415,classic-2014-running343 4-4-2,4-3-3,4-2-3-1 96 100001",
    "shards": 1,
@@ -141,7 +141,7 @@
   },
   {
    "id": "t09",
-   "sha": "8de158c14532b29f37f7c4ccf8023d0359b88b4e",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
    "ref": "",
    "command": "node tools/classic_measure.mjs classic-2019-invertedsb,classic-2011-compact442,classic-1997-hs-wide 4-4-2,4-3-3,4-2-3-1 96 100001",
    "shards": 1,
@@ -156,7 +156,7 @@
   },
   {
    "id": "t10",
-   "sha": "8de158c14532b29f37f7c4ccf8023d0359b88b4e",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
    "ref": "",
    "command": "node tools/classic_measure.mjs classic-2000-hs-run,classic-2005-hs-sexy,classic-2021-hs-intensity 4-4-2,4-3-3,4-2-3-1 96 100001",
    "shards": 1,
@@ -171,7 +171,7 @@
   },
   {
    "id": "t11",
-   "sha": "8de158c14532b29f37f7c4ccf8023d0359b88b4e",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
    "ref": "",
    "command": "node tools/classic_measure.mjs classic-extra-real-2003,classic-extra-chiba-2005,classic-extra-japan-osim-2007 4-4-2,4-3-3,4-2-3-1 96 100001",
    "shards": 1,
@@ -186,7 +186,7 @@
   },
   {
    "id": "t12",
-   "sha": "8de158c14532b29f37f7c4ccf8023d0359b88b4e",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
    "ref": "",
    "command": "node tools/classic_measure.mjs classic-extra-milan-2007,classic-extra-real-2017,classic-extra-france-1998 4-4-2,4-3-3,4-2-3-1 96 100001",
    "shards": 1,
@@ -201,7 +201,7 @@
   },
   {
    "id": "t13",
-   "sha": "8de158c14532b29f37f7c4ccf8023d0359b88b4e",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
    "ref": "",
    "command": "node tools/classic_measure.mjs classic-extra-argentina-2022,classic-extra-kawasaki-2020,classic-extra-shizuoka-2019 4-4-2,4-3-3,4-2-3-1 96 100001",
    "shards": 1,
@@ -216,7 +216,7 @@
   },
   {
    "id": "t14",
-   "sha": "8de158c14532b29f37f7c4ccf8023d0359b88b4e",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
    "ref": "",
    "command": "node tools/classic_measure.mjs classic-extra-porto-2004,classic-extra-verdy-1993,classic-extra-spain-2012 4-4-2,4-3-3,4-2-3-1 96 100001",
    "shards": 1,
@@ -231,7 +231,7 @@
   },
   {
    "id": "instr0",
-   "sha": "8de158c14532b29f37f7c4ccf8023d0359b88b4e",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
    "ref": "",
    "command": "INSTR=1 node tools/classic_measure.mjs classic-1953-false9,classic-1965-catenaccio,classic-1970-asym4231,classic-1974-total,classic-1982-quartet,classic-1986-352 4-4-2 96 100001",
    "shards": 1,
@@ -246,7 +246,7 @@
   },
   {
    "id": "instr1",
-   "sha": "8de158c14532b29f37f7c4ccf8023d0359b88b4e",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
    "ref": "",
    "command": "INSTR=1 node tools/classic_measure.mjs classic-1992-diamond,classic-1999-442wide,classic-2004-invincible,classic-2011-tikitaka,classic-2024-invincible3421,classic-2001-box352 4-4-2 96 100001",
    "shards": 1,
@@ -261,7 +261,7 @@
   },
   {
    "id": "instr2",
-   "sha": "8de158c14532b29f37f7c4ccf8023d0359b88b4e",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
    "ref": "",
    "command": "INSTR=1 node tools/classic_measure.mjs classic-2005-hs-sexy,classic-extra-real-2003,classic-extra-chiba-2005,classic-extra-japan-osim-2007,classic-extra-milan-2007,classic-extra-real-2017 4-4-2 96 100001",
    "shards": 1,
@@ -276,7 +276,7 @@
   },
   {
    "id": "instr3",
-   "sha": "8de158c14532b29f37f7c4ccf8023d0359b88b4e",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
    "ref": "",
    "command": "INSTR=1 node tools/classic_measure.mjs classic-extra-france-1998,classic-extra-argentina-2022,classic-extra-shizuoka-2019,classic-extra-porto-2004,classic-extra-verdy-1993,classic-extra-spain-2012 4-4-2 96 100001",
    "shards": 1,
@@ -288,6 +288,96 @@
    ],
    "retried": [],
    "output": "engine v69 種 100001〜 INSTR=1\nclassic-extra-argentina-2022\tアルゼンチン代表 2022（スカローニ）\t4-4-2\t96\t53.6\t4.4\t1.56\t1.29\t57\nclassic-extra-france-1998\tフランス代表 1998（ジャケ）\t4-4-2\t96\t50.0\t4.5\t1.56\t1.55\t50\nclassic-extra-porto-2004\tFCポルト 2004（モウリーニョ）\t4-4-2\t96\t57.3\t4.5\t1.69\t1.23\t49\nclassic-extra-shizuoka-2019\t静岡学園高校 2019（川口修）\t4-4-2\t96\t54.2\t4.4\t1.49\t1.27\t56\nclassic-extra-spain-2012\tスペイン代表 2012（デル・ボスケ）\t4-4-2\t96\t56.3\t4.2\t1.01\t0.80\t67\nclassic-extra-verdy-1993\tヴェルディ川崎 1993（松木安太郎）\t4-4-2\t96\t57.8\t4.5\t1.66\t1.18\t57\n"
+  },
+  {
+   "id": "instrb0",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
+   "ref": "",
+   "command": "INSTR=1 node tools/classic_measure.mjs classic-1953-false9,classic-1965-catenaccio,classic-1970-asym4231,classic-1974-total 4-3-3,4-2-3-1 96 100001",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1152
+   ],
+   "retried": [],
+   "output": "engine v69 種 100001〜 INSTR=1\nclassic-1953-false9\tハンガリー代表 1953（セベシュ）\t4-2-3-1\t96\t52.1\t4.4\t1.45\t1.33\t55\nclassic-1953-false9\tハンガリー代表 1953（セベシュ）\t4-3-3\t96\t44.8\t4.3\t1.47\t1.52\t55\nclassic-1965-catenaccio\tインテル 1965（エレーラ）\t4-2-3-1\t96\t60.9\t3.8\t0.89\t0.52\t44\nclassic-1965-catenaccio\tインテル 1965（エレーラ）\t4-3-3\t96\t58.9\t4.0\t1.23\t0.94\t46\nclassic-1970-asym4231\tブラジル代表 1970（ザガロ）\t4-2-3-1\t96\t59.9\t4.2\t1.32\t0.90\t58\nclassic-1970-asym4231\tブラジル代表 1970（ザガロ）\t4-3-3\t96\t57.3\t4.3\t1.10\t0.81\t58\nclassic-1974-total\tオランダ代表 1974（ミケルス）\t4-2-3-1\t96\t58.9\t4.5\t1.58\t1.24\t52\nclassic-1974-total\tオランダ代表 1974（ミケルス）\t4-3-3\t96\t48.4\t4.4\t1.39\t1.28\t53\n"
+  },
+  {
+   "id": "instrb1",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
+   "ref": "",
+   "command": "INSTR=1 node tools/classic_measure.mjs classic-1982-quartet,classic-1986-352,classic-1992-diamond,classic-1999-442wide 4-3-3,4-2-3-1 96 100001",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1058
+   ],
+   "retried": [],
+   "output": "engine v69 種 100001〜 INSTR=1\nclassic-1982-quartet\tブラジル代表 1982（サンターナ）\t4-2-3-1\t96\t57.3\t4.2\t1.31\t1.03\t56\nclassic-1982-quartet\tブラジル代表 1982（サンターナ）\t4-3-3\t96\t58.9\t4.2\t1.60\t1.24\t57\nclassic-1986-352\tアルゼンチン代表 1986（ビラルド）\t4-2-3-1\t96\t54.2\t4.0\t0.68\t0.58\t44\nclassic-1986-352\tアルゼンチン代表 1986（ビラルド）\t4-3-3\t96\t49.5\t4.3\t0.95\t0.93\t48\nclassic-1992-diamond\tバルセロナ 1992（クライフ）\t4-2-3-1\t96\t55.7\t4.3\t1.27\t0.97\t59\nclassic-1992-diamond\tバルセロナ 1992（クライフ）\t4-3-3\t96\t57.3\t4.3\t1.57\t1.21\t59\nclassic-1999-442wide\tマンチェスター・U 1999（ファーガソン）\t4-2-3-1\t96\t54.2\t4.4\t1.55\t1.35\t46\nclassic-1999-442wide\tマンチェスター・U 1999（ファーガソン）\t4-3-3\t96\t56.8\t4.5\t1.80\t1.45\t46\n"
+  },
+  {
+   "id": "instrb2",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
+   "ref": "",
+   "command": "INSTR=1 node tools/classic_measure.mjs classic-2004-invincible,classic-2011-tikitaka,classic-2024-invincible3421,classic-2001-box352 4-3-3,4-2-3-1 96 100001",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    856
+   ],
+   "retried": [],
+   "output": "engine v69 種 100001〜 INSTR=1\nclassic-2001-box352\tジュビロ磐田 2001（N-BOX）\t4-2-3-1\t96\t59.4\t4.2\t1.58\t1.27\t52\nclassic-2001-box352\tジュビロ磐田 2001（N-BOX）\t4-3-3\t96\t53.6\t4.2\t1.33\t1.20\t53\nclassic-2004-invincible\tアーセナル 2004（ベンゲル）\t4-2-3-1\t96\t54.7\t4.3\t1.22\t1.02\t41\nclassic-2004-invincible\tアーセナル 2004（ベンゲル）\t4-3-3\t96\t56.3\t4.4\t1.34\t1.02\t43\nclassic-2011-tikitaka\tバルセロナ 2011（グアルディオラ）\t4-2-3-1\t96\t53.1\t4.2\t1.11\t0.99\t60\nclassic-2011-tikitaka\tバルセロナ 2011（グアルディオラ）\t4-3-3\t96\t59.4\t4.1\t1.39\t1.00\t61\nclassic-2024-invincible3421\tレバークーゼン 2024（シャビ・アロンソ）\t4-2-3-1\t96\t56.8\t4.2\t1.06\t0.75\t57\nclassic-2024-invincible3421\tレバークーゼン 2024（シャビ・アロンソ）\t4-3-3\t96\t60.4\t4.0\t1.24\t0.89\t58\n"
+  },
+  {
+   "id": "instrb3",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
+   "ref": "",
+   "command": "INSTR=1 node tools/classic_measure.mjs classic-2005-hs-sexy,classic-extra-real-2003,classic-extra-chiba-2005,classic-extra-japan-osim-2007 4-3-3,4-2-3-1 96 100001",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1336
+   ],
+   "retried": [],
+   "output": "engine v69 種 100001〜 INSTR=1\nclassic-2005-hs-sexy\t野洲高校 2005（山本佳司）\t4-2-3-1\t96\t53.1\t4.5\t1.55\t1.36\t46\nclassic-2005-hs-sexy\t野洲高校 2005（山本佳司）\t4-3-3\t96\t55.7\t4.5\t1.67\t1.48\t47\nclassic-extra-chiba-2005\tジェフ千葉 2005（オシム）\t4-2-3-1\t96\t69.3\t4.0\t2.22\t1.33\t47\nclassic-extra-chiba-2005\tジェフ千葉 2005（オシム）\t4-3-3\t96\t61.5\t4.4\t1.92\t1.28\t48\nclassic-extra-japan-osim-2007\t日本代表 2006-07（オシム）\t4-2-3-1\t96\t53.1\t4.5\t1.24\t1.05\t57\nclassic-extra-japan-osim-2007\t日本代表 2006-07（オシム）\t4-3-3\t96\t49.0\t4.4\t1.28\t1.34\t57\nclassic-extra-real-2003\tレアル・マドリード 2002-03（デル・ボスケ）\t4-2-3-1\t96\t57.3\t4.5\t1.44\t1.29\t52\nclassic-extra-real-2003\tレアル・マドリード 2002-03（デル・ボスケ）\t4-3-3\t96\t57.8\t4.2\t1.33\t1.13\t53\n"
+  },
+  {
+   "id": "instrb4",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
+   "ref": "",
+   "command": "INSTR=1 node tools/classic_measure.mjs classic-extra-milan-2007,classic-extra-real-2017,classic-extra-france-1998,classic-extra-argentina-2022 4-3-3,4-2-3-1 96 100001",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1351
+   ],
+   "retried": [],
+   "output": "engine v69 種 100001〜 INSTR=1\nclassic-extra-argentina-2022\tアルゼンチン代表 2022（スカローニ）\t4-2-3-1\t96\t61.5\t4.3\t1.44\t1.02\t56\nclassic-extra-argentina-2022\tアルゼンチン代表 2022（スカローニ）\t4-3-3\t96\t52.6\t4.4\t1.19\t1.13\t56\nclassic-extra-france-1998\tフランス代表 1998（ジャケ）\t4-2-3-1\t96\t58.3\t4.3\t1.32\t0.88\t49\nclassic-extra-france-1998\tフランス代表 1998（ジャケ）\t4-3-3\t96\t58.9\t4.4\t1.71\t1.27\t50\nclassic-extra-milan-2007\tACミラン 2007（アンチェロッティ）\t4-2-3-1\t96\t64.1\t4.3\t1.45\t0.91\t57\nclassic-extra-milan-2007\tACミラン 2007（アンチェロッティ）\t4-3-3\t96\t60.9\t4.0\t1.69\t1.10\t57\nclassic-extra-real-2017\tレアル・マドリード 2016-18（ジダン）\t4-2-3-1\t96\t57.3\t4.4\t1.36\t1.00\t54\nclassic-extra-real-2017\tレアル・マドリード 2016-18（ジダン）\t4-3-3\t96\t53.1\t4.5\t1.41\t1.14\t54\n"
+  },
+  {
+   "id": "instrb5",
+   "sha": "f612da77e43216c0ea5a4d444acc258ea43b3aa8",
+   "ref": "",
+   "command": "INSTR=1 node tools/classic_measure.mjs classic-extra-shizuoka-2019,classic-extra-porto-2004,classic-extra-verdy-1993,classic-extra-spain-2012 4-3-3,4-2-3-1 96 100001",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    1338
+   ],
+   "retried": [],
+   "output": "engine v69 種 100001〜 INSTR=1\nclassic-extra-porto-2004\tFCポルト 2004（モウリーニョ）\t4-2-3-1\t96\t59.4\t4.5\t1.35\t0.94\t47\nclassic-extra-porto-2004\tFCポルト 2004（モウリーニョ）\t4-3-3\t96\t59.4\t4.6\t1.44\t1.02\t49\nclassic-extra-shizuoka-2019\t静岡学園高校 2019（川口修）\t4-2-3-1\t96\t51.6\t4.4\t1.26\t1.18\t56\nclassic-extra-shizuoka-2019\t静岡学園高校 2019（川口修）\t4-3-3\t96\t45.8\t4.1\t1.09\t1.16\t56\nclassic-extra-spain-2012\tスペイン代表 2012（デル・ボスケ）\t4-2-3-1\t96\t51.0\t4.2\t0.96\t0.83\t66\nclassic-extra-spain-2012\tスペイン代表 2012（デル・ボスケ）\t4-3-3\t96\t57.8\t4.1\t1.09\t0.84\t66\nclassic-extra-verdy-1993\tヴェルディ川崎 1993（松木安太郎）\t4-2-3-1\t96\t57.8\t3.9\t1.05\t0.80\t54\nclassic-extra-verdy-1993\tヴェルディ川崎 1993（松木安太郎）\t4-3-3\t96\t50.0\t4.4\t1.35\t1.26\t57\n"
   }
  ]
 }

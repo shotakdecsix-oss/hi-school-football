@@ -1,7 +1,19 @@
 // オフライン資産を変更したら node sim/test/refreshPwa.js を実行する。
 // BEGIN ASSETS
-const VERSION='01eeedd5e0740c21';
+const VERSION='cd860f8bc9a3eba8';
 const ASSETS=[
+  "assets/audio/cheer.mp3",
+  "assets/audio/goal.mp3",
+  "assets/audio/whistle-long.mp3",
+  "assets/audio/whistle-short.mp3",
+  "assets/guide/cheer.webp",
+  "assets/guide/hired1.webp",
+  "assets/guide/hired2.webp",
+  "assets/guide/hired3.webp",
+  "assets/guide/normal.webp",
+  "assets/guide/smile.webp",
+  "assets/guide/surprise.webp",
+  "assets/guide/worry.webp",
   "data/arcLines.js",
   "data/bigEvents.js",
   "data/classicTeams.js",
@@ -430,6 +442,9 @@ const ASSETS=[
   "ui/goalTiming.js",
   "ui/growthChart.js",
   "ui/growthTrail.js",
+  "ui/guide.css",
+  "ui/guide.js",
+  "ui/guideRules.js",
   "ui/hallParts.js",
   "ui/hallPick.js",
   "ui/homeBarInfo.js",
@@ -632,6 +647,27 @@ self.addEventListener('message',event=>{
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
   if(event.request.method!=='GET'||url.origin!==self.location.origin)return;
+  const audioPath=new URL('./assets/audio/',self.location.href).pathname;
+  if(url.pathname.startsWith(audioPath)&&url.pathname.endsWith('.mp3')){
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE),key=new URL(url.pathname,self.location.origin).href;
+      let response=await cache.match(key);
+      if(!response){
+        response=await fetch(key);
+        if(response.ok&&response.status===200)await cache.put(key,response.clone());
+      }
+      const range=event.request.headers.get('range');
+      if(!range||!response.ok)return response;
+      const match=/^bytes=(\d*)-(\d*)$/.exec(range);
+      if(!match)return fetch(event.request);
+      const bytes=await response.arrayBuffer(),length=bytes.byteLength;
+      let start=match[1]?Number(match[1]):Math.max(0,length-Number(match[2]));
+      let end=match[1]&&match[2]?Math.min(Number(match[2]),length-1):length-1;
+      if(start>=length||end<start)return new Response(null,{status:416,headers:{'Content-Range':`bytes */${length}`}});
+      const headers=new Headers(response.headers);headers.set('Content-Range',`bytes ${start}-${end}/${length}`);headers.set('Content-Length',String(end-start+1));headers.set('Accept-Ranges','bytes');
+      return new Response(bytes.slice(start,end+1),{status:206,headers});
+    })());return;
+  }
   // タイトルは game.html と同じ内容を使い、オフラインでも / から開けるようにする。
   const canonical=event.request.mode==='navigate'&&titlePaths.includes(url.pathname)?gameUrl.href:new URL(url.pathname,self.location.origin).href;
   // game.htmlのdebugクエリと既存store.js?v=2のみ同じ配布資産に正規化。

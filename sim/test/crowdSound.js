@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {CROWD_SOUND_KEY,GOAL_SOUND_KEY,primeCrowdSound,playCrowdSound,playGoalSound} from '../../ui/crowdSound.js';
 import {installAudio} from './audioMock.js';
+import {BGM} from '../../ui/bgmScenes.js';
+BGM.base=''; // ここは Blob が無いときの動き（同梱の音）を見る
 const entries=new Map(),savedFetch=globalThis.fetch;globalThis.localStorage={getItem:k=>entries.get(k)??null,setItem:(k,v)=>entries.set(k,v)};globalThis.document=new EventTarget();
 const audio=installAudio();
 assert.equal(playGoalSound(),undefined);const unbind=primeCrowdSound();document.dispatchEvent(new Event('touchend'));await audio.tick();

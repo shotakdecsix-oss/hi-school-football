@@ -5,6 +5,8 @@ import {setCrowd,playGoalSound,CROWD_SOUND_KEY} from '../../ui/crowdSound.js';
 import {crowdLevel} from '../../ui/matchCrowd.js';
 import {EV} from '../../engine/consts.js';
 import {installAudio} from './audioMock.js';
+import {BGM} from '../../ui/bgmScenes.js';
+BGM.base=''; // ここは Blob が無いときの動き（同梱の音）を見る
 const entries=new Map(),doc=new EventTarget(),win=new EventTarget();doc.hidden=false;globalThis.document=doc;
 globalThis.addEventListener=(...a)=>win.addEventListener(...a);
 globalThis.localStorage={getItem:k=>entries.get(k)??null,setItem:(k,v)=>entries.set(k,v)};

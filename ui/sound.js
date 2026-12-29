@@ -226,8 +226,8 @@ export function playChampionJingle(){return playSequence([['sfx/champion',.8]],0
 
 // --- BGM（展開した音は大きいので、持つのは今の1曲だけ。切り替えの間だけ前後の2曲） ---
 // bgm=いまの曲、pending=読み込み中の次の曲、fading=下げている途中の前の曲。
-let scene=null,selected=null,oldIndex=-1,bgm=newTrack(null),pending=null,fading=null;
 const positions=new Map(); // 曲ごとの続きの位置（場面の曲だけ）
+let scene=null,selected=null,oldIndex=-1,bgm=newTrack(null),pending=null,fading=null;
 // 試合画面では BGM を鳴らさない。戻るのは場面の反映（SETTLE_MS）を待ってから。
 const mutes=new Set(),listeners=new Set();let muted=false,fadeIn=false,unmute=null;
 export function setMusicMuted(key,on){

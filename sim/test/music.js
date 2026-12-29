@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict';
 import {setMusicScene,primeEffects,BGM_KEY} from '../../ui/sound.js?music-test';
-const entries=new Map(),doc=new EventTarget(),windowEvents=new EventTarget();doc.hidden=false;globalThis.document=doc;
-globalThis.addEventListener=(...args)=>windowEvents.addEventListener(...args);
+const entries=new Map(),doc=new EventTarget(),win=new EventTarget(),sounds=[],gains=[];doc.hidden=false;globalThis.document=doc;
+globalThis.addEventListener=(...args)=>win.addEventListener(...args);
 globalThis.localStorage={getItem:k=>entries.get(k)??null,setItem:(k,v)=>entries.set(k,v)};
-let starts=0,disconnects=0,frequencies=[];
-const param=()=>({value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},cancelScheduledValues(){}});
-function node(){let v=0;return {gain:param(),frequency:{...param(),get value(){return v},set value(n){v=n;frequencies.push(n)}},Q:param(),connect(){},disconnect(){disconnects++},start(){starts++},stop(){}};}
-globalThis.AudioContext=class{state='suspended';sampleRate=1000;currentTime=0;destination={};resume(){this.state='running';return Promise.resolve()}createGain(){return node()}createOscillator(){return node()}createWaveShaper(){return node()}createBiquadFilter(){return node()}createBuffer(_,n){return {getChannelData:()=>new Float32Array(n)}}createBufferSource(){return node()}};
-primeEffects();setMusicScene('home');assert.equal(starts,0);doc.dispatchEvent(new Event('touchend'));await Promise.resolve();assert.ok(starts>0);assert.ok(frequencies.includes(110));
-frequencies=[];setMusicScene('match');assert.ok(frequencies.includes(82.41));const before=disconnects;doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));assert.ok(disconnects>before);doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
-setMusicScene(null);frequencies=[];setMusicScene('home');assert.ok(frequencies.includes(98));setMusicScene(null);frequencies=[];setMusicScene('home');assert.ok(frequencies.includes(123.47));setMusicScene(null);frequencies=[];setMusicScene('match');assert.ok(frequencies.includes(110));
-localStorage.setItem('hsf:ui:'+BGM_KEY,'false');const beforeOff=disconnects;const changed=new Event('hsf:preference');changed.detail=BGM_KEY;windowEvents.dispatchEvent(changed);assert.ok(disconnects>beforeOff);const n=starts;setMusicScene('match');assert.equal(starts,n);setMusicScene(null);
-console.log('OK BGM 操作時解禁・曲順・裏で停止・設定オフ');
+globalThis.Audio=class{constructor(src){this.src=src;sounds.push(this)}play(){this.paused=false;this.played=(this.played||0)+1;return Promise.resolve()}pause(){this.paused=true}};
+globalThis.AudioContext=class{state='suspended';currentTime=0;destination={};resume(){this.state='running';return Promise.resolve()}createGain(){const gain={gain:{value:0},connect(){},disconnect(){}};gains.push(gain);return gain}createMediaElementSource(){return {connect(){},disconnect(){}}}};
+primeEffects();setMusicScene('home');assert.equal(sounds.length,0);doc.dispatchEvent(new Event('touchend'));await Promise.resolve();assert.equal(sounds.length,1);assert.equal(sounds[0].loop,true);assert.equal(gains.at(-1).gain.value,.12);
+const el=sounds[0],first=el.src,plays=el.played;for(const tab of ['players','tactics',null,'home'])setMusicScene(tab);assert.equal(el.src,first);
+const resumed=el.played;for(const type of ['pointerdown','pointerup','click'])doc.dispatchEvent(new Event(type));await Promise.resolve();assert.equal(el.played,resumed,'鳴っている間は再生し直さない');
+setMusicScene('match');assert.notEqual(el.src,first);assert.equal(sounds.length,1);doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));assert.ok(el.paused);doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));assert.equal(el.paused,false);
+entries.set('hsf:ui:'+BGM_KEY,'false');const changed=new Event('hsf:preference');changed.detail=BGM_KEY;win.dispatchEvent(changed);assert.ok(el.paused);setMusicScene(null);
+console.log('OK BGM 操作時解禁・タブ移動で同じ曲・試合で切替・裏で停止・設定オフ');

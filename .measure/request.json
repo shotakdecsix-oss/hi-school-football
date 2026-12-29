@@ -1,0 +1,127 @@
+{
+ "name": "off-timing",
+ "runs": [
+  {
+   "id": "base",
+   "tool": "tools/sens.js",
+   "args": [
+    "--only",
+    "off",
+    "--d",
+    "6",
+    "--n",
+    "6400",
+    "--seed",
+    "100000"
+   ],
+   "shards": 16,
+   "attemptMinutes": 60,
+   "ref": "546b85a646c98502e237c8aba59621a14a316f5c"
+  },
+  {
+   "id": "jd08",
+   "tool": "tools/sens.js",
+   "args": [
+    "--only",
+    "off",
+    "--d",
+    "6",
+    "--n",
+    "6400",
+    "--seed",
+    "100000"
+   ],
+   "shards": 16,
+   "attemptMinutes": 60,
+   "ref": "29b5dd17ae82e0e716de5b74eb7045b49d48b409",
+   "env": {
+    "OFFJD": "0.8",
+    "OFFLN": "0"
+   }
+  },
+  {
+   "id": "ln08",
+   "tool": "tools/sens.js",
+   "args": [
+    "--only",
+    "off",
+    "--d",
+    "6",
+    "--n",
+    "6400",
+    "--seed",
+    "100000"
+   ],
+   "shards": 16,
+   "attemptMinutes": 60,
+   "ref": "29b5dd17ae82e0e716de5b74eb7045b49d48b409",
+   "env": {
+    "OFFJD": "0",
+    "OFFLN": "0.8"
+   }
+  },
+  {
+   "id": "both08",
+   "tool": "tools/sens.js",
+   "args": [
+    "--only",
+    "off",
+    "--d",
+    "6",
+    "--n",
+    "6400",
+    "--seed",
+    "100000"
+   ],
+   "shards": 16,
+   "attemptMinutes": 60,
+   "ref": "29b5dd17ae82e0e716de5b74eb7045b49d48b409",
+   "env": {
+    "OFFJD": "0.8",
+    "OFFLN": "0.8"
+   }
+  },
+  {
+   "id": "jd15",
+   "tool": "tools/sens.js",
+   "args": [
+    "--only",
+    "off",
+    "--d",
+    "6",
+    "--n",
+    "6400",
+    "--seed",
+    "100000"
+   ],
+   "shards": 16,
+   "attemptMinutes": 60,
+   "ref": "29b5dd17ae82e0e716de5b74eb7045b49d48b409",
+   "env": {
+    "OFFJD": "1.5",
+    "OFFLN": "0"
+   }
+  },
+  {
+   "id": "ln10",
+   "tool": "tools/sens.js",
+   "args": [
+    "--only",
+    "off",
+    "--d",
+    "6",
+    "--n",
+    "6400",
+    "--seed",
+    "100000"
+   ],
+   "shards": 16,
+   "attemptMinutes": 60,
+   "ref": "29b5dd17ae82e0e716de5b74eb7045b49d48b409",
+   "env": {
+    "OFFJD": "0",
+    "OFFLN": "1"
+   }
+  }
+ ]
+}

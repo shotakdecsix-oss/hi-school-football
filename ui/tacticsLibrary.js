@@ -61,22 +61,20 @@ export function TacticsLibrary({ mode, setup, busy, onUse }) {
   }
   function confirmUse() {
     try {
-      const draft = classic ? previewClassicTactic(chosen, mode, setup, includeInstr) : previewLibraryTactic(chosen, mode, setup);
+      const draft = classic || history ? previewClassicTactic(chosen, mode, setup, includeInstr) : previewLibraryTactic(chosen, mode, setup);
       onUse(draft.setup, draft.warning);
       dialog.current.close();
     } catch (cause) { setError(cause.message); }
   }
   let summary;
   if (view === 'use' && chosen) {
-    try { summary = classic ? previewClassicTactic(chosen, mode, setup, includeInstr) : previewLibraryTactic(chosen, mode, setup); } catch (cause) { summary = { error: cause.message }; }
+    try { summary = classic || history ? previewClassicTactic(chosen, mode, setup, includeInstr) : previewLibraryTactic(chosen, mode, setup); } catch (cause) { summary = { error: cause.message }; }
   }
   const title = { save: '共用プリセットに保存', list: '共用プリセット', use: 'この戦術を使う？', details: '戦術の備考', rename: '名前を変更', remove: 'プリセットから削除？' }[view];
   const editName = view === 'save' || view === 'rename';
   const classicEntries = CLASSIC_TEAM_TACTICS.map(entry => ({ ...entry, ...CLASSIC_TEAM_NAMES[entry.id] })).filter(entry => entry.group === group);
   const entries = classic ? classicEntries : history ? NATIONAL_HISTORICAL_TACTICS : rows;
   const pageSize = classic ? 3 : PAGE_SIZE;
-  const resetPlacement = history && summary?.setup &&
-    (summary.setup.formation !== setup.formation || summary.setup.shape !== setup.shape);
   function submitName(event) {
     event.preventDefault();
     run(async () => {
@@ -112,7 +110,7 @@ export function TacticsLibrary({ mode, setup, busy, onUse }) {
         ${summary?.setup && !summary?.error ? html`<${LibraryPhasePreview} key=${chosen.id} setup=${summary.setup}/>` : null}
         ${classic ? html`<p class="library-feature"><b>確度 ${chosen.confidence}</b> ・ ${chosen.how}</p>${chosen.instrBySlot ? html`<label><input type="checkbox" checked=${includeInstr} onChange=${e=>setIncludeInstr(e.currentTarget.checked)}/> 個人指示も入れる</label>` : null}` : null}
         ${summary?.error || summary?.warning ? html`<p role=${summary?.error ? 'alert' : 'status'}>${summary.error ?? summary.warning}</p>` : null}
-        ${resetPlacement ? html`<p>陣形が変わり、役割・ゾーン・10人配置は標準に戻ります。</p>` : null}
+        ${history ? html`<p>役割・6局面の配置もこの大会のものになります。</p>${chosen.instrBySlot ? html`<label><input type="checkbox" checked=${includeInstr} onChange=${e=>setIncludeInstr(e.currentTarget.checked)}/> 個人指示も入れる</label>` : null}` : null}
         <div class="library-actions"><button class="primary" disabled=${busy || !!summary?.error} onClick=${confirmUse}>下書きに反映</button><button onClick=${() => step('list')}>一覧へ</button></div>` : null}
       ${view === 'details' ? html`<p><strong>${nameOf(chosen)}</strong> ・ 確度 ${chosen.confidence}</p>
         <p>${chosen.feature}</p><p>${chosen.note}</p>

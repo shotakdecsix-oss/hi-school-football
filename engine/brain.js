@@ -103,6 +103,9 @@ export function predictBall(m) {
   }
 }
 
+// B282 の測定用（本番には入れない）: OFFV = speed | read | amp | all
+const OFFV = globalThis.process?.env?.OFFV || '';
+const offNoise = (m, i, c) => (OFFV === 'read' || OFFV === 'all') ? (hash4(m.seed, (m.t / 40) | 0, i * 64 + c, 96) / 4294967296 - 0.5) * 0.05 * Math.max(0, 14 - m.ab[i * NAB + AB.OFF]) : 0;
 // ボール保持者(cpx,cpy)へのサポート位置: 保持者の周り（7/12/17m × 8方向）から、パスコースが空いていて、
 // 相手に離れていて、前へ進めて、持ち場から遠すぎず、味方と重ならない場所を選ぶ。
 function supportSpot(m, k, i, dir, cpx, cpy, line, bl0, bl1) {
@@ -135,6 +138,7 @@ function supportSpot(m, k, i, dir, cpx, cpy, line, bl0, bl1) {
         if (d2 < 49) sc -= 0.35 * (1 - Math.sqrt(d2) / 7);
       }
       if (ap.hsK > 0) { const ln = laneOf(wy); if (ln === 1 || ln === 3) sc += ap.hsK * open; } // 5レーン: ハーフスペースで受ける（幅が広い指示のとき）
+      sc += offNoise(m, i, ri * 8 + u);
       if (sc > best) { best = sc; bx = wx; by = wy; }
     }
   }
@@ -163,6 +167,7 @@ function runSpot(m, k, i, dir, cpx, cpy, line) {
         const ax = wx - tx[jj], ay = wy - ty[jj], d2 = ax * ax + ay * ay;
         if (d2 < 64) sc -= 0.35 * (1 - Math.sqrt(d2) / 8);
       }
+      sc += offNoise(m, i, 32 + ci * 2 + di);
       if (sc > best) { best = sc; bx = wx; by = wy; }
     }
   }
@@ -476,6 +481,7 @@ function applyTargets(m, k, dir, att, own, bx, by, bfx, bfy) {
       }
     }
     if (m.fam[i] < 1) famSlip(m, i, 1 - m.fam[i]); // 戦術浸透（v38）: 身についていない選手は、立ち位置がずれる・プレスの走りが弱い
+    if ((OFFV === 'speed' || OFFV === 'all') && (act[i] === ACT.RUN || act[i] === ACT.SUPPORT)) pc[i] = Math.min(1, pc[i] * Math.max(0.6, 1 + 0.03 * (m.ab[i * NAB + AB.OFF] - 10)));
     if (pc[i] < 1 && act[i] !== ACT.CHASE && act[i] !== ACT.RECV) { // 運動量: ボールを持たない動きの走りの強さ（負けているときは統率で変わる）
       const mo = morale(m, k), p0 = Math.min(1, pc[i] * mo);
       pc[i] = Math.min(1, pc[i] * m.wrkK[i] * mo);

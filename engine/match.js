@@ -19,6 +19,8 @@ import { muOf } from './matchup.js';
 import { pkOrder, startPK, stepPK } from './pk.js';
 import { fatigue, tire, rest, drainK, recoverK } from './stamina.js';
 import { setLook, initLook, look, refreshFace, seeAt, senseAt, memOf, fovOf, NEAR_T1 } from './percept.js';
+const OFFA = ['amp', 'all'].includes(globalThis.process?.env?.OFFV) ? 3 : 1; // B282 の測定用
+
 export { staminaOf } from './stamina.js';
 import { Digest } from './core/digest.js';
 import { clamp, exp } from './core/math.js';
@@ -324,10 +326,10 @@ function setPlayerAb(m, i, ab, fam = 1) {
   m.rgk[i] = m.slot[i] === 0 ? 1.2 + 0.05 * v[AB.GKR] + K_LV_G * Math.max(0, m.lv - 10) : 0; // GKの届く範囲 (m)。v65: 水準の上乗せ K_LV_G
   m.rdK[i] = clamp(1 + K_RD * ((v[AB.POS] + v[AB.MRK]) / 2 - 10), 0.6, 1.8); // 守備の読み: 相手のパスに足が届く範囲の倍率（パスコースを読んで立つ）
   m.mkL[i] = clamp(1 - K_MKL * (v[AB.MRK] - 10), 0.5, 1.6); // マークの見失いやすさの倍率（マークが上手いほど小さい）
-  m.ofL[i] = clamp(1 + K_OFL * (v[AB.OFF] - 10), 0.5, 1.8); // 動き出しが上手い相手ほど、守る側は見失いやすい
+  m.ofL[i] = clamp(1 + K_OFL * OFFA * (v[AB.OFF] - 10), 0.5, 1.8); // 動き出しが上手い相手ほど、守る側は見失いやすい
   m.fam[i] = fam; // 戦術浸透（v38）
   m.wrkK[i] = clamp(1 + K_WRK * (v[AB.WRK] - 10), 0.7, 1.3) * (1 - K_FM_W * (1 - fam)); // ボールを持たない動きの走りの強さ（運動量）。寄せる・戻る・支える・走り込む。浸透していない選手は弱い
-  m.sepK[i] = clamp(1 - K_SEP * (v[AB.OFF] - 10), 0.5, 1.5); // 動き出し: パスを受けるとき、相手から離れて受けられる（圧力の倍率。小さいほど楽）
+  m.sepK[i] = clamp(1 - K_SEP * OFFA * (v[AB.OFF] - 10), 0.5, 1.5); // 動き出し: パスを受けるとき、相手から離れて受けられる（圧力の倍率。小さいほど楽）
   if (m.pOn) setLook(m, i); // 視野・向きを変える速さなど（認知）
 }
 

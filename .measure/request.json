@@ -1,0 +1,95 @@
+{
+ "name": "b282",
+ "runs": [
+  {
+   "id": "base",
+   "tool": "tools/_off.mjs",
+   "args": [
+    "--offv",
+    "base",
+    "--only",
+    "off",
+    "--d",
+    "6",
+    "--n",
+    "1600",
+    "--seed",
+    "1"
+   ],
+   "shards": 1,
+   "attemptMinutes": 60
+  },
+  {
+   "id": "speed",
+   "tool": "tools/_off.mjs",
+   "args": [
+    "--offv",
+    "speed",
+    "--only",
+    "off",
+    "--d",
+    "6",
+    "--n",
+    "1600",
+    "--seed",
+    "1"
+   ],
+   "shards": 1,
+   "attemptMinutes": 60
+  },
+  {
+   "id": "read",
+   "tool": "tools/_off.mjs",
+   "args": [
+    "--offv",
+    "read",
+    "--only",
+    "off",
+    "--d",
+    "6",
+    "--n",
+    "1600",
+    "--seed",
+    "1"
+   ],
+   "shards": 1,
+   "attemptMinutes": 60
+  },
+  {
+   "id": "amp",
+   "tool": "tools/_off.mjs",
+   "args": [
+    "--offv",
+    "amp",
+    "--only",
+    "off",
+    "--d",
+    "6",
+    "--n",
+    "1600",
+    "--seed",
+    "1"
+   ],
+   "shards": 1,
+   "attemptMinutes": 60
+  },
+  {
+   "id": "all",
+   "tool": "tools/_off.mjs",
+   "args": [
+    "--offv",
+    "all",
+    "--only",
+    "off",
+    "--d",
+    "6",
+    "--n",
+    "1600",
+    "--seed",
+    "1"
+   ],
+   "shards": 1,
+   "attemptMinutes": 60
+  }
+ ]
+}

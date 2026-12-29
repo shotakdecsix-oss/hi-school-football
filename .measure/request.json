@@ -240,6 +240,96 @@
    },
    "shards": 1,
    "attemptMinutes": 60
+  },
+  {
+   "id": "instrb0",
+   "tool": "tools/classic_measure.mjs",
+   "args": [
+    "classic-1953-false9,classic-1965-catenaccio,classic-1970-asym4231,classic-1974-total",
+    "4-3-3,4-2-3-1",
+    "96",
+    "100001"
+   ],
+   "env": {
+    "INSTR": "1"
+   },
+   "shards": 1,
+   "attemptMinutes": 60
+  },
+  {
+   "id": "instrb1",
+   "tool": "tools/classic_measure.mjs",
+   "args": [
+    "classic-1982-quartet,classic-1986-352,classic-1992-diamond,classic-1999-442wide",
+    "4-3-3,4-2-3-1",
+    "96",
+    "100001"
+   ],
+   "env": {
+    "INSTR": "1"
+   },
+   "shards": 1,
+   "attemptMinutes": 60
+  },
+  {
+   "id": "instrb2",
+   "tool": "tools/classic_measure.mjs",
+   "args": [
+    "classic-2004-invincible,classic-2011-tikitaka,classic-2024-invincible3421,classic-2001-box352",
+    "4-3-3,4-2-3-1",
+    "96",
+    "100001"
+   ],
+   "env": {
+    "INSTR": "1"
+   },
+   "shards": 1,
+   "attemptMinutes": 60
+  },
+  {
+   "id": "instrb3",
+   "tool": "tools/classic_measure.mjs",
+   "args": [
+    "classic-2005-hs-sexy,classic-extra-real-2003,classic-extra-chiba-2005,classic-extra-japan-osim-2007",
+    "4-3-3,4-2-3-1",
+    "96",
+    "100001"
+   ],
+   "env": {
+    "INSTR": "1"
+   },
+   "shards": 1,
+   "attemptMinutes": 60
+  },
+  {
+   "id": "instrb4",
+   "tool": "tools/classic_measure.mjs",
+   "args": [
+    "classic-extra-milan-2007,classic-extra-real-2017,classic-extra-france-1998,classic-extra-argentina-2022",
+    "4-3-3,4-2-3-1",
+    "96",
+    "100001"
+   ],
+   "env": {
+    "INSTR": "1"
+   },
+   "shards": 1,
+   "attemptMinutes": 60
+  },
+  {
+   "id": "instrb5",
+   "tool": "tools/classic_measure.mjs",
+   "args": [
+    "classic-extra-shizuoka-2019,classic-extra-porto-2004,classic-extra-verdy-1993,classic-extra-spain-2012",
+    "4-3-3,4-2-3-1",
+    "96",
+    "100001"
+   ],
+   "env": {
+    "INSTR": "1"
+   },
+   "shards": 1,
+   "attemptMinutes": 60
   }
  ]
 }

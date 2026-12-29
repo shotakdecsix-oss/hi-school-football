@@ -5,7 +5,31 @@ import {TRAITS} from '../data/traits.js';
 import {applyLineupEvent} from '../sim/lineup.js';
 import {hashStr} from '../engine/core/rng.js';
 
-export const CUT_MAX_SPEED = 10; // 選んだ再生速度がこれ以下のときだけ出す（SHO 2026-12-08）。回数の上限は付けない
+export const CUT_MAX_SPEED = 10; // 選んだ再生速度がこれ以下のときだけ出す（SHO 2026-12-08）。回数は CUT_LIMIT で抑える（SHO 2026-12-30）
+
+// 武器の帯の出し過ぎを抑える（定数はここだけ）。時間は試合内の tick（20 tick = 1秒）
+export const CUT_LIMIT = {
+  kindMax: 2,               // 同じ武器は1試合に2回まで
+  kindGap: 15 * 60 * 20,    // 同じ武器は15分あける
+  playerMax: 1,             // 同じ選手は1試合に1回
+  gap: 3 * 60 * 20,         // 別の武器どうしも3分あける
+};
+// cuts（weaponCuts の戻り値）から出すものだけを返す。queue = まだ出ている帯。出せないものは捨てる（後で出さない）。
+// state は画面ごとに持つ {}。記録を最初から見直して時刻が戻ったら数え直す
+export function limitCuts(state, queue, cuts) {
+  const out = [];
+  for (const c of cuts) {
+    if (!state.kinds || c.t < state.last - 60 * 20) Object.assign(state, {kinds: new Map(), players: new Map(), last: -Infinity});
+    const kind = state.kinds.get(c.title) ?? {n: 0, t: -Infinity}, who = state.players.get(c.id) ?? 0;
+    if (out.length || queue.some(q => q.kind === 'weapon')) continue;
+    if (c.t - state.last < CUT_LIMIT.gap || c.t - kind.t < CUT_LIMIT.kindGap || kind.n >= CUT_LIMIT.kindMax || who >= CUT_LIMIT.playerMax) continue;
+    state.kinds.set(c.title, {n: kind.n + 1, t: c.t});
+    state.players.set(c.id, who + 1);
+    state.last = c.t;
+    out.push(c);
+  }
+  return out;
+}
 
 // tick の時点の自校の持ち場 slot の選手
 function ownPlayer(input, events, slot, tick) {
@@ -27,7 +51,7 @@ export function weaponCuts(input, events, cues, persons) {
     const trait = kind === CUE.TRAIT && team === 0 && p < 11 ? TRAITS[code] : null;
     if (trait?.kind !== 'weapon') return [];
     const player = ownPlayer(input, events, p, t);
-    return player ? [cut('weapon', trait.name, player, persons, 0, p)] : [];
+    return player ? [{...cut('weapon', trait.name, player, persons, 0, p), t, id: player.id ?? `slot${p}`}] : [];
   });
 }
 // 自校の連携が始まったとき、最初にボールを持っている自校の選手（中身は出さない）。state.shown で1回の発動に1回

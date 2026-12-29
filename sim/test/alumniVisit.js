@@ -1,5 +1,5 @@
 import { newGame } from '../state.js';
-import { recordAlumniVisit, visitView, respondToVisit, validVisitNotice } from '../alumniVisit.js';
+import { recordAlumniVisit, visitView, visitRoll, respondToVisit, validVisitNotice } from '../alumniVisit.js';
 import { startAlumni } from '../careers.js';
 import { ownPlayers, primaryPosition } from '../players.js';
 import { calendar } from '../clock.js';
@@ -19,7 +19,12 @@ const v = visitView(s, n); ok(v && v.pro && v.pupils.every(x => ['CB', 'LB', 'RB
 recordAlumniVisit(s); ok(s.inbox.filter(e => e.kind === 'alumniVisit').length === 1, '同じ月に2回来ない');
 const pick = v.pupils[0].player, r = respondToVisit(s, n.id, pick.id), after = r.state.persons[pick.id];
 ok(r.result.gains.length > 0, '能力が上がる');
-for (const [k, g] of r.result.gains) ok(g <= 20 && after.play.ab[k] === pick.play.ab[k] + g && after.play.ab[k] <= abilityCeiling(pick, k), 'プロは+2まで・上限内');
+for (const [k, g] of r.result.gains) ok(g === Math.min(visitRoll(s, n, k), abilityCeiling(pick, k) - pick.play.ab[k]) && after.play.ab[k] === pick.play.ab[k] + g && after.play.ab[k] <= abilityCeiling(pick, k), '揺れた分だけ・上限内');
+ok(JSON.stringify(respondToVisit(structuredClone(s), n.id, pick.id).result.gains) === JSON.stringify(r.result.gains), '読み直しても同じ結果');
+ok(v.pupils.every((x, i) => !('gains' in x) && x.now.length === 2 && x.teamRank >= 1 && x.teamRank <= v.teamCount && x.posRank <= x.posCount && /^[SABCDEFG]$/.test(x.rank) && (!i || v.pupils[i - 1].score >= x.score)), '評価と総合順。伸びの先出しはしない');
+// 揺れの幅と平均（プロは+2が中心で+1〜+3）
+const rolls = Array.from({ length: 4000 }, (_, i) => visitRoll({ meta: { seed: i } }, n, n.params.keys[0]));
+ok(Math.min(...rolls) === 10 && Math.max(...rolls) === 30 && Math.abs(rolls.reduce((a, b) => a + b) / rolls.length - 20) < .5, '0.5〜1.5倍・平均は今まで通り');
 ok(r.state.inbox.find(e => e.id === n.id).done && validVisitNotice(r.state.inbox.find(e => e.id === n.id), r.state), '応じたあと');
 ok(s.persons[pick.id].play.ab.every((x, k) => x === pick.play.ab[k]), '元の状態は変えない');
 console.log('OK 卒業生の来訪（弟子入り）');

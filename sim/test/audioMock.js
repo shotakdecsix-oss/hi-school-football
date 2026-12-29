@@ -14,7 +14,7 @@ export function installAudio({callbackOnly=false}={}){
   createBiquadFilter(){return {...node(),frequency:param(),Q:param(),connect(to){this.next=to}}}
   createBuffer(c,n,r){return buffer(c,n,r)}
   createBufferSource(){const s={...node(),connect(to){this.to=to},start(w,offset){this.started=true;this.offset=offset;env.sources.push(this)},stop(at){if(at===undefined)this.stopped=true;else this.stopAt=at},end(){this.stopped=true;this.onended?.()}};return s}
-  decodeAudioData(data,ok){const out={...buffer(2,100,this.sampleRate),name:data.name};if(callbackOnly){queueMicrotask(()=>ok(out));return undefined}return Promise.resolve(out)}
+  decodeAudioData(data,ok){const out={...(env.seconds?buffer(1,env.seconds*100,100):buffer(2,100,this.sampleRate)),name:data.name};if(callbackOnly){queueMicrotask(()=>ok(out));return undefined}return Promise.resolve(out)}
  }
  const named=name=>({name,slice(){return named(name)}});
  globalThis.AudioContext=Context;delete globalThis.OfflineAudioContext;

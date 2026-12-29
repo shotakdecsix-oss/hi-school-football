@@ -1,5 +1,6 @@
 import {useMusicScene} from './sound.js';
 import {screenScene} from './bgmScenes.js';
+import {successCrowd} from './matchLevel.js';
 // サクセスモードの画面の土台: 状態・別セーブ・画面の切り替え。高校モードの保存には触らない。
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { ntWeek } from '../sim/success/nt.js';
@@ -272,7 +273,7 @@ function App() {
       screen === 'ntPre' ? html`<${PreMatch} state=${state} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${ntRes.length ? null : () => setScreen('week')} onSimple=${ntSimple}/>` :
       screen === 'cupPre' ? html`<${PreMatch} state=${state} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${() => setScreen('week')}/>` :
       screen === 'subPre' ? html`<${PreMatch} state=${state} prepared=${prepared} main=${main} onInstr=${instr} onPlay=${play}/>` :
-      screen === 'match' ? html`<${MatchView} prepared=${prepared} mode=${mode} intro=${mode === 'skip' ? null : successVs(state, prepared)} onFinish=${finish} onBack=${() => setScreen(prepared.ntCup ? 'ntcPre' : prepared.camp ? 'campPre' : prepared.ntGame !== undefined ? 'ntPre' : prepared.cup ? 'cupPre' : prepared.sub ? 'subPre' : 'pre')}/>` :
+      screen === 'match' ? html`<${MatchView} prepared=${prepared} crowd=${successCrowd(state, prepared)} mode=${mode} intro=${mode === 'skip' ? null : successVs(state, prepared)} onFinish=${finish} onBack=${() => setScreen(prepared.ntCup ? 'ntcPre' : prepared.camp ? 'campPre' : prepared.ntGame !== undefined ? 'ntPre' : prepared.cup ? 'cupPre' : prepared.sub ? 'subPre' : 'pre')}/>` :
       screen === 'report' ? html`<${Report} state=${state} report=${report} onNext=${() => setScreen(home(state))}/>` :
       screen === 'camp' ? html`<${Camp} state=${state} onFocus=${focus} onWeek=${campWeek}/>` :
       screen === 'ntcPre' ? html`<${NtCupPre} prepared=${prepared} onInstr=${instr} onPlay=${play} onBack=${() => setScreen('offseason')}/>` :

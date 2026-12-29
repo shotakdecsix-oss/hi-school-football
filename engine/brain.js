@@ -483,7 +483,7 @@ function applyTargets(m, k, dir, att, own, bx, by, bfx, bfy) {
     if (m.fam[i] < 1) famSlip(m, i, 1 - m.fam[i]); // 戦術浸透（v38）: 身についていない選手は、立ち位置がずれる・プレスの走りが弱い
     if ((OFFV === 'speed' || OFFV === 'all') && (act[i] === ACT.RUN || act[i] === ACT.SUPPORT)) pc[i] = Math.min(1, pc[i] * Math.max(0.6, 1 + 0.03 * (m.ab[i * NAB + AB.OFF] - 10)));
     if ((OFFV === 'speed2' || OFFV === 'all2') && (act[i] === ACT.RUN || act[i] === ACT.SUPPORT)) { // OFF の上乗せ・引き下げ分は体力の増減に数えない
-      const q = pc[i], n = Math.min(1, q * Math.max(0.6, 1 + 0.03 * (m.ab[i * NAB + AB.OFF] - 10))); pc[i] = n; if (q > 0) m.wrkX[i] *= n / q; }
+      const q = pc[i], n = Math.min(1, q * Math.max(0.6, 1 + 0.03 * (m.ab[i * NAB + AB.OFF] - 10))); pc[i] = n; if (q > 0) m.wrkX[i] *= 1 + (n / q - 1) / 0.5; } // K_WRK_ST=0.5 で割り戻して全部除く
     if (pc[i] < 1 && act[i] !== ACT.CHASE && act[i] !== ACT.RECV) { // 運動量: ボールを持たない動きの走りの強さ（負けているときは統率で変わる）
       const mo = morale(m, k), p0 = Math.min(1, pc[i] * mo);
       pc[i] = Math.min(1, pc[i] * m.wrkK[i] * mo);

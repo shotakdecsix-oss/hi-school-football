@@ -1,5 +1,5 @@
 // Jリーグの戦術。画面は高校の部品（tactics.js の TacticsScreen）をそのまま使い、名簿を読み取り用の形に写して渡す（写しは保存しない）。
-// 保存する形は今までどおり state.setup。変更はその場で保存し、共用プリセットの呼び出しだけ「設定を保存／取り消す」で決める。
+// 保存する形は今までどおり state.setup。高校と同じく、変更は下書き（App が持つ）に入り「設定を保存」で確定する。
 import { html } from './vendor/preact-htm.js';
 import { TacticsScreen } from './tactics.js';
 import { autoSetup } from '../sim/pro/state.js';
@@ -11,7 +11,7 @@ import { ProDetail } from './proDetail.js';
 const HELP = [
   '陣形を選び、先発11人と控え9人を決めます。カードをタップすると選手を選べます。「入れ替え」は2人を順にタップします。',
   'カードの数字は総合（20が最高）、⚠は不慣れな位置。「詳細」は候補の一覧か、カードの長押しで開きます。',
-  '変更はその場で保存します。共用プリセットを呼び出したときだけ「設定を保存」か「取り消す」で決めます。試合中の交代は自動です。',
+  '変更は「設定を保存」で確定し、「取り消す」で元に戻します。試合中の交代は自動です。',
   'ポゼッション：つないでボールを持つ／ゲーゲンプレス：前から追う／堅守カウンター：引いて守って速く／サイド展開：横幅を使う／縦に速い：前線へ素早く／バランス：中間',
 ];
 const value = (p) => ability(overall(p));
@@ -33,9 +33,9 @@ function view(state) {
   };
 }
 
-export function ProTactics({ state, busy, onSetup }) {
+export function ProTactics({ state, busy, draft, onDraft, onSetup }) {
   // 欠けた控えは詰めて保存する（保存の形は変えない）
-  const save = ({ selection, benchPos, ...setup }, fromLibrary = false) =>
-    onSetup({ ...setup, starters: selection.slice(0, 11), bench: selection.slice(11).filter(Boolean) }, fromLibrary);
-  return html`<div class="shell one-bar pro-tactics"><${TacticsScreen} state=${view(state)} busy=${busy} compact=${true} onSave=${save}/></div>`;
+  const save = ({ selection, benchPos, ...setup }) =>
+    onSetup({ ...setup, starters: selection.slice(0, 11), bench: selection.slice(11).filter(Boolean) });
+  return html`<div class="shell one-bar pro-tactics"><${TacticsScreen} state=${view(state)} busy=${busy} compact=${true} draft=${draft} onDraft=${onDraft} onSave=${save}/></div>`;
 }

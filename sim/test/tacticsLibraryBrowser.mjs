@@ -200,7 +200,8 @@ async function proCancel(page, dimensions) {
   await defense();
   assert.equal(await line.inputValue(), initialLine);
   assert.deepEqual(await setup(), before);
-  assert.equal(await page.getByRole('button', { name: /設定を保存/ }).count(), 0);
+  const marks = page.locator('.bar-nav .unsaved-mark');
+  assert.equal(await marks.count(), 0);
 
   await applyShared();
   await saveDraft(page);
@@ -216,13 +217,38 @@ async function proCancel(page, dimensions) {
   assert.deepEqual(after.setup.bench, before.setup.bench);
   assert.equal(after.setup.formation, '4-3-3'); // 呼び出した共用プリセットの配置
   assert.equal(after.setup.shape.length, 11);
+  // 高校と同じ「設定を保存」方式。変更だけではセーブへ書かず、タブを移っても下書きが残る
+  const nav = name => page.locator('nav.bar-nav').getByRole('button', { name: new RegExp('^' + name) });
+  const openTactics = async () => { await nav('戦術').click(); await defense(); };
+  const dialog = page.getByRole('dialog', { name: '操作の確認' });
+  const saved = await setup();
   await defense();
   await line.selectOption('-0.5');
+  await marks.waitFor();
+  await nav('ホーム').click();
+  await openTactics();
+  assert.equal(await line.inputValue(), '-0.5');
+  assert.deepEqual(await setup(), saved);
+  // 未保存のまま試合へ: 戻る → 破棄して進む
+  await nav('ホーム').click();
+  const skip = page.getByRole('button', { name: '結果', exact: true }).first();
+  await skip.click();
+  await dialog.waitFor();
+  for (const b of await dialog.getByRole('button').all()) assert.ok((await b.boundingBox()).height >= 44);
+  await screenshot(page, 'pro-gate-' + dimensions);
+  await button(dialog, '戻る').click();
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(await marks.count(), 1);
+  assert.deepEqual(await setup(), saved);
+  // 保存して進む: セーブへ書いてから試合を始める
+  await skip.click();
+  await button(dialog, '保存して進む').click();
   await page.waitForFunction(async () => {
     const { createProStore } = await import('/sim/pro/store.js');
     return (await createProStore().latest()).state.setup.tactics.line === -.5;
   });
-  console.log('OK Jリーグ: 下書き・取り消し・確定・通常の自動保存 ' + dimensions);
+  await page.locator('main.screen-match').waitFor();
+  console.log('OK Jリーグ: 下書き・取り消し・設定を保存・未保存の確認 ' + dimensions);
 }
 
 async function unavailableStorage(browser) {

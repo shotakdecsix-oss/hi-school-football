@@ -101,6 +101,10 @@
 html.theme-dark .sx.pro:not(.nat) .compact-candidates > button[aria-pressed=true] { background: var(--surface-raised); color: var(--text); outline-color: var(--home-accent); }
 :is(#_, .sx.pro:not(.nat)) .compact-candidates > button[aria-pressed=true] :is(b, strong, span, small) { color: inherit; }
 .sx.pro:not(.nat) .side-fold { flex-wrap: wrap; }
+/* 未保存のときの「取り消す」は次の段へ（3つを1段に詰めると字が切れる） */
+#app .sx.pro:not(.nat) .side-fold > button:nth-child(3) { flex: 1 0 100%; }
 /* .sx の明るい文字色が紙の地に乗らないように（高校の .shell と同じ見た目） */
 .sx.pro:not(.nat) :is(.candidate-status, .candidate-legend span:last-child) { color: var(--game-ink); }
 .sx.pro:not(.nat) .compact-candidates svg text { fill: var(--game-ink); }
+/* 概要の行の「？」も 44px */
+#app .sx.pro:not(.nat) .side-summary .label-help-link { min-width: 44px; min-height: 44px; }

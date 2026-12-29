@@ -409,24 +409,14 @@ export function UnsavedMark(){return html`<span class="unsaved-mark" role="img" 
 // draft: 保存前の編集（{setup,loaded}。画面の状態として App が持つ。再読み込みで消える）。onDraft(null) で確定・破棄。
 export function TacticsScreen({state,busy,onSave,onDelete,draft=null,onDraft=()=>{},compact=false,initialTab='スタメン'}) {
   const pro=state.pro;
-  const [held,setHeld]=useState(false); // J: 共用プリセットの下書き・先発が欠けた編集だけ、保存ボタンまで持つ
-  const libraryDraft=useRef(false);
   const [setup,setSetupRaw]=useState(()=>draft?.setup??(pro?pro.setup:baseSetup(state))),[tab,setTab]=useState(initialTab),[notice,setNotice]=useState(''),[libraryNote,setLibraryNote]=useState('');
   const [loaded,setLoadedRaw]=useState(()=>draft?draft.loaded:state.club.lineup.tactic);
   const edit=useRef({setup,loaded});
   // 編集はどのタブからでも同じ下書きへ入る
-  function setSetup(v){
-    edit.current={...edit.current,setup:v};setSetupRaw(v);
-    if(!pro){onDraft(edit.current);return;}
-    // J は変更をその場で保存する
-    const hold=libraryDraft.current||!hasStartingEleven(v.selection);setHeld(hold);
-    if(!hold)onSave(v);
-  }
-  async function savePro(){if(!await onSave(edit.current.setup,libraryDraft.current))return;cancelPro(edit.current.setup);}
-  function cancelPro(next=pro.setup){libraryDraft.current=false;setHeld(false);edit.current={...edit.current,setup:next};setSetupRaw(next);setLibraryNote('');}
+  function setSetup(v){edit.current={...edit.current,setup:v};setSetupRaw(v);onDraft(edit.current);}
   function setLoaded(id){edit.current={...edit.current,loaded:id};setLoadedRaw(id);}
   function settle(next){edit.current={setup:next,loaded:edit.current.loaded};setSetupRaw(next);onDraft(null);}
-  const unsaved=pro?held:!!draft;
+  const unsaved=!!draft;
   const presets=state.club.tactics;
   const byId=Object.fromEntries(presets.map(t=>[t.id,t]));
   const slotNos=Array.from({length:TACTIC_PRESET_LIMIT},(_,i)=>i+1);
@@ -450,6 +440,9 @@ export function TacticsScreen({state,busy,onSave,onDelete,draft=null,onDraft=()=
     if(!await onSave({...setup,preset}))return;
     onDraft(null);setLibraryNote('');setNotice('保存しました');
   }
+  // J はプリセットの枠が無い。下書きの形のまま保存し、「取り消す」は保存してある形へ戻す
+  async function savePro(){if(!await onSave(setup))return;onDraft(null);setLibraryNote('');}
+  function cancelPro(){settle(pro.setup);setLibraryNote('');}
   function pick(n) {
     setSlot(n);setAsk(null);setName(byId[tacticSlotId(n)]?.name||'');
   }
@@ -474,7 +467,7 @@ export function TacticsScreen({state,busy,onSave,onDelete,draft=null,onDraft=()=
   }
   const inUse=state.club.lineup.tactic;
   const presetTab=html`<section class="tactic-presets soft-card">
-    <div class="tactics-library-bar"><${TacticsLibrary} mode=${pro?'pro':state.national?'national':'school'} setup=${setup} busy=${busy} onUse=${(next,warning)=>{libraryDraft.current=!!pro;setSetup(next);setNotice('');setLibraryNote(warning||'下書き反映');}}/>${libraryNote?html`<small role="status">${libraryNote}</small>`:null}</div>
+    <div class="tactics-library-bar"><${TacticsLibrary} mode=${pro?'pro':state.national?'national':'school'} setup=${setup} busy=${busy} onUse=${(next,warning)=>{setSetup(next);setNotice('');setLibraryNote(warning||'下書き反映');}}/>${libraryNote?html`<small role="status">${libraryNote}</small>`:null}</div>
     ${pro?null:html`<div class="slot-grid" role="group" aria-label="プリセットの枠">
       ${slotNos.map(n=>{const t=byId[tacticSlotId(n)];return html`<button key=${n} class="slot-cell" data-empty=${t?'0':'1'} aria-pressed=${n===slot} aria-label=${t?`枠${n} ${t.name} ${t.shape.pos?shapeName(t.shape.pos):t.shape.def}${t.id===inUse?' 使用中':''}`:`枠${n} 空き`} disabled=${busy} onClick=${()=>pick(n)}>
         <b>${n}</b>${t?html`<span><strong>${t.name}</strong><small>${t.shape.pos?shapeName(t.shape.pos):t.shape.def}</small></span>${t.id===inUse?html`<${LineIcon} name="check" className="line-icon slot-use"/>`:null}`:html`<${LineIcon} name="plus" className="line-icon slot-empty"/>`}
@@ -496,8 +489,7 @@ export function TacticsScreen({state,busy,onSave,onDelete,draft=null,onDraft=()=
   </section>`;
   // 高校のスタメンは、タブの行を閉じた状態で始める（ピッチを広く）。保存ボタンは右の列に出す
   const folding=tab==='スタメン'&&!state.national,closed=folding&&!barOpen;
-  const saveButton=pro?(unsaved?html`<button class="primary unsaved" disabled=${busy||!complete} onClick=${savePro}><${UnsavedMark}/> 設定を保存</button><button disabled=${busy} onClick=${()=>cancelPro()}>取り消す</button>`:null)
-    :html`<button class=${unsaved?'primary unsaved':'primary'} disabled=${busy||!complete} onClick=${()=>save(current?{id:current.id}:undefined)}>${unsaved?html`<${UnsavedMark}/> `:null}設定を保存</button>`;
+  const saveButton=html`<button class=${unsaved?'primary unsaved':'primary'} disabled=${busy||!complete} onClick=${()=>pro?savePro():save(current?{id:current.id}:undefined)}>${unsaved?html`<${UnsavedMark}/> `:null}設定を保存</button>${pro&&unsaved?html`<button disabled=${busy} onClick=${cancelPro}>取り消す</button>`:null}`;
   const fold=folding?{closed,onToggle:()=>setBarOpen(!barOpen),primary:saveButton,note:pro?libraryNote:complete?notice:''}:null;
   return html`<main class=${`coach-screen tactics-screen soft-ui${compact?' with-top':''}`}>${closed?null:html`<${TabRow} current=${tab} onSelect=${setTab} items=${['スタメン','スタイル','ポジショニング','セットプレー','個人指示','プリセット'].filter(t=>!pro||t!=='セットプレー').map(t=>({id:t,label:html`<${LineIcon} name=${TACTIC_TAB_ICONS[t]}/> ${t}`}))}><${ScreenHelp} topic="戦術" lines=${pro?.help}/><span role="status">${tab!=='プリセット'&&complete?notice:''}</span>${saveButton}</${TabRow}>`}<div class="tactics-library-bar">${!complete?html`<button disabled=${busy} onClick=${openIncompleteLineup}><${LineIcon} name="team"/> ${missingCounts}</button>`:null}</div><div class="screen-body">${tab==='プリセット'?presetTab:tab==='スタメン'?html`<${LineupEditor} key=${lineupEntry.key} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} compactPitch=${true} openBench=${lineupEntry.bench} fold=${fold}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} base=${true} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy} fam=${styleFam(state,setup)}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} initialMode=${initialTab==='ポジショニング'?'def':'att'}/>`}</div></main>`;
 }

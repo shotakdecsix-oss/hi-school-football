@@ -10,8 +10,9 @@ export function Cups({ state }) {
   const row = (stage, t, next) => {
     const mine = t.home === own ? 0 : 1, opp = clubs[mine ? t.home : t.away].name, won = t.winner === own;
     const score = t.score ? `${t.score[mine]}-${t.score[1 - mine]}${t.pk ? ` (PK ${t.pk[mine]}-${t.pk[1 - mine]})` : ''}` : null;
-    return html`<li key=${stage}><b>${stage}</b> <${Dot} name=${opp}/>${opp} ${t.forfeit ? html`<span class="pro-mark m-1">不戦</span>` :
-      score ? html`<span class=${`pro-mark m${won ? 1 : -1}`}>${won ? '○' : '●'} ${score}</span>` : html`<small>第${next.week + 1}節の週 ${next.isHome ? '🏠' : '✈'}</small>`}</li>`;
+    const pending = !t.forfeit && !score;
+    return html`<li key=${stage} class=${pending ? 'next' : ''}><b>${pending ? '次：' : ''}${stage}</b> <span class="pro-cupopp"><${Dot} name=${opp}/>${opp}</span> ${t.forfeit ? html`<span class="pro-mark m-1">不戦</span>` :
+      score ? html`<span class=${`pro-mark m${won ? 1 : -1}`}>${won ? '○' : '●'} ${score}</span>` : html`<small>第${next.week + 1}節の週 <span class="pro-chip">${next.isHome ? '🏠 ホーム' : '✈ アウェー'}</span></small>`}</li>`;
   };
   return html`<div class="sx-body sx-two">${results.map((r) => {
     const b = cupBracket(state, r.id), final = b.stages.at(-1), champ = !b.next && final.name === '決勝' ? final.ties[0].winner : null;

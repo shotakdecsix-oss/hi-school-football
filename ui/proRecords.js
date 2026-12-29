@@ -7,25 +7,26 @@ import { Help, Dot } from './proParts.js';
 import { LineIcon } from './lineIcon.js';
 
 const J = (level) => `J${divisionOf(level)}`;
-const Cell = ({ icon, label, value, note }) => html`<div class="pro-rec"><span aria-hidden="true">${icon}</span><b>${value}</b><small>${label}${note ? html`<br/>${note}` : null}</small></div>`;
+const Cell = ({ label, value, note }) => html`<div class="pro-rec"><small>${label}</small><b>${value}</b>${note ? html`<small>${note}</small>` : null}</div>`;
 
 export function Records({ state }) {
   const hist = state.history ?? [], rec = clubRecords(hist), now = seasonGrads(state.players);
   const grads = rec.gradGoals + now.g;
-  return html`<div class="sx-body sx-two"><section class="card pro-records">
-      <h3><${LineIcon} name="cups"/> 歴代 <small>${rec.seasons}季</small><${Help}>終わった季の記録です（今季は季末に入ります）。順位は部が上なほど上。🎓＝高校のセーブから来た卒業生。カップ戦の得点はリーグの成績に数えません。<//></h3>
-      ${rec.seasons ? html`<div class="pro-recgrid">
-        <${Cell} icon="🥇" label="最高" value=${`${J(rec.rank.level)} ${rec.rank.rank}位`} note=${`${rec.rank.season}季目`}/>
-        <${Cell} icon="🏆" label="優勝" value=${`${rec.titles}＋${rec.cupTitles}`} note="リーグ＋カップ"/>
-        <${Cell} icon="⬆" label="昇格" value=${rec.promoted}/>
-        <${Cell} icon="📈" label="勝ち点" value=${rec.points.value} note=${`${rec.points.season}季目`}/>
-        <${Cell} icon="⚽" label="チーム得点" value=${rec.goals.value} note=${`${rec.goals.season}季目`}/>
-        <${Cell} icon="👟" label="個人得点" value=${rec.scorer ? rec.scorer.value : '-'} note=${rec.scorer ? `${rec.scorer.name}` : null}/>
-      </div>` : html`<p class="pro-empty"><${LineIcon} name="cups"/> まだ記録がありません</p>`}
-      <p class="pro-gradline" role="img" aria-label=${`卒業生の得点 ${grads}`}>🎓 ⚽ <b>${grads}</b><small> 卒業生の得点（${now.n}人在籍）</small></p></section>
-    <section class="card"><h3>年表</h3><ol class="pro-years" reversed>
-      <li class="now"><b>${state.season}</b> ${J(state.club.level)} ${state.round ? html`<b>${ownRank(state)}位</b>` : html`<small>開幕前</small>`} <small>今季</small></li>
-      ${[...hist].reverse().slice(0, 6).map((h) => html`<li key=${h.season}><b>${h.season}</b> ${J(h.level)} <b>${h.rank}位</b>
-        ${h.to > h.level ? html`<span class="pro-mark m1">⬆</span>` : h.to < h.level ? html`<span class="pro-mark m-1">⬇</span>` : null}
-        ${h.rank === 1 ? '🥇' : ''}${(h.cups ?? []).some((c) => c.status === '優勝') ? '🏆' : ''}${h.grads?.g ? html` <small>🎓${h.grads.g}</small>` : null}</li>`)}</ol></section></div>`;
+  const gradCell = html`<div class="pro-rec" role="img" aria-label=${`卒業生の得点 ${grads}`}><small>卒業生の得点</small><b>${grads}</b><small>${now.n}人在籍</small></div>`;
+  const won = (h) => [h.rank === 1 ? `${J(h.level)}優勝` : null, ...(h.cups ?? []).filter((c) => c.status === '優勝').map((c) => c.name)].filter(Boolean).join('・');
+  return html`<div class="sx-body pro-home pro-records">
+    <div class="pro-strip"><h3><${LineIcon} name="cups"/> 歴代 <small>${rec.seasons}季</small></h3><${Help}>終わった季の記録です（今季は季末に入ります）。順位は部が上なほど上。卒業生＝高校のセーブから来た選手。カップ戦の得点はリーグの成績に数えません。<//></div>
+    <div class="pro-recgrid">${rec.seasons ? html`
+      <${Cell} label="最高順位" value=${`${J(rec.rank.level)} ${rec.rank.rank}位`} note=${`${rec.rank.season}季目`}/>
+      <${Cell} label="優勝" value=${`${rec.titles}＋${rec.cupTitles}`} note="リーグ＋カップ"/>
+      <${Cell} label="昇格" value=${rec.promoted}/>
+      <${Cell} label="最多勝ち点" value=${rec.points.value} note=${`${rec.points.season}季目`}/>
+      <${Cell} label="最多チーム得点" value=${rec.goals.value} note=${`${rec.goals.season}季目`}/>
+      <${Cell} label="個人最多得点" value=${rec.scorer ? rec.scorer.value : '-'} note=${rec.scorer ? `${rec.scorer.name}` : null}/>
+      ${gradCell}` : html`<p class="pro-empty"><${LineIcon} name="cups"/> まだ記録がありません</p>${gradCell}`}</div>
+    <section class="card pro-scroll"><h3>年表</h3><table class="pro-table pro-years"><thead><tr><th>季</th><th>部</th><th>順位</th><th>昇降格</th><th>優勝</th><th>卒業生得点</th></tr></thead><tbody>
+      <tr class="own-row"><td>${state.season}</td><td>${J(state.club.level)}</td><td>${state.round ? `${ownRank(state)}位` : '開幕前'}</td><td><small>今季</small></td><td></td><td></td></tr>
+      ${[...hist].reverse().slice(0, 6).map((h) => html`<tr key=${h.season}><td>${h.season}</td><td>${J(h.level)}</td><td><b>${h.rank}位</b></td>
+        <td>${h.to > h.level ? html`<span class="pro-mark m1">⬆ 昇格</span>` : h.to < h.level ? html`<span class="pro-mark m-1">⬇ 降格</span>` : '残留'}</td>
+        <td>${won(h) ? html`🏆 ${won(h)}` : '—'}</td><td>${h.grads?.g ? h.grads.g : '—'}</td></tr>`)}</tbody></table></section></div>`;
 }

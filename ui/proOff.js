@@ -12,6 +12,7 @@ import { Help, Gauge, Dot, Budget } from './proParts.js';
 import { Portrait } from './portrait.js';
 import { LineIcon } from './lineIcon.js';
 import { POSITION_NAMES } from './successText.js';
+import { HeadRow, TabRow } from './bars.js';
 
 function Summary({ off, state, onNext }) {
   const s = off.summary, move = Math.sign(s.to - s.level);
@@ -19,8 +20,8 @@ function Summary({ off, state, onNext }) {
   const Names = ({ list }) => list.map((m) => html`<span class=${m.name === state.club.name ? 'pro-chip own' : 'pro-chip'}><${Dot} name=${m.name}/>${m.name}</span>`);
   const f = off.finance, top = Math.max(f.income.total, f.spent, 1);
   const bar = (label, value, kind) => html`<div class=${`pro-bar ${kind}`}><span>${label}</span><i><i style=${{ width: `${(value / top) * 100}%` }}/></i><b>${yen(value)}</b></div>`;
-  return html`<div class="sx-body sx-two"><section class="card pro-next">
-      <span class="eyebrow">${s.season}季目</span>
+  return html`<${HeadRow} main=${html`<button class="primary pro-go" onClick=${onNext}>オフへ ▶</button>`}><strong>${state.club.name}</strong><span>${s.season}季目の総括</span></${HeadRow}>
+    <div class="sx-body sx-two"><section class="card pro-next">
       <h2>${s.rank === 1 ? html`<${LineIcon} name="cups"/> ` : null}${divisionName(s.level)} ${s.rank}位</h2>
       ${move ? html`<p class=${`pro-mark m${move}`}>${move > 0 ? '⬆ 昇格' : '⬇ 降格'} → ${divisionName(s.to)}</p>` : null}
       <div class="pro-wdl" aria-label=${`${s.win}勝${s.draw}分${s.loss}敗`}>${[['win', 1, '勝'], ['draw', 0, '分'], ['loss', -1, '敗']].map(([k, m, word]) => (s[k] ? html`<span class=${`pro-mark m${m}`} style=${{ flex: s[k] }}>${s[k]}${word}</span>` : null))}</div>
@@ -28,8 +29,7 @@ function Summary({ off, state, onNext }) {
       ${s.cups?.length ? html`<p class="pro-cups"><${LineIcon} name="cups"/> ${s.cups.map((c) => html`<span class="pro-chip">${c.name} <b>${c.status === '優勝' ? '🏆優勝' : c.status === '敗退' ? `${c.reached}敗退` : c.status}</b></span>`)}</p>` : null}
       <p><${LineIcon} name="target"/> ${f.target}位以内 <span class=${`pro-mark m${f.rank <= f.target ? 1 : f.missed ? -1 : 0}`}>${f.rank <= f.target ? '達成' : f.missed ? '大きく未達' : '未達'}</span>
         ${f.warn ? html` <b class="pro-mark m-1">⚠ 警告</b>` : null}</p>
-      ${state.history?.length ? html`<p class="pro-history">${[...state.history, s].slice(-8).map((h) => html`<span title=${`${h.season}季目`}>J${4 - h.level}<b>${h.rank}</b></span>`)}</p>` : null}
-      <button class="primary pro-go" onClick=${onNext}>オフへ ▶</button></section>
+      ${state.history?.length ? html`<p class="pro-history">${[...state.history, s].slice(-8).map((h) => html`<span title=${`${h.season}季目`}>J${4 - h.level}<b>${h.rank}</b></span>`)}</p>` : null}</section>
     <section class="card"><h3><${LineIcon} name="wallet"/> 収支 <${Help}>収入は分配金・入場料・スポンサーとカップ戦の賞金（勝った段階ごと）。順位と人気で増減し、部は翌季のものです。余りの半分を翌季へ持ち越します（上限は翌季の部の基準収入の1割）。使った額が予算を超えた分は翌季の予算から引きます。降格すると、年俸は部の相場の比で動きます（降格は約3分の1、昇格は約3倍）。目標より${MISS_BY}位以上下が${WARN_AT}季続くと警告（解任なし）。<//></h3>
       ${bar('分配', f.income.share, 'in')}${bar('入場', f.income.gate, 'in')}${bar('協賛', f.income.sponsor, 'in')}${f.income.cup ? bar('賞金', f.income.cup, 'in') : null}${bar('支出', f.spent, 'out')}
       <p>人気 ${f.popFrom} → <b>${f.pop}</b> ${f.pop > f.popFrom ? '⬆' : f.pop < f.popFrom ? '⬇' : ''}</p>
@@ -45,13 +45,14 @@ function Contracts({ off, plan, release, onRelease, onBack, onNext }) {
   const expired = off.players.filter((p) => off.expired.includes(p.id));
   const toggle = (id) => onRelease(release.includes(id) ? release.filter((x) => x !== id) : [...release, id]);
   const committed = off.players.filter((p) => !release.includes(p.id)).reduce((n, p) => n + p.salary, 0);
-  return html`<div class="sx-body"><section class="card sx-alumni">
+  return html`<${HeadRow} back=${html`<button onClick=${onBack}>戻る</button>`} main=${html`<button class="primary" onClick=${onNext}>次へ ▶</button>`}>
+      <strong>引退と契約</strong><span>空き ${off.retired.length + release.length}</span></${HeadRow}>
+    <div class="sx-body"><section class="card sx-alumni">
     <${Budget} used=${committed} budget=${plan.budget}/>
     ${off.retired.length ? html`<h3>👋 引退 ${off.retired.length}</h3><div class="sx-alumni-list">${off.retired.map((p) => html`<${Row} key=${p.id} p=${p}/>`)}</div>` : null}
     <h3><${LineIcon} name="report"/> 契約満了 ${expired.length} <${Help}>更新（+${CONTRACT_YEARS}季・年俸は能力と年齢で変わる）か放出を選びます。金額は更新後の年俸です。予算を超えても更新できますが、超えた分は次の季の予算から引かれます。全員1歳増え、能力は伸びたり落ちたりした後の値です。<//></h3>
     <div class="sx-alumni-list">${expired.map((p) => html`<${Row} key=${p.id} p=${p}><b class="pro-yen">${yen(p.salary)}</b>
-      <button class="pro-keep" aria-pressed=${release.includes(p.id)} onClick=${() => toggle(p.id)}>${release.includes(p.id) ? '放出' : '更新'}</button><//>`)}</div>
-    <div class="sx-next"><span>空き ${off.retired.length + release.length}</span><button onClick=${onBack}>戻る</button><button class="primary" onClick=${onNext}>次へ ▶</button></div></section></div>`;
+      <button class="pro-keep" aria-pressed=${release.includes(p.id)} onClick=${() => toggle(p.id)}>${release.includes(p.id) ? '放出' : '更新'}</button><//>`)}</div></section></div>`;
 }
 const JOIN_TABS = [['grads', '🎓 卒業生'], ['free', '自由契約'], ['transfer', '他クラブ']];
 const GROUPS = { GK: ['GK'], DF: ['CB', 'LB', 'RB'], MF: ['DM', 'CM', 'AM'], FW: ['LW', 'RW', 'FW'] };
@@ -71,13 +72,15 @@ function Join({ state, off, market, choice, plan, onChoice, onBack, onStart }) {
   const offers = market.filter((o) => (tab === 'free') === !o.from && (!group || GROUPS[group].includes(o.player.play.mainPosition)))
     .sort((a, b) => overall(b.player) - overall(a.player));
   const over = count > 0 && plan.left < 0;
-  return html`<div class="sx-body"><section class="card sx-alumni">
-    <h2><${LineIcon} name="transfer"/> 加入 ${count}/${plan.open} <${Help}>タップで獲得。上の金額が年俸、＋は移籍金です。予算を超える獲得はできません。卒業生はプロ入り時の年齢と能力で、同じ人は1回だけ（高校のデータは変わりません）。残りの空きは架空の新人で${SQUAD_SIZE}人にします（新人の年俸も予算に入ります）。市場の選手はすべて架空です。<//></h2>
+  return html`<${HeadRow} back=${html`<button onClick=${onBack}>戻る</button>`} right=${html`<small class="bar-state">${over ? '⚠ 予算超え' : `＋ 新人 ${plan.rookies}`}</small>`}
+      main=${html`<button class="primary" disabled=${over} onClick=${onStart}>▶ 新しい季へ</button>`}>
+      <strong><${LineIcon} name="transfer"/> 加入 ${count}/${plan.open}</strong><${Help}>タップで獲得。上の金額が年俸、＋は移籍金です。予算を超える獲得はできません。卒業生はプロ入り時の年齢と能力で、同じ人は1回だけ（高校のデータは変わりません）。残りの空きは架空の新人で${SQUAD_SIZE}人にします（新人の年俸も予算に入ります）。市場の選手はすべて架空です。<//></${HeadRow}>
+    <div class="sx-body"><section class="card sx-alumni">
     <${Budget} used=${plan.salaries + plan.fees} budget=${plan.budget}/>
     ${plan.open === 0 ? html`<p class="inline-notice">空きがない。前の画面で放出</p>` : null}
-    <div class="sx-row pro-tabs">${JOIN_TABS.map(([id, label]) => html`<button aria-pressed=${tab === id} onClick=${() => setTab(id)}>${label}</button>`)}
+    <${TabRow} label="加入の種類" current=${tab} onSelect=${setTab} items=${JOIN_TABS.map(([id, label]) => ({ id, label }))}>
       ${tab === 'grads' ? html`<button onClick=${() => setPicking(true)}>探す</button>`
-        : html`<select aria-label="位置" value=${group} onChange=${(e) => setGroup(e.currentTarget.value)}><option value="">全位置</option>${Object.keys(GROUPS).map((g) => html`<option value=${g}>${g}</option>`)}</select>`}</div>
+        : html`<select aria-label="位置" value=${group} onChange=${(e) => setGroup(e.currentTarget.value)}><option value="">全位置</option>${Object.keys(GROUPS).map((g) => html`<option value=${g}>${g}</option>`)}</select>`}</${TabRow}>
     ${tab === 'grads' ? (entry ? (rows.length ? html`<div class="sx-alumni-list">${rows.map((r) => { const on = chosen.has(key(entry.state, r.id));
         return html`<button key=${r.id} class="sx-alumnus" aria-pressed=${on} disabled=${!on && !fits({ sign: [...sign, { school: entry.state, id: r.id }] })} onClick=${() => toggleGrad(r.id)}>
         <${Portrait} player=${{ name: r.name, face: r.face, play: { cond: { form: 0 } } }} size=${40}/>
@@ -87,9 +90,7 @@ function Join({ state, off, market, choice, plan, onChoice, onBack, onStart }) {
         return html`<button key=${p.id} class="sx-alumnus" aria-pressed=${on} disabled=${!on && !fits({ buy: [...buy, p.id] })} onClick=${() => toggleBuy(p.id)}>
         <${Portrait} player=${p} size=${40}/>
         <span><b>${p.name.join(' ')}</b> <small title=${POSITION_NAMES[p.play.mainPosition]}>${p.play.mainPosition} ${ageOn(p.born, 0)}</small><${Gauge} ovr=${overall(p)}/>
-          <small>${from ? html`<${Dot} name=${from}/>` : null}${yen(salary)}${fee ? ` ＋${yen(fee)}` : ''}</small></span></button>`; })}</div>`}
-    <div class="sx-next"><span>${over ? '⚠ 予算超え' : `＋ 新人 ${plan.rookies}`}</span><button onClick=${onBack}>戻る</button>
-      <button class="primary" disabled=${over} onClick=${onStart}>▶ 新しい季へ</button></div></section></div>`;
+          <small>${from ? html`<${Dot} name=${from}/>` : null}${yen(salary)}${fee ? ` ＋${yen(fee)}` : ''}</small></span></button>`; })}</div>`}</section></div>`;
 }
 export function Offseason({ state, onStart }) {
   const off = useMemo(() => yearPreview(state), [state]);

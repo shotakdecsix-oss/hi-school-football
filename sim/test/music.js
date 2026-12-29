@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {setMusicScene,primeEffects,holdMusicScene,audioDiagnostics,BGM_KEY} from '../../ui/sound.js?music-test';
 import {installAudio} from './audioMock.js';
+import {BGM} from '../../ui/bgmScenes.js';
+BGM.base=''; // ここは Blob が無いときの動き（同梱の音）を見る
 const saved={fetch:globalThis.fetch,now:Date.now};
 const entries=new Map(),doc=new EventTarget(),win=new EventTarget();doc.hidden=false;globalThis.document=doc;
 globalThis.addEventListener=(...args)=>win.addEventListener(...args);

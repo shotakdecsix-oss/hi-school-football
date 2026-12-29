@@ -2,7 +2,7 @@
 // base = Blob の公開 URL の土台（例 'https://xxxx.public.blob.vercel-storage.com'。末尾の / は無し）。
 //        空の間は今までの bgm01〜09 のまま。
 // matchMusic = true にすると試合中も match の曲を鳴らす（SHO 2026-12-29: 試合中は音楽なし）。
-export const BGM={base:'',matchMusic:false};
+export const BGM={base:'https://798uxohmwsionhzz.public.blob.vercel-storage.com',matchMusic:false};
 export const TRACKS={
  title:'reboot',     // タイトル・ホーム
  daily:'iihi',       // 日常・練習

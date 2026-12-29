@@ -204,7 +204,7 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
   const {story,storyEnabled,setStoryEnabled}=useMatchStory(view);
   const [resultAnim]=usePreference(RESULT_ANIM_KEY,true,{valid:v=>typeof v==='boolean'}),[resultShown,setResultShown]=useState(null),resultSeen=useRef(false);
   const [vs,setVs]=useState(()=>replay?null:session.vs);
-  useMatchCrowd(view, running, vs && (session.official && !session.practice ? 'official' : 'daily'), crowd); // 場内の音（試合中は BGM を止める）
+  useMatchCrowd(view, running, vs && (session.official && !session.practice ? 'official' : 'daily'), crowd, !!view?.extremeActive && speed <= EXTREME_WATCH_MAX_SPEED && !calc); // 場内の音（試合中は BGM を止める）
   const [injurySlot,setInjurySlot]=useState(null),[injuryOptions,setInjuryOptions]=useState([]),seenInjuries=useRef(new Set());
   const [atk,setAtk]=usePreference('match.attack','on',{valid:v=>v==='on'||v==='off'}),atkArrow=useRef(null); // 自校の攻める向きの表示
   const [autoWatch,setAutoWatch]=useState(true),[chanceSpeed,setChanceSpeed]=useState(2),[preferred3d,setMode3d]=usePreference('match.3d',true,{persist:!spectator,legacy:'fb3d:on',parse:v=>v==='1'?true:v==='0'?false:null,valid:v=>typeof v==='boolean'});

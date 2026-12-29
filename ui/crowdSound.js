@@ -59,21 +59,23 @@ const screens=new Set();
 let level=0,burstUntil=0,bed=null,roar=[],settle=null;
 // ざわめきは笛や得点より十分小さく。音量は試合の段と会場で決まる（matchLevel.js）。
 const GOAL_MS=3500,RISE_S=.3,FALL_S=1.6;
-let mix=LEVELS[DEFAULT_LEVEL],venueGain=1;
+let mix=LEVELS[DEFAULT_LEVEL],venueGain=1,extreme=false;
+// エクストリーム発動中は、その段の最高潮の上に、得点の爆発との差の6割を足す。
+const EXTREME_RISE=.6,EXTREME_MAX=.95;
 function setMix(next){
   mix=LEVELS[next?.level]??LEVELS[DEFAULT_LEVEL];venueGain=VENUE_GAIN[next?.venue]??1;
   setReactionMix(mix.reaction*venueGain,mix.applause*venueGain);
 }
-// crowd = {level, venue}。省くと段3。
-export function setCrowd(key,next,crowd){
+// crowd = {level, venue}。省くと段3。boost = エクストリーム発動中。
+export function setCrowd(key,next,crowd,boost=false){
   if(next===null){
     if(!screens.delete(key))return;
     setMusicMuted(key,false);
-    if(!screens.size){level=0;burstUntil=0;stopRoar();stopBed();setMix();}
+    if(!screens.size){level=0;burstUntil=0;extreme=false;stopRoar();stopBed();setMix();}
     return;
   }
   if(!screens.has(key)){screens.add(key);setMusicMuted(key,true);}
-  setMix(crowd);
+  setMix(crowd);extreme=boost;
   level=next<0?-1:Math.min(1,next);syncCrowd(); // -1 = 試合終了（ざわめきは消す）
 }
 function stopRoar(){clearTimeout(settle);for(const stop of roar)stop?.();roar=[];}
@@ -117,13 +119,14 @@ function syncCrowd(){
   if(bed&&bed.ctx!==c)stopBed();
   if(!bed)startBed(c);
   const goal=Date.now()<burstUntil,[min,max,top]=mix.bed;
-  const target=Math.min(1,(goal?top:level<0?0:min+(max-min)*level)*venueGain);
+  const up=extreme&&!goal&&level>=0;
+  const target=Math.min(up?EXTREME_MAX:1,(goal?top:level<0?0:up?max+(top-max)*EXTREME_RISE:min+(max-min)*level)*venueGain);
   // 同じ大きさなら触らない（早送りで何度呼ばれても、なめらかなまま）。
   if(bed.target!==null&&Math.abs(target-bed.target)<.004)return;
   const tau=bed.target===null||target>bed.target?(goal?.08:RISE_S):FALL_S,t=c.currentTime;bed.target=target;
   const set=(p,v)=>{p.cancelScheduledValues?.(t);if(p.setTargetAtTime)p.setTargetAtTime(v,t,tau);else p.value=v;};
   set(bed.gain.gain,target);
-  set(bed.filter.frequency,goal?10000:4000+5000*Math.max(0,level));
+  set(bed.filter.frequency,goal?10000:up?9500:4000+5000*Math.max(0,level));
 }
 onAudioSync(syncCrowd);
 globalThis.addEventListener?.('hsf:preference',e=>{if(e.detail===CROWD_SOUND_KEY||e.detail===EFFECTS_KEY)syncCrowd();});

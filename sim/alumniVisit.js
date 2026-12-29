@@ -1,5 +1,6 @@
 // 卒業生の来訪（SHO 2026-12-27 案A「弟子入り」）。年2回、サッカーを続けている卒業生が1人来て、
-// 同じ系統の部員1人に、得意な能力2つを教える。来た人がプロなら+2、大学・社会人なら+1（素質の上限は超えない）。
+// 同じ系統の部員1人に、得意な能力2つを教える。来た人がプロなら+2、大学・社会人なら+1 が中心で、
+// 能力ごとに0.5〜1.5倍でばらつく（SHO 2026-12-30。セーブの種と来訪で決まり、読み直しでも部員を変えても同じ。素質の上限は超えない）。
 // 保存: inbox の kind 'alumniVisit'（need:false。params {alumnus, keys, amount, expires}、選んだあとに player・gains を足す）だけ。
 import { AB } from '../engine/abil.js';
 import { calendar } from './clock.js';
@@ -7,6 +8,7 @@ import { cloneState } from './cold.js';
 import { isOwnMatch } from './competitions.js';
 import { addGenerationNotice } from './generation.js';
 import { injured } from './injuries.js';
+import { squadRatings } from './playerPresentation.js';
 import { ownPlayers, isActivePlayer, primaryPosition, roleAbilityKeys } from './players.js';
 import { PURPOSE, randomInt } from './rng.js';
 import { abilityCeiling } from './youthAbility.js';
@@ -16,6 +18,11 @@ export const VISIT = { enabled: true, dates: [[8, 1], [10, 1]], window: 14, expi
 const GROUPS = [['GK'], ['CB', 'LB', 'RB'], ['DM', 'CM', 'AM'], ['LW', 'RW', 'FW']];
 const FOOTBALL = ['professionalFootball', 'universityFootball', 'communityFootball'];
 const isNotice = e => e.kind === 'alumniVisit';
+// 合計の伸びが中心のこの倍率以上なら「大きく伸びた」（上限に当たらなければ約8回に1回）。
+export const VISIT_GREAT = 1.25;
+// 今回の伸び（能力 k）。amount が中心の一様な整数（平均は amount）。部員には依らないので、選び直しても引き直せない。
+export const visitRoll = (state, notice, k) => randomInt(state.meta.seed, PURPOSE.alumniVisit, `gain:${notice.day}:${notice.params.alumnus}:${k}`, 0,
+  Math.ceil(notice.params.amount / 2), Math.floor(notice.params.amount * 3 / 2));
 const groupOf = p => GROUPS.find(g => g.includes(primaryPosition(p)));
 
 const roomFor = (p, keys, amount) => keys.reduce((n, k) => n + Math.max(0, Math.min(amount, abilityCeiling(p, k) - p.play.ab[k])), 0);
@@ -57,10 +64,14 @@ export function visitView(state, notice) {
   if (notice?.kind !== 'alumniVisit' || notice.done || notice.params.expires <= state.clock.day) return null;
   const { alumnus: id, keys, amount, expires } = notice.params, alumnus = state.persons[id], a = state.archive.alumni?.[id];
   if (!alumnus?.play || !a) return null;
-  const pupils = visitPupils(state, alumnus, keys, amount)
-    .map(p => ({ player: p, gains: keys.map(k => [k, p.play.ab[k], Math.max(0, Math.min(amount, abilityCeiling(p, k) - p.play.ab[k]))]) }))
-    .sort((x, y) => roomFor(y.player, keys, amount) - roomFor(x.player, keys, amount) || (x.player.id < y.player.id ? -1 : 1));
-  return pupils.length ? { id: notice.id, alumnus, age: a.cur.age, pro: a.cur.lv > 0, role: a.grad.role, gradYear: a.grad.year, keys, days: expires - state.clock.day, pupils } : null;
+  // 絶対評価（総合・高校レベル S〜G）と相対評価（★・部内順位・同じ本職の中の順位）は、ほかの画面と同じ物差し。総合順に並べる。
+  const squad = ownPlayers(state).filter(isActivePlayer), ratings = squadRatings(squad);
+  const rankIn = (list, p) => 1 + list.filter(q => ratings[q.id].score > ratings[p.id].score).length;
+  const pupils = visitPupils(state, alumnus, keys, amount).map(p => {
+    const pos = primaryPosition(p), same = squad.filter(q => primaryPosition(q) === pos);
+    return { player: p, ...ratings[p.id], teamRank: rankIn(squad, p), pos, posRank: rankIn(same, p), posCount: same.length, now: keys.map(k => [k, p.play.ab[k]]) };
+  }).sort((x, y) => y.score - x.score || (x.player.id < y.player.id ? -1 : 1));
+  return pupils.length ? { id: notice.id, alumnus, age: a.cur.age, pro: a.cur.lv > 0, role: a.grad.role, gradYear: a.grad.year, keys, days: expires - state.clock.day, teamCount: squad.length, pupils } : null;
 }
 export const openVisits = state => state.inbox.filter(e => visitView(state, e));
 
@@ -71,12 +82,13 @@ export function respondToVisit(state, noticeId, playerId) {
   const next = cloneState(state), item = next.inbox.find(e => isNotice(e) && e.id === noticeId), p = next.persons[playerId];
   const gains = [];
   for (const k of item.params.keys) {
-    const amount = Math.min(item.params.amount, abilityCeiling(p, k) - p.play.ab[k]);
+    const amount = Math.min(visitRoll(state, item, k), abilityCeiling(p, k) - p.play.ab[k]);
     if (amount > 0) { p.play.ab[k] += amount; gains.push([k, amount]); }
   }
+  const great = gains.reduce((n, g) => n + g[1], 0) >= VISIT_GREAT * item.params.amount * item.params.keys.length;
   Object.assign(item.params, { player: playerId, gains });
   item.done = true;
-  return { state: next, result: { id: noticeId, alumnus: next.persons[item.params.alumnus], player: p, gains } };
+  return { state: next, result: { id: noticeId, alumnus: next.persons[item.params.alumnus], player: p, gains, great } };
 }
 
 export function validVisitNotice(item, s) {

@@ -4,6 +4,7 @@ import {CUE,PLAYC} from '../../engine/cue.js';
 import {EFFECTS_KEY,matchSound,playEffect,playSample,playMatchSound,playMatchEnd,buttonSound,primeEffects} from '../../ui/sound.js';
 import {BGM} from '../../ui/bgmScenes.js';
 import {installAudio} from './audioMock.js';
+BGM.base=''; // ここは Blob が無いときの動き（同梱の音）を見る
 const values=new Map(),events=new EventTarget();
 globalThis.localStorage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
 globalThis.document=events;events.hidden=false;

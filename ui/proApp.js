@@ -1,5 +1,6 @@
 import {useMusicScene} from './sound.js';
 import {screenScene} from './bgmScenes.js';
+import {proCrowd} from './matchLevel.js';
 // Jリーグモードの画面の土台: 状態・別セーブ（hsf-pro）・画面の切り替え。高校のセーブは読むだけ。
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { newPro, setSetup, advanceWeek, advanceCup, ownRank } from '../sim/pro/state.js';
@@ -138,7 +139,7 @@ function App() {
     ${error ? html`<p class="sx-error" role="alert">${error} <button onClick=${() => setError('')}>閉じる</button></p>` : null}
     ${screen === 'boot' ? html`<div class="sx-body">${error ? html`<button onClick=${title}>タイトル</button>` : html`<p class="loading">読み込み中…</p>`}</div>` :
       screen === 'setup' ? html`<${Setup} onStart=${start} onBack=${title}/>` :
-      screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName=${state.club.name} mode=${mode} intro=${mode === 'skip' ? null : proVs(state, prepared)} intervene onFinish=${finish} onBack=${() => setScreen('home')}/>` :
+      screen === 'match' ? html`<${MatchView} prepared=${prepared} crowd=${proCrowd(state, prepared)} clubName=${state.club.name} mode=${mode} intro=${mode === 'skip' ? null : proVs(state, prepared)} intervene onFinish=${finish} onBack=${() => setScreen('home')}/>` :
       screen === 'tactics' ? html`<${ProTactics} state=${state} busy=${savingSetup} draft=${draft} onDraft=${setDraft} onSetup=${setup}/>` :
       screen === 'roster' ? html`<${Roster} state=${state}/>` :
       screen === 'table' ? html`<${Standings} state=${state}/>` :

@@ -128,7 +128,7 @@ const SPEEDS = [1, 2, 5, 10, 30, 60];
 // 観戦（live）の間は結果が無いので、主人公の吹き出しは届いた吹き出し（エンジンの [t, 種類, チーム, 持ち場, コード, 補助]）から作る
 const liveCues = (v, t) => { const slot = heroState(v.input, v.events, t).slot; return { hero: { cues: v.cues.filter((c) => c[2] === 0 && c[3] === slot).map((c) => [c[0], c[1], c[4], c[5]]) } }; };
 const HERO_LABEL = { on: '★ 出場中', bench: '★ ベンチ', off: '★ 出場終了' };
-export function MatchView({ prepared, mode: first, intro, onFinish, onBack }) {
+export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crowd }) {
   const [vs, setVs] = useState(() => intro ?? null); // 試合前のVS紹介（出るのは開いたときの1回。出ている間は試合を進めない）
   const vsView = vs ? html`<${VsIntro} info=${vs} onDone=${() => setVs(null)}/>` : null;
   const [choiceOn] = useChoiceSetting(), useLive = choiceOn && (first === 'watch' || first === 'highlight'), start = first === 'highlight' && !useLive ? 'replay' : first;
@@ -136,7 +136,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack }) {
   const [mode, setMode] = useState(start), [result, setResult] = useState(null), [view, setView] = useState(null), [error, setError] = useState('');
   const {story,storyEnabled,setStoryEnabled}=useMatchStory(view);
   const [running, setRunning] = useState(start==='replay'), [speed, setSpeed] = useState(start === 'highlight' ? 2 : 10), [bubble, setBubble] = useState(null), [fruit, setFruit] = useState(0), [label, setLabel] = useState('');
-  useMatchCrowd(view, running, !!vs); // 場内の音（試合中は BGM を止める）
+  useMatchCrowd(view, running, vs && (prepared.camp || prepared.sub ? 'club' : 'official'), crowd); // 場内の音（試合中は BGM を止める）
   const [preferred3d, setMode3d] = usePreference('success.3d', true, { valid: (v) => typeof v === 'boolean' });
   const [fallback,setFallback]=useState(false),mode3d=preferred3d&&!fallback;
   const { max, side, setSide, bare, blankTap, toggleMax } = useMatchMax();

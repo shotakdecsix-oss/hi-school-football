@@ -5,12 +5,14 @@ import {html,useEffect,useRef} from './vendor/preact-htm.js';
 import {EV} from '../engine/consts.js';
 import {MatchFx,useFxQueue} from './matchFx.js';
 import {fxScenes,chanceScene,periodLine} from './matchFxScenes.js';
-import {CUT_MAX_SPEED,weaponCuts,extremeCut,incidentCuts} from './cutIn.js';
+import {CUT_MAX_SPEED,weaponCuts,extremeCut,incidentCuts,limitCuts} from './cutIn.js';
 import {useCutQueue,CutIn} from './matchView.js';
 
 export function useMatchEffects() {
   const fx = useFxQueue(), [cutQueue, setCutQueue] = useCutQueue();
   const once = useRef(new Set()), done = useRef(false), extreme = useRef({}), seen = useRef(0);
+  const limit = useRef({}), queued = useRef(cutQueue);
+  queued.current = cutQueue;
   const first = key => { if (once.current.has(key)) return false; once.current.add(key); return true; };
   // 進行の応答 v を受けるたびに呼ぶ。from = 前回見た出来事の数。戻り値は退場の場面の時刻（なければ null）
   function consume(v, {from = seen.current, speed, persons, names, spectator = false, grades = null, end = null}) {
@@ -33,7 +35,7 @@ export function useMatchEffects() {
     for (const s of scenes) if (s.kind === 'ht' || s.kind === 'ft') s.line = periodLine({input: v.input, scene: s, names, spectator});
     fx.push(scenes);
     if (!showCuts) return null;
-    const cuts = weaponCuts(v.input, v.events, v.cues ?? [], persons), xt = extremeCut(extreme.current, v, persons);
+    const cuts = limitCuts(limit.current, queued.current, weaponCuts(v.input, v.events, v.cues ?? [], persons)), xt = extremeCut(extreme.current, v, persons);
     if (xt) cuts.unshift(xt);
     const incidents = incidentCuts(v.input, v.events, from, persons); // 自校の退場・負傷交代（B96）
     cuts.push(...incidents.filter(c => c.kind === 'injury')); // 退場・交代は試合演出で出す

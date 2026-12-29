@@ -1,5 +1,5 @@
 // 試合画面の場内の音。記録とコマ（ボールの位置・シュート・この先の決定機）を読むだけで、試合には触らない。
-import {useEffect,useRef} from './vendor/preact-htm.js';
+import {useEffect,useRef,useState} from './vendor/preact-htm.js';
 import {EV} from '../engine/consts.js';
 import {setCrowd} from './crowdSound.js';
 import {useMusicScene} from './sound.js';
@@ -16,18 +16,27 @@ export function crowdLevel(view){
   return level;
 }
 // running=false（一時停止・前後半の間）はざわめきだけ。シュートの盛り上がりは実時間で少し保つ。
-// vs = 試合前の VS紹介が出ている間。その曲を鳴らし、キックオフ（紹介が消えたとき）で下げる。
-export function useMatchCrowd(view,running,vs=false){
-  useMusicScene(vs?'vs':null,1);
-  const id=useRef(null);if(!id.current)id.current={hot:0};
+// vs = 試合前の VS紹介が出ている間: 'official'（公式戦。紹介の曲）か、練習試合ならふだんの場面名（'daily'・'club'。曲は変えない）。キックオフ（紹介が消えたとき）で下げる。
+// crowd = {level, venue}（matchLevel.js）。開いたときの値を使う（試合後に大会が進んでも変えない）。
+// extreme = エクストリームの「発動中」が画面に出ている間。歓声を上げ、消えたら少し保ってから戻す（早送りで点滅しても揺れない）。
+export function useMatchCrowd(view,running,vs=null,crowd,extreme=false){
+  useMusicScene(vs==='official'?'vs':vs||null,1);
+  const [mix]=useState(()=>crowd);
+  const id=useRef(null);if(!id.current)id.current={hot:0,boost:0};
   useEffect(()=>()=>setCrowd(id.current,null),[]);
   useEffect(()=>{
     const key=id.current;if(vs){setCrowd(key,null);return;}
-    let level=running?crowdLevel(view):0;
+    const level=running?crowdLevel(view):0;
     if(level>=1)key.hot=Date.now()+HOLD_MS;
-    const left=running?key.hot-Date.now():0;
-    setCrowd(key,view?.finished&&left<=0?-1:left>0?1:level);
-    if(left<=0||level>=1)return;
-    const timer=setTimeout(()=>setCrowd(key,level),left);return()=>clearTimeout(timer);
-  },[view,running,vs]);
+    if(running&&extreme&&!view?.finished)key.boost=Date.now()+HOLD_MS;
+    const apply=()=>{
+      const now=Date.now(),held=running&&key.hot>now,boost=running&&!view?.finished&&(extreme||key.boost>now);
+      setCrowd(key,view?.finished&&!held?-1:held?1:level,mix,boost);
+    };
+    apply();
+    if(!running)return;
+    const ends=[level<1?key.hot:0,extreme?0:key.boost].map(at=>at-Date.now()).filter(left=>left>0);
+    const timers=ends.map(left=>setTimeout(apply,left+10));
+    return()=>timers.forEach(clearTimeout);
+  },[view,running,vs,extreme]);
 }

@@ -1,7 +1,7 @@
 // Web Audio による共通効果音。端末設定のみを使い、試合やセーブには影響しない。
 import {useEffect,useRef} from './vendor/preact-htm.js';
 import {readPreference} from './preferences.js';
-import {BGM,TRACKS} from './bgmScenes.js';
+import {BGM,TRACKS,POOL,POOL_START} from './bgmScenes.js';
 import {EV} from '../engine/consts.js';
 import {CUE,PLAYC} from '../engine/cue.js';
 export const EFFECTS_KEY='sound.effects', BGM_KEY='sound.bgm';
@@ -17,6 +17,9 @@ const VOLUME={shot:.7,select:.2,ok:.25,cancel:.2,save:.7,near:.55,level:.7,net:1
 const UI=new Set(['select','ok','cancel']),CANCEL=/戻る|閉じる|キャンセル|取り?消|やめる|✕|×/;
 const SAVE_GAP=6;let lastSave=-Infinity,lastNet=-Infinity;
 const BGM_RATE=22050,STUCK_MS=1000,RETRY_MS=5000,LATE_MS=1500,LOAD_MS=20000,FADE_S=1;
+// 試合の段と会場による倍率（crowdSound.js が渡す）。セーブ・惜しいシュートの反応と、終了の拍手にかける。
+let reactionMix=1,applauseMix=.8;
+export function setReactionMix(reaction,applause){reactionMix=reaction;applauseMix=Math.min(1.1,applause);}
 export function effectsEnabled(){return readPreference(EFFECTS_KEY,true,{valid:v=>typeof v==='boolean'});}
 export function bgmEnabled(){return readPreference(BGM_KEY,true,{valid:v=>typeof v==='boolean'});}
 
@@ -115,8 +118,8 @@ export function playEffect(kind){
  try{const variant=variants[kind]??0,fallback=()=>synth(ui?'select':kind==='hirameki'?'level':kind,variant);
   if(kind==='whistleStart'||kind==='whistleFoul'||kind==='whistleEnd')playSample(kind==='whistleEnd'?'whistle-long':'whistle-short',()=>synth(kind,variant));
   else if(kind==='kick')synth(kind,variant);
-  else if(kind==='near')playSample(SFX.near,null,VOLUME.near);
-  else playReady(SFX[kind],fallback,VOLUME[kind]);
+  else if(kind==='near')playSample(SFX.near,null,VOLUME.near*reactionMix);
+  else playReady(SFX[kind],fallback,VOLUME[kind]*(kind==='save'?reactionMix:1));
   variants[kind]=1-variant;if(cheer)lastSave=now;if(ui)lastSelect=now;else{last=now;if(kind==='net')lastNet=now;}return true;}catch(e){note('効果音',e);return false;}
 }
 // 再生中の新着のみ。まとめて到着したときは重大な場面を優先し、音の洪水を防ぐ。
@@ -218,7 +221,7 @@ const WHISTLE_MS=1800;
 // 終了の笛 → 拍手 → ジングル。cheerLater = このあと優勝の歓声が出る（拍手もジングルも歓声のあとに回す）。
 export function playMatchEnd({win=false,official=false,champion=false,cheerLater=false}={}){
  if(cheerLater)return false;
- const list=[['sfx/applause',.8]];
+ const list=[['sfx/applause',applauseMix]];
  if(win&&official)list.push([champion?'sfx/champion':'sfx/win',.8]);
  return playSequence(list,WHISTLE_MS);
 }
@@ -226,8 +229,13 @@ export function playChampionJingle(){return playSequence([['sfx/champion',.8]],0
 
 // --- BGM（展開した音は大きいので、持つのは今の1曲だけ。切り替えの間だけ前後の2曲） ---
 // bgm=いまの曲、pending=読み込み中の次の曲、fading=下げている途中の前の曲。
-let scene=null,selected=null,oldIndex=-1,bgm=newTrack(null),pending=null,fading=null;
 const positions=new Map(); // 曲ごとの続きの位置（場面の曲だけ）
+// ふだんプール: いまの曲の番号と、その曲が鳴った秒数（裏に回っている間・他の場面の間は数えない）。
+export const ROTATE={after:180,lead:30,decode:6};
+const pools=Object.fromEntries(Object.entries(POOL_START).map(([name,index])=>[name,{index,played:0}]));
+const trackOf=name=>pools[name]?POOL[pools[name].index]:TRACKS[name];
+let turn=null; // 次の曲への切り替えの予定（鳴っているプールの曲があるときだけ）
+let scene=null,selected=null,oldIndex=-1,bgm=newTrack(null),pending=null,fading=null;
 // 試合画面では BGM を鳴らさない。戻るのは場面の反映（SETTLE_MS）を待ってから。
 const mutes=new Set(),listeners=new Set();let muted=false,fadeIn=false,unmute=null;
 export function setMusicMuted(key,on){
@@ -250,10 +258,12 @@ function fadeOutMusic(){
 }
 // 前の組に戻ったら続きから。
 function keep(at,source){
+ disarm();
+ if(bgm.pool){pools[bgm.pool].played+=Math.max(0,at-bgm.from);bgm.from=at;}
  bgm.offset=(at-bgm.startedAt)%(source.buffer.duration||1)||0;
  if(BGM.base)positions.set(bgm.key,bgm.offset);
 }
-function newTrack(key){return {key,buffer:null,source:null,gain:null,startedAt:0,offset:BGM.base?positions.get(key)??0:0,loading:false,since:0,failedAt:0};}
+function newTrack(key){return {key,pool:null,from:0,turnAt:0,buffer:null,source:null,gain:null,startedAt:0,offset:BGM.base?positions.get(key)??0:0,loading:false,since:0,failedAt:0};}
 function compact(b){
  if(!b.getChannelData)return b;
  const step=Math.max(1,Math.floor(b.sampleRate/BGM_RATE));if(step===1&&b.numberOfChannels===1)return b;
@@ -284,11 +294,11 @@ async function loadMusic(track){
 // 土台の URL が空の間は今まで通り:「試合」と「それ以外」の2組で、9曲から選ぶ。
 let group=null;
 export function setMusicScene(next){
- next=next?(BGM.base?(TRACKS[next]?next:'title'):next==='match'?'match':'menu'):null;
+ next=next?(BGM.base?(next in TRACKS||next in POOL_START?next:'title'):next==='match'?'match':'menu'):null;
  if(scene===next)return;
  scene=next;
  if(!next){stopMusic();return;}
- if(BGM.base){group=next;selected=TRACKS[next];}
+ if(BGM.base){group=next;selected=trackOf(next);}
  else if(group!==next){group=next;let index=Math.floor(Math.random()*(oldIndex<0?9:8));if(oldIndex>=0&&index>=oldIndex)index++;oldIndex=index;selected='bgm'+String(index+1).padStart(2,'0');}
  wake();syncMusic();
 }
@@ -306,7 +316,7 @@ export function useMusicScene(next,priority=0){
  useEffect(()=>holdMusicScene(id.current,next,priority),[next]);
 }
 function stopMusic(){
- endFade();
+ disarm();endFade();
  const s=bgm.source;if(!s)return;
  bgm.source=null;keep(ctx.currentTime,s);
  try{s.stop();}catch{}release(s,bgm.gain);
@@ -321,6 +331,53 @@ function start(track,fade){
  s.buffer=track.buffer;s.loop=true;s.connect(g);g.connect(musicGain);
  if(fade){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+FADE_S);}else g.gain.value=1;
  s.start(0,track.offset);track.startedAt=t-track.offset;track.source=s;track.gain=g;
+ claim(track);
+}
+// いまの場面のプールの曲なら、鳴った時間を数え始めて、切り替えを予定する。
+function claim(track){
+ const name=pools[scene]&&POOL[pools[scene].index]===track.key?scene:null;
+ if(track.pool===name&&(!name||turn?.track===track))return;
+ disarm();
+ const t=ctx.currentTime;
+ if(track.pool)pools[track.pool].played+=Math.max(0,t-track.from);
+ track.pool=name;track.from=t;
+ if(!name)return;
+ // 3分に届いたあとの、最初の曲の切れ目。
+ const length=track.buffer.duration||1,first=track.startedAt+(Math.floor((t-track.startedAt)/length)+1)*length;
+ const need=t+Math.max(0,ROTATE.after-pools[name].played);
+ track.turnAt=first+Math.max(0,Math.ceil((need-first)/length))*length;
+ turn={track,timer:0,data:null,buffer:null,loading:false,failed:false};rotationTick();
+}
+function disarm(){if(turn){clearTimeout(turn.timer);turn=null;}}
+// 次の曲は、先に読み込むだけにして、展開は切り替えの直前にする（展開した2曲を持つ時間を短くする）。
+export function rotationTick(){
+ const r=turn;if(!r)return;
+ clearTimeout(r.timer);
+ const track=r.track,pool=pools[track.pool];
+ if(bgm!==track||!track.source||!pool){turn=null;return;}
+ const now=ctx.currentTime,length=track.buffer.duration||1,key=POOL[(pool.index+1)%POOL.length];
+ let left=track.turnAt-now;
+ // 読めなかったら、次の切れ目まで読み直さない。
+ const skip=()=>{r.failed=false;do{track.turnAt+=length;left+=length;}while(left<=FADE_S);};
+ if(left<-.5)skip(); // タイマーが遅れて切れ目を過ぎた
+ if(left<=FADE_S){
+  if(r.buffer&&!fading){
+   pool.index=(pool.index+1)%POOL.length;pool.played=0;track.pool=null;turn=null;positions.delete(key);
+   selected=key;const next=newTrack(key);next.buffer=r.buffer;crossfade(next);return;
+  }
+  skip(); // 読めていなければ今の曲を続け、次の切れ目でもう一度
+ }
+ if(left<=ROTATE.lead&&!r.failed&&!r.data&&!r.buffer&&!r.loading){
+  r.loading=true;
+  fetchData(key,musicUrl(key)).then(d=>{r.data=d;}).catch(e=>{r.failed=true;note('BGM読込',e);}).finally(()=>{r.loading=false;if(turn===r)rotationTick();});
+ }
+ if(left<=ROTATE.decode&&r.data&&!r.buffer&&!r.loading){
+  r.loading=true;const data=r.data;r.data=null;
+  decodeMusic(data).then(b=>{r.buffer=b;}).catch(e=>{r.failed=true;note('BGM読込',e);}).finally(()=>{r.loading=false;if(turn===r)rotationTick();});
+ }
+ const at=left>ROTATE.lead?ROTATE.lead:left>ROTATE.decode?ROTATE.decode:FADE_S;
+ r.timer=setTimeout(rotationTick,Math.max(50,(left-at)*1000||500));
+ r.timer?.unref?.();
 }
 // 前の曲を下げながら次の曲を上げる。下げ終えた source は止めて手放す。
 function crossfade(next){
@@ -337,11 +394,12 @@ function syncMusic(){
  for(const fn of listeners)try{fn();}catch(e){note('場内の音',e);}
  if(!scene||!bgmEnabled()||!unlocked||!ctx||ctx.state==='closed'||globalThis.document?.hidden){stopMusic();return;}
  try{
-  if(muted){pending=null;fadeOutMusic();return;}
+  if(muted||selected===null){pending=null;fadeOutMusic();return;}
   if(fading&&!bgm.source)return;
-  if(bgm.key===selected)pending=null;
+  if(bgm.key===selected){pending=null;if(bgm.source)claim(bgm);}
   // フェード中は次に進まない（終わってから切り替える。3曲以上は重ならない）。
   else if(!fading){
+   disarm(); // 別の曲へ移る途中では、順送りしない
    // 通信が返らないままの読込は、あきらめて読み直す。
    if(pending?.key!==selected||pending.loading&&Date.now()-pending.since>LOAD_MS)pending=newTrack(selected);
    if(pending.buffer){const next=pending;pending=null;crossfade(next);return;}
@@ -356,6 +414,6 @@ export function audioDiagnostics(){
  const label=track=>track?.key?' '+track.key:'';
  const now=bgm.source?(ctx?.state==='running'?'再生中':'停止中'):pending?.loading?'読込中':pending?.failedAt?'読込失敗':'停止中';
  const next=bgm.source&&pending?`（次${label(pending)} ${pending.loading?'読込中':pending.failedAt?'読込失敗':'待ち'}）`:'';
- const music=!bgmEnabled()?'オフ':muted?'試合中は停止':!scene?'曲なしの画面':!unlocked?'操作待ち':now+label(bgm.source?bgm:pending??bgm)+next;
+ const music=!bgmEnabled()?'オフ':muted||selected===null?'試合中は停止':!scene?'曲なしの画面':!unlocked?'操作待ち':now+label(bgm.source?bgm:pending??bgm)+next;
  return {state:ctx?.state??'未作成',time:ctx?Math.round(ctx.currentTime??0):0,bgm:music,effects:effectsEnabled()?'オン':'オフ',...report};
 }

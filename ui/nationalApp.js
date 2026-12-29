@@ -1,5 +1,6 @@
 import {useMusicScene} from './sound.js';
 import {screenScene} from './bgmScenes.js';
+import {nationalCrowd} from './matchLevel.js';
 // 日本代表監督モードの画面の土台: 状態・別セーブ（hsf-national）・画面の切り替え。ほかのモードのセーブには触らない。
 // 入口は ?go=new|continue|load。タイトルのカードは D-5（大会を戦う流れ）が済むまで「準備中」のまま（直接 national.html?go=new で開く）。
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
@@ -184,7 +185,8 @@ function App() {
     finally { client?.close(); setProgress(null); }
   });
   const title = () => { saving.current.catch(() => {}).then(() => { location.href = TOP_URL; }); };
-  useMusicScene(screenScene('national',screen));
+  // 親善の対戦紹介は公式戦ではないので、曲を変えない
+  useMusicScene(screen==='versus'&&nextGame(state)?.label==='friendly'?'national':screenScene('national',screen));
   const onPlayers = () => setScreen('players'), onTactics = () => setScreen('tactics');
   return html`<main class=${`sx pro nat screen-${screen}`+(screen==='cycle'&&themeMode!=='pop'?' ds-dark':'')}>
     ${state && !['cycle', 'schedule', 'players', 'tactics', 'prep', 'result-save', 'versus', 'quick-run'].includes(screen) ? html`<${HeadRow} right=${html`<small class="bar-state" role="status">${notice}</small><${GearMenu}><button type="button" onClick=${() => setSaves(true)}><${LineIcon} name="save"/> セーブ</button><button type="button" onClick=${title}><${LineIcon} name="flag"/> タイトル</button></${GearMenu}>`}><strong>${label(state)}</strong></${HeadRow}>` : null}
@@ -198,7 +200,7 @@ function App() {
         ${progress?.last ? html`<p>直前: 日本 ${progress.last.score.join(' – ')} ${progress.last.opponent}</p>` : null}
         <button onClick=${() => { stopQuick.current = true; }}>この試合で止める</button></section>` :
       screen === 'versus' ? html`<${NationalVersus} prepared=${prepared} opponentId=${nextGame(state)?.opp} onContinue=${() => setScreen('match')}/>` :
-      screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName="日本" nationalOpponent=${nextGame(state)?.opp} end=${matchEnd(nextGame(state))} mode="watch" intervene onFinish=${finishMatch} onBack=${() => { setPrepared(null); setScreen('prep'); }}/>` :
+      screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName="日本" crowd=${nationalCrowd(nextGame(state))} nationalOpponent=${nextGame(state)?.opp} end=${matchEnd(nextGame(state))} mode="watch" intervene onFinish=${finishMatch} onBack=${() => { setPrepared(null); setScreen('prep'); }}/>` :
       screen === 'result-save' ? html`<section class="sx-body sx-wait" aria-label="試合結果の保存">
         ${busy ? html`<p role="status">試合結果を保存中…</p>` : html`<p class="sx-error" role="alert">${error}</p><button class="primary" onClick=${saveResult}>保存を再試行</button>`}</section>` :
       screen === 'cycle' ? html`<${CycleScreen} state=${state} recent=${recent} profile=${label(state)} notice=${notice} busy=${busy} onPlay=${play} onCall=${() => goCall(null)} onTactics=${onTactics} onPlayers=${onPlayers} onSchedule=${() => setScreen('schedule')} onGame=${quick('game')} onStep=${quick('step')} onCycle=${quick('cycle')} onNext=${act(() => startNextCycle(state))} onSaves=${() => setSaves(true)} onTitle=${title}/>` :

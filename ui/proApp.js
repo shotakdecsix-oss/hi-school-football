@@ -107,7 +107,7 @@ function App() {
   const nextSeason = guard((make) => { const s = make(); resume(s); commit(s); });
   // タイトルへ = トップ画面へ（保存の書き込みが終わってから移る）
   const title = () => { saving.current.catch(() => {}).then(() => { location.href = TOP_URL; }); };
-  useMusicScene(state && screen==='home'?'home':null);
+  useMusicScene(screen==='boot'?null:screen);
   const inClub = state && !['boot', 'setup', 'match', 'off'].includes(screen);
 
   return html`<main class=${`sx pro screen-${screen}`}>

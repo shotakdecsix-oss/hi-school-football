@@ -3,7 +3,7 @@
 import {html,useState,useEffect,useCallback} from './vendor/preact-htm.js';
 import {Portrait} from './portrait.js';
 import {onAccent,luminance} from './onAccent.js';
-import {playGoalSound,playCrowdSound} from './crowdSound.js';
+import {playGoalSound} from './crowdSound.js';
 import {FX_MS,enqueueFx} from './matchFxScenes.js';
 import {wornKit} from '../data/kits.js';
 import {GOAL_DELAY_MS} from './goalTiming.js';
@@ -54,8 +54,8 @@ export function MatchFx({scene, names, colors, onSkip, load}) {
   }, [scene?.id]);
   useEffect(() => {
     if (!ready || scene?.kind !== 'goal' && scene?.kind !== 'concede') return;
-    const goal = playGoalSound(), crowd = playCrowdSound();
-    return () => { goal?.(); crowd?.(); };
+    const goal = playGoalSound();
+    return () => { goal?.(); };
   }, [scene?.id, ready]);
   if (!scene || !ready) return null;
   const color = k => HEX.test(colors?.[k]?.shirt || '') ? colors[k].shirt : ['#1f70ff', '#d93048'][k];

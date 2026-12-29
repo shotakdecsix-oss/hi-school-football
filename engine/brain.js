@@ -13,7 +13,7 @@ import { TRAIT_BIT } from '../data/traits.js';
 import { statsAir, statsTackle, statsContact } from './stats.js';
 import { cue, cueT, CUE, RESC, INSTRC, CUE_INSTR_GAP } from './cue.js';
 import { atan2, cos, sin, exp, clamp } from './core/math.js';
-import { runCap, BC_ON, bodyScore, K_BC_R, K_BC_CD, K_BC_SIG, K_BC_SPILL, K_BC_SLOW, K_BC_ST, K_BC_FOUL, K_TK_SA, K_TK_SD, K_TK_BD, K_TK_AG, K_LUNGE, CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, timeToCoverV, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_RUN_START, K_RUN_DEEP, K_RUN_REST, K_RUN_OVER, K_SUP_F, K_TRIG, K_TR_RB, K_TR_BB, K_TR_SB, K_TR_LU, K_TR_OV, TR_OV_F, TR_OV_D, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
+import { K_OFF_SP, OFF_SP_MIN, runCap, BC_ON, bodyScore, K_BC_R, K_BC_CD, K_BC_SIG, K_BC_SPILL, K_BC_SLOW, K_BC_ST, K_BC_FOUL, K_TK_SA, K_TK_SD, K_TK_BD, K_TK_AG, K_LUNGE, CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, timeToCoverV, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_RUN_START, K_RUN_DEEP, K_RUN_REST, K_RUN_OVER, K_SUP_F, K_TRIG, K_TR_RB, K_TR_BB, K_TR_SB, K_TR_LU, K_TR_OV, TR_OV_F, TR_OV_D, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
 import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide, prK, tmA } from './decide.js';
 import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
@@ -476,6 +476,11 @@ function applyTargets(m, k, dir, att, own, bx, by, bfx, bfy) {
       }
     }
     if (m.fam[i] < 1) famSlip(m, i, 1 - m.fam[i]); // 戦術浸透（v38）: 身についていない選手は、立ち位置がずれる・プレスの走りが弱い
+    if (K_OFF_SP > 0 && (act[i] === ACT.RUN || act[i] === ACT.SUPPORT) && pc[i] > 0) { // v70 B282: 動き出し（OFF）が走り出し・サポートの速さに効く
+      const q = pc[i];
+      pc[i] = Math.min(1, q * Math.max(OFF_SP_MIN, 1 + K_OFF_SP * (m.ab[i * NAB + AB.OFF] - 10)));
+      m.offX[i] = pc[i] / q; // 増減した倍率（stamina.js tire が体力の減りから除く。wrkX と同じ作業用）
+    }
     if (pc[i] < 1 && act[i] !== ACT.CHASE && act[i] !== ACT.RECV) { // 運動量: ボールを持たない動きの走りの強さ（負けているときは統率で変わる）
       const mo = morale(m, k), p0 = Math.min(1, pc[i] * mo);
       pc[i] = Math.min(1, pc[i] * m.wrkK[i] * mo);
@@ -743,7 +748,7 @@ function leadership(m) {
 }
 
 export function think(m) {
-  m.wrkX.fill(1);
+  m.wrkX.fill(1); m.offX.fill(1);
   leadership(m);
   const N = m.N, live = N[I.PHASE] === PHASE.LIVE, own = live ? N[I.OWN] : -1;
   const P = own >= 0 ? m.team[own] : N[I.POSS];

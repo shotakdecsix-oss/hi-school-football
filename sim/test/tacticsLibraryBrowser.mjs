@@ -315,7 +315,7 @@ async function historicalNational(page, dimensions) {
   await page.getByRole('img', { name: /6局面の立ち位置/ }).waitFor();
   await page.getByRole('dialog').getByText(/4-1-4-1/).first().waitFor();
   await page.getByText(/役割・6局面の配置もこの大会のものになります/).waitFor();
-  assert.equal(await page.getByLabel('個人指示も入れる').isChecked(), false);
+  assert.equal(await page.getByLabel('個人指示も入れる').isChecked(), true);
   await captureHistorical(page, 'confirm', dimensions);
   await assertUseInView(page, 2010, dimensions);
   await button(page, '戦術の備考').click();

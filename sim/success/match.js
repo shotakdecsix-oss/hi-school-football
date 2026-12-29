@@ -146,7 +146,7 @@ export function createMatchRunner(prepared, { choice = false } = {}) {
     return !!e && e[2] === 0 && (stops.ownRed && type === EVENT.CARD && (e[4] === 2 || e[4] === 3) || stops.ownInjury && type === EVENT.INJURY && e[5] > 0);
   }
   function advance(until = Infinity, stops = {}, trail = 0) {
-    const frames = [], fresh = cues.length;
+    const frames = [], posts = [], fresh = cues.length;
     for (;;) {
       if (!session.match.hold) arm();
       const point = shift === null ? PROBE : next < queue.length ? queue[next].minute * MIN + shift : Infinity;
@@ -155,6 +155,7 @@ export function createMatchRunner(prepared, { choice = false } = {}) {
       if (view.choice?.push) pushOn = false; // 押した分で止まった（使い切り）
       cues.push(...view.cues);
       if (view.trail) frames.push(...view.trail);
+      if (view.posts) posts.push(...view.posts);
       if (!view.finished && view.frame.t >= point) {
         if (shift === null) { shift = view.frame.pend - 90 * MIN; schedule(); }
         else if (queue[next].k === 2) { early = defense(heroRow(session)); next++; }
@@ -162,7 +163,7 @@ export function createMatchRunner(prepared, { choice = false } = {}) {
         if (!view.stopped && !view.choice && view.frame.t < until) continue;
       }
       if (view.stopped && !view.choice && !view.finished && view.frame.t < until && !asked(view.stopped, stops)) continue;
-      return { ...view, cues: cues.slice(fresh), ...(trail > 0 ? { trail: frames } : {}) };
+      return { ...view, cues: cues.slice(fresh), posts, ...(trail > 0 ? { trail: frames } : {}) };
     }
   }
   function result() {

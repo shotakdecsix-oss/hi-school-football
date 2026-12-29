@@ -2,7 +2,7 @@
 import { createRunner, runMatch } from '../sim/pro/match.js';
 
 let runner;
-const view = (v) => ({ frame: v.frame, trail: v.trail, events: v.events, cues: v.cues, input: v.input, players: v.players, finished: v.finished, stats: v.stats, stopped:v.stopped,
+const view = (v) => ({ frame: v.frame, trail: v.trail, events: v.events, cues: v.cues, posts: v.posts, input: v.input, players: v.players, finished: v.finished, stats: v.stats, stopped:v.stopped,
   lineupQueue: v.lineupQueue, interventionError: v.interventionError });
 self.onmessage = ({ data }) => {
   try {

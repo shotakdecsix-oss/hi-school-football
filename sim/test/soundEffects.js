@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {EV} from '../../engine/consts.js';
 import {CUE,PLAYC} from '../../engine/cue.js';
-import {EFFECTS_KEY,matchSound,playEffect,playSample,playMatchSound,playMatchEnd,buttonSound,primeEffects} from '../../ui/sound.js';
+import {EFFECTS_KEY,matchSound,playEffect,playPost,loadSample,playSample,playMatchSound,playMatchEnd,buttonSound,primeEffects} from '../../ui/sound.js';
 import {BGM} from '../../ui/bgmScenes.js';
 import {installAudio} from './audioMock.js';
 BGM.base=''; // ここは Blob が無いときの動き（同梱の音）を見る
@@ -37,6 +37,15 @@ audio.fetched.length=0;context.currentTime=30;assert.equal(playEffect('near'),fa
 // Blob があるとき: 歓声は間をあけ、ゴール・歓声は Blob に置き換わる。
 BGM.base='https://blob.test';context.currentTime=40;assert.equal(playEffect('save'),true);context.currentTime=42;assert.equal(playEffect('save'),false);context.currentTime=50;assert.equal(playEffect('save'),true);
 await audio.tick();
+// ポスト・バー: シュート音に消されず、ポスト → ネット／惜しい歓声の順。連打しない。効果音オフは鳴らさない。
+const wait=()=>new Promise(r=>setTimeout(r,600)),since=n=>audio.samples().slice(n);
+playEffect('shot');await audio.tick();await audio.tick(); // 素材の読み込み
+loadSample('goal-post');loadSample('goal-net');loadSample('sfx/save');await audio.tick();await audio.tick();
+context.currentTime=100;let from=audio.samples().length;playMatchSound([[0,EV.SHOT],[0,EV.GOAL]],[],[],1,[5]);assert.deepEqual(since(from),['goal-post'],'ネットは後');await wait();assert.deepEqual(since(from),['goal-post','goal-net']);
+context.currentTime=120;from=audio.samples().length;playEffect('shot');playMatchSound([[0,EV.MISS]],[],[],1,[9]);assert.deepEqual(since(from),['shot','goal-post']);context.currentTime=120.6;await wait();assert.deepEqual(since(from),['shot','goal-post','save']);
+context.currentTime=140;from=audio.samples().length;playMatchSound([],[],[],1,[11]);playMatchSound([[0,EV.GOAL]],[],[],1,[]);await wait();assert.deepEqual(since(from),['goal-post','goal-net'],'跳ね返りのすぐあとの得点は、惜しい歓声を出さない');
+context.currentTime=160;from=audio.samples().length;assert.equal(playPost(60),true);context.currentTime=162;assert.equal(playPost(60),false,'早送りは連打しない');assert.equal(playPost(1),true);assert.equal(playPost(1),false);
+localStorage.setItem('hsf:ui:'+EFFECTS_KEY,'false');context.currentTime=180;from=audio.samples().length;playMatchSound([],[],[],1,[13]);await wait();assert.deepEqual(since(from),[]);localStorage.setItem('hsf:ui:'+EFFECTS_KEY,'true');
 BGM.base='';
 globalThis.fetch=savedFetch;
 console.log('OK 効果音の操作時解禁・交互切替・間隔・設定・場面・直前の再開・読込失敗の代替');

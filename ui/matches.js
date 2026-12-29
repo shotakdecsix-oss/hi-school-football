@@ -227,7 +227,7 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
     diagScoutTiming(v.scoutTiming);
     if (v.interventionError) { setError(v.interventionError); setRunning(false); }
     if (celebrate && !skipping.current) {
-      playMatchSound(v.events.slice(seenEvents.current),v.cues,v.kicks,speed);
+      playMatchSound(v.events.slice(seenEvents.current),v.cues,v.kicks,speed,v.skipped||v.hl&&v.hl.s!=='play'&&v.hl.s!=='end'?null:v.posts);
       // 得点・失点などは試合演出（matchFx）へ。PK戦の1本ずつは今までどおりの表示
       const kicks = goalNotices(v.input, v.events, seenEvents.current, v.frame.t).filter(g => g.kind === 'pk');
       if (kicks.length) setGoalQueue(q => [...q, ...kicks]);

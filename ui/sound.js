@@ -9,11 +9,11 @@ export const EFFECTS_KEY='sound.effects', BGM_KEY='sound.bgm';
 let ctx,master,musicGain,sampleGain,unlocked=false,unbind=null,last=-Infinity,lastSelect=-Infinity;const variants=Object.create(null);
 const kinds=new Set(['whistleStart','whistleFoul','whistleEnd','kick','shot','net','save','near','select','ok','cancel','level','hirameki']);
 // 'sfx/…' は再配布できない素材。BGM と同じ Blob（BGM.base）に置く。空の間・読めないときは合成音か無音。
-const SFX={shot:'shot',save:'sfx/save',near:'sfx/save',select:'ui-select',ok:'ui-ok',cancel:'ui-cancel',level:'sfx/levelup',net:'goal-net',hirameki:'sfx/hirameki'};
+const SFX={shot:'shot',save:'sfx/save',near:'sfx/save',select:'ui-select',ok:'ui-ok',cancel:'ui-cancel',level:'sfx/levelup',net:'goal-net',post:'goal-post',hirameki:'sfx/hirameki'};
 // 今の素材の置き換え先（Blob）。割り当てはこの表だけで変えられる。空の間・読めないときは今の素材。
 // ゴール=歓声と拍手1、全国優勝の歓声=歓声と拍手2、短い笛=警官のホイッスル1、長い笛=警官のホイッスル2
 const REPLACE={goal:'sfx/goal',cheer:'sfx/cheer-champion','whistle-short':'sfx/whistle-short','whistle-long':'sfx/whistle-long'};
-const VOLUME={shot:.7,select:.2,ok:.25,cancel:.2,save:.7,near:.55,level:.7,net:1.2,hirameki:.7};
+const VOLUME={shot:.7,select:.2,ok:.25,cancel:.2,save:.7,near:.55,level:.7,net:1.2,post:1.2,hirameki:.7};
 const UI=new Set(['select','ok','cancel']),CANCEL=/戻る|閉じる|キャンセル|取り?消|やめる|✕|×/;
 const SAVE_GAP=6;let lastSave=-Infinity,lastNet=-Infinity;
 const BGM_RATE=22050,STUCK_MS=1000,RETRY_MS=5000,LATE_MS=1500,LOAD_MS=20000,FADE_S=1;
@@ -34,7 +34,7 @@ function createContext(){
  const gain=v=>{const g=ctx.createGain();g.gain.value=v;g.connect(ctx.destination);return g};
  master=gain(.25);musicGain=gain(.12);sampleGain=gain(.6);
  ctx.onstatechange=onState;
- last=lastSelect=lastKick=lastSave=lastNet=-Infinity;stale=false;waitingSince=0;probe={t:-1,at:0};
+ last=lastSelect=lastKick=lastSave=lastNet=-Infinity;dropAfterPost();stale=false;waitingSince=0;probe={t:-1,at:0};
 }
 function onState(){
  if(!ctx)return;
@@ -110,6 +110,7 @@ export function liveContext(){
 }
 export function playEffect(kind){
  if(!kinds.has(kind)||!effectsEnabled()||!liveContext())return false;
+ if((kind==='net'||kind==='save'||kind==='near')&&ctx.currentTime<postUntil){afterPost(kind);return true;}
  const now=ctx.currentTime,ui=UI.has(kind);// ネットは得点の合図なので、直前の蹴りに消されないよう別の間隔で数える。
  if(kind==='net'?now-lastNet<1:ui?now-lastSelect<.12:now-last<.12)return false;
  // 歓声は長いので、続けて起きても重ねない（早送り・ハイライトで連打にしない）。
@@ -122,6 +123,23 @@ export function playEffect(kind){
   else playReady(SFX[kind],fallback,VOLUME[kind]*(kind==='save'?reactionMix:1));
   variants[kind]=1-variant;if(cheer)lastSave=now;if(ui)lastSelect=now;else{last=now;if(kind==='net')lastNet=now;}return true;}catch(e){note('効果音',e);return false;}
 }
+// ポスト・バー直撃。直前のシュート音に消されないよう、間隔は別に数える（早送りでは長くあける）。
+// 鳴らしたあと POST_LEAD 秒は、ネットと歓声を待たせる（ポスト → ネット → 歓声 の順）。
+export const POST_LEAD=.5;
+let lastPost=-Infinity,postUntil=-Infinity,held=null;
+export function playPost(speed=1){
+ if(!effectsEnabled()||!liveContext())return false;
+ const now=ctx.currentTime;if(now>=lastPost&&now-lastPost<(speed>=30?4:1.5))return false;
+ try{const t=now+.02;
+  playReady(SFX.post,()=>{noise(t,.05,.12,2500);tone(t,520,.6,.16,'triangle',505);tone(t,1370,.35,.06,'sine',1350);},VOLUME.post);
+  lastPost=now;postUntil=now+POST_LEAD;return true;}catch(e){note('効果音',e);return false;}
+}
+// 待たせる反応は1つだけ。ネットを最優先（惜しい歓声の予定は、入ったら取り消す）。
+function afterPost(kind){
+ if(held){if(held.kind==='net'||kind==='near')return;clearTimeout(held.timer);}
+ held={kind,timer:setTimeout(()=>{held=null;postUntil=-Infinity;playEffect(kind);},Math.max(0,postUntil-ctx.currentTime)*1000)};
+}
+function dropAfterPost(){clearTimeout(held?.timer);held=null;lastPost=postUntil=-Infinity;}
 // 再生中の新着のみ。まとめて到着したときは重大な場面を優先し、音の洪水を防ぐ。
 export function matchSound(events,cues=[]){
  const types=new Set(events.map(e=>e[1]));
@@ -135,8 +153,11 @@ export function matchSound(events,cues=[]){
  return null;
 }
 // kicks = [tick, 球の速さ]。あれば蹴りの音はすべてここから出す（短いパスは控えめ、早送りは間引く）。
-export function playMatchSound(events,cues,kicks,speed=1){
+// posts = 枠に当たった tick。飛ばした区間の分は渡さない。
+export function playMatchSound(events,cues,kicks,speed=1,posts){
  const kind=matchSound(events,cues);
+ // 入らなければ惜しい歓声。あとから得点が届けばネットに差し替わる。
+ if(posts?.length&&playPost(speed)&&!events.some(e=>e[1]===EV.GOAL))afterPost('near');
  if(kind&&!(kind==='kick'&&kicks))playEffect(kind);
  if(kicks?.length&&kind!=='shot'&&kind!=='save'&&kind!=='near')playKick(Math.max(...kicks.map(k=>k[1])),speed);
 }
@@ -203,7 +224,7 @@ let fanfare=null;
 function stopFanfare(){
  const f=fanfare;if(!f)return;fanfare=null;clearTimeout(f.timer);f.stop?.();if(f.muted)setMusicMuted('fanfare',false);
 }
-function stopSamples(){stopFanfare();for(const stop of [...playing])stop();}
+function stopSamples(){dropAfterPost();stopFanfare();for(const stop of [...playing])stop();}
 function playSequence(list,delay){
  stopFanfare();
  if(!BGM.base||!list.length||!effectsEnabled()||!liveContext())return false;

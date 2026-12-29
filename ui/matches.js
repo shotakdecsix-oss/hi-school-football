@@ -185,7 +185,6 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
   const matchDay = record?.day ?? session.fixtureDay ?? session.day; // 公式戦の日付は、保存した日程と揃える。
   const rules = session.input.rules, maxMinute = 2 * (rules.half + rules.et);
   const [view, setView] = useState(null), [running, setRunning] = useState(false), [busy, setBusy] = useState(true);
-  useMatchCrowd(view, running); // 場内の音（試合中は BGM を止める）
   const runningRef = useRef(false), rpWas = useRef(false); runningRef.current = running;
   const onReplay = on => { if (on) { rpWas.current = runningRef.current; setRunning(false); } else if (rpWas.current) { rpWas.current = false; setRunning(true); } }; // 3Dのリプレイ中は試合を止める
   const [attempt, setAttempt] = useState(0), [error, setError] = useState(''), [status, setStatus] = useState(replay ? '記録を照合中…' : 'キックオフの準備中…');
@@ -205,6 +204,7 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
   const {story,storyEnabled,setStoryEnabled}=useMatchStory(view);
   const [resultAnim]=usePreference(RESULT_ANIM_KEY,true,{valid:v=>typeof v==='boolean'}),[resultShown,setResultShown]=useState(null),resultSeen=useRef(false);
   const [vs,setVs]=useState(()=>replay?null:session.vs);
+  useMatchCrowd(view, running, !!vs); // 場内の音（試合中は BGM を止める）
   const [injurySlot,setInjurySlot]=useState(null),[injuryOptions,setInjuryOptions]=useState([]),seenInjuries=useRef(new Set());
   const [atk,setAtk]=usePreference('match.attack','on',{valid:v=>v==='on'||v==='off'}),atkArrow=useRef(null); // 自校の攻める向きの表示
   const [autoWatch,setAutoWatch]=useState(true),[chanceSpeed,setChanceSpeed]=useState(2),[preferred3d,setMode3d]=usePreference('match.3d',true,{persist:!spectator,legacy:'fb3d:on',parse:v=>v==='1'?true:v==='0'?false:null,valid:v=>typeof v==='boolean'});

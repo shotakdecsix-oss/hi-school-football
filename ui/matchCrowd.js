@@ -2,6 +2,7 @@
 import {useEffect,useRef} from './vendor/preact-htm.js';
 import {EV} from '../engine/consts.js';
 import {setCrowd} from './crowdSound.js';
+import {useMusicScene} from './sound.js';
 
 const HOLD_MS=1600,RECENT=100; // RECENT: この tick より古い出来事は、飛ばした分とみなす
 const SHOTS=new Set([EV.SHOT,EV.SAVE,EV.MISS,EV.PKK]);
@@ -15,15 +16,18 @@ export function crowdLevel(view){
   return level;
 }
 // running=false（一時停止・前後半の間）はざわめきだけ。シュートの盛り上がりは実時間で少し保つ。
-export function useMatchCrowd(view,running){
+// vs = 試合前の VS紹介が出ている間。その曲を鳴らし、キックオフ（紹介が消えたとき）で下げる。
+export function useMatchCrowd(view,running,vs=false){
+  useMusicScene(vs?'vs':null,1);
   const id=useRef(null);if(!id.current)id.current={hot:0};
   useEffect(()=>()=>setCrowd(id.current,null),[]);
   useEffect(()=>{
-    const key=id.current;let level=running?crowdLevel(view):0;
+    const key=id.current;if(vs){setCrowd(key,null);return;}
+    let level=running?crowdLevel(view):0;
     if(level>=1)key.hot=Date.now()+HOLD_MS;
     const left=running?key.hot-Date.now():0;
     setCrowd(key,left>0?1:level);
     if(left<=0||level>=1)return;
     const timer=setTimeout(()=>setCrowd(key,level),left);return()=>clearTimeout(timer);
-  },[view,running]);
+  },[view,running,vs]);
 }

@@ -1,5 +1,6 @@
 // 全国優勝の演出用。音源は端末内で作り、音量設定とブラウザーの許可に従う。
 import {effectsEnabled,playSample,primeEffects,liveContext,audioBus,onAudioSync,loadSample,setMusicMuted,EFFECTS_KEY} from './sound.js';
+import {BGM} from './bgmScenes.js';
 import {readPreference} from './preferences.js';
 
 export const CROWD_SOUND_KEY='crowdSound';
@@ -63,7 +64,7 @@ export function setCrowd(key,next){
     if(!screens.size){level=0;burstUntil=0;stopRoar();stopBed();}
     return;
   }
-  if(!screens.has(key)){screens.add(key);setMusicMuted(key,true);}
+  if(!screens.has(key)){screens.add(key);setMusicMuted(key,!BGM.matchMusic);}
   level=Math.max(0,Math.min(1,next));syncCrowd();
 }
 function stopRoar(){clearTimeout(settle);for(const stop of roar)stop?.();roar=[];}

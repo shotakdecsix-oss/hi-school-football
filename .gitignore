@@ -1,3 +1,14 @@
 node_modules/
 .DS_Store
 Thumbs.db
+# BGM（魔王魂。再配布不可のため repo に入れない。Vercel Blob に置く）
+maou_*.mp3
+*maou*.mp3
+bgm/
+reboot.mp3
+iihi.mp3
+roulette.mp3
+survive.mp3
+speedrush.mp3
+toumei.mp3
+komorebi.mp3

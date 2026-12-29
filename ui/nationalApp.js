@@ -1,4 +1,5 @@
 import {useMusicScene} from './sound.js';
+import {screenScene} from './bgmScenes.js';
 // 日本代表監督モードの画面の土台: 状態・別セーブ（hsf-national）・画面の切り替え。ほかのモードのセーブには触らない。
 // 入口は ?go=new|continue|load。タイトルのカードは D-5（大会を戦う流れ）が済むまで「準備中」のまま（直接 national.html?go=new で開く）。
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
@@ -180,7 +181,7 @@ function App() {
     finally { client?.close(); setProgress(null); }
   });
   const title = () => { saving.current.catch(() => {}).then(() => { location.href = TOP_URL; }); };
-  useMusicScene(screen==='boot'?null:screen);
+  useMusicScene(screenScene('national',screen));
   const onPlayers = () => setScreen('players'), onTactics = () => setScreen('tactics');
   return html`<main class=${`sx pro nat screen-${screen}`+(screen==='cycle'&&themeMode!=='pop'?' ds-dark':'')}>
     ${state && !['cycle', 'schedule', 'players', 'tactics', 'prep', 'result-save', 'versus', 'quick-run'].includes(screen) ? html`<${HeadRow} right=${html`<small class="bar-state" role="status">${notice}</small><${GearMenu}><button type="button" onClick=${() => setSaves(true)}><${LineIcon} name="save"/> セーブ</button><button type="button" onClick=${title}><${LineIcon} name="flag"/> タイトル</button></${GearMenu}>`}><strong>${label(state)}</strong></${HeadRow}>` : null}

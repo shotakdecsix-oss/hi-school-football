@@ -1,6 +1,7 @@
 // Web Audio による共通効果音。端末設定のみを使い、試合やセーブには影響しない。
 import {useEffect,useRef} from './vendor/preact-htm.js';
 import {readPreference} from './preferences.js';
+import {BGM,TRACKS} from './bgmScenes.js';
 import {EV} from '../engine/consts.js';
 import {CUE,PLAYC} from '../engine/cue.js';
 export const EFFECTS_KEY='sound.effects', BGM_KEY='sound.bgm';
@@ -131,7 +132,9 @@ function synth(kind,v){const t=ctx.currentTime+.02;if(kind==='whistleStart')whis
 
 // --- 音声素材（fetch して AudioBuffer にする） ---
 const assetUrl=name=>new URL('../assets/audio/'+name+'.mp3',import.meta.url).href;
-async function fetchData(name){const r=await fetch(assetUrl(name));if(!r.ok)throw new Error(`HTTP ${r.status} ${name}`);return r.arrayBuffer();}
+// 場面の曲は別ドメイン（Blob）から読む。元の9曲と効果音はゲームと同じ場所。
+const musicUrl=key=>/^bgm\d/.test(key)?assetUrl(key):`${BGM.base}/bgm/${key}.mp3`;
+async function fetchData(name,url=assetUrl(name)){const r=await fetch(url);if(!r.ok)throw new Error(`HTTP ${r.status} ${name}`);return r.arrayBuffer();}
 // 古い webkit は callback 形式だけ。新しい形式の Promise も受ける。
 function decode(c,data){return new Promise((ok,no)=>{const fail=e=>no(e||new Error('decode 失敗'));c.decodeAudioData(data,ok,fail)?.then?.(ok,fail);});}
 const samples=new Map();
@@ -157,14 +160,15 @@ export function playSample(name,fallback,volume=1){
 
 // --- BGM（展開した音は大きいので、持つのは今の1曲だけ。切り替えの間だけ前後の2曲） ---
 // bgm=いまの曲、pending=読み込み中の次の曲、fading=下げている途中の前の曲。
-let scene=null,selected=-1,bgm=newTrack(-1),pending=null,fading=null;
+let scene=null,selected=null,oldIndex=-1,bgm=newTrack(null),pending=null,fading=null;
+const positions=new Map(); // 曲ごとの続きの位置（場面の曲だけ）
 // 試合画面では BGM を鳴らさない。戻るのは場面の反映（SETTLE_MS）を待ってから。
 const mutes=new Set(),listeners=new Set();let muted=false,fadeIn=false,unmute=null;
 export function setMusicMuted(key,on){
  if(on)mutes.add(key);else mutes.delete(key);
  clearTimeout(unmute);
  if(mutes.size){muted=true;syncMusic();}
- else unmute=setTimeout(()=>{muted=false;fadeIn=true;if(bgm.index!==selected&&!bgm.source)bgm=newTrack(-1);syncMusic();},SETTLE_MS+50);
+ else unmute=setTimeout(()=>{muted=false;fadeIn=true;if(bgm.key!==selected&&!bgm.source)bgm=newTrack(null);syncMusic();},SETTLE_MS+50);
 }
 // 場内の音（crowdSound.js）が、context の回復・作り直し・表示の切替に合わせるための窓口。
 export function onAudioSync(fn){listeners.add(fn);}
@@ -173,12 +177,17 @@ function fadeOutMusic(){
  const s=bgm.source;if(!s)return;
  if(ctx.state!=='running'){stopMusic();return;}
  endFade();
- const g=bgm.gain,t=ctx.currentTime;bgm.source=null;bgm.offset=(t+FADE_S-bgm.startedAt)%(s.buffer.duration||1)||0;
+ const g=bgm.gain,t=ctx.currentTime;bgm.source=null;keep(t+FADE_S,s);
  fading={source:s,gain:g};
  s.onended=()=>{release(s,g);if(fading?.source===s){fading=null;syncMusic();}};
  g.gain.setValueAtTime(1,t);g.gain.linearRampToValueAtTime(0,t+FADE_S);s.stop(t+FADE_S);
 }
-function newTrack(index){return {index,buffer:null,source:null,gain:null,startedAt:0,offset:0,loading:false,since:0,failedAt:0};}
+// 前の組に戻ったら続きから。
+function keep(at,source){
+ bgm.offset=(at-bgm.startedAt)%(source.buffer.duration||1)||0;
+ if(BGM.base)positions.set(bgm.key,bgm.offset);
+}
+function newTrack(key){return {key,buffer:null,source:null,gain:null,startedAt:0,offset:BGM.base?positions.get(key)??0:0,loading:false,since:0,failedAt:0};}
 function compact(b){
  if(!b.getChannelData)return b;
  const step=Math.max(1,Math.floor(b.sampleRate/BGM_RATE));if(step===1&&b.numberOfChannels===1)return b;
@@ -196,7 +205,7 @@ async function loadMusic(track){
  track.loading=true;track.since=Date.now();
  try{
   if(!ctx.decodeAudioData||typeof fetch!=='function')throw new Error('このブラウザーは非対応');
-  const data=await fetchData('bgm'+String(track.index+1).padStart(2,'0'));
+  const data=await fetchData(track.key,musicUrl(track.key));
   if(track!==pending)return;
   const buffer=await decodeMusic(data);
   if(track!==pending)return;
@@ -205,38 +214,41 @@ async function loadMusic(track){
  finally{track.loading=false;}
  if(track===pending&&track.buffer)syncMusic();
 }
-// 曲は「試合」と「それ以外」が入れ替わるときだけ選び直す。タブや画面の移動では同じ曲を続ける。
+// 曲は場面の組が変わるときだけ替える。同じ組の中の移動では続ける。
+// 土台の URL が空の間は今まで通り:「試合」と「それ以外」の2組で、9曲から選ぶ。
 let group=null;
 export function setMusicScene(next){
- next=next?(next==='match'?'match':'menu'):null;
+ next=next?(BGM.base?(TRACKS[next]?next:'title'):next==='match'?'match':'menu'):null;
  if(scene===next)return;
  scene=next;
  if(!next){stopMusic();return;}
- if(group!==next){group=next;let index=Math.floor(Math.random()*(selected<0?9:8));if(selected>=0&&index>=selected)index++;selected=index;}
+ if(BGM.base){group=next;selected=TRACKS[next];}
+ else if(group!==next){group=next;let index=Math.floor(Math.random()*(oldIndex<0?9:8));if(oldIndex>=0&&index>=oldIndex)index++;oldIndex=index;selected='bgm'+String(index+1).padStart(2,'0');}
  wake();syncMusic();
 }
 // 画面を移ると、古い指定が消えてから新しい指定が入る（部品の入れ替えでは描画をまたぐ）。
 // すぐ反映すると「曲なし」が一瞬はさまって BGM が途切れるので、落ち着くまで待つ。
+// priority が大きい指定（VS紹介など）を優先し、同じなら後から入れたもの。
 const owners=new Map(),SETTLE_MS=250;let settle=null;
-function updateOwners(){clearTimeout(settle);settle=setTimeout(()=>setMusicScene(Array.from(owners.values()).at(-1)??null),SETTLE_MS);}
-export function holdMusicScene(key,next){
- if(next)owners.set(key,next);else owners.delete(key);updateOwners();
+function updateOwners(){clearTimeout(settle);settle=setTimeout(()=>{let best=null;for(const o of owners.values())if(!best||o.priority>=best.priority)best=o;setMusicScene(best?.next??null);},SETTLE_MS);}
+export function holdMusicScene(key,next,priority=0){
+ if(next)owners.set(key,{next,priority});else owners.delete(key);updateOwners();
  return()=>{owners.delete(key);updateOwners();};
 }
-export function useMusicScene(next){
+export function useMusicScene(next,priority=0){
  const id=useRef(null);if(!id.current)id.current={};
- useEffect(()=>holdMusicScene(id.current,next),[next]);
+ useEffect(()=>holdMusicScene(id.current,next,priority),[next]);
+}
+function stopMusic(){
+ endFade();
+ const s=bgm.source;if(!s)return;
+ bgm.source=null;keep(ctx.currentTime,s);
+ try{s.stop();}catch{}release(s,bgm.gain);
 }
 function release(source,gain){try{source.disconnect();gain.disconnect();}catch{}}
 function endFade(){
  const f=fading;if(!f)return;
  fading=null;f.source.onended=null;try{f.source.stop();}catch{}release(f.source,f.gain);
-}
-function stopMusic(){
- endFade();
- const s=bgm.source;if(!s)return;
- bgm.source=null;bgm.offset=(ctx.currentTime-bgm.startedAt)%(s.buffer.duration||1)||0;
- try{s.stop();}catch{}release(s,bgm.gain);
 }
 function start(track,fade){
  const s=ctx.createBufferSource(),g=ctx.createGain(),t=ctx.currentTime;
@@ -246,7 +258,7 @@ function start(track,fade){
 }
 // 前の曲を下げながら次の曲を上げる。下げ終えた source は止めて手放す。
 function crossfade(next){
- const old=bgm.source,gain=bgm.gain,t=ctx.currentTime;bgm=next;
+ const old=bgm.source,gain=bgm.gain,t=ctx.currentTime;if(old)keep(t+(ctx.state==='running'?FADE_S:0),old);bgm=next;next.offset=BGM.base?positions.get(next.key)??0:0;
  if(!old){start(bgm,fadeIn);fadeIn=false;return;}
  if(ctx.state!=='running'){try{old.stop();}catch{}release(old,gain);return start(bgm,false);}
  fading={source:old,gain};
@@ -261,11 +273,11 @@ function syncMusic(){
  try{
   if(muted){pending=null;fadeOutMusic();return;}
   if(fading&&!bgm.source)return;
-  if(bgm.index===selected)pending=null;
+  if(bgm.key===selected)pending=null;
   // フェード中は次に進まない（終わってから切り替える。3曲以上は重ならない）。
   else if(!fading){
    // 通信が返らないままの読込は、あきらめて読み直す。
-   if(pending?.index!==selected||pending.loading&&Date.now()-pending.since>LOAD_MS)pending=newTrack(selected);
+   if(pending?.key!==selected||pending.loading&&Date.now()-pending.since>LOAD_MS)pending=newTrack(selected);
    if(pending.buffer){const next=pending;pending=null;crossfade(next);return;}
    if(!pending.loading&&Date.now()-pending.failedAt>=RETRY_MS)loadMusic(pending);
   }
@@ -275,7 +287,7 @@ function syncMusic(){
 }
 // 設定の「音の診断」用。
 export function audioDiagnostics(){
- const label=track=>track&&track.index>=0?` bgm${String(track.index+1).padStart(2,'0')}`:'';
+ const label=track=>track?.key?' '+track.key:'';
  const now=bgm.source?(ctx?.state==='running'?'再生中':'停止中'):pending?.loading?'読込中':pending?.failedAt?'読込失敗':'停止中';
  const next=bgm.source&&pending?`（次${label(pending)} ${pending.loading?'読込中':pending.failedAt?'読込失敗':'待ち'}）`:'';
  const music=!bgmEnabled()?'オフ':muted?'試合中は停止':!scene?'曲なしの画面':!unlocked?'操作待ち':now+label(bgm.source?bgm:pending??bgm)+next;

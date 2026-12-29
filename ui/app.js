@@ -1,4 +1,5 @@
 import {useMusicScene} from './sound.js';
+import {hsScene} from './bgmScenes.js';
 import { TitleModes, ModeActions } from './titleModes.js';
 import { ModeNav, HeadRow } from './bars.js';
 import {continuable,latestSchoolSlot} from './topEntry.js';
@@ -585,7 +586,8 @@ function App() {
     </div>`;
   const emblem=game?.schools?.[game.ownSchool]?emblemOf(game.schools[game.ownSchool],game.ownSchool):null;
   const homeVisible=page==='ホーム'&&!pending&&!newsId&&!(ended&&reviewOpen);
-  useMusicScene(game?(match?'match':animation?'animation':intro?'intro':page):null);
+  useMusicScene(game?hsScene({match,intro,animation,page,sad:!!question?.graduation||!!succession||ended&&reviewOpen,
+    national:!!today&&['national','interhighNational'].includes(game.comps[today.comp]?.code)}):null);
   const playersVisible=page==='選手'&&!pending&&!newsId&&!(ended&&reviewOpen); // 第2段: ダーク基調の画面（ホーム・選手）。他の画面は従来の見た目
   // B197: 高校の戦術・試合前は上の帯を置かず、日付・設定・日送りをタブ列の右に入れて1段にする
   const topInline=!!game&&(page==='戦術'||page==='試合')&&!pending&&!newsId&&!(ended&&reviewOpen);

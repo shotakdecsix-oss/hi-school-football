@@ -32,7 +32,7 @@ export const K_RUN_START = 2.5, K_RUN_DEEP = 8, K_RUN_REST = 80, K_RUN_OVER = 0.
 //   低い選手は、確率 −q×K_OFF_JD で保持者の視野の外でも走り出し（無駄走り）、同じ確率の半分で出せる瞬間を逃す。
 // 駆け引き K_OFF_LN（FW）: 高い選手は、保持者が出せない間（視野の正面でない・寄せられている）は奥へ行かず肩で待つ（奥行き×(1−q×K_OFF_LN)）・次の走り出しが早い。
 //   低い選手は、ラインの先に残りがちで戻りが遅い（−q×K_OFF_LN×OFF_OVER m。オフサイドの位置なのでパスが来ない）。
-export const K_OFF_JD = 0.8, K_OFF_LN = 0.8, OFF_Q = 6, OFF_LANE = 0.5, OFF_OVER = 4;
+export const K_OFF_JD = +(globalThis.process?.env?.OFFJD ?? 0.8), K_OFF_LN = +(globalThis.process?.env?.OFFLN ?? 0.8), OFF_Q = 6, OFF_LANE = 0.5, OFF_OVER = 4;
 export const offQ = (off) => Math.max(-1, Math.min(1, (off - 10) / OFF_Q));
 // 消耗の影響（v38。0 で v37 と同じ）: d=1−体力 に比例して、技術・判断の実効値を引く。K_FT_S=速さの落ち（最高速度 1−K_FT_S×d^1.5）・K_FT_C=加速の落ち（1−K_FT_C×d）・K_FT_J=判断・視野（DEC・VIS）・K_FT_A=パス・シュートなどの精度（PAS・LNG・TRP・SHT・CRS）・K_FT_D=守備の対応（AGI・TCK・MRK）・K_FT_F=かわされたときのファウルの増え（pf×(1+K_FT_F×d)）
 export const K_FT_S = 0.45, K_FT_C = 0.45, K_FT_J = 3.5, K_FT_A = 2.5, K_FT_D = 2.5, K_FT_F = 0.25;

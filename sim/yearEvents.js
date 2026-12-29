@@ -20,8 +20,13 @@ export const validYearEvent=item=>item.need===false&&!!item.params&&YEAR_EVENT_K
 const seniors=state=>ownPlayers(state).filter(p=>p.grade===3);
 const stayers=state=>ownPlayers(state).filter(p=>isActivePlayer(p)&&p.grade<=2);
 // 勧誘の結果（年度更新の判定と同じ式。視察・声かけは1月末で締め切るので、2月以降は結果が固定）
-export function intakeResult(state) {
-  const r=state.recruit,year=calendar(state.clock.day).season+1,out=[];
+// 過去の年度は、年度更新で残した記録から（state.recruit はその時点で空になる）。見立てのランクは残っていないので null
+export const yearClosed=(state,year)=>state.archive.seasons.some(s=>s.year===year);
+export function intakeResult(state,season=calendar(state.clock.day).season) {
+  const rec=state.archive.records[`recruit:${season}`];
+  if(rec)return rec.invited.map(id=>({id,joins:rec.joined.includes(id),position:primaryPosition(state.persons[id]),rank:null}));
+  if(yearClosed(state,season))return [];
+  const r=state.recruit,year=season+1,out=[];
   for(const id of r.pool)if(r.offers[id]==='invited')out.push({id,joins:admissionResult(state,id,year),position:primaryPosition(state.persons[id]),rank:estimatedRank(state,id)});
   return out;
 }
@@ -47,3 +52,11 @@ export function captainOutlook(state) {
 }
 // 3年生の進路の見込み（卒業時の判定 graduateRole と同じ式。3月末までの練習で変わりうる）
 export const careerOutlook=state=>seniors(state).map(p=>({id:p.id,role:graduateRole(p).role}));
+// 年度更新後に見返すときの主将・空いた背番号・3年生の進路（年度の記録と卒業生から。部員の記録が無ければ null）
+export function pastSeniors(state,year) {
+  const s=state.archive.seasons.find(x=>x.year===year);
+  if(!s?.squad?.length)return null;
+  const rows=s.squad.filter(row=>row[3]===3&&state.persons[row[0]]);
+  return {captain:s.captain??null,numbers:rows.map(row=>row[1]).sort((a,b)=>a-b),
+    careers:rows.map(([id])=>({id,role:state.archive.alumni?.[id]?.grad.role??state.persons[id].life.now.role}))};
+}

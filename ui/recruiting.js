@@ -6,7 +6,7 @@ import {rankName} from '../sim/playerPresentation.js';
 import {PlayerLabel} from './playerLabel.js';
 import {primaryPosition} from '../sim/players.js';
 import {legacyReason} from '../sim/legacy.js';
-import {recruitingOpen,jhsDisplayName,actionUsed,recruitmentAction,openRecruiting,scoutingNotes,scoutingRanges,scoutRank,admissionChance,recruitRecommendation,setRecruitHidden,recruitMarks,positionStanding,standoutAbility,rivalPull} from '../sim/recruiting.js';
+import {recruitingOpen,jhsDisplayName,actionUsed,recruitmentAction,openRecruiting,scoutingNotes,scoutingRanges,scoutRank,admissionChance,recruitRecommendation,setRecruitHidden,recruitMarks,positionStanding,standoutAbility,rivalPull,intakeBasis} from '../sim/recruiting.js';
 import {ABILITY_LABELS} from './abilityLabels.js';
 import {juniorIntro,scoutReport} from '../sim/words.js';
 export function RecruitingScreen({state,busy,onChange,onTrialEnd}){
@@ -21,7 +21,7 @@ export function RecruitingScreen({state,busy,onChange,onTrialEnd}){
   const {marks,provisional}=recruitMarks(state),mark=marks[p?.id],place=p?positionStanding(state,p.id):null,standout=p?standoutAbility(state,p.id):null;
   const chance=p&&state.recruit.obs[p.id]?admissionChance(state,p.id):null;
   const chanceNote=chance===null?'':chance>=60?'入部の見込みは高めです。':chance<35?'入部の見込みは低めです。':'';
-  const admissionNote=p&&!state.recruit.legacyOffers?.includes(p.id)?[chanceNote,rivalPull(state,p.id)>=20&&chance!==null?'力のある選手なので、強豪校も声をかけています。':'',legacyReason(state)].filter(Boolean).join(' '):'';
+  const admissionNote=p&&!state.recruit.legacyOffers?.includes(p.id)?[chanceNote,rivalPull(intakeBasis(state),p.id)>=20&&chance!==null?'力のある選手なので、強豪校も声をかけています。':'',legacyReason(intakeBasis(state))].filter(Boolean).join(' '):'';
   const message=msg.day===state.clock.day?msg.text:'',setMessage=text=>setMsg({day:state.clock.day,text}); // 日が替われば前日の「使いました」は消える
   async function act(kind){if(await onChange(s=>recruitmentAction(s,p.id,kind)))setMessage(kind==='scout'?'視察しました。今日の行動を使いました。':'入部の声をかけました。本人の希望を尊重し、入部の確約はしません。');}
   return html`<section class="recruit-layout soft-ui" aria-label="視察・勧誘"><main class="recruit-list card soft-card"><div class="coach-help-title"><h2><${LineIcon} name="target"/> 視察・勧誘</h2><${ScreenHelp} topic="視察・勧誘"/></div><p>${state.recruit.year}年度 · 今日の行動：${used?'使用済み':'未使用'}</p>

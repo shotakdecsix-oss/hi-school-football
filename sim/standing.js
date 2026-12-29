@@ -57,10 +57,13 @@ export function poolGemShiftOf(state, intake, id) {
 }
 
 // その年度の自校の成績（0〜100）。v2（2026-11-29 SHO決定 C案）:
-//  リーグ（重み 0.7）: 段（K1〜K6）を通した順位。K1 首位 100〜最下段の最下位 0 を段ごとに等間隔（段のあるリーグだけ。無ければ従来の組内順位）
-//  カップ（重み 0.3）: 勝ち上がった回戦／全回戦の平方根（優勝は 100）。参加したカップの平均
+//  リーグ（重み 0.5。SHO 2026-12-29: リーグとカップは五分五分）: 段（K1〜K6）を通した順位。K1 首位 100〜最下段の最下位 0 を段ごとに等間隔（段のあるリーグだけ。無ければ従来の組内順位）
+//  カップ（重み 0.5）: 勝ち上がった回戦／全回戦の平方根（優勝は 100）。参加したカップの平均
 //  どちらか片方だけ参加ならその点。昔の式（等分の平均）は 50 の学校が昇格して 2 位でも下がっていた（docs/design/gd-observe-2026-11-29.md）。
-export const W_LEAGUE = 0.7;
+export const W_LEAGUE = 0.5;
+// 全国選手権に出場した年度の大幅アップ（SHO 2026-12-29。数値は仮）: 通常の更新後 +add、ただし floor を下回らない。総体の全国は対象外。
+export const NATIONAL_BOOST = { add: 15, floor: 40 };
+export const wentNational = (state, year) => seasonCompetitions(state, year).some(c => c.code === 'national' && c.teams.includes(state.ownSchool));
 export function leagueScore(c, own, tiers) {
   const n = c.table.length, i = c.table.findIndex(r => r[0] === own);
   if (i < 0 || n < 2) return null;
@@ -74,10 +77,11 @@ export const cupWins = (state, c) => {
     .filter(m => m.comp === c.id && m.res && (m.home === own || m.away === own) && (m.home === own ? m.res.h > m.res.a || (m.res.h === m.res.a && m.res.pk && m.res.pk[0] > m.res.pk[1]) : m.res.a > m.res.h || (m.res.h === m.res.a && m.res.pk && m.res.pk[1] > m.res.pk[0]))).length;
 };
 export const cupScore = (won, total) => Math.min(99, 100 * Math.sqrt(Math.max(0, won) / Math.max(1, total)));
-export function seasonScore(state, year) {
+// before: この日より前に終わる大会だけで数える（勧誘の入部判定。recruiting.js の intakeBasis）
+export function seasonScore(state, year, before = Infinity) {
   const own = state.ownSchool, lg = [], cups = [], tiers = profileOfState(state)?.tiers?.length || 0;
   for (const c of seasonCompetitions(state, year)) {
-    if (!c.teams.includes(own)) continue;
+    if (!c.teams.includes(own) || (before !== Infinity && c.plan?.days?.at(-1) >= before)) continue;
     if (c.kind === 'league') { const v = leagueScore(c, own, tiers); if (v !== null) lg.push(v); continue; }
     if (c.champion === own) { cups.push(100); continue; }
     const total = Math.max(1, Math.ceil(Math.log2(Math.max(2, c.teams.length))));
@@ -87,9 +91,14 @@ export function seasonScore(state, year) {
   if (lg.length && cups.length) return W_LEAGUE * avg(lg) + (1 - W_LEAGUE) * avg(cups);
   return lg.length ? avg(lg) : cups.length ? avg(cups) : null;
 }
+// 年度末の更新後の格（state は変えない）
+export function nextStanding(state, year, before = Infinity) {
+  const s = seasonScore(state, year, before), cur = standingOf(state);
+  let v = s === null ? cur : +Math.min(100, Math.max(0, cur + (s - cur) * (s > cur ? UP : DOWN))).toFixed(1);
+  if (wentNational(state, year)) v = +Math.min(100, Math.max(v + NATIONAL_BOOST.add, NATIONAL_BOOST.floor)).toFixed(1);
+  return v;
+}
 // 年度末に格を更新する（state を直接書く。呼ぶ側が複製している）。
 export function updateStanding(state, year) {
-  const rep = state.schools[state.ownSchool].rep, s = seasonScore(state, year), cur = standingOf(state);
-  rep.std = s === null ? cur : +Math.min(100, Math.max(0, cur + (s - cur) * (s > cur ? UP : DOWN))).toFixed(1);
-  return rep.std;
+  return state.schools[state.ownSchool].rep.std = nextStanding(state, year);
 }

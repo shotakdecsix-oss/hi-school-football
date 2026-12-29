@@ -1,9 +1,10 @@
 import {copyState} from './cold.js';
 import {scoutGain,discoverRate} from './managerPerks.js';
-import {calendar} from './clock.js';
+import {calendar,dayFromDate} from './clock.js';
+import {seasonCompetitions} from './competitions.js';
 import {addPlayers,primaryPosition,ownPlayers,isActivePlayer,roleScore,roleAbilityKeys,roleAbilityAverage,nextShirtNumber} from './players.js';
 import {NAME_MATERIALS} from './materials.js';
-import {intakeOf,standingOf,lowStartOn,poolShiftOf,poolGemShiftOf,poolSpreadOf,poolRankCap} from './standing.js';
+import {intakeOf,standingOf,lowStartOn,poolShiftOf,poolGemShiftOf,poolSpreadOf,poolRankCap,nextStanding} from './standing.js';
 import {ENTRY_DROP} from './startConditions.js';
 import {AB} from '../engine/abil.js';
 import {legacyOf} from './legacy.js';
@@ -162,10 +163,21 @@ export function scoutingRanges(state,id){
 // 値は格 0 の学校で引く pt。格が上がると減り、格 50 以上は 0（標準校・強豪と、しるしの無い古い保存は従来どおり）。
 export const RIVAL_PULL={S:55,A:50,B:45,C:38,D:28,E:12};
 export const rivalPull=(state,id)=>lowStartOn(state)?(RIVAL_PULL[highSchoolRank(roleScore(state.persons[id]))]??0)*Math.max(0,1-standingOf(state)/50):0;
+// 入部判定の材料。2/5 の発表と 3/31 の実際の入部を一致させるため、どちらも「発表日より前に終わる大会の成績で更新した格・実績」で判定する
+// （発表日より後に終わる大会と、その春の卒業生の OB 加点は、次の年の勧誘から）。保存は足さない。年度更新で記録した後の state はそのまま返す。
+export function intakeBasis(state,intake=calendar(state.clock.day).season+1) {
+  const season=intake-1,own=state.ownSchool;
+  if(state.archive.seasons.some(s=>s.year===season))return state;
+  const before=dayFromDate(season+1,2,5),school=state.schools[own];
+  const competitions=seasonCompetitions(state,season).filter(c=>c.teams.includes(own)&&!(c.plan?.days?.at(-1)>=before)).map(c=>({id:c.id,champion:c.champion===own,
+    played:Object.values(state.matches).filter(m=>m.comp===c.id&&m.res&&(m.home===own||m.away===own)).length}));
+  return {...state,schools:{...state.schools,[own]:{...school,rep:{...school.rep,std:nextStanding(state,season,before)}}},
+    archive:{...state.archive,seasons:[...state.archive.seasons,{year:season}],records:{...state.archive.records,[`season:${season}`]:{competitions}}}};
+}
 export function admissionChance(state,id,year) {
-  const {local,coop,amb}=state.persons[id].pers,obs=state.recruit.obs[id]||0;
+  const basis=intakeBasis(state,year),{local,coop,amb}=state.persons[id].pers,obs=state.recruit.obs[id]||0;
   // 学校の実績・OB の加点（sim/legacy.js。記録から毎回計算、最大 +15pt。記録が空なら 0）
-  return Math.max(0,Math.min(100,local+coop-amb+Math.max(0,obs/25-1)*10+legacyOf(state,year).bonus-rivalPull(state,id)));
+  return Math.max(0,Math.min(100,local+coop-amb+Math.max(0,obs/25-1)*10+legacyOf(basis,year).bonus-rivalPull(basis,id)));
 }
 // ゲーム用の暫定的な進路モデル。確率の再抽選はせず、本人の既存の志向で選ぶ。
 export function choosesOwnSchool(player){return player.pers.local+player.pers.coop>=player.pers.amb+50;}
@@ -203,9 +215,10 @@ export function standoutAbility(state,id){
   const best=keys.reduce((a,b)=>p.play.ab[AB[b]]>p.play.ab[AB[a]]?b:a);
   return p.play.ab[AB[best]]>=80?best:null;
 }
-export function enrollRecruits(state,year){
+// 声かけした候補のうち入部する人。年度更新は、state を書き換える前にこれで決めて enrollRecruits へ渡す
+export const admittedRecruits=(state,year)=>state.recruit.pool.filter(id=>state.recruit.offers[id]==='invited'&&admissionResult(state,id,year));
+export function enrollRecruits(state,year,joined=admittedRecruits(state,year)){
   const r=state.recruit,invited=r.pool.filter(id=>r.offers[id]==='invited');
-  const joined=invited.filter(id=>admissionResult(state,id,year));
   const declined=invited.filter(id=>!joined.includes(id)),roles=INTAKE_ROLES.slice();
   const numbers=new Set(state.schools[state.ownSchool].roster.map(id=>state.persons[id].play.no));
   for(const id of joined){

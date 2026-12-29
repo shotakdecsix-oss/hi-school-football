@@ -180,7 +180,7 @@ function App() {
     finally { client?.close(); setProgress(null); }
   });
   const title = () => { saving.current.catch(() => {}).then(() => { location.href = TOP_URL; }); };
-  useMusicScene(!state?null:screen==='cycle'?'home':screen==='prep'||screen==='versus'?'match':null);
+  useMusicScene(screen==='boot'?null:screen);
   const onPlayers = () => setScreen('players'), onTactics = () => setScreen('tactics');
   return html`<main class=${`sx pro nat screen-${screen}`+(screen==='cycle'&&themeMode!=='pop'?' ds-dark':'')}>
     ${state && !['cycle', 'schedule', 'players', 'tactics', 'prep', 'result-save', 'versus', 'quick-run'].includes(screen) ? html`<${HeadRow} right=${html`<small class="bar-state" role="status">${notice}</small><${GearMenu}><button type="button" onClick=${() => setSaves(true)}><${LineIcon} name="save"/> セーブ</button><button type="button" onClick=${title}><${LineIcon} name="flag"/> タイトル</button></${GearMenu}>`}><strong>${label(state)}</strong></${HeadRow}>` : null}

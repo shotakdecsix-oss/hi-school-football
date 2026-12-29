@@ -1,6 +1,6 @@
 // オフライン資産を変更したら node sim/test/refreshPwa.js を実行する。
 // BEGIN ASSETS
-const VERSION='fd4ee4a6f94ebea3';
+const VERSION='8564cdad5cf53fd3';
 const ASSETS=[
   "assets/audio/cheer.mp3",
   "assets/audio/crowd-bed.mp3",
@@ -172,6 +172,7 @@ const ASSETS=[
   "render/extremefx.js",
   "render/footwork.js",
   "render/gkdive.js",
+  "render/ground.js",
   "render/heromark.js",
   "render/looks.js",
   "render/motion.js",

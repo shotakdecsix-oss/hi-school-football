@@ -1,0 +1,42 @@
+{
+ "name": "b282b",
+ "run": 40,
+ "url": "https://github.com/shotakdecsix-oss/hi-school-football/actions/runs/52429834905",
+ "complete": false,
+ "runs": [
+  {
+   "id": "speed2",
+   "sha": "0a472609764d338c0876ec91d5a5789f323fc579",
+   "ref": "",
+   "command": "node tools/_off.mjs --offv speed2 --only off --d 6 --n 1600 --seed 1",
+   "shards": 1,
+   "done": 0,
+   "missing": [
+    0
+   ],
+   "errors": {
+    "0": "結果なし（時間切れ・取り消し・runner の停止など）"
+   },
+   "seconds": [],
+   "retried": [],
+   "output": ""
+  },
+  {
+   "id": "all2",
+   "sha": "0a472609764d338c0876ec91d5a5789f323fc579",
+   "ref": "",
+   "command": "node tools/_off.mjs --offv all2 --only off --d 6 --n 1600 --seed 1",
+   "shards": 1,
+   "done": 0,
+   "missing": [
+    0
+   ],
+   "errors": {
+    "0": "結果なし（時間切れ・取り消し・runner の停止など）"
+   },
+   "seconds": [],
+   "retried": [],
+   "output": ""
+  }
+ ]
+}

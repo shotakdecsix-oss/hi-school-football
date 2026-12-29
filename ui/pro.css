@@ -99,3 +99,4 @@
 .sx.pro .compact-candidates > button { border-radius: 10px; }
 .sx.pro .compact-candidates > button[aria-pressed=true] { background: #e2ecff; color: var(--game-ink); outline: 2px solid var(--game-blue); outline-offset: -2px; }
 html.theme-dark .sx.pro .compact-candidates > button[aria-pressed=true] { background: var(--surface-raised); color: var(--text); outline-color: var(--home-accent); }
+.sx.pro .side-fold { flex-wrap: wrap; }

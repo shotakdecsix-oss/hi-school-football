@@ -119,6 +119,7 @@ engine/（試合エンジン・純粋JS）/ sim/（週進行など）/ data/ / u
 | v65 試合のレベル感 段B | 水準連動は `K_LV_V/T/E/Q/G`=0（geom.js。G>10 の最高速度・タッチ・散らばり・足切り・GK の届く範囲）。標準の難しさは `K_TB`=0・`K_PE`=1（geom.js）・`SHOT_QB` .09・`SHOT_MIN` .015・`SHT_SG` 1（decide.js）、足切りの見込みを `xg0` に戻す。測定 `tools/lvstats.mjs`・`levelB.mjs`・`attackflow.mjs`。XG_CAL は v65 で作り直し |
 | v67 自陣深くの持ち出し | `OWNB.K`=0（decide.js。v66 と同じ）。測定 `tools/ownbox.mjs` |
 | v69 裏へ走る | `K_RUN_DEEP`=0（助走つきの走りを外す）・`K_SUP_F`=11（降りる FW の上限なし）・`K_TRIG`=0（走り出しの条件なし。2=視野だけ）（geom.js）。「残る」の打ち消し修正（brain.js）は定数なし。測定 `tools/runstay.mjs 500 run\|stay` |
+| v70 B282 動き出しの速さ | `K_OFF_SP`=0（geom.js。走り出し・サポートの速さに OFF が効かず、体力の扱いも v69 と同じ）。brain.js `applyTargets`・stamina.js `tire`（作業用 `m.offX`）。測定 `tools/sens.js --only off --d 6 --n 1600` |
 | B51 試合後の決定機 | `CHANCE_XG`（sim/matchReview.js）。0.20 で旧来（得点だけ）に戻る。エンジンを変えて xG の分布が動いたら `tools/chances.js` で測り直す |
 
 その他の定数: 型は `data/styles.js`、組み立て `build` は `tactic.js` の `atkParams`（`bsK`・`lureK`）と brain.js の `BS_*`、試合規定は `data/rules.js`、陣形は `data/formations.js`。型を変えたら `npm run style` で外れた項目を見る。

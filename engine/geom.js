@@ -43,6 +43,9 @@ export const finNear = (fx, fy) => { const d = Math.sqrt((HL - fx) * (HL - fx) +
 // WRK の体力（v63）: 運動量（wrkK）が上乗せした分の速さは、体力の減りの強度に数えない（WRK が速さを上げた動きだけ。全力の追う・受ける動きや、ほかの理由の速さは従来どおり数える）。
 //   強度 x を 1 + K_WRK_ST×(wrkX−1) で割る（wrkX＝その tick に WRK が掛かって速くなった倍率。上乗せが無ければ 1）。0 で v62 と同じ（WRK を上げるほど疲れて負ける逆向き。docs/design/ability-use.md §3-2）
 export const K_WRK_ST = 0.5;
+// 動き出し（OFF）と走り出しの速さ（v70 B282）: 走り出し・サポート（ACT.RUN / SUPPORT）の速さに 1+K_OFF_SP×(OFF−10) を掛ける（下限 OFF_SP_MIN・全力は超えない）。
+//   OFF で増減した分は体力の減りの強度に数えない（brain.js が m.offX に倍率を置き、stamina.js tire が割り戻す）。K_OFF_SP=0 で v69 と同じ。
+export const K_OFF_SP = 0.03, OFF_SP_MIN = 0.6;
 export const K_RD = 0.1, K_MKL = 0.06, K_OFL = 0.08, K_WRK = 0.05, K_SEP = 0.08, K_CT = 0.4, K_CS = 0.03; // 動き出し（OFF）1点あたりの、パスを受けるときの圧力の減り・集中力（CON）1点あたりのファーストタッチの加点とパスの誤差の減り（疲れているほど効く） // 読み（POS・MRK）1点あたりのボールに届く範囲の増え・マークの見失いの減り・相手の動き出し（OFF）1点あたりの見失いの増え・運動量（WRK）1点あたりの寄せる走りの強さ
 // 空中の競り合い（v19）。ボールが Z_AIR m より高いところで、通り道の R_AIR m 以内に相手と味方が来ると、点数の高い選手が先に触る。
 // 点数 = JMP・HED・STR（実効値）の重み付き + ボールへの近さ + 乱数（σ=SG_AIR）。GKは手が使えるので K_GB だけ有利で、点数は JMP・GKH から。

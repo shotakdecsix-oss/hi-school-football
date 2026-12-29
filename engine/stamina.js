@@ -25,10 +25,11 @@ export function fatigue(m, i) {
 
 // 1 tick ぶん、全員のスタミナを更新する
 export function tire(m) {
-  const { F, vx, vy, vmax0, sdr, srec, wrkX } = m;
+  const { F, vx, vy, vmax0, sdr, srec, wrkX, offX } = m;
   for (let i = 0; i < NP; i++) {
     let x = Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]) / vmax0[i];
     if (K_WRK_ST > 0 && wrkX[i] > 1) x /= 1 + K_WRK_ST * (wrkX[i] - 1); // v63: 運動量（WRK）が上乗せした分の速さは疲れに数えない（brain.js が毎tick wrkX に置く）
+    if (offX[i] !== 1) x /= offX[i]; // v70 B282: 動き出し（OFF）が増減した分の速さは体力の減りに数えない
     let s = F[F_STA + i] + DT * (KR * srec[i] * (x < X_REC ? 1 - x / X_REC : 0) - KD * sdr[i] * cost(x));
     s = s < 0 ? 0 : s > 1 ? 1 : s;
     F[F_STA + i] = s;

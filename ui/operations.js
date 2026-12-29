@@ -12,7 +12,8 @@ import {welcomeFemaleManager,dismissFemaleManager,femaleManagerCount} from '../s
 import {FMGR_MAX,fmgrBoost,fmgrBoostOf} from '../sim/playerMood.js';
 import {INCOME} from '../sim/clubIncome.js';
 import {SponsorCard} from './sponsor.js';
-import {ManagerPortrait} from './managerPortrait.js';
+import {ManagerPortrait,GuidePortrait} from './managerPortrait.js';
+import {GUIDE_NAME} from './guideRules.js';
 import {LineIcon} from './lineIcon.js';
 import {Q} from './dashboard.js';
 
@@ -49,11 +50,15 @@ export function EquipmentCard({state,busy,onChange,annualIncome,annualCost,forec
 function ManagerCard({state,busy,onChange}) {
   const [ask,setAsk]=useState(false),n=femaleManagerCount(state),full=n>=FMGR_MAX;
   const rule=`${FMGR_MAX}人まで・1人あたり毎月${FMGR_MONTHLY}万円・全部員のやる気が1人 +${fmgrBoost(1)}／2人 +${fmgrBoost(2)}／${FMGR_MAX}人 +${fmgrBoost(FMGR_MAX)}・年度が替わっても残ります`,stopped=n>0&&fmgrBoostOf(state)===0;
-  return html`<section class="manager-card soft-card ops-qcard" aria-label="女性マネージャー"><h3 class="operations-heading"><span class="soft-icon"><${LineIcon} name="player"/></span> 女性マネージャー <small>${n}／${FMGR_MAX}人</small></h3>
-    ${n?html`<div class="manager-portraits">${Array.from({length:n},(_,slot)=>html`<div class="manager-portrait" key=${slot}><${ManagerPortrait} slot=${slot}/></div>`)}</div>`:null}
+  return html`<section class="manager-card soft-card ops-qcard" aria-label="女性マネージャー"><h3 class="operations-heading"><span class="soft-icon"><${LineIcon} name="player"/></span> 女性マネージャー <small>雇用 ${n}／${FMGR_MAX}人</small></h3>
+    <div class="manager-body"><div class="manager-portraits">
+      <figure class="manager-guide"><div class="manager-portrait"><${GuidePortrait}/></div><figcaption><b>${GUIDE_NAME}</b><small>案内役・費用なし</small></figcaption></figure>
+      ${Array.from({length:n},(_,slot)=>html`<figure key=${slot}><div class="manager-portrait"><${ManagerPortrait} slot=${slot}/></div><figcaption><small>雇用 ${slot+1}人目</small></figcaption></figure>`)}
+    </div><div class="manager-info">
     ${n?html`<p><span class="ops-chip"><${LineIcon} name="mind"/>やる気 <strong>+${fmgrBoost(n)}</strong></span><span class="ops-chip"><${LineIcon} name="wallet"/>毎月 ${n*FMGR_MONTHLY}万円</span>${full?null:html`<span class="ops-chip"><${LineIcon} name="plus"/>あと1人 +${fmgrBoost(n+1)}</span>`}${stopped?html`<span class="ops-chip stop"><${LineIcon} name="lock"/>停止中</span>`:null}</p>`:html`<p class="ops-chip"><${LineIcon} name="mind"/>やる気 <strong>+${fmgrBoost(1)}</strong> · 月${FMGR_MONTHLY}万円</p>`}
     <ul class="manager-perks">${MANAGER_PERKS.map((t,i)=>html`<li key=${i} style=${activeManagers(state)>i?'':'opacity:.5'}><strong>${i+1}人</strong> ${activeManagers(state)>i?'✓ ':''}${t}</li>`)}</ul>
-    <${Q} title="女性マネージャー"><p>${rule}。</p>${n?html`<p>在籍中（${dateLabel(state.club.fmgr.day)}から）。やる気は試合・練習に効きます（部員の気持ちの画面の表示にも含まれます）。費用は運営費から。</p>`:null}<p>費用が払えない月は、グラウンドと同じく効果が止まります。</p><//>
+    </div></div>
+    <${Q} title="女性マネージャー"><p>${GUIDE_NAME}は画面の案内役で、はじめから居ます（人数・費用・効果には数えません）。</p><p>雇えるのは${rule}。</p>${n?html`<p>在籍中（${dateLabel(state.club.fmgr.day)}から）。やる気は試合・練習に効きます（部員の気持ちの画面の表示にも含まれます）。費用は運営費から。</p>`:null}<p>費用が払えない月は、グラウンドと同じく効果が止まります。</p><//>
     ${full?null:html`<button disabled=${busy} onClick=${async()=>{if(!ask){setAsk(true);return;}if(await onChange(welcomeFemaleManager))setAsk(false);}}>${ask?'もう一度押して迎える':n?'もう1人迎える':'迎える'}</button>`}${ask&&!full?html` <button disabled=${busy} onClick=${()=>setAsk(false)}>取り消す</button>`:null}
     ${n?html` <button disabled=${busy} onClick=${()=>onChange(dismissFemaleManager)}>1人減らす</button>`:null}
   </section>`;

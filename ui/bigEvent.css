@@ -87,6 +87,9 @@ dialog.big-event .big-body:focus,dialog.big-event .big-body:focus-visible{outlin
 .alumni-visit header .big-later{min-height:32px;min-width:72px}
 .alumni-visit .big-choices{gap:4px}
 .alumni-visit .big-choices button{display:flex;flex-direction:column;justify-content:center;gap:0;min-width:0;min-height:44px;padding:1px 7px;line-height:1.2;font-size:.9rem;text-align:left}
+/* 全体のテーマ（白いボタン）に負けると、淡い色の数字が読めないので、暗いカードに固定する */
+:root body dialog.big-event.alumni-visit .big-choices button{border-radius:10px;border:2px solid var(--glow);background:#18211c;color:#fff}
+:root body dialog.big-event.alumni-visit .big-choices button:active{background:var(--glow);color:#161204}
 .alumni-visit .visit-line{display:flex;align-items:baseline;gap:6px;width:100%;white-space:nowrap;overflow:hidden}
 .alumni-visit .visit-line small{font-weight:700;font-size:.68rem}
 .alumni-visit .visit-abs{margin-left:auto}

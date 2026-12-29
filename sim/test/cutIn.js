@@ -74,8 +74,10 @@ assert.deepEqual(pass([w(G - 1, '仕上げ役', 'b')]), []);                    
 assert.deepEqual(pass([w(G, '仕上げ役', 'b')], [{kind: 'weapon'}]), []);            // 前の帯が残っていれば捨てる
 assert.deepEqual(pass([w(G, '仕上げ役', 'b')]), ['b']);                             // 捨てた分は回数に数えない
 assert.deepEqual(pass([w(K - 1, 'ポストプレー', 'c')]), []);                        // 同じ武器の間隔
-assert.deepEqual(pass([w(K, 'ポストプレー', 'a')]), []);                            // 同じ選手は1回
-assert.deepEqual(pass([w(K, 'ポストプレー', 'c')]), ['c']);
-assert.deepEqual(pass([w(3 * K, 'ポストプレー', 'd')]), []);                        // 同じ武器は2回まで
-assert.deepEqual(pass([w(0, 'ポストプレー', 'a')]), ['a']);                         // 最初から見直すと数え直す
+assert.deepEqual(pass([w(K, 'ポストプレー', 'a')]), ['a']);                          // 同じ選手は2回まで
+assert.deepEqual(pass([w(2 * K, 'ポストプレー', 'a')]), []);
+assert.deepEqual(pass([w(2 * K, 'ポストプレー', 'c')]), ['c']);
+assert.deepEqual(pass([w(3 * K, 'ポストプレー', 'd')]), ['d']);
+assert.deepEqual(pass([w(4 * K, 'ポストプレー', 'e')]), []);                          // 同じ武器は CUT_LIMIT.kindMax まで
+assert.deepEqual(pass([w(0, 'ポストプレー', 'a')]), ['a']);                           // 最初から見直すと数え直す
 console.log('OK cutIn: 武器の帯の間隔と回数');

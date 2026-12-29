@@ -1,7 +1,15 @@
 // オフライン資産を変更したら node sim/test/refreshPwa.js を実行する。
 // BEGIN ASSETS
-const VERSION='5ed5d5cc72503c9e';
+const VERSION='0e891ab5cd6a7804';
 const ASSETS=[
+  "assets/guide/cheer.webp",
+  "assets/guide/hired1.webp",
+  "assets/guide/hired2.webp",
+  "assets/guide/hired3.webp",
+  "assets/guide/normal.webp",
+  "assets/guide/smile.webp",
+  "assets/guide/surprise.webp",
+  "assets/guide/worry.webp",
   "data/arcLines.js",
   "data/bigEvents.js",
   "data/classicTeams.js",
@@ -430,6 +438,9 @@ const ASSETS=[
   "ui/goalTiming.js",
   "ui/growthChart.js",
   "ui/growthTrail.js",
+  "ui/guide.css",
+  "ui/guide.js",
+  "ui/guideRules.js",
   "ui/hallParts.js",
   "ui/hallPick.js",
   "ui/homeBarInfo.js",

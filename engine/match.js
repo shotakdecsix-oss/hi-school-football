@@ -19,7 +19,7 @@ import { muOf } from './matchup.js';
 import { pkOrder, startPK, stepPK } from './pk.js';
 import { fatigue, tire, rest, drainK, recoverK } from './stamina.js';
 import { setLook, initLook, look, refreshFace, seeAt, senseAt, memOf, fovOf, NEAR_T1 } from './percept.js';
-const OFFA = ['amp', 'all'].includes(globalThis.process?.env?.OFFV) ? 3 : 1; // B282 の測定用
+const OFFA = ['amp', 'all', 'all2'].includes(globalThis.process?.env?.OFFV) ? 3 : 1; // B282 の測定用
 
 export { staminaOf } from './stamina.js';
 import { Digest } from './core/digest.js';

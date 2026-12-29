@@ -1,12 +1,12 @@
 {
- "name": "b282",
+ "name": "b282b",
  "runs": [
   {
-   "id": "base",
+   "id": "speed2",
    "tool": "tools/_off.mjs",
    "args": [
     "--offv",
-    "base",
+    "speed2",
     "--only",
     "off",
     "--d",
@@ -20,65 +20,11 @@
    "attemptMinutes": 60
   },
   {
-   "id": "speed",
+   "id": "all2",
    "tool": "tools/_off.mjs",
    "args": [
     "--offv",
-    "speed",
-    "--only",
-    "off",
-    "--d",
-    "6",
-    "--n",
-    "1600",
-    "--seed",
-    "1"
-   ],
-   "shards": 1,
-   "attemptMinutes": 60
-  },
-  {
-   "id": "read",
-   "tool": "tools/_off.mjs",
-   "args": [
-    "--offv",
-    "read",
-    "--only",
-    "off",
-    "--d",
-    "6",
-    "--n",
-    "1600",
-    "--seed",
-    "1"
-   ],
-   "shards": 1,
-   "attemptMinutes": 60
-  },
-  {
-   "id": "amp",
-   "tool": "tools/_off.mjs",
-   "args": [
-    "--offv",
-    "amp",
-    "--only",
-    "off",
-    "--d",
-    "6",
-    "--n",
-    "1600",
-    "--seed",
-    "1"
-   ],
-   "shards": 1,
-   "attemptMinutes": 60
-  },
-  {
-   "id": "all",
-   "tool": "tools/_off.mjs",
-   "args": [
-    "--offv",
-    "all",
+    "all2",
     "--only",
     "off",
     "--d",

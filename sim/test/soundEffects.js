@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {EV} from '../../engine/consts.js';
 import {CUE,PLAYC} from '../../engine/cue.js';
-import {EFFECTS_KEY,matchSound,playEffect,playSample,primeEffects} from '../../ui/sound.js';
+import {EFFECTS_KEY,matchSound,playEffect,playSample,playMatchSound,primeEffects} from '../../ui/sound.js';
 import {installAudio} from './audioMock.js';
 const values=new Map(),events=new EventTarget();
 globalThis.localStorage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
@@ -18,5 +18,10 @@ context.currentTime=6;context.state='interrupted';assert.equal(playEffect('kick'
 // 素材を読めないときは合成音。
 audio.fail=true;frequencies.length=0;playSample('missing',()=>frequencies.push('fallback'));await audio.tick();await audio.tick();assert.deepEqual(frequencies,['fallback']);audio.fail=false;
 assert.equal(matchSound([[0,EV.SHOT],[0,EV.GOAL]]),'net');assert.equal(matchSound([[0,EV.FOUL]]),'whistleFoul');assert.equal(matchSound([[0,EV.FULL]]),'whistleEnd');assert.equal(matchSound([[0,EV.SAVE]]),'save');assert.equal(matchSound([],[[0,CUE.PLAY,0,0,PLAYC.CROSS]]),'kick');assert.equal(matchSound([],[]),null);
+// キック: 短いパスは控えめ。早送りは強い蹴りだけ、間隔をあける。
+context.currentTime=20;const before=audio.sources.length;playMatchSound([],[],[[1,8]],1);assert.ok(audio.sources.length>before);
+context.currentTime=21;const n=audio.sources.length;playMatchSound([],[],[[2,8]],60);assert.equal(audio.sources.length,n);
+playMatchSound([],[],[[3,25]],60);const m=audio.sources.length;assert.ok(m>n);context.currentTime=21.2;playMatchSound([],[],[[4,25]],60);assert.equal(audio.sources.length,m);
+context.currentTime=22;playMatchSound([],[[0,CUE.PLAY,0,0,PLAYC.CROSS]],[],1);assert.equal(audio.sources.length,m,'蹴りが無ければ鳴らさない');
 globalThis.fetch=savedFetch;
 console.log('OK 効果音の操作時解禁・交互切替・間隔・設定・場面・直前の再開・読込失敗の代替');

@@ -115,7 +115,7 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
       try {
         const v = await current.send('watch', { speed, trail: mode3d ? 16 : 0 });
         if (!alive.current || current!==client.current) return;
-        playMatchSound(v.events.slice(seen.current),v.cues);
+        playMatchSound(v.events.slice(seen.current),v.cues,v.kicks,speed);
         const scored = goalNotices(v.input, v.events, seen.current, v.frame.t).filter((g) => g.kind === 'pk'); // 得点・失点は試合の演出で出す
         if (fxCtx.current) effects.consume(v, { from: seen.current, speed, ...fxCtx.current });
         if (scored.length) setGoals((q) => [...q, ...scored]);

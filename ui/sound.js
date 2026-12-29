@@ -7,12 +7,12 @@ export const EFFECTS_KEY='sound.effects', BGM_KEY='sound.bgm';
 // すべての音を1つの AudioContext で鳴らす。iPhone は <audio> と混ぜると context が止まりやすいので使わない。
 let ctx,master,musicGain,sampleGain,unlocked=false,unbind=null,last=-Infinity,lastSelect=-Infinity;const variants=Object.create(null);
 const kinds=new Set(['whistleStart','whistleFoul','whistleEnd','kick','shot','net','save','select','level']);
-const BGM_RATE=22050,STUCK_MS=1000,RETRY_MS=5000,LATE_MS=1500,FADE_S=1;
+const BGM_RATE=22050,STUCK_MS=1000,RETRY_MS=5000,LATE_MS=1500,LOAD_MS=20000,FADE_S=1;
 export function effectsEnabled(){return readPreference(EFFECTS_KEY,true,{valid:v=>typeof v==='boolean'});}
 export function bgmEnabled(){return readPreference(BGM_KEY,true,{valid:v=>typeof v==='boolean'});}
 
 // --- context の状態と回復 ---
-let ran=false,lost=false,waitingSince=0,probe={t:-1,at:0};
+let ran=false,lost=false,stale=false,waitingSince=0,probe={t:-1,at:0};
 const report={resumes:0,recreated:0,error:'',interrupted:''};
 const clock=()=>new Date().toTimeString().slice(0,8);
 function note(where,e){report.error=`${clock()} ${where}: ${e?.name&&e.name!=='Error'?e.name+' ':''}${e?.message||e||'失敗'}`;}
@@ -22,7 +22,7 @@ function createContext(){
  const gain=v=>{const g=ctx.createGain();g.gain.value=v;g.connect(ctx.destination);return g};
  master=gain(.25);musicGain=gain(.12);sampleGain=gain(.6);
  ctx.onstatechange=onState;
- last=lastSelect=-Infinity;waitingSince=0;probe={t:-1,at:0};
+ last=lastSelect=lastKick=-Infinity;stale=false;waitingSince=0;probe={t:-1,at:0};
 }
 function onState(){
  if(!ctx)return;
@@ -47,8 +47,14 @@ function rebuild(){
  try{if(old.state!=='closed')Promise.resolve(old.close?.()).catch(()=>{});}catch{}
  ctx=null;createContext();report.recreated++;
 }
+// 復帰直後、running のままで時計が進まないことがある。次の操作で作り直す。
+function checkClock(){
+ const c=ctx;if(!c||c.state!=='running')return;
+ const t=c.currentTime;setTimeout(()=>{if(ctx===c&&c.state==='running'&&c.currentTime===t&&!globalThis.document?.hidden)stale=true;},700);
+}
 // 操作のたびに確認する。再開できないまま、または running なのに時計が進まないときは作り直す。
 function stuck(){
+ if(stale)return true;
  const at=Date.now();
  if(ctx.state!=='running'){if(!waitingSince)waitingSince=at;return at-waitingSince>STUCK_MS;}
  if(probe.t!==ctx.currentTime){probe={t:ctx.currentTime,at};return false;}
@@ -65,9 +71,10 @@ export function primeEffects(){
   wake();syncMusic();
   for(const name of ['whistle-short','whistle-long','goal','cheer'])loadSample(name)?.catch(()=>{});
  }catch(e){note('解除',e);}};
- const events=['pointerdown','pointerup','touchend','click','keydown'];
+ // iOS はタッチの pointerdown では再生を許可しない。指を離した後の操作だけを使う。
+ const events=['pointerup','touchend','click','keydown'];
  for(const event of events)document.addEventListener(event,unlock,true);
- const back=()=>{wake();syncMusic();};
+ const back=()=>{wake();syncMusic();checkClock();};
  document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMusic();waitingSince=0;probe={t:-1,at:0};}else back();});
  globalThis.addEventListener?.('pagehide',stopMusic);
  globalThis.addEventListener?.('pageshow',back);
@@ -100,7 +107,22 @@ export function matchSound(events,cues=[]){
  if(cues.some(c=>c[1]===CUE.PLAY&&[PLAYC.THROUGH,PLAYC.CROSS,PLAYC.LOB,PLAYC.CLEAR,PLAYC.ONETOUCH,PLAYC.FORWARD].includes(c[4])))return 'kick';
  return null;
 }
-export function playMatchSound(events,cues){const kind=matchSound(events,cues);if(kind)playEffect(kind);}
+// kicks = [tick, 球の速さ]。あれば蹴りの音はすべてここから出す（短いパスは控えめ、早送りは間引く）。
+export function playMatchSound(events,cues,kicks,speed=1){
+ const kind=matchSound(events,cues);
+ if(kind&&!(kind==='kick'&&kicks))playEffect(kind);
+ if(kicks?.length&&kind!=='shot'&&kind!=='save')playKick(Math.max(...kicks.map(k=>k[1])),speed);
+}
+let lastKick=-Infinity;
+export function playKick(power,speed=1){
+ if(!effectsEnabled()||!liveContext())return false;
+ const hard=power>=16,fast=speed>=30;
+ if(fast&&!hard)return false;
+ const now=ctx.currentTime;if(now>=lastKick&&now-lastKick<(fast?.35:.1))return false;
+ try{const v=variants.kick??0,t=now+.02,k=hard?1.8:.9;
+  noise(t,hard?.13:.08,.13*k,v?450:900);tone(t,v?140:210,hard?.13:.08,.17*k,'sine',55);
+  variants.kick=1-v;lastKick=now;return true;}catch(e){note('効果音',e);return false;}
+}
 function tone(t,f,d,amp=.14,type='sine',end=f){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(1,end),t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.01);o.onended=()=>{o.disconnect();g.disconnect()}}
 function noise(t,d,amp,frequency,type='bandpass'){const buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*d),ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=buffer;f.type=type;f.frequency.value=frequency;f.Q.value=.8;g.gain.setValueAtTime(amp,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.onended=()=>{s.disconnect();f.disconnect();g.disconnect()}}
 function whistle(t,d,v){tone(t,v?1700:2100,d,.12,'sine',v?1900:2000);tone(t,v?2300:2700,d,.035,'sine',v?2500:2600);noise(t,d,.025,v?2000:2600)}
@@ -156,7 +178,7 @@ function fadeOutMusic(){
  s.onended=()=>{release(s,g);if(fading?.source===s){fading=null;syncMusic();}};
  g.gain.setValueAtTime(1,t);g.gain.linearRampToValueAtTime(0,t+FADE_S);s.stop(t+FADE_S);
 }
-function newTrack(index){return {index,buffer:null,source:null,gain:null,startedAt:0,offset:0,loading:false,failedAt:0};}
+function newTrack(index){return {index,buffer:null,source:null,gain:null,startedAt:0,offset:0,loading:false,since:0,failedAt:0};}
 function compact(b){
  if(!b.getChannelData)return b;
  const step=Math.max(1,Math.floor(b.sampleRate/BGM_RATE));if(step===1&&b.numberOfChannels===1)return b;
@@ -171,7 +193,7 @@ async function decodeMusic(data){
  return compact(await decode(ctx,data));
 }
 async function loadMusic(track){
- track.loading=true;
+ track.loading=true;track.since=Date.now();
  try{
   if(!ctx.decodeAudioData||typeof fetch!=='function')throw new Error('このブラウザーは非対応');
   const data=await fetchData('bgm'+String(track.index+1).padStart(2,'0'));
@@ -242,7 +264,8 @@ function syncMusic(){
   if(bgm.index===selected)pending=null;
   // フェード中は次に進まない（終わってから切り替える。3曲以上は重ならない）。
   else if(!fading){
-   if(pending?.index!==selected)pending=newTrack(selected);
+   // 通信が返らないままの読込は、あきらめて読み直す。
+   if(pending?.index!==selected||pending.loading&&Date.now()-pending.since>LOAD_MS)pending=newTrack(selected);
    if(pending.buffer){const next=pending;pending=null;crossfade(next);return;}
    if(!pending.loading&&Date.now()-pending.failedAt>=RETRY_MS)loadMusic(pending);
   }

@@ -43,18 +43,7 @@
   .pd-abil { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* J の名簿・先発: 詳細を開く操作 */
+/* J の名簿: 詳細を開く操作 */
 .pro-roster tbody tr { cursor: pointer; }
 .sx .pro-roster tbody td { height: 40px; padding-top: 0; padding-bottom: 0; }
-.sx .pro-roster .pd-name { display: inline-flex; align-items: center; min-height: 40px; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; }
-.pd-row { display: flex; gap: 4px; align-items: stretch; margin-bottom: 3px; }
-.pd-row > .pro-pick { flex: 1; min-width: 0; }
-.sx .pd-row > .pro-pick { margin: 0; }
-.sx .pd-row > .pd-open { flex: none; min-width: 44px; min-height: 40px; padding: 0; display: grid; place-items: center; }
-.sx .pd-row > .pro-pick { grid-template-columns: 2.5em minmax(0, 1fr) 2.5em auto; gap: 4px; padding-inline: 8px; }
-/* 狭い横画面（667 など）の J の先発: 名前の列が潰れて1文字ずつ折れるので、総合は数字だけにして名前は1行に */
-@media (max-width: 720px) {
-  .sx .pd-row > .pro-pick { grid-template-columns: 2.5em minmax(0, 1fr) auto auto; }
-  .pd-row > .pro-pick > span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pd-row > .pro-pick .pro-gauge > i { display: none; }
-}
+.sx .pro-roster .pd-name { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; }

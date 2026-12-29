@@ -75,8 +75,6 @@ html.theme-dark { --nav-bg: var(--bg-nav); --nav-ink: var(--text-sub); --nav-on-
 .match-side .match-tabs button { flex:1 1 auto; padding-inline:4px; }
 .stats-dialog .dialog-heading .match-tabs { margin-left:auto; }
 @media (max-height:520px) { .stats-dialog .match-tabs button { min-height:30px; padding:2px 8px; font-size:var(--font-small); } }
-/* J の先発・順位などの切り替えの行 */
-.sx-row.pro-tabs { margin-bottom:6px; }
 /* 左ナビ（順3。4モード共通）。形も色もここだけ。 */
 :is(#_, .bar-nav) { box-sizing:border-box; width:var(--nav-w); display:flex; flex-direction:column; align-items:center; gap:var(--bar-gap); margin:0; padding:var(--bar-gap) 0; border-radius:0; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; }
 :is(#_, .bar-nav):is(#_, .bar-nav) > button { position:relative; display:flex; flex:none; flex-direction:column; align-items:center; justify-content:center; gap:1px; box-sizing:border-box; width:var(--nav-btn-w); min-width:0; height:var(--nav-btn-h); min-height:var(--nav-btn-h); margin:0; padding:0; border-radius:var(--bar-btn-radius); font-size:var(--nav-font); line-height:13px; text-align:center; white-space:normal; word-break:keep-all; }
@@ -140,7 +138,7 @@ html.theme-dark { --head-shadow:none; }
 :is(#_, .hs-prematch):is(#_, .hs-prematch):has(> .bar-head) { padding-top:0; }
 :is(#_, .hs-prematch) > .bar-head { margin-inline:-2px; }
 /* スタメンでタブを閉じている間（ピッチを広く）は、戦術の見出し行もたたむ。試合前の画面と同じ */
-.shell:has(.side-fold .fold-toggle[aria-expanded=false]) > .bar-head { display:none; }
+.shell:has(.side-fold .fold-toggle[aria-expanded=false]) > .bar-head, .sx.pro:has(.side-fold .fold-toggle[aria-expanded=false]) > .bar-head { display:none; }
 .bar-gear-dialog { box-sizing:border-box; width:min(320px, 92vw); padding:12px; border:2px solid var(--head-line, var(--game-line)); border-radius:var(--bar-radius); background:var(--head-bg, var(--game-paper)); color:var(--head-ink, var(--game-ink)); white-space:normal; }
 .bar-gear-title { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .bar-gear-title h2 { margin:0; font-size:16px; }

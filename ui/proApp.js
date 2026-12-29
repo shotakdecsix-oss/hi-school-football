@@ -11,7 +11,9 @@ import { ROUNDS, divisionName } from '../sim/pro/consts.js';
 import { Setup } from './proSetup.js';
 import { ModeNav, HeadRow, GearMenu } from './bars.js';
 import { LineIcon } from './lineIcon.js';
-import { Home, Roster, Tactics, Standings } from './proScreens.js';
+import { Home, Roster, Standings } from './proScreens.js';
+import { ProTactics } from './proTactics.js';
+import { fatigueShown } from './fatigueShown.js';
 import { MatchView } from './proMatch.js';
 import { proVs } from './vsClub.js';
 import { DiagInfo } from './diag.js';
@@ -19,11 +21,12 @@ import { Offseason } from './proOff.js';
 import { TOP_URL, entryOf, dropEntry, autoSave, ConfirmReplace, askNew, askLoad } from './topEntry.js';
 
 const store = createProStore();
+fatigueShown.on = false; // Jには蓄積疲労が無い
 // トップ画面からの入口（?go=new|continue|load）。指定が無いときはトップ画面へ
 const GO = entryOf(globalThis.location?.search ?? '');
 const SLOT_NAMES = { auto0: '自動A', auto1: '自動B', manual1: '手動1', manual2: '手動2', manual3: '手動3' };
 // 左ナビの順は規格どおり ホーム・選手・戦術・大会・その他
-const TABS = [['home', 'home', 'ホーム'], ['roster', 'player', '名簿'], ['tactics', 'instr', '先発'], ['table', 'table', '順位'], ['cup', 'cups', 'カップ'], ['records', 'report', '記録']];
+const TABS = [['home', 'home', 'ホーム'], ['roster', 'player', '選手'], ['tactics', 'instr', '戦術'], ['table', 'table', '順位'], ['cup', 'cups', 'カップ'], ['records', 'report', '記録']];
 
 function Saves({ state, onLoad, onClose, onChanged }) {
   const [list, setList] = useState(null), [notice, setNotice] = useState(''), [confirm, setConfirm] = useState('');
@@ -118,7 +121,7 @@ function App() {
     ${screen === 'boot' ? html`<div class="sx-body">${error ? html`<button onClick=${title}>タイトル</button>` : html`<p class="loading">読み込み中…</p>`}</div>` :
       screen === 'setup' ? html`<${Setup} onStart=${start} onBack=${title}/>` :
       screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName=${state.club.name} mode=${mode} intro=${mode === 'skip' ? null : proVs(state, prepared)} intervene onFinish=${finish} onBack=${() => setScreen('home')}/>` :
-      screen === 'tactics' ? html`<${Tactics} state=${state} onSetup=${setup}/>` :
+      screen === 'tactics' ? html`<${ProTactics} state=${state} busy=${savingLibrary} onSetup=${setup}/>` :
       screen === 'roster' ? html`<${Roster} state=${state}/>` :
       screen === 'table' ? html`<${Standings} state=${state}/>` :
       screen === 'cup' ? html`<${Cups} state=${state}/>` :

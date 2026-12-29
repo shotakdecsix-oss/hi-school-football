@@ -11,11 +11,12 @@ async function collect(dir,recursive=false) {
 }
 assets.push('render/downPose.js','render/celebrate.js','render/gkdive.js','render/attackdir.js','render/ballview.js','render/airplay.js','render/heromark.js','render/weatherfx.js','render/ballspin.js','render/pkview.js','render/restartview.js','render/extremefx.js');
 await collect('ui',true);await collect('sim');await collect('sim/success');await collect('sim/pro');await collect('sim/national');await collect('sim/hall');await collect('engine',true);await collect('data');await collect('data/prefs');
+assets.push(...['cheer','goal','whistle-short','whistle-long'].map(n=>`assets/audio/${n}.mp3`));
 assets.sort();const hash=createHash('sha256');
 for(const path of assets){
   const data=await readFile(new URL(path,root));
   // WindowsのCRLF/配布先のLFで同じ版にする。PNGはバイナリのまま。
-  hash.update(path);hash.update(path.endsWith('.png')?data:data.toString('utf8').replaceAll('\r\n','\n'));
+  hash.update(path);hash.update(/\.(png|mp3)$/.test(path)?data:data.toString('utf8').replaceAll('\r\n','\n'));
 }
 const version=hash.digest('hex').slice(0,16), url=new URL('game-sw.js',root), old=(await readFile(url,'utf8')).replaceAll('\r\n','\n');
 const content=old.replace(/\/\/ BEGIN ASSETS[\s\S]*?\/\/ END ASSETS/,`// BEGIN ASSETS\nconst VERSION='${version}';\nconst ASSETS=${JSON.stringify(assets,null,2)};\n// END ASSETS`);

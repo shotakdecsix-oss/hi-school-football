@@ -1,5 +1,5 @@
 // 全国優勝の演出用。音源は端末内で作り、音量設定とブラウザーの許可に従う。
-import {effectsEnabled} from './sound.js';
+import {effectsEnabled,playSample} from './sound.js';
 import {readPreference} from './preferences.js';
 
 export const CROWD_SOUND_KEY='crowdSound';
@@ -22,6 +22,9 @@ export function primeCrowdSound(){
 export function playCrowdSound(){
   if(!effectsEnabled()||!enabled())return;
   const c=audioContext();if(!c||c.state!=='running')return;
+  return playSample('cheer',()=>synthCrowd(c));
+}
+function synthCrowd(c){
   try{
     const seconds=2.5,rate=c.sampleRate,buffer=c.createBuffer(1,Math.ceil(rate*seconds),rate),samples=buffer.getChannelData(0);
     for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
@@ -41,6 +44,9 @@ export function playCrowdSound(){
 export function playGoalSound(){
   if(!effectsEnabled()||!goalEnabled())return;
   const c=audioContext();if(!c||c.state!=='running')return;
+  return playSample('goal',()=>synthGoal(c));
+}
+function synthGoal(c){
   try{
     const now=c.currentTime,osc=c.createOscillator(),gain=c.createGain();
     osc.type='sine';osc.frequency.setValueAtTime(720,now);

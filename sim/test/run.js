@@ -337,6 +337,7 @@ await import('./kitContrast.js');
 await import('./soundEffects.js');
 await import('./music.js');
 await import('./matchKicks.js');
+await import('./matchPosts.js');
 (await import('node:child_process')).execFileSync(process.execPath,[(await import('node:url')).fileURLToPath(new URL('./audioStart.js',import.meta.url))],{stdio:'inherit'});
 (await import('node:child_process')).execFileSync(process.execPath,[(await import('node:url')).fileURLToPath(new URL('./matchCrowd.js',import.meta.url))],{stdio:'inherit'});
 (await import('node:child_process')).execFileSync(process.execPath,[(await import('node:url')).fileURLToPath(new URL('./bgmScenes.js',import.meta.url))],{stdio:'inherit'});

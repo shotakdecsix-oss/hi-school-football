@@ -31,6 +31,7 @@
 | pass2.mp3 | Soccer Kick（musita182） | https://freesound.org/people/musita182/sounds/261267/ | パス（交互） |
 | shot.mp3 | Ball Kicked（Joseph SARDIN、BigSoundBank s1044） | https://bigsoundbank.com/ball-kicked-s1044.html | シュート |
 | goal-net.mp3 | ゴールネット。自作（合成）、2026-12-29 | — | 得点でボールがネットに入る瞬間 |
+| goal-post.mp3 | ポスト・バー直撃。自作（合成）、2026-12-30 | — | シュート・クロスが枠に当たる瞬間 |
 | ui-ok.mp3・ui-select.mp3・ui-cancel.mp3 | Interface Sounds 1.0（Kenney。confirmation_001・click_001・back_001） | https://kenney.nl/assets/interface-sounds | ボタン |
 
 ライセンス表示の確認（2026-12-29）: Freesound 3件と BigSoundBank はページの表示が CC0（Freesound は取得ツールの保存版で確認）、Kenney は同梱の License.txt が CC0。

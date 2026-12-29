@@ -7,7 +7,7 @@ import { createMatchRunner, runMatchMarks } from '../sim/success/match.js';
 import { segmentAhead } from './successHighlight.js';
 
 let prepared, runner, live = false;
-const view = (v) => ({ frame: v.frame, trail: v.trail, events: v.events, cues: v.cues, input: v.input, players: v.players, finished: v.finished, stats: v.stats, choice: v.choice ?? null, stopped:v.stopped });
+const view = (v) => ({ frame: v.frame, trail: v.trail, events: v.events, cues: v.cues, posts: v.posts, input: v.input, players: v.players, finished: v.finished, stats: v.stats, choice: v.choice ?? null, stopped:v.stopped });
 const addChange = (change) => { prepared = { ...prepared, input: { ...prepared.input, changes: [...prepared.input.changes, change] } }; };
 const full = () => { const first = createMatchRunner(prepared); first.advance(); return first.result(); };
 // 観戦の試合を、以後は止めずに（おまかせで）進める。止まっていれば、その場面はおまかせ

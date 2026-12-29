@@ -11,7 +11,7 @@ async function collect(dir,recursive=false) {
 }
 assets.push('render/downPose.js','render/celebrate.js','render/gkdive.js','render/ground.js','render/attackdir.js','render/ballview.js','render/airplay.js','render/heromark.js','render/weatherfx.js','render/ballspin.js','render/pkview.js','render/restartview.js','render/extremefx.js');
 await collect('assets/guide');await collect('ui',true);await collect('sim');await collect('sim/success');await collect('sim/pro');await collect('sim/national');await collect('sim/hall');await collect('engine',true);await collect('data');await collect('data/prefs');
-assets.push(...['cheer','goal','whistle-short','whistle-long','crowd-bed','pass1','pass2','shot','ui-ok','ui-select','ui-cancel','goal-net'].map(n=>`assets/audio/${n}.mp3`));
+assets.push(...['cheer','goal','whistle-short','whistle-long','crowd-bed','pass1','pass2','shot','ui-ok','ui-select','ui-cancel','goal-net','goal-post'].map(n=>`assets/audio/${n}.mp3`));
 assets.sort();const hash=createHash('sha256');
 for(const path of assets){
   const data=await readFile(new URL(path,root));

@@ -74,19 +74,20 @@ export function createRunner(prepared) {
     session.rebuild(input);
   }
   function advance(until = Infinity, trail = 0, stops = {}) {
-    const frames = [], fresh = cues.length;
+    const frames = [], posts = [], fresh = cues.length;
     for (;;) {
       const point = shift === null ? PROBE : next < queue.length ? queue[next].minute * MIN + shift : Infinity;
       const view = session.advance(Math.min(until, point), stops, trail);
       cues.push(...view.cues);
       if (view.trail) frames.push(...view.trail);
-      if (view.stopped) return { ...view, cues: cues.slice(fresh), ...(trail > 0 ? { trail: frames } : {}) };
+      if (view.posts) posts.push(...view.posts);
+      if (view.stopped) return { ...view, cues: cues.slice(fresh), posts, ...(trail > 0 ? { trail: frames } : {}) };
       if (!view.finished && view.frame.t >= point) {
         if (shift === null) { shift = view.frame.pend - 90 * MIN; schedule(); }
         else substitute(queue[next++]);
         if (view.frame.t < until) continue;
       }
-      return { ...view, cues: cues.slice(fresh), ...(trail > 0 ? { trail: frames } : {}) };
+      return { ...view, cues: cues.slice(fresh), posts, ...(trail > 0 ? { trail: frames } : {}) };
     }
   }
   // 交代・入れ替えの前に、枠ごとの能力（bySlot）が無い選手に作る（戦術設定の無い入力。高校と同じく、入る位置の能力になる）

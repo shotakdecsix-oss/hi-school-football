@@ -167,9 +167,10 @@ await test('curve: 特性「カーブ」（E3-b）— 特性なしは回転な�
   const base = createMatch(sampleInput(11, OPT)); run(base, 2400);
   const foot = createMatch(mk(11, (p) => { p.foot = 1; p.weak = 0.5; })); let sp = 0; for (let q = 0; q < 2400; q++) { run(foot, foot.t + 1); if (foot.F[F_B + 8] !== 0) sp++; }
   assert.equal(sp, 0, '特性なしは利き足があっても回転なし'); assert.equal(logKey(foot), logKey(base), '特性なしなら利き足を入れても同じ試合');
-  const cv = createMatch(mk(11, (p) => { p.foot = 1; p.weak = 0.5; p.traits = ['curve']; })); let spc = 0; for (let q = 0; q < 5400; q++) { run(cv, cv.t + 1); if (cv.F[F_B + 8] !== 0) spc++; }
-  assert.ok(spc > 0, '特性ありは回転をかけて蹴る場面がある（直接FK・CK・クロス）');
-  const none = createMatch(mk(11, (p) => { p.traits = ['curve']; })); let spn = 0; for (let q = 0; q < 5400; q++) { run(none, none.t + 1); if (none.F[F_B + 8] !== 0) spn++; }
+  // 曲げる場面（直接FK・CK・クロス）がある種を探す（版が変わると特定の種では起きないことがある）
+  const bends = (sd) => { const m = createMatch(mk(sd, (p) => { p.foot = 1; p.weak = 0.5; p.traits = ['curve']; })); for (let q = 0; q < 5400; q++) { run(m, m.t + 1); if (m.F[F_B + 8] !== 0) return true; } return false; };
+  const cs = seedWhere(11, bends, { label: '特性ありが回転をかけて蹴る（直接FK・CK・クロス）' });
+  const none = createMatch(mk(cs, (p) => { p.traits = ['curve']; })); let spn = 0; for (let q = 0; q < 5400; q++) { run(none, none.t + 1); if (none.F[F_B + 8] !== 0) spn++; }
   assert.equal(spn, 0, '利き足の指定がなければ曲げない');
   for (const [D, vh, vz, ws] of [[25, 22, 6, 60], [30, 26, 8, -60], [16, 15, 5, 60]]) {
     const psi = curveAim(0, 0, BALL_R, D, 0, vh, vz, ws), B = new Float64Array(10); B[2] = BALL_R; B[3] = vh * cos(psi); B[4] = vh * sin(psi); B[5] = vz; B[8] = ws;
@@ -1969,7 +1970,7 @@ await test('dfk: 直接フリーキック（v41）— 撃てる距離（〜25m�
 });
 await test('card: カード（v31）— 警告・一発退場・2枚目の警告で退場。GKは退場にならない・退場者は場外へ置かれ、途中の保存・復元でも同じ', () => {
   let y = 0, r = 0, r3 = 0, fouls = 0, withRed = 0, tested = 0, n = 0;
-  for (let seed = 1; seed <= 40; seed++) {
+  for (let seed = 1; seed <= 80; seed++) {
     const m = mk(seed), { N } = m; let snap = null, snapT = -1;
     while (stepMatch(m)) {
       if (!snap && m.log.some((e) => e[1] === EV.CARD && e[4] !== 1)) { snap = snapshot(m); snapT = m.t; } // 最初の退場の直後
@@ -2330,7 +2331,7 @@ await test('post: ゴールの枠（v55 B8）— ポスト・バーの真正面�
 await test('e2b: 退場時の役割（zones10.roles）— 1人目の退場で役割が替わる・復元で同じ・不正は例外', () => {
   let P = 7, T = 0; // 退場する持ち場（9 と GK 以外）と、その tick。種は探す
   const base = (sd) => createMatch(sampleInput(sd, { home: '4-4-2' })), offs = (m) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((q) => m.N[I.CARD + q] === 2);
-  const seed = seedWhere(4, (sd) => { const m = base(sd); while (stepMatch(m)) { const o = offs(m); if (o.length) { P = o[0]; T = m.t; return P !== 9 && T > 2000 && T < FULL_TICKS - 5000; } } return false; }, { label: 'チーム0の退場' });
+  const seed = seedWhere(4, (sd) => { const m = base(sd); while (stepMatch(m)) { const o = offs(m); if (o.length) { P = o[0]; T = m.t; return P !== 9 && T > 2000 && T < FULL_TICKS - 5000; } } return false; }, { max: 200, label: 'チーム0の退場' });
   const mk = (roles) => { const inp = sampleInput(seed, { home: '4-4-2' }); if (roles) inp.teams[0].zones10 = { [P]: { att: ZONES['4-4-2'].att, def: ZONES['4-4-2'].def, roles } }; return createMatch(inp); };
   assert.throws(() => mk({ 2: 'WG' }), /選べ|CB/); assert.throws(() => mk({ 9: 'XX' }), /未知/);
   const a = mk(), b = mk({ 9: 'AM' }), fd0 = a.fd[9];
@@ -2383,7 +2384,7 @@ await test('e2: 試合中の役割の変更（zones の roles・abs）と入れ�
 });
 await test('card: 退場者の枠へは交代できない（記録は ok=0）。ほかの枠への交代は通る（v31）', () => {
   const rules = RULES.league; let done = 0;
-  for (let seed = 1; seed <= 40 && done < 1; seed++) {
+  for (let seed = 1; seed <= 120 && done < 1; seed++) {
     const m0 = mk(seed); let red = null;
     while (!red && stepMatch(m0)) { const e = m0.log.find((x) => x[1] === EV.CARD && x[4] !== 1); if (e) red = e; }
     if (!red || red[0] > 70 * 60 * 20) continue;

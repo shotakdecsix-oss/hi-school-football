@@ -1,4 +1,5 @@
 import {playMatchSound} from './sound.js';
+import {useMatchCrowd} from './matchCrowd.js';
 import { displayKits2d } from './kitContrast.js';
 import {MatchPresetPicker} from './formationPreview.js';
 import {MatchHud} from './matchHud.js';
@@ -203,6 +204,7 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
   const {story,storyEnabled,setStoryEnabled}=useMatchStory(view);
   const [resultAnim]=usePreference(RESULT_ANIM_KEY,true,{valid:v=>typeof v==='boolean'}),[resultShown,setResultShown]=useState(null),resultSeen=useRef(false);
   const [vs,setVs]=useState(()=>replay?null:session.vs);
+  useMatchCrowd(view, running, !!vs); // 場内の音（試合中は BGM を止める）
   const [injurySlot,setInjurySlot]=useState(null),[injuryOptions,setInjuryOptions]=useState([]),seenInjuries=useRef(new Set());
   const [atk,setAtk]=usePreference('match.attack','on',{valid:v=>v==='on'||v==='off'}),atkArrow=useRef(null); // 自校の攻める向きの表示
   const [autoWatch,setAutoWatch]=useState(true),[chanceSpeed,setChanceSpeed]=useState(2),[preferred3d,setMode3d]=usePreference('match.3d',true,{persist:!spectator,legacy:'fb3d:on',parse:v=>v==='1'?true:v==='0'?false:null,valid:v=>typeof v==='boolean'});
@@ -225,11 +227,12 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
     diagScoutTiming(v.scoutTiming);
     if (v.interventionError) { setError(v.interventionError); setRunning(false); }
     if (celebrate && !skipping.current) {
-      playMatchSound(v.events.slice(seenEvents.current),v.cues);
+      playMatchSound(v.events.slice(seenEvents.current),v.cues,v.kicks,speed);
       // 得点・失点などは試合演出（matchFx）へ。PK戦の1本ずつは今までどおりの表示
       const kicks = goalNotices(v.input, v.events, seenEvents.current, v.frame.t).filter(g => g.kind === 'pk');
       if (kicks.length) setGoalQueue(q => [...q, ...kicks]);
-      const red = effects.consume(v, {from: seenEvents.current, speed, persons, names, spectator, grades: replay ? null : persons});
+      const red = effects.consume(v, {from: seenEvents.current, speed, persons, names, spectator, grades: replay ? null : persons,
+        end: {official: !!session.official && !session.practice, champion: !!session.resultInfo?.final, cheerLater: !!(resultAnim && session.resultInfo?.final && session.resultInfo?.national)}});
       if (red !== null) setRedReplay(red);
     }
     seenEvents.current = v.events.length;

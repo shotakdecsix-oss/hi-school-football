@@ -56,7 +56,7 @@ export class MatchPlayback {
     const {session} = this;
     if (!observe && this.observing) this.scout.reset();
     this.observing = observe;
-    const errors = [], cues = [], frames = [];
+    const errors = [], cues = [], frames = [], kicks = [];
     let view;
     for (;;) {
       const boundary = this.pending.length ? this.deadline : Infinity;
@@ -69,6 +69,7 @@ export class MatchPlayback {
         ? session.advance(Math.min(until, boundary, end), stops, trail)
         : session.watch(speed, chanceSpeed, Math.min(limit, end), stops, trail);
       cues.push(...view.cues);
+      if (view.kicks) kicks.push(...view.kicks);
       if (view.trail) frames.push(...view.trail);
       if (observe && !view.finished) this.updateScout();
       let changed = false;
@@ -86,6 +87,6 @@ export class MatchPlayback {
       if (view.finished) this.pending = [];
       if (view.finished || view.stopped || speed !== undefined || highlight || plan || view.frame.t >= until) break;
     }
-    return this.view({ ...view, cues, ...(trail > 0 ? { trail: frames.slice(-trail) } : {}) }, errors.join('／'));
+    return this.view({ ...view, cues, kicks: kicks.slice(-40), ...(trail > 0 ? { trail: frames.slice(-trail) } : {}) }, errors.join('／'));
   }
 }

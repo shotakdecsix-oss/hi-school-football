@@ -10,6 +10,7 @@ import {onAccent} from './onAccent.js';
 import {usePreference} from './preferences.js';
 import {dateLabel} from '../sim/clock.js';
 import {playCrowdSound} from './crowdSound.js';
+import {playChampionJingle} from './sound.js';
 
 // 試合終了直後の演出（公式戦のみ）。画面用の一時情報で、保存や試合入力には含めない。
 // 準備画面で resultInfo を作って session.resultInfo に持たせ、MatchScreen が終了時に resultCue で種類を決める。
@@ -93,7 +94,7 @@ export function ResultOverlay(props) {
 // 高校の演出（B138。docs/design/gemini/08 の案）: 大会名と回戦・○△●と短い語・両校とスコア・PK・補足。強調は自校カラー1色。
 // 出る条件・時間・タップと「演出をスキップ」で閉じる操作は従来と同じ。
 function ResultCardOverlay({cue, onDone, className=''}) {
-  useEffect(() => { const stop=cue.crowd?playCrowdSound():null,t = setTimeout(onDone, cue.type === 'draw' ? 2000 : RESULT_MS); return () => {clearTimeout(t);stop?.();}; }, [cue]);
+  useEffect(() => { const stop=cue.crowd?playCrowdSound():null,t = setTimeout(onDone, cue.type === 'draw' ? 2000 : RESULT_MS); return () => {clearTimeout(t);stop?.();if(cue.crowd)playChampionJingle();}; }, [cue]);
   const [theme] = usePreference('theme', 'pop'), c = cue.card;
   const colors = [cue.color, '#ffffff', 'var(--rk-ink)'];
   const mark = {win:'○',draw:'△',lose:'●'}[cue.type], word = cue.special ? '優勝' : {win:'勝ち',draw:'引き分け',lose:cue.title === '敗退' ? '敗退' : '負け'}[cue.type];
@@ -110,7 +111,7 @@ function ResultCardOverlay({cue, onDone, className=''}) {
 }
 
 function PlainResultOverlay({cue, onDone, className='', children}) {
-  useEffect(() => { const stop=cue.crowd?playCrowdSound():null,t = setTimeout(onDone, cue.type === 'draw' ? 2000 : cue.world ? 4500 : RESULT_MS); return () => {clearTimeout(t);stop?.();}; }, [cue]);
+  useEffect(() => { const stop=cue.crowd?playCrowdSound():null,t = setTimeout(onDone, cue.type === 'draw' ? 2000 : cue.world ? 4500 : RESULT_MS); return () => {clearTimeout(t);stop?.();if(cue.crowd)playChampionJingle();}; }, [cue]);
   const colors = [cue.color, '#ffffff', '#ffdf65'];
   return html`<div class=${`result-overlay result-${cue.type}${cue.special ? ' result-special' : ''}${cue.crowd?' result-national':''} ${className}`} role="status" aria-label="試合結果の演出（タップで閉じる）" style=${`--rc:${cue.color}`} onClick=${onDone}>
     ${cue.type === 'win' ? html`<div class="result-confetti" aria-hidden="true">${CONFETTI.map(p => html`<i style=${`left:${p.x}%;animation-delay:${p.d}s;background:${colors[p.c]};transform:scale(${p.s})`}></i>`)}</div>` : null}

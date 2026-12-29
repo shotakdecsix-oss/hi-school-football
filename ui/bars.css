@@ -138,7 +138,7 @@ html.theme-dark { --head-shadow:none; }
 :is(#_, .hs-prematch):is(#_, .hs-prematch):has(> .bar-head) { padding-top:0; }
 :is(#_, .hs-prematch) > .bar-head { margin-inline:-2px; }
 /* スタメンでタブを閉じている間（ピッチを広く）は、戦術の見出し行もたたむ。試合前の画面と同じ */
-.shell:has(.side-fold .fold-toggle[aria-expanded=false]) > .bar-head, .sx.pro:has(.side-fold .fold-toggle[aria-expanded=false]) > .bar-head { display:none; }
+.shell:has(.side-fold .fold-toggle[aria-expanded=false]) > .bar-head, .sx.pro:not(.nat):has(.side-fold .fold-toggle[aria-expanded=false]) > .bar-head { display:none; }
 .bar-gear-dialog { box-sizing:border-box; width:min(320px, 92vw); padding:12px; border:2px solid var(--head-line, var(--game-line)); border-radius:var(--bar-radius); background:var(--head-bg, var(--game-paper)); color:var(--head-ink, var(--game-ink)); white-space:normal; }
 .bar-gear-title { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .bar-gear-title h2 { margin:0; font-size:16px; }

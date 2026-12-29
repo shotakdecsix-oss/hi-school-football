@@ -51,14 +51,14 @@
 .pro-empty { color: var(--text-muted); }
 .pro-gradgoal { color: var(--text) !important; }
 /* B291: Jの画面は44px以上の操作にする（バーの共通部品は変数で、ほかは下限で。試合画面は共通の形のまま） */
-.sx.pro:not(.screen-match) { --bar-btn-h: 44px; --bar-btn-min-w: 44px; --head-h: 48px; --tab-h: 46px; }
-.sx.pro:not(.screen-match) :is(button, select, summary, input:not([type=checkbox], [type=radio], [type=range], [type=file])) { min-height: 44px; min-width: 44px; }
-.sx.pro:not(.screen-match) label:has(> input[type=checkbox]) { min-height: 44px; }
+.sx.pro:not(.nat, .screen-match) { --bar-btn-h: 44px; --bar-btn-min-w: 44px; --head-h: 48px; --tab-h: 46px; }
+.sx.pro:not(.nat, .screen-match) :is(button, select, summary, input:not([type=checkbox], [type=radio], [type=range], [type=file])) { min-height: 44px; min-width: 44px; }
+.sx.pro:not(.nat, .screen-match) label:has(> input[type=checkbox]) { min-height: 44px; }
 /* B291: 上の情報の帯＋段組み。一覧は枠の中で縦に流す */
-.sx.pro .pro-home { display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
-.sx.pro .pro-home > .sx-two { flex: 1; min-height: 0; }
-.sx.pro .pro-home > section.card { margin: 0; }
-.sx.pro .pro-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.sx.pro:not(.nat) .pro-home { display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+.sx.pro:not(.nat) .pro-home > .sx-two { flex: 1; min-height: 0; }
+.sx.pro:not(.nat) .pro-home > section.card { margin: 0; }
+.sx.pro:not(.nat) .pro-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .pro-strip { display: flex; flex-wrap: wrap; flex: none; gap: 4px 10px; align-items: center; }
 .pro-strip h3 { margin: 0; }
 .pro-fixture { padding: 4px 10px; border: 1px solid var(--border-subtle); border-radius: 10px; }
@@ -69,7 +69,7 @@
 .pro-standings .pro-table th[scope=row] { text-align: left; font-weight: inherit; }
 .pro-standings .pro-table :is(th, td) { height: 27px; box-sizing: border-box; }
 .pro-pos { display: inline-block; min-width: 2.4em; padding: 0 4px; border: 1px solid var(--border-subtle); border-radius: 6px; text-align: center; }
-.sx.pro .pro-roster .pd-name { display: inline-flex; align-items: center; }
+.sx.pro:not(.nat) .pro-roster .pd-name { display: inline-flex; align-items: center; }
 /* 開始・オフの画面（見出し行＋中身） */
 .pro-form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 /* カップ: 1試合1枠、次の試合は色で分ける */
@@ -84,19 +84,23 @@
 .pro-records h3 { margin: 0 0 2px; }
 .pro-records .pro-years :is(th, td) { text-align: left; height: 27px; }
 /* 戦術: 高校の部品（.shell の指定を使う）を Jの土台の中に置く */
-.sx.pro .pro-tactics.shell { display: flex; flex-direction: column; flex: 1; height: auto; min-height: 0; padding: 0; grid-template: none; }
-.sx.pro .pro-tactics > .coach-screen { flex: 1; min-height: 0; }
+.sx.pro:not(.nat) .pro-tactics.shell { display: flex; flex-direction: column; flex: 1; height: auto; min-height: 0; padding: 0; grid-template: none; }
+.sx.pro:not(.nat) .pro-tactics > .coach-screen { flex: 1; min-height: 0; }
 /* 高校の戦術の詰めた行（compactTop.css は #app .shell の指定）も、Jでは44px以上 */
-#app .sx.pro .shell :is(button, select, summary):not(.label-help-link) { min-height: 44px; min-width: 44px; }
-#app .sx.pro .shell .side-bench .bench-grid { grid-auto-rows: 45px; }
-#app .sx.pro .shell .side-bench .bench-slot { height: 45px; }
-#app .sx.pro .shell .side-bench .bench-slot.no-pos { grid-template-columns: minmax(0, 1fr); }
-#app .sx.pro .shell .side-bench .bench-slot > button { height: 44px; min-height: 44px; }
-#app .sx.pro .zone-footer span { white-space: normal; }
+#app .sx.pro:not(.nat) .shell :is(button, select, summary):not(.label-help-link) { min-height: 44px; min-width: 44px; }
+#app .sx.pro:not(.nat) .shell .side-bench .bench-grid { grid-auto-rows: 45px; }
+#app .sx.pro:not(.nat) .shell .side-bench .bench-slot { height: 45px; }
+#app .sx.pro:not(.nat) .shell .side-bench .bench-slot.no-pos { grid-template-columns: minmax(0, 1fr); }
+#app .sx.pro:not(.nat) .shell .side-bench .bench-slot > button { height: 44px; min-height: 44px; }
+#app .sx.pro:not(.nat) .zone-footer span { white-space: normal; }
 /* coach.css の通知は高校の画面の下端に浮かせる形。Jでは欄の中に置く */
-.sx.pro .inline-notice { position: static; font-size: var(--font-small); pointer-events: auto; }
+.sx.pro:not(.nat) .inline-notice { position: static; font-size: var(--font-small); pointer-events: auto; }
 /* 候補の一覧（高校の部品）。.sx のボタンの塗り・丸みでは字が読めないので、選択は薄い地と枠にする */
-.sx.pro .compact-candidates > button { border-radius: 10px; }
-.sx.pro .compact-candidates > button[aria-pressed=true] { background: #e2ecff; color: var(--game-ink); outline: 2px solid var(--game-blue); outline-offset: -2px; }
-html.theme-dark .sx.pro .compact-candidates > button[aria-pressed=true] { background: var(--surface-raised); color: var(--text); outline-color: var(--home-accent); }
-.sx.pro .side-fold { flex-wrap: wrap; }
+.sx.pro:not(.nat) .compact-candidates > button { border-radius: 10px; }
+.sx.pro:not(.nat) .compact-candidates > button[aria-pressed=true] { background: #e2ecff; color: var(--game-ink); outline: 2px solid var(--game-blue); outline-offset: -2px; }
+html.theme-dark .sx.pro:not(.nat) .compact-candidates > button[aria-pressed=true] { background: var(--surface-raised); color: var(--text); outline-color: var(--home-accent); }
+:is(#_, .sx.pro:not(.nat)) .compact-candidates > button[aria-pressed=true] :is(b, strong, span, small) { color: inherit; }
+.sx.pro:not(.nat) .side-fold { flex-wrap: wrap; }
+/* .sx の明るい文字色が紙の地に乗らないように（高校の .shell と同じ見た目） */
+.sx.pro:not(.nat) :is(.candidate-status, .candidate-legend span:last-child) { color: var(--game-ink); }
+.sx.pro:not(.nat) .compact-candidates svg text { fill: var(--game-ink); }

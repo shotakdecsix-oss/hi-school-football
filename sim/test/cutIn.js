@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {CUE} from '../../engine/cue.js';
 import {TRAITS} from '../../data/traits.js';
-import {weaponCuts, extremeCut, incidentCuts, subCuts, SUB_MS} from '../../ui/cutIn.js';
+import {weaponCuts, extremeCut, incidentCuts, subCuts, limitCuts, CUT_LIMIT, SUB_MS} from '../../ui/cutIn.js';
 import {EV} from '../../engine/consts.js';
 
 const team = k => ({players: Array.from({length: 11}, (_, i) => ({id: `p${k}-${i}`, name: `選手${k}-${i}`, no: i + 1})), bench: []});
@@ -65,3 +65,19 @@ assert.deepEqual(subCuts(sin, sev, sev.length, {}), []);
 const many = [0, 1, 2, 3].map(i => [90, EV.SUB, 0, i, i, 1]);
 assert.deepEqual(subCuts(sin, many, 0, {}).map(c => c.pairs.length), [3, 1]); // 1枚は最大3組
 console.log('OK cutIn: 選手交代 IN/OUT（B120）');
+
+// 武器の帯の上限（SHO 2026-12-30: ポストプレーの帯が何度も出る）
+const w = (t, title, id) => ({kind: 'weapon', t, title, id}), G = CUT_LIMIT.gap, K = CUT_LIMIT.kindGap, st = {};
+const pass = (cs, queue = []) => limitCuts(st, queue, cs).map(c => c.id);
+assert.deepEqual(pass([w(0, 'ポストプレー', 'a'), w(1, '仕上げ役', 'b')]), ['a']);  // まとまって届いても1枚
+assert.deepEqual(pass([w(G - 1, '仕上げ役', 'b')]), []);                            // 別の武器も間隔
+assert.deepEqual(pass([w(G, '仕上げ役', 'b')], [{kind: 'weapon'}]), []);            // 前の帯が残っていれば捨てる
+assert.deepEqual(pass([w(G, '仕上げ役', 'b')]), ['b']);                             // 捨てた分は回数に数えない
+assert.deepEqual(pass([w(K - 1, 'ポストプレー', 'c')]), []);                        // 同じ武器の間隔
+assert.deepEqual(pass([w(K, 'ポストプレー', 'a')]), ['a']);                          // 同じ選手は2回まで
+assert.deepEqual(pass([w(2 * K, 'ポストプレー', 'a')]), []);
+assert.deepEqual(pass([w(2 * K, 'ポストプレー', 'c')]), ['c']);
+assert.deepEqual(pass([w(3 * K, 'ポストプレー', 'd')]), ['d']);
+assert.deepEqual(pass([w(4 * K, 'ポストプレー', 'e')]), []);                          // 同じ武器は CUT_LIMIT.kindMax まで
+assert.deepEqual(pass([w(0, 'ポストプレー', 'a')]), ['a']);                           // 最初から見直すと数え直す
+console.log('OK cutIn: 武器の帯の間隔と回数');

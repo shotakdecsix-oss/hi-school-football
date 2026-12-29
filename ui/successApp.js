@@ -1,4 +1,5 @@
 import {useMusicScene} from './sound.js';
+import {screenScene} from './bgmScenes.js';
 // サクセスモードの画面の土台: 状態・別セーブ・画面の切り替え。高校モードの保存には触らない。
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { ntWeek } from '../sim/success/nt.js';
@@ -250,7 +251,7 @@ function App() {
     onForceWindow: guard((team) => { const out = debugForceWindow(current.current, team); resume(out.state); toPre(out.plan, undefined, out.state); }),
     onForceCup: guard((id) => { const s = debugForceCup(current.current, id); resume(s); commit(s); ntCupGo(s); }),
   } : null;
-  useMusicScene(screen==='boot'?null:screen);
+  useMusicScene(screenScene('success',screen));
   const rank = state?.league ? standings(state.league, state.seed).find((t) => t.name === state.club.name).rank : null;
 
   return html`<main class=${`sx screen-${screen}`}>

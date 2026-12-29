@@ -4,7 +4,7 @@ import { enableStats, getStats, snapshotStats, restoreStats } from '../engine/st
 import { enableExtreme, snapshotExtreme, restoreExtreme } from '../engine/extreme.js';
 import { compactStats } from './matchStats.js';
 import { createMatch, frame, frameLite, snapshot, restore, run, setTactics, setInstr, setZones, injurySubCheck, setInjurySub, digestMatch } from '../engine/match.js';
-import { ENGINE_VERSION, EV, I, PHASE } from '../engine/consts.js';
+import { ENGINE_VERSION, EV, I, PHASE, F_B } from '../engine/consts.js';
 import { normTactics } from '../data/tactics.js';
 import { dayFromDate } from './clock.js';
 import { validMatchInput, validRules, validZones, currentRoles, abilityAtRole } from './friendly.js';
@@ -137,14 +137,27 @@ export class MatchSession {
   // trail>0: 途中のコマ（最大 trail 枚。軽い版）も返す。3D表示が早送りでもなめらかに動くため。エンジンの状態は変わらない
   advance(until, stops = {}, trail = 0) {
     const before = performance.now(), frames = [], n = until - this.match.t;
-    const errors = [];
+    const errors = [], kicks = []; // kicks = [tick, 蹴った直後の球の速さ m/s]。音を出すためだけで、試合には触らない
+    // 1 tick ずつ進めて、蹴られた tick を拾う（run を刻んでも結果は同じ）。
+    const runKicks = (target, stop) => {
+      const m = this.match;
+      while (m.t < target && m.N[I.PHASE] !== PHASE.END) {
+        const last = m.N[I.KICKT], event = run(m, Math.min(target, m.t + 1), stop);
+        if (m.N[I.KICKT] !== last) {
+          const vx = m.F[F_B + 3], vy = m.F[F_B + 4], speed = Math.sqrt(vx * vx + vy * vy);
+          if (speed >= 6) { kicks.push([m.N[I.KICKT], speed]); if (kicks.length > 40) kicks.shift(); } // 止まった球（再開の準備）は除く
+        }
+        if (event) return event;
+      }
+      return null;
+    };
     const advanceTo = target => {
       // 退場時だけ必ず止める。警告は通常の停止指定がなければ続ける。
       const stopAt = { ...stops, ...(stops.ownRed?{[EVENT.CARD]:true}:{}), ...(stops.ownInjury?{[EVENT.INJURY]:true}:{}) };
       for (;;) {
         const queued = this.lineupQueue.tactics || this.lineupQueue.zones;
         const before = this.match.log.length;
-        const event = run(this.match, target, queued ? { ...stopAt, ...STOP_AT_BREAK, [EV.PK]: true } : stopAt);
+        const event = runKicks(target, queued ? { ...stopAt, ...STOP_AT_BREAK, [EV.PK]: true } : stopAt);
         const fresh = this.match.log.slice(before);
         if (queued) {
           if (fresh.some(e => e[1] === EV.PK || e[1] === EV.FULL)) this.lineupQueue = {};
@@ -169,7 +182,7 @@ export class MatchSession {
     if (!stop) stop = advanceTo(until);
     this.computeMs += performance.now() - before;
     const choice = stop && !Array.isArray(stop) ? stop : null;
-    return { ...this.view(), stopped: choice ? null : stop?.[1] || null, ...(choice ? { choice } : {}),
+    return { ...this.view(), kicks, stopped: choice ? null : stop?.[1] || null, ...(choice ? { choice } : {}),
       ...(errors.length ? { interventionError: errors.join('／') } : {}), ...(trail > 0 ? { trail: frames } : {}) };
   }
   // 公開スナップショットを使う先読み。表示中の試合には未来のイベントを混ぜない。

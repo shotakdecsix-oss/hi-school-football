@@ -11,7 +11,7 @@ export function installAudio({callbackOnly=false}={}){
   close(){this.state='closed';return Promise.resolve()}
   createGain(){const g={...node(),gain:param()};g.gain.ramps=[];g.gain.linearRampToValueAtTime=(v,t)=>g.gain.ramps.push([v,t]);return g}
   createOscillator(){const o={...node(),frequency:param()};env.sources.push(o);return o}
-  createBiquadFilter(){return {...node(),frequency:param(),Q:param()}}
+  createBiquadFilter(){return {...node(),frequency:param(),Q:param(),connect(to){this.next=to}}}
   createBuffer(c,n,r){return buffer(c,n,r)}
   createBufferSource(){const s={...node(),connect(to){this.to=to},start(w,offset){this.started=true;this.offset=offset;env.sources.push(this)},stop(at){if(at===undefined)this.stopped=true;else this.stopAt=at},end(){this.stopped=true;this.onended?.()}};return s}
   decodeAudioData(data,ok){const out={...buffer(2,100,this.sampleRate),name:data.name};if(callbackOnly){queueMicrotask(()=>ok(out));return undefined}return Promise.resolve(out)}

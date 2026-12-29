@@ -1,4 +1,5 @@
-import {useMusicScene,playMatchSound} from './sound.js';
+import {playMatchSound} from './sound.js';
+import {useMatchCrowd} from './matchCrowd.js';
 import { displayKits2d } from './kitContrast.js';
 import './bars.js';
 import {calculateToMinute} from './matchCalculation.js';
@@ -11,6 +12,7 @@ import { html, useState, useEffect, useMemo, useRef } from './vendor/preact-htm.
 import { commentary } from '../sim/matchSession.js';
 import { matchClockLabel, matchClockLong, pkKicks } from '../sim/matchClock.js';
 import { goalNotices } from './goalOverlay.js';
+import { CUP_STAGES } from '../sim/success/consts.js';
 import { useMatchEffects, useKickoffFx, MatchEffects } from './matchEffects.js';
 import { NamedScore, useMatchMax, useGoalQueue, GoalOverlay, AttackBadge, PitchButtons, pitch2d, Commentary, StatsMenuButton } from './matchView.js';
 import { attackSign, attackSvg } from '../render/attackdir.js';
@@ -44,13 +46,13 @@ const SPEEDS = [1, 2, 5, 10, 30, 60];
 const BAR_SPEEDS = [1, 2, 5, 10]; // 代表の帯の速度ボタン（高校モードと同じ順送り。ハイライトは無い）
 // mode: 'watch'（観戦） | 'skip'（結果だけ）
 // intervene: 観戦中の戦術変更・交代を出す（日本代表だけ。Jリーグは今まで通り）
-export function MatchView({ prepared, clubName, mode, onFinish, onBack, intervene = false, nationalOpponent, intro }) {
+export function MatchView({ prepared, clubName, mode, onFinish, onBack, intervene = false, nationalOpponent, intro, end }) {
   const [vs, setVs] = useState(() => intro ?? null); // 試合前のVS紹介（開いたときの1回）。日本代表は自前の対戦紹介があるので渡さない
-  useMusicScene(vs?'match':null);
   const vsView = vs ? html`<${VsIntro} info=${vs} onDone=${() => setVs(null)}/>` : null;
   const [view, setView] = useState(null), [error, setError] = useState(''), [attempt, setAttempt] = useState(0);
   const {story,storyEnabled,setStoryEnabled}=useMatchStory(view);
   const [running, setRunning] = useState(false), [speed, setSpeed] = useState(intervene ? 2 : 10), [busy, setBusy] = useState(false), [menu, setMenu] = useState(false);
+  useMatchCrowd(view, running, !!vs); // 場内の音（試合中は BGM を止める）
   const [preferred3d, setMode3d] = usePreference('success.3d', true, { valid: (v) => typeof v === 'boolean' });
   const [fallback,setFallback]=useState(false),mode3d=preferred3d&&!fallback;
   const [atk, setAtk] = usePreference('match.attack', 'on', { valid: (v) => v === 'on' || v === 'off' }), atkArrow = useRef(null);
@@ -113,7 +115,7 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
       try {
         const v = await current.send('watch', { speed, trail: mode3d ? 16 : 0 });
         if (!alive.current || current!==client.current) return;
-        playMatchSound(v.events.slice(seen.current),v.cues);
+        playMatchSound(v.events.slice(seen.current),v.cues,v.kicks,speed);
         const scored = goalNotices(v.input, v.events, seen.current, v.frame.t).filter((g) => g.kind === 'pk'); // 得点・失点は試合の演出で出す
         if (fxCtx.current) effects.consume(v, { from: seen.current, speed, ...fxCtx.current });
         if (scored.length) setGoals((q) => [...q, ...scored]);
@@ -142,7 +144,7 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
   const controls={ex:ex,attack:atk,onAttack:()=>setAtk(atk==='on'?'off':'on'),arrowRef:atkArrow,mode3d,color,max,onMode:()=>fallback?setFallback(false):setMode3d(!mode3d),onMax:()=>toggleMax(!max),storyEnabled,setStoryEnabled,closeMenu:()=>setMenu(false)};
   const two = mode3d ? '' : pitchSvg() + (atk === 'on' && !bare ? attackSvg(ex, color || '#e8453c') : '') + pitch2d(f, colors, (k, slot) => view.players[k][slot]?.no ?? '');
   const playButton = html`<button class="primary" onClick=${() => setRunning(!running)}>${running ? '⏸ 止める' : f.t===0?'▶ 試合開始':'▶ 再開'}</button>`;
-  fxCtx.current = { persons, names };
+  fxCtx.current = { persons, names, end: end ?? { champion: prepared.cup?.stage === CUP_STAGES.length - 1 } };
   const speedSelect = html`<select aria-label="再生速度" value=${speed} onClick=${(e) => e.stopPropagation()} onChange=${(e) => { setSpeed(+e.currentTarget.value); setMenu(false); }}>${SPEEDS.map((n) => html`<option value=${n}>×${n}</option>`)}</select>`;
   const skipButton = html`<button disabled=${busy} onClick=${toResult}>⏭ スキップして結果へ</button>`;
   const doneButton = html`<button class="primary" disabled=${busy} onClick=${toResult}>次へ</button>`;

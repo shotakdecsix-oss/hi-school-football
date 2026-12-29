@@ -1,4 +1,5 @@
 import {playMatchSound} from './sound.js';
+import {useMatchCrowd} from './matchCrowd.js';
 import { displayKits2d } from './kitContrast.js';
 import './bars.js';
 import {calculateToMinute} from './matchCalculation.js';
@@ -17,6 +18,7 @@ import { standings } from '../sim/success/league.js';
 import { SCENES } from '../sim/success/scenes.js';
 import { matchClockLabel, matchClockLong, matchTimeLabel } from '../sim/matchClock.js';
 import { goalNotices } from './goalOverlay.js';
+import { CUP_STAGES } from '../sim/success/consts.js';
 import { useMatchEffects, useKickoffFx, MatchEffects } from './matchEffects.js';
 import { NamedScore, useMatchMax, useGoalQueue, GoalOverlay, AttackBadge, PitchButtons, pitch2d, Commentary, StatsMenuButton } from './matchView.js';
 import { attackSign, attackSvg } from '../render/attackdir.js';
@@ -134,6 +136,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack }) {
   const [mode, setMode] = useState(start), [result, setResult] = useState(null), [view, setView] = useState(null), [error, setError] = useState('');
   const {story,storyEnabled,setStoryEnabled}=useMatchStory(view);
   const [running, setRunning] = useState(start==='replay'), [speed, setSpeed] = useState(start === 'highlight' ? 2 : 10), [bubble, setBubble] = useState(null), [fruit, setFruit] = useState(0), [label, setLabel] = useState('');
+  useMatchCrowd(view, running, !!vs); // 場内の音（試合中は BGM を止める）
   const [preferred3d, setMode3d] = usePreference('success.3d', true, { valid: (v) => typeof v === 'boolean' });
   const [fallback,setFallback]=useState(false),mode3d=preferred3d&&!fallback;
   const { max, side, setSide, bare, blankTap, toggleMax } = useMatchMax();
@@ -228,7 +231,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack }) {
         const end = v.frame.t;
         if (jump) v.cues = []; // 飛ばした間の吹き出しは出さない
         else {
-          playMatchSound(v.events.slice(seen.current),v.cues);
+          playMatchSound(v.events.slice(seen.current),v.cues,v.kicks,speed);
           const scored = goalNotices(v.input, v.events, seen.current, end).filter((g) => mode === 'replay' || g.kind === 'pk'); // 得点・失点は試合の演出で出す（場面の再生だけ従来の表示）
           if (scored.length) setGoals((q) => [...q, ...scored]);
           if (mode !== 'replay') {
@@ -313,7 +316,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack }) {
   const names = prepared.sub ? ['自クラブ サブ組', `${prepared.opponent} サブ組`] : [prepared.teamName ?? '自クラブ', prepared.opponent], rules = view.input.rules, done = view.finished;
   const title = prepared.ntGame !== undefined ? `${prepared.teamName} 親善試合` : prepared.cup ? prepared.cup.name : prepared.camp ? 'キャンプ最終週の練習試合' : prepared.sub ? `サブ組の試合 第${prepared.round + 1}節` : `第${prepared.round + 1}節 ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'}`;
   const clock = done ? '試合終了' : matchClockLong(rules, view.events, f.t, f);
-  fxCtx.current = { persons, names };
+  fxCtx.current = { persons, names, end: { official: !prepared.camp && !prepared.sub, champion: prepared.ntCup ? prepared.ntCup.stage === '決勝' : prepared.cup?.stage === CUP_STAGES.length - 1 } };
   const atkEx = attackSign(f.half), color = colors?.[0]?.shirt;
   const controls={ex:atkEx,attack:atk,onAttack:()=>setAtk(atk==='on'?'off':'on'),arrowRef:atkArrow,mode3d,color,max,onMode:()=>fallback?setFallback(false):setMode3d(!mode3d),onMax:()=>toggleMax(!max),storyEnabled,setStoryEnabled,closeMenu:()=>setMenu(false)};
   let two = '', box = VIEWBOX;

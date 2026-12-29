@@ -27,7 +27,7 @@ export function ModeActions({label,busy,canContinue,onNew,onContinue,onLoad,stat
 }
 export function TitleModes({schoolHelp,actions,busy,saves}) {
   const [stage,setStage]=useState('title'),[selected,setSelected]=useState('hs');
-  useMusicScene('title:'+stage);
+  useMusicScene('title');
   const dialog=useRef(null),[help,setHelp]=useState(null);
   const mode=MODES.find(m=>m.key===selected);
   const showHelp=m=>{setHelp(m);dialog.current.showModal();};

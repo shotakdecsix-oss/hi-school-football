@@ -1,0 +1,38 @@
+{
+ "name": "b282b",
+ "run": 41,
+ "url": "https://github.com/shotakdecsix-oss/hi-school-football/actions/runs/52430079459",
+ "complete": true,
+ "runs": [
+  {
+   "id": "speed2",
+   "sha": "7eaa3d280e5f76710a76c7dfefa30f3d4f128485",
+   "ref": "",
+   "command": "node tools/_off.mjs --offv speed2 --only off --d 6 --n 1600 --seed 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    2761
+   ],
+   "retried": [],
+   "output": "能力の効き（回帰）  1600試合（種 1〜1600）  規定 league  足す値 ±6  1試合の得点 1.76 - 1.81  得点差の残りのばらつき 1.93  R² 0.009\n傾き β = そのグループが+1（全員）のときの得点差/試合。t = β/SE（2未満は0と区別できない）\n動き出し（OFF）  0.036 ±0.009  t=3.8  #\n切片 -0.052 ±0.048（0に近いほど、チーム0・1に偏りなし）   Σβ（全グループ+1） 0.036   Σβ÷得点合計 0.010\n"
+  },
+  {
+   "id": "all2",
+   "sha": "7eaa3d280e5f76710a76c7dfefa30f3d4f128485",
+   "ref": "",
+   "command": "node tools/_off.mjs --offv all2 --only off --d 6 --n 1600 --seed 1",
+   "shards": 1,
+   "done": 1,
+   "missing": [],
+   "errors": {},
+   "seconds": [
+    2461
+   ],
+   "retried": [],
+   "output": "能力の効き（回帰）  1600試合（種 1〜1600）  規定 league  足す値 ±6  1試合の得点 1.84 - 1.90  得点差の残りのばらつき 2.00  R² 0.007\n傾き β = そのグループが+1（全員）のときの得点差/試合。t = β/SE（2未満は0と区別できない）\n動き出し（OFF）  0.033 ±0.010  t=3.4  #\n切片 -0.063 ±0.050（0に近いほど、チーム0・1に偏りなし）   Σβ（全グループ+1） 0.033   Σβ÷得点合計 0.009\n"
+  }
+ ]
+}

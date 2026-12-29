@@ -1,27 +1,16 @@
 // 全国優勝の演出用。音源は端末内で作り、音量設定とブラウザーの許可に従う。
-import {effectsEnabled,playSample} from './sound.js';
+import {effectsEnabled,playSample,primeEffects,liveContext} from './sound.js';
 import {readPreference} from './preferences.js';
 
 export const CROWD_SOUND_KEY='crowdSound';
 export const GOAL_SOUND_KEY='match.goalSound';
-let context;
-function audioContext(){
-  const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
-  if(!Audio)return null;
-  try{return context??=new Audio();}catch{return null;}
-}
 function enabled(){return readPreference(CROWD_SOUND_KEY,true,{valid:v=>typeof v==='boolean'});}
 function goalEnabled(){return readPreference(GOAL_SOUND_KEY,true,{valid:v=>typeof v==='boolean'});}
-export function primeCrowdSound(){
-  const unlock=()=>{if(!enabled()&&!goalEnabled())return;const c=audioContext();if(c&&c.state!=='running')c.resume().catch(()=>{});};
-  // iOS のタッチ操作では pointerdown より後に再生が許可される場合がある。
-  const events=['pointerdown','pointerup','touchend','click','keydown'];
-  for(const event of events)document.addEventListener(event,unlock,true);
-  return()=>{for(const event of events)document.removeEventListener(event,unlock,true);};
-}
+// 効果音・BGM と同じ context を使う（解禁と回復は sound.js）。
+export function primeCrowdSound(){return primeEffects();}
 export function playCrowdSound(){
   if(!effectsEnabled()||!enabled())return;
-  const c=audioContext();if(!c||c.state!=='running')return;
+  const c=liveContext();if(!c)return;
   return playSample('cheer',()=>synthCrowd(c));
 }
 function synthCrowd(c){
@@ -43,7 +32,7 @@ function synthCrowd(c){
 
 export function playGoalSound(){
   if(!effectsEnabled()||!goalEnabled())return;
-  const c=audioContext();if(!c||c.state!=='running')return;
+  const c=liveContext();if(!c)return;
   return playSample('goal',()=>synthGoal(c));
 }
 function synthGoal(c){

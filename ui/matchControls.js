@@ -1,7 +1,7 @@
 import {html,render,useEffect,useRef,useState} from './vendor/preact-htm.js';
 import {usePreference} from './preferences.js';
 import {AttackBadge,PitchButtons} from './matchView.js';
-import {BGM_KEY,EFFECTS_KEY} from './sound.js';
+import {BGM_KEY,EFFECTS_KEY,audioDiagnostics} from './sound.js';
 import {GOAL_SOUND_KEY,CROWD_SOUND_KEY} from './crowdSound.js';
 import {matchStory,recentStoryCues} from '../sim/matchStory.js';
 
@@ -39,7 +39,13 @@ export function SoundSettings(){
     <label>効果音<input type="checkbox" checked=${effects} onChange=${e=>setEffects(e.currentTarget.checked)}/></label>
     <label>ゴール音を出す<input type="checkbox" checked=${goal} onChange=${e=>setGoal(e.currentTarget.checked)}/></label>
     <label>歓声を出す<input type="checkbox" checked=${crowd} onChange=${e=>setCrowd(e.currentTarget.checked)}/></label>
+    <${AudioDiag}/>
   </div>`;
+}
+// 不具合の報告用（画面を撮って送る）。押すと今の状態に更新する。
+function AudioDiag(){
+  const [d,setD]=useState(null);
+  return html`<button type="button" class="sound-diag" onClick=${()=>setD(audioDiagnostics())}>${d?html`音の状態 ${d.state}（${d.time}秒） ・ BGM ${d.bgm} ・ 効果音 ${d.effects}<br/>再開 ${d.resumes}回 ・ 作り直し ${d.recreated}回 ・ 直近の中断 ${d.interrupted||'なし'}<br/>直近のエラー ${d.error||'なし'}`:'音の診断（押すと表示・更新）'}</button>`;
 }
 
 // 2D・3Dで操作と設定の入口を共有する。3D固有の設定は settings に渡す。

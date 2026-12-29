@@ -197,6 +197,7 @@ await import('./sponsor.js');
 await import('./yearCycle.js');
 await import('./cupPath.js');
 await import('./yearEvents.js');
+await import('./nationalStanding.js');
 await import('./vendorVisit.js');
 await import('./equipment.js');
 await import('./diag.js');

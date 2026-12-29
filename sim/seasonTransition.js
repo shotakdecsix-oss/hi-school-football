@@ -6,7 +6,7 @@ import {processTrainingDay,initializePlayerTraining} from './training.js';
 import {addGenerationNotice,graduateCareer} from './generation.js';
 import {baseSetup,saveBaseSetup} from './friendly.js';
 import {NAME_MATERIALS} from './materials.js';
-import {ensureCandidates,enrollRecruits} from './recruiting.js';
+import {ensureCandidates,enrollRecruits,admittedRecruits} from './recruiting.js';
 import {updateStanding,intakeOf} from './standing.js';
 import {payClubIncome,clubIncomeOf} from './clubIncome.js';
 import {offerSponsor} from './sponsor.js';
@@ -36,6 +36,7 @@ export function startNextSeason(state) {
   const reason=transitionReason(state);if(reason)throw new Error(reason);
   const next=structuredClone(state),year=calendar(state.clock.day).season;
   ensureCandidates(next);
+  const admitted=admittedRecruits(state,year+1); // 2/5 の発表と同じ材料で、何も書き換える前に決める
   // 3月31日の練習も一度だけ終える。旧年度の人員・学年で処理する。
   next.clock.day=dayFromDate(year+1,4,1);
   processTrainingDay(next,state.clock.day);
@@ -68,7 +69,7 @@ export function startNextSeason(state) {
     next.club.training.baseline[p.id]=p.play.ab.slice();
   }
   updateStanding(next,year); // 学校の格を、今年度の成績へ寄せる
-  const recruited=enrollRecruits(next,year+1),intake=intakeOf(next,'general');
+  const recruited=enrollRecruits(next,year+1,admitted),intake=intakeOf(next,'general');
   const general=addPlayers(next,NAME_MATERIALS,next.ownSchool,Array(recruited.roles.length).fill(1),year+1,recruited.roles,0,intake.thr,intake.shift);
   for(const id of general)recordTraitAdmission(next.persons[id],next.clock.day,next.meta.seed);
   const entrants=[...recruited.joined,...general];

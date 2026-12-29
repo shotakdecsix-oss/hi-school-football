@@ -1,4 +1,5 @@
 import {playMatchSound} from './sound.js';
+import {useMatchCrowd} from './matchCrowd.js';
 import { displayKits2d } from './kitContrast.js';
 import './bars.js';
 import {calculateToMinute} from './matchCalculation.js';
@@ -134,6 +135,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack }) {
   const [mode, setMode] = useState(start), [result, setResult] = useState(null), [view, setView] = useState(null), [error, setError] = useState('');
   const {story,storyEnabled,setStoryEnabled}=useMatchStory(view);
   const [running, setRunning] = useState(start==='replay'), [speed, setSpeed] = useState(start === 'highlight' ? 2 : 10), [bubble, setBubble] = useState(null), [fruit, setFruit] = useState(0), [label, setLabel] = useState('');
+  useMatchCrowd(view, running); // 場内の音（試合中は BGM を止める）
   const [preferred3d, setMode3d] = usePreference('success.3d', true, { valid: (v) => typeof v === 'boolean' });
   const [fallback,setFallback]=useState(false),mode3d=preferred3d&&!fallback;
   const { max, side, setSide, bare, blankTap, toggleMax } = useMatchMax();

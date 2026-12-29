@@ -1,4 +1,5 @@
 import {playMatchSound} from './sound.js';
+import {useMatchCrowd} from './matchCrowd.js';
 import { displayKits2d } from './kitContrast.js';
 import {MatchPresetPicker} from './formationPreview.js';
 import {MatchHud} from './matchHud.js';
@@ -184,6 +185,7 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
   const matchDay = record?.day ?? session.fixtureDay ?? session.day; // 公式戦の日付は、保存した日程と揃える。
   const rules = session.input.rules, maxMinute = 2 * (rules.half + rules.et);
   const [view, setView] = useState(null), [running, setRunning] = useState(false), [busy, setBusy] = useState(true);
+  useMatchCrowd(view, running); // 場内の音（試合中は BGM を止める）
   const runningRef = useRef(false), rpWas = useRef(false); runningRef.current = running;
   const onReplay = on => { if (on) { rpWas.current = runningRef.current; setRunning(false); } else if (rpWas.current) { rpWas.current = false; setRunning(true); } }; // 3Dのリプレイ中は試合を止める
   const [attempt, setAttempt] = useState(0), [error, setError] = useState(''), [status, setStatus] = useState(replay ? '記録を照合中…' : 'キックオフの準備中…');

@@ -113,18 +113,20 @@ async function fetchData(name){const r=await fetch(assetUrl(name));if(!r.ok)thro
 // 古い webkit は callback 形式だけ。新しい形式の Promise も受ける。
 function decode(c,data){return new Promise((ok,no)=>{const fail=e=>no(e||new Error('decode 失敗'));c.decodeAudioData(data,ok,fail)?.then?.(ok,fail);});}
 const samples=new Map();
-function loadSample(name){
+export function loadSample(name){
  if(!ctx?.decodeAudioData||typeof fetch!=='function')return null;
  let entry=samples.get(name);
  if(!entry){entry={};samples.set(name,entry);entry.promise=fetchData(name).then(d=>decode(ctx,d)).then(b=>entry.buffer=b).catch(e=>{samples.delete(name);note('読込 '+name,e);throw e;});}
  return entry.promise;
 }
-export function playSample(name,fallback){
+export function playSample(name,fallback,volume=1){
  let stopped=false,source=null;const asked=Date.now();
  const fail=()=>{if(!stopped&&liveContext())try{fallback?.();}catch{}};
  const start=buffer=>{
   if(stopped||Date.now()-asked>LATE_MS||!liveContext())return;
-  try{source=ctx.createBufferSource();source.buffer=buffer;source.connect(sampleGain);const s=source;s.onended=()=>s.disconnect();s.start(0);}catch(e){note('再生 '+name,e);fail();}
+  try{source=ctx.createBufferSource();source.buffer=buffer;const s=source;let out=null;
+   if(volume!==1){out=ctx.createGain();out.gain.value=volume;out.connect(sampleGain);}
+   s.connect(out??sampleGain);s.onended=()=>{s.disconnect();out?.disconnect();};s.start(0);}catch(e){note('再生 '+name,e);fail();}
  };
  const ready=samples.get(name)?.buffer;
  if(ready)start(ready);else{const loading=loadSample(name);if(loading)loading.then(start,fail);else fail();}
@@ -134,6 +136,26 @@ export function playSample(name,fallback){
 // --- BGM（展開した音は大きいので、持つのは今の1曲だけ。切り替えの間だけ前後の2曲） ---
 // bgm=いまの曲、pending=読み込み中の次の曲、fading=下げている途中の前の曲。
 let scene=null,selected=-1,bgm=newTrack(-1),pending=null,fading=null;
+// 試合画面では BGM を鳴らさない。戻るのは場面の反映（SETTLE_MS）を待ってから。
+const mutes=new Set(),listeners=new Set();let muted=false,fadeIn=false,unmute=null;
+export function setMusicMuted(key,on){
+ if(on)mutes.add(key);else mutes.delete(key);
+ clearTimeout(unmute);
+ if(mutes.size){muted=true;syncMusic();}
+ else unmute=setTimeout(()=>{muted=false;fadeIn=true;if(bgm.index!==selected&&!bgm.source)bgm=newTrack(-1);syncMusic();},SETTLE_MS+50);
+}
+// 場内の音（crowdSound.js）が、context の回復・作り直し・表示の切替に合わせるための窓口。
+export function onAudioSync(fn){listeners.add(fn);}
+export function audioBus(){return ctx&&unlocked&&ctx.state!=='closed'&&!globalThis.document?.hidden?ctx:null;}
+function fadeOutMusic(){
+ const s=bgm.source;if(!s)return;
+ if(ctx.state!=='running'){stopMusic();return;}
+ endFade();
+ const g=bgm.gain,t=ctx.currentTime;bgm.source=null;bgm.offset=(t+FADE_S-bgm.startedAt)%(s.buffer.duration||1)||0;
+ fading={source:s,gain:g};
+ s.onended=()=>{release(s,g);if(fading?.source===s){fading=null;syncMusic();}};
+ g.gain.setValueAtTime(1,t);g.gain.linearRampToValueAtTime(0,t+FADE_S);s.stop(t+FADE_S);
+}
 function newTrack(index){return {index,buffer:null,source:null,gain:null,startedAt:0,offset:0,loading:false,failedAt:0};}
 function compact(b){
  if(!b.getChannelData)return b;
@@ -203,7 +225,7 @@ function start(track,fade){
 // 前の曲を下げながら次の曲を上げる。下げ終えた source は止めて手放す。
 function crossfade(next){
  const old=bgm.source,gain=bgm.gain,t=ctx.currentTime;bgm=next;
- if(!old)return start(bgm,false);
+ if(!old){start(bgm,fadeIn);fadeIn=false;return;}
  if(ctx.state!=='running'){try{old.stop();}catch{}release(old,gain);return start(bgm,false);}
  fading={source:old,gain};
  old.onended=()=>{release(old,gain);if(fading?.source===old){fading=null;syncMusic();}};
@@ -212,8 +234,11 @@ function crossfade(next){
 }
 // 鳴っていれば何もしない。context が止まっている間は音源も止まったままで、再開すると続きから鳴る。
 function syncMusic(){
+ for(const fn of listeners)try{fn();}catch(e){note('場内の音',e);}
  if(!scene||!bgmEnabled()||!unlocked||!ctx||ctx.state==='closed'||globalThis.document?.hidden){stopMusic();return;}
  try{
+  if(muted){pending=null;fadeOutMusic();return;}
+  if(fading&&!bgm.source)return;
   if(bgm.index===selected)pending=null;
   // フェード中は次に進まない（終わってから切り替える。3曲以上は重ならない）。
   else if(!fading){
@@ -222,7 +247,7 @@ function syncMusic(){
    if(!pending.loading&&Date.now()-pending.failedAt>=RETRY_MS)loadMusic(pending);
   }
   // 次の曲の準備ができるまでは、前の曲を流し続ける。
-  if(bgm.buffer&&!bgm.source)start(bgm,false);
+  if(bgm.buffer&&!bgm.source){start(bgm,fadeIn);fadeIn=false;}
  }catch(e){note('BGM再生',e);}
 }
 // 設定の「音の診断」用。
@@ -230,6 +255,6 @@ export function audioDiagnostics(){
  const label=track=>track&&track.index>=0?` bgm${String(track.index+1).padStart(2,'0')}`:'';
  const now=bgm.source?(ctx?.state==='running'?'再生中':'停止中'):pending?.loading?'読込中':pending?.failedAt?'読込失敗':'停止中';
  const next=bgm.source&&pending?`（次${label(pending)} ${pending.loading?'読込中':pending.failedAt?'読込失敗':'待ち'}）`:'';
- const music=!bgmEnabled()?'オフ':!scene?'曲なしの画面':!unlocked?'操作待ち':now+label(bgm.source?bgm:pending??bgm)+next;
+ const music=!bgmEnabled()?'オフ':muted?'試合中は停止':!scene?'曲なしの画面':!unlocked?'操作待ち':now+label(bgm.source?bgm:pending??bgm)+next;
  return {state:ctx?.state??'未作成',time:ctx?Math.round(ctx.currentTime??0):0,bgm:music,effects:effectsEnabled()?'オン':'オフ',...report};
 }

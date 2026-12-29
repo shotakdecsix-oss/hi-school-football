@@ -336,3 +336,4 @@ await import('./kitContrast.js');
 
 await import('./soundEffects.js');
 await import('./music.js');
+(await import('node:child_process')).execFileSync(process.execPath,[(await import('node:url')).fileURLToPath(new URL('./matchCrowd.js',import.meta.url))],{stdio:'inherit'});

@@ -7,6 +7,7 @@ import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+const { NATIONAL_HISTORICAL_TACTICS } = await import('../../data/nationalHistoricalTactics.js');
 const root = resolve(fileURLToPath(new URL('../../', import.meta.url)));
 const output = process.argv[2];
 if (output) await mkdir(output, { recursive: true });
@@ -51,9 +52,21 @@ async function seed(page) {
   });
 }
 
+async function openPresetTab(page) {
+  const screen = page.locator('.tactics-screen');
+  await screen.waitFor();
+  const show = screen.getByRole('button', { name: /タブを表示/ });
+  if (await show.count()) await show.click();
+  await screen.getByRole('button', { name: 'プリセット', exact: true }).click();
+}
+async function saveDraft(page) {
+  await page.getByRole('button', { name: /設定を保存/ }).click();
+}
+
 async function openTactics(page, mode) {
   if (mode === 'school') {
     await page.goto(base + '/game.html');
+    await button(page, 'モード選択へ').click();
     await button(page.getByRole('group', { name: '高校監督の開始' }), '続きから').click();
     await button(page, '戦術').click();
   } else if (mode === 'pro') {
@@ -63,6 +76,7 @@ async function openTactics(page, mode) {
     await page.goto(base + '/national.html?go=continue');
     await button(page, '戦術').click();
   }
+  if (mode !== 'pro') await openPresetTab(page);
   await button(page, '共用プリセットに保存').waitFor();
   await button(page, '共用プリセットを呼び出す').waitFor();
 }
@@ -104,9 +118,12 @@ async function visibleCharacters(page) {
     const dialog = document.querySelector('dialog[open]');
     if (!dialog) return countVisible(document.body);
     const count = countVisible(dialog), covered = dialog.getBoundingClientRect();
+    // 閉じる→開き直すで画面が一覧へ戻らないように、この間の close イベントは止める
+    const block = event => event.stopImmediatePropagation();
+    window.addEventListener('close', block, true);
     dialog.close();
     try { return count + countVisible(document.body, covered); }
-    finally { dialog.showModal(); }
+    finally { dialog.showModal(); setTimeout(() => window.removeEventListener('close', block, true), 100); }
   });
 }
 
@@ -131,9 +148,9 @@ async function schoolOrNationalSave(page, mode) {
   const before = await saved();
   await apply(page, '自由な配置');
   assert.deepEqual(await saved(), before);
-  await page.locator('.tactics-screen .bar-tabs > button').last().click();
+  await saveDraft(page);
   if (mode === 'school') await button(page.getByRole('dialog', { name: '操作の確認' }), '続ける').click();
-  await page.locator('.tactics-library-bar').getByText('下書きに反映しました', { exact: true }).waitFor({ state: 'hidden' });
+  await page.locator('.tactics-library-bar').getByText('下書き反映', { exact: true }).waitFor({ state: 'hidden' });
   const after = await saved();
   assert.equal(after.team.line, 1);
   assert.equal(after.shape.pos.length, 11);
@@ -146,7 +163,7 @@ async function proCancel(page, dimensions) {
     return { setup: (await store.latest()).state.setup, slots: (await store.list()).map(({ id, revision }) => ({ id, revision })) };
   });
   const rows = page.locator('.pro-pick');
-  const formation = page.getByLabel('陣形');
+  const formation = page.locator('select').filter({ has: page.locator('option', { hasText: '4-2-3-1' }) }).first();
   const before = await setup(), lineup = await rows.allTextContents();
   const tactics = page.locator('.compact-tactics');
   await button(tactics, '守備').click();
@@ -234,6 +251,17 @@ async function historicalStorageFailure(browser, missing) {
   await page.close();
 }
 
+async function assertUseInView(page, year, dimensions) {
+  const box = await button(page, '下書きに反映').evaluate(el => {
+    const rect = el.getBoundingClientRect(), dialog = el.closest('dialog');
+    return { top: rect.top, bottom: rect.bottom, height: innerHeight,
+      hit: el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)),
+      overflowX: dialog.scrollWidth - dialog.clientWidth, overflowY: dialog.scrollHeight - dialog.clientHeight };
+  });
+  console.log(`確認 ${year} ${dimensions}: ボタン下端 ${Math.round(box.bottom)}/${box.height} はみ出し 横${box.overflowX} 縦${box.overflowY}`);
+  assert.ok(box.hit && box.top >= 0 && box.bottom <= box.height, `${year} ${dimensions}: 下書きに反映が画面外`);
+}
+
 const historicalRows = page => page.locator('.library-entry strong');
 async function historicalNational(page, dimensions) {
   async function saved() {
@@ -254,14 +282,17 @@ async function historicalNational(page, dimensions) {
   await page.getByText('30 / 30件', { exact: true }).waitFor();
   await button(page, '歴代の戦術').click();
   assert.deepEqual((await historicalRows(page).allTextContents()).map(name => name.slice(0, 4)), ['1998', '2002', '2006', '2010']);
-  assert.equal(await page.getByRole('button', { name: /名前を変更|削除/ }).count(), 0);
+  assert.equal(await page.getByRole('dialog').getByRole('button', { name: /名前を変更|削除/ }).count(), 0);
   await captureHistorical(page, 'list', dimensions);
   assert.ok(await button(page, '次へ').evaluate(el => el.getBoundingClientRect().bottom <= el.closest('dialog').getBoundingClientRect().bottom));
   for (const year of [1998, 2002, 2006]) {
     await page.locator('.library-entry').filter({ hasText: String(year) }).click();
     await captureHistorical(page, `confirm-${year}`, dimensions, false);
+    await assertUseInView(page, year, dimensions);
     await button(page, '戦術の備考').click();
     await captureHistorical(page, `details-${year}`, dimensions, false);
+    const over = await page.locator('dialog[open]').evaluate(el => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]);
+    console.log(`確認 ？${year} ${dimensions}: はみ出し 横${over[0]} 縦${over[1]}`);
     await button(page, '確認へ戻る').click();
     await button(page, '一覧へ').click();
   }
@@ -271,55 +302,64 @@ async function historicalNational(page, dimensions) {
   for (const year of [2014, 2018, 2022, 2026]) {
     await page.locator('.library-entry').filter({ hasText: String(year) }).click();
     await captureHistorical(page, `confirm-${year}`, dimensions, false);
+    await assertUseInView(page, year, dimensions);
     await button(page, '戦術の備考').click();
     await captureHistorical(page, `details-${year}`, dimensions, false);
+    const over = await page.locator('dialog[open]').evaluate(el => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]);
+    console.log(`確認 ？${year} ${dimensions}: はみ出し 横${over[0]} 縦${over[1]}`);
     await button(page, '確認へ戻る').click();
     await button(page, '一覧へ').click();
   }
   await button(page, '前へ').click();
   await page.locator('.library-entry').filter({ hasText: '2010' }).click();
-  await page.getByRole('img', { name: /陣形 4-1-4-1/ }).waitFor();
-  assert.equal(await page.getByRole('meter', { name: 'ライン高さ' }).getAttribute('aria-valuenow'), '-1');
-  await page.getByText(/役割・ゾーン・10人配置は標準/).waitFor();
+  await page.getByRole('img', { name: /6局面の立ち位置/ }).waitFor();
+  await page.getByRole('dialog').getByText(/4-1-4-1/).first().waitFor();
+  await page.getByText(/役割・6局面の配置もこの大会のものになります/).waitFor();
+  assert.equal(await page.getByLabel('個人指示も入れる').isChecked(), false);
   await captureHistorical(page, 'confirm', dimensions);
+  await assertUseInView(page, 2010, dimensions);
   await button(page, '戦術の備考').click();
   await page.getByText(/確度 高/).waitFor();
   await captureHistorical(page, 'details', dimensions);
   await button(page, '確認へ戻る').click();
   await button(page.getByRole('dialog'), '閉じる').click();
   assert.deepEqual(await saved(), before);
-  assert.equal(await page.locator('.tactics-library-bar').getByText('下書きに反映しました').count(), 0);
+  assert.equal(await page.locator('.tactics-library-bar').getByText('下書き反映').count(), 0);
 
   await button(page, '共用プリセットを呼び出す').click();
   await button(page, '歴代の戦術').click();
   await page.locator('.library-entry').filter({ hasText: '2010' }).click();
   await button(page, '下書きに反映').click();
   await captureHistorical(page, 'applied-2010', dimensions);
-  await page.locator('.nat-tactics .bar-head > button:first-child').click();
+  await page.getByRole('button', { name: /戻る/ }).first().click();
   await page.getByRole('button', { name: /保存せず戻る/ }).click();
   await button(page, '戦術').click();
+  await openPresetTab(page);
   assert.deepEqual(await saved(), before);
-  assert.equal(await page.locator('.tactics-library-bar').getByText('下書きに反映しました').count(), 0);
+  assert.equal(await page.locator('.tactics-library-bar').getByText('下書き反映').count(), 0);
 
-  for (const [year, formation] of [[1998, '3-4-1-2'], [2006, '4-2-2-2']]) {
+  for (const year of [1998, 2006, 2022]) {
+    const entry = NATIONAL_HISTORICAL_TACTICS.find(item => item.year === year);
     const current = await saved();
     await button(page, '共用プリセットを呼び出す').click();
     await button(page, '歴代の戦術').click();
+    if (year > 2010) await button(page, '次へ').click();
     await page.locator('.library-entry').filter({ hasText: String(year) }).click();
-    await page.getByRole('img', { name: new RegExp(`陣形 ${formation}`) }).waitFor();
     await button(page, '下書きに反映').click();
     assert.deepEqual(await saved(), current);
     await captureHistorical(page, `applied-${year}`, dimensions);
-    await page.locator('.tactics-screen .bar-tabs > button').last().click();
-    await page.locator('.tactics-library-bar').getByText('下書きに反映しました', { exact: true }).waitFor({ state: 'hidden' });
+    await saveDraft(page);
+    await page.locator('.tactics-library-bar').getByText('下書き反映', { exact: true }).waitFor({ state: 'hidden' });
     const after = await saved();
     const preset = after.presets.find(({ id }) => id === after.lineup.tactic);
-    assert.ok(Object.values(preset.team).every(value => value === 0));
-    assert.equal(preset.shape.pos.length, 11);
+    assert.deepEqual(preset.team, entry.tactics);
+    if (entry.shape) assert.deepEqual(preset.shape.pos, entry.shape);
+    else assert.equal(preset.shape.def, entry.formation);
+    assert.deepEqual(preset.zones, entry.zones);
     await openTactics(page, 'national');
     assert.deepEqual(await saved(), after);
   }
-  console.log(`OK 日本代表: 30件満杯、取り消し、自由配置2件、設定保存と再読込 ${dimensions}`);
+  console.log(`OK 日本代表: 30件満杯、取り消し、1998・2006・2022の反映、設定保存と再読込 ${dimensions}`);
 }
 try {
   browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' });

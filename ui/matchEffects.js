@@ -1,4 +1,4 @@
-import {playEffect} from './sound.js';
+import {playEffect,playMatchEnd} from './sound.js';
 // 試合の演出（得点・決定機・カード・交代・前後半の区切り・終了・見せ場の帯）の共通部品。
 // 高校（matches.js）・サクセス（successMatch.js）・Jリーグ/代表（proMatch.js）が同じ順序で出す。表示だけで、試合には影響しない。
 import {html,useEffect,useRef} from './vendor/preact-htm.js';
@@ -13,7 +13,7 @@ export function useMatchEffects() {
   const once = useRef(new Set()), done = useRef(false), extreme = useRef({}), seen = useRef(0);
   const first = key => { if (once.current.has(key)) return false; once.current.add(key); return true; };
   // 進行の応答 v を受けるたびに呼ぶ。from = 前回見た出来事の数。戻り値は退場の場面の時刻（なければ null）
-  function consume(v, {from = seen.current, speed, persons, names, spectator = false, grades = null}) {
+  function consume(v, {from = seen.current, speed, persons, names, spectator = false, grades = null, end = null}) {
     seen.current = v.events.length;
     if (!v.frame) return null;
     const showCuts = !spectator && speed <= CUT_MAX_SPEED;
@@ -25,6 +25,8 @@ export function useMatchEffects() {
     if (halfAt >= from && halfAt >= 0 && !v.finished && first('ht')) scenes.push({kind: 'ht', t: v.frame.t, score: v.frame.score.slice(), shots: v.shots.slice()});
     if (v.finished && !done.current) {
       const [a, b] = v.frame.score, pk = v.events.some(e => e[1] === EV.PK) ? v.frame.pk.slice() : null, d = a - b || (pk ? pk[0] - pk[1] : 0);
+      // end = {official, champion, cheerLater}。観戦だけの試合はジングルを出さない
+      playMatchEnd({...end, win: !spectator && d > 0, official: end?.official ?? true});
       scenes.push({kind: 'ft', t: v.frame.t, score: [a, b], pk, shots: v.shots.slice(), outcome: spectator ? null : d > 0 ? 'win' : d < 0 ? 'lose' : 'draw'});
     }
     if (v.finished) done.current = true;

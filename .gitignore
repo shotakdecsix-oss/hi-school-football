@@ -12,3 +12,15 @@ survive.mp3
 speedrush.mp3
 toumei.mp3
 komorebi.mp3
+# 再配布できない効果音・ジングル（Vercel Blob の sfx/ に置く）
+sfx/
+save.mp3
+applause.mp3
+levelup.mp3
+win.mp3
+champion.mp3
+*歓声*
+*拍手*
+*レベルアップ*
+*ひらめく*
+*ホイッスル*

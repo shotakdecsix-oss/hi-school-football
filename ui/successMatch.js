@@ -18,6 +18,7 @@ import { standings } from '../sim/success/league.js';
 import { SCENES } from '../sim/success/scenes.js';
 import { matchClockLabel, matchClockLong, matchTimeLabel } from '../sim/matchClock.js';
 import { goalNotices } from './goalOverlay.js';
+import { CUP_STAGES } from '../sim/success/consts.js';
 import { useMatchEffects, useKickoffFx, MatchEffects } from './matchEffects.js';
 import { NamedScore, useMatchMax, useGoalQueue, GoalOverlay, AttackBadge, PitchButtons, pitch2d, Commentary, StatsMenuButton } from './matchView.js';
 import { attackSign, attackSvg } from '../render/attackdir.js';
@@ -315,7 +316,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack }) {
   const names = prepared.sub ? ['自クラブ サブ組', `${prepared.opponent} サブ組`] : [prepared.teamName ?? '自クラブ', prepared.opponent], rules = view.input.rules, done = view.finished;
   const title = prepared.ntGame !== undefined ? `${prepared.teamName} 親善試合` : prepared.cup ? prepared.cup.name : prepared.camp ? 'キャンプ最終週の練習試合' : prepared.sub ? `サブ組の試合 第${prepared.round + 1}節` : `第${prepared.round + 1}節 ${prepared.fixture.isHome ? 'ホーム' : 'アウェー'}`;
   const clock = done ? '試合終了' : matchClockLong(rules, view.events, f.t, f);
-  fxCtx.current = { persons, names };
+  fxCtx.current = { persons, names, end: { official: !prepared.camp && !prepared.sub, champion: prepared.ntCup ? prepared.ntCup.stage === '決勝' : prepared.cup?.stage === CUP_STAGES.length - 1 } };
   const atkEx = attackSign(f.half), color = colors?.[0]?.shirt;
   const controls={ex:atkEx,attack:atk,onAttack:()=>setAtk(atk==='on'?'off':'on'),arrowRef:atkArrow,mode3d,color,max,onMode:()=>fallback?setFallback(false):setMode3d(!mode3d),onMax:()=>toggleMax(!max),storyEnabled,setStoryEnabled,closeMenu:()=>setMenu(false)};
   let two = '', box = VIEWBOX;

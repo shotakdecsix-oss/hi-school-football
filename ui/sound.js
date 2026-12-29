@@ -7,7 +7,15 @@ import {CUE,PLAYC} from '../engine/cue.js';
 export const EFFECTS_KEY='sound.effects', BGM_KEY='sound.bgm';
 // すべての音を1つの AudioContext で鳴らす。iPhone は <audio> と混ぜると context が止まりやすいので使わない。
 let ctx,master,musicGain,sampleGain,unlocked=false,unbind=null,last=-Infinity,lastSelect=-Infinity;const variants=Object.create(null);
-const kinds=new Set(['whistleStart','whistleFoul','whistleEnd','kick','shot','net','save','select','level']);
+const kinds=new Set(['whistleStart','whistleFoul','whistleEnd','kick','shot','net','save','near','select','ok','cancel','level','hirameki']);
+// 'sfx/…' は再配布できない素材。BGM と同じ Blob（BGM.base）に置く。空の間・読めないときは合成音か無音。
+const SFX={shot:'shot',save:'sfx/save',near:'sfx/save',select:'ui-select',ok:'ui-ok',cancel:'ui-cancel',level:'sfx/levelup',net:'goal-net',hirameki:'sfx/hirameki'};
+// 今の素材の置き換え先（Blob）。割り当てはこの表だけで変えられる。空の間・読めないときは今の素材。
+// ゴール=歓声と拍手1、全国優勝の歓声=歓声と拍手2、短い笛=警官のホイッスル1、長い笛=警官のホイッスル2
+const REPLACE={goal:'sfx/goal',cheer:'sfx/cheer-champion','whistle-short':'sfx/whistle-short','whistle-long':'sfx/whistle-long'};
+const VOLUME={shot:.7,select:.2,ok:.25,cancel:.2,save:.7,near:.55,level:.7,net:1.2,hirameki:.7};
+const UI=new Set(['select','ok','cancel']),CANCEL=/戻る|閉じる|キャンセル|取り?消|やめる|✕|×/;
+const SAVE_GAP=6;let lastSave=-Infinity,lastNet=-Infinity;
 const BGM_RATE=22050,STUCK_MS=1000,RETRY_MS=5000,LATE_MS=1500,LOAD_MS=20000,FADE_S=1;
 export function effectsEnabled(){return readPreference(EFFECTS_KEY,true,{valid:v=>typeof v==='boolean'});}
 export function bgmEnabled(){return readPreference(BGM_KEY,true,{valid:v=>typeof v==='boolean'});}
@@ -23,7 +31,7 @@ function createContext(){
  const gain=v=>{const g=ctx.createGain();g.gain.value=v;g.connect(ctx.destination);return g};
  master=gain(.25);musicGain=gain(.12);sampleGain=gain(.6);
  ctx.onstatechange=onState;
- last=lastSelect=lastKick=-Infinity;stale=false;waitingSince=0;probe={t:-1,at:0};
+ last=lastSelect=lastKick=lastSave=lastNet=-Infinity;stale=false;waitingSince=0;probe={t:-1,at:0};
 }
 function onState(){
  if(!ctx)return;
@@ -70,21 +78,26 @@ export function primeEffects(){
   // 古い iOS は、操作中に一度音源を鳴らすと解禁される。
   if(ctx.state!=='running'&&ctx.createBufferSource){const s=ctx.createBufferSource();s.buffer=ctx.createBuffer(1,1,22050);s.connect(ctx.destination);s.start(0);}
   wake();syncMusic();
-  for(const name of ['whistle-short','whistle-long','goal','cheer'])loadSample(name)?.catch(()=>{});
+  // 遅れが目立つ音は、先に読み込んでおく。
+  for(const name of ['whistle-short','whistle-long','goal','cheer','pass1','pass2',...new Set(Object.values(SFX))])if(name)loadSample(name)?.catch(()=>{});
  }catch(e){note('解除',e);}};
  // iOS はタッチの pointerdown では再生を許可しない。指を離した後の操作だけを使う。
  const events=['pointerup','touchend','click','keydown'];
  for(const event of events)document.addEventListener(event,unlock,true);
  const back=()=>{wake();syncMusic();checkClock();};
- document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMusic();waitingSince=0;probe={t:-1,at:0};}else back();});
- globalThis.addEventListener?.('pagehide',stopMusic);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){stopSamples();syncMusic();waitingSince=0;probe={t:-1,at:0};}else back();});
+ globalThis.addEventListener?.('pagehide',()=>{stopSamples();stopMusic();});
  globalThis.addEventListener?.('pageshow',back);
  globalThis.addEventListener?.('focus',back);
  globalThis.addEventListener?.('storage',e=>{if(e.key==='hsf:ui:'+BGM_KEY||e.key===null)syncMusic();});
- globalThis.addEventListener?.('hsf:preference',e=>{if(e.detail===BGM_KEY)syncMusic();});
- document.addEventListener('click',e=>{const button=e.target?.closest?.('button');if(button&&!button.disabled&&e.isTrusted)playEffect('select');});
+ globalThis.addEventListener?.('hsf:preference',e=>{if(e.detail===BGM_KEY)syncMusic();if(e.detail===EFFECTS_KEY&&!effectsEnabled())stopSamples();});
+ document.addEventListener('click',e=>{const button=e.target?.closest?.('button');if(button&&!button.disabled&&e.isTrusted)playEffect(buttonSound(button));});
  unbind=()=>{for(const event of events)document.removeEventListener(event,unlock,true);};
  return unbind;
+}
+export function buttonSound(button){
+ if(CANCEL.test(`${button.textContent??''} ${button.getAttribute?.('aria-label')??''}`))return 'cancel';
+ return button.classList?.contains('primary')?'ok':'select';
 }
 // 合成音・素材を鳴らせる状態か。止まっていれば再開を試す（止まっている間の音は、ためずに捨てる）。
 export function liveContext(){
@@ -94,8 +107,17 @@ export function liveContext(){
 }
 export function playEffect(kind){
  if(!kinds.has(kind)||!effectsEnabled()||!liveContext())return false;
- const now=ctx.currentTime;if(kind==='select'?now-lastSelect<.12:now-last<.12)return false;
- try{const variant=variants[kind]??0;if(kind==='whistleStart'||kind==='whistleFoul'||kind==='whistleEnd'){playSample(kind==='whistleEnd'?'whistle-long':'whistle-short',()=>synth(kind,variant));}else if(kind!=='net')synth(kind,variant);variants[kind]=1-variant;if(kind==='select')lastSelect=now;else last=now;return true;}catch(e){note('効果音',e);return false;}
+ const now=ctx.currentTime,ui=UI.has(kind);// ネットは得点の合図なので、直前の蹴りに消されないよう別の間隔で数える。
+ if(kind==='net'?now-lastNet<1:ui?now-lastSelect<.12:now-last<.12)return false;
+ // 歓声は長いので、続けて起きても重ねない（早送り・ハイライトで連打にしない）。
+ const cheer=(kind==='save'||kind==='near')&&!!BGM.base;if(cheer&&now-lastSave<SAVE_GAP)return false;
+ if(kind==='near'&&!BGM.base)return false;
+ try{const variant=variants[kind]??0,fallback=()=>synth(ui?'select':kind==='hirameki'?'level':kind,variant);
+  if(kind==='whistleStart'||kind==='whistleFoul'||kind==='whistleEnd')playSample(kind==='whistleEnd'?'whistle-long':'whistle-short',()=>synth(kind,variant));
+  else if(kind==='kick')synth(kind,variant);
+  else if(kind==='near')playSample(SFX.near,null,VOLUME.near);
+  else playReady(SFX[kind],fallback,VOLUME[kind]);
+  variants[kind]=1-variant;if(cheer)lastSave=now;if(ui)lastSelect=now;else{last=now;if(kind==='net')lastNet=now;}return true;}catch(e){note('効果音',e);return false;}
 }
 // 再生中の新着のみ。まとめて到着したときは重大な場面を優先し、音の洪水を防ぐ。
 export function matchSound(events,cues=[]){
@@ -106,13 +128,14 @@ export function matchSound(events,cues=[]){
  if(types.has(EV.SAVE))return 'save';
  if(types.has(EV.SHOT)||events.some(e=>e[1]===EV.PKK))return 'shot';
  if(cues.some(c=>c[1]===CUE.PLAY&&[PLAYC.THROUGH,PLAYC.CROSS,PLAYC.LOB,PLAYC.CLEAR,PLAYC.ONETOUCH,PLAYC.FORWARD].includes(c[4])))return 'kick';
+ if(types.has(EV.MISS))return 'near';
  return null;
 }
 // kicks = [tick, 球の速さ]。あれば蹴りの音はすべてここから出す（短いパスは控えめ、早送りは間引く）。
 export function playMatchSound(events,cues,kicks,speed=1){
  const kind=matchSound(events,cues);
  if(kind&&!(kind==='kick'&&kicks))playEffect(kind);
- if(kicks?.length&&kind!=='shot'&&kind!=='save')playKick(Math.max(...kicks.map(k=>k[1])),speed);
+ if(kicks?.length&&kind!=='shot'&&kind!=='save'&&kind!=='near')playKick(Math.max(...kicks.map(k=>k[1])),speed);
 }
 let lastKick=-Infinity;
 export function playKick(power,speed=1){
@@ -121,7 +144,8 @@ export function playKick(power,speed=1){
  if(fast&&!hard)return false;
  const now=ctx.currentTime;if(now>=lastKick&&now-lastKick<(fast?.35:.1))return false;
  try{const v=variants.kick??0,t=now+.02,k=hard?1.8:.9;
-  noise(t,hard?.13:.08,.13*k,v?450:900);tone(t,v?140:210,hard?.13:.08,.17*k,'sine',55);
+  // パスは2つの素材を交互に。読み込み前は合成音。
+  playReady(v?'pass2':'pass1',()=>{noise(t,hard?.13:.08,.13*k,v?450:900);tone(t,v?140:210,hard?.13:.08,.17*k,'sine',55);},hard?.4:.25);
   variants.kick=1-v;lastKick=now;return true;}catch(e){note('効果音',e);return false;}
 }
 function tone(t,f,d,amp=.14,type='sine',end=f){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(1,end),t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.01);o.onended=()=>{o.disconnect();g.disconnect()}}
@@ -134,29 +158,71 @@ function synth(kind,v){const t=ctx.currentTime+.02;if(kind==='whistleStart')whis
 const assetUrl=name=>new URL('../assets/audio/'+name+'.mp3',import.meta.url).href;
 // 場面の曲は別ドメイン（Blob）から読む。元の9曲と効果音はゲームと同じ場所。
 const musicUrl=key=>/^bgm\d/.test(key)?assetUrl(key):`${BGM.base}/bgm/${key}.mp3`;
+const sampleUrl=name=>!name.startsWith('sfx/')?assetUrl(name):BGM.base?`${BGM.base}/${name}.mp3`:null;
+function fetchSample(name){
+ if(!BGM.base||!REPLACE[name])return fetchData(name,sampleUrl(name));
+ return fetchData(name,sampleUrl(REPLACE[name])).catch(()=>fetchData(name));
+}
 async function fetchData(name,url=assetUrl(name)){const r=await fetch(url);if(!r.ok)throw new Error(`HTTP ${r.status} ${name}`);return r.arrayBuffer();}
 // 古い webkit は callback 形式だけ。新しい形式の Promise も受ける。
 function decode(c,data){return new Promise((ok,no)=>{const fail=e=>no(e||new Error('decode 失敗'));c.decodeAudioData(data,ok,fail)?.then?.(ok,fail);});}
 const samples=new Map();
 export function loadSample(name){
- if(!ctx?.decodeAudioData||typeof fetch!=='function')return null;
+ if(!ctx?.decodeAudioData||typeof fetch!=='function'||!sampleUrl(name))return null;
  let entry=samples.get(name);
- if(!entry){entry={};samples.set(name,entry);entry.promise=fetchData(name).then(d=>decode(ctx,d)).then(b=>entry.buffer=b).catch(e=>{samples.delete(name);note('読込 '+name,e);throw e;});}
+ if(!entry){entry={};samples.set(name,entry);entry.promise=fetchSample(name).then(d=>decode(ctx,d)).then(b=>entry.buffer=b).catch(e=>{samples.delete(name);note('読込 '+name,e);throw e;});}
  return entry.promise;
 }
-export function playSample(name,fallback,volume=1){
- let stopped=false,source=null;const asked=Date.now();
- const fail=()=>{if(!stopped&&liveContext())try{fallback?.();}catch{}};
+const playing=new Set();
+// done は鳴り終わったか、鳴らせなかったときに1回呼ぶ。
+export function playSample(name,fallback,volume=1,done){
+ let stopped=false,finished=false,source=null;const asked=Date.now();
+ const end=()=>{playing.delete(stop);if(!finished){finished=true;done?.();}};
+ const stop=()=>{stopped=true;try{source?.stop();}catch{}end();};
+ const fail=()=>{if(!stopped&&liveContext())try{fallback?.();}catch{}end();};
  const start=buffer=>{
-  if(stopped||Date.now()-asked>LATE_MS||!liveContext())return;
+  if(stopped||Date.now()-asked>LATE_MS||!liveContext())return end();
   try{source=ctx.createBufferSource();source.buffer=buffer;const s=source;let out=null;
    if(volume!==1){out=ctx.createGain();out.gain.value=volume;out.connect(sampleGain);}
-   s.connect(out??sampleGain);s.onended=()=>{s.disconnect();out?.disconnect();};s.start(0);}catch(e){note('再生 '+name,e);fail();}
+   s.connect(out??sampleGain);s.onended=()=>{s.disconnect();out?.disconnect();end();};playing.add(stop);s.start(0);}catch(e){note('再生 '+name,e);fail();}
  };
  const ready=samples.get(name)?.buffer;
  if(ready)start(ready);else{const loading=loadSample(name);if(loading)loading.then(start,fail);else fail();}
- return()=>{stopped=true;try{source?.stop();}catch{}};
+ return stop;
 }
+// すぐ鳴らせないと意味のない音（蹴り・ボタン）。読み込み前は待たずに代わりの音。
+function playReady(name,fallback,volume){
+ if(samples.get(name)?.buffer)return playSample(name,fallback,volume);
+ loadSample(name)?.catch(()=>{});fallback?.();
+}
+// 試合終了の拍手と勝利・優勝のジングル（Blob の素材だけ。無ければ何もしない）。
+let fanfare=null;
+function stopFanfare(){
+ const f=fanfare;if(!f)return;fanfare=null;clearTimeout(f.timer);f.stop?.();if(f.muted)setMusicMuted('fanfare',false);
+}
+function stopSamples(){stopFanfare();for(const stop of [...playing])stop();}
+function playSequence(list,delay){
+ stopFanfare();
+ if(!BGM.base||!list.length||!effectsEnabled()||!liveContext())return false;
+ const f=fanfare={timer:0,stop:null,muted:false};
+ const next=i=>{
+  if(fanfare!==f)return;
+  if(i>=list.length){stopFanfare();return;}
+  const [name,volume]=list[i];
+  if(name!=='sfx/applause'){f.muted=true;setMusicMuted('fanfare',true);}
+  f.stop=playSample(name,null,volume,()=>next(i+1));
+ };
+ f.timer=setTimeout(()=>next(0),delay);return true;
+}
+const WHISTLE_MS=1800;
+// 終了の笛 → 拍手 → ジングル。cheerLater = このあと優勝の歓声が出る（拍手もジングルも歓声のあとに回す）。
+export function playMatchEnd({win=false,official=false,champion=false,cheerLater=false}={}){
+ if(cheerLater)return false;
+ const list=[['sfx/applause',.8]];
+ if(win&&official)list.push([champion?'sfx/champion':'sfx/win',.8]);
+ return playSequence(list,WHISTLE_MS);
+}
+export function playChampionJingle(){return playSequence([['sfx/champion',.8]],0);}
 
 // --- BGM（展開した音は大きいので、持つのは今の1曲だけ。切り替えの間だけ前後の2曲） ---
 // bgm=いまの曲、pending=読み込み中の次の曲、fading=下げている途中の前の曲。

@@ -231,7 +231,8 @@ export function MatchScreen({ session, record, persons, ratings, onFinish, onClo
       // 得点・失点などは試合演出（matchFx）へ。PK戦の1本ずつは今までどおりの表示
       const kicks = goalNotices(v.input, v.events, seenEvents.current, v.frame.t).filter(g => g.kind === 'pk');
       if (kicks.length) setGoalQueue(q => [...q, ...kicks]);
-      const red = effects.consume(v, {from: seenEvents.current, speed, persons, names, spectator, grades: replay ? null : persons});
+      const red = effects.consume(v, {from: seenEvents.current, speed, persons, names, spectator, grades: replay ? null : persons,
+        end: {official: !!session.official && !session.practice, champion: !!session.resultInfo?.final, cheerLater: !!(resultAnim && session.resultInfo?.final && session.resultInfo?.national)}});
       if (red !== null) setRedReplay(red);
     }
     seenEvents.current = v.events.length;

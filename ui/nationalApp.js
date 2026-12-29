@@ -57,6 +57,9 @@ function Saves({ state, onLoad, onClose }) {
     <p role="status">${notice}</p><${DiagInfo}/></section></div>`;
 }
 
+// 試合終了の音: 親善は公式戦にしない。W杯の決勝は世界優勝の演出（歓声）のあとにジングル。
+const matchEnd = (game) => { const final = !!game?.ko && game.stage === '決勝'; return { official: game?.label !== 'friendly', champion: final, cheerLater: final && game.label === 'wc' }; };
+
 function App() {
   const [screen, setScreen] = useState(GO === 'new' ? 'start' : 'boot'), [state, setState] = useState(null);
   const [themeMode]=usePreference('theme','pop',{valid:validMode}),[themeCustom]=usePreference('themeCustom',DEFAULT_CUSTOM,{valid:validCustom});
@@ -195,7 +198,7 @@ function App() {
         ${progress?.last ? html`<p>直前: 日本 ${progress.last.score.join(' – ')} ${progress.last.opponent}</p>` : null}
         <button onClick=${() => { stopQuick.current = true; }}>この試合で止める</button></section>` :
       screen === 'versus' ? html`<${NationalVersus} prepared=${prepared} opponentId=${nextGame(state)?.opp} onContinue=${() => setScreen('match')}/>` :
-      screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName="日本" nationalOpponent=${nextGame(state)?.opp} mode="watch" intervene onFinish=${finishMatch} onBack=${() => { setPrepared(null); setScreen('prep'); }}/>` :
+      screen === 'match' ? html`<${MatchView} prepared=${prepared} clubName="日本" nationalOpponent=${nextGame(state)?.opp} end=${matchEnd(nextGame(state))} mode="watch" intervene onFinish=${finishMatch} onBack=${() => { setPrepared(null); setScreen('prep'); }}/>` :
       screen === 'result-save' ? html`<section class="sx-body sx-wait" aria-label="試合結果の保存">
         ${busy ? html`<p role="status">試合結果を保存中…</p>` : html`<p class="sx-error" role="alert">${error}</p><button class="primary" onClick=${saveResult}>保存を再試行</button>`}</section>` :
       screen === 'cycle' ? html`<${CycleScreen} state=${state} recent=${recent} profile=${label(state)} notice=${notice} busy=${busy} onPlay=${play} onCall=${() => goCall(null)} onTactics=${onTactics} onPlayers=${onPlayers} onSchedule=${() => setScreen('schedule')} onGame=${quick('game')} onStep=${quick('step')} onCycle=${quick('cycle')} onNext=${act(() => startNextCycle(state))} onSaves=${() => setSaves(true)} onTitle=${title}/>` :

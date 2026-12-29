@@ -26,7 +26,7 @@ export function useMatchCrowd(view,running,vs=false){
     let level=running?crowdLevel(view):0;
     if(level>=1)key.hot=Date.now()+HOLD_MS;
     const left=running?key.hot-Date.now():0;
-    setCrowd(key,left>0?1:level);
+    setCrowd(key,view?.finished&&left<=0?-1:left>0?1:level);
     if(left<=0||level>=1)return;
     const timer=setTimeout(()=>setCrowd(key,level),left);return()=>clearTimeout(timer);
   },[view,running,vs]);

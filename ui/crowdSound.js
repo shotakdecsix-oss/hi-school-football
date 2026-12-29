@@ -56,7 +56,8 @@ function synthGoal(c){
 // level: 0=ふだんのざわめき 〜 1=ゴール前の最高潮。得点はさらに上の爆発。
 const screens=new Set();
 let level=0,burstUntil=0,bed=null,roar=[],settle=null;
-const BED_MIN=.1,BED_MAX=.5,BED_GOAL=.8,GOAL_MS=3500,RISE_S=.3,FALL_S=1.6;
+// ざわめきは笛や得点より十分小さく。盛り上がりは少しだけ上げる。
+const BED_MIN=.3,BED_MAX=.55,BED_GOAL=.7,GOAL_MS=3500,RISE_S=.3,FALL_S=1.6;
 export function setCrowd(key,next){
   if(next===null){
     if(!screens.delete(key))return;
@@ -65,13 +66,14 @@ export function setCrowd(key,next){
     return;
   }
   if(!screens.has(key)){screens.add(key);setMusicMuted(key,!BGM.matchMusic);}
-  level=Math.max(0,Math.min(1,next));syncCrowd();
+  level=next<0?-1:Math.min(1,next);syncCrowd(); // -1 = 試合終了（ざわめきは消す）
 }
 function stopRoar(){clearTimeout(settle);for(const stop of roar)stop?.();roar=[];}
 function burst(c){
   stopRoar();
   roar=[playSample('goal',()=>synthGoal(c),1.5)];
-  if(enabled())roar.push(playSample('cheer',()=>synthCrowd(c),1.5));
+  // Blob の得点の音は歓声込み。今の素材（空の間）だけ歓声を重ねる。
+  if(enabled()&&!BGM.base)roar.push(playSample('cheer',()=>synthCrowd(c),1.2));
   burstUntil=Date.now()+GOAL_MS;syncCrowd();
   settle=setTimeout(syncCrowd,GOAL_MS+20);
 }
@@ -80,26 +82,24 @@ function stopBed(){
   for(const s of b.sources)try{s.stop();s.disconnect();}catch{}
   try{b.filter.disconnect();b.gain.disconnect();}catch{}
 }
-// 歓声の素材の中ほどを、つなぎ目を重ねて輪にする。読めないときは雑音で作る。
+// 会場のざわめきの、両端を除いた全体を、つなぎ目を重ねて輪にする。読めないときは雑音で作る。
 function loopBuffer(c,from){
   const rate=from?.sampleRate??c.sampleRate;
   if(!from?.getChannelData){const b=c.createBuffer(1,Math.ceil(rate*3),rate),d=b.getChannelData(0);let v=0;for(let i=0;i<d.length;i++){v=v*.9+(Math.random()*2-1)*.1;d[i]=v*2;}return b;}
-  const data=from.getChannelData(0),start=Math.min(Math.floor(rate*.3),Math.floor(data.length/10)),span=Math.min(Math.floor(rate*4),data.length-start),join=Math.min(Math.floor(rate*.5),Math.floor(span/4)),length=span-join;
+  const data=from.getChannelData(0),start=Math.min(Math.floor(rate*.3),Math.floor(data.length/10)),span=data.length-start*2,join=Math.min(Math.floor(rate*2),Math.floor(span/4)),length=span-join;
   const b=c.createBuffer(1,length,rate),d=b.getChannelData(0);
   for(let i=0;i<length;i++){const x=data[start+i];if(i>=join){d[i]=x;continue;}const a=i/join*Math.PI/2;d[i]=x*Math.sin(a)+data[start+length+i]*Math.cos(a);}
   return b;
 }
 function startBed(c){
-  const b=bed={ctx:c,sources:[],target:-1};
-  b.filter=c.createBiquadFilter();b.filter.type='lowpass';b.filter.frequency.value=900;
+  const b=bed={ctx:c,sources:[],target:null};
+  b.filter=c.createBiquadFilter();b.filter.type='lowpass';b.filter.frequency.value=4000;
   b.gain=c.createGain();b.gain.gain.value=0;b.filter.connect(b.gain);b.gain.connect(c.destination);
   const run=from=>{
     if(bed!==b)return;
-    const buffer=loopBuffer(c,from);
-    // 速さの違う2本を重ねて、繰り返しを目立たなくする。
-    for(const [speed,at] of [[1,0],[.83,.45]]){const s=c.createBufferSource();s.buffer=buffer;s.loop=true;if(s.playbackRate)s.playbackRate.value=speed;s.connect(b.filter);s.start(0,buffer.duration*at||0);b.sources.push(s);}
+    const s=c.createBufferSource();s.buffer=loopBuffer(c,from);s.loop=true;s.connect(b.filter);s.start(0);b.sources.push(s);
   };
-  const loading=loadSample('cheer');
+  const loading=loadSample('crowd-bed');
   if(loading)loading.then(run,()=>run(null));else run(null);
 }
 function syncCrowd(){
@@ -109,11 +109,11 @@ function syncCrowd(){
   if(!bed)startBed(c);
   const goal=Date.now()<burstUntil,target=goal?2:level;
   // 同じ大きさなら触らない（早送りで何度呼ばれても、なめらかなまま）。
-  if(Math.abs(target-bed.target)<.02)return;
-  const tau=target>bed.target?(goal?.08:RISE_S):FALL_S,t=c.currentTime;bed.target=target;
+  if(bed.target!==null&&Math.abs(target-bed.target)<.02)return;
+  const tau=bed.target===null||target>bed.target?(goal?.08:RISE_S):FALL_S,t=c.currentTime;bed.target=target;
   const set=(p,v)=>{p.cancelScheduledValues?.(t);if(p.setTargetAtTime)p.setTargetAtTime(v,t,tau);else p.value=v;};
-  set(bed.gain.gain,goal?BED_GOAL:BED_MIN+(BED_MAX-BED_MIN)*level);
-  set(bed.filter.frequency,goal?8000:900+4100*level);
+  set(bed.gain.gain,goal?BED_GOAL:level<0?0:BED_MIN+(BED_MAX-BED_MIN)*level);
+  set(bed.filter.frequency,goal?10000:4000+5000*Math.max(0,level));
 }
 onAudioSync(syncCrowd);
 globalThis.addEventListener?.('hsf:preference',e=>{if(e.detail===CROWD_SOUND_KEY||e.detail===EFFECTS_KEY)syncCrowd();});

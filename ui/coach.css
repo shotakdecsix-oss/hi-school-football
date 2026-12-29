@@ -456,8 +456,8 @@ button,select {font-size:var(--font-caption);}
 /* B136: 合宿・勧誘が出る前は「選手と話す」を横いっぱいに */
 .action-panel > section:nth-of-type(2):last-of-type { grid-column:1 / -1; }
 .manager-portraits {display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,108px));gap:8px;margin:8px 0;}
-.manager-portrait {display:grid;place-items:center;min-width:0;border:1px solid var(--border-subtle);border-radius:14px;background:linear-gradient(var(--surface-raised),var(--surface-inset));}
-.manager-portrait svg {display:block;max-width:100%;height:auto;}
+.manager-portrait {display:grid;place-items:end center;overflow:hidden;min-width:0;padding-top:4px;border:1px solid var(--border-subtle);border-radius:14px;background:linear-gradient(var(--surface-raised),var(--surface-inset));}
+.manager-portrait img {display:block;width:100%;height:128px;object-fit:contain;object-position:center bottom;}
 
 /* スタメンのピッチ上のカード: 名字・選手評の略称・特性/武器のアイコン（SHO指摘 C） */
 .player-pin {width:70px;min-height:62px;}

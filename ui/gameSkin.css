@@ -456,6 +456,7 @@ dialog .coach-help-body {color:var(--game-ink)}
 .sound-settings {display:grid;gap:4px;color:var(--game-ink)}
 .sound-settings label {display:flex;align-items:center;gap:8px}
 .pitch3d-panel .sound-settings label {display:grid;grid-template-columns:1fr auto}
+.sound-settings .sound-diag {font-size:11px;line-height:1.5;text-align:left;white-space:normal;height:auto;min-height:32px;padding:6px 10px;border-radius:8px;overflow-wrap:anywhere}
 .match-screen.pitch-max .pitch-controls {
   right:calc(8px + var(--safe-right));bottom:calc(8px + var(--safe-bottom));
 }

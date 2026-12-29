@@ -4,24 +4,90 @@ import {readPreference} from './preferences.js';
 import {EV} from '../engine/consts.js';
 import {CUE,PLAYC} from '../engine/cue.js';
 export const EFFECTS_KEY='sound.effects', BGM_KEY='sound.bgm';
-let ctx,master,unlocked=false,installed=false,last=-Infinity,lastSelect=-Infinity;const variants=Object.create(null);
+// すべての音を1つの AudioContext で鳴らす。iPhone は <audio> と混ぜると context が止まりやすいので使わない。
+let ctx,master,musicGain,sampleGain,unlocked=false,unbind=null,last=-Infinity,lastSelect=-Infinity;const variants=Object.create(null);
 const kinds=new Set(['whistleStart','whistleFoul','whistleEnd','kick','shot','net','save','select','level']);
+const BGM_RATE=22050,STUCK_MS=1000,RETRY_MS=5000,LATE_MS=1500,FADE_S=1;
 export function effectsEnabled(){return readPreference(EFFECTS_KEY,true,{valid:v=>typeof v==='boolean'});}
+export function bgmEnabled(){return readPreference(BGM_KEY,true,{valid:v=>typeof v==='boolean'});}
+
+// --- context の状態と回復 ---
+let ran=false,lost=false,waitingSince=0,probe={t:-1,at:0};
+const report={resumes:0,recreated:0,error:'',interrupted:''};
+const clock=()=>new Date().toTimeString().slice(0,8);
+function note(where,e){report.error=`${clock()} ${where}: ${e?.name&&e.name!=='Error'?e.name+' ':''}${e?.message||e||'失敗'}`;}
+function createContext(){
+ const A=globalThis.AudioContext||globalThis.webkitAudioContext;if(!A)return;
+ ctx=new A();
+ const gain=v=>{const g=ctx.createGain();g.gain.value=v;g.connect(ctx.destination);return g};
+ master=gain(.25);musicGain=gain(.12);sampleGain=gain(.6);
+ ctx.onstatechange=onState;
+ last=lastSelect=-Infinity;waitingSince=0;probe={t:-1,at:0};
+}
+function onState(){
+ if(!ctx)return;
+ probe={t:-1,at:0};
+ if(ctx.state==='running'){if(lost){lost=false;report.resumes++;}ran=true;waitingSince=0;syncMusic();return;}
+ if(!ran)return;
+ if(!lost){lost=true;report.interrupted=`${clock()} ${ctx.state}`;}
+ wake();
+}
+// 止まっていたら再開を試す。閉じられていたら作り直す。
+function wake(){
+ if(!unlocked||!ctx||globalThis.document?.hidden)return;
+ try{
+  if(ctx.state==='closed')rebuild();
+  if(ctx&&ctx.state!=='running')Promise.resolve(ctx.resume()).then(onState).catch(e=>note('再開',e));
+ }catch(e){note('再開',e);}
+}
+function rebuild(){
+ stopMusic();
+ const old=ctx;old.onstatechange=null;
+ if(ran&&!lost){lost=true;report.interrupted=`${clock()} ${old.state}`;}
+ try{if(old.state!=='closed')Promise.resolve(old.close?.()).catch(()=>{});}catch{}
+ ctx=null;createContext();report.recreated++;
+}
+// 操作のたびに確認する。再開できないまま、または running なのに時計が進まないときは作り直す。
+function stuck(){
+ const at=Date.now();
+ if(ctx.state!=='running'){if(!waitingSince)waitingSince=at;return at-waitingSince>STUCK_MS;}
+ if(probe.t!==ctx.currentTime){probe={t:ctx.currentTime,at};return false;}
+ return at-probe.at>STUCK_MS;
+}
 export function primeEffects(){
- if(installed||typeof document==='undefined')return;installed=true;
- const unlock=()=>{try{const A=globalThis.AudioContext||globalThis.webkitAudioContext;if(!A)return;if(!ctx){ctx=new A();master=ctx.createGain();master.gain.value=.25;master.connect(ctx.destination)}unlocked=true;if(ctx.state!=='running'){ctx.resume().then(syncMusic).catch(()=>{});syncMusic();}else syncMusic();}catch{}};
- for(const event of ['pointerdown','pointerup','touchend','click','keydown'])document.addEventListener(event,unlock,true);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic();else syncMusic();});
+ if(unbind||typeof document==='undefined')return unbind;
+ const unlock=()=>{try{
+  if(!ctx)createContext();else if(ctx.state==='closed'||stuck())rebuild();
+  if(!ctx)return;
+  unlocked=true;
+  // 古い iOS は、操作中に一度音源を鳴らすと解禁される。
+  if(ctx.state!=='running'&&ctx.createBufferSource){const s=ctx.createBufferSource();s.buffer=ctx.createBuffer(1,1,22050);s.connect(ctx.destination);s.start(0);}
+  wake();syncMusic();
+  for(const name of ['whistle-short','whistle-long','goal','cheer'])loadSample(name)?.catch(()=>{});
+ }catch(e){note('解除',e);}};
+ const events=['pointerdown','pointerup','touchend','click','keydown'];
+ for(const event of events)document.addEventListener(event,unlock,true);
+ const back=()=>{wake();syncMusic();};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMusic();waitingSince=0;probe={t:-1,at:0};}else back();});
  globalThis.addEventListener?.('pagehide',stopMusic);
- globalThis.addEventListener?.('pageshow',syncMusic);
+ globalThis.addEventListener?.('pageshow',back);
+ globalThis.addEventListener?.('focus',back);
  globalThis.addEventListener?.('storage',e=>{if(e.key==='hsf:ui:'+BGM_KEY||e.key===null)syncMusic();});
  globalThis.addEventListener?.('hsf:preference',e=>{if(e.detail===BGM_KEY)syncMusic();});
  document.addEventListener('click',e=>{const button=e.target?.closest?.('button');if(button&&!button.disabled&&e.isTrusted)playEffect('select');});
+ unbind=()=>{for(const event of events)document.removeEventListener(event,unlock,true);};
+ return unbind;
+}
+// 合成音・素材を鳴らせる状態か。止まっていれば再開を試す（止まっている間の音は、ためずに捨てる）。
+export function liveContext(){
+ if(!unlocked||!ctx||globalThis.document?.hidden)return null;
+ if(ctx.state!=='running')wake();
+ return ctx?.state==='running'?ctx:null;
 }
 export function playEffect(kind){
- if(!kinds.has(kind)||!effectsEnabled()||!unlocked||!ctx||ctx.state!=='running'||globalThis.document?.hidden)return false;
+ if(!kinds.has(kind)||!effectsEnabled()||!liveContext())return false;
  const now=ctx.currentTime;if(kind==='select'?now-lastSelect<.12:now-last<.12)return false;
- try{const variant=variants[kind]??0;if(kind==='whistleStart'||kind==='whistleFoul'||kind==='whistleEnd'){playSample(kind==='whistleEnd'?'whistle-long':'whistle-short',()=>synth(kind,variant));}else if(kind!=='net')synth(kind,variant);variants[kind]=1-variant;if(kind==='select')lastSelect=now;else last=now;return true;}catch{return false;}
+ try{const variant=variants[kind]??0;if(kind==='whistleStart'||kind==='whistleFoul'||kind==='whistleEnd'){playSample(kind==='whistleEnd'?'whistle-long':'whistle-short',()=>synth(kind,variant));}else if(kind!=='net')synth(kind,variant);variants[kind]=1-variant;if(kind==='select')lastSelect=now;else last=now;return true;}catch(e){note('効果音',e);return false;}
 }
 // 再生中の新着のみ。まとめて到着したときは重大な場面を優先し、音の洪水を防ぐ。
 export function matchSound(events,cues=[]){
@@ -40,14 +106,61 @@ function noise(t,d,amp,frequency,type='bandpass'){const buffer=ctx.createBuffer(
 function whistle(t,d,v){tone(t,v?1700:2100,d,.12,'sine',v?1900:2000);tone(t,v?2300:2700,d,.035,'sine',v?2500:2600);noise(t,d,.025,v?2000:2600)}
 function synth(kind,v){const t=ctx.currentTime+.02;if(kind==='whistleStart')whistle(t,v?.28:.19,v);else if(kind==='whistleFoul'){whistle(t,.14,v);if(v)whistle(t+.22,.14,v)}else if(kind==='whistleEnd'){if(v){whistle(t,.14,v);whistle(t+.22,.14,v);whistle(t+.44,.48,v)}else whistle(t,.7,v)}else if(kind==='kick'||kind==='shot'){const shot=kind==='shot';noise(t,shot?.2:.13,shot?.19:.13,v?450:900);tone(t,v?140:210,shot?.22:.13,.17,'sine',55)}else if(kind==='net'){noise(t,v?.65:.38,.13,v?800:1600);noise(t+.1,v?.46:.25,.07,2400)}else if(kind==='save'){noise(t,v?.24:.13,.18,v?500:1100);tone(t,v?180:260,.17,.09,'sine',90)}else if(kind==='select'){tone(t,v?740:880,.14,.12,v?'triangle':'sine',v?950:1100)}else {tone(t,v?440:520,.18,.11,'sine',v?550:660);tone(t+.12,v?660:780,.25,.1,'triangle',v?900:1040);if(v)tone(t+.26,1100,.3,.06)}}
 
-// 音声は操作後に再生し、失敗時は画面を止めない。
-export function playSample(name,fallback){
- try{let stopped=false;const audio=new Audio(new URL('../assets/audio/'+name+'.mp3',import.meta.url));audio.volume=.6;
- const fail=()=>{if(!stopped)try{fallback?.();}catch{}};const result=audio.play();result?.catch(fail);return()=>{stopped=true;audio.pause();};
- }catch{try{fallback?.();}catch{}return()=>{};}
+
+// --- 音声素材（fetch して AudioBuffer にする） ---
+const assetUrl=name=>new URL('../assets/audio/'+name+'.mp3',import.meta.url).href;
+async function fetchData(name){const r=await fetch(assetUrl(name));if(!r.ok)throw new Error(`HTTP ${r.status} ${name}`);return r.arrayBuffer();}
+// 古い webkit は callback 形式だけ。新しい形式の Promise も受ける。
+function decode(c,data){return new Promise((ok,no)=>{const fail=e=>no(e||new Error('decode 失敗'));c.decodeAudioData(data,ok,fail)?.then?.(ok,fail);});}
+const samples=new Map();
+function loadSample(name){
+ if(!ctx?.decodeAudioData||typeof fetch!=='function')return null;
+ let entry=samples.get(name);
+ if(!entry){entry={};samples.set(name,entry);entry.promise=fetchData(name).then(d=>decode(ctx,d)).then(b=>entry.buffer=b).catch(e=>{samples.delete(name);note('読込 '+name,e);throw e;});}
+ return entry.promise;
 }
-let scene=null,selected=-1,music=null,musicGain=null,musicSource=null;
-export function bgmEnabled(){return readPreference(BGM_KEY,true,{valid:v=>typeof v==='boolean'});}
+export function playSample(name,fallback){
+ let stopped=false,source=null;const asked=Date.now();
+ const fail=()=>{if(!stopped&&liveContext())try{fallback?.();}catch{}};
+ const start=buffer=>{
+  if(stopped||Date.now()-asked>LATE_MS||!liveContext())return;
+  try{source=ctx.createBufferSource();source.buffer=buffer;source.connect(sampleGain);const s=source;s.onended=()=>s.disconnect();s.start(0);}catch(e){note('再生 '+name,e);fail();}
+ };
+ const ready=samples.get(name)?.buffer;
+ if(ready)start(ready);else{const loading=loadSample(name);if(loading)loading.then(start,fail);else fail();}
+ return()=>{stopped=true;try{source?.stop();}catch{}};
+}
+
+// --- BGM（展開した音は大きいので、持つのは今の1曲だけ。切り替えの間だけ前後の2曲） ---
+// bgm=いまの曲、pending=読み込み中の次の曲、fading=下げている途中の前の曲。
+let scene=null,selected=-1,bgm=newTrack(-1),pending=null,fading=null;
+function newTrack(index){return {index,buffer:null,source:null,gain:null,startedAt:0,offset:0,loading:false,failedAt:0};}
+function compact(b){
+ if(!b.getChannelData)return b;
+ const step=Math.max(1,Math.floor(b.sampleRate/BGM_RATE));if(step===1&&b.numberOfChannels===1)return b;
+ const length=Math.floor(b.length/step),out=ctx.createBuffer(1,length,b.sampleRate/step),to=out.getChannelData(0),n=b.numberOfChannels;
+ for(let c=0;c<n;c++){const from=b.getChannelData(c);for(let i=0;i<length;i++){let v=0;for(let j=0;j<step;j++)v+=from[i*step+j];to[i]+=v/(step*n);}}
+ return out;
+}
+async function decodeMusic(data){
+ const Offline=globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext;
+ // 低い周波数の context で展開すると、一時的なメモリも半分で済む。使えなければ通常の context で。
+ if(Offline)try{return compact(await decode(new Offline(1,1,BGM_RATE),data.slice(0)));}catch{}
+ return compact(await decode(ctx,data));
+}
+async function loadMusic(track){
+ track.loading=true;
+ try{
+  if(!ctx.decodeAudioData||typeof fetch!=='function')throw new Error('このブラウザーは非対応');
+  const data=await fetchData('bgm'+String(track.index+1).padStart(2,'0'));
+  if(track!==pending)return;
+  const buffer=await decodeMusic(data);
+  if(track!==pending)return;
+  track.buffer=buffer;track.failedAt=0;
+ }catch(e){track.failedAt=Date.now();note('BGM読込',e);}
+ finally{track.loading=false;}
+ if(track===pending&&track.buffer)syncMusic();
+}
 // 曲は「試合」と「それ以外」が入れ替わるときだけ選び直す。タブや画面の移動では同じ曲を続ける。
 let group=null;
 export function setMusicScene(next){
@@ -56,24 +169,67 @@ export function setMusicScene(next){
  scene=next;
  if(!next){stopMusic();return;}
  if(group!==next){group=next;let index=Math.floor(Math.random()*(selected<0?9:8));if(selected>=0&&index>=selected)index++;selected=index;}
- syncMusic();
+ wake();syncMusic();
 }
-const owners=new Map();
-function updateOwners(){setMusicScene(Array.from(owners.values()).at(-1)??null);}
+// 画面を移ると、古い指定が消えてから新しい指定が入る（部品の入れ替えでは描画をまたぐ）。
+// すぐ反映すると「曲なし」が一瞬はさまって BGM が途切れるので、落ち着くまで待つ。
+const owners=new Map(),SETTLE_MS=250;let settle=null;
+function updateOwners(){clearTimeout(settle);settle=setTimeout(()=>setMusicScene(Array.from(owners.values()).at(-1)??null),SETTLE_MS);}
+export function holdMusicScene(key,next){
+ if(next)owners.set(key,next);else owners.delete(key);updateOwners();
+ return()=>{owners.delete(key);updateOwners();};
+}
 export function useMusicScene(next){
  const id=useRef(null);if(!id.current)id.current={};
- useEffect(()=>{const key=id.current;if(next)owners.set(key,next);else owners.delete(key);updateOwners();return()=>{owners.delete(key);updateOwners();};},[next]);
+ useEffect(()=>holdMusicScene(id.current,next),[next]);
 }
-function stopMusic(){if(music)music.pause();}
-// 再生用の要素は1つを使い回す（iPhone は操作で始めた要素でないと、あとから鳴らせない）。鳴っていれば何もしない。
+function release(source,gain){try{source.disconnect();gain.disconnect();}catch{}}
+function endFade(){
+ const f=fading;if(!f)return;
+ fading=null;f.source.onended=null;try{f.source.stop();}catch{}release(f.source,f.gain);
+}
+function stopMusic(){
+ endFade();
+ const s=bgm.source;if(!s)return;
+ bgm.source=null;bgm.offset=(ctx.currentTime-bgm.startedAt)%(s.buffer.duration||1)||0;
+ try{s.stop();}catch{}release(s,bgm.gain);
+}
+function start(track,fade){
+ const s=ctx.createBufferSource(),g=ctx.createGain(),t=ctx.currentTime;
+ s.buffer=track.buffer;s.loop=true;s.connect(g);g.connect(musicGain);
+ if(fade){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+FADE_S);}else g.gain.value=1;
+ s.start(0,track.offset);track.startedAt=t-track.offset;track.source=s;track.gain=g;
+}
+// 前の曲を下げながら次の曲を上げる。下げ終えた source は止めて手放す。
+function crossfade(next){
+ const old=bgm.source,gain=bgm.gain,t=ctx.currentTime;bgm=next;
+ if(!old)return start(bgm,false);
+ if(ctx.state!=='running'){try{old.stop();}catch{}release(old,gain);return start(bgm,false);}
+ fading={source:old,gain};
+ old.onended=()=>{release(old,gain);if(fading?.source===old){fading=null;syncMusic();}};
+ gain.gain.setValueAtTime(1,t);gain.gain.linearRampToValueAtTime(0,t+FADE_S);old.stop(t+FADE_S);
+ start(bgm,true);
+}
+// 鳴っていれば何もしない。context が止まっている間は音源も止まったままで、再開すると続きから鳴る。
 function syncMusic(){
- if(!scene||!bgmEnabled()||!unlocked||!ctx||globalThis.document?.hidden){stopMusic();return;}
- try{const src=new URL('../assets/audio/bgm'+String(selected+1).padStart(2,'0')+'.mp3',import.meta.url).href;
- if(!music){music=new Audio(src);music.loop=true;music.addEventListener?.('ended',()=>{music.currentTime=0;syncMusic();});
- try{if(!ctx.createMediaElementSource)throw new Error('unavailable');musicSource=ctx.createMediaElementSource(music);musicGain=ctx.createGain();musicGain.gain.value=.12;musicSource.connect(musicGain);musicGain.connect(ctx.destination);}catch{musicSource=null;musicGain=null;music.volume=.12;}}
- else if(music.src!==src)music.src=src;
- else if(music.error)music.load();
- else if(music.paused===false&&!music.ended)return;
- const result=music.play();result?.catch(()=>{});
- }catch{}
+ if(!scene||!bgmEnabled()||!unlocked||!ctx||ctx.state==='closed'||globalThis.document?.hidden){stopMusic();return;}
+ try{
+  if(bgm.index===selected)pending=null;
+  // フェード中は次に進まない（終わってから切り替える。3曲以上は重ならない）。
+  else if(!fading){
+   if(pending?.index!==selected)pending=newTrack(selected);
+   if(pending.buffer){const next=pending;pending=null;crossfade(next);return;}
+   if(!pending.loading&&Date.now()-pending.failedAt>=RETRY_MS)loadMusic(pending);
+  }
+  // 次の曲の準備ができるまでは、前の曲を流し続ける。
+  if(bgm.buffer&&!bgm.source)start(bgm,false);
+ }catch(e){note('BGM再生',e);}
+}
+// 設定の「音の診断」用。
+export function audioDiagnostics(){
+ const label=track=>track&&track.index>=0?` bgm${String(track.index+1).padStart(2,'0')}`:'';
+ const now=bgm.source?(ctx?.state==='running'?'再生中':'停止中'):pending?.loading?'読込中':pending?.failedAt?'読込失敗':'停止中';
+ const next=bgm.source&&pending?`（次${label(pending)} ${pending.loading?'読込中':pending.failedAt?'読込失敗':'待ち'}）`:'';
+ const music=!bgmEnabled()?'オフ':!scene?'曲なしの画面':!unlocked?'操作待ち':now+label(bgm.source?bgm:pending??bgm)+next;
+ return {state:ctx?.state??'未作成',time:ctx?Math.round(ctx.currentTime??0):0,bgm:music,effects:effectsEnabled()?'オン':'オフ',...report};
 }

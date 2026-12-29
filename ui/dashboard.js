@@ -31,6 +31,7 @@ import {baseSetup} from '../sim/friendly.js';
 import {TrainingScene} from './trainingScene.js';
 import {FatigueTop,RecentResults,LeagueStanding} from './homePanels.js';
 import { HeadRow } from './bars.js';
+import {HomeGuide} from './guide.js';
 const newsTitles={sponsor:'スポンサーの打診',vendor:'業者の売り込み',yearEvent:'次の代づくり・年度のしめくくり',growth:'週次の練習・成長報告',monthly:'月次の活動報告',retirement:'3年生の引退',generation:'卒業・新入生の入部',recruiting:'視察・勧誘の開始',injury:'怪我・復帰',camp:'合宿の報告',birthday:'選手の誕生日',alumni:'卒業生のキャリア',league:'県リーグの昇降格',suspension:'出場停止',compEnd:'大会の優勝・準優勝',cupSeed:'次の大会のシード',arc:'続きもの 結末'};
 
 // ---- 高校ホーム（B112-a）: 疲労は1か所・1語、7日は1行の帯、下馬評は1行。説明は「？」へ。作りはサクセス「今週」（ゲージ・？・▼続き）にそろえる ----
@@ -129,7 +130,7 @@ function GoalCard({state,onNavigate}) {
     <button class="home-link" onClick=${()=>onNavigate('部')}>部で見る</button></section>`;
 }
 // head があるとき（横向きの高校ホーム）は、上の帯と「今日やること」を1段にして自分で描く。head={info,tools}
-export function Dashboard({state,onNavigate,onNews,talk,head}) {
+export function Dashboard({state,onNavigate,onNews,talk,head,guide=false}) {
   const [tab,setTab]=useState('今後7日');
   const day=state.clock.day,next=nextOfficial(state),fixtures=ownFixtures(state),condition=firstTeamCondition(state),impact=teamFatigueImpact(state);
   const news=state.inbox.filter(e=>newsTitles[e.kind]&&(e.kind!=='arc'||arcEnding(state,e))).slice().sort((a,b)=>b.day-a.day||b.id.localeCompare(a.id));
@@ -143,16 +144,16 @@ export function Dashboard({state,onNavigate,onNews,talk,head}) {
   const awayColor=otherKit&&dist(ownKit.main,otherKit.main)<175?otherKit.alt:otherKit?.main;
   const todayPlan=menuForDay(state,day),scenePlayers=baseSetup(state).selection.slice(0,6).map(id=>state.persons[id]).filter(Boolean);
   const goalPrompt=goalPromptNeeded(state), achieved=!goalPrompt&&newlyAchieved(state).length>0;
-  const todo=[setupPrompt?{to:'戦術',icon:'team',word:'戦術を保存'}:null,goalPrompt?{to:'部',icon:'target',word:'目標を決める'}:achieved?{to:'部',icon:'target',word:'目標を確認'}:null].filter(Boolean);
+  const todo=[setupPrompt?{to:'戦術',icon:'team',word:'戦術を保存',kind:'setup',key:`setup:${calendar(day).season}`}:null,goalPrompt?{to:'部',icon:'target',word:'目標を決める',kind:'goal',key:`goal:${calendar(day).season}`}:achieved?{to:'部',icon:'target',word:'目標を確認',kind:'achieved',key:`achieved:${newlyAchieved(state).map(x=>x.id).join()}`}:null].filter(Boolean);
   // B115: 大事でない会話と誕生日はポップアップにせず、ここ（と「今日の一人」）に未読の数で出す。
   const home=talk?homeInterrupts(state,openTalks):null;
-  if(talk?.succession)todo.unshift({icon:'band',word:'引き継ぎ',act:talk.onSuccession}); // B100 段3: 次期主将・先輩の特別な番号が未決定
+  if(talk?.succession)todo.unshift({icon:'band',word:'引き継ぎ',act:talk.onSuccession,kind:'succession',key:`succession:${calendar(day).season}`}); // B100 段3: 次期主将・先輩の特別な番号が未決定
   const arcOpen=talk?openArcScenes(state):[]; // B79-A4 続きもの（届いた話。ポップアップを「あとで」にしたものを含む）
-  if(home?.unread||arcOpen.length)todo.push({icon:'talk',word:'部員の話',badge:(home?.unread??0)+arcOpen.length,act:()=>home.talks.length?talk.onOpen(home.talks[0].id):arcOpen.length?talk.onArc?.(arcOpen[0].id):talk.onBirthday?.(home.birthdays[0].notice,home.birthdays[0].player)});
+  if(home?.unread||arcOpen.length)todo.push({icon:'talk',word:'部員の話',kind:home.talks.length||arcOpen.length?'talk':'birthday',key:home.talks.length?`talk:${home.talks[0].id}`:arcOpen.length?`talk:${arcOpen[0].id}`:`birthday:${home.birthdays[0].notice}`,badge:(home?.unread??0)+arcOpen.length,act:()=>home.talks.length?talk.onOpen(home.talks[0].id):arcOpen.length?talk.onArc?.(arcOpen[0].id):talk.onBirthday?.(home.birthdays[0].notice,home.birthdays[0].player)});
   const big=talk?openBigEvents(state)[0]:null;
-  if(big)todo.unshift({icon:'trait',word:'兆し',act:()=>talk.onBig(big.id)});
+  if(big)todo.unshift({icon:'trait',word:'兆し',kind:'big',key:`big:${big.id}`,act:()=>talk.onBig(big.id)});
   const visit=talk?openVisits(state)[0]:null;
-  if(visit)todo.unshift({icon:'talk',word:'卒業生',act:()=>talk.onVisit(visit.id)});
+  if(visit)todo.unshift({icon:'talk',word:'卒業生',kind:'visit',key:`visit:${visit.id}`,act:()=>talk.onVisit(visit.id)});
   const todayRow=html`<${TodayRow} todo=${todo} onNavigate=${onNavigate} onNews=${()=>setTab('ニュース')}/>`;
   return html`<main class="coach-screen home-screen" aria-label="高校ホーム">${head?html`<${HeadRow} class="home-head" right=${head.right} main=${head.main}>${head.info}${todayRow}</${HeadRow}>`:null}<${ScrollBody} dep=${tab}>
     ${tab==='今後7日'?html`<div class="home-week">
@@ -193,5 +194,5 @@ export function Dashboard({state,onNavigate,onNews,talk,head}) {
       </div></div>`:tab==='ニュース'?html`<div class="home-news"><button class="home-news-button" onClick=${()=>setTab('今後7日')}><${LineIcon} name="week"/>今後7日へ</button><div class="news-pages">${news.map(n=>{
         const player=n.kind==='birthday'?state.persons[n.params.players[0]]:n.kind==='injury'?state.persons[n.params.id]:n.kind==='arc'?state.persons[n.params.a]:null;
         return html`<button onClick=${()=>onNews(n.id)}><time>${dateLabel(n.day).slice(5)}</time><strong class="news-person">${player?html`<${Portrait} player=${player} size=${28}/><span><${PlayerLabel} player=${player} grade=${true}/> · ${newsTitles[n.kind]}</span>`:html`<${LineIcon} name="report"/> ${newsTitles[n.kind]}`}${successTargets(state,n).length?html` <b class="success-mark">サクセス対象</b>`:null}</strong><span>${n.done?'確認済み':n.need?'要確認':''} →</span></button>`;
-      })}${!news.length?html`<p>ニュースはまだありません。</p>`:null}</div></div>`:null}  <//></main>`;
+      })}${!news.length?html`<p>ニュースはまだありません。</p>`:null}</div></div>`:null}  <//>${guide?html`<${HomeGuide} state=${state} todo=${todo} onNavigate=${onNavigate}/>`:null}</main>`;
 }

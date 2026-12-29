@@ -1,6 +1,7 @@
 // 全国優勝の演出用。音源は端末内で作り、音量設定とブラウザーの許可に従う。
-import {effectsEnabled,playSample,primeEffects,liveContext,audioBus,onAudioSync,loadSample,setMusicMuted,EFFECTS_KEY} from './sound.js';
+import {effectsEnabled,playSample,primeEffects,liveContext,audioBus,onAudioSync,loadSample,setMusicMuted,setReactionMix,EFFECTS_KEY} from './sound.js';
 import {BGM} from './bgmScenes.js';
+import {LEVELS,VENUE_GAIN,DEFAULT_LEVEL} from './matchLevel.js';
 import {readPreference} from './preferences.js';
 
 export const CROWD_SOUND_KEY='crowdSound';
@@ -56,24 +57,32 @@ function synthGoal(c){
 // level: 0=ふだんのざわめき 〜 1=ゴール前の最高潮。得点はさらに上の爆発。
 const screens=new Set();
 let level=0,burstUntil=0,bed=null,roar=[],settle=null;
-// ざわめきは笛や得点より十分小さく。盛り上がりは少しだけ上げる。
-const BED_MIN=.3,BED_MAX=.55,BED_GOAL=.7,GOAL_MS=3500,RISE_S=.3,FALL_S=1.6;
-export function setCrowd(key,next){
+// ざわめきは笛や得点より十分小さく。音量は試合の段と会場で決まる（matchLevel.js）。
+const GOAL_MS=3500,RISE_S=.3,FALL_S=1.6;
+let mix=LEVELS[DEFAULT_LEVEL],venueGain=1;
+function setMix(next){
+  mix=LEVELS[next?.level]??LEVELS[DEFAULT_LEVEL];venueGain=VENUE_GAIN[next?.venue]??1;
+  setReactionMix(mix.reaction*venueGain,mix.applause*venueGain);
+}
+// crowd = {level, venue}。省くと段3。
+export function setCrowd(key,next,crowd){
   if(next===null){
     if(!screens.delete(key))return;
     setMusicMuted(key,false);
-    if(!screens.size){level=0;burstUntil=0;stopRoar();stopBed();}
+    if(!screens.size){level=0;burstUntil=0;stopRoar();stopBed();setMix();}
     return;
   }
-  if(!screens.has(key)){screens.add(key);setMusicMuted(key,!BGM.matchMusic);}
+  if(!screens.has(key)){screens.add(key);setMusicMuted(key,true);}
+  setMix(crowd);
   level=next<0?-1:Math.min(1,next);syncCrowd(); // -1 = 試合終了（ざわめきは消す）
 }
 function stopRoar(){clearTimeout(settle);for(const stop of roar)stop?.();roar=[];}
 function burst(c){
   stopRoar();
-  roar=[playSample('goal',()=>synthGoal(c),1.5)];
-  // Blob の得点の音は歓声込み。今の素材（空の間）だけ歓声を重ねる。
-  if(enabled()&&!BGM.base)roar.push(playSample('cheer',()=>synthCrowd(c),1.2));
+  roar=[playSample('goal',()=>synthGoal(c),mix.goal)];
+  // Blob の得点の音は歓声込み。段の高い試合はもう1つ歓声を重ねる（今の素材は段3から重ねる）。
+  const layer=mix.layer||(!BGM.base&&mix.goal>=1.5?1.2:0);
+  if(enabled()&&layer)roar.push(playSample('cheer',()=>synthCrowd(c),layer));
   burstUntil=Date.now()+GOAL_MS;syncCrowd();
   settle=setTimeout(syncCrowd,GOAL_MS+20);
 }
@@ -107,12 +116,13 @@ function syncCrowd(){
   if(!c||!screens.size||!effectsEnabled()||!enabled()){stopBed();return;}
   if(bed&&bed.ctx!==c)stopBed();
   if(!bed)startBed(c);
-  const goal=Date.now()<burstUntil,target=goal?2:level;
+  const goal=Date.now()<burstUntil,[min,max,top]=mix.bed;
+  const target=Math.min(1,(goal?top:level<0?0:min+(max-min)*level)*venueGain);
   // 同じ大きさなら触らない（早送りで何度呼ばれても、なめらかなまま）。
-  if(bed.target!==null&&Math.abs(target-bed.target)<.02)return;
+  if(bed.target!==null&&Math.abs(target-bed.target)<.004)return;
   const tau=bed.target===null||target>bed.target?(goal?.08:RISE_S):FALL_S,t=c.currentTime;bed.target=target;
   const set=(p,v)=>{p.cancelScheduledValues?.(t);if(p.setTargetAtTime)p.setTargetAtTime(v,t,tau);else p.value=v;};
-  set(bed.gain.gain,goal?BED_GOAL:level<0?0:BED_MIN+(BED_MAX-BED_MIN)*level);
+  set(bed.gain.gain,target);
   set(bed.filter.frequency,goal?10000:4000+5000*Math.max(0,level));
 }
 onAudioSync(syncCrowd);

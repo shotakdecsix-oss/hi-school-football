@@ -1,5 +1,6 @@
 import {useMusicScene} from './sound.js';
 import {hsScene} from './bgmScenes.js';
+import {hsCrowd} from './matchLevel.js';
 import { TitleModes, ModeActions } from './titleModes.js';
 import { ModeNav, HeadRow } from './bars.js';
 import {continuable,latestSchoolSlot} from './topEntry.js';
@@ -586,7 +587,7 @@ function App() {
     </div>`;
   const emblem=game?.schools?.[game.ownSchool]?emblemOf(game.schools[game.ownSchool],game.ownSchool):null;
   const homeVisible=page==='ホーム'&&!pending&&!newsId&&!(ended&&reviewOpen);
-  useMusicScene(game?hsScene({match,intro,animation,page,sad:!!question?.graduation||!!succession||ended&&reviewOpen,
+  useMusicScene(game?hsScene({match,intro,sad:!!question?.graduation||!!succession||ended&&reviewOpen,
     national:!!today&&['national','interhighNational'].includes(game.comps[today.comp]?.code)}):null);
   const playersVisible=page==='選手'&&!pending&&!newsId&&!(ended&&reviewOpen); // 第2段: ダーク基調の画面（ホーム・選手）。他の画面は従来の見た目
   // B197: 高校の戦術・試合前は上の帯を置かず、日付・設定・日送りをタブ列の右に入れて1段にする
@@ -603,7 +604,7 @@ function App() {
     <${EmblemContext.Provider} value=${emblem}>
 
     <input ref=${fileInput} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${importFile} />
-    ${watchingWorld ? html`<${MatchScreen} key=${match.session.id} session=${match.session} spectator=${true} onClose=${closeWorldMatch}/>` : match ? html`<${MatchScreen} ratings=${squadRatings(ownPlayers(game))} session=${match.session} record=${match.record} grades=${matchGrades(game,match.session)} persons=${game.persons} stats=${match.stats} onFinish=${finishMatch} onClose=${closeMatch} onLive=${saveLive} />` : !game ? html`
+    ${watchingWorld ? html`<${MatchScreen} key=${match.session.id} session=${match.session} crowd=${hsCrowd(game,match.session,true)} spectator=${true} onClose=${closeWorldMatch}/>` : match ? html`<${MatchScreen} ratings=${squadRatings(ownPlayers(game))} session=${match.session} crowd=${hsCrowd(game,match.session)} record=${match.record} grades=${matchGrades(game,match.session)} persons=${game.persons} stats=${match.stats} onFinish=${finishMatch} onClose=${closeMatch} onLive=${saveLive} />` : !game ? html`
       <main class=${TRIAL?'title-screen':'title-screen title-modes'}><div class="title-tools">${TRIAL?null:html`<button class="world-match-open" disabled=${busy} aria-haspopup="dialog" onClick=${()=>worldPicker.current.showModal()}>世界最高峰の試合を観戦</button>`}<button class="title-settings" onClick=${()=>settings.current.showModal()}>設定</button></div>
         ${TRIAL?html`<section aria-label="高校監督"><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>高校サッカー監督</h1><p>動作確認専用・通常のセーブとは別保存です。</p><p class="muted">${PLAYABLE_PREFS.map(p=>p.name).join('・')}<br />${TRIAL==='recruiting'?'10月1日から視察・勧誘を試します。':'3月31日から年度更新を試します。'}</p><p class="muted">過去の試合結果は確認用です。</p><div class="trial-links"><a href="./game.html">通常のゲームへ戻る</a></div></section>${titleActions}`:html`<${TitleModes} busy=${busy} saves=${canContinue} schoolHelp=${['選手を育て、勧誘して3年間のチームを回します。','日を進め、練習と戦術を決めて大会を戦います。','2026年4月1日から。実在校名は検証用です。']} actions=${html`${DEBUG?html`<div class="trial-links"><a href="./game.html?debug=1&trial=recruiting">10月の勧誘をすぐ試す</a><a href="./game.html?debug=1&trial=year-end">年度末をすぐ試す</a></div>`:null}${titleActions}`}/>`}
         ${!TRIAL?html`

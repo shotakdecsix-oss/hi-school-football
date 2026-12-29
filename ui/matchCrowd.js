@@ -1,5 +1,5 @@
 // 試合画面の場内の音。記録とコマ（ボールの位置・シュート・この先の決定機）を読むだけで、試合には触らない。
-import {useEffect,useRef} from './vendor/preact-htm.js';
+import {useEffect,useRef,useState} from './vendor/preact-htm.js';
 import {EV} from '../engine/consts.js';
 import {setCrowd} from './crowdSound.js';
 import {useMusicScene} from './sound.js';
@@ -16,9 +16,11 @@ export function crowdLevel(view){
   return level;
 }
 // running=false（一時停止・前後半の間）はざわめきだけ。シュートの盛り上がりは実時間で少し保つ。
-// vs = 試合前の VS紹介が出ている間。その曲を鳴らし、キックオフ（紹介が消えたとき）で下げる。
-export function useMatchCrowd(view,running,vs=false){
-  useMusicScene(vs?'vs':null,1);
+// vs = 試合前の VS紹介が出ている間: 'official'（公式戦。紹介の曲）か、練習試合ならふだんの場面名（'daily'・'club'。曲は変えない）。キックオフ（紹介が消えたとき）で下げる。
+// crowd = {level, venue}（matchLevel.js）。開いたときの値を使う（試合後に大会が進んでも変えない）。
+export function useMatchCrowd(view,running,vs=null,crowd){
+  useMusicScene(vs==='official'?'vs':vs||null,1);
+  const [mix]=useState(()=>crowd);
   const id=useRef(null);if(!id.current)id.current={hot:0};
   useEffect(()=>()=>setCrowd(id.current,null),[]);
   useEffect(()=>{
@@ -26,8 +28,8 @@ export function useMatchCrowd(view,running,vs=false){
     let level=running?crowdLevel(view):0;
     if(level>=1)key.hot=Date.now()+HOLD_MS;
     const left=running?key.hot-Date.now():0;
-    setCrowd(key,view?.finished&&left<=0?-1:left>0?1:level);
+    setCrowd(key,view?.finished&&left<=0?-1:left>0?1:level,mix);
     if(left<=0||level>=1)return;
-    const timer=setTimeout(()=>setCrowd(key,level),left);return()=>clearTimeout(timer);
+    const timer=setTimeout(()=>setCrowd(key,level,mix),left);return()=>clearTimeout(timer);
   },[view,running,vs]);
 }

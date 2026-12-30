@@ -484,7 +484,7 @@ const subLog = (m) => m.log.filter((e) => e[1] === EV.SUB);
 const abvec = (input, k, b) => Array.from(effVec(input.teams[k].bench[b].ab)); // 控え b の能力
 await test('sub: 時刻のあとの最初の中断で交代し、控えの能力に入れ替わる', () => {
   // 3分以降・前半のうちに中断が起きる種を使う（特定の種の展開に頼らない。v67 で種4は前半終了まで中断が無くなった）
-  const hasPause = (seed) => { const p = mkS(seed); while (p.t < SUBR.half * MIN - 1) { stepMatch(p); if (p.t > 3 * MIN + 2 && p.N[I.PHASE] === PHASE.PAUSE) return true; } return false; };
+  const hasPause = (seed) => { const p = mkS(seed); let prev = p.N[I.PHASE]; while (p.t < SUBR.half * MIN - 1) { stepMatch(p); const ph = p.N[I.PHASE]; if (p.t > 3 * MIN + 2 && ph === PHASE.PAUSE && prev !== PHASE.PAUSE) return true; prev = ph; } return false; };
   let seed = 4; while (!hasPause(seed)) seed++;
   const m = mkS(seed, [sub(3 * MIN, 0, 9, 2)]), input = m.input;
   const before = Array.from(m.ab.subarray(9 * NAB, 10 * NAB));

@@ -28,8 +28,15 @@ let ran=false,lost=false,stale=false,waitingSince=0,probe={t:-1,at:0};
 const report={resumes:0,recreated:0,error:'',interrupted:''};
 const clock=()=>new Date().toTimeString().slice(0,8);
 function note(where,e){report.error=`${clock()} ${where}: ${e?.name&&e.name!=='Error'?e.name+' ':''}${e?.message||e||'失敗'}`;}
+// iPhone のマナーモードでも鳴らす（SHO 2026-12-30）。Web Audio は既定だと消音されるので「再生」扱いにする。
+// BGM も効果音も切ってあるときは既定に戻し、ほかのアプリの音楽を止めない。対応しない端末では何もしない。
+function setSession(){
+ try{const session=globalThis.navigator?.audioSession;if(session)session.type=effectsEnabled()||bgmEnabled()?'playback':'auto';}
+ catch(e){note('音の種類',e);}
+}
 function createContext(){
  const A=globalThis.AudioContext||globalThis.webkitAudioContext;if(!A)return;
+ setSession();
  ctx=new A();
  const gain=v=>{const g=ctx.createGain();g.gain.value=v;g.connect(ctx.destination);return g};
  master=gain(.25);musicGain=gain(.12);sampleGain=gain(.6);
@@ -93,7 +100,7 @@ export function primeEffects(){
  globalThis.addEventListener?.('pageshow',back);
  globalThis.addEventListener?.('focus',back);
  globalThis.addEventListener?.('storage',e=>{if(e.key==='hsf:ui:'+BGM_KEY||e.key===null)syncMusic();});
- globalThis.addEventListener?.('hsf:preference',e=>{if(e.detail===BGM_KEY)syncMusic();if(e.detail===EFFECTS_KEY&&!effectsEnabled())stopSamples();});
+ globalThis.addEventListener?.('hsf:preference',e=>{if(e.detail===BGM_KEY||e.detail===EFFECTS_KEY)setSession();if(e.detail===BGM_KEY)syncMusic();if(e.detail===EFFECTS_KEY&&!effectsEnabled())stopSamples();});
  document.addEventListener('click',e=>{const button=e.target?.closest?.('button');if(button&&!button.disabled&&e.isTrusted)playEffect(buttonSound(button));});
  unbind=()=>{for(const event of events)document.removeEventListener(event,unlock,true);};
  return unbind;

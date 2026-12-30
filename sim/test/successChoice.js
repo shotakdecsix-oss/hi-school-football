@@ -44,7 +44,7 @@ const starter = () => found ??= (() => {
 
 await test('選んだ試合は「最初の入力 + changes」で同じ試合。保存→読み込みの再生でも同じ', () => {
   const { s, p } = starter(), { holds, result } = watch(p, rotate);
-  assert.ok(holds.length >= 1 && holds.length <= CHOICE.max);
+  assert.ok(holds.length >= 1 && holds.length <= CHOICE.max + 1); // CB・SB・DM は敵陣の攻撃場面の分で +1（#868）
   const picks = choicesOf(result.replay.input);
   assert.equal(picks.length, holds.length);
   assert.ok(picks.every((c) => c.k === 0 && c.choice !== 'auto'));
@@ -159,7 +159,7 @@ await test('主人公がピッチを離れたら止めない: 1回の advance �
 });
 await test('ハイライトでも止まって選べる: 先読みと同じ場面で止まり、観戦で同じ選択をした試合と同じ結果（保存→読み込みの再生でも同じ）', () => {
   const { s, p } = starter(), watched = watch(p, rotate), hl = highlightPlay(p, rotate);
-  assert.ok(hl.holds >= 1 && hl.holds <= CHOICE.max);
+  assert.ok(hl.holds >= 1 && hl.holds <= CHOICE.max + 1);
   assert.equal(hl.holds, watched.holds.length);
   assert.equal(hl.result.replay.check, watched.result.replay.check);
   assert.deepEqual(hl.result.judge, watched.result.judge);
@@ -230,7 +230,7 @@ await test('押した発動は B29 の自動の最大3回に数えず、回数�
   assert.ok(pushed.length >= 4, `上限なしで4回以上押せる（${pushed.length}回）`);
   // 押した場面は自動の回数に数えない: 自動の止まりは、押した止まりと同じ判断に重なった分（その場面は1回の止まり）を除いて同じ場所。回数は最大3のまま
   for (const t of autoTimes) assert.ok(autos.some((h) => h.t === t) || pushed.some((h) => h.t === t), `自動の止まり ${t} が消えた`);
-  assert.ok(autos.length <= CHOICE.max && autos.length >= autoTimes.length - pushed.filter((h) => autoTimes.includes(h.t)).length);
+  assert.ok(autos.length <= CHOICE.max + 1 && autos.length >= autoTimes.length - pushed.filter((h) => autoTimes.includes(h.t)).length);
   assert.ok(autos.every((h, i) => h.n === i + 1), '自動の止まりの通し番号に、押した分は入らない');
   assert.equal(many.result.replay.check, base.result.replay.check, 'おまかせで進めれば結果は変わらない');
   assert.deepEqual(many.result.judge.choices, [], 'おまかせは評価に数えない（減点もない）');

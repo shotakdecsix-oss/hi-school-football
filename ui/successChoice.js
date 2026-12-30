@@ -5,7 +5,7 @@
 import { html, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { HL, HW, GOAL_HW, GOAL_H, PA_D, PA_HW, GA_D, GA_HW } from '../engine/consts.js';
 import { attackSign } from '../render/attackdir.js';
-import { DrawLayer, orbitCam, aimOfPoint, passFromLine, dribbleFromLine } from './drawShot.js';
+import { DrawLayer, orbitCam, aimOfLine, passFromLine, dribbleFromLine } from './drawShot.js';
 
 const KIND = { shot: 'シュート', pass: 'パス', dribble: 'ドリブル', other: 'クリアなど' };
 const pct = (p) => `${Math.round(p * 100)}%`;
@@ -15,6 +15,15 @@ export const PASS_KIND_NAME = { foot: '足元', space: 'スペースへ', lob: '
 export const DRIBBLE_DIRS = ['前', '前左', '前右', '左', '右', '後左', '後右'];
 // ゴールの6分割（撃つ側から見る。aim = 行×3+列。行 0=下・1=上、列 0=左・1=中・2=右）。表示は上段（3〜5）が先
 export const SHOT_CELLS = [[3, '左上'], [4, '中上'], [5, '右上'], [0, '左下'], [1, '中下'], [2, '右下']];
+// 升の角をピッチ座標で返す。aimOfLine と同じ左右・2D の上下判定を使う。
+export function shotCellPoints(aim, gs, is3d) {
+  const gx = gs * HL, third = 2 * GOAL_HW / 3, c = aim % 3, r = aim >= 3 ? 1 : 0;
+  const u = -GOAL_HW + third * c, h = r * GOAL_H / 2, y = (v) => -v * gs;
+  if (is3d) return [[gx, y(u), h], [gx, y(u + third), h], [gx, y(u + third), h + GOAL_H / 2], [gx, y(u), h + GOAL_H / 2]];
+  const a = gx + gs * (r ? 1 : -3), b = gx + gs * (r ? 4 : 1);
+  return [[a, y(u), 0], [a, y(u + third), 0], [b, y(u + third), 0], [b, y(u), 0]];
+}
+
 
 // 画面に出す1段目の候補の一覧（DOM に触らない。試験からも使う）。half: いまの区間（攻める向き）。players: 自チームの持ち場ごとの選手（名前）
 export function choiceOptions(hold, half, players = []) {
@@ -100,7 +109,7 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
       const g = s.goal ? s.goal(end.x, end.y, gx) : null, p = g ? null : s.ground(end.x, end.y);
       const y = g ? g.y : p?.y, h = g ? g.h : p && Math.abs(p.x - gx) <= 6 ? ((p.x - gx) * gs > 1 ? GOAL_H * 0.75 : GOAL_H * 0.25) : -9;
       if (!(Math.abs(y) < GOAL_HW + 0.8 && h > -0.6 && h < GOAL_H + 0.6)) return false; // 枠の少し外は端の升
-      return done({ act: 'shot', aim: aimOfPoint(Math.max(-GOAL_HW, Math.min(GOAL_HW, y * gs)), -Math.max(0, Math.min(GOAL_H, h))), kind: speed === 'fast' ? 'power' : speed === 'slow' ? 'place' : 'normal' });
+      return done({ act: 'shot', aim: aimOfLine(y, h, gs), kind: speed === 'fast' ? 'power' : speed === 'slow' ? 'place' : 'normal' });
     }
     const p = s.ground(end.x, end.y); if (!p) return false;
     if (step === 'pass') {
@@ -121,14 +130,8 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
   const marks = (screen, end, speed, surface) => {
     const selected = end && surface ? onLine(end, speed, surface, true) : null;
     if (step === 'shot') {
-      const third = (2 * GOAL_HW) / 3, pt = (u, h) => screen(gx, u * gs, h), poly = (q, active) => (q.every(Boolean) ? html`<polygon points=${q.join(' ')} fill="#ffd23f" fill-opacity=${active ? "0.6" : "0.06"} stroke=${active ? "#ffd23f" : "#fff"} stroke-opacity="0.8" stroke-width=${active ? "4" : "1.5"}/>` : null);
-      return SHOT_CELLS.map(([aim]) => {
-        const c = aim % 3, r = aim >= 3 ? 1 : 0, u = -GOAL_HW + third * c, h = r * GOAL_H / 2;
-        // 真上から見る 2D では高さを奥行きに置き換える。終点判定の境界（ゴール線の外へ1m）とそろえる。
-        const q = surface.is3d ? [pt(u, h), pt(u + third, h), pt(u + third, h + GOAL_H / 2), pt(u, h + GOAL_H / 2)] :
-          [screen(gx + gs * (r ? 1 : -3), u * gs), screen(gx + gs * (r ? 1 : -3), (u + third) * gs), screen(gx + gs * (r ? 4 : 1), (u + third) * gs), screen(gx + gs * (r ? 4 : 1), u * gs)];
-        return poly(q, selected?.aim === aim);
-      });
+      const poly = (q, active) => (q.every(Boolean) ? html`<polygon points=${q.join(' ')} fill="#ffd23f" fill-opacity=${active ? "0.6" : "0.06"} stroke=${active ? "#ffd23f" : "#fff"} stroke-opacity="0.8" stroke-width=${active ? "4" : "1.5"}/>` : null);
+      return SHOT_CELLS.map(([aim]) => poly(shotCellPoints(aim, gs, surface.is3d).map(([x, y, h]) => screen(x, y, h)), selected?.aim === aim));
     }
     if (step === 'pass') return targets.map((t) => { const p = screen(t.x, t.y); return p ? html`<g>${ring(p, 12, selected?.aim === t.to)}<text x=${p[0]} y=${p[1] + 28} text-anchor="middle" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="12">${players[t.to]?.name ?? `${t.to}番`} ${pct(t.p)}</text></g>` : null; });
     if (step === 'press') return ring(screen(ball.x, ball.y), 18, !!selected);

@@ -9,6 +9,8 @@ export function aimOfPoint(x, y) { // ゴールの面の終点（x=撃つ側か�
   const col = x < -GOAL_HW / 3 ? 0 : x > GOAL_HW / 3 ? 2 : 1, row = -y > GOAL_H / 2 ? 1 : 0;
   return row * 3 + col;
 }
+// 線の終点（ピッチの y・高さ h）→ aim。gs = 攻める向き。撃つ側から見た左は y×gs が正の側（engine の aimPlan の列0と同じ）。枠の外は端の升に寄せる
+export const aimOfLine = (y, h, gs) => aimOfPoint(Math.max(-GOAL_HW, Math.min(GOAL_HW, -y * gs)), -Math.max(0, Math.min(GOAL_H, h)));
 export const kindOfSpeed = (v) => (v >= FAST ? 'power' : v <= SLOW ? 'place' : 'normal');
 
 // 線の速さ（画面の幅/秒）: これより速ければ「速い」、SLOW_PX 以下は「ゆっくり」

@@ -140,7 +140,8 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
   const { max, side, setSide, bare, blankTap, toggleMax } = useMatchMax();
   const [goals, setGoals] = useGoalQueue(), effects = useMatchEffects(), fxCtx = useRef(null), seen = useRef(0), [menu, setMenu] = useState(false);
   const [atk, setAtk] = usePreference('match.attack', 'on', { valid: (v) => v === 'on' || v === 'off' }), atkArrow = useRef(null);
-  const client = useRef(null), alive = useRef(true), scenes = useRef([]), scene = useRef(0), sent = useRef(false), retry = useRef(0);
+  const client = useRef(null), previewClient = useRef(null), previewSeq = useRef(0), chosenPending = useRef(null), alive = useRef(true), scenes = useRef([]), scene = useRef(0), sent = useRef(false), retry = useRef(0);
+  const [segmentRevision, refreshSegment] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [panel, setPanel] = useState('実況'), [statsOpen, setStatsOpen] = useState(false);
   const [liveInstr, setLiveInstr] = useState(prepared.instr ?? null);
@@ -153,7 +154,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
   }});
   const finish = (r) => { if (!sent.current) { sent.current = true; onFinish(r); } };
   useEffect(() => {
-    alive.current = true; client.current = new Client(); setError('');
+    alive.current = true; client.current = new Client(); previewClient.current = new Client(); setError('');
     (async () => {
       try {
         setHold(null); setResult(null); setLive(useLive); setMode(start); segFruits.current = []; plan.current = null; rp.current = { idx: 0, state: 'enter', e: 0, last: 0 };
@@ -173,10 +174,11 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
         if (alive.current) { setResult(m.result); setView(v); setRate(plan.current?.base ?? 6); }
       } catch (e) { if (alive.current) setError(e.message); }
     })();
-    return () => { alive.current = false; client.current.close(); };
+    return () => { alive.current = false; client.current.close(); previewClient.current.close(); };
   }, [attempt]);
   // ハイライト: いま（from）から次の決定的場面（無ければ試合終了）までの見せ場を先読みする。chosen: from で選んだ場面の時刻
   async function loadSegment(from, chosen) {
+    previewSeq.current++; chosenPending.current = null;
     setSegBusy(true);
     try {
       const r = await client.current.send('segment', { from, chosen, scene: prepared.focus?.scene ?? null });
@@ -213,6 +215,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
           else if (R.state === 'enter') { until = rsc.from; jump = true; R.state = 'play'; R.e = 0; setSceneNo({ n: R.idx + 1, of: plan.current.scenes.length }); setRate(rsc.rateBefore); setDelta(0); setBeat(null); }
           else { R.e += dt; until = Math.max(t + 1, rsc.at(R.e)); if (R.e >= rsc.dur) { R.idx++; R.state = 'enter'; } }
         } else if (mode === 'highlight') {
+          if (chosenPending.current && t >= chosenPending.current.end) return;
           while (scene.current < scenes.current.length && scenes.current[scene.current].to <= t) scene.current++;
           const s = scenes.current[scene.current];
           if (!s) { until = Number.MAX_SAFE_INTEGER; jump = true; setLabel(''); }
@@ -250,7 +253,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
       } catch (e) { if (alive.current) setError(e.message); }
     }, 50);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [running, view, speed, mode, result, hold, live, segBusy, vs]);
+  }, [running, view, speed, mode, result, hold, live, segBusy, vs, segmentRevision]);
   // 試合が終わったら、採点を最後の値（場面の分＋総合）にそろえる
   useEffect(() => { if (view?.finished && plan.current) { setRate(plan.current.total); setDelta(plan.current.rest); setBeat(null); setZoom(false); } }, [view?.finished]);
   useEffect(() => { if (!beat) return; const t = setTimeout(() => setBeat(null), 3200); return () => clearTimeout(t); }, [beat?.key]);
@@ -274,7 +277,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
     const next = choicePending.current[0];
     if (!next || !view || choiceLoading.current || (!view.finished && view.frame.t < next + CHOICE.window * HZ)) return;
     choiceLoading.current = true;
-    client.current.send('choiceOutcome', { t: next }).then((r) => {
+    previewClient.current.send('choiceOutcome', { t: next, input: view.input, day: prepared.day }).then((r) => {
       if (alive.current && r) { const sign = r.delta > 0 ? '+' : ''; setOutcome(`${r.out > 0 ? '成功！' : r.out < 0 ? '失敗…' : '結果なし'}　選択の採点 ${sign}${r.delta.toFixed(2)}`); }
     }).catch((e) => { if (alive.current) setError(e.message); }).finally(() => { choicePending.current.shift(); choiceLoading.current = false; });
   }, [view]);
@@ -282,9 +285,20 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
     setBusy(true); setHoldError('');
     try {
       const t = hold.t;
-      if (hold.defense) { if (choice !== 'auto') await client.current.send('order', { act: choice.order, opts: choice.opts }); }
-      else await client.current.send('choose', { choice });
-      if (mode === 'highlight') await loadSegment(t, t); // 選んだ場面から結果を見せて、次の区間の見せ場へ
+      let change = null;
+      if (hold.defense) { if (choice !== 'auto') change = await client.current.send('order', { act: choice.order, opts: choice.opts }); }
+      else change = await client.current.send('choose', { choice });
+      if (mode === 'highlight') {
+        // 先読みは別の Worker に任せ、選んだ直後から8秒を再生する。
+        const seq = ++previewSeq.current, input = { ...view.input, changes: [...view.input.changes, ...(change ? [change] : [])] };
+        const snapshot = { ...prepared, input };
+        scenes.current = [{ from: t, to: t + CHOICE.window * HZ, label: '選んだプレー' }]; scene.current = 0;
+        chosenPending.current = { seq, end: t + CHOICE.window * HZ };
+        previewClient.current.send('segmentIndependent', { prepared: snapshot, from: t, chosen: t, scene: prepared.focus?.scene ?? null, play }).then((r) => {
+          if (!alive.current || seq !== previewSeq.current) return;
+          scenes.current = r.scenes; scene.current = 0; segFruits.current = r.fruits; chosenPending.current = null; refreshSegment((n) => n + 1);
+        }).catch((e) => { if (alive.current && seq === previewSeq.current) { chosenPending.current = null; setError(e.message); } });
+      }
       if (hold.defense && choice !== 'auto') defWatch.current = { t };
       if (!hold.defense && choice !== 'auto') choicePending.current.push(t);
       if (alive.current) { if (selectedLabel) setOutcome(selectedLabel); setHold(null); setRunning(true); }

@@ -12,14 +12,14 @@ import { abilityValueClass } from './abilityLabels.js';
 import { html, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { commentary } from '../sim/matchSession.js';
 import { heroSpell } from '../sim/success/match.js';
-import { EVENT } from '../sim/matchSession.js';
+import { EVENT, HZ } from '../sim/matchSession.js';
 import { slotPositions } from '../sim/friendly.js';
 import { overall, HERO_ID } from '../sim/success/player.js';
 import { standings } from '../sim/success/league.js';
 import { SCENES } from '../sim/success/scenes.js';
 import { matchClockLabel, matchClockLong, matchTimeLabel } from '../sim/matchClock.js';
 import { goalNotices } from './goalOverlay.js';
-import { CUP_STAGES } from '../sim/success/consts.js';
+import { CUP_STAGES, CHOICE } from '../sim/success/consts.js';
 import { useMatchEffects, useKickoffFx, MatchEffects } from './matchEffects.js';
 import { NamedScore, useMatchMax, useGoalQueue, GoalOverlay, AttackBadge, PitchButtons, pitch2d, Commentary, StatsMenuButton } from './matchView.js';
 import { attackSign, attackSvg } from '../render/attackdir.js';
@@ -266,8 +266,17 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
     const own = view.frame.own, t = view.frame.t;
     if (t <= w.t) return;
     const conceded = view.events.some((e) => e[1] === EVENT.GOAL && e[2] === 1 && e[0] > w.t);
-    if (conceded) setOutcome('失点…'); else if (own >= 0 && own < 11) setOutcome('ボールを奪った！'); else if (t >= w.t + 100) setOutcome('奪えなかった'); else return;
+    if (conceded) setOutcome('失点…'); else if (own >= 0 && own < 11) setOutcome('味方がボールを奪った！'); else if (t >= w.t + 100) setOutcome('奪えなかった'); else return;
     defWatch.current = null;
+  }, [view]);
+  const choicePending = useRef([]), choiceLoading = useRef(false);
+  useEffect(() => {
+    const next = choicePending.current[0];
+    if (!next || !view || choiceLoading.current || (!view.finished && view.frame.t < next + CHOICE.window * HZ)) return;
+    choiceLoading.current = true;
+    client.current.send('choiceOutcome', { t: next }).then((r) => {
+      if (alive.current && r) { const sign = r.delta > 0 ? '+' : ''; setOutcome(`${r.out > 0 ? '成功！' : r.out < 0 ? '失敗…' : '結果なし'}　選択の採点 ${sign}${r.delta.toFixed(2)}`); }
+    }).catch((e) => { if (alive.current) setError(e.message); }).finally(() => { choicePending.current.shift(); choiceLoading.current = false; });
   }, [view]);
   const pick = async (choice, selectedLabel) => {
     setBusy(true); setHoldError('');
@@ -277,6 +286,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
       else await client.current.send('choose', { choice });
       if (mode === 'highlight') await loadSegment(t, t); // 選んだ場面から結果を見せて、次の区間の見せ場へ
       if (hold.defense && choice !== 'auto') defWatch.current = { t };
+      if (!hold.defense && choice !== 'auto') choicePending.current.push(t);
       if (alive.current) { if (selectedLabel) setOutcome(selectedLabel); setHold(null); setRunning(true); }
     }
     catch (e) { if (alive.current) setHoldError(e.message); }

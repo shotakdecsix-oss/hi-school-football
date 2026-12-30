@@ -3,7 +3,8 @@
 // 観戦・ハイライト（live）: 主人公の決定的場面で止めて選ばせる（B29）。進めた試合が本物の試合で、結果（成果・採点・要求）は試合の終わりに確定する。
 // ハイライトは segment で、いまから次の決定的場面（無ければ終わり）までを別に先読みして見せ場を作る（同じ入力・同じ選択なので、本物の試合と同じ流れ）。
 // prepared には、試合中の変更（指示・選択）を足していく（最初から計算し直したときに同じ試合になるように）。
-import { createMatchRunner, runMatchMarks } from '../sim/success/match.js';
+import { createMatchRunner, runMatchMarks, choiceOutcomes } from '../sim/success/match.js';
+import { choiceRating } from '../sim/success/rating.js';
 import { segmentAhead } from './successHighlight.js';
 
 let prepared, runner, live = false;
@@ -79,6 +80,9 @@ self.onmessage = ({ data }) => {
       addChange(runner.session.input.changes.at(-1));
       if (live) value = { view: view(v), result: null };
       else { const m = runMatchMarks(prepared); value = { view: view(v), result: m.result, marks: m.marks, events: m.events }; }
+    } else if (data.type === 'choiceOutcome') {
+      const choices = choiceOutcomes(prepared.input, prepared.day), index = choices.findIndex((c) => c.t === data.t);
+      value = index < 0 ? null : { out: choices[index].out, delta: choiceRating(choices.slice(0, index + 1)) - choiceRating(choices.slice(0, index)) };
     } else if (data.type === 'stats') value = runner.session.liveStats();
     else throw new Error('不明な試合操作です');
     self.postMessage({ id: data.id, value });

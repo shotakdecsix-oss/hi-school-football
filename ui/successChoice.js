@@ -93,9 +93,9 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
   const foes = defense ? Array.from({ length: 10 }, (_, k) => k + 12).filter((i) => i !== frame.own).map(at) : [];
   const bestKind = (t, want) => (t.kinds.some((k) => k.kind === want) ? want : t.kinds.reduce((a, b) => (b.p > a.p ? b : a)).kind);
   // 線の終点 → プレー。決められなければ false（引き直し）
-  const onLine = (end, speed, s) => {
+  const onLine = (end, speed, s, preview = false) => {
     if (busy) return false;
-    const done = (c) => { onPick(c); return true; };
+    const done = (c) => { if (preview) return c; const detail = c.act === 'shot' ? SHOT_CELLS.find(([i]) => i === c.aim)?.[1] : c.act === 'pass' ? (players[c.aim]?.name ?? '') : c.act === 'dribble' ? DRIBBLE_DIRS[c.aim] : ''; onPick(c, `${NAME[step]}${detail ? '：' + detail : ''}`); return true; };
     if (step === 'shot') {
       const g = s.goal ? s.goal(end.x, end.y, gx) : null, p = g ? null : s.ground(end.x, end.y);
       const y = g ? g.y : p?.y, h = g ? g.h : p && Math.abs(p.x - gx) <= 6 ? ((p.x - gx) * gs > 1 ? GOAL_H * 0.75 : GOAL_H * 0.25) : -9;
@@ -117,15 +117,16 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
     if (step === 'mark') { const near = nearest(foes, s, end); return near && near.d <= 60 ? done({ order: 'mark', opts: { j: near.o.i - 11, dur: MOVE_DUR } }) : false; }
     return done({ order: 'move', opts: { x: Math.max(-HL, Math.min(HL, p.x)), y: Math.max(-HW, Math.min(HW, p.y)), dur: MOVE_DUR } });
   };
-  const ring = (p, r = 12) => (p ? html`<circle cx=${p[0]} cy=${p[1]} r=${r} fill="none" stroke="#fff" stroke-width="2.5"/>` : null);
-  const marks = (screen) => {
+  const ring = (p, r = 12, active = false) => (p ? html`<circle cx=${p[0]} cy=${p[1]} r=${r} fill=${active ? "#ffd23f" : "none"} fill-opacity="0.55" stroke=${active ? "#ffd23f" : "#fff"} stroke-width=${active ? "5" : "2.5"}/>` : null);
+  const marks = (screen, end, speed, surface) => {
+    const selected = end && surface ? onLine(end, speed, surface, true) : null;
     if (step === 'shot') {
-      const third = (2 * GOAL_HW) / 3, pt = (u, h) => screen(gx, u * gs, h), poly = (q) => (q.every(Boolean) ? html`<polygon points=${q.join(' ')} fill="#ffd23f" fill-opacity="0.06" stroke="#fff" stroke-opacity="0.8" stroke-width="1.5"/>` : null);
-      return SHOT_CELLS.map(([aim]) => { const c = aim % 3, r = aim >= 3 ? 1 : 0, u = -GOAL_HW + third * c, h = r * GOAL_H / 2; return poly([pt(u, h), pt(u + third, h), pt(u + third, h + GOAL_H / 2), pt(u, h + GOAL_H / 2)]); });
+      const third = (2 * GOAL_HW) / 3, pt = (u, h) => screen(gx, u * gs, h), poly = (q, active) => (q.every(Boolean) ? html`<polygon points=${q.join(' ')} fill="#ffd23f" fill-opacity=${active ? "0.6" : "0.06"} stroke=${active ? "#ffd23f" : "#fff"} stroke-opacity="0.8" stroke-width=${active ? "4" : "1.5"}/>` : null);
+      return SHOT_CELLS.map(([aim]) => { const c = aim % 3, r = aim >= 3 ? 1 : 0, u = -GOAL_HW + third * c, h = r * GOAL_H / 2; return poly([pt(u, h), pt(u + third, h), pt(u + third, h + GOAL_H / 2), pt(u, h + GOAL_H / 2)], selected?.aim === aim); });
     }
-    if (step === 'pass') return targets.map((t) => { const p = screen(t.x, t.y); return p ? html`<g>${ring(p)}<text x=${p[0]} y=${p[1] + 28} text-anchor="middle" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="12">${players[t.to]?.name ?? `${t.to}番`} ${pct(t.p)}</text></g>` : null; });
-    if (step === 'press') return ring(screen(ball.x, ball.y), 18);
-    if (step === 'mark') return foes.map((q) => ring(screen(q.x, q.y)));
+    if (step === 'pass') return targets.map((t) => { const p = screen(t.x, t.y); return p ? html`<g>${ring(p, 12, selected?.aim === t.to)}<text x=${p[0]} y=${p[1] + 28} text-anchor="middle" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="12">${players[t.to]?.name ?? `${t.to}番`} ${pct(t.p)}</text></g>` : null; });
+    if (step === 'press') return ring(screen(ball.x, ball.y), 18, !!selected);
+    if (step === 'mark') return foes.map((q) => ring(screen(q.x, q.y), 12, selected?.opts?.j === q.i - 11));
     return null;
   };
   const layer = html`<${DrawLayer} from=${hero} camera=${orbitCam(hero, cam)} view=${step ? null : (d) => setCam((c) => ({ yaw: c.yaw + d.dx * 0.006, pitch: Math.max(0.15, Math.min(1.3, c.pitch + d.dy * 0.004)), dist: Math.max(9, Math.min(60, c.dist / d.zoom)) }))} marks=${step ? marks : null} onEnd=${onLine}/>`;

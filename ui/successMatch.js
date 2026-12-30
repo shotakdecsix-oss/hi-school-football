@@ -269,7 +269,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
     if (conceded) setOutcome('失点…'); else if (own >= 0 && own < 11) setOutcome('ボールを奪った！'); else if (t >= w.t + 100) setOutcome('奪えなかった'); else return;
     defWatch.current = null;
   }, [view]);
-  const pick = async (choice) => {
+  const pick = async (choice, selectedLabel) => {
     setBusy(true); setHoldError('');
     try {
       const t = hold.t;
@@ -277,7 +277,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
       else await client.current.send('choose', { choice });
       if (mode === 'highlight') await loadSegment(t, t); // 選んだ場面から結果を見せて、次の区間の見せ場へ
       if (hold.defense && choice !== 'auto') defWatch.current = { t };
-      if (alive.current) { setHold(null); setRunning(true); }
+      if (alive.current) { if (selectedLabel) setOutcome(selectedLabel); setHold(null); setRunning(true); }
     }
     catch (e) { if (alive.current) setHoldError(e.message); }
     finally { if (alive.current) setBusy(false); }

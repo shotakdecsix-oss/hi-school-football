@@ -270,7 +270,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
     const own = view.frame.own, t = view.frame.t;
     if (t <= w.t) return;
     const conceded = view.events.some((e) => e[1] === EVENT.GOAL && e[2] === 1 && e[0] > w.t);
-    if (conceded) setOutcome('失点…'); else if (own >= 0 && own < 11) setOutcome('味方がボールを奪った！'); else if (t >= w.t + 100) setOutcome('奪えなかった'); else return;
+    if (conceded) setOutcome('失点…（守備は成否のみ）'); else if (own >= 0 && own < 11) setOutcome('味方がボールを奪った！（守備は成否のみ）'); else if (t >= w.t + 100) setOutcome('奪えなかった（守備は成否のみ）'); else return;
     defWatch.current = null;
   }, [view]);
   const choicePending = useRef([]), choiceLoading = useRef(false);
@@ -279,7 +279,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
     if (!next || !view || choiceLoading.current || (!view.finished && view.frame.t < next + CHOICE.window * HZ)) return;
     choiceLoading.current = true;
     previewClient.current.send('choiceOutcome', { t: next, input: view.input, day: prepared.day }).then((r) => {
-      if (alive.current && r) { const sign = r.delta > 0 ? '+' : ''; setOutcome(`${r.out > 0 ? '成功！' : r.out < 0 ? '失敗…' : '結果なし'}　選択の採点 ${sign}${r.delta.toFixed(2)}`); choicePause.current = true; clearTimeout(choicePauseTimer.current); choicePauseTimer.current = setTimeout(() => { choicePause.current = false; if (alive.current) refreshSegment((n) => n + 1); }, 2000); }
+      if (alive.current && r) { const sign = r.delta > 0 ? '+' : ''; setOutcome(`${r.out > 0 ? '成功！' : r.out < 0 ? '失敗…' : '結果なし'}　攻撃の選択採点 ${sign}${r.delta.toFixed(2)}`); choicePause.current = true; clearTimeout(choicePauseTimer.current); choicePauseTimer.current = setTimeout(() => { choicePause.current = false; if (alive.current) refreshSegment((n) => n + 1); }, 2000); }
     }).catch((e) => { if (alive.current) setError(e.message); }).finally(() => { choicePending.current.shift(); choiceLoading.current = false; if (alive.current) refreshSegment((n) => n + 1); });
   }, [view]);
   const pick = async (choice, selectedLabel) => {

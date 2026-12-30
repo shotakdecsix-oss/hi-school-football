@@ -140,6 +140,6 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
   return html`${layer}<div class="sx-choice sx-choice2" role="dialog" aria-label=${title} style=${DRAW_PANEL}>
     ${error ? html`<p class="sx-error" role="alert">${error}</p>` : null}
     ${step ? html`<p class="sx-who"><b>${NAME[step]}</b>：${HINT[step]}</p><div class="sx-aim-actions"><button disabled=${busy} onClick=${() => setStep(null)}>選び直す</button></div>` :
-      html`<p class="sx-who"><b>${title}</b><br/><small>指で視点を動かせます</small></p>
+      html`<p class="sx-who"><b>${title}</b><br/><small>指で視点を動かせます${defense ? '・守備は成否のみ（選択の採点は攻撃のみ）' : '・選択の採点あり'}</small></p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">${acts.map((a) => html`<button class="primary" disabled=${busy} onClick=${() => setStep(a)}>${NAME[a]}</button>`)}<button disabled=${busy} onClick=${() => onPick('auto')}>おまかせ</button></div>`}</div>`;
 }
